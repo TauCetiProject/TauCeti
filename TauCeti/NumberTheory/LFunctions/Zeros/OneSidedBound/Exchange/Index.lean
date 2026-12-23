@@ -72,28 +72,43 @@ def padSigns (j : ℕ) : Fin (3 ^ D.e') ⊕ D.PadIndex j → ℤˣ :=
   Sum.elim (fun i ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) i)
     (Sum.elim (fun _ ↦ -1) fun _ ↦ 1)
 
-/-- The basis vector of `W_j` with number `min q (r - 1)` in the numbering of the `j`-th descent
-pair: the vectors of sign `1` are numbered in order, those of sign `-1` in the reverse order. -/
-def rowIndexOfNumber (j q : ℕ) : Fin (3 ^ D.e') :=
-  if q < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 then ⟨min q (3 ^ D.e' - 1), by
-      have := Nat.one_le_pow D.e' 3 (by norm_num)
-      omega⟩
-  else ⟨3 ^ D.e' - 1 - min q (3 ^ D.e' - 1), by
-      have := Nat.one_le_pow D.e' 3 (by norm_num)
-      omega⟩
+/-- The basis vector of `W_j` with index `min q (r - 1)`. The indices of `W_j` list its `r₊`
+vectors of sign `1` first, then its vectors of sign `-1`. -/
+def rowIndexOfNumber (q : ℕ) : Fin (3 ^ D.e') :=
+  ⟨min q (3 ^ D.e' - 1), by
+    have := Nat.one_le_pow D.e' 3 (by norm_num)
+    omega⟩
 
 /-- The `m` chosen negative rows of the padded `W_j`: `i < j` goes to the `i`-th index of the
-padding block of size `j`, and `i ≥ j` to the basis vector of `W_j` with number `k + i - 1`. -/
+padding block of size `j`, and `i ≥ j` to the basis vector of `W_j` with index `k + i - 1`, one of
+the `m - j` vectors of sign `-1`. -/
 def negIndex (j : ℕ) (i : Fin (2 ^ D.e)) : Fin (3 ^ D.e') ⊕ D.PadIndex j :=
   if hi : (i : ℕ) < j then .inr (.inl ⟨i, hi⟩)
-  else .inl (D.rowIndexOfNumber j ((3 ^ D.e' + 1 - 2 ^ D.e) + i - 1))
+  else .inl (D.rowIndexOfNumber ((3 ^ D.e' + 1 - 2 ^ D.e) + i - 1))
 
 /-- The `2m` constant rows for a column of height `h < r₊`: `i` goes to the basis vector of
-`W_j` with number `h + i` if `h + i < r₊`, and otherwise to the index `i` of the positive padding
-block. -/
+`W_j` with index `h + i`, of sign `1`, if `h + i < r₊`, and otherwise to the index `i` of the
+positive padding block. -/
 def posRowIndex (j h : ℕ) (i : Fin (2 * 2 ^ D.e)) : Fin (3 ^ D.e') ⊕ D.PadIndex j :=
-  if h + i < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 then .inl (D.rowIndexOfNumber j (h + i))
+  if h + i < (3 ^ D.e' + 1 - 2 ^ D.e) + j - 1 then .inl (D.rowIndexOfNumber (h + i))
   else .inr (.inr (i.castAdd (2 ^ D.e - j)))
+
+/-- The chosen negative rows all have sign `-1`. -/
+theorem padSigns_negIndex (j : ℕ) (i : Fin (2 ^ D.e)) :
+    D.padSigns j (D.negIndex j i) = -1 := by
+  have hm := D.chainLength_le_rank
+  unfold negIndex
+  split_ifs with hi
+  · rfl
+  · exact descentCutSign_of_le (by simp only [rowIndexOfNumber]; omega)
+
+/-- The constant rows all have sign `1`. -/
+theorem padSigns_posRowIndex (j h : ℕ) (i : Fin (2 * 2 ^ D.e)) :
+    D.padSigns j (D.posRowIndex j h i) = 1 := by
+  unfold posRowIndex
+  split_ifs with hi
+  · exact descentCutSign_of_lt (by simp only [rowIndexOfNumber]; omega)
+  · rfl
 
 /-- `Δ′ = Δ / 2 - (t + 1) / 2`, with `Δ = 2 r ^ 8` the gap between consecutive lift weights: the
 number of columns of `μ⁺` of the greatest height `r₊`. -/
