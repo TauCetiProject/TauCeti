@@ -15,9 +15,9 @@ import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 A Hodge cocharacter of a classical group is minuscule, and only some of the minuscule coweights
 occur: in type `D` either the coweight `ϖ₁^∨` of the quadric (`D^ℝ`), or the two coweights
 `ϖₙ₋₁^∨` and `ϖₙ^∨` of the spinor varieties (`D^ℍ`). Restriction of scalars along a ramified
-extension adds such coweights up, so the special fibre of a local model of abelian type is an
-affine Schubert variety for a *sum* of them. Kisin, Pappas and Zhou call these sums the dominant
-coweights *of mod `p` abelian type*.
+extension adds such coweights up, so the special fibre of a local model of abelian type is governed
+by a *sum* of them. Kisin, Pappas and Zhou call these sums the dominant coweights *of mod `p`
+abelian type*.
 
 This file introduces the five families `A`, `B`, `C`, `D^ℝ`, `D^ℍ`. Each comes with the set of nodes
 whose fundamental coweights may be added up, and with a set of **test nodes**. The fundamental
