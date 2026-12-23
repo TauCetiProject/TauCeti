@@ -135,6 +135,12 @@ lemma connesMap_fromSimplex_map (φ : ⦋m⦌ ⟶ ⦋n⦌) :
 lemma connesMap_id (n : ℕ) : X.connesMap (𝟙 (CyclicCategory.mk n)) = 𝟙 _ := by
   rw [← ofSimplex_id, connesMap_ofSimplex, op_id, CategoryTheory.Functor.map_id]
 
+/-- The rotation `τ_m ^ k` of `Λ` acts on a cyclic object by `t_m ^ k`. -/
+@[simp]
+lemma connesMap_τZModPow (k : ZMod (m + 1)) :
+    X.connesMap (τZModPow m k) = (X.t m ^ k.val).asHom := by
+  simpa using X.connesMap_τZModPow_comp_ofSimplex k (𝟙 ⦋m⦌)
+
 /-- Precomposing a morphism of `Λ` with `τ_m` composes its action with `t_m`. -/
 lemma connesMap_τ_comp (f : CyclicCategory.mk m ⟶ CyclicCategory.mk n) :
     X.connesMap (τ m ≫ f) = X.connesMap f ≫ (X.t m).asHom := by
