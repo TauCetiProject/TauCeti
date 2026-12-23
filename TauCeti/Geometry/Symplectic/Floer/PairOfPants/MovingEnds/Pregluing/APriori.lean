@@ -63,8 +63,6 @@ one in `t` (`TauCeti.Floer.movingEndChart_add_one`) beyond the height `max R₁ 
   end in the end charts.
 
 These are the counterparts on spheres with moving input ends of the bounds for the pair of pants,
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`
-and
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 
 ## References
@@ -181,13 +179,13 @@ theorem exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_s
           ‖fderiv ℝ (w k ∘ movingEndChart c a e) (s, t) -
             (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
               (ω.hamiltonianVectorField (H e t) (y e t))‖ ≤ C * exp (-(κ * s))) :=
-  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin
+  exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_thin E.toFinite
     (contDiff_movingEndChart c a e₀)
     (fun _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
-    (movingEndChart_add_one c a e₀) (fun e ↦ contDiff_movingEndChart c a e)
-    (fun _ _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
-    (movingEndChart_add_one c a) hH hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1 hndp hy hy1
-    hndy hR hw (hwK e₀ (mem_insert e₀ E)) (hwF e₀ (mem_insert e₀ E))
+    (movingEndChart_add_one c a e₀) (fun e _ ↦ contDiff_movingEndChart c a e)
+    (fun _ _ _ hz ↦ movingEndChart_mem_of_one_lt (fun i _ ↦ ha i) hsep hout hz)
+    (fun e _ ↦ movingEndChart_add_one c a e) hH hHper hW hJ hJper hK hKW hJt hx hx1 hnd hxp hxp1
+    hndp hy hy1 hndy hR hw (hwK e₀ (mem_insert e₀ E)) (hwF e₀ (mem_insert e₀ E))
     (fun e he ↦ hwK e (mem_insert_of_mem e₀ he)) (fun e he ↦ hwF e (mem_insert_of_mem e₀ he)) hneck
     hendp hend
 

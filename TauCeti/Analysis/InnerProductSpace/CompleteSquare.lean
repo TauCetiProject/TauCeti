@@ -57,6 +57,8 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
   `γ ≥ 0`, then removing `ν ∈ [0, 2]` times the projection of `r` on `h` multiplies `‖r‖²` by
   at most `1 - ν (2 - ν) γ²`.
 * `TauCeti.norm_sub_add_sq_eq`: the factored squared distance `‖q - (q₀ + h)‖²` for `q ≠ q₀`.
+* `TauCeti.eq_zero_of_eventually_norm_sub_smul_sq_le`: if `‖r - s • l‖² ≤ ‖r‖²` for all real `s`
+  near `0`, then `l = 0`, so `‖r‖²` is never a local maximum along a nonconstant line through `r`.
 * `TauCeti.abs_two_mul_inner_sub_norm_sq_div_le`: Cauchy–Schwarz bound on
   `|(2 ⟪w, h⟫ - ‖h‖²) / ‖w‖²|` when `‖w‖ ≥ δ > 0`.
 * `TauCeti.norm_sub_le_add_div_sub_inner`: for unit vectors `a` and `ν`, the distance `‖a - ν‖`
@@ -340,6 +342,22 @@ theorem norm_sub_add_sq_eq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace
   have hw : ‖q - q₀‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hq))
   rw [sub_add_eq_sub_sub, norm_sub_sq_real, mul_sub, mul_one, mul_div_cancel₀ _ hw]
   ring
+
+open Filter Topology in
+/-- If `‖r - s • l‖² ≤ ‖r‖²` for all real `s` near `0`, then `l = 0`: by the parallelogram law,
+the values at `s` and `-s` add up to `2 ‖r‖² + 2 s² ‖l‖²`. -/
+theorem eq_zero_of_eventually_norm_sub_smul_sq_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {r l : E} (h : ∀ᶠ s in 𝓝 (0 : ℝ), ‖r - s • l‖ ^ 2 ≤ ‖r‖ ^ 2) :
+    l = 0 := by
+  have hneg : ∀ᶠ s in 𝓝 (0 : ℝ), ‖r - (-s) • l‖ ^ 2 ≤ ‖r‖ ^ 2 :=
+    (continuous_neg.tendsto' (0 : ℝ) 0 neg_zero).eventually h
+  obtain ⟨s, ⟨h₁, h₂⟩, hs⟩ :=
+    (((h.and hneg).filter_mono nhdsWithin_le_nhds).and
+      (self_mem_nhdsWithin : {s : ℝ | s ≠ 0} ∈ 𝓝[≠] 0)).exists
+  rw [neg_smul, sub_neg_eq_add] at h₂
+  have hpar := parallelogram_law_with_norm ℝ r (s • l)
+  have hsl : ‖s • l‖ ^ 2 ≤ 0 := by linarith
+  exact (smul_eq_zero.1 (norm_eq_zero.1 ((sq_nonpos_iff _).1 hsl))).resolve_left hs
 
 /-- Uniform Cauchy–Schwarz bound on the dimensionless perturbation `(2 ⟪w, h⟫ - ‖h‖²) / ‖w‖²`
 when `‖w‖ ≥ δ > 0`. -/

@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
+public import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
+import TauCeti.Combinatorics.PermutationTriple.Decidable
+
+/-!
+# Small combinatorial maps and their genus
+
+Maps on `Fin n` are read through the identity numbering, whose triple is computed by kernel
+evaluation: the single edge and the loop on two darts, two loops side by side (the figure eight),
+the map on the torus with one vertex and one face, and a single edge beside that torus map, which
+has Euler characteristic `2` without being planar. For the figure eight, the numbers of cells and
+the degrees of the faces are also computed.
+-/
+
+public section
+
+namespace TauCeti.Examples.SmallMaps
+
+open Equiv TauCeti.CombinatorialMap
+
+/-- Planarity of a map on `Fin n`, read off its triple through the identity numbering. -/
+theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
+    M.IsPlanar ↔ (PermutationTriple.ofTwo M.σ M.α).IsConnected ∧
+      (PermutationTriple.ofTwo M.σ M.α).computedEulerChar = 2 := by
+  rw [isPlanar_iff, ← isConnected_toPermutationTriple_iff M (Equiv.refl _),
+    ← eulerChar_toPermutationTriple M (Equiv.refl _), toPermutationTriple_refl,
+    PermutationTriple.computedEulerChar_eq]
+
+/-! ### Maps on two darts -/
+
+/-- The map on two darts with rotation `σ` and the swap as edge involution. -/
+@[expose] def ofFinTwo (σ : Perm (Fin 2)) : CombinatorialMap (Fin 2) where
+  σ := σ
+  α := swap 0 1
+  α_involutive := by unfold Function.Involutive; decide
+  α_free := by decide
+
+/-- The single edge: two vertices and one face. -/
+@[expose] def singleEdge : CombinatorialMap (Fin 2) := ofFinTwo 1
+
+/-- The loop: one vertex and two faces. -/
+@[expose] def loop : CombinatorialMap (Fin 2) := ofFinTwo (swap 0 1)
+
+-- The single edge (`σ = 1`) and the loop (`σ = α`) are planar.
+example : singleEdge.IsPlanar := by
+  rw [isPlanar_iff_ofTwo]
+  decide +kernel
+
+example : loop.IsPlanar := by
+  rw [isPlanar_iff_ofTwo]
+  decide +kernel
+
+/-! ### Maps on four darts -/
+
+/-- The map on four darts with rotation `σ` and edge involution `(0 1)(2 3)`. -/
+@[expose] def ofFinFour (σ : Perm (Fin 4)) : CombinatorialMap (Fin 4) where
+  σ := σ
+  α := swap 0 1 * swap 2 3
+  α_involutive := by unfold Function.Involutive; decide
+  α_free := by decide
+
+/-- The figure eight: two loops side by side at one vertex, with rotation `(0 1 2 3)`. -/
+@[expose] def figureEight : CombinatorialMap (Fin 4) := ofFinFour (finRotate 4)
+
+/-- The rotation of the figure eight is `(0 1 2 3)`. -/
+theorem figureEight_σ : figureEight.σ = finRotate 4 := (rfl)
+
+/-- The edge involution of the figure eight is `(0 1)(2 3)`. -/
+theorem figureEight_α : figureEight.α = swap 0 1 * swap 2 3 := (rfl)
+
+/-- The figure eight is planar. -/
+theorem isPlanar_figureEight : figureEight.IsPlanar := by
+  rw [isPlanar_iff_ofTwo]
+  decide +kernel
+
+/-- The figure eight has one vertex, two edges and three faces. -/
+theorem cellCounts_figureEight :
+    (figureEight.vertexCount, figureEight.edgeCount, figureEight.faceCount) = (1, 2, 3) := by
+  rw [← cycleCounts_toPermutationTriple figureEight (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedCycleCounts_eq]
+  decide +kernel
+
+/-- The darts `0` and `2` of the figure eight lie in a face of degree `2`, the outer face, and the
+darts `1` and `3` in faces of degree `1`. -/
+theorem faceDegree_figureEight (d : Fin 4) :
+    figureEight.faceDegree d = if d = 0 ∨ d = 2 then 2 else 1 := by
+  rw [faceDegree_def, facePerm_def, ← Perm.cycleLenOf_eq_minimalPeriod]
+  revert d
+  decide +kernel
+
+-- With rotation `(0 2 1 3)` there is a single face: the map is connected of genus `1`.
+example : (ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)).IsConnected ∧
+    (ofFinFour (swap 0 2 * swap 2 1 * swap 1 3)).genus = 1 := by
+  rw [← isConnected_toPermutationTriple_iff _ (Equiv.refl _),
+    ← genus_toPermutationTriple _ (Equiv.refl _), toPermutationTriple_refl,
+    ← PermutationTriple.computedGenus_eq]
+  decide +kernel
+
+/-! ### A disconnected map of Euler characteristic `2` -/
+
+/-- A single edge on the darts `0`, `1` beside the torus map with rotation `(2 4 3 5)` on the darts
+`2`, `3`, `4`, `5`. -/
+def edgeAndTorus : CombinatorialMap (Fin 6) where
+  σ := swap 2 4 * swap 4 3 * swap 3 5
+  α := swap 0 1 * swap 2 3 * swap 4 5
+  α_involutive := by unfold Function.Involutive; decide
+  α_free := by decide
+
+-- The single edge beside the torus map has `χ = 2 + 0` but is not planar.
+example : edgeAndTorus.eulerChar = 2 ∧ ¬ edgeAndTorus.IsPlanar := by
+  rw [isPlanar_iff_ofTwo, ← eulerChar_toPermutationTriple _ (Equiv.refl _),
+    toPermutationTriple_refl, ← PermutationTriple.computedEulerChar_eq]
+  decide +kernel
+
+end TauCeti.Examples.SmallMaps

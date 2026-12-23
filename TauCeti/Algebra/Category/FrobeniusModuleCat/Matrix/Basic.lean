@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matrix presentations of linearized Frobenius modules
@@ -188,6 +190,74 @@ theorem map_comp_linearization_hom_iff_toMatrix (f : M.carrier ⟶ N.carrier) :
       rw [← ModuleCat.hom_injective.eq_iff, ← (LinearMap.toMatrix b cσ).injective.eq_iff]
       simp only [ModuleCat.hom_comp, LinearMap.toMatrix_comp b bσ cσ,
         LinearMap.toMatrix_comp b c cσ, hmap, coe_systemMatrix, bσ, cσ]
+
+/-- Equal system matrices in bases indexed by the same finite type determine an
+isomorphism taking each source basis vector to the corresponding target basis vector. -/
+def isoOfSystemMatrixEq (d : Basis ι R N.carrier)
+    (h : (M.systemMatrix b).val = (N.systemMatrix d).val) : M ≅ N := by
+  refine isoMk ((b.equiv d (Equiv.refl _)).toModuleIso)
+    ((map_comp_linearization_hom_iff_toMatrix b d _).mpr ?_)
+  rw [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearMap.toMatrix_basis_equiv,
+    Matrix.map_one _ (map_zero σ) (map_one σ), Matrix.one_mul, Matrix.mul_one]
+  exact h
+
+@[simp] theorem isoOfSystemMatrixEq_hom_hom_f (d : Basis ι R N.carrier)
+    (h : (M.systemMatrix b).val = (N.systemMatrix d).val) :
+    (isoOfSystemMatrixEq b d h).hom.hom.f = (b.equiv d (Equiv.refl _)).toModuleIso.hom :=
+  isoMk_hom_hom_f _ _
+
+@[simp] theorem isoOfSystemMatrixEq_inv_hom_f (d : Basis ι R N.carrier)
+    (h : (M.systemMatrix b).val = (N.systemMatrix d).val) :
+    (isoOfSystemMatrixEq b d h).inv.hom.f = (b.equiv d (Equiv.refl _)).toModuleIso.inv :=
+  isoMk_inv_hom_f _ _
+
+/-- A horizontal map that sends basis vectors to distinct basis vectors identifies the source
+system matrix with the corresponding submatrix of the target system matrix. -/
+theorem systemMatrix_apply_eq_of_map_basis (φ : M ⟶ N) (e : ι ↪ κ)
+    (he : ∀ i, φ.hom.f (b i) = c (e i)) (i j : ι) :
+    (M.systemMatrix b).val i j = (N.systemMatrix c).val (e i) (e j) := by
+  let J := (1 : Matrix κ κ R).submatrix id e
+  let Jt := (1 : Matrix κ κ R).submatrix e id
+  have hmat : LinearMap.toMatrix b c φ.hom.f.hom = J := by
+    ext k l
+    simp [J, LinearMap.toMatrix_apply, he, c.repr_self, Finsupp.single_apply, Matrix.one_apply]
+  have hmap : J.map σ = J := Matrix.map_submatrix_one σ id e
+  have hcomm := (map_comp_linearization_hom_iff_toMatrix b c φ.hom.f).mp
+    (map_hom_f_comp_linearization_hom φ)
+  rw [hmat, hmap] at hcomm
+  have hsub : (M.systemMatrix b).val = (N.systemMatrix c).val.submatrix e e := calc
+    _ = Jt * (J * (M.systemMatrix b).val) := by
+      rw [← Matrix.mul_assoc, show Jt * J = 1 from Matrix.submatrix_one_mul_submatrix_one e,
+        Matrix.one_mul]
+    _ = Jt * ((N.systemMatrix c).val * J) := congrArg (Jt * ·) hcomm
+    _ = _ := (Matrix.mul_assoc _ _ _).symm.trans
+      (Matrix.submatrix_one_mul_mul_submatrix_one e _)
+  exact congrFun (congrFun hsub i) j
+
+/-- A coordinate projection between finite bases is horizontal exactly when the selected rows of
+the source system matrix equal the target system matrix followed by coordinate selection. -/
+theorem map_comp_linearization_hom_iff_systemMatrix_submatrix
+    (f : M.carrier ⟶ N.carrier) (e : κ → ι)
+    (he : ∀ i j, c.repr (f (b j)) i = (1 : Matrix ι ι R).submatrix e id i j) :
+    (ModuleCat.extendScalars σ).map f ≫ N.linearization.hom = M.linearization.hom ≫ f ↔
+      (M.systemMatrix b).val.submatrix e id =
+        (N.systemMatrix c).val * (1 : Matrix ι ι R).submatrix e id := by
+  have hmat : LinearMap.toMatrix b c f.hom = (1 : Matrix ι ι R).submatrix e id :=
+    Matrix.ext fun i j ↦ (LinearMap.toMatrix_apply b c f.hom i j).trans (he i j)
+  rw [map_comp_linearization_hom_iff_toMatrix b c f, hmat,
+    Matrix.map_submatrix_one σ e id]
+  have hrows := Matrix.one_submatrix_mul e (Equiv.refl ι) (M.systemMatrix b).val
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] at hrows
+  rw [hrows]
+
+/-- Reindexing a basis reindexes the rows and columns of its system matrix. -/
+@[simp]
+theorem systemMatrix_reindex_apply (e : ι ≃ κ) (i j : κ) :
+    (M.systemMatrix (b.reindex e)).val i j = (M.systemMatrix b).val (e.symm i) (e.symm j) :=
+  systemMatrix_apply_eq_of_map_basis (b.reindex e) b (𝟙 M) e.symm.toEmbedding
+    (fun k ↦ by
+      rw [id_hom_f, ModuleCat.id_apply, Equiv.coe_toEmbedding]
+      exact Module.Basis.reindex_apply b e k) i j
 
 /-- Changing the basis from `b` to `b'` gauges the system matrix by the change-of-basis matrix
 `G = b'.toMatrix b`: the new system matrix is `σ(G) A G⁻¹`. -/

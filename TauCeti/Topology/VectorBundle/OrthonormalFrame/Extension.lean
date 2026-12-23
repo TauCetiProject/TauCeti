@@ -156,8 +156,8 @@ noncomputable def extend : OrthonormalFrameLift F E n H ρ' where
   proj_toFrame := s.proj_extendToFrame σ hσ hρ'n
   toFrame_smul x z h v := by
     obtain ⟨p, h₀, rfl⟩ := Extend.exists_mk z
-    rw [Extend.smul_mk, extendToFrame_mk s σ hσ hσρ, extendToFrame_mk s σ hσ hσρ, map_mul,
-      mul_apply_eq_comp]
+    rw [Extend.op_smul_mk, extendToFrame_mk s σ hσ hσρ, extendToFrame_mk s σ hσ hσρ,
+      map_mul, mul_apply_eq_comp]
 
 /-- The principal bundle of the extension is the extension of structure group of the principal
 bundle of the lift. -/
