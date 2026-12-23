@@ -13,6 +13,9 @@ public import Mathlib.Algebra.Group.Units.Hom
 
 Two monoid maps with common source give a product map on units. When the target is common
 and commutative, the quotient of the two images is a monoid homomorphism on pairs of units.
+
+A pair of units is a unit of the product through Mathlib's `MulEquiv.prodUnits`; its underlying
+element is the pair of underlying elements (`MulEquiv.val_prodUnits_symm_apply`).
 -/
 
 public section
@@ -37,3 +40,13 @@ def unitsDivHom (i : N →* T) (j : P →* T) : Nˣ × Pˣ →* Tˣ :=
   simp only [unitsDivHom, MonoidHom.coprod_apply, _root_.inv_apply, div_eq_mul_inv]
 
 end MonoidHom
+
+namespace MulEquiv
+
+/-- The unit of `M × N` with components `x.1` and `x.2` has underlying element `(↑x.1, ↑x.2)`. -/
+@[simp]
+theorem val_prodUnits_symm_apply {M N : Type*} [Monoid M] [Monoid N] (x : Mˣ × Nˣ) :
+    ((prodUnits.symm x : (M × N)ˣ) : M × N) = (↑x.1, ↑x.2) :=
+  (rfl)
+
+end MulEquiv

@@ -51,6 +51,8 @@ algebra with the invariant of its binary cubic form.
   commutative and associative, so `P.CubicAlgebra` is a commutative `R`-algebra.
 * `Cubic.CubicAlgebra.omega_mul_theta`, `Cubic.CubicAlgebra.omega_mul_omega`,
   `Cubic.CubicAlgebra.theta_mul_theta`: the multiplication table.
+* `Cubic.CubicAlgebra.omega_pow_three`: `ω³ = b ω² - ac ω + a² d`.
+* `Cubic.CubicAlgebra.adjoin_omega_eq_top`: if `a` is a unit, then `ω` generates the algebra.
 * `Cubic.CubicAlgebra.trace_apply`: `Tr(x₀ + x₁ω + x₂θ) = 3x₀ + bx₁ - cx₂`.
 * `Cubic.CubicAlgebra.discr_basis`, `Cubic.CubicAlgebra.discr_negBasis`: the discriminant of
   `1, ω, θ`, and of `1, -ω, -θ`, is `Cubic.discr P`.
@@ -377,6 +379,28 @@ theorem omega_mul_omega :
 theorem theta_mul_theta :
     θ P * θ P = algebraMap R P.CubicAlgebra (-(P.b * P.d)) + P.d • ω P - P.c • θ P := by
   ext <;> simp
+
+/-- The basis vector `ω` is a root of `t³ - b t² + ac t - a² d`, the cubic `f(t, -a) / a`. -/
+theorem omega_pow_three :
+    ω P ^ 3 = P.b • ω P ^ 2 - (P.a * P.c) • ω P + algebraMap R P.CubicAlgebra (P.a ^ 2 * P.d) := by
+  ext <;> simp [pow_succ, re_mul, imOmega_mul, imTheta_mul] <;> ring
+
+/-- If `a` is a unit, then `ω` generates `R(f)` as an `R`-algebra, because the multiplication
+table gives `θ = a⁻¹ (-ac + bω - ω²)`. -/
+theorem adjoin_omega_eq_top (ha : IsUnit P.a) : Algebra.adjoin R {ω P} = ⊤ := by
+  have hω : ω P ∈ Algebra.adjoin R {ω P} := Algebra.subset_adjoin rfl
+  have hθ : θ P ∈ Algebra.adjoin R {ω P} := by
+    have : θ P = (↑ha.unit⁻¹ : R) •
+        (algebraMap R P.CubicAlgebra (-(P.a * P.c)) + P.b • ω P - ω P * ω P) := by
+      rw [omega_mul_omega]
+      ext <;> simp
+    rw [this]
+    exact Subalgebra.smul_mem _ (sub_mem (add_mem (Subalgebra.algebraMap_mem _ _)
+      (Subalgebra.smul_mem _ hω _)) (Subalgebra.mul_mem _ hω hω)) _
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  rw [← algebraMap_add_smul_omega_add_smul_theta x]
+  exact add_mem (add_mem (Subalgebra.algebraMap_mem _ _) (Subalgebra.smul_mem _ hω _))
+    (Subalgebra.smul_mem _ hθ _)
 
 section Lift
 
