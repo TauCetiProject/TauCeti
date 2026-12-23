@@ -72,6 +72,8 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
 * `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_mul_restrict`: extension by zero is linear over
+  the finite adeles, `ext(y · a_T) = ext(y) · a`.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
@@ -341,6 +343,19 @@ theorem extendByZero_restrict (a : 𝔸ᶠ[E]) :
     extendByZero S (restrict S a) = FiniteAdeleRing.indicatorOne (conjClosure S) * a := by
   ext w
   by_cases hw : w ∈ conjClosure S <;> simp [hw]
+
+/-- Extension by zero is linear over the finite adeles: `ext(y · a_T) = ext(y) · a`. -/
+theorem extendByZero_mul_restrict (y : CompletionsAt E S) (a : 𝔸ᶠ[E]) :
+    extendByZero S (y * restrict S a) = extendByZero S y * a := by
+  have h : FiniteAdeleRing.indicatorOne (conjClosure S) * extendByZero S y = extendByZero S y := by
+    rw [← extendByZero_restrict, restrict_extendByZero]
+  rw [← restrict_extendByZero y, ← map_mul, extendByZero_restrict, restrict_extendByZero,
+    ← mul_assoc, h]
+
+/-- Extension by zero is linear over the finite adeles: `ext(a_T · y) = a · ext(y)`. -/
+theorem extendByZero_restrict_mul (a : 𝔸ᶠ[E]) (y : CompletionsAt E S) :
+    extendByZero S (restrict S a * y) = a * extendByZero S y := by
+  rw [mul_comm, extendByZero_mul_restrict, mul_comm]
 
 variable (S) in
 /-- The extension by zero `E_T → 𝔸_f` is continuous. -/

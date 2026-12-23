@@ -66,6 +66,8 @@ skew unit of the place.
 * `NumberField.IsCMField.CompletionsAt.ae_isUnit`: almost every element of `E_T` is a unit.
 * `NumberField.IsCMField.CompletionsAt.forall_extendByZero_mul_eq_one_iff`: `O_T` is self-dual for
   the character induced by a character for which the integral finite adeles are self-dual.
+* `NumberField.IsCMField.CompletionsAt.ψ_add_star_eq_one`: the character `x ↦ ψ_f(-x/ϖ)`, for a
+  purely imaginary `ϖ`, is trivial on the traces `x + conj x`.
 * `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace`: `E_T` is a finite place, given the
   character and the elements that a finite place needs.
 * `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace_of_isPrimitiveRoot`: if `E` contains
@@ -223,6 +225,19 @@ theorem forall_extendByZero_mul_eq_one_iff {ψ : AddChar 𝔸ᶠ[E] Circle}
   simp only [h, mul_comm _ a]
   exact (readsAt_restrict S).forall_addChar_mul_eq_one_iff ψ hψ a
 
+/-- If the character of the place `P` on `E_T` is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary
+`ϖ ∈ E`, `x` extended by zero, then `ψ_T` is trivial on the traces `x + conj x`. -/
+theorem ψ_add_star_eq_one [MeasureSpace (CompletionsAt E S)]
+    {P : HermitianPlace (CompletionsAt E S)} {ϖ : E} (hϖ : star ϖ = -ϖ)
+    (hψ : ∀ x, P.ψ x =
+      GlobalNumberFields.finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
+    (x : CompletionsAt E S) : P.ψ (x + star x) = 1 := by
+  rw [hψ]
+  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
+  rw [map_add, extendByZero_star, star_mul', star_neg, star_add, star_star, ← algebraMap_star_comm,
+    star_inv₀, hϖ, inv_neg, map_neg, add_comm (star _)]
+  ring
+
 /-! ### The finite place -/
 
 section Place
@@ -318,15 +333,13 @@ theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ) {ζ�
     (by rw [algebraMap_def]; exact restrict_mem_integers W.algebraMap_traceOne_mem_integralAdeles)
     (by simpa only [hψ] using
       GlobalNumberFields.forall_finiteAdeleAddChar_neg_mul_inv_eq_one_iff h_diff)
-  refine ⟨P, hP, fun x ↦ by rw [hPψ, hψ], fun x ↦ ?_, hPτ, hPδ⟩
-  -- a trace divided by the purely imaginary `ϖ` is skew, and `ψ_f` is trivial on skew elements
   have hϖ' : star (ϖ : E) = -ϖ := by
     rw [star_eq_complexConj, ← coe_ringOfIntegersComplexConj, hϖ, RingOfIntegers.coe_eq_algebraMap,
       map_neg]
-  rw [hPψ, hψ, map_add, extendByZero_star]
-  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
-  rw [star_mul', ← algebraMap_star_comm, star_inv₀, hϖ', inv_neg, map_neg, star_neg, star_add,
-    star_star, add_comm (star _), mul_neg]
+  have hPϖ (x : CompletionsAt E S) : P.ψ x =
+      GlobalNumberFields.finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ (ϖ : E)⁻¹) := by
+    rw [hPψ, hψ]
+  exact ⟨P, hP, hPϖ, ψ_add_star_eq_one hϖ' hPϖ, hPτ, hPδ⟩
 
 end Place
 

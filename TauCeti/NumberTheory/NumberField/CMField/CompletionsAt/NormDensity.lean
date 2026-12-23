@@ -25,7 +25,8 @@ be purely imaginary and nonzero, and let `P` be a finite place structure on `E_T
 `O_T` and character `ψ_T(x) = ψ_f(-x/ϖ)`, where `x` is extended by zero and `ψ_f` is the standard
 character of the finite adeles;
 `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace_of_weilData` gives one when `ϖ` generates
-the different.
+the different, `E` has Weil data and contains primitive fourth and seventh roots of unity, and Haar
+measure on `E_T` gives `O_T` volume one.
 
 Let `Φ₀` on `𝔸_f^κ` be `Ψ(x_T)` when `x` is integral off `T` and `0` otherwise, for a function `Ψ`
 on `E_T^κ`. The density `δ(Φ₀, β)` of `Φ₀` at a self-adjoint norm `β` (`TauCeti.normDensity`) is
@@ -46,7 +47,7 @@ extended by zero, a section of `z ↦ (-ϖz)_T`, and extension by zero is a sect
 
 Bounding the two factors gives `|δ(Φ₀, β)| ≤ ζ_Ô(k) · μ(Ô)^|κ| · ∫ Ψ dμ_t` for continuous
 compactly supported `Ψ ≥ 0` and `2 (k + 1) ≤ |κ|`
-(`NumberField.IsCMField.CompletionsAt.enorm_normDensity_indicator_le`): off `T` by the ideal zeta
+(`NumberField.IsCMField.CompletionsAt.eNorm_normDensity_indicator_le`): off `T` by the ideal zeta
 bound for Gauss sums (`TauCeti.lintegral_enorm_adelicGaussSum_le_submoduleZeta`), and at `T` by the
 integral of `Ψ` against the norm fibre measure `μ_t` of `E_T^κ`
 (`TauCeti.HermitianPlace.IsDisintegration.enorm_integral_integral_mul_ψ_le`), at the skew `t` with
@@ -54,7 +55,6 @@ integral of `Ψ` against the norm fibre measure `μ_t` of `E_T^κ`
 
 ## Main results
 
-* `NumberField.IsCMField.CompletionsAt.extendByZero_mul_restrict`: `ext(y · a_T) = ext(y) · a`.
 * `NumberField.IsCMField.CompletionsAt.finiteAdeleAddChar_inv_two_smul_mul_eq`: for skew `b ∈ E_T`
   and self-adjoint `y ∈ 𝔸_f`, `ψ_f((-b/ϖ) y / 2) = ψ_T(τ b y_T)`.
 * `NumberField.IsCMField.CompletionsAt.finiteAdeleAddChar_quadric_eq_mul`: the phase that detects
@@ -62,9 +62,8 @@ integral of `Ψ` against the norm fibre measure `μ_t` of `E_T^κ`
 * `NumberField.IsCMField.CompletionsAt.integral_indicator_mul_finiteAdeleAddChar_eq_mul`: for a
   fixed frequency, the integral over `x` is a Gauss sum of `Ô^κ` times an integral over `E_T^κ`.
 * `NumberField.IsCMField.CompletionsAt.normDensity_indicator_eq_mul`: the density splits.
-* `NumberField.IsCMField.CompletionsAt.ψ_add_star_eq_one`: `ψ_T` is trivial on traces.
-* `NumberField.IsCMField.CompletionsAt.enorm_normDensity_indicator_le`: the bound.
-* `NumberField.IsCMField.CompletionsAt.enorm_normDensity_indicator_le_one_add`: the bound with
+* `NumberField.IsCMField.CompletionsAt.eNorm_normDensity_indicator_le`: the bound.
+* `NumberField.IsCMField.CompletionsAt.eNorm_normDensity_indicator_le_one_add`: the bound with
   `1 + 2^(-u)` in place of `ζ_Ô(u + v + 4)` when `[E : ℚ] ≤ 2^v`.
 
 ## Attribution
@@ -87,32 +86,6 @@ open scoped NumberField.AdeleRing NNReal ENNReal CompactlySupported
 namespace NumberField.IsCMField.CompletionsAt
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {S : Finset (HeightOneSpectrum (𝓞 E))}
-
-/-- Extension by zero is linear over the finite adeles: `ext(y · a_T) = ext(y) · a`. -/
-theorem extendByZero_mul_restrict (y : CompletionsAt E S) (a : 𝔸ᶠ[E]) :
-    extendByZero S (y * restrict S a) = extendByZero S y * a := by
-  have h : FiniteAdeleRing.indicatorOne (conjClosure S) * extendByZero S y = extendByZero S y := by
-    rw [← extendByZero_restrict, restrict_extendByZero]
-  rw [← restrict_extendByZero y, ← map_mul, extendByZero_restrict, restrict_extendByZero,
-    ← mul_assoc, h]
-
-/-- Extension by zero is linear over the finite adeles: `ext(a_T · y) = a · ext(y)`. -/
-theorem extendByZero_restrict_mul (a : 𝔸ᶠ[E]) (y : CompletionsAt E S) :
-    extendByZero S (restrict S a * y) = a * extendByZero S y := by
-  rw [mul_comm, extendByZero_mul_restrict, mul_comm]
-
-/-- The standard character `ψ_f` of the finite adeles of a CM field only sees the self-adjoint part:
-`ψ_f((x + conj x) / 2) = ψ_f(x)`. -/
-private theorem finiteAdeleAddChar_inv_two_smul_add_star (x : 𝔸ᶠ[E]) :
-    finiteAdeleAddChar E ((2 : E)⁻¹ • (x + star x)) = finiteAdeleAddChar E x := by
-  have hskew : (2 : E)⁻¹ • (x - star x) ∈ skewAdjoint 𝔸ᶠ[E] := by
-    rw [skewAdjoint.mem_iff, star_smul, star_sub, star_star, star_inv₀, star_ofNat, ← smul_neg,
-      neg_sub]
-  have hx : x = (2 : E)⁻¹ • (x + star x) + (2 : E)⁻¹ • (x - star x) := by
-    rw [← smul_add, add_add_sub_cancel, ← two_smul E x, smul_smul,
-      inv_mul_cancel₀ (two_ne_zero' E), one_smul]
-  conv_rhs => rw [hx]
-  rw [AddChar.map_add_eq_mul, finiteAdeleAddChar_eq_one_of_mem_skewAdjoint hskew, mul_one]
 
 /-- For a purely imaginary `ϖ ∈ E` and a self-adjoint `z ∈ 𝔸_f`, the part `(-ϖz)_T` of `-ϖz` at `T`
 is skew. -/
@@ -219,26 +192,15 @@ theorem finiteAdeleAddChar_quadric_eq_mul (hP : P.IsFinitePlace (integers S)) (h
       (by rw [star_add, hb, hb', neg_add]) hQ,
     finiteAdeleAddChar_inv_two_smul_mul_eq hϖ hψ hb' hQ'', h_int, Circle.coe_one, div_one, hrQ]
 
-/-- If the character of the place `P` on `E_T` is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary
-`ϖ ∈ E`, `x` extended by zero, then `ψ_T` is trivial on the traces `x + conj x`. -/
-theorem ψ_add_star_eq_one (hϖ : star ϖ = -ϖ)
-    (hψ : ∀ x, P.ψ x = finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
-    (x : CompletionsAt E S) : P.ψ (x + star x) = 1 := by
-  rw [hψ]
-  refine finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
-  rw [map_add, extendByZero_star, star_mul', star_neg, star_add, star_star, ← algebraMap_star_comm,
-    star_inv₀, hϖ, inv_neg, map_neg, add_comm (star _)]
-  ring
-
 variable [BorelSpace (CompletionsAt E S)] [(volume : Measure (CompletionsAt E S)).IsAddHaarMeasure]
 
 /-- **The vector integral splits at `T`.** Let `P` be a finite place structure on `E_T` with
 integers `O_T` whose character is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary `ϖ ≠ 0` in `E`, `x`
 extended by zero. Let `μ` be a Haar measure on `𝔸_f`, `β ∈ 𝔸_f` self-adjoint, `Ψ` a function on
-`E_T^κ` and `Φ₀(x) = Ψ(x_T)` when `x ∈ 𝔸_f^κ` is integral off `T`, that is when `x - ext(x_T)` is
-integral, and `Φ₀(x) = 0` otherwise. For a skew `b ∈ E_T` and a self-adjoint `z ∈ 𝔸_f` with
-`(-ϖz)_T` integral, the integral of `Φ₀(x) ψ_f(ζ (x*x - β) / 2)` at the frequency `ζ = -b/ϖ + z`
-is the Gauss sum `∫_{w ∈ Ô^κ} ψ_f(z (w*w - β^T) / 2) dw`, with `β^T = β - ext(β_T)`, times
+`E_T^κ` and `Φ₀(x) = Ψ(x_T)` when `x ∈ 𝔸_f^κ` is integral at every place outside `T`, and
+`Φ₀(x) = 0` otherwise. For a skew `b ∈ E_T` and a self-adjoint `z ∈ 𝔸_f` with `(-ϖz)_T` integral,
+the integral of `Φ₀(x) ψ_f(ζ (x*x - β) / 2)` at the frequency `ζ = -b/ϖ + z` is the Gauss sum
+`∫_{w ∈ Ô^κ} ψ_f(z (w*w - β^T) / 2) dw`, with `β^T = β - ext(β_T)`, times
 `∫_y Ψ(y) ψ_T(τ (b + (-ϖz)_T) (y*y - β_T)) dy`. -/
 theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (integers S))
     (hϖ : star ϖ = -ϖ) (hϖ₀ : ϖ ≠ 0)
@@ -247,8 +209,9 @@ theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (
     (Ψ : (κ → CompletionsAt E S) → ℂ) {β : 𝔸ᶠ[E]} (hβ : star β = β) {b : CompletionsAt E S}
     (hb : star b = -b) {z : selfAdjoint 𝔸ᶠ[E]}
     (hzT : restrict S (-algebraMap E _ ϖ * z) ∈ integers S) :
-    ∫ x, {x : κ → 𝔸ᶠ[E] | ∀ i, x i - extendByZero S (restrict S (x i)) ∈
-        FiniteAdeleRing.integralAdeles (𝓞 E) E}.indicator (fun x ↦ Ψ (restrict S ∘ x)) x *
+    ∫ x, {x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
+        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
+          (fun x ↦ Ψ (restrict S ∘ x)) x *
         (finiteAdeleAddChar E ((2 : E)⁻¹ •
           ((-extendByZero S b * algebraMap E _ ϖ⁻¹ + z) * (star x ⬝ᵥ x - β))) : ℂ)
         ∂(Measure.pi fun _ ↦ μ) =
@@ -256,34 +219,26 @@ theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (
       ∫ y, Ψ y * P.ψ (P.τ * (b + restrict S (-algebraMap E _ ϖ * z)) *
         (star y ⬝ᵥ y - restrict S β)) := by
   set Ô := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  set L := {x : κ → 𝔸ᶠ[E] | ∀ i, x i - extendByZero S (restrict S (x i)) ∈ Ô}
+  set L := {x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}
   have L_meas : MeasurableSet L := by
     simp only [L, Set.ofPred_forall]
-    exact MeasurableSet.iInter fun i ↦
-      ((FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E).preimage (by fun_prop)).measurableSet
-  have mem_Ô (a : 𝔸ᶠ[E]) :
-      a ∈ Ô ↔ restrict S a ∈ integers S ∧ a - extendByZero S (restrict S a) ∈ Ô := by
-    refine ⟨fun ha ↦ ⟨restrict_mem_integers ha,
-      sub_mem ha (extendByZero_mem_integralAdeles_iff.2 (restrict_mem_integers ha))⟩,
-      fun ⟨h₁, h₂⟩ ↦ ?_⟩
-    simpa using add_mem h₂ (extendByZero_mem_integralAdeles_iff.2 h₁)
+    exact MeasurableSet.iInter fun i ↦ ((FiniteAdeleRing.isOpen_sIntegralAdeles (𝓞 E) E
+      (conjClosure S)).preimage (continuous_apply i)).measurableSet
   -- `Ô^κ` is the set of vectors integral at `T` and off `T`
   have lattice_eq : Set.univ.pi (fun _ : κ ↦ (Ô : Set 𝔸ᶠ[E])) =
       (restrict S ∘ ·) ⁻¹' Set.univ.pi (fun _ ↦ (integers S : Set (CompletionsAt E S))) ∩ L := by
     ext w
     simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_univ_pi,
-      Function.comp_apply, SetLike.mem_coe, L]
-    exact ⟨fun h ↦ ⟨fun i ↦ ((mem_Ô _).1 (h i)).1, fun i ↦ ((mem_Ô _).1 (h i)).2⟩,
-      fun h i ↦ (mem_Ô _).2 ⟨h.1 i, h.2 i⟩⟩
+      Function.comp_apply, SetLike.mem_coe, L, Ô,
+      (readsAt_restrict S).mem_integralAdeles_iff_mem_sIntegralAdeles, forall_and, and_comm]
   -- extension by zero is a section of restriction to `T`
   have h_section (y : κ → CompletionsAt E S) (x : κ → 𝔸ᶠ[E]) :
       restrict S ∘ (extendByZero S ∘ y + x) = y + restrict S ∘ x := by
     ext1 i
     simp
   have mem_L (y : κ → CompletionsAt E S) (w : κ → 𝔸ᶠ[E]) : extendByZero S ∘ y + w ∈ L ↔ w ∈ L := by
-    refine forall_congr' fun i ↦ ?_
-    simp only [Pi.add_apply, Function.comp_apply, map_add, restrict_extendByZero,
-      add_sub_add_left_eq_sub]
+    refine forall_congr' fun i ↦ add_mem_cancel_left ?_
+    exact FiniteAdeleRing.mem_sIntegralAdeles.2 fun v hv ↦ by simp [hv]
   have hvol : (volume : Measure (κ → CompletionsAt E S))
       (Set.univ.pi fun _ ↦ (integers S : Set (CompletionsAt E S))) = 1 := by
     rw [volume_pi, Measure.pi_pi]
@@ -303,9 +258,9 @@ theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (
 /-- **The density splits at `T`.** Let `P` be a finite place structure on `E_T` with integers `O_T`
 whose character is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely imaginary `ϖ ≠ 0` in `E`, `x` extended by
 zero. Let `μ` be a Haar measure on `𝔸_f`, `β ∈ 𝔸_f` self-adjoint and `Ψ` a function on `E_T^κ`. Let
-`Φ₀(x) = Ψ(x_T)` when `x ∈ 𝔸_f^κ` is integral off `T`, that is when `x - ext(x_T)` is integral,
-and `Φ₀(x) = 0` otherwise. Then the density `δ(Φ₀, β)` (`TauCeti.normDensity`) is the product
-of the integral, over the self-adjoint `z` with `(-ϖz)_T` integral, of the Gauss sum
+`Φ₀(x) = Ψ(x_T)` when `x ∈ 𝔸_f^κ` is integral at every place outside `T`, and `Φ₀(x) = 0`
+otherwise. Then the density `δ(Φ₀, β)` (`TauCeti.normDensity`) is the product of the integral, over
+the self-adjoint `z` with `(-ϖz)_T` integral, of the Gauss sum
 `∫_{w ∈ Ô^κ} ψ_f(z (w*w - β^T) / 2) dw` with `β^T = β - ext(β_T)`, and of the density
 `∫_b ∫_y Ψ(y) ψ_T(τ b (y*y - β_T)) dy dν(b)` of `Ψ` at `β_T` at the place `P`. -/
 theorem normDensity_indicator_eq_mul (hP : P.IsFinitePlace (integers S)) (hϖ : star ϖ = -ϖ)
@@ -313,8 +268,9 @@ theorem normDensity_indicator_eq_mul (hP : P.IsFinitePlace (integers S)) (hϖ : 
     (hψ : ∀ x, P.ψ x = finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
     (μ : Measure 𝔸ᶠ[E]) [μ.IsAddHaarMeasure] {κ : Type*} [Fintype κ]
     (Ψ : (κ → CompletionsAt E S) → ℂ) {β : 𝔸ᶠ[E]} (hβ : star β = β) :
-    normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i - extendByZero S (restrict S (x i)) ∈
-        FiniteAdeleRing.integralAdeles (𝓞 E) E}.indicator fun x ↦ Ψ (restrict S ∘ x)) β =
+    normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
+        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
+          fun x ↦ Ψ (restrict S ∘ x)) β =
       (∫ z in {z : selfAdjoint 𝔸ᶠ[E] | restrict S (-algebraMap E _ ϖ * z) ∈ integers S},
         adelicGaussSum E κ μ z (β - extendByZero S (restrict S β)) ∂selfAdjointFiniteAdeleHaar E) *
       ∫ b : skewAdjoint (CompletionsAt E S), ∫ y : κ → CompletionsAt E S,
@@ -350,20 +306,20 @@ theorem normDensity_indicator_eq_mul (hP : P.IsFinitePlace (integers S)) (hϖ : 
 
 /-- **The density at a norm is bounded by the fibre integral at `T`.** Let `P` be a finite place
 structure on `E_T` with integers `O_T` whose character is `ψ_T(x) = ψ_f(-x/ϖ)` for a purely
-imaginary `ϖ ≠ 0` in `E`, `x` extended by zero. Let `μ` be a Haar measure on `𝔸_f`, `|κ| ≥ 2` with
-`2 (k + 1) ≤ |κ|`, `Ψ ≥ 0` continuous with compact support on `E_T^κ`, `β ∈ 𝔸_f` self-adjoint and
-`t ∈ E_T` skew with `δ⁻¹ t = β_T`. Let `Φ₀(x) = Ψ(x_T)` when `x ∈ 𝔸_f^κ` is integral off `T`, that
-is when `x - ext(x_T)` is integral, and `Φ₀(x) = 0` otherwise. Then
+imaginary `ϖ ≠ 0` in `E`, `x` extended by zero. Let `μ` be a Haar measure on `𝔸_f`, `k` a natural
+number with `2 (k + 1) ≤ |κ|`, `Ψ ≥ 0` continuous with compact support on `E_T^κ`, `β ∈ 𝔸_f`
+self-adjoint and `t ∈ E_T` skew with `δ⁻¹ t = β_T`. Let `Φ₀(x) = Ψ(x_T)` when `x ∈ 𝔸_f^κ` is
+integral at every place outside `T`, and `Φ₀(x) = 0` otherwise. Then
 `|δ(Φ₀, β)| ≤ ζ_Ô(k) · μ(Ô)^|κ| · ∫ Ψ dμ_t`, with the norm fibre measure `μ_t` of `E_T^κ`. -/
-theorem enorm_normDensity_indicator_le (hP : P.IsFinitePlace (integers S)) (hϖ : star ϖ = -ϖ)
+theorem eNorm_normDensity_indicator_le (hP : P.IsFinitePlace (integers S)) (hϖ : star ϖ = -ϖ)
     (hϖ₀ : ϖ ≠ 0)
     (hψ : ∀ x, P.ψ x = finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
     (μ : Measure 𝔸ᶠ[E]) [μ.IsAddHaarMeasure] {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (hκ : 2 ≤ Fintype.card κ) {k : ℕ} (hk : 2 * (k + 1) ≤ Fintype.card κ)
+    {k : ℕ} (hk : 2 * (k + 1) ≤ Fintype.card κ)
     (Ψ : C_c(κ → CompletionsAt E S, ℝ≥0)) {β : 𝔸ᶠ[E]} (hβ : star β = β)
     {t : skewAdjoint (CompletionsAt E S)} (ht : ↑P.δ⁻¹ * t = restrict S β) :
-    ‖normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i - extendByZero S (restrict S (x i)) ∈
-        FiniteAdeleRing.integralAdeles (𝓞 E) E}.indicator
+    ‖normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
+        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
           fun x ↦ ((Ψ (restrict S ∘ x) : ℝ) : ℂ)) β‖ₑ ≤
       Module.submoduleZeta (FiniteAdeleRing.integralAdeles (𝓞 E) E)
           (FiniteAdeleRing.integralAdeles (𝓞 E) E) k *
@@ -377,26 +333,26 @@ theorem enorm_normDensity_indicator_le (hP : P.IsFinitePlace (integers S)) (hϖ 
   · -- at `T`: the density of `Ψ` at the place
     obtain ⟨c, -, hc⟩ := hP.exists_star_mul_self_eq_neg_one
     simpa only [one_mulVec, ht] using
-      (P.isDisintegration_normFiberMeasure (κ := κ) hκ hc).enorm_integral_integral_mul_ψ_le hP
-        (ψ_add_star_eq_one hϖ hψ) isHermitian_one Ψ t
+      (P.isDisintegration_normFiberMeasure (κ := κ) (by omega) hc).enorm_integral_integral_mul_ψ_le
+        hP (ψ_add_star_eq_one hϖ hψ) isHermitian_one Ψ t
 
 /-- **The density at a norm is at most `1 + 2^(-u)` times the fibre integral at `T`.** In the
-situation of `enorm_normDensity_indicator_le`, if `[E : ℚ] ≤ 2^v` and `2 (u + v + 5) ≤ |κ|`, then
+situation of `eNorm_normDensity_indicator_le`, if `[E : ℚ] ≤ 2^v` and `2 (u + v + 5) ≤ |κ|`, then
 `|δ(Φ₀, β)| ≤ (1 + 2^(-u)) · μ(Ô)^|κ| · ∫ Ψ dμ_t`, as `ζ_Ô(u + v + 4) ≤ 1 + 2^(-u)`
 (`TauCeti.submoduleZeta_integralAdeles_pow_le`). -/
-theorem enorm_normDensity_indicator_le_one_add (hP : P.IsFinitePlace (integers S))
+theorem eNorm_normDensity_indicator_le_one_add (hP : P.IsFinitePlace (integers S))
     (hϖ : star ϖ = -ϖ) (hϖ₀ : ϖ ≠ 0)
     (hψ : ∀ x, P.ψ x = finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
     (μ : Measure 𝔸ᶠ[E]) [μ.IsAddHaarMeasure] {κ : Type*} [Fintype κ] [DecidableEq κ]
     {u v : ℕ} (hE : Module.finrank ℚ E ≤ 2 ^ v) (hκ : 2 * (u + v + 5) ≤ Fintype.card κ)
     (Ψ : C_c(κ → CompletionsAt E S, ℝ≥0)) {β : 𝔸ᶠ[E]} (hβ : star β = β)
     {t : skewAdjoint (CompletionsAt E S)} (ht : ↑P.δ⁻¹ * t = restrict S β) :
-    ‖normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i - extendByZero S (restrict S (x i)) ∈
-        FiniteAdeleRing.integralAdeles (𝓞 E) E}.indicator
+    ‖normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
+        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
           fun x ↦ ((Ψ (restrict S ∘ x) : ℝ) : ℂ)) β‖ₑ ≤
       (1 + 2⁻¹ ^ u) * μ (FiniteAdeleRing.integralAdeles (𝓞 E) E) ^ Fintype.card κ *
         ∫⁻ y, Ψ y ∂P.normFiberMeasure κ t := by
-  grw [enorm_normDensity_indicator_le hP hϖ hϖ₀ hψ μ (by omega) (k := u + v + 4) hκ Ψ hβ ht]
+  grw [eNorm_normDensity_indicator_le hP hϖ hϖ₀ hψ μ (k := u + v + 4) hκ Ψ hβ ht]
   gcongr
   simpa using submoduleZeta_integralAdeles_pow_le (E := E) (n := 1) (u := u) (by simpa using hE)
 
