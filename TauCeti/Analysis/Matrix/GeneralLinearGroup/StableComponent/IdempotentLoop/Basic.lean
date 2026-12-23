@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Ries
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 public import TauCeti.RingTheory.GrothendieckRing
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
+public import TauCeti.Topology.ContinuousMap.Algebra
+import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.LoopLinearization
@@ -19,14 +21,15 @@ import TauCeti.Topology.Instances.Matrix
 /-!
 # Loops of idempotents in the stable component group
 
-Let `B` be a complex normed algebra and let `z = fourier 1` be the standard loop on the circle
+Let `B` be a complex topological algebra and let `z = fourier 1` be the standard loop on the circle
 `ℝ / Tℤ`. An idempotent matrix `e` over `B` gives the loop `1 + (z - 1) e = (1 - e) + z e` of
 invertible matrices, whose inverse is `(1 - e) + z⁻¹ e`. Its class in the stable component group
 `π₀GL_∞(C(ℝ / Tℤ, B))` depends only on the equivalence class of `e` and is additive in `e`, so it
 defines the **loop homomorphism** from the Grothendieck group of idempotent matrices over `B`
 (`TauCeti.StableComponentGroup.idempotentLoopHom`).
 
-If `B` is complete, the constant loops and the loops of idempotents generate `π₀GL_∞(C(ℝ / Tℤ, B))`
+If `B` is a Banach algebra, the constant loops and the loops of idempotents generate
+`π₀GL_∞(C(ℝ / Tℤ, B))`
 (`TauCeti.StableComponentGroup.exists_eq_map_constRingHom_mul_idempotentLoopHom`). Indeed every
 class is represented by an invertible linear loop `a + z b`, up to a power of `z`. This loop is
 `c (1 + (z - 1) y)` for the constant `c = a + b`, and `1 + (z - 1) y` is homotopic to the loop of
@@ -45,6 +48,7 @@ the Bott periodicity theorem.
 * `TauCeti.StableComponentGroup.map_idempotentLoopHom`: naturality of the loop homomorphism.
 * `TauCeti.StableComponentGroup.map_evalRingHom_idempotentLoopHom`: the loops of idempotents are
   trivial at the base point.
+* `TauCeti.StableComponentGroup.mk_scalar_fourierUnit`: the class of the scalar loop `zᴺ`.
 * `TauCeti.StableComponentGroup.mk_eq_map_constRingHom_mul_idempotentLoopHom`: the class of an
   invertible linear loop.
 * `TauCeti.StableComponentGroup.exists_eq_map_constRingHom_mul_idempotentLoopHom`: every class is
@@ -149,9 +153,8 @@ theorem linearLoop_units_conj [Fintype n] (u : GL n B) (y : Matrix n n B) :
   refine ext_map_evalRingHom fun x ↦ ?_
   have hconst (N : Matrix n n B) : ((ContinuousMap.constRingHom (AddCircle T) B).mapMatrix N).map
       (FunLike.evalRingHom _ x) = N := by ext; simp
-  rw [Matrix.map_mul, Matrix.map_mul, hconst, hconst, linearLoop_map_evalRingHom,
-    linearLoop_map_evalRingHom, mul_add, add_mul, mul_one, Units.mul_inv, mul_smul_comm,
-    smul_mul_assoc]
+  simp only [Matrix.map_mul, hconst, linearLoop_map_evalRingHom]
+  rw [mul_add, add_mul, mul_one, Units.mul_inv, mul_smul_comm, smul_mul_assoc]
 
 variable (T) in
 /-- The loop `(1 - e) + z e` of an idempotent matrix `e` is invertible. -/
@@ -175,9 +178,9 @@ theorem _root_.IsIdempotentElem.isUnit_linearLoop [Fintype n] {e : Matrix n n B}
 
 end LinearLoop
 
-section Normed
+section Seminormed
 
-variable {B : Type*} [NormedRing B] [NormedAlgebra ℂ B] {n : Type*} [Fintype n] [DecidableEq n]
+variable {B : Type*} [SeminormedRing B] [NormedAlgebra ℂ B] {n : Type*} [Fintype n] [DecidableEq n]
   {T : ℝ}
 
 /-- The linear loop of `y` is invertible exactly when `1 + (z - 1) y` is invertible for every
@@ -188,6 +191,13 @@ theorem isUnit_linearLoop_iff (hT : T ≠ 0) {y : Matrix n n B} :
   refine ⟨fun h z hz ↦ ?_, fun h x ↦ h _ (by simp [AddCircle.fourier_apply])⟩
   obtain ⟨x, rfl⟩ := TauCeti.exists_fourier_one_apply_eq hT hz
   exact h x
+
+end Seminormed
+
+section Normed
+
+variable {B : Type*} [NormedRing B] [NormedAlgebra ℂ B] {n : Type*} [Fintype n] [DecidableEq n]
+  {T : ℝ}
 
 /-- **Spectral separation for loops of matrices**: for the `L∞` operator norm on matrices, an
 invertible linear loop `1 + (z - 1) y` is joined by a path of invertible matrices of loops to
@@ -222,7 +232,16 @@ namespace StableComponentGroup
 
 /-! ## The homomorphism from idempotents to loops -/
 
-variable {B : Type*} [NormedRing B] [NormedAlgebra ℂ B] (T : ℝ)
+private theorem isIdempotentElem_reindex_fromBlocks {B : Type*} [Ring B] {k l : ℕ}
+    {e : Matrix (Fin k) (Fin k) B} {f : Matrix (Fin l) (Fin l) B} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) :
+    IsIdempotentElem ((fromBlocks e 0 0 f).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) :=
+  (idempotentEquivalent_submatrix (he.fromBlocks_zero₁₂_zero₂₁ hf) _).isIdempotentElem_right
+
+section Topological
+
+variable {B : Type*} [Ring B] [TopologicalSpace B] [IsTopologicalRing B] [Algebra ℂ B]
+  [ContinuousSMul ℂ B] (T : ℝ)
 
 /-- The class of the loop `(1 - e) + z e` of an idempotent matrix `e`. -/
 private def loopClass {k : ℕ} (e : Matrix (Fin k) (Fin k) B) (he : IsIdempotentElem e) :
@@ -237,14 +256,6 @@ private theorem mk_eq_loopClass {k : ℕ} {e : Matrix (Fin k) (Fin k) B} (he : I
 private theorem loopClass_zero (k : ℕ) :
     loopClass T (0 : Matrix (Fin k) (Fin k) B) .zero = 1 := by
   rw [← mk_eq_loopClass T .zero (u := 1) (by simp), map_one]
-
-omit [NormedAlgebra ℂ B] in
-private theorem isIdempotentElem_reindex_fromBlocks {k l : ℕ} {e : Matrix (Fin k) (Fin k) B}
-    {f : Matrix (Fin l) (Fin l) B} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
-    IsIdempotentElem ((fromBlocks e 0 0 f).submatrix finSumFinEquiv.symm finSumFinEquiv.symm) :=
-  (idempotentEquivalent_submatrix (he.fromBlocks_zero₁₂_zero₂₁ hf) _).isIdempotentElem_right
-
-variable [Fact (0 < T)]
 
 /-- The class of the loop of a block sum is the product of the classes. -/
 private theorem loopClass_fromBlocks {k l : ℕ} {e : Matrix (Fin k) (Fin k) B}
@@ -274,10 +285,9 @@ private theorem loopClass_eq_of_idempotentEquivalent {k l : ℕ} {e : Matrix (Fi
   have key := loopClass_conj T
     (isIdempotentElem_reindex_fromBlocks he (.zero (M₀ := Matrix (Fin l) (Fin l) B)))
     (isIdempotentElem_reindex_fromBlocks .zero hf) (finSumFinEquiv.reindexGL B u) (by
-      rw [← map_inv, Equiv.coe_reindexGL, Equiv.coe_reindexGL,
-        submatrix_mul_equiv, submatrix_mul_equiv, hu])
-  rwa [loopClass_fromBlocks T he .zero, loopClass_fromBlocks T .zero hf, loopClass_zero,
-    loopClass_zero, mul_one, one_mul] at key
+      simp only [← map_inv, Equiv.coe_reindexGL, submatrix_mul_equiv, hu])
+  simpa only [loopClass_fromBlocks T he .zero, loopClass_fromBlocks T .zero hf, loopClass_zero,
+    mul_one, one_mul] using key
 
 /-- The function `[e] ↦ [(1 - e) + z e]` on the monoid of classes of idempotents. -/
 private def loopFun (x : IdempotentMonoid B) : StableComponentGroup C(AddCircle T, B) :=
@@ -292,17 +302,17 @@ private theorem loopFun_add (x y : IdempotentMonoid B) :
     loopFun T (x + y) = loopFun T x * loopFun T y := by
   induction x using IdempotentMonoid.ind with | mk k e he => ?_
   induction y using IdempotentMonoid.ind with | mk l f hf => ?_
-  rw [IdempotentMonoid.mk_add_mk, ← IdempotentMonoid.mk_submatrix_equiv _ _ finSumFinEquiv.symm,
-    loopFun_mk, loopFun_mk, loopFun_mk, loopClass_fromBlocks T he hf]
+  rw [IdempotentMonoid.mk_add_mk, ← IdempotentMonoid.mk_submatrix_equiv _ _ finSumFinEquiv.symm]
+  simp only [loopFun_mk, loopClass_fromBlocks T he hf]
 
 variable (B) in
 /-- **The loop homomorphism.** The homomorphism from the Grothendieck group of idempotent matrices
-over a complex Banach algebra `B` to the stable component group of the algebra of loops in `B`,
+over a complex topological algebra `B` to the stable component group of the algebra of loops in `B`,
 sending the class of an idempotent `e` to the class of the loop `(1 - e) + z e`. -/
 def idempotentLoopHom : GrothendieckAddGroup (IdempotentMonoid B) →+
     Additive (StableComponentGroup C(AddCircle T, B)) :=
   GrothendieckAddGroup.lift
-    { toFun x := Additive.ofMul (loopFun T x)
+    { toFun (x : IdempotentMonoid B) := Additive.ofMul (loopFun T x)
       map_zero' := by
         rw [← IdempotentMonoid.mk_zero (ι := Fin 0), loopFun_mk, loopClass_zero, ofMul_one]
       map_add' x y := by rw [loopFun_add, ofMul_mul] }
@@ -318,9 +328,9 @@ theorem idempotentLoopHom_of_mk {k : ℕ} {e : Matrix (Fin k) (Fin k) B} (he : I
   rw [idempotentLoopHom, GrothendieckAddGroup.lift_apply_of, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
     loopFun_mk, mk_eq_loopClass T he hu]
 
-/-- **Naturality of the loop homomorphism** in the Banach algebra. -/
-theorem map_idempotentLoopHom {C : Type*} [NormedRing C] [NormedAlgebra ℂ C]
-    (φ : B →ₐ[ℂ] C) (hφ : Continuous (φ : B →+* C))
+/-- **Naturality of the loop homomorphism** in the topological algebra. -/
+theorem map_idempotentLoopHom {C : Type*} [Ring C] [TopologicalSpace C] [IsTopologicalRing C]
+    [Algebra ℂ C] [ContinuousSMul ℂ C] (φ : B →ₐ[ℂ] C) (hφ : Continuous (φ : B →+* C))
     (x : GrothendieckAddGroup (IdempotentMonoid B)) :
     map ((φ : B →+* C).compLeftContinuous (AddCircle T) hφ)
         (RingHom.continuous_compLeftContinuous _ _ hφ) (idempotentLoopHom B T x).toMul =
@@ -331,15 +341,15 @@ theorem map_idempotentLoopHom {C : Type*} [NormedRing C] [NormedAlgebra ℂ C]
       (idempotentLoopHom C T).comp (GrothendieckAddGroup.lift (GrothendieckAddGroup.of.comp
         (IdempotentMonoid.map (φ : B →+* C).toNonUnitalRingHom))) from
     congrArg Additive.toMul (DFunLike.congr_fun h x)
-  refine GrothendieckAddGroup.addHom_ext fun y ↦ ?_
+  refine GrothendieckAddGroup.addHom_ext (G := Additive (StableComponentGroup C(AddCircle T, C)))
+    fun y ↦ ?_
   induction y using IdempotentMonoid.ind with | mk k e he => ?_
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, GrothendieckAddGroup.lift_apply_of,
-    AddMonoidHom.comp_apply, IdempotentMonoid.map_mk,
-    idempotentLoopHom_of_mk he (he.isUnit_linearLoop T).unit_spec,
+  simp only [AddMonoidHom.comp_apply, GrothendieckAddGroup.lift_apply_of, IdempotentMonoid.map_mk]
+  rw [idempotentLoopHom_of_mk he (he.isUnit_linearLoop T).unit_spec,
     idempotentLoopHom_of_mk (e := e.map (φ : B →+* C).toNonUnitalRingHom)
       (u := Units.map (((φ : B →+* C).compLeftContinuous (AddCircle T) hφ).mapMatrix
-        (m := Fin k)).toMonoidHom (he.isUnit_linearLoop T).unit) _ (linearLoop_map φ hφ e),
-    MonoidHom.toAdditive_apply_apply, toMul_ofMul, map_mk]
+        (m := Fin k)).toMonoidHom (he.isUnit_linearLoop T).unit) _ (linearLoop_map φ hφ e)]
+  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, map_mk]
 
 /-- The loops of idempotents have the value `1` at the base point, so their classes vanish under
 evaluation at the base point. -/
@@ -350,23 +360,25 @@ theorem map_evalRingHom_idempotentLoopHom (x : GrothendieckAddGroup (IdempotentM
   suffices h : (MonoidHom.toAdditive (map (FunLike.evalRingHom C(AddCircle T, B) 0)
       (ContinuousMap.continuous_evalRingHom 0))).comp (idempotentLoopHom B T) = 0 from
     congrArg Additive.toMul (DFunLike.congr_fun h x)
-  refine GrothendieckAddGroup.addHom_ext fun y ↦ ?_
+  refine GrothendieckAddGroup.addHom_ext (G := Additive (StableComponentGroup B)) fun y ↦ ?_
   induction y using IdempotentMonoid.ind with | mk k e he => ?_
-  rw [AddMonoidHom.comp_apply, idempotentLoopHom_of_mk he (he.isUnit_linearLoop T).unit_spec,
-    MonoidHom.toAdditive_apply_apply, toMul_ofMul, map_mk, zero_apply, ← ofMul_one,
-    ← map_one (mk B k)]
+  rw [AddMonoidHom.comp_apply, idempotentLoopHom_of_mk he (he.isUnit_linearLoop T).unit_spec]
+  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, map_mk, zero_apply]
+  rw [← ofMul_one, ← map_one (mk B k)]
   refine congrArg _ (congrArg _ (Units.ext ?_))
   simp
 
-/-- The class of the scalar loop `zᴺ` of size `m` is the image of `N • [1ₘ]`. -/
-private theorem mk_scalar_fourierUnit (m N : ℕ) :
+/-- The class of the scalar loop `zᴺ` of size `m` is the image of `N • [1ₘ]` under the loop
+homomorphism. -/
+theorem mk_scalar_fourierUnit (m N : ℕ) :
     mk _ m (GeneralLinearGroup.scalar (Fin m) (AddCircle.fourierUnit B N)) =
       (idempotentLoopHom B T (N • GrothendieckAddGroup.of
         (IdempotentMonoid.mk (1 : Matrix (Fin m) (Fin m) B) .one))).toMul := by
-  rw [map_nsmul, idempotentLoopHom_of_mk .one
-    (u := GeneralLinearGroup.scalar (Fin m) (AddCircle.fourierUnit B 1)), ← ofMul_pow, toMul_ofMul,
-    ← map_pow, ← map_pow, AddCircle.fourierUnit_one_pow]
-  rw [linearLoop_one, GeneralLinearGroup.coe_scalar, scalar_apply]
+  have h1 : (GeneralLinearGroup.scalar (Fin m) (AddCircle.fourierUnit B 1)).val =
+      linearLoop T 1 := by
+    rw [linearLoop_one, GeneralLinearGroup.coe_scalar, scalar_apply]
+  rw [map_nsmul, idempotentLoopHom_of_mk .one h1]
+  simp only [toMul_nsmul, toMul_ofMul, ← map_pow, AddCircle.fourierUnit_one_pow]
 
 /-- A matrix of loops joined to the loop of an idempotent `e` has the image of `[e]` as its
 class. -/
@@ -378,7 +390,11 @@ private theorem mk_eq_idempotentLoopHom_of_joined {n : ℕ} {e : Matrix (Fin n) 
   have hv := (he.isUnit_linearLoop T).unit_spec
   rw [idempotentLoopHom_of_mk he hv, toMul_ofMul, mk_eq_mk_of_joined (hu _ hv)]
 
-variable [CompleteSpace B]
+end Topological
+
+section Banach
+
+variable {B : Type*} [NormedRing B] [NormedAlgebra ℂ B] [CompleteSpace B] {T : ℝ} [Fact (0 < T)]
 
 open scoped Matrix.Norms.Operator in
 /-- **The class of an invertible linear loop** `c (1 + (z - 1) y)`, for `c` an invertible matrix
@@ -429,6 +445,8 @@ theorem exists_eq_map_constRingHom_mul_idempotentLoopHom
     (IdempotentMonoid.mk (1 : Matrix (Fin m) (Fin m) B) .one), ?_⟩
   rw [map_sub, toMul_sub, ← mk_scalar_fourierUnit, ← mul_div_assoc, eq_div_iff_mul_eq', mul_comm x,
     hPx, hk]
+
+end Banach
 
 end StableComponentGroup
 

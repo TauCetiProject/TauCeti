@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
-import Mathlib.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # The suspension as an algebra of loops on the circle
@@ -88,12 +86,13 @@ theorem isometry_toCircleMap : Isometry (toCircleMap (A := A)) :=
 theorem mem_range_toCircleMap_iff {g : C(UnitAddCircle, A)} :
     g ∈ range (toCircleMap (A := A)) ↔ g 0 = 0 := by
   refine ⟨fun ⟨f, hf⟩ ↦ hf ▸ toCircleMap_apply_zero f, fun hg ↦ ?_⟩
-  refine ⟨ZeroAtInftyContinuousMap.restrictOfZeroOnComplRange isOpenEmbedding_coe.isInducing
-    (ZeroAtInftyContinuousMap.ContinuousMap.liftZeroAtInfty g) fun x hx ↦ ?_, ?_⟩
-  · obtain rfl : x = 0 := not_not.1 (mt mem_range_coe_iff.2 hx)
-    simpa using hg
-  · rw [toCircleMap_eq_extendZero, ZeroAtInftyContinuousMap.extendZero_restrictOfZeroOnComplRange]
-    ext; simp
+  have hcompl (x : UnitAddCircle) :
+      x ∉ range (fun t : Ioo (0 : ℝ) 1 ↦ ((t : ℝ) : UnitAddCircle)) ↔ x = 0 := by
+    rw [mem_range_coe_iff, not_not]
+  refine ⟨ContinuousMap.restrictStarAlgEquivOfRangeComplSingleton ℂ A isOpenEmbedding_coe hcompl
+    ⟨g, ContinuousMap.mem_evalKerSubalgebra.2 hg⟩, ?_⟩
+  rw [toCircleMap_eq_extendZero,
+    ContinuousMap.toContinuousMap_extendZero_restrictStarAlgEquivOfRangeComplSingleton]
 
 /-! ## The unitization -/
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.IdempotentLoop.Basic
-import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
+import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
 import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Circle
@@ -106,8 +106,8 @@ private def idempotentPolynomial (N : ℕ) (e : R) : R[X] :=
 
 private theorem eval_idempotentPolynomial (N : ℕ) (e : R) (z : ℂ) :
     (idempotentPolynomial N e).eval (algebraMap ℂ R z) = z ^ N • (1 + (z - 1) • e) := by
-  rw [idempotentPolynomial, eval_add, eval_monomial, eval_monomial, ← map_pow, ← map_pow,
-    ← Algebra.commutes, ← Algebra.commutes, ← Algebra.smul_def, ← Algebra.smul_def, pow_succ]
+  simp only [idempotentPolynomial, ← evalAlgebraMapRingHom_apply, map_add,
+    evalAlgebraMapRingHom_monomial, pow_succ]
   module
 
 private theorem isLoop_idempotentPolynomial {N : ℕ} (hN : N + 1 ≤ d) {e : R}
@@ -229,18 +229,14 @@ private theorem mk_pencilIdempotent_X_pow {k : ℕ} (hk : k ≤ d) :
     rw [GeneralLinearGroup.val_det_apply, hu, det_companionPencil hdeg, hz,
       AddCircle.coe_fourierUnit]
     ext; simp
-  have hone : StableComponentGroup.idempotentLoopHom ℂ (1 : ℝ) (GrothendieckAddGroup.of
-      (IdempotentMonoid.mk (1 : Matrix (Fin 1) (Fin 1) ℂ) .one)) = Additive.ofMul
-        (.mk _ 1 (GeneralLinearGroup.scalar (Fin 1) (AddCircle.fourierUnit ℂ 1))) :=
-    StableComponentGroup.idempotentLoopHom_of_mk .one
-      (by rw [linearLoop_one, GeneralLinearGroup.coe_scalar, scalar_apply])
+  -- The loop of `m • [1]` is the scalar loop `z ^ m`.
   rw [Subsingleton.elim (StableComponentGroup.mk ℂ _ c) 1, map_one, one_mul, hm, map_nsmul,
-    map_nsmul, hone, ← ofMul_pow, toMul_ofMul] at hu'
+    ← StableComponentGroup.mk_scalar_fourierUnit] at hu'
   have key := congrArg (StableComponentGroup.windingNumber 1) hu'
-  rw [map_pow, StableComponentGroup.windingNumber_mk, StableComponentGroup.windingNumber_mk,
-    ContinuousMap.windingNumberHom_of_coe_eq_fourier hdet,
-    ContinuousMap.windingNumberHom_of_coe_eq_fourier (k := 1) (by ext; simp), ← ofAdd_nsmul] at key
-  simpa using (Multiplicative.ofAdd.injective key).symm
+  simp only [StableComponentGroup.windingNumber_mk] at key
+  rw [ContinuousMap.windingNumberHom_of_coe_eq_fourier hdet,
+    ContinuousMap.windingNumberHom_of_coe_eq_fourier (k := m) (by ext; simp)] at key
+  exact_mod_cast (Multiplicative.ofAdd.injective key).symm
 
 private theorem isIdempotentElem_zero_one : IsIdempotentElem ((0, 1) : ℂ × ℂ) := by
   simp [IsIdempotentElem]
@@ -262,13 +258,9 @@ private theorem mk_pencilIdempotent_idempotentPolynomial_zero_one {N : ℕ} (hN 
   rw [idempotentPolynomial_map, AlgHom.fst_apply, idempotentPolynomial_zero, hfst] at h1
   rw [idempotentPolynomial_map, AlgHom.snd_apply, idempotentPolynomial_one, hsnd] at h2
   have h3 : (scalar (Fin 1) ((0, 1) : ℂ × ℂ)).map Prod.fst = 0 := by
-    ext i j
-    obtain rfl := Subsingleton.elim i j
-    simp
+    simp [diagonal_map]
   have h4 : (scalar (Fin 1) ((0, 1) : ℂ × ℂ)).map Prod.snd = 1 := by
-    ext i j
-    obtain rfl := Subsingleton.elim i j
-    simp
+    simp [diagonal_map]
   rw [map_add, map_nsmul]
   simp only [IdempotentMonoid.prodEquiv_mk, h1, h2, h3, h4, Matrix.map_one _ Prod.fst_zero
     Prod.fst_one, Matrix.map_one _ Prod.snd_zero Prod.snd_one, IdempotentMonoid.mk_zero,
@@ -296,9 +288,7 @@ private theorem mk_pencilIdempotent_idempotentPolynomial {N : ℕ} (hN : N + 1 �
   have h1 := (isLoop_idempotentPolynomial hN isIdempotentElem_zero_one).pencilIdempotent_map φ hφ
   rw [idempotentPolynomial_map, hφe] at h1
   have h2 : (scalar (Fin 1) ((0, 1) : ℂ × ℂ)).map φ = scalar (Fin 1) e := by
-    ext i j
-    obtain rfl := Subsingleton.elim i j
-    simp [hφe]
+    simp [diagonal_map, hφe]
   -- Mathlib has no lemma for this coercion.
   have hcoe : ⇑(φ : ℂ × ℂ →ₙ+* R) = φ := rfl
   have h := congrArg (IdempotentMonoid.map (φ : ℂ × ℂ →ₙ+* R))
@@ -310,41 +300,6 @@ private theorem mk_pencilIdempotent_idempotentPolynomial {N : ℕ} (hN : N + 1 �
 
 variable {T : ℝ} [Fact (0 < T)]
 
-/-- **Laurent approximation of a homotopy with fixed ends.** A homotopy `w` of loops of invertible
-elements is approximated by a homotopy `G` whose values are Laurent polynomials in `z`, with
-coefficients depending continuously on the parameter `s`, such that `G` remains invertible after the
-correction by the affine homotopy which gives it the ends of `w`. -/
-private theorem exists_fourier_smul_eq_sum_and_isUnit (w : C(AddCircle T, C(I, R)))
-    (hw : ∀ x s, IsUnit (w x s)) :
-    ∃ (G : C(AddCircle T, C(I, R))) (N : ℕ) (a : ℕ → C(I, R)),
-      (∀ x, AddCircle.fourier N x • G x =
-        ∑ k ∈ range (2 * N + 1), AddCircle.fourier (k : ℤ) x • a k) ∧
-      ∀ (x) (s : I), IsUnit (G x s - (1 - (s : ℝ)) • (G x 0 - w x 0) -
-        (s : ℝ) • (G x 1 - w x 1)) := by
-  let τ : C(I, ℝ) := ⟨fun s ↦ s, by fun_prop⟩
-  let ρ (g : C(I, R)) : C(I, R) :=
-    g - (1 - τ) • ContinuousMap.const I (g 0) - τ • ContinuousMap.const I (g 1)
-  have hρ : Continuous ρ := by
-    refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-    simp only [ρ, τ, Function.uncurry_def, sub_apply, ContinuousMap.smul_apply',
-      ContinuousMap.const_apply, ContinuousMap.coe_mk, one_apply]
-    fun_prop
-  -- The correction `Φ` is continuous and fixes `w`.
-  let Φ (G : C(AddCircle T, C(I, R))) : C(AddCircle T, C(I, R)) :=
-    (⟨ρ, hρ⟩ : C(C(I, R), C(I, R))).comp G + (w - (⟨ρ, hρ⟩ : C(C(I, R), C(I, R))).comp w)
-  have hΦc : Continuous Φ := (ContinuousMap.continuous_postcomp _).add continuous_const
-  have hΦ (G x) (s : I) : Φ G x s = G x s - (1 - (s : ℝ)) • (G x 0 - w x 0) -
-      (s : ℝ) • (G x 1 - w x 1) := by
-    simp [Φ, ρ, τ]
-    module
-  have hunit (g : C(AddCircle T, C(I, R))) : IsUnit g ↔ ∀ x s, IsUnit (g x s) := by
-    simp only [ContinuousMap.isUnit_iff_forall_isUnit]
-  have hwu : IsUnit (Φ w) := (hunit _).2 fun x s ↦ by simpa [hΦ] using hw x s
-  -- Laurent polynomials are dense and invertible loops are open.
-  obtain ⟨G, hG, N, a, ha⟩ := AddCircle.dense_setOf_fourier_smul_eq_sum.inter_open_nonempty _
-    ((Units.isOpen (R := C(AddCircle T, C(I, R)))).preimage hΦc) ⟨w, hwu⟩
-  exact ⟨G, N, a, ha, fun x s ↦ hΦ G x s ▸ (hunit _).1 hG x s⟩
-
 /-- A homotopy of loops of invertible elements between the loops `1 + (z - 1) e` and
 `1 + (z - 1) f` of idempotents gives, for some `N`, a homotopy of polynomial loops of bounded
 degree between `z ^ N * ((1 - e) + z * e)` and `z ^ N * ((1 - f) + z * f)`. -/
@@ -355,7 +310,7 @@ private theorem exists_isLoop_of_homotopy {e f : R} (he : IsIdempotentElem e)
     ∃ (N : ℕ) (p : I → R[X]), (∀ s, IsLoop (2 * N + 1) (p s)) ∧
       (∀ k, Continuous fun s ↦ (p s).coeff k) ∧ p 0 = idempotentPolynomial N e ∧
       p 1 = idempotentPolynomial N f := by
-  obtain ⟨G, N, a, ha, hG⟩ := exists_fourier_smul_eq_sum_and_isUnit w hu
+  obtain ⟨G, N, a, ha, hG⟩ := AddCircle.exists_fourier_smul_eq_sum_and_isUnit w hu
   -- The polynomial homotopy `z ^ N * G`, before and after the correction of its ends.
   let P (s : I) : R[X] := ∑ k ∈ range (2 * N + 1), monomial k (a k s)
   let p (s : I) : R[X] := P s - (1 - (s : ℝ)) • (P 0 - idempotentPolynomial N e) -
@@ -364,9 +319,7 @@ private theorem exists_isLoop_of_homotopy {e f : R} (he : IsIdempotentElem e)
       AddCircle.fourier 1 x ^ N • G x s := by
     have h := DFunLike.congr_fun (ha x) s
     simp only [smul_apply, sum_apply, ← fourier_one_pow_apply] at h
-    rw [h, eval_finsetSum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [eval_monomial, ← map_pow, ← Algebra.commutes, ← Algebra.smul_def]
+    simp only [h, P, ← evalAlgebraMapRingHom_apply, map_sum, evalAlgebraMapRingHom_monomial]
   have hPd (s : I) : (P s).natDegree ≤ 2 * N + 1 :=
     natDegree_sum_le_of_forall_le _ _ fun k hk ↦
       (natDegree_monomial_le _).trans (mem_range.1 hk).le

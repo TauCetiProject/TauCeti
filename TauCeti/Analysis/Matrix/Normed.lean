@@ -9,10 +9,9 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.Topology.ContinuousMap.Algebra
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Data.Matrix.Mul

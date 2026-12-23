@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Cone.Bott.Map
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Analysis.CStarAlgebra.Cone.Circle
 import TauCeti.Analysis.CStarAlgebra.Projection.ProjectiveModule
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.IdempotentLoop.Splitting
@@ -174,7 +175,7 @@ private theorem exists_mapGL_toLoop_eq {g : GL n C(UnitAddCircle, Unitization �
     ∃ v : GL n (Unitization ℂ (CStarSuspension A)), mapGL (toLoop A) v = g := by
   have key {h : GL n C(UnitAddCircle, Unitization ℂ A)}
       (hh : mapGL (loopScalarPart A) h = mapGL (loopBase A) h) :
-      ∃ V : Matrix n n (Unitization ℂ (CStarSuspension A)), V.map (toLoop A) = h.val := by
+      h.val ∈ range ((toLoop A).mapMatrix (m := n)) := by
     have hij (i j : n) : h.val i j ∈ range (CStarSuspension.unitizationToCircleMap (A := A)) := by
       refine CStarSuspension.mem_range_unitizationToCircleMap_iff.2 fun x ↦ ?_
       have h1 : (mapGL (loopScalarPart A) h).val i j x = (mapGL (loopBase A) h).val i j x := by
@@ -182,13 +183,9 @@ private theorem exists_mapGL_toLoop_eq {g : GL n C(UnitAddCircle, Unitization �
       simpa [Unitization.algebraMap_eq_inl] using h1
     choose V hV using hij
     exact ⟨Matrix.of V, by ext1 i j; exact hV i j⟩
-  obtain ⟨V, hV⟩ := key hg
-  obtain ⟨W, hW⟩ := key (h := g⁻¹) (by rw [map_inv, map_inv, hg])
-  have hinj : Function.Injective ((toLoop A).mapMatrix (m := n)) :=
-    Matrix.map_injective CStarSuspension.unitizationToCircleMap_injective
-  refine ⟨⟨V, W, hinj ?_, hinj ?_⟩, Units.ext hV⟩ <;>
-    rw [map_mul, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, hV, hW, map_one]
-  exacts [g.mul_inv, g.inv_mul]
+  exact exists_units_map_eq_of_mem_range (f := (toLoop A).mapMatrix (m := n))
+    (Matrix.map_injective CStarSuspension.unitizationToCircleMap_injective) (key hg)
+    (key (h := g⁻¹) (by rw [map_inv, map_inv, hg]))
 
 /-- The retraction of the invertible matrices of loops onto those with value `1` at `0` and scalar
 part `1`. -/
@@ -326,8 +323,7 @@ private theorem suspensionBottLoop_map_toLoop_mul {e : Matrix n n (Unitization �
       obtain rfl | h := eq_or_ne i j
       · simp [hij]
       · simp [hij, h]
-    rw [AddCircle.coe_zero, Matrix.map_mul, h, linearLoop_map_evalRingHom,
-      linearLoop_map_evalRingHom]
+    simp only [AddCircle.coe_zero, Matrix.map_mul, h, linearLoop_map_evalRingHom]
     simp
   · lift t to Ioo (0 : ℝ) 1 using ⟨h0, ht.2⟩
     have h : (e.suspensionBottLoop.map (toLoop A)).map (FunLike.evalRingHom _ ((t : ℝ) :
@@ -340,8 +336,7 @@ private theorem suspensionBottLoop_map_toLoop_mul {e : Matrix n n (Unitization �
       simp only [Int.cast_one, mul_one, Complex.ofReal_one, div_one, sub_smul, one_smul]
       abel
     have hs := (he.matrix_map (scalarPart A)).isIdempotentElem
-    rw [Matrix.map_mul, h, linearLoop_map_evalRingHom, linearLoop_map_evalRingHom, hloop, hloop,
-      mul_assoc]
+    simp only [Matrix.map_mul, h, linearLoop_map_evalRingHom, hloop, mul_assoc]
     have h1 : bottLoop (e.map (scalarPart A)) (-t) * bottLoop (e.map (scalarPart A)) t = 1 := by
       simpa only [neg_neg] using bottLoop_mul_bottLoop_neg hs (-t)
     rw [h1, mul_one]
@@ -371,8 +366,8 @@ private theorem mapLoop_bott (x : ProjectionKZero (Unitization ℂ A)) :
           (StableComponentGroup.mk _ k (hs.isIdempotentElem.isUnit_linearLoop 1).unit) := by
     rw [ProjectionKZero.map_of_mk]
     exact circleLoop_of_mk hs hv
-  rw [hp, ProjectionKZero.bott_of_mk, circleLoop_of_mk he hu, toMul_ofMul, toMul_ofMul,
-    toMul_ofMul, StableComponentGroup.map_mk, ← map_mul]
+  rw [hp, ProjectionKZero.bott_of_mk, circleLoop_of_mk he hu]
+  simp only [toMul_ofMul, StableComponentGroup.map_mk, ← map_mul]
   refine congrArg _ (Units.ext ?_)
   rw [Units.val_mul, hu, hv]
   exact suspensionBottLoop_map_toLoop_mul he
