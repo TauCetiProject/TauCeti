@@ -450,6 +450,32 @@ theorem onOpenDisc_one_of_norm_coeff_le {f : K⟦X⟧}
       (fun n ↦ mul_le_mul_of_nonneg_right (h n) (pow_nonneg hr.le n))
       (NormedField.tendsto_norm_inv_natCast_mul_pow K hr.le hr1)
 
+omit [CharZero K] in
+/-- A series whose coefficients of positive degree `n` are dominated by `a / n`, for a fixed scalar
+`a`, lies on the open unit disc. -/
+theorem onOpenDisc_one_of_norm_coeff_le_norm_mul {f : K⟦X⟧} (a : K)
+    (h : ∀ n, n ≠ 0 → ‖coeff n f‖ ≤ ‖a * (n : K)⁻¹‖) : f.OnOpenDisc 1 := by
+  -- Away from its constant term, `f` is `a` times a series with coefficients dominated by `1 / n`.
+  let g : K⟦X⟧ := mk fun n ↦ if n = 0 then 0 else a⁻¹ * coeff n f
+  have hg : g.OnOpenDisc 1 := onOpenDisc_one_of_norm_coeff_le fun n ↦ by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp [g]
+    rcases eq_or_ne a 0 with rfl | ha
+    · simp [g]
+    simp only [g, coeff_mk, hn, ite_false, norm_mul, norm_inv]
+    rw [inv_mul_le_iff₀ (norm_pos_iff.2 ha), ← norm_inv, ← norm_mul]
+    exact h n hn
+  have heq : f = C (constantCoeff f) + a • g := by
+    ext n
+    rcases eq_or_ne n 0 with rfl | hn
+    · rw [map_add, coeff_smul, coeff_zero_C, coeff_mk, ite_eq_left rfl, smul_zero, add_zero,
+        coeff_zero_eq_constantCoeff_apply]
+    rcases eq_or_ne a 0 with rfl | ha
+    · simpa [coeff_C, hn] using h n hn
+    · simp [g, coeff_C, hn, ha]
+  rw [heq]
+  exact (onOpenDisc_C _).add (hg.smul a)
+
 /-- Over a normed field of characteristic zero, the logarithm series `log (1 + X)` lies on the
 open unit disc. -/
 theorem onOpenDisc_log : (log K).OnOpenDisc 1 :=

@@ -285,6 +285,10 @@ noncomputable instance instField : Field (AmiceRing K) :=
       ext n
       simp [Rat.smul_def] }
 
+/-- The Amice field over a field of characteristic zero has characteristic zero. -/
+instance instCharZero [CharZero K] : CharZero (AmiceRing K) :=
+  charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective K (AmiceRing K))
+
 /-- The Gauss norm of an inverse in the Amice field is the inverse of the Gauss norm:
 `|f⁻¹| = |f|⁻¹`. -/
 theorem laurentGaussNorm_inv (f : AmiceRing K) :
