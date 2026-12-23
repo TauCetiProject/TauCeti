@@ -58,6 +58,7 @@ These are used to count the principal minors of an adjacency matrix.
 * `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number.
 * `SimpleGraph.Hom.injOn_of_isClique`, `SimpleGraph.Hom.isClique_image`: a graph homomorphism is
   injective on each clique and maps it to a clique.
+* `SimpleGraph.CliqueFree.of_hom`: a graph homomorphism pulls back the absence of `n`-cliques.
 * `SimpleGraph.Hom.cliqueNum_le`: a graph homomorphism to a graph with bounded cliques does not
   lower the clique number.
 * `SimpleGraph.IsClique.card_sub_one_le_degree`: a vertex of a finite clique `s` has degree at
@@ -150,6 +151,16 @@ theorem Hom.injOn_of_isClique (f : G →g G') {s : Set V} (hs : G.IsClique s) : 
 theorem Hom.isClique_image (f : G →g G') {s : Set V} (hs : G.IsClique s) :
     G'.IsClique (f '' s) :=
   Set.Pairwise.image fun _ hu _ hv huv ↦ f.map_adj (hs hu hv huv)
+
+/-- A graph homomorphism pulls back the absence of `n`-cliques: it maps an `n`-clique injectively
+onto an `n`-clique. -/
+theorem CliqueFree.of_hom {n : ℕ} (f : G →g G') (h : G'.CliqueFree n) : G.CliqueFree n := by
+  classical
+  intro t ht
+  refine h (t.image f) ⟨?_, ?_⟩
+  · rw [Finset.coe_image]
+    exact f.isClique_image ht.isClique
+  · rw [Finset.card_image_of_injOn (f.injOn_of_isClique ht.isClique), ht.card_eq]
 
 /-- A graph homomorphism into a graph with bounded cliques does not lower the clique number: it
 maps a maximum clique to a clique of the same size. A finite graph on `n` vertices has no clique

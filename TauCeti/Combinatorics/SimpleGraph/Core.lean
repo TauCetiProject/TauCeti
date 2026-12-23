@@ -34,6 +34,8 @@ the subgraphs induced on these core retracts are isomorphic.
 * `SimpleGraph.Iso.isCore_iff`: a graph isomorphic to a core is a core;
 * `SimpleGraph.IsCore.nonempty_iso`: homomorphically equivalent cores are isomorphic when the
   first has finitely many edges;
+* `SimpleGraph.IsCore.eq_univ_of_hom`: a core maps homomorphically to the subgraph induced on a set
+  of its vertices only when that set contains every vertex;
 * `SimpleGraph.IsCore.isCoreRetract`: if `G.induce s` is a core and `G` maps homomorphically to
   it, then `s` is a core retract of `G`;
 * `SimpleGraph.exists_isCoreRetract_of_hom`: a graph that maps homomorphically to the subgraph
@@ -110,6 +112,15 @@ theorem IsCore.nonempty_iso {H : SimpleGraph V} {K : SimpleGraph W} [Finite H.ed
   rw [Hom.coe_comp] at hgf hfg
   exact ⟨.ofBijective f ⟨hgf.injective.of_comp, hfg.surjective.of_comp⟩ fun u v =>
     ⟨hadj, f.map_adj⟩⟩
+
+/-- A core maps homomorphically to the subgraph induced on a set `s` of its vertices only when `s`
+contains every vertex: composing with the inclusion gives a surjective endomorphism. -/
+theorem IsCore.eq_univ_of_hom {H : SimpleGraph V} (hH : H.IsCore) {s : Set V}
+    (f : H →g H.induce s) : s = Set.univ :=
+  Set.eq_univ_of_forall fun y => by
+    obtain ⟨x, hx⟩ := (hH ((Embedding.induce s).toHom.comp f)).surjective y
+    rw [← hx]
+    exact (f x).property
 
 /-- A set `s` is a core retract of `G` exactly when `G.induce s` is a core and some homomorphism
 `G →g G.induce s` fixes each vertex of `s`. -/
