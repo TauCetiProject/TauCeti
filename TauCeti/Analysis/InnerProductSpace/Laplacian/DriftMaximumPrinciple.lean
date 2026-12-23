@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakMaximumPrinciple
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Exp
 import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Topology.Frontier.SuperlevelSet
 
@@ -120,12 +122,7 @@ form `α² ⟪u, v⟫ ⟪u, w⟫` scaled by the barrier itself. -/
 /-- The gradient of the exponential barrier `y ↦ exp (α ⟪u, y⟫)` is `α exp (α ⟪u, x⟫) • u`. -/
 @[simp] theorem gradient_exp_inner [CompleteSpace E] (α : ℝ) (u x : E) :
     gradient (fun y : E ↦ Real.exp (α * ⟪u, y⟫)) x = (α * Real.exp (α * ⟪u, x⟫)) • u := by
-  refine HasGradientAt.gradient (hasGradientAt_iff_hasFDerivAt.2 ?_)
-  refine (hasFDerivAt_exp_inner α u x).congr_fderiv ?_
-  ext v
-  rw [toDual_apply_apply, real_inner_smul_left, smul_apply, smul_apply, innerSL_apply_apply,
-    smul_eq_mul, smul_eq_mul]
-  ring
+  rw [gradient_exp_const_mul, gradient_inner_const_left]
 
 section FiniteDimensional
 

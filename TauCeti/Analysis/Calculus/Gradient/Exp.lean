@@ -47,20 +47,26 @@ The `[CompleteSpace E]` assumption is required by the definition of `gradient` v
 representation. -/
 theorem gradient_exp_const_mul (φ : E → ℝ) (c : ℝ) (x : E) :
     ∇ (fun y ↦ Real.exp (c * φ y)) x = (c * Real.exp (c * φ x)) • ∇ φ x := by
-  by_cases hφ : DifferentiableAt ℝ φ x
-  · have hfd : HasFDerivAt (fun y ↦ Real.exp (c * φ y))
-        ((c * Real.exp (c * φ x)) • fderiv ℝ φ x) x := by
-      simpa [smul_smul, mul_comm, mul_left_comm, mul_assoc] using
-        (hφ.hasFDerivAt.const_mul c).exp
-    rw [gradient, hfd.fderiv, map_smul, gradient]
-  · by_cases hc : c = 0
-    · subst hc; simp [gradient]
+  by_cases hc : c = 0
+  · subst hc
+    simp only [zero_mul, Real.exp_zero, zero_smul]
+    exact gradient_const (c := (1 : ℝ)) (x := x)
+  · by_cases hφ : DifferentiableAt ℝ φ x
+    · have hfd : HasFDerivAt (fun y ↦ Real.exp (c * φ y))
+          ((c * Real.exp (c * φ x)) • fderiv ℝ φ x) x :=
+        (hφ.hasFDerivAt.const_mul c).exp.congr_fderiv (by rw [smul_smul, mul_comm])
+      have hgr : HasGradientAt (fun y ↦ Real.exp (c * φ y))
+          ((c * Real.exp (c * φ x)) • ∇ φ x) x :=
+        hasGradientAt_iff_hasFDerivAt.2 <| by
+          rw [map_smul, ← (hasGradientAt_iff_hasFDerivAt.1 hφ.hasGradientAt).fderiv]
+          exact hfd
+      exact hgr.gradient
     · have hng : ¬ DifferentiableAt ℝ (fun y ↦ Real.exp (c * φ y)) x := fun hg ↦ by
         have hlog := ((Real.differentiableAt_log (Real.exp_pos _).ne').comp x hg).const_mul c⁻¹
         refine hφ (hlog.congr_of_eventuallyEq (.of_forall fun y ↦ ?_))
         simp [Real.log_exp, inv_mul_cancel_left₀ hc]
-      rw [gradient, fderiv_zero_of_not_differentiableAt hng, gradient,
-        fderiv_zero_of_not_differentiableAt hφ, map_zero, smul_zero]
+      rw [gradient_eq_zero_of_not_differentiableAt hng,
+        gradient_eq_zero_of_not_differentiableAt hφ, smul_zero]
 
 /-- Pointwise gradient norm bound for an exponential weight `y ↦ exp (c * φ y)` when `0 ≤ c`,
 `φ x ≤ M`, and `‖∇ φ x‖ ≤ L`. -/
