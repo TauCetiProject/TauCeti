@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
-import TauCeti.Algebra.Module.ZMod.PrimePowerSurjective
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.Algebra.Group.Subgroup.MapMul
+import TauCeti.Algebra.Module.ZMod.CharacterSeparation
 
 /-!
 # Maps of Kummer type on a Galois group
@@ -29,11 +29,9 @@ with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The motivat
 Selmer classes over a CM field: restrict the class to `G_ν` and extend by `0` to `Gal(Ω/E)`. That
 these have Kummer type is not proved here. The results below are the steps of the choice of
 Taylor–Wiles places in a triangle that use only this type. The first two only use that `ψ` is
-additive on the kernel of a character `χ` of a group `G` and multiplied by `χ(g) ^ (e + 1)` under
-conjugation by `g`, and are proved in this generality first: the separation of exponents for any
-character `χ : G →* (ℤ/n)ˣ` (`MonoidHom.exists_apply_eq_prod_mul`), the separating element for a
-character `χ : G →* (ℤ/ℓ^ν)ˣ` with `ℓ` prime, which the reduction modulo `ℓ` needs
-(`MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`).
+additive on the kernel of `χ` and multiplied by `χ(g) ^ (e + 1)` under conjugation by `g`, and
+specialise `MonoidHom.exists_apply_eq_prod_mul` and
+`MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`, stated for any character of a group.
 
 * `TauCeti.GaloisRep.exists_apply_eq_prod_mul`: conjugation separates the exponents; for `g ∈ G_ν`,
   `γ` and a finite set `s` there is `g' ∈ G_ν` with `ψ g' = ∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) ψ g` for
@@ -64,126 +62,6 @@ of `cyc`, and the surjectivity modulo `ℓ ^ ν` is `LinearIndependent.surjectiv
 -/
 
 public section
-
-/-! ### Maps on a group twisted by a character -/
-
-section Generic
-
-variable {G : Type*} [Group G]
-
-/-- A map to an abelian group that is additive on a subgroup `N` vanishes at `1`. -/
-theorem TauCeti.apply_one_of_apply_mul {A : Type*} [AddCommGroup A] {N : Subgroup G} {f : G → A}
-    (hf : ∀ a ∈ N, ∀ b ∈ N, f (a * b) = f a + f b) : f 1 = 0 := by
-  simpa using hf 1 N.one_mem 1 N.one_mem
-
-/-- A map to an abelian group that is additive on a subgroup `N` takes powers of elements of `N`
-to multiples. -/
-theorem TauCeti.apply_pow_of_apply_mul {A : Type*} [AddCommGroup A] {N : Subgroup G} {f : G → A}
-    (hf : ∀ a ∈ N, ∀ b ∈ N, f (a * b) = f a + f b) {a : G} (ha : a ∈ N) (k : ℕ) :
-    f (a ^ k) = k • f a := by
-  induction k with
-  | zero => simp [TauCeti.apply_one_of_apply_mul hf]
-  | succ k ih => rw [pow_succ, hf _ (N.pow_mem ha k) _ ha, ih, succ_nsmul]
-
-/-- **Conjugation separates the exponents.** Let `χ : G →* (ℤ/n)ˣ` be a character and `γ ∈ G`.
-For `g` in the kernel of `χ` and a finite set `s` of exponents there is `g'` in the kernel at which
-every map `ψ` that is additive on the kernel and satisfies `ψ(h a h⁻¹) = χ(h) ^ (d + 1) ψ(a)` there
-takes the value `∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) · ψ(g)`. -/
-theorem MonoidHom.exists_apply_eq_prod_mul {n : ℕ} [NeZero n] (χ : G →* (ZMod n)ˣ) (γ : G)
-    {g : G} (hg : χ g = 1) (s : Finset ℕ) :
-    ∃ g' : G, χ g' = 1 ∧ ∀ {d : ℕ} {ψ : G → ZMod n},
-      (∀ {a b}, χ a = 1 → χ b = 1 → ψ (a * b) = ψ a + ψ b) →
-      (∀ h {a}, χ a = 1 → ψ (h * a * h⁻¹) = (χ h : ZMod n) ^ (d + 1) * ψ a) →
-        ψ g' = (∏ a ∈ s, ((χ γ : ZMod n) ^ d - (χ γ : ZMod n) ^ a)) * ψ g := by
-  set u := χ γ with hu
-  induction s using Finset.induction with
-  | empty => exact ⟨g, hg, by simp⟩
-  | insert a s ha ih =>
-    -- Conjugating by `γ` and raising to the power `u⁻¹` multiplies a map of exponent `d` by
-    -- `u ^ d`; dividing by the power `u ^ a` of the old element leaves `u ^ d - u ^ a`.
-    obtain ⟨b, hb, hbψ⟩ := ih
-    refine ⟨(γ * b * γ⁻¹) ^ (u⁻¹ : (ZMod n)ˣ).val.val * b ^ (-(u : ZMod n) ^ a).val,
-      by simp [hb], fun {d ψ} hmul hconj ↦ ?_⟩
-    have hγb : χ (γ * b * γ⁻¹) = 1 := by simp [hb]
-    have hker : ∀ a ∈ χ.ker, ∀ b ∈ χ.ker, ψ (a * b) = ψ a + ψ b :=
-      fun a ha b hb ↦ hmul (χ.mem_ker.1 ha) (χ.mem_ker.1 hb)
-    calc ψ ((γ * b * γ⁻¹) ^ (u⁻¹ : (ZMod n)ˣ).val.val * b ^ (-(u : ZMod n) ^ a).val)
-        = (u⁻¹ : (ZMod n)ˣ) * ((u : ZMod n) ^ (d + 1) * ψ b) + -(u : ZMod n) ^ a * ψ b := by
-          rw [hmul (by simp [hb]) (by simp [hb]),
-            TauCeti.apply_pow_of_apply_mul hker (χ.mem_ker.2 hγb),
-            TauCeti.apply_pow_of_apply_mul hker (χ.mem_ker.2 hb), nsmul_eq_mul, nsmul_eq_mul,
-            hconj γ hb, ← hu, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val]
-      _ = ((u : ZMod n) ^ d - (u : ZMod n) ^ a) * ψ b := by
-          linear_combination ((u : ZMod n) ^ d * ψ b) * u.inv_mul
-      _ = (∏ a' ∈ insert a s, ((u : ZMod n) ^ d - (u : ZMod n) ^ a')) * ψ g := by
-          rw [hbψ hmul hconj, Finset.prod_insert ha, mul_assoc]
-
-/-- **The separating element.** Let `χ : G →* (ℤ/ℓ^ν)ˣ` be a character with kernel `K`, `γ ∈ G`, and
-let `ψ i` be a finite family of maps of exponents `ty i < t` and `ψ₀` one of exponent `e`: maps
-`G → ℤ/ℓ^ν` additive on `K` with `ψ(h a h⁻¹) = χ(h) ^ (d + 1) ψ(a)` for `a ∈ K`, `d` the exponent.
-Suppose the reductions modulo `ℓ` on `K` of the `ψ i` with `ty i = e` are linearly independent and
-that of `ψ₀` is not in their span. Then some `u ∈ K` has `ψ i u = 0` for all `i` and
-`ψ₀ u = ∏_{k < t, k ≠ e} (χ(γ) ^ e - χ(γ) ^ k)`. -/
-theorem MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod {ℓ ν t : ℕ} [Fact ℓ.Prime]
-    (χ : G →* (ZMod (ℓ ^ ν))ˣ) (γ : G) (e : ℕ) {I : Type*} [Finite I] {ty : I → ℕ}
-    (hty : ∀ i, ty i < t) {ψ : I → G → ZMod (ℓ ^ ν)}
-    (hψ_mul : ∀ i {a b}, χ a = 1 → χ b = 1 → ψ i (a * b) = ψ i a + ψ i b)
-    (hψ_conj : ∀ i h {a}, χ a = 1 →
-      ψ i (h * a * h⁻¹) = (χ h : ZMod (ℓ ^ ν)) ^ (ty i + 1) * ψ i a)
-    (h_indep : LinearIndependent (ZMod ℓ) fun i : {i : I // ty i = e} ↦
-      fun g : χ.ker ↦ ((ψ i g).cast : ZMod ℓ))
-    {ψ₀ : G → ZMod (ℓ ^ ν)} (hψ₀_mul : ∀ {a b}, χ a = 1 → χ b = 1 → ψ₀ (a * b) = ψ₀ a + ψ₀ b)
-    (hψ₀_conj : ∀ h {a}, χ a = 1 → ψ₀ (h * a * h⁻¹) = (χ h : ZMod (ℓ ^ ν)) ^ (e + 1) * ψ₀ a)
-    (h_notMem : (fun g : χ.ker ↦ ((ψ₀ g).cast : ZMod ℓ)) ∉
-      Submodule.span (ZMod ℓ) (Set.range fun i : {i : I // ty i = e} ↦
-        fun g : χ.ker ↦ ((ψ i g).cast : ZMod ℓ))) :
-    ∃ u : G, χ u = 1 ∧ (∀ i, ψ i u = 0) ∧
-      ψ₀ u = ∏ k ∈ (Finset.range t).erase e,
-        ((χ γ : ZMod (ℓ ^ ν)) ^ e - (χ γ : ZMod (ℓ ^ ν)) ^ k) := by
-  have : NeZero (ℓ ^ ν) := ⟨pow_ne_zero _ (Fact.out : ℓ.Prime).ne_zero⟩
-  -- `ψ₀` and the maps of exponent `e` are additive on the kernel, and together onto `ℤ/ℓ^ν`.
-  let Φ (o : Option {i : I // ty i = e}) : Additive χ.ker →+ ZMod (ℓ ^ ν) :=
-    AddMonoidHom.mk' (fun a ↦ o.elim (ψ₀ a.toMul) fun i ↦ ψ i a.toMul) fun a b ↦ by
-      cases o with
-      | none => exact hψ₀_mul a.toMul.property b.toMul.property
-      | some i => exact hψ_mul i a.toMul.property b.toMul.property
-  have h_onto : Function.Surjective fun a o ↦ Φ o a := by
-    refine LinearIndependent.surjective_pi_of_cast (ψ := Φ) (?_ : LinearIndependent (ZMod ℓ)
-      fun o (a : χ.ker) ↦ ((Φ o (.ofMul a)).cast : ZMod ℓ))
-    convert h_indep.option h_notMem using 1
-    -- both families are, at each index, the same reduction of the same map
-    funext o
-    cases o <;> rfl
-  obtain ⟨g, hg⟩ := h_onto fun o ↦ o.elim 1 fun _ ↦ 0
-  have hg₀ : ψ₀ g.toMul = 1 := congrFun hg none
-  have hg_zero (i : I) (hi : ty i = e) : ψ i g.toMul = 0 := congrFun hg (some ⟨i, hi⟩)
-  -- Conjugation removes the other exponents.
-  obtain ⟨u, hu, huψ⟩ := χ.exists_apply_eq_prod_mul γ g.toMul.property ((Finset.range t).erase e)
-  refine ⟨u, hu, fun i ↦ ?_, by rw [huψ hψ₀_mul hψ₀_conj, hg₀, mul_one]⟩
-  rw [huψ (hψ_mul i) (hψ_conj i)]
-  by_cases hi : ty i = e
-  · exact mul_eq_zero_of_right _ (hg_zero i hi)
-  · exact mul_eq_zero_of_left (Finset.prod_eq_zero (i := ty i)
-      (Finset.mem_erase.2 ⟨hi, Finset.mem_range.2 (hty i)⟩) (sub_self _)) _
-
-/-- Let `N ≤ H` be subgroups of `G` and let `f : G → A` satisfy `f (a * b) = f a + f b` for `a ∈ N`
-and `b ∈ H`. If `δ`, `g`, `g'` and `u / u'` lie in `N`, `u'` lies in `H` and `m • f δ = 0`, then
-`f (δ ^ m * (g * g' * (u / u'))) = f g + f g' + (f u - f u')`. -/
-theorem TauCeti.apply_pow_mul_mul_mul_div {A : Type*} [AddCommGroup A] {N H : Subgroup G}
-    (hN : N ≤ H) {f : G → A} (hf : ∀ a ∈ N, ∀ b ∈ H, f (a * b) = f a + f b) {m : ℕ}
-    {δ g g' u u' : G} (hδ : δ ∈ N) (hg : g ∈ N) (hg' : g' ∈ N) (hu' : u' ∈ H)
-    (huu' : u / u' ∈ N) (hm : m • f δ = 0) :
-    f (δ ^ m * (g * g' * (u / u'))) = f g + f g' + (f u - f u') := by
-  have h_rest : f (g * g' * (u / u')) = f g + f g' + f (u / u') := by
-    rw [hf _ (N.mul_mem hg hg') _ (hN huu'), hf g hg _ (hN hg')]
-  have h_div : f u = f (u / u') + f u' := by simpa using hf (u / u') huu' u' hu'
-  have h_pow (k : ℕ) : f (δ ^ k * (g * g' * (u / u'))) = k • f δ + f (g * g' * (u / u')) := by
-    rw [hf _ (N.pow_mem hδ k) _ (hN (N.mul_mem (N.mul_mem hg hg') huu')),
-      TauCeti.apply_pow_of_apply_mul (fun a ha b hb ↦ hf a ha b (hN hb)) hδ]
-  rw [h_pow, hm, zero_add, h_rest, h_div]
-  abel
-
-end Generic
 
 namespace TauCeti.GaloisRep
 
