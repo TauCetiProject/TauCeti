@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -335,10 +337,8 @@ theorem mul_siegelTransvection_mul {B C Q' : Matrix n n R} (hBC : B * C = 1)
     C * Q.siegelTransvection σ ε u w c * B =
       Q'.siegelTransvection σ ε (C *ᵥ u) (C *ᵥ w) c := by
   have hC : (C.map σ)ᵀ * Q' * C = Q := by
-    calc (C.map σ)ᵀ * Q' * C = ((B * C).map σ)ᵀ * Q * (B * C) := by
-          rw [← hQ', Matrix.map_mul, transpose_mul]
-          simp only [Matrix.mul_assoc]
-      _ = Q := by simp [hBC]
+    simpa only [one_smul] using smul_transpose_map_mul_mul_eq_of_mul_eq_one σ hBC (a := 1) (e := 1)
+      (by simpa only [one_smul] using hQ')
   rw [mul_siegelTransvection hC, Matrix.mul_assoc, mul_eq_one_comm.1 hBC, Matrix.mul_one]
 
 /-- **The image of a Siegel transformation under a ring homomorphism.** If `f` intertwines `σ`
@@ -367,8 +367,8 @@ theorem siegelTransvection_apply_mem {𝒪 : Subring R} (hσ : ∀ r ∈ 𝒪, �
     {c : R} (hc : c ∈ 𝒪) (i j : n) :
     Q.siegelTransvection σ ε u w c i j ∈ 𝒪 := by
   have hv {x : n → R} (hx : ∀ i, x i ∈ 𝒪) (j : n) : ((σ ∘ x) ᵥ* Q) j ∈ 𝒪 := by
-    rw [vecMul_apply_eq_sum]
-    exact sum_mem fun k _ ↦ mul_mem (hσ _ (hx k)) (hQ k j)
+    rw [vecMul]
+    exact TauCeti.dotProduct_mem (fun k ↦ hσ _ (hx k)) fun k ↦ hQ k j
   rw [siegelTransvection_apply]
   exact sub_mem
     (add_mem (one_mem 𝒪.matrix i j) (mul_mem (add_mem (hw i) (mul_mem hc (hu i))) (hv hu j)))
