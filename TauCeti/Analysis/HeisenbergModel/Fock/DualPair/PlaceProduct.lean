@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.ContDiffZPow
-import TauCeti.Analysis.HeisenbergModel.Fock.NegBlock
 -- Non-public: the operator norm of a block diagonal matrix and of a submatrix, in the norm bound
 -- only.
 import TauCeti.Analysis.Matrix.L2OpNorm
