@@ -119,8 +119,9 @@ theorem exp_le_one_add_add_sq_div_of_le {x c : ℝ} (hxc : x ≤ c) (hc3 : c < 3
     linarith
   calc exp x ≤ (6 + 4 * x + x ^ 2) / (6 - 2 * x) := (le_div_iff₀ h6).2 hk
     _ = 1 + x + x ^ 2 / (2 * (1 - x / 3)) := by
-      rw [show 2 * (1 - x / 3) = (6 - 2 * x) / 3 by ring, div_div_eq_mul_div, div_eq_iff h6.ne',
-        add_mul, div_mul_cancel₀ _ h6.ne']
+      have : 6 - x * 2 ≠ 0 := by linarith
+      have : 3 - x ≠ 0 := by linarith
+      field_simp
       ring
     _ ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
       have : 0 < 1 - c / 3 := by linarith

@@ -239,7 +239,8 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_bernstein (hind : iIndepFun X 
   rw [div_le_iff₀' hcard, ← Real.exp_add]
   refine (hind.measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero s hXm hX hX2 hmean
     hXb hθ hθb hσ t).trans_eq ?_
-  ring_nf
+  congr 2
+  ring
 
 open scoped Matrix in
 /-- **The rectangular matrix Bernstein inequality** (Tropp 2012, Theorem 1.6). Let `Zᵢ` be

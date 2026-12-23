@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
@@ -124,18 +125,6 @@ theorem integral_mul_self_nonneg (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) :
     0 ≤ ∫ ω, X ω * X ω ∂μ :=
   integral_nonneg_of_ae (hX.mono fun _ hω ↦ hω.isSelfAdjoint.mul_self_nonneg)
 
-attribute [local instance] Matrix.l2OpNormedAlgebraReal in
-/-- A Hermitian matrix of operator norm at most `r` is at most `r` times the identity. -/
-private theorem le_smul_one_of_norm_le {k : Type*} [Fintype k] [DecidableEq k] {C : Matrix k k 𝕜}
-    (hC : C.IsHermitian) {r : ℝ} (hCr : ‖C‖ ≤ r) : C ≤ r • (1 : Matrix k k 𝕜) := by
-  rcases isEmpty_or_nonempty k
-  · exact (Subsingleton.elim _ _).le
-  have hspec : ∀ x ∈ spectrum ℝ C, x ≤ r := fun x hx ↦
-    (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hCr)
-  have h : C ≤ algebraMap ℝ (Matrix k k 𝕜) r :=
-    le_algebraMap_of_spectrum_le hspec hC.isSelfAdjoint
-  rwa [Algebra.algebraMap_eq_smul_one] at h
-
 open scoped Matrix in
 /-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of square-integrable random
 rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
@@ -174,8 +163,8 @@ theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [DecidableEq m] {
   obtain ⟨h₁₁, -, -, h₂₂⟩ := hH
   rw [hV, ← Matrix.fromBlocks_one, Matrix.fromBlocks_smul, smul_zero, smul_zero,
     Matrix.fromBlocks_le_fromBlocks_iff]
-  exact ⟨le_smul_one_of_norm_le h₁₁ (le_max_right _ _),
-    le_smul_one_of_norm_le h₂₂ (le_max_left _ _)⟩
+  exact ⟨Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le h₁₁ (le_max_right _ _),
+    Matrix.IsHermitian.le_smul_one_of_l2_opNorm_le h₂₂ (le_max_left _ _)⟩
 
 end RealNormedSpace
 
