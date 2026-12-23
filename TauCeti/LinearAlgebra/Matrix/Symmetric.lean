@@ -290,21 +290,11 @@ theorem IsSymm.mulVec_eq_zero_iff_forall_dotProduct_eq_zero {ι R : Type*} [Fint
     [CommSemiring R] {P : Matrix ι ι R} (hP : P.IsSymm) (z : ι → R) :
     P *ᵥ z = 0 ↔ ∀ f ∈ LinearMap.range P.mulVecLin, z ⬝ᵥ f = 0 := by
   constructor
-  · intro hz f hf
-    obtain ⟨u, rfl⟩ := hf
-    rw [Matrix.mulVecLin_apply]
-    calc z ⬝ᵥ (P *ᵥ u) = u ⬝ᵥ (Pᵀ *ᵥ z) :=
-          (Matrix.dotProduct_transpose_mulVec P u z).symm
-      _ = u ⬝ᵥ (P *ᵥ z) := by rw [hP.eq]
-      _ = 0 := by rw [hz, dotProduct_zero]
-  · intro horth
-    rw [← hP.eq]
-    exact dotProduct_eq_zero_iff.mp fun u => by
-      have hu : P *ᵥ u ∈ LinearMap.range P.mulVecLin :=
-        ⟨u, by rw [Matrix.mulVecLin_apply]⟩
-      calc (Pᵀ *ᵥ z) ⬝ᵥ u = z ⬝ᵥ (P *ᵥ u) := by
-            rw [dotProduct_comm, Matrix.dotProduct_transpose_mulVec]
-        _ = 0 := horth _ hu
+  · rintro hz _ ⟨u, rfl⟩
+    rw [mulVecLin_apply, hP.dotProduct_mulVec_comm, hz, dotProduct_zero]
+  · refine fun h => dotProduct_eq_zero_iff.mp fun u => ?_
+    rw [dotProduct_comm, hP.dotProduct_mulVec_comm]
+    exact h _ ⟨u, rfl⟩
 
 /-- **A Laplacian bound on a block with constant row sums.** If a symmetric matrix `A` over an
 ordered commutative ring has nonpositive off-diagonal entries and constant row sums `d` on a
