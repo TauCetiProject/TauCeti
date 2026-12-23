@@ -36,6 +36,8 @@ of modulus equal to the Perron root.
 * `Matrix.mul_diagonal_eq_smul_diagonal_mul_of_forall_eq_add_one`: for a cyclic labelling `c` by
   `ZMod m` of `B` and `ζ ^ m = 1`, `B * diagonal E = ζ • (diagonal E * B)` with
   `E j = ζ ^ (c j).val`.
+* `Matrix.diagonal_mul_mul_diagonal_eq_smul_of_forall_eq_add_one`: in that situation, if moreover
+  `ζ' * ζ = 1`, then `diagonal E' * B * diagonal E = ζ • B` with `E' j = ζ' ^ (c j).val`.
 * `Matrix.charpoly_smul_eq_of_forall_eq_add_one`: in that situation `ζ • B` and `B` have the
   same characteristic polynomial.
 * `Matrix.rootMultiplicity_charpoly_mul_of_forall_eq_add_one`: in that situation `ζ * μ` and `μ`
@@ -86,6 +88,17 @@ theorem mul_diagonal_eq_smul_diagonal_mul_of_forall_eq_add_one
     rw [hc j k h, hval, ← pow_eq_pow_mod _ hζ, pow_succ]
     ring
 
+/-- **Diagonal similarity of `B` and `ζ • B`.** If `c` is a cyclic labelling of `B` by `ZMod m`,
+`ζ ^ m = 1` and `ζ' * ζ = 1`, then conjugating `B` by the diagonal matrix with entries
+`ζ ^ (c j).val`, whose inverse has entries `ζ' ^ (c j).val`, gives `ζ • B`. -/
+theorem diagonal_mul_mul_diagonal_eq_smul_of_forall_eq_add_one
+    {R : Type*} [CommSemiring R] {ζ ζ' : R} {B : Matrix n n R}
+    (hc : ∀ j k, B j k ≠ 0 → c k = c j + 1) (hζ' : ζ' * ζ = 1) (hζ : ζ ^ m = 1) :
+    diagonal (fun j ↦ ζ' ^ (c j).val) * B * diagonal (fun j ↦ ζ ^ (c j).val) = ζ • B := by
+  rw [mul_assoc, mul_diagonal_eq_smul_diagonal_mul_of_forall_eq_add_one hc hζ, mul_smul_comm,
+    ← mul_assoc, diagonal_mul_diagonal]
+  simp only [← mul_pow, hζ', one_pow, diagonal_one, one_mul]
+
 variable {R : Type*} [CommRing R] {ζ : R} {B : Matrix n n R}
 
 /-- If `c` is a cyclic labelling of `B` by `ZMod m` and `ζ ^ m = 1`, then `ζ • B` and `B` have the
@@ -93,22 +106,10 @@ same characteristic polynomial: they are conjugate by the diagonal matrix with e
 `ζ ^ (c j).val`. -/
 theorem charpoly_smul_eq_of_forall_eq_add_one (hc : ∀ j k, B j k ≠ 0 → c k = c j + 1)
     (hζ : ζ ^ m = 1) : (ζ • B).charpoly = B.charpoly := by
-  set u : Rˣ := (IsUnit.of_pow_eq_one hζ (NeZero.ne m)).unit
-  set E := diagonal (fun j ↦ ζ ^ (c j).val)
-  set E' := diagonal (fun j ↦ ((u⁻¹ : Rˣ) : R) ^ (c j).val)
-  have hu : (u : R) = ζ := IsUnit.unit_spec _
-  have hE : E * E' = 1 := by
-    simp only [E, E', diagonal_mul_diagonal, ← mul_pow, ← hu, Units.mul_inv, one_pow,
-      diagonal_one]
-  have hE' : E' * E = 1 := by
-    simp only [E, E', diagonal_mul_diagonal, ← mul_pow, ← hu, Units.inv_mul, one_pow,
-      diagonal_one]
-  calc (ζ • B).charpoly = (E' * (ζ • (E * B))).charpoly := by
-        rw [mul_smul_comm, ← mul_assoc, hE', one_mul]
-    _ = (E' * B * E).charpoly := by
-        rw [← mul_diagonal_eq_smul_diagonal_mul_of_forall_eq_add_one hc hζ, mul_assoc]
-    _ = B.charpoly := by
-        rw [charpoly_mul_comm, ← mul_assoc, hE, one_mul]
+  obtain ⟨u, rfl⟩ := IsUnit.of_pow_eq_one hζ (NeZero.ne m)
+  rw [← diagonal_mul_mul_diagonal_eq_smul_of_forall_eq_add_one hc u.inv_mul hζ, charpoly_mul_comm,
+    ← mul_assoc, diagonal_mul_diagonal]
+  simp only [← mul_pow, u.mul_inv, one_pow, diagonal_one, one_mul]
 
 /-- **Rotation of the root multiplicities.** If `c` is a cyclic labelling of `B` by `ZMod m` and
 `ζ ^ m = 1`, then `ζ * μ` and `μ` have the same multiplicity as roots of the characteristic
@@ -168,15 +169,12 @@ theorem exists_diagonal_conj_eq_smul_of_pow_period_eq_one (hA : A.IsIrreducible)
   have hζ0 : ζ ≠ 0 := by
     rintro rfl
     exact zero_ne_one ((zero_pow hd).symm.trans hζ)
-  refine ⟨fun j ↦ (ζ ^ (c j).val)⁻¹, fun j ↦ ?_, ?_⟩
-  · rw [norm_inv, norm_pow, norm_eq_one_of_pow_eq_one hζ hd, one_pow, inv_one]
-  · have hD : diagonal (fun j ↦ (ζ ^ (c j).val)⁻¹) * diagonal (fun j ↦ ζ ^ (c j).val) = 1 := by
-      rw [diagonal_mul_diagonal, ← diagonal_one]
-      exact congrArg diagonal (funext fun j ↦ inv_mul_cancel₀ (pow_ne_zero _ hζ0))
-    have h := mul_diagonal_eq_smul_diagonal_mul_of_forall_eq_add_one hc hζ
-    rw [Pi.inv_def]
-    simp only [inv_inv]
-    rw [mul_assoc, h, mul_smul_comm, ← mul_assoc, hD, one_mul]
+  refine ⟨fun j ↦ ζ⁻¹ ^ (c j).val, fun j ↦ ?_, ?_⟩
+  · rw [norm_pow, norm_inv, norm_eq_one_of_pow_eq_one hζ hd, inv_one, one_pow]
+  · have hD : (fun j ↦ ζ⁻¹ ^ (c j).val)⁻¹ = fun j ↦ ζ ^ (c j).val :=
+      funext fun j ↦ by rw [Pi.inv_apply, inv_pow, inv_inv]
+    rw [hD]
+    exact diagonal_mul_mul_diagonal_eq_smul_of_forall_eq_add_one hc (inv_mul_cancel₀ hζ0) hζ
 
 /-- **Diagonal similarity of `A` and `exp(2πi/d) • A`.** An irreducible real matrix `A` of period
 `d = A.period i` is conjugate, by a diagonal matrix with entries of modulus one, to its multiple by
