@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import TauCeti.MeasureTheory.PiSystem
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.MeasureTheory.PiSystem
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
@@ -119,20 +120,11 @@ A tree in the intersection supplies the label at that cutoff. -/
 theorem isPiSystem_range_setOf_truncate_eq :
     IsPiSystem (Set.range fun p : ℕ × PlaneTree Unit ↦
       {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
-  rintro _ ⟨⟨h, t⟩, rfl⟩ _ ⟨⟨k, s⟩, rfl⟩ ⟨T, hTt, hTs⟩
-  refine ⟨⟨max h k, T.truncate (max h k)⟩, ?_⟩
-  apply Set.ext
-  intro U
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
-  symm
-  constructor
-  · rintro ⟨hUt, hUs⟩
-    rcases le_total h k with hk | hk
-    · simpa [max_eq_right hk] using hUs.trans hTs.symm
-    · simpa [max_eq_left hk] using hUt.trans hTt.symm
-  · intro hU
-    exact ⟨(truncate_eq_truncate_of_le (le_max_left h k) hU).trans hTt,
-      (truncate_eq_truncate_of_le (le_max_right h k) hU).trans hTs⟩
+  convert isPiSystem_setOf_preimage_singleton (f := truncate)
+    fun _ _ hk _ _ he ↦ truncate_eq_truncate_of_le hk he using 1
+  ext s
+  simp only [Set.mem_range, Prod.exists, Set.mem_ofPred_eq, eq_comm (a := s)]
+  rfl
 
 /-- The centered truncation cylinders `{T | T.truncate h = S.truncate h}`, indexed by the finite
 cutoff `h : ℕ`, form a basis of the neighborhood filter at `S`. -/

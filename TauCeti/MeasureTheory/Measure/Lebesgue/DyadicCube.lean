@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Covering.DensityTheorem
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.PiSystem
 
 /-!
 # Dyadic cubes in `ι → ℝ`
@@ -202,14 +203,13 @@ theorem dyadicCube_subset_or_disjoint (hjk : j ≤ k) (m m' : ι → ℤ) :
 /-- The dyadic cubes of all levels form a π-system: two dyadic cubes that meet are nested, so
 their intersection is one of them. -/
 theorem isPiSystem_dyadicCube : IsPiSystem {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} := by
-  rintro _ ⟨j, m, rfl⟩ _ ⟨k, m', rfl⟩ hne
-  rcases le_total j k with hjk | hkj
-  · rcases dyadicCube_subset_or_disjoint hjk m m' with h | h
-    · exact ⟨j, m, (inter_eq_left.2 h).symm⟩
-    · exact absurd h.inter_eq hne.ne_empty
-  · rcases dyadicCube_subset_or_disjoint hkj m' m with h | h
-    · exact ⟨k, m', (inter_eq_right.2 h).symm⟩
-    · exact absurd (inter_comm _ _ ▸ h.inter_eq) hne.ne_empty
+  -- Lower levels are finer, so the levels are indexed by `ℤᵒᵈ`.
+  convert isPiSystem_setOf_preimage_singleton (ι := ℤᵒᵈ) (X := ι → ℝ)
+    (f := fun k => dyadicIndex (OrderDual.ofDual k))
+    fun _ _ hkj _ _ h => dyadicIndex_eq_of_le (OrderDual.ofDual_le_ofDual.2 hkj) h using 1
+  ext s
+  simp only [Set.mem_ofPred_eq, OrderDual.exists, OrderDual.ofDual_toDual, eq_comm (a := s)]
+  rfl
 
 /-- **Maximal dyadic cubes.** In a family `T` of dyadic cubes, recorded by level and position, whose
 levels are bounded above, the cubes maximal for inclusion form a pairwise disjoint subfamily `T'`,
