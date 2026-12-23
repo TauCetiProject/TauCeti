@@ -35,7 +35,8 @@ exponential moments. That limit is what carries statements about φ⁴ systems o
 * `isProbabilityMeasure_phi4Measure_iff`: since the weight is integrable exactly when `0 < λ`, or
   `λ = 0` and `b < 0` (`TauCeti.integrable_exp_neg_mul_pow_four_add_mul_sq_iff`), `phi4Measure`
   is a probability measure in these cases (and `isProbabilityMeasure_phi4Measure` for `0 < λ`)
-  and the zero measure otherwise (`phi4Measure_eq_zero_iff`).
+  and the zero measure otherwise (`phi4Measure_eq_zero_iff`). In particular it is always finite
+  (`isZeroOrProbabilityMeasure_phi4Measure`).
 * `isNegInvariant_phi4Measure`: every `ρ_{λ,b}` is even.
 * `isAdmissible_phi4Measure_iff`: `ρ_{λ,b}` is admissible unless it is a Gaussian, `λ = 0 < -b`.
 * `phi4Measure_map_const_mul`: scaling, the image of `ρ_{λ,b}` under `φ ↦ s φ` is
@@ -136,6 +137,12 @@ theorem phi4Measure_eq_zero_iff : phi4Measure lam b = 0 ↔ lam < 0 ∨ lam = 0 
     exact IsProbabilityMeasure.ne_zero _ h
   · rw [phi4Measure, tilted_of_not_integrable
       (integrable_exp_neg_mul_pow_four_add_mul_sq_iff.not.mpr h)]
+
+/-- Every φ⁴ measure is a probability measure or zero. -/
+instance isZeroOrProbabilityMeasure_phi4Measure (lam b : ℝ) :
+    IsZeroOrProbabilityMeasure (phi4Measure lam b) := by
+  rw [phi4Measure]
+  infer_instance
 
 /-! ### Scaling and evenness -/
 
