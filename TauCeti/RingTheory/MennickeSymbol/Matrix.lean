@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.RingTheory.MennickeSymbol.Dedekind
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
@@ -59,6 +60,8 @@ matrices, which Kubota and Bass–Milnor–Serre show to be a homomorphism over 
   the same first row exactly when they lie in one right coset of the stabilizer.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_inv_of_transpose`: transposition inverts the value of a
   Mennicke symbol on `GL₂(A, I)`.
+* `Ideal.IsMennickeSymbol.map_ofGL_mul_transvectionUnit`: right multiplication by an elementary
+  matrix of `GL₂(A, I)` preserves the value of a Mennicke symbol.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`: over a Dedekind domain, the value on
   `[[a, b], [c, d]]` is also `[c/d]`.
 
@@ -352,6 +355,26 @@ theorem map_ofGL_eq_inv_of_transpose (hs : IsMennickeSymbol s)
     (by simp [h₀]) ?_)
   rw [ofGL_fst, ofGL_snd, ofGL_snd, h₁]
   exact GeneralLinearGroup.isUnit_mul_sub_mul _
+
+open MennickePair TauCeti in
+/-- **Elementary matrices do not change a Mennicke symbol on matrices**: if `k` is an elementary
+matrix of `GL₂(A, I)`, then the first rows of `g k` and of `g` have the same symbol. -/
+theorem map_ofGL_mul_transvectionUnit (hs : IsMennickeSymbol s)
+    (g k : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) {i j : Fin 2}
+    (hij : i ≠ j) {c : A} (hk : (k : GL (Fin 2) A) = transvectionUnit hij c) :
+    s (ofGL (g * k)) = s (ofGL g) := by
+  have hkI := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 k.property i j
+  rw [hk, coe_transvectionUnit_apply_same, Matrix.one_apply_ne hij, sub_zero] at hkI
+  have hent (l : Fin 2) : ((g * k : _) : GL (Fin 2) A) 0 l =
+      (g : GL (Fin 2) A) 0 l + if l = j then (g : GL (Fin 2) A) 0 i * c else 0 := by
+    rw [Subgroup.coe_mul, hk, coe_mul_transvectionUnit_apply]
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : i = 0 ∧ j = 1 ∨ i = 1 ∧ j = 0 := by omega
+  · refine hs.map_eq_of_snd_eq (t := c) ?_ hkI ?_
+    · rw [ofGL_fst, hent, ofGL_fst, ite_eq_right zero_ne_one, add_zero]
+    · rw [ofGL_snd, hent, ofGL_snd, ofGL_fst, ite_eq_left rfl, mul_comm]
+  · refine hs.map_eq_of_fst_eq c ?_ ?_
+    · rw [ofGL_fst, hent, ofGL_fst, ofGL_snd, ite_eq_left rfl, mul_comm]
+    · rw [ofGL_snd, hent, ofGL_snd, ite_eq_right one_ne_zero, add_zero]
 
 open MennickePair in
 /-- **The value of a Mennicke symbol from the second row of a matrix.** Over a Dedekind domain,

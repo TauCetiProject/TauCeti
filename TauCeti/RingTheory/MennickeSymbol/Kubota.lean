@@ -103,25 +103,6 @@ namespace IsMennickeSymbol
 
 /-! ### Changes of a matrix which preserve the value of a symbol -/
 
-/-- The first row of `g e₁₀(c)`, and the first row of `g e₀₁(c)` when `c ∈ I`, has the same symbol
-as the first row of `g`. -/
-private theorem map_ofGL_mul_transvectionUnit (hs : IsMennickeSymbol s)
-    (g k : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) {i j : Fin 2}
-    (hij : i ≠ j) {c : A} (hk : (k : GL (Fin 2) A) = transvectionUnit hij c) :
-    s (ofGL (g * k)) = s (ofGL g) := by
-  have hkI := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 k.property i j
-  rw [hk, coe_transvectionUnit_apply_same, Matrix.one_apply_ne hij, sub_zero] at hkI
-  have hent (l : Fin 2) : ((g * k : _) : GL (Fin 2) A) 0 l =
-      (g : GL (Fin 2) A) 0 l + if l = j then (g : GL (Fin 2) A) 0 i * c else 0 := by
-    rw [Subgroup.coe_mul, hk, coe_mul_transvectionUnit_apply]
-  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ : i = 0 ∧ j = 1 ∨ i = 1 ∧ j = 0 := by omega
-  · refine hs.map_eq_of_snd_eq (t := c) ?_ hkI ?_
-    · rw [ofGL_fst, hent, ofGL_fst, ite_eq_right zero_ne_one, add_zero]
-    · rw [ofGL_snd, hent, ofGL_snd, ofGL_fst, ite_eq_left rfl, mul_comm]
-  · refine hs.map_eq_of_fst_eq c ?_ ?_
-    · rw [ofGL_fst, hent, ofGL_fst, ofGL_snd, ite_eq_left rfl, mul_comm]
-    · rw [ofGL_snd, hent, ofGL_snd, ite_eq_right one_ne_zero, add_zero]
-
 /-- Over a Dedekind domain, the symbol of the first row of `[[a, b], [c, d]]` is the symbol of the
 pair `(d, c)`. -/
 private theorem exists_map_ofGL_eq [IsDedekindDomain A] (hs : IsMennickeSymbol s)
