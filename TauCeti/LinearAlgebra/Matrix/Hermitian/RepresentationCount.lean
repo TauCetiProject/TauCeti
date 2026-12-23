@@ -28,9 +28,10 @@ These counts are unchanged by invertible source and target coordinate changes or
 both Gram matrices. When `B.mulVecLin` is injective, every representation is injective, so the
 two counts agree. Empty sources have count one.
 Over a semiring with the strong rank condition, embeddings into a smaller dimensional target
-have count zero. A source of rank one is a single vector: for a singleton index type the
-representations are the vectors `v` with `star v ⬝ᵥ G *ᵥ v` equal to the entry of `B`, and over a
-domain the embeddings are the nonzero such vectors.
+have count zero. A source of rank one is a single vector: for a singleton index type,
+`Matrix.hermitianRepresentationEquivOfUnique` identifies the representations with the vectors `v`
+such that `star v ⬝ᵥ G *ᵥ v` is the entry of `B`, and over a domain the embeddings are the nonzero
+such vectors.
 
 The definitions apply to arbitrary Gram matrices over a commutative star semiring, without a
 hermitian hypothesis. For hermitian matrices they count the form-preserving maps used in local
@@ -336,25 +337,31 @@ section Unique
 variable [Unique n]
 
 omit [Fintype n] in
-/-- For a singleton source index type, the Gram equation `Xᴴ * G * X = B` is the equation
-`star v ⬝ᵥ G *ᵥ v = B default default` on the column `v` of `X`. -/
-private theorem conjTranspose_mul_mul_eq_iff_of_unique (X : Matrix m n R) (G : Matrix m m R)
-    (B : Matrix n n R) :
-    Xᴴ * G * X = B ↔ star (X.col default) ⬝ᵥ G *ᵥ X.col default = B default default := by
-  rw [← conjTranspose_mul_mul_apply]
-  refine ⟨fun h ↦ by rw [h], fun h ↦ ?_⟩
-  ext i j
-  rwa [Unique.eq_default i, Unique.eq_default j]
-
-omit [Fintype n] in
 /-- For a singleton source index type, a representation `X` is determined by its column. -/
-private def hermitianRepresentationEquivOfUnique (G : Matrix m m R) (B : Matrix n n R) :
+def hermitianRepresentationEquivOfUnique (G : Matrix m m R) (B : Matrix n n R) :
     {X : Matrix m n R // Xᴴ * G * X = B} ≃
       {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default} where
   toFun X := ⟨X.val.col default, (conjTranspose_mul_mul_eq_iff_of_unique X.val G B).1 X.property⟩
   invFun v := ⟨of fun i _ ↦ v.val i, (conjTranspose_mul_mul_eq_iff_of_unique _ G B).2 v.property⟩
   left_inv X := Subtype.ext <| ext fun i j ↦ by simp [Unique.eq_default j]
   right_inv v := Subtype.ext <| funext fun i ↦ by simp
+
+omit [Fintype n] in
+/-- The column equivalence of a rank-one source takes a representation to its column. -/
+@[simp]
+theorem hermitianRepresentationEquivOfUnique_apply_val (G : Matrix m m R) (B : Matrix n n R)
+    (X : {X : Matrix m n R // Xᴴ * G * X = B}) :
+    (hermitianRepresentationEquivOfUnique G B X).val = X.val.col default :=
+  (rfl)
+
+omit [Fintype n] in
+/-- The inverse column equivalence of a rank-one source takes a vector to the one-column matrix
+with that column. -/
+@[simp]
+theorem hermitianRepresentationEquivOfUnique_symm_apply_val (G : Matrix m m R) (B : Matrix n n R)
+    (v : {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default}) :
+    ((hermitianRepresentationEquivOfUnique G B).symm v).val = of fun i _ ↦ v.val i :=
+  (rfl)
 
 omit [Fintype n] in
 /-- **Representations of a rank-one source.** For a singleton source index type, the
@@ -378,7 +385,7 @@ theorem hermitianEmbeddingCount_eq_natCard_star_dotProduct_mulVec {R : Type*} [C
     (((hermitianRepresentationEquivOfUnique G B).subtypeEquiv fun X ↦ ?_).trans
       (Equiv.subtypeSubtypeEquivSubtypeInter _ (· ≠ 0))))
   rw [coe_mulVecLin, mulVec_injective_iff, linearIndependent_unique_iff]
-  simp only [hermitianRepresentationEquivOfUnique, Equiv.coe_fn_mk]
+  simp only [hermitianRepresentationEquivOfUnique_apply_val]
 
 end Unique
 
