@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
+import TauCeti.CategoryTheory.Retract.Basic
+import TauCeti.CategoryTheory.Shift.Adjunction
 
 /-!
 # Gluing generators of the derived category of quasi-coherent complexes
@@ -26,9 +28,10 @@ An object `K` of `D(𝒪_X)` *generates* `D_QCoh(𝒪_X)` if every `E ∈ D_QCoh
 * `Scheme.isZero_of_forall_shift_totalDirectImage_hom_eq_zero`: if `K ∈ D(𝒪_V)` detects zero among
   the objects of `D_QCoh(𝒪_V)` that vanish on `V ⊓ U`, then its total direct image to `X` detects
   zero among the objects of `D_QCoh(𝒪_X)` that vanish on `U`.
-* `Scheme.isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero`: if moreover `K` vanishes on
-  `V ⊓ U` and the restriction of `Q ∈ D(𝒪_X)` to `U` has a direct summand that generates
-  `D_QCoh(𝒪_U)`, then the sum of `Q` and the total direct image of `K` generates `D_QCoh(𝒪_X)`.
+* `Scheme.isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero`: if moreover `U ⟶ X` is
+  quasi-compact, `K` vanishes on `V ⊓ U`, and the restriction of `Q ∈ D(𝒪_X)` to `U` has a direct
+  summand that generates `D_QCoh(𝒪_U)`, then the sum of `Q` and the total direct image of `K`
+  generates `D_QCoh(𝒪_X)`.
 
 The last statement is the inductive step in the construction of a perfect generator on a
 quasi-compact quasi-separated scheme, where `V` is affine and `K` is the Koszul object of
@@ -79,19 +82,6 @@ theorem Hom.isIso_derivedRestrictAdjunction_unit_app_iff_forall_shift_hom_eq_zer
   · exact (ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff _ _).1
       (R.ext_of_isTriangulatedClosed₃ _ hT h hR)
 
-/-- Let `E` be the total direct image of its restriction along an open immersion `j`. If every
-morphism from a shift of `Q` to `E` vanishes, then so does every morphism to `j.derivedRestrict E`
-from a shift of a direct summand of `j.derivedRestrict Q`. -/
-private theorem Hom.shift_hom_derivedRestrict_eq_zero
-    {U : Scheme.{u}} [HasDerivedCategory.{w₂} U.Modules] (j : U ⟶ X) [IsOpenImmersion j]
-    {E Q : DerivedCategory X.Modules} [IsIso (j.derivedRestrictAdjunction.unit.app E)]
-    {P : DerivedCategory U.Modules} (r : Retract P (j.derivedRestrict.obj Q)) (n : ℤ)
-    (h : ∀ a : Q⟦n⟧ ⟶ E, a = 0) : ∀ a : P⟦n⟧ ⟶ j.derivedRestrict.obj E, a = 0 := by
-  refine (r.map (shiftFunctor _ n)).hom_eq_zero
-    ((j.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff Q _ n).1 fun a ↦ ?_)
-  rw [← cancel_mono (inv (j.derivedRestrictAdjunction.unit.app E)), zero_comp]
-  exact h _
-
 variable {U V : X.Opens} [HasDerivedCategory.{w₂} U.toScheme.Modules]
   [HasDerivedCategory.{w₂} V.toScheme.Modules] [HasDerivedCategory.{w₃} (V ⊓ U).toScheme.Modules]
 
@@ -109,8 +99,10 @@ theorem isZero_of_forall_shift_totalDirectImage_hom_eq_zero (hUV : U ⊔ V = ⊤
   have := isIso_derivedRestrictAdjunction_unit_app_of_isZero hUV hNU
   exact (V.ι.totalDirectImage.map_isZero (hgen _ (DQCoh.restrict V.ι hN)
     (V.isZero_derivedRestrict_derivedRestrict_of_isZero hNU) fun n ↦
-      V.ι.shift_hom_derivedRestrict_eq_zero
-        (.ofIso (V.ι.totalDirectImageCompDerivedRestrictIso.app K).symm) n (h n))).of_iso
+      ((Retract.ofIso (V.ι.totalDirectImageCompDerivedRestrictIso.app K).symm).map
+        (shiftFunctor _ n)).hom_eq_zero
+          ((V.ι.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff_of_isIso_unit_app _ _ n).1
+            (h n)))).of_iso
     (asIso (V.ι.derivedRestrictAdjunction.unit.app N))
 
 /-- **Gluing generators along two opens.** Let `U` and `V` cover `X`, with `U ⟶ X` quasi-compact.
@@ -139,7 +131,9 @@ theorem isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero (hUV : U ⊔ 
     ((V.isZero_derivedRestrict_totalDirectImage_obj_iff U K).2 hK)
     (fun _ ↦ isZero_of_forall_shift_totalDirectImage_hom_eq_zero hUV hKgen) hE).2 hKE
   exact (U.ι.totalDirectImage.map_isZero (hP₀ _ (DQCoh.restrict U.ι hE) fun n ↦
-    U.ι.shift_hom_derivedRestrict_eq_zero r n (hQE n))).of_iso
+    (r.map (shiftFunctor _ n)).hom_eq_zero
+      ((U.ι.derivedRestrictAdjunction.forall_shift_hom_eq_zero_iff_of_isIso_unit_app _ _ n).1
+        (hQE n)))).of_iso
     (asIso (U.ι.derivedRestrictAdjunction.unit.app E))
 
 end AlgebraicGeometry.Scheme

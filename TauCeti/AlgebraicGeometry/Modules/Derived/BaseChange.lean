@@ -143,17 +143,6 @@ lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Mod
             ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) := by
   simp [restrictTotalDirectImageIsoInf]
 
-variable {V} in
-/-- If an object of `D(𝒪_X)` vanishes on `V`, its restriction to `U` vanishes on `U ⊓ V`. -/
-theorem isZero_derivedRestrict_derivedRestrict_of_isZero {K : DerivedCategory X.Modules}
-    (hK : IsZero (V.ι.derivedRestrict.obj K)) :
-    IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj
-      (U.ι.derivedRestrict.obj K)) :=
-  ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).derivedRestrict.map_isZero hK).of_iso
-    (((X.homOfLE inf_le_left).derivedRestrictComp U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K ≪≫
-      (((X.homOfLE inf_le_right).derivedRestrictComp V.ι (U ⊓ V).ι
-        (X.homOfLE_ι inf_le_right)).app K).symm)
-
 /-- The total direct image of `K ∈ D(𝒪_U)` along `U.ι` vanishes on `V` if and only if `K` vanishes
 on `U ⊓ V`. -/
 theorem isZero_derivedRestrict_totalDirectImage_obj_iff (K : DerivedCategory U.toScheme.Modules) :

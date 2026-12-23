@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Generator
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.DirectImage
 import TauCeti.AlgebraicGeometry.Modules.Derived.Locality
-import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
+import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Tests for the gluing of generators along two opens
@@ -53,18 +53,9 @@ example [QuasiSeparatedSpace X] [CompactSpace U] (hUV : U ⊔ V = ⊤)
     ((isPerfect_totalDirectImage_obj_iff hUV hK).2 hKperf) hQ,
     fun _ ↦ isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero hUV hK hKgen r hP₀⟩
 
-omit [HasDerivedCategory.{w₁} X.Modules] [HasDerivedCategory.{w₂} U.toScheme.Modules] in
-/-- For `V ≤ U`, an object of `D(𝒪_V)` that vanishes on `V ⊓ U` is zero, because `V ⊓ U ⟶ V` is an
-isomorphism. -/
-public theorem isZero_of_isZero_derivedRestrict_inf_of_le (hVU : V ≤ U)
-    {N : DerivedCategory V.toScheme.Modules}
-    (hN : IsZero ((X.homOfLE (inf_le_left : V ⊓ U ≤ V)).derivedRestrict.obj N)) : IsZero N :=
-  have : IsIso (X.homOfLE (inf_le_left : V ⊓ U ≤ V)) :=
-    ⟨X.homOfLE (le_inf le_rfl hVU), by simp, by simp⟩
-  IsZero.of_full_of_faithful_of_isZero _ _ hN
-
 /-- For `V ≤ U`, the gluing step says that `Q` generates `D_QCoh(𝒪_X)` if a direct summand of its
-restriction to `U` generates `D_QCoh(𝒪_U)`: the object `K` is zero. -/
+restriction to `U` generates `D_QCoh(𝒪_U)`: the object `K` is zero, because `V ⊓ U ⟶ V` is an
+isomorphism. -/
 example [QuasiCompact U.ι] (hUV : U ⊔ V = ⊤) (hVU : V ≤ U)
     {K : DerivedCategory V.toScheme.Modules}
     (hK : IsZero ((X.homOfLE (inf_le_left : V ⊓ U ≤ V)).derivedRestrict.obj K))
@@ -72,9 +63,11 @@ example [QuasiCompact U.ι] (hUV : U ⊔ V = ⊤) (hVU : V ≤ U)
     (r : Retract P₀ (U.ι.derivedRestrict.obj Q))
     (hP₀ : ∀ N, DQCoh U N → (∀ (n : ℤ) (a : P₀⟦n⟧ ⟶ N), a = 0) → IsZero N) :
     IsZero K ∧ ∀ E, DQCoh X E → (∀ (n : ℤ) (a : Q⟦n⟧ ⟶ E), a = 0) → IsZero E := by
-  have hK₀ := isZero_of_isZero_derivedRestrict_inf_of_le hVU hK
+  have : IsIso (X.homOfLE (inf_le_left : V ⊓ U ≤ V)) :=
+    ⟨X.homOfLE (le_inf le_rfl hVU), by simp, by simp⟩
+  have hK₀ : IsZero K := .of_full_of_faithful_of_isZero _ _ hK
   refine ⟨hK₀, fun E hE h ↦ isZero_of_forall_shift_totalDirectImage_biprod_hom_eq_zero hUV hK
-    (fun _ _ hN _ ↦ isZero_of_isZero_derivedRestrict_inf_of_le hVU hN) r hP₀ hE fun n ↦ ?_⟩
+    (fun _ _ hN _ ↦ .of_full_of_faithful_of_isZero _ _ hN) r hP₀ hE fun n ↦ ?_⟩
   -- The projection from `K' ⊞ Q` to `Q` is an isomorphism.
   have hfst : (biprod.fst : V.ι.totalDirectImage.obj K ⊞ Q ⟶ _) = 0 :=
     (V.ι.totalDirectImage.map_isZero hK₀).eq_of_tgt _ _
