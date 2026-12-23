@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Vertex.Zhu.Residue
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Algebra.Vertex.Truncation
+import TauCeti.RingTheory.Binomial.Convolution
 
 /-!
 # Zhu's residues and the Borcherds identity
@@ -29,10 +31,11 @@ side into a sum of Zhu's residues of the fields of the states `u₍ⱼ₋ₖ₎ 
 Zhu's residues of `Y(u, z)` with pole orders `k + j` and of `Y(v, w)` with pole orders `k + j + l`
 (`TauCeti.FormalVertexAxioms.zhuResidue_borcherds`).
 
-In a vertex operator algebra, where `α` and `β` are weights, this identity is the source of the
-ideal laws and the associativity of Zhu's product modulo `O(V)`: apart from the term with `j = 0`
-when `k = 1`, every residue on the right has pole order at least two relative to its weight, and
-such residues lie in `O(V)`.
+In a vertex operator algebra this identity, applied with `α = wt u` and `β = wt v + k - 1`, is the
+source of the ideal laws and the associativity of Zhu's product modulo `O(V)`. There the residue
+of a homogeneous state of weight `d` with exponent `d + n` and pole order `m + 2` lies in `O(V)`
+whenever `n ≤ m`. For `k, l ≥ 1` this covers every residue on the right except the `Y(u, z)`
+residue with `j = 0` when `k = 1`.
 
 ## Main results
 
@@ -57,77 +60,54 @@ namespace TauCeti.FormalVertexAxioms
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
-/-- The Chu–Vandermonde identity for Zhu's residues: if `Y₍ₙ₎ w = 0` for `n ≥ T`, then
-`Res((1+z)^{γ+β} Y(z) w / z^l) = ∑_{p < P} ∑_{s < S} (γ choose p) (β choose s) Y₍ₚ₊ₛ₋ₗ₎ w` for all
-`P, S ≥ T + l`. -/
-private theorem zhuResidue_add_eq_sum_range_sum_range (γ β : ℤ) (l : ℕ) (Y : VertexOperator R V)
-    (w : V) {T P S : ℕ} (hT : ∀ n : ℤ, (T : ℤ) ≤ n → (Y[[n]]) w = 0) (hP : T + l ≤ P)
-    (hS : T + l ≤ S) :
-    zhuResidue (γ + β) l Y w = ∑ p ∈ range P, ∑ s ∈ range S,
-      (Ring.choose γ p * Ring.choose β s) • (Y[[(p : ℤ) + s - l]]) w := by
-  set g : ℕ → ℕ → V := fun p s ↦ (Ring.choose γ p * Ring.choose β s) • (Y[[(p : ℤ) + s - l]]) w
-  rw [Finset.Nat.sum_range_sum_range_eq_add g hP hS]
-  have hzero : ∑ p ∈ range P, ∑ i ∈ range (S - (T + l - p)), g p (T + l - p + i) = 0 :=
-    sum_eq_zero fun p _ ↦ sum_eq_zero fun i _ ↦ by
-      simp only [g]
-      rw [hT _ (by omega), smul_zero]
-  rw [hzero, add_zero, ← Finset.Nat.sum_range_sum_antidiagonal g,
-    zhuResidue_eq_sum_range (fun n hn ↦ hT n hn) le_rfl]
-  refine sum_congr rfl fun t _ ↦ ?_
-  rw [Ring.add_choose_eq t (Commute.all γ β), sum_smul]
-  refine sum_congr rfl fun ij hij ↦ ?_
-  rw [HasAntidiagonal.mem_antidiagonal] at hij
-  simp only [g]
-  rw [← hij, Nat.cast_add]
-
 /-- The left side of the Borcherds identity, summed against `(α choose m) (β choose s)`. -/
 private theorem sum_range_sum_range_choose_smul_iterate (α β : ℤ) (l : ℕ) (Y : VertexOperator R V)
     (w : V) {T M j : ℕ} (hT : ∀ n : ℤ, (T : ℤ) ≤ n → (Y[[n]]) w = 0) (hM : T + l + j ≤ M) :
     ∑ m ∈ range M, ∑ s ∈ range M, (Ring.choose α m * Ring.choose β s * Ring.choose (m : ℤ) j) •
         (Y[[(m : ℤ) + ((s : ℤ) - l) - j]]) w =
       Ring.choose α j • zhuResidue (α + β - j) l Y w := by
-  -- Reindex by `m = j + p`, using `(α choose m) (m choose j) = (α choose j) (α - j choose m - j)`.
-  have hre (f : ℕ → V) : ∑ m ∈ range M, (Ring.choose α m * Ring.choose (m : ℤ) j) • f m =
-      Ring.choose α j • ∑ p ∈ range (M - j), Ring.choose (α - j) p • f (j + p) := by
-    rw [← Nat.add_sub_cancel' (by omega : j ≤ M), sum_range_add, Nat.add_sub_cancel_left]
-    have hlow : ∑ m ∈ range j, (Ring.choose α m * Ring.choose (m : ℤ) j) • f m = 0 :=
-      sum_eq_zero fun m hm ↦ by
-        rw [Ring.choose_natCast, Nat.choose_eq_zero_of_lt (mem_range.1 hm), Nat.cast_zero,
-          mul_zero, zero_smul]
-    rw [hlow, zero_add, smul_sum]
-    refine sum_congr rfl fun p _ ↦ ?_
-    have h := Ring.choose_smul_choose α (n := j + p) (k := j) (Nat.le_add_right j p)
-    rw [Nat.add_sub_cancel_left, nsmul_eq_mul, mul_comm] at h
-    rw [smul_smul, ← h, Ring.choose_natCast]
-  calc ∑ m ∈ range M, ∑ s ∈ range M,
-        (Ring.choose α m * Ring.choose β s * Ring.choose (m : ℤ) j) •
-          (Y[[(m : ℤ) + ((s : ℤ) - l) - j]]) w
-      = ∑ s ∈ range M, ∑ m ∈ range M, (Ring.choose α m * Ring.choose (m : ℤ) j) •
-          (Ring.choose β s • (Y[[(m : ℤ) + ((s : ℤ) - l) - j]]) w) := by
-        rw [sum_comm]
-        exact sum_congr rfl fun s _ ↦ sum_congr rfl fun m _ ↦ by rw [smul_smul, mul_right_comm]
-    _ = ∑ s ∈ range M, Ring.choose α j • ∑ p ∈ range (M - j), Ring.choose (α - j) p •
-          (Ring.choose β s • (Y[[((j + p : ℕ) : ℤ) + ((s : ℤ) - l) - j]]) w) :=
-        sum_congr rfl fun s _ ↦ hre _
-    _ = Ring.choose α j • zhuResidue (α + β - j) l Y w := by
-        rw [← smul_sum, sum_comm, show α + β - j = (α - j) + β by ring,
-          zhuResidue_add_eq_sum_range_sum_range (α - j) β l Y w hT (P := M - j) (S := M)
-            (by omega) (by omega)]
-        refine congrArg _ (sum_congr rfl fun p _ ↦ sum_congr rfl fun s _ ↦ ?_)
-        rw [smul_smul, show ((j + p : ℕ) : ℤ) + ((s : ℤ) - l) - j = p + s - l by push_cast; ring]
+  set g : ℕ → ℕ → V := fun m s ↦ (Ring.choose α m * Ring.choose β s * Ring.choose (m : ℤ) j) •
+    (Y[[(m : ℤ) + ((s : ℤ) - l) - j]]) w
+  -- By truncation, only the antidiagonals `m + s < j + (T + l)` contribute.
+  rw [Finset.Nat.sum_range_sum_range_eq_add g (L := j + (T + l)) (by omega) (by omega)]
+  have hzero : ∑ m ∈ range M, ∑ i ∈ range (M - (j + (T + l) - m)), g m (j + (T + l) - m + i) = 0 :=
+    sum_eq_zero fun m _ ↦ sum_eq_zero fun i _ ↦ by
+      simp only [g]
+      rw [hT _ (by omega), smul_zero]
+  rw [hzero, add_zero, ← Finset.Nat.sum_range_sum_antidiagonal g, sum_range_add,
+    zhuResidue_eq_sum_range hT le_rfl, smul_sum]
+  -- On each antidiagonal `m + s = n` the mode is constant, and the coefficients add up by the
+  -- subset-weighted Vandermonde identity.
+  have hdiag (n : ℕ) : ∑ p ∈ antidiagonal n, g p.1 p.2 =
+      (∑ p ∈ antidiagonal n, Ring.choose α p.1 * Ring.choose β p.2 * Ring.choose (p.1 : ℤ) j) •
+        (Y[[(n : ℤ) - l - j]]) w := by
+    rw [sum_smul]
+    refine sum_congr rfl fun p hp ↦ ?_
+    rw [HasAntidiagonal.mem_antidiagonal] at hp
+    simp only [g]
+    rw [show (p.1 : ℤ) + ((p.2 : ℤ) - l) - j = (n : ℤ) - l - j by rw [← hp]; push_cast; ring]
+  rw [sum_eq_zero fun n hn ↦ ?_, zero_add]
+  · refine sum_congr rfl fun i _ ↦ ?_
+    rw [hdiag, TauCeti.Ring.sum_antidiagonal_choose_mul_choose_mul_choose α β _ j (by omega),
+      Nat.add_sub_cancel_left, smul_smul,
+      show ((j + i : ℕ) : ℤ) - l - j = (i : ℤ) - l by push_cast; ring]
+  · rw [hdiag, sum_eq_zero fun p hp ↦ ?_, zero_smul]
+    rw [HasAntidiagonal.mem_antidiagonal] at hp
+    rw [Ring.choose_natCast, Nat.choose_eq_zero_of_lt (by rw [mem_range] at hn; omega),
+      Nat.cast_zero, mul_zero]
 
 /-- The left side of the Borcherds identity, summed against `(α choose m) (β choose s)` and over
 the states `j < J`. -/
 private theorem sum_range_sum_range_choose_smul_sum_range (α β : ℤ) (l : ℕ)
     (Y : ℕ → VertexOperator R V) (w : V) {T M J : ℕ}
-    (hT : ∀ j < J, ∀ n : ℤ, (T : ℤ) ≤ n → ((Y j)[[n]]) w = 0) (hM : T + l + J ≤ M) :
+    (hT : ∀ j ∈ range J, ∀ n : ℤ, (T : ℤ) ≤ n → ((Y j)[[n]]) w = 0) (hM : T + l + J ≤ M) :
     ∑ m ∈ range M, ∑ s ∈ range M, (Ring.choose α m * Ring.choose β s) •
         ∑ j ∈ range J, Ring.choose (m : ℤ) j • ((Y j)[[(m : ℤ) + ((s : ℤ) - l) - j]]) w =
       ∑ j ∈ range J, Ring.choose α j • zhuResidue (α + β - j) l (Y j) w := by
   simp only [smul_sum, smul_smul]
   rw [sum_congr rfl fun m _ ↦ sum_comm, sum_comm]
   refine sum_congr rfl fun j hj ↦ ?_
-  exact sum_range_sum_range_choose_smul_iterate α β l (Y j) w (hT j (mem_range.1 hj))
+  exact sum_range_sum_range_choose_smul_iterate α β l (Y j) w (hT j hj)
     (by simp only [mem_range] at hj; omega)
 
 /-- The right side of the Borcherds identity in Zhu's residues, expanded into modes and summed
@@ -186,10 +166,10 @@ theorem zhuResidue_borcherds [HasUniqueDiv V] (u v w : V) (α β : ℤ) (k l : �
   set K₀ := N₁ + N₂ + l
   set X : ℕ → V := fun j ↦ ∑ᶠ s : ℕ, Ring.choose β s • ((A.field v)[[(s : ℤ) + j - l]]) w
   set Z : ℕ → V := fun j ↦ ∑ᶠ m : ℕ, Ring.choose α m • ((A.field u)[[(m : ℤ) + j]]) w
-  obtain ⟨T, hT⟩ := VertexOperator.exists_forall_lt_ncoeff_apply_eq_zero
-    (fun j ↦ A.field (((A.field u)[[-(k : ℤ) + j]]) v)) (fun _ ↦ w) J
-  obtain ⟨B₁, hB₁⟩ := VertexOperator.exists_forall_lt_ncoeff_apply_eq_zero (fun _ ↦ A.field u) X K₀
-  obtain ⟨B₂, hB₂⟩ := VertexOperator.exists_forall_lt_ncoeff_apply_eq_zero (fun _ ↦ A.field v) Z K₀
+  obtain ⟨T, hT⟩ := A.exists_product_cutoff_finset (range J)
+    (fun j ↦ ((A.field u)[[-(k : ℤ) + j]]) v) (fun _ ↦ w)
+  obtain ⟨B₁, hB₁⟩ := A.exists_product_cutoff_finset (range K₀) (fun _ ↦ u) X
+  obtain ⟨B₂, hB₂⟩ := A.exists_product_cutoff_finset (range K₀) (fun _ ↦ v) Z
   set M := T + B₁ + B₂ + N₁ + N₂ + J + K₀ + k + l
   -- The inner residues as finite sums.
   have hX (j : ℕ) : X j = ∑ s ∈ range M, Ring.choose β s • ((A.field v)[[(s : ℤ) + j - l]]) w :=
@@ -215,7 +195,7 @@ theorem zhuResidue_borcherds [HasUniqueDiv V] (u v w : V) (α β : ℤ) (k l : �
               (∑ m ∈ range M, Ring.choose α m • ((A.field u)[[(m : ℤ) + j]]) w)) := by
     rw [finsum_eq_sum_range_of_forall_eq_zero (K := K₀) fun j hj ↦ ?_]
     · refine sum_congr rfl fun j hj ↦ ?_
-      rw [mem_range] at hj
+      have hj' := mem_range.1 hj
       rw [zhuResidue_eq_sum_range (hB₁ j hj) (M := M) (by omega),
         zhuResidue_eq_sum_range (hB₂ j hj) (M := M) (by omega), hX, hZ]
     · have hXj : X j = 0 := finsum_eq_zero_of_forall_eq_zero fun s ↦ by

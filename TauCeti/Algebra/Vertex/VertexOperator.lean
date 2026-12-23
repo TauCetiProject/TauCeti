@@ -123,20 +123,6 @@ theorem exists_forall_ncoeff_add_apply_eq_zero (A : VertexOperator R V) (v : V) 
   let ⟨P, hP⟩ := A.exists_forall_ncoeff_apply_eq_zero v
   ⟨(P - s).toNat, fun i hi ↦ hP (s + i) (by omega)⟩
 
-/-- A finite family of fields `Y₀, …, Y_{K-1}`, each applied to its own vector `xᵢ`, has a common
-truncation bound: `(Yᵢ)₍ₙ₎ xᵢ = 0` for all `i < K` and `n ≥ N`. -/
-theorem exists_forall_lt_ncoeff_apply_eq_zero (Y : ℕ → VertexOperator R V) (x : ℕ → V)
-    (K : ℕ) : ∃ N : ℕ, ∀ i < K, ∀ n : ℤ, (N : ℤ) ≤ n → ((Y i)[[n]]) (x i) = 0 := by
-  induction K with
-  | zero => exact ⟨0, fun i hi ↦ absurd hi (Nat.not_lt_zero i)⟩
-  | succ K ih =>
-    obtain ⟨N, hN⟩ := ih
-    obtain ⟨N', hN'⟩ := (Y K).exists_forall_ncoeff_apply_eq_zero (x K)
-    refine ⟨max N N', fun i hi n hn ↦ ?_⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-    · exact hN i hi n (by omega)
-    · exact hN' n (by omega)
-
 /-- `A` and `B` are **mutually local of order at most `N`**: `(z - w)ᴺ [A(z), B(w)] = 0`. In
 normalized coefficients, for all integers `m` and `n`,
 `∑_{i + j = N} (-1)ʲ (N choose i) [A₍ₘ₊ᵢ₎, B₍ₙ₊ⱼ₎] = 0`. -/

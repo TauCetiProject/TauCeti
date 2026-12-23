@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Vertex.Hom
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial.PascalSum
 
 /-!
 # Zhu's binomial residues of fields
@@ -157,15 +158,14 @@ theorem zhuResidue_derivative (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : 
         show ((0 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = -k - 1 by omega]
   rw [h₁, h₂, h₃, smul_add, Finset.smul_sum, Finset.smul_sum, add_right_comm,
     ← Finset.sum_add_distrib]
-  -- Compare coefficients using Pascal's rule and
-  -- `(i + 1) (w + 1 choose i + 1) = (w + 1) (w choose i)`.
+  -- Compare coefficients using the weighted Pascal identity at `w + 1` with weight `-k`.
   refine congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [smul_smul, smul_smul, ← add_smul]
   congr 1
-  have hP := Ring.choose_succ_succ w i
-  have hH := TauCeti.Ring.add_one_mul_choose_add_one (w + 1) i
-  rw [add_sub_cancel_right] at hH
-  linear_combination (k : ℤ) * hP - hH
+  have h := TauCeti.Ring.mul_weighted_choose_add_mul_choose (w + 1) (-(k : ℤ)) i
+  rw [add_sub_cancel_right, nsmul_eq_mul] at h
+  push_cast at h
+  linear_combination h
 
 /-- Pascal's rule for Zhu's residues, from `(1 + z)^{w+1} / z^{k+1} = (1 + z)^w / z^{k+1} +
 (1 + z)^w / z^k`: `Res((1+z)^{w+1} Y(z) v / z^{k+1}) = Res((1+z)^w Y(z) v / z^{k+1}) +
@@ -173,20 +173,11 @@ Res((1+z)^w Y(z) v / z^k)`. -/
 theorem zhuResidue_add_one_succ (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
     zhuResidue (w + 1) (k + 1) Y v = zhuResidue w (k + 1) Y v + zhuResidue w k Y v := by
   obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
-  have h (w' : ℤ) : zhuResidue w' (k + 1) Y v =
-      ∑ i ∈ Finset.range (N + k), Ring.choose w' (i + 1) • (Y[[(i : ℤ) - k]]) v +
-        (Y[[-(k : ℤ) - 1]]) v := by
-    rw [zhuResidue_eq_sum_range hN (M := N + k + 1) (by omega), Finset.sum_range_succ']
-    congr 1
-    · refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [show ((i + 1 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = i - k by omega]
-    · rw [Ring.choose_zero_right, one_smul,
-        show ((0 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = -k - 1 by omega]
-  rw [h, h, zhuResidue_eq_sum_range hN (M := N + k) le_rfl, add_assoc, add_comm ((Y[[_]]) v),
-    ← add_assoc, ← Finset.sum_add_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Ring.choose_succ_succ, add_smul, add_comm]
+  rw [zhuResidue_eq_sum_range hN (M := N + k + 1) (by omega),
+    zhuResidue_eq_sum_range hN (M := N + k + 1) (by omega),
+    zhuResidue_eq_sum_range hN (M := N + k) le_rfl, Nat.sum_range_ringChoose_add_one_smul]
+  refine congrArg (_ + ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
+  rw [show ((i + 1 : ℕ) : ℤ) - ((k + 1 : ℕ) : ℤ) = i - k by omega]
 
 /-- Zhu's residues are natural in linear maps intertwining every mode on the given vector. -/
 theorem map_zhuResidue (f : V →ₗ[R] W) {Y : VertexOperator R V} {Y' : VertexOperator R W}

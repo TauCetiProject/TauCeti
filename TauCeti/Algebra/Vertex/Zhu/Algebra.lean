@@ -24,6 +24,8 @@ scalar map is `c ↦ [c 1]`. Weights may be negative: no positivity of the gradi
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra`: Zhu's algebra `A(V) = V / O(V)`, with its
   `Ring` and `Algebra K` structures.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mk`: the quotient map `V → A(V)`.
+* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.lift`: the algebra homomorphism `A(V) → B`
+  induced by a linear map `V → B` that kills `O(V)` and is multiplicative and unital for `*`.
 
 ## Main results
 
@@ -31,6 +33,8 @@ scalar map is `c ↦ [c 1]`. Weights may be negative: no positivity of the gradi
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mk_vacuum`: `[1]` is the unit.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.algebraMap_apply`: the scalar map is
   `c ↦ [c 1]`.
+* `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.lift_mk` and
+  `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.algHom_ext`: the universal property of `A(V)`.
 
 ## References
 
@@ -91,9 +95,11 @@ theorem mk_eq_zero_iff {u : V} : mk A u = 0 ↔ u ∈ A.zhuCircleSpan :=
 theorem ker_mk : LinearMap.ker (mk A) = A.zhuCircleSpan :=
   A.zhuCircleSpan.ker_mkQ
 
-instance : Mul A.ZhuAlgebra :=
-  ⟨fun x y ↦ (LinearMap.liftQ₂ A.zhuCircleSpan A.zhuCircleSpan
-    (A.zhuStar.compr₂ A.zhuCircleSpan.mkQ)
+variable (A) in
+/-- (Implementation detail) Zhu's product descended to `A(V)` with `LinearMap.liftQ₂`, as a
+bilinear map. It is the multiplication of Zhu's algebra. -/
+def mul : A.ZhuAlgebra →ₗ[K] A.ZhuAlgebra →ₗ[K] A.ZhuAlgebra :=
+  (LinearMap.liftQ₂ A.zhuCircleSpan A.zhuCircleSpan (A.zhuStar.compr₂ A.zhuCircleSpan.mkQ)
     (fun _ hx ↦ LinearMap.ext fun w ↦ by
       rw [LinearMap.compr₂_apply, Submodule.mkQ_apply, LinearMap.zero_apply,
         Submodule.Quotient.mk_eq_zero]
@@ -102,7 +108,15 @@ instance : Mul A.ZhuAlgebra :=
       rw [LinearMap.flip_apply, LinearMap.compr₂_apply, Submodule.mkQ_apply,
         LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
       exact A.zhuStar_mem_zhuCircleSpan_left u hx) :
-    V ⧸ A.zhuCircleSpan →ₗ[K] V ⧸ A.zhuCircleSpan →ₗ[K] V ⧸ A.zhuCircleSpan) x y⟩
+    V ⧸ A.zhuCircleSpan →ₗ[K] V ⧸ A.zhuCircleSpan →ₗ[K] V ⧸ A.zhuCircleSpan)
+
+instance : Mul A.ZhuAlgebra :=
+  ⟨fun x y ↦ mul A x y⟩
+
+/-- The bilinear map `ZhuAlgebra.mul` is the multiplication of Zhu's algebra. -/
+@[simp]
+theorem mul_apply (x y : A.ZhuAlgebra) : mul A x y = x * y :=
+  (rfl)
 
 instance : One A.ZhuAlgebra :=
   ⟨mk A A.vacuum⟩
@@ -131,38 +145,52 @@ instance : Ring A.ZhuAlgebra :=
     mul_one := fun x ↦ by
       induction x using induction_on with | h u =>
       rw [← mk_vacuum, ← mk_zhuStar, zhuStar_vacuum_right]
-    left_distrib := fun x y z ↦ by
-      induction x using induction_on with | h u =>
-      induction y using induction_on with | h v =>
-      induction z using induction_on with | h w =>
-      rw [← map_add, ← mk_zhuStar, ← mk_zhuStar, ← mk_zhuStar, map_add, map_add]
-    right_distrib := fun x y z ↦ by
-      induction x using induction_on with | h u =>
-      induction y using induction_on with | h v =>
-      induction z using induction_on with | h w =>
-      rw [← map_add, ← mk_zhuStar, ← mk_zhuStar, ← mk_zhuStar, map_add, LinearMap.add_apply,
-        map_add]
-    zero_mul := fun x ↦ by
-      induction x using induction_on with | h u =>
-      rw [← map_zero (mk A), ← mk_zhuStar, map_zero, LinearMap.zero_apply, map_zero]
-    mul_zero := fun x ↦ by
-      induction x using induction_on with | h u =>
-      rw [← map_zero (mk A), ← mk_zhuStar, map_zero, map_zero] }
+    left_distrib := fun x y z ↦ map_add (mul A x) y z
+    right_distrib := fun x y z ↦ LinearMap.map_add₂ (mul A) x y z
+    zero_mul := fun x ↦ LinearMap.map_zero₂ (mul A) x
+    mul_zero := fun x ↦ map_zero (mul A x) }
 
 instance : Algebra K A.ZhuAlgebra :=
-  Algebra.ofModule
-    (fun c x y ↦ by
-      induction x using induction_on with | h u =>
-      induction y using induction_on with | h v =>
-      rw [← map_smul, ← mk_zhuStar, ← mk_zhuStar, map_smul, LinearMap.smul_apply, map_smul])
-    (fun c x y ↦ by
-      induction x using induction_on with | h u =>
-      induction y using induction_on with | h v =>
-      rw [← map_smul, ← mk_zhuStar, ← mk_zhuStar, map_smul, map_smul])
+  Algebra.ofModule (fun c x y ↦ LinearMap.map_smul₂ (mul A) c x y)
+    (fun c x y ↦ map_smul (mul A x) c y)
 
 /-- The scalar map of Zhu's algebra is `c ↦ [c 1]`. -/
 theorem algebraMap_apply (c : K) : algebraMap K A.ZhuAlgebra c = mk A (c • A.vacuum) := by
   rw [Algebra.algebraMap_eq_smul_one, map_smul, mk_vacuum]
+
+section Lift
+
+variable {B : Type*} [Semiring B] [Algebra K B]
+
+variable (A) in
+/-- **The universal property of Zhu's algebra.** A linear map `f : V → B` into a `K`-algebra that
+vanishes on the circle products, sends Zhu's product to the product of `B` and sends the vacuum to
+`1` descends to an algebra homomorphism `A(V) → B`, `[u] ↦ f u`. -/
+def lift (f : V →ₗ[K] B) (hO : ∀ u v, f (A.zhuCircle u v) = 0)
+    (hstar : ∀ u v, f (A.zhuStar u v) = f u * f v) (hvac : f A.vacuum = 1) :
+    A.ZhuAlgebra →ₐ[K] B :=
+  -- A `K`-module is an additive group, as `Submodule.liftQ` requires.
+  letI := Module.addCommMonoidToAddCommGroup K (M := B)
+  AlgHom.ofLinearMap
+    (A.zhuCircleSpan.liftQ f (A.zhuCircleSpan_le_iff.2 fun u v ↦ LinearMap.mem_ker.2 (hO u v)))
+    hvac (fun x y ↦ by
+      induction x using induction_on with | h u =>
+      induction y using induction_on with | h v =>
+      exact hstar u v)
+
+/-- The lift of `f` sends the class of a state `u` to `f u`. -/
+@[simp]
+theorem lift_mk (f : V →ₗ[K] B) (hO : ∀ u v, f (A.zhuCircle u v) = 0)
+    (hstar : ∀ u v, f (A.zhuStar u v) = f u * f v) (hvac : f A.vacuum = 1) (u : V) :
+    lift A f hO hstar hvac (mk A u) = f u :=
+  (rfl)
+
+/-- Algebra homomorphisms out of Zhu's algebra agree once they agree on the classes of states. -/
+@[ext]
+theorem algHom_ext {f g : A.ZhuAlgebra →ₐ[K] B} (h : ∀ u, f (mk A u) = g (mk A u)) : f = g :=
+  AlgHom.ext fun x ↦ induction_on x h
+
+end Lift
 
 end ZhuAlgebra
 

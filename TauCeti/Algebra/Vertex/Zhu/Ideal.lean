@@ -41,8 +41,8 @@ binomial series are infinite, and lower truncation keeps every residue finite.
   the iterated residue products modulo `O(V)`.
 * `TauCeti.VertexOperatorAlgebraAxioms.zhuStar_zhuStar_sub_zhuStar_zhuStar_mem_zhuCircleSpan`:
   `(u * v) * w - u * (v * w) ∈ O(V)`.
-* `TauCeti.VertexOperatorAlgebraAxioms.zhuStar_mem_zhuCircleSpan_of_right_mem` and
-  `TauCeti.VertexOperatorAlgebraAxioms.zhuStar_mem_zhuCircleSpan_of_left_mem`: `O(V)` is a
+* `TauCeti.VertexOperatorAlgebraAxioms.zhuStar_mem_zhuCircleSpan_left` and
+  `TauCeti.VertexOperatorAlgebraAxioms.zhuStar_mem_zhuCircleSpan_right`: `O(V)` is a
   two-sided ideal for `*`.
 
 ## References
@@ -64,13 +64,6 @@ namespace TauCeti.VertexOperatorAlgebraAxioms
 
 variable {K V : Type*} [Field K] [CharZero K] [AddCommGroup V] [Module K V]
   (A : VertexOperatorAlgebraAxioms K V)
-
-/-- A linear map sends every state into `p` once it sends every homogeneous state into `p`. -/
-private theorem apply_mem_of_forall_mem_grading {p : Submodule K V} (f : V →ₗ[K] V)
-    (h : ∀ d u, u ∈ A.grading d → f u ∈ p) (u : V) : f u ∈ p := by
-  have hle : (⨆ d, A.grading d) ≤ p.comap f := iSup_le fun d u hu ↦ h d u hu
-  rw [A.isInternal_grading.submodule_iSup_eq_top] at hle
-  exact hle Submodule.mem_top
 
 /-! ### Residues of higher pole order lie in `O(V)` -/
 
