@@ -32,8 +32,8 @@ field of `σΨ` is `σ(E_Ψ)` (`TauCeti.GeneralizedCMType.reflexField_smul`).
 The reflex field is `ℚ` exactly when every coefficient is half the rank
 (`TauCeti.GeneralizedCMType.reflexField_eq_bot_iff`): complex conjugation preserves the
 coefficients only then, and when all coefficients are `N / 2` the type trace is `N / 2` times the
-rational number `∑_τ τ(a)`. When `E` has exactly the two embeddings `φ` and `conj ∘ φ`, as an
-imaginary quadratic field does, the reflex field is `ℚ` if `2 Ψ(φ) = N` and `φ(E)` otherwise
+rational number `∑_τ τ(a)`. When `E` is a field whose only embeddings are `φ` and `conj ∘ φ`, as
+for an imaginary quadratic field, the reflex field is `ℚ` if `2 Ψ(φ) = N` and `φ(E)` otherwise
 (`TauCeti.GeneralizedCMType.reflexField_eq_bot_iff` and
 `TauCeti.GeneralizedCMType.reflexField_eq_fieldRange_of_forall_eq_or_eq_star`). For instance, of
 the types `(n - 1) φ + conj ∘ φ` of rank `n`, only `φ + conj ∘ φ` has reflex field `ℚ`.
