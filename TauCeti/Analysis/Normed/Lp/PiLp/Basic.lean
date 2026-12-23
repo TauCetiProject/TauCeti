@@ -53,9 +53,6 @@ also bounds the number of coordinates with norm exceeding a nonnegative `t` by `
 (`PiLp.card_filter_lt_norm_le`). For `0 < p < ∞`, bounds `‖x i‖ ^ p F ≤ G i` on the coordinate
 shares of `‖x‖ ^ p F` add up to `‖x‖ ^ p F ≤ ∑ i, G i` (`PiLp.norm_rpow_mul_le_sum`).
 
-`Function.Embedding.continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_iff`
-characterizes joint continuity on the zero-extended image of a parametrized closed ball.
-
 Extending a vector of `Lᵖ(ι, E)` by zero along an embedding `f : ι ↪ ι'` places its coordinate `i`
 in the slot `f i`, and the vectors so obtained are those whose coordinates outside the range of
 `f` vanish. In particular, extending a vector of `Lᵖ(Fin k, E)` by zero onto the first `k`
@@ -784,30 +781,6 @@ theorem range_piLpExtendByZero_castLEEmb (hk : k ≤ n) :
     Set.range (piLpExtendByZero p 𝕜 E (Fin.castLEEmb hk)) =
       {y : PiLp p fun _ : Fin n ↦ E | ∀ j : Fin n, k ≤ j.val → y j = 0} := by
   simp [range_piLpExtendByZero, Fin.range_castLE]
-
-open Set Metric in
-/-- Joint continuity on the part of a closed ball supported on the range of an embedding
-is equivalent to joint continuity after extending the smaller ball's vectors by zero. -/
-theorem
-    _root_.Function.Embedding.continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_iff
-    {P M : Type*} [TopologicalSpace P] [TopologicalSpace M] {r : ℝ} (f : ι ↪ ι')
-    {φ : P → (PiLp p fun _ : ι' ↦ E) → M} :
-    ContinuousOn (Function.uncurry φ)
-      (univ ×ˢ (closedBall 0 r ∩ {y | ∀ j ∉ Set.range f, y j = 0})) ↔
-    Continuous fun q : P × closedBall (0 : PiLp p fun _ : ι ↦ E) r ↦
-      φ q.1 (piLpExtendByZero p 𝕜 E f q.2) := by
-  let e := piLpExtendByZero p 𝕜 E f
-  have he : e '' closedBall 0 r = closedBall 0 r ∩ {y | ∀ j ∉ Set.range f, y j = 0} := by
-    rw [← e.isometry.preimage_closedBall 0 r, map_zero, image_preimage_eq_inter_range,
-      range_piLpExtendByZero]
-  rw [← he, ← image_id (univ : Set P), ← prodMap_image_prod,
-    (Topology.IsInducing.id.prodMap e.isometry.isUniformInducing.isInducing).continuousOn_image_iff]
-  conv_lhs =>
-    rw [← Subtype.range_val (s := closedBall (0 : PiLp p fun _ : ι ↦ E) r),
-      ← image_univ, ← image_id (univ : Set P), ← prodMap_image_prod,
-      (Topology.IsInducing.id.prodMap .subtypeVal).continuousOn_image_iff,
-      univ_prod_univ, continuousOn_univ]
-  rfl
 
 end LinearIsometry
 

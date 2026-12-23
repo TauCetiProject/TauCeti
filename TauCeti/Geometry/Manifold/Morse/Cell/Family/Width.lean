@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
+import TauCeti.Topology.MetricSpace.Isometry.Restrict
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
@@ -127,14 +128,14 @@ theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristic
     fun i ↦ (hinv₀ i).mono (hd i),
     ?_, hεδ, hband, hcrit, g, heq, hgc, ?_⟩
   · intro i
-    rw [← LinearIsometry.range_piLpExtendByZero_castLEEmb (𝕜 := ℝ) (hk i),
-      LinearIsometry.range_piLpExtendByZero]
-    exact
-      ((Fin.castLEEmb (hk i)).continuousOn_uncurry_prod_closedBall_inter_range_piLpExtendByZero_iff
-        (𝕜 := ℝ) (φ := fun p ↦ (ψ₁ p i).symm)).mpr
-        (((G i).continuous.comp
-          (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
-            (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2)
+    rw [← LinearIsometry.range_piLpExtendByZero_castLEEmb (𝕜 := ℝ) (hk i)]
+    have he := (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).isometry
+    have hcont := (he.continuousOn_uncurry_prod_closedBall_inter_range_iff 0 √ε
+      (φ := fun p ↦ (ψ₁ p i).symm)).mpr (((G i).continuous.comp
+        (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
+          (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2)
+    rw [map_zero] at hcont
+    exact hcont
   refine (Classical.skolem (p := fun i K ↦ ∀ t p (s : TopCat.diskBoundary.{u} (k i)),
     (K : ContinuousMap.Homotopy _ _) (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
       {y : {x | f x ≤ c + ε} | f y ≤ c - ε})).mp ?_
