@@ -161,7 +161,8 @@ theorem RectIntertwines.expSeries_intertwines [Fintype ι] [DecidableEq ι]
   apply Finset.sum_congr rfl
   intro k _hk
   rw [Matrix.mul_smul, Matrix.smul_mul]
-  exact congrArg (((k.factorial : ℂ)⁻¹) • ·) ((Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul hP.symm k).symm)
+  exact congrArg (((k.factorial : ℂ)⁻¹) • ·)
+    ((Matrix.pow_mul_eq_mul_pow_of_mul_eq_mul hP.symm k).symm)
 /-- Nilpotent exponential gauges intertwine at every complex parameter. -/
 theorem RectIntertwines.expSeries_smul [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
@@ -763,7 +764,8 @@ theorem blockCoefficientContribution_hasSum [Fintype ι]
     have hcut : -(∑ k, |(a k).cutoff + m l k|) ≤ (a j).cutoff + m l j :=
       (neg_le_neg habs).trans (neg_abs_le ((a j).cutoff + m l j))
     have hindex : n - m l j < (a j).cutoff := by omega
-    simp [blockCoefficientContribution, Matrix.mulVec, dotProduct, (a j).coeff_eq_zero_of_lt _ hindex]
+    simp [blockCoefficientContribution, Matrix.mulVec, dotProduct,
+      (a j).coeff_eq_zero_of_lt _ hindex]
 
 /-- Coefficient transport using canonical integer lifts.  Its interpretation as an actual
 transported expansion is certified by the monodromy-compatibility hypotheses of the theorems
@@ -833,7 +835,8 @@ theorem blockCoefficientContribution_transportBlockCoefficients
     blockCoefficientContribution R (transportBlockCoefficients P m a l) k n x =
         ∑ y, ∑ j, R x y *
           blockCoefficientContribution (P l j) (a j) (m l j) (n - k) y := by
-      simp only [blockCoefficientContribution, Matrix.mulVec, dotProduct, transportBlockCoefficients,
+      simp only [blockCoefficientContribution, Matrix.mulVec, dotProduct,
+        transportBlockCoefficients,
         Finset.sum_apply, Finset.mul_sum]
     _ = ∑ j, ∑ y, R x y *
         blockCoefficientContribution (P l j) (a j) (m l j) (n - k) y :=
