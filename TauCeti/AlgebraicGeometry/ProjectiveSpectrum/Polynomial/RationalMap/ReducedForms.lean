@@ -22,8 +22,9 @@ sets of the coordinates of two projective spaces, with `I` finite and `J` nonemp
 that every rational map `f : ℙ^J_R ⤏ ℙ^I_R` over `R` is given by forms: `f = [F]` for a family
 `F = (Fᵢ)` of homogeneous polynomials of a common degree without a common factor. These *reduced
 forms* are unique up to a common unit of `R`, and any other forms defining `f` are a multiple of
-them. Their degree is the *degree* `AlgebraicGeometry.Proj.rationalMapDegree f`, and `f` is defined
-exactly where they do not all vanish. Their common zero locus has codimension at least two.
+them. Their degree is the *degree* `AlgebraicGeometry.Scheme.RationalMap.formsDegree f` of `f`, and
+`f` is defined exactly where they do not all vanish. Their common zero locus has codimension at
+least two.
 
 The forms are found locally. Near a point `x` of its domain, `f` maps a standard open `D₊(h)` to a
 coordinate chart `D₊(Xᵢ)`, and the pullbacks of the ratios `Xⱼ / Xᵢ` are fractions `cⱼ / hᴺ` with a
@@ -36,16 +37,17 @@ identity of `ℙ²`, of degree `1`. The identity of `ℙ⁰` has the reduced for
 
 ## Main definitions
 
-* `AlgebraicGeometry.Proj.rationalMapDegree f`: the degree of a rational map `f : ℙ^J_R ⤏ ℙ^I_R`.
+* `AlgebraicGeometry.Scheme.RationalMap.formsDegree f`: the degree of a rational map
+  `f : ℙ^J_R ⤏ ℙ^I_R`.
 
 ## Main results
 
 * `AlgebraicGeometry.Proj.rationalMapOfForms_eq_iff`: over a domain, `[F] = [G]` if and only if
   `Fᵢ Gⱼ = Fⱼ Gᵢ` for all `i` and `j`.
-* `AlgebraicGeometry.Proj.exists_rationalMapOfForms_eq_of_mem_domain`: over a domain, a rational map
-  is given near each point of its domain by forms which do not all vanish there.
-* `AlgebraicGeometry.Proj.exists_isJointlyRelPrime_rationalMapOfForms_eq`: every rational map over
-  `R` is given by reduced forms.
+* `AlgebraicGeometry.Scheme.RationalMap.exists_rationalMapOfForms_eq_of_mem_domain`: over a domain,
+  a rational map is given near each point of its domain by forms which do not all vanish there.
+* `AlgebraicGeometry.Scheme.RationalMap.exists_isJointlyRelPrime_rationalMapOfForms_eq`: every
+  rational map over `R` is given by reduced forms.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_eq_iff_exists_mul` and
   `AlgebraicGeometry.Proj.rationalMapOfForms_eq_iff_exists_units`: the forms defining `[F]`, for `F`
   reduced, are the multiples of `F`, and the reduced ones are the multiples by units of `R`.
@@ -53,8 +55,8 @@ identity of `ℙ²`, of degree `1`. The identity of `ℙ⁰` has the reduced for
   complement of the common zero locus of `F`.
 * `AlgebraicGeometry.Proj.two_le_coheight_of_notMem_formsDomain`: that locus has codimension at
   least two.
-* `AlgebraicGeometry.Proj.rationalMapDegree_rationalMapOfForms`: the degree of `[F]`, for `F`
-  reduced, is the degree of the forms.
+* `AlgebraicGeometry.Scheme.RationalMap.formsDegree_rationalMapOfForms`: the degree of `[F]`, for
+  `F` reduced, is the degree of the forms.
 
 ## References
 
@@ -70,7 +72,9 @@ open TauCeti (IsJointlyRelPrime)
 
 noncomputable section
 
-namespace AlgebraicGeometry.Proj
+namespace AlgebraicGeometry
+
+open Proj
 
 universe u
 
@@ -90,7 +94,7 @@ variable [Nonempty J]
 
 /-- **Two families of forms over a domain define the same rational map if and only if they are
 proportional**: `[F] = [G]` if and only if `Fᵢ Gⱼ = Fⱼ Gᵢ` for all `i` and `j`. -/
-theorem rationalMapOfForms_eq_iff (hF : Dense (formsDomain F : Set (Proj 𝒜)))
+theorem Proj.rationalMapOfForms_eq_iff (hF : Dense (formsDomain F : Set (Proj 𝒜)))
     (hG : Dense (formsDomain G : Set (Proj 𝒜))) :
     rationalMapOfForms F hF = rationalMapOfForms G hG ↔
       ∀ i j, (F i : MvPolynomial J R) * G j = F j * G i := by
@@ -142,7 +146,7 @@ variable [Finite I]
 
 /-- A partial map over `R` which maps the standard open `D₊(h)` into the chart `D₊(Xᵢ)` is given by
 forms on `D₊(h)`. -/
-private theorem exists_rationalMapOfForms_eq_of_basicOpen_le (g : (Proj 𝒜).PartialMap (Proj ℬ))
+private theorem Proj.exists_rationalMapOfForms_eq_of_basicOpen_le (g : (Proj 𝒜).PartialMap (Proj ℬ))
     [g.IsOver (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R))] {d : ℕ} {h : MvPolynomial J R}
     (hh : h ∈ 𝒜 d) (hd : 0 < d) (hhg : basicOpen 𝒜 h ≤ g.domain) {x : Proj 𝒜}
     (hxh : x ∈ basicOpen 𝒜 h) (i : I)
@@ -197,7 +201,7 @@ private theorem exists_rationalMapOfForms_eq_of_basicOpen_le (g : (Proj 𝒜).Pa
 
 /-- **Forms for a rational map near a point of its domain.** If a rational map `f : ℙ^J_R ⤏ ℙ^I_R`
 over a domain `R` is defined at `x`, then `f = [F]` for forms `F` which do not all vanish at `x`. -/
-theorem exists_rationalMapOfForms_eq_of_mem_domain (f : Proj 𝒜 ⤏ Proj ℬ)
+theorem Scheme.RationalMap.exists_rationalMapOfForms_eq_of_mem_domain (f : Proj 𝒜 ⤏ Proj ℬ)
     [f.IsOver (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R))] {x : Proj 𝒜} (hx : x ∈ f.domain) :
     ∃ (a : ℕ) (F : I → 𝒜 a) (hF : Dense (formsDomain F : Set (Proj 𝒜))),
       x ∈ formsDomain F ∧ rationalMapOfForms F hF = f := by
@@ -205,16 +209,17 @@ theorem exists_rationalMapOfForms_eq_of_mem_domain (f : Proj 𝒜 ⤏ Proj ℬ)
   have hg : g.IsOver (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R)) :=
     Scheme.PartialMap.isOver_toRationalMap_iff_of_isSeparated.mp ‹_›
   -- `g` maps a standard open `D₊(h)` around `x` into a coordinate chart `D₊(Xᵢ)`.
-  obtain ⟨i, hi⟩ : ∃ i, g.hom ⟨x, hxg⟩ ∈ basicOpen ℬ (MvPolynomial.X i) := by
+  obtain ⟨i, hi⟩ : ∃ i, g.hom ⟨x, hxg⟩ ∈ Proj.basicOpen ℬ (MvPolynomial.X i) := by
     rw [← TopologicalSpace.Opens.mem_iSup, iSup_basicOpen_X_eq_top]
     trivial
-  obtain ⟨d, hd, h, hh, hxh, hhV⟩ : ∃ d > 0, ∃ h ∈ 𝒜 d, x ∈ basicOpen 𝒜 h ∧ basicOpen 𝒜 h ≤
-      g.domain.ι ''ᵁ g.hom ⁻¹ᵁ basicOpen ℬ (MvPolynomial.X i) := by
+  obtain ⟨d, hd, h, hh, hxh, hhV⟩ : ∃ d > 0, ∃ h ∈ 𝒜 d, x ∈ Proj.basicOpen 𝒜 h ∧
+      Proj.basicOpen 𝒜 h ≤ g.domain.ι ''ᵁ g.hom ⁻¹ᵁ Proj.basicOpen ℬ (MvPolynomial.X i) := by
     obtain ⟨_, ⟨⟨⟨d, hd⟩, h⟩, rfl⟩, hxh, hhV⟩ :=
       TopologicalSpace.Opens.isBasis_iff_nbhd.mp (isBasis_basicOpen_pos 𝒜)
-        (show x ∈ g.domain.ι ''ᵁ g.hom ⁻¹ᵁ basicOpen ℬ (MvPolynomial.X i) from ⟨⟨x, hxg⟩, hi, rfl⟩)
+        (show x ∈ g.domain.ι ''ᵁ g.hom ⁻¹ᵁ Proj.basicOpen ℬ (MvPolynomial.X i) from
+          ⟨⟨x, hxg⟩, hi, rfl⟩)
     exact ⟨d, hd, h, h.property, hxh, hhV⟩
-  have hhg : basicOpen 𝒜 h ≤ g.domain := hhV.trans (g.domain.ι_image_le _)
+  have hhg : Proj.basicOpen 𝒜 h ≤ g.domain := hhV.trans (g.domain.ι_image_le _)
   obtain ⟨a, F, hF, hhF, hFg⟩ := exists_rationalMapOfForms_eq_of_basicOpen_le g hh hd hhg hxh i
     fun y _ ↦ by
       obtain ⟨z, hz, hzy⟩ := hhV y.property
@@ -229,7 +234,7 @@ end LocalForms
 section Reduced
 
 /-- Forms over a domain without a common factor are not all zero, so they have dense domain. -/
-theorem dense_formsDomain_of_isJointlyRelPrime
+theorem Proj.dense_formsDomain_of_isJointlyRelPrime
     (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R)) :
     Dense (formsDomain F : Set (Proj 𝒜)) := by
   obtain ⟨i, hi⟩ := hF.exists_ne_zero
@@ -242,7 +247,8 @@ variable [Nonempty J]
 /-- **Every rational map of projective spaces is given by reduced forms**: over a unique
 factorization domain `R`, a rational map `ℙ^J_R ⤏ ℙ^I_R` over `R` is `[F]` for forms `F` without a
 common factor. -/
-theorem exists_isJointlyRelPrime_rationalMapOfForms_eq [Finite I] (f : Proj 𝒜 ⤏ Proj ℬ)
+theorem Scheme.RationalMap.exists_isJointlyRelPrime_rationalMapOfForms_eq [Finite I]
+    (f : Proj 𝒜 ⤏ Proj ℬ)
     [f.IsOver (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R))] :
     ∃ (a : ℕ) (F : I → 𝒜 a) (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R)),
       rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF) = f := by
@@ -257,7 +263,7 @@ theorem exists_isJointlyRelPrime_rationalMapOfForms_eq [Finite I] (f : Proj 𝒜
 
 /-- Let `F` be forms without a common factor. Forms `G` define the rational map `[F]` if and only if
 they are the multiples of `F` by one form. -/
-theorem rationalMapOfForms_eq_iff_exists_mul
+theorem Proj.rationalMapOfForms_eq_iff_exists_mul
     (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R))
     (hG : Dense (formsDomain G : Set (Proj 𝒜))) :
     rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF) = rationalMapOfForms G hG ↔
@@ -275,7 +281,7 @@ theorem rationalMapOfForms_eq_iff_exists_mul
 
 /-- **Reduced forms are unique up to a unit**: two families of forms, each without a common factor,
 define the same rational map if and only if they differ by a unit of `R`. -/
-theorem rationalMapOfForms_eq_iff_exists_units
+theorem Proj.rationalMapOfForms_eq_iff_exists_units
     (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R))
     (hG : IsJointlyRelPrime fun i ↦ (G i : MvPolynomial J R)) :
     rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF) =
@@ -290,11 +296,11 @@ theorem rationalMapOfForms_eq_iff_exists_units
 
 /-- **The domain of a rational map given by reduced forms** is the complement `D₊(F)` of their
 common zero locus. -/
-theorem domain_rationalMapOfForms [Finite I]
+theorem Proj.domain_rationalMapOfForms [Finite I]
     (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R)) :
     (rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF)).domain = formsDomain F := by
   refine le_antisymm (fun x hx ↦ ?_) (formsDomain_le_domain_rationalMapOfForms F _)
-  obtain ⟨b, G, hG, hxG, h⟩ := exists_rationalMapOfForms_eq_of_mem_domain _ hx
+  obtain ⟨b, G, hG, hxG, h⟩ := Scheme.RationalMap.exists_rationalMapOfForms_eq_of_mem_domain _ hx
   obtain ⟨c, h, -, hGF⟩ := (rationalMapOfForms_eq_iff_exists_mul hF hG).mp h.symm
   obtain ⟨i, hi⟩ := (mem_formsDomain_iff _ x).mp hxG
   refine (mem_formsDomain_iff _ x).mpr ⟨i, fun h' ↦ hi ?_⟩
@@ -303,7 +309,7 @@ theorem domain_rationalMapOfForms [Finite I]
 
 omit [Nonempty J] in
 /-- **The common zero locus of forms without a common factor has codimension at least two.** -/
-theorem two_le_coheight_of_notMem_formsDomain
+theorem Proj.two_le_coheight_of_notMem_formsDomain
     (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R)) {x : Proj 𝒜}
     (hx : x ∉ formsDomain F) : 2 ≤ Order.coheight x := by
   have hxF (i : I) : (F i : MvPolynomial J R) ∈ x.asHomogeneousIdeal.toIdeal := by
@@ -349,43 +355,46 @@ theorem two_le_coheight_of_notMem_formsDomain
 
 end Reduced
 
+namespace Scheme.RationalMap
+
 section Degree
 
 omit [IsDomain R] in
 /-- The degree of a rational map `f : ℙ^J_R ⤏ ℙ^I_R`: the least degree of a family of forms defining
 it. Over a unique factorization domain, and with `J` nonempty and `I` finite, this is the degree of
-the forms without a common factor defining `f` (`rationalMapDegree_rationalMapOfForms`). If `f` is
+the forms without a common factor defining `f` (`formsDegree_rationalMapOfForms`). If `f` is
 not given by forms, for instance not a rational map over `R`, it is the junk value `0`. -/
-def rationalMapDegree (f : Proj 𝒜 ⤏ Proj ℬ) : ℕ :=
+def formsDegree (f : Proj 𝒜 ⤏ Proj ℬ) : ℕ :=
   sInf {a | ∃ (F : I → 𝒜 a) (hF : Dense (formsDomain F : Set (Proj 𝒜))),
     rationalMapOfForms F hF = f}
 
 omit [IsDomain R] in
 /-- The degree of the rational map given by forms is at most their degree. -/
-theorem rationalMapDegree_rationalMapOfForms_le (hF : Dense (formsDomain F : Set (Proj 𝒜))) :
-    rationalMapDegree (rationalMapOfForms F hF) ≤ a :=
+theorem formsDegree_rationalMapOfForms_le (hF : Dense (formsDomain F : Set (Proj 𝒜))) :
+    (rationalMapOfForms F hF).formsDegree ≤ a :=
   Nat.sInf_le ⟨F, hF, rfl⟩
 
 variable [UniqueFactorizationMonoid R] [Nonempty J]
 
 /-- **The degree of a rational map given by reduced forms is their degree.** -/
 @[simp]
-theorem rationalMapDegree_rationalMapOfForms
+theorem formsDegree_rationalMapOfForms
     (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R)) :
-    rationalMapDegree (rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF)) = a := by
-  refine le_antisymm (rationalMapDegree_rationalMapOfForms_le _)
+    (rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF)).formsDegree = a := by
+  refine le_antisymm (formsDegree_rationalMapOfForms_le _)
     (le_csInf ⟨a, F, _, rfl⟩ fun b ⟨G, hG, h⟩ ↦ ?_)
   obtain ⟨c, -, hc, -⟩ := (rationalMapOfForms_eq_iff_exists_mul hF hG).mp h.symm
   omega
 
 /-- Every rational map of projective spaces over `R` is given by forms of its degree without a
 common factor. -/
-theorem exists_forms_rationalMapDegree [Finite I] (f : Proj 𝒜 ⤏ Proj ℬ)
+theorem exists_isJointlyRelPrime_rationalMapOfForms_formsDegree_eq [Finite I]
+    (f : Proj 𝒜 ⤏ Proj ℬ)
     [f.IsOver (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R))] :
-    ∃ (F : I → 𝒜 (rationalMapDegree f)) (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R)),
+    ∃ (F : I → 𝒜 f.formsDegree) (hF : IsJointlyRelPrime fun i ↦ (F i : MvPolynomial J R)),
       rationalMapOfForms F (dense_formsDomain_of_isJointlyRelPrime hF) = f := by
   obtain ⟨a, F, hF, rfl⟩ := exists_isJointlyRelPrime_rationalMapOfForms_eq f
-  rw [rationalMapDegree_rationalMapOfForms hF]
+  rw [formsDegree_rationalMapOfForms hF]
   exact ⟨F, hF, rfl⟩
 
 end Degree
@@ -395,8 +404,8 @@ section Examples
 omit [IsDomain R] in
 /-- Every rational map to `ℙ⁰` over `R` is given by the constant form `1`, so it has degree
 zero. -/
-theorem rationalMapDegree_of_unique [Unique I] (f : Proj 𝒜 ⤏ Proj ℬ)
-    [f.IsOver (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R))] : rationalMapDegree f = 0 := by
+theorem formsDegree_of_unique [Unique I] (f : Proj 𝒜 ⤏ Proj ℬ)
+    [f.IsOver (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R))] : f.formsDegree = 0 := by
   have h1 : Dense (formsDomain (fun _ : I ↦ (1 : 𝒜 0)) : Set (Proj 𝒜)) := by
     simp [formsDomain_def, SetLike.GradeZero.coe_one]
   obtain ⟨g, hg, rfl⟩ :=
@@ -410,17 +419,19 @@ theorem rationalMapDegree_of_unique [Unique I] (f : Proj 𝒜 ⤏ Proj ℬ)
     have := g.over (Proj 𝒜 ↘ Spec (.of R)) (Proj ℬ ↘ Spec (.of R))
     simp only [over_polynomial] at this
     simp [this]
-  exact Nat.le_zero.mp (h ▸ rationalMapDegree_rationalMapOfForms_le h1)
+  exact Nat.le_zero.mp (h ▸ formsDegree_rationalMapOfForms_le h1)
 
 /-- The identity of a projective space with at least two coordinates has degree one. -/
 @[simp]
-theorem rationalMapDegree_id [Nontrivial I] [UniqueFactorizationMonoid R] :
-    rationalMapDegree (Scheme.RationalMap.id (Proj ℬ)) = 1 := by
+theorem formsDegree_id [Nontrivial I] [UniqueFactorizationMonoid R] :
+    (Scheme.RationalMap.id (Proj ℬ)).formsDegree = 1 := by
   rw [← rationalMapOfForms_X dense_formsDomain_X]
-  exact rationalMapDegree_rationalMapOfForms
+  exact formsDegree_rationalMapOfForms
     (F := fun i ↦ ⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩)
     (TauCeti.MvPolynomial.isJointlyRelPrime_X R I)
 
 end Examples
 
-end AlgebraicGeometry.Proj
+end Scheme.RationalMap
+
+end AlgebraicGeometry

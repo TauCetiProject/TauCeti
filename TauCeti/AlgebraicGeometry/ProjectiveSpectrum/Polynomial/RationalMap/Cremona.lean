@@ -21,8 +21,8 @@ factor, so they are its reduced forms and its degree is `d`. For `d = 2` it is
 ## Main results
 
 * `AlgebraicGeometry.Proj.isJointlyRelPrime_cremonaForm`: these forms have no common factor.
-* `AlgebraicGeometry.Proj.rationalMapDegree_rationalMapOfForms_cremonaForm`: the Cremona map has
-  degree `|I| - 1`.
+* `AlgebraicGeometry.Scheme.RationalMap.formsDegree_rationalMapOfForms_cremonaForm`: the
+  Cremona map has degree `|I| - 1`.
 
 ## References
 
@@ -36,7 +36,9 @@ open TauCeti (IsJointlyRelPrime)
 
 noncomputable section
 
-namespace AlgebraicGeometry.Proj
+namespace AlgebraicGeometry
+
+open Proj
 
 universe u
 
@@ -45,7 +47,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 variable (I R : Type u) [Fintype I] [DecidableEq I] [CommRing R]
 
 /-- The form `∏_{j ≠ i} x_j` of the standard Cremona map, of degree `|I| - 1`. -/
-def cremonaForm (i : I) : MvPolynomial.homogeneousSubmodule I R (Fintype.card I - 1) :=
+def Proj.cremonaForm (i : I) : MvPolynomial.homogeneousSubmodule I R (Fintype.card I - 1) :=
   ⟨∏ j ∈ Finset.univ.erase i, MvPolynomial.X j, by
     have h := MvPolynomial.IsHomogeneous.prod (Finset.univ.erase i)
       (fun j ↦ (MvPolynomial.X j : MvPolynomial I R)) (fun _ ↦ 1)
@@ -54,14 +56,14 @@ def cremonaForm (i : I) : MvPolynomial.homogeneousSubmodule I R (Fintype.card I 
       Finset.card_univ] at h⟩
 
 @[simp]
-theorem coe_cremonaForm (i : I) :
+theorem Proj.coe_cremonaForm (i : I) :
     (cremonaForm I R i : MvPolynomial I R) = ∏ j ∈ Finset.univ.erase i, MvPolynomial.X j := (rfl)
 
 variable [IsDomain R] [UniqueFactorizationMonoid R]
 
 /-- The forms of the standard Cremona map have no common factor: an irreducible common factor would
 be a coordinate `x_j`, which does not divide `∏_{l ≠ j} x_l`. -/
-theorem isJointlyRelPrime_cremonaForm [Nonempty I] :
+theorem Proj.isJointlyRelPrime_cremonaForm [Nonempty I] :
     IsJointlyRelPrime fun i ↦ (cremonaForm I R i : MvPolynomial I R) := by
   refine TauCeti.isJointlyRelPrime_iff.mpr fun d hd ↦ ?_
   by_contra hu
@@ -81,13 +83,13 @@ theorem isJointlyRelPrime_cremonaForm [Nonempty I] :
 /-- **The degree of the standard Cremona map** of `ℙ^d` is `d`, the number of coordinates less
 one. -/
 @[simp]
-theorem rationalMapDegree_rationalMapOfForms_cremonaForm
+theorem Scheme.RationalMap.formsDegree_rationalMapOfForms_cremonaForm
     (h : Dense (formsDomain (cremonaForm I R) :
       Set (Proj (MvPolynomial.homogeneousSubmodule I R)))) :
-    rationalMapDegree (rationalMapOfForms (cremonaForm I R) h) = Fintype.card I - 1 := by
+    (rationalMapOfForms (cremonaForm I R) h).formsDegree = Fintype.card I - 1 := by
   cases isEmpty_or_nonempty I
-  · have := rationalMapDegree_rationalMapOfForms_le h
+  · have := formsDegree_rationalMapOfForms_le h
     simpa using this
-  · exact rationalMapDegree_rationalMapOfForms (isJointlyRelPrime_cremonaForm I R)
+  · exact formsDegree_rationalMapOfForms (isJointlyRelPrime_cremonaForm I R)
 
-end AlgebraicGeometry.Proj
+end AlgebraicGeometry
