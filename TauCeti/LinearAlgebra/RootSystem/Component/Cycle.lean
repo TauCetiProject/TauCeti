@@ -424,7 +424,7 @@ theorem componentCycleProj_foldedRootEmb
 variable {C}
 
 /-- A folded index with nonzero projection to `C` comes from the return-map fold. -/
-theorem mem_range_componentCycleIndex_of_ne_zero {v : P.foldedIndices σ}
+theorem mem_range_componentCycleIndex_of_componentProj_ne_zero {v : P.foldedIndices σ}
     (h : P.componentProj C (v : M) ≠ 0) : v ∈ Set.range (σ.componentCycleIndex C) := by
   obtain ⟨i, hi⟩ := mem_foldedIndices.mp v.prop
   rw [← hi] at h
@@ -437,7 +437,7 @@ theorem mem_range_componentCycleIndex_of_ne_zero {v : P.foldedIndices σ}
 Without a nonvanishing hypothesis an orbit can sum to zero, for instance under negation. -/
 theorem mem_range_componentCycleIndex_iff {v : P.foldedIndices σ} (hv : (v : M) ≠ 0) :
     v ∈ Set.range (σ.componentCycleIndex C) ↔ P.componentProj C (v : M) ≠ 0 := by
-  refine ⟨?_, σ.mem_range_componentCycleIndex_of_ne_zero⟩
+  refine ⟨?_, σ.mem_range_componentCycleIndex_of_componentProj_ne_zero⟩
   rintro ⟨u, rfl⟩ h
   rw [coe_componentCycleIndex_apply, componentProj_componentCycleSum u.val.prop] at h
   have hu : u.val = 0 := by simpa using h

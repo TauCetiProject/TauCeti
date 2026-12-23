@@ -149,7 +149,7 @@ theorem componentCycleMap_mem_posRootCone_iff
     by_cases h : σ.componentCycleProj C (F.pairing.root v) = 0
     · rw [h]; exact zero_mem _
     rw [← Submodule.coe_eq_zero, Equiv.coe_componentCycleProj_apply, coe_root] at h
-    obtain ⟨u, rfl⟩ := σ.mem_range_componentCycleIndex_of_ne_zero (v := v) h
+    obtain ⟨u, rfl⟩ := σ.mem_range_componentCycleIndex_of_componentProj_ne_zero (v := v) h
     rw [F.componentCycleProj_root G]
     exact AddSubmonoid.subset_closure ⟨u, (F.componentCycleIndex_mem_support_iff G).mp hv, rfl⟩
   · intro hx
