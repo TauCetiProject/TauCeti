@@ -27,8 +27,8 @@ loop value `δ : R`:
   `TauCeti.TLDiagram.verticalReflect_comp` using Mathlib’s `LinearMap.ext_basis` on
   `TauCeti.TLCat.diagBasis`.
 * `TauCeti.TLCat.reflectHom`: horizontal (left–right) reflection as a linear involution of
-  `(of n : TLCat R δ) ⟶ of m`, commuting with `verticalReflectHom` and intertwining `dragRight`
-  with `dragLeft`.
+  `(of n : TLCat R δ) ⟶ of m`, fixing `𝟙 (of n)`, `cup` and `cap`, commuting with
+  `verticalReflectHom` and intertwining `dragRight` with `dragLeft`.
 * `TauCeti.TLCat.reflectHom_rotateHom`, `TauCeti.TLCat.verticalReflectHom_rotateHom`: each
   reflection conjugates the rotation to its inverse, the dihedral relations.
 
@@ -348,6 +348,30 @@ theorem reflectHom_symm (n m : ℕ) :
     (reflectHom (R := R) (δ := δ) n m).symm = reflectHom n m :=
   LinearEquiv.ext fun f =>
     (LinearEquiv.symm_apply_eq _).mpr (reflectHom_reflectHom n m f).symm
+
+@[simp]
+theorem reflectHom_id (n : ℕ) : reflectHom n n (𝟙 (of n : TLCat R δ)) = 𝟙 (of n) := by
+  have h := reflectHom_linearize_map (R := R) (δ := δ) n n (𝟙 (TLDiagCat.of n))
+  rw [TLDiagCat.diagram_id, TLDiagram.reflect_id, ← TLDiagCat.diagram_id,
+    TLDiagCat.Hom.mk_diagram, (linearize R δ).map_id] at h
+  exact h
+
+/-- Horizontal reflection fixes the transports between equal objects. -/
+@[simp]
+theorem reflectHom_eqToHom {X Y : TLCat R δ} (h : X = Y) :
+    reflectHom X.as Y.as (eqToHom h) = eqToHom h := by
+  subst h
+  exact reflectHom_id X.as
+
+@[simp]
+theorem reflectHom_cup : reflectHom 0 2 (cup : (of 0 : TLCat R δ) ⟶ of 2) = cup := by
+  rw [cup_eq_diagBasis, reflectHom_diagBasis]
+  exact congrArg _ ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _)
+
+@[simp]
+theorem reflectHom_cap : reflectHom 2 0 (cap : (of 2 : TLCat R δ) ⟶ of 0) = cap := by
+  rw [cap_eq_diagBasis, reflectHom_diagBasis]
+  exact congrArg _ ((PlanarMatching.subsingleton_of_le_two le_rfl).elim _ _)
 
 theorem verticalReflectHom_trans_reflectHom (n m : ℕ) :
     (verticalReflectHom (R := R) (δ := δ) n m).trans (reflectHom m n) =

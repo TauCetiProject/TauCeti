@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TemperleyLieb.Category.Monoidal
 public import TauCeti.Algebra.TemperleyLieb.Category.Symmetry
 public import TauCeti.CategoryTheory.Dagger.Monoidal
 public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.Glue
+import Mathlib.LinearAlgebra.Basis.Bilinear
 import TauCeti.CategoryTheory.Monoidal.Linear
 
 /-!
@@ -85,40 +86,38 @@ theorem verticalReflectHom_tensorHom {n m n' m' : ℕ} (f : (of n : TLCat R δ) 
     (g : (of n' : TLCat R δ) ⟶ of m') :
     verticalReflectHom (n + n') (m + m') (f ⊗ₘ g) =
       verticalReflectHom n m f ⊗ₘ verticalReflectHom n' m' g := by
-  induction f using hom_induction with
-  | zero => simp only [map_zero, MonoidalPreadditive.zero_tensor]
-  | add f₁ f₂ h₁ h₂ =>
-    simp only [map_add, MonoidalPreadditive.add_tensor, ← h₁, ← h₂]
-  | smul r f hf =>
-    rw [smul_tensorHom, map_smul (verticalReflectHom n m), smul_tensorHom, ← hf]
-    exact map_smul _ _ _
-  | basis x =>
-    induction g using hom_induction with
-    | zero => simp only [map_zero, MonoidalPreadditive.tensor_zero]
-    | add g₁ g₂ h₁ h₂ =>
-      simp only [map_add, MonoidalPreadditive.tensor_add, ← h₁, ← h₂]
-    | smul r g hg =>
-      rw [tensorHom_smul, map_smul (verticalReflectHom n' m'), tensorHom_smul,
-        ← hg]
-      exact map_smul _ _ _
-    | basis y =>
-      rw [diagBasis_eq_linearize_map, diagBasis_eq_linearize_map, ← linearize_map_tensorHom]
-      refine (verticalReflectHom_linearize_map _ _ _).trans ?_
-      refine Eq.trans ?_ (congrArg₂ (· ⊗ₘ ·) (verticalReflectHom_linearize_map n m _)
-        (verticalReflectHom_linearize_map n' m' _)).symm
-      refine Eq.trans ?_ (linearize_map_tensorHom _ _)
-      exact congrArg (linearize R δ).map (TLDiagCat.hom_ext (TLDiagram.verticalReflect_tensor _ _))
+  -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on diagrams.
+  let reflectAfter := (tensorHomLinear (R := R) (W := (of n : TLCat R δ)) (X := of m)
+    (Y := of n') (Z := of m')).compr₂ (verticalReflectHom (n + n') (m + m')).toLinearMap
+  let reflectBefore := (tensorHomLinear (R := R) (W := (of m : TLCat R δ)) (X := of n)
+    (Y := of m') (Z := of n')).compl₁₂ (verticalReflectHom n m).toLinearMap
+      (verticalReflectHom n' m').toLinearMap
+  suffices h : reflectAfter = reflectBefore by
+    simpa [reflectAfter, reflectBefore] using LinearMap.ext_iff₂.mp h f g
+  apply LinearMap.ext_basis (diagBasis (of n) (of m)) (diagBasis (of n') (of m'))
+  intro x y
+  simp only [reflectAfter, reflectBefore, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
+    tensorHomLinear_apply, LinearEquiv.coe_toLinearMap]
+  rw [diagBasis_eq_linearize_map, diagBasis_eq_linearize_map, ← linearize_map_tensorHom,
+    verticalReflectHom_linearize_map, verticalReflectHom_linearize_map,
+    verticalReflectHom_linearize_map]
+  exact (congrArg (linearize R δ).map
+    (TLDiagCat.hom_ext (TLDiagram.verticalReflect_tensor _ _))).trans (linearize_map_tensorHom _ _)
 
 /-- **The linear Temperley–Lieb category is dagger monoidal**: vertical reflection is a
 contravariant involution that preserves tensor products of morphisms, and the structure
 isomorphisms, being transports, are unitary. -/
 instance instDaggerMonoidalCategory : DaggerMonoidalCategory (TLCat R δ) where
   dagger_whiskerLeft X Y Z f := by
+    obtain ⟨n⟩ := X; obtain ⟨m⟩ := Y; obtain ⟨p⟩ := Z
     rw [← id_tensorHom, ← id_tensorHom]
-    exact (verticalReflectHom_tensorHom _ _).trans (by rw [verticalReflectHom_id]; rfl)
-  dagger_whiskerRight f Z := by
+    simp only [tensorObj_of, dagger_eq_verticalReflectHom, verticalReflectHom_tensorHom,
+      verticalReflectHom_id]
+  dagger_whiskerRight {X Y} f Z := by
+    obtain ⟨n⟩ := X; obtain ⟨m⟩ := Y; obtain ⟨p⟩ := Z
     rw [← tensorHom_id, ← tensorHom_id]
-    exact (verticalReflectHom_tensorHom _ _).trans (by rw [verticalReflectHom_id]; rfl)
+    simp only [tensorObj_of, dagger_eq_verticalReflectHom, verticalReflectHom_tensorHom,
+      verticalReflectHom_id]
   isUnitary_associator _ _ _ := by rw [associator_hom]; exact isUnitary_eqToHom _
   isUnitary_leftUnitor _ := by rw [leftUnitor_hom]; exact isUnitary_eqToHom _
   isUnitary_rightUnitor _ := by rw [rightUnitor_hom]; exact isUnitary_eqToHom _
