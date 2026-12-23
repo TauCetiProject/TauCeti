@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 public import TauCeti.Geometry.Manifold.Instances.ClosedBall.Boundary
 public import TauCeti.Geometry.Manifold.Instances.Icc.Product
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Examples.Sphere
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
@@ -18,9 +19,9 @@ import TauCeti.Geometry.Manifold.Instances.Cylinder
 /-!
 # The ball and the spherical shell as regular domains
 
-The squared norm gives compatible smooth models for cutting a ball along a concentric
-sphere. On the unit ball, `TauCeti.normSqSublevelDiffeomorphClosedBall` compares the
-sublevel atlas with the inversion charts of `Metric.closedBall` by the identity on points.
+On the closed unit ball, `TauCeti.normSqSublevelDiffeomorphClosedBall` compares the
+sublevel atlas of the squared norm with the inversion charts of `Metric.closedBall`
+by the identity on points.
 
 On the closed shell `r ≤ ‖x‖ ≤ R` with `0 < r < R`, the regular band of the squared norm
 admits polar coordinates up to both boundary spheres. `TauCeti.normSqBandDiffeomorph`
@@ -82,15 +83,6 @@ theorem restrictBoundary_normSqSublevelDiffeomorphClosedBall :
 end Ball
 
 section Band
-
-/-- The regular band used for a shell has the same points as the closed interval
-of radii. Squaring preserves the order on the nonnegative half-line. -/
-theorem preimage_norm_sq_Icc {V : Type*} [SeminormedAddGroup V] {a b : ℝ}
-    (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    (fun x : V ↦ ‖x‖ ^ 2) ⁻¹' Icc (a ^ 2) (b ^ 2) = {x | ‖x‖ ∈ Icc a b} := by
-  ext x
-  simp only [mem_preimage, mem_ofPred_eq, mem_Icc, sq_le_sq₀ ha (norm_nonneg x),
-    sq_le_sq₀ (norm_nonneg x) hb]
 
 variable {r R : ℝ} (hr : 0 < r) [hR : Fact (r < R)]
 
@@ -175,6 +167,21 @@ private def shellPolar :
     exact ((contMDiff_subtypeVal_Icc.comp contMDiff_snd).smul
       (contMDiff_coe_sphere.comp contMDiff_fst)).contMDiffOn
 
+@[simp]
+private theorem coe_shellPolar_apply_fst (x : Shell) :
+    ((shellPolar (n := n) hr x).1 : E) = ‖(x : E)‖⁻¹ • (x : E) := by
+  -- The first projection of `shellPolar` is defined as the direction of the punctured point.
+  exact coe_radialPolarDiffeomorph_symm_apply_snd (n := n) (V := E) _
+
+@[simp]
+private theorem coe_shellPolar_apply_snd (x : Shell) :
+    ((shellPolar (n := n) hr x).2 : ℝ) = ‖(x : E)‖ := (rfl)
+
+@[simp]
+private theorem coe_shellPolar_symm_apply (p : S × Icc r R) :
+    letI := normSqBandChartedSpace (R := R) hr hd.out
+    ((shellPolar (n := n) hr).symm p : E) = (p.2 : ℝ) • (p.1 : E) := (rfl)
+
 /-- **Polar coordinates on a closed shell.** The regular band of the squared norm between
 `r²` and `R²` is diffeomorphic to the cylinder on the unit sphere, with the half-space
 atlas on each side. The interval coordinate increases outwards. -/
@@ -191,17 +198,13 @@ def normSqBandDiffeomorph :
 @[simp]
 theorem coe_normSqBandDiffeomorph_apply_fst (x : Shell) :
     ((normSqBandDiffeomorph (n := n) hr x).1 : E) = ‖(x : E)‖⁻¹ • (x : E) := by
-  simp only [normSqBandDiffeomorph, Diffeomorph.coe_trans,
-    ModelWithCorners.coe_prodIccBandDiffeomorph_symm, Function.comp_apply, id_eq]
-  exact coe_radialPolarDiffeomorph_symm_apply_snd (n := n) (V := E) _
+  simp [normSqBandDiffeomorph]
 
 /-- The interval coordinate is the radius. -/
 @[simp]
 theorem coe_normSqBandDiffeomorph_apply_snd (x : Shell) :
     ((normSqBandDiffeomorph (n := n) hr x).2 : ℝ) = ‖(x : E)‖ := by
-  simp only [normSqBandDiffeomorph, Diffeomorph.coe_trans,
-    ModelWithCorners.coe_prodIccBandDiffeomorph_symm, Function.comp_apply, id_eq]
-  rfl
+  simp [normSqBandDiffeomorph]
 
 /-- The polar parametrization multiplies the unit direction by the radius. -/
 @[simp]
@@ -209,9 +212,7 @@ theorem coe_normSqBandDiffeomorph_symm_apply (p : S × Icc r R) :
     letI := normSqBandChartedSpace (R := R) hr hd.out
     letI := (𝓡 n).prodIccBandChartedSpace S (finrank_euclideanSpace_fin ..) r R
     ((normSqBandDiffeomorph (n := n) hr).symm p : E) = (p.2 : ℝ) • (p.1 : E) := by
-  simp only [normSqBandDiffeomorph, Diffeomorph.symm_trans', Diffeomorph.symm_symm,
-    Diffeomorph.coe_trans, ModelWithCorners.coe_prodIccBandDiffeomorph, Function.comp_apply, id_eq]
-  rfl
+  simp [normSqBandDiffeomorph]
 
 /-- Parametrize the boundary of the shell by two copies of the unit sphere, inner face
 first. This uses the induced boundary manifold structure on the regular band. -/
