@@ -39,26 +39,6 @@ namespace MeasureTheory.Measure
 variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fintype ι]
   {s A C : ℝ≥0∞}
 
-/-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
-complex normed space. -/
-@[simp]
-theorem lawNorm_map_ofReal (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
-    (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
-  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
-  have : SigmaFinite (μ.map Complex.ofReal) :=
-    Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
-  have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
-  have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
-  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
-    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
-  simp only [Function.comp_def, Complex.coe_smul]
-
-/-- Real signs, viewed as complex scalars, have modulus one almost surely. -/
-theorem ae_norm_eq_one_map_ofReal_rademacherMeasure :
-    ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
-  apply (ae_map_iff (by fun_prop) (measurableSet_eq_fun measurable_norm measurable_const)).2
-  simpa only [Complex.norm_real] using isUnitLaw_rademacherMeasure.ae_norm_eq_one
-
 -- Randomize a phase tuple by real signs, embedded in the circle.
 private theorem phase_eq_iterated (x : ι → E) :
     lawNorm phaseLaw s x =

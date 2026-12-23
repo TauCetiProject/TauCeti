@@ -22,8 +22,8 @@ A comparison with real signs at a fixed nonzero, possibly infinite, moment expon
 every finite complex supremum-norm space, bounds the essential supremum of each scalar random
 sum by the comparison multiplier times the maximal norm of its signed sums. Put independent
 copies of the scalar sum on disjoint coordinates. Their signed sums have the same deterministic
-bound, while their random maximum tends in moment norm to the essential supremum of one copy. No
-integrability or boundedness of the scalar law is required.
+bound, while the moment norms of their random maxima tend to the essential supremum of one copy.
+No integrability or boundedness of the scalar law is required.
 
 ## References
 

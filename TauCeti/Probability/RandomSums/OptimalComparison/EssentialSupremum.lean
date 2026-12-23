@@ -15,14 +15,16 @@ import TauCeti.Probability.RandomSums.Norm.Map
 
 For a circular scalar probability law with essential supremum `M`, the largest universal
 lower multiplier relative to real signs is `M`. A finite universal upper multiplier is
-admissible exactly when it is at least `π * M / 2`. The lower multiplier is tested on one
-coordinate; upper sharpness is already forced by finite complex supremum-norm spaces. The
+admissible exactly when it is at least `π * M / 2`. The lower estimate is
+`MeasureTheory.Measure.eLpNorm_mul_lawNorm_rademacherMeasure_top_le`, and its sharpness is tested
+on one coordinate; upper sharpness is already forced by finite complex supremum-norm spaces. The
 statements include laws concentrated at zero and unbounded laws, for which there is no finite
 universal upper multiplier.
 
-These endpoint constants differ from the finite-moment constants for `1 ≤ p < ∞`, where the
-optimal lower multiplier is `2 * E|Z| / π`: the lower multiplier at the endpoint uses the
-essential supremum rather than the mean modulus.
+Only the lower constant changes at the endpoint. For `1 ≤ p < ∞` and `Z ∈ Lᵖ`, the optimal
+lower multiplier is `2 * E|Z| / π`, whereas at the endpoint it is the essential supremum `M`
+rather than a multiple of the mean modulus. The upper threshold `π * M / 2` is the same as for
+finite exponents.
 
 ## References
 
@@ -38,16 +40,7 @@ open scoped ENNReal NNReal Real
 
 namespace MeasureTheory.Measure
 
-variable {E ι : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [Fintype ι]
-  {ν : Measure ℂ} [IsProbabilityMeasure ν]
-
-/-- At the essential-supremum endpoint, a circular law dominates real signs with multiplier
-equal to the scalar essential supremum. No boundedness assumption on the law is needed. -/
-theorem eLpNorm_mul_lawNorm_rademacherMeasure_top_le
-    (hν : TauCeti.SymmetricLaw ℂ id ν) (x : ι → E) :
-    eLpNorm id ∞ ν * rademacherMeasure.lawNorm ∞ x ≤ ν.lawNorm ∞ x := by
-  simpa only [lawNorm_map_ofReal] using
-    eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hν ae_norm_eq_one_map_ofReal_rademacherMeasure x
+variable {ν : Measure ℂ} [IsProbabilityMeasure ν]
 
 universe u
 
