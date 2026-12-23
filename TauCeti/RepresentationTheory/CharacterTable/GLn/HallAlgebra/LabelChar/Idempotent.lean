@@ -50,6 +50,10 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
   `TauCeti.HallAlgebra.labelIdempotent_eq_zero_of_not_isLabel`,
   `TauCeti.HallAlgebra.labelIdempotent_eq_zero_of_natDegree_ne`: evaluation on labels of degree
   `|n|`, and vanishing when `c` is not a label or has degree different from `|n|`.
+* `TauCeti.HallAlgebra.isLabel_and_natDegree_eq_of_labelIdempotent_ne_zero`: a nonzero
+  `labelIdempotent T n c` has `c` a label of degree `|n|`.
+* `TauCeti.HallAlgebra.asAlgebraHom_labelIdempotent_apply_eq_zero`: in a representation `τ`, the
+  idempotent of a label kills `y` when `∑ x, Ξ_c(x⁻¹) • τ x y = 0`.
 * `TauCeti.HallAlgebra.labelIdempotent_mem_center`: `labelIdempotent T n c` lies in the center of
   `ℂ[GL n k]`.
 * `TauCeti.HallAlgebra.labelIdempotent_coeff_of_isLabel`: for a label `c` of degree `|n|` over an
@@ -143,6 +147,27 @@ theorem labelIdempotent_eq_zero_of_natDegree_ne (T : MulChar K ℂ) {n : Type*} 
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
   rw [labelIdempotent_eq_classFunctionIdempotent_ite, ite_eq_right (fun h ↦ hn h.right),
     classFunctionIdempotent_zero]
+
+/-- If the idempotent of `c` in `ℂ[GL n k]` does not vanish, then `c` is a label of degree
+`|n|`. -/
+theorem isLabel_and_natDegree_eq_of_labelIdempotent_ne_zero (T : MulChar K ℂ) {n : Type*}
+    [Fintype n] [DecidableEq n] {c : k[X]} (h : labelIdempotent T n c ≠ 0) :
+    IsLabel c ∧ c.natDegree = Fintype.card n :=
+  ⟨by_contra fun hc ↦ h (labelIdempotent_eq_zero_of_not_isLabel T hc),
+    by_contra fun hn ↦ h (labelIdempotent_eq_zero_of_natDegree_ne T hn)⟩
+
+/-- The idempotent of a label `c` of degree `|n|` kills `y` in a representation `τ` of `GL n k`
+once `∑ x, Ξ_c(x⁻¹) • τ x y = 0`. -/
+theorem asAlgebraHom_labelIdempotent_apply_eq_zero (T : MulChar K ℂ) {n : Type*} [Fintype n]
+    [DecidableEq n] [Fintype (GL n k)] {c : k[X]} (hc : IsLabel c)
+    (hn : c.natDegree = Fintype.card n) {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (τ : _root_.Representation ℂ (GL n k) V) {y : V}
+    (h : ∑ x, ((labelChar T c).toClassFunction n).val x⁻¹ • τ x y = 0) :
+    τ.asAlgebraHom (labelIdempotent T n c) y = 0 := by
+  rw [labelIdempotent_of_isLabel T hc hn, classFunctionIdempotent_eq_sum, map_sum,
+    LinearMap.sum_apply]
+  simp only [_root_.Representation.asAlgebraHom_single, LinearMap.smul_apply, mul_smul,
+    ← Finset.smul_sum, h, smul_zero]
 
 /-- `labelIdempotent T n c` lies in the center of `ℂ[GL n k]` for every `c ∈ k[X]`. -/
 theorem labelIdempotent_mem_center (T : MulChar K ℂ) (n : Type*) [Fintype n] [DecidableEq n]
