@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Descent
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
-import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
-import TauCeti.NumberTheory.ModularForms.AtkinLehner.Operator
+import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.NumberTheory.ModularForms.TrivialNebentypus
 
 /-!
@@ -54,16 +53,6 @@ namespace TauCeti
 
 variable {P : ℕ} [NeZero P] {k : ℤ}
 
-/-- A cusp form for `Γ₁(M)` with `M = 1` vanishes when there are no cusp forms of its weight on
-`SL(2, ℤ)`. The level is a variable so that the lemma applies to the level `P / P` of the
-descended form. -/
-private lemma cuspForm_eq_zero_of_eq_one [Subsingleton (CuspForm 𝒮ℒ k)] {M : ℕ} (hM : M = 1)
-    (g : CuspForm ((Gamma1 M).map (mapGL ℝ)) k) : g = 0 := by
-  subst hM
-  refine CuspForm.ext fun z ↦ ?_
-  exact congrArg (fun F : CuspForm 𝒮ℒ k ↦ F z)
-    (Subsingleton.elim (CuspForm.mcast rfl g Gamma1_one_map_eq_SL.symm) 0)
-
 /-- **`U_P = -W_P` at a prime level, modulo level-one forms.** For a prime `P` and a cusp form
 `f` of weight `k` on `Γ₁(P)` with trivial nebentypus, `U_P f + f ∣[k] !![0, -1; P, 0] = 0`, provided
 there are no nonzero cusp forms of weight `k` on `SL(2, ℤ)` (for instance `k < 12`). In general
@@ -72,9 +61,7 @@ theorem heckeUCuspNat_add_frickeOperatorCusp_eq_zero [Subsingleton (CuspForm �
     (hP : P.Prime) {f : CuspForm ((Gamma1 P).map (mapGL ℝ)) k}
     (hf : f ∈ cuspFormCharSpace k (1 : (ZMod P)ˣ →* ℂˣ)) :
     heckeUCuspNat k P hP dvd_rfl f + frickeOperatorCusp k f = 0 := by
-  have hPsq : ¬ P ^ 2 ∣ P := fun h ↦ by
-    have := Nat.le_of_dvd hP.pos h
-    nlinarith [hP.two_le]
+  have hPsq : ¬ P ^ 2 ∣ P := (Nat.isExactDivisor_self hP.ne_zero).not_sq_dvd hP.ne_one
   have hW := isAtkinLehnerMatrix_descendExtra hP dvd_rfl hPsq
   -- the Atkin–Lehner matrix of the descent family slashes like the Fricke matrix on `Γ₀(P)`
   have hfricke : atkinLehnerOperatorGamma1Cusp hP.pos dvd_rfl hW k f = frickeOperatorCusp k f := by
@@ -85,9 +72,10 @@ theorem heckeUCuspNat_add_frickeOperatorCusp_eq_zero [Subsingleton (CuspForm �
     exact DFunLike.coe_injective (by rw [coe_atkinLehnerOperatorGamma1Cusp, h,
       coe_frickeOperatorCusp])
   -- `U_P f + W_P f` is the restriction of a cusp form of level `P / P = 1`, which vanishes
+  have := subsingleton_cuspForm_Gamma1_of_eq_one (k := k) (Nat.div_self hP.pos)
   rw [← hfricke, ← restrict_descendCuspForm_eq_heckeUCuspNat_add_atkinLehnerOperatorGamma1Cusp
     k hP dvd_rfl hPsq (χ₀ := 1) (MonoidHom.one_comp _).symm hf, CuspForm.restrict_eq_zero_iff]
-  exact cuspForm_eq_zero_of_eq_one (Nat.div_self hP.pos) _
+  exact Subsingleton.elim _ _
 
 /-- **`U_P = -w` on `S₂(Γ₀(P))`.** For a prime `P`, the Hecke-ring element `T_P = U_P`
 (`HeckeRing.GL2.heckeTCompositeGamma0 P P`) acts on the weight-two trivial-nebentypus space
@@ -99,9 +87,9 @@ theorem heckeRingHomCuspCharSpace_heckeTCompositeGamma0_self (hP : P.Prime) :
     rank_zero_iff.1 (CuspForm.rank_eq_zero_of_weight_lt_twelve (by norm_num))
   refine LinearMap.ext fun f ↦ Subtype.ext ?_
   rw [heckeTCompositeGamma0_prime P hP, coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0 2 1 hP,
-    LinearMap.neg_apply, Submodule.coe_neg, coe_normalizedFrickeCharCuspOneEnd_apply,
-    normalizedFrickeOperatorCusp_def, LinearMap.smul_apply, atkinLehnerNormalizer_def, sub_self,
-    zpow_zero, one_smul, ← heckeUCuspNat_eq_heckeTCuspNat 2 hP dvd_rfl]
+    ← heckeUCuspNat_eq_heckeTCuspNat 2 hP dvd_rfl, LinearMap.neg_apply, Submodule.coe_neg,
+    coe_normalizedFrickeCharCuspOneEnd_apply, normalizedFrickeOperatorCusp_def]
+  simp only [atkinLehnerNormalizer_weight_two, one_smul]
   exact eq_neg_of_add_eq_zero_left (heckeUCuspNat_add_frickeOperatorCusp_eq_zero hP f.property)
 
 end TauCeti

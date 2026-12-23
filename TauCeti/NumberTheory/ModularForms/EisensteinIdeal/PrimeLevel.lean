@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EisensteinIdeal.WeightTwo
 public import TauCeti.NumberTheory.ModularForms.Fricke.PrimeLevel
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Basic
 
 /-!
@@ -146,13 +147,9 @@ theorem adjoin_range_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 (hP : P.Pri
 
 /-- The `T_n` generate `TauCeti.frickeHeckeAlgebra P` as a ring. -/
 theorem adjoin_range_frickeHeckeT (hP : P.Prime) :
-    Algebra.adjoin ℤ (Set.range (frickeHeckeT hP)) = ⊤ := by
-  refine eq_top_iff.2 ((adjoin_range_frickeHeckeGenerator P).ge.trans (Algebra.adjoin_le ?_))
-  rintro _ ⟨_ | l, rfl⟩
-  · rw [← neg_neg (frickeHeckeGenerator P none), ← frickeHeckeT_self hP]
-    exact neg_mem (Algebra.subset_adjoin ⟨P, rfl⟩)
-  · rw [← frickeHeckeT_eq_frickeHeckeGenerator hP]
-    exact Algebra.subset_adjoin ⟨l, rfl⟩
+    Algebra.adjoin ℤ (Set.range (frickeHeckeT hP)) = ⊤ :=
+  Algebra.adjoin_range_eq_top_of_adjoin_range_coe_eq (frickeHeckeT hP)
+    (adjoin_range_heckeRingHomCuspCharSpace_heckeTCompositeGamma0 hP)
 
 /-- **The Eisenstein ideal through `U_P`.** At a prime level `P`, the Eisenstein ideal generated
 by the `T_l - (1 + l)` at the primes `l ≠ P` together with `U_P - 1` is the Eisenstein ideal
@@ -186,6 +183,11 @@ theorem eisensteinIdeal_frickeHeckeT (hP : P.Prime) :
 
 /-! ### The Hecke relations and the Eisenstein congruence -/
 
+/-- `T₀ = 1`, the junk value of `HeckeRing.GL2.heckeTCompositeGamma0` at `0`. -/
+@[simp]
+theorem frickeHeckeT_zero (hP : P.Prime) : frickeHeckeT hP 0 = 1 :=
+  Subtype.ext <| by rw [coe_frickeHeckeT, heckeTCompositeGamma0_zero, map_one, OneMemClass.coe_one]
+
 /-- `T₁ = 1`. -/
 @[simp]
 theorem frickeHeckeT_one (hP : P.Prime) : frickeHeckeT hP 1 = 1 :=
@@ -206,16 +208,13 @@ theorem frickeHeckeT_prime_pow_add_two (hP : P.Prime) {p : ℕ} (hp : p.Prime) (
     frickeHeckeT hP (p ^ (r + 2)) =
       frickeHeckeT hP p * frickeHeckeT hP (p ^ (r + 1)) - p * frickeHeckeT hP (p ^ r) :=
   Subtype.ext <| by
-    have hS : heckeRingHomCuspCharSpace 2 (1 : (ZMod P)ˣ →* ℂˣ) (heckeTScalarGamma0 P p) = 1 := by
-      rw [heckeRingHomCuspCharSpace_heckeTScalarGamma0 2 1 p hp.pos
-        ((Nat.coprime_primes hp hP).2 hpP)]
-      simp
-    simp only [coe_frickeHeckeT, AddSubgroupClass.coe_sub, MulMemClass.coe_mul,
-      SubringClass.coe_natCast]
-    rw [heckeTCompositeGamma0_prime_pow P hp, heckeTCompositeGamma0_prime_pow P hp,
-      heckeTCompositeGamma0_prime_pow P hp, heckeTGeneratorRecGamma0_succ_succ,
-      heckeTCompositeGamma0_prime P hp, map_sub, map_mul, map_mul, map_zsmul, hS, zsmul_one,
-      Int.cast_natCast]
+    -- the character-space recurrence, whose scalar `χ(p) p ^ (k - 1)` is `p` here
+    simpa only [coe_frickeHeckeT, AddSubgroupClass.coe_sub, MulMemClass.coe_mul,
+      SubringClass.coe_natCast, heckeTCompositeGamma0_prime_pow P hp,
+      heckeTCompositeGamma0_prime P hp, one_apply, Units.val_one, one_mul,
+      show (2 - 1 : ℤ) = 1 from rfl, zpow_one, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using
+      heckeRingHomCuspCharSpace_heckeTGeneratorRecGamma0_succ_succ 2 1
+        ((Nat.coprime_primes hp hP).2 hpP) r
 
 /-- **`U_{P^v} = U_P^v`** at the level. -/
 theorem frickeHeckeT_self_pow (hP : P.Prime) (v : ℕ) :
@@ -225,46 +224,23 @@ theorem frickeHeckeT_self_pow (hP : P.Prime) (v : ℕ) :
       (by rw [Nat.coprime_self]; exact hP.ne_one) v, map_pow, SubmonoidClass.coe_pow,
       coe_frickeHeckeT, heckeTCompositeGamma0_prime P hP]
 
-omit [NeZero P] in
-/-- The Eisenstein eigenvalue `σ(n) - P σ(n / P)` of `T_n` at level `P` (the second term present
-only when `P ∣ n`) is multiplicative. -/
-private lemma eisensteinEigenvalue_mul_of_coprime (hP : P.Prime) {a b : ℕ} (hab : a.Coprime b) :
-    ((σ 1 (a * b) : ℤ) - if P ∣ a * b then (P : ℤ) * σ 1 (a * b / P) else 0) =
-      ((σ 1 a : ℤ) - if P ∣ a then (P : ℤ) * σ 1 (a / P) else 0) *
-        ((σ 1 b : ℤ) - if P ∣ b then (P : ℤ) * σ 1 (b / P) else 0) := by
-  have hσ {m n : ℕ} (h : m.Coprime n) : (σ 1 (m * n) : ℤ) = σ 1 m * σ 1 n := by
-    rw [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h, Nat.cast_mul]
-  by_cases ha : P ∣ a <;> by_cases hb : P ∣ b
-  · exact absurd (Nat.dvd_one.1 ((Nat.dvd_gcd ha hb).trans hab.gcd_eq_one.dvd)) hP.ne_one
-  · have hab' : P ∣ a * b := dvd_mul_of_dvd_left ha b
-    simp only [ha, hb, hab', ↓reduceIte, sub_zero]
-    rw [← Nat.div_mul_right_comm ha, hσ hab,
-      hσ (Nat.Coprime.coprime_dvd_left (Nat.div_dvd_of_dvd ha) hab)]
-    ring
-  · have hab' : P ∣ a * b := dvd_mul_of_dvd_right hb a
-    simp only [ha, hb, hab', ↓reduceIte, sub_zero]
-    rw [Nat.mul_div_assoc a hb, hσ hab,
-      hσ (Nat.Coprime.coprime_dvd_right (Nat.div_dvd_of_dvd hb) hab)]
-    ring
-  · have hab' : ¬ P ∣ a * b := hP.prime.not_dvd_mul ha hb
-    simp only [ha, hb, hab', ↓reduceIte, sub_zero, hσ hab]
-
-/-- **Eisenstein values on all the `T_n`.** At a prime level `P`, a ring homomorphism `φ` out of
-the Fricke–Hecke algebra which takes the Eisenstein values on the prime Hecke operators,
-`φ(T_l) = 1 + l` at the primes `l ≠ P` and `φ(U_P) = 1`, takes at every `T_n` with `n ≠ 0` the
-value `σ(n) - P σ(n / P)` (the second term present only when `P ∣ n`), the eigenvalue of `T_n` on
-the weight-two Eisenstein series of level `P`, the `n`-th coefficient of
-`TauCeti.EisensteinSeries.correctedE2 P` divided by `-24`. -/
+/-- **Eisenstein values on the `T_n`.** At a prime level `P`, let `n ≠ 0` and let `φ` be a ring
+homomorphism out of the Fricke–Hecke algebra which takes the Eisenstein values on the prime Hecke
+operators at the primes dividing `n`: `φ(T_l) = 1 + l` at the primes `l ∣ n` with `l ≠ P`, and
+`φ(U_P) = 1` if `P ∣ n`. Then `φ` takes at `T_n` the value `σ(n) - P σ(n / P)` (the second term
+present only when `P ∣ n`), the eigenvalue of `T_n` on the weight-two Eisenstein series of level
+`P`, the `n`-th coefficient of `TauCeti.EisensteinSeries.correctedE2 P` divided by `-24`. -/
 theorem map_frickeHeckeT_eq_of_forall_prime {S : Type*} [Ring S] (hP : P.Prime)
-    (φ : frickeHeckeAlgebra P →+* S)
-    (hgood : ∀ l : ℕ, l.Prime → l ≠ P → φ (frickeHeckeT hP l) = 1 + l)
-    (hbad : φ (frickeHeckeT hP P) = 1) {n : ℕ} (hn : n ≠ 0) :
+    (φ : frickeHeckeAlgebra P →+* S) {n : ℕ} (hn : n ≠ 0)
+    (hgood : ∀ l : ℕ, l.Prime → l ∣ n → l ≠ P → φ (frickeHeckeT hP l) = 1 + l)
+    (hbad : P ∣ n → φ (frickeHeckeT hP P) = 1) :
     φ (frickeHeckeT hP n) =
       (((σ 1 n : ℤ) - if P ∣ n then (P : ℤ) * σ 1 (n / P) else 0 : ℤ) : S) := by
   induction n using Nat.recOnPosPrimePosCoprime with
   | zero => exact absurd rfl hn
   | one => simp [hP.ne_one]
   | prime_pow p v hp hv =>
+    have hpv : p ∣ p ^ v := dvd_pow_self p hv.ne'
     by_cases hpP : p = P
     · -- `U_{P^v} = U_P^v ↦ 1`, and `σ(P^v) - P σ(P^{v-1}) = 1`
       subst hpP
@@ -274,14 +250,14 @@ theorem map_frickeHeckeT_eq_of_forall_prime {S : Type*} [Ring S] (hP : P.Prime)
         rw [ArithmeticFunction.sigma_prime_pow_succ hp]
         push_cast
         ring
-      simp only [frickeHeckeT_self_pow, map_pow, hbad, one_pow, dvd_pow_self p w.succ_ne_zero,
+      simp only [frickeHeckeT_self_pow, map_pow, hbad hpv, one_pow, dvd_pow_self p w.succ_ne_zero,
         ↓reduceIte, hdiv, hσ, Int.cast_one]
     · -- the recurrences of `T_{p^r}` and of `σ(p^r)` agree, and `P ∤ p^v`
       have hσ (r : ℕ) : φ (frickeHeckeT hP (p ^ r)) = ((σ 1 (p ^ r) : ℤ) : S) := by
         induction r using Nat.twoStepInduction with
         | zero => simp
         | one =>
-          rw [pow_one, hgood p hp hpP, ← pow_one p, ArithmeticFunction.sigma_prime_pow_succ hp]
+          rw [pow_one, hgood p hp hpv hpP, ← pow_one p, ArithmeticFunction.sigma_prime_pow_succ hp]
           simp [add_comm]
         | more r h0 h1 =>
           have hrec : (σ 1 (p ^ (r + 2)) : ℤ) =
@@ -290,16 +266,21 @@ theorem map_frickeHeckeT_eq_of_forall_prime {S : Type*} [Ring S] (hP : P.Prime)
               ArithmeticFunction.sigma_prime_pow_succ hp r]
             push_cast
             ring
-          rw [frickeHeckeT_prime_pow_add_two hP hp hpP, RingHom.map_sub, map_mul, map_mul, h0, h1,
-            hgood p hp hpP, map_natCast, hrec]
+          simp only [frickeHeckeT_prime_pow_add_two hP hp hpP, RingHom.map_sub, map_mul,
+            map_natCast, h0, h1, hgood p hp hpv hpP, hrec]
           push_cast
           rfl
       have hPp : ¬ P ∣ p ^ v :=
         fun h ↦ hpP ((Nat.prime_dvd_prime_iff_eq hP hp).1 (hP.dvd_of_dvd_pow h)).symm
       simp only [hσ, hPp, ↓reduceIte, sub_zero]
   | coprime a b ha hb hab iha ihb =>
-    rw [frickeHeckeT_mul_of_coprime hP hab, map_mul, iha (by omega), ihb (by omega),
-      eisensteinEigenvalue_mul_of_coprime hP hab, Int.cast_mul]
+    rw [frickeHeckeT_mul_of_coprime hP hab, map_mul,
+      iha (by omega) (fun l hl hla ↦ hgood l hl (hla.mul_right b)) (fun h ↦ hbad (h.mul_right b)),
+      ihb (by omega) (fun l hl hlb ↦ hgood l hl (hlb.mul_left a)) (fun h ↦ hbad (h.mul_left a)),
+      ← Int.cast_mul]
+    simpa only [pow_one] using
+      congrArg (Int.cast : ℤ → S)
+        (ArithmeticFunction.sigma_sub_pow_mul_sigma_div_mul_of_coprime (j := 1) hP hab).symm
 
 /-- **The Eisenstein congruence.** At a prime level `P`, every Hecke operator `T_n` with `n ≠ 0`
 is congruent modulo the Eisenstein ideal to its eigenvalue `σ(n) - P σ(n / P)` on the weight-two
@@ -309,7 +290,7 @@ theorem quotient_mk_frickeHeckeT (hP : P.Prime) {n : ℕ} (hn : n ≠ 0) :
     Ideal.Quotient.mk (eisensteinIdeal (frickeHeckeGenerator P)
         (frickeHeckeEisensteinEigenvalue P)) (frickeHeckeT hP n) =
       (((σ 1 n : ℤ) - if P ∣ n then (P : ℤ) * σ 1 (n / P) else 0 : ℤ) : _ ⧸ _) := by
-  refine map_frickeHeckeT_eq_of_forall_prime hP _ (fun l hl hlP ↦ ?_) ?_ hn
+  refine map_frickeHeckeT_eq_of_forall_prime hP _ hn (fun l hl _ hlP ↦ ?_) fun _ ↦ ?_
   · rw [frickeHeckeT_eq_frickeHeckeGenerator hP ⟨l, hl, (Nat.coprime_primes hl hP).2 hlP⟩,
       quotient_mk_eisensteinIdeal]
     simp
