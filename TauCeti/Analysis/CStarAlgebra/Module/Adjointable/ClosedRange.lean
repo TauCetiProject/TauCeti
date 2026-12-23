@@ -165,12 +165,8 @@ theorem toContinuousLinearMap_moorePenroseInverse :
 /-- The product of `T` and its generalized inverse projects onto the range of `T`. -/
 theorem apply_moorePenroseInverse_apply (y : F) :
     T (T.moorePenroseInverse hT y) =
-      (isOrthogonallyComplemented_rangeSubmodule_of_isClosed_range hT).starProjection y := by
-  rw [← toContinuousLinearMap_apply, ← toContinuousLinearMap_apply (T.moorePenroseInverse hT),
-    toContinuousLinearMap_moorePenroseInverse,
-    ContinuousLinearMap.HasGeneralizedInverse.apply_generalizedInverse_apply,
-    CStarSubmodule.IsOrthogonallyComplemented.starProjection_eq_projectionL]
-  simp only [toSubmodule_rangeSubmodule]
+      (isOrthogonallyComplemented_rangeSubmodule_of_isClosed_range hT).starProjection y :=
+  ((T.exists_moorePenroseInverse hT).choose_spec y).1
 
 /-- In the reverse order the product projects onto the range of the adjoint. -/
 theorem moorePenroseInverse_apply_apply (x : E) :
@@ -208,9 +204,8 @@ theorem rangeSubmodule_moorePenroseInverse :
   exact ContinuousLinearMap.HasGeneralizedInverse.range_generalizedInverse _ _ _
 
 theorem moorePenroseInverse_apply_mem (y : F) :
-    T.moorePenroseInverse hT y ∈ T.adjoint.rangeSubmodule := by
-  rw [← rangeSubmodule_moorePenroseInverse T hT, mem_rangeSubmodule]
-  exact Set.mem_range_self _
+    T.moorePenroseInverse hT y ∈ T.adjoint.rangeSubmodule :=
+  ((T.exists_moorePenroseInverse hT).choose_spec y).2
 
 /-- The inverse has the same kernel as the adjoint. -/
 @[simp]

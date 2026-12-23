@@ -69,7 +69,10 @@ namespace TauCeti
 
 namespace AdjointableMap
 
-variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+section Algebraic
+
+variable {A E F : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
@@ -151,6 +154,12 @@ theorem surjective_rangeRestrict (T : AdjointableMap A E F) :
   rw [rangeRestrict, codRestrict, coe_mk, ContinuousLinearMap.coe_codRestrict,
     Set.surjective_codRestrict, coe_toContinuousLinearMap, CStarSubmodule.coe_toSubmodule,
     coe_rangeSubmodule]
+
+end Algebraic
+
+variable {A E F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
 
 /-- The kernel of `T` is the orthogonal complement of the range of `T*`. -/
 theorem kerSubmodule_eq_orthogonal_rangeSubmodule_adjoint (T : AdjointableMap A E F) :
