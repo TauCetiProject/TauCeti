@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
@@ -211,14 +212,6 @@ theorem rogers_half : rogers (1 / 2) = π ^ 2 / 12 := by
   have h := rogers_add_rogers_one_sub (1 / 2)
   rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at h
   linarith
-
-/-- For `x ∈ (0, 1)` and `y < 1`, the pentagon argument `x(1 - y)/(1 - xy)` lies in `(0, 1)`. -/
-private theorem mul_one_sub_div_one_sub_mul_mem_Ioo {x y : ℝ} (hx : x ∈ Ioo 0 1)
-    (hy : y < 1) : x * (1 - y) / (1 - x * y) ∈ Ioo 0 1 := by
-  have hxy : x * y < 1 := (mul_lt_of_lt_one_right hx.1 hy).trans hx.2
-  have hden : 0 < 1 - x * y := by linarith
-  refine ⟨div_pos (mul_pos hx.1 (by linarith)) hden, (div_lt_one hden).2 ?_⟩
-  nlinarith [hx.2]
 
 /-- The derivative of the defect of the pentagon relation in its first variable vanishes. -/
 private theorem hasDerivAt_rogers_pentagon_defect {x y : ℝ} (hx : x ∈ Ioo 0 1)
