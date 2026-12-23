@@ -7,8 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.RingTheory.Henselian
-public import TauCeti.NumberTheory.NumberField.PlaceBelow
-public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.CenterMap
+public import TauCeti.NumberTheory.NumberField.HeightOneSpectrumUnder
 public import TauCeti.RepresentationTheory.CharacterTable.SameBlock
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
@@ -40,12 +39,13 @@ characters that this identification makes of `TauCeti.blockCharacters K b`: for 
 `e_B` it is the set `Irr(B)` of complex irreducible characters of the block `B`.
 
 Let `M` be a maximal ideal of the algebraic integers and `v` the finite place of `F` below `M`
-(`TauCeti.placeBelow F M`), and take for `K` and `O` the completion `F_v` and its valuation ring.
-The values of the central characters are algebraic integers of `F`, and such an integer lies in `M`
-exactly when it lies in the maximal ideal of `O`. So the classes of `SameBlock M` on the irreducible
-complex characters are the sets `Irr(B)`, for `B` running over the blocks of `O[G]`, and the class
-of the trivial character is `Irr(B₀(G))`. Every finite place `v` of `F` lies below some `M`
-(`TauCeti.exists_isMaximal_placeBelow_eq`), so every place is covered.
+(`TauCeti.heightOneSpectrumUnder F M`), and take for `K` and `O` the completion `F_v` and its
+valuation ring. The values of the central characters are algebraic integers of `F`, and such an
+integer lies in `M` exactly when it lies in the maximal ideal of `O`
+(`TauCeti.algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff`). So the classes of `SameBlock M`
+on the irreducible complex characters are the sets `Irr(B)`, for `B` running over the blocks of
+`O[G]`, and the class of the trivial character is `Irr(B₀(G))`. Every finite place `v` of `F` lies
+below some `M` (`TauCeti.exists_isMaximal_heightOneSpectrumUnder_eq`), so every place is covered.
 
 ## Main definitions
 
@@ -74,7 +74,7 @@ of the trivial character is `Irr(B₀(G))`. Every finite place `v` of `F` lies b
 
 public section
 
-open CategoryTheory MonoidAlgebra IsLocalRing NumberField
+open CategoryTheory IsDedekindDomain IsLocalRing MonoidAlgebra NumberField
 open scoped MonoidAlgebra
 
 namespace TauCeti
@@ -197,30 +197,10 @@ variable {G : Type*} [Group G] [Finite G] {F : Type*} [Field F] [NumberField F] 
   {M : Ideal (integralClosure ℤ ℂ)} [M.IsMaximal] {χ ψ : G → ℂ}
 
 /-- The completion of `F` at the place below `M`. -/
-local notation "Fᵥ" => IsDedekindDomain.HeightOneSpectrum.adicCompletion F (placeBelow F M)
+local notation "Fᵥ" => HeightOneSpectrum.adicCompletion F (heightOneSpectrumUnder F M)
 
 /-- The valuation ring of the completion of `F` at the place below `M`. -/
-local notation "Oᵥ" => IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers F (placeBelow F M)
-
-/-- An element of `F` that is an algebraic integer lies in `M` exactly when it lies in the maximal
-ideal of the valuation ring of the completion of `F` at the place below `M`. -/
-private theorem exists_mem_eq_iff_exists_mem_maximalIdeal_eq {x : F} (hx : IsIntegral ℤ x) :
-    (∃ y ∈ M, (y : ℂ) = algebraMap F ℂ x) ↔
-      ∃ y ∈ maximalIdeal Oᵥ, algebraMap Oᵥ Fᵥ y = algebraMap F Fᵥ x := by
-  obtain ⟨x, rfl⟩ : ∃ x' : 𝓞 F, algebraMap (𝓞 F) F x' = x := ⟨⟨x, hx⟩, rfl⟩
-  let y : integralClosure ℤ ℂ := ⟨algebraMap F ℂ x, (RingOfIntegers.isIntegral_coe x).map
-    (IsScalarTower.toAlgHom ℤ F ℂ)⟩
-  have hM : (∃ y ∈ M, (y : ℂ) = algebraMap F ℂ x) ↔ y ∈ M :=
-    ⟨fun ⟨z, hz, h⟩ ↦ by rwa [show y = z from Subtype.ext h.symm], fun h ↦ ⟨y, h, rfl⟩⟩
-  have hO : algebraMap Oᵥ Fᵥ (algebraMap (𝓞 F) Oᵥ x) = algebraMap F Fᵥ x :=
-    ((placeBelow F M).algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers x).symm
-  have hm : (∃ y ∈ maximalIdeal Oᵥ, algebraMap Oᵥ Fᵥ y = algebraMap F Fᵥ x) ↔
-      algebraMap (𝓞 F) Oᵥ x ∈ maximalIdeal Oᵥ :=
-    ⟨fun ⟨z, hz, h⟩ ↦ by rwa [FaithfulSMul.algebraMap_injective Oᵥ Fᵥ (hO.trans h.symm)],
-      fun h ↦ ⟨_, h, hO⟩⟩
-  rw [hM, hm, ← mem_asIdeal_placeBelow_iff (x := x) rfl,
-    ← (placeBelow F M).under_maximalIdeal_adicCompletionIntegers (K := F)]
-  exact Ideal.mem_comap
+local notation "Oᵥ" => HeightOneSpectrum.adicCompletionIntegers F (heightOneSpectrumUnder F M)
 
 /-- **The block congruence is the partition by blocks.** Let `M` be a maximal ideal of the algebraic
 integers, `F ⊆ ℂ` a number field that is a splitting field for `G`, and `O` the valuation ring of
@@ -260,7 +240,18 @@ theorem sameBlock_iff_exists_mem_complexBlockCharacters
         (apply_one_ne_zero_of_mem_irreducibleCharacters <|
           mem_irreducibleCharacters_iff.mpr ⟨_, σ, hσ, rfl⟩), hρχ, hσψ] at h
     simpa [mul_sub, mul_div_assoc] using h
-  simpa using exists_mem_eq_iff_exists_mem_maximalIdeal_eq (M := M) hint
+  -- Such an integer `x` lies in `M` exactly when it lies in the maximal ideal of `Oᵥ`.
+  obtain ⟨x, hx⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 F)).mp hint
+  have hO : algebraMap Oᵥ Fᵥ (algebraMap (𝓞 F) Oᵥ x) = algebraMap F Fᵥ x :=
+    (HeightOneSpectrum.algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers _ x).symm
+  have key : (∃ y ∈ M, (y : ℂ) = algebraMap F ℂ x) ↔
+      ∃ y ∈ maximalIdeal Oᵥ, algebraMap Oᵥ Fᵥ y = algebraMap F Fᵥ x :=
+    ⟨fun ⟨_, hy, h⟩ ↦ ⟨_, (algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff h).mpr hy, hO⟩,
+      fun ⟨z, hz, h⟩ ↦ ⟨⟨_, (RingOfIntegers.isIntegral_coe x).algebraMap⟩,
+        (algebraMap_mem_maximalIdeal_heightOneSpectrumUnder_iff rfl).mp <| by
+          rwa [FaithfulSMul.algebraMap_injective Oᵥ Fᵥ (hO.trans h.symm)], rfl⟩⟩
+  rw [show (x : F) = _ from hx] at key
+  simpa using key
 
 /-- **The class of a character of `B` is `Irr(B)`.** If the irreducible complex character `ψ`
 belongs to the block of `O[G]` with idempotent `b`, for `O` the valuation ring of the completion of

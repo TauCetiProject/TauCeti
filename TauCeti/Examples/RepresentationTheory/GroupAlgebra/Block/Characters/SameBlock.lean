@@ -34,11 +34,11 @@ variable {M : Ideal (integralClosure ℤ ℂ)} [M.IsMaximal]
 
 /-- The completion of `ℚ(ζ₆)` at the place below `M`. -/
 local notation "Fᵥ" => IsDedekindDomain.HeightOneSpectrum.adicCompletion (complexField 6)
-  (placeBelow (complexField 6) M)
+  (heightOneSpectrumUnder (complexField 6) M)
 
 /-- The valuation ring of the completion of `ℚ(ζ₆)` at the place below `M`. -/
 local notation "Oᵥ" => IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegers (complexField 6)
-  (placeBelow (complexField 6) M)
+  (heightOneSpectrumUnder (complexField 6) M)
 
 private theorem scalarSchur (V : FDRep (complexField 6) S₃) (_ : Simple V) :
     Module.finrank (complexField 6) (V ⟶ V) = 1 :=
