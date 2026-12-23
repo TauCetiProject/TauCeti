@@ -35,6 +35,12 @@ moreover faithful, so that it reflects zero objects, the converse holds as well
 (`CategoryTheory.Functor.isLE_mapDerivedCategory_obj_iff`,
 `CategoryTheory.Functor.isGE_mapDerivedCategory_obj_iff`).
 
+A natural transformation `τ : F ⟶ G` of exact functors induces Mathlib's
+`CategoryTheory.NatTrans.mapDerivedCategory`. On homology it is `τ` applied to the homology
+(`CategoryTheory.NatTrans.homologyFunctor_map_mapDerivedCategory_app`). So its component at `K` is
+an isomorphism exactly when `τ` is an isomorphism at every homology object of `K`
+(`CategoryTheory.NatTrans.isIso_mapDerivedCategory_app_iff`).
+
 The induced functor restricts to the bounded below derived categories because it is
 `t`-exact (`CategoryTheory.Functor.mapDerivedCategoryPlus`). Its inclusion into the original
 derived category commutes with the original derived functor, and it is induced by the map of
@@ -212,3 +218,64 @@ lemma isGE_mapDerivedCategory_obj_iff [F.Faithful] (K : DerivedCategory C₁) (n
   simp only [isGE_iff, isZero_homologyFunctor_obj_mapDerivedCategory_obj_iff]
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+variable {F G : C₁ ⥤ C₂} [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+
+/-- The comparison `CategoryTheory.Functor.mapDerivedCategoryCompHomologyFunctorIso` is natural in
+the exact functor: on homology, the transformation of derived functors induced by `τ : F ⟶ G` is
+`τ` applied to the homology. -/
+@[reassoc]
+lemma homologyFunctor_map_mapDerivedCategory_app (τ : F ⟶ G) (K : DerivedCategory C₁) (n : ℤ) :
+    (homologyFunctor C₂ n).map ((NatTrans.mapDerivedCategory τ).app K) ≫
+        (G.mapDerivedCategoryCompHomologyFunctorIso n).hom.app K =
+      (F.mapDerivedCategoryCompHomologyFunctorIso n).hom.app K ≫
+        τ.app ((homologyFunctor C₁ n).obj K) := by
+  suffices h : Functor.whiskerRight (NatTrans.mapDerivedCategory τ) (homologyFunctor C₂ n) ≫
+      (G.mapDerivedCategoryCompHomologyFunctorIso n).hom =
+        (F.mapDerivedCategoryCompHomologyFunctorIso n).hom ≫
+          Functor.whiskerLeft (homologyFunctor C₁ n) τ from NatTrans.congr_app h K
+  refine Localization.natTrans_ext Q (HomologicalComplex.quasiIso C₁ (.up ℤ)) fun L ↦ ?_
+  -- Both sides are the homology map of the same morphism of short complexes: the short complex of
+  -- `F(L)` at `n` is by definition the image under `F` of the short complex of `L` at `n`.
+  have hmap : HomologicalComplex.homologyMap
+      ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app L) n =
+        ShortComplex.homologyMap ((L.sc n).mapNatTrans τ) := rfl
+  have hτ : HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app L) n ≫
+      ((L.sc n).mapHomologyIso G).hom = ((L.sc n).mapHomologyIso F).hom ≫ τ.app (L.homology n) := by
+    have h : τ.app (L.homology n) = _ := NatTrans.app_homology τ (L.sc n)
+    rw [h, Iso.hom_inv_id_assoc, hmap]
+  have hG : (homologyFunctor C₂ n).map (G.mapDerivedCategoryFactors.inv.app L) ≫
+      (homologyFunctor C₂ n).map (G.mapDerivedCategoryFactors.hom.app L) = 𝟙 _ := by
+    rw [← Functor.map_comp, Iso.inv_hom_id_app, Functor.map_id]
+  -- The homology functor on `Q.obj L` is only definitionally the source of the comparison `inv`.
+  have hn : τ.app (L.homology n) ≫ G.map ((homologyFunctorFactors C₁ n).inv.app L) =
+      F.map ((homologyFunctorFactors C₁ n).inv.app L) ≫
+        τ.app ((homologyFunctor C₁ n).obj (Q.obj L)) := (τ.naturality _).symm
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.mapDerivedCategoryCompHomologyFunctorIso_hom_app_Q_obj, mapDerivedCategory_app_Q_obj,
+    Functor.map_comp, Category.assoc]
+  rw [reassoc_of% hG, homologyFunctorFactors_hom_naturality_assoc, reassoc_of% hτ, hn]
+
+/-- The transformation of derived functors induced by `τ : F ⟶ G` is an isomorphism at `K` exactly
+when `τ` is an isomorphism at every homology object of `K`. -/
+lemma isIso_mapDerivedCategory_app_iff (τ : F ⟶ G) (K : DerivedCategory C₁) :
+    IsIso ((NatTrans.mapDerivedCategory τ).app K) ↔
+      ∀ n : ℤ, IsIso (τ.app ((homologyFunctor C₁ n).obj K)) := by
+  rw [DerivedCategory.isIso_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [← isIso_comp_right_iff _ ((G.mapDerivedCategoryCompHomologyFunctorIso n).hom.app K),
+    homologyFunctor_map_mapDerivedCategory_app, isIso_comp_left_iff]
+
+/-- The transformation of derived functors induced by `τ : F ⟶ G` is an isomorphism at the object
+represented by a complex `L` exactly when the map of complexes `F(L) ⟶ G(L)` given by `τ` in each
+degree is a quasi-isomorphism. -/
+lemma isIso_mapDerivedCategory_app_Q_obj_iff (τ : F ⟶ G) (L : CochainComplex C₁ ℤ) :
+    IsIso ((NatTrans.mapDerivedCategory τ).app (Q.obj L)) ↔
+      QuasiIso ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app L) := by
+  rw [mapDerivedCategory_app_Q_obj, isIso_comp_left_iff, isIso_comp_right_iff,
+    isIso_Q_map_iff_quasiIso]
+
+end CategoryTheory.NatTrans
