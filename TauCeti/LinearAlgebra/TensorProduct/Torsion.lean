@@ -19,6 +19,7 @@ import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Torsion in tensor products
@@ -352,16 +353,6 @@ namespace IsBaseChange
 
 open Submodule TensorProduct
 
-/-- If `f : N → N'` exhibits `N'` as the base change of `N` to `T`, the equivalence `T ⊗[S] N ≃ N'`
-carries the extension of scalars of a submodule `p` to the `T`-span of the image of `p`. -/
-theorem map_equiv_baseChange {S T N N' : Type*} [CommSemiring S] [CommSemiring T] [Algebra S T]
-    [AddCommMonoid N] [Module S N] [AddCommMonoid N'] [Module S N'] [Module T N']
-    [IsScalarTower S T N'] {f : N →ₗ[S] N'} (hf : IsBaseChange T f) (p : Submodule S N) :
-    (p.baseChange T).map hf.equiv.toLinearMap = span T (f '' p) := by
-  rw [baseChange_eq_span, map_span, map_coe, ← Set.image_comp]
-  congr 1
-  exact Set.image_congr fun n _ ↦ by simp
-
 section Torsion
 
 variable {S T B B' N N' : Type*} [CommRing S] [CommRing T] [Algebra S T] [CommSemiring B]
@@ -395,7 +386,7 @@ private theorem restrictScalars_torsionBySet_map_aux (hf : IsBaseChange T f) {φ
     simp [← Submodule.torsionBySet_eq_torsionBySet_span]
   refine le_antisymm (fun x hx ↦ ?_) (span_le.mpr ?_)
   · obtain ⟨y, rfl⟩ := hf.equiv.surjective x
-    rw [← coe_restrictScalars S (torsionBySet B N _), ← map_equiv_baseChange hf, hinf]
+    rw [← coe_restrictScalars S (torsionBySet B N _), hf.span_image_eq_map_baseChange, hinf]
     refine mem_map_of_mem (H y fun b ↦ hf.equiv.injective ?_)
     rw [equiv_baseChange_lsmul hf hφ, map_zero]
     exact (mem_torsionBySet_iff _ _).mp hx

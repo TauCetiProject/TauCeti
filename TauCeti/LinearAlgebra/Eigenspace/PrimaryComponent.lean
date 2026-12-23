@@ -11,7 +11,9 @@ public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Ideal.IsAugmentation
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Generalized eigenspaces of a character of a commutative algebra
@@ -95,18 +97,12 @@ theorem restrictScalars_primaryComponent_aeval' (f : End R M) (μ : R) :
     ((Ideal.span {X - C μ}).primaryComponent (AEval' f)).restrictScalars R =
       (maxGenEigenspace f μ).map (AEval'.of f).toLinearMap := by
   rw [← algebraMap_eq, restrictScalars_primaryComponent_span_sub_algebraMap]
-  ext m
-  obtain ⟨m, rfl⟩ := (AEval'.of f).surjective m
-  have h (k : ℕ) : ((Algebra.lsmul R R (AEval' f) (X : R[X]) - μ • 1 : End R (AEval' f)) ^ k)
-        (AEval'.of f m) =
-      AEval'.of f (((f - μ • 1) ^ k) m) := by
-    induction k generalizing m with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ, pow_succ, mul_apply_eq_comp, mul_apply_eq_comp, ← ih]
-      simp [AEval'.X_smul_of]
-  simp only [mem_maxGenEigenspace, h, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply,
-    LinearEquiv.map_eq_zero_iff]
+  have h (m : M) : AEval'.of f (f m) =
+      Algebra.lsmul R R (AEval' f) (X : R[X]) (AEval'.of f m) := by
+    simp [AEval'.X_smul_of]
+  rw [maxGenEigenspace, maxGenEigenspace,
+    TauCeti.map_genEigenspace_eq_of_intertwine (AEval'.of f).injective h, LinearEquiv.range,
+    top_inf_eq]
 
 end Module.End
 
@@ -369,7 +365,8 @@ private theorem map_cancelBaseChange_baseChange (p : Submodule S (S ⊗[R] M)) :
       Submodule.span T
         (AlgebraTensorModule.map (Algebra.linearMap S T) (LinearMap.id (R := R) (M := M)) ''
           p) := by
-  rw [← (isBaseChange_tensorProduct_map T (IsBaseChange.linearMap S T)).map_equiv_baseChange]
+  rw [(isBaseChange_tensorProduct_map T
+    (IsBaseChange.linearMap S T)).span_image_eq_map_baseChange]
   congr 1
   ext
   simp
