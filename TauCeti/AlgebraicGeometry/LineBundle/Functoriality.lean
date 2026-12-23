@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.CategoryTheory.Monoidal.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
@@ -71,7 +72,10 @@ These comparisons are coherent (`InvertibleSheaf.pullbackComp_assoc`,
 coherence of module pullback). `InvertibleSheaf.pullbackCompIsoOfEq` is the composition comparison
 along a commutative triangle `f ≫ g = h`, for which coherence needs no transport along equalities of
 morphisms. The comparison `InvertibleSheaf.pullbackTrivialIso : f^* 𝒪_Y ≅ 𝒪_X` is compatible with
-identities and composites.
+identities and composites. Via that comparison,
+`InvertibleSheaf.trivialHomEquivSections_pullback_comp` identifies the map from the
+trivial line obtained by pullback and postcomposition with the corresponding operation
+on global sections.
 -/
 
 public section
@@ -639,6 +643,31 @@ theorem pullbackTrivialIso_hom_hom (f : X ⟶ Y) :
     pullback_η_hom, trivialIsoTensorUnit_inv_hom, eqToHom_trans_assoc]
   -- The unit of `InvertibleSheaf Y` has underlying module `𝟙_ Y.Modules`.
   congr 2
+
+/-- A morphism from the trivial line represents the pulled-back global section after transport
+by the pullback trivialization. Postcomposition acts on the section by the same morphism. -/
+theorem trivialHomEquivSections_pullback_comp (f : X ⟶ Y)
+    {L : InvertibleSheaf Y} (m : trivial Y ⟶ L)
+    {K : InvertibleSheaf X} (φ : (pullback f).obj L ⟶ K) :
+    trivialHomEquivSections K ((pullbackTrivialIso f).inv ≫ (pullback f).map m ≫ φ) =
+      (eqToHom (pullback_obj_obj f L).symm ≫ φ.hom).app ⊤
+        (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (trivialHomEquivSections L m)) := by
+  have h : (pullbackTrivialIso f).inv.hom =
+      (pullbackTrivialObjIso f).inv ≫ eqToHom (pullback_obj_obj f (trivial Y)).symm := by
+    rw [← cancel_mono (pullbackTrivialIso f).hom.hom, ← ObjectProperty.FullSubcategory.comp_hom,
+      Iso.inv_hom_id, ObjectProperty.FullSubcategory.id_hom, pullbackTrivialIso_hom_hom]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id]
+  -- Both section APIs evaluate over the top open; one presents it as the preimage of top.
+  erw [Scheme.Hom.pullbackSectionsLE_top,
+    Scheme.Modules.app_pullbackSections_eq_unitHomEquivTop_comp]
+  rw [trivialHomEquivSections_apply L, Equiv.symm_apply_apply, trivialHomEquivSections_apply K]
+  apply congrArg K.obj.unitHomEquivTop
+  simp only [ObjectProperty.FullSubcategory.comp_hom, h, pullbackTrivialObjIso_def, pullback_map,
+    Iso.trans_inv, Functor.mapIso_inv, Iso.symm_inv, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  -- The structure sheaf is the tensor unit in the equivalent module presentation.
+  erw [Iso.inv_hom_id_assoc, Functor.map_comp]
+  exact congrArg ((Scheme.Modules.pullbackObjUnitIso f).inv ≫ ·) (Category.assoc _ _ _).symm
 
 /-- Along the identity, `pullbackTrivialIso` is the identity comparison `pullbackId`. -/
 @[simp]
