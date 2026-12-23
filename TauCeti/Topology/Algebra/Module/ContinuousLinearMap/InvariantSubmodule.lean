@@ -38,8 +38,10 @@ theorem eq_zero_or_eq_one_of_forall_commute {ι R M : Type*} [Ring R] [Topologic
   refine (hT p.ker (isClosed_ker p) fun i => ?_).symm.imp (fun h => ?_) fun h => ?_
   · exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
       ((commute_iff hp).1 (hcomm i).symm).2
-  · exact coe_injective (LinearMap.ker_eq_top.1 h)
+  · exact coe_inj.1 ((LinearMap.ker_eq_top.1 h).trans toLinearMap_zero.symm)
   · ext x
-    exact LinearMap.ker_eq_bot.1 h (DFunLike.congr_fun hp.eq x)
+    have hpx : p (p x) = p x := by rw [← mul_apply_eq_comp, hp.eq]
+    rw [one_apply_eq_self]
+    exact LinearMap.ker_eq_bot.1 h hpx
 
 end ContinuousLinearMap.IsIdempotentElem
