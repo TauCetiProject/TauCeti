@@ -8,7 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 
-import TauCeti.Analysis.Asymptotics.Sum.Rpow
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Topology.Algebra.InfiniteSum.Order
 
 /-!
@@ -112,6 +113,7 @@ theorem tsum_rpow_compl_le (c : ι → ℝ) (hc : ∀ i, 0 ≤ c i) {p q : ℝ}
           Real.div_rpow hS hn.le, ← hSexp, Real.rpow_neg hn.le]
         ring
 
+open MeasureTheory in
 /-- Let `u` be a nonnegative family on a finite set `Λ` that satisfies the weak `ℓ^q` bound
 `t (#S)^(1/q) ≤ B` whenever `u` is at least `t` on `S ⊆ Λ`. Then, for `0 ≤ p < q`, the sum of the
 `p`-th powers of `u` over `Λ` is at most `B^p (#Λ)^(1 - p/q) / (1 - p/q)`. -/
@@ -122,30 +124,38 @@ theorem sum_rpow_le_of_forall_mul_card_rpow_le {u : ι → ℝ} {Λ : Finset ι}
   classical
   have hq : 0 < q := hp.trans_lt hpq
   have hB : 0 ≤ B := by simpa using h ∅ (Finset.empty_subset Λ) 0 (by simp)
-  -- Add the terms in decreasing order: the `k`-th one is at most `B k^(-1/q)`.
-  have key : ∀ S ⊆ Λ, ∑ i ∈ S, u i ^ p ≤
-      B ^ p * ∑ k ∈ Finset.range S.card, ((k : ℝ) + 1) ^ (-(p / q)) := by
-    intro S
-    induction S using Finset.induction_on_min_value u with
-    | empty => simp
-    | insert i S hi hmin ih =>
-      intro hS
-      have hui : 0 ≤ u i := hu i (hS (Finset.mem_insert_self i S))
-      have hiB : u i * ((S.card : ℝ) + 1) ^ (1 / q) ≤ B := by
-        simpa [Finset.card_insert_of_notMem hi] using
-          h _ hS (u i) ((Finset.forall_mem_insert _ _ _).2 ⟨le_rfl, hmin⟩)
-      have hterm : u i ^ p ≤ B ^ p * ((S.card : ℝ) + 1) ^ (-(p / q)) := by
-        rw [Real.rpow_neg (by positivity), ← div_eq_mul_inv, le_div_iff₀ (by positivity),
-          div_eq_mul_one_div, mul_comm p, Real.rpow_mul (by positivity),
-          ← Real.mul_rpow hui (by positivity)]
-        gcongr
-      rw [Finset.sum_insert hi, Finset.card_insert_of_notMem hi, Finset.sum_range_succ, mul_add,
-        add_comm]
-      exact add_le_add (ih ((Finset.subset_insert i S).trans hS)) hterm
-  have hθ : p / q < 1 := (div_lt_one hq).2 hpq
-  refine (key Λ subset_rfl).trans ?_
-  gcongr
-  simpa only [neg_add_eq_sub] using
-    sum_range_add_one_rpow_le (neg_lt_neg hθ) (neg_nonpos.2 (by positivity)) Λ.card
+  let _ : MeasurableSpace ι := ⊤
+  let _ : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  have hθ : 0 < 1 - p / q := sub_pos.2 ((div_lt_one hq).2 hpq)
+  have key := lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow
+    (Measure.count.restrict (Λ : Set ι)) (u := fun i ↦ ENNReal.ofReal (u i))
+    hp hpq (W := ENNReal.ofReal (B ^ q)) (by
+      intro t ht
+      let S := Λ.filter fun i ↦ t < u i
+      have hS : {i | ENNReal.ofReal t < ENNReal.ofReal (u i)} ∩ (Λ : Set ι) = ↑S := by
+        ext i
+        simp [S, ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht.le, and_comm]
+      rw [Measure.restrict_apply' Λ.measurableSet, hS, Measure.count_apply_finset,
+        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_natCast]
+      apply ENNReal.ofReal_le_ofReal
+      rw [Real.rpow_neg ht.le, ← div_eq_inv_mul, le_div_iff₀' (by positivity),
+        ← Real.rpow_inv_rpow (Nat.cast_nonneg (α := ℝ) S.card) hq.ne',
+        ← Real.mul_rpow ht.le (by positivity)]
+      exact Real.rpow_le_rpow (by positivity)
+        (by simpa only [one_div] using h S (Finset.filter_subset _ _) t <|
+              fun i hi ↦ (Finset.mem_filter.1 hi).2.le) hq.le)
+  rw [lintegral_finset, Measure.restrict_apply_univ, Measure.count_apply_finset] at key
+  simp only [Measure.count_singleton, mul_one] at key
+  refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp ?_
+  rw [ENNReal.ofReal_sum_of_nonneg fun i hi ↦ Real.rpow_nonneg (hu i hi) p]
+  refine le_trans (Finset.sum_le_sum fun i hi ↦
+    (ENNReal.ofReal_rpow_of_nonneg (hu i hi) hp).ge) (key.trans_eq ?_)
+  rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (div_nonneg hp hq.le),
+    ← Real.rpow_mul hB, mul_div_cancel₀ _ hq.ne', ← ENNReal.ofReal_natCast,
+    ENNReal.ofReal_rpow_of_nonneg (by positivity) hθ.le,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [show 1 - p / q = (q - p) / q by field_simp, div_div_eq_mul_div]
+  ring
 
 end TauCeti

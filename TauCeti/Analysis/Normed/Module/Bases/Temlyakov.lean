@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 import Mathlib.Analysis.InnerProductSpace.Subspace
+import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Analysis.MeanInequalities
 
 /-!
 # Temlyakov's property
@@ -18,9 +20,10 @@ at least a positive constant times `M (#Λ)^(1/p)` when `M ≤ ‖a i‖` for `i
 `ℓ^p` and, with `p = 2`, the orthonormal families have it, with both constants equal to `1`. The
 property was found for wavelet bases of `L^p`, `1 < p < ∞`, normalized in `L^p`.
 
-The property controls only sums whose coefficients are of comparable size. Splitting the
-coefficients into dyadic levels, it also bounds every finite sum by its supremum norm and its
-`ℓ^τ` quasi-norm for any `0 < τ < p` (`TauCeti.IsTemlyakov.exists_norm_sum_le`).
+The two bounds give matching estimates when the coefficient norms are comparable.
+Splitting the coefficients into dyadic levels, the upper bound alone controls every finite sum
+in terms of the supremum norm of the coefficients and their
+`ℓ^τ` quasi-norm for any `0 < τ < p` (`TauCeti.HasUpperTemlyakovBound.exists_norm_sum_le`).
 
 ## Main definitions
 
@@ -30,8 +33,8 @@ coefficients into dyadic levels, it also bounds every finite sum by its supremum
 
 * `TauCeti.IsTemlyakov.ne_zero`: the exponent is nonzero.
 * `TauCeti.IsTemlyakov.exists_pos`: both constants can be taken positive.
-* `TauCeti.IsTemlyakov.exists_norm_sum_le`: for `0 ≤ τ < p`, the norm of a finite sum whose
-  coefficients are at most `t` is at most `K t^(1 - τ/p) (∑ ‖a i‖^τ)^(1/p)`.
+* `TauCeti.HasUpperTemlyakovBound.exists_norm_sum_le`: for `0 ≤ τ < p`, a finite sum with
+  coefficient norms at most `t` is at most `K t^(1 - τ/p) (∑ ‖a i‖^τ)^(1/p)`.
 * `TauCeti.isTemlyakov_of_le_of_le`: a family whose finite sums have norm equivalent to the `ℓ^p`
   norm of the coefficients has the property.
 * `lp.isTemlyakov_single`, `Orthonormal.isTemlyakov`: the unit vectors of `ℓ^p` and orthonormal
@@ -95,6 +98,40 @@ theorem IsTemlyakov.exists_pos (hT : IsTemlyakov 𝕜 e p) :
     gcongr
     exact le_max_left _ _
 
+variable (𝕜) in
+/-- The upper estimate in Temlyakov's property, with a positive constant. -/
+def HasUpperTemlyakovBound (e : ι → E) (p : ℝ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ (Λ : Finset ι) (a : ι → 𝕜) (M : ℝ),
+    (∀ i ∈ Λ, ‖a i‖ ≤ M) → ‖∑ i ∈ Λ, a i • e i‖ ≤ C * M * (#Λ : ℝ) ^ (1 / p)
+
+/-- The defining upper Temlyakov estimate. -/
+theorem hasUpperTemlyakovBound_iff :
+    HasUpperTemlyakovBound 𝕜 e p ↔ ∃ C : ℝ, 0 < C ∧ ∀ (Λ : Finset ι) (a : ι → 𝕜) (M : ℝ),
+      (∀ i ∈ Λ, ‖a i‖ ≤ M) → ‖∑ i ∈ Λ, a i • e i‖ ≤ C * M * (#Λ : ℝ) ^ (1 / p) :=
+  Iff.rfl
+
+variable (𝕜) in
+/-- The lower estimate in Temlyakov's property, with a positive constant. -/
+def HasLowerTemlyakovBound (e : ι → E) (p : ℝ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ (Λ : Finset ι) (a : ι → 𝕜) (M : ℝ),
+    (∀ i ∈ Λ, M ≤ ‖a i‖) → C * M * (#Λ : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ Λ, a i • e i‖
+
+/-- The defining lower Temlyakov estimate. -/
+theorem hasLowerTemlyakovBound_iff :
+    HasLowerTemlyakovBound 𝕜 e p ↔ ∃ C : ℝ, 0 < C ∧ ∀ (Λ : Finset ι) (a : ι → 𝕜) (M : ℝ),
+      (∀ i ∈ Λ, M ≤ ‖a i‖) → C * M * (#Λ : ℝ) ^ (1 / p) ≤ ‖∑ i ∈ Λ, a i • e i‖ :=
+  Iff.rfl
+
+/-- Temlyakov's property supplies the upper estimate used in Jackson's inequality. -/
+theorem IsTemlyakov.upper (hT : IsTemlyakov 𝕜 e p) : HasUpperTemlyakovBound 𝕜 e p := by
+  obtain ⟨_, C, _, hC, h⟩ := hT.exists_pos
+  exact ⟨C, hC, fun Λ a M ↦ (h Λ a M).1⟩
+
+/-- Temlyakov's property supplies the lower estimate used in Bernstein's inequality. -/
+theorem IsTemlyakov.lower (hT : IsTemlyakov 𝕜 e p) : HasLowerTemlyakovBound 𝕜 e p := by
+  obtain ⟨C, _, hC, h⟩ := isTemlyakov_iff.1 hT
+  exact ⟨C, hC, fun Λ a M ↦ (h Λ a M).2⟩
+
 /-- The bound of one dyadic level: if `m / 2 ≤ ‖a i‖ ≤ m` on `Λ`, the upper Temlyakov bound
 becomes a bound by the `τ`-th powers of the coefficients. -/
 private theorem mul_card_rpow_le_of_half_le {C m : ℝ} (hC : 0 ≤ C) (hm : 0 ≤ m) (hτ : 0 ≤ τ)
@@ -105,12 +142,9 @@ private theorem mul_card_rpow_le_of_half_le {C m : ℝ} (hC : 0 ≤ C) (hm : 0 �
   obtain rfl | hm := hm.eq_or_lt
   · rw [mul_zero, zero_mul]
     positivity
-  have hcard : (m / 2) ^ (τ / p) * (#Λ : ℝ) ^ (1 / p) ≤ (∑ i ∈ Λ, ‖a i‖ ^ τ) ^ (1 / p) := by
-    rw [div_eq_mul_one_div τ p, Real.rpow_mul (by positivity),
-      ← Real.mul_rpow (by positivity) (by positivity)]
-    gcongr
-    rw [mul_comm, ← nsmul_eq_mul]
-    exact card_nsmul_le_sum _ _ _ fun i hi ↦ by gcongr; exact ha i hi
+  have hcard := mul_card_rpow_le_sum_rpow (by positivity : 0 ≤ m / 2) hτ
+    (by positivity : 0 ≤ 1 / p) ha
+  rw [← div_eq_mul_one_div] at hcard
   calc C * m * (#Λ : ℝ) ^ (1 / p)
       = C * 2 ^ (τ / p) * m ^ (1 - τ / p) * ((m / 2) ^ (τ / p) * (#Λ : ℝ) ^ (1 / p)) := by
         have h2 : (2 : ℝ) ^ (τ / p) ≠ 0 := by positivity
@@ -119,59 +153,52 @@ private theorem mul_card_rpow_le_of_half_le {C m : ℝ} (hC : 0 ≤ C) (hm : 0 �
         field_simp
     _ ≤ _ := by gcongr
 
-/-- Every `x ∈ (0, t]` lies in a dyadic level `[2^(-j-1) t, 2^(-j) t]`. -/
-private theorem exists_half_le_and_le {x t : ℝ} (hx : 0 < x) (hxt : x ≤ t) :
-    ∃ j : ℕ, t * (1 / 2) ^ j / 2 ≤ x ∧ x ≤ t * (1 / 2) ^ j := by
-  have ht : 0 < t := hx.trans_le hxt
-  obtain ⟨j, hj, hj'⟩ := exists_nat_pow_near_of_lt_one (div_pos hx ht) ((div_le_one ht).2 hxt)
-    one_half_pos one_half_lt_one
-  rw [lt_div_iff₀' ht, pow_succ] at hj
-  exact ⟨j, by linarith, (div_le_iff₀' ht).1 hj'⟩
-
-/-- For a family with Temlyakov's property, the coefficients of norm zero can be discarded. -/
-private theorem IsTemlyakov.norm_sum_le_norm_sum_filter (hT : IsTemlyakov 𝕜 e p) (Λ : Finset ι)
+/-- For a family with the upper Temlyakov bound, the coefficients of norm zero can be discarded. -/
+private theorem HasUpperTemlyakovBound.norm_sum_le_norm_sum_filter
+    (hT : HasUpperTemlyakovBound 𝕜 e p) (Λ : Finset ι)
     (a : ι → 𝕜) : ‖∑ i ∈ Λ, a i • e i‖ ≤ ‖∑ i ∈ Λ with ‖a i‖ ≠ 0, a i • e i‖ := by
-  obtain ⟨_, C, _, h⟩ := isTemlyakov_iff.1 hT
+  obtain ⟨C, _, h⟩ := hT
   have h₀ : ‖∑ i ∈ Λ with ¬‖a i‖ ≠ 0, a i • e i‖ ≤ 0 := by
-    simpa using (h (Λ.filter (¬‖a ·‖ ≠ 0)) a 0).1 fun i hi ↦ (not_not.1 (mem_filter.1 hi).2).le
+    simpa using (h (Λ.filter (¬‖a ·‖ ≠ 0)) a 0) fun i hi ↦ (not_not.1 (mem_filter.1 hi).2).le
   rw [← sum_filter_add_sum_filter_not Λ (‖a ·‖ ≠ 0)]
   exact (norm_add_le _ _).trans (add_le_of_nonpos_right h₀)
 
-/-- A finite sum over a family with Temlyakov's property of exponent `p` whose coefficients are
+/-- A finite sum over a family with the upper Temlyakov bound of exponent `p` whose coefficients are
 bounded by `t` is bounded, for each `0 ≤ τ < p`, by a constant times
 `t^(1 - τ/p) (∑ ‖a i‖^τ)^(1/p)`. -/
-theorem IsTemlyakov.exists_norm_sum_le (hT : IsTemlyakov 𝕜 e p) (hτ : 0 ≤ τ) (hτp : τ < p) :
+theorem HasUpperTemlyakovBound.exists_norm_sum_le
+    (hT : HasUpperTemlyakovBound 𝕜 e p) (hτ : 0 ≤ τ) (hτp : τ < p) :
     ∃ K : ℝ, 0 < K ∧ ∀ (Λ : Finset ι) (a : ι → 𝕜) (t : ℝ), (∀ i ∈ Λ, ‖a i‖ ≤ t) →
       ‖∑ i ∈ Λ, a i • e i‖ ≤ K * t ^ (1 - τ / p) * (∑ i ∈ Λ, ‖a i‖ ^ τ) ^ (1 / p) := by
-  classical
-  obtain ⟨_, C, _, hC, h⟩ := hT.exists_pos
+  have ⟨C, hC, h⟩ := hT
   have hp : 0 < p := hτ.trans_lt hτp
-  have hθ : 0 < 1 - τ / p := by rw [sub_pos, div_lt_one hp]; exact hτp
+  have hθ : 0 < 1 - τ / p := sub_pos.2 ((div_lt_one hp).2 hτp)
   set r : ℝ := (1 / 2) ^ (1 - τ / p)
-  have hr₀ : 0 < r := by positivity
   have hr₁ : r < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) hθ
   have : 0 < (1 - r)⁻¹ := inv_pos.2 (sub_pos.2 hr₁)
   refine ⟨C * 2 ^ (τ / p) * (1 - r)⁻¹, by positivity, fun Λ a t ht ↦ ?_⟩
   obtain rfl | ⟨i₀, hi₀⟩ := Λ.eq_empty_or_nonempty
   · simp [Real.zero_rpow, hp.ne']
   have ht₀ : 0 ≤ t := (norm_nonneg _).trans (ht i₀ hi₀)
-  -- Discard the vanishing coefficients; the others lie in the levels `[2^(-j-1) t, 2^(-j) t]`.
   set S := ∑ i ∈ Λ, ‖a i‖ ^ τ
   have hS : 0 ≤ S := sum_nonneg fun _ _ ↦ by positivity
   set A := Λ.filter (‖a ·‖ ≠ 0)
-  choose! J hJ using fun i (hi : i ∈ A) ↦
-    exists_half_le_and_le ((norm_nonneg _).lt_of_ne' (mem_filter.1 hi).2) (ht i (mem_filter.1 hi).1)
+  have cover : Set.Ioc 0 t = ⋃ j : ℕ, Set.Ioc (t * (1 / 2) ^ j / 2) (t * (1 / 2) ^ j) := by
+    simpa only [one_div_pow, mul_one_div, div_div, pow_succ] using
+      (iUnion_Ioc_div_pow_succ_div_pow one_lt_two t).symm
+  choose! J hJ using fun i (hi : i ∈ A) ↦ Set.mem_iUnion.mp (cover ▸
+    (show ‖a i‖ ∈ Set.Ioc 0 t from
+      ⟨(norm_nonneg _).lt_of_ne' (mem_filter.1 hi).2, ht i (mem_filter.1 hi).1⟩))
   have hblock : ∀ j ∈ A.image J, ‖∑ i ∈ A with J i = j, a i • e i‖ ≤
-      C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * r ^ j := by
-    intro j _
-    have hJ' : ∀ k ∈ A.filter (J · = j), t * (1 / 2) ^ j / 2 ≤ ‖a k‖ ∧ ‖a k‖ ≤ t * (1 / 2) ^ j :=
+      C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * r ^ j := fun j _ ↦ by
+    have hJ' : ∀ k ∈ A.filter (J · = j), t * (1 / 2) ^ j / 2 < ‖a k‖ ∧ ‖a k‖ ≤ t * (1 / 2) ^ j :=
       fun k hk ↦ (mem_filter.1 hk).2 ▸ hJ k (mem_filter.1 hk).1
     calc ‖∑ i ∈ A with J i = j, a i • e i‖
         ≤ C * (t * (1 / 2) ^ j) * (#(A.filter (J · = j)) : ℝ) ^ (1 / p) :=
-          (h _ a _).1 fun k hk ↦ (hJ' k hk).2
+          h _ a _ fun k hk ↦ (hJ' k hk).2
       _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) *
             (∑ k ∈ A with J k = j, ‖a k‖ ^ τ) ^ (1 / p) :=
-          mul_card_rpow_le_of_half_le hC.le (by positivity) hτ hp.le fun k hk ↦ (hJ' k hk).1
+          mul_card_rpow_le_of_half_le hC.le (by positivity) hτ hp.le fun k hk ↦ (hJ' k hk).1.le
       _ ≤ C * 2 ^ (τ / p) * (t * (1 / 2) ^ j) ^ (1 - τ / p) * S ^ (1 / p) := by
           gcongr
           · exact sum_nonneg fun _ _ ↦ by positivity
@@ -187,9 +214,10 @@ theorem IsTemlyakov.exists_norm_sum_le (hT : IsTemlyakov 𝕜 e p) (hτ : 0 ≤ 
     _ ≤ ∑ j ∈ A.image J, C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * r ^ j :=
         norm_sum_le_of_le _ hblock
     _ ≤ C * 2 ^ (τ / p) * t ^ (1 - τ / p) * S ^ (1 / p) * (1 - r)⁻¹ := by
-        rw [← mul_sum, ← tsum_geometric_of_lt_one hr₀.le hr₁]
+        rw [← mul_sum, ← tsum_geometric_of_lt_one (by positivity) hr₁]
         gcongr
-        exact (summable_geometric_of_lt_one hr₀.le hr₁).sum_le_tsum _ fun _ _ ↦ by positivity
+        exact (summable_geometric_of_lt_one (by positivity) hr₁).sum_le_tsum _ (fun i _ ↦
+          pow_nonneg (by positivity) i)
     _ = C * 2 ^ (τ / p) * (1 - r)⁻¹ * t ^ (1 - τ / p) * S ^ (1 / p) := by ring
 
 /-- A family whose finite sums have norm equivalent to the `ℓ^p` norm of the coefficients has

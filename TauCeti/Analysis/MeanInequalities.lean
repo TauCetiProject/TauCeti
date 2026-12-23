@@ -488,6 +488,16 @@ end ENNReal
 
 namespace TauCeti
 
+/-- A uniform lower bound on a finite family gives a lower bound on its power sum
+raised to any nonnegative power. -/
+theorem mul_card_rpow_le_sum_rpow {ι : Type*} {s : Finset ι} {u : ι → ℝ} {m p q : ℝ}
+    (hm : 0 ≤ m) (hp : 0 ≤ p) (hq : 0 ≤ q) (hu : ∀ i ∈ s, m ≤ u i) :
+    m ^ (p * q) * (s.card : ℝ) ^ q ≤ (∑ i ∈ s, u i ^ p) ^ q := by
+  rw [Real.rpow_mul hm, ← Real.mul_rpow (by positivity) (by positivity)]
+  gcongr
+  rw [mul_comm, ← nsmul_eq_mul]
+  exact Finset.card_nsmul_le_sum _ _ _ fun i hi ↦ Real.rpow_le_rpow hm (hu i hi) hp
+
 open scoped ENNReal
 
 open ENNReal

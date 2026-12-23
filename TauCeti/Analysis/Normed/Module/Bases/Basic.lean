@@ -140,6 +140,13 @@ theorem coord_sum (a : β → 𝕜) {i : β} {s : Finset β} (hi : i ∈ s) :
   classical
   simp [map_sum, b.ortho, Pi.single_apply, hi]
 
+/-- A coordinate outside the support of a finite basis sum vanishes. -/
+@[simp 1100]
+theorem coord_sum_of_notMem (a : β → 𝕜) {i : β} {s : Finset β} (hi : i ∉ s) :
+    b.coord i (∑ j ∈ s, a j • b j) = 0 := by
+  classical
+  simp [map_sum, b.ortho, Pi.single_apply, hi]
+
 /-- Precomposition with a finite projection is a finite linear combination of coordinates. -/
 theorem comp_proj_eq_sum (f : StrongDual 𝕜 X) (A : Finset β) :
     f.comp (b.proj A) = ∑ i ∈ A, f (b i) • b.coord i := by

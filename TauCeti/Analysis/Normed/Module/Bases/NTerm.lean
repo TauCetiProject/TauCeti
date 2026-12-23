@@ -101,6 +101,17 @@ theorem smul_mem_nTermSet (c : 𝕜) (hg : g ∈ nTermSet 𝕜 e N) : c • g �
   obtain ⟨Λ, hΛ, a, rfl⟩ := mem_nTermSet_iff.1 hg
   simpa only [smul_sum, smul_smul] using sum_smul_mem_nTermSet hΛ fun i ↦ c * a i
 
+/-- Adding approximants adds their term budgets, even when their supports overlap. -/
+theorem add_mem_nTermSet {M : ℕ} {f : E} (hf : f ∈ nTermSet 𝕜 e M)
+    (hg : g ∈ nTermSet 𝕜 e N) : f + g ∈ nTermSet 𝕜 e (M + N) := by
+  classical
+  obtain ⟨s, hs, a, rfl⟩ := mem_nTermSet_iff.1 hf
+  obtain ⟨t, ht, b, rfl⟩ := mem_nTermSet_iff.1 hg
+  refine mem_nTermSet_iff.2 ⟨s ∪ t, (card_union_le _ _).trans (Nat.add_le_add hs ht),
+    fun i ↦ (if i ∈ s then a i else 0) + (if i ∈ t then b i else 0), ?_⟩
+  simp only [add_smul, ite_smul, zero_smul, sum_add_distrib, ← sum_filter]
+  rw [filter_mem_eq_inter, filter_mem_eq_inter, union_inter_cancel_left, union_inter_cancel_right]
+
 end NTermSet
 
 section NTermError
@@ -126,6 +137,16 @@ theorem nTermError_nonneg : 0 ≤ nTermError 𝕜 e N f :=
 `N` terms. -/
 theorem nTermError_le_norm_sub (hg : g ∈ nTermSet 𝕜 e N) : nTermError 𝕜 e N f ≤ ‖f - g‖ :=
   (infDist_le_dist_of_mem hg).trans_eq (dist_eq_norm f g)
+
+/-- A lower bound for every approximation error bounds the best error from below. -/
+theorem le_nTermError_iff {r : ℝ} :
+    r ≤ nTermError 𝕜 e N f ↔ ∀ g ∈ nTermSet 𝕜 e N, r ≤ ‖f - g‖ := by
+  simp only [nTermError_def, le_infDist nTermSet_nonempty, dist_eq_norm]
+
+/-- The best error is strictly below a threshold exactly when some approximant achieves it. -/
+theorem nTermError_lt_iff {r : ℝ} :
+    nTermError 𝕜 e N f < r ↔ ∃ g ∈ nTermSet 𝕜 e N, ‖f - g‖ < r := by
+  simp only [nTermError_def, infDist_lt_iff nTermSet_nonempty, dist_eq_norm]
 
 /-- The error of best approximation by no terms is the norm. -/
 @[simp]
@@ -178,9 +199,8 @@ theorem coeffNorm_sum_smul (hτ : 0 ≤ τ) (Λ : Finset ι) (a : ι → 𝕜) :
   classical
   obtain rfl | hτ := hτ.eq_or_lt
   · simp [coeffNorm_def]
-  have hcoord (j : ι) : b.coord j (∑ i ∈ Λ, a i • b i) = if j ∈ Λ then a j else 0 := by
-    simp [b.ortho, Pi.single_apply]
-  rw [coeffNorm_def, tsum_eq_sum (s := Λ) fun i hi ↦ by simp [hcoord, hi, hτ]]
+  rw [coeffNorm_def, tsum_eq_sum (s := Λ) fun i hi ↦ by
+    simp [b.coord_sum_of_notMem a hi, hτ]]
   congr 1
   exact sum_congr rfl fun i hi ↦ by rw [b.coord_sum a hi]
 
@@ -190,6 +210,7 @@ theorem coeffNorm_zero (hτ : 0 < τ) : b.coeffNorm τ 0 = 0 := by
   simp [coeffNorm_def, hτ]
 
 /-- The `ℓ^τ` quasi-norm of the coefficients vanishes only at zero. -/
+@[simp]
 theorem coeffNorm_eq_zero_iff [L.NeBot] (hτ : 0 < τ) {f : E} : b.coeffNorm τ f = 0 ↔ f = 0 := by
   rw [← b.forall_coord_eq_zero_iff]
   simp [coeffNorm_def, hτ, hτ.not_gt, ENNReal.rpow_eq_zero_iff]
@@ -244,11 +265,12 @@ private theorem nTermError_le_of_sum_rpow_le [L.NeBot] {R t : ℝ} {N : ℕ} {f 
   rw [b.proj_apply, ← sum_sdiff hA, add_sub_cancel_right]
   exact hR _ _ (fun i hi ↦ not_lt.1 (mt hΛ.2 (mem_sdiff.1 hi).2)) (hf _)
 
-/-- **Jackson's inequality** for `N`-term approximation from a basis with Temlyakov's property of
+/-- **Jackson's inequality** for `N`-term approximation with the upper Temlyakov bound of
 exponent `p`: for `0 < τ < p` there is a constant `C` with
 `σ_N(f) ≤ C N^(-(1/τ - 1/p)) ‖f‖_{ℓ^τ}` for all `f` and `N`. The right-hand side may be infinite,
 and it is for `N = 0` and `f ≠ 0`. -/
-theorem nTermError_le_coeffNorm [L.NeBot] (hT : IsTemlyakov 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
+theorem nTermError_le_coeffNorm_of_upperTemlyakovBound
+    [L.NeBot] (hT : HasUpperTemlyakovBound 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (f : E) (N : ℕ), ENNReal.ofReal (nTermError 𝕜 b N f) ≤
       C * (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) * b.coeffNorm τ f := by
   obtain ⟨K, hK₀, hK⟩ := hT.exists_norm_sum_le hτ.le hτp
@@ -297,6 +319,15 @@ theorem nTermError_le_coeffNorm [L.NeBot] (hT : IsTemlyakov 𝕜 b p) (hτ : 0 <
     ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hf,
     ← ENNReal.ofReal_rpow_of_pos (by positivity), ENNReal.ofReal_natCast]
 
+/-- **Jackson's inequality** for `N`-term approximation from a basis with Temlyakov's property of
+exponent `p`: for `0 < τ < p` there is a constant `C` with
+`σ_N(f) ≤ C N^(-(1/τ - 1/p)) ‖f‖_{ℓ^τ}` for all `f` and `N`. The right-hand side may be infinite,
+and it is for `N = 0` and `f ≠ 0`. -/
+theorem nTermError_le_coeffNorm [L.NeBot] (hT : IsTemlyakov 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
+    ∃ C : ℝ≥0, ∀ (f : E) (N : ℕ), ENNReal.ofReal (nTermError 𝕜 b N f) ≤
+      C * (N : ℝ≥0∞) ^ (-(1 / τ - 1 / p)) * b.coeffNorm τ f :=
+  b.nTermError_le_coeffNorm_of_upperTemlyakovBound hT.upper hτ hτp
+
 end GeneralSchauderBasis
 
 namespace UnconditionalSchauderBasis
@@ -304,24 +335,25 @@ namespace UnconditionalSchauderBasis
 variable {ι 𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [CompleteSpace E] (b : UnconditionalSchauderBasis ι 𝕜 E) {p τ : ℝ}
 
-/-- For an unconditional basis with Temlyakov's property of exponent `p`, if the coefficients of
+/-- For an unconditional basis with the lower Temlyakov bound, if the coefficients of
 `f` have norm at least `t` on a finite set `S`, then `t (#S)^(1/p)` is at most a constant times
 `‖f‖`. For `0 < p` this is a weak `ℓ^p` bound on the coefficients of `f`. -/
-theorem exists_mul_card_rpow_le_norm (hT : IsTemlyakov 𝕜 b p) :
+theorem exists_mul_card_rpow_le_norm (hT : HasLowerTemlyakovBound 𝕜 b p) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : E) (S : Finset ι) (t : ℝ), (∀ i ∈ S, t ≤ ‖b.coord i f‖) →
       t * (#S : ℝ) ^ (1 / p) ≤ C * ‖f‖ := by
-  obtain ⟨C₁, _, hC₁, h⟩ := isTemlyakov_iff.1 hT
+  obtain ⟨C₁, hC₁, h⟩ := hasLowerTemlyakovBound_iff.1 hT
   refine ⟨b.nnNormProjBound / C₁, by positivity, fun f S t ht ↦ ?_⟩
   rw [div_mul_eq_mul_div, le_div_iff₀' hC₁, ← mul_assoc]
   calc C₁ * t * (#S : ℝ) ^ (1 / p) ≤ ‖b.proj S f‖ := by
-        simpa only [b.proj_apply] using (h S (fun i ↦ b.coord i f) t).2 ht
+        simpa only [b.proj_apply] using h S (fun i ↦ b.coord i f) t ht
     _ ≤ b.nnNormProjBound * ‖f‖ :=
         (b.proj S).le_of_opNorm_le (b.norm_proj_le_nnNormProjBound S) f
 
 /-- **Bernstein's inequality** for `N`-term approximation from an unconditional basis with
-Temlyakov's property of exponent `p`: for `0 < τ < p` there is a constant `C` with
+the lower Temlyakov bound of exponent `p`: for `0 < τ < p` there is a constant `C` with
 `‖g‖_{ℓ^τ} ≤ C N^(1/τ - 1/p) ‖g‖` for every combination `g` of at most `N` basis vectors. -/
-theorem coeffNorm_le_of_mem_nTermSet (hT : IsTemlyakov 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
+theorem coeffNorm_le_of_mem_nTermSet_of_lowerTemlyakovBound
+    (hT : HasLowerTemlyakovBound 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
     ∃ C : ℝ≥0, ∀ (N : ℕ), ∀ g ∈ nTermSet 𝕜 b N,
       b.coeffNorm τ g ≤ C * (N : ℝ≥0∞) ^ (1 / τ - 1 / p) * ‖g‖ₑ := by
   obtain ⟨C, hC, h⟩ := b.exists_mul_card_rpow_le_norm hT
@@ -361,5 +393,13 @@ theorem coeffNorm_le_of_mem_nTermSet (hT : IsTemlyakov 𝕜 b p) (hτ : 0 < τ) 
   rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hD, ofReal_norm,
     ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hα.le, ENNReal.ofReal_natCast,
     ENNReal.ofNNReal_toNNReal]
+
+/-- **Bernstein's inequality** for `N`-term approximation from an unconditional basis with
+Temlyakov's property of exponent `p`: for `0 < τ < p` there is a constant `C` with
+`‖g‖_{ℓ^τ} ≤ C N^(1/τ - 1/p) ‖g‖` for every combination `g` of at most `N` basis vectors. -/
+theorem coeffNorm_le_of_mem_nTermSet (hT : IsTemlyakov 𝕜 b p) (hτ : 0 < τ) (hτp : τ < p) :
+    ∃ C : ℝ≥0, ∀ (N : ℕ), ∀ g ∈ nTermSet 𝕜 b N,
+      b.coeffNorm τ g ≤ C * (N : ℝ≥0∞) ^ (1 / τ - 1 / p) * ‖g‖ₑ :=
+  b.coeffNorm_le_of_mem_nTermSet_of_lowerTemlyakovBound hT.lower hτ hτp
 
 end UnconditionalSchauderBasis
