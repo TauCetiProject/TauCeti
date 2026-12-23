@@ -28,18 +28,8 @@ the box, the machine `h'` trained without `t`, with the same weight per point, s
 `y_t ∑_{i ≠ t} αᵢ yᵢ K(x_t, xᵢ) ≤ y_t h'(x_t)`. So the number of points misclassified by the
 machine trained without them is at most a count read off a single dual maximizer.
 
-## Main definitions
-
-* `TauCeti.cObjective H C S`: the objective `‖h‖² / 2 + C ∑ᵢ max(0, 1 - yᵢ h(xᵢ))` with weight
-  `C` per sample point.
-
 ## Main results
 
-* `TauCeti.cObjective_sub_kernelDual`: the duality identity for `cObjective`.
-* `TauCeti.kernelDual_le_cObjective`: weak duality on the box `[0, C]ⁿ`.
-* `TauCeti.isMinOn_cObjective_iff`: at a maximizer `α` of the dual on the box, the minimizers of
-  `cObjective H C S` are exactly the kernel expansion `h_α`, whose objective value is the dual
-  value (`TauCeti.cObjective_kernelExpansion`).
 * `TauCeti.kernelDual_insertNth`: the dual objective of a sample of size `m + 1`, split at the
   point `t` into the dual objective of the sample without `t` and a quadratic in `α_t`.
 * `TauCeti.labelSign_mul_sum_le_loo`: the Jaakkola–Haussler leave-one-out inequality.
@@ -64,124 +54,7 @@ namespace TauCeti
 
 variable {X H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-section Objective
-
-variable [RKHS ℝ H X ℝ] [Fintype ι]
-
-variable (H) in
-/-- The objective `‖h‖² / 2 + C ∑ᵢ max(0, 1 - yᵢ h(xᵢ))` of the support vector machine with weight
-`C` per sample point. -/
-noncomputable def cObjective (C : ℝ) (S : ι → X × Bool) (h : H) : ℝ :=
-  ‖h‖ ^ 2 / 2 + C * ∑ i, max 0 (1 - labelSign (S i).2 * h (S i).1)
-
-/-- Unfolding the objective with weight `C` per sample point. -/
-theorem cObjective_def (C : ℝ) (S : ι → X × Bool) (h : H) :
-    cObjective H C S h = ‖h‖ ^ 2 / 2 + C * ∑ i, max 0 (1 - labelSign (S i).2 * h (S i).1) :=
-  (rfl)
-
-/-- For `λ ≠ 0`, the objective with weight `(2λn)⁻¹` per point on a sample of size `n` is the
-averaged objective `svmObjective H λ S` divided by `2λ`. -/
-theorem cObjective_inv_eq_svmObjective_div {lam : ℝ} (hlam : lam ≠ 0) (S : ι → X × Bool)
-    (h : H) :
-    cObjective H (2 * lam * Fintype.card ι)⁻¹ S h = svmObjective H lam S h / (2 * lam) := by
-  rw [cObjective_def, svmObjective_def]
-  rcases (Nat.cast_nonneg (α := ℝ) (Fintype.card ι)).eq_or_lt with hn | hn
-  · have : IsEmpty ι := Fintype.card_eq_zero_iff.1 (by exact_mod_cast hn.symm)
-    simp only [univ_eq_empty, sum_empty, mul_zero, zero_div, zero_add, add_zero]
-    field_simp
-  · field_simp
-    ring
-
-end Objective
-
 variable [CompleteSpace H] [RKHS ℝ H X ℝ]
-
-section Duality
-
-variable [Fintype ι] {C : ℝ}
-
-/-- **The duality identity** for the objective with weight `C` per point. For `h : H` and
-`α : ι → ℝ`, with the kernel expansion `h_α = kernelExpansion H S α`, margins `mᵢ = yᵢ h(xᵢ)` and
-slacks `ξᵢ = max(0, 1 - mᵢ)`, the gap between the objective and the dual objective is
-`‖h - h_α‖² / 2 + ∑ᵢ (αᵢ (mᵢ - 1 + ξᵢ) + (C - αᵢ) ξᵢ)`. -/
-theorem cObjective_sub_kernelDual (C : ℝ) (S : ι → X × Bool) (h : H) (α : ι → ℝ) :
-    cObjective H C S h - kernelDual H S α =
-      ‖h - kernelExpansion H S α‖ ^ 2 / 2 +
-        ∑ i, (α i * (labelSign (S i).2 * h (S i).1 - 1 +
-            max 0 (1 - labelSign (S i).2 * h (S i).1)) +
-          (C - α i) * max 0 (1 - labelSign (S i).2 * h (S i).1)) := by
-  have hs : ∑ i, (α i * (labelSign (S i).2 * h (S i).1 - 1 +
-        max 0 (1 - labelSign (S i).2 * h (S i).1)) +
-      (C - α i) * max 0 (1 - labelSign (S i).2 * h (S i).1)) =
-      ∑ i, α i * (labelSign (S i).2 * h (S i).1) - ∑ i, α i +
-        C * ∑ i, max 0 (1 - labelSign (S i).2 * h (S i).1) := by
-    rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [hs, norm_sub_sq_real, inner_kernelExpansion, kernelDual_eq_sum_sub_norm_sq, cObjective_def]
-  ring
-
-omit [CompleteSpace H] in
-/-- On the box `[0, C]ⁿ`, the terms of the duality identity beyond `‖h - h_α‖² / 2` are
-nonnegative. -/
-private theorem sum_cGap_nonneg (S : ι → X × Bool) (h : H) {α : ι → ℝ}
-    (hα : α ∈ Icc 0 fun _ ↦ C) :
-    0 ≤ ∑ i, (α i * (labelSign (S i).2 * h (S i).1 - 1 +
-            max 0 (1 - labelSign (S i).2 * h (S i).1)) +
-          (C - α i) * max 0 (1 - labelSign (S i).2 * h (S i).1)) := by
-  refine Finset.sum_nonneg fun i _ ↦ ?_
-  refine add_nonneg (mul_nonneg (hα.1 i) ?_)
-    (mul_nonneg (sub_nonneg.2 (hα.2 i)) (le_max_left _ _))
-  linarith [le_max_right 0 (1 - labelSign (S i).2 * h (S i).1)]
-
-/-- **Weak duality** for the objective with weight `C` per point: it is at least the dual
-objective at every point of the box `[0, C]ⁿ`. -/
-theorem kernelDual_le_cObjective (S : ι → X × Bool) (h : H) {α : ι → ℝ}
-    (hα : α ∈ Icc 0 fun _ ↦ C) :
-    kernelDual H S α ≤ cObjective H C S h := by
-  have := cObjective_sub_kernelDual C S h α
-  have := sum_cGap_nonneg S h hα
-  nlinarith [sq_nonneg ‖h - kernelExpansion H S α‖]
-
-/-- At a maximizer `α` of the dual objective on the box `[0, C]ⁿ`, the objective with weight `C`
-per point at the kernel expansion `h_α` equals the dual objective at `α`. -/
-theorem cObjective_kernelExpansion (S : ι → X × Bool) {α : ι → ℝ} (hα : α ∈ Icc 0 fun _ ↦ C)
-    (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α) :
-    cObjective H C S (kernelExpansion H S α) = kernelDual H S α := by
-  have hs := (isMaxOn_kernelDual_iff_of_mem_Icc S hα).1 hmax
-  have e := cObjective_sub_kernelDual C S (kernelExpansion H S α) α
-  rw [Finset.sum_eq_zero fun i _ ↦ ?_] at e
-  · simp only [sub_self, norm_zero] at e
-    linarith
-  -- Complementary slackness makes each term of the gap vanish.
-  have h1 : α i * (labelSign (S i).2 * kernelExpansion H S α (S i).1 - 1 +
-      max 0 (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1)) = 0 := by
-    rcases (hα.1 i).eq_or_lt with h0 | hpos
-    · simp [← h0]
-    · rw [max_eq_right (by linarith [(hs i).1 hpos])]
-      ring
-  have h2 : (C - α i) * max 0 (1 - labelSign (S i).2 * kernelExpansion H S α (S i).1) = 0 := by
-    rcases (hα.2 i).lt_or_eq with hlt | heq
-    · rw [max_eq_left (by linarith [(hs i).2 hlt]), mul_zero]
-    · rw [heq, sub_self, zero_mul]
-  rw [h1, h2, add_zero]
-
-/-- At a maximizer `α` of the dual objective on the box `[0, C]ⁿ`, the kernel expansion `h_α` is
-the unique minimizer of the objective with weight `C` per point. -/
-theorem isMinOn_cObjective_iff (S : ι → X × Bool) {α : ι → ℝ} (hα : α ∈ Icc 0 fun _ ↦ C)
-    (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ C) α) {h : H} :
-    IsMinOn (cObjective H C S) univ h ↔ h = kernelExpansion H S α := by
-  refine ⟨fun hh ↦ ?_, fun hh ↦ isMinOn_univ_iff.2 fun g ↦ ?_⟩
-  · have e := cObjective_sub_kernelDual C S h α
-    have g := sum_cGap_nonneg S h hα
-    have hle : cObjective H C S h ≤ cObjective H C S (kernelExpansion H S α) := hh (mem_univ _)
-    rw [cObjective_kernelExpansion S hα hmax] at hle
-    have hsq : ‖h - kernelExpansion H S α‖ ^ 2 ≤ 0 := by nlinarith
-    rw [← sub_eq_zero, ← norm_eq_zero]
-    exact (sq_nonpos_iff _).mp hsq
-  · rw [hh, cObjective_kernelExpansion S hα hmax]
-    exact kernelDual_le_cObjective S g hα
-
-end Duality
 
 section LeaveOneOut
 
