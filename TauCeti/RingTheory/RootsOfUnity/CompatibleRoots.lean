@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Data.Nat.ChineseRemainder
-import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.RingTheory.RootsOfUnity.Coprime
 
 /-!

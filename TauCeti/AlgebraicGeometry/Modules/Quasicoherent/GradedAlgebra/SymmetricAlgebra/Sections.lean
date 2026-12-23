@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Sections
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 -- Identify the homogeneous components and their multiplication in the comparison proofs.
 import all TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Basic
 import all TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Sections
@@ -31,7 +32,7 @@ multiplication, not just the underlying module. It is natural in `F` and compati
 restriction between affine opens. No finiteness, freeness or flatness is required.
 
 The construction combines `Scheme.Modules.symmetricPowerSectionsIso` with the internal
-grading of `TauCeti.SymmetricAlgebra.gradedAlgebra`.
+grading of `SymmetricAlgebra.gradedAlgebra`.
 
 Through this comparison, degree-one generation and finite-type generation over affine opens
 transfer from symmetric algebras of modules to `Sym F`: the graded symmetric algebra is generated
@@ -241,6 +242,38 @@ lemma gradedSymmetricAlgebraSectionsGradedHomInv_apply (hU : IsAffineOpen U)
     gradedSymmetricAlgebraSectionsGradedHomInv F hU x =
       (gradedSymmetricAlgebraSectionsEquiv F hU).symm x :=
   (rfl)
+
+/-- The inverse graded sections comparison is a left inverse to the forward comparison. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse (hU : IsAffineOpen U) :
+    Function.LeftInverse (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+      (gradedSymmetricAlgebraSectionsGradedHom F hU) := by
+  intro x
+  rw [gradedSymmetricAlgebraSectionsGradedHom_apply,
+    gradedSymmetricAlgebraSectionsGradedHomInv_apply, AlgEquiv.symm_apply_apply]
+
+/-- The inverse graded sections comparison is a right inverse to the forward comparison. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse (hU : IsAffineOpen U) :
+    Function.RightInverse (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+      (gradedSymmetricAlgebraSectionsGradedHom F hU) := by
+  intro x
+  rw [gradedSymmetricAlgebraSectionsGradedHom_apply F hU,
+    gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU, AlgEquiv.apply_symm_apply]
+
+/-- The inverse graded sections comparison is surjective. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_surjective (hU : IsAffineOpen U) :
+    Function.Surjective (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
+  (gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse F hU).surjective
+
+/-- The image of the source irrelevant ideal under the inverse graded sections comparison
+contains the target irrelevant ideal. -/
+theorem irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv (hU : IsAffineOpen U) :
+    HomogeneousIdeal.irrelevant (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U)
+      ((Scheme.Modules.sectionsFunctor U).obj F.obj)) ≤
+      (HomogeneousIdeal.irrelevant
+        (((gradedSymmetricAlgebra X).obj F).obj.gradedSectionsGrading U)).map
+          (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
+  HomogeneousIdeal.irrelevant_le_map_of_surjective _
+    (gradedSymmetricAlgebraSectionsGradedHomInv_surjective F hU)
 
 /-- The affine symmetric-algebra comparison preserves scalars on the degree-zero rings. -/
 @[simp]

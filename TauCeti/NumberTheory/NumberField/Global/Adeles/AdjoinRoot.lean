@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -32,12 +33,24 @@ and only if `P` divides `q`.
   diagonal image of its value in `E[X]/(P)`.
 * `AdjoinRoot.aeval_finiteAdele_surjective`: every finite adele of `E[X]/(P)` is `q(root)`.
 * `AdjoinRoot.aeval_finiteAdele_eq_zero_iff`: `q(root) = 0` if and only if `P` divides `q`.
+* `AdjoinRoot.aeval_finiteAdele_eq_iff`: `q(root) = r(root)` if and only if `P` divides `q - r`.
+* `AdjoinRoot.finiteAdeleEquiv_aeval_finiteAdele`: a ring isomorphism `g : E[X]/(P) ≃ E[X]/(Q)`
+  over an automorphism `σ` of `E` carries `q(root)` to the value at `g(root)` of `q` with `σ`
+  applied to its coefficients; the case of adjoined roots of
+  `TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`.
 
 ## Provenance
 
 The evaluation statements also occur in grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/General/NumberTheory/CMFields.lean`:
 `New.aeval_root_finAdele_surjective` and `New.aeval_root_finAdele_eq_zero_iff`.
+
+`AdjoinRoot.finiteAdeleEquiv_aeval_finiteAdele` is adapted from the step `θ_T` of
+`New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod` and the step `T_conj` of
+`New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -100,5 +113,26 @@ theorem aeval_finiteAdele_eq_zero_iff (q : 𝔸ᶠ[E][X]) :
     aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q = 0 ↔
       P.map (algebraMap E 𝔸ᶠ[E]) ∣ q := by
   rw [← finiteAdeleAlgEquiv_mk, map_eq_zero_iff _ (AlgEquiv.injective _), mk_eq_zero]
+
+/-- Two polynomials over the finite adeles of `E` agree at the diagonal image of the root of `P`
+exactly when the image of `P` divides their difference. -/
+theorem aeval_finiteAdele_eq_iff {q r : 𝔸ᶠ[E][X]} :
+    aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q =
+        aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) r ↔
+      P.map (algebraMap E 𝔸ᶠ[E]) ∣ q - r := by
+  rw [← sub_eq_zero, ← map_sub, aeval_finiteAdele_eq_zero_iff]
+
+/-- **Transport of the adelic presentation.** Let `g : E[X]/(P) ≃+* E[X]/(Q)` be a ring
+isomorphism over an automorphism `σ` of `E`. Transporting the finite adele `q(root P)` along `g`
+gives the value at the image of `g (root P)` of `q` with `σ` applied to its coefficients. -/
+theorem finiteAdeleEquiv_aeval_finiteAdele {Q : E[X]} [Fact (Irreducible Q)] {σ : E ≃+* E}
+    {g : AdjoinRoot P ≃+* AdjoinRoot Q} (hg : ∀ x, g (of P x) = of Q (σ x)) (q : 𝔸ᶠ[E][X]) :
+    TauCeti.GlobalNumberFields.finiteAdeleEquiv _ _ g
+        (aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q) =
+      aeval (algebraMap (AdjoinRoot Q) 𝔸ᶠ[AdjoinRoot Q] (g (root P)))
+        (q.map (TauCeti.GlobalNumberFields.finiteAdeleEquiv E E σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E])) := by
+  rw [TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval E (AdjoinRoot P) (L' := AdjoinRoot Q)
+    (fun x ↦ by rw [algebraMap_eq, algebraMap_eq]; exact hg x),
+    TauCeti.GlobalNumberFields.finiteAdeleEquiv_algebraMap]
 
 end AdjoinRoot
