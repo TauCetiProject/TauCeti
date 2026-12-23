@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.IndexNSmul
 public import TauCeti.Algebra.Module.Torsion.TateModule.PadicQuotient
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.GroupTheory.Index.Comap
 
 /-!
@@ -31,6 +32,11 @@ Tate–Shafarevich groups. An infinite cokernel or kernel counts as `0`.
   `Q = n ^ rank M · #D[n]`.
 * `TauCeti.isogenyIndex_nsmul_padicQuotient`: for multiplication by a prime `p` on `M` and on
   `(ℚ_p ⧸ ℤ_p) ^ ι`, `Q = p ^ (rank M + #ι)`.
+
+## References
+
+* Tim Dokchitser and Vladimir Dokchitser, *On the Birch–Swinnerton-Dyer quotients modulo
+  squares*, Annals of Mathematics 172 (2010), 567–596, Definition 4.1 and Lemma 4.2 (1)–(3).
 -/
 
 public section
@@ -68,11 +74,8 @@ theorem isogenyIndex_prodMap {M' N' D' E' : Type*} [AddCommGroup M'] [AddCommGro
     [AddCommGroup D'] [AddCommGroup E'] (f : M →+ N) (f' : M' →+ N') (g : D →+ E)
     (g' : D' →+ E') :
     (f.prodMap f').isogenyIndex (g.prodMap g') = f.isogenyIndex g * f'.isogenyIndex g' := by
-  have hr : (f.prodMap f').range = f.range.prod f'.range := by
-    ext ⟨x, y⟩
-    simp [AddSubgroup.mem_prod]
   unfold isogenyIndex
-  rw [hr, AddSubgroup.index_prod, ker_prodMap,
+  rw [AddMonoidHom.range_prodMap, AddSubgroup.index_prod, ker_prodMap,
     Nat.card_congr (AddSubgroup.prodEquiv _ _).toEquiv, Nat.card_prod]
   ring
 
@@ -88,7 +91,7 @@ theorem isogenyIndex_nsmul (M D : Type*) [AddCommGroup M] [Module.Free ℤ M] [M
       n ^ Module.finrank ℤ M * Nat.card (AddSubgroup.torsionBy D (n : ℤ)) := by
   rw [AddMonoidHom.isogenyIndex, AddSubgroup.index_range_nsmul]
   congr 1
-  exact Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ AddSubgroup.torsionBy.nsmul_iff.symm)
+  exact TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy D n
 
 /-- **The isogeny index of multiplication by a prime `p`** on a free finite `ℤ`-module `M` and
 on `(ℚ_p ⧸ ℤ_p) ^ ι` is `p ^ (rank M + #ι)`. -/
