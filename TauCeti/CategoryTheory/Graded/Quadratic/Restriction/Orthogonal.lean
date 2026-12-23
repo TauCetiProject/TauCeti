@@ -11,8 +11,10 @@ import TauCeti.Algebra.Module.Projective.Complement
 /-!
 # Dual relations of a full subquiver
 
-The inverse image of the relations has orthogonal equal to the projection of
-the original orthogonal. The proof first extends a functional across the image
+Suppose only finitely many omitted blocks contribute, their last arrows are
+finite projective and the restricted multiplication has projective cokernel.
+Then the orthogonal of the restricted relations is the projection of the
+ambient orthogonal. The proof first extends a functional across the image
 of the retained multiplication, then represents it on the omitted paths.
 Over a field, extension of the functional is automatic.
 
@@ -71,7 +73,9 @@ theorem map_proj_orthogonal_relations {P : Type*} [AddCommGroup P] [Module R P]
   exact map_proj_orthogonal_ker e i j hs hf _
 
 include hs hf in
-/-- For an arbitrary relation space use the quotient map as multiplication. -/
+/-- Projection takes the ambient orthogonal onto the orthogonal of the restricted
+relations when the contributing omitted blocks have finite support and finite projective
+last arrows, and the restricted quotient map has projective cokernel. -/
 theorem map_proj_orthogonal (L : Submodule R (Square R V (e i) (e j)))
     [Projective R ((Square R V (e i) (e j) ⧸ L) ⧸
       LinearMap.range (L.mkQ ∘ₗ incl e V R i j))] :

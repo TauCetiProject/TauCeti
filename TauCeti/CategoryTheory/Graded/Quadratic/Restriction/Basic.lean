@@ -63,6 +63,7 @@ theorem proj_path (x : κ) (a : V (e x) (e j)) (b : V (e i) (e x)) :
   exact DFinsupp.comapDomain_single (β := fun y => V y (e j) ⊗[R] V (e i) y)
     e e.injective x (a ⊗ₜ[R] b)
 
+@[simp]
 theorem proj_path_of_notMem {x : ι} (hx : x ∉ Set.range e)
     (a : V x (e j)) (b : V (e i) x) :
     proj e V R i j (path R x a b) = 0 := by
@@ -103,7 +104,7 @@ theorem path_mem_excluded {x : ι} (hx : x ∉ Set.range e)
 /-- Decompose a square into its retained part and paths through omitted vertices. -/
 theorem exists_eq_incl_proj_add (t : Square R V (e i) (e j)) :
     ∃ w ∈ excluded e V R i j, t = incl e V R i j (proj e V R i j t) + w := by
-  induction t using path_induction with
+  induction t using path_induction_on with
   | zero => exact ⟨0, Submodule.zero_mem _, by simp⟩
   | pair x a b =>
     by_cases hx : x ∈ Set.range e
@@ -117,6 +118,7 @@ theorem exists_eq_incl_proj_add (t : Square R V (e i) (e j)) :
     exact ⟨z + w, Submodule.add_mem _ hz hw, by
       rw [map_add, map_add, add_add_add_comm, ← h, ← h']⟩
 
+/-- The kernel of projection is spanned by paths through omitted middle vertices. -/
 theorem ker_proj : LinearMap.ker (proj e V R i j) = excluded e V R i j := by
   refine le_antisymm (fun t ht => ?_) (Submodule.span_le.mpr ?_)
   · obtain ⟨w, hw, h⟩ := exists_eq_incl_proj_add e V R i j t
@@ -164,6 +166,7 @@ theorem lift_restrictProduct :
   intro x a b
   rw [lift_path, LinearMap.comp_apply, incl_path, lift_path]
 
+/-- Relations of the restricted product are the inverse image of the ambient relations. -/
 theorem relations_restrictProduct :
     relations (restrictProduct e i j m) = (relations m).comap (incl e V R i j) := by
   rw [relations_eq_ker, lift_restrictProduct, LinearMap.ker_comp, relations_eq_ker]

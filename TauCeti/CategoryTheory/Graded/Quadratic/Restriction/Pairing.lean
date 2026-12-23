@@ -46,11 +46,12 @@ theorem map_proj_orthogonal_le (L : Submodule R (Square R V (e i) (e j))) :
   rw [pairing_proj, LinearMap.comp_apply]
   exact (mem_orthogonal_iff _ _).mp hz _ ht
 
+@[simp]
 theorem pairing_incl_path_of_notMem
     (z : Square R (reverseDual R (restrictArrows e V)) j i)
     {x : ι} (hx : x ∉ Set.range e) (a : V x (e j)) (b : V (e i) x) :
     pairing R V (e i) (e j) (incl e (reverseDual R V) R j i z) (path R x a b) = 0 := by
-  induction z using path_induction with
+  induction z using path_induction_on with
   | zero => simp
   | pair u f g =>
     rw [incl_path, pairing_path_path_of_ne R (show e u ≠ x from fun h => hx ⟨u, h⟩)]

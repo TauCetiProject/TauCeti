@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Orthogonal
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Truncation of the quadratic dual in degree two
 
-For a full subquiver the dual square modulo its relations is obtained from the
+Suppose only finitely many omitted blocks contribute, their last arrows are
+finite projective and the restricted quotient map has projective cokernel.
+Then the dual square of a full subquiver modulo its relations is obtained from the
 ambient dual quotient by killing classes of paths through excluded vertices.
 This proves the degree-two part of Mazorchuk–Ovsienko–Stroppel, *Quadratic
 duals, Koszul dual functors, and applications*, Lemma 27, in the split setting.
@@ -47,11 +50,8 @@ theorem truncate_mk (z : Square R (reverseDual R V) (e j) (e i)) :
       Submodule.Quotient.mk (proj e (reverseDual R V) R j i z) :=
   Submodule.mapQ_apply _ _ _ _
 
-theorem truncate_surjective : Function.Surjective (truncate e i j L) := by
-  intro t
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ t
-  exact ⟨Submodule.Quotient.mk (incl e (reverseDual R V) R j i z), by
-    rw [truncate_mk, proj_incl]⟩
+theorem truncate_surjective : Function.Surjective (truncate e i j L) :=
+  (orthogonal L).mapQ_surjective _ _ _ (proj_surjective e (reverseDual R V) R j i)
 
 theorem truncate_path (x : κ) (a : Dual R (V (e i) (e x))) (b : Dual R (V (e x) (e j))) :
     truncate e i j L (Submodule.Quotient.mk (path (V := reverseDual R V) R (e x) a b)) =
@@ -92,6 +92,19 @@ def excludedClasses :
     Submodule R (Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) :=
   (excluded e (reverseDual R V) R j i).map (orthogonal L).mkQ
 
+/-- A class is excluded precisely when it admits a representative in the omitted span. -/
+theorem mem_excludedClasses_iff
+    (t : Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) :
+    t ∈ excludedClasses e i j L ↔
+      ∃ z ∈ excluded e (reverseDual R V) R j i, Submodule.Quotient.mk z = t :=
+  Iff.rfl
+
+/-- The class of an element of the omitted span belongs to the excluded submodule. -/
+theorem mk_mem_excludedClasses {z : Square R (reverseDual R V) (e j) (e i)}
+    (hz : z ∈ excluded e (reverseDual R V) R j i) :
+    Submodule.Quotient.mk z ∈ excludedClasses e i j L :=
+  (mem_excludedClasses_iff e i j L _).mpr ⟨z, hz, rfl⟩
+
 /-- The kernel calculation only needs the reverse inclusion for dual relations. -/
 theorem ker_truncate_of_le
     (h : orthogonal (L.comap (incl e V R i j)) ≤
@@ -100,6 +113,29 @@ theorem ker_truncate_of_le
   rw [truncate, Submodule.ker_mapQ, ← (map_proj_orthogonal_le e i j L).antisymm h,
     Submodule.comap_map_eq, ker_proj, Submodule.map_sup, Submodule.mkQ_map_self,
     bot_sup_eq, excludedClasses]
+
+section Lifting
+
+variable (h : orthogonal (L.comap (incl e V R i j)) ≤
+  (orthogonal L).map (proj e (reverseDual R V) R j i))
+
+/-- The dual of the full subquiver in degree two is the quotient of the dual
+by excluded classes whenever every restricted dual relation lifts. -/
+def truncationEquivOfLE :
+    ((Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) ⧸
+      excludedClasses e i j L) ≃ₗ[R]
+        (Square R (reverseDual R (restrictArrows e V)) j i ⧸
+          orthogonal (L.comap (incl e V R i j))) :=
+  (Submodule.quotEquivOfEq _ _ (ker_truncate_of_le e i j L h).symm).trans
+    ((truncate e i j L).quotKerEquivOfSurjective (truncate_surjective e i j L))
+
+@[simp]
+theorem truncationEquivOfLE_mk (t : Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) :
+    truncationEquivOfLE e i j L h (Submodule.Quotient.mk t) = truncate e i j L t := by
+  rw [truncationEquivOfLE, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+end Lifting
 
 variable
   (hs : {x | x ∉ Set.range e ∧ Nontrivial (V x (e j) ⊗[R] V (e i) x)}.Finite)
@@ -110,6 +146,8 @@ variable [Projective R ((Square R V (e i) (e j) ⧸ L) ⧸
   LinearMap.range (L.mkQ ∘ₗ incl e V R i j))]
 
 include hs hf in
+/-- Under the finite projectivity and cokernel hypotheses, exactly the excluded classes
+vanish under truncation. -/
 theorem ker_truncate :
     LinearMap.ker (truncate e i j L) = excludedClasses e i j L :=
   ker_truncate_of_le e i j L (map_proj_orthogonal e i j hs hf L).ge
@@ -121,14 +159,12 @@ def truncationEquiv :
       excludedClasses e i j L) ≃ₗ[R]
         (Square R (reverseDual R (restrictArrows e V)) j i ⧸
           orthogonal (L.comap (incl e V R i j))) :=
-  (Submodule.quotEquivOfEq _ _ (ker_truncate e i j L hs hf).symm).trans
-    ((truncate e i j L).quotKerEquivOfSurjective (truncate_surjective e i j L))
+  truncationEquivOfLE e i j L (map_proj_orthogonal e i j hs hf L).ge
 
 @[simp]
 theorem truncationEquiv_mk (t : Square R (reverseDual R V) (e j) (e i) ⧸ orthogonal L) :
-    truncationEquiv e i j L hs hf (Submodule.Quotient.mk t) = truncate e i j L t := by
-  rw [truncationEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+    truncationEquiv e i j L hs hf (Submodule.Quotient.mk t) = truncate e i j L t :=
+  truncationEquivOfLE_mk e i j L (map_proj_orthogonal e i j hs hf L).ge t
 
 end
 

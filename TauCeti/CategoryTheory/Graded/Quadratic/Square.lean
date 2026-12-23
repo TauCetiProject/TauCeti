@@ -92,7 +92,7 @@ theorem path_ext {f g : Square R V i j →ₗ[R] P}
 
 /-- Induction on sums of composable pure tensors. -/
 @[elab_as_elim]
-theorem path_induction {p : Square R V i j → Prop}
+theorem path_induction_on {p : Square R V i j → Prop}
     (t : Square R V i j) (zero : p 0)
     (pair : ∀ x (a : V x j) (b : V i x), p (path R x a b))
     (add : ∀ x y, p x → p y → p (x + y)) : p t := by
