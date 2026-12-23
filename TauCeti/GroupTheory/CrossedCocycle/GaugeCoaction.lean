@@ -63,20 +63,6 @@ def gaugeCoaction : T ⟶ A ⨿ T :=
   E.homEquiv.symm <| HSMul.hSMul (α := P.obj (A ⨿ T)) (β := CrossedCocycle (ψ (A ⨿ T)))
     (e.homEquiv coprod.inl) (E.homEquiv coprod.inr)
 
-/-- The point classified by `f ≫ g` is the image under `P.map g` of the point classified by `f`. -/
-private theorem homEquiv_comp_apply {B B' : C} (f : A ⟶ B) (g : B ⟶ B') :
-    e.homEquiv (f ≫ g) = P.map g (e.homEquiv f) :=
-  e.homEquiv_comp g f
-
-/-- The cocycle classified by `f ≫ g` takes at `δ` the image under `P.map g` of the value at `δ` of
-the cocycle classified by `f`. -/
-private theorem homEquiv_comp_cocycle_apply {B B' : C} (f : T ⟶ B) (g : B ⟶ B') (δ : Δ) :
-    DFunLike.coe (F := CrossedCocycle (ψ B')) (E.homEquiv (f ≫ g)) δ =
-      P.map g (DFunLike.coe (F := CrossedCocycle (ψ B)) (E.homEquiv f) δ) :=
-  (DFunLike.congr_fun (F := CrossedCocycle (ψ B'))
-    ((E.homEquiv_comp g f).trans (crossedCocycleFunctor_map_eq_map P ψ hψ g _)) δ).trans
-    (CrossedCocycle.map_apply _ _ _ δ)
-
 /-- The cocycle classified by the gauge coaction is the gauge transform
 `δ ↦ h * c δ * (δ • h)⁻¹` of the cocycle `c` classified by `coprod.inr` by the point `h` classified
 by `coprod.inl`. -/
@@ -89,17 +75,6 @@ theorem homEquiv_gaugeCoaction_apply (δ : Δ) :
   (DFunLike.congr_fun (F := CrossedCocycle (ψ (A ⨿ T))) (Equiv.apply_symm_apply E.homEquiv _)
     δ).trans (CrossedCocycle.smul_apply _ _ δ)
 
-/-- The cocycle classified by the gauge coaction followed by `g` takes at `δ` the value
-`h * c δ * (δ • h)⁻¹`, for the cocycle `c` classified by `coprod.inr ≫ g` and the point `h`
-classified by `coprod.inl ≫ g`. -/
-theorem homEquiv_gaugeCoaction_comp_apply {B : C} (g : A ⨿ T ⟶ B) (δ : Δ) :
-    DFunLike.coe (F := CrossedCocycle (ψ B)) (E.homEquiv (gaugeCoaction P ψ hψ e E ≫ g)) δ =
-      id (α := P.obj B) (e.homEquiv (coprod.inl ≫ g)) *
-        DFunLike.coe (F := CrossedCocycle (ψ B)) (E.homEquiv (coprod.inr ≫ g)) δ *
-          (ψ B δ (e.homEquiv (coprod.inl ≫ g)))⁻¹ := by
-  simp only [homEquiv_comp_cocycle_apply, homEquiv_gaugeCoaction_apply, map_mul, map_inv, hψ,
-    homEquiv_comp_apply, id_eq]
-
 /-- **On points the gauge coaction is the gauge action.** The cocycle classified by the gauge
 coaction followed by `g` is the gauge transform of the cocycle classified by `coprod.inr ≫ g` by the
 point classified by `coprod.inl ≫ g`. -/
@@ -108,8 +83,23 @@ theorem homEquiv_gaugeCoaction_comp {B : C} (g : A ⨿ T ⟶ B) :
     E.homEquiv (gaugeCoaction P ψ hψ e E ≫ g) =
       HSMul.hSMul (α := P.obj B) (β := CrossedCocycle (ψ B))
         (e.homEquiv (coprod.inl ≫ g)) (E.homEquiv (coprod.inr ≫ g)) :=
-  CrossedCocycle.ext fun δ ↦ (homEquiv_gaugeCoaction_comp_apply P ψ hψ e E g δ).trans
-    (CrossedCocycle.smul_apply _ _ δ).symm
+  (E.homEquiv_comp g _).trans <| (crossedCocycleFunctor_map_eq_map P ψ hψ g _).trans <|
+    (congrArg (CrossedCocycle.map (P.map g).hom (hψ g)) (E.homEquiv.apply_symm_apply _)).trans <|
+      (CrossedCocycle.map_smul (P.map g).hom (hψ g) _ _).trans <|
+        congrArg₂ (HSMul.hSMul (α := P.obj B) (β := CrossedCocycle (ψ B)))
+          (e.homEquiv_comp g _).symm
+          ((E.homEquiv_comp g _).trans (crossedCocycleFunctor_map_eq_map P ψ hψ g _)).symm
+
+/-- The cocycle classified by the gauge coaction followed by `g` takes at `δ` the value
+`h * c δ * (δ • h)⁻¹`, for the cocycle `c` classified by `coprod.inr ≫ g` and the point `h`
+classified by `coprod.inl ≫ g`. -/
+theorem homEquiv_gaugeCoaction_comp_apply {B : C} (g : A ⨿ T ⟶ B) (δ : Δ) :
+    DFunLike.coe (F := CrossedCocycle (ψ B)) (E.homEquiv (gaugeCoaction P ψ hψ e E ≫ g)) δ =
+      id (α := P.obj B) (e.homEquiv (coprod.inl ≫ g)) *
+        DFunLike.coe (F := CrossedCocycle (ψ B)) (E.homEquiv (coprod.inr ≫ g)) δ *
+          (ψ B δ (e.homEquiv (coprod.inl ≫ g)))⁻¹ :=
+  (DFunLike.congr_fun (F := CrossedCocycle (ψ B)) (homEquiv_gaugeCoaction_comp P ψ hψ e E g)
+    δ).trans (CrossedCocycle.smul_apply _ _ δ)
 
 variable {Δ' : Type w'} [Monoid Δ'] (ψ' : ∀ B, Δ' →* MulAut (P.obj B))
   (hψ' : ∀ ⦃B B' : C⦄ (f : B ⟶ B') (δ : Δ') (n : P.obj B),
