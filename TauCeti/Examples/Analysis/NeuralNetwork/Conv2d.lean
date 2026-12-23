@@ -333,12 +333,17 @@ variable {n n' : ℕ} [NeZero n] [NeZero n'] {C : ℕ}
 def idKernel (C : ℕ) : Fin C → Fin C → Fin 1 → Fin 1 → ℝ :=
   fun o c _ _ ↦ if o = c then 1 else 0
 
+/-- The entries of the identity kernel: `1` if `o = c`, and `0` otherwise. -/
+@[simp]
+theorem idKernel_apply (o c : Fin C) (a b : Fin 1) :
+    idKernel C o c a b = if o = c then 1 else 0 := (rfl)
+
 /-- Every symbol of the identity kernel, wrapped onto any torus, is the identity matrix. -/
 theorem convSymbol_embedKernel_idKernel (u : ZMod n) (v : ZMod n') :
     convSymbol (embedKernel n n' (idKernel C)) u v = 1 := by
   ext o c
   rw [convSymbol_embedKernel]
-  simp [idKernel, Matrix.one_apply, apply_ite]
+  simp [Matrix.one_apply, apply_ite]
 
 /-- With at least one channel, the largest operator norm `σ` of the symbols of the identity kernel
 is `1`. -/
@@ -348,23 +353,29 @@ theorem norm_convSymbol_embedKernel_idKernel [NeZero C] :
   rw [pi_norm_const, norm_one]
 
 /-- For the identity kernel, the bound `TauCeti.sum_sq_conv2d_le` reads `∑ conv² ≤ ∑ x²`. -/
-example [NeZero C] {h w oh ow s : ℕ} (hs : s ≠ 0) (hn : h ≤ n) (hn' : w ≤ n') (p : ℕ)
+example {h w oh ow s : ℕ} (hs : s ≠ 0) (p : ℕ)
     (x : Fin C → Fin h → Fin w → ℝ) :
     ∑ o, ∑ i : Fin oh, ∑ j : Fin ow, conv2d s p (idKernel C) x o i j ^ 2 ≤
       ∑ c, ∑ u, ∑ v, x c u v ^ 2 := by
+  obtain rfl | hC := eq_or_ne C 0
+  · simp
+  have : NeZero C := ⟨hC⟩
   simpa [norm_convSymbol_embedKernel_idKernel] using
-    sum_sq_conv2d_le (n := n) (n' := n') (oh := oh) (ow := ow) hs (by omega) (by omega) p
+    sum_sq_conv2d_le (n := h + 1) (n' := w + 1) (oh := oh) (ow := ow) hs (by omega) (by omega) p
       (idKernel C) x
 
 /-- With at least one channel, the largest absolute row sum of the identity kernel is `1`. -/
 theorem iSup_sum_abs_idKernel [NeZero C] :
     ⨆ o, ∑ c, ∑ a, ∑ b, |idKernel C o c a b| = 1 := by
-  simp [idKernel, apply_ite]
+  simp [apply_ite]
 
 /-- For the identity kernel, the sup-norm bound of `TauCeti.norm_conv2d_le_and_attained` reads
 `‖conv2d s p W x‖ ≤ ‖x‖`. -/
-example [NeZero C] {h w oh ow : ℕ} (s p : ℕ) (x : Fin C → Fin h → Fin w → ℝ) :
+example {h w oh ow : ℕ} (s p : ℕ) (x : Fin C → Fin h → Fin w → ℝ) :
     ‖(conv2d s p (idKernel C) x : Fin C → Fin oh → Fin ow → ℝ)‖ ≤ ‖x‖ := by
+  obtain rfl | hC := eq_or_ne C 0
+  · exact (norm_of_subsingleton _).trans_le (norm_nonneg x)
+  have : NeZero C := ⟨hC⟩
   have h := (norm_conv2d_le_and_attained (oh := oh) (ow := ow) s p (idKernel C)).1 x
   rwa [iSup_sum_abs_idKernel, one_mul] at h
 
@@ -376,13 +387,13 @@ open scoped Matrix.Norms.L2Operator in
 /-- With same padding `⌊(k - 1)/2⌋` and a `k × k` kernel, the bound `TauCeti.sum_sq_conv2d_le`
 applies on the `(h + k - 1) × (w + k - 1)` torus for every positive stride, with a right side that
 does not depend on the stride: strides `1` and `2` get the same bound. -/
-example {O C h w oh ow k s : ℕ} (hk : 0 < k) [NeZero (h + k - 1)] [NeZero (w + k - 1)]
+example {O C h w oh ow k s : ℕ} [NeZero (h + k - 1)] [NeZero (w + k - 1)]
     (hs : s ≠ 0) (W : Fin O → Fin C → Fin k → Fin k → ℝ)
     (x : Fin C → Fin h → Fin w → ℝ) :
     ∑ o, ∑ i : Fin oh, ∑ j : Fin ow, conv2d s ((k - 1) / 2) W x o i j ^ 2 ≤
       ‖fun f : ZMod (h + k - 1) × ZMod (w + k - 1) ↦
           convSymbol (embedKernel (h + k - 1) (w + k - 1) W) f.1 f.2‖ ^ 2 *
         ∑ c, ∑ u, ∑ v, x c u v ^ 2 :=
-  sum_sq_conv2d_le (by omega) (by omega) (by omega) _ W x
+  sum_sq_conv2d_le hs (by omega) (by omega) _ W x
 
 end TauCeti.Conv2dExamples
