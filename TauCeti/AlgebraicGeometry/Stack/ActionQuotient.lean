@@ -92,6 +92,11 @@ def mapId : map (𝟙 E) (𝟙 C) (by simp) ≅ 𝟙 (addActionQuotient E C) :=
   eqToIso (congrArg (TauCeti.Stack.quotient.map _) actionGroupoid.hom_id) ≪≫
     TauCeti.Stack.quotient.mapId _ _
 
+lemma mapId_def : mapId (E := E) (C := C) =
+    eqToIso (congrArg (TauCeti.Stack.quotient.map _) actionGroupoid.hom_id) ≪≫
+      TauCeti.Stack.quotient.mapId _ _ :=
+  (rfl)
+
 /-- The morphism of quotient stacks induced by composites is isomorphic to the composite. -/
 def mapComp {E'' C'' : Over S} [AddGrpObj E''] [AddModObj E'' C''] (τ : E ⟶ E') [IsAddMonHom τ]
     (f : C ⟶ C') (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C']) (τ' : E' ⟶ E'') [IsAddMonHom τ']
@@ -99,6 +104,14 @@ def mapComp {E'' C'' : Over S} [AddGrpObj E''] [AddModObj E'' C''] (τ : E ⟶ E
     map (τ ≫ τ') (f ≫ f') (by simp [reassoc_of% h, h']) ≅ map τ f h ≫ map τ' f' h' :=
   eqToIso (congrArg (TauCeti.Stack.quotient.map _) (actionGroupoid.hom_comp τ f h τ' f' h')) ≪≫
     TauCeti.Stack.quotient.mapComp _ _ _
+
+lemma mapComp_def {E'' C'' : Over S} [AddGrpObj E''] [AddModObj E'' C''] (τ : E ⟶ E')
+    [IsAddMonHom τ] (f : C ⟶ C') (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C']) (τ' : E' ⟶ E'')
+    [IsAddMonHom τ'] (f' : C' ⟶ C'') (h' : δ[E',C'] ≫ f' = (τ' ⊗ₘ f') ≫ δ[E'',C'']) :
+    mapComp τ f h τ' f' h' =
+      eqToIso (congrArg (TauCeti.Stack.quotient.map _)
+        (actionGroupoid.hom_comp τ f h τ' f' h')) ≪≫ TauCeti.Stack.quotient.mapComp _ _ _ :=
+  (rfl)
 
 end addActionQuotient
 

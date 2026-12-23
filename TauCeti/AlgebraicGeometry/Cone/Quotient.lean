@@ -94,6 +94,11 @@ variable [IsIso A.obj.toMon.one]
 def vertex : ofPresheaf.{u + 1} (yoneda.obj (𝟙_ (Over X))) ⟶ coneQuotient F A :=
   ofPresheafMap (yoneda.map (gradedRelativeSpecVertex A)) ≫ Over.addActionQuotient.π 𝕍(F) 𝐒(A)
 
+lemma vertex_def : vertex F A =
+    ofPresheafMap (yoneda.map (gradedRelativeSpecVertex A)) ≫
+      Over.addActionQuotient.π 𝕍(F) 𝐒(A) :=
+  (rfl)
+
 /-- The vertex of `[C/E]` as an object of its fibre over `T`: the image of the point
 `T ⟶ X ⟶ C` through the vertex of the cone. -/
 abbrev vertexObj (T : Over X) : (coneQuotient F A).obj (.mk (op T)) :=

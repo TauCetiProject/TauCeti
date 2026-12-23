@@ -40,6 +40,7 @@ variable {C : Type u} [Category.{v} C]
 
 /-- An action of a presheaf of monoids `M` on a groupoid object `G = (X, R)`: actions of `M` on the
 presheaves `X` and `R` which commute with the source, the target and the composition. -/
+@[ext]
 structure MonoidAction (M : Cᵒᵖ ⥤ MonCat.{t}) (G : GroupoidObject.{w} C) where
   /-- The action on objects. -/
   smulX ⦃U : Cᵒᵖ⦄ (c : M.obj U) (x : G.X.obj U) : G.X.obj U
