@@ -254,6 +254,7 @@ theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Sort*} {X : ℝ
       _ = |C| * |K| * ε * X μ i := by ring
       _ ≤ 1 / 2 * X μ i := mul_le_mul_of_nonneg_right hCKε.le ((hD i).trans hDX')
       _ = X μ i / 2 := by ring
+  -- From `X ≤ C F t` and `C F t - C F s ≤ X / 2` follows `X / 2 ≤ C F s`.
   rw [mul_sub] at hsmall
   linarith
 

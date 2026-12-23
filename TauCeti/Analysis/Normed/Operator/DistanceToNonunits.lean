@@ -53,7 +53,7 @@ theorem exists_norm_eq_and_add_apply_eq_zero {F : Type*} [NormedAddCommGroup F]
   · have h1 : ((‖x‖ : 𝕜))⁻¹ * ‖x‖ = 1 := inv_mul_cancel₀ (RCLike.ofReal_ne_zero.2 hx')
     simp [hgx, h1]
 
-variable {A : E →L[𝕜] E}
+variable (A : E →L[𝕜] E)
 
 /-- A perturbation `Δ` of an invertible operator `A` that makes `A + Δ` non-invertible has norm
 at least `‖A⁻¹‖⁻¹`, and on a nonzero Banach space perturbations of norm arbitrarily close to
@@ -101,6 +101,6 @@ theorem isLeast_norm_of_not_isUnit_add [FiniteDimensional 𝕜 E] [Nontrivial E]
     rintro _ ⟨Δ, hΔ, rfl⟩
     have h := Metric.infDist_le_dist_of_mem (x := 0) hΔ
     rwa [hd, dist_zero_left, dist_zero_left] at h
-  rwa [hleast.isGLB.unique isGLB_norm_of_not_isUnit_add] at hleast
+  rwa [hleast.isGLB.unique A.isGLB_norm_of_not_isUnit_add] at hleast
 
 end ContinuousLinearMap
