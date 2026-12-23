@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Stack.Representable.EssImage
 public import TauCeti.CategoryTheory.Sites.Descent.LocallyEssSurj
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
-import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Stack.Yoneda
 
 /-!
@@ -102,10 +102,12 @@ theorem representableProperty_presheaf_of_fst {Q : MorphismProperty Scheme.{u}}
   obtain ⟨R, hR, hlift⟩ := Pseudofunctor.StrongTrans.IsLocallyEssSurj.exists_covering_lift
     (η := g) (J := Scheme.fppfTopology)
     ((yonedaEquiv T Y).functor.obj y)
-  obtain ⟨R', hR', hle⟩ := Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition.1 hR
-  rw [Precoverage.mem_iff_exists_zeroHypercover] at hR'
-  obtain ⟨(𝒱 : Scheme.Cover Scheme.fppfPrecoverage T), rfl⟩ := hR'
-  let 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T := 𝒱.ulift
+  -- Instance search does not find the stability properties of `P`, so they are supplied by name.
+  let P : MorphismProperty Scheme.{u} := @Flat ⊓ @LocallyOfFinitePresentation
+  have : P.IsStableUnderBaseChange := .inf
+  have : P.IsMultiplicative := .inf
+  obtain ⟨(𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T), hle⟩ :=
+    Scheme.exists_cover_of_mem_grothendieckTopology (P := P) hR
   refine presheaf_ι_of_isSheaf_of_fppfCover hQ _
     (isSheaf_essImage (isFiberwiseFullyFaithful_fst y f hf)) 𝒰 fun i ↦ ?_
   obtain ⟨z, ⟨e⟩⟩ := hlift (𝒰.f i) (hle _ _ ⟨_⟩)

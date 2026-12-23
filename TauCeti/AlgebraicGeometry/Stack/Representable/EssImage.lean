@@ -130,9 +130,8 @@ theorem representableProperty_presheaf_iff_forall_essImage {Q : MorphismProperty
   rw [representableProperty_iff_forall_essImage hf]
   refine forall₂_congr fun T y ↦ and_iff_right_of_imp fun h ↦ ?_
   -- A presheaf representable by schemes over `h_T` is represented by a scheme.
-  have := (h.rep.isPullback (𝟙 (yoneda.obj T))).isIso_fst_of_isIso
-  exact (Spaces.IsAlgebraicSpace.yoneda_obj _).of_iso
-    (asIso (h.rep.fst (𝟙 (yoneda.obj T))))
+  have := (Functor.relativelyRepresentable.yoneda_iff_isRepresentable _).1 h.rep
+  exact Spaces.IsAlgebraicSpace.of_isRepresentable _
 
 end Hom
 
