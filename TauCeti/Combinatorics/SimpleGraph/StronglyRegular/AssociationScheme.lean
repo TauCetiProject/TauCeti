@@ -40,6 +40,8 @@ strongly regular graphs, with `μ = 0`, are admitted.
 * `SimpleGraph.adjMat_srgClass_zero`, `SimpleGraph.adjMat_srgClass_one`,
   `SimpleGraph.adjMat_srgClass_two`: the adjacency matrices of the classes are `I`, `A` and the
   adjacency matrix of the complement.
+* `SimpleGraph.IsRegularOfDegree.valency_srgClass`: for a `k`-regular graph the valencies of
+  the classes are `1`, `k` and `|V| - k - 1`.
 * `SimpleGraph.bmAlgebra_srgClass`: the Bose–Mesner algebra of the classes is the span of `I`,
   `A` and `J`.
 * `SimpleGraph.IsSRGWith.mul_mem_bmAlgebra_srgClass`: for a strongly regular graph it is closed
@@ -192,6 +194,28 @@ theorem bmAlgebra_srgClass :
       of_one_mem_bmAlgebra_srgClass⟩
 
 variable [Fintype V] {n k ℓ μ : ℕ}
+
+/-- The valencies of the classes of a `k`-regular graph with at least one vertex: `1` for the
+diagonal, `k` for the edges and `|V| - k - 1` for the nonedges. -/
+theorem IsRegularOfDegree.valency_srgClass [Nonempty V] (h : G.IsRegularOfDegree k) :
+    valency G.srgClass = ![1, (k : ℝ), (Fintype.card V : ℝ) - k - 1] := by
+  obtain ⟨v⟩ := ‹Nonempty V›
+  have hk : k + 1 ≤ Fintype.card V := h v ▸ G.degree_lt_card_verts v
+  -- Count the partners of a vertex in each class.
+  have h0 := valency_eq_of_forall_card_filter_eq (rel := G.srgClass) (i := 0) (c := 1)
+    fun x ↦ by simp [Finset.filter_eq]
+  have h1 := valency_eq_of_forall_card_filter_eq (rel := G.srgClass) (i := 1) (c := k)
+    fun x ↦ by rw [← h x, ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]; simp
+  have h2 := valency_eq_of_forall_card_filter_eq (rel := G.srgClass) (i := 2)
+    (c := Fintype.card V - 1 - k) fun x ↦ by
+      rw [← h x, ← degree_compl, ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+      simp
+  rw [Nat.sub_sub, Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_one] at h2
+  ext i
+  fin_cases i
+  · simpa using h0
+  · simpa using h1
+  · simpa [sub_sub, add_comm] using h2
 
 /-- For a strongly regular graph, the Bose–Mesner algebra of its classes, the span of `I`, `A`
 and `J` (`SimpleGraph.bmAlgebra_srgClass`), is closed under multiplication. -/

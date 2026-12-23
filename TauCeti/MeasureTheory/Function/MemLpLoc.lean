@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
+import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
@@ -32,7 +33,8 @@ since `MeasureTheory.MemLp` includes it, so for a Banach-valued `f` the class is
 
 This file supplies the basic API for every source with a measure: restriction to smaller sets,
 a.e. strong measurability on locally closed sets, almost-everywhere and setwise
-congruence, linearity, finite-basis coordinate testing (`Module.Basis.memLpLoc_iff`),
+congruence, linearity, coordinate testing for finite products (`TauCeti.memLpLoc_pi_iff`) and for
+finite bases (`Module.Basis.memLpLoc_iff`),
 continuous-linear composition, multiplication by continuous
 factors (with extension by zero for factors supported in `U`, and global `Lᵖ` membership for
 compactly supported ones), composition of local `Lᵖ` operator families with continuous ones,
@@ -344,10 +346,9 @@ theorem MemLpLoc.locallyIntegrableOn [LocallyCompactSpace X] [IsFiniteMeasureOnC
     memLp_one_iff_integrable.1 ((hf.mono_exponent hp) K hK hc)
 
 /-- On a locally closed set, local `L¹` membership is exactly local integrability. -/
-theorem memLpLoc_one_iff_locallyIntegrableOn [LocallyCompactSpace X]
-    [IsFiniteMeasureOnCompacts μ] (hU : IsLocallyClosed U) :
+theorem memLpLoc_one_iff_locallyIntegrableOn [LocallyCompactSpace X] (hU : IsLocallyClosed U) :
     MemLpLoc 1 U f μ ↔ LocallyIntegrableOn f U μ :=
-  ⟨fun hf => hf.locallyIntegrableOn le_rfl hU,
+  ⟨fun hf => (locallyIntegrableOn_iff hU).2 fun K hK hc => memLp_one_iff_integrable.1 (hf K hK hc),
     fun hf _K hK hc => memLp_one_iff_integrable.2 (hf.integrableOn_compact_subset hK hc)⟩
 
 /-- On a locally closed set, a strongly measurable function is locally `Lⁿ`, for a natural number
@@ -401,6 +402,12 @@ theorem MemLpLoc.clm_prod {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     using 1
   funext z
   ext v <;> simp
+
+/-- A map into a finite product is locally `Lᵖ` exactly when each of its components is. -/
+theorem memLpLoc_pi_iff {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    {f : X → ∀ i, E i} : MemLpLoc p U f μ ↔ ∀ i, MemLpLoc p U (fun x => f x i) μ := by
+  simp only [memLpLoc_iff, memLp_pi_iff]
+  exact ⟨fun h i K hKU hK => h K hKU hK i, fun h K hKU hK i => h i K hKU hK⟩
 
 /-- **Hölder's inequality on compact subsets**, for a Hölder triple `1/r = 1/p + 1/q`: a locally
 `Lᵖ` field of continuous linear maps applied to a locally `L^q` field is locally `Lʳ`. With `p = ∞`

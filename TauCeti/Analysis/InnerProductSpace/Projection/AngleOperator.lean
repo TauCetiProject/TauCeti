@@ -164,17 +164,7 @@ theorem mem_ker_cosAngleOperator {x : E} :
 /-- The kernel of the sine angle operator is `(U ⊓ V) ⊔ (Uᗮ ⊓ Vᗮ)`: a vector is annihilated by
 `|P_U - P_V|` exactly when its components in `U` and in `V` coincide. -/
 theorem ker_sinAngleOperator : (U.sinAngleOperator V).ker = U ⊓ V ⊔ Uᗮ ⊓ Vᗮ := by
-  ext x
-  rw [sinAngleOperator, ker_modulus, LinearMap.mem_ker, coe_coe, sub_apply, sub_eq_zero,
-    mem_sup]
-  constructor
-  · intro h
-    refine ⟨U.starProjection x, ⟨U.starProjection_apply_mem x, h ▸ V.starProjection_apply_mem x⟩,
-      x - U.starProjection x, ⟨U.sub_starProjection_mem_orthogonal x, ?_⟩, add_sub_cancel _ _⟩
-    exact h ▸ V.sub_starProjection_mem_orthogonal x
-  · rintro ⟨a, ⟨haU, haV⟩, b, ⟨hbU, hbV⟩, rfl⟩
-    rw [map_add, map_add, starProjection_eq_self_iff.2 haU, starProjection_eq_self_iff.2 haV,
-      U.starProjection_apply_eq_zero_iff.2 hbU, V.starProjection_apply_eq_zero_iff.2 hbV]
+  rw [sinAngleOperator, ker_modulus, ker_starProjection_sub_starProjection]
 
 /-- The cosine angle operator vanishes exactly when `U` and `V` are orthogonal. -/
 @[simp]
