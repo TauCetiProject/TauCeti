@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension.Basis
-import TauCeti.LinearAlgebra.QuadraticForm.Similitude
 
 /-!
 # The orthogonal group scheme of a quadratic form on a finite free module
@@ -113,20 +112,11 @@ theorem mem_quotientPointsSubgroup_definingHopfIdeal_iff {A : Type w} [CommRing 
       GeneralLinear.FreeModule.pointsMulEquiv R V A p ∈
         QuadraticMap.orthogonalGroup (q.scalarExtension A) := by
   let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
-  -- `p` is the restriction along `(isoOfBasis b)⁻¹` of the point `g` of `GLₙ` that it induces.
-  let g : HopfAlgebra.points (R := R) (H := GeneralLinear.coordinateHopfAlgebra R
-      (Fintype.card (Module.Free.ChooseBasisIndex R V))) (CommAlgCat.of R A) :=
-    toConv (p.ofConv.comp ((isoOfBasis b).hom.hom :
-      GeneralLinear.coordinateHopfAlgebra R (Fintype.card (Module.Free.ChooseBasisIndex R V)) →ₐ[R]
-        GeneralLinear.FreeModule.coordinateHopfAlgebra R V))
-  have hp : BialgHom.mapDomain (A := A) (isoOfBasis b).symm.hom.hom g = p := by
-    refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [BialgHom.mapDomain_apply_apply]
-    exact congrArg p.ofConv ((isoOfBasis b).inv_hom_id_apply x)
-  rw [← GeneralLinear.FreeModule.pointsMulEquivOfBasis_comp_isoOfBasis_hom b A p,
-    pointsMulEquivOfBasis_mem_orthogonalGroup_iff, ← mem_definingPointsSubgroup_iff]
-  conv_lhs => rw [← hp]
-  exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff _ _ _ _ g
+  rw [definingHopfIdeal]
+  refine (HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_symm_iff
+    (isoOfBasis b) _ _ p).trans ?_
+  rw [mem_definingPointsSubgroup_iff, ← pointsMulEquivOfBasis_mem_orthogonalGroup_iff,
+    GeneralLinear.FreeModule.pointsMulEquivOfBasis_comp_isoOfBasis_hom]
 
 variable {q} in
 /-- **The Hopf ideal of `O(q)` is determined by its points**: a Hopf ideal of the coordinate Hopf
@@ -187,6 +177,7 @@ noncomputable def pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A] :
 
 /-- Under the identifications of points, the inclusion of `O(q)` into `GL(V)` is the inclusion of
 the orthogonal group into the automorphisms of `A ⊗[R] V`. -/
+@[simp]
 theorem coe_pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A)) :
     (pointsMulEquiv q A p : (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) =
@@ -325,8 +316,8 @@ theorem orthogonalGroupCongr_pointsMulEquiv_comp_congr_hom (e : q.IsometryEquiv 
     coe_pointsMulEquiv, ← h, congr,
     CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom,
     LinearEquiv.autCongr_apply_apply, ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv,
-    ← QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
-  rfl
+    QuadraticMap.IsometryEquiv.coe_symm_toLinearEquiv,
+    QuadraticMap.IsometryEquiv.coe_toLinearEquiv, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
 
 /-- **Isometric quadratic modules have isomorphic orthogonal group schemes.** -/
 noncomputable def groupSchemeCongr (e : q.IsometryEquiv q') : groupScheme q ≅ groupScheme q' :=
@@ -358,7 +349,7 @@ theorem map_baseChangeHopfIdeal_definingHopfIdeal :
     have : IsScalarTower R K A := .of_algebraMap_eq' rfl
     rw [← GeneralLinear.FreeModule.baseChangePointsMulEquiv_comp_baseChangeIso_hom R V K A p,
       GeneralLinear.FreeModule.baseChangePointsMulEquiv_apply,
-      ← QuadraticForm.scalarExtensionScalarExtension_symm_toLinearEquiv K A q,
+      ← QuadraticForm.cancelBaseChange_symm_toLinearEquiv K A q,
       QuadraticMap.IsometryEquiv.autCongr_mem_orthogonalGroup_iff,
       ← mem_quotientPointsSubgroup_definingHopfIdeal_iff]
     exact CommHopfAlgCat.mem_quotientPointsSubgroup_map_baseChangeHopfIdeal_iff _ _ p

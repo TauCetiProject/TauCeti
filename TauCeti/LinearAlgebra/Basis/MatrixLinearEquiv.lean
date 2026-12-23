@@ -13,8 +13,7 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 # Invertible matrices acting through a basis, under change of scalars
 
 A finite basis `b` of a module `M` identifies invertible matrices with the linear automorphisms of
-`M` (`Module.Basis.matrixLinearEquiv`). This file records its description in
-coordinates and its behaviour under extension of scalars.
+`M` (`Module.Basis.matrixLinearEquiv`). This file records its behaviour under extension of scalars.
 
 For a commutative `R`-algebra `A`, a matrix over `A` acts on `A ⊗[R] M` through the basis
 `b.baseChange A`. A homomorphism `φ : A →ₐ[R] B` of algebras induces a map
@@ -24,7 +23,6 @@ under `φ`. So the automorphism groups of the modules `A ⊗[R] M` are identifie
 
 ## Main results
 
-* `Module.Basis.matrixLinearEquiv_equivFun_symm`: in coordinates a matrix acts by multiplication.
 * `Module.Basis.rTensor_matrixLinearEquiv_baseChange`: naturality in the algebra.
 -/
 
@@ -33,23 +31,6 @@ public section
 open TensorProduct
 
 namespace Module.Basis
-
-section Semiring
-
-variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
-  [DecidableEq ι]
-
-/-- **A matrix acts on coordinates by multiplication**: the automorphism attached to `g` sends the
-vector with coordinates `x` to the vector with coordinates `g *ᵥ x`. -/
-theorem matrixLinearEquiv_equivFun_symm (b : Module.Basis ι R M)
-    (g : Matrix.GeneralLinearGroup ι R) (x : ι → R) :
-    b.matrixLinearEquiv g (b.equivFun.symm x) = b.equivFun.symm (g.val.mulVec x) := by
-  rw [matrixLinearEquiv_apply, Matrix.toLin_apply, ← equivFun_apply,
-    LinearEquiv.apply_symm_apply, equivFun_symm_apply]
-
-end Semiring
-
-section Ring
 
 variable {R A B M ι : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
   [AddCommGroup M] [Module R M]
@@ -71,7 +52,5 @@ theorem rTensor_matrixLinearEquiv_baseChange [Fintype ι] [DecidableEq ι] (b : 
       RingHom.coe_coe, Matrix.map_apply]
   rw [← (b.baseChange A).sum_equivFun x]
   simp only [map_sum, map_smul, φ.rTensor_toLinearMap_apply_smul, hb, hg]
-
-end Ring
 
 end Module.Basis

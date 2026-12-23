@@ -77,7 +77,9 @@ fields of characteristic not two live in
   and inverses (`QuadraticMap.IsometryEquiv.orthogonalGroupCongr_refl`,
   `QuadraticMap.IsometryEquiv.orthogonalGroupCongr_trans`,
   `QuadraticMap.IsometryEquiv.orthogonalGroupCongr_symm`) and preserves the determinant
-  (`QuadraticMap.IsometryEquiv.orthogonalDet_orthogonalGroupCongr`).
+  (`QuadraticMap.IsometryEquiv.orthogonalDet_orthogonalGroupCongr`). On automorphisms of the
+  modules, conjugation by an isometry preserves and reflects orthogonality
+  (`QuadraticMap.IsometryEquiv.autCongr_mem_orthogonalGroup_iff`).
 * `QuadraticMap.IsometryEquiv.specialOrthogonalGroupCongr`: isometric quadratic maps have isomorphic
   special orthogonal groups as well, functorially and compatibly with the inclusion into the full
   orthogonal group.
@@ -237,6 +239,16 @@ private theorem map_orthogonalGroup (e : Q₁.IsometryEquiv Q₂) :
   · refine fun hg => ⟨(LinearEquiv.autCongr e.toLinearEquiv).symm g, fun m => ?_,
       (LinearEquiv.autCongr e.toLinearEquiv).apply_symm_apply g⟩
     rw [LinearEquiv.autCongr_symm_apply_apply, key', hg, key]
+
+/-- **Conjugation by an isometry preserves and reflects orthogonality**: `e g e⁻¹` is orthogonal
+for `Q₂` exactly when `g` is orthogonal for `Q₁`. -/
+theorem autCongr_mem_orthogonalGroup_iff (e : Q₁.IsometryEquiv Q₂) {g : M₁ ≃ₗ[R] M₁} :
+    LinearEquiv.autCongr e.toLinearEquiv g ∈ orthogonalGroup Q₂ ↔ g ∈ orthogonalGroup Q₁ := by
+  have h : Function.Injective
+      (LinearEquiv.autCongr e.toLinearEquiv : (M₁ ≃ₗ[R] M₁) →* (M₂ ≃ₗ[R] M₂)) :=
+    (LinearEquiv.autCongr e.toLinearEquiv).injective
+  rw [← map_orthogonalGroup e]
+  exact Subgroup.mem_map_iff_mem h
 
 /-- Isometric quadratic maps have isomorphic orthogonal groups: conjugation by an isometric
 equivalence `e : Q₁.IsometryEquiv Q₂` carries `O(Q₁)` onto `O(Q₂)`.

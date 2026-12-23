@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FreeModule.Basic
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+import TauCeti.Algebra.Group.Prod
 import TauCeti.LinearAlgebra.End.ScalarExtension.Equiv
 
 /-!
@@ -80,14 +81,15 @@ variable {A : Type w} [CommRing A] [Algebra R A]
 theorem pointsMulEquivOfBasis_fst (p : HopfAlgebra.points (R := R)
       (H := ConstantFormSimilitude.ambientHopfAlgebra R n) (CommAlgCat.of R A)) :
     (pointsMulEquivOfBasis b A p).1 =
-      (b.baseChange A).matrixLinearEquiv (ConstantFormSimilitude.ambientPointsMulEquiv R n A p).1 :=
-  (rfl)
+      (b.baseChange A).matrixLinearEquiv
+        (ConstantFormSimilitude.ambientPointsMulEquiv R n A p).1 := by
+  rw [pointsMulEquivOfBasis, MulEquiv.trans_apply, MulEquiv.prodCongr_apply]
 
 /-- The unit of a point of `GLₙ × 𝔾_m`, read through a basis. -/
 theorem pointsMulEquivOfBasis_snd (p : HopfAlgebra.points (R := R)
       (H := ConstantFormSimilitude.ambientHopfAlgebra R n) (CommAlgCat.of R A)) :
-    (pointsMulEquivOfBasis b A p).2 = (ConstantFormSimilitude.ambientPointsMulEquiv R n A p).2 :=
-  (rfl)
+    (pointsMulEquivOfBasis b A p).2 = (ConstantFormSimilitude.ambientPointsMulEquiv R n A p).2 := by
+  rw [pointsMulEquivOfBasis, MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply]
 
 /-- **The points of `GLₙ × 𝔾_m` through a basis are natural in the value algebra**: the image of a
 point along `φ : A →ₐ[R] B` extends its automorphism, and its unit is the image of the unit. -/
@@ -155,9 +157,10 @@ private theorem pointsMulEquiv_apply
       (FreeModule.pointsMulEquiv R V A (BialgHom.mapDomain (inl R V).hom p),
         MultiplicativeGroup.pointsMulEquiv (BialgHom.mapDomain (inr R V).hom p)) := by
   rw [pointsMulEquiv]
-  -- `coordinateHopfAlgebra R V` is the tensor product of the coordinate algebras of the factors,
-  -- `inl` and `inr` are its two inclusions, and `MulEquiv.prodCongr` acts componentwise.
-  exact congrArg (MulEquiv.prodCongr _ _) (AffineGroup.Product.pointsMulEquiv_apply p)
+  -- `coordinateHopfAlgebra R V` is by definition the tensor product of the coordinate algebras of
+  -- the factors, and `inl` and `inr` are its two inclusions.
+  exact (congrArg (MulEquiv.prodCongr _ _) (AffineGroup.Product.pointsMulEquiv_apply p)).trans
+    (MulEquiv.prodCongr_apply _ _ _)
 
 /-- The automorphism of a point of `GL(V) × 𝔾_m` is that of its projection to `GL(V)`. -/
 theorem pointsMulEquiv_fst
@@ -243,47 +246,60 @@ section Congr
 
 variable (e : V ≃ₗ[R] V')
 
+/-- The points of `GL(V) × 𝔾_m`, with the automorphism conjugated by `e`. -/
+private noncomputable def congrPointsMulEquiv (A : Type w) [CommRing A] [Algebra R A] :
+    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A) ≃*
+      ((A ⊗[R] V') ≃ₗ[A] (A ⊗[R] V')) × Aˣ :=
+  (pointsMulEquiv R V A).trans
+    ((LinearEquiv.autCongr (e.baseChange R A V V')).prodCongr (.refl Aˣ))
+
+omit [Module.Free R V'] [Module.Finite R V'] in
+private theorem congrPointsMulEquiv_apply (A : Type w) [CommRing A] [Algebra R A]
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A)) :
+    congrPointsMulEquiv e A p =
+      (LinearEquiv.autCongr (e.baseChange R A V V') (pointsMulEquiv R V A p).1,
+        (pointsMulEquiv R V A p).2) := by
+  rw [congrPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply]
+
 /-- Points of `GL(V') × 𝔾_m` and of `GL(V) × 𝔾_m` whose pairs correspond under conjugation by `e`
 still have this property after changing the value algebra. -/
 private theorem pointsMulEquiv_mapValue_congr {A B : Type*} [CommRing A] [Algebra R A]
     [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
     (x : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V') (CommAlgCat.of R A))
     (y : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V) (CommAlgCat.of R A))
-    (h : pointsMulEquiv R V' A x =
-      (LinearEquiv.autCongr (e.baseChange R A V V')).prodCongr (.refl Aˣ)
-        (pointsMulEquiv R V A y)) :
+    (h : pointsMulEquiv R V' A x = congrPointsMulEquiv e A y) :
     pointsMulEquiv R V' B (AlgHom.mapValue (H := coordinateHopfAlgebra R V') φ x) =
-      (LinearEquiv.autCongr (e.baseChange R B V V')).prodCongr (.refl Bˣ)
-        (pointsMulEquiv R V B (AlgHom.mapValue (H := coordinateHopfAlgebra R V) φ y)) :=
-  -- `MulEquiv.prodCongr` acts componentwise by definition.
-  eq_of_extends (pointsMulEquiv_mapValue φ x) (h ▸
-    ⟨LinearEquiv.autCongr_baseChange_apply_rTensor e (pointsMulEquiv_mapValue φ y).1,
-      (pointsMulEquiv_mapValue φ y).2⟩)
+      congrPointsMulEquiv e B (AlgHom.mapValue (H := coordinateHopfAlgebra R V) φ y) := by
+  rw [congrPointsMulEquiv_apply] at h ⊢
+  refine eq_of_extends (pointsMulEquiv_mapValue φ x) ?_
+  rw [h]
+  exact ⟨LinearEquiv.autCongr_baseChange_apply_rTensor e (pointsMulEquiv_mapValue φ y).1,
+    (pointsMulEquiv_mapValue φ y).2⟩
 
 /-- **Transport of `GL(V) × 𝔾_m` along a linear equivalence** `V ≃ V'`, on coordinate Hopf algebras.
 On points it is conjugation on the first component and the identity on the unit
 (`pointsMulEquiv_comp_congr_hom`). -/
 noncomputable def congr : coordinateHopfAlgebra R V ≅ coordinateHopfAlgebra R V' :=
   CommHopfAlgCat.isoOfPoints (fun A ↦ ((A ⊗[R] V') ≃ₗ[A] (A ⊗[R] V')) × Aˣ)
-    (fun A ↦ pointsMulEquiv R V' A)
-    (fun A ↦ (pointsMulEquiv R V A).trans
-      ((LinearEquiv.autCongr (e.baseChange R A V V')).prodCongr (.refl Aˣ)))
+    (fun A ↦ pointsMulEquiv R V' A) (fun A ↦ congrPointsMulEquiv e A)
     fun φ x y h ↦ pointsMulEquiv_mapValue_congr e φ.hom x y h
 
 /-- **Transport along a linear equivalence is conjugation on points**: a point `(g, c)` of
 `GL(V') × 𝔾_m` is `(e g₀ e⁻¹, c₀)` for the point `(g₀, c₀)` of `GL(V) × 𝔾_m` that it induces. -/
+@[simp]
 theorem pointsMulEquiv_comp_congr_hom (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R V') (CommAlgCat.of R A)) :
-    (LinearEquiv.autCongr (e.baseChange R A V V')).prodCongr (.refl Aˣ) (pointsMulEquiv R V A
-      (toConv (p.ofConv.comp ((congr e).hom.hom :
-        coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V')))) =
+    (LinearEquiv.autCongr (e.baseChange R A V V') (pointsMulEquiv R V A
+        (toConv (p.ofConv.comp ((congr e).hom.hom :
+          coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V')))).1,
+      (pointsMulEquiv R V A (toConv (p.ofConv.comp ((congr e).hom.hom :
+        coordinateHopfAlgebra R V →ₐ[R] coordinateHopfAlgebra R V')))).2) =
       pointsMulEquiv R V' A p := by
+  rw [← congrPointsMulEquiv_apply]
   unfold congr
   exact CommHopfAlgCat.apply_comp_isoOfPoints_hom _ _ _
     (fun φ x y h ↦ pointsMulEquiv_mapValue_congr e φ.hom x y h) (CommAlgCat.of R A) p
-    (pointsMulEquiv R V' A)
-    (fun y ↦ (LinearEquiv.autCongr (e.baseChange R A V V')).prodCongr (.refl Aˣ)
-      (pointsMulEquiv R V A y))
+    (pointsMulEquiv R V' A) (congrPointsMulEquiv e A)
     fun y hy ↦ pointsMulEquiv_mapValue_congr e p.ofConv _ y hy
 
 end Congr
@@ -321,8 +337,9 @@ theorem baseChangePointsMulEquiv_fst
     (baseChangePointsMulEquiv R V K A p).1 =
       LinearEquiv.autCongr (AlgebraTensorModule.cancelBaseChange R K A A V).symm
         (pointsMulEquiv R V A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
-          (A := coordinateHopfAlgebra R V) (R := A)).symm p)).1 :=
-  (rfl)
+          (A := coordinateHopfAlgebra R V) (R := A)).symm p)).1 := by
+  rw [baseChangePointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.prodCongr_apply]
 
 /-- The unit of a point of the base change of `GL(V) × 𝔾_m` is that of its restriction to
 `GL(V) × 𝔾_m`. -/
@@ -331,8 +348,9 @@ theorem baseChangePointsMulEquiv_snd
       (H := CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R V)) (CommAlgCat.of K A)) :
     (baseChangePointsMulEquiv R V K A p).2 =
       (pointsMulEquiv R V A ((AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
-        (A := coordinateHopfAlgebra R V) (R := A)).symm p)).2 :=
-  (rfl)
+        (A := coordinateHopfAlgebra R V) (R := A)).symm p)).2 := by
+  rw [baseChangePointsMulEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    MulEquiv.prodCongr_apply, MulEquiv.refl_apply]
 
 /-- **The points of the base change of `GL(V) × 𝔾_m` are natural in the value algebra.** -/
 theorem baseChangePointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R B]

@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
+import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension.Basis
 
 /-!
@@ -23,7 +24,7 @@ Let `R` be a commutative ring, `V` a finite free `R`-module and `q` a quadratic 
 *orthogonal similitude group scheme* `GO(q)` is the closed subgroup scheme of `GL(V) × 𝔾_m` whose
 points over a commutative `R`-algebra `A` are the pairs `(g, c)` of an `A`-linear automorphism `g`
 of `A ⊗[R] V` and a unit `c` of `A` with `q_A (g x) = c q_A(x)` for all `x`, that is, the group
-`TauCeti.QuadraticMap.similitudeGroup q_A` for the extension `q_A` of `q`. The unit is the
+`QuadraticMap.similitudeGroup q_A` for the extension `q_A` of `q`. The unit is the
 *multiplier*. No basis of `V` enters the statement, and nothing assumes `2` invertible or `q`
 nondegenerate. The multiplier is part of the data because `g` need not determine it; it does when
 `q` is nondegenerate and `V` is nonzero (`fst_injective`).
@@ -74,7 +75,7 @@ theorem pointsMulEquivOfBasis_mem_similitudeGroup_iff {n : ℕ} (q : QuadraticFo
     (p : HopfAlgebra.points (R := R) (H := ConstantFormSimilitude.ambientHopfAlgebra R n)
       (CommAlgCat.of R A)) :
     GeneralLinear.FreeModule.ProdGm.pointsMulEquivOfBasis b A p ∈
-        QuadraticMap.similitudeGroup (q.scalarExtension A) ↔
+        (q.scalarExtension A).similitudeGroup ↔
       ConstantFormSimilitude.ambientPointsMulEquiv R n A p ∈
         pointsSubgroup R n (q.basisRepr b) A := by
   rw [QuadraticMap.mem_similitudeGroup_iff, mem_pointsSubgroup_iff,
@@ -113,23 +114,13 @@ theorem mem_quotientPointsSubgroup_definingHopfIdeal_iff {A : Type w} [CommRing 
       (CommAlgCat.of R A)) :
     p ∈ CommHopfAlgCat.quotientPointsSubgroup (ProdGm.coordinateHopfAlgebra R V)
         (definingHopfIdeal q) (CommAlgCat.of R A) ↔
-      ProdGm.pointsMulEquiv R V A p ∈ QuadraticMap.similitudeGroup (q.scalarExtension A) := by
+      ProdGm.pointsMulEquiv R V A p ∈ (q.scalarExtension A).similitudeGroup := by
   let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
-  -- `p` is the restriction along `(isoOfBasis b)⁻¹` of the point `g` of `GLₙ × 𝔾_m` it induces.
-  let g : HopfAlgebra.points (R := R) (H := ConstantFormSimilitude.ambientHopfAlgebra R
-      (Fintype.card (Module.Free.ChooseBasisIndex R V))) (CommAlgCat.of R A) :=
-    toConv (p.ofConv.comp ((ProdGm.isoOfBasis b).hom.hom :
-      ConstantFormSimilitude.ambientHopfAlgebra R
-          (Fintype.card (Module.Free.ChooseBasisIndex R V)) →ₐ[R]
-        ProdGm.coordinateHopfAlgebra R V))
-  have hp : BialgHom.mapDomain (A := A) (ProdGm.isoOfBasis b).symm.hom.hom g = p := by
-    refine WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    rw [BialgHom.mapDomain_apply_apply]
-    exact congrArg p.ofConv ((ProdGm.isoOfBasis b).inv_hom_id_apply x)
-  rw [← GeneralLinear.FreeModule.ProdGm.pointsMulEquivOfBasis_comp_isoOfBasis_hom b A p,
-    pointsMulEquivOfBasis_mem_similitudeGroup_iff, ← mem_definingPointsSubgroup_iff]
-  conv_lhs => rw [← hp]
-  exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff _ _ _ _ g
+  rw [definingHopfIdeal]
+  refine (HopfIdeal.mem_quotientPointsSubgroup_comapOfSurjective_symm_iff
+    (ProdGm.isoOfBasis b) _ _ p).trans ?_
+  rw [mem_definingPointsSubgroup_iff, ← pointsMulEquivOfBasis_mem_similitudeGroup_iff,
+    GeneralLinear.FreeModule.ProdGm.pointsMulEquivOfBasis_comp_isoOfBasis_hom]
 
 variable {q} in
 /-- **The Hopf ideal of `GO(q)` is determined by its points**: a Hopf ideal of the coordinate Hopf
@@ -140,7 +131,7 @@ theorem eq_definingHopfIdeal_of_forall_mem_iff
     (hI : ∀ (A : CommAlgCat.{u} R) (p : HopfAlgebra.points (R := R)
       (H := ProdGm.coordinateHopfAlgebra R V) A),
       p ∈ CommHopfAlgCat.quotientPointsSubgroup _ I A ↔
-        ProdGm.pointsMulEquiv R V A p ∈ QuadraticMap.similitudeGroup (q.scalarExtension A)) :
+        ProdGm.pointsMulEquiv R V A p ∈ (q.scalarExtension A).similitudeGroup) :
     I = definingHopfIdeal q :=
   HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun p ↦
     (hI A p).trans (mem_quotientPointsSubgroup_definingHopfIdeal_iff q p).symm
@@ -209,12 +200,13 @@ section Points
 automorphism of `A ⊗[R] V` and a unit of `A` with `q_A (g x) = c q_A(x)`. -/
 noncomputable def pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A] :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A) ≃*
-      QuadraticMap.similitudeGroup (q.scalarExtension A) :=
+      (q.scalarExtension A).similitudeGroup :=
   CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ (definingHopfIdeal q)
     (ProdGm.pointsMulEquiv R V A) _ (mem_quotientPointsSubgroup_definingHopfIdeal_iff q)
 
 /-- Under the identifications of points, the inclusion of `GO(q)` into `GL(V) × 𝔾_m` is the
 inclusion of the similitudes into the pairs `(g, c)`. -/
+@[simp]
 theorem coe_pointsMulEquiv (A : Type w) [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A)) :
     (pointsMulEquiv q A p : ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) × Aˣ) =
@@ -244,7 +236,7 @@ theorem multiplicativeGroupPointsMulEquiv_comp_multiplierCoordinateMap (A : Type
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A)) :
     MultiplicativeGroup.pointsMulEquiv (toConv (p.ofConv.comp
         ((multiplierCoordinateMap q).hom : R[T;T⁻¹] →ₐ[R] coordinateHopfAlgebra q))) =
-      QuadraticMap.similitudeMultiplier (q.scalarExtension A) (pointsMulEquiv q A p) := by
+      (q.scalarExtension A).similitudeMultiplier (pointsMulEquiv q A p) := by
   rw [QuadraticMap.similitudeMultiplier_apply, coe_pointsMulEquiv,
     GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_snd, CommHopfAlgCat.quotientPointsHom_apply]
   refine congrArg _ (WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_))
@@ -252,17 +244,19 @@ theorem multiplicativeGroupPointsMulEquiv_comp_multiplierCoordinateMap (A : Type
   exact congrArg (fun φ : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ coordinateHopfAlgebra q ↦
     p.ofConv (φ.hom x)) (multiplierCoordinateMap_def q)
 
+omit [Module.Free R V] [Module.Finite R V] in
 variable {q} in
 /-- **For a nondegenerate form on a nonzero module, the automorphism determines the multiplier**:
 the projection `(g, c) ↦ g` is injective on the similitudes of `q_A`, for every `R`-algebra `A`.
 Nondegeneracy is in the sense of `QuadraticForm.IsDiscrNondegenerate`, with no assumption on `2`. -/
 theorem fst_injective [Nontrivial V] (hq : QuadraticForm.IsDiscrNondegenerate q) (A : Type w)
     [CommRing A] [Algebra R A] :
-    Function.Injective fun p : QuadraticMap.similitudeGroup (q.scalarExtension A) ↦
+    Function.Injective fun p : (q.scalarExtension A).similitudeGroup ↦
       (p : ((A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) × Aˣ).1 := by
   intro p p' h
-  let b := (Module.Free.chooseBasis R V).reindex (Fintype.equivFin _)
-  have : Nonempty (Fin (Fintype.card (Module.Free.ChooseBasisIndex R V))) := b.index_nonempty
+  have := hq.free
+  have := hq.finite
+  let b := Module.Free.chooseBasis R V
   -- `(c - c') q_A(x) = 0` for every `x`, and the values of `q_A` generate the unit ideal.
   refine Subtype.ext (Prod.ext h (Units.ext (sub_eq_zero.mp
     (QuadraticForm.eq_zero_of_forall_mul_eq_zero (b.baseChange A) (hq.scalarExtension A)
@@ -355,9 +349,8 @@ theorem comapOfSurjective_definingHopfIdeal_congr (e : q.IsometryEquiv q') :
     rw [mem_quotientPointsSubgroup_definingHopfIdeal_iff,
       mem_quotientPointsSubgroup_definingHopfIdeal_iff,
       ← GeneralLinear.FreeModule.ProdGm.pointsMulEquiv_comp_congr_hom e.toLinearEquiv,
-      ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv]
-    -- `MulEquiv.prodCongr` acts componentwise by definition.
-    exact ((e.scalarExtension A).autCongr_mem_similitudeGroup_iff).symm
+      ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv,
+      QuadraticMap.IsometryEquiv.autCongr_mem_similitudeGroup_iff, Prod.mk.eta]
 
 /-- **Isometric quadratic modules have isomorphic groups of similitudes**, on coordinate Hopf
 algebras. On points it is conjugation by the isometry on the automorphism and the identity on the
@@ -390,14 +383,12 @@ theorem similitudeGroupCongr_pointsMulEquiv_comp_congr_hom (e : q.IsometryEquiv 
   · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_fst_apply, coe_pointsMulEquiv,
       coe_pointsMulEquiv, ← h, congr,
       CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom,
-      ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv]
-    -- `MulEquiv.prodCongr` acts componentwise by definition.
-    exact (LinearEquiv.autCongr_apply_apply (e.scalarExtension A).toLinearEquiv _ x).symm
+      LinearEquiv.autCongr_apply_apply, ← QuadraticMap.IsometryEquiv.scalarExtension_toLinearEquiv,
+      QuadraticMap.IsometryEquiv.coe_symm_toLinearEquiv,
+      QuadraticMap.IsometryEquiv.coe_toLinearEquiv, QuadraticMap.IsometryEquiv.coe_toLinearEquiv]
   · rw [QuadraticMap.IsometryEquiv.coe_similitudeGroupCongr_snd, coe_pointsMulEquiv,
       coe_pointsMulEquiv, ← h, congr,
       CommHopfAlgCat.quotientPointsHom_comp_quotientIsoOfComapEq_hom]
-    -- `MulEquiv.prodCongr` acts componentwise by definition.
-    rfl
 
 /-- **Isometric quadratic modules have isomorphic orthogonal similitude group schemes.** -/
 noncomputable def groupSchemeCongr (e : q.IsometryEquiv q') : groupScheme q ≅ groupScheme q' :=
@@ -431,7 +422,7 @@ theorem map_baseChangeHopfIdeal_definingHopfIdeal :
       ← Prod.mk.eta (p := GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv R V K A _),
       GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_fst,
       GeneralLinear.FreeModule.ProdGm.baseChangePointsMulEquiv_snd,
-      ← QuadraticForm.scalarExtensionScalarExtension_symm_toLinearEquiv K A q,
+      ← QuadraticForm.cancelBaseChange_symm_toLinearEquiv K A q,
       QuadraticMap.IsometryEquiv.autCongr_mem_similitudeGroup_iff, Prod.mk.eta,
       ← mem_quotientPointsSubgroup_definingHopfIdeal_iff]
     exact CommHopfAlgCat.mem_quotientPointsSubgroup_map_baseChangeHopfIdeal_iff _ _ p

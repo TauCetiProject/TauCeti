@@ -30,7 +30,7 @@ presentation and descends the resulting quadratic form to the tensor product.
   the presentation by its values on `1 ⊗ₜ m`.
 * `QuadraticForm.polarBilin_scalarExtension` identifies the full polar with the
   scalar extension of the pairing over any commutative ring, with no assumption on `2`.
-* `QuadraticForm.scalarExtensionScalarExtension` identifies extension in two steps with
+* `QuadraticForm.cancelBaseChange` identifies extension in two steps with
   extension in one.
 * `QuadraticMap.IsometryEquiv.scalarExtension` transports isometries along the
   same scalar extension, preserving identities, composition and inverses.
@@ -203,7 +203,7 @@ variable (K : Type*) (A : Type*) [CommRing K] [CommRing A] [Algebra R K] [Algebr
 /-- **Scalar extension in two steps.** For a `K`-algebra `A`, the scalar extension to `A` of the
 scalar extension of `Q` to `K` is the scalar extension of `Q` to `A`, along the canonical
 equivalence `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M`. -/
-def scalarExtensionScalarExtension (Q : QuadraticForm R M) :
+def cancelBaseChange (Q : QuadraticForm R M) :
     ((Q.scalarExtension K).scalarExtension A).IsometryEquiv (Q.scalarExtension A) where
   toLinearEquiv := AlgebraTensorModule.cancelBaseChange R K A A M
   map_app' x := by
@@ -221,31 +221,31 @@ def scalarExtensionScalarExtension (Q : QuadraticForm R M) :
 /-- The linear equivalence underlying scalar extension in two steps is Mathlib's canonical
 cancellation. -/
 @[simp]
-theorem scalarExtensionScalarExtension_toLinearEquiv (Q : QuadraticForm R M) :
-    (scalarExtensionScalarExtension K A Q).toLinearEquiv =
+theorem cancelBaseChange_toLinearEquiv (Q : QuadraticForm R M) :
+    (cancelBaseChange K A Q).toLinearEquiv =
       AlgebraTensorModule.cancelBaseChange R K A A M :=
   (rfl)
 
 /-- The linear equivalence underlying the inverse of scalar extension in two steps is the inverse of
 the canonical cancellation. -/
 @[simp]
-theorem scalarExtensionScalarExtension_symm_toLinearEquiv (Q : QuadraticForm R M) :
-    (scalarExtensionScalarExtension K A Q).symm.toLinearEquiv =
+theorem cancelBaseChange_symm_toLinearEquiv (Q : QuadraticForm R M) :
+    (cancelBaseChange K A Q).symm.toLinearEquiv =
       (AlgebraTensorModule.cancelBaseChange R K A A M).symm :=
   (rfl)
 
 /-- On pure tensors, scalar extension in two steps multiplies the intermediate scalar into the
 outer factor. -/
 @[simp]
-theorem scalarExtensionScalarExtension_tmul (Q : QuadraticForm R M) (a : A) (c : K) (m : M) :
-    scalarExtensionScalarExtension K A Q (a ⊗ₜ (c ⊗ₜ m)) = (c • a) ⊗ₜ m :=
+theorem cancelBaseChange_tmul (Q : QuadraticForm R M) (a : A) (c : K) (m : M) :
+    cancelBaseChange K A Q (a ⊗ₜ (c ⊗ₜ m)) = (c • a) ⊗ₜ m :=
   AlgebraTensorModule.cancelBaseChange_tmul R K A a m c
 
 /-- On pure tensors, the inverse of scalar extension in two steps inserts the intermediate unit
 tensor. -/
 @[simp]
-theorem scalarExtensionScalarExtension_symm_tmul (Q : QuadraticForm R M) (a : A) (m : M) :
-    (scalarExtensionScalarExtension K A Q).symm (a ⊗ₜ m) = a ⊗ₜ (1 ⊗ₜ m) :=
+theorem cancelBaseChange_symm_tmul (Q : QuadraticForm R M) (a : A) (m : M) :
+    (cancelBaseChange K A Q).symm (a ⊗ₜ m) = a ⊗ₜ (1 ⊗ₜ m) :=
   AlgebraTensorModule.cancelBaseChange_symm_tmul R K A a m
 
 end Tower

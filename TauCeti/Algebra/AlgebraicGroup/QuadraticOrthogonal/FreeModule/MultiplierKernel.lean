@@ -67,7 +67,7 @@ theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type w} [C
     p ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra q)
         (multiplierKernelHopfIdeal q) (CommAlgCat.of R A) ↔
       pointsMulEquiv q A p ∈
-        (QuadraticMap.similitudeMultiplier (q.scalarExtension A)).ker := by
+        ((q.scalarExtension A).similitudeMultiplier).ker := by
   rw [multiplierKernelHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
     MonoidHom.mem_ker, ← multiplicativeGroupPointsMulEquiv_comp_multiplierCoordinateMap,
     EmbeddingLike.map_eq_one_iff]
@@ -80,7 +80,7 @@ noncomputable def multiplierKernelPointsMulEquiv (A : Type w) [CommRing A] [Alge
       QuadraticMap.orthogonalGroup (q.scalarExtension A) :=
   (CommHopfAlgCat.quotientPointsMulEquivOfMemIff _ (multiplierKernelHopfIdeal q)
     (pointsMulEquiv q A) _ (mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff q)).trans
-    (QuadraticMap.kerSimilitudeMultiplierMulEquiv (q.scalarExtension A))
+    ((q.scalarExtension A).kerSimilitudeMultiplierMulEquiv)
 
 /-- The point of `GO(q)` underlying a point of the kernel of the multiplier is `(g, 1)` for its
 orthogonal automorphism `g`. -/

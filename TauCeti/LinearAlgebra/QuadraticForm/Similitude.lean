@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+import TauCeti.Algebra.Group.Prod
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Similitudes of a quadratic map
 
-A *similitude* of a quadratic map `Q : M → N` over a commutative ring `R` is a pair `(g, c)` of a
-linear automorphism `g` of `M` and a unit `c` of `R` with `Q (g m) = c • Q m` for all `m`. The unit
-`c` is the *multiplier*. It is part of the data, because `g` need not determine it: for `Q = 0`
+A *similitude* of a quadratic map `Q : M → N` over a commutative semiring `R` is a pair `(g, c)` of
+a linear automorphism `g` of `M` and a unit `c` of `R` with `Q (g m) = c • Q m` for all `m`. The
+unit `c` is the *multiplier*. It is part of the data, because `g` need not determine it: for `Q = 0`
 every unit is a multiplier of every automorphism. The similitudes with multiplier `1` are the
 orthogonal group `TauCeti.QuadraticMap.orthogonalGroup Q`.
 
@@ -22,20 +23,21 @@ of `Q` is one of the polar form of `Q`; the converse can fail when `2` is a zero
 
 ## Main declarations
 
-* `TauCeti.QuadraticMap.similitudeGroup`: the group of similitudes `(g, c)`.
-* `TauCeti.QuadraticMap.similitudeMultiplier`: the multiplier `(g, c) ↦ c`.
-* `TauCeti.QuadraticMap.kerSimilitudeMultiplierMulEquiv`: its kernel is the orthogonal group.
+* `QuadraticMap.similitudeGroup`: the group of similitudes `(g, c)`.
+* `QuadraticMap.similitudeMultiplier`: the multiplier `(g, c) ↦ c`.
+* `QuadraticMap.kerSimilitudeMultiplierMulEquiv`: its kernel is the orthogonal group.
 * `QuadraticMap.IsometryEquiv.similitudeGroupCongr`: isometric quadratic maps have isomorphic
-  groups of similitudes.
+  groups of similitudes, compatibly with identities, composition and inverses.
 -/
 
 public section
 
-namespace TauCeti
-
 namespace QuadraticMap
 
-variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+open TauCeti.QuadraticMap (orthogonalGroup mem_orthogonalGroup_iff)
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N]
 
 /-- **The group of similitudes** of a quadratic map `Q`: the pairs `(g, c)` of a linear automorphism
 and a unit with `Q (g m) = c • Q m` for all `m`. -/
@@ -74,17 +76,21 @@ theorem similitudeMultiplier_apply (p : similitudeGroup Q) :
     similitudeMultiplier Q p = (p : (M ≃ₗ[R] M) × Rˣ).2 :=
   (rfl)
 
+variable {Q} in
+private theorem snd_eq_one (p : (similitudeMultiplier Q).ker) :
+    ((p : similitudeGroup Q) : (M ≃ₗ[R] M) × Rˣ).2 = 1 :=
+  (similitudeMultiplier_apply Q p).symm.trans (MonoidHom.mem_ker.mp p.property)
+
 /-- **The orthogonal group is the kernel of the multiplier**: `(g, 1) ↦ g` identifies the
 similitudes with multiplier `1` with the orthogonal automorphisms. -/
 def kerSimilitudeMultiplierMulEquiv : (similitudeMultiplier Q).ker ≃* orthogonalGroup Q where
   toFun p := ⟨((p : similitudeGroup Q) : (M ≃ₗ[R] M) × Rˣ).1,
     mk_one_mem_similitudeGroup_iff.mp <| by
-      -- Membership in the kernel is by definition the equation `c = 1`.
-      have h : ((p : similitudeGroup Q) : (M ≃ₗ[R] M) × Rˣ).2 = 1 := p.property
-      rw [← h]
+      rw [← snd_eq_one p]
       exact (p : similitudeGroup Q).property⟩
-  invFun g := ⟨⟨(g, 1), mk_one_mem_similitudeGroup_iff.mpr g.property⟩, rfl⟩
-  left_inv p := Subtype.ext <| Subtype.ext <| Prod.ext rfl (Eq.symm p.property)
+  invFun g := ⟨⟨(g, 1), mk_one_mem_similitudeGroup_iff.mpr g.property⟩,
+    MonoidHom.mem_ker.mpr (similitudeMultiplier_apply Q _)⟩
+  left_inv p := Subtype.ext <| Subtype.ext <| Prod.ext rfl (snd_eq_one p).symm
   right_inv _ := rfl
   map_mul' _ _ := rfl
 
@@ -104,78 +110,83 @@ theorem coe_kerSimilitudeMultiplierMulEquiv_symm (g : orthogonalGroup Q) :
 
 end QuadraticMap
 
-end TauCeti
-
 namespace QuadraticMap.IsometryEquiv
 
-variable {R M₁ M₂ N : Type*} [CommRing R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
-  [Module R M₂] [AddCommGroup N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
-
-open TauCeti.QuadraticMap (similitudeGroup mem_similitudeGroup_iff)
-
-/-- Conjugation by an isometric equivalence carries the similitudes of `Q₁` onto those of `Q₂`. -/
-private theorem map_similitudeGroup (e : Q₁.IsometryEquiv Q₂) :
-    (similitudeGroup Q₁).map
-        ((LinearEquiv.autCongr e.toLinearEquiv).prodCongr (MulEquiv.refl Rˣ) : _ →* _) =
-      similitudeGroup Q₂ := by
-  have key : ∀ x : M₁, Q₂ (e.toLinearEquiv x) = Q₁ x := e.map_app
-  ext p
-  refine (Subgroup.mem_map_equiv (f := (LinearEquiv.autCongr e.toLinearEquiv).prodCongr
-    (MulEquiv.refl Rˣ))).trans ?_
-  rw [mem_similitudeGroup_iff, mem_similitudeGroup_iff]
-  refine (forall_congr' fun x ↦ ?_).trans e.toLinearEquiv.toEquiv.forall_congr_right
-  -- `MulEquiv.prodCongr` acts componentwise by definition, and so does its inverse.
-  change Q₁ ((LinearEquiv.autCongr e.toLinearEquiv).symm p.1 x) = (p.2 : R) • Q₁ x ↔
-    Q₂ (p.1 (e.toLinearEquiv x)) = (p.2 : R) • Q₂ (e.toLinearEquiv x)
-  rw [LinearEquiv.autCongr_symm_apply_apply, ← key, ← key, LinearEquiv.apply_symm_apply]
+variable {R M₁ M₂ M₃ N : Type*} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
+  [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid M₃] [Module R M₃] [AddCommMonoid N] [Module R N]
+  {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N} {Q₃ : QuadraticMap R M₃ N}
 
 /-- **Conjugation by an isometry preserves and reflects similitudes**: `(e g e⁻¹, c)` is a
 similitude of `Q₂` exactly when `(g, c)` is a similitude of `Q₁`. -/
 theorem autCongr_mem_similitudeGroup_iff (e : Q₁.IsometryEquiv Q₂) {g : M₁ ≃ₗ[R] M₁} {c : Rˣ} :
-    (LinearEquiv.autCongr e.toLinearEquiv g, c) ∈ similitudeGroup Q₂ ↔
-      (g, c) ∈ similitudeGroup Q₁ := by
-  rw [← map_similitudeGroup e]
-  exact Subgroup.mem_map_iff_mem (f := ((LinearEquiv.autCongr e.toLinearEquiv).prodCongr
-    (MulEquiv.refl Rˣ)).toMonoidHom) (MulEquiv.injective _) (x := (g, c))
-
-/-- **Conjugation by an isometry preserves and reflects orthogonality**: `e g e⁻¹` is orthogonal
-for `Q₂` exactly when `g` is orthogonal for `Q₁`. -/
-theorem autCongr_mem_orthogonalGroup_iff (e : Q₁.IsometryEquiv Q₂) {g : M₁ ≃ₗ[R] M₁} :
-    LinearEquiv.autCongr e.toLinearEquiv g ∈ TauCeti.QuadraticMap.orthogonalGroup Q₂ ↔
-      g ∈ TauCeti.QuadraticMap.orthogonalGroup Q₁ := by
-  rw [← TauCeti.QuadraticMap.mk_one_mem_similitudeGroup_iff, autCongr_mem_similitudeGroup_iff,
-    TauCeti.QuadraticMap.mk_one_mem_similitudeGroup_iff]
+    (LinearEquiv.autCongr e.toLinearEquiv g, c) ∈ Q₂.similitudeGroup ↔
+      (g, c) ∈ Q₁.similitudeGroup := by
+  rw [mem_similitudeGroup_iff, mem_similitudeGroup_iff, e.toLinearEquiv.surjective.forall]
+  simp only [LinearEquiv.autCongr_apply_apply, LinearEquiv.symm_apply_apply]
+  simp only [coe_toLinearEquiv, map_app]
 
 /-- **Isometric quadratic maps have isomorphic groups of similitudes**: conjugation by the isometry
 on the linear component, and the identity on the multiplier. -/
-def similitudeGroupCongr (e : Q₁.IsometryEquiv Q₂) : similitudeGroup Q₁ ≃* similitudeGroup Q₂ :=
-  TauCeti.Subgroup.congrOfMapEq
-    ((LinearEquiv.autCongr e.toLinearEquiv).prodCongr (MulEquiv.refl Rˣ)) (map_similitudeGroup e)
+def similitudeGroupCongr (e : Q₁.IsometryEquiv Q₂) : Q₁.similitudeGroup ≃* Q₂.similitudeGroup :=
+  TauCeti.Subgroup.congrOfMapEq ((LinearEquiv.autCongr e.toLinearEquiv).prodCongr (.refl Rˣ)) <|
+    Subgroup.map_equiv_eq_of_forall_mem_iff _ fun p ↦ by
+      rw [MulEquiv.prodCongr_apply, MulEquiv.refl_apply, autCongr_mem_similitudeGroup_iff]
 
 /-- The linear component of a transported similitude is the conjugate by the isometry. -/
 @[simp]
-theorem coe_similitudeGroupCongr_fst_apply (e : Q₁.IsometryEquiv Q₂) (p : similitudeGroup Q₁)
+theorem coe_similitudeGroupCongr_fst_apply (e : Q₁.IsometryEquiv Q₂) (p : Q₁.similitudeGroup)
     (m : M₂) :
     (e.similitudeGroupCongr p : (M₂ ≃ₗ[R] M₂) × Rˣ).1 m =
       e ((p : (M₁ ≃ₗ[R] M₁) × Rˣ).1 (e.symm m)) := by
-  rw [similitudeGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
-  -- `MulEquiv.prodCongr` acts componentwise by definition.
-  exact LinearEquiv.autCongr_apply_apply e.toLinearEquiv _ m
+  simp [similitudeGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply,
+    LinearEquiv.autCongr_apply_apply]
 
 /-- Transport along an isometry preserves the multiplier. -/
 @[simp]
-theorem coe_similitudeGroupCongr_snd (e : Q₁.IsometryEquiv Q₂) (p : similitudeGroup Q₁) :
+theorem coe_similitudeGroupCongr_snd (e : Q₁.IsometryEquiv Q₂) (p : Q₁.similitudeGroup) :
     (e.similitudeGroupCongr p : (M₂ ≃ₗ[R] M₂) × Rˣ).2 = (p : (M₁ ≃ₗ[R] M₁) × Rˣ).2 := by
-  rw [similitudeGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
-  -- `MulEquiv.prodCongr` acts componentwise by definition.
-  rfl
+  simp [similitudeGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_apply]
 
-/-- The identity isometry transports similitudes trivially. -/
+/-- The linear component of a similitude transported back is the conjugate by the inverse
+isometry. -/
+@[simp]
+theorem coe_similitudeGroupCongr_symm_fst_apply (e : Q₁.IsometryEquiv Q₂)
+    (p : Q₂.similitudeGroup) (m : M₁) :
+    (e.similitudeGroupCongr.symm p : (M₁ ≃ₗ[R] M₁) × Rˣ).1 m =
+      e.symm ((p : (M₂ ≃ₗ[R] M₂) × Rˣ).1 (e m)) := by
+  simp [similitudeGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+
+/-- Transport back along an isometry preserves the multiplier. -/
+@[simp]
+theorem coe_similitudeGroupCongr_symm_snd (e : Q₁.IsometryEquiv Q₂) (p : Q₂.similitudeGroup) :
+    (e.similitudeGroupCongr.symm p : (M₁ ≃ₗ[R] M₁) × Rˣ).2 = (p : (M₂ ≃ₗ[R] M₂) × Rˣ).2 := by
+  simp [similitudeGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+
+/-- Transporting similitudes along the identity isometry is the identity. -/
 @[simp]
 theorem similitudeGroupCongr_refl :
-    (refl Q₁).similitudeGroupCongr = MulEquiv.refl (similitudeGroup Q₁) :=
+    (refl Q₁).similitudeGroupCongr = MulEquiv.refl Q₁.similitudeGroup :=
   MulEquiv.ext fun p ↦ Subtype.ext <| Prod.ext
     (LinearEquiv.ext fun m ↦ coe_similitudeGroupCongr_fst_apply _ p m)
     (coe_similitudeGroupCongr_snd _ p)
+
+/-- Transport of similitudes respects composition of isometries. -/
+@[simp]
+theorem similitudeGroupCongr_trans (e₁₂ : Q₁.IsometryEquiv Q₂) (e₂₃ : Q₂.IsometryEquiv Q₃) :
+    (e₁₂.trans e₂₃).similitudeGroupCongr =
+      e₁₂.similitudeGroupCongr.trans e₂₃.similitudeGroupCongr := by
+  refine MulEquiv.ext fun p ↦ Subtype.ext <| Prod.ext (LinearEquiv.ext fun m ↦ ?_) (by simp)
+  rw [coe_similitudeGroupCongr_fst_apply, MulEquiv.trans_apply,
+    coe_similitudeGroupCongr_fst_apply, coe_similitudeGroupCongr_fst_apply]
+  -- Mathlib has no lemma evaluating `IsometryEquiv.trans`; it is by definition the composite.
+  rfl
+
+/-- Inverting transport of similitudes is transport along the inverse isometry. -/
+theorem similitudeGroupCongr_symm (e : Q₁.IsometryEquiv Q₂) :
+    e.similitudeGroupCongr.symm = e.symm.similitudeGroupCongr := by
+  refine MulEquiv.ext fun p ↦ Subtype.ext <| Prod.ext (LinearEquiv.ext fun m ↦ ?_) (by simp)
+  rw [coe_similitudeGroupCongr_symm_fst_apply, coe_similitudeGroupCongr_fst_apply]
+  -- `e.symm.symm` is `e` by definition; Mathlib has no lemma for it.
+  rfl
 
 end QuadraticMap.IsometryEquiv

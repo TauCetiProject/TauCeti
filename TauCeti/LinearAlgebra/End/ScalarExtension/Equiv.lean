@@ -55,9 +55,8 @@ theorem autCongr_baseChange_apply_rTensor (e : M ≃ₗ[R] N) {φ : A →ₐ[R] 
       φ.toLinearMap.rTensor N (autCongr (e.baseChange R A M N) g y) := by
   have he (z : A ⊗[R] M) : e.baseChange R B M N (φ.toLinearMap.rTensor M z) =
       φ.toLinearMap.rTensor N (e.baseChange R A M N z) := by
-    induction z with
-    | tmul a v => simp
-    | add z₁ z₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+    simpa only [← LinearEquiv.coe_baseChange, LinearEquiv.coe_toLinearMap] using
+      (LinearMap.rTensor_baseChange φ z e.toLinearMap).symm
   obtain ⟨x, rfl⟩ := (e.baseChange R A M N).surjective y
   rw [← he, autCongr_apply_apply, autCongr_apply_apply, symm_apply_apply, symm_apply_apply, h, he]
 
