@@ -76,12 +76,8 @@ theorem sign_addRight_one (n : ℕ) [NeZero n] :
 /-- Translation by a unit is conjugate to the one-step rotation and has sign `(-1)^(m-1)`. -/
 theorem sign_addRight_of_isUnit {m : ℕ} [NeZero m] {a : ZMod m} (ha : IsUnit a) :
     Equiv.Perm.sign (Equiv.addRight a) = (-1) ^ (m - 1) := by
-  have he : ha.unit.mulRight.permCongr (Equiv.addRight 1) = Equiv.addRight a := by
-    ext i
-    obtain ⟨j, rfl⟩ := ha.unit.mulRight.surjective i
-    rw [Equiv.permCongr_apply, Equiv.symm_apply_apply]
-    simp [add_mul]
-  rw [← he, Equiv.Perm.sign_permCongr, ZMod.sign_addRight_one]
+  rw [← ZMod.sign_addRight_one m]
+  exact (Equiv.Perm.sign_eq_sign_of_equiv _ _ ha.unit.mulRight (by simp [add_mul])).symm
 
 /-- `(n - 1) • i = -i` in `ZMod n` for `n ≠ 0`: negation is the `(n - 1)`-st multiple. -/
 theorem sub_one_nsmul_eq_neg {n : ℕ} [NeZero n] (i : ZMod n) : (n - 1) • i = -i := by

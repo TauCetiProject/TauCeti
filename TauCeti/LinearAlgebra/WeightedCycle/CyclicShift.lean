@@ -20,7 +20,7 @@ For a reduced slope `a/m`, multiplication by a local parameter `z` shifts monomi
 by `m`, while the difference operator shifts them by `a`. In a basis indexed by residues
 the arrow from `i` carries a factor `z^⌊(a+i)/m⌋` and a constant `c i`.
 
-* `MulActionHomClass.iterate_eq_of_cyclicShift` computes a full turn on the indexed vectors when
+* `IsUnit.iterate_eq_of_cyclicShift` computes a full turn on the indexed vectors when
   `F(z x) = p z F(x)`. The power of `p` includes the shift `(a-1)(m-1)/2`.
 * `Matrix.det_submatrix_diagonal_addRight` computes the determinant of the coefficient
   matrix. Both invariants depend on the constants only through their product.
@@ -57,23 +57,12 @@ theorem Matrix.det_submatrix_diagonal_addRight {R : Type*} [CommRing R] (a : ℤ
       Int.sum_range_add_ediv a (NeZero.pos m)]
   rw [hz, mul_assoc]
 
-/-- For step `a` coprime to `m`, the weighted cyclic shift has determinant
-`(-1)^(m-1) (∏ i, c i) z^a`, including for negative steps. -/
-theorem Matrix.det_submatrix_diagonal_addRight_of_isUnit
-    {R : Type*} [CommRing R] (ha : IsUnit (a : ZMod m))
-    (z : Rˣ) (c : ZMod m → R) :
-    ((Matrix.diagonal (fun i : ZMod m ↦ c i * ↑(z ^ ((a + i.val) / m)))).submatrix
-      (Equiv.addRight (a : ZMod m)).symm id).det =
-        (-1 : R) ^ (m - 1) * (∏ i, c i) * ↑(z ^ a) := by
-  rw [Matrix.det_submatrix_diagonal_addRight, ZMod.sign_addRight_of_isUnit ha]
-  simp
-
 variable {R M : Type*} [CommMonoid R] [MulAction R M]
   {T : Type*} [FunLike T M M] [MulActionHomClass T R M M]
 
 /-- If `a` is coprime to `m` and `F (u s) = (p^⌊s/m⌋ * c s) • u (s + a)` for all integers `s`,
 then `F^[m] (u s) = (p^(s + (a-1)(m-1)/2) * ∏ i, c i) • u (s + m * a)`. -/
-theorem MulActionHomClass.iterate_eq_of_shift_ediv (ha : IsUnit (a : ZMod m)) (p : Rˣ)
+theorem IsUnit.iterate_eq_of_shift_ediv (ha : IsUnit (a : ZMod m)) (p : Rˣ)
     (c : ZMod m → R)
     (F : T) (u : ℤ → M)
     (h : ∀ s : ℤ, F (u s) = (↑(p ^ (s / m)) * c s) • u (s + a)) (s : ℤ) :
@@ -99,7 +88,7 @@ variable {S : Type*} [Group S] [MulAction S M] [SMulCommClass R S M]
 /-- After one turn the cyclic operator acts on the vector indexed by `j` by the parameter
 power `z^a`, the product of the constants and `p^(j + (a-1)(m-1)/2)`. The vectors need
 not be linearly independent. -/
-theorem MulActionHomClass.iterate_eq_of_cyclicShift (ha : IsUnit (a : ZMod m)) (p : Rˣ) (z : S)
+theorem IsUnit.iterate_eq_of_cyclicShift (ha : IsUnit (a : ZMod m)) (p : Rˣ) (z : S)
     (c : ZMod m → R)
     (F : T) (e : ZMod m → M)
     (hz : ∀ x : M, F (z • x) = p • z • F x)
@@ -131,4 +120,4 @@ theorem MulActionHomClass.iterate_eq_of_cyclicShift (ha : IsUnit (a : ZMod m)) (
     dsimp only [u]
     rw [Int.add_mul_ediv_left _ _ (Int.natCast_ne_zero.mpr (NeZero.ne m)), hj, zero_add]
     simp
-  rw [← huj, MulActionHomClass.iterate_eq_of_shift_ediv ha p c F u hu, huj', huj]
+  rw [← huj, ha.iterate_eq_of_shift_ediv p c F u hu, huj', huj]
