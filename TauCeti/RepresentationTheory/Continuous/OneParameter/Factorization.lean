@@ -53,19 +53,21 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-/-- The stages of the orbit of `v` are the orbits of the partial products applied to `X² v`. -/
-private theorem stage_lieExp_smul_orbit (X : LeftInvariantDerivation I G) (b : ℕ → ℝ)
+/-- Applying the products `∏_{j < n} (1 - b j D)` to the second derivative of the orbit of `v` gives
+the orbit of `∏_{j < n} (1 - b j X) X² v`. -/
+private theorem prodOneSubSmulDeriv_lieExp_smul_orbit (X : LeftInvariantDerivation I G) (b : ℕ → ℝ)
     (v : lieSmoothVectors I π) {w : ℕ → lieSmoothVectors I π}
     (h0 : w 0 = lieSmoothVectorsDerivative I π X (lieSmoothVectorsDerivative I π X v))
     (hw : ∀ n, w (n + 1) = w n - b n • lieSmoothVectorsDerivative I π X (w n)) (n : ℕ) :
-    stage b (fun t ↦ π (lieExp (t • X)) (v : V)) n = fun t ↦ π (lieExp (t • X)) (w n : V) := by
+    prodOneSubSmulDeriv b (deriv (deriv fun t ↦ π (lieExp (t • X)) (v : V))) n =
+      fun t ↦ π (lieExp (t • X)) (w n : V) := by
   have hd (u : lieSmoothVectors I π) : deriv (fun t : ℝ ↦ π (lieExp (t • X)) (u : V)) =
       fun t ↦ π (lieExp (t • X)) (lieSmoothVectorsDerivative I π X u : V) := by
     simpa only [iteratedDeriv_one, pow_one] using iteratedDeriv_lieExp_smul_orbit X 1 u
   induction n with
-  | zero => rw [stage_zero, hd, hd, h0]
+  | zero => rw [prodOneSubSmulDeriv_zero, hd, hd, h0]
   | succ n ih =>
-    rw [stage_succ, ih, hd]
+    rw [prodOneSubSmulDeriv_succ, ih, hd]
     funext t
     rw [hw, Submodule.coe_sub, map_sub]
     congr 1
@@ -103,7 +105,7 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
     simpa only [Function.comp_def, LieSmoothSpace.inclusion_apply,
       LieSmoothSpace.toSmooth_contRepresentation_apply, coe_lieSmoothVectorsAction_apply,
       Prod.map_fst, Prod.map_snd, id_eq] using this
-  have hstage := stage_lieExp_smul_orbit X β v (w := fun n ↦ (w n).toSmooth)
+  have hprod := prodOneSubSmulDeriv_lieExp_smul_orbit X β v (w := fun n ↦ (w n).toSmooth)
     (by simp [w, A, e, LieSmoothSpace.linearEquiv_symm_apply]) fun n ↦ by
       simp only [w, A, LieSmoothSpace.toSmooth_sub, LieSmoothSpace.toSmooth_real_smul,
         LieSmoothSpace.toSmooth_derivative]
@@ -116,10 +118,10 @@ theorem exists_eq_integral_lieExp_smul_sub [CompleteSpace V] (hπ : ∀ v, Conti
   have key := hmain (fun t ↦ π (lieExp (t • X)) (v : V))
     (fun t ↦ π (lieExp (t • X)) (η.toSmooth : V)) M hF
     (fun n t ht ↦ by
-      rw [hstage n]
+      rw [hprod n]
       exact hM (t, w n) ⟨ht, mem_insert_of_mem _ (mem_range_self n)⟩)
     fun t _ ↦ by
-      simp only [hstage]
+      simp only [hprod]
       exact ((hcont.comp (.prodMk_right t)).tendsto η).comp hη
   refine ⟨g, h, η.toSmooth, hg, hh, hgs, hhs, ?_⟩
   rw [key, zero_smul, lieExp_zero, map_one, one_apply_eq_self, add_sub_cancel_right]

@@ -37,9 +37,9 @@ are chosen successively so small that the derivatives of every order converge ge
 Dixmier and Malliavin use instead the operators `1 + b n D²` and the Fourier transform of the
 reciprocal product; first-order factors allow the kernels to be written down explicitly.
 
-## Main results
+## Main definitions and results
 
-* `stage`: the partial products applied to a function.
+* `prodOneSubSmulDeriv`: the products `∏_{j < n} (1 - b j D)` applied to a function.
 * `exists_parametrix`: the parametrix.
 
 ## References
@@ -113,35 +113,45 @@ private theorem eventually_norm_iteratedDeriv_remainder_add_le (hδ : 0 < δ) {H
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- The successive functions `F''`, `(1 - b₀ D) F''`, `(1 - b₁ D) (1 - b₀ D) F''`, … obtained from
-`F` by applying the first-order operators `1 - b n D`, where `D` is the derivative. -/
-noncomputable def stage (b : ℕ → ℝ) (F : ℝ → E) : ℕ → ℝ → E
-  | 0 => deriv (deriv F)
-  | n + 1 => fun t ↦ stage b F n t - b n • deriv (stage b F n) t
+/-- The products `∏_{j < n} (1 - b j D)` applied to a function `f`, where `D` is the derivative. In
+order of `n` these are `f`, `(1 - b₀ D) f`, `(1 - b₁ D) (1 - b₀ D) f`, …. -/
+noncomputable def prodOneSubSmulDeriv (b : ℕ → ℝ) (f : ℝ → E) : ℕ → ℝ → E
+  | 0 => f
+  | n + 1 => fun t ↦ prodOneSubSmulDeriv b f n t - b n • deriv (prodOneSubSmulDeriv b f n) t
 
-/-- The first stage is the second derivative. -/
+/-- The empty product is the identity. -/
 @[simp]
-theorem stage_zero (b : ℕ → ℝ) (F : ℝ → E) : stage b F 0 = deriv (deriv F) := (rfl)
+theorem prodOneSubSmulDeriv_zero (b : ℕ → ℝ) (f : ℝ → E) : prodOneSubSmulDeriv b f 0 = f := (rfl)
 
-/-- Each stage is obtained from the previous one by applying `1 - b n D`. -/
-theorem stage_succ (b : ℕ → ℝ) (F : ℝ → E) (n : ℕ) :
-    stage b F (n + 1) = fun t ↦ stage b F n t - b n • deriv (stage b F n) t := (rfl)
+/-- The product of `n + 1` factors is obtained from the product of `n` factors by applying
+`1 - b n D`. -/
+theorem prodOneSubSmulDeriv_succ (b : ℕ → ℝ) (f : ℝ → E) (n : ℕ) :
+    prodOneSubSmulDeriv b f (n + 1) =
+      fun t ↦ prodOneSubSmulDeriv b f n t - b n • deriv (prodOneSubSmulDeriv b f n) t := (rfl)
 
-/-- All stages of a smooth function are smooth. -/
-theorem contDiff_stage (b : ℕ → ℝ) {F : ℝ → E} (hF : ContDiff ℝ ∞ F) (n : ℕ) :
-    ContDiff ℝ ∞ (stage b F n) := by
+/-- The products `∏_{j < n} (1 - b j D)` preserve smoothness. -/
+theorem contDiff_prodOneSubSmulDeriv (b : ℕ → ℝ) {f : ℝ → E} (hf : ContDiff ℝ ∞ f) (n : ℕ) :
+    ContDiff ℝ ∞ (prodOneSubSmulDeriv b f n) := by
   induction n with
-  | zero => exact (contDiff_infty_iff_deriv.1 (contDiff_infty_iff_deriv.1 hF).2).2
+  | zero => exact hf
   | succ n ih => exact ih.sub (contDiff_const.smul (contDiff_infty_iff_deriv.1 ih).2)
 
-/-- The stages of a translate are the translates of the stages. -/
-theorem stage_comp_add_const (b : ℕ → ℝ) (F : ℝ → E) (s : ℝ) (n : ℕ) :
-    stage b (fun t ↦ F (t + s)) n = fun t ↦ stage b F n (t + s) := by
+/-- The products `∏_{j < n} (1 - b j D)` commute with translations. -/
+theorem prodOneSubSmulDeriv_comp_add_const (b : ℕ → ℝ) (f : ℝ → E) (s : ℝ) (n : ℕ) :
+    prodOneSubSmulDeriv b (fun t ↦ f (t + s)) n = fun t ↦ prodOneSubSmulDeriv b f n (t + s) := by
+  induction n with
+  | zero => simp only [prodOneSubSmulDeriv_zero]
+  | succ n ih => simp only [prodOneSubSmulDeriv_succ, ih, deriv_comp_add_const]
+
+private theorem contDiff_deriv_deriv {F : ℝ → E} (hF : ContDiff ℝ ∞ F) :
+    ContDiff ℝ ∞ (deriv (deriv F)) :=
+  (contDiff_infty_iff_deriv.1 (contDiff_infty_iff_deriv.1 hF).2).2
+
+private theorem deriv_deriv_comp_add_const (F : ℝ → E) (s : ℝ) :
+    deriv (deriv fun t ↦ F (t + s)) = fun t ↦ deriv (deriv F) (t + s) := by
   have hd (f : ℝ → E) : deriv (fun t ↦ f (t + s)) = fun t ↦ deriv f (t + s) :=
     funext fun t ↦ deriv_comp_add_const f s t
-  induction n with
-  | zero => simp only [stage_zero, hd]
-  | succ n ih => simp only [stage_succ, ih, hd]
+  rw [hd, hd]
 
 /-- One step of the parametrix: if `G` inverts `F ↦ Ψ` up to the error `H`, then `K ⋆ G` inverts `F
 ↦ (1 - b D) Ψ` up to the error `H + (h + h ⋆ H)`, with `K = kernel δ b` and `h = remainder δ b`. -/
@@ -320,26 +330,28 @@ private theorem tendsto_integral_smul {ε : ℝ} {f : ℕ → ℝ → ℝ} {f₀
     linarith [hfb n x, hB x hx]
   exact mul_le_mul h1 (hM _ x hx) (norm_nonneg _) ((norm_nonneg _).trans h1)
 
-/-- The properties of a kernel and error term preserved by the construction: the `n`-th kernel is
-`C^n`, the error term is smooth, and both are supported in `[0, ε - ε / 2 ^ (n + 1)]`. -/
-private structure IsStage (ε : ℝ) (n : ℕ) (p : (ℝ → ℝ) × (ℝ → ℝ)) : Prop where
+/-- The pair `p` of a kernel and an error term has the regularity and support of the `n`-th pair in
+the construction of the parametrix: the kernel is `C^n`, the error term is smooth, and both are
+supported in `[0, ε - ε / 2 ^ (n + 1)]`. -/
+private structure IsApproxKernelPair (ε : ℝ) (n : ℕ) (p : (ℝ → ℝ) × (ℝ → ℝ)) : Prop where
   contDiff_fst : ContDiff ℝ n p.1
   contDiff_snd : ContDiff ℝ ∞ p.2
   fst_eq_zero : ∀ x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)), p.1 x = 0
   snd_eq_zero : ∀ x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)), p.2 x = 0
 
-/-- The kernel and the error term of every stage vanish off `[0, ε]`. -/
-private theorem IsStage.eq_zero_of_notMem_Icc {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (ℝ → ℝ) × (ℝ → ℝ)}
-    (hp : IsStage ε n p) {x : ℝ} (hx : x ∉ Icc 0 ε) : p.1 x = 0 ∧ p.2 x = 0 := by
+/-- The kernel and the error term of every approximate pair vanish off `[0, ε]`. -/
+private theorem IsApproxKernelPair.eq_zero_of_notMem_Icc {ε : ℝ} (hε : 0 < ε) {n : ℕ}
+    {p : (ℝ → ℝ) × (ℝ → ℝ)} (hp : IsApproxKernelPair ε n p) {x : ℝ} (hx : x ∉ Icc 0 ε) :
+    p.1 x = 0 ∧ p.2 x = 0 := by
   have h : x ∉ Icc 0 (ε - ε / 2 ^ (n + 1)) := fun h ↦
     hx ⟨h.1, h.2.trans (sub_le_self _ (by positivity))⟩
   exact ⟨hp.fst_eq_zero x h, hp.snd_eq_zero x h⟩
 
 /-- One step of the construction, with the parameter `b` chosen below `τ` and so small that the
 derivatives of order less than `n` of the kernel and the error term move by at most `2 ^ (-n)`. -/
-private theorem IsStage.exists_succ {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (ℝ → ℝ) × (ℝ → ℝ)}
-    (hp : IsStage ε n p) {τ : ℝ} (hτ : 0 < τ) :
-    ∃ q : (ℝ → ℝ) × (ℝ → ℝ), IsStage ε (n + 1) q ∧ ∃ b, 0 < b ∧ b ≤ τ ∧
+private theorem IsApproxKernelPair.exists_succ {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (ℝ → ℝ) × (ℝ → ℝ)}
+    (hp : IsApproxKernelPair ε n p) {τ : ℝ} (hτ : 0 < τ) :
+    ∃ q : (ℝ → ℝ) × (ℝ → ℝ), IsApproxKernelPair ε (n + 1) q ∧ ∃ b, 0 < b ∧ b ≤ τ ∧
       q.1 = shortConv (ε / 2 ^ (n + 2)) (kernel (ε / 2 ^ (n + 2)) b) p.1 ∧
       q.2 = p.2 + (remainder (ε / 2 ^ (n + 2)) b +
         shortConv (ε / 2 ^ (n + 2)) (remainder (ε / 2 ^ (n + 2)) b) p.2) ∧
@@ -387,8 +399,8 @@ private theorem IsStage.exists_succ {ε : ℝ} (hε : 0 < ε) {n : ℕ} {p : (�
     exact (hb m hm x).2
 
 /-- The construction starts from the cut-off fundamental solution of the second derivative. -/
-private theorem isStage_zero {ε : ℝ} (hε : 0 < ε) :
-    IsStage ε 0 (baseKernel (ε / 2), baseRemainder (ε / 2)) := by
+private theorem isApproxKernelPair_zero {ε : ℝ} (hε : 0 < ε) :
+    IsApproxKernelPair ε 0 (baseKernel (ε / 2), baseRemainder (ε / 2)) := by
   have hδ := half_pos hε
   have hL : ε - ε / 2 ^ (0 + 1) = ε / 2 := by ring
   refine ⟨contDiff_zero.2 ?_, ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
@@ -414,12 +426,13 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
     ∃ (b : ℕ → ℝ) (g h : ℝ → ℝ), (∀ n, 0 < b n ∧ b n ≤ τ n) ∧ ContDiff ℝ ∞ g ∧ ContDiff ℝ ∞ h ∧
       tsupport g ⊆ Icc 0 ε ∧ tsupport h ⊆ Icc 0 ε ∧
       ∀ {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (F Φ : ℝ → E)
-        (M : ℝ), ContDiff ℝ ∞ F → (∀ n, ∀ t ∈ Icc 0 ε, ‖stage b F n t‖ ≤ M) →
-        (∀ t ∈ Icc 0 ε, Tendsto (fun n ↦ stage b F n t) atTop (𝓝 (Φ t))) →
+        (M : ℝ), ContDiff ℝ ∞ F →
+        (∀ n, ∀ t ∈ Icc 0 ε, ‖prodOneSubSmulDeriv b (deriv (deriv F)) n t‖ ≤ M) →
+        (∀ t ∈ Icc 0 ε, Tendsto (prodOneSubSmulDeriv b (deriv (deriv F)) · t) atTop (𝓝 (Φ t))) →
         ∫ t, g t • Φ t = F 0 + ∫ t, h t • F t := by
   choose next hnext b hb0 hbτ hG hH hd using
-    fun (n : ℕ) (p : {p // IsStage ε n p}) ↦ p.property.exists_succ hε (hτ n)
-  let s : ∀ n, {p // IsStage ε n p} := fun n ↦ Nat.rec ⟨_, isStage_zero hε⟩
+    fun (n : ℕ) (p : {p // IsApproxKernelPair ε n p}) ↦ p.property.exists_succ hε (hτ n)
+  let s : ∀ n, {p // IsApproxKernelPair ε n p} := fun n ↦ Nat.rec ⟨_, isApproxKernelPair_zero hε⟩
     (fun n p ↦ ⟨next n p, hnext n p⟩) n
   let β n := b n (s n)
   have hs (n : ℕ) : (s (n + 1)).val = next n (s n) := rfl
@@ -442,9 +455,9 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
     tsupport_subset_of_tendsto isClosed_Icc hG0 hglim,
     tsupport_subset_of_tendsto isClosed_Icc hH0 hhlim,
     fun {E} _ _ _ F Φ M hF hM hΦ ↦ ?_⟩
-  -- The identity at every finite stage, for all translates.
-  have key (n : ℕ) : ∀ {F : ℝ → E}, ContDiff ℝ ∞ F → ∫ x, (s n).val.1 x • stage β F n x =
-      F 0 + ∫ x, (s n).val.2 x • F x := by
+  -- The identity for every finite product, for all translates.
+  have key (n : ℕ) : ∀ {F : ℝ → E}, ContDiff ℝ ∞ F → ∫ x, (s n).val.1 x •
+      prodOneSubSmulDeriv β (deriv (deriv F)) n x = F 0 + ∫ x, (s n).val.2 x • F x := by
     induction n with
     | zero => exact fun hF ↦ integral_baseKernel_smul (half_pos hε) (contDiff_infty.1 hF 2)
     | succ n ih =>
@@ -452,9 +465,9 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
       have hstep := integral_step (δ := ε / 2 ^ (n + 2)) (b := β n) (by positivity)
         (hb0 n (s n)).ne' (s n).property.contDiff_fst.continuous (s n).property.fst_eq_zero
         (s n).property.contDiff_snd.continuous (s n).property.snd_eq_zero hF.continuous
-        ((contDiff_stage β hF n).of_le (by exact_mod_cast le_top)) fun t ↦ by
-          have := ih (F := fun x ↦ F (x + t)) (hF.comp (contDiff_id.add contDiff_const))
-          simpa only [stage_comp_add_const, zero_add] using this
+        (contDiff_infty.1 (contDiff_prodOneSubSmulDeriv β (contDiff_deriv_deriv hF) n) 1) fun t ↦ by
+          simpa only [deriv_deriv_comp_add_const, prodOneSubSmulDeriv_comp_add_const, zero_add]
+            using ih (F := fun x ↦ F (x + t)) (hF.comp (contDiff_id.add contDiff_const))
       rw [hs, hG n (s n), hH n (s n)]
       exact hstep
   -- Pass to the limit under both integrals.
@@ -462,10 +475,9 @@ theorem exists_parametrix {ε : ℝ} (hε : 0 < ε) {τ : ℕ → ℝ} (hτ : �
     hF.continuous.continuousOn
   refine tendsto_nhds_unique
     (tendsto_integral_smul (fun n ↦ (s n).property.contDiff_fst.continuous) hG0 hglim hgb
-    (fun n ↦ (contDiff_stage β hF n).continuous) hM hΦ) ?_
+    (fun n ↦ (contDiff_prodOneSubSmulDeriv β (contDiff_deriv_deriv hF) n).continuous) hM hΦ) ?_
   simp_rw [fun n ↦ key n hF]
   exact (tendsto_integral_smul (Θ := fun _ ↦ F) (fun n ↦ (s n).property.contDiff_snd.continuous)
-    hH0 hhlim hhb
-    (fun _ ↦ hF.continuous) (fun _ ↦ hM') fun t _ ↦ tendsto_const_nhds).const_add _
+    hH0 hhlim hhb (fun _ ↦ hF.continuous) (fun _ ↦ hM') fun t _ ↦ tendsto_const_nhds).const_add _
 
 end TauCeti.DixmierMalliavin
