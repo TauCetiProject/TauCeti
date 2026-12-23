@@ -28,7 +28,9 @@ idempotent kernel for every measure on `G_∞(s)` that the isomorphism
 product measure `∏_w μ_w`, in particular for `∏_w μ_w` carried back along it (a Haar measure if
 every `μ_w` is, by Mathlib's `Measure.pi.isHaarMeasure` and
 `ContinuousMulEquiv.isHaarMeasure_map`). For the type kernel, idempotence is one of the conditions
-for a cusp kernel; the others, on decay and moments, are not treated here.
+for a cusp kernel. `TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel` reduces the others,
+on the moment, the decay and a reproducing function, to the same conditions at each place, which are
+hypotheses there and are not proved for the discrete series kernels.
 
 ## Main definitions
 
@@ -36,6 +38,8 @@ for a cusp kernel; the others, on decay and moments, are not treated here.
 
 ## Main results
 
+* `TauCeti.infiniteAdelicUnitaryGroup.norm_placeKernel_mul_size_pow`: the size-weighted norm of a
+  place kernel is the product of those of its factors.
 * `TauCeti.infiniteAdelicUnitaryGroup.isIdempotentKernel_placeKernel_of_measurePreserving`: the
   place kernel of idempotent kernels is an idempotent kernel for a measure that `placeEquiv`
   carries to the product measure.
@@ -50,6 +54,11 @@ of grh-lean (https://github.com/lsernau/grh-lean at `72fead1`, Apache 2.0, Copyr
 Anthropic, PBC). There `G_∞(s)` is by definition the product of the complex unitary groups with
 its Haar measure and the factors are the discrete series kernels; here the factors are arbitrary
 idempotent kernels and the measure is the product measure transported along `placeEquiv`.
+
+`norm_placeKernel_mul_size_pow` is a step in the proof of `New.isCuspKernel_typeKernel` in
+`src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean, stated there for the discrete series kernels.
 -/
 
 public section
@@ -81,6 +90,14 @@ theorem placeKernel_apply (x : infiniteAdelicUnitaryGroup E s) :
 /-- The place kernel of continuous kernels is continuous. -/
 theorem continuous_placeKernel (he : ∀ w, Continuous (e w)) : Continuous (placeKernel s e) :=
   continuous_finsetProd _ fun w _ ↦ (he w).comp (continuous_proj w)
+
+open scoped Matrix.Norms.L2Operator in
+/-- The size-weighted norm of a place kernel is the product of those of its factors:
+`|e(x)| ‖x‖ ^ n = ∏_w |e_w(x_w)| ‖x_w‖ ^ n`. -/
+theorem norm_placeKernel_mul_size_pow (x : infiniteAdelicUnitaryGroup E s) (n : ℕ) :
+    ‖placeKernel s e x‖ * size x ^ n =
+      ∏ w, ‖e w (proj s w x)‖ * ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ ^ n := by
+  rw [placeKernel_apply, size_def, norm_prod, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
 
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)]

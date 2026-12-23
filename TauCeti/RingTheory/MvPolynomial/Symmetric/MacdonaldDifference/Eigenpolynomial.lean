@@ -6,216 +6,248 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.End
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Triangular
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
-import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.LinearAlgebra.Eigenspace.LeadingTerm
-import TauCeti.LinearAlgebra.Span.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Commute
+import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
-# The eigenpolynomials of Macdonald's first difference operator
+# Macdonald polynomials in finitely many variables
 
-Let `K` be a field, let `q t : K` be algebraically independent over a subring, for instance over
-`ℚ`, and let `μ` be a partition with at most `N` parts. We prove that there is exactly one symmetric
-polynomial in `N` variables of the form
-`P_μ = m_μ + ∑_{ν ◁ μ} c_ν m_ν`,
-the sum running over partitions strictly dominated by `μ`, that is an eigenvector of Macdonald's
-first difference operator `D_N^1` (`TauCeti.Macdonald.existsUnique_difference_one_eq`). This is the
-**Macdonald polynomial** `P_μ(x₁, …, x_N; q, t)`.
+Let `R` be a commutative domain and `q t : R`. For a partition `λ` of `n`, the Macdonald
+polynomial `P_λ(x₀, …, x_{N-1}; q, t)` is the symmetric polynomial
 
-The operator `D_N^1` is triangular on the monomial symmetric polynomials in dominance order, and its
-diagonal entries `∑ᵢ q^{νᵢ} t^{N-1-i}` are distinct for distinct `ν` with at most `N` parts, so it
-has exactly one eigenvector with leading term `m_μ`. The argument applies to every operator `D_N^r`
-and all `q` and `t` for which `μ` has a different diagonal entry from the partitions it strictly
-dominates (`TauCeti.Macdonald.existsUnique_difference_eq_of_eigenvalue_ne`).
+`P_λ = m_λ + ∑_{μ ◁ λ} c_μ m_μ`,
 
-If a polynomial of this form is an eigenvector of the operator `D_N^r`, for any `r`, then its
-eigenvalue is the elementary symmetric function
-`e_r(q^{μ₀} t^{N-1}, q^{μ₁} t^{N-2}, …, q^{μ_{N-1}})`
-(`TauCeti.Macdonald.eq_eigenvalue_of_difference_eq`).
-
-## Main definitions
-
-* `TauCeti.Macdonald.eigenvalue q t N r μ`: the element
-  `e_r(q^{μ₀} t^{N-1}, …, q^{μ_{N-1}})`.
+monic in the monomial symmetric polynomial `m_λ` with only strictly dominance-lower terms, that is
+an eigenvector of every Macdonald difference operator `D_N^r`. We prove that it exists and is
+unique as soon as the joint eigenvalues of the `D_N^r` separate partitions comparable in the
+dominance order by units (`TauCeti.Macdonald.existsUnique_macdonald_of_forall_exists_isUnit_sub`),
+and in particular over a field when `q` and `t` are algebraically independent over a base ring
+such as `ℚ` (`TauCeti.Macdonald.existsUnique_macdonald`). Its eigenvalue for `D_N^r` is
+`e_r(q^{λ₀} t^{N-1}, q^{λ₁} t^{N-2}, …, q^{λ_{N-1}})`
+(`TauCeti.Macdonald.eq_esymm_of_difference_sum_smul_msymm_eq_mul`). When `λ` has more than `N`
+parts, every `m_μ` with `μ ⊴ λ` vanishes in `N` variables, and so does `P_λ`.
 
 ## Main results
 
-* `TauCeti.Macdonald.eigenvalue_one_injOn`: for algebraically independent `q` and `t`, the
-  eigenvalues of `D_N^1` separate the partitions with at most `N` parts.
-* `TauCeti.Macdonald.differenceEnd_symmetricMsymm_sub_mem_span`: every `D_N^r` is triangular in the
-  family of the `m_ν` in dominance order, with these diagonal entries.
-* `TauCeti.Macdonald.eq_eigenvalue_of_difference_eq`: the eigenvalue of an eigenvector of `D_N^r`
-  with leading term `m_μ`.
-* `TauCeti.Macdonald.existsUnique_difference_eq_of_eigenvalue_ne`: existence and uniqueness of
-  the eigenvector of `D_N^r` with leading term `m_μ`, when the eigenvalues separate `μ` from the
-  partitions below it.
-* `TauCeti.Macdonald.existsUnique_difference_one_eq`: the case of `D_N^1` for algebraically
-  independent `q` and `t`.
+* `TauCeti.Macdonald.eq_esymm_of_difference_sum_smul_msymm_eq_mul`: the eigenvalue of a monic
+  dominance-triangular eigenpolynomial of `D_N^r` is its diagonal coefficient.
+* `TauCeti.Macdonald.existsUnique_macdonald_of_forall_exists_isUnit_sub`: existence and uniqueness
+  of the Macdonald polynomial when the joint eigenvalues of the `D_N^r` separate comparable
+  partitions by units.
+* `TauCeti.Macdonald.existsUnique_macdonald`: existence and uniqueness of the Macdonald polynomial
+  over a field, for `q` and `t` algebraically independent over a base ring such as `ℚ`.
+
+## Proof
+
+In the basis of the monomial symmetric polynomials of degree `n`, the matrices of the operators
+`D_N^r` (`TauCeti.Macdonald.differenceEnd`) are triangular for the dominance order
+(`TauCeti.Macdonald.toMatrix_differenceEnd_apply_eq_zero`) and commute
+(`TauCeti.Macdonald.differenceEnd_commute`). If their diagonal entries separate comparable
+partitions by units, each `λ` has a unique unitriangular joint eigenvector
+(`TauCeti.triangularEigenvector`), whose coordinates are those of `P_λ`. For indeterminates `q`
+and `t`, the diagonal entries `∑ᵢ q^{λᵢ} t^{N-1-i}` of `D_N^1` already separate all partitions
+with at most `N` parts (`TauCeti.Macdonald.injOn_sum_C_X_pow_mul_X_pow`).
 
 ## References
 
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
-  1995, Chapter VI, §4, pp. 321–325: the construction of `P_μ` as the eigenvector of a triangular
-  operator with distinct eigenvalues, (4.7), and the eigenvalues of the `D_N^r`, (4.15).
+  1995, Chapter VI, §4, (4.7), p. 322, for the characterization of `P_λ`, and (4.15)–(4.16),
+  pp. 324–325, for its eigenvalues as a joint eigenvector of the operators `D_N^r`.
 -/
 
 public section
 
-open MvPolynomial Finset YoungDiagram Submodule
-open scoped TauCeti.DominanceOrder
+open Finset MvPolynomial YoungDiagram
+open scoped Matrix
 
 namespace TauCeti.Macdonald
 
 variable {n N : ℕ}
 
-/-! ### The eigenvalues -/
+section Domain
 
-/-- The element `e_r(q^{μ₀} t^{N-1}, q^{μ₁} t^{N-2}, …, q^{μ_{N-1}})`, where `μᵢ` is the `i`-th
-largest part of `μ` (zero for `i` beyond the number of parts). It is the diagonal entry at the
-partition `μ` of Macdonald's difference operator `D_N^r` on the monomial symmetric polynomials. -/
-noncomputable def eigenvalue {R : Type*} [CommSemiring R] (q t : R) (N r : ℕ) (μ : n.Partition) :
-    R :=
-  ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-    q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r
+variable {R : Type*} [CommRing R] [IsDomain R]
 
-/-- Unfolding `eigenvalue`. -/
-theorem eigenvalue_def {R : Type*} [CommSemiring R] (q t : R) (N r : ℕ) (μ : n.Partition) :
-    eigenvalue q t N r μ = ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-      q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r :=
-  (rfl)
+/-- A symmetric polynomial `P` of degree `n` is an eigenvector of `D_N^r` for `e` exactly when its
+coordinates in the monomial basis are an eigenvector of the matrix of `D_N^r` for `e`. -/
+private theorem difference_eq_mul_iff_mulVec_eq_smul {q t e : R} {r : ℕ}
+    {P : MvPolynomial (Fin N) R} (hP : P ∈ symmetricHomogeneousSubmodule (Fin N) R n) :
+    difference q t r P = algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e *
+        algebraMap _ _ P ↔
+      LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
+          (differenceEnd N q t r n) *ᵥ (msymmBasis (Fin N) R n).repr ⟨P, hP⟩ =
+        e • (msymmBasis (Fin N) R n).repr ⟨P, hP⟩ := by
+  have h : algebraMap R (FractionRing (MvPolynomial (Fin N) R)) e * algebraMap _ _ P =
+      algebraMap _ _ ((e • ⟨P, hP⟩ : symmetricHomogeneousSubmodule (Fin N) R n) :
+        MvPolynomial (Fin N) R) := by
+    rw [SetLike.val_smul, smul_eq_C_mul, map_mul, ← algebraMap_eq,
+      ← IsScalarTower.algebraMap_apply]
+  rw [h, eq_comm, ← differenceEnd_apply_eq_iff (p := ⟨P, hP⟩), LinearMap.toMatrix_mulVec_repr,
+    ← FunLike.coe_smul, ← map_smul, DFunLike.coe_fn_eq,
+    (msymmBasis (Fin N) R n).repr.injective.eq_iff]
 
-/-- The diagonal entries of the identity `D_N^0` are `1`. -/
-@[simp]
-theorem eigenvalue_zero {R : Type*} [CommSemiring R] (q t : R) (N : ℕ) (μ : n.Partition) :
-    eigenvalue q t N 0 μ = 1 := by
-  simp [eigenvalue_def, Multiset.esymm]
+/-- **The eigenvalue of a monic dominance-triangular eigenpolynomial.** If `λ` has at most `N`
+parts and `P = ∑_ν c_ν m_ν` with `c_λ = 1` and `c_ν = 0` unless `λ` dominates `ν`, and if
+`D_N^r P = e P`, then `e = e_r(q^{λ_i} t^{N - 1 - i} : i < N)`, the diagonal coefficient of `D_N^r`
+at `m_λ`. -/
+theorem eq_esymm_of_difference_sum_smul_msymm_eq_mul {q t e : R} {r : ℕ} {lam : n.Partition}
+    (hlam : lam.parts.card ≤ N) {c : n.Partition → R} (hclam : c lam = 1)
+    (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν)
+    (h : difference q t r (∑ ν, c ν • msymm (Fin N) R ν) =
+      algebraMap R _ e * algebraMap _ _ (∑ ν, c ν • msymm (Fin N) R ν)) :
+    e = ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
+      q ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r := by
+  let _ : PartialOrder n.Partition :=
+    @OrderDual.instPartialOrder _ TauCeti.DominanceOrder.partitionPartialOrder
+  set l : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} :=
+    ⟨lam, by simpa using hlam⟩
+  have hmv := congrFun ((difference_eq_mul_iff_mulVec_eq_smul
+    (sum_smul_msymm_mem_symmetricHomogeneousSubmodule c)).1 h) l
+  -- The coordinate of `D_N^r P` at `m_λ` is the diagonal coefficient times `c_λ = 1`.
+  rw [funext (msymmBasis_repr_sum_smul_msymm c), Matrix.mulVec_apply_of_minimal
+    (Y := LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
+      (differenceEnd N q t r n)) (U := {s | lam.Dominates s.val})
+    (fun s u hus ↦ toMatrix_differenceEnd_apply_eq_zero q t r n hus)
+    (fun s hs ↦ by_contra fun hne ↦ hs (hc _ hne)) (fun u hu hul ↦ le_antisymm hul hu),
+    toMatrix_differenceEnd_apply_self, Pi.smul_apply, smul_eq_mul] at hmv
+  simpa [hclam, l] using hmv.symm
 
-/-- The diagonal entry of `D_N^1` at `μ` is `∑ᵢ q^{μᵢ} t^{N-1-i}`. -/
-theorem eigenvalue_one {R : Type*} [CommSemiring R] (q t : R) (N : ℕ) (μ : n.Partition) :
-    eigenvalue q t N 1 μ =
-      ∑ i : Fin N, q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ)) := by
-  rw [eigenvalue_def, Multiset.esymm_one, sum_eq_multiset_sum]
+omit [IsDomain R] in
+/-- With more than `N` parts, the only polynomial `∑_ν c_ν m_ν` with `c_ν = 0` unless `λ`
+dominates `ν` is zero: every such `ν` has more than `N` parts too. -/
+private theorem sum_smul_msymm_eq_zero {lam : n.Partition} (hlam : ¬ lam.parts.card ≤ N)
+    {c : n.Partition → R} (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) :
+    ∑ ν, c ν • msymm (Fin N) R ν = 0 := by
+  refine sum_eq_zero fun ν _ ↦ ?_
+  by_cases hν : c ν = 0
+  · rw [hν, zero_smul]
+  · rw [msymm_eq_zero_of_card_lt (σ := Fin N) R ν
+      (by simpa using (not_le.1 hlam).trans_le (hc ν hν).card_parts_le), smul_zero]
 
-/-- The diagonal entries of `D_N^r` vanish when `r` is larger than the number of variables. -/
-@[simp]
-theorem eigenvalue_eq_zero_of_lt {R : Type*} [CommSemiring R] (q t : R) {N r : ℕ} (hr : N < r)
-    (μ : n.Partition) : eigenvalue q t N r μ = 0 := by
-  rw [eigenvalue_def, Multiset.esymm_of_card_lt (by simpa using hr)]
+/-- With more than `N` parts, the Macdonald polynomial in `N` variables is zero. -/
+private theorem existsUnique_macdonald_of_not_card_parts_le {q t : R} {lam : n.Partition}
+    (hlam : ¬ lam.parts.card ≤ N) :
+    ∃! P : MvPolynomial (Fin N) R,
+      (∃ c : n.Partition → R, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
+        P = ∑ ν, c ν • msymm (Fin N) R ν) ∧
+      ∀ r, ∃ e : R, difference q t r P = algebraMap R _ e * algebraMap _ _ P := by
+  classical
+  have hsingle (ν : n.Partition) (hν : (Pi.single lam 1 : n.Partition → R) ν ≠ 0) : ν = lam :=
+    by_contra fun h ↦ hν (Pi.single_eq_of_ne h _)
+  refine ⟨0, ⟨⟨Pi.single lam 1, Pi.single_eq_same _ _,
+    fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl,
+    (sum_smul_msymm_eq_zero hlam fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl).symm⟩,
+      fun r ↦ ⟨0, by simp⟩⟩, ?_⟩
+  rintro P ⟨⟨c, -, hc, rfl⟩, -⟩
+  exact sum_smul_msymm_eq_zero hlam hc
 
-/-- **The eigenvalues of `D_N^1` separate partitions**: if `q` and `t` are algebraically
-independent, then `∑ᵢ q^{μᵢ} t^{N-1-i}` determines `μ` among the partitions of `n` with at most `N`
+/-- **Existence and uniqueness of the Macdonald polynomials**, when the joint eigenvalues of the
+difference operators separate partitions comparable in the dominance order by units. Suppose that
+for any partitions `μ` strictly dominating `ν`, both with at most `N` parts, some `D_N^r` has
+diagonal coefficients `e_r(q^{μ_i} t^{N - 1 - i})` and `e_r(q^{ν_i} t^{N - 1 - i})` whose
+difference is a unit; over a field, it is enough that they differ. Then for every partition `λ` of
+`n` there is a unique symmetric polynomial `P = ∑_ν c_ν m_ν` with `c_λ = 1` and `c_ν = 0` unless
+`λ` dominates `ν`, that is an eigenvector of every `D_N^r`. It is zero when `λ` has more than `N`
 parts. -/
-theorem eigenvalue_one_injOn {A R : Type*} [CommRing A] [Nontrivial A] [CommRing R] [Algebra A R]
-    {q t : R} (hqt : AlgebraicIndependent A ![q, t]) :
-    Set.InjOn (eigenvalue q t N 1) {μ : n.Partition | μ.parts.card ≤ N} := by
-  intro μ hμ ν hν h
-  -- The exponent of the monomial `q^{λᵢ} t^{N-1-i}`.
-  set e : n.Partition → Fin N → Fin 2 →₀ ℕ := fun lam i ↦
-    Finsupp.single 0 ((ofPartition lam).rowLen i) + Finsupp.single 1 (N - 1 - (i : ℕ))
-  have he (lam : n.Partition) : aeval ![q, t] (∑ i, monomial (e lam i) (1 : A)) =
-      eigenvalue q t N 1 lam := by
-    simp [eigenvalue_one, e, aeval_monomial, Finsupp.prod_add_index', pow_add]
-  have hpoly := hqt ((he μ).trans (h.trans (he ν).symm))
-  have he1 (lam lam' : n.Partition) (i j : Fin N) (hij : e lam i = e lam' j) :
-      i = j ∧ (ofPartition lam).rowLen i = (ofPartition lam').rowLen j := by
-    have h : N - 1 - (i : ℕ) = N - 1 - (j : ℕ) := by simpa [e] using DFunLike.congr_fun hij 1
-    exact ⟨Fin.ext (by omega), by simpa [e] using DFunLike.congr_fun hij 0⟩
-  refine ofPartition_injective (rowLen_injective (funext fun i ↦ ?_))
-  by_cases hi : i < N
-  · -- Compare the coefficients of `q^{μᵢ} t^{N-1-i}`.
-    have hc := congrArg (fun p : MvPolynomial (Fin 2) A ↦ p.coeff (e μ ⟨i, hi⟩)) hpoly
-    simp only [coeff_sum, coeff_monomial] at hc
-    rw [sum_eq_single (⟨i, hi⟩ : Fin N)
-      (fun j _ hj ↦ ite_eq_right fun h ↦ hj (he1 _ _ _ _ h).1.symm)
-      fun h ↦ absurd (mem_univ _) h, ite_eq_left rfl] at hc
-    obtain ⟨j, _, hj⟩ := exists_ne_zero_of_sum_ne_zero (hc.symm.trans_ne one_ne_zero)
-    obtain ⟨rfl, h⟩ := he1 μ ν _ _ (by_contra fun h ↦ hj (ite_eq_right h))
-    exact h
-  · have hz (lam : n.Partition) (hlam : lam.parts.card ≤ N) : (ofPartition lam).rowLen i = 0 :=
-      Nat.eq_zero_of_not_pos fun h ↦ hi ((rowLen_ofPartition_pos_iff.1 h).trans_le hlam)
-    rw [hz μ hμ, hz ν hν]
+theorem existsUnique_macdonald_of_forall_exists_isUnit_sub {q t : R}
+    (hsep : ∀ μ ν : n.Partition, μ.parts.card ≤ N → ν.parts.card ≤ N → μ.StrictlyDominates ν →
+      ∃ r, IsUnit (((univ : Finset (Fin N)).val.map fun i : Fin N ↦
+          q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r -
+        ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
+          q ^ (ofPartition ν).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r))
+    (lam : n.Partition) :
+    ∃! P : MvPolynomial (Fin N) R,
+      (∃ c : n.Partition → R, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
+        P = ∑ ν, c ν • msymm (Fin N) R ν) ∧
+      ∀ r, ∃ e : R, difference q t r P = algebraMap R _ e * algebraMap _ _ P := by
+  by_cases hlam : lam.parts.card ≤ N
+  swap
+  · exact existsUnique_macdonald_of_not_card_parts_le hlam
+  -- The matrices `X r` of the `D_N^r` in the monomial basis are lower triangular for the dual of
+  -- the dominance order, in which `μ ≤ ν` means that `μ` dominates `ν`.
+  let _ : PartialOrder n.Partition :=
+    @OrderDual.instPartialOrder _ TauCeti.DominanceOrder.partitionPartialOrder
+  set X : ℕ → Matrix {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)}
+    {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} R := fun r ↦
+      LinearMap.toMatrix (msymmBasis (Fin N) R n) (msymmBasis (Fin N) R n)
+        (differenceEnd N q t r n) with hXdef
+  have hX : ∀ r s u, ¬ u ≤ s → X r s u = 0 := fun r _ _ ↦
+    toMatrix_differenceEnd_apply_eq_zero q t r n
+  have hcomm (r s : ℕ) : Commute (X r) (X s) := by
+    simp only [hXdef, Commute, SemiconjBy, ← LinearMap.toMatrix_mul,
+      (differenceEnd_commute q t r s n).eq]
+  have hsep' (s u) (hsu : s < u) : ∃ r, IsUnit (X r s s - X r u u) := by
+    obtain ⟨r, hr⟩ := hsep s.val u.val (by simpa using s.property) (by simpa using u.property)
+      (Nat.Partition.strictlyDominates_iff.2 ⟨hsu.le, Subtype.coe_ne_coe.2 hsu.ne⟩)
+    exact ⟨r, by rwa [← toMatrix_differenceEnd_apply_self q t r n s,
+      ← toMatrix_differenceEnd_apply_self q t r n u] at hr⟩
+  set l : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} := ⟨lam, by simpa using hlam⟩
+  -- The coordinates of the Macdonald polynomial are those of the triangular eigenvector at `λ`.
+  set v := triangularEigenvector X l
+  set c : n.Partition → R := fun ν ↦
+    if h : ν.parts.card ≤ Fintype.card (Fin N) then v ⟨ν, h⟩ else 0
+  have hvc : (fun μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} ↦ c μ.val) = v :=
+    funext fun μ ↦ dite_eq_left μ.property
+  refine ⟨∑ ν, c ν • msymm (Fin N) R ν, ⟨⟨c, ?_, fun ν hν ↦ ?_, rfl⟩, fun r ↦ ⟨X r l l, ?_⟩⟩, ?_⟩
+  · exact (congrFun hvc l).trans (triangularEigenvector_apply_self hX hcomm hsep' l)
+  · by_cases h : ν.parts.card ≤ Fintype.card (Fin N)
+    · refine by_contra fun hl ↦ hν ((dite_eq_left h).trans ?_)
+      exact triangularEigenvector_apply_of_not_le hX hcomm hsep' (t := l) (s := ⟨ν, h⟩) hl
+    · exact absurd (dite_eq_right h) hν
+  · rw [difference_eq_mul_iff_mulVec_eq_smul
+      (sum_smul_msymm_mem_symmetricHomogeneousSubmodule c),
+      funext (msymmBasis_repr_sum_smul_msymm c), hvc]
+    exact mulVec_triangularEigenvector hX hcomm hsep' r l
+  -- Uniqueness: the coordinates of another such polynomial are the triangular eigenvector too.
+  rintro P ⟨⟨c', hc'l, hc', rfl⟩, h'⟩
+  have hw : (fun μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} ↦ c' μ.val) = v := by
+    refine eq_triangularEigenvector hX hsep' hc'l (fun s hs ↦ by_contra fun hne ↦ hs (hc' _ hne))
+      fun r ↦ ?_
+    obtain ⟨e, he⟩ := h' r
+    have hev := (difference_eq_mul_iff_mulVec_eq_smul
+      (sum_smul_msymm_mem_symmetricHomogeneousSubmodule c')).1 he
+    rwa [funext (msymmBasis_repr_sum_smul_msymm c'),
+      eq_esymm_of_difference_sum_smul_msymm_eq_mul hlam hc'l hc' he,
+      ← toMatrix_differenceEnd_apply_self q t r n l] at hev
+  exact congrArg Subtype.val <| (msymmBasis (Fin N) R n).repr.injective
+    (a₁ := ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c'⟩)
+    (a₂ := ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩) <| DFunLike.coe_injective <| by
+      rw [funext (msymmBasis_repr_sum_smul_msymm c'), funext (msymmBasis_repr_sum_smul_msymm c), hw,
+        hvc]
 
-/-! ### The monomial symmetric polynomials as a triangular family -/
+end Domain
 
-/-- **The operators `D_N^r` are triangular in the family of the `m_ν`**, with diagonal the
-eigenvalues: `D_N^r m_ν - e_r(q^{ν₀} t^{N-1}, …, q^{ν_{N-1}}) m_ν` is a combination of the `m_κ`
-with `κ` strictly dominated by `ν`. -/
-theorem differenceEnd_symmetricMsymm_sub_mem_span {R : Type*} [CommRing R] [IsDomain R] (q t : R)
-    (r : ℕ) (ν : n.Partition) :
-    differenceEnd q t r (symmetricMsymm (Fin N) R ν) -
-        eigenvalue q t N r ν • symmetricMsymm (Fin N) R ν ∈
-      span R (symmetricMsymm (Fin N) R '' Set.Iio ν) := by
-  obtain ⟨c, hc, hcν, h⟩ := exists_algebraMap_sum_smul_msymm_eq_difference_msymm (N := N) q t r ν
-  have hD : differenceEnd q t r (symmetricMsymm (Fin N) R ν) =
-      ∑ κ, c κ • symmetricMsymm (Fin N) R κ :=
-    differenceEnd_apply_eq_iff.2 (by rw [coe_sum_smul_symmetricMsymm, coe_symmetricMsymm, h])
-  rw [hD, eigenvalue_def, ← hcν]
-  exact sum_smul_sub_smul_mem_span_image_Iio _ hc
-
-/-! ### Existence and uniqueness -/
-
-variable {K : Type*} [Field K]
-
-/-- **The eigenvalues of the Macdonald polynomials**: a combination of the `m_ν` with `ν` dominated
-by `μ` in which `m_μ` has coefficient `1` can be an eigenvector of `D_N^r` only for the eigenvalue
-`e_r(q^{μ₀} t^{N-1}, …, q^{μ_{N-1}})`, if `μ` has at most `N` parts. -/
-theorem eq_eigenvalue_of_difference_eq {q t : K} {r : ℕ} {μ : n.Partition}
-    (hμ : μ.parts.card ≤ N) {c : n.Partition → K} (hcμ : c μ = 1)
-    (hc : ∀ ν, c ν ≠ 0 → μ.Dominates ν) {e : K}
-    (h : difference q t r (∑ ν, c ν • msymm (Fin N) K ν) = algebraMap K _ e *
-      algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K))
-        (∑ ν, c ν • msymm (Fin N) K ν)) :
-    e = eigenvalue q t N r μ := by
-  rw [← coe_sum_smul_symmetricMsymm, ← differenceEnd_apply_eq_smul_iff] at h
-  exact Module.End.eq_of_apply_eq_smul_of_sub_mem_span_image_Iio
-    (fun ν _ ↦ differenceEnd_symmetricMsymm_sub_mem_span q t r ν)
-    (symmetricMsymm_notMem_span (by simpa using hμ) Set.self_notMem_Iio)
-    (sub_mem_span_image_Iio_iff.2 ⟨c, hcμ, hc, rfl⟩) h
-
-/-- **Existence and uniqueness of the eigenvector of `D_N^r` with leading term `m_μ`**, when its
-eigenvalue `e_r(q^{μ₀} t^{N-1}, …, q^{μ_{N-1}})` at `μ` differs from those at the partitions with at
-most `N` parts that `μ` strictly dominates. The eigenvalue `e` is given by
-`TauCeti.Macdonald.eq_eigenvalue_of_difference_eq`. -/
-theorem existsUnique_difference_eq_of_eigenvalue_ne {q t : K} {r : ℕ} {μ : n.Partition}
-    (hμ : μ.parts.card ≤ N) (hne : ∀ ν : n.Partition, μ.StrictlyDominates ν → ν.parts.card ≤ N →
-      eigenvalue q t N r ν ≠ eigenvalue q t N r μ) :
+/-- **Existence and uniqueness of the Macdonald polynomials** over a field `K`, for `q` and `t`
+algebraically independent over a commutative ring `k`, such as `ℚ`: for every partition `λ` of `n`
+there is a unique symmetric polynomial `P_λ = ∑_ν c_ν m_ν` in `N` variables with `c_λ = 1` and
+`c_ν = 0` unless `λ` dominates `ν`, that is an eigenvector of every Macdonald difference operator
+`D_N^r`. It is zero when `λ` has more than `N` parts. -/
+theorem existsUnique_macdonald {k K : Type*} [CommRing k] [Field K] [Algebra k K] {q t : K}
+    (hqt : AlgebraicIndependent k ![q, t]) (lam : n.Partition) :
     ∃! P : MvPolynomial (Fin N) K,
-      (∃ c : n.Partition → K, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
+      (∃ c : n.Partition → K, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
         P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
-      ∃ e : K, difference q t r P = algebraMap K _ e *
-        algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K)) P := by
-  have hd (ν : n.Partition) (hν : ν < μ) (h0 : symmetricMsymm (Fin N) K ν ≠ 0) :
-      eigenvalue q t N r ν ≠ eigenvalue q t N r μ :=
-    hne ν (Nat.Partition.strictlyDominates_iff.2 ⟨hν.le, hν.ne'⟩)
-      (not_lt.1 fun h ↦ h0 (symmetricMsymm_eq_zero_of_card_lt (by simpa using h)))
-  obtain ⟨p, ⟨hp, hDp⟩, huniq⟩ :=
-    Module.End.existsUnique_sub_mem_span_image_Iio_and_apply_eq_smul (Set.toFinite _)
-      (fun ν _ ↦ differenceEnd_symmetricMsymm_sub_mem_span (N := N) q t r ν) hd
-  refine ⟨p, ⟨?_, eigenvalue q t N r μ, differenceEnd_apply_eq_smul_iff.1 hDp⟩, ?_⟩
-  · obtain ⟨c, hcμ, hc, rfl⟩ := sub_mem_span_image_Iio_iff.1 hp
-    exact ⟨c, hcμ, hc, coe_sum_smul_symmetricMsymm c⟩
-  · rintro _ ⟨⟨c, hcμ, hc, rfl⟩, e, he⟩
-    obtain rfl := eq_eigenvalue_of_difference_eq hμ hcμ hc he
-    rw [← coe_sum_smul_symmetricMsymm] at he ⊢
-    exact congrArg _ (huniq _ ⟨sub_mem_span_image_Iio_iff.2 ⟨c, hcμ, hc, rfl⟩,
-      differenceEnd_apply_eq_smul_iff.2 he⟩)
-
-/-- **Existence and uniqueness of the Macdonald polynomials in `N` variables**, as eigenvectors of
-`D_N^1`. Let `q` and `t` be algebraically independent, for instance over `ℚ`, and let `μ` be a
-partition with at most `N` parts. There is exactly one combination `P` of the monomial symmetric
-polynomials `m_ν` with `ν` dominated by `μ`, with coefficient `1` at `m_μ`, that is an eigenvector
-of Macdonald's first difference operator. -/
-theorem existsUnique_difference_one_eq {A : Type*} [CommRing A] [Nontrivial A] [Algebra A K]
-    {q t : K} (hqt : AlgebraicIndependent A ![q, t]) {μ : n.Partition} (hμ : μ.parts.card ≤ N) :
-    ∃! P : MvPolynomial (Fin N) K,
-      (∃ c : n.Partition → K, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
-        P = ∑ ν, c ν • msymm (Fin N) K ν) ∧
-      ∃ e : K, difference q t 1 P = algebraMap K _ e *
-        algebraMap (MvPolynomial (Fin N) K) (FractionRing (MvPolynomial (Fin N) K)) P :=
-  existsUnique_difference_eq_of_eigenvalue_ne hμ fun _ hν hνN h ↦
-    (Nat.Partition.strictlyDominates_iff.1 hν).2 (eigenvalue_one_injOn hqt hμ hνN h.symm)
+      ∀ r, ∃ e : K, difference q t r P = algebraMap K _ e * algebraMap _ _ P := by
+  have : Nontrivial k := (algebraMap k K).domain_nontrivial
+  refine existsUnique_macdonald_of_forall_exists_isUnit_sub
+    (fun μ ν hμ hν hμν ↦ ⟨1, isUnit_iff_ne_zero.2 (sub_ne_zero.2 fun h ↦ ?_)⟩) lam
+  -- The diagonal coefficient of `D_N^1` at `μ` is the value at `(q, t)` of a polynomial over `k`.
+  let F (ξ : n.Partition) : MvPolynomial (Fin 2) k :=
+    ∑ i : Fin N, X 0 ^ (ofPartition ξ).rowLen i * X 1 ^ (N - 1 - (i : ℕ))
+  have h' : ∑ i : Fin N, q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ)) =
+      ∑ i : Fin N, q ^ (ofPartition ν).rowLen i * t ^ (N - 1 - (i : ℕ)) := by
+    simpa only [Multiset.esymm_one, Finset.sum_map_val] using h
+  have hF : F μ = F ν := algebraicIndependent_iff_injective_aeval.1 hqt (by
+    simpa only [F, map_sum, map_mul, map_pow, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.head_cons] using h')
+  -- Those polynomials separate partitions after substituting the indeterminates of `k[X][X]`.
+  have := congrArg (aeval ![(Polynomial.C Polynomial.X : Polynomial (Polynomial k)),
+    Polynomial.X]) hF
+  simp only [F, map_sum, map_mul, map_pow, aeval_X, Matrix.cons_val_zero,
+    Matrix.cons_val_one] at this
+  exact (Nat.Partition.strictlyDominates_iff.1 hμν).2 (injOn_sum_C_X_pow_mul_X_pow hμ hν this)
 
 end TauCeti.Macdonald

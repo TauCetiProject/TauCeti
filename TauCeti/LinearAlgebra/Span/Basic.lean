@@ -29,13 +29,13 @@ used to recover the generator's membership in any submodule. A vector outside a 
 cancelled by adding any multiple of the generator. Acting on a line gives the line
 through the image of its generator, so a group element stabilizes the line through a vector
 exactly when it sends that vector to a multiple of itself. In an algebra, rescaling the span of `1`
-and `a` by `c` gives the span of `c * a` and `c` (`Submodule.span_mul_pair_eq_smul`). A submodule
+and `a` by `c` gives the span of `c * a` and `c` (`Submodule.span_mul_pair_eq_smul`), and the
+span of `1` and `u` is closed under multiplication once `u ^ 2` lies in it
+(`Submodule.mul_mem_span_one_pair`). A submodule
 over a subring that is a direct sum `⊕ i, J i • y i` with nonzero ideal coefficients spans the same
 subspace over the division ring as the family `y`. A unitriangular change of a family indexed by a
 well-founded order, where each `z j` is `x j` plus a combination of the earlier `x l`, preserves
-the span over any lower set, including initial segments and the whole index set. Over a finite
-partial order, the vectors that are `b i` plus a combination of the `b j` with `j < i` are the
-combinations `∑_{j ≤ i} c_j b_j` with `c_i = 1` (`Submodule.sub_mem_span_image_Iio_iff`). A ring
+the span over any lower set, including initial segments and the whole index set. A ring
 homomorphism carries a span over `A` into a span over `B` as soon as it carries the generators
 into the target span and the scalars in `A` to scalars in `B`. The span of the image of a set
 under any map lies in a submodule exactly when the map sends the set into that submodule
@@ -210,6 +210,21 @@ theorem span_mul_pair_eq_smul {A : Type*} [Semiring A] [Module R A] [SMulCommCla
 
 end Action
 
+/-- If `u ^ 2` lies in the span of `1` and `u`, this span is closed under multiplication. -/
+theorem mul_mem_span_one_pair {R A : Type*} [Semiring R] [Semiring A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] {u : A} (hu : u ^ 2 ∈ span R {1, u})
+    {x y : A} (hx : x ∈ span R {1, u}) (hy : y ∈ span R {1, u}) :
+    x * y ∈ span R {1, u} := by
+  obtain ⟨α, β, rfl⟩ := mem_span_pair.1 hx
+  obtain ⟨γ, δ, rfl⟩ := mem_span_pair.1 hy
+  have h : (α • 1 + β • u) * (γ • 1 + δ • u) =
+      (α * γ) • (1 : A) + (α * δ + β * γ) • u + (β * δ) • u ^ 2 := by
+    simp only [sq, add_mul, mul_add, smul_mul_smul_comm, one_mul, mul_one, add_smul]
+    abel
+  rw [h]
+  exact add_mem (add_mem (smul_mem _ _ (subset_span (by simp)))
+    (smul_mem _ _ (subset_span (by simp)))) (smul_mem _ _ hu)
+
 section GroupAction
 
 open Pointwise
@@ -263,44 +278,14 @@ end IdealCoefficients
 
 section Unitriangular
 
-variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M]
+variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] [Preorder ι] [WellFoundedLT ι]
 
 /-- The segments below `j` of `x` and `z` span the same submodule when each `z l` below `j`
 is `x l` plus a combination of the vectors preceding `x l`. -/
-theorem span_image_Iio_eq_span_image_Iio [Preorder ι] [WellFoundedLT ι] {x z : ι → M} (j : ι)
+theorem span_image_Iio_eq_span_image_Iio {x z : ι → M} (j : ι)
     (h : ∀ l < j, z l - x l ∈ span R (x '' Set.Iio l)) :
     span R (z '' Set.Iio j) = span R (x '' Set.Iio j) :=
   TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet h (IsLowerSet.Iio j)
-
-/-- Subtracting its leading term from a combination `∑_{j ≤ i} c_j b_j` leaves a combination of the
-`b j` with `j < i`. -/
-theorem sum_smul_sub_smul_mem_span_image_Iio [Fintype ι] [PartialOrder ι] (b : ι → M) {i : ι}
-    {c : ι → R} (hc : ∀ j, c j ≠ 0 → j ≤ i) :
-    ∑ j, c j • b j - c i • b i ∈ span R (b '' Set.Iio i) := by
-  classical
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), add_sub_cancel_left]
-  refine sum_mem fun j hj ↦ ?_
-  by_cases hj0 : c j = 0
-  · simp [hj0]
-  · exact smul_mem _ _ (subset_span ⟨j, lt_of_le_of_ne (hc j hj0) (Finset.ne_of_mem_erase hj), rfl⟩)
-
-/-- **Vectors with a given leading term.** Over a finite partial order, `v - b i` lies in the span
-of the `b j` with `j < i` exactly when `v = ∑_j c_j b_j` for coefficients with `c_i = 1` that are
-supported on the `j ≤ i`. -/
-theorem sub_mem_span_image_Iio_iff [Fintype ι] [PartialOrder ι] {b : ι → M} {i : ι} {v : M} :
-    v - b i ∈ span R (b '' Set.Iio i) ↔
-      ∃ c : ι → R, c i = 1 ∧ (∀ j, c j ≠ 0 → j ≤ i) ∧ v = ∑ j, c j • b j := by
-  classical
-  constructor
-  · intro h
-    obtain ⟨c, hc⟩ := (mem_span_image_finset_iff_exists_fun' (R := R) (v := b)
-      (s := Finset.univ.filter (· < i))).1 (by simpa [Set.Iio] using h)
-    refine ⟨Pi.single i 1 + fun j ↦ if j < i then c j else 0, by simp, fun j hj ↦ ?_, ?_⟩
-    · by_contra hji
-      exact hj (by simp [ne_of_not_le hji, mt le_of_lt hji])
-    · simp [add_smul, Finset.sum_add_distrib, Pi.single_apply, ite_smul, ← Finset.sum_filter, hc]
-  · rintro ⟨c, hci, hc, rfl⟩
-    simpa [hci] using sum_smul_sub_smul_mem_span_image_Iio b hc
 
 end Unitriangular
 

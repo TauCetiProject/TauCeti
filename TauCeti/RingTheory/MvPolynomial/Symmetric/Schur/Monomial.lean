@@ -47,8 +47,6 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `Sym σ n`.
 * `TauCeti.weightPartition`: the partition of `n` recording the multiset of nonzero exponents of a
   monomial of total degree `n`.
-* `TauCeti.symmetricMsymm`: the monomial symmetric polynomial `m_ν` as an element of the algebra of
-  symmetric polynomials.
 
 ## Main results
 
@@ -74,8 +72,6 @@ exactly as the Schur polynomial itself vanishes for such a shape
   polynomials.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
   polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
-  `TauCeti.symmetricMsymm_eq_zero_iff` is the same statement in the algebra of symmetric
-  polynomials.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
   `n` is a Kostka number**, that of `μ` and the partition of the monomial's exponents.
 * `TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm`: **the monomial expansion**
@@ -89,8 +85,6 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `TauCeti.coeff_msymm_partWeight`: the sorted monomial of a partition the alphabet records has
   degree `n` and shape that partition, so `m_ν` is the indicator of its own sorted monomial.  This
   is what makes the monomial symmetric polynomials independent.
-* `TauCeti.symmetricMsymm_notMem_span`: if `ν` has at most as many parts as the alphabet has
-  letters, then `m_ν` is not a combination of other monomial symmetric polynomials.
 * `TauCeti.coeff_msymm_mapDomain_rowLenWeight`: in `Fin N`, every rearrangement of the monomial
   `x₀^{ν₀} x₁^{ν₁} ⋯` has coefficient `1` in `m_ν`.
 * `TauCeti.coeff_sum_smul_msymm`: the coefficient of `∑_ν c ν • m_ν` at a monomial of degree `n`
@@ -640,62 +634,6 @@ theorem coeff_msymm_mapDomain_rowLenWeight {N : ℕ} (ν : n.Partition) (hν : �
       (Finsupp.mapDomain e (rowLenWeight N (YoungDiagram.ofPartition ν))) = 1 := by
   rw [coeff_msymm R ν ((Finsupp.degree_mapDomain _ _).trans (degree_rowLenWeight_ofPartition ν hν)),
     weightPartition_mapDomain e.injective, weightPartition_rowLenWeight ν hν, ite_eq_left rfl]
-
-/-! ### The monomial symmetric polynomials in the algebra of symmetric polynomials -/
-
-section symmetricMsymm
-
-variable (σ) in
-/-- The monomial symmetric polynomial `MvPolynomial.msymm σ R ν`, as an element of
-`MvPolynomial.symmetricSubalgebra`. -/
-noncomputable def symmetricMsymm (ν : n.Partition) : symmetricSubalgebra σ R :=
-  ⟨msymm σ R ν, (mem_symmetricSubalgebra _).2 (msymm_isSymmetric σ R ν)⟩
-
-variable {R}
-
-@[simp, norm_cast]
-theorem coe_symmetricMsymm (ν : n.Partition) :
-    (symmetricMsymm σ R ν : MvPolynomial σ R) = msymm σ R ν :=
-  (rfl)
-
-/-- A combination of the `m_ν` in the algebra of symmetric polynomials is the same combination as a
-polynomial. -/
-theorem coe_sum_smul_symmetricMsymm (c : n.Partition → R) :
-    ((∑ ν, c ν • symmetricMsymm σ R ν : symmetricSubalgebra σ R) : MvPolynomial σ R) =
-      ∑ ν, c ν • msymm σ R ν := by
-  simp
-
-/-- The monomial symmetric polynomial `m_ν` in the symmetric subalgebra vanishes when `ν` has more
-parts than the alphabet has letters. -/
-@[simp]
-theorem symmetricMsymm_eq_zero_of_card_lt {ν : n.Partition} (h : Fintype.card σ < ν.parts.card) :
-    symmetricMsymm σ R ν = 0 :=
-  Subtype.ext (msymm_eq_zero_of_card_lt R ν h)
-
-/-- Over a nontrivial commutative semiring, the monomial symmetric polynomial `m_ν` in the symmetric
-subalgebra vanishes exactly when `ν` has more parts than the alphabet has letters. -/
-@[simp]
-theorem symmetricMsymm_eq_zero_iff [Nontrivial R] (ν : n.Partition) :
-    symmetricMsymm σ R ν = 0 ↔ Fintype.card σ < ν.parts.card := by
-  rw [← msymm_eq_zero_iff R ν, ← coe_symmetricMsymm, ZeroMemClass.coe_eq_zero]
-
-/-- **A nonzero monomial symmetric polynomial is not a combination of the others**: if `μ` has at
-most as many parts as the alphabet has letters, then `m_μ` does not lie in the span of the `m_ν`
-with `ν` in a set `s` of partitions not containing `μ`. -/
-theorem symmetricMsymm_notMem_span [Nontrivial R] {μ : n.Partition}
-    (hμ : μ.parts.card ≤ Fintype.card σ) {s : Set n.Partition} (hs : μ ∉ s) :
-    symmetricMsymm σ R μ ∉ Submodule.span R (symmetricMsymm σ R '' s) := by
-  intro h
-  -- The coefficient at the sorted monomial of `μ` vanishes on every `m_ν` with `ν ≠ μ`.
-  have hle : Submodule.span R (symmetricMsymm σ R '' s) ≤ LinearMap.ker
-      ((lcoeff R (partWeight σ μ)).comp (symmetricSubalgebra σ R).val.toLinearMap) := by
-    refine Submodule.span_le.2 ?_
-    rintro _ ⟨ν, hν, rfl⟩
-    simp [coeff_msymm_partWeight R ν μ hμ, (ne_of_mem_of_not_mem hν hs).symm]
-  have h0 := hle h
-  simp [coeff_msymm_partWeight R μ μ hμ] at h0
-
-end symmetricMsymm
 
 /-! ### Stability -/
 

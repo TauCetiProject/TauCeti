@@ -81,6 +81,16 @@ theorem sum_logPsiAP [NeZero q] (x : ℝ) :
     ∑ a : ZMod q, logPsiAP q a x = ∑ n ∈ Ioc 0 ⌊x⌋₊, Λ n / n :=
   sum_fiberwise _ _ _
 
+/-- Decomposition of a weighted logarithmic von Mangoldt sum along the residue classes modulo
+`q ≠ 0`: `∑_a L(x; q, a) • f(a) = ∑_{1 ≤ n ≤ x} (Λ(n) / n) • f(n)` for any weight `f` on
+`ZMod q`. -/
+theorem sum_logPsiAP_smul [NeZero q] {M : Type*} [AddCommMonoid M] [Module ℝ M]
+    (f : ZMod q → M) (x : ℝ) :
+    ∑ a, logPsiAP q a x • f a = ∑ n ∈ Ioc 0 ⌊x⌋₊, (Λ n / n) • f n := by
+  simp_rw [logPsiAP, sum_smul]
+  rw [← sum_fiberwise (Ioc 0 ⌊x⌋₊) (fun n : ℕ ↦ (n : ZMod q))]
+  exact sum_congr rfl fun a _ ↦ sum_congr rfl fun n hn ↦ by rw [(mem_filter.1 hn).2]
+
 /-- Abel summation for the logarithmic progression sum. The oriented integral also gives the
 identity below `1`, where the Chebyshev function vanishes. -/
 theorem logPsiAP_eq_psiAP_div_add_integral (q : ℕ) (a : ZMod q) (x : ℝ) :
