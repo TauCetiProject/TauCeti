@@ -25,12 +25,16 @@ only committed coordinates and therefore persists on *every* total set extending
 
 This file develops the three components of that finite-extension machinery:
 
-1. **Set extensions and bounded evaluation against binary strings.** `Set.ExtendsBits A σ` asserts
-   that `A` agrees with `σ` below `σ.length`, and `TauCeti.Oracle.Single.Code.bitAnswers σ` turns
-   `σ` into partial oracle answers `(σ[z]?).map Bool.toNat`. A successful run against `bitAnswers σ`
-   has use at most `σ.length`, persists under prefix extension of `σ`, and computes a value of
-   `eval A.oracle` for every set `A` extending `σ`; conversely, every value of `eval A.oracle` is
-   already witnessed by some finite binary extension of `σ` consistent with `A`.
+1. **Set extensions, bounded evaluation against binary strings, and parity-join answers.**
+   `Set.ExtendsBits A σ` asserts that `A` agrees with `σ` below `σ.length`, and
+   `TauCeti.Oracle.Single.Code.bitAnswers σ` turns `σ` into partial oracle answers
+   `(σ[z]?).map Bool.toNat`. A successful run against `bitAnswers σ` has use at most `σ.length`,
+   persists under prefix extension of `σ`, and computes a value of `eval A.oracle` for every set
+   `A` extending `σ`; conversely, every value of `eval A.oracle` is already witnessed by some
+   finite binary extension of `σ` consistent with `A`. For relativized constructions against a
+   total oracle `X`, `TauCeti.Oracle.Single.Code.prefixJoinAnswers X σ` places `bitAnswers σ` on
+   even addresses and `setAnswers X` on odd addresses, agreeing with `setAnswers (A.join X)` below
+   `2 * σ.length` whenever `A` extends `σ` and remaining uniformly `X`-computable.
 2. **The extension-or-permanent-divergence alternative and effective search.** For a program `c`,
    input `x`, and string `β`, `HasConvergentExt c x β` asserts that some finite binary extension
    `β ++ δ` makes `evaln` halt on `x`. Either such an extension exists—forcing a single output on
@@ -67,10 +71,13 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.mem_eval_oracle_of_evaln_bitAnswers`,
   `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`: use bound,
   persistence, soundness, and completeness of bounded evaluation on binary oracle strings.
-* `TauCeti.Oracle.Single.Code.prefixJoinAnswers_of_prefix`,
+* `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul`,
+  `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul_add_one`,
+  `TauCeti.Oracle.Single.Code.prefixJoinAnswers_of_prefix`,
   `TauCeti.Oracle.Single.Code.setAnswers_join_eq_prefixJoinAnswers_of_extendsBits`,
-  `TauCeti.Oracle.Single.Code.computableIn₂_prefixJoinAnswers`: prefix persistence, agreement
-  with a total parity join, and `X`-computability of partial parity-join answers.
+  `TauCeti.Oracle.Single.Code.computableIn₂_prefixJoinAnswers`: even/odd evaluation, prefix
+  persistence, agreement with a total parity join, and `X`-computability of partial parity-join
+  answers.
 * `TauCeti.Oracle.Single.Code.exists_prefix_mem_eval_or_forall_eval_eq_none`: the
   **extension-or-permanent-divergence alternative**.
 * `TauCeti.Oracle.Single.Code.partrec_findConvergentExt`,
@@ -297,6 +304,18 @@ theorem prefixJoinAnswers_def (X : Set ℕ) (σ : List Bool) (z : ℕ) :
     prefixJoinAnswers X σ z =
       if z % 2 = 0 then bitAnswers σ (z / 2) else setAnswers X (z / 2) := by
   simp [prefixJoinAnswers]
+
+/-- At an even address `2 * i`, `prefixJoinAnswers X σ` returns `bitAnswers σ i`. -/
+@[simp]
+theorem prefixJoinAnswers_two_mul (X : Set ℕ) (σ : List Bool) (i : ℕ) :
+    prefixJoinAnswers X σ (2 * i) = bitAnswers σ i := by
+  simp [prefixJoinAnswers]
+
+/-- At an odd address `2 * i + 1`, `prefixJoinAnswers X σ` returns `setAnswers X i`. -/
+@[simp]
+theorem prefixJoinAnswers_two_mul_add_one (X : Set ℕ) (σ : List Bool) (i : ℕ) :
+    prefixJoinAnswers X σ (2 * i + 1) = setAnswers X i := by
+  simp [prefixJoinAnswers, Nat.mul_add_div]
 
 /-- Prefix extension preserves all `prefixJoinAnswers` below `2 * σ.length`. -/
 theorem prefixJoinAnswers_of_prefix {X : Set ℕ} {σ τ : List Bool} (hστ : σ <+: τ)

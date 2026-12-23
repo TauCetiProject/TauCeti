@@ -22,17 +22,10 @@ This file proves the **Relativized Low Basis Theorem** of Jockusch and Soare: fo
 infinite path `f ∈ Descriptive.Tree.body T` whose coded set `Y = {n | f n = true}` satisfies
 `(Y.join X).jump ≤_T X.jump`.
 
-The proof builds a decreasing sequence of infinite subtrees `T = T₀ ⊇ T₁ ⊇ …` by `Π⁰₁`-forcing,
-deciding membership of `e` in `({n | f n = true}.join X)'` at stage `e`. Given the finite set
-`F_e` of indices forced to diverge before stage `e`, the filtered subtree `T_{F_e}` removes all
-nodes `w` at which some `e' ∈ F_e` halts within fuel `|w|` against the partial parity join of `w`
-and `X`.
-By compactness over the finite alphabet `Bool`, finiteness of `T_{F_e ∪ {e}}` is a `Σ⁰₁(X)`
-condition (some level is empty, checked over all binary lists of that length), hence decidable in
-`X'`. At stage `e`, if `T_{F_e ∪ {e}}` is infinite we force `e` to diverge by setting
-`F_{e+1} = F_e ∪ {e}`; otherwise we leave `F_{e+1} = F_e`, ensuring every path through `T_{F_e}`
-makes `e` halt. Compactness yields a common path `f` through all `T_{F_e}`, and `X'` decides
-`e ∈ ({n | f n = true}.join X)'` directly by simulating the forcing construction.
+From this theorem the file derives the Turing-equivalence strengthening
+`(Y.join X).jump ≡_T X.jump`, preservation of lowness for joins (`Y.join X` is low whenever `X` is
+low), and the unrelativized Low Basis Theorem asserting that every infinite computable binary tree
+has a low infinite path.
 
 ## Main results
 
@@ -231,10 +224,7 @@ private theorem forcingStageCode_subset_succ (finDec : ℕ → Bool) (e : ℕ) :
       Finset.equivBitIndices (forcingStageCode finDec (e + 1)) := by
   simp only [forcingStageCode]
   cases finDec (forcingStageCode finDec e ||| 2 ^ e)
-  · rw [Bool.cond_false, show Finset.equivBitIndices (forcingStageCode finDec e ||| 2 ^ e) =
-        insert e (Finset.equivBitIndices (forcingStageCode finDec e)) by
-      rw [← Finset.equivBitIndices.eq_symm_apply,
-        Finset.equivBitIndices_symm_insert, Equiv.symm_apply_apply]]
+  · rw [Bool.cond_false, Finset.equivBitIndices_lor_two_pow]
     exact Finset.subset_insert _ _
   · rw [Bool.cond_true]
 
@@ -242,10 +232,7 @@ private theorem mem_forcingStageCode_succ_of_false {finDec : ℕ → Bool} {e : 
     (h : finDec (forcingStageCode finDec e ||| 2 ^ e) = false) :
     e ∈ Finset.equivBitIndices (forcingStageCode finDec (e + 1)) := by
   simp only [forcingStageCode, h, Bool.cond_false]
-  rw [show Finset.equivBitIndices (forcingStageCode finDec e ||| 2 ^ e) =
-      insert e (Finset.equivBitIndices (forcingStageCode finDec e)) by
-    rw [← Finset.equivBitIndices.eq_symm_apply,
-      Finset.equivBitIndices_symm_insert, Equiv.symm_apply_apply]]
+  rw [Finset.equivBitIndices_lor_two_pow]
   exact Finset.mem_insert_self _ _
 
 private theorem infinite_filteredTree_forcingStageCode {X : Set ℕ} {T : Descriptive.tree Bool}
@@ -305,10 +292,7 @@ theorem low_basis_theorem (X : Set ℕ) (T : Descriptive.tree Bool)
   constructor
   · intro htrue
     have hfin := (hfinDec_iff _).1 htrue
-    rw [show Finset.equivBitIndices (stageCode e ||| 2 ^ e) =
-        insert e (Finset.equivBitIndices (stageCode e)) by
-      rw [← Finset.equivBitIndices.eq_symm_apply,
-        Finset.equivBitIndices_symm_insert, Equiv.symm_apply_apply]] at hfin
+    rw [Finset.equivBitIndices_lor_two_pow] at hfin
     obtain ⟨m, hm⟩ := (Descriptive.Tree.finite_iff_exists_forall_length_notMem _).1 hfin
     have hnot := hm (Descriptive.Tree.initialSegment f m)
       (Descriptive.Tree.length_initialSegment f m)
