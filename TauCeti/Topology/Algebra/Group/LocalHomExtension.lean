@@ -28,8 +28,8 @@ because `f (x / n)` and `f (y / n)` commute once `x / n`, `y / n` and `(x + y) /
 group `E` being commutative. No commutativity is asked of `L`.
 
 In a real topological vector space, if moreover `B` is a neighbourhood of `0` and `f` is continuous
-at `0`, the extension is continuous, being a homomorphism of topological groups that is continuous
-at the identity.
+at `0`, the extension is continuous, being a homomorphism from a topological group to a topological
+monoid that is continuous at the identity.
 
 The additive group of a real vector space thus behaves like a simply connected group, on which a
 homomorphism defined near the identity extends to the whole group. This is how a topological group
