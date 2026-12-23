@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Idempotent
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.RadicalAverage
 import TauCeti.Algebra.MonoidAlgebra.FactorAverage
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 
 /-!

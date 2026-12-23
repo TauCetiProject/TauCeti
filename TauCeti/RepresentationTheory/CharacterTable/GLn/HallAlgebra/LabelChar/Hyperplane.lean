@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelC
 import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Annihilator
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Hyperplane
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irreducible
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Orthogonality
 
 /-!
