@@ -75,6 +75,8 @@ consists of pure tensors.
 * `Module.Basis.baseChange_equivFun_map`: coordinates in `c.baseChange T` of
   `TensorProduct.map σ f` for `σ : S →ₗ[R] T` and `f : M →ₗ[R] N` are obtained by multiplying the
   `σ`-twisted `e.baseChange S`-coordinates by `(LinearMap.toMatrix e c f).map (algebraMap R T)`.
+* `Module.Basis.iterate_map_tensorProduct_apply_eq_smul`: the tensor product of two bases of
+  eigenvectors of the iterates is a basis of eigenvectors, with the products of the eigenvalues.
 * `TauCeti.piTensorEquiv`: coordinates of `(Fin m → R) ⊗[R] (Fin n → R)` in the reindexed tensor
   product of standard bases, storing the `(i, j)` coefficient at `finProdFinEquiv (i, j)`.
 -/
@@ -241,6 +243,22 @@ theorem dualBasis_tensorProduct_apply (b : Basis ι R M) (c : Basis κ R N) (i :
 
 end DualBasis
 
+section Iterate
+
+variable {ι κ : Type*} {σ : R →+* R}
+
+/-- **Tensor products of eigenbases.** If the vectors of the bases `e` and `f` are eigenvectors of
+`Φ ^ n` and `Φ' ^ n`, with `Φ ^ n (e i) = α i • e i` and `Φ' ^ n (f j) = β j • f j`, then the
+vectors of the tensor product basis are eigenvectors of `(Φ ⊗ Φ') ^ n`, with
+`(Φ ⊗ Φ') ^ n (e i ⊗ f j) = (α i * β j) • (e i ⊗ f j)`. -/
+theorem iterate_map_tensorProduct_apply_eq_smul {e : Basis ι R M} {f : Basis κ R N}
+    {Φ : M →ₛₗ[σ] M} {Φ' : N →ₛₗ[σ] N} {n : ℕ} {α : ι → R} {β : κ → R}
+    (he : ∀ i, Φ^[n] (e i) = α i • e i) (hf : ∀ j, Φ'^[n] (f j) = β j • f j) (p : ι × κ) :
+    (TensorProduct.map Φ Φ')^[n] (e.tensorProduct f p) = (α p.1 * β p.2) • e.tensorProduct f p := by
+  rw [tensorProduct_apply', TensorProduct.iterate_map_tmul_eq_smul (he p.1) (hf p.2)]
+
+end Iterate
+
 end Module.Basis
 
 namespace TensorProduct
@@ -398,15 +416,8 @@ theorem baseChange_repr_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMul
     (b : Basis ι R M) (g : G) (x : S ⊗[R] M) (i : ι) :
     (b.baseChange S).repr (g • x) i = g • (b.baseChange S).repr x i := by
   let _ : SMulCommClass G R S := SMulCommClass.symm _ _ _
-  let φ := DistribSMul.toLinearMap R S g
-  have hact : g • x = TensorProduct.map φ LinearMap.id x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => rw [smul_add, map_add, hx, hy]
-    | tmul s m =>
-      simp only [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply,
-        φ, DistribSMul.toLinearMap_apply]
-  rw [hact]
-  exact (b.map_baseChange_repr φ x i).symm
+  rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul]
+  exact (b.map_baseChange_repr (DistribSMul.toLinearMap R S g) x i).symm
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor
 of its unique coordinate with the corresponding basis vector.  This isolates the tensor

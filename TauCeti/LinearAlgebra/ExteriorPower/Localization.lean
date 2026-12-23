@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
@@ -18,7 +19,9 @@ If `f : M →ₗ[R] N` exhibits `N` as an extension of scalars to an `R`-algebra
 exterior power of `N` is the scalar extension of the exterior power of `M`. The comparison
 sends `a ⊗ (m₁ ∧ ⋯ ∧ mₙ)` to `a • (f m₁ ∧ ⋯ ∧ f mₙ)` and is natural in maps commuting
 with `f`, and it commutes with the wedge product of exterior powers
-(`IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`).
+(`IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`). Over an `A`-algebra `B`, it is compatible with
+the identifications `B ⊗[A] N ≃ B ⊗[R] M` cancelling the base change
+(`IsBaseChange.exteriorPower_cancelBaseChange`).
 
 In particular, a map on exterior powers sending each wedge to the wedge of the images is a
 localization when `f` is a localization. This allows the sectionwise exterior power of a
@@ -73,6 +76,33 @@ theorem exteriorPower (h : IsBaseChange A f) (n : ℕ) :
     IsBaseChange A ((h.exteriorPowerEquiv n).toLinearMap.restrictScalars R ∘ₗ
       TensorProduct.mk R A (⋀[R]^n M) 1) :=
   .of_equiv (h.exteriorPowerEquiv n) fun _ ↦ rfl
+
+/-- **Exterior powers commute with cancelling a base change.** For an `A`-algebra `B`, the two
+identifications of `⋀[B]^n (B ⊗[A] N)` with `B ⊗[R] ⋀[R]^n M`, through `⋀[B]^n (B ⊗[R] M)` and
+through `B ⊗[A] ⋀[A]^n N`, agree. -/
+theorem exteriorPower_cancelBaseChange (h : IsBaseChange A f) (n : ℕ) (B : Type*) [CommRing B]
+    [Algebra R B] [Algebra A B] [IsScalarTower R A B] :
+    ((h.cancelBaseChange B B).exteriorPower n).trans (exteriorPower.baseChangeEquiv R M B n).symm =
+      (exteriorPower.baseChangeEquiv A N B n).symm.trans
+        ((h.exteriorPower n).cancelBaseChange B B) := by
+  have hspan : Submodule.span B (Set.range fun m : M ↦ (1 : B) ⊗ₜ[A] f m) = ⊤ := by
+    refine top_unique fun x _ ↦ ?_
+    induction x using h.tensorProduct_induction B with
+    | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
+    | tmul b m =>
+      rw [← mul_one b, ← smul_eq_mul, ← TensorProduct.smul_tmul']
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨m, rfl⟩)
+  refine LinearEquiv.toLinearMap_injective
+    (LinearMap.ext_on (exteriorPower.ιMulti_span_of_span B n _ hspan) ?_)
+  rintro _ ⟨v, hv, rfl⟩
+  choose m hm using fun i ↦ hv ⟨i, rfl⟩
+  obtain rfl : v = fun i ↦ (1 : B) ⊗ₜ[A] f (m i) := funext fun i ↦ (hm i).symm
+  have hwedge := (h.exteriorPower n).cancelBaseChange_tmul B (1 : B) (exteriorPower.ιMulti R n m)
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
+    LinearEquiv.coe_toLinearMap, exteriorPowerEquiv_tmul_ιMulti, one_smul] at hwedge
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+    LinearEquiv.exteriorPower_apply_ιMulti, Function.comp_def, cancelBaseChange_tmul,
+    exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul, hwedge]
 
 /-- The scalar-extension comparison of exterior powers commutes with the wedge product:
 `1 ⊗ x ∧ 1 ⊗ y = 1 ⊗ (x ∧ y)`. -/

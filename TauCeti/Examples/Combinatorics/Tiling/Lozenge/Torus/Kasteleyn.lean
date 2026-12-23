@@ -82,11 +82,24 @@ theorem det_twistedKasteleyn_two_two_zero_zero :
   simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
   norm_num
 
-/-- On the `2 × 2` torus at unit weights, `det K₁₀ = det K₀₁ = det K₁₁ = 5`. -/
-example : (twistedKasteleyn 2 2 (fun _ => 1) 1 0).det = 5 ∧
-    (twistedKasteleyn 2 2 (fun _ => 1) 0 1).det = 5 ∧
+/-- On the `2 × 2` torus at unit weights, `det K₁₀ = 5`. -/
+theorem det_twistedKasteleyn_two_two_one_zero :
+    (twistedKasteleyn 2 2 (fun _ => 1) 1 0).det = 5 := by
+  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
+  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  norm_num
+
+/-- On the `2 × 2` torus at unit weights, `det K₀₁ = 5`. -/
+theorem det_twistedKasteleyn_two_two_zero_one :
+    (twistedKasteleyn 2 2 (fun _ => 1) 0 1).det = 5 := by
+  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
+  simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
+  norm_num
+
+/-- On the `2 × 2` torus at unit weights, `det K₁₁ = 5`. -/
+theorem det_twistedKasteleyn_two_two_one_one :
     (twistedKasteleyn 2 2 (fun _ => 1) 1 1).det = 5 := by
-  simp only [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
+  rw [← det_reindex_self (finProdFinEquiv.trans (finCongr (by norm_num : 2 * 2 = 4)))]
   simp +decide [det_succ_row_zero, Fin.sum_univ_succ, twistedKasteleyn_apply, finProdFinEquiv]
   norm_num
 

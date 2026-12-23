@@ -21,7 +21,7 @@ import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RaySubgroup
 import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Ramification
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The norm group of `ℚ(ζ_n)/ℚ` and the Kronecker–Weber theorem
@@ -269,7 +269,7 @@ theorem exists_ker_localModularCyclotomicCharacter_le_ker_of_inertiaGroup_le {A 
   have hclosed := Subgroup.isClosed_of_isOpen _ hψ
   let E := fixedField ψ.ker
   have hfix : E.fixingSubgroup = ψ.ker := InfiniteGalois.fixingSubgroup_fixedField ⟨ψ.ker, hclosed⟩
-  have : IsAbelianGalois ℚ E := isAbelianGalois_fixedField_ker ψ hclosed
+  have : IsAbelianGalois ℚ E := isAbelianGalois_fixedField_ker ψ
   have : FiniteDimensional ℚ E :=
     (InfiniteGalois.isOpen_iff_finite E).mp (by rw [hfix]; exact hψ)
   have : NumberField E := { }
@@ -310,7 +310,7 @@ theorem exists_ker_localModularCyclotomicCharacter_pow_le_ker_of_inertiaGroup_le
     ψ hψ {v | Ideal.absNorm v.asIdeal = l} hram
   obtain ⟨a, rfl⟩ : ∃ a, n = l ^ a := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (NeZero.ne n)
     fun {p} hp hpn ↦ by
-      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+      obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
       rw [← hv]
       exact hnS v (hv ▸ hpn)⟩
   exact ⟨a, hn⟩
