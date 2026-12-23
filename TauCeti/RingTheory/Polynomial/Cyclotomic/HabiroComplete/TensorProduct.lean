@@ -22,7 +22,7 @@ it: it satisfies `L_H(L_H M ⊗^L L_H N) ≅ L_H(M ⊗^L N)`
 This file records what is specific to the polynomials `X ^ m - 1`. For `m ≥ 1`, the derived
 `(X ^ m - 1)`-completion of `M ⊗̂_H N` is the derived `(X ^ m - 1)`-completion of the derived tensor
 product of the derived `(X ^ m - 1)`-completions of `M` and `N`
-(`TauCeti.habiroCompletedTensorCompletionIso`), and `RHom` into a Habiro-complete object is
+(`TauCeti.habiroCompletedTensorCompIso`), and `RHom` into a Habiro-complete object is
 Habiro-complete (`TauCeti.habiroComplete_derivedHom`).
 
 ## References
@@ -56,7 +56,7 @@ completion at the powers of `X ^ m - 1` of `M ⊗̂_H N` is the derived completi
 `X ^ m - 1` of the derived tensor product of the completions of `M` and `N`, naturally in `M` and
 `N`. Derived completeness at the powers of `X ^ m - 1` is derived `(X ^ m - 1)`-completeness
 (`TauCeti.derivedCompleteAt_powers`). -/
-def habiroCompletedTensorCompletionIso {m : ℕ} (hm : 0 < m) :
+def habiroCompletedTensorCompIso {m : ℕ} (hm : 0 < m) :
     completedDerivedTensorAt (xPowSubOneSubmonoid R) ⋙
         (Functor.whiskeringRight _ _ _).obj
           (derivedCompletionAt (Submonoid.powers (X ^ m - 1 : R[X]))) ≅
@@ -64,7 +64,21 @@ def habiroCompletedTensorCompletionIso {m : ℕ} (hm : 0 < m) :
         (derivedCompletionAt (Submonoid.powers (X ^ m - 1 : R[X])))).obj
           (derivedCompletionAt (Submonoid.powers (X ^ m - 1 : R[X])))).obj
             (completedDerivedTensorAt (Submonoid.powers (X ^ m - 1 : R[X]))) :=
-  completedDerivedTensorAtCompDerivedCompletionAtIso (Submonoid.powers_le.2 (by
+  completedDerivedTensorAtCompIsoOfLE (Submonoid.powers_le.2 (by
     simpa [Nat.sub_add_cancel hm] using X_pow_sub_one_mem_xPowSubOneSubmonoid R (m - 1)))
+
+variable (R) in
+/-- The comparison of the `(X ^ m - 1)`-completions of `M ⊗̂_H N` and of `M ⊗^L N` is compatible
+with the units of the derived completions. -/
+@[reassoc]
+theorem map_derivedCompletionAtUnit_app_comp_habiroCompletedTensorCompIso_hom_app_app {m : ℕ}
+    (hm : 0 < m) (M N : DerivedCategory (ModuleCat.{u} R[X])) :
+    (derivedCompletionAt (Submonoid.powers (X ^ m - 1 : R[X]))).map
+        ((derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app
+          (((derivedTensor (ModuleCat.{u} R[X])).obj M).obj N)) ≫
+      ((habiroCompletedTensorCompIso R hm).hom.app M).app N =
+    ((completedDerivedTensorAtCompletionIso (Submonoid.powers (X ^ m - 1 : R[X]))).hom.app M).app
+      N :=
+  map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtCompIsoOfLE_hom_app_app _ M N
 
 end TauCeti

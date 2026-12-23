@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Flat.Localization
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Localization
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
-import Mathlib.CategoryTheory.Localization.Bousfield
 
 /-!
 # Derived completion and restriction of scalars
@@ -151,21 +150,6 @@ theorem derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_
     exact fun X g hX ↦ hX g hN
   exact hN' _ hunit
 
-/-- The derived completion at `S` inverts the restriction of the unit of the derived completion at
-`T`. -/
-private theorem isIso_derivedCompletionAt_map_restrictScalars_map_unit (h : S.map f = T)
-    (M : DerivedCategory (ModuleCat.{u} B)) :
-    IsIso ((derivedCompletionAt.{w} S).map ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
-      ((derivedCompletionAtUnit.{w'} T).app M))) := by
-  have : IsIso ((reflector (derivedCompleteAt.{w} S).ι).map
-      ((ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
-        ((derivedCompletionAtUnit.{w'} T).app M))) := by
-    rw [← ObjectProperty.isLocal_iff_isIso_map (reflectorAdjunction (derivedCompleteAt.{w} S).ι)]
-    rintro _ ⟨N, rfl⟩
-    exact N.property.bijective_restrictScalars_map_derivedCompletionAtUnit_app_comp f h M
-  rw [Functor.comp_map]
-  infer_instance
-
 /-- **Restriction of scalars commutes with derived completion.** Let `T` be the image of `S` under
 `f : A → B`. For `M` in `D(B)`, the derived completion at `S` of the restriction of `M` to `D(A)`
 is the restriction of the derived completion of `M` at `T`, naturally in `M`. -/
@@ -180,7 +164,8 @@ def restrictScalarsCompDerivedCompletionAtIso :
   let β : derivedCompletionAt T ⋙ R ⟶ (derivedCompletionAt T ⋙ R) ⋙ derivedCompletionAt S :=
     Functor.whiskerLeft (derivedCompletionAt T ⋙ R) (derivedCompletionAtUnit S)
   haveI : ∀ M, IsIso (α.app M) := fun M ↦
-    isIso_derivedCompletionAt_map_restrictScalars_map_unit f h M
+    (isIso_derivedCompletionAt_map_iff _).2 fun _ hN ↦
+      hN.bijective_restrictScalars_map_derivedCompletionAtUnit_app_comp f h M
   haveI : ∀ M, IsIso (β.app M) := fun M ↦ (isIso_derivedCompletionAtUnit_app_iff S _).2
     ((derivedCompleteAt_restrictScalars_iff f h _).2
       (derivedCompleteAt_derivedCompletionAt_obj T M))

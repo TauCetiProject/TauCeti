@@ -74,7 +74,10 @@ this are:
   `A`-modules on which every element of `S` acts bijectively are left orthogonal to the derived
   `S`-complete objects.
 * `TauCeti.derivedCompleteAt_mono`: derived completeness at `T ≤ S` implies derived completeness at
-  `S`.
+  `S`; `TauCeti.derivedCompletionAtCompIsoOfLE`: the derived completion at `T` is unchanged by a
+  previous derived completion at `S`.
+* `TauCeti.isIso_derivedCompletionAt_map_iff`: the derived completion inverts exactly the maps
+  inducing bijections into the derived `S`-complete objects.
 * `Reflective (TauCeti.derivedCompleteAt S).ι`: the derived `S`-complete objects form a
   reflective subcategory of `D(A)`.
 * `TauCeti.derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp`,
@@ -404,8 +407,7 @@ one. -/
 theorem derivedCompleteAt_mono {T : Submonoid A} (h : T ≤ S) :
     derivedCompleteAt.{w} T ≤ derivedCompleteAt S := fun M hM ↦
   (derivedCompleteAt_iff S M).2 fun n φ ↦ hM.singleFunctor_hom_eq_zero_of_bijective_smul
-    (fun s hs ↦ (Module.End.isUnit_iff _).1
-      (IsLocalizedModule.map_units (Algebra.linearMap A (Localization S)) ⟨s, h hs⟩)) n φ
+    (fun s hs ↦ IsLocalization.smul_bijective (Localization S) (⟨s, h hs⟩ : S)) n φ
 
 /-- **The universal property of the cone of evaluation at `1`.** For a complex `J` and a derived
 `S`-complete `N`, precomposition with `J ⟶ Cone(Hom_A(S⁻¹A, J) ⟶ J)` is a bijection from maps
@@ -586,12 +588,12 @@ at `S`. The isomorphism is inverse to the completion at `T` of the unit of the c
 (`TauCeti.derivedCompletionAtCompIsoOfLE_inv_app`). -/
 def derivedCompletionAtCompIsoOfLE {T : Submonoid A} (h : T ≤ S) :
     derivedCompletionAt S ⋙ derivedCompletionAt T ≅ derivedCompletionAt T :=
-  (NatIso.ofComponents (fun M ↦ @asIso _ _ _ _ ((derivedCompletionAt T).map
-      ((derivedCompletionAtUnit S).app M)) ((isIso_derivedCompletionAt_map_iff _).2
-        fun N hN ↦ isLocal_derivedCompletionAtUnit_app S M N (derivedCompleteAt_mono h N hN)))
-    fun f ↦ by
-      simpa using congrArg (derivedCompletionAt T).map ((derivedCompletionAtUnit S).naturality f) :
-    derivedCompletionAt T ≅ derivedCompletionAt S ⋙ derivedCompletionAt T).symm
+  let α := Functor.whiskerRight (derivedCompletionAtUnit S) (derivedCompletionAt T)
+  have (M : DerivedCategory (ModuleCat.{u} A)) : IsIso (α.app M) :=
+    (isIso_derivedCompletionAt_map_iff _).2 fun N hN ↦
+      isLocal_derivedCompletionAtUnit_app S M N (derivedCompleteAt_mono h N hN)
+  have : IsIso α := NatIso.isIso_of_isIso_app α
+  (asIso α).symm ≪≫ (derivedCompletionAt T).leftUnitor
 
 /-- The inverse of `derivedCompletionAtCompIsoOfLE` is the completion at `T` of the unit of the
 completion at `S`. -/
@@ -599,8 +601,8 @@ completion at `S`. -/
 theorem derivedCompletionAtCompIsoOfLE_inv_app {T : Submonoid A} (h : T ≤ S)
     (M : DerivedCategory (ModuleCat.{u} A)) :
     (derivedCompletionAtCompIsoOfLE h).inv.app M =
-      (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app M) :=
-  (rfl)
+      (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app M) := by
+  simp [derivedCompletionAtCompIsoOfLE]
 
 end Derived
 

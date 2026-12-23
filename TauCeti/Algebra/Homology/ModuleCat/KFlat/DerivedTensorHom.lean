@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Adjunction.Restrict
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
-public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
@@ -53,10 +52,7 @@ K-injective replacement of `L`, precomposition identifies `Hom(P, I)` with `RHom
 
 * `TauCeti.nonempty_derivedTensorHomAdj`: the functor `T(-, L)` is left adjoint to
   `RHom_A(L, -)`.
-* `TauCeti.isLeftAdjoint_derivedTensor_obj` and `TauCeti.isLeftAdjoint_derivedTensor_flip_obj`: the
-  functors `L ⊗^L -` and `- ⊗^L L` are left adjoints.
-* `TauCeti.exists_isKFlat_nonempty_Q_obj_iso`: every object of `D(A)` is represented by a K-flat
-  complex.
+* `TauCeti.isLeftAdjoint_derivedTensor_flip_obj`: the functor `- ⊗^L L` is a left adjoint.
 * `TauCeti.exists_derivedTensorHomAdj_eq`: `TauCeti.derivedTensorHomAdj` is
   `TauCeti.derivedTensorHomAdjOfQuasiIso` for some K-flat model.
 * `TauCeti.derivedTensorHomAdjOfIsKFlat_homEquiv` and
@@ -197,22 +193,9 @@ namespace TauCeti
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
-/-- Every object of the derived category of modules is represented by a K-flat complex. -/
-theorem exists_isKFlat_nonempty_Q_obj_iso (L : DerivedCategory (ModuleCat.{u} A)) :
-    ∃ (P : CochainComplex (ModuleCat.{u} A) ℤ) (_ : P.IsKFlat), Nonempty (Q.obj P ≅ L) := by
-  obtain ⟨P, p, _, hP⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat (Q.objPreimage L)
-  exact ⟨P, hP, ⟨asIso (Q.map p) ≪≫ Q.objObjPreimageIso L⟩⟩
-
 /-- The derived tensor product `K ↦ K ⊗^L L` with a fixed right factor is a left adjoint. -/
 instance isLeftAdjoint_derivedTensor_flip_obj (L : DerivedCategory (ModuleCat.{u} A)) :
     ((derivedTensor (ModuleCat.{u} A)).flip.obj L).IsLeftAdjoint :=
   (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L).isLeftAdjoint
-
-/-- The derived tensor product `K ↦ L ⊗^L K` with a fixed left factor is a left adjoint. -/
-instance isLeftAdjoint_derivedTensor_obj (L : DerivedCategory (ModuleCat.{u} A)) :
-    ((derivedTensor (ModuleCat.{u} A)).obj L).IsLeftAdjoint := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_nonempty_Q_obj_iso L
-  exact ((derivedTensorInternalHomAdjOfIsKFlat _ (derivedTensorCounit _) P).ofNatIsoLeft
-    ((derivedTensor (ModuleCat.{u} A)).mapIso e)).isLeftAdjoint
 
 end TauCeti
