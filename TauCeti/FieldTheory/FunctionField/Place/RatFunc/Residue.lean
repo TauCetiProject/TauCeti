@@ -110,6 +110,15 @@ theorem coe_normResidueOrOne_adicOfIrreducible_X_polyUnit {p : k[X]} (hp : ¬ X 
   rw [pow_one, pow_one] at h
   simp [h]
 
+/-- The residue norm of a linear factor at the origin is minus its nonzero root. -/
+theorem normResidueOrOne_adicOfIrreducible_X_polyUnit_X_sub_C (a : kˣ) :
+    (adicOfIrreducible (irreducible_X (R := k))).normResidueOrOne
+      (RatFunc.polyUnit (X - C a.val) (X_sub_C_ne_zero _)) = -a := by
+  apply Units.ext
+  have h : ¬ X ∣ X - C a.val := by simp [X_dvd_iff]
+  rw [coe_normResidueOrOne_adicOfIrreducible_X_polyUnit h]
+  simp
+
 /-- **The local factor of `k(x)` at infinity.** A function of degree `0` takes at the place at
 infinity the value `lc(f.num)`, the denominator being monic; this is the norm of its residue,
 the residue field at infinity being `k`. -/

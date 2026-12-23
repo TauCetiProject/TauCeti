@@ -91,6 +91,15 @@ theorem ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd {q r : k[X]} (hq : I
     (h : ¬q ∣ r) : (adicOfIrreducible hq).ord (algebraMap k[X] (RatFunc k) r) = 0 := by
   rw [ord_adicOfIrreducible_algebraMap hq, multiplicity_eq_zero_of_not_dvd h, Nat.cast_zero]
 
+/-- A linear factor with nonzero root has order zero at the origin. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_X_sub_C (a : kˣ) :
+    (adicOfIrreducible (irreducible_X (R := k))).ord
+      (RatFunc.X - RatFunc.C a.val) = 0 := by
+  rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub]
+  apply ord_adicOfIrreducible_algebraMap_eq_zero_of_not_dvd
+  simp [X_dvd_iff]
+
 open scoped Classical in
 /-- An irreducible polynomial has order one at the finite place defined by an associated
 polynomial, and order zero at every other finite place. -/

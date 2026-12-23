@@ -15,8 +15,8 @@ The assignment `j` places each centre on a component. Evaluate a rational functi
 `f` in the frame `f` at zero and `f / X ^ d` at infinity, where `X` is the component
 coordinate and `d` is the sum of the signed multiplicities on that component.
 
-* `prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq` multiplies the residue
-  norm ratios along any permutation of the components.
+* `TauCeti.Divisor.prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq`
+  multiplies the residue norm ratios along any permutation of the components.
 * `prod_normResidueOrOne_div_normResidueOrOne_eq_periodMap` identifies this product
   with the toric period character on a relation.
 
@@ -32,35 +32,6 @@ geometric restriction of a line bundle is a separate step.
 public section
 
 open Polynomial TauCeti.AlgebraicGeometry TauCeti.Divisor
-
-namespace TauCeti.Divisor
-
-variable {k ι α : Type*} [Field k] [Fintype α] [DecidableEq α]
-
-/-- Let `j` assign each centre to a component. On component `a`, the divisor of `f a` is
-the sum of the centres with their signed multiplicities minus the total multiplicity
-times infinity. Divide by the corresponding power of `X` before evaluating at infinity.
-The product of ratios of normalized residue norms is `∏ i ∈ s, (-(t i)⁻¹) ^ x i`.
-For a boundary cycle the permutation sends a component to its successor. -/
-theorem prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
-    (s : Finset ι) (t : ι → kˣ) (x : ι → ℤ)
-    (j : ι → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
-    (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
-      (∑ i ∈ s with j i = a, x i • WeilDivisor.ofPoint
-        (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
-      (∑ i ∈ s with j i = a, x i) • WeilDivisor.ofPoint (Place.infty k)) :
-    ∏ a, (Place.infty k).normResidueOrOne
-        (f (σ a) / RatFunc.polyUnit X X_ne_zero ^ (∑ i ∈ s with j i = σ a, x i)) /
-      (Place.adicOfIrreducible irreducible_X).normResidueOrOne (f a) =
-        ∏ i ∈ s, (-(t i)⁻¹) ^ x i := by
-  let g (a : α) := (Place.infty k).normResidueOrOne
-    (f a / RatFunc.polyUnit X X_ne_zero ^ (∑ i ∈ s with j i = a, x i))
-  rw [Finset.prod_div_distrib, Equiv.prod_comp σ g, ← Finset.prod_div_distrib,
-    ← Finset.prod_fiberwise s j]
-  exact Finset.prod_congr rfl fun a _ ↦
-    normResidueOrOne_div_normResidueOrOne_of_principal_eq _ t x (hf a)
-
-end TauCeti.Divisor
 
 namespace TauCeti.SplitTorus
 

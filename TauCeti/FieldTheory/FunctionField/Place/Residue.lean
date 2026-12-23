@@ -91,6 +91,9 @@ private def unitGroupMk (P : Place k F) (f : Fˣ) (hf : P.ord (f : F) = 0) :
     P.integers.unitGroup :=
   ⟨f, (P.mem_unitGroup_iff_ord_eq_zero f).2 hf⟩
 
+private theorem coe_unitGroupMk (P : Place k F) (f : Fˣ) (h : P.ord (f : F) = 0) :
+    P.integers.unitGroup.subtype (P.unitGroupMk f h) = f := rfl
+
 private theorem coe_unitGroupMulEquiv_unitGroupMk (P : Place k F) (f : Fˣ)
     (hf : P.ord (f : F) = 0) :
     ((P.integers.unitGroupMulEquiv (P.unitGroupMk f hf) : P.integersˣ) : P.integers)
@@ -349,19 +352,33 @@ theorem normResidueOrOne_div {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0
   rw [div_eq_mul_inv, normResidueOrOne_mul hf (ord_inv_eq_zero hg),
     normResidueOrOne_inv, div_eq_mul_inv]
 
-/-- The residue norm is multiplicative on finite products of local units. -/
+/-- The residue of a finite product of local units is the product of their residues. -/
+@[simp]
+theorem residueUnit_prod {ι : Type*} (P : Place k F) (s : Finset ι) (f : ι → Fˣ)
+    (h : ∀ i ∈ s, P.ord (f i) = 0) :
+    P.residueUnit (∏ i ∈ s, f i) (ord_prod_eq_zero h) =
+      ∏ i : s, P.residueUnit (f i) (h i i.prop) := by
+  simp only [residueUnit, ← map_prod]
+  apply congrArg P.integers.unitGroupToResidueFieldUnits
+  apply P.integers.unitGroup.subtype_injective
+  simp only [map_prod, coe_unitGroupMk, Finset.prod_coe_sort]
+
+/-- The residue norm preserves finite products of local units. -/
+@[simp]
+theorem normResidue_prod {ι : Type*} (P : Place k F) (s : Finset ι) (f : ι → Fˣ)
+    (h : ∀ i ∈ s, P.ord (f i) = 0) :
+    P.normResidue (∏ i ∈ s, f i) (ord_prod_eq_zero h) =
+      ∏ i : s, P.normResidue (f i) (h i i.prop) := by
+  simp only [normResidue, residueUnit_prod P s f h, map_prod]
+
+/-- The total residue norm is multiplicative on finite products of local units. -/
 @[simp]
 theorem normResidueOrOne_prod {ι : Type*} (P : Place k F) (s : Finset ι)
-    (f : ι → Fˣ)
-    (h : ∀ i ∈ s, P.ord (f i) = 0) :
+    (f : ι → Fˣ) (h : ∀ i ∈ s, P.ord (f i) = 0) :
     P.normResidueOrOne (∏ i ∈ s, f i) = ∏ i ∈ s, P.normResidueOrOne (f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => rw [Finset.prod_empty, Finset.prod_empty, normResidueOrOne_one]
-  | @insert i s hi ih =>
-    rw [Finset.forall_mem_insert] at h
-    rw [Finset.prod_insert hi, Finset.prod_insert hi,
-      normResidueOrOne_mul h.1 (ord_prod_eq_zero h.2), ih h.2]
+  rw [normResidueOrOne_of_ord_eq_zero (ord_prod_eq_zero h), normResidue_prod P s f h,
+    ← Finset.prod_coe_sort s (fun i ↦ P.normResidueOrOne (f i))]
+  exact Finset.prod_congr rfl fun i _ ↦ (normResidueOrOne_of_ord_eq_zero (h i i.prop)).symm
 
 /-- Multiplying a signed product of units at `P` by a constant `c ∈ kˣ` multiplies its
 residue norm by `c ^ deg P`. -/
