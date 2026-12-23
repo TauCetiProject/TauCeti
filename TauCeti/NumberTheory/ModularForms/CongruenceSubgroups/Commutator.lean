@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Modular.Abelianization
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!
 # Characters of `SL(2, ℤ)` are congruence characters
@@ -28,7 +29,7 @@ scalar lifts of one projective representation are compared.
 ## The proof
 
 Write `χ : SL(2, ℤ) → ℤ/12` for the abelianization, so `χ S = 9` and `χ T = 1`. For
-`m ∈ {2, 3, 4}`, every unit modulo `m` is `±1`, and the residue of `χ γ` modulo `m` is an explicit
+`m ∈ {3, 4}`, every unit modulo `m` is `±1`, and the residue of `χ γ` modulo `m` is an explicit
 function of `γ = [[a, b], [c, d]]` modulo `m`:
 
 * if `c` is a unit modulo `m`, then `γ ≡ T^(a c) S^c T^(d c)` modulo `m` (the Bruhat
@@ -38,9 +39,11 @@ function of `γ = [[a, b], [c, d]]` modulo `m`:
 A finite check over `(ℤ/m)⁴` shows that this formula increases by `χ S` and `χ T` under right
 multiplication by `S` and `T`, and it vanishes at the identity. Since `S` and `T` generate
 `SL(2, ℤ)`, the formula computes `χ` modulo `m` on all of `SL(2, ℤ)`; as it only depends on `γ`
-modulo `m`, `χ` is `0` modulo `m` on `Γ(m)`. Every divisor of `12` is `1`, `2`, `3`, `4`,
-`6 = 2 · 3` or `12 = 4 · 3`, and `Γ(a b) = Γ(a) ⊓ Γ(b)` for coprime `a, b`, which handles the
-remaining levels.
+modulo `m`, `χ` is `0` modulo `m` on `Γ(m)`. Since `Γ(12) = Γ(4) ⊓ Γ(3)`, `χ` vanishes on `Γ(12)`.
+
+So `Γ(12) ≤ ker f` for every character `f`. If `n` is the order of `f T`, then `T ^ n ∈ ker f`, and
+a normal subgroup containing `T ^ n` and `Γ(12)` contains `Γ(n)`
+(`CongruenceSubgroup.Gamma_le_of_normal_of_T_pow_mem`), which gives the exact level.
 
 ## Main declarations
 
@@ -98,7 +101,7 @@ private theorem apply_eq_apply_T_pow_val {G : Type*} [CommGroup G] (f : SL(2, �
       ZMod.natCast_zmod_val, abelChar, ofAdd_toAdd]
   rw [← Group.Abelianization.lift_apply_of f, h, map_pow, Group.Abelianization.lift_apply_of]
 
-/-- A function of the entries of a matrix modulo `m` which, for `m ∈ {2, 3, 4}` and determinant
+/-- A function of the entries of a matrix modulo `m` which, for `m ∈ {3, 4}` and determinant
 one, computes the abelianization character modulo `m`: by the Bruhat decomposition when the
 lower-left entry is a unit, and after right multiplication by `S` otherwise. -/
 private def charModel {m : ℕ} (a b c d : ZMod m) : ZMod m :=
@@ -108,12 +111,6 @@ private def charModel {m : ℕ} (a b c d : ZMod m) : ZMod m :=
 private def charModelSL (m : ℕ) (γ : SL(2, ℤ)) : ZMod m :=
   charModel (γ 0 0 : ZMod m) (γ 0 1) (γ 1 0) (γ 1 1)
 
-/-- The determinant of a matrix in `SL(2, ℤ)`, read modulo `m`. -/
-private theorem det_cast_eq_one (m : ℕ) (γ : SL(2, ℤ)) :
-    (γ 0 0 : ZMod m) * γ 1 1 - γ 0 1 * γ 1 0 = 1 := by
-  exact_mod_cast congrArg (Int.cast : ℤ → ZMod m)
-    (Matrix.SpecialLinearGroup.fin_two_mul_sub_mul_eq_one γ)
-
 /-- The hypotheses on `charModel` modulo `m` that make it compute the abelianization character:
 it vanishes at the identity, and right multiplication by `S` and by `T` adds `χ S = 9` and
 `χ T = 1`. -/
@@ -122,9 +119,6 @@ private structure CharModelLaws (m : ℕ) : Prop where
   mul_S : ∀ a b c d : ZMod m, a * d - b * c = 1 → charModel b (-a) d (-c) = charModel a b c d + 9
   mul_T : ∀ a b c d : ZMod m, a * d - b * c = 1 →
     charModel a (a + b) c (c + d) = charModel a b c d + 1
-
-private theorem charModelLaws_two : CharModelLaws 2 :=
-  ⟨by decide, by decide, by decide⟩
 
 private theorem charModelLaws_three : CharModelLaws 3 :=
   ⟨by decide, by decide, by decide⟩
@@ -139,10 +133,10 @@ private theorem charModelSL_mul_generator {m : ℕ} (hm12 : m ∣ 12) (hm : Char
     charModelSL m (γ * g) = charModelSL m γ + ZMod.castHom hm12 (ZMod m) (abelChar g) := by
   rcases hg with rfl | rfl
   · rw [abelChar_S, map_ofNat]
-    convert hm.mul_S _ _ _ _ (det_cast_eq_one m γ) using 2 <;>
+    convert hm.mul_S _ _ _ _ (γ.intCast_fin_two_mul_sub_mul_eq_one (R := ZMod m)) using 2 <;>
       simp [charModelSL, coe_S, Matrix.mul_apply, Fin.sum_univ_two]
   · rw [abelChar_T, map_one]
-    convert hm.mul_T _ _ _ _ (det_cast_eq_one m γ) using 2 <;>
+    convert hm.mul_T _ _ _ _ (γ.intCast_fin_two_mul_sub_mul_eq_one (R := ZMod m)) using 2 <;>
       simp [charModelSL, coe_T, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- Under `CharModelLaws m`, `charModelSL m` is the abelianization character modulo `m`. -/
@@ -168,22 +162,14 @@ private theorem dvd_val_abelChar_of_charModelLaws {m : ℕ} (hm12 : m ∣ 12) (h
   rw [charModelSL, h00, h01, h10, h11, hm.one, ZMod.castHom_apply, ZMod.cast_eq_val] at h
   exact (ZMod.natCast_eq_zero_iff _ _).1 h.symm
 
-/-- On `Γ(o)` with `o ∣ 12`, the abelianization character is divisible by `o`. -/
-private theorem dvd_val_abelChar {o : ℕ} (ho : o ∣ 12) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma o) :
-    o ∣ (abelChar γ).val := by
-  have h2 := dvd_val_abelChar_of_charModelLaws (by norm_num) charModelLaws_two (γ := γ)
-  have h3 := dvd_val_abelChar_of_charModelLaws (by norm_num) charModelLaws_three (γ := γ)
-  have h4 := dvd_val_abelChar_of_charModelLaws (by norm_num) charModelLaws_four (γ := γ)
-  have hle := Nat.le_of_dvd (by norm_num) ho
-  interval_cases o <;> norm_num at ho
-  · exact one_dvd _
-  · exact h2 hγ
-  · exact h3 hγ
-  · exact h4 hγ
-  · rw [show (6 : ℕ) = 2 * 3 from rfl, Gamma_mul_eq_inf_of_coprime (by norm_num)] at hγ
-    exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) (h2 hγ.1) (h3 hγ.2)
-  · rw [show (12 : ℕ) = 4 * 3 from rfl, Gamma_mul_eq_inf_of_coprime (by norm_num)] at hγ
-    exact Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) (h4 hγ.1) (h3 hγ.2)
+/-- The abelianization character vanishes on `Γ(12)`. -/
+private theorem abelChar_eq_zero_of_mem_Gamma_twelve {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma 12) :
+    abelChar γ = 0 := by
+  rw [show (12 : ℕ) = 4 * 3 from rfl, Gamma_mul_eq_inf_of_coprime (by norm_num)] at hγ
+  rw [← ZMod.val_eq_zero]
+  exact Nat.eq_zero_of_dvd_of_lt (Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num)
+    (dvd_val_abelChar_of_charModelLaws (by norm_num) charModelLaws_four hγ.1)
+    (dvd_val_abelChar_of_charModelLaws (by norm_num) charModelLaws_three hγ.2)) (ZMod.val_lt _)
 
 end TauCeti.ModularGroup
 
@@ -193,21 +179,21 @@ open TauCeti.ModularGroup
 
 variable {G : Type*} [CommGroup G]
 
+/-- **Every character of `SL(2, ℤ)` is trivial on `Γ(12)`.** -/
+theorem Gamma_twelve_le_ker (f : SL(2, ℤ) →* G) : Gamma 12 ≤ f.ker := fun γ hγ ↦ by
+  rw [mem_ker, apply_eq_apply_T_pow_val, abelChar_eq_zero_of_mem_Gamma_twelve hγ, ZMod.val_zero,
+    pow_zero]
+
 /-- **Characters of `SL(2, ℤ)` are congruence characters, with exact level the order of `f T`.**
 A homomorphism `f` from `SL(2, ℤ)` to a commutative group is trivial on `Γ(N)` if and only if
 the order of `f T` divides `N`. -/
 theorem Gamma_le_ker_iff_orderOf_dvd (f : SL(2, ℤ) →* G) {N : ℕ} :
     Gamma N ≤ f.ker ↔ orderOf (f T) ∣ N := by
-  refine ⟨fun h ↦ orderOf_dvd_of_pow_eq_one ?_, fun h γ hγ ↦ ?_⟩
+  refine ⟨fun h ↦ orderOf_dvd_of_pow_eq_one ?_, fun h ↦ (Gamma_le_Gamma_of_dvd h).trans ?_⟩
   · rw [← map_pow, ← mem_ker]
     exact h (by simpa using ModularGroup_T_pow_mem_Gamma N N dvd_rfl)
-  · rw [mem_ker, apply_eq_apply_T_pow_val, ← orderOf_dvd_iff_pow_eq_one]
-    exact dvd_val_abelChar (orderOf_dvd_of_pow_eq_one (apply_pow_twelve_eq_one f T))
-      (Gamma_le_Gamma_of_dvd h hγ)
-
-/-- **Every character of `SL(2, ℤ)` is trivial on `Γ(12)`.** -/
-theorem Gamma_twelve_le_ker (f : SL(2, ℤ) →* G) : Gamma 12 ≤ f.ker :=
-  f.Gamma_le_ker_iff_orderOf_dvd.2 (orderOf_dvd_of_pow_eq_one (apply_pow_twelve_eq_one f T))
+  · exact Gamma_le_of_normal_of_T_pow_mem (ν := 12)
+      (by rw [mem_ker, map_pow, pow_orderOf_eq_one]) f.Gamma_twelve_le_ker
 
 /-- The kernel of a character of `SL(2, ℤ)` is a congruence subgroup. -/
 theorem isCongruenceSubgroup_ker (f : SL(2, ℤ) →* G) : IsCongruenceSubgroup f.ker :=
