@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Regular.IsSMulRegular
 
 /-!
 # Derived complete modules with bounded torsion
@@ -17,7 +18,8 @@ therefore zero. This is the last step of Lue Pan, *On locally analytic vectors o
 completed cohomology of modular curves*, Lemma 4.4.4. We give the argument for maps out of
 derived complete modules using `TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`.
 
-The same argument applies when the `r`-power torsion of the module itself is bounded
+If instead the `r`-power torsion of the module itself is bounded, then `⋂ₙ rⁿ M` is `r`-divisible
+by `Submodule.iInf_pow_smul_top_le_smul_of_bounded_torsion`, and the same argument applies
 (`TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_of_bounded_torsion`).
 -/
 
@@ -60,20 +62,9 @@ theorem isAdicComplete_of_bounded_torsion (hM : IsDerivedComplete (Ideal.span {r
 theorem isHausdorff_span_singleton_of_bounded_torsion
     (hM : IsDerivedComplete (Ideal.span {r}) M)
     (ht : ∀ x : M, r ^ (k + 1) • x = 0 → r ^ k • x = 0) : IsHausdorff (Ideal.span {r}) M := by
-  let K : Submodule R M := ⨅ n : ℕ, r ^ n • ⊤
-  have hK : K ≤ r • K := fun x hx ↦ by
-    have hdiv (n : ℕ) : ∃ y : M, r ^ n • y = x := by
-      simpa [Submodule.mem_smul_pointwise_iff_exists] using (Submodule.mem_iInf _).1 hx n
-    -- If `x = r ^ (k + 1) y`, then `r ^ k y` is again divisible by all powers of `r`.
-    obtain ⟨y, hy⟩ := hdiv (k + 1)
-    refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).2
-      ⟨r ^ k • y, (Submodule.mem_iInf _).2 fun n ↦ ?_, by rw [← hy, ← mul_smul, pow_succ']⟩
-    obtain ⟨z, hz⟩ := hdiv (k + 1 + n)
-    have h := ht (y - r ^ n • z) (by rw [smul_sub, hy, ← mul_smul, ← pow_add, hz, sub_self])
-    rw [smul_sub, sub_eq_zero, smul_comm] at h
-    exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).2 ⟨_, Submodule.mem_top, h.symm⟩
   refine ⟨fun x hx ↦ ?_⟩
-  rw [← Submodule.mem_bot R, ← hM.eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self r) hK]
+  rw [← Submodule.mem_bot R, ← hM.eq_bot_of_le_pointwise_smul (Ideal.mem_span_singleton_self r)
+    (Submodule.iInf_pow_smul_top_le_smul_of_bounded_torsion ht)]
   refine (Submodule.mem_iInf _).2 fun n ↦ ?_
   simpa only [SModEq.zero, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul] using hx n
 

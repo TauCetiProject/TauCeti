@@ -71,7 +71,8 @@ theorem Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent {R : Type*} [Comm
     Ideal.zero_eq_bot, Ideal.mem_bot] at hmem
 
 /-- If an ideal `I` is a faithful module, for instance if it is invertible, then only `0` kills
-`I ^ n`. -/
+`I ^ n`. For the ideal of a prism `(R, I)`, this says that `R` has no `I ^ n`-torsion (Bhatt and
+Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), Lemma 3.7(2) for `M = R`). -/
 theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) [FaithfulSMul R I]
     (n : ℕ) : (I ^ n).annihilator = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun b hb ↦ ?_

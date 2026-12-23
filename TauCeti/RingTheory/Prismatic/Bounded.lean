@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
-import TauCeti.RingTheory.Ideal.Annihilator
 import TauCeti.RingTheory.Ideal.Dual
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 
@@ -24,7 +23,6 @@ take the place of division by a local generator, so no localization is needed.
 
 ## Main results
 
-* `TauCeti.Prism.annihilator_ideal_pow`: a prism `(B, J)` has no `J ^ n`-torsion.
 * `TauCeti.Prism.isAdicComplete_ideal`: every prism is classically `J`-adically complete.
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_ideal_pow`: for a transversal prism,
   `B ⧸ J ^ n` has no `p`-torsion.
@@ -46,11 +44,6 @@ public section
 namespace TauCeti.Prism
 
 variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [DeltaRing p B] (P : Prism p B)
-
-/-- A prism `(B, J)` has no `J ^ n`-torsion (Bhatt and Scholze, Lemma 3.7(2) for `M = B`): only `0`
-is killed by `J ^ n`. -/
-theorem annihilator_ideal_pow (n : ℕ) : (P.ideal ^ n).annihilator = ⊥ :=
-  P.ideal.annihilator_pow_eq_bot n
 
 /-- **A prism is complete for its ideal.** Every prism `(B, J)`, bounded or not, is classically
 `J`-adically complete. -/

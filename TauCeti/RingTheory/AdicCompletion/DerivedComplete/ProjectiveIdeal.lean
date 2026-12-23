@@ -32,6 +32,12 @@ classically `(r, I)`-adically complete.
   torsion.
 * `TauCeti.IsDerivedComplete.isAdicComplete_span_singleton_sup`: a derived `(r, I)`-complete ring is
   classically `(r, I)`-adically complete if `R ⧸ I` has bounded `r`-power torsion.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Lemma 3.7. The theorem for `(r, I)` abstracts the proof of part (1), with functionals on the
+  projective ideal `I` in place of a local generator.
 -/
 
 public section
@@ -90,10 +96,10 @@ theorem isAdicComplete_span_singleton_sup (hR : IsDerivedComplete (Ideal.span {r
     ((Submodule.fg_span_singleton r).sup hI)).2 ⟨hR, ⟨fun x hx ↦ ?_⟩⟩
   have hx' (n : ℕ) : x ∈ (Ideal.span {r} ⊔ I) ^ n := by simpa [SModEq.zero] using hx n
   -- Modulo `I ^ n`, `x` is divisible by all powers of `r`, so `x ∈ I ^ n`.
-  have := (hR.of_le le_sup_right).isHausdorff_of_projective hI
-  refine IsHausdorff.haus this x fun n ↦ ?_
-  have := (hR.of_le le_sup_left).isAdicComplete_span_singleton_quotient_pow hI ht n
-  have h0 : (I ^ n).mkQ x = 0 := IsHausdorff.haus (I := Ideal.span {r}) inferInstance _ fun m ↦ by
+  have hI' := (hR.of_le le_sup_right).isHausdorff_of_projective hI
+  refine hI'.haus x fun n ↦ ?_
+  have hr := (hR.of_le le_sup_left).isAdicComplete_span_singleton_quotient_pow hI ht n
+  have h0 : (I ^ n).mkQ x = 0 := hr.toIsHausdorff.haus _ fun m ↦ by
     obtain ⟨y, hy, z, hz, rfl⟩ :=
       Submodule.mem_sup.1 (Ideal.sup_pow_add_le_pow_sup_pow (hx' (m + n)))
     have hz' : (I ^ n).mkQ z = 0 := (Submodule.Quotient.mk_eq_zero _).2 hz
