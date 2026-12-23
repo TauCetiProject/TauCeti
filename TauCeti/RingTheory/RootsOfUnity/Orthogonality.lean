@@ -63,14 +63,8 @@ theorem sum_pow_pow_eq {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m) (e : ℕ)
   split_ifs with h
   · simp [(hζ.pow_eq_one_iff_dvd e).mpr h]
   · have hw : ζ ^ e ≠ 1 := fun h' ↦ h ((hζ.pow_eq_one_iff_dvd e).mp h')
-    obtain _ | k := m
-    · simp
-    -- Multiplying by `ζ ^ e` permutes the terms cyclically, so it fixes the sum.
-    have hw1 : (ζ ^ e) ^ (k + 1) = 1 := by
-      rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
-    by_contra hs
-    refine hw (mul_right_cancel₀ hs ?_)
-    simpa only [pow_one, one_mul] using TauCeti.pow_mul_geom_sum_of_pow_eq_one hw1 1
+    refine (TauCeti.geom_sum_eq_zero_iff_pow_eq_one hw m).mpr ?_
+    rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
 
 /-- **Orthogonality of characters** over `Finset.range`: the sum of the powers `(ζ ^ e) ^ a` over
 `a < m` of a primitive `m`-th root of unity `ζ` is `m` if `m` divides `e`, and zero otherwise. -/

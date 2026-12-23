@@ -112,6 +112,28 @@ theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
   rw [sum_congr rfl hterm, sum_range_sub (fun i ↦ x ^ i * y ^ (n - i))]
   simp
 
+/-! ### Geometric sums of a root of unity -/
+
+/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the left. -/
+theorem pow_mul_geom_sum_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
+    (k : ℕ) : x ^ k * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
+  have h : x * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
+    cases n with
+    | zero => simp
+    | succ n =>
+      conv_rhs => rw [sum_range_succ', pow_zero, ← hx]
+      simp_rw [mul_sum, ← pow_succ', sum_range_succ]
+  induction k with
+  | zero => rw [pow_zero, one_mul]
+  | succ k ih => rw [pow_succ, mul_assoc, h, ih]
+
+/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the right. -/
+theorem geom_sum_mul_pow_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
+    (k : ℕ) : (∑ i ∈ range n, x ^ i) * x ^ k = ∑ i ∈ range n, x ^ i := by
+  have h : Commute (x ^ k) (∑ i ∈ range n, x ^ i) :=
+    Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self x k i
+  rw [← h.eq, pow_mul_geom_sum_of_pow_eq_one hx]
+
 /-! ### Vanishing of geometric sums and cube roots of unity -/
 
 /-- In any semiring, if the `x`-integer `∑_{i < n} x ^ i` vanishes then `x ^ n = 1`. -/
@@ -125,14 +147,8 @@ theorem pow_eq_one_of_geom_sum_eq_zero {R : Type*} [Semiring R] {x : R} {n : ℕ
 `∑_{i < n} x ^ i` vanishes exactly when `x ^ n = 1`. -/
 theorem geom_sum_eq_zero_iff_pow_eq_one {R : Type*} [Semiring R] [IsRightCancelMulZero R] {x : R}
     (hx : x ≠ 1) (n : ℕ) : ∑ i ∈ range n, x ^ i = 0 ↔ x ^ n = 1 := by
-  refine ⟨pow_eq_one_of_geom_sum_eq_zero, fun h ↦ ?_⟩
-  cases n with
-  | zero => simp
-  | succ m =>
-    refine eq_zero_of_mul_eq_self_left hx ?_
-    rw [mul_sum]
-    simp_rw [← pow_succ']
-    rw [sum_range_succ, h, ← pow_zero x, ← sum_range_succ']
+  refine ⟨pow_eq_one_of_geom_sum_eq_zero, fun h ↦ eq_zero_of_mul_eq_self_left hx ?_⟩
+  simpa only [pow_one] using pow_mul_geom_sum_of_pow_eq_one h 1
 
 /-- In any semiring, a root `x` of `T² + T + 1` is a cube root of unity. -/
 theorem pow_three_eq_one_of_sq_add_add_one_eq_zero {R : Type*} [Semiring R] {x : R}
@@ -267,25 +283,5 @@ theorem mul_pow_sub_one_dvd_pow_sub_one {R : Type*} [CommRing R] {c x : R} {m l 
     (hc : c ∣ ∑ i ∈ range l, x ^ i) (hu : IsUnit (∑ i ∈ range m, x ^ i)) :
     c * (x ^ m - 1) ∣ x ^ l - 1 := by
   simpa only [geom_sum_mul] using mul_dvd_mul hc (hu.mul_left_dvd.mpr (dvd_refl (x - 1)))
-
-/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the left. -/
-theorem pow_mul_geom_sum_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
-    (k : ℕ) : x ^ k * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
-  have h : x * ∑ i ∈ range n, x ^ i = ∑ i ∈ range n, x ^ i := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      conv_rhs => rw [sum_range_succ', pow_zero, ← hx]
-      simp_rw [mul_sum, ← pow_succ', sum_range_succ]
-  induction k with
-  | zero => rw [pow_zero, one_mul]
-  | succ k ih => rw [pow_succ, mul_assoc, h, ih]
-
-/-- If `x ^ n = 1`, then `∑ i < n, x ^ i` absorbs the powers of `x` on the right. -/
-theorem geom_sum_mul_pow_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ} (hx : x ^ n = 1)
-    (k : ℕ) : (∑ i ∈ range n, x ^ i) * x ^ k = ∑ i ∈ range n, x ^ i := by
-  have h : Commute (x ^ k) (∑ i ∈ range n, x ^ i) :=
-    Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self x k i
-  rw [← h.eq, pow_mul_geom_sum_of_pow_eq_one hx]
 
 end TauCeti
