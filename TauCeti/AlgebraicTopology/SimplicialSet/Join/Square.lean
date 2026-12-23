@@ -7,9 +7,11 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.ProdStdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
+import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Square
 
 /-!
 # The square as a cone and as a cocone
@@ -51,6 +53,9 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
   directions.
 * `SSet.square.δ_rev_tensorHom_id_comp_eq_iff`: two squares agree along sides with fixed first
   coordinate exactly when their edges along these sides are equal.
+* `SSet.square.exists_of_compStruct`: two `2`-simplices with the same long edge are the halves of a
+  square.
+* `SSet.square.homMk_comp_homMk_eq_of_edge_eq`: a square commutes in the homotopy category.
 
 ## Implementation notes
 
@@ -787,6 +792,69 @@ noncomputable def corners (τ : Δ[1] ⊗ Δ[1] ⟶ C) : (∂Δ[1] : SSet.{u}) �
 lemma corners_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     corners τ = boundary.descOne (vertex τ 1 0) (vertex τ 0 1) :=
   (rfl)
+
+/-- Two `2`-simplices with the same long edge are the halves of a square, whose edges are their
+other edges. -/
+lemma exists_of_compStruct {x y z w : C _⦋0⦌} {f : C.Edge x y} {g : C.Edge y w}
+    {f' : C.Edge x z} {g' : C.Edge z w} {d : C.Edge x w} (s : Edge.CompStruct f g d)
+    (s' : Edge.CompStruct f' g' d) :
+    ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, (edgeFst τ 0).edge = f.edge ∧ (edgeSnd τ 1).edge = g.edge ∧
+      (edgeSnd τ 0).edge = f'.edge ∧ (edgeFst τ 1).edge = g'.edge := by
+  have h₀ : stdSimplex.σ 0 ≫ stdSimplex.δ 1 =
+      const (X := (Δ[1] : SSet.{u})) (stdSimplex.const 1 0 _) :=
+    (congrArg (stdSimplex.σ 0 ≫ ·) (stdSimplex.const_const_eq_δ_rev 0).symm).trans (comp_const _ _)
+  have h₁ : stdSimplex.σ 0 ≫ stdSimplex.δ 0 =
+      const (X := (Δ[1] : SSet.{u})) (stdSimplex.const 1 1 _) :=
+    (congrArg (stdSimplex.σ 0 ≫ ·) (stdSimplex.const_const_eq_δ_rev 1).symm).trans (comp_const _ _)
+  refine ⟨prodStdSimplex₁.squareDesc (yonedaEquiv.symm s'.simplex) (yonedaEquiv.symm s.simplex)
+    (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm, s.d₁, s'.d₁]),
+    ?_, ?_, ?_, ?_⟩
+  · rw [edgeFst_edge, ← h₀, ← prodStdSimplex₁.δ_two_ι_one_eq_lift,
+      Category.assoc, prodStdSimplex₁.ι_one_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm,
+      Equiv.apply_symm_apply, s.d₂]
+  · rw [edgeSnd_edge, ← h₁, ← prodStdSimplex₁.δ_zero_ι_one_eq_lift,
+      Category.assoc, prodStdSimplex₁.ι_one_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm,
+      Equiv.apply_symm_apply, s.d₀]
+  · rw [edgeSnd_edge, ← h₀, ← prodStdSimplex₁.δ_two_ι_zero_eq_lift,
+      Category.assoc, prodStdSimplex₁.ι_zero_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm,
+      Equiv.apply_symm_apply, s'.d₂]
+  · rw [edgeFst_edge, ← h₁, ← prodStdSimplex₁.δ_zero_ι_zero_eq_lift,
+      Category.assoc, prodStdSimplex₁.ι_zero_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm,
+      Equiv.apply_symm_apply, s'.d₀]
+
+/-- A square commutes in the homotopy category: the two composites of its edges from the vertex
+`(0, 0)` to the vertex `(1, 1)` are equal. The edges are given by their `1`-simplices, so that
+their endpoints need not be written as vertices of the square. -/
+lemma homMk_comp_homMk_eq_of_edge_eq (τ : Δ[1] ⊗ Δ[1] ⟶ C) {x y z w : C _⦋0⦌}
+    {f : C.Edge x y} {g : C.Edge y w} {f' : C.Edge x z} {g' : C.Edge z w}
+    (hf : (edgeFst τ 0).edge = f.edge) (hg : (edgeSnd τ 1).edge = g.edge)
+    (hf' : (edgeSnd τ 0).edge = f'.edge) (hg' : (edgeFst τ 1).edge = g'.edge) :
+    HomotopyCategory.homMk f ≫ HomotopyCategory.homMk g =
+      HomotopyCategory.homMk f' ≫ HomotopyCategory.homMk g' := by
+  -- The edge of `Δ[1]`; the two triangles of the square are products of its degeneracies.
+  let ι : (Δ[1] : SSet.{u}).Edge _ _ := Edge.mk' (yonedaEquiv (𝟙 _))
+  have hfst (b : Fin 2) (v : (Δ[1] : SSet.{u}) _⦋0⦌) (hv : v 0 = b) :
+      ((ι.tensor (.id v)).map τ).edge = (edgeFst τ b).edge := by
+    rw [edgeFst_edge, yonedaEquiv_comp, Edge.map_edge]
+    exact congrArg _ (Prod.ext rfl (stdSimplex.ext _ _ fun t ↦ by
+      subst hv; fin_cases t <;> rfl))
+  have hsnd (a : Fin 2) (v : (Δ[1] : SSet.{u}) _⦋0⦌) (hv : v 0 = a) :
+      (((Edge.id v).tensor ι).map τ).edge = (edgeSnd τ a).edge := by
+    rw [edgeSnd_edge, yonedaEquiv_comp, Edge.map_edge]
+    exact congrArg _ (Prod.ext (stdSimplex.ext _ _ fun t ↦ by
+      subst hv; fin_cases t <;> rfl) rfl)
+  have h₁ := (hfst 0 (Δ[1].δ 1 (yonedaEquiv (𝟙 _))) rfl).trans hf
+  have h₂ := (hsnd 1 (Δ[1].δ 0 (yonedaEquiv (𝟙 _))) rfl).trans hg
+  have h₁' := (hsnd 0 (Δ[1].δ 1 (yonedaEquiv (𝟙 _))) rfl).trans hf'
+  have h₂' := (hfst 1 (Δ[1].δ 0 (yonedaEquiv (𝟙 _))) rfl).trans hg'
+  let d : C.Edge x w := ((ι.tensor ι).map τ).ofEq
+    (by rw [← f.src_eq, ← h₁, Edge.src_eq])
+    (by rw [← g.tgt_eq, ← h₂, Edge.tgt_eq])
+  have s₁ : Edge.CompStruct f g d :=
+    (((Edge.CompStruct.compId ι).tensor (Edge.CompStruct.idComp ι)).map τ).ofEq h₁ h₂ rfl
+  have s₂ : Edge.CompStruct f' g' d :=
+    (((Edge.CompStruct.idComp ι).tensor (Edge.CompStruct.compId ι)).map τ).ofEq h₁' h₂' rfl
+  exact (HomotopyCategory.homMk_comp_homMk s₁).trans (HomotopyCategory.homMk_comp_homMk s₂).symm
 
 end square
 

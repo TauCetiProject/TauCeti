@@ -66,8 +66,7 @@ lemma isPushoutSquare_outer [Quasicategory C] (hs : IsCofiberSquare f σ)
 of `f : x ⟶ y` is `x`. -/
 lemma vertex_outer_zero_zero (hs : IsCofiberSquare f σ) {p : Δ[2] ⊗ Δ[1] ⟶ C}
     (hp₁ : rectangle.face 2 ≫ p = σ) : square.vertex (rectangle.face 1 ≫ p) 0 0 = x := by
-  have h : (1 : Fin 3).succAbove 0 = (2 : Fin 3).succAbove 0 := by decide
-  rw [← hs.vertex_zero_zero, ← hp₁, rectangle.vertex_face, rectangle.vertex_face, h]
+  rw [rectangle.vertex_face_one_zero, hp₁, hs.vertex_zero_zero]
 
 variable [Quasicategory C] [IsStable C]
 

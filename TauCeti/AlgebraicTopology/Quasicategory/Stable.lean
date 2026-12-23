@@ -425,6 +425,23 @@ lemma isPushoutSquare_comp_iff {D : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ C)
     IsPushoutSquare (σ ≫ f) ↔ IsPushoutSquare σ := by
   rw [isPushoutSquare_comp_iff_isColimit, coslice.isColimit_map_iff_of_isIso, isPushoutSquare_iff]
 
+/-- Reversing both coordinates of a square, read in the opposite simplicial set, exchanges its two
+horizontal edges and reverses their direction. -/
+lemma edgeFst_opIso_inv_comp_edge (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
+    (edgeFst ((prodStdSimplex.opIso 1 1).inv ≫ opFunctor.map τ) b).edge =
+      C.opObjEquiv.symm (edgeFst τ b.rev).edge := by
+  have h : lift (𝟙 (Δ[1] : SSet.{u})) (const (stdSimplex.const 1 b _)) ≫
+      (prodStdSimplex.opIso 1 1).inv = (stdSimplex.opIso ⦋1⦌).inv ≫
+        opFunctor.map (lift (𝟙 Δ[1]) (const (stdSimplex.const 1 b.rev _))) := by
+    rw [← cancel_mono (prodStdSimplex.opIso 1 1).hom, Category.assoc, Iso.inv_hom_id]
+    apply CartesianMonoidalCategory.hom_ext
+    · simp [← CategoryTheory.Functor.map_comp_assoc]
+    · simp only [Category.assoc, prodStdSimplex.opIso_hom_snd, Category.comp_id, lift_snd,
+        ← CategoryTheory.Functor.map_comp_assoc]
+      rw [stdSimplex.opFunctor_map_const_comp_opIso_hom, Fin.rev_rev, comp_const]
+  rw [edgeFst_edge, reassoc_of% h, ← CategoryTheory.Functor.map_comp,
+    stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map, edgeFst_edge]
+
 /-- A pullback square becomes a pushout square in the opposite simplicial set. -/
 lemma isPullbackSquare_iff_isPushoutSquare_op (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
     IsPullbackSquare σ ↔
