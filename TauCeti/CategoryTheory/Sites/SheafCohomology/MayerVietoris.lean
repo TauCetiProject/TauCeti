@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
 import Mathlib.Algebra.Category.Grp.Zero
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Vanishing and naturality for the Mayer-Vietoris sequence
@@ -29,8 +30,8 @@ The file also records the naturality of the connecting map: with respect to morp
 Mayer-Vietoris squares (`δ_naturality_left`), for instance restriction from a cover
 `X₄ = X₂ ∪ X₃` to a cover of a smaller open, and with respect to morphisms of coefficient sheaves
 (`δ_naturality_right`). Together with the evident naturality of the restriction maps, these make
-the Mayer-Vietoris sequences into commutative ladders. The first follows from the naturality of
-extension classes, Mathlib's `ShortComplex.ShortExact.extClass_naturality`.
+the Mayer-Vietoris sequences into commutative ladders. The first is an instance of the naturality
+of contravariant connecting maps, `ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`.
 -/
 
 public section
@@ -110,12 +111,8 @@ theorem δ_naturality_left {S' : J.MayerVietorisSquare} (φ : S'.toSquare ⟶ S.
       comm₂₃ := h₂₃ }
   -- Restrictions are precompositions with the maps of free abelian sheaves and the connecting
   -- maps are precompositions with the extension classes, which are natural in `ψ`.
-  have := ShortComplex.ShortExact.extClass_naturality S'.shortComplex_shortExact
-    S.shortComplex_shortExact ψ
   ext x
-  exact (Abelian.Ext.comp_assoc _ _ x (zero_add 1) (show 1 + n₀ = n₁ by omega)
-    (show 0 + 1 + n₀ = n₁ by omega)).symm.trans
-    ((congrArg (fun e ↦ e.comp x (show 1 + n₀ = n₁ by omega)) this).symm.trans
-      (Abelian.Ext.comp_assoc _ _ x (add_zero 1) (zero_add n₀) (show 1 + 0 + n₀ = n₁ by omega)))
+  exact S'.shortComplex_shortExact.mk₀_τ₃_comp_extClass_comp S.shortComplex_shortExact ψ
+    (show 1 + n₀ = n₁ by lia) x
 
 end CategoryTheory.GrothendieckTopology.MayerVietorisSquare

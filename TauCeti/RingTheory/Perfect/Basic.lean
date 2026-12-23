@@ -47,7 +47,7 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
 * `TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero`: a ring in which `p = 0` and `x ↦ x ^ p` is
   bijective is reduced.
-* `TauCeti.isReduced_of_perfectRing`: a ring which is perfect for a prime `p` is reduced.
+* `TauCeti.isReduced_of_perfectRing`: a ring which is perfect for a prime exponent is reduced.
 * `TauCeti.mul_eq_zero_of_mul_pow_eq_zero_of_perfectRing`: `a * b ^ p = 0` implies `a * b = 0`.
 * `TauCeti.mul_iterateFrobeniusEquiv_symm_succ_eq_zero`: an element killing the `p ^ n`-th root
   of `x` also kills its `p ^ (n + 1)`-th root.
@@ -206,12 +206,13 @@ theorem isReduced_of_perfectRing_of_natCast_eq_zero (h : (p : R) = 0) : IsReduce
     infer_instance
   · exact (isReduced_iff_pow_one_lt (p + 1 + 1) (by lia)).2 fun x hx ↦ hinj (by simp [hx])
 
-variable (R p) in
-omit [ExpChar R p] in
-/-- A ring which is perfect for a prime `p` is reduced. -/
-theorem isReduced_of_perfectRing [hp : Fact p.Prime] : IsReduced R :=
+/-- If `x ↦ x ^ p` is bijective on `R` for a prime `p`, then `R` is reduced. In particular, a
+perfect ring in which `p = 0` is reduced. -/
+theorem isReduced_of_perfectRing (R : Type*) [MonoidWithZero R] (p : ℕ) [hp : Fact p.Prime]
+    [PerfectRing R p] : IsReduced R :=
   (isReduced_iff_pow_one_lt p hp.out.one_lt).mpr fun _ hx ↦
-    (PerfectRing.bijective_frobenius (p := p)).injective (hx.trans (zero_pow hp.out.ne_zero).symm)
+    (PerfectRing.bijective_frobenius (p := p)).injective
+      (hx.trans (zero_pow hp.out.ne_zero).symm)
 
 omit [ExpChar R p] in
 /-- In a perfect ring for the exponent `p`, if `a` kills `b ^ p` then `a` kills
