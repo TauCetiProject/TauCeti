@@ -144,9 +144,9 @@ theorem exists_totalDegree_le_algebraMap_eq_trace_mul [Field F] [Algebra (MvPoly
 /-- Let `k` be a field and `L` a finite separable extension of the fraction field of `k[X]`, for
 finitely many variables. A set of elements of `L` that are roots of monic polynomials over `k[X]`
 with coefficients of bounded total degree spans a finite-dimensional `k`-subspace. -/
-theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F] [Algebra (MvPolynomial ι k) F]
-    [IsFractionRing (MvPolynomial ι k) F] [Field L] [Algebra F L] [FiniteDimensional F L]
-    [Algebra.IsSeparable F L]
+theorem fg_span_of_forall_exists_monic_of_isSeparable [Finite ι] [Field F]
+    [Algebra (MvPolynomial ι k) F] [IsFractionRing (MvPolynomial ι k) F] [Field L] [Algebra F L]
+    [FiniteDimensional F L] [Algebra.IsSeparable F L]
     [Algebra (MvPolynomial ι k) L] [IsScalarTower (MvPolynomial ι k) F L]
     [Algebra k L] [IsScalarTower k (MvPolynomial ι k) L]
     {S : Set L} (m : ℕ) (hS : ∀ x ∈ S, ∃ Q : (MvPolynomial ι k)[X], Q.Monic ∧
