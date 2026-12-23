@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Presentations and iterated slices of a restricted over category
@@ -25,7 +26,9 @@ in `P`, and conversely any `W : P.Over ⊤ U.left` composes with `U.hom` to an o
 
 On underlying objects, the base change functor `CategoryTheory.MorphismProperty.Over.pullback`
 acts on morphisms by `CategoryTheory.Limits.pullback.map`
-(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`).
+(`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`). The square of a
+morphism and its base change is a pullback square
+(`CategoryTheory.MorphismProperty.Over.isPullback_pullback_map_left`).
 -/
 
 public section
@@ -196,6 +199,14 @@ lemma pullback_map_left_eq_pullback_map {V W : P.Over Q Y} (g : V ⟶ W) :
   apply pullback.hom_ext
   · exact (pullback.lift_fst _ _ _).trans (by simp)
   · exact (pullback.lift_snd _ _ _).trans (by simp)
+
+/-- The square formed by a morphism `g` of `P.Over Q Y`, its base change along `f : X ⟶ Y`, and the
+projections from the base changes is a pullback square. -/
+theorem isPullback_pullback_map_left {V W : P.Over Q Y} (g : V ⟶ W) :
+    IsPullback ((Over.pullback P Q f).map g).left (pullback.fst V.hom f) (pullback.fst W.hom f)
+      g.left := by
+  rw [pullback_map_left_eq_pullback_map]
+  exact .pullback_map_fst (by simp) .of_id_snd
 
 end Pullback
 

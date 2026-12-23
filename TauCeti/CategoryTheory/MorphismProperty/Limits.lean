@@ -56,8 +56,9 @@ The arrow comparisons also identify successive base changes and base-changed dia
 * `CategoryTheory.MorphismProperty.comp_diagonal`: if `P` is moreover stable under composition,
   `P f` and `P Δ_{f ≫ g}` imply `P (f ≫ Δ_g)`.
 * `CategoryTheory.MorphismProperty.hasOfPostcompProperty_iff_forall_diagonal`: if `P` is moreover
-  multiplicative and the pullbacks of morphisms of `Q` exist, right cancellation of `P` along `Q`
-  means that `P` contains the diagonals of the morphisms of `Q`.
+  multiplicative, `Q` is stable under base change, and the pullbacks of morphisms of `Q` exist,
+  right cancellation of `P` along `Q` means that `P` contains the diagonals of the morphisms of
+  `Q`.
 -/
 
 public section
