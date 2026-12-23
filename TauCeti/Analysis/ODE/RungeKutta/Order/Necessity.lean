@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Order.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.TreeConditions
-import TauCeti.Combinatorics.ButcherTree.Subtrees
+import TauCeti.Combinatorics.ButcherTree.Finite
+import TauCeti.Combinatorics.ButcherTree.Ordering
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -21,13 +22,14 @@ This file proves the necessity half of Butcher's theorem: if a Butcher tableau h
 order `p`, then `Φ(t) = 1 / γ(t)` for every rooted tree `t` with at most `p` vertices.
 
 The proof tests the order on one polynomial system for each tree `τ`. Its coordinates are
-indexed by the subtrees `σ` of `τ`, and the field is `y'_σ = ∏_k y_{σ_k}`, with `σ_k` the
-children of `σ`. The exact solution from `0` is `y_σ(h) = h ^ |σ| / γ(σ)`, and the stage branch
-`k_i(h)_σ = h ^ (|σ| - 1) Φ_i(σ)`, with `Φ_i` the stage weights, solves the stage equations for
-every step `h`. The local error at the coordinate `σ` is therefore `h ^ |σ| (1 / γ(σ) - Φ(σ))`,
-a polynomial in `h` of degree at most `|τ|`; if it is `O(h ^ (p + 1))` with `|τ| ≤ p`, its
-coefficients vanish, and the coefficient at `σ = τ` gives `Φ(τ) = 1 / γ(τ)`. The tableau is
-arbitrary, explicit or implicit, and the nodes `c` play no role.
+indexed by the finitely many ordered trees `σ` with at most `|τ|` vertices, and the field is
+`y'_σ = ∏_k y_{σ_k}`, with `σ_k` the children of `σ`. The exact solution from `0` is
+`y_σ(h) = h ^ |σ| / γ(σ)`, and the stage branch `k_i(h)_σ = h ^ (|σ| - 1) Φ_i(σ)`, with `Φ_i`
+the stage weights, solves the stage equations for every step `h`. The local error at the
+coordinate `σ` is therefore `h ^ |σ| (1 / γ(σ) - Φ(σ))`, a polynomial in `h` of degree at most
+`|τ|`; if it is `O(h ^ (p + 1))` with `|τ| ≤ p`, its coefficients vanish, and the coefficient at
+`σ = τ` gives `Φ(τ) = 1 / γ(τ)`. The tableau is arbitrary, explicit or implicit, and the nodes
+`c` play no role.
 
 ## Main results
 
@@ -57,28 +59,44 @@ namespace OrderedTree
 
 variable (τ : OrderedTree)
 
-/-- The coordinate at the subtree `σ = [σ₁, …, σ_m]` of the test field of `τ`: the product of
-the coordinates at the children `σ_k`. -/
-private def testFieldAt (y : subtrees τ → ℝ) : (σ : OrderedTree) → σ ∈ subtrees τ → ℝ
-  | node _ ch, h => ∏ k, y ⟨ch k, child_mem_subtrees h k⟩
+/-- The coordinates of the test system of `τ`: the ordered trees with at most `|τ|` vertices.
+The children of such a tree are again such trees. -/
+private abbrev TestIndex : Type := {σ : OrderedTree // σ.order ≤ τ.order}
+
+/-- There are finitely many ordered trees with at most `|τ|` vertices: finitely many rooted trees,
+each with finitely many orderings. -/
+private theorem finite_testIndex : Finite (TestIndex τ) := by
+  have h := (ButcherTree.finite_setOf_order_le τ.order).preimage' (f := ButcherTree.mk)
+    fun t _ ↦ Set.finite_coe_iff.1 (ButcherTree.finite_mk_eq t)
+  simp only [Set.preimage_ofPred_eq, ButcherTree.order_mk] at h
+  exact h.to_subtype
+
+private noncomputable instance : Fintype (TestIndex τ) :=
+  have := finite_testIndex τ
+  Fintype.ofFinite _
+
+/-- The coordinate at `σ = [σ₁, …, σ_m]` of the test field of `τ`: the product of the
+coordinates at the children `σ_k`. -/
+private def testFieldAt (y : TestIndex τ → ℝ) : (σ : OrderedTree) → σ.order ≤ τ.order → ℝ
+  | node _ ch, h => ∏ k, y ⟨ch k, (order_child_lt_order_node _ ch k).le.trans h⟩
 
 /-- The polynomial test field of `τ`, `y'_σ = ∏_k y_{σ_k}` on the coordinates indexed by the
-subtrees `σ` of `τ`. -/
-private def testField (y : subtrees τ → ℝ) (σ : subtrees τ) : ℝ := testFieldAt τ y σ σ.prop
+ordered trees `σ` with at most `|τ|` vertices. -/
+private def testField (y : TestIndex τ → ℝ) (σ : TestIndex τ) : ℝ := testFieldAt τ y σ σ.prop
 
 /-- The exact solution `y_σ(h) = h ^ |σ| / γ(σ)` of the test system from `0`. -/
-private noncomputable def testSolution (h : ℝ) (σ : subtrees τ) : ℝ :=
+private noncomputable def testSolution (h : ℝ) (σ : TestIndex τ) : ℝ :=
   h ^ (σ : OrderedTree).order / (σ : OrderedTree).density
 
 variable {s : ℕ} (T : ButcherTableau s)
 
 /-- The stage branch `k_i(h)_σ = h ^ (|σ| - 1) Φ_i(σ)` of the test system from `0`. -/
-private noncomputable def testBranch (h : ℝ) (i : Fin s) (σ : subtrees τ) : ℝ :=
+private noncomputable def testBranch (h : ℝ) (i : Fin s) (σ : TestIndex τ) : ℝ :=
   h ^ ((σ : OrderedTree).order - 1) * (σ : OrderedTree).stageWeight T i
 
 /-- The coefficient of `h ^ n` in the local error of the test system: `1 / γ(σ) - Φ(σ)` at the
-subtrees `σ` with `n` vertices and `0` elsewhere. -/
-private noncomputable def testErrorCoeff (n : ℕ) (σ : subtrees τ) : ℝ :=
+coordinates `σ` with `n` vertices and `0` elsewhere. -/
+private noncomputable def testErrorCoeff (n : ℕ) (σ : TestIndex τ) : ℝ :=
   if (σ : OrderedTree).order = n then 1 / (σ : OrderedTree).density - (σ : OrderedTree).weight T
   else 0
 
@@ -137,7 +155,7 @@ private theorem testError_eq {p : ℕ} (hτ : τ.order ≤ p) (h : ℝ) :
     testSolution τ h - (testSolution τ 0 + h • ∑ i, T.b i • testBranch τ T h i) =
       ∑ n ∈ range (p + 1), h ^ n • testErrorCoeff τ T n := by
   funext ⟨σ, hσ⟩
-  have hp : σ.order < p + 1 := Nat.lt_succ_of_le ((order_le_of_mem_subtrees hσ).trans hτ)
+  have hp : σ.order < p + 1 := Nat.lt_succ_of_le (hσ.trans hτ)
   simp only [testSolution_zero, testSolution, testBranch, testErrorCoeff, Pi.sub_apply,
     Pi.smul_apply, Finset.sum_apply, smul_eq_mul, mul_ite, mul_zero,
     sum_ite_eq, mem_range, hp, ite_true, zero_add, weight_def]
@@ -168,7 +186,7 @@ theorem HasAutonomousOrder.treeConditions {p : ℕ} (hT : T.HasAutonomousOrder p
   -- so its coefficient of `h ^ |τ|` vanishes, and that coefficient at `τ` is `1 / γ(τ) - Φ(τ)`.
   have he := eq_zero_of_isBigO_sum_pow_smul
     ((H.congr_left (OrderedTree.testError_eq τ T ht)).mono nhdsWithin_le_nhds) τ.order (by omega)
-  have := congrFun he ⟨τ, OrderedTree.mem_subtrees_self τ⟩
+  have := congrFun he ⟨τ, le_rfl⟩
   simp only [OrderedTree.testErrorCoeff, ite_true, Pi.zero_apply, sub_eq_zero] at this
   exact this.symm
 
