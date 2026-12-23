@@ -277,15 +277,19 @@ theorem flowOf_eq_transverseShift_of_eqOn (hu : ℓ u = 1)
     (t, z) ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
       flowOf (I := 𝓘(ℝ, E)) W t z = transverseShift u ℓ Ψ w t z := by
   let F : E → ℝ × E := fun y ↦ (ℓ y, y - ℓ y • u - Ψ (ℓ y) • (w - ℓ w • u))
+  have hD (y : E) (s : ℝ) (hs : transverseShift u ℓ Ψ w s y ∈ U) :=
+    hasDerivAt_transverseShift hu w y (t := s) (by
+      simpa only [apply_transverseShift hu] using hΨ _ hs)
   refine flowOf_eq_of_eqOn_of_straightening (f := F) (u := (1, 0))
-    (fun y _ s hs ↦ hasDerivAt_transverseShift hu w y (by
-      simpa only [apply_transverseShift hu] using hΨ _ hs))
+    (fun y hy ↦ by simpa using hD y 0 (by simpa using hy)) ?_
     (fun y _ ↦ transverseShift_time_zero w y)
     (fun y hy ↦ by
       have h := (hΨ y hy).comp y ℓ.differentiableAt
       unfold F
       simp only [Function.comp_def] at h
       fun_prop) ?_ ?_ hU hWU (by simpa using hzU 0 left_mem_uIcc) hzU
+  · intro s hs
+    exact ((hD z s (hzU s hs)).continuousAt.eventually (hU.mem_nhds (hzU s hs))).mono (hD z)
   · intro _ _
     refine ⟨univ, univ_mem, fun x _ y _ h ↦ ?_⟩
     have he : ℓ x = ℓ y := congrArg Prod.fst h

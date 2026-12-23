@@ -178,31 +178,38 @@ theorem IsMIntegralCurveOn.flowOf_eq_of_locallyInjective [T2Space M] [IsManifold
     nhdsWithin_le_nhds hEq] with w hw hws hwEq
   exact ⟨hw, hi (hδUV hws).1 (hγUV hws).1 hwEq.symm⟩
 
-/-- If a differentiable map straightens a family of integral curves into translations,
-the selected flow of any field agreeing on an open set follows the reference curve as long as
-it stays in the set and the map is locally injective along it. Neither field needs to be C¹. -/
+/-- Suppose a differentiable map `f` straightens curves with initial velocities `v y` into
+translations near time zero for each `y ∈ V`. Only the curve from `z` must solve the model
+equation near the segment from `0` to `t`. If this segment stays in the open set `V` and `f` is
+locally injective along it, the curve gives the selected flow of any field agreeing with `v`
+on `V`. Neither field needs to be C¹, and values outside the local time domains are irrelevant. -/
 theorem TauCeti.flowOf_eq_of_eqOn_of_straightening {v w : E → E} {φ : ℝ → E → E}
     {f : E → E'} {u : E'} {z : E} {V : Set E}
-    (hφ : ∀ y ∈ V, ∀ s, φ s y ∈ V → HasDerivAt (fun r ↦ φ r y) (v (φ s y)) s)
+    (hφ₀ : ∀ y ∈ V, HasDerivAt (fun r ↦ φ r y) (v y) 0)
+    (hφ : ∀ s ∈ uIcc 0 t, IsIntegralCurveAt (fun r ↦ φ r z) (fun _ ↦ v) s)
     (h0 : ∀ y ∈ V, φ 0 y = y) (hf : ∀ y ∈ V, DifferentiableAt ℝ f y)
     (hi : ∀ s ∈ uIcc 0 t, ∃ U ∈ 𝓝 (φ s z), InjOn f U)
     (he : ∀ y ∈ V, ∀ᶠ s in 𝓝 0, f (φ s y) = f y + s • u)
     (hV : IsOpen V) (hw : EqOn w v V) (hz₀ : z ∈ V) (hz : ∀ s ∈ uIcc 0 t, φ s z ∈ V) :
     (t, z) ∈ flowDomain (I := 𝓘(ℝ, E)) w ∧ flowOf (I := 𝓘(ℝ, E)) w t z = φ t z := by
-  have hS : IsOpen {s | φ s z ∈ V} := isOpen_iff_mem_nhds.mpr fun s hs ↦
-    (hφ z hz₀ s hs).continuousAt.eventually (hV.mem_nhds hs)
-  obtain ⟨l, r, hseg, hstay⟩ := hS.exists_Ioo_subset_of_uIcc_subset fun s hs ↦ hz s hs
-  have hγ : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) (fun s ↦ φ s z) w (Ioo l r) := by
-    apply isMIntegralCurveOn_iff_isIntegralCurveOn.mpr
+  -- Extend the segment only where the chosen curve still solves the equation for `w`.
+  let S := {s | HasDerivAt (fun r ↦ φ r z) (w (φ s z)) s}
+  have hS : uIcc 0 t ⊆ interior S := by
     intro s hs
-    exact ((hφ z hz₀ s (hstay hs)).congr_deriv (hw (hstay hs)).symm).hasDerivWithinAt
+    apply mem_interior_iff_mem_nhds.mpr
+    filter_upwards [hφ s hs, (hφ s hs).continuousAt.eventually (hV.mem_nhds (hz s hs))]
+      with r hr hrV
+    exact hr.congr_deriv (hw hrV).symm
+  obtain ⟨l, r, hseg, hsol⟩ := isOpen_interior.exists_Ioo_subset_of_uIcc_subset hS
+  have hγ : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) (fun s ↦ φ s z) w (Ioo l r) :=
+    isMIntegralCurveOn_iff_isIntegralCurveOn.mpr fun _ hs ↦
+      HasDerivAt.hasDerivWithinAt (interior_subset (hsol hs))
   refine hγ.flowOf_eq_of_locallyInjective (hseg left_mem_uIcc) (h0 z hz₀) (hseg right_mem_uIcc) hV
     (fun s hs ↦ hz s hs) hi (fun y hy ↦ (hf y hy).mdifferentiableAt) (Y := fun _ ↦ u) ?_
     (fun _ _ ↦ (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const).contMDiffAt)
   intro y hy
   have hD := (hf y hy).hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-    (hφ y hy 0 (by rwa [h0 y hy])) (h0 y hy).symm
-  rw [h0 y hy] at hD
+    (hφ₀ y hy) (h0 y hy).symm
   refine ((hf y hy).hasFDerivAt.mfderiv_apply (w y)).trans ?_
   -- The vector `w y` has type `E`, definitionally the model tangent space at `y`.
   rw [NormedSpace.fromTangentSpace_symm_apply]
