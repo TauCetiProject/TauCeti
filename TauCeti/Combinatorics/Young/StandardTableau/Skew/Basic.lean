@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Combinatorics.Young.SkewTableau.Basic
-public import TauCeti.Combinatorics.Young.StandardTableau.Descent
+public import TauCeti.Combinatorics.Young.StandardTableau.Basic
 
 /-!
 # Standard skew Young tableaux
@@ -23,10 +22,7 @@ inner diagram is empty. Transposition preserves the numeric labels and exchanges
 row and column conditions.
 
 A standard skew tableau is strictly monotone for the componentwise order on the skew cells
-(`TauCeti.SkewStandardYoungTableau.strictMono`). Its zero-indexed **descents** are the labels `i`
-such that the cell labelled `i + 1` lies in a row strictly below the row of the cell labelled `i`
-(`TauCeti.SkewStandardYoungTableau.descents`). For an empty inner diagram these are the descents
-of the corresponding standard Young tableau (`TauCeti.SkewStandardYoungTableau.descents_botEquiv`).
+(`TauCeti.SkewStandardYoungTableau.strictMono`).
 
 The embedding into semistandard skew tableaux identifies the standard tableaux with the
 semistandard ones of *standard content*, using each of the letters `0, …, |outer| - |inner| - 1`
@@ -77,6 +73,18 @@ theorem labeling_apply (T : SkewStandardYoungTableau inner outer)
     (c : ↥(outer.cells \ inner.cells)) : T.labeling c = T c :=
   (rfl)
 
+/-- The cell with the label `k` has the label `k`. -/
+@[simp]
+theorem apply_labeling_symm (T : SkewStandardYoungTableau inner outer)
+    (k : Fin (outer.card - inner.card)) : T (T.labeling.symm k) = k :=
+  T.labeling.apply_symm_apply k
+
+/-- The cell with the label of `c` is `c`. -/
+@[simp]
+theorem labeling_symm_apply_apply (T : SkewStandardYoungTableau inner outer)
+    (c : ↥(outer.cells \ inner.cells)) : T.labeling.symm (T c) = c :=
+  T.labeling.symm_apply_apply c
+
 /-- Standard skew tableaux are determined by their labels on the skew cells. -/
 @[ext]
 theorem ext {T U : SkewStandardYoungTableau inner outer} (h : ∀ c, T c = U c) : T = U :=
@@ -106,28 +114,6 @@ theorem strictMono (T : SkewStandardYoungTableau inner outer) : StrictMono T := 
   · exact (YoungDiagram.apply_le_apply_and_lt_of_le (fun c d hi hj => (T.row_strict c d hi hj).le)
       T.col_strict hab.le).2 h
   · exact T.row_strict a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2
-
-/-- The zero-indexed **descents** of a standard skew tableau `T`: the labels `i` such that the
-cell labelled `i + 1` lies in a row strictly below the row of the cell labelled `i`. This is the
-descent set `TauCeti.descentSet` of the word of rows of the cells labelled `0, 1, …`, read in the
-dual order. -/
-def descents (T : SkewStandardYoungTableau inner outer) : Finset ℕ :=
-  descentSet fun k => OrderDual.toDual (T.labeling.symm k).val.1
-
-/-- A label `i` is a descent of `T` exactly when `i + 1` is a label and the cell labelled `i + 1`
-lies in a row strictly below the row of the cell labelled `i`. -/
-@[simp]
-theorem mem_descents {T : SkewStandardYoungTableau inner outer} {i : ℕ} :
-    i ∈ T.descents ↔ ∃ h : i + 1 < outer.card - inner.card,
-      (T.labeling.symm ⟨i, by omega⟩).val.1 < (T.labeling.symm ⟨i + 1, h⟩).val.1 := by
-  simp only [descents, mem_descentSet, OrderDual.toDual_lt_toDual]
-
-/-- For consecutive labels `i` and `j = i + 1`, `i` is a descent of `T` exactly when the cell
-labelled `j` lies in a row strictly below the row of the cell labelled `i`. -/
-theorem mem_descents_iff_labeling_symm (T : SkewStandardYoungTableau inner outer)
-    {i j : Fin (outer.card - inner.card)} (hij : (j : ℕ) = i + 1) :
-    (i : ℕ) ∈ T.descents ↔ (T.labeling.symm i).val.1 < (T.labeling.symm j).val.1 := by
-  rw [descents, mem_descentSet_iff_lt hij, OrderDual.toDual_lt_toDual]
 
 /-- There are finitely many standard tableaux of a fixed skew shape. -/
 noncomputable instance : Fintype (SkewStandardYoungTableau inner outer) :=
@@ -183,13 +169,11 @@ theorem content_toSemistandard (T : SkewStandardYoungTableau inner outer) (k : �
     simp only [Finset.mem_filter, Finset.mem_singleton]
     constructor
     · rintro ⟨hc, h⟩
-      have he : T.labeling ⟨c, hc⟩ = ⟨k, hk⟩ :=
-        Fin.ext ((toSemistandard_apply T ⟨c, hc⟩).symm.trans h)
-      exact congrArg Subtype.val (T.labeling.injective (he.trans
-        (T.labeling.apply_symm_apply ⟨k, hk⟩).symm))
+      have he : T ⟨c, hc⟩ = ⟨k, hk⟩ := Fin.ext ((toSemistandard_apply T ⟨c, hc⟩).symm.trans h)
+      rw [← he, labeling_symm_apply_apply]
     · rintro rfl
       exact ⟨(T.labeling.symm ⟨k, hk⟩).property, by
-        rw [toSemistandard_apply, ← labeling_apply, Equiv.apply_symm_apply]⟩
+        rw [toSemistandard_apply, apply_labeling_symm]⟩
   · rw [ite_eq_right hk, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro c hc h
     have he := toSemistandard_apply T ⟨c, hc⟩
@@ -310,6 +294,15 @@ theorem transpose_apply_val (T : SkewStandardYoungTableau inner outer)
         YoungDiagram.mem_transpose] using c.property⟩).val :=
   (rfl)
 
+/-- The cell of a label in the transpose of a standard skew tableau is the reflection of the cell of
+that label. -/
+@[simp]
+theorem coe_labeling_symm_transpose (T : SkewStandardYoungTableau inner outer)
+    (k : Fin (outer.transpose.card - inner.transpose.card)) :
+    (T.transpose.labeling.symm k).val =
+      (T.labeling.symm (k.cast (by simp only [YoungDiagram.card_transpose]))).val.swap :=
+  (rfl)
+
 private def untranspose (T : SkewStandardYoungTableau inner.transpose outer.transpose) :
     SkewStandardYoungTableau inner outer where
   le := YoungDiagram.transpose_le_iff.mp T.le
@@ -426,34 +419,6 @@ theorem toSemistandard_botEquiv_symm_apply (T : StandardYoungTableau outer)
     (c : ↥outer.cells) :
     ((botEquiv outer).symm T).toSemistandard c.val.1 c.val.2 = (T c).val := by
   rw [toSemistandard_apply _ ⟨c.val, by simp [c.property]⟩, botEquiv_symm_apply_val]
-
-/-- The row of a label in the straight tableau of `T` is the row of the cell of `T` with that
-label. -/
-private theorem rowIndex_botEquiv (T : SkewStandardYoungTableau ⊥ outer) (k : Fin outer.card)
-    (k' : Fin (outer.card - (⊥ : YoungDiagram).card)) (hk : (k : ℕ) = k') :
-    YoungTableau.rowIndex (botEquiv outer T).toTableau k = (T.labeling.symm k').val.1 := by
-  obtain rfl : k' = Fin.cast (by simp [YoungDiagram.card]) k := Fin.ext hk.symm
-  -- The tableau of `botEquiv outer T` is `T.labeling`, read through `botCells` and `finCongr`.
-  rw [YoungTableau.rowIndex_def]
-  rfl
-
-/-- **The straight-shape comparison preserves the descents.** -/
-@[simp]
-theorem descents_botEquiv (T : SkewStandardYoungTableau ⊥ outer) :
-    (botEquiv outer T).descents = T.descents := by
-  have hbot : (⊥ : YoungDiagram).card = 0 := by simp [YoungDiagram.card]
-  ext i
-  simp only [StandardYoungTableau.mem_descents, mem_descents]
-  exact ⟨fun ⟨h, hlt⟩ => ⟨by omega, by rwa [rowIndex_botEquiv T _ _ rfl,
-      rowIndex_botEquiv T _ _ rfl] at hlt⟩,
-    fun ⟨h, hlt⟩ => ⟨by omega, by rwa [rowIndex_botEquiv T _ _ rfl,
-      rowIndex_botEquiv T _ _ rfl]⟩⟩
-
-/-- **The inverse straight-shape comparison preserves the descents.** -/
-@[simp]
-theorem descents_botEquiv_symm (T : StandardYoungTableau outer) :
-    ((botEquiv outer).symm T).descents = T.descents := by
-  rw [← descents_botEquiv, Equiv.apply_symm_apply]
 
 /-- The unique tableau on an empty skew shape has no labels. -/
 def empty (μ : YoungDiagram) : SkewStandardYoungTableau μ μ where
