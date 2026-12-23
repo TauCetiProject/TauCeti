@@ -52,6 +52,10 @@ the moments and the extinction of the process.
   is linear in the law.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
+* `MeasureTheory.Measure.eq_dirac_one_of_offspringMean_le_one`: a probability offspring law of
+  mean at most one that does not charge zero is the point mass at one.
+* `MeasureTheory.Measure.offspringSpan_eq_zero_iff_offspringMean_eq_zero`: the span is zero exactly
+  when the mean is zero.
 * `MeasureTheory.Measure.gwKernel_one`: one individual has offspring with law `ν`.
 * `MeasureTheory.Measure.gwKernel_add`, `MeasureTheory.Measure.gwKernel_pow_apply_add`: the
   branching property, `κ (j + k) = κ j ∗ κ k` for the kernel `κ` and all its powers.
@@ -133,6 +137,20 @@ theorem eq_dirac_zero_of_offspringMean_eq_zero [IsProbabilityMeasure ν]
   apply Measure.eq_dirac_of_measure_singleton_eq_one
   exact (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1 (offspringMean_eq_zero_iff.1 hm)
 
+/-- A probability offspring law of mean at most one that does not charge zero is the point mass at
+one. -/
+theorem eq_dirac_one_of_offspringMean_le_one [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≤ 1) (h0 : ν {0} = 0) : ν = dirac 1 := by
+  have h1 : ∀ᵐ k : ℕ ∂ν, (1 : ℝ≥0∞) ≤ k := ae_iff_of_countable.2 fun k hk ↦ by
+    have : k ≠ 0 := by rintro rfl; exact hk h0
+    exact_mod_cast Nat.one_le_iff_ne_zero.2 this
+  have hae : (fun _ ↦ (1 : ℝ≥0∞)) =ᵐ[ν] fun k : ℕ ↦ (k : ℝ≥0∞) :=
+    ae_eq_of_ae_le_of_lintegral_le h1 (by simp) (by fun_prop)
+      (by simpa [offspringMean_def] using hm)
+  refine eq_dirac_of_measure_singleton_eq_one ((prob_compl_eq_zero_iff .of_discrete).1 ?_)
+  refine measure_mono_null (fun k hk ↦ ?_) (ae_iff.1 hae)
+  simpa [eq_comm] using hk
+
 /-- When the number of offspring is integrable, the mean is its real integral. -/
 theorem offspringMean_eq_ofReal_integral (h : Integrable (fun k : ℕ => (k : ℝ)) ν) :
     ν.offspringMean = ENNReal.ofReal (∫ k, (k : ℝ) ∂ν) := by
@@ -186,6 +204,13 @@ theorem offspringSpan_dvd {k : ℕ} (hk : ν {k} ≠ 0) : ν.offspringSpan ∣ k
 theorem offspringSpan_eq_zero_iff : ν.offspringSpan = 0 ↔ ∀ k : ℕ, ν {k} ≠ 0 → k = 0 := by
   simp only [offspringSpan_eq_setGcd, Nat.setGcd_eq_zero_iff, Set.subset_def,
     Set.mem_ofPred_eq, Set.mem_singleton_iff]
+
+/-- The span of `ν` is `0` exactly when its mean is `0`. -/
+theorem offspringSpan_eq_zero_iff_offspringMean_eq_zero :
+    ν.offspringSpan = 0 ↔ ν.offspringMean = 0 := by
+  rw [offspringSpan_eq_zero_iff, offspringMean_eq_zero_iff,
+    measure_null_iff_singleton (Set.to_countable _)]
+  exact forall_congr' fun k ↦ not_imp_comm
 
 /-- The span of `ν` is positive when `ν` charges some `k ≠ 0`. -/
 theorem offspringSpan_pos {k : ℕ} (hk0 : k ≠ 0) (hk : ν {k} ≠ 0) : 0 < ν.offspringSpan :=

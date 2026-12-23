@@ -81,8 +81,7 @@ theorem bgwLaw_setOf_truncate_eq_and_generationSize_succ_mem (n : ℕ) (t : Plan
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := List ℕ)
   have hlaw : HasLaw S (ν.gwKernel (t.generationSize n)) (infinitePi fun _ : List ℕ ↦ ν) := by
     rw [gwKernel_apply, ← hcard]
-    simpa only [Finset.sum_fn] using
-      hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw G
+    exact ν.hasLaw_finset_sum_infinitePi_convolutionPower G
   have hVS : IndepFun (fun (d : List ℕ → ℕ) (u : V) ↦ d u) S (infinitePi fun _ : List ℕ ↦ ν) := by
     simpa only [Function.comp_def, id_eq, Finset.sum_coe_sort G] using
       (hiid.iIndepFun.indepFun_finset V G hVG hiid.measurable).comp measurable_id
