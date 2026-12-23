@@ -294,7 +294,8 @@ private theorem IsPreLocalizingSequence.isPrelocalizingSequence_inf_extraction_o
     have hG (k : ℕ) : MeasurableSet (G n k) :=
       measurableSet_le ((hτ.isStoppingTime n).measurable'.min measurable_const)
         ((hσ n).isStoppingTime k).measurable'
-    have hlim := tendsto_measure_compl_of_ae_eventually_mem hG <| (hσ n).tendsto_top.mono
+    have hlim := tendsto_measure_compl_of_ae_eventually_mem
+      (.of_forall fun k ↦ (hG k).nullMeasurableSet) <| (hσ n).tendsto_top.mono
       fun ω hω ↦ (hω.eventually (hTle n)).mono fun k hk ↦ inf_le_right.trans hk
     exact (hlim.eventually_lt_const (ENNReal.pow_pos (by norm_num) n)).mono fun _ ↦ le_of_lt
   obtain ⟨nk, hnk, hP⟩ := extraction_forall_of_eventually hsmall

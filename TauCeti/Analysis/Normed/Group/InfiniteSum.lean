@@ -169,14 +169,18 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
 
 /-- Every term of a sequence is bounded in norm by the norm of the first term plus the sum of the
 norms of the increments. -/
-theorem eNorm_le_add_tsum_eNorm_sub {E : Type*} [SeminormedAddCommGroup E] (u : ℕ → E)
-    (n : ℕ) :
+theorem eNorm_le_add_tsum_eNorm_sub {E : Type*} [SeminormedAddGroup E] (u : ℕ → E) (n : ℕ) :
     ‖u n‖ₑ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ := by
-  calc ‖u n‖ₑ = ‖u 0 + ∑ j ∈ Finset.range n, (u (j + 1) - u j)‖ₑ := by
-        rw [Finset.sum_range_sub, add_sub_cancel]
-    _ ≤ ‖u 0‖ₑ + ∑' j, ‖u (j + 1) - u j‖ₑ :=
-        (eNorm_add_le _ _).trans (add_le_add le_rfl
-          ((eNorm_sum_le _ _).trans (sum_le_tsum _)))
+  have hsum (n : ℕ) : ‖u n‖ₑ ≤ ‖u 0‖ₑ + ∑ j ∈ Finset.range n, ‖u (j + 1) - u j‖ₑ := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      calc ‖u (n + 1)‖ₑ = ‖u (n + 1) - u n + u n‖ₑ := by rw [sub_add_cancel]
+        _ ≤ ‖u (n + 1) - u n‖ₑ + ‖u n‖ₑ := eNorm_add_le _ _
+        _ ≤ ‖u 0‖ₑ + ∑ j ∈ Finset.range (n + 1), ‖u (j + 1) - u j‖ₑ := by
+          rw [Finset.sum_range_succ, ← add_assoc, add_comm]
+          gcongr
+  exact (hsum n).trans (add_le_add le_rfl (sum_le_tsum _))
 
 /-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
 corresponding term of a summable real series. -/
