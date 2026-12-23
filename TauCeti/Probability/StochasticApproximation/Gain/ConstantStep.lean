@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Probability.StochasticApproximation.Gain.Basic
 public import TauCeti.Probability.StochasticApproximation.StepSize
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 
 /-!
@@ -20,10 +22,10 @@ The powers of a Schur stable matrix tend to zero, so their operator norms are su
 
 With a constant step, the gain of the forcing at time `i` in the sum of the first `t` updated
 errors differs from `A⁻¹` by `-A⁻¹ * (1 - η • A) ^ (t - i)` (`Matrix.gainMatrix_const_sub_inv`).
-Summability of the powers then gives the gain lemma of Polyak and Juditsky in the constant regime
-(`Matrix.IsAdmissibleStepSize.gainMatrix_bounded_and_cesaro_tendsto_const`): the gains and the
-initial gains are uniformly bounded, and the Cesàro mean of the gain errors `‖Bᵗᵢ - A⁻¹‖` tends to
-zero in the Euclidean operator norm.
+This gives the gain lemma of Polyak and Juditsky in the constant regime
+(`Matrix.IsAdmissibleStepSize.gainMatrix_bounded_and_cesaro_tendsto_const`): summability of the
+powers bounds the gains and the initial gains uniformly, and since the powers tend to zero, the
+Cesàro mean of the gain errors `‖Bᵗᵢ - A⁻¹‖` tends to zero in the Euclidean operator norm.
 
 ## References
 
@@ -51,8 +53,9 @@ theorem IsAdmissibleStepSize.gainMatrix_bounded_and_cesaro_tendsto_const
     Tendsto (fun t : ℕ ↦ (t : ℝ)⁻¹ * ∑ i ∈ range t, ‖A.gainMatrix (fun _ ↦ η) t i - A⁻¹‖)
       atTop (𝓝 0) := by
   set M : Matrix n n ℝ := 1 - η • A
-  have hs : Summable fun j : ℕ ↦ ‖M ^ j‖ :=
-    (isAdmissibleStepSize_const_iff_isSchurStable.mp h).2.isTopologicallyNilpotent.summable_norm_pow
+  have hM : IsTopologicallyNilpotent M :=
+    (isAdmissibleStepSize_const_iff_isSchurStable.mp h).2.isTopologicallyNilpotent
+  have hs : Summable fun j : ℕ ↦ ‖M ^ j‖ := hM.summable_norm_pow
   have hs' : Summable fun j : ℕ ↦ ‖M ^ (j + 1)‖ := (summable_nat_add_iff 1).mpr hs
   refine ⟨⟨‖η‖ * ∑' j : ℕ, ‖M ^ j‖, fun t i ↦ ?_⟩,
     ⟨∑' j : ℕ, ‖M ^ (j + 1)‖, fun t ↦ ?_⟩, ?_⟩
@@ -61,22 +64,12 @@ theorem IsAdmissibleStepSize.gainMatrix_bounded_and_cesaro_tendsto_const
       ((norm_sum_le _ _).trans (hs.sum_le_tsum _ fun _ _ ↦ norm_nonneg _)) (norm_nonneg _)
   · simp only [initialGain_def, stepProduct_const]
     exact (norm_sum_le _ _).trans (hs'.sum_le_tsum _ fun _ _ ↦ norm_nonneg _)
-  · -- The sum of the gain errors up to `t` is bounded independently of `t`.
-    have hbound (t : ℕ) :
-        ∑ i ∈ range t, ‖A.gainMatrix (fun _ ↦ η) t i - A⁻¹‖ ≤
-          ‖A⁻¹‖ * ∑' j : ℕ, ‖M ^ (j + 1)‖ := by
-      simp only [gainMatrix_const_sub_inv A h.isPositivelyStable_of_const.isUnit, norm_neg]
-      calc
-        _ ≤ ∑ i ∈ range t, ‖A⁻¹‖ * ‖M ^ (t - i)‖ := sum_le_sum fun _ _ ↦ norm_mul_le _ _
-        _ = ‖A⁻¹‖ * ∑ j ∈ range t, ‖M ^ (j + 1)‖ := by
-          rw [← mul_sum, ← sum_range_reflect (fun j ↦ ‖M ^ (j + 1)‖)]
-          refine congrArg (‖A⁻¹‖ * ·) (sum_congr rfl fun j hj ↦ ?_)
-          rw [show t - j = t - 1 - j + 1 by grind]
-        _ ≤ _ := mul_le_mul_of_nonneg_left (hs'.sum_le_tsum _ fun _ _ ↦ norm_nonneg _)
-          (norm_nonneg _)
-    refine squeeze_zero (fun t ↦ by positivity)
-      (fun t ↦ mul_le_mul_of_nonneg_left (hbound t) (by positivity)) ?_
-    simpa only [zero_mul] using tendsto_inv_atTop_nhds_zero_nat.mul_const
-      (‖A⁻¹‖ * ∑' j : ℕ, ‖M ^ (j + 1)‖)
+  · -- Reversed, the gain errors are `-A⁻¹ * M ^ (j + 1)`, which tend to zero.
+    have hrev (t : ℕ) : ∑ i ∈ range t, ‖A.gainMatrix (fun _ ↦ η) t i - A⁻¹‖ =
+        ∑ j ∈ range t, ‖A⁻¹ * M ^ (j + 1)‖ := by
+      simpa [gainMatrix_const_sub_inv A h.isPositivelyStable_of_const.isUnit] using
+        sum_range_add_sub_eq (fun j ↦ ‖A⁻¹ * M ^ j‖) 0 t
+    simp only [hrev]
+    simpa using (((hM.comp (tendsto_add_atTop_nat 1)).const_mul A⁻¹).norm).cesaro
 
 end Matrix
