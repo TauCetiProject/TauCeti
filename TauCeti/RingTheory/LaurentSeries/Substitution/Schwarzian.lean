@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.Schwarzian
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
-import TauCeti.Algebra.Ring.Invertible
+public import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The Schwarzian of a formal coordinate
@@ -63,8 +63,7 @@ theorem schwarzian_eq (φ : FormalCoordinate R) :
           (_root_.LaurentSeries.derivative R)^[3] (φ.toPowerSeries : R⸨X⸩) -
         HahnSeries.C (3 * ⅟(2 : R)) * ((↑φ.derivativeUnit⁻¹ : R⸨X⸩) *
           (_root_.LaurentSeries.derivative R)^[2] (φ.toPowerSeries : R⸨X⸩)) ^ 2 := by
-  rw [schwarzian_def, Derivation.schwarzian_eq,
-    invOf_eq_right_inv (two_mul_map_invOf_two (HahnSeries.C : R →+* R⸨X⸩)), map_mul, map_ofNat]
+  rw [schwarzian_def, Derivation.schwarzian_eq, HahnSeries.invOf_ofNat, map_mul, map_ofNat]
   simp only [laurentSeriesAlgebraDerivation_apply, val_derivativeUnit, Function.iterate_succ,
     Function.iterate_zero, Function.comp_apply, id_eq]
 
@@ -76,15 +75,15 @@ theorem schwarzian_one : (1 : FormalCoordinate R).schwarzian = 0 := by
 /-- **The composition law of the Schwarzian**: `{φ ∘ ψ, X} = {φ, X}(ψ) (ψ')² + {ψ, X}`. -/
 theorem schwarzian_mul (φ ψ : FormalCoordinate R) :
     (φ * ψ).schwarzian = LaurentSeries.substFormEquiv 2 ψ φ.schwarzian + ψ.schwarzian := by
-  have h := (laurentSeriesAlgebraDerivation R).schwarzian_map_mul (laurentSeriesAlgebraDerivation R)
-    (σ := (LaurentSeries.substAlgEquiv ψ : R⸨X⸩ →+* R⸨X⸩)) (v := ψ.derivativeUnit)
-    (fun b ↦ by
-      rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
-        RingHom.coe_coe, LaurentSeries.derivative_substAlgEquiv, val_derivativeUnit, mul_comm])
-    φ.derivativeUnit
-  rw [schwarzian_def, derivativeUnit_mul, LaurentSeries.substFormEquiv_apply, zpow_ofNat,
-    Units.val_pow_eq_pow_val, mul_comm (LaurentSeries.substAlgEquiv ψ _)]
-  exact h
+  have hu : (φ * ψ).derivativeUnit =
+      Units.map ((LaurentSeries.substAlgEquiv ψ : R⸨X⸩ →+* R⸨X⸩) : R⸨X⸩ →* R⸨X⸩)
+        φ.derivativeUnit * ψ.derivativeUnit := by
+    ext1
+    simp [derivativeUnit_mul]
+  rw [schwarzian_def, hu, Derivation.schwarzian_map_mul (laurentSeriesAlgebraDerivation R) _
+      (fun f ↦ by rw [RingHom.coe_coe, ψ.laurentSeriesAlgebraDerivation_substAlgEquiv]),
+    RingHom.coe_coe, ← schwarzian_def, ← schwarzian_def, LaurentSeries.substFormEquiv_apply,
+    zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm]
 
 /-- The Schwarzian of the compositional inverse of `φ`. -/
 theorem schwarzian_inv (φ : FormalCoordinate R) :
@@ -93,7 +92,7 @@ theorem schwarzian_inv (φ : FormalCoordinate R) :
 
 /-- The Schwarzian of a formal coordinate has no pole: it is the Schwarzian of the power series
 `φ'`, along the derivation `d/dX` of `R⟦X⟧`. -/
-theorem schwarzian_eq_coe [Invertible (2 : R⟦X⟧)] (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
+theorem schwarzian_eq_coe (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
     (hu : (u : R⟦X⟧) = d⁄dX φ.toPowerSeries) :
     φ.schwarzian = ((d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).schwarzian u : R⟦X⟧) := by
   have h : φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
@@ -110,15 +109,13 @@ theorem schwarzian_mem_range (φ : FormalCoordinate R) :
     rw [PowerSeries.isUnit_iff_constantCoeff, ← coeff_zero_eq_constantCoeff_apply,
       PowerSeries.coeff_derivative]
     simpa using φ.isUnit_coeff_one
-  let _ : Invertible (2 : R⟦X⟧) :=
-    (Invertible.map (PowerSeries.C : R →+* R⟦X⟧) 2).copy 2 (map_ofNat _ 2).symm
   exact ⟨_, (φ.schwarzian_eq_coe hu.unit_spec).symm⟩
 
 /-- The Schwarzian is natural in the coefficient ring. -/
 theorem mapRingHom_schwarzian {S : Type*} [CommRing S] [Invertible (2 : S)] (σ : R →+* S)
     (φ : FormalCoordinate R) :
     mapRingHom σ φ.schwarzian = (map σ φ).schwarzian := by
-  rw [schwarzian_def, schwarzian_def, ← map_derivativeUnit]
+  rw [schwarzian_def, schwarzian_def, ← map_derivativeUnit, RingHom.toMonoidHom_eq_coe]
   exact (laurentSeriesAlgebraDerivation R).map_schwarzian (laurentSeriesAlgebraDerivation S)
     (fun f ↦ by
       rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,

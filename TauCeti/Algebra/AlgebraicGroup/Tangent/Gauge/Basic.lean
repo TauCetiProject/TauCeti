@@ -267,9 +267,11 @@ theorem derivationComp_pointRightLogDeriv (φ : H' →ₐc[R] H) (g : WithConv (
   apply (Bialgebra.CounitAlgebra.algEquivSelf R H' B).injective
   rw [algEquivSelf_derivationComp_apply, algEquivSelf_pointRightLogDeriv_apply,
     algEquivSelf_pointRightLogDeriv_apply, ← map_inv, hφ, hφ]
-  exact LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
-    (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap)) (toConv (g⁻¹).ofConv.toLinearMap)
-    φ.toCoalgHom) a
+  simpa only [ofConv_toConv, LinearMap.comp_assoc, LinearMap.comp_apply,
+    CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom, BialgHom.coe_toAlgHom] using
+    LinearMap.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
+      (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap)) (toConv (g⁻¹).ofConv.toLinearMap)
+      φ.toCoalgHom) a
 
 end Naturality
 

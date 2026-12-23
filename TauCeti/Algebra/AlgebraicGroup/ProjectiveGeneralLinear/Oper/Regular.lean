@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
 public import TauCeti.RingTheory.PowerSeries.Trigonometric
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Algebra.Rat
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
@@ -76,7 +76,7 @@ theorem matrixGauge_operGaugeZeroOne :
       operMatrix 1 := by
   rw [Derivation.matrixGauge_eq_iff]
   ext1 i j
-  fin_cases i <;> fin_cases j <;> simp [operMatrix_def]
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, vecMul, dotProduct]
 
 /-- The gauge transformation `TauCeti.ProjectiveGeneralLinear.operGaugeZeroOne` is the only one from
 `d + [[0, 0], [1, 0]] dX` to `d + [[0, 1], [1, 0]] dX` that is `1` at `X = 0`. -/
@@ -105,16 +105,15 @@ theorem isIsomorphic_operTangent_zero_one :
       (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) (operTangent R 1)) :=
   Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨_, pointGauge_operGaugeZeroOne R⟩
 
-/-- **An oper is not determined by its connection.** The regular `PGL₂`-opers with coordinates `0`
-and `1` are not isomorphic: no upper triangular gauge transformation carries one to the other,
-although their connections are isomorphic
-(`TauCeti.ProjectiveGeneralLinear.isIsomorphic_operTangent_zero_one`). -/
-theorem pointGauge_operTangent_zero_ne_one [Nontrivial R] {g : GL (Fin 2) R⟦X⟧}
-    (hg : g ∈ GL2Borel R⟦X⟧) :
+omit [Algebra ℚ R] in
+/-- **An oper is not determined by its connection.** If `2` is invertible in `R ≠ 0`, the regular
+`PGL₂`-opers with coordinates `0` and `1` are not isomorphic: no upper triangular gauge
+transformation carries one to the other. Over a `ℚ`-algebra their connections are nevertheless
+isomorphic (`TauCeti.ProjectiveGeneralLinear.isIsomorphic_operTangent_zero_one`). -/
+theorem pointGauge_operTangent_zero_ne_one [Invertible (2 : R)] [Nontrivial R]
+    {g : GL (Fin 2) R⟦X⟧} (hg : g ∈ GL2Borel R⟦X⟧) :
     (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).pointGauge (pointOfMatrix 2 g) (operTangent R 0) ≠
-      operTangent R 1 := by
-  let _ := invertibleTwoOfAlgebraRat R⟦X⟧
-  rw [Ne, pointGauge_operTangent_eq_iff _ hg]
-  exact fun h ↦ zero_ne_one h.2
+      operTangent R 1 :=
+  pointGauge_operTangent_ne _ hg zero_ne_one
 
 end TauCeti.ProjectiveGeneralLinear

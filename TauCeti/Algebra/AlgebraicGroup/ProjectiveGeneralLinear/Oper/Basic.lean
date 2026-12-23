@@ -43,12 +43,13 @@ Eliminating the first coordinate of a horizontal section turns the system `y' + 
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_mk_eq_operTangent_iff`: the gauge
-  transformations to canonical form.
+* `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
+  gauge transformations to canonical form.
 * `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: existence and uniqueness of
   the canonical form.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff`: opers in canonical form have no
-  automorphisms and are pairwise not isomorphic.
+  automorphisms and are pairwise not isomorphic
+  (`TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_ne`).
 * `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_smul_map_eq_operTangent`: the transformation
   law of `q` under a change of variables, with the Schwarzian as inhomogeneous term.
 * `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: horizontal sections are solutions of
@@ -76,9 +77,21 @@ def operMatrix (q : B) : Matrix (Fin 2) (Fin 2) B := !![0, q; 1, 0]
 theorem operMatrix_def (q : B) : operMatrix q = !![0, q; 1, 0] := (rfl)
 
 @[simp]
+theorem operMatrix_apply_zero_zero (q : B) : operMatrix q 0 0 = 0 := by simp [operMatrix_def]
+
+@[simp]
+theorem operMatrix_apply_zero_one (q : B) : operMatrix q 0 1 = q := by simp [operMatrix_def]
+
+@[simp]
+theorem operMatrix_apply_one_zero (q : B) : operMatrix q 1 0 = 1 := by simp [operMatrix_def]
+
+@[simp]
+theorem operMatrix_apply_one_one (q : B) : operMatrix q 1 1 = 0 := by simp [operMatrix_def]
+
+@[simp]
 theorem map_operMatrix {C : Type*} [CommRing C] (f : B →+* C) (q : B) :
     (operMatrix q).map f = operMatrix (f q) := by
-  simp [operMatrix_def, ← Matrix.ext_iff, Fin.forall_fin_two]
+  simp [← Matrix.ext_iff, Fin.forall_fin_two]
 
 variable (R) in
 /-- The `PGL₂`-oper in canonical form `D + [[0, q], [1, 0]]`, as a tangent vector of `PGL₂` with
@@ -93,7 +106,7 @@ theorem operTangent_def (q : B) : operTangent R q = tangentOfMatrix 2 (operMatri
 /-- Distinct canonical forms are distinct `PGL₂`-connections. -/
 theorem operTangent_injective : Function.Injective (operTangent R (B := B)) := fun q q' h ↦ by
   obtain ⟨c, hc⟩ := (tangentOfMatrix_eq_iff 2).mp h
-  simpa [operMatrix_def, scalar_apply] using congr($hc 0 1)
+  simpa [scalar_apply] using congr($hc 0 1)
 
 /-- A connection on the trivial `PGL₂`-torsor over `B` is an **oper**, for the Borel subgroup of
 upper triangular matrices, if it is given by a matrix whose lower-left entry is a unit. This entry
@@ -115,7 +128,7 @@ theorem isOper_tangentOfMatrix_iff {A : Matrix (Fin 2) (Fin 2) B} :
 @[simp]
 theorem isOper_operTangent (q : B) : IsOper (operTangent R q) := by
   rw [operTangent_def, isOper_tangentOfMatrix_iff]
-  simp [operMatrix_def]
+  simp
 
 /-! ### Upper triangular gauge transformations -/
 
@@ -124,7 +137,7 @@ section Gauge
 variable (D : Derivation R B B)
 
 /-- An upper triangular matrix has the same image in `PGL₂` as one with lower-right entry `1`. -/
-theorem exists_pointOfMatrix_mk_eq {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B) :
+theorem exists_pointOfMatrix_GL2Borel_mk_eq {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B) :
     ∃ (s : Bˣ) (x : B), pointOfMatrix (R := R) 2 (GL2Borel.mk s 1 x) = pointOfMatrix 2 g := by
   obtain ⟨a, d, b, rfl⟩ := GL2Borel.mem_iff_exists_mk.mp hg
   refine ⟨a * d⁻¹, b * ↑d⁻¹, ?_⟩
@@ -145,7 +158,7 @@ theorem isOper_pointGauge_iff {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B)
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} :
     IsOper (D.pointGauge (pointOfMatrix 2 g) d) ↔ IsOper d := by
   obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective 2 d
-  obtain ⟨s, x, h⟩ := exists_pointOfMatrix_mk_eq (R := R) hg
+  obtain ⟨s, x, h⟩ := exists_pointOfMatrix_GL2Borel_mk_eq (R := R) hg
   rw [← h, pointGauge_pointOfMatrix_tangentOfMatrix, isOper_tangentOfMatrix_iff,
     isOper_tangentOfMatrix_iff, D.matrixGauge_GL2Borel_mk]
   simp
@@ -155,7 +168,7 @@ variable [Invertible (2 : B)]
 /-- **Gauge transformations to canonical form.** The matrix `[[s, x], [0, 1]]` carries the
 `PGL₂`-connection `[[a, b], [ψ, c]]` to `[[0, q], [1, 0]]` exactly when `ψ = s`,
 `x = (c - a + s'/s)/2` and `q = s b + x² - x'`. -/
-theorem tangentOfMatrix_matrixGauge_mk_eq_operTangent_iff {s : Bˣ} {x q : B}
+theorem tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff {s : Bˣ} {x q : B}
     {A : Matrix (Fin 2) (Fin 2) B} :
     tangentOfMatrix 2 (D.matrixGauge (GL2Borel.mk s 1 x) A) = operTangent R q ↔
       A 1 0 = s ∧ x = ⅟(2 : B) * (A 1 1 - A 0 0 + D.logDeriv (.ofMul s)) ∧
@@ -194,12 +207,12 @@ theorem IsOper.existsUnique_operTangent {d : Derivation R (coordinateHopfAlgebra
   set x : B := ⅟(2 : B) * (A 1 1 - A 0 0 + D.logDeriv (.ofMul s))
   refine ⟨s * A 0 1 + x ^ 2 - D x, ⟨_, GL2Borel.mk_mem s 1 x, ?_⟩, ?_⟩
   · rw [pointGauge_pointOfMatrix_tangentOfMatrix,
-      tangentOfMatrix_matrixGauge_mk_eq_operTangent_iff]
+      tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff]
     exact ⟨hs.symm, rfl, rfl⟩
   · rintro q ⟨g, hg, h⟩
-    obtain ⟨s', x', h'⟩ := exists_pointOfMatrix_mk_eq (R := R) hg
+    obtain ⟨s', x', h'⟩ := exists_pointOfMatrix_GL2Borel_mk_eq (R := R) hg
     rw [← h', pointGauge_pointOfMatrix_tangentOfMatrix,
-      tangentOfMatrix_matrixGauge_mk_eq_operTangent_iff] at h
+      tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff] at h
     obtain ⟨hs', hx, hq⟩ := h
     obtain rfl : s' = s := Units.ext (hs'.symm.trans hs.symm)
     rw [hq, hx]
@@ -210,13 +223,19 @@ theorem pointGauge_operTangent_eq_iff {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B)
     D.pointGauge (pointOfMatrix 2 g) (operTangent R q) = operTangent R q' ↔
       pointOfMatrix (R := R) 2 g = 1 ∧ q = q' := by
   refine ⟨fun h ↦ ?_, fun ⟨h, hq⟩ ↦ by rw [h, hq, D.pointGauge_one]⟩
-  obtain ⟨s, x, h'⟩ := exists_pointOfMatrix_mk_eq (R := R) hg
+  obtain ⟨s, x, h'⟩ := exists_pointOfMatrix_GL2Borel_mk_eq (R := R) hg
   rw [← h', operTangent_def q, pointGauge_pointOfMatrix_tangentOfMatrix,
-    tangentOfMatrix_matrixGauge_mk_eq_operTangent_iff] at h
+    tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff] at h
   obtain ⟨hs, hx, hq⟩ := h
-  obtain rfl : s = 1 := Units.ext (by simpa [operMatrix_def] using hs.symm)
-  obtain rfl : x = 0 := by simpa [operMatrix_def] using hx
-  exact ⟨by rw [← h', GL2Borel.mk_one_one_zero, map_one], by simpa [operMatrix_def] using hq.symm⟩
+  obtain rfl : s = 1 := Units.ext (by simpa using hs.symm)
+  obtain rfl : x = 0 := by simpa using hx
+  exact ⟨by rw [← h', GL2Borel.mk_one_one_zero, map_one], by simpa using hq.symm⟩
+
+/-- Opers in canonical form with different coordinates are not isomorphic: no upper triangular gauge
+transformation carries one to the other. -/
+theorem pointGauge_operTangent_ne {g : GL (Fin 2) B} (hg : g ∈ GL2Borel B) {q q' : B}
+    (hq : q ≠ q') : D.pointGauge (pointOfMatrix 2 g) (operTangent R q) ≠ operTangent R q' :=
+  fun h ↦ hq ((pointGauge_operTangent_eq_iff D hg).mp h).2
 
 /-! ### Change of variables -/
 
@@ -228,13 +247,12 @@ theorem pointGauge_smul_operMatrix (v : Bˣ) (q : B) :
         (tangentOfMatrix 2 ((v : B) • operMatrix q)) =
       operTangent R ((v : B) ^ 2 * q - ⅟(2 : B) * D.schwarzian v) := by
   rw [pointGauge_pointOfMatrix_tangentOfMatrix,
-    tangentOfMatrix_matrixGauge_mk_eq_operTangent_iff]
-  refine ⟨by simp [operMatrix_def], by simp [operMatrix_def], ?_⟩
+    tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff]
+  refine ⟨by simp, by simp, ?_⟩
   have h2 : D ⅟(2 : B) = 0 := by
     rw [D.leibniz_invOf, show D 2 = 0 from mod_cast D.map_natCast 2, smul_zero]
   rw [D.schwarzian_def, D.leibniz, h2]
-  simp only [operMatrix_def, Matrix.smul_apply, of_apply, cons_val', cons_val_zero, cons_val_one,
-    cons_val_fin_one, smul_eq_mul]
+  simp only [Matrix.smul_apply, operMatrix_apply_zero_one, smul_eq_mul]
   ring
 
 omit [Invertible (2 : B)] in
@@ -267,7 +285,7 @@ theorem exists_pointGauge_smul_map_eq_operTangent {R' C : Type*} [CommRing R'] [
   rw [tangentOfMatrix_eq_iff, hc]
   refine ⟨v * σ c, ?_⟩
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [operMatrix_def, scalar_apply]
+  fin_cases i <;> fin_cases j <;> simp [scalar_apply]
 
 end Gauge
 
@@ -288,10 +306,10 @@ theorem operOperator_apply (q y : B) : operOperator D q y = D (D y) - q * y := b
 `y₁ = -y₂'` and `y₂` is killed by `D² - q`. -/
 theorem horizontal_operMatrix_iff {q : B} {y : Fin 2 → B} :
     D ∘ y + operMatrix q *ᵥ y = 0 ↔ y 0 = -D (y 1) ∧ operOperator D q (y 1) = 0 := by
-  simp only [funext_iff, Fin.forall_fin_two, operMatrix_def, operOperator_apply, Pi.add_apply,
-    Function.comp_apply, Pi.zero_apply]
-  simp only [mulVec, dotProduct, Fin.sum_univ_two, of_apply, cons_val', cons_val_zero,
-    cons_val_one, cons_val_fin_one, zero_mul, zero_add, one_mul, add_zero]
+  simp only [funext_iff, Fin.forall_fin_two, operOperator_apply, Pi.add_apply,
+    Function.comp_apply, Pi.zero_apply, mulVec, dotProduct, Fin.sum_univ_two,
+    operMatrix_apply_zero_zero, operMatrix_apply_zero_one, operMatrix_apply_one_zero,
+    operMatrix_apply_one_one, zero_mul, zero_add, one_mul, add_zero]
   constructor
   · rintro ⟨h0, h1⟩
     have h : y 0 = -D (y 1) := by linear_combination h1

@@ -167,16 +167,13 @@ theorem exists_pointGauge_eq_operTangent_operPullback (φ : FormalCoordinate R)
         operTangent R (operPullback φ q) := by
   have h := exists_pointGauge_smul_map_eq_operTangent (laurentSeriesAlgebraDerivation R)
     (laurentSeriesAlgebraDerivation R) (σ := (LaurentSeries.substAlgEquiv φ : R⸨X⸩ →+* R⸨X⸩))
-    (v := φ.derivativeUnit) (fun f ↦ by
-      rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
-        RingHom.coe_coe, LaurentSeries.derivative_substAlgEquiv,
-        FormalCoordinate.val_derivativeUnit, mul_comm]) hA
+    (v := φ.derivativeUnit)
+    (fun f ↦ by rw [RingHom.coe_coe, φ.laurentSeriesAlgebraDerivation_substAlgEquiv]) hA
   have hq : (φ.derivativeUnit : R⸨X⸩) ^ 2 * LaurentSeries.substAlgEquiv φ q -
       ⅟(2 : R⸨X⸩) * (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit =
         operPullback φ q := by
     rw [operPullback_apply, LaurentSeries.substFormEquiv_apply, FormalCoordinate.schwarzian_def,
-      invOf_eq_right_inv (two_mul_map_invOf_two (HahnSeries.C : R →+* R⸨X⸩)), zpow_ofNat,
-      Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
+      HahnSeries.invOf_ofNat, zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm (_ ^ 2)]
   simpa only [RingHom.coe_coe, hq] using h
 
 /-! ### The action of vector fields -/
