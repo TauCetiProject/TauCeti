@@ -12,15 +12,17 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 # The dimension of a Lie submodule
 
 A Lie submodule and its carrier submodule have the same underlying type, so they have the same
-dimension; the same holds for a Lie subalgebra, its carrier submodule, and the Lie submodule it
-becomes over itself. This file states those definitional equalities once, as the bridges that
-dimension counts over Lie submodules pass through: the linear-algebra lemmas about dimensions of
-direct sums are stated for `Submodule`, while the Lie-theoretic dimension lemmas are stated for
-`LieSubmodule`.
+dimension, and one is a finite module exactly when the other is; the same dimension count holds for
+a Lie subalgebra, its carrier submodule, and the Lie submodule it becomes over itself. This file
+states those definitional equalities once, as the bridges that dimension counts over Lie submodules
+pass through: the linear-algebra lemmas about dimensions of direct sums are stated for `Submodule`,
+while the Lie-theoretic dimension lemmas are stated for `LieSubmodule`.
 
 ## Main results
 
 * `LieSubmodule.finrank_toSubmodule`: a Lie submodule has the dimension of its carrier submodule.
+* `LieSubmodule.finite_toSubmodule`: a Lie submodule is finite exactly when its carrier submodule
+  is.
 * `LieSubalgebra.finrank_toSubmodule`: a Lie subalgebra has the dimension of its carrier
   submodule.
 * `LieSubalgebra.finrank_toLieSubmodule`: a Lie subalgebra has the dimension of the Lie submodule
@@ -46,6 +48,12 @@ have the same dimension. -/
 theorem finrank_toSubmodule (N : LieSubmodule R L M) :
     finrank R N.toSubmodule = finrank R N :=
   rfl
+
+/-- The type underlying a Lie submodule is the type underlying its carrier submodule, so one is a
+finite module exactly when the other is. -/
+theorem finite_toSubmodule {N : LieSubmodule R L M} :
+    Module.Finite R N.toSubmodule ↔ Module.Finite R N :=
+  Iff.rfl
 
 variable [Nontrivial R]
 

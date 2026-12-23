@@ -23,7 +23,8 @@ is the first isomorphism theorem.
 These declarations live in the root `LieIdeal` and `LieHom` namespaces, extending Mathlib's API
 and supporting receiver notation on the ideal and the homomorphism. For quotients of Lie modules,
 `LieSubmodule.Quotient.coe_mk'` identifies the underlying linear map of the quotient map with the
-quotient map of submodules.
+quotient map of submodules, and `LieSubmodule.Quotient.comap_map_mk'` computes the preimage of the
+image of a Lie submodule.
 
 The functorial quotient-map and central-kernel API is adapted from
 `Mei/Algebra/Lie/Quotient/Map.lean`, copyright (c) 2026 Mei contributors,
@@ -521,5 +522,13 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup
 /-- The linear map underlying the quotient map of a Lie module is the quotient map of
 submodules. -/
 theorem coe_mk' : (mk' N : M →ₗ[R] M ⧸ N) = N.toSubmodule.mkQ := (rfl)
+
+/-- The preimage in `M` of the image of a Lie submodule `N'` in `M ⧸ N` is `N ⊔ N'`; in
+particular, a Lie submodule containing `N` is the preimage of its image. -/
+theorem comap_map_mk' (N' : LieSubmodule R L M) : (N'.map (mk' N)).comap (mk' N) = N ⊔ N' :=
+  LieSubmodule.toSubmodule_injective <| by
+    rw [LieSubmodule.toSubmodule_comap, LieSubmodule.toSubmodule_map, coe_mk',
+      LieSubmodule.sup_toSubmodule]
+    exact Submodule.comap_map_mkQ N.toSubmodule N'.toSubmodule
 
 end LieSubmodule.Quotient

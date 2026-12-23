@@ -22,13 +22,13 @@ Let `a` and `b` be sequences in a modular lattice with the descending chain cond
 decrease strictly. The dual statement holds under the ascending chain condition
 (`IsModularLattice.exists_eq_bot_of_inf_eq_bot`).
 
-A bounded modular lattice with the ascending chain condition has the descending chain condition as
-soon as above each `a ≠ ⊤` there is some `c > a` with `[a, c]` satisfying it
-(`IsModularLattice.wellFoundedLT_of_forall_exists_wellFoundedLT_Icc`).
-
 Applied to kernels and ranges of endomorphisms, this is the last step in the proofs that nil
 subrings of the endomorphism ring of an Artinian or Noetherian module are nilpotent
 [Fisher 1972, Thms. 1.5 and 2.1].
+
+A bounded modular lattice with the ascending chain condition has the descending chain condition as
+soon as above each `a ≠ ⊤` there is some `c > a` with `[a, c]` satisfying it
+(`IsModularLattice.wellFoundedLT_of_forall_exists_wellFoundedLT_Icc`).
 
 ## References
 

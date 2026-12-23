@@ -307,7 +307,7 @@ instance finiteDimensional_weightSpace_vermaModule (mu : Dual K H) :
     rw [weightSpace_vermaModule_eq_span b lam (negativeNilradicalBasis H b)
       (lie_negativeNilradicalBasis_eq_neg_root_smul b) mu]
     exact FiniteDimensional.span_of_finite K (hfin.image _)
-  exact this
+  exact LieSubmodule.finite_toSubmodule.mp this
 
 local notation "U⁻" => _root_.UniversalEnvelopingAlgebra K (negativeNilradical H b)
 
@@ -395,7 +395,7 @@ theorem IsHighestWeightVector.finiteDimensional_weightSpace {M : Type*} [AddComm
     rw [LieSubmodule.toSubmodule_map]
     infer_instance
   rw [← h]
-  exact this
+  exact LieSubmodule.finite_toSubmodule.mp this
 
 open scoped Classical in
 /-- **The weight-space decomposition of a Verma module**: `M(lam)` is the internal direct sum of

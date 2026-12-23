@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.Lie.CategoryO.Basic
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
 -- Non-public: the weight-space decompositions of Verma modules and of finite-dimensional modules,
--- and the weight shift by a root vector, used only in the proofs.
+-- the weight shift by a root vector and the finiteness and linearity of eigenvalues, used only in
+-- the proofs.
 import TauCeti.Algebra.Lie.HighestWeight.Weight.Verma
 import TauCeti.Algebra.Lie.Weights.Diagonalizable
 import TauCeti.Algebra.Lie.Weights.Eigenvector
@@ -126,35 +127,6 @@ theorem isCategoryO_of_finiteDimensional [FiniteDimensional K M] :
 section Submodule
 
 variable {b}
-
-omit [CharZero K] [IsKilling K L] [FiniteDimensional K L] [H.IsCartanSubalgebra]
-  [IsTriangularizable K H L] in
-/-- A function on `H` through which `H` acts on a nonzero vector is linear. -/
-private theorem exists_dual_forall_lie_eq_smul {χ : H → K} {w : M} (hw0 : w ≠ 0)
-    (hw : ∀ x : H, ⁅(x : L), w⁆ = χ x • w) :
-    ∃ lam : Dual K H, ∀ x : H, ⁅(x : L), w⁆ = lam x • w :=
-  ⟨{ toFun := χ
-     map_add' := fun x y ↦ smul_left_injective K hw0 <| by
-       simp only [add_smul, ← hw]
-       exact add_lie (x : L) (y : L) w
-     map_smul' := fun c x ↦ smul_left_injective K hw0 <| by
-       simp only [smul_eq_mul, RingHom.id_apply, mul_smul, ← hw]
-       exact smul_lie c (x : L) w }, hw⟩
-
-omit [CharZero K] [IsKilling K L] [FiniteDimensional K L] [IsTriangularizable K H L] in
-/-- Only finitely many weights occur among the weight vectors of a finite-dimensional subspace,
-weight vectors of distinct weights being linearly independent. -/
-private theorem finite_setOf_exists_mem_lie_eq_smul (V : Submodule K M) [FiniteDimensional K V] :
-    {χ : H → K | ∃ w ∈ V, w ≠ 0 ∧ ∀ x : H, ⁅(x : L), w⁆ = χ x • w}.Finite := by
-  set F := {χ : H → K | ∃ w ∈ V, w ≠ 0 ∧ ∀ x : H, ⁅(x : L), w⁆ = χ x • w}
-  choose w hwV hw0 hw using fun χ : F ↦ χ.property
-  have hli : LinearIndependent K w :=
-    ((LieSubmodule.iSupIndep_toSubmodule.mpr (iSupIndep_genWeightSpace K H M)).comp
-      Subtype.val_injective).linearIndependent _
-      (fun χ ↦ mem_genWeightSpace_of_forall_lie_eq_smul (hw χ)) hw0
-  have : Finite F :=
-    (LinearIndependent.of_comp V.subtype (v := fun χ : F ↦ (⟨w χ, hwV χ⟩ : V)) hli).finite
-  exact Set.toFinite F
 
 /-- The descent behind `TauCeti.IsCategoryO.exists_isHighestWeightVector_mem`, by strong induction
 on the number `n` of weights in a finite set `F` lying strictly above `χ` in the order of the

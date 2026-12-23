@@ -29,6 +29,10 @@ Cartan subalgebra of a Lie algebra with non-degenerate Killing form, where the e
 is a root, is the case the weight theory uses, and
 `TauCeti.lie_pow_toEnd_eq_smul_of_mem_rootSpace` records it.
 
+The eigenvalue of a nonzero simultaneous eigenvector is a linear functional on `H`, over a domain
+acting on a torsion-free module. Over a field, a finite-dimensional subspace contains simultaneous
+eigenvectors of only finitely many eigenvalues.
+
 For an arbitrary family of elements of `L`, the bracket adds simultaneous eigenvalues: those of
 the adjoint action on `L` to those of the action on a Lie module. Consequently, the bracket carries
 the sums of the simultaneous eigenspaces with eigenvalues in any additive subsemigroup, such as the
@@ -67,6 +71,10 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
   family by a coreflection carries simultaneous eigenspaces to those of the reflected eigenvalues.
 * `TauCeti.mem_genWeightSpace_of_forall_lie_eq_smul`: a simultaneous eigenvector of `H` lies in the
   generalized weight space of its eigenvalue, at nilpotency index one.
+* `TauCeti.exists_dual_forall_lie_eq_smul`: the eigenvalue of a nonzero simultaneous eigenvector,
+  over a domain acting on a torsion-free module, is linear.
+* `TauCeti.finite_setOf_exists_mem_lie_eq_smul`: over a field, only finitely many eigenvalues occur
+  among the simultaneous eigenvectors in a finite-dimensional subspace.
 * `TauCeti.lie_mem_weightSpace_of_mem_weightSpace`: if `H` acts on `f` by `psi` under the adjoint
   action, then `f` carries the weight space of `chi` into that of `psi + chi`.
 * `TauCeti.lie_mem_eigenspace_toEnd_add`: for a single `h : L`, an `ad h`-eigenvector of
@@ -250,6 +258,46 @@ theorem lie_pow_toEnd_eq_smul {x f : L} {a c : R} {v : M} (hv : ⁅x, v⁆ = a �
       ring
 
 end CommRing
+
+section Eigenvalue
+
+/-- **The eigenvalue of a simultaneous eigenvector is linear.** If `H` acts on a nonzero vector `w`
+through a function `χ : H → R`, then `χ` is a linear functional, provided `R` is a domain and `M`
+is torsion-free: both sides of additivity and homogeneity act on `w` in the same way. -/
+theorem exists_dual_forall_lie_eq_smul {R : Type u} {L : Type v} [CommRing R] [IsDomain R]
+    [LieRing L] [LieAlgebra R L] {H : LieSubalgebra R L} {M : Type w} [AddCommGroup M]
+    [Module R M] [Module.IsTorsionFree R M] [LieRingModule L M] [LieModule R L M] {χ : H → R}
+    {w : M} (hw0 : w ≠ 0) (hw : ∀ x : H, ⁅(x : L), w⁆ = χ x • w) :
+    ∃ lam : Dual R H, ∀ x : H, ⁅(x : L), w⁆ = lam x • w :=
+  ⟨{ toFun := χ
+     map_add' := fun x y ↦ smul_left_injective R hw0 <| by
+       simp only [add_smul, ← hw]
+       exact add_lie (x : L) (y : L) w
+     map_smul' := fun c x ↦ smul_left_injective R hw0 <| by
+       simp only [smul_eq_mul, RingHom.id_apply, mul_smul, ← hw]
+       exact smul_lie c (x : L) w }, hw⟩
+
+/-- **Finitely many eigenvalues in a finite-dimensional subspace.** Only finitely many eigenvalues
+occur among the nonzero simultaneous eigenvectors of a subalgebra `H` lying in a finite-dimensional
+subspace `V`: the simultaneous eigenspaces of distinct eigenvalues are independent, so eigenvectors
+of distinct eigenvalues are linearly independent. -/
+theorem finite_setOf_exists_mem_lie_eq_smul {K : Type u} {L : Type v} [Field K] [LieRing L]
+    [LieAlgebra K L] {H : LieSubalgebra K L} {M : Type w} [AddCommGroup M] [Module K M]
+    [LieRingModule L M] [LieModule K L M] (V : Submodule K M) [FiniteDimensional K V] :
+    {χ : H → K | ∃ w ∈ V, w ≠ 0 ∧ ∀ x : H, ⁅(x : L), w⁆ = χ x • w}.Finite := by
+  set F := {χ : H → K | ∃ w ∈ V, w ≠ 0 ∧ ∀ x : H, ⁅(x : L), w⁆ = χ x • w}
+  choose w hwV hw0 hw using fun χ : F ↦ χ.property
+  have hindep : iSupIndep fun χ : H → K ↦ ⨅ x : H, (toEnd K L M (x : L)).eigenspace (χ x) :=
+    iSupIndep.iInf (fun x : H ↦ (toEnd K L M (x : L)).eigenspace) fun x ↦
+      (toEnd K L M (x : L)).eigenspaces_iSupIndep
+  have hli : LinearIndependent K w :=
+    (hindep.comp Subtype.val_injective).linearIndependent _
+      (fun χ ↦ Submodule.mem_iInf _ |>.mpr fun x ↦ Module.End.mem_eigenspace_iff.mpr (hw χ x)) hw0
+  have : Finite F :=
+    (LinearIndependent.of_comp V.subtype (v := fun χ : F ↦ (⟨w χ, hwV χ⟩ : V)) hli).finite
+  exact Set.toFinite F
+
+end Eigenvalue
 
 section Domain
 

@@ -9,10 +9,12 @@ public import Mathlib.RingTheory.FiniteLength
 public import TauCeti.Algebra.Lie.CategoryO.HighestWeight
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 -- Non-public: the central-character orbit theorem, the finite-dimensionality of the weight spaces
--- of highest weight modules, the lifting of weight vectors and the chain-condition criterion, used
--- only in the proofs.
+-- of highest weight modules, the lifting of weight vectors, quotient and finiteness bridges and the
+-- chain-condition criterion, used only in the proofs.
 import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Isomorphism
 import TauCeti.Algebra.Lie.HighestWeight.Weight.Verma
+import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.Order.ModularLattice.ChainCondition
 
@@ -102,12 +104,11 @@ private theorem IsHighestWeightVector.exists_mem_weightSpace_dotAction {lam : Du
     obtain ⟨y, rfl⟩ := LieSubmodule.Quotient.surjective_mk' B r
     exact ⟨hrw, y, rfl⟩
   simp only [LieModuleHom.coe_toLinearMap, LieModuleHom.coe_restrictLie] at hxr
-  -- `x` lies in `B'` but not in `B`
-  obtain ⟨x', hx'B', hx'r⟩ := (LieSubmodule.mem_map _).mp hrB'
+  -- `x` lies in `B'`, the preimage of its image in `M ⧸ B`, but not in `B`
   have hxB' : x ∈ B' := by
-    have hdiff : x - x' ∈ B := by
-      rw [← LieSubmodule.Quotient.mk_eq_zero, map_sub, hxr, hx'r, sub_self]
-    simpa using B'.add_mem (hBB'.le hdiff) hx'B'
+    rw [← sup_eq_right.mpr hBB'.le, ← LieSubmodule.Quotient.comap_map_mk', LieSubmodule.mem_comap,
+      hxr]
+    exact hrB'
   have hxB : x ∉ B := fun h ↦ hr.ne_zero (by rwa [← hxr, LieSubmodule.Quotient.mk_eq_zero])
   -- the centre acts on `r` through both `chi_nu` and `chi_lam`, so `nu ∈ W·lam`
   have hchi : vermaCentralCharacter b lam = vermaCentralCharacter b nu := by
@@ -130,7 +131,7 @@ theorem IsHighestWeightVector.wellFoundedLT {lam : Dual K H} {v : M}
   have : FiniteDimensional K V := by
     have (w : (IsKilling.rootSystem H).weylGroup) : FiniteDimensional K (weightSpace M
         ((dotAction (IsKilling.rootSystem H) b w lam : Dual K H) : H → K)).toSubmodule :=
-      hv.finiteDimensional_weightSpace hgen _
+      LieSubmodule.finite_toSubmodule.mpr (hv.finiteDimensional_weightSpace hgen _)
     infer_instance
   refine StrictMono.wellFoundedLT
     (f := fun B : LieSubmodule K L M ↦ finrank K ↥(B.toSubmodule ⊓ V)) fun B B' hBB' ↦ ?_
@@ -144,17 +145,6 @@ theorem IsHighestWeightVector.wellFoundedLT {lam : Dual K H} {v : M}
   exact Submodule.finrank_lt_finrank_of_lt hlt
 
 /-! ### Objects of `O` have finite length -/
-
-omit [CharZero K] [IsAlgClosed K] [IsKilling K L] [FiniteDimensional K L] in
-/-- Mapping to `M ⧸ A` is injective on the Lie submodules containing `A`: such a submodule is the
-preimage of its image. -/
-private theorem comap_mk'_map_mk'_of_le {A B : LieSubmodule K L M} (hAB : A ≤ B) :
-    (B.map (LieSubmodule.Quotient.mk' A)).comap (LieSubmodule.Quotient.mk' A) = B := by
-  refine le_antisymm (fun x hx ↦ ?_) (LieSubmodule.le_comap_map _ _)
-  obtain ⟨y, hyB, hyx⟩ := (LieSubmodule.mem_map _).mp (LieSubmodule.mem_comap.mp hx)
-  have hdiff : x - y ∈ A := by
-    rw [← LieSubmodule.Quotient.mk_eq_zero, map_sub, hyx, sub_self]
-  simpa using B.add_mem (hAB hdiff) hyB
 
 /-- **Objects of `O` are Artinian**: the Lie submodules of a module of the category `O` satisfy
 the descending chain condition. Above a proper submodule `A` lies the preimage `C` of the submodule
@@ -191,8 +181,10 @@ theorem IsCategoryO.wellFoundedLT (hM : IsCategoryO H (borelSubalgebra H b) M) :
     LieSubmodule.map_le_iff_le_comap.mpr B.property.2
   have h' := congrArg (LieSubmodule.map S.incl) h
   simp only [LieSubmodule.map_comap_incl, inf_eq_right.mpr (hmap _)] at h'
-  exact Subtype.ext (by rw [← comap_mk'_map_mk'_of_le B₁.property.1,
-    ← comap_mk'_map_mk'_of_le B₂.property.1, h'])
+  -- a submodule containing `A` is the preimage of its image in `M ⧸ A`
+  have hcomap (B : Set.Icc A (S.comap π)) : ((B : LieSubmodule K L M).map π).comap π = B := by
+    rw [LieSubmodule.Quotient.comap_map_mk', sup_eq_right.mpr B.property.1]
+  exact Subtype.ext (by rw [← hcomap B₁, ← hcomap B₂, h'])
 
 /-- **Objects of `O` have finite length.** For any `U(L)`-module structure on a module of the
 category `O` compatible with its Lie action, the module has finite length over `U(L)`: it is
