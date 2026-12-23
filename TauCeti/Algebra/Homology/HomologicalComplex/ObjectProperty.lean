@@ -14,7 +14,6 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
-import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 
@@ -31,13 +30,13 @@ from `P`. The second is the analogue for complexes of `DerivedCategory.homologyI
   are they.
 * If `P` is closed under kernels, cokernels and extensions, for instance if `P` is a Serre class,
   complexes with homology in `P` are closed under shifts, mapping cones and arbitrary extensions.
-  They are always closed under quasi-isomorphisms.
+  If `P` is closed under isomorphisms, they are closed under quasi-isomorphisms.
 
 ## Main results
 
-* `CochainComplex.IsStableUnderMappingCone`: the class of properties of cochain complexes stable
-  under mapping cones, with instances for `CochainComplex.bounded`, `HomologicalComplex.termsIn P`,
-  `HomologicalComplex.homologyIn P` and intersections
+* `CategoryTheory.ObjectProperty.IsStableUnderMappingCone`: the class of properties of cochain
+  complexes stable under mapping cones, with instances for `CochainComplex.bounded`,
+  `HomologicalComplex.termsIn P`, `HomologicalComplex.homologyIn P` and intersections
 * `HomologicalComplex.termsIn_X₂_of_splitting`: closure under degreewise split extensions
 * `HomologicalComplex.homologyIn_iff_of_quasiIso`: invariance under quasi-isomorphisms
 * `HomologicalComplex.homologyIn_isZero_iff`: the complexes with zero homology are the acyclic ones
@@ -56,31 +55,33 @@ open CategoryTheory Limits
 
 universe v u
 
-namespace CochainComplex
+namespace CategoryTheory.ObjectProperty
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasBinaryBiproducts C]
+  (P Q : ObjectProperty (CochainComplex C ℤ))
 
 /-- A property of cochain complexes is stable under mapping cones if it holds for the mapping cone
 of every morphism between complexes satisfying it. -/
-class IsStableUnderMappingCone (P : ObjectProperty (CochainComplex C ℤ)) : Prop where
+class IsStableUnderMappingCone : Prop where
   /-- The mapping cone of a morphism between complexes satisfying `P` satisfies `P`. -/
   prop_mappingCone {K L : CochainComplex C ℤ} (f : K ⟶ L) (hK : P K) (hL : P L) :
-    P (mappingCone f)
+    P (CochainComplex.mappingCone f)
 
 /-- The mapping cone of a morphism between complexes satisfying a property stable under mapping
 cones satisfies it. -/
-theorem prop_mappingCone {P : ObjectProperty (CochainComplex C ℤ)} [IsStableUnderMappingCone P]
-    {K L : CochainComplex C ℤ} (f : K ⟶ L) (hK : P K) (hL : P L) : P (mappingCone f) :=
+theorem prop_mappingCone [P.IsStableUnderMappingCone] {K L : CochainComplex C ℤ} (f : K ⟶ L)
+    (hK : P K) (hL : P L) : P (CochainComplex.mappingCone f) :=
   IsStableUnderMappingCone.prop_mappingCone f hK hL
 
-instance (P Q : ObjectProperty (CochainComplex C ℤ)) [IsStableUnderMappingCone P]
-    [IsStableUnderMappingCone Q] : IsStableUnderMappingCone (P ⊓ Q) where
-  prop_mappingCone f hK hL := ⟨prop_mappingCone f hK.1 hL.1, prop_mappingCone f hK.2 hL.2⟩
+instance [P.IsStableUnderMappingCone] [Q.IsStableUnderMappingCone] :
+    (P ⊓ Q).IsStableUnderMappingCone where
+  prop_mappingCone f hK hL :=
+    ⟨P.prop_mappingCone f hK.1 hL.1, Q.prop_mappingCone f hK.2 hL.2⟩
 
-instance : IsStableUnderMappingCone (bounded C) where
-  prop_mappingCone f := bounded_mappingCone f
+instance : (CochainComplex.bounded C).IsStableUnderMappingCone where
+  prop_mappingCone f := CochainComplex.bounded_mappingCone f
 
-end CochainComplex
+end CategoryTheory.ObjectProperty
 
 namespace HomologicalComplex
 
@@ -175,7 +176,7 @@ instance : (termsIn P (.up ℤ)).IsStableUnderShift ℤ where
 /-- Complexes with terms in a class closed under finite direct sums are stable under mapping
 cones. -/
 instance [HasBinaryBiproducts C] [P.IsClosedUnderBinaryProducts] :
-    CochainComplex.IsStableUnderMappingCone (termsIn P (.up ℤ)) where
+    (termsIn P (.up ℤ)).IsStableUnderMappingCone where
   prop_mappingCone f hK hL :=
     termsIn_X₂_of_splitting (CochainComplex.mappingCone.triangleRotateShortComplexSplitting f) hL
       ((termsIn P _).le_shift 1 _ hK)
@@ -215,12 +216,14 @@ theorem homologyIn_isZero_iff {K : HomologicalComplex C c} :
     homologyIn (IsZero (C := C)) c K ↔ K.Acyclic :=
   forall_congr' fun i ↦ (K.exactAt_iff_isZero_homology i).symm
 
-/-- An acyclic complex has homology in every class containing zero. -/
+/-- An acyclic complex has homology in every class containing zero and closed under
+isomorphisms. -/
 theorem homologyIn_of_acyclic [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
     {K : HomologicalComplex C c} (hK : K.Acyclic) : homologyIn P c K :=
   fun i ↦ P.prop_of_isZero (hK i).isZero_homology
 
-/-- Having homology in a class of objects is invariant under quasi-isomorphisms. -/
+/-- Having homology in a class of objects closed under isomorphisms is invariant under
+quasi-isomorphisms. -/
 theorem homologyIn_iff_of_quasiIso [P.IsClosedUnderIsomorphisms] {K L : HomologicalComplex C c}
     (f : K ⟶ L) [QuasiIso f] : homologyIn P c K ↔ homologyIn P c L :=
   forall_congr' fun i ↦ P.prop_iff_of_iso (isoOfQuasiIsoAt f i)
@@ -281,7 +284,7 @@ instance [P.IsClosedUnderIsomorphisms] : (homologyIn P (.up ℤ)).IsStableUnderS
 /-- Complexes with homology in a weak Serre subcategory, for instance in a Serre class, are stable
 under mapping cones. -/
 instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExtensions] :
-    CochainComplex.IsStableUnderMappingCone (homologyIn P (.up ℤ)) where
+    (homologyIn P (.up ℤ)).IsStableUnderMappingCone where
   prop_mappingCone f hK hL := (homologyIn P _).prop_X₂_of_shortExact
     (CochainComplex.mappingCone.shortExact_triangleRotateShortComplex f) hL
     ((homologyIn P _).le_shift 1 _ hK)

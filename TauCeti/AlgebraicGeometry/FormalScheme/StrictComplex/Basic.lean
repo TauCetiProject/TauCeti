@@ -88,7 +88,7 @@ instance : 𝒥.strictComplexes.ContainsZero where
 instance : 𝒥.strictComplexes.IsStableUnderShift ℤ := by
   unfold strictComplexes; infer_instance
 
-instance : CochainComplex.IsStableUnderMappingCone 𝒥.strictComplexes := by
+instance : 𝒥.strictComplexes.IsStableUnderMappingCone := by
   unfold strictComplexes; infer_instance
 
 /-- Strict complexes with support in `V(𝒥)` are closed under direct sums. -/
@@ -156,10 +156,9 @@ theorem strictComplexes_double_iff (φ : E ⟶ F) (hij : (ComplexShape.up ℤ).R
 support. -/
 theorem strictComplexes_double_of_isIso (φ : E ⟶ F) [IsIso φ]
     (hij : (ComplexShape.up ℤ).Rel i j)
-    (hE : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf E)
-    (hF : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf F) :
+    (hE : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf E) :
     𝒥.strictComplexes (double φ hij) :=
-  (strictComplexes_double_iff φ hij).mpr ⟨⟨hE, hF⟩,
+  (strictComplexes_double_iff φ hij).mpr ⟨⟨hE, ObjectProperty.prop_of_iso _ (asIso φ) hE⟩,
     ObjectProperty.prop_of_isZero _ (isZero_kernel_of_mono φ),
     ObjectProperty.prop_of_isZero _ (isZero_cokernel_of_epi φ)⟩
 
@@ -180,33 +179,13 @@ strict with support in the closed formal subscheme `V(a)`. The section `a` may b
 theorem strictComplexes_double_unitHomEquiv_symm
     (a : (SheafOfModules.unit X.ringCatSheaf).sections) (hij : (ComplexShape.up ℤ).Rel i j) :
     strictComplexes (SheafOfModules.Submodule.ofSections (R := X.sheaf) {a})
-      (double ((SheafOfModules.unit X.ringCatSheaf).unitHomEquiv.symm a) hij) := by
-  let φ := (SheafOfModules.unit X.ringCatSheaf).unitHomEquiv.symm a
-  -- `φ` is multiplication by the restrictions of `a` in the commutative rings of sections; the two
-  -- sides differ by unfolding the module structure of `𝒪_X`
-  have hφ {U V} (f : U ⟶ V) (r : X.sheaf.obj.obj V) :
-      (X.sheaf.obj.map f).hom (a.eval U) * r = φ.val.app V r :=
-    (congrArg (· * r) (a.property f)).trans
-      ((mul_comm _ r).trans (SheafOfModules.unitHomEquiv_symm_val_app a V r).symm)
-  refine (strictComplexes_double_iff _ hij).mpr
+      (double ((SheafOfModules.unit X.ringCatSheaf).unitHomEquiv.symm a) hij) :=
+  (strictComplexes_double_iff _ hij).mpr
     ⟨⟨isFiniteLocallyFree_unit X, isFiniteLocallyFree_unit X⟩,
-      formallySupported_of_pow_le_annihilator (n := 1) ?_,
-      formallySupported_of_pow_le_annihilator (n := 1) ?_⟩ <;>
-    rw [pow_one, SheafOfModules.Submodule.ofSections_le_iff (R := X.sheaf)] <;>
-    rintro _ rfl U
-  · -- `a` kills the sections `r` of the kernel, for which `a * r = 0`
-    refine (SheafOfModules.mem_annihilator_sections_iff (R := X.sheaf)).mpr fun V f m ↦ ?_
-    have : Mono (kernel.ι φ).val := inferInstanceAs (Mono ((SheafOfModules.forget _).map _))
-    refine PresheafOfModules.injective_of_mono (kernel.ι φ).val V ?_
-    refine (SheafOfModules.val_app_smul (kernel.ι φ) _ m).trans (.trans ?_ (map_zero _).symm)
-    exact (hφ f _).trans
-      congr($(congrArg SheafOfModules.Hom.val (kernel.condition φ)).app V m)
-  · -- `a` kills the classes of sections `r` of `𝒪_X` in the cokernel, since `a * r = φ r`
-    refine SheafOfModules.mem_annihilator_sections_of_isLocallySurjective (R := X.sheaf)
-      (cokernel.π φ).val fun V f r ↦ ?_
-    refine (SheafOfModules.val_app_smul (cokernel.π φ) _ r).symm.trans
-      ((congrArg ((cokernel.π φ).val.app V) (hφ f r)).trans ?_)
-    exact congr($(congrArg SheafOfModules.Hom.val (cokernel.condition φ)).app V r)
+      formallySupported_of_pow_le_annihilator (n := 1) <| (pow_one _).trans_le <|
+        SheafOfModules.ofSections_singleton_le_annihilator_kernel (R := X.sheaf) a,
+      formallySupported_of_pow_le_annihilator (n := 1) <| (pow_one _).trans_le <|
+        SheafOfModules.ofSections_singleton_le_annihilator_cokernel (R := X.sheaf) a⟩
 
 /-! ### Ordinary schemes -/
 

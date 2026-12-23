@@ -19,14 +19,17 @@ abelian group on the isomorphism classes of complexes in `P`, modulo
 * `[K₂] = [K₁] + [K₃]` for every short exact sequence `0 ⟶ K₁ ⟶ K₂ ⟶ K₃ ⟶ 0` of complexes in `P`;
 * `[K] = [L]` for every quasi-isomorphism `K ⟶ L` between complexes in `P`.
 
-For the bounded complexes of vector bundles on a scheme or a formal scheme, with homology supported
-on a closed subset, this is the presentation by which Gillet and Soulé define `K₀` with supports.
+For the bounded complexes of vector bundles on a scheme with homology supported on a closed subset,
+this is the presentation by which Gillet and Soulé define `K₀` with supports. On a formal scheme,
+the corresponding condition is that the homology is formally supported on a closed formal
+subscheme, that is, locally killed by a power of its ideal sheaf (Zhang, Appendix B.1).
 The second relation is not a consequence of the first: modulo short exact sequences alone, an
 acyclic complex may have a nonzero class.
 
 If `P` contains zero, then acyclic complexes have class zero. If `P` is stable under mapping cones
-and shifts, then `[cone f] = [L] - [K]` for `f : K ⟶ L`, `[K⟦n⟧] = (-1)ⁿ [K]`, and every element of
-the group is the class of a single complex, provided `P` is nonempty.
+and the shift by one, then `[cone f] = [L] - [K]` for `f : K ⟶ L`, and every element of the group is
+the class of a single complex, provided `P` is nonempty. If `P` is stable under mapping cones and
+all shifts, then `[K⟦n⟧] = (-1)ⁿ [K]`.
 
 ## Main definitions
 
@@ -42,7 +45,9 @@ the group is the class of a single complex, provided `P` is nonempty.
 
 * `TauCeti.QuasiIsoK0.of_shortExact`, `TauCeti.QuasiIsoK0.of_eq_of_quasiIso`: the defining
   relations.
-* `TauCeti.QuasiIsoK0.of_eq_zero_of_acyclic`, `TauCeti.QuasiIsoK0.of_mappingCone_eq_add_shift`,
+* `TauCeti.QuasiIsoK0.of_eq_zero_of_acyclic`,
+  `TauCeti.QuasiIsoK0.of_mappingCone_id_eq_zero`,
+  `TauCeti.QuasiIsoK0.of_mappingCone_eq_add_shift`,
   `TauCeti.QuasiIsoK0.of_mappingCone`, `TauCeti.QuasiIsoK0.of_shift`,
   `TauCeti.QuasiIsoK0.of_double`: the classes of acyclic complexes, mapping cones, shifts and
   two-term complexes.
@@ -75,6 +80,15 @@ complexes in `P`, and invariance under the quasi-isomorphisms between complexes 
 def quasiIsoK0Relations : Set (FreeAddCommGroup (ObjectCode P.FullSubcategory)) :=
   {r | (∃ S : ShortComplex P.FullSubcategory, (S.map P.ι).ShortExact ∧ r = conflationRelation S) ∨
     ∃ (K L : P.FullSubcategory) (f : K ⟶ L), QuasiIso (P.ι.map f) ∧ r = freeOf L - freeOf K}
+
+variable {P} in
+/-- Membership in the family of relations presenting `TauCeti.QuasiIsoK0 P`. -/
+@[simp]
+lemma mem_quasiIsoK0Relations_iff {r : FreeAddCommGroup (ObjectCode P.FullSubcategory)} :
+    r ∈ quasiIsoK0Relations P ↔
+      (∃ S : ShortComplex P.FullSubcategory, (S.map P.ι).ShortExact ∧ r = conflationRelation S) ∨
+        ∃ (K L : P.FullSubcategory) (f : K ⟶ L), QuasiIso (P.ι.map f) ∧ r = freeOf L - freeOf K :=
+  (Iff.rfl)
 
 /-- The Grothendieck group of a class `P` of complexes in an abelian category modulo
 quasi-isomorphisms: the free abelian group on the isomorphism classes of complexes in `P`, modulo
@@ -380,38 +394,38 @@ theorem of_mappingCone_eq_add_shift (f : K ⟶ L) (hL : P L) (hK : P (K⟦(1 : �
     (of ⟨_, hf⟩ : QuasiIsoK0 P) = of ⟨L, hL⟩ + of ⟨_, hK⟩ :=
   of_shortExact (CochainComplex.mappingCone.shortExact_triangleRotateShortComplex f) hL hf hK
 
-variable [CochainComplex.IsStableUnderMappingCone P]
+variable [P.IsStableUnderMappingCone]
 
-/-- The mapping cone of an identity has class zero. The class `P` need not contain zero: the cones
-of the identities of the terms of `K ⟶ cone (𝟙 K) ⟶ K⟦1⟧` form a short exact sequence of acyclic
-complexes, and these three have the same class. -/
-private theorem of_mappingCone_id (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧))
+/-- **The mapping cone of an identity has class zero.** The class `P` need not contain zero: the
+cones of the identities of the terms of `K ⟶ cone (𝟙 K) ⟶ K⟦1⟧` form a short exact sequence of
+acyclic complexes, and these three have the same class. -/
+theorem of_mappingCone_id_eq_zero (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧))
     (hcone : P (CochainComplex.mappingCone (𝟙 K))) :
     (of ⟨_, hcone⟩ : QuasiIsoK0 P) = 0 := by
   have hS := CochainComplex.mappingCone.shortExact_triangleRotateShortComplex (𝟙 K)
   have hac (L : CochainComplex A ℤ) : (CochainComplex.mappingCone (𝟙 L)).Acyclic :=
     (CochainComplex.quasiIso_iff_acyclic_mappingCone (𝟙 L)).mp inferInstance
   have heq {L M : CochainComplex A ℤ} (hL : P L) (hM : P M) :
-      (of ⟨_, CochainComplex.prop_mappingCone (𝟙 L) hL hL⟩ : QuasiIsoK0 P) =
-        of ⟨_, CochainComplex.prop_mappingCone (𝟙 M) hM hM⟩ :=
+      (of ⟨_, P.prop_mappingCone (𝟙 L) hL hL⟩ : QuasiIsoK0 P) =
+        of ⟨_, P.prop_mappingCone (𝟙 M) hM hM⟩ :=
     have := quasiIso_of_acyclic (0 : CochainComplex.mappingCone (𝟙 L) ⟶ _) (hac L) (hac M)
     of_eq_of_quasiIso 0 _ _
   have h := of_shortExact (CochainComplex.mappingCone.shortExact_mapShortComplex (𝟙 _) hS hS)
-    (CochainComplex.prop_mappingCone (𝟙 K) hK hK)
-    (CochainComplex.prop_mappingCone (𝟙 _) hcone hcone)
-    (CochainComplex.prop_mappingCone (𝟙 _) hK' hK')
+    (P.prop_mappingCone (𝟙 K) hK hK)
+    (P.prop_mappingCone (𝟙 _) hcone hcone)
+    (P.prop_mappingCone (𝟙 _) hK' hK')
   exact left_eq_add.mp ((heq hcone hK).symm.trans h |>.trans (congrArg _ (heq hK' hK)))
 
 /-- **The class of a shift**: `[K⟦1⟧] = -[K]`, since the mapping cone of the identity of `K` is
 acyclic. -/
 theorem of_shift_one (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧)) :
     (of ⟨K⟦(1 : ℤ)⟧, hK'⟩ : QuasiIsoK0 P) = -of ⟨K, hK⟩ := by
-  have hcone := CochainComplex.prop_mappingCone (𝟙 K) hK hK
+  have hcone := P.prop_mappingCone (𝟙 K) hK hK
   rw [eq_neg_iff_add_eq_zero, add_comm, ← of_mappingCone_eq_add_shift (𝟙 K) hK hK' hcone]
-  exact of_mappingCone_id hK hK' hcone
+  exact of_mappingCone_id_eq_zero hK hK' hcone
 
 /-- **The class of a mapping cone**: `[cone f] = [L] - [K]` for `f : K ⟶ L`. -/
-theorem of_mappingCone [P.IsStableUnderShift ℤ] (f : K ⟶ L) (hK : P K) (hL : P L)
+theorem of_mappingCone [P.IsStableUnderShiftBy (1 : ℤ)] (f : K ⟶ L) (hK : P K) (hL : P L)
     (hf : P (CochainComplex.mappingCone f)) :
     (of ⟨_, hf⟩ : QuasiIsoK0 P) = of ⟨L, hL⟩ - of ⟨K, hK⟩ := by
   have hK' : P (K⟦(1 : ℤ)⟧) := P.le_shift 1 K hK
@@ -436,12 +450,12 @@ theorem of_shift [P.IsStableUnderShift ℤ] (n : ℤ) (hK : P K) (hK' : P (K⟦n
 
 /-- Every element is the class of a single complex: `[L] - [K]` is the class of the mapping cone of
 `0 : K ⟶ L`. -/
-theorem of_surjective [P.Nonempty] [P.IsStableUnderShift ℤ] :
+theorem of_surjective [P.Nonempty] [P.IsStableUnderShiftBy (1 : ℤ)] :
     Function.Surjective (of : P.FullSubcategory → QuasiIsoK0 P) := by
   have hsub (K L : P.FullSubcategory) : ∃ M : P.FullSubcategory, (of M : QuasiIsoK0 P) =
       of L - of K :=
     ⟨_, of_mappingCone 0 K.property L.property
-      (CochainComplex.prop_mappingCone 0 K.property L.property)⟩
+      (P.prop_mappingCone 0 K.property L.property)⟩
   have hneg (K : P.FullSubcategory) : ∃ M : P.FullSubcategory, (of M : QuasiIsoK0 P) = -of K :=
     ⟨_, of_shift_one K.property (P.le_shift 1 _ K.property)⟩
   intro x

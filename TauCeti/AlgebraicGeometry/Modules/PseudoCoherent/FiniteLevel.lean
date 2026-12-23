@@ -331,7 +331,7 @@ theorem isPseudoCoherentGE_obj₃ {T : Triangle (DerivedCategory X.Modules)}
         ((restrictFunctor j).homologyEpiIsoAbove_mapDerivedCategory_map hg₂)))
     c hu
   refine ⟨W, j' ≫ j ≫ U.ι, inferInstance, Scheme.Hom.mem_opensRange.mpr ⟨w, by simp [hw, hy]⟩,
-    _, CochainComplex.prop_mappingCone c
+    _, (isStrictlyPerfect _).prop_mappingCone c
       (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j hR))
       (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j hQ₂)), _,
     MorphismProperty.RespectsIso.postcomp _ (j'.derivedRestrict.map

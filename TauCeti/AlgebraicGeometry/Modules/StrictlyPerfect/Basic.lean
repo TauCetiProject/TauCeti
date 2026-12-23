@@ -40,7 +40,7 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
   `prop_shift_iff_of_isStableUnderShift` and `prop_biprod_of_isClosedUnderBinaryProducts` apply;
 * `isStableUnderMappingCone_isStrictlyPerfect`: the mapping cone of a morphism of strictly perfect
   complexes is strictly perfect (Stacks Tag 08C5), which is used through
-  `CochainComplex.prop_mappingCone`;
+  `ObjectProperty.prop_mappingCone`;
 * `isStrictlyPerfect_stupidTrunc_embeddingUpIntGE`: the brutal truncation in degrees `≥ m` of a
   bounded above complex with finite locally free terms in degrees `≥ m` is strictly perfect;
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
@@ -194,7 +194,7 @@ instance isStableUnderShift_isStrictlyPerfect (X : Scheme.{u}) :
 /-- The mapping cone of a morphism between strictly perfect complexes is strictly perfect
 (Stacks Tag 08C5). -/
 instance isStableUnderMappingCone_isStrictlyPerfect (X : Scheme.{u}) :
-    CochainComplex.IsStableUnderMappingCone (isStrictlyPerfect X) := by
+    (isStrictlyPerfect X).IsStableUnderMappingCone := by
   rw [isStrictlyPerfect_eq_inf]
   infer_instance
 

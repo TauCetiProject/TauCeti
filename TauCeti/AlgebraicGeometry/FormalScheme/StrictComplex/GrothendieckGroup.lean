@@ -107,6 +107,14 @@ theorem strictK0PowEquiv_of {n : ℕ} (hn : n ≠ 0)
     strictK0PowEquiv 𝒥 hn (.of E) = .of ⟨E.obj, (strictComplexes_pow 𝒥 hn).le _ E.property⟩ :=
   QuasiIsoK0.equivOfEq_of _ E
 
+@[simp]
+theorem strictK0PowEquiv_symm_of {n : ℕ} (hn : n ≠ 0)
+    [EssentiallySmall.{w'} (𝒥 ^ n).strictComplexes.FullSubcategory]
+    (E : 𝒥.strictComplexes.FullSubcategory) :
+    (strictK0PowEquiv 𝒥 hn).symm (.of E) =
+      .of ⟨E.obj, (strictComplexes_pow 𝒥 hn).ge _ E.property⟩ := by
+  rw [strictK0PowEquiv, QuasiIsoK0.equivOfEq_symm, QuasiIsoK0.equivOfEq_of]
+
 /-! ### Vanishing -/
 
 /-- `K₀^∅(X) = 0`: a strict complex with empty support is acyclic. -/
@@ -137,7 +145,7 @@ theorem strictK0Enlarge_of_double_self_eq_zero
       (⊥ : X.IdealSheafData).strictComplexes ((single X.Modules (.up ℤ) n).obj E) :=
     strictComplexes_bot_iff.mpr ⟨CochainComplex.bounded_single n E,
       termsIn_iff.mp (termsIn_single_iff.mpr hE)⟩
-  have hid := strictComplexes_double_of_isIso (𝒥 := ⊥) (𝟙 E) hij hE hE
+  have hid := strictComplexes_double_of_isIso (𝒥 := ⊥) (𝟙 E) hij hE
   rw [strictK0Enlarge_of, QuasiIsoK0.of_double φ hij hne _ (hsingle j) (hsingle i),
     ← QuasiIsoK0.of_double (𝟙 E) hij hne hid (hsingle j) (hsingle i),
     strictK0_of_double_eq_zero_of_isIso (𝟙 E) hij hid]
