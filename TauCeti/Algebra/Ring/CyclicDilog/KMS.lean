@@ -8,12 +8,13 @@ module
 public import TauCeti.Algebra.Ring.CyclicDilog.Basic
 public import TauCeti.Algebra.Ring.QPochhammer.CyclicHypergeom
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.RingTheory.RootsOfUnity.Lemmas
+import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 import TauCeti.RingTheory.Polynomial.Primitive
+import TauCeti.RingTheory.PowerSeries.Hensel
 import TauCeti.RingTheory.RootsOfUnity.PolynomialNorm
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -43,14 +44,17 @@ homogeneous form of `D_ζ(v / u)`.
 * For fixed `y`, this product is a polynomial in `x` on the hypersurface. A second difference
   equation, for `x ↦ ζ x`, shows that its quotient by `(1 - x) ^ n * D_ζ(x) * H(x, ζ y)` is a
   function of `x ^ n`. By the position of the zeros the quotient is a polynomial, and by the degrees
-  it is a constant. Its value is found at `x = 1`, `z = 0`.
+  it is a constant. Its value is found at `x = 1`, `z = 0`. This argument needs `y ≠ 0`; the case
+  `y = 0` follows by specialization from power series.
 
 The identity is also equivalent to an equation between polynomials in `ζ, x, y, z` with integer
 coefficients, which makes sense in every commutative ring.
 
 ## Main results
 
-* `TauCeti.kms`: the Kashaev–Mangazeev–Stroganov identity.
+* `IsPrimitiveRoot.kms`: the Kashaev–Mangazeev–Stroganov identity.
+* `IsPrimitiveRoot.prod_cyclicHypergeomNumerator`: the product of `N(x, y, ζ ^ j z)` over `j < n`,
+  at every point of the hypersurface over a domain.
 * `TauCeti.kms_iff_cleared`: the identity is equivalent to its form with denominators cleared, at
   all points with `x, y, z ≠ 0` and `x ^ n ≠ 1`, on the hypersurface or not, and for every `n`-th
   root of unity `ζ`.
@@ -110,80 +114,15 @@ open Finset
 
 variable {R : Type*} [CommRing R] {n : ℕ} {ζ x y z : R}
 
-/-- The numerator of the cyclic hypergeometric sum without its factor `1 - x`
-(`cyclicHypergeomNumerator_eq_one_sub_mul`). -/
-private def reducedNumerator (n : ℕ) (ζ x y z : R) : R :=
-  ∑ k ∈ range n, qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * x) ζ (n - 1 - k) * z ^ k
-
-private theorem map_reducedNumerator {S : Type*} [CommRing S] (f : R →+* S) (n : ℕ)
-    (ζ x y z : R) :
-    f (reducedNumerator n ζ x y z) = reducedNumerator n (f ζ) (f x) (f y) (f z) := by
-  simp [reducedNumerator, map_qPochhammer]
-
-private theorem cyclicHypergeomNumerator_eq_one_sub_mul (hζ : ζ ^ n = 1) (x y z : R) :
-    cyclicHypergeomNumerator n ζ x y z = (1 - x) * reducedNumerator n ζ x y z := by
-  rw [cyclicHypergeomNumerator_def, reducedNumerator, mul_sum]
-  refine sum_congr rfl fun k hk ↦ ?_
-  have hk' := mem_range.mp hk
-  have h : ζ ^ (k + 1) * x * ζ ^ (n - 1 - k) = x := by
-    rw [mul_right_comm, ← pow_add, show k + 1 + (n - 1 - k) = n by omega, hζ, one_mul]
-  rw [show n - k = n - 1 - k + 1 by omega, qPochhammer_succ, h]
-  ring
-
-/-- **The difference equation in `x`.** On the hypersurface,
-`z (x - y) G(ζ x, y, z) = (x - y z) N(x, y, z)` for the reduced numerator `G` and the numerator
-`N` of the cyclic hypergeometric sum. -/
-private theorem mul_reducedNumerator_mul_left [IsDomain R] (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
-    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
-    z * (x - y) * reducedNumerator n ζ (ζ * x) y z =
-      (x - y * z) * cyclicHypergeomNumerator n ζ x y z := by
-  have hper (a : R) : qPochhammer (ζ * a) ζ n = 1 - a ^ n := by
-    rw [hζ.qPochhammer_eq_one_sub_pow hn, mul_pow, hζ.pow_eq_one, one_mul]
-  -- `b k` are the terms of `G(ζ x, y, z)`, and `c k` those of `N(x, y, z)`, extended to `k = n`.
-  set b : ℕ → R := fun k ↦
-    qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * (ζ * x)) ζ (n - 1 - k) * z ^ k with hb
-  set c : ℕ → R := fun k ↦
-    qPochhammer (ζ * y) ζ k * qPochhammer (ζ ^ (k + 1) * x) ζ (n - k) * z ^ k with hc
-  have h1 : cyclicHypergeomNumerator n ζ x y z = ∑ k ∈ range n, (1 - ζ ^ (k + 1) * x) * b k := by
-    rw [cyclicHypergeomNumerator_def]
-    refine sum_congr rfl fun k hk ↦ ?_
-    have hk' := mem_range.mp hk
-    simp only [hb]
-    rw [show n - k = n - 1 - k + 1 by omega, qPochhammer_succ',
-      show ζ ^ (k + 1) * x * ζ = ζ ^ (k + 1) * (ζ * x) by ring]
-    ring
-  have h2 : cyclicHypergeomNumerator n ζ x y z =
-      z * ∑ k ∈ range n, (1 - ζ ^ (k + 1) * y) * b k := by
-    have hends : c 0 = c n := by simp [hc, hper, hrel]
-    have h := (sum_range_succ c n).symm.trans (sum_range_succ' c n)
-    rw [hends] at h
-    rw [cyclicHypergeomNumerator_def, add_right_cancel h, mul_sum]
-    refine sum_congr rfl fun k _ ↦ ?_
-    simp only [hb, hc]
-    rw [qPochhammer_succ, show n - (k + 1) = n - 1 - k by omega,
-      show ζ ^ (k + 1 + 1) * x = ζ ^ (k + 1) * (ζ * x) by ring]
-    ring
-  have hsplit (a : R) : ∑ k ∈ range n, (1 - ζ ^ (k + 1) * a) * b k =
-      reducedNumerator n ζ (ζ * x) y z - a * ∑ k ∈ range n, ζ ^ (k + 1) * b k := by
-    rw [reducedNumerator, mul_sum, ← sum_sub_distrib]
-    exact sum_congr rfl fun k _ ↦ by simp only [hb]; ring
-  rw [hsplit] at h1 h2
-  linear_combination y * z * h1 - x * h2
-
 /-- Along a sequence with `(1 - ζ ^ j z) f_j = (x - ζ ^ (j + 1) y z) f_(j + 1)`, the product of
 `f_j` over a period is `f_0 ^ n`, up to explicit factors. -/
 private theorem pow_mul_cyclicDilogHomogenized_eq (hζ : ζ ^ n = 1) {f : ℕ → R}
     (hf : ∀ j, (1 - ζ ^ j * z) * f j = (x - ζ ^ (j + 1) * (y * z)) * f (j + 1)) :
     f 0 ^ n * cyclicDilogHomogenized n ζ z ζ =
       ζ ^ (n * (n - 1) / 2) * (∏ j ∈ range n, f j) * cyclicDilogHomogenized n ζ (y * z) x := by
-  have h (j : ℕ) : f 0 * ∏ i ∈ range j, (1 - ζ ^ i * z) =
-      f j * ∏ i ∈ range j, (x - ζ ^ (i + 1) * (y * z)) := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [prod_range_succ, prod_range_succ]
-      linear_combination (1 - ζ ^ j * z) * ih +
-        (∏ i ∈ range j, (x - ζ ^ (i + 1) * (y * z))) * hf j
+  have h (j : ℕ) : (∏ i ∈ range j, (x - ζ ^ (i + 1) * (y * z))) * f j =
+      (∏ i ∈ range j, (1 - ζ ^ i * z)) * f 0 := by
+    simpa only [zero_add] using prod_range_mul_eq_prod_range_mul (fun j ↦ (hf j).symm) 0 j
   -- The factor `i` occurs for `i < j < n`, that is, `n - 1 - i` times.
   have hcount (g : ℕ → R) :
       ∏ j ∈ range n, ∏ i ∈ range j, g i = ∏ k ∈ range n, g (n - 1 - k) ^ k := by
@@ -196,31 +135,20 @@ private theorem pow_mul_cyclicDilogHomogenized_eq (hζ : ζ ^ n = 1) {f : ℕ �
     omega
   have hprod := prod_congr (rfl : range n = range n) fun j _ ↦ h j
   rw [prod_mul_distrib, prod_mul_distrib, prod_const, card_range, hcount, hcount] at hprod
-  have hz : cyclicDilogHomogenized n ζ z ζ =
-      ζ ^ (n * (n - 1) / 2) * (∏ k ∈ range n, (-ζ ^ k) ^ k) *
-        ∏ k ∈ range n, (1 - ζ ^ (n - 1 - k) * z) ^ k := by
-    rw [cyclicDilogHomogenized_eq_prod, ← sum_range_id, ← prod_pow_eq_pow_sum,
-      ← prod_mul_distrib, ← prod_mul_distrib]
-    refine prod_congr rfl fun k hk ↦ ?_
-    have hk' := mem_range.mp hk
-    have hk1 : ζ ^ k * ζ ^ (n - 1 - k) * ζ = 1 := by
-      rw [← pow_add, ← pow_succ, show k + (n - 1 - k) + 1 = n by omega, hζ]
-    rw [← mul_pow, ← mul_pow]
-    congr 1
-    linear_combination -z * hk1
-  have hyz : cyclicDilogHomogenized n ζ (y * z) x =
-      (∏ k ∈ range n, (-ζ ^ k) ^ k) *
-        ∏ k ∈ range n, (x - ζ ^ (n - 1 - k + 1) * (y * z)) ^ k := by
-    rw [cyclicDilogHomogenized_eq_prod, ← prod_mul_distrib]
-    refine prod_congr rfl fun k hk ↦ ?_
-    have hk' := mem_range.mp hk
-    have hk1 : ζ ^ k * ζ ^ (n - 1 - k + 1) = 1 := by
-      rw [← pow_add, show k + (n - 1 - k + 1) = n by omega, hζ]
-    rw [← mul_pow]
-    congr 1
-    linear_combination -(y * z) * hk1
-  rw [hz, hyz]
-  linear_combination ζ ^ (n * (n - 1) / 2) * (∏ k ∈ range n, (-ζ ^ k) ^ k) * hprod
+  have hsub {k : ℕ} (hk : k ∈ range n) : n - k = n - 1 - k + 1 := by
+    have := mem_range.mp hk
+    omega
+  have hz : ∏ k ∈ range n, (ζ - ζ ^ (n - k) * z) ^ k =
+      ζ ^ (n * (n - 1) / 2) * ∏ k ∈ range n, (1 - ζ ^ (n - 1 - k) * z) ^ k := by
+    rw [← sum_range_id, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
+    exact prod_congr rfl fun k hk ↦ by rw [hsub hk, ← mul_pow]; ring
+  have hyz : ∏ k ∈ range n, (x - ζ ^ (n - k) * (y * z)) ^ k =
+      ∏ k ∈ range n, (x - ζ ^ (n - 1 - k + 1) * (y * z)) ^ k :=
+    prod_congr rfl fun k hk ↦ by rw [hsub hk]
+  rw [cyclicDilogHomogenized_eq_mul_prod_sub_pow_mul hζ,
+    cyclicDilogHomogenized_eq_mul_prod_sub_pow_mul hζ, hz, hyz]
+  linear_combination -(-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6) *
+    ζ ^ (n * (n - 1) / 2) * hprod
 
 end Shift
 
@@ -286,72 +214,19 @@ private theorem exists_eval_normPolynomial_ne_zero (hζ : IsPrimitiveRoot ζ n) 
         (by rwa [mul_pow, hζ.pow_eq_one, one_mul]))
 
 /-- The difference equation of `normPolynomial` under `x ↦ ζ x`. -/
-private theorem mul_eval_normPolynomial_mul (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (x y : K) :
+private theorem mul_eval_normPolynomial_mul (hζ : IsPrimitiveRoot ζ n) (x y : K) :
     (1 - x ^ n) * (x - y) ^ n * (normPolynomial n ζ y).eval (ζ * x) =
       ζ ^ (n * (n - 1) / 2) * ((1 - x) ^ n * (x ^ n - y ^ n)) *
         (normPolynomial n ζ y).eval x := by
-  have h1 := pow_sub_pow_mul_cyclicDilogHomogenized_mul hζ hn 1 x
-  have h2 := pow_sub_pow_mul_cyclicDilogHomogenized_mul hζ hn x y
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  have h1 := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 x
+  have h2 := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn x y
   rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow] at h1
   rw [eval_normPolynomial, eval_normPolynomial, cyclicDilogHomogenized_mul_mul]
   linear_combination
     ζ ^ (n * (n - 1) / 2) * (x - y) ^ n * cyclicDilogHomogenized n ζ x y * h1 -
       ζ ^ (n * (n - 1) / 2) * (1 - x) ^ n * cyclicDilog n ζ x * h2
-
-/-- The difference equation under `x ↦ ζ x` of the product of the reduced numerators at
-`(x, y, ζ ^ j z)`. The factor `ζ ^ (n (n - 1) / 2)` is its own inverse, so this is the equation
-`mul_eval_normPolynomial_mul`. -/
-private theorem mul_prod_reducedNumerator_mul_left (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
-    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
-    ζ ^ (n * (n - 1) / 2) * ((1 - x ^ n) * (x - y) ^ n) *
-        ∏ j ∈ range n, reducedNumerator n ζ (ζ * x) y (ζ ^ j * z) =
-      (1 - x) ^ n * (x ^ n - y ^ n) * ∏ j ∈ range n, reducedNumerator n ζ x y (ζ ^ j * z) := by
-  have h := prod_congr (rfl : range n = range n) fun j _ ↦
-    mul_reducedNumerator_mul_left (x := x) (y := y) (z := ζ ^ j * z) hζ hn 
-    (by rw [pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, hrel])
-  have hprod : ∏ j ∈ range n, (x - y * (ζ ^ j * z)) = x ^ n - (y * z) ^ n := by
-    rw [← hζ.prod_sub_pow_mul hn]
-    exact prod_congr rfl fun j _ ↦ by ring
-  simp only [cyclicHypergeomNumerator_eq_one_sub_mul hζ.pow_eq_one, prod_mul_distrib, prod_const,
-    card_range, hprod] at h
-  rw [prod_pow_eq_pow_sum, sum_range_id] at h
-  set A := ∏ j ∈ range n, reducedNumerator n ζ (ζ * x) y (ζ ^ j * z)
-  set B := ∏ j ∈ range n, reducedNumerator n ζ x y (ζ ^ j * z)
-  linear_combination (1 - y ^ n) * h - ζ ^ (n * (n - 1) / 2) * (x - y) ^ n * A * hrel -
-    y ^ n * (1 - x) ^ n * B * hrel
-
-/-- The total degree of the reduced numerator, as a polynomial in `x` and `z`, is less than `n`. -/
-private theorem degree_coeff_reducedNumerator_add_le (n : ℕ) (ζ y : K) (k : ℕ) :
-    ((reducedNumerator n (C (C ζ)) (C X) (C (C y)) (X : K[X][X])).coeff k).degree + k ≤
-      (n - 1 : ℕ) := by
-  -- The coefficient of `z ^ i` is a product of `n - 1 - i` linear polynomials in `x`.
-  let q (i : ℕ) : K[X] :=
-    qPochhammer (C ζ * C y) (C ζ) i * qPochhammer (C ζ ^ (i + 1) * X) (C ζ) (n - 1 - i)
-  have hq (i : ℕ) : (q i).natDegree ≤ n - 1 - i := by
-    have h1 : (qPochhammer (C ζ * C y) (C ζ) i).natDegree = 0 := by
-      rw [← C_mul, ← map_qPochhammer (C : K →+* K[X]), natDegree_C]
-    refine natDegree_mul_le.trans ?_
-    rw [h1, zero_add, ← C_pow]
-    exact natDegree_qPochhammer_le _ _ _
-  have hsum : reducedNumerator n (C (C ζ)) (C X) (C (C y)) (X : K[X][X]) =
-      ∑ i ∈ range n, C (q i) * X ^ i := by
-    simp [reducedNumerator, q, map_qPochhammer (C : K[X] →+* K[X][X])]
-  rw [hsum, finsetSum_coeff]
-  simp only [coeff_C_mul_X_pow, sum_ite_eq, mem_range]
-  split_ifs with hk
-  · calc (q k).degree + k ≤ (n - 1 - k : ℕ) + (k : WithBot ℕ) := by
-          gcongr
-          exact degree_le_of_natDegree_le (hq k)
-      _ = (n - 1 : ℕ) := by exact_mod_cast (by omega : n - 1 - k + k = n - 1)
-  · simp
-
-/-- At `x = 1` and `z = 0` the reduced numerator is `n`. -/
-private theorem reducedNumerator_one_zero (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (y : K) :
-    reducedNumerator n ζ 1 y 0 = n := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [reducedNumerator, sum_range_succ',
-    sum_eq_zero fun k _ ↦ by rw [zero_pow k.succ_ne_zero, mul_zero]]
-  simp [qPochhammer_self, hζ.prod_one_sub_pow_eq_order]
 
 /-- Over an algebraically closed field, at the points of the hypersurface with `y ≠ 0` and
 `y ^ n ≠ 1`, `D_ζ(1) * D_ζ(ζ y)` times the product of the reduced numerators at `(x, y, ζ ^ j z)`
@@ -359,7 +234,7 @@ over `j < n` is `n ^ n * D_ζ(x) * H(x, ζ y)`. -/
 private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPrimitiveRoot ζ n)
     (hy : y ≠ 0) (hyn : y ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
-        ∏ j ∈ range n, reducedNumerator n ζ x y (ζ ^ j * z) =
+        ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z) =
       (n : K) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
   have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hyn (by rw [h, pow_zero])
   have hY : 1 - y ^ n ≠ 0 := sub_ne_zero.mpr hyn.symm
@@ -367,14 +242,14 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
   have hwx (x z : K) : z ^ n = w.eval x ↔ (1 - y ^ n) * z ^ n = 1 - x ^ n := by
     simp [hw, eq_inv_mul_iff_mul_eq₀ hY]
   -- On the hypersurface the product is a polynomial `P` in `x`.
-  obtain ⟨P, hdeg, hP⟩ := exists_natDegree_le_forall_eval_eq_prod_evalEval hζ
-    (degree_coeff_reducedNumerator_add_le n ζ y) (w := w)
+  obtain ⟨P, hdeg, hP⟩ := hζ.exists_natDegree_le_forall_eval_eq_prod_evalEval
+    (degree_coeff_cyclicHypergeomReducedNumerator_add_le n ζ y) (w := w)
     (by rw [hw]; compute_degree)
   replace hP {x z : K} (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
-      P.eval x = ∏ j ∈ range n, reducedNumerator n ζ x y (ζ ^ j * z) := by
+      P.eval x = ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z) := by
     rw [hP x z ((hwx x z).mpr h)]
     refine prod_congr rfl fun j _ ↦ ?_
-    rw [← coe_evalEvalRingHom, map_reducedNumerator]
+    rw [← coe_evalEvalRingHom, map_cyclicHypergeomReducedNumerator]
     simp
   -- The quotient of `P` by `normPolynomial n ζ y` is invariant under `x ↦ ζ x`.
   have hζT : ζ ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) / 2) = 1 := by
@@ -388,11 +263,11 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
     refine mul_left_cancel₀ hA (Polynomial.funext fun x ↦ ?_)
     obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (w.eval x) hn
     have hz' := (hwx x z).mp hz
-    have hPx := mul_prod_reducedNumerator_mul_left hζ hn hz'
+    have hPx := hζ.mul_prod_cyclicHypergeomReducedNumerator_mul_left hz'
     rw [← hP hz', ← hP (by rw [mul_pow, hζ.pow_eq_one, one_mul, hz'])] at hPx
     simp only [eval_mul, eval_sub, eval_pow, eval_one, eval_X, eval_C, eval_comp]
     linear_combination ζ ^ (n * (n - 1) / 2) * (normPolynomial n ζ y).eval x * hPx -
-      P.eval x * mul_eval_normPolynomial_mul hζ hn x y -
+      P.eval x * mul_eval_normPolynomial_mul hζ x y -
       (1 - x ^ n) * (x - y) ^ n * P.eval (ζ * x) * (normPolynomial n ζ y).eval x * hζT
   -- Hence it is a polynomial, and a constant by the degrees.
   have hζ0 := hζ.ne_zero hn.ne'
@@ -405,37 +280,101 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
     (by rwa [natDegree_normPolynomial n hζ0])
   -- The point `x = 1`, `z = 0` determines the constant.
   have hc1 := hP (x := 1) (z := 0) (by simp [hn.ne'])
-  simp only [mul_zero, reducedNumerator_one_zero hζ hn, prod_const, card_range] at hc1
+  simp only [mul_zero, hζ.cyclicHypergeomReducedNumerator_one_zero, prod_const, card_range] at hc1
   rw [← hP hrel, ← hc1, hc]
   simp only [eval_mul, eval_C, eval_normPolynomial, cyclicDilogHomogenized_one_left]
   ring
 
-/-- **The norm of the cyclic hypergeometric sum.** On the hypersurface
-`(1 - y ^ n) z ^ n = 1 - x ^ n`, the product over the `n`-th roots of unity `ζ ^ j` of the
-numerators `N(x, y, ζ ^ j z)` is
-`n ^ n * (1 - x) ^ n * D_ζ(x) * H(x, ζ y) / (D_ζ(1) * D_ζ(ζ y))`. -/
-private theorem prod_cyclicHypergeomNumerator (hζ : IsPrimitiveRoot ζ n) (hy : y ≠ 0)
+end Norm
+
+section Domain
+
+open Finset
+
+variable {R : Type*} [CommRing R] [IsDomain R] {ζ x y z : R}
+
+/-- `prod_reducedNumerator_of_isAlgClosed` over a domain, by descent from an algebraic closure of
+its field of fractions. -/
+private theorem prod_reducedNumerator_of_ne_zero (hζ : IsPrimitiveRoot ζ n) (hy : y ≠ 0)
     (hyn : y ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
+        ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z) =
+      (n : R) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
+  let φ := (algebraMap (FractionRing R) (AlgebraicClosure (FractionRing R))).comp
+    (algebraMap R (FractionRing R))
+  have hφ : Function.Injective φ :=
+    (algebraMap (FractionRing R) _).injective.comp (IsFractionRing.injective R _)
+  refine hφ ?_
+  simpa using prod_reducedNumerator_of_isAlgClosed (hζ.map_of_injective hφ)
+    ((map_ne_zero_iff φ hφ).mpr hy) (x := φ x) (y := φ y) (z := φ z)
+    (by rw [← map_pow]; exact (map_ne_one_iff φ hφ).mpr hyn) (by simpa using congrArg φ hrel)
+
+open PowerSeries in
+/-- The case `y = 0`. The point `(x, 0, z)` of the hypersurface is the value at `t = 0` of the point
+`(x, t, z s(t))` over `K⟦t⟧`, where `s(t) ^ n = (1 - t ^ n)⁻¹`. -/
+private theorem prod_reducedNumerator_zero {K : Type*} [Field K] {ζ x z : K}
+    (hζ : IsPrimitiveRoot ζ n) (hrel : z ^ n = 1 - x ^ n) :
+    cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * 0) *
+        ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x 0 (ζ ^ j * z) =
+      (n : K) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * 0)) := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hrel
+  have : NeZero n := ⟨hn.ne'⟩
+  have hu : constantCoeff (1 - X ^ n : K⟦X⟧) = 1 := by simp [hn.ne']
+  obtain ⟨s, hs, hs0⟩ := exists_pow_eq_of_constantCoeff_eq_pow hζ.neZero'.ne one_ne_zero
+    (u := (1 - X ^ n : K⟦X⟧)⁻¹) (by simp [hn.ne'])
+  have hXn : (X : K⟦X⟧) ^ n ≠ 1 := fun h ↦ by simp [h] at hu
+  have h := prod_reducedNumerator_of_ne_zero (hζ.map_of_injective (C_injective (R := K)))
+    X_ne_zero hXn (x := C x) (z := C z * s) (by
+      rw [mul_pow, hs, mul_left_comm, PowerSeries.mul_inv_cancel _ (by simp [hu]), mul_one,
+        ← map_pow, hrel, map_sub, map_one, map_pow])
+  simpa [hs0] using congrArg constantCoeff h
+
+/-- **The norm of the cyclic hypergeometric sum.** Let `ζ` be a primitive `n`-th root of unity in a
+domain. On the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n`, the product over `j < n` of the
+numerators `N(x, y, ζ ^ j z)`, times `D_ζ(1) * D_ζ(ζ y)`, is
+`n ^ n * (1 - x) ^ n * D_ζ(x) * H(x, ζ y)`, where `H(u, v) = ∏ k < n, (u - ζ ^ k * v) ^ k` is the
+homogeneous form of `D_ζ`. Where `y ^ n = 1`, both sides are zero for `0 < n`. -/
+theorem _root_.IsPrimitiveRoot.prod_cyclicHypergeomNumerator (hζ : IsPrimitiveRoot ζ n)
+    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
         ∏ j ∈ range n, cyclicHypergeomNumerator n ζ x y (ζ ^ j * z) =
-      (n : K) ^ n * (1 - x) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
-  let φ := algebraMap K (AlgebraicClosure K)
-  have hφ : Function.Injective φ := φ.injective
-  have h := prod_reducedNumerator_of_isAlgClosed (hζ.map_of_injective hφ)
-    ((map_ne_zero φ).mpr hy) (x := φ x) (y := φ y) (z := φ z)
-    (by rw [← map_pow]; exact (map_ne_one_iff φ hφ).mpr hyn)
-    (by simpa using congrArg φ hrel)
-  have h' : cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
-        ∏ j ∈ range n, reducedNumerator n ζ x y (ζ ^ j * z) =
-      (n : K) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
-    refine hφ ?_
-    simpa only [map_mul, map_prod, map_pow, map_natCast, map_cyclicDilog, map_one,
-      map_cyclicDilogHomogenized, map_reducedNumerator] using h
+      (n : R) ^ n * (1 - x) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  by_cases hyn : y ^ n = 1
+  · have hxn : x ^ n = 1 := by
+      rw [hyn, sub_self, zero_mul] at hrel
+      exact (sub_eq_zero.mp hrel.symm).symm
+    -- By quasi-periodicity `D_ζ(a) * (1 - a) ^ n = 0` where `a ^ n = 1`.
+    have hD {a : R} (ha : a ^ n = 1) : cyclicDilog n ζ a * (1 - a) ^ n = 0 := by
+      simpa [ha] using (hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 a).symm
+    have hζyn : (ζ * y) ^ n = 1 := by rw [mul_pow, hζ.pow_eq_one, hyn, one_mul]
+    have hleft : cyclicDilog n ζ (ζ * y) *
+        ∏ j ∈ range n, cyclicHypergeomNumerator n ζ x y (ζ ^ j * z) = 0 := by
+      rcases mul_eq_zero.mp (hD hζyn) with h | h
+      · rw [h, zero_mul]
+      have h1 : ζ * y = 1 := (sub_eq_zero.mp (pow_eq_zero_iff hn.ne' |>.mp h)).symm
+      refine mul_eq_zero_of_right _ (prod_eq_zero (mem_range.mpr hn) ?_)
+      obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+      simp [cyclicHypergeomNumerator_def, sum_range_succ', h1,
+        hζ.qPochhammer_eq_one_sub_pow hn, mul_pow, hζ.pow_eq_one, hxn]
+    linear_combination cyclicDilog n ζ 1 * hleft -
+      (n : R) ^ n * cyclicDilogHomogenized n ζ x (ζ * y) * hD hxn
+  have h : cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y) *
+        ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z) =
+      (n : R) ^ n * (cyclicDilog n ζ x * cyclicDilogHomogenized n ζ x (ζ * y)) := by
+    rcases eq_or_ne y 0 with rfl | hy
+    · have hφ := IsFractionRing.injective R (FractionRing R)
+      refine hφ ?_
+      simpa using prod_reducedNumerator_zero (hζ.map_of_injective hφ)
+        (x := algebraMap R _ x) (z := algebraMap R _ z)
+        (by simpa [hn.ne'] using congrArg (algebraMap R (FractionRing R)) hrel)
+    · exact prod_reducedNumerator_of_ne_zero hζ hy hyn hrel
   simp only [cyclicHypergeomNumerator_eq_one_sub_mul hζ.pow_eq_one, prod_mul_distrib, prod_const,
     card_range]
-  linear_combination (1 - x) ^ n * h'
+  linear_combination (1 - x) ^ n * h
 
-end Norm
+end Domain
 
 /-- **The Kashaev–Mangazeev–Stroganov identity.** Let `ζ` be a primitive `n`-th root of unity in a
 field. At every point `(x, y, z)` of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with
@@ -446,16 +385,13 @@ At these points `z ≠ 0`. If moreover `x ^ n ≠ y ^ n`, then `z ^ n ≠ 1`, th
 `f(x, y | z) ^ n` are nonzero, and the identity determines `f(x, y | z) ^ n`; if `x ^ n = y ^ n`,
 both sides may vanish. The field may have positive characteristic; that `n` is invertible in it
 follows from the existence of `ζ`. -/
-theorem kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0) (hxn : x ^ n ≠ 1)
-    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+theorem _root_.IsPrimitiveRoot.kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0)
+    (hxn : x ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
     cyclicHypergeom n ζ x y z ^ n * cyclicDilog n ζ x⁻¹ * cyclicDilog n ζ (ζ * y) *
         cyclicDilog n ζ (ζ / z) =
       (ζ * y) ^ (n * (n - 1) / 2) * cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y / x) *
         cyclicDilog n ζ (x / (y * z)) := by
   have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hxn (by rw [h, pow_zero])
-  have hyn : y ^ n ≠ 1 := fun h ↦ hxn (by
-    rw [h, sub_self, zero_mul] at hrel
-    exact (sub_eq_zero.mp hrel.symm).symm)
   rw [kms_iff_cleared hζ.pow_eq_one hx hy (ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel) hxn]
   -- The product over the orbit of `z` in terms of its first factor.
   have hN (w : K) := cyclicHypergeomNumerator_eq_mul_cyclicHypergeom (n := n) (x := x)
@@ -463,12 +399,12 @@ theorem kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0) (hxn : x 
       (by rwa [mul_pow, hζ.pow_eq_one, one_mul]) k) y w
   have horbit := pow_mul_cyclicDilogHomogenized_eq (x := x) (y := y) (z := z) hζ.pow_eq_one
     (f := fun j ↦ cyclicHypergeomNumerator n ζ x y (ζ ^ j * z)) fun j ↦ by
-      have h := cyclicHypergeom_shift hζ hxn (z := ζ ^ j * z) (y := y) 
+      have h := cyclicHypergeom_shift hζ hxn (z := ζ ^ j * z) (y := y)
         (by rw [pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, hrel])
       rw [← mul_assoc ζ, ← pow_succ'] at h
       simp only [hN]
       linear_combination qPochhammer (ζ * x) ζ n * h
-  have hnorm := prod_cyclicHypergeomNumerator hζ hy hyn hrel
+  have hnorm := hζ.prod_cyclicHypergeomNumerator hrel
   -- The inversion law and the value at one eliminate `D_ζ(x) * H(x, 1)`.
   have hinv := cyclicDilog_mul_prod_sub_pow_pow hζ.pow_eq_one x
   have hsq := cyclicDilog_one_sq hζ

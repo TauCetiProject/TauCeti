@@ -51,8 +51,12 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
 
 * `TauCeti.cyclicDilogHomogenized_eq_pow_mul_cyclicDilog`: over a field and for `u ≠ 0`, the
   homogeneous form is `u ^ (n (n - 1) / 2) * D_ζ(v / u)`.
-* `TauCeti.pow_sub_pow_mul_cyclicDilogHomogenized_mul`: for a primitive `n`-th root `ζ`, the
-  homogeneous form `H` satisfies `(u ^ n - v ^ n) * H(u, ζ * v) = H(u, v) * (u - v) ^ n`.
+* `TauCeti.cyclicDilogHomogenized_eq_mul_prod_sub_pow_mul`: when `ζ ^ n = 1`, exchanging the two
+  terms of each factor writes the homogeneous form as a sign and a power of `ζ` times
+  `∏ k ∈ Finset.range n, (v - ζ ^ (n - k) * u) ^ k`.
+* `IsPrimitiveRoot.pow_sub_pow_mul_cyclicDilogHomogenized_mul`: for a primitive `n`-th root of
+  unity `ζ` in a domain and `0 < n`, the homogeneous form `H` satisfies
+  `(u ^ n - v ^ n) * H(u, ζ * v) = H(u, v) * (u - v) ^ n`.
 * `TauCeti.cyclicDilogHomogenized_ne_zero`, `TauCeti.cyclicDilog_ne_zero`: when `ζ ^ n = 1` in a
   ring without zero divisors, `H(u, v) ≠ 0` for `u ^ n ≠ v ^ n`, and `D_ζ(x) ≠ 0` for `x ^ n ≠ 1`.
 * `TauCeti.cyclicDilog_quasiPeriodicity`: for a primitive `n`-th root `ζ` and every `s`,
@@ -243,19 +247,35 @@ theorem cyclicDilog_ne_zero [NoZeroDivisors R] {x : R} (hζ : ζ ^ n = 1) (hx : 
   rw [← cyclicDilogHomogenized_one_left]
   exact cyclicDilogHomogenized_ne_zero hζ (by rwa [one_pow, ne_comm])
 
-/-- **Quasi-periodicity of the homogeneous form.** For a primitive `n`-th root of unity `ζ` in a
-domain, `(u ^ n - v ^ n) * H(u, ζ v) = H(u, v) * (u - v) ^ n` for the homogeneous form
+/-- **Exchanging the terms of each factor of the homogeneous form.** If `ζ ^ n = 1`, then
+`∏ k < n, (u - ζ ^ k * v) ^ k` is `∏ k < n, (v - ζ ^ (n - k) * u) ^ k` up to the factor
+`(-1) ^ (n (n - 1) / 2) * ζ ^ (n (n - 1) (2 n - 1) / 6)`, since
+`u - ζ ^ k * v = -ζ ^ k * (v - ζ ^ (n - k) * u)`. -/
+theorem cyclicDilogHomogenized_eq_mul_prod_sub_pow_mul (hζ : ζ ^ n = 1) (u v : R) :
+    cyclicDilogHomogenized n ζ u v =
+      (-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6) *
+        ∏ k ∈ range n, (v - ζ ^ (n - k) * u) ^ k := by
+  rw [cyclicDilogHomogenized_eq_prod, ← sum_range_id, ← sum_range_id_sq, ← prod_pow_eq_pow_sum,
+    ← prod_pow_eq_pow_sum, ← prod_mul_distrib, ← prod_mul_distrib]
+  refine prod_congr rfl fun k hk ↦ ?_
+  have hk' : ζ ^ k * ζ ^ (n - k) = 1 := by
+    rw [← pow_add, Nat.add_sub_cancel' (mem_range.mp hk).le, hζ]
+  rw [sq, pow_mul, ← mul_pow, ← mul_pow]
+  congr 1
+  linear_combination -u * hk'
+
+/-- **Quasi-periodicity of the homogeneous form.** For `0 < n` and a primitive `n`-th root of unity
+`ζ` in a domain, `(u ^ n - v ^ n) * H(u, ζ v) = H(u, v) * (u - v) ^ n` for the homogeneous form
 `H(u, v) = ∏ k < n, (u - ζ ^ k * v) ^ k` of the cyclic dilogarithm. -/
-theorem pow_sub_pow_mul_cyclicDilogHomogenized_mul [IsDomain R] (hζ : IsPrimitiveRoot ζ n)
-    (hn : 0 < n) (u v : R) :
+theorem _root_.IsPrimitiveRoot.pow_sub_pow_mul_cyclicDilogHomogenized_mul [IsDomain R]
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (u v : R) :
     (u ^ n - v ^ n) * cyclicDilogHomogenized n ζ u (ζ * v) =
       cyclicDilogHomogenized n ζ u v * (u - v) ^ n := by
   -- Shifting the index by one in `∏ k < n + 1, (u - ζ ^ k * v) ^ k` raises each exponent by one.
   have h := prod_range_succ (fun k ↦ (u - ζ ^ k * v) ^ k) n
   have hshift : ∏ k ∈ range n, (u - ζ ^ (k + 1) * v) = u ^ n - v ^ n := by
-    rw [← hζ.prod_sub_pow_mul hn]
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [prod_range_succ, prod_range_succ' (fun k ↦ u - ζ ^ k * v), hζ.pow_eq_one, pow_zero]
+    simpa only [pow_succ, mul_assoc, mul_pow, hζ.pow_eq_one, one_mul] using
+      hζ.prod_sub_pow_mul hn u (ζ * v)
   simp only [prod_range_succ', pow_zero, mul_one, hζ.pow_eq_one, one_mul, pow_succ (u - _),
     prod_mul_distrib, hshift] at h
   rw [cyclicDilogHomogenized_eq_prod, cyclicDilogHomogenized_eq_prod, ← h, mul_comm]
@@ -271,7 +291,7 @@ theorem cyclicDilog_quasiPeriodicity [IsDomain R] (hζ : IsPrimitiveRoot ζ n) (
   induction s with
   | zero => simp
   | succ s ih =>
-    have h := pow_sub_pow_mul_cyclicDilogHomogenized_mul hζ hn 1 (ζ ^ s * x)
+    have h := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 (ζ ^ s * x)
     rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow,
       pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, ← mul_assoc, ← pow_succ'] at h
     calc (1 - x ^ n) ^ (s + 1) * cyclicDilog n ζ (ζ ^ (s + 1) * x)

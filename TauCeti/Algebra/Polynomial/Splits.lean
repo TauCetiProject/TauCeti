@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Degree.Comp
 import TauCeti.Data.Fintype.Fiber
 
 /-!
@@ -157,12 +158,10 @@ theorem Splits.dvd_of_comp_mul_eq_comp_mul {p q r : K[X]} (hq : q.Splits)
     induction s with
     | zero => simp [mul_comm]
     | succ s ih =>
-      have hne : q.comp (r.comp^[s] X) ≠ 0 := fun h0 ↦ by
-        rcases comp_eq_zero_iff.1 h0 with h0 | ⟨-, h0⟩
-        · exact hq0 h0
-        · have hdeg := congrArg natDegree h0
-          rw [natDegree_iterate_comp, natDegree_X, mul_one, natDegree_C] at hdeg
-          exact pow_ne_zero s hr hdeg
+      have hdeg : 0 < (r.comp^[s] X).natDegree := by
+        simpa [natDegree_iterate_comp] using pow_pos (Nat.pos_of_ne_zero hr) s
+      have hne : q.comp (r.comp^[s] X) ≠ 0 := fun h0 ↦
+        hq0 (comp_left_injective hdeg (h0.trans zero_comp.symm))
       have hs := congrArg (fun f : K[X] ↦ f.comp (r.comp^[s] X)) h
       simp only [mul_comp, comp_assoc, ← Function.iterate_succ_apply' r.comp] at hs
       refine mul_left_cancel₀ hne ?_

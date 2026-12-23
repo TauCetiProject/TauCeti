@@ -14,7 +14,7 @@ import Mathlib.Tactic.LinearCombination
 # The Kashaev–Mangazeev–Stroganov identity at orders one and two
 
 At order one both sides are `1`. At order two the root of unity is `-1`, and two points check the
-exponents, shifts and sign in `TauCeti.kms`: the point `(1/2, 1/3, 3 √6 / 8)`, and the point
+exponents, shifts and sign in `IsPrimitiveRoot.kms`: the point `(1/2, 1/3, 3 √6 / 8)`, and the point
 `(2, 2, -1)`, at which `x ^ n = y ^ n` and `z ^ n = 1`.
 -/
 
@@ -35,7 +35,7 @@ example :
       -2 / 9 - 4 * √6 / 27 := by
   have h6 : √6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
   have h0 : √6 ≠ 0 := by positivity
-  rw [kms (IsPrimitiveRoot.neg_one 0 (by norm_num)) (by norm_num) (by norm_num) (by norm_num)
+  rw [(IsPrimitiveRoot.neg_one 0 (by norm_num)).kms (by norm_num) (by norm_num) (by norm_num)
     (by linear_combination 1 / 8 * h6)]
   simp only [cyclicDilog_eq_prod, Finset.prod_range_succ, Finset.prod_range_zero]
   field_simp
@@ -45,7 +45,7 @@ example :
 example :
     cyclicHypergeom 2 (-1) (2 : ℚ) 2 (-1) ^ 2 * cyclicDilog 2 (-1) (2 : ℚ)⁻¹ *
         cyclicDilog 2 (-1) (-1 * 2 : ℚ) * cyclicDilog 2 (-1) (-1 / -1 : ℚ) = 0 := by
-  rw [kms (IsPrimitiveRoot.neg_one 0 (by norm_num)) (by norm_num) (by norm_num) (by norm_num)
+  rw [(IsPrimitiveRoot.neg_one 0 (by norm_num)).kms (by norm_num) (by norm_num) (by norm_num)
     (by norm_num)]
   norm_num [cyclicDilog_eq_prod, Finset.prod_range_succ]
 
