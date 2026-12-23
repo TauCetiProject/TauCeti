@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import TauCeti.MeasureTheory.PiSystem
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.MeasureTheory.PiSystem
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
@@ -31,6 +32,7 @@ on finite plane trees.
   including the discrete one.
 * `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
   `{T | T.truncate h = t}` is clopen.
+* `TauCeti.LocallyFiniteTree.isClopen_singleton_toLocallyFinite`: finite trees are isolated points.
 * `TauCeti.LocallyFiniteTree.isLocallyConstant_generationSize`: the size of a fixed generation is
   locally constant, hence measurable (`TauCeti.LocallyFiniteTree.measurable_generationSize`), and
   the finite trees form a measurable set
@@ -99,6 +101,16 @@ theorem isClopen_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
     IsClopen {T : LocallyFiniteTree | T.truncate h = t} :=
   (isLocallyConstant_truncate h).isClopen_fiber t
 
+/-- The singleton of a finite plane tree is clopen for the local topology: finite trees are isolated
+points, since `t` is the only tree whose truncation at height `t.height + 1` is `t`. -/
+theorem isClopen_singleton_toLocallyFinite (t : PlaneTree Unit) :
+    IsClopen {t.toLocallyFinite} := by
+  have h : {t.toLocallyFinite} = {T : LocallyFiniteTree | T.truncate (t.height + 1) = t} := by
+    ext T
+    simp
+  rw [h]
+  exact isClopen_setOf_truncate_eq _ _
+
 /-- The size of a fixed generation is locally constant for the local topology: it is that of the
 truncation at the same height. -/
 theorem isLocallyConstant_generationSize (n : ℕ) :
@@ -125,20 +137,14 @@ A tree in the intersection supplies the label at that cutoff. -/
 theorem isPiSystem_range_setOf_truncate_eq :
     IsPiSystem (Set.range fun p : ℕ × PlaneTree Unit ↦
       {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
-  rintro _ ⟨⟨h, t⟩, rfl⟩ _ ⟨⟨k, s⟩, rfl⟩ ⟨T, hTt, hTs⟩
-  refine ⟨⟨max h k, T.truncate (max h k)⟩, ?_⟩
-  apply Set.ext
-  intro U
-  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
-  symm
-  constructor
-  · rintro ⟨hUt, hUs⟩
-    rcases le_total h k with hk | hk
-    · simpa [max_eq_right hk] using hUs.trans hTs.symm
-    · simpa [max_eq_left hk] using hUt.trans hTt.symm
-  · intro hU
-    exact ⟨(truncate_eq_truncate_of_le (le_max_left h k) hU).trans hTt,
-      (truncate_eq_truncate_of_le (le_max_right h k) hU).trans hTs⟩
+  -- A truncation cylinder is a fibre of the truncation map.
+  have hcyl (k : ℕ) (t : PlaneTree Unit) :
+      {T : LocallyFiniteTree | T.truncate k = t} = truncate k ⁻¹' {t} := by
+    ext; simp
+  convert isPiSystem_setOf_preimage_singleton (f := truncate)
+    fun _ _ hk _ _ he ↦ truncate_eq_truncate_of_le hk he using 1
+  ext s
+  simp only [hcyl, Set.mem_range, Prod.exists, Set.mem_ofPred_eq, eq_comm (a := s)]
 
 /-- The centered truncation cylinders `{T | T.truncate h = S.truncate h}`, indexed by the finite
 cutoff `h : ℕ`, form a basis of the neighborhood filter at `S`. -/

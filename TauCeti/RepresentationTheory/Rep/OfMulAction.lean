@@ -266,6 +266,13 @@ theorem ofMulActionEquivCongr_symm_apply_single (e : X ≃ Y)
       MonoidAlgebra.single (e.symm y) r := by
   simp [ofMulActionEquivCongr]
 
+/-- The equivalence of permutation representations induced by `e` is the pullback of coefficients
+along `e.symm`. -/
+theorem coeff_ofMulActionEquivCongr (e : X ≃ Y) (he : ∀ (g : G) (x : X), e (g • x) = g • e x)
+    (a : MonoidAlgebra k X) (y : Y) :
+    (ofMulActionEquivCongr k e he a).coeff y = a.coeff (e.symm y) := by
+  simp [ofMulActionEquivCongr]
+
 /-- The permutation representation on a disjoint union of `G`-sets is the product of the
 permutation representations on the two pieces. -/
 noncomputable def ofMulActionSumEquiv :

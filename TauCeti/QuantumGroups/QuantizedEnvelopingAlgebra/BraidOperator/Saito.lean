@@ -33,6 +33,8 @@ there is no finiteness assumption on the Cartan datum.
   `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_normalizedE_of_ne`,
   `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_normalizedF_of_ne`,
   `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_k`: Saito's formulas.
+* `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_eq_conjK_trans`: `Tᵢ^S = Tᵢ ∘ Ad(Kᵢ)` as
+  automorphisms.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_eq_braidOperator_conj`:
   `Tᵢ^S(x) = Tᵢ(Kᵢ x Kᵢ⁻¹)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_symm_apply`:
@@ -215,20 +217,24 @@ private theorem saitoBraidOperator_normalizedF_eq_smul (i j : ι) :
   congr 3
   ring
 
-/-- **Saito's and Lusztig's braid automorphisms**: `Tᵢ^S(x) = Tᵢ(Kᵢ x Kᵢ⁻¹)`, for every `qᵢ`
-generic. -/
+/-- **Saito's and Lusztig's braid automorphisms**: `Tᵢ^S = Tᵢ ∘ Ad(Kᵢ)`, where `Ad(Kᵢ)` is the
+conjugation `x ↦ Kᵢ x Kᵢ⁻¹`, for every `qᵢ` generic. -/
+theorem saitoBraidOperator_eq_conjK_trans (i : ι) :
+    saitoBraidOperator hgen i = (conjK D q (D.simpleTorus i)).trans (braidOperator hgen i) := by
+  refine AlgEquiv.coe_toAlgHom_injective
+    (hom_ext_normalized D q (fun j ↦ ?_) (fun j ↦ ?_) fun y ↦ ?_)
+  · simpa [k_mul_normalizedE_mul_k_neg, zpow_pairing_simpleTorus] using
+      saitoBraidOperator_normalizedE_eq_smul hgen i j
+  · simpa [k_mul_normalizedF_mul_k_neg, zpow_pairing_simpleTorus] using
+      saitoBraidOperator_normalizedF_eq_smul hgen i j
+  · simp
+
+/-- `Tᵢ^S(x) = Tᵢ(Kᵢ x Kᵢ⁻¹)`, for every `qᵢ` generic. -/
 theorem saitoBraidOperator_eq_braidOperator_conj (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
     saitoBraidOperator hgen i x =
       braidOperator hgen i (simpleK D q i * x * simpleKInv D q i) := by
-  have h : (saitoBraidOperator hgen i).toAlgHom =
-      (braidOperator hgen i).toAlgHom.comp (conjK D q (D.simpleTorus i)) := by
-    refine hom_ext_normalized D q (fun j ↦ ?_) (fun j ↦ ?_) fun y ↦ ?_
-    · simpa [k_mul_normalizedE_mul_k_neg, zpow_pairing_simpleTorus] using
-        saitoBraidOperator_normalizedE_eq_smul hgen i j
-    · simpa [k_mul_normalizedF_mul_k_neg, zpow_pairing_simpleTorus] using
-        saitoBraidOperator_normalizedF_eq_smul hgen i j
-    · simp
-  simpa [simpleK_def, simpleKInv_def] using DFunLike.congr_fun h x
+  rw [saitoBraidOperator_eq_conjK_trans, AlgEquiv.trans_apply, conjK_apply, simpleK_def,
+    simpleKInv_def]
 
 /-- On the elements of weight `β`, Saito's braid automorphism is `q^⟨β, dᵢ hᵢ⟩` times
 Lusztig's. -/
@@ -244,8 +250,8 @@ theorem saitoBraidOperator_apply_of_mem_gradedPiece (i : ι) {c : ι →₀ ℤ}
 theorem saitoBraidOperator_symm_apply (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
     (saitoBraidOperator hgen i).symm x =
       simpleKInv D q i * (braidOperator hgen i).symm x * simpleK D q i := by
-  rw [AlgEquiv.symm_apply_eq, saitoBraidOperator_eq_braidOperator_conj]
-  simp [mul_assoc]
+  rw [saitoBraidOperator_eq_conjK_trans, AlgEquiv.symm_trans_apply, conjK_symm, conjK_apply,
+    neg_neg, simpleK_def, simpleKInv_def]
 
 /-- Two words in Saito's braid automorphisms agree if and only if the same words in Lusztig's
 braid operators agree. -/

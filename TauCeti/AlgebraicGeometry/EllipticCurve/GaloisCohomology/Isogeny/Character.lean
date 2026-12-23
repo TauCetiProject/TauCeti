@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Cardinality
+public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Restriction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Torsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.SubgroupCharacter
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
@@ -43,6 +44,13 @@ kernel character `ω_p`. These are the characters of a rational isogeny of prime
 instance a rational `3`-isogeny of an elliptic curve over `ℚ`, whose restrictions to decomposition
 groups govern the local behaviour of `φ`.
 
+Both characters are compatible with base change: for a field extension `L/K` and a `K`-embedding
+`τ : Kˢ → Lˢ`, the characters of the base change `φ_L` are those of `φ` composed with the induced
+map `G_L → G_K` (`TauCeti.Isogeny.kernelCharacter_baseChange`,
+`TauCeti.Isogeny.quotientCharacter_baseChange`). For the completion of a global field at a place,
+this identifies the characters of the local isogeny with the restrictions of the global characters
+to a decomposition group.
+
 ## Main definitions
 
 * `TauCeti.Isogeny.Hom.kerTorsionCoeff`: the kernel `E₁(Kˢ)[n][f]` of a morphism `f` on the
@@ -61,6 +69,13 @@ groups govern the local behaviour of `φ`.
 * `TauCeti.Isogeny.kernelCharacter_mul_quotientCharacter`: `φ_C · ψ_C = ω_p`.
 * `TauCeti.Isogeny.kernelCharacter_dual`, `TauCeti.Isogeny.quotientCharacter_dual`: the dual
   isogeny exchanges the kernel and quotient characters.
+* `TauCeti.Isogeny.quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter`:
+  `ψ_C(σ) = 1` exactly when `φ_C(σ) = ω_p(σ)`.
+* `TauCeti.Isogeny.kernelCharacter_baseChange`, `TauCeti.Isogeny.quotientCharacter_baseChange`:
+  the characters of a base change are the restrictions of the characters along `G_L → G_K`.
+* `TauCeti.Isogeny.kernelCharacter_baseChange_dual`,
+  `TauCeti.Isogeny.quotientCharacter_baseChange_dual`: so the characters of the base changes of
+  `φ` and of `φ̂` are exchanged.
 
 ## References
 
@@ -127,6 +142,15 @@ theorem natCard_kerTorsionCoeff (hφ : φ.degree = n) (hn : IsUnit (n : K)) :
 /-! ### The kernel character -/
 
 variable {p : ℕ} [hp' : Fact p.Prime] (hφ : φ.degree = p) (hp : IsUnit (p : K))
+
+include hφ hp in
+/-- The kernel of an isogeny of prime degree `p` invertible in `K` has a nonzero point over `Kˢ`. -/
+private theorem exists_pointCoeffMap_eq_zero_ne_zero :
+    ∃ P : W₁.PointCoeff, (ofIsogeny φ).pointCoeffMap P = 0 ∧ P ≠ 0 := by
+  obtain ⟨P, hP, hP0⟩ :=
+    AddSubgroup.exists_ne_zero_of_natCard_ne_one
+      ((φ.natCard_kerTorsionCoeff hφ hp).trans_ne hp'.out.ne_one)
+  exact ⟨P, Hom.mem_kerTorsionCoeff.1 hP, fun h ↦ hP0 (Subtype.ext h)⟩
 
 /-- **The kernel character** `φ_C : G_K → (ℤ/p)ˣ` of an isogeny `φ` of prime degree `p` invertible
 in `K`: the character by which `G_K` acts on the kernel `C` of `φ` on the points over `Kˢ`, so that
@@ -296,5 +320,87 @@ theorem quotientCharacter_dual :
   refine φ.smul_eq_kernelCharacter_nsmul hφ hp σ ?_
   rw [pointCoeffMap_pointCoeffMap_dual, hφ]
   exact AddSubgroup.torsionBy.nsmul_iff.1 R.property
+
+/-- **The quotient character is trivial at `σ` exactly when the kernel character is cyclotomic
+there**: `ψ_C(σ) = 1` if and only if `φ_C(σ) = ω_p(σ)`, since `φ_C · ψ_C = ω_p`. So `ψ_C = 1`
+exactly when `φ_C = ω_p`, and the exclusion `φ_C ∉ {1, ω_p}` is the pair of conditions
+`φ_C ≠ 1`, `ψ_C ≠ 1`, which the dual isogeny exchanges. -/
+theorem quotientCharacter_eq_one_iff_kernelCharacter_eq_modularCyclotomicCharacter
+    (hμ : Nat.card (rootsOfUnity p (SeparableClosure K)) = p) {σ : AbsoluteGaloisGroup K} :
+    φ.quotientCharacter hφ hp σ = 1 ↔
+      φ.kernelCharacter hφ hp σ =
+        modularCyclotomicCharacter (SeparableClosure K) hμ σ.toRingEquiv := by
+  rw [← φ.kernelCharacter_mul_quotientCharacter hφ hp hμ σ, left_eq_mul]
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {L : Type*} [Field L] [Algebra K L] (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+  (hpL : IsUnit (p : L))
+
+/-- **The kernel character of a base change is the restriction of the kernel character.** For a
+field extension `L/K` and a `K`-embedding `τ : Kˢ → Lˢ`, the kernel character of the base change
+`φ_L` of `φ` is that of `φ` composed with the map `G_L → G_K` along `τ`: applying `τ` to
+coordinates carries the kernel of `φ` on `E₁(Kˢ)` injectively and equivariantly into the kernel of
+`φ_L` on `E₁(Lˢ)`. For a completion `K_v` of a global field `K`, this is the restriction of `φ_C` to
+a decomposition group at `v`. -/
+theorem kernelCharacter_baseChange (g : AbsoluteGaloisGroup L) :
+    (φ.baseChange L).kernelCharacter (φ.degree_baseChange.trans hφ) hpL g =
+      φ.kernelCharacter hφ hp (absoluteGaloisGroupMap τ g) := by
+  obtain ⟨P, hP, hP0⟩ := φ.exists_pointCoeffMap_eq_zero_ne_zero hφ hp
+  refine (φ.baseChange L).kernelCharacter_eq_of_smul_eq _ hpL (P := W₁.pointCoeffBaseChange τ P)
+    ?_ ?_ ?_
+  · rw [pointCoeffMap_baseChange_pointCoeffBaseChange, hP, map_zero]
+  · exact fun h ↦ hP0 (W₁.pointCoeffBaseChange_injective τ (h.trans (map_zero _).symm))
+  · rw [← pointCoeffBaseChange_smul, φ.smul_eq_kernelCharacter_nsmul hφ hp _ hP, _root_.map_nsmul]
+
+/-- **The quotient character of a base change is the restriction of the quotient character**,
+along the map `G_L → G_K` induced by a `K`-embedding `τ : Kˢ → Lˢ`: applying `τ` to coordinates
+carries the image `φ(E₁(Kˢ)[p])` injectively and equivariantly into `φ_L(E₁(Lˢ)[p])`. -/
+theorem quotientCharacter_baseChange (g : AbsoluteGaloisGroup L) :
+    (φ.baseChange L).quotientCharacter (φ.degree_baseChange.trans hφ) hpL g =
+      φ.quotientCharacter hφ hp (absoluteGaloisGroupMap τ g) := by
+  obtain ⟨Q, hQ⟩ := W₁.exists_notMem_of_natCard_eq _ hp (φ.natCard_kerTorsionCoeff hφ hp)
+  have hφQ : (ofIsogeny (φ.baseChange L)).pointCoeffMap (W₁.torsionCoeffBaseChange τ p Q) =
+      W₂.pointCoeffBaseChange τ ((ofIsogeny φ).pointCoeffMap Q) := by
+    rw [coe_torsionCoeffBaseChange, pointCoeffMap_baseChange_pointCoeffBaseChange]
+  refine (φ.baseChange L).quotientCharacter_eq_of_smul_pointCoeffMap_eq _ hpL
+    (Q := W₁.torsionCoeffBaseChange τ p Q) ?_ ?_
+  · rw [hφQ]
+    exact fun h ↦ hQ (Hom.mem_kerTorsionCoeff.2
+      (W₂.pointCoeffBaseChange_injective τ (h.trans (map_zero _).symm)))
+  · rw [hφQ, ← pointCoeffBaseChange_smul, φ.smul_pointCoeffMap_eq_quotientCharacter_nsmul hφ hp,
+      _root_.map_nsmul]
+
+/-- **The base change of the dual exchanges the local characters**: the kernel character of the
+base change of `φ̂` to `L` is the quotient character of the base change of `φ`. -/
+theorem kernelCharacter_baseChange_dual :
+    (φ.dual.baseChange L).kernelCharacter
+        (φ.dual.degree_baseChange.trans (φ.degree_dual.trans hφ)) hpL =
+      (φ.baseChange L).quotientCharacter (φ.degree_baseChange.trans hφ) hpL := by
+  -- `p` is invertible in `K` as it is in `L`, and any embedding `Kˢ → Lˢ` computes both sides.
+  have hp : IsUnit (p : K) := (isUnit_map_iff (algebraMap K L) _).1 (by rwa [map_natCast])
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
+  refine MonoidHom.ext fun g ↦ ?_
+  rw [φ.dual.kernelCharacter_baseChange (φ.degree_dual.trans hφ) hp τ,
+    φ.kernelCharacter_dual hφ hp,
+    φ.quotientCharacter_baseChange hφ hp τ]
+
+/-- **The base change of the dual exchanges the local characters**: the quotient character of the
+base change of `φ̂` to `L` is the kernel character of the base change of `φ`. -/
+theorem quotientCharacter_baseChange_dual :
+    (φ.dual.baseChange L).quotientCharacter
+        (φ.dual.degree_baseChange.trans (φ.degree_dual.trans hφ)) hpL =
+      (φ.baseChange L).kernelCharacter (φ.degree_baseChange.trans hφ) hpL := by
+  -- `p` is invertible in `K` as it is in `L`, and any embedding `Kˢ → Lˢ` computes both sides.
+  have hp : IsUnit (p : K) := (isUnit_map_iff (algebraMap K L) _).1 (by rwa [map_natCast])
+  let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
+  refine MonoidHom.ext fun g ↦ ?_
+  rw [φ.dual.quotientCharacter_baseChange (φ.degree_dual.trans hφ) hp τ,
+    φ.quotientCharacter_dual hφ hp,
+    φ.kernelCharacter_baseChange hφ hp τ]
+
+end BaseChange
 
 end TauCeti.Isogeny
