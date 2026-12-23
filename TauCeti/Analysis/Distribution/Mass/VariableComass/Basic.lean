@@ -137,9 +137,15 @@ end Linearity
     (T : Test →L[ℝ] V) :
     mapLinearEquivField (fun x ↦ (B x).symm) hB (mapLinearEquivField B hB' T) = T := by
   ext φ
-  change T (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
-    (applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB φ)) = T φ
-  rw [applyFieldCLM_symm_applyFieldCLM B hB hB' φ]
+  have hBs : ContDiffOn ℝ n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) Ω := by
+    simpa only [ContinuousLinearEquiv.symm_symm] using hB
+  have heval := mapLinearEquivField_apply (fun x ↦ (B x).symm) hBs
+    (mapLinearEquivField B hB' T) φ
+  rw [mapLinearEquivField_apply] at heval
+  refine heval.trans ?_
+  apply congrArg (fun ψ : 𝓓^{n}(Ω, F) ↦ T ψ)
+  ext x
+  simp
 
 /-- The local mass of the transported distribution is bounded above by the local mass with
 the pulled-back comass. Only smoothness of the inverse field is needed for this direction. -/

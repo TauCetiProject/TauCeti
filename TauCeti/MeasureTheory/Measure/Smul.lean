@@ -81,8 +81,7 @@ theorem le_smul_of_forall_lt_le_smul {X : Type*} [MeasurableSpace X] {μ ν : Me
       (Or.inr (by exact_mod_cast hc.ne'))).comp ENNReal.continuous_coe.continuousAt
   refine ge_of_tendsto hlim <| eventually_mem_nhdsWithin.mono fun d hd ↦ ?_
   have hle := Measure.le_iff.1 (h d hd) A hA
-  rw [smul_apply] at hle
-  exact hle
+  rwa [smul_apply, ENNReal.smul_def, smul_eq_mul] at hle
 
 /-- For a finite nonzero scalar `c`, the lower bound `c μ ≤ ν` is the upper bound `μ ≤ c⁻¹ ν`. -/
 theorem smul_le_iff_le_inv_smul {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {c : ℝ≥0∞}
