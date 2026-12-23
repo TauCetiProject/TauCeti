@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.PolynomialLaw.Determinant
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.RingTheory.TensorProduct.Maps
+
+/-!
+# The reverse characteristic polynomial of a determinant
+
+For a `d`-dimensional determinant `D : R → A` in the sense of Chenevier and `x ∈ R`, the reverse
+characteristic polynomial is `D(1 - X x) ∈ A[X]`, computed after scalar extension to `A[X]`. It is
+`∑ᵢ (-1)ⁱ Λᵢ(x) Xⁱ`, where `Λᵢ` are the characteristic coefficients of `D`, so it has constant
+term `1`, degree at most `d`, and coefficient `(-1)ᵈ D(x)` in degree `d`. It carries the same
+information as the characteristic polynomial `D(X - x)`. For the determinant of a matrix
+representation it is `Matrix.charpolyRev`, the polynomial `det (1 - X M)`.
+
+Unlike `D(X - x)`, this normalisation does not refer to `d`, so it is the one in which a
+characteristic polynomial can be compared with a product of polynomials with constant term `1`.
+
+## Main declarations
+
+* `TauCeti.Determinant.charpolyRev`: the polynomial `D(1 - X x)`.
+* `TauCeti.Determinant.coeff_charpolyRev`: its coefficients are `(-1)ⁱ Λᵢ(x)`.
+* `TauCeti.Determinant.aeval_charpolyRev`: its value at `s` is `D(1 - s x)`.
+* `TauCeti.Determinant.charpolyRev_eq_iff_charpoly_eq`: it determines, and is determined by, the
+  characteristic polynomial.
+
+## References
+
+* [G. Chenevier, *The p-adic analytic space of pseudocharacters of a profinite group and
+  pseudorepresentations over arbitrary rings*, §1.1](https://arxiv.org/abs/0809.0415)
+-/
+
+public section
+
+noncomputable section
+
+open TensorProduct Polynomial
+
+namespace TauCeti.Determinant
+
+universe u
+
+variable {A : Type u} [CommRing A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
+  (D : Determinant A R d)
+
+/-- The reverse characteristic polynomial `D(1 - X x) ∈ A[X]` of a determinant at `x ∈ R`,
+computed after scalar extension to the polynomial ring `A[X]`. -/
+def charpolyRev (x : R) : A[X] :=
+  Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun' A[X] (1 - X ⊗ₜ x))
+
+/-- The reverse characteristic polynomial as the scalar-extended law evaluated at `1 - X ⊗ x`. -/
+theorem charpolyRev_def (x : R) :
+    D.charpolyRev x = Algebra.TensorProduct.rid A A A[X] (D.toLaw.toFun' A[X] (1 - X ⊗ₜ x)) :=
+  (rfl)
+
+/-- Evaluating the reverse characteristic polynomial at a scalar `s` computes the law at
+`1 - s ⊗ x` over that scalar algebra. -/
+theorem aeval_charpolyRev {S : Type*} [CommRing S] [Algebra A S] (x : R) (s : S) :
+    aeval s (D.charpolyRev x) =
+      Algebra.TensorProduct.rid A A S (D.toLaw.toFun S (1 - s ⊗ₜ x)) := by
+  rw [charpolyRev_def, PolynomialLaw.toFun'_eq_toFun, (aeval s).apply_tensorProduct_rid,
+    PolynomialLaw.isCompat_apply, Algebra.TensorProduct.one_def, Algebra.TensorProduct.one_def]
+  simp only [map_sub, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, aeval_X, _root_.map_one]
+
+/-- The reverse characteristic polynomial in terms of the characteristic coefficients:
+`D(1 - X x) = ∑ᵢ (-1)ⁱ Λᵢ(x) Xⁱ`. -/
+theorem charpolyRev_eq_sum (x : R) :
+    D.charpolyRev x = ∑ i ∈ Finset.range (d + 1), C ((-1) ^ i * D.charCoeff i x) * X ^ i := by
+  have hx : (1 : A[X] ⊗[A] R) - X ⊗ₜ x = (-X : A[X]) ⊗ₜ x + 1 := by
+    rw [neg_tmul, sub_eq_neg_add]
+  rw [charpolyRev_def, hx, PolynomialLaw.toFun'_eq_toFun, rid_toFun_tmul_add_one]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Polynomial.algebraMap_apply, Algebra.algebraMap_self_apply, neg_pow, C_mul, C_pow, C_neg,
+    C_1]
+  ring
+
+/-- The coefficient of `Xⁱ` in `D(1 - X x)` is `(-1)ⁱ Λᵢ(x)`. -/
+@[simp]
+theorem coeff_charpolyRev (x : R) (i : ℕ) :
+    (D.charpolyRev x).coeff i = (-1) ^ i * D.charCoeff i x := by
+  rw [charpolyRev_eq_sum, finsetSum_coeff]
+  simp only [coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range]
+  split_ifs with hi
+  · rfl
+  · rw [D.charCoeff_eq_zero (by omega), mul_zero]
+
+/-- The reverse characteristic polynomial has degree at most the dimension. -/
+theorem natDegree_charpolyRev_le (x : R) : (D.charpolyRev x).natDegree ≤ d :=
+  natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦ by
+    rw [coeff_charpolyRev, D.charCoeff_eq_zero hj, mul_zero]
+
+/-- The reverse characteristic polynomials of two determinants of the same degree agree exactly
+when their characteristic polynomials do. -/
+theorem charpolyRev_eq_iff_charpoly_eq {R' : Type*} [Semiring R'] [Algebra A R']
+    (E : Determinant A R' d) {x : R} {y : R'} :
+    D.charpolyRev x = E.charpolyRev y ↔ D.charpoly x = E.charpoly y := by
+  rw [charpoly_eq_iff_charCoeff_eq]
+  refine ⟨fun h i ↦ (isUnit_neg_one.pow i).mul_right_inj.mp ?_, fun h ↦ ?_⟩
+  · rw [← coeff_charpolyRev, h, coeff_charpolyRev]
+  · ext i
+    rw [coeff_charpolyRev, coeff_charpolyRev, h]
+
+/-- The reverse characteristic polynomial of the determinant of a matrix representation is that of
+the matrix, `det (1 - X M)`. -/
+@[simp]
+theorem charpolyRev_algHomDet {n : Type*} [Fintype n] [DecidableEq n]
+    (ρ : R →ₐ[A] Matrix n n A) (x : R) :
+    (algHomDet ρ).charpolyRev x = (ρ x).charpolyRev := by
+  rw [charpolyRev_def, PolynomialLaw.toFun'_eq_toFun, algHomDet_toFun]
+  simp only [Algebra.TensorProduct.rid_tmul, one_smul, Matrix.charpolyRev]
+  congr 1
+  ext i j
+  simp [Matrix.one_apply, Algebra.smul_def]
+
+end TauCeti.Determinant

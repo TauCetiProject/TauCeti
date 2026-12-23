@@ -54,6 +54,9 @@ is read off.
   unique when `B` is nontrivial (`PolynomialLaw.IsMultiplicative.eq_of_isHomogeneousOfDegree`),
   and exists when `B` has no idempotents other than `0` and `1`
   (`PolynomialLaw.IsMultiplicative.exists_isHomogeneousOfDegree`).
+* `PolynomialLaw.IsMultiplicative.isHomogeneousOfDegree_of_natDegree_le_of_isUnit_coeff`: a
+  multiplicative law `f` with values in `R` is homogeneous of degree `n` if `f (1 - X)` has degree
+  at most `n` and a unit coefficient in degree `n`.
 
 ## References
 
@@ -232,3 +235,43 @@ theorem exists_isHomogeneousOfDegree (hf : f.IsMultiplicative)
 end IsMultiplicative
 
 end PolynomialLaw
+
+namespace PolynomialLaw.IsMultiplicative
+
+variable {R : Type u} [CommRing R] {A : Type*} [Semiring A] [Algebra R A]
+
+/-- Let `f` be a multiplicative law with values in `R`. If the polynomial `f (1 - X) ∈ R[X]` has
+degree at most `n` and its coefficient in degree `n` is a unit, then `f` is homogeneous of
+degree `n`. No hypothesis on `R` is needed: over a disconnected ring the two conditions exclude the
+degrees above and below `n` on every direct factor. -/
+theorem isHomogeneousOfDegree_of_natDegree_le_of_isUnit_coeff {f : A →ₚₗ[R] R}
+    (hf : f.IsMultiplicative) {n : ℕ} {p : Polynomial R}
+    (hp : f.toFun' (Polynomial R) (1 - Polynomial.X ⊗ₜ 1) = p ⊗ₜ 1) (hn : p.natDegree ≤ n)
+    (hu : IsUnit (p.coeff n)) : f.IsHomogeneousOfDegree n := by
+  open Polynomial in
+  -- Multiplying `f (1 - X)` by the idempotent `e_d` leaves `e_d (1 - X) ^ d`.
+  have key (d j : ℕ) :
+      f.scalarCoeff d * p.coeff j = f.scalarCoeff d * ((1 - X : R[X]) ^ d).coeff j := by
+    have h := hf.one_tmul_scalarCoeff_mul_toFun_tmul_one d (1 - X : R[X])
+    rw [sub_tmul, ← Algebra.TensorProduct.one_def, ← toFun'_eq_toFun, hp,
+      Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one] at h
+    have h' := congrArg (fun z ↦ (Algebra.TensorProduct.rid R R R[X] z).coeff j) h
+    simpa [mul_comm] using h'
+  have hdeg (d : ℕ) : ((1 - X : R[X]) ^ d).natDegree ≤ d := by
+    simpa using natDegree_pow_le_of_le d (natDegree_sub_le_of_le (natDegree_one (R := R)).le
+      natDegree_X_le)
+  have hzero (d : ℕ) (hd : d ≠ n) : f.scalarCoeff d = 0 := by
+    rcases hd.lt_or_gt with hlt | hgt
+    · have h := key d n
+      rw [coeff_eq_zero_of_natDegree_lt ((hdeg d).trans_lt hlt), mul_zero] at h
+      exact hu.mul_left_eq_zero.1 h
+    · have h := key d d
+      have htop : ((1 - X : R[X]) ^ d).coeff d = (-1) ^ d := by
+        simpa [coeff_one] using coeff_pow_of_natDegree_le (m := d) (n := 1)
+          (natDegree_sub_le_of_le (natDegree_one (R := R)).le natDegree_X_le)
+      rw [coeff_eq_zero_of_natDegree_lt (hn.trans_lt hgt), mul_zero, htop] at h
+      exact (isUnit_neg_one.pow d).mul_left_eq_zero.1 h.symm
+  rw [hf.isHomogeneousOfDegree_iff_scalarCoeff_eq_one, ← hf.sum_scalarCoeff_eq_one]
+  exact (Finsupp.sum_eq_single (g := fun _ b ↦ b) n (fun d _ hd ↦ hzero d hd) fun _ ↦ rfl).symm
+
+end PolynomialLaw.IsMultiplicative
