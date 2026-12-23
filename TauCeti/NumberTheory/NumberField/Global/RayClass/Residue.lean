@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Congruence
 
 import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
+import TauCeti.RingTheory.Ideal.Quotient.Units
 
 /-!
 # Reduction modulo the finite part of a modulus
@@ -224,27 +225,14 @@ theorem coe_finiteUnitsMap {𝔪 𝔫 : Modulus K} (h : 𝔪.finitePart ∣ 𝔫
         (x : (𝓞 K) ⧸ 𝔫.finitePart) := by
   rfl
 
-/-- A residue unit whose value is the residue of `α` is trivial exactly when `α - 1 ∈ I`. -/
-theorem units_eq_one_iff_sub_one_mem {I : Ideal (𝓞 K)} {a : ((𝓞 K) ⧸ I)ˣ} {α : 𝓞 K}
-    (ha : (a : (𝓞 K) ⧸ I) = Ideal.Quotient.mk I α) : a = 1 ↔ α - 1 ∈ I := by
-  rw [Units.ext_iff, ha, Units.val_one, ← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
-
 /-- A residue unit modulo `𝔫.finitePart` with value the residue of `α` reduces to one modulo
 `𝔪.finitePart` exactly when `α - 1 ∈ 𝔪.finitePart`. -/
 theorem finiteUnitsMap_eq_one_iff_sub_one_mem {𝔪 𝔫 : Modulus K}
     (h : 𝔪.finitePart ∣ 𝔫.finitePart) {a : ((𝓞 K) ⧸ 𝔫.finitePart)ˣ} {α : 𝓞 K}
     (ha : (a : (𝓞 K) ⧸ 𝔫.finitePart) = Ideal.Quotient.mk 𝔫.finitePart α) :
     finiteUnitsMap h a = 1 ↔ α - 1 ∈ 𝔪.finitePart :=
-  units_eq_one_iff_sub_one_mem (by rw [coe_finiteUnitsMap, ha, Ideal.Quotient.factor_mk])
-
-/-- Reducing a residue unit with value the residue of `α` to a larger ideal gives the residue
-of `α`. -/
-theorem units_map_factor_eq_mk {I J : Ideal (𝓞 K)} (hle : J ≤ I) {a : ((𝓞 K) ⧸ J)ˣ} {α : 𝓞 K}
-    (ha : (a : (𝓞 K) ⧸ J) = Ideal.Quotient.mk J α) :
-    ((Units.map (Ideal.Quotient.factor hle).toMonoidHom a : ((𝓞 K) ⧸ I)ˣ) : (𝓞 K) ⧸ I) =
-      Ideal.Quotient.mk I α := by
-  rw [Units.coe_map, ha]
-  exact Ideal.Quotient.factor_mk _ α
+  Ideal.Quotient.units_eq_one_iff_sub_one_mem <| by
+    rw [coe_finiteUnitsMap, ha, Ideal.Quotient.factor_mk]
 
 /-- Every residue unit modulo the smaller finite part lifts to a residue unit modulo the larger
 finite part. The lift need not be the reduction of a global integer unit. -/

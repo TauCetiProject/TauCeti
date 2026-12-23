@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
+import TauCeti.RingTheory.Ideal.Quotient.Units
 
 /-!
 # The kernel of a transition map between ray class groups
@@ -334,7 +335,7 @@ theorem exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_m
       Ideal.Quotient.isUnit_mk_iff.mp (hα ▸ a.isUnit)⟩
   refine ⟨⟨_, Modulus.mem_integralIdealsPrimeTo.mpr hprime⟩, α, rfl, hpos, ?_, ?_⟩
   · exact (finiteUnitsMap_eq_one_iff_sub_one_mem _ hα.symm).mp ha
-  · exact (units_map_factor_eq_mk _ hα.symm).symm
+  · exact (Ideal.Quotient.units_map_factor_eq_mk _ hα.symm).symm
 
 /-- **The left map is the ray class of a principal ideal.** Let the finite part of `𝔫` be the
 product of `I` and the finite part of `𝔪`, the two being coprime. If an integral ideal prime to `𝔫`
@@ -356,7 +357,7 @@ theorem idealClass_eq_coprimeResidueRayClass
     (finiteUnitsMap_eq_one_iff_sub_one_mem _ hunit.unit_spec).mpr hα
   have hu' : Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom
       hunit.unit = u :=
-    Units.ext ((units_map_factor_eq_mk _ hunit.unit_spec).trans hu)
+    Units.ext ((Ideal.Quotient.units_map_factor_eq_mk _ hunit.unit_spec).trans hu)
   rw [idealClass_eq_residueRayClass hJ hpos hunit.unit_spec.symm,
     ← coprimeResidueRayClass_map_factor hfin hcop ha, hu']
 
