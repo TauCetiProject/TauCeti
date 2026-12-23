@@ -10,7 +10,6 @@ public import TauCeti.Topology.Triangulable.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Data.List.Sort
-import Mathlib.Order.WellFoundedSet
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Homeomorph.Lemmas
