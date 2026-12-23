@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing
+import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
@@ -493,10 +494,8 @@ private theorem conv_apply_tmul (f : A →ₐ[R] C) (g : B →ₐ[R] C) (a : A) 
   simp only [Algebra.smul_def, ← mul_assoc, Algebra.commutes _ (f _)]
   -- Both sides are four-fold sums over `i` (`Δ a`), `j` (`Δ b`), `k` (`Δ aᵢ''`) and
   -- `l` (`Δ bⱼ''`). The left side sums in the order `i, j, k, l` and the right side in the order
-  -- `j, l, i, k`: swap `k, l` under `i, j`, then `i, j`, then `i, l` under `j`.
-  refine ((Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm).trans
-    Finset.sum_comm).trans ?_
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm.trans ?_
+  -- `j, l, i, k`.
+  refine Finset.sum_comm_four.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
   -- Termwise, the left side is `f(aᵢₖ') φ(aᵢ', S bⱼ') g(bⱼₗ') φ(aᵢₖ'', bⱼₗ'')`, and the right side
   -- has both scalars in one `algebraMap` before `g(bⱼₗ')`: split that scalar into its two factors
   -- and move `g(bⱼₗ')` past the second one.

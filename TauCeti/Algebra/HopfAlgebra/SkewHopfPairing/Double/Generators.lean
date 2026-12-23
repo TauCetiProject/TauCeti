@@ -39,6 +39,8 @@ the subcoalgebra `N` generates `B`. The set `S` need not span a subcoalgebra of 
 * `TauCeti.SkewHopfPairing.crossLeft_eq_crossRight_of_subcoalgebra`: if a set `S` generates `A`, a
   subcoalgebra `N` generates `B` and the cross rule holds on `S × N`, then it holds for all
   elements. Here `B` need only be a bialgebra.
+* `TauCeti.SkewHopfPairing.crossLeft_eq_crossRight_of_adjoin_eq_top`: the same for generators of `A`
+  and generators of `B` whose span is a subcoalgebra.
 * `TauCeti.SkewHopfPairing.isCompatible_of_subcoalgebra`: for a Hopf algebra `B`, compatibility can
   be checked by the cross rule on `S × N`, with `S` and `N` as above.
 * `TauCeti.SkewHopfPairing.isCompatible_of_adjoin_eq_top`: for a Hopf algebra `B`, compatibility can
@@ -259,8 +261,8 @@ private theorem crossLeft_eq_crossRight_of_adjoin_right {T : Set B}
 
 variable {f g}
 
-/-- **The cross rule from generators.** Let the set `S` generate `A` and the subcoalgebra `N` of
-`B` generate `B` as algebras. If the cross rule
+/-- **The cross rule from a generating set and a generating subcoalgebra.** Let the set
+`S` generate `A` and the subcoalgebra `N` of `B` generate `B` as algebras. If the cross rule
 `Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for `a ∈ S` and `b ∈ N`, then it holds
 for all `a` and `b`. -/
 theorem crossLeft_eq_crossRight_of_subcoalgebra {S : Set A} (hS : Algebra.adjoin R S = ⊤)
@@ -269,6 +271,31 @@ theorem crossLeft_eq_crossRight_of_subcoalgebra {S : Set A} (hS : Algebra.adjoin
     φ.crossLeft f g = φ.crossRight f g :=
   LinearMap.ext₂ fun a b ↦ crossLeft_eq_crossRight_of_adjoin_right f g hN
     (fun b hb a ↦ crossLeft_eq_crossRight_of_adjoin f g hS N h a b hb) b a
+
+/-- **The cross rule from generators.** Let `u` and `v` generate `A` and `B` as algebras, let `ru x`
+be a representation of `Δ (u x)`, and let `rv y` be a representation of `Δ (v y)` whose legs lie in
+the span of the `v y`, so that this span is a subcoalgebra. If the cross rule
+`Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for each `a = u x` and `b = v y`, computed
+in these representations, then it holds for all `a` and `b`. -/
+theorem crossLeft_eq_crossRight_of_adjoin_eq_top {α β : Type*}
+    {u : α → A} {v : β → B} (hu : Algebra.adjoin R (Set.range u) = ⊤)
+    (hv : Algebra.adjoin R (Set.range v) = ⊤) {ι : α → Type*} (ru : ∀ x, Repr R (u x) (ι x))
+    {κ : β → Type*} (rv : ∀ y, Repr R (v y) (κ y))
+    (hrv : ∀ y, ∀ j ∈ (rv y).index, (rv y).left j ∈ Submodule.span R (Set.range v) ∧
+      (rv y).right j ∈ Submodule.span R (Set.range v))
+    (h : ∀ x y, ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).left i) ((rv y).left j) • (g ((rv y).right j) * f ((ru x).right i)) =
+      ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
+        φ ((ru x).right i) ((rv y).right j) • (f ((ru x).left i) * g ((rv y).left j))) :
+    φ.crossLeft f g = φ.crossRight f g := by
+  refine crossLeft_eq_crossRight_of_subcoalgebra hu
+    (N := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span rv hrv)
+    (top_unique (hv.symm.le.trans (Algebra.adjoin_mono Submodule.subset_span))) ?_
+  -- Both sides are linear in `b`, so the rule extends from the `v y` to their span.
+  rintro _ ⟨x, rfl⟩ b hb
+  refine LinearMap.eqOn_span (Set.forall_mem_range.mpr fun y ↦ ?_)
+    (Subcoalgebra.mem_ofSubmodule.mp hb)
+  rw [crossLeft_apply f g (ru x) (rv y), crossRight_apply f g (ru x) (rv y), h x y]
 
 end Bialgebra
 
@@ -308,16 +335,9 @@ theorem isCompatible_of_adjoin_eq_top {f : A →ₐ[R] C} {g : B →ₐ[R] C} {�
         φ ((ru x).left i) ((rv y).left j) • (g ((rv y).right j) * f ((ru x).right i)) =
       ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
         φ ((ru x).right i) ((rv y).right j) • (f ((ru x).left i) * g ((rv y).left j))) :
-    φ.IsCompatible f g := by
-  refine isCompatible_iff_crossLeft_eq_crossRight.mpr <|
-    crossLeft_eq_crossRight_of_subcoalgebra hu
-      (N := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span rv hrv)
-      (top_unique (hv.symm.le.trans (Algebra.adjoin_mono Submodule.subset_span))) ?_
-  -- Both sides are linear in `b`, so the rule extends from the `v y` to their span.
-  rintro _ ⟨x, rfl⟩ b hb
-  refine LinearMap.eqOn_span (Set.forall_mem_range.mpr fun y ↦ ?_)
-    (Subcoalgebra.mem_ofSubmodule.mp hb)
-  rw [crossLeft_apply f g (ru x) (rv y), crossRight_apply f g (ru x) (rv y), h x y]
+    φ.IsCompatible f g :=
+  isCompatible_iff_crossLeft_eq_crossRight.mpr
+    (crossLeft_eq_crossRight_of_adjoin_eq_top hu hv ru rv hrv h)
 
 end SkewHopfPairing
 
