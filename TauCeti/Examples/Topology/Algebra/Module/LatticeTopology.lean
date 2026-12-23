@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Padics.ProperSpace
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.FractionField
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
+public import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.LatticeTopology
+public import TauCeti.RepresentationTheory.Continuous.IntegralModel.LatticeBaseChange
 public import TauCeti.Topology.Algebra.Module.LatticeTopology.Finite
-public import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Checks: the lattice topology on `ℚ_p ⊗[ℤ_p] M`
@@ -24,9 +27,12 @@ lattice topology is a topological `ℚ_p`-vector space with the universal proper
 gives one on `ℚ_p ⊗[ℤ_p] M`.
 
 If `M` is moreover finitely generated with its module topology, which is the `p`-adic topology,
-then the hypotheses of the finite case hold as well: the ideals `pⁿ ℤ_p` are open, and `p` lies in
-the Jacobson radical of the local ring `ℤ_p`. So the image of `M` is an open lattice, and the
-lattice topology on `ℚ_p ⊗[ℤ_p] M` is its unique Hausdorff vector-space topology.
+then the hypotheses of the finite case hold as well: the multiples `pⁿ M` are open
+(`PadicInt.isOpen_span_smul_top`), and `p` lies in the Jacobson radical of the local ring `ℤ_p`
+(`PadicInt.exists_mem_powers_mem_jacobson`). So the image of `M` is an open lattice, and the
+lattice topology on `ℚ_p ⊗[ℤ_p] M` is its unique Hausdorff vector-space topology. Moreover `M` is
+compact, so for a continuous representation of a compact group on `M` the image of `M` is an
+integral model of the representation on `ℚ_p ⊗[ℤ_p] M`, isomorphic to `M ⧸ M[p^∞]`.
 -/
 
 public section
@@ -76,23 +82,25 @@ example [Module.Finite ℤ_[p] M] [IsModuleTopology ℤ_[p] M] :
     letI := latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)
     IsOpenLattice (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)
         (LinearMap.range (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)) ∧
-      T2Space (ℚ_[p] ⊗[ℤ_[p]] M) ∧ IsModuleTopology ℚ_[p] (ℚ_[p] ⊗[ℤ_[p]] M) := by
-  -- the ideals `pⁿ ℤ_p` are closed balls, hence open, so `pⁿ M` is open in `M`
-  have hM (s : Submonoid.powers (p : ℤ_[p])) :
-      IsOpen ((Ideal.span {(s : ℤ_[p])} • ⊤ : Submodule ℤ_[p] M) : Set M) := by
-    obtain ⟨n, hn⟩ := Submonoid.mem_powers_iff _ _ |>.1 s.property
-    refine IsModuleTopology.isOpen_smul_top ?_
-    have : (Ideal.span {(s : ℤ_[p])} : Set ℤ_[p]) = Metric.closedBall 0 ((p : ℝ) ^ (-n : ℤ)) := by
-      ext x
-      rw [← hn, SetLike.mem_coe, mem_closedBall_zero_iff, PadicInt.norm_le_pow_iff_mem_span_pow]
-    rw [this]
-    exact IsUltrametricDist.isOpen_closedBall _ (zpow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne p)))
-  -- `p` is a nonunit of the local ring `ℤ_p`
-  have hS : ∃ s ∈ Submonoid.powers (p : ℤ_[p]), s ∈ Ring.jacobson ℤ_[p] := by
-    refine ⟨p, Submonoid.mem_powers _, ?_⟩
-    rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
-    exact PadicInt.p_nonunit
-  exact ⟨isOpenLattice_range hM, t2Space_latticeTopology hM hS,
+      T2Space (ℚ_[p] ⊗[ℤ_[p]] M) ∧ IsModuleTopology ℚ_[p] (ℚ_[p] ⊗[ℤ_[p]] M) :=
+  have hM := PadicInt.isOpen_span_smul_top p M
+  have hS := PadicInt.exists_mem_powers_mem_jacobson p
+  ⟨isOpenLattice_range hM, t2Space_latticeTopology hM hS,
     isModuleTopology_latticeTopology hM hS ℚ_[p] PadicInt.range_algebraMap_mem_nhds_zero⟩
+
+-- For a finite `ℤ_p`-module `M` with its module topology, a continuous representation of a
+-- compact group on `M` gives one on `ℚ_p ⊗[ℤ_p] M` with the integral model given by the image of
+-- `M`, and this integral model with its restricted action is `M ⧸ M[p^∞]`.
+example [Module.Finite ℤ_[p] M] [IsModuleTopology ℤ_[p] M] {G : Type*} [Group G]
+    [TopologicalSpace G] [CompactSpace G] (ρ : ContinuousRep G ℤ_[p] M) :
+    letI := latticeTopology (.powers (p : ℤ_[p])) (TensorProduct.mk ℤ_[p] ℚ_[p] M 1)
+    Nonempty (ContinuousRep.Iso
+      (ρ.quotient (Submodule.torsion' ℤ_[p] M (Submonoid.powers (p : ℤ_[p])))
+        fun g _ hx ↦ (ρ g).le_comap_torsion' _ hx)
+      (ρ.latticeBaseChangeIntegralModel (.powers (p : ℤ_[p])) ℚ_[p]).toContinuousRep) :=
+  have : CompactSpace M := Module.Finite.compactSpace ℤ_[p] M
+  ⟨ρ.latticeBaseChangeIntegralModelIso
+    (t2Space_latticeTopology (PadicInt.isOpen_span_smul_top p M)
+      (PadicInt.exists_mem_powers_mem_jacobson p))⟩
 
 end TauCeti.Examples.LatticeTopology
