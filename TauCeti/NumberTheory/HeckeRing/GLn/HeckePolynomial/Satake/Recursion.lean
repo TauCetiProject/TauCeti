@@ -30,11 +30,12 @@ a square root of `q`.
 * `TauCeti.pow_choose_two_smul_eq_esymm_smul_of_le`: staged formula through a fixed degree.
 * `TauCeti.pow_choose_two_smul_eq_esymm_smul`: integral staged Satake formula over any commutative
   semiring and module.
-* `TauCeti.pow_choose_two_smul_zero_eq_esymm_smul`: `r = 0` specialization via `Finset.univ`.
+* `TauCeti.pow_choose_two_smul_zero_eq_esymm_smul`: bounded `r = 0` specialization via
+  `Finset.univ`.
 * `TauCeti.eq_esymm_div_pow_choose_two_smul`: semifield-level staged Satake formula from the
   hyperplane-count and shifted-eigenvalue equations.
 * `TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_of_satake_recursion`: factorization of
-  `TauCeti.glnHeckePolynomial` directly from the staged recursion on a faithful vector.
+  `TauCeti.glnHeckePolynomial` from the staged recursion for `j < N` on a faithful vector.
 
 ## References
 
@@ -110,16 +111,16 @@ theorem pow_choose_two_smul_eq_esymm_smul {q : R} {y : Fin N → R} {w₀ : W} {
   pow_choose_two_smul_eq_esymm_smul_of_le h0 (fun k _ ↦ hN k)
     (fun r k _ ↦ hrec r k) hr (Nat.le_refl j)
 
-/-- Specialization of `TauCeti.pow_choose_two_smul_eq_esymm_smul` at `r = 0`, expressed using
-`(Finset.univ.val.map y).esymm j`. -/
-theorem pow_choose_two_smul_zero_eq_esymm_smul {q : R} {y : Fin N → R} {w₀ : W} {a : ℕ → ℕ → W}
-    (h0 : ∀ r ≤ N, a r 0 = w₀) (hN : ∀ j : ℕ, a N (j + 1) = 0)
-    (hrec : ∀ (r : Fin N) (j : ℕ),
+/-- Specialization of the bounded formula at `r = 0`, using `(Finset.univ.val.map y).esymm j`. -/
+theorem pow_choose_two_smul_zero_eq_esymm_smul {J : ℕ}
+    {q : R} {y : Fin N → R} {w₀ : W} {a : ℕ → ℕ → W}
+    (h0 : ∀ r ≤ N, a r 0 = w₀) (hN : ∀ j < J, a N (j + 1) = 0)
+    (hrec : ∀ (r : Fin N) (j : ℕ), j < J →
       q ^ j • (a r (j + 1) - a (r + 1) (j + 1)) = y r • a (r + 1) j)
-    (j : ℕ) :
+    {j : ℕ} (hj : j ≤ J) :
     q ^ j.choose 2 • a 0 j = (Finset.univ.val.map y).esymm j • w₀ := by
-  have h := pow_choose_two_smul_eq_esymm_smul h0 hN hrec (Nat.zero_le N) j
-  simpa only [List.drop_zero, Fin.univ_val_map] using h
+  simpa only [List.drop_zero, Fin.univ_val_map] using
+    pow_choose_two_smul_eq_esymm_smul_of_le h0 hN hrec (Nat.zero_le N) hj
 
 end Integral
 
@@ -156,9 +157,10 @@ section HeckePolynomialModule
 
 variable {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W] {N : ℕ}
 
-/-- The coefficients of a rank-`N` Hecke polynomial are determined by the staged Satake recursion
-through degree `N`. -/
-theorem glnHeckePolynomial_eq_prod_X_sub_C_of_bounded_satake_recursion {q : R} {y : Fin N → R}
+/-- If `a` satisfies the staged Satake recursion with parameters `y` through degree `N`,
+`a 0 j = t j • w₀` for `j : Fin (N + 1)`, and scalar multiplication on `w₀` is injective,
+then `glnHeckePolynomial N q t = ∏ i, (X - C (y i))`. -/
+theorem glnHeckePolynomial_eq_prod_X_sub_C_of_satake_recursion {q : R} {y : Fin N → R}
     {t : Fin (N + 1) → R} {w₀ : W} {a : ℕ → ℕ → W}
     (hreg : ∀ r s : R, r • w₀ = s • w₀ → r = s)
     (h0 : ∀ r ≤ N, a r 0 = w₀) (hN : ∀ j < N, a N (j + 1) = 0)
@@ -168,24 +170,7 @@ theorem glnHeckePolynomial_eq_prod_X_sub_C_of_bounded_satake_recursion {q : R} {
     glnHeckePolynomial N q t = ∏ i : Fin N, (X - C (y i)) := by
   refine glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul fun j ↦ hreg _ _ ?_
   rw [mul_smul, ← ht j]
-  simpa only [List.drop_zero, Fin.univ_val_map] using
-    pow_choose_two_smul_eq_esymm_smul_of_le h0 hN hrec (Nat.zero_le N)
-      (Nat.le_of_lt_succ j.isLt)
-
-/-- **Satake factorization from the staged recursion on a faithful vector.** If `a` satisfies the
-staged Satake recursion with parameters `y`, `a 0 j = t j • w₀` for all `j : Fin (N + 1)`, and
-scalar multiplication on `w₀` is injective, then `glnHeckePolynomial N q t = ∏ i, (X - C (y i))`. -/
-theorem glnHeckePolynomial_eq_prod_X_sub_C_of_satake_recursion {q : R} {y : Fin N → R}
-    {t : Fin (N + 1) → R} {w₀ : W} {a : ℕ → ℕ → W}
-    (hreg : ∀ r s : R, r • w₀ = s • w₀ → r = s)
-    (h0 : ∀ r ≤ N, a r 0 = w₀) (hN : ∀ j : ℕ, a N (j + 1) = 0)
-    (hrec : ∀ (r : Fin N) (j : ℕ),
-      q ^ j • (a r (j + 1) - a (r + 1) (j + 1)) = y r • a (r + 1) j)
-    (ht : ∀ j : Fin (N + 1), a 0 j = t j • w₀) :
-    glnHeckePolynomial N q t = ∏ i : Fin N, (X - C (y i)) := by
-  refine glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul fun j ↦ hreg _ _ ?_
-  rw [mul_smul, ← ht j]
-  exact pow_choose_two_smul_zero_eq_esymm_smul h0 hN hrec j
+  exact pow_choose_two_smul_zero_eq_esymm_smul h0 hN hrec (Nat.le_of_lt_succ j.isLt)
 
 end HeckePolynomialModule
 

@@ -19,6 +19,8 @@ exponent `ℓ : V →ₗ[R] W` at `I₁` for a character `ξ` of `T⁺ = 𝒪.va
 factoring any `k ∈ Iw` into its integral unit diagonal and an element of `I₁` yields the action of
 `Iw` on `ℓ`:
 
+* `IsExponent.map_apply_of_mem_upperUnitriangularGroup`: integral upper unitriangular
+  matrices fix every pro-`p` Iwahori exponent.
 * `IsExponent.map_apply_of_mem_map_iwahori`: `ℓ (ρ k v) = ξ (𝒪.unitDiag d) • ℓ v` for `k ∈ Iw` with
   integral unit diagonal `d : m → 𝒪ˣ`.
 * `IsExponent.map_apply_of_mem_map_iwahori_of_unit_diag_eq_one` and
@@ -58,6 +60,14 @@ variable {R K Γ₀ V W : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupW
     ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))}
   {ξ : (Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid m →* R} {ℓ : V →ₗ[R] W}
+
+/-- An integral upper unitriangular matrix acts trivially on a pro-`p` Iwahori exponent. -/
+theorem IsExponent.map_apply_of_mem_upperUnitriangularGroup (hℓ : ρ.IsExponent _ hI _ ξ ℓ)
+    {u : GL m (Valued.v (R := K)).valuationSubring}
+    (hu : u ∈ TauCeti.upperUnitriangularGroup m (Valued.v (R := K)).valuationSubring) (v : V) :
+    ℓ (ρ (GeneralLinearGroup.map (algebraMap _ K) u) v) = ℓ v :=
+  hℓ.map_apply_of_mem 
+    ⟨u, TauCeti.upperUnitriangularGroup_le_upperUnitriangularCongruenceSubgroup hu, rfl⟩ v
 
 /-- Every `k ∈ Iw` with integral unit diagonal `d : m → 𝒪ˣ` acts on an exponent `ℓ` at `I₁` by
 `ξ (𝒪.unitDiag d)`: `ℓ (ρ k v) = ξ (𝒪.unitDiag d) • ℓ v`. -/
