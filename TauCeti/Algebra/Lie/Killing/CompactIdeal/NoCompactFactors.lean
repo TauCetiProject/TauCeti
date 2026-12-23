@@ -16,10 +16,10 @@ import TauCeti.Algebra.Lie.Killing.Prod
 
 A simple ideal of a Lie algebra over an ordered field is *compact* if its Killing form is negative
 definite. A Lie algebra has *no compact factors* if none of its simple ideals is compact. For a
-finite-dimensional Lie algebra this means that no nonzero ideal, simple or not, has negative definite
-Killing form, and that its compact ideal `LieAlgebra.compactIdeal`, the sum of the compact simple
-ideals, is zero. If the Lie algebra is moreover semisimple, it also means that its noncompact ideal
-is the whole algebra.
+finite-dimensional Lie algebra this means that no nonzero ideal, simple or not, has negative
+definite Killing form, and that its compact ideal `LieAlgebra.compactIdeal`, the sum of the compact
+simple ideals, is zero. If the Lie algebra is moreover semisimple, it also means that its
+noncompact ideal is the whole algebra.
 
 The property is invariant under isomorphism, a product of finite-dimensional Lie algebras has it
 exactly when both factors do, and a simple Lie algebra has it exactly when its Killing form is not
@@ -135,9 +135,9 @@ theorem hasNoCompactFactors_iff_forall_ne_bot : HasNoCompactFactors K L ↔
   hasNoCompactFactors_iff_forall_ne_bot_ambient.trans <| forall₂_congr fun I _ ↦
     I.forall_killingForm_neg_iff.not
 
-/-- **A product of finite-dimensional Lie algebras has no compact factors exactly when neither factor
-has any.** An ideal of the product with negative definite Killing form meets both factors in ideals
-with negative definite Killing form; if these are zero, it is central, so it is zero. -/
+/-- **A product of finite-dimensional Lie algebras has no compact factors exactly when neither
+factor has any.** An ideal of the product with negative definite Killing form meets both factors
+in ideals with negative definite Killing form; if these are zero, it is central, so it is zero. -/
 @[simp]
 theorem hasNoCompactFactors_prod_iff {L' : Type*} [LieRing L'] [LieAlgebra K L']
     [FiniteDimensional K L'] :

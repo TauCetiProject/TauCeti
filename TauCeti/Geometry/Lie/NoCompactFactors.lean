@@ -18,8 +18,8 @@ import TauCeti.Geometry.Lie.Prod
 Let `G` be a finite-dimensional real Lie group with semisimple Lie algebra `𝔤`, and let
 `𝔤 = ⨁ 𝔤ᵢ` be the decomposition of `𝔤` into its simple ideals. The real rank of `G` is the sum of
 the real ranks of the `𝔤ᵢ` (`TauCeti.Lie.groupRealRank_eq_sum_atoms`), and a summand is zero exactly
-when the Killing form of `𝔤ᵢ` is negative definite. The group has *no compact factors* if this happens for no `i`, that is, if every simple
-ideal has positive real rank.
+when the Killing form of `𝔤ᵢ` is negative definite. The group has *no compact factors* if this
+happens for no `i`, that is, if every simple ideal has positive real rank.
 
 The connected Lie subgroups of `G` with Lie algebras `𝔤ᵢ` are the almost-simple factors of the
 identity component of `G`. This file states the condition through the Lie algebras `𝔤ᵢ` and does not
