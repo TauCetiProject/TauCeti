@@ -41,6 +41,8 @@ the image of the Haar measure `volume` of `AddCircle (2π)` under `AddCircle.hom
   apply to it.
 * `TauCeti.Billiard.sideReflection_eq_reflection`: `σ_d` is Mathlib's `reflection (ℝ ∙ d)`.
 * `TauCeti.Billiard.sideReflection_eq_self_iff`: `σ_d` fixes exactly the real multiples of `d`.
+* `TauCeti.Billiard.directionReflection_eq_self_iff`: on directions, `σ_d` fixes exactly those
+  parallel to `d`.
 * `TauCeti.Billiard.im_conj_sideReflection_mul_sideReflection`: `σ_d` reverses the cross product
   `w × z = Im (conj w · z)`.
 * `TauCeti.Billiard.sideReflection_neg`: `σ_{-d} = σ_d`.
@@ -215,6 +217,11 @@ theorem coe_directionReflection (d v : Circle) :
 theorem im_conj_mul_directionReflection (d v : Circle) :
     (conj (d : ℂ) * (directionReflection d v : ℂ)).im = -(conj (d : ℂ) * (v : ℂ)).im := by
   rw [coe_directionReflection, im_conj_mul_sideReflection]
+
+/-- **The reflection on directions fixes exactly the two directions parallel to `d`.** -/
+theorem directionReflection_eq_self_iff (d v : Circle) :
+    directionReflection d v = v ↔ (conj (d : ℂ) * (v : ℂ)).im = 0 := by
+  rw [← Circle.coe_inj, coe_directionReflection, sideReflection_eq_self_iff]
 
 theorem directionReflection_involutive (d : Circle) :
     Function.Involutive (directionReflection d) :=

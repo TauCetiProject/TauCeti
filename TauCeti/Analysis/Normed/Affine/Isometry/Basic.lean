@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -40,6 +41,9 @@ isometries on both sides keeps the Hölder constant of its derivative.
   isometry equivalence is the inverse of its linear part.
 * `AffineIsometryEquiv.symm_refl`, `AffineIsometryEquiv.linearIsometryEquiv_refl`: the inverse
   and the linear part of the identity are the identity.
+* `AffineIsometryEquiv.linearIsometryEquiv_one`, `AffineIsometryEquiv.linearIsometryEquiv_mul`:
+  taking linear parts is multiplicative.
+* `AffineIsometryEquiv.map_add_smul`: `e (x + t • v) = e x + t • e₀ v`, for `e₀` the linear part.
 * `AffineIsometryEquiv.linearIsometryEquiv_constVAdd`: the linear part of a translation is the
   identity.
 * `AffineIsometryEquiv.hasFDerivAt`, `AffineIsometryEquiv.fderiv`: the derivative of an affine
@@ -97,6 +101,29 @@ theorem linearIsometryEquiv_refl {𝕜 V P : Type*} [NormedField 𝕜] [Seminorm
     [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] :
     (refl 𝕜 P).linearIsometryEquiv = LinearIsometryEquiv.refl 𝕜 V :=
   rfl
+
+/-- The linear part of the identity, as the unit of the group of affine isometry equivalences, is
+the identity. -/
+@[simp]
+theorem linearIsometryEquiv_one {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] :
+    (1 : P ≃ᵃⁱ[𝕜] P).linearIsometryEquiv = 1 :=
+  rfl
+
+/-- The linear part of a product of affine isometry equivalences is the product of the linear
+parts. -/
+@[simp]
+theorem linearIsometryEquiv_mul {𝕜 V P : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [PseudoMetricSpace P] [NormedAddTorsor V P] (e e' : P ≃ᵃⁱ[𝕜] P) :
+    (e * e').linearIsometryEquiv = e.linearIsometryEquiv * e'.linearIsometryEquiv :=
+  rfl
+
+/-- An affine isometry equivalence between normed spaces maps the line through `x` in the direction
+`v` to the line through the image of `x` in the image direction under its linear part. -/
+theorem map_add_smul {𝕜 V V₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [SeminormedAddCommGroup V₂] [NormedSpace 𝕜 V₂] (e : V ≃ᵃⁱ[𝕜] V₂)
+    (x : V) (t : 𝕜) (v : V) : e (x + t • v) = e x + t • e.linearIsometryEquiv v := by
+  simpa using e.toAffineEquiv.toAffineMap.map_add_smul x t v
 
 /-- The linear part of a translation is the identity. -/
 @[simp]
