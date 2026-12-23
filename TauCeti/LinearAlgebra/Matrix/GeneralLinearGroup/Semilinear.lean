@@ -209,6 +209,7 @@ theorem mul_map_eq_mul_diagonal_iff {R : Type*} [CommRing R] {σ : R →+* R} {b
   refine forall_congr' fun i => ?_
   rw [Units.val_mul, col_mul_eq_mulVec_col, val_map_apply, col_map, ← mulVecSemilinear_apply,
     Units.val_mul _ (GeneralLinearGroup.diagonal _), col_mul_eq_mulVec_col,
-    coe_diagonal_apply, col_diagonal, mulVec_single, op_smul_eq_smul, coe_smul_basisFun, coe_smul_basisFun]
+    coe_diagonal_apply, col_diagonal, mulVec_single, op_smul_eq_smul, coe_smul_basisFun,
+    coe_smul_basisFun]
 
 end Matrix.GeneralLinearGroup
