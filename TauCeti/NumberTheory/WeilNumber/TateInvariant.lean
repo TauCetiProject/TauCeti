@@ -160,9 +160,7 @@ algebra can be smaller than `ℚ(π)`, and then its places are different. -/
 theorem tateInvariant_pow_pow {n : ℕ} (hn : n ≠ 0) (a : ℕ) (π : S) (v : Ideal S) :
     tateInvariant (a * n) (π ^ n) v = tateInvariant a π v := by
   classical
-  rw [tateInvariant_def, tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow,
-    Multiset.count_nsmul]
-  push_cast
+  rw [tateInvariant_pow, tateInvariant_def, tateInvariant_def, Nat.cast_mul]
   field_simp
 
 /-- If `π` divides a power of `p`, then Tate's invariant of `π` vanishes at every ideal that
