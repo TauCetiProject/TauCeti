@@ -9,16 +9,17 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 public import TauCeti.Topology.FiberBundle.Separation
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Maximal
 
 /-!
 # Maximal intervals of geodesics
 
 For initial data `(p, v)`, this file defines the set of times covered by open intervals carrying
 geodesic witnesses with those initial data and proves that it is an open interval in `ℝ`.  On a
-boundaryless manifold, it proves local existence, uniqueness on overlapping intervals, and that
-this interval contains zero.  The key homogeneity theorem identifies the interval for `a • v` with
-the inverse scalar image of the interval for `v`; this is the domain statement used later by the
-exponential map.
+Hausdorff manifold, it proves uniqueness on overlapping intervals; on a boundaryless manifold, it
+proves local existence and that this interval contains zero.  The key homogeneity theorem
+identifies the interval for `a • v` with the inverse scalar image of the interval for `v`; this is
+the domain statement used later by the exponential map.
 
 The interval is defined as a union of geodesic witnesses, so the definition itself does not choose
 one geodesic on the union.  Its membership characterization is suitable for downstream arguments
@@ -37,7 +38,7 @@ results.
   interval and interior parameters `τ`, `t`, the time `t - τ` lies in the maximal interval with
   initial data `(γ τ, γ'(τ))`.
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom.eqOn_of_inter` gives uniqueness on overlapping intervals
-  for a boundaryless Hausdorff manifold.
+  for a Hausdorff manifold.
 * `TauCeti.Manifold.mem_geodesicInterval_smul_iff` is the precise nonzero scalar domain relation.
 
 ## References
@@ -48,7 +49,7 @@ results.
 
 public section
 
-open Bundle Filter Function Manifold Set
+open Bundle CovariantDerivative Filter Function Manifold Set
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -69,21 +70,13 @@ neighbourhood of the initial parameter. -/
 theorem exists_geodesicCurveOnFrom [I.Boundaryless]
     (p : M) (v : TangentSpace I p) :
     ∃ s ∈ 𝓝 (0 : ℝ), ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ s p v := by
-  let z₀ : TangentBundle I M := TotalSpace.mk' E p v
-  have hv : CMDiff 1 (fun z : TangentBundle I M ↦
-      (⟨z, geodesicSpray I M z⟩ : TangentBundle I.tangent (TangentBundle I M))) := by
-    have h := contMDiff_geodesicSpray (I := I) (M := M) (n := (1 : ℕ∞ω))
-      (m := ∞) (k := ∞) (by norm_num) (by norm_num)
-    exact h.of_le (by norm_num)
-  obtain ⟨γ, hγ₀, hγ⟩ :=
-    exists_isMIntegralCurveAt_of_contMDiffAt_boundaryless (I := I.tangent)
-      (x₀ := z₀) (t₀ := 0) hv.contMDiffAt
-  obtain ⟨s, hs, hγs⟩ := isMIntegralCurveAt_iff.mp hγ
-  obtain ⟨u, hu, huopen, hu0⟩ := mem_nhds_iff.mp hs
-  have hγu : IsMIntegralCurveOn γ (geodesicSpray I M) u := hγs.mono hu
-  let base : ℝ → M := fun t => (γ t).proj
-  refine ⟨u, huopen.mem_nhds hu0, base, ?_⟩
-  exact hγu.isGeodesicCurveOnFrom_proj huopen.uniqueDiffOn hu0 hγ₀
+  obtain ⟨ε, hε, γ, hγ, hv⟩ :=
+    (leviCivitaConnection I M).exists_isGeodesicOn_Ioo_of_contMDiff_geodesicSpray
+      contMDiff_one_geodesicSpray p v
+  have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
+  refine ⟨Ioo (-ε) ε, isOpen_Ioo.mem_nhds h0, γ, isGeodesicCurveOn_iff_isGeodesicOn.2 hγ, h0, ?_⟩
+  rw [← curveVelocityLiftWithin_apply, curveVelocityLiftWithin_of_mem_nhds (isOpen_Ioo.mem_nhds h0),
+    hv]
 
 /-- On a boundaryless manifold, a neighbourhood of zero contains an interval of geodesic
 existence. -/
@@ -134,44 +127,20 @@ theorem IsGeodesicCurveOn.sub_mem_geodesicInterval {γ : ℝ → M} {a b τ t : 
 
 /-- Geodesics with the same initial data agree on the overlap of their intervals. -/
 theorem IsGeodesicCurveOnFrom.eqOn_of_inter
-    [I.Boundaryless] [T2Space M] {p : M} {v : TangentSpace I p}
+    [T2Space M] {p : M} {v : TangentSpace I p}
     {γ γ' : ℝ → M} {a b a' b' : ℝ}
     (hγ : IsGeodesicCurveOnFrom I γ (Ioo a b) p v)
     (hγ' : IsGeodesicCurveOnFrom I γ' (Ioo a' b') p v) :
     EqOn γ γ' (Ioo (max a a') (min b b')) := by
-  let u := Ioo (max a a') (min b b')
-  have h0 : (0 : ℝ) ∈ u := ⟨max_lt hγ.zero_mem.1 hγ'.zero_mem.1,
+  have h0 : (0 : ℝ) ∈ Ioo (max a a') (min b b') := ⟨max_lt hγ.zero_mem.1 hγ'.zero_mem.1,
     lt_min hγ.zero_mem.2 hγ'.zero_mem.2⟩
-  have huγ : u ⊆ Ioo a b := fun t ht =>
-    ⟨le_max_left _ _ |>.trans_lt ht.1, (lt_min_iff.mp ht.2).1⟩
-  have huγ' : u ⊆ Ioo a' b' := fun t ht =>
-    ⟨le_max_right _ _ |>.trans_lt ht.1, (lt_min_iff.mp ht.2).2⟩
-  have hγuFrom : IsGeodesicCurveOnFrom I γ u p v :=
-    hγ.mono (uniqueDiffOn_Ioo _ _) huγ h0
-  have hγ'uFrom : IsGeodesicCurveOnFrom I γ' u p v :=
-    hγ'.mono (uniqueDiffOn_Ioo _ _) huγ' h0
-  have hγu : IsGeodesicCurveOn I γ u := hγuFrom.isGeodesicCurveOn
-  have hγ'u : IsGeodesicCurveOn I γ' u := hγ'uFrom.isGeodesicCurveOn
-  have hv : CMDiff 1 (fun z : TangentBundle I M ↦
-      (⟨z, geodesicSpray I M z⟩ : TangentBundle I.tangent (TangentBundle I M))) := by
-    have h := contMDiff_geodesicSpray (I := I) (M := M) (n := (1 : ℕ∞ω))
-      (m := ∞) (k := ∞) (by norm_num) (by norm_num)
-    exact h.of_le (by norm_num)
-  have hγlift : IsMIntegralCurveOn (curveVelocityLiftWithin I γ u)
-      (geodesicSpray I M) u :=
-    (isMIntegralCurveOn_curveVelocityLiftWithin_iff (uniqueDiffOn_Ioo _ _)
-      hγu.contMDiffOn).2 hγu
-  have hγ'lift : IsMIntegralCurveOn (curveVelocityLiftWithin I γ' u)
-      (geodesicSpray I M) u :=
-    (isMIntegralCurveOn_curveVelocityLiftWithin_iff (uniqueDiffOn_Ioo _ _)
-      hγ'u.contMDiffOn).2 hγ'u
-  have heq : EqOn (curveVelocityLiftWithin I γ u) (curveVelocityLiftWithin I γ' u) u := by
-    apply isMIntegralCurveOn_Ioo_eqOn_of_contMDiff h0
-      (fun _ _ => BoundarylessManifold.isInteriorPoint) hv hγlift hγ'lift
-    simpa only [curveVelocityLiftWithin_apply] using
-      hγuFrom.initial_eq.trans hγ'uFrom.initial_eq.symm
-  intro t ht
-  simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj (heq ht)
+  have hγu := hγ.mono (uniqueDiffOn_Ioo _ _) (Ioo_subset_Ioo (le_max_left _ _) (min_le_left _ _)) h0
+  have hγ'u :=
+    hγ'.mono (uniqueDiffOn_Ioo _ _) (Ioo_subset_Ioo (le_max_right _ _) (min_le_right _ _)) h0
+  refine (isGeodesicCurveOn_iff_isGeodesicOn.1 hγu.isGeodesicCurveOn
+    ).eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray contMDiff_one_geodesicSpray
+    (isGeodesicCurveOn_iff_isGeodesicOn.1 hγ'u.isGeodesicCurveOn) isPreconnected_Ioo h0 ?_
+  simpa only [curveVelocityLiftWithin_apply] using hγu.initial_eq.trans hγ'u.initial_eq.symm
 
 /-- The maximal geodesic interval is open. -/
 theorem isOpen_geodesicInterval {p : M} {v : TangentSpace I p} :

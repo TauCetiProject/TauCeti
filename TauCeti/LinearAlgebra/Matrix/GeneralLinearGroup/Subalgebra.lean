@@ -8,7 +8,9 @@ module
 public import TauCeti.GroupTheory.FixedSubgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -35,8 +37,12 @@ endomorphisms of algebras over finite fields, including the zero ring.
 * `Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem`: descent to a subalgebra is
   also equivalent to membership of the entries of the matrix and of the inverse of its
   determinant.
+* `Matrix.GeneralLinearGroup.units_toSubmonoid_bot_matrix`: for `R → A` injective, the units of
+  `M_n(R)` inside `GL_n(A)` are the image of `GL_n(R)`.
 * `Matrix.GeneralLinearGroup.coe_map_val_mem_matrix`: the image of a matrix over the subalgebra
   has its entries in the subalgebra.
+* `IsIdempotentElem.cutGL_mem_range_map_val`: cutting along an idempotent of the subalgebra
+  preserves the matrices coming from it.
 * `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`: a matrix coming from the subalgebra carries a
   vector to a vector with entries in the subalgebra exactly when the vector has entries in it.
 * `Matrix.GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff`: the same for a subring.
@@ -105,12 +111,38 @@ theorem mem_range_map_val_iff_inv_det_mem (S : Subalgebra R A)
     rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_mk'',
       RingHom.coe_coe, hG]
 
+/-- **The units of `M_n(R)` in `GL_n(A)`**: when `R → A` is injective, the invertible matrices
+over `A` lying with their inverses in the image of `M_n(R)` are the image of `GL_n(R)`. -/
+theorem units_toSubmonoid_bot_matrix [FaithfulSMul R A] :
+    ((⊥ : Subalgebra R A).matrix (n := ι)).toSubmonoid.units =
+      (Matrix.GeneralLinearGroup.map (n := ι) (algebraMap R A)).range := by
+  ext h
+  rw [Submonoid.mem_units_iff,
+    mem_range_map_iff_of_injective (FaithfulSMul.algebraMap_injective R A)]
+  -- An entry lies in `⊥ : Subalgebra R A` exactly when it lies in the range of `algebraMap R A`.
+  have key (x : Matrix ι ι A) :
+      x ∈ (⊥ : Subalgebra R A).matrix ↔ ∀ i j, x i j ∈ (algebraMap R A).range :=
+    ⟨fun hx i j ↦ RingHom.mem_range.2 (Algebra.mem_bot.1 (hx i j)),
+      fun hx i j ↦ Algebra.mem_bot.2 (RingHom.mem_range.1 (hx i j))⟩
+  exact and_congr (key _) (key _)
+
 /-- The image in `GL_n(A)` of an invertible matrix over a subalgebra `S` has its entries in `S`. -/
 theorem coe_map_val_mem_matrix {S : Subalgebra R A} (k : Matrix.GeneralLinearGroup ι S) :
     (Matrix.GeneralLinearGroup.map S.val.toRingHom k : Matrix ι ι A) ∈ S.matrix :=
   Subalgebra.mem_matrix.2 fun i j ↦ by
     rw [Matrix.GeneralLinearGroup.map_apply]
     exact ((k : Matrix ι ι S) i j).property
+
+/-- **Cutting preserves matrices over a subalgebra.** For an idempotent `e ∈ S`, the cut along
+`e` of an invertible matrix coming from the subalgebra `S` again comes from `S`: it is the image
+of the cut along `e` viewed in `S`. -/
+theorem _root_.IsIdempotentElem.cutGL_mem_range_map_val {S : Subalgebra R A} {e : A}
+    (he : IsIdempotentElem e) (heS : e ∈ S) {g : Matrix.GeneralLinearGroup ι A}
+    (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range) :
+    he.cutGL g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range := by
+  obtain ⟨k, rfl⟩ := hg
+  have he' : IsIdempotentElem (⟨e, heS⟩ : S) := Subtype.ext he
+  exact ⟨he'.cutGL k, map_cutGL _ he' k⟩
 
 /-- **Matrices over a subalgebra preserve the vectors over it.** For `g` coming from the
 subalgebra `S`, the vector `g v` has its entries in `S` exactly when `v` does, as the entries of
