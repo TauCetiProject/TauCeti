@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Frobenius.Relative
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
+import TauCeti.CategoryTheory.Sites.Descent.PullHomMapObj
 
 /-!
 # Pulling back line bundles along the absolute Frobenius
@@ -45,17 +46,6 @@ open CategoryTheory Opposite MonoidalCategory TauCeti TauCeti.AlgebraicGeometry
   Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry.Descent
 
 universe u
-
-/-- `pullHom φ g gf₁ gf₂` depends on `g` only up to equality. -/
-private lemma pullHom_congr {C : Type*} [Category* C] {F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat}
-    ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄
-    ⦃f₂ : Y ⟶ X₂⦄
-    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) ⦃Y' : C⦄
-    {g₁ g₂ : Y' ⟶ Y} (h : g₁ = g₂) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (h₁ : g₁ ≫ f₁ = gf₁)
-    (h₂ : g₁ ≫ f₂ = gf₂) :
-    pullHom φ g₁ gf₁ gf₂ h₁ h₂ = pullHom φ g₂ gf₁ gf₂ (h ▸ h₁) (h ▸ h₂) := by
-  subst h
-  rfl
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -136,7 +126,8 @@ private lemma pullHom_pullHom_frobeniusOver {N : S.Modules} {T T' : Over S} (f :
   exact (pullHom_pullHom (F := modulesPseudofunctor) (M₁ := N) (M₂ := M)
     (f₁ := T.hom) (f₂ := T.hom) e _ _ _ f.left _ _ (Over.w (frobeniusOver hS T))
     (Over.w (frobeniusOver hS T)) hF hF).trans
-    ((pullHom_congr (F := modulesPseudofunctor) (M₁ := N) (M₂ := M) (f₁ := T.hom) (f₂ := T.hom) e
+    ((Pseudofunctor.pullHom_congr (F := modulesPseudofunctor) (M₁ := N) (M₂ := M) (f₁ := T.hom)
+      (f₂ := T.hom) e
       (g₁ := f.left ≫ (frobeniusOver hS T).left) (g₂ := (frobeniusOver hS T').left ≫ f.left) (by
         rw [frobeniusOver_left, frobeniusOver_left]
         exact (frobenius_naturality _ _ f.left).symm) (T'.hom ≫ S.frobenius p hS)
