@@ -46,7 +46,7 @@ theorem map_cyclotomicLogarithm_galoisEquiv [Algebra ℤ_[p] W] {ε : S}
     RingHom.mapPeriodPDEnvelopeCompletion
         (RingHom.mapPeriodPDEnvelope (p := p)
           (_root_.WittVector.map (PreTilt.map p (galoisEquiv σ).toRingHom))
-          (ACris.Principal.dvd_map_generator p
+          (_root_.WittVector.dvd_map_generator p
             (ker_fontaineTheta_eq_span_xi hε)
             (ker_fontaineTheta_eq_span_xi hε)
             (galoisEquiv σ).toRingHom)) (cyclotomicLogarithm p ε) =

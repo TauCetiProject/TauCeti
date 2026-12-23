@@ -18,8 +18,9 @@ import TauCeti.RingTheory.AdicCompletion.Algebra
 For a perfect ring `S` of characteristic `p`, an element `ε : S`, and
 `ξ = TauCeti.Perfectoid.xi p ε`, this file constructs the canonical comparison maps between the
 principal Fontaine divided-power envelope `periodPDEnvelope p (WittVector p S) ξ` (and its
-`p`-adic completion `periodPDEnvelopeCompletion`, i.e., `A_cris`) and Colmez's period rings
-`AMaxPre p ε`, `AMax p ε`, and `BMaxPlus p ε`.
+`p`-adic completion `periodPDEnvelopeCompletion`) and Colmez's period rings
+`AMaxPre p ε`, `AMax p ε`, and `BMaxPlus p ε`. Here `A_cris` denotes the principal presentation
+and `B_cris⁺` its localization at p.
 
 Because `(p ^ n / n!) ∈ ℤ_[p]` (`PadicInt.dividedPowers p`), every divided-power generator
 `ξ ^ n / n! = (p ^ n / n!) * (ξ / p) ^ n` lies in `AMaxPre p ε = W(S)[ξ/p]`, yielding an injective
@@ -52,6 +53,9 @@ the Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ 
   `TauCeti.Perfectoid.frobeniusToACrisPrincipal_toAMax`, `TauCeti.Perfectoid.frobenius_toAMax`,
   `TauCeti.Perfectoid.range_frobenius_subset_range_toAMax`: factorization of `AMax.frobenius`
   through `toAMax`, uniqueness, Frobenius compatibility, and `φ(A_max) ⊆ ι(A_cris)`.
+* When `xi p e` generates `ker θ`, `frobeniusToACris` and `frobeniusToBCrisPlus` factor
+  Frobenius through `ACris p R` and `BCrisPlus p R` via the inverse of `ACris.presentation`
+  and its localization. The theorem `frobeniusToBCrisPlus_algebraMap` relates the two maps.
 * `TauCeti.Perfectoid.toBMaxPlus`, `TauCeti.Perfectoid.toBMaxPlus_algebraMap`,
   `TauCeti.Perfectoid.toBMaxPlus_invSelf`, `TauCeti.Perfectoid.frobeniusToBCrisPlusPrincipal`,
   `TauCeti.Perfectoid.frobeniusToBCrisPlusPrincipal_algebraMap`,
@@ -390,11 +394,13 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (span {(p : R)}) R] {e : PreTilt R p}
   (he : RingHom.ker (fontaineTheta R p) = span {xi p e})
 
-/-- The Frobenius factorization into the crystalline carrier defined by the kernel ideal. -/
+/-- When `xi p e` generates `ker θ`, transport the factorization of `AMax.frobenius` through
+`toAMax` along the inverse of `ACris.presentation` to get a map from `AMax p e` to `ACris p R`. -/
 noncomputable def frobeniusToACris : AMax p e →+* ACris p R :=
   (ACris.presentation p he).symm.toRingHom.comp (frobeniusToACrisPrincipal p e)
 
-/-- The Frobenius factorization into the rational crystalline plus carrier. -/
+/-- When `xi p e` generates `ker θ`, localizing `frobeniusToACris` at p gives the map from
+`BMaxPlus p e` to `BCrisPlus p R` factoring `BMaxPlus.frobenius`. -/
 noncomputable def frobeniusToBCrisPlus : BMaxPlus p e →+* BCrisPlus p R :=
   Localization.awayNatCastMap p (frobeniusToACris p he)
 
@@ -404,6 +410,48 @@ theorem frobeniusToBCrisPlus_algebraMap (x : AMax p e) :
     frobeniusToBCrisPlus p he (algebraMap (AMax p e) (BMaxPlus p e) x) =
       algebraMap (ACris p R) (BCrisPlus p R) (frobeniusToACris p he x) :=
   Localization.awayNatCastMap_algebraMap p _ x
+
+@[simp]
+theorem presentation_frobeniusToACris (x : AMax p e) :
+    ACris.presentation p he (frobeniusToACris p he x) = frobeniusToACrisPrincipal p e x :=
+  (ACris.presentation p he).apply_symm_apply _
+
+/-- The comparison back to the maximal ring recovers its Frobenius. -/
+theorem toAMax_presentation_frobeniusToACris (x : AMax p e) :
+    toAMax p e (ACris.presentation p he (frobeniusToACris p he x)) = AMax.frobenius p e x := by
+  rw [presentation_frobeniusToACris, toAMax_frobeniusToACrisPrincipal]
+
+@[simp]
+theorem frobeniusToACris_toAMax_presentation (x : ACris p R) :
+    frobeniusToACris p he (toAMax p e (ACris.presentation p he x)) = ACris.wittFrobenius p x := by
+  apply (ACris.presentation p he).injective
+  rw [presentation_frobeniusToACris, frobeniusToACrisPrincipal_toAMax]
+  exact (RingHom.congr_fun (ACris.presentation_wittFrobenius p he) x).symm
+
+@[simp]
+theorem presentation_frobeniusToBCrisPlus (x : BMaxPlus p e) :
+    BCrisPlus.presentation p he (frobeniusToBCrisPlus p he x) =
+      frobeniusToBCrisPlusPrincipal p e x := by
+  refine RingHom.congr_fun
+    (f := (BCrisPlus.presentation p he).toRingHom.comp (frobeniusToBCrisPlus p he))
+    (g := frobeniusToBCrisPlusPrincipal p e) ?_ x
+  apply IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p e))
+  ext y
+  simp
+
+/-- The rational comparison back to the maximal ring recovers its Frobenius. -/
+theorem toBMaxPlus_presentation_frobeniusToBCrisPlus (x : BMaxPlus p e) :
+    toBMaxPlus p e (BCrisPlus.presentation p he (frobeniusToBCrisPlus p he x)) =
+      BMaxPlus.frobenius p e x := by
+  rw [presentation_frobeniusToBCrisPlus, toBMaxPlus_frobeniusToBCrisPlusPrincipal]
+
+@[simp]
+theorem frobeniusToBCrisPlus_toBMaxPlus_presentation (x : BCrisPlus p R) :
+    frobeniusToBCrisPlus p he (toBMaxPlus p e (BCrisPlus.presentation p he x)) =
+      BCrisPlus.wittFrobenius p x := by
+  apply (BCrisPlus.presentation p he).injective
+  rw [presentation_frobeniusToBCrisPlus, frobeniusToBCrisPlusPrincipal_toBMaxPlus]
+  exact (RingHom.congr_fun (BCrisPlus.presentation_wittFrobenius p he) x).symm
 
 end CrystallineCarrier
 

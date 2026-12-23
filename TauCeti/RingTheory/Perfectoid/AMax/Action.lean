@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Perfectoid.AMax.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 
 import TauCeti.Algebra.Ring.Action.End
-import TauCeti.RingTheory.Perfectoid.ACris.Basic
 
 /-!
 # Group actions on `A_max` and `B⁺_max`
@@ -83,7 +82,7 @@ include hker
 acting on `A` carries `ξ` to a multiple of `ξ`, since `θ` is equivariant. -/
 theorem smul_xi_mem_span_singleton (g : G) : g • xi p ε ∈ Ideal.span {xi p ε} := by
   rw [WittVector.smul_def, PreTilt.toRingHom_eq_map]
-  exact Ideal.mem_span_singleton.mpr (ACris.Principal.dvd_map_generator p hker hker _)
+  exact Ideal.mem_span_singleton.mpr (_root_.WittVector.dvd_map_generator p hker hker _)
 
 /-- When `ξ` generates the kernel of Fontaine's map `θ : W(A♭) → A`, every element `g` of a monoid
 acting on `A` satisfies `g • ξ ∈ (p, ξ)`, the condition under which `g` acts on `A_max`. -/

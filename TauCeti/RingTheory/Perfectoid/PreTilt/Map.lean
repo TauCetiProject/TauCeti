@@ -208,6 +208,24 @@ theorem theta_natural (f : A →+* B) (w : WittVector p (PreTilt A p)) :
     fontaineTheta B p (map (PreTilt.map p f) w) = f (fontaineTheta A p w) :=
   congr($(theta_natural_comp f) w)
 
+variable (p) in
+/-- A map of untilts preserves Fontaine's kernel ideals. -/
+theorem ker_fontaineTheta_le_comap (f : A →+* B) :
+    RingHom.ker (fontaineTheta A p) ≤
+      (RingHom.ker (fontaineTheta B p)).comap (map (PreTilt.map p f)) := by
+  intro x hx
+  rw [Ideal.mem_comap, RingHom.mem_ker, theta_natural, RingHom.mem_ker.mp hx, map_zero]
+
+variable (p) in
+/-- The Witt-vector map sends a generator of the source Fontaine kernel to a multiple
+of a generator of the target kernel. -/
+theorem dvd_map_generator {ξ : WittVector p (PreTilt A p)} {η : WittVector p (PreTilt B p)}
+    (hξ : RingHom.ker (fontaineTheta A p) = span {ξ})
+    (hη : RingHom.ker (fontaineTheta B p) = span {η}) (f : A →+* B) :
+    η ∣ map (PreTilt.map p f) ξ := by
+  rw [← mem_span_singleton, ← hη]
+  exact ker_fontaineTheta_le_comap p f (hξ ▸ mem_span_singleton_self ξ)
+
 /-- **A ring isomorphism carries the kernel of Fontaine's map onto the kernel of Fontaine's map.**
 For `p`-adically complete `A` and `B` and `e : A ≃+* B`, the isomorphism `W(A♭) ≃+* W(B♭)` induced
 by `e` carries `ker θ_A` onto `ker θ_B`, by naturality of `θ`. -/

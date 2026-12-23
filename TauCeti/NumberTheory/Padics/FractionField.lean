@@ -82,6 +82,30 @@ instance isLocalization_away_p : IsLocalization.Away (p : ℤ_[p]) ℚ_[p] :=
     maximalIdeal_eq_span_p (p := p) ▸ inferInstance
   TauCeti.PreValuationRing.isLocalization_away_of_isFractionRing prime_p.ne_zero ℚ_[p]
 
+section LocalizationAway
+
+variable (p A) (B : Type*) [CommSemiring A] [CommSemiring B]
+  [Algebra A B] [Algebra ℤ_[p] B] [IsLocalization.Away (p : A) B]
+
+/-- Inverting p in a p-adic integer algebra extends its scalars to the p-adic field. -/
+noncomputable abbrev algebraLocalizationAway : Algebra ℚ_[p] B :=
+  (IsLocalization.Away.lift (S := ℚ_[p]) (p : ℤ_[p])
+    (g := algebraMap ℤ_[p] B)
+    (by
+      rw [map_natCast]
+      simpa only [map_natCast] using
+        (IsLocalization.Away.algebraMap_isUnit (S := B) (p : A)))).toAlgebra
+
+/-- The extended scalars agree with the original p-adic integer scalars. -/
+theorem isScalarTower_localizationAway :
+    letI := algebraLocalizationAway p A B
+    IsScalarTower ℤ_[p] ℚ_[p] B :=
+  letI := algebraLocalizationAway p A B
+  IsScalarTower.of_algebraMap_eq fun a ↦
+    (IsLocalization.Away.lift_eq (p : ℤ_[p]) _ a).symm
+
+end LocalizationAway
+
 variable (p A) in
 /-- Every factorial is a unit of the localization `A[1/p]` of a `ℤ_[p]`-algebra `A`. -/
 theorem isUnit_factorial_localizationAway [CommSemiring A] [Algebra ℤ_[p] A] (n : ℕ) :

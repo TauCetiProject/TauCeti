@@ -83,7 +83,7 @@ theorem AMax.mapMonoidHom_toAMax [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_�
     (x : periodPDEnvelopeCompletion p (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (xi p ε)) :
     mapMonoidHom (smul_xi_mem_span_pair hker) σ (toAMax p ε x) =
       toAMax p ε (((WittVector.map (PreTilt.map p (PadicComplexInt.galoisEquiv σ).toRingHom)
-        ).mapPeriodPDEnvelope (ACris.Principal.dvd_map_generator p hker hker _)
+        ).mapPeriodPDEnvelope (_root_.WittVector.dvd_map_generator p hker hker _)
         ).mapPeriodPDEnvelopeCompletion x) := by
   rw [mapMonoidHom_apply, toAMax_mapPeriodPDEnvelopeCompletion]
   simp only [PadicComplexInt.toRingHom_wittVector_eq_map]
