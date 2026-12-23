@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Species.FiniteDualization
 public import TauCeti.RepresentationTheory.Species.RankTwo.FiniteType
 public import TauCeti.RepresentationTheory.Species.RankTwo.LeftRank
+import TauCeti.CategoryTheory.Preadditive.Indecomposable.Skeleton
 
 /-!
 # Finite dualization in finite representation type
