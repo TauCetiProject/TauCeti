@@ -57,16 +57,21 @@ reversals for the negative plane. The statement assumes the nondegeneracy of bot
 on the plane uses the first and the chain the second.
 
 When every frozen structure `J(z, ·)` is a smooth almost complex structure, the broken limit also
-carries the sphere bubbles at the bubbling points of the plane
+carries the sphere bubbles at all its bubbling points
 (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePerturbation`, in the same
 namespace): along one subsequence, the limit plane `v` on the complement of `Z`, the masses
 `μ z ≥ δ` lost at the points of `Z`, with `∫_{ℂ \ Z} ρ(v) + ∑ μ z ≤ A + B`, a bubble tree of mass
 `μ z` at every `z ∈ Z` for the structure frozen at `z` (`TauCeti.SmoothTwoForm.IsBubbleTree`), and
-the chain of levels along the end, starting at the end orbit of `v`. The trees are found along a
-further subsequence of the broken limit
+the chain of levels along the end, starting at the end orbit of `v`, with a mass and a bubble tree
+at every bubbling point of every level. The end structures `J_∞(t)` are the frozen structures
+along a circle far out on the end, so they are smooth, and the chain with its level trees is
+`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realChart_positive` (in
+`TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Levels`). The assembly is that of the broken
+limit, followed by the trees on the plane, found along a further subsequence
 (`exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation`, in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Bubble.Tree`), to which the limit plane, its
-masses and the levels pass. The bubbling points of the levels are not given bubble trees here.
+masses, the levels and their trees pass. The energy carried by the necks between the plane and the
+levels is not treated here.
 
 ## Main results
 
@@ -74,8 +79,8 @@ masses and the levels pass. The bubbling points of the levels are not given bubb
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: PSS planes in a closed manifold converge to a
   broken configuration, a limit plane followed by a chain of Floer cylinders along the end.
 * `exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePerturbation`, in the same
-  namespace: the same broken limit, with a bubble tree at every bubbling point of the limit plane,
-  all along one subsequence.
+  namespace: the same broken limit, with a bubble tree at every bubbling point of the limit plane
+  and of the levels, all along one subsequence.
 
 ## References
 
@@ -103,6 +108,47 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain of levels starts at the end orbit of the limit plane.** Let `γ₀` be a loop which, as
+the chain of levels along the end of `uₖ` provides, is the end orbit `x` of every map `v` on the
+plane to which a subsequence of `uₖ` converges at the points `ℓ(s, 0)` for all large `s`, read in
+the end lift `ℓ` of the positive plane. If along `ψ` the solutions converge pointwise to `v` off a
+finite set `Z`, and the end loops `t ↦ v(φ_p(ε R + i t))` of `v` converge to an orbit `x` of `H` as
+`R → ∞`, pointwise in `M` and uniformly after applying `e`, then the loops `t ↦ v(ℓ(s, t))` converge
+to `γ₀` as `s → ∞`, in the same two senses. -/
+private theorem tendsto_comp_realChart_positive_of_forall_strictMono (p : PSSPlane)
+    (he : Continuous e) {u : ℕ → ℝ × ℝ → M} {γ₀ : ℝ → M}
+    (hstart : ∀ ⦃χ : ℕ → ℕ⦄, StrictMono χ → ∀ ⦃v : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u (χ n) (realChart positive.cylindricalEndLift (s, 0))))
+        atTop (𝓝 (e (v (realChart positive.cylindricalEndLift (s, 0)))))) →
+      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
+        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1 →
+      Tendsto (fun s ↦ e (v (realChart positive.cylindricalEndLift (s, 0)))) atTop
+        (𝓝 (e (x 0))) → γ₀ = x)
+    {ψ : ℕ → ℕ} (hψ : StrictMono ψ) {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M}
+    (hpt : ∀ z ∈ (↑Z : Set (ℝ × ℝ))ᶜ, Tendsto (fun n ↦ u (ψ n) z) atTop (𝓝 (v z)))
+    {x : ℝ → M} (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
+    (hxu : TendstoUniformly (fun R t ↦ e (v (equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))) (e ∘ x) atTop)
+    (hxp : ∀ t, Tendsto (fun R ↦ v (equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x t))) :
+    TendstoUniformly (fun s t ↦ e (v (realChart positive.cylindricalEndLift (s, t)))) (e ∘ γ₀)
+      atTop ∧
+    ∀ t, Tendsto (fun s ↦ v (realChart positive.cylindricalEndLift (s, t))) atTop (𝓝 (γ₀ t)) := by
+  -- Read on the positive plane, the end orbit of `v` is the orbit `t ↦ x(ε t)` of `ε H(ε t)`.
+  have hvu := p.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hxu
+  -- The chain starts at that orbit, since far out along the end the solutions converge to `v`.
+  have hγ0 : γ₀ = fun t ↦ x (p.endSign * t) := by
+    refine hstart hψ (v := v) ?_ (p.mem_periodicSolutions_comp_endSign_mul hx) (hvu.tendsto_at 0)
+    obtain ⟨N, hN⟩ := exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (↑Z)
+      Z.finite_toSet.isCompact
+    filter_upwards [eventually_ge_atTop N] with s hs
+    exact (he.tendsto _).comp (hpt _ (hN (s, 0) hs))
+  subst hγ0
+  exact ⟨hvu, fun t ↦ by
+    simpa only [realChart_positive_cylindricalEndLift_eq p] using hxp (p.endSign * t)⟩
 
 /-- **PSS planes in a closed manifold converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `p` be a PSS plane with end sign `ε`, `H` a
@@ -261,30 +307,20 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_comp_realChart_po
   -- Along `φ`, a further subsequence `ψ` converges on the plane off the bubbling points.
   obtain ⟨ψ, Z, v, μ, hψ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, x, hx, hxu,
     hxp⟩ := hlim (u := fun k ↦ u (φ k)) (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ ha _) fun k ↦ hA _
-  -- Read on the positive plane, the end orbit of `v` is the orbit `t ↦ x(ε t)` of `ε H(ε t)`.
-  have hvu := p.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hxu
-  -- The chain starts at that orbit, since far out along the end the solutions converge to `v`.
-  have hγ0 : γ 0 = fun t ↦ x (p.endSign * t) := by
-    refine hstart hψ (v := v) ?_ (p.mem_periodicSolutions_comp_endSign_mul hx) (hvu.tendsto_at 0)
-    obtain ⟨N, hN⟩ := exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (↑Z)
-      Z.finite_toSet.isCompact
-    filter_upwards [eventually_ge_atTop N] with s hs
-    exact (he.continuous.tendsto _).comp (hpt _ (hN (s, 0) hs))
+  -- The chain starts at the end orbit of `v`, read on the positive plane.
+  have hγ0 := tendsto_comp_realChart_positive_of_forall_strictMono p he.continuous
+    (u := fun k ↦ u (φ k)) hstart hψ hpt hx hxu hxp
   refine ⟨φ ∘ ψ, hφ.comp hψ, Z, v, μ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, m,
     fun i n ↦ σ i (ψ n), fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop,
     fun i ↦ (htop i).comp hψ.tendsto_atTop, fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n),
-    hlight.imp fun D hD n s ↦ hD (ψ n) s, γ, Zₗ, w, hγm, hγ, fun i ↦ ?_, ?_, fun t ↦ ?_⟩
-  · -- The levels keep their properties along the further subsequence, at the heights `σ i (ψ n)`.
-    obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩ := hw i
-    exact ⟨hZ, hcard, hwC, hper, TendstoLocallyUniformlyOn.comp_tendsto hwconv hψ.tendsto_atTop,
-      hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩
-  · rw [hγ0]
-    exact hvu
-  · rw [hγ0]
-    simpa only [realChart_positive_cylindricalEndLift_eq p] using hxp (p.endSign * t)
+    hlight.imp fun D hD n s ↦ hD (ψ n) s, γ, Zₗ, w, hγm, hγ, fun i ↦ ?_, hγ0⟩
+  -- The levels keep their properties along the further subsequence, at the heights `σ i (ψ n)`.
+  obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩ := hw i
+  exact ⟨hZ, hcard, hwC, hper, TendstoLocallyUniformlyOn.comp_tendsto hwconv hψ.tendsto_atTop,
+    hfloer, hwint, hlE, hbot, hbot', htop, htop'⟩
 
 /-- **PSS planes in a closed manifold converge to a broken configuration with a bubble tree at
-every bubbling point of the plane.** Let `ω` be a nondegenerate two-form on a closed manifold `M`,
+every bubbling point.** Let `ω` be a nondegenerate two-form on a closed manifold `M`,
 let `p` be a PSS plane with end sign `ε`, `H` a period-one Hamiltonian which is `C⁴` on `ℝ × M`
 with `|H| ≤ B`, with every one-periodic orbit of `H` and of the end Hamiltonian `ε H(ε t)`
 nondegenerate, and let `J(z, x)` be structures on the tangent spaces of `M`, tamed by `ω` and `C³`
@@ -317,13 +353,15 @@ subsequence `φ`:
   and drifting apart, at which the energy of `u_(φ n) ∘ ℓ` concentrates, with the window conditions
   of `exists_pos_forall_exists_strictMono_levels_comp_realChart_positive` for `δ'` and `L`, and
   levels `w i`, Floer cylinders of `ε H(ε t) dt` and `J_∞(t)` off finite sets `Zₗ i` with
-  `#(Zₗ i) * κ ≤ A + B` and of energy at most `A + B`, to which the readings translated by the
-  heights converge;
+  `#(Zₗ i) * κ ≤ A + B`, to which the readings translated by the heights converge;
+* **the trees of the levels:** every bubbling point `z ∈ Zₗ i` of a level carries a mass
+  `μₗ i z ≥ κ`, the limit of the energies of the translated readings over small discs about `z`
+  minus that of `w i`, with `∫_{ℝ × [0, 1)} ρ(w i) + ∑ μₗ i z ≤ A + B`, and a bubble tree of mass
+  `μₗ i z` along the translated readings, for the smooth structure `J_∞(t)` frozen at
+  `z = (s, t)`, with a mass gap `η > 0`;
 * **the matching:** the levels run between orbits `γ 0, …, γ m = x₁` of `ε H(ε t)`, and the chain
   starts at the end orbit of the limit plane: the loops `t ↦ v(ℓ(s, t))` converge to `γ 0` as
-  `s → ∞`, pointwise in `M` and uniformly after applying `e`.
-
-The bubbling points of the levels are not given bubble trees here. -/
+  `s → ∞`, pointwise in `M` and uniformly after applying `e`. -/
 theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePerturbation
     (hω : ω.IsNondegenerate) (p : PSSPlane) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry H)) {B : ℝ}
@@ -402,7 +440,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
               (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
               (fun z ↦ u (φ n) (realChart positive.cylindricalEndLift z)) z) <
               ENNReal.ofReal δ') ∧
-        ∃ (γ : Fin (m + 1) → ℝ → M) (Zₗ : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M),
+        ∃ (γ : Fin (m + 1) → ℝ → M) (Zₗ : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+          (μₗ : Fin m → ℝ × ℝ → ℝ),
           γ (Fin.last m) = x₁ ∧
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1) ∧
@@ -418,8 +457,21 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
                   (w i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (w i)) (univ ×ˢ Ico 0 1) ∧
-            ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-              (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (w i) y ≤ A + B ∧
+            (∀ z ∈ Zₗ i, κ ≤ μₗ i z) ∧
+            (∀ z ∈ Zₗ i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ p.endSign * H (p.endSign * w.2) x)
+                  (fun w ↦ u (φ n) (realChart positive.cylindricalEndLift (w + (σ i n, 0)))) y)
+              atTop (𝓝 (μₗ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (w i) y))) ∧
+            (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (fun w x ↦ p.endSign * H (p.endSign * w.2) x) (w i) y) + ∑ z ∈ Zₗ i, μₗ i z ≤
+                A + B ∧
+            (∀ z ∈ Zₗ i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+              (∀ x v, Jend z.2 x v = J₀ x v) ∧
+              ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0)
+                (fun _ w x ↦ p.endSign * H (p.endSign * w.2) x) J₀ e η
+                (fun n w ↦ u (φ n) (realChart positive.cylindricalEndLift (w + (σ i n, 0))))
+                (fun _ ↦ 0) (fun _ ↦ 1) z (μₗ i z)) ∧
             TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
             (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
             TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
@@ -428,28 +480,49 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pssPlanePert
             (e ∘ γ 0) atTop ∧
           ∀ t, Tendsto (fun s ↦ v (realChart positive.cylindricalEndLift (s, t))) atTop
             (𝓝 (γ 0 t)) := by
-  -- The broken limit: the limit plane with its masses, and the chain of levels along the end.
-  obtain ⟨δ, hδ, δ', hδ', L, hL, κ, hκ, hbr⟩ :=
-    hω.exists_pos_forall_exists_strictMono_levels_and_tendsto_comp_realChart_positive p hH hHs hB
-      hnd hnd' hJ hJt hJe he he_inj hde
+  -- The limit on the plane, with the end orbit of the limit.
+  obtain ⟨δ, hδ, hlim⟩ :=
+    hω.exists_pos_forall_exists_mem_periodicSolutions_atTop_subseq_off_finset_pssPlanePerturbation
+      p hH hHs hB hnd hJ hJt hJe he he_inj hde
+  -- The chain of levels along the end with the trees of the levels, for the end structures `J_∞`,
+  -- which are the smooth structures of `J` along the circle of height `T₀`.
+  obtain ⟨δ', hδ', L, hL, κ, hκ, hlev⟩ :=
+    hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_comp_realChart_positive p hH
+      hHs hJe (fun α ↦ contDiffOn_almostComplexInChartAt_end (hJ α) hJe)
+      (fun t x ↦ hJe T₀ t x le_rfl ▸ hJt _ x)
+      (fun t ↦ (hJ₀ _).imp fun _ h x v ↦ hJe T₀ t x le_rfl ▸ h x v) he he_inj hde hnd'
   refine ⟨δ, hδ, δ', hδ', L, hL, κ, hκ, fun u a A hu hfl ha hA x₁ hx₁ hux₁ ↦ ?_⟩
-  obtain ⟨φ, hφ, Z, v, μ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδμ, hμ, hμA, m, σ, hσ,
-    htop, hb, hheavy, hlight, γ, Zₗ, w, hγm, hγ, hw, hvγ, hvγ'⟩ := hbr hu hfl ha hA hx₁ hux₁
-  -- A further subsequence `χ` of `u ∘ φ` carries a bubble tree at every bubbling point of `v`.
+  -- The energy of every solution is at most `A + B`, which is nonnegative.
+  have hE (k : ℕ) := hω.nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le (p := p)
+    hH (hHs.of_le (by norm_num)) hB hJt ((hu k).of_le (WithTop.coe_le_coe.2 le_top)) (hfl k)
+    (ha k) (hA k)
+  obtain ⟨φ, hφ, m, σ, hσ, htop, hb, hheavy, hlight, γ, Zₗ, w, μₗ, hγm, hγ, hw, hstart⟩ :=
+    hlev hu hfl (hE 0).1 (fun k ↦ (hE k).2) hx₁ hux₁
+  -- Along `φ`, a further subsequence `ψ` converges on the plane off the bubbling points, and the
+  -- chain starts at the end orbit of the limit, read on the positive plane.
+  obtain ⟨ψ, Z, v, μ, hψ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, x, hx, hxu,
+    hxp⟩ := hlim (u := fun k ↦ u (φ k)) (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ ha _) fun k ↦ hA _
+  have hγ0 := tendsto_comp_realChart_positive_of_forall_strictMono p he.continuous
+    (u := fun k ↦ u (φ k)) hstart hψ hpt hx hxu hxp
+  -- A further subsequence `χ` carries a bubble tree at every bubbling point of `v`.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_pssPlanePerturbation
     hω p hH (hHs.of_le (by norm_num)) hB (fun α ↦ (hJ α).of_le (by norm_num)) hJt
-    (fun z _ ↦ hJ₀ z) he he_inj (u := u ∘ φ) (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k))
-    (fun k ↦ ha (φ k)) (fun k ↦ hA (φ k)) hint_v hμ fun z hz ↦ hδ.trans_le (hδμ z hz)
-  -- The limit plane, its masses and the levels pass to `φ ∘ χ`, with heights `σ i (χ n)`.
+    (fun z _ ↦ hJ₀ z) he he_inj (u := u ∘ φ ∘ ψ) (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ ha _)
+    (fun k ↦ hA _) hint hμ fun z hz ↦ hδ.trans_le (hδμ z hz)
+  -- Everything passes to `φ ∘ ψ ∘ χ`, the levels and their trees at the heights `σ i (ψ (χ n))`.
   have hχt := hχ.tendsto_atTop
-  refine ⟨φ ∘ χ, hφ.comp hχ, Z, v, μ, fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε), hv,
+  have hψχ := hψ.comp hχ
+  refine ⟨φ ∘ ψ ∘ χ, hφ.comp hψχ, Z, v, μ, fun z hz ε hε ↦ hχt.eventually (hconc z hz ε hε), hv,
     hconv.comp_tendsto hχt, fun y hy ↦ (hpt y hy).comp hχt, fun α ↦ (hdconv α).comp_tendsto hχt,
-    hvfl, hint_v, hδμ, fun z hz ↦ (hμ z hz).mono fun _ h ↦ h.comp hχt, hμA, htree, m,
-    fun i n ↦ σ i (χ n), fun i j hij ↦ (hσ i j hij).comp hχt, fun i ↦ (htop i).comp hχt,
-    fun i n ↦ hb i (χ n), fun i n ↦ hheavy i (χ n), hlight.imp fun D hD n s ↦ hD (χ n) s,
-    γ, Zₗ, w, hγm, hγ, fun i ↦ ?_, hvγ, hvγ'⟩
-  obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hlE, hbot, hbot', htop', htop''⟩ := hw i
-  exact ⟨hZ, hcard, hwC, hper, hwconv.comp_tendsto hχt, hfloer, hwint, hlE, hbot, hbot', htop',
-    htop''⟩
+    hvfl, hint, hδμ, fun z hz ↦ (hμ z hz).mono fun _ h ↦ h.comp hχt, hμE, htree, m,
+    fun i n ↦ σ i (ψ (χ n)), fun i j hij ↦ (hσ i j hij).comp hψχ.tendsto_atTop,
+    fun i ↦ (htop i).comp hψχ.tendsto_atTop, fun i n ↦ hb i _, fun i n ↦ hheavy i _,
+    hlight.imp fun D hD n s ↦ hD _ s, γ, Zₗ, w, μₗ, hγm, hγ, fun i ↦ ?_, hγ0⟩
+  obtain ⟨hZ, hcard, hwC, hper, hwconv, hfloer, hwint, hκμ, hμl, hμlE, hwtree, hbot, hbot',
+    htop', htop''⟩ := hw i
+  exact ⟨hZ, hcard, hwC, hper, hwconv.comp_tendsto hψχ.tendsto_atTop, hfloer, hwint, hκμ,
+    fun z hz ↦ (hμl z hz).mono fun _ h ↦ h.comp hψχ.tendsto_atTop, hμlE,
+    fun z hz ↦ (hwtree z hz).imp fun _ ⟨hJz, η, hη, hT⟩ ↦ ⟨hJz, η, hη, hT.comp_strictMono hψχ⟩,
+    hbot, hbot', htop', htop''⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

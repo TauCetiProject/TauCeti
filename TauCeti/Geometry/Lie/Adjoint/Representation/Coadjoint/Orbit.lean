@@ -113,6 +113,13 @@ instance instT2SpaceQuotientStabilizer :
   have := isClosed_stabilizer_coadjointRepresentation I ν
   QuotientGroup.instT2Space
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- `G` acts continuously on its coadjoint orbit `G ⧸ G_ν` by left multiplication. -/
+instance instContinuousSMulQuotientStabilizer :
+    ContinuousSMul G (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
+  have : ContinuousMul G := continuousMul_of_contMDiffMul I ∞
+  QuotientGroup.instContinuousSMul
+
 variable (ν)
 
 /-- The projection `G → G ⧸ G_ν` onto a coadjoint orbit is a smooth submersion. -/

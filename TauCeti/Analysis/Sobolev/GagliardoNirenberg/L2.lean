@@ -99,8 +99,6 @@ fields with a weak derivative the inequality follows from the smooth case by den
 
 public section
 
-noncomputable section
-
 namespace TauCeti
 
 open _root_.MeasureTheory Module Set TopologicalSpace

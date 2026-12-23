@@ -27,10 +27,17 @@ algebra acting on modular forms), with induced restriction homomorphism
 ## Main definitions and results
 
 * `Submodule.endPreserving`, `Submodule.mem_endPreserving`, `Submodule.aeval_mem_endPreserving`,
-  `Submodule.iInf_endPreserving_le`: the `R`-subalgebra of `S`-linear endomorphisms preserving `p`,
-  its stability under `R`-polynomial evaluation, and its infimum monotonicity.
+  `Submodule.iInf_endPreserving_le`, `Submodule.iInf_endPreserving_le_endPreserving_iSup`: the
+  `R`-subalgebra of `S`-linear endomorphisms preserving `p`, its stability under `R`-polynomial
+  evaluation, and preservation of infima and suprema.
 * `Submodule.endPreservingRestrictHom`, `Submodule.coe_endPreservingRestrictHom_apply`:
   restriction from `p.endPreserving S` to `Module.End R p`.
+* `Submodule.endTrivialOnSubquotient`, `Submodule.mem_endTrivialOnSubquotient`,
+  `Submodule.apply_mem_of_mem_endTrivialOnSubquotient`,
+  `Submodule.endTrivialOnSubquotient_le_endPreserving`,
+  `Submodule.mul_mul_mem_endTrivialOnSubquotient`: for `q ≤ p`, the submonoid of `S`-linear
+  endomorphisms that preserve `p` and act as the identity on `p / q`, and its stability under
+  `f ↦ g * f * g'`, where `g * g' = 1`, `g` preserves `q` and `g'` preserves `p`.
 * `AlgHom.restrictEndComap`, `AlgHom.coe_restrictEndComap_apply`: restriction of
   `φ : A →ₐ[R] Module.End S M` on `(p.endPreserving S).comap φ` to `Module.End R p`.
 * `Subalgebra.restrictEndPreserving`, `Subalgebra.mem_restrictEndPreserving`: `R`-subalgebra of
@@ -82,6 +89,14 @@ theorem iInf_endPreserving_le {ι : Type*} (p : ι → Submodule R M) :
   fun _ hf x hx ↦ (mem_iInf _).mpr fun i ↦
     iInf_le (fun j ↦ (p j).endPreserving S) i hf x ((mem_iInf _).mp hx i)
 
+/-- Any endomorphism preserving every submodule in an indexed family preserves their supremum. -/
+theorem iInf_endPreserving_le_endPreserving_iSup {ι : Type*} (p : ι → Submodule R M) :
+    (⨅ i, (p i).endPreserving S) ≤ (⨆ i, p i).endPreserving S := by
+  intro f hf
+  have h : ⨆ i, p i ≤ (⨆ i, p i).comap (f.restrictScalars R) := iSup_le fun i x hx ↦
+    mem_iSup_of_mem i (iInf_le (fun j ↦ (p j).endPreserving S) i hf x hx)
+  exact fun x hx ↦ mem_comap.mp (h hx)
+
 /-- Restriction of each `p`-preserving `S`-linear endomorphism to an `R`-linear endomorphism
 of `p`. -/
 def endPreservingRestrictHom (p : Submodule R M) : p.endPreserving S →ₐ[R] Module.End R p :=
@@ -94,6 +109,52 @@ def endPreservingRestrictHom (p : Submodule R M) : p.endPreserving S →ₐ[R] M
 theorem coe_endPreservingRestrictHom_apply (p : Submodule R M) (f : p.endPreserving S) (x : p) :
     (endPreservingRestrictHom S p f x : M) = f.val x := by
   simp [endPreservingRestrictHom]
+
+section TrivialOnSubquotient
+
+variable {R M : Type*} [Semiring R] (S : Type*) [Semiring S] [AddCommGroup M] [Module R M]
+  [Module S M] {p q : Submodule R M}
+
+/-- For nested submodules `q ≤ p`, the submonoid of `S`-linear endomorphisms `f` of `M` with
+`f x - x ∈ q` for all `x ∈ p`. These are the endomorphisms that preserve `p` and act as the
+identity on the subquotient `p / q`. -/
+def endTrivialOnSubquotient (h : q ≤ p) : Submonoid (Module.End S M) where
+  carrier := {f | ∀ x ∈ p, f x - x ∈ q}
+  one_mem' x _ := by simp
+  mul_mem' {f g} hf hg x hx := by
+    have hgx : g x ∈ p := by simpa only [sub_add_cancel] using p.add_mem (h (hg x hx)) hx
+    simpa only [mul_apply_eq_comp, sub_add_sub_cancel] using q.add_mem (hf (g x) hgx) (hg x hx)
+
+@[simp]
+theorem mem_endTrivialOnSubquotient {h : q ≤ p} {f : Module.End S M} :
+    f ∈ endTrivialOnSubquotient S h ↔ ∀ x ∈ p, f x - x ∈ q :=
+  Iff.rfl
+
+variable {S} in
+/-- An endomorphism acting as the identity on `p / q` maps `p` into itself. -/
+theorem apply_mem_of_mem_endTrivialOnSubquotient {h : q ≤ p} {f : Module.End S M}
+    (hf : f ∈ endTrivialOnSubquotient S h) {x : M} (hx : x ∈ p) : f x ∈ p := by
+  simpa only [sub_add_cancel] using p.add_mem (h (hf x hx)) hx
+
+/-- Conjugating by an endomorphism that preserves `q` and whose right inverse preserves `p` keeps
+an endomorphism trivial on `p / q`. -/
+theorem mul_mul_mem_endTrivialOnSubquotient {h : q ≤ p} {f g g' : Module.End S M}
+    (hf : f ∈ endTrivialOnSubquotient S h) (hg : ∀ x ∈ q, g x ∈ q) (hg' : ∀ x ∈ p, g' x ∈ p)
+    (hgg' : g * g' = 1) : g * f * g' ∈ endTrivialOnSubquotient S h := by
+  intro x hx
+  -- With `y = g' x` the difference `g (f y) - x` is `g (f y - y)`.
+  have hx' : g (g' x) = x := by rw [← mul_apply_eq_comp, hgg', one_apply_eq_self]
+  simpa only [map_sub, hx', mul_apply_eq_comp] using hg _ (hf _ (hg' x hx))
+
+end TrivialOnSubquotient
+
+/-- The endomorphisms acting as the identity on `p / q` lie in the subalgebra of those preserving
+`p`. -/
+theorem endTrivialOnSubquotient_le_endPreserving {R M : Type*} [CommSemiring R] (S : Type*)
+    [Semiring S] [AddCommGroup M] [Module S M] [Module R M] [SMul R S] [SMulCommClass S R M]
+    [IsScalarTower R S M] {p q : Submodule R M} (h : q ≤ p) :
+    endTrivialOnSubquotient S h ≤ (p.endPreserving S).toSubmonoid :=
+  fun _ hf _ hx ↦ apply_mem_of_mem_endTrivialOnSubquotient hf hx
 
 end Submodule
 
