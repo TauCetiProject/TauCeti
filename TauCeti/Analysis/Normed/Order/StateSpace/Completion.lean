@@ -41,7 +41,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [PartialOrde
 
 include h in
 /-- The extensions of the original states detect the norm on the completion. -/
-theorem norm_completion_le_iff {x : Completion E} {r : ℝ} :
+theorem norm_completion_le_iff_forall_mem_stateSpace {x : Completion E} {r : ℝ} :
     ‖x‖ ≤ r ↔ ∀ φ ∈ OrderUnit.stateSpace e, |(toStrongDual φ).fromCompletion x| ≤ r := by
   have bound (φ : WeakDual ℝ E) (hφ : φ ∈ OrderUnit.stateSpace e) (y : Completion E) :
       ‖(toStrongDual φ).fromCompletion y‖ ≤ ‖y‖ := by
@@ -71,11 +71,12 @@ def completionPartialOrder : PartialOrder (Completion E) :=
   PartialOrder.lift (fun x : Completion E => fun φ : OrderUnit.stateSpace e =>
     (toStrongDual φ.val).fromCompletion x) <| by
       intro x y hxy
-      refine sub_eq_zero.mp (norm_le_zero_iff.mp (h.norm_completion_le_iff.2 fun φ hφ => ?_))
+      refine sub_eq_zero.mp (norm_le_zero_iff.mp
+        (h.norm_completion_le_iff_forall_mem_stateSpace.2 fun φ hφ => ?_))
       rw [map_sub, sub_eq_zero.mpr (congrFun hxy ⟨φ, hφ⟩), abs_zero]
 
 /-- Comparison in the completion can be tested on the states of the original space. -/
-theorem completion_le_iff {x y : Completion E} :
+theorem completion_le_iff_forall_mem_stateSpace {x y : Completion E} :
     letI := h.completionPartialOrder
     x ≤ y ↔ ∀ φ ∈ OrderUnit.stateSpace e,
       (toStrongDual φ).fromCompletion x ≤ (toStrongDual φ).fromCompletion y :=
@@ -87,9 +88,9 @@ theorem isOrderedAddMonoid_completion :
     IsOrderedAddMonoid (Completion E) := by
   let := h.completionPartialOrder
   refine { add_le_add_left := fun x y hxy z => ?_ }
-  exact h.completion_le_iff.2 fun φ hφ => by
+  exact h.completion_le_iff_forall_mem_stateSpace.2 fun φ hφ => by
     rw [map_add, map_add]
-    exact add_le_add_left (h.completion_le_iff.1 hxy φ hφ) _
+    exact add_le_add_left (h.completion_le_iff_forall_mem_stateSpace.1 hxy φ hφ) _
 
 /-- The canonical inclusion of an order-unit space into its completion preserves and reflects
 order. -/
@@ -97,8 +98,9 @@ order. -/
 theorem coe_completion_le_coe_iff {a b : E} :
     letI := h.completionPartialOrder
     (a : Completion E) ≤ b ↔ a ≤ b := by
-  simp only [h.completion_le_iff, ContinuousLinearMap.fromCompletion_apply_coe,
-    toStrongDual_apply, ← h.le_iff_forall_mem_stateSpace]
+  simp only [h.completion_le_iff_forall_mem_stateSpace,
+    ContinuousLinearMap.fromCompletion_apply_coe, toStrongDual_apply,
+    ← h.le_iff_forall_mem_stateSpace]
 
 /-- The inclusion into the completion preserves and reflects nonnegativity. -/
 @[simp]
@@ -120,7 +122,8 @@ theorem completion :
     IsOrderUnitNorm (e : Completion E) := by
   let := h.completionPartialOrder
   refine ⟨(Completion.norm_coe e).trans h.norm_eq_one, fun {x r} _ => ?_⟩
-  rw [h.norm_completion_le_iff, h.completion_le_iff, h.completion_le_iff, ← forall_and]
+  rw [h.norm_completion_le_iff_forall_mem_stateSpace, h.completion_le_iff_forall_mem_stateSpace,
+    h.completion_le_iff_forall_mem_stateSpace, ← forall_and]
   refine forall_congr' fun φ => ?_
   rw [← forall_and]
   refine forall_congr' fun hφ => ?_
@@ -160,7 +163,8 @@ def completionStateSpaceHomeomorph :
   let restrict : OrderUnit.stateSpace (e : Completion E) ≃ OrderUnit.stateSpace e :=
     { toFun := fun ψ => ⟨_, OrderUnit.toWeakDual_comp_mem_stateSpace hi rfl ψ.property⟩
       invFun := fun φ => ⟨StrongDual.toWeakDual (toStrongDual φ.val).fromCompletion,
-        OrderUnit.mem_stateSpace_iff.2 ⟨fun _ _ hxy => h.completion_le_iff.1 hxy _ φ.property,
+        OrderUnit.mem_stateSpace_iff.2
+          ⟨fun _ _ hxy => h.completion_le_iff_forall_mem_stateSpace.1 hxy _ φ.property,
           by simp [OrderUnit.apply_eq_one_of_mem_stateSpace φ.property]⟩⟩
       left_inv := fun ψ => by
         apply Subtype.ext
