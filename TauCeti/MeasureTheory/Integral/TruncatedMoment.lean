@@ -22,9 +22,9 @@ zero as `K → ∞`. Since `|g| ≤ (|g| - K)⁺ + K`, it controls the integral 
 `B` by `∫ (|g| - K)⁺ + K P(B)` when `φ` carries `P` to the law of `g`: the integrals of a fixed
 law over sets of vanishing mass are uniformly small.
 
-The *truncated second moment* of a measure `μ` on `ℝ` is `L₀ x = ∫_{[-x, x]} y² dμ`. It is
-nondecreasing when `μ` is finite on compacts, and it increases to the second moment `∫⁻ y² dμ`,
-which may be infinite.
+The *truncated second moment* of a measure `μ` on `ℝ` is `L₀ x = ∫_{[-x, x]} y² dμ`. When `μ`
+is finite on compacts, it is nondecreasing and increases to the second moment `∫⁻ y² dμ`, which
+may be infinite. Without that hypothesis it still tends to the second moment when that is finite.
 
 ## Main definitions
 
@@ -32,11 +32,12 @@ which may be infinite.
 
 ## Main results
 
-* `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: the
-  truncated second moment is nondecreasing and increases to the second moment `∫⁻ y² dμ`.
+* `TauCeti.monotone_truncSecondMoment`, `TauCeti.tendsto_ofReal_truncSecondMoment`: for `μ`
+  finite on compacts, the truncated second moment is nondecreasing and increases to the second
+  moment `∫⁻ y² dμ`.
 * `TauCeti.tendsto_truncSecondMoment_of_lintegral_ne_top`,
   `TauCeti.tendsto_truncSecondMoment_atTop`: the truncated second moment tends to the second
-  moment when that is finite, and to `∞` otherwise.
+  moment when that is finite, and, for `μ` finite on compacts, to `∞` otherwise.
 * `TauCeti.truncSecondMoment_map_sub`: the truncated second moment of a translate.
 -/
 
