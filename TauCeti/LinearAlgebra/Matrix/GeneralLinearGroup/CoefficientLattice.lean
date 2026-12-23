@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
@@ -62,6 +63,12 @@ theorem span_range_col_eq_coefficientLattice (M : GL n K) :
   ext v
   rw [← Fintype.range_linearCombination, LinearMap.mem_range, mem_coefficientLattice_iff]
   exact exists_congr fun x => by rw [linearCombination_col_eq_mulVec, Function.comp_def]
+
+/-- The coefficient lattice of `M` is spanned over `R` by the translate `M • Pi.basisFun K n` of the
+standard basis. -/
+theorem span_range_smul_basisFun_eq_coefficientLattice (M : GL n K) :
+    Submodule.span R (Set.range (M • Pi.basisFun K n)) = coefficientLattice M := by
+  rw [coe_smul_basisFun, span_range_col_eq_coefficientLattice]
 
 /-- The adjoint lattice is the coefficient lattice of the inverse transpose of `M`. For
 `R := k[X]`, this is the adjoint lattice of Browning–Sawin (2020), §6, p. 937. -/

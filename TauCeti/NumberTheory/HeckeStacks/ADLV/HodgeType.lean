@@ -190,14 +190,10 @@ private theorem mem_superlevel_of_le_leadingIndex (hϖ : v ϖ = 1) {N : ℤ}
 vectors of `M` in the `n`-th superlevel lattice are carried there. -/
 private theorem smul_mem_superlevel_succ_iff (hϖ : v ϖ = 1) {n : ℕ} {x : Fin h → K} (hx : x ∈ M) :
     ϖ • x ∈ superlevel hσ m ϖ M (n + 1) ↔ x ∈ superlevel hσ m ϖ M n := by
-  have hϖ0 := AddValuation.ne_zero_of_map_eq_one hϖ
   have hv : v (σ ϖ / ϖ) = 0 := by simp [v.map_div, hσ, hϖ]
-  have hv0 : σ ϖ / ϖ ≠ 0 := div_ne_zero ((map_ne_zero σ).mpr hϖ0) hϖ0
-  rw [mem_superlevel, mem_superlevel, inv_pow_succ_smul_superbasicFrobenius_smul]
-  refine ⟨fun ⟨_, h⟩ => ⟨hx, ?_⟩, fun ⟨_, h⟩ => ⟨AddValuation.smul_mem_of_nonneg
-    (zero_le_one.trans_eq hϖ.symm) hx, AddValuation.smul_mem_of_nonneg hv.ge h⟩⟩
-  have := AddValuation.smul_mem_of_nonneg (v.map_inv_of_map_eq_zero hv).ge h
-  rwa [inv_smul_smul₀ hv0] at this
+  have hϖx : ϖ • x ∈ M := AddValuation.smul_mem_of_nonneg (zero_le_one.trans_eq hϖ.symm) hx
+  rw [mem_superlevel, mem_superlevel, inv_pow_succ_smul_superbasicFrobenius_smul,
+    AddValuation.smul_mem_iff_of_map_eq_zero hv, and_iff_right hx, and_iff_right hϖx]
 
 /-- The number of integers `a ≥ c` with `φ_M a = n` is the length of the quotient of two consecutive
 superlevel lattices, cut down to the vectors of leading index at least `c`. -/
@@ -261,7 +257,7 @@ private theorem encard_setOf_eq_and_le_add_le (hϖ : v ϖ = 1)
     rw [Submodule.mem_comap, hf]
     refine ⟨(smul_mem_superlevel_succ_iff hσ hϖ hx.1.1).mpr hx.1,
       mem_leadingIndexSubmodule.mpr ?_⟩
-    rw [leadingIndex_smul (k := 1) hϖ]
+    rw [leadingIndex_smul (k := 1) (hϖ.trans WithTop.coe_one.symm)]
     refine le_trans ?_ (add_le_add_left (mem_leadingIndexSubmodule.mp hx.2) _)
     rw [← WithTop.coe_add, WithTop.coe_le_coe]
     linarith
@@ -285,9 +281,8 @@ private theorem mem_superlevel_iff (hσ : ∀ c, v (σ c) = v c) (hϖ : v ϖ = 1
   rw [← hu, Basis.mem_span_integer_iff] at hx
   refine forall_congr' fun i => ?_
   have hi := hx i
-  rw [map_smul, smul_apply, smul_eq_mul, repr_superbasicFrobenius hue, v.map_mul,
-    v.map_mul, v.map_inv, hσ, AddValuation.map_pow_of_map_eq_one hϖ,
-    AddValuation.map_pow_of_map_eq_one hϖ]
+  simp only [map_smul, smul_apply, smul_eq_mul, repr_superbasicFrobenius hue, v.map_mul, v.map_inv,
+    hσ, AddValuation.map_pow_of_map_eq_one hϖ]
   generalize v (u.repr x i) = w at hi ⊢
   induction w using WithTop.recTopCoe with
   | top => simp
@@ -311,16 +306,13 @@ private theorem length_quotient_superlevel (hσ : ∀ c, v (σ c) = v c) (hϖ : 
       Submodule.pi Set.univ fun i => Ideal.span {ϖ' ^ (n - μ i)} := by
     ext y
     obtain ⟨x, rfl⟩ := E.surjective y
+    have hE (i : Fin h) : (E x i : K) = u.repr x i := by
+      rw [Basis.equivFun_apply, ← u.restrictScalars_repr_apply (AddValuation.toValuation v).integer,
+        Algebra.algebraMap_ofSubsemiring_apply]
     rw [Submodule.mem_map_equiv, E.symm_apply_apply, Submodule.mem_comap, Submodule.subtype_apply,
-      mem_superlevel_iff hσ hϖ rfl he hue x.property, Submodule.mem_pi]
-    refine forall_congr' fun i => ?_
-    have hpow : algebraMap (AddValuation.toValuation v).integer K (ϖ' ^ (n - μ i)) =
-        ϖ ^ (n - μ i) := map_pow _ _ _
-    rw [← u.restrictScalars_repr_apply (AddValuation.toValuation v).integer,
-      imp_iff_right (Set.mem_univ i), Ideal.mem_span_singleton,
-      (Valuation.integer.integers _).dvd_iff_le,
-      AddValuation.toValuation_le_toValuation_iff, hpow, AddValuation.map_pow_of_map_eq_one hϖ,
-      Basis.equivFun_apply]
+      mem_superlevel_iff hσ hϖ rfl he hue x.property]
+    simp only [Submodule.mem_pi, Set.mem_univ, true_imp_iff, AddValuation.mem_span_singleton_iff,
+      SubmonoidClass.coe_pow, AddValuation.map_pow_of_map_eq_one hϖ, hE, ϖ']
   rw [(Submodule.Quotient.equiv _ _ E hmap).length_eq, (Submodule.quotientPi _).length_eq,
     Module.length_pi_of_fintype]
   exact Finset.sum_congr rfl fun i _ => AddValuation.length_quotient_span_singleton_pow hϖ _

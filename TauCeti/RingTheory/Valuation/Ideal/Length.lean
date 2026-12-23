@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Valuation.AddValuation
 import Mathlib.Order.KrullDimension
+import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Finiteness
@@ -38,6 +39,8 @@ ramification index (`Valuation.initialIndex_eq_ideal_ramificationIdx`).
   ideal has infinite colength.
 * `Valuation.length_quotient_eq_encard`: the length of `𝒪 ⧸ I` is the number of values `γ ≤ 1`
   of `v` above the values of the elements of `I`.
+* `AddValuation.isMaximal_span_singleton_of_map_eq_one`: for a `ℤ`-valued additive valuation, an
+  element `ϖ` of valuation `1` generates a maximal ideal of the valuation ring.
 * `AddValuation.length_quotient_span_singleton_pow`: for a `ℤ`-valued additive valuation and an
   element `ϖ` of valuation `1`, the quotient of the valuation ring by `ϖ ^ n` has length `n`.
 
@@ -171,38 +174,33 @@ end Valuation
 
 namespace AddValuation
 
+/-- For an additive valuation `v : K → ℤ ∪ {∞}` on a field, an element `ϖ` of valuation `1`
+generates a maximal ideal of the valuation ring. -/
+theorem isMaximal_span_singleton_of_map_eq_one {K : Type*} [Field K]
+    {v : AddValuation K (WithTop ℤ)} {ϖ : (toValuation v).integer} (hϖ : v ϖ = 1) :
+    (Ideal.span {ϖ}).IsMaximal := by
+  -- `(ϖ)` is the maximal ideal of the valuation ring: both consist of the `x` with `1 ≤ v x`.
+  have h : IsLocalRing.maximalIdeal (toValuation v).integer = Ideal.span {ϖ} := by
+    ext x
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+      Valuation.Integer.not_isUnit_iff_valuation_lt_one, ← (toValuation v).map_one,
+      lt_iff_lt_of_le_iff_le (toValuation_le_toValuation_iff v), v.map_one,
+      mem_span_singleton_iff, hϖ]
+    generalize v (x : K) = w
+    induction w using WithTop.recTopCoe with
+    | top => simp
+    | coe k => norm_cast
+  exact h ▸ IsLocalRing.maximalIdeal.isMaximal _
+
 /-- For an additive valuation `v : K → ℤ ∪ {∞}` on a field with an element `ϖ` of valuation `1`,
 the quotient of the valuation ring `O` by `ϖ ^ n` has length `n`. -/
 theorem length_quotient_span_singleton_pow {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)}
     {ϖ : (toValuation v).integer} (hϖ : v ϖ = 1) (n : ℕ) :
     Module.length (toValuation v).integer ((toValuation v).integer ⧸ Ideal.span {ϖ ^ n}) = n := by
   have hϖ0 : ϖ ≠ 0 := fun h => ne_zero_of_map_eq_one hϖ (congrArg Subtype.val h)
-  -- The ideal `(ϖ)` is maximal: an element outside it has valuation `0`.
-  have hmax : (Ideal.span {ϖ}).IsMaximal := by
-    refine Ideal.isMaximal_iff.mpr ⟨fun h1 => ?_, fun J x _ hx hxJ => ?_⟩
-    · obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp h1
-      have hc' := congrArg (fun y : (toValuation v).integer => v (y : K)) hc
-      have hc0 := (mem_integer_toValuation_iff v).mp c.property
-      simp only [Subring.coe_one, Subring.coe_mul, v.map_one, v.map_mul, hϖ] at hc'
-      exact absurd hc' (zero_lt_one.trans_le (le_add_of_nonneg_right hc0)).ne
-    · have hx0 : v (x : K) = 0 := by
-        by_contra hne
-        refine hx (Ideal.mem_span_singleton.mpr ((Valuation.integer.integers _).dvd_of_le ?_))
-        have hpos := ((mem_integer_toValuation_iff v).mp x.property).lt_of_ne' hne
-        have h1 : 1 ≤ v (x : K) := by
-          induction hk : v (x : K) using WithTop.recTopCoe with
-          | top => exact le_top
-          | coe k =>
-            rw [hk, WithTop.coe_pos] at hpos
-            exact WithTop.coe_le_coe.mpr hpos
-        exact (toValuation_le_toValuation_iff v).mpr (hϖ.trans_le h1)
-      have hxinv : (x : K)⁻¹ ∈ (toValuation v).integer :=
-        (mem_integer_toValuation_iff v).mpr (v.map_inv_of_map_eq_zero hx0).ge
-      have hx00 : (x : K) ≠ 0 := v.ne_top_iff.mp (hx0.trans_ne WithTop.zero_ne_top)
-      convert J.mul_mem_left ⟨_, hxinv⟩ hxJ
-      exact Subtype.ext (inv_mul_cancel₀ hx00).symm
   have : IsSimpleModule (toValuation v).integer ((toValuation v).integer ⧸ Ideal.span {ϖ}) :=
-    isSimpleModule_iff_isCoatom.mpr (Ideal.isMaximal_def.mp hmax)
+    isSimpleModule_iff_isCoatom.mpr
+      (Ideal.isMaximal_def.mp (isMaximal_span_singleton_of_map_eq_one hϖ))
   rw [TauCeti.length_quotient_span_pow_eq (mem_nonZeroDivisors_of_ne_zero hϖ0),
     Module.length_eq_one, mul_one]
 

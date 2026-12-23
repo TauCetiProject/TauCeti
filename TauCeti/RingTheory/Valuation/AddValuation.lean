@@ -8,12 +8,14 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.GroupAction.Hom
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.Valuation.Integers
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import TauCeti.Algebra.Order.AddGroupWithTop
 
 import Mathlib.Algebra.BigOperators.WithTop
+import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Ring.Action.Int
 import TauCeti.RingTheory.Valuation.PowSubPow
@@ -65,6 +67,12 @@ they induce on the ring.
 * `AddValuation.smul_mem_of_nonneg`, `AddValuation.inv_pow_smul_mem_of_le`: a submodule over that
   ring of integers is stable under scalars of nonnegative valuation, and so, for `ϖ ≠ 0` of
   nonnegative valuation, `(ϖ ^ k)⁻¹ • z` in it gives `(ϖ ^ n)⁻¹ • z` in it for `n ≤ k`.
+* `AddValuation.smul_mem_iff_of_map_eq_zero`: over a division ring, a scalar of valuation `0`
+  neither adds nor removes elements of such a submodule.
+* `AddValuation.mem_span_singleton_iff`: over a field, `x` lies in the principal ideal `(y)` of the
+  ring of integers exactly when `v y ≤ v x`.
+* `Module.Basis.mem_span_integer_iff`: a vector lies in the span of a basis over the ring of
+  integers exactly when its coordinates have nonnegative valuation.
 * `AddValuation.ne_zero_of_map_eq_one`, `AddValuation.map_pow_of_map_eq_one`: for a `ℤ`-valued
   additive valuation, an element `ϖ` of valuation `1` is nonzero and `v (ϖ ^ n) = n`.
 * `AddValuation.isEquiv_iff_val_le_val`: equivalence of additive valuations unfolded as the
@@ -254,6 +262,23 @@ theorem smul_mem_of_nonneg {R Γ E : Type*} [Ring R] [LinearOrderedAddCommGroupW
   have := N.smul_mem ⟨c, (mem_integer_toValuation_iff v).mpr hc⟩ hx
   rwa [← smul_one_smul R, Subring.smul_def, smul_eq_mul, mul_one] at this
 
+/-- In the ring of integers of `AddValuation.toValuation v`, for an additive valuation `v` on a
+field, `x` lies in the principal ideal `(y)` exactly when `v y ≤ v x`. -/
+theorem mem_span_singleton_iff {K Γ : Type*} [Field K] [LinearOrderedAddCommGroupWithTop Γ]
+    (v : AddValuation K Γ) {x y : (toValuation v).integer} :
+    x ∈ Ideal.span {y} ↔ v (y : K) ≤ v (x : K) := by
+  rw [Ideal.mem_span_singleton, (Valuation.integer.integers _).dvd_iff_le,
+    Algebra.algebraMap_ofSubsemiring_apply, Algebra.algebraMap_ofSubsemiring_apply,
+    toValuation_le_toValuation_iff]
+
+/-- A vector lies in the span of a basis over the ring of integers of `AddValuation.toValuation v`
+exactly when its coordinates have nonnegative valuation. -/
+theorem _root_.Module.Basis.mem_span_integer_iff {R Γ ι E : Type*} [CommRing R] [IsDomain R]
+    [LinearOrderedAddCommGroupWithTop Γ] {v : AddValuation R Γ} [AddCommGroup E] [Module R E]
+    (e : Module.Basis ι R E) {x : E} :
+    x ∈ Submodule.span (toValuation v).integer (Set.range e) ↔ ∀ i, 0 ≤ v (e.repr x i) := by
+  simp [e.mem_span_iff_repr_mem (toValuation v).integer, Algebra.algebraMap_ofSubsemiring_apply]
+
 /-- An element of valuation `1` for a `ℤ`-valued additive valuation is nonzero. -/
 theorem ne_zero_of_map_eq_one {R : Type*} [Ring R] {v : AddValuation R (WithTop ℤ)} {x : R}
     (hx : v x = 1) : x ≠ 0 := by
@@ -275,6 +300,17 @@ theorem map_inv_of_map_eq_zero (v : AddValuation K Γ₀) {a : K} (ha : v a = 0)
   · rwa [inv_zero]
   have h := v.map_mul a a⁻¹
   rwa [mul_inv_cancel₀ h0, v.map_one, ha, zero_add, eq_comm] at h
+
+/-- Over a division ring, multiplication by an element `d` of valuation `0` preserves and reflects
+membership in a submodule over the ring of integers of `AddValuation.toValuation v`. -/
+theorem smul_mem_iff_of_map_eq_zero {Γ E : Type*} [LinearOrderedAddCommGroupWithTop Γ]
+    {v : AddValuation K Γ} [AddCommMonoid E] [Module K E] [Module (toValuation v).integer E]
+    [IsScalarTower (toValuation v).integer K E] {N : Submodule (toValuation v).integer E} {d : K}
+    (hd : v d = 0) {x : E} : d • x ∈ N ↔ x ∈ N := by
+  refine ⟨fun h => ?_, smul_mem_of_nonneg hd.ge⟩
+  have hd0 : d ≠ 0 :=
+    v.ne_top_iff.mp (hd.trans_ne LinearOrderedAddCommGroupWithTop.top_ne_zero.symm)
+  simpa [inv_smul_smul₀ hd0] using smul_mem_of_nonneg (v.map_inv_of_map_eq_zero hd).ge h
 
 /-- Over a division ring, for elements `a`, `b` of valuation `0`, `v (a⁻¹ - b⁻¹) = v (a - b)`. -/
 theorem map_inv_sub_inv (v : AddValuation K Γ₀) {a b : K} (ha : v a = 0) (hb : v b = 0) :

@@ -19,6 +19,7 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Hall.Threshold
+import TauCeti.Order.WithBot
 
 /-!
 # Extended semi-modules
@@ -153,17 +154,15 @@ private theorem exists_successor
     simpa using hinj (hmem ha) (hmem hb) hab
   choose f hφ hinj hf hfix using hall
   have hs {a : ℤ} (ha : φ a ≠ ⊥) : ∃ n : ℕ, φ a = n ∧ (φ a).unbotD 0 = n := by
-    obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists.mp ha
-    exact ⟨n, hn.symm, by rw [← hn]; rfl⟩
+    obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp ha
+    exact ⟨n, hn, by rw [hn, Nat.cast_withBot, WithBot.unbotD_coe]⟩
   refine ⟨fun a => f ((φ a).unbotD 0) (a + h), fun a ha b hb hab => ?_, fun a ha => ?_⟩
   · obtain ⟨n, hn, hn'⟩ := hs ha
     obtain ⟨k, hk, hk'⟩ := hs hb
     simp only [hn', hk'] at hab
     have h1 := hφ n a hn
     rw [hab, hφ k b hk] at h1
-    obtain rfl : k = n := by
-      have : k + 1 = n + 1 := WithBot.coe_injective h1
-      omega
+    obtain rfl : k = n := Nat.succ_injective (by exact_mod_cast h1)
     exact hinj k a b hn hk hab
   · obtain ⟨n, hn, hn'⟩ := hs ha
     simp only [hn']
@@ -182,10 +181,9 @@ private theorem encard_setOf_eq_sdiff_image (hcard : ∀ n : ℕ, {a | φ a = n}
     have : {a | φ a = (0 : ℕ)} ∩ s '' {a | φ a ≠ ⊥} = ∅ := by
       refine Set.eq_empty_of_forall_notMem ?_
       rintro _ ⟨ha, b, hb, rfl⟩
-      obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp hb
-      rw [Set.mem_ofPred_eq, hs b hb, ← hk] at ha
-      have := WithBot.coe_injective (a₁ := k + 1) (a₂ := 0) ha
-      omega
+      obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hb
+      rw [Set.mem_ofPred_eq, hs b hb, hk] at ha
+      exact k.succ_ne_zero (by exact_mod_cast ha)
     rw [this, Set.encard_empty, add_zero, hcard] at hadd
     simpa using hadd
   | succ n =>
@@ -194,14 +192,12 @@ private theorem encard_setOf_eq_sdiff_image (hcard : ∀ n : ℕ, {a | φ a = n}
       ext a
       constructor
       · rintro ⟨ha, b, hb, rfl⟩
-        obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp hb
-        rw [Set.mem_ofPred_eq, hs b hb, ← hk] at ha
-        obtain rfl : k = n := by
-          have := WithBot.coe_injective (a₁ := k + 1) (a₂ := n + 1) ha
-          omega
-        exact ⟨b, hk.symm, rfl⟩
+        obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hb
+        rw [Set.mem_ofPred_eq, hs b hb, hk] at ha
+        obtain rfl : k = n := Nat.succ_injective (by exact_mod_cast ha)
+        exact ⟨b, hk, rfl⟩
       · rintro ⟨b, hb, rfl⟩
-        have hb' : φ b ≠ ⊥ := by rw [hb]; exact WithBot.coe_ne_bot
+        have hb' : φ b ≠ ⊥ := by rw [hb]; exact WithBot.natCast_ne_bot _
         exact ⟨by rw [Set.mem_ofPred_eq, hs b hb', hb]; norm_cast, b, hb', rfl⟩
     have hsplit : #{i | μ i ≤ n + 1} = #{i | μ i = n + 1} + #{i | μ i ≤ n} := by
       rw [← card_union_of_disjoint (disjoint_filter.mpr fun _ _ h₁ h₂ => by omega), ← filter_or]
@@ -209,7 +205,8 @@ private theorem encard_setOf_eq_sdiff_image (hcard : ∀ n : ℕ, {a | φ a = n}
       ext i
       simp
       omega
-    have hsub : {a | φ a = n} ⊆ {a | φ a ≠ ⊥} := fun a ha => Eq.trans_ne ha WithBot.coe_ne_bot
+    have hsub : {a | φ a = n} ⊆ {a | φ a ≠ ⊥} := fun a ha =>
+      Eq.trans_ne ha (WithBot.natCast_ne_bot _)
     rw [himage, (hinj.mono hsub).encard_image, hcard, hcard, hsplit, Nat.cast_add] at hadd
     exact WithTop.add_right_cancel (ENat.natCast_ne_top _) hadd
 
@@ -222,16 +219,15 @@ private theorem exists_start (hcard : ∀ n : ℕ, {a | φ a = n}.encard = #{i |
   set S := {a | φ a ≠ ⊥} \ s '' {a | φ a ≠ ⊥}
   -- For every height there are as many labels as non-successors of that height.
   have hfiber (w : WithBot ℕ) : Nonempty ({i // (μ i : WithBot ℕ) = w} ≃ {b : S // φ b = w}) := by
-    cases w with
-    | bot =>
-      have : IsEmpty {i // (μ i : WithBot ℕ) = ⊥} := ⟨fun i => WithBot.coe_ne_bot i.property⟩
+    rcases eq_or_ne w ⊥ with rfl | hw
+    · have : IsEmpty {i // (μ i : WithBot ℕ) = ⊥} := ⟨fun i => WithBot.natCast_ne_bot _ i.property⟩
       have : IsEmpty {b : S // φ b = ⊥} := ⟨fun b => b.val.property.1 b.property⟩
       exact ⟨Equiv.equivOfIsEmpty _ _⟩
-    | coe n =>
+    · obtain ⟨n, rfl⟩ := WithBot.ne_bot_iff_exists_natCast.mp hw
       have hset : {a | a ∈ S ∧ φ a = n} = {a | φ a = n} \ s '' {a | φ a ≠ ⊥} := by
         ext a
         exact ⟨fun ha => ⟨ha.2, ha.1.2⟩,
-          fun ha => ⟨⟨Eq.trans_ne ha.1 WithBot.coe_ne_bot, ha.2⟩, ha.1⟩⟩
+          fun ha => ⟨⟨Eq.trans_ne ha.1 (WithBot.natCast_ne_bot _), ha.2⟩, ha.1⟩⟩
       have hn := encard_setOf_eq_sdiff_image hcard hinj hs n
       rw [← hset] at hn
       have := (Set.encard_ne_top_iff.mp (hn.trans_ne (ENat.natCast_ne_top _))).to_subtype
@@ -239,7 +235,7 @@ private theorem exists_start (hcard : ∀ n : ℕ, {a | φ a = n}.encard = #{i |
         rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← ENat.toNat_natCast #{i | μ i = n},
           ← hn, ← Set.ncard_def, ← Nat.card_coe_set_eq]
       exact (Finite.card_eq.mp hcard').map fun e =>
-        ((Equiv.subtypeEquivRight fun _ => WithBot.coe_inj).trans e).trans
+        ((Equiv.subtypeEquivRight fun _ => Nat.cast_inj).trans e).trans
           (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
   let e := Equiv.ofFiberEquiv fun w => (hfiber w).some
   refine ⟨fun i => e i, Subtype.val_injective.comp e.injective,
@@ -260,7 +256,7 @@ private theorem φ_iterate_start (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ a +
   induction j with
   | zero => simp [hφb]
   | succ j ih =>
-    rw [iterate_succ_apply', hs _ (by rw [ih]; exact WithBot.coe_ne_bot), ih]
+    rw [iterate_succ_apply', hs _ (by rw [ih]; exact WithBot.natCast_ne_bot _), ih]
     norm_cast
 
 /-- Iterated successors of non-successors are pairwise distinct. -/
@@ -270,7 +266,7 @@ private theorem iterate_start_injective (hinj : Set.InjOn s {a | φ a ≠ ⊥})
     Injective fun p : Fin h × ℕ => s^[p.2] (b p.1) := by
   have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ := by
     rw [φ_iterate_start hs hφb]
-    exact WithBot.coe_ne_bot
+    exact WithBot.natCast_ne_bot _
   -- Two equal terms at steps `j ≤ j'` have equal predecessors at steps `0` and `j' - j`, and a
   -- term at step `0` is not a successor.
   have key (l l' : Fin h) (j k : ℕ) (hk : s^[j] (b l) = s^[j + k] (b l')) : l = l' ∧ k = 0 := by
@@ -299,16 +295,16 @@ private theorem range_iterate_start (hs : ∀ a, φ a ≠ ⊥ → φ (s a) = φ 
     Set.range (fun p : Fin h × ℕ => s^[p.2] (b p.1)) = {a | φ a ≠ ⊥} := by
   refine subset_antisymm (Set.range_subset_iff.mpr fun p => ?_) fun a ha => ?_
   · rw [Set.mem_ofPred_eq, φ_iterate_start hs hφb]
-    exact WithBot.coe_ne_bot
-  · obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists.mp ha
+    exact WithBot.natCast_ne_bot _
+  · obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists_natCast.mp ha
     induction n using Nat.strong_induction_on generalizing a with
     | _ n ih =>
       by_cases has : a ∈ s '' {a | φ a ≠ ⊥}
       · obtain ⟨c, hc, rfl⟩ := has
-        obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists.mp hc
-        have hkn : k + 1 = n := WithBot.coe_injective <| by
-          rw [hn, hs c hc, ← hk]
-          rfl
+        obtain ⟨k, hk⟩ := WithBot.ne_bot_iff_exists_natCast.mp hc
+        have hkn : k + 1 = n := by
+          rw [hs c hc, hk] at hn
+          exact_mod_cast hn
         obtain ⟨⟨l, j⟩, rfl⟩ := ih k (by omega) c hc hk
         exact ⟨(l, j + 1), iterate_succ_apply' _ _ _⟩
       · obtain ⟨l, rfl⟩ := hrange.superset ⟨ha, has⟩
@@ -330,7 +326,7 @@ theorem exists_isSequenceDecomposition (hbot : ∀ a, φ a = ⊥ ↔ a ∉ A)
   obtain ⟨b, hb, hφb, hrange⟩ := exists_start hcard hinj fun a ha => (hs a ha).1
   have hne (l : Fin h) (j : ℕ) : φ (s^[j] (b l)) ≠ ⊥ := by
     rw [φ_iterate_start (fun a ha => (hs a ha).1) hφb]
-    exact WithBot.coe_ne_bot
+    exact WithBot.natCast_ne_bot _
   refine ⟨fun l j => s^[j] (b l), ?_⟩
   exact
     { injective := iterate_start_injective hinj (fun a ha => (hs a ha).1) hb hφb hrange
@@ -382,7 +378,7 @@ theorem φ_ne_bot_iff : E.φ a ≠ ⊥ ↔ a ∈ E.A := by
 
 /-- On `A`, `φ` takes a value in `ℕ`. -/
 theorem exists_φ_eq_coe (ha : a ∈ E.A) : ∃ n : ℕ, E.φ a = n :=
-  WithBot.ne_bot_iff_exists.mp ((E.φ_ne_bot_iff).mpr ha) |>.imp fun _ => Eq.symm
+  WithBot.ne_bot_iff_exists_natCast.mp ((E.φ_ne_bot_iff).mpr ha)
 
 /-- The semi-module `A` is the set where `φ` is finite. -/
 theorem A_eq : E.A = {a | E.φ a ≠ ⊥} := by

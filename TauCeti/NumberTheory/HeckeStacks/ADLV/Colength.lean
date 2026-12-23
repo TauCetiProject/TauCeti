@@ -129,10 +129,8 @@ private theorem covBy_sup_span_singleton (hxM : x ∉ M)
     obtain ⟨d, rfl⟩ := Submodule.mem_span_singleton.mp hz
     have hd := (hsmul d).resolve_left fun hd => hyM (M.add_mem hn hd)
     refine hPM.not_ge (sup_le hle ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_))
-    have hd0 : (d : K) ≠ 0 := v.ne_top_iff.mp (hd.trans_ne WithTop.zero_ne_top)
-    have := AddValuation.smul_mem_of_nonneg (v := v) (v.map_inv_of_map_eq_zero hd).ge
-      ((Submodule.add_mem_iff_right P (hle hn)).mp hyP)
-    rwa [Subring.smul_def, inv_smul_smul₀ hd0] at this
+    rwa [Submodule.add_mem_iff_right P (hle hn), Subring.smul_def,
+      AddValuation.smul_mem_iff_of_map_eq_zero hd] at hyP
 
 /-- Adjoining `x` to `M` adds exactly its leading index. -/
 private theorem leadingIndices_sup_span_singleton
@@ -149,7 +147,7 @@ private theorem leadingIndices_sup_span_singleton
     rcases hsmul d with hd | hd
     · exact Or.inr ⟨_, M.add_mem hn hd, ha⟩
     have hdx : leadingIndex v (d • x) = c := by
-      rw [Subring.smul_def, leadingIndex_smul (k := 0) hd, hx]
+      rw [Subring.smul_def, leadingIndex_smul (k := 0) (hd.trans WithTop.coe_zero.symm), hx]
       simp
     -- The leading index of `n` is not `c`, so `n + d x` has the smaller of the two.
     rcases lt_trichotomy (leadingIndex v n) c with hlt | heq | hgt

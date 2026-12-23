@@ -49,7 +49,7 @@ public section
 
 namespace TauCeti.ADLV
 
-open Matrix Module
+open Matrix
 open scoped MatrixGroups
 
 variable {K : Type*} [Field K] {h : ℕ}
@@ -78,24 +78,8 @@ theorem superbasicElement_mulVec [NeZero h] (m : ℕ) (σ : K →+* K) (ϖ : Kˣ
 
 /-! ### Lattices of cosets -/
 
-variable {v : AddValuation K (WithTop ℤ)}
-
-/-- The columns of an invertible matrix, as a basis. -/
-private noncomputable def colBasis (g : GL (Fin h) K) : Basis (Fin h) K (Fin h → K) :=
-  (Pi.basisFun K (Fin h)).map (GeneralLinearGroup.mulVecSemilinearEquiv (RingHom.id K) g)
-
-private theorem colBasis_apply (g : GL (Fin h) K) (i : Fin h) :
-    colBasis g i = (g : Matrix (Fin h) (Fin h) K).col i := by
-  simp [colBasis]
-
-/-- The lattice `g O^h` is spanned by the columns of `g`. -/
-private theorem span_range_colBasis (g : GL (Fin h) K) :
-    Submodule.span (AddValuation.toValuation v).integer (Set.range (colBasis g)) =
-      GeneralLinearGroup.coefficientLattice g := by
-  rw [show ⇑(colBasis g) = g.val.col from funext (colBasis_apply g),
-    GeneralLinearGroup.span_range_col_eq_coefficientLattice]
-
-variable [NeZero h] {m : ℕ} {σ : K →+* K} {ϖ : Kˣ} {μ : Fin h → ℕ}
+variable [NeZero h] {v : AddValuation K (WithTop ℤ)} {m : ℕ} {σ : K →+* K} {ϖ : Kˣ}
+  {μ : Fin h → ℕ}
 
 /-- **Hodge types and relative positions.** If the coset of `g` lies in the affine Deligne–Lusztig
 locus of the superbasic element `b` and `ϖ^μ`, that is, if `g⁻¹ b σ(g)` lies in
@@ -133,19 +117,20 @@ theorem hasHodgeType_coefficientLattice (hσ : ∀ c, v (σ c) = v c) (hσs : Fu
     rw [MonoidHom.twistedConjugate_apply] at hk
     rw [map_mul, hk₃, ← mul_assoc, mul_inv_eq_iff_eq_mul, mul_assoc g, mul_assoc g, ← hk]
     group
-  refine hasHodgeType_iff.mpr ⟨colBasis (g * GeneralLinearGroup.map (algebraMap _ K) k₃),
-    colBasis (g * GeneralLinearGroup.map (algebraMap _ K) k₁), ?_, ?_, fun i => ?_⟩
-  · rw [span_range_colBasis]
+  refine hasHodgeType_iff.mpr
+    ⟨(g * GeneralLinearGroup.map (algebraMap _ K) k₃) • Pi.basisFun K (Fin h),
+      (g * GeneralLinearGroup.map (algebraMap _ K) k₁) • Pi.basisFun K (Fin h), ?_, ?_, fun i => ?_⟩
+  · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
     exact GeneralLinearGroup.coefficientLattice_mul g k₃
-  · rw [span_range_colBasis]
+  · rw [GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice]
     exact GeneralLinearGroup.coefficientLattice_mul g k₁
   · -- Compare the `i`-th columns of the two sides of `hmul`.
-    ext j
-    have := congrArg (fun A : GL (Fin h) K => A.val j i) hmul
-    simp only [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal] at this
-    rw [← superbasicElement_mulVec, colBasis_apply, colBasis_apply, Pi.smul_apply, smul_eq_mul,
-      mul_comm]
-    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using this
+    have hcol := congrArg (fun A : GL (Fin h) K => A.val.col i) hmul
+    rw [Units.val_mul, col_mul_eq_mulVec_col, GeneralLinearGroup.val_map_apply, col_map,
+      superbasicElement_mulVec, Units.val_mul _ (GeneralLinearGroup.diagonal _),
+      col_mul_eq_mulVec_col, GeneralLinearGroup.coe_diagonal_apply, col_diagonal, mulVec_single,
+      op_smul_eq_smul] at hcol
+    simpa only [GeneralLinearGroup.coe_smul_basisFun, Units.val_pow_eq_pow_val] using hcol
 
 /-- **The extended semi-module of a point of the superbasic locus** ([Vie06, §4]). Let the coset of
 `g` lie in the affine Deligne–Lusztig locus of the superbasic element `b` and `ϖ^μ`, and in the
@@ -165,12 +150,8 @@ theorem existsUnique_extendedSemiModule_of_mem (hσ : ∀ c, v (σ c) = v c)
   have hM := hasHodgeType_coefficientLattice hσ hσs hg
   have hA : IsNormalizedSemiModule m h (leadingIndices v ((GeneralLinearGroup.coefficientLattice g :
       Submodule (AddValuation.toValuation v).integer (Fin h → K)) : Set (Fin h → K))) := by
-    have hof : (Matrix.of (colBasis g)).det = (g : Matrix (Fin h) (Fin h) K).det := by
-      rw [← Matrix.det_transpose]
-      congr 1
-      ext i j
-      simp [colBasis_apply]
-    rw [← span_range_colBasis] at hM ⊢
+    have hof := GeneralLinearGroup.det_of_smul_basisFun g
+    rw [← GeneralLinearGroup.span_range_smul_basisFun_eq_coefficientLattice] at hM ⊢
     refine (isNormalizedSemiModule_leadingIndices_span_iff hσ hϖ ?_
       fun _ hx => hM.superbasicFrobenius_mem hσ hϖ hx).mpr (hof ▸ hdet)
     rw [hof]

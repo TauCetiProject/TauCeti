@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Pointwise
-public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Order.ConditionallyCompleteLattice.WithTop
@@ -17,7 +16,6 @@ public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.WithTop
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Order.Filter.AtTopBot.Basic
@@ -576,17 +574,6 @@ theorem isSemiModule_leadingIndices_span [NeZero h] {m : ℕ} {σ : K →+* K} {
       (zero_le_one.trans_eq hϖ.symm)⟩) hσ hϖ
     (fun hbot => hu (funext fun i => Submodule.span_eq_bot.mp hbot _ ⟨i, rfl⟩))
     (bddBelow_leadingIndices_span u) hΦ
-
-/-- A vector lies in the `O`-span of a `K`-basis, for `O` the valuation ring of `v`, exactly when
-its coordinates have nonnegative valuation. -/
-theorem _root_.Module.Basis.mem_span_integer_iff {ι E : Type*} [AddCommGroup E] [Module K E]
-    (e : Module.Basis ι K E) {x : E} :
-    x ∈ Submodule.span (AddValuation.toValuation v).integer (Set.range e) ↔
-      ∀ i, 0 ≤ v (e.repr x i) := by
-  rw [e.mem_span_iff_repr_mem (AddValuation.toValuation v).integer]
-  refine forall_congr' fun i => ?_
-  rw [← AddValuation.mem_integer_toValuation_iff]
-  exact ⟨fun ⟨c, hc⟩ => hc ▸ c.property, fun hc => ⟨⟨_, hc⟩, rfl⟩⟩
 
 /-! ### The determinant and the residue basis -/
 
