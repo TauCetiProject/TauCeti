@@ -17,6 +17,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Locally nilpotent actions of a unipotent group
@@ -46,8 +47,7 @@ locally unipotent. The statement over `k` is the case `A = k`, read through `k �
 Likewise, for a homomorphism from `G` to an affine monoid `G'`, for instance the inclusion of a
 closed unipotent subgroup, the left-invariant vector field on `G'_A` of the image of an `A`-valued
 tangent vector of `G` is locally nilpotent, since `G` acts on the coordinate ring of `G'` by
-translation. If `G'` is a group with finite-dimensional Lie algebra, that image is therefore
-`ad`-nilpotent.
+translation. If `G'` has finite-dimensional Lie algebra, that image is therefore `ad`-nilpotent.
 
 These statements hold in every characteristic, and `G` need not be reduced, connected or of
 finite type. In characteristic zero they supply the local-nilpotence hypothesis of the polynomial
@@ -70,7 +70,7 @@ of the logarithm `TauCeti.HopfAlgebra.logPoint` of a point.
   the vector fields of a unipotent group are locally nilpotent on every affine monoid to which it
   maps.
 * `isNilpotent_ad_derivationComp` in the same namespace: the tangent vectors of a unipotent group
-  are `ad`-nilpotent in every affine group with finite-dimensional Lie algebra to which it maps.
+  are `ad`-nilpotent in every affine monoid with finite-dimensional Lie algebra to which it maps.
 
 ## References
 
@@ -249,7 +249,7 @@ omit hH in
 /-- If the left-invariant vector field `X_d` is locally nilpotent, then for every tangent vector `E`
 the vector fields of `(ad d) ^ m E` kill a given element once `m` is large. -/
 private theorem eventually_leftInvariantDerivation_ad_pow_eq_zero {K : Type w} [CommRing K]
-    [HopfAlgebra k K] {d : Derivation k K (Bialgebra.CounitAlgebra k K A)}
+    [Bialgebra k K] {d : Derivation k K (Bialgebra.CounitAlgebra k K A)}
     (hd : ∀ v, ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d))^[n] v = 0)
     (E : Derivation k K (Bialgebra.CounitAlgebra k K A)) (v : A ⊗[k] K) :
     ∀ᶠ m in Filter.atTop, Bialgebra.leftInvariantDerivation
@@ -260,7 +260,9 @@ private theorem eventually_leftInvariantDerivation_ad_pow_eq_zero {K : Type w} [
   -- Induct on the power of `X_d` that kills `v`, using `X_⁅d, E⁆ v = X_d (X_E v) - X_E (X_d v)`.
   obtain ⟨n, hn⟩ := hd v
   induction n generalizing v with
-  | zero => exact .of_forall fun m ↦ by rw [show v = 0 from hn, map_zero]
+  | zero =>
+    rw [Function.iterate_zero_apply] at hn
+    exact .of_forall fun m ↦ by rw [hn, map_zero]
   | succ n ih =>
     obtain ⟨m, hm⟩ := Filter.eventually_atTop.1
       (ih (X d v) (by rwa [Function.iterate_succ_apply] at hn))
@@ -280,10 +282,10 @@ private theorem eventually_leftInvariantDerivation_ad_pow_eq_zero {K : Type w} [
       (by rw [add_comm j, Function.iterate_add_apply, hj, iterate_map_zero])
 
 /-- **The tangent vectors of a unipotent subgroup are `ad`-nilpotent.** Let `f : K → H` be the
-comorphism of a homomorphism from a unipotent group `Spec H` to an affine group `Spec K` with
+comorphism of a homomorphism from a unipotent group `Spec H` to an affine monoid `Spec K` with
 finite-dimensional Lie algebra. The image in `Lie(Spec K)(A)` of every `A`-valued tangent vector of
 the unipotent group is `ad`-nilpotent. -/
-theorem isNilpotent_ad_derivationComp {K : Type w} [CommRing K] [HopfAlgebra k K]
+theorem isNilpotent_ad_derivationComp {K : Type w} [CommRing K] [Bialgebra k K]
     [Module.Finite k (Bialgebra.CotangentSpace k K)] (f : K →ₐc[k] H)
     (d : Derivation k H (Bialgebra.CounitAlgebra k H A)) :
     IsNilpotent (LieAlgebra.ad k _ (derivationComp f d)) := by
@@ -310,9 +312,7 @@ theorem isNilpotent_ad_derivationComp {K : Type w} [CommRing K] [HopfAlgebra k K
     obtain ⟨m, hm⟩ := hev.exists
     exact ⟨m, e.map_eq_zero_iff.1 (LinearMap.ext_on hS hm)⟩
   refine ⟨n, LinearMap.ext fun E ↦ ?_⟩
-  have h := LinearMap.congr_fun hn E
-  rw [pow_apply_eq_iterate] at h ⊢
-  exact h
+  rw [ad_pow_apply_eq_ad_pow_apply k A, hn, LinearMap.zero_apply, LinearMap.zero_apply]
 
 end BaseChange
 

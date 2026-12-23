@@ -517,15 +517,8 @@ theorem mapValue_expLieSubalgebraEquiv {C : Type x} [CommRing C] [Algebra k C]
     AlgHom.mapValue φ (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) =
       expLieSubalgebraEquiv hJ C
         ⟨Derivation.mapValue φ y, J.mapValue_mem_lieSubalgebra φ y.property⟩ := by
-  have hy : J.quotientLieEquiv.symm
-      ⟨Derivation.mapValue φ y, J.mapValue_mem_lieSubalgebra φ y.property⟩ =
-        Derivation.mapValue φ (J.quotientLieEquiv.symm y) := by
-    rw [LieEquiv.symm_apply_eq]
-    apply Subtype.ext
-    rw [HopfIdeal.quotientLieEquiv_apply_coe, HopfIdeal.quotientLieHom_mapValue,
-      ← HopfIdeal.quotientLieEquiv_apply_coe, LieEquiv.apply_symm_apply]
-  rw [coe_expLieSubalgebraEquiv, coe_expLieSubalgebraEquiv, hy, ← mapValue_expValuePointEquiv,
-    BialgHom.mapDomain_mapValue_apply]
+  rw [coe_expLieSubalgebraEquiv, coe_expLieSubalgebraEquiv, J.quotientLieEquiv_symm_mapValue,
+    ← mapValue_expValuePointEquiv, BialgHom.mapDomain_mapValue_apply]
 
 end ClosedSubgroup
 

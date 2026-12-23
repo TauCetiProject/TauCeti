@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Exponential
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
-import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The Drinfeld–Sokolov normal form for the gauge action of a unipotent group
@@ -21,8 +22,8 @@ by a Hopf ideal `J`. For every commutative `k`-algebra `B` with a derivation `δ
 algebras included, the group `N(B)` acts by gauge transformations on the connections `δ + A` with
 `A` in `Lie(G)(B) = B ⊗ 𝔤` (`Derivation.pointGauge`). The **Drinfeld–Sokolov normal form** says that
 every connection `δ + f + v` with `v ∈ B ⊗ 𝔟` is carried by exactly one point of `N(B)` into
-`δ + f + B ⊗ ker (ad e)`
-(`TauCeti.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e`).
+`δ + f + B ⊗ ker (ad e)`; in the namespace `TauCeti` this is
+`existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e_of_sub_mem_borelSubalgebra`.
 
 For `B = R((t))` and `δ = d/dt` this is the normal form of connections on the punctured formal disc
 under the loop group `N((t))`, and for `B = R[[t]]` that of connections on the disc under `N[[t]]`,
@@ -34,7 +35,7 @@ transformations by the elements of `B ⊗ 𝔫`, in `TauCeti.Algebra.Lie.Sl2.Dri
 enters through two facts: the exponential is a bijection from `Lie(N)(B) = B ⊗ 𝔫` onto `N(B)`
 (`TauCeti.unipotentCommHopfAlgProperty.expLieSubalgebraEquiv`), and the point `exp x` acts on
 connections by the exponential gauge transformation of `x`
-(`TauCeti.unipotentCommHopfAlgProperty.symm_pointGauge_expLieSubalgebraEquiv`).
+(`tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv` in the same namespace).
 
 As in the Lie algebra statement, nothing is special to principal triples: for an arbitrary `sl₂`
 triple `(h, e, f)` in the Lie algebra of an arbitrary affine group with finite-dimensional Lie
@@ -54,16 +55,16 @@ with `Lie(G)(B)` by `Derivation.tangentScalarExtensionEquiv`.
 
 ## Main results
 
-* `IsSl2Triple.symm_pointGauge_normalFormPoint`: the gauge transform by this point is the normal
-  form.
+* `IsSl2Triple.tangentScalarExtensionEquiv_symm_pointGauge_normalFormPoint`: the gauge transform by
+  this point is the normal form.
 * `IsSl2Triple.eq_normalFormPoint`: the characterization of this point.
 * `IsSl2Triple.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e`: the normal form
   for an arbitrary `sl₂` triple.
 * `IsSl2Triple.eq_one_of_pointGauge_eq_self`: the action of `N(B)` is free.
 * `IsSl2Triple.mapValue_normalFormPoint`: naturality in the differential algebra.
-* `TauCeti.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e` and
-  `TauCeti.eq_one_of_pointGauge_eq_self_of_sub_mem_borelSubalgebra`: the normal form and the
-  freeness for a principal triple, in terms of `𝔟` and `𝔫`.
+* `existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e_of_sub_mem_borelSubalgebra`
+  and `eq_one_of_pointGauge_eq_self_of_sub_mem_borelSubalgebra`, both in the namespace `TauCeti`:
+  the normal form and the freeness for a principal triple, in terms of `𝔟` and `𝔫`.
 
 ## References
 
@@ -143,7 +144,7 @@ theorem normalFormPoint_of_notMem (t : IsSl2Triple h e f)
 
 /-- The normalizing point carries a connection to its Drinfeld–Sokolov normal form. -/
 @[simp]
-theorem symm_pointGauge_normalFormPoint (t : IsSl2Triple h e f)
+theorem tangentScalarExtensionEquiv_symm_pointGauge_normalFormPoint (t : IsSl2Triple h e f)
     (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
     (δ : Derivation k B B) (A : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
     Derivation.tangentScalarExtensionEquiv.symm
@@ -153,7 +154,7 @@ theorem symm_pointGauge_normalFormPoint (t : IsSl2Triple h e f)
     ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
   rw [t.normalFormPoint_eq_expLieSubalgebraEquiv hLie hJ δ A
       ((mem_lieSubalgebra_iff_mem_layer_two hLie _).2 (t.normalFormGauge_mem_layer_two δ _)),
-    hJ.symm_pointGauge_expLieSubalgebraEquiv, normalForm_def]
+    hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv, normalForm_def]
 
 /-- **Characterization of the normalizing point.** A point of `N(B)` that carries `δ + A` into
 `δ + f + B ⊗ ker (ad e)` is the normalizing point of `A`. -/
@@ -170,7 +171,7 @@ theorem eq_normalFormPoint (t : IsSl2Triple h e f)
   obtain ⟨⟨y, hy⟩, rfl⟩ := (unipotentCommHopfAlgProperty.expLieSubalgebraEquiv hJ B).surjective n
   obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
   have hx := (mem_lieSubalgebra_iff_mem_layer_two hLie x).1 hy
-  rw [hJ.symm_pointGauge_expLieSubalgebraEquiv] at hn
+  rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv] at hn
   have hxn := t.eq_normalFormGauge δ hx hn
   rw [t.normalFormPoint_eq_expLieSubalgebraEquiv hLie hJ δ A (by rwa [← hxn])]
   simp only [← hxn]
@@ -202,7 +203,7 @@ theorem existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e
           (ad k _ e).ker.baseChange B := by
   refine ⟨t.normalFormPoint hLie hJ δ A, ⟨(t.normalFormPoint hLie hJ δ A).property, ?_⟩,
     fun n ⟨hnJ, hn⟩ ↦ congrArg Subtype.val (t.eq_normalFormPoint hLie hJ δ (n := ⟨n, hnJ⟩) hn)⟩
-  rw [symm_pointGauge_normalFormPoint]
+  rw [tangentScalarExtensionEquiv_symm_pointGauge_normalFormPoint]
   exact t.normalForm_sub_mem_ker_ad_e δ hA
 
 include hLie in
@@ -220,34 +221,6 @@ theorem eq_one_of_pointGauge_eq_self (t : IsSl2Triple h e f)
     t.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e hLie hJ δ hA
   exact mul_eq_left.1 (huniq (m * n) ⟨mul_mem hmJ hnJ, by rwa [δ.pointGauge_mul, hn]⟩)
 
-omit [CharZero k] in
-/-- In the coordinates `B ⊗ 𝔤`, extension of the values along `g : B → B'` is `g ⊗ 𝔤`. -/
-private theorem symm_tangentScalarExtensionEquiv_mapValue {B' : Type*} [CommRing B'] [Algebra k B']
-    (g : B →ₐ[k] B') (y : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
-    Derivation.tangentScalarExtensionEquiv.symm (Derivation.mapValue g y) =
-      ExtendScalars.map g LieHom.id (Derivation.tangentScalarExtensionEquiv.symm y) := by
-  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
-  rw [Derivation.mapValue_tangentScalarExtensionEquiv, LinearEquiv.symm_apply_apply,
-    LinearEquiv.symm_apply_apply]
-  induction x with
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
-  | tmul b x =>
-    rw [LinearMap.rTensor_tmul, ExtendScalars.map_apply_tmul, LieHom.id_apply,
-      AlgHom.toLinearMap_apply]
-
-omit [CharZero k] in
-/-- Extension of the values along `g : B → B'` carries `z + B ⊗ p` into `z + B' ⊗ p`. -/
-private theorem sub_mem_baseChange_of_mapValue {B' : Type*} [CommRing B'] [Algebra k B']
-    (g : B →ₐ[k] B') {y : Derivation k H (Bialgebra.CounitAlgebra k H B)}
-    {z : Module.Dual k (Bialgebra.CotangentSpace k H)}
-    {p : Submodule k (Module.Dual k (Bialgebra.CotangentSpace k H))}
-    (hy : Derivation.tangentScalarExtensionEquiv.symm y - 1 ⊗ₜ z ∈ p.baseChange B) :
-    Derivation.tangentScalarExtensionEquiv.symm (Derivation.mapValue g y) - 1 ⊗ₜ z ∈
-      p.baseChange B' := by
-  have h := ExtendScalars.map_mem_baseChange (f := LieHom.id) g (fun _ h ↦ h) hy
-  rwa [map_sub, ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply,
-    ← symm_tangentScalarExtensionEquiv_mapValue] at h
-
 /-- **Naturality of the normalizing point.** A map `g : B → B'` of differential algebras carries the
 normalizing point of `A` to the normalizing point of the image of `A`. -/
 theorem mapValue_normalFormPoint (t : IsSl2Triple h e f)
@@ -261,9 +234,13 @@ theorem mapValue_normalFormPoint (t : IsSl2Triple h e f)
       t.normalFormPoint hLie hJ δ' (Derivation.mapValue g A) := by
   have hgn := CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup (.of k H) J g
     (t.normalFormPoint hLie hJ δ A).property
-  have h := sub_mem_baseChange_of_mapValue g (y := δ.pointGauge
-    (t.normalFormPoint hLie hJ δ A : WithConv (H →ₐ[k] B)) A) (z := f) (p := (ad k _ e).ker)
-    (by rw [symm_pointGauge_normalFormPoint]; exact t.normalForm_sub_mem_ker_ad_e δ hA)
+  -- `g ⊗ 𝔤` carries the slice over `B` into the slice over `B'`.
+  have h := Submodule.map_mem_baseChange _ g.toLinearMap .id
+    (t.normalForm_sub_mem_ker_ad_e δ hA)
+  rw [Submodule.map_id, ← LinearMap.rTensor_def, map_sub, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one,
+    ← t.tangentScalarExtensionEquiv_symm_pointGauge_normalFormPoint hLie hJ,
+    ← Derivation.tangentScalarExtensionEquiv_symm_mapValue] at h
   rw [δ.mapValue_pointGauge g δ' hg] at h
   exact congrArg Subtype.val (t.eq_normalFormPoint hLie hJ δ' (n := ⟨_, hgn⟩) h)
 
@@ -286,7 +263,8 @@ zero with split semisimple Lie algebra, let `(2ρ^∨, e, f)` be a principal `sl
 Borel subalgebra and `N` a closed unipotent subgroup of `G` whose Lie algebra is the positive
 nilradical. Every connection `δ + f + v` over `B` with `v ∈ B ⊗ 𝔟` is carried into
 `δ + f + B ⊗ ker (ad e)` by the gauge transformation of exactly one point of `N(B)`. -/
-theorem existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e
+theorem
+    existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e_of_sub_mem_borelSubalgebra
     (t : IsSl2Triple ((twoWeylVector (rootSystem 𝔥).flip b.flip : 𝔥) :
       Module.Dual k (Bialgebra.CotangentSpace k H)) e f)
     (hLie : (J.lieSubalgebra (B := k)).toSubmodule.comap

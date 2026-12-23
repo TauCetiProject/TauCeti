@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
-import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The gauge action of exponential points
@@ -35,11 +34,11 @@ unipotent subgroup, the first condition is automatic, so every point of `N(B)` a
 as soon as its logarithm is `ad`-nilpotent in `Lie(G)(B)`
 (`TauCeti.unipotentCommHopfAlgProperty.pointGauge_mapDomain_expValuePointEquiv` and
 `TauCeti.unipotentCommHopfAlgProperty.pointGauge_expLieSubalgebraEquiv`). When `𝔤` is
-finite-dimensional this condition is automatic too, and the action is computed in `B ⊗ 𝔤`
-(`TauCeti.unipotentCommHopfAlgProperty.symm_pointGauge_expLieSubalgebraEquiv`). It cannot be dropped
-in general: in the product over `n` of the groups of upper unitriangular `n × n` matrices, which is
-unipotent, there are tangent vectors with regular nilpotent components, and these are not
-`ad`-nilpotent.
+finite-dimensional this condition is automatic too, and the action is computed in `B ⊗ 𝔤` by
+`tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv` in the same namespace. The
+condition cannot be dropped in general: in the product over `n` of the groups of upper unitriangular
+`n × n` matrices, which is unipotent, there are tangent vectors with regular nilpotent components,
+and these are not `ad`-nilpotent.
 
 ## The argument
 
@@ -63,8 +62,8 @@ identity it is the differential equation `D ∘ g = g ⋆ A - A' ⋆ g` for `g =
 * `TauCeti.unipotentCommHopfAlgProperty.pointGauge_mapDomain_expValuePointEquiv` and
   `TauCeti.unipotentCommHopfAlgProperty.pointGauge_expLieSubalgebraEquiv`: the gauge action of the
   points of a unipotent group mapping to `G`, and of a closed unipotent subgroup of `G`.
-* `TauCeti.unipotentCommHopfAlgProperty.symm_pointGauge_expLieSubalgebraEquiv`: the gauge action of
-  a closed unipotent subgroup in the coordinates `B ⊗ 𝔤`.
+* `tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv` in the same namespace: the
+  gauge action of a closed unipotent subgroup in the coordinates `B ⊗ 𝔤`.
 
 ## References
 
@@ -157,7 +156,8 @@ private theorem taylorExp_rTensor_add_leftInvariantDerivation
       map_zero' := by ext; simp
       map_add' p q := by
         ext y
-        simp [add_smul]
+        simp only [Prod.snd_add, add_smul, Prod.fst_add, map_add, coe_add_linearMap, add_apply,
+          LinearMap.toAddMonoidHom_coe, LinearMap.add_apply, LinearMap.smul_apply, coeFn_coe]
         abel }
   have hP (E : Derivation R H (Bialgebra.CounitAlgebra R H B)) (c : R) (y : B ⊗[R] H) :
       P (E, c) y = c • D.toLinearMap.rTensor H y +
@@ -221,21 +221,18 @@ theorem pointGauge_expPoint
         Bialgebra.CounitAlgebra.algEquivSelf R H B (E y) := by
     rw [tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply, one_mul]
   -- Both terms are convolutions over `B ⊗ H`, and these restrict to convolutions over `H`.
-  have h1 := (LinearMap.congr_fun (LinearMap.convMul_eq_comp_tensorComponent (toConv G.toLinearMap)
-    (toConv ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
-      (tangentBaseChangeLieEquiv A).toLinearMap))) (1 ⊗ₜ[R] h)).symm.trans
-    (LinearMap.map_convMul_apply_one_tmul (RingHom.id B) _ _
-      (toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap)
-      (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ A.toLinearMap))
-      (AlgHom.baseChangePointsMulEquiv_symm_apply _) (hval A) h)
-  have h2 := (LinearMap.congr_fun (LinearMap.convMul_eq_comp_tensorComponent
-    (toConv ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
-      (tangentBaseChangeLieEquiv A').toLinearMap)) (toConv G.toLinearMap))
-        (1 ⊗ₜ[R] h)).symm.trans
-    (LinearMap.map_convMul_apply_one_tmul (RingHom.id B) _ _
-      (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ A'.toLinearMap))
-      (toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap)
-      (hval A') (AlgHom.baseChangePointsMulEquiv_symm_apply _) h)
+  have h1 := LinearMap.apply_tensorComponent_comul_one_tmul G.toLinearMap
+    ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
+      (tangentBaseChangeLieEquiv A).toLinearMap)
+    (toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap)
+    (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ A.toLinearMap))
+    (AlgHom.baseChangePointsMulEquiv_symm_apply _) (hval A) h
+  have h2 := LinearMap.apply_tensorComponent_comul_one_tmul
+    ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
+      (tangentBaseChangeLieEquiv A').toLinearMap) G.toLinearMap
+    (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ A'.toLinearMap))
+    (toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap)
+    (hval A') (AlgHom.baseChangePointsMulEquiv_symm_apply _) h
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply,
     coeFn_coe] at h1 h2
   rw [h1, h2] at key
@@ -263,28 +260,6 @@ variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
 
-/-- The identification of `B ⊗ 𝔤` with `Lie(G)(B)`, as an equivalence of Lie algebras over `R`. -/
-private noncomputable def tangentScalarExtensionLieEquivRestrict :
-    (B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) ≃ₗ⁅R⁆
-      Derivation R H (Bialgebra.CounitAlgebra R H B) :=
-  { (tangentScalarExtensionEquiv (R := R) (A := H) (B := B)).restrictScalars R with
-    map_lie' := fun {x y} ↦ tangentScalarExtensionEquiv_bracket x y }
-
-private theorem tangentScalarExtensionLieEquivRestrict_apply
-    (x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    tangentScalarExtensionLieEquivRestrict (R := R) (H := H) (B := B) x =
-      tangentScalarExtensionEquiv x :=
-  (rfl)
-
-/-- An element of `B ⊗ 𝔤` is `ad`-nilpotent exactly when it is `ad`-nilpotent as a tangent vector in
-`Lie(G)(B)`. -/
-@[simp]
-theorem isNilpotent_ad_tangentScalarExtensionEquiv_iff
-    {x : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)} :
-    IsNilpotent (LieAlgebra.ad R _ (tangentScalarExtensionEquiv (R := R) (A := H) (B := B) x)) ↔
-      IsNilpotent (LieAlgebra.ad R _ x) := by
-  rw [← tangentScalarExtensionLieEquivRestrict_apply, LieEquiv.isNilpotent_ad_apply_iff]
-
 /-- **Exponential gauge transformations in coordinates.** The identification of `B ⊗ 𝔤` with
 `Lie(G)(B)` carries the exponential gauge transformations for the derivation `D ⊗ 1` of `B ⊗ 𝔤` to
 those for the derivative of tangent vectors along `D`. -/
@@ -296,10 +271,14 @@ theorem tangentScalarExtensionEquiv_expGauge [Algebra ℚ R] (D : Derivation R B
         (tangentScalarExtensionEquiv a) := by
   by_cases hx : IsNilpotent (LieAlgebra.ad R _ x)
   · have hx' := isNilpotent_ad_tangentScalarExtensionEquiv_iff.2 hx
-    simp only [← tangentScalarExtensionLieEquivRestrict_apply] at hx' ⊢
-    refine tangentScalarExtensionLieEquivRestrict.toLieHom.map_expGauge ?_ hx hx' a
-    simp only [LieEquiv.coe_toLieHom, tangentScalarExtensionLieEquivRestrict_apply,
-      D.tangentScalarExtensionEquiv_ofDerivation, D.tangentLieDerivation_apply]
+    let e := (tangentScalarExtensionLieEquiv (R := R) (H := H) (B := B)).restrictScalars R
+    have he (y) : e.toLieHom y = tangentScalarExtensionEquiv y := by
+      rw [LieEquiv.coe_toLieHom, LieEquiv.restrictScalars_apply,
+        tangentScalarExtensionLieEquiv_apply]
+    rw [← he] at hx'
+    rw [← he, ← he, ← he]
+    refine e.toLieHom.map_expGauge ?_ hx hx' a
+    rw [he, he, D.tangentScalarExtensionEquiv_ofDerivation, D.tangentLieDerivation_apply]
   · rw [LieDerivation.expGauge_of_not_isNilpotent _ hx, LieDerivation.expGauge_of_not_isNilpotent _
       (mt isNilpotent_ad_tangentScalarExtensionEquiv_iff.1 hx)]
 
@@ -334,15 +313,6 @@ theorem pointGauge_mapDomain_expValuePointEquiv (f : H →ₐc[k] K) (D : Deriva
   congr 2
   exact (f.tangentBaseChangeLieEquiv_derivationComp y).symm
 
-omit [Algebra ℚ k] in
-/-- A tangent vector `y` of a closed subgroup is the image of the corresponding tangent vector of
-its coordinate ring under the differential of the inclusion. -/
-private theorem derivationComp_quotientLieEquiv_symm {J : HopfIdeal k H}
-    (y : J.lieSubalgebra (B := B)) :
-    derivationComp (Bialgebra.Quotient.mkBialgHom J.toIdeal) (J.quotientLieEquiv.symm y) = y := by
-  rw [← HopfIdeal.quotientLieHom_apply, ← HopfIdeal.quotientLieEquiv_apply_coe,
-    LieEquiv.apply_symm_apply]
-
 /-- **The gauge action of a closed unipotent subgroup.** Let `N` be the closed unipotent subgroup of
 `G` cut out by the Hopf ideal `J`, and let `y` in `Lie(N)(B)` be `ad`-nilpotent in `Lie(G)(B)`. The
 point `exp y` of `N(B)` carries the connection `D + A` to its exponential gauge transform by `y`. -/
@@ -353,14 +323,16 @@ theorem pointGauge_expLieSubalgebraEquiv {J : HopfIdeal k H}
     (A : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
     D.pointGauge (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) A =
       D.tangentLieDerivation.expGauge (y : Derivation k H (Bialgebra.CounitAlgebra k H B)) A := by
-  have hy' := derivationComp_quotientLieEquiv_symm y
+  have hy' := J.quotientLieHom_quotientLieEquiv_symm y
+  rw [HopfIdeal.quotientLieHom_apply] at hy'
   rw [coe_expLieSubalgebraEquiv, pointGauge_mapDomain_expValuePointEquiv hJ _ D (by rwa [hy']), hy']
 
 /-- **The gauge action of a closed unipotent subgroup in coordinates.** Let `G` have
 finite-dimensional Lie algebra `𝔤`, and let `N` be the closed unipotent subgroup of `G` cut out by
 the Hopf ideal `J`. For `x` in `B ⊗ 𝔤` with `x ∈ Lie(N)(B)`, the point `exp x` of `N(B)` acts on
 connections by the exponential gauge transformation of `x`. -/
-theorem symm_pointGauge_expLieSubalgebraEquiv [Module.Finite k (Bialgebra.CotangentSpace k H)]
+theorem tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
     {J : HopfIdeal k H} (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
     [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))] (D : Derivation k B B)
     {x : B ⊗[k] Module.Dual k (Bialgebra.CotangentSpace k H)}
@@ -374,7 +346,7 @@ theorem symm_pointGauge_expLieSubalgebraEquiv [Module.Finite k (Bialgebra.Cotang
   have hnil : IsNilpotent (LieAlgebra.ad k _ (Derivation.tangentScalarExtensionEquiv x)) := by
     have h := hJ.isNilpotent_ad_derivationComp (Bialgebra.Quotient.mkBialgHom J.toIdeal)
       (J.quotientLieEquiv.symm ⟨_, hx⟩)
-    rwa [derivationComp_quotientLieEquiv_symm] at h
+    rwa [← HopfIdeal.quotientLieHom_apply, HopfIdeal.quotientLieHom_quotientLieEquiv_symm] at h
   have hexp := pointGauge_expLieSubalgebraEquiv hJ D (y := ⟨_, hx⟩) hnil A
   have hcoord := D.tangentScalarExtensionEquiv_expGauge (H := H) x
     (Derivation.tangentScalarExtensionEquiv.symm A)

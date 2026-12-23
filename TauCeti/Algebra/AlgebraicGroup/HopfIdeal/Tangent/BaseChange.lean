@@ -170,8 +170,8 @@ theorem toSubmodule_lieSubalgebra_eq_span_mapValue (J : HopfIdeal R H)
     have hd' := key (Submodule.mem_top (x := Derivation.tangentScalarExtensionEquiv.symm
       ((quotientLieEquiv J).symm ⟨d, hd⟩)))
     rwa [Submodule.mem_comap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LieHom.coe_toLinearMap, LinearEquiv.apply_symm_apply, ← quotientLieEquiv_apply_coe,
-      LieEquiv.apply_symm_apply] at hd'
+      LieHom.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      quotientLieHom_quotientLieEquiv_symm] at hd'
   · rintro _ ⟨d, hd, rfl⟩
     exact J.mapValue_mem_lieSubalgebra _ hd
 

@@ -107,20 +107,21 @@ local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (
 the Lie algebra of `G`: the Lie automorphism `Derivation.adjointLieEquiv` of `R⸨t⸩`-valued points,
 with its scalars restricted to `R`. -/
 def loopAdjoint : WithConv (H →ₐ[R] R⸨X⸩) →* (C ≃ₗ⁅R⁆ C) where
-  toFun g :=
-    { (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).toLinearEquiv.restrictScalars R with
-      map_lie' := (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).map_lie _ _ }
-  map_one' := LieEquiv.ext fun u ↦
-    congrArg (· u) (Derivation.adjointLieEquiv_one (H := H) (CommAlgCat.of R R⸨X⸩))
-  map_mul' g h := LieEquiv.ext fun u ↦
-    congrArg (· u) (Derivation.adjointLieEquiv_mul (CommAlgCat.of R R⸨X⸩) g h)
+  toFun g := (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).restrictScalars R
+  map_one' := LieEquiv.ext fun u ↦ by
+    rw [LieEquiv.restrictScalars_apply, Derivation.adjointLieEquiv_one, one_apply_eq_self,
+      one_apply_eq_self]
+  map_mul' g h := LieEquiv.ext fun u ↦ by
+    rw [mul_apply_eq_comp, LieEquiv.restrictScalars_apply, LieEquiv.restrictScalars_apply,
+      LieEquiv.restrictScalars_apply]
+    exact congrArg (· u) (Derivation.adjointLieEquiv_mul (CommAlgCat.of R R⸨X⸩) g h)
 
 variable {R H}
 
 /-- The adjoint action of a loop on currents is its adjoint Lie automorphism over `R⸨t⸩`. -/
 theorem loopAdjoint_apply (g : WithConv (H →ₐ[R] R⸨X⸩)) (u : C) :
     loopAdjoint R H g u = Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g u :=
-  (rfl)
+  LieEquiv.restrictScalars_apply _ u
 
 /-- `Derivation.tangentScalarExtensionEquiv` intertwines the adjoint actions of a loop. -/
 @[simp]
@@ -134,8 +135,8 @@ theorem tangentScalarExtensionEquiv_loopAdjoint (g : WithConv (H →ₐ[R] R⸨X
 
 /-- The adjoint action of a loop is linear over the Laurent series. -/
 theorem loopAdjoint_smul (g : WithConv (H →ₐ[R] R⸨X⸩)) (f : R⸨X⸩) (u : C) :
-    loopAdjoint R H g (f • u) = f • loopAdjoint R H g u :=
-  map_smul (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g) f u
+    loopAdjoint R H g (f • u) = f • loopAdjoint R H g u := by
+  rw [loopAdjoint_apply, loopAdjoint_apply, map_smul]
 
 /-- The identity loop acts trivially on currents. -/
 theorem loopAdjoint_one_apply (u : C) : loopAdjoint R H 1 u = u := by

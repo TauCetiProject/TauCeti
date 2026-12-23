@@ -19,8 +19,8 @@ Lie algebra structure. Lie subalgebras inherit this structure, and Lie
 submodules restrict scalars on the same carrier. In particular, an ideal of
 an `S`-Lie algebra remains an ideal for a compatible `R`-Lie algebra structure.
 The quotient by the restricted ideal is canonically isomorphic to the scalar
-restriction of the original quotient. Lie homomorphisms also restrict scalars,
-and the quotient comparison commutes with the canonical quotient maps.
+restriction of the original quotient. Lie homomorphisms and equivalences also restrict
+scalars, and the quotient comparison commutes with the canonical quotient maps.
 `RestrictScalars.lieHom` transports a Lie homomorphism to the `RestrictScalars` types
 with their Lie algebra structures from `Mathlib.Algebra.Lie.BaseChange`.
 The restricted carrier inherits Lie ring nilpotence, and `RestrictScalars.ratLieEquiv`
@@ -166,6 +166,38 @@ theorem restrictScalars_comp (g : L' →ₗ⁅S⁆ L'') (f : L →ₗ⁅S⁆ L')
   rfl
 
 end LieHom
+
+namespace LieEquiv
+
+variable {R S L L' : Type*} [CommRing R] [CommRing S]
+  [LieRing L] [LieAlgebra S L] [LieAlgebra R L] [SMul R S] [IsScalarTower R S L]
+  [LieRing L'] [LieAlgebra S L'] [LieAlgebra R L'] [IsScalarTower R S L']
+
+/-- Restrict the scalars of a Lie equivalence along compatible scalar actions. -/
+def restrictScalars (e : L ≃ₗ⁅S⁆ L') (R : Type*) [CommRing R]
+    [LieAlgebra R L] [LieAlgebra R L'] [SMul R S]
+    [IsScalarTower R S L] [IsScalarTower R S L'] : L ≃ₗ⁅R⁆ L' where
+  toLieHom := e.toLieHom.restrictScalars R
+  invFun := e.symm
+  left_inv := e.symm_apply_apply
+  right_inv := e.apply_symm_apply
+
+/-- Scalar restriction leaves the values of a Lie equivalence unchanged. -/
+@[simp]
+theorem restrictScalars_apply (e : L ≃ₗ⁅S⁆ L') (x : L) :
+    e.restrictScalars R x = e x := (rfl)
+
+/-- The underlying homomorphism of a restricted Lie equivalence is the restricted homomorphism. -/
+@[simp]
+theorem toLieHom_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
+    (e.restrictScalars R).toLieHom = e.toLieHom.restrictScalars R := (rfl)
+
+/-- Scalar restriction commutes with inverting a Lie equivalence. -/
+@[simp]
+theorem symm_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
+    (e.restrictScalars R).symm = e.symm.restrictScalars R := (rfl)
+
+end LieEquiv
 
 namespace RestrictScalars
 

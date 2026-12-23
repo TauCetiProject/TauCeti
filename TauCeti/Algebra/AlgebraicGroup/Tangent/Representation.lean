@@ -29,7 +29,8 @@ its corresponding comodule, and, after choosing a finite basis, the coordinate m
 ## Main declarations
 
 * `Derivation.mapValue_tangentScalarExtensionEquiv`: scalar extension of tangent vectors
-  is natural in the coefficient algebra.
+  is natural in the coefficient algebra, with `Derivation.tangentScalarExtensionEquiv_symm_mapValue`
+  its inverse form.
 * `Derivation.adjointPointRepresentation`: the adjoint action on the base Lie algebra as a
   natural point representation.
 * `Derivation.adjointComodule`: the corresponding right `H`-comodule.
@@ -81,6 +82,17 @@ the source and target algebras live in different universes. -/
         LinearMap.rTensor_tmul, tangentScalarExtensionEquiv_tmul_apply]
       rw [map_mul, phi.commutes]
       rfl
+
+/-- In the coordinates `A ⊗ 𝔤`, extension of the values of tangent vectors along `phi : A → B` is
+`phi ⊗ 𝔤`. -/
+@[simp] theorem tangentScalarExtensionEquiv_symm_mapValue
+    {A : Type w} {B : Type x} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+    (phi : A →ₐ[R] B) (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    tangentScalarExtensionEquiv.symm (mapValue phi d) =
+      LinearMap.rTensor (Module.Dual R (Bialgebra.CotangentSpace R H)) phi.toLinearMap
+        (tangentScalarExtensionEquiv.symm d) := by
+  rw [LinearEquiv.symm_apply_eq, ← mapValue_tangentScalarExtensionEquiv,
+    LinearEquiv.apply_symm_apply]
 
 end Bialgebra
 
