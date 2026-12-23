@@ -47,4 +47,10 @@ theorem quotQuotEquivQuotComapₐ_mk (x : A) :
       ((Ideal.Quotient.mkₐ_surjective k K).comp (Ideal.Quotient.mkₐ_surjective k I)) x)).trans ?_
   exact Ideal.quotientEquivAlgOfEq_mk k _ _
 
+@[simp]
+theorem quotQuotEquivQuotComapₐ_symm_mk (x : A) :
+    (quotQuotEquivQuotComapₐ k I K).symm (Ideal.Quotient.mk (K.comap (Ideal.Quotient.mk I)) x) =
+      Ideal.Quotient.mk K (Ideal.Quotient.mk I x) := by
+  rw [AlgEquiv.symm_apply_eq, quotQuotEquivQuotComapₐ_mk]
+
 end DoubleQuot

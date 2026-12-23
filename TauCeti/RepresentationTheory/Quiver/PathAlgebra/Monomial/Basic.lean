@@ -66,6 +66,17 @@ theorem IsMonomialIdeal.mem_iff {I : Ideal (pathAlgebra k Q)} (h : IsMonomialIde
   refine Submodule.sum_mem _ fun p hp => Submodule.smul_of_tower_mem _ _ ?_
   simpa only [coe_pathAlgebraBasis] using hx p (Finsupp.mem_support_iff.mp hp)
 
+/-- A sum of monomial ideals is monomial. -/
+theorem IsMonomialIdeal.sup {I J : Ideal (pathAlgebra k Q)}
+    (hI : IsMonomialIdeal I) (hJ : IsMonomialIdeal J) : IsMonomialIdeal (I ⊔ J) := by
+  apply isMonomialIdeal_def.mpr
+  intro x hx p hp
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx
+  by_cases h : (pathAlgebraBasis k Q).repr y p = 0
+  · rw [map_add, add_apply, h, zero_add] at hp
+    exact (le_sup_right : J ≤ I ⊔ J) (hJ.mem_iff.mp hz p hp)
+  · exact (le_sup_left : I ≤ I ⊔ J) (hI.mem_iff.mp hy p h)
+
 end Monomial
 
 /-- Every power of the arrow ideal is monomial, with all sufficiently long paths as relations. -/
