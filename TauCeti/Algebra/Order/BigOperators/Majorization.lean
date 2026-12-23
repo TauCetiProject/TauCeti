@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Algebra.Order.Group.MinMax
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Data.Fintype.Order
 
@@ -65,6 +66,8 @@ with the same total is majorized by every vector.
   rearranging.
 * `TauCeti.weaklyMajorizes_iff_forall_sum_max_sub_le`: in an ordered additive group, the
   stop-loss form of weak majorization, `∑ᵢ max (aᵢ - c) 0 ≤ ∑ᵢ max (bᵢ - c) 0` for every level `c`.
+* `TauCeti.majorizes_iff_forall_sum_min_le`: in an ordered additive group, `a ≺ b` means that the
+  totals agree and `∑ᵢ min c bᵢ ≤ ∑ᵢ min c aᵢ` for every level `c`.
 * `TauCeti.Majorizes.apply_le`, `TauCeti.Majorizes.le_apply`: bounds for the coordinates of `b`
   are bounds for the coordinates of `a` when `a ≺ b`; for upper bounds weak majorization is enough
   (`TauCeti.WeaklyMajorizes.apply_le`).
@@ -402,6 +405,18 @@ theorem weaklyMajorizes_iff_forall_sum_max_sub_le {M : Type*} [AddCommGroup M] [
           maxSubsetSum_le_sum_max_sub_add k x c
       _ ≤ ∑ j, max (y j - c) 0 + (k : ℕ) • c := add_le_add_left (h c) _
       _ = maxSubsetSum k y := hc
+
+/-- **The truncated-sum form of majorization**: in an ordered additive group, `x ≺ y` exactly when
+`x` and `y` have the same total and `∑ᵢ min c yᵢ ≤ ∑ᵢ min c xᵢ` for every level `c`. -/
+theorem majorizes_iff_forall_sum_min_le {M : Type*} [AddCommGroup M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {x y : ι → M} :
+    Majorizes x y ↔ ∑ i, x i = ∑ i, y i ∧ ∀ c, ∑ i, min c (y i) ≤ ∑ i, min c (x i) := by
+  have key (z : ι → M) (c : M) : ∑ i, max (z i - c) 0 = ∑ i, z i - ∑ i, min c (z i) := by
+    rw [← sum_sub_distrib]
+    exact sum_congr rfl fun i _ ↦ by rw [← sub_self (z i), max_sub_sub_left]
+  rw [majorizes_iff_weaklyMajorizes, weaklyMajorizes_iff_forall_sum_max_sub_le, and_comm]
+  refine and_congr_right fun h ↦ forall_congr' fun c ↦ ?_
+  rw [key, key, h, sub_le_sub_iff_left]
 
 /-- Majorization is preserved by negating both vectors. -/
 theorem Majorizes.neg {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]

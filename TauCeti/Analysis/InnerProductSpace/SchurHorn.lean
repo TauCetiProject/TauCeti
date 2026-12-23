@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 public import TauCeti.Analysis.Convex.DoublyStochasticMatrix
-public import TauCeti.Analysis.Convex.Majorization
 public import TauCeti.Analysis.Convex.PermutationOrbit
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 

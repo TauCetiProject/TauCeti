@@ -14,8 +14,10 @@ import Mathlib.Tactic.Abel
 Let `M` be a linearly ordered additive commutative group, for example `ℤ` or `ℝ`. A *Robin Hood
 transfer* moves an amount `δ` with `0 ≤ δ ≤ x i - x j` from the coordinate `i` of a vector `x` to
 the coordinate `j`. The result is majorized by `x`. Conversely, a set of tuples that is closed under
-transfers and contains `x` contains every antitone tuple majorized by `x` (the *transfer closure*).
-It applies to sets that are not known to be convex, and to integer vectors.
+transfers and contains `x` contains every antitone tuple with the same total whose prefix sums are
+bounded by those of `x` (the *transfer closure*). For antitone `x` these are the antitone tuples
+majorized by `x`. The transfer closure applies to sets that are not known to be convex, and to
+integer vectors.
 
 As an application, a vector `c` majorized by a sum `a + b` is itself a sum `x + y` with `x`
 majorized by `a` and `y` majorized by `b`. For integer vectors this says that every integer point
@@ -35,7 +37,7 @@ of `a` and `b` in general: take `a = (2, 0)`, `b = (0, 0)` and `c = (1, 1)`.
 * `TauCeti.mem_of_prefixSum_le_of_sum_eq`: transfer closure for antitone tuples, in terms of
   prefix sums.
 * `TauCeti.majorizes_robinHood`: a transfer from a coordinate to one with no larger value gives a
-  majorized vector.
+  majorized vector, and so does a T-transform (`TauCeti.IsTTransform.majorizes`).
 * `TauCeti.Majorizes.exists_eq_add`, `TauCeti.Majorizes.exists_eq_sum`: a vector majorized by a
   sum is a sum of vectors majorized by the summands.
 
@@ -152,6 +154,12 @@ theorem majorizes_robinHood [Fintype ι] [IsOrderedAddMonoid M] {x : ι → M} {
     · exact le_rfl
     · simpa [hij.symm] using le_sub_comm.1 hδ'
   simpa [robinHood_def] using majorizes_add_single_of_le hu hδ
+
+/-- A T-transform of `x` is majorized by `x`. -/
+theorem IsTTransform.majorizes [Fintype ι] [IsOrderedAddMonoid M] {x y : ι → M}
+    (h : IsTTransform x y) : Majorizes y x := by
+  obtain ⟨i, j, δ, σ, hδ, hδ', rfl⟩ := h
+  exact (majorizes_comp_perm_left_iff σ).2 (majorizes_robinHood hδ hδ')
 
 end LinearOrder
 

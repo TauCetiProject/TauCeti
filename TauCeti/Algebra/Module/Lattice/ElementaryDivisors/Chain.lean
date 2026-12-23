@@ -70,7 +70,11 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 variable (K) in
 /-- The elementary divisors of the pair `(L, M)` of full lattices are *bounded* by the integer
 vector `μ`: they are the entries of a vector majorized by `μ`. The entries of `μ` need not be
-ordered. -/
+ordered.
+
+For the standard lattice and a lattice in `K^ι`, and `μ` with natural entries, this is
+`TauCeti.ProjectiveLattice.HasQuotientTypeLE`; see
+`TauCeti.ProjectiveLattice.isTypeLE_standard_iff_hasQuotientTypeLE`. -/
 def IsTypeLE (L M : Submodule R V) [L.IsFullLattice K] [M.IsFullLattice K] (μ : ι → ℤ) : Prop :=
   ∃ a : ι → ℤ, L.latticeElementaryDivisors K M = Finset.univ.val.map a ∧ Majorizes a μ
 
@@ -102,11 +106,20 @@ theorem IsTypeLE.trans_majorizes (h : L.IsTypeLE K M μ) (hμν : Majorizes μ �
   have ⟨a, ha, haμ⟩ := h
   ⟨a, ha, haμ.trans hμν⟩
 
-/-- The bound does not depend on the order of its entries. -/
+/-- The bound does not depend on the order of its entries or on the type indexing them. -/
 @[simp]
-theorem isTypeLE_comp_perm_iff (σ : Equiv.Perm ι) :
-    L.IsTypeLE K M (μ ∘ σ) ↔ L.IsTypeLE K M μ := by
-  simp [IsTypeLE]
+theorem isTypeLE_comp_equiv_iff {κ : Type*} [Fintype κ] (e : κ ≃ ι) :
+    L.IsTypeLE K M (μ ∘ e) ↔ L.IsTypeLE K M μ := by
+  refine ⟨fun ⟨a, ha, haμ⟩ ↦ ⟨a ∘ e.symm, ?_, ?_⟩, fun ⟨a, ha, haμ⟩ ↦ ⟨a ∘ e, ?_, ?_⟩⟩
+  · rw [ha, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+  · rwa [← majorizes_comp_equiv_iff e, Function.comp_assoc, e.symm_comp_self, Function.comp_id]
+  · rw [ha, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+  · exact (majorizes_comp_equiv_iff e).2 haμ
+
+/-- The index of a pair of lattices bounded by `μ` is the sum of the entries of `μ`. -/
+theorem IsTypeLE.lengthIndex_eq_sum (h : L.IsTypeLE K M μ) : lengthIndex L M = ∑ i, μ i := by
+  obtain ⟨a, ha, haμ⟩ := h
+  rw [lengthIndex_eq_sum_latticeElementaryDivisors K, ha, Finset.sum_map_val, haμ.sum]
 
 /-- Two lattices are bounded by the zero vector exactly when they coincide. -/
 theorem isTypeLE_zero_iff (hι : Fintype.card ι = finrank K V) :
@@ -122,6 +135,24 @@ theorem IsTypeLE.swap (h : L.IsTypeLE K M μ) : M.IsTypeLE K L (-μ) := by
 @[simp]
 theorem isTypeLE_neg_iff : M.IsTypeLE K L (-μ) ↔ L.IsTypeLE K M μ :=
   ⟨fun h ↦ by simpa using h.swap, .swap⟩
+
+/-- Integral duality exchanges the two lattices: the pair of dual lattices of `(L, M)` is bounded by
+`μ` exactly when `(M, L)` is. -/
+@[simp]
+theorem isTypeLE_dualLattice_iff :
+    (L.dualLattice K).IsTypeLE K (M.dualLattice K) μ ↔ M.IsTypeLE K L μ := by
+  rw [isTypeLE_iff, latticeElementaryDivisors_dualLattice, ← latticeElementaryDivisors_swap,
+    isTypeLE_iff]
+
+/-- The bound is invariant under linear equivalences of the ambient spaces. -/
+@[simp]
+theorem isTypeLE_map_iff {W : Type*} [AddCommGroup W] [Module R W] [Module K W]
+    [IsScalarTower R K W] (f : V ≃ₗ[K] W) :
+    letI := isFullLattice_map L f.toLinearMap f.surjective
+    letI := isFullLattice_map M f.toLinearMap f.surjective
+    (L.map (f.toLinearMap.restrictScalars R)).IsTypeLE K
+      (M.map (f.toLinearMap.restrictScalars R)) μ ↔ L.IsTypeLE K M μ := by
+  rw [isTypeLE_iff, latticeElementaryDivisors_map, isTypeLE_iff]
 
 end API
 
@@ -179,6 +210,6 @@ theorem IsTypeLE.exists_between {μ ν : ι → ℤ} (h : L.IsTypeLE K M (μ + �
     ∃ (N : Submodule R V) (_ : N.IsFullLattice K), L.IsTypeLE K N μ ∧ N.IsTypeLE K M ν := by
   have h' : L.IsTypeLE K M (∑ j, ![μ, ν] j) := by simpa using h
   obtain ⟨Λ, hΛ, rfl, rfl, hstep⟩ := h'.exists_chain
-  exact ⟨Λ 1, hΛ 1, hstep 0, hstep 1⟩
+  exact ⟨Λ 1, hΛ 1, by simpa using hstep 0, by simpa using hstep 1⟩
 
 end Submodule

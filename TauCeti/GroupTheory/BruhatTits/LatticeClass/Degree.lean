@@ -68,7 +68,8 @@ corresponds to the image of `M` in `κ ⊗[O] L ≅ L ⧸ 𝔪 L`. -/
 noncomputable def neighborSubspaceEquiv (L : fullLattices O K V) :
     (graph O K V).neighborSet (mk L) ≃
       {W : Submodule (ResidueField O) (ResidueField O ⊗[O] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
-  (neighborEquiv L).trans (Submodule.iooOrderIsoResidueSubmodule (L : Submodule O V)).toEquiv
+  (neighborEquiv L).trans <| (Equiv.subtypeEquivRight fun _ ↦ Set.mem_Ioo.symm).trans
+    (Submodule.iooOrderIsoResidueSubmodule (L : Submodule O V)).toEquiv
 
 /-- The subspace of a neighbour `y` corresponds to the representative `neighborEquiv L y` under
 `Submodule.iccOrderIsoResidueSubmodule`. -/
@@ -77,8 +78,7 @@ theorem coe_neighborSubspaceEquiv_apply (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) :
     (neighborSubspaceEquiv L y).val = Submodule.iccOrderIsoResidueSubmodule (L : Submodule O V)
       ⟨neighborEquiv L y, Set.Ioo_subset_Icc_self (neighborEquiv L y).property⟩ := by
-  rw [neighborSubspaceEquiv, Equiv.trans_apply]
-  exact Submodule.coe_iooOrderIsoResidueSubmodule_apply _
+  simp [neighborSubspaceEquiv]
 
 /-- **Membership in the subspace of a neighbour.** For `x ∈ L`, the vector `1 ⊗ x` of the
 reduction `κ ⊗[O] L` lies in the subspace attached to a neighbour `y` exactly when `x` lies in

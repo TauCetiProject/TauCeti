@@ -65,8 +65,9 @@ theorem maximalIdeal_smul_le_of_covBy {L N : Submodule R V} (h : N ⋖ L) :
   have hann : Module.annihilator R (L ⧸ N.comap L.subtype) = maximalIdeal R :=
     eq_maximalIdeal IsSimpleModule.annihilator_isMaximal
   refine smul_le.2 fun r hr x hx ↦ ?_
-  exact (Submodule.Quotient.mk_eq_zero (N.comap L.subtype) (x := r • ⟨x, hx⟩)).1
-    (Module.mem_annihilator.1 (hann ▸ hr) (Submodule.Quotient.mk ⟨x, hx⟩))
+  have h₀ := Module.mem_annihilator.1 (hann ▸ hr) (Submodule.Quotient.mk ⟨x, hx⟩)
+  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_comap] at h₀
+  simpa using h₀
 
 /-- Over a local ring with maximal ideal `𝔪`, if `M ⋖ N ⋖ L` and `M` does not contain `𝔪 L`, then
 `N = M + 𝔪 L`. -/
