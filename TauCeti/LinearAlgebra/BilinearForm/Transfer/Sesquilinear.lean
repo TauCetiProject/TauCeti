@@ -16,7 +16,7 @@ and let `V` be an `A`-module. Composition with `l` sends a `σ`-sesquilinear for
 `h : V →ₛₗ[σ] V →ₗ[A] A` to the `R`-bilinear form `(x, y) ↦ l (h x y)`
 (`LinearMap.compSesqForm`). This form is balanced: `b (a • x) y = b x (σ a • y)`
 (`LinearMap.BilinForm.balancedSubmodule`). Composition with `l` commutes with pulling back
-along an `A`-linear map (`LinearMap.compSesqForm_comp_compl₂`).
+the two arguments along `A`-linear maps (`LinearMap.compSesqForm_comp_compl₂`).
 
 When `a ↦ l (a * ·)` is injective from `A` to its dual, the composition is injective. When
 it is bijective, every balanced form arises. Then composition with `l` is an `R`-linear
@@ -28,10 +28,10 @@ When `a ↦ l (a * ·)` is injective:
 * for an involution `σ` with `l ∘ σ = l` and `ε : R`, `h y x = ε • σ (h x y)` holds exactly when
   `b y x = ε • b x y`; so hermitian forms match symmetric forms and skew-hermitian forms match
   skew-symmetric forms (`LinearMap.compSesqForm_swap_iff`);
-* for an `A`-linear map `g : M → N`, forms `h` on `M` and `h'` on `N`, and `c : R`, the identity
-  `h' (g x) (g y) = c • h x y` holds exactly when it holds for the transfers
-  (`LinearMap.forall_compSesqForm_map_map_eq_smul_iff`); so `g` preserves `h` exactly when it
-  preserves `b` (`LinearMap.forall_compSesqForm_map_map_iff`).
+* for `A`-linear maps `f g : M → N`, forms `h` on `M` and `h'` on `N`, and `c : R`, the identity
+  `h' (f x) (g y) = c • h x y` holds exactly when it holds for the transfers
+  (`LinearMap.forall_compSesqForm_map_map_eq_smul_iff`); so, with `f = g` and `c = 1`, a map
+  preserves `h` exactly when it preserves `b`.
 
 When the multiplication pairing `(a, c) ↦ l (a * c)` is only right separating, `h` is left
 separating exactly when `b` is (`LinearMap.separatingLeft_compSesqForm_iff`).
@@ -110,11 +110,11 @@ theorem compSesqForm_mem_balancedSubmodule (h : V →ₛₗ[(σ : A →+* A)] V 
 variable {M N : Type*} [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
   [AddCommMonoid N] [Module A N] [Module R N] [IsScalarTower R A N]
 
-/-- Composition with `l` commutes with pulling back along an `A`-linear map `g : M → N`: the
-transfer of `(x, y) ↦ h (g x) (g y)` is `(x, y) ↦ b (g x) (g y)` for the transfer `b` of `h`. -/
-theorem compSesqForm_comp_compl₂ (h : N →ₛₗ[(σ : A →+* A)] N →ₗ[A] A) (g : M →ₗ[A] N) :
-    compSesqForm l σ ((h.comp g).compl₂ g) =
-      (compSesqForm l σ h).compl₁₂ (g.restrictScalars R) (g.restrictScalars R) := by
+/-- Composition with `l` commutes with pulling back along `A`-linear maps `f g : M → N`: the
+transfer of `(x, y) ↦ h (f x) (g y)` is `(x, y) ↦ b (f x) (g y)` for the transfer `b` of `h`. -/
+theorem compSesqForm_comp_compl₂ (h : N →ₛₗ[(σ : A →+* A)] N →ₗ[A] A) (f g : M →ₗ[A] N) :
+    compSesqForm l σ ((h.comp f).compl₂ g) =
+      (compSesqForm l σ h).compl₁₂ (f.restrictScalars R) (g.restrictScalars R) := by
   ext x y
   simp
 
@@ -138,10 +138,12 @@ theorem range_compSesqForm (hl : Bijective ((mul R A).compr₂ l)) :
   have : ((mul R A).compr₂ l).IsPerfPair := ⟨hl, hflip ▸ hl⟩
   refine ⟨{ toFun x := l.dualTransferEquiv.symm (b x)
             map_add' x x' := by simp
-            map_smul' c x := ext fun y ↦ l.eq_of_forall_apply_mul_eq hl.1 fun a ↦ ?_ }, ?_⟩
-  · rw [mul_comm, apply_mul_dualTransferEquiv_symm_apply, hb, ← mul_smul]
-    rw [← apply_mul_dualTransferEquiv_symm_apply l (b x), LinearMap.smul_apply, smul_eq_mul,
-      mul_right_comm]
+            map_smul' c x := ?_ }, ?_⟩
+  · have hc : b (c • x) = (b x).comp ((lsmul A V (σ c)).restrictScalars R) :=
+      LinearMap.ext (hb c x)
+    rw [hc, dualTransferEquiv_symm_comp]
+    ext y
+    simp
   · ext x y
     simp
 
@@ -199,25 +201,19 @@ theorem separatingLeft_compSesqForm_iff (hl : ((mul R A).compr₂ l).SeparatingR
   forall_congr' fun x ↦ imp_congr_left
     ⟨fun H y ↦ hl (h x y) fun a ↦ by simpa using H (a • y), fun H y ↦ by simp [H]⟩
 
-/-- Let `a ↦ l (a * ·)` be injective, let `g : M → N` be `A`-linear and let `c : R`. Then
-`h' (g x) (g y) = c • h x y` for all `x y` exactly when the transfers of `h'` and `h` satisfy the
-same identity. For `c = 1` this matches isometries, otherwise similitudes with multiplier `c`. -/
+/-- Let `a ↦ l (a * ·)` be injective, let `f g : M → N` be `A`-linear and let `c : R`. Then
+`h' (f x) (g y) = c • h x y` for all `x y` exactly when the transfers of `h'` and `h` satisfy the
+same identity. For `f = g` this matches isometries (`c = 1`) and similitudes with multiplier
+`c`. -/
 theorem forall_compSesqForm_map_map_eq_smul_iff (hl : Injective ((mul R A).compr₂ l))
     {h : M →ₛₗ[(σ : A →+* A)] M →ₗ[A] A} {h' : N →ₛₗ[(σ : A →+* A)] N →ₗ[A] A}
-    (g : M →ₗ[A] N) (c : R) :
-    (∀ x y, compSesqForm l σ h' (g x) (g y) = c • compSesqForm l σ h x y) ↔
-      ∀ x y, h' (g x) (g y) = c • h x y :=
-  ⟨fun H x y ↦ l.eq_of_forall_apply_mul_eq hl fun a ↦ by
-    rw [mul_comm, mul_comm (c • h x y), mul_smul_comm, map_smul]
-    simpa using H x (a • y),
-    fun H x y ↦ by simp [H]⟩
-
-/-- If `a ↦ l (a * ·)` is injective, an `A`-linear map `g` preserves a sesquilinear form `h`
-exactly when it preserves the transfer of `h`. -/
-theorem forall_compSesqForm_map_map_iff (hl : Injective ((mul R A).compr₂ l))
-    {h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A} (g : V →ₗ[A] V) :
-    (∀ x y, compSesqForm l σ h (g x) (g y) = compSesqForm l σ h x y) ↔
-      ∀ x y, h (g x) (g y) = h x y := by
-  simpa only [one_smul] using forall_compSesqForm_map_map_eq_smul_iff hl (h := h) (h' := h) g 1
+    (f g : M →ₗ[A] N) (c : R) :
+    (∀ x y, compSesqForm l σ h' (f x) (g y) = c • compSesqForm l σ h x y) ↔
+      ∀ x y, h' (f x) (g y) = c • h x y := by
+  have key := (compSesqForm_injective (σ := σ) hl).eq_iff (a := (h'.comp f).compl₂ g)
+    (b := c • h)
+  rw [compSesqForm_comp_compl₂, map_smul, LinearMap.ext_iff₂, LinearMap.ext_iff₂] at key
+  simpa only [compl₁₂_apply, compl₂_apply, comp_apply, LinearMap.smul_apply,
+    LinearMap.restrictScalars_apply] using key
 
 end LinearMap
