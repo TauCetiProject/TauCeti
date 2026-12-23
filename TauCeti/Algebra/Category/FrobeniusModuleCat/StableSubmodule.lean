@@ -337,7 +337,7 @@ omit [Algebra R K] in
   simp only [comp_hom_f]
   -- The generators are typed on the underlying module of the Frobenius scalar extension.
   erw [ModuleCat.comp_apply (M.restrictToSubmoduleComparison f hf L hF hFinv).hom.f φ.hom.f,
-    ModuleCat.comp_apply, extendScalars_map_hom_f, ModuleCat.ExtendScalars.map_tmul,
+    ModuleCat.comp_apply, extendScalars_map_hom_f_tmul,
     restrictToSubmoduleComparison_tmul, restrictToSubmoduleComparison_tmul, one_smul, one_smul,
     restrictToSubmoduleMap_val]
 
@@ -358,7 +358,7 @@ theorem injective_extendScalars_map_comp_restrictToSubmoduleComparison
       ((extendScalars f hf).map g ≫ c).hom.f ((1 : K) ⊗ₜ[R,f] v) = (g.hom.f v).val := by
     rw [comp_hom_f]
     -- Unfold the restricted carrier and the extension-of-scalars morphism on pure tensors.
-    erw [ModuleCat.comp_apply, extendScalars_map_hom_f, ModuleCat.ExtendScalars.map_tmul]
+    erw [ModuleCat.comp_apply, extendScalars_map_hom_f_tmul f hf g]
     exact (restrictToSubmoduleComparison_tmul N f hf L hF hFinv 1 _).trans (one_smul _ _)
   intro g h e
   apply hom_ext

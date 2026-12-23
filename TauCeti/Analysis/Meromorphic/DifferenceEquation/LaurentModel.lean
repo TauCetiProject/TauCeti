@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Basis.RangeSpan
 import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
-import TauCeti.Analysis.Meromorphic.LaurentSeries.Vector
+import TauCeti.Analysis.Meromorphic.DifferenceEquation.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -597,14 +597,18 @@ private theorem laurentCoeffVector_orbitOp [Fintype ι]
     (n : ℤ) (v : M.carrier) :
     laurentCoeffVector M b n (orbitOp M r a v) =
       (↑((q ^ r) ^ n) : 𝕜) • A.mulVec (laurentCoeffVector M b n v) := by
-  funext i
-  refine (laurentCoeffVector_apply M b n (orbitOp M r a v : M.carrier) i).trans ?_
-  rw [repr_orbitOp_apply_of_matrix M r a b A hc, map_sum, HahnSeries.coeff_sum,
-    Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [coeff_laurentSeries_smul, laurentSeries_rescale, TauCeti.LaurentSeries.coeff_rescale,
-    laurentCoeffVector_apply]
-  exact mul_left_comm _ _ _
+  let x (v : M.carrier) : ι → K := fun i ↦ b.repr v i
+  have he : monomialMulRescaleSub (q ^ r) 0 A (x v) = x (orbitOp M r a v) - x v := by
+    funext i
+    rw [monomialMulRescaleSub_apply, pow_zero, one_mul, Pi.sub_apply]
+    exact congrArg (· - x v i) (repr_orbitOp_apply_of_matrix M r a b A hc v i).symm
+  have hx (v : M.carrier) : vectorLaurentCoeff n (x v) = laurentCoeffVector M b n v := by
+    funext i
+    rw [vectorLaurentCoeff_apply, laurentCoeffVector_apply]
+  have h := vectorLaurentCoeff_monomialMulRescaleSub (q ^ r) 0 A (x v) n
+  rw [he, map_sub, Int.ofNat_zero, sub_zero, hx v, hx (orbitOp M r a v), sub_left_inj,
+    ← Units.val_zpow_eq_zpow_val] at h
+  exact h
 
 variable [Finite ι]
 
@@ -637,19 +641,12 @@ theorem repr_mem_range_ofLaurentPolynomial_of_orbitOp_matrix
 theorem basis_mem_laurentModelSubmodule_of_orbitOp_matrix
     (hc : ∀ i j, b.repr (orbitOp M r a (b j)) i = algebraMap 𝕜 K (A i j))
     (i : ι) : b i ∈ laurentModelSubmodule M r a := by
-  let : Fintype ι := Fintype.ofFinite ι
+  let b₀ : Basis ι K ((restrictBase).obj M.carrier) := b
   let f : ι → (restrictBase).obj M.carrier := fun j ↦ b j
   let W := Submodule.span 𝕜 (Set.range f)
-  have he (j : ι) : orbitOp M r a (f j) ∈ W := by
-    have hh : orbitOp M r a (f j) = ∑ k, A k j • f k := by
-      -- Apply sum_repr in the original carrier before restricting scalars.
-      have hh := b.sum_repr (show M.carrier from orbitOp M r a (b j))
-      simp_rw [hc] at hh
-      simp_rw [ModuleCat.restrictScalars.smul_def]
-      exact hh.symm
-    rw [hh]
-    exact Submodule.sum_mem _ (fun k _ ↦ Submodule.smul_mem _ _
-      (Submodule.subset_span (Set.mem_range_self k)))
+  have he (j : ι) : orbitOp M r a (f j) ∈ W :=
+    (b₀.mem_span_range_iff_forall_repr_mem (A := 𝕜) (orbitOp M r a (b j))).mpr
+      (fun k ↦ ⟨A k j, (hc k j).symm⟩)
   have ht : Set.MapsTo (orbitOp M r a) W W :=
     fun _ hv ↦ (show W ≤ W.comap (orbitOp M r a) from
       Submodule.span_le.mpr (Set.forall_mem_range.mpr he)) hv
