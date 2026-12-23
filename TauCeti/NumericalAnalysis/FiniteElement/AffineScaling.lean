@@ -34,6 +34,8 @@ cell. This file collects the facts with which estimates are transferred between 
   `(ρ_K / (4 diam K̂))ⁿ ≤ |det J_K| ≤ (n h_K)ⁿ` on its determinant, and the growth bound
   `μH[s](F_K t) ≤ (n h_K)ˢ μH[s](t)` for Hausdorff measures
   (`Affine.Simplex.hausdorffMeasure_cellMap_image_le`);
+* the bound `ρ_K⁻¹` on the gradients of the barycentric coordinates
+  (`Affine.Simplex.norm_linear_coord_le`);
 * the change of variables `‖g ∘ F_K‖_{Lᵖ(K̂)} = |det J_K|^(-1/p) ‖g‖_{Lᵖ(K)}` for every function
   `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), and its inverse form;
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
@@ -184,6 +186,28 @@ theorem norm_cellJacobian_symm_le [NeZero n] :
   rw [cellInball_def]
   field_simp
   ring
+
+/-- **Gradient bound for the barycentric coordinates.** The linear part of a barycentric coordinate
+of a cell has norm at most `ρ_K⁻¹`: the coordinate has values in `[0, 1]` on the inscribed ball, of
+diameter `ρ_K`. -/
+theorem norm_linear_coord_le [NeZero n]
+    (hK : affineSpan ℝ (range K.points) = ⊤) (a : Fin (n + 1)) :
+    ‖((K.affineBasis hK).coord a).linear.toContinuousLinearMap‖ ≤ K.cellInball⁻¹ := by
+  have hsub := K.ball_subset_and_starConvex hK
+  have h := ContinuousLinearMap.opNorm_le_diam_div_of_mapsTo_ball
+    (f := ((K.affineBasis hK).coord a).linear.toContinuousLinearMap)
+    (b := (K.affineBasis hK).coord a 0) (s := Icc (0 : ℝ) 1) (y := K.incenter) K.inradius_pos
+    (isBounded_Icc 0 1) fun x hx ↦ by
+      have hc := (K.mem_closedInterior_iff_coord_nonneg hK).1 (hsub.1 hx)
+      have he : ((K.affineBasis hK).coord a).linear.toContinuousLinearMap x +
+          (K.affineBasis hK).coord a 0 = (K.affineBasis hK).coord a x := by
+        rw [LinearMap.coe_toContinuousLinearMap']
+        exact (congrFun ((K.affineBasis hK).coord a).decomp x).symm
+      dsimp only
+      rw [he]
+      exact ⟨hc a, (K.affineBasis hK).sum_coord_apply_eq_one x ▸
+        Finset.single_le_sum (fun b _ ↦ hc b) (Finset.mem_univ a)⟩
+  rwa [Real.diam_Icc zero_le_one, sub_zero, ← cellInball_def, one_div] at h
 
 /-- **Determinant bound.** `|det J_K| ≤ (n h_K)ⁿ`. -/
 theorem abs_det_cellJacobian_le :

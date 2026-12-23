@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
@@ -32,7 +33,8 @@ also when the coordinate type is empty.
 
 Evaluating a real multilinear map on the diagonal gives a polynomial function of degree at most
 the number of its arguments (`MultilinearMap.apply_const_mem_polynomialsDegLE`); this covers
-affine functions, of degree at most one (`AffineMap.coe_mem_polynomialsDegLE`), finite products
+affine functions, which are exactly the polynomial functions of degree at most one
+(`AffineMap.coe_mem_polynomialsDegLE`, `TauCeti.mem_polynomialsDegLE_one_iff`), finite products
 of linear inner-product forms (`TauCeti.prod_inner_mem_polynomialsDegLE`), and
 every partial sum of a real formal multilinear series belongs to `polynomialsDegLE ι (N - 1)`
 (`FormalMultilinearSeries.partialSum_mem_polynomialsDegLE`). Polynomial functions of bounded degree
@@ -553,6 +555,27 @@ theorem fderiv_apply_mem_polynomialsDegLE {ι : Type*} [Finite ι] {m : ℕ}
   refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ (v i) ?_
   rw [polynomialEvalₗ_mem_polynomialsDegLE_iff]
   exact (p.totalDegree_pderiv_le i).trans (Nat.sub_le_sub_right hp 1)
+
+/-- Polynomial functions of degree at most one are exactly the affine functions. -/
+theorem mem_polynomialsDegLE_one_iff {ι : Type*} [Finite ι] {f : EuclideanSpace ℝ ι → ℝ} :
+    f ∈ polynomialsDegLE ι 1 ↔ ∃ g : EuclideanSpace ℝ ι →ᵃ[ℝ] ℝ, ⇑g = f := by
+  refine ⟨fun hf ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ g.coe_mem_polynomialsDegLE⟩
+  let := Fintype.ofFinite ι
+  have hd : Differentiable ℝ f := (contDiff_of_mem_polynomialsDegLE (n := 1) hf).differentiable
+    one_ne_zero
+  have hconst (x : EuclideanSpace ℝ ι) : fderiv ℝ f x = fderiv ℝ f 0 := by
+    ext v
+    obtain ⟨c, hc⟩ := (mem_polynomialsDegLE_zero_iff ι).1 (fderiv_apply_mem_polynomialsDegLE hf v)
+    exact (congrFun hc x).trans (congrFun hc 0).symm
+  refine ⟨(fderiv ℝ f 0).toLinearMap.toAffineMap + AffineMap.const ℝ _ (f 0), funext fun x ↦ ?_⟩
+  have h := is_const_of_fderiv_eq_zero (𝕜 := ℝ) (f := fun y ↦ f y - fderiv ℝ f 0 y)
+    (hd.sub (fderiv ℝ f 0).differentiable) (fun y ↦ by
+      rw [fderiv_fun_sub (hd y) (fderiv ℝ f 0).differentiableAt, hconst y]
+      simp) x 0
+  simp only [map_zero, sub_zero] at h
+  simp only [FunLike.coe_add, Pi.add_apply, LinearMap.coe_toAffineMap, AffineMap.const_apply,
+    ContinuousLinearMap.coe_coe]
+  linarith
 
 /-- Every iterated Fréchet derivative of order strictly above `m` vanishes on
 `polynomialsDegLE ι m`. -/

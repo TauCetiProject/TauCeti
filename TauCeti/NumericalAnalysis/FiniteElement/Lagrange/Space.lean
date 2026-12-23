@@ -26,6 +26,9 @@ with the Lagrange space as shape functions and evaluations at the global nodes a
 freedom, is unisolvent. Its nodal equivalence, nodal basis and interpolation operator are those
 of `TauCeti.CiarletElement`, and the dimension of the space is the number of global nodes.
 
+A function of pairs of points defines a Lagrange function of degree two through the products of the
+barycentric coordinates of the cells (`TauCeti.SimplicialMesh.exists_mem_lagrangeSpace_two_eq_sum`).
+
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
@@ -353,6 +356,58 @@ theorem eqOn_inter_of_isLagrangeInterpolant (hk : 0 < k)
   obtain ⟨α, rfl⟩ := hx.1
   obtain ⟨β, hβ⟩ := hx'.1
   rw [hp.2 α, ← hβ, hq.2 β]
+
+/-- The affine interpolants `∑ₐ f(vₐ) λₐ` of a function at the vertices of two cells agree at every
+common point of the cells. -/
+theorem sum_mul_coord_eq_of_mem_of_mem (f : EuclideanSpace ℝ (Fin d) → ℝ) {i j : Fin M.numCells}
+    {x : EuclideanSpace ℝ (Fin d)} (hi : x ∈ (M.cell i).closedInterior)
+    (hj : x ∈ (M.cell j).closedInterior) :
+    ∑ a, f ((M.cell i).points a) *
+        ((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord a x =
+      ∑ a, f ((M.cell j).points a) *
+        ((M.cell j).affineBasis (M.affineSpan_cell_eq_top j)).coord a x :=
+  M.eqOn_inter_of_isLagrangeInterpolant 1 one_pos
+    ((M.cell i).isLagrangeInterpolant_one (M.affineSpan_cell_eq_top i) f)
+    ((M.cell j).isLagrangeInterpolant_one (M.affineSpan_cell_eq_top j) f) ⟨hi, hj⟩
+
+/-- **Quadratic Lagrange functions from data on pairs of vertices.** For every function `G` of two
+points there is a Lagrange function of degree two equal to `∑ₐ ∑_b G(vₐ, v_b) λₐ λ_b` on every cell,
+in the barycentric coordinates `λₐ` of its vertices `vₐ`. For instance, if `G` is the indicator of
+an edge `{y, z}` of the mesh as an unordered pair, this is half the nodal basis function of the
+midpoint of the edge. -/
+theorem exists_mem_lagrangeSpace_two_eq_sum
+    (G : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ) :
+    ∃ v ∈ M.lagrangeSpace 2, ∀ i, ∀ x ∈ (M.cell i).closedInterior,
+      v x = ∑ a, ∑ b, G ((M.cell i).points a) ((M.cell i).points b) *
+        (((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord a x *
+          ((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord b x) := by
+  let l (i : Fin M.numCells) := ((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord
+  let q (i : Fin M.numCells) (x : EuclideanSpace ℝ (Fin d)) : ℝ :=
+    ∑ a, ∑ b, G ((M.cell i).points a) ((M.cell i).points b) * (l i a x * l i b x)
+  have hq (i : Fin M.numCells) : q i ∈ polynomialsDegLE (Fin d) 2 := by
+    have h : q i = ∑ a, ∑ b, G ((M.cell i).points a) ((M.cell i).points b) •
+        (⇑(l i a) * ⇑(l i b)) := by
+      ext x
+      simp [q]
+    rw [h]
+    refine Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b _ ↦ Submodule.smul_mem _ _ ?_
+    exact mul_mem_polynomialsDegLE (m := 1) (k := 1) (l i a).coe_mem_polynomialsDegLE
+      (l i b).coe_mem_polynomialsDegLE
+  refine M.exists_mem_lagrangeSpace_of_compatible 2 (fun i ↦ ⟨q i, hq i⟩) (fun i j x hx ↦ ?_)
+    |>.elim fun v hv ↦ ⟨v, v.property, hv⟩
+  -- exchange the vertices of the two cells in one variable at a time
+  calc q i x = ∑ a, (∑ b, G ((M.cell i).points a) ((M.cell i).points b) * l i b x) * l i a x :=
+        Finset.sum_congr rfl fun a _ ↦ by
+          rw [Finset.sum_mul]
+          exact Finset.sum_congr rfl fun b _ ↦ by ring
+    _ = ∑ a, (∑ b, G ((M.cell i).points a) ((M.cell j).points b) * l j b x) * l i a x := by
+        simp only [l, M.sum_mul_coord_eq_of_mem_of_mem _ hx.1 hx.2]
+    _ = ∑ a, (∑ b, G ((M.cell j).points a) ((M.cell j).points b) * l j b x) * l j a x :=
+        M.sum_mul_coord_eq_of_mem_of_mem
+          (fun y ↦ ∑ b, G y ((M.cell j).points b) * l j b x) hx.1 hx.2
+    _ = q j x := Finset.sum_congr rfl fun a _ ↦ by
+          rw [Finset.sum_mul]
+          exact Finset.sum_congr rfl fun b _ ↦ by ring
 
 /-- At positive degree, every assignment of global nodal values is attained by a Lagrange
 function. -/

@@ -21,7 +21,8 @@ coordinates `α i / k`, where `α` is a nonnegative integer multi-index of sum `
 simplex spanning the space these are the coordinates of the node in the affine basis of its
 vertices (`Affine.Simplex.coord_affineBasis_node`). Of two distinct multi-indices of the same
 degree, each has an entry smaller than the corresponding entry of the other
-(`TauCeti.LatticeIndex.exists_lt_of_ne`). Different
+(`TauCeti.LatticeIndex.exists_lt_of_ne`). The nodes
+of degree one are the vertices (`Affine.Simplex.range_node_one`). Different
 multi-indices give distinct nodes, and at positive degree the nodes commute with injective affine
 maps. Over an ordered field, positive-degree nodes lie in the closed simplex and belong to a face
 exactly when their coordinates outside that face vanish. These facts identify the degrees of
@@ -318,6 +319,26 @@ theorem range_node_face [LinearOrder R] [IsStrictOrderedRing R]
       simpa only [RelEmbedding.coe_toEmbedding, range_orderEmbOfFin, mem_coe] using hα
     refine ⟨α.restrict (fs.orderEmbOfFin h).toEmbedding hsupp, ?_⟩
     rw [K.node_face, LatticeIndex.extend_restrict]
+
+/-- The nodes of degree one are the vertices. -/
+@[simp]
+theorem range_node_one (K : Affine.Simplex R V d) :
+    Set.range (K.node 1) = Set.range K.points := by
+  classical
+  have key (α : LatticeIndex d 1) (a : Fin (d + 1)) (ha : α.val a ≠ 0) :
+      K.node 1 α = K.points a := by
+    have hs := α.sum_eq
+    rw [← add_sum_erase _ _ (mem_univ a)] at hs
+    have hz : ∑ b ∈ univ.erase a, α.val b = 0 := by omega
+    rw [node_def, sum_eq_single a (fun b _ hb ↦ by
+      simp [sum_eq_zero_iff.1 hz b (by simp [hb])]) (by simp)]
+    simp [show α.val a = 1 by omega]
+  refine subset_antisymm ?_ ?_
+  · rintro _ ⟨α, rfl⟩
+    obtain ⟨a, -, ha⟩ := exists_ne_zero_of_sum_ne_zero (α.sum_eq.trans_ne one_ne_zero)
+    exact ⟨a, (key α a ha).symm⟩
+  · rintro _ ⟨a, rfl⟩
+    exact ⟨⟨Pi.single a 1, Finset.Nat.mem_antidiagonalTuple.2 (by simp)⟩, key _ a (by simp)⟩
 
 /-- Simplices with the same vertices have the same nodes, even when their vertices are ordered
 differently. -/
