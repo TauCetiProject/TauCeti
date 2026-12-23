@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.PartialMean
-import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
+import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 
 /-!
 # The constant term along an isotropic splitting through the centre of the radical
@@ -22,8 +22,6 @@ of that coefficient.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.quotientMean_comp_algebraMap_smul`: the mean over
-  `M_{ι × κ}(𝔸) / M_{ι × κ}(E)` is unchanged by scaling by a nonzero element of `E`.
 * `TauCeti.IsotropicSplitting.quotientMean_apply_adelicUnipotent_mul_eq_centerCoeff_zero`: the mean
   over `b` of `f(n(c, b) g)` is the coefficient of `f` at `0` along the centre, at `n(c, 0) g`.
 * `TauCeti.IsotropicSplitting.constantTerm_eq_quotientMean_centerCoeff_zero`: the constant term as a
@@ -48,44 +46,6 @@ open Matrix NumberField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
-
-namespace GlobalNumberFields
-
-variable {E : Type*} [Field E] [NumberField E] {ι κ : Type*}
-
-/-- **Scaling the mean over rational adelic matrices.** For `e ∈ E` nonzero and a continuous
-function `F` on `M_{ι × κ}(𝔸)` invariant under the rational matrices, the mean over
-`M_{ι × κ}(𝔸) / M_{ι × κ}(E)` of `M ↦ F(e M)` is the mean of `F`. -/
-theorem quotientMean_comp_algebraMap_smul {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {e : E} (he : e ≠ 0) {F : Matrix ι κ (InfiniteAdeleRing E) × Matrix ι κ 𝔸ᶠ[E] → X}
-    (hF : ∀ M, ∀ r ∈ principalMatrixProdSubgroup E ι κ, F (M + r) = F M) (hc : Continuous F) :
-    ((principalMatrixProdSubgroup E ι κ).quotientMean fun M ↦
-        F (algebraMap E (InfiniteAdeleRing E) e • M.1, algebraMap E 𝔸ᶠ[E] e • M.2)) =
-      (principalMatrixProdSubgroup E ι κ).quotientMean F := by
-  -- Scaling by `e` is a continuous additive automorphism preserving the rational matrices.
-  let π : (Matrix ι κ (InfiniteAdeleRing E) × Matrix ι κ 𝔸ᶠ[E]) →+
-      Matrix ι κ (InfiniteAdeleRing E) × Matrix ι κ 𝔸ᶠ[E] :=
-    (DistribSMul.toAddMonoidHom _ (algebraMap E (InfiniteAdeleRing E) e)).prodMap
-      (DistribSMul.toAddMonoidHom _ (algebraMap E 𝔸ᶠ[E] e))
-  have hπ (M : Matrix ι κ (InfiniteAdeleRing E) × Matrix ι κ 𝔸ᶠ[E]) :
-      π M = (algebraMap E (InfiniteAdeleRing E) e • M.1, algebraMap E 𝔸ᶠ[E] e • M.2) := rfl
-  have hcont : Continuous π := by
-    simp only [funext hπ]
-    fun_prop
-  have hle : principalMatrixProdSubgroup E ι κ ≤ (principalMatrixProdSubgroup E ι κ).comap π :=
-    fun M hM ↦ by
-      obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).mp hM
-      refine (mem_principalMatrixProdSubgroup E).mpr ⟨e • q, ?_⟩
-      rw [hπ]
-      refine Prod.ext ?_ ?_ <;> ext <;> simp
-  have hsurj : Function.Surjective (QuotientAddGroup.map _ _ π hle) := by
-    refine QuotientAddGroup.map_surjective_of_surjective _ _ _
-      (QuotientAddGroup.mk_surjective.comp fun M ↦ ?_) hle
-    refine ⟨(algebraMap E (InfiniteAdeleRing E) e⁻¹ • M.1, algebraMap E 𝔸ᶠ[E] e⁻¹ • M.2), ?_⟩
-    simp only [hπ, smul_smul, ← map_mul, mul_inv_cancel₀ he, map_one, one_smul]
-  exact AddSubgroup.quotientMean_comp_of_surjective _ _ hcont hle hsurj hF hc
-
-end GlobalNumberFields
 
 namespace IsotropicSplitting
 
