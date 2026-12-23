@@ -37,8 +37,9 @@ deduces two criteria for the integral of a continuous left `Γ`-invariant functi
   weighted by `w`.
 * `Subgroup.integral_cutoffMeasure_eq_integral_cosetMeasure_prod`: for a closed embedding
   `i : L × H → G`, the integral over `i(Λ) \ G` is an integral over `i(L × H) \ G` of iterated
-  integrals over `L` and `Λ \ H`; `Subgroup.integral_integral_cutoffMeasure_mul_left` shows that
-  these inner integrals are left `i(L × H)`-invariant.
+  integrals over `L` and `Λ \ H`, when the Haar measures of `L` and `H` are also right invariant;
+  `Subgroup.integral_integral_cutoffMeasure_mul_left` shows that these inner integrals are left
+  `i(L × H)`-invariant.
 * `Subgroup.exists_ne_zero_integral_cutoffMeasure_eq_mul`: if every inner integral through `g`,
   after a translation in `L × H`, is `ρ(g) c` for a weight `ρ` with nonnegative real part that is
   nonzero near a point, then the integral over `i(Λ) \ G` is `R c` for a fixed `R ≠ 0`.
@@ -65,7 +66,7 @@ The statements and proofs are adapted from grh-lean (https://github.com/lsernau/
 `New.Exchange.exists_integral_stages_eq_mul` in
 `src/Lib/Adelic/QuotientMeasure/UnfoldingInStages.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC); there the weight need not be measurable, here it is.
+Copyright 2026 Anthropic, PBC).
 `Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity` is adapted from
 `New.Seesaw.integral_quotMeasure_eq_integral_withDensity` in
 `src/New/UpperBound/Seesaw/IntegralAsCosetSum.lean` of
@@ -257,6 +258,24 @@ theorem integral_cutoffMeasure_map_eq_integral_withDensity [SecondCountableTopol
 
 /-! ### Unfolding along a product `L × H` -/
 
+/-- If `L × H` embeds as a closed subset of a locally compact, second countable Hausdorff space,
+then `L` and `H` are locally compact and second countable, and `H` is Hausdorff. -/
+private theorem factors_of_isClosedEmbedding {G L H : Type*} [TopologicalSpace G]
+    [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [TopologicalSpace L]
+    [TopologicalSpace H] (l₀ : L) (h₀ : H) {i : L × H → G} (hi : IsClosedEmbedding i) :
+    (LocallyCompactSpace L ∧ SecondCountableTopology L) ∧
+      LocallyCompactSpace H ∧ SecondCountableTopology H ∧ T2Space H := by
+  have : T2Space L := (hi.isEmbedding.comp (isEmbedding_prodMkLeft h₀)).t2Space
+  have : T2Space H := (hi.isEmbedding.comp (isEmbedding_prodMkRight l₀)).t2Space
+  have hL : IsClosedEmbedding fun l : L ↦ (l, h₀) := ⟨isEmbedding_prodMkLeft h₀, by
+    convert isClosed_univ.prod (isClosed_singleton (x := h₀)); ext ⟨l, h⟩; simp [eq_comm]⟩
+  have hH : IsClosedEmbedding fun h : H ↦ (l₀, h) := ⟨isEmbedding_prodMkRight l₀, by
+    convert (isClosed_singleton (x := l₀)).prod isClosed_univ; ext ⟨l, h⟩; simp [eq_comm]⟩
+  exact ⟨⟨(hi.comp hL).locallyCompactSpace,
+      (hi.isEmbedding.comp hL.isEmbedding).secondCountableTopology⟩,
+    (hi.comp hH).locallyCompactSpace, (hi.isEmbedding.comp hH.isEmbedding).secondCountableTopology,
+    this⟩
+
 section Product
 
 variable {G H L V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -272,11 +291,13 @@ variable {G H L V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 omit [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [LocallyCompactSpace L]
   [SecondCountableTopology L] [κ.IsHaarMeasure] in
-/-- **Translating the iterated period.** Let `i : L × H → G` be a continuous homomorphism and `F`
-continuous and left invariant under the image of `Λ ≤ H`. The integral of `F (i (l, a) g)` over
-`a ∈ Λ \ H` and then over `l ∈ L` does not change when `g` is replaced by `i k g`. -/
-theorem integral_integral_cutoffMeasure_mul_left {i : L × H →* G} (hi : Continuous i) {F : G → V}
-    (hF : Continuous F) (hF_inv : ∀ γ ∈ Λ.map (i.comp (MonoidHom.inr L H)), ∀ g, F (γ * g) = F g)
+/-- **Translating the iterated period.** Let `i : L × H → G` be a measurable homomorphism, let the
+measures `κ` on `L` and `ν` on `H` be right invariant (for Haar measures: `L` and `H` unimodular),
+and let `F` be measurable and left invariant under the image of `Λ ≤ H`. The integral of
+`F (i (l, a) g)` over `a ∈ Λ \ H` and then over `l ∈ L` does not change when `g` is replaced by
+`i k g`. -/
+theorem integral_integral_cutoffMeasure_mul_left {i : L × H →* G} (hi : Measurable i) {F : G → V}
+    (hF : Measurable F) (hF_inv : ∀ γ ∈ Λ.map (i.comp (MonoidHom.inr L H)), ∀ g, F (γ * g) = F g)
     (k : L × H) (g : G) :
     ∫ l, ∫ a, F (i (l, a) * (i k * g)) ∂Λ.cutoffMeasure ν ∂κ =
       ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ := by
@@ -284,7 +305,8 @@ theorem integral_integral_cutoffMeasure_mul_left {i : L × H →* G} (hi : Conti
   have h_fibre (l : L) :
       ∫ a, F (i (l, a * k.2) * g) ∂Λ.cutoffMeasure ν = ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν :=
     MeasureTheory.Subgroup.integral_cutoffMeasure_mul_right Λ (μ := ν) k.2
-      (F := fun a ↦ F (i (l, a) * g)) (by fun_prop) fun γ a ↦ by
+      (F := fun a ↦ F (i (l, a) * g)) (hF.comp ((hi.comp measurable_prodMk_left).mul_const g))
+      fun γ a ↦ by
         simpa [← mul_assoc, ← map_mul] using
           hF_inv (i (1, γ)) ⟨γ, γ.property, rfl⟩ (i (l, a) * g)
   calc
@@ -294,13 +316,15 @@ theorem integral_integral_cutoffMeasure_mul_left {i : L × H →* G} (hi : Conti
     _ = ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ :=
       integral_mul_right_eq_self (fun l ↦ ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν) k.1
 
+omit [LocallyCompactSpace H] [SecondCountableTopology H] [T2Space H] [LocallyCompactSpace L]
+  [SecondCountableTopology L] in
 /-- **Integration in stages along a product.** Let `i` embed `L × H` as a closed subgroup of `G`,
 with `L` and `H` unimodular, and let `Γ` be the image of `Λ ≤ H` under `a ↦ i (1, a)`. For `F`
-continuous, left `Γ`-invariant and integrable over `Γ \ G`, the integral of `F (i (l, a) g)` over
+measurable, left `Γ`-invariant and integrable over `Γ \ G`, the integral of `F (i (l, a) g)` over
 `a ∈ Λ \ H` and then over `l ∈ L` is integrable over `i(L × H) \ G`, and its integral there is the
 integral of `F` over `Γ \ G`. -/
 theorem integral_cutoffMeasure_eq_integral_cosetMeasure_prod {i : L × H →* G}
-    (hi : IsClosedEmbedding i) {F : G → V} (hF : Continuous F)
+    (hi : IsClosedEmbedding i) {F : G → V} (hF : Measurable F)
     (hF_inv : ∀ γ ∈ Λ.map (i.comp (MonoidHom.inr L H)), ∀ g, F (γ * g) = F g)
     (hF_int : Integrable F ((Λ.map (i.comp (MonoidHom.inr L H))).cutoffMeasure μ)) :
     Integrable (fun g ↦ ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ)
@@ -309,6 +333,7 @@ theorem integral_cutoffMeasure_eq_integral_cosetMeasure_prod {i : L × H →* G}
         ∫ g, ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ ∂μ.cosetMeasure (κ.prod ν) i := by
   -- Unfold `Γ \ G` over `(i(L × H) \ G) × L` with fibre `Λ \ H`, then integrate over `L` first.
   have hi_inr : IsEmbedding (i ∘ Prod.mk 1) := hi.isEmbedding.comp (isEmbedding_prodMkRight 1)
+  obtain ⟨⟨_, _⟩, _, _, _⟩ := factors_of_isClosedEmbedding 1 1 hi
   have : DiscreteTopology (Λ.map (i.comp (.inr L H))) := (hi_inr.homeomorphImage Λ).discreteTopology
   let m : Measure G := μ.cosetMeasure (κ.prod ν) i
   have h_orbit := μ.measurePreserving_cosetMeasure (κ.prod ν) hi
@@ -318,22 +343,24 @@ theorem integral_cutoffMeasure_eq_integral_cosetMeasure_prod {i : L × H →* G}
       h_orbit.comp (measurePreserving_prodAssoc m κ ν)
   obtain ⟨h_int, h_eq⟩ := integral_cutoffMeasure_stages Λ μ ν
     (fun p : G × L ↦ i (p.2, 1) * p.1) (i := i.comp (.inr L H)) hi_inr.injective h_unfold rfl
-    hF.measurable hF_inv hF_int
+    hF hF_inv hF_int
   rw [h_eq, integral_prod _ h_int]
   constructor
   · simpa [← mul_assoc, ← map_mul] using h_int.integral_prod_left
   · simp [m, ← mul_assoc, ← map_mul]
 
+omit [LocallyCompactSpace H] [SecondCountableTopology H] [T2Space H] [LocallyCompactSpace L]
+  [SecondCountableTopology L] in
 /-- **Unfolding in stages against a weight.** Let `i` embed `L × H` as a closed subgroup of `G`,
 with `L` and `H` unimodular, and let `Γ` be the image of `Λ ≤ H` under `a ↦ i (1, a)`. Let
-`ρ : G → ℂ` be measurable, with nonnegative real part that is nonzero near some point `g₀`. There
-is `R ≠ 0` such that: if `F` is continuous, left `Γ`-invariant and integrable over `Γ \ G`, and
+`ρ : G → ℂ` have nonnegative real part that is nonzero near some point `g₀`. There is `R ≠ 0` such
+that: if `F` is measurable, left `Γ`-invariant and integrable over `Γ \ G`, and
 each `g` has `k ∈ L × H` for which the integral of `F (i (l, a) i(k) g)` over `a ∈ Λ \ H` and then
 over `l ∈ L` is `ρ(g) c`, then the integral of `F` over `Γ \ G` is `R c`. -/
 theorem exists_ne_zero_integral_cutoffMeasure_eq_mul (i : L × H →* G) (hi : IsClosedEmbedding i)
-    {g₀ : G} {ρ : G → ℂ} (hρ : Measurable ρ) (hρ_nonneg : ∀ g, 0 ≤ (ρ g).re)
+    {g₀ : G} {ρ : G → ℂ} (hρ_nonneg : ∀ g, 0 ≤ (ρ g).re)
     (hρ_ne : ∀ᶠ g in 𝓝 g₀, (ρ g).re ≠ 0) :
-    ∃ R : ℂ, R ≠ 0 ∧ ∀ F : G → ℂ, Continuous F →
+    ∃ R : ℂ, R ≠ 0 ∧ ∀ F : G → ℂ, Measurable F →
       (∀ γ ∈ Λ.map (i.comp (MonoidHom.inr L H)), ∀ g, F (γ * g) = F g) →
       Integrable F ((Λ.map (i.comp (MonoidHom.inr L H))).cutoffMeasure μ) → ∀ c : ℂ,
         (∀ g, ∃ k : L × H, ∫ l, ∫ a, F (i (l, a) * (i k * g)) ∂Λ.cutoffMeasure ν ∂κ = ρ g * c) →
@@ -343,24 +370,28 @@ theorem exists_ne_zero_integral_cutoffMeasure_eq_mul (i : L × H →* G) (hi : I
   obtain ⟨R, hR_ne, hR_eq⟩ : ∃ R : ℂ, R ≠ 0 ∧ (I ≠ 0 → R = I) :=
     ⟨if I = 0 then 1 else I, by grind⟩
   refine ⟨R, hR_ne, fun F hF hF_inv hF_int c h_inner ↦ ?_⟩
-  let P (g : G) : ℂ := ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ
-  have h_translate (k : L × H) (g : G) : P (i k * g) = P g :=
-    integral_integral_cutoffMeasure_mul_left Λ ν κ hi.continuous hF hF_inv k g
-  have hP : P = fun g ↦ ρ g * c :=
-    funext fun g ↦ (h_inner g).elim fun k hk ↦ (h_translate k g).symm.trans hk
+  obtain ⟨⟨_, _⟩, _, _, _⟩ := factors_of_isClosedEmbedding 1 1 hi
+  have h_translate :=
+    integral_integral_cutoffMeasure_mul_left Λ ν κ hi.continuous.measurable hF hF_inv
+  have h_period (g : G) : ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ = ρ g * c :=
+    (h_inner g).elim fun k hk ↦ (h_translate k g).symm.trans hk
   obtain ⟨h_int, h_stages⟩ := integral_cutoffMeasure_eq_integral_cosetMeasure_prod Λ μ ν κ hi hF
     hF_inv hF_int
-  change Integrable P _ at h_int
-  change _ = ∫ g, P g ∂_ at h_stages
-  rw [hP, integral_mul_const] at h_stages
+  have hP : Measurable fun g ↦ ∫ l, ∫ a, F (i (l, a) * g) ∂Λ.cutoffMeasure ν ∂κ :=
+    have := hi.continuous.measurable
+    (hF.comp (by fun_prop : Measurable fun q : (G × L) × H ↦ i (q.1.2, q.2) * q.1.1)
+      ).stronglyMeasurable.integral_prod_right'.integral_prod_right'.measurable
+  simp only [h_period] at h_int h_stages hP
+  rw [integral_mul_const] at h_stages
   obtain rfl | hc := eq_or_ne c 0
   · simpa using h_stages
   suffices h_ne : I ≠ 0 by rwa [hR_eq h_ne]
   intro h_zero
+  have hρ : Measurable ρ := by simpa [hc] using hP.div_const c
   have hρ_int : Integrable ρ (μ.cosetMeasure (κ.prod ν) i) := by
-    simpa [hP, hc] using h_int.div_const c
+    simpa [hc] using h_int.div_const c
   have hρ_inv (k : L × H) (g : G) : ρ (i k * g) = ρ g :=
-    mul_right_cancel₀ hc (by simpa only [hP] using h_translate k g)
+    mul_right_cancel₀ hc (by rw [← h_period, ← h_period, h_translate])
   -- `re ρ ≥ 0` has integral `0`, so it vanishes almost everywhere, hence on a dense set.
   have h_re : ∀ᵐ g ∂μ.cosetMeasure (κ.prod ν) i, (ρ g).re = 0 :=
     (integral_eq_zero_iff_of_nonneg hρ_nonneg hρ_int.re).1
