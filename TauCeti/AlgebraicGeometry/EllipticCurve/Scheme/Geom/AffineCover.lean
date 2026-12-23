@@ -49,9 +49,9 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
         IsPullback κ W.projModelOver E.structureMap q ∧ W.projModelZero ≫ κ = q ≫ E.zero := by
   obtain ⟨A⟩ := E.localModel
   -- finitely many charts cover the base
-  obtain ⟨I, hI⟩ := isCompact_univ.elim_finite_subcover (fun i ↦ Set.range (A.chart i).baseMap)
-    (fun i ↦ (A.chart i).baseMap.isOpenEmbedding.isOpen_range)
-    fun s _ ↦ Set.mem_iUnion.mpr (A.covers s)
+  have hA : TopologicalSpace.IsOpenCover fun i ↦ (A.chart i).baseMap.opensRange :=
+    .mk (top_unique fun s _ ↦ TopologicalSpace.Opens.mem_iSup.mpr (A.covers s))
+  obtain ⟨I, hI⟩ := hA.exists_finite_of_compactSpace
   let c (i : I) := A.chart i
   let R (i : I) : CommRingCat.{u} := (c i).ring
   obtain ⟨W, hWc⟩ := exists_forall_map_evalRingHom_eq (R := fun i ↦ R i) fun i ↦ (c i).equation
@@ -78,8 +78,8 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   have hκ (i : I) : projModelHom _ _ (hW i) ≫ κ = (c i).modelIso.inv ≫ (c i).toTotal :=
     Cofan.IsColimit.fac hk' _ i
   refine ⟨Π i, R i, inferInstance, q, W, κ, ⟨fun s ↦ ?_⟩, ?_, ?_, ?_, ?_⟩
-  · obtain ⟨i, hi, x, rfl⟩ := Set.mem_iUnion₂.mp (hI (Set.mem_univ s))
-    exact ⟨j ⟨i, hi⟩ ((c ⟨i, hi⟩).baseIso.hom x), by
+  · obtain ⟨i, x, rfl⟩ := hI.exists_mem s
+    exact ⟨j i ((c i).baseIso.hom x), by
       rw [← Scheme.Hom.comp_apply, hjq, ← Scheme.Hom.comp_apply, Iso.hom_inv_id_assoc]⟩
   · have : IsZariskiLocalAtSource (@Etale.{u}) := HasRingHomProperty.instIsZariskiLocalAtSource
     have : Etale (Sigma.desc q₀) := IsZariskiLocalAtSource.sigmaDesc fun i ↦ inferInstance
