@@ -56,8 +56,11 @@ variable [Semiring R] [SetLike σ R] [AddSubmonoidClass σ R]
 `r * s = ε m n * (s * r)` for all `r` of degree `m` and `s` of degree `n`. A sign function is
 multiplicative in each variable and satisfies `ε m n * ε n m = 1`.
 
-The sign function is an output parameter, so that instance search finds it from the grading. -/
-class IsEpsilonCommutative (𝒜 : ι → σ) [GradedRing 𝒜] (ε : outParam (ι → ι → (𝒜 0)ˣ)) :
+The grading does not determine the sign function: a commutative `ℤ`-graded ring concentrated in even
+degrees is `ε`-commutative both for the trivial sign and for the Koszul sign. So `ε` is only a
+semi-output parameter: instance search respects a given `ε`, and accepts any `ε` for consequences
+that do not mention one, such as `TauCeti.IsEpsilonCommutative.isTwoSided_toIdeal`. -/
+class IsEpsilonCommutative (𝒜 : ι → σ) [GradedRing 𝒜] (ε : semiOutParam (ι → ι → (𝒜 0)ˣ)) :
     Prop where
   sign_add_left (m m' n : ι) : ε (m + m') n = ε m n * ε m' n
   sign_add_right (m n n' : ι) : ε m (n + n') = ε m n * ε m n'
@@ -90,7 +93,7 @@ theorem commute_of_mem_zero [IsEpsilonCommutative 𝒜 ε] {r : R} (hr : r ∈ �
 
 /-- The degree-zero part of an `ε`-commutative ring is commutative. -/
 instance isMulCommutative_zero [IsEpsilonCommutative 𝒜 ε] : IsMulCommutative (𝒜 0) :=
-  ⟨⟨fun r s ↦ Subtype.ext (commute_of_mem_zero 𝒜 r.property (s : R))⟩⟩
+  ⟨⟨fun r s ↦ Subtype.ext (commute_of_mem_zero 𝒜 (ε := ε) r.property (s : R))⟩⟩
 
 /-- In an `ε`-commutative ring, every homogeneous left ideal is two-sided. -/
 instance isTwoSided_toIdeal [IsEpsilonCommutative 𝒜 ε] (I : HomogeneousIdeal 𝒜) :
@@ -114,8 +117,9 @@ theorem isEpsilonCommutative_one [CommSemiring R] [SetLike σ R] [AddSubmonoidCl
   sign_mul_sign_swap := by simp
   mul_eq_sign_mul {_ _ r s} _ _ := by simp [mul_comm r s]
 
-/-- The sign function `ε m n = u ^ (m * n)` on a `ℤ`-graded ring, for a unit `u` of degree zero
-with `u ^ 2 = 1`. -/
+/-- A `ℤ`-graded ring in which `r * s = u ^ (m * n) * (s * r)` for all `r` of degree `m` and `s` of
+degree `n`, where `u` is a unit of degree zero with `u ^ 2 = 1`, is `ε`-commutative for the sign
+function `ε m n = u ^ (m * n)`. -/
 theorem isEpsilonCommutative_zpow [Semiring R] [SetLike σ R] [AddSubmonoidClass σ R] (𝒜 : ℤ → σ)
     [GradedRing 𝒜] (u : (𝒜 0)ˣ) (hu : u ^ 2 = 1)
     (hcomm : ∀ {m n : ℤ} {r s : R}, r ∈ 𝒜 m → s ∈ 𝒜 n →
@@ -124,21 +128,13 @@ theorem isEpsilonCommutative_zpow [Semiring R] [SetLike σ R] [AddSubmonoidClass
   sign_add_left m m' n := by rw [add_mul, zpow_add]
   sign_add_right m n n' := by rw [mul_add, zpow_add]
   sign_mul_sign_swap m n := by
-    rw [mul_comm n m, ← zpow_add, ← two_mul, zpow_mul, zpow_ofNat, hu, one_zpow]
+    rw [mul_comm n m, ← zpow_add, ← two_mul]
+    simp [zpow_mul, hu]
   mul_eq_sign_mul := hcomm
 
 section Ring
 
 variable [Ring R] [SetLike σ R] [AddSubgroupClass σ R]
-
-private theorem neg_one_sq_units (𝒜 : ℤ → σ) [GradedRing 𝒜] : (-1 : (𝒜 0)ˣ) ^ 2 = 1 :=
-  Units.ext <| Subtype.ext <| by simp [pow_two]
-
-/-- The Koszul sign `ε m m = (-1) ^ (m * m)` of an odd degree `m` is `-1`. -/
-theorem neg_one_zpow_mul_self_of_odd (𝒜 : ℤ → σ) [GradedRing 𝒜] {m : ℤ} (hm : Odd m) :
-    (-1 : (𝒜 0)ˣ) ^ (m * m) = -1 := by
-  obtain ⟨k, hk⟩ := hm.mul hm
-  rw [hk, zpow_add, zpow_mul, zpow_ofNat, neg_one_sq_units, one_zpow, zpow_one, one_mul]
 
 /-- A graded-commutative `ℤ`-graded ring is `ε`-commutative for the Koszul sign function
 `ε m n = (-1) ^ (m * n)`. -/
@@ -146,12 +142,12 @@ theorem isEpsilonCommutative_neg_one_zpow (𝒜 : ℤ → σ) [GradedRing 𝒜]
     (hcomm : ∀ {m n : ℤ} {r s : R}, r ∈ 𝒜 m → s ∈ 𝒜 n →
       r * s = (m * n).negOnePow • (s * r)) :
     IsEpsilonCommutative 𝒜 fun m n ↦ (-1 : (𝒜 0)ˣ) ^ (m * n) := by
-  have hsq := neg_one_sq_units 𝒜
-  refine isEpsilonCommutative_zpow 𝒜 (-1 : (𝒜 0)ˣ) hsq fun {m n r s} hr hs ↦ ?_
+  refine isEpsilonCommutative_zpow 𝒜 (-1 : (𝒜 0)ˣ) (neg_one_sq (R := (𝒜 0)ˣ))
+    fun {m n r s} hr hs ↦ ?_
   rw [hcomm hr hs]
-  obtain ⟨k, hk | hk⟩ := Int.even_or_odd' (m * n)
-  · simp [hk, zpow_mul, hsq]
-  · simp [hk, zpow_mul, zpow_add, hsq, Int.negOnePow_two_mul_add_one]
+  obtain hk | hk := Int.even_or_odd (m * n)
+  · simp [hk.neg_one_zpow (α := (𝒜 0)ˣ), Int.negOnePow_even _ hk]
+  · simp [hk.neg_one_zpow (α := (𝒜 0)ˣ), Int.negOnePow_odd _ hk]
 
 namespace IsEpsilonCommutative
 

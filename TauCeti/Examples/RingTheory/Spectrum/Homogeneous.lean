@@ -62,7 +62,8 @@ theorem not_isEpsilonCommutative_laurent {A : Type*} [CommRing A] (h2 : (2 : A) 
       fun m n ↦ (-1 : (grade A (0 : ℤ))ˣ) ^ (m * n) := by
   intro h
   have := IsEpsilonCommutative.mul_self_eq_neg (grade A : ℤ → Submodule A A[ℤ])
-    (m := 1) (by simp) (single_mem_grade (1 : ℤ) (1 : A))
+    (ε := fun m n ↦ (-1 : (grade A (0 : ℤ))ˣ) ^ (m * n)) (m := 1) (by simp)
+    (single_mem_grade (1 : ℤ) (1 : A))
   have h1 := congrArg (fun x : A[ℤ] ↦ x.coeff 2) this
   rw [single_mul_single] at h1
   norm_num at h1
@@ -159,8 +160,7 @@ theorem exists_forall_eq_or_eq_polynomial :
     (Submonoid.powers (single 1 1)) <| by
       rw [Set.disjoint_right]
       rintro _ ⟨n, rfl⟩ h
-      have : (single 1 1 ^ n : k[ℕ]) = 0 := h
-      simp [single_pow] at this
+      simp [single_pow] at h
   have hqt : (single 1 1 : k[ℕ]) ∈ q.asHomogeneousIdeal :=
     hq (Ideal.mem_span_singleton_self _)
   have hpt : (single 1 1 : k[ℕ]) ∉ p.asHomogeneousIdeal :=

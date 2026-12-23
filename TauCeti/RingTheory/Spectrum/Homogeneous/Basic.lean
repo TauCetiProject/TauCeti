@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Sets.Opens
 public import Mathlib.Topology.Separation.Basic
 public import TauCeti.RingTheory.GradedAlgebra.EpsilonCommutative
+import Mathlib.RingTheory.GradedAlgebra.Radical
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 
 /-!
@@ -32,6 +33,8 @@ for a commutative ring graded by `ℕ`; no point is discarded here, and the degr
 ## Main declarations
 
 * `TauCeti.HomogeneousSpectrum 𝒜`: the homogeneous spectrum.
+* `TauCeti.HomogeneousSpectrum.isPrime_toIdeal`: for a commutative ring graded by a linearly
+  ordered cancellative monoid, the points of the homogeneous spectrum are prime ideals.
 * `TauCeti.HomogeneousSpectrum.zeroLocus`, `TauCeti.HomogeneousSpectrum.basicOpen`: the closed sets
   and the basic open sets.
 * `TauCeti.HomogeneousSpectrum.isTopologicalBasis_basicOpen`: the `D(s)`, for `s` homogeneous, form
@@ -127,6 +130,14 @@ theorem pow_mem_iff (p : HomogeneousSpectrum 𝒜) {x : R} (hx : IsHomogeneousEl
   ⟨p.mem_of_pow_mem hx, fun h ↦ p.asHomogeneousIdeal.toIdeal.pow_mem_of_mem h n
     (Nat.pos_of_ne_zero hn)⟩
 
+/-- For a commutative ring graded by a linearly ordered cancellative monoid, the points of the
+homogeneous spectrum are prime ideals. -/
+instance isPrime_toIdeal {ι σ R : Type*} [AddCommMonoid ι] [LinearOrder ι]
+    [IsOrderedCancelAddMonoid ι] [CommRing R] [SetLike σ R] [AddSubmonoidClass σ R] {𝒜 : ι → σ}
+    [GradedRing 𝒜] (p : HomogeneousSpectrum 𝒜) : p.asHomogeneousIdeal.toIdeal.IsPrime :=
+  Ideal.IsHomogeneous.isPrime_of_homogeneous_mem_or_mem p.asHomogeneousIdeal.isHomogeneous
+    (mt HomogeneousIdeal.toIdeal_eq_top.1 p.ne_top) p.mem_or_mem
+
 /-! ### Zero loci -/
 
 variable (𝒜) in
@@ -141,7 +152,7 @@ theorem mem_zeroLocus {p : HomogeneousSpectrum 𝒜} {s : Set R} :
 @[simp]
 theorem zeroLocus_span (s : Set R) : zeroLocus 𝒜 (Ideal.span s) = zeroLocus 𝒜 s := by
   ext p
-  exact Submodule.span_le (p := p.asHomogeneousIdeal.toIdeal)
+  rw [mem_zeroLocus, mem_zeroLocus, ← coe_toIdeal, SetLike.coe_subset_coe, Ideal.span_le]
 
 theorem zeroLocus_anti_mono {s t : Set R} (h : s ⊆ t) : zeroLocus 𝒜 t ⊆ zeroLocus 𝒜 s :=
   fun _ hp ↦ h.trans hp
@@ -149,6 +160,11 @@ theorem zeroLocus_anti_mono {s t : Set R} (h : s ⊆ t) : zeroLocus 𝒜 t ⊆ z
 variable (𝒜) in
 @[simp]
 theorem zeroLocus_empty : zeroLocus 𝒜 ∅ = univ := by ext; simp
+
+variable (𝒜) in
+theorem zeroLocus_bot : zeroLocus 𝒜 ((⊥ : HomogeneousIdeal 𝒜) : Set R) = univ := by
+  ext p
+  simp only [mem_zeroLocus, SetLike.coe_subset_coe, bot_le, mem_univ]
 
 variable (𝒜) in
 @[simp]
@@ -258,8 +274,8 @@ theorem closure_singleton (p : HomogeneousSpectrum 𝒜) :
   exact ⟨p, fun hxp ↦ hx (hq hxp), mem_singleton p⟩
 
 theorem specializes_iff_le {p q : HomogeneousSpectrum 𝒜} : p ⤳ q ↔ p ≤ q := by
-  rw [specializes_iff_mem_closure, closure_singleton]
-  exact Iff.rfl
+  rw [specializes_iff_mem_closure, closure_singleton, mem_zeroLocus, SetLike.coe_subset_coe,
+    asHomogeneousIdeal_le_asHomogeneousIdeal]
 
 instance : T0Space (HomogeneousSpectrum 𝒜) :=
   ⟨fun _ _ h ↦ le_antisymm (specializes_iff_le.1 h.specializes)
@@ -349,9 +365,9 @@ variable (𝒜) in
 zero ring. -/
 theorem isEmpty_iff : IsEmpty (HomogeneousSpectrum 𝒜) ↔ Subsingleton R := by
   have := zeroLocus_eq_empty_iff (𝒜 := 𝒜) (I := ⊥)
-  rw [← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one] at this
-  rw [← univ_eq_empty_iff, ← subsingleton_iff_zero_eq_one]
-  simpa [zeroLocus, eq_comm] using this
+  rw [zeroLocus_bot, univ_eq_empty_iff, ← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one,
+    HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot, eq_comm] at this
+  rw [this, subsingleton_iff_zero_eq_one]
 
 instance [Nontrivial R] : Nonempty (HomogeneousSpectrum 𝒜) := by
   rw [← not_isEmpty_iff, isEmpty_iff]
@@ -382,7 +398,8 @@ theorem HomogeneousSpectrum.mem_of_odd [Ring R] [Invertible (2 : R)] [SetLike σ
     [AddSubgroupClass σ R] {𝒜 : ℤ → σ} [GradedRing 𝒜]
     [IsEpsilonCommutative 𝒜 fun m n ↦ (-1 : (𝒜 0)ˣ) ^ (m * n)] (p : HomogeneousSpectrum 𝒜) {m : ℤ}
     (hm : Odd m) {x : R} (hx : x ∈ 𝒜 m) : x ∈ p.asHomogeneousIdeal := by
-  refine p.mem_of_sign_self_eq_neg_one (mem_basicOpen.1 ?_) (neg_one_zpow_mul_self_of_odd 𝒜 hm) hx
+  refine p.mem_of_sign_self_eq_neg_one (ε := fun m n ↦ (-1 : (𝒜 0)ˣ) ^ (m * n))
+    (mem_basicOpen.1 ?_) ((hm.mul hm).neg_one_zpow (α := (𝒜 0)ˣ)) hx
   rw [basicOpen_eq_top_of_isUnit (isUnit_of_invertible 2)]
   exact Opens.mem_top p
 

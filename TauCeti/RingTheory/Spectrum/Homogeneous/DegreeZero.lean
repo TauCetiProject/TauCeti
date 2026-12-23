@@ -75,6 +75,7 @@ def comapZero (p : HomogeneousSpectrum 𝒜) : PrimeSpectrum (𝒜 0) where
 theorem mem_comapZero_asIdeal {p : HomogeneousSpectrum 𝒜} {r : 𝒜 0} :
     r ∈ (comapZero p).asIdeal ↔ (r : R) ∈ p.asHomogeneousIdeal := Iff.rfl
 
+@[simp]
 theorem preimage_comapZero_basicOpen (r : 𝒜 0) :
     comapZero ⁻¹' (PrimeSpectrum.basicOpen r : Set (PrimeSpectrum (𝒜 0))) =
       (basicOpen 𝒜 (r : R) : Set (HomogeneousSpectrum 𝒜)) := by
@@ -141,7 +142,7 @@ theorem comapZero_comap {τ S : Type*} [Semiring S] [SetLike τ S] [AddSubmonoid
       PrimeSpectrum.comap (GradedRingHom.gradedZeroRingHom f) (comapZero p) := by
   refine PrimeSpectrum.ext (Ideal.ext fun r ↦ ?_)
   rw [PrimeSpectrum.comap_asIdeal, Ideal.mem_comap, mem_comapZero_asIdeal, mem_comapZero_asIdeal,
-    mem_comap_asHomogeneousIdeal, GradedRingHom.gradedZeroRingHom_apply_coe]
+    comap_asHomogeneousIdeal, HomogeneousIdeal.mem_comap, GradedRingHom.gradedZeroRingHom_apply_coe]
 
 end ComapZero
 
@@ -170,8 +171,7 @@ theorem toIdeal_eq_span_of_forall_unit
 
 /-- If every nonzero homogeneous component has a positive multiple of its degree which is the degree
 of a unit, intersecting with the degree-zero part is a homeomorphism from the homogeneous spectrum
-to the prime spectrum of the degree-zero part: a homogeneous element `x` lies in the same points as
-`u⁻¹ * x ^ n`, for a unit `u` of the same degree as `x ^ n`. -/
+to the prime spectrum of the degree-zero part. -/
 theorem isHomeomorph_comapZero [IsMulCommutative (𝒜 0)]
     [∀ I : HomogeneousIdeal 𝒜, I.toIdeal.IsTwoSided]
     (h : ∀ i, (∀ x ∈ 𝒜 i, x = 0) ∨ ∃ n : ℕ, n ≠ 0 ∧ n • i ∈ homogeneousUnitDegrees 𝒜) :
@@ -182,6 +182,7 @@ theorem isHomeomorph_comapZero [IsMulCommutative (𝒜 0)]
   · exact ⟨0, by simp [hi x hx]⟩
   · obtain ⟨u, hu⟩ := mem_homogeneousUnitDegrees_iff.1 hi
     have hu' := u.val_inv_mem_graded hu
+    -- The element `x` lies in the same points as `u⁻¹ * x ^ n`, which has degree zero.
     have hxn := SetLike.pow_mem_graded n hx
     refine ⟨⟨↑u⁻¹ * x ^ n, by simpa using SetLike.mul_mem_graded hu' hxn⟩, ?_⟩
     simp [basicOpen_mul ⟨_, hu'⟩ ⟨_, hxn⟩, basicOpen_eq_top_of_isUnit u⁻¹.isUnit,

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Topology
 public import TauCeti.RingTheory.Spectrum.Homogeneous.Basic
-import Mathlib.RingTheory.GradedAlgebra.Radical
 
 /-!
 # The projective spectrum inside the homogeneous spectrum
@@ -18,8 +17,6 @@ homogeneous spectrum of `R` of the points not containing the irrelevant ideal.
 
 ## Main declarations
 
-* `TauCeti.HomogeneousSpectrum.isPrime_toIdeal`: for a commutative ring graded by a linearly
-  ordered cancellative monoid, the points of the homogeneous spectrum are prime ideals.
 * `TauCeti.HomogeneousSpectrum.ofProjectiveSpectrum`: the inclusion of the projective spectrum.
 * `TauCeti.HomogeneousSpectrum.isOpenEmbedding_ofProjectiveSpectrum` and
   `TauCeti.HomogeneousSpectrum.range_ofProjectiveSpectrum`.
@@ -30,14 +27,6 @@ public section
 open Set SetLike Topology
 
 namespace TauCeti.HomogeneousSpectrum
-
-/-- For a commutative ring graded by a linearly ordered cancellative monoid, the points of the
-homogeneous spectrum are prime ideals. -/
-instance isPrime_toIdeal {ι σ R : Type*} [AddCommMonoid ι] [LinearOrder ι]
-    [IsOrderedCancelAddMonoid ι] [CommRing R] [SetLike σ R] [AddSubmonoidClass σ R] {𝒜 : ι → σ}
-    [GradedRing 𝒜] (p : HomogeneousSpectrum 𝒜) : p.asHomogeneousIdeal.toIdeal.IsPrime :=
-  Ideal.IsHomogeneous.isPrime_of_homogeneous_mem_or_mem p.asHomogeneousIdeal.isHomogeneous
-    (mt HomogeneousIdeal.toIdeal_eq_top.1 p.ne_top) p.mem_or_mem
 
 variable {σ R : Type*} [CommRing R] [SetLike σ R] [AddSubmonoidClass σ R] {𝒜 : ℕ → σ}
   [GradedRing 𝒜]
