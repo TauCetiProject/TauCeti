@@ -16,6 +16,7 @@ import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Unitary orbital integrals
@@ -156,9 +157,6 @@ theorem conj_unitaryOrbitalIntegral (A B : Matrix ι ι ℂ) :
 @[fun_prop]
 theorem continuous_unitaryOrbitalIntegral :
     Continuous fun p : Matrix ι ι ℂ × Matrix ι ι ℂ ↦ unitaryOrbitalIntegral p.1 p.2 := by
-  have : FirstCountableTopology (Matrix ι ι ℂ) :=
-    inferInstanceAs (FirstCountableTopology (ι → ι → ℂ))
-  have : LocallyCompactSpace (Matrix ι ι ℂ) := inferInstanceAs (LocallyCompactSpace (ι → ι → ℂ))
   have h : Continuous (Function.uncurry
       fun (p : Matrix ι ι ℂ × Matrix ι ι ℂ) (U : unitaryGroup ι ℂ) ↦
         exp (p.1 * U.val * p.2 * star U.val).trace) := by
