@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.ScalarGrading
-import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # The degree of a polynomial representation of `GLₙ` and the scalar torus
@@ -137,7 +137,7 @@ theorem cocharacterWeightSpace_weightCocharacter_one_natCast (d : ℕ) :
       AddMonoidHom.toMultiplicative (Nat.castAddMonoidHom ℤ) (.ofAdd d) := by simp
   rw [cocharacterWeightSpace_weightCocharacter_one R n M σ hσ, hd,
     DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _
-      ((AddMonoidHom.toMultiplicative_injective_iff _).mpr Nat.cast_injective),
+      (Nat.castAddMonoidHom_toMultiplicative_injective ℤ),
     MatrixMonoid.toSubmodule_homogeneousSubcomodule]
 
 include hσ in

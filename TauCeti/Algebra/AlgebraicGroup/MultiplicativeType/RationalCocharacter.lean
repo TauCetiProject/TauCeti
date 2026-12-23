@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 import TauCeti.LinearAlgebra.Contraction.FractionRing
+import TauCeti.RepresentationTheory.Dual
 
 /-!
 # The Galois action on rational cocharacters
@@ -72,12 +73,8 @@ theorem dualTensorHom_rationalCocharacterRepresentation_apply (σ : L ≃ₐ[k] 
     (x : Module.Dual ℤ (Additive (GroupLike L (L ⊗[k] H))) ⊗[ℤ] ℚ) (χ : GroupLike L (L ⊗[k] H)) :
     dualTensorHom ℤ _ ℚ (rationalCocharacterRepresentation k L H σ x) (.ofMul χ) =
       dualTensorHom ℤ _ ℚ x (.ofMul (σ⁻¹ • χ)) := by
-  have h := LinearMap.congr_fun (LinearMap.congr_fun (Representation.dualTensorHom_comm
-    (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (GroupLike L (L ⊗[k] H)))
-    (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ) σ) x) (.ofMul χ)
-  simpa only [rationalCocharacterRepresentation_def, LinearMap.comp_apply,
-    Representation.linHom_apply, Representation.trivial_apply, Representation.tprod_apply,
-    Representation.ofMulDistribMulAction_apply_apply, toMul_ofMul] using h
+  rw [rationalCocharacterRepresentation_def, Representation.dualTensorHom_dual_tprod_apply,
+    Representation.trivial_apply, Representation.ofMulDistribMulAction_apply_apply, toMul_ofMul]
 
 /-- A rational cocharacter is Galois invariant exactly when pairing with it is a Galois-invariant
 function on characters. -/
@@ -86,12 +83,9 @@ theorem mem_invariants_rationalCocharacterRepresentation_iff
     x ∈ (rationalCocharacterRepresentation k L H).invariants ↔
       ∀ (σ : L ≃ₐ[k] L) (χ : GroupLike L (L ⊗[k] H)),
         dualTensorHom ℤ _ ℚ x (.ofMul (σ • χ)) = dualTensorHom ℤ _ ℚ x (.ofMul χ) := by
-  rw [Representation.mem_invariants]
-  constructor
-  · intro h σ χ
-    rw [← h σ, dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul, h σ]
-  · intro h σ
-    refine dualTensorHom_injective_of_isFractionRing _ _ _ (LinearMap.ext fun χ ↦ ?_)
-    rw [← ofMul_toMul χ, dualTensorHom_rationalCocharacterRepresentation_apply, h σ⁻¹]
+  rw [rationalCocharacterRepresentation_def, Representation.mem_invariants_dual_tprod_iff
+    (dualTensorHom_injective_of_isFractionRing _ _ _)]
+  simp only [Representation.trivial_apply, Representation.ofMulDistribMulAction_apply_apply,
+    Additive.forall, toMul_ofMul]
 
 end TauCeti

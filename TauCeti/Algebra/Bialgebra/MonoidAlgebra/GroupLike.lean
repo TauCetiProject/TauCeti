@@ -41,6 +41,9 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   bialgebra morphism between monoid algebras over a connected base.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective`: every bialgebra morphism between monoid
   algebras over a connected base is induced by a monoid homomorphism.
+* `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_mul` and
+  `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_pow`: products and powers of homomorphisms into a
+  commutative monoid induce convolution products and powers.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquivOfConnectedSpace`: over a connected base, monoid
   homomorphisms into a commutative monoid are the bialgebra morphisms of monoid algebras,
   compatibly with the convolution product.
@@ -98,7 +101,7 @@ theorem isGroupLikeElem_iff_eq_single {R : Type u} [CommRing R]
 
 end MonoidAlgebra
 
-open MonoidAlgebra
+open MonoidAlgebra WithConv
 
 namespace TauCeti
 
@@ -321,6 +324,43 @@ theorem mapDomainBialgHom_surjective [CommRing R]
   intro F
   exact ⟨mapDomainBialgHomPreimage R F, mapDomainBialgHom_mapDomainBialgHomPreimage R F⟩
 
+/-! ### Convolution of the induced morphisms -/
+
+section Convolution
+
+variable [CommSemiring R] {G : Type v} {H : Type w} [Monoid G] [CommMonoid H]
+
+/-- The trivial homomorphism induces the unit for the convolution product. -/
+@[simp]
+theorem toConv_mapDomainBialgHom_one :
+    toConv (mapDomainBialgHom R (1 : G →* H)) = 1 :=
+  ofConv_injective <| bialgHom_ext (fun g ↦ by
+    rw [BialgHom.convOne_def, ofConv_toConv, ofConv_toConv]
+    simp [one_def]) (Subsingleton.elim _ _)
+
+/-- The product of two homomorphisms induces the convolution product of the induced morphisms.
+Mathlib's `MonoidAlgebra.mapDomainBialgHom_mul` is the case of a commutative source. -/
+@[simp]
+theorem toConv_mapDomainBialgHom_mul (φ ψ : G →* H) :
+    toConv (mapDomainBialgHom R (φ * ψ)) =
+      toConv (mapDomainBialgHom R φ) * toConv (mapDomainBialgHom R ψ) :=
+  ofConv_injective <| bialgHom_ext (fun g ↦ by
+    have h := congr(($(BialgHom.toAlgHom_convMul (toConv (mapDomainBialgHom R φ))
+      (toConv (mapDomainBialgHom R ψ)))).ofConv (single g 1))
+    simp only [AlgHom.convMul_apply] at h
+    simpa using h.symm) (Subsingleton.elim _ _)
+
+/-- The `n`-th power of a homomorphism induces the `n`-th convolution power of the induced
+morphism. -/
+@[simp]
+theorem toConv_mapDomainBialgHom_pow (φ : G →* H) (n : ℕ) :
+    toConv (mapDomainBialgHom R (φ ^ n)) = toConv (mapDomainBialgHom R φ) ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero, toConv_mapDomainBialgHom_one]
+  | succ n ih => rw [pow_succ, pow_succ, toConv_mapDomainBialgHom_mul, ih]
+
+end Convolution
+
 /-- **Monoid homomorphisms are the bialgebra morphisms of monoid algebras**, over a base with
 connected prime spectrum. For homomorphisms into a commutative monoid, pointwise multiplication
 corresponds to convolution of bialgebra morphisms. Mathlib's
@@ -333,12 +373,7 @@ noncomputable def mapDomainBialgHomMulEquivOfConnectedSpace [CommRing R]
   invFun F := mapDomainBialgHomPreimage R F.ofConv
   left_inv := mapDomainBialgHomPreimage_mapDomainBialgHom R
   right_inv F := WithConv.ofConv_injective (mapDomainBialgHom_mapDomainBialgHomPreimage R F.ofConv)
-  -- Mathlib's `mapDomainBialgHom_mul` assumes that `G` is commutative.
-  map_mul' φ ψ := WithConv.ofConv_injective <| bialgHom_ext (fun g ↦ by
-    have h := congr(($(BialgHom.toAlgHom_convMul (.toConv (mapDomainBialgHom R φ))
-      (.toConv (mapDomainBialgHom R ψ)))).ofConv (single g 1))
-    simp only [AlgHom.convMul_apply] at h
-    simpa using h.symm) (Subsingleton.elim _ _)
+  map_mul' := toConv_mapDomainBialgHom_mul R
 
 /-- The equivalence `mapDomainBialgHomMulEquivOfConnectedSpace` sends `φ` to the bialgebra morphism
 induced by `φ`. -/

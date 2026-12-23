@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Group.Hom.CompatibleRoots
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.TypeTags.Hom
 
@@ -113,15 +114,15 @@ theorem toDiagonalizable_comp (ν : N →+ ℚ) (f : M →+ N) :
 theorem toDiagonalizable_zero : toDiagonalizable R (0 : M →+ ℚ) =
     (Bialgebra.unitBialgHom R (CoordinateRing R)).comp
       (Bialgebra.counitBialgHom R (MonoidAlgebra R (Multiplicative M))) := by
-  refine MonoidAlgebra.bialgHom_ext (fun m ↦ ?_) (Subsingleton.elim _ _)
-  simp [MonoidAlgebra.one_def]
+  rw [toDiagonalizable_def, show AddMonoidHom.toMultiplicative (0 : M →+ ℚ) = 1 by ext; simp]
+  exact toConv_injective (TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_one R)
 
 /-- Homomorphisms attached to additive maps multiply by adding the maps. -/
 theorem toConv_toDiagonalizable_add (ν ν' : M →+ ℚ) :
     toConv (toDiagonalizable R (ν + ν')) =
       toConv (toDiagonalizable R ν) * toConv (toDiagonalizable R ν') := by
   rw [toDiagonalizable_def, AddMonoidHom.toMultiplicative_add,
-    MonoidAlgebra.mapDomainBialgHom_mul, toConv_ofConv, toDiagonalizable_def, toDiagonalizable_def]
+    TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_mul, toDiagonalizable_def, toDiagonalizable_def]
 
 end ToDiagonalizable
 
@@ -174,13 +175,20 @@ theorem toConv_scale_add (r s : ℚ) :
   rw [scale_def, scale_def, scale_def, ← toConv_toDiagonalizable_add,
     show AddMonoidHom.mulRight (r + s) = .mulRight r + .mulRight s by ext; simp [mul_add]]
 
+/-- Multiplication by a natural number `n` is induced by the `n`-th power of the identity of the
+character group. -/
+private theorem scale_natCast (n : ℕ) :
+    scale R n = MonoidAlgebra.mapDomainBialgHom R (MonoidHom.id (Multiplicative ℚ) ^ n) := by
+  refine MonoidAlgebra.bialgHom_ext (fun q ↦ ?_) (Subsingleton.elim _ _)
+  rw [scale_single, MonoidAlgebra.mapDomainBialgHom_single, pow_apply, MonoidHom.id_apply,
+    mul_comm, ← nsmul_eq_mul, ofAdd_nsmul, ofAdd_toAdd]
+
 /-- Multiplication by a natural number `n` is the `n`-th power of the identity, for the convolution
 product. -/
 theorem toConv_scale_natCast (n : ℕ) :
     toConv (scale R n) = toConv (BialgHom.id R (CoordinateRing R)) ^ n := by
-  induction n with
-  | zero => rw [Nat.cast_zero, scale_zero, pow_zero, BialgHom.convOne_def]
-  | succ n ih => rw [Nat.cast_succ, toConv_scale_add, ih, scale_one, pow_succ]
+  rw [scale_natCast, TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_pow,
+    MonoidAlgebra.mapDomainBialgHom_id]
 
 /-- For a natural number `n`, the multiple `n ν` of a homomorphism `ν : D → G` is its `n`-th power
 in the group of points of `G` with values in the coordinate ring of `D`. The group `G` need not be
@@ -189,12 +197,8 @@ theorem toConv_scale_natCast_comp {H : Type*} [Semiring H] [Bialgebra R H]
     (ν : H →ₐc[R] CoordinateRing R) (n : ℕ) :
     toConv ((scale R n).comp ν : H →ₐ[R] CoordinateRing R) =
       toConv (ν : H →ₐ[R] CoordinateRing R) ^ n := by
-  have h := congrArg (fun f ↦ toConv (f.ofConv : CoordinateRing R →ₐ[R] CoordinateRing R))
-    (toConv_scale_natCast R n)
-  rw [BialgHom.toAlgHom_convPow] at h
-  have hν := congrArg (BialgHom.mapDomain ν) h
-  rw [map_pow] at hν
-  simpa using hν
+  rw [scale_natCast, DiagonalizableGroup.toConv_mapDomainBialgHom_pow_comp,
+    MonoidAlgebra.mapDomainBialgHom_id, BialgHom.id_comp]
 
 /-- The slope protorus is uniquely divisible: multiplication by a nonzero rational number is an
 automorphism of it. -/
