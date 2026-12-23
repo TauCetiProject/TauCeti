@@ -441,7 +441,8 @@ theorem commute_of_mem_ker_spinToSpecialOrthogonal {x : spinGroup Q}
     ((adjoin_range_ι (Q := Q)).ge Algebra.mem_top) ?_
   rintro _ ⟨m, rfl⟩
   have h := ι_spinVectorAction_apply_mul Q x m
-  rw [← coe_spinToSpecialOrthogonal_apply, MonoidHom.mem_ker.mp hx] at h
+  rw [← coe_spinToSpecialOrthogonal_apply, MonoidHom.mem_ker.mp hx, OneMemClass.coe_one,
+    one_apply_eq_self] at h
   exact h.symm
 
 /-- The kernel of the Spin action `Spin(Q) → SO(Q)` is central. -/
