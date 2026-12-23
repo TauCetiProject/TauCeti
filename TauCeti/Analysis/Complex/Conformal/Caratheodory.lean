@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Conformal.Crosscut.Inside
 public import TauCeti.Analysis.Complex.Conformal.RiemannMapping.Existence
 public import TauCeti.Topology.ClusterSet
 public import TauCeti.Topology.JordanCurve.Basic
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import TauCeti.Analysis.Complex.Conformal.Crosscut.Basic
 import TauCeti.Analysis.Complex.Conformal.Crosscut.SmallEnclosure
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function

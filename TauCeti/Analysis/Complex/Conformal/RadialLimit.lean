@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Conformal.Area
+public import TauCeti.Analysis.Complex.Conformal.Area.Basic
 public import TauCeti.MeasureTheory.Integral.Circle.LIntegral
 import Mathlib.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Complex.Conformal.LengthArea

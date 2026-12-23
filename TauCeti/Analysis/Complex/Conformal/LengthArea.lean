@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
-public import TauCeti.Analysis.Complex.Conformal.Area
+public import TauCeti.Analysis.Complex.Conformal.Area.Basic
 public import TauCeti.MeasureTheory.Integral.Circle.LIntegral
 public import TauCeti.MeasureTheory.Integral.Lebesgue.MeasurableHull
 import Mathlib.Analysis.Complex.CauchyIntegral

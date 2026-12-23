@@ -242,6 +242,19 @@ variable [CompleteSpace E]
       inv_smul_smul₀ (by simp [Real.pi_ne_zero])]
   · rw [circleIntegral.integral_sub_zpow_of_ne (by omega), zero_smul, smul_zero]
 
+/-- The identity function has circle Laurent coefficient `1` in degree `1`, and `0` in every
+other degree, on every circle of positive radius. -/
+@[simp] theorem circleLaurentCoeff_id {R : ℝ} (hR : 0 < R) (n : ℤ) :
+    circleLaurentCoeff (fun z : ℂ => z) 0 R n = if n = 1 then (1 : ℂ) else 0 := by
+  have h := circleLaurentCoeff_sub_zpow_smul (1 : ℂ) (0 : ℂ) hR (1 : ℤ) n
+  simpa using h
+
+/-- The degree-`1` circle Laurent coefficient of the identity function is `1` on any circle of
+positive radius. -/
+theorem circleLaurentCoeff_id_one {R : ℝ} (hR : 0 < R) :
+    circleLaurentCoeff (fun z : ℂ => z) 0 R 1 = 1 := by
+  simpa using circleLaurentCoeff_id hR 1
+
 /-- If `f` is complex-differentiable at every point of `Metric.sphere c R` (`0 < R`) and `deriv f`
 is circle-integrable on `C(c, R)`, then the `n`-th circle Laurent coefficient of `deriv f` equals
 `(n + 1) • circleLaurentCoeff f c R (n + 1)`. -/

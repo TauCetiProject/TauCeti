@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity.Boundary
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.TangentCone.Basic
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.Complex.UpperHalfPlane.Holomorphic
 
