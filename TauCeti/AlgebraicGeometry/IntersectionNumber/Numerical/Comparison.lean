@@ -25,8 +25,8 @@ needed.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.LineBundleClass.numericalIntersection_eq_eulerDegree`.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.numericalIntersection_eq_classIntersectionNumber`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber_eq_eulerDegree`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.eulerIntersectionNumber_eq_classIntersectionNumber`.
 -/
 
 public section
@@ -52,9 +52,9 @@ theorem twistedEulerChar_trivial_eq_eulerCharBelow {n : ℕ}
 
 /-- **Degrees on curves.** On a proper scheme of dimension at most one, the numerical intersection
 number of a single class is its Euler-characteristic degree. -/
-theorem numericalIntersection_eq_eulerDegree [IsProper (X ↘ Spec (.of k))] {ι : Type*} [Fintype ι]
+theorem eulerIntersectionNumber_eq_eulerDegree [IsProper (X ↘ Spec (.of k))] {ι : Type*} [Fintype ι]
     [Unique ι] (hX : topologicalKrullDim X ≤ 1) (a : ι → LineBundleClass X) :
-    numericalIntersection k a = eulerDegree k (a default) := by
+    eulerIntersectionNumber k a = eulerDegree k (a default) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   have h := twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 2) fun L ↦
@@ -65,28 +65,28 @@ theorem numericalIntersection_eq_eulerDegree [IsProper (X ↘ Spec (.of k))] {ι
     rw [Function.comp_apply, Subsingleton.elim (Equiv.ofUnique ι (Option Empty) i) none,
       Option.elim_none, Unique.eq_default i, hL]
   conv_lhs => rw [this]
-  rw [numericalIntersection_comp_equiv, numericalIntersection_option,
-    Scheme.Modules.numericalIntersection_of_isEmpty, numericalIntersection_of_isEmpty,
+  rw [eulerIntersectionNumber_comp_equiv, eulerIntersectionNumber_option,
+    Scheme.Modules.eulerIntersectionNumber_of_isEmpty, eulerIntersectionNumber_of_isEmpty,
     ← Scheme.Modules.twistedEulerChar_trivial_mk k L, ← Scheme.Modules.twistedEulerChar_one, h, h,
     hL, eulerDegree_eq_eulerCharBelow_sub]
 
 /-- **Intersection numbers on surfaces.** On a projective scheme of dimension at most two, the
 numerical intersection number of two classes is their surface intersection number. -/
-theorem numericalIntersection_eq_classIntersectionNumber [X.IsProjectiveOver k]
+theorem eulerIntersectionNumber_eq_classIntersectionNumber [X.IsProjectiveOver k]
     (hX : topologicalKrullDim X ≤ 2) (a b : LineBundleClass X) :
-    numericalIntersection k ![a, b] = Chow.classIntersectionNumber k X a b := by
+    eulerIntersectionNumber k ![a, b] = Chow.classIntersectionNumber k X a b := by
   have h := twistedEulerChar_trivial_eq_eulerCharBelow k (X := X) (n := 3) fun L i hi ↦
     Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k L.obj
       (hX.trans_lt (by exact_mod_cast hi))
   have hX' : topologicalKrullDim X ≤ Fintype.card (Fin 2) := by simpa using hX
   -- The surface number is the mixed difference at `a⁻¹` and `b⁻¹`.
-  have hinv : numericalIntersection k ![a⁻¹, b⁻¹] = Chow.classIntersectionNumber k X a b := by
-    rw [numericalIntersection_def, Scheme.Modules.numericalIntersection_eq_mixedDifference]
+  have hinv : eulerIntersectionNumber k ![a⁻¹, b⁻¹] = Chow.classIntersectionNumber k X a b := by
+    rw [eulerIntersectionNumber_def, Scheme.Modules.eulerIntersectionNumber_eq_mixedDifference]
     simp only [mixedDifference_vecCons, mixedDifference_of_isEmpty, mul_one, h,
       Chow.classIntersectionNumber_eq]
     ring
-  have h₀ := numericalIntersection_update_inv k hX' ![a⁻¹, b⁻¹] 0 a⁻¹
-  have h₁ := numericalIntersection_update_inv k hX' ![a, b⁻¹] 1 b⁻¹
+  have h₀ := eulerIntersectionNumber_update_inv k hX' ![a⁻¹, b⁻¹] 0 a⁻¹
+  have h₁ := eulerIntersectionNumber_update_inv k hX' ![a, b⁻¹] 1 b⁻¹
   have e₀ (c : LineBundleClass X) : Function.update ![a⁻¹, b⁻¹] 0 c = ![c, b⁻¹] := by
     ext i
     fin_cases i <;> simp

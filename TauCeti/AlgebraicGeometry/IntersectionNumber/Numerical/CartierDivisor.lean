@@ -23,7 +23,7 @@ Let `D = V(I)` be an effective Cartier divisor on a proper scheme `X` over a fie
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.twistedEulerChar_sub_mul_mk`:
   `χ(X, c) - χ(X, c(-D)) = χ(D, c|_D)` for every line-bundle class `c`.
-* `IsEffectiveCartier.numericalIntersection_option_eq_pullback`, in the same namespace: the
+* `IsEffectiveCartier.eulerIntersectionNumber_option_eq_pullback`, in the same namespace: the
   restriction formula for the intersection number with `𝒪_X(D)`.
 
 ## References
@@ -53,7 +53,10 @@ theorem twistedEulerChar_sub_mul_mk (hI : I.IsEffectiveCartier) (c : LineBundleC
         (LineBundleClass.pullback I.subschemeι c) := by
   have : I.sheaf.IsFinitePresentation :=
     hI.toInvertibleSheaf_obj ▸ InvertibleSheaf.isFinitePresentation_obj hI.toInvertibleSheaf
-  have : (𝟙_ X.Modules).IsFinitePresentation := inferInstance
+  -- The monoidal unit `𝟙_ X.Modules` is by definition the middle term `SheafOfModules.unit` of the
+  -- sequence of `D`.
+  have : (SheafOfModules.unit X.ringCatSheaf).IsFinitePresentation :=
+    inferInstanceAs (𝟙_ X.Modules).IsFinitePresentation
   have h := twistedEulerChar_eq_add k I.shortExact_toPushforwardSubscheme c
   dsimp only at h
   have h₁ : twistedEulerChar k I.sheaf c =
@@ -77,12 +80,12 @@ Cartier divisor of dimension at most `|ι|` on a proper scheme over a field. The
 intersection number of `𝒪_X(D)`, the inverse of the class of `I`, with a family `a` indexed by `ι`
 is the numerical intersection number of the restrictions of `a` to `D`. -/
 @[stacks 0BEU]
-theorem numericalIntersection_option_eq_pullback {ι : Type*} [Fintype ι]
+theorem eulerIntersectionNumber_option_eq_pullback {ι : Type*} [Fintype ι]
     (hI : I.IsEffectiveCartier)
     (hD : topologicalKrullDim I.subscheme ≤ Fintype.card ι) (a : ι → LineBundleClass X) :
-    LineBundleClass.numericalIntersection k
+    LineBundleClass.eulerIntersectionNumber k
         (fun o : Option ι ↦ o.elim (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ a) =
-      LineBundleClass.numericalIntersection k
+      LineBundleClass.eulerIntersectionNumber k
         fun i ↦ LineBundleClass.pullback I.subschemeι (a i) := by
   have : IsProper (I.subscheme ↘ Spec (.of k)) :=
     inferInstanceAs (IsProper (I.subschemeι ≫ X ↘ Spec (.of k)))
@@ -96,15 +99,16 @@ theorem numericalIntersection_option_eq_pullback {ι : Type*} [Fintype ι]
     simp only [χD, d]
     rw [← LineBundleClass.pullback_mul, ← hI.twistedEulerChar_sub_mul_mk k, mul_inv_cancel_left]
   -- One more variable `𝒪_X(D)` in the mixed difference vanishes on `D`.
-  have hzero := LineBundleClass.numericalIntersection_eq_zero_of_lt k (ι := Option ι)
+  have hzero := LineBundleClass.eulerIntersectionNumber_eq_zero_of_lt k (ι := Option ι)
     (hD.trans_lt (by rw [Fintype.card_option]; exact_mod_cast Nat.lt_succ_self _))
     fun o ↦ o.elim d fun i ↦ LineBundleClass.pullback I.subschemeι (a i)
-  simp only [LineBundleClass.numericalIntersection_def, numericalIntersection_eq_mixedDifference,
-    mixedDifference_option, mixedDifference_sub] at hzero ⊢
-  rw [← mixedDifference_sub, funext hχ, ← sub_eq_zero, ← hzero]
+  simp only [LineBundleClass.eulerIntersectionNumber_def,
+    eulerIntersectionNumber_eq_mixedDifference, mixedDifference_option,
+    mixedDifference_sub] at hzero ⊢
   have hmap := mixedDifference_map (LineBundleClass.pullbackHom I.subschemeι)
     (fun h ↦ χD (d * h)) a
   simp only [LineBundleClass.pullbackHom_apply] at hmap
-  rw [← hmap]
+  rw [← mixedDifference_sub, funext hχ, ← hmap]
+  exact sub_eq_zero.mp hzero
 
 end AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier

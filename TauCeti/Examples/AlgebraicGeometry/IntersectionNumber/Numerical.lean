@@ -26,14 +26,14 @@ variable (k : Type u) [Field k]
 
 /-- The numerical intersection number of `𝒪(n)` on `ℙ¹` is `n`, for every integer `n`. -/
 example (n : ℤ) :
-    numericalIntersection k (fun _ : Unit ↦ projectiveLine.twistingSheafClass k n) = n := by
-  rw [numericalIntersection_eq_eulerDegree k
+    eulerIntersectionNumber k (fun _ : Unit ↦ projectiveLine.twistingSheafClass k n) = n := by
+  rw [eulerIntersectionNumber_eq_eulerDegree k
     (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- Two line bundles on `ℙ¹` have numerical intersection number zero. -/
-example (a : Fin 2 → LineBundleClass (projectiveLine k)) : numericalIntersection k a = 0 :=
-  numericalIntersection_eq_zero_of_lt k (by
+example (a : Fin 2 → LineBundleClass (projectiveLine k)) : eulerIntersectionNumber k a = 0 :=
+  eulerIntersectionNumber_eq_zero_of_lt k (by
     rw [(projectiveLine.isCurveOver k).topologicalKrullDim_eq_one, Fintype.card_fin]
     exact_mod_cast Nat.one_lt_two) a
 
@@ -41,7 +41,7 @@ example (a : Fin 2 → LineBundleClass (projectiveLine k)) : numericalIntersecti
 rational point, it is `1`. -/
 example (K : Type u) [Field K] [Algebra k K] [FiniteDimensional k K]
     (a : Empty → LineBundleClass (Spec (.of K))) :
-    numericalIntersection k a = Module.finrank k K := by
-  rw [numericalIntersection_of_isEmpty]
+    eulerIntersectionNumber k a = Module.finrank k K := by
+  rw [eulerIntersectionNumber_of_isEmpty]
   exact (Scheme.Modules.lengthEulerChar_trivial_spec k (.of K)).trans (by
     rw [Module.length_eq_finrank, ENat.toNat_natCast])
