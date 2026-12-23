@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.RepresentationTheory.TriangularGroup
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -55,6 +56,8 @@ Klimyk–Vilenkin's survey (Chapter 4, §1.4 (14)–(17), p. 206) states the sam
 ## Main results
 
 * `TauCeti.triangularKernel_neg_eq_zero`: `K_{ε,-ε}(g) = 0` when `ε a ≥ 0`.
+* `TauCeti.triangularKernel_one`: the kernels of the identity vanish.
+* `TauCeti.triangularKernel_reflect`: replacing `(a, d)` by `(-a, -d)` exchanges the sign indices.
 * `TauCeti.triangularKernel_translationElement_eq_integral`: `K_{εη}(g_+(t))` as an integral of
   `x^{w - 1} |εx + t|^{-z}`.
 * `TauCeti.triangularKernel_one_one_translationElement`,
@@ -75,7 +78,8 @@ names of the lean-SFVK project (B. Braams, `lean-SFVK`, <https://github.com/bjbr
 `SFVK/AffineHeisenberg/Basic/Models.lean` (`triangularKernel`) and
 `SFVK/AffineHeisenberg/TriangularKernels.lean`; here the multiplier is written through
 `TauCeti.triangularCocycle`, and the values are derived from Mathlib's scaled Beta integral and
-Tau Ceti's shifted Beta integral and Gamma integral with a complex rate.
+Tau Ceti's shifted Beta integral and Gamma integral with a complex rate. The reflection
+`TauCeti.triangularKernel_reflect` is adapted from the same file `TriangularKernels.lean`.
 -/
 
 public section
@@ -116,6 +120,37 @@ theorem triangularKernel_neg_eq_zero (σ ω : ℂ) (ε : ℤˣ) (w z : ℂ) {g :
       simp only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one] at h hpos <;>
       nlinarith
   rw [triangularKernel_def, hS, Measure.restrict_empty, integral_zero_measure, zero_div]
+
+/-- The kernels of the identity vanish: `K_{εη}(w, z; 1) = 0`. For `η = -ε` the domain of
+integration is empty, and for `η = ε` the integrand is `x^{w - z - 1}`, which is integrable on
+`(0, ∞)` for no exponent, so the integral takes the junk value `0`. -/
+@[simp]
+theorem triangularKernel_one (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) :
+    triangularKernel σ ω ε η w z 1 = 0 := by
+  by_cases h : η = ε
+  · subst h
+    have hS : {x : ℝ | 0 < x ∧ 0 < η * (Real.exp (1 : TriangularGroup).τ * (η * x) +
+        (1 : TriangularGroup).a)} = Ioi 0 := by
+      ext x
+      rcases Int.units_eq_one_or η with rfl | rfl <;> simp
+    rw [triangularKernel_def, hS, setIntegral_congr_fun measurableSet_Ioi
+      (g := fun x : ℝ ↦ (x : ℂ) ^ (w - 1 + -z)), setIntegral_Ioi_zero_cpow, zero_div]
+    intro x (hx : 0 < x)
+    dsimp only
+    rw [cpow_add _ _ (ofReal_ne_zero.mpr hx.ne')]
+    rcases Int.units_eq_one_or η with rfl | rfl <;>
+      simp [triangularCocycle_def, abs_of_pos hx]
+  · rw [Int.units_ne_iff_eq_neg.mp h]
+    exact triangularKernel_neg_eq_zero σ ω ε w z (by simp)
+
+/-- **Reflection**: replacing `(a, d)` by `(-a, -d)` exchanges the sign indices,
+`K_{εη}(w, z; (-a, b, -d, τ)) = K_{-ε,-η}(w, z; (a, b, d, τ))`. -/
+theorem triangularKernel_reflect (σ ω : ℂ) (ε η : ℤˣ) (w z : ℂ) (g : TriangularGroup) :
+    triangularKernel σ ω ε η w z ⟨-g.a, g.b, -g.d, g.τ⟩ =
+      triangularKernel σ ω (-ε) (-η) w z g := by
+  have h (x : ℝ) : Real.exp g.τ * (ε * x) + -g.a = -(Real.exp g.τ * (-ε * x) + g.a) := by ring
+  simp only [triangularKernel_def, triangularCocycle_def, Units.val_neg, Int.cast_neg, h,
+    abs_neg, mul_neg, neg_mul, ofReal_neg]
 
 /-- On the translations `g_+(t)` the multiplier is `1` and `e^τ εx + a = εx + t`, so
 `K_{εη}(w, z; g_+(t)) = (2πi)⁻¹ ∫ x^{w - 1} |εx + t|^{-z} dx` over the `x > 0` with

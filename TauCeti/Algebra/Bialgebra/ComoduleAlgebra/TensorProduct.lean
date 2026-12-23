@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 
@@ -22,6 +23,10 @@ coefficients are combined, an algebra homomorphism.
 In particular the fixed vectors of the diagonal coaction form a subalgebra of `A ⊗[R] B`
 (`TauCeti.ComoduleAlgebra.coinvariants`): products and powers of invariant tensors are invariant.
 
+For comodules `V` and `W`, the diagonal coaction commutes with the scalar-extension multiplication
+`tmulBaseChange` from `(A ⊗ V) × (A ⊗ W)` to `A ⊗ (V ⊗ W)`. This gives the tensor comparison for
+the contracted product of `V ⊗ W`.
+
 ## Main declarations
 
 * `TauCeti.Comodule.tensorCombine_mul`: the map `(a ⊗ c) ⊗ (b ⊗ d) ↦ (a ⊗ b) ⊗ cd` is
@@ -30,6 +35,7 @@ In particular the fixed vectors of the diagonal coaction form a subalgebra of `A
 * `TauCeti.Comodule.isRightComoduleAlgebra_tensor`: the diagonal coaction on a tensor product of
   comodule algebras is unital and multiplicative.
 * `TauCeti.ComoduleAlgebra.tensor`: the tensor product of two comodule algebras.
+* `TauCeti.Comodule.coact_tmulBaseChange`: scalar-extension multiplication respects coactions.
 -/
 
 public section
@@ -109,5 +115,60 @@ noncomputable def tensor : ComoduleAlgebra R H (A ⊗[R] B) where
   coact_mul := Comodule.isRightComoduleAlgebra_tensor.coact_mul
 
 end ComoduleAlgebra
+
+open scoped TensorProduct
+
+section ScalarExtensionProduct
+
+variable {R H A V W : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H]
+  [CommSemiring A] [Algebra R A] [ComoduleAlgebra R H A]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+  [AddCommMonoid W] [Module R W] [Comodule R H W]
+
+open Comodule (coact tensorCombine)
+open TensorProduct.AlgebraTensorModule
+attribute [local instance] Comodule.tensor
+
+omit [ComoduleAlgebra R H A] [Comodule R H V] [Comodule R H W] in
+/-- Scalar-extension multiplication is compatible with the combination of coefficients.
+This uses that `H` is commutative. -/
+private theorem map_tmulBaseChange_tensorCombine (p q : A ⊗[R] H) (r : V ⊗[R] H) (s : W ⊗[R] H) :
+    TensorProduct.map (TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R))
+        LinearMap.id
+        (tensorCombine (tensorCombine (p ⊗ₜ[R] r) ⊗ₜ[R] tensorCombine (q ⊗ₜ[R] s))) =
+      tensorCombine ((p * q) ⊗ₜ[R] tensorCombine (r ⊗ₜ[R] s)) := by
+  induction p with
+  | add p p' hp hp' => simp only [TensorProduct.add_tmul, add_mul, map_add, hp, hp']
+  | tmul a h =>
+    induction q with
+    | add q q' hq hq' =>
+      simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, mul_add, map_add, hq, hq']
+    | tmul b h' =>
+      induction r with
+      | add r r' hr hr' =>
+        simp only [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, hr, hr']
+      | tmul v k =>
+        induction s with
+        | add s s' hs hs' => simp only [TensorProduct.tmul_add, map_add, hs, hs']
+        | tmul w k' =>
+          simp [tmulBaseChange_apply, distribBaseChange_symm_tmul, mul_mul_mul_comm]
+
+/-- Scalar-extension multiplication commutes with the diagonal coaction. -/
+theorem Comodule.coact_tmulBaseChange (x : A ⊗[R] V) (y : A ⊗[R] W) :
+    coact (R := R) (C := H) (tmulBaseChange R A V W x y) =
+      TensorProduct.map (TensorProduct.lift ((tmulBaseChange R A V W).restrictScalars₁₂ R R))
+        LinearMap.id
+        (tensorCombine (coact (R := R) (C := H) x ⊗ₜ[R] coact (R := R) (C := H) y)) := by
+  induction x with
+  | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, LinearMap.add_apply, hx, hx']
+  | tmul a v =>
+    induction y with
+    | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
+    | tmul b w =>
+      rw [tmulBaseChange_apply, distribBaseChange_symm_tmul]
+      simp only [Comodule.tensor_coact, Comodule.tensorCoact_tmul, map_tmulBaseChange_tensorCombine]
+      rw [ComoduleAlgebra.coact_mul]
+
+end ScalarExtensionProduct
 
 end TauCeti

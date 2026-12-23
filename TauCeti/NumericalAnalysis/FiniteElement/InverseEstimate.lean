@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Measure.Hausdorff
-public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
+public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp

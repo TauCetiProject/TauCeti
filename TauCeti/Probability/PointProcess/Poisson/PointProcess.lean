@@ -25,6 +25,8 @@ A Poisson point process is a Poisson random measure whose realizations are point
 
 * `TauCeti.Probability.IsPoissonPointProcess.measurable`: a Poisson point process is measurable
   into the point measures.
+* `TauCeti.Probability.IsPoissonPointProcess.isFiniteMeasureOnCompacts`: on an R₁ space whose
+  open sets are measurable, the intensity of a Poisson point process is finite on compact sets.
 * `TauCeti.Probability.IsPoissonPointProcess.ae_isSimple_iff`: for σ-finite intensity on a
   countably separated space, a Poisson point process is almost surely simple exactly when its
   intensity has no atoms.
@@ -69,5 +71,15 @@ theorem IsPoissonPointProcess.ae_isSimple_iff [MeasurableSpace.CountablySeparate
     (∀ᵐ ω ∂P, (N ω).IsSimple) ↔ ∀ x, Λ {x} = 0 := by
   simp only [PointMeasure.isSimple_def]
   exact IsPoissonRandomMeasure.ae_forall_singleton_le_one_iff h
+
+/-- **The intensity of a Poisson point process is finite on compact sets**: on an R₁ space whose
+open sets are measurable, a compact set of infinite intensity would carry infinitely many points
+almost surely, while every point measure is finite on compact sets. -/
+theorem IsPoissonPointProcess.isFiniteMeasureOnCompacts [R1Space S] [OpensMeasurableSpace S]
+    (h : IsPoissonPointProcess P N Λ) : IsFiniteMeasureOnCompacts Λ := by
+  refine ⟨fun K hK ↦ (measure_mono subset_closure).trans_lt (lt_top_iff_ne_top.2 fun htop ↦ ?_)⟩
+  have := IsPoissonRandomMeasure.isProbabilityMeasure h
+  obtain ⟨ω, hω⟩ := (IsPoissonRandomMeasure.ae_eq_top h isClosed_closure.measurableSet htop).exists
+  exact (hK.closure.measure_lt_top (μ := (N ω : Measure S))).ne hω
 
 end TauCeti.Probability

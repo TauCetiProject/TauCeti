@@ -119,6 +119,6 @@ theorem paleyWalshProcess_transform_bound_Lp_iff [Finite Ω] [MeasurableSpace Ω
       map_add, map_sum, apply_ite, map_neg]
   have htest := h (J x) (fun n e ↦ J (v n e))
   simp_rw [← map_smul, hmap] at htest
-  exact (eLpNorm_indicatorConstLp_comp_le_mul_iff hp hs hs0 hs_top _ _ C).mp htest
+  exact (eLpNorm_indicatorConstLp_comp_le_mul_iff hs hs0 hs_top _ _ C).mp htest
 
 end TauCeti

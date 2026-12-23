@@ -73,6 +73,15 @@ theorem continuous_conjugacyOrbitMap [ContinuousMul G] [ContinuousInv G]
   simp only [Function.comp_def, Quotient.mk', conjugacyOrbitMap_mk]
   fun_prop
 
+/-- A continuous family of conjugations acts continuously on each element of a normal subgroup. -/
+theorem continuous_conjNormal_comp {E X : Type*} [Group E] [TopologicalSpace E]
+    [IsTopologicalGroup E] [TopologicalSpace X] (K : Subgroup E) [K.Normal]
+    (f : X → E) (hf : Continuous f) (k : K) :
+    Continuous fun x ↦ (MulAut.conjNormal : E →* MulAut K) (f x) k := by
+  apply continuous_induced_rng.2
+  simpa only [Function.comp_def, MulAut.conjNormal_apply] using
+    (IsTopologicalGroup.continuous_conj' (k : E)).comp hf
+
 variable [SeparatelyContinuousMul G]
 
 /-- Conjugation by an element of the normalizer of `H` is continuous on `H`. -/
@@ -104,6 +113,15 @@ theorem coe_normalizerConj_apply (H : Subgroup G) (g : normalizer (H : Set G)) (
 theorem coe_normalizerConj_symm_apply (H : Subgroup G) (g : normalizer (H : Set G)) (h : H) :
     ((H.normalizerConj g).symm h : G) = g⁻¹ * h * g :=
   H.normalizerMonoidHom_apply_symm_apply_coe g h
+
+/-- The image in `G` of `U ≤ H` under conjugation by an element `g` of the normalizer of `H` is the
+conjugate `g U g⁻¹` of the image of `U`. -/
+theorem map_subtype_map_normalizerConj (H : Subgroup G) (g : normalizer (H : Set G))
+    (U : Subgroup H) :
+    (U.map (H.normalizerConj g).toMulEquiv.toMonoidHom).map H.subtype =
+      (U.map H.subtype).map (MulAut.conj (g : G)).toMonoidHom := by
+  rw [map_map, map_map]
+  exact congrArg U.map (MonoidHom.ext fun u ↦ H.coe_normalizerConj_apply g u)
 
 @[simp]
 theorem normalizerConj_one (H : Subgroup G) : H.normalizerConj 1 = ContinuousMulEquiv.refl H :=

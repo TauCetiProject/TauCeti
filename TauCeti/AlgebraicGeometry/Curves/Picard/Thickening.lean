@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.AffineCover
 public import TauCeti.AlgebraicGeometry.LineBundle.Thickening
+import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Lifting line bundles on a curve through nilpotent thickenings
@@ -51,6 +52,32 @@ theorem pullback_surjective_of_curve_baseChange {k : Type u} [Field k]
     (p.preimage_sup_eq_top hcover)
   rw [← Scheme.Hom.preimage_inf]
   exact hUV.preimage p
+
+/-- For a nilpotent thickening of affine test schemes over `k`, pullback on line-bundle classes
+along base change to `C` is surjective. This is the slice-category form of
+`pullback_surjective_of_curve_baseChange`. -/
+theorem pullback_surjective_over_of_curve {k : Type u} [Field k]
+    (C : Scheme.{u}) [C.Over (Spec (.of k))] [C.IsCurveOver k]
+    [∀ y : CodimensionOnePoint C, IsDiscreteValuationRing (C.presheaf.stalk (y : C))]
+    {T T' : Over (Spec (.of k))} [IsAffine T'.left]
+    (i : T ⟶ T') [IsClosedImmersion i.left] (h : IsNilpotent i.left.ker) :
+    Function.Surjective (pullback ((Over.pullback (C ↘ Spec (.of k))).map i).left) := by
+  let f := C ↘ Spec (CommRingCat.of k)
+  let e := pullbackSymmetry T'.hom f
+  have he : IsPullback e.hom (Limits.pullback.fst T'.hom f) (Limits.pullback.snd f T'.hom)
+      (𝟙 T'.left) :=
+    IsPullback.of_horiz_isIso ⟨by simp [e]⟩
+  have H : IsPullback (((Over.pullback f).map i).left ≫ e.hom) (Limits.pullback.fst T.hom f)
+      (Limits.pullback.snd f T'.hom) i.left := by
+    simpa only [Category.comp_id] using (Over.isPullback_pullback_map_left f i).paste_horiz he
+  intro a
+  have hLift : Function.Surjective (pullback
+      (Limits.pullback.fst (Limits.pullback.snd f T'.hom) i.left)) :=
+    pullback_surjective_of_curve_baseChange C T'.hom i.left h
+  obtain ⟨A, hA⟩ := hLift (pullback H.isoPullback.inv a)
+  refine ⟨pullback e.hom A, ?_⟩
+  rw [pullback_comp, ← H.isoPullback_hom_fst, ← pullback_comp, hA]
+  exact pullback_pullback_of_comp_eq_id H.isoPullback.hom_inv_id a
 
 /-- For a smooth proper connected curve `C` over `k` and a nilpotent thickening `T ⟶ T'`
 with `T'` affine over `k`, every line-bundle class on `C ×ₖ T` lifts to `C ×ₖ T'`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Extensions
@@ -41,6 +42,7 @@ cohomology and base change.
 * `LinearMap.homologyBaseChange_surjective`: it is surjective when `M₃ ⧸ range g` is flat.
 * `LinearMap.homologyBaseChange_injective`: it is injective when `range g` is flat.
 * `LinearMap.homologyBaseChange_bijective`: it is bijective when `M₃` and `M₃ ⧸ range g` are flat.
+* `LinearMap.homologyBaseChange_bijective_of_flat`: it is bijective when `S` is flat over `R`.
 * `LinearMap.quotientRangeToRange`, `LinearMap.exact_subtype_quotientRangeToRange`: the short
   exact sequence `0 → H → M₂ ⧸ range f → range g → 0` presenting homology.
 * `LinearMap.injective_baseChange_liftQ_iff`: the homology of the base-changed complex vanishes
@@ -240,5 +242,23 @@ theorem homologyBaseChange_bijective [Module.Flat R M₃] [Module.Flat R (M₃ �
     (hfg : g ∘ₗ f = 0) : Function.Bijective (homologyBaseChange S f g) := by
   have := (range g).flat_of_flat_quotient
   exact ⟨homologyBaseChange_injective S hfg, homologyBaseChange_surjective S hfg⟩
+
+/-- **Homology commutes with flat base change.** For a flat `R`-algebra `S`, the base change map
+`S ⊗[R] H(M₁ → M₂ → M₃) → H(S ⊗[R] M₁ → S ⊗[R] M₂ → S ⊗[R] M₃)` is bijective, whatever the
+modules. The maps need not compose to zero. -/
+theorem homologyBaseChange_bijective_of_flat [Module.Flat R S] :
+    Function.Bijective (homologyBaseChange S f g) := by
+  refine ⟨(homologyBaseChange_injective_iff S).2
+      (Module.Flat.lTensor_preserves_injective_linearMap _ (Submodule.injective_subtype _)), ?_⟩
+  -- Flat base change carries the cycles `ker g` onto the cycles of the base-changed maps.
+  rintro ⟨_, m, hm, rfl⟩
+  rw [ker_baseChange_of_flat] at hm
+  obtain ⟨t, rfl⟩ := hm
+  refine ⟨((range f).mkQ.submoduleMap (ker g)).baseChange S t, Subtype.ext ?_⟩
+  have key : ((ker (g.baseChange S)).map (range (f.baseChange S)).mkQ).subtype ∘ₗ
+      homologyBaseChange S f g ∘ₗ ((range f).mkQ.submoduleMap (ker g)).baseChange S =
+      (range (f.baseChange S)).mkQ ∘ₗ (ker g).subtype.baseChange S := by
+    ext; simp
+  exact DFunLike.congr_fun key t
 
 end LinearMap

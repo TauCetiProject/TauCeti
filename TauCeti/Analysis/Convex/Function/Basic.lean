@@ -39,7 +39,9 @@ most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
 (`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
+positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
+(`TauCeti.convexOn_max_sub_zero`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
@@ -220,5 +222,11 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
+
+/-- The positive part `x ↦ max (x - t) 0` of `x - t` is convex. -/
+theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    (t : 𝕜) : ConvexOn 𝕜 univ fun x : 𝕜 ↦ max (x - t) 0 :=
+  ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
+    (convexOn_const 0 convex_univ)
 
 end TauCeti

@@ -91,6 +91,18 @@ theorem glaubermanStep_apply_of_notMem (U T : Subgroup S) [(U.subgroupOf T).Norm
     {x : Γ} (hx : x ∉ FixedPoints.subgroup (U.subgroupOf T) Γ) : glaubermanStep U T μ x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
+/-- A step depends only on the restriction of the function to `C_Γ(T)`. -/
+theorem glaubermanStep_congr {U T : Subgroup S} [(U.subgroupOf T).Normal] {μ ν : Γ → k}
+    (h : Set.EqOn μ ν (FixedPoints.subgroup T Γ)) :
+    glaubermanStep U T μ = glaubermanStep U T ν := by
+  funext x
+  by_cases hx : x ∈ FixedPoints.subgroup (U.subgroupOf T) Γ
+  · rw [glaubermanStep_apply_coe U T μ ⟨x, hx⟩, glaubermanStep_apply_coe U T ν ⟨x, hx⟩]
+    congr 1
+    funext t
+    exact h (FixedPoints.mem_subgroup_quotient_iff.1 t.property)
+  · rw [glaubermanStep_apply_of_notMem U T μ hx, glaubermanStep_apply_of_notMem U T ν hx]
+
 /-- For `U ≤ T`, on `C_Γ(U)` the step is the inverse cyclic correspondent of the restriction
 of `μ`. -/
 theorem glaubermanStep_apply_of_mem_fixedPoints {U T : Subgroup S} [(U.subgroupOf T).Normal]

@@ -11,14 +11,18 @@ public import Mathlib.Topology.Separation.Basic
 public import Mathlib.SetTheory.Cardinal.Continuum
 
 /-!
-# Second countability and cardinality
+# Topological bases, second countability and cardinality
 
 A second-countable `T₀` space has at most continuum many points, since a point is determined by
 the basic open sets containing it. An open-cover criterion also establishes second countability
 of a preconnected space from second-countable pieces with countably many neighbours.
+Open neighbourhood bases at all points, such as the balls of a metric, together form a basis of the
+topology.
 
 ## Main results
 
+* `TauCeti.isTopologicalBasis_of_hasBasis_nhds`: the union of neighbourhood bases of open sets at
+  all points is a basis of the topology.
 * `Subtype.instSecondCountableTopology`: every subtype `Subtype p` of a second-countable space is
   second countable, covering `SetLike` carriers as well as `Set` subtypes.
 * `TauCeti.secondCountableTopology_of_isOpen_cover`: a preconnected space covered by open
@@ -52,6 +56,18 @@ open Set Function Cardinal TopologicalSpace
 open scoped Topology
 
 namespace TauCeti
+
+/-- If every point has a neighbourhood basis of open sets, then these sets together form a basis of
+the topology. For instance, the balls of positive radius of a pseudometric space do. -/
+theorem isTopologicalBasis_of_hasBasis_nhds {X : Type*} {ι : Sort*} [TopologicalSpace X]
+    {p : X → ι → Prop} {s : X → ι → Set X} (h : ∀ x, (𝓝 x).HasBasis (p x) (s x))
+    (ho : ∀ x i, p x i → IsOpen (s x i)) :
+    IsTopologicalBasis {U | ∃ x i, p x i ∧ U = s x i} := by
+  refine isTopologicalBasis_of_isOpen_of_nhds ?_ fun x U hx hU ↦ ?_
+  · rintro _ ⟨x, i, hi, rfl⟩
+    exact ho x i hi
+  · obtain ⟨i, hi, hiU⟩ := (h x).mem_iff.1 (hU.mem_nhds hx)
+    exact ⟨_, ⟨x, i, hi, rfl⟩, mem_of_mem_nhds ((h x).mem_of_mem hi), hiU⟩
 
 /-- For an asymmetric relation `r` on a second-countable space, there are only countably many
 points `x` such that `r y x` holds for all sufficiently close `y ≠ x`. -/

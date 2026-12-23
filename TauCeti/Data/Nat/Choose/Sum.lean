@@ -66,6 +66,8 @@ coefficient one, so it splits off as `fₙ`.
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Nat.sum_range_choose_right`: the hockey-stick identity over an initial segment,
+  `∑ j ∈ range n, j.choose k = n.choose (k + 1)`.
 * `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
   `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
@@ -150,6 +152,14 @@ theorem sum_range_add_one_eq_choose_two (n : ℕ) :
     ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
   rw [choose_two_right, ← sum_range_id, sum_range_succ']
   simp
+
+/-- **The hockey-stick identity over an initial segment**: `∑_{j < n} C(j, k) = C(n, k + 1)`.
+Mathlib's `Nat.sum_Icc_choose` sums over `k ≤ j ≤ n` instead. -/
+theorem sum_range_choose_right (n k : ℕ) :
+    ∑ j ∈ range n, j.choose k = n.choose (k + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, ih, choose_succ_succ', add_comm]
 
 /-- The partial sums of `(m - 2 * j) * C(m, j)` telescope: for `2 * N ≤ m + 2`,
 `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)`. -/
