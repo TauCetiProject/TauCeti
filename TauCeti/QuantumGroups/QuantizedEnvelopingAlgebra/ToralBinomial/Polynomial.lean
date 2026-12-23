@@ -283,10 +283,10 @@ theorem laurentEval_zpow_smul_toralBinomialPolynomial {A : Type*} [Ring A] [Alge
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [laurentEval_toralBinomialPolynomial_succ, laurentEval_toralBinomialPolynomial_succ, ih,
-      Units.smul_inv, ← zpow_neg, Units.val_smul, Units.val_smul, Units.smul_def, Units.smul_def,
-      Units.val_zpow_eq_zpow_val, Units.val_zpow_eq_zpow_val, smul_smul, smul_smul,
-      ← zpow_add₀ u.ne_zero, ← zpow_add₀ u.ne_zero, sub_add_eq_add_sub, ← sub_eq_add_neg, sub_sub]
+    rw [laurentEval_toralBinomialPolynomial_succ, laurentEval_toralBinomialPolynomial_succ, ih]
+    simp only [Units.smul_inv, ← zpow_neg, Units.val_smul, Units.smul_def,
+      Units.val_zpow_eq_zpow_val, smul_smul, ← zpow_add₀ u.ne_zero]
+    ring_nf
 
 variable {R : Type*} [CommRing R] [Algebra K R]
 

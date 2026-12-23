@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Toru
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
 
 import Mathlib.Data.Finsupp.WellFounded
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.Data.Finsupp.Choose
 import TauCeti.LinearAlgebra.Span.Basic
@@ -321,9 +322,6 @@ theorem ext_character [Module.Free ℤ Y] {x y : ToralAtOne K Y R}
 
 /-! ### The Vandermonde identity -/
 
-private theorem mul_one_pow_mul_one_pow_mul {M : Type*} [Monoid M] (a b : M) (m n : ℕ) :
-    a * 1 ^ m * 1 ^ n * b = a * b := by simp
-
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 include hR in
 /-- The Vandermonde identity, when `v = 1` in `R` and `v^s ≠ v^(-s)` in `K` for `1 ≤ s ≤ m`: the
@@ -337,7 +335,7 @@ theorem binomial_add {m : ℕ}
   refine sum_congr rfl fun p _ => ?_
   rw [map_smul, ← algebraMap_smul R (T _ : ℤ[T;T⁻¹]), algebraMap_T_eq_one hR, one_smul]
   simp only [map_mul, map_pow, ofToral_single, ← binomial_def]
-  exact mul_one_pow_mul_one_pow_mul (binomial K R y c p.1) (binomial K R z d p.2) p.2 p.1
+  ring
 
 end ToralAtOne
 
