@@ -338,6 +338,17 @@ theorem schwartzConvolution_toTemperedDistribution (f : Lp X p μ) (g : 𝓢(E, 
     TemperedDistribution.schwartzConvolution (f : 𝓢'(E, X)) g x = ∫ y, g (x - y) • f y ∂μ := by
   simp [TemperedDistribution.schwartzConvolution_apply]
 
+open scoped Convolution
+
+/-- For a measure invariant under translations and negation, Schwartz regularization of an
+`Lᵖ` function agrees pointwise with ordinary convolution by the Schwartz kernel. -/
+theorem schwartzConvolution_toTemperedDistribution_eq_convolution
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (f : Lp X p μ) (g : 𝓢(E, ℂ)) :
+    TemperedDistribution.schwartzConvolution (f : 𝓢'(E, X)) g =
+      (g : E → ℂ) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, μ] (f : E → X) := by
+  funext x
+  rw [schwartzConvolution_toTemperedDistribution, convolution_lsmul_swap]
+
 end MeasureTheory.Lp
 
 namespace TemperedDistribution
