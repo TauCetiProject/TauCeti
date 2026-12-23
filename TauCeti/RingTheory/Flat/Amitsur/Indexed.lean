@@ -112,6 +112,16 @@ def indexedDifferential (n : ℕ) :
     (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ S)
       j.succAbove).toLinearMap.rTensor M
 
+/-- The indexed differential acts on a cochain by the alternating sum of its insertions. -/
+theorem indexedDifferential_apply (n : ℕ) (x : (⨂[R] _ : Fin (n + 1), S) ⊗[R] M) :
+    indexedDifferential (R := R) S M n x =
+      ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
+        (PiTensorProduct.fiberwiseMul (R := R) (A := fun _ : Fin (n + 2) ↦ S)
+          j.succAbove).toLinearMap.rTensor M x := by
+  simp only [indexedDifferential, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun _ _ ↦ ?_
+  rfl
+
 /-- The indexed tensor equivalence identifies the two Amitsur differentials. -/
 theorem indexedTensorEquiv_differential (n : ℕ) (x : cochain (R := R) S M n) :
     indexedTensorEquiv (R := R) S M (n + 1) (differential (R := R) S M n x) =
