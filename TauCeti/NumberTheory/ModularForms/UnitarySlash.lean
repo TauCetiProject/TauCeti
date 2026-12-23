@@ -70,8 +70,8 @@ theorem unitarySlash_apply_of_det_pos (k : ℤ) {g : GL (Fin 2) ℝ} (hg : 0 < g
     congr 1
     push_cast
     ring
-  have hσ : σ g (f (g • z)) = f (g • z) := by simp only [σ, ite_eq_left hg]; rfl
-  rw [unitarySlash_def, Pi.smul_apply, smul_eq_mul, ModularForm.slash_apply, hσ, abs_of_pos hg, h]
+  rw [unitarySlash_def, Pi.smul_apply, smul_eq_mul, ModularForm.slash_apply_of_det_pos k hg,
+    abs_of_pos hg, h]
   push_cast
   ring
 
@@ -121,17 +121,13 @@ theorem unitarySlash_scalar (k : ℤ) {t : ℝˣ} (ht : 0 < (t : ℝ)) (f : ℍ 
     unitarySlash k (GeneralLinearGroup.scalar (Fin 2) t) f = f := by
   have hdet : (GeneralLinearGroup.scalar (Fin 2) t).det.val = (t : ℝ) ^ 2 := by simp
   funext z
-  have hz : GeneralLinearGroup.scalar (Fin 2) t • z = z := by
-    ext
-    rw [coe_smul_of_det_pos (by rw [hdet]; positivity)]
-    simp [num, denom]
   have hpow : ((t : ℝ) ^ 2) ^ ((k : ℝ) / 2) = (t : ℝ) ^ k := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul ht.le, ← Real.rpow_intCast]
     congr 1
     push_cast
     ring
-  have hden : denom (GeneralLinearGroup.scalar (Fin 2) t) z = (t : ℝ) := by simp [denom]
-  rw [unitarySlash_apply_of_det_pos k (by rw [hdet]; positivity), hz, hdet, hpow, hden,
+  rw [unitarySlash_apply_of_det_pos k (by rw [hdet]; positivity), glScalar_smul, hdet, hpow,
+    denom_scalar,
     Complex.ofReal_zpow, ← zpow_add₀ (Complex.ofReal_ne_zero.mpr ht.ne')]
   simp
 
@@ -140,8 +136,8 @@ of the unitary slash by `e^{ikθ}`. -/
 theorem unitarySlash_mul_rotation_apply_I (k : ℤ) (g : GL (Fin 2) ℝ) (θ : ℝ) (f : ℍ → ℂ) :
     unitarySlash k (g * mapGL ℝ (rotation θ)) f UpperHalfPlane.I =
       Complex.exp (k * θ * Complex.I) * unitarySlash k g f UpperHalfPlane.I := by
-  have hI : mapGL ℝ (rotation θ) • UpperHalfPlane.I = UpperHalfPlane.I := by
-    simpa [MulAction.compHom_smul_def] using TauCeti.UpperHalfPlane.rotation_smul_I θ
+  have hI : mapGL ℝ (rotation θ) • UpperHalfPlane.I = UpperHalfPlane.I :=
+    (mapGL_smul _ _).trans (TauCeti.UpperHalfPlane.rotation_smul_I θ)
   rw [unitarySlash_mul, unitarySlash_apply_of_det_pos k (by simp), hI, coe_I,
     TauCeti.UpperHalfPlane.denom_rotation_I, ← Complex.exp_intCast_mul]
   simp only [det_mapGL, Units.val_one, Real.one_rpow, Complex.ofReal_one, one_mul]
@@ -154,8 +150,8 @@ theorem unitarySlash_mul_rotation_apply_I (k : ℤ) (g : GL (Fin 2) ℝ) (θ : �
 theorem unitarySlash_toSL2R_apply_I (k : ℤ) (z : ℍ) (f : ℍ → ℂ) :
     unitarySlash k (mapGL ℝ z.toSL2R) f UpperHalfPlane.I =
       ((√z.im : ℝ) : ℂ) ^ k * f z := by
-  have hI : mapGL ℝ z.toSL2R • UpperHalfPlane.I = z := by
-    simpa [MulAction.compHom_smul_def] using toSL2R_smul_I z
+  have hI : mapGL ℝ z.toSL2R • UpperHalfPlane.I = z :=
+    (mapGL_smul _ _).trans (toSL2R_smul_I z)
   have hden : denom (mapGL ℝ z.toSL2R) UpperHalfPlane.I = ((√z.im : ℝ) : ℂ)⁻¹ := by
     simp [denom, mapGL_coe_matrix]
   rw [unitarySlash_apply_of_det_pos k (by simp), hI, hden, _root_.zpow_neg,

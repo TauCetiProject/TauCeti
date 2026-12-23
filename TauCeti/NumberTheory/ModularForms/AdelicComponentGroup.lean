@@ -155,6 +155,13 @@ theorem componentGroup_mul_mul {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ �
     group
   rw [hdet, hconj, Subgroup.mul_mem_cancel_right U hu, Subgroup.mul_mem_cancel_left U (inv_mem hu)]
 
+/-- The diagonal image in `GL₂(𝔸_f)` of a matrix of `SL₂(ℤ)` may be computed through `GL₂(ℚ)`. -/
+theorem map_mapGL_rat (γ : SL(2, ℤ)) :
+    GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (SpecialLinearGroup.mapGL ℚ γ) =
+      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL := by
+  ext i j
+  simp [SpecialLinearGroup.mapGL_coe_matrix]
+
 /-- An element of `SL₂(ℤ)` lies in `Γ_{g,U}` exactly when its diagonal image in `GL₂(𝔸_f)` lies
 in `gUg⁻¹`: its determinant `1` is automatically positive. -/
 theorem mapGL_mem_componentGroup_iff {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
@@ -162,13 +169,8 @@ theorem mapGL_mem_componentGroup_iff {U : Subgroup (GL (Fin 2) (FiniteAdeleRing 
     SpecialLinearGroup.mapGL ℚ γ ∈ componentGroup U g ↔
       GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL ∈
         U.map (MulAut.conj g).toMonoidHom := by
-  have himage : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
-      (SpecialLinearGroup.mapGL ℚ γ) =
-        GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL := by
-    ext i j
-    simp [SpecialLinearGroup.mapGL_coe_matrix]
   rw [componentGroup, Subgroup.mem_inf, mem_glpos, SpecialLinearGroup.det_mapGL, Units.val_one,
-    Subgroup.mem_comap, himage]
+    Subgroup.mem_comap, map_mapGL_rat]
   exact and_iff_right zero_lt_one
 
 /-- **`Γ(M) ⊆ Γ_{g,U}`.** If the principal level `K(M)` of `GL₂(𝔸_f)` lies in `gUg⁻¹`, then the

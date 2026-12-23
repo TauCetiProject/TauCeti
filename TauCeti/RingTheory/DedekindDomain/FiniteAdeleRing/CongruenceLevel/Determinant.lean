@@ -33,6 +33,7 @@ For `R = ℤ` these are the determinants of `K₀(N)`, `K₁(N)` and `K(N)` in `
 
 * `IsDedekindDomain.FiniteAdeleRing.map_det_level1`,
   `IsDedekindDomain.FiniteAdeleRing.map_det_level0`: `det K₁(N) = det K₀(N) = Ô^×`.
+* `IsDedekindDomain.FiniteAdeleRing.map_det_range_integralGL`: `det GL₂(Ô) = Ô^×`.
 * `IsDedekindDomain.FiniteAdeleRing.map_det_principalLevel`:
   `det K(N) = {x ∈ Ô^× : x ≡ 1 mod NÔ}`.
 * `IsDedekindDomain.FiniteAdeleRing.integralGL_diagGL_mem_level1`: for `u ∈ Ô^×`, `diag(u, 1)`
@@ -66,6 +67,12 @@ theorem map_det_level0 (N : Ideal R) :
     (level0 K N).map GeneralLinearGroup.det = integralUnits R K := by
   rw [level0_def, map_det_map_integralGL, GL2K0.map_det, ← MonoidHom.range_eq_map,
     range_units_map_val_eq_integralUnits]
+
+/-- **`det GL₂(Ô) = Ô^×`**: the determinants of the integral matrices are the everywhere-integral
+units. -/
+theorem map_det_range_integralGL :
+    (integralGL K (Fin 2) (R := R)).range.map GeneralLinearGroup.det = integralUnits R K := by
+  rw [← level0_top, map_det_level0]
 
 /-- **`det K(N) = {x ∈ Ô^× : x ≡ 1 mod NÔ}`**: the determinants of the principal level `K(N)` are
 the images in `𝔸_f^×` of the units of the integral adeles congruent to `1` modulo `NÔ`. -/

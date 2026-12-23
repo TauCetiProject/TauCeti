@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
@@ -37,8 +38,8 @@ theorem exists_toSL2R_mul_scalar_mul_rotation_eq {g : GL (Fin 2) ℝ} (hg : 0 < 
       mapGL ℝ (g • UpperHalfPlane.I).toSL2R * GeneralLinearGroup.scalar (Fin 2) t *
         mapGL ℝ (rotation θ) = g := by
   set s : GL (Fin 2) ℝ := mapGL ℝ (g • UpperHalfPlane.I).toSL2R with hs
-  have hsI : s • UpperHalfPlane.I = g • UpperHalfPlane.I := by
-    simpa [MulAction.compHom_smul_def] using toSL2R_smul_I (g • UpperHalfPlane.I)
+  have hsI : s • UpperHalfPlane.I = g • UpperHalfPlane.I :=
+    (mapGL_smul _ _).trans (toSL2R_smul_I _)
   have hdet : 0 < (s⁻¹ * g).det.val := by simpa [hs] using hg
   have hI : (s⁻¹ * g) • UpperHalfPlane.I = UpperHalfPlane.I := by
     rw [mul_smul, inv_smul_eq_iff, hsI]

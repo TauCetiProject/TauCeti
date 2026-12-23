@@ -7,9 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Discriminant
 public import TauCeti.NumberTheory.ModularForms.Adelization.Nebentypus
-import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup
 import TauCeti.NumberTheory.ModularForms.Parity
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
 /-!
@@ -21,7 +19,8 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determi
   lift by `-i`. So a nonzero lift is not `K₀(N)`-invariant.
 * A sum of two functions with nebentypus `χ₁` and `χ₂` has a `K₁(N)`-invariant lift, whether or not
   `χ₁ = χ₂`.
-* For the trivial character and odd weight, only the zero function has an adelic lift.
+* For the level `K₀(N)`, the trivial character and odd weight, only the zero function has an adelic
+  lift.
 -/
 
 public section
@@ -32,31 +31,18 @@ open scoped MatrixGroups ModularForm UpperHalfPlane
 
 namespace TauCeti.Examples.Adelization
 
-private theorem isOpen_integralGL : IsOpen ((integralGL ℚ (Fin 2) (R := ℤ)).range :
-    Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-  rw [← level0_top]
-  exact isOpen_level0 ℚ top_ne_bot
-
-private theorem integralUnits_le_map_det : integralUnits ℤ ℚ ≤
-    (integralGL ℚ (Fin 2) (R := ℤ)).range.map GeneralLinearGroup.det := by
-  rw [← level0_top, map_det_level0]
-
 /-- `Δ` has exactly one adelic lift for the level `GL₂(Ô)` and the trivial character. -/
 theorem existsUnique_isAdelicLift_discriminant :
     ∃! φ, IsAdelicLift (integralGL ℚ (Fin 2) (R := ℤ)).range 1 12 CuspForm.discriminant φ := by
-  suffices h : (CuspForm.discriminant : ℍ → ℂ) ∈
-      levelFunctions (integralGL ℚ (Fin 2) (R := ℤ)).range 1 12 from
-    ⟨_, adelize_isAdelicLift h, fun _ hφ ↦
-      hφ.eq_adelize isOpen_integralGL integralUnits_le_map_det⟩
-  rw [mem_levelFunctions_iff]
-  intro γ hγ h
-  have hdet := AdelicExamples.GL2.det_eq_one_of_mem_componentGroup (g := 1)
-    (level0_top (R := ℤ) ℚ ▸ isCompact_level0 ℚ ⊤)
-    (AdelicExamples.GL2.mem_componentGroup_iff.mpr ⟨hγ, by simpa using h⟩)
-  obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_eq_one (R := ℤ) hdet fun i j ↦
-    (mem_range_integralGL_iff.mp h).1 i j
-  rw [map_mapGL, unitarySlash_eq_slash (by simp)]
-  exact (CuspForm.discriminant.slash_action_eq' _ ⟨δ, rfl⟩).trans (by simp)
+  have h : (CuspForm.discriminant : ℍ → ℂ) ∈
+      levelFunctions (integralGL ℚ (Fin 2) (R := ℤ)).range 1 12 := by
+    have h1 : level1 ℚ (Ideal.span {((1 : ℕ) : ℤ)}) = (integralGL ℚ (Fin 2) (R := ℤ)).range := by
+      rw [Nat.cast_one, Ideal.span_singleton_one, level1_top]
+    rw [← h1, mem_levelFunctions_level1_iff]
+    exact fun δ _ ↦ CuspForm.discriminant.slash_action_eq' _ ⟨δ, rfl⟩
+  exact ⟨_, adelize_isAdelicLift h, fun _ hφ ↦
+    hφ.eq_adelize (isOpenEmbedding_integralGL ℚ (Fin 2)).isOpen_range
+      (map_det_range_integralGL ℚ).ge⟩
 
 /-- An adelic lift of `Δ` of level `GL₂(Ô)` is right invariant under `GL₂(Ô)`. -/
 theorem discriminant_mul_ofFinite {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
@@ -88,7 +74,7 @@ by `-i`. -/
 theorem mul_ofFinite_of_char_eq_I {N : ℕ} [NeZero N] {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ} {f : ℍ → ℂ}
     {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f φ)
-    {u : level0 ℚ (Ideal.span {(N : ℤ)})} (hu : (χ (AdelicGL2.lowerRight N u) : ℂ) = Complex.I)
+    {u : level0 ℚ (Ideal.span {(N : ℤ)})} (hu : (χ (lowerRight N u) : ℂ) = Complex.I)
     (x : GL (Fin 2) (AdeleRing ℤ ℚ)) : φ (x * ofFinite u) = -Complex.I * φ x := by
   rw [h.mul_ofFinite, levelCharacter_apply, Units.val_inv_eq_inv_val, hu, Complex.inv_I]
 
@@ -104,7 +90,8 @@ theorem exists_isAdelicLift_add {N : ℕ} [NeZero N] {k : ℤ} {χ₁ χ₂ : (Z
     (mem_levelFunctions_level1_iff.mpr fun _ hδ ↦
       slash_mapGL_eq_self_of_mem_functionCharSpace_of_mem_Gamma1 h₂ hδ)
 
-/-- For the trivial character and odd weight, a function with an adelic lift is zero. -/
+/-- For the level `K₀(N)`, the trivial character and odd weight, a function with an adelic lift is
+zero. -/
 theorem eq_zero_of_isAdelicLift_of_odd {N : ℕ} [NeZero N] {k : ℤ} (hk : Odd k) {f : ℍ → ℂ}
     {φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
     (h : IsAdelicLift (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N 1) k f φ) : f = 0 := by

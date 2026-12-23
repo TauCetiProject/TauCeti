@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Adelization.Group
 public import TauCeti.NumberTheory.ModularForms.UnitarySlash
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Adelization of functions on the upper half-plane
@@ -81,8 +82,8 @@ def levelFunctions : Submodule ℂ (ℍ → ℂ) where
     rw [unitarySlash_add, h₁ γ hγ h, h₂ γ hγ h, smul_add]
   smul_mem' := by
     intro c f hf γ hγ h
-    rw [unitarySlash_smul k (by rw [det_map_algebraMap_real]; exact_mod_cast hγ), hf γ hγ h,
-      smul_comm]
+    rw [unitarySlash_smul k (by rw [GeneralLinearGroup.val_det_map, eq_ratCast]; exact_mod_cast hγ),
+      hf γ hγ h, smul_comm]
 
 variable {J η k} {f f' : ℍ → ℂ} {φ φ' : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ}
 
@@ -152,6 +153,15 @@ protected theorem smul (c : ℂ) (h : IsAdelicLift J η k f φ) :
   apply_ofReal g hg := by
     simp only [Pi.smul_apply, h.apply_ofReal g hg, smul_eq_mul, mul_left_comm]
 
+/-- **Passing to a smaller level**: an adelic lift for the level `J` and the character `η` is an
+adelic lift for every subgroup `J'` of `J` and the restriction of `η` to `J'`. -/
+theorem mono {J' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (hJ : J' ≤ J)
+    (h : IsAdelicLift J η k f φ) :
+    IsAdelicLift J' (η.comp (Subgroup.inclusion hJ)) k f φ where
+  ofRat_mul := h.ofRat_mul
+  mul_ofFinite x u := h.mul_ofFinite x (Subgroup.inclusion hJ u)
+  apply_ofReal := h.apply_ofReal
+
 /-- **A function with an adelic lift has level `J` and character `η`.** The covariance under `Γ_J`
 follows from the invariance of the lift under `GL₂(ℚ)` and its covariance under `J`. -/
 theorem mem_levelFunctions (h : IsAdelicLift J η k f φ) : f ∈ levelFunctions J η k := by
@@ -160,7 +170,8 @@ theorem mem_levelFunctions (h : IsAdelicLift J η k f φ) : f ∈ levelFunctions
   set M := GeneralLinearGroup.map (algebraMap ℚ ℝ) γ with hM
   set s : GL (Fin 2) ℝ := mapGL ℝ z.toSL2R with hs
   have hMs : 0 < (M * s).det.val := by
-    simpa only [map_mul, hs, det_mapGL, mul_one, hM, det_map_algebraMap_real, Rat.cast_pos] using hγ
+    simpa only [map_mul, hs, det_mapGL, mul_one, hM, GeneralLinearGroup.val_det_map, eq_ratCast,
+      Rat.cast_pos] using hγ
   -- In `GL₂(𝔸)`, the real matrix `γ s` is `γ · s · γ_f⁻¹`.
   have key : ofReal (M * s) = ofRat γ * ofReal s * ofFinite ((⟨_, hγJ⟩ : J)⁻¹ : J) :=
     glEquiv.injective (by simp [hM])
@@ -184,7 +195,7 @@ theorem adelize_wellDefined (hf : f ∈ levelFunctions J η k) {γ γ' : GL (Fin
   set δ := γ'⁻¹ * γ
   -- The rational matrix `δ` lies in `Γ_J`.
   have hδ : 0 < δ.det.val := by
-    rw [hreal, map_mul, Units.val_mul, det_map_algebraMap_real] at hg'
+    rw [hreal, map_mul, Units.val_mul, GeneralLinearGroup.val_det_map, eq_ratCast] at hg'
     exact_mod_cast pos_of_mul_pos_left hg' hg.le
   have hδJ : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) δ ∈ J := by
     rw [← mul_inv_eq_iff_eq_mul] at hfin

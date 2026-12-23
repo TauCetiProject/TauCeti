@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -29,6 +30,8 @@ have determinant `1`, so those with integral entries are the elements of `SL₂(
 
 * `TauCeti.AdelicExamples.GL2.relIndex_range_mapGL_componentGroup_ne_zero`: `Γ_{g,U} ∩ SL₂(ℤ)` has
   finite index in `Γ_{g,U}`.
+* `TauCeti.AdelicExamples.GL2.mem_range_mapGL_of_det_pos`: a rational matrix of positive determinant
+  whose diagonal image lies in `GL₂(Ô)` comes from `SL₂(ℤ)`.
 
 ## References
 
@@ -76,6 +79,17 @@ theorem relIndex_range_mapGL_componentGroup_ne_zero
   rintro γ ⟨hint, hγ⟩
   refine mem_range_mapGL_of_det_eq_one (det_eq_one_of_mem_componentGroup hU hγ) fun i j ↦ ?_
   simpa [φ] using (mem_range_integralGL_iff.mp (Subgroup.mem_comap.mp hint)).1 i j
+
+/-- **`GL₂(ℚ)^+ ∩ GL₂(Ô) = SL₂(ℤ)`**: a rational matrix of positive determinant whose diagonal image
+in `GL₂(𝔸_f)` lies in `GL₂(Ô)` comes from `SL₂(ℤ)`. -/
+theorem mem_range_mapGL_of_det_pos {γ : GL (Fin 2) ℚ} (hγ : 0 < γ.det.val)
+    (h : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈
+      (integralGL ℚ (Fin 2) (R := ℤ)).range) :
+    γ ∈ (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ).range := by
+  have hU := isCompact_level0 (R := ℤ) ℚ ⊤
+  rw [level0_top] at hU
+  exact mem_range_mapGL_of_det_eq_one (det_eq_one_of_mem_componentGroup (g := 1) hU
+    (mem_componentGroup_iff.mpr ⟨hγ, by simpa using h⟩)) (mem_range_integralGL_iff.mp h).1
 
 end AdelicExamples.GL2
 
