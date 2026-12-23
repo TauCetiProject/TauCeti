@@ -25,56 +25,62 @@ open scoped Nat
 
 namespace TauCeti.PerfectMatching
 
-variable {α : Type*} [DecidableEq α] {s : Finset α}
+variable {α : Type*} {p : α → Prop} [DecidablePred p]
 
 /-- Completing the prescribed pairs of `P` amounts to choosing a perfect matching
 on the remaining points. The inverse joins the two matchings. -/
-noncomputable def extendingEquiv (P : PerfectMatching s) :
-    {D : PerfectMatching α // ∀ x : s, D.val x = P.val x} ≃
-      PerfectMatching {x : α // x ∉ s} := by
-  let e := Equiv.sumCompl (· ∈ s)
-  have left (Q) (x : s) : (congr e (P.sumCongr Q)).val x = P.val x := by simp [e]
+noncomputable def extendingEquiv (P : PerfectMatching {x // p x}) :
+    {D : PerfectMatching α // ∀ x : {x // p x}, D.val x = P.val x} ≃
+      PerfectMatching {x : α // ¬ p x} := by
+  let e := Equiv.sumCompl p
+  have left (Q) (x : {x // p x}) : (congr e (P.sumCongr Q)).val x = P.val x := by simp [e]
   refine (Equiv.ofBijective (fun Q ↦ ⟨congr e (P.sumCongr Q), left Q⟩) ?_).symm
   constructor
   · intro Q R h
     have he := (congr e).injective (congrArg Subtype.val h)
-    have hp : (P.val, Q.val) = (P.val, R.val) :=
-      Equiv.Perm.sumCongrHom_injective (by
-        simpa only [sumCongr_val, Equiv.Perm.sumCongrHom_apply] using congrArg Subtype.val he)
-    exact Subtype.ext (congrArg Prod.snd hp)
+    exact (sumCongr_inj.mp he).2
   · rintro ⟨D, hD⟩
-    have h (x : s) : (congr e.symm D).val (.inl x) = .inl (P.val x) := by
+    have h (x : {x // p x}) : (congr e.symm D).val (.inl x) = .inl (P.val x) := by
       simp [e, hD]
     obtain ⟨Q, hQ⟩ := exists_val_eq_sumCongr _ h
     refine ⟨Q, Subtype.ext ?_⟩
     rw [← Equiv.eq_symm_apply, congr_symm]
     exact Subtype.ext (by rw [sumCongr_val, hQ])
 
+/-- The inverse transports the sum of the prescribed and remaining matchings. -/
+theorem extendingEquiv_symm_apply_val (P : PerfectMatching {x // p x})
+    (Q : PerfectMatching {x // ¬ p x}) :
+    ((extendingEquiv P).symm Q).val = congr (Equiv.sumCompl p) (P.sumCongr Q) := by
+  unfold extendingEquiv
+  rw [Equiv.symm_symm_apply]
+  -- The forward map of `ofBijective` returns the transported sum with its extension proof.
+  rfl
+
 /-- On prescribed points the completed matching agrees with `P`. -/
 @[simp]
-theorem extendingEquiv_symm_apply_val_of_mem (P : PerfectMatching s)
-    (Q : PerfectMatching {x : α // x ∉ s}) (x : s) :
+theorem extendingEquiv_symm_apply_val_of_pos (P : PerfectMatching {x // p x})
+    (Q : PerfectMatching {x : α // ¬ p x}) (x : {x // p x}) :
     ((extendingEquiv P).symm Q).val.val x = P.val x :=
   ((extendingEquiv P).symm Q).property x
 
 /-- On remaining points the completed matching agrees with `Q`. -/
 @[simp]
-theorem extendingEquiv_symm_apply_val_of_notMem (P : PerfectMatching s)
-    (Q : PerfectMatching {x : α // x ∉ s}) (x : {x : α // x ∉ s}) :
+theorem extendingEquiv_symm_apply_val_of_neg (P : PerfectMatching {x // p x})
+    (Q : PerfectMatching {x : α // ¬ p x}) (x : {x : α // ¬ p x}) :
     ((extendingEquiv P).symm Q).val.val x = Q.val x := by
-  change (congr (Equiv.sumCompl (· ∈ s)) (P.sumCongr Q)).val x = _
+  rw [extendingEquiv_symm_apply_val]
   simp
 
 /-- Restricting a completion preserves the partners of the remaining points. -/
 @[simp]
-theorem extendingEquiv_apply_val (P : PerfectMatching s)
-    (D : {D : PerfectMatching α // ∀ x : s, D.val x = P.val x})
-    (x : {x : α // x ∉ s}) :
+theorem extendingEquiv_apply_val (P : PerfectMatching {x // p x})
+    (D : {D : PerfectMatching α // ∀ x : {x // p x}, D.val x = P.val x})
+    (x : {x : α // ¬ p x}) :
     ((extendingEquiv P D).val x : α) = D.val.val x := by
   simpa only [Equiv.symm_apply_apply] using
-    (extendingEquiv_symm_apply_val_of_notMem P (extendingEquiv P D) x).symm
+    (extendingEquiv_symm_apply_val_of_neg P (extendingEquiv P D) x).symm
 
-variable [Fintype α]
+variable [DecidableEq α] {s : Finset α} [Fintype α]
 
 /-- Matchings containing the prescribed pairs are equinumerous with matchings
 on the remaining points, even when both sets of matchings are empty. -/
@@ -82,7 +88,7 @@ theorem card_filter_extending (P : PerfectMatching s) :
     #{D : PerfectMatching α | ∀ x : s, D.val x = P.val x} =
       Fintype.card (PerfectMatching {x : α // x ∉ s}) := by
   rw [← Fintype.card_subtype]
-  exact Fintype.card_congr (extendingEquiv P)
+  exact Fintype.card_congr (extendingEquiv (p := (· ∈ s)) P)
 
 /-- Multiplying the completion count by the successive numbers of possible partners
 recovers the size of the full sample space. -/
