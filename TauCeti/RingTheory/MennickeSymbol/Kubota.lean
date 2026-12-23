@@ -7,9 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.OrientedRel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Transvection
 public import TauCeti.RingTheory.MennickeSymbol.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Transvection
 import TauCeti.RingTheory.StableRange.Commutative
 
 /-!
@@ -73,7 +73,8 @@ passing to a deeper principal level; here the level is kept, and row operations 
 * `Ideal.IsMennickeSymbol.coe_range_kubotaGL`, `Ideal.IsMennickeSymbol.coe_range_kubotaSL`: the
   image of `κ` is the set of values of the symbol, the same on `GL₂(A, I)` and on `SL₂(A, I)`.
 * `Ideal.MennickeGroup.kubotaSL_surjective`: `SL₂(A, I)` maps onto the universal Mennicke group.
-* `Ideal.IsMennickeSymbol.range_kubotaSL_comp_inclusion`: the image does not change on passing to a
+* `Ideal.IsMennickeSymbol.range_kubotaSL_comp_inclusion`,
+  `Ideal.IsMennickeSymbol.range_kubotaGL_comp_inclusion`: the image does not change on passing to a
   deeper nonzero level.
 * `Ideal.IsMennickeSymbol.eq_one_of_ker_map_le_map_ker_kubotaSL`: a symbol whose homomorphism
   kills a principal congruence subgroup of nonzero level is trivial.
@@ -416,6 +417,15 @@ theorem kubotaGL_eq_one_of_coe_eq_transvectionUnit {i j : Fin 2} (hij : i ≠ j)
   rw [← one_mul g, kubotaGL_apply, hs.map_ofGL_mul_transvectionUnit 1 g hij hg, ofGL_one,
     hs.map_one]
 
+/-- Kubota's homomorphism on `SL₂(A, I)` kills the elementary matrices `eᵢⱼ(t)` with `t ∈ I`. -/
+@[simp]
+theorem kubotaSL_transvectionKer {i j : Fin 2} (hij : i ≠ j) {t : A} (ht : t ∈ I) :
+    hs.kubotaSL (SpecialLinearGroup.transvectionKer hij ht) = 1 := by
+  rw [← kubotaGL_comp_kerMapToGL, MonoidHom.comp_apply]
+  exact hs.kubotaGL_eq_one_of_coe_eq_transvectionUnit hij _ (by
+    rw [SpecialLinearGroup.coe_kerMapToGL, SpecialLinearGroup.coe_transvectionKer,
+      toGL_transvection_eq_transvectionUnit])
+
 /-- Kubota's homomorphism is invariant under conjugation by the elementary matrices of `GL₂(A)`. -/
 theorem kubotaGL_conj_of_mem_elementarySubgroup {e : GL (Fin 2) A}
     (he : e ∈ elementarySubgroup (Fin 2) A)
@@ -529,6 +539,16 @@ theorem range_kubotaSL_comp_inclusion {J : Ideal A} (hJI : J ≤ I) (hJ : J ≠ 
   ext p
   rw [MonoidHom.comp_apply, MennickeGroup.lift_of, MennickeGroup.ofLE_of, MennickeGroup.lift_of]
   exact congrArg s (by ext <;> simp)
+
+/-- The image of Kubota's homomorphism on `GL₂(A, I)` does not depend on the level: its restriction
+to the principal congruence subgroup of a nonzero level `J ≤ I` has the same image. -/
+theorem range_kubotaGL_comp_inclusion {J : Ideal A} (hJI : J ≤ I) (hJ : J ≠ ⊥) :
+    (hs.kubotaGL.comp
+      (Subgroup.inclusion (GeneralLinearGroup.ker_map_quotientMk_mono hJI))).range =
+      hs.kubotaGL.range := by
+  rw [hs.kubotaGL_comp_inclusion hJI, ← range_kubotaSL_eq_range_kubotaGL,
+    ← hs.kubotaSL_comp_inclusion hJI, hs.range_kubotaSL_comp_inclusion hJI hJ,
+    range_kubotaSL_eq_range_kubotaGL]
 
 /-- **A nontrivial symbol has a noncongruence kernel** (Bass–Milnor–Serre, Theorem 6.1): if the
 kernel of Kubota's homomorphism on `SL₂(A, I)` contains the principal congruence subgroup of some
