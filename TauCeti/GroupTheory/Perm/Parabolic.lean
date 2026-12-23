@@ -13,6 +13,7 @@ public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.GroupTheory.Perm.SumCongr
 import Mathlib.Order.Fin.Basic
 import TauCeti.Data.Fin.PrefixCount.CutPairs
+import TauCeti.Data.Fin.Shuffle
 
 /-!
 # Standard parabolic subgroups of `S_n`: two blocks and the level sets of a monotone function
@@ -304,18 +305,6 @@ noncomputable def minimalCosetRepProdFinSumPermEquiv (k l : ℕ) :
       (MulEquiv.subgroupCongr
         (permCoxeterSystem_parabolic_blockParabolicSet k l).symm)).toEquiv).trans
     ((permCoxeterSystem (k + l)).minimalCosetRepProdParabolicEquiv (blockParabolicSet k l))
-
-/-- The number of minimal left coset representatives of `S_k × S_l` in `S_(k+l)`,
-equivalently the number of `(k, l)`-shuffles, is the binomial coefficient `(k + l).choose k`. -/
-theorem card_isMinimalCosetRep_blockParabolicSet (k l : ℕ) :
-    Nat.card {u // (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u} =
-      (k + l).choose k := by
-  have h := Nat.card_congr (minimalCosetRepProdFinSumPermEquiv k l)
-  simp only [Nat.card_prod, Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_perm,
-    Fintype.card_fin] at h
-  apply Nat.eq_of_mul_eq_mul_right (Nat.mul_pos k.factorial_pos l.factorial_pos)
-  rw [h, ← Nat.mul_assoc]
-  simpa using (Nat.choose_mul_factorial_mul_factorial (Nat.le_add_right k l)).symm
 
 /-- `TauCeti.minimalCosetRepProdFinSumPermEquiv` multiplies the shuffle by the block sum. -/
 @[simp]
@@ -747,6 +736,18 @@ theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
   · omega
   · omega
   · exact h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)
+
+/-- The number of minimal left coset representatives of `S_k × S_l` in `S_(k+l)`,
+equivalently the number of `(k, l)`-shuffles, is the binomial coefficient `(k + l).choose k`. -/
+theorem card_isMinimalCosetRep_blockParabolicSet (k l : ℕ) :
+    Nat.card {u // (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u} =
+      (k + l).choose k := by
+  let e := Equiv.subtypeEquiv (finSumFinEquiv.symm.equivCongr (Equiv.refl _))
+    (p := fun u ↦ (permCoxeterSystem (k + l)).IsMinimalCosetRep (blockParabolicSet k l) u)
+    (q := fun u ↦ u ∈ finShuffles k l) (fun u ↦ by
+      simpa [mem_finShuffles, Function.comp_def] using
+        (isMinimalCosetRep_blockParabolicSet_iff (d := u)))
+  rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe, card_finShuffles]
 
 /-- **The `(n, 1)`-shuffles.** A minimal coset representative of `S_n × S_1` in `S_(n+1)` either is
 the rotation `finRotate (n + 1)`, which moves the last letter to the front, or fixes the first

@@ -413,6 +413,16 @@ noncomputable def mapEquiv (g : N ≃ₗ[A] N') : he.Induction φ N ≃ₗ[B] he
 theorem mapEquiv_toLinearMap (g : N ≃ₗ[A] N') :
     (mapEquiv g).toLinearMap = map he φ g.toLinearMap := (rfl)
 
+@[simp]
+theorem mapEquiv_tmul (g : N ≃ₗ[A] N') (b : B) (n : N) :
+    mapEquiv g (tmul he φ b n) = tmul he φ b (g n) :=
+  map_tmul g.toLinearMap b n
+
+@[simp]
+theorem mapEquiv_symm (g : N ≃ₗ[A] N') :
+    (mapEquiv (he := he) (φ := φ) g).symm = mapEquiv g.symm := by
+  rfl
+
 end Map
 
 section MapCorner
