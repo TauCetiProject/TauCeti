@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Filtration
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Martingale.Difference.Hilbert
@@ -128,13 +129,10 @@ theorem tendstoInMeasure_inv_sqrt_smul_sum_range_toEuclideanLin {n : Type*} [Fin
   have hsq : Tendsto (fun t : ℕ ↦ (t : ℝ)⁻¹ * ∑ i ∈ range t, ‖M t i‖ ^ 2) atTop (𝓝 0) :=
     tendsto_cesaro_sq_of_tendsto_cesaro_abs (a := fun t i ↦ ‖M t i‖)
       (fun t i hi ↦ (abs_norm _).trans_le (hC t i hi)) (by simpa only [abs_norm] using hcesaro)
-  have happly (A : Matrix n n ℝ) (x : EuclideanSpace ℝ n) :
-      Matrix.toEuclideanCLM (n := n) (𝕜 := ℝ) A x = Matrix.toEuclideanLin A x :=
-    LinearMap.congr_fun (Matrix.coe_toEuclideanCLM_eq_toEuclideanLin A) x
   have h := tendstoInMeasure_inv_sqrt_smul_sum_range_apply hξ hξ₂ hc hbdd
     (L := fun t i ↦ Matrix.toEuclideanCLM (n := n) (𝕜 := ℝ) (M t i))
     (by simpa only [Matrix.l2_opNorm_toEuclideanCLM] using hsq)
-  simp only [happly] at h
+  simp only [Matrix.toEuclideanCLM_apply] at h
   exact h
 
 end TauCeti
