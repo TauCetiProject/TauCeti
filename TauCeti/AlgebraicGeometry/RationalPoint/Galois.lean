@@ -8,8 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import TauCeti.FieldTheory.KrullTopology
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Galois action on field-valued points
@@ -83,6 +83,15 @@ theorem pointGaloisAction_smul_left (σ : L ≃ₐ[K] L)
     ((algSpec (.of K)).map (CommAlgCat.ofHom σ.toAlgHom).op) x).trans ?_
   rw [TauCeti.algSpec_map_left_ofAlgHom, AlgEquiv.toAlgHom_toRingHom]
   rfl
+
+/-- The Galois action precomposes a point with the morphism `Spec σ` of schemes over `Spec K`,
+`TauCeti.AlgebraicGeometry.specOverMap σ`. -/
+theorem pointGaloisAction_smul_eq_specOverMap_comp (σ : L ≃ₐ[K] L)
+    (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
+    σ • x = TauCeti.AlgebraicGeometry.specOverMap σ.toAlgHom ≫ x :=
+  Over.OverMorphism.ext (by
+    rw [pointGaloisAction_smul_left, Over.comp_left, TauCeti.AlgebraicGeometry.specOverMap_left,
+      AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom])
 
 /-- The Galois action commutes with postcomposition by a morphism of schemes over `K`. -/
 @[simp]

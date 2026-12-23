@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricLift
 import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
@@ -41,14 +42,9 @@ the finite étale torsion scheme at the image of `x`. -/
 theorem natCard_ker_zpowGroupHom_of_isSepClosed (A : CommGrp (Over S)) (n : ℤ)
     [IsFinite (torsion A n).X.hom] [Etale (torsion A n).X.hom] (x : Spec (.of Ω) ⟶ S) :
     Nat.card ((zpowGroupHom n : (Over.mk x ⟶ A.X) →* (Over.mk x ⟶ A.X)).ker) =
-      (torsion A n).X.hom.finrank (x default) := by
-  let T := FiniteEtaleScheme.ofHom (torsion A n).X.hom
-  let e := torsionPointsMulEquiv A n (Over.mk x)
-  let i := ((FiniteEtaleScheme.fiberCompInclIso x).app T).toEquiv
-  calc
-    _ = Nat.card ((FiniteEtaleScheme.fiber x).obj T) :=
-      Nat.card_congr (e.toEquiv.symm.trans i.symm)
-    _ = _ := FiniteEtaleScheme.natCard_fiber_obj T x
+      (torsion A n).X.hom.finrank (x default) :=
+  (Nat.card_congr (torsionPointsMulEquiv A n (Over.mk x)).toEquiv.symm).trans
+    (FiniteEtaleScheme.natCard_hom_eq_finrank x (FiniteEtaleScheme.ofHom (torsion A n).X.hom))
 
 /-- If the finite étale `ℓ`-torsion has rank `ℓ ^ r` at the image of `x`, its points above `x`
 form an elementary abelian group of rank `r`. -/

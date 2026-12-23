@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Schemes and morphisms over an affine base
@@ -70,6 +71,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   are the `R`-algebra homomorphisms `A →ₐ[R] B`.
 * `TauCeti.AlgebraicGeometry.specOverMap`: the morphism `Spec B ⟶ Spec A` of schemes over
   `Spec R` of an `R`-algebra homomorphism `A →ₐ[R] B`.
+* `TauCeti.AlgebraicGeometry.specOverMapOfIsScalarTower`: for a scalar tower `R → L → Ω'`, the
+  same morphism with `Spec Ω'` viewed over `Spec R` through `Spec L`.
 * `TauCeti.AlgebraicGeometry.existsUnique_spec_map_comp_eq_of_range_subset`: a morphism over
   `Spec R` with image in an affine open over `Spec R` factors through it by a unique algebra
   homomorphism.
@@ -316,6 +319,33 @@ noncomputable def specOverMap (ψ : A →ₐ[R] B) :
 theorem specOverMap_left (ψ : A →ₐ[R] B) :
     (specOverMap ψ).left = Spec.map (CommRingCat.ofHom ψ.toRingHom) :=
   (rfl)
+
+section IsScalarTower
+
+variable {L Ω' : Type u} [CommRing L] [Algebra R L] [CommRing Ω'] [Algebra L Ω'] [Algebra R Ω']
+  [IsScalarTower R L Ω']
+
+/-- For a scalar tower `R → L → Ω'` and a homomorphism of `R`-algebras `σ : A → Ω'`, the
+morphism `Spec σ` over `Spec R` from `Spec Ω' ⟶ Spec L ⟶ Spec R` to `Spec A ⟶ Spec R`. For
+separable closures `A = Kˢᵉᵖ` and `Ω' = Lˢᵉᵖ` of fields `K ⊆ L`, it maps the geometric point of
+`Spec L` given by `Lˢᵉᵖ`, viewed over `Spec K`, to the geometric point of `Spec K` given by
+`Kˢᵉᵖ`. -/
+noncomputable def specOverMapOfIsScalarTower (σ : A →ₐ[R] Ω') :
+    (Over.map (Spec.algebraMap R L)).obj (Over.mk (Spec.algebraMap L Ω')) ⟶
+      Over.mk (Spec.algebraMap R A) :=
+  Over.homMk (U := Over.mk (Spec.algebraMap L Ω' ≫ Spec.algebraMap R L))
+    (Spec.map (CommRingCat.ofHom (σ : A →+* Ω'))) (by
+      simp only [Over.mk_hom, Spec.map_algHom_comp_map_algebraMap,
+        Spec.algebraMap_comp_algebraMap])
+
+/-- The underlying morphism of `specOverMapOfIsScalarTower σ` is the morphism of spectra
+of `σ`. -/
+@[simp]
+theorem specOverMapOfIsScalarTower_left (σ : A →ₐ[R] Ω') :
+    (specOverMapOfIsScalarTower (L := L) σ).left = Spec.map (CommRingCat.ofHom (σ : A →+* Ω')) :=
+  (rfl)
+
+end IsScalarTower
 
 /-- The points of an affine scheme whose coordinate algebra is integral over an algebraically
 closed field `k`, with values in the spectrum of any `k`-algebra that is a domain (for instance an

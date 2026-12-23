@@ -9,9 +9,12 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Galois
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Torsion
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricLift
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.RationalPoint.Galois
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Tate modules under extension of the base field
@@ -33,7 +36,7 @@ point of the base change `A_L` with values in `Lˢᵉᵖ`. This file studies the
 * `AbelianVariety.tateModuleBaseChange`: the `ℤ_ℓ`-linear map `T_ℓ A → T_ℓ A_L`. It is injective
   (`tateModuleBaseChange_injective`) and, for `ℓ` invertible in `K`, a `ℤ_ℓ`-linear equivalence
   `AbelianVariety.tateModuleBaseChangeEquiv`.
-* `AbelianVariety.tateMap_baseChange_tateModuleBaseChange`: the map is natural in homomorphisms
+* `AbelianVariety.tateMap_homBaseChange_tateModuleBaseChange`: the map is natural in homomorphisms
   of abelian varieties, with respect to `AbelianVariety.Hom.baseChange`.
 * `AbelianVariety.tateModuleBaseChange_tateModuleGaloisRepresentation`: the map is
   Galois-equivariant along the restriction map `TauCeti.absoluteGaloisGroupMap σ` from
@@ -61,40 +64,6 @@ universe u
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L]
 
-/-! ### The morphism of geometric points of `Spec K` -/
-
-/-- A `K`-embedding `σ : Kˢᵉᵖ → Lˢᵉᵖ` of separable closures makes the square of spectra over
-`Spec K` commute: `Spec Lˢᵉᵖ → Spec Kˢᵉᵖ → Spec K` equals `Spec Lˢᵉᵖ → Spec L → Spec K`. -/
-theorem spec_map_sepClosure_comp (σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
-    Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K))) =
-      Spec.map (CommRingCat.ofHom (algebraMap L (SeparableClosure L))) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap K L)) := by
-  rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
-  congr 2
-  ext a
-  simp [← IsScalarTower.algebraMap_apply]
-
-/-- The morphism `Spec σ` from the geometric point `Spec Lˢᵉᵖ → Spec L → Spec K` to the geometric
-point `Spec Kˢᵉᵖ → Spec K`, as a morphism of schemes over `Spec K`. -/
-noncomputable def sepClosureOverHom (σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
-    (Over.map (Spec.map (CommRingCat.ofHom (algebraMap K L)))).obj
-        (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap L (SeparableClosure L))))) ⟶
-      Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))) :=
-  Over.homMk
-    (U := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap L (SeparableClosure L))) ≫
-      Spec.map (CommRingCat.ofHom (algebraMap K L))))
-    (V := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K (SeparableClosure K)))))
-    (Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L)))
-    (spec_map_sepClosure_comp σ)
-
-/-- The underlying scheme morphism of `sepClosureOverHom σ` is `Spec σ`. -/
-@[simp]
-theorem sepClosureOverHom_left (σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
-    (sepClosureOverHom σ).left =
-      Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L)) :=
-  (rfl)
-
 /-! ### Geometric points -/
 
 /-- The map `A(Kˢᵉᵖ) → A_L(Lˢᵉᵖ)` on geometric points induced by a `K`-embedding
@@ -103,7 +72,8 @@ theorem sepClosureOverHom_left (σ : SeparableClosure K →ₐ[K] SeparableClosu
 noncomputable def geometricPointsBaseChange (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) :
     A.geometricPoints →+ (A.baseChange L).geometricPoints where
-  toFun x := .ofMul ((A.baseChangePointMulEquiv L _).symm (sepClosureOverHom σ ≫ x.toMul))
+  toFun x :=
+    .ofMul ((A.baseChangePointMulEquiv L _).symm (specOverMapOfIsScalarTower σ ≫ x.toMul))
   map_zero' := by
     rw [toMul_zero, MonObj.comp_one, map_one, ofMul_one]
   map_add' x y := by
@@ -115,7 +85,7 @@ noncomputable def geometricPointsBaseChange (A : AbelianVariety K)
 theorem baseChangePointMulEquiv_geometricPointsBaseChange (A : AbelianVariety K)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.geometricPoints) :
     A.baseChangePointMulEquiv L _ (A.geometricPointsBaseChange σ x).toMul =
-      sepClosureOverHom σ ≫ x.toMul :=
+      specOverMapOfIsScalarTower σ ≫ x.toMul :=
   MulEquiv.apply_symm_apply _ _
 
 /-- The map on geometric points induced by an embedding of separable closures is injective:
@@ -126,7 +96,7 @@ theorem geometricPointsBaseChange_injective (A : AbelianVariety K)
   intro x y hxy
   have h := congrArg (fun z ↦ (A.baseChangePointMulEquiv L _ z.toMul).left) hxy
   simp only [baseChangePointMulEquiv_geometricPointsBaseChange, Over.comp_left,
-    sepClosureOverHom_left, cancel_epi] at h
+    specOverMapOfIsScalarTower_left, cancel_epi] at h
   exact Additive.toMul.injective (Over.OverMorphism.ext h)
 
 /-- **Torsion points do not change under extension of the separably closed field.** For an
@@ -153,9 +123,17 @@ theorem bijective_levelMap_geometricPointsBaseChange (A : AbelianVariety K)
       AddSubgroup.torsionBy.nsmul_iff.mp y.property
     rw [← map_zpow, ← Int.natCast_pow, zpow_natCast, ← toMul_nsmul, hy, toMul_zero, map_one]
   -- It comes from a point of `A[ℓ ^ n]` with values in `Kˢᵉᵖ`.
-  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.bijective_homMk_comp _ _
-    (spec_map_sepClosure_comp σ) X).2 (GroupScheme.torsionLift p hp)
-  have hq' : sepClosureOverHom σ ≫ q = GroupScheme.torsionLift p hp := hq
+  have hw : Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L)) ≫
+      Spec.algebraMap K (SeparableClosure K) =
+        Spec.algebraMap L (SeparableClosure L) ≫ Spec.algebraMap K L := by
+    simp only [Spec.map_algHom_comp_map_algebraMap, Spec.algebraMap_comp_algebraMap]
+  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.bijective_homMk_comp _ _ hw X).2
+    (GroupScheme.torsionLift p hp)
+  -- Both sides of `hq'` have underlying scheme morphism `Spec σ ≫ q.left`.
+  have hq' : specOverMapOfIsScalarTower (L := L) σ ≫ q = GroupScheme.torsionLift p hp := by
+    rw [← hq]
+    ext
+    simp only [Over.comp_left, Over.homMk_left, specOverMapOfIsScalarTower_left]
   refine ⟨A.tateModuleLevelEquiv ℓ n (.ofMul q), Subtype.ext ?_⟩
   apply Additive.toMul.injective
   apply (A.baseChangePointMulEquiv L _).injective
@@ -191,21 +169,6 @@ theorem geometricPointsBaseChange_ofMul_comp {A B : AbelianVariety K} (f : A ⟶
   rw [baseChangePointMulEquiv_geometricPointsBaseChange, baseChangePointMulEquiv_postcomp,
     baseChangePointMulEquiv_geometricPointsBaseChange, toMul_ofMul, Category.assoc]
 
-/-- The Galois action on the `Ω`-valued points of a `k`-scheme, written as precomposition with
-an explicit morphism over `Spec k` whose underlying scheme morphism is `Spec ρ`. -/
-private theorem smul_eq_homMk_comp {k Ω : Type u} [Field k] [Field Ω] [Algebra k Ω]
-    {Y : Over (Spec (.of k))} (ρ : Ω ≃ₐ[k] Ω)
-    (z : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k Ω))) ⟶ Y) :
-    ρ • z = Over.homMk (U := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k Ω))))
-      (V := Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k Ω))))
-      (Spec.map (CommRingCat.ofHom (ρ : Ω →+* Ω))) (by
-        change Spec.map _ ≫ Spec.map _ = Spec.map _
-        rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-        congr 2
-        ext a
-        exact ρ.commutes a) ≫ z :=
-  Over.OverMorphism.ext (by rw [Over.pointGaloisAction_smul_left, Over.comp_left]; rfl)
-
 /-- The map on geometric points is Galois-equivariant: for `τ ∈ Gal(Lˢᵉᵖ / L)`, the image of
 `x` acted on by the restriction `absoluteGaloisGroupMap σ τ ∈ Gal(Kˢᵉᵖ / K)` is `τ` applied to
 the image of `x`. -/
@@ -216,18 +179,14 @@ theorem geometricPointsBaseChange_ofMul_smul (A : AbelianVariety K)
       τ • (A.geometricPointsBaseChange σ x).toMul := by
   apply (A.baseChangePointMulEquiv L _).injective
   rw [baseChangePointMulEquiv_geometricPointsBaseChange, toMul_ofMul,
-    smul_eq_homMk_comp (absoluteGaloisGroupMap σ τ),
-    smul_eq_homMk_comp τ, baseChangePointMulEquiv_naturality_left,
-    baseChangePointMulEquiv_geometricPointsBaseChange, ← Category.assoc, ← Category.assoc]
+    Over.pointGaloisAction_smul_eq_specOverMap_comp,
+    Over.pointGaloisAction_smul_eq_specOverMap_comp, baseChangePointMulEquiv_naturality_left, baseChangePointMulEquiv_geometricPointsBaseChange,
+    ← Category.assoc, ← Category.assoc]
   congr 1
   apply Over.OverMorphism.ext
   -- On underlying schemes, both sides are spectra of the composite ring maps.
-  change Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L)) ≫
-      Spec.map (CommRingCat.ofHom
-        (absoluteGaloisGroupMap σ τ : SeparableClosure K →+* SeparableClosure K)) =
-    Spec.map (CommRingCat.ofHom (τ : SeparableClosure L →+* SeparableClosure L)) ≫
-      Spec.map (CommRingCat.ofHom (σ : SeparableClosure K →+* SeparableClosure L))
-  rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+  simp only [Over.comp_left, Over.map_map_left, specOverMap_left, specOverMapOfIsScalarTower_left,
+    ← Spec.map_comp, ← CommRingCat.ofHom_comp]
   congr 2
   ext a
   exact congrArg Subtype.val (absoluteGaloisGroupMap_commutes σ τ a)
@@ -290,7 +249,7 @@ theorem tateModuleBaseChangeEquiv_apply (A : AbelianVariety K)
 
 /-- The base-change map of Tate modules is natural in homomorphisms of abelian varieties:
 `T_ℓ(f_L) ∘ bc = bc ∘ T_ℓ f`. -/
-theorem tateMap_baseChange_tateModuleBaseChange {A B : AbelianVariety K} (f : A ⟶ B)
+theorem tateMap_homBaseChange_tateModuleBaseChange {A B : AbelianVariety K} (f : A ⟶ B)
     (σ : SeparableClosure K →ₐ[K] SeparableClosure L) (x : A.tateModule ℓ) :
     tateMap ℓ (Hom.baseChange f L) (A.tateModuleBaseChange ℓ σ x) =
       B.tateModuleBaseChange ℓ σ (tateMap ℓ f x) := by
