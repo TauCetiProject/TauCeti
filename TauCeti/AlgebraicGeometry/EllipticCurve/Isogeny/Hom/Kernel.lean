@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 import TauCeti.Algebra.Group.Subgroup.Map

@@ -7,11 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
-import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Cokernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.RelativeFrobenius.Supersingular
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
 
@@ -23,9 +23,13 @@ as its degree, then so does its base change, because the degree does not change.
 the base change is the image of the original kernel. By `TauCeti.Isogeny.card_ker_eq_degree` this
 applies to every separable isogeny if `F` is separably closed.
 
-Conversely let `F` be separably closed, and let `ψ : W₁ → W₂` be an isogeny over `K` between curves
-defined over `F`, of degree `n` invertible in `F`. Its kernel consists of `n`-torsion points, and
-these are defined over `F`. The quotient of `W₁` by the corresponding subgroup of `W₁(F)` has over
+Conversely let `ψ : W₁ → W₂` be an isogeny over `K` of degree `n` whose source is defined over `F`,
+and suppose that `W₁(F)` contains `n²` points of order dividing `n`. This forces `n` to be
+invertible in `F`, and it holds for every such `n` if `F` is separably closed. The kernel of `ψ`
+consists of `n`-torsion points, so it is defined over `F` and has `n` points.
+
+Now let `F` be separably closed, let `n` be invertible in `F`, and let `W₂` also be defined over
+`F`. The quotient of `W₁` by the corresponding subgroup of `W₁(F)` has over
 `K` the kernel of `ψ`, so its `j`-invariant is that of `W₂`, and it is isomorphic to `W₂` over `F`.
 Hence `ψ` has the same kernel as the base change of an isogeny over `F` of the same degree. In
 particular an isogeny of degree `n` with cyclic kernel exists over `K` exactly when one exists over
@@ -38,9 +42,9 @@ particular an isogeny of degree `n` with cyclic kernel exists over `K` exactly w
 * `TauCeti.Isogeny.isAddCyclic_ker_map_iff`: the kernel of the base change of such an isogeny is
   cyclic exactly when the kernel of the isogeny is.
 * `TauCeti.Isogeny.ker_pointMapHom_le_range_mapAlongHom`,
-  `TauCeti.Isogeny.card_ker_eq_degree_of_natCast_degree_ne_zero`: for `F` separably closed, the
-  kernel of an isogeny over `K` out of a curve defined over `F`, of degree invertible in `F`,
-  consists of points over `F` and has as many points as the degree.
+  `TauCeti.Isogeny.card_ker_eq_degree_of_natCard_torsionBy`: if a curve over `F` has `n²` points
+  over `F` of order dividing `n`, the kernel of an isogeny of degree `n` over `K` out of it consists
+  of points over `F` and has `n` points.
 * `TauCeti.Isogeny.exists_degree_eq_and_ker_map_eq`: for `F` separably closed, an isogeny over `K`
   of degree invertible in `F`, between curves defined over `F`, has the kernel of the base change of
   an isogeny over `F` of the same degree.
@@ -85,25 +89,31 @@ theorem isAddCyclic_ker_map_iff (φ : Isogeny W₁ W₂) (f : F →+* K)
   exact ((Hom.ofIsogeny φ).pointMapHom.ker.equivMapOfInjective _
     (Point.mapAlongHom_injective f f.injective)).isAddCyclic.symm
 
-variable [IsSepClosed F]
-
 omit [W₂.IsElliptic] in
-/-- The kernel on points of an isogeny over `K` out of a curve defined over the separably closed
-field `F` consists of points over `F`, if the degree is invertible. -/
+/-- If a curve over `F` has `n²` points over `F` of order dividing `n`, then the kernel on points of
+an isogeny over `K` of degree `n` out of it consists of points over `F`. Over a separably closed
+field `WeierstrassCurve.natCard_torsionBy` gives the hypothesis for `n` invertible. -/
 theorem ker_pointMapHom_le_range_mapAlongHom (f : F →+* K) {V : Affine K} [V.IsElliptic]
-    (ψ : Isogeny (W₁.map f) V) (hψ : (ψ.degree : F) ≠ 0) :
+    (ψ : Isogeny (W₁.map f) V)
+    (hW₁ : Nat.card (AddSubgroup.torsionBy W₁.Point (ψ.degree : ℤ)) = ψ.degree ^ 2) :
     (Hom.ofIsogeny ψ).pointMapHom.ker ≤ (Point.mapAlongHom (W := W₁) f f.injective).range := by
   intro P hP
-  obtain ⟨Q, hQ⟩ := (WeierstrassCurve.torsionMapAlong_bijective W₁ f (N := ψ.degree)
-    (mod_cast hψ)).2 (ψ.kerToTorsion ⟨P, hP⟩)
+  obtain ⟨Q, hQ⟩ := (WeierstrassCurve.torsionMapAlong_bijective_of_natCard W₁ f (N := ψ.degree)
+    (WeierstrassCurve.intCast_ne_zero_of_natCard_torsionBy_eq W₁ (mod_cast ψ.degree_ne_zero) hW₁)
+    hW₁).2 (ψ.kerToTorsion ⟨P, hP⟩)
   exact ⟨Q, by simpa using congrArg Subtype.val hQ⟩
 
-omit [DecidableEq F] [W₂.IsElliptic] in
-/-- An isogeny over `K` of invertible degree, out of a curve defined over the separably closed field
-`F`, has as many points in its kernel as its degree. -/
-theorem card_ker_eq_degree_of_natCast_degree_ne_zero (f : F →+* K) {V : Affine K} [V.IsElliptic]
-    (ψ : Isogeny (W₁.map f) V) (hψ : (ψ.degree : F) ≠ 0) : Nat.card ψ.ker = ψ.degree := by
+omit [W₂.IsElliptic] in
+/-- If a curve over `F` has `n²` points over `F` of order dividing `n`, then an isogeny over `K` of
+degree `n` out of it has `n` points in its kernel. Over a separably closed field
+`WeierstrassCurve.natCard_torsionBy` gives the hypothesis for `n` invertible. -/
+theorem card_ker_eq_degree_of_natCard_torsionBy (f : F →+* K) {V : Affine K} [V.IsElliptic]
+    (ψ : Isogeny (W₁.map f) V)
+    (hW₁ : Nat.card (AddSubgroup.torsionBy W₁.Point (ψ.degree : ℤ)) = ψ.degree ^ 2) :
+    Nat.card ψ.ker = ψ.degree := by
   classical
+  have hψ : (ψ.degree : F) ≠ 0 := mod_cast
+    WeierstrassCurve.intCast_ne_zero_of_natCard_torsionBy_eq W₁ (mod_cast ψ.degree_ne_zero) hW₁
   let g := algebraMap K (AlgebraicClosure K)
   have hψK : (ψ.degree : K) ≠ 0 := by rwa [← map_natCast f, map_ne_zero]
   have := (ψ.isSeparable_dual_and_self_iff.mpr hψK).2
@@ -111,11 +121,12 @@ theorem card_ker_eq_degree_of_natCast_degree_ne_zero (f : F →+* K) {V : Affine
   -- Over an algebraic closure of `K` the kernel has the right size and comes from `F`.
   -- The curve `(W₁.map f).map g` is `W₁.map (g.comp f)` by definition (`WeierstrassCurve.map_map`),
   -- so `ψ.map g` is also an isogeny out of the latter.
-  have hdeg : ((ψ.map g).degree : F) ≠ 0 := by rwa [degree_map]
+  have hW₁g : Nat.card (AddSubgroup.torsionBy W₁.Point ((ψ.map g).degree : ℤ)) =
+      (ψ.map g).degree ^ 2 := by rwa [degree_map]
   have hle : (Hom.ofIsogeny (ψ.map g)).pointMapHom.ker ≤
       (Point.mapAlongHom (W := W₁.map f) g g.injective).range := fun P hP ↦ by
     obtain ⟨Q, hQ⟩ := ker_pointMapHom_le_range_mapAlongHom (W₁ := W₁) (g.comp f) (ψ.map g)
-      hdeg hP
+      hW₁g hP
     rw [Point.mapAlongHom_apply] at hQ
     refine ⟨Point.mapAlong f f.injective Q, ?_⟩
     rw [Point.mapAlongHom_apply]
@@ -130,6 +141,8 @@ theorem card_ker_eq_degree_of_natCast_degree_ne_zero (f : F →+* K) {V : Affine
           AddSubgroup.map_comap_eq_self hle]
     _ = ψ.degree := by rw [card_ker_pointMapHom_ofIsogeny, degree_map]
 
+variable [IsSepClosed F]
+
 omit [DecidableEq F] in
 /-- **Isogenies of invertible degree are defined over a separably closed field, up to an
 isomorphism of the target**: an isogeny `ψ` over `K` between curves defined over the separably
@@ -139,13 +152,15 @@ theorem exists_degree_eq_and_ker_map_eq (f : F →+* K) (ψ : Isogeny (W₁.map 
     (hψ : (ψ.degree : F) ≠ 0) :
     ∃ φ : Isogeny W₁ W₂, φ.degree = ψ.degree ∧ (φ.map f).ker = ψ.ker := by
   classical
-  have hψcard := card_ker_eq_degree_of_natCast_degree_ne_zero f ψ hψ
+  have hW₁ : Nat.card (AddSubgroup.torsionBy W₁.Point (ψ.degree : ℤ)) = ψ.degree ^ 2 := by
+    simpa using WeierstrassCurve.natCard_torsionBy W₁ (n := ψ.degree) (mod_cast hψ)
+  have hψcard := card_ker_eq_degree_of_natCard_torsionBy f ψ hW₁
   let e : W₁.Point →+ (W₁⁄F).toAffine.Point := Point.equivBaseChangeSelf W₁
   have he : Function.Injective e := (Point.equivBaseChangeSelf W₁).injective
   -- `Φ` is the group of points over `F` in the kernel of `ψ`, and `φ` is the quotient by `Φ`.
   let Φ := (Hom.ofIsogeny ψ).pointMapHom.ker.comap (Point.mapAlongHom f f.injective)
   have hΦ : Φ.map (Point.mapAlongHom f f.injective) = (Hom.ofIsogeny ψ).pointMapHom.ker :=
-    AddSubgroup.map_comap_eq_self (ker_pointMapHom_le_range_mapAlongHom f ψ hψ)
+    AddSubgroup.map_comap_eq_self (ker_pointMapHom_le_range_mapAlongHom f ψ hW₁)
   have hcard : Nat.card (Φ.map e) = ψ.degree := by
     calc Nat.card (Φ.map e)
         = Nat.card (Φ.map (Point.mapAlongHom f f.injective)) := by

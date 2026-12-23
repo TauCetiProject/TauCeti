@@ -46,8 +46,6 @@ the two target curves.
   `ψ` through `φ`.
 * `TauCeti.Isogeny.exists_comp_eq_id_and_comp_eq_id_of_degree_eq_one`: **a degree-one isogeny is
   an isomorphism**, the first consequence of the factorisation theorem.
-* `TauCeti.Isogeny.ker_comp_of_degree_eq_one`: following an isogeny by one of degree one does not
-  change its kernel.
 
 The factorisation theorem is what the dual isogeny is built from.
 
@@ -164,13 +162,6 @@ theorem exists_comp_eq_id_and_comp_eq_id_of_degree_eq_one
     (existsUnique_comp_eq_iff_fieldRange_le φ (id W₁)).2 (htop ▸ le_top)
   refine ⟨χ, hχ, comp_right_injective φ ?_⟩
   simp [comp_assoc, hχ]
-
-/-- Following an isogeny by an isogeny of degree one does not change its kernel. -/
-theorem ker_comp_of_degree_eq_one [DecidableEq F] [W₁.IsElliptic] {χ : Isogeny W₂ W₃}
-    (hχ : χ.degree = 1) (φ : Isogeny W₁ W₂) : (χ.comp φ).ker = φ.ker := by
-  obtain ⟨χ', hχ', -⟩ := exists_comp_eq_id_and_comp_eq_id_of_degree_eq_one χ hχ
-  refine le_antisymm ?_ (ker_le_ker_comp χ φ)
-  simpa [← comp_assoc, hχ'] using ker_le_ker_comp χ' (χ.comp φ)
 
 end Isogeny
 

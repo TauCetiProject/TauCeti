@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
 import TauCeti.Analysis.Complex.FieldEmbedding
