@@ -6,10 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Frame.RankBound
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # Frame inequalities from pairwise Gram bounds
@@ -34,7 +30,14 @@ dimension, so that the rank bound for nearly tight frames applies to such famili
 The two frame inequalities are the hypotheses of the rank estimate for nearly tight frames in
 Levent Alpöge's `Formalism.HN.FrameLA1` in [`StatementFrameF.lean`][alpoege].
 
+The pairwise Gram bounds, the bound on each Gram defect and the bound for `dim H` are the three
+hypotheses of Alpöge's `Formalism.LFunctionChainParameters.MatrixLatticeEstimates.InputSG`, with the
+same parameters `D*`, `η₀`, `η₁`, `e₀`, in [`FrameTraceRatioFinEquiv.lean`][alpoege-pairwise]. The
+range `η₀, η₁, √e₀ ≤ ϖ / 2` and the constant `5 ϖ` occur in `JointARam` of the same file, which uses
+`InputSG` for a slope estimate.
+
 [alpoege]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/HarderNarasimhan/StatementFrameF.lean
+[alpoege-pairwise]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SizeWindowBrackets/FrameTraceRatioFinEquiv.lean
 -/
 
 public section

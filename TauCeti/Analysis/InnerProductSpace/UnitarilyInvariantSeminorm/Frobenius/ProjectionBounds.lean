@@ -55,15 +55,11 @@ theorem frobenius_adjoint_comp_self_le_of_sq_frobenius_le (A : V →ₗ[𝕜] H)
       e * (finrank 𝕜 V : ℝ)) :
     UnitarilyInvariantSeminorm.frobenius 𝕜 V V (A.adjoint ∘ₗ A) ≤
       (1 + √e) * √(finrank 𝕜 V : ℝ) := by
-  have hone : UnitarilyInvariantSeminorm.frobenius 𝕜 V V 1 = √(finrank 𝕜 V : ℝ) := by
-    have h1 := sq_frobenius_starProjection (⊤ : Submodule 𝕜 V)
-    simp only [Submodule.starProjection_top, ContinuousLinearMap.coe_id, finrank_top] at h1
-    rw [Module.End.one_eq_id, ← h1, Real.sqrt_sq (apply_nonneg ..)]
   have hdefect := Real.le_sqrt_of_sq_le h
   rw [Real.sqrt_mul' e (Nat.cast_nonneg _)] at hdefect
   have htri := map_add_le_add (UnitarilyInvariantSeminorm.frobenius 𝕜 V V)
     (A.adjoint ∘ₗ A - 1) 1
-  rw [sub_add_cancel, hone] at htri
+  rw [sub_add_cancel, frobenius_one] at htri
   linarith only [htri, hdefect]
 
 end LinearMap
