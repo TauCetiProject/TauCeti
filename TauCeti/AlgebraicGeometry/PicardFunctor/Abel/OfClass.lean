@@ -104,15 +104,11 @@ def abelJacobiMapOfClassToPicZeroFppf :
   app T := TypeCat.ofHom fun x ↦ abelJacobiOfClassClass α x.down
   naturality T T' φ := by
     ext ⟨x⟩
-    have key : (abelMapToPicFppf f).app T' ⟨φ.unop ≫ x⟩ =
-        ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map φ
-          ((abelMapToPicFppf f).app T ⟨x⟩) :=
-      NatTrans.naturality_apply (abelMapToPicFppf f) φ
-        (ULift.up x : (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
     refine Subtype.ext ?_
     dsimp only [TypeCat.Fun.toFun_apply, yoneda_obj_map, uliftFunctor_map, TypeCat.hom_ofHom,
       TypeCat.Fun.coe_mk, types_comp_apply, Subfunctor.toFunctor_map, abelJacobiOfClassClass]
-    rw [relativePicardFppfSheaf_forget_map_sub, relativePicardFppfSheaf_forget_map_zsmul, ← key,
+    rw [relativePicardFppfSheaf_forget_map_sub, relativePicardFppfSheaf_forget_map_zsmul,
+      ← abelMapToPicFppf_app_comp,
       ← Over.mkIdTerminal.map_op_map_from_op_apply
         ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat) φ.unop α.val, Quiver.Hom.op_unop]
     -- The two sides now differ only by `(yoneda.obj _ ⋙ uliftFunctor).map φ ⟨x⟩ = ⟨φ.unop ≫ x⟩`.
@@ -145,6 +141,15 @@ variable (f) in
 def abelJacobiOfClass : Over.mk f ⟶ picardComponent f 0 :=
   (Functor.RepresentableBy.uliftYoneda (Over.mk f)).homOfNatTrans
     (picardComponentRepresentableBy f 0) (abelJacobiMapOfClassToPicZeroFppf f α)
+
+/-- The normalized Abel–Jacobi morphism corresponds to the class `d • [𝒪(Δ)] - α_X` of the
+universal point, the identity point of `X` with graph the diagonal `Δ`. -/
+theorem picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val :
+    ((picardComponentRepresentableBy f 0).homEquiv (abelJacobiOfClass f α)).val =
+      d • (abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩ - ((relativePicardFppfSheaf f).obj ⋙
+        forget AddCommGrpCat).map (Over.mkIdTerminal.from (Over.mk f)).op α.val := by
+  rw [abelJacobiOfClass, Functor.RepresentableBy.homEquiv_homOfNatTrans,
+    Functor.RepresentableBy.uliftYoneda_homEquiv_apply, abelJacobiMapOfClassToPicZeroFppf_app_val]
 
 /-- **The normalized Abel–Jacobi morphism on `T`-points**: `i_α(x)` is the class
 `d • [𝒪(Γₓ)] - α_T` of `𝒪(d Γₓ) ⊗ α_T⁻¹`. -/
@@ -184,10 +189,9 @@ theorem abelJacobiOfClass_eq_mul
     (hc : ((picardComponentRepresentableBy f 0).homEquiv c).val = α.val - β.val) :
     abelJacobiOfClass f β = abelJacobiOfClass f α * (toUnit _ ≫ c) := by
   refine (picardComponentRepresentableBy f 0).homEquiv.injective (Subtype.ext ?_)
-  rw [← Category.id_comp (abelJacobiOfClass f β), picardComponentRepresentableBy_homEquiv_mul_val,
-    ← Category.id_comp (abelJacobiOfClass f α),
-    picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val,
-    picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val,
+  rw [picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val,
+    picardComponentRepresentableBy_homEquiv_mul_val,
+    picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val,
     picardComponentRepresentableBy_homEquiv_toUnit_comp_val, hc,
     relativePicardFppfSheaf_forget_map_sub]
   abel
@@ -201,8 +205,7 @@ theorem abelJacobiOfClass_of_degree_zero
     (hc : ((picardComponentRepresentableBy f 0).homEquiv c).val = -α.val) :
     abelJacobiOfClass f α = toUnit _ ≫ c := by
   refine (picardComponentRepresentableBy f 0).homEquiv.injective (Subtype.ext ?_)
-  rw [← Category.id_comp (abelJacobiOfClass f α),
-    picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val,
+  rw [picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val,
     picardComponentRepresentableBy_homEquiv_toUnit_comp_val, hc,
     relativePicardFppfSheaf_forget_map_neg, zero_smul, zero_sub]
 
@@ -236,10 +239,8 @@ theorem lift_toUnit_comp_diff_abelMorphismToPicardComponent [HasPicardComponent 
       abelJacobiOfClass f ((picardComponentRepresentableBy f 1).homEquiv α) := by
   refine (picardComponentRepresentableBy f 0).homEquiv.injective (Subtype.ext ?_)
   rw [picardComponentRepresentableBy_homEquiv_diff_val,
-    ← Category.id_comp (abelMorphismToPicardComponent f),
-    picardComponentRepresentableBy_homEquiv_comp_abelMorphismToPicardComponent_val,
-    ← Category.id_comp (abelJacobiOfClass f _),
-    picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val, one_smul,
+    picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val,
+    picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val, one_smul,
     picardComponentRepresentableBy_homEquiv_toUnit_comp_val]
 
 /-! ### Comparison with the pointed Abel–Jacobi morphism -/
@@ -263,9 +264,7 @@ theorem abelJacobiOfClass_eq_abelJacobi_zpow_mul (c : 𝟙_ (Over S) ⟶ picardC
         ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map (Over.mkIdTerminal.from T).op
           ((abelMapToPicFppf f).app (op (Over.mk (𝟙 S))) ⟨basePoint hx₀ _⟩) := by
     rw [← comp_basePoint hx₀ (Over.mkIdTerminal.from T)]
-    exact NatTrans.naturality_apply (abelMapToPicFppf f) (Over.mkIdTerminal.from T).op
-      (ULift.up (basePoint hx₀ (Over.mk (𝟙 S))) :
-        (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj (op (Over.mk (𝟙 S))))
+    exact abelMapToPicFppf_app_comp (Over.mkIdTerminal.from T).op _
   have hi : ((picardComponentRepresentableBy f 0).homEquiv
       (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f))).val =
         (abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩ -
@@ -274,8 +273,7 @@ theorem abelJacobiOfClass_eq_abelJacobi_zpow_mul (c : 𝟙_ (Over S) ⟶ picardC
       ← relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroRepresentableBy_homEquiv,
       homEquiv_comp_abelJacobi,
       relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapToPicZeroFppf_app]
-  rw [← Category.id_comp (abelJacobiOfClass f α),
-    picardComponentRepresentableBy_homEquiv_comp_abelJacobiOfClass_val,
+  rw [picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val,
     picardComponentRepresentableBy_homEquiv_mul_val,
     picardComponentRepresentableBy_homEquiv_zpow_val, hi, smul_sub,
     picardComponentRepresentableBy_homEquiv_toUnit_comp_val, hc,
