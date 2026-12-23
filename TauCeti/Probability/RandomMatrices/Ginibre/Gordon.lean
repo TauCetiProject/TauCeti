@@ -93,11 +93,10 @@ private theorem integral_inf'_sup'_gram_add_gram [DecidableEq ι] [DecidableEq �
   have hsep (h : EuclideanSpace ℝ m) (g : EuclideanSpace ℝ n) :
       univ.inf' univ_nonempty (fun i ↦
         univ.sup' univ_nonempty (fun j ↦ ⟪v j, h⟫) - ⟪u i, g⟫) = V h - U g := by
-    apply le_antisymm
-    · obtain ⟨i, hi, hmax⟩ := exists_mem_eq_sup' univ_nonempty (fun i ↦ ⟪u i, g⟫)
-      rw [show U g = ⟪u i, g⟫ from hmax]
-      exact inf'_le (fun k ↦ V h - ⟪u k, g⟫) hi
-    · exact le_inf' _ _ fun i hi ↦ sub_le_sub_left (le_sup' (fun k ↦ ⟪u k, g⟫) hi) (V h)
+    -- Subtraction from V h maps a supremum to a supremum in the dual order.
+    simpa only [U, V, ofDual_sup', Function.comp_def, OrderIso.subLeft_apply,
+      OrderDual.ofDual_toDual] using congrArg OrderDual.ofDual
+        (map_finset_sup' (OrderIso.subLeft (V h)) univ_nonempty (fun i ↦ ⟪u i, g⟫)).symm
   simp only [Matrix.toEuclideanLin_of_apply, inner_neg_left, ← Finset.sup'_add]
   simp_rw [← sub_eq_add_neg, hsep, integral_sub (integrable_const _) hU]
   simp only [integral_const, probReal_univ, one_smul]
@@ -123,13 +122,11 @@ private theorem integral_inf'_sup'_gram_hadamard_add_le [DecidableEq ι] [Decida
     simp [A, Matrix.inner_toEuclideanLin_eq_sum_prod, Matrix.mulVec, dotProduct]
   let R (x : EuclideanSpace ℝ (m × n)) (i : ι) := ‖(toMatrix x).toEuclideanLin (u i)‖
   have hR (x) : 0 ≤ univ.inf' univ_nonempty (R x) := le_inf' _ _ fun _ _ ↦ norm_nonneg _
-  have hI : Integrable (fun x ↦ univ.inf' univ_nonempty (R x)) (stdGaussian _) := by
-    obtain ⟨i⟩ := ‹Nonempty ι›
-    refine (integrable_l2_opNorm_toMatrix.mul_const ‖u i‖).mono' (Continuous.aestronglyMeasurable
-      (Continuous.finset_inf'_apply _ fun j _ ↦ (continuous_toEuclideanLin_toMatrix (u j)).norm))
-      (.of_forall fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (hR x)]
-    exact (inf'_le (R x) (mem_univ i)).trans ((toMatrix x).l2_opNorm_mulVec (u i))
+  have hI : Integrable (fun x ↦ univ.inf' univ_nonempty (R x)) (stdGaussian _) :=
+    integrable_finset_inf' _ fun i _ ↦
+      ((integrable_l2_opNorm_toMatrix.mul_const ‖u i‖).mono'
+        (continuous_toEuclideanLin_toMatrix (u i)).aestronglyMeasurable
+        (.of_forall fun x ↦ (toMatrix x).l2_opNorm_mulVec (u i))).norm
   refine TauCeti.MeasureTheory.integral_mono_of_integral_nonneg (.of_forall fun x ↦ ?_) hI
     (integral_nonneg hR)
   dsimp only

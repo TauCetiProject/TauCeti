@@ -161,12 +161,8 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
       (mem_univ ⟨p, hp⟩)
     simpa only [u, v, LinearMap.coe_toContinuousLinearMap'] using h
   have hΦ : Integrable Φ _ := integrable_sup'_inner_toEuclideanLin_toMatrix u v
-  have hden : 0 ≤ 1 - 2 * (η : ℝ) := by linarith [show (η : ℝ) < 1 / 2 by exact_mod_cast hη1]
   have hint : Integrable (fun x ↦ (1 - 2 * (η : ℝ)) * ‖toMatrix x‖)
-      (stdGaussian (EuclideanSpace ℝ (m × n))) :=
-    hΦ.mono' (by fun_prop) (ae_of_all _ fun x ↦ by
-      rw [Real.norm_of_nonneg (mul_nonneg hden (norm_nonneg _))]
-      exact hpt x)
+      (stdGaussian (EuclideanSpace ℝ (m × n))) := integrable_l2_opNorm_toMatrix.const_mul _
   rw [← integral_const_mul, add_comm]
   calc ∫ x, (1 - 2 * (η : ℝ)) * ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (m × n))
       ≤ ∫ x, Φ x ∂stdGaussian (EuclideanSpace ℝ (m × n)) := integral_mono hint hΦ hpt
