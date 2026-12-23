@@ -126,7 +126,7 @@ theorem not_joinedIn_compl_of_subsingleton_deRhamCohomology_one
   have hex : φ.val ∈ exactForms J N 1 :=
     (deRhamCohomology.mk_eq_zero_iff J 1 φ).1 (Subsingleton.elim _ _)
   have hper := periodHom_eq_zero_of_mem_exactForms hex (c (x, -r))
-  rw [hper, AddMonoidHom.zero_apply] at hγ
+  rw [hper, zero_apply] at hγ
   exact zero_ne_one hγ
 
 end TauCeti.NormalCollar

@@ -8,7 +8,8 @@ module
 public import TauCeti.Topology.MetricSpace.MetricRegularity
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Convex.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Analysis.Convex.Topology.InfiniteSum
+import Mathlib.Analysis.Normed.Module.RCLike.Real
 import TauCeti.Analysis.Convex.Topology
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.LocallyConvex.Basic
@@ -50,8 +51,6 @@ set-valued map between pseudo-extended-metric spaces
 
 ## Main results
 
-* `Convex.mem_of_hasSum`: a closed convex set contains every convergent infinite convex
-  combination of its points.
 * `TauCeti.ball_subset_biUnion_closedBall_of_ball_subset_closure`: the Robinson–Ursescu lemma.
 * `TauCeti.metricallyRegularAt_of_ball_subset_biUnion`: openness around a graph point of a map
   with convex graph gives metric regularity.
@@ -71,20 +70,6 @@ public section
 
 open Filter Set Topology Metric
 open scoped NNReal ENNReal Pointwise
-
-/-- A closed convex set contains every convergent infinite convex combination of its points: if
-the nonnegative weights `w i` sum to `1` and `∑ i, w i • p i` converges to `x`, with every `p i`
-in `s`, then `x ∈ s`. -/
-theorem Convex.mem_of_hasSum {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    [TopologicalSpace 𝕜] [OrderTopology 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    [ContinuousSMul 𝕜 E] {s : Set E} (hs : Convex 𝕜 s) (hsc : IsClosed s) {w : ι → 𝕜}
-    {p : ι → E} {x : E} (hw₀ : ∀ i, 0 ≤ w i) (hw₁ : HasSum w 1) (hp : ∀ i, p i ∈ s)
-    (hx : HasSum (fun i => w i • p i) x) : x ∈ s := by
-  have hlim : Tendsto (fun t : Finset ι => t.centerMass w p) atTop (𝓝 x) := by
-    simpa [Finset.centerMass] using (hw₁.inv₀ one_ne_zero).smul hx
-  refine hsc.mem_of_tendsto hlim ?_
-  filter_upwards [hw₁.eventually (lt_mem_nhds zero_lt_one)] with t ht
-  exact hs.centerMass_mem (fun i _ => hw₀ i) ht fun i _ => hp i
 
 namespace TauCeti
 
@@ -137,7 +122,7 @@ private theorem hasSum_smul_sub_of_seq {D b : ℕ → F} {δ : ℝ} (hD : ∀ k,
     simp only [g, hDs, smul_smul, hw2]
     module
   have hg (k : ℕ) : ‖g k‖ ≤ w k * δ := by
-    rw [norm_smul, Real.norm_of_nonneg (hw0 k)]
+    rw [norm_smul_of_nonneg (hw0 k)]
     exact mul_le_mul_of_nonneg_left (hD k) (hw0 k)
   have hδ0 : 0 ≤ δ := (norm_nonneg _).trans (hD 0)
   have hsum : Summable fun k => ‖w k • (b k - y₀)‖ :=
@@ -170,7 +155,7 @@ theorem ball_subset_biUnion_closedBall_of_ball_subset_closure [CompleteSpace E]
   have hw0 (k : ℕ) : 0 ≤ w k := by positivity
   -- First components: the displacements `a k - x₀` have a weighted sum of norm at most `r`.
   have hXb (k : ℕ) : ‖w k • (a k - x₀)‖ ≤ w k * r := by
-    rw [norm_smul, Real.norm_of_nonneg (hw0 k), ← dist_eq_norm]
+    rw [norm_smul_of_nonneg (hw0 k), ← dist_eq_norm]
     exact mul_le_mul_of_nonneg_left (hab k).2.1.le (hw0 k)
   have hXs : Summable fun k => w k • (a k - x₀) :=
     Summable.of_norm_bounded (hw.summable.mul_right r) hXb
@@ -214,14 +199,14 @@ private theorem exists_dist_le_of_ball_subset_biUnion
     obtain ⟨x'', hx'', hz⟩ := mem_iUnion₂.1 (hball (a := v + t⁻¹ • (y - v)) (by
       rw [mem_ball, dist_eq_norm, add_sub_right_comm]
       refine (norm_add_le _ _).trans_lt ?_
-      rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le), ← dist_eq_norm, ← dist_eq_norm,
+      rw [norm_smul_of_nonneg (inv_nonneg.2 ht.le), ← dist_eq_norm, ← dist_eq_norm,
         htd]
       linarith [dist_triangle v y y₀, dist_comm v y]))
     refine ⟨x + t • (x'' - x), ?_, ?_⟩
     · have := hcv.add_smul_sub_mem (x := (x, v)) (y := (x'', v + t⁻¹ • (y - v))) hv hz ⟨ht.le, ht1⟩
       simpa [smul_inv_smul₀ ht.ne'] using this
     · rw [mem_closedBall] at hx''
-      rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg ht.le,
+      rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul_of_nonneg ht.le,
         ← dist_eq_norm]
       have h2r : dist x'' x ≤ 2 * r := by linarith [dist_triangle_right x'' x x₀]
       calc t * dist x'' x ≤ t * (2 * r) := mul_le_mul_of_nonneg_left h2r ht.le
@@ -268,7 +253,7 @@ private theorem exists_forall_add_smul_mem (hcv : Convex ℝ {p : E × F | p.2 �
   set σ := ε / (‖v‖ + 1)
   have hσ : 0 < σ := by positivity
   obtain ⟨x₁, hx₁⟩ := mem_iUnion.1 (hεs (show y₀ + σ • v ∈ ball y₀ ε by
-    rw [mem_ball, dist_self_add_left, norm_smul, Real.norm_of_nonneg hσ.le]
+    rw [mem_ball, dist_self_add_left, norm_smul_of_nonneg hσ.le]
     calc σ * ‖v‖ < σ * (‖v‖ + 1) := by linarith [mul_pos hσ one_pos]
       _ = ε := div_mul_cancel₀ ε (by positivity)))
   set M := 2 * (dist x₁ x₀ + 1)
@@ -285,7 +270,7 @@ private theorem exists_forall_add_smul_mem (hcv : Convex ℝ {p : E × F | p.2 �
   simp only [mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
     Prod.fst_sub, Prod.snd_sub, hy] at hmem
   refine mem_iUnion₂.2 ⟨_, ?_, hmem⟩
-  rw [mem_ball, dist_self_add_left, norm_smul, Real.norm_of_nonneg ha0, ← dist_eq_norm]
+  rw [mem_ball, dist_self_add_left, norm_smul_of_nonneg ha0, ← dist_eq_norm]
   nlinarith [dist_nonneg (x := x₁) (y := x₀)]
 
 /-- The Baire step: for a map into a Banach space with convex graph through `(x₀, y₀)` and `y₀`

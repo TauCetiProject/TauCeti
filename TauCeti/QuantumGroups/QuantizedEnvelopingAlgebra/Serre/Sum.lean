@@ -32,6 +32,9 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`: the quantum Serre combination.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreElements D q`: the quantum Serre elements
   `serreSum D q (FreeAlgebra.ι K) i j`, `i ≠ j`, of the free algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumFactorial_smul_serreSum`: if `[n]_(qᵢ)! ≠ 0`, then
+  `[n]_(qᵢ)!` times the quantum Serre combination has the signed quantum binomials
+  `(-1)^r [n choose r]_(qᵢ)` as coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`: homogeneity.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_serreLength`: the twisted commutator string of
@@ -130,6 +133,14 @@ theorem lift_serreSum_ι {A : Type*} [Semiring A] [Algebra K A]
     FreeAlgebra.lift K x (serreSum D q (FreeAlgebra.ι K) i j) = serreSum D q x i j := by
   simp [map_serreSum]
 
+/-- A subalgebra containing `xᵢ` and `xⱼ` contains the Serre combination `serreSum D q x i j`. -/
+theorem _root_.Subalgebra.serreSum_mem {A : Type*} [Semiring A] [Algebra K A] (S : Subalgebra K A)
+    (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} (hi : x i ∈ S) (hj : x j ∈ S) :
+    serreSum D q x i j ∈ S := by
+  rw [serreSum_def]
+  exact S.sum_mem fun r _ => S.smul_mem (S.mul_mem (S.mul_mem
+    (S.quantumDividedPower_mem hi _ _) hj) (S.quantumDividedPower_mem hi _ _)) _
+
 /-- Scaling the family `x` by `c` scales `serreSum D q x i j` by `cᵢ^n * cⱼ`, where
 `n = D.serreLength i j` (equal to `1 - aᵢⱼ` when `i ≠ j`). -/
 theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
@@ -142,6 +153,24 @@ theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
   simp only [quantumDividedPower_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
   congr 1
   rw [mul_comm (c j), ← mul_assoc (c i ^ _), ← pow_add, Nat.sub_add_cancel hrm]
+  ring
+
+/-- Let `m = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`. If the quantum
+factorial `[m]_(qᵢ)!` is nonzero, then `[m]_(qᵢ)!` times the quantum Serre combination is
+`∑_(r ≤ m) (-1)^r [m choose r]_(qᵢ) xᵢ^r xⱼ xᵢ^(m-r)`. -/
+theorem quantumFactorial_smul_serreSum {A : Type*} [Semiring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) {i j : ι}
+    (h : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) • serreSum D q x i j =
+      ∑ r ∈ range (D.serreLength i j + 1),
+        ((-1) ^ r * quantumBinomial (q ^ D.symmetrizer i) (D.serreLength i j) r) •
+          (x i ^ r * x j * x i ^ (D.serreLength i j - r)) := by
+  rw [serreSum_def, smul_sum]
+  refine sum_congr rfl fun r hr ↦ ?_
+  rw [quantumBinomial_eq_div h (Nat.lt_succ_iff.1 (mem_range.1 hr))]
+  simp only [quantumDividedPower_def, smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  rw [div_eq_mul_inv, mul_inv]
   ring
 
 private theorem serreSum_add_left_term {A : Type*} [Ring A] [Algebra K A]

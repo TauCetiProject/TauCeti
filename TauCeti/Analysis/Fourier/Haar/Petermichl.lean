@@ -56,6 +56,30 @@ theorem integrable_petermichlGenerator : Integrable petermichlGenerator := by
   exact ((integrable_indicator_Ico_one 0 (1 / 4)).sub
     (integrable_indicator_Ico_one (1 / 4) (3 / 4))).add (integrable_indicator_Ico_one (3 / 4) 1)
 
+/-- The Petermichl generator is measurable. -/
+@[fun_prop]
+theorem measurable_petermichlGenerator : Measurable petermichlGenerator := by
+  rw [funext petermichlGenerator_def]
+  fun_prop
+
+/-- The Petermichl generator is the combination of the two Haar steps of depth one with
+coefficients `1` and `-1`. -/
+theorem petermichlGenerator_eq_sum (x : ℝ) : petermichlGenerator x =
+    ∑ i ∈ Finset.range (2 ^ 1), (-1 : ℝ) ^ i * haarStep (2 ^ 1 * x - i) := by
+  simp [Finset.sum_range_succ, petermichlGenerator_def, sub_eq_add_neg]
+
+/-- The Petermichl generator is supported in the half-open unit interval. -/
+theorem support_petermichlGenerator_subset : Function.support petermichlGenerator ⊆ Ico 0 1 :=
+  support_subset_Ico_of_eq_sum_haarStep petermichlGenerator_eq_sum
+
+/-- The Petermichl generator takes values of modulus at most one. -/
+theorem norm_petermichlGenerator_le (x : ℝ) : ‖petermichlGenerator x‖ ≤ 1 := by
+  rw [petermichlGenerator_eq_indicator]
+  simp only [indicator, mem_Ico]
+  split_ifs <;> norm_num
+  -- Only the impossible overlap of the first and last pieces is left.
+  grind
+
 /-- A representation by half-line indicators, useful for integrating over finite intervals. -/
 private theorem petermichlGenerator_eq_Iio (x : ℝ) : petermichlGenerator x =
     2 * (Iio (1 / 4 : ℝ)).indicator (fun _ ↦ 1) x -

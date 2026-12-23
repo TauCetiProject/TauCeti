@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.CWComplex.Classical.Finite
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.PartialProd
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 
 /-!

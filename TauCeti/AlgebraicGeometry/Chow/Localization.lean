@@ -119,7 +119,7 @@ private lemma component_restrict_apply [IsLocallyNoetherian X] [IsLocallyNoether
     refine ((F.restrict k j).component_apply a p).trans ?_
     rw [h, component_apply]
     simp only [restrict, Units.coe_map, MonoidHom.coe_ofClass]
-    exact Scheme.ord_functionFieldMap (pullback.fst (F.i a.val) j) _ p
+    exact (pullback.fst (F.i a.val) j).ord_functionFieldMap_of_isIso_stalkMap (w := p) _
   · rw [(F.restrict k j).component_apply_eq_zero_of_notMem_range a hu, eq_comm]
     rw [Scheme.Pullback.range_snd, Set.mem_preimage] at hu
     exact F.component_apply_eq_zero_of_notMem_range a.val hu
@@ -189,7 +189,7 @@ private lemma component_closure_apply [IsLocallyNoetherian X] [IsLocallyNoetheri
     rw [hv]
     refine ((G.closure k j).component_apply b _).trans ?_
     rw [component_apply]
-    refine (Scheme.ord_functionFieldMap (G.i b ≫ j).toImage _ v).symm.trans ?_
+    refine ((G.i b ≫ j).toImage.ord_functionFieldMap_of_isIso_stalkMap (w := v) _).symm.trans ?_
     simp [closure]
   · rw [component_apply_eq_zero_of_notMem_range _ _ hu]
     refine (G.closure k j).component_apply_eq_zero_of_notMem_range b ?_
@@ -239,6 +239,13 @@ noncomputable def restrict : ChowGroup X n →+ ChowGroup U n :=
 lemma restrict_cycleClass (α : cyclesOfDimension X n) :
     restrict k j (cycleClass α) = cycleClass (cyclesRestrict k j α) :=
   lift_cycleClass _ _ α
+
+/-- Restriction commutes with the identification of Chow groups in equal dimensions. -/
+@[simp]
+lemma restrict_congr {n' : ℤ} (h : n = n') (a : ChowGroup X n) :
+    restrict k j (congr h a) = congr h (restrict k j a) := by
+  subst h
+  simp
 
 variable (X) in
 /-- Restriction along the identity is the identity. -/

@@ -66,11 +66,10 @@ theorem comp_verschiebungIsogeny {W₁ W₂ : WeierstrassCurve.Affine F}
     [W₁.IsElliptic] [W₂.IsElliptic] (φ : Isogeny W₁ W₂) :
     φ.comp (verschiebungIsogeny p W₁) =
       (verschiebungIsogeny p W₂).comp (φ.map (frobenius F p)) := by
-  -- Precomposing by relative Frobenius reduces both sides to `φ ∘ [p] = [p] ∘ φ`.
-  apply comp_right_injective (relativeFrobeniusIsogeny p W₁)
-  simp only [comp_assoc, verschiebungIsogeny_comp_relativeFrobeniusIsogeny,
-    ← relativeFrobeniusIsogeny_comp, comp_mulByIntIsogenyOfNeZero]
-  rw [← comp_assoc, verschiebungIsogeny_comp_relativeFrobeniusIsogeny]
+  simpa only [dual_relativeFrobeniusIsogeny] using
+    (comp_dual_eq_dual_comp_iff (relativeFrobeniusIsogeny p W₁)
+      (by simp only [degree_relativeFrobeniusIsogeny])).mpr
+      (relativeFrobeniusIsogeny_comp p φ).symm
 
 end TauCeti.Isogeny
 

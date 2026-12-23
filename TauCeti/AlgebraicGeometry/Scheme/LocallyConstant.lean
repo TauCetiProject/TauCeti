@@ -12,7 +12,10 @@ public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 # Covers from locally constant labels
 
 The fibres of a locally constant function on a scheme are open and closed subschemes, and the scheme
-is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`).
+is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`), under which the inclusion of
+the fibre over `a` is the `a`-th coprojection (`LocallyConstant.ι_inv_sigmaDesc_fiberClopens`).
+The open immersion of the fibre over `a` has range `φ⁻¹(a)`
+(`LocallyConstant.range_ι_fiberClopens`).
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
 Any small injective family of labels containing its image gives a coproduct of fibre spectra
@@ -33,6 +36,38 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry PrimeSpectrum
 
 namespace LocallyConstant
 
+section Fiber
+
+variable {X : Scheme.{u}} {α : Type v} (φ : LocallyConstant X α) (a : α)
+
+/-- The inclusion of the open subscheme on the fibre `φ⁻¹(a)` has range `φ⁻¹(a)`. -/
+theorem range_ι_fiberClopens :
+    Set.range (Scheme.Opens.ι (φ.fiberClopens a).toOpens) = φ ⁻¹' {a} := by
+  rw [Scheme.Opens.range_ι, TopologicalSpace.Clopens.coe_toOpens, coe_fiberClopens]
+
+/-- A point lies in the range of the inclusion of the open subscheme on the fibre `φ⁻¹(a)` if and
+only if `φ` takes the value `a` at it. -/
+theorem mem_opensRange_ι_fiberClopens {x : X} :
+    x ∈ (Scheme.Opens.ι (φ.fiberClopens a).toOpens).opensRange ↔ φ x = a := by
+  rw [Scheme.Opens.opensRange_ι]
+  -- membership in the open set of a clopen set is membership in the clopen set
+  exact mem_fiberClopens
+
+/-- The `Set.range` form of `LocallyConstant.mem_opensRange_ι_fiberClopens`: a point is in the
+image of the open subscheme on the fibre `φ⁻¹(a)` if and only if `φ` takes the value `a` at it. -/
+theorem mem_range_ι_fiberClopens {x : X} :
+    x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens a).toOpens) ↔ φ x = a := by
+  rw [range_ι_fiberClopens, Set.mem_preimage, Set.mem_singleton_iff]
+
+/-- `φ` takes the value `a` at every point of the open subscheme on the fibre `φ⁻¹(a)`. It is a
+pre-simp lemma, so that it fires before `Scheme.Opens.ι_apply` rewrites the inclusion. -/
+@[simp↓]
+theorem apply_ι_fiberClopens (x : (φ.fiberClopens a).toOpens) :
+    φ (Scheme.Opens.ι (φ.fiberClopens a).toOpens x) = a :=
+  (φ.mem_range_ι_fiberClopens a).mp ⟨x, rfl⟩
+
+end Fiber
+
 section Scheme
 
 variable {X : Scheme.{u}} {α : Type v} [Small.{u} α] (φ : LocallyConstant X α)
@@ -49,6 +84,15 @@ instance isIso_sigmaDesc_fiberClopens :
   · simp only [Function.onFun, Scheme.Opens.opensRange_ι]
     exact TopologicalSpace.Opens.coe_disjoint.mp
       (TopologicalSpace.Clopens.coe_disjoint.mpr (φ.pairwise_disjoint_fiberClopens hab))
+
+/-- Under the decomposition of a scheme as the coproduct of the fibres of `φ`, the inclusion of
+the fibre over `a` is the `a`-th coprojection. -/
+@[reassoc (attr := simp)]
+theorem ι_inv_sigmaDesc_fiberClopens (a : α) :
+    Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫
+        inv (Sigma.desc fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens) =
+      Sigma.ι (fun a ↦ Scheme.Opens.toScheme (φ.fiberClopens a).toOpens) a := by
+  rw [IsIso.comp_inv_eq, Sigma.ι_comp_desc]
 
 end Scheme
 

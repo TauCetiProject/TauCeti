@@ -59,7 +59,7 @@ that the class is moreover not the identity, so that its order is exactly `2`, i
 `TauCeti.Quaternion.orderOf_mk_eq_two` in `TauCeti/Algebra/BrauerGroup/Quaternion.lean`. Saying that
 `BrauerGroup ℝ ≃ ℤ/2` is a further and independent matter, needing the classification of real
 division algebras to know the class generates; that is
-`TauCeti.Quaternion.brauerGroupMulEquiv` in `TauCeti/Algebra/BrauerGroup/Real.lean`.
+`TauCeti.BrauerGroup.mulEquivZModTwo` in `TauCeti/Algebra/BrauerGroup/RealClosed.lean`.
 
 The matrix size is `4` and not `2`: it is the **dimension** `Module.finrank ℝ ℍ[ℝ] = 4` of the
 algebra, not its degree `TauCeti.Algebra.deg ℝ ℍ[ℝ] = 2`. Squaring the degree is exactly what taking
