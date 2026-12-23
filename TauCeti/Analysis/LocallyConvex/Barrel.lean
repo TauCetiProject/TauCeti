@@ -32,8 +32,8 @@ In terms of the dual: on a barrelled space every bounded subset of the weak-star
 `WeakDual 𝕜 E` is equicontinuous (`Bornology.IsVonNBounded.equicontinuous_weakDual`, the
 Banach–Steinhaus theorem, over any nontrivially normed field), and a locally convex space with this
 property is barrelled (`TauCeti.barrelledSpace_iff_equicontinuous_of_isVonNBounded`): the polar of
-a barrel is weak-star bounded (`WeakDual.isVonNBounded_polar`), and by the bipolar theorem the
-barrel is the polar of its polar.
+a barrel is weak-star bounded (`Absorbent.isVonNBounded_weakDual_polar`), and by the bipolar
+theorem the barrel is the polar of its polar.
 
 ## References
 
@@ -192,15 +192,12 @@ theorem barrelledSpace_iff_equicontinuous_of_isVonNBounded :
   -- The polar of the barrel `T` is weak-star bounded, since `T` is absorbent; equicontinuity at
   -- zero makes the set where its elements are small a neighbourhood of zero.
   have hU : {x : E | ∀ f ∈ StrongDual.polar 𝕜 T, ‖f x‖ < 1} ∈ 𝓝 (0 : E) := by
-    have := h _ (WeakDual.isVonNBounded_polar hT.absorbent) 0 _
+    have := h _ hT.absorbent.isVonNBounded_weakDual_polar 0 _
       (Metric.dist_mem_uniformity one_pos)
     filter_upwards [this] with x hx f hf
     -- Pass from the strong-dual polar to the weak-star polar through `StrongDual.toWeakDual`.
     have hf' : StrongDual.toWeakDual f ∈ WeakDual.polar 𝕜 T := by
-      rw [WeakDual.polar_def]
-      intro y hy
-      rw [StrongDual.toWeakDual_apply]
-      exact (StrongDual.mem_polar_iff (𝕜 := 𝕜) T).1 hf y hy
+      rwa [WeakDual.polar, Set.mem_preimage, StrongDual.toStrongDual_toWeakDual]
     simpa [StrongDual.toWeakDual_apply] using hx ⟨_, hf'⟩
   -- By the bipolar theorem, that polar is the closed absolutely convex set `T` itself.
   let : Module ℝ E := Module.restrictScalars ℝ 𝕜 E
