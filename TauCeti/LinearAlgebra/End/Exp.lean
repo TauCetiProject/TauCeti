@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.LinearAlgebra.Eigenspace.Zero
-import TauCeti.LinearAlgebra.End.TensorProduct.LocallyNilpotent
+import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -67,6 +67,10 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   `e^{(y + z) t} = e^{y t} e^{z t}`.
 * `Module.End.locallyNilpotentExp_eq_exp`: for nilpotent `f` the exponential is
   `IsNilpotent.exp f`.
+* `AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz`: a Leibniz-compatible biadditive pairing
+  intertwines the exponentials of locally nilpotent endomorphisms.
+* `Module.End.locallyNilpotentExp_mul_of_leibniz`: the exponential of a locally nilpotent
+  derivation of a possibly noncommutative, nonassociative algebra is multiplicative.
 * `Module.End.map_exp`: an additive map intertwining two nilpotent endomorphisms intertwines
   their exponentials `IsNilpotent.exp`.
 * `Module.End.restrictScalars_exp`: scalar restriction commutes with `IsNilpotent.exp`.
@@ -78,10 +82,6 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   exponential of a nilpotent endomorphism `N` is its exponential series truncated at the rank;
   over a field, `IsNilpotent.exp_smul_eq_sum_range_finrank` is the form for `x • N`, with
   coefficients `x ^ i / i!` in the field.
-* `LinearMap.locallyNilpotentExp_bilinear_of_leibniz`: a Leibniz-compatible bilinear pairing
-  intertwines the exponentials of locally nilpotent endomorphisms.
-* `Module.End.locallyNilpotentExp_mul_of_leibniz`: the exponential of a locally nilpotent
-  derivation of an algebra is multiplicative.
 * `LinearMap.exp_bilinear_of_leibniz`: a Leibniz-compatible bilinear pairing intertwines the
   exponentials of nilpotent endomorphisms.
 -/
@@ -348,14 +348,77 @@ end Lsmul
 
 end Module.End
 
+section BiadditivePairings
+
+open TensorProduct
+
+/-- **A Leibniz-compatible biadditive pairing intertwines locally nilpotent exponentials.** If
+`D₃ (B x y) = B x (D₂ y) + B (D₁ x) y` for locally nilpotent `D₁`, `D₂` and `D₃`, then
+`exp D₃ (B x y) = B (exp D₁ x) (exp D₂ y)`. The three endomorphisms may be linear over different
+semirings. -/
+theorem AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz {R₁ R₂ R₃ M N P : Type*}
+    [Semiring R₁] [Semiring R₂] [Semiring R₃]
+    [AddCommGroup M] [Module R₁ M] [Module ℚ M] [AddCommGroup N] [Module R₂ N] [Module ℚ N]
+    [AddCommGroup P] [Module R₃ P] [Module ℚ P] (B : M →+ N →+ P)
+    {D₁ : Module.End R₁ M} {D₂ : Module.End R₂ N} {D₃ : Module.End R₃ P}
+    (h : ∀ x y, D₃ (B x y) = B x (D₂ y) + B (D₁ x) y)
+    (h₁ : ∀ x, ∃ n, (D₁ ^ n) x = 0) (h₂ : ∀ y, ∃ n, (D₂ ^ n) y = 0)
+    (h₃ : ∀ z, ∃ n, (D₃ ^ n) z = 0) (x : M) (y : N) :
+    D₃.locallyNilpotentExp h₃ (B x y) =
+      B (D₁.locallyNilpotentExp h₁ x) (D₂.locallyNilpotentExp h₂ y) := by
+  -- As in `Module.End.exp_mul_of_derivation`, the pairing carries the sum of the commuting
+  -- endomorphisms `1 ⊗ D₂` and `D₁ ⊗ 1` of `M ⊗ N` to `D₃`.
+  let DL : Module.End ℤ (M ⊗[ℤ] N) := D₂.toAddMonoidHom.toIntLinearMap.lTensor M
+  let DR : Module.End ℤ (M ⊗[ℤ] N) := D₁.toAddMonoidHom.toIntLinearMap.rTensor N
+  have hL (x : M) : Function.Semiconj (TensorProduct.mk ℤ M N x) D₂ DL := fun y ↦ by simp [DL]
+  have hR (y : N) : Function.Semiconj ((TensorProduct.mk ℤ M N).flip y) D₁ DR := fun x ↦ by
+    simp [DR]
+  have hDL : ∀ t, ∃ n, (DL ^ n) t = 0 := Module.End.exists_pow_apply_eq_zero_of_tmul fun x y ↦
+    (h₂ y).imp fun n hn ↦ by
+      rw [pow_apply_eq_iterate] at hn ⊢
+      simpa [hn] using ((hL x).iterate_right n y).symm
+  have hDR : ∀ t, ∃ n, (DR ^ n) t = 0 := Module.End.exists_pow_apply_eq_zero_of_tmul fun x y ↦
+    (h₁ x).imp fun n hn ↦ by
+      rw [pow_apply_eq_iterate] at hn ⊢
+      simpa [hn] using ((hR y).iterate_right n x).symm
+  have hc : Commute DL DR := (Module.End.commute_rTensor_lTensor _ _).symm
+  let m : M ⊗[ℤ] N →+ P := TensorProduct.liftAddHom B fun r x y ↦ by simp
+  have hm (t) : m ((DL + DR) t) = D₃ (m t) := by
+    induction t with
+    | tmul x y => simp [DL, DR, m, h]
+    | add a b ha hb => simp only [map_add, ha, hb]
+  have key := Module.End.map_locallyNilpotentExp (DL + DR)
+    (Module.End.exists_pow_add_apply_eq_zero_of_commute hc hDL hDR) h₃ m hm (x ⊗ₜ y)
+  have e₁ := Module.End.map_locallyNilpotentExp D₁ h₁ hDR _ (hR y) x
+  have e₂ := Module.End.map_locallyNilpotentExp D₂ h₂ hDL _ (hL (D₁.locallyNilpotentExp h₁ x)) y
+  simp only [LinearMap.flip_apply, TensorProduct.mk_apply] at e₁ e₂
+  rw [Module.End.locallyNilpotentExp_add_of_commute DL hDL hc hDR, ← e₁, ← e₂] at key
+  simpa [m] using key.symm
+
+namespace Module.End
+
+variable {R A : Type*} [Semiring R] [NonUnitalNonAssocRing A] [Module R A] [Module ℚ A]
+  {f : Module.End R A}
+
+/-- **The exponential of a locally nilpotent derivation is multiplicative.** Neither associativity
+nor commutativity of the multiplication is required. -/
+theorem locallyNilpotentExp_mul_of_leibniz (hleib : ∀ x y : A, f (x * y) = f x * y + x * f y)
+    (hf : ∀ x, ∃ n, (f ^ n) x = 0) (x y : A) :
+    locallyNilpotentExp f hf (x * y) = locallyNilpotentExp f hf x * locallyNilpotentExp f hf y :=
+  AddMonoidHom.mul.locallyNilpotentExp_biadditive_of_leibniz
+    (fun x y ↦ (hleib x y).trans (add_comm _ _)) hf hf hf x y
+
+end Module.End
+
+end BiadditivePairings
+
 /-!
 ### Nilpotent exponentials and algebra automorphisms
 
 This section studies Mathlib's `IsNilpotent.exp` of an endomorphism. It commutes with scalar
 restriction and preserves stable submodules whose coefficient semiring carries a compatible
 `ℚ`-action. For a nilpotent endomorphism it fixes the vectors in the kernel, and a
-Leibniz-compatible bilinear pairing intertwines the exponentials of nilpotent endomorphisms, as a
-special case of the same statement for locally nilpotent endomorphisms.
+Leibniz-compatible bilinear pairing intertwines the exponentials of nilpotent endomorphisms.
 Consequently, a nilpotent derivation of an algebra exponentiates to an algebra automorphism.
 -/
 
@@ -363,46 +426,17 @@ section BilinearPairings
 
 namespace LinearMap
 
-open IsNilpotent TensorProduct Module.End
+open IsNilpotent
 
 variable {R M N P : Type*} [CommSemiring R]
   [AddCommGroup M] [Module R M] [Module ℚ M]
   [AddCommGroup N] [Module R N] [Module ℚ N]
   [AddCommGroup P] [Module R P] [Module ℚ P]
 
-/-- **A bilinear pairing intertwines the exponentials of locally nilpotent endomorphisms** that
-satisfy the Leibniz rule for it. -/
-theorem locallyNilpotentExp_bilinear_of_leibniz (f : M →ₗ[R] N →ₗ[R] P)
-    {D₁ : Module.End R M} {D₂ : Module.End R N} {D₃ : Module.End R P}
-    (h : ∀ x y, D₃ (f x y) = f x (D₂ y) + f (D₁ x) y)
-    (h₁ : ∀ x, ∃ n, (D₁ ^ n) x = 0) (h₂ : ∀ y, ∃ n, (D₂ ^ n) y = 0)
-    (h₃ : ∀ z, ∃ n, (D₃ ^ n) z = 0) (x : M) (y : N) :
-    locallyNilpotentExp D₃ h₃ (f x y) =
-      f (locallyNilpotentExp D₁ h₁ x) (locallyNilpotentExp D₂ h₂ y) := by
-  have hL : ∀ z, ∃ n, ((D₂.lTensor M) ^ n) z = 0 :=
-    exists_pow_apply_eq_zero_of_tmul fun x y ↦ (h₂ y).imp fun n hn ↦ by
-      rw [LinearMap.lTensor_pow, lTensor_tmul, hn, tmul_zero]
-  have hR : ∀ z, ∃ n, ((D₁.rTensor N) ^ n) z = 0 :=
-    exists_pow_apply_eq_zero_of_tmul fun x y ↦ (h₁ x).imp fun n hn ↦ by
-      rw [LinearMap.rTensor_pow, rTensor_tmul, hn, zero_tmul]
-  have hc : Commute (D₂.lTensor M) (D₁.rTensor N) := by ext; simp
-  have hf := map_locallyNilpotentExp (D₂.lTensor M + D₁.rTensor N)
-    (exists_pow_add_apply_eq_zero_of_commute hc hL hR) h₃ (TensorProduct.lift f)
-    (fun z ↦ by induction z with
-      | tmul x y => simp [h]
-      | add z w hz hw => rw [map_add, map_add, hz, hw, map_add, map_add]) (x ⊗ₜ y)
-  have hx : locallyNilpotentExp (D₁.rTensor N) hR (x ⊗ₜ y) = locallyNilpotentExp D₁ h₁ x ⊗ₜ y :=
-    (map_locallyNilpotentExp D₁ h₁ hR ((TensorProduct.mk R M N).flip y) (fun _ ↦ by simp) x).symm
-  have hy (x' : M) :
-      locallyNilpotentExp (D₂.lTensor M) hL (x' ⊗ₜ y) = x' ⊗ₜ locallyNilpotentExp D₂ h₂ y :=
-    (map_locallyNilpotentExp D₂ h₂ hL (TensorProduct.mk R M N x') (fun _ ↦ by simp) y).symm
-  rw [locallyNilpotentExp_add_of_commute _ hL hc hR, hx, hy] at hf
-  simpa using hf.symm
-
 /-- A Leibniz-compatible bilinear pairing intertwines nilpotent exponentials.
 
 This generalizes `Module.End.exp_mul_of_derivation` from algebra multiplication to an `R`-bilinear
-pairing. -/
+pairing. It is the nilpotent case of `AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz`. -/
 theorem exp_bilinear_of_leibniz
     (f : M →ₗ[R] N →ₗ[R] P)
     (D₁ : Module.End R M) (D₂ : Module.End R N) (D₃ : Module.End R P)
@@ -410,21 +444,12 @@ theorem exp_bilinear_of_leibniz
     (h₁ : IsNilpotent D₁) (h₂ : IsNilpotent D₂) (h₃ : IsNilpotent D₃)
     (x : M) (y : N) :
     exp D₃ (f x y) = f (exp D₁ x) (exp D₂ y) := by
-  rw [← locallyNilpotentExp_eq_exp D₁ h₁, ← locallyNilpotentExp_eq_exp D₂ h₂,
-    ← locallyNilpotentExp_eq_exp D₃ h₃]
-  exact locallyNilpotentExp_bilinear_of_leibniz f h _ _ _ x y
+  simpa only [← Module.End.locallyNilpotentExp_eq_exp, h₁, h₂, h₃, LinearEquiv.coe_toLinearMap,
+    AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, LinearMap.toAddMonoidHom'_apply] using
+    (LinearMap.toAddMonoidHom'.comp f.toAddMonoidHom).locallyNilpotentExp_biadditive_of_leibniz h
+      h₁.exists_pow_apply_eq_zero h₂.exists_pow_apply_eq_zero h₃.exists_pow_apply_eq_zero x y
 
 end LinearMap
-
-/-- **The exponential of a locally nilpotent derivation is multiplicative.** The algebra need not
-be commutative or associative. -/
-theorem Module.End.locallyNilpotentExp_mul_of_leibniz {R A : Type*} [CommSemiring R]
-    [NonUnitalNonAssocRing A] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
-    [Module ℚ A] {D : Module.End R A} (h : ∀ x y, D (x * y) = x * D y + D x * y)
-    (hD : ∀ x, ∃ n, (D ^ n) x = 0) (x y : A) :
-    locallyNilpotentExp D hD (x * y) =
-      locallyNilpotentExp D hD x * locallyNilpotentExp D hD y :=
-  LinearMap.locallyNilpotentExp_bilinear_of_leibniz (LinearMap.mul R A) h hD hD hD x y
 
 end BilinearPairings
 

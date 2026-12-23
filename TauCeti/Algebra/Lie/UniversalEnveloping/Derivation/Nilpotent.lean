@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Derivation.Basic
 public import TauCeti.Algebra.Lie.Derivation.LocallyNilpotent
 public import TauCeti.Algebra.Lie.Derivation.Quotient
 public import Mathlib.RingTheory.Finiteness.Nilpotent
-import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Nilpotent derivations on finite enveloping quotients
@@ -89,12 +88,9 @@ action on the enveloping algebra. -/
 theorem exists_ad_ι_pow_apply_eq_zero {x : L} (hx : ∀ y, ∃ n, (LieAlgebra.ad R L x ^ n) y = 0)
     (u : U) :
     ∃ n, (LieAlgebra.ad R U (_root_.UniversalEnvelopingAlgebra.ι R x) ^ n) u = 0 := by
-  rw [← coe_innerDerivation]
-  refine derivationLieAlgebra.exists_pow_apply_eq_zero_of_mem_adjoin _
-    (s := Set.range (_root_.UniversalEnvelopingAlgebra.ι R)) ?_
-    ((adjoin_range_ι R L).symm ▸ Algebra.mem_top)
-  rintro _ ⟨y, rfl⟩
-  exact (hx y).imp fun n hn ↦ by rw [coe_innerDerivation, ← LieHom.map_ad_pow, hn, map_zero]
+  have h := exists_envelopingDerivation_pow_apply_eq_zero R L (LieDerivation.ad R L x)
+    (by rwa [LieDerivation.coe_ad_apply_eq_ad_apply]) u
+  rwa [envelopingDerivation_ad, coe_innerDerivation] at h
 
 end Ad
 
