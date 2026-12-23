@@ -48,6 +48,11 @@ sum: at each monomial only finitely many orbits contribute.
   coefficientwise sums commute with the derivatives in the variables and with the parity twist.
 * `TauCeti.SuperMvPowerSeries.coeffwiseSum_mem_parityPiece`: a sum of power series of parity `i`
   has parity `i`.
+* `TauCeti.SuperMvPowerSeries.coeffwiseSum_coeffwiseSum`,
+  `TauCeti.SuperMvPowerSeries.coeffwiseSum_comp_equiv`: the iterated sum of a family indexed by
+  pairs is its sum over the pairs, which may be reindexed;
+  `TauCeti.SuperMvPowerSeries.CoeffwiseSummable.of_rows` is a summability criterion for such
+  families.
 
 ## References
 
@@ -112,6 +117,18 @@ theorem smul {S : Type*} [Zero S] [SMulWithZero S Q] (c : ι → S) (hx : Coeffw
 theorem const_smul {S : Type*} [SMulZeroClass S Q] (c : S) (hx : CoeffwiseSummable x) :
     CoeffwiseSummable fun i => c • x i := fun J => by
   simpa only [coeff_smul] using (hx J).fun_comp (smul_zero c)
+
+/-- A coefficientwise summable family stays summable after reindexing along an injective map. -/
+theorem comp_injective (hx : CoeffwiseSummable x) {κ : Type*} {f : κ → ι}
+    (hf : Function.Injective f) : CoeffwiseSummable (x ∘ f) := fun J =>
+  (hx J).preimage hf.injOn
+
+/-- A coefficientwise summable family stays summable after multiplying its members by elements of a
+group acting on the coefficients, such as signs. -/
+theorem units_smul {G : Type*} [Group G] [DistribMulAction G Q] (c : ι → G)
+    (hx : CoeffwiseSummable x) : CoeffwiseSummable fun i => c i • x i := fun J =>
+  (hx J).subset fun i hi => by
+    simpa only [Function.mem_support, coeff_smul, ne_eq, smul_eq_zero_iff_eq] using hi
 
 variable [LinearOrder Γ]
 
@@ -195,6 +212,12 @@ theorem coeffwiseSum_eq_single (i₀ : ι) (h : ∀ i, i ≠ i₀ → x i = 0) :
   classical
   rw [coeffwiseSum_eq_sum {i₀} fun i hi => h i (by simpa using hi), sum_singleton]
 
+/-- Reindexing a family along an equivalence does not change its coefficientwise sum. -/
+theorem coeffwiseSum_comp_equiv {κ : Type*} (e : κ ≃ ι) (x : ι → SuperMvPowerSeries par σ) :
+    coeffwiseSum (fun k => x (e k)) = coeffwiseSum x := by
+  ext J
+  exact finsum_comp_equiv e (f := fun i => (x i).coeff J)
+
 variable [LinearOrder Γ]
 
 /-- **Coefficientwise sums commute with the derivatives in the variables.** -/
@@ -236,6 +259,47 @@ theorem mul_coeffwiseSum (hx : CoeffwiseSummable x) (y : SuperMvPowerSeries par 
     fun p _ => hx p.2
 
 end Sum
+
+/-! ### Families indexed by pairs -/
+
+section Prod
+
+variable {κ : Type*}
+
+/-- A family indexed by pairs is coefficientwise summable as soon as each of its rows is and, at
+each monomial, only finitely many rows have a member with a nonzero coefficient. -/
+theorem CoeffwiseSummable.of_rows {x : ι × κ → SuperMvPowerSeries par σ}
+    (hrow : ∀ i, CoeffwiseSummable fun k => x (i, k))
+    (hcol : ∀ J, {i | ∃ k, (x (i, k)).coeff J ≠ 0}.Finite) : CoeffwiseSummable x := fun J =>
+  ((hcol J).biUnion fun i _ => (hrow i J).image (Prod.mk i)).subset fun p hp =>
+    Set.mem_biUnion (x := p.1) ⟨p.2, hp⟩ ⟨p.2, hp, rfl⟩
+
+/-- **Fubini for coefficientwise sums**: the iterated sum of a coefficientwise summable family
+indexed by pairs is its sum. -/
+theorem coeffwiseSum_coeffwiseSum {x : ι × κ → SuperMvPowerSeries par σ}
+    (hx : CoeffwiseSummable x) :
+    coeffwiseSum (fun i => coeffwiseSum fun k => x (i, k)) = coeffwiseSum x := by
+  ext J
+  simp only [coeff_coeffwiseSum]
+  exact (finsum_curry (fun p => (x p).coeff J) (hx J)).symm
+
+variable [LinearOrder Γ]
+
+/-- At each monomial, a product of two families indexed by pairs has nonzero coefficients in only
+finitely many rows as soon as its right factor does. -/
+theorem finite_setOf_exists_coeff_mul_ne_zero {x y : ι × κ → SuperMvPowerSeries par σ}
+    (hy : ∀ L, {i | ∃ k, (y (i, k)).coeff L ≠ 0}.Finite) (J : Γ →₀ ℕ) :
+    {i | ∃ k, (x (i, k) * y (i, k)).coeff J ≠ 0}.Finite := by
+  refine ((antidiagonal J).finite_toSet.biUnion fun p _ => hy p.2).subset ?_
+  rintro i ⟨k, hk⟩
+  by_cases hJ : OddSquarefree par J
+  · rw [coeff_mul _ _ hJ] at hk
+    obtain ⟨p, hp, hne⟩ := exists_ne_zero_of_sum_ne_zero hk
+    refine Set.mem_biUnion (x := p) hp ⟨k, fun h => hne ?_⟩
+    rw [h, map_zero, mul_zero, smul_zero]
+  · exact absurd (coeff_eq_zero_of_not_oddSquarefree _ hJ) hk
+
+end Prod
 
 /-! ### Parity -/
 
