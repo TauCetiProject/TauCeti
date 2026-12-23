@@ -36,6 +36,8 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 
 ## Main results
 
+* `Algebra.CotangentComplex.isIso_toKaehler_iff_quasiIso`: `toKaehler` is an isomorphism exactly
+  when the differential model is a resolution of `Ω_(B/A)`.
 * `Algebra.CotangentComplex.homologyπ_comp_homologyZeroIso_hom` and
   `Algebra.CotangentComplex.modelToKaehler_D`: the identification of `H⁰` sends the class of
   `1 ⊗ dx` to `d(ε x)`, for `ε : A[B] → B` the evaluation, so it preserves the universal derivation.
@@ -319,6 +321,12 @@ def toKaehler : CotangentComplex A B ⟶
 
 lemma toKaehler_def : toKaehler A B = DerivedCategory.Q.map (modelToKaehler A B) ≫
     (DerivedCategory.singleFunctorIsoCompQ _ 0).inv.app _ := (rfl)
+
+/-- The cotangent complex is `Ω_(B/A)` in degree zero, by the morphism `toKaehler`, exactly when the
+differential model is a resolution of `Ω_(B/A)`. -/
+theorem isIso_toKaehler_iff_quasiIso : IsIso (toKaehler A B) ↔ QuasiIso (modelToKaehler A B) := by
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso, toKaehler_def]
+  exact isIso_comp_right_iff _ _
 
 /-- The morphism `toKaehler` induces an isomorphism on cohomology in degree zero. -/
 instance isIso_homologyFunctor_map_toKaehler :

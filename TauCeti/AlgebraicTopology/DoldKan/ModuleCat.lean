@@ -62,6 +62,15 @@ lemma alternatingFaceMapComplex_d_apply_of_δ_succ_eq_zero {z : G _⦋n + 1⦌}
   rw [alternatingFaceMapComplex_d_apply]
   simp [Fin.sum_univ_succ, hz]
 
+/-- On an element whose faces other than the last one vanish, the differential of the alternating
+face map complex is the last face, up to sign. -/
+lemma alternatingFaceMapComplex_d_apply_of_δ_castSucc_eq_zero {z : G _⦋n + 1⦌}
+    (hz : ∀ i : Fin (n + 1), G.δ i.castSucc z = 0) :
+    ((alternatingFaceMapComplex (ModuleCat R)).obj G).d (n + 1) n z =
+      (-1 : ℤ) ^ (n + 1) • G.δ (Fin.last (n + 1)) z := by
+  rw [alternatingFaceMapComplex_d_apply]
+  simp [Fin.sum_univ_castSucc, hz]
+
 /-- The faces `δᵢ`, `i ≥ 1`, vanish on the values of the projector `PInfty`. -/
 lemma δ_succ_PInfty_f_apply (z : G _⦋n + 1⦌) (i : Fin (n + 1)) :
     G.δ i.succ ((PInfty.f (n + 1) : G _⦋n + 1⦌ ⟶ G _⦋n + 1⦌) z) = 0 := by
