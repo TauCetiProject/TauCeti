@@ -29,7 +29,7 @@ the twisted lattice modulo any power of `ℓ`, which is what normalises the Selm
 
 * `TauCeti.GaloisRep.IsTwistedLattice.cyclotomicCharacter_eq_one`: the `ℓ`-adic cyclotomic
   character is trivial at `γ`.
-* `TauCeti.GaloisRep.IsTwistedLattice.apply_smul_sub_one_isUnit`: `ψ' γ • u γ - 1` is invertible.
+* `TauCeti.GaloisRep.IsTwistedLattice.isUnit_smul_apply_sub_one`: `ψ' γ • u γ - 1` is invertible.
 
 ## Provenance
 
@@ -60,9 +60,9 @@ structure IsTwistedLattice (ψ : (Ω ≃ₐ[E] Ω) →* PadicAlgCl ℓ)
   /-- `u` is a lattice in `R`. -/
   isLatticeIn : u.IsLatticeIn R
   /-- `ψ'` is `ψ` with values in `O`. -/
-  twist_eq (g : Ω ≃ₐ[E] Ω) : (ψ' g : PadicAlgCl ℓ) = ψ g
+  coe_apply_eq (g : Ω ≃ₐ[E] Ω) : (ψ' g : PadicAlgCl ℓ) = ψ g
   /-- `γ` acts on the twisted lattice `ψ' u` by the scalar `ζ`. -/
-  apply_eq_smul : ψ' γ • u γ = ζ • (1 : Matrix n n O.val)
+  smul_apply_eq_smul_one : ψ' γ • u γ = ζ • (1 : Matrix n n O.val)
   /-- `ζ - 1` is a unit. -/
   isUnit_sub_one : IsUnit (ζ - 1)
   /-- `γ` lies in an inertia group above a place of `E` that does not divide `ℓ`. -/
@@ -79,9 +79,9 @@ theorem IsTwistedLattice.cyclotomicCharacter_eq_one (h : IsTwistedLattice ψ R �
   cyclotomicCharacter_eq_one_of_mem_inertiaAbove (fun _ hv ↦ hv) h.mem_inertiaAbove
 
 /-- On a twisted lattice, `ψ' γ • u γ - 1` is invertible: it is the scalar `ζ - 1`. -/
-theorem IsTwistedLattice.apply_smul_sub_one_isUnit (h : IsTwistedLattice ψ R γ u ψ' ζ) :
+theorem IsTwistedLattice.isUnit_smul_apply_sub_one (h : IsTwistedLattice ψ R γ u ψ' ζ) :
     IsUnit (ψ' γ • u γ - 1) := by
-  rw [h.apply_eq_smul, ← Algebra.algebraMap_eq_smul_one, ← map_one (algebraMap O.val _),
+  rw [h.smul_apply_eq_smul_one, ← Algebra.algebraMap_eq_smul_one, ← map_one (algebraMap O.val _),
     ← map_sub]
   exact h.isUnit_sub_one.map _
 
