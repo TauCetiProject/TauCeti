@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Central.TensorProduct
+public import TauCeti.Algebra.Central.TensorProduct
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
 public import TauCeti.RepresentationTheory.KLR.Content.Induction
 public import TauCeti.RingTheory.Morita.Corner.Induction.Exact
@@ -62,21 +62,6 @@ universe u₁ u₂ w
 
 variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n m : ℕ} {β ν : I →₀ ℕ}
-
-/-- `e(β) ⊗ e(ν)` is central in `Rₙ ⊗ Rₘ`. -/
-private theorem contentIdempotent_tmul_mul_comm
-    (t : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
-    (contentIdempotent β ⊗ₜ[k] contentIdempotent ν) * t =
-      t * (contentIdempotent β ⊗ₜ[k] contentIdempotent ν) := by
-  have hl := Algebra.TensorProduct.includeLeft_map_center_le k (QuiverHeckeAlgebra P n)
-    (QuiverHeckeAlgebra P m) ⟨_, contentIdempotent_mem_center β, rfl⟩
-  have hr := Algebra.TensorProduct.includeRight_map_center_le k (QuiverHeckeAlgebra P n)
-    (QuiverHeckeAlgebra P m) ⟨_, contentIdempotent_mem_center ν, rfl⟩
-  have h := Subalgebra.mul_mem _ hl hr
-  simp only [AlgHom.coe_toRingHom, Algebra.TensorProduct.includeLeft_apply,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-    one_mul] at h
-  exact Subalgebra.mem_center_iff.mp h t |>.symm
 
 /-! ### The shuffle basis of `R(β + ν) e(β, ν)` -/
 
@@ -170,7 +155,8 @@ def inductionBimoduleShuffleBasis :
       refine IsIdempotentElem.InductionBimodule.ext (Subtype.ext ?_)
       rw [val_val_sum_smul_shuffleVector]
       simp only [unop_op, IsIdempotentElem.map_cornerValLinearMap_map_compressLinearMap,
-        contentIdempotent_tmul_mul_comm, hx]
+        (Subalgebra.mem_center_iff.mp (Algebra.TensorProduct.tmul_mem_center
+          (contentIdempotent_mem_center β) (contentIdempotent_mem_center ν)) _).symm, hx]
       rw [← shuffleConcatEquiv_apply ω hω hprod, LinearEquiv.apply_symm_apply])
 
 /-- The basis vector of `inductionBimoduleShuffleBasis` at `u` is `ψ_(ω u) e(β, ν)`. -/

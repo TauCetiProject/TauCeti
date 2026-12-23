@@ -403,6 +403,16 @@ theorem map_comp (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
 theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map he φ g' :=
   hom_ext fun n ↦ by simp [tmul_add]
 
+/-- Induction of a linear equivalence. -/
+noncomputable def mapEquiv (g : N ≃ₗ[A] N') : he.Induction φ N ≃ₗ[B] he.Induction φ N' :=
+  LinearEquiv.ofLinearMap (map he φ g.toLinearMap) (map he φ g.symm.toLinearMap)
+    (by rw [← map_comp, LinearEquiv.comp_symm, map_id])
+    (by rw [← map_comp, LinearEquiv.symm_comp, map_id])
+
+@[simp]
+theorem mapEquiv_toLinearMap (g : N ≃ₗ[A] N') :
+    (mapEquiv g).toLinearMap = map he φ g.toLinearMap := (rfl)
+
 end Map
 
 section MapCorner

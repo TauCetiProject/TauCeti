@@ -51,12 +51,6 @@ variable {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] {e : B} {he : IsIdemp
   {N N' N'' : Type*} [AddCommGroup N] [Module A N] [AddCommGroup N'] [Module A N']
   [AddCommGroup N''] [Module A N'']
 
-/-- Induction of a linear equivalence. -/
-private noncomputable def mapEquiv (g : N ≃ₗ[A] N') : he.Induction φ N ≃ₗ[B] he.Induction φ N' :=
-  LinearEquiv.ofLinearMap (map he φ g.toLinearMap) (map he φ g.symm.toLinearMap)
-    (by rw [← map_comp, LinearEquiv.comp_symm, map_id])
-    (by rw [← map_comp, LinearEquiv.symm_comp, map_id])
-
 /-- Induction of `ULift N` agrees with induction of `N`: the natural isomorphism induced by
 `ULift.moduleEquiv`. -/
 private noncomputable def uliftFunctorCompFunctorIso :
@@ -64,6 +58,8 @@ private noncomputable def uliftFunctorCompFunctorIso :
       functor.{u₁, u₂, v} he φ :=
   NatIso.ofComponents (fun N ↦ (mapEquiv (ULift.moduleEquiv (R := A) (M := N))).toModuleIso)
     fun {X _} g ↦ ModuleCat.hom_ext <| by
+      simp only [LinearEquiv.toModuleIso_hom, mapEquiv_toLinearMap]
+      -- Express the categorical ULift maps as compositions of linear maps.
       change map he φ _ ∘ₗ map he φ (ULift.moduleEquiv.symm.toLinearMap ∘ₗ g.hom ∘ₗ
         (ULift.moduleEquiv (R := A) (M := X)).toLinearMap) = map he φ g.hom ∘ₗ map he φ _
       rw [← map_comp, ← map_comp, ← LinearMap.comp_assoc, LinearEquiv.comp_symm,

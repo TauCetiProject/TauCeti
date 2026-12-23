@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Central.Basic
+public import Mathlib.Algebra.Central.TensorProduct
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 -- Non-public: none of these appears in the type of an exported declaration. The centralizer
@@ -56,6 +56,16 @@ open scoped TensorProduct
 namespace Algebra.TensorProduct
 
 variable {K A B : Type*} [CommSemiring K] [Semiring A] [Semiring B] [Algebra K A] [Algebra K B]
+
+/-- A pure tensor of central elements is central in the tensor product algebra. -/
+theorem tmul_mem_center {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] {a : A} {b : B}
+    (ha : a ∈ Subalgebra.center R A) (hb : b ∈ Subalgebra.center R B) :
+    a ⊗ₜ[R] b ∈ Subalgebra.center R (A ⊗[R] B) := by
+  have hl := includeLeft_map_center_le R A B ⟨a, ha, rfl⟩
+  have hr := includeRight_map_center_le R A B ⟨b, hb, rfl⟩
+  simpa only [AlgHom.coe_toRingHom, includeLeft_apply, includeRight_apply, tmul_mul_tmul,
+    mul_one, one_mul] using (Subalgebra.center R (A ⊗[R] B)).mul_mem hl hr
 
 /-- **The centralizer of `A ⊗ 1` in `A ⊗[K] B` is `1 ⊗ B`**, for `A` a central `K`-algebra and `B`
 free: an element of `A ⊗[K] B` commutes with every `a ⊗ₜ 1` exactly when it is of the form
