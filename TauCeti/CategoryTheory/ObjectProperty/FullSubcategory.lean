@@ -54,6 +54,9 @@ The objects in the range of the inclusion are exactly those satisfying the prope
   larger one is additive.
 * `CategoryTheory.ObjectProperty.ιOfLE_preimage_hom`: the preimage of a morphism under that
   inclusion is the same morphism of the ambient category.
+* `CategoryTheory.ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom`,
+  `CategoryTheory.ObjectProperty.fullyFaithfulCancelRight_ιOfLE_inv_app_hom`: cancelling that
+  inclusion from an isomorphism of functors does not change the components.
 * `CategoryTheory.ObjectProperty.hasBinaryBiproducts_fullSubcategory`,
   `CategoryTheory.ObjectProperty.hasFiniteBiproducts_fullSubcategory`: a full subcategory closed
   under binary (resp. finite) products of a preadditive category with binary (resp. finite)
@@ -242,6 +245,25 @@ morphism of the ambient category. -/
 lemma ιOfLE_preimage_hom {P Q : ObjectProperty C} (h : P ≤ Q) {X Y : P.FullSubcategory}
     (f : (ιOfLE h).obj X ⟶ (ιOfLE h).obj Y) : ((ιOfLE h).preimage f).hom = f.hom :=
   congrArg (·.hom) ((ιOfLE h).map_preimage f)
+
+section FullyFaithfulCancelRight
+
+variable {P Q : ObjectProperty C} (h : P ≤ Q) {E : Type*} [Category* E]
+  {F G : E ⥤ P.FullSubcategory} (e : F ⋙ ιOfLE h ≅ G ⋙ ιOfLE h) (X : E)
+
+/-- An isomorphism of functors into a smaller full subcategory, obtained by cancelling the
+inclusion into a larger one, has the same components in the ambient category. -/
+lemma fullyFaithfulCancelRight_ιOfLE_hom_app_hom :
+    ((Functor.fullyFaithfulCancelRight (ιOfLE h) e).hom.app X).hom = (e.hom.app X).hom := by
+  rw [Functor.fullyFaithfulCancelRight_hom_app, ιOfLE_preimage_hom]
+
+/-- The inverse of an isomorphism of functors into a smaller full subcategory, obtained by
+cancelling the inclusion into a larger one, has the same components in the ambient category. -/
+lemma fullyFaithfulCancelRight_ιOfLE_inv_app_hom :
+    ((Functor.fullyFaithfulCancelRight (ιOfLE h) e).inv.app X).hom = (e.inv.app X).hom := by
+  rw [Functor.fullyFaithfulCancelRight_inv_app, ιOfLE_preimage_hom]
+
+end FullyFaithfulCancelRight
 
 section Exactness
 

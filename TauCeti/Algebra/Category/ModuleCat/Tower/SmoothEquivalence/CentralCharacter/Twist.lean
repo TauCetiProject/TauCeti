@@ -228,11 +228,12 @@ theorem smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply
       show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  -- By definition (`Functor.fullyFaithfulCancelRight_hom_app`), the component at `M` is the
-  -- preimage under `ιOfLE` of that of `smoothModulesToDiscreteRestrictScalarsIso`.
-  -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
-  (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
-    smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
+  by
+    rw [smoothCentralCharacterTwistFunctorIso]
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom _ _ M)) m).trans ?_
+    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    exact smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
       (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
       ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
@@ -250,12 +251,12 @@ theorem smoothCentralCharacterTwistFunctorIso_inv_app_hom_apply :
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  fun M m ↦
-    -- By definition (`Functor.fullyFaithfulCancelRight_inv_app`), the component at `M` is the
-    -- preimage under `ιOfLE` of that of `smoothModulesToDiscreteRestrictScalarsIso`.
-    -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
-    (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
-    smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
+  fun M m ↦ by
+    rw [smoothCentralCharacterTwistFunctorIso]
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_inv_app_hom _ _ M)) m).trans ?_
+    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    exact smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
       (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
       ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
@@ -273,12 +274,12 @@ theorem smoothCentralCharacterTwistInverseIso_hom_app_hom_apply :
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  fun M m ↦
-    -- By definition (`Functor.fullyFaithfulCancelRight_hom_app`), the component at `M` is the
-    -- preimage under `ιOfLE` of that of `discreteModulesToSmoothRestrictScalarsIso`.
-    -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
-    (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
-    discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
+  fun M m ↦ by
+    rw [smoothCentralCharacterTwistInverseIso]
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom _ _ M)) m).trans ?_
+    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    exact discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
       (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
@@ -296,12 +297,12 @@ theorem smoothCentralCharacterTwistInverseIso_inv_app_hom_apply :
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  fun M m ↦
-    -- By definition (`Functor.fullyFaithfulCancelRight_inv_app`), the component at `M` is the
-    -- preimage under `ιOfLE` of that of `discreteModulesToSmoothRestrictScalarsIso`.
-    -- Rewriting with that lemma fails, as the types involved agree only after unfolding.
-    (ConcreteCategory.congr_hom (ObjectProperty.ιOfLE_preimage_hom _ _) m).trans <|
-    discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
+  fun M m ↦ by
+    rw [smoothCentralCharacterTwistInverseIso]
+    refine (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+      (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_inv_app_hom _ _ M)) m).trans ?_
+    -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
+    exact discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
       α.symm.toRingHom β.symm.toRingHom hβ
       (symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ)
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
@@ -450,7 +451,7 @@ def leftLinearSmoothCentralCharacterModulesEquivalenceFunctor :
   letI := leftLinearSmoothModulesToDiscrete.{u, w} hJr (αR) (βR) hαβ hβ
   -- `smoothCentralCharacterModulesEquivalence` is a composite of comparisons of full subcategories
   -- with `smoothModulesEquivalence`. By definition, its functor is the lift of the composite below
-  -- through `discreteCentralCharacterModules χ`, so linearity of the lift is linearity of the functor.
+  -- through `discreteCentralCharacterModules χ`, so it is linear when the lift is.
   ObjectProperty.leftLinearLift _
     (ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules.{w} hJr χ) ⋙
       smoothModulesToDiscrete hJr ⋙ (discreteModules _).ι)
@@ -478,7 +479,7 @@ def leftLinearSmoothCentralCharacterModulesEquivalenceInverse :
   letI := leftLinearDiscreteModulesToSmooth.{u, w} hJr (αR) (βR) hαβ hβ
   -- `smoothCentralCharacterModulesEquivalence` is a composite of comparisons of full subcategories
   -- with `smoothModulesEquivalence`. By definition, its inverse is the lift of the composite below
-  -- through `smoothCentralCharacterModules hJr χ`, so linearity of the lift is linearity of the inverse.
+  -- through `smoothCentralCharacterModules hJr χ`, so it is linear when the lift is.
   ObjectProperty.leftLinearLift _
     (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules.{w} χ) ⋙
       discreteModulesToSmooth hJr ⋙ (smoothModules _).ι)
