@@ -22,8 +22,8 @@ original Taylor series, with branch parameter `L a`. This lets coefficient formu
 `L = id` at `0` the series is the rescaled formal exponential
 (`TauCeti.taylorSeries_cexp_const_mul_zero`). For the principal branch, the Taylor series of
 `z ↦ z ^ r` at `1` is the binomial series (`TauCeti.taylorSeries_cpow_one`), and that of
-`z ↦ (1 + a z) ^ r` at `0` is the rescaled binomial series
-(`TauCeti.taylorSeries_one_add_const_mul_cpow_zero`).
+`z ↦ (1 + a z) ^ r` at `0`, where it is analytic (`TauCeti.analyticAt_one_add_const_mul_cpow_zero`),
+is the rescaled binomial series (`TauCeti.taylorSeries_one_add_const_mul_cpow_zero`).
 -/
 
 public section
@@ -42,6 +42,11 @@ theorem taylorSeries_cpow_one (r : ℂ) :
   ext n
   rw [h.coeff_taylorSeries, PowerSeries.binomialSeries_coeff]
   simp [binomialSeries, FormalMultilinearSeries.coeff_ofScalars]
+
+/-- The principal power `z ↦ (1 + a z) ^ r` is analytic at `0`. -/
+theorem analyticAt_one_add_const_mul_cpow_zero (a r : ℂ) :
+    AnalyticAt ℂ (fun z : ℂ ↦ (1 + a * z) ^ r) 0 :=
+  AnalyticAt.cpow (by fun_prop) analyticAt_const (by simp)
 
 /-- The Taylor series at `0` of the principal power `z ↦ (1 + a z) ^ r` is the formal binomial
 series rescaled by `a`. -/

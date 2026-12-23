@@ -111,11 +111,6 @@ private theorem eventually_re_pos (x : ℂ) : ∀ᶠ t : ℂ in 𝓝 0,
     fun_prop
   exact (hA.eventually_const_lt (by simp)).and (hB.eventually_const_lt (by simp))
 
-/-- The power `z ↦ (1 + a z) ^ s` is analytic at `0`. -/
-private theorem analyticAt_one_add_mul_cpow (a s : ℂ) :
-    AnalyticAt ℂ (fun z : ℂ ↦ (1 + a * z) ^ s) 0 :=
-  AnalyticAt.cpow (by fun_prop) analyticAt_const (by simp)
-
 /-- With `u = (x - 1) / 2`, the value `Pₙ^{(α,β)}(x)` is the coefficient of `Xⁿ` in `F Φⁿ`, where
 `F` and `Φ` are the Taylor series at `0` of `(1 + (1 + u) z) ^ α (1 + u z) ^ β` and
 `(1 + (1 + u) z) (1 + u z)`. -/
@@ -128,7 +123,8 @@ private theorem eval_jacobi_eq_coeff_taylorSeries (α β x : ℂ) (n : ℕ) :
   have hmul {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
       taylorSeries (fun z ↦ f z * g z) 0 = taylorSeries f 0 * taylorSeries g 0 :=
     taylorSeries_mul hf hg
-  rw [hmul (analyticAt_one_add_mul_cpow _ _) (analyticAt_one_add_mul_cpow _ _),
+  rw [hmul (analyticAt_one_add_const_mul_cpow_zero _ _)
+      (analyticAt_one_add_const_mul_cpow_zero _ _),
     hmul (by fun_prop) (by fun_prop)]
   simp only [taylorSeries_one_add_const_mul_cpow_zero, taylorSeries_const_add_const_mul_zero]
   rw [PowerSeries.C.map_one, ← eval_one_add_two_mul_jacobi_eq_coeff_mul_pow]
@@ -167,7 +163,8 @@ theorem taylorSeries_jacobi_generatingFunction (α β x : ℂ) :
     · exact hA.ne' (by rw [h, Complex.zero_re])
     · exact hB.ne' (by rw [h, Complex.zero_re])
   have hF : AnalyticAt ℂ F 0 :=
-    (analyticAt_one_add_mul_cpow _ _).mul (analyticAt_one_add_mul_cpow _ _)
+    (analyticAt_one_add_const_mul_cpow_zero _ _).mul
+      (analyticAt_one_add_const_mul_cpow_zero _ _)
   have hL := taylorSeries_comp_div_one_sub_mul_deriv hΦ hF hw (key.mono fun t ht ↦ ht.2.2.1)
   refine (taylorSeries_congr ?_).trans (hL.trans (PowerSeries.ext fun n ↦ ?_))
   swap
