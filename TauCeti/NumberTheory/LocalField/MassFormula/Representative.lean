@@ -83,23 +83,8 @@ representatives without changing any of the chosen fields. -/
 theorem exists_isRepresentativeSet_superset {n : ℕ}
     {S : Set (IntermediateField K (SeparableClosure K))} (hS : S ⊆ totallyRamifiedOfDegree K n)
     (hpair : ∀ E ∈ S, ∀ F ∈ S, Nonempty (E ≃ₐ[K] F) → E = F) :
-    ∃ R ⊇ S, IsRepresentativeSet n R := by
-  -- Choose representatives only for classes missed by S.
-  let U := {L ∈ totallyRamifiedOfDegree K n | ∀ E ∈ S, ¬ Nonempty (L ≃ₐ[K] E)}
-  obtain ⟨T, hT, hrep⟩ := IntermediateField.exists_subset_existsUnique_algEquiv U
-  refine ⟨S ∪ T, Set.subset_union_left, isRepresentativeSet_iff.mpr
-    ⟨Set.union_subset hS (fun _ h ↦ (hT h).1), fun L hL ↦ ?_⟩⟩
-  by_cases h : ∃ E ∈ S, Nonempty (L ≃ₐ[K] E)
-  · obtain ⟨E, hE, ⟨e⟩⟩ := h
-    refine ⟨E, ⟨Or.inl hE, ⟨e⟩⟩, ?_⟩
-    rintro F ⟨hF | hF, ⟨f⟩⟩
-    · exact hpair F hF E hE ⟨f.symm.trans e⟩
-    · exact ((hT hF).2 E hE ⟨f.symm.trans e⟩).elim
-  · obtain ⟨E, ⟨hE, e⟩, hu⟩ := hrep L ⟨hL, fun F hF f ↦ h ⟨F, hF, f⟩⟩
-    refine ⟨E, ⟨Or.inr hE, e⟩, ?_⟩
-    rintro F ⟨hF | hF, f⟩
-    · exact (h ⟨F, hF, f⟩).elim
-    · exact hu F ⟨hF, f⟩
+    ∃ R ⊇ S, IsRepresentativeSet n R :=
+  IntermediateField.exists_superset_subset_existsUnique_algEquiv hS hpair
 
 namespace IsRepresentativeSet
 
