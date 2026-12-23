@@ -83,7 +83,7 @@ theorem dirichletForm_nonneg {μ : G → ℝ} (h0 : ∀ g, 0 ≤ μ g) (f : G �
 
 /-- For a step `s`, the sum `∑ₓ F(sx, x)` over the edges `{x, sx}` is also `∑ₓ F(x, s⁻¹x)`, by
 the substitution `x ↦ sx`. -/
-private theorem tsum_mul_left_eq_tsum_inv_mul (F : G → G → ℝ) (s : G) :
+theorem tsum_mul_left_eq_tsum_inv_mul (F : G → G → ℝ) (s : G) :
     ∑' x, F (s * x) x = ∑' x, F x (s⁻¹ * x) := by
   have h := (Equiv.mulLeft s).tsum_eq fun x ↦ F x (s⁻¹ * x)
   simp only [Equiv.coe_mulLeft, inv_mul_cancel_left] at h

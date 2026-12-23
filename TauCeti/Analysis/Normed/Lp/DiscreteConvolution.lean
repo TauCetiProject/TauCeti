@@ -532,13 +532,11 @@ theorem tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution (hμ : Summable μ)
         ring
 
 /-- **Polarization** for a symmetric convolution: for summable symmetric `μ` and square-summable
-`a` and `b`, `⟨μ ⋆ᵣ (a + b), a + b⟩ - ⟨μ ⋆ᵣ (a - b), a - b⟩ = 4 ⟨μ ⋆ᵣ a, b⟩`, and the
-parallelogram law `‖a + b‖₂² + ‖a - b‖₂² = 2 (‖a‖₂² + ‖b‖₂²)`. -/
+`a` and `b`, `⟨μ ⋆ᵣ (a + b), a + b⟩ - ⟨μ ⋆ᵣ (a - b), a - b⟩ = 4 ⟨μ ⋆ᵣ a, b⟩`. -/
 private theorem polarization_ringConvolution (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g)
     {a b : G → ℝ} (ha : Summable fun x ↦ a x ^ 2) (hb : Summable fun x ↦ b x ^ 2) :
     ∑' x, (μ ⋆ᵣ (a + b)) x * (a + b) x - ∑' x, (μ ⋆ᵣ (a - b)) x * (a - b) x =
-        4 * ∑' x, (μ ⋆ᵣ a) x * b x ∧
-      l2Norm (a + b) ^ 2 + l2Norm (a - b) ^ 2 = 2 * (l2Norm a ^ 2 + l2Norm b ^ 2) := by
+      4 * ∑' x, (μ ⋆ᵣ a) x * b x := by
   have hab : Summable fun x ↦ (a + b) x ^ 2 := memℓp_two_iff_summable_sq.1
     ((memℓp_two_iff_summable_sq.2 ha).add (memℓp_two_iff_summable_sq.2 hb))
   have hd : Summable fun x ↦ (a - b) x ^ 2 := memℓp_two_iff_summable_sq.1
@@ -555,20 +553,16 @@ private theorem polarization_ringConvolution (hμ : Summable μ) (hs : ∀ g, μ
   have hsym : ∑' x, (μ ⋆ᵣ b) x * a x = ∑' x, (μ ⋆ᵣ a) x * b x := by
     rw [tsum_ringConvolution_mul_eq_tsum_mul_ringConvolution hμ hs ha hb]
     exact tsum_congr fun x ↦ mul_comm _ _
-  refine ⟨?_, ?_⟩
-  · rw [← (summable_mul_of_summable_sq (summable_ringConvolution_sq hμ hab) hab).tsum_sub
-      (summable_mul_of_summable_sq (summable_ringConvolution_sq hμ hd) hd)]
-    calc ∑' x, ((μ ⋆ᵣ (a + b)) x * (a + b) x - (μ ⋆ᵣ (a - b)) x * (a - b) x)
-        = ∑' x, (2 * ((μ ⋆ᵣ a) x * b x) + 2 * ((μ ⋆ᵣ b) x * a x)) := by
-          refine tsum_congr fun x ↦ ?_
-          simp only [hadd, hsub, Pi.add_apply, Pi.sub_apply]
-          ring
-      _ = 4 * ∑' x, (μ ⋆ᵣ a) x * b x := by
-          rw [(hAb.mul_left 2).tsum_add (hBa.mul_left 2), tsum_mul_left, tsum_mul_left, hsym]
-          ring
-  · rw [sq_l2Norm, sq_l2Norm, sq_l2Norm, sq_l2Norm, ← hab.tsum_add hd,
-      ← ha.tsum_add hb, ← tsum_mul_left]
-    exact tsum_congr fun x ↦ by simp only [Pi.add_apply, Pi.sub_apply]; ring
+  rw [← (summable_mul_of_summable_sq (summable_ringConvolution_sq hμ hab) hab).tsum_sub
+    (summable_mul_of_summable_sq (summable_ringConvolution_sq hμ hd) hd)]
+  calc ∑' x, ((μ ⋆ᵣ (a + b)) x * (a + b) x - (μ ⋆ᵣ (a - b)) x * (a - b) x)
+      = ∑' x, (2 * ((μ ⋆ᵣ a) x * b x) + 2 * ((μ ⋆ᵣ b) x * a x)) := by
+        refine tsum_congr fun x ↦ ?_
+        simp only [hadd, hsub, Pi.add_apply, Pi.sub_apply]
+        ring
+    _ = 4 * ∑' x, (μ ⋆ᵣ a) x * b x := by
+        rw [(hAb.mul_left 2).tsum_add (hBa.mul_left 2), tsum_mul_left, tsum_mul_left, hsym]
+        ring
 
 /-- For summable symmetric `μ` on a group, a bound `|⟨μ ⋆ᵣ φ, φ⟩| ≤ c ‖φ‖₂²` on the quadratic
 form gives `2 ⟨μ ⋆ᵣ a, b⟩ ≤ c (‖a‖₂² + ‖b‖₂²)` for finitely supported `a` and `b`. -/
@@ -576,11 +570,8 @@ private theorem two_mul_tsum_ringConvolution_mul_le (hμ : Summable μ) (hs : �
     {c : ℝ} (hc : ∀ φ : G →₀ ℝ, |∑' x, (μ ⋆ᵣ ⇑φ) x * φ x| ≤ c * l2Norm ⇑φ ^ 2)
     (a b : G →₀ ℝ) :
     2 * ∑' x, (μ ⋆ᵣ ⇑a) x * b x ≤ c * (l2Norm ⇑a ^ 2 + l2Norm ⇑b ^ 2) := by
-  obtain ⟨hpol, hpar⟩ := polarization_ringConvolution (a := ⇑a) (b := ⇑b) hμ hs
-    (summable_of_ne_finset_zero (s := a.support) fun x hx ↦ by
-      simp [Finsupp.notMem_support_iff.1 hx])
-    (summable_of_ne_finset_zero (s := b.support) fun x hx ↦ by
-      simp [Finsupp.notMem_support_iff.1 hx])
+  have hpol := polarization_ringConvolution hμ hs (summable_sq_finsupp a) (summable_sq_finsupp b)
+  have hpar := parallelogram_law_with_l2Norm (summable_sq_finsupp a) (summable_sq_finsupp b)
   have h1 := (le_abs_self _).trans (hc (a + b))
   have h2 := (neg_le_abs _).trans (hc (a - b))
   rw [FunLike.coe_add] at h1

@@ -18,9 +18,10 @@ the discrete Cheeger inequalities
 
 `1 - √(1 - Φ(μ)²) ≤ 1 - ρ(μ) ≤ Φ(μ)`.
 
-No generation of `G` by the support of `μ` and no infinitude of `G` are assumed. As `ρ(μ) ≤ 1`,
-the inequalities imply that `ρ(μ) = 1` exactly when `Φ(μ) = 0`, which the comparison of `Φ(μ)`
-with Følner sets relates to amenability.
+More generally, for nonnegative symmetric `μ` of total mass `m`, `ρ(μ) ≤ √(m² - Φ(μ)²)` and
+`m - ρ(μ) ≤ Φ(μ)`. No generation of `G` by the support of `μ` and no infinitude of `G` are
+assumed. As `ρ(μ) ≤ 1` for a step measure, the inequalities imply that `ρ(μ) = 1` exactly when
+`Φ(μ) = 0`, which the comparison of `Φ(μ)` with Følner sets relates to amenability.
 
 The right inequality tests the Rayleigh quotient on indicators: `⟨μ ⋆ᵣ 1_K, 1_K⟩ ≤ ρ(μ) |K|`, and
 `|K| - ⟨μ ⋆ᵣ 1_K, 1_K⟩` is the Dirichlet form of `1_K`, which is the edge boundary of `K`.
@@ -39,6 +40,9 @@ operator norm, and with it `ρ(μ)`.
   nonnegative finitely supported `g`, `Φ(μ) ∑ₓ g(x) ≤ ∑ₛ μ(s) ∑ₓ (g(x) - g(sx))⁺`.
 * `TauCeti.abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul`: for nonnegative
   `μ` with sum `m` and a finitely supported `f`, `|⟨μ ⋆ᵣ f, f⟩| ≤ √(m² - Φ(μ)²) ‖f‖₂²`.
+* `TauCeti.walkSpectralRadius_le_sqrt_sq_sub_expansionConst_sq`,
+  `TauCeti.sub_walkSpectralRadius_le_expansionConst`: for nonnegative symmetric `μ` with sum `m`,
+  `ρ(μ) ≤ √(m² - Φ(μ)²)` and `m - ρ(μ) ≤ Φ(μ)`.
 * `TauCeti.walkSpectralRadius_expansion_bounds`: `1 - √(1 - Φ(μ)²) ≤ 1 - ρ(μ) ≤ Φ(μ)`.
 
 ## Implementation notes
@@ -74,7 +78,7 @@ private theorem max_sub_eq_ite_add_max_sub [DecidableEq G] (K : Finset G) {t : �
     max (g x - g (s * x)) 0 =
       (if x ∈ K \ s⁻¹ • K then t else 0) + max (g' x - g' (s * x)) 0 := by
   have hmem : s * x ∈ K ↔ x ∈ s⁻¹ • K := by
-    rw [← Finset.inv_smul_mem_iff, inv_inv, smul_eq_mul]
+    rw [Finset.mem_inv_smul_finset_iff, smul_eq_mul]
   have hx := hg'0 x
   have hsx := hg'0 (s * x)
   rw [hg x, hg (s * x)]
@@ -87,11 +91,6 @@ private theorem max_sub_eq_ite_add_max_sub [DecidableEq G] (K : Finset G) {t : �
   · simp only [h1, h2, ite_true, ite_false, false_and, hg'K _ h1, zero_add]
     rw [max_eq_right (by linarith), max_eq_right (by linarith)]
   · simp [h1, h2, hg'K _ h1, hg'K _ h2]
-
-/-- The translate `s • K` has as many points outside `K` as `K` has points `x` with `sx ∉ K`. -/
-private theorem card_sdiff_inv_smul_finset [DecidableEq G] (s : G) (K : Finset G) :
-    #(K \ s⁻¹ • K) = #((s • K) \ K) := by
-  rw [← card_smul_finset s (K \ s⁻¹ • K), smul_finset_sdiff, smul_inv_smul]
 
 /-- One step of the induction behind `TauCeti.expansionConst_mul_tsum_le`: subtracting `t 1_K`
 from `g`, the total drop of `g` is `t · edgeBoundary μ K` plus the total drop of the remainder. -/
@@ -199,10 +198,8 @@ reflected `s ↦ μ s⁻¹`: `∑ₛ μ(s) ∑ₓ (g(sx) - g(x))⁺ = ∑ₛ μ(
 private theorem tsum_mul_tsum_max_sub_swap (g : G → ℝ) :
     ∑' s, μ s * ∑' x, max (g (s * x) - g x) 0 = ∑' s, μ s⁻¹ * ∑' x, max (g x - g (s * x)) 0 := by
   -- substitute `x ↦ s⁻¹ x` in the inner sum, then `s ↦ s⁻¹` in the outer one
-  have h1 (s : G) : ∑' x, max (g (s * x) - g x) 0 = ∑' x, max (g x - g (s⁻¹ * x)) 0 := by
-    have h := (Equiv.mulLeft s).tsum_eq fun y ↦ max (g y - g (s⁻¹ * y)) 0
-    simp only [Equiv.coe_mulLeft, inv_mul_cancel_left] at h
-    exact h
+  have h1 (s : G) : ∑' x, max (g (s * x) - g x) 0 = ∑' x, max (g x - g (s⁻¹ * x)) 0 :=
+    tsum_mul_left_eq_tsum_inv_mul (fun a b ↦ max (g a - g b) 0) s
   have h2 := (Equiv.inv G).tsum_eq fun s ↦ μ s⁻¹ * ∑' x, max (g x - g (s * x)) 0
   simp only [Equiv.inv_apply, inv_inv] at h2
   simp_rw [h1]
@@ -229,46 +226,6 @@ private theorem summable_mul_tsum_sq (hμ : Summable μ) {f : G → ℝ}
     _ = 4 * ∑' x, f x ^ 2 := by
         rw [((hfs s).mul_left 2).tsum_add (hf.mul_left 2), tsum_mul_left, tsum_mul_left, he]
         ring
-
-omit [Group G] in
-/-- **Cauchy–Schwarz inequality** for sums over the edges `(s, x)` weighted by a nonnegative `μ`:
-`(∑ₛ μ(s) ∑ₓ |u(s, x)| |v(s, x)|)² ≤ (∑ₛ μ(s) ∑ₓ u(s, x)²) (∑ₛ μ(s) ∑ₓ v(s, x)²)`. -/
-private theorem sq_tsum_mul_tsum_abs_mul_abs_le (h0 : ∀ g, 0 ≤ μ g) {u v : G → G → ℝ}
-    (hu : ∀ s, Summable fun x ↦ u s x ^ 2) (hv : ∀ s, Summable fun x ↦ v s x ^ 2)
-    (hU : Summable fun s ↦ μ s * ∑' x, u s x ^ 2) (hV : Summable fun s ↦ μ s * ∑' x, v s x ^ 2) :
-    (∑' s, μ s * ∑' x, |u s x| * |v s x|) ^ 2 ≤
-      (∑' s, μ s * ∑' x, u s x ^ 2) * ∑' s, μ s * ∑' x, v s x ^ 2 := by
-  -- inner Cauchy–Schwarz: `∑ₓ |u(s, x)| |v(s, x)| ≤ ‖u(s, ·)‖₂ ‖v(s, ·)‖₂`
-  have hin (s : G) : ∑' x, |u s x| * |v s x| ≤ l2Norm (u s) * l2Norm (v s) := by
-    have hu' : Summable fun x ↦ |u s x| ^ 2 := by simpa only [sq_abs] using hu s
-    have hv' : Summable fun x ↦ |v s x| ^ 2 := by simpa only [sq_abs] using hv s
-    have h := (le_abs_self _).trans (abs_tsum_mul_le_l2Norm_mul_l2Norm hu' hv')
-    simpa only [l2Norm_def, sq_abs] using h
-  -- outer Cauchy–Schwarz for `a(s) = √μ(s) ‖u(s, ·)‖₂` and `b(s) = √μ(s) ‖v(s, ·)‖₂`
-  set a : G → ℝ := fun s ↦ √(μ s) * l2Norm (u s)
-  set b : G → ℝ := fun s ↦ √(μ s) * l2Norm (v s)
-  have ha (s : G) : a s ^ 2 = μ s * ∑' x, u s x ^ 2 := by
-    simp only [a, mul_pow, Real.sq_sqrt (h0 s), sq_l2Norm]
-  have hb (s : G) : b s ^ 2 = μ s * ∑' x, v s x ^ 2 := by
-    simp only [b, mul_pow, Real.sq_sqrt (h0 s), sq_l2Norm]
-  have haS : Summable fun s ↦ a s ^ 2 := by simpa only [ha] using hU
-  have hbS : Summable fun s ↦ b s ^ 2 := by simpa only [hb] using hV
-  have hab (s : G) : a s * b s = μ s * (l2Norm (u s) * l2Norm (v s)) := by
-    simp only [a, b]
-    rw [mul_mul_mul_comm, Real.mul_self_sqrt (h0 s)]
-  have hle (s : G) : μ s * ∑' x, |u s x| * |v s x| ≤ a s * b s :=
-    (hab s).symm ▸ mul_le_mul_of_nonneg_left (hin s) (h0 s)
-  have hnn (s : G) : 0 ≤ μ s * ∑' x, |u s x| * |v s x| :=
-    mul_nonneg (h0 s) (tsum_nonneg fun _ ↦ mul_nonneg (abs_nonneg _) (abs_nonneg _))
-  have hsab := summable_mul_of_summable_sq haS hbS
-  have h1 : ∑' s, μ s * ∑' x, |u s x| * |v s x| ≤ l2Norm a * l2Norm b :=
-    ((hsab.of_nonneg_of_le hnn hle).tsum_le_tsum hle hsab).trans
-      ((le_abs_self _).trans (abs_tsum_mul_le_l2Norm_mul_l2Norm haS hbS))
-  calc (∑' s, μ s * ∑' x, |u s x| * |v s x|) ^ 2 ≤ (l2Norm a * l2Norm b) ^ 2 :=
-        pow_le_pow_left₀ (tsum_nonneg hnn) h1 2
-    _ = (∑' s, μ s * ∑' x, u s x ^ 2) * ∑' s, μ s * ∑' x, v s x ^ 2 := by
-        rw [mul_pow, sq_l2Norm, sq_l2Norm]
-        simp only [ha, hb]
 
 /-- For nonnegative summable `μ` and square-summable `f`, the drops of `f²` in the two directions
 along the edges add up to `∑ₛ μ(s) ∑ₓ |f(sx) - f(x)| |f(sx) + f(x)|`. -/
@@ -298,11 +255,7 @@ private theorem tsum_mul_tsum_max_sq_sub_add_eq (h0 : ∀ g, 0 ≤ μ g) (hμ : 
   have hpt (s x : G) : max (f x ^ 2 - f (s * x) ^ 2) 0 + max (f (s * x) ^ 2 - f x ^ 2) 0 =
       |f (s * x) - f x| * |f (s * x) + f x| := by
     rw [← abs_mul, show (f (s * x) - f x) * (f (s * x) + f x) = f (s * x) ^ 2 - f x ^ 2 by ring]
-    rcases le_total (f x ^ 2) (f (s * x) ^ 2) with h | h
-    · rw [max_eq_right (by linarith), max_eq_left (by linarith), abs_of_nonneg (by linarith),
-        zero_add]
-    · rw [max_eq_left (by linarith), max_eq_right (by linarith), abs_of_nonpos (by linarith),
-        add_zero, neg_sub]
+    rw [← posPart_add_negPart, posPart_def, negPart_def, neg_sub, add_comm]
   rw [← hA'.tsum_add hB']
   refine tsum_congr fun s ↦ ?_
   rw [← mul_add, ← (hA s).tsum_add (hB s)]
@@ -317,8 +270,7 @@ theorem abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul (h0 : 
   set Φ := expansionConst μ
   set N := l2Norm ⇑f ^ 2
   set Q := ∑' x, (μ ⋆ᵣ ⇑f) x * f x
-  have hf : Summable fun x ↦ f x ^ 2 := summable_of_ne_finset_zero (s := f.support) fun x hx ↦ by
-    simp [Finsupp.notMem_support_iff.1 hx]
+  have hf : Summable fun x ↦ f x ^ 2 := summable_sq_finsupp f
   have hN0 : 0 ≤ N := sq_nonneg _
   -- the two quadratic forms `∑ₛ μ(s) ∑ₓ (f(sx) ∓ f(x))² = 2 (m ‖f‖₂² ∓ ⟨μ ⋆ᵣ f, f⟩)`
   obtain ⟨hu, hU⟩ := summable_mul_tsum_sq hμ.summable hf (w := fun s x ↦ f (s * x) - f x)
@@ -357,21 +309,23 @@ theorem abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul (h0 : 
 
 /-! ### The expansion inequalities -/
 
-/-- **Expansion and spectral radius** (Lyons–Peres, Theorem 6.7). For a symmetric step measure
-`μ` on a group, the expansion constant `Φ(μ)` and the spectral radius `ρ(μ)` of the walk satisfy
-`1 - √(1 - Φ(μ)²) ≤ 1 - ρ(μ) ≤ Φ(μ)`. -/
-theorem walkSpectralRadius_expansion_bounds (μ : G → ℝ) (hμ : IsSymmetricStep μ) :
-    1 - √(1 - expansionConst μ ^ 2) ≤ 1 - walkSpectralRadius μ ∧
-      1 - walkSpectralRadius μ ≤ expansionConst μ := by
-  -- `ρ(μ) ≤ √(1 - Φ(μ)²)`, as a bound on the quadratic form of the symmetric operator `μ ⋆ᵣ ·`
-  refine ⟨sub_le_sub_left (walkSpectralRadius_le_of_forall_finsupp hμ.summable fun f ↦
-    l2Norm_ringConvolution_le_of_forall_abs_tsum_mul_le hμ.summable hμ.apply_inv
-      (by simpa only [one_pow] using
-        abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul hμ.nonneg hμ.hasSum)
-      (summable_of_ne_finset_zero (s := f.support) fun x hx ↦ by
-        simp [Finsupp.notMem_support_iff.1 hx])) 1,
-    le_expansionConst fun K hK ↦ ?_⟩
-  -- `|K| - edgeBoundary μ K = ⟨μ ⋆ᵣ 1_K, 1_K⟩ ≤ ρ(μ) |K|`
+/-- **Expansion bounds the spectral radius** (Lyons–Peres, proof of Theorem 6.7). For nonnegative
+symmetric `μ` with sum `m` on a group, `ρ(μ) ≤ √(m² - Φ(μ)²)`. -/
+theorem walkSpectralRadius_le_sqrt_sq_sub_expansionConst_sq (h0 : ∀ g, 0 ≤ μ g) {m : ℝ}
+    (hμ : HasSum μ m) (hs : ∀ g, μ g⁻¹ = μ g) :
+    walkSpectralRadius μ ≤ √(m ^ 2 - expansionConst μ ^ 2) :=
+  -- a bound on the quadratic form of the symmetric operator `μ ⋆ᵣ ·` bounds its norm
+  walkSpectralRadius_le_of_forall_finsupp hμ.summable fun f ↦
+    l2Norm_ringConvolution_le_of_forall_abs_tsum_mul_le hμ.summable hs
+      (abs_tsum_ringConvolution_mul_le_sqrt_sq_sub_expansionConst_sq_mul h0 hμ)
+      (summable_sq_finsupp f)
+
+/-- **The spectral radius bounds expansion** (Lyons–Peres, proof of Theorem 6.7). For nonnegative
+symmetric `μ` with sum `m` on a group, `m - ρ(μ) ≤ Φ(μ)`. -/
+theorem sub_walkSpectralRadius_le_expansionConst (h0 : ∀ g, 0 ≤ μ g) {m : ℝ} (hμ : HasSum μ m)
+    (hs : ∀ g, μ g⁻¹ = μ g) : m - walkSpectralRadius μ ≤ expansionConst μ := by
+  refine le_expansionConst fun K hK ↦ ?_
+  -- `m |K| - edgeBoundary μ K = ⟨μ ⋆ᵣ 1_K, 1_K⟩ ≤ ρ(μ) |K|`
   classical
   set φ : G → ℝ := (K : Set G).indicator 1
   have hφK (x : G) (hx : x ∉ K) : φ x ^ 2 = 0 := by simp [φ, hx]
@@ -379,12 +333,22 @@ theorem walkSpectralRadius_expansion_bounds (μ : G → ℝ) (hμ : IsSymmetricS
   have hN : l2Norm φ ^ 2 = #K := by
     rw [sq_l2Norm, tsum_eq_sum hφK, card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
     exact sum_congr rfl fun x hx ↦ by simp [φ, hx]
-  have hE := dirichletForm_eq_mul_sq_l2Norm_sub_tsum hμ.hasSum hφ
-  rw [dirichletForm_indicator_one, one_mul, hN] at hE
+  have hE := dirichletForm_eq_mul_sq_l2Norm_sub_tsum hμ hφ
+  rw [dirichletForm_indicator_one, hN] at hE
   have hQ := (le_abs_self _).trans
-    (abs_tsum_ringConvolution_mul_le_walkSpectralRadius_mul hμ.nonneg hμ.summable hμ.apply_inv hφ)
+    (abs_tsum_ringConvolution_mul_le_walkSpectralRadius_mul h0 hμ.summable hs hφ)
   rw [hN] at hQ
   rw [le_div_iff₀ (by exact_mod_cast hK.card_pos)]
   linarith
+
+/-- **Expansion and spectral radius** (Lyons–Peres, Theorem 6.7). For a symmetric step measure
+`μ` on a group, the expansion constant `Φ(μ)` and the spectral radius `ρ(μ)` of the walk satisfy
+`1 - √(1 - Φ(μ)²) ≤ 1 - ρ(μ) ≤ Φ(μ)`. -/
+theorem walkSpectralRadius_expansion_bounds (μ : G → ℝ) (hμ : IsSymmetricStep μ) :
+    1 - √(1 - expansionConst μ ^ 2) ≤ 1 - walkSpectralRadius μ ∧
+      1 - walkSpectralRadius μ ≤ expansionConst μ :=
+  ⟨sub_le_sub_left (by simpa only [one_pow] using
+      walkSpectralRadius_le_sqrt_sq_sub_expansionConst_sq hμ.nonneg hμ.hasSum hμ.apply_inv) 1,
+    sub_walkSpectralRadius_le_expansionConst hμ.nonneg hμ.hasSum hμ.apply_inv⟩
 
 end TauCeti

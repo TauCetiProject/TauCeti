@@ -92,14 +92,10 @@ translates `s⁻¹ • K` and `s • K` have equally many points outside `K`. -/
 @[simp]
 theorem edgeBoundary_comp_inv (μ : G → ℝ) (K : Finset G) :
     edgeBoundary (fun s ↦ μ s⁻¹) K = edgeBoundary μ K := by
-  have hcard (s : G) : #((s⁻¹ • K) \ K) = #((s • K) \ K) := by
-    have h := card_inv_smul_finset_symmDiff s K
-    rw [card_smul_finset_symmDiff, card_smul_finset_symmDiff] at h
-    omega
   have h := (Equiv.inv G).tsum_eq fun s ↦ μ s * #((s⁻¹ • K) \ K)
   simp only [Equiv.inv_apply, inv_inv] at h
   rw [edgeBoundary_def, edgeBoundary_def, h]
-  exact tsum_congr fun s ↦ by rw [hcard]
+  exact tsum_congr fun s ↦ by rw [card_inv_smul_finset_sdiff]
 
 /-- The expansion constant is unchanged when `μ` is replaced by its reflection `s ↦ μ s⁻¹`. -/
 @[simp]
