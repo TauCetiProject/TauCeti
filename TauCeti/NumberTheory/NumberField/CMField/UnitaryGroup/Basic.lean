@@ -122,6 +122,8 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
   `TauCeti.finiteAdelicUnitaryGroup.mapEquiv_trans`: identity, composition and inverse;
   `TauCeti.finiteAdelicUnitaryGroup.unitarySubgroupUnitsEquiv_map`: `map` is `Matrix.unitaryMap`
   on unitary matrices; `TauCeti.finiteAdelicUnitaryGroup.proj_mapEquiv`: transport at a place;
+  `TauCeti.finiteAdelicUnitaryGroup.coe_proj_eq_mapMatrix`: the component at a place of the
+  unitary matrix;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_map`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_mapEquiv`: continuity.
 
@@ -654,6 +656,14 @@ theorem unitarySubgroupUnitsEquiv_map (g : finiteAdelicUnitaryGroup K ι) :
   Subtype.ext <| Matrix.ext fun i j ↦ by simp
 
 end Map
+
+/-- The component at `w` of `g`, as a matrix, is the image of the unitary matrix of `g` under the
+projection `FiniteAdeleRing.proj K w`. -/
+theorem coe_proj_eq_mapMatrix (w : HeightOneSpectrum (𝓞 K)) (g : finiteAdelicUnitaryGroup K ι) :
+    ((proj K ι w g : GL ι (w.adicCompletion K)) : Matrix ι ι (w.adicCompletion K)) =
+      (FiniteAdeleRing.proj K w).toRingHom.mapMatrix
+        (unitarySubgroupUnitsEquiv g : Matrix ι ι 𝔸ᶠ[K]) :=
+  Matrix.ext fun i j ↦ by simp [proj_apply]
 
 variable (ι) in
 /-- Transport `G_f(K) ≃ G_f(L)` of the finite adelic unitary group along an isomorphism
