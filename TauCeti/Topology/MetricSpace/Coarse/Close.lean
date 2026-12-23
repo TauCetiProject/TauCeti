@@ -51,6 +51,10 @@ theorem CloseWith.trans (hfg : CloseWith C f g) (hgh : CloseWith D g h) :
     CloseWith (C + D) f h :=
   fun x => (dist_triangle _ (g x) _).trans (add_le_add (hfg x) (hgh x))
 
+/-- A closeness bound may be enlarged. -/
+theorem CloseWith.weaken (hfg : CloseWith C f g) (hCD : C ≤ D) : CloseWith D f g :=
+  fun x => (hfg x).trans hCD
+
 /-- Precomposition preserves a uniform bound on the distance. -/
 theorem CloseWith.comp_right (hfg : CloseWith C f g) (k : T → S) :
     CloseWith C (f ∘ k) (g ∘ k) := fun x => hfg (k x)

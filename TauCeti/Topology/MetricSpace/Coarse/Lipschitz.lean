@@ -44,6 +44,12 @@ theorem coarseLipschitzWith_iff : CoarseLipschitzWith L C f ↔
     1 ≤ L ∧ 0 ≤ C ∧ ∀ x y, dist (f x) (f y) ≤ L * dist x y + C :=
   ⟨fun h ↦ ⟨h.one_le, h.nonneg, h.dist_le⟩, fun ⟨hL, hC, h⟩ ↦ ⟨hL, hC, h⟩⟩
 
+/-- The constants of a coarse Lipschitz bound may be enlarged. -/
+theorem CoarseLipschitzWith.weaken (hf : CoarseLipschitzWith L C f) (hLM : L ≤ M)
+    (hCD : C ≤ D) : CoarseLipschitzWith M D f :=
+  ⟨hf.one_le.trans hLM, hf.nonneg.trans hCD, fun x y => (hf.dist_le x y).trans
+    (add_le_add (mul_le_mul_of_nonneg_right hLM dist_nonneg) hCD)⟩
+
 /-- Composition of coarse Lipschitz maps composes their affine bounds. -/
 theorem CoarseLipschitzWith.comp (hg : CoarseLipschitzWith M D g)
     (hf : CoarseLipschitzWith L C f) : CoarseLipschitzWith (M * L) (M * C + D) (g ∘ f) := by
