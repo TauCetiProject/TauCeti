@@ -30,7 +30,7 @@ example (U : X.Opens) (E : DerivedCategory X.Modules) :
       IsIso (derivedRestrictExtendByZeroTriangle U ⊥ E).mor₂ := by
   have h : IsZero (derivedRestrictExtendByZeroTriangle U ⊥ E).obj₁ := by
     rw [derivedRestrictExtendByZeroTriangle_obj₁, inf_bot_eq]
-    exact E.isZero_derivedRestrictExtendByZero_bot_obj
+    exact isZero_derivedRestrictExtendByZero_bot_obj E
   exact ⟨h, (Triangle.distinguished_iff_of_isZero₁ _ h).1
     (derivedRestrictExtendByZeroTriangle_distinguished U ⊥ E)⟩
 

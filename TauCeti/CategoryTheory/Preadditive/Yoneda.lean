@@ -94,8 +94,6 @@ which is moreover additive.
 * `CategoryTheory.ObjectProperty.restrictedPreadditiveYoneda`: the functor `X ↦ (-, X)|_P`.
 * `CategoryTheory.ObjectProperty.preadditiveYonedaIsoRestricted`: on the full subcategory of `P`,
   the functor `X ↦ (-, X)|_P` is the preadditive Yoneda embedding.
-* `CategoryTheory.ObjectProperty.ιCompPreadditiveCoyonedaObjIso`: the covariant counterpart, for
-  the preadditive coYoneda functor of an object of the full subcategory.
 * `CategoryTheory.ObjectProperty.epi_map_restrictedPreadditiveYoneda`: restriction to projective
   objects preserves epimorphisms.
 -/
@@ -476,30 +474,6 @@ theorem preadditiveYoneda_map_comp_preadditiveYonedaIsoRestricted_hom {X Y : P.F
     (f : X ⟶ Y) : preadditiveYoneda.map f ≫ P.preadditiveYonedaIsoRestricted.hom.app Y =
       P.preadditiveYonedaIsoRestricted.hom.app X ≫ P.restrictedPreadditiveYoneda.map f.hom :=
   P.preadditiveYonedaIsoRestricted.hom.naturality f
-
-/-- The preadditive coYoneda functor of an object `X` of the full subcategory of `P` is that of
-`X.obj`, restricted along the inclusion. It is `preadditiveYonedaIsoRestricted` with the two
-variables exchanged. -/
-def ιCompPreadditiveCoyonedaObjIso (X : P.FullSubcategory) :
-    P.ι ⋙ preadditiveCoyoneda.obj (op X.obj) ≅ preadditiveCoyoneda.obj (op X) :=
-  ((flipFunctor _ _ _).mapIso P.preadditiveYonedaIsoRestricted.symm).app (op X)
-
-/-- The comparison sends an ambient morphism to the corresponding full-subcategory morphism. -/
-@[simp]
-theorem ιCompPreadditiveCoyonedaObjIso_hom_app_apply {X Y : P.FullSubcategory}
-    (f : X.obj ⟶ Y.obj) :
-    (@AddCommGrpCat.Hom.hom
-      ((preadditiveCoyoneda.obj (op X.obj)).obj Y.obj) ((preadditiveCoyoneda.obj (op X)).obj Y)
-      ((P.ιCompPreadditiveCoyonedaObjIso X).hom.app Y)) f = homMk f :=
-  (rfl)
-
-/-- The inverse comparison takes the underlying ambient morphism. -/
-@[simp]
-theorem ιCompPreadditiveCoyonedaObjIso_inv_app_apply {X Y : P.FullSubcategory} (f : X ⟶ Y) :
-    (@AddCommGrpCat.Hom.hom
-      ((preadditiveCoyoneda.obj (op X)).obj Y) ((preadditiveCoyoneda.obj (op X.obj)).obj Y.obj)
-      ((P.ιCompPreadditiveCoyonedaObjIso X).inv.app Y)) f = f.hom :=
-  (rfl)
 
 variable {P}
 

@@ -36,8 +36,8 @@ mention a derived category at all.
   quasi-isomorphism (`isPerfectComplex_iff_of_quasiIso`).
 * `isPerfect_iff_exists_free`: perfect objects are locally represented by bounded complexes of
   finite free modules (Stacks, Lemma 20.49.3, Tag 0BCJ).
-* `isPerfect_iff_exists_isAffineOpen`: the neighbourhoods carrying the strictly perfect complexes
-  may be taken affine.
+* `exists_isAffineOpen_of_isPerfect`: the neighbourhoods carrying the strictly perfect complexes
+  may be taken affine, and any models of their derived categories may be used.
 * `isPerfect_derivedRestrict`, `isPerfect_iff_of_isOpenCover`: perfectness is preserved by
   restriction along open immersions and is local on `X`; likewise `isPerfectComplex_restrict`
   and `isPerfectComplex_iff_of_isOpenCover` for complexes.
@@ -174,17 +174,17 @@ theorem isPerfect_iff_exists_isOpenImmersion (E : DerivedCategory X.Modules) :
     exact ⟨j.opensRange, hx, _, isStrictlyPerfect_restrict _ hP,
       ⟨Scheme.Hom.restrictIsoDerivedRestrict j j.isoOpensRange.inv _ j.isoOpensRange_inv_comp e⟩⟩
 
-/-- The open neighbourhoods in the definition of a perfect object may be taken affine. -/
-theorem exists_isAffineOpen_of_isPerfect {E : DerivedCategory X.Modules} (hE : isPerfect X E)
-    (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧
+/-- The open neighbourhoods in the definition of a perfect object may be taken affine, and any
+model of the derived categories `D(𝒪_U)` may be used. -/
+theorem exists_isAffineOpen_of_isPerfect
+    [∀ U : X.Opens, HasDerivedCategory.{w'} U.toScheme.Modules] {E : DerivedCategory X.Modules}
+    (hE : isPerfect X E) (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧
       ∃ P : CochainComplex U.toScheme.Modules ℤ, isStrictlyPerfect U P ∧
-        letI := HasDerivedCategory.standard U.toScheme.Modules
         Nonempty (Q.obj P ≅ U.ι.derivedRestrict.obj E) := by
   obtain ⟨V, hx, P, hP, ⟨e⟩⟩ := hE x
   obtain ⟨U, hU, hxU, hUV⟩ : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ U ≤ V :=
     TopologicalSpace.Opens.isBasis_iff_nbhd.1 X.isBasis_affineOpens hx
   let := HasDerivedCategory.standard V.toScheme.Modules
-  let := HasDerivedCategory.standard U.toScheme.Modules
   exact ⟨U, hU, hxU, _, isStrictlyPerfect_restrict (X.homOfLE hUV) hP,
     ⟨Scheme.Hom.restrictIsoDerivedRestrict V.ι (X.homOfLE hUV) U.ι (X.homOfLE_ι hUV) e⟩⟩
 
@@ -195,28 +195,6 @@ instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
     obtain ⟨U, hx, P, hP, ⟨e'⟩⟩ := h x
     let := HasDerivedCategory.standard U.toScheme.Modules
     exact ⟨U, hx, P, hP, ⟨e' ≪≫ U.ι.derivedRestrict.mapIso e⟩⟩
-
-/-- **Affine local models**: an object `E` of `D(𝒪_X)` is perfect exactly when every point has an
-affine open neighbourhood `W` with a strictly perfect complex on `W` representing `E|_W`. Any
-model of the derived categories `D(𝒪_W)` may be used. -/
-theorem isPerfect_iff_exists_isAffineOpen
-    [∀ W : X.Opens, HasDerivedCategory.{w'} W.toScheme.Modules] (E : DerivedCategory X.Modules) :
-    isPerfect X E ↔ ∀ x : X, ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧
-      ∃ P : CochainComplex W.toScheme.Modules ℤ, isStrictlyPerfect W P ∧
-        Nonempty (Q.obj P ≅ W.ι.derivedRestrict.obj E) := by
-  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · obtain ⟨U, hxU, P, hP, ⟨e⟩⟩ := h x
-    obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWU⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open hxU U.isOpen
-    let := HasDerivedCategory.standard U.toScheme.Modules
-    have hWU : W ≤ U := hWU
-    exact ⟨W, hW, hxW, _, isStrictlyPerfect_restrict (X.homOfLE hWU) hP,
-      ⟨Scheme.Hom.restrictIsoDerivedRestrict U.ι (X.homOfLE hWU) _ (X.homOfLE_ι hWU) e⟩⟩
-  · obtain ⟨W, -, hxW, P, hP, ⟨e⟩⟩ := h x
-    -- Restriction along the identity of `W` changes the model of `D(𝒪_W)` to the standard one.
-    exact ⟨W, hxW, _, isStrictlyPerfect_restrict (𝟙 _) hP,
-      ⟨@Scheme.Hom.restrictIsoDerivedRestrict _ _ _ (HasDerivedCategory.standard _) _ _
-        W.ι _ (𝟙 _) _ W.ι _ (Category.id_comp _) _ _ e⟩⟩
 
 /-- Perfectness is preserved by derived restriction along an open immersion. -/
 theorem isPerfect_derivedRestrict [HasDerivedCategory.{w'} Y.Modules] (f : Y ⟶ X)

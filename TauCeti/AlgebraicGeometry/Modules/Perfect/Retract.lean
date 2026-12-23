@@ -61,8 +61,8 @@ variable {X : Scheme.{u}} [HasDerivedCategory.{w} X.Modules]
 theorem isPerfect_of_retract {E F : DerivedCategory X.Modules} (hF : isPerfect X F)
     (r : Retract E F) : isPerfect X E := by
   -- An affine open cover on whose members `F` has strictly perfect representatives.
+  let (U : X.Opens) : HasDerivedCategory U.toScheme.Modules := HasDerivedCategory.standard _
   choose W hW hxW P hP he using exists_isAffineOpen_of_isPerfect hF
-  let (x : X) : HasDerivedCategory (W x).toScheme.Modules := HasDerivedCategory.standard _
   refine (isPerfect_iff_of_isOpenCover (U := W) (.mk (eq_top_iff.2 fun x _ ↦
     TopologicalSpace.Opens.mem_iSup.2 ⟨x, hxW x⟩)) E).2 fun x ↦ ?_
   let := HasDerivedCategory.standard (Spec Γ(X, W x)).Modules

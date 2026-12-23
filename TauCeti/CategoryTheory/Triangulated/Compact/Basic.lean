@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
-import TauCeti.CategoryTheory.Preadditive.Yoneda
+import TauCeti.CategoryTheory.ObjectProperty.Coyoneda
 import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!

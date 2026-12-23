@@ -95,7 +95,7 @@ private abbrev StrictlyPerfectOn (W : X.Opens) : Prop :=
 variable {E}
 
 private lemma extCompact_bot : ExtCompact E ⊥ :=
-  compactAlong.of_isZero E.isZero_derivedRestrictExtendByZero_bot_obj
+  compactAlong.of_isZero (isZero_derivedRestrictExtendByZero_bot_obj E)
 
 /-- The step of the Mayer–Vietoris induction. -/
 private lemma extCompact_sup {U V : X.Opens} (h : ExtCompact E (U ⊓ V)) (hU : ExtCompact E U)
@@ -140,7 +140,7 @@ theorem compactAlong_of_isPerfect (hE : isPerfect X E) : compactAlong (DQCoh X).
   let B : Set X.Opens := {V | IsCompact (V : Set X) ∧ StrictlyPerfectOn E V}
   have hcover : sSup B = ⊤ := by
     refine top_unique fun x _ ↦ TopologicalSpace.Opens.mem_sSup.2 ?_
-    obtain ⟨W, hW, hxW, hEW⟩ := (isPerfect_iff_exists_isAffineOpen E).1 hE x
+    obtain ⟨W, hW, hxW, hEW⟩ := exists_isAffineOpen_of_isPerfect hE x
     exact ⟨W, ⟨hW.isCompact, hEW⟩, hxW⟩
   obtain ⟨t, ht, htop⟩ :=
     ((TopologicalSpace.Opens.isCompactElement_iff (⊤ : X.Opens)).2

@@ -151,8 +151,7 @@ lemma derivedRestrictCompDerivedExtendByZeroIso_hom_app_Q_obj
     Functor.mapDerivedCategoryCompIso_hom_app_Q_obj, this]
 
 /-- Restriction to the empty open followed by extension by zero is zero. -/
-lemma _root_.DerivedCategory.isZero_derivedRestrictExtendByZero_bot_obj
-    (E : DerivedCategory X.Modules) :
+lemma isZero_derivedRestrictExtendByZero_bot_obj (E : DerivedCategory X.Modules) :
     IsZero ((derivedRestrictExtendByZero (⊥ : X.Opens)).obj E) :=
   (Functor.isZero_mapDerivedCategory_obj_iff (restrictExtendByZero (⊥ : X.Opens)) E).2
     fun _ ↦ (extendByZero _).map_isZero (isZero_restrict_bot _)
