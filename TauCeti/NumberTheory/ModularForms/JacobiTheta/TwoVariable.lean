@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.TwoVariable
 public import TauCeti.Analysis.Complex.ExpSeries
+import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -30,6 +31,7 @@ times (`TauCeti.SuperGeometricDecay`).
   `e^{2πinw + πin²τ}` decay super-geometrically in `n`.
 * `TauCeti.integral_cexp_mul_jacobiTheta₂_mul_add`: the Fourier coefficients of `x ↦ θ(kx + w, τ)`
   for a nonzero integer `k`, by termwise integration of the theta series.
+* `TauCeti.tendsto_jacobiTheta₂_comap_im_atTop`: for every `z`, `θ(z, τ) → 1` as `im τ → ∞`.
 -/
 
 public section
@@ -139,5 +141,33 @@ theorem integral_cexp_mul_jacobiTheta₂_mul_add {k : ℤ} (hk : k ≠ 0) (j : �
       · omega
   · exact (tsum_congr fun n ↦ ite_eq_right_iff.2 fun h ↦
       (hkj ⟨-n, by linear_combination h⟩).elim).trans tsum_zero
+
+/-! ### The limit at `i∞` -/
+
+open Filter Topology in
+/-- For every `z`, the two-variable theta function `θ(z, τ)` tends to `1` as `im τ → ∞`, its
+constant term. -/
+theorem tendsto_jacobiTheta₂_comap_im_atTop (z : ℂ) :
+    Tendsto (jacobiTheta₂ z) (comap im atTop) (𝓝 1) := by
+  have hterm (n : ℤ) : Tendsto (fun τ ↦ jacobiTheta₂_term n z τ) (comap im atTop)
+      (𝓝 (if n = 0 then 1 else 0)) := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simpa [jacobiTheta₂_term] using tendsto_const_nhds
+    simp only [hn, ↓reduceIte]
+    rw [tendsto_zero_iff_norm_tendsto_zero]
+    simp_rw [norm_jacobiTheta₂_term, sub_eq_add_neg]
+    have hn' : -π * (n : ℝ) ^ 2 < 0 :=
+      mul_neg_of_neg_of_pos (neg_neg_of_pos Real.pi_pos) (by positivity)
+    exact Real.tendsto_exp_atBot.comp
+      (tendsto_atBot_add_const_right _ _ (tendsto_comap.const_mul_atTop_of_neg hn'))
+  have hbound : ∀ᶠ τ in comap im atTop, ∀ n : ℤ,
+      ‖jacobiTheta₂_term n z τ‖ ≤ |(n : ℝ)| ^ 0 * rexp (-π * (1 * n ^ 2 - 2 * |z.im| * |n|)) := by
+    filter_upwards [tendsto_comap.eventually_ge_atTop 1] with τ hτ n
+    rw [pow_zero, one_mul]
+    exact norm_jacobiTheta₂_term_le one_pos le_rfl hτ n
+  have h := tendsto_tsum_of_dominated_convergence
+    (summable_pow_mul_jacobiTheta₂_term_bound |z.im| one_pos 0) hterm hbound
+  rw [tsum_ite_eq] at h
+  exact h.congr fun τ ↦ by rw [jacobiTheta₂]
 
 end TauCeti
