@@ -18,9 +18,10 @@ Let `R` be a Dedekind domain with fraction field `K` and `S` a finite set of hei
 (`IsDedekindDomain.FiniteAdeleRing.piIntegersResidue`) is a surjective local homomorphism onto a
 finite product of fields, so `O` is semilocal. With the valuation pair property of `O` in `A` and
 the topological properties of `O` (`(TauCeti.readsAt_restrictAt hS).isOpen`,
-`IsDedekindDomain.FiniteAdeleRing.isOpen_setOf_isUnit_piIntegers`), this is one of the conditions
-on the integers of `A` under which a linear functional of matrix functions over `A`, equivariant
-for `GL_n(A)`, factors through the same-section partner
+`(TauCeti.readsAt_restrictAt hS).isCompact`, which needs every local integer ring `𝒪_v` to be
+compact, and `IsDedekindDomain.FiniteAdeleRing.isOpen_setOf_isUnit_piIntegers`), this is one of
+the conditions on the integers of `A` under which a linear map of functions on `a × (b ⊕ a)`
+matrices over `A`, equivariant for `GL_a(A)`, factors through the same-section partner
 (`TauCeti.sameSectionPairs.exists_linear_factor`).
 
 ## Main results
@@ -46,9 +47,8 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K] {S : Set (HeightOneSpectrum R)}
 
-/-- **For a finite set `S`, `∏_{v ∈ S} 𝒪_v` has finitely many maximal ideals**: it is semilocal,
-since the reduction maps it onto the finite product of fields `∏_{v ∈ S} k_v` with kernel inside
-its Jacobson radical. -/
+/-- **For a finite set `S`, `∏_{v ∈ S} 𝒪_v` has finitely many maximal ideals**, i.e. it is
+semilocal. -/
 instance finite_maximalSpectrum_piIntegers [Finite S] :
     Finite (MaximalSpectrum (piIntegers K S)) :=
   (TauCeti.isSemilocalRing_iff_finite_maximalSpectrum _).1 <|
