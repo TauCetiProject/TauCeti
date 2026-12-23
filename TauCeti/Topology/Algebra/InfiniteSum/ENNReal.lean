@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -58,6 +59,10 @@ This is the form of an Euler product in `[0, ∞]`.
 A family of finite terms bounded outside a finite set of indices by a family with finite sum has
 finite sum. This is the comparison test for eventual majorants of tail probabilities.
 
+If sets `S u` converge pointwise to `S₀` inside a set on which a family has a finite sum, then its
+sums over `S u` converge to its sum over `S₀`. This is the version in `ℝ≥0∞` of
+`Summable.tendsto_tsum_subtype`.
+
 If a sequence decays as `aₖ₊₁ ≤ q (aₖ + bₖ)` and `q M < 1`, then summing against the
 weights `Mᵏ` absorbs the sequence into the left side:
 `∑ₖ Mᵏ aₖ ≤ (1 - q M)⁻¹ (a₀ + q M ∑ₖ Mᵏ bₖ)`. This is how a decay of level sets becomes an `Lᵖ`
@@ -81,6 +86,8 @@ closed interval counts every integer at most twice.
   families written in `ℝ≥0∞` with truncated differences, and read in `ℝ`.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
   sum.
+* `ENNReal.tendsto_tsum_subtype_of_ne_top`: sums over sets which converge pointwise inside a set
+  with finite sum converge.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
 * `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
@@ -181,6 +188,26 @@ theorem Filter.EventuallyLE.ennreal_tsum_lt_top {ι : Type*} {f b : ι → ℝ�
       rw [Real.norm_of_nonneg ENNReal.toReal_nonneg]
       exact ENNReal.toReal_mono (_root_.ne_top_of_tsum_ne_top hb.ne i) hi
   simpa only [ENNReal.ofReal_toReal (hf _)] using hs.tsum_ofReal_lt_top
+
+/-- **Dominated convergence for `ℝ≥0∞`-valued sums over a varying set.** If each index is eventually
+in `S u` exactly when it is in `S₀`, and `S u` is eventually contained in a set on which `φ` has a
+finite sum, then the sums of `φ` over `S u` tend to its sum over `S₀`. -/
+theorem ENNReal.tendsto_tsum_subtype_of_ne_top {α ι : Type*} {l : Filter α} {S : α → Set ι}
+    {S₀ B : Set ι} {φ : ι → ℝ≥0∞} (hφ : ∑' s : B, φ s ≠ ∞)
+    (hS : ∀ s, ∀ᶠ u in l, s ∈ S u ↔ s ∈ S₀) (hB : ∀ᶠ u in l, S u ⊆ B) :
+    Tendsto (fun u ↦ ∑' s : S u, φ s) l (𝓝 (∑' s : S₀, φ s)) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  have hS₀ : S₀ ⊆ B := fun s hs ↦ by
+    obtain ⟨u, hu, huB⟩ := ((hS s).and hB).exists
+    exact huB (hu.2 hs)
+  have key {A : Set ι} (hA : A ⊆ B) :
+      ENNReal.ofReal (∑' s : A, (φ s).toReal) = ∑' s : A, φ s := by
+    have hA' : ∑' s : A, φ s ≠ ∞ := ne_top_of_le_ne_top hφ (tsum_mono_subtype φ hA)
+    rw [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hA'), ENNReal.ofReal_toReal hA']
+  rw [← key hS₀]
+  refine Tendsto.congr' (hB.mono fun u hu ↦ key hu) (ENNReal.tendsto_ofReal ?_)
+  exact (ENNReal.summable_toReal hφ).tendsto_tsum_subtype (φ := fun s ↦ (φ s).toReal) hS hB
 
 /-- Summing the indicator of a set with value one counts its elements. -/
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :

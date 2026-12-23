@@ -27,7 +27,8 @@ monotone path is right-continuous and exceeds some strictly earlier value by at 
 limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_continuousAt`).
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
-`IsRightContinuous.eventually_eq`), as for counting paths.
+`IsRightContinuous.eventually_eq`), as for counting paths. Right continuity only needs to be checked
+at the points which are not maximal (`TauCeti.isRightContinuous_of_forall_lt`).
 
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
@@ -107,6 +108,17 @@ theorem isRightContinuous_iff_eventually_eq {X Y : Type*} [TopologicalSpace X] [
     [TopologicalSpace Y] [DiscreteTopology Y] {f : X → Y} :
     IsRightContinuous f ↔ ∀ a, ∀ᶠ x in 𝓝[>] a, f x = f a := by
   simp only [IsRightContinuous, ContinuousWithinAt, nhds_discrete, tendsto_pure]
+
+/-- A function is right-continuous if it is right-continuous at every point `t` which has a point
+`T` after it. -/
+theorem isRightContinuous_of_forall_lt {X Y : Type*} [TopologicalSpace X] [Preorder X]
+    [TopologicalSpace Y] {f : X → Y} (h : ∀ ⦃t T⦄, t < T → ContinuousWithinAt f (Ioi t) t) :
+    IsRightContinuous f := by
+  intro t
+  by_cases ht : IsMax t
+  · simp [ht.Ioi_eq, ContinuousWithinAt]
+  · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
+    exact h hT
 
 end TauCeti
 

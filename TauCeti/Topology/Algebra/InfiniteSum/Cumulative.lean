@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Order.Cadlag
-import TauCeti.Analysis.Normed.Group.Tannery
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Algebra.InfiniteSum.Group
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -160,12 +161,7 @@ theorem Multipliable.tendsto_tprod_Iic_nhdsLT [ClosedIicTopology ι]
 theorem TauCeti.isCadlag_tprod_Iic [OrderClosedTopology ι]
     (hφ : ∀ T : ι, Multipliable fun s : Iic T ↦ φ s) :
     IsCadlag fun t : ι ↦ ∏' s : Iic t, φ s where
-  isRightContinuous t := by
-    by_cases ht : ∃ T, t < T
-    · obtain ⟨T, hT⟩ := ht
-      exact (hφ T).tendsto_tprod_Iic_nhdsGT hT
-    · have : Ioi t = ∅ := by simpa [Set.eq_empty_iff_forall_notMem] using ht
-      simp [this, ContinuousWithinAt]
+  isRightContinuous := isRightContinuous_of_forall_lt fun _ T ↦ (hφ T).tendsto_tprod_Iic_nhdsGT
   tendsto_nhdsLT t := ⟨_, Multipliable.tendsto_tprod_Iic_nhdsLT <|
     (hφ t).comp_injective (inclusion_injective Iio_subset_Iic_self)⟩
 
@@ -215,13 +211,9 @@ theorem monotone_toReal_tsum_Iic (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞
 right-continuous. -/
 theorem isRightContinuous_toReal_tsum_Iic [ClosedIciTopology ι]
     (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞) :
-    IsRightContinuous fun t : ι ↦ (∑' s : Iic t, φ s).toReal := by
-  intro t
-  by_cases ht : ∃ T, t < T
-  · obtain ⟨T, hT⟩ := ht
-    exact (ENNReal.tendsto_toReal (hφ t)).comp (tendsto_tsum_Iic_nhdsGT hT (hφ T))
-  · have : Ioi t = ∅ := by simpa [Set.eq_empty_iff_forall_notMem] using ht
-    simp [this, ContinuousWithinAt]
+    IsRightContinuous fun t : ι ↦ (∑' s : Iic t, φ s).toReal :=
+  TauCeti.isRightContinuous_of_forall_lt fun t T hT ↦
+    (ENNReal.tendsto_toReal (hφ t)).comp (tendsto_tsum_Iic_nhdsGT hT (hφ T))
 
 end ENNReal
 
@@ -268,6 +260,8 @@ private theorem sum_enorm_le_eVariationOn_tsum_Iic (F : Finset ι) :
   | empty => simp
   | insert m F hF ih =>
     intro b hφ hmem
+    -- The statement does not involve a topology on `ι`. The order topology is only used in this
+    -- proof, for the limit of the cumulative sum from the left at `m`.
     let _ : TopologicalSpace ι := Preorder.topology ι
     have _ : OrderTopology ι := ⟨rfl⟩
     have ham : a < m := (hmem m (F.mem_insert_self m)).1
