@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
+public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Data.EReal.Operations
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Data.EReal.Quantale
@@ -89,6 +90,8 @@ the seminorm topology, since the inner product is continuous in each variable.
   topology on `F` making every functional `B x` continuous, such as the weak topology of the
   pairing, and `TauCeti.lowerSemicontinuous_fenchelConjugate_innerₗ` — for the inner product
   pairing of a real seminormed inner product space, every conjugate is lower semicontinuous;
+* `TauCeti.closedProperConvex_fenchelConjugate_innerₗ` — for the inner product pairing, the
+  conjugate of a function finite somewhere is closed proper convex once it is finite somewhere;
 * `TauCeti.continuous_innerₗ_apply` and `TauCeti.continuous_innerₗ_apply_left` — the inner
   product pairing is continuous in each argument.
 
@@ -379,6 +382,17 @@ lower semicontinuous, the inner product being continuous in each variable. -/
 theorem lowerSemicontinuous_fenchelConjugate_innerₗ (f : G → EReal) :
     LowerSemicontinuous (fenchelConjugate (innerₗ G) f) :=
   lowerSemicontinuous_fenchelConjugate (innerₗ G) continuous_innerₗ_apply f
+
+/-- For the inner product pairing, the conjugate of a function that is finite somewhere is closed
+proper convex as soon as it is finite somewhere itself: it is always convex and lower
+semicontinuous, and it never takes the value `⊥` because `f` is not identically `⊤`. -/
+theorem closedProperConvex_fenchelConjugate_innerₗ {f : G → EReal} {x y : G} (hx : f x ≠ ⊤)
+    (hy : fenchelConjugate (innerₗ G) f y ≠ ⊤) :
+    ClosedProperConvex (fenchelConjugate (innerₗ G) f) where
+  convex_epigraph := convex_epigraph_fenchelConjugate (innerₗ G) f
+  lowerSemicontinuous := lowerSemicontinuous_fenchelConjugate_innerₗ f
+  ne_bot := fenchelConjugate_ne_bot (innerₗ G) hx
+  exists_ne_top := ⟨y, hy⟩
 
 variable {H : G → ℝ}
 
