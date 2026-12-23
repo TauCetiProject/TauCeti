@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
-public import Mathlib.NumberTheory.ModularForms.Cusps
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Coordinate
 
 /-!
@@ -18,26 +17,26 @@ its scaling coordinate. Bounds at integral translates give bounds in an integral
 
 namespace TauCeti.Subgroup.CuspDatum
 
-open UpperHalfPlane
-open scoped MatrixGroups
+open _root_.UpperHalfPlane
+open scoped UpperHalfPlane MatrixGroups
 
 public noncomputable section
 
 /-- Automorphy under an integral lift of the cusp generator becomes translation by the cusp
 width after applying the inverse scaling. No structure on the codomain is required. -/
 theorem apply_inv_smul_width_vadd {G : Subgroup SL(2, ℤ)} {V : Type*}
-    (ρ : G → V → V) (F : ℍ → V)
-    (haut : ∀ γ : G, ∀ τ : ℍ, F ((γ : SL(2, ℤ)) • τ) = ρ γ (F τ))
     (D : (G.map sl2zToPSL2R).CuspDatum) (γ : G)
-    (hγ : sl2zToPSL2R (γ : SL(2, ℤ)) = D.generator) (z : ℍ) :
+    (hγ : sl2zToPSL2R (γ : SL(2, ℤ)) = D.generator)
+    (ρ : G → V → V) (F : ℍ → V)
+    (haut : ∀ τ : ℍ, F ((γ : SL(2, ℤ)) • τ) = ρ γ (F τ)) (z : ℍ) :
     F (D.scaling⁻¹ • (D.width +ᵥ z)) = ρ γ (F (D.scaling⁻¹ • z)) := by
   rw [inv_smul_width_vadd, ← hγ, UpperHalfPlane.sl2zToPSL2R_smul]
-  exact haut γ (D.scaling⁻¹ • z)
+  exact haut (D.scaling⁻¹ • z)
 
 /-- Boundedness at every integral translate supplies boundedness in an
 integral cusp scaling coordinate. -/
 theorem isBoundedAtImInfty_inv_smul
-    {V : Type*} [NormedAddCommGroup V]
+    {V : Type*} [Norm V]
     {F : ℍ → V} (hbdd : ∀ g : SL(2, ℤ), ∃ C, ∀ᶠ z in atImInfty, ‖F (g • z)‖ ≤ C)
     {G : Subgroup SL(2, ℤ)} (E : (G.map sl2zToPSL2R).CuspDatum)
     (g : SL(2, ℤ)) (hEs : E.scaling = sl2zToPSL2R g) :

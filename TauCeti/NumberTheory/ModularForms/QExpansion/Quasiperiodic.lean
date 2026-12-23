@@ -21,7 +21,7 @@ its cusp limit is constant.
 
 namespace TauCeti.UpperHalfPlane
 
-open Complex Filter Function UpperHalfPlane
+open _root_.Complex Filter Function _root_.UpperHalfPlane
 open scoped Manifold
 
 public noncomputable section
@@ -105,8 +105,8 @@ theorem tendsto_zero_of_quasiperiodic_phase
     hgzero
   intro z
   simp only [g, d, ← mul_assoc, ← Complex.exp_add]
-  have he : (2 * Real.pi * beta / h : Real) * (-Complex.I * (z : Complex)) +
-      (2 * Real.pi * beta / h : Real) * (Complex.I * (z : Complex)) = 0 := by ring
+  have he : (2 * Real.pi * beta / h : Real) * -Complex.I * (z : Complex) +
+      (2 * Real.pi * beta / h : Real) * Complex.I * (z : Complex) = 0 := by ring
   rw [he, Complex.exp_zero, one_mul]
 /-- A holomorphic scalar function, bounded at the cusp, with a nonzero real translation
 period and a multiplier of norm one has a finite limit at infinity. -/

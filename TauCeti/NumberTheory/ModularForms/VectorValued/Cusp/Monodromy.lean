@@ -15,14 +15,15 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 /-!
 # Cusp monodromy
 
-Finite-dimensional maps with unitary translation monodromy have vector limits at infinity.
+Bounded holomorphic maps into finite-dimensional complex inner product spaces with unitary
+translation monodromy have vector limits at infinity.
 Integral cusp data supply vector and norm limits for the compactified quotient. A limit is fixed
 by continuous monodromy; a holomorphic map bounded by the norm of its cusp limit is constant.
 -/
 
 namespace TauCeti.UpperHalfPlane
 
-open UpperHalfPlane
+open _root_.UpperHalfPlane TauCeti.Subgroup.CuspDatum
 open scoped Manifold InnerProductSpace MatrixGroups ContDiff
 
 public noncomputable section
@@ -43,7 +44,8 @@ theorem exists_tendsto_of_unitary_quasiperiodic
   · refine this U.symm (neg_ne_zero.mpr hh₀) (fun z ↦ ?_)
       (neg_pos.mpr (lt_of_le_of_ne (not_lt.mp hh) hh₀))
     rw [← U.symm_apply_apply (H (-h +ᵥ z)), ← htrans, vadd_vadd, add_neg_cancel, zero_vadd]
-  obtain ⟨b, μ, hμ, heig⟩ := U.exists_orthonormalBasis_apply_eq_smul (ι := Fin (Module.finrank ℂ V)) (Fintype.card_fin _)
+  obtain ⟨b, μ, hμ, heig⟩ := U.exists_orthonormalBasis_apply_eq_smul
+    (ι := Fin (Module.finrank ℂ V)) (Fintype.card_fin _)
   have hcoord : ∀ i, ∃ L : ℂ,
       Filter.Tendsto (fun z ↦ b.repr (H z) i) atImInfty (nhds L) := by
     intro i
@@ -51,9 +53,10 @@ theorem exists_tendsto_of_unitary_quasiperiodic
     · intro z
       rw [htrans]
       exact b.repr_apply_of_eigenbasis U.toLinearMap heig (H z) i
-    · simpa only [b.repr_apply_apply] using
+    · simpa only [b.repr_apply_apply, innerSL_apply_apply] using
         (mdifferentiable_const (c := innerSL ℂ (b i))).clm_apply hHhol
-    · simpa only [b.repr_apply_apply, innerSL_apply] using
+    · simpa only [IsBoundedAtImInfty, Filter.BoundedAtFilter,
+        b.repr_apply_apply, innerSL_apply_apply] using
         ((innerSL ℂ (b i)).isBigO_comp H atImInfty).trans hHbdd
   choose L hL using hcoord
   have hrepr : Filter.Tendsto (fun z ↦ ⇑(b.toBasis.repr (H z))) atImInfty (nhds L) :=
@@ -77,14 +80,14 @@ theorem exists_integral_cuspDatum_tendsto_inv_smul
       E.cusp = D.cusp ∧ E.cuspOrbit = D.cuspOrbit ∧
       E.scaling = sl2zToPSL2R g ∧
       ∃ v : V, Filter.Tendsto (fun z => F (E.scaling⁻¹ • z)) atImInfty (nhds v) := by
-  obtain ⟨g, E, hEc, hEo, hEs⟩ := D.exists_integral_scaling
+  obtain ⟨g, E, hEc, hEo, hEs⟩ := TauCeti.Subgroup.CuspDatum.exists_integral_scaling D
   refine ⟨g, E, hEc, hEo, hEs, ?_⟩
   obtain ⟨γ, hγ⟩ := sl2zToPSL2R.subgroupMap_surjective G E.generator
   have hγval := congrArg Subtype.val hγ
   apply exists_tendsto_of_unitary_quasiperiodic (ρ γ) E.width_pos.ne'
-  · exact E.apply_inv_smul_width_vadd (fun γ ↦ ρ γ) F haut γ hγval
+  · exact TauCeti.Subgroup.CuspDatum.apply_inv_smul_width_vadd E γ hγval (fun γ ↦ ρ γ) F (haut γ)
   · exact TauCeti.Subgroup.CuspDatum.mdifferentiable_inv_smul E F hhol
-  · exact E.isBoundedAtImInfty_inv_smul hbdd g hEs
+  · exact TauCeti.Subgroup.CuspDatum.isBoundedAtImInfty_inv_smul hbdd E g hEs
 
 /-- Every cusp orbit has a cusp datum with both a vector limit in its inverse scaling coordinate
 and the corresponding norm limit as its scaled height tends to infinity. -/

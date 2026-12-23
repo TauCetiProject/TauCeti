@@ -162,7 +162,8 @@ lemma valueAtInfty_quotientFunc_TSL_zpow_smul (f : F) (q : 𝒮ℒ ⧸ 𝒢.subg
     have hid : (fun τ : ℍ ↦ (-j : ℝ) +ᵥ τ) ∘ (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) = id := by
       ext τ
       simp [vadd_vadd]
-    exact Filter.map_eq_of_inverse (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) hid (TauCeti.UpperHalfPlane.tendsto_vadd_atImInfty _)
+    exact Filter.map_eq_of_inverse (fun τ : ℍ ↦ (j : ℝ) +ᵥ τ) hid
+      (TauCeti.UpperHalfPlane.tendsto_vadd_atImInfty _)
       (TauCeti.UpperHalfPlane.tendsto_vadd_atImInfty _)
   have hfun : quotientFunc f (TSL ^ j • q) = quotientFunc f q ∘ fun τ ↦ (-j : ℝ) +ᵥ τ :=
     funext (quotientFunc_TSL_zpow_smul f q j)

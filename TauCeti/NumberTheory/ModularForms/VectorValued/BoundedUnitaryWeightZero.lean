@@ -20,7 +20,8 @@ at every cusp, is constant and its value is multiplier-invariant.
 
 namespace TauCeti.VectorValuedModularForm
 
-open UpperHalfPlane Subgroup CompactifiedQuotient
+open _root_.UpperHalfPlane _root_.Subgroup _root_.Subgroup.CompactifiedQuotient
+open TauCeti.Subgroup.CuspDatum
 open scoped Manifold InnerProductSpace MatrixGroups ContDiff
 
 public noncomputable section
@@ -73,7 +74,9 @@ theorem exists_eq_const_of_bounded_unitary
     obtain ⟨γ, hγ⟩ := sl2zToPSL2R.subgroupMap_surjective G (D C).generator
     have hγval := congrArg Subtype.val hγ
     have hHconst := TauCeti.UpperHalfPlane.eq_const_of_cusp_limit_max (ρ γ)
-      (D C).width_pos.ne' H ((D C).apply_inv_smul_width_vadd (fun γ ↦ ρ γ) F haut γ hγval)
+      (D C).width_pos.ne' H
+      (TauCeti.Subgroup.CuspDatum.apply_inv_smul_width_vadd
+        (D C) γ hγval (fun γ ↦ ρ γ) F (haut γ))
       hHhol (v C) (hv C)
       fun z ↦ (hinterior _).symm.trans_le ((hC _).trans_eq (hcuspval C))
     refine ⟨v C, fun τ ↦ ?_⟩
