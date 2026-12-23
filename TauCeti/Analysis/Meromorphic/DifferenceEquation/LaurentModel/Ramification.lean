@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Meromorphic.Ramification.ModuleCat
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.LaurentModel
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 
 /-!
 # Laurent models under ramification

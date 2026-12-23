@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Coordinates
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.MulSemiringAction
 public import TauCeti.Analysis.Meromorphic.Ramification
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 
 /-!
 # Power-basis coordinates of ramified meromorphic modules

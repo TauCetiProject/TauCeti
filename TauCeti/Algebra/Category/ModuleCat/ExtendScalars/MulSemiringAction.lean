@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Invariants
-public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.RingTheory.Invariant.Defs
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.Algebra.TensorProduct.Galois
@@ -154,10 +154,7 @@ theorem mem_galoisFixed_iff_existsUnique_oneTmul_eq
     y ∈ galoisFixed f X ↔ ∃! x : X, oneTmul f X x = y := by
   let : Algebra R S := f.toAlgebra
   let a : L ≃ₐ[R] S := AlgEquiv.ofCommutes e h
-  have : FaithfulSMul R S := by
-    refine (faithfulSMul_iff_algebraMap_injective R S).mpr fun x y hxy ↦ ?_
-    apply FaithfulSMul.algebraMap_injective R L
-    exact a.injective (by rw [a.commutes, a.commutes, hxy])
+  have : FaithfulSMul R S := .of_injective a a.injective
   have : Algebra.IsInvariant R S (S ≃ₐ[R] S) := by
     constructor
     intro s hs
