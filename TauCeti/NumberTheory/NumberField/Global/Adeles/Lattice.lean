@@ -76,6 +76,8 @@ The discriminant of a lattice, for a CM field, is in
 * `NumberField.FiniteAdeleRing.exists_span_col_mul_eq`: a submodule of finite index of the span of
   the columns of `B` is spanned by the columns of `B A`, with `[det A]` its index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank`: lattices of rank `r` in `𝔸_f^κ`.
+* `NumberField.FiniteAdeleRing.IsLatticeOfRank.map_mulVecLin`: a matrix over `E` with injective
+  `mulVec` maps lattices of rank `r` to lattices of rank `r`.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le`: sublattices of finite index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`: the bound on sums over
   sublattices.
@@ -114,6 +116,12 @@ Adapted from the file `src/New/Spanning/RemainingTerms/Discriminants.lean` of gr
   `New.Filling.IsLatticeOfRank.of_le_and_discriminant_eq_mul_index`;
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le` from
   `New.Filling.IsLatticeOfRank.tsum_submoduleIndex_inv_pow_le`.
+
+`NumberField.FiniteAdeleRing.IsLatticeOfRank.map_mulVecLin` is adapted from
+`New.Filling.IsLatticeOfRank.map_of_hasLeftInv` in the same file of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis); there `η` is square with a left
+inverse, here it may be rectangular with injective `mulVec`.
 
 `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul` is adapted from
 `New.Filling.encard_le_of_vecMul_mem_smul` in
@@ -348,6 +356,17 @@ theorem isLatticeOfRank_span_col {x : Matrix κ (Fin r) E} (hx : LinearIndepende
       (Set.range (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col)) :=
   isLatticeOfRank_iff.2 ⟨x, a, hx, rfl⟩
 
+/-- **Images of lattices.** A matrix `η` over `E` with injective `mulVec` maps a lattice of rank
+`r` in `𝔸_f^κ` to a lattice of rank `r` in `𝔸_f^ι`. -/
+theorem IsLatticeOfRank.map_mulVecLin [Fintype κ] {ι : Type*}
+    {L : Submodule (integralAdeles (𝓞 E) E) (κ → 𝔸ᶠ[E])} (hL : IsLatticeOfRank r L)
+    {η : Matrix ι κ E} (hη : Function.Injective η.mulVec) :
+    IsLatticeOfRank r (L.map ((η.map (algebraMap E 𝔸ᶠ[E])).mulVecLin.restrictScalars
+      (integralAdeles (𝓞 E) E))) := by
+  obtain ⟨x, a, hx, rfl⟩ := isLatticeOfRank_iff.1 hL
+  rw [← span_col_mul, ← Matrix.mul_assoc, ← Matrix.map_mul]
+  exact isLatticeOfRank_span_col (linearIndependent_col_mul hx hη) a
+
 /-- For a submodule `M` of finite index of the `Ô`-span `L` of the columns of `x a`, there is
 `u ∈ GL_r(𝔸_f)` with `M = span(x (a u))` and `[det u] = [L : M]`. -/
 theorem exists_span_col_mul_eq_of_le {x : Matrix κ (Fin r) E} {a : GL (Fin r) 𝔸ᶠ[E]}
@@ -563,15 +582,9 @@ theorem genIndex_det_eq_relIndex_span_col_mul {B : Matrix κ n 𝔸ᶠ[E]}
       (Set.range (B * (u : Matrix n n 𝔸ᶠ[E])).col)).toAddSubgroup.relIndex
         (Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col)).toAddSubgroup := by
   -- Both spans are the images under `B` of the spans in `genIndex_det_eq_relIndex`.
-  let f := B.mulVecLin.restrictScalars (integralAdeles (𝓞 E) E)
-  have h_map (A : Matrix n n 𝔸ᶠ[E]) : Submodule.span (integralAdeles (𝓞 E) E)
-      (Set.range (B * A).col) = (Submodule.span (integralAdeles (𝓞 E) E)
-        (Set.range A.col)).map f := by
-    rw [Submodule.map_span, ← Set.range_comp]
-    exact congrArg (fun g ↦ Submodule.span _ (Set.range g)) (funext fun _ ↦ col_mul_eq_mulVec_col)
-  have hB_one := h_map 1
+  have hB_one := span_col_mul (T := integralAdeles (𝓞 E) E) B (1 : Matrix n n 𝔸ᶠ[E])
   rw [Matrix.mul_one] at hB_one
-  rw [genIndex_det_eq_relIndex hu, h_map, hB_one, Submodule.map_toAddSubgroup,
+  rw [genIndex_det_eq_relIndex hu, span_col_mul, hB_one, Submodule.map_toAddSubgroup,
     Submodule.map_toAddSubgroup, AddSubgroup.relIndex_map_map_of_injective _ _ hB]
 
 omit [DecidableEq n] in
