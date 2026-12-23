@@ -224,7 +224,7 @@ noncomputable def relativeCotangentSpaceMvPowerSeriesBasis [Finite σ] :
 
 /-- The basis vector at `i` is the class of the variable `X i`. -/
 @[simp]
-theorem relativeCotangentSpaceBasis_apply [Finite σ] (i : σ) :
+theorem relativeCotangentSpaceMvPowerSeriesBasis_apply [Finite σ] (i : σ) :
     relativeCotangentSpaceMvPowerSeriesBasis (A := A) i =
       toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨X i, X_mem_maximalIdeal i⟩ := by
   classical
@@ -233,7 +233,7 @@ theorem relativeCotangentSpaceBasis_apply [Finite σ] (i : σ) :
 
 /-- The coefficients of a vector in the basis of variables are its coordinates. -/
 @[simp]
-theorem relativeCotangentSpaceBasis_repr_apply [Finite σ]
+theorem relativeCotangentSpaceMvPowerSeriesBasis_repr_apply [Finite σ]
     (v : RelativeCotangentSpace A (MvPowerSeries σ A)) (i : σ) :
     relativeCotangentSpaceMvPowerSeriesBasis.repr v i = relativeCotangentCoeff v i := by
   rw [relativeCotangentSpaceMvPowerSeriesBasis, Module.Basis.ofEquivFun_repr_apply,
