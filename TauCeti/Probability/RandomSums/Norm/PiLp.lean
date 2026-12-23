@@ -65,7 +65,7 @@ theorem lawNorm_eq_of_norm_sum_smul_eq {y : Fin n → F}
 section Rows
 
 variable {ι E : Type*} {κ : ι → Type*} [Fintype ι] [∀ i, Fintype (κ i)] [MeasurableSpace ι]
-  [MeasurableSingletonClass ι] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [MeasurableSingletonClass ι] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 omit [Fact (1 ≤ r)] [MeasurableSpace ι] [MeasurableSingletonClass ι] in
 /-- The `r`-th moment of one row of a family indexed by a sigma type is the `Lʳ` seminorm of its

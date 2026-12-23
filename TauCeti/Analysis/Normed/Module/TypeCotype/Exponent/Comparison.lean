@@ -121,24 +121,27 @@ section CotypeUnit
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p s : ℝ≥0∞} {n : ℕ}
 
+/-- Sign-symmetric unit coefficients have fixed-length cotype constant at most the
+length to the reciprocal sequence exponent, at every random moment at least one. -/
+theorem cotypeAt_le_card_rpow [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s)
+    (hp : p ≠ 0) : cotypeAt E ν p s n ≤ (n : ℝ≥0∞) ^ (1 / p.toReal) := by
+  have h := (cotypeAt_le_card_rpow_mul (E := E) (ν := ν) (s := s)
+    (n := n) hp le_top).trans
+      (mul_le_mul' le_rfl (cotypeAt_top_le_one_of_ae_norm_eq_one hν hs))
+  simpa only [ENNReal.toReal_top, div_zero, sub_zero, mul_one] using h
+
 /-- Sign-symmetric unit coefficients have fixed-length cotype-two constant at most the
 square root of the length, at every random moment at least one. -/
 theorem cotypeAt_two_le_sqrt [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s) :
     cotypeAt E ν 2 s n ≤ (n : ℝ≥0∞) ^ (1 / 2 : ℝ) := by
-  have h := (cotypeAt_le_card_rpow_mul (E := E) (ν := ν) (s := s)
-    (p := 2) (q := ∞) (n := n) two_ne_zero le_top).trans
-      (mul_le_mul' le_rfl (cotypeAt_top_le_one_of_ae_norm_eq_one hν hs))
-  norm_num at h ⊢
-  exact h
+  simpa only [ENNReal.toReal_ofNat] using cotypeAt_le_card_rpow hν hs two_ne_zero
 
 /-- Sign-symmetric unit coefficients have finite fixed-length cotype constants at every
 positive sequence exponent and every random moment at least one. -/
 theorem cotypeAt_ne_top [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (hs : 1 ≤ s) (hp : p ≠ 0) :
     cotypeAt E ν p s n ≠ ∞ := by
-  have h := (cotypeAt_le_card_rpow_mul (E := E) (ν := ν) (s := s) (n := n) hp le_top).trans
-    (mul_le_mul' le_rfl (cotypeAt_top_le_one_of_ae_norm_eq_one hν hs))
-  simp only [ENNReal.toReal_top, div_zero, sub_zero, mul_one] at h
-  exact ne_top_of_le_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (by finiteness)) h
+  exact ne_top_of_le_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (by finiteness))
+    (cotypeAt_le_card_rpow hν hs hp)
 
 end CotypeUnit
 
