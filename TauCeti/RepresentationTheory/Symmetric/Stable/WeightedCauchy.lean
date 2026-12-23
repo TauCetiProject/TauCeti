@@ -11,8 +11,7 @@ import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.PerfectPairing.Casimir
 import TauCeti.RepresentationTheory.Symmetric.Stable.ExponentialFormula
-import TauCeti.RingTheory.PowerSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # Cauchy kernels with power-sum weights
