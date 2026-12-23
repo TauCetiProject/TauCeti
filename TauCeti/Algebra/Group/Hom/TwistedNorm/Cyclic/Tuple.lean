@@ -44,9 +44,6 @@ of `1` lies in this fixed locus and can be smaller. This file has the statements
 
 ## Main results
 
-* `MonoidHom.twistedProd_mul_mul_map_inv`: the entries `uᵢ gᵢ Θ(uᵢ₊₁)⁻¹` have the twisted product
-  `u₀ P Θⁿ(uₙ)⁻¹`, where `P` is the twisted product of the `gᵢ`.
-* `MonoidHom.map_twistedProd`: compatibility with intertwining homomorphisms.
 * `MonoidHom.NormOneTuple.equivTail`: a norm-one tuple is determined by `g₁, …, g_{r-1}`, which are
   arbitrary.
 * `MonoidHom.NormOneTuple.rotate_smul`: the two actions commute.
@@ -102,26 +99,6 @@ theorem twistedProd_const (n : ℕ) (x : M) :
     ← List.map_coe_finRange_eq_range, List.map_map]
   rfl
 
-/-- The twisted product of a tuple whose only nontrivial entry is the first one is that entry. -/
-@[simp]
-theorem twistedProd_mulSingle_zero {n : ℕ} (x : M) :
-    Θ.twistedProd (Pi.mulSingle 0 x : Fin (n + 1) → M) = x := by
-  have h : Fin.tail (Pi.mulSingle 0 x : Fin (n + 1) → M) = fun _ ↦ 1 :=
-    funext fun i ↦ Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero i) x
-  rw [twistedProd_succ, h, twistedProd_const, twistedNorm_one, map_one, mul_one,
-    Pi.mulSingle_eq_same]
-
-/-- A homomorphism `κ` intertwining `Θ` with `Θ'` carries twisted products for `Θ` to twisted
-products for `Θ'`. -/
-theorem map_twistedProd {N : Type*} [Monoid N] (κ : M →* N) {Θ : M →* M} {Θ' : N →* N}
-    (h : ∀ x, κ (Θ x) = Θ' (κ x)) {n : ℕ} (g : Fin n → M) :
-    κ (Θ.twistedProd g) = Θ'.twistedProd (κ ∘ g) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [twistedProd_succ, twistedProd_succ, map_mul, h, ih, Fin.comp_tail,
-      Function.comp_apply]
-
 /-- The **norm-one tuples** `(g₀, …, g_{n-1})` of an endomorphism `Θ`: those with
 `g₀ * Θ g₁ * ⋯ * Θ ^ (n-1) g_{n-1} = 1`. -/
 structure NormOneTuple (n : ℕ) where
@@ -136,20 +113,13 @@ section Group
 
 variable {G : Type*} [Group G] (Θ : G →* G)
 
-/-- Changing the entries of a tuple by `g i ↦ u i * g i * (Θ (u (i + 1)))⁻¹` changes the twisted
-product only through the first and the last entry of `u`: the inner factors cancel. -/
-theorem twistedProd_mul_mul_map_inv {n : ℕ} (u : Fin (n + 1) → G) (g : Fin n → G) :
-    Θ.twistedProd (fun i ↦ u i.castSucc * g i * (Θ (u i.succ))⁻¹) =
-      u 0 * Θ.twistedProd g * ((⇑Θ)^[n] (u (Fin.last n)))⁻¹ := by
-  simpa only [twistedProd, iterate_map_mul, iterate_map_inv, Fin.val_castSucc, Fin.val_succ,
-    Fin.val_zero, Fin.val_last, Function.iterate_succ_apply, Function.iterate_zero_apply] using
-    List.prod_ofFn_mul_mul_inv (fun j ↦ (⇑Θ)^[j.val] (u j)) fun i ↦ (⇑Θ)^[i.val] (g i)
-
 /-- Twisted conjugation of all entries by `h` carries the twisted product `P` to
 `h * P * (Θ ^ n h)⁻¹`. -/
 theorem twistedProd_mul_mul_inv {n : ℕ} (h : G) (g : Fin n → G) :
-    Θ.twistedProd (fun i ↦ h * g i * (Θ h)⁻¹) = h * Θ.twistedProd g * ((⇑Θ)^[n] h)⁻¹ :=
-  Θ.twistedProd_mul_mul_map_inv (fun _ ↦ h) g
+    Θ.twistedProd (fun i ↦ h * g i * (Θ h)⁻¹) = h * Θ.twistedProd g * ((⇑Θ)^[n] h)⁻¹ := by
+  simpa only [twistedProd, iterate_map_mul, iterate_map_inv, Fin.val_castSucc, Fin.val_succ,
+    Fin.val_zero, Fin.val_last, Function.iterate_succ_apply, Function.iterate_zero_apply] using
+    List.prod_ofFn_mul_mul_inv (fun j ↦ (⇑Θ)^[j.val] h) fun i ↦ (⇑Θ)^[i.val] (g i)
 
 /-- The twisted product of a rotated tuple. -/
 theorem map_twistedProd_comp_finRotate {n : ℕ} (g : Fin (n + 1) → G) :

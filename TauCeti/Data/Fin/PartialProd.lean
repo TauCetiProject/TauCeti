@@ -27,6 +27,8 @@ index.
   step multiplies by (adds) the corresponding value of `f`.
 * `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
   monoid is its first entry.
+* `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
+  are the powers (multiples) of its value.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.partialProd_last_eq_prod_ofFn` and `Fin.partialSum_last_eq_sum_ofFn`: the final partial
@@ -48,6 +50,15 @@ index.
 public section
 
 namespace Fin
+
+/-- The partial products of a constant tuple are the powers of its value. -/
+@[to_additive (attr := simp) /-- The partial sums of a constant tuple are the multiples of its
+value. -/]
+theorem partialProd_const {M : Type*} [Monoid M] {n : ℕ} (x : M) (i : Fin (n + 1)) :
+    partialProd (fun _ : Fin n ↦ x) i = x ^ (i : ℕ) := by
+  induction i using Fin.induction with
+  | zero => simp
+  | succ i ih => rw [partialProd_succ, ih, val_castSucc, val_succ, pow_succ]
 
 /-- The final partial product is the ordered product of all the entries. -/
 @[to_additive /-- The final partial sum is the ordered sum of all the entries. -/]
