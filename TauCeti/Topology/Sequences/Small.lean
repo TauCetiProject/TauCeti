@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Small.Set
+public import Mathlib.SetTheory.Cardinal.Arithmetic
 public import Mathlib.Topology.Sequences
 
 /-!
-# Closures of small sets in Fréchet–Urysohn spaces
+# Sizes of closures in Fréchet–Urysohn spaces
 
 In a Hausdorff Fréchet–Urysohn space, for instance a metric space, every point of the closure of
 a set `s` is the limit of a sequence in `s`, and that limit is unique. So the closure of `s` is
@@ -19,13 +19,16 @@ whenever `s` is, `Set.small_closure`.
 This bounds the size of the closed subspace of a Hilbert space spanned by a small set of vectors,
 which is how a representation on a large Hilbert space is reduced to subrepresentations on
 Hilbert spaces in a fixed universe.
+
+The same sequences bound the cardinality of the space itself: if a map from `A` to it has dense
+range, then it has at most `#A ^ ℵ₀` points, `DenseRange.lift_mk_le_pow_aleph0`.
 -/
 
 public section
 
-universe w
+universe u v w
 
-open Filter Topology
+open Cardinal Filter Topology
 
 namespace Set
 
@@ -39,3 +42,16 @@ theorem small_closure {X : Type*} [TopologicalSpace X] [FrechetUrysohnSpace X] [
   exact ⟨⟨fun n => ⟨u n, hu n⟩, x, hux⟩, hux.limUnder_eq⟩
 
 end Set
+
+/-- A Hausdorff Fréchet–Urysohn space that receives a map with dense range from `A` has cardinality
+at most `#A ^ ℵ₀`. -/
+theorem DenseRange.lift_mk_le_pow_aleph0 {X : Type u} {A : Type v} [TopologicalSpace X] [T2Space X]
+    [FrechetUrysohnSpace X] {f : A → X} (hf : DenseRange f) :
+    Cardinal.lift.{v} #X ≤ Cardinal.lift.{u} #A ^ ℵ₀ := by
+  have h (x : X) : ∃ a : ℕ → A, Tendsto (f ∘ a) atTop (𝓝 x) := by
+    obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1 (hf x)
+    choose a ha using hy
+    exact ⟨a, by rwa [show f ∘ a = y from funext ha]⟩
+  choose a ha using h
+  have hinj : Function.Injective a := fun x y hxy ↦ tendsto_nhds_unique (ha x) (hxy ▸ ha y)
+  simpa [mk_arrow] using lift_mk_le_lift_mk_of_injective hinj

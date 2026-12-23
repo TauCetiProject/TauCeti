@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.Completion.Uniform
 public import TauCeti.RingTheory.Huber.TateGauge.Spectral.Topology
-public import TauCeti.Topology.UniformSpace.Completion
+public import TauCeti.Topology.UniformSpace.Completion.Basic
 
 /-!
 # The uniformization of a Tate Huber pair
