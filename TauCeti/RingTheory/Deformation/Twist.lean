@@ -60,6 +60,8 @@ of `ρbar` itself.
   with strict conjugation and with pushforward.
 * `TauCeti.Deformation.Lift.twist_mem_fixedDetLifts_iff`: twisting by `μ` carries the lifts with
   determinant `χ` onto those with determinant `μ ^ n χ`.
+* `TauCeti.Deformation.Lift.twistEquiv_symm_mem_fixedDetLifts_iff`: untwisting gives determinant
+  `χ` exactly when the rank-th power of the twisting character equals the determinant ratio.
 * `TauCeti.Deformation.preimage_fixedDetLiftFunctor_liftFunctorTwistIso` and
   `TauCeti.Deformation.preimage_fixedDetStrictClassFunctor_strictClassFunctorTwistIso`: the twisting
   isomorphisms match the functors with determinant `χ` and `μ ^ n χ`.
@@ -204,6 +206,20 @@ theorem twist_mem_fixedDetLifts_iff (μ : G →* A.obj.leftˣ) (hμ : IsLocallyC
   simp only [mem_fixedDetLifts_iff, hχ]
   refine forall_congr' fun g ↦ ?_
   rw [det_twist_apply, mul_right_inj]
+
+/-- Untwisting gives the prescribed determinant exactly when the character's rank-th
+power is the determinant ratio. -/
+theorem twistEquiv_symm_mem_fixedDetLifts_iff (μ : G →* A.obj.leftˣ) (hμ : IsLocallyConstant μ)
+    (h : ((Units.map (A.augmentation : A.obj.left →* k)).comp μ).charTwist ρbar = ρbar')
+    {χ : G →* Λˣ} (ρ : Lift ρbar' A) :
+    (twistEquiv μ hμ h).symm ρ ∈ fixedDetLifts ρbar χ A ↔
+      ∀ g, μ g ^ Fintype.card n =
+        GeneralLinearGroup.det (ρ g) / Units.map (algebraMap Λ A.obj.left) (χ g) := by
+  rw [mem_fixedDetLifts_iff]
+  refine forall_congr' fun g ↦ ?_
+  rw [twistEquiv_symm_apply, det_twist_apply, inv_apply, inv_pow, inv_mul_eq_iff_eq_mul,
+    eq_div_iff_mul_eq']
+  exact eq_comm
 
 end Lift
 

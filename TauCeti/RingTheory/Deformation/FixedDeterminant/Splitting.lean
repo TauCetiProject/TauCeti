@@ -33,19 +33,6 @@ variable {Λ k : Type*} [CommRing Λ] [Field k] [Algebra Λ k]
   {G : Type*} [Monoid G] [TopologicalSpace G] {A B : ArtinLocalAlg Λ k}
   {n : Type*} [Fintype n] [DecidableEq n] {ρbar : G →* GL n k} {χ : G →* Λˣ}
 
-/-- Untwisting gives the prescribed determinant exactly when the character's rank-th
-power is the determinant ratio. -/
-theorem Lift.twistEquiv_symm_mem_fixedDetLifts_iff (ρ : Lift ρbar A)
-    (ν : PrincipalUnitCharacter G A) :
-    (twistEquiv ν.val ν.property.1 (ν.charTwist_eq_self ρbar)).symm ρ ∈ fixedDetLifts ρbar χ A ↔
-      ∀ g, ν.val g ^ Fintype.card n =
-        GeneralLinearGroup.det (ρ g) / Units.map (algebraMap Λ A.obj.left) (χ g) := by
-  rw [mem_fixedDetLifts_iff]
-  refine forall_congr' fun g ↦ ?_
-  rw [twistEquiv_symm_apply, det_twist_apply, inv_apply, inv_pow, inv_mul_eq_iff_eq_mul,
-    eq_div_iff_mul_eq']
-  exact eq_comm
-
 /-- The character that removes the excess determinant is unique among principal-unit characters.
 The determinant prescribed over the base need only be locally constant after mapping to `A`. -/
 theorem Lift.existsUnique_twistEquiv_symm_mem_fixedDetLifts (ρ : Lift ρbar A)
@@ -76,10 +63,13 @@ theorem Lift.existsUnique_twistEquiv_symm_mem_fixedDetLifts (ρ : Lift ρbar A)
   obtain ⟨ψ, ⟨hm, hp⟩, huniq⟩ := d.existsUnique_pow_eq_of_mem_principalUnitGroup hu hd
   let μ : PrincipalUnitCharacter G A :=
     ⟨ψ.toMonoidHom, (IsLocallyConstant.iff_continuous _).mpr ψ.continuous, hm⟩
-  refine ⟨μ, (ρ.twistEquiv_symm_mem_fixedDetLifts_iff μ).mpr hp, fun ν hν ↦ ?_⟩
+  refine ⟨μ, (ρ.twistEquiv_symm_mem_fixedDetLifts_iff μ.val μ.property.1
+    (μ.charTwist_eq_self ρbar)).mpr hp, fun ν hν ↦ ?_⟩
+  have hpow := (ρ.twistEquiv_symm_mem_fixedDetLifts_iff ν.val ν.property.1
+    (ν.charTwist_eq_self ρbar) (χ := χ)).mp hν
   let v : G →ₜ* A.obj.leftˣ := ⟨ν.val, (IsLocallyConstant.iff_continuous _).mp ν.property.1⟩
   exact Subtype.ext (congrArg ContinuousMonoidHom.toMonoidHom
-    (huniq v ⟨ν.property.2, (ρ.twistEquiv_symm_mem_fixedDetLifts_iff ν).mp hν⟩))
+    (huniq v ⟨ν.property.2, hpow⟩))
 
 variable (hn : (Fintype.card n : k) ≠ 0)
   (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ))
@@ -180,9 +170,9 @@ theorem fixedDetLiftTwistEquiv_symm_snd_eq_iff (ρ : Lift ρbar A)
   · rintro rfl
     exact hp
   · intro hν
-    exact (ρ.existsUnique_twistEquiv_symm_mem_fixedDetLifts hn hχ hred).unique
-      ((ρ.twistEquiv_symm_mem_fixedDetLifts_iff _).mpr hp)
-      ((ρ.twistEquiv_symm_mem_fixedDetLifts_iff ν).mpr hν)
+    apply (ρ.existsUnique_twistEquiv_symm_mem_fixedDetLifts hn hχ hred).unique
+    · exact (Lift.twistEquiv_symm_mem_fixedDetLifts_iff _ _ _ ρ).mpr hp
+    · exact (Lift.twistEquiv_symm_mem_fixedDetLifts_iff _ _ _ ρ).mpr hν
 
 /-- The fixed-determinant coordinate is the inverse twist by the character coordinate. -/
 theorem fixedDetLiftTwistEquiv_symm_fst (ρ : Lift ρbar A) :
