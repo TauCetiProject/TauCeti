@@ -58,8 +58,6 @@ theorem ncard_cells_meeting_le (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cel
   rcases eq_empty_or_nonempty {i | x ∈ (M.cell i).closedInterior} with hS | ⟨i₀, -⟩
   · simp [hS]
   have hσ₀ : 0 ≤ σ := zero_le_one.trans ((M.cell i₀).one_le_of_cellDiam_le_mul_cellInball (hσ i₀))
-  have hspan (i : Fin M.numCells) : affineSpan ℝ (range (M.cell i).points) = ⊤ :=
-    (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
   -- Each closed cell containing `x` is star-convex about `x` and contains its inscribed ball,
   -- whose centre is at most `h_K ≤ 2σ r_K` from `x`; the open cells are pairwise disjoint.
   have h := card_le_of_starConvex_of_pairwiseDisjoint_interior
@@ -68,15 +66,14 @@ theorem ncard_cells_meeting_le (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cel
     (by positivity)
     (fun i hi ↦ (M.cell i).convex_closedInterior.starConvex (by simpa using hi))
     (fun i _ ↦ (M.cell i).inradius_pos)
-    (fun i _ ↦ ((M.cell i).ball_incenter_inradius_subset_interior (hspan i)).trans
-      (M.cell i).interior_subset_closedInterior)
+    (fun i _ ↦
+      ((M.cell i).ball_incenter_inradius_subset_interior (M.affineSpan_cell_eq_top i)).trans
+        (M.cell i).interior_subset_closedInterior)
     (fun i hi ↦ by
       have hc := (M.cell i).interior_subset_closedInterior (M.cell i).incenter_mem_interior
       have hdist := ((M.cell i).dist_le_cellDiam (by simpa using hi) hc).trans (hσ i)
       rwa [Simplex.cellInball_def, ← mul_assoc, mul_comm σ] at hdist)
-    (fun i _ j _ hij ↦ by
-      simpa only [Function.onFun, (M.cell i).interior_closedInterior (hspan i),
-        (M.cell j).interior_closedInterior (hspan j)] using M.disjoint_interior hij)
+    (fun i _ j _ hij ↦ M.disjoint_interior_closedInterior hij)
   rw [finrank_euclideanSpace_fin, ← ncard_eq_toFinset_card'] at h
   exact Nat.le_floor h
 

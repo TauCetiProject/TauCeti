@@ -111,8 +111,10 @@ private theorem exists_det_one_add_eq_exp_sum_trace_pow_aux [LinearOrder n] (Y :
     rw [h1, det_conj_of_mul_eq_one hUU' hUU, det_of_isUpperTriangular (blockTriangular_one.add hT)]
     simp [t]
   have htr (j : ℕ) : (Y ^ j).trace = ∑ i, t i ^ j := by
-    have hpow : Y ^ j = U.val * T ^ j * star U.val :=
-      hY' ▸ Units.conj_pow ⟨U.val, star U.val, hUU', hUU⟩ T j
+    let u : (Matrix n n ℂ)ˣ := ⟨U.val, star U.val, hUU', hUU⟩
+    have hpow : (U.val * T * star U.val) ^ j = U.val * T ^ j * star U.val := by
+      simpa only [u, Units.inv_mk] using u.conj_pow T j
+    rw [← hY'] at hpow
     rw [hpow, trace_mul_cycle, hUU, Matrix.one_mul]
     simp [trace, t, pow_apply_diag_of_isUpperTriangular hT]
   refine ⟨∑ i, (log (1 + t i) - logTaylor (k + 1) (t i)), ?_, ?_⟩

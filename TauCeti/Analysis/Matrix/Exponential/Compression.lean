@@ -161,6 +161,7 @@ private theorem norm_trace_mul_exp_sub_le {Q : Matrix n n ℂ} (hQ : IsStarProje
       Real.exp ‖A‖ - 1 - ‖A‖ - ‖A‖ ^ 2 / 2 := by
   let trQ : Matrix n n ℂ →L[ℂ] ℂ :=
     LinearMap.toContinuousLinearMap ((traceLinearMap n ℂ ℂ) ∘ₗ LinearMap.mulLeft ℂ Q)
+  have htrQ (X : Matrix n n ℂ) : trQ.restrictScalars ℚ X = (Q * X).trace := by simp [trQ]
   have htail : exp A - 1 - A - (2⁻¹ : ℂ) • A ^ 2 =
       exp A - ∑ m ∈ range 3, (m !⁻¹ : ℚ) • A ^ m := by
     have h2 : (2⁻¹ : ℚ) • A ^ 2 = (2⁻¹ : ℂ) • A ^ 2 := by
@@ -169,8 +170,11 @@ private theorem norm_trace_mul_exp_sub_le {Q : Matrix n n ℂ} (hQ : IsStarProje
   have hreal : Real.exp ‖A‖ - 1 - ‖A‖ - ‖A‖ ^ 2 / 2 =
       Real.exp ‖A‖ - ∑ m ∈ range 3, ‖A‖ ^ m / m ! := by
     simp [sum_range_succ, sub_sub, add_assoc]
-  rw [htail, hreal]
-  refine TauCeti.norm_map_exp_sub_sum_le_exp_sub_sum (trQ.restrictScalars ℚ) A fun m hm ↦ ?_
+  rw [htail, hreal, ← htrQ]
+  -- the topology of the matrices and that of the Frobenius norm agree by definition, but not
+  -- syntactically, so `htrQ` is applied as a term here
+  refine TauCeti.norm_map_exp_sub_sum_le_exp_sub_sum (trQ.restrictScalars ℚ) A fun m hm ↦
+    (congrArg norm (htrQ (A ^ m))).trans_le ?_
   -- split off one factor `A`, so that the bound does not involve `‖1‖`
   obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
   calc ‖(Q * A ^ (k + 1)).trace‖ = ‖(Q * A * A ^ k).trace‖ := by
@@ -219,7 +223,8 @@ private theorem prod_exp_trace_bound {Q : Matrix n n ℂ} (hQ : IsStarProjection
       simp only [Matrix.mul_assoc] at hc ⊢
       linear_combination (-1 / 2 : ℂ) * hc
     rw [hsplit, Real.exp_add]
-    have e2 : ‖exp A - 1 - A‖ ≤ Real.exp ‖A‖ - 1 - ‖A‖ := TauCeti.norm_exp_sub_one_sub_id_le A
+    have e2 : ‖exp A - 1 - A‖ ≤ Real.exp ‖A‖ - 1 - ‖A‖ :=
+      TauCeti.norm_exp_sub_one_sub_id_le_exp_norm_sub_one_sub_norm A
     have e3 := norm_trace_mul_exp_sub_le hQ A
     have t1 : ‖(Q * (exp A - 1 - A) * (M - 1)).trace‖ ≤ ‖exp A - 1 - A‖ * ‖M - 1‖ :=
       norm_trace_mul_mul_le hQ _ _

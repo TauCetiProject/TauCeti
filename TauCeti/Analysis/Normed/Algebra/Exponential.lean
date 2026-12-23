@@ -62,7 +62,9 @@ Baker--Campbell--Hausdorff expansion.
 * `TauCeti.norm_exp_le_mul_exp_of_norm_pow_le`: if `‖x ^ n‖ ≤ M * r ^ n` for every `n`, then
   `‖exp x‖ ≤ M * Real.exp r`; in particular `‖exp x‖ ≤ Real.exp ‖x‖` when `‖1‖ ≤ 1`
   (`TauCeti.norm_exp_le_exp_norm`, with the scalar-multiple form `TauCeti.norm_exp_smul_le`), and
-  `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), and
+  `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), with
+  the second-order remainder `‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖`
+  (`TauCeti.norm_exp_sub_one_sub_id_le`), and
   power-bounded elements satisfy `‖exp (s • b)‖ ≤ M * Real.exp ‖s‖`
   (`TauCeti.norm_exp_smul_le_mul_exp_of_norm_pow_le`).
 * `TauCeti.norm_map_exp_sub_sum_le_exp_sub_sum`: if a continuous linear map `ℓ` satisfies
@@ -71,7 +73,8 @@ Baker--Campbell--Hausdorff expansion.
 * `TauCeti.norm_exp_sub_sum_le_exp_norm_sub_sum`: in a complete normed `ℚ`-algebra with no bound
   on `‖1‖`, the tail of the exponential series after `n ≥ 1` terms is bounded by the same tail of
   the real exponential series at `‖x‖`. At `n = 1` this is `TauCeti.norm_exp_sub_one_le`, and at
-  `n = 2` it is `‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖` (`TauCeti.norm_exp_sub_one_sub_id_le`).
+  `n = 2` it is `‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖`
+  (`TauCeti.norm_exp_sub_one_sub_id_le_exp_norm_sub_one_sub_norm`).
 * `TauCeti.norm_list_prod_map_exp_sub_one_le`, `TauCeti.norm_list_prod_map_exp_sub_one_sub_sum_le`:
   the same bounds for a product `exp x₁ ⋯ exp xₘ`, with `‖x‖` replaced by `∑ ‖xᵢ‖`.
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
@@ -333,6 +336,32 @@ theorem norm_exp_sub_one_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : �
   · simp
   · exact norm_pow_le' x n.succ_pos
 
+/-- In a complete normed `ℚ`-algebra, the exponential agrees with its linear truncation `1 + x` up
+to `‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖`. No bound on `‖1‖` is needed, since the
+constant term cancels. -/
+theorem norm_exp_sub_one_sub_id_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : 𝔸) :
+    ‖exp x - 1 - x‖ ≤ ‖x‖ ^ 2 / 2 * Real.exp ‖x‖ := by
+  have hsum : HasSum (fun n : ℕ ↦ (((n + 2)! : ℚ))⁻¹ • x ^ (n + 2)) (exp x - 1 - x) := by
+    simpa [Finset.sum_range_succ, sub_sub] using
+      (hasSum_nat_add_iff' 2).2 (exp_series_hasSum_exp' (𝕂 := ℚ) x)
+  have hreal : HasSum (fun n : ℕ ↦ ‖x‖ ^ 2 / 2 * ((n ! : ℝ)⁻¹ * ‖x‖ ^ n))
+      (‖x‖ ^ 2 / 2 * Real.exp ‖x‖) := by
+    simpa only [Real.exp_eq_exp_ℝ, smul_eq_mul] using
+      (exp_series_hasSum_exp' (𝕂 := ℝ) ‖x‖).mul_left (‖x‖ ^ 2 / 2)
+  refine hsum.norm_le_of_bounded hreal fun n ↦ ?_
+  -- `(n + 2)! ≥ 2 * n!` turns the tail of the series into `‖x‖ ^ 2 / 2` times the full series.
+  have hfact : (2 * n ! : ℝ) ≤ (n + 2)! := by
+    have h : 2 * n ! ≤ (n + 2)! := calc
+      2 * n ! ≤ (n + 2) * (n + 1)! := Nat.mul_le_mul (by omega) (Nat.factorial_le (by omega))
+      _ = (n + 2)! := (Nat.factorial_succ (n + 1)).symm
+    exact_mod_cast h
+  rw [norm_smul, ← Rat.norm_cast_real, Rat.cast_inv, Rat.cast_natCast, norm_inv,
+    RCLike.norm_natCast]
+  calc ((n + 2)! : ℝ)⁻¹ * ‖x ^ (n + 2)‖ ≤ ((2 * n ! : ℝ))⁻¹ * ‖x‖ ^ (n + 2) := by
+        gcongr
+        exact norm_pow_le' x (by omega)
+    _ = ‖x‖ ^ 2 / 2 * ((n ! : ℝ)⁻¹ * ‖x‖ ^ n) := by ring
+
 /-! ### Tails of the exponential series, with no bound on `‖1‖` -/
 
 section Tail
@@ -364,12 +393,16 @@ needed, since every remaining term is a power of `x` of positive degree; this co
 Frobenius norm on matrices, for which `‖1‖` is the square root of the dimension. -/
 theorem norm_exp_sub_sum_le_exp_norm_sub_sum (x : 𝔸) {n : ℕ} (hn : 0 < n) :
     ‖exp x - ∑ m ∈ Finset.range n, (m !⁻¹ : ℚ) • x ^ m‖ ≤
-      Real.exp ‖x‖ - ∑ m ∈ Finset.range n, ‖x‖ ^ m / m ! :=
-  norm_map_exp_sub_sum_le_exp_sub_sum (.id ℚ 𝔸) x fun _ hm ↦ norm_pow_le' x (hn.trans_le hm)
+      Real.exp ‖x‖ - ∑ m ∈ Finset.range n, ‖x‖ ^ m / m ! := by
+  simpa only [ContinuousLinearMap.id_apply] using
+    norm_map_exp_sub_sum_le_exp_sub_sum (.id ℚ 𝔸) x fun m hm ↦ by
+      simpa only [ContinuousLinearMap.id_apply] using norm_pow_le' x (hn.trans_le hm)
 
 /-- The exponential to first order: `‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖`, with no bound
-on `‖1‖`. -/
-theorem norm_exp_sub_one_sub_id_le (x : 𝔸) :
+on `‖1‖`. The bound is the tail of the real series itself, as the induction over a product of
+exponentials needs; `norm_exp_sub_one_sub_id_le` bounds the same norm by
+`‖x‖ ^ 2 / 2 * Real.exp ‖x‖`. -/
+theorem norm_exp_sub_one_sub_id_le_exp_norm_sub_one_sub_norm (x : 𝔸) :
     ‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖ := by
   have h := norm_exp_sub_sum_le_exp_norm_sub_sum x (n := 2) two_pos
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.factorial_zero,
@@ -406,7 +439,7 @@ theorem norm_list_prod_map_exp_sub_one_sub_sum_le (L : List 𝔸) :
     simp only [List.map_cons, List.prod_cons, List.sum_cons, Real.exp_add]
     set M := (L.map exp).prod
     have e1 := norm_exp_sub_one_le x
-    have e2 := norm_exp_sub_one_sub_id_le x
+    have e2 := norm_exp_sub_one_sub_id_le_exp_norm_sub_one_sub_norm x
     have hp := mul_le_mul e1 h1 (norm_nonneg _) ((norm_nonneg _).trans e1)
     -- the first-order errors of `exp x` and `M` add up, together with the product of the
     -- zeroth-order errors
