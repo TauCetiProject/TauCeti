@@ -31,7 +31,8 @@ them the nonunits of `∏_{w ∈ T} O_w` have mass at most `b⁻⁹` for the Haa
 * `TauCeti.SecondMoment.Filling.pow_ten_le_absNorm_of_mem_chosenAndConj`: each has norm at least
   `b¹⁰`.
 * `TauCeti.SecondMoment.Filling.measure_nonunits_le_inv_pow_nine`: at any set `T` of them, the
-  nonunits of the product of the integer rings have mass at most `b⁻⁹`.
+  nonunits of the product of the integer rings have mass at most `b⁻⁹`
+  (with `TauCeti.SecondMoment.Filling.two_le_b_pow_nine`, `b⁹ ≥ 2`, in `Filling.lean`).
 
 ## References
 
@@ -49,7 +50,7 @@ them the nonunits of `∏_{w ∈ T} O_w` have mass at most `b⁻⁹` for the Haa
 public section
 
 open IsDedekindDomain Matrix MeasureTheory NumberField Set ValuativeRel
-open scoped ENNReal NumberField
+open scoped ENNReal NNReal NumberField
 
 namespace TauCeti.SecondMoment.Filling
 
@@ -63,19 +64,18 @@ open scoped Classical in
 noncomputable def chosenAndConj : Finset (HeightOneSpectrum (𝓞 E)) :=
   Finset.univ.biUnion fun i ↦ S.chosen i ∪ (S.chosen i).image HeightOneSpectrum.conjPlace
 
+open scoped Classical in
+/-- The defining formula of `TauCeti.SecondMoment.Filling.chosenAndConj`. -/
+theorem chosenAndConj_def : S.chosenAndConj =
+    Finset.univ.biUnion fun i ↦ S.chosen i ∪ (S.chosen i).image HeightOneSpectrum.conjPlace :=
+  (rfl)
+
 variable {S}
 
 /-- A place lies in `chosenAndConj` when it or its conjugate is a chosen place. -/
 theorem mem_chosenAndConj {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ S.chosenAndConj ↔ ∃ i, w ∈ S.chosen i ∨ w.conjPlace ∈ S.chosen i := by
-  classical
-  have h (i : Fin 2) : w ∈ (S.chosen i).image HeightOneSpectrum.conjPlace ↔
-      w.conjPlace ∈ S.chosen i := by
-    rw [Finset.mem_image]
-    refine ⟨?_, fun hw ↦ ⟨_, hw, HeightOneSpectrum.conjPlace_conjPlace w⟩⟩
-    rintro ⟨s, hs, rfl⟩
-    rwa [HeightOneSpectrum.conjPlace_conjPlace]
-  simp [chosenAndConj, h]
+  simp [chosenAndConj_def, Function.Involutive.eq_iff HeightOneSpectrum.conjPlace_conjPlace]
 
 /-- The set of chosen places and their conjugates is stable under conjugation. -/
 @[simp]
@@ -102,31 +102,20 @@ theorem pow_ten_le_absNorm_of_mem_chosenAndConj {w : HeightOneSpectrum (𝓞 E)}
   exact S.pow_ten_le_p i
 
 variable (S) in
-/-- There are at most `4f ≤ b` chosen places and conjugates of chosen places, `f` the number of
-infinite places of `E`. -/
+/-- There are at most `b` chosen places and conjugates of chosen places. -/
 theorem card_chosenAndConj_le : (S.chosenAndConj.card : ℝ) ≤ S.b := by
   classical
-  have h_card : S.chosenAndConj.card ≤ 4 * Fintype.card (InfinitePlace E) := by
-    calc S.chosenAndConj.card
-        ≤ ∑ i, (S.chosen i ∪ (S.chosen i).image HeightOneSpectrum.conjPlace).card := by
-          rw [chosenAndConj]
-          convert Finset.card_biUnion_le
-      _ ≤ ∑ i : Fin 2, 2 * Fintype.card (InfinitePlace E) := by
-          refine Finset.sum_le_sum fun i _ ↦ ?_
-          grw [Finset.card_union_le, Finset.card_image_le, S.card_chosen i, two_mul]
-      _ = 4 * Fintype.card (InfinitePlace E) := by simp [← mul_assoc]
+  -- Each of the two sets `chosen i ∪ conj (chosen i)` has at most `2f` places, and `4f ≤ b`.
+  have h_card : S.chosenAndConj.card ≤ 2 * (2 * Fintype.card (InfinitePlace E)) := by
+    rw [chosenAndConj_def]
+    refine (Finset.card_biUnion_le_card_mul _ _ (2 * Fintype.card (InfinitePlace E))
+      fun i _ ↦ ?_).trans_eq (by simp)
+    exact (Finset.card_union_le _ _).trans (by grw [Finset.card_image_le, S.card_chosen i, two_mul])
   have h_f := S.card_infinitePlace_le_div
   have h_b := S.thousand_le_b
-  calc (S.chosenAndConj.card : ℝ) ≤ 4 * Fintype.card (InfinitePlace E) := by exact_mod_cast h_card
+  calc (S.chosenAndConj.card : ℝ) ≤ 2 * (2 * Fintype.card (InfinitePlace E)) := by
+        exact_mod_cast h_card
     _ ≤ S.b := by linarith
-
-variable (S) in
-/-- `2 ≤ b⁹`. -/
-theorem two_le_b_pow_nine : 2 ≤ S.b ^ 9 := by
-  have h_b := S.thousand_le_b
-  calc (2 : ℝ) ≤ 1000 := by norm_num
-    _ ≤ S.b := h_b
-    _ ≤ S.b ^ 9 := le_self_pow₀ (by linarith) (by norm_num)
 
 /-- **Few integers at the chosen places are not units.** Let `T` be a set of chosen places and
 conjugates of chosen places of the filling data `S`, and `ν` a translation invariant measure on
@@ -138,28 +127,21 @@ theorem measure_nonunits_le_inv_pow_nine {T : Finset (HeightOneSpectrum (𝓞 E)
     (hν : ν (univ.pi fun w : T ↦ (𝒪[w.val.adicCompletion E] : Set (w.val.adicCompletion E))) = 1) :
     ν ((fun z : ∀ w : T, 𝒪[w.val.adicCompletion E] ↦
       fun w ↦ (z w : w.val.adicCompletion E)) '' {z | ¬ IsUnit z}) ≤
-      (ENNReal.ofReal (S.b ^ 9))⁻¹ := by
+      (ENNReal.ofReal S.b ^ 9)⁻¹ := by
   classical
   let K (w : T) := w.val.adicCompletion E
   let (w : T) : Finite (𝓞 E ⧸ w.val.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.val.ne_bot
-  have hb : 0 < S.b := lt_of_lt_of_le (by norm_num) S.thousand_le_b
-  -- Each of the at most `b` factors has at least `b¹⁰` residue classes.
-  have h_res (w : T) : (Nat.card 𝓀[K w] : ℝ≥0∞)⁻¹ ≤ ENNReal.ofReal (S.b ^ 10)⁻¹ := by
-    rw [w.val.natCard_residueField_adicCompletion_eq_absNorm,
-      ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.inv_le_inv, ← ENNReal.ofReal_natCast]
-    exact ENNReal.ofReal_le_ofReal (pow_ten_le_absNorm_of_mem_chosenAndConj (hT w.prop))
-  have h_card : (T.card : ℝ) ≤ S.b :=
-    (Nat.cast_le.2 (Finset.card_le_card hT)).trans (S.card_chosenAndConj_le)
+  have hb : 0 ≤ S.b := by linarith [S.thousand_le_b]
+  -- There are at most `b` factors, each with at least `b¹⁰` residue classes.
+  have h_card : (Fintype.card T : ℝ≥0) ≤ S.b.toNNReal := by
+    rw [Real.le_toNNReal_iff_coe_le hb, NNReal.coe_natCast, Fintype.card_coe]
+    exact (Nat.cast_le.2 (Finset.card_le_card hT)).trans (S.card_chosenAndConj_le)
+  have h_res (w : T) : S.b.toNNReal ^ (9 + 1) ≤ Nat.card 𝓀[K w] := by
+    rw [w.val.natCard_residueField_adicCompletion_eq_absNorm, ← Real.toNNReal_pow hb,
+      Real.toNNReal_le_iff_le_coe, NNReal.coe_natCast]
+    exact pow_ten_le_absNorm_of_mem_chosenAndConj (hT w.prop)
   rw [(Measure.eq_pi_localAddHaar_iff (K := K) ν).mpr hν]
-  calc _ ≤ ∑ w : T, (Nat.card 𝓀[K w] : ℝ≥0∞)⁻¹ := pi_localAddHaar_nonunits_le K
-    _ ≤ ∑ _ : T, ENNReal.ofReal (S.b ^ 10)⁻¹ := Finset.sum_le_sum fun w _ ↦ h_res w
-    _ = ENNReal.ofReal (T.card * (S.b ^ 10)⁻¹) := by
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, ← ENNReal.ofReal_nsmul,
-        nsmul_eq_mul]
-    _ ≤ ENNReal.ofReal (S.b * (S.b ^ 10)⁻¹) := by gcongr
-    _ = (ENNReal.ofReal (S.b ^ 9))⁻¹ := by
-      rw [← ENNReal.ofReal_inv_of_pos (by positivity)]
-      congr 1
-      field_simp
+  -- `ENNReal.ofReal S.b` is the coercion of `S.b.toNNReal`.
+  exact pi_localAddHaar_nonunits_le_inv_pow K h_card h_res
 
 end TauCeti.SecondMoment.Filling
