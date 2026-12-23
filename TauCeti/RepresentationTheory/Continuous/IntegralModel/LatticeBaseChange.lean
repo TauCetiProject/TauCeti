@@ -48,7 +48,8 @@ topology, every nonzero `ℤ_ℓ`-submodule of `ℚ_ℓ` is an open lattice, so 
   `TauCeti.ContinuousRep.latticeBaseChange`.
 * `TauCeti.ContinuousRep.latticeBaseChangeIntegralModelIso`: for compact `M` and Hausdorff
   `K ⊗[R] M`, the isomorphism of continuous representations from `M ⧸ M[S^∞]` to this integral
-  model.
+  model; `TauCeti.ContinuousRep.coe_latticeBaseChangeIntegralModelIso_mk` and
+  `TauCeti.ContinuousRep.latticeBaseChangeIntegralModelIso_symm_tmul` compute it and its inverse.
 -/
 
 public section
@@ -123,5 +124,17 @@ theorem coe_latticeBaseChangeIntegralModelIso_mk [CompactSpace M] (ρ : Continuo
     letI := latticeTopology S (TensorProduct.mk R K M 1)
     (latticeBaseChangeIntegralModelIso ρ hV (Submodule.Quotient.mk m) : K ⊗[R] M) = 1 ⊗ₜ m :=
   (rfl)
+
+/-- The inverse of `latticeBaseChangeIntegralModelIso` sends `1 ⊗ m` to the class of `m`. -/
+@[simp]
+theorem latticeBaseChangeIntegralModelIso_symm_tmul [CompactSpace M] (ρ : ContinuousRep G R M)
+    (hV : @T2Space (K ⊗[R] M) (latticeTopology S (TensorProduct.mk R K M 1))) (m : M) :
+    letI := latticeTopology S (TensorProduct.mk R K M 1)
+    (latticeBaseChangeIntegralModelIso ρ hV).symm
+        ⟨1 ⊗ₜ m, lattice_latticeBaseChangeIntegralModel S K ρ ▸ LinearMap.mem_range_self _ m⟩ =
+      Submodule.Quotient.mk m := by
+  let _ := latticeTopology S (TensorProduct.mk R K M 1)
+  rw [← Iso.symm_apply_apply (latticeBaseChangeIntegralModelIso ρ hV) (Submodule.Quotient.mk m)]
+  rfl
 
 end TauCeti.ContinuousRep

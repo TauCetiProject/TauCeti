@@ -31,9 +31,10 @@ equivalences between full submodules to linear equivalences of their ambient mod
 that surjective linear maps preserve full lattices over fraction fields, as do finite
 products and translation by a group acting linearly over both scalar rings. Injective linear
 maps pull back full lattices over localizations of Noetherian commutative rings. Over a ring
-inside a field, the span of a vector spanning the ambient space is a full lattice, and so is
-the image of a finite module in a localization. Scalar
-extension of a free full lattice recovers its ambient module. Over a discrete valuation ring
+inside a field, the span of a vector spanning the ambient space is a full lattice. The image of a
+finite module in a localization at `S` is a full lattice over any localization of the scalars at
+`S`, with no field or domain hypothesis. Scalar extension of a free full lattice recovers its
+ambient module. Over a discrete valuation ring
 with maximal ideal `𝔪`, the maximal ideal and every nonzero scalar of the fraction field
 translate submodules as powers of a uniformizer do, so no homothety moves a submodule between
 `𝔪 N` and `N` to another
