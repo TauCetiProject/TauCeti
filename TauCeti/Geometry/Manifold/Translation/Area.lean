@@ -10,9 +10,8 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Geometry.Manifold.SMulGroupoid.Measure
 public import TauCeti.Geometry.Manifold.Translation.Surface
 public import TauCeti.MeasureTheory.Group.TypeTags
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Complex.Conformal.Area
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Integral.NormRpow.Complex
 
 /-!
 # The flat area of a translation surface
@@ -36,7 +35,8 @@ condition that the set of cone points is null.
 * `TauCeti.TranslationSurface.area_restrict_source_of_isConeChart`: in a cone chart `φ` of
   multiplicity `k` the flat area is `|w| ^ (2 * (k - 1))` times Lebesgue measure in the coordinate
   `w = φ`.
-* `TauCeti.TranslationSurface.area_coneDisc`: the part `|φ| < r` of a cone chart has area
+* `TauCeti.TranslationSurface.area_setOf_norm_lt_of_isConeChart`: for a cone chart `φ` of
+  multiplicity `k` onto the disc of radius `R` and `0 ≤ r ≤ R`, the part `|φ| < r` has area
   `π * r ^ (2 * k) / k`.
 * `TauCeti.TranslationSurface.measurePreserving_area`: homeomorphisms that respect the cone points
   and are translations in the translation charts preserve the flat area.
@@ -60,34 +60,6 @@ variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [ConnectedSpace X] [T
 namespace TranslationSurface
 
 variable (T : TranslationSurface X)
-
-/-! ### Topology of the complement of the cone points -/
-
-include T in
-/-- A translation surface is second countable. -/
-theorem secondCountableTopology : SecondCountableTopology X :=
-  let := T.chartedSpace
-  ChartedSpace.secondCountable_of_sigmaCompact ℂ X
-
-/-- The complement of the cone points is second countable. -/
-instance instSecondCountableTopologyComplConePoints :
-    SecondCountableTopology ↥T.conePointsᶜ :=
-  have := T.secondCountableTopology
-  inferInstance
-
-/-- The complement of the cone points is dense. -/
-theorem dense_compl_conePoints : Dense T.conePointsᶜ := by
-  let := T.chartedSpace
-  refine dense_iff_inter_open.2 fun U hU ⟨x, hx⟩ ↦ ?_
-  -- A nonempty open set is infinite, because a nonempty open part of it embeds as an open set in
-  -- the plane.
-  have hopen : IsOpen (chartAt ℂ x '' ((chartAt ℂ x).source ∩ U)) :=
-    (chartAt ℂ x).isOpen_image_of_subset_source ((chartAt ℂ x).open_source.inter hU)
-      inter_subset_left
-  have hinf : ((chartAt ℂ x).source ∩ U).Infinite := (infinite_of_mem_nhds _
-    (hopen.mem_nhds (mem_image_of_mem _ ⟨mem_chart_source ℂ x, hx⟩))).of_image _
-  obtain ⟨y, hy, hyS⟩ := (hinf.mono inter_subset_right).exists_notMem_finite T.finite_conePoints
-  exact ⟨y, hy, hyS⟩
 
 /-! ### The flat area -/
 
@@ -227,39 +199,12 @@ theorem area_apply_of_isConeChart {k : ℕ} {p : X} {φ : OpenPartialHomeomorph 
     φ.comapMeasure_apply_of_subset _ hs hsφ,
     withDensity_apply _ (φ.measurableSet_image_of_subset_source hs hsφ)]
 
-/-- The integral of `|w| ^ (2 * (k - 1))` over the disc of radius `r`. -/
-private theorem setLIntegral_ball_enorm_pow {k : ℕ} (hk : k ≠ 0) {r : ℝ} (hr : 0 ≤ r) :
-    ∫⁻ w in Metric.ball (0 : ℂ) r, ‖w‖ₑ ^ (2 * (k - 1)) =
-      ENNReal.ofReal (Real.pi * r ^ (2 * k) / k) := by
-  have hint : IntegrableOn (fun w : ℂ ↦ ‖w‖ ^ (2 * (k - 1))) (Metric.ball 0 r) :=
-    ((by fun_prop : Continuous fun w : ℂ ↦ ‖w‖ ^ (2 * (k - 1))).continuousOn.integrableOn_compact
-      (isCompact_closedBall (0 : ℂ) r)).mono_set Metric.ball_subset_closedBall
-  have hpow : 2 * (k - 1) + 1 + 1 = 2 * k := by lia
-  have hcast : ((2 * (k - 1) + 1 : ℕ) : ℝ) + 1 = 2 * k := by exact_mod_cast hpow
-  have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk
-  calc ∫⁻ w in Metric.ball (0 : ℂ) r, ‖w‖ₑ ^ (2 * (k - 1))
-    _ = ENNReal.ofReal (∫ w in Metric.ball (0 : ℂ) r, ‖w‖ ^ (2 * (k - 1))) := by
-      rw [ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun w ↦ by positivity)]
-      simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-    _ = ENNReal.ofReal (Real.pi * r ^ (2 * k) / k) := by
-      rw [setIntegral_ball_fun_norm_addHaar (fun t : ℝ ↦ t ^ (2 * (k - 1))) r,
-        Complex.finrank_real_complex]
-      have hmul (t : ℝ) : t ^ (2 - 1) • t ^ (2 * (k - 1)) = t ^ (2 * (k - 1) + 1) := by
-        rw [smul_eq_mul, ← pow_add, add_comm]
-      simp_rw [hmul]
-      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hr, integral_pow,
-        hcast, hpow, zero_pow (by lia), Measure.real, Complex.volume_ball]
-      simp only [smul_eq_mul, nsmul_eq_mul]
-      congr 1
-      simp
-      field_simp
-
 variable {T} in
 /-- **The area of a disc about a cone point.** Let `φ` be a cone chart of multiplicity `k` whose
 target is the disc of radius `R`. For `0 ≤ r ≤ R` the part of the source where `|φ| < r` has flat
 area `π * r ^ (2 * k) / k`. The radius `r` is measured in the coordinate `φ`, not in the translation
 coordinate `φ ^ k / k`. -/
-theorem area_coneDisc {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
+theorem area_setOf_norm_lt_of_isConeChart {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
     (hφ : IsConeChart T.conePoints k p φ) {r R : ℝ} (hR : φ.target = Metric.ball 0 R)
     (hr : 0 ≤ r) (hrR : r ≤ R) :
     T.area {x ∈ φ.source | ‖φ x‖ < r} = ENNReal.ofReal (Real.pi * r ^ (2 * k) / k) := by
@@ -271,7 +216,10 @@ theorem area_coneDisc {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
       inter_eq_right.2 (Metric.ball_subset_ball hrR)]
   rw [hset, area_apply_of_isConeChart hφ
     (φ.isOpen_inter_preimage Metric.isOpen_ball).measurableSet inter_subset_left, himage,
-    setLIntegral_ball_enorm_pow hφ.multiplicity_ne_zero hr]
+    Complex.setLIntegral_ball_enorm_pow _ hr]
+  have hpow : 2 * (k - 1) + 2 = 2 * k := by have := hφ.multiplicity_ne_zero; lia
+  have hcast : ((2 * (k - 1) : ℕ) : ℝ) + 2 = 2 * k := by exact_mod_cast hpow
+  rw [hpow, hcast, mul_assoc, mul_div_mul_left _ _ two_ne_zero]
 
 /-- The flat area of a translation surface is finite. -/
 instance instIsFiniteMeasureArea : IsFiniteMeasure T.area := by
@@ -284,7 +232,7 @@ instance instIsFiniteMeasureArea : IsFiniteMeasure T.area := by
       refine sep_eq_self_iff_mem_true.2 fun y hy ↦ ?_
       simpa [hball] using φ.map_source hy
     refine ⟨φ.source, φ.open_source.mem_nhds hφ.mem_source, ?_⟩
-    rw [← hsource, area_coneDisc hφ hball hR.le le_rfl]
+    rw [← hsource, area_setOf_norm_lt_of_isConeChart hφ hball hR.le le_rfl]
     exact ENNReal.ofReal_lt_top
   · have hemb := T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal
     obtain ⟨u, hu, hfin⟩ := (smulGroupoidMeasure (Multiplicative ℂ) (volume : Measure ℂ)
@@ -334,10 +282,10 @@ theorem measurePreserving_area {Y : Type*} [TopologicalSpace Y] [CompactSpace Y]
       OpenPartialHomeomorph.liftOpenEmbedding_apply] at hy
     exact ((OpenPartialHomeomorph.liftOpenEmbedding_apply _
       T'.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal (x := h₀ y)).symm.trans hy)
+  have hcomp : Subtype.val ∘ h₀ = h ∘ Subtype.val := funext (h.subtype_apply_coe hmem)
   refine ⟨h.measurable, ?_⟩
   rw [area_def, area_def, Measure.map_map h.measurable measurable_subtypeVal, ← key.map_eq,
-    Measure.map_map measurable_subtypeVal h₀.measurable]
-  rfl
+    Measure.map_map measurable_subtypeVal h₀.measurable, hcomp]
 
 /-- **Marked points do not change the flat area**: on a space `X` with a translation atlas, the flat
 area of `ofMarkedPoints S hS` is the measure of the translation manifold `X`. -/

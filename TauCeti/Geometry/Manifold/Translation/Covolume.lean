@@ -20,8 +20,6 @@ Haar measure of `E` defines a measure on it. The total mass is the covolume of `
 
 ## Main results
 
-* `TauCeti.localInverseAt_mem_maximalAtlas_translationGroupoid`: every local inverse of the
-  projection `E → E / L` is a chart of the maximal translation atlas.
 * `TauCeti.smulGroupoidMeasure_quotient_univ`: the torus `E / L` has volume `covolume L`.
 -/
 
@@ -30,24 +28,6 @@ public section
 open MeasureTheory Set Topology
 
 namespace TauCeti
-
-section Atlas
-
-variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [T2Space E] [LocallyCompactSpace E]
-  [ContinuousAdd E] (L : Submodule ℤ E) [ProperlyDiscontinuousVAdd L E]
-
-/-- Every local inverse of the projection `E → E / L` is a chart of the maximal translation atlas
-of `E / L`. -/
-theorem localInverseAt_mem_maximalAtlas_translationGroupoid
-    (hf : IsLocalHomeomorph (Quotient.mk (AddAction.orbitRel L E))) (z : E) :
-    hf.localInverseAt z ∈
-      (translationGroupoid E).maximalAtlas (AddAction.orbitRel.Quotient L E) := by
-  refine hf.localInverseAt_mem_maximalAtlas_smulGroupoid Quotient.out_eq (fun z w hzw ↦ ?_) z
-  obtain ⟨l, hl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 (Quotient.exact hzw.symm))
-  refine ⟨.ofAdd (l : E), hl, .of_forall fun y ↦ Quotient.sound ?_⟩
-  exact AddAction.orbitRel_apply.2 (AddAction.mem_orbit y l)
-
-end Atlas
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
@@ -76,8 +56,8 @@ theorem smulGroupoidMeasure_quotient_univ :
     refine ⟨ZSpan.fract b x, ZSpan.fract_mem_fundamentalDomain b x, Quotient.sound ?_⟩
     refine AddAction.orbitRel_apply.2 (AddAction.mem_orbit_iff.2
       ⟨-⟨ZSpan.floor b x, hb.le (ZSpan.floor b x).property⟩, ?_⟩)
-    rw [ZSpan.fract_apply, Submodule.vadd_def, vadd_eq_add, sub_eq_neg_add]
-    rfl
+    rw [ZSpan.fract_apply, Submodule.vadd_def, vadd_eq_add, sub_eq_neg_add,
+      Submodule.coe_neg]
   rw [← himage, smulGroupoidMeasure_image_eq _ hF
     (hloc.continuous.continuousOn.measurableEmbedding hF hinj) fun x _ ↦
       ⟨_, localInverseAt_mem_maximalAtlas_translationGroupoid L hloc x,

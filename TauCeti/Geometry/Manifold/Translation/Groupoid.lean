@@ -49,6 +49,8 @@ is `1`.
   of its tangent bundle are the identity, so a vector of `E` defines a direction at every point.
 * `TauCeti.hasGroupoid_translationGroupoid_quotient`: the quotient of `E` by a discrete group of
   translations has a translation atlas. This is an instance for subgroups and lattices of `E`.
+* `TauCeti.localInverseAt_mem_maximalAtlas_translationGroupoid`: every local inverse of the
+  projection `E → E / L` is a chart of the maximal translation atlas.
 
 ## References
 
@@ -296,6 +298,18 @@ instance hasGroupoid_translationGroupoid_quotient_submodule [AddCommGroup E]
     HasGroupoid (AddAction.orbitRel.Quotient L E) (translationGroupoid E) :=
   hasGroupoid_translationGroupoid_quotient L fun l ↦ ⟨l, fun x ↦ by
     rw [Submodule.vadd_def, vadd_eq_add]⟩
+
+/-- Every local inverse of the projection `E → E / L` is a chart of the maximal translation atlas
+of `E / L`. -/
+theorem localInverseAt_mem_maximalAtlas_translationGroupoid [AddCommGroup E]
+    [ContinuousAdd E] (L : Submodule ℤ E) [ProperlyDiscontinuousVAdd L E]
+    (hf : IsLocalHomeomorph (Quotient.mk (AddAction.orbitRel L E))) (z : E) :
+    hf.localInverseAt z ∈
+      (translationGroupoid E).maximalAtlas (AddAction.orbitRel.Quotient L E) := by
+  refine hf.localInverseAt_mem_maximalAtlas_smulGroupoid Quotient.out_eq (fun z w hzw ↦ ?_) z
+  obtain ⟨l, hl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 (Quotient.exact hzw.symm))
+  refine ⟨.ofAdd (l : E), hl, .of_forall fun y ↦ Quotient.sound ?_⟩
+  exact AddAction.orbitRel_apply.2 (AddAction.mem_orbit y l)
 
 end Subgroup
 

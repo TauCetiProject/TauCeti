@@ -55,13 +55,9 @@ theorem aemeasurable_restrict_source (m : Measure M) : AEMeasurable e (m.restric
 /-- An open partial homeomorphism maps measurable subsets of its source to measurable sets. -/
 theorem measurableSet_image_of_subset_source {s : Set M} (hs : MeasurableSet s)
     (hse : s ⊆ e.source) : MeasurableSet (e '' s) := by
-  have hmeas : Measurable (e.target.domRestrict e.symm) :=
-    (continuousOn_iff_continuous_domRestrict.1 e.symm.continuousOn).measurable
-  have himage : e '' s = Subtype.val '' (e.target.domRestrict e.symm ⁻¹' s) := by
-    rw [e.image_eq_target_inter_inv_preimage hse, domRestrict_eq, preimage_comp,
-      Subtype.image_preimage_coe]
-  rw [himage]
-  exact e.open_target.measurableSet.subtype_image (hmeas hs)
+  have := e.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
+    (hs.preimage measurable_subtypeVal)
+  rwa [domRestrict_eq, image_comp, Subtype.image_preimage_coe, inter_eq_right.2 hse] at this
 
 /-- The inverse of an open partial homeomorphism is almost everywhere measurable on its target. -/
 theorem aemeasurable_symm_restrict_target : AEMeasurable e.symm (μ.restrict e.target) :=

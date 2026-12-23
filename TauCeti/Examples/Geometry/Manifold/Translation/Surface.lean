@@ -71,21 +71,21 @@ theorem area_markedTorus (p : AddAction.orbitRel.Quotient L ℂ) :
 
 /-- About the marked point of the marked torus, the part `|φ| < r` of a cone chart onto the disc
 of radius `R` has area `π * r ^ 2` for `0 ≤ r ≤ R`. -/
-theorem area_markedTorus_disc (p : AddAction.orbitRel.Quotient L ℂ)
+theorem area_markedTorus_setOf_norm_lt (p : AddAction.orbitRel.Quotient L ℂ)
     {φ : OpenPartialHomeomorph (AddAction.orbitRel.Quotient L ℂ) ℂ}
     (hφ : IsConeChart (markedTorus L p).conePoints 1 p φ) {r R : ℝ}
     (hR : φ.target = Metric.ball 0 R) (hr : 0 ≤ r) (hrR : r ≤ R) :
     (markedTorus L p).area {x ∈ φ.source | ‖φ x‖ < r} = ENNReal.ofReal (Real.pi * r ^ 2) := by
-  simpa using TranslationSurface.area_coneDisc hφ hR hr hrR
+  simpa using TranslationSurface.area_setOf_norm_lt_of_isConeChart hφ hR hr hrR
 
 /-- For `r > R` the formula `π * r ^ 2` is wrong: the part `|φ| < r` of a cone chart onto the disc
 of radius `R` is then the whole source, of area `π * R ^ 2`. -/
-theorem area_markedTorus_disc_of_le (p : AddAction.orbitRel.Quotient L ℂ)
+theorem area_markedTorus_setOf_norm_lt_of_ge (p : AddAction.orbitRel.Quotient L ℂ)
     {φ : OpenPartialHomeomorph (AddAction.orbitRel.Quotient L ℂ) ℂ}
     (hφ : IsConeChart (markedTorus L p).conePoints 1 p φ) {r R : ℝ}
     (hR : φ.target = Metric.ball 0 R) (hR₀ : 0 ≤ R) (hrR : R ≤ r) :
     (markedTorus L p).area {x ∈ φ.source | ‖φ x‖ < r} = ENNReal.ofReal (Real.pi * R ^ 2) := by
-  rw [← area_markedTorus_disc L p hφ hR hR₀ le_rfl]
+  rw [← area_markedTorus_setOf_norm_lt L p hφ hR hR₀ le_rfl]
   congr 1
   ext x
   refine and_congr_right fun hx ↦ ?_
@@ -93,8 +93,8 @@ theorem area_markedTorus_disc_of_le (p : AddAction.orbitRel.Quotient L ℂ)
   exact iff_of_true (this.trans_le hrR) this
 
 /-- The condition that the cone points are null is needed for the uniqueness of the flat area: the
-flat area with an atom added at a cone point is another finite measure that every preferred
-translation chart carries to Lebesgue measure. -/
+flat area with an atom added at a cone point is another finite measure that every translation chart
+of the maximal atlas carries to Lebesgue measure. -/
 theorem exists_ne_area_of_mem_conePoints {X : Type*} [TopologicalSpace X] [CompactSpace X]
     [ConnectedSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X] (T : TranslationSurface X)
     {p : X} (hp : p ∈ T.conePoints) :

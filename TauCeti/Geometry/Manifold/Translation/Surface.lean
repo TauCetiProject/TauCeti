@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.OffCountable
+import TauCeti.Geometry.Manifold.ChartedSpace
 
 /-!
 # Translation surfaces
@@ -419,6 +420,24 @@ theorem chartAt_of_notMem {x : X} (hx : x ∉ T.conePoints) :
     chartAt ℂ x = (chartAt ℂ (⟨x, hx⟩ : ↥T.conePointsᶜ)).liftOpenEmbedding
       T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal :=
   dite_eq_right hx
+
+include T in
+/-- A translation surface is second countable. -/
+theorem secondCountableTopology : SecondCountableTopology X :=
+  let := T.chartedSpace
+  ChartedSpace.secondCountable_of_sigmaCompact ℂ X
+
+/-- The complement of the cone points is second countable. -/
+instance instSecondCountableTopologyComplConePoints :
+    SecondCountableTopology ↥T.conePointsᶜ :=
+  have := T.secondCountableTopology
+  inferInstance
+
+/-- The complement of the cone points is dense. -/
+theorem dense_compl_conePoints : Dense T.conePointsᶜ :=
+  let := T.chartedSpace
+  ChartedSpace.dense_compl_of_countable (H := ℂ) (fun _ ht ↦ ht.dense_compl ℝ)
+    T.finite_conePoints.countable
 
 /-- **A translation surface is a Riemann surface.** The translation charts and the cone charts have
 complex-analytic transition maps. -/
