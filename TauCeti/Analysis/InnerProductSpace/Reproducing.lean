@@ -35,6 +35,9 @@ For an RKHS `H` of functions `X → V` with values in any Hilbert space `V`, amo
 `H` with prescribed values at finitely many points, a combination
 `∑ᵢ K_{xᵢ} bᵢ` of kernel vectors at these points has the least norm, and it is the only one of that
 norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
+
+An RKHS on a separable space, with values in a separable space and kernel sections continuous in
+the point, is separable (`RKHS.separableSpace_of_continuous_kerFun`).
 -/
 
 public section
@@ -176,5 +179,38 @@ theorem integral_kerFun_apply (hint : Integrable (fun x ↦ kerFun H x 1) μ) (y
   simp only [eval_apply, kerFun_apply]
 
 end Integral
+
+section Separable
+
+open Set Submodule TopologicalSpace
+
+variable {𝕜 H X V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  [RKHS 𝕜 H X V]
+
+/-- A reproducing kernel Hilbert space on a separable space, with values in a separable space and
+kernel sections `x ↦ kerFun H x v` continuous in `x`, is separable: the kernel sections at a
+countable dense set of points and of values span a dense subspace. For a scalar kernel, continuity
+of `(x, y) ↦ kernel H x y` suffices (`RKHS.continuous_kernel_iff_continuous_kerFun`). -/
+theorem separableSpace_of_continuous_kerFun [TopologicalSpace X] [SeparableSpace X]
+    [SeparableSpace V] (h : ∀ v, Continuous fun x ↦ kerFun H x v) : SeparableSpace H := by
+  obtain ⟨D, hD, hDdense⟩ := exists_countable_dense V
+  have := hD.to_subtype
+  set s : Set H := ⋃ v : D, range fun x ↦ kerFun H x v
+  have hs : IsSeparable s := .iUnion fun v ↦ isSeparable_range (h v)
+  -- Every kernel section is a limit of kernel sections at values in `D`.
+  have hsub : {kerFun H x v | (x) (v)} ⊆ ((span 𝕜 s).topologicalClosure : Set H) := by
+    rintro _ ⟨x, v, rfl⟩
+    have hv : v ∈ closure D := hDdense.closure_eq ▸ mem_univ v
+    refine closure_mono (subset_span (R := 𝕜)) (map_mem_closure (kerFun H x).continuous hv ?_)
+    exact fun w hw ↦ mem_iUnion.2 ⟨⟨w, hw⟩, x, rfl⟩
+  have htop : (⊤ : Submodule 𝕜 H) ≤ (span 𝕜 s).topologicalClosure :=
+    kerFun_dense H ▸ topologicalClosure_minimal _ (span_le.2 hsub)
+      (span 𝕜 s).isClosed_topologicalClosure
+  refine isSeparable_univ_iff.1 ((hs.span (R := 𝕜)).closure.mono fun f _ ↦ ?_)
+  rw [← topologicalClosure_coe]
+  exact htop trivial
+
+end Separable
 
 end RKHS
