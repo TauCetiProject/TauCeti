@@ -19,8 +19,7 @@ analogue of `Fin.prod_univ_eq_prod_range`, and lets a statement about a family i
 be compared with one about an initial segment of `ℕ` without passing through lists. The multiset
 of values of a family indexed by `Fin (m + n)` splits into those of its first `m` and its last `n`
 entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`. The final
-segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), a predicate on the
-values of `Fin n` is counted over `Iio n` in `ℕ` (`Fin.card_filter_val`), and the elements of
+segments `{i : Fin n | k ≤ i}` have `n - k` elements (`Fin.card_filter_le_val`), and the elements of
 `Fin (n + 1)` satisfying a predicate are counted by splitting off the last index
 (`Fin.card_filter_univ_castSucc`). A filtered count over `S : Finset (Fin (n + 1))` splits at the
 index `0` (`Finset.card_filter_eq_ite_add_card_filter_succ`).
@@ -52,13 +51,6 @@ theorem univ_val_map_add {α : Type*} {m n : ℕ} (f : Fin (m + n) → α) :
     Finset.univ.val.map f = Finset.univ.val.map (fun i : Fin m ↦ f (i.castAdd n)) +
       Finset.univ.val.map (fun j : Fin n ↦ f (j.natAdd m)) := by
   simp [univ_val_map, List.ofFn_add, castAdd]
-
-/-- The number of elements of `Fin n` whose value satisfies `P` is the number of natural numbers
-below `n` satisfying `P`. -/
-theorem card_filter_val (n : ℕ) (P : ℕ → Prop) [DecidablePred P] :
-    #{j : Fin n | P j} = #{j ∈ Iio n | P j} := by
-  rw [← card_map valEmbedding, ← map_valEmbedding_univ, filter_map]
-  simp only [Function.comp_def, valEmbedding_apply]
 
 /-- In `Fin n`, the number of elements `i` with `k ≤ i` is `n - k`. -/
 theorem card_filter_le_val (n k : ℕ) : #{i : Fin n | k ≤ (i : ℕ)} = n - k := by

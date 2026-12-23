@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Length
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Analysis.Normed.Lp.PiLp.ENorm
-import TauCeti.Data.Fintype.Fin
+import TauCeti.Algebra.BigOperators.Fin
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fin.Tuple.Sort
@@ -85,16 +85,16 @@ private theorem mem_bitLengthSet {n k : ℕ} {j : Fin n} :
 have bit length `k`. -/
 private theorem card_bitLengthSet {n k : ℕ} (hk : 2 ^ k ≤ n) :
     #(bitLengthSet n k) = 2 ^ (k - 1) := by
-  rw [bitLengthSet, Fin.card_filter_val n (Nat.size · = k)]
+  rw [bitLengthSet, Fin.card_filter_univ_eq_card_filter_range (Nat.size · = k) n]
   rcases k with _ | k
-  · have : (Iio n).filter (fun j ↦ Nat.size j = 0) = {0} := by
+  · have : (range n).filter (fun j ↦ Nat.size j = 0) = {0} := by
       ext j
-      simp only [mem_filter, mem_Iio, mem_singleton, Nat.size_eq_zero]
+      simp only [mem_filter, mem_range, mem_singleton, Nat.size_eq_zero]
       exact ⟨And.right, fun h ↦ ⟨by rw [pow_zero] at hk; omega, h⟩⟩
     simp [this]
-  · have : (Iio n).filter (fun j ↦ Nat.size j = k + 1) = Ico (2 ^ k) (2 ^ (k + 1)) := by
+  · have : (range n).filter (fun j ↦ Nat.size j = k + 1) = Ico (2 ^ k) (2 ^ (k + 1)) := by
       ext j
-      simp only [mem_filter, mem_Iio, mem_Ico]
+      simp only [mem_filter, mem_range, mem_Ico]
       constructor
       · rintro ⟨-, h⟩
         exact ⟨Nat.lt_size.mp (h ▸ Nat.lt_succ_self k), Nat.size_le.mp h.le⟩
@@ -106,7 +106,7 @@ private theorem card_bitLengthSet {n k : ℕ} (hk : 2 ^ k ≤ n) :
 
 /-- The `k`-th dyadic block of `Fin n` has at most `2 ^ k` indices. -/
 private theorem card_dyadicBlock_le (n k : ℕ) : #(dyadicBlock n k) ≤ 2 ^ k := by
-  rw [dyadicBlock, Fin.card_filter_val n (fun i ↦ Nat.log 2 (i + 1) = k)]
+  rw [dyadicBlock, Fin.card_filter_univ_eq_card_filter_range (fun i ↦ Nat.log 2 (i + 1) = k) n]
   calc
     _ ≤ #(Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)) := by
       refine card_le_card fun i hi ↦ ?_
