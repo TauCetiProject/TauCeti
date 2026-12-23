@@ -9,14 +9,11 @@ public import Mathlib.Algebra.Module.PUnit
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.GroupTheory.GroupAction.FixedPoints
-public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.Pointwise
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.Perm.ViaEmbedding
 import Mathlib.Algebra.Group.Action.Sum
 import Mathlib.GroupTheory.GroupAction.Blocks
-import Mathlib.GroupTheory.GroupAction.Quotient
-import Mathlib.Logic.Embedding.Set
 
 /-!
 # Elementary equivariant maps and the existence of equivariant maps
@@ -170,6 +167,19 @@ def conjSMul (g : G) : X →ₑ[(MulAut.conj g).toMonoidHom] X where
 @[simp]
 theorem conjSMul_apply (g : G) (x : X) : conjSMul g x = g • x :=
   (rfl)
+
+/-- The *inner twist* of a `σ`-equivariant self-map `φ` by `g` is the map `x ↦ g • φ x`. It is
+equivariant along the inner twist `h ↦ g * σ h * g⁻¹` of `σ`. -/
+def innerTwist {σ : G →* G} (φ : X →ₑ[σ] X) (g : G) :
+    X →ₑ[(MulAut.conj g).toMonoidHom.comp σ] X :=
+  haveI : CompTriple σ (MulAut.conj g).toMonoidHom ((MulAut.conj g).toMonoidHom.comp σ) :=
+    ⟨(MonoidHom.coe_comp _ _).symm⟩
+  (conjSMul g).comp φ
+
+@[simp]
+theorem innerTwist_apply {σ : G →* G} (φ : X →ₑ[σ] X) (g : G) (x : X) :
+    φ.innerTwist g x = g • φ x :=
+  conjSMul_apply g (φ x)
 
 end Conj
 
