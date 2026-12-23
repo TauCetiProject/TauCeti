@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.Map
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Exponents
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -15,7 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 # Cartan exponents at a place
 
 The determinant records the sum of the Cartan exponents. For an integral matrix, order zero
-of the determinant forces every exponent to vanish.
+of the determinant forces every exponent to vanish. Transporting a matrix and its place
+along a field equivalence preserves the ordered Cartan exponents.
 -/
 
 public noncomputable section
@@ -57,6 +58,14 @@ theorem cartanExponents_map (g : GL (Fin n) F) :
   simp_rw [map_zpow, hu]
   exact cartanExponents_diagGL_zpow hψ hτ
     (g.monotone_cartanExponents (R := P.integers))
+
+/-- Evaluate the transported matrix at a fixed place by moving that place backwards. -/
+@[simp]
+theorem cartanExponents_map_smul_inv (σ : F ≃ₐ[k] F) (P : Place k F) (g : GL (Fin n) F) :
+    (Matrix.GeneralLinearGroup.map (σ : F →+* F) g).cartanExponents P.integers =
+      g.cartanExponents (σ⁻¹ • P).integers := by
+  have h := cartanExponents_map σ (σ⁻¹ • P) g
+  rwa [← smul_eq_map_self, smul_inv_smul] at h
 
 end Transport
 

@@ -83,7 +83,10 @@ theorem diagonal_apply (hF : IsFunctionField k F) (A : GL (Fin n) F) (P : Place 
 
 /-- The determinant idele obtained by embedding each determinant into the completion. -/
 def detIdele : LocalFrames k F n →* IdeleGroup k F :=
-  RestrictedProduct.mapAlongMonoidHom _ _ id tendsto_id
+  restrictedProductMap
+    (fun P : Place k F ↦ (Matrix.GeneralLinearGroup.map (n := Fin n)
+      (algebraMap P.integers F)).range)
+    (fun P ↦ P.completionPlace.integers.unitGroup)
     (fun P ↦ (Units.map (P.completionEmbedding : F →* P.Completion)).comp
       Matrix.GeneralLinearGroup.det) (Eventually.of_forall fun P g hg ↦ by
         apply (P.completionPlace.mem_unitGroup_iff_ord_eq_zero _).mpr
@@ -93,12 +96,22 @@ def detIdele : LocalFrames k F n →* IdeleGroup k F :=
 @[simp]
 theorem detIdele_apply (G : LocalFrames k F n) (P : Place k F) :
     detIdele G P = Units.map (P.completionEmbedding : F →* P.Completion)
-      (Matrix.GeneralLinearGroup.det (G P)) := by rfl
+      (Matrix.GeneralLinearGroup.det (G P)) := by
+  rw [detIdele, restrictedProductMap_apply, MonoidHom.comp_apply]
+
+/-- A rational frame gives the principal idele of its determinant. -/
+@[simp]
+theorem detIdele_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    detIdele (diagonal hF A) = IdeleGroup.unitEmbedding hF (Matrix.GeneralLinearGroup.det A) := by
+  rw [← MonoidHom.comp_apply, detIdele, diagonal, restrictedProductMap_comp_rationalDiagonal]
+  ext P
+  simp
 
 /-- The determinant divisor of a family of frames. -/
 def detDivisor (G : LocalFrames k F n) : Divisor k F :=
   IdeleGroup.divisor (detIdele G)
 
+/-- Each coefficient is the sum of the ordered Cartan exponents at that place. -/
 theorem coeff_detDivisor (G : LocalFrames k F n) (P : Place k F) :
     (detDivisor G).coeff P = ∑ i, (G P).cartanExponents P.integers i := by
   rw [detDivisor, IdeleGroup.coeff_divisor, P.sum_cartanExponents_eq_ord_det]
@@ -120,19 +133,9 @@ theorem detDivisor_inv (G : LocalFrames k F n) : detDivisor G⁻¹ = -detDivisor
 @[simp]
 theorem detDivisor_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
     detDivisor (diagonal hF A) = Divisor.principal hF (Matrix.GeneralLinearGroup.det A) := by
-  refine AlgebraicGeometry.WeilDivisor.ext fun P ↦ ?_
-  rw [coeff_detDivisor, diagonal_apply, Place.sum_cartanExponents_eq_ord_det,
-    Divisor.coeff_principal, val_det_apply]
+  rw [detDivisor, detIdele_diagonal, IdeleGroup.divisor_unitEmbedding]
 
 variable (σ : F ≃ₐ[k] F)
-
-private theorem cartanExponents_transport (P : Place k F) (g : GL (Fin n) F) :
-    (Matrix.GeneralLinearGroup.map (σ : F →+* F) g).cartanExponents P.integers =
-      g.cartanExponents (σ⁻¹ • P).integers := by
-  have h := Place.cartanExponents_map (σ.restrictScalars k) (σ⁻¹ • P) g
-  change (Matrix.GeneralLinearGroup.map (σ : F →+* F) g).cartanExponents
-    (σ • σ⁻¹ • P).integers = _ at h
-  rwa [smul_inv_smul] at h
 
 /-- Transport the family along a field automorphism, permuting the places as well. -/
 def transport : LocalFrames k F n →* LocalFrames k F n :=
@@ -141,7 +144,7 @@ def transport : LocalFrames k F n →* LocalFrames k F n :=
     (fun _ ↦ Matrix.GeneralLinearGroup.map (σ : F →+* F))
     (Eventually.of_forall fun P g hg ↦ by
       apply (cartanExponents_eq_zero_iff (R := P.integers) _).mp
-      rw [cartanExponents_transport]
+      rw [Place.cartanExponents_map_smul_inv]
       exact (cartanExponents_eq_zero_iff _).mpr hg)
 
 @[simp]
@@ -152,7 +155,15 @@ theorem transport_apply (G : LocalFrames k F n) (P : Place k F) :
 theorem cartanExponents_transport_apply (G : LocalFrames k F n) (P : Place k F) :
     (transport σ G P).cartanExponents P.integers =
       (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers :=
-  cartanExponents_transport σ P _
+  by rw [transport_apply, Place.cartanExponents_map_smul_inv]
+
+/-- Transporting a rational frame applies the automorphism to its entries. -/
+@[simp]
+theorem transport_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    transport σ (diagonal hF A) =
+      diagonal hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) A) := by
+  ext P : 1
+  rw [transport_apply, diagonal_apply, diagonal_apply]
 
 @[simp]
 theorem detDivisor_transport (G : LocalFrames k F n) :
@@ -165,11 +176,18 @@ theorem detDivisor_transport (G : LocalFrames k F n) :
 def gauge (G A : LocalFrames k F n) : LocalFrames k F n :=
   transport σ G * A * G⁻¹
 
+@[simp]
 theorem gauge_apply (G A : LocalFrames k F n) (P : Place k F) :
     gauge σ G A P =
       Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) * A P * (G P)⁻¹ := by
-  rw [← transport_apply]
-  rfl
+  simp only [gauge, RestrictedProduct.mul_apply, RestrictedProduct.inv_apply, transport_apply]
+
+/-- A rational gauge acts simultaneously at all places by the usual matrix formula. -/
+@[simp]
+theorem gauge_diagonal (hF : IsFunctionField k F) (G A : GL (Fin n) F) :
+    gauge σ (diagonal hF G) (diagonal hF A) =
+      diagonal hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) G * A * G⁻¹) := by
+  rw [gauge, transport_diagonal, map_mul, map_mul, map_inv]
 
 @[simp]
 theorem gauge_one (A : LocalFrames k F n) : gauge σ 1 A = A := by
@@ -188,17 +206,19 @@ theorem cartanExponents_gauge (G A : LocalFrames k F n) (P : Place k F)
     (gauge σ G A P).cartanExponents P.integers = (A P).cartanExponents P.integers := by
   rw [← cartanExponents_transport_apply σ G P] at ht
   rw [cartanExponents_eq_zero_iff] at hs ht
-  change (transport σ G P * A P * (G P)⁻¹).cartanExponents P.integers = _
+  rw [gauge, RestrictedProduct.mul_apply, RestrictedProduct.mul_apply, RestrictedProduct.inv_apply]
   obtain ⟨x, hx⟩ := hs
   obtain ⟨y, hy⟩ := ht
   rw [← hx, ← hy, ← map_inv, cartanExponents_mul_map_right, cartanExponents_mul_map_left]
 
 /-- The determinant divisor changes by a difference of translates. -/
+@[simp]
 theorem detDivisor_gauge (G A : LocalFrames k F n) :
     detDivisor (gauge σ G A) = σ • detDivisor G + detDivisor A - detDivisor G := by
   simp [gauge, sub_eq_add_neg]
 
 /-- Frame changes preserve determinant degree. -/
+@[simp↓]
 theorem degree_detDivisor_gauge (G A : LocalFrames k F n) :
     Divisor.degree (detDivisor (gauge σ G A)) = Divisor.degree (detDivisor A) := by
   rw [detDivisor_gauge, map_sub, map_add, Divisor.degree_smul, add_sub_cancel_left]
