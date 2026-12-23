@@ -64,19 +64,13 @@ lemma rlp_map_const_horn₂₂_of_isEquivalence (q : (Λ[2, 2] : SSet.{u}) ⟶ C
     (h : const (horn.const 0 2 0 _) ≫ q ≫ 𝟙 C = r) :
     (monomorphisms SSet.{u}).rlp
       (map (const (horn.const 0 2 0 _)) (𝟙 C) h : slice q ⟶ slice r) := by
-  have h' : (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) ≫ q ≫ 𝟙 C = r := by
-    rwa [← horn₂₂.const_horn_const_zero]
-  suffices (monomorphisms SSet.{u}).rlp (map (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) (𝟙 C) h' :
-      slice q ⟶ slice r) by
-    convert this using 2
-    rw [horn₂₂.const_horn_const_zero]
-  obtain rfl : stdSimplex.δ 1 ≫ horn₂₂.ι₀₂ ≫ q = r := by simpa using h'
+  apply (slice.map_mem_iff _ _ h).2
+  rw [horn₂₂.const_horn_const_zero]
   have H := (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι₀₂_of_isEquivalence q hq)
     fun _ _ i hi ↦ have : Mono i := hi
-      slice.hasLiftingProperty_map_δ_one (horn₂₂.ι₀₂ ≫ q) (by rw [Category.comp_id]) i
-  rw [map_comp] at H
-  convert H using 2
-  simp
+      slice.hasLiftingProperty_map_δ_one (horn₂₂.ι₀₂ ≫ q)
+        (p := (stdSimplex.δ 1 ≫ horn₂₂.ι₀₂) ≫ q) (by simp) i
+  simpa using H
 
 /-- **Limits of cospans along an equivalence.** If the edge `f : y ⟶ z` of a cospan
 `q : x ⟶ z ⟵ y` is an equivalence, a cone over `q` is a limit cone exactly when its leg at `x` is an
