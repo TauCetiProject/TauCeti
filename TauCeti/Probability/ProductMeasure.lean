@@ -107,6 +107,13 @@ theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
     (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
   rw [Measure.infinitePi, dite_eq_right h]
 
+/-- A nonempty product of copies of a nonprobability measure is zero. -/
+theorem infinitePi_const_of_not_isProbabilityMeasure {ι X : Type*} [Nonempty ι]
+    [MeasurableSpace X] {ν : Measure X} (hν : ¬IsProbabilityMeasure ν) :
+    (Measure.infinitePi fun _ : ι ↦ ν) = 0 :=
+  infinitePi_of_not_isProbabilityMeasure (μ := fun _ : ι ↦ ν)
+    fun hp ↦ hν (hp (Classical.arbitrary ι))
+
 /-- **Splitting off one coordinate of an infinite product measure.** Under the product of
 probability measures, the coordinate at `a` and the family of coordinates `fun j => x (f j)`
 read along an injective `f` that misses `a` are independent, with laws `μ a` and the product of
@@ -379,8 +386,7 @@ theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ]
       Measure.infinitePi (fun _ : ℕ => ρ) A * Measure.infinitePi (fun _ : ℕ => ρ) B := by
   by_cases hρ : IsProbabilityMeasure ρ
   swap
-  · simp [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure (μ := fun _ : ℕ => ρ)
-      fun h => hρ (h 0)]
+  · simp [MeasureTheory.Measure.infinitePi_const_of_not_isProbabilityMeasure hρ]
   have : Nonempty ξ := nonempty_of_isProbabilityMeasure ρ
   obtain ⟨w₀⟩ : Nonempty ({k // ¬ k < s} → ξ) := inferInstance
   have he := (measurePreserving_piEquivPiSubtypeProd_infinitePi (fun _ : ℕ => ρ) (· < s)).symm

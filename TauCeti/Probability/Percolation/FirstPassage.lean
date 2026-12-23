@@ -45,7 +45,7 @@ the properties that make `n ↦ T(0, n e₀)` a subadditive process over the tra
   joined by a path (`TauCeti.FirstPassage.passageTime_le_add_of_exists_pathEnd`).
 * `TauCeti.FirstPassage.passageTime_translate`: translating the weights by `z` translates the
   passage times by `z`.
-* `TauCeti.FirstPassage.passageTime_comp_perm`: covariance under coordinate permutations.
+* `TauCeti.FirstPassage.passageTime_comp_equiv`: covariance under coordinate equivalences.
 * `TauCeti.FirstPassage.passageTime_const_zero_nsmul_single`: for constant weights `c`,
   `T(0, n eᵢ) = n c`.
 
@@ -357,9 +357,10 @@ theorem passageTime_translate (z x y : ι → ℤ) :
   exact (Equiv.subtypeEquivRight fun p ↦ by rw [pathEnd_add, add_left_inj]).iInf_congr
     fun p ↦ rfl
 
-/-- Permuting the coordinates of both endpoints amounts to reindexing all edge weights.
+/-- Reindexing the coordinates of both endpoints amounts to reindexing all edge weights.
 The new axis of a step in direction `i` is `σ.symm i`. -/
-theorem passageTime_comp_perm (σ : Equiv.Perm ι) (x y : ι → ℤ) :
+theorem passageTime_comp_equiv {κ : Type*} [DecidableEq κ]
+    (τ : κ × (κ → ℤ) → ℝ≥0) (σ : κ ≃ ι) (x y : ι → ℤ) :
     passageTime τ (x ∘ σ) (y ∘ σ) =
       passageTime (fun e ↦ τ (σ.symm e.1, e.2 ∘ σ)) x y := by
   let e := σ.symm.prodCongr (Equiv.refl Bool)
@@ -385,7 +386,7 @@ theorem passageTime_comp_perm (σ : Equiv.Perm ι) (x y : ι → ℤ) :
       rcases s with ⟨i, _ | _⟩ <;>
         simp [e, Equiv.prodCongr_apply, Pi.sub_comp, Pi.single_comp_equiv]
   rw [passageTime_def, passageTime_def, eq_comm]
-  -- The list equivalence acts by mapping the permutation of steps.
+  -- The list equivalence acts by mapping the equivalence of steps.
   have he (p : List (ι × Bool)) : e.listEquivOfEquiv p = p.map e := rfl
   refine (e.listEquivOfEquiv.subtypeEquiv fun p ↦ ?_).iInf_congr fun p ↦ ?_
   · rw [he, hend, σ.surjective.injective_comp_right.eq_iff]
