@@ -36,7 +36,7 @@ regular as the data `g`, `α`, `v` wherever `α v ≠ 0`.
 * `ContinuousLinearMap.withGradient_def`: `g'` as a combination of `g` and of products of the
   covectors `α` and `g v`.
 * `ContinuousLinearMap.withGradient_apply_eq`: the formula `g (P w, P z) + α w * α z / α v`.
-* `ContinuousLinearMap.withGradient_of_apply_eq_zero`: `g' = g` when `α v = 0`.
+* `ContinuousLinearMap.withGradient_eq_self_of_apply_eq_zero`: `g' = g` when `α v = 0`.
 * `ContinuousLinearMap.withGradient_apply_left_self`: `g' (v, z) = α z`.
 * `ContinuousLinearMap.withGradient_comm`, `ContinuousLinearMap.withGradient_apply_self_pos`: `g'`
   is symmetric when `g` is, and positive definite when moreover `g` is and `α v ≥ 0`.
@@ -82,7 +82,7 @@ variable {g α v}
 
 /-- If `α v = 0`, the modified form `g.withGradient α v` is `g`, since division by zero is zero. -/
 @[simp]
-theorem withGradient_of_apply_eq_zero (hv : α v = 0) : g.withGradient α v = g := by
+theorem withGradient_eq_self_of_apply_eq_zero (hv : α v = 0) : g.withGradient α v = g := by
   ext w z
   simp [withGradient_apply, hv]
 
@@ -100,7 +100,7 @@ theorem withGradient_apply_eq (hg : ∀ w z, g w z = g z w) (w z : V) :
     g.withGradient α v w z =
       g (w - (α w / α v) • v) (z - (α z / α v) • v) + α w * α z / α v := by
   by_cases hv : α v = 0
-  · rw [withGradient_of_apply_eq_zero hv]
+  · rw [withGradient_eq_self_of_apply_eq_zero hv]
     simp [hv]
   simp only [withGradient_apply, map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul,
     hg w v]
@@ -118,7 +118,7 @@ theorem withGradient_apply_self_pos (hg : ∀ w z, g w z = g z w)
     (hpos : ∀ w, w ≠ 0 → 0 < g w w) (hv : 0 ≤ α v) {w : V} (hw : w ≠ 0) :
     0 < g.withGradient α v w w := by
   rcases hv.eq_or_lt with hv | hv
-  · simpa [withGradient_of_apply_eq_zero hv.symm] using hpos w hw
+  · simpa [withGradient_eq_self_of_apply_eq_zero hv.symm] using hpos w hw
   rw [withGradient_apply_eq hg]
   have hnonneg : ∀ u, 0 ≤ g u u := fun u ↦ by
     rcases eq_or_ne u 0 with rfl | hu
@@ -132,7 +132,7 @@ theorem withGradient_apply_self_pos (hg : ∀ w z, g w z = g z w)
 /-- `g'` is `g` itself when `v` is already the `g`-gradient of `α`. -/
 theorem withGradient_eq_self (hgv : ∀ z, g v z = α z) : g.withGradient α v = g := by
   by_cases hv : α v = 0
-  · exact withGradient_of_apply_eq_zero hv
+  · exact withGradient_eq_self_of_apply_eq_zero hv
   ext w z
   simp only [withGradient_apply, hgv]
   field_simp
