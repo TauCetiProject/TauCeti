@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Inequalities.Hardy.Basic
 import TauCeti.Analysis.MeanInequalities
@@ -15,6 +14,7 @@ import TauCeti.Analysis.MeanInequalities.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -207,10 +207,10 @@ theorem tsum_copson_sharp {p : ℝ} (hp : 0 < p) {c : ℝ≥0∞} (hc : c < ENNR
   -- `S = ∑ₙ f n ^ p` is finite and nonzero.
   set S := ∑' n, f n ^ p
   have hS : S ≠ ⊤ := by
-    have hsum : Summable fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-(s * p)) := by
-      simpa using (summable_nat_add_iff 1).2
-        (Real.summable_nat_rpow.2 (neg_lt_neg ((inv_lt_iff_one_lt_mul₀ hp).1 hsp)))
-    convert hsum.tsum_ofReal_ne_top using 3 with n
+    have h := (tsum_ofReal_mul_natCast_add_one_rpow_lt_top 1
+      (neg_lt_neg ((inv_lt_iff_one_lt_mul₀ hp).1 hsp))).ne
+    simp only [one_mul] at h
+    convert h using 3 with n
     rw [hf, ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le, ← Real.rpow_mul (by positivity),
       neg_mul]
   have hS0 : S ≠ 0 := fun h ↦ by simpa [f, hp.ne'] using tsum_eq_zero_iff.1 h 0
