@@ -163,16 +163,13 @@ theorem mem_range_ofTensorProduct_iff_of_hasSum_factorialPoly {b : ℕ → M}
     exact iff_of_true ⟨0, Subsingleton.elim _ _⟩
       ⟨⊥, Submodule.fg_bot, fun n ↦ (Submodule.mem_bot R).2 (Subsingleton.elim _ _)⟩
   -- The series is `∑ (-1) ^ n P_n • ((-1) ^ n • b n)`, along the chain of the `(-1) ^ n P_n`.
-  have hdeg (n : ℕ) : (factorialIndex R n : R[X]).natDegree = n * (n + 1) / 2 := by
-    rw [coe_factorialIndex]
-    rcases neg_one_pow_eq_or R[X] n with h | h <;> simp [h, natDegree_factorialPoly]
   have hb (n : ℕ) (P : Submodule R M) : (-1 : R) ^ n • b n ∈ P ↔ b n ∈ P :=
     P.smul_mem_iff_of_isUnit (isUnit_neg_one.pow n)
   simp only [← hb]
   refine PolyFamilyLimitModule.mem_range_ofTensorProduct_iff_of_hasSum
     (isMonicCofinalChain_factorialIndex R) (fun n ↦ ?_) ?_
   · have h : (n + 1) * (n + 1 + 1) = n * (n + 1) + 2 * (n + 1) := by ring
-    rw [hdeg, hdeg, h]
+    rw [natDegree_factorialIndex, natDegree_factorialIndex, h]
     lia
   · refine hx.congr_fun fun n ↦ ?_
     rw [coe_factorialIndex, single_smul]
