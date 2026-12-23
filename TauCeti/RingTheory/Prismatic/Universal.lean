@@ -229,6 +229,7 @@ theorem orientedCompletionLift_comp_algebraMap (hf : IsDeltaMap p f) (hfd : f d 
 variable {hd hreg} in
 /-- Two maps of prisms out of `(Â, (d))` that agree on `A` are equal. The target `B` need not be
 Hausdorff. -/
+@[ext]
 theorem orientedCompletion_hom_ext {g g' : Hom (orientedCompletion hd hreg) Q}
     (h : g.toRingHom.comp (algebraMap A (OrientedCompletion p d)) =
       g'.toRingHom.comp (algebraMap A (OrientedCompletion p d))) : g = g' := by
@@ -348,6 +349,7 @@ theorem universalOrientedLift_gen (e : Orientation Q) :
 
 /-- Two maps of prisms out of the universal oriented prism that agree on the universal generator are
 equal. -/
+@[ext]
 theorem universalOriented_hom_ext {g g' : Hom (universalOriented p) Q}
     (h : g (Orientation.universalOriented p).gen = g' (Orientation.universalOriented p).gen) :
     g = g' := by
