@@ -220,10 +220,10 @@ section relative
 
 variable {X S : SSet.{u}} (p : X ⟶ S) {m : ℕ}
 
-/-- The boundary case of `SSet.exists_lift_ihom_pre_horn_zero`, in curried form: a lifting
-problem of `∂Δ[n] ⟶ Δ[n]` against `Fun(Δ[m + 2], X) ⟶ Fun(Λ[m + 2, 0], X) ×_{Fun(Λ[m + 2, 0], S)}
-Fun(Δ[m + 2], S)` is a lifting problem along the prism `(Λ[m + 2, 0] ⊗ Δ[n]) ∪ (Δ[m + 2] ⊗ ∂Δ[n])`.
--/
+/-- The boundary case of `SSet.exists_lift_ihom_pre_horn_zero`, in uncurried form: maps `t₀` on
+`Δ[m + 2] ⊗ ∂Δ[n]` and `b₀` on `Λ[m + 2, 0] ⊗ Δ[n]` which agree on the intersection and lie over
+`τ₀` extend to a map `Δ[m + 2] ⊗ Δ[n] ⟶ X` over `τ₀`. This is the lifting problem along the
+inclusion of `(Λ[m + 2, 0] ⊗ Δ[n]) ∪ (Δ[m + 2] ⊗ ∂Δ[n])` in the prism. -/
 private lemma exists_lift_boundary_pre_horn_zero [InnerFibration p] {n : ℕ}
     (t₀ : Δ[m + 2] ⊗ (∂Δ[n] : SSet.{u}) ⟶ X) (b₀ : (Λ[m + 2, 0] : SSet.{u}) ⊗ Δ[n] ⟶ X)
     (τ₀ : Δ[m + 2] ⊗ Δ[n] ⟶ S) (hw : Λ[m + 2, 0].ι ▷ _ ≫ t₀ = _ ◁ ∂Δ[n].ι ≫ b₀)

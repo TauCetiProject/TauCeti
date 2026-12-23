@@ -125,11 +125,14 @@ theorem existsUnique_map_eq_of_isPullback [Quasicategory Y] (sq : IsPullback j r
   let ε : Edge a b := .mk e' (hj (by rw [δ_naturality_apply, he', e.src_eq]))
     (hj (by rw [δ_naturality_apply, he', e.tgt_eq]))
   have hε : (mapHomotopyCategory j).map (homMk ε) = homMk e :=
-    congrArg homMk (Edge.ext (e := ε.map j) he')
+    (mapHomotopyCategory_map_homMk _ _).trans (congrArg homMk (Edge.ext (e := ε.map j) he'))
   refine ⟨homMk ε, hε, fun ψ hψ ↦ ?_⟩
   obtain ⟨ψ, rfl⟩ := homMk_surjective ψ
   obtain ⟨c⟩ : Nonempty (Edge.CompStruct (.id _) (ψ.map j) (ε.map j)) :=
-    (homMk_eq_homMk_iff _ _).1 (hψ.trans hε.symm)
+    -- The objects `(h j).obj (mk a)` and `mk (j a)` agree only by definition, so the images of
+    -- classes of edges are computed by transitivity rather than by rewriting.
+    (homMk_eq_homMk_iff _ _).1 ((mapHomotopyCategory_map_homMk _ _).symm.trans
+      ((hψ.trans hε.symm).trans (mapHomotopyCategory_map_homMk _ _)))
   -- The homotopy `c` in `Y` lies over a degenerate simplex, since its spine does.
   have hc : yonedaEquiv.symm c.simplex ≫ q = const (q.app _ (j.app _ a)) := by
     have hδ (i : Fin 3) : T.δ i (yonedaEquiv (const (q.app _ (j.app _ a)))) =

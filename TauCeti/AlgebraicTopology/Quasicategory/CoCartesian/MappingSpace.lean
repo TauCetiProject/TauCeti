@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.ConstantFamily
 import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Fiber
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.Family.Right
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Product
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.EssImage
 
 /-!
@@ -56,7 +57,7 @@ variable {ι : Type*} {s : (nerve C) _⦋0⦌} {t : ι → (nerve C) _⦋0⦌} {
 
 /-- A family of maps `b i : K ⟶ Hom^R(x, c i)_{g' i}` is, up to homotopy, the family of
 postcompositions with the `l i` of a map `K ⟶ Hom^R(x, y)_g`, which is unique up to homotopy. -/
-private lemma exists_lift [InnerFibration p] [Quasicategory X] (K : SSet.{u})
+private lemma exists_lift [InnerFibration p] (K : SSet.{u})
     (hT : ∀ a b : (fiber p s : SSet) _⦋0⦌, Function.Bijective fun
       (θ : mk ((constMaps K _).app _ a) ⟶ mk ((constMaps K _).app _ b)) i ↦
         mapConstHom K (T i).functor θ)
@@ -66,11 +67,13 @@ private lemma exists_lift [InnerFibration p] [Quasicategory X] (K : SSet.{u})
     {g' : ∀ i, Edge (p.app _ x) (p.app _ (c i))}
     (h : ∀ i, nerve.homEquiv g ≫ nerve.homEquiv ((l i).map p) = nerve.homEquiv (g' i))
     (b : ∀ i, K ⟶ (rightMappingSpaceOver p (g' i) : SSet.{u})) :
+    haveI := quasicategory_of_innerFibration p
     ∃ a : K ⟶ (rightMappingSpaceOver p g : SSet.{u}),
       (∀ i, Nonempty (Homotopy (a ≫ postcomp (l i) (h i)) (b i))) ∧
       ∀ a' : K ⟶ (rightMappingSpaceOver p g : SSet.{u}),
         (∀ i, Nonempty (Homotopy (a' ≫ postcomp (l i) (h i)) (b i))) →
         Nonempty (Homotopy a' a) := by
+  have := quasicategory_of_innerFibration p
   subst hy
   obtain rfl : t = fun i ↦ p.app _ (c i) := funext fun i ↦ by
     rw [← (e i).tgt_eq, ← hle, Edge.tgt_eq]
@@ -112,7 +115,7 @@ their images. For coCartesian lifts `l i : y ⟶ c i` of the `e i`, postcomposit
 a weak homotopy equivalence from the space of maps `x ⟶ y` over an edge `g` with a coCartesian lift
 starting at `x` to the product of the spaces of maps `x ⟶ c i` over the composites `g' i` of `g`
 with the images of the `l i`. -/
-theorem isWeakHomotopyEquivalence_lift_postcomp [InnerFibration p] [Quasicategory X]
+theorem isWeakHomotopyEquivalence_lift_postcomp [InnerFibration p]
     (hT : ∀ (K : SSet.{u}) (a b : (fiber p s : SSet) _⦋0⦌), Function.Bijective fun
       (θ : mk ((constMaps K _).app _ a) ⟶ mk ((constMaps K _).app _ b)) i ↦
         mapConstHom K (T i).functor θ)
@@ -122,13 +125,14 @@ theorem isWeakHomotopyEquivalence_lift_postcomp [InnerFibration p] [Quasicategor
     {g' : ∀ i, Edge (p.app _ x) (p.app _ (c i))}
     [HasProduct fun i ↦ (rightMappingSpaceOver p (g' i) : SSet.{u})]
     (h : ∀ i, nerve.homEquiv g ≫ nerve.homEquiv ((l i).map p) = nerve.homEquiv (g' i)) :
+    haveI := quasicategory_of_innerFibration p
     IsWeakHomotopyEquivalence (Pi.lift fun i ↦ postcomp (l i) (h i)) := by
+  have := quasicategory_of_innerFibration p
   let σ := Pi.lift fun i ↦ postcomp (l i) (h i)
   obtain ⟨r, hr, -⟩ := exists_lift T _ (hT _) hy hl hle hx h (Pi.π _)
   obtain ⟨a, -, ha⟩ := exists_lift T _ (hT _) hy hl hle hx h fun i ↦ postcomp (l i) (h i)
   let R (i : ι) := (hr i).some
-  let R' : Homotopy (r ≫ σ) (𝟙 _) := .mk' (Pi.lift fun i ↦ (R i).h)
-    (Pi.hom_ext _ _ fun i ↦ by simp [σ]) (Pi.hom_ext _ _ fun i ↦ by simp)
+  let R' : Homotopy (r ≫ σ) (𝟙 _) := .piLift R (fun i ↦ by simp [σ]) fun i ↦ by simp
   obtain ⟨H⟩ := ha (σ ≫ r) fun i ↦ ⟨by simpa [σ] using (R i).precomp σ⟩
   obtain ⟨H'⟩ := ha (𝟙 _) fun i ↦ ⟨.ofEq (by simp)⟩
   have : Nonempty (Homotopy (σ ≫ r) (𝟙 _)) := by

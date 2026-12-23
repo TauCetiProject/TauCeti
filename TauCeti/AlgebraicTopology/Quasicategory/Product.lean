@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Product
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
@@ -56,11 +56,7 @@ theorem exists_isEquivalence_of_forall_comp_π {ι : Type*} {K : SSet.{u}}
       α.IsEquivalence := by
   choose α hα using h
   let H (i : ι) := ihomEdgeEquiv _ _ (α i)
-  -- Assemble the component homotopies using the product universal property.
-  let L : Homotopy f g := .mk' (Pi.lift fun i ↦ (H i).h)
-    (Pi.hom_ext _ _ fun i ↦ by rw [Category.assoc, Pi.lift_comp_π, (H i).h₀])
-    (Pi.hom_ext _ _ fun i ↦ by rw [Category.assoc, Pi.lift_comp_π, (H i).h₁])
-  let β := (ihomEdgeEquiv _ _).symm L
+  let β := (ihomEdgeEquiv _ _).symm (Homotopy.piLift H (fun _ ↦ rfl) fun _ ↦ rfl)
   -- The internal hom preserves the product, so equivalence of `β` is detected by the
   -- projections to the internal homs of the factors, without a fibrancy hypothesis.
   have : HasProduct (fun i ↦ (ihom K).obj (X i)) :=
@@ -71,7 +67,7 @@ theorem exists_isEquivalence_of_forall_comp_π {ι : Type*} {K : SSet.{u}}
     intro i
     refine (Edge.isEquivalence_iff_of_edge_eq (e' := α i) ?_).2 (hα i)
     rw [β.map_map_edge_of_comp_eq (piComparison_comp_π _ _ _), Edge.map_edge,
-      ihom_map_app_ihomEdgeEquiv_symm_edge, Homotopy.mk'_h, Pi.lift_comp_π,
+      ihom_map_app_ihomEdgeEquiv_symm_edge, Homotopy.piLift_h, Pi.lift_comp_π,
       ← ihomEdgeEquiv_symm_apply_edge, Equiv.symm_apply_apply]
   refine ⟨β, (Edge.isEquivalence_iff_of_edge_eq (e := (β.map c).map (inv c)) ?_).1
     (hc.map (inv c))⟩

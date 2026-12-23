@@ -366,8 +366,10 @@ lemma hom_ext_cylinder {K : SSet.{u}} {m : ℕ} {f g : Δ[1] ⊗ K ⟶ Δ[m]}
       f.app _ (obj₀Equiv.symm (i.succAbove 0), k) =
         g.app _ (obj₀Equiv.symm (i.succAbove 0), k) := by
     rw [← yonedaEquiv_δ_apply, ← hom_app_obj₀Equiv_symm]
-    exact (ConcreteCategory.congr_hom (NatTrans.congr_app h (op ⦋0⦌))
-      ((obj₀Equiv.symm 0, k) : (Δ[0] ⊗ K) _⦋0⦌) :)
+    have h' := ConcreteCategory.congr_hom (NatTrans.congr_app h (op ⦋0⦌))
+      ((obj₀Equiv.symm 0, k) : (Δ[0] ⊗ K) _⦋0⦌)
+    rwa [NatTrans.comp_app_apply, NatTrans.comp_app_apply, Monoidal.whiskerRight_app,
+      whiskerRight_app_apply] at h'
   refine hom_ext fun ⟨a, k⟩ ↦ ?_
   obtain ⟨a, rfl⟩ := obj₀Equiv.symm.surjective a
   fin_cases a

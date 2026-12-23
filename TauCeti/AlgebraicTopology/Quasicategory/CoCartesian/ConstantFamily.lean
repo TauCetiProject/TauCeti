@@ -24,9 +24,11 @@ The constant edge at a coCartesian edge is strongly coCartesian for the functor 
 categories, and the morphisms over an identity are the morphisms of the fiber. Let `e i : s ⟶ t i`
 be edges of `S`, with coCartesian transports `T i : X_s ⟶ X_{t i}` which jointly identify the
 morphisms between constant functors `K ⟶ X_s` with the families of morphisms between their images.
-Then a morphism from the constant functor at a vertex `x` to the constant functor at a vertex `y`
-over `s` is determined by its composites with coCartesian lifts `l i : y ⟶ c i` of the `e i`, and
-every compatible family of morphisms to the `c i` arises in this way.
+Let `y` be a vertex over `s`, with coCartesian lifts `l i : y ⟶ c i` of the `e i`, and let
+`g : r ⟶ s` be an edge admitting a coCartesian lift from a vertex `x`. Then a morphism over `g` from
+the constant functor at `x` to the constant functor at `y` is determined by its composites with the
+`l i`, and every family of morphisms to the `c i` over the composites of `g` and `e i` arises in
+this way.
 
 ## Main definitions and results
 
@@ -36,7 +38,8 @@ every compatible family of morphisms to the `c i` arises in this way.
   from a unique morphism in the fiber.
 * `SSet.HomotopyCategory.existsUnique_comp_homMk_eq_of_fiber`,
   `SSet.HomotopyCategory.existsUnique_comp_homMk_eq`: morphisms to `y` are families of morphisms to
-  the targets of the lifts, over an identity and over an arbitrary edge.
+  the targets of the lifts, over an identity and over an edge with a coCartesian lift from the
+  source.
 
 ## References
 

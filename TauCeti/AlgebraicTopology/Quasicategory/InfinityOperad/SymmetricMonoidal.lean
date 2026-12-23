@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
-import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.ConstantFamily
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.MappingSpace
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Nerve
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
@@ -98,8 +96,8 @@ theorem exists_inertProjectionLifts [InnerFibration p] (hp : IsSegal p) (n : Fin
 /-- **The Segal maps of mapping spaces are weak equivalences.** Let `p : X ⟶ N(Fin_*)` be an
 inner fibration satisfying the Segal condition. For coCartesian lifts `y ⟶ cᵢ` of the inert
 projections, a vertex `x` and an edge `e : p x ⟶ p y` admitting a coCartesian lift from `x`,
-postcomposition with the lifts is a weak
-equivalence `Hom^R(x, y)_e ⟶ ∏ᵢ Hom^R(x, cᵢ)_{ρ i ∘ e}`. -/
+postcomposition with the lifts is a weak equivalence
+`Hom^R(x, y)_e ⟶ ∏ᵢ Hom^R(x, cᵢ)_{ρ i ∘ e}`. -/
 theorem weakEquivalence_segalMap [InnerFibration p] (hp : IsSegal p) {n : FinPointed.{u}}
     {y : X _⦋0⦌} (L : InertProjectionLifts p n y) (x : X _⦋0⦌)
     (e : Edge (p.app _ x) (p.app _ y))

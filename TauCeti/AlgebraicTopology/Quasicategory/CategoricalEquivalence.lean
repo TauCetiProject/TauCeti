@@ -198,6 +198,18 @@ lemma isFullyFaithful_iff_of_iso {f g : X ⟶ Y} (e : f ≅ g) :
   obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso e
   simpa only [Equiv.apply_symm_apply] using isFullyFaithful_iff_of_isEquivalence hα
 
+/-- Let `Φ : Fun(X, Y) ⟶ Fun(A, B)` be a map which sends the vertex of `k` to the vertex of `F k`.
+Then an invertible `2`-morphism `h ≅ h'` gives an invertible `2`-morphism `F h ≅ F h'`. -/
+private lemma nonempty_iso_of_app_ihomObj₀Equiv_symm {A B : QCat.{u}}
+    (Φ : (ihom X.obj).obj Y.obj ⟶ (ihom A.obj).obj B.obj) (F : (X ⟶ Y) → (A ⟶ B))
+    (hF : ∀ k, Φ.app _ ((ihomObj₀Equiv _ _).symm k.hom) = (ihomObj₀Equiv _ _).symm (F k).hom)
+    {h h' : X ⟶ Y} (α : h ≅ h') : Nonempty (F h ≅ F h') := by
+  have hk (k : X ⟶ Y) : (mapHomotopyCategory Φ).obj (CatEnrichedOrdinary.homEquiv k) =
+      CatEnrichedOrdinary.homEquiv (F k) := by
+    rw [homEquiv_eq_mk, homEquiv_eq_mk, mapHomotopyCategory_obj_mk, hF]
+  exact ⟨CatEnrichedOrdinary.isoEquiv.symm (eqToIso (hk h).symm ≪≫
+    (mapHomotopyCategory Φ).mapIso (CatEnrichedOrdinary.isoEquiv α) ≪≫ eqToIso (hk h'))⟩
+
 /-- An invertible `2`-morphism `h ≅ h'` between maps `X ⟶ Y` of quasicategories gives an
 invertible `2`-morphism between the precomposition maps `Fun(Y, E) ⟶ Fun(X, E)`: it is the image of
 `h ≅ h'` under precomposition as a map `Fun(X, Y) ⟶ Fun(Fun(Y, E), Fun(X, E))`, which sends the
@@ -205,19 +217,11 @@ vertex of `k` to the vertex of `pre k` (`SSet.curry_braiding_comp_app_ihomObj₀
 lemma nonempty_iso_homMk_pre_app {h h' : X ⟶ Y} (α : h ≅ h') (E : SSet.{u}) [Quasicategory E] :
     Nonempty ((ObjectProperty.homMk ((pre h.hom).app E) :
         (⟨(ihom Y.obj).obj E, inferInstance⟩ : QCat.{u}) ⟶ ⟨(ihom X.obj).obj E, inferInstance⟩) ≅
-      ObjectProperty.homMk ((pre h'.hom).app E)) := by
-  have hk (k : X ⟶ Y) :
-      (mapHomotopyCategory (curry ((β_ _ _).hom ≫ comp X.obj Y.obj E))).obj
-          (CatEnrichedOrdinary.homEquiv k) =
-        CatEnrichedOrdinary.homEquiv (ObjectProperty.homMk ((pre k.hom).app E) :
-          (⟨(ihom Y.obj).obj E, inferInstance⟩ : QCat.{u}) ⟶
-            ⟨(ihom X.obj).obj E, inferInstance⟩) := by
-    rw [homEquiv_eq_mk, homEquiv_eq_mk, mapHomotopyCategory_obj_mk,
-      curry_braiding_comp_app_ihomObj₀Equiv_symm]
-    simp only [ObjectProperty.homMk_hom]
-  exact ⟨CatEnrichedOrdinary.isoEquiv.symm (eqToIso (hk h).symm ≪≫
-    (mapHomotopyCategory (curry ((β_ _ _).hom ≫ comp X.obj Y.obj E))).mapIso
-      (CatEnrichedOrdinary.isoEquiv α) ≪≫ eqToIso (hk h'))⟩
+      ObjectProperty.homMk ((pre h'.hom).app E)) :=
+  nonempty_iso_of_app_ihomObj₀Equiv_symm (A := ⟨(ihom Y.obj).obj E, inferInstance⟩)
+    (B := ⟨(ihom X.obj).obj E, inferInstance⟩) (curry ((β_ _ _).hom ≫ comp X.obj Y.obj E))
+    (fun k ↦ ObjectProperty.homMk ((pre k.hom).app E))
+    (fun k ↦ curry_braiding_comp_app_ihomObj₀Equiv_symm k.hom) α
 
 /-- An invertible `2`-morphism `h ≅ h'` between maps `X ⟶ Y` of quasicategories gives an
 invertible `2`-morphism between the postcomposition maps `Fun(K, X) ⟶ Fun(K, Y)`: it is the image of
@@ -231,17 +235,10 @@ lemma nonempty_iso_homMk_ihom_map {h h' : X ⟶ Y} (α : h ≅ h') (K : SSet.{u}
       ObjectProperty.homMk ((ihom K).map h'.hom)) := by
   have := X.property
   have := Y.property
-  have hk (k : X ⟶ Y) :
-      (mapHomotopyCategory (curry (comp K X.obj Y.obj))).obj (CatEnrichedOrdinary.homEquiv k) =
-        CatEnrichedOrdinary.homEquiv (ObjectProperty.homMk ((ihom K).map k.hom) :
-          (⟨(ihom K).obj X.obj, inferInstance⟩ : QCat.{u}) ⟶
-            ⟨(ihom K).obj Y.obj, inferInstance⟩) := by
-    rw [homEquiv_eq_mk, homEquiv_eq_mk, mapHomotopyCategory_obj_mk,
-      curry_comp_app_ihomObj₀Equiv_symm]
-    simp only [ObjectProperty.homMk_hom]
-  exact ⟨CatEnrichedOrdinary.isoEquiv.symm (eqToIso (hk h).symm ≪≫
-    (mapHomotopyCategory (curry (comp K X.obj Y.obj))).mapIso
-      (CatEnrichedOrdinary.isoEquiv α) ≪≫ eqToIso (hk h'))⟩
+  exact nonempty_iso_of_app_ihomObj₀Equiv_symm (A := ⟨(ihom K).obj X.obj, inferInstance⟩)
+    (B := ⟨(ihom K).obj Y.obj, inferInstance⟩) (curry (comp K X.obj Y.obj))
+    (fun k ↦ ObjectProperty.homMk ((ihom K).map k.hom))
+    (fun k ↦ curry_comp_app_ihomObj₀Equiv_symm k.hom) α
 
 /-- A map of quasicategories is a categorical equivalence when it is an equivalence in the
 bicategory of quasicategories: it admits a quasi-inverse together with invertible natural

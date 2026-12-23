@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.OverPostcomposition
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.CategoryTheory.Category.Pointed.Fin
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Product
 
 /-!
 # `∞`-operads
@@ -156,9 +157,7 @@ theorem exists_homotopy_segalMap [InnerFibration p] (x : X _⦋0⦌)
   let H (i : Fin n.len) := Classical.choice
     (rightMappingSpaceOver.exists_homotopy_postcomp (L.edge i)
       (Equiv.apply_symm_apply _ _).symm (s i) (hs i))
-  refine ⟨Homotopy.mk' (Pi.lift fun i ↦ (H i).h) ?_ ?_⟩
-  · exact Pi.hom_ext _ _ fun i ↦ by simp [Category.assoc]
-  · exact Pi.hom_ext _ _ fun i ↦ by simp [Category.assoc]
+  exact ⟨.piLift H (fun i ↦ by simp) fun i ↦ by simp⟩
 
 /-- The space `Mul({cᵢ}, z)` of multi-operations from the colors `cᵢ` to a color `z`: the space of
 maps `y ⟶ z` lying over the fold map `⟨n⟩ ⟶ ⟨1⟩`. -/

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
+import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Fiber
 import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.EssImage
 import TauCeti.CategoryTheory.FiberedCategory.HomLift
@@ -53,9 +54,8 @@ theorem Edge.IsCoCartesian.isStronglyCocartesian_homMk [Quasicategory Y] {q : Y 
     {x y : Y _⦋0⦌} {f : Edge x y} (hf : f.IsCoCartesian q) {v w : T _⦋0⦌} {g : Edge v w}
     (hg : (f.map q).edge = g.edge) :
     (mapHomotopyCategory q).IsStronglyCocartesian (homMk g) (homMk f) := by
+  have := isHomLift_homMk hg
   cases Edge.sigma_ext hg
-  -- The functor `h q` sends the class of `f` to the class of its image, by definition.
-  have : (mapHomotopyCategory q).IsHomLift (homMk (f.map q)) (homMk f) := IsHomLift.map (homMk f)
   refine { universal_property' := fun {z} g φ' _ ↦ ?_ }
   induction z with | mk z =>
   obtain ⟨f', rfl⟩ := homMk_surjective φ'
@@ -71,17 +71,15 @@ theorem Edge.IsCoCartesian.isStronglyCocartesian_homMk [Quasicategory Y] {q : Y 
     c.d₂ c.d₁ fun σ₀ hσ₀ hτ ↦ hf.exists_lift_horn_zero σ₀ hσ₀ _ hτ
   have hχ : (χ.map q).edge = g.edge :=
     (d.map q).d₀.symm.trans ((congrArg (T.δ 0) hd).trans c.d₀)
-  have hχ' : (mapHomotopyCategory q).map (homMk χ) = homMk g := congrArg homMk (Edge.ext hχ)
-  refine ⟨homMk χ, ⟨isHomLift_iff_map_eq.2 hχ', homMk_comp_homMk d⟩, ?_⟩
+  refine ⟨homMk χ, ⟨isHomLift_homMk hχ, homMk_comp_homMk d⟩, ?_⟩
   rintro ψ ⟨hψ, hψ'⟩
   obtain ⟨ψ, rfl⟩ := homMk_surjective ψ
-  have hψ : (mapHomotopyCategory q).map (homMk ψ) = homMk g := isHomLift_iff_map_eq.1 hψ
-  have hψg : ψ.map q = g := homMk_injective hψ
+  have hψg : (ψ.map q).edge = g.edge := (isHomLift_homMk_iff g ψ).1 hψ
   obtain ⟨e⟩ := (homMk_comp_homMk_eq_iff _ _ _).1 hψ'
   -- Uniqueness fills a horn `Λ[3, 0]` over a degenerate `3`-simplex.
   have he : (d.map q).simplex = (e.map q).simplex :=
     IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0)
-      ((d.map q).d₀.trans (hχ.trans ((congrArg Edge.edge hψg).symm.trans (e.map q).d₀.symm)))
+      ((d.map q).d₀.trans (hχ.trans (hψg.symm.trans (e.map q).d₀.symm)))
       ((d.map q).d₂.trans (e.map q).d₂.symm)
   obtain ⟨k, -⟩ := Edge.exists_compStruct_of_exists_lift_horn_three_zero q
     (T.σ 2 (d.map q).simplex) d (.compId f') e

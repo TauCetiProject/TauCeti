@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.Family.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Postcomposition
-import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.ConeComposition
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.RightComparison
+import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.SliceComparison
 import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
 import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
@@ -169,15 +169,15 @@ theorem nonempty_homotopy_of_comp_ι [S.IsStrictSegal]
       exact (mem_obj₀_iff e _).1 (c.app _ k).property
     obtain ⟨j, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective i
     fin_cases j
-    · exact key a 0 H.h₀
-    · exact key b 1 H.h₁
+    · exact key a 0 (by rw [← ι₀, H.h₀])
+    · exact key b 1 (by rw [← ι₁, H.h₁])
   refine ⟨.mk' (Subcomplex.lift H.h hH) ?_ ?_⟩
   · rw [← cancel_mono (rightMappingSpaceOver p e).ι, Category.assoc, Subcomplex.lift_ι, H.h₀]
   · rw [← cancel_mono (rightMappingSpaceOver p e).ι, Category.assoc, Subcomplex.lift_ι, H.h₁]
 
-/-- Two maps `K ⟶ Hom^R_X(x, y)_e` are homotopic exactly when the corresponding morphisms from the
-constant functor at `x` to the constant functor at `y` agree in the homotopy category of
-`Fun(K, X)`. -/
+/-- For a quasicategory `X` over a strict Segal base `S`, two maps `K ⟶ Hom^R_X(x, y)_e` are
+homotopic exactly when the corresponding morphisms from the constant functor at `x` to the constant
+functor at `y` agree in the homotopy category of `Fun(K, X)`. -/
 theorem homMk_family_comp_ι_eq_iff [S.IsStrictSegal] [X.Quasicategory]
     (a b : K ⟶ (rightMappingSpaceOver p e : SSet.{u})) :
     HomotopyCategory.homMk (rightMappingSpace.family (a ≫ (rightMappingSpaceOver p e).ι)) =

@@ -173,6 +173,7 @@ lemma constMaps_ihom_map {Y Z : SSet.{u}} (f : Y ⟶ Z) :
   rw [constMaps, constMaps, ← curry_natural_right, ← curry_natural_left, whiskerLeft_snd]
 
 /-- Postcomposition with `f` sends the constant functor at `y` to the constant functor at `f y`. -/
+@[simp]
 lemma ihom_map_app_constMaps_app {Y Z : SSet.{u}} (f : Y ⟶ Z) (y : Y _⦋0⦌) :
     ((ihom K).map f).app _ ((constMaps K Y).app _ y) = (constMaps K Z).app _ (f.app _ y) := by
   rw [← NatTrans.comp_app_apply, constMaps_ihom_map, NatTrans.comp_app_apply]
@@ -262,7 +263,7 @@ variable {X Y : SSet.{u}} (h : X ⊗ Δ[1] ⟶ Y) (Z : SSet.{u})
 
 /-- The map `Fun(Y, Z) ⊗ Δ[1] ⟶ Fun(X, Z)` precomposing with a map `h : X ⊗ Δ[1] ⟶ Y` out of a
 cylinder. Over each vertex of `Δ[1]` it is precomposition with the restriction of `h`
-(`SSet.lift_const_preCylinder`). -/
+(`SSet.lift_const_preCylinder`, `SSet.ι₀_preCylinder`, `SSet.ι₁_preCylinder`). -/
 noncomputable def preCylinder : (ihom Y).obj Z ⊗ Δ[1] ⟶ (ihom X).obj Z :=
   curry (lift (lift (fst _ _) (snd _ _ ≫ snd _ _) ≫ h) (snd _ _ ≫ fst _ _) ≫ (ihom.ev Y).app Z)
 
@@ -289,6 +290,16 @@ lemma lift_const_preCylinder (i : Δ[1] _⦋0⦌) :
         (lift (𝟙 X) (const i) ≫ h) ▷ (ihom Y).obj Z := by
     ext : 1 <;> simp
   rw [hw]
+
+/-- At time `0`, `preCylinder h Z` precomposes with the restriction of `h` to time `0`. -/
+@[reassoc (attr := simp)]
+lemma ι₀_preCylinder : ι₀ ≫ preCylinder h Z = (pre (ι₀ ≫ h)).app Z := by
+  rw [ι₀, lift_const_preCylinder, ← ι₀]
+
+/-- At time `1`, `preCylinder h Z` precomposes with the restriction of `h` to time `1`. -/
+@[reassoc (attr := simp)]
+lemma ι₁_preCylinder : ι₁ ≫ preCylinder h Z = (pre (ι₁ ≫ h)).app Z := by
+  rw [ι₁, lift_const_preCylinder, ← ι₁]
 
 /-- At every time, `preCylinder h Z` sends a constant functor `Y ⟶ Z` to the constant functor
 `X ⟶ Z` with the same value. -/
@@ -325,17 +336,17 @@ section
 
 variable (h : K ⊗ Δ[1] ⟶ K) (Z : SSet.{u})
 
-private lemma ι₀_preCylinder {x : K _⦋0⦌} (h₀ : ι₀ ≫ h = const x) :
+private lemma ι₀_preCylinder_of_eq_const {x : K _⦋0⦌} (h₀ : ι₀ ≫ h = const x) :
     ι₀ ≫ preCylinder h Z = evalAt x Z ≫ constMaps K Z := by
-  rw [ι₀, lift_const_preCylinder, ← ι₀, h₀]
+  rw [ι₀_preCylinder, h₀]
   apply uncurry_injective
   -- Precomposing with the constant map at `x` is evaluation at `x`, followed by the projection.
   have hx : const x ▷ (ihom K).obj Z = snd K _ ≫ lift (const x) (𝟙 _) := by
     ext : 1 <;> simp
   rw [uncurry_pre, evalAt_constMaps, uncurry_curry, hx, evalAt_eq, Category.assoc]
 
-private lemma ι₁_preCylinder (h₁ : ι₁ ≫ h = 𝟙 K) : ι₁ ≫ preCylinder h Z = 𝟙 _ := by
-  rw [ι₁, lift_const_preCylinder, ← ι₁, h₁, pre_id, NatTrans.id_app]
+private lemma ι₁_preCylinder_of_eq_id (h₁ : ι₁ ≫ h = 𝟙 K) : ι₁ ≫ preCylinder h Z = 𝟙 _ := by
+  rw [ι₁_preCylinder, h₁, pre_id, NatTrans.id_app]
 
 end
 
@@ -344,8 +355,8 @@ onto their values at the vertex. -/
 noncomputable def homotopyEvalAtConstMaps {x : K _⦋0⦌} (H : Homotopy (const x) (𝟙 K))
     (Z : SSet.{u}) : Homotopy (evalAt x Z ≫ constMaps K Z) (𝟙 _) where
   h := preCylinder H.h Z
-  h₀ := ι₀_preCylinder H.h Z H.h₀
-  h₁ := ι₁_preCylinder H.h Z H.h₁
+  h₀ := ι₀_preCylinder_of_eq_const H.h Z H.h₀
+  h₁ := ι₁_preCylinder_of_eq_id H.h Z H.h₁
   rel := by ext _ ⟨⟨_, ⟨⟩⟩, _⟩
 
 namespace IsWeaklyContractible
@@ -393,7 +404,7 @@ lemma exists_homotopy_const {Z : SSet.{u}} [KanComplex Z] (f : K ⟶ Z) :
   -- the vertex `f` to that vertex, which is a homotopy from a constant map to `f`.
   let v := (ihomObj₀Equiv K Z).symm f
   refine ⟨g.app _ v, ⟨ihomEdgeEquiv _ _
-    ((Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v).ofEq ?_ rfl)⟩⟩
+    ((H.component v).ofEq ?_ rfl)⟩⟩
   rw [Equiv.eq_symm_apply, NatTrans.comp_app, types_comp_apply, ihomObj₀Equiv_constMaps_app]
 
 /-- A weakly contractible simplicial set is connected. -/

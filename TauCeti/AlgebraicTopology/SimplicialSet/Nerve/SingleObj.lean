@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.SingleObj
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
 
 /-!
 # Simplices and edges of the nerve of a monoid
@@ -93,20 +92,12 @@ lemma edgeElem_homotopy {K : SSet.{u}} {f g : K ⟶ nerve (SingleObj M)} (H : SS
   have hE {x y : (nerve (SingleObj M)) _⦋0⦌} (e : (nerve (SingleObj M)).Edge x y) :
       homEquiv e = edgeElem e.edge :=
     (homEquiv_apply e).trans (by simp)
-  -- The vertical edges of the combinatorial homotopy are the images of the vertical edges.
-  have hv (v : K _⦋0⦌) : (Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v).edge =
-      H.h.app _ (verticalEdge v) := by
-    refine congrArg (H.h.app _) (Prod.ext ?_ ?_)
-    · exact (congrArg (fun φ : ⦋1⦌ ⟶ ⦋0⦌ ↦ K.map φ.op v) (Subsingleton.elim _ _)).trans
-        (verticalEdge_fst v).symm
-    · rw [verticalEdge_snd]
-      exact (prodStdSimplex₁.nonDegenerateEquiv_snd 0).trans (by decide)
   -- The two triangles of the square `e × Δ[1]`, with their common diagonal.
   have h₁ := homEquiv_comp
     (Edge.CompStruct.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy (Edge.mk' e))
   have h₂ := homEquiv_comp
     (Edge.CompStruct.ofSimplicialObjectHomotopy' H.toSimplicialObjectHomotopy (Edge.mk' e))
-  rw [hE, hE, hE, hv, SingleObj.comp_as_mul] at h₁ h₂
+  rw [hE, hE, hE, ← H.component_eq, H.component_edge, SingleObj.comp_as_mul] at h₁ h₂
   rw [← h₁] at h₂
   exact h₂.symm
 

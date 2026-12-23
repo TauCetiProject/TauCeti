@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
@@ -75,8 +75,9 @@ written as constant functors. -/
 lemma mapConstHom_homMk (f : X ⟶ Y) {x y : X _⦋0⦌}
     (e : Edge ((constMaps K X).app _ x) ((constMaps K X).app _ y))
     {e' : Edge ((constMaps K Y).app _ (f.app _ x)) ((constMaps K Y).app _ (f.app _ y))}
-    (h : e'.edge = (e.map ((ihom K).map f)).edge) : mapConstHom K f (homMk e) = homMk e' :=
-  (congr_eqToHom_comp_homMk_comp_eqToHom _ e' h.symm _ _ rfl rfl).trans (by simp)
+    (h : e'.edge = (e.map ((ihom K).map f)).edge) : mapConstHom K f (homMk e) = homMk e' := by
+  rw [mapConstHom_eq, mapHomotopyCategory_map_homMk]
+  exact (congr_eqToHom_comp_homMk_comp_eqToHom _ e' h.symm _ _ rfl rfl).trans (by simp)
 
 /-- The action of `f` is compatible with composition of morphisms. -/
 @[simp]
@@ -84,7 +85,7 @@ lemma mapConstHom_comp (f : X ⟶ Y) {x y z : X _⦋0⦌}
     (θ : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y))
     (θ' : mk ((constMaps K X).app _ y) ⟶ mk ((constMaps K X).app _ z)) :
     mapConstHom K f (θ ≫ θ') = mapConstHom K f θ ≫ mapConstHom K f θ' := by
-  rw [mapConstHom, Functor.map_comp]
+  rw [mapConstHom_eq, mapConstHom_eq, mapConstHom_eq, Functor.map_comp]
   exact (TauCeti.eqToHom_conjugate_eq_comp_iff _
     (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
     (congrArg mk (ihom_map_app_constMaps_app K f z).symm) _ _ _).2 rfl
@@ -99,8 +100,9 @@ lemma mapConstHom_homMk_map (f : X ⟶ Y) {x y : X _⦋0⦌} (e : Edge x y) :
 /-- Acting on an identity gives an identity. -/
 @[simp]
 lemma mapConstHom_id (f : X ⟶ Y) (x : X _⦋0⦌) :
-    mapConstHom K f (𝟙 (mk ((constMaps K X).app _ x))) = 𝟙 _ :=
-  (TauCeti.eqToHom_conjugate_eq_id_iff _ _).2 (CategoryTheory.Functor.map_id _ _)
+    mapConstHom K f (𝟙 (mk ((constMaps K X).app _ x))) = 𝟙 _ := by
+  rw [mapConstHom_eq]
+  exact (TauCeti.eqToHom_conjugate_eq_id_iff _ _).2 (CategoryTheory.Functor.map_id _ _)
 
 /-- The identity map acts as the identity. -/
 @[simp]
@@ -142,7 +144,7 @@ lemma mapConstHom_comp_homMk_component {f g : X ⟶ Y}
         (congrArg mk (ihom_map_app_constMaps_app K f z).symm)
         (congrArg mk (ihom_map_app_constMaps_app K g z)) rfl rfl).symm
   have key := (H.ihomMap K).mapHomotopyCategory_map_comp_homMk_component θ
-  rw [hc, hc, mapConstHom, mapConstHom]
+  rw [hc, hc, mapConstHom_eq, mapConstHom_eq]
   exact (TauCeti.eqToHom_conjugate_square _
     (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
     (congrArg mk (ihom_map_app_constMaps_app K g y).symm)
@@ -154,6 +156,7 @@ lemma mapConstHom_eq_iff (f : X ⟶ Y) {x y : X _⦋0⦌}
     {θ θ' : mk ((constMaps K X).app _ x) ⟶ mk ((constMaps K X).app _ y)} :
     mapConstHom K f θ = mapConstHom K f θ' ↔ (mapHomotopyCategory ((ihom K).map f)).map θ =
       (mapHomotopyCategory ((ihom K).map f)).map θ' := by
+  rw [mapConstHom_eq, mapConstHom_eq]
   exact TauCeti.eqToHom_conjugate_inj _ _
 
 /-- The action of `f` sends `θ` to the class of an edge exactly when the functor induced by
@@ -169,7 +172,7 @@ lemma mapConstHom_eq_homMk_iff (f : X ⟶ Y) {x y : X _⦋0⦌}
       eqToHom (congrArg mk (ihom_map_app_constMaps_app K f y)) := by
     simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
       (congr_eqToHom_comp_homMk_comp_eqToHom e e' h.symm _ _ rfl rfl).symm
-  rw [he]
+  rw [he, mapConstHom_eq]
   exact TauCeti.eqToHom_conjugate_inj _ _
 
 /-- If postcomposition with `f` induces a fully faithful functor of homotopy categories, the action
@@ -196,7 +199,10 @@ theorem bijective_mapConstHom_π [∀ i, Quasicategory (G i)] (x y : (∏ᶜ G :
     obtain ⟨e', rfl⟩ := homMk_surjective θ'
     have c (i : ι) : Nonempty (Edge.CompStruct (.id _) (e.map ((ihom K).map (Pi.π G i)))
         (e'.map ((ihom K).map (Pi.π G i)))) :=
-      (homMk_eq_homMk_iff _ _).1 ((mapConstHom_eq_iff _).1 (congrFun h i))
+      -- The endpoints agree with those of the images of classes of edges only by definition, so
+      -- these images are computed by transitivity rather than by rewriting.
+      (homMk_eq_homMk_iff _ _).1 ((mapHomotopyCategory_map_homMk _ _).symm.trans
+        (((mapConstHom_eq_iff _).1 (congrFun h i)).trans (mapHomotopyCategory_map_homMk _ _)))
     let t := (ihomObjPiEquiv K G).symm fun i ↦ (c i).some.simplex
     have ht (i : ι) : ((ihom K).map (Pi.π G i)).app _ t = (c i).some.simplex :=
       ihom_map_π_app_ihomObjPiEquiv_symm K _ i
