@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
+import TauCeti.Probability.Process.SkorokhodSpace.Separable
 
 /-!
 # First-passage times of real càdlàg paths
@@ -41,8 +43,7 @@ never do.
   characterizations.
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`, `TauCeti.Cadlag.measurable_firstPassage`.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
-* `MeasureTheory.TendstoInDistribution.cadlag_firstPassage`: convergence in law of first-passage
-  times.
+* `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times.
 
 ## References
 
@@ -210,18 +211,32 @@ open TauCeti
 /-- If random càdlàg paths converge in law for the J1 topology, their first-passage times above `a`
 converge in law, provided that almost surely the limit stays strictly below `a`, in the sense of
 its running supremum, at every time before its passage. -/
-theorem TendstoInDistribution.cadlag_firstPassage {ι Ω' : Type*} {Ω : ι → Type*}
+theorem TendstoInDistribution.firstPassage {ι Ω' : Type*} {Ω : ι → Type*}
     {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
     {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ']
-    {l : Filter ι} [l.IsCountablyGenerated] {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
+    {l : Filter ι} {X : ∀ i, Ω i → Cadlag ℝ} {Z : Ω' → Cadlag ℝ}
     (h : TendstoInDistribution X l Z μ μ') {a : ℝ}
     (hZ : ∀ᵐ ω ∂μ', ∀ s : ℝ≥0, (s : ℝ≥0∞) < (Z ω).firstPassage a → (Z ω).runningSup s < a) :
     TendstoInDistribution (fun i ω ↦ (X i ω).firstPassage a) l (fun ω ↦ (Z ω).firstPassage a)
       μ μ' := by
-  refine h.comp_of_ae_continuousAt
-    (fun i ↦ (Cadlag.measurable_firstPassage a).aemeasurable) ?_
-  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric ℝ≥0∞
-  rw [ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)]
-  exact hZ.mono fun ω hω ↦ Cadlag.continuousAt_firstPassage hω
+  have hmeas := Cadlag.measurable_firstPassage a
+  -- The space of laws on `Cadlag ℝ` is metrizable, so its neighbourhood filters are countably
+  -- generated. The mapping theorem thus applies to all laws near that of `Z`, for any `l`.
+  let Q : ProbabilityMeasure (Cadlag ℝ) := (μ'.map Z).toProbabilityMeasure
+  have hid : TendstoInDistribution (fun (_ : ProbabilityMeasure (Cadlag ℝ)) (x : Cadlag ℝ) ↦ x)
+      (𝓝 Q) (fun x ↦ x) (fun P ↦ (P : Measure (Cadlag ℝ))) (Q : Measure (Cadlag ℝ)) :=
+    ⟨fun _ ↦ aemeasurable_id', aemeasurable_id', by simpa [Function.id_def] using tendsto_id⟩
+  have hcont : ∀ᵐ x ∂(Q : Measure (Cadlag ℝ)).map (fun x ↦ x),
+      ContinuousAt (Cadlag.firstPassage a) x := by
+    let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric ℝ≥0∞
+    rw [Measure.map_id', Measure.coe_toProbabilityMeasure,
+      ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)]
+    exact hZ.mono fun ω hω ↦ Cadlag.continuousAt_firstPassage hω
+  exact ((hid.comp_of_ae_continuousAt (fun _ ↦ hmeas.aemeasurable) hcont).comp_tendsto
+    h.tendsto).congr_map (fun i ↦ hmeas.comp_aemeasurable (h.forall_aemeasurable i))
+    (hmeas.comp_aemeasurable h.aemeasurable_limit)
+    (.of_forall fun i ↦ AEMeasurable.map_map_of_aemeasurable hmeas.aemeasurable
+      (h.forall_aemeasurable i))
+    (AEMeasurable.map_map_of_aemeasurable hmeas.aemeasurable h.aemeasurable_limit)
 
 end MeasureTheory
