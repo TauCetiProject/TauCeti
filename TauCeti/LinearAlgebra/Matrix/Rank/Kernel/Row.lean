@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -48,6 +50,27 @@ theorem isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero
   rw [he]
 
 omit [DecidableEq n] in
+/-- Corank-one matrices admit a simultaneous description by row kernels. -/
+theorem exists_matrix_mem_range_iff_of_finrank_ker_eq_one
+    {m : Type*} (M : m → Matrix n n K)
+    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1) :
+    ∃ C : Matrix m n K, ∀ i x,
+      x ∈ LinearMap.range (M i).mulVecLin ↔ (C *ᵥ x) i = 0 := by
+  apply exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one
+  intro i
+  rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
+  exact hM i
+
+/-- If the images intersect trivially, the defining rows form a basis. -/
+theorem exists_gl_mem_range_iff_of_finrank_ker_eq_one (M : n → Matrix n n K)
+    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1)
+    (h : ⨅ i, LinearMap.range (M i).mulVecLin = ⊥) :
+    ∃ V : GL n K, ∀ i x,
+      x ∈ LinearMap.range (M i).mulVecLin ↔ (V.val *ᵥ x) i = 0 := by
+  obtain ⟨C, hC⟩ := exists_matrix_mem_range_iff_of_finrank_ker_eq_one M hM
+  exact ⟨((isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C _ hC).mpr h).unit, hC⟩
+
+omit [DecidableEq n] in
 /-- The row conditions for interpolation are a single matrix equation. -/
 theorem forall_mulVec_sub_inv_smul_apply_eq_zero_iff (C : Matrix n n K) (z : n → Kˣ) (x y : n → K) :
     (∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔
@@ -58,7 +81,10 @@ theorem forall_mulVec_sub_inv_smul_apply_eq_zero_iff (C : Matrix n n K) (z : n �
   simp only [mulVec_sub, mulVec_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_eq_zero]
   rw [eq_comm, inv_mul_eq_iff_eq_mul₀ (z i).ne_zero]
 
-private theorem unique_iff (C : Matrix n n K) (z : n → Kˣ) :
+/-- Every value at infinity determines a unique interpolating section exactly when
+the matrix of constraints is invertible. -/
+theorem forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit
+    (C : Matrix n n K) (z : n → Kˣ) :
     (∀ x : n → K, ∃! y : n → K, ∀ i, (C *ᵥ (x - (z i : K)⁻¹ • y)) i = 0) ↔ IsUnit C := by
   simp_rw [forall_mulVec_sub_inv_smul_apply_eq_zero_iff]
   constructor
@@ -83,6 +109,19 @@ theorem existsUnique_sub_inv_smul_mem_iff (C : Matrix n n K) (z : n → Kˣ)
       ⨅ i, H i = ⊥ := by
   classical
   simp_rw [hH]
-  rw [unique_iff, isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C H hH]
+  rw [forall_existsUnique_mulVec_sub_inv_smul_apply_eq_zero_iff_isUnit,
+    isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C H hH]
+
+omit [DecidableEq n] in
+/-- For families of corank-one matrices, the obstruction to unique interpolation is exactly
+the common image intersection. The interpolation nodes may be prescribed separately. -/
+theorem existsUnique_sub_inv_smul_mem_range_iff (M : n → Matrix n n K)
+    (u : n → Kˣ)
+    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1) :
+    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈
+      LinearMap.range (M i).mulVecLin) ↔
+      ⨅ i, LinearMap.range (M i).mulVecLin = ⊥ := by
+  obtain ⟨C, hC⟩ := exists_matrix_mem_range_iff_of_finrank_ker_eq_one M hM
+  exact existsUnique_sub_inv_smul_mem_iff C u _ hC
 
 end Matrix

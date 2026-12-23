@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Polynomial.Determinant
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
 public import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.Row
 
 import Mathlib.LinearAlgebra.Matrix.Diagonal
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.RightFactor
 
 /-!
@@ -54,27 +52,27 @@ theorem forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff
   rw [Matrix.mul_assoc, Units.eq_inv_mul_iff_mul_eq V, Matrix.ext_iff_mulVec]
   simp only [← mulVec_mulVec, funext_iff, mulVec_diagonal]
 
+private theorem mem_range_mulVecLin_conj_iff (V : GL n K) (B : Matrix n n K) (x : n → K) :
+    x ∈ LinearMap.range (V⁻¹.val * B * V.val).mulVecLin ↔
+      V.val *ᵥ x ∈ LinearMap.range B.mulVecLin := by
+  rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.mpr (mulVec_surjective_iff_isUnit.mpr V.isUnit)),
+    mulVecLin_mul, LinearMap.range_comp, ← coe_toLin, map_inv]
+  exact Submodule.mem_map_equiv _ (x := x) (e := (toLin V).toLinearEquiv.symm)
+
 /-- The image at a node is the intersection of the row kernels for that node.
 This includes repeated nodes and gives the full space away from all nodes. -/
 theorem mem_range_rightFactorGauge_mulVec_iff (V : GL n K) (z : n → K) (u : Kˣ) (x : n → K) :
-    x ∈ Set.range (rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val)).mulVec ↔
+    x ∈ LinearMap.range (rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val)).mulVecLin ↔
       ∀ i, z i = u → (V.val *ᵥ x) i = 0 := by
   let w := fun i => 1 - (u : K)⁻¹ * z i
-  have he : x ∈ Set.range (rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val)).mulVec ↔
+  have he : x ∈ LinearMap.range
+      (rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val)).mulVecLin ↔
       V.val *ᵥ x ∈ LinearMap.range (diagonal w).mulVecLin := by
     have hc : rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val) =
         V⁻¹.val * diagonal w * V.val := by
       simpa [w] using rightFactorGauge_conj (u : K) V⁻¹ (diagonal z)
-    rw [hc, LinearMap.mem_range]
-    simp only [mulVecLin_apply]
-    have hv := GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv V⁻¹
-      (B := diagonal w) rfl
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact ⟨V.val *ᵥ y, (hv y).symm⟩
-    · rintro ⟨y, hy⟩
-      obtain ⟨t, rfl⟩ := mulVec_surjective_iff_isUnit.mpr V.isUnit y
-      exact ⟨t, mulVec_injective_iff_isUnit.mpr V.isUnit ((hv t).trans hy)⟩
+    rw [hc, mem_range_mulVecLin_conj_iff]
   have hw (i : n) : w i = 0 ↔ z i = u := by
     dsimp [w]
     rw [ sub_eq_zero, eq_comm, inv_mul_eq_div,
@@ -87,27 +85,15 @@ end GeneralLinearGroup
 
 open GeneralLinearGroup
 
-omit [DecidableEq n] in
-/-- For corank-one evaluations, the obstruction to unique interpolation is exactly
-the common image intersection. The interpolation nodes may be prescribed separately. -/
-theorem existsUnique_sub_inv_smul_mem_range_iff (A : Matrix n n K[X]) (z : n → K)
-    (u : n → Kˣ)
-    (hz : ∀ i, Module.finrank K (LinearMap.ker (A.map (eval (z i))).mulVecLin) = 1) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈
-      LinearMap.range (A.map (eval (z i))).mulVecLin) ↔
-      ⨅ i, LinearMap.range (A.map (eval (z i))).mulVecLin = ⊥ := by
-  obtain ⟨C, hC⟩ := exists_matrix_mem_range_eval_iff_of_finrank_ker_eq_one A z hz
-  exact existsUnique_sub_inv_smul_mem_iff C u _ hC
-
-/-- At corank-one evaluations with trivial image intersection the normalized gauge
+/-- At families of corank-one matrices with trivial image intersection the normalized gauge
 interpolating the images at any prescribed nonzero nodes exists and is unique. -/
-theorem existsUnique_rightFactorGauge_mulVec_mem_range (A : Matrix n n K[X]) (z : n → K)
+theorem existsUnique_rightFactorGauge_mulVec_mem_range (M : n → Matrix n n K)
     (u : n → Kˣ)
-    (hz : ∀ i, Module.finrank K (LinearMap.ker (A.map (eval (z i))).mulVecLin) = 1)
-    (h : ⨅ i, LinearMap.range (A.map (eval (z i))).mulVecLin = ⊥) :
+    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1)
+    (h : ⨅ i, LinearMap.range (M i).mulVecLin = ⊥) :
     ∃! B : Matrix n n K, ∀ i x, rightFactorGauge (u i : K) B *ᵥ x ∈
-      LinearMap.range (A.map (eval (z i))).mulVecLin := by
-  obtain ⟨V, hC⟩ := exists_gl_mem_range_eval_iff_of_finrank_ker_eq_one A z hz h
+      LinearMap.range (M i).mulVecLin := by
+  obtain ⟨V, hC⟩ := exists_gl_mem_range_iff_of_finrank_ker_eq_one M hM h
   simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V u]
   exact existsUnique_eq
 
@@ -121,7 +107,8 @@ theorem exists_eq_charmatrix_mul_of_rightFactorGauge_mulVec_mem_range
     (hB : ∀ i x, rightFactorGauge ((q * z i : Kˣ) : K) B *ᵥ x ∈
       LinearMap.range (A.map (eval (z i : K))).mulVecLin) :
     ∃ M : Matrix n n K[X], A = charmatrix ((q : K)⁻¹ • B) * M := by
-  obtain ⟨V, hC⟩ := exists_gl_mem_range_eval_iff_of_finrank_ker_eq_one A (fun i => (z i : K)) hz h
+  obtain ⟨V, hC⟩ := exists_gl_mem_range_iff_of_finrank_ker_eq_one
+    (fun i => A.map (eval (z i : K))) hz h
   simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V (fun i => q * z i)] at hB
   subst B
   have hs : V⁻¹.val * diagonal (fun i ↦ ((q * z i : Kˣ) : K)) * V.val =
