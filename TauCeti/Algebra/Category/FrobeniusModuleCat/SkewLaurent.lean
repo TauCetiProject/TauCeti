@@ -262,7 +262,7 @@ the linearization sends `a ⊗ x` to `a` times the action of that generator on `
 variable (R) in
 /-- Passing to the integer action commutes with forgetting to `R`-modules. -/
 def equivariantForgetIso :
-    (equivariantEquivalence R).functor ⋙ EquivariantModuleCat.toModuleCat R (Multiplicative ℤ) ≅
+    (equivariantEquivalence R).functor ⋙ EquivariantModuleCat.forget R (Multiplicative ℤ) ≅
       forget (σ : R →+* R) :=
   NatIso.ofComponents (fun M ↦ M.equivariantObjEquiv.toModuleIso) fun f ↦
     ModuleCat.hom_ext (LinearMap.ext (equivariantObjEquiv_map f))
@@ -277,7 +277,7 @@ variable (R) in
 /-- Linearizing the generator commutes with forgetting to `R`-modules. -/
 def equivariantInverseForgetIso :
     (equivariantEquivalence R).inverse ⋙ forget (σ : R →+* R) ≅
-      EquivariantModuleCat.toModuleCat R (Multiplicative ℤ) :=
+      EquivariantModuleCat.forget R (Multiplicative ℤ) :=
   NatIso.ofComponents (fun X ↦ (equivariantInverseObjEquiv X).toModuleIso) fun f ↦
     ModuleCat.hom_ext (LinearMap.ext (equivariantInverseObjEquiv_map f))
 

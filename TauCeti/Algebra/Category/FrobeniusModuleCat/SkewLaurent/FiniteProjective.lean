@@ -50,7 +50,7 @@ def equivariantFullSubcategoryEquivalence
     {Q : ObjectProperty (FrobeniusModuleCat (σ : R →+* R))}
     (h : Q = P.inverseImage (forget (σ : R →+* R))) :
     Q.FullSubcategory ≌
-      (P.inverseImage (EquivariantModuleCat.toModuleCat R (Multiplicative ℤ))).FullSubcategory :=
+      (P.inverseImage (EquivariantModuleCat.forget R (Multiplicative ℤ))).FullSubcategory :=
   (equivariantEquivalence R).congrFullSubcategory
     ((P.inverseImage_eq_of_iso (equivariantForgetIso R)).trans h.symm)
 
@@ -77,7 +77,7 @@ whose underlying `R`-module is finite projective. -/
 def equivariantFiniteProjectiveEquivalence :
     (isFiniteProjective (σ : R →+* R)).FullSubcategory ≌
       ((finiteProjectiveModules R).inverseImage
-        (EquivariantModuleCat.toModuleCat R (Multiplicative ℤ))).FullSubcategory :=
+        (EquivariantModuleCat.forget R (Multiplicative ℤ))).FullSubcategory :=
   equivariantFullSubcategoryEquivalence R (finiteProjectiveModules R)
     (isFiniteProjective_eq_inverseImage _)
 
