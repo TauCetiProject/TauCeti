@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
+public import TauCeti.Probability.Distributions.Gaussian.Hermite.Pi.StdGaussian
 public import TauCeti.Probability.OrnsteinUhlenbeck.Hermite
-import TauCeti.Probability.Distributions.Gaussian.Hermite.Pi.StdGaussian
 import TauCeti.Probability.OrnsteinUhlenbeck.Mehler
 
 /-!
@@ -36,6 +36,8 @@ positive variance.
 
 ## Main statements
 
+* `TauCeti.Probability.coeFn_stdGaussianHermiteBasis_eq_hermiteProd`: the vectors of the Hermite
+  basis of `L²(γ)` are almost everywhere `H_α / √(α!)`.
 * `TauCeti.Probability.hasSum_sq_integral_hermiteProd_mul`: Parseval's identity
   `∫ f² dγ = ∑_α c_α² / α!`.
 * `TauCeti.Probability.hasSum_variance_stdGaussian`: `Var_γ(f) = ∑_(α ≠ 0) c_α² / α!`.
@@ -64,13 +66,15 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The vectors of the Hermite basis of `L²(γ)` are the Hermite products divided by `√(α!)`. -/
-private theorem coeFn_stdGaussianHermiteBasis_eq_hermiteProd (α : ι → ℕ) :
-    ⇑(stdGaussianHermiteBasis ℝ ι α) =ᵐ[stdGaussian (EuclideanSpace ℝ ι)]
-      fun x ↦ hermiteProd α x / √(∏ i, ((α i).factorial : ℝ)) := by
-  filter_upwards [coeFn_stdGaussianHermiteBasis ℝ ι α] with x hx
-  rw [hx, hermiteProd_def, Real.sqrt_prod _ fun i _ ↦ by positivity, ← Finset.prod_div_distrib]
-  simp
+/-- **The Hermite basis vectors are the normalized Hermite products**: the `α`-th vector of
+`TauCeti.stdGaussianHermiteBasis` is almost everywhere `H_α / √(α!)`, where `H_α` is
+`TauCeti.Probability.hermiteProd α`, the eigenfunction of the Ornstein–Uhlenbeck semigroup. -/
+theorem coeFn_stdGaussianHermiteBasis_eq_hermiteProd (𝕜 : Type*) [RCLike 𝕜] (α : ι → ℕ) :
+    ⇑(stdGaussianHermiteBasis 𝕜 ι α) =ᵐ[stdGaussian (EuclideanSpace ℝ ι)]
+      fun x ↦ algebraMap ℝ 𝕜 (hermiteProd α x / √(∏ i, ((α i).factorial : ℝ))) := by
+  filter_upwards [coeFn_stdGaussianHermiteBasis 𝕜 ι α] with x hx
+  rw [hx, hermiteProd_def, Real.sqrt_prod _ fun i _ ↦ by positivity, ← Finset.prod_div_distrib,
+    map_prod]
 
 /-- The coefficient of an `L²(γ)` class on the `α`-th Hermite basis vector is the Hermite
 coefficient `∫ H_α f dγ` divided by `√(α!)`. -/
@@ -79,10 +83,11 @@ private theorem inner_stdGaussianHermiteBasis_toLp {f : EuclideanSpace ℝ ι �
     ⟪stdGaussianHermiteBasis ℝ ι α, hf.toLp f⟫ =
       (∫ x, hermiteProd α x * f x ∂stdGaussian (EuclideanSpace ℝ ι)) /
         √(∏ i, ((α i).factorial : ℝ)) := by
-  rw [L2.inner_def, ← integral_div]
+  rw [← HilbertBasis.repr_apply_apply, stdGaussianHermiteBasis_repr_apply, ← integral_div]
   refine integral_congr_ae ?_
-  filter_upwards [coeFn_stdGaussianHermiteBasis_eq_hermiteProd α, hf.coeFn_toLp] with x h₁ h₂
-  rw [h₁, h₂, RCLike.inner_apply, conj_trivial]
+  filter_upwards [hf.coeFn_toLp] with x hx
+  rw [hx, hermiteProd_def, Real.sqrt_prod _ fun i _ ↦ by positivity]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, Finset.prod_div_distrib]
   ring
 
 /-- **Parseval's identity for the Hermite expansion**: for `f` square integrable under the
