@@ -41,6 +41,8 @@ the commutativity of the universal Mennicke group
 * `Ideal.MennickeGroup.unitsHom_apply_eq_one_of_isUnit`: global units are in the kernel.
 * `Ideal.MennickeGroup.commute_of_of_fst_eq`, `Ideal.IsMennickeSymbol.commute_of_fst_eq`:
   symbols with the same denominator commute.
+* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_isUnit`: multiplying the second entry by a
+  global unit does not change the symbol.
 * `Ideal.IsMennickeSymbol.reciprocity`: Kervaire reciprocity `[a q / d] = [d q / a]`.
 * `Ideal.IsMennickeSymbol.map_eq_mul_of_fst_eq_mul_of_dvd`: Lam's identity when both denominators
   are `≡ 1` modulo a common element of `I`.
@@ -170,6 +172,23 @@ group. -/
 theorem commute_of_fst_eq (hs : IsMennickeSymbol s) {p q : MennickePair I} (h : p.fst = q.fst) :
     Commute (s p) (s q) := by
   simpa using (MennickeGroup.commute_of_of_fst_eq h).map (MennickeGroup.lift ⟨s, hs⟩)
+
+/-- Multiplying the second entry by a global unit does not change the symbol: `[b u / a] = [b/a]`
+for a unit `u` of `A`. -/
+theorem map_eq_of_snd_eq_mul_of_isUnit (hs : IsMennickeSymbol s) {p q : MennickePair I} {u : A}
+    (hu : IsUnit u) (hfst : q.fst = p.fst) (hsnd : q.snd = p.snd * u) : s q = s p := by
+  have hp : IsUnit (Quotient.mk (span {p.fst}) p.snd) :=
+    Quotient.isUnit_mk_span_singleton_iff.mpr p.isCoprime
+  have hq : IsUnit (Quotient.mk (span {p.fst}) q.snd) :=
+    Quotient.isUnit_mk_span_singleton_iff.mpr (hfst ▸ q.isCoprime)
+  have hu' : IsUnit (Quotient.mk (span {p.fst}) u) := hu.map _
+  have heq : hq.unit = hp.unit * hu'.unit := Units.ext <| by
+    simp [hsnd]
+  let φ := (MennickeGroup.lift ⟨s, hs⟩).comp (MennickeGroup.unitsHom p.fst_sub_one_mem)
+  have hφ : φ hq.unit = φ hp.unit * φ hu'.unit := by rw [heq, map_mul]
+  simpa [φ, MennickeGroup.unitsHom_apply_eq_of p.fst_sub_one_mem hfst hq.unit_spec,
+    MennickeGroup.unitsHom_apply_eq_of p.fst_sub_one_mem rfl hp.unit_spec,
+    MennickeGroup.unitsHom_apply_eq_one_of_isUnit p.fst_sub_one_mem hu hu'.unit_spec] using hφ
 
 /-- **Kervaire reciprocity.** If `a ≡ d ≡ 1` modulo `q`, then `[a q / d] = [d q / a]`, for the
 pairs `(d, a q)` and `(a, d q)` of `W(A, I)`. That `q ∈ I` and `aA + dA = A` follow from the
