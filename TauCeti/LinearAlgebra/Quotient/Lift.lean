@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Module.Projective.Schanuel
 
 /-!
 # Lifting maps of subspaces and quotients
@@ -50,36 +51,33 @@ namespace LinearMap
 
 variable {𝕜 E : Type*} [Ring 𝕜] [AddCommGroup E] [Module 𝕜 E] {D Z : Submodule 𝕜 E}
 
-/-- If `B` maps `D` into `D ⊔ Z` and maps `D ⊓ Z` into `D`, it agrees modulo `Z`
-on `D` with an endomorphism of `D` that agrees exactly on `D ⊓ Z`. The correction
-lifts the map from the quotient of `D` to the image of `Z` in `E ⧸ D`. -/
-theorem exists_sub_mem_of_mapsTo_sup [Module.Projective 𝕜 (D ⧸ Z.comap D.subtype)]
-    {B : Module.End 𝕜 E} (hb : ∀ x ∈ D, B x ∈ D ⊔ Z) (ht : ∀ x ∈ D ⊓ Z, B x ∈ D) :
-    ∃ F : Module.End 𝕜 D, (∀ x : D, B x - (F x).val ∈ Z) ∧
-      ∀ x : D, x.val ∈ Z → B x = (F x).val := by
-  let T := Z.comap D.subtype
-  let f := D.mkQ.comp Z.subtype
-  let g := T.mapQ D (B.comp D.subtype) (fun x hx ↦ ht x ⟨x.property, hx⟩)
-  have h (v) : g v ∈ f.range := by
+/-- Suppose that `M ⧸ T` is projective, `f` takes values in `D ⊔ Z`, and `f` maps `T`
+into `D`. Then a linear map into `D` agrees with `f` on `T` and modulo `Z` on all of `M`. -/
+theorem exists_sub_mem_of_mapsTo_sup {M : Type*} [AddCommGroup M] [Module 𝕜 M]
+    {T : Submodule 𝕜 M} [Module.Projective 𝕜 (M ⧸ T)] {f : M →ₗ[𝕜] E}
+    (hf : ∀ x, f x ∈ D ⊔ Z) (ht : ∀ x ∈ T, f x ∈ D) :
+    ∃ F : M →ₗ[𝕜] D, (∀ x, f x - (F x).val ∈ Z) ∧ ∀ x ∈ T, f x = (F x).val := by
+  let p := D.mkQ.comp Z.subtype
+  let g := T.mapQ D f (fun x hx ↦ ht x hx)
+  have h : g.range ≤ p.range := by
+    rintro _ ⟨v, rfl⟩
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective T v
-    obtain ⟨a, ha, z, hz, he⟩ := Submodule.mem_sup.mp (hb x x.property)
+    obtain ⟨a, ha, z, hz, he⟩ := Submodule.mem_sup.mp (hf x)
     refine ⟨⟨z, hz⟩, ?_⟩
-    change D.mkQ z = D.mkQ (B x)
-    rw [← he, map_add, Submodule.mkQ_apply D a, (Submodule.Quotient.mk_eq_zero D).mpr ha, zero_add]
-  obtain ⟨L, hL⟩ := Module.projective_lifting_property f.rangeRestrict (g.codRestrict _ h)
-    f.surjective_rangeRestrict
-  let M := B.comp D.subtype - Z.subtype.comp (L.comp T.mkQ)
-  have hm (x : D) : M x ∈ D := by
-    rw [← Submodule.Quotient.mk_eq_zero D]
-    change D.mkQ (B x - (L (T.mkQ x)).val) = 0
-    rw [map_sub, sub_eq_zero]
-    exact congrArg Subtype.val (LinearMap.congr_fun hL (T.mkQ x)).symm
-  refine ⟨M.codRestrict D hm, fun x ↦ ?_, fun x hx ↦ ?_⟩
-  · change B x - (B x - (L (T.mkQ x)).val) ∈ Z
-    rw [sub_sub_cancel]
+    simp only [p, g, comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply, Submodule.mapQ_apply]
+    rw [← he, Submodule.Quotient.mk_add, (Submodule.Quotient.mk_eq_zero D).mpr ha, zero_add]
+  obtain ⟨L, hL⟩ := TauCeti.exists_comp_eq_of_range_le h
+  let F := f - Z.subtype.comp (L.comp T.mkQ)
+  have hF (x : M) : F x = f x - (L (T.mkQ x)).val := by
+    simp only [F, LinearMap.sub_apply, comp_apply, Submodule.subtype_apply]
+  have hm (x : M) : F x ∈ D := by
+    rw [hF, ← Submodule.Quotient.mk_eq_zero D, Submodule.Quotient.mk_sub, sub_eq_zero]
+    simpa only [p, g, comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply,
+      Submodule.mapQ_apply] using (LinearMap.congr_fun hL (T.mkQ x)).symm
+  refine ⟨F.codRestrict D hm, fun x ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [codRestrict_apply, hF, sub_sub_cancel]
     exact (L _).property
-  · change B x = B x - (L (T.mkQ x)).val
-    rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero T).mpr (show x ∈ T from hx),
+  · rw [codRestrict_apply, hF, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero T).mpr hx,
       map_zero, Submodule.coe_zero, sub_zero]
 
 end LinearMap

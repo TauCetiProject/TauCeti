@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Projection
 import Mathlib.Algebra.Module.Projective
-import Mathlib.Basic.Finite.Sum
 
 /-!
 # The determinant of an endomorphism induced on a quotient
@@ -26,8 +25,8 @@ three terms: the determinant on `M` is the product of the determinants on `M'` a
 the form in which it is applied to sequences of modules with an action, where the submodule and
 the quotient are given as modules in their own right rather than as `range i` and `M ⧸ range i`.
 
-Two endomorphisms that coincide on an invariant submodule and on its
-quotient have equal determinants (`LinearMap.det_eq_of_eqOn_of_sub_mem`).
+If a submodule and its quotient are free, then two endomorphisms that preserve
+the submodule and agree on both terms have equal determinants.
 
 ## Main results
 
@@ -35,6 +34,8 @@ quotient have equal determinants (`LinearMap.det_eq_of_eqOn_of_sub_mem`).
   determinant of the compression to a complement of `p`.
 * `LinearMap.det_eq_det_mul_det_of_exact`: the determinant is multiplicative along a short exact
   sequence of free modules.
+* `LinearMap.det_eq_of_eqOn_of_sub_mem` compares determinants when the two maps
+  agree on a free invariant submodule and its free quotient.
 -/
 
 public section
@@ -98,8 +99,8 @@ theorem det_eq_det_mul_det_of_exact [Module.Finite R M] [Module.Free R M'] [Modu
 
 end Exact
 
-/-- Two endomorphisms that agree on an invariant submodule and induce the same
-map on its quotient have the same determinant. -/
+/-- Suppose that `T` and `M ⧸ T` are free. Two endomorphisms that preserve `T`,
+agree on `T` and induce the same map on `M ⧸ T` have the same determinant. -/
 theorem det_eq_of_eqOn_of_sub_mem {T : Submodule R M}
     [Module.Free R T] [Module.Free R (M ⧸ T)]
     {A B : Module.End R M} (ha : ∀ x ∈ T, A x ∈ T)
@@ -107,22 +108,17 @@ theorem det_eq_of_eqOn_of_sub_mem {T : Submodule R M}
     A.det = B.det := by
   by_cases h : Module.Finite R M
   case neg => rw [det_eq_one_of_not_module_finite h, det_eq_one_of_not_module_finite h]
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact Subsingleton.elim _ _
-  have : Module.Finite R T := by
-    let b := Module.Free.chooseBasis R T
-    let c := Module.Free.chooseBasis R (M ⧸ T)
-    have := Module.Finite.finite_basis (b.sumQuot c)
-    have : Finite (Module.Free.ChooseBasisIndex R T) :=
-      Finite.sum_left (Module.Free.ChooseBasisIndex R (M ⧸ T))
-    exact Module.Finite.of_basis b
-  have hb : ∀ x ∈ T, B x ∈ T := fun x hx ↦ (he hx) ▸ ha x hx
-  rw [det_eq_det_mul_det T A ha, det_eq_det_mul_det T B hb]
-  congr 2
-  · exact LinearMap.ext fun x ↦ Subtype.ext (he x.property)
-  · apply LinearMap.ext
-    intro x
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective T x
-    exact (Submodule.Quotient.eq T).mpr (hq y)
+  have hT : T.subtype ∘ₗ A.restrict ha = A ∘ₗ T.subtype :=
+    subtype_comp_restrict ha
+  have hQ : T.mapQ T A ha ∘ₗ T.mkQ = T.mkQ ∘ₗ A :=
+    T.mapQ_mkQ T A
+  refine (det_eq_det_mul_det_of_exact T.injective_subtype (exact_subtype_mkQ T)
+    T.mkQ_surjective hT.symm hQ.symm).trans ?_
+  symm
+  apply det_eq_det_mul_det_of_exact T.injective_subtype (exact_subtype_mkQ T) T.mkQ_surjective
+  · rw [hT]
+    exact LinearMap.ext fun x ↦ (he x.property).symm
+  · rw [hQ]
+    exact LinearMap.ext fun x ↦ ((Submodule.Quotient.eq T).mpr (hq x)).symm
 
 end LinearMap

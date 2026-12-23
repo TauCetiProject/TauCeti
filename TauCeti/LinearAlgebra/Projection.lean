@@ -9,7 +9,6 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
@@ -72,15 +71,14 @@ remains injective.
   `LinearMap.linearProjOfIsCompl` onto the domain of `i` is the projection onto the range of `i`.
 * `TauCeti.injective_sub_smul`: `x ↦ f x - a x • d` is injective when no secant of `f` is a
   multiple of `d`.
+* `Submodule.exists_retraction_preserving` gives a retraction onto one submodule
+  that preserves a second submodule when all submodules have complements.
 
 ## Implementation notes
 
 The decomposition is spelled as `iSupIndep Q` together with `⨆ i, Q i = ⊤` rather than as
 `DirectSum.IsInternal`, which carries a `DecidableEq` hypothesis on the index type that nothing
 here needs; `DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top` converts between the two.
-
-Over a division ring, `Submodule.exists_retraction_preserving` gives a projection
-onto one subspace that preserves a second subspace.
 -/
 
 public section
@@ -370,12 +368,12 @@ theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : 
 
 end LinearMap
 
-/-- A subspace `D` has a linear retraction that preserves a given subspace `Z`.
-Choose the kernel to contain a complement of `D ⊓ Z` in `Z`. -/
-theorem Submodule.exists_retraction_preserving {K E : Type*} [DivisionRing K]
-    [AddCommGroup E] [Module K E] (D Z : Submodule K E) :
-    ∃ π : E →ₗ[K] D, π.comp D.subtype = LinearMap.id ∧ ∀ x ∈ Z, (π x).val ∈ Z := by
-  obtain ⟨Q, hQ⟩ := (D ⊓ Z).exists_isCompl
+/-- If every submodule has a complement, there is a linear map from `E` to `D`
+that fixes each element of `D` and maps `Z` into `Z`. -/
+theorem Submodule.exists_retraction_preserving {R E : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [ComplementedLattice (Submodule R E)] (D Z : Submodule R E) :
+    ∃ π : E →ₗ[R] D, π.comp D.subtype = LinearMap.id ∧ ∀ x ∈ Z, (π x).val ∈ Z := by
+  obtain ⟨Q, hQ⟩ := exists_isCompl (D ⊓ Z)
   have hd : Disjoint (Z ⊓ Q) D := by
     apply Submodule.disjoint_def.mpr
     exact fun x hx hx' ↦ Submodule.disjoint_def.mp hQ.disjoint x ⟨hx', hx.1⟩ hx.2
