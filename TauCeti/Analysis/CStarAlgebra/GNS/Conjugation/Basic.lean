@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
-public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure
+public import TauCeti.Analysis.InnerProductSpace.Isometry
 public import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
