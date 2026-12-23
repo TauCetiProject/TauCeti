@@ -303,6 +303,17 @@ theorem basis_mul_basis (g h : G) :
 theorem repr_inc (d : D) : (basis c).repr (inc c d) = Finsupp.single 1 d := by
   rw [inc_apply, map_smul, Module.Basis.repr_self, Finsupp.smul_single_one]
 
+/-- The coefficients of the identity. -/
+@[simp]
+theorem repr_one : (basis c).repr 1 = Finsupp.single 1 1 := by
+  rw [← basis_one, Module.Basis.repr_self]
+
+/-- The coefficients of a scalar of the base semiring. -/
+@[simp]
+theorem repr_algebraMap (r : k) :
+    (basis c).repr (algebraMap k (Algebra c) r) = Finsupp.single 1 (algebraMap k D r) := by
+  rw [← (inc c).commutes, repr_inc]
+
 /-- Right multiplication by `d[1]` multiplies the coefficient at `g` by `σ_g d`. -/
 @[simp]
 theorem repr_mul_inc (a : Algebra c) (d : D) (g : G) :
