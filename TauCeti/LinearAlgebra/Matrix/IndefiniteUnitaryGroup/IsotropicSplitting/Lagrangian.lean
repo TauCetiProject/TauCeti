@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplit
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Orthogonal
 public import TauCeti.LinearAlgebra.Matrix.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective

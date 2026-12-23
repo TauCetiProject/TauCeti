@@ -112,19 +112,16 @@ variable {R : Type*} [CommRing R] [StarRing R] {n : Type*} [Fintype n] [Decidabl
 theorem IsLagrangian.smul (hL : A.IsLagrangian L) (g : unitaryGroupOf A) :
     A.IsLagrangian (g • L) := by
   have hg := mem_unitaryGroupOf_iff_forall_dotProduct.1 g.property
-  have mem (y : n → R) : y ∈ g • L ↔ g⁻¹ • y ∈ L := Submodule.mem_pointwise_smul_iff_inv_smul_mem
   have pair (x y : n → R) : star (g • x) ⬝ᵥ A *ᵥ y = star x ⬝ᵥ A *ᵥ (g⁻¹ • y) := by
     conv_lhs => rw [← smul_inv_smul g y]
     simpa only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec] using hg x (g⁻¹ • y)
   refine isLagrangian_iff.2 fun y ↦ ?_
-  rw [mem, hL.mem_iff]
-  constructor
-  · intro h x' hx'
-    rw [← smul_inv_smul g x', pair]
-    exact h _ ((mem x').1 hx')
-  · intro h x hx
-    rw [← pair]
-    exact h _ ((mem _).2 (by simpa using hx))
+  rw [show y ∈ g • L ↔ g⁻¹ • y ∈ L from Submodule.mem_pointwise_smul_iff_inv_smul_mem,
+    hL.mem_iff]
+  change _ ↔ ∀ x ∈ ((g • L : Submodule R (n → R)) : Set (n → R)), _
+  rw [show ((g • L : Submodule R (n → R)) : Set (n → R)) = g • (L : Set (n → R)) from
+    Submodule.coe_pointwise_smul g L, Set.forall_mem_smul_set]
+  simp only [pair, SetLike.mem_coe]
 
 end UnitaryGroup
 
