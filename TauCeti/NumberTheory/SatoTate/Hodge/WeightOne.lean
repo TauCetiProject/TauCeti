@@ -8,12 +8,14 @@ module
 public import TauCeti.NumberTheory.SatoTate.Hodge.Condition
 
 import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
+import TauCeti.NumberTheory.SatoTate.Torus
 
 /-!
 # The Hodge circle of weight one
 
 For an abelian variety of dimension `g`, the Hodge numbers are `HodgeNumbers.weightOne g`, and a
-Hodge circle `θ : U(1) → U(2g)` has eigenvalues `u` and `u⁻¹`, each with multiplicity `g`. The
+Hodge circle `θ : U(1) → U(2g)` has characteristic polynomial `(X - u⁻¹) ^ g (X - u) ^ g` at `u`:
+its eigenvalues are `u` and `u⁻¹`, each counted `g` times, so `2g` times when `u = u⁻¹`. The
 standard such circle is `weightOneCircle g : u ↦ diag(u I_g, ū I_g)`, which lies in the unitary
 symplectic group `USp(2g)` of Fité–Kedlaya–Rotger–Sutherland, and every Hodge circle for these
 Hodge numbers, in any closed subgroup of `U(2g)`, is conjugate to it by a single unitary matrix
@@ -45,13 +47,16 @@ namespace TauCeti.SatoTate
 
 variable {g : ℕ}
 
-/-- The diagonal matrix `diag(u I_g, u⁻¹ I_g)` lies in `USp(2g)`. -/
+/-- The diagonal matrix `diag(u I_g, u⁻¹ I_g)` lies in `USp(2g)`: it is the element
+`TauCeti.SatoTate.uSpTorusHom g (fun _ ↦ u)` of the diagonal torus of `USp(g + g)`. -/
 private theorem unitaryTorusHom_weightOne_mem_USp (u : Circle) :
     unitaryTorusHom (Fin (2 * g)) (fun i ↦ if (i : ℕ) < g then u else u⁻¹) ∈ USp (2 * g) := by
-  rw [mem_USp_iff, coe_unitaryTorusHom, diagonal_transpose]
-  ext i j
-  rw [mul_diagonal, diagonal_mul, symplecticForm_apply, show 2 * g / 2 = g by omega]
-  split_ifs <;> first | omega | simp
+  rw [two_mul]
+  convert uSpTorusHom_mem_USp (g := g) fun _ ↦ u using 1
+  rw [uSpTorusHom_apply]
+  congr 1
+  funext i
+  refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
 
 variable (g) in
 /-- **The standard Hodge circle of weight one**, `u ↦ diag(u I_g, ū I_g)`, a continuous

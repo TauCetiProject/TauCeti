@@ -17,6 +17,7 @@ import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -248,25 +249,26 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 permutation matrix of `σ` conjugates `diag (z ∘ σ)` to `diag z`. -/
 theorem isConj_unitaryTorusHom_comp_perm (z : n → Circle) (σ : Equiv.Perm n) :
     IsConj (unitaryTorusHom n (z ∘ σ)) (unitaryTorusHom n z) := by
-  refine isConj_iff.2 ⟨permutationUnitary σ, Subtype.ext ?_⟩
-  rw [← Unitary.star_eq_inv]
-  simp only [Submonoid.coe_mul, Unitary.coe_star, coe_permutationUnitary, coe_unitaryTorusHom,
-    star_eq_conjTranspose, conjTranspose_permMatrix]
-  rw [Equiv.Perm.permMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
-    PEquiv.mul_toMatrix_toPEquiv]
-  ext i j
-  simp [diagonal_apply]
+  refine isConj_iff.2 ⟨permutationUnitary σ, mul_inv_eq_iff_eq_mul.2 (Subtype.ext ?_)⟩
+  simp only [Submonoid.coe_mul, coe_permutationUnitary, coe_unitaryTorusHom]
+  rw [diagonal_mul_permMatrix, Equiv.Perm.inv_def, Equiv.symm_symm]
+  rfl
 
 /-- **Conjugacy in `U(n)` is detected by the characteristic polynomial.** Two unitary matrices are
 conjugate by a unitary matrix exactly when they have the same characteristic polynomial: both are
 conjugate to the diagonal matrices of their eigenvalues, and diagonal matrices with the same
-eigenvalues differ by a permutation of the diagonal entries. -/
+eigenvalues differ by a permutation of the diagonal entries.
+
+This is the `U(n)` analogue of `TauCeti.SatoTate.isConj_USp_iff_charpolyRev_eq` for `USp(2g)`,
+and follows the same argument: diagonalise both elements, compare the roots of the
+characteristic polynomials of the diagonal forms, and match the diagonal entries by a
+permutation. -/
 theorem isConj_iff_charpoly_eq {x y : unitaryGroup n ℂ} :
     IsConj x y ↔ (x : Matrix n n ℂ).charpoly = (y : Matrix n n ℂ).charpoly := by
   have hconj {a b : unitaryGroup n ℂ} (h : IsConj a b) :
       (a : Matrix n n ℂ).charpoly = (b : Matrix n n ℂ).charpoly := by
     obtain ⟨c, rfl⟩ := isConj_iff.1 h
-    conv_rhs => rw [Submonoid.coe_mul, charpoly_mul_comm, ← Submonoid.coe_mul, inv_mul_cancel_left]
+    exact (charpoly_mul_mul_inv c a).symm
   refine ⟨hconj, fun h ↦ ?_⟩
   obtain ⟨z, hz⟩ := exists_isConj_unitaryTorusHom x
   obtain ⟨w, hw⟩ := exists_isConj_unitaryTorusHom y
