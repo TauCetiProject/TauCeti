@@ -5,10 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Topology.Instances.Real.Lemmas
-public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
 
 /-!
 # Garment-consistent division of a bankrupt estate
@@ -103,11 +99,13 @@ claim, exactly one division of `E` is pairwise consistent with the contested-gar
 theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤ E)
     (hED : E ≤ ∑ i, d i) :
     ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
-  have hhalf : ∑ i, d i / 2 = (∑ i, d i) / 2 := by rw [eq_comm, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hhalf : (∑ i, d i) / 2 = ∑ i, d i / 2 := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
   obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq (c := min E ((∑ i, d i) - E))
     (le_min hE (sub_nonneg.2 hED))
     (by
-      rw [hhalf, le_div_iff₀ two_pos]
+      rw [← hhalf, le_div_iff₀ two_pos]
       linarith [min_le_left E ((∑ i, d i) - E), min_le_right E ((∑ i, d i) - E)])
   set x : ι → ℝ :=
     fun i ↦ if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l with hxdef
