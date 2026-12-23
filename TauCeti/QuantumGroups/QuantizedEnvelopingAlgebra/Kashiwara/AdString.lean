@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
 
 /-!
 # Kashiwara's generators and the raising and lowering strings

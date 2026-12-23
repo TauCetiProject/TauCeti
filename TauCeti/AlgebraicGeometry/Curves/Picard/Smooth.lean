@@ -10,6 +10,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.FormallySmooth
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.AtPoint
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
+import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.ComponentBaseChange
 
 /-!
 # Infinitesimal lifting for the Picard scheme of a curve
@@ -21,6 +25,8 @@ identify the relative Picard sheaf with the quotient of the actual line-bundle c
 This gives formal smoothness of every representative and smoothness when locally of
 finite presentation. Lifting preserves the pointwise degree because the thickening is
 surjective on points, so each separately represented degree component is formally smooth.
+For a geometrically connected curve without a rational point, the degree-zero component is still
+smooth, since smoothness descends from a finite separable extension over which the curve has one.
 
 ## Main declarations
 
@@ -31,6 +37,9 @@ surjective on points, so each separately represented degree component is formall
 * `smooth_picardScheme_of_curve`: smoothness of a locally finitely presented Picard scheme.
 * `smooth_picardComponent_of_curve`: smoothness of a locally finitely presented degree
   component, including degree zero, independently of the rest of the Picard scheme.
+* `smooth_picardComponent_zero_of_geometricallyConnected`: smoothness of a locally finite type
+  degree-zero component of a smooth proper geometrically connected curve, with no rational
+  point assumed; the curve has one over a finite separable extension, and smoothness descends.
 -/
 
 public section
@@ -189,6 +198,48 @@ theorem smooth_picardComponent_of_smooth_curve (hs : s ≫ f = 𝟙 _) (d : ℤ)
   have : LocallyOfFinitePresentation (picardComponent (C ↘ Spec (.of k)) d).hom :=
     ‹LocallyOfFinitePresentation (picardComponent f d).hom›
   exact smooth_picardComponent_of_curve C hs d
+
+omit [ConnectedSpace C] in
+/-- **`Pic⁰` of a smooth proper geometrically connected curve over a field is smooth.** If the
+degree-zero Picard component of a smooth proper geometrically connected curve `f : C ⟶ Spec k` is
+represented by a scheme locally of finite type over `k`, that scheme is smooth over `k`. Unlike
+`smooth_picardComponent_of_smooth_curve`, no rational point of the curve is assumed. -/
+theorem smooth_picardComponent_zero_of_geometricallyConnected [GeometricallyConnected f]
+    [HasPicardComponent f 0] [LocallyOfFiniteType (picardComponent f 0).hom] :
+    Smooth (picardComponent f 0).hom := by
+  let : C.Over (Spec (.of k)) := ⟨f⟩
+  have : IsProper (C ↘ Spec (.of k)) := ‹IsProper f›
+  have : SmoothOfRelativeDimension 1 (C ↘ Spec (.of k)) := ‹SmoothOfRelativeDimension 1 f›
+  have : GeometricallyConnected (C ↘ Spec (.of k)) := ‹GeometricallyConnected f›
+  have := GeometricallyIntegral.isIntegral_of_subsingleton (C ↘ Spec (.of k))
+  -- The curve acquires a rational point over a finite separable extension `K / k`. Over `K` the
+  -- base change of `Pic⁰` is `Pic⁰` of the pointed curve `C_K`, hence smooth, and smoothness
+  -- descends along `Spec K ⟶ Spec k`.
+  obtain ⟨K, _, _, _, -, σ, hσ⟩ := C.exists_finiteDimensional_and_isSeparable_and_section (k := k)
+  let g : Spec (.of K) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k K))
+  -- `C ↘ Spec k` is `f` by the choice of `C.Over (Spec k)` above.
+  let σ' : Spec (.of K) ⟶ pullback f g := σ
+  have hs : (σ' ≫ (pullbackSymmetry f g).hom) ≫ pullback.fst g f = 𝟙 _ := by
+    rw [Category.assoc, pullbackSymmetry_hom_comp_fst]
+    exact hσ
+  have : ConnectedSpace ↥(pullback g f) :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (f := pullback.fst g f)
+  -- The degree-zero component of the base change is the base change of `Pic⁰`.
+  let e := picardComponentZeroBaseChangeIso f g
+  have : LocallyOfFinitePresentation (picardComponent (pullback.fst g f) 0).hom := by
+    rw [← Over.w e.hom]
+    simp only [Over.pullback_obj_hom]
+    infer_instance
+  have := smooth_picardComponent_of_smooth_curve (pullback.fst g f) hs 0
+  have hsmooth : Smooth (pullback.snd (picardComponent f 0).hom g) := by
+    have h := Over.w e.inv
+    simp only [Over.pullback_obj_hom] at h
+    rw [← h]
+    infer_instance
+  -- Smoothness descends along the faithfully flat quasi-compact `Spec K ⟶ Spec k`.
+  exact MorphismProperty.of_pullback_snd_of_descendsAlong
+    (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
+    hsmooth
 
 end
 

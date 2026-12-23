@@ -31,6 +31,8 @@ polynomials of words and the traces of the elements of a character variety of `S
   `A ^ (n + 1) + A ^ (n - 1) = tr A • A ^ n`.
 * `Matrix.SpecialLinearGroup.coe_zpow_eq_chebyshevS_fin_two`:
   `A ^ n = S_{n - 1}(tr A) • A - S_{n - 2}(tr A) • 1`.
+* `Matrix.SpecialLinearGroup.coe_zpow_mul_sub_mul_eq_smul_fin_two`: if `w A - B w = q • (A - B)`
+  for `w ∈ SL(2, R)`, then `w ^ n A - B w ^ n = (S_{n - 1}(tr w) q - S_{n - 2}(tr w)) • (A - B)`.
 * `Matrix.SpecialLinearGroup.trace_zpow_eq_chebyshevC_fin_two`: `tr (A ^ n) = C_n(tr A)`.
 * `Matrix.SpecialLinearGroup.trace_zpow_eq_two_mul_chebyshevT_fin_two`: when `2` is invertible,
   `tr (A ^ n) = 2 T_n(tr A / 2)`.
@@ -101,6 +103,21 @@ theorem coe_zpow_eq_chebyshevS_fin_two (A : SL(2, R)) (n : ℤ) :
     simp only [eval_sub, eval_mul, eval_X] at e e'
     linear_combination (norm := module) h - h₁ + (A : Matrix (Fin 2) (Fin 2) R).trace • h₀ -
       e • (A : Matrix (Fin 2) (Fin 2) R) + e' • (1 : Matrix (Fin 2) (Fin 2) R)
+
+/-- If `w ∈ SL(2, R)` satisfies `w A - B w = q • (A - B)`, then for every `n : ℤ`,
+`w ^ n A - B w ^ n = (S_{n - 1}(tr w) q - S_{n - 2}(tr w)) • (A - B)`, with Mathlib's rescaled
+Chebyshev polynomials of the second kind `Polynomial.Chebyshev.S`. -/
+theorem coe_zpow_mul_sub_mul_eq_smul_fin_two (w : SL(2, R)) {A B : Matrix (Fin 2) (Fin 2) R}
+    {q : R} (h : (w : Matrix (Fin 2) (Fin 2) R) * A - B * w = q • (A - B)) (n : ℤ) :
+    ((w ^ n : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) * A -
+        B * ((w ^ n : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
+      ((Chebyshev.S R (n - 1)).eval (w : Matrix (Fin 2) (Fin 2) R).trace * q -
+          (Chebyshev.S R (n - 2)).eval (w : Matrix (Fin 2) (Fin 2) R).trace) • (A - B) := by
+  rw [coe_zpow_eq_chebyshevS_fin_two]
+  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+    Matrix.mul_one]
+  linear_combination (norm := module)
+    (Chebyshev.S R (n - 1)).eval (w : Matrix (Fin 2) (Fin 2) R).trace • h
 
 /-- The trace of the `n`-th power of `A ∈ SL(2, R)` is `C_n(tr A)`, for every `n : ℤ`, with
 Mathlib's rescaled Chebyshev polynomials of the first kind `Polynomial.Chebyshev.C`. -/
