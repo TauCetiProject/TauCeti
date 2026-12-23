@@ -88,7 +88,7 @@ theorem isEquivalence_terminal_lift_app_regular (T : C) :
         rw [comp_vadd_eq_fst_vadd_snd, lift_fst, lift_snd, hvadd, neg_add_cancel_right]
       · rw [comp_vadd_eq_fst_vadd_snd, hs, hvadd] at ht
         subst ht
-        rw [add_neg_cancel_right, ← hs, ← comp_lift, lift_fst_snd, Category.comp_id])
+        rw [add_neg_cancel_right, ← hs, lift_comp_fst_snd])
     T ⟨(0 : T ⟶ E)⟩
 
 variable {X} in

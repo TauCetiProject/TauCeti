@@ -62,7 +62,7 @@ component. -/
 its second component. -/]
 theorem comp_smul_eq_fst_smul_snd {T : C} (r : T ⟶ G ⊗ X) :
     r ≫ γ[G, X] = (r ≫ fst G X) • (r ≫ snd G X) := by
-  rw [Hom.smul_def, ← comp_lift, lift_fst_snd, Category.comp_id]
+  rw [Hom.smul_def, lift_comp_fst_snd]
 
 /-- The orbit morphism of a global point, sending `g` to `g • x`. -/
 def orbitMap (x : 𝟙_ C ⟶ X) : G ⟶ X :=

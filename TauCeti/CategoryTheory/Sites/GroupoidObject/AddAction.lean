@@ -159,7 +159,7 @@ def monoidAction
   one_smulX U := fun (x : unop U ⟶ X) ↦ one_smul (unop U ⟶ R) x
   one_smulR U := fun (r : unop U ⟶ E ⊗ X) ↦
     show lift ((1 : unop U ⟶ R) • (r ≫ fst E X)) ((1 : unop U ⟶ R) • (r ≫ snd E X)) = r by
-    rw [one_smul, one_smul, ← comp_lift, lift_fst_snd, Category.comp_id]
+    rw [one_smul, one_smul, lift_comp_fst_snd]
   mul_smulX U := fun (a b : unop U ⟶ R) (x : unop U ⟶ X) ↦ mul_smul a b x
   mul_smulR U := fun (a b : unop U ⟶ R) (r : unop U ⟶ E ⊗ X) ↦
     show lift ((a * b) • (r ≫ fst E X)) ((a * b) • (r ≫ snd E X)) =
