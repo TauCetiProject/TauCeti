@@ -425,6 +425,11 @@ theorem realScale_sq (w : InfinitePlace E) : W.realScale w ^ 2 = (2 * π * w W.j
   rw [realScale_eq, ← Real.rpow_natCast, ← Real.rpow_mul h.le]
   norm_num [Real.rpow_neg_one]
 
+/-- The inverse real scale is `√(2π |j|_w)`. -/
+theorem inv_realScale (w : InfinitePlace E) : (W.realScale w)⁻¹ = √(2 * π * w W.j) := by
+  rw [realScale_eq, Real.rpow_neg (by positivity), inv_inv, Real.sqrt_eq_rpow]
+  norm_num
+
 /-- `|j|_w κ_w² = (2π)⁻¹`: the real scales normalise the infinite datum. -/
 theorem apply_j_mul_realScale_sq (w : InfinitePlace E) :
     w W.j * W.realScale w ^ 2 = (2 * π)⁻¹ := by

@@ -37,6 +37,8 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 ## Main declarations
 
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
+* `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le`: the same conclusion when the
+  functions themselves are eventually dominated by a fixed `ℝ≥0∞`-valued `MemLp` function.
 * `TauCeti.tendsto_eLpNorm_smul_sub_of_ae_tendsto_one`: uniformly bounded scalar multipliers
   `c n` tending to `1` almost everywhere give `c n • f → f` in `Lᵖ` for `f ∈ Lᵖ`.
 * `TauCeti.ae_norm_le_of_ae_tendsto`: an almost everywhere bound passes to almost everywhere
@@ -117,6 +119,30 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace �
         simpa [hr] using (hx.sub (tendsto_const_nhds (x := g x))).eNorm.ennrpow_const q.toReal)
   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using
     hlint.ennrpow_const (1 / q.toReal)
+
+/-- For a finite exponent, almost everywhere convergence of functions eventually dominated
+almost everywhere by a fixed `ℝ≥0∞`-valued `MemLp` function implies convergence in the `Lᵖ`
+seminorm. Both measurability and domination are required only eventually along a countably
+generated filter. -/
+theorem tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le {α ι F : Type*} [MeasurableSpace α]
+    {m : Measure α} [SeminormedAddGroup F] [IsTopologicalAddGroup F]
+    {l : Filter ι} [l.IsCountablyGenerated] {q : ℝ≥0∞} (hq : q ≠ ∞)
+    {f : ι → α → F} {g : α → F}
+    (hf : ∀ᶠ n in l, AEStronglyMeasurable (f n) m)
+    {M : α → ℝ≥0∞} (hM : MemLp M q m)
+    (hle : ∀ᶠ n in l, ∀ᵐ x ∂m, ‖f n x‖ₑ ≤ M x)
+    (hlim : ∀ᵐ x ∂m, Tendsto (fun n ↦ f n x) l (𝓝 (g x))) :
+    Tendsto (fun n ↦ eLpNorm (f n - g) q m) l (𝓝 0) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  obtain ⟨u, hu, hum⟩ := exists_seq_forall_of_frequently hle.frequently
+  have hg : ∀ᵐ x ∂m, ‖g x‖ₑ ≤ M x := by
+    filter_upwards [hlim, ae_all_iff.2 hum] with x hx hux
+    exact le_of_tendsto (hx.comp hu).eNorm (.of_forall hux)
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq hf hM (C := 2) (hle.mono fun n hn ↦ ?_) hlim
+  filter_upwards [hn, hg] with x hx hxg
+  rw [eNorm_eq_self, ENNReal.coe_ofNat, two_mul]
+  exact eNorm_sub_le.trans (add_le_add hx hxg)
 
 /-- **Multipliers tending to one.** For a finite exponent `q` and `f ∈ Lᵖ`, if the scalar
 functions `c n` are eventually almost everywhere strongly measurable and almost everywhere bounded
