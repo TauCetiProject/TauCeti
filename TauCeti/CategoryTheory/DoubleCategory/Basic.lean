@@ -106,9 +106,8 @@ quiver of an explicitly supplied category structure `C`. -/
 theorem _root_.CategoryTheory.Category.edgeCast_edgeCast {O : Type u} (C : Category.{h} O)
     {a b a' b' a'' b'' : O} (ha : a = a') (hb : b = b') (ha' : a' = a'') (hb' : b' = b'')
     (f : Edge C a b) :
-    C.edgeCast ha' hb' (C.edgeCast ha hb f) = C.edgeCast (ha.trans ha') (hb.trans hb') f := by
-  subst ha hb ha' hb'
-  rfl
+    C.edgeCast ha' hb' (C.edgeCast ha hb f) = C.edgeCast (ha.trans ha') (hb.trans hb') f :=
+  @Quiver.Hom.cast_cast O C.toCategoryStruct.toQuiver a b a' b' a'' b'' f ha hb ha' hb'
 
 /-- Changing both endpoints of an identity morphism along one equality gives the identity
 morphism. -/
@@ -310,19 +309,6 @@ theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_cast
         (congrArg (H.edgeCast hc hd) hq) (congrArg (V.edgeCast ha hc) hl)
         (congrArg (V.edgeCast hb hd) hr) := by
   subst hp hq hl hr
-  rfl
-
-/-- Transporting a cell along equalities of corner objects and then along their inverses returns
-the cell, up to transport of its boundary edges. -/
-theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_castObj_symm
-    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
-    (α : D.Cell p q l r) :
-    (α.castObj ha hb hc hd).castObj ha.symm hb.symm hc.symm hd.symm =
-      α.cast (H.edgeCast_edgeCast ha hb ha.symm hb.symm p).symm
-        (H.edgeCast_edgeCast hc hd hc.symm hd.symm q).symm
-        (V.edgeCast_edgeCast ha hc ha.symm hc.symm l).symm
-        (V.edgeCast_edgeCast hb hd hb.symm hd.symm r).symm := by
-  subst ha hb hc hd
   rfl
 
 end CastObj
