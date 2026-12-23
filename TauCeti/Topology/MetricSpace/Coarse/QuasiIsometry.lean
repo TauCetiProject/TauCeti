@@ -405,7 +405,7 @@ theorem QuasiIsometryWith.isCoarseEquivalence {f : X → Y} (hf : QuasiIsometryW
 /-- A map out of an empty space is a `(1, 0)`-quasi-isometric embedding. -/
 theorem quasiIsometricEmbeddingWith_of_isEmpty [IsEmpty X] (f : X → Y) :
     QuasiIsometricEmbeddingWith 1 0 f :=
-  Isometry.quasiIsometricEmbeddingWith fun x ↦ isEmptyElim x
+  isometry_subsingleton.quasiIsometricEmbeddingWith
 
 /-- A map from an empty space to a nonempty space is not a quasi-isometry, since there is no
 map back. -/
