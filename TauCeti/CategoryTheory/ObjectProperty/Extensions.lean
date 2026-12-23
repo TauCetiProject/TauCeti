@@ -74,6 +74,15 @@ instance {C : Type*} [Category* C] [HasZeroMorphisms C] {P Q : ObjectProperty C}
   prop_X₂_of_shortExact hS h₁ h₃ :=
     ⟨P.prop_X₂_of_shortExact hS h₁.1 h₃.1, Q.prop_X₂_of_shortExact hS h₁.2 h₃.2⟩
 
+/-- The intersection of two properties closed under limits of shape `J` is closed under limits of
+shape `J`. -/
+instance {C : Type*} [Category* C] {P Q : ObjectProperty C} {J : Type*} [Category* J]
+    [P.IsClosedUnderLimitsOfShape J] [Q.IsClosedUnderLimitsOfShape J] :
+    (P ⊓ Q).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le := le_inf
+    ((limitsOfShape_monotone J inf_le_left).trans (limitsOfShape_le P J))
+    ((limitsOfShape_monotone J inf_le_right).trans (limitsOfShape_le Q J))
+
 /-- A property closed under extensions is closed under binary products when the category has a
 zero object and binary biproducts. Any binary product occurs as the middle term of a short exact
 sequence whose outer terms are its factors. -/

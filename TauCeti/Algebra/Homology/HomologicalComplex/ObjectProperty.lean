@@ -15,6 +15,8 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
+import TauCeti.Algebra.Homology.ShortComplex.Splitting
 
 /-!
 # Complexes with terms, or with homology, in a class of objects
@@ -24,8 +26,9 @@ all the terms satisfy `P` (`HomologicalComplex.termsIn P`), or all the homology 
 (`HomologicalComplex.homologyIn P`). This file proves the closure properties which these inherit
 from `P`. The second is the analogue for complexes of `DerivedCategory.homologyIn`.
 
-* If `P` is closed under finite direct sums, complexes with terms in `P` are closed under shifts,
-  mapping cones and degreewise split extensions. If `P` is closed under extensions, so are they.
+* If `P` is closed under finite direct sums, complexes with terms in `P` are closed under direct
+  sums, shifts, mapping cones and degreewise split extensions. If `P` is closed under extensions, so
+  are they.
 * If `P` is closed under kernels, cokernels and extensions, for instance if `P` is a Serre class,
   complexes with homology in `P` are closed under shifts, mapping cones and arbitrary extensions.
   They are always closed under quasi-isomorphisms.
@@ -76,16 +79,6 @@ instance (P Q : ObjectProperty (CochainComplex C ℤ)) [IsStableUnderMappingCone
 
 instance : IsStableUnderMappingCone (bounded C) where
   prop_mappingCone f := bounded_mappingCone f
-
-/-- Bounded complexes in an abelian category are closed under extensions. -/
-instance {A : Type u} [Category.{v} A] [Abelian A] : (bounded A).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
-    obtain ⟨s₁, hs₁⟩ := (bounded_iff_exists_finset_isZero_X A _).mp h₁
-    obtain ⟨s₃, hs₃⟩ := (bounded_iff_exists_finset_isZero_X A _).mp h₃
-    refine (bounded_iff_exists_finset_isZero_X A _).mpr ⟨s₁ ∪ s₃, fun n hn ↦ ?_⟩
-    rw [Finset.notMem_union] at hn
-    exact ((HomologicalComplex.shortExact_iff_degreewise_shortExact S).mp hS n).exact
-      |>.isZero_of_both_isZero (hs₁ n hn.1) (hs₃ n hn.2)
 
 end CochainComplex
 
@@ -165,14 +158,14 @@ variable [Preadditive C] {P : ObjectProperty C}
 split extensions. The splittings need not be compatible with the differentials. -/
 theorem termsIn_X₂_of_splitting [P.IsClosedUnderBinaryProducts]
     {S : ShortComplex (HomologicalComplex C c)} (σ : ∀ i, (S.map (eval C c i)).Splitting)
-    (h₁ : termsIn P c S.X₁) (h₃ : termsIn P c S.X₃) : termsIn P c S.X₂ := fun i ↦
-  -- the splitting exhibits `S.X₂` in degree `i` as a product of the outer terms
-  P.prop_of_isLimit_binaryFan (B := BinaryFan.mk (σ i).r (S.map (eval C c i)).g)
-    (BinaryFan.IsLimit.mk _ (fun f g ↦ f ≫ (S.map (eval C c i)).f + g ≫ (σ i).s)
-      (by simp [-ShortComplex.map_f]) (by simp [-ShortComplex.map_f, -ShortComplex.map_g])
-      fun f g m hf hg ↦ by
-        rw [← hf, ← hg, Category.assoc, Category.assoc, ← Preadditive.comp_add]
-        exact ((congrArg (m ≫ ·) (σ i).id).trans (Category.comp_id m)).symm) (h₁ i) (h₃ i)
+    (h₁ : termsIn P c S.X₁) (h₃ : termsIn P c S.X₃) : termsIn P c S.X₂ :=
+  fun i ↦ P.prop_of_isLimit_binaryFan (σ i).isLimitBinaryFan (h₁ i) (h₃ i)
+
+/-- Complexes with terms in a class closed under binary products are closed under binary
+products. -/
+instance [P.IsClosedUnderBinaryProducts] : (termsIn P c).IsClosedUnderBinaryProducts where
+  limitsOfShape_le _ := fun ⟨h⟩ i ↦
+    (P.inverseImage (eval C c i)).prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j i
 
 instance : (termsIn P (.up ℤ)).IsStableUnderShift ℤ where
   isStableUnderShiftBy n := ⟨fun K hK i ↦ by
@@ -244,6 +237,12 @@ instance [P.ContainsZero] [P.IsClosedUnderIsomorphisms] : (homologyIn P c).Conta
   exists_zero := ⟨_, Limits.isZero_zero _, fun i ↦
     P.prop_of_isZero ((homologyFunctor C c i).map_isZero (Limits.isZero_zero _))⟩
 
+/-- Complexes with homology in a class closed under binary products are closed under binary
+products. -/
+instance [P.IsClosedUnderBinaryProducts] : (homologyIn P c).IsClosedUnderBinaryProducts where
+  limitsOfShape_le _ := fun ⟨h⟩ i ↦
+    (P.inverseImage (homologyFunctor C c i)).prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j i
+
 /-- Complexes with homology in a weak Serre subcategory, for instance in a Serre class, are closed
 under extensions. -/
 instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExtensions] :
@@ -284,8 +283,7 @@ under mapping cones. -/
 instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExtensions] :
     CochainComplex.IsStableUnderMappingCone (homologyIn P (.up ℤ)) where
   prop_mappingCone f hK hL := (homologyIn P _).prop_X₂_of_shortExact
-    (shortExact_of_degreewise_shortExact _ fun n ↦
-      (CochainComplex.mappingCone.triangleRotateShortComplexSplitting f n).shortExact) hL
+    (CochainComplex.mappingCone.shortExact_triangleRotateShortComplex f) hL
     ((homologyIn P _).le_shift 1 _ hK)
 
 variable {P}

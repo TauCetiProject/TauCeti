@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 public import TauCeti.AlgebraicGeometry.Modules.StrictlyPerfect.Basic
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 
 /-!
 # Strict complexes with formal support
@@ -29,8 +27,8 @@ Complexes are graded cohomologically, by `ℤ`, so a chain complex `E` has `E_i`
 
 ## Main results
 
-* `strictComplexes_X₂_of_splitting`, `strictComplexes_biprod`, and the instances for shifts and
-  mapping cones: the closure properties.
+* `strictComplexes_X₂_of_splitting`, and the instances for direct sums, shifts and mapping cones:
+  the closure properties.
 * `strictComplexes_anti`, `strictComplexes_pow`, `strictComplexes_bot_iff`,
   `strictComplexes_top_iff`: the dependence on `𝒥`.
 * `strictComplexes_double_iff`: a two-term complex `E ⟶ F` of finite locally free modules is
@@ -57,25 +55,6 @@ open CategoryTheory Limits HomologicalComplex TopologicalSpace Opposite Algebrai
 universe u
 
 namespace TauCeti.FormalScheme
-
-/-- The zero module is finite locally free. This is
-`TauCeti.SheafOfModules.containsZero_isFiniteLocallyFree`, which instance search does not find on
-its own because it cannot solve for the universe levels of the site. -/
-instance containsZero_isFiniteLocallyFree (X : FormalScheme.{u}) :
-    (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).ContainsZero :=
-  TauCeti.SheafOfModules.containsZero_isFiniteLocallyFree.{u, u, u}
-
-/-- A direct sum of finite locally free modules is finite locally free. This is
-`TauCeti.SheafOfModules.isClosedUnderBinaryProducts_isFiniteLocallyFree`, which instance search does
-not find on its own because it cannot solve for the universe levels of the site. -/
-instance isClosedUnderBinaryProducts_isFiniteLocallyFree (X : FormalScheme.{u}) :
-    (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).IsClosedUnderBinaryProducts :=
-  TauCeti.SheafOfModules.isClosedUnderBinaryProducts_isFiniteLocallyFree.{u, u, u}
-
-/-- The structure sheaf is finite locally free. -/
-theorem isFiniteLocallyFree_unit (X : FormalScheme.{u}) :
-    SheafOfModules.isFiniteLocallyFree X.ringCatSheaf (SheafOfModules.unit X.ringCatSheaf) :=
-  (SheafOfModules.isFiniteLocallyFree (TauCeti.SheafOfModules.ringCatSheaf X.sheaf)).prop_unit
 
 namespace IdealSheafData
 
@@ -112,6 +91,10 @@ instance : 𝒥.strictComplexes.IsStableUnderShift ℤ := by
 instance : CochainComplex.IsStableUnderMappingCone 𝒥.strictComplexes := by
   unfold strictComplexes; infer_instance
 
+/-- Strict complexes with support in `V(𝒥)` are closed under direct sums. -/
+instance : 𝒥.strictComplexes.IsClosedUnderBinaryProducts := by
+  unfold strictComplexes; infer_instance
+
 /-- Strict complexes with support in `V(𝒥)` are closed under degreewise split extensions. -/
 theorem strictComplexes_X₂_of_splitting {S : ShortComplex (CochainComplex X.Modules ℤ)}
     (σ : ∀ i, (S.map (eval X.Modules (.up ℤ) i)).Splitting) (h₁ : 𝒥.strictComplexes S.X₁)
@@ -120,14 +103,6 @@ theorem strictComplexes_X₂_of_splitting {S : ShortComplex (CochainComplex X.Mo
   refine ⟨?_, termsIn_X₂_of_splitting σ h₁.2.1 h₃.2.1,
     (homologyIn _ _).prop_X₂_of_shortExact hS h₁.2.2 h₃.2.2⟩
   exact (CochainComplex.bounded _).prop_X₂_of_shortExact hS h₁.1 h₃.1
-
-/-- A direct sum of strict complexes with support in `V(𝒥)` is one. -/
-theorem strictComplexes_biprod {E F : CochainComplex X.Modules ℤ} (hE : 𝒥.strictComplexes E)
-    (hF : 𝒥.strictComplexes F) : 𝒥.strictComplexes (E ⊞ F) :=
-  strictComplexes_X₂_of_splitting
-    (S := ShortComplex.mk (biprod.inl : E ⟶ E ⊞ F) (biprod.snd : E ⊞ F ⟶ F) biprod.inl_snd)
-    (fun i ↦ (ShortComplex.Splitting.ofHasBinaryBiproduct E F).map (eval X.Modules (.up ℤ) i))
-    hE hF
 
 /-! ### Dependence on the support -/
 

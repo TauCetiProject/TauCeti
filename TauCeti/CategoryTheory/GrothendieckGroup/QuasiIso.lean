@@ -42,9 +42,10 @@ the group is the class of a single complex, provided `P` is nonempty.
 
 * `TauCeti.QuasiIsoK0.of_shortExact`, `TauCeti.QuasiIsoK0.of_eq_of_quasiIso`: the defining
   relations.
-* `TauCeti.QuasiIsoK0.of_eq_zero_of_acyclic`, `TauCeti.QuasiIsoK0.of_mappingCone`,
-  `TauCeti.QuasiIsoK0.of_shift`, `TauCeti.QuasiIsoK0.of_double`: the classes of acyclic complexes,
-  mapping cones, shifts and two-term complexes.
+* `TauCeti.QuasiIsoK0.of_eq_zero_of_acyclic`, `TauCeti.QuasiIsoK0.of_mappingCone_eq_add_shift`,
+  `TauCeti.QuasiIsoK0.of_mappingCone`, `TauCeti.QuasiIsoK0.of_shift`,
+  `TauCeti.QuasiIsoK0.of_double`: the classes of acyclic complexes, mapping cones, shifts and
+  two-term complexes.
 * `TauCeti.QuasiIsoK0.of_surjective`: every element is the class of a complex.
 
 ## References
@@ -372,13 +373,12 @@ section MappingCone
 variable {P : ObjectProperty (CochainComplex A ℤ)} [EssentiallySmall.{w} P.FullSubcategory]
   {K L : CochainComplex A ℤ}
 
-/-- The class of the mapping cone of `f : K ⟶ L` is `[L] + [K⟦1⟧]`. -/
-private theorem of_mappingCone_eq_add (f : K ⟶ L) (hL : P L) (hK : P (K⟦(1 : ℤ)⟧))
+/-- The class of the mapping cone of `f : K ⟶ L` is `[L] + [K⟦1⟧]`. This needs no stability of `P`,
+only that the three complexes satisfy it. -/
+theorem of_mappingCone_eq_add_shift (f : K ⟶ L) (hL : P L) (hK : P (K⟦(1 : ℤ)⟧))
     (hf : P (CochainComplex.mappingCone f)) :
     (of ⟨_, hf⟩ : QuasiIsoK0 P) = of ⟨L, hL⟩ + of ⟨_, hK⟩ :=
-  of_shortExact (S := CochainComplex.mappingCone.triangleRotateShortComplex f)
-    (shortExact_of_degreewise_shortExact _ fun n ↦
-      (CochainComplex.mappingCone.triangleRotateShortComplexSplitting f n).shortExact) hL hf hK
+  of_shortExact (CochainComplex.mappingCone.shortExact_triangleRotateShortComplex f) hL hf hK
 
 variable [CochainComplex.IsStableUnderMappingCone P]
 
@@ -388,9 +388,7 @@ complexes, and these three have the same class. -/
 private theorem of_mappingCone_id (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧))
     (hcone : P (CochainComplex.mappingCone (𝟙 K))) :
     (of ⟨_, hcone⟩ : QuasiIsoK0 P) = 0 := by
-  let S := CochainComplex.mappingCone.triangleRotateShortComplex (𝟙 K)
-  have hS : S.ShortExact := shortExact_of_degreewise_shortExact _ fun n ↦
-    (CochainComplex.mappingCone.triangleRotateShortComplexSplitting (𝟙 K) n).shortExact
+  have hS := CochainComplex.mappingCone.shortExact_triangleRotateShortComplex (𝟙 K)
   have hac (L : CochainComplex A ℤ) : (CochainComplex.mappingCone (𝟙 L)).Acyclic :=
     (CochainComplex.quasiIso_iff_acyclic_mappingCone (𝟙 L)).mp inferInstance
   have heq {L M : CochainComplex A ℤ} (hL : P L) (hM : P M) :
@@ -398,7 +396,7 @@ private theorem of_mappingCone_id (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧))
         of ⟨_, CochainComplex.prop_mappingCone (𝟙 M) hM hM⟩ :=
     have := quasiIso_of_acyclic (0 : CochainComplex.mappingCone (𝟙 L) ⟶ _) (hac L) (hac M)
     of_eq_of_quasiIso 0 _ _
-  have h := of_shortExact (CochainComplex.mappingCone.shortExact_mapShortComplex (𝟙 S) hS hS)
+  have h := of_shortExact (CochainComplex.mappingCone.shortExact_mapShortComplex (𝟙 _) hS hS)
     (CochainComplex.prop_mappingCone (𝟙 K) hK hK)
     (CochainComplex.prop_mappingCone (𝟙 _) hcone hcone)
     (CochainComplex.prop_mappingCone (𝟙 _) hK' hK')
@@ -409,7 +407,7 @@ acyclic. -/
 theorem of_shift_one (hK : P K) (hK' : P (K⟦(1 : ℤ)⟧)) :
     (of ⟨K⟦(1 : ℤ)⟧, hK'⟩ : QuasiIsoK0 P) = -of ⟨K, hK⟩ := by
   have hcone := CochainComplex.prop_mappingCone (𝟙 K) hK hK
-  rw [eq_neg_iff_add_eq_zero, add_comm, ← of_mappingCone_eq_add (𝟙 K) hK hK' hcone]
+  rw [eq_neg_iff_add_eq_zero, add_comm, ← of_mappingCone_eq_add_shift (𝟙 K) hK hK' hcone]
   exact of_mappingCone_id hK hK' hcone
 
 /-- **The class of a mapping cone**: `[cone f] = [L] - [K]` for `f : K ⟶ L`. -/
@@ -417,7 +415,7 @@ theorem of_mappingCone [P.IsStableUnderShift ℤ] (f : K ⟶ L) (hK : P K) (hL :
     (hf : P (CochainComplex.mappingCone f)) :
     (of ⟨_, hf⟩ : QuasiIsoK0 P) = of ⟨L, hL⟩ - of ⟨K, hK⟩ := by
   have hK' : P (K⟦(1 : ℤ)⟧) := P.le_shift 1 K hK
-  rw [of_mappingCone_eq_add f hL hK', of_shift_one hK, sub_eq_add_neg]
+  rw [of_mappingCone_eq_add_shift f hL hK', of_shift_one hK, sub_eq_add_neg]
 
 /-- **The class of an iterated shift**: `[K⟦n⟧] = (-1)ⁿ [K]`. -/
 theorem of_shift [P.IsStableUnderShift ℤ] (n : ℤ) (hK : P K) (hK' : P (K⟦n⟧)) :

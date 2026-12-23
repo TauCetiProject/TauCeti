@@ -33,12 +33,14 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
   Thomason–Trobaugh local summand formulation;
 * `isStrictlyPerfect_zero`, `isStrictlyPerfect_single`, `isStrictlyPerfect_single_iff`,
   `isStrictlyPerfect_double`, and the instances `containsZero_isStrictlyPerfect`,
-  `isStableUnderRetracts_isStrictlyPerfect` and `isStableUnderShift_isStrictlyPerfect`: closure
-  under zero, single and two-term complexes, retracts (hence isomorphisms) and shifts, so that the
-  generic `ObjectProperty` lemmas `prop_of_isZero`, `prop_of_retract`, `prop_of_iso`, `le_shift`
-  and `prop_shift_iff_of_isStableUnderShift` apply;
-* `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
-  strictly perfect (Stacks Tag 08C5);
+  `isStableUnderRetracts_isStrictlyPerfect`, `isStableUnderShift_isStrictlyPerfect` and
+  `isClosedUnderBinaryProducts_isStrictlyPerfect`: closure under zero, single and two-term
+  complexes, retracts (hence isomorphisms), shifts and direct sums, so that the generic
+  `ObjectProperty` lemmas `prop_of_isZero`, `prop_of_retract`, `prop_of_iso`, `le_shift`,
+  `prop_shift_iff_of_isStableUnderShift` and `prop_biprod_of_isClosedUnderBinaryProducts` apply;
+* `isStableUnderMappingCone_isStrictlyPerfect`: the mapping cone of a morphism of strictly perfect
+  complexes is strictly perfect (Stacks Tag 08C5), which is used through
+  `CochainComplex.prop_mappingCone`;
 * `isStrictlyPerfect_stupidTrunc_embeddingUpIntGE`: the brutal truncation in degrees `≥ m` of a
   bounded above complex with finite locally free terms in degrees `≥ m` is strictly perfect;
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
@@ -191,11 +193,16 @@ instance isStableUnderShift_isStrictlyPerfect (X : Scheme.{u}) :
 
 /-- The mapping cone of a morphism between strictly perfect complexes is strictly perfect
 (Stacks Tag 08C5). -/
-theorem isStrictlyPerfect_mappingCone {E F : CochainComplex X.Modules ℤ} (f : E ⟶ F)
-    (hE : isStrictlyPerfect X E) (hF : isStrictlyPerfect X F) :
-    isStrictlyPerfect X (CochainComplex.mappingCone f) := by
-  rw [isStrictlyPerfect_eq_inf] at hE hF ⊢
-  exact CochainComplex.prop_mappingCone f hE hF
+instance isStableUnderMappingCone_isStrictlyPerfect (X : Scheme.{u}) :
+    CochainComplex.IsStableUnderMappingCone (isStrictlyPerfect X) := by
+  rw [isStrictlyPerfect_eq_inf]
+  infer_instance
+
+/-- Strictly perfect complexes are closed under direct sums. -/
+instance isClosedUnderBinaryProducts_isStrictlyPerfect (X : Scheme.{u}) :
+    (isStrictlyPerfect X).IsClosedUnderBinaryProducts := by
+  rw [isStrictlyPerfect_eq_inf]
+  infer_instance
 
 /-- The brutal truncation in degrees `≥ m` of a complex which vanishes in degrees `> b` and has
 finite locally free terms in degrees `≥ m` is strictly perfect. -/

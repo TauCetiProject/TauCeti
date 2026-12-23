@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.Homology.CochainComplexMinus
 public import Mathlib.Algebra.Homology.Double
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
+public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.Algebra.Homology.EssentiallySmall
 public import TauCeti.Algebra.Homology.Embedding.CochainComplex
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.ObjectProperty.Small
 import Mathlib.CategoryTheory.Localization.OfQuotient
@@ -33,9 +36,10 @@ remembered strictly, so the property itself is not closed under isomorphism). Co
 concentrated in one degree, or in two adjacent degrees, are bounded
 (`CochainComplex.bounded_single`, `CochainComplex.bounded_double`).
 
-Boundedness is stable under retracts. In particular, finite support passes to a retract
-componentwise. A complex with nonzero terms in all degrees at or below some fixed degree is
-unbounded (`CochainComplex.not_bounded_of_forall_le_not_isZero`).
+Boundedness is stable under retracts, under binary products in a preadditive category, and under
+extensions in an abelian category. In particular, finite support passes to a retract componentwise.
+A complex with nonzero terms in all degrees at or below some fixed degree is unbounded
+(`CochainComplex.not_bounded_of_forall_le_not_isZero`).
 
 The construction follows the organization of Mathlib's bounded-below category
 `HomotopyCategory.Plus`, replacing its one-sided support condition by two-sided boundedness.
@@ -147,6 +151,27 @@ instance [HasZeroMorphisms C] : (CochainComplex.bounded C).IsStableUnderRetracts
 instance [HasZeroMorphisms C] [HasZeroObject C] : (CochainComplex.bounded C).ContainsZero where
   exists_zero := ⟨0, Limits.isZero_zero _,
     (bounded_iff C _).2 ⟨0, 0, inferInstance, inferInstance⟩⟩
+
+/-- Bounded complexes in a preadditive category are closed under binary products. -/
+instance [Preadditive C] : (CochainComplex.bounded C).IsClosedUnderBinaryProducts where
+  limitsOfShape_le _ := fun ⟨h⟩ ↦ by
+    obtain ⟨s, hs⟩ := (bounded_iff_exists_finset_isZero_X C _).mp (h.prop_diag_obj ⟨.left⟩)
+    obtain ⟨t, ht⟩ := (bounded_iff_exists_finset_isZero_X C _).mp (h.prop_diag_obj ⟨.right⟩)
+    refine (bounded_iff_exists_finset_isZero_X C _).mpr ⟨s ∪ t, fun n hn ↦ ?_⟩
+    rw [Finset.notMem_union] at hn
+    refine (ObjectProperty.inverseImage IsZero (eval C (.up ℤ) n)).prop_of_isLimit h.isLimit ?_
+    rintro ⟨_ | _⟩
+    exacts [hs n hn.1, ht n hn.2]
+
+/-- Bounded complexes in an abelian category are closed under extensions. -/
+instance {A : Type u} [Category.{v} A] [Abelian A] : (bounded A).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
+    obtain ⟨s₁, hs₁⟩ := (bounded_iff_exists_finset_isZero_X A _).mp h₁
+    obtain ⟨s₃, hs₃⟩ := (bounded_iff_exists_finset_isZero_X A _).mp h₃
+    refine (bounded_iff_exists_finset_isZero_X A _).mpr ⟨s₁ ∪ s₃, fun n hn ↦ ?_⟩
+    rw [Finset.notMem_union] at hn
+    exact ((HomologicalComplex.shortExact_iff_degreewise_shortExact S).mp hS n).exact
+      |>.isZero_of_both_isZero (hs₁ n hn.1) (hs₃ n hn.2)
 
 instance [Preadditive C] : (CochainComplex.bounded C).IsStableUnderShift ℤ :=
   inferInstanceAs ((CochainComplex.plus C ⊓ CochainComplex.minus C).IsStableUnderShift ℤ)
