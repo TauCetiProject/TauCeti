@@ -38,6 +38,8 @@ whose degrees and dynamical degrees are computed from their forms.
 
 * `AlgebraicGeometry.Proj.homOfForms_appLE_awayXRatio`: `homOfForms F` pulls `Xⱼ / Xᵢ` back to
   `Fⱼ / Fᵢ` on `D₊(Fᵢ)`.
+* `AlgebraicGeometry.Proj.homOfLE_homOfForms_eq_of_appLE_awayXRatio`: conversely, a morphism from
+  an open of `D₊(Fᵢ)` to the chart `D₊(Xᵢ)` with this pullback is a restriction of `homOfForms F`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_toPartialMap_restrict_hom`: on a reduced `ℙ^J_R`,
   `[F]` restricted to `D₊(F)` is `homOfForms F`.
 * `AlgebraicGeometry.Proj.rationalMapOfForms_eq_of_mul_eq_mul`: proportional families of forms
@@ -256,9 +258,17 @@ private theorem exists_mem_basicOpen_inf_basicOpen
   rw [hFG] at hik
   exact ⟨k, fun h ↦ hik (Ideal.mul_mem_right _ _ h), hk⟩
 
+/-- On an open `W ⊆ D₊(F)`, the restriction of `homOfForms F` pulls the coordinate open `D₊(Xᵢ)`
+back to `D₊(Fᵢ)`. -/
+theorem homOfLE_homOfForms_preimage_basicOpen {W : (Proj 𝒜).Opens} (hW : W ≤ formsDomain F)
+    (i : I) : ((Proj 𝒜).homOfLE hW ≫ homOfForms F) ⁻¹ᵁ basicOpen ℬ (MvPolynomial.X i) =
+      W.ι ⁻¹ᵁ basicOpen 𝒜 (F i : MvPolynomial J R) := by
+  rw [Scheme.Hom.comp_preimage, homOfForms_preimage_basicOpen, ← Scheme.Hom.comp_preimage,
+    Scheme.homOfLE_ι]
+
 /-- On an open `W ⊆ D₊(F)`, the restriction of `homOfForms F` pulls `Xⱼ / Xᵢ` back to
 `Fⱼ / Fᵢ` on (an open of) `D₊(Fᵢ)`. -/
-private theorem homOfLE_homOfForms_appLE_awayXRatio {W : (Proj 𝒜).Opens}
+theorem homOfLE_homOfForms_appLE_awayXRatio {W : (Proj 𝒜).Opens}
     (hW : W ≤ formsDomain F) (i j : I) {V : W.toScheme.Opens}
     (hV : V ≤ W.ι ⁻¹ᵁ basicOpen 𝒜 (F i : MvPolynomial J R))
     (hV' : V ≤ ((Proj 𝒜).homOfLE hW ≫ homOfForms F) ⁻¹ᵁ basicOpen ℬ (MvPolynomial.X i)) :
@@ -275,6 +285,31 @@ private theorem homOfLE_homOfForms_appLE_awayXRatio {W : (Proj 𝒜).Opens}
     Scheme.Hom.appLE_comp_appLE]
   simp only [Scheme.homOfLE_ι]
 
+/-- **Recognizing the morphism given by forms in a chart.** Let `W ⊆ D₊(Fᵢ)` be open. A morphism
+`k : W ⟶ ℙ^I_R` over `R` with values in the chart `D₊(Xᵢ)` which pulls `Xⱼ / Xᵢ` back to `Fⱼ / Fᵢ`
+for all `j` is the restriction of `homOfForms F`. -/
+theorem homOfLE_homOfForms_eq_of_appLE_awayXRatio {W : (Proj 𝒜).Opens} (i : I)
+    (hW : W ≤ basicOpen 𝒜 (F i : MvPolynomial J R)) (k : W.toScheme ⟶ Proj ℬ)
+    (hk : k ≫ toSpecCoeff ℬ = W.ι ≫ toSpecCoeff 𝒜)
+    (hki : ⊤ ≤ k ⁻¹ᵁ basicOpen ℬ (MvPolynomial.X i))
+    (h : ∀ j, k.appLE (basicOpen ℬ (MvPolynomial.X i)) ⊤ hki
+        (awayToSection ℬ (MvPolynomial.X i) (TauCeti.MvPolynomial.awayXRatio i j)) =
+      W.ι.appLE (basicOpen 𝒜 (F i : MvPolynomial J R)) ⊤ (W.ι_preimage_self.ge.trans
+          (W.ι.preimage_mono hW))
+        (awayToSection 𝒜 (F i : MvPolynomial J R) (Away.mk 𝒜 (F i).property 1 (F j) (by simp)))) :
+    (Proj 𝒜).homOfLE (hW.trans (basicOpen_le_formsDomain F i)) ≫ homOfForms F = k := by
+  have hW' : ⊤ ≤ W.ι ⁻¹ᵁ basicOpen 𝒜 (F i : MvPolynomial J R) :=
+    W.ι_preimage_self.ge.trans (W.ι.preimage_mono hW)
+  have hF := hW'.trans (homOfLE_homOfForms_preimage_basicOpen F
+    (hW.trans (basicOpen_le_formsDomain F i)) i).ge
+  refine Scheme.Hom.ext_of_appLE_away_generators (I := Unit) _ k (by simp [hk])
+    (fun _ ↦ MvPolynomial.X i) (fun _ ↦ 1) (fun _ ↦ MvPolynomial.X_mem_homogeneousSubmodule i)
+    (fun _ ↦ one_pos) (fun _ ↦ ⊤) iSup_const (fun _ ↦ hF) (fun _ ↦ hki)
+    (fun _ ↦ Set.range (TauCeti.MvPolynomial.awayXRatio i))
+    (fun _ ↦ TauCeti.MvPolynomial.adjoin_range_awayXRatio i)
+    (fun _ ↦ Set.eqOn_range.mpr (funext fun j ↦ ?_))
+  exact (homOfLE_homOfForms_appLE_awayXRatio F _ i j hW' hF).trans (h j).symm
+
 /-- **Proportional forms define the same morphism**: if `Fᵢ Gⱼ = Fⱼ Gᵢ` for all `i, j`, the
 morphisms defined by `F` and by `G` agree on `D₊(F) ∩ D₊(G)`. -/
 theorem homOfLE_homOfForms_eq_homOfLE_homOfForms
@@ -284,17 +319,11 @@ theorem homOfLE_homOfForms_eq_homOfLE_homOfForms
   let W := formsDomain F ⊓ formsDomain G
   let V (i : I) : W.toScheme.Opens :=
     W.ι ⁻¹ᵁ (basicOpen 𝒜 (F i : MvPolynomial J R) ⊓ basicOpen 𝒜 (G i : MvPolynomial J R))
-  have hVF (i : I) : V i ≤ (Proj 𝒜).homOfLE (inf_le_left : W ≤ _) ⁻¹ᵁ
-      ((formsDomain F).ι ⁻¹ᵁ basicOpen 𝒜 (F i : MvPolynomial J R)) := by
-    rw [← Scheme.Hom.comp_preimage, Scheme.homOfLE_ι]
-    exact W.ι.preimage_mono inf_le_left
-  have hVG (i : I) : V i ≤ (Proj 𝒜).homOfLE (inf_le_right : W ≤ _) ⁻¹ᵁ
-      ((formsDomain G).ι ⁻¹ᵁ basicOpen 𝒜 (G i : MvPolynomial J R)) := by
-    rw [← Scheme.Hom.comp_preimage, Scheme.homOfLE_ι]
-    exact W.ι.preimage_mono inf_le_right
   refine ext_of_appLE_awayXRatio _ _ (by simp) V ?_
-    (fun i ↦ (hVF i).trans (by rw [Scheme.Hom.comp_preimage, homOfForms_preimage_basicOpen]))
-    (fun i ↦ (hVG i).trans (by rw [Scheme.Hom.comp_preimage, homOfForms_preimage_basicOpen]))
+    (fun i ↦ (W.ι.preimage_mono inf_le_left).trans
+      (homOfLE_homOfForms_preimage_basicOpen F inf_le_left i).ge)
+    (fun i ↦ (W.ι.preimage_mono inf_le_right).trans
+      (homOfLE_homOfForms_preimage_basicOpen G inf_le_right i).ge)
     fun i j ↦ ?_
   · refine eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ?_
     exact exists_mem_basicOpen_inf_basicOpen F G hFG x.property
