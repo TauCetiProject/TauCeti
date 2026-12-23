@@ -62,11 +62,8 @@ private theorem cartanExponents_pair
   obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   obtain ⟨v, w, hh⟩ := h.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
   have he : reindex K e (D fun i ↦ π ^ a i) = D fun j ↦ π ^ (a ∘ e.symm) j := by
-    apply Units.ext
-    rw [reindex_apply, Units.coe_map, coe_diagonal_apply, coe_diagonal_apply,
-      MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, Matrix.coe_reindexRingEquiv,
-      Matrix.reindex_apply]
-    exact Matrix.submatrix_diagonal_equiv (fun i ↦ ((π ^ a i : Kˣ) : K)) e.symm
+    ext i j
+    simp [Matrix.diagonal_apply, e.symm.injective.eq_iff]
   conv_lhs =>
     rw [hg, hh, ← Prod.mk_mul_mk, ← Prod.mk_mul_mk]
     simp only [map_mul, ← hmap, hd, reindex_map, he]
