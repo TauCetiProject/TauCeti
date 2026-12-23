@@ -34,6 +34,10 @@ variable (k A : Type*) [CommSemiring k] [Semiring A] [Algebra k A]
 def dualPairing : LinearMap.BilinForm k (TrivSqZeroExt A (Dual k A)) :=
   (LinearMap.mul k _).compr₂ (dualTrace k A)
 
+/-- Express the canonical pairing in the form used for Frobenius functionals. -/
+theorem dualPairing_def :
+    dualPairing k A = (LinearMap.mul k _).compr₂ (dualTrace k A) := (rfl)
+
 variable {k A}
 
 theorem dualPairing_apply (x y : TrivSqZeroExt A (Dual k A)) :
@@ -47,6 +51,17 @@ theorem dualPairing_mul (x y z : TrivSqZeroExt A (Dual k A)) :
 @[simp]
 theorem flip_dualPairing : LinearMap.flip (dualPairing k A) = dualPairing k A :=
   LinearMap.ext fun x => LinearMap.ext fun y => dualTrace_mul_comm y x
+
+/-- The trace pairing on a trivial extension is symmetric. -/
+theorem isSymm_dualPairing : (dualPairing k A).IsSymm :=
+  LinearMap.BilinForm.isSymm_iff_flip.mpr flip_dualPairing
+
+/-- The trace pairing is nondegenerate exactly when the dual detects zero. -/
+theorem nondegenerate_dualPairing_iff :
+    (dualPairing k A).Nondegenerate ↔ LinearMap.ker (Dual.eval k A) = ⊥ := by
+  rw [← isFrobeniusFunctional_dualTrace_iff, LinearMap.isFrobeniusFunctional_iff]
+  simp only [LinearMap.BilinForm.Nondegenerate, LinearMap.Nondegenerate,
+    LinearMap.SeparatingLeft, LinearMap.SeparatingRight, dualPairing_apply]
 
 @[simp]
 theorem dualPairing_inl_right (x : TrivSqZeroExt A (Dual k A)) (a : A) :
