@@ -146,5 +146,3 @@ theorem exists_eval_le_of_one_add_X_pow_congruence {K Γ : Type*} [Field K] [Add
     (by simpa only [_root_.map_mul, _root_.map_pow] using hPx)
 
 end AddValuation
-
-#lint
