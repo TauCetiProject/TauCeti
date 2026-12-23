@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NegSourceTheta
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.SplitWeil
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Hom
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.OrthogonalSum.Basic
 
 /-!
@@ -39,8 +38,8 @@ of the source introduces (`TauCeti.WeilData.pairWeilRep_negSource`).
 * `TauCeti.WeilData.exists_norm_eq_one_apply_doubledDatum`: there is `c` with `‖c‖ = 1` and
   `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)`.
 * `TauCeti.WeilData.isLatticeInvariant_of_apply_doubledDatum`: a form with
-  `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for a nonzero lattice invariant form `θ` is invariant under
-  the rational vectors of `Hom(V ⊕ V⁻, T)`.
+  `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for a lattice invariant form `θ` and `c ≠ 0` is invariant
+  under the rational vectors of `Hom(V ⊕ V⁻, T)`.
 * `TauCeti.WeilData.splitWeilRep_doubledDatum`: the split Weil representation at `(1, x)` acts on
   doubled data by `ω_{a,b}(1, x)` in each argument.
 * `TauCeti.WeilData.apply_splitWeilRep_doubledDatum`: `Θ` at the split Weil translate by `(1, x)` of
@@ -131,18 +130,18 @@ theorem exists_norm_eq_one_apply_doubledDatum (V : FramedHermitianSpace E s)
   linear_combination (θ f * conj (θ f')) * hc
 
 /-- **Forms matching lattice invariant forms on doubled data are lattice invariant**: if `θ` is a
-nonzero form on the data of `Hom(V, T)` invariant under its rational vectors, such as a theta
-functional, and a form `Θ` on the data of `Hom(V ⊕ V⁻, T)` satisfies
-`Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for all data, then `Θ` is invariant under the rational vectors
+form on the data of `Hom(V, T)` invariant under its rational vectors, such as a theta functional,
+and a form `Θ` on the data of `Hom(V ⊕ V⁻, T)` satisfies `Θ(f ⊠ c D f′) = conj θ(f′) · θ(f)` for
+all data and a constant `c ≠ 0`, then `Θ` is invariant under the rational vectors
 of `Hom(V ⊕ V⁻, T)`. -/
 theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
     (T : FramedHermitianSpace E s') {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
-    (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ) (hθ₀ : θ ≠ 0)
-    {Θ : W.spaceOfData (pairSigns s' (Sum.elim s (-s))) →L[ℂ] ℂ} {c : ℂ}
+    (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+    {Θ : W.spaceOfData (pairSigns s' (Sum.elim s (-s))) →L[ℂ] ℂ} {c : ℂ} (hc₀ : c ≠ 0)
     (hc : ∀ f' f, Θ (W.doubledDatum hu c f' f) = conj (θ f') * θ f) :
     IsLatticeInvariant
       ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T).rationalVectors Θ := by
-  -- `θ = r θ₀` for a theta functional `θ₀`, `c ≠ 0`, and `Θ` is a multiple of a theta functional
+  -- `θ = r θ₀` for a theta functional `θ₀`, and `Θ` is a multiple of a theta functional
   -- `Θ₀`: both are determined by their values on products `f ⊠ D f′`.
   obtain ⟨ν, θ₀, _, _, hθ'⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (V.hom T)
   obtain ⟨r, rfl⟩ : ∃ r : ℂ, θ = r • θ₀ :=
@@ -155,13 +154,6 @@ theorem isLatticeInvariant_of_apply_doubledDatum (V : FramedHermitianSpace E s)
       c' • W.boxProd (pairSigns_comp_prodSumDistrib s' (ε₁ := s) (ε₂ := -s) (e := Equiv.refl _)
         (by simp)) f ((W.negSource hu (pairSigns_neg_right s' s)).map f') := by
     rw [doubledDatum_apply, map_smul]
-  -- `c = 0` would give `conj θ(f) · θ(f) = 0` for all `f`, so `θ = 0`.
-  have hc₀ : c ≠ 0 := by
-    rintro rfl
-    refine hθ₀ (ContinuousLinearMap.ext fun f ↦ ?_)
-    have h := hc f f
-    rw [hbox, zero_smul, map_zero, eq_comm, mul_eq_zero, map_eq_zero, or_self] at h
-    exact h
   -- `Θ = (conj r · r c₀ / c) • Θ₀` on the translates `ϱ(y) vac = ϱ(y₁) vac ⊠ ϱ(y₂) vac`, with
   -- `ϱ(y₂) vac = D f′` for some `f′`.
   have hΘ : Θ = (conj r * r * c₀ / c) • Θ₀ := by

@@ -552,13 +552,13 @@ theorem innerSL_eq_integral_of_lift (hφ : β.IsSelfDualLattice φ) (hθ : IsThe
     innerSL_heisenbergRep]
 
 /-- **The mean along a cover induced by a homomorphism.** Let `a : W' →+ W` be a continuous
-homomorphism, surjective onto `W / φ(I)` and carrying a subgroup `N` of `W'` into the self-dual
-lattice `φ(I)`, and `ν'` a right-invariant probability measure on `W' / N`. For a theta functional
-`θ` of `φ(I)`, `⟨f, f'⟩` is the mean over `q ∈ W' / N` of
+homomorphism, surjective onto `W / φ(I)` and carrying a normal subgroup `N` of `W'` into the
+self-dual lattice `φ(I)`, and `ν'` a right-invariant probability measure on `W' / N`. For a theta
+functional `θ` of `φ(I)`, `⟨f, f'⟩` is the mean over `q ∈ W' / N` of
 `θ (ϱ (a w) f') · conj (θ (ϱ (a w) f))`, `w` being the chosen representative of `q`. -/
 theorem innerSL_eq_integral_of_cover (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν θ)
-    {W' : Type*} [AddCommGroup W'] [TopologicalSpace W'] [MeasurableSpace W'] {N : AddSubgroup W'}
-    [OpensMeasurableSpace (W' ⧸ N)] [MeasurableAdd (W' ⧸ N)] (ν' : Measure (W' ⧸ N))
+    {W' : Type*} [AddGroup W'] [TopologicalSpace W'] [MeasurableSpace W'] {N : AddSubgroup W'}
+    [N.Normal] [OpensMeasurableSpace (W' ⧸ N)] [MeasurableAdd (W' ⧸ N)] (ν' : Measure (W' ⧸ N))
     [IsProbabilityMeasure ν'] [ν'.IsAddRightInvariant] {a : W' →+ W} (ha : Continuous a)
     (ha_surj : Function.Surjective fun w' ↦ (a w' : W ⧸ φ.range)) (hN : N ≤ φ.range.comap a)
     (f f' : ReproducingModel β μ e) :

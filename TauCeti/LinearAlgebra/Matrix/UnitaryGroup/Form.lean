@@ -376,16 +376,6 @@ theorem coe_negInvEquiv (ε : unitaryGroupOf A) : (negInvEquiv A ε : GL n R) = 
 theorem negInvEquiv_symm : (negInvEquiv A).symm = negInvEquiv A :=
   Function.Involutive.toPerm_symm _
 
-/-- For `δ = -ε⁻¹`, `δ * ε = -1`. -/
-theorem val_negInvEquiv_mul_val (ε : unitaryGroupOf A) :
-    ((negInvEquiv A ε : GL n R) : Matrix n n R) * ((ε : GL n R) : Matrix n n R) = -1 := by
-  rw [coe_negInvEquiv, Units.val_neg, Matrix.neg_mul, Units.inv_mul]
-
-/-- For `δ = -ε⁻¹`, `ε * δ = -1`. -/
-theorem val_mul_val_negInvEquiv (ε : unitaryGroupOf A) :
-    ((ε : GL n R) : Matrix n n R) * ((negInvEquiv A ε : GL n R) : Matrix n n R) = -1 := by
-  rw [coe_negInvEquiv, Units.val_neg, Matrix.mul_neg, Units.mul_inv]
-
 end unitaryGroupOf
 
 end Ring

@@ -144,31 +144,17 @@ private theorem graphCover_le : (standard E (n' × n)).rationalVectors.range ≤
 private theorem graphCover_surjective : Function.Surjective fun w ↦
     (graphCover V T w : ((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
       (V.hom T).rationalVectors.range) := by
-  have hJT' {R : Type} [CommRing R] (φ : E →+* R) : T.gram⁻¹.map φ * T.gram.map φ = 1 :=
-    GeneralLinearGroup.coe_map_inv_mul_map φ T.isUnit_gram.unit
-  have hJV' {R : Type} [CommRing R] (φ : E →+* R) : V.gram⁻¹.map φ * V.gram.map φ = 1 :=
-    GeneralLinearGroup.coe_map_inv_mul_map φ V.isUnit_gram.unit
-  intro q
-  obtain ⟨w, rfl⟩ := QuotientAddGroup.mk_surjective q
-  obtain ⟨X, rfl⟩ := (adelicUncurry E n' n).surjective w
-  refine ⟨adelicUncurry E n' n
-    (-(T.gram.map (algebraMap E E∞) * (T.frame.1 : Matrix n' n' E∞)) * X.1 *
-        (((V.frame.1⁻¹ : GL n E∞) : Matrix n n E∞) * V.gram⁻¹.map (algebraMap E E∞)),
-      -(T.gram.map (algebraMap E 𝔸ᶠ[E]) * (T.frame.2 : Matrix n' n' 𝔸ᶠ[E])) * X.2 *
-        (((V.frame.2⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-          V.gram⁻¹.map (algebraMap E 𝔸ᶠ[E]))), ?_⟩
-  simp only
-  rw [graphCover_adelicUncurry]
-  congr 2
-  refine Prod.ext ?_ ?_ <;>
-  simp only [Matrix.neg_mul, Matrix.mul_neg, neg_neg, Matrix.mul_assoc,
-    mul_mul_of_mul_eq (hJT' (algebraMap E (InfiniteAdeleRing E))),
-    mul_mul_of_mul_eq (hJT' (algebraMap E 𝔸ᶠ[E])),
-    mul_mul_of_mul_eq (hJV' (algebraMap E (InfiniteAdeleRing E))),
-    mul_mul_of_mul_eq (hJV' (algebraMap E 𝔸ᶠ[E])),
-    mul_mul_of_mul_eq (Units.inv_mul T.frame.1),
-    mul_mul_of_mul_eq (Units.inv_mul T.frame.2), Matrix.one_mul, Units.inv_mul,
-    Matrix.mul_one]
+  -- The cover is multiplication by a Kronecker product of invertible matrices in each component.
+  have hunit {R : Type} [CommRing R] (φ : E →+* R) (x : GL n R) (y : GL n' R) :
+      IsUnit ((-(((y⁻¹ : GL n' R) : Matrix n' n' R) * T.gram⁻¹.map φ)) ⊗ₖ
+        (V.gram.map φ * (x : Matrix n n R))ᵀ) :=
+    IsUnit.kronecker
+      ((y⁻¹).isUnit.mul ((isUnit_nonsing_inv_iff.2 T.isUnit_gram).map φ.mapMatrix)).neg
+      ((isUnit_transpose _).2 ((V.isUnit_gram.map φ.mapMatrix).mul x.isUnit))
+  refine QuotientAddGroup.mk_surjective.comp ?_
+  have h := (mulVec_surjective_iff_isUnit.2 (hunit (algebraMap E E∞) V.frame.1 T.frame.1)).prodMap
+    (mulVec_surjective_iff_isUnit.2 (hunit (algebraMap E 𝔸ᶠ[E]) V.frame.2 T.frame.2))
+  exact fun w ↦ (h w).imp fun v hv ↦ (Prod.adelicMulVec_apply _ _).trans hv
 
 end Cover
 
@@ -192,29 +178,11 @@ private theorem kVec_graphSplitting {δ ε : unitaryGroupOf V.gram}
             graphCover V T (adelicUncurry E n' n B),
           (W.negSource hu (pairSigns_neg_right s' s)).equiv.symm
             (graphCover V T (adelicUncurry E n' n B))) := by
-  have hJT {R : Type} [CommRing R] (φ : E →+* R) : T.gram.map φ * T.gram⁻¹.map φ = 1 :=
-    GeneralLinearGroup.coe_map_mul_map_inv φ T.isUnit_gram.unit
-  have hB : B = (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) *
-        ((((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * T.gram⁻¹.map (algebraMap E _)) * B.1),
-      T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) *
-        ((((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * T.gram⁻¹.map (algebraMap E _)) *
-          B.2)) := by
-    refine Prod.ext ?_ ?_ <;>
-    simp only [Matrix.mul_assoc, mul_mul_of_mul_eq (Units.mul_inv T.frame.1),
-      mul_mul_of_mul_eq (Units.mul_inv T.frame.2),
-      mul_mul_of_mul_eq (hJT (algebraMap E (InfiniteAdeleRing E))),
-      mul_mul_of_mul_eq (hJT (algebraMap E 𝔸ᶠ[E])), Matrix.one_mul]
   have hδJ := conjTranspose_mul_eq_neg_mul_of_mem_unitaryGroupOf δ.property hδε
   rw [graphCover_adelicUncurry, negSource_equiv_symm_apply, ← map_inv, Prod.inv_mk, inv_one,
-    adelicUnitaryGroup.onHom_smul_adelicUncurry]
-  have hkv := IsotropicSplitting.homSource_kVec
-    ((V.graphSplitting (coe_star_mul_self_eq_neg_one hu) δ).copy rfl gram_standard) T
-    ((((T.frame.1⁻¹ : GL n' E∞) : Matrix n' n' E∞) * T.gram⁻¹.map (algebraMap E E∞)) * B.1,
-      (((T.frame.2⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
-        T.gram⁻¹.map (algebraMap E 𝔸ᶠ[E])) * B.2)
-  dsimp only at hkv
-  conv_lhs => rw [hB]
-  rw [hkv]
+    adelicUnitaryGroup.onHom_smul_adelicUncurry, IsotropicSplitting.kVec_apply,
+    IsotropicSplitting.infiniteSplitting_k, IsotropicSplitting.finiteSplitting_k,
+    IsotropicSplitting.homSource_k, mulVec_inv_frame_hom_mul_map_kronecker]
   have hu' (Y : Matrix n' n (InfiniteAdeleRing E) × Matrix n' n 𝔸ᶠ[E]) :
       ((adelicUncurry E n' n Y).1, u • (adelicUncurry E n' n Y).2) =
         adelicUncurry E n' n
@@ -230,11 +198,9 @@ private theorem kVec_graphSplitting {δ ε : unitaryGroupOf V.gram}
     InvMemClass.coe_inv, Prod.fst_inv, Prod.snd_inv, inv_inv]
   congr 2
   · rw [mul_map_graph_frame_mul_fromBlocks (algebraMap E E∞) hδJ _ _ _ 1 (one_smul E∞ _).symm
-      (εR := (GeneralLinearGroup.map (algebraMap E E∞) (ε : GL n E) : Matrix n n E∞))
-      (Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j _), one_smul]
+      (GeneralLinearGroup.val_map_apply _ _), one_smul]
   · rw [mul_map_graph_frame_mul_fromBlocks (algebraMap E 𝔸ᶠ[E]) hδJ _ _ _ _ rfl
-      (εR := (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (ε : GL n E) : Matrix n n 𝔸ᶠ[E]))
-      (Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply _ i j _)]
+      (GeneralLinearGroup.val_map_apply _ _)]
 
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
@@ -256,7 +222,15 @@ theorem zeroTerm_graphSplitting_doubledDatum (a b : normOneAutomorphicCharacters
     (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) δ).isLagrangian_lagrangian.zeroTerm
         T W Θ (W.doubledDatum hu c f' f) =
       innerSL f' (W.pairWeilRep s s' a b h₄ h₇ (V.rationalEmbedding ε, 1) f) := by
-  have hΘ := W.isLatticeInvariant_of_apply_doubledDatum hu V T hθ.isLatticeInvariant hθ.ne_zero hc
+  -- `c = 0` would give `conj θ(f) · θ(f) = 0` for all `f`, so `θ = 0`.
+  have hc₀ : c ≠ 0 := by
+    rintro rfl
+    refine hθ.ne_zero (ContinuousLinearMap.ext fun f ↦ ?_)
+    have h := hc f f
+    rw [doubledDatum_apply, zero_smul, map_zero, map_zero, eq_comm, mul_eq_zero, map_eq_zero,
+      or_self] at h
+    exact h
+  have hΘ := W.isLatticeInvariant_of_apply_doubledDatum hu V T hθ.isLatticeInvariant hc₀ hc
   -- A right-invariant probability measure on `𝔸^{n′ × n} / E^{n′ × n}`.
   obtain ⟨μ, hμ₁, hμ₂⟩ : ∃ μ : Measure (((n' × n → InfiniteAdeleRing E) × (n' × n → 𝔸ᶠ[E])) ⧸
       (standard E (n' × n)).rationalVectors.range), IsProbabilityMeasure μ ∧
