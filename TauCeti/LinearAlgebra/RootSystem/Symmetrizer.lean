@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
-public import Mathlib.LinearAlgebra.RootSystem.Irreducible
 public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.RootSystem.Flip
@@ -44,6 +43,8 @@ inversely proportional to every symmetrizer of the flip `P.flip`.
   irreducible root pairing `P` and a symmetrizer `e` of `P.flip`.
 * `RootPairing.IsSymmetrizer.mul_rootLength_eq_mul_rootLength`: `dᵢ |αⱼ|² = dⱼ |αᵢ|²` for a
   root-positive form on an irreducible root pairing.
+* `RootPairing.IsSymmetrizer.apply_eq_or`: two values of a symmetrizer of a finite reduced
+  irreducible root pairing over a domain have ratio `1`, `2` or `3`, in one order or the other.
 * `RootPairing.IsSymmetrizer.exists_linearMap`: for a finite reduced pairing over a field with a
   base, some linear map `ψ : M → N` sends every root `β` to `d_β β^∨`.
 * `RootPairing.RootPositiveForm.isSymmetrizer`: the root lengths of an integral root-positive form
@@ -145,6 +146,32 @@ theorem mul_rootLength_eq_mul_rootLength {S : Type*} [CommRing S] [LinearOrder S
     exact_mod_cast hd.mul_pairingIn i k
   refine mul_right_cancel₀ h₀ ?_
   linear_combination B.rootLength k * h₁ - (d k : S) * B.pairingIn_mul_eq_pairingIn_mul_swap i k
+
+/-- Two values of a symmetrizer of a finite reduced irreducible root pairing over a domain have
+ratio `1`, `2` or `3`, in one order or the other. This is Mathlib's
+`RootPairing.InvariantForm.apply_eq_or` for symmetrizers. -/
+theorem apply_eq_or [IsDomain R] [Finite ι] [P.IsReduced] (hd : P.IsSymmetrizer d) (i j : ι) :
+    d i = d j ∨ d i = 2 * d j ∨ d i = 3 * d j ∨ d j = 2 * d i ∨ d j = 3 * d i := by
+  have := Fintype.ofFinite ι
+  let B := P.posRootForm ℤ
+  -- the root lengths of `B` have these ratios, and `d` is proportional to them
+  have hB : B.rootLength i = B.rootLength j ∨ B.rootLength i = 2 * B.rootLength j ∨
+      B.rootLength i = 3 * B.rootLength j ∨ B.rootLength j = 2 * B.rootLength i ∨
+        B.rootLength j = 3 * B.rootLength i := by
+    simpa only [B.toInvariantForm_form, ← B.algebraMap_rootLength, ← map_mul,
+      ← map_ofNat (algebraMap ℤ R), (FaithfulSMul.algebraMap_injective ℤ R).eq_iff]
+      using B.toInvariantForm.apply_eq_or i j
+  have h := hd.mul_rootLength_eq_mul_rootLength B i j
+  have hi := (B.rootLength_pos i).ne'
+  have hj := (B.rootLength_pos j).ne'
+  zify
+  refine hB.imp (fun h' ↦ ?_) (.imp (fun h' ↦ ?_) (.imp (fun h' ↦ ?_)
+    (.imp (fun h' ↦ ?_) fun h' ↦ ?_)))
+  · exact mul_right_cancel₀ hj (by linear_combination h + (d j : ℤ) * h')
+  · exact mul_right_cancel₀ hj (by linear_combination h + (d j : ℤ) * h')
+  · exact mul_right_cancel₀ hj (by linear_combination h + (d j : ℤ) * h')
+  · exact mul_right_cancel₀ hi (by linear_combination (d i : ℤ) * h' - h)
+  · exact mul_right_cancel₀ hi (by linear_combination (d i : ℤ) * h' - h)
 
 end IsSymmetrizer
 

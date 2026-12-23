@@ -8,9 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Short
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 
-import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
-import TauCeti.LinearAlgebra.RootSystem.Flip
-import TauCeti.LinearAlgebra.RootSystem.InvariantSubmodule
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -23,10 +20,9 @@ characteristic zero, with a base, highest root `θ`, highest short root `θ_s` a
 values other than `d_(θ_s)` and `d_θ`, and that `d_θ = m d_(θ_s)` with `m ∈ {1, 2, 3}`. In
 particular, if `d` takes the value `1`, then every `d_β` is `1` or `m`.
 
-The possible ratios of two values of `d`, and the statement that there are at most two values, adapt
-Mathlib's `RootPairing.InvariantForm.apply_eq_or_aux`, `RootPairing.InvariantForm.apply_eq_or` and
+The statement that there are at most two values adapts Mathlib's
 `RootPairing.InvariantForm.exists_apply_eq_or` from the root lengths of an invariant form to
-symmetrizers.
+symmetrizers. The possible ratios of two values are in `RootPairing.IsSymmetrizer.apply_eq_or`.
 
 ## Main results
 
@@ -59,20 +55,6 @@ namespace IsSymmetrizer
 
 variable [P.IsCrystallographic] {d : ι → ℕ} [IsDomain R] [Finite ι] [P.IsReduced]
 
-/-- Two values of a symmetrizer of a finite reduced irreducible root pairing have ratio `1`, `2` or
-`3`, in one order or the other. This adapts Mathlib's `RootPairing.InvariantForm.apply_eq_or` and
-`RootPairing.InvariantForm.apply_eq_or_aux` from the root lengths of an invariant form to
-symmetrizers. -/
-private theorem ratio (hd : P.IsSymmetrizer d) (i j : ι) :
-    d i = d j ∨ d i = 2 * d j ∨ d i = 3 * d j ∨ d j = 2 * d i ∨ d j = 3 * d i := by
-  obtain ⟨k, hk, h⟩ := exists_apply_eq_and_pairingIn_ne_zero hd.apply_reflectionPerm i j
-  rw [← hk]
-  have h₁ := hd.mul_pairingIn i k
-  have h₂ := P.pairingIn_pairingIn_mem_set_of_isCrystal_of_isRed i k
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at h₂
-  rcases h₂ with h₂ | h₂ | h₂ | h₂ | h₂ | h₂ | h₂ | h₂ | h₂ | h₂ | h₂ | h₂ | h₂ <;>
-    rw [h₂.1, h₂.2] at h₁ <;> omega
-
 section Base
 
 variable [Nonempty ι] (hd : P.IsSymmetrizer d) (b : P.Base)
@@ -104,9 +86,9 @@ Mathlib's `RootPairing.InvariantForm.exists_apply_eq_or` gives two roots whose l
 ones; here the two roots are identified. -/
 theorem apply_eq_apply_highestShortRoot_or_eq_apply_highestRoot (i : ι) :
     d i = d b.highestShortRoot ∨ d i = d b.highestRoot := by
-  have h₁ := hd.ratio i b.highestShortRoot
-  have h₂ := hd.ratio i b.highestRoot
-  have h₃ := hd.ratio b.highestRoot b.highestShortRoot
+  have h₁ := hd.apply_eq_or i b.highestShortRoot
+  have h₂ := hd.apply_eq_or i b.highestRoot
+  have h₃ := hd.apply_eq_or b.highestRoot b.highestShortRoot
   have h₄ := hd.apply_highestShortRoot_le b i
   have h₅ := hd.apply_le_apply_highestRoot b i
   have h₆ := hd.pos b.highestShortRoot
@@ -115,7 +97,7 @@ theorem apply_eq_apply_highestShortRoot_or_eq_apply_highestRoot (i : ι) :
 private theorem exists_lacingNumber_eq [Fintype ι] :
     ∃ m : ℕ, (m = 1 ∨ m = 2 ∨ m = 3) ∧ d b.highestRoot = m * d b.highestShortRoot ∧
       b.lacingNumber = m := by
-  have h₁ := hd.ratio b.highestRoot b.highestShortRoot
+  have h₁ := hd.apply_eq_or b.highestRoot b.highestShortRoot
   have h₂ := hd.apply_highestShortRoot_le b b.highestRoot
   have h₃ := hd.pos b.highestShortRoot
   obtain ⟨m, hm, h⟩ : ∃ m : ℕ, (m = 1 ∨ m = 2 ∨ m = 3) ∧
