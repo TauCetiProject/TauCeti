@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.LSPath.Word
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Reflection
 import TauCeti.RepresentationTheory.LSPath.Concatenation
 
