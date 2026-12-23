@@ -66,6 +66,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
   the integer powers of automorphisms acting as `x ↦ x ^ q`.
 * `TauCeti.FiniteField.eq_of_forall_zpow_apply_eq`: for `1 < q`, the exponent of an integer
   power of an automorphism acting as `x ↦ x ^ q` is determined by its values on an infinite domain.
+* `TauCeti.FiniteField.frobeniusAlgEquivFieldRange`: the automorphism `x ↦ x ^ q` of a perfect
+  field over an extension `κ` of a field with `q` elements.
 * `TauCeti.FiniteField.involutive_of_natCard_eq_sq_of_eq_pow`: on a field of order `q ^ 2`, any
   zero-preserving map acting as `x ↦ x ^ q` is an involution.
 * `TauCeti.FiniteField.exists_ne_zero_add_eq_zero_of_natCard_eq_sq_of_eq_pow`: on a field of
@@ -190,6 +192,40 @@ theorem eq_of_forall_zpow_apply_eq {R A B : Type*} [CommSemiring R] [Semiring A]
   simpa [sub_eq_zero] using hf hx
 
 end IntegerPowers
+
+section FieldRange
+
+variable (k κ R : Type*) [Field k] [Fintype k] [Field κ] [Algebra k κ] [Field R] [PerfectField R]
+  [Algebra κ R]
+
+/-- **The Frobenius over the image of a finite field `k` in an extension `κ`**: the automorphism
+`x ↦ x ^ q` of a perfect field `R` over `κ`, for `q` the number of elements of `k`. It is
+`FiniteField.frobeniusAlgEquiv`, but it needs no `k`-algebra structure on `R`. -/
+noncomputable def frobeniusAlgEquivFieldRange : R ≃ₐ[(algebraMap k κ).fieldRange] R :=
+  let _ : Algebra k R := Algebra.compHom R (algebraMap k κ)
+  .ofCommutes (FiniteField.frobeniusAlgEquiv k R (ringExpChar R)).toRingEquiv <| by
+    rintro ⟨_, a, rfl⟩
+    rw [AlgEquiv.coe_toRingEquiv, FiniteField.frobeniusAlgEquiv_apply, ← map_pow]
+    refine congr_arg _ (Subtype.ext ?_)
+    rw [SubmonoidClass.coe_pow, ← map_pow, FiniteField.pow_card]
+
+@[simp]
+theorem frobeniusAlgEquivFieldRange_apply (x : R) :
+    frobeniusAlgEquivFieldRange k κ R x = x ^ Fintype.card k := by
+  let _ : Algebra k R := Algebra.compHom R (algebraMap k κ)
+  rw [frobeniusAlgEquivFieldRange, AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv,
+    FiniteField.frobeniusAlgEquiv_apply]
+
+/-- For every `k`-algebra structure on `R`, the integer powers of the Frobenius over the image of
+`k` in `κ` are those of the Frobenius over `k`. -/
+theorem frobeniusAlgEquivFieldRange_zpow_apply [Algebra k R] (n : ℤ) (x : R) :
+    (frobeniusAlgEquivFieldRange k κ R ^ n) x =
+      (FiniteField.frobeniusAlgEquiv k R (ringExpChar R) ^ n) x := by
+  simpa only [RingHom.id_apply] using
+    map_zpow_apply_of_forall_apply_eq_pow (frobeniusAlgEquivFieldRange_apply k κ R)
+      (FiniteField.frobeniusAlgEquiv_apply k R (ringExpChar R)) (RingHom.id R) n x
+
+end FieldRange
 
 variable (K A : Type*) [Field K] [Fintype K] [CommRing A] [Algebra K A]
 

@@ -75,16 +75,16 @@ theorem HasWeilDegree.mul (hσ : HasWeilDegree k σ m) (hτ : HasWeilDegree k τ
 /-- The inverse has the opposite Weil degree. -/
 theorem HasWeilDegree.inv (hτ : HasWeilDegree k τ n) : HasWeilDegree k τ⁻¹ n⁻¹ := fun c ↦
   τ.injective <| by
-    rw [hτ, ← AlgEquiv.mul_apply, ← AlgEquiv.mul_apply, mul_inv_cancel, ← zpow_add, toAdd_inv,
-      add_neg_cancel, zpow_zero, AlgEquiv.one_apply, AlgEquiv.one_apply]
+    rw [hτ]
+    simp
 
 /-- The Weil degree is unique if `E` has infinitely many constants. -/
 theorem HasWeilDegree.unique [Infinite (algebraicClosure k E)] (hm : HasWeilDegree k τ m)
     (hn : HasWeilDegree k τ n) : m = n :=
   Multiplicative.toAdd.injective <| neg_injective <| FiniteField.eq_of_forall_zpow_apply_eq
-    (f := RingHom.id (algebraicClosure k E)) Function.injective_id
+    (f := RingHom.id (algebraicClosure k E)) (RingHom.injective _)
     (FiniteField.frobeniusAlgEquivOfAlgebraic_apply k (algebraicClosure k E)) Fintype.one_lt_card
-    fun c ↦ Subtype.ext ((hm c).symm.trans (hn c))
+    fun c ↦ by rw [RingHom.id_apply]; exact Subtype.ext ((hm c).symm.trans (hn c))
 
 variable (k F E) in
 /-- **The Weil group** of a field `F` over the finite field `k`, in the extension `E` of `F`: the

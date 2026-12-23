@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import Mathlib.GroupTheory.GroupExtension.Defs
+public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.FrobeniusWeil.PartialFrobenius
-import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.GroupTheory.NoncommPiCoprod
@@ -120,13 +120,12 @@ theorem partialFrobeniusEquiv_algebraMap (i : ι) (y : Q) :
 /-- The partial Frobenius automorphisms of the perfection commute. -/
 theorem commute_partialFrobeniusEquiv (i j : ι) :
     Commute (partialFrobeniusEquiv k F κ Q Ω i) (partialFrobeniusEquiv k F κ Q Ω j) := by
-  refine AlgEquiv.ext fun x ↦ DFunLike.congr_fun (IsPurelyInseparable.injective_comp_algebraMap
-    Q (perfectClosure Q Ω) (perfectClosure Q Ω) (a₁ := _) (a₂ := _) (RingHom.ext fun y ↦ ?_) :
-      ((partialFrobeniusEquiv k F κ Q Ω i * partialFrobeniusEquiv k F κ Q Ω j :
-        perfectClosure Q Ω ≃ₐ[κ] perfectClosure Q Ω) : perfectClosure Q Ω →+* _) =
-      ((partialFrobeniusEquiv k F κ Q Ω j * partialFrobeniusEquiv k F κ Q Ω i :
-        perfectClosure Q Ω ≃ₐ[κ] perfectClosure Q Ω) : perfectClosure Q Ω →+* _)) x
-  simpa using congr_arg (algebraMap Q (perfectClosure Q Ω))
+  set e := partialFrobeniusEquiv k F κ Q Ω
+  let f (i j : ι) : perfectClosure Q Ω →+* perfectClosure Q Ω :=
+    (e i : perfectClosure Q Ω →+* perfectClosure Q Ω).comp (e j)
+  suffices f i j = f j i from AlgEquiv.ext fun x ↦ by simpa [f] using DFunLike.congr_fun this x
+  refine IsPurelyInseparable.injective_comp_algebraMap Q _ _ (RingHom.ext fun y ↦ ?_)
+  simpa [e, f] using congr_arg (algebraMap Q (perfectClosure Q Ω))
     (DFunLike.congr_fun (commute_partialFrobenius k F κ Q i j).eq y)
 
 /-- **Products of integer powers of the partial Frobenius maps**: the homomorphism from `ℤ ^ ι`,
@@ -148,61 +147,59 @@ theorem partialFrobeniusPow_mulSingle (i : ι) (n : Multiplicative ℤ) :
     rw [← Pi.mulSingle_zpow, ← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd]
   rw [h, map_zpow, partialFrobeniusPow, zpowersPiHom_mulSingle]
 
-section Frobenius
+/-- Let `φ` act as `x ↦ x ^ q`. The pairs `(σ, m)` of an automorphism `σ` and an integer `m` for
+which `σ` and `φ ^ m` agree at `c` form a subgroup. -/
+private def powAgreeSubgroup {R S A : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
+    [Algebra R A] [Algebra S A] {φ : A ≃ₐ[S] A} {q : ℕ} (hφ : ∀ x, φ x = x ^ q) (c : A) :
+    Subgroup ((A ≃ₐ[R] A) × Multiplicative ℤ) where
+  carrier := {p | p.1 c = (φ ^ p.2.toAdd) c}
+  one_mem' := by simp
+  mul_mem' {p p'} hp hp' := by
+    simp only [Set.mem_ofPred_eq, Prod.fst_mul, Prod.snd_mul, AlgEquiv.mul_apply, toAdd_mul]
+      at hp hp' ⊢
+    rw [hp', FiniteField.map_zpow_apply_of_forall_apply_eq_pow hφ hφ, hp, add_comm, zpow_add,
+      AlgEquiv.mul_apply]
+  inv_mem' {p} hp := by
+    simp only [Set.mem_ofPred_eq, Prod.fst_inv, Prod.snd_inv, toAdd_inv] at hp ⊢
+    apply p.1.injective
+    rw [FiniteField.map_zpow_apply_of_forall_apply_eq_pow hφ hφ, hp]
+    simp
 
-variable [Algebra k Ω] [Algebra (⨂[k] i, F i) Q]
-  [IsScalarTower (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q]
+private theorem mem_powAgreeSubgroup_iff {R S A : Type*} [CommSemiring R] [CommSemiring S]
+    [Semiring A] [Algebra R A] [Algebra S A] {φ : A ≃ₐ[S] A} {q : ℕ} {hφ : ∀ x, φ x = x ^ q}
+    {c : A} {σ : A ≃ₐ[R] A} {m : Multiplicative ℤ} :
+    (σ, m) ∈ powAgreeSubgroup hφ c ↔ σ c = (φ ^ m.toAdd) c := Iff.rfl
 
 /-- The product of the `n i`-th powers of the partial Frobenius maps acts on the `i`-th factor as
 the `n i`-th power of the `q`-power Frobenius automorphism of `Ω`. -/
 theorem coe_partialFrobeniusPow_coordinateEmbedding (n : ι → Multiplicative ℤ) (i : ι) (x : F i) :
-    (partialFrobeniusPow k F κ Q Ω n (algebraMap Q _ (coordinateEmbedding k F Q i x)) : Ω) =
-      (FiniteField.frobeniusAlgEquiv k Ω (ringExpChar Ω) ^ (n i).toAdd)
-        (algebraMap Q Ω (coordinateEmbedding k F Q i x)) := by
-  have : ExpChar (perfectClosure Q Ω) (ringExpChar Ω) :=
-    (algebraMap (perfectClosure Q Ω) Ω).expChar (FaithfulSMul.algebraMap_injective _ Ω) _
-  let _ : Algebra k (perfectClosure Q Ω) :=
-    ((algebraMap κ (perfectClosure Q Ω)).comp (algebraMap k κ)).toAlgebra
-  set φ := FiniteField.frobeniusAlgEquiv k (perfectClosure Q Ω) (ringExpChar Ω)
-  have hφ (y) : φ y = y ^ Fintype.card k := FiniteField.frobeniusAlgEquiv_apply ..
+    (partialFrobeniusPow k F κ Q Ω n (algebraMap Q _ (coordinateEmbedding k F κ Q i x)) : Ω) =
+      (FiniteField.frobeniusAlgEquivFieldRange k κ Ω ^ (n i).toAdd)
+        (algebraMap Q Ω (coordinateEmbedding k F κ Q i x)) := by
+  have hφ := FiniteField.frobeniusAlgEquivFieldRange_apply k κ (perfectClosure Q Ω)
   rw [IsScalarTower.algebraMap_apply Q (perfectClosure Q Ω) Ω,
     ← FiniteField.map_zpow_apply_of_forall_apply_eq_pow hφ
-      (FiniteField.frobeniusAlgEquiv_apply k Ω _) (algebraMap (perfectClosure Q Ω) Ω)]
+      (FiniteField.frobeniusAlgEquivFieldRange_apply k κ Ω) (algebraMap (perfectClosure Q Ω) Ω),
+    IntermediateField.algebraMap_apply]
   refine congr_arg _ ?_
-  set c := algebraMap Q (perfectClosure Q Ω) (coordinateEmbedding k F Q i x)
-  -- The pairs `(σ, m)` for which `σ` acts on `c` as `φ ^ m` form a subgroup.
-  let T : Subgroup ((perfectClosure Q Ω ≃ₐ[κ] perfectClosure Q Ω) × Multiplicative ℤ) :=
-    { carrier := {p | p.1 c = (φ ^ p.2.toAdd) c}
-      one_mem' := by simp
-      mul_mem' {p p'} hp hp' := by
-        simp only [Set.mem_ofPred_eq, Prod.fst_mul, Prod.snd_mul, AlgEquiv.mul_apply, toAdd_mul]
-          at hp hp' ⊢
-        rw [hp', FiniteField.map_zpow_apply_of_forall_apply_eq_pow hφ hφ, hp, add_comm, zpow_add,
-          AlgEquiv.mul_apply]
-      inv_mem' {p} hp := by
-        simp only [Set.mem_ofPred_eq, Prod.fst_inv, Prod.snd_inv, toAdd_inv] at hp ⊢
-        apply p.1.injective
-        rw [FiniteField.map_zpow_apply_of_forall_apply_eq_pow hφ hφ, hp, ← AlgEquiv.mul_apply,
-          ← AlgEquiv.mul_apply, mul_inv_cancel, ← zpow_add]
-        simp }
-  have hT (p) : p ∈ T ↔ p.1 c = (φ ^ p.2.toAdd) c := Iff.rfl
-  suffices h : (partialFrobeniusPow k F κ Q Ω n, n i) ∈ T from (hT _).1 h
+  set c := algebraMap Q (perfectClosure Q Ω) (coordinateEmbedding k F κ Q i x)
+  suffices h : (partialFrobeniusPow k F κ Q Ω n, n i) ∈ powAgreeSubgroup hφ c from
+    mem_powAgreeSubgroup_iff.1 h
   induction n using Pi.mulSingle_induction with
-  | one => rw [map_one, Pi.one_apply]; exact T.one_mem
-  | mul f g hf hg => rw [map_mul, Pi.mul_apply, ← Prod.mk_mul_mk]; exact T.mul_mem hf hg
+  | one => rw [map_one, Pi.one_apply]; exact one_mem _
+  | mul f g hf hg => rw [map_mul, Pi.mul_apply, ← Prod.mk_mul_mk]; exact mul_mem hf hg
   | mulSingle j m =>
     have h : (partialFrobeniusEquiv k F κ Q Ω j,
-        (Pi.mulSingle j (Multiplicative.ofAdd 1) : ι → Multiplicative ℤ) i) ∈ T := by
-      rw [hT]
+        (Pi.mulSingle j (Multiplicative.ofAdd 1) : ι → Multiplicative ℤ) i) ∈
+          powAgreeSubgroup hφ c := by
+      rw [mem_powAgreeSubgroup_iff]
       rcases eq_or_ne i j with rfl | h
-      · simp [c, hφ]
+      · simp [c]
       · simp [c, h]
-    convert T.zpow_mem h m.toAdd using 1
+    convert zpow_mem h m.toAdd using 1
     rcases eq_or_ne i j with rfl | h
     · simp [← ofAdd_zsmul]
     · simp [h]
-
-end Frobenius
 
 /-! ### The Frobenius–Weil group -/
 
@@ -230,8 +227,8 @@ theorem HasPartialFrobeniusDegree.mul (hσ : HasPartialFrobeniusDegree k F Q σ 
 /-- The inverse has the opposite degree. -/
 theorem HasPartialFrobeniusDegree.inv (hσ : HasPartialFrobeniusDegree k F Q σ n) :
     HasPartialFrobeniusDegree k F Q σ⁻¹ n⁻¹ := fun x ↦ σ.injective <| by
-  rw [hσ, ← AlgEquiv.mul_apply, ← AlgEquiv.mul_apply, ← map_mul, mul_inv_cancel, mul_inv_cancel,
-    map_one, AlgEquiv.one_apply, AlgEquiv.one_apply]
+  rw [hσ, map_inv]
+  simp
 
 /-- The degree of an automorphism is determined by its restriction to `Q`. -/
 private theorem hasPartialFrobeniusDegree_iff_algebraMap : HasPartialFrobeniusDegree k F Q σ n ↔
@@ -242,56 +239,45 @@ private theorem hasPartialFrobeniusDegree_iff_algebraMap : HasPartialFrobeniusDe
   · let f : perfectClosure Q Ω →+* Ω := (σ : Ω →+* Ω).comp (algebraMap _ Ω)
     let g : perfectClosure Q Ω →+* Ω := (algebraMap (perfectClosure Q Ω) Ω).comp
       (partialFrobeniusPow k F κ Q Ω n : perfectClosure Q Ω →+* perfectClosure Q Ω)
-    suffices f = g from DFunLike.congr_fun this
+    suffices f = g from fun x ↦ by simpa [f, g] using DFunLike.congr_fun this x
     refine IsPurelyInseparable.injective_comp_algebraMap Q _ Ω (RingHom.ext fun y ↦ ?_)
     simpa [f, g, ← IsScalarTower.algebraMap_apply] using h y
-
-section Coordinates
-
-variable [Algebra k Ω] [Algebra (⨂[k] i, F i) Q]
-  [IsScalarTower (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q]
 
 /-- **Partial Frobenius degrees in coordinates**: an automorphism over `κ` has degree `n` if and
 only if, for every `i`, it acts on the `i`-th factor as the `n i`-th power of the `q`-power
 Frobenius automorphism of `Ω`. -/
 theorem hasPartialFrobeniusDegree_iff : HasPartialFrobeniusDegree k F Q σ n ↔
-    ∀ i (x : F i), σ (algebraMap Q Ω (coordinateEmbedding k F Q i x)) =
-      (FiniteField.frobeniusAlgEquiv k Ω (ringExpChar Ω) ^ (n i).toAdd)
-        (algebraMap Q Ω (coordinateEmbedding k F Q i x)) := by
+    ∀ i (x : F i), σ (algebraMap Q Ω (coordinateEmbedding k F κ Q i x)) =
+      (FiniteField.frobeniusAlgEquivFieldRange k κ Ω ^ (n i).toAdd)
+        (algebraMap Q Ω (coordinateEmbedding k F κ Q i x)) := by
   simp only [← coe_partialFrobeniusPow_coordinateEmbedding k F κ,
     hasPartialFrobeniusDegree_iff_algebraMap]
-  refine ⟨fun h i x ↦ h _, fun h ↦ DFunLike.congr_fun (?_ : (σ : Ω →+* Ω).comp (algebraMap Q Ω) =
-    ((algebraMap (perfectClosure Q Ω) Ω).comp
-      (partialFrobeniusPow k F κ Q Ω n : perfectClosure Q Ω →+* perfectClosure Q Ω)).comp
-        (algebraMap Q (perfectClosure Q Ω)))⟩
-  refine ringHom_ext_coordinateEmbedding (k := k) (F := F) (κ := κ) (fun c ↦ ?_) h
-  simp [← IsScalarTower.algebraMap_apply]
+  refine ⟨fun h i x ↦ h _, fun h ↦ ?_⟩
+  let f : Q →+* Ω := (σ : Ω →+* Ω).comp (algebraMap Q Ω)
+  let g : Q →+* Ω := ((algebraMap (perfectClosure Q Ω) Ω).comp
+    (partialFrobeniusPow k F κ Q Ω n : perfectClosure Q Ω →+* perfectClosure Q Ω)).comp
+      (algebraMap Q (perfectClosure Q Ω))
+  suffices f = g from fun y ↦ by simpa [f, g] using DFunLike.congr_fun this y
+  refine ringHom_ext_coordinateEmbedding (k := k) (F := F) (κ := κ) (fun c ↦ ?_) fun i x ↦ ?_
+  · simp [f, g, ← IsScalarTower.algebraMap_apply]
+  · simpa [f, g] using h i x
 
-omit [Algebra k Ω] in
 /-- **The total Frobenius** has degree `1` in every coordinate: an automorphism over `κ` has degree
 `(1, …, 1)` if and only if it is the `q`-power map on every factor. -/
 theorem hasPartialFrobeniusDegree_ofAdd_one_iff :
     HasPartialFrobeniusDegree k F Q σ (fun _ ↦ .ofAdd 1) ↔
-      ∀ i (x : F i), σ (algebraMap Q Ω (coordinateEmbedding k F Q i x)) =
-        algebraMap Q Ω (coordinateEmbedding k F Q i x) ^ Fintype.card k := by
-  let _ : Algebra k Ω := Algebra.compHom Ω (algebraMap k κ)
+      ∀ i (x : F i), σ (algebraMap Q Ω (coordinateEmbedding k F κ Q i x)) =
+        algebraMap Q Ω (coordinateEmbedding k F κ Q i x) ^ Fintype.card k := by
   simp [hasPartialFrobeniusDegree_iff]
-
-end Coordinates
 
 /-- **The partial Frobenius degree is unique** when every factor is infinite. -/
 theorem HasPartialFrobeniusDegree.unique [∀ i, Infinite (F i)]
     (hm : HasPartialFrobeniusDegree k F Q σ m) (hn : HasPartialFrobeniusDegree k F Q σ n) :
     m = n := by
-  let _ : Algebra k Ω := Algebra.compHom Ω (algebraMap k κ)
-  let _ : Algebra (⨂[k] i, F i) Q :=
-    Algebra.compHom Q (algebraMap (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ))
-  have : IsScalarTower (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q :=
-    .of_algebraMap_eq (R := ⨂[k] i, F i) (S := (⨂[k] i, F i) ⊗[k] κ) (A := Q) fun _ ↦ rfl
   refine funext fun i ↦ Multiplicative.toAdd.injective <| FiniteField.eq_of_forall_zpow_apply_eq
-    ((algebraMap Q Ω).comp (coordinateEmbedding k F Q i)).injective
-    (FiniteField.frobeniusAlgEquiv_apply k Ω (ringExpChar Ω)) Fintype.one_lt_card fun x ↦ ?_
-  exact (hasPartialFrobeniusDegree_iff.1 hm i x).symm.trans (hasPartialFrobeniusDegree_iff.1 hn i x)
+    ((algebraMap Q Ω).comp (coordinateEmbedding k F κ Q i)).injective
+    (FiniteField.frobeniusAlgEquivFieldRange_apply k κ Ω) Fintype.one_lt_card fun x ↦ ?_
+  rw [RingHom.comp_apply, ← hasPartialFrobeniusDegree_iff.1 hm, hasPartialFrobeniusDegree_iff.1 hn]
 
 variable (k F κ Q Ω) in
 /-- **The Frobenius–Weil group** of the function field `Q` of a product `∏ i, X i` over `κ`: the
@@ -349,9 +335,10 @@ Frobenius–Weil group. For an algebraic closure `κ` of `k`, the field `Q` cont
 that the automorphism group of an algebraic closure `Ω` over `Q` is the geometric Galois group. -/
 def ofGeometric : (Ω ≃ₐ[Q] Ω) →* frobeniusWeilGroup k F κ Q Ω where
   toFun σ := ⟨σ.restrictScalars κ, HasPartialFrobeniusDegree.mem_frobeniusWeilGroup
-    (hasPartialFrobeniusDegree_one_iff.2 fun y ↦ σ.commutes y)⟩
-  map_one' := Subtype.ext (map_one (AlgEquiv.restrictScalarsHom κ (S := Q) (A := Ω)))
-  map_mul' σ τ := Subtype.ext (map_mul (AlgEquiv.restrictScalarsHom κ (S := Q)) σ τ)
+    (hasPartialFrobeniusDegree_one_iff.2 fun y ↦ by rw [AlgEquiv.restrictScalars_apply,
+      AlgEquiv.commutes])⟩
+  map_one' := Subtype.ext <| AlgEquiv.ext fun x ↦ by simp
+  map_mul' σ τ := Subtype.ext <| AlgEquiv.ext fun x ↦ by simp
 
 @[simp]
 theorem coe_ofGeometric (σ : Ω ≃ₐ[Q] Ω) :
@@ -359,23 +346,27 @@ theorem coe_ofGeometric (σ : Ω ≃ₐ[Q] Ω) :
 
 variable (k F κ Q Ω) in
 theorem ofGeometric_injective : Function.Injective (ofGeometric k F κ Q Ω) :=
-  fun _ _ h ↦ AlgEquiv.restrictScalars_injective κ (congr_arg Subtype.val h)
+  fun _ _ h ↦ AlgEquiv.restrictScalars_injective κ <| by
+    simpa only [coe_ofGeometric] using congr_arg Subtype.val h
 
 variable [∀ i, Infinite (F i)]
 
 /-- Elements of the geometric Galois group have degree zero in every coordinate. -/
 @[simp]
 theorem degree_ofGeometric (σ : Ω ≃ₐ[Q] Ω) : degree k F κ Q Ω (ofGeometric k F κ Q Ω σ) = 1 :=
-  degree_eq_iff.2 <| hasPartialFrobeniusDegree_one_iff.2 fun y ↦ σ.commutes y
+  degree_eq_iff.2 <| hasPartialFrobeniusDegree_one_iff.2 fun y ↦ by
+    rw [coe_ofGeometric, AlgEquiv.restrictScalars_apply, AlgEquiv.commutes]
 
 variable (k F κ Q Ω) in
 /-- The kernel of the degree map is the geometric Galois group. -/
 theorem range_ofGeometric : (ofGeometric k F κ Q Ω).range = (degree k F κ Q Ω).ker := by
   refine le_antisymm ?_ fun σ hσ ↦ ?_
   · rintro _ ⟨σ, rfl⟩
-    exact degree_ofGeometric σ
-  · have h := hasPartialFrobeniusDegree_one_iff.1 (degree_eq_iff.1 hσ)
-    exact ⟨.ofCommutes ((σ : Ω ≃ₐ[κ] Ω) : Ω ≃+* Ω) h, Subtype.ext (AlgEquiv.ext fun _ ↦ rfl)⟩
+    exact MonoidHom.mem_ker.2 (degree_ofGeometric σ)
+  · have h := hasPartialFrobeniusDegree_one_iff.1 (degree_eq_iff.1 (MonoidHom.mem_ker.1 hσ))
+    exact ⟨.ofCommutes (σ : Ω ≃ₐ[κ] Ω).toRingEquiv (by simpa using h), Subtype.ext <|
+      AlgEquiv.ext fun x ↦ by rw [coe_ofGeometric, AlgEquiv.restrictScalars_apply,
+        AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv]⟩
 
 end frobeniusWeilGroup
 
@@ -387,8 +378,10 @@ variable {k F κ Q Ω} [IsAlgClosed Ω]
 
 /-- **Every tuple of integers is a partial Frobenius degree** when `Ω` is algebraically closed. -/
 theorem exists_hasPartialFrobeniusDegree (n : ι → Multiplicative ℤ) :
-    ∃ σ : Ω ≃ₐ[κ] Ω, HasPartialFrobeniusDegree k F Q σ n :=
-  (partialFrobeniusPow k F κ Q Ω n).exists_algEquiv_apply_algebraMap
+    ∃ σ : Ω ≃ₐ[κ] Ω, HasPartialFrobeniusDegree k F Q σ n := by
+  obtain ⟨σ, hσ⟩ := (partialFrobeniusPow k F κ Q Ω n).exists_algEquiv_apply_algebraMap (Ω := Ω)
+  exact ⟨σ, hasPartialFrobeniusDegree_def.2 fun x ↦ by
+    simpa only [IntermediateField.algebraMap_apply] using hσ x⟩
 
 namespace frobeniusWeilGroup
 

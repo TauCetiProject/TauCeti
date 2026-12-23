@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.PiTensorProduct.Map
 public import TauCeti.RingTheory.TensorProduct.FractionRing
 import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
 import TauCeti.RingTheory.PiTensorProduct.Frobenius
-import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Partial Frobenius maps on the function field of a product
@@ -62,58 +61,63 @@ variable (k : Type*) [Field k] {ι : Type*} [DecidableEq ι] (F : ι → Type*)
 
 section Embedding
 
-variable (Q : Type*) [CommRing Q] [Algebra (⨂[k] i, F i) Q]
+variable (κ Q : Type*) [CommRing κ] [Algebra k κ] [CommRing Q] [Algebra ((⨂[k] i, F i) ⊗[k] κ) Q]
 
-/-- The embedding of the `i`-th factor in an algebra `Q` over `⨂[k] i, F i`, sending `x` to the
-image of the pure tensor with entry `x` at `i` and `1` elsewhere. For the function field `Q` of a
-product `∏ i, X i`, it is the pullback of functions along the `i`-th projection. -/
+/-- The embedding of the `i`-th factor in an algebra `Q` over `(⨂[k] i, F i) ⊗[k] κ`, sending `x` to
+the image of `t ⊗ 1`, for `t` the pure tensor with entry `x` at `i` and `1` elsewhere. For the
+function field `Q` of a product `∏ i, X i`, it is the pullback of functions along the `i`-th
+projection. -/
 noncomputable def coordinateEmbedding (i : ι) : F i →+* Q :=
-  (algebraMap (⨂[k] i, F i) Q).comp (singleAlgHom (R := k) (A := F) i : F i →+* ⨂[k] i, F i)
+  (algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q).comp
+    (Algebra.TensorProduct.includeLeftRingHom.comp (singleAlgHom (R := k) (A := F) i).toRingHom)
 
-theorem coordinateEmbedding_apply (i : ι) (x : F i) :
-    coordinateEmbedding k F Q i x = algebraMap (⨂[k] i, F i) Q (singleAlgHom (R := k) i x) := (rfl)
+theorem coordinateEmbedding_apply (i : ι) (x : F i) : coordinateEmbedding k F κ Q i x =
+    algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q (singleAlgHom (R := k) i x ⊗ₜ[k] 1) := (rfl)
 
 end Embedding
 
 section Generation
 
-variable {k F} {κ Q : Type*} [Field κ] [Algebra k κ] [Field Q] [Algebra (⨂[k] i, F i) Q]
-  [Algebra ((⨂[k] i, F i) ⊗[k] κ) Q] [Algebra κ Q]
-  [IsScalarTower (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q]
-  [IsScalarTower κ ((⨂[k] i, F i) ⊗[k] κ) Q]
+variable {k F} {κ Q : Type*} [Field κ] [Algebra k κ] [Field Q]
+  [Algebra ((⨂[k] i, F i) ⊗[k] κ) Q] [Algebra κ Q] [IsScalarTower κ ((⨂[k] i, F i) ⊗[k] κ) Q]
+
+omit [DecidableEq ι] in
+/-- The two embeddings of `k` in an algebra over `(⨂[k] i, F i) ⊗[k] κ` agree. -/
+private theorem algebraMap_algebraMap_tmul_one (a : k) :
+    algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q (algebraMap k (⨂[k] i, F i) a ⊗ₜ[k] 1) =
+      algebraMap κ Q (algebraMap k κ a) := by
+  rw [← Algebra.TensorProduct.algebraMap_apply,
+    IsScalarTower.algebraMap_apply k κ ((⨂[k] i, F i) ⊗[k] κ), ← IsScalarTower.algebraMap_apply]
 
 /-- The embeddings of the factors agree on `k` with the embedding of `κ`. -/
 theorem coordinateEmbedding_algebraMap (i : ι) (a : k) :
-    coordinateEmbedding k F Q i (algebraMap k (F i) a) = algebraMap κ Q (algebraMap k κ a) := by
-  rw [coordinateEmbedding_apply, AlgHom.commutes,
-    IsScalarTower.algebraMap_apply (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q,
-    ← IsScalarTower.algebraMap_apply k, IsScalarTower.algebraMap_apply k κ ((⨂[k] i, F i) ⊗[k] κ),
-    ← IsScalarTower.algebraMap_apply]
+    coordinateEmbedding k F κ Q i (algebraMap k (F i) a) = algebraMap κ Q (algebraMap k κ a) := by
+  rw [coordinateEmbedding_apply, AlgHom.commutes, algebraMap_algebraMap_tmul_one]
 
 variable [Finite ι] [IsFractionRing ((⨂[k] i, F i) ⊗[k] κ) Q]
 
 /-- The fraction field `Q` of `(⨂[k] i, F i) ⊗[k] κ` is generated as a field by `κ` and the
 factors `F i`. -/
 theorem subfield_eq_top_of_coordinateEmbedding_mem {S : Subfield Q}
-    (hκ : ∀ c : κ, algebraMap κ Q c ∈ S) (h : ∀ i x, coordinateEmbedding k F Q i x ∈ S) :
+    (hκ : ∀ c : κ, algebraMap κ Q c ∈ S) (h : ∀ i x, coordinateEmbedding k F κ Q i x ∈ S) :
     S = ⊤ := by
   cases nonempty_fintype ι
-  have hF (t : ⨂[k] i, F i) : algebraMap (⨂[k] i, F i) Q t ∈ S := by
+  have hF (t : ⨂[k] i, F i) : algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q (t ⊗ₜ[k] 1) ∈ S := by
     induction t using PiTensorProduct.induction_on with
     | smul_tprod r x =>
-      rw [Algebra.smul_def, map_mul, tprod_eq_prod_singleAlgHom, map_prod]
-      refine S.mul_mem ?_ (S.prod_mem fun i _ ↦ h i (x i))
-      rw [IsScalarTower.algebraMap_apply (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q,
-        ← IsScalarTower.algebraMap_apply k,
-        IsScalarTower.algebraMap_apply k κ ((⨂[k] i, F i) ⊗[k] κ),
-        ← IsScalarTower.algebraMap_apply]
-      exact hκ _
-    | add x y hx hy => rw [map_add]; exact S.add_mem hx hy
+      rw [Algebra.smul_def, tprod_eq_prod_singleAlgHom, ← mul_one (1 : κ),
+        ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, algebraMap_algebraMap_tmul_one,
+        ← Algebra.TensorProduct.includeLeft_apply (S := k), map_prod, map_prod]
+      refine S.mul_mem (hκ _) (S.prod_mem fun i _ ↦ ?_)
+      rw [Algebra.TensorProduct.includeLeft_apply, ← coordinateEmbedding_apply]
+      exact h i (x i)
+    | add x y hx hy => rw [TensorProduct.add_tmul, map_add]; exact S.add_mem hx hy
   have hT (t : (⨂[k] i, F i) ⊗[k] κ) : algebraMap _ Q t ∈ S := by
     induction t with
     | add x y hx hy => rw [map_add]; exact S.add_mem hx hy
     | tmul a c =>
-      rw [algebraMap_tensorProduct_tmul]
+      rw [← mul_one a, ← one_mul c, ← Algebra.TensorProduct.tmul_mul_tmul, map_mul,
+        ← Algebra.TensorProduct.right_algebraMap_apply, ← IsScalarTower.algebraMap_apply]
       exact S.mul_mem (hF a) (hκ c)
   refine eq_top_iff.2 fun y _ ↦ ?_
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := (⨂[k] i, F i) ⊗[k] κ) y
@@ -123,7 +127,7 @@ theorem subfield_eq_top_of_coordinateEmbedding_mem {S : Subfield Q}
 as they agree on `κ` and on every factor `F i`. -/
 theorem ringHom_ext_coordinateEmbedding {R : Type*} [Semiring R] {f g : Q →+* R}
     (hκ : ∀ c : κ, f (algebraMap κ Q c) = g (algebraMap κ Q c))
-    (h : ∀ i x, f (coordinateEmbedding k F Q i x) = g (coordinateEmbedding k F Q i x)) :
+    (h : ∀ i x, f (coordinateEmbedding k F κ Q i x) = g (coordinateEmbedding k F κ Q i x)) :
     f = g :=
   RingHom.eq_of_eqOn_subfield_top fun _ _ ↦
     (subfield_eq_top_of_coordinateEmbedding_mem (S := f.eqLocusField g) hκ h).ge trivial
@@ -148,9 +152,10 @@ private theorem tensorFrobenius_injective (i : ι) :
     Function.Injective (tensorFrobenius k F i) := by
   have : IsReduced (⨂[k] i, F i) := isReduced_of_injective
     ((algebraMap ((⨂[k] i, F i) ⊗[k] κ) Q).comp
-      (Algebra.TensorProduct.includeLeft : _ →ₐ[k] (⨂[k] i, F i) ⊗[k] κ).toRingHom)
-    ((IsFractionRing.injective _ Q).comp
-      (Algebra.TensorProduct.includeLeft_injective (S := k) (algebraMap k κ).injective))
+      (Algebra.TensorProduct.includeLeft : _ →ₐ[k] (⨂[k] i, F i) ⊗[k] κ).toRingHom) <| by
+    rw [RingHom.coe_comp, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    exact (IsFractionRing.injective _ Q).comp
+      (Algebra.TensorProduct.includeLeft_injective (S := k) (algebraMap k κ).injective)
   exact mapAlgHom_mulSingle_frobeniusAlgHom_injective i
 
 variable [Algebra κ Q] [IsScalarTower κ ((⨂[k] i, F i) ⊗[k] κ) Q]
@@ -161,44 +166,41 @@ other factors, for `q` the number of elements of `k`. -/
 noncomputable def partialFrobenius (i : ι) : Q →ₐ[κ] Q :=
   (tensorFrobenius k F i).fractionRingTensorMap (tensorFrobenius_injective k F κ Q i) κ Q Q
 
-section Coordinate
-
-variable [Algebra (⨂[k] i, F i) Q] [IsScalarTower (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q]
-
 /-- The partial Frobenius at `i` is the `q`-power map on the `i`-th factor. -/
 @[simp]
 theorem partialFrobenius_coordinateEmbedding_self (i : ι) (x : F i) :
-    partialFrobenius k F κ Q i (coordinateEmbedding k F Q i x) =
-      coordinateEmbedding k F Q i x ^ Fintype.card k := by
-  rw [partialFrobenius, coordinateEmbedding_apply, AlgHom.fractionRingTensorMap_algebraMap_left,
+    partialFrobenius k F κ Q i (coordinateEmbedding k F κ Q i x) =
+      coordinateEmbedding k F κ Q i x ^ Fintype.card k := by
+  rw [partialFrobenius, coordinateEmbedding_apply,
+    AlgHom.fractionRingTensorMap_algebraMap_tensorProduct, Algebra.TensorProduct.map_tmul, map_one,
     tensorFrobenius, mapAlgHom_singleAlgHom, Pi.mulSingle_eq_same,
-    FiniteField.frobeniusAlgHom_apply, map_pow, map_pow]
+    FiniteField.frobeniusAlgHom_apply, ← coordinateEmbedding_apply, map_pow,
+    ← coordinateEmbedding_apply]
 
 /-- The partial Frobenius at `i` is the identity on the `j`-th factor for `j ≠ i`. -/
 @[simp]
 theorem partialFrobenius_coordinateEmbedding_of_ne {i j : ι} (h : j ≠ i) (x : F j) :
-    partialFrobenius k F κ Q i (coordinateEmbedding k F Q j x) = coordinateEmbedding k F Q j x := by
-  rw [partialFrobenius, coordinateEmbedding_apply, AlgHom.fractionRingTensorMap_algebraMap_left,
-    tensorFrobenius, mapAlgHom_singleAlgHom, Pi.mulSingle_eq_of_ne h, AlgHom.one_apply]
-
-end Coordinate
+    partialFrobenius k F κ Q i (coordinateEmbedding k F κ Q j x) =
+      coordinateEmbedding k F κ Q j x := by
+  rw [partialFrobenius, coordinateEmbedding_apply,
+    AlgHom.fractionRingTensorMap_algebraMap_tensorProduct, Algebra.TensorProduct.map_tmul, map_one,
+    tensorFrobenius, mapAlgHom_singleAlgHom, Pi.mulSingle_eq_of_ne h, AlgHom.one_apply,
+    ← coordinateEmbedding_apply]
 
 /-- The `q`-th power of every element of `Q` is in the range of every partial Frobenius. -/
 theorem exists_partialFrobenius_eq_pow (i : ι) (y : Q) :
     ∃ z, partialFrobenius k F κ Q i z = y ^ Fintype.card k := by
-  let _ : Algebra (⨂[k] i, F i) Q :=
-    Algebra.compHom Q (algebraMap (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ))
-  have : IsScalarTower (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q :=
-    .of_algebraMap_eq (R := ⨂[k] i, F i) (S := (⨂[k] i, F i) ⊗[k] κ) (A := Q) fun _ ↦ rfl
   let _ : Algebra k Q := Algebra.compHom Q (algebraMap k κ)
   have h : (partialFrobenius k F κ Q i : Q →+* Q).fieldRange.comap
       (FiniteField.frobeniusAlgHom k Q : Q →+* Q) = ⊤ := by
     refine subfield_eq_top_of_coordinateEmbedding_mem (k := k) (F := F) (κ := κ)
-      (fun c ↦ ⟨algebraMap κ Q (c ^ Fintype.card k), by simp⟩) fun j x ↦ ?_
+      (fun c ↦ Subfield.mem_comap.2 <| RingHom.mem_fieldRange.2
+        ⟨algebraMap κ Q (c ^ Fintype.card k), by simp⟩)
+      fun j x ↦ Subfield.mem_comap.2 <| RingHom.mem_fieldRange.2 ?_
     rcases eq_or_ne j i with rfl | hj
-    · exact ⟨coordinateEmbedding k F Q j x, by simp⟩
-    · exact ⟨coordinateEmbedding k F Q j (x ^ Fintype.card k), by simp [hj]⟩
-  exact h.ge (Subfield.mem_top y)
+    · exact ⟨coordinateEmbedding k F κ Q j x, by simp⟩
+    · exact ⟨coordinateEmbedding k F κ Q j (x ^ Fintype.card k), by simp [hj]⟩
+  simpa using RingHom.mem_fieldRange.1 (Subfield.mem_comap.1 (h.ge (Subfield.mem_top y)))
 
 /-- Every partial Frobenius is `p`-radical, so it becomes bijective on the perfection of `Q`. -/
 theorem isPRadical_partialFrobenius (i : ι) (p : ℕ) [ExpChar Q p] :
@@ -210,7 +212,7 @@ theorem isPRadical_partialFrobenius (i : ι) (p : ℕ) [ExpChar Q p] :
       charP_of_injective_ringHom ((algebraMap κ Q).comp (algebraMap k κ)).injective p'
     obtain rfl : p = p' := ExpChar.eq ‹_› (.prime hp)
     obtain ⟨z, hz⟩ := exists_partialFrobenius_eq_pow k F κ Q i y
-    exact ⟨n, z, by rw [← hcard]; exact hz⟩
+    exact ⟨n, z, by rw [RingHom.coe_coe, hz, hcard]⟩
   ker_le' := by
     rw [(RingHom.injective_iff_ker_eq_bot _).1 (RingHom.injective _)]
     exact bot_le
@@ -218,10 +220,6 @@ theorem isPRadical_partialFrobenius (i : ι) (p : ℕ) [ExpChar Q p] :
 /-- The partial Frobenius maps commute. -/
 theorem commute_partialFrobenius (i j : ι) :
     Commute (partialFrobenius k F κ Q i) (partialFrobenius k F κ Q j) := by
-  let _ : Algebra (⨂[k] i, F i) Q :=
-    Algebra.compHom Q (algebraMap (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ))
-  have : IsScalarTower (⨂[k] i, F i) ((⨂[k] i, F i) ⊗[k] κ) Q :=
-    .of_algebraMap_eq (R := ⨂[k] i, F i) (S := (⨂[k] i, F i) ⊗[k] κ) (A := Q) fun _ ↦ rfl
   refine AlgHom.toRingHom_injective <| ringHom_ext_coordinateEmbedding (k := k) (F := F) (κ := κ)
     (fun c ↦ by simp) fun l x ↦ ?_
   rcases eq_or_ne l i with rfl | hi <;> rcases eq_or_ne l j with rfl | hj <;> simp [*]
