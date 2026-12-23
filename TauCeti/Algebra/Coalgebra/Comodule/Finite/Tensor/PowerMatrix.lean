@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Constructions
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Elementary
 
 /-!
 # Coefficient matrices of tensor powers of a comodule

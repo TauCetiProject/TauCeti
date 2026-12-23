@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 
 /-!
 # Coefficient spaces of finite-dimensional comodules

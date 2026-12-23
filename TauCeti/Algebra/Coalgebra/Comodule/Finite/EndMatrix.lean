@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
@@ -97,10 +99,8 @@ theorem range_endToMatrix (b : Basis ι R M) :
     (endToMatrix b).range =
       (Subalgebra.centralizer R {Comodule.coefficientMatrix (C := C) b}).comap
         (Algebra.ofId R C).mapMatrix := by
-  have h : ⇑(Algebra.ofId R C) = algebraMap R C := funext (Algebra.ofId_apply C)
   ext X
-  rw [mem_range_endToMatrix_iff, Subalgebra.mem_comap, Subalgebra.mem_centralizer_iff,
-    AlgHom.mapMatrix_apply, h, commute_iff_eq]
-  simp only [Set.mem_singleton_iff, forall_eq]
+  rw [mem_range_endToMatrix_iff, Subalgebra.mem_comap, Subalgebra.mem_centralizer_singleton_iff,
+    AlgHom.mapMatrix_apply, Algebra.coe_ofId]
 
 end Module.Basis

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The coefficient matrix of a comodule with a finite basis
@@ -30,6 +31,9 @@ character of the represented group: the determinant character of the comodule.
 * `TauCeti.Comodule.coefficientMatrix`: the matrix of basis matrix coefficients.
 * `TauCeti.Comodule.coefficientMatrix_corestrict`: corestriction maps every coefficient entry
   along the coalgebra morphism.
+* `Module.Basis.coefficientMatrix_reindex`: reindexing the basis reindexes rows and columns.
+* `Module.Basis.coefficientMatrix_trivial`: the coefficient matrix of a trivial comodule is the
+  identity.
 * `TauCeti.Comodule.coact_basis_eq_sum_coefficientMatrix`: the coaction of a basis vector is the
   corresponding column of the coefficient matrix.
 * `Module.Basis.matrixCoefficientSubmodule_le_of_coefficientMatrix_mem` and
@@ -100,6 +104,15 @@ theorem coefficientMatrix_corestrict (b : Basis ι R M) (f : C →ₗc[R] D) :
     (coact (R := R) (C := C) (M := M) (b j))
   rw [TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id]
   exact h
+
+/-- Reindexing a basis reindexes the rows and columns of its coefficient matrix. -/
+@[simp]
+theorem _root_.Module.Basis.coefficientMatrix_reindex {κ : Type*} (b : Basis ι R M) (e : ι ≃ κ) :
+    coefficientMatrix (C := C) (b.reindex e) =
+      (coefficientMatrix (C := C) b).submatrix e.symm e.symm := by
+  ext i j
+  rw [Matrix.submatrix_apply, coefficientMatrix_apply, coefficientMatrix_apply,
+    Basis.coord_reindex, Basis.reindex_apply]
 
 /-- The counit of a coefficient entry is the corresponding identity-matrix entry. -/
 @[simp]
@@ -187,6 +200,21 @@ theorem _root_.Module.Basis.coefficientMatrixRepr_right (b : Basis ι R M) (i j 
     (b.coefficientMatrixRepr (C := C) i j).right k = coefficientMatrix (C := C) b k j := (rfl)
 
 end Coalgebra
+
+section Bialgebra
+
+variable [Semiring C] [Bialgebra R C]
+
+/-- The coefficient matrix of a trivial comodule in any basis is the identity matrix. -/
+theorem _root_.Module.Basis.coefficientMatrix_trivial [DecidableEq ι] (b : Basis ι R M) :
+    letI := Comodule.trivial (R := R) (C := C) (M := M)
+    coefficientMatrix (C := C) b = 1 := by
+  let _ := Comodule.trivial (R := R) (C := C) (M := M)
+  ext i j
+  rw [coefficientMatrix_apply, matrixCoefficient_trivial, Basis.coord_apply, Basis.repr_self,
+    Finsupp.single_apply, Matrix.one_apply, ite_smul, one_smul, zero_smul]
+
+end Bialgebra
 
 section HopfAlgebra
 
