@@ -77,6 +77,9 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 
 * `TauCeti.continuousOn_boundary_of_edges`: a map on `P × I²` continuous on each closed edge of
   the square is continuous on `P × ∂I²`.
+* `TauCeti.continuousOn_boundary_of_continuous_edges`: a map on the square whose restrictions
+  `s ↦ (s, 0)`, `t ↦ (0, t)`, `t ↦ (1, t)` and `s ↦ (s, 1)` to the edges are continuous is
+  continuous on `∂I²`.
 * `TauCeti.exists_continuousOn_boundary_of_edges`: functions continuous on the four edges of the
   square and agreeing at the corners glue to a function continuous on `∂I²`.
 * `TauCeti.squareBoundaryDegree_eq_degree`: the degree is that of the loop `Γ ∘ ∂I²`.
@@ -195,6 +198,24 @@ theorem continuousOn_boundary_of_edges {P Z : Type*} [TopologicalSpace P] [Topol
   rintro q ⟨-, i, hi⟩
   fin_cases i <;> rcases hi with hi | hi <;> simp_all
 
+/-- **Continuity along the boundary from the four edge paths.** A map on the square whose
+restrictions to the bottom edge `s ↦ (s, 0)`, the left edge `t ↦ (0, t)`, the right edge
+`t ↦ (1, t)` and the top edge `s ↦ (s, 1)` are continuous is continuous on the boundary `∂I²`. -/
+theorem continuousOn_boundary_of_continuous_edges {Z : Type*} [TopologicalSpace Z]
+    {f : (Fin 2 → I) → Z} (hB : Continuous fun s ↦ f ![s, 0]) (hL : Continuous fun t ↦ f ![0, t])
+    (hR : Continuous fun t ↦ f ![1, t]) (hT : Continuous fun s ↦ f ![s, 1]) :
+    ContinuousOn f (Cube.boundary (Fin 2)) := by
+  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
+  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
+  have hy (y : Fin 2 → I) : f y = f ![y 0, y 1] := congrArg f (List.ofFn_injective rfl)
+  have hfc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ f q.2)
+    ((hB.comp h0).continuousOn.congr fun q (hq : q.2 1 = 0) ↦ by simp [hy q.2, hq])
+    ((hL.comp h1).continuousOn.congr fun q (hq : q.2 0 = 0) ↦ by simp [hy q.2, hq])
+    ((hR.comp h1).continuousOn.congr fun q (hq : q.2 0 = 1) ↦ by simp [hy q.2, hq])
+    ((hT.comp h0).continuousOn.congr fun q (hq : q.2 1 = 1) ↦ by simp [hy q.2, hq])
+  exact hfc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
+    fun y hy ↦ ⟨mem_univ _, hy⟩
+
 /-- **Gluing along the edges of the square.** Functions `fB`, `fL`, `fR` and `fT` continuous on
 the bottom edge `s ↦ (s, 0)`, the left edge `t ↦ (0, t)`, the right edge `t ↦ (1, t)` and the top
 edge `s ↦ (s, 1)` of the square, agreeing at the four corners, are the restrictions of one function
@@ -220,16 +241,12 @@ theorem exists_continuousOn_boundary_of_edges {Z : Type*} [TopologicalSpace Z]
     · by_cases h1 : y 0 = 1
       · simp [f, hy, h1, h₁₁]
       · simp [f, hy, h0, h1]
-  have h0 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 0 := by fun_prop
-  have h1 : Continuous fun q : Unit × (Fin 2 → I) ↦ q.2 1 := by fun_prop
-  have hfc := continuousOn_boundary_of_edges (P := Unit) (g := fun q ↦ f q.2)
-    ((hB.comp h0).continuousOn.congr fun q hq ↦ hfB hq)
-    ((hL.comp h1).continuousOn.congr fun q hq ↦ hfL hq)
-    ((hR.comp h1).continuousOn.congr fun q hq ↦ hfR hq)
-    ((hT.comp h0).continuousOn.congr fun q hq ↦ hfT hq)
-  exact ⟨f, hfc.comp (continuous_const (y := ()).prodMk continuous_id).continuousOn
-    fun y hy ↦ ⟨mem_univ _, hy⟩, fun s ↦ hfB (by simp), fun t ↦ hfL (by simp),
-    fun t ↦ hfR (by simp), fun s ↦ hfT (by simp)⟩
+  have hB' (s : I) : f ![s, 0] = fB s := hfB (by simp)
+  have hL' (t : I) : f ![0, t] = fL t := hfL (by simp)
+  have hR' (t : I) : f ![1, t] = fR t := hfR (by simp)
+  have hT' (s : I) : f ![s, 1] = fT s := hfT (by simp)
+  exact ⟨f, continuousOn_boundary_of_continuous_edges (by simpa only [hB']) (by simpa only [hL'])
+    (by simpa only [hR']) (by simpa only [hT']), hB', hL', hR', hT'⟩
 
 /-! ### The degree around the boundary -/
 
@@ -443,18 +460,21 @@ private theorem pathAngle_eq_sub {a b : Fin 2 → I} (γ : Path a b) (h : Contin
   rw [pathAngle_eq γ h]
   exact Circle.angleChange_eq_sub _ hθ hθΓ
 
-/-- **The degree from lifts along the edges.** If `Γ` is continuous on the boundary of the square,
-and `θB`, `θR`, `θT`, `θL` are continuous lifts along `Circle.exp` of `Γ` on the bottom edge
-`s ↦ (s, 0)`, the right edge `t ↦ (1, t)`, the top edge `s ↦ (s, 1)` and the left edge `t ↦ (0, t)`,
-then `2π` times the degree of `Γ` around the boundary is the change of `θB` plus that of `θR`
-minus those of `θT` and `θL`. -/
-theorem squareBoundaryDegree_mul_two_pi_eq (h : ContinuousOn Γ (Cube.boundary (Fin 2)))
+/-- **The degree from lifts along the edges.** If `θB`, `θR`, `θT`, `θL` are continuous lifts along
+`Circle.exp` of `Γ` on the bottom edge `s ↦ (s, 0)`, the right edge `t ↦ (1, t)`, the top edge
+`s ↦ (s, 1)` and the left edge `t ↦ (0, t)`, then `2π` times the degree of `Γ` around the boundary
+of the square is the change of `θB` plus that of `θR` minus those of `θT` and `θL`. -/
+theorem squareBoundaryDegree_mul_two_pi_eq
     {θB θR θT θL : I → ℝ} (hθB : Continuous θB) (hθR : Continuous θR) (hθT : Continuous θT)
     (hθL : Continuous θL) (hB : ∀ s, Circle.exp (θB s) = Γ ![s, 0])
     (hR : ∀ t, Circle.exp (θR t) = Γ ![1, t]) (hT : ∀ s, Circle.exp (θT s) = Γ ![s, 1])
     (hL : ∀ t, Circle.exp (θL t) = Γ ![0, t]) :
     (squareBoundaryDegree Γ : ℝ) * (2 * Real.pi) =
       (θB 1 - θB 0) + (θR 1 - θR 0) - (θT 1 - θT 0) - (θL 1 - θL 0) := by
+  -- The lifts make `Γ` continuous along each edge.
+  have h : ContinuousOn Γ (Cube.boundary (Fin 2)) := continuousOn_boundary_of_continuous_edges
+    ((Circle.exp.continuous.comp hθB).congr hB) ((Circle.exp.continuous.comp hθL).congr hL)
+    ((Circle.exp.continuous.comp hθR).congr hR) ((Circle.exp.continuous.comp hθT).congr hT)
   rw [squareBoundaryDegree_mul_two_pi h,
     pathAngle_eq_sub squareBottom (h.mono range_squareBottom) hθB hB,
     pathAngle_eq_sub squareRight (h.mono range_squareRight) hθR hR,
@@ -464,14 +484,14 @@ theorem squareBoundaryDegree_mul_two_pi_eq (h : ContinuousOn Γ (Cube.boundary (
 /-- The degree around the boundary of the square of a circle-valued map that is constant, equal
 to `c`, on the bottom, top and left edges and equal to `g t` on the right edge, is the winding of
 `g`: `2π` times it is `θ 1 - θ 0` for every continuous lift `θ` of `g`. -/
-theorem squareBoundaryDegree_mul_two_pi_eq_of_edges (hΓ : ContinuousOn Γ (Cube.boundary (Fin 2)))
+theorem squareBoundaryDegree_mul_two_pi_eq_of_edges
     {c : Circle} {g : I → Circle} (hB : ∀ s, Γ ![s, 0] = c) (hT : ∀ s, Γ ![s, 1] = c)
     (hL : ∀ t, Γ ![0, t] = c) (hR : ∀ t, Γ ![1, t] = g t) {θ : I → ℝ}
     (hθ : Continuous θ) (hθg : ∀ t, Circle.exp (θ t) = g t) :
     (squareBoundaryDegree Γ : ℝ) * (2 * Real.pi) = θ 1 - θ 0 := by
   obtain ⟨θc, hθc⟩ := Circle.exp_surjective c
   -- Lifts along the edges: constant on three of them, `θ` on the right edge.
-  rw [squareBoundaryDegree_mul_two_pi_eq hΓ continuous_const hθ continuous_const continuous_const
+  rw [squareBoundaryDegree_mul_two_pi_eq continuous_const hθ continuous_const continuous_const
     (θB := fun _ ↦ θc) (θR := θ) (θT := fun _ ↦ θc) (θL := fun _ ↦ θc)
     (fun s ↦ by rw [hB, hθc]) (fun t ↦ by rw [hR, hθg]) (fun s ↦ by rw [hT, hθc])
     (fun t ↦ by rw [hL, hθc])]
@@ -500,17 +520,22 @@ private theorem squareBoundaryDegree_eq_of_mul_two_pi {n : ℤ}
     squareBoundaryDegree Γ = n := by
   exact_mod_cast mul_right_cancel₀ (by positivity : (2 * Real.pi : ℝ) ≠ 0) h
 
-/-- **Maps that agree on opposite edges.** If `Γ` is continuous on the boundary of the square and
-takes the same values on opposite edges, `Γ (1, t) = Γ (0, t)` and `Γ (s, 1) = Γ (s, 0)`, so that
-it factors through the torus obtained by identifying them, then its degree around the boundary is
-`0`: the boundary loop runs along each of the two circles of the torus once in each direction. -/
-theorem squareBoundaryDegree_eq_zero_of_periodic (h : ContinuousOn Γ (Cube.boundary (Fin 2)))
+/-- **Maps that agree on opposite edges.** If `Γ` takes the same values on opposite edges of the
+square, `Γ (1, t) = Γ (0, t)` and `Γ (s, 1) = Γ (s, 0)`, so that its restriction to the boundary
+factors through the two circles of the torus obtained by identifying them, then its degree around
+the boundary is `0`: the boundary loop runs along each of the two circles once in each direction.
+No continuity of `Γ` is assumed: if `Γ` is not continuous on the boundary, its degree is `0` by
+definition. -/
+theorem squareBoundaryDegree_eq_zero_of_periodic
     (hR : ∀ t, Γ ![1, t] = Γ ![0, t]) (hT : ∀ s, Γ ![s, 1] = Γ ![s, 0]) :
     squareBoundaryDegree Γ = 0 := by
+  by_cases h : ContinuousOn Γ (Cube.boundary (Fin 2))
+  swap
+  · exact squareBoundaryDegree_of_not_continuousOn h
   -- Lift `Γ` along the bottom and left edges, and reuse these lifts on the opposite edges.
   obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
   obtain ⟨θL, hθL⟩ := Circle.exists_lift (squareLeft.map' (h.mono range_squareLeft))
-  have hdeg := squareBoundaryDegree_mul_two_pi_eq h θB.continuous θL.continuous θB.continuous
+  have hdeg := squareBoundaryDegree_mul_two_pi_eq θB.continuous θL.continuous θB.continuous
     θL.continuous hθB (fun t ↦ (hθL t).trans (hR t).symm) (fun s ↦ (hθB s).trans (hT s).symm) hθL
   refine squareBoundaryDegree_eq_of_mul_two_pi (n := 0) ?_
   rw [hdeg]
@@ -533,7 +558,7 @@ theorem squareBoundaryDegree_mul_two_pi_eq_sweptAngle (h : ContinuousOn Γ (Cube
     (h.comp_continuous (by fun_prop) fun _ ↦ ⟨1, Or.inr rfl⟩)
   obtain ⟨θL, hθL, hθLΓ, hL⟩ := Circle.exists_sweptAngle_eq_sub (w := fun t ↦ Γ ![0, t])
     (h.comp_continuous (by fun_prop) fun _ ↦ ⟨0, Or.inl rfl⟩)
-  rw [squareBoundaryDegree_mul_two_pi_eq h hθB hθR hθT hθL hθBΓ hθRΓ hθTΓ hθLΓ, hB, hR, hT, hL]
+  rw [squareBoundaryDegree_mul_two_pi_eq hθB hθR hθT hθL hθBΓ hθRΓ hθTΓ hθLΓ, hB, hR, hT, hL]
 
 /-- **Maps that agree on the top and bottom edges.** If `Γ` is continuous on the boundary of the
 square and `Γ (s, 1) = Γ (s, 0)`, so that it factors through the boundary of the cylinder obtained
@@ -603,17 +628,15 @@ theorem squareBoundaryDegree_comp_squareSwap (Γ : (Fin 2 → I) → Circle) :
   have hmaps : MapsTo SingularCube.squareSwap (Cube.boundary (Fin 2)) (Cube.boundary (Fin 2)) :=
     fun _ hy ↦ SingularCube.squareSwap_mem_boundary.2 hy
   by_cases h : ContinuousOn Γ (Cube.boundary (Fin 2))
-  · have h' : ContinuousOn (Γ ∘ SingularCube.squareSwap) (Cube.boundary (Fin 2)) :=
-      h.comp SingularCube.squareSwap.continuous.continuousOn hmaps
-    obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
+  · obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
     obtain ⟨θR, hθR⟩ := Circle.exists_lift (squareRight.map' (h.mono range_squareRight))
     obtain ⟨θT, hθT⟩ := Circle.exists_lift (squareTop.map' (h.mono range_squareTop))
     obtain ⟨θL, hθL⟩ := Circle.exists_lift (squareLeft.map' (h.mono range_squareLeft))
-    have hdeg := squareBoundaryDegree_mul_two_pi_eq h θB.continuous θR.continuous θT.continuous
+    have hdeg := squareBoundaryDegree_mul_two_pi_eq θB.continuous θR.continuous θT.continuous
       θL.continuous hθB hθR hθT hθL
     -- The edges of the transposed map are the left, top, right and bottom edges of `Γ`.
-    have hdeg' := squareBoundaryDegree_mul_two_pi_eq h' θL.continuous θT.continuous
-      θR.continuous θB.continuous
+    have hdeg' := squareBoundaryDegree_mul_two_pi_eq (Γ := Γ ∘ SingularCube.squareSwap)
+      θL.continuous θT.continuous θR.continuous θB.continuous
       (fun s ↦ (hθL s).trans (congrArg Γ (by simp : ![0, s] = SingularCube.squareSwap ![s, 0])))
       (fun t ↦ (hθT t).trans (congrArg Γ (by simp : ![t, 1] = SingularCube.squareSwap ![1, t])))
       (fun s ↦ (hθR s).trans (congrArg Γ (by simp : ![1, s] = SingularCube.squareSwap ![s, 1])))
@@ -652,17 +675,15 @@ theorem squareBoundaryDegree_comp_squareReflect (Γ : (Fin 2 → I) → Circle) 
   have hmaps : MapsTo squareReflect (Cube.boundary (Fin 2)) (Cube.boundary (Fin 2)) :=
     fun _ hy ↦ squareReflect_mem_boundary.2 hy
   by_cases h : ContinuousOn Γ (Cube.boundary (Fin 2))
-  · have h' : ContinuousOn (Γ ∘ squareReflect) (Cube.boundary (Fin 2)) :=
-      h.comp squareReflect.continuous.continuousOn hmaps
-    obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
+  · obtain ⟨θB, hθB⟩ := Circle.exists_lift (squareBottom.map' (h.mono range_squareBottom))
     obtain ⟨θR, hθR⟩ := Circle.exists_lift (squareRight.map' (h.mono range_squareRight))
     obtain ⟨θT, hθT⟩ := Circle.exists_lift (squareTop.map' (h.mono range_squareTop))
     obtain ⟨θL, hθL⟩ := Circle.exists_lift (squareLeft.map' (h.mono range_squareLeft))
-    have hdeg := squareBoundaryDegree_mul_two_pi_eq h θB.continuous θR.continuous θT.continuous
+    have hdeg := squareBoundaryDegree_mul_two_pi_eq θB.continuous θR.continuous θT.continuous
       θL.continuous hθB hθR hθT hθL
     -- The horizontal edges of the reflected map are those of `Γ` run backwards, and its right and
     -- left edges are the left and right edges of `Γ`.
-    have hdeg' := squareBoundaryDegree_mul_two_pi_eq h'
+    have hdeg' := squareBoundaryDegree_mul_two_pi_eq (Γ := Γ ∘ squareReflect)
       (θB.continuous.comp unitInterval.continuous_symm) θL.continuous
       (θT.continuous.comp unitInterval.continuous_symm) θR.continuous
       (fun s ↦ (hθB (σ s)).trans (congrArg Γ (by simp : ![σ s, 0] = squareReflect ![s, 0])))

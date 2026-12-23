@@ -211,8 +211,7 @@ theorem clutchingNumber_mul_two_pi_eq_of_rectangleTrans {x : X} {u u' : ℝ × �
   -- Along the right edge `θc' - θ` lifts `c' * (det k)⁻¹`.
   obtain ⟨θc', hθc'⟩ := Circle.exp_surjective c'
   rw [squareBoundaryDegree_mul_two_pi_eq_of_edges
-    (continuousOn_clutchingFunction_boundary p hψc e hx) (fun s ↦ hhor s 0 (Or.inl rfl))
-    (fun s ↦ hhor s 1 (Or.inr rfl))
+    (fun s ↦ hhor s 0 (Or.inl rfl)) (fun s ↦ hhor s 1 (Or.inr rfl))
     (fun t ↦ clutchingFunction_eq_of_mk_eq e (hleft _ (by norm_num) (Or.inl (by simp))))
     (fun t ↦ by simpa using hR ![1, t] (by norm_num) (Or.inl (by simp)))
     (continuous_const.sub hθ) (θ := fun t ↦ θc' - θ t)
