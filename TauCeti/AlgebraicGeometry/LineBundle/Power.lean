@@ -422,9 +422,7 @@ def tensorZPowSuccIso (L : InvertibleSheaf X) :
   | (n : ℕ) => Iso.refl _
   | Int.negSucc n =>
     (α_ L L.dual (TauCeti.tensorPow L.dual n)).symm ≪≫
-      whiskerRightIso
-        ((tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-          trivialIsoTensorUnit X) _ ≪≫
+      whiskerRightIso (tensorDualUnitIso L) _ ≪≫
       λ_ _ ≪≫ eqToIso (tensorZPow_neg_natCast L n).symm ≪≫
         eqToIso (congrArg L.tensorZPow (by omega))
 
@@ -437,9 +435,7 @@ theorem tensorZPowSuccIso_natCast (L : InvertibleSheaf X) (n : ℕ) :
 theorem tensorZPowSuccIso_negSucc (L : InvertibleSheaf X) (n : ℕ) :
     tensorZPowSuccIso L (Int.negSucc n) =
       (α_ L L.dual (TauCeti.tensorPow L.dual n)).symm ≪≫
-        whiskerRightIso
-          ((tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-            trivialIsoTensorUnit X) _ ≪≫
+        whiskerRightIso (tensorDualUnitIso L) _ ≪≫
         λ_ _ ≪≫ eqToIso (tensorZPow_neg_natCast L n).symm ≪≫
           eqToIso (congrArg L.tensorZPow (by omega)) := (rfl)
 
@@ -450,9 +446,7 @@ def tensorZPowPredIso (L : InvertibleSheaf X) :
   | (0 : ℕ) => Iso.refl _
   | ((n + 1 : ℕ) : ℤ) =>
     (α_ L.dual L (TauCeti.tensorPow L n)).symm ≪≫
-      whiskerRightIso
-        (β_ L.dual L ≪≫ (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-          trivialIsoTensorUnit X) _ ≪≫
+      whiskerRightIso (dualTensorUnitIso L) _ ≪≫
       λ_ _ ≪≫ eqToIso (by rw [Nat.cast_add, Nat.cast_one, add_sub_cancel_right])
   | Int.negSucc n => Iso.refl _
 
@@ -465,9 +459,7 @@ theorem tensorZPowPredIso_zero (L : InvertibleSheaf X) :
 theorem tensorZPowPredIso_natCast_add_one (L : InvertibleSheaf X) (n : ℕ) :
     tensorZPowPredIso L ((n + 1 : ℕ) : ℤ) =
       (α_ L.dual L (TauCeti.tensorPow L n)).symm ≪≫
-        whiskerRightIso
-          (β_ L.dual L ≪≫ (tensorProductIsoTensor L L.dual).symm ≪≫ tensorDualIso L ≪≫
-            trivialIsoTensorUnit X) _ ≪≫
+        whiskerRightIso (dualTensorUnitIso L) _ ≪≫
         λ_ _ ≪≫ eqToIso (by rw [Nat.cast_add, Nat.cast_one, add_sub_cancel_right]) := (rfl)
 
 /-- On negative powers, the predecessor comparison is the identity. -/

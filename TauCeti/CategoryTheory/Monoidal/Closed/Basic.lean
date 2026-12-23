@@ -30,6 +30,7 @@ Mathlib's isomorphism instance `CategoryTheory.conjugateEquiv_iso` specialized t
   `NatIso.isIso_app_of_isIso`;
 * `Iso.ihomCongrLeft` transports internal Hom functors along an isomorphism between
   closed objects, even when the ambient category is not closed.
+* `Iso.ihomCongrLeft_hom_app_comp_ev` shows that this transport preserves evaluation.
 * `MonoidalClosed.mono_pre_app`;
 * `MonoidalClosed.pre_eqToHom_app`: precomposition with the transport along an equality of
   objects is the transport along the induced equality of internal Homs.
@@ -78,6 +79,14 @@ theorem ihomCongrLeft_hom (e : A ≅ B) : e.ihomCongrLeft.hom = pre e.inv := by
 @[simp]
 theorem ihomCongrLeft_inv (e : A ≅ B) : e.ihomCongrLeft.inv = pre e.hom := by
   rw [ihomCongrLeft, conjugateIsoEquiv_apply_inv, Functor.mapIso_inv, symm_inv, pre]
+
+/-- Transporting a closed object and its internal Hom along an isomorphism preserves
+evaluation at any target. -/
+@[reassoc]
+theorem ihomCongrLeft_hom_app_comp_ev (e : A ≅ B) (Z : C) :
+    (e.hom ⊗ₘ e.ihomCongrLeft.hom.app Z) ≫ (ihom.ev B).app Z = (ihom.ev A).app Z := by
+  rw [ihomCongrLeft_hom, tensorHom_def_assoc, id_tensor_pre_app_comp_ev,
+    ← comp_whiskerRight_assoc, Iso.hom_inv_id, id_whiskerRight, Category.id_comp]
 
 /-- Transport along the identity acts trivially on internal Homs. -/
 @[simp]
