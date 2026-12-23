@@ -66,11 +66,32 @@ lemma matrix_def : matrix X n = (pullback (specULiftZIsTerminal.from X)).obj
   (rfl)
 
 variable {X} in
+/-- The matrix algebra is equal to the pullback of the integer matrices along any morphism to
+`Spec ℤ`, since `Spec ℤ` is terminal. -/
+theorem pullback_obj_ofAlgebra_int_matrix (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
+    (pullback f).obj (ofAlgebra (ULift.{u} ℤ) (Matrix n n (ULift.{u} ℤ))) = matrix X n := by
+  rw [matrix_def, specULiftZIsTerminal.hom_ext f (specULiftZIsTerminal.from X)]
+
+variable {X} in
 /-- The matrix algebra is the pullback of the integer matrices along any morphism to `Spec ℤ`, all
 of these being equal. -/
 def pullbackIntMatrixIso (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
     (pullback f).obj (ofAlgebra (ULift.{u} ℤ) (Matrix n n (ULift.{u} ℤ))) ≅ matrix X n :=
-  eqToIso (by rw [matrix_def, specULiftZIsTerminal.hom_ext f (specULiftZIsTerminal.from X)])
+  eqToIso (pullback_obj_ofAlgebra_int_matrix n f)
+
+variable {X} in
+/-- `pullbackIntMatrixIso` is the transport along `pullback_obj_ofAlgebra_int_matrix`. Its
+underlying morphism of modules is then given by `eqToHom_hom_hom`. -/
+theorem pullbackIntMatrixIso_hom (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
+    (pullbackIntMatrixIso n f).hom = eqToHom (pullback_obj_ofAlgebra_int_matrix n f) :=
+  (rfl)
+
+variable {X} in
+/-- The inverse of `pullbackIntMatrixIso` is the transport along
+`pullback_obj_ofAlgebra_int_matrix`. -/
+theorem pullbackIntMatrixIso_inv (f : X ⟶ Spec (.of (ULift.{u} ℤ))) :
+    (pullbackIntMatrixIso n f).inv = eqToHom (pullback_obj_ofAlgebra_int_matrix n f).symm :=
+  (rfl)
 
 variable {X} in
 /-- The pullback of a matrix algebra is the matrix algebra of the same size. -/
@@ -129,20 +150,16 @@ theorem pullbackIntMatrixIso_hom_comp_matrixReindexIso_hom (f : X ⟶ Spec (.of 
 /-- Reindexing along the identity is the identity. -/
 @[simp]
 theorem matrixReindexIso_refl : matrixReindexIso X (Equiv.refl n) = Iso.refl (matrix X n) := by
-  have h : Matrix.reindexAlgEquiv (ULift.{u} ℤ) (ULift.{u} ℤ) (Equiv.refl n) = AlgEquiv.refl :=
-    AlgEquiv.ext fun _ ↦ rfl
-  rw [matrixReindexIso, h, ofAlgebraIso_refl, Functor.mapIso_refl, Iso.refl_trans,
-    Iso.symm_self_id]
+  rw [matrixReindexIso, Matrix.reindexAlgEquiv_refl, ofAlgebraIso_refl, Functor.mapIso_refl,
+    Iso.refl_trans, Iso.symm_self_id]
 
 variable {m n} in
 /-- Reindexing along a composite is the composite of the reindexings. -/
 @[simp]
 theorem matrixReindexIso_trans {k : Type} [Fintype k] [DecidableEq k] (e : m ≃ n) (e' : n ≃ k) :
     matrixReindexIso X (e.trans e') = matrixReindexIso X e ≪≫ matrixReindexIso X e' := by
-  have h : Matrix.reindexAlgEquiv (ULift.{u} ℤ) (ULift.{u} ℤ) (e.trans e') =
-      (Matrix.reindexAlgEquiv _ _ e).trans (Matrix.reindexAlgEquiv _ _ e') :=
-    AlgEquiv.ext fun _ ↦ rfl
-  rw [matrixReindexIso, h, ofAlgebraIso_trans, Functor.mapIso_trans]
+  rw [matrixReindexIso, ← Matrix.reindexAlgEquiv_trans_reindexAlgEquiv, ofAlgebraIso_trans,
+    Functor.mapIso_trans]
   simp [matrixReindexIso]
 
 variable {X m n} in

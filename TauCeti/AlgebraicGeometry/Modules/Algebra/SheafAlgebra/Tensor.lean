@@ -282,6 +282,10 @@ theorem pullbackOppositeIso_hom_hom_hom (f : Y ⟶ X) (A : SheafAlgebra X) :
     Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Mon.comp_hom', Functor.mapIso_inv,
     Mon.oppositeFunctor_map_hom, Functor.mapMonOppositeIso_hom_hom, pullbackCompιIso_hom_app_hom,
     pullbackCompιIso_inv_app_hom]
+  -- The component of `Functor.mapMonOppositeIso` remains. It is the identity of `F.obj A.obj.X`,
+  -- for `F` the pullback of modules, while the composite is formed at the carriers of
+  -- `F.mapMon.obj A.opposite.obj` and `(F.mapMon.obj A.obj).opposite`. These agree by definition
+  -- but not syntactically, so `simp` and `rw` cannot apply `Category.id_comp` and `eqToHom_trans`.
   exact (congrArg (_ ≫ ·) (Category.id_comp _)).trans (eqToHom_trans _ _)
 
 /-- `pullbackOppositeIso` is natural in the algebra. -/
@@ -369,6 +373,10 @@ private theorem tildeFunctorOppositeIso_hom_hom_hom {R : CommRingCat.{u}} (A B :
     Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Mon.comp_hom', Functor.mapIso_hom,
     Functor.mapMon_map_hom, Mon.oppositeFunctor_map_hom, Functor.mapMonOppositeIso_inv_hom,
     tildeFunctorCompιIso_hom_app_hom, tildeFunctorCompιIso_inv_app_hom]
+  -- The component of `Functor.mapMonOppositeIso` remains. It is the identity of `F.obj M.X`, for
+  -- `F = tilde.functor R` and `M = inverse.obj A`, while the composite is formed at the carriers of
+  -- `(F.mapMon.obj M).opposite` and `F.mapMon.obj M.opposite`. These agree by definition but not
+  -- syntactically, so `simp` and `rw` cannot apply `Category.id_comp`.
   exact congrArg (_ ≫ ·) (Category.id_comp _)
 
 variable (R : Type u) [CommRing R] (A B : Type u) [Ring A] [Algebra R A] [Ring B] [Algebra R B]
@@ -420,22 +428,21 @@ variable {R A B} {A' B' : Type u} [Ring A'] [Algebra R A'] [Ring B'] [Algebra R 
 
 /-- `ofAlgebraTensorIso` is natural in both algebras. -/
 @[reassoc]
-theorem ofAlgebraTensorIso_hom_naturality (e : A ≃ₐ[R] A') (e' : B ≃ₐ[R] B') :
-    ((ofAlgebraIso e).hom ⊗ₘ (ofAlgebraIso e').hom) ≫ (ofAlgebraTensorIso R A' B').hom =
-      (ofAlgebraTensorIso R A B).hom ≫ (ofAlgebraIso (Algebra.TensorProduct.congr e e')).hom := by
+theorem ofAlgebraTensorIso_hom_naturality (f : A →ₐ[R] A') (g : B →ₐ[R] B') :
+    (ofAlgebraMap f ⊗ₘ ofAlgebraMap g) ≫ (ofAlgebraTensorIso R A' B').hom =
+      (ofAlgebraTensorIso R A B).hom ≫ ofAlgebraMap (Algebra.TensorProduct.map f g) := by
   let : (tilde.functor (.of R)).Braided := tildeBraided
   have h := Functor.LaxMonoidal.μ_natural (tilde.functor (.of R))
-    (ModuleCat.ofHom (e : A →ₐ[R] A').toLinearMap) (ModuleCat.ofHom (e' : B →ₐ[R] B').toLinearMap)
+    (ModuleCat.ofHom f.toLinearMap) (ModuleCat.ofHom g.toLinearMap)
   refine hom_ext_of_hom ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', tensorHom_hom,
-    Mon.monMonoidalStruct_tensorHom_hom, ofAlgebraIso_hom_hom_hom, ofAlgebraTensorIso_hom_hom_hom,
+    Mon.monMonoidalStruct_tensorHom_hom, ofAlgebraMap_hom_hom, ofAlgebraTensorIso_hom_hom_hom,
     tensorHom_comp_tensorHom_assoc, Category.assoc, eqToHom_trans, eqToHom_trans_assoc,
     eqToHom_refl, Category.comp_id, Category.id_comp]
   rw [← tensorHom_comp_tensorHom_assoc, reassoc_of% h]
-  -- Both linear maps are `a ⊗ₜ b ↦ e a ⊗ₜ e' b`.
-  have h' : ModuleCat.ofHom (e : A →ₐ[R] A').toLinearMap ⊗ₘ
-      ModuleCat.ofHom (e' : B →ₐ[R] B').toLinearMap =
-      ModuleCat.ofHom (Algebra.TensorProduct.congr e e' : A ⊗[R] B →ₐ[R] _).toLinearMap :=
+  -- Both linear maps are `a ⊗ₜ b ↦ f a ⊗ₜ g b`.
+  have h' : ModuleCat.ofHom f.toLinearMap ⊗ₘ ModuleCat.ofHom g.toLinearMap =
+      ModuleCat.ofHom (Algebra.TensorProduct.map f g).toLinearMap :=
     ModuleCat.hom_ext (TensorProduct.ext' fun _ _ ↦ rfl)
   exact congrArg (fun t ↦ _ ≫ _ ≫ (tilde.functor (.of R)).map t ≫ _) h'
 
@@ -447,6 +454,8 @@ def ofAlgebraOppositeIso : (ofAlgebra R A).opposite ≅ ofAlgebra R Aᵐᵒᵖ :
     tildeFunctorOppositeIso (R := .of R) (.of R A) (.of R Aᵐᵒᵖ) (AlgCat.monOppositeIso R A) ≪≫
       (ofAlgebraIsoTildeFunctorObj R _).symm
 
+-- The carrier of `inverse.obj A` is recognized as `ModuleCat.of R A`, to compose transports.
+attribute [local implicit_reducible] inverse in
 /-- On underlying modules `ofAlgebraOppositeIso` is the image of `a ↦ op a` under `M ↦ M~`. -/
 @[simp]
 theorem ofAlgebraOppositeIso_hom_hom_hom :
@@ -459,24 +468,23 @@ theorem ofAlgebraOppositeIso_hom_hom_hom :
     ofAlgebraIsoTildeFunctorObj_hom_hom_hom, ofAlgebraIsoTildeFunctorObj_inv_hom_hom,
     tildeFunctorOppositeIso_hom_hom_hom, AlgCat.monOppositeIso_hom_hom, Category.assoc,
     eqToHom_trans, eqToHom_trans_assoc]
-  exact congrArg (_ ≫ _ ≫ ·) (eqToHom_trans _ _)
 
 variable {R A}
 
 /-- `ofAlgebraOppositeIso` is natural in the algebra. -/
 @[reassoc]
-theorem ofAlgebraOppositeIso_hom_naturality (e : A ≃ₐ[R] A') :
-    oppositeMap (ofAlgebraIso e).hom ≫ (ofAlgebraOppositeIso R A').hom =
-      (ofAlgebraOppositeIso R A).hom ≫ (ofAlgebraIso (AlgEquiv.op e)).hom := by
+theorem ofAlgebraOppositeIso_hom_naturality (f : A →ₐ[R] A') :
+    oppositeMap (ofAlgebraMap f) ≫ (ofAlgebraOppositeIso R A').hom =
+      (ofAlgebraOppositeIso R A).hom ≫ ofAlgebraMap (AlgHom.op f) := by
   refine hom_ext_of_hom ?_
   simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', oppositeMap_hom_hom,
-    ofAlgebraIso_hom_hom_hom, ofAlgebraOppositeIso_hom_hom_hom, Category.assoc, eqToHom_trans_assoc,
+    ofAlgebraMap_hom_hom, ofAlgebraOppositeIso_hom_hom_hom, Category.assoc, eqToHom_trans_assoc,
     eqToHom_refl, Category.id_comp]
-  -- Both composites of linear maps are `a ↦ op (e a)`.
-  have h : ModuleCat.ofHom (e : A →ₐ[R] A').toLinearMap ≫
+  -- Both composites of linear maps are `a ↦ op (f a)`.
+  have h : ModuleCat.ofHom f.toLinearMap ≫
       (MulOpposite.opLinearEquiv R : A' ≃ₗ[R] A'ᵐᵒᵖ).toModuleIso.hom =
       (MulOpposite.opLinearEquiv R : A ≃ₗ[R] Aᵐᵒᵖ).toModuleIso.hom ≫
-        ModuleCat.ofHom (AlgEquiv.op e : Aᵐᵒᵖ →ₐ[R] A'ᵐᵒᵖ).toLinearMap :=
+        ModuleCat.ofHom (AlgHom.op f).toLinearMap :=
     ModuleCat.hom_ext (LinearMap.ext fun _ ↦ rfl)
   rw [← Functor.map_comp_assoc, h, Functor.map_comp_assoc]
 
