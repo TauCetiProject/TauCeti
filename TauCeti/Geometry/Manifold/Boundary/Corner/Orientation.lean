@@ -73,13 +73,6 @@ private theorem halfDepth_ne_zero : (halfDepth : EuclideanHalfSpace 1).val 0 ≠
 private theorem isPreconnected_offCorner :
     IsPreconnected {z : normalIioOpens 1 × normalIioOpens 1 |
       (z.1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (z.2 : EuclideanHalfSpace 1).val 0 ≠ 0} := by
-  -- `isPreconnected_interior_of_finiteDimensional` needs the product of the depth intervals to
-  -- be preconnected; these instances provide it.
-  have : PreconnectedSpace (Ico (0 : ℝ) 1) :=
-    Subtype.preconnectedSpace isPreconnected_Ico
-  have : PreconnectedSpace (normalIioOpens 1) :=
-    (homeomorphNormalIioOpens 1).symm.surjective.denseRange.preconnectedSpace
-      (homeomorphNormalIioOpens 1).symm.continuous
   have hint : ∀ s : normalIioOpens 1, s ∈ (𝓡∂ 1).interior (normalIioOpens 1) →
       (s : EuclideanHalfSpace 1).val 0 ≠ 0 := fun s hs h ↦ by
     rw [ModelWithCorners.interior_open, mem_preimage, ← ModelWithCorners.compl_boundary,
@@ -116,28 +109,24 @@ private theorem isOrientationPreservingAt_roundedSquareHomeomorph_symm {w : roun
       ((roundedSquareHomeomorph.symm w).2 : EuclideanHalfSpace 1).val 0 ≠ 0) :
     IsOrientationPreservingAt roundedSquareOrientation
       (normalIioOrientation.prod normalIioOrientation) roundedSquareHomeomorph.symm w := by
-  set S := roundedSquareHomeomorph '' {z : normalIioOpens 1 × normalIioOpens 1 |
+  set S := roundedSquareHomeomorph.symm ⁻¹' {z : normalIioOpens 1 × normalIioOpens 1 |
     (z.1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (z.2 : EuclideanHalfSpace 1).val 0 ≠ 0}
-  have hS : IsPreconnected S := isPreconnected_offCorner.image _
-    roundedSquareHomeomorph.continuous.continuousOn
-  have hmem : ∀ v ∈ S, ((roundedSquareHomeomorph.symm v).1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨
-      ((roundedSquareHomeomorph.symm v).2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
-    rintro _ ⟨z, hz, rfl⟩
-    simpa using hz
+  have hS : IsPreconnected S :=
+    roundedSquareHomeomorph.symm.isPreconnected_preimage.2 isPreconnected_offCorner
   have hf : ∀ v ∈ S, ContMDiffAt (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) 1
       roundedSquareHomeomorph.symm v := fun v hv ↦
-    (isLocalDiffeomorphAt_roundedSquareHomeomorph_symm (hmem v hv)).contMDiffAt
+    (isLocalDiffeomorphAt_roundedSquareHomeomorph_symm hv).contMDiffAt
   have hd : ∀ v ∈ S, (mfderiv (𝓡∂ (1 + 1)) ((𝓡∂ 1).prod (𝓡∂ 1))
       roundedSquareHomeomorph.symm v).IsInvertible := fun v hv ↦
-    (isLocalDiffeomorphAt_roundedSquareHomeomorph_symm (n := 1) (hmem v hv)).isInvertible_mfderiv
+    (isLocalDiffeomorphAt_roundedSquareHomeomorph_symm (n := 1) hv).isInvertible_mfderiv
       one_ne_zero
   have h₀ : roundedSquareHomeomorph (halfDepth, halfDepth) ∈ S := by
-    exact ⟨(halfDepth, halfDepth), .inl halfDepth_ne_zero, rfl⟩
-  have hw' : w ∈ S := ⟨_, hw, roundedSquareHomeomorph.apply_symm_apply w⟩
+    simp only [S, mem_preimage, Homeomorph.symm_apply_apply]
+    exact .inl halfDepth_ne_zero
   rw [roundedSquareOrientation]
   split_ifs with h
-  · exact (hS.isOrientationPreservingAt_iff hf hd _ _ h₀ hw').1 h
-  · refine (hS.isOrientationPreservingAt_iff hf hd _ _ h₀ hw').1 ?_
+  · exact (hS.isOrientationPreservingAt_iff hf hd _ _ h₀ hw).1 h
+  · refine (hS.isOrientationPreservingAt_iff hf hd _ _ h₀ hw).1 ?_
     rw [isOrientationPreservingAt_neg_left]
     obtain ⟨e, he⟩ := hd _ h₀
     exact (isOrientationPreservingAt_or_isOrientationReversingAt _ _ _ _ e he).resolve_left h
