@@ -24,8 +24,8 @@ circle is `n` times a step of length at most `t`. The norm lifts to a `1`-Lipsch
 
 * `AddCircle.exists_coe_eq_and_abs_eq_norm`: every point has a real representative whose
   absolute value equals the circle norm, by Mathlib's `AddCircle.norm_eq`.
-* `AddCircle.dist_coe_eq_abs_sub_iff`: the distance of two reals on the circle is `|x - y|` exactly
-  when `|x - y| ≤ |p| / 2`.
+* `AddCircle.dist_coe_eq_abs_sub_iff`: for `p ≠ 0`, the distance of two reals on the circle is
+  `|x - y|` exactly when `|x - y| ≤ |p| / 2`.
 * `AddCircle.diam_univ`: the diameter of `AddCircle p` is `|p| / 2`.
 * `AddCircle.lipschitzWith_of_lift`: a Lipschitz lift gives a map between additive circles
   with the same Lipschitz constant.
@@ -52,8 +52,8 @@ theorem exists_coe_eq_and_abs_eq_norm (x : AddCircle p) :
   rw [coe_sub, sub_eq_self, coe_eq_zero_iff]
   exact ⟨round (p⁻¹ * y), zsmul_eq_mul _ _⟩
 
-/-- The distance between the classes of two reals `x` and `y` on the circle is `|x - y|` exactly
-when `|x - y|` is at most half the period. -/
+/-- For `p ≠ 0`, the distance between the classes of two reals `x` and `y` on the circle of period
+`p` is `|x - y|` exactly when `|x - y| ≤ |p| / 2`. For `p = 0` the distance is always `|x - y|`. -/
 theorem dist_coe_eq_abs_sub_iff (hp : p ≠ 0) {x y : ℝ} :
     dist (x : AddCircle p) y = |x - y| ↔ |x - y| ≤ |p| / 2 := by
   rw [dist_eq_norm, ← coe_sub, norm_coe_eq_abs_iff p hp]
