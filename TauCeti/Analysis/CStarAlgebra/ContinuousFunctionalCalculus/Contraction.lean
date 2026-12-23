@@ -93,8 +93,8 @@ theorem IsSelfAdjoint.one_sub_mul_self_nonneg {a : A} (ha : IsSelfAdjoint a) (ha
 
 end Order
 
-/-- For self-adjoint `R`, a positive square root of `R (c - R)` is given by the real
-continuous functional calculus of `x ↦ √(x (c - x))` on the spectrum of `R`. -/
+/-- If `R` is self-adjoint and `T ≥ 0` satisfies `T² = R (c - R)`, then `T` equals
+the real continuous functional calculus of `x ↦ √(x (c - x))` at `R`. -/
 theorem IsSelfAdjoint.eq_cfc_sqrt_of_sq_eq_mul_algebraMap_sub {A : Type*} [Ring A]
     [PartialOrder A] [StarRing A] [StarOrderedRing A] [TopologicalSpace A] [Algebra ℝ A]
     [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [IsSemitopologicalRing A] [T2Space A]
