@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.ResidueCocycle
+import TauCeti.Algebra.Lie.BaseChange.Cancel
+import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.RestrictScalars
 
 /-!
 # Extension of scalars for formal currents
@@ -63,29 +66,26 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 variable (R S L : Type*) [CommRing R] [CommRing S] [Algebra R S] [LieRing L] [LieAlgebra R L]
 
+section
+
+-- `R` acts on the currents over `S` through `S`. Only the definition below uses this structure. It
+-- is not `LieAlgebra.restrictScalars`, whose body is not exposed: instance search must see that the
+-- underlying module is the usual one.
+private local instance : LieAlgebra R (currentAlgebra S (S ⊗[R] L)) where
+  lie_smul r u v := by
+    rw [← smul_one_smul S r v, LieAlgebra.lie_smul (R := S), smul_one_smul]
+
 /-- **Coefficient extension of currents**: the homomorphism of Lie algebras over `S`
 `S ⊗[R] L((t)) → (S ⊗[R] L)((t))` sending `s ⊗ (f ⊗ x)` to `s f ⊗ (1 ⊗ x)`, with the coefficients
 of `f` mapped to `S`. It is an isomorphism when `S` is a finitely presented `R`-module
 (`TauCeti.CurrentAlgebra.baseChangeEquiv`). -/
-def baseChangeHom : S ⊗[R] currentAlgebra R L →ₗ⁅S⁆ currentAlgebra S (S ⊗[R] L) where
-  __ := (AlgebraTensorModule.cancelBaseChange R S S S⸨X⸩ L).symm.toLinearMap ∘ₗ
-    AlgebraTensorModule.map (HahnSeries.baseChangeAlgHom ℤ R S).toLinearMap .id ∘ₗ
-    (AlgebraTensorModule.assoc R R S S R⸨X⸩ L).symm.toLinearMap
-  map_lie' {u v} := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom]
-    induction u using TensorProduct.inductionOn with
-    | add u u' hu hu' => simp only [add_lie, map_add, hu, hu']
-    | tmul s u =>
-    induction v using TensorProduct.inductionOn with
-    | add v v' hv hv' => simp only [lie_add, map_add, hv, hv']
-    | tmul t v =>
-    induction u using TensorProduct.inductionOn with
-    | add u u' hu hu' => simp only [tmul_add, add_lie, map_add, hu, hu']
-    | tmul f x =>
-    induction v using TensorProduct.inductionOn with
-    | add v v' hv hv' => simp only [tmul_add, lie_add, map_add, hv, hv']
-    | tmul g y =>
-      simp [LieAlgebra.ExtendScalars.bracket_tmul, mul_comm s t, mul_smul]
+def baseChangeHom : S ⊗[R] currentAlgebra R L →ₗ⁅S⁆ currentAlgebra S (S ⊗[R] L) :=
+  haveI : IsScalarTower R S⸨X⸩ (currentAlgebra S (S ⊗[R] L)) := TensorProduct.isScalarTower_left
+  LieHom.liftBaseChange S
+    (((LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L).symm.toLieHom.restrictScalars R).comp
+      (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId R S)) .id))
+
+end
 
 variable {R S L}
 
@@ -94,8 +94,11 @@ variable {R S L}
 theorem baseChangeHom_tmul_tmul (s : S) (f : R⸨X⸩) (x : L) :
     baseChangeHom R S L (s ⊗ₜ (f ⊗ₜ x)) =
       (s • mapRingHom (algebraMap R S) f) ⊗ₜ (1 ⊗ₜ x) := by
-  rw [← LieHom.coe_toLinearMap]
-  simp [baseChangeHom]
+  rw [baseChangeHom, LieHom.liftBaseChange_tmul]
+  have h : mapAlgHom (Algebra.ofId R S) f = mapRingHom (algebraMap R S) f := by
+    ext n
+    simp [Algebra.ofId_apply]
+  simp [smul_tmul', h]
 
 /-- The coefficients of the extension of a current are the extensions of its coefficients. -/
 @[simp]
