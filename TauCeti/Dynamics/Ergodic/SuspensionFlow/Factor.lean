@@ -74,8 +74,7 @@ theorem suspensionMap_def (q : SuspensionSpace h) :
 @[simp]
 theorem suspensionMap_id (h₁ h₂ : IsSuspensionRoof T r) (q : SuspensionSpace h₁) :
     suspensionMap h₁ h₂ id q = q := by
-  rw [suspensionMap_def]
-  exact proj_toProd q
+  rw [suspensionMap_def, id_eq, Prod.mk.eta, proj_toProd]
 
 /-- The induced map sends the base point over `x` to the base point over `π x`, whatever the
 roofs. -/
@@ -180,8 +179,8 @@ private theorem suspensionMap_comp_ae_eq_id {ρ : Y → X} (hl : ρ ∘ π =ᵐ[
     suspensionMap h' h ρ ∘ suspensionMap h h' π =ᵐ[suspensionMeasure h μ] id := by
   filter_upwards [quasiMeasurePreserving_toProd.ae (Measure.quasiMeasurePreserving_fst.ae hl),
     quasiMeasurePreserving_toProd.ae (Measure.quasiMeasurePreserving_fst.ae hr)] with q hq hrq
-  rw [comp_apply, suspensionMap_suspensionMap ρ hrq, suspensionMap_def, hq]
-  exact proj_toProd q
+  rw [comp_apply, suspensionMap_suspensionMap ρ hrq, suspensionMap_def, hq, id_eq,
+    Prod.mk.eta, proj_toProd, id_eq]
 
 /-- **Suspension is functorial for isomorphisms mod 0.** If `T` preserves the s-finite measure
 `μ`, factor maps of the bases that are inverse to each other almost everywhere and match the roofs

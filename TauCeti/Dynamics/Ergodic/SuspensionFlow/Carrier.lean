@@ -89,11 +89,16 @@ theorem mem_suspensionCarrier_iff {x : X} : x ∈ suspensionCarrier T r ↔
 /-- The carrier of a suspension is measurable. -/
 theorem measurableSet_suspensionCarrier (T : X ≃ᵐ X) (hr : Measurable r) :
     MeasurableSet (suspensionCarrier T r) := by
-  refine MeasurableSet.inter (s₁ := {x | ∀ n : ℤ, 0 < r ((T.toEquiv ^ n) x)}) ?_
-    ((measurableSet_tendsto _ (measurable_birkhoffSumInt T hr)).inter
-      (measurableSet_tendsto _ (measurable_birkhoffSumInt T hr)))
-  rw [ofPred_forall]
-  exact .iInter fun n ↦ measurableSet_lt measurable_const (hr.comp (T.measurable_toEquiv_zpow n))
+  have hS : suspensionCarrier T r = (⋂ n : ℤ, {x | 0 < r ((T.toEquiv ^ n) x)}) ∩
+      ({x | Tendsto (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n x) atTop atTop} ∩
+        {x | Tendsto (fun n : ℤ ↦ birkhoffSumInt T.toEquiv r n x) atBot atBot}) := by
+    ext x
+    simp only [mem_suspensionCarrier_iff, mem_inter_iff, mem_iInter, mem_ofPred_eq]
+  rw [hS]
+  exact (MeasurableSet.iInter fun n ↦
+    measurableSet_lt measurable_const (hr.comp (T.measurable_toEquiv_zpow n))).inter
+      ((measurableSet_tendsto _ (measurable_birkhoffSumInt T hr)).inter
+        (measurableSet_tendsto _ (measurable_birkhoffSumInt T hr)))
 
 /-- The carrier of a suspension is invariant. -/
 @[simp]
@@ -132,7 +137,7 @@ theorem ae_mem_suspensionCarrier_of_conservative (hc : Conservative T μ)
       (hc.toQuasiMeasurePreserving.toEquiv_zpow hT' n).ae hpos,
     hc.ae_tendsto_birkhoffSum_atTop hr.aemeasurable hpos,
     hT'.ae ((hc.symm hT').ae_tendsto_birkhoffSum_atTop hr.aemeasurable hpos)] with x h₁ h₂ h₃
-  refine ⟨h₁, ?_, ?_⟩
+  refine mem_suspensionCarrier_iff.2 ⟨h₁, ?_, ?_⟩
   · rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
     simpa [comp_def] using h₂
   · rw [← map_neg_atTop, tendsto_map'_iff, ← Nat.map_cast_int_atTop, tendsto_map'_iff]
@@ -175,9 +180,11 @@ theorem isSuspensionRoof_suspensionCarrierEquiv (T : X ≃ᵐ X) (hr : Measurabl
       birkhoffSumInt (suspensionCarrierEquiv T r).toEquiv (r ∘ Subtype.val) n x =
         birkhoffSumInt T.toEquiv r n x :=
     hsemi.birkhoffSumInt_comp r n x
-  refine ⟨hr.comp measurable_subtypeVal, fun x ↦ x.property.1 0, fun x ↦ ?_, fun x ↦ ?_⟩
-  · simpa only [hS] using x.property.2.1
-  · simpa only [hS] using x.property.2.2
+  have hmem (x : suspensionCarrier T r) := mem_suspensionCarrier_iff.1 x.property
+  refine ⟨hr.comp measurable_subtypeVal, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  · simpa only [zpow_zero, Equiv.Perm.one_apply, comp_apply] using (hmem x).1 0
+  · simpa only [hS] using (hmem x).2.1
+  · simpa only [hS] using (hmem x).2.2
 
 /-- The restriction of `T` to the carrier preserves the restricted measure. -/
 theorem measurePreserving_suspensionCarrierEquiv (hT : MeasurePreserving T μ μ)
@@ -316,6 +323,7 @@ theorem isIsomorphicModNullVAdd_suspensionProbability_carrierSuspensionProbabili
     isIsomorphicModNullVAdd_suspensionMeasure_of_measurableEmbedding (f := r) _ _ .id
       (.subtypeVal (measurableSet_suspensionCarrier T h.measurable)) (.id T μ)
       (isFactorMap_subtypeVal_suspensionCarrier h.measurable (.of_forall fun x ↦
-        ⟨fun _ ↦ h.pos _, h.tendsto_atTop x, h.tendsto_atBot x⟩)) hT .rfl .rfl
+        mem_suspensionCarrier_iff.2 ⟨fun _ ↦ h.pos _, h.tendsto_atTop x, h.tendsto_atBot x⟩))
+      hT .rfl .rfl
 
 end TauCeti

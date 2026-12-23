@@ -115,7 +115,8 @@ theorem bijective_toAddCircle (hc : 0 < c) : Bijective (toAddCircle hc) := by
   have : Fact (0 < c) := ⟨hc⟩
   refine ⟨fun p q hpq ↦ ?_, fun a ↦ ?_⟩
   · rw [toAddCircle, toAddCircle] at hpq
-    refine SuspensionSpace.ext rfl ((AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ?_ ?_).1 hpq)
+    refine SuspensionSpace.ext (Subsingleton.elim _ _)
+      ((AddCircle.coe_eq_coe_iff_of_mem_Ico (a := 0) ?_ ?_).1 hpq)
     · simpa using ⟨p.snd_nonneg, p.snd_lt⟩
     · simpa using ⟨q.snd_nonneg, q.snd_lt⟩
   · obtain ⟨s, hs, rfl⟩ := AddCircle.eq_coe_Ico a
@@ -193,9 +194,10 @@ theorem suspensionMeasure_univ_swap :
 /-- The suspension flow of the swap is ergodic, as the swap is. -/
 theorem ergodicVAdd_swap :
     ErgodicVAdd ℝ (SuspensionSpace isSuspensionRoof_swap)
-      (suspensionProbability isSuspensionRoof_swap Measure.count) :=
-  (ergodicVAdd_suspensionProbability_iff _ ergodic_not_count.toMeasurePreserving
-    (integrable_const 1)).2 ergodic_not_count
+      (suspensionProbability isSuspensionRoof_swap Measure.count) := by
+  have hswap : ⇑swap = not := funext swap_apply
+  have h : Ergodic swap (Measure.count : Measure Bool) := hswap ▸ ergodic_not_count
+  exact (ergodicVAdd_suspensionProbability_iff _ h.toMeasurePreserving (integrable_const 1)).2 h
 
 /-- The function `(b, s) ↦ ± exp(πis)`, with sign `+` over `true` and `-` over `false`. -/
 def swapPhase (q : SuspensionSpace isSuspensionRoof_swap) : ℂ :=
