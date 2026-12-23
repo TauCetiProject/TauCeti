@@ -32,8 +32,7 @@ of the cotangent sequence. The isomorphism is assembled from
 * the restriction `i^* det Ω_{X/Y} ≅ det Ω_{F/R}` of relative differentials to the fiber
   (`fiberDetCotangentCokernelIso`);
 * the pullback of the pole twist, the dual of the invertible ideal of `E`
-  (`InvertibleSheaf.pullbackDualIso`,
-  `Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`).
+  (`pullbackLogCanonicalIsoOfIso`).
 
 Taking tensor powers, an `m`-pluriform `s` of `(X, E)` restricts to a global section of
 `((y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F))^{⊗m}` (`fiberPluriformRestriction`), the pullback of
@@ -132,33 +131,24 @@ as in `fiberDetRelativeDifferentialsIso`, the fiber `F = X ×_Y Spec R` over an 
 projection `i : F ⟶ X`, and an effective Cartier divisor `E` on `X` whose inverse image
 `E_F = i⁻¹ E` is effective Cartier, `i^* ω_{X/R}(E) ≅ (y^* det Ω_{Y/R})|_F ⊗ ω_{F/R}(E_F)`. The
 canonical line restricts by `fiberDetRelativeDifferentialsIso`, and the pole twist `𝒪_X(E)`, the
-dual of the ideal sheaf of `E`, pulls back to the dual of the ideal sheaf of `E_F`
-(`Scheme.IdealSheafData.IsEffectiveCartier.pullbackToInvertibleSheafIso`). -/
+dual of the ideal sheaf of `E`, pulls back to the dual of the ideal sheaf of `E_F`; together this is
+`pullbackLogCanonicalIsoOfIso`, regrouped so that the base factor comes first. -/
 def fiberLogCanonicalIso (H : IsPullback i (F ↘ Spec (.of R)) f y) :
     (InvertibleSheaf.pullback i).obj (logCanonical R X hE) ≅
       InvertibleSheaf.tensorProduct
         ((InvertibleSheaf.pullback (F ↘ Spec (.of R))).obj
           ((InvertibleSheaf.pullback y).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det))
         (logCanonical R F hEF) :=
-  eqToIso (congrArg (InvertibleSheaf.pullback i).obj (logCanonical_def R X hE)) ≪≫
-    InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
-    InvertibleSheaf.tensorProductCongrLeft (fiberDetRelativeDifferentialsIso R H) ≪≫
-    InvertibleSheaf.tensorProductCongrRight (InvertibleSheaf.pullbackDualIso i _ ≪≫
-      InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hEF)) ≪≫
+  pullbackLogCanonicalIsoOfIso R i hE hEF (fiberDetRelativeDifferentialsIso R H) ≪≫
     InvertibleSheaf.tensorProductAssoc _ _ _ ≪≫
     eqToIso (congrArg (InvertibleSheaf.tensorProduct _) (logCanonical_def R F hEF).symm)
 
 variable (R) in
-/-- `fiberLogCanonicalIso` is the tensor product of `fiberDetRelativeDifferentialsIso` with the
-dual of the pullback of the ideal sheaf of `E`, after commuting pullback with the tensor product,
-regrouped so that the base factor comes first. -/
+/-- `fiberLogCanonicalIso` is `pullbackLogCanonicalIsoOfIso` for
+`fiberDetRelativeDifferentialsIso`, regrouped so that the base factor comes first. -/
 lemma fiberLogCanonicalIso_def (H : IsPullback i (F ↘ Spec (.of R)) f y) :
     fiberLogCanonicalIso R hE hEF H =
-      eqToIso (congrArg (InvertibleSheaf.pullback i).obj (logCanonical_def R X hE)) ≪≫
-        InvertibleSheaf.pullbackTensorProductIso i _ _ ≪≫
-        InvertibleSheaf.tensorProductCongrLeft (fiberDetRelativeDifferentialsIso R H) ≪≫
-        InvertibleSheaf.tensorProductCongrRight (InvertibleSheaf.pullbackDualIso i _ ≪≫
-          InvertibleSheaf.dualCongr (hE.pullbackToInvertibleSheafIso hEF)) ≪≫
+      pullbackLogCanonicalIsoOfIso R i hE hEF (fiberDetRelativeDifferentialsIso R H) ≪≫
         InvertibleSheaf.tensorProductAssoc _ _ _ ≪≫
         eqToIso (congrArg (InvertibleSheaf.tensorProduct _) (logCanonical_def R F hEF).symm) :=
   (rfl)
