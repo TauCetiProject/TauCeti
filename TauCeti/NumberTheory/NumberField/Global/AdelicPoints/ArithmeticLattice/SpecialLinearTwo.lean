@@ -86,10 +86,13 @@ private theorem map_globalPointsSL2 :
 
 private theorem realPointsSL2_rationalToReal (g : WithConv (coordSL2 →ₐ[ℚ] ℚ)) :
     realPointsSL2 (AdelicPoints.rationalToReal ℚ coordSL2 g) =
-      Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ) (rationalPointsSL2 g) :=
-  (SpecialLinear.pointsContinuousMulEquiv_apply (k := ℚ) (R := ℝ) 2 _).trans <|
-    AdelicPoints.rationalToReal_def ℚ coordSL2 ▸
-      SpecialLinear.pointsMulEquiv_mapValue ℚ 2 (Algebra.ofId ℚ ℝ) g
+      Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ) (rationalPointsSL2 g) := by
+  rw [realPointsSL2, rationalPointsSL2, AdelicPoints.rationalToReal_def]
+  -- The lemmas below are stated for the Hopf algebra `SpecialLinear.coordinateHopfAlgebra ℚ 2`,
+  -- to which the bundled `coordSL2` unfolds, so they are applied with `exact`, up to unfolding.
+  -- The two maps `SL(2, ℚ) → SL(2, ℝ)` agree because `Algebra.ofId ℚ ℝ` is `algebraMap ℚ ℝ`.
+  exact (SpecialLinear.pointsContinuousMulEquiv_apply (k := ℚ) (R := ℝ) 2 _).trans
+    (SpecialLinear.pointsMulEquiv_mapValue ℚ 2 (Algebra.ofId ℚ ℝ) g)
 
 /-- The image of `SL₂(ℤ)` in `PSL(2, ℝ)` is `PSL(2, ℤ)`. -/
 private theorem map_globalPointsSL2_realPointsToPSL2 :
@@ -128,7 +131,7 @@ theorem isArithmeticLattice_range_psl2zToPSL2R :
       (SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra ℚ 2)
       realPointsToPSL2 surjective_realPointsToPSL2 isCompact_ker_realPointsToPSL2, globalPointsSL2,
       isSArithmetic_globalPointsSL2, ?_⟩
-  rw [RationalSemisimpleQuotient.map_subtype_image_ofSurjective,
+  rw [RationalSemisimplePresentation.map_subtype_image_ofSurjective,
     map_globalPointsSL2_realPointsToPSL2]
 
 /-- Every subgroup of `PSL(2, ℝ)` commensurable with `PSL(2, ℤ)` is an arithmetic lattice. -/

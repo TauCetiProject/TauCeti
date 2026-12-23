@@ -62,7 +62,8 @@ its infinite coordinate is the identity point, not zero.
   `TauCeti.AdelicPoints.InfinitePoints`, `TauCeti.AdelicPoints.LocalPoints`.
 * `TauCeti.AdelicPoints.diagonal`, `TauCeti.AdelicPoints.finiteDiagonal`,
   `TauCeti.AdelicPoints.infiniteDiagonal`: the rational diagonals.
-* `TauCeti.AdelicPoints.rationalToReal`: the map `G(K) → G(ℝ)`, for a field `K` embedded in `ℝ`.
+* `TauCeti.AdelicPoints.rationalToReal`: the map `G(K) → G(ℝ)`, for a field `K` embedded in `ℝ`;
+  it is injective (`TauCeti.AdelicPoints.rationalToReal_injective`).
 * `TauCeti.AdelicPoints.diagonal_injective`: for a number field the rational diagonal into the
   adelic points is injective.
 * `TauCeti.AdelicPoints.finiteDiagonal_injective`: when `R` is not a field the rational diagonal
@@ -173,12 +174,6 @@ theorem diagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
     diagonal R K H g h = algebraMap K (AdeleRing R K) (g h) := by
   simp [diagonal]
 
-/-- The real point attached to a rational point `g` is `g` followed by the embedding `K → ℝ`. -/
-@[simp]
-theorem rationalToReal_apply [Algebra K ℝ] (g : WithConv (H →ₐ[K] K)) :
-    (rationalToReal K H g).ofConv = (Algebra.ofId K ℝ).comp g.ofConv := by
-  simp [rationalToReal]
-
 @[simp]
 theorem finiteDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
     finiteDiagonal R K H g h = algebraMap K (FiniteAdeleRing R K) (g h) := by
@@ -189,6 +184,11 @@ theorem infiniteDiagonal_apply_apply (g : WithConv (H →ₐ[K] K)) (h : H) :
     infiniteDiagonal K H g h = algebraMap K (InfiniteAdeleRing K) (g h) := by
   simp [infiniteDiagonal]
 
+@[simp]
+theorem rationalToReal_apply_apply [Algebra K ℝ] (g : WithConv (H →ₐ[K] K)) (h : H) :
+    rationalToReal K H g h = algebraMap K ℝ (g h) := by
+  simp [rationalToReal]
+
 /-- For a number field `K`, the rational diagonal `G(K) → G(𝔸_K)` is injective, since `K` embeds
 in `𝔸_K`. -/
 theorem diagonal_injective [NumberField K] : Function.Injective (diagonal R K H) :=
@@ -198,6 +198,10 @@ theorem diagonal_injective [NumberField K] : Function.Injective (diagonal R K H)
 then embeds in `𝔸_{K,f}`. -/
 theorem finiteDiagonal_injective (hR : ¬IsField R) : Function.Injective (finiteDiagonal R K H) :=
   AlgHom.mapValue_injective (FiniteAdeleRing.algebraMap_injective K hR)
+
+/-- For a field `K` embedded in `ℝ`, the map `G(K) → G(ℝ)` is injective. -/
+theorem rationalToReal_injective [Algebra K ℝ] : Function.Injective (rationalToReal K H) :=
+  AlgHom.mapValue_injective (algebraMap K ℝ).injective
 
 variable (R) {H': Type*} [Semiring H'] [Bialgebra K H'] in
 /-- Precomposition by the bialgebra homomorphism `φ` commutes with the rational diagonal

@@ -102,7 +102,7 @@ private theorem discreteTopology_map_globalPoints
   refine ⟨x, WithConv.ofConv_injective (AlgHom.ext fun a ↦ ?_)⟩
   have h₁ := M.globalPointsMulEquiv_apply_one_tmul subset_rfl x a
   rw [hx] at h₁
-  rw [hc, rationalToReal_apply, AlgHom.mapValue_apply]
+  rw [hc, rationalToReal_def, AlgHom.mapValue_apply, AlgHom.mapValue_apply]
   exact congrArg (algebraMap ℚ ℝ) h₁.symm
 
 /-- **Arithmetic subgroups are discrete in the real points.** If `Γ` is an arithmetic subgroup of
