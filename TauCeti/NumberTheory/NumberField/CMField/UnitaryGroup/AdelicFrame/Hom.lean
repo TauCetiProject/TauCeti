@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
 
@@ -71,6 +72,10 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   Kronecker product in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry`: the inverse of the finite part of
+  `x ↦ h x g⁻¹` acts as `X ↦ h_f⁻¹ X g_f`, and
+  `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry`: the same for a vector `x`
+  on `n′ × n`, read as the matrix `Matrix.of (Function.curry x)`.
 * `TauCeti.FramedHermitianSpace.homIsometry`: the homomorphism sending `(γ, γ′)` to the rational
   isometry `x ↦ γ′ x γ⁻¹` of `Hom(S, T)`, the Kronecker product `γ′ ⊗ (γ⁻¹)ᵀ`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_homIsometry`,
@@ -104,6 +109,9 @@ descends from https://github.com/lsernau/grh-lean).
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of the same repository and commit;
 `TauCeti.FramedHermitianSpace.homTargetScaling`, its counterpart for the splittings of maps out of
 `T`, is added here.
+`TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry` is adapted from
+`New.onHom_snd_inv_mulVec` in `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean (commit
+`72fead102f`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -494,6 +502,30 @@ theorem finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup
   rw [coe_finitePart_onHom_ofFinite, kronecker_apply, transpose_apply]
   exact mul_mem (mem_integralAdelicUnitaryGroup_iff.1 hk' _ _)
     (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hk) _ _)
+
+/-- The inverse of the finite part of `x ↦ h x g⁻¹` acts on an `n′ × n` matrix `X`, read as a
+vector, by `X ↦ h_f⁻¹ X g_f`. -/
+theorem finitePart_onHom_inv_smul_uncurry (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s')
+    (X : Matrix n' n 𝔸ᶠ[E]) :
+    (finitePart E (pairSigns s' s) (onHom E s s' p))⁻¹ • Function.uncurry X = Function.uncurry
+      ((((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' 𝔸ᶠ[E]) :
+          Matrix n' n' 𝔸ᶠ[E]) * X * ((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 :
+            Matrix n n 𝔸ᶠ[E])) := by
+  simp only [← map_inv, Subgroup.smul_def, Units.smul_def]
+  rw [coe_finitePart, coe_onHom_snd, Matrix.smul_eq_mulVec, kronecker_mulVec_uncurry]
+  simp only [Prod.fst_inv, Prod.snd_inv, InvMemClass.coe_inv, inv_inv, transpose_transpose]
+
+/-- The inverse of the finite part of `x ↦ h x g⁻¹` acts on a vector `x` on `n′ × n`, read as the
+matrix `X = Matrix.of (Function.curry x)`, by `X ↦ h_f⁻¹ X g_f`. -/
+theorem finitePart_onHom_inv_smul_eq_uncurry
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') (x : n' × n → 𝔸ᶠ[E]) :
+    (finitePart E (pairSigns s' s) (onHom E s s' p))⁻¹ • x = Function.uncurry
+      ((((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' 𝔸ᶠ[E]) :
+          Matrix n' n' 𝔸ᶠ[E]) * Matrix.of (Function.curry x) *
+            ((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E])) := by
+  have hx : Function.uncurry (Matrix.of (Function.curry x)) = x :=
+    funext fun ij ↦ Matrix.of_apply (Function.curry x) ij.1 ij.2
+  rw [← finitePart_onHom_inv_smul_uncurry, hx]
 
 /-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
 @[simp]
