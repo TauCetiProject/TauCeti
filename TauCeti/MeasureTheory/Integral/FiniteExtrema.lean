@@ -61,5 +61,5 @@ theorem DenseRange.tendsto_integral_inf'_ciInf {T Ω : Type*} [TopologicalSpace 
       atTop (𝓝 (∫ x, ⨅ t, f x t ∂μ)) := by
   have h := hu.tendsto_integral_sup'_ciSup (f := fun x t ↦ -f x t) (fun t ↦ (hf t).neg)
     (hc.mono fun _ hx ↦ hx.neg) hb (by simpa only [norm_neg] using hbound)
-  simpa only [sup'_univ_eq_ciSup, inf'_univ_eq_ciInf, iSup, iInf, ← Set.neg_range,
-    Real.sSup_neg, integral_neg, neg_neg] using h.neg
+  simpa only [sup'_univ_eq_ciSup, inf'_univ_eq_ciInf, ← sSup_range, ← sInf_range,
+    ← Set.neg_range, Real.sSup_neg, integral_neg, neg_neg] using h.neg

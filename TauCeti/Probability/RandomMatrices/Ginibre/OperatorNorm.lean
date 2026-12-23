@@ -13,10 +13,12 @@ import TauCeti.Analysis.InnerProductSpace.BilinearNet
 import TauCeti.Analysis.InnerProductSpace.Gram.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.EuclideanLin.Rows
+import TauCeti.Analysis.Matrix.RowMajor.L2OpNorm
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.SudakovFernique
 
@@ -68,6 +70,11 @@ namespace TauCeti.Probability
 open EuclideanSpace
 
 variable {ι m n : Type*} [Fintype ι] [Fintype m] [Fintype n]
+
+/-- The ℓ² operator norm of a matrix of independent standard Gaussians is integrable. -/
+theorem integrable_l2_opNorm_toMatrix [DecidableEq n] :
+    Integrable (fun x : EuclideanSpace ℝ (m × n) ↦ ‖toMatrix x‖) (stdGaussian _) :=
+  IsGaussian.integrable_of_lipschitzWith lipschitzWith_toMatrix_l2_opNorm.norm
 
 /-- **Gaussian comparison for the bilinear process of a Gaussian matrix** (Vershynin, proof of
 Theorem 7.3.1). For finitely many pairs of unit vectors `uₚ ∈ ℝⁿ`, `vₚ ∈ ℝᵐ`, the expected

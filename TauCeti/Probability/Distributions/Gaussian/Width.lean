@@ -103,6 +103,19 @@ theorem gaussianWidth_singleton (x : E) : ({x} : Set E).gaussianWidth = 0 := by
   simpa [gaussianWidth_eq_integral_realSupportFunction] using
     integral_strongDual_stdGaussian (innerSL ℝ x)
 
+/-- A bounded set has nonnegative Gaussian width: each of its points gives a centred
+linear functional below the support function. -/
+theorem gaussianWidth_nonneg {K : Set E} (hK : Bornology.IsBounded K) : 0 ≤ K.gaussianWidth := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · simp
+  rw [gaussianWidth_eq_integral_realSupportFunction]
+  by_cases hi : Integrable K.realSupportFunction (stdGaussian E)
+  · have hz : ∫ g, ⟪a, g⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
+    rw [← hz]
+    exact integral_mono (IsGaussian.integrable_id.const_inner a) hi fun g ↦
+      le_realSupportFunction ha (hK.image_inner g).bddAbove
+  · rw [integral_undef hi]
+
 omit [BorelSpace E] in
 /-- Taking the convex hull of a set does not change its Gaussian width. -/
 @[simp]
