@@ -40,6 +40,8 @@ induced by `f` is the map of Picard groups.
   projective ideal of a domain has zero reduced class exactly when it is principal.
 * `TauCeti.FiniteProjectiveModules.splitK0_of_pic_one`: the invertible module of the trivial
   Picard class has class `1` in projective `K₀`.
+* `TauCeti.FiniteProjectiveModules.splitK0_of_pic_mul`: the invertible module of a product of
+  Picard classes has the product of the classes.
 * `TauCeti.FiniteProjectiveModules.map_extendScalars_of_pic`: extension of scalars on the class
   of the invertible module of a Picard class.
 
@@ -113,6 +115,16 @@ theorem splitK0_of_pic_one : SplitK0.of.{u} (of A (1 : CommRing.Pic A)) = 1 := b
   rw [← splitK0_of_self]
   exact SplitK0.of_congr (CategoryTheory.ObjectProperty.isoMk _
     (Module.Invertible.free_iff_linearEquiv.mp inferInstance).some.toModuleIso)
+
+open CategoryTheory MonoidalCategory in
+/-- The class in projective `K₀(A)` of the invertible module of a Picard class is multiplicative. -/
+theorem splitK0_of_pic_mul (L M : CommRing.Pic A) :
+    SplitK0.of.{u} (of A (L * M : CommRing.Pic A)) =
+      SplitK0.of.{u} (of A L) * SplitK0.of.{u} (of A M) := by
+  rw [SplitK0.of_mul_of, CommRing.Pic.mul_eq_tensor]
+  -- The tensor product in the category is the module `L ⊗[A] M`.
+  exact SplitK0.of_congr (ObjectProperty.isoMk _
+    (CommRing.Pic.mk.linearEquiv A (TensorProduct A L M)).toModuleIso)
 
 open scoped TensorProduct in
 /-- **Extension of scalars of an invertible module.** Along a ring homomorphism `f : A →+* B`,

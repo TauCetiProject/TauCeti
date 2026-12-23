@@ -83,6 +83,8 @@ so `S ⊗_R P_U ≅ S ⧸ (1 - f e_U)` is the module of that preimage, and hence
   `TauCeti.FiniteProjectiveModules.rank_extend`: the rank commutes with extension of scalars.
 * `TauCeti.FiniteProjectiveModules.extend_clopenProjective`: extension of scalars along `f` sends
   `[P_U]` to the class of the module of the preimage of `U` under `Spec f`.
+* `TauCeti.FiniteProjectiveModules.rank_of_eq_natCast_iff`: the rank of `[P]` is the constant `n`
+  exactly when `P` has rank `n` at every prime.
 * `TauCeti.FiniteProjectiveModules.extend_comp_rankSection`,
   `TauCeti.FiniteProjectiveModules.extend_rankSection`: the rank section commutes with extension
   of scalars.
@@ -148,6 +150,12 @@ noncomputable def rank :
 theorem rank_of (P : (finiteProjectiveModules R).FullSubcategory) (p : PrimeSpectrum R) :
     rank R (SplitK0.of.{u} P) p = Module.rankAtStalk P.obj p := by
   simp [rank, rankInvariant]
+
+variable {R} in
+/-- The rank of `[P]` is the constant `n` exactly when `P` has rank `n` at every prime. -/
+theorem rank_of_eq_natCast_iff (P : (finiteProjectiveModules R).FullSubcategory) (n : ℕ) :
+    rank R (SplitK0.of.{u} P) = n ↔ ∀ p, Module.rankAtStalk (R := R) P.obj p = n :=
+  LocallyConstant.ext_iff.trans <| forall_congr' fun p ↦ by simp
 
 /-! ### The projective module of a clopen set -/
 
@@ -357,6 +365,17 @@ theorem rank_extend_apply (f : R →+* S)
     rank S (f.finiteProjectiveModulesSplitK0Extend x) q = rank R x (q.comap f) := by
   rw [rank_extend, LocallyConstant.coe_comap_apply, ContinuousMap.coe_mk]
 
+/-- The idempotent of the preimage of a clopen set `U` under `Spec f` is `f e_U`. -/
+private theorem isIdempotentElemEquivClopens_symm_comap (f : R →+* S)
+    (U : Clopens (PrimeSpectrum R)) :
+    (isIdempotentElemEquivClopens.symm
+      (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val =
+        f (isIdempotentElemEquivClopens.symm U).val := by
+  rw [show Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
+      ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩
+    from Clopens.ext (Clopens.coe_comap _ _)]
+  exact congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U)
+
 /-- **Base change of a clopen projective module.** Along a ring homomorphism `f : R →+* S`,
 extending scalars of the finitely generated projective module `P_U` of a clopen subset
 `U ⊆ Spec R` gives an `S`-linear equivalence with the projective module of the preimage
@@ -366,15 +385,10 @@ noncomputable def balancedExtensionClopenProjectiveEquiv (f : R →+* S)
     BalancedExtension f (clopenProjective R U).obj ≃ₗ[S]
       (clopenProjective S
         (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).obj :=
-  let hpre :
-      Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
-        ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩ :=
-    Clopens.ext (Clopens.coe_comap _ _)
   (BalancedExtension.congr f (clopenProjectiveEquivSpanSingleton R U)).trans <|
     ((isIdempotentElemEquivClopens.symm U).prop.balancedExtensionSpanSingletonEquiv f).trans <|
       (LinearEquiv.ofEq _ _ (congrArg (fun e : S ↦ (Ideal.span {e} : Ideal S))
-        ((congrArg (fun V ↦ (isIdempotentElemEquivClopens.symm V).val) hpre).trans
-          (congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U))).symm)).trans
+        (isIdempotentElemEquivClopens_symm_comap f U).symm)).trans
         (clopenProjectiveEquivSpanSingleton S _).symm
 
 /-- Evaluation of `balancedExtensionClopenProjectiveEquiv` on a pure tensor of a quotient
@@ -391,19 +405,11 @@ theorem balancedExtensionClopenProjectiveEquiv_tmul_mk (f : R →+* S)
           (Ideal.span {1 - (isIdempotentElemEquivClopens.symm
             (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val})
           (s * f r)) := by
-  have hidem :
-      (isIdempotentElemEquivClopens.symm
-          (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val =
-        f (isIdempotentElemEquivClopens.symm U).val := by
-    rw [show Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U =
-        ⟨PrimeSpectrum.comap f ⁻¹' U, U.isClopen.preimage (PrimeSpectrum.continuous_comap f)⟩
-      from Clopens.ext (Clopens.coe_comap _ _)]
-    exact congrArg Subtype.val (isIdempotentElemEquivClopens_symm_preimage f U)
   have hmem :
       f (r * (isIdempotentElemEquivClopens.symm U).val) =
         f r * (isIdempotentElemEquivClopens.symm
           (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)).val := by
-    rw [map_mul, hidem]
+    rw [map_mul, isIdempotentElemEquivClopens_symm_comap]
   simp only [balancedExtensionClopenProjectiveEquiv, LinearEquiv.trans_apply,
     BalancedExtension.congr_tmul, clopenProjectiveEquivSpanSingleton_symm_apply,
     LinearEquiv.coe_ofEq_apply, IsIdempotentElem.coe_balancedExtensionSpanSingletonEquiv_tmul]
@@ -425,6 +431,16 @@ theorem extend_clopenProjective (f : R →+* S) (U : Clopens (PrimeSpectrum R)) 
         (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U)) :=
   (RingHom.finiteProjectiveModulesSplitK0Extend_of f _).trans
     (SplitK0.of_extendScalars_obj (balancedExtensionClopenProjectiveEquiv f U))
+
+/-- If `f` sends the idempotent of `U` to `1`, that is, if `Spec f` lands in `U`, then extension of
+scalars along `f` sends `[P_U]` to `1`. -/
+theorem extend_clopenProjective_of_map_eq_one (f : R →+* S) {U : Clopens (PrimeSpectrum R)}
+    (h : f (isIdempotentElemEquivClopens.symm U).val = 1) :
+    f.finiteProjectiveModulesSplitK0Extend (SplitK0.of.{u} (clopenProjective R U)) = 1 := by
+  rw [extend_clopenProjective, ← of_clopenProjective_top]
+  congr 2
+  refine isIdempotentElemEquivClopens.symm.injective (Subtype.ext ?_)
+  rw [isIdempotentElemEquivClopens_symm_comap, h, isIdempotentElemEquivClopens_symm_top]
 
 /-- **The rank section is natural under extension of scalars.** Along a ring homomorphism
 `f : R →+* S`, extending scalars of `rankSection` agrees with pulling back along `Spec f`

@@ -36,6 +36,8 @@ therefore a λ-ideal. This file is about the γ-filtration `Fⁿ` of reduced `K�
 
 * `TauCeti.FiniteProjectiveModules.isLambdaIdeal_reducedK0`: reduced `K₀` is a λ-ideal.
 * `TauCeti.FiniteProjectiveModules.gammaFiltration_reducedK0_one`: `F¹` is reduced `K₀`.
+* `TauCeti.FiniteProjectiveModules.extend_mem_gammaFiltration_reducedK0`: extension of scalars
+  preserves the γ-filtration.
 * `TauCeti.FiniteProjectiveModules.adams_sub_mem_reducedK0`: `ψᵏ x - x` has rank zero for
   `k ≥ 1`.
 * `TauCeti.FiniteProjectiveModules.gammaFiltration_reducedK0_eq_bot`: for a semilocal ring,
@@ -72,6 +74,24 @@ theorem isLambdaIdeal_reducedK0 : (exteriorLambda R).IsLambdaIdeal (reducedK0 R)
 theorem gammaFiltration_reducedK0_one :
     (exteriorLambda R).gammaFiltration (reducedK0 R) 1 = reducedK0 R :=
   (exteriorLambda R).gammaFiltration_one (isLambdaIdeal_reducedK0 R)
+
+variable {R} in
+/-- Extension of scalars preserves the γ-filtration of projective `K₀`. -/
+theorem extend_mem_gammaFiltration_reducedK0 {S : Type u} [CommRing S] (f : R →+* S) {n : ℕ}
+    {x : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory}
+    (hx : x ∈ (exteriorLambda R).gammaFiltration (reducedK0 R) n) :
+    f.finiteProjectiveModulesSplitK0Extend x ∈
+      (exteriorLambda S).gammaFiltration (reducedK0 S) n := by
+  have h : (reducedK0 R).map (f.finiteProjectiveModulesExteriorLambdaHom :
+      SplitK0.{u} (finiteProjectiveModules R).FullSubcategory →+* _) ≤ reducedK0 S :=
+    Ideal.map_le_iff_le_comap.2 fun y hy ↦ by
+      rw [mem_reducedK0_iff] at hy
+      rw [Ideal.mem_comap, RingHom.coe_coe, RingHom.coe_finiteProjectiveModulesExteriorLambdaHom,
+        mem_reducedK0_iff]
+      ext q
+      simp [hy]
+  simpa using PreLambdaStructure.map_gammaFiltration_le f.finiteProjectiveModulesExteriorLambdaHom h
+    n (Ideal.mem_map_of_mem _ hx)
 
 /-- **`gr⁰ = H(R)`.** The rank induces a ring isomorphism from the zeroth γ-graded quotient
 `K₀(R) / F¹` of projective `K₀` to the locally constant integer functions on `Spec R`. -/
