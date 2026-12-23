@@ -526,6 +526,15 @@ theorem ofCharacter_apply {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (g : G) : (ofCharacter ρ).val g = ρ.character g :=
   (rfl)
 
+/-- Pulling the character of a representation back along a group homomorphism `φ` gives the
+character of the representation composed with `φ`. For `φ = S.subtype` this is the character of the
+restriction to the subgroup `S`. -/
+@[simp]
+theorem comap_ofCharacter {H : Type*} [Group H] {V : Type w} [AddCommGroup V] [Module k V]
+    (φ : H →* G) (ρ : Representation k G V) : comap φ (ofCharacter ρ) = ofCharacter (ρ.comp φ) := by
+  ext h
+  simp only [comap_apply, ofCharacter_apply, Representation.character_comp, Function.comp_apply]
+
 end ClassFunction
 
 namespace ClassFunction
