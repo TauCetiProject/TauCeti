@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Order.Filter.CountablyGenerated
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+public import TauCeti.Topology.Algebra.Group.CompactOpens
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -38,6 +39,8 @@ tower over level `K₀`.
   subgroup is Mathlib's pointwise conjugation `ConjAct.toConjAct g • U` of the underlying subgroup.
 * `TauCeti.ContinuousAut.conj_smul_compactOpenSubgroup_eq_self_iff_mem_normalizer`: conjugation
   by `g` fixes a compact open subgroup exactly when `g` normalizes it.
+* `TauCeti.ContinuousAut.toCompactOpens_conj_smul_compactOpenSubgroup`: as a compact open set, the
+  conjugate `g U g⁻¹` is the translate of `U` by `g` on the left and by `g⁻¹` on the right.
 * `TauCeti.CompactOpenSubgroup.conj_smul_mapOpenSubgroup_eq_self`: the image in `G` of an open
   normal subgroup of a compact open `K₀` is normalized by `K₀`.
 * `TauCeti.CompactOpenSubgroup.exists_le_conj_smul_eq`: every open subgroup contains a compact
@@ -152,6 +155,18 @@ theorem conj_smul_compactOpenSubgroup_eq_self_of_mem {g : G} {U : CompactOpenSub
     (hg : g ∈ U) : conj g • U = U :=
   conj_smul_compactOpenSubgroup_eq_self_of_mem_normalizer <|
     Subgroup.le_normalizer (U.mem_toSubgroup.2 hg)
+
+/-- As a compact open set, the conjugate `g U g⁻¹` is the translate of `U` by `g` on the left and by
+`g⁻¹` on the right. -/
+theorem toCompactOpens_conj_smul_compactOpenSubgroup [ContinuousConstSMul G G]
+    [ContinuousConstSMul Gᵐᵒᵖ G] (g : G) (U : CompactOpenSubgroup G) :
+    (conj g • U).toOpenSubgroup.toCompactOpens (conj g • U).isCompact =
+      MulOpposite.op g⁻¹ • g • U.toOpenSubgroup.toCompactOpens U.isCompact := by
+  refine TopologicalSpace.CompactOpens.ext (Set.ext fun x ↦ ?_)
+  simp only [SetLike.mem_coe, OpenSubgroup.mem_toCompactOpens,
+    CompactOpenSubgroup.mem_toOpenSubgroup, mem_conj_smul_compactOpenSubgroup_iff,
+    TopologicalSpace.CompactOpens.mem_smul_iff_inv_smul_mem, ← MulOpposite.op_inv, inv_inv,
+    op_smul_eq_mul, smul_eq_mul, mul_assoc]
 
 end Conj
 

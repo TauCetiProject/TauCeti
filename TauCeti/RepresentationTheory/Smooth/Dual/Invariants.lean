@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.RepresentationTheory.Dual
-import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Fixed vectors of the smooth dual
@@ -17,6 +16,8 @@ For a smooth representation and a compact open subgroup of invertible pro-order,
 identifies the fixed smooth functionals with the algebraic dual of the fixed vectors. Its inverse
 extends a functional by precomposing with the averaging projector. This fixed-space dual
 equivalence commutes with smooth transposes for compact open subgroups of invertible pro-order.
+In particular, a fixed smooth functional is determined by its values on the fixed vectors. Every
+smooth functional is fixed by such a subgroup as soon as one exists.
 The general restriction square for every subgroup is proved in `RepresentationTheory.Invariants`.
 
 Over a field, fixed smooth functionals lift along an injective map into a smooth representation
@@ -40,6 +41,17 @@ namespace Representation
 
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ]
+
+omit [IsSmooth ρ] in
+/-- If some compact open subgroup `U₀` has invertible pro-order, then every smooth functional is
+fixed by a compact open subgroup of invertible pro-order. -/
+theorem exists_openSubgroup_forall_apply_eq {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder A U₀) (l : ρ.dual.smoothVectors.toSubmodule) :
+    ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
+      ∀ k ∈ K, ∀ v, l.val (ρ k v) = l.val v :=
+  have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 l.property
+  ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
+    fun _ hk ↦ mem_stabilizer_dual_iff.1 (hW hk.2)⟩
 
 section Invariants
 
@@ -102,6 +114,22 @@ theorem smoothDualInvariantsEquiv_apply
     ρ.smoothDualInvariantsEquiv U hU f v = f.val.val v := by
   simp only [smoothDualInvariantsEquiv, LinearEquiv.trans_apply,
     dualInvariantsEquivOfProjection_apply, smoothDualInvariantsEquivAlgebraic_apply]
+
+include hU in
+/-- Two smooth functionals that are fixed by a compact open subgroup of invertible pro-order agree
+if they agree on its fixed vectors. -/
+theorem smoothDual_ext_of_invariants {l l' : ρ.dual.smoothVectors.toSubmodule}
+    (hl : ∀ u ∈ U, ∀ v, l.val (ρ u v) = l.val v) (hl' : ∀ u ∈ U, ∀ v, l'.val (ρ u v) = l'.val v)
+    (h : ∀ v, (∀ u ∈ U, ρ u v = v) → l.val v = l'.val v) : l = l' := by
+  have mem {m : ρ.dual.smoothVectors.toSubmodule} (hm : ∀ u ∈ U, ∀ v, m.val (ρ u v) = m.val v) :
+      m ∈ invariants (V := ρ.dual.smoothVectors.toSubmodule)
+        (ρ.smoothDual.comp U.toSubgroup.subtype) :=
+    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 <| Subtype.ext <|
+      mem_stabilizer.1 (mem_stabilizer_dual_iff.2 (hm u hu))
+  refine congrArg Subtype.val <| (ρ.smoothDualInvariantsEquiv U hU).injective
+    (a₁ := ⟨l, mem hl⟩) (a₂ := ⟨l', mem hl'⟩) <| LinearMap.ext fun v ↦ ?_
+  rw [smoothDualInvariantsEquiv_apply, smoothDualInvariantsEquiv_apply]
+  exact h v fun u hu ↦ v.property ⟨u, hu⟩
 
 /-- The inverse fixed-space dual equivalence extends a functional by averaging its argument
 over `U` before evaluation. -/

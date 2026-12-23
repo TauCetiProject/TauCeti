@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 
 /-!
 # The module of Haar measures with values in a ring
@@ -50,6 +51,8 @@ action of `G`.
   `TauCeti.HaarMeasureWithValues.finrank_eq_one`: `Haar(G, A)` is free of rank one.
 * `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_smul`: right translation by `g`
   multiplies every Haar measure by `χ_G(g)`.
+* `TauCeti.HaarMeasureWithValues.apply_op_smul`: `μ(K g) = χ_G(g) μ(K)` for every compact open `K`.
+* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.coe_rightTranslationCharacter_apply_eq_relIndex`: the index
   formula for `χ_G(g)`.
@@ -223,6 +226,12 @@ theorem rightTranslation_apply_eq_smul (g : G) (μ : HaarMeasureWithValues A G) 
     rightTranslation A A G g μ = (rightTranslationCharacter A hU₀ h g : A) • μ :=
   rightTranslation_eq_normalized_smul hU₀ h g μ
 
+/-- Translating a compact open set on the right by `g` multiplies its volume by `χ_G(g)`. -/
+theorem apply_op_smul (g : G) (μ : HaarMeasureWithValues A G) (K : CompactOpens G) :
+    μ (op g • K) = rightTranslationCharacter A hU₀ h g * μ K := by
+  rw [← rightTranslation_apply_apply (R := A), rightTranslation_apply_eq_smul hU₀ h,
+    toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply, smul_eq_mul]
+
 /-- The character of right translation does not depend on the compact open subgroup of invertible
 pro-order used to compute it. -/
 theorem rightTranslationCharacter_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
@@ -237,10 +246,14 @@ theorem rightTranslationCharacter_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact 
 /-- Right translation by an element of `U₀` fixes every Haar measure. -/
 theorem rightTranslationCharacter_apply_of_mem {g : G} (hg : g ∈ U₀) :
     rightTranslationCharacter A hU₀ h g = 1 := by
-  have : op g • U₀.toCompactOpens hU₀ = U₀.toCompactOpens hU₀ :=
-    CompactOpens.ext (by simpa using op_smul_coe_set hg)
   ext
-  simp [this]
+  simp [OpenSubgroup.op_smul_toCompactOpens hU₀ hg]
+
+/-- The character of right translation is smooth: it is trivial on the open subgroup `U₀`. -/
+theorem isSmoothCharacter_rightTranslationCharacter :
+    IsSmoothCharacter (rightTranslationCharacter A hU₀ h) :=
+  isSmoothCharacter_iff.2 <| Subgroup.isOpen_of_openSubgroup (U := U₀) _ fun _ hg ↦
+    rightTranslationCharacter_apply_of_mem hU₀ h hg
 
 /-- **Index formula for the character of right translation.** For the conjugate
 `U = g⁻¹ U₀ g`, `χ_G(g) = [U : U ∩ U₀] * [U₀ : U ∩ U₀]⁻¹`, the inverse of the modular character

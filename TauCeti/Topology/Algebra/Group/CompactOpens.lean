@@ -41,6 +41,8 @@ locally profinite group are computed.
   union of left cosets of an open subgroup contained in a given open subgroup.
 * `OpenSubgroup.forall_mul_mem_toCompactOpens`: a compact open subgroup `U` is a union of left
   cosets of each open subgroup `W ≤ U`.
+* `OpenSubgroup.op_smul_toCompactOpens`, `OpenSubgroup.smul_toCompactOpens`: a compact open subgroup
+  is stable under right and left translation by its elements.
 * `OpenSubgroup.mem_out_smul_toCompactOpens_iff`,
   `OpenSubgroup.pairwiseDisjoint_out_smul_toCompactOpens`: the translates of `U` by coset
   representatives are the cosets, pairwise disjoint.
@@ -136,6 +138,18 @@ theorem coe_toCompactOpens (U : OpenSubgroup G) (hU : IsCompact (U : Set G)) :
 theorem mem_toCompactOpens {U : OpenSubgroup G} {hU : IsCompact (U : Set G)} {g : G} :
     g ∈ U.toCompactOpens hU ↔ g ∈ U :=
   Iff.rfl
+
+/-- A compact open subgroup is stable under right translation by its elements. -/
+theorem op_smul_toCompactOpens [ContinuousConstSMul Gᵐᵒᵖ G] {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) {u : G} (hu : u ∈ U) :
+    MulOpposite.op u • U.toCompactOpens hU = U.toCompactOpens hU :=
+  TopologicalSpace.CompactOpens.ext <| by simpa using op_smul_coe_set (s := U) hu
+
+/-- A compact open subgroup is stable under left translation by its elements. -/
+theorem smul_toCompactOpens [ContinuousConstSMul G G] {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) {u : G} (hu : u ∈ U) :
+    u • U.toCompactOpens hU = U.toCompactOpens hU :=
+  TopologicalSpace.CompactOpens.ext <| by simpa using smul_coe_set (s := U) hu
 
 /-- A compact open subgroup `U` is a union of left cosets of each open subgroup `W ≤ U`. -/
 theorem forall_mul_mem_toCompactOpens {U W : OpenSubgroup G} (hU : IsCompact (U : Set G))
