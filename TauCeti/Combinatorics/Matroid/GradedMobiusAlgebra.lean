@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Tactic.FastInstance
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
+public import TauCeti.LinearAlgebra.DirectSum.Basis
 public import TauCeti.RingTheory.GradedAlgebra.Degree.Filtration
 
 /-!
@@ -113,6 +115,18 @@ noncomputable instance {R : Type*} [CommRing R] : AddCommGroup (M.GradedMobiusAl
 noncomputable def basis : Basis M.Flat R (M.GradedMobiusAlgebra R) :=
   Finsupp.basisSingleOne
 
+/-- The graded Möbius algebra is a free module, with basis indexed by the flats. -/
+instance : Module.Free R (M.GradedMobiusAlgebra R) :=
+  .of_basis (basis M R)
+
+/-- The graded Möbius algebra of a matroid with finitely many flats is a finite module. -/
+instance [Finite M.Flat] : Module.Finite R (M.GradedMobiusAlgebra R) :=
+  .of_basis (basis M R)
+
+/-- The graded Möbius algebra is nontrivial over nontrivial coefficients. -/
+instance [Nontrivial R] : Nontrivial (M.GradedMobiusAlgebra R) :=
+  ⟨basis M R ⊥, 0, (basis M R).ne_zero ⊥⟩
+
 variable {M R}
 
 /-- The basis vector `y_F` of a flat `F` in the graded Möbius algebra. -/
@@ -185,28 +199,17 @@ private theorem y_mul_y_mul_y [M.RankFinite] (F G K : M.Flat) :
   classical
   have key := Flat.eRk_add_eRk_eq_and_eRk_sup_add_eRk_eq_iff (G := G) (M.isRkFinite_set F)
     (M.isRkFinite_set K)
-  simp only [mul_y_y]
-  by_cases h₁ : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) <;>
-    by_cases h₂ : M.eRk (F ⊔ G : M.Flat) + M.eRk K = M.eRk (F ⊔ G ⊔ K : M.Flat) <;>
-    by_cases h₃ : M.eRk G + M.eRk K = M.eRk (G ⊔ K : M.Flat) <;>
-    by_cases h₄ : M.eRk F + M.eRk (G ⊔ K : M.Flat) = M.eRk (F ⊔ (G ⊔ K) : M.Flat) <;>
-    simp_all [mul_y_y, sup_assoc]
+  rw [sup_assoc] at key
+  rw [mul_y_y F G, mul_y_y G K, apply_ite (mul M R (y F)), apply_ite (fun f ↦ mul M R f (y K))]
+  simp only [mul_y_y, map_zero, LinearMap.zero_apply, ← ite_and, key, sup_assoc]
 
 /-- For a matroid of finite rank, the product of the graded Möbius algebra is associative. -/
 protected theorem mul_assoc [M.RankFinite] (f g h : M.GradedMobiusAlgebra R) :
     mul M R (mul M R f g) h = mul M R f (mul M R g h) := by
-  induction f using induction_linear with
-  | zero => simp
-  | add f₁ f₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | smul_y a F =>
-  induction g using induction_linear with
-  | zero => simp
-  | add g₁ g₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | smul_y b G =>
-  induction h using induction_linear with
-  | zero => simp
-  | add h₁ h₂ k₁ k₂ => simp only [map_add, k₁, k₂]
-  | smul_y c K => simp [y_mul_y_mul_y]
+  refine (mul M R).assoc_iff.2 ?_ f g h
+  refine (basis M R).ext fun F ↦ (basis M R).ext fun G ↦ (basis M R).ext fun K ↦ ?_
+  simpa only [basis_apply, LinearMap.comp_apply, LinearMap.llcomp_apply, LinearMap.flip_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.lflip_apply] using y_mul_y_mul_y F G K
 
 /-! ### The algebra structure -/
 
@@ -265,16 +268,19 @@ theorem y_mul_y (F G : M.Flat) :
   mul_y_y F G
 
 /-- The product formula of the graded Möbius algebra when the ranks add up. -/
+@[simp]
 theorem y_mul_y_of_eRk_add_eq {F G : M.Flat} (h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)) :
     (y F * y G : M.GradedMobiusAlgebra R) = y (F ⊔ G) := by
   classical
   rw [y_mul_y, ite_eq_left_iff.2 fun h' ↦ (h' h).elim]
 
-/-- The product formula of the graded Möbius algebra when the ranks do not add up. -/
-theorem y_mul_y_of_eRk_add_ne {F G : M.Flat} (h : M.eRk F + M.eRk G ≠ M.eRk (F ⊔ G : M.Flat)) :
+/-- The product formula of the graded Möbius algebra when the ranks do not add up. The hypothesis
+uses the rank of `F ∪ G`, the simp normal form of the rank of `F ⊔ G`, so that simp can apply it. -/
+@[simp]
+theorem y_mul_y_of_eRk_add_ne {F G : M.Flat} (h : M.eRk F + M.eRk G ≠ M.eRk (F ∪ G : Set α)) :
     (y F * y G : M.GradedMobiusAlgebra R) = 0 := by
   classical
-  rw [y_mul_y, ite_eq_right_iff.2 fun h' ↦ (h h').elim]
+  rw [y_mul_y, Flat.coe_sup, eRk_closure_eq, ite_eq_right_iff.2 fun h' ↦ (h h').elim]
 
 /-! ### The grading -/
 
@@ -317,7 +323,7 @@ private theorem y_mul_y_mem_gradedMobiusGrading [M.RankFinite] (F G : M.Flat) :
   · rw [y_mul_y_of_eRk_add_eq h,
       ← Flat.toNat_eRk_sup_of_eRk_add_eq (M.isRkFinite_set F) (M.isRkFinite_set G) h]
     exact y_mem_gradedMobiusGrading _
-  · rw [y_mul_y_of_eRk_add_ne h]
+  · rw [y_mul_y_of_eRk_add_ne (by simpa using h)]
     exact zero_mem _
 
 /-- The product of elements of degrees `i` and `j` has degree `i + j`. -/
@@ -380,7 +386,7 @@ private theorem coord_bot_mul (f g : M.GradedMobiusAlgebra R) :
   rw [coord_bot_y_of_ne_bot hF, zero_mul]
   by_cases h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)
   · rw [y_mul_y_of_eRk_add_eq h, coord_bot_y_of_ne_bot fun h' ↦ hF (eq_bot_mono le_sup_left h')]
-  · rw [y_mul_y_of_eRk_add_ne h, map_zero]
+  · rw [y_mul_y_of_eRk_add_ne (by simpa using h), map_zero]
 
 section Augmentation
 
@@ -408,18 +414,16 @@ theorem augmentation_apply (f : M.GradedMobiusAlgebra R) :
 /-- The component of degree zero is the coefficient of `y ⊥` times the unit. -/
 theorem proj_zero (f : M.GradedMobiusAlgebra R) :
     GradedRing.proj (M.gradedMobiusGrading R) 0 f = algebraMap R _ (augmentation M R f) := by
-  induction f using induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, map_add, map_add, hf, hg]
-  | smul_y a F =>
-    rw [GradedRing.proj_apply]
-    by_cases hF : F = ⊥
-    · subst hF
-      rw [y_bot, ← Algebra.algebraMap_eq_smul_one, AlgHom.commutes, Algebra.algebraMap_self,
-        RingHom.id_apply, DirectSum.decompose_of_mem_same _ (SetLike.algebraMap_mem_graded _ a)]
-    · rw [map_smul (augmentation M R), augmentation_y_of_ne_bot hF, smul_zero, map_zero,
-        DirectSum.decompose_of_mem_ne _ (Submodule.smul_mem _ a (y_mem_gradedMobiusGrading F))
-          (fun h ↦ hF ((Flat.toNat_eRk_eq_zero_iff (M.isRkFinite_set _)).1 h))]
+  classical
+  refine (basis M R).ext_elem fun F ↦ ?_
+  rw [GradedRing.proj_apply, (basis M R).repr_decompose_apply
+    (fun F ↦ by simpa using y_mem_gradedMobiusGrading F)]
+  rw [Algebra.algebraMap_eq_smul_one, map_smul, repr_one, augmentation_apply,
+    Finsupp.smul_single_one, Finsupp.single_apply]
+  simp only [Flat.toNat_eRk_eq_zero_iff (M.isRkFinite_set _), eq_comm (a := F)]
+  split_ifs with h
+  · rw [h]
+  · rfl
 
 /-- The kernel of the augmentation is the irrelevant ideal, the ideal of elements with no
 component of degree zero. -/
