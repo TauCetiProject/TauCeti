@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PhaseSum.Orthogonality
 public import TauCeti.QuantumGroups.RootOfUnity.DotOrbit
 import TauCeti.Data.Nat.GCD
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 
 /-!
 # Nonsingularity of the matrix of Weyl phase sums on level-`ℓ` alcoves
@@ -214,7 +213,8 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
       right
       push Not at hreg
       obtain ⟨j, n, hn⟩ := hreg
-      refine fun x hx ↦ b.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical hΛ (i := j) hx ?_
+      refine fun x hx ↦ b.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical hΛ
+        (weylSign_ofIdx P b j) hx ?_
       have h : y - weylGroup.ofIdx P j • y = n • ((rootLevel d ℓ j : K) • P.root j) := by
         have hs : weylGroup.ofIdx P j • y = P.reflection j y := by simp
         rw [hs, reflection_apply, hn, sub_sub_cancel, mul_smul, Int.cast_smul_eq_zsmul]

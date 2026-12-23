@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PhaseSum
-import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.Algebra.Group.AddChar.Quotient
 
 /-!
@@ -34,8 +32,8 @@ the classes of the `w σ(s)` are pairwise distinct and every `y ∈ Λ` in none 
 (`RootPairing.InvariantForm.natCast_relIndex_phaseRadical_ne_zero`), so the matrix
 `(B_e(σ(a), σ(c)))` is nonsingular (`RootPairing.Base.det_weylPhaseSum_ne_zero`).
 
-The vanishing hypothesis holds for `y` as soon as `y - s_α y ∈ T` for some root `α`
-(`RootPairing.Base.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical`).
+The vanishing hypothesis holds for `y` as soon as `y - v y ∈ T` for some `v ∈ W` of sign `-1`, for
+instance a reflection (`RootPairing.Base.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical`).
 
 For the quantum group at a root of unity, `Λ` is the weight lattice and the `σ(s)` are the weights
 `λ + ρ`, for `λ` dominant integral, in the fundamental alcove of the level-`ℓ` affine Weyl group.
@@ -141,17 +139,18 @@ namespace Base
 variable [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] [Finite ι] (b : P.Base)
   [Fintype P.weylGroup] {B : P.InvariantForm} {e : AddChar R A} {Λ : AddSubgroup M}
 
-/-- **The Weyl phase sum vanishes on the walls modulo the phase radical**: if
-`y - s_α y` lies in the phase radical for some root `α`, then `B(x, y) = 0` for every `x ∈ Λ`. -/
+/-- **The Weyl phase sum vanishes at the weights fixed by an odd element modulo the phase radical**:
+if `y - v y` lies in the phase radical for some `v ∈ W` of sign `-1`, then `B(x, y) = 0` for every
+`x ∈ Λ`. For a reflection `v` the sign is `TauCeti.weylSign_ofIdx`. -/
 theorem weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical
-    (hΛ : ∀ (w : P.weylGroup), ∀ x ∈ Λ, w • x ∈ Λ) {i : ι} {x y : M} (hx : x ∈ Λ)
-    (hy : y - weylGroup.ofIdx P i • y ∈ B.phaseRadical e Λ) : weylPhaseSum P b B e x y = 0 := by
+    (hΛ : ∀ (w : P.weylGroup), ∀ x ∈ Λ, w • x ∈ Λ) {v : P.weylGroup}
+    (hv : weylSign P b v = -1) {x y : M} (hx : x ∈ Λ) (hy : y - v • y ∈ B.phaseRadical e Λ) :
+    weylPhaseSum P b B e x y = 0 := by
   rw [weylPhaseSum_comm]
-  refine weylPhaseSum_eq_zero_of_forall_apply_eq P b B e (weylSign_ofIdx P b i) fun w ↦ ?_
-  have hinv : (weylGroup.ofIdx P i)⁻¹ = weylGroup.ofIdx P i :=
-    inv_eq_of_mul_eq_one_left (weylGroup.ofIdx_mul_self P i)
+  refine weylPhaseSum_eq_zero_of_forall_apply_eq P b B e (v := v⁻¹)
+    (by rw [map_inv, hv, inv_neg_one]) fun w ↦ ?_
   have hsymm (u v : M) : B.form u v = B.form v u := by simpa using B.symm.eq u v
-  rw [mul_smul, hsymm y, B.apply_weylGroup_smul_left, hinv, hsymm y]
+  rw [mul_smul, hsymm y, B.apply_weylGroup_smul_left, inv_inv, hsymm y]
   exact (InvariantForm.apply_form_eq_of_sub_mem_phaseRadical (hΛ w x hx) hy).symm
 
 variable [IsDomain A] {S : Type*} [Fintype S] {σ : S → M}
@@ -219,13 +218,13 @@ theorem sum_weylPhaseSum_mul_weylPhaseSum_inv [DecidableEq S]
         (by rwa [InvariantForm.phaseRadical_inv])
     simp only [G, weylPhaseSum_def, h1, h2]
   have hout (y : Λ) : ((QuotientAddGroup.mk y : Λ ⧸ T).out : M) - y ∈ B.phaseRadical e Λ := by
-    have h := QuotientAddGroup.eq.mp (QuotientAddGroup.out_eq' (QuotientAddGroup.mk y : Λ ⧸ T))
-    have h' := neg_mem (AddSubgroup.mem_addSubgroupOf.mp h)
-    simpa [sub_eq_add_neg, add_comm] using h'
+    have h := QuotientAddGroup.eq_iff_sub_mem.mp
+      (QuotientAddGroup.out_eq' (QuotientAddGroup.mk y : Λ ⧸ T))
+    simpa only [AddSubgroup.coe_sub] using AddSubgroup.mem_addSubgroupOf.mp h
   let φ (p : P.weylGroup × S) : Λ ⧸ T := QuotientAddGroup.mk ⟨p.1 • σ p.2, hΛ _ _ (hσ _)⟩
   have hφ : Function.Injective φ := fun p p' h ↦ by
-    have h1 := AddSubgroup.mem_addSubgroupOf.mp (QuotientAddGroup.eq.mp h.symm)
-    have h2 := hinj p.1 p'.1 p.2 p'.2 (by simpa [sub_eq_add_neg, add_comm] using h1)
+    have h1 := AddSubgroup.mem_addSubgroupOf.mp (QuotientAddGroup.eq_iff_sub_mem.mp h)
+    have h2 := hinj p.1 p'.1 p.2 p'.2 (by simpa only [AddSubgroup.coe_sub] using h1)
     exact Prod.ext h2.1 h2.2
   have hsum : ∑ p : P.weylGroup × S, G (p.1 • σ p.2) = ∑ d : Λ ⧸ T, G (d.out : Λ) := by
     refine Fintype.sum_of_injective φ hφ _ _ (fun d hd ↦ ?_) fun p ↦
@@ -233,8 +232,8 @@ theorem sum_weylPhaseSum_mul_weylPhaseSum_inv [DecidableEq S]
     rcases hsing _ d.out.property with ⟨w, s, h⟩ | h
     · refine absurd ⟨(w, s), ?_⟩ hd
       rw [← QuotientAddGroup.out_eq' d]
-      refine QuotientAddGroup.eq.mpr (AddSubgroup.mem_addSubgroupOf.mpr ?_)
-      simpa [sub_eq_add_neg, add_comm] using h
+      refine (QuotientAddGroup.eq_iff_sub_mem.mpr (AddSubgroup.mem_addSubgroupOf.mpr ?_)).symm
+      simpa only [AddSubgroup.coe_sub] using h
     · simp only [G, h _ (hσ a), zero_mul]
   have hleft (s : S) : ∑ w : P.weylGroup, G (w • σ s) =
       weylPhaseSum P b B e (σ a) (σ s) * weylPhaseSum P b B e⁻¹ (σ s) (σ c) := by

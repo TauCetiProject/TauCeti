@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
-import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 
 /-!
@@ -102,17 +101,13 @@ theorem exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add (w : P.weylGro
     (ht : t ∈ span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)) :
     ∃ f ∈ (P.levelPairing hd ℓ).affineWeylGroup, f.linear = Equiv.weightHom P w ∧
       ∀ x, f x = w • x + t := by
-  obtain ⟨f, hf⟩ : ∃ f : M ≃ᵃ[K] M, ∀ x, f x = w • x + t :=
-    ⟨(Equiv.weightHom P w).toAffineEquiv.trans (AffineEquiv.constVAdd K M t), fun x ↦ by
-      rw [AffineEquiv.trans_apply, AffineEquiv.constVAdd_apply, LinearEquiv.coe_toAffineEquiv,
-        Equiv.weightHom_apply_eq_smul, Subgroup.smul_def, vadd_eq_add, add_comm]⟩
-  have hlin : f.linear = Equiv.weightHom P w := by
-    ext x
-    have h := f.apply_eq_linear_add x
-    rw [hf, hf, smul_zero, zero_add] at h
-    rw [Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, add_right_cancel h]
-  refine ⟨f, (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mpr ⟨?_, ?_⟩, hlin, hf⟩
-  · rw [hlin, ← range_weylGroup_weightHom]
+  have hf (x : M) : AffineEquiv.ofLinearEquiv (Equiv.weightHom P w) 0 t x = w • x + t := by
+    rw [AffineEquiv.ofLinearEquiv_apply, vsub_eq_sub, sub_zero, vadd_eq_add,
+      Equiv.weightHom_apply_eq_smul, Subgroup.smul_def]
+  refine ⟨AffineEquiv.ofLinearEquiv (Equiv.weightHom P w) 0 t,
+    (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mpr ⟨?_, ?_⟩,
+    AffineEquiv.linear_ofLinearEquiv .., hf⟩
+  · rw [AffineEquiv.linear_ofLinearEquiv, ← range_weylGroup_weightHom]
     exact ⟨w, rfl⟩
   · rwa [hf, smul_zero, zero_add]
 
@@ -183,17 +178,15 @@ theorem Base.relIndex_span_rootLevel_smul_root_ne_zero [P.IsRootSystem] (b : P.B
     | zero => rw [smul_zero]; exact zero_mem _
     | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
     | smul a x _ hx => rw [smul_comm]; exact zsmul_mem hx a
-  have : Module.Finite ℤ P.flip.coweightLattice :=
-    Module.Finite.of_basis b.flip.coweightLatticeBasis
-  have hfin : Finite (P.flip.coweightLattice ⧸ T.comap P.flip.coweightLattice.subtype) := by
-    refine Module.finite_of_fg_torsion _ fun c ↦ ?_
-    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-    obtain ⟨n, hn, -, hy⟩ := AddSubgroup.exists_nsmul_mem_of_relIndex_ne_zero hQ y.property
-    refine ⟨⟨((ℓ * n : ℕ) : ℤ), mem_nonZeroDivisors_of_ne_zero (by
-      exact_mod_cast mul_ne_zero (NeZero.ne ℓ) (Nat.pos_iff_ne_zero.mp hn))⟩, ?_⟩
-    refine (Submodule.Quotient.mk_eq_zero _).mpr ?_
-    simpa only [Submodule.mem_comap, natCast_zsmul, map_nsmul, Submodule.subtype_apply, mul_smul]
-      using hℓ hy.1
-  exact (@AddSubgroup.finiteIndex_of_finite_quotient _ _ _ hfin).index_ne_zero
+  have hfg : (P.flip.corootSpan ℤ).FG := fg_span (finite_range _)
+  have := AddSubgroup.isFiniteRelIndex_map_nsmulAddMonoidHom_of_fg
+    (Submodule.fg_toAddSubgroup hfg) (NeZero.ne ℓ)
+  have hT : T.toAddSubgroup.IsFiniteRelIndex (P.flip.corootSpan ℤ).toAddSubgroup :=
+    AddSubgroup.isFiniteRelIndex_of_le_left
+      (H := (P.flip.corootSpan ℤ).toAddSubgroup.map (nsmulAddMonoidHom ℓ)) _
+      (AddSubgroup.map_le_iff_le_comap.mpr fun x hx ↦ by
+        rw [AddSubgroup.mem_comap, nsmulAddMonoidHom_apply, Submodule.mem_toAddSubgroup]
+        exact hℓ (Submodule.mem_toAddSubgroup _ |>.mp hx))
+  exact AddSubgroup.relIndex_ne_zero_trans hT.relIndex_ne_zero hQ
 
 end RootPairing
