@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.LinearMap.Ker
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
@@ -186,7 +187,9 @@ namespace Module.End
 
 open Polynomial
 
-variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+section Domain
+
+variable {k V : Type*} [CommRing k] [IsDomain k] [AddCommMonoid V] [Module k V]
 
 /-- If a polynomial annihilates a vector, only finitely many eigenfunctionals with
 pairwise distinct eigenvalues can be nonzero on it, provided the polynomial is nonzero. -/
@@ -204,6 +207,9 @@ theorem finite_setOf_apply_ne_zero_of_aeval_apply_eq_zero {ι : Type*}
     Module.End.aeval_apply_of_mem_apply_eq_smul (μ := u i) (by simp [S]), smul_eq_mul] at ha
   exact (mul_eq_zero.mp ha).resolve_right hi
 
+end Domain
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
 variable {W : Type*}
     [AddCommGroup W] [Module k W] [FiniteDimensional k W]
 
@@ -218,20 +224,22 @@ theorem finite_setOf_apply_ne_zero_of_intertwining {ι : Type*}
   let S := Submodule.span k (Set.range fun n : ℕ ↦ T^[n] v)
   have : Module.Finite k S := (T.mem_locallyFiniteSubmodule v).mp hv
   let D := LinearEquiv.ofInjectiveEndo (T.restrict (T.mapsTo_span_range_iterate v))
-    (fun x y h ↦ Subtype.ext (hT (congrArg Subtype.val h)))
+    (LinearMap.injective_restrict hT (T.mapsTo_span_range_iterate v))
   let B : Module.End k (S →ₗ[k] W) :=
-    { toFun := fun f ↦ A.comp (f.comp D.symm.toLinearMap)
-      map_add' := by intros; ext; simp
-      map_smul' := by intros; ext; simp }
+    (LinearMap.compRight k A).comp (LinearMap.lcomp k W D.symm.toLinearMap)
+  have hB (f : S →ₗ[k] W) (x : S) : B f x = A (f (D.symm x)) := by
+    simp [B]
   refine (B.finite_hasEigenvalue.preimage hu.injOn).subset ?_
   intro i hi
   apply hasEigenvalue_of_hasEigenvector (x := L i ∘ₗ S.subtype)
   refine ⟨ ?_, ?_⟩
   · rw [mem_eigenspace_iff]
     ext x
-    change A (L i (D.symm x).val) = u i • L i x.val
-    rw [h]
-    exact congrArg (fun y : S ↦ u i • L i y.val) (D.apply_symm_apply x)
+    have hd := congrArg Subtype.val (D.apply_symm_apply x)
+    rw [hB, LinearMap.comp_apply, Submodule.subtype_apply, h]
+    -- D acts by T on the orbit span, with the same underlying vector.
+    have hx : T (D.symm x).val = x.val := hd
+    rw [hx, LinearMap.smul_apply, LinearMap.comp_apply, Submodule.subtype_apply]
   · intro he
     exact hi (LinearMap.congr_fun he (⟨v,Submodule.subset_span ⟨0,rfl⟩⟩ : S))
 
