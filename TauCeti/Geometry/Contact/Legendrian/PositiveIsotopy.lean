@@ -156,9 +156,8 @@ private theorem apply_mfderiv_of_eventuallyEq_smoothTransition {γ δ : unitInte
       simp only [unitInterval.coe_smoothTransition, Set.projIcc_of_mem zero_le_one hr,
         Function.comp_apply]
     rw [derivWithin_congr heq (heq t.property), mul_comm]
-    exact ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero
-      _).hasDerivAt.comp (t : ℝ) hc |>.hasDerivWithinAt.derivWithin
-        (uniqueDiffOn_Icc zero_lt_one t t.property)
+    exact hc.smoothTransition.hasDerivWithinAt.derivWithin
+      (uniqueDiffOn_Icc zero_lt_one t t.property)
   rw [hδ.mfderiv_eq, hδ.self_of_nhds, ← hderiv]
   exact apply_mfderiv_comp_one α hρ (mfderiv_comp t hγ hρ)
 
@@ -213,6 +212,12 @@ theorem isLegendrian_iff (D : (y : M) → Submodule ℝ (TangentSpace I y)) :
     F.IsLegendrian D ↔ ∀ t : unitInterval, IsLegendrianEmbedding J D (fun x ↦ F (t, x)) :=
   Iff.rfl
 
+/-- Every time slice of a Legendrian isotopy is a Legendrian embedding. -/
+theorem IsLegendrian.isLegendrianEmbedding {F : SmoothIsotopy f g}
+    {D : (y : M) → Submodule ℝ (TangentSpace I y)} (h : F.IsLegendrian D) (t : unitInterval) :
+    IsLegendrianEmbedding J D (fun x ↦ F (t, x)) :=
+  (F.isLegendrian_iff D).1 h t
+
 /-- A constant isotopy is Legendrian exactly when it is constant at a Legendrian embedding. -/
 @[simp]
 theorem _root_.ContMDiffMap.isLegendrian_smoothIsotopyRefl_iff
@@ -226,7 +231,7 @@ theorem IsLegendrian.reparam {F : SmoothIsotopy f g}
     (ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯) (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) :
     (F.reparam ρ h₀ h₁).IsLegendrian D := by
   simp only [isLegendrian_iff, reparam_apply]
-  exact fun t ↦ (F.isLegendrian_iff D).1 h (ρ t)
+  exact fun t ↦ h.isLegendrianEmbedding (ρ t)
 
 /-- Reversing time preserves Legendrian isotopies. -/
 @[simp]
@@ -240,11 +245,11 @@ theorem isLegendrian_symm_iff {D : (y : M) → Submodule ℝ (TangentSpace I y)}
 theorem IsLegendrian.trans {F : SmoothIsotopy f g} {h : C^∞⟮J, N; I, M⟯} {G : SmoothIsotopy g h}
     {D : (y : M) → Submodule ℝ (TangentSpace I y)} (hF : F.IsLegendrian D)
     (hG : G.IsLegendrian D) : (F.trans G le_rfl).IsLegendrian D := by
-  rw [isLegendrian_iff] at hF hG ⊢
+  rw [isLegendrian_iff]
   intro t
   simp only [trans_apply]
   split_ifs
-  exacts [hF _, hG _]
+  exacts [hF.isLegendrianEmbedding _, hG.isLegendrianEmbedding _]
 
 /-- A Legendrian isotopy is positive if the contact form is positive on its time derivative. -/
 def IsPositiveLegendrian : Prop :=
@@ -284,21 +289,63 @@ theorem isNonpositiveLegendrian_iff :
       F.IsLegendrian α.kerDistribution ∧ ∀ t x, F.contactVelocity α t x ≤ 0 :=
   Iff.rfl
 
+/-- A positive Legendrian isotopy is Legendrian. -/
+theorem IsPositiveLegendrian.isLegendrian {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
+    (h : F.IsPositiveLegendrian α) : F.IsLegendrian α.kerDistribution :=
+  ((F.isPositiveLegendrian_iff α).1 h).1
+
+/-- The contact velocity of a positive Legendrian isotopy is positive. -/
+theorem IsPositiveLegendrian.contactVelocity_pos {F : SmoothIsotopy f g}
+    {α : SmoothForm I M ℝ 1} (h : F.IsPositiveLegendrian α) (t : unitInterval) (x : N) :
+    0 < F.contactVelocity α t x :=
+  ((F.isPositiveLegendrian_iff α).1 h).2 t x
+
+/-- A nonnegative Legendrian isotopy is Legendrian. -/
+theorem IsNonnegativeLegendrian.isLegendrian {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
+    (h : F.IsNonnegativeLegendrian α) : F.IsLegendrian α.kerDistribution :=
+  ((F.isNonnegativeLegendrian_iff α).1 h).1
+
+/-- The contact velocity of a nonnegative Legendrian isotopy is nonnegative. -/
+theorem IsNonnegativeLegendrian.contactVelocity_nonneg {F : SmoothIsotopy f g}
+    {α : SmoothForm I M ℝ 1} (h : F.IsNonnegativeLegendrian α) (t : unitInterval) (x : N) :
+    0 ≤ F.contactVelocity α t x :=
+  ((F.isNonnegativeLegendrian_iff α).1 h).2 t x
+
+/-- A negative Legendrian isotopy is Legendrian. -/
+theorem IsNegativeLegendrian.isLegendrian {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
+    (h : F.IsNegativeLegendrian α) : F.IsLegendrian α.kerDistribution :=
+  ((F.isNegativeLegendrian_iff α).1 h).1
+
+/-- The contact velocity of a negative Legendrian isotopy is negative. -/
+theorem IsNegativeLegendrian.contactVelocity_neg {F : SmoothIsotopy f g}
+    {α : SmoothForm I M ℝ 1} (h : F.IsNegativeLegendrian α) (t : unitInterval) (x : N) :
+    F.contactVelocity α t x < 0 :=
+  ((F.isNegativeLegendrian_iff α).1 h).2 t x
+
+/-- A nonpositive Legendrian isotopy is Legendrian. -/
+theorem IsNonpositiveLegendrian.isLegendrian {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
+    (h : F.IsNonpositiveLegendrian α) : F.IsLegendrian α.kerDistribution :=
+  ((F.isNonpositiveLegendrian_iff α).1 h).1
+
+/-- The contact velocity of a nonpositive Legendrian isotopy is nonpositive. -/
+theorem IsNonpositiveLegendrian.contactVelocity_nonpos {F : SmoothIsotopy f g}
+    {α : SmoothForm I M ℝ 1} (h : F.IsNonpositiveLegendrian α) (t : unitInterval) (x : N) :
+    F.contactVelocity α t x ≤ 0 :=
+  ((F.isNonpositiveLegendrian_iff α).1 h).2 t x
+
 /-- Positive Legendrian isotopies are nonnegative. -/
 theorem IsPositiveLegendrian.isNonnegativeLegendrian {F : SmoothIsotopy f g}
     {α : SmoothForm I M ℝ 1} (h : F.IsPositiveLegendrian α) :
     F.IsNonnegativeLegendrian α :=
   (F.isNonnegativeLegendrian_iff α).2
-    ⟨((F.isPositiveLegendrian_iff α).1 h).1,
-      fun t x ↦ (((F.isPositiveLegendrian_iff α).1 h).2 t x).le⟩
+    ⟨h.isLegendrian, fun t x ↦ (h.contactVelocity_pos t x).le⟩
 
 /-- Negative Legendrian isotopies are nonpositive. -/
 theorem IsNegativeLegendrian.isNonpositiveLegendrian {F : SmoothIsotopy f g}
     {α : SmoothForm I M ℝ 1} (h : F.IsNegativeLegendrian α) :
     F.IsNonpositiveLegendrian α :=
   (F.isNonpositiveLegendrian_iff α).2
-    ⟨((F.isNegativeLegendrian_iff α).1 h).1,
-      fun t x ↦ (((F.isNegativeLegendrian_iff α).1 h).2 t x).le⟩
+    ⟨h.isLegendrian, fun t x ↦ (h.contactVelocity_neg t x).le⟩
 
 /-- A constant isotopy is nonnegative exactly when it is constant at a Legendrian embedding. -/
 @[simp]
@@ -321,45 +368,47 @@ theorem IsNonnegativeLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm
     (h : F.IsNonnegativeLegendrian α) (ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯)
     (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) (hρ : Monotone ρ) :
     (F.reparam ρ h₀ h₁).IsNonnegativeLegendrian α := by
-  rw [isNonnegativeLegendrian_iff] at h ⊢
-  refine ⟨h.1.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
+  rw [isNonnegativeLegendrian_iff]
+  refine ⟨h.isLegendrian.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
   rw [F.contactVelocity_reparam α (by simp)]
-  exact mul_nonneg (hρ.derivWithin_projIcc_nonneg t) (h.2 _ _)
+  exact mul_nonneg (hρ.derivWithin_projIcc_nonneg t) (h.contactVelocity_nonneg _ _)
 
 /-- A monotone change of time preserves nonpositive Legendrian isotopies. -/
 theorem IsNonpositiveLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
     (h : F.IsNonpositiveLegendrian α) (ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯)
     (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1) (hρ : Monotone ρ) :
     (F.reparam ρ h₀ h₁).IsNonpositiveLegendrian α := by
-  rw [isNonpositiveLegendrian_iff] at h ⊢
-  refine ⟨h.1.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
+  rw [isNonpositiveLegendrian_iff]
+  refine ⟨h.isLegendrian.reparam ρ h₀ h₁, fun t x ↦ ?_⟩
   rw [F.contactVelocity_reparam α (by simp)]
-  exact mul_nonpos_of_nonneg_of_nonpos (hρ.derivWithin_projIcc_nonneg t) (h.2 _ _)
+  exact mul_nonpos_of_nonneg_of_nonpos (hρ.derivWithin_projIcc_nonneg t)
+    (h.contactVelocity_nonpos _ _)
 
 /-- Concatenation preserves nonnegative Legendrian isotopies. It does not preserve strict
 positivity, since the concatenation is stationary around the join. -/
 theorem IsNonnegativeLegendrian.trans {F : SmoothIsotopy f g} {h : C^∞⟮J, N; I, M⟯}
     {G : SmoothIsotopy g h} {α : SmoothForm I M ℝ 1} (hF : F.IsNonnegativeLegendrian α)
     (hG : G.IsNonnegativeLegendrian α) : (F.trans G le_rfl).IsNonnegativeLegendrian α := by
-  rw [isNonnegativeLegendrian_iff] at hF hG ⊢
-  refine ⟨hF.1.trans hG.1, fun t x ↦ ?_⟩
+  rw [isNonnegativeLegendrian_iff]
+  refine ⟨hF.isLegendrian.trans hG.isLegendrian, fun t x ↦ ?_⟩
   rw [F.contactVelocity_trans α G (by simp)]
   have hd (r : ℝ) : 0 ≤ 4 * deriv Real.smoothTransition r :=
     mul_nonneg zero_le_four (Real.smoothTransition.deriv_nonneg r)
-  exact add_nonneg (mul_nonneg (hd _) (hF.2 _ _)) (mul_nonneg (hd _) (hG.2 _ _))
+  exact add_nonneg (mul_nonneg (hd _) (hF.contactVelocity_nonneg _ _))
+    (mul_nonneg (hd _) (hG.contactVelocity_nonneg _ _))
 
 /-- Concatenation preserves nonpositive Legendrian isotopies. It does not preserve strict
 negativity, since the concatenation is stationary around the join. -/
 theorem IsNonpositiveLegendrian.trans {F : SmoothIsotopy f g} {h : C^∞⟮J, N; I, M⟯}
     {G : SmoothIsotopy g h} {α : SmoothForm I M ℝ 1} (hF : F.IsNonpositiveLegendrian α)
     (hG : G.IsNonpositiveLegendrian α) : (F.trans G le_rfl).IsNonpositiveLegendrian α := by
-  rw [isNonpositiveLegendrian_iff] at hF hG ⊢
-  refine ⟨hF.1.trans hG.1, fun t x ↦ ?_⟩
+  rw [isNonpositiveLegendrian_iff]
+  refine ⟨hF.isLegendrian.trans hG.isLegendrian, fun t x ↦ ?_⟩
   rw [F.contactVelocity_trans α G (by simp)]
   have hd (r : ℝ) : 0 ≤ 4 * deriv Real.smoothTransition r :=
     mul_nonneg zero_le_four (Real.smoothTransition.deriv_nonneg r)
-  exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos (hd _) (hF.2 _ _))
-    (mul_nonpos_of_nonneg_of_nonpos (hd _) (hG.2 _ _))
+  exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos (hd _) (hF.contactVelocity_nonpos _ _))
+    (mul_nonpos_of_nonneg_of_nonpos (hd _) (hG.contactVelocity_nonpos _ _))
 
 /-- The time reversal of an isotopy is positive exactly when the isotopy is negative. -/
 @[simp]
