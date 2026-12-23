@@ -11,13 +11,12 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Spec
 # The Chevalley involution of a specialized integral form
 
 Let `U_R = R ⊗_A U_A` be the specialization of Lusztig's integral form over a commutative
-`A = ℤ[v, v⁻¹]`-algebra `R`. The Chevalley involution of `U_v` preserves `U_A`, so it gives an
-involution of `U_R`, which exchanges the `Eᵢ^(n)` and the `Fᵢ^(n)`, sends `K_y` to `K_(-y)`, and
-sends the toral binomial `[K_y; c choose n]` to `[K_(-y); c choose n]`.
+`A = ℤ[v, v⁻¹]`-algebra `R`. The base change of the Chevalley involution of `U_A` is an involution
+of `U_R`, which exchanges the `Eᵢ^(n)` and the `Fᵢ^(n)`, sends `K_y` to `K_(-y)`, and sends the
+toral binomial `[K_y; c choose n]` to `[K_(-y); c choose n]`.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.integralFormChevalleyInvolution`: the involution of `U_A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedChevalleyInvolution`: the involution of `U_R`.
 
 ## Main results
@@ -46,49 +45,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D 
 
 local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 local notation "v₀" => laurentParameter (FractionRing ℤ[T;T⁻¹])
-
-/-! ### The involution of `U_A` -/
-
-section IntegralForm
-
-variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
-
-variable (D K) in
-/-- The Chevalley involution of `U_A`, the restriction of the Chevalley involution of `U_v`. -/
-def integralFormChevalleyInvolution : integralForm D K ≃ₐ[ℤ[T;T⁻¹]] integralForm D K :=
-  let f : integralForm D K →ₐ[ℤ[T;T⁻¹]] integralForm D K :=
-    ((((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toAlgHom).comp
-      (integralForm D K).val).codRestrict (integralForm D K) fun x =>
-        chevalleyInvolution_mem_integralForm x.property
-  have h : f.comp f = AlgHom.id _ _ := by
-    ext x
-    simp [f]
-  AlgEquiv.ofAlgHom f f h h
-
-/-- The involution of `U_A` is the Chevalley involution of `U_v` on underlying elements. -/
-@[simp]
-theorem coe_integralFormChevalleyInvolution (x : integralForm D K) :
-    (integralFormChevalleyInvolution D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
-      chevalleyInvolution D (laurentParameter K) x := by
-  simp [integralFormChevalleyInvolution]
-
-variable (D K) in
-/-- The Chevalley involution of `U_A` is its own inverse. -/
-@[simp]
-theorem integralFormChevalleyInvolution_symm :
-    (integralFormChevalleyInvolution D K).symm = integralFormChevalleyInvolution D K := by
-  rw [integralFormChevalleyInvolution, AlgEquiv.ofAlgHom_symm]
-
-/-- Applying the Chevalley involution of `U_A` twice gives the identity. -/
-@[simp]
-theorem integralFormChevalleyInvolution_integralFormChevalleyInvolution (x : integralForm D K) :
-    integralFormChevalleyInvolution D K (integralFormChevalleyInvolution D K x) = x := by
-  simpa only [integralFormChevalleyInvolution_symm] using
-    (integralFormChevalleyInvolution D K).symm_apply_apply x
-
-end IntegralForm
-
-/-! ### The involution of `U_R` -/
 
 variable (D R) in
 /-- The Chevalley involution of `U_R`, which exchanges the `Eᵢ^(n)` and the `Fᵢ^(n)`. -/
