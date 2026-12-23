@@ -465,7 +465,8 @@ theorem orbitOp_eq_sum (x : M.carrier) :
         (orbitOp M r a (b j) : M.carrier) := by
   simp_rw [← orbitOp_smul]
   conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
-  exact map_sum (orbitOp M r a) (fun j ↦ (b.repr x j • b j : M.carrier)) _
+  simp_rw [orbitOp_eq_semilinear]
+  exact map_sum (orbitSemilinear M r a) (fun j ↦ (b.repr x j • b j : M.carrier)) _
 
 /-- In a basis of eigenvectors with constant eigenvalues the normalized orbit operator
 rescales each coordinate and multiplies it by its eigenvalue. -/
@@ -602,7 +603,6 @@ theorem isIso_laurentModelComparison_of_span
     (h : laurentModelSubmodule M r a =
       Submodule.span 𝕜[T;T⁻¹] (Set.range (laurentRestrictedFamily M b))) :
     IsIso (laurentModelComparison M r a) := by
-  refine @isIso_of_reflects_iso _ _ _ _ _ _ _ (FrobeniusModuleCat.forget _) ?_ inferInstance
   let L : Submodule 𝕜[T;T⁻¹] M.carrier := laurentModelSubmodule M r a
   have he : L = Submodule.span 𝕜[T;T⁻¹] (Set.range ⇑b) := h
   have hb : IsBaseChange K L.subtype := by rw [he]; exact b.isBaseChange_span
@@ -611,8 +611,14 @@ theorem isIso_laurentModelComparison_of_span
   have hf : f = hb.equiv.toLinearMap := by
     ext x
     exact (laurentModelComparison_tmul M r a 1 x).trans (hb.equiv_tmul 1 x).symm
-  apply (ConcreteCategory.isIso_iff_bijective _).mpr
-  exact (show Function.Bijective f by rw [hf]; exact hb.equiv.bijective)
+  have : IsIso ((FrobeniusModuleCat.forget _).map (laurentModelComparison M r a)) := by
+    rw [FrobeniusModuleCat.forget_map]
+    apply (ConcreteCategory.isIso_iff_bijective _).mpr
+    -- A ModuleCat morphism acts by its underlying linear map, here the map f above.
+    change Function.Bijective f
+    rw [hf]
+    exact hb.equiv.bijective
+  exact isIso_of_reflects_iso _ (FrobeniusModuleCat.forget _)
 
 end Restricted
 
@@ -637,6 +643,7 @@ theorem isIso_laurentModelComparison_of_orbitOp_basis
 /-- The normalized iterate of Frobenius is injective. -/
 theorem orbitOp_injective : Function.Injective (orbitOp M r a) := by
   intro x y he
+  -- Restricting scalars leaves the underlying carrier and equality of its elements unchanged.
   have hh := (orbitOp_apply M r a x).symm.trans (he.trans (orbitOp_apply M r a y))
   exact M.frobenius_bijective.injective.iterate r
     (smul_right_injective _ (zpow_ne_zero _ (coordinate_ne_zero (0 : 𝕜))) hh)
