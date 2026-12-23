@@ -34,8 +34,9 @@ Hermitian action (`TauCeti.PolarizedPeriodMap.isHermitianAction`), and the crite
 `a` generates a power of the second prime `w ≠ ρ⁻¹ (𝔪_v)` that goodness provides, containing `p`
 and `β - b`, and has `‖φ (a)‖` large at every complex embedding
 (`TauCeti.NumberField.exists_pow_eq_span_lt_norm`). The inverse of multiplication by `conj a` is
-then small (`TauCeti.PolarizedPeriodMap.exists_norm_scalarAction_le`). Its determinant is a
-product of the values `φ (a)`, `φ ∈ Φ`, and `conj φ₀ (a)`
+then small (`TauCeti.PolarizedPeriodMap.exists_norm_scalarAction_le`). The criterion also needs
+`v (det (conj c)) = 1`: the determinant of multiplication by `conj c = a` is a product of the
+values `φ (a)`, `φ ∈ Φ`, and `conj φ₀ (a)`
 (`TauCeti.CMType.IsPeriodMap.map_det_scalarAction_eq_one`), each a `v`-unit: `a` divides a
 power of an element of `w` that is a `v`-unit there, namely some `t ∈ w ∖ ρ⁻¹ (𝔪_v)` at `φ₀`,
 and `β - b` at the other embeddings, as `φ (β) = φ₀ (conj β)` for `φ ≠ φ₀` and `conj β - b` is a
