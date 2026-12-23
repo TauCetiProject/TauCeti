@@ -58,7 +58,8 @@ def coeffEnd : R →+* Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
   (Module.End.baseChangeHom ℤ_[ℓ] (BMax ℓ) V).toRingHom.comp
     (Algebra.lsmul ℤ_[ℓ] ℤ_[ℓ] V).toRingHom
 
-@[simp]
+-- Not a `simp` lemma: `BMax ℓ` is reducible, so the discrimination tree key of the left side
+-- unfolds it and has more than a million entries.
 theorem coeffEnd_tmul (a : R) (b : BMax ℓ) (v : V) :
     coeffEnd ℓ V a (b ⊗ₜ[ℤ_[ℓ]] v) = b ⊗ₜ[ℤ_[ℓ]] (a • v) :=
   (rfl)
@@ -69,7 +70,7 @@ theorem map_restrictScalars_coeffEnd (ρ : Representation R Γ V) (f : BMax ℓ 
     TensorProduct.map f (ρ.restrictScalars ℤ_[ℓ] g) (coeffEnd ℓ V a x) =
       coeffEnd ℓ V a (TensorProduct.map f (ρ.restrictScalars ℤ_[ℓ] g) x) := by
   induction x using TensorProduct.inductionOn with
-  | tmul b v => simp [Representation.restrictScalars_apply]
+  | tmul b v => simp [coeffEnd_tmul, Representation.restrictScalars_apply]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **One finite extension.** Let `V` be finitely generated over a ring `R` of scalars commuting
