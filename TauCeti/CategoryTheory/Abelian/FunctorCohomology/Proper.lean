@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.CategoryTheory.Yoneda
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -112,7 +113,7 @@ theorem isProperOver_uliftCoyoneda_of_isIntegral {D B : CommRingCat.{u}} (φ : D
     (hφ : φ.hom.IsIntegral) :
     (uliftCoyoneda.{w}.obj (op B)).IsProperOver (uliftCoyoneda.{w}.map φ.op) where
   isSeparated :=
-    ((CorepresentableBy.equivUliftCoyonedaIso _ B).symm (Iso.refl _)).isSeparated
+    (CorepresentableBy.uliftCoyoneda (op B)).isSeparated
   exists_universal_valuative_lift := by
     refine ⟨B, ⟨𝟙 B⟩, fun K _ _ O z hz ↦ ?_⟩
     obtain ⟨ψ : B ⟶ CommRingCat.of K⟩ := z
@@ -187,7 +188,7 @@ theorem baseChange {V : CommRingCat.{u} ⥤ Type (max w u)} {T : CommRingCat.{u}
     simpa using isProperOver_uliftCoyoneda_of_isIntegral.{w} (𝟙 T)
       (RingHom.isIntegral_of_surjective _ Function.surjective_id)
   have hD : (uliftCoyoneda.{w}.obj (op D)).IsSeparated (𝟭 CommRingCat.{u}) :=
-    ((CorepresentableBy.equivUliftCoyonedaIso _ D).symm (Iso.refl _)).isSeparated
+    (CorepresentableBy.uliftCoyoneda (op D)).isSeparated
   simpa using hT.of_isPullback hD hZ hpb.flip φ (by simpa using hpb.w)
 
 end IsProperOver

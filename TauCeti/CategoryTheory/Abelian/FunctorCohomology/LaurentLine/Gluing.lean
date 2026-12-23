@@ -89,6 +89,12 @@ abbrev pointsSumCofan (B : Bool → CommAlgCat.{w} R) :
   pt := pointsSum.{w'} T B
   ι := Discrete.natTrans fun b ↦ { app _ := TypeCat.ofHom fun x ↦ ⟨b.as, x⟩ }
 
+/-- The injection of `pointsSumCofan` at `b` sends a point `x` to the point `⟨b, x⟩`. -/
+theorem pointsSumCofan_inj_app (B : Bool → CommAlgCat.{w} R) (b : Bool) (c : C)
+    (x : (T ⋙ uliftCoyoneda.{w'}.obj (op (B b))).obj c) :
+    ((pointsSumCofan.{w'} T B).inj b).app c x = ⟨b, x⟩ :=
+  (rfl)
+
 /-- `pointsSum T B` is the coproduct of the two functors of points `c ↦ Hom(B b, T c)`. -/
 def isColimitPointsSumCofan (B : Bool → CommAlgCat.{w} R) :
     IsColimit (pointsSumCofan.{w'} T B) :=
@@ -102,7 +108,8 @@ def isColimitPointsSumCofan (B : Bool → CommAlgCat.{w} R) :
     (fun s b ↦ by ext c x; rfl)
     (fun s m hm ↦ by
       ext c ⟨b, x⟩
-      exact congrArg (fun φ : _ ⟶ s.pt ↦ φ.app c x) (hm b))
+      have h := congr($(hm b).app c x)
+      rwa [NatTrans.comp_app, ConcreteCategory.comp_apply, pointsSumCofan_inj_app] at h)
 
 /-- The identification of `pointsSum T B` with `T ⋙ pointsSum (𝟭 _) B`. -/
 def pointsSumComparison (B : Bool → CommAlgCat.{w} R) :
@@ -236,8 +243,8 @@ theorem extZeroPointsSumAddEquiv_mk₀ {F : CommAlgCat.{w} R ⥤ AddCommGrpCat.{
     Functor.CorepresentableBy.extZeroAddEquiv_apply, Ext.addEquiv₀_mk₀,
     Functor.CorepresentableBy.freeHomAddEquiv_apply, NatTrans.comp_app,
     AddCommGrpCat.free_comp_apply, AddCommGrpCat.whiskerRight_free_app_of,
-    AddCommGrpCat.freeMk_eq_of, Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply]
-  rfl
+    AddCommGrpCat.freeMk_eq_of, Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply,
+    pointsSumCofan_inj_app]
 
 /-- Under the additive Yoneda lemma, precomposition with `gluing (𝟭 _) ψ` in degree `0` is
 `gluingValueMap F ψ`. -/
@@ -303,7 +310,11 @@ theorem isExtComparisonBijective_pointsSum {F : CommAlgCat.{w} R ⥤ AddCommGrpC
   Functor.isExtComparisonBijective_of_coproduct T β
     (isColimitPointsSumCofan.{w'} (𝟭 _) B) (isColimitPointsSumCofan.{w'} T B)
     (pointsSumComparison.{w'} T B) (fun b ↦ 𝟙 _)
-    (fun b ↦ by ext c x; exact (pointsSumComparison_app T B c _).symm) h
+    (fun b ↦ NatTrans.ext <| funext fun c ↦ ConcreteCategory.hom_ext _ _ fun x ↦ by
+      rw [NatTrans.comp_app, ConcreteCategory.comp_apply, pointsSumCofan_inj_app,
+        pointsSumComparison_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+        Functor.whiskerLeft_app, pointsSumCofan_inj_app, NatTrans.id_app,
+        ConcreteCategory.id_apply]) h
 
 /-- **Transfer of the gluing equivalence along `T`.** Let `β : T ⋙ F ⟶ F'`. If the gluing
 morphism of `𝟭 _` is an `Ext`-equivalence for `F` on `R`-algebras, and the comparison `(T, β)` is
