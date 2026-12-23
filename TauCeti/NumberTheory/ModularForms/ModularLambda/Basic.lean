@@ -364,11 +364,11 @@ theorem j_eq_modularLambda (τ : ℍ) :
   have ha : a ^ 3 * (1 - x) = 16 * x ^ 2 := by
     rw [hL]
     linear_combination a ^ 3 * hP / 16 - a ^ 4 * b * hW / 16
-  have ha₀ : a ^ 3 = 16 * x ^ 2 / (1 - x) := eq_div_of_mul_eq hL₁ ha
-  rw [ha₀] at hj
   rw [eq_div_iff (mul_ne_zero (pow_ne_zero 2 hL₀) (pow_ne_zero 2 hL₁))]
-  field_simp at hj
-  linear_combination -hj
+  -- Multiply `(a³ + 16)³ = j a³` by `(1 - λ)³`: there `(a³ + 16) (1 - λ) = 16 (1 - λ + λ²)`.
+  linear_combination -(1 - x) ^ 3 * hj / 16 +
+    (((a ^ 3 + 16) * (1 - x)) ^ 2 + (a ^ 3 + 16) * (1 - x) * (16 * (1 - x + x ^ 2)) +
+      (16 * (1 - x + x ^ 2)) ^ 2 - j τ * (1 - x) ^ 2) * ha / 16
 
 /-! ### Invariance under `Γ(2)` -/
 

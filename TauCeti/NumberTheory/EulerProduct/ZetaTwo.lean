@@ -77,8 +77,9 @@ theorem six_div_pi_sq_lt_prod_one_sub_one_div_prime_sq {s : Finset ℕ}
   have ht : ∏ p ∈ s, (1 - 1 / (p : ℝ) ^ 2) = ∏ p ∈ t, f p :=
     (Finset.prod_subtype_of_mem (fun p : ℕ ↦ 1 - 1 / (p : ℝ) ^ 2) hs).symm
   obtain ⟨q, hq⟩ := Infinite.exists_notMem_finset t
-  calc 6 / π ^ 2 ≤ ∏ p ∈ insert q t, f p :=
-        hanti.le_of_tendsto hasProd_one_sub_one_div_prime_sq _
+  have hlim := hasProd_one_sub_one_div_prime_sq
+  rw [HasProd, SummationFilter.unconditional_filter] at hlim
+  calc 6 / π ^ 2 ≤ ∏ p ∈ insert q t, f p := hanti.le_of_tendsto hlim _
     _ < ∏ p ∈ t, f p := by
         rw [Finset.prod_insert hq]
         exact mul_lt_of_lt_one_left (Finset.prod_pos fun p _ ↦ (hfac p).1) (hfac q).2

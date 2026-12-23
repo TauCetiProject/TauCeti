@@ -24,8 +24,8 @@ with rational coefficients are the fixed field of `(ℤ/Nℤ)ˣ`, acting on `F_N
 this action is faithful on the constants `ℚ(ζ_N)`. By the Galois correspondence `F_N` is generated
 by its rational functions and `ℚ(ζ_N)`, and `F_N` and `ℂ` generate the function field because `F_N`
 contains `j` and the Fricke functions. Since the functions with coefficients in `K` are linearly
-disjoint from `ℂ` over `K`, extending the constants to `ℂ` preserves the degree over `K(j)`, which is
-therefore the complex degree.
+disjoint from `ℂ` over `K`, extending the constants to `ℂ` preserves the degree over `K(j)`, which
+is therefore the complex degree.
 
 ## Main declarations
 
@@ -98,12 +98,12 @@ theorem adjoin_coeffSubfield_eq_top (K : Subfield ℂ) :
     · rw [Subfield.mem_comap, Subfield.subtype_apply, IntermediateField.mem_toSubfield]
       exact IntermediateField.subset_adjoin _ _ (coeffSubfield_mono _ bot_le hF)
   have hle : modularFunctionField N ≤ E.toSubfield := Subfield.comap_subtype_eq_top.mp htop
-  rw [eq_top_iff, ← adjoin_insert_image_frickeMeromorphicFunction_eq_top,
-    IntermediateField.adjoin_le_iff, Set.insert_subset_iff, Set.image_subset_iff]
-  exact ⟨IntermediateField.mem_toSubfield _ _ |>.mp <|
-      hle compactifiedQuotientComap_jMeromorphicFunction_mem_modularFunctionField,
-    fun a _ ↦ IntermediateField.mem_toSubfield _ _ |>.mp <|
-      hle (frickeMeromorphicFunction_mem_modularFunctionField a)⟩
+  refine IntermediateField.toSubfield_injective ?_
+  rw [IntermediateField.top_toSubfield]
+  exact subfield_eq_top_of_frickeMeromorphicFunction_mem
+    (fun c ↦ (IntermediateField.mem_toSubfield _ _).mpr (E.algebraMap_mem c))
+    (hle compactifiedQuotientComap_jMeromorphicFunction_mem_modularFunctionField)
+    fun a _ ↦ hle (frickeMeromorphicFunction_mem_modularFunctionField a)
 
 /-- **The degree of the function field of `X(N)` over `K(j)`** is the projective index
 `[SL(2, ℤ) : ±Γ(N)]`, for the functions whose Laurent expansion at `∞` has coefficients in any
