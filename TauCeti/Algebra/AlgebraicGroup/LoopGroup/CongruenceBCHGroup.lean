@@ -426,22 +426,26 @@ theorem map_comp {T : Type*} [CommRing T] [Algebra k T] [Algebra ℚ T] {N'' : �
   rw [MonoidHom.comp_apply, coe_log_map, coe_log_map, coe_log_map, PowerSeries.mapAlgHom_comp,
     Derivation.mapValue_comp, LinearMap.comp_apply]
 
-omit [Algebra ℚ R] [NeZero N] in
-/-- The inclusion of level `t ^ N'` into level `t ^ N` carries the tangent vectors of level `t ^ M'`
-to tangent vectors of level `t ^ M`. -/
-private theorem comap_incl_le_comap_inclusion {M M' : ℕ} (hN : N ≤ N') (hM : M ≤ M') :
-    LieIdeal.comap (LieIdeal.incl 𝔩[N']) 𝔩[M'] ≤
-      LieIdeal.comap (LieIdeal.inclusion (congruenceTangent_span_X_pow_antitone hN))
-        (LieIdeal.comap (LieIdeal.incl 𝔩[N]) 𝔩[M]) := fun d hd => by
-  rw [LieIdeal.mem_comap, LieIdeal.incl_apply] at hd
-  rw [LieIdeal.mem_comap, LieIdeal.mem_comap, LieIdeal.incl_apply, LieIdeal.coe_inclusion]
-  exact congruenceTangent_span_X_pow_antitone hM hd
-
 /-- The transition homomorphism from the BCH group of `t ^ N' 𝔤_R⟦t⟧ ⧸ t ^ M' 𝔤_R⟦t⟧` to that of
 `t ^ N 𝔤_R⟦t⟧ ⧸ t ^ M 𝔤_R⟦t⟧`, for `N ≤ N'` and `M ≤ M'`. -/
 noncomputable def quotientMap [NeZero N'] {M M' : ℕ} (hN : N ≤ N') (hM : M ≤ M') :
     BCHGroup 𝔮[N', M'] →* BCHGroup 𝔮[N, M] :=
-  BCHGroup.map (LieIdeal.mapQ _ _ _ (comap_incl_le_comap_inclusion hN hM)).toRatLieHom
+  BCHGroup.map (LieIdeal.mapQ (𝔩[M'].comap 𝔩[N'].incl) (𝔩[M].comap 𝔩[N].incl)
+    (LieIdeal.inclusion (congruenceTangent_span_X_pow_antitone hN))
+    (LieIdeal.comap_incl_le_comap_inclusion (congruenceTangent_span_X_pow_antitone hN)
+      (congruenceTangent_span_X_pow_antitone hM))).toRatLieHom
+
+/-- On logarithms, `quotientMap hN hM` is the map of quotients induced by the inclusion of level
+`t ^ N'` into level `t ^ N`. -/
+@[simp]
+theorem log_quotientMap [NeZero N'] {M M' : ℕ} (hN : N ≤ N') (hM : M ≤ M')
+    (b : BCHGroup 𝔮[N', M']) :
+    BCHGroup.log (quotientMap hN hM b) =
+      LieIdeal.mapQ (𝔩[M'].comap 𝔩[N'].incl) (𝔩[M].comap 𝔩[N].incl)
+        (LieIdeal.inclusion (congruenceTangent_span_X_pow_antitone hN))
+        (LieIdeal.comap_incl_le_comap_inclusion (congruenceTangent_span_X_pow_antitone hN)
+          (congruenceTangent_span_X_pow_antitone hM)) (BCHGroup.log b) := by
+  rw [quotientMap, BCHGroup.log_map, LieHom.toRatLieHom_apply]
 
 /-- The projections to the quotients commute with the transition homomorphisms. -/
 @[simp]
@@ -449,10 +453,27 @@ theorem quotientMap_toQuotient [NeZero N'] {M M' : ℕ} (hN : N ≤ N') (hM : M 
     (a : CongruenceBCHGroup k H R N') :
     quotientMap hN hM (toQuotient M' a) = toQuotient M (map (AlgHom.id k R) hN a) := by
   refine BCHGroup.log.injective ?_
-  rw [quotientMap, BCHGroup.log_map, log_toQuotient, log_toQuotient, LieHom.toRatLieHom_apply,
-    LieIdeal.mapQ_apply]
+  rw [log_quotientMap, log_toQuotient, log_toQuotient, LieIdeal.mapQ_apply]
   congr 1
   exact Subtype.ext (by rw [coe_log_map_id, LieIdeal.coe_inclusion])
+
+/-- `quotientMap` sends the identity to the identity. -/
+@[simp]
+theorem quotientMap_id (M : ℕ) :
+    quotientMap (le_refl N) (le_refl M) = MonoidHom.id (BCHGroup 𝔮[N, M]) := by
+  refine MonoidHom.ext fun b => ?_
+  obtain ⟨a, rfl⟩ := toQuotient_surjective M b
+  rw [quotientMap_toQuotient, map_id, MonoidHom.id_apply, MonoidHom.id_apply]
+
+/-- `quotientMap` respects composition of the changes of levels. -/
+theorem quotientMap_comp {N'' : ℕ} [NeZero N'] [NeZero N''] {M M' M'' : ℕ} (hN : N ≤ N')
+    (hM : M ≤ M') (hN' : N' ≤ N'') (hM' : M' ≤ M'') :
+    (quotientMap hN hM).comp (quotientMap hN' hM') =
+      (quotientMap (hN.trans hN') (hM.trans hM') : BCHGroup 𝔮[N'', M''] →* BCHGroup 𝔮[N, M]) := by
+  refine MonoidHom.ext fun b => ?_
+  obtain ⟨a, rfl⟩ := toQuotient_surjective M'' b
+  rw [MonoidHom.comp_apply, quotientMap_toQuotient, quotientMap_toQuotient, quotientMap_toQuotient,
+    ← MonoidHom.comp_apply (map _ hN), map_comp, AlgHom.id_comp]
 
 end Map
 
