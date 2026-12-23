@@ -55,27 +55,4 @@ theorem exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMap_
     rwa [(isUniformizer_def π).1 hπ, toAdd_ofAdd, one_mul,
       Nat.div_self (Nat.pos_of_ne_zero (NeZero.ne _)), Nat.cast_one, zpow_one] at h
 
-/-- A unit with trivial geometric Artin symbol is a principal unit. -/
-theorem mem_unitFiltration_one_of_geometricArtinMap_eq_one
-    {u : Kˣ} (hu : u ∈ unitFiltration K 0) (h : geometricArtinMap K u = 1) :
-    u ∈ unitFiltration K 1 := by
-  obtain ⟨π, hπ⟩ := exists_isUniformizer K
-  obtain ⟨α, hα⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) (π : K))
-    (Nat.pos_of_ne_zero (NeZero.ne (Nat.card 𝓀[K] - 1)))
-  have hα₀ : α ≠ 0 := by
-    intro heq
-    apply (map_ne_zero (algebraMap K (AlgebraicClosure K))).mpr (Units.ne_zero π)
-    simpa [heq, zero_pow (NeZero.ne (Nat.card 𝓀[K] - 1))] using hα.symm
-  obtain ⟨ζ, hζ, hζu⟩ :=
-    exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMap_eq K
-      hu (σ := 1) (by simpa using h.symm) hπ hα
-  have hζ₁ : (ζ : Kˣ) = 1 := by
-    apply Units.ext
-    apply (algebraMap K (AlgebraicClosure K)).injective
-    rw [hζ, Units.val_one, map_one]
-    change α / α = 1
-    exact div_self hα₀
-  rw [hζ₁, one_mul, inv_mem_iff] at hζu
-  exact hζu
-
 end TauCeti.ClassFieldTheory

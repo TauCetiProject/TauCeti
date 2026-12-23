@@ -106,9 +106,7 @@ private theorem equivFinsuppOfBasisLeft_asAlgebraHom_baseChange_mapRingHom
       ((Representation.baseChange K ρ).asAlgebraHom
         (MonoidAlgebra.mapRingHom G (algebraMap k K) a) x) =
       a • ((TensorProduct.equivFinsuppOfBasisLeft b) x) := by
-  have hmap : MonoidAlgebra.mapRingHom G (algebraMap k K) a =
-      MonoidAlgebra.mapAlgHom G (Algebra.ofId k K) a := rfl
-  rw [hmap, Representation.asAlgebraHom_baseChange_mapAlgHom]
+  rw [Representation.asAlgebraHom_baseChange_mapRingHom]
   ext i
   rw [LinearMap.baseChange_eq_lTensor,
     Module.Basis.equivFinsuppOfBasisLeft_lTensor_apply, smul_apply, hact]

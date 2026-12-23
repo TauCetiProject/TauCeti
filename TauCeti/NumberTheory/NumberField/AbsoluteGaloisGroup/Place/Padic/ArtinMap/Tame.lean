@@ -52,9 +52,9 @@ theorem exists_rootsOfUnity_of_geometricArtinMapAt_eq
   have hj : j τG = s := j.apply_symm_apply s
   have hτ : (τG : Field.absoluteGaloisGroupAbelianization Kᵥ) =
       ClassFieldTheory.geometricArtinMap Kᵥ u := by
-    apply j.topologicalAbelianizationCongr.injective
-    rw [ContinuousMulEquiv.topologicalAbelianizationCongr_mk, hj,
-      ← geometricArtinMapAt_apply, hs]
+    apply (geometricArtinMapAt_eq_mk_iff K e).1
+    rw [show absoluteGaloisGroupEquivDecompositionSubgroup K e τG = s from hj]
+    exact hs
   let α := toAlgebraicClosureAdicCompletion K e z
   have hα : α ^ (Nat.card 𝓀[Kᵥ] - 1) = algebraMap Kᵥ (AlgebraicClosure Kᵥ) (π : Kᵥ) := by
     rw [← map_pow, hz, AlgHom.commutes,

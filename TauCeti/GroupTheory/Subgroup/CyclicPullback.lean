@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-public import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
 # The subgroup index under norm pullback
@@ -41,16 +40,5 @@ theorem comap_zpowers_eq_of_rescale_comp {H G C B : Type*} [Group H] [Group G] [
   rw [comap_comap, ← hxy]
   have hy : f (N y) = i (g y) := DFunLike.congr_fun hcomp y
   rw [hy, hcomp, comap_zpowers_comp_of_injective g i hi]
-
-/-- If a character is trivial on a subgroup of finite index and on the image of a
-homomorphism, but is nontrivial, the pullback of the subgroup has strictly smaller index. -/
-theorem index_comap_lt_of_char_ne_one {G H M : Type*} [CommGroup G] [Group H] [Group M]
-    {D : Subgroup G} [D.FiniteIndex] {N : H →* G} {χ : G →* M} {x : G} (hx : χ x ≠ 1)
-    (hD : ∀ y ∈ D, χ y = 1) (hN : ∀ z : H, χ (N z) = 1) :
-    (D.comap N).index < D.index := by
-  rw [← QuotientGroup.ker_mk' D, comap_ker, index_ker, QuotientGroup.ker_mk']
-  refine Finite.card_subtype_lt (x := (x : G ⧸ D)) fun ⟨z, hz⟩ ↦ hx ?_
-  have hmem : (N z)⁻¹ * x ∈ D := QuotientGroup.eq.1 hz
-  simpa [hN] using hD _ hmem
 
 end MonoidHom

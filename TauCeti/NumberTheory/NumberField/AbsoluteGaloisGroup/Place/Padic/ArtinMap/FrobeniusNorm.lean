@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.A
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
 /-!
-# Choosing an Artin preimage with the required norm character
+# Choosing a Frobenius Artin preimage with the required norm
 
 Adapted from the prime-step argument in New.GaloisRep.Attached.local_global_of_eigencharacter_of_pos
 in the community Riemann Hypothesis repository at bc0e48a9c6
@@ -38,10 +38,8 @@ local notation "Eᵥ" => HeightOneSpectrum.adicCompletion E v
 local notation "F𝓌" => HeightOneSpectrum.adicCompletion F w
 local notation "A" => ValuationSubring.comap (PadicAlgCl.integerValuationSubring p) e
 
-/-- A Frobenius power upstairs has an Artin preimage whose norm has the prescribed
-normalized valuation and tame character downstairs. -/
-theorem exists_geometricArtinMapAt_eq_and_norm_character {M : Type*} [Group M]
-    (χ : Eᵥˣ →* M) (hχ : ∀ u ∈ unitFiltration Eᵥ 1, χ u = 1)
+/-- A Frobenius power upstairs has an Artin preimage with the prescribed norm downstairs. -/
+theorem exists_geometricArtinMapAt_eq_and_norm_eq
     {s : ValuationSubring.decompositionSubgroup E A}
     (t : ValuationSubring.decompositionSubgroup F A) (ht : t.val.restrictScalars E = s.val)
     {x : Eᵥˣ} (hx : geometricArtinMapAt E e x = (s : TopologicalAbelianization _)) {n : ℕ}
@@ -51,8 +49,7 @@ theorem exists_geometricArtinMapAt_eq_and_norm_character {M : Type*} [Group M]
       induced_padicPrime_liesOver E F e
     ∃ y : F𝓌ˣ, normalizedValuation F𝓌 y = Multiplicative.ofAdd (n : ℤ) ∧
       geometricArtinMapAt F e y = (t : TopologicalAbelianization _) ∧
-      ((normalizedValuation Eᵥ).prod χ) (Algebra.normUnits Eᵥ y) =
-        ((normalizedValuation Eᵥ).prod χ) x := by
+      Algebra.normUnits Eᵥ y = x := by
   let _ : Ideal.LiesOver (HeightOneSpectrum.asIdeal w) (HeightOneSpectrum.asIdeal v) :=
     induced_padicPrime_liesOver E F e
   have hq : Nat.card 𝓀[F𝓌] = Nat.card (𝓞 F ⧸ HeightOneSpectrum.asIdeal w) := by
@@ -65,7 +62,7 @@ theorem exists_geometricArtinMapAt_eq_and_norm_character {M : Type*} [Group M]
         rw [IsLocalRing.mem_maximalIdeal]
         apply ValuationSubring.coe_mem_nonunits_iff.1
         exact (ValuationSubring.isFrob_iff _ A).1 hF |>.2 z z.property)
-  refine ⟨y, hy, hyArt, normalizedValuation_prod_apply_eq_of_geometricArtinMapAt_eq E e χ hχ ?_⟩
+  refine ⟨y, hy, hyArt, injective_geometricArtinMapAt E e ?_⟩
   have hrest : (⟨t.val.restrictScalars E,
       (ValuationSubring.restrictScalars_mem_decompositionSubgroup_iff A t.val).2 t.property⟩ :
       ValuationSubring.decompositionSubgroup E A) = s := Subtype.ext ht

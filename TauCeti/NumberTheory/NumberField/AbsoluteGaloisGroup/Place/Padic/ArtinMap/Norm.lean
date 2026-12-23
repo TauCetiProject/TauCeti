@@ -33,9 +33,8 @@ namespace TauCeti.ClassFieldTheory
 
 private def separableClosureToAlgebraicClosure (K : Type) [Field K] [CharZero K] :
     SeparableClosure K ≃ₐ[K] AlgebraicClosure K :=
-  AlgEquiv.ofBijective (separableClosure K (AlgebraicClosure K)).val
-    ⟨Subtype.val_injective, fun x ↦
-      ⟨⟨x, (Algebra.IsSeparable.isSeparable K x)⟩, rfl⟩⟩
+  (IntermediateField.equivOfEq ((separableClosure.eq_top_iff K (AlgebraicClosure K)).2
+    inferInstance)).trans IntermediateField.topEquiv
 
 variable (K L : Type) [Field K] [Field L] [CharZero K] [CharZero L] [Algebra K L]
   [FiniteDimensional K L] [ValuativeRel K] [ValuativeRel L]
@@ -163,9 +162,9 @@ theorem geometricArtinMapAt_norm (y : F𝓌ˣ) (t : ValuationSubring.decompositi
   have hτ : jF τG = t := jF.apply_symm_apply t
   have hy : (τG : Field.absoluteGaloisGroupAbelianization F𝓌) =
       ClassFieldTheory.geometricArtinMap F𝓌 y := by
-    apply jF.topologicalAbelianizationCongr.injective
-    rw [ContinuousMulEquiv.topologicalAbelianizationCongr_mk, hτ,
-      ← geometricArtinMapAt_apply, ht]
+    apply (geometricArtinMapAt_eq_mk_iff F e).1
+    rw [show absoluteGaloisGroupEquivDecompositionSubgroup F e τG = t from hτ]
+    exact ht
   let ιE := algebraicClosureEquiv E e
   let ιF := algebraicClosureEquiv F e
   let α : AlgebraicClosure F𝓌 ≃+* AlgebraicClosure Eᵥ :=

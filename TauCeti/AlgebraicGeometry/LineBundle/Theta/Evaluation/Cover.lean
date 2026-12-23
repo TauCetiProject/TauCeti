@@ -42,6 +42,11 @@ the `s i` have no common zero.
 ## References
 
 * D. Mumford, *Abelian Varieties*, §23, for the action of the lifts of translations on sections.
+* Compare `New.Variety.exists_sections_of_translation_stable` and
+  `New.Variety.exists_section_of_hasThetaCoords` (`Lib/Shimura/ArcExtension`, in the folder `grh`
+  of https://github.com/lsernau/grh-lean, commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+  Apache 2.0, Copyright 2026 Anthropic, PBC), cited for the extension of homomorphisms of
+  theta-polarised tori over a valuation ring, of which this is a step.
 -/
 
 public section
@@ -95,7 +100,7 @@ theorem exists_ne_zero_forall_iSup_nonvanishingLocus_le
   let Q : Submodule O Γ(M, ⊤) :=
     { carrier := {t | M.nonvanishingLocus t ≤ W}
       add_mem' := fun ha hb ↦ (M.nonvanishingLocus_add_le _ _).trans (sup_le ha hb)
-      zero_mem' := by simp [Scheme.Modules.nonvanishingLocus_zero]
+      zero_mem' := by simp
       smul_mem' := fun r t ht ↦ by
         rw [Set.mem_ofPred_eq, Scheme.Modules.base_smul_globalSections,
           Scheme.Modules.nonvanishingLocus_smul]
