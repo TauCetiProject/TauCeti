@@ -221,7 +221,8 @@ theorem grassmannianClassifiedQuotientπ_nashModificationMapQuotientIso_hom :
   rw [nashModificationMapQuotientIso, Iso.trans_hom,
     Hom.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom_assoc,
     nashModificationMapQuotientπ, Category.assoc, Iso.app_hom,
-    Hom.pullbackGrassmannianClassifiedQuotientπ_pullbackCompιIso_hom_app]
+    FiniteLocallyFreeSheaf.pullbackCompιIso_hom_app,
+    Hom.pullbackGrassmannianClassifiedQuotientπ_eqToHom]
 
 /-! ### Flat base change -/
 
