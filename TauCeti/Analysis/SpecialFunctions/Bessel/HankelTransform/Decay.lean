@@ -107,34 +107,17 @@ theorem isBigO_hankelTransform_atTop (ν : ℂ) (j : ℕ)
     rw [Nat.mul_succ, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at hf
     -- The Bessel operator preserves support and costs two derivatives away from zero.
     let g (r : ℝ) := deriv (deriv f) r + deriv f r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r
-    have hsub : tsupport g ⊆ tsupport f := by
-      apply closure_minimal _ (isClosed_tsupport f)
-      intro r hr
-      by_contra hn
-      have hn' : r ∉ tsupport (deriv f) := fun h ↦ hn (tsupport_deriv_subset h)
-      exact hr (by simp [g, image_eq_zero_of_notMem_tsupport hn,
-        deriv_of_notMem_tsupport hn, deriv_of_notMem_tsupport hn'])
+    have hsub := tsupport_besselOperator_subset ν f
     have hcg : HasCompactSupport g := hc.isCompact.of_isClosed_subset (isClosed_tsupport g) hsub
     have hsg := hsub.trans hs
-    have hd : ContDiffOn ℝ (2 * j + 1) (deriv f) (Ioi 0) :=
-      hf.deriv_of_isOpen isOpen_Ioi (by rw [add_assoc, one_add_one_eq_two])
-    have hdd : ContDiffOn ℝ (2 * j) (deriv (deriv f)) (Ioi 0) :=
-      hd.deriv_of_isOpen isOpen_Ioi le_rfl
-    have hg : ContDiffOn ℝ (2 * j) g (Ioi 0) := by
-      have hr : ∀ r ∈ Ioi (0 : ℝ), (r : ℂ) ≠ 0 := fun _ h ↦ ofReal_ne_zero.mpr (ne_of_gt h)
-      have hcoe : ContDiffOn ℝ (2 * j) (fun r : ℝ ↦ (r : ℂ)) (Ioi 0) :=
-        ofRealCLM.contDiff.contDiffOn
-      simp only [g, div_eq_mul_inv]
-      exact (hdd.add ((hd.of_le le_self_add).mul (hcoe.inv hr))).sub
-        ((contDiffOn_const.mul ((hcoe.pow 2).inv (fun r h ↦ pow_ne_zero _ (hr r h)))).mul
-          (hf.of_le le_self_add))
+    have hg : ContDiffOn ℝ (2 * j) g (Ioi 0) :=
+      contDiffOn_besselOperator ν isOpen_Ioi (lt_irrefl 0) hf
     -- Transfer the inductive bound back to f by cancelling the spectral factor.
     obtain ⟨C, hC⟩ := (ih (by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hg) hcg hsg).bound
     refine IsBigO.of_bound C ?_
     filter_upwards [hC, eventually_gt_atTop 0] with k hk hk'
     have he : hankelTransform ν g k = -(k : ℂ) ^ 2 * hankelTransform ν f k :=
-      hankelTransform_besselOperator_of_integrableOn ν hk'.le (hf.of_le le_add_self) hc hs
-        (integrableOn_hankelIntegrand_of_hasCompactSupport ν k (hg.continuousOn.mono hsg) hcg hsg)
+      hankelTransform_besselOperator_of_hasCompactSupport ν hk'.le (hf.of_le le_add_self) hc hs
     rw [he, norm_mul, norm_neg, norm_pow, norm_real, Real.norm_of_nonneg hk'.le,
       Real.norm_of_nonneg (Real.rpow_nonneg hk'.le _)] at hk
     rw [Real.norm_of_nonneg (Real.rpow_nonneg hk'.le _), Nat.cast_succ]
