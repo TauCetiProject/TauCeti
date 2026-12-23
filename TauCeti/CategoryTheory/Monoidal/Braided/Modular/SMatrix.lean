@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Balanced
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Braided
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Nondegenerate
 public import TauCeti.CategoryTheory.Preadditive.Schur
-public import TauCeti.CategoryTheory.Simple.Classes
+public import TauCeti.CategoryTheory.Semisimple.Rigid
 
 /-!
 # The S-matrix of a braided pivotal category
@@ -23,15 +23,18 @@ diagonal matrix `T` of inverse twists.
 
 The double braiding is natural, so the trace does not depend on the chosen representatives
 (`CategoryTheory.Iso.sMatrix_eq_of_iso`). Trace cyclicity makes `S` symmetric. The double braiding
-with the unit is the identity, so the unit row of `S` is the row of dimensions, `S_0i = d_i`. In
-a spherical category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that of `Y ⊗ X`, which gives
-`S_{i* j*} = S_ij`. In a finite semisimple category, the dimension `d_i` of every simple class is
-nonzero (`TauCeti.simpleDim_ne_zero`).
+with the unit is the identity, so the unit row of `S` is the row of dimensions, `S_0i = d_i`.
+Multiplying a matrix on the right or left by `E` dualizes its column or row index. In a spherical
+category, the double braiding of `Xᘁ ⊗ Yᘁ` is the mate of that of `Y ⊗ X`, which gives
+`S_{i* j*} = S_ij` and hence `E * S = S * E`. In a finite semisimple category, the dimension `d_i`
+of every simple class is nonzero (`TauCeti.simpleDim_ne_zero`).
 
 ## Main declarations
 
 * `TauCeti.sMatrix`, `TauCeti.dualMatrix`, `TauCeti.tMatrix`, `TauCeti.simpleDim`: the S-matrix,
   the duality matrix, the T-matrix and the dimensions of the simple classes;
+* `TauCeti.mul_dualMatrix`, `TauCeti.dualMatrix_mul`: multiplying by `E` dualizes the column or
+  row index;
 * `TauCeti.simpleDim_classOf_unit`, `TauCeti.simpleDim_ne_zero`: the unit has dimension `1`, and
   every simple class of a finite semisimple pivotal category has nonzero dimension;
 * `CategoryTheory.Iso.sMatrix_eq_of_iso`, `CategoryTheory.Iso.simpleDim_eq_of_iso`: independence of
@@ -39,7 +42,8 @@ nonzero (`TauCeti.simpleDim_ne_zero`).
 * `TauCeti.sMatrix_comm`, `TauCeti.sMatrix_transpose`: the S-matrix is symmetric;
 * `CategoryTheory.Iso.sMatrix_eq_simpleDim_of_iso_unit`, `TauCeti.sMatrix_classOf_unit`,
   `TauCeti.sMatrix_classOf_unit_right`: the unit row and column are the dimensions;
-* `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`: in a spherical category, `S_{i* j*} = S_ij`.
+* `CategoryTheory.Iso.sMatrix_eq_of_iso_rightDual`, `TauCeti.commute_dualMatrix_sMatrix`: in a
+  spherical category, `S_{i* j*} = S_ij` and `E * S = S * E`.
 
 ## References
 
@@ -84,6 +88,38 @@ theorem dualMatrix_apply (i j : SimpleClasses C) :
   rw [dualMatrix_apply, ite_eq_right h]
 
 end Duality
+
+section DualityMul
+
+variable {k : Type w} [NonAssocSemiring k]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [RigidCategory C] [Fintype (SimpleClasses C)]
+
+/-- Multiplying by the duality matrix on the right dualizes the column index:
+`(A * E)_ij = A_{i j*}`. -/
+theorem mul_dualMatrix {m : Type*} (A : Matrix m (SimpleClasses C) k) :
+    A * dualMatrix k C = A.submatrix id SimpleClasses.dual := by
+  classical
+  ext i j
+  simp only [Matrix.mul_apply, dualMatrix_apply, ← SimpleClasses.eq_dual_iff j, mul_ite,
+    mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Matrix.submatrix_apply, id]
+
+/-- Multiplying by the duality matrix on the left dualizes the row index:
+`(E * A)_ij = A_{i* j}`. -/
+theorem dualMatrix_mul [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+    {n : Type*} (A : Matrix (SimpleClasses C) n k) :
+    dualMatrix k C * A = A.submatrix SimpleClasses.dual id := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.submatrix_apply, id, Finset.sum_eq_single i.dual]
+  · rw [dualMatrix_apply_of_iso C
+      ((SimpleClasses.eq_dual_iff _ _).1 (SimpleClasses.dual_dual i).symm), one_mul]
+  · intro l _ hl
+    rw [dualMatrix_apply_of_not_iso C
+      (mt (SimpleClasses.eq_dual_iff _ _).2 fun h ↦ hl (by rw [h, SimpleClasses.dual_dual])),
+      zero_mul]
+  · exact fun h ↦ absurd (Finset.mem_univ _) h
+
+end DualityMul
 
 section Pivotal
 
@@ -231,6 +267,16 @@ theorem simpleDim_ne_zero (i : SimpleClasses C) [FiniteDimensional k (i.repr ⟶
   have h0 : End.of (leftDim i.repr) = 0 :=
     (endAlgEquivOfSimple k (𝟙_ C)).injective (by simpa [simpleDim_def] using h)
   simpa using congrArg End.asHom h0
+
+omit [MonoidalLinear k C] in
+/-- In a finite semisimple braided spherical category, the duality matrix commutes with the
+S-matrix: `E * S = S * E`. -/
+theorem commute_dualMatrix_sMatrix [BraidedCategory C] [SphericalCategory C]
+    [Fintype (SimpleClasses C)] : Commute (dualMatrix k C) (sMatrix k C) := by
+  ext i j
+  rw [dualMatrix_mul, mul_dualMatrix, Matrix.submatrix_apply, Matrix.submatrix_apply, id, id,
+    ← (SimpleClasses.dualReprIso i).sMatrix_eq_of_iso_rightDual
+      (SimpleClasses.dualReprIso j.dual), SimpleClasses.dual_dual]
 
 end Semisimple
 
