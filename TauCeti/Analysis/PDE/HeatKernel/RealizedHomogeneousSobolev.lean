@@ -9,12 +9,13 @@ public import TauCeti.Analysis.PDE.HeatKernel.TemperedDistribution
 public import TauCeti.Analysis.Semigroups.Basic
 public import TauCeti.Analysis.Sobolev.Homogeneous.Realized
 public import TauCeti.Topology.ContinuousMap.Bounded.UniformContinuous
-import Mathlib.Order.Filter.AtTopBot.Interval
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Operator.CodRestrict
 import TauCeti.Analysis.PDE.HeatKernel.BoundedContinuous
 import TauCeti.Analysis.PDE.HeatKernel.FrequencyLocalized
 import TauCeti.Analysis.PDE.HeatKernel.UniformContinuous.Semigroup
+import TauCeti.Analysis.Sobolev.Homogeneous.Besov
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -95,24 +96,18 @@ Sobolev space to itself with norm at most `1`
 (`TauCeti.HomogeneousSobolevSpace.norm_heatSemigroup_le`). -/
 def heatSemigroup (t : ℝ≥0) :
     HomogeneousSobolevSpace F φ s p →L[ℂ] HomogeneousSobolevSpace F φ s p :=
-  LinearMap.mkContinuous
-    { toFun u := (exists_toDistr_eq_heatSemigroup_and_norm_le t u).choose
-      map_add' u v := ext <| by
-        have h (w : HomogeneousSobolevSpace F φ s p) :=
-          (exists_toDistr_eq_heatSemigroup_and_norm_le t w).choose_spec.1
-        exact (h (u + v)).trans (by simp only [h, toDistr_add, map_add])
-      map_smul' c u := ext <| by
-        have h (w : HomogeneousSobolevSpace F φ s p) :=
-          (exists_toDistr_eq_heatSemigroup_and_norm_le t w).choose_spec.1
-        exact (h (c • u)).trans (by simp only [h, toDistr_smul, map_smul, RingHom.id_apply]) }
-    1 fun u ↦ ((exists_toDistr_eq_heatSemigroup_and_norm_le t u).choose_spec.2.2).trans_eq
-      (one_mul _).symm
+  ((TemperedDistribution.heatSemigroup E F t).toLinearMap ∘ₗ
+    toDistrₗ F φ s p).mkContinuousCodRestrictOfInjective (toDistrₗ F φ s p) toDistrₗ_injective
+      ⟨1, fun u ↦ by
+        obtain ⟨v, hv, -, hvn⟩ := exists_toDistr_eq_heatSemigroup_and_norm_le t u
+        exact ⟨v, by simpa using hv, by rwa [one_mul]⟩⟩
 
 /-- The heat semigroup on `\dot W^{s,p}` is that of tempered distributions. -/
 @[simp]
 theorem toDistr_heatSemigroup (t : ℝ≥0) (u : HomogeneousSobolevSpace F φ s p) :
     (heatSemigroup F φ s p t u).toDistr = TemperedDistribution.heatSemigroup E F t u.toDistr :=
-  (exists_toDistr_eq_heatSemigroup_and_norm_le t u).choose_spec.1
+  (toDistrₗ_apply _).symm.trans <|
+    (LinearMap.mkContinuousCodRestrictOfInjective_comp_apply _ _ _ _ u).trans (by simp)
 
 /-- **The heat semigroup commutes with the Riesz derivative**: `|D|^s e^{tΔ} u = e^{tΔ} |D|^s u`, as
 tempered distributions. -/
@@ -120,8 +115,9 @@ tempered distributions. -/
 theorem toTemperedDistribution_rieszDeriv_heatSemigroup (t : ℝ≥0)
     (u : HomogeneousSobolevSpace F φ s p) :
     ((heatSemigroup F φ s p t u).rieszDeriv : 𝓢'(E, F)) =
-      TemperedDistribution.heatSemigroup E F t u.rieszDeriv :=
-  (exists_toDistr_eq_heatSemigroup_and_norm_le t u).choose_spec.2.1
+      TemperedDistribution.heatSemigroup E F t u.rieszDeriv := by
+  obtain ⟨v, hv, hvr, -⟩ := exists_toDistr_eq_heatSemigroup_and_norm_le t u
+  rwa [show heatSemigroup F φ s p t u = v from ext ((toDistr_heatSemigroup t u).trans hv.symm)]
 
 /-- For `p < ∞`, the Riesz derivative of the heat flow is the heat flow in `Lᵖ` of the Riesz
 derivative. -/
@@ -142,8 +138,9 @@ theorem rieszDeriv_heatSemigroup_ae_eq_convolution {t : ℝ≥0} (ht : t ≠ 0)
 
 /-- The heat semigroup is a contraction of `\dot W^{s,p}`. -/
 theorem norm_heatSemigroup_le (t : ℝ≥0) (u : HomogeneousSobolevSpace F φ s p) :
-    ‖heatSemigroup F φ s p t u‖ ≤ ‖u‖ :=
-  (exists_toDistr_eq_heatSemigroup_and_norm_le t u).choose_spec.2.2
+    ‖heatSemigroup F φ s p t u‖ ≤ ‖u‖ := by
+  obtain ⟨v, hv, -, hvn⟩ := exists_toDistr_eq_heatSemigroup_and_norm_le t u
+  rwa [show heatSemigroup F φ s p t u = v from ext ((toDistr_heatSemigroup t u).trans hv.symm)]
 
 variable (F φ s p) in
 /-- At time `0` the heat semigroup on `\dot W^{s,p}` is the identity. -/
@@ -232,9 +229,8 @@ variable (F φ s p) in
 continuous contraction semigroup. -/
 def heatContinuousContractionSemigroup :
     Semigroups.ContractionSemigroup (heatContinuousSubmodule F φ s p) where
-  toFun t := (((heatSemigroup F φ s p t).comp
-    (heatContinuousSubmodule F φ s p).subtypeL).codRestrict _ fun u ↦ by
-      simpa using heatSemigroup_mem_heatContinuousSubmodule u.property t).restrictScalars ℝ
+  toFun t := ((heatSemigroup F φ s p t).restrict fun _ hu ↦
+    heatSemigroup_mem_heatContinuousSubmodule hu t).restrictScalars ℝ
   map_zero' := by ext1 u; ext1; simp
   map_add' t₁ t₂ := by ext1 u; ext1; simp [add_comm t₁ t₂]
   continuousAt_zero' u := by
@@ -326,40 +322,18 @@ private theorem exists_toDistr_eq_heatSemigroup_and_norm_le_of_ne_zero (φ : Con
   refine ⟨C * A, by positivity, fun {s s' p} _ hs t ht u ↦ ?_⟩
   subst hs
   obtain ⟨hsum, htsum⟩ := hAt t (by positivity)
-  set w : 𝓢'(E, F) := TemperedDistribution.heatSemigroup E F t u.rieszDeriv
-  have hw : w ∈ vanishingAtLowFrequencies F φ :=
-    heatSemigroup_mem_vanishingAtLowFrequencies φ u.mem_vanishingAtLowFrequencies_rieszDeriv t
   choose g hg hgn using fun j : ℤ ↦ h j t u.rieszDeriv
-  -- The series `∑ⱼ |D|^r Pⱼ e^{tΔ} |D|^s u` converges absolutely in `Lᵖ`.
   have hbound (j : ℤ) : ‖g j‖ ≤ C * ‖u‖ * (2 ^ (r * j) * exp (-(c * (4 ^ j * t)))) :=
     (hgn j).trans_eq (by rw [norm_rieszDeriv]; ring)
-  have hgs : Summable g := .of_norm_bounded (hsum.mul_left _) hbound
-  have hlim : Tendsto (fun ab : ℤ × ℤ ↦ ∑ j ∈ Finset.Ioc ab.1 ab.2, rieszDerivBlock F φ r j w)
-      (atBot ×ˢ atTop) (𝓝 ((∑' j, g j : Lp F p (volume : Measure E)) : 𝓢'(E, F))) := by
-    refine (((Lp.toTemperedDistributionCLM F volume p).continuous.tendsto _).comp
-      (hgs.hasSum.comp Finset.tendsto_Ioc_atBot_prod_atTop)).congr fun ab ↦ ?_
-    simp only [Function.comp_apply, Lp.toTemperedDistributionCLM_apply,
-      Lp.toTemperedDistribution_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ (hg j).symm
-  -- Its sum has blocks `|D|^r Pᵢ e^{tΔ} |D|^s u`, since `e^{tΔ} |D|^s u` is the sum of its blocks.
-  have hblock (i : ℤ) : homogeneousLittlewoodPaleyBlock F φ i
-      ((∑' j, g j : Lp F p (volume : Measure E)) : 𝓢'(E, F)) = rieszDerivBlock F φ r i w := by
-    refine tendsto_nhds_unique
-      (((homogeneousLittlewoodPaleyBlock F φ i).continuous.tendsto _).comp hlim)
-      ((((rieszDerivBlock F φ r i).continuous.tendsto w).comp
-        ((mem_vanishingAtLowFrequencies_iff_tendsto_sum φ).1 hw)).congr fun ab ↦ ?_)
-    simp only [Function.comp_apply, map_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq,
-      rieszDerivBlock_homogeneousLittlewoodPaleyBlock_comm]
-  refine ⟨⟨_, heatSemigroup_mem_vanishingAtLowFrequencies φ
-    u.mem_vanishingAtLowFrequencies_toDistr t, ∑' j, g j,
-    mem_vanishingAtLowFrequencies_of_tendsto_sum φ (hlim.congr fun ab ↦
-      Finset.sum_congr rfl fun j _ ↦ (hblock j).symm), fun i ↦ (hblock i).trans ?_⟩, rfl, ?_⟩
-  · -- These are the blocks `|D|^{s+r} Pᵢ e^{tΔ} u`.
-    rw [rieszDerivBlock_heatSemigroup_comm, rieszDerivBlock_rieszDeriv,
-      rieszDerivBlock_heatSemigroup_comm]
-  rw [← norm_rieszDeriv]
+  -- The series `∑ⱼ |D|^{s+r} Pⱼ e^{tΔ} u = ∑ⱼ |D|^r Pⱼ e^{tΔ} |D|^s u` converges absolutely in `Lᵖ`.
+  obtain ⟨v, hv, hvg⟩ := exists_toDistr_eq_and_rieszDeriv_eq_of_hasSum (s := s + r)
+    (heatSemigroup_mem_vanishingAtLowFrequencies φ u.mem_vanishingAtLowFrequencies_toDistr t)
+    (fun j ↦ by
+      rw [← hg, rieszDerivBlock_heatSemigroup_comm, rieszDerivBlock_heatSemigroup_comm,
+        rieszDerivBlock_rieszDeriv])
+    (Summable.of_norm_bounded (hsum.mul_left _) hbound).hasSum
+  refine ⟨v, hv, ?_⟩
+  rw [← norm_rieszDeriv, hvg]
   calc ‖∑' j, g j‖ ≤ ∑' j : ℤ, C * ‖u‖ * (2 ^ (r * j) * exp (-(c * (4 ^ j * t)))) :=
         tsum_of_norm_bounded (hsum.mul_left _).hasSum hbound
     _ = C * ‖u‖ * ∑' j : ℤ, 2 ^ (r * j) * exp (-(c * (4 ^ j * t))) := tsum_mul_left
@@ -372,25 +346,19 @@ variable (F φ p) in
 (`TauCeti.HomogeneousSobolevSpace.exists_norm_heatSemigroupOfNeZero_le`). -/
 def heatSemigroupOfNeZero {s s' : ℝ} (hs : s ≤ s') {t : ℝ≥0} (ht : t ≠ 0) :
     HomogeneousSobolevSpace F φ s p →L[ℂ] HomogeneousSobolevSpace F φ s' p :=
-  have h := (exists_toDistr_eq_heatSemigroup_and_norm_le_of_ne_zero (F := F) φ
-    (sub_nonneg.2 hs)).choose_spec.2 (p := p) (add_sub_cancel s s').symm t ht
-  LinearMap.mkContinuous
-    { toFun u := (h u).choose
-      map_add' u v := ext <|
-        (h (u + v)).choose_spec.1.trans (by
-          simp only [toDistr_add, map_add, (h u).choose_spec.1, (h v).choose_spec.1])
-      map_smul' c u := ext <|
-        (h (c • u)).choose_spec.1.trans (by
-          simp only [toDistr_smul, map_smul, (h u).choose_spec.1, RingHom.id_apply]) }
-    _ fun u ↦ (h u).choose_spec.2
+  ((TemperedDistribution.heatSemigroup E F t).toLinearMap ∘ₗ
+    toDistrₗ F φ s p).mkContinuousCodRestrictOfInjective (toDistrₗ F φ s' p) toDistrₗ_injective <| by
+      obtain ⟨C, -, h⟩ := exists_toDistr_eq_heatSemigroup_and_norm_le_of_ne_zero (F := F) φ
+        (sub_nonneg.2 hs)
+      exact ⟨_, by simpa using h (p := p) (add_sub_cancel s s').symm t ht⟩
 
 @[simp]
 theorem toDistr_heatSemigroupOfNeZero {s s' : ℝ} (hs : s ≤ s') {t : ℝ≥0} (ht : t ≠ 0)
     (u : HomogeneousSobolevSpace F φ s p) :
     (heatSemigroupOfNeZero F φ p hs ht u).toDistr =
       TemperedDistribution.heatSemigroup E F t u.toDistr :=
-  ((exists_toDistr_eq_heatSemigroup_and_norm_le_of_ne_zero (F := F) φ
-    (sub_nonneg.2 hs)).choose_spec.2 (p := p) (add_sub_cancel s s').symm t ht u).choose_spec.1
+  (toDistrₗ_apply _).symm.trans <|
+    (LinearMap.mkContinuousCodRestrictOfInjective_comp_apply _ _ _ _ u).trans (by simp)
 
 /-- At the order `s' = s` the smoothing heat semigroup is the heat semigroup on `\dot W^{s,p}`. -/
 theorem heatSemigroupOfNeZero_self {t : ℝ≥0} (ht : t ≠ 0) :

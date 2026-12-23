@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # Heat regularization of bounded continuous data
@@ -15,10 +14,9 @@ import Mathlib.Analysis.Calculus.MeanValue
 `TauCeti.heatCauchyPotentialBCF` bundles the Cauchy heat potential as a contraction on bounded
 continuous functions. At positive times its spatial derivatives of every order are bounded,
 and it is Lipschitz even when the initial datum is only bounded and continuous. For complete
-targets it acts as the identity at nonpositive times. The Lipschitz bound holds for the heat
-convolution of every essentially bounded function
-(`TauCeti.lipschitzWith_heatKernel_convolution`), which is therefore a bounded uniformly continuous
-function (`TauCeti.exists_uniformContinuous_eq_heatKernel_convolution`).
+targets it acts as the identity at nonpositive times. The heat convolution of every essentially
+bounded function is a bounded uniformly continuous function
+(`TauCeti.exists_uniformContinuous_eq_heatKernel_convolution`).
 
 The analytic inputs are the Cauchy potential estimates and the derivative bounds for heat
 convolutions in `TauCeti.Analysis.PDE.HeatKernel.HeatEquation`.
@@ -85,17 +83,6 @@ theorem norm_iteratedFDeriv_heatCauchyPotentialBCF_le {t : ℝ} (ht : 0 < t)
   rw [coe_heatCauchyPotentialBCF_of_pos ht]
   exact norm_iteratedFDeriv_heatKernel_convolution_le ht
     (ae_of_all _ g.norm_coe_le_norm) m x
-
-/-- The heat convolution of an essentially bounded function at positive time is Lipschitz. The
-explicit constant is the `L¹` norm of the kernel's first derivative times the bound. -/
-theorem lipschitzWith_heatKernel_convolution {t : ℝ} (ht : 0 < t) {g : E → F} {M : ℝ}
-    (hM : ∀ᵐ y, ‖g y‖ ≤ M) :
-    LipschitzWith (Real.toNNReal ((∫ z, ‖iteratedFDeriv ℝ 1 (heatKernel t : E → ℝ) z‖) * M))
-      (heatKernel t ⋆ g) := by
-  refine lipschitzWith_of_nnNorm_fderiv_le
-    ((contDiff_heatKernel_convolution ht hM).differentiable (by simp)) fun x ↦ ?_
-  rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one]
-  exact (norm_iteratedFDeriv_heatKernel_convolution_le ht hM 1 x).trans (Real.le_coe_toNNReal _)
 
 /-- The heat convolution of an essentially bounded function at positive time is a bounded uniformly
 continuous function. -/
