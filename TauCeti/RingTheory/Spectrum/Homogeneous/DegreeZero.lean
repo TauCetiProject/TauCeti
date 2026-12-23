@@ -247,6 +247,12 @@ theorem homeomorphPrimeSpectrum_apply_asIdeal (h : ∀ x : R, x ∈ 𝒜 0) (p :
 theorem homeomorphPrimeSpectrum_symm_apply_toIdeal (h : ∀ x : R, x ∈ 𝒜 0) (q : PrimeSpectrum R) :
     ((homeomorphPrimeSpectrum h).symm q).asHomogeneousIdeal.toIdeal = q.asIdeal := (rfl)
 
+@[simp]
+theorem mem_homeomorphPrimeSpectrum_symm_apply_asHomogeneousIdeal (h : ∀ x : R, x ∈ 𝒜 0)
+    {q : PrimeSpectrum R} {x : R} :
+    x ∈ ((homeomorphPrimeSpectrum h).symm q).asHomogeneousIdeal ↔ x ∈ q.asIdeal := by
+  rw [← HomogeneousIdeal.mem_iff, homeomorphPrimeSpectrum_symm_apply_toIdeal]
+
 end Concentrated
 
 end TauCeti.HomogeneousSpectrum
