@@ -72,6 +72,8 @@ case.
 * `Representation.IsSmooth.finiteIndex_stabilizer`: for a smooth representation of a compact group,
   every stabilizer has finite index, and over a commutative ring every vector is fixed by an open
   normal subgroup (`Representation.exists_openNormalSubgroup_mem_invariants`).
+* `Representation.IsSmooth.exists_isOpen_forall_le_stabilizer`: a smooth representation on a
+  finitely generated module has an open subgroup fixing every vector.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
@@ -199,6 +201,17 @@ instance IsSmooth.finiteIndex_stabilizer [SeparatelyContinuousMul G] [CompactSpa
     (v : V) : (ρ.stabilizer v).FiniteIndex :=
   have := (ρ.stabilizer v).quotient_finite_of_isOpen (IsSmooth.isOpen_stabilizer v)
   Subgroup.finiteIndex_of_finite_quotient
+
+/-- A smooth representation on a finitely generated module has an open subgroup fixing every
+vector: the stabilizers of finitely many generators meet in one. -/
+theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite A V] :
+    ∃ U : Subgroup G, IsOpen (U : Set G) ∧ ∀ v, U ≤ ρ.stabilizer v := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := V)
+  refine ⟨⨅ v ∈ (s : Set V), ρ.stabilizer v, ?_, fun v ↦ ?_⟩
+  · simp only [Subgroup.coe_iInf]
+    exact s.finite_toSet.isOpen_biInter fun v _ ↦ IsSmooth.isOpen_stabilizer v
+  · rw [← biInf_stabilizer_span (R := A)]
+    exact iInf₂_le v (hs ▸ Submodule.mem_top)
 
 /-- A representation trivial on a normal subgroup `S` is smooth on `G ⧸ S` (in the quotient
 topology) if and only if it is smooth on `G`. -/
