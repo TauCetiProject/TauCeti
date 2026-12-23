@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Laurent.BaseChange
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.LaurentSeries.Basic
@@ -173,7 +174,8 @@ theorem beauvilleLaszloEquiv_baseChange
   funext i
   simp only [Function.comp_apply, LinearMap.compLeft_apply, Algebra.linearMap_apply,
     LaurentPolynomial.algebraMap_eq_toLaurentSeries, AddMonoidAlgebra.algebraMap_def,
-    HahnSeries.algebraMap_coefficientAlgebra, LaurentPolynomial.mapRingHom_toLaurentSeries]
+    HahnSeries.algebraMap_coefficientAlgebra,
+    LaurentPolynomial.hahnSeriesMapRingHom_toLaurentSeries]
 
 /-- The inverse Beauville–Laszlo construction (intersection with Laurent polynomials)
 commutes with arbitrary extension of the coefficient ring. -/

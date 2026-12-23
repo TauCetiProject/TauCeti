@@ -47,8 +47,8 @@ polynomials.
 
 * `LaurentPolynomial.toLaurentSeries_T`: `Tⁿ` is sent to `Xⁿ`, for every integer `n`.
 * `LaurentPolynomial.coeff_toLaurentSeries`: the inclusion preserves coefficients.
-* `LaurentPolynomial.mapRingHom_toLaurentSeries`: the inclusion commutes with maps of coefficient
-  rings.
+* `LaurentPolynomial.hahnSeriesMapRingHom_toLaurentSeries`: the inclusion commutes with maps of
+  coefficient rings.
 * `LaurentPolynomial.toLaurentSeries_injective`: the inclusion is injective.
 * `LaurentPolynomial.toLaurentSeries_toLaurent`: the polynomial embedding commutes with the
   inclusions into Laurent polynomials and power series.
@@ -140,7 +140,7 @@ theorem coeff_toLaurentSeries (p : R[T;T⁻¹]) (n : ℤ) :
 /-- The inclusion of Laurent polynomials into Laurent series commutes with maps of coefficient
 rings. -/
 @[simp]
-theorem mapRingHom_toLaurentSeries {S : Type*} [Semiring S] (f : R →+* S) (p : R[T;T⁻¹]) :
+theorem hahnSeriesMapRingHom_toLaurentSeries {S : Type*} [Semiring S] (f : R →+* S) (p : R[T;T⁻¹]) :
     HahnSeries.mapRingHom f (toLaurentSeries p) =
       toLaurentSeries (AddMonoidAlgebra.mapRingHom ℤ f p) := by
   ext n

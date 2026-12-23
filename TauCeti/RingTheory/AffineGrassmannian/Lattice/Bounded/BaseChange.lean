@@ -252,7 +252,7 @@ theorem IsBounded.baseChange
     (Λ.baseChange A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))
       (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩))).IsBounded N := by
   rw [isBounded_iff_isBoundedBy] at hΛ ⊢
-  simpa only [RingHom.algebraMap_toAlgebra, map_pow, PowerSeries.map_X] using
+  simpa only [PowerSeries.algebraMap_apply'', map_pow, PowerSeries.map_X] using
     hΛ.baseChange (B' := A⟦X⟧) _
 
 /-- The bounded-lattice correspondence is natural under arbitrary base change of coefficients:

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.Map
-public import TauCeti.RingTheory.HahnSeries.PowerSeries
 
 /-!
 # Coefficient extension for Laurent series
