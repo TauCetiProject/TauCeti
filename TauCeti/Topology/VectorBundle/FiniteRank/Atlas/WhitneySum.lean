@@ -130,7 +130,8 @@ theorem whitneySumFiberEquiv_fiberCLM_whitneyMap {A A' D D' : FiniteRankAtlas ù
     whitneySumFiberEquiv A' D' x ((whitneyMap f g).fiberCLM x v) =
       (f.fiberCLM x (whitneySumFiberEquiv A D x v).1,
         g.fiberCLM x (whitneySumFiberEquiv A D x v).2) := by
-  rw [Hom.fiberCLM_apply, Hom.fiberCLM_apply, Hom.fiberCLM_apply]
+  rw [Hom.fiberCLM_apply, Hom.fiberCLM_apply, Hom.fiberCLM_apply, whitneySumFiberEquiv_apply,
+    whitneySumFiberEquiv_apply]
   exact splitCoords_fiberMap_whitneyMap f g x v
 
 /-! ### Recognizing Whitney sums in charts -/

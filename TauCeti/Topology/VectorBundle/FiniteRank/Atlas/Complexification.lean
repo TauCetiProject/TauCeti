@@ -61,6 +61,7 @@ noncomputable def complexifyTensorIso (A D : FiniteRankAtlas ℝ X) :
       CoordinateFunctor.complexify.mapAtlas A ⊗ CoordinateFunctor.complexify.mapAtlas D :=
   CoordinateFunctor.complexify.mapAtlasTensorIso
     (fun m n ↦ ContinuousLinearEquiv.refl ℂ (Fin (m * n) → ℂ))
+    -- Composing with the identity on either side is definitional.
     (fun f g ↦ ContinuousLinearMap.complexifyCoords_kronecker f g) A D
 
 /-- The isomorphism `complexifyTensorIso` is the identity on every fibre. -/
@@ -93,6 +94,7 @@ noncomputable def realifyComplexifyIso (A : FiniteRankAtlas ℝ X) :
   isoWhitneySumOfChart (fun x ↦ splitCoords (A.rank x) (A.rank x)) fun z ↦ by
     filter_upwards [A.rank.isLocallyConstant.eventually_eq z] with x hA
     rw [CoordinateFunctor.chartCLM_mapAtlas_mapAtlas _ _ A hA]
+    -- `realify.map` and `complexify.map` are `realifyCoords` and `complexifyCoords` by definition.
     exact ContinuousLinearMap.ext fun w ↦
       (ContinuousLinearMap.splitCoords_realifyCoords_complexifyCoords (A.chartCLM z x) w).symm
 
@@ -118,6 +120,7 @@ second summand in the imaginary coordinates. -/
       (realifyComplexifyIso A).hom ≫ whitneyMap f f :=
   comp_isoWhitneySumOfChart_hom _ _ _ _ _ _ _ fun x v ↦ by
     rw [CoordinateFunctor.fiberCLM_mapAtlasHom, CoordinateFunctor.fiberCLM_mapAtlasHom]
+    -- `realify.map` and `complexify.map` are `realifyCoords` and `complexifyCoords` by definition.
     exact ContinuousLinearMap.splitCoords_realifyCoords_complexifyCoords (f.fiberCLM x) v
 
 end FiniteRankAtlas

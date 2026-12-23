@@ -104,7 +104,7 @@ theorem complexifiedRealCoords_symm_apply (n : ℕ) (p : (Fin n → ℂ) × (Fin
     (p : (Fin n → ℂ) × (Fin n → ℂ)) (i : Fin n) :
     (complexifiedRealCoords n).symm p (Fin.castAdd n i) = 2⁻¹ * (p.1 i + p.2 i) := by
   rw [complexifiedRealCoords_symm_apply, splitCoords_symm_apply, Fin.append_left]
-  rfl
+  simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
 
 /-- The last `n` coordinates of `(complexifiedRealCoords n).symm (p, q)` are
 `-(I / 2) (p - q)`. -/
@@ -113,7 +113,7 @@ theorem complexifiedRealCoords_symm_apply (n : ℕ) (p : (Fin n → ℂ) × (Fin
     (complexifiedRealCoords n).symm p (i.addNat n) = -(I / 2) * (p.1 i - p.2 i) := by
   rw [complexifiedRealCoords_symm_apply, splitCoords_symm_apply, ← Fin.natAdd_eq_addNat,
     Fin.append_right]
-  rfl
+  simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
 
 /-- The complexification of the real coordinates of a complex vector `v` splits as
 `(v, conj v)`. -/

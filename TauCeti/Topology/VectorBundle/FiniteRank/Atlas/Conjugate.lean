@@ -78,6 +78,7 @@ noncomputable def conjugateTensorIso (A D : FiniteRankAtlas ℂ X) :
       CoordinateFunctor.conjugate.mapAtlas A ⊗ CoordinateFunctor.conjugate.mapAtlas D :=
   CoordinateFunctor.conjugate.mapAtlasTensorIso
     (fun m n ↦ ContinuousLinearEquiv.refl ℂ (Fin (m * n) → ℂ))
+    -- Composing with the identity on either side is definitional.
     (fun f g ↦ conjugate_map_kronecker f g) A D
 
 /-- The isomorphism `conjugateTensorIso` is the identity on every fibre. -/
@@ -108,6 +109,7 @@ noncomputable def doubleConjugateIso (A : FiniteRankAtlas ℂ X) :
   isoOfChart (fun x ↦ ContinuousLinearEquiv.refl ℂ (A.Fiber x)) fun z ↦ by
     filter_upwards [A.rank.isLocallyConstant.eventually_eq z] with x hA
     rw [CoordinateFunctor.chartCLM_mapAtlas_mapAtlas _ _ A hA]
+    -- `conjugate.map` is the intrinsic star by definition, and the identities of the fibres cancel.
     exact (congrArg ofConv (star_star (toConv (A.chartCLM z x)))).symm
 
 /-- The isomorphism `doubleConjugateIso` is the identity on every fibre. -/
@@ -129,6 +131,7 @@ noncomputable def doubleConjugateIso (A : FiniteRankAtlas ℂ X) :
     rw [fiberCLM_comp, fiberCLM_comp, fiberCLM_doubleConjugateIso_hom,
       fiberCLM_doubleConjugateIso_hom, CoordinateFunctor.fiberCLM_mapAtlasHom,
       CoordinateFunctor.fiberCLM_mapAtlasHom]
+    -- `conjugate.map` is the intrinsic star by definition, and the identities of the fibres cancel.
     exact congrArg ofConv (star_star (toConv (f.fiberCLM x)))
 
 /-- The complexification of a real bundle is its own conjugate, by the identity on every fibre: its
@@ -140,6 +143,7 @@ noncomputable def conjugateComplexifyIso (A : FiniteRankAtlas ℝ X) :
     filter_upwards [A.rank.isLocallyConstant.eventually_eq z] with x hA
     rw [CoordinateFunctor.chartCLM_mapAtlas_mapAtlas _ _ A hA,
       CoordinateFunctor.chartCLM_mapAtlas _ A hA]
+    -- `conjugate.map` is the intrinsic star by definition, and the identities of the fibres cancel.
     exact (congrArg ofConv (ContinuousLinearMap.intrinsicStar_complexifyCoords _)).symm
 
 /-- The isomorphism `conjugateComplexifyIso` is the identity on every fibre. -/
@@ -164,6 +168,7 @@ noncomputable def conjugateComplexifyIso (A : FiniteRankAtlas ℝ X) :
     rw [fiberCLM_comp, fiberCLM_comp, fiberCLM_conjugateComplexifyIso_hom,
       fiberCLM_conjugateComplexifyIso_hom, CoordinateFunctor.fiberCLM_mapAtlasHom,
       CoordinateFunctor.fiberCLM_mapAtlasHom]
+    -- `conjugate.map` is the intrinsic star by definition, and the identities of the fibres cancel.
     exact congrArg ofConv (ContinuousLinearMap.intrinsicStar_complexifyCoords (f.fiberCLM x))
 
 /-- A complex bundle and its conjugate have isomorphic underlying real bundles, by complex
@@ -175,6 +180,7 @@ noncomputable def realifyConjugateIso (A : FiniteRankAtlas ℂ X) :
     filter_upwards [A.rank.isLocallyConstant.eventually_eq z] with x hA
     rw [CoordinateFunctor.chartCLM_mapAtlas_mapAtlas _ _ A hA,
       CoordinateFunctor.chartCLM_mapAtlas _ A hA]
+    -- `realify.map` and `conjugate.map` are `realifyCoords` and the intrinsic star by definition.
     exact ContinuousLinearMap.ext fun w ↦
       (ContinuousLinearMap.realConjCoords_realifyCoords_intrinsicStar (A.chartCLM z x) w).symm
 
@@ -198,6 +204,7 @@ noncomputable def realifyConjugateIso (A : FiniteRankAtlas ℂ X) :
     rw [fiberCLM_comp, fiberCLM_comp, fiberCLM_realifyConjugateIso_hom,
       fiberCLM_realifyConjugateIso_hom, CoordinateFunctor.fiberCLM_mapAtlasHom,
       CoordinateFunctor.fiberCLM_mapAtlasHom, CoordinateFunctor.fiberCLM_mapAtlasHom]
+    -- `realify.map` and `conjugate.map` are `realifyCoords` and the intrinsic star by definition.
     exact ContinuousLinearMap.ext
       (ContinuousLinearMap.realConjCoords_realifyCoords_intrinsicStar (f.fiberCLM x))
 
@@ -210,6 +217,8 @@ noncomputable def complexifyRealifyIso (A : FiniteRankAtlas ℂ X) :
     filter_upwards [A.rank.isLocallyConstant.eventually_eq z] with x hA
     rw [CoordinateFunctor.chartCLM_mapAtlas_mapAtlas _ _ A hA,
       CoordinateFunctor.chartCLM_mapAtlas _ A hA]
+    -- `complexify.map`, `realify.map` and `conjugate.map` are by definition the operators
+    -- `complexifyCoords`, `realifyCoords` and the intrinsic star.
     exact ContinuousLinearMap.ext fun w ↦
       (ContinuousLinearMap.complexifiedRealCoords_complexifyCoords_realifyCoords
         (A.chartCLM z x) w).symm
@@ -238,6 +247,8 @@ every fibre. -/
   comp_isoWhitneySumOfChart_hom _ _ _ _ _ _ _ fun x v ↦ by
     rw [CoordinateFunctor.fiberCLM_mapAtlasHom, CoordinateFunctor.fiberCLM_mapAtlasHom,
       CoordinateFunctor.fiberCLM_mapAtlasHom]
+    -- `complexify.map`, `realify.map` and `conjugate.map` are by definition the operators
+    -- `complexifyCoords`, `realifyCoords` and the intrinsic star.
     exact ContinuousLinearMap.complexifiedRealCoords_complexifyCoords_realifyCoords
       (f.fiberCLM x) v
 

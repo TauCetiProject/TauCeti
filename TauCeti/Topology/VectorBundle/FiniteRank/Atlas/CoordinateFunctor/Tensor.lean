@@ -70,6 +70,7 @@ noncomputable def mapAtlasTensorIso (A D : FiniteRankAtlas 𝕜 X) :
       (chartCLM_mapAtlas Φ (A ⊗ D) (congrArg₂ (· * ·) hA hD)).trans
         (congrArg Φ.map (chartCLM_tensor A D hA hD))
     rw [h₁, h₂]
+    -- The fibres of `mapAtlas` and of `⊗` are the coordinate spaces in `he` after unfolding ranks.
     exact (he _ _).symm
 
 /-- The isomorphism `mapAtlasTensorIso` is `e` on every fibre. -/
@@ -93,6 +94,7 @@ noncomputable def mapAtlasTensorIso (A D : FiniteRankAtlas 𝕜 X) :
     rw [fiberCLM_comp, fiberCLM_comp, fiberCLM_mapAtlasTensorIso_hom,
       fiberCLM_mapAtlasTensorIso_hom, fiberCLM_mapAtlasHom, fiberCLM_tensorHom_monoidal,
       fiberCLM_tensorHom_monoidal, fiberCLM_mapAtlasHom, fiberCLM_mapAtlasHom]
+    -- The fibres of `mapAtlas` and of `⊗` are the coordinate spaces in `he` after unfolding ranks.
     exact he _ _
 
 end Tensor
@@ -112,6 +114,7 @@ fibre. -/
         (finCongr h)).toContinuousLinearMap := by
   rw [mapAtlasTensorUnitIso, Iso.trans_hom, fiberCLM_comp, fiberCLM_mapAtlasTrivialIso_hom,
     eqToIso.hom, fiberCLM_eqToHom]
+  -- The identity is on a fibre of `mapAtlas`, which is `Fin (Φ.rank 1) → 𝕜'` after unfolding ranks.
   exact ContinuousLinearMap.comp_id _
 
 /-- The inverse of `mapAtlasTensorUnitIso` reindexes coordinates along `1 = Φ.rank 1` on every
@@ -122,6 +125,7 @@ fibre. -/
         (finCongr h.symm)).toContinuousLinearMap := by
   rw [mapAtlasTensorUnitIso, Iso.trans_inv, fiberCLM_comp, fiberCLM_mapAtlasTrivialIso_inv,
     eqToIso.inv, fiberCLM_eqToHom]
+  -- The identity is on a fibre of `mapAtlas`, which is `Fin (Φ.rank 1) → 𝕜'` after unfolding ranks.
   exact ContinuousLinearMap.id_comp _
 
 end TauCeti.CoordinateFunctor
