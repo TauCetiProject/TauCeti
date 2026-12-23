@@ -59,7 +59,9 @@ theorem Ideal.exists_isMaximal_charP_quotient_ne_of_finiteType_int {A : Type*} [
     [Algebra ℤ A] [Algebra.FiniteType ℤ A] {n : ℕ} (hn : ¬ IsNilpotent (n : A)) :
     ∃ (P : Ideal A) (p : ℕ), P.IsMaximal ∧ p.Prime ∧ CharP (A ⧸ P) p ∧ p ≠ n := by
   have : IsJacobsonRing A := isJacobsonRing_of_finiteType (A := ℤ)
+  have hn' : (n : A) ∉ (⊥ : Ideal A).radical := by
+    simpa only [Ideal.mem_radical_iff, Ideal.mem_bot, IsNilpotent] using hn
   obtain ⟨P, ⟨-, hP⟩, hnP⟩ := Ideal.eq_jacobson_iff_notMem.mp
-    (IsJacobsonRing.out ‹_› (Ideal.radical_isRadical ⊥)) _ hn
+    (IsJacobsonRing.out ‹_› (Ideal.radical_isRadical ⊥)) _ hn'
   obtain ⟨p, hp, _⟩ := P.exists_prime_charP_quotient_of_isMaximal_of_finiteType_int
   exact ⟨P, p, hP, hp, inferInstance, fun h ↦ hnP (h ▸ Ideal.natCast_mem_of_charP_quotient p P)⟩
