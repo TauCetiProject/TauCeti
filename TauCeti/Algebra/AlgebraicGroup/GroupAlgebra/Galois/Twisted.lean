@@ -262,7 +262,7 @@ instance instModuleFiniteGroupAlgebraTwistedInvariantsMonoidAlgebra [Finite (L �
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     Module.Finite (groupAlgebraTwistedInvariants c) (MonoidAlgebra L (Multiplicative M)) :=
   MonoidHom.moduleFinite_fixedSubalgebra _ (groupAlgebraTwistedAction_smul c) _
-    (mem_groupAlgebraTwistedInvariants_iff c)
+    fun x ↦ (mem_groupAlgebraTwistedInvariants_iff c x).mpr
 
 end Field
 
@@ -303,7 +303,8 @@ instance instFiniteTypeGroupAlgebraTwistedInvariants [Algebra.FiniteType k L]
     Algebra.FiniteType k (groupAlgebraTwistedInvariants c) :=
   have : Group.FG (Multiplicative M) :=
     AddGroup.fg_iff_mul_fg.mp (Module.Finite.iff_addGroup_fg.mp inferInstance)
-  MonoidHom.finiteType_fixedSubalgebra _ _ (mem_groupAlgebraTwistedInvariants_iff c)
+  MonoidHom.finiteType_fixedSubalgebra _ _
+    fun x ↦ (mem_groupAlgebraTwistedInvariants_iff c x).mpr
 
 /-- Over a Galois extension, possibly infinite, scalar extension of the inclusion of the twisted
 invariants is injective. -/

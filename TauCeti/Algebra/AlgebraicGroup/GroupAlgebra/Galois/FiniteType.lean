@@ -76,7 +76,7 @@ instance instModuleFiniteGroupAlgebraInvariantsMonoidAlgebra
     Module.Finite (groupAlgebraInvariants rho)
       (MonoidAlgebra L (Multiplicative M)) :=
   MonoidHom.moduleFinite_fixedSubalgebra _ (groupAlgebraAction_smul rho) _
-    (mem_groupAlgebraInvariants_iff rho)
+    fun x ↦ (mem_groupAlgebraInvariants_iff rho x).mpr
 
 /-- For a finite-type field extension, the invariant algebra of the automorphism action on the
 group algebra of a finitely generated abelian group is finite type over the ground field. -/
@@ -86,6 +86,6 @@ noncomputable instance instFiniteTypeGroupAlgebraInvariants
     Algebra.FiniteType k (groupAlgebraInvariants rho) :=
   have : Group.FG (Multiplicative M) :=
     AddGroup.fg_iff_mul_fg.mp (Module.Finite.iff_addGroup_fg.mp inferInstance)
-  MonoidHom.finiteType_fixedSubalgebra _ _ (mem_groupAlgebraInvariants_iff rho)
+  MonoidHom.finiteType_fixedSubalgebra _ _ fun x ↦ (mem_groupAlgebraInvariants_iff rho x).mpr
 
 end TauCeti.GaloisDescent
