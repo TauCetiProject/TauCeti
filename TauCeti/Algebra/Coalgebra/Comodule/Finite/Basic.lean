@@ -197,14 +197,6 @@ theorem forget₂_semimoduleCat_map {M N : FGComoduleCat.{u, v, w} R C} (f : M �
       (forget₂ (ComoduleCat.{u, v, w} R C) (SemimoduleCat.{w} R)).map f.hom :=
   rfl
 
-/-- The linear map underlying the image in `SemimoduleCat R` of a morphism of finitely generated
-comodules is the linear map underlying the morphism. -/
--- Not `simp`: `forget₂_semimoduleCat_map` rewrites the left-hand side.
-theorem hom_forget₂_semimoduleCat_map {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
-    ((forget₂ (FGComoduleCat.{u, v, w} R C) (SemimoduleCat.{w} R)).map f).hom =
-      f.hom.toLinearMap := by
-  rw [forget₂_semimoduleCat_map, ComoduleCat.forget₂_map, SemimoduleCat.hom_ofHom]
-
 /-- Lift an unbundled finitely generated right comodule to `FGComoduleCat`. -/
 abbrev of (M : Type w) [AddCommMonoid M] [Module R M] [Comodule R C M]
     [Module.Finite R M] : FGComoduleCat.{u, v, w} R C :=

@@ -10,7 +10,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 /-!
 # Module morphisms as semimodule morphisms
 
-The standard equivalence retains the underlying linear map in the forward direction.
+The standard equivalence retains the underlying linear map in the forward direction. A natural
+isomorphism of module-valued functors read in `SemimoduleCat K` lifts to `ModuleCat K` with the same
+underlying linear maps (`CategoryTheory.Iso.preimageEquivalenceSemimoduleCat`).
 
 A submodule whose only element is zero is a zero object of `ModuleCat R`
 (`ModuleCat.isZero_of_forall_mem_eq_zero`).
@@ -192,3 +194,59 @@ lemma isoOfModuleCoeffIso_inv_app_apply {C : Type u} [Category.{v} C] {S : Type*
   (rfl)
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Iso
+
+universe w v u t
+
+variable {K : Type u} [Ring K] {C : Type v} [Category.{w} C]
+  {F ω : C ⥤ ModuleCat.{t} K}
+  (ι : F ⋙ ModuleCat.equivalenceSemimoduleCat.functor ≅
+    ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor)
+
+/-- The comparison `ι` of module-valued functors read in `ModuleCat K`: the isomorphism whose
+image under the equivalence `ModuleCat.equivalenceSemimoduleCat` is `ι`
+(`isoWhiskerRight_preimageEquivalenceSemimoduleCat`). Its components are those of `ι` on
+underlying linear maps. -/
+noncomputable def preimageEquivalenceSemimoduleCat :
+    F ≅ ω :=
+  (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).preimageIso ι
+
+/-- Read in `SemimoduleCat K`, `preimageEquivalenceSemimoduleCat ι` is `ι`. -/
+@[simp]
+theorem isoWhiskerRight_preimageEquivalenceSemimoduleCat :
+    Functor.isoWhiskerRight (preimageEquivalenceSemimoduleCat ι)
+      ModuleCat.equivalenceSemimoduleCat.functor = ι :=
+  Iso.ext <|
+    (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).map_preimage
+      (X := F) (Y := ω) ι.hom
+
+/-- `preimageEquivalenceSemimoduleCat` recovers an isomorphism of module-valued functors from its
+image in `SemimoduleCat K`. -/
+@[simp]
+theorem preimageEquivalenceSemimoduleCat_isoWhiskerRight (β : F ≅ ω) :
+    preimageEquivalenceSemimoduleCat
+      (Functor.isoWhiskerRight β ModuleCat.equivalenceSemimoduleCat.functor) = β :=
+  Iso.ext <|
+    (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).preimage_map
+      (X := F) (Y := ω) β.hom
+
+/-- The components of `preimageEquivalenceSemimoduleCat ι` are those of `ι` on underlying
+linear maps. -/
+@[simp]
+theorem preimageEquivalenceSemimoduleCat_hom_app_hom (X : C) :
+    ((preimageEquivalenceSemimoduleCat ι).hom.app X).hom = (ι.hom.app X).hom :=
+  -- `ModuleCat.equivalenceSemimoduleCat.functor.map f` is `SemimoduleCat.ofHom f.hom` by
+  -- definition, so whiskering keeps the linear maps of the components.
+  congrArg (fun α ↦ (α.hom.app X).hom) (isoWhiskerRight_preimageEquivalenceSemimoduleCat ι)
+
+/-- The components of the inverse of `preimageEquivalenceSemimoduleCat ι` are those of the
+inverse of `ι` on underlying linear maps. -/
+@[simp]
+theorem preimageEquivalenceSemimoduleCat_inv_app_hom (X : C) :
+    ((preimageEquivalenceSemimoduleCat ι).inv.app X).hom = (ι.inv.app X).hom :=
+  -- As above, `ModuleCat.equivalenceSemimoduleCat.functor` keeps the underlying linear maps by
+  -- definition.
+  congrArg (fun α ↦ (α.inv.app X).hom) (isoWhiskerRight_preimageEquivalenceSemimoduleCat ι)
+
+end CategoryTheory.Iso

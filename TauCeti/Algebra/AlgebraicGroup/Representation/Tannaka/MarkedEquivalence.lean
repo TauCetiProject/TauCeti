@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.FiberFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Functoriality
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.SemimoduleCat
@@ -231,6 +230,7 @@ noncomputable def pointsFunctorIsoTensorAutFunctorOfIso :
   NatIso.ofComponents
     (fun R ↦ (MulEquiv.ulift.trans (pointsEquivTensorAutOfIso E ι R)).toGrpIso)
     (fun {R S} φ ↦ by
+      rw [Functor.tensorAutFunctor_map]
       refine GrpCat.hom_ext (MonoidHom.ext fun x ↦ ?_)
       -- Evaluate the universe lift and the component group isomorphisms.
       change pointsEquivTensorAutOfIso E ι S
@@ -390,9 +390,7 @@ theorem bialgEquivOfIso_trans {H₃ : Type u} [CommRing H₃] [HopfAlgebra K H�
 private noncomputable def inverseCompFiberIso :
     (E₁.inverse ⋙ E₂.functor) ⋙ forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K) ≅
       forget₂ (FGComoduleCat.{u, u, u} K H₁) (SemimoduleCat.{u} K) :=
-  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft E₁.inverse (ι₂ ≪≫ ι₁.symm) ≪≫
-    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight E₁.counitIso _ ≪≫
-      Functor.leftUnitor _
+  Functor.associator _ _ _ ≪≫ Iso.inverseCompIso (G := E₁) (ι₂ ≪≫ ι₁.symm)
 
 omit [MonoidalCategory C] [ω.LaxMonoidal] [E₁.functor.Monoidal] [E₂.functor.Monoidal]
   hι₁ [NatTrans.IsMonoidal ι₂.hom] in
@@ -406,17 +404,15 @@ private theorem fiberLinearEquiv_comp_map_unit_app (X : C) :
         (E₂.functor.map (E₁.unit.app X)) ≫
         (inverseCompFiberIso E₁ ι₁ E₂ ι₂).hom.app (E₁.functor.obj X) =
       ι₂.hom.app X ≫ ι₁.inv.app X by
-    simpa only [SemimoduleCat.hom_comp, FGComoduleCat.hom_forget₂_semimoduleCat_map]
-      using congrArg SemimoduleCat.Hom.hom this
+    simpa only [SemimoduleCat.hom_comp, FGComoduleCat.forget₂_semimoduleCat_map,
+      ComoduleCat.forget₂_map, SemimoduleCat.hom_ofHom] using congrArg SemimoduleCat.Hom.hom this
   have h₂ := ι₂.hom.naturality (E₁.unit.app X)
   have h₁ := ι₁.inv.naturality (E₁.unit.app X)
   have h := congrArg (forget₂ (FGComoduleCat.{u, u, u} K H₁) (SemimoduleCat.{u} K)).map
     (E₁.functor_unit_comp X)
   simp only [Functor.comp_map, Functor.map_comp, Functor.map_id] at h₁ h₂ h
   simp only [inverseCompFiberIso, Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
-    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, Iso.symm_hom, Functor.associator_inv_app,
-    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
-    Category.id_comp, Category.assoc]
+    Iso.inverseCompIso_hom_app, Iso.symm_hom, Category.id_comp, Category.assoc]
   rw [reassoc_of% h₂, reassoc_of% h₁]
   exact congrArg (fun k ↦ ι₂.hom.app X ≫ ι₁.inv.app X ≫ k) h |>.trans (by simp)
 
@@ -431,7 +427,7 @@ private instance inverseCompFiberIso_isMonoidal :
     inferInstanceAs (NatTrans.IsMonoidal E₁.counit)
   have : NatTrans.IsMonoidal (ι₂ ≪≫ ι₁.symm).hom :=
     inferInstanceAs (NatTrans.IsMonoidal (ι₂.hom ≫ ι₁.inv))
-  simp only [inverseCompFiberIso, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+  simp only [inverseCompFiberIso, Iso.inverseCompIso, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
     Functor.isoWhiskerRight_hom, Iso.symm_hom]
   infer_instance
 
@@ -489,13 +485,11 @@ noncomputable def corestrictIsoOfIso :
     E₁.functor ⋙ FGComoduleCat.corestrict (bialgEquivOfIso E₁ ι₁ E₂ ι₂).toBialgHom.toCoalgHom ≅
       E₂.functor :=
   letI := E₁.inverseMonoidal
-  Functor.isoWhiskerLeft E₁.functor
-      (FGComoduleCat.corestrictCongr (congrArg BialgHom.toCoalgHom
-          (bialgHomOfFunctor_inverseCompFiberIso E₁ ι₁ E₂ ι₂).symm) ≪≫
-        (Tannaka.fiberIsoCorestrict (E₁.inverse ⋙ E₂.functor)
-          (inverseCompFiberIso E₁ ι₁ E₂ ι₂)).symm) ≪≫
-    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight E₁.unitIso.symm E₂.functor ≪≫
-      Functor.leftUnitor _
+  Iso.inverseCompIso (G := E₁.symm)
+    (FGComoduleCat.corestrictCongr (congrArg BialgHom.toCoalgHom
+        (bialgHomOfFunctor_inverseCompFiberIso E₁ ι₁ E₂ ι₂).symm) ≪≫
+      (Tannaka.fiberIsoCorestrict (E₁.inverse ⋙ E₂.functor)
+        (inverseCompFiberIso E₁ ι₁ E₂ ι₂)).symm)
 
 /-- The components of the inverse of `corestrictIsoOfIso` are the fibre comparisons
 `ι₁⁻¹ ∘ ι₂`. -/
@@ -504,35 +498,35 @@ theorem corestrictIsoOfIso_inv_app_toLinearMap (X : C) :
     ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).inv.app X).hom.toLinearMap =
       (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom := by
   let := E₁.inverseMonoidal
-  simp only [corestrictIsoOfIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
-    Functor.isoWhiskerLeft_inv, Functor.isoWhiskerRight_inv, Functor.whiskerLeft_app,
-    Functor.whiskerRight_app, Functor.leftUnitor_inv_app, Functor.associator_hom_app,
-    FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id, LinearMap.id_comp,
-    FGComoduleCat.corestrictCongr_inv_app_toLinearMap,
+  simp only [corestrictIsoOfIso, Iso.inverseCompIso_inv_app, Iso.trans_inv, Iso.symm_inv,
+    NatTrans.comp_app, Equivalence.symm_inverse, Equivalence.symm_counitIso,
+    FGComoduleCat.toLinearMap_comp, FGComoduleCat.corestrictCongr_inv_app_toLinearMap,
     Tannaka.fiberIsoCorestrict_hom_app_toLinearMap]
   exact fiberLinearEquiv_comp_map_unit_app E₁ ι₁ E₂ ι₂ X
+
+/-- On underlying modules, `corestrictIsoOfIso` is the comparison `ι₂⁻¹ ∘ ι₁` of fibre functors. -/
+private theorem isoWhiskerRight_corestrictIsoOfIso :
+    Functor.isoWhiskerRight (corestrictIsoOfIso E₁ ι₁ E₂ ι₂)
+        (forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K)) =
+      ι₁ ≪≫ ι₂.symm := by
+  refine Iso.ext_inv (NatTrans.ext (funext fun X ↦ SemimoduleCat.hom_ext ?_))
+  rw [Functor.isoWhiskerRight_inv, Functor.whiskerRight_app,
+    FGComoduleCat.forget₂_semimoduleCat_map, ComoduleCat.forget₂_map]
+  -- Corestriction keeps the carrier, so the component is a linear map to `E₁ X` by definition.
+  exact corestrictIsoOfIso_inv_app_toLinearMap E₁ ι₁ E₂ ι₂ X
 
 /-- The components of `corestrictIsoOfIso` are the fibre comparisons `ι₂⁻¹ ∘ ι₁`. -/
 @[simp]
 theorem corestrictIsoOfIso_hom_app_toLinearMap (X : C) :
     ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom.app X).hom.toLinearMap =
       (ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom := by
-  -- Corestriction keeps the carrier, so the component is a linear map from `E₁ X`.
-  let a : E₁.functor.obj X →ₗ[K] E₂.functor.obj X :=
-    ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom.app X).hom.toLinearMap
-  let b : E₁.functor.obj X →ₗ[K] E₂.functor.obj X := (ι₂.inv.app X).hom ∘ₗ (ι₁.hom.app X).hom
-  let c : E₂.functor.obj X →ₗ[K] E₁.functor.obj X := (ι₁.inv.app X).hom ∘ₗ (ι₂.hom.app X).hom
-  have hac : a ∘ₗ c = LinearMap.id := by
-    have h := congrArg (fun k ↦ k.hom.toLinearMap)
-      ((corestrictIsoOfIso E₁ ι₁ E₂ ι₂).inv_hom_id_app X)
-    rwa [FGComoduleCat.toLinearMap_comp, corestrictIsoOfIso_inv_app_toLinearMap,
-      FGComoduleCat.toLinearMap_id] at h
-  have hcb : c ∘ₗ b = LinearMap.id := by
-    simp only [b, c, ← SemimoduleCat.hom_comp, Category.assoc, Iso.inv_hom_id_app_assoc,
-      Iso.hom_inv_id_app, SemimoduleCat.hom_id]
-  have hab : a = b := by
-    rw [← LinearMap.comp_id a, ← hcb, ← LinearMap.comp_assoc, hac, LinearMap.id_comp]
-  exact hab
+  have h := congrArg (fun α ↦ (α.hom.app X).hom) (isoWhiskerRight_corestrictIsoOfIso E₁ ι₁ E₂ ι₂)
+  simp only [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    FGComoduleCat.forget₂_semimoduleCat_map, ComoduleCat.forget₂_map, SemimoduleCat.hom_ofHom,
+    Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app] at h
+  -- Corestriction keeps the carrier, so by definition `h` is an equality of linear maps from
+  -- `E₁ X`.
+  exact h
 
 /-- **Compatibility with the equivalences.** The fibre comparisons `ι₂⁻¹ ∘ ι₁ : E₁ X → E₂ X` are
 comodule maps once the coaction of `E₁ X` is pushed forward along `bialgEquivOfIso`. -/
@@ -583,14 +577,9 @@ theorem bialgEquivOfIso_matrixCoefficient (X : C) (φ : Module.Dual K (E₁.func
 instance corestrictIsoOfIso_isMonoidal :
     NatTrans.IsMonoidal (corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom := by
   let G := forget₂ (FGComoduleCat.{u, u, u} K H₂) (SemimoduleCat.{u} K)
-  have h : Functor.whiskerRight (corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom G =
-      ι₁.hom ≫ ι₂.inv :=
-    NatTrans.ext <| funext fun X ↦ SemimoduleCat.hom_ext <|
-      (FGComoduleCat.hom_forget₂_semimoduleCat_map _).trans
-        (corestrictIsoOfIso_hom_app_toLinearMap E₁ ι₁ E₂ ι₂ X)
   have : NatTrans.IsMonoidal
       (Functor.whiskerRight (corestrictIsoOfIso E₁ ι₁ E₂ ι₂).hom G) := by
-    rw [h]
+    rw [← Functor.isoWhiskerRight_hom, isoWhiskerRight_corestrictIsoOfIso]
     exact inferInstanceAs (NatTrans.IsMonoidal (ι₁.hom ≫ ι₂.inv))
   exact NatTrans.IsMonoidal.of_whiskerRight _ G
 
