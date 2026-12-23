@@ -69,8 +69,8 @@ private def derivFunctional (x : Sₘ) (v : TangentSpace (𝓡 m) x) :
   map_add' w w' := by
     rw [map_add, FunLike.coe_add, mvfderiv_add
       ((contMDiff_toContinuousMap m d w (k := 1)).mdifferentiableAt one_ne_zero)
-      ((contMDiff_toContinuousMap m d w' (k := 1)).mdifferentiableAt one_ne_zero)]
-    rfl
+      ((contMDiff_toContinuousMap m d w' (k := 1)).mdifferentiableAt one_ne_zero),
+      FunLike.coe_add, Pi.add_apply]
   map_smul' c w := by
     rw [map_smul, FunLike.coe_smul, mvfderiv_const_smul_field]
     simp only [FunLike.coe_smul, Pi.smul_apply, RingHom.id_apply]
@@ -131,9 +131,8 @@ theorem sum_inner_mgradient {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι �
   have h' : ∑ i, (⟪mgradient (𝓡 m) (toContinuousMap m d (b i)) x,
       mgradient (𝓡 m) (toContinuousMap m d (b i)) x⟫_ℝ -
       (d : ℝ) * (d + m - 1) * toContinuousMap m d (b i) x ^ 2) = 0 := by
-    rw [← mul_right_inj' (two_ne_zero (α := ℝ)), mul_zero, h, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    ring
+    rw [← mul_right_inj' (two_ne_zero (α := ℝ)), mul_zero, Finset.mul_sum]
+    exact (Finset.sum_congr rfl fun i _ ↦ by ring).trans h.symm
   rw [Finset.sum_sub_distrib, sub_eq_zero] at h'
   rw [h']
 
@@ -209,7 +208,7 @@ theorem sum_mvfderiv_mul_mvfderiv (x : Sₘ) (v w : TangentSpace (𝓡 m) x) :
     simp only [form, map_sum, LinearMap.BilinMap.metricTrace_innerₗ_smulRight, innerₗ_apply_apply]
   have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast (by omega : m ≠ 0)
   have hc' : c = (d : ℝ) * (d + m - 1) * Fintype.card ι / (m * (volₘ).real univ) := by
-    rw [mul_comm (m : ℝ), ← div_div, ← htrace, mul_div_cancel_right₀ _ hm0]
+    rw [div_mul_eq_div_div_swap, ← htrace, mul_div_cancel_right₀ _ hm0]
   rw [← form_apply, hc, hc']
   simp only [LinearMap.smul_apply, innerₗ_apply_apply, smul_eq_mul]
 

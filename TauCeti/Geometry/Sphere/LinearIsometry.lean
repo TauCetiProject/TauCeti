@@ -215,6 +215,7 @@ theorem coe_smul_unitSphere (e : E ≃ₗᵢ[R] E) (x : sphere (0 : E) 1) :
   coe_unitSphereEquiv_apply e x
 
 /-- The restriction of an isometry to the unit sphere agrees with its action. -/
+@[simp]
 theorem unitSphereEquiv_apply_eq_smul (e : E ≃ₗᵢ[R] E) (x : sphere (0 : E) 1) :
     unitSphereEquiv e x = e • x :=
   Subtype.ext ((coe_unitSphereEquiv_apply e x).trans (coe_smul_unitSphere e x).symm)
