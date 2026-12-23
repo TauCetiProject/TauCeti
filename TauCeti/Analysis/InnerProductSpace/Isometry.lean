@@ -37,6 +37,8 @@ values of `g`, which equal the corresponding inner products in the source, where
 * `TauCeti.real_inner_map_map_of_dist_map_eq` — such a map preserves the real inner product.
 * `TauCeti.map_smul_add_smul_of_inner_map_map` — a map preserving the real inner product into a
   normed space is linear, again with no linearity or continuity assumed.
+* `LinearIsometry.re_inner_map_map` and `LinearIsometryEquiv.re_inner_map_map` — a semilinear
+  isometry preserves the real part of the inner product.
 * `LinearIsometry.inner_map_map_eq_conj` — a conjugate-linear isometry conjugates inner products.
 * `LinearIsometry.inner_map_comm_of_involutive` and
   `LinearIsometry.real_inner_map_comm_of_involutive` — an involution of this kind gives a
@@ -122,6 +124,14 @@ open scoped ComplexConjugate InnerProductSpace
 variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [SeminormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
 
+/-- A semilinear isometry, possibly between inner product spaces over different scalar fields,
+preserves the real part of the inner product. -/
+theorem re_inner_map_map {𝕜₂ F : Type*} [RCLike 𝕜₂] [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜₂ F] {σ : 𝕜 →+* 𝕜₂} (f : E →ₛₗᵢ[σ] F) (x y : E) :
+    RCLike.re ⟪f x, f y⟫_𝕜₂ = RCLike.re ⟪x, y⟫_𝕜 := by
+  simp only [re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four, ← map_add, ← map_sub,
+    norm_map]
+
 /-- A conjugate-linear isometry conjugates the inner product: `⟪f x, f y⟫ = conj ⟪x, y⟫`. -/
 @[simp]
 theorem inner_map_map_eq_conj (f : E →ₗᵢ⋆[𝕜] E') (x y : E) :
@@ -155,3 +165,17 @@ theorem real_inner_map_comm_of_involutive {R F : Type*} [Semiring R] {σ : R →
   rwa [hJ, real_inner_comm y (J x)] at h
 
 end LinearIsometry
+
+namespace LinearIsometryEquiv
+
+open scoped InnerProductSpace
+
+/-- A semilinear isometric equivalence, possibly between inner product spaces over different scalar
+fields, preserves the real part of the inner product. -/
+theorem re_inner_map_map {𝕜 𝕜₂ E F : Type*} [RCLike 𝕜] [RCLike 𝕜₂] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜₂ F] {σ : 𝕜 →+* 𝕜₂}
+    {σ' : 𝕜₂ →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (f : E ≃ₛₗᵢ[σ] F) (x y : E) :
+    RCLike.re ⟪f x, f y⟫_𝕜₂ = RCLike.re ⟪x, y⟫_𝕜 :=
+  f.toLinearIsometry.re_inner_map_map x y
+
+end LinearIsometryEquiv
