@@ -32,8 +32,8 @@ the quasicoherent components `Aₙ` (`Scheme.Modules.isIso_pushforwardBaseChange
 one is an isomorphism (`GradedQuasicoherentAlgebra.pushforwardBaseChangeIso`). Thus flat base
 change holds for direct images of graded quasicoherent algebras, compatibly with their units and
 multiplications, and not only for their homogeneous components as modules. Applied to the section
-algebra `⨁ₙ f_* Symⁿ L` of an invertible sheaf, this is the comparison through which the section
-algebra of a polarised scheme descends (SGA 1, Exposé VIII, §7).
+algebra `⨁ₙ f_* Symⁿ L` of an invertible sheaf, this compares the section algebras of a polarised
+scheme and of its base change (SGA 1, Exposé VIII, §7).
 
 ## Main declarations
 
