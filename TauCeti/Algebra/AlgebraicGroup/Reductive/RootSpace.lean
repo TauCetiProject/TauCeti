@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
 /-!
@@ -164,7 +165,7 @@ theorem mem_adjointWeightSpace_one_iff
     obtain ⟨e, he⟩ := T.exists_regular
     refine he x ?_
     have ht := (T.mem_toral_iff _).mpr ⟨e, rfl⟩
-    exact congrArg Subtype.val (trivial_lie_zero T.toral T.toral ⟨_, ht⟩ ⟨x, hx⟩)
+    exact LieSubalgebra.lie_eq_zero_of_mem ht hx
 
 /-- **Root spaces of a reductive group are one-dimensional.** -/
 theorem finrank_adjointWeightSpace_eq_one

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Reductive.Basic
 public import Mathlib.Algebra.Lie.Weights.RootSystem
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Killing.JordanDecomposition.Representation
 
@@ -64,8 +65,8 @@ theorem _root_.LieHom.exists_isCartanSubalgebra_eq_comap {V : Type*} [AddCommGro
   refine ⟨H, hH, ?_⟩
   have hle : H.comap (derivedSeriesProj K L) ≤ S := by
     intro x hx
-    refine hS x (congrArg Subtype.val (trivial_lie_zero (H.comap (derivedSeriesProj K L))
-      (H.comap (derivedSeriesProj K L)) ⟨t, htH⟩ ⟨x, hx⟩)) ?_
+    refine hS x
+      (LieSubalgebra.lie_eq_zero_of_mem (H := H.comap (derivedSeriesProj K L)) htH hx) ?_
     rw [← centerDerivedEquiv_fst_add_derivedSeriesProj K L x, map_add]
     have hs : (ρ (derivedSeriesProj K L x)).IsSemisimple :=
       ((ρ.comp (derivedSeries K L 1).incl).isSemisimple_apply_iff_isSemisimple_ad
@@ -79,8 +80,7 @@ theorem _root_.LieHom.exists_isCartanSubalgebra_eq_comap {V : Type*} [AddCommGro
   rw [← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := H.comap (derivedSeriesProj K L)),
     LieSubalgebra.mem_normalizer_iff]
   intro x hx
-  have h : ⁅(⟨y, hy⟩ : S), (⟨x, hle hx⟩ : S)⁆ = 0 := trivial_lie_zero _ _ _ _
-  rw [show ⁅y, x⁆ = 0 from congrArg Subtype.val h]
+  rw [LieSubalgebra.lie_eq_zero_of_mem hy (hle hx)]
   exact zero_mem _
 
 /-- **A nonzero joint weight space of `z(L) ⊕ H` has dimension at most one**, for `H` a Cartan

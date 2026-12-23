@@ -22,6 +22,7 @@ import Mathlib.Algebra.Lie.Normalizer
 import Mathlib.Algebra.Lie.Weights.Killing
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.SemiDirect.Basic
@@ -645,7 +646,7 @@ instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSerie
     -- A bracket lies in `[L, L]`, where the projection is the identity, so a bracket in
     -- `z(L) ⊕ H` is the bracket of the projections, which vanishes since `H` is abelian.
     have hH : ⁅derivedSeriesProj K L x, derivedSeriesProj K L y⁆ = 0 :=
-      congrArg Subtype.val (trivial_lie_zero H H ⟨_, x.property⟩ ⟨_, y.property⟩)
+      LieSubalgebra.lie_eq_zero_of_mem (H := H) x.property y.property
     have hxy := derivedSeriesProj_derivedSeries K L ⟨_, lie_mem_derivedSeries_one (x : L) y⟩
     rw [LieHom.map_lie, hH] at hxy
     ext
