@@ -27,6 +27,7 @@ alternating face map differentials. It also provides finite Euler sums for expli
 Finally, it relates the alternating sums `xₙ - xₙ₋₁ + ⋯ ± x₀`, which appear in the strong Morse
 inequalities, to the Euler sums `x₀ - x₁ + ⋯ ± xₙ` and to each other, and computes an alternating
 sum of a finitely supported sequence shifted up by `r` as `(-1)ʳ` times its alternating `finsum`.
+The four signs `(-1)^((x + a) (y + b))` with `a, b ∈ {0, 1}` sum to `2`.
 -/
 
 public section
@@ -181,6 +182,15 @@ theorem sum_Iic_neg_one_pow_sub {R : Type*} [Ring R] (n : ℕ) :
       rw [ite_eq_right hodd, show (2 * k + 1 + 1) / 2 + 1 = (2 * k + 1) / 2 + 1 + 1 by omega]
       push_cast
       abel
+
+/-- As `(a, b)` runs over `{0, 1}²`, the parities of `(x + a, y + b)` run over all four pairs, and
+`(-1)^((x + a) (y + b))` is `-1` for the odd-odd pair only, so these four signs sum to `2`. -/
+theorem sum_neg_one_pow_add_mul_add {R : Type*} [Ring R] (x y : ℕ) :
+    ∑ a : Fin 2, ∑ b : Fin 2, (-1 : R) ^ ((x + (a : ℕ)) * (y + (b : ℕ))) = 2 := by
+  simp only [Fin.sum_univ_two, Fin.val_zero, Fin.val_one, add_zero]
+  rcases Nat.even_or_odd x with hx | hx <;> rcases Nat.even_or_odd y with hy | hy <;>
+    simp [pow_mul, hx.neg_one_pow, hy.neg_one_pow, hx.add_one.neg_one_pow,
+      hy.add_one.neg_one_pow, one_add_one_eq_two]
 
 /-! ### Alternating sums ending in degree `n` -/
 

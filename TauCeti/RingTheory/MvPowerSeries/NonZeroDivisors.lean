@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.RingTheory.MvPowerSeries.Inverse
+import Mathlib.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Non-zero-divisors of multivariate power series
@@ -24,6 +26,8 @@ series, such as Tate algebras, then inherit `IsDomain` from Mathlib's subring in
   non-zero-divisor of `MvPowerSeries σ R` over an arbitrary ring.
 * `MvPowerSeries.isDomain_of_isDomain`: a semiring whose power series ring is a domain is
   a domain.
+* `MvPowerSeries.prime_X`: over a domain, the variables are prime, the multivariate analogue of
+  Mathlib's `PowerSeries.prime_X`.
 
 ## Implementation notes
 
@@ -82,5 +86,20 @@ theorem X_sub_X_mem_nonZeroDivisors [Ring R] {i j : σ} (hij : i ≠ j) :
     (f.commute_X i).sub_right (f.commute_X j)
   rw [mem_nonZeroDivisors_iff]
   exact ⟨fun f hf ↦ main f ((hcomm f).eq.trans hf), main⟩
+
+/-- **Variables are prime.** Over a domain `R`, each variable `X i` is a prime element of
+`MvPowerSeries σ R`: setting `X i` to zero is a ring endomorphism whose kernel is `(X i)`. -/
+theorem prime_X [CommRing R] [IsDomain R] (i : σ) : Prime (X i : MvPowerSeries σ R) := by
+  classical
+  -- `e` sets the variable `i` to zero, and `X i ∣ f` exactly when `e f = 0`.
+  set e := rescale (({i}ᶜ : Set σ).indicator (1 : σ → R))
+  have hdvd (f : MvPowerSeries σ R) : X i ∣ f ↔ e f = 0 := by
+    rw [X_dvd_iff, MvPowerSeries.ext_iff]
+    simp [e, or_iff_not_imp_left]
+  refine ⟨nonZeroDivisors.ne_zero X_mem_nonZeroDivisors,
+    fun h ↦ by simpa using (isUnit_iff_constantCoeff.1 h).ne_zero, fun f g h ↦ ?_⟩
+  rw [hdvd, map_mul] at h
+  rw [hdvd, hdvd]
+  exact mul_eq_zero.1 h
 
 end MvPowerSeries
