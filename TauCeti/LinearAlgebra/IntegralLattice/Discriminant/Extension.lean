@@ -45,7 +45,8 @@ def adjointMap : W →ₗ[ℚ] V :=
   M.form.leftAdjoint f L.form_nondegenerate
 
 variable (L M f) in
-/-- The lattice supplies the finite dimension needed for the bilinear-form adjoint. -/
+/-- The lattice adjoint `adjointMap` agrees with the left adjoint of `f` for the
+underlying bilinear forms. -/
 theorem adjointMap_eq_leftAdjoint :
     letI := L.finiteDimensional
     L.adjointMap M f = M.form.leftAdjoint f L.form_nondegenerate := by
@@ -269,8 +270,9 @@ theorem extendDiscriminantKernel_mem_discriminantKernel (g : discriminantKernel 
   exact hi ⟨_, mem_discriminantKernel_iff.mp g.property _ (adjointMap_mem_dualCarrier hi hy), rfl⟩
 
 omit [L.IsNondegenerate] in
-/-- For a primitive sublattice of a unimodular lattice it suffices to fix the integral
-orthogonal complement pointwise. -/
+/-- Let `S` be a primitive sublattice of a unimodular lattice `L` with nondegenerate
+restricted form. An isometry of `S` has a unique extension to `L` fixing the integral
+orthogonal complement pointwise if and only if it belongs to the discriminant kernel of `S`. -/
 theorem IsPrimitiveEmbedding.existsUnique_extension_restrictMap_iff {S : Submodule ℤ L}
     [(L.restrict S).IsNondegenerate]
     (hs : IsPrimitiveEmbedding (L.restrict S) L (L.restrictMap S)) (hL : L.IsUnimodular)
