@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Frechet
 public import TauCeti.Analysis.Normed.Module.Multilinear.SecondCountable
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.Analysis.Calculus.ContDiff.OperatorFamily
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homothety
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 
@@ -318,6 +319,27 @@ theorem norm_le_iff (f : NormedContDiffMapSupportedIn E F ℓ K) {C : ℝ} (hC :
   ⟨fun h _ hj x _ ↦ (norm_iteratedFDeriv_le_norm f hj x).trans h, fun h ↦
     Seminorm.finset_sup_apply_le hC fun j hj ↦
       (ContDiffMapSupportedIn.seminorm_le_iff ℝ hC j _).2 fun _ ↦ h j (Finset.mem_Iic.1 hj)⟩
+
+/-- **Evaluation is jointly `C^ℓ`.** The map `(f, x) ↦ f x` is `C^ℓ` on the product of the Banach
+space of `C^ℓ` maps supported in `K` with `E`, although `x ↦ (f ↦ f x)` is in general only
+`C^(ℓ - 1)` as a map into the dual space. -/
+theorem contDiff_eval :
+    ContDiff ℝ ℓ (fun p : NormedContDiffMapSupportedIn E F ℓ K × E ↦ p.1 p.2) := by
+  -- Evaluation at `x` is a continuous linear functional of norm at most `1`, and the derivatives of
+  -- `x ↦ f x` of order at most `ℓ` are bounded by `‖f‖`.
+  let Φ : E → NormedContDiffMapSupportedIn E F ℓ K →L[ℝ] F := fun x ↦
+    LinearMap.mkContinuous
+      { toFun := fun f ↦ f x
+        map_add' := fun f g ↦ by rw [coe_add, Pi.add_apply]
+        map_smul' := fun c f ↦ by rw [coe_smul, Pi.smul_apply, RingHom.id_apply] } 1 fun f ↦ by
+      simpa using norm_iteratedFDeriv_le_norm f (Nat.zero_le ℓ) x
+  have hΦ : ∀ f, (fun y ↦ Φ y f) = ⇑f := fun _ ↦ rfl
+  have h := contDiffOn_apply_of_forall_norm_iteratedFDeriv_le (Φ := Φ) isOpen_univ (k := ℓ)
+    (fun f ↦ by rw [hΦ]; exact (f.contDiff.of_le (by simp)).contDiffOn)
+    fun m hm _ _ ↦ ⟨1, Eventually.of_forall fun z f ↦ by
+      rw [hΦ, one_mul]
+      exact norm_iteratedFDeriv_le_norm f hm z⟩
+  rwa [univ_prod_univ, contDiffOn_univ] at h
 
 section Jet
 

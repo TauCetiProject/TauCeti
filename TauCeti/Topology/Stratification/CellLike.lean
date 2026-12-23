@@ -10,7 +10,7 @@ public import Mathlib.Topology.Order.UpperLowerSetTopology
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Data.Set.Restrict
 import TauCeti.Geometry.Manifold.Boundary.Charts
-import TauCeti.Geometry.Manifold.Boundary.Corner
+import TauCeti.Geometry.Manifold.Boundary.Corner.Basic
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Order.Interval.Set.Prod
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -148,8 +148,8 @@ theorem isStratification_iff_continuous [Finite S] {σ : X → S} :
     IsStratification σ ↔ Continuous (WithUpperSet.toUpperSet ∘ σ) := by
   refine ⟨fun hσ ↦ continuous_iff_isClosed.2 fun L hL ↦ ?_, fun h s ↦ ?_⟩
   · exact hσ.isClosed_preimage
-      ((Topology.IsUpperSet.isClosed_iff_isLower (α := WithUpperSet S)).1 hL)
-  · exact ((Topology.IsUpperSet.isClosed_iff_isLower (α := WithUpperSet S)).2
+      ((Topology.IsUpperSet.isClosed_iff_isLower (X := WithUpperSet S)).1 hL)
+  · exact ((Topology.IsUpperSet.isClosed_iff_isLower (X := WithUpperSet S)).2
       (IsLowerSet.Iic (WithUpperSet.toUpperSet s))).preimage h
 
 end Stratification

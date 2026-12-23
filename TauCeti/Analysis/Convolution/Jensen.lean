@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Jensen's inequality for convolution with a probability kernel
@@ -61,7 +62,7 @@ private lemma ofReal_posExt_norm (v : F) :
   rw [posExt, max_eq_left (norm_nonneg v), ENNReal.ofReal_max, ENNReal.ofReal_zero, max_zero]
 
 private lemma monotone_posExt (hΦm : MonotoneOn Φ (Ici 0)) : Monotone (posExt Φ) :=
-  fun _ _ h => max_le_max (hΦm (le_max_right _ _) (le_max_right _ _) (max_le_max h le_rfl)) le_rfl
+  hΦm.comp_sup_right.max monotone_const
 
 private lemma convexOn_posExt (hΦ : ConvexOn ℝ (Ici 0) Φ) (hΦm : MonotoneOn Φ (Ici 0)) :
     ConvexOn ℝ univ (posExt Φ) := by

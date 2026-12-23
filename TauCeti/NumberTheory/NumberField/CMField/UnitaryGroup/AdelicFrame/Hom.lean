@@ -39,6 +39,8 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.FramedHermitianSpace.hom S T`: the space `Hom(S, T)`.
 * `TauCeti.FramedHermitianSpace.homScaling`: the point `t = (x_T*)⁻¹ ⊗ 1` of `GL_{n′ × p}(𝔸)`, by
   archimedean and finite components, acting on adelic `n′ × p` matrices.
+* `TauCeti.FramedHermitianSpace.homTargetScaling`: the point `t = 1 ⊗ (x_T*)ᵀ` of
+  `GL_{p × n′}(𝔸)`, the scaling of the splittings of maps out of `T`.
 * `TauCeti.adelicUnitaryGroup.onHom`: the homomorphism `G(s) × G(s′) →* G(pairSigns s′ s)`,
   `(g, h) ↦ h ⊗ (g⁻¹)ᵀ`, that is `x ↦ h x g⁻¹`.
 
@@ -54,7 +56,21 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   frame, `P ⊗ Qᵀ` acts on adelic `n′ × n` matrices as `X ↦ x_T⁻¹ P X Q x_S`.
 * `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
   `Hom(S · g, T · h)`.
+* `TauCeti.FramedHermitianSpace.rationalCoords_hom_onHom_fst`,
+  `TauCeti.FramedHermitianSpace.rationalCoords_hom_onHom_snd`: the rational coordinates of
+  `x ↦ h x g⁻¹` are `B ⊗ (A⁻¹)ᵀ`, for the rational coordinates `A` of `g` and `B` of `h`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite`: the finite part of
+  `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`.
+* `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite`,
+  `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one`: for finite points
+  `(1, k)`, `(1, k′)`, the action `x ↦ k′ x k⁻¹` is a finite point.
+* `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite`: for finite points `(1, k)`, `(1, k′)`,
+  the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`, and
+  `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom` states it as a
+  Kronecker product in the general linear group.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
+  `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
   `TauCeti.FramedHermitianSpace.onHom_mem_rationalPoints_hom`: for rational points `g ∈ Γ_S`
   and `h ∈ Γ_T`, the action `x ↦ h x g⁻¹` is a rational point of `Hom(S, T)`.
@@ -83,7 +99,9 @@ descends from https://github.com/lsernau/grh-lean).
 `TauCeti.FramedHermitianSpace.smul_onHom_hom` is the frame form of `New.coordMatrix_rankOneMaps` in
 `src/Lib/Weil/DualPair/KernelDecay.lean` of the same repository and commit.
 `TauCeti.FramedHermitianSpace.homScaling` is the scaling of `New.Exchange.adaptedHomBasis` in
-`src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of the same repository and commit.
+`src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of the same repository and commit;
+`TauCeti.FramedHermitianSpace.homTargetScaling`, its counterpart for the splittings of maps out of
+`T`, is added here.
 -/
 
 public section
@@ -284,6 +302,56 @@ theorem coe_homScaling_snd :
   rw [homScaling_def, GeneralLinearGroup.coe_kroneckerHom, coe_units_inv, Units.coe_star,
     Units.val_one]
 
+variable (p) in
+/-- The **target scaling of the space of maps** `t = 1 ⊗ (x_T*)ᵀ` in `GL_{p × n′}(𝔸)`, by
+archimedean and finite components. -/
+def homTargetScaling : GL (p × n') (InfiniteAdeleRing E) × GL (p × n') 𝔸ᶠ[E] :=
+  (GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.1)⁻¹),
+    GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.2)⁻¹))
+
+/-- The target scaling `t = 1 ⊗ (x_T*)ᵀ` is the pair of Kronecker products of `1` with the
+inverse transpose of `(x_T*)⁻¹`. -/
+theorem homTargetScaling_def : T.homTargetScaling p =
+    (GeneralLinearGroup.kroneckerHom (1, GeneralLinearGroup.inverseTranspose (star T.frame.1)⁻¹),
+      GeneralLinearGroup.kroneckerHom
+        (1, GeneralLinearGroup.inverseTranspose (star T.frame.2)⁻¹)) :=
+  (rfl)
+
+/-- The archimedean component of the target scaling is `1 ⊗ (x_{T,∞}*)ᵀ`. -/
+@[simp]
+theorem coe_homTargetScaling_fst :
+    (((T.homTargetScaling p).1 : GL (p × n') (InfiniteAdeleRing E)) :
+        Matrix (p × n') (p × n') (InfiniteAdeleRing E)) =
+      (1 : Matrix p p _) ⊗ₖ (star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)))ᵀ := by
+  rw [homTargetScaling_def, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, inv_inv, Units.coe_star, Units.val_one]
+
+/-- The finite component of the target scaling is `1 ⊗ (x_{T,f}*)ᵀ`. -/
+@[simp]
+theorem coe_homTargetScaling_snd :
+    (((T.homTargetScaling p).2 : GL (p × n') 𝔸ᶠ[E]) : Matrix (p × n') (p × n') 𝔸ᶠ[E]) =
+      (1 : Matrix p p _) ⊗ₖ (star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]))ᵀ := by
+  rw [homTargetScaling_def, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, inv_inv, Units.coe_star, Units.val_one]
+
+/-- The archimedean component of the inverse of the target scaling is
+`1 ⊗ ((x_{T,∞}*)⁻¹)ᵀ`. -/
+theorem coe_inv_homTargetScaling_fst :
+    (((T.homTargetScaling p).1⁻¹ : GL (p × n') (InfiniteAdeleRing E)) :
+        Matrix (p × n') (p × n') (InfiniteAdeleRing E)) =
+      (1 : Matrix p p _) ⊗ₖ (star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)))⁻¹ᵀ := by
+  rw [homTargetScaling_def, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
+    GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv,
+    coe_units_inv, Units.coe_star, Units.val_one]
+
+/-- The finite component of the inverse of the target scaling is `1 ⊗ ((x_{T,f}*)⁻¹)ᵀ`. -/
+theorem coe_inv_homTargetScaling_snd :
+    (((T.homTargetScaling p).2⁻¹ : GL (p × n') 𝔸ᶠ[E]) : Matrix (p × n') (p × n') 𝔸ᶠ[E]) =
+      (1 : Matrix p p _) ⊗ₖ (star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]))⁻¹ᵀ := by
+  rw [homTargetScaling_def, ← map_inv, Prod.inv_mk, inv_one, ← map_inv,
+    GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv,
+    coe_units_inv, Units.coe_star, Units.val_one]
+
 end HomScaling
 
 end FramedHermitianSpace
@@ -363,6 +431,14 @@ theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
     infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
   Subtype.ext <| Units.ext <| by simp
 
+/-- The finite part of `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`. -/
+theorem finitePart_onHom_eq_finitePart_onHom_ofFinite
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) =
+      finitePart E (pairSigns s' s) (onHom E s s'
+        (ofFinite E s (finitePart E s g), ofFinite E s' (finitePart E s' h))) :=
+  Subtype.ext <| Units.ext <| by simp
+
 /-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the finite point `(1, k₀)`,
 where `k₀` is its finite part. -/
 @[simp]
@@ -373,6 +449,49 @@ theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
       onHom E s s' (ofFinite E s k, ofFinite E s' k') := by
   conv_rhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' _)]
   rw [infinitePart_onHom_ofFinite, map_one, mul_one]
+
+/-- `x ↦ x g⁻¹` for a finite point `g = (1, k)` is the finite point `(1, k₀)`, where `k₀` is its
+finite part. -/
+@[simp]
+theorem ofFinite_finitePart_onHom_mk_ofFinite_one (k : finiteAdelicUnitaryGroup E n) :
+    ofFinite E (pairSigns s' s)
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, 1))) =
+      onHom E s s' (ofFinite E s k, 1) := by
+  rw [← map_one (ofFinite E s'), ofFinite_finitePart_onHom_ofFinite]
+
+/-- The finite part of `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the matrix
+`k′ ⊗ (k⁻¹)ᵀ`. -/
+theorem coe_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    ((finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) :
+        GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
+      ((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ
+        (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
+  rw [coe_finitePart, coe_onHom_snd, coe_ofFinite, coe_ofFinite, InvMemClass.coe_inv]
+
+/-- The finite part of `x ↦ h x g⁻¹` at the finite points `g = (1, k)`, `h = (1, k′)` is
+`k′ ⊗ (k⁻¹)ᵀ`. -/
+theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') :
+    (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) :
+        GL (n' × n) 𝔸ᶠ[E]) =
+      GeneralLinearGroup.kroneckerHom
+        ((k' : GL n' 𝔸ᶠ[E]), GeneralLinearGroup.inverseTranspose (k : GL n 𝔸ᶠ[E])) := by
+  ext : 1
+  rw [coe_finitePart_onHom_ofFinite, GeneralLinearGroup.coe_kroneckerHom,
+    GeneralLinearGroup.coe_inverseTranspose, Subgroup.coe_inv]
+
+/-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
+integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/
+theorem finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup
+    {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ integralAdelicUnitaryGroup E n)
+    {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ integralAdelicUnitaryGroup E n') :
+    finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) ∈
+      integralAdelicUnitaryGroup E (n' × n) := by
+  refine mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦ ?_
+  rw [coe_finitePart_onHom_ofFinite, kronecker_apply, transpose_apply]
+  exact mul_mem (mem_integralAdelicUnitaryGroup_iff.1 hk' _ _)
+    (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hk) _ _)
 
 /-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
 @[simp]
@@ -481,6 +600,28 @@ theorem smul_onHom_hom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
   simp only [hom, frame_smul, MulOpposite.unop_op, Prod.mk_mul_mk, Prod.fst_mul, Prod.snd_mul,
     ← map_mul]
 
+/-- At the infinite places, the rational coordinates of `x ↦ h x g⁻¹` on `Hom(S, T)` are
+`B ⊗ (A⁻¹)ᵀ`, where `A` and `B` are those of `g` and `h`. -/
+@[simp]
+theorem rationalCoords_hom_onHom_fst (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    ((S.hom T).rationalCoords (adelicUnitaryGroup.onHom E s s' p)).1 =
+      (T.rationalCoords p.2).1 ⊗ₖ ((S.rationalCoords p.1).1⁻¹)ᵀ := by
+  rw [← rationalCoords_inv_fst]
+  simp only [rationalCoords_fst, coe_frame_fst_hom, adelicUnitaryGroup.coe_onHom_fst,
+    inv_kronecker, ← mul_kronecker_mul, transpose_mul, ← transpose_nonsing_inv]
+  simp [Matrix.mul_assoc]
+
+/-- At the finite places, the rational coordinates of `x ↦ h x g⁻¹` on `Hom(S, T)` are
+`B ⊗ (A⁻¹)ᵀ`, where `A` and `B` are those of `g` and `h`. -/
+@[simp]
+theorem rationalCoords_hom_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    ((S.hom T).rationalCoords (adelicUnitaryGroup.onHom E s s' p)).2 =
+      (T.rationalCoords p.2).2 ⊗ₖ ((S.rationalCoords p.1).2⁻¹)ᵀ := by
+  rw [← rationalCoords_inv_snd]
+  simp only [rationalCoords_snd, coe_frame_snd_hom, adelicUnitaryGroup.coe_onHom_snd,
+    inv_kronecker, ← mul_kronecker_mul, transpose_mul, ← transpose_nonsing_inv]
+  simp [Matrix.mul_assoc]
+
 /-- **Rational points of the space of maps.** If `k ∈ U(J_T ⊗ (J_S⁻¹)ᵀ)` is the Kronecker product
 `γ′ ⊗ (γ⁻¹)ᵀ` of `γ ∈ U(J_S)` and `γ′ ∈ U(J_T)`, its rational embedding is the action
 `x ↦ h x g⁻¹` of the rational embeddings `g` of `γ` and `h` of `γ′`. -/
@@ -491,12 +632,12 @@ theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryG
     (S.hom T).rationalEmbedding k =
       adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
   -- `GeneralLinearGroup.map_eq_unitsMap` puts the entrywise maps in the `Units.map` form of
-  -- `GeneralLinearGroup.map_inverseTranspose` and `RingHom.map_kroneckerHom`.
+  -- `RingHom.map_inverseTranspose` and `RingHom.map_kroneckerHom`.
   -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
   refine Subtype.ext (Prod.ext ?_ ?_) <;>
   simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
     GeneralLinearGroup.map_eq_unitsMap, RingHom.map_kroneckerHom,
-    GeneralLinearGroup.map_inverseTranspose, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
+    RingHom.map_inverseTranspose, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
 /-- The action `x ↦ h x g⁻¹` of rational points `g ∈ Γ_S` and `h ∈ Γ_T` is a rational point of
 `Hom(S, T)`. -/

@@ -7,13 +7,16 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.RingTheory.WittVector.WittPolynomial
 public import TauCeti.RingTheory.WittVector.Big.TruncationSet
 
+import Mathlib.Algebra.Module.Torsion.Free
 import Mathlib.Algebra.Regular.SMul
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.NumberTheory.Basic
 import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.MvPolynomial.Expand
 
 /-!
 # Big Witt ghost polynomials and Dwork's ghost-image criterion
@@ -47,6 +50,10 @@ is a unit, every sequence is the ghost sequence of a unique coordinate sequence 
   `w_n(x) ≡ φ_p(w_{n/p}(x))` modulo `p ^ v_p(n)`.
 * `TauCeti.BigWitt.ghost_image`: Dwork's lemma, the congruence description of the image of the
   ghost map on a truncation set.
+* `TauCeti.BigWitt.exists_natCast_mul_ghostPolynomial_eq`: over every commutative ring,
+  `w_{pn}(x) - w_n(x) ^ p` is `p` times the `n`-th ghost component of a sequence independent of `n`.
+* `TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial`: on the powers of a prime `p`,
+  the ghost polynomials are the `p`-typical Witt polynomials.
 * `TauCeti.BigWitt.eqOn_ghostPolynomial_iff`: injectivity of the ghost map on a truncation set
   whose primes are non-zero-divisors.
 * `TauCeti.BigWitt.eqOn_of_ghostPolynomial_eq_of_prime_nsmul_injective`: the same injectivity over
@@ -352,6 +359,102 @@ theorem ghost_image (S : TruncationSet) (φ : ℕ → R →+* R)
     rw [hrem]
     exact dvd_add (dvd_sub (Ideal.mem_span_singleton.1 (hb p hp' n hn hpn))
       (Ideal.mem_span_singleton.1 hghost)) hdiv
+
+/-- If `φ` lifts the `p`-th power map modulo `p`, then for `p ∣ n` the sequence
+`n ↦ w_{mn}(x) - w_n(x) ^ m` satisfies the ghost congruence at `n` modulo `p ^ v_p(mn)`, which is
+stronger than the modulus `p ^ v_p(n)` of a ghost sequence when `p ∣ m`. -/
+theorem pow_multiplicity_dvd_ghostPolynomial_sub_pow_sub_map {p : ℕ} (hp : p.Prime) (φ : R →+* R)
+    (hφ : ∀ a : R, φ a - a ^ p ∈ Ideal.span {(p : R)}) (m : ℕ) {n : ℕ} (hpn : p ∣ n)
+    (x : ℕ → R) :
+    (p : R) ^ multiplicity p (m * n) ∣ ghostPolynomial (m * n) x - ghostPolynomial n x ^ m -
+      φ (ghostPolynomial (m * (n / p)) x - ghostPolynomial (n / p) x ^ m) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [hm]
+  have h₁ := Ideal.mem_span_singleton.1
+    (ghostPolynomial_sub_map_ghostPolynomial_div_mem hp φ hφ (m * n) x)
+  have h₂ := Ideal.mem_span_singleton.1
+    (ghostPolynomial_sub_map_ghostPolynomial_div_mem hp φ hφ n x)
+  rw [Nat.mul_div_assoc m hpn] at h₁
+  rw [map_sub, map_pow, sub_sub_sub_comm]
+  refine dvd_sub h₁ ?_
+  have hv : multiplicity p n ≠ 0 := (multiplicity_pos_of_dvd hpn
+    (Nat.finiteMultiplicity_iff.2 ⟨hp.ne_one, Nat.pos_of_ne_zero hn⟩)).ne'
+  -- each factor `p` of the exponent improves the congruence for `w_n` by one factor `p`
+  have key (j : ℕ) : (p : R) ^ (j + multiplicity p n) ∣
+      ghostPolynomial n x ^ p ^ j - φ (ghostPolynomial (n / p) x) ^ p ^ j := by
+    induction j with
+    | zero => simpa using h₂
+    | succ j ih =>
+      rw [pow_succ p j, pow_mul, pow_mul, add_right_comm, pow_succ',
+        ← Commute.geom_sum₂_mul (Commute.all _ _)]
+      exact mul_dvd_mul (dvd_geom_sum₂_self ((dvd_pow_self _ (by lia)).trans ih)) ih
+  have := Fact.mk hp
+  obtain ⟨c, hc⟩ := pow_multiplicity_dvd p m
+  rw [Nat.multiplicity_mul hm hn]
+  nth_rw 2 3 [hc]
+  rw [pow_mul, pow_mul]
+  exact (key _).trans (sub_dvd_pow_sub_pow _ _ c)
+
+open _root_.MvPolynomial in
+/-- The universal case of `exists_natCast_mul_ghostPolynomial_eq`: Dwork's lemma for the quotient
+of `w_{pn}(X) - w_n(X) ^ p` by `p`. -/
+private theorem exists_natCast_mul_ghostPolynomial_X_eq {p : ℕ} (hp : p.Prime) :
+    ∃ y : ℕ → MvPolynomial ℕ ℤ, ∀ n, (p : MvPolynomial ℕ ℤ) * ghostPolynomial n y =
+      ghostPolynomial (p * n) X - ghostPolynomial n X ^ p := by
+  let φ (l : ℕ) : MvPolynomial ℕ ℤ →+* MvPolynomial ℕ ℤ := (expand l : _ →ₐ[ℤ] _).toRingHom
+  have hφ (l : ℕ) (hl : l.Prime) (a : MvPolynomial ℕ ℤ) : φ l a - a ^ l ∈
+      Ideal.span {(l : MvPolynomial ℕ ℤ)} :=
+    have := Fact.mk hl
+    Ideal.mem_span_singleton.2 (natCast_dvd_expand_sub_pow l a)
+  have hdvd (n : ℕ) : (p : MvPolynomial ℕ ℤ) ∣
+      ghostPolynomial (p * n) X - ghostPolynomial n X ^ p := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp [hp.ne_zero]
+    have := Fact.mk hp
+    have h := Ideal.mem_span_singleton.1
+      (ghostPolynomial_sub_map_ghostPolynomial_div_mem hp (φ p) (hφ p hp) (p * n) X)
+    rw [Nat.mul_div_cancel_left n hp.pos, Nat.multiplicity_mul hp.ne_zero hn,
+      Nat.Prime.multiplicity_self, pow_add, pow_one] at h
+    rw [← sub_add_sub_cancel _ (φ p (ghostPolynomial n X))]
+    exact dvd_add (dvd_of_mul_right_dvd h) (Ideal.mem_span_singleton.1 (hφ p hp _))
+  choose b hb using hdvd
+  obtain ⟨y, hy⟩ := (ghost_image ⊤ φ (fun l hl _ ↦ hφ l hl) b).2 fun l hl n hn hln ↦ by
+    have := Fact.mk hl
+    have h := pow_multiplicity_dvd_ghostPolynomial_sub_pow_sub_map hl (φ l) (hφ l hl) p hln X
+    rw [hb, hb, map_mul, map_natCast, ← mul_sub,
+      Nat.multiplicity_mul hp.ne_zero (TruncationSet.mem_top.1 hn).ne'] at h
+    rw [Ideal.mem_span_singleton]
+    rcases eq_or_ne l p with rfl | hlp
+    · rw [Nat.Prime.multiplicity_self, pow_add, pow_one] at h
+      exact (mul_dvd_mul_iff_left (Nat.cast_ne_zero.2 hl.ne_zero)).1 h
+    · have hcop : IsCoprime ((l : MvPolynomial ℕ ℤ) ^ multiplicity l n) (p : MvPolynomial ℕ ℤ) :=
+        IsCoprime.pow_left (Nat.Coprime.cast ((Nat.coprime_primes hl hp).2 hlp))
+      exact hcop.dvd_of_dvd_mul_left ((pow_dvd_pow _ (Nat.le_add_left _ _)).trans h)
+  refine ⟨y, fun n ↦ ?_⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [hp.ne_zero]
+  · rw [hy n (TruncationSet.mem_top.2 (Nat.pos_of_ne_zero hn)), ← hb]
+
+/-- For a prime `p`, the differences `w_{pn}(x) - w_n(x) ^ p` are `p` times the ghost components
+of a single coordinate sequence. This holds over every commutative ring, by specialization from
+the coordinate sequence of variables over `ℤ`. -/
+theorem exists_natCast_mul_ghostPolynomial_eq {p : ℕ} (hp : p.Prime) (x : ℕ → R) :
+    ∃ y : ℕ → R, ∀ n,
+      (p : R) * ghostPolynomial n y = ghostPolynomial (p * n) x - ghostPolynomial n x ^ p := by
+  obtain ⟨y, hy⟩ := exists_natCast_mul_ghostPolynomial_X_eq hp
+  refine ⟨MvPolynomial.aeval x ∘ y, fun n ↦ ?_⟩
+  simpa [Function.comp_def] using congrArg (MvPolynomial.aeval x) (hy n)
+
+/-- On the powers of a prime `p`, the big Witt ghost polynomials are the `p`-typical Witt
+polynomials: `w_{p ^ n}(x)` is `wittPolynomial p ℤ n` evaluated at the coordinates `x_{p ^ i}`. -/
+theorem ghostPolynomial_pow_eq_aeval_wittPolynomial {p : ℕ} [hp : Fact p.Prime] (x : ℕ → R)
+    (n : ℕ) :
+    ghostPolynomial (p ^ n) x = MvPolynomial.aeval (fun i ↦ x (p ^ i)) (wittPolynomial p ℤ n) := by
+  rw [aeval_wittPolynomial, ghostPolynomial_eq_sum, Nat.divisors_prime_pow hp.out, sum_map]
+  refine sum_congr rfl fun i hi ↦ ?_
+  simp [Nat.pow_div (Nat.lt_succ_iff.1 (mem_range.1 hi)) hp.out.pos]
 
 /-- Over a ring in which every element of the truncation set `S` is a unit, every sequence is the
 sequence of ghost components on `S` of some Witt coordinates. These are unique on `S` by

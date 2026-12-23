@@ -13,8 +13,8 @@ import Mathlib.Topology.MetricSpace.Isometry
 /-!
 # Basic extended-metric inequalities
 
-This file collects bounds in weak extended pseudometric spaces and a comparison of distance
-kernels in pseudometric spaces.
+This file collects bounds in weak extended pseudometric spaces, a comparison of distance kernels
+in pseudometric spaces, and a criterion for uniform convergence from extended-distance bounds.
 
 * The polygon inequality `edist_le_Ico_sum_edist` of Mathlib bounds the distance between two terms
   of a sequence by the sum of the steps between them when the first index is the smaller. Here the
@@ -30,6 +30,8 @@ kernels in pseudometric spaces.
 
 ## Main results
 
+* `TauCeti.tendstoUniformlyOn_of_edist_le`: a common extended-distance bound that tends to
+  zero gives uniform convergence on a set.
 * `TauCeti.edist_edist_edist_eq_edist_dist`: the real and extended distance kernels have the
   same pairwise discrepancy.
 
@@ -47,9 +49,21 @@ kernels in pseudometric spaces.
 
 public section
 
+open Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- An eventually common vanishing upper bound on extended distances gives uniform convergence. -/
+theorem tendstoUniformlyOn_of_edist_le {ι α Y : Type*} [PseudoEMetricSpace Y]
+    {l : Filter ι} {f : ι → α → Y} {g : α → Y} {s : Set α} {u : ι → ℝ≥0∞}
+    (hu : Tendsto u l (𝓝 0)) (h : ∀ᶠ i in l, ∀ x ∈ s, edist (f i x) (g x) ≤ u i) :
+    TendstoUniformlyOn f g l s := by
+  rw [EMetric.tendstoUniformlyOn_iff]
+  intro ε hε
+  filter_upwards [h, (tendsto_order.mp hu).2 ε hε] with i hi hiε x hx
+  rw [edist_comm]
+  exact (hi x hx).trans_lt hiε
 
 variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
 

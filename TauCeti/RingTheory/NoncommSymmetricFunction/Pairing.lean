@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Bialgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Ribbon
 public import TauCeti.RingTheory.NoncommSymmetricFunction.SymmetricFunction
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
+import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 
 /-!
@@ -22,16 +24,23 @@ the monomial quasisymmetric functions `M_α` are dual bases, `⟨H_α, M_β⟩ =
 Pairing with `H_α` reads off a coefficient. More generally, for an exponent vector `a` on the
 alphabet `Fin d`, pairing with the ordered product `H_(a_0) ⋯ H_(a_(d-1))` is taking the coefficient
 of `x^a` in the specialization of a quasisymmetric function to `d` variables
-(`TauCeti.NoncommSymmetricFunction.pairing_prod_ofFn_hsymm`). Two properties of the pairing are read
-off from this description.
+(`TauCeti.NoncommSymmetricFunction.pairing_prod_ofFn_hsymm`). Three properties of the pairing are
+read off from this description.
 
 * The multiplication of `QSym_R` is dual to the comultiplication of `NSym`:
   `⟨a, f g⟩ = ∑ ⟨a₍₁₎, f⟩ ⟨a₍₂₎, g⟩`. Both `Δ(H_(a_0) ⋯ H_(a_(d-1)))` and the coefficient of `x^a`
   in a product are sums over the splittings `a = b + c`.
+* The multiplication of `NSym` is dual to the comultiplication of `QSym_R`:
+  `⟨a b, f⟩ = ∑ ⟨a, f₍₁₎⟩ ⟨b, f₍₂₎⟩`. The product of `H_(s_0) ⋯ H_(s_(d-1))` and
+  `H_(t_0) ⋯ H_(t_(e-1))` is the ordered product for the concatenated exponent vector on
+  `Fin (d + e)`, and `Δ` splits that alphabet into its first `d` and its last `e` letters.
 * Over a commutative ring, the projection `π : NSym → Λ_R` onto the symmetric functions is adjoint
   to the inclusion `ι : Λ_R → QSym_R`: `⟨π(a), f⟩ = ⟨a, ι(f)⟩`, with the Hall inner product on the
   left. Pairing with a product of complete homogeneous symmetric functions also reads off a
   coefficient.
+
+With the dual equations `⟨a, 1⟩ = ε(a)` and `⟨1, f⟩ = ε(f)` for the units and counits, the first
+two make the pairing a Hopf pairing.
 
 The pairing is perfect in each degree, and different degrees are orthogonal. Over a commutative
 ring the ribbon functions `R_α` and the fundamental quasisymmetric functions `F_α` are dual bases as
@@ -50,6 +59,9 @@ well, `⟨R_α, F_β⟩ = δ_(αβ)`.
 * `TauCeti.NoncommSymmetricFunction.pairing_prod_ofFn_hsymm`: pairing with `H_(a_0) ⋯ H_(a_(d-1))`
   is the coefficient of `x^a`.
 * `TauCeti.NoncommSymmetricFunction.pairing_mul_right`: `⟨a, f g⟩ = ∑ ⟨a₍₁₎, f⟩ ⟨a₍₂₎, g⟩`.
+* `TauCeti.NoncommSymmetricFunction.pairing_mul_left`: `⟨a b, f⟩ = ∑ ⟨a, f₍₁₎⟩ ⟨b, f₍₂₎⟩`.
+* `TauCeti.NoncommSymmetricFunction.pairing_one_right`,
+  `TauCeti.NoncommSymmetricFunction.pairing_one_left`: `⟨a, 1⟩ = ε(a)` and `⟨1, f⟩ = ε(f)`.
 * `TauCeti.NoncommSymmetricFunction.isPerfPair_pairing_homogeneous`,
   `TauCeti.NoncommSymmetricFunction.nondegenerate_pairing`: the pairing is perfect in each degree,
   and nondegenerate.
@@ -105,18 +117,6 @@ theorem pairing_basisHsymm_monomialBasis (α β : Σ n, Composition n) :
       if α = β then 1 else 0 := by
   rw [basisHsymm_apply, pairing_hsymmComposition, Module.Basis.repr_self, Finsupp.single_apply]
 
-/-- If a basis `b` of `NSym` is dual to a family `c` in `QSym_R`, then pairing with `c i` is the
-coordinate at `b i`. -/
-private theorem pairing_eq_repr_of_dual {ι : Type*} [DecidableEq ι]
-    (b : Module.Basis ι R (NoncommSymmetricFunction R)) (c : ι → QuasisymmetricFunction R)
-    (h : ∀ i j, pairing R (b i) (c j) = if i = j then 1 else 0)
-    (a : NoncommSymmetricFunction R) (i : ι) : pairing R a (c i) = b.repr a i := by
-  have hc : (pairing R).flip (c i) = b.coord i := b.ext fun j => by
-    rw [LinearMap.flip_apply, h, Module.Basis.coord_apply, Module.Basis.repr_self,
-      Finsupp.single_apply]
-    exact if_congr eq_comm rfl rfl
-  exact LinearMap.congr_fun hc a
-
 /-- **Pairing with `M_α` is the coordinate at `H_α`** in the basis `H_α` of `NSym`. -/
 @[simp]
 theorem pairing_of_stableMonomialQuasisymmetric (a : NoncommSymmetricFunction R)
@@ -124,8 +124,8 @@ theorem pairing_of_stableMonomialQuasisymmetric (a : NoncommSymmetricFunction R)
     pairing R a (DirectSum.of _ n (stableMonomialQuasisymmetric R α)) =
       (basisHsymm R).repr a ⟨n, α⟩ := by
   classical
-  simpa using pairing_eq_repr_of_dual (basisHsymm R) (QuasisymmetricFunction.monomialBasis R)
-    pairing_basisHsymm_monomialBasis a ⟨n, α⟩
+  simpa using ((basisHsymm R).repr_apply_eq_apply_of_dual
+    pairing_basisHsymm_monomialBasis a ⟨n, α⟩).symm
 
 /-- **Pairing with a product of complete functions reads off a coefficient**: for an exponent vector
 `a` on the alphabet `Fin d`, `⟨H_(a_0) ⋯ H_(a_(d-1)), f⟩` is the coefficient of `x^a` in the
@@ -135,11 +135,6 @@ theorem pairing_prod_ofFn_hsymm {d : ℕ} (a : Fin d →₀ ℕ) (f : Quasisymme
       (QuasisymmetricFunction.specialization R d f).coeff a := by
   rw [prod_ofFn_hsymm R a rfl, pairing_hsymmComposition,
     QuasisymmetricFunction.coeff_specialization]
-
-/-- `⟨1, f⟩` is the constant term of `f`, its specialization to the empty alphabet. -/
-theorem pairing_one_left (f : QuasisymmetricFunction R) :
-    pairing R 1 f = (QuasisymmetricFunction.specialization R 0 f).coeff 0 := by
-  simpa using pairing_prod_ofFn_hsymm (0 : Fin 0 →₀ ℕ) f
 
 /-- `⟨H_n, f⟩` is the coefficient of `xⁿ` in the specialization of `f` to one variable `x`. -/
 theorem pairing_hsymm (n : ℕ) (f : QuasisymmetricFunction R) :
@@ -171,6 +166,65 @@ theorem pairing_one_right (a : NoncommSymmetricFunction R) :
       prod_ofFn_hsymm R e rfl, counit_hsymmComposition]
     exact if_congr (by rw [Finsupp.degree_eq_zero_iff, eq_comm]) rfl rfl
   exact LinearMap.congr_fun h a
+
+/-! ### The Hopf pairing equations for the multiplication of `NSym` -/
+
+/-- Pairing `H_(s_0) ⋯ H_(s_(d-1)) ⊗ H_(t_0) ⋯ H_(t_(e-1))` with an element of `QSym_R ⊗ QSym_R`
+reads off the coefficient of `x^s y^t` in its specialization to the alphabets `Fin d` and
+`Fin e`. -/
+private theorem mul'_map_pairing_prod_ofFn_hsymm {d e : ℕ} (s : Fin d →₀ ℕ) (t : Fin e →₀ ℕ)
+    (z : QuasisymmetricFunction R ⊗[R] QuasisymmetricFunction R) :
+    LinearMap.mul' R R (TensorProduct.map (pairing R (List.ofFn fun i => hsymm R (s i)).prod)
+      (pairing R (List.ofFn fun j => hsymm R (t j)).prod) z) =
+      (QuasisymmetricFunction.splitSpecialization R d e z).coeff (s.sumElim t) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul x y =>
+    rw [map_tmul, LinearMap.mul'_apply, pairing_prod_ofFn_hsymm, pairing_prod_ofFn_hsymm,
+      QuasisymmetricFunction.splitSpecialization_tmul, coeff_sumElim_rename_inl_mul_rename_inr]
+  | add z z' hz hz' =>
+    rw [map_add, map_add, map_add, AddMonoidAlgebra.coeff_add, add_apply, hz, hz']
+
+/-- `⟨H_(s_0) ⋯ H_(s_(d-1)) H_(t_0) ⋯ H_(t_(e-1)), f⟩` is the coefficient of `x^s y^t` in the
+specialization of `Δ f` to the alphabets `Fin d` and `Fin e`: the product concatenates the exponent
+vectors, and `Δ` splits the alphabet `Fin (d + e)` into an initial and a final segment. -/
+private theorem pairing_prod_ofFn_hsymm_mul_prod_ofFn_hsymm {d e : ℕ} (s : Fin d →₀ ℕ)
+    (t : Fin e →₀ ℕ) (f : QuasisymmetricFunction R) :
+    pairing R ((List.ofFn fun i => hsymm R (s i)).prod * (List.ofFn fun j => hsymm R (t j)).prod)
+      f = (QuasisymmetricFunction.splitSpecialization R d e (Coalgebra.comul f)).coeff
+        (s.sumElim t) := by
+  set c : Fin (d + e) →₀ ℕ := (s.sumElim t).equivMapDomain finSumFinEquiv
+  have hprod : (List.ofFn fun i => hsymm R (s i)).prod * (List.ofFn fun j => hsymm R (t j)).prod =
+      (List.ofFn fun k => hsymm R (c k)).prod := by
+    rw [← List.prod_append, ← List.ofFn_fin_append]
+    congr 2
+    funext k
+    refine Fin.addCases (fun i => ?_) (fun j => ?_) k <;> simp [c]
+  have hc : s.sumElim t = c.mapDomain finSumFinEquiv.symm := by
+    rw [← Finsupp.equivMapDomain_eq_mapDomain]
+    ext x
+    simp [c]
+  rw [hprod, pairing_prod_ofFn_hsymm, QuasisymmetricFunction.splitSpecialization_comul, hc,
+    coeff_rename_mapDomain _ finSumFinEquiv.symm.injective]
+
+/-- **The multiplication of `NSym` is dual to the comultiplication of `QSym_R`**:
+`⟨a b, f⟩ = ∑ ⟨a, f₍₁₎⟩ ⟨b, f₍₂₎⟩`. -/
+theorem pairing_mul_left (a b : NoncommSymmetricFunction R) (f : QuasisymmetricFunction R) :
+    pairing R (a * b) f = LinearMap.mul' R R (TensorProduct.map (pairing R a) (pairing R b)
+      (Coalgebra.comul f)) := by
+  have h : (LinearMap.mul R (NoncommSymmetricFunction R)).compr₂ ((pairing R).flip f) =
+      ((TensorProduct.mapBilinear (RingHom.id R) _ _ R R).compl₁₂ (pairing R) (pairing R)).compr₂
+        (LinearMap.mul' R R ∘ₗ LinearMap.applyₗ (Coalgebra.comul f)) :=
+    linearMap_ext_prod_ofFn_hsymm R fun d s => linearMap_ext_prod_ofFn_hsymm R fun e t => by
+      simp [pairing_prod_ofFn_hsymm_mul_prod_ofFn_hsymm, mul'_map_pairing_prod_ofFn_hsymm]
+  exact LinearMap.congr_fun₂ h a b
+
+/-- **The unit of `NSym` is dual to the counit of `QSym_R`**: `⟨1, f⟩ = ε(f)`, the constant term
+of `f`. -/
+@[simp]
+theorem pairing_one_left (f : QuasisymmetricFunction R) :
+    pairing R 1 f = Coalgebra.counit (R := R) f := by
+  rw [← coeff_zero_C (σ := Fin 0) (Coalgebra.counit (R := R) f), QuasisymmetricFunction.C_counit]
+  simpa using pairing_prod_ofFn_hsymm (0 : Fin 0 →₀ ℕ) f
 
 /-! ### Degrees and nondegeneracy -/
 
@@ -241,8 +295,8 @@ theorem pairing_of_stableFundamentalQuasisymmetric (a : NoncommSymmetricFunction
     pairing R a (DirectSum.of _ n (stableFundamentalQuasisymmetric R α)) =
       (basisRibbon R).repr a ⟨n, α⟩ := by
   classical
-  simpa using pairing_eq_repr_of_dual (basisRibbon R) (QuasisymmetricFunction.fundamentalBasis R)
-    pairing_basisRibbon_fundamentalBasis a ⟨n, α⟩
+  simpa using ((basisRibbon R).repr_apply_eq_apply_of_dual
+    pairing_basisRibbon_fundamentalBasis a ⟨n, α⟩).symm
 
 /-! ### The adjunction with the Hall inner product -/
 

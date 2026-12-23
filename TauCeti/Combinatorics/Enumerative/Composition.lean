@@ -46,9 +46,10 @@ whose interior boundaries are the `i + 1` with `i ∈ D`
 (`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le`), with the strict version
 `Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt` for injective words, such as
 permutations.
-The composition `(1, …, 1)` has every point as a boundary, and the composition `(n)` only `0` and
-`n`. A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β`
-are among those of `α`. Through their boundaries, the compositions between two compositions `α` and
+The composition `(1, …, 1)` has every point as a boundary, and it is the only one
+(`Composition.boundaries_eq_univ_iff`); the composition `(n)` has only `0` and `n`.
+A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β` are
+among those of `α`. Through their boundaries, the compositions between two compositions `α` and
 `γ` in this refinement order are the sets between `α.boundaries` and `γ.boundaries`
 (`Composition.sum_boundaries_mem_Icc`), so the alternating sums `∑ (-1)^(ℓ(β) - ℓ(α))` and
 `∑ (-1)^(ℓ(γ) - ℓ(β))` over them are `1` if `α = γ` and `0` otherwise
@@ -281,6 +282,11 @@ theorem boundaries_ones : (ones n).boundaries = Finset.univ := by
   refine Finset.eq_univ_of_forall fun j => (ones n).mem_boundaries_iff.mpr ⟨j, ?_⟩
   rw [ones_sizeUpTo, min_eq_left (Nat.lt_succ_iff.mp j.isLt)]
 
+/-- Only the composition `(1, …, 1)` has every point of `Fin (n + 1)` as a boundary. -/
+@[simp]
+theorem boundaries_eq_univ_iff {c : Composition n} : c.boundaries = Finset.univ ↔ c = ones n := by
+  rw [← boundaries_ones, boundaries_injective.eq_iff]
+
 /-- The only boundaries of the composition `(n)` with a single block are `0` and `n`. -/
 @[simp]
 theorem boundaries_single (h : 0 < n) : (single n h).boundaries = {0, Fin.last n} := by
@@ -337,6 +343,13 @@ theorem castSucc_mem_boundaries_ofDescentSet {D : Finset ℕ} {i k : Fin n}
   · omega
   · omega
   · rwa [show (i : ℕ) = j by omega]
+
+/-- Reading `ofDescentSet m D` as a composition of an equal number `n` gives `ofDescentSet n D`. -/
+@[simp]
+theorem cast_ofDescentSet {m n : ℕ} (h : m = n) (D : Finset ℕ) :
+    (ofDescentSet m D).cast h = ofDescentSet n D := by
+  subst h
+  rw [cast_rfl]
 
 /-- **The descents of a word are at the ends of the blocks of a composition exactly when the word is
 weakly increasing on the blocks**: the boundaries of the composition of the descent set of `u` are
@@ -659,8 +672,8 @@ theorem single_nearAppend_single {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
 
 /-- A point of `Fin (m + n + 1)` is a boundary of the near-concatenation of two nonempty
 compositions exactly when it is a boundary of their concatenation other than `m`. -/
-theorem mem_boundaries_nearAppend_iff (α : Composition m) (β : Composition n) (hm : m ≠ 0)
-    (hn : n ≠ 0) {j : Fin (m + n + 1)} :
+theorem mem_boundaries_nearAppend_iff_of_ne_zero (α : Composition m) (β : Composition n)
+    (hm : m ≠ 0) (hn : n ≠ 0) {j : Fin (m + n + 1)} :
     j ∈ (α.nearAppend β).boundaries ↔ j ∈ (α.append β).boundaries ∧ (j : ℕ) ≠ m := by
   rw [boundaries_nearAppend α β hm hn, Finset.mem_erase, Ne, Fin.ext_iff, and_comm]
 
@@ -820,7 +833,7 @@ theorem restrictLeft_nearAppend_restrictRight (ε : Composition (m + n)) (hm : m
     (hn : n ≠ 0) (h : (⟨m, by omega⟩ : Fin (m + n + 1)) ∉ ε.boundaries) :
     (restrictLeft ε).nearAppend (restrictRight ε) = ε := by
   refine boundaries_injective <| Finset.ext fun j => ?_
-  rw [mem_boundaries_nearAppend_iff _ _ hm hn,
+  rw [mem_boundaries_nearAppend_iff_of_ne_zero _ _ hm hn,
     mem_boundaries_restrictLeft_append_restrictRight_iff]
   refine ⟨fun ⟨hj, hjm⟩ => hj.resolve_right hjm, fun hj => ⟨Or.inl hj, fun hjm => h ?_⟩⟩
   exact (Fin.ext hjm : j = ⟨m, by omega⟩) ▸ hj
@@ -835,7 +848,7 @@ theorem restrictLeft_nearAppend (γ : Composition m) (δ : Composition n) :
   · rw [nearAppend_of_right_zero, restrictLeft_append]
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictLeft_append γ δ)
   rw [mem_boundaries_restrictLeft_iff, mem_boundaries_restrictLeft_iff,
-    mem_boundaries_nearAppend_iff _ _ hm hn]
+    mem_boundaries_nearAppend_iff_of_ne_zero _ _ hm hn]
   simp only
   tauto
 
@@ -849,7 +862,7 @@ theorem restrictRight_nearAppend (γ : Composition m) (δ : Composition n) :
   · rw [nearAppend_of_right_zero, restrictRight_append]
   refine (boundaries_injective <| Finset.ext fun i => ?_).trans (restrictRight_append γ δ)
   rw [mem_boundaries_restrictRight_iff, mem_boundaries_restrictRight_iff,
-    mem_boundaries_nearAppend_iff _ _ hm hn]
+    mem_boundaries_nearAppend_iff_of_ne_zero _ _ hm hn]
   simp only
   grind
 

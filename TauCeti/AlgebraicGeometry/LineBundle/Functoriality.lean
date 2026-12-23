@@ -1,16 +1,18 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Identity
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.CategoryTheory.Monoidal.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
@@ -38,7 +40,13 @@ homomorphism of Picard groups (`LineBundleClass.pullbackHom`), as needed for the
 an equivalence of categories of line bundles (`InvertibleSheaf.pullbackEquiv`) and a group
 isomorphism of Picard groups (`LineBundleClass.pullbackEquiv`). A class that is trivial on every
 residue fibre of a morphism is trivial on every field-valued fibre
-(`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`).
+(`LineBundleClass.pullback_eq_one_of_fiberwise_trivial`). A class trivial on the inverse image of a
+morphism `s` is trivial along every morphism lying over `s`
+(`LineBundleClass.pullback_eq_one_of_comp_eq`).
+
+The functor `lineBundleClassFunctor : Schemeᵒᵖ ⥤ CommGrpCat` packages these Picard groups.
+Its values are groups of line-bundle classes, and `lineBundleClassFunctor_map_apply`
+computes its maps as pullback.
 
 The identity and composition comparisons are restrictions of Mathlib's
 `Scheme.Modules.pullbackId` and `Scheme.Modules.pullbackComp`. The tensor comparison is natural
@@ -66,7 +74,10 @@ These comparisons are coherent (`InvertibleSheaf.pullbackComp_assoc`,
 coherence of module pullback). `InvertibleSheaf.pullbackCompIsoOfEq` is the composition comparison
 along a commutative triangle `f ≫ g = h`, for which coherence needs no transport along equalities of
 morphisms. The comparison `InvertibleSheaf.pullbackTrivialIso : f^* 𝒪_Y ≅ 𝒪_X` is compatible with
-identities and composites.
+identities and composites. Via that comparison,
+`InvertibleSheaf.trivialHomEquivSections_pullback_comp` identifies the map from the
+trivial line obtained by pullback and postcomposition with the corresponding operation
+on global sections.
 -/
 
 public section
@@ -635,6 +646,31 @@ theorem pullbackTrivialIso_hom_hom (f : X ⟶ Y) :
   -- The unit of `InvertibleSheaf Y` has underlying module `𝟙_ Y.Modules`.
   congr 2
 
+/-- A morphism from the trivial line represents the pulled-back global section after transport
+by the pullback trivialization. Postcomposition acts on the section by the same morphism. -/
+theorem trivialHomEquivSections_pullback_comp (f : X ⟶ Y)
+    {L : InvertibleSheaf Y} (m : trivial Y ⟶ L)
+    {K : InvertibleSheaf X} (φ : (pullback f).obj L ⟶ K) :
+    trivialHomEquivSections K ((pullbackTrivialIso f).inv ≫ (pullback f).map m ≫ φ) =
+      (eqToHom (pullback_obj_obj f L).symm ≫ φ.hom).app ⊤
+        (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (trivialHomEquivSections L m)) := by
+  have h : (pullbackTrivialIso f).inv.hom =
+      (pullbackTrivialObjIso f).inv ≫ eqToHom (pullback_obj_obj f (trivial Y)).symm := by
+    rw [← cancel_mono (pullbackTrivialIso f).hom.hom, ← ObjectProperty.FullSubcategory.comp_hom,
+      Iso.inv_hom_id, ObjectProperty.FullSubcategory.id_hom, pullbackTrivialIso_hom_hom]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Iso.inv_hom_id]
+  -- Both section APIs evaluate over the top open; one presents it as the preimage of top.
+  erw [Scheme.Hom.pullbackSectionsLE_top,
+    Scheme.Modules.app_pullbackSections_eq_unitHomEquivTop_comp]
+  rw [trivialHomEquivSections_apply L, Equiv.symm_apply_apply, trivialHomEquivSections_apply K]
+  apply congrArg K.obj.unitHomEquivTop
+  simp only [ObjectProperty.FullSubcategory.comp_hom, h, pullbackTrivialObjIso_def, pullback_map,
+    Iso.trans_inv, Functor.mapIso_inv, Iso.symm_inv, Category.assoc,
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  -- The structure sheaf is the tensor unit in the equivalent module presentation.
+  erw [Iso.inv_hom_id_assoc, Functor.map_comp]
+  exact congrArg ((Scheme.Modules.pullbackObjUnitIso f).inv ≫ ·) (Category.assoc _ _ _).symm
+
 /-- Along the identity, `pullbackTrivialIso` is the identity comparison `pullbackId`. -/
 @[simp]
 theorem pullbackTrivialIso_id (X : Scheme.{u}) :
@@ -748,6 +784,33 @@ theorem pullback_eq_one_of_constant (f : X ⟶ Y)
     rintro _ ⟨x, rfl⟩
     exact hf x ▸ hy
   rw [← IsOpenImmersion.lift_fac V.ι f hr, ← pullback_comp, pullback_ι_mk_eq_one e, pullback_one]
+
+/-- A class trivial on the inverse image of `s : X ⟶ P` under `q : Q ⟶ P` is trivial along every
+morphism `z` to `Q` that lies over `s`. -/
+theorem pullback_eq_one_of_comp_eq {Q P X Z : Scheme.{u}} {q : Q ⟶ P} {s : X ⟶ P}
+    {c : LineBundleClass Q} (h : pullback (Limits.pullback.fst q s) c = 1) {z : Z ⟶ Q} {x : Z ⟶ X}
+    (w : z ≫ q = x ≫ s) : pullback z c = 1 := by
+  rw [← Limits.pullback.lift_fst z x w, ← pullback_comp, h, pullback_one]
+
+/-- Triviality of a class on the inverse image of `s : X ⟶ P` under `q : Q ⟶ P` is preserved by
+pullback along any `g : Q' ⟶ Q`. -/
+theorem pullback_fst_comp_pullback_eq_one {Q Q' P X : Scheme.{u}} {q : Q ⟶ P} {s : X ⟶ P}
+    {c : LineBundleClass Q} (h : pullback (Limits.pullback.fst q s) c = 1) (g : Q' ⟶ Q) :
+    pullback (Limits.pullback.fst (g ≫ q) s) (pullback g c) = 1 := by
+  rw [pullback_comp]
+  exact pullback_eq_one_of_comp_eq h (x := Limits.pullback.snd _ s)
+    (by rw [Category.assoc, Limits.pullback.condition])
+
+/-- A line-bundle class is trivial on an affine open neighbourhood of each point. -/
+theorem exists_isAffineOpen_pullback_fromSpec_eq_one (a : LineBundleClass X) (x : X) :
+    ∃ (V : X.Opens) (hV : IsAffineOpen V), x ∈ V ∧ pullback hV.fromSpec a = 1 := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  obtain ⟨W, e, hx⟩ := Scheme.Modules.exists_mem_trivialization L.obj x
+  obtain ⟨V, hV, hxV, hVW⟩ := exists_isAffineOpen_mem_and_subset hx
+  refine ⟨V, hV, hxV, ?_⟩
+  have h : hV.fromSpec = (hV.isoSpec.inv ≫ X.homOfLE (show V ≤ W from hVW)) ≫ W.ι := by
+    rw [Category.assoc, Scheme.homOfLE_ι, IsAffineOpen.isoSpec_inv_ι]
+  rw [h, ← pullback_comp, pullback_ι_mk_eq_one e, pullback_one]
 
 /-- Pullback of line-bundle classes is compatible with tensor product:
 `[f^*(L ⊗ K)] = [f^*L] [f^*K]`. -/
@@ -888,6 +951,24 @@ theorem pullback_eq_one_of_fiberwise_trivial (c : LineBundleClass X) (f : X ⟶ 
   rw [← hq, ← pullback_comp, hc t, pullback_one]
 
 end LineBundleClass
+
+/-- The Picard group of a scheme, with pullback along morphisms. -/
+-- Expose the object type so maps can be evaluated directly on line-bundle classes.
+@[expose]
+noncomputable def lineBundleClassFunctor : Scheme.{u}ᵒᵖ ⥤ CommGrpCat.{u + 1} where
+  obj X := CommGrpCat.of (LineBundleClass X.unop)
+  map f := CommGrpCat.ofHom (LineBundleClass.pullbackHom f.unop)
+  map_id X := by
+    rw [unop_id, LineBundleClass.pullbackHom_id, CommGrpCat.ofHom_id]
+  map_comp f g := by
+    rw [unop_comp, ← LineBundleClass.pullbackHom_comp, CommGrpCat.ofHom_comp]
+
+/-- The Picard functor acts on line-bundle classes by pullback. -/
+@[simp]
+theorem lineBundleClassFunctor_map_apply {X Y : Scheme.{u}ᵒᵖ} (f : X ⟶ Y)
+    (a : LineBundleClass X.unop) :
+    lineBundleClassFunctor.map f a = LineBundleClass.pullback f.unop a :=
+  LineBundleClass.pullbackHom_apply _ a
 
 end
 
