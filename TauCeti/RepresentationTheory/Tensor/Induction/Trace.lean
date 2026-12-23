@@ -21,8 +21,8 @@ import TauCeti.RepresentationTheory.Character.Basic
 
 Applying `LinearMap.trace_piTensorProduct_map_comp_reindex` to `Representation.wreathTensor`
 expresses the trace of a wreath tensor representation as a product over the cycles of the
-underlying permutation. Pulling back along `Subgroup.monomialHom` and telescoping the transversal
-words `TauCeti.lWord` via `Subgroup.monomialHom_orbit_prod` gives the trace formula for
+underlying permutation. Pulling back along `Subgroup.monomialHom` and computing its
+cycle products by `Subgroup.cycleProduct_monomialHom` gives the trace formula for
 `Subgroup.tensorInducedRepresentation`: for any finite-index subgroup `U ≤ G`, any left transversal
 `s`, and any representation `ρ` of `U` on a free module over a commutative semiring `R`, the trace
 at `g ∈ G` is the product over the `⟨g⟩`-orbits on `G ⧸ U` of the trace of `ρ` at the cycle
@@ -67,21 +67,19 @@ namespace Representation
 
 /-- **Trace of a wreath tensor product representation.** At `(a, σ)` in the permutation wreath
 product `(ι → D) ⋊ Perm ι`, the trace on `⨂[R] _ : ι, M` equals the product over the cycles of `σ`
-of the trace of `ρ` at the ordered cycle product of `a`. -/
+of the trace of `ρ` at the cycle product of `(a, σ)`. -/
 theorem trace_wreathTensor {R D M : Type*} [CommSemiring R] [Group D]
     [AddCommMonoid M] [Module R M] [Module.Free R M]
     (ρ : Representation R D M) (ι : Type*) [Finite ι] (a : TauCeti.WreathProduct D ι)
     [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι)] :
     LinearMap.trace R (⨂[R] _ : ι, M) (ρ.wreathTensor ι a) =
       ∏ q : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι,
-        LinearMap.trace R M
-          (ρ (List.ofFn fun t : Fin (Function.minimalPeriod (a.right • ·) q.out) ↦
-            a.left ((a.right⁻¹ ^ (t : ℕ)) q.out)).prod) := by
+        LinearMap.trace R M (ρ (TauCeti.WreathProduct.cycleProduct a q.out)) := by
   let := Fintype.ofFinite ι
   rw [wreathTensor_apply, LinearMap.trace_piTensorProduct_map_comp_reindex]
   convert Finset.prod_congr rfl fun q _ ↦ ?_
   congr 1
-  rw [map_list_prod, List.map_ofFn]
+  rw [TauCeti.WreathProduct.cycleProduct_eq_prod, map_list_prod, List.map_ofFn]
   rfl
 
 end Representation
@@ -180,7 +178,7 @@ theorem trace_tensorInducedRepresentation {R G M : Type*} [CommSemiring R] [Grou
         change g ^ k • y = x at hy
         rwa [Subgroup.smul_def, Equiv.Perm.smul_def, monomialHom_right_zpow]
   refine Fintype.prod_equiv qEquiv _ _ fun q ↦ ?_
-  rw [monomialHom_orbit_prod U s g q.out]
+  rw [cycleProduct_monomialHom U s g q.out]
   refine apply_conj_pow_minimalPeriod_eq_of_orbitRel
     (f := fun u ↦ LinearMap.trace R M (ρ u)) (fun u v ↦ ρ.trace_conj u v) g ?_
     (U.leftTransversalRep_mk s (qEquiv q).out) (U.leftTransversalRep_mk s q.out)
