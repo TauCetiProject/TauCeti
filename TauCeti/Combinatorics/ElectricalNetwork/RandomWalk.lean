@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
-public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
+public import TauCeti.Combinatorics.ElectricalNetwork.Weight
 public import TauCeti.Data.ENNReal.Weights
 public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.Kernel.Reachability
@@ -14,20 +14,24 @@ public import TauCeti.Probability.Kernel.Reachability
 /-!
 # The random walk of an electrical network
 
-The random walk of a finite electrical network steps from `x` to `y` with probability
-`c x y / c x`, where `c x = ∑ y, c x y` is the weight of `x`. A vertex of weight zero carries no
-edge and no loop, and the walk stays there forever. The walk is not made lazy: it stays at `x`
-only through a loop, with probability `c x x / c x`.
+The random walk of an electrical network on an arbitrary (possibly infinite) vertex type `V`
+normalizes the conductances `ENNReal.ofReal (c x ·)` by their `ℝ≥0∞`-sum
+`∑' y, ENNReal.ofReal (c x y)` when that sum is nonzero and finite, and stays at `x` (point mass
+`PMF.pure x`) when that sum is `0` or `∞`. At a vertex `x` with finitely many nonzero conductances
+(always the case on a finite vertex type), this agrees with stepping from `x` to `y` with
+probability `c x y / c x` when `c x > 0` and staying at `x` when `c x = 0`. The walk is not made
+lazy: from a vertex with positive finite total conductance it stays at `x` only through a loop.
 
-The walk is reversible with respect to the measure `π {x} = c x / c_G`, where `c_G` is the total
-weight: the flow `π {x} * P(x, y) = c x y / c_G` from `x` to `y` is symmetric in `x` and `y`.
-Hence `π` is invariant, and it is a probability measure as soon as `c_G > 0`. On a connected
-network the walk is irreducible, every vertex reaching every other along the edges of the graph of
-the network. Conversely, every Markov kernel that is reversible with respect to a probability
-measure charging every point is the walk of the network with conductances
-`c x y = π {x} * κ x {y}`, whose invariant measure is `π`. Every such reversible Markov chain on a
-finite state space is thus the walk of an electrical network, which is what lets voltages and
-effective resistances describe hitting probabilities and hitting times of reversible chains.
+On a locally finite (in particular, finite) connected network the walk is irreducible, every vertex
+reaching every other along the edges of the graph of the network. On a finite vertex type, the walk
+is reversible with respect to the measure `π {x} = c x / c_G`, where `c_G` is the total weight:
+the flow `π {x} * P(x, y) = c x y / c_G` from `x` to `y` is symmetric in `x` and `y`. Hence
+`π` is invariant, and it is a probability measure as soon as `c_G > 0`. Conversely, on a finite
+state space, every Markov kernel that is reversible with respect to a probability measure charging
+every point is the walk of the network with conductances `c x y = π {x} * κ x {y}`, whose
+invariant measure is `π`. Every such reversible Markov chain on a finite state space is thus the
+walk of an electrical network, which is what lets voltages and effective resistances describe
+hitting probabilities and hitting times of reversible chains.
 
 ## Main definitions
 
@@ -42,7 +46,8 @@ effective resistances describe hitting probabilities and hitting times of revers
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
-* `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network the walk is irreducible.
+* `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a locally finite connected network the walk
+  is irreducible.
 * `TauCeti.ElectricalNetwork.walk_ofIsReversible` and
   `TauCeti.ElectricalNetwork.stationaryMeasure_ofIsReversible`: a Markov kernel reversible with
   respect to a probability measure charging every point is the walk of a network, with that
@@ -86,11 +91,13 @@ theorem walkPMF_of_tsum_ne_zero_of_ne_top {x : V} (h0 : ∑' y, ENNReal.ofReal (
   dite_eq_left ⟨h0, htop⟩
 
 /-- When the `ℝ≥0∞`-sum of the conductances at `x` vanishes, the walk stays at `x`. -/
+@[simp]
 theorem walkPMF_of_tsum_eq_zero {x : V} (h : ∑' y, ENNReal.ofReal (N.cond x y) = 0) :
     N.walkPMF x = PMF.pure x :=
   dite_eq_right fun h' => h'.1 h
 
 /-- When the `ℝ≥0∞`-sum of the conductances at `x` is infinite, the walk stays at `x`. -/
+@[simp]
 theorem walkPMF_of_tsum_eq_top {x : V} (h : ∑' y, ENNReal.ofReal (N.cond x y) = ∞) :
     N.walkPMF x = PMF.pure x :=
   dite_eq_right fun h' => h'.2 h
@@ -154,29 +161,36 @@ theorem walk_apply_of_weight_eq_zero {x : V} (hx : N.weight x = 0)
     N.walk x = Measure.dirac x := by
   rw [walk_apply, N.walkPMF_of_weight_eq_zero hx hfin, PMF.toMeasure_pure]
 
-/-- The walk steps from `x` to `y` with positive probability when `c x y > 0`. -/
-theorem walk_apply_singleton_pos [Finite V] {x y : V} (hxy : 0 < N.cond x y) :
+/-- From a vertex `x` with finitely many nonzero conductances (automatic on a finite vertex
+type), the walk steps to `y` with positive probability when `c x y > 0`. -/
+theorem walk_apply_singleton_pos {x y : V} (hxy : 0 < N.cond x y)
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
     0 < N.walk x {y} := by
-  have hx : 0 < N.weight x := N.weight_pos_iff.2 ⟨y, hxy⟩
+  have hx : 0 < N.weight x := (N.weight_pos_iff hfin).2 ⟨y, hxy⟩
   rw [N.walk_apply_singleton hx, ENNReal.ofReal_pos]
   exact div_pos hxy hx
 
-/-- A vertex reaches, for the walk, every vertex joined to it by a walk in the graph of the
-network. -/
-theorem reaches_walk_of_reachable [Finite V] {x y : V} (h : N.graph.Reachable x y) :
+/-- On a locally finite network (automatic on a finite vertex type), a vertex reaches, for the
+walk, every vertex joined to it by a walk in the graph of the network. -/
+theorem reaches_walk_of_reachable {x y : V} (h : N.graph.Reachable x y)
+    (hlf : N.IsLocallyFiniteNetwork := by exact N.isLocallyFiniteNetwork_of_finite) :
     N.walk.Reaches x y := by
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
   induction h with
   | refl => exact Kernel.Reaches.refl x
   | tail _ hyz ih =>
-    exact ih.trans (Kernel.reaches_of_pos (N.walk_apply_singleton_pos (N.cond_pos_of_adj hyz)))
+    exact ih.trans
+      (Kernel.reaches_of_pos
+        (N.walk_apply_singleton_pos (N.cond_pos_of_adj hyz) (N.isLocallyFiniteNetwork_def.1 hlf _)))
 
-/-- **Irreducibility of the walk**: on a preconnected network, in particular on a connected one,
-the walk is irreducible with respect to the counting measure, that is, every vertex reaches every
-vertex. -/
-theorem isIrreducible_walk [Finite V] (hN : N.graph.Preconnected) :
+/-- **Irreducibility of the walk**: on a locally finite (automatic on a finite vertex type)
+preconnected network, in particular on a connected one, the walk is irreducible with respect to the
+counting measure, that is, every vertex reaches every vertex. -/
+theorem isIrreducible_walk (hN : N.graph.Preconnected)
+    (hlf : N.IsLocallyFiniteNetwork := by exact N.isLocallyFiniteNetwork_of_finite) :
     Kernel.IsIrreducible Measure.count N.walk :=
-  Kernel.isIrreducible_count_iff_forall_reaches.2 fun x y => N.reaches_walk_of_reachable (hN x y)
+  Kernel.isIrreducible_count_iff_forall_reaches.2 fun x y =>
+    N.reaches_walk_of_reachable (hN x y) hlf
 
 variable [Fintype V]
 

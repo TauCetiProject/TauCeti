@@ -68,8 +68,8 @@ variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V
   (N : ElectricalNetwork V) {x b : V}
 
 omit [Fintype V] in
-/-- On a preconnected network, in particular on a connected one, the walk started at any vertex
-reaches any vertex `b` in finite mean time. -/
+/-- On a finite preconnected network, in particular on a finite connected one, the walk started at
+any vertex reaches any vertex `b` in finite mean time. -/
 theorem meanHittingTime_walk_ne_top [Finite V] (hN : N.graph.Preconnected) (x b : V) :
     N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ := by
   cases nonempty_fintype V
