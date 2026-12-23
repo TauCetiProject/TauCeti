@@ -107,24 +107,30 @@ theorem iSup_deltaOpen : ⨆ g, deltaOpen R G g = ⊤ := by
 
 variable [Group G]
 
-/-- The identity of `Spec R`, as a morphism over `Spec R` from the unit object. -/
-private noncomputable def unitHom :
-    𝟙_ (Over (Spec (.of R))) ⟶ (Spec (.of R)).asOver (Spec (.of R)) :=
-  Over.homMk (𝟙 (Spec (.of R))) (by exact (Category.id_comp _).trans (Spec.map_id _))
+/-- The identity of a scheme `S`, as a morphism over `S` from the unit object, when `S` lies over
+itself by the identity. It is stated for every scheme, and not only for `Spec R`, so that the kernel
+does not unfold `Spec` when it checks the identities below. -/
+private noncomputable def unitHom {S : Scheme.{u}} [S.Over S] (h : S ↘ S = 𝟙 S) :
+    𝟙_ (Over S) ⟶ S.asOver S :=
+  Over.homMk (𝟙 S) (by exact (Category.id_comp _).trans h)
 
 /-- Precomposition with `unitHom` does not change the underlying morphism of schemes. -/
-private theorem unitHom_comp_left {X : Over (Spec (.of R))}
-    (f : (Spec (.of R)).asOver (Spec (.of R)) ⟶ X) : (unitHom R ≫ f).left = f.left := by
+private theorem unitHom_comp_left {S : Scheme.{u}} [S.Over S] (h : S ↘ S = 𝟙 S) {X : Over S}
+    (f : S.asOver S ⟶ X) : (unitHom h ≫ f).left = f.left := by
   rw [Over.comp_left]
-  -- `(unitHom R).left` is the identity of `Spec R`, the scheme underlying both objects.
+  -- `(unitHom h).left` is the identity of `S`, the scheme underlying both objects.
   exact Category.id_comp f.left
+
+/-- `Spec R` lies over itself by the identity. -/
+private theorem over_self_eq_id : Spec (.of R) ↘ Spec (.of R) = 𝟙 (Spec (.of R)) :=
+  Spec.map_id _
 
 /-- The section of the constant group scheme of `G` over `Spec R` at an element of `G`, as a group
 homomorphism from `G` to the global sections. -/
 noncomputable def groupSchemeSection :
     G →* (𝟙_ (Over (Spec (.of R))) ⟶ (groupScheme R G).X) :=
-  .mk' (fun g ↦ unitHom R ≫ groupSchemePointMulEquiv R G R (toPoints R G g)) fun g h ↦ by
-    rw [map_mul, map_mul, MonObj.comp_mul]
+  .mk' (fun g ↦ unitHom (over_self_eq_id R) ≫ groupSchemePointMulEquiv R G R (toPoints R G g))
+    fun g h ↦ by rw [map_mul, map_mul, MonObj.comp_mul]
 
 /-- The section at `g` is the spectrum of evaluation at `g`. -/
 @[reassoc]
