@@ -21,7 +21,8 @@ For monotone `Γ` and `γ > 0` the defining point is unique whenever it exists
 (`TauCeti.IsMonotoneSet.resolvent_eq`), and the resolvent is firmly nonexpansive on the set of
 `z` where it exists (`TauCeti.IsMonotoneSet.firmlyNonexpansiveOn_resolvent`). By Minty's theorem
 it exists everywhere when `Γ` is maximal monotone and `E` is complete (`TauCeti.resolvent_spec`);
-then `J_{γΓ} (z - γ • u) = z` exactly when `(z, -u) ∈ Γ` (`Maximal.resolvent_sub_smul_eq_self_iff`),
+then `J_{γΓ} z = x` exactly when `(x, γ⁻¹ • (z - x)) ∈ Γ` (`Maximal.resolvent_eq_iff`), and
+`J_{γΓ} (z - γ • u) = z` exactly when `(z, -u) ∈ Γ` (`Maximal.resolvent_sub_smul_eq_self_iff`),
 which identifies the fixed points of forward–backward maps.
 Monotonicity also bounds the norm of the scaled step `γ⁻¹ • (z - J_{γΓ} z)`
 (`TauCeti.IsMonotoneSet.norm_le_of_sub_eq_smul`).
@@ -131,6 +132,15 @@ theorem resolvent_spec [CompleteSpace E] (hΓ : Maximal (IsMonotoneSet (innerₗ
   obtain ⟨x, hx⟩ := hex z
   exact ⟨x, hx, fun _ hy ↦ hΓ.prop.resolvent_unique hγ hy hx⟩
 
+/-- **Graph of the resolvent**: for a maximal monotone `Γ` in a real Hilbert space and `γ > 0`,
+`J_{γΓ} z = x` exactly when `(x, γ⁻¹ • (z - x)) ∈ Γ`. -/
+theorem _root_.Maximal.resolvent_eq_iff [CompleteSpace E]
+    (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 < γ) :
+    resolvent Γ γ z = x ↔ (x, γ⁻¹ • (z - x)) ∈ Γ := by
+  refine ⟨fun h ↦ ?_, hΓ.prop.resolvent_eq hγ⟩
+  subst x
+  exact resolvent_mem ((resolvent_spec hΓ hγ).1 z)
+
 /-- **Fixed points of forward–backward maps** (Bauschke–Combettes, Proposition 26.1(iv)): for a
 maximal monotone `Γ` in a real Hilbert space and `γ > 0`, `J_{γΓ} (z - γ • u) = z` exactly when
 `(z, -u) ∈ Γ`. With `u = C z` the fixed points of `x ↦ J_{γΓ} (x - γ • C x)` are the zeros of
@@ -138,11 +148,8 @@ maximal monotone `Γ` in a real Hilbert space and `γ > 0`, `J_{γΓ} (z - γ �
 theorem _root_.Maximal.resolvent_sub_smul_eq_self_iff [CompleteSpace E]
     (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 < γ) {u : E} :
     resolvent Γ γ (z - γ • u) = z ↔ (z, -u) ∈ Γ := by
-  have hstep : γ⁻¹ • (z - γ • u - z) = -u := by
-    rw [sub_sub_cancel_left, smul_neg, smul_smul, inv_mul_cancel₀ hγ.ne', one_smul]
-  refine ⟨fun h ↦ ?_, fun h ↦ hΓ.prop.resolvent_eq hγ (by rwa [hstep])⟩
-  have hmem := resolvent_mem ((resolvent_spec hΓ hγ).1 (z - γ • u))
-  rwa [h, hstep] at hmem
+  rw [hΓ.resolvent_eq_iff hγ, sub_sub_cancel_left, smul_neg, smul_smul, inv_mul_cancel₀ hγ.ne',
+    one_smul]
 
 /-- **Every firmly nonexpansive map is a resolvent** (Bauschke–Combettes, Proposition 23.8 and
 Corollary 23.9): for `T` firmly nonexpansive on `E`, the set `{(T z, z - T z)}` is maximal
