@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.Independence.IdenticallyDistributed
 
 /-!
 # Laws of finite sums of independent random variables
@@ -81,10 +82,9 @@ theorem hasLaw_finset_sum_infinitePi_convolutionPower {ι : Type*} (μ : Measure
     [IsProbabilityMeasure μ] (s : Finset ι) :
     ProbabilityTheory.HasLaw (fun x : ι → α ↦ ∑ i ∈ s, x i) (μ.convolutionPower s.card)
       (Measure.infinitePi fun _ ↦ μ) := by
-  simpa only [Finset.sum_fn, id_eq] using
-    (ProbabilityTheory.iIndepFun_infinitePi (P := fun _ : ι ↦ μ) (X := fun _ ↦ (id : α → α))
-      fun _ ↦ measurable_id).hasLaw_finset_sum_convolutionPower
-        (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ι ↦ μ) i).hasLaw) s
+  have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)
+  simpa only [Finset.sum_fn] using
+    hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw s
 
 /-- Summing the coordinates of a finite product of a finite measure gives its convolution
 power indexed by the cardinality of the product. This includes the empty product. -/

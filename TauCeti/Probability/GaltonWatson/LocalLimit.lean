@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.RealLattice
 
 /-!
@@ -110,16 +111,13 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
     exact Eventually.of_forall fun n k ↦ by simp [hd, variance_congr hae, hε.le]
   set d := ν.offspringSpan
   let P : Measure (ℕ → ℕ) := infinitePi fun _ ↦ ν
-  have hlaw (i : ℕ) : HasLaw (fun ω : ℕ → ℕ ↦ ω i) ν P :=
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).hasLaw
-  have hident (i : ℕ) : IdentDistrib (fun ω : ℕ → ℕ ↦ (ω i : ℤ)) (fun ω ↦ (ω 0 : ℤ)) P P :=
-    ((hlaw i).identDistrib (hlaw 0)).comp (u := (Nat.cast : ℕ → ℤ)) .of_discrete
-  have hspan : (P.map fun ω : ℕ → ℕ ↦ (ω 0 : ℤ)).HasMaximalSpan 0 d := by
-    rw [((hasLaw_map .of_discrete).fun_comp (hlaw 0)).map_eq]
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  have hcast := hiid.comp (f := (Nat.cast : ℕ → ℤ)) .of_discrete
+  have hspan : (P.map ((Nat.cast : ℕ → ℤ) ∘ fun ω : ℕ → ℕ ↦ ω 0)).HasMaximalSpan 0 d := by
+    rw [hcast.map_eq 0]
     exact hasMaximalSpan_map_natCast_offspringSpan h0 hd
   filter_upwards [localLimit_lattice_of_hasMaximalSpan (P := P) (fun i ω ↦ (ω i : ℤ))
-    (iIndepFun_infinitePi (X := fun _ ↦ (Nat.cast : ℕ → ℤ)) fun _ ↦ .of_discrete) hident hspan
-    ε hε] with n hn k
+    hcast.iIndepFun (fun i ↦ hcast.identDistrib i 0) hspan ε hε] with n hn k
   have hsum : P.real {ω | ∑ i ∈ Finset.range n, (ω i : ℤ) = d * (k : ℤ)} =
       (ν.convolutionPower n).real {d * k} := by
     have hS := ν.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
@@ -132,7 +130,7 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
   have hvar : Var[fun ω : ℕ → ℕ ↦ (ω 0 : ℝ); P] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp .of_discrete
   have hmean : ∫ ω, (ω 0 : ℝ) ∂P = ∫ k, (k : ℝ) ∂ν :=
-    (hlaw 0).integral_comp (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+    (hiid.hasLaw 0).integral_comp (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
   simpa only [hsum, Int.cast_natCast, hvar, hmean, Int.cast_zero, mul_zero, zero_add] using hn k
 
 /-! ### Critical laws -/
