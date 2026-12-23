@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 
 import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.QuantumGroups.QuantumInteger.Lucas
+import TauCeti.QuantumGroups.QuantumInteger.Lucas.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
