@@ -10,9 +10,9 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 /-!
 # The decomposition group of an infinite place is cyclic
 
-For a Galois extension `K/F` of fields, the decomposition group in `Gal(K/F)` of an infinite place
-of `K` is trivial at an unramified place and has order two at a ramified place
-(`NumberField.InfinitePlace.not_isUnramified_iff_card_stabilizer_eq_two`). So it is cyclic.
+For an extension `K/F` of fields, the decomposition group in `K ≃ₐ[F] K` of an infinite place of
+`K` has order one or two (`NumberField.InfinitePlace.nat_card_stabilizer_eq_one_or_two`). So it is
+cyclic.
 
 ## Main results
 
@@ -24,17 +24,13 @@ public section
 
 namespace NumberField.InfinitePlace
 
-variable (F : Type*) {K : Type*} [Field F] [Field K] [Algebra F K] [IsGalois F K]
+variable (F : Type*) {K : Type*} [Field F] [Field K] [Algebra F K]
 
-/-- For a Galois extension `K/F` of fields, the decomposition group in `Gal(K/F)` of an infinite
-place `w` of `K` is cyclic: it has order one or two. -/
+/-- For an extension `K/F` of fields, the decomposition group in `K ≃ₐ[F] K` of an infinite place
+`w` of `K` is cyclic: it has order one or two. -/
 theorem isCyclic_stabilizer (w : InfinitePlace K) :
-    IsCyclic (MulAction.stabilizer (K ≃ₐ[F] K) w) := by
-  by_cases h : w.IsUnramified F
-  · have : Subsingleton (MulAction.stabilizer (K ≃ₐ[F] K) w) := by
-      rw [h.stabilizer_eq_bot]
-      infer_instance
-    infer_instance
-  · exact isCyclic_of_prime_card (not_isUnramified_iff_card_stabilizer_eq_two.mp h)
+    IsCyclic (MulAction.stabilizer (K ≃ₐ[F] K) w) :=
+  isCyclic_of_card_dvd_prime (p := 2)
+    ((nat_card_stabilizer_eq_one_or_two F w).elim (fun h ↦ h.dvd.trans (one_dvd 2)) Eq.dvd)
 
 end NumberField.InfinitePlace
