@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
 import Mathlib.Tactic.Ring
 
@@ -27,6 +28,8 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
 * `TauCeti.qCommString`: the string.
 * `TauCeti.mul_qCommString_sub`: `z sᵣ - q^(a + 2r) sᵣ z = [r + 1]_q sᵣ₊₁`, and
   `TauCeti.qCommString_succ`, the same identity solved for `sᵣ₊₁`.
+* `TauCeti.mul_qCommString_of_mul_eq_smul_mul`: if `x z = c z x` and `x w = d w x`, then
+  `x sᵣ = cʳ d sᵣ x`.
 * `TauCeti.mul_quantumDividedPower_eq_sum_qCommString`: for `[m]_q! ≠ 0`,
   `w z^(m) = ∑_{r ≤ m} (-1)^r q^(-m a - r(m - 1)) z^(m - r) sᵣ`, which moves a divided power to the
   left across `w`.
@@ -146,6 +149,20 @@ theorem mul_qCommString_sub {q : K} {a : ℤ} (z w : A) {r : ℕ}
     have h := qCommString_coeff hq a r t ht
     push_cast at h ⊢
     linear_combination h
+
+/-- If `x` moves past `z` with factor `c` and past `w` with factor `d`, then it moves past the term
+`s_r` of the string of `w` under `z` with factor `c^r d`. -/
+theorem mul_qCommString_of_mul_eq_smul_mul (q : K) (a : ℤ) {c d : K} {x z w : A}
+    (hz : x * z = c • (z * x)) (hw : x * w = d • (w * x)) (r : ℕ) :
+    x * qCommString q a z w r = (c ^ r * d) • (qCommString q a z w r * x) := by
+  rw [qCommString_def, mul_sum, sum_mul, smul_sum]
+  refine sum_congr rfl fun t ht => ?_
+  have hc : c ^ (r - t) * d * c ^ t = c ^ r * d := by
+    rw [mul_right_comm, pow_sub_mul_pow c (Nat.lt_succ_iff.mp (mem_range.mp ht))]
+  rw [mul_smul_comm, smul_mul_assoc, smul_comm (c ^ r * d), ← hc,
+    mul_mul_of_mul_eq_smul_mul (mul_mul_of_mul_eq_smul_mul
+      (mul_quantumDividedPower_of_mul_eq_smul_mul q hz (r - t)) hw)
+      (mul_quantumDividedPower_of_mul_eq_smul_mul q hz t)]
 
 /-- The raising identity `mul_qCommString_sub`, solved for the longer string. -/
 theorem qCommString_succ {q : K} {a : ℤ} (z w : A) {r : ℕ}

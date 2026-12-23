@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 import Mathlib.Tactic
-import TauCeti.Algebra.Algebra.Basic
 
 /-!
 # The `q`-commutator string of a weight vector under `Eᵢ`
@@ -62,52 +61,47 @@ local notation "S" => qCommString qi a (e D q i) w
 
 /-! ### Weights, and the commutator with `Fᵢ` -/
 
+/-- `mul_qCommString_of_mul_eq_smul_mul` for a unit `x` and factors `qᵢ^c`, `qᵢ^b` with `c ≠ 0`,
+with the powers of `qᵢ` collected. For `q = 0` and `r ≠ 0` it gives `x s_r = 0`, so `s_r = 0`. -/
+private theorem isUnit_mul_qCommString {x : QuantizedEnvelopingAlgebra D q} (hx : IsUnit x)
+    {b c : ℤ} (hc : c ≠ 0) (hE : x * e D q i = qi ^ c • (e D q i * x))
+    (hw : x * w = qi ^ b • (w * x)) (r : ℕ) : x * S r = qi ^ (b + c * r) • (S r * x) := by
+  have h := mul_qCommString_of_mul_eq_smul_mul qi a hE hw r
+  rcases eq_or_ne qi 0 with h0 | h0
+  · rcases eq_or_ne r 0 with rfl | hr
+    · simpa using hw
+    · have hS : S r = 0 := hx.mul_right_eq_zero.mp <| by
+        rw [h, h0, zero_zpow _ hc, zero_pow hr, zero_mul, zero_smul]
+      rw [hS, mul_zero, zero_mul, smul_zero]
+  · rw [h, zpow_add₀ h0, zpow_mul, zpow_natCast, mul_comm (qi ^ b)]
+
 /-- If `w` has weight `a` for `Kᵢ`, then `s_r` has weight `a + 2r` for `Kᵢ`. -/
 theorem simpleK_mul_qCommString (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ) :
-    simpleK D q i * S r = qi ^ (a + 2 * r) • (S r * simpleK D q i) := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · -- For `q = 0` the relation `Kᵢ Eᵢ = qᵢ² Eᵢ Kᵢ` gives `Eᵢ = 0`, so `s_r = 0` for `r ≠ 0`.
-    have he : e D (0 : K) i = 0 := by
-      have h := simpleK_mul_e D (0 : K) i i
-      rw [D.cartan_apply_self, zero_pow (D.symmetrizer_pos i).ne', zero_zpow _ two_ne_zero,
-        zero_smul] at h
-      rw [← simpleKInv_mul_simpleK_assoc D (0 : K) i (e D (0 : K) i), h, mul_zero]
-    rcases Nat.eq_zero_or_pos r with rfl | hr
-    · simpa using hK
-    · have hS : qCommString ((0 : K) ^ D.symmetrizer i) a (e D (0 : K) i) w r = 0 := by
-        rw [qCommString_def, he]
-        refine sum_eq_zero fun t _ => ?_
-        rcases eq_or_ne t 0 with rfl | ht
-        · rw [quantumDividedPower_zero_elem _ (by omega : r - 0 ≠ 0), zero_mul, zero_mul, smul_zero]
-        · rw [quantumDividedPower_zero_elem _ ht, mul_zero, smul_zero]
-      rw [hS, mul_zero, zero_mul, smul_zero]
-  have hqi : qi ≠ 0 := pow_ne_zero _ hq
-  have hE (n : ℕ) : simpleK D q i * quantumDividedPower qi (e D q i) n =
-      qi ^ (2 * n : ℤ) • (quantumDividedPower qi (e D q i) n * simpleK D q i) := by
-    rw [mul_quantumDividedPower_of_mul_eq_smul_mul qi (simpleK_mul_e D q i i) n,
-      D.cartan_apply_self, ← zpow_natCast, ← zpow_mul]
-  rw [qCommString_def, mul_sum, sum_mul, smul_sum]
-  refine sum_congr rfl fun t ht => ?_
-  have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
-  rw [mul_smul_comm, smul_mul_assoc, smul_comm (qi ^ (a + 2 * r))]
-  congr 1
-  rw [mul_mul_of_mul_eq_smul_mul (mul_mul_of_mul_eq_smul_mul (hE (r - t)) hK) (hE t),
-    ← zpow_add₀ hqi, ← zpow_add₀ hqi]
-  congr 2
-  push_cast [Nat.cast_sub ht]
-  ring
+    simpleK D q i * S r = qi ^ (a + 2 * r) • (S r * simpleK D q i) :=
+  isUnit_mul_qCommString
+    ⟨⟨_, _, simpleK_mul_simpleKInv D q i, simpleKInv_mul_simpleK D q i⟩, rfl⟩ two_ne_zero
+    (by rw [simpleK_mul_e, D.cartan_apply_self]) hK r
+
+/-- If `w` has weight `a` for `Kᵢ`, then `w` has weight `-a` for `Kᵢ⁻¹`. -/
+private theorem simpleKInv_mul_of_simpleK_mul
+    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) :
+    simpleKInv D q i * w = qi ^ (-a) • (w * simpleKInv D q i) := by
+  have h := congrArg (simpleKInv D q i * · * simpleKInv D q i) hK
+  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK_assoc,
+    simpleK_mul_simpleKInv, mul_one] at h
+  by_cases h0 : qi ^ a = 0
+  · have hw : w = 0 := by
+      rw [← mul_one w, ← simpleKInv_mul_simpleK D q i, ← mul_assoc, h, h0, zero_smul, zero_mul]
+    rw [hw, mul_zero, zero_mul, smul_zero]
+  · rw [h, smul_smul, zpow_neg, inv_mul_cancel₀ h0, one_smul]
 
 /-- If `w` has weight `a` for `Kᵢ`, then `s_r` has weight `-(a + 2r)` for `Kᵢ⁻¹`. -/
 theorem simpleKInv_mul_qCommString (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i))
     (r : ℕ) : simpleKInv D q i * S r = qi ^ (-(a + 2 * r)) • (S r * simpleKInv D q i) := by
-  have h := congrArg (simpleKInv D q i * · * simpleKInv D q i) (simpleK_mul_qCommString hK r)
-  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK_assoc,
-    simpleK_mul_simpleKInv, mul_one] at h
-  by_cases h0 : qi ^ (a + 2 * r) = 0
-  · have hS : S r = 0 := by
-      rw [← mul_one (S r), ← simpleKInv_mul_simpleK D q i, ← mul_assoc, h, h0, zero_smul, zero_mul]
-    rw [hS, mul_zero, zero_mul, smul_zero]
-  · rw [h, smul_smul, zpow_neg, inv_mul_cancel₀ h0, one_smul]
+  rw [neg_add, ← neg_mul]
+  exact isUnit_mul_qCommString
+    ⟨⟨_, _, simpleKInv_mul_simpleK D q i, simpleK_mul_simpleKInv D q i⟩, rfl⟩
+    (by decide) (by rw [simpleKInv_mul_e, D.cartan_apply_self]) (simpleKInv_mul_of_simpleK_mul hK) r
 
 /-- One step of the recursion for `qCommString_succ_mul_f_sub`: if `[s_r, Fᵢ] = -[-a-r+1] y Kᵢ⁻¹`
 and the twisted commutator of `Eᵢ` with `y` is `[r] s_r`, then
