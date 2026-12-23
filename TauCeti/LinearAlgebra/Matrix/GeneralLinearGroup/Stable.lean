@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.Algebra.Colimit.Abelianization
+public import TauCeti.Algebra.Colimit.CommonStage
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 
@@ -70,9 +71,6 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
   inclusion `Fin m ↪ Fin n` of the first `m` indices.
 * `TauCeti.stabilizeGL_extendGL_succEmb`: the stabilization `g ↦ diag(g, 1)` commutes with the
   lower inclusion `g ↦ diag(1, g)`.
-* `TauCeti.StableGeneralLinearGroup.mem_iSup_map_of_iff`,
-  `TauCeti.StableGeneralLinearGroup.of_mem_iSup_map_of_iff`: membership in the union in `GL_∞(A)`
-  of a family of subgroups of the `GL (Fin n) A` compatible with stabilization.
 * `TauCeti.StableGeneralLinearGroup.mem_elementarySubgroup_iff`: an element of `GL_∞(A)` is
   stably elementary exactly when it is represented by an elementary matrix of some size.
 * `TauCeti.StableGeneralLinearGroup.elementarySubgroup_normal`: `E_∞(A)` is normal.
@@ -328,38 +326,6 @@ theorem lift_of {G : Type*} [Monoid G] (f : ∀ n, GL (Fin n) A →* G)
     lift f hf (of A n u) = f n u :=
   DirectLimit.Monoid.lift_of f hf n u
 
-/-! ## Unions of compatible families of subgroups -/
-
-section Family
-
-variable {H : ∀ n, Subgroup (GL (Fin n) A)}
-
-/-- For a family of subgroups `H n` of `GL (Fin n) A` compatible with stabilization, an element of
-`GL_∞(A)` lies in the union of the images of the `H n` exactly when it comes from some `H n`. -/
-theorem mem_iSup_map_of_iff (hH : ∀ m n (h : m ≤ n), (H m).map (stabilizeGL A h) ≤ H n)
-    {x : StableGeneralLinearGroup A} :
-    x ∈ ⨆ n, (H n).map (of A n) ↔ ∃ n, ∃ u ∈ H n, of A n u = x := by
-  have hmono : Monotone fun n ↦ (H n).map (of A n) := fun m n h ↦ by
-    dsimp only
-    rw [← of_comp_stabilizeGL h, ← Subgroup.map_map]
-    exact Subgroup.map_mono (hH m n h)
-  rw [Subgroup.mem_iSup_of_directed hmono.directed_le]
-  simp only [Subgroup.mem_map]
-
-/-- For a family of subgroups `H n` of `GL (Fin n) A` compatible with stabilization, the image of
-an invertible matrix lies in the union of the images of the `H n` exactly when some stabilization
-of it lies in the family. -/
-theorem of_mem_iSup_map_of_iff (hH : ∀ m n (h : m ≤ n), (H m).map (stabilizeGL A h) ≤ H n)
-    {n : ℕ} {u : GL (Fin n) A} :
-    of A n u ∈ ⨆ k, (H k).map (of A k) ↔ ∃ k, ∃ h : n ≤ k, stabilizeGL A h u ∈ H k := by
-  refine ⟨fun hu ↦ ?_, fun ⟨k, h, hu⟩ ↦ (mem_iSup_map_of_iff hH).2 ⟨k, _, hu, of_stabilizeGL h u⟩⟩
-  obtain ⟨m, v, hv, hvu⟩ := (mem_iSup_map_of_iff hH).1 hu
-  obtain ⟨k, hmk, hnk⟩ := exists_ge_ge m n
-  rw [← of_stabilizeGL hmk, ← of_stabilizeGL hnk] at hvu
-  exact ⟨k, hnk, of_injective k hvu ▸ hH m k hmk ⟨v, hv, rfl⟩⟩
-
-end Family
-
 /-! ## The stable elementary subgroup -/
 
 variable (A) in
@@ -374,7 +340,8 @@ theorem mem_elementarySubgroup_iff {x : StableGeneralLinearGroup A} :
     x ∈ elementarySubgroup A ↔
       ∃ n, ∃ u ∈ TauCeti.elementarySubgroup (Fin n) A, of A n u = x := by
   rw [elementarySubgroup]
-  exact mem_iSup_map_of_iff fun _ _ ↦ map_stabilizeGL_elementarySubgroup_le
+  exact DirectLimit.mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) fun _ _ ↦
+    map_stabilizeGL_elementarySubgroup_le
 
 /-- Elementary matrices are stably elementary. -/
 theorem of_mem_elementarySubgroup {n : ℕ} {u : GL (Fin n) A}
@@ -387,7 +354,8 @@ theorem of_mem_elementarySubgroup_iff {n : ℕ} {u : GL (Fin n) A} :
     of A n u ∈ elementarySubgroup A ↔
       ∃ k, ∃ h : n ≤ k, stabilizeGL A h u ∈ TauCeti.elementarySubgroup (Fin k) A := by
   rw [elementarySubgroup]
-  exact of_mem_iSup_map_of_iff fun _ _ ↦ map_stabilizeGL_elementarySubgroup_le
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) of_injective fun _ _ ↦
+    map_stabilizeGL_elementarySubgroup_le
 
 /-- An invertible matrix `u` whose block diagonal stabilization `u ⊕ 1` of size `n + n` is
 elementary is stably elementary. -/

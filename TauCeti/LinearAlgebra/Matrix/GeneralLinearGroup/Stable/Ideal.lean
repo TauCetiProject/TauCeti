@@ -168,8 +168,9 @@ subgroups `GLₙ(R, I)`. -/
 theorem congruenceSubgroup_eq_iSup :
     congruenceSubgroup I = ⨆ n, (congruenceSubgroupGL (Fin n) I).map (of R n) := by
   ext x
-  rw [mem_congruenceSubgroup_iff_exists, mem_iSup_map_of_iff fun _ _ h ↦
-    Subgroup.map_le_iff_le_comap.2 fun _ ↦ (stabilizeGL_mem_congruenceSubgroupGL_iff h).2]
+  rw [mem_congruenceSubgroup_iff_exists,
+    DirectLimit.mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) fun _ _ h ↦
+      Subgroup.map_le_iff_le_comap.2 fun _ ↦ (stabilizeGL_mem_congruenceSubgroupGL_iff h).2]
 
 /-- An invertible matrix indexed by a finite type, enumerated along `e`, lies in `GL_∞(R, I)`
 exactly when it is entrywise congruent to the identity modulo `I`. -/
@@ -428,7 +429,8 @@ theorem mem_relativeElementarySubgroup_iff {x : StableGeneralLinearGroup R} :
     x ∈ relativeElementarySubgroup I ↔
       ∃ n, ∃ u ∈ relativeElementarySubgroupGL (Fin n) I, of R n u = x := by
   rw [relativeElementarySubgroup_eq_iSup]
-  exact mem_iSup_map_of_iff fun _ _ ↦ map_stabilizeGL_relativeElementarySubgroupGL_le
+  exact DirectLimit.mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) fun _ _ ↦
+    map_stabilizeGL_relativeElementarySubgroupGL_le
 
 /-- An invertible matrix lies in `E_∞(R, I)` exactly when some stabilization of it is relative
 elementary. -/
@@ -436,7 +438,8 @@ theorem of_mem_relativeElementarySubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ relativeElementarySubgroup I ↔
       ∃ k, ∃ h : n ≤ k, stabilizeGL R h u ∈ relativeElementarySubgroupGL (Fin k) I := by
   rw [relativeElementarySubgroup_eq_iSup]
-  exact of_mem_iSup_map_of_iff fun _ _ ↦ map_stabilizeGL_relativeElementarySubgroupGL_le
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) of_injective fun _ _ ↦
+    map_stabilizeGL_relativeElementarySubgroupGL_le
 
 /-- An upper block unipotent matrix whose block has entries in `I` is relative elementary
 after reindexing and stabilization. -/

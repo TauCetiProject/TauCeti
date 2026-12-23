@@ -146,7 +146,7 @@ theorem mem_identityComponent_iff {x : StableGeneralLinearGroup A} :
     x ∈ identityComponent A ↔
       ∃ n, ∃ u ∈ Subgroup.connectedComponentOfOne (GL (Fin n) A), of A n u = x := by
   rw [identityComponent]
-  exact mem_iSup_map_of_iff fun _ _ h ↦
+  exact DirectLimit.mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) fun _ _ h ↦
     Subgroup.map_connectedComponentOfOne_le (continuous_stabilizeGL h)
 
 /-- Invertible matrices in the identity component lie in the stable identity component. -/
@@ -162,7 +162,7 @@ theorem of_mem_identityComponent_iff {n : ℕ} {u : GL (Fin n) A} :
       ∃ k, ∃ h : n ≤ k,
         stabilizeGL A h u ∈ Subgroup.connectedComponentOfOne (GL (Fin k) A) := by
   rw [identityComponent]
-  exact of_mem_iSup_map_of_iff fun _ _ h ↦
+  exact DirectLimit.map_mem_iSup_map_iff (fun _ _ ↦ of_comp_stabilizeGL) of_injective fun _ _ h ↦
     Subgroup.map_connectedComponentOfOne_le (continuous_stabilizeGL h)
 
 /-- **The stable identity component is normal**, since each identity component is normal and
