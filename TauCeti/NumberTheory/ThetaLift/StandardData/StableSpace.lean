@@ -17,7 +17,9 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.Topology.LocallyConstant.Compact
 
@@ -109,12 +111,6 @@ theorem exists_pow_smul_add_eq {m b : Type*} {C : Type*} [Zero C]
 section Average
 
 omit [TopologicalSpace A] [IsTopologicalRing A] in
-/-- The inclusion of integral matrices is multiplicative. -/
-private theorem map_val_mul {l m n : Type*} [Fintype m] (M : Matrix l m O) (N : Matrix m n O) :
-    (M * N).map Subtype.val = M.map Subtype.val * N.map Subtype.val :=
-  Matrix.map_mul (f := O.subtype)
-
-omit [TopologicalSpace A] [IsTopologicalRing A] in
 /-- If `P` is idempotent and `α + β = α β`, then `1 - α P` and `1 - β P` are inverse. -/
 private theorem one_sub_smul_mul_one_sub_smul {n : Type*} [Fintype n] [DecidableEq n]
     {P : Matrix n n A} (hP : P * P = P) {α β : A} (hαβ : α + β = α * β) :
@@ -180,30 +176,11 @@ private theorem mem_of_forall_mul_eq {G Z : Type*} [Group G] [TopologicalSpace G
   rw [← P.smul_mem_iff (show ((∫ k, ρ k z₀ ∂μ : ℝ) : ℂ) ≠ 0 by exact_mod_cast hpos.ne'), ← h_eq]
   exact h_mem
 
-omit [TopologicalSpace A] [IsTopologicalRing A] in
-/-- Multiplying the first columns of `N` on the left by `M` gives the first columns of `M N`. -/
-private theorem toCols₁_mul_eq {n k b a R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
-    (M : Matrix k n R) (N : Matrix n (b ⊕ a) R) : M * N.toCols₁ = (M * N).toCols₁ := by
-  ext
-  simp [Matrix.mul_apply]
-
 omit [IsTopologicalRing A] in
 /-- The inclusion `GL_n(O) → M_n(A)` is continuous. -/
 private theorem continuous_val_map (O : Subring A) {n : Type*} [Fintype n] [DecidableEq n] :
     Continuous fun k : GL n O ↦ (Matrix.GeneralLinearGroup.map O.subtype k).val :=
   Units.continuous_val.matrix_map continuous_subtypeVal
-
-/-- For a compact subring `O` of a Hausdorff ring, `GL_n(O)` is compact. -/
-private theorem compactSpace_gl [T2Space A] (hOc : IsCompact (O : Set A)) {n : Type*} [Fintype n]
-    [DecidableEq n] : CompactSpace (GL n O) := by
-  have : CompactSpace O := isCompact_iff_compactSpace.1 hOc
-  have : CompactSpace (Matrix n n O) := inferInstanceAs (CompactSpace (n → n → O))
-  exact inferInstanceAs (CompactSpace (Matrix n n O)ˣ)
-
-/-- `GL_n(O)` is a topological group. -/
-private theorem isTopologicalGroup_gl (O : Subring A) {n : Type*} [Fintype n] [DecidableEq n] :
-    IsTopologicalGroup (GL n O) :=
-  inferInstanceAs (IsTopologicalGroup (Matrix n n O)ˣ)
 
 /-- If `p` is locally constant and vanishes off the integral matrices, its translates
 `p (d k⁻¹ ·)` by `k ∈ GL_n(O)` form a locally constant family. -/
@@ -281,9 +258,7 @@ private theorem match_mul_translate_eq {χ : MulChar O ℂ} {Φ : Matrix a (b �
   have hcol := h.col_mul_right (k * j) U
   have hkj : ((k * j : GL (b ⊕ a) O) : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁ =
       (k : Matrix (b ⊕ a) (b ⊕ a) O) * x := by
-    rw [← hj]
-    ext i l
-    simp [Matrix.mul_apply]
+    rw [← hj, Units.val_mul, Matrix.toCols₁_mul]
   rw [hkj] at hcol
   have hU : (U : Matrix b b O) = g := rfl
   rw [hU, ← hΨw] at hcol
@@ -338,8 +313,6 @@ theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A]
     simp only [T, ρ, Units.val_mul, Matrix.mul_assoc] at this ⊢
     rw [this]
     split_ifs <;> simp
-  have : CompactSpace (GL (b ⊕ a) O) := compactSpace_gl hOc
-  have := isTopologicalGroup_gl O (n := b ⊕ a)
   refine mem_of_forall_mul_eq hT ?_ (fun k ↦ hP _ p hpP) key
     ((hT.comp fun f ↦ f X).comp fun v : ℂ ↦ if v = 0 then (0 : ℝ) else 1)
     (fun k ↦ by simp only [ρ]; split_ifs <;> norm_num) (by simp [ρ, T, hdX, hpx]) fun y hy ↦ ?_
@@ -351,7 +324,7 @@ theorem mem_of_areMatrixPartners_of_standardColDatum [T2Space A]
     rw [← hl, hX, ← hj]
     have hφ : (φ (l * j⁻¹)).val = (Units.val (l * j⁻¹)).map Subtype.val := rfl
     rw [hφ]
-    rw [← map_val_mul, toCols₁_mul_eq, ← Units.val_mul, inv_mul_cancel_right]
+    rw [← map_val_mul, ← Matrix.toCols₁_mul, ← Units.val_mul, inv_mul_cancel_right]
   simp only [hy', ρ, T, _root_.mul_inv_rev, inv_inv, map_mul, Units.val_mul, Matrix.mul_assoc]
 
 /-- Let `O` be a compact subring of a Hausdorff topological ring `A` with finitely many maximal
