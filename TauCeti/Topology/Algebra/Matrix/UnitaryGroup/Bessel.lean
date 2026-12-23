@@ -39,7 +39,7 @@ The Weyl element `w_a(c) = TauCeti.floorWeylElement T a c` of a floor `a` is con
 
 Over a locally compact Hausdorff field, the unitary group `G_N` of the split form of
 `diag(1_κ, -N)`, for `N ≠ 0`, is closed in the matrices, so `G_N` and its closed subgroup `U` are
-locally compact, and `G_N` is σ-compact, or second countable, when the field is.
+locally compact, and `G_N` is σ-compact when the field is.
 
 ## Main results
 
@@ -57,9 +57,8 @@ locally compact, and `G_N` is σ-compact, or second countable, when the field is
   the isotropic cone of a floor depend continuously on the group element, and the section is closed.
 * `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
 * `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
-  `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`,
-  `Matrix.secondCountableTopology_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact,
-  and `G_N` is σ-compact and second countable.
+  `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
+  `G_N` is σ-compact.
 
 ## References
 
@@ -275,14 +274,6 @@ instance sigmaCompactSpace_unitaryGroupOf_splitGram [SigmaCompactSpace K] :
     SigmaCompactSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
   (unitaryGroupOf.isClosedEmbedding_val
     (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit))).sigmaCompactSpace
-
-/-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a second
-countable field is second countable, being a subspace of the matrices. -/
-instance secondCountableTopology_unitaryGroupOf_splitGram [SecondCountableTopology K] :
-    SecondCountableTopology (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit))).isEmbedding
-      |>.secondCountableTopology
 
 /-- The unipotent Bessel group `U` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a
 locally compact field is locally compact, being closed in `G_N`. -/
