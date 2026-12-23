@@ -11,10 +11,10 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Measure.Stieltjes.Convex
+import TauCeti.Probability.Kernel.Composition.Swap
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Predictable.Basic
@@ -28,16 +28,17 @@ the compensator of a submartingale, for instance the predictable quadratic varia
 square-integrable martingale, a well-defined process.
 
 The uniqueness follows from a statement about martingales: if a martingale `N` is predictable and is
-the difference `A - B` of two processes with nondecreasing right-continuous paths, then `N` is
-constant in time. No usual conditions are needed on the filtration, and the time index is any linear
-order with a bottom element, a second-countable order topology and compact closed intervals. It may
-have gaps, as `ℕ` does, and it may have a last element.
+the difference `A - B` of two processes with nondecreasing right-continuous paths, with `A`
+integrable, then `N` is constant in time. The filtration is assumed to be σ-finite, but no usual
+conditions are needed. The time index is any linear order with a bottom element, a second-countable
+order topology and compact closed intervals. It may have gaps, as `ℕ` does, and it may have a last
+element.
 
 ## Main results
 
-* `MeasureTheory.Martingale.indist_const_of_isStronglyPredictable_sub`: a predictable martingale
-  `A - B`, where `A` and `B` have nondecreasing right-continuous paths, is indistinguishable from
-  its initial value.
+* `MeasureTheory.Martingale.indist_initial_of_isStronglyPredictable_sub`: a predictable martingale
+  `A - B`, where `A` and `B` have nondecreasing right-continuous paths and `A` is integrable, is
+  indistinguishable from its initial value.
 * `MeasureTheory.Martingale.indist_of_isStronglyPredictable_sub`: if moreover `A` and `B` have
   almost surely the same initial value, then they are indistinguishable.
 * `MeasureTheory.doob_meyer_unique`, `MeasureTheory.doob_meyer_unique_of_integrable`: uniqueness of
@@ -53,9 +54,9 @@ measures (`ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono`), for every
 
 The process `f' (N)` is bounded and predictable. Since `A - B` is a martingale, the two integrals
 have the same expectation: this is the martingale property for the processes `1_{(s, t] × F}` with
-`F ∈ 𝓕_s`, and these generate the predictable σ-algebra. So `E[f (N b)] ≤ 1`. As `f ≥ 1`, with
-equality only at `0`, this gives `N b = 0` almost surely. Right-continuity then gives the equality
-at all times simultaneously.
+`F ∈ 𝓕_s`, and these generate the predictable σ-algebra. So `E[f (N b) - 1] ≤ 0`. As `f - 1 ≥ 0`,
+with equality only at `0`, this gives `N b = 0` almost surely. Right-continuity then gives the
+equality at all times simultaneously.
 
 The usual proofs identify the jumps of `N` at predictable times, or use an exact change of variables
 formula, which involves the left limits of `N`. Here convexity makes the present value of `N`
@@ -157,18 +158,17 @@ private lemma Martingale.setLIntegral_stieltjesMeasureOfMono_Ioc_eq [SigmaFinite
 omit [CompactIccSpace ι] in
 /-- The masses which the measure `C ↦ E[∫_{(⊥, b]} 1_C(t, ω) dX_t(ω)]` gives to the generators of
 the predictable σ-algebra and to the whole space. -/
-private lemma map_swap_compProd_apply [SFinite P] (ξ : Kernel Ω ι) [IsSFiniteKernel ξ]
-    {X : ι → Ω → ℝ} {b : ι}
+private lemma swapCompProd_stieltjesMeasureOfMono_apply [SFinite P] (ξ : Kernel Ω ι)
+    [IsSFiniteKernel ξ] {X : ι → Ω → ℝ} {b : ι}
     (hξ : ∀ ω, ξ ω = (stieltjesMeasureOfMono (X · ω)).restrict (Ioc ⊥ b)) :
-    (∀ F, MeasurableSet F → ((P ⊗ₘ ξ).map Prod.swap) ({⊥} ×ˢ F) = 0) ∧
-    (∀ s F, MeasurableSet F → ((P ⊗ₘ ξ).map Prod.swap) (Ioi s ×ˢ F)
+    (∀ F, MeasurableSet F → (P.swapCompProd ξ) ({⊥} ×ˢ F) = 0) ∧
+    (∀ s F, MeasurableSet F → (P.swapCompProd ξ) (Ioi s ×ˢ F)
       = ∫⁻ ω in F, stieltjesMeasureOfMono (X · ω) (Ioc s b) ∂P) ∧
-    ((P ⊗ₘ ξ).map Prod.swap) univ = ∫⁻ ω, stieltjesMeasureOfMono (X · ω) (Ioc ⊥ b) ∂P := by
+    (P.swapCompProd ξ) univ = ∫⁻ ω, stieltjesMeasureOfMono (X · ω) (Ioc ⊥ b) ∂P := by
   have hprod {S : Set ι} (hS : MeasurableSet S) {F : Set Ω} (hF : MeasurableSet F) :
-      ((P ⊗ₘ ξ).map Prod.swap) (S ×ˢ F)
+      (P.swapCompProd ξ) (S ×ˢ F)
         = ∫⁻ ω in F, stieltjesMeasureOfMono (X · ω) (S ∩ Ioc ⊥ b) ∂P := by
-    rw [Measure.map_apply measurable_swap (hS.prod hF), preimage_swap_prod,
-      Measure.compProd_apply_prod hF hS]
+    rw [Measure.swapCompProd_prod _ _ hS hF]
     simp_rw [hξ, Measure.restrict_apply hS]
   refine ⟨fun F hF ↦ ?_, fun s F hF ↦ ?_, ?_⟩
   · simp [hprod (measurableSet_singleton ⊥) hF]
@@ -178,7 +178,7 @@ private lemma map_swap_compProd_apply [SFinite P] (ξ : Kernel Ω ι) [IsSFinite
 
 /-- If `A - B` is a martingale, then the measures `C ↦ E[∫_{(⊥, b]} 1_C(t, ω) dA_t(ω)]` and
 `C ↦ E[∫_{(⊥, b]} 1_C(t, ω) dB_t(ω)]` are finite and agree on the predictable σ-algebra. -/
-private lemma Martingale.trim_map_swap_compProd_eq [SigmaFiniteFiltration P 𝓕] [SFinite P]
+private lemma Martingale.trim_swapCompProd_eq [SigmaFiniteFiltration P 𝓕] [SFinite P]
     (hAB : Martingale (A - B) 𝓕 P)
     (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
     (hA_int : ∀ t, Integrable (A t) P)
@@ -187,16 +187,16 @@ private lemma Martingale.trim_map_swap_compProd_eq [SigmaFiniteFiltration P 𝓕
     (κ η : Kernel Ω ι) [IsSFiniteKernel κ] [IsSFiniteKernel η]
     (hκ : ∀ ω, κ ω = (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ b))
     (hη : ∀ ω, η ω = (stieltjesMeasureOfMono (B · ω)).restrict (Ioc ⊥ b)) :
-    IsFiniteMeasure ((P ⊗ₘ κ).map Prod.swap) ∧ IsFiniteMeasure ((P ⊗ₘ η).map Prod.swap) ∧
-    ((P ⊗ₘ κ).map Prod.swap).trim 𝓕.predictable_le_prod
-      = ((P ⊗ₘ η).map Prod.swap).trim 𝓕.predictable_le_prod := by
-  obtain ⟨hκ_bot, hκ_Ioi, hκ_univ⟩ := map_swap_compProd_apply (P := P) κ hκ
-  obtain ⟨hη_bot, hη_Ioi, hη_univ⟩ := map_swap_compProd_apply (P := P) η hη
+    IsFiniteMeasure (P.swapCompProd κ) ∧ IsFiniteMeasure (P.swapCompProd η) ∧
+    (P.swapCompProd κ).trim 𝓕.predictable_le_prod
+      = (P.swapCompProd η).trim 𝓕.predictable_le_prod := by
+  obtain ⟨hκ_bot, hκ_Ioi, hκ_univ⟩ := swapCompProd_stieltjesMeasureOfMono_apply (P := P) κ hκ
+  obtain ⟨hη_bot, hη_Ioi, hη_univ⟩ := swapCompProd_stieltjesMeasureOfMono_apply (P := P) η hη
   have heq (s : ι) {F : Set Ω} (hF : MeasurableSet[𝓕 s] F) :=
     hAB.setLIntegral_stieltjesMeasureOfMono_Ioc_eq hA_mono hA_rc hA_int hB_mono hB_rc hB_int s b hF
-  have huniv : ((P ⊗ₘ κ).map Prod.swap) univ = ((P ⊗ₘ η).map Prod.swap) univ := by
+  have huniv : (P.swapCompProd κ) univ = (P.swapCompProd η) univ := by
     simpa [hκ_univ, hη_univ] using heq ⊥ .univ
-  have hκ_fin : IsFiniteMeasure ((P ⊗ₘ κ).map Prod.swap) := by
+  have hκ_fin : IsFiniteMeasure (P.swapCompProd κ) := by
     refine ⟨?_⟩
     simp_rw [hκ_univ, fun ω ↦ (hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)]
     exact ((hA_int b).sub (hA_int ⊥)).lintegral_lt_top
@@ -216,22 +216,17 @@ omit [SecondCountableTopology ι] [CompactIccSpace ι] in
 integral over the predictable σ-algebra. -/
 private lemma IsStronglyPredictable.integral_integral_kernel_eq [SFinite P] {H : ι → Ω → ℝ}
     (hH : IsStronglyPredictable 𝓕 H) {C : ℝ} (hC : ∀ t ω, |H t ω| ≤ C)
-    (ξ : Kernel Ω ι) [IsSFiniteKernel ξ] [IsFiniteMeasure ((P ⊗ₘ ξ).map Prod.swap)] :
+    (ξ : Kernel Ω ι) [IsSFiniteKernel ξ] [IsFiniteMeasure (P.swapCompProd ξ)] :
     Integrable (fun ω ↦ ∫ t, H t ω ∂ξ ω) P ∧
     ∫ ω, ∫ t, H t ω ∂ξ ω ∂P
-      = ∫ p, Function.uncurry H p ∂((P ⊗ₘ ξ).map Prod.swap).trim 𝓕.predictable_le_prod := by
+      = ∫ p, Function.uncurry H p ∂(P.swapCompProd ξ).trim 𝓕.predictable_le_prod := by
   have hHm : StronglyMeasurable (Function.uncurry H) :=
     hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
-  have hint : Integrable (fun p : Ω × ι ↦ H p.2 p.1) (P ⊗ₘ ξ) :=
-    (Integrable.of_bound (μ := (P ⊗ₘ ξ).map Prod.swap) hHm.aestronglyMeasurable C
-      (ae_of_all _ fun p ↦ hC p.1 p.2)).comp_measurable measurable_swap
-  refine ⟨?_, ?_⟩
-  · simpa using Integrable.integral_compProd (κ := Kernel.const Unit P)
-      (η := Kernel.prodMkLeft Unit ξ) (a := ()) hint
-  · rw [← integral_trim _ hH.stronglyMeasurable_uncurry,
-      integral_map measurable_swap.aemeasurable hHm.aestronglyMeasurable,
-      ← Measure.integral_compProd hint]
-    rfl
+  have hint : Integrable (Function.uncurry H) (P.swapCompProd ξ) :=
+    .of_bound hHm.aestronglyMeasurable C (ae_of_all _ fun p ↦ hC p.1 p.2)
+  refine ⟨by simpa using hint.integral_swapCompProd, ?_⟩
+  rw [← integral_trim _ hH.stronglyMeasurable_uncurry, Measure.integral_swapCompProd hint]
+  simp
 
 /-- If `A - B` is a martingale, then a bounded predictable process has the same expected integral
 over `(⊥, b]` against `dA` and against `dB`. The pathwise integrals are integrable. -/
@@ -250,7 +245,7 @@ private lemma Martingale.integral_setIntegral_stieltjesMeasureOfMono_eq
   obtain ⟨κ, _, hκ⟩ := exists_kernel_stieltjesMeasureOfMono hA hA_mono hA_rc b
   obtain ⟨η, _, hη⟩ := exists_kernel_stieltjesMeasureOfMono hB hB_mono hB_rc b
   obtain ⟨_, _, htrim⟩ :=
-    hAB.trim_map_swap_compProd_eq hA_mono hA_rc hA_int hB_mono hB_rc hB_int κ η hκ hη
+    hAB.trim_swapCompProd_eq hA_mono hA_rc hA_int hB_mono hB_rc hB_int κ η hκ hη
   obtain ⟨hIκ, hκ_eq⟩ := hH.integral_integral_kernel_eq (P := P) hC κ
   obtain ⟨hIη, hη_eq⟩ := hH.integral_integral_kernel_eq (P := P) hC η
   simp_rw [← hκ, ← hη]
@@ -327,7 +322,7 @@ theorem Martingale.indist_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 
 /-- A predictable martingale which is the difference `A - B` of two processes with nondecreasing
 right-continuous paths, with `A` integrable, is constant in time: it is indistinguishable from its
 initial value. -/
-theorem Martingale.indist_const_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 𝓕]
+theorem Martingale.indist_initial_of_isStronglyPredictable_sub [SigmaFiniteFiltration P 𝓕]
     (hAB : Martingale (A - B) 𝓕 P) (hAB_pred : IsStronglyPredictable 𝓕 (A - B))
     (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
@@ -339,7 +334,7 @@ theorem Martingale.indist_const_of_isStronglyPredictable_sub [SigmaFiniteFiltrat
   have h := Martingale.indist_of_isStronglyPredictable_sub (P := P) (𝓕 := 𝓕) (A := A)
     (B := B + fun _ ↦ (A - B) ⊥)
     (h_eq ▸ hAB.sub (martingale_const_fun 𝓕 P h_bot (hAB.integrable ⊥)))
-    (h_eq ▸ (StronglyMeasurable.sub hAB_pred (isStronglyPredictable_const_bot h_bot)))
+    (h_eq ▸ hAB_pred.sub (isStronglyPredictable_const_bot h_bot))
     hA hA_mono hA_rc hA_int (fun ω ↦ (hB_mono ω).add_const _)
     (fun ω t ↦ (hB_rc ω t).add continuousWithinAt_const) (ae_of_all _ fun ω ↦ by simp)
   filter_upwards [h] with ω hω t
@@ -362,7 +357,7 @@ theorem doob_meyer_unique [SigmaFiniteFiltration P 𝓕] {M M' A A' : ι → Ω 
     rw [sub_eq_sub_iff_add_eq_add, add_comm, h]
   borelize ι
   have hAA' : A ≡ᵐ[P] A' := Martingale.indist_of_isStronglyPredictable_sub (𝓕 := 𝓕)
-    (h_sub ▸ hM'.sub hM) (StronglyMeasurable.sub hA hA')
+    (h_sub ▸ hM'.sub hM) (hA.sub hA')
     (fun t ↦ ((hA.stronglyAdapted t).mono (𝓕.le t)).measurable) hA_mono hA_rc hA_int
     hA'_mono hA'_rc h_bot
   refine ⟨hAA', ?_⟩

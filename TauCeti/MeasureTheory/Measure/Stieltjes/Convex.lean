@@ -10,8 +10,9 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
-import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Convex.Deriv
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # A convexity inequality for Stieltjes measures
@@ -50,15 +51,6 @@ open scoped Topology
 variable {R : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [CompactIccSpace R]
   [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] {a b h : R → ℝ} {s t : R}
 
-omit [CompactIccSpace R] [SecondCountableTopology R] in
-/-- The integral over `(s, w]` is the sum of the integrals over `(s, v]` and `(v, w]`. -/
-private lemma setIntegral_Ioc_eq_add {μ : Measure R} {v w : R} (hsv : s ≤ v) (hvw : v ≤ w)
-    (hh : IntegrableOn h (Ioc s w) μ) :
-    ∫ u in Ioc s w, h u ∂μ = (∫ u in Ioc s v, h u ∂μ) + ∫ u in Ioc v w, h u ∂μ := by
-  rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-    (hh.mono_set (Ioc_subset_Ioc_right hvw)) (hh.mono_set (Ioc_subset_Ioc_left hsv)),
-    Ioc_union_Ioc_eq_Ioc hsv hvw]
-
 /-- Freezing the integrand at the right endpoint of `(v, w]`: the error is at most the integral of
 the oscillation, against both Stieltjes measures. -/
 private lemma mul_sub_le_setIntegral_add (ha : Monotone a) (ha_rc : IsRightContinuous a)
@@ -86,8 +78,8 @@ private lemma mul_sub_le_setIntegral_add (ha : Monotone a) (ha_rc : IsRightConti
   have h₂ := abs_le.1 (key hb hb_rc hhb)
   linarith [h₁.1, h₂.2]
 
-/-- The mass of `(v, c)` tends to `0` as `v` increases to `c`, so the oscillation integral of
-`mul_sub_le_setIntegral_add` becomes small on the left of `c`. -/
+/-- For `s < t` and `δ > 0` there is `v ∈ [s, t)` such that the two oscillation integrals of
+`mul_sub_le_setIntegral_add` over `(v, t]` have sum less than `δ`. -/
 private lemma exists_setIntegral_abs_sub_lt (ha : Monotone a) (ha_rc : IsRightContinuous a)
     (hb : Monotone b) (hb_rc : IsRightContinuous b) (hst : s < t)
     (hha : IntegrableOn h (Ioc s t) (stieltjesMeasureOfMono a))
@@ -172,8 +164,9 @@ private lemma sub_le_setIntegral_add_of_forall_sub_le {f : ℝ → ℝ} (ha : Mo
   set J : R → R → ℝ := fun v w ↦ (∫ u in Ioc v w, h u ∂stieltjesMeasureOfMono a)
     - ∫ u in Ioc v w, h u ∂stieltjesMeasureOfMono b with hJ
   have hJadd {v w : R} (hv : s ≤ v) (hvw : v ≤ w) (hw : w ≤ t) : J s w = J s v + J v w := by
-    simp only [hJ, setIntegral_Ioc_eq_add hv hvw (hha.mono_set (Ioc_subset_Ioc_right hw)),
-      setIntegral_Ioc_eq_add hv hvw (hhb.mono_set (Ioc_subset_Ioc_right hw))]
+    simp only [hJ, ← setIntegral_Ioc_add_setIntegral_Ioc hv hvw
+        (hha.mono_set (Ioc_subset_Ioc_right hw)),
+      ← setIntegral_Ioc_add_setIntegral_Ioc hv hvw (hhb.mono_set (Ioc_subset_Ioc_right hw))]
     ring
   have hstep {v w : R} (hv : s ≤ v) (hvw : v ≤ w) (hw : w ≤ t) := (hfh v w).trans
     (mul_sub_le_setIntegral_add ha ha_rc hb hb_rc hvw (hha.mono_set (Ioc_subset_Ioc hv hw))
@@ -229,13 +222,9 @@ theorem ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono {f : ℝ → �
   have hderiv : Continuous (deriv f) := hf'.continuous_deriv_one
   have hdiff (x : ℝ) : HasDerivAt f (deriv f x) x := (hf'.differentiable one_ne_zero x).hasDerivAt
   have hsub (x y : ℝ) : f y - f x ≤ deriv f y * (y - x) := by
-    rcases lt_trichotomy x y with hxy | rfl | hxy
-    · have := hf.slope_le_of_hasDerivAt (mem_univ x) (mem_univ y) hxy (hdiff y)
-      rwa [slope_def_field, div_le_iff₀ (sub_pos.2 hxy)] at this
-    · simp
-    · have := hf.le_slope_of_hasDerivAt (mem_univ y) (mem_univ x) hxy (hdiff y)
-      rw [slope_def_field, le_div_iff₀ (sub_pos.2 hxy)] at this
-      linarith
+    have h := hf.add_rightDeriv_mul_sub_le (x := y) (y := x) (by simp) (mem_univ x)
+    rw [(hdiff y).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi y)] at h
+    linarith
   have hmeas : Measurable fun u ↦ deriv f (a u - b u) :=
     hderiv.measurable.comp (ha.measurable.sub hb.measurable)
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := a s - b t) (b := a t - b s)).exists_bound_of_continuousOn

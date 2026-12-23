@@ -96,6 +96,8 @@ their `L¹` distance.
   exponential `exp (t x I)` are integrable on a set of finite measure.
 * `MeasureTheory.setIntegral_eq_setIntegral_sdiff_iUnion_add_sum`: an integral over `T` splits along
   finitely many pairwise disjoint measurable subsets of `T` and the rest of `T`.
+* `MeasureTheory.setIntegral_Ioc_add_setIntegral_Ioc`: the integrals over the adjacent intervals
+  `(a, b]` and `(b, c]` add up to the integral over `(a, c]`, against any measure.
 * `MeasureTheory.setIntegral_sub_const`: on a set `s` of finite measure,
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
@@ -570,6 +572,17 @@ theorem setIntegral_eq_setIntegral_sdiff_iUnion_add_sum {α E ι : Type*} [Measu
   rw [setIntegral_union disjoint_sdiff_left (MeasurableSet.iUnion hAm)
     (hf.mono_set sdiff_subset) (hf.mono_set (iUnion_subset hAT)),
     integral_iUnion_fintype hAm hAd fun i ↦ hf.mono_set (hAT i)]
+
+/-- The integrals over the adjacent intervals `(a, b]` and `(b, c]` add up to the integral over
+`(a, c]`. The measure may charge points. -/
+theorem setIntegral_Ioc_add_setIntegral_Ioc {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure α} {f : α → E} {a b c : α} (hab : a ≤ b) (hbc : b ≤ c)
+    (hf : IntegrableOn f (Ioc a c) μ) :
+    (∫ x in Ioc a b, f x ∂μ) + ∫ x in Ioc b c, f x ∂μ = ∫ x in Ioc a c, f x ∂μ := by
+  rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
+    (hf.mono_set (Ioc_subset_Ioc_right hbc)) (hf.mono_set (Ioc_subset_Ioc_left hab)),
+    Ioc_union_Ioc_eq_Ioc hab hbc]
 
 /-- Subtracting a constant `c` from a function integrable on a set `s` of finite measure subtracts
 `μ(s) • c` from its integral over `s`. -/
