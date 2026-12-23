@@ -159,6 +159,16 @@ theorem kerEquivOfIsoOfAlgebra_apply_val (x : LinearMap.ker (M.frobeniusSubOneOf
     ((kerEquivOfIsoOfAlgebra hσ e).symm x).val).symm.trans
     (congrArg e.inv.hom.f he.symm)
 
+include e in
+/-- Injectivity of `frobeniusSubOneOfAlgebra` is preserved by horizontal isomorphisms. -/
+theorem frobeniusSubOneOfAlgebra_injective_iff_of_iso :
+    Function.Injective (M.frobeniusSubOneOfAlgebra hσ) ↔
+      Function.Injective (N.frobeniusSubOneOfAlgebra hσ) := by
+  rw [injective_iff_map_eq_zero, injective_iff_map_eq_zero, ← LinearMap.ker_eq_bot',
+    ← LinearMap.ker_eq_bot',
+    ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
+  exact (kerEquivOfIsoOfAlgebra hσ e).toEquiv.subsingleton_congr
+
 end KerIsoOfAlgebra
 
 section IsoOfAlgebra
@@ -193,6 +203,15 @@ theorem cokerEquivOfIsoOfAlgebra_mk (x : M.carrier) :
   rw [LinearEquiv.apply_symm_apply, cokerEquivOfIsoOfAlgebra_mk]
   exact congrArg Submodule.Quotient.mk
     (((forget σ).mapIso e).inv_hom_id_apply x).symm
+
+include e in
+/-- Surjectivity of `frobeniusSubOneOfAlgebra` is preserved by horizontal isomorphisms. -/
+theorem frobeniusSubOneOfAlgebra_surjective_iff_of_iso :
+    Function.Surjective (M.frobeniusSubOneOfAlgebra hσ) ↔
+      Function.Surjective (N.frobeniusSubOneOfAlgebra hσ) := by
+  rw [← LinearMap.range_eq_top, ← LinearMap.range_eq_top,
+    ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff]
+  exact (cokerEquivOfIsoOfAlgebra hσ e).toEquiv.subsingleton_congr
 
 end IsoOfAlgebra
 
@@ -425,17 +444,15 @@ theorem cokerEquivOfIso_mk {M N : FrobeniusModuleCat σ} (e : M ≅ N) (x : M.ca
 
 /-- Injectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
 theorem frobeniusSubOne_injective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
-    Function.Injective M.frobeniusSubOne ↔ Function.Injective N.frobeniusSubOne := by
-  rw [← LinearMap.ker_eq_bot, ← LinearMap.ker_eq_bot,
-    ← Submodule.subsingleton_iff_eq_bot, ← Submodule.subsingleton_iff_eq_bot]
-  exact (kerEquivOfIso e).toEquiv.subsingleton_congr
+    Function.Injective M.frobeniusSubOne ↔ Function.Injective N.frobeniusSubOne :=
+  frobeniusSubOneOfAlgebra_injective_iff_of_iso (k := σ.eqLocus (RingHom.id S))
+    (fun t ↦ t.prop) e
 
 /-- Surjectivity of `frobeniusSubOne` is preserved by horizontal isomorphisms. -/
 theorem frobeniusSubOne_surjective_iff_of_iso {M N : FrobeniusModuleCat σ} (e : M ≅ N) :
-    Function.Surjective M.frobeniusSubOne ↔ Function.Surjective N.frobeniusSubOne := by
-  rw [← LinearMap.range_eq_top, ← LinearMap.range_eq_top,
-    ← Submodule.Quotient.subsingleton_iff, ← Submodule.Quotient.subsingleton_iff]
-  exact (cokerEquivOfIso e).toEquiv.subsingleton_congr
+    Function.Surjective M.frobeniusSubOne ↔ Function.Surjective N.frobeniusSubOne :=
+  frobeniusSubOneOfAlgebra_surjective_iff_of_iso (k := σ.eqLocus (RingHom.id S))
+    (fun t ↦ t.prop) e
 
 end
 
