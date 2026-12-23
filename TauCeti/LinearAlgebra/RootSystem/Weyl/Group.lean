@@ -77,6 +77,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroupRootRep_apply`, `RootPairing.weylGroupRootRep_ofIdx_apply`,
   `RootPairing.weylGroupRootRep_injective`, and `RootPairing.ker_weylGroupRootRep` identify the
   action of `P.weylGroupRootRep` with scalar multiplication and record its faithfulness.
+* `RootPairing.weylGroup.ext_of_span_eq_top` says two Weyl-group elements agreeing on a set that
+  spans the weight space are equal.
 * `RootPairing.weylGroupCorootRep_apply` identifies the action of `P.weylGroupCorootRep` with
   scalar multiplication.
 * `RootPairing.weylGroup.eq_one_of_forall_smul_root_eq` says a Weyl-group element fixing every root
@@ -532,6 +534,13 @@ theorem weylGroupCorootRep_apply (w : P.weylGroup.op) (y : N) :
 /-- The weight-space representation of the Weyl group is faithful over every commutative ring. -/
 theorem weylGroupRootRep_injective : Function.Injective P.weylGroupRootRep :=
   fun _ _ h ↦ weylGroup.ext fun x ↦ congr($h x)
+
+variable {P} in
+/-- Elements of the Weyl group that agree on a set spanning the weight space are equal. -/
+theorem weylGroup.ext_of_span_eq_top {s : Set M} (hs : Submodule.span R s = ⊤) {v w : P.weylGroup}
+    (h : ∀ x ∈ s, v • x = w • x) : v = w :=
+  P.weylGroupRootRep_injective <| LinearMap.ext_on hs fun x hx ↦ by
+    rw [weylGroupRootRep_apply, weylGroupRootRep_apply, h x hx]
 
 /-- On the weight space, the Weyl-group generator `weylGroup.ofIdx P i` acts as `P.reflection i`. -/
 theorem weylGroupRootRep_ofIdx_apply (i : ι) (x : M) :
