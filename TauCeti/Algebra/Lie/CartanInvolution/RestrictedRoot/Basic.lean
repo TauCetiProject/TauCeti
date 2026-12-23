@@ -226,14 +226,8 @@ theorem iSupIndep_restrictedRootSpace [IsDomain R] [IsTorsionFree R L] :
 theorem exists_dual_eq_of_iInf_eigenspace_ne_bot [IsDomain R] [IsTorsionFree R L] {χ : 𝔞 → R}
     (hχ : ⨅ H : 𝔞, End.eigenspace (ad R L H) (χ H) ≠ ⊥) : ∃ μ : Dual R 𝔞, ⇑μ = χ := by
   obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp hχ
-  have hH (H : 𝔞) : ⁅(H : L), x⁆ = χ H • x := by
+  exact TauCeti.exists_dual_eq_of_forall_lie_eq_smul hx0 fun H ↦ by
     simpa using (Submodule.mem_iInf _).mp hx H
-  have hcancel {a b : R} (h : a • x = b • x) : a = b :=
-    smul_left_injective R hx0 h
-  refine ⟨{ toFun := χ, map_add' := fun H H' ↦ hcancel ?_, map_smul' := fun c H ↦ hcancel ?_ },
-    rfl⟩
-  · rw [add_smul, ← hH, ← hH, ← hH, coe_add, add_lie]
-  · rw [smul_eq_mul, RingHom.id_apply, mul_smul, ← hH, ← hH, coe_smul, smul_lie]
 
 /-- A Noetherian Lie algebra has finitely many restricted roots for each submodule `𝔞`. -/
 theorem finite_restrictedRoots [IsDomain R] [IsTorsionFree R L] [IsNoetherian R L] :
