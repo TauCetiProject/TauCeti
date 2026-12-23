@@ -97,7 +97,7 @@ private theorem IsHighestWeightVector.exists_mem_weightSpace_dotAction {lam : Du
       exact hr.lie_eq_smul h
   obtain ⟨x, hx, hxr⟩ : r ∈ (weightSpace M (nu : H → K)).map
       ((LieSubmodule.Quotient.mk' B).restrictLie H) := by
-    rwa [map_weightSpace_eq_of_iSup_weightSpace_eq_top
+    rwa [map_weightSpace_eq_of_surjective_of_iSup_weightSpace_eq_top
       ((LieSubmodule.Quotient.mk' B).restrictLie H) (LieSubmodule.Quotient.surjective_mk' B)
       hO.iSup_weightSpace_eq_top]
   simp only [LieModuleHom.coe_toLinearMap, LieModuleHom.coe_restrictLie] at hxr
