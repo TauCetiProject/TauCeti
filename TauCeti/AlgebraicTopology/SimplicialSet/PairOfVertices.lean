@@ -46,17 +46,21 @@ lemma yonedaEquiv_symm_app_yonedaEquiv_ι (p : (∂Δ[1] : SSet.{u}) ⟶ X) (i :
     yonedaEquiv.symm (p.app _ (yonedaEquiv (ι i))) = ι i ≫ p := by
   rw [← yonedaEquiv_symm_comp, Equiv.symm_apply_apply]
 
+-- Normalize the subfunctor simplex type in the implicit arguments, for `simp` matching.
 /-- `SSet.boundary.descOne x y` sends the vertex `0` of `∂Δ[1]`, the face opposite to `1`,
 to `x`. -/
+@[simp]
 lemma descOne_app_yonedaEquiv_ι_one (x y : X _⦋0⦌) :
-    (descOne x y).app _ (yonedaEquiv (ι 1)) = x := by
-  rw [← yonedaEquiv_comp, ι_one_comp_descOne, Equiv.apply_symm_apply]
+    dsimp% only [Subfunctor.toFunctor_obj] (descOne x y).app _ (yonedaEquiv (ι 1)) = x :=
+  (yonedaEquiv_comp _ _).symm.trans (by rw [ι_one_comp_descOne, Equiv.apply_symm_apply])
 
+-- Normalize the subfunctor simplex type in the implicit arguments, for `simp` matching.
 /-- `SSet.boundary.descOne x y` sends the vertex `1` of `∂Δ[1]`, the face opposite to `0`,
 to `y`. -/
+@[simp]
 lemma descOne_app_yonedaEquiv_ι_zero (x y : X _⦋0⦌) :
-    (descOne x y).app _ (yonedaEquiv (ι 0)) = y := by
-  rw [← yonedaEquiv_comp, ι_zero_comp_descOne, Equiv.apply_symm_apply]
+    dsimp% only [Subfunctor.toFunctor_obj] (descOne x y).app _ (yonedaEquiv (ι 0)) = y :=
+  (yonedaEquiv_comp _ _).symm.trans (by rw [ι_zero_comp_descOne, Equiv.apply_symm_apply])
 
 end boundary
 

@@ -24,10 +24,11 @@ is a trivial fibration (`SSet.slice.rlp_π_descOne`). The dual statements hold f
 initial vertices.
 
 For an arbitrary pair `p : ∂Δ[1] ⟶ C`, the join `Y ⋆ ∂Δ[1]` is the union of two copies of
-`Y ⋆ Δ[0]` along `Y`. So a vertex of the slice over `p` is a pair of edges with a common source
-(`SSet.slice.exists_leg_edge_eq`), and an edge of the slice is a pair of `2`-simplices with a
-common first edge (`SSet.slice.exists_edge_map_π_eq`). Dually for the coslice
-(`SSet.coslice.exists_leg_edge_eq`, `SSet.coslice.exists_edge_map_π_eq`).
+`Y ⋆ Δ[0]` along `Y`. So any two edges with a common source to the points of `p` are the legs of a
+cone over `p` (`SSet.slice.exists_leg_edge_eq`), and an edge between the cone points of two cones
+lifts to an edge of the slice as soon as it is compatible with both pairs of legs up to some
+`2`-simplices (`SSet.Edge.exists_slice_edge_map_π_eq`). Dually for the coslice
+(`SSet.coslice.exists_leg_edge_eq`, `SSet.Edge.exists_coslice_edge_map_π_eq`).
 
 ## References
 
@@ -160,24 +161,22 @@ lemma exists_leg_edge_eq (w : C _⦋0⦌)
     (f : ∀ i : Fin 2, C.Edge w (p.app _ (yonedaEquiv (boundary.ι i)))) :
     ∃ x : (slice p) _⦋0⦌, (π p).app _ x = w ∧
       ∀ i : Fin 2, (leg x (yonedaEquiv (boundary.ι i))).edge = (f i).edge := by
-  let g (i : Fin 2) : join Δ[0] Δ[0] ⟶ C :=
-    (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (f i).edge
-  have hinl (i : Fin 2) : join.inl _ _ ≫ g i = yonedaEquiv.symm w := by
-    simp [g, join.inl_comp_stdSimplexIso_zero_zero_hom_assoc]
-  have hinr (i : Fin 2) : join.inr _ _ ≫ g i = boundary.ι i ≫ p := by
-    rw [← boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
-    simp [g, join.inr_comp_stdSimplexIso_zero_zero_hom_assoc, -yonedaEquiv_symm_zero]
-  obtain ⟨F, hF⟩ := join.exists_map_id_boundary_ι_comp_eq Δ[0] g ((hinl 0).trans (hinl 1).symm)
+  let g (i : Fin 2) := (join.coneEdgeEquiv _ w).symm (f i)
+  have hinl (i : Fin 2) : join.inl _ _ ≫ (g i).val = const w := (g i).property.1
+  have hinr (i : Fin 2) : join.inr _ _ ≫ (g i).val = boundary.ι i ≫ p := by
+    rw [(g i).property.2, ← yonedaEquiv_symm_zero, boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  obtain ⟨F, hF⟩ := join.exists_map_id_boundary_ι_comp_eq Δ[0] (fun i ↦ (g i).val)
+    ((hinl 0).trans (hinl 1).symm)
   have hp : join.inr _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
     rw [← join.inr_map_assoc (𝟙 Δ[0]), hF, hinr]
-  have hw : join.inl _ _ ≫ F = yonedaEquiv.symm w := by
+  have hw : join.inl _ _ ≫ F = const w := by
     rw [← hinl 0, ← hF, join.inl_map_assoc, Category.id_comp]
   exact ⟨objEquiv.symm ⟨F, hp⟩, by simp [hw, yonedaEquiv_const], fun i ↦ by simp [leg_edge, hF, g]⟩
 
-/-- An edge `e` between the cone points of two cones `x` and `x'` over two points, together with
-`2`-simplices exhibiting the legs of `x` as the composites of `e` with the legs of `x'`, is the
-image of an edge from `x` to `x'` of the slice. -/
-lemma exists_edge_map_π_eq {x x' : (slice p) _⦋0⦌}
+/-- An edge `e` between the cone points of two cones `x` and `x'` over two points is the image of an
+edge from `x` to `x'` of the slice, if some `2`-simplices exhibit the legs of `x` as the composites
+of `e` with the legs of `x'`. -/
+lemma _root_.SSet.Edge.exists_slice_edge_map_π_eq {x x' : (slice p) _⦋0⦌}
     (e : C.Edge ((π p).app _ x) ((π p).app _ x'))
     (h : ∀ i : Fin 2, Edge.CompStruct e (leg x' (yonedaEquiv (boundary.ι i)))
       (leg x (yonedaEquiv (boundary.ι i)))) :
@@ -213,24 +212,22 @@ lemma exists_leg_edge_eq (w : C _⦋0⦌)
     (f : ∀ i : Fin 2, C.Edge (p.app _ (yonedaEquiv (boundary.ι i))) w) :
     ∃ x : (coslice p) _⦋0⦌, (π p).app _ x = w ∧
       ∀ i : Fin 2, (leg x (yonedaEquiv (boundary.ι i))).edge = (f i).edge := by
-  let g (i : Fin 2) : join Δ[0] Δ[0] ⟶ C :=
-    (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (f i).edge
-  have hinr (i : Fin 2) : join.inr _ _ ≫ g i = yonedaEquiv.symm w := by
-    simp [g, join.inr_comp_stdSimplexIso_zero_zero_hom_assoc]
-  have hinl (i : Fin 2) : join.inl _ _ ≫ g i = boundary.ι i ≫ p := by
-    rw [← boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
-    simp [g, join.inl_comp_stdSimplexIso_zero_zero_hom_assoc, -yonedaEquiv_symm_zero]
-  obtain ⟨F, hF⟩ := join.exists_map_boundary_ι_id_comp_eq Δ[0] g ((hinr 0).trans (hinr 1).symm)
+  let g (i : Fin 2) := (join.coneEdgeEquiv w _).symm (f i)
+  have hinr (i : Fin 2) : join.inr _ _ ≫ (g i).val = const w := (g i).property.2
+  have hinl (i : Fin 2) : join.inl _ _ ≫ (g i).val = boundary.ι i ≫ p := by
+    rw [(g i).property.1, ← yonedaEquiv_symm_zero, boundary.yonedaEquiv_symm_app_yonedaEquiv_ι]
+  obtain ⟨F, hF⟩ := join.exists_map_boundary_ι_id_comp_eq Δ[0] (fun i ↦ (g i).val)
+    ((hinr 0).trans (hinr 1).symm)
   have hp : join.inl _ _ ≫ F = p := boundary.hom_ext fun i ↦ by
     rw [← join.inl_map_assoc (boundary.ι i) (𝟙 Δ[0]), hF, hinl]
-  have hw : join.inr _ _ ≫ F = yonedaEquiv.symm w := by
+  have hw : join.inr _ _ ≫ F = const w := by
     rw [← hinr 0, ← hF, join.inr_map_assoc, Category.id_comp]
   exact ⟨objEquiv.symm ⟨F, hp⟩, by simp [hw, yonedaEquiv_const], fun i ↦ by simp [leg_edge, hF, g]⟩
 
-/-- An edge `e` between the cone points of two cocones `x` and `x'` under two points, together with
-`2`-simplices exhibiting the legs of `x'` as the composites of the legs of `x` with `e`, is the
-image of an edge from `x` to `x'` of the coslice. -/
-lemma exists_edge_map_π_eq {x x' : (coslice p) _⦋0⦌}
+/-- An edge `e` between the cone points of two cocones `x` and `x'` under two points is the image of
+an edge from `x` to `x'` of the coslice, if some `2`-simplices exhibit the legs of `x'` as the
+composites of the legs of `x` with `e`. -/
+lemma _root_.SSet.Edge.exists_coslice_edge_map_π_eq {x x' : (coslice p) _⦋0⦌}
     (e : C.Edge ((π p).app _ x) ((π p).app _ x'))
     (h : ∀ i : Fin 2, Edge.CompStruct (leg x (yonedaEquiv (boundary.ι i))) e
       (leg x' (yonedaEquiv (boundary.ι i)))) :

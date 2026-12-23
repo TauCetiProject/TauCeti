@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.TwoPoints
-public import TauCeti.AlgebraicTopology.SimplicialSet.PairOfVertices
 
 /-!
 # Binary products and coproducts in the homotopy category of a quasicategory
@@ -17,12 +16,15 @@ Let `p : ∂Δ[1] ⟶ C` be a pair of vertices of a quasicategory `C`. A cone ov
 (`SSet.slice.binaryFan`). We show that a limit cone over `p` gives a limit binary fan
 (`SSet.slice.IsLimit.isLimitBinaryFan`): a product in a quasicategory is a product in its homotopy
 category. Dually, a colimit cocone under `p` gives a colimit binary cofan
-(`SSet.coslice.IsColimit.isColimitBinaryCofan`).
+(`SSet.coslice.IsColimit.isColimitBinaryCofan`). In particular the cone point is isomorphic to the
+chosen product or coproduct of the homotopy category (`SSet.slice.IsLimit.nonempty_prod_iso`,
+`SSet.coslice.IsColimit.nonempty_coprod_iso`).
 
 The proof rests on two descriptions of cones over two points, proved in
-`TauCeti.AlgebraicTopology.Quasicategory.Limit.TwoPoints`: a vertex of the slice is a pair of edges
-with a common source (`SSet.slice.exists_leg_edge_eq`), and an edge of the slice is a pair of
-`2`-simplices with a common first edge (`SSet.slice.exists_edge_map_π_eq`). So every pair of
+`TauCeti.AlgebraicTopology.Quasicategory.Limit.TwoPoints`: any two edges with a common source are
+the legs of a cone (`SSet.slice.exists_leg_edge_eq`), and an edge between cone points lifts to the
+slice as soon as it is compatible with the legs up to some `2`-simplices
+(`SSet.Edge.exists_slice_edge_map_π_eq`). So every pair of
 morphisms out of `w` in the homotopy category is the pair of legs of a cone with cone point `w`,
 which has a morphism to a limit cone. Two edges `h, h' : w ⟶ x` into the cone point of a limit
 cone `c` whose composites with the legs of `c` agree in the homotopy category both lift to edges
@@ -110,8 +112,8 @@ lemma hom_ext {w : C _⦋0⦌} {φ ψ : mk w ⟶ mk ((π p).app _ c)}
     hgx i ▸ (hg i).some
   have h₂ (i : Fin 2) : Edge.CompStruct e' (leg c _) (leg x (yonedaEquiv (boundary.ι i))) :=
     ((homMk_comp_homMk_eq_iff _ _ _).1 ((h i).symm.trans (homMk_comp_homMk (h₁ i)))).some
-  obtain ⟨η, hη⟩ := exists_edge_map_π_eq e h₁
-  obtain ⟨η', hη'⟩ := exists_edge_map_π_eq e' h₂
+  obtain ⟨η, hη⟩ := e.exists_slice_edge_map_π_eq h₁
+  obtain ⟨η', hη'⟩ := e'.exists_slice_edge_map_π_eq h₂
   have key := congrArg (mapHomotopyCategory (π p)).map
     ((IsTerminalVertex.isTerminalMk ((isLimit_iff c).1 hc)).hom_ext (homMk η) (homMk η'))
   rwa [mapHomotopyCategory_map_homMk, mapHomotopyCategory_map_homMk, hη, hη'] at key
@@ -140,6 +142,18 @@ noncomputable def isLimitBinaryFan : Limits.IsLimit (binaryFan c) :=
       · exact hf.trans (exists_lift hc f g).choose_spec.1.symm)
 
 end IsLimit
+
+/-- The cone point of a limit cone over two vertices is their product in the homotopy category. -/
+lemma IsLimit.nonempty_prod_iso [Quasicategory C] {x y : C _⦋0⦌} [HasBinaryProduct (mk x) (mk y)]
+    {c : (slice (boundary.descOne x y)) _⦋0⦌} (hc : IsLimit _ c) :
+    Nonempty (mk x ⨯ mk y ≅ mk ((π _).app _ c)) := by
+  have h : ∃ t : BinaryFan (mk ((boundary.descOne x y).app _ (yonedaEquiv (boundary.ι 1))))
+      (mk ((boundary.descOne x y).app _ (yonedaEquiv (boundary.ι 0)))),
+      t.pt = mk ((π _).app _ c) ∧ Nonempty (Limits.IsLimit t) :=
+    ⟨binaryFan c, binaryFan_pt c, ⟨hc.isLimitBinaryFan⟩⟩
+  rw [boundary.descOne_app_yonedaEquiv_ι_one, boundary.descOne_app_yonedaEquiv_ι_zero] at h
+  obtain ⟨t, ht, ⟨h⟩⟩ := h
+  exact ⟨(prodIsProd _ _).conePointUniqueUpToIso h ≪≫ eqToIso ht⟩
 
 end slice
 
@@ -209,8 +223,8 @@ lemma hom_ext {w : C _⦋0⦌} {φ ψ : mk ((π p).app _ c) ⟶ mk w}
     hgx i ▸ (hg i).some
   have h₂ (i : Fin 2) : Edge.CompStruct (leg c _) e' (leg x (yonedaEquiv (boundary.ι i))) :=
     ((homMk_comp_homMk_eq_iff _ _ _).1 ((h i).symm.trans (homMk_comp_homMk (h₁ i)))).some
-  obtain ⟨η, hη⟩ := exists_edge_map_π_eq e h₁
-  obtain ⟨η', hη'⟩ := exists_edge_map_π_eq e' h₂
+  obtain ⟨η, hη⟩ := e.exists_coslice_edge_map_π_eq h₁
+  obtain ⟨η', hη'⟩ := e'.exists_coslice_edge_map_π_eq h₂
   have key := congrArg (mapHomotopyCategory (π p)).map
     ((IsInitialVertex.isInitialMk ((isColimit_iff c).1 hc)).hom_ext (homMk η) (homMk η'))
   rwa [mapHomotopyCategory_map_homMk, mapHomotopyCategory_map_homMk, hη, hη'] at key
@@ -239,6 +253,20 @@ noncomputable def isColimitBinaryCofan : Limits.IsColimit (binaryCofan c) :=
       · exact hf.trans (exists_desc hc f g).choose_spec.1.symm)
 
 end IsColimit
+
+/-- The cone point of a colimit cocone under two vertices is their coproduct in the homotopy
+category. -/
+lemma IsColimit.nonempty_coprod_iso [Quasicategory C] {x y : C _⦋0⦌}
+    [HasBinaryCoproduct (mk x) (mk y)]
+    {c : (coslice (boundary.descOne x y)) _⦋0⦌} (hc : IsColimit _ c) :
+    Nonempty (mk x ⨿ mk y ≅ mk ((π _).app _ c)) := by
+  have h : ∃ t : BinaryCofan (mk ((boundary.descOne x y).app _ (yonedaEquiv (boundary.ι 1))))
+      (mk ((boundary.descOne x y).app _ (yonedaEquiv (boundary.ι 0)))),
+      t.pt = mk ((π _).app _ c) ∧ Nonempty (Limits.IsColimit t) :=
+    ⟨binaryCofan c, binaryCofan_pt c, ⟨hc.isColimitBinaryCofan⟩⟩
+  rw [boundary.descOne_app_yonedaEquiv_ι_one, boundary.descOne_app_yonedaEquiv_ι_zero] at h
+  obtain ⟨t, ht, ⟨h⟩⟩ := h
+  exact ⟨(coprodIsCoprod _ _).coconePointUniqueUpToIso h ≪≫ eqToIso ht⟩
 
 end coslice
 

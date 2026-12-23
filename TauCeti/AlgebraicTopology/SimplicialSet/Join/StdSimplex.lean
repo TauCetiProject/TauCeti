@@ -83,6 +83,9 @@ projections are right and left fibrations.
 * `SSet.join.innerAnodyneExtensions_unionJoin_horn_boundary`,
   `SSet.join.innerAnodyneExtensions_unionJoin_boundary_horn`: the corresponding pushout-joins are
   inner anodyne extensions.
+* `SSet.Edge.CompStruct.exists_join_map_left`, `SSet.Edge.CompStruct.exists_join_map_right`: a
+  `2`-simplex of `C` as a map `Δ[1] ⋆ Δ[0] ⟶ C` or `Δ[0] ⋆ Δ[1] ⟶ C`, with its restrictions to
+  the edges.
 
 ## Implementation notes
 
@@ -1281,5 +1284,60 @@ lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornOneOneIso_hom :
   fin_cases j <;> rfl
 
 end join
+
+/-! ### Edges and triangles as maps out of joins -/
+
+section Triangle
+
+variable {C : SSet.{u}} {a b c : C _⦋0⦌} {e : C.Edge a b} {f : C.Edge b c} {g : C.Edge a c}
+
+/-- A `2`-simplex with edges `e`, `f` and `g ∼ e ≫ f` is a map `Δ[1] ⋆ Δ[0] ⟶ C` which is `e` on
+`Δ[1]`, and whose restrictions to the cones on the two vertices of `Δ[1]` are `g` and `f`. -/
+lemma Edge.CompStruct.exists_join_map_left (h : Edge.CompStruct e f g) :
+    ∃ F : join Δ[1] Δ[0] ⟶ C, join.inl _ _ ≫ F = yonedaEquiv.symm e.edge ∧
+      join.inr _ _ ≫ F = yonedaEquiv.symm c ∧
+      join.map (stdSimplex.δ 1) (𝟙 _) ≫ F =
+        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm g.edge ∧
+      join.map (stdSimplex.δ 0) (𝟙 _) ≫ F =
+        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm f.edge := by
+  have hδ (j : Fin 2) : join.map (stdSimplex.δ j) (𝟙 Δ[0]) ≫ (join.stdSimplexIso 1 0).hom ≫
+      yonedaEquiv.symm h.simplex =
+        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (C.δ j.castSucc h.simplex) := by
+    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← Iso.inv_comp_eq,
+      ← join.δ_castSucc_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id_assoc]
+  have h₀ := (hδ 0).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₀)
+  refine ⟨(join.stdSimplexIso 1 0).hom ≫ yonedaEquiv.symm h.simplex, ?_, ?_,
+    (hδ 1).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₁), h₀⟩
+  · rw [← join.δ_last_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id_assoc,
+      stdSimplex.δ_comp_yonedaEquiv_symm]
+    exact congrArg _ h.d₂
+  · rw [← Category.id_comp (join.inr _ _), ← join.inr_map (stdSimplex.δ 0), Category.assoc, h₀,
+      join.inr_comp_stdSimplexIso_zero_zero_hom_assoc, stdSimplex.δ_comp_yonedaEquiv_symm,
+      f.tgt_eq]
+
+/-- A `2`-simplex with edges `e`, `f` and `g ∼ e ≫ f` is a map `Δ[0] ⋆ Δ[1] ⟶ C` which is `f` on
+`Δ[1]`, and whose restrictions to the cones on the two vertices of `Δ[1]` are `e` and `g`. -/
+lemma Edge.CompStruct.exists_join_map_right (h : Edge.CompStruct e f g) :
+    ∃ F : join Δ[0] Δ[1] ⟶ C, join.inr _ _ ≫ F = yonedaEquiv.symm f.edge ∧
+      join.inl _ _ ≫ F = yonedaEquiv.symm a ∧
+      join.map (𝟙 _) (stdSimplex.δ 1) ≫ F =
+        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm e.edge ∧
+      join.map (𝟙 _) (stdSimplex.δ 0) ≫ F =
+        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm g.edge := by
+  have hδ (j : Fin 2) : join.map (𝟙 Δ[0]) (stdSimplex.δ j) ≫ (join.coneIso 1).hom ≫
+      yonedaEquiv.symm h.simplex =
+        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (C.δ j.succ h.simplex) := by
+    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← join.coneIso_zero, ← Iso.inv_comp_eq,
+      ← join.δ_succ_comp_coneIso_inv_assoc, Iso.inv_hom_id_assoc]
+  have h₁ := (hδ 1).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₂)
+  refine ⟨(join.coneIso 1).hom ≫ yonedaEquiv.symm h.simplex, ?_, ?_, h₁,
+    (hδ 0).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₁)⟩
+  · rw [join.inr_comp_coneIso_hom_assoc, stdSimplex.δ_comp_yonedaEquiv_symm]
+    exact congrArg _ h.d₀
+  · rw [← Category.id_comp (join.inl _ _), ← join.inl_map _ (stdSimplex.δ 1), Category.assoc, h₁,
+      join.inl_comp_stdSimplexIso_zero_zero_hom_assoc, stdSimplex.δ_comp_yonedaEquiv_symm,
+      e.src_eq]
+
+end Triangle
 
 end SSet
