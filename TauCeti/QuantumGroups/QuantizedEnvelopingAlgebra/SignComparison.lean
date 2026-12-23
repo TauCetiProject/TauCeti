@@ -512,8 +512,8 @@ theorem signComparison_toralBinomial (u : K) (d : ℕ) (y : Y) (c : ℤ) (m : �
         ← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
       apply neg_one_zpow_congr
       exact ⟨-(d * ((m : ℤ) + 1)), by push_cast; ring⟩
-    -- Apply the map to the recursion for `[K_y; c choose m + 1]` and compare with the image under `ρ`
-    -- of the same recursion; `h1`, `h2` and `hsign` account for the signs.
+    -- Apply the map to the recursion for `[K_y; c choose m + 1]` and compare with the image of the
+    -- same recursion under `ρ`; `h1`, `h2` and `hsign` account for the signs.
     rw [toralBinomial_succ, map_mul (signComparison h C hgen), ih,
       map_smul (signComparison h C hgen), map_sub (signComparison h C hgen),
       map_smul (signComparison h C hgen), map_smul (signComparison h C hgen), signComparison_k,
