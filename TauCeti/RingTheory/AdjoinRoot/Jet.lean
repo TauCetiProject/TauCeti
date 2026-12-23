@@ -24,6 +24,7 @@ namespace AdjoinRoot
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
   (ε : A →ₐ[R] R) {t : A} (h : RingHom.ker ε.toRingHom = Ideal.span {t})
 
+variable (R) in
 /-- Evaluate a truncated polynomial at the class of `t` modulo its corresponding power. -/
 noncomputable def evalJet (t : A) (n : ℕ) :
     AdjoinRoot (Polynomial.X ^ n : R[X]) →ₐ[R] A ⧸ Ideal.span ({t ^ n} : Set A) :=
@@ -34,18 +35,18 @@ noncomputable def evalJet (t : A) (n : ℕ) :
 /-- Evaluation on polynomial representatives is ordinary evaluation followed by reduction. -/
 @[simp]
 theorem evalJet_mk (n : ℕ) (p : R[X]) :
-    evalJet t n (AdjoinRoot.mk _ p) = Ideal.Quotient.mk _ (Polynomial.aeval t p) := by
+    evalJet R t n (AdjoinRoot.mk _ p) = Ideal.Quotient.mk _ (Polynomial.aeval t p) := by
   rw [evalJet, AdjoinRoot.liftAlgHom_mk]
   -- The scalar map of Algebra.ofId is the algebra map used by polynomial evaluation.
   exact Polynomial.aeval_algHom_apply (Ideal.Quotient.mkₐ R _) t p
 
 @[simp] theorem evalJet_root (n : ℕ) :
-    evalJet (R := R) t n (AdjoinRoot.root _) = Ideal.Quotient.mk _ t := by
+    evalJet R t n (AdjoinRoot.root _) = Ideal.Quotient.mk _ t := by
   simpa only [AdjoinRoot.mk_X, Polynomial.aeval_X] using evalJet_mk (t := t) n (Polynomial.X : R[X])
 
 @[simp] theorem evalJet_of (n : ℕ) (x : R) :
-    evalJet t n (AdjoinRoot.of _ x) = algebraMap R _ x :=
-  (evalJet t n).commutes x
+    evalJet R t n (AdjoinRoot.of _ x) = algebraMap R _ x :=
+  (evalJet R t n).commutes x
 
 end AdjoinRoot
 
@@ -58,7 +59,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 include h in
 /-- Generation of the augmentation ideal suffices for surjectivity of evaluation at every order. -/
-theorem evalJet_surjective (n : ℕ) : Function.Surjective (evalJet (R := R) t n) := by
+theorem evalJet_surjective (n : ℕ) : Function.Surjective (evalJet R t n) := by
   intro y
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
   obtain ⟨p, hp⟩ := exists_pow_dvd_sub_aeval_of_ker_eq_span ε h x n
@@ -68,7 +69,7 @@ theorem evalJet_surjective (n : ℕ) : Function.Surjective (evalJet (R := R) t n
 
 /-- Regularity of a parameter killed by the retraction gives uniqueness modulo powers of `X`. -/
 theorem evalJet_injective (he : ε t = 0) (ht : IsLeftRegular t) (n : ℕ) :
-    Function.Injective (evalJet (R := R) t n) := by
+    Function.Injective (evalJet R t n) := by
   apply (injective_iff_map_eq_zero _).mpr
   intro y
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
@@ -80,11 +81,11 @@ theorem evalJet_injective (he : ε t = 0) (ht : IsLeftRegular t) (n : ℕ) :
 noncomputable def jetEquivOfKer (h : RingHom.ker ε.toRingHom = Ideal.span {t})
     (ht : IsLeftRegular t) (n : ℕ) :
     AdjoinRoot (Polynomial.X ^ n : R[X]) ≃ₐ[R] A ⧸ Ideal.span ({t ^ n} : Set A) :=
-  AlgEquiv.ofBijective (evalJet t n)
+  AlgEquiv.ofBijective (evalJet R t n)
     ⟨ε.evalJet_injective (ε.apply_eq_zero_of_ker_eq_span h) ht n, ε.evalJet_surjective h n⟩
 
 @[simp] theorem coe_jetEquivOfKer (ht : IsLeftRegular t) (n : ℕ) :
-    ⇑(ε.jetEquivOfKer h ht n) = ⇑(evalJet (R := R) t n) := by
+    ⇑(ε.jetEquivOfKer h ht n) = ⇑(evalJet R t n) := by
   exact AlgEquiv.coe_ofBijective _ _
 
 /-- The inverse jet equivalence recovers the polynomial class by congruence. -/

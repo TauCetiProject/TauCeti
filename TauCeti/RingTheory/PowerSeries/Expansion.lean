@@ -113,22 +113,12 @@ theorem expansionOfKer_unique (f : A →ₐ[R] R⟦X⟧) (hf : f t = X) :
   · exact hf.trans (expansionOfKer_parameter ε h ht).symm
   · exact dvd_of_eq (expansionOfKer_parameter ε h ht).symm
 
-include h in
-private theorem surjective_mk_comp_algebraMap :
-    Function.Surjective ((Ideal.Quotient.mk (Ideal.span {t})).comp (algebraMap R A)) := by
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  refine ⟨ε x, ?_⟩
-  rw [RingHom.comp_apply, Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton,
-    ε.dvd_iff_of_ker_eq_span h]
-  simp
-
 private noncomputable def completionRingEquiv (h : RingHom.ker ε.toRingHom = Ideal.span {t})
     (ht : IsLeftRegular t) : AdicCompletion (Ideal.span {t}) A ≃+* R⟦X⟧ :=
   TauCeti.adicCompletionEquivMvPowerSeries (ι := Unit) (z := fun _ ↦ t)
     (T := (ε.expansionOfKer h ht).toRingHom) (c := algebraMap R A) (𝔪 := Ideal.span {t})
     (ε.expansionOfKer h ht).comp_algebraMap (fun _ ↦ ε.expansionOfKer_parameter h ht)
-    (by rw [Set.range_const]) (ε.surjective_mk_comp_algebraMap h)
+    (by rw [Set.range_const]) (by rw [← h]; exact ε.surjective_mk_ker_comp_algebraMap)
 
 private theorem completionRingEquiv_of (x : A) :
     completionRingEquiv ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
@@ -160,8 +150,8 @@ theorem expansionOfKer_injective_iff :
 theorem constantCoeff_expansionOfKer (x : A) :
     constantCoeff (expansionOfKer ε h ht x) = ε x := by
   have hd : t ∣ x - algebraMap R A (ε x) := by
-    rw [ε.dvd_iff_of_ker_eq_span h]
-    simp
+    rw [← Ideal.mem_span_singleton, ← h]
+    exact ε.sub_algebraMap_apply_mem_ker x
   have he := (X_pow_dvd_expansionOfKer_iff ε h ht 1
     (x - algebraMap R A (ε x))).mpr (by simpa only [pow_one] using hd)
   simpa [X_dvd_iff, PowerSeries.algebraMap_apply, sub_eq_zero] using he
