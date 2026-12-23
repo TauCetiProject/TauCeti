@@ -8,10 +8,6 @@ module
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.Probability.ConditionalProbability
-import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.Probability.Distributions.Poisson.Stein
 
 /-!
 # Poisson approximation by monotone couplings
@@ -46,21 +42,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Weighting a finite measure by the number of occurrences amounts to summing over the
-conditional laws given each success, weighted by the mass of that success. -/
-theorem integral_occurrences_mul_eq_sum_integral_cond (ξ : Measure (ι → Bool))
-    [IsFiniteMeasure ξ] (g : (ι → Bool) → ℝ) :
-    ∫ x, (occurrences x : ℝ) * g x ∂ξ =
-      ∑ i, ξ.real {x | x i = true} * ∫ x, g x ∂ξ[|{x | x i = true}] := by
-  simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum, Finset.sum_mul]
-  rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := ξ.toNNReal_smul_integral_cond_eq_setIntegral {x | x i = true} g (measure_ne_top _ _)
-  rw [NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def, smul_eq_mul] at h
-  rw [h, ← integral_indicator (Set.toFinite _).measurableSet]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  cases hx : x i <;> simp [hx]
-
 variable (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
   (hc : ∀ i, ξ {x | x i = true} ≠ 0 → ∃ γ : Measure ((ι → Bool) × (ι → Bool)),
     IsCoupling γ ξ (ξ[|{x | x i = true}]) ∧ ∀ᵐ z ∂γ, ∀ j, j ≠ i → z.2 j ≤ z.1 j)
@@ -74,7 +55,9 @@ theorem integral_occurrences_mul_le_of_monotoneCoupling {g : ℕ → ℝ} (hg : 
     ∫ x, (occurrences x : ℝ) * g (occurrences x) ∂ξ ≤
       (intensity ξ : ℝ) * ∫ x, g (occurrences x + 1) ∂ξ := by
   classical
-  rw [integral_occurrences_mul_eq_sum_integral_cond, coe_intensity, Finset.sum_mul]
+  have h := integral_occurrences_smul_eq_sum_integral_cond ξ (fun x ↦ g (occurrences x))
+  simp only [smul_eq_mul] at h
+  rw [h, coe_intensity, Finset.sum_mul]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   by_cases hi : ξ {x | x i = true} = 0
   · simp [measureReal_def, hi]
@@ -136,16 +119,8 @@ theorem tvDist_le_of_monotoneCoupling :
     tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         ((intensity ξ : ℝ) - variance (fun x ↦ (occurrences x : ℝ)) ξ) := by
-  rcases eq_zero_or_pos (intensity ξ) with h0 | hr
-  · simp [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
-  rw [mul_assoc]
-  refine (tvDist_le_two_mul_iff (by simp)).2 fun A hA ↦ ?_
-  have h := integral_stein_le_of_monotoneCoupling ξ hc
+  refine tvDist_le_of_integral_stein_le ξ fun _ A ↦ ?_
+  exact integral_stein_le_of_monotoneCoupling ξ hc
     (fun n ↦ (le_abs_self _).trans (abs_poissonSteinSolution_succ_sub_le (intensity ξ) A n))
-  simp_rw [poissonSteinSolution_stein hr, ← Set.indicator_comp_right, Pi.one_comp] at h
-  rw [integral_sub .of_finite .of_finite, integral_indicator_one (hA.preimage
-    (measurable_of_finite _)), integral_const, probReal_univ, one_smul] at h
-  rw [map_measureReal_apply (measurable_of_finite _) hA, add_comm]
-  exact sub_le_iff_le_add.mp h
 
 end TauCeti.Probability

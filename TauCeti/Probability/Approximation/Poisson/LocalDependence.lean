@@ -8,11 +8,12 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Distributions.Poisson.Stein
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.Probability.Distributions.Poisson.Stein
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
@@ -136,6 +137,21 @@ theorem integral_occurrences (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :
   rw [integral_finsetSum _ fun _ _ ↦ .of_finite, coe_intensity]
   exact Finset.sum_congr rfl fun i _ ↦ integral_toNat_apply ξ i
 
+/-- Weighting a finite measure by the number of occurrences amounts to summing over the
+conditional laws given each success, weighted by the mass of that success. -/
+theorem integral_occurrences_smul_eq_sum_integral_cond {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] (g : (ι → Bool) → E) :
+    ∫ x, (occurrences x : ℝ) • g x ∂ξ =
+      ∑ i, ξ.real {x | x i = true} • ∫ x, g x ∂ξ[|{x | x i = true}] := by
+  simp_rw [occurrences_eq_sum_toNat, Nat.cast_sum, Finset.sum_smul]
+  rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h := ξ.toNNReal_smul_integral_cond_eq_setIntegral {x | x i = true} g (measure_ne_top _ _)
+  rw [NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, ← measureReal_def] at h
+  rw [h, ← integral_indicator (Set.toFinite _).measurableSet]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  cases hx : x i <;> simp [hx]
+
 /-- At intensity `0`, no indicator is `true` almost surely, so the law of the number of
 occurrences is the Dirac mass at `0`. -/
 theorem map_occurrences_eq_dirac_zero {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ]
@@ -149,6 +165,26 @@ theorem map_occurrences_eq_dirac_zero {ξ : Measure (ι → Bool)} [IsProbabilit
     rw [occurrences_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     exact fun i _ ↦ hx i
   rw [Measure.map_congr (g := fun _ ↦ 0) hae, Measure.map_const, measure_univ, one_smul]
+
+/-- A one-sided bound on the mean of the Poisson Stein operator for each event at positive
+intensity gives a total variation bound for the count, also valid at zero intensity. -/
+theorem tvDist_le_of_integral_stein_le (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
+    {b : ℝ} (hstein : 0 < intensity ξ → ∀ A : Set ℕ,
+      ∫ x, ((intensity ξ : ℝ) * poissonSteinSolution (intensity ξ) A (occurrences x + 1) -
+        occurrences x * poissonSteinSolution (intensity ξ) A (occurrences x)) ∂ξ ≤
+          (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * b) :
+    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
+      2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) * b := by
+  rcases eq_zero_or_pos (intensity ξ) with h0 | hr
+  · simp [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
+  rw [mul_assoc]
+  refine (tvDist_le_two_mul_iff (by simp)).2 fun A hA ↦ ?_
+  have h := hstein hr A
+  simp_rw [poissonSteinSolution_stein hr, ← Set.indicator_comp_right, Pi.one_comp] at h
+  rw [integral_sub .of_finite .of_finite, integral_indicator_one (hA.preimage
+    (measurable_of_finite _)), integral_const, probReal_univ, one_smul] at h
+  rw [map_measureReal_apply (measurable_of_finite _) hA, add_comm]
+  exact sub_le_iff_le_add.mp h
 
 /-- The pointwise form of the Chen-Stein decomposition for one index `i ∈ N`. With `W` the count,
 `Wᵢ` the count without `i` and `V` the count outside `N`, the summand
@@ -287,35 +323,9 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
           ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) := by
-  set r := intensity ξ
-  set b := ∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
-    ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}
-  have hD : 0 ≤ (1 - Real.exp (-(r : ℝ))) / r :=
-    div_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 r.coe_nonneg))) r.coe_nonneg
-  have hb : 0 ≤ b := add_nonneg
-    (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
-      mul_nonneg measureReal_nonneg measureReal_nonneg)
-    (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
-  have hc : 0 ≤ (1 - Real.exp (-(r : ℝ))) / r * b := mul_nonneg hD hb
-  rcases eq_zero_or_pos r with h0 | hr
-  · have hmap : ξ.map occurrences = poissonMeasure r := by
-      rw [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
-    rw [hmap, tvDist_self, mul_assoc]
-    exact mul_nonneg zero_le_two hc
-  have hev : ∀ A : Set ℕ, (ξ.map occurrences).real A ≤
-      (poissonMeasure r).real A + (1 - Real.exp (-(r : ℝ))) / r * b := fun A ↦ by
-    have h := abs_integral_stein_le hN hind (abs_poissonSteinSolution_sub_le r A)
-    have hstein : ∀ x : ι → Bool, (r : ℝ) * poissonSteinSolution r A (occurrences x + 1) -
-        occurrences x * poissonSteinSolution r A (occurrences x) =
-          (occurrences ⁻¹' A).indicator 1 x - (poissonMeasure r).real A := fun x ↦ by
-      rw [poissonSteinSolution_stein hr]
-      by_cases hx : occurrences x ∈ A <;> simp [hx]
-    rw [integral_congr_ae (.of_forall hstein), integral_sub .of_finite (integrable_const _),
-      integral_indicator_one (Set.toFinite _).measurableSet, integral_const, probReal_univ,
-      one_smul, ← map_measureReal_apply (measurable_of_finite _) .of_discrete] at h
-    linarith [(abs_sub_le_iff.1 h).1]
-  rw [mul_assoc]
-  exact (tvDist_le_two_mul_iff (by simp)).2 fun A _ ↦ hev A
+  refine tvDist_le_of_integral_stein_le ξ fun _ A ↦ ?_
+  exact (le_abs_self _).trans (abs_integral_stein_le hN hind
+    (abs_poissonSteinSolution_sub_le (intensity ξ) A))
 
 /-- **The bound of Barbour and Hall** for independent indicators: the Poisson-binomial law with
 success probabilities `p i` and the Poisson law with the same mean `λ = ∑ p i` are within
