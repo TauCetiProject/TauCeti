@@ -191,8 +191,10 @@ theorem isPuncturedArcCover_iff_isArcCover_prod {A B : Type (max u v)} [CommRing
           (TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mpr h1)
       exact HasArcLift.of_comp_eq ((IsLocalization.Away.lift (g j) hj).comp
         ((Pi.evalRingHom L j).comp ((RingHom.snd _ _).comp (RingHom.snd _ _)))) (by
-          simp only [RingHom.comp_assoc, RingHom.snd_comp_prod]
-          exact IsLocalization.Away.lift_comp (S := L j) (g j) hj)
+          have heval : (Pi.evalRingHom L j).comp (algebraMap A (∀ j, L j)) =
+              algebraMap A (L j) := by ext; simp
+          simp only [RingHom.comp_assoc, RingHom.snd_comp_prod, heval]
+          exact IsLocalization.Away.lift_comp (g j) hj)
     exact HasArcLift.of_comp (g := RingHom.fst _ _) <| by
       rw [RingHom.fst_comp_prod]
       exact h V φ h0 h1
