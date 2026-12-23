@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.RingTheory.Valuation.Basic
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.Matrix.Valuation.Dominant
 
 /-!
 # Subspaces spanned by part of a basis: a criterion with a valuation
@@ -22,8 +22,9 @@ valuation, take `M` spanned by `b₀ + t b₁` and `C = {0}`.
 
 This file proves that `b c ∈ M` for all `c ∈ C` if `M` also contains vectors `t c` that are
 unitriangular in the coordinates in `C`, and whose coordinates outside `C` are zero as soon as they
-have valuation less than `1`. If the `t c` lie in a submodule `P ⊆ M` over a ring `A` and their
-coordinates in `C` come from `A`, then `b c ∈ P`.
+have valuation less than `1`. If the `t c` also lie in a submodule `P` of `V` over a ring `A`, and
+their coordinates in `C` come from `A`, then `b c ∈ P`. The submodule `P` need not be contained
+in `M`.
 
 The example to have in mind is a global basis in the sense of Kashiwara. There `K = ℚ(q)`, the
 valuation is that of the local ring at `q = 0`, and `A = ℤ[q, q⁻¹]`. The last condition holds for
@@ -57,48 +58,43 @@ variable {K V I Γ₀ : Type*} [Field K] [AddCommGroup V] [Module K V]
   [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {b : Basis I K V} {C : Finset I}
   {x : I → V}
 
-/-- If `x k` agrees with `b k` modulo coordinates of valuation less than `1` for `k ∈ C`, and
-`a i ≠ 0` has the largest valuation among the coefficients, then the `i`-th coordinate of
-`∑ k ∈ C, a k • x k` has the valuation of `a i`. -/
-private theorem valuation_repr_sum_eq (hx : ∀ c ∈ C, ∀ j, v (b.repr (x c - b c) j) < 1)
-    {a : I → K} {i : I} (hi : i ∈ C) (ha : a i ≠ 0) (hmax : ∀ k ∈ C, v (a k) ≤ v (a i)) :
-    v (b.repr (∑ k ∈ C, a k • x k) i) = v (a i) := by
+/-- If the coordinates in `C` of `x k - b k` have valuation less than `1` for `k ∈ C`, then a bound
+for the valuations of the coordinates in `C` of `∑ k ∈ C, a k • x k` is a bound for the valuations
+of the coefficients `a k`. -/
+private theorem valuation_le_of_repr_sum_le (hx : ∀ c ∈ C, ∀ j ∈ C, v (b.repr (x c - b c) j) < 1)
+    {a : I → K} {B : Γ₀} (hB : ∀ i ∈ C, v (b.repr (∑ k ∈ C, a k • x k) i) ≤ B) {i : I}
+    (hi : i ∈ C) : v (a i) ≤ B := by
   classical
-  have h : b.repr (∑ k ∈ C, a k • x k) i =
-      a i + ∑ k ∈ C, a k * b.repr (x k - b k) i := by
-    have h1 : ∑ k ∈ C, a k * b.repr (b k) i = a i := by
-      simp [Finsupp.single_apply, hi]
-    rw [← h1, ← Finset.sum_add_distrib, ← b.coord_apply, map_sum]
+  have h := v.map_mul_le_of_map_mul_add_mulVec_le (z := 1)
+    (u := Matrix.of fun i k : C => b.repr (x k - b k) i) (x := fun k : C => a k) (b := B)
+    (fun i k => by simpa only [Matrix.of_apply, map_one] using hx k k.property i i.property)
+    (fun i => ?_) ⟨i, hi⟩
+  · simpa only [one_mul] using h
+  -- The coordinate at `i` of the sum is `a i` plus the `i`-th entry of the matrix times `a`.
+  have h1 : ∑ k ∈ C, a k * b.repr (b k) i = a i := by
+    simp [Finsupp.single_apply, i.property]
+  have h2 : b.repr (∑ k ∈ C, a k • x k) i = a i + ∑ k ∈ C, b.repr (x k - b k) i * a k := by
+    rw [map_sum, sum_apply, ← h1, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← mul_add, ← b.coord_apply, ← b.coord_apply, ← map_add, add_sub_cancel, map_smul,
-      smul_eq_mul]
-  have hpos : 0 < v (a i) := pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr ha)
-  rw [h]
-  refine v.map_add_eq_of_lt_left (v.map_sum_lt hpos.ne' fun k hk => ?_)
-  rw [map_mul]
-  calc v (a k) * v (b.repr (x k - b k) i) ≤ v (a i) * v (b.repr (x k - b k) i) :=
-        mul_le_mul_of_nonneg_right (hmax k hk) zero_le
-    _ < v (a i) := mul_lt_of_lt_one_right hpos (hx k hk i)
+    rw [map_smul, smul_apply, smul_eq_mul, map_sub, sub_apply]
+    ring
+  have h3 := hB i i.property
+  rw [h2, ← Finset.sum_coe_sort] at h3
+  simpa only [one_mul, Matrix.mulVec, dotProduct, Matrix.of_apply] using h3
 
 variable {M : Submodule K V}
 
-/-- Vectors that agree with the `b c`, `c ∈ C`, modulo coordinates of valuation less than `1` span
-every subspace of dimension at most `#C` that contains them. -/
+/-- Vectors whose coordinates in `C` agree with those of the `b c`, `c ∈ C`, up to valuation less
+than `1` span every subspace of dimension at most `#C` that contains them. -/
 private theorem exists_eq_sum (hM : Module.rank K M ≤ C.card) (hxM : ∀ c ∈ C, x c ∈ M)
-    (hx : ∀ c ∈ C, ∀ j, v (b.repr (x c - b c) j) < 1) {y : V} (hy : y ∈ M) :
+    (hx : ∀ c ∈ C, ∀ j ∈ C, v (b.repr (x c - b c) j) < 1) {y : V} (hy : y ∈ M) :
     ∃ a : I → K, y = ∑ k ∈ C, a k • x k := by
   classical
   have hind : LinearIndepOn K x (C : Set I) := by
     rw [linearIndepOn_finset_iff]
-    intro a ha
-    by_contra! hne
-    obtain ⟨j, hj, hj0⟩ := hne
-    obtain ⟨i, hi, hmax⟩ := C.exists_max_image (fun k => v (a k)) ⟨j, hj⟩
-    have hi0 : a i ≠ 0 := fun h0 => hj0 (by simpa [h0] using hmax j hj)
-    have h1 := valuation_repr_sum_eq hx hi hi0 hmax
-    have h2 : b.repr (0 : V) i = 0 := by simp
-    rw [ha, h2, map_zero] at h1
-    exact v.ne_zero_iff.mpr hi0 h1.symm
+    intro a ha i hi
+    refine v.zero_iff.mp (le_antisymm (valuation_le_of_repr_sum_le hx (fun j _ => ?_) hi) zero_le)
+    rw [ha, map_zero, zero_apply, map_zero]
   have hfin : FiniteDimensional K M :=
     Module.rank_lt_aleph0_iff.mp (hM.trans_lt (Cardinal.natCast_lt_aleph0))
   have hle : span K (x '' C) ≤ M := span_le.mpr (by rintro _ ⟨c, hc, rfl⟩; exact hxM c hc)
@@ -118,14 +114,8 @@ theorem valuation_repr_lt_one_of_mem (hM : Module.rank K M ≤ C.card) (hxM : �
     (hx : ∀ c ∈ C, ∀ j, v (b.repr (x c - b c) j) < 1) {y : V} (hy : y ∈ M)
     (hyC : ∀ c ∈ C, v (b.repr y c) ≤ 1) {j : I} (hj : j ∉ C) : v (b.repr y j) < 1 := by
   classical
-  obtain ⟨a, rfl⟩ := exists_eq_sum hM hxM hx hy
-  have ha : ∀ k ∈ C, v (a k) ≤ 1 := by
-    intro k hk
-    obtain ⟨i, hi, hmax⟩ := C.exists_max_image (fun k => v (a k)) ⟨k, hk⟩
-    refine (hmax k hk).trans ?_
-    rcases eq_or_ne (a i) 0 with h0 | h0
-    · simp [h0]
-    · exact (valuation_repr_sum_eq hx hi h0 hmax) ▸ hyC i hi
+  have hxC : ∀ c ∈ C, ∀ j ∈ C, v (b.repr (x c - b c) j) < 1 := fun c hc j _ => hx c hc j
+  obtain ⟨a, rfl⟩ := exists_eq_sum hM hxM hxC hy
   have h : b.repr (∑ k ∈ C, a k • x k) j = ∑ k ∈ C, a k * b.repr (x k - b k) j := by
     rw [← b.coord_apply, map_sum]
     refine Finset.sum_congr rfl fun k hk => ?_
@@ -135,7 +125,8 @@ theorem valuation_repr_lt_one_of_mem (hM : Module.rank K M ≤ C.card) (hxM : �
   rw [h]
   refine v.map_sum_lt one_ne_zero fun k hk => ?_
   rw [map_mul]
-  exact (mul_le_of_le_one_left zero_le (ha k hk)).trans_lt (hx k hk j)
+  exact (mul_le_of_le_one_left zero_le (valuation_le_of_repr_sum_le hxC hyC hk)).trans_lt
+    (hx k hk j)
 
 section Triangular
 
@@ -145,7 +136,7 @@ variable {A : Type*} [CommRing A] [Algebra A K] [Module A V] [IsScalarTower A K 
 /-- **Criterion for basis vectors to lie in a submodule.** Let `M` be a subspace of dimension at
 most `#C` that contains, for each `c ∈ C`, a vector `x c` which agrees with `b c` modulo coordinates
 of valuation less than `1`. Let `l` be a map from the indices to a preorder. Let `P` be an
-`A`-submodule contained in `M`, and let `t c ∈ P`, `c ∈ C`, be vectors such that
+`A`-submodule of `V`, and let `t c`, `c ∈ C`, be vectors in both `P` and `M` such that
 
 * the coordinate of `t c` at `c` is `1`, and its coordinates at other `d ∈ C` lie in the image of
   `A` and vanish unless `l c < l d`;
@@ -153,8 +144,8 @@ of valuation less than `1`. Let `l` be a map from the indices to a preorder. Let
 
 Then `b c ∈ P` for every `c ∈ C`. -/
 theorem mem_of_triangular (hM : Module.rank K M ≤ C.card) (hxM : ∀ c ∈ C, x c ∈ M)
-    (hx : ∀ c ∈ C, ∀ j, v (b.repr (x c - b c) j) < 1) (hPM : ∀ y ∈ P, y ∈ M)
-    (htP : ∀ c ∈ C, t c ∈ P) (ht : ∀ c ∈ C, b.repr (t c) c = 1)
+    (hx : ∀ c ∈ C, ∀ j, v (b.repr (x c - b c) j) < 1) (htP : ∀ c ∈ C, t c ∈ P)
+    (htM : ∀ c ∈ C, t c ∈ M) (ht : ∀ c ∈ C, b.repr (t c) c = 1)
     (htl : ∀ c ∈ C, ∀ d ∈ C, d ≠ c → b.repr (t c) d ≠ 0 → l c < l d)
     (htA : ∀ c ∈ C, ∀ d ∈ C, d ≠ c → b.repr (t c) d ∈ (algebraMap A K).range)
     (htC : ∀ c ∈ C, ∀ j ∉ C, v (b.repr (t c) j) < 1 → b.repr (t c) j = 0) {c : I} (hc : c ∈ C) :
@@ -164,7 +155,8 @@ theorem mem_of_triangular (hM : Module.rank K M ≤ C.card) (hxM : ∀ c ∈ C, 
     have : IsStrictOrder I fun d c => l c < l d :=
       { irrefl := fun _ => lt_irrefl _, trans := fun _ _ _ h h' => h'.trans h }
     C.finite_toSet.wellFoundedOn
-  refine hwf.induction (P := fun c => b c ∈ P) hc fun c hc ih => ?_
+  suffices h : b c ∈ P ∧ b c ∈ M from h.1
+  refine hwf.induction (P := fun c => b c ∈ P ∧ b c ∈ M) hc fun c hc ih => ?_
   -- Subtract from `t c` the terms with index in `C` other than `c`.
   let y := t c - ∑ d ∈ C.erase c, b.repr (t c) d • b d
   have hyP : y ∈ P := by
@@ -174,7 +166,13 @@ theorem mem_of_triangular (hM : Module.rank K M ≤ C.card) (hxM : ∀ c ∈ C, 
     · simp [h0]
     · obtain ⟨a, ha⟩ := htA c hc d hd hdc
       rw [← ha, algebraMap_smul]
-      exact P.smul_mem a (ih d hd (htl c hc d hd hdc h0))
+      exact P.smul_mem a (ih d hd (htl c hc d hd hdc h0)).1
+  have hyM : y ∈ M := by
+    refine sub_mem (htM c hc) (sum_mem fun d hd => ?_)
+    obtain ⟨hdc, hd⟩ := Finset.mem_erase.mp hd
+    by_cases h0 : b.repr (t c) d = 0
+    · simp [h0]
+    · exact M.smul_mem _ (ih d hd (htl c hc d hd hdc h0)).2
   have hyr (j : I) : b.repr y j = if j ∈ C.erase c then 0 else b.repr (t c) j := by
     have h1 : ∑ d ∈ C.erase c, b.coord j (b.repr (t c) d • b d) =
         if j ∈ C.erase c then b.repr (t c) j else 0 := by
@@ -193,10 +191,10 @@ theorem mem_of_triangular (hM : Module.rank K M ≤ C.card) (hxM : ∀ c ∈ C, 
       · simp [hyr, ht j hj]
       · simp [hyr, hj, hjc]
     · have hjc : c ≠ j := fun h => hj (h ▸ hc)
-      have h1 := valuation_repr_lt_one_of_mem hM hxM hx (hPM y hyP) hyC hj
+      have h1 := valuation_repr_lt_one_of_mem hM hxM hx hyM hyC hj
       simp only [hyr, Finset.mem_erase, hj, and_false, ite_false] at h1 ⊢
       simp [htC c hc j hj h1, hjc]
-  exact hy ▸ hyP
+  exact hy ▸ ⟨hyP, hyM⟩
 
 /-- Under the conditions of `Module.Basis.mem_of_triangular` with `A = K` and `P = M`, where the
 condition that coordinates come from `A` is empty, the subspace `M` is spanned by the vectors `b c`,
@@ -211,8 +209,8 @@ theorem eq_span_image_of_triangular (hM : Module.rank K M ≤ C.card) (hxM : ∀
     Module.rank_lt_aleph0_iff.mp (hM.trans_lt (Cardinal.natCast_lt_aleph0))
   refine (eq_of_le_of_finrank_le (span_le.mpr ?_) ?_).symm
   · rintro _ ⟨c, hc, rfl⟩
-    exact mem_of_triangular (A := K) (P := M) hM hxM hx (fun _ h => h) htM ht htl
-      (fun _ _ _ _ _ => ⟨_, rfl⟩) htC hc
+    exact mem_of_triangular (A := K) (P := M) hM hxM hx htM htM ht htl
+      (fun _ _ _ _ _ => ⟨_, Algebra.algebraMap_self_apply _⟩) htC hc
   · rw [b.linearIndependent.finrank_span_image, Set.ncard_coe_finset]
     exact finrank_le_of_rank_le hM
 
