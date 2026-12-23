@@ -42,6 +42,12 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from https://github.com/lsernau/grh-lean). There the theta functionals and the measures
 are fixed and the datum is a plane datum; here they are parameters, the datum is any target-bounded
 one, and target-boundedness of the plane datum is a hypothesis.
+
+## References
+
+* J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, thesis, Princeton
+  (1950), in Cassels and Fröhlich (eds.), *Algebraic Number Theory* (1967), for the integral `𝒵(r)`.
+* S. Rallis, *On the Howe duality conjecture*, Compositio Math. 51 (1984), Theorem I.1.1.
 -/
 
 public section

@@ -26,6 +26,16 @@ of that coefficient.
   over `b` of `f(n(c, b) g)` is the coefficient of `f` at `0` along the centre, at `n(c, 0) g`.
 * `TauCeti.IsotropicSplitting.constantTerm_eq_quotientMean_centerCoeff_zero`: the constant term as a
   mean of these coefficients.
+
+## Attribution
+
+Adapted from the splitting of the mean over the radical into a mean over its centre and a mean over
+the quotient, in `New.Exchange.constTermAt_eq_integral` and
+`New.Exchange.integral_thetaIntegral_lineRadical` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean`
+of leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
+https://github.com/lsernau/grh-lean). There the radical is that of an isotropic line and the
+function is a theta kernel; here the splitting and the function are general.
 -/
 
 public section

@@ -33,6 +33,12 @@ Ported from `New.Exchange.exists_unfold_constant_term` in
 `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
 https://github.com/lsernau/grh-lean). There the theta functionals are fixed and the measures are
 chosen; here they are parameters.
+
+## References
+
+* S. Rallis, *On the Howe duality conjecture*, Compositio Math. 51 (1984), Theorem I.1.1.
+* C. Wu, *Irreducibility of theta lifting for unitary groups*, J. Number Theory 133 (2013),
+  Proposition 3.1 (the case of unitary groups).
 -/
 
 public section
