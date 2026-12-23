@@ -39,6 +39,8 @@ Frobenius: their eigenvalues are inverse to each other, with multiplicities.
 
 * `LinearMap.charpoly_of_mul_eq_one`: if `g * f = 1`, then
   `g.charpoly = (-1) ^ d * C (det g) * f.charpoly.reverse`.
+* `LinearMap.coeff_one_charpoly_of_mul_eq_one`: if `g * f = 1`, the linear coefficient of the
+  characteristic polynomial of `g` is `-(c₀ tr f)`, `c₀` its constant coefficient.
 * `LinearMap.isUnit_coeff_zero_charpoly_iff`: the constant coefficient of the characteristic
   polynomial is a unit if and only if the determinant is.
 * `LinearMap.isUnit_iff_coeff_zero_charpoly_ne_zero`: over a field, an endomorphism is invertible
@@ -47,12 +49,26 @@ Frobenius: their eigenvalues are inverse to each other, with multiplicities.
   are nonzero.
 * `LinearMap.aroots_charpoly_of_mul_eq_one`: if `g * f = 1`, then the characteristic roots of `g`
   in a field `S` are the inverses of those of `f`.
+* `LinearMap.trace_eq_mul_trace_of_coeff_mul_coeff_eq`: over a field, a relation
+  `c₀(g) c_{d-1}(f') = c c₁(g)` between coefficients of characteristic polynomials gives
+  `tr f' = c tr f` for the inverse `f` of `g`.
 * `LinearMap.charpoly_of_mul_eq_one_of_finrank_eq_two`,
   `LinearMap.charpoly_of_mul_eq_one_of_charpoly_eq`: the rank-two formula.
 
 ## References
 
 * P. Deligne, *La conjecture de Weil. I*, Publ. Math. IHÉS 43 (1974), (1.5.1).
+
+## Attribution
+
+`LinearMap.coeff_one_charpoly_of_mul_eq_one` and
+`LinearMap.trace_eq_mul_trace_of_coeff_mul_coeff_eq` are adapted from the private lemma
+`trace_eq_mul_trace_inv_of_charpoly_coeff` in
+`src/New/Congruences/GaloisRepresentations/AttachedRepresentations.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), stated there
+for invertible matrices and here for endomorphisms.
 -/
 
 public section
@@ -78,6 +94,22 @@ theorem charpoly_of_mul_eq_one (h : g * f = 1) :
     Matrix.charpoly_inv _ (.of_mul_eq_one_right _ hgf),
     ← Matrix.det_nonsing_inv, hinv, det_toMatrix, Matrix.reverse_charpoly,
     finrank_eq_card_chooseBasisIndex]
+
+/-- If `g * f = 1` for endomorphisms of a finite free module, then the linear coefficient of the
+characteristic polynomial of `g` is minus its constant coefficient times the trace of `f`. -/
+theorem coeff_one_charpoly_of_mul_eq_one (h : g * f = 1) :
+    g.charpoly.coeff 1 = -(g.charpoly.coeff 0 * trace R M f) := by
+  nontriviality R
+  have hm := charpoly_monic f
+  have hd := charpoly_natDegree f
+  rw [charpoly_of_mul_eq_one h, ← C_1, ← C_neg, ← C_pow, ← C_mul, coeff_C_mul, coeff_C_mul,
+    coeff_zero_reverse, hm.leadingCoeff, mul_one, coeff_reverse, hd,
+    trace_eq_neg_charpoly_nextCoeff, nextCoeff, hd]
+  split_ifs with h0
+  · have : f.charpoly = 1 := eq_one_of_monic_natDegree_zero hm (hd.trans h0)
+    simp [h0, revAt, this, coeff_one]
+  · rw [revAt_le (by omega)]
+    ring
 
 /-- The constant coefficient of the characteristic polynomial of an endomorphism of a finite free
 module is a unit exactly when its determinant is: they differ by the sign `(-1) ^ finrank`. -/
@@ -169,6 +201,30 @@ theorem charpoly_of_mul_eq_one_of_charpoly_eq {K V : Type*} [Field K] [AddCommGr
   have hdet : LinearMap.det g = q⁻¹ :=
     eq_inv_of_mul_eq_one_left (by rw [← hq, ← map_mul, h, map_one])
   rw [charpoly_of_mul_eq_one_of_finrank_eq_two h2 h, ha, hdet, div_eq_mul_inv]
+
+/-- Let `g` be invertible with inverse `f`, and `f'` an endomorphism of a space of the same
+dimension `d`. If the constant coefficient of the characteristic polynomial of `g` times the
+coefficient of degree `d - 1` of that of `f'` is `c` times the linear coefficient of that of `g`,
+then `tr f' = c tr f`. -/
+theorem trace_eq_mul_trace_of_coeff_mul_coeff_eq {K V W : Type*} [Field K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+    {f g : Module.End K V} {f' : Module.End K W}
+    (h : g * f = 1) (hd : finrank K W = finrank K V) {c : K}
+    (hc : g.charpoly.coeff 0 * f'.charpoly.coeff (finrank K V - 1) = c * g.charpoly.coeff 1) :
+    trace K W f' = c * trace K V f := by
+  have hdet : LinearMap.det g ≠ 0 := fun h0 ↦ by
+    simpa [h0] using congrArg LinearMap.det h
+  have h0 : g.charpoly.coeff 0 ≠ 0 := by
+    rw [det_eq_sign_charpoly_coeff] at hdet
+    exact right_ne_zero_of_mul hdet
+  rcases (finrank K V).eq_zero_or_pos with hV | hV
+  · simp [trace_eq_neg_charpoly_nextCoeff, nextCoeff, charpoly_natDegree, hV, hd]
+  have htr : trace K W f' = -f'.charpoly.coeff (finrank K V - 1) := by
+    rw [trace_eq_neg_charpoly_nextCoeff, nextCoeff_of_natDegree_pos (by
+      rw [charpoly_natDegree, hd]; exact hV), charpoly_natDegree, hd]
+  rw [coeff_one_charpoly_of_mul_eq_one h] at hc
+  rw [htr]
+  exact mul_left_cancel₀ h0 (by linear_combination -hc)
 
 /-- If two endomorphisms have the same characteristic polynomial, so do their
 inverses. The two modules may differ. -/
