@@ -113,7 +113,8 @@ theorem tmul_mk_tmul (b c : A) (x : M) :
   have h : b • Ideal.Quotient.mk (KaehlerDifferential.ideal R A ^ (m + 1)) ((1 : A) ⊗ₜ[R] c) =
       Ideal.Quotient.mk _ (b ⊗ₜ[R] c) := by
     rw [TensorProduct.tmul_eq_smul_one_tmul b c]
-    exact (map_smul (Ideal.Quotient.mkₐ A _) b _).symm
+    simpa only [Ideal.Quotient.mkₐ_eq_mk] using
+      (map_smul (Ideal.Quotient.mkₐ A (KaehlerDifferential.ideal R A ^ (m + 1))) b _).symm
   simp only [TensorAlong.tmul_smul, RingHom.comp_apply,
     Algebra.TensorProduct.includeRightRingHom_apply, mul_one, smul_tmul, h]
 

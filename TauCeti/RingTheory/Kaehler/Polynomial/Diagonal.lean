@@ -80,27 +80,29 @@ theorem coeff_zero_polynomialTensorTaylorEquiv (z : R[X] ⊗[R] R[X]) :
 
 /-- `polynomialTensorTaylorEquiv` carries the Kähler diagonal ideal of `R[X] / R` onto the principal
 ideal `(X)` of `R[X][X]`. -/
-theorem map_kaehlerIdeal_polynomialTensorTaylorEquiv :
+theorem map_kaehlerDifferential_ideal_polynomialTensorTaylorEquiv :
     (KaehlerDifferential.ideal R R[X]).map (polynomialTensorTaylorEquiv R :
       R[X] ⊗[R] R[X] →+* R[X][X]) = Ideal.span {(X : R[X][X])} := by
-  rw [KaehlerDifferential.ideal_eq_span_of_adjoin_eq_top adjoin_X, Set.image_singleton,
-    Ideal.map_span, Set.image_singleton, ← Ideal.span_singleton_neg, ← map_neg, neg_sub,
-    RingHom.coe_coe, polynomialTensorTaylorEquiv_diag_X]
+  have h : polynomialTensorTaylorEquiv R (X ⊗ₜ[R] (1 : R[X]) - (1 : R[X]) ⊗ₜ[R] X) = -X := by
+    simp [Algebra.smul_def]
+  simp [KaehlerDifferential.ideal_eq_span_of_adjoin_eq_top adjoin_X, Ideal.map_span, h,
+    Ideal.span_singleton_neg, -map_sub]
 
-theorem map_kaehlerIdeal_pow_polynomialTensorTaylorEquiv (m : ℕ) :
+theorem map_kaehlerDifferential_ideal_pow_polynomialTensorTaylorEquiv (m : ℕ) :
     ((KaehlerDifferential.ideal R R[X]) ^ (m + 1)).map (polynomialTensorTaylorEquiv R :
       R[X] ⊗[R] R[X] →+* R[X][X]) = Ideal.span {(X : R[X][X]) ^ (m + 1)} := by
-  rw [Ideal.map_pow, map_kaehlerIdeal_polynomialTensorTaylorEquiv, Ideal.span_singleton_pow]
+  rw [Ideal.map_pow, map_kaehlerDifferential_ideal_polynomialTensorTaylorEquiv,
+    Ideal.span_singleton_pow]
 
-/-- The `R[X]`-algebra isomorphism identifying the `(m + 1)`-st infinitesimal neighborhood of the
-diagonal `(R[X] ⊗[R] R[X]) ⧸ (KaehlerDifferential.ideal R R[X]) ^ (m + 1)` with the truncated
+/-- The `R[X]`-algebra isomorphism identifying the `m`-th infinitesimal neighborhood of the diagonal
+`(R[X] ⊗[R] R[X]) ⧸ (KaehlerDifferential.ideal R R[X]) ^ (m + 1)` with the truncated
 polynomial ring `R[X][X] ⧸ Ideal.span {X ^ (m + 1)}`. -/
 def polynomialPrincipalPartsAlgEquiv (m : ℕ) :
     ((R[X] ⊗[R] R[X]) ⧸ (KaehlerDifferential.ideal R R[X]) ^ (m + 1)) ≃ₐ[R[X]]
       (R[X][X] ⧸ Ideal.span {(X : R[X][X]) ^ (m + 1)}) :=
   Ideal.quotientEquivAlg ((KaehlerDifferential.ideal R R[X]) ^ (m + 1))
     (Ideal.span {(X : R[X][X]) ^ (m + 1)}) (polynomialTensorTaylorEquiv R)
-    (map_kaehlerIdeal_pow_polynomialTensorTaylorEquiv R m).symm
+    (map_kaehlerDifferential_ideal_pow_polynomialTensorTaylorEquiv R m).symm
 
 @[simp]
 theorem polynomialPrincipalPartsAlgEquiv_mk (m : ℕ) (z : R[X] ⊗[R] R[X]) :
