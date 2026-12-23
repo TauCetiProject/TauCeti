@@ -56,7 +56,7 @@ theorem analyticAt_principalMinorProd {f : E → Matrix ι ι 𝕜} {x : E}
 /-- The inverse of a product of principal minors is analytic where the product does not vanish:
 if every entry of `f` is analytic at `x`, `f x` is invertible and `(f x).principalMinorProd w ≠ 0`,
 then `y ↦ ((f y).principalMinorProd w)⁻¹` is analytic at `x`. -/
-theorem analyticAt_inv_principalMinorProd [CompleteSpace 𝕜] {f : E → Matrix ι ι 𝕜} {x : E}
+theorem analyticAt_inv_principalMinorProd {f : E → Matrix ι ι 𝕜} {x : E}
     (hf : ∀ a c, AnalyticAt 𝕜 (fun y ↦ f y a c) x) (hx : (f x).det ≠ 0) {w : ι → ℤ}
     (hxw : (f x).principalMinorProd w ≠ 0) :
     AnalyticAt 𝕜 (fun y ↦ ((f y).principalMinorProd w)⁻¹) x :=
