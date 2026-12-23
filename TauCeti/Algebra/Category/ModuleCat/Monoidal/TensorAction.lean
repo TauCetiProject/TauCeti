@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.RestrictScalars
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.TensorRight
 
@@ -39,21 +39,9 @@ universe u v w
 
 namespace ModuleCat
 
-variable (A : Type u) [CommRing A] (B : Type v) [Ring B] [Algebra A B]
+variable {A : Type u} [CommRing A] {B : Type v} [Ring B] [Algebra A B]
 
-/-- A module over an `A`-algebra `B`, as an `A`-module. A local instance in the files that tensor
-`B`-modules with `A`-modules. -/
-noncomputable abbrev moduleOfAlgebra (X : ModuleCat.{w} B) : Module A X :=
-  Module.restrictScalars A B X
-
-attribute [local instance] moduleOfAlgebra
-
-theorem isScalarTower_moduleOfAlgebra (X : ModuleCat.{w} B) : IsScalarTower A B X :=
-  IsScalarTower.restrictScalars A B X
-
-attribute [local instance] isScalarTower_moduleOfAlgebra
-
-variable {A B}
+attribute [local instance] moduleOfAlgebra isScalarTower_moduleOfAlgebra
 
 section Ext
 
@@ -65,18 +53,13 @@ private theorem tensor_hom_ext {f g : of B (X ⊗[A] M) ⟶ Y}
   hom_ext (AlgebraTensorModule.ext h)
 
 private theorem tensor_hom_ext₂ {f g : of B (X ⊗[A] (M ⊗ N : ModuleCat.{u} A)) ⟶ Y}
-    (h : ∀ x m n, f.hom (x ⊗ₜ (m ⊗ₜ n)) = g.hom (x ⊗ₜ (m ⊗ₜ n))) : f = g := by
-  refine tensor_hom_ext fun x t ↦ ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul m n => exact h x m n
-  | add s t hs ht => simp only [tmul_add, map_add, hs, ht]
+    (h : ∀ x m n, f.hom (x ⊗ₜ (m ⊗ₜ n)) = g.hom (x ⊗ₜ (m ⊗ₜ n))) : f = g :=
+  hom_ext <| AlgebraTensorModule.curry_injective <| LinearMap.ext fun x ↦ TensorProduct.ext' (h x)
 
 private theorem tensor_hom_ext₃ {f g : of B (X ⊗[A] ((M ⊗ N) ⊗ P : ModuleCat.{u} A)) ⟶ Y}
-    (h : ∀ x m n p, f.hom (x ⊗ₜ ((m ⊗ₜ n) ⊗ₜ p)) = g.hom (x ⊗ₜ ((m ⊗ₜ n) ⊗ₜ p))) : f = g := by
-  refine tensor_hom_ext₂ fun x t p ↦ ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul m n => exact h x m n p
-  | add s t hs ht => simp only [tmul_add, add_tmul, map_add, hs, ht]
+    (h : ∀ x m n p, f.hom (x ⊗ₜ ((m ⊗ₜ n) ⊗ₜ p)) = g.hom (x ⊗ₜ ((m ⊗ₜ n) ⊗ₜ p))) : f = g :=
+  hom_ext <| AlgebraTensorModule.curry_injective <| LinearMap.ext fun x ↦
+    TensorProduct.ext_threefold (h x)
 
 end Ext
 
@@ -194,12 +177,15 @@ noncomputable def balancedExtensionCompRestrictScalarsIso :
     BalancedExtension.functor.{u, u, u} (RingHom.op (algebraMap A B)) ⋙
         restrictScalars.{u} (RingHom.op (algebraMap A B)) ≅
       actionLeft (ModuleCat.{u} Aᵐᵒᵖ) (of A B) :=
-  NatIso.ofComponents (fun X ↦ LinearEquiv.toModuleIso <|
-      AddEquiv.toLinearEquiv (M := (restrictScalars (RingHom.op (algebraMap A B))).obj
-          (of Bᵐᵒᵖ (BalancedExtension (RingHom.op (algebraMap A B)) X)))
-        (BalancedExtension.opAlgebraMapCommEquiv A B X)
-        (BalancedExtension.opAlgebraMapCommEquiv_smul A B))
-    fun g ↦ hom_ext <| LinearMap.ext <| BalancedExtension.opAlgebraMapCommEquiv_map A B g.hom
+  NatIso.ofComponents (fun X ↦ (RingHom.op (algebraMap A B)).restrictScalarsIsoOfAddEquiv
+      (BalancedExtension.opAlgebraMapCommEquiv A B X)
+      (BalancedExtension.opAlgebraMapCommEquiv_smul A B))
+    fun g ↦ by
+      ext t
+      refine (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans <|
+        (BalancedExtension.opAlgebraMapCommEquiv_map A B g.hom t).trans ?_
+      refine congrArg (AlgebraTensorModule.rTensor A B g.hom) (Eq.symm ?_)
+      exact RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ t
 
 end Projection
 
@@ -214,15 +200,16 @@ noncomputable def balancedExtensionCompActionLeftCompRestrictScalarsIso :
     BalancedExtension.functor.{u, u, u} (RingHom.op (algebraMap A B)) ⋙
         actionLeft (ModuleCat.{u} Bᵐᵒᵖ) Q ⋙ restrictScalars.{u} (RingHom.op (algebraMap A B)) ≅
       actionLeft (ModuleCat.{u} Aᵐᵒᵖ) ((restrictScalars.{u} (algebraMap A B)).obj Q) :=
-  letI := moduleOfAlgebra A B Q
-  NatIso.ofComponents (fun X ↦ LinearEquiv.toModuleIso <|
-      AddEquiv.toLinearEquiv (M := (restrictScalars (RingHom.op (algebraMap A B))).obj
-          (of Bᵐᵒᵖ
-            ((BalancedExtension.functor.{u, u, u} (RingHom.op (algebraMap A B))).obj X ⊗[B] Q)))
-        (BalancedExtension.opAlgebraMapTensorEquiv A B X Q)
-        (BalancedExtension.opAlgebraMapTensorEquiv_smul A B Q))
-    fun g ↦ hom_ext <| LinearMap.ext <|
-      BalancedExtension.opAlgebraMapTensorEquiv_rTensor_map A B Q g.hom
+  letI := moduleOfAlgebra A Q
+  NatIso.ofComponents (fun X ↦ (RingHom.op (algebraMap A B)).restrictScalarsIsoOfAddEquiv
+      (BalancedExtension.opAlgebraMapTensorEquiv A B X Q)
+      (BalancedExtension.opAlgebraMapTensorEquiv_smul A B Q))
+    fun g ↦ by
+      ext t
+      refine (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans <|
+        (BalancedExtension.opAlgebraMapTensorEquiv_rTensor_map A B Q g.hom t).trans ?_
+      refine congrArg (AlgebraTensorModule.rTensor A Q g.hom) (Eq.symm ?_)
+      exact RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ t
 
 end ProjectionComm
 
@@ -236,9 +223,7 @@ variable {A' : Type u} [CommRing A'] [Algebra A A'] (B : Type u) [Ring B] [Algeb
 noncomputable def actionLeftBalancedExtensionIso :
     actionLeft (ModuleCat.{u} B) ((BalancedExtension.functor.{u, u, u} (algebraMap A A')).obj M) ≅
       actionLeft (ModuleCat.{u} B) M :=
-  have (X : ModuleCat.{u} B) : IsScalarTower A A' X := ⟨fun a a' x ↦ by
-    rw [← algebraMap_smul B (a • a') x, ← algebraMap_smul B a' x, ← algebraMap_smul B a (_ : X),
-      ← mul_smul, Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply]⟩
+  have (X : ModuleCat.{u} B) : IsScalarTower A A' X := IsScalarTower.to₁₂₄ A A' B X
   NatIso.ofComponents (fun X ↦ (BalancedExtension.tensorCancelEquiv A' B X M).toModuleIso)
     fun g ↦ hom_ext <| LinearMap.ext <| BalancedExtension.tensorCancelEquiv_rTensor A' B M g.hom
 
