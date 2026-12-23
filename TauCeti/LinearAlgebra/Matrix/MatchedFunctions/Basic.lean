@@ -123,19 +123,24 @@ theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
 `χ(det u) Φ(u x) = Φ(x)` for `u ∈ GL_a(O)`. -/
 theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : GL a O)
     (x : Matrix a (b ⊕ a) A) : χ u.val.det * Φ (u.val.map Subtype.val * x) = Φ x := by
+  have hmap₁ (v : Matrix a a O) (M : Matrix a (b ⊕ a) O) :
+      (v * M).map Subtype.val = v.map Subtype.val * M.map Subtype.val := by
+    simp only [← coe_subtype, Matrix.map_mul]
+  have hmap₂ (v w : Matrix a a O) :
+      (v * w).map Subtype.val = v.map Subtype.val * w.map Subtype.val := by
+    simp only [← coe_subtype, Matrix.map_mul]
   -- At the last rows of `g⁻¹`, `u` moves to the completion `g (1 ⊕ u⁻¹)`.
   have key (u : GL a O) (g : GL (b ⊕ a) O) :
       χ u.val.det * Φ (u.val.map Subtype.val * g⁻¹.val.toRows₂.map Subtype.val) =
         Φ (g⁻¹.val.toRows₂.map Subtype.val) := by
     have h' := h.apply_toRows₂_inv_eq (g * fromBlocksGL (1, u⁻¹))
     have hdet : (g * fromBlocksGL (1, u⁻¹)).val.det * u.val.det = g.val.det := by
-      rw [Units.val_mul, det_mul, det_fromBlocksGL, Units.val_one, det_one, one_mul, mul_assoc,
-        ← det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one, det_one, mul_one]
+      have h_blk : (fromBlocksGL ((1 : GL b O), u⁻¹)).val.det * u.val.det = 1 := by
+        rw [det_fromBlocksGL, Units.val_one, det_one, one_mul, ← det_mul, Units.inv_mul, det_one]
+      rw [Units.val_mul, det_mul, mul_assoc, h_blk, mul_one]
     rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv,
       GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, inv_inv, Units.val_one, Matrix.mul_one,
-      show (u.val * g⁻¹.val.toRows₂).map Subtype.val =
-        u.val.map Subtype.val * g⁻¹.val.toRows₂.map Subtype.val from
-          Matrix.map_mul (f := O.subtype)] at h'
+      hmap₁] at h'
     rw [h.apply_toRows₂_inv_eq g, ← hdet, map_mul, mul_comm (χ _) (χ u.val.det), mul_assoc, ← h']
   by_cases hx : Φ x = 0
   · -- Then `Φ (u x) = 0` too: otherwise `u x`, and so `x = u⁻¹ (u x)`, is a last-rows frame.
@@ -143,9 +148,7 @@ theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : G
     · rw [hx, hux, mul_zero]
     obtain ⟨g, hg⟩ := h.row_support _ hux
     have h₁ := key u⁻¹ g
-    rw [hg, ← Matrix.mul_assoc, show u⁻¹.val.map Subtype.val * u.val.map Subtype.val =
-      (u⁻¹.val * u.val).map Subtype.val from (Matrix.map_mul (f := O.subtype)).symm,
-      ← Units.val_mul, inv_mul_cancel, Units.val_one,
+    rw [hg, ← Matrix.mul_assoc, ← hmap₂, ← Units.val_mul, inv_mul_cancel, Units.val_one,
       Matrix.map_one _ (ZeroMemClass.coe_zero O) (OneMemClass.coe_one O), Matrix.one_mul, hx,
       mul_zero] at h₁
     exact absurd h₁.symm hux
