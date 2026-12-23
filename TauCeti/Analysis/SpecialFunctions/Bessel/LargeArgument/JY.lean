@@ -139,12 +139,12 @@ private theorem isBigO_hankelH1_hankelH2_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 
   · intro z (hz : |arg z| ≤ π / 2 - δ)
     have := abs_le.1 hz
     exact ⟨by linarith, by linarith [Real.pi_pos]⟩
-  · simpa only [hsub] using
-      (isBigO_cexp_mul_sub (s := I) I_re (by simp) _).norm_left.mul (isBigO_refl _ _)
+  · simpa only [hsub, I_im, abs_one, one_mul] using
+      (isBigO_cexp_mul_sub (s := I) I_re _).norm_left.mul (isBigO_refl _ _)
   · intro z (hz : |arg z| ≤ π / 2 - δ)
     exact (abs_le.1 hz).2
-  · simpa only [hsub] using
-      (isBigO_cexp_mul_sub (s := -I) (by simp) (by simp) _).norm_left.mul (isBigO_refl _ _)
+  · simpa only [hsub, neg_im, I_im, abs_neg, abs_one, one_mul] using
+      (isBigO_cexp_mul_sub (s := -I) (by simp) _).norm_left.mul (isBigO_refl _ _)
 
 /-- **Hankel's expansion of `J_ν`** (DLMF 10.17.3): for every complex order `ν`, every `δ > 0`
 and every `N`, as `z → ∞` in `|arg z| ≤ π/2 - δ`, with `ω = z - νπ/2 - π/4`,
