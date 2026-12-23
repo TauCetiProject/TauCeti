@@ -34,9 +34,8 @@ variable {p : ℕ} [Fact p.Prime] {R B : Type u} [CommRing R] [CommRing B]
 
 local notation "Ainf" => WittVector p (PreTilt R p)
 
-/-- The algebra structure over the Witt vectors of the base tilt on the product ring of a test,
-obtained by composing the structure maps through the base ring `R`. -/
-noncomputable local instance (c : PadicTest p R) : Algebra Ainf c.ProdRing :=
+/-- The Witt vectors of the base tilt act on the test ring through the base ring `R`. -/
+noncomputable local instance prodRingWittAlgebra (c : PadicTest p R) : Algebra Ainf c.ProdRing :=
   (algebraMap R c.ProdRing).comp (algebraMap Ainf R) |>.toAlgebra
 
 local instance (c : PadicTest p R) : IsScalarTower Ainf R c.ProdRing :=
