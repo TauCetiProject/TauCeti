@@ -55,7 +55,7 @@ theorem hasNewtonSlopes_tensorObj (hπ : π ≠ 0) (hσπ : σ π = π)
     (hs : D.frobenius.HasNewtonSlopes π s) (ht : D'.frobenius.HasNewtonSlopes π t) :
     (D ⊗ D').frobenius.HasNewtonSlopes π (fun p : ι × κ => s p.1 + t p.2) := by
   rw [tensorObj_frobenius]
-  exact hs.tensorProduct ht hπ hσπ fun x y => TensorProduct.map_tmul _ _ x y
+  exact hs.tensorProduct ht hπ hσπ
 
 /-- **Dual slopes are negatives.** Let `π ≠ 0`. If `D` has slopes `s`, then the dual isocrystal
 has the slopes `-s i`, with multiplicity. -/

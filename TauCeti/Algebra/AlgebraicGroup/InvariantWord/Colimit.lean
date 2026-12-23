@@ -37,6 +37,8 @@ components in `Q`.
   cocycles.
 * `TauCeti.InvariantWordAlgebra.cocycleInvariantsMap`: the pullback of invariant functions along
   the restriction of crossed cocycles to a homomorphism over `Q`.
+* `TauCeti.InvariantWordAlgebra.cocycleInvariantsCongr`: the isomorphism of the algebras of
+  invariant functions along an isomorphism over `Q`.
 * `TauCeti.InvariantWordAlgebra.toCocycleInvariants`: the restriction of invariant functions on
   tuples to crossed cocycles of a free group.
 * `TauCeti.InvariantWordAlgebra.ιCocycle`: the structure maps of the colimit.
@@ -187,6 +189,38 @@ theorem cocycleInvariantsMap_cocycleInvariantsMap (f : Δ →* Δ') (h : η'.com
     cocycleInvariantsMap N φ hφ g h' (cocycleInvariantsMap N φ hφ f h F) =
       cocycleInvariantsMap N φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) F :=
   (AlgHom.congr_fun (cocycleInvariantsMap_comp N φ hφ f h g h') F).symm
+
+/-- The isomorphism of the algebras of invariant functions on crossed cocycles along an isomorphism
+`e : Δ ≃* Δ'` over `Q`. In both directions it is the pullback along the restriction of crossed
+cocycles. -/
+def cocycleInvariantsCongr (e : Δ ≃* Δ') (h : η'.comp e.toMonoidHom = η) :
+    cocycleInvariants N φ hφ η ≃ₐ[k] cocycleInvariants N φ hφ η' :=
+  .ofAlgHom (cocycleInvariantsMap N φ hφ e.toMonoidHom h)
+    (cocycleInvariantsMap N φ hφ e.symm.toMonoidHom (by subst h; ext; simp))
+    (by
+      rw [← cocycleInvariantsMap_comp]
+      convert cocycleInvariantsMap_id N φ hφ using 2
+      exact MonoidHom.ext e.apply_symm_apply)
+    (by
+      rw [← cocycleInvariantsMap_comp]
+      convert cocycleInvariantsMap_id N φ hφ using 2
+      exact MonoidHom.ext e.symm_apply_apply)
+
+/-- The isomorphism along `e` is the pullback of invariant functions along `e`. -/
+@[simp]
+theorem cocycleInvariantsCongr_apply (e : Δ ≃* Δ') (h : η'.comp e.toMonoidHom = η)
+    (F : cocycleInvariants N φ hφ η) :
+    cocycleInvariantsCongr N φ hφ e h F = cocycleInvariantsMap N φ hφ e.toMonoidHom h F :=
+  (rfl)
+
+/-- The inverse of the isomorphism along `e` is the pullback of invariant functions along
+`e.symm`. -/
+@[simp]
+theorem cocycleInvariantsCongr_symm_apply (e : Δ ≃* Δ') (h : η'.comp e.toMonoidHom = η)
+    (F : cocycleInvariants N φ hφ η') :
+    (cocycleInvariantsCongr N φ hφ e h).symm F =
+      cocycleInvariantsMap N φ hφ e.symm.toMonoidHom (by subst h; ext; simp) F :=
+  (rfl)
 
 variable {Γ : Type w} [Group Γ] (q : Γ →* Q)
 

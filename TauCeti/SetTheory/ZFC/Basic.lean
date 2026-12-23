@@ -17,6 +17,8 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
 
 * `ZFSet.singleton_mem_pair`, `ZFSet.pair_mem_pair`: the singleton `{x}` and the unordered pair
   `{x, y}` are elements of the Kuratowski pair `ZFSet.pair x y`.
+* `ZFSet.mem_sUnion_sUnion_of_pair_mem_left`, `ZFSet.mem_sUnion_sUnion_of_pair_mem_right`: the
+  entries of an ordered pair belonging to a set `r` belong to `⋃₀ ⋃₀ r`.
 * `ZFSet.IsTransitive.mem_of_pair_mem_left`, `ZFSet.IsTransitive.mem_of_pair_mem_right`: the
   entries of an ordered pair belonging to a transitive set belong to it.
 * `ZFSet.mk_func_out_mem`: each child of the chosen representative `x.out` of a ZFC set `x`
@@ -39,6 +41,16 @@ theorem singleton_mem_pair (x y : ZFSet.{u}) : ({x} : ZFSet.{u}) ∈ pair x y :=
 theorem pair_mem_pair (x y : ZFSet.{u}) : ({x, y} : ZFSet.{u}) ∈ pair x y := by
   rw [← SetLike.mem_coe, coe_pair]
   exact Or.inr rfl
+
+/-- The first entry of an ordered pair belonging to a set `r` belongs to `⋃₀ ⋃₀ r`. -/
+theorem mem_sUnion_sUnion_of_pair_mem_left {x y r : ZFSet.{u}} (h : pair x y ∈ r) :
+    x ∈ ⋃₀ ⋃₀ r :=
+  mem_sUnion_of_mem (mem_singleton.2 rfl) (mem_sUnion_of_mem (singleton_mem_pair x y) h)
+
+/-- The second entry of an ordered pair belonging to a set `r` belongs to `⋃₀ ⋃₀ r`. -/
+theorem mem_sUnion_sUnion_of_pair_mem_right {x y r : ZFSet.{u}} (h : pair x y ∈ r) :
+    y ∈ ⋃₀ ⋃₀ r :=
+  mem_sUnion_of_mem (mem_pair.2 (.inr rfl)) (mem_sUnion_of_mem (pair_mem_pair x y) h)
 
 /-- The first entry of an ordered pair belonging to a transitive set belongs to it. -/
 theorem IsTransitive.mem_of_pair_mem_left {M : ZFSet.{u}} (hM : M.IsTransitive)
