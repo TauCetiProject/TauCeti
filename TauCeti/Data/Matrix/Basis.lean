@@ -42,6 +42,8 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
   `Matrix.sum_single_mul_single_one`, `Matrix.single_one_mul_mul_single_one`, and
   `Matrix.sum_single_mul_single`: column, row, and entry matrix-unit identities valid without
   associativity.
+* `Matrix.mul_single_mul_eq_sum_smul_single`: the conjugate `k' E_{ji} k` of a matrix unit,
+  expanded in matrix units.
 * `Matrix.sum_bilin_conj_single`: invariance of `∑ a b, β (E_{ab}) (E_{ba})` for a bilinear map
   `β` under conjugation `X ↦ k X k'` with `k k' = 1`.
 -/
@@ -316,9 +318,12 @@ section ConjSingle
 
 open Finset
 
-variable {ι R M : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [AddCommGroup M] [Module R M]
+variable {ι R M : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [AddCommMonoid M]
+  [Module R M]
 
-private theorem sum_sum_smul_single_eq (k k' : Matrix ι ι R) (i j : ι) :
+/-- The conjugate `k' E_{ji} k` of a matrix unit, expanded in matrix units:
+`k' E_{ji} k = ∑ a b, (k i a * k' b j) • E_{ba}`. -/
+theorem mul_single_mul_eq_sum_smul_single (k k' : Matrix ι ι R) (i j : ι) :
     ∑ a, ∑ b, (k i a * k' b j) • (single b a 1 : Matrix ι ι R) = k' * single j i 1 * k := by
   ext x y
   simp [Matrix.sum_apply, single_apply, Matrix.mul_single_mul_apply, ite_and, mul_comm]
@@ -339,7 +344,7 @@ theorem sum_bilin_conj_single (β : Matrix ι ι R →ₗ[R] Matrix ι ι R →�
         simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul, map_sum,
           map_smul]
     _ = ∑ a, ∑ b, β (single a b 1) (single b a 1) := by
-        simp only [sum_sum_smul_single_eq, ← Matrix.mul_assoc, hk, Matrix.one_mul]
+        simp only [mul_single_mul_eq_sum_smul_single, ← Matrix.mul_assoc, hk, Matrix.one_mul]
         simp [Matrix.mul_assoc, hk]
 
 end ConjSingle
