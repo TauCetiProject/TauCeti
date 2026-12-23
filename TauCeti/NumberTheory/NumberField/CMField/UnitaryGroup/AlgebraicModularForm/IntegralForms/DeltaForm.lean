@@ -58,7 +58,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ" => Φ.schurWeightRep n μ e
 
-variable {F : Type*} [NormedField F] [IsUltrametricDist F] (p : ℕ) [Fact p.Prime]
+variable {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime]
   [NormedAlgebra ℚ_[p] F] (j : ℂ →+* F)
 
 local notation "σ" => fun τ : InfinitePlace E ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))
@@ -77,6 +77,7 @@ theorem weylGauge_levelDeltaForm_le {K : Subgroup (finiteAdelicUnitaryGroup E (F
     weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g
         (((X).levelDeltaForm ρ hK hχ x v).val.val g).coords ≤
       weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) x v.coords := by
+  have : IsUltrametricDist F := IsUltrametricDist.of_normedAlgebra ℚ_[p]
   -- The gauge at each point, as a seminorm on `WeylCoord`.
   let q : finiteAdelicUnitaryGroup E (Fin n) →
       AddGroupSeminorm (WeylCoord (fun _ : InfinitePlace E ↦ n) μ) := fun y ↦
@@ -86,8 +87,7 @@ theorem weylGauge_levelDeltaForm_le {K : Subgroup (finiteAdelicUnitaryGroup E (F
     rw [AddGroupSeminorm.comp_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
       WeylCoord.toCoords_apply]
   rw [FramedHermitianSpace.levelDeltaForm_apply_val_val, ← hq, ← hq]
-  refine seminorm_coindDeltaForm_le_of_isNonarchimedean _ χ
-    (X).finiteRationalEmbedding_injective q x v (fun γ k ↦ ?_) g
+  refine seminorm_coindDeltaForm_le_of_isNonarchimedean _ χ q x v (fun γ k ↦ ?_) g
     fun a b ↦ by simpa only [hq, WeylCoord.coords_add] using isNonarchimedean_weylGauge g _ _
   -- Each term has gauge at `γ x k` equal to the gauge of `v` at `x`.
   have hχ1 : ‖j (χ k)‖ = 1 := (j.toMonoidHom.isOfFinOrder (hχf k)).norm_eq_one

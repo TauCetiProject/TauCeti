@@ -59,32 +59,24 @@ theorem norm_ofCoords_comp_le_of_forall_norm_dotProduct_map_mulVec_le
   classical
   obtain ⟨w, hw, hpair⟩ := hA (σ ∘ ζ)
   have hH : (prodGramMatrix ℂ N μ').IsSymm := isSymm_prodGramMatrix μ'
-  -- Pairing `σ ∘ ζ` with `v` is the `σ`-conjugate of pairing `ζ` with `σ⁻¹ ∘ v`.
-  have hσ (v : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ) :
-      σ ((σ.symm ∘ v) ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ ζ) =
-        v ⬝ᵥ A.map (Int.castRingHom ℂ) *ᵥ (σ ∘ ζ) := by
-    have hc : σ.toRingHom ∘ (σ.symm ∘ v) = v := funext fun _ ↦ σ.apply_symm_apply _
-    rw [← RingEquiv.coe_toRingHom, RingHom.map_dotProduct_mulVec, map_map_intCastRingHom, hc]
-  have hre (v : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ) :
-      ‖WeylCoord.ofCoords (N := N) v‖ ^ 2 = RCLike.re (v ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ star v) := by
-    rw [hH.dotProduct_mulVec_comm, RCLike.re_to_complex, WeylCoord.norm_sq_eq,
-      WeylCoord.toCoords_apply]
-  -- The tests of the dual quadratic bound are the pairings with `w`.
-  have h := re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
-    (prodGramMatrix ℂ N μ') 1 (star w) (K := K) fun v ↦ by
-      have hc : σ ∘ (σ.symm ∘ v) = v := funext fun _ ↦ σ.apply_symm_apply _
-      rw [Matrix.mul_one, hH.dotProduct_mulVec_comm, ← hpair v, ← hσ v, ← hre,
-        Real.sqrt_sq (norm_nonneg _)]
-      have h3 := hζ (σ.symm ∘ v)
-      rwa [hc] at h3
-  rw [conjTranspose_one, Matrix.one_mul, Matrix.mul_one, star_star, ← hre] at h
-  -- `w` and `σ ∘ ζ` have the same norm.
-  have hnorm : ‖WeylCoord.ofCoords (N := N) w‖ = ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ := by
-    have h2 : ‖WeylCoord.ofCoords (N := N) w‖ ^ 2 =
-        ‖WeylCoord.ofCoords (N := N) (σ ∘ ζ)‖ ^ 2 := by
-      simpa only [WeylCoord.norm_sq_eq, WeylCoord.toCoords_apply] using congrArg Complex.re hw
-    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h2
-  rw [hnorm] at h
+  have hre {ν : Φ → YoungDiagram} (u : (∀ τ, BoundedSSYT (N τ) (ν τ)) → ℂ) :
+      ‖WeylCoord.ofCoords (N := N) u‖ ^ 2 = (star u ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ u).re := by
+    rw [WeylCoord.norm_sq_eq, WeylCoord.toCoords_apply]
+  have hAP : (A.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) = A.map (Int.castRingHom ℂ) :=
+    map_map_intCastRingHom _ A
+  -- Pairing `σ ∘ ζ` with every `u` is the Hermitian product with `w`, so the pairing matrix
+  -- sends `σ ∘ ζ` to the Gram matrix of `μ'` applied to `star w`.
+  have hy : A.map (Int.castRingHom ℂ) *ᵥ (σ ∘ ζ) = prodGramMatrix ℂ N μ' *ᵥ star w := by
+    funext i
+    have h := hpair (Pi.single i 1)
+    rwa [hH.dotProduct_mulVec_comm (x := star w), single_one_dotProduct,
+      single_one_dotProduct] at h
+  have h := re_dotProduct_comp_le_of_mulVec_eq_of_forall_norm_map_dotProduct_le
+    (A.map (Int.castRingHom ℚ)) (G := prodGramMatrix ℂ N μ) σ ζ (star w) (hAP ▸ hy)
+    (by rw [star_star, hH.dotProduct_mulVec_comm (x := w), hw]) (K := K) fun v ↦ by
+      rw [hAP, hH.dotProduct_mulVec_comm (x := σ ∘ v), ← hre, Real.sqrt_sq (norm_nonneg _)]
+      exact hζ v
+  rw [← hre] at h
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) hK two_ne_zero).1 h
 
 end TauCeti.DualWeylModule

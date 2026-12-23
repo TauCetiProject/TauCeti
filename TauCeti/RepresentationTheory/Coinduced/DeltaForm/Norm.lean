@@ -11,18 +11,16 @@ public import TauCeti.RepresentationTheory.Coinduced.DeltaForm
 /-!
 # Seminorm bounds for coinduced delta forms
 
-Let `φ : H →* G` be injective, `ρ` a representation of `H` on `V`, `χ` a character of a subgroup
-`K` of `G` and `p y` a seminorm on `V` for each `y : G`. If every term `χ(k) • ρ(h) v` of the
-delta form `δ_{x,v} = Representation.coindDeltaForm ρ φ χ x v` is bounded at `φ(h) x k` by
+Let `φ : H →* G` be a homomorphism, `ρ` a representation of `H` on `V`, `χ` a character of a
+subgroup `K` of `G` and `p y` a seminorm on `V` for each `y : G`. If every term `χ(k) • ρ(h) v` of
+the delta form `δ_{x,v} = Representation.coindDeltaForm ρ φ χ x v` is bounded at `φ(h) x k` by
 `p x v`, then:
 
-* `p y (δ_{x,v}(y)) ≤ #(φ(H) ∩ x K x⁻¹) * p x v`, where an infinite stabiliser has order `0`
-  and then `δ_{x,v} = 0`;
-* `p y (δ_{x,v}(y)) ≤ p x v` when `p y` is nonarchimedean.
-
-These are `TauCeti.seminorm_deltaForm_le_natCard_mul` and
-`TauCeti.seminorm_deltaForm_le_of_isNonarchimedean` for the delta form of `φ(H)`, through
-`Representation.coindDeltaForm_eq_deltaForm`.
+* for injective `φ`, `p y (δ_{x,v}(y)) ≤ #(φ(H) ∩ x K x⁻¹) * p x v`, where an infinite stabiliser
+  has order `0` and then `δ_{x,v} = 0`; this is `TauCeti.seminorm_deltaForm_le_natCard_mul` for the
+  delta form of `φ(H)`, through `Representation.coindDeltaForm_eq_deltaForm`;
+* `p y (δ_{x,v}(y)) ≤ p x v` when `p y` is nonarchimedean, for any `φ`, as in
+  `TauCeti.seminorm_deltaForm_le_of_isNonarchimedean`.
 
 ## Main results
 
@@ -59,17 +57,24 @@ theorem seminorm_coindDeltaForm_le_natCard_mul (hφ : Function.Injective φ) (p 
   rw [rangeDistribMulAction_smul ρ hφ, MonoidHom.coe_rangeRestrict]
   exact h h' k
 
-/-- **The ultrametric size of a coinduced delta form.** For injective `φ`, seminorms `p y` with
+/-- **The ultrametric size of a coinduced delta form.** For seminorms `p y` with
 `p (φ(h) x k) (χ(k) • ρ(h) v) ≤ p x v` and `p y` nonarchimedean, the value of `δ_{x,v}` at `y`
-has `p y`-seminorm at most `p x v`. -/
-theorem seminorm_coindDeltaForm_le_of_isNonarchimedean (hφ : Function.Injective φ) (p : G → F)
+has `p y`-seminorm at most `p x v`. Here `φ` need not be injective: each term of the defining
+`finsum` is bounded, and an infinite sum is `0`. -/
+theorem seminorm_coindDeltaForm_le_of_isNonarchimedean (p : G → F)
     (x : G) (v : V) (h : ∀ (h : H) (k : K), p (φ h * x * k) (χ k • ρ h v) ≤ p x v) (y : G)
     (hp : IsNonarchimedean (p y)) : p y (coindDeltaForm ρ φ χ x v y) ≤ p x v := by
-  let _ := rangeDistribMulAction ρ hφ
-  rw [coindDeltaForm_eq_deltaForm ρ φ χ hφ (rangeDistribMulAction_smul ρ hφ)]
-  refine seminorm_deltaForm_le_of_isNonarchimedean χ p x v (fun γ k ↦ ?_) y hp
-  obtain ⟨h', rfl⟩ := φ.rangeRestrict_surjective γ
-  rw [rangeDistribMulAction_smul ρ hφ, MonoidHom.coe_rangeRestrict]
-  exact h h' k
+  rw [coindDeltaForm_def]
+  let f (h : {h : H // x⁻¹ * φ h * y ∈ K}) : V := χ ⟨_, h.property⟩ • ρ (h : H)⁻¹ v
+  by_cases hs : (Function.support f).Finite
+  · rw [finsum_eq_sum _ hs]
+    rcases hs.toFinset.eq_empty_or_nonempty with he | he
+    · simp [he, apply_nonneg]
+    · obtain ⟨h', _, hh⟩ := hp.finset_image_add_of_nonempty f he
+      refine hh.trans ?_
+      -- the term of `h'` sits at `φ(h')⁻¹ x (x⁻¹ φ(h') y) = y`
+      simpa [f, mul_assoc] using h (h' : H)⁻¹ ⟨_, h'.property⟩
+  · rw [finsum_of_infinite_support hs, map_zero]
+    exact apply_nonneg (p x) v
 
 end Representation
