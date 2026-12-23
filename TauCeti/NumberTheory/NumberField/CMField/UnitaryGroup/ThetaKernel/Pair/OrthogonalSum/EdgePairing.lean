@@ -147,8 +147,6 @@ variable {n₁ n₂ m : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] 
   {e : infiniteAdelicUnitaryGroup E t → ℂ}
   {P₁ : MvPolynomial (InfinitePlace E × m × n₁) ℂ} {P₂ : MvPolynomial (InfinitePlace E × m × n₂) ℂ}
 
-set_option maxHeartbeats 1000000 in
--- The polynomial induction elaborates the dependent family of residue points and forms.
 open Classical in
 /-- For two edges with conjugate target types, pairing the theta integral of the orthogonal sum
 against two forms gives a scalar times their pairing along the two lifts. The scalar is uniform
