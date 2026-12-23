@@ -29,17 +29,18 @@ of these entries.
 
 When `F` and `E` are fields and `B` is of `GL₂(F)`-type, that is `[F : ℚ] = dim B`, the power
 `Bⁿ` has dimension `[E : F] · dim B = [E : ℚ]`, so `E ⊗_F B` is of `GL₂(E)`-type. Its equivariant
-isogeny class does not depend on the basis: a change of basis matrix, with entries in `F`, acts
-through `ι` as an equivariant rational isomorphism between the two power actions.
+isogeny class does not depend on the basis: reindexing a basis permutes the factors of the power,
+and a change of basis matrix, with entries in `F`, acts through `ι` as an equivariant rational
+isomorphism between the two power actions. For `E = F`, the power construction `F ⊗_F B` is
+`B` with its action `ι`, up to equivariant isogeny.
 
 An action `ι : E →ₐ[ℚ] End0 A` of a field `E` is primitive when it is not equivariantly isogenous
 to any power construction `E ⊗_F B` with `F ⊆ E` an intermediate field, `B` of `GL₂(F)`-type and
 `[E : F] > 1`. Primitivity is invariant under equivariant isogeny, a power construction with
 `[E : F] > 1` is not primitive, and every action on a simple abelian variety is primitive in
-characteristic zero: the rational endomorphism algebra of a simple abelian variety is a division
-algebra, whereas that of a power with at least two factors of a positive-dimensional abelian
-variety is a matrix algebra with zero divisors. Ribet proves the converse for actions of
-`GL₂`-type: a primitive abelian variety of `GL₂`-type is simple.
+characteristic zero, by `AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`. Over the ground
+field `ℚ`, Ribet proves the converse for actions of `GL₂`-type: a primitive abelian variety of
+`GL₂`-type over `ℚ` is simple. This converse fails over a general field `K`.
 
 ## Main declarations
 
@@ -47,19 +48,19 @@ variety is a matrix algebra with zero divisors. Ribet proves the converse for ac
 * `AbelianVariety.end0PiAlgEquivMatrix_powerAction_apply`: its matrix entries.
 * `AbelianVariety.exists_zsmul_powerAction_eq`: its integral description with a common
   denominator.
-* `AbelianVariety.finrank_eq_dim_piObj`: the power of an abelian variety of `GL₂(F)`-type indexed by
-  an `F`-basis of `E` is of `GL₂(E)`-type.
+* `AbelianVariety.finrank_eq_dim_piObj_const`: the power of an abelian variety of `GL₂(F)`-type
+  indexed by an `F`-basis of `E` is of `GL₂(E)`-type.
+* `AbelianVariety.equivariantlyIsogenous_powerAction_reindex`: reindexing the basis gives an
+  equivariantly isogenous power construction.
 * `AbelianVariety.equivariantlyIsogenous_powerAction`: the power constructions for two bases are
   equivariantly isogenous.
+* `AbelianVariety.equivariantlyIsogenous_powerAction_self`: for `E = F`, the power construction is
+  equivariantly isogenous to the original action.
 * `AbelianVariety.IsPrimitive`: primitivity of an action.
 * `AbelianVariety.EquivariantlyIsogenous.isPrimitive_iff`: primitivity is invariant under
   equivariant isogeny.
 * `AbelianVariety.not_isPrimitive_powerAction`: the power construction with `[E : F] > 1` is not
   primitive.
-* `AbelianVariety.not_isSimple_of_comp_eq_id`: an abelian variety having a power with at least two
-  factors of a positive-dimensional abelian variety as a retract with rational coefficients is not
-  simple.
-* `AbelianVariety.not_isSimple_piObj_const`: a power with at least two factors is not simple.
 * `AbelianVariety.IsSimple.isPrimitive`: in characteristic zero every action on a simple abelian
   variety is primitive.
 
@@ -141,19 +142,80 @@ theorem exists_zsmul_powerAction_eq (ι : F →ₐ[ℚ] End0 B) (b : Module.Basi
   rw [← end0PiAlgEquivMatrix_tmul_apply, ha, map_zsmul, Matrix.smul_apply,
     end0PiAlgEquivMatrix_powerAction_apply]
 
-/-- **Independence of the basis.** The power constructions for two `F`-bases of `E`, indexed by the
-same type, are equivariantly isogenous: the change of basis matrix, with entries in `F` acting
-through `ι`, is an equivariant rational automorphism of the power. -/
-theorem equivariantlyIsogenous_powerAction (ι : F →ₐ[ℚ] End0 B) (b b' : Module.Basis n F E) :
+/-- **Reindexing the basis.** Reindexing the basis `b` along `e : n ≃ n'` gives an equivariantly
+isogenous power construction: the isomorphism of powers permuting the factors along `e` is
+equivariant. -/
+theorem equivariantlyIsogenous_powerAction_reindex {n' : Type*} [Fintype n'] [DecidableEq n']
+    (ι : F →ₐ[ℚ] End0 B) (b : Module.Basis n F E) (e : n ≃ n') :
+    EquivariantlyIsogenous (powerAction B ι b) (powerAction B ι (b.reindex e)) := by
+  -- The isomorphism `σ` of powers permuting the factors along `e`, with inverse `τ`.
+  let σ : (∏ᶜ fun _ : n ↦ B) ⟶ ∏ᶜ fun _ : n' ↦ B := Pi.lift fun i ↦ Pi.π _ (e.symm i)
+  let τ : (∏ᶜ fun _ : n' ↦ B) ⟶ ∏ᶜ fun _ : n ↦ B := Pi.lift fun i ↦ Pi.π _ (e i)
+  have hστ : σ ≫ τ = 𝟙 _ := Pi.hom_ext _ _ fun i ↦ by simp [σ, τ]
+  have hτσ : τ ≫ σ = 𝟙 _ := Pi.hom_ext _ _ fun i ↦ by simp [σ, τ]
+  have hιτ (j : n') : piι (fun _ : n' ↦ B) j ≫ τ = piι (fun _ : n ↦ B) (e.symm j) :=
+    Pi.hom_ext _ _ fun k ↦ by simp [τ, Pi.mulSingle_apply, Equiv.eq_symm_apply]
+  have hσπ (i : n') : σ ≫ Pi.π _ i = Pi.π (fun _ : n ↦ B) (e.symm i) := by
+    simp [σ]
+  -- The action through `b.reindex e` is the conjugate by `σ` of the action through `b`.
+  have hconj (x : E) : (endEquiv ℚ _).symm (powerAction B ι (b.reindex e) x) =
+      comp (ofHom ℚ τ) (comp ((endEquiv ℚ _).symm (powerAction B ι b x)) (ofHom ℚ σ)) := by
+    rw [LinearEquiv.symm_apply_eq]
+    refine (end0PiAlgEquivMatrix B n').injective (Matrix.ext fun i j ↦ ?_)
+    rw [end0PiAlgEquivMatrix_powerAction_apply, end0PiAlgEquivMatrix_apply,
+      LinearEquiv.symm_apply_apply]
+    simp only [comp_assoc, comp_ofHom, hσπ]
+    rw [← comp_assoc, comp_ofHom, hιτ, ← end0PiAlgEquivMatrix_apply,
+      end0PiAlgEquivMatrix_powerAction_apply, Module.Basis.reindex_apply,
+      Module.Basis.repr_reindex_apply]
+  refine equivariantlyIsogenous_iff.mpr ⟨ofHom ℚ σ, ofHom ℚ τ, by rw [comp_ofHom, hστ, ofHom_id],
+    by rw [comp_ofHom, hτσ, ofHom_id], isEquivariant_iff.mpr fun x ↦ ?_⟩
+  rw [intertwines_iff, hconj, ← comp_assoc, comp_ofHom, hστ, ofHom_id, id_comp]
+
+/-- Any two actions on abelian varieties with zero rational endomorphism algebras are
+equivariantly isogenous, through the zero homomorphisms. This is the degenerate case of the power
+construction over the zero ring `F`. -/
+private lemma equivariantlyIsogenous_of_subsingleton_end0 {X Y : AbelianVariety K} {E' : Type*}
+    [Semiring E'] [Algebra ℚ E'] [Subsingleton (End0 X)] [Subsingleton (End0 Y)]
+    (ιX : E' →ₐ[ℚ] End0 X) (ιY : E' →ₐ[ℚ] End0 Y) : EquivariantlyIsogenous ιX ιY := by
+  have (Z : AbelianVariety K) [Subsingleton (End0 Z)] : Subsingleton (CoefficientHom ℚ Z Z) :=
+    (endEquiv ℚ Z).injective.subsingleton
+  exact equivariantlyIsogenous_iff.mpr
+    ⟨0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _, isEquivariant_zero _ _⟩
+
+/-- An action of the zero ring forces the rational endomorphism algebra of `B`, and hence that of
+each power of `B`, to be zero. -/
+private lemma subsingleton_end0_piObj_const_of_subsingleton [Subsingleton F]
+    (ι : F →ₐ[ℚ] End0 B) (m : Type*) [Finite m] :
+    Subsingleton (End0 B) ∧ Subsingleton (End0 (∏ᶜ fun _ : m ↦ B)) := by
+  classical
+  have := Fintype.ofFinite m
+  have : Subsingleton (End0 B) :=
+    not_nontrivial_iff_subsingleton.mp fun _ ↦ not_nontrivial F ι.toRingHom.domain_nontrivial
+  exact ⟨this, (end0PiAlgEquivMatrix B m).injective.subsingleton⟩
+
+/-- **Independence of the basis.** The power constructions for two `F`-bases of `E` are
+equivariantly isogenous. After reindexing one basis by the other's index type, the change of basis
+matrix, with entries in `F` acting through `ι`, is an equivariant rational automorphism of the
+power. -/
+theorem equivariantlyIsogenous_powerAction {n' : Type*} [Fintype n'] [DecidableEq n']
+    (ι : F →ₐ[ℚ] End0 B) (b : Module.Basis n F E) (b' : Module.Basis n' F E) :
     EquivariantlyIsogenous (powerAction B ι b) (powerAction B ι b') := by
+  obtain hF | hF := subsingleton_or_nontrivial F
+  · have := (subsingleton_end0_piObj_const_of_subsingleton ι n).2
+    have := (subsingleton_end0_piObj_const_of_subsingleton ι n').2
+    exact equivariantlyIsogenous_of_subsingleton_end0 _ _
+  refine (equivariantlyIsogenous_powerAction_reindex ι b (b.indexEquiv b')).trans ?_
+  -- It remains to compare two bases indexed by the same type `n'`.
+  generalize b.reindex (b.indexEquiv b') = b
   -- Matrices over `F` act on the power through `ι`; the power constructions factor through this.
-  let Φ : Matrix n n F →ₐ[ℚ] End0 (∏ᶜ fun _ : n ↦ B) :=
-    (end0PiAlgEquivMatrix B n).symm.toAlgHom.comp ι.mapMatrix
-  have hΦ (c : Module.Basis n F E) (x : E) :
+  let Φ : Matrix n' n' F →ₐ[ℚ] End0 (∏ᶜ fun _ : n' ↦ B) :=
+    (end0PiAlgEquivMatrix B n').symm.toAlgHom.comp ι.mapMatrix
+  have hΦ (c : Module.Basis n' F E) (x : E) :
       powerAction B ι c x = Φ (Algebra.leftMulMatrix c x) := (rfl)
-  have hinv (c c' : Module.Basis n F E) :
+  have hinv (c c' : Module.Basis n' F E) :
       comp ((endEquiv ℚ _).symm (Φ (c'.toMatrix c))) ((endEquiv ℚ _).symm (Φ (c.toMatrix c'))) =
-        id ℚ (∏ᶜ fun _ : n ↦ B) := by
+        id ℚ (∏ᶜ fun _ : n' ↦ B) := by
     rw [← endEquiv_symm_mul, ← map_mul Φ, Module.Basis.toMatrix_mul_toMatrix_flip]
     exact (congrArg _ Φ.toRingHom.map_one).trans (endEquiv_symm_one _)
   refine equivariantlyIsogenous_iff.mpr ⟨(endEquiv ℚ _).symm (Φ (b'.toMatrix b)),
@@ -167,12 +229,37 @@ theorem equivariantlyIsogenous_powerAction (ι : F →ₐ[ℚ] End0 B) (b b' : M
   rw [intertwines_iff, ← endEquiv_symm_mul, ← endEquiv_symm_mul, hΦ, hΦ, ← map_mul Φ,
     ← map_mul Φ, hx]
 
+/-- **The power construction of degree one.** For `E = F`, the power construction is
+equivariantly isogenous to the action `ι` itself. Unless `F` is the zero ring, the basis has a
+single element, and the isogeny is the projection of the one-factor power onto `B`. -/
+theorem equivariantlyIsogenous_powerAction_self (ι : F →ₐ[ℚ] End0 B) (b : Module.Basis n F F) :
+    EquivariantlyIsogenous (powerAction B ι b) ι := by
+  obtain hF | hF := subsingleton_or_nontrivial F
+  · obtain ⟨_, _⟩ := subsingleton_end0_piObj_const_of_subsingleton ι n
+    exact equivariantlyIsogenous_of_subsingleton_end0 _ _
+  have : Unique n := (Fintype.card_eq_one_iff_nonempty_unique.mp
+    ((Module.finrank_eq_card_basis b).symm.trans (Module.finrank_self F))).some
+  let π := Pi.π (fun _ : n ↦ B) default
+  let j := piι (fun _ : n ↦ B) default
+  have hπj : π ≫ j = 𝟙 _ := by
+    open scoped Hom in rw [← finset_prod_π_comp_piι, Fintype.prod_unique]
+  refine equivariantlyIsogenous_iff.mpr ⟨ofHom ℚ π, ofHom ℚ j, by rw [comp_ofHom, hπj, ofHom_id],
+    by rw [comp_ofHom, piι_π_self, ofHom_id], isEquivariant_iff.mpr fun x ↦ ?_⟩
+  -- The action of `x` on `B` is the single entry of the matrix of its action on the power.
+  have hx : ι x = endEquiv ℚ B
+      (comp (ofHom ℚ j) (comp ((endEquiv ℚ _).symm (powerAction B ι b x)) (ofHom ℚ π))) := by
+    rw [← end0PiAlgEquivMatrix_apply, end0PiAlgEquivMatrix_powerAction_apply, ← smul_eq_mul,
+      map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same, smul_eq_mul,
+      mul_one]
+  rw [intertwines_iff, hx, LinearEquiv.symm_apply_apply, ← comp_assoc, comp_ofHom, hπj, ofHom_id,
+    id_comp]
+
 end PowerAction
 
 /-- **The power construction is of `GL₂`-type.** If `B` is of `GL₂(F)`-type, that is
 `[F : ℚ] = dim B`, then the power of `B` indexed by an `F`-basis of an `F`-vector space `E` has
 dimension `dim_ℚ E`. -/
-theorem finrank_eq_dim_piObj {B : AbelianVariety K} {F : Type*} [Field F] [Algebra ℚ F]
+theorem finrank_eq_dim_piObj_const {B : AbelianVariety K} {F : Type*} [Field F] [Algebra ℚ F]
     {E : Type*} [AddCommGroup E] [Module F E] [Module ℚ E] [IsScalarTower ℚ F E] {n : Type v}
     [Finite n]
     (b : Module.Basis n F E) (hB : (Module.finrank ℚ F : WithBot ℕ∞) = B.dim) :
@@ -217,66 +304,11 @@ theorem EquivariantlyIsogenous.isPrimitive_iff {A' : AbelianVariety K} {ι : E �
 /-- A power construction `E ⊗_F B` with `[E : F] > 1` and `B` of `GL₂(F)`-type is not
 primitive. -/
 theorem not_isPrimitive_powerAction {F : IntermediateField ℚ E} {B : AbelianVariety K}
-    (ιF : F →ₐ[ℚ] End0 B) (b : Module.Basis (Fin (Module.finrank F E)) F E)
+    {n : Type v} [Fintype n] [DecidableEq n] (ιF : F →ₐ[ℚ] End0 B) (b : Module.Basis n F E)
     (hB : (Module.finrank ℚ F : WithBot ℕ∞) = B.dim) (hF : 1 < Module.finrank F E) :
-    ¬ IsPrimitive (powerAction B ιF b) :=
-  fun h ↦ (isPrimitive_iff.mp h F B ιF b hB (.refl _)).not_gt hF
-
-/-- **A simple abelian variety has no nontrivial power as a factor up to isogeny.** In
-characteristic zero, let `B` be a positive-dimensional abelian variety and `n` an index type with at
-least two elements. If the power `∏ᶜ fun _ : n ↦ B` is a retract of `A` with rational coefficients,
-through `g : Bⁿ → A` and `f : A → Bⁿ` with `f ∘ g = id`, as happens when `A` and `Bⁿ` are isogenous,
-then `A` is not simple: the rational endomorphism algebra of `A` is a division algebra, whereas two
-distinct diagonal matrix units are nonzero rational endomorphisms of the power with product zero,
-and conjugation by `f` and `g` embeds these multiplicatively into the endomorphisms of `A`. -/
-theorem not_isSimple_of_comp_eq_id [CharZero K] {B : AbelianVariety K} {n : Type v} [Finite n]
-    (hn : 1 < Nat.card n) (hB : B.dim ≠ 0) {f : CoefficientHom ℚ A (∏ᶜ fun _ : n ↦ B)}
-    {g : CoefficientHom ℚ (∏ᶜ fun _ : n ↦ B) A} (hgf : comp g f = id ℚ _) : ¬ IsSimple A := by
-  classical
-  intro hA
-  have := Fintype.ofFinite n
-  have := nontrivial_end0 hB
-  rw [Nat.card_eq_fintype_card] at hn
-  obtain ⟨i, j, hij⟩ := Fintype.exists_pair_of_one_lt_card hn
-  let X := ∏ᶜ fun _ : n ↦ B
-  -- Conjugation by `f` carries rational endomorphisms of the power to those of `A`.
-  let c (y : End0 X) : End0 A := endEquiv ℚ A (comp f (comp ((endEquiv ℚ X).symm y) g))
-  have hc_mul (y z : End0 X) : c y * c z = c (y * z) := by
-    simp only [c, ← endEquiv_comp, endEquiv_symm_mul, comp_assoc]
-    rw [← comp_assoc g f, hgf, id_comp]
-  have hc_ne (y : End0 X) (hy : y ≠ 0) : c y ≠ 0 := by
-    intro h
-    refine hy ((endEquiv ℚ X).symm.injective ?_)
-    have h' : comp f (comp ((endEquiv ℚ X).symm y) g) = 0 :=
-      (endEquiv ℚ A).injective (by rw [map_zero]; exact h)
-    calc (endEquiv ℚ X).symm y = comp g (comp (comp f (comp ((endEquiv ℚ X).symm y) g)) f) := by
-          rw [comp_assoc, comp_assoc, hgf, comp_id, ← comp_assoc, hgf, id_comp]
-      _ = (endEquiv ℚ X).symm 0 := by
-          rw [h', map_zero, LinearMap.zero_apply, map_zero, map_zero]
-  -- The images of two distinct diagonal matrix units are nonzero with product zero.
-  let e (k : n) : End0 X := (end0PiAlgEquivMatrix B n).symm (Matrix.single k k 1)
-  have he (k : n) : e k ≠ 0 := by
-    intro h
-    have h' : Matrix.single k k (1 : End0 B) = 0 :=
-      (end0PiAlgEquivMatrix B n).symm.injective (h.trans (map_zero _).symm)
-    exact (NeZero.one (M₀ := End0 B)).out
-      ((Matrix.single_apply_same k k (1 : End0 B)).symm.trans (congrFun₂ h' k k))
-  have hprod : c (e i) * c (e j) = 0 := by
-    have h0 : e i * e j = 0 := by
-      rw [← map_mul]
-      exact (congrArg _ (Matrix.single_mul_single_of_ne (α := End0 B) (h := hij) ..)).trans
-        (map_zero _)
-    simp only [hc_mul, h0, c, map_zero, LinearMap.zero_apply]
-  exact hc_ne _ (he j)
-    (((hA.isUnit_of_ne_zero (hc_ne _ (he i))).mul_right_eq_zero (M₀ := End0 A)).mp hprod)
-
-/-- In characteristic zero, a power of an abelian variety with at least two factors is not
-simple. -/
-theorem not_isSimple_piObj_const [CharZero K] {B : AbelianVariety K} {n : Type v} [Finite n]
-    (hn : 1 < Nat.card n) : ¬ IsSimple (∏ᶜ fun _ : n ↦ B) := by
-  rcases eq_or_ne B.dim 0 with hB | hB
-  · exact fun h ↦ h.dim_ne_zero (by rw [dim_piObj_const, hB, mul_zero])
-  · exact not_isSimple_of_comp_eq_id hn hB (id_comp _)
+    ¬ IsPrimitive (powerAction B ιF b) := fun h ↦
+  (isPrimitive_iff.mp h F B ιF _ hB (equivariantlyIsogenous_powerAction_reindex ιF b
+    (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm))).not_gt hF
 
 /-- **Simple abelian varieties are primitive.** In characteristic zero, every action of a field on
 a simple abelian variety through rational endomorphisms is primitive. -/
@@ -295,7 +327,7 @@ theorem IsSimple.isPrimitive [CharZero K] (hA : IsSimple A) (ι : E →ₐ[ℚ] 
     have := nontrivial_end0 hA.dim_ne_zero
     refine (NeZero.one (M₀ := End0 A)).out ((endEquiv_id (R := ℚ) A).symm.trans ?_)
     rw [← hfg, Subsingleton.elim f 0, map_zero, LinearMap.zero_apply, map_zero]
-  · exact not_isSimple_of_comp_eq_id (by simpa using not_le.mp hF) hB0 hgf hA
+  · exact not_isSimple_of_comp_eq_id_piObj_const (by simpa using not_le.mp hF) hB0 hgf hA
 
 end Primitive
 

@@ -7,7 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Equivariant
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 
 /-!
 # Equivariantly isogenous actions
@@ -18,7 +21,10 @@ isogenous when some homomorphism `f : A → B` with rational coefficients is inv
 rational coefficients and intertwines them. This is the notion of an `E`-equivariant `ℚ`-isogeny
 with rational coefficients: an isogeny becomes invertible with rational coefficients, so every
 native isogeny whose rational image is equivariant makes the two actions equivariantly isogenous
-(`AbelianVariety.IsIsogeny.equivariantlyIsogenous`).
+(`AbelianVariety.IsIsogeny.equivariantlyIsogenous`). In characteristic zero, conversely, clearing
+the denominators of an equivariant rational isomorphism gives an equivariant native isogeny
+(`AbelianVariety.equivariantlyIsogenous_iff_exists_isIsogeny`), so equivariantly isogenous abelian
+varieties have the same dimension.
 
 Equivariant isogeny is an equivalence relation on actions. It is the relation up to which an
 abelian variety of `GL₂`-type is compared with a power of an abelian variety of `GL₂`-type over a
@@ -32,6 +38,11 @@ subfield, in Ribet's definition of primitive abelian varieties of `GL₂`-type.
   relation.
 * `AbelianVariety.IsIsogeny.equivariantlyIsogenous`: an isogeny with equivariant rational image
   makes the two actions equivariantly isogenous.
+* `AbelianVariety.equivariantlyIsogenous_iff_exists_isIsogeny`: in characteristic zero, the
+  actions are equivariantly isogenous exactly when some native isogeny has equivariant rational
+  image.
+* `AbelianVariety.EquivariantlyIsogenous.dim_eq`: in characteristic zero, equivariantly isogenous
+  abelian varieties have the same dimension.
 
 ## References
 
@@ -114,5 +125,39 @@ theorem IsIsogeny.equivariantlyIsogenous {f : A ⟶ B} (hf : IsIsogeny f) {ιA :
       IsIso.hom_inv_id, coefficientFunctorHomLinearEquiv_id]
   · rw [← coefficientFunctorHomLinearEquiv_map ℚ f, ← coefficientFunctorHomLinearEquiv_comp,
       IsIso.inv_hom_id, coefficientFunctorHomLinearEquiv_id]
+
+/-- **Equivariant isogenies.** In characteristic zero, two actions are equivariantly isogenous
+exactly when some native isogeny `f : A ⟶ B` has equivariant rational image. -/
+theorem equivariantlyIsogenous_iff_exists_isIsogeny [CharZero K] {ιA : E →ₐ[ℚ] End0 A}
+    {ιB : E →ₐ[ℚ] End0 B} :
+    EquivariantlyIsogenous ιA ιB ↔ ∃ f : A ⟶ B, IsIsogeny f ∧ IsEquivariant (ofHom ℚ f) ιA ιB := by
+  refine ⟨fun ⟨f, g, hfg, hgf, hf⟩ ↦ ?_, fun ⟨f, hf, h⟩ ↦ hf.equivariantlyIsogenous h⟩
+  -- Clear the denominators of `f` and of its rational inverse `g`.
+  obtain ⟨m, f₀, hm, hf₀⟩ := exists_zsmul_eq_ofHom f
+  obtain ⟨m', g₀, hm', hg₀⟩ := exists_zsmul_eq_ofHom g
+  have hcomp {X Y : AbelianVariety K} {u : CoefficientHom ℚ X Y} {v : CoefficientHom ℚ Y X}
+      {k l : ℤ} {u₀ : X ⟶ Y} {v₀ : Y ⟶ X} (huv : comp u v = id ℚ X) (hu : k • u = ofHom ℚ u₀)
+      (hv : l • v = ofHom ℚ v₀) : u₀ ≫ v₀ = mulBy X (k * l) := by
+    refine ofHom_injective ?_
+    rw [← comp_ofHom, ← hu, ← hv, ofHom_mulBy, map_zsmul, map_zsmul, LinearMap.smul_apply, huv,
+      smul_smul, mul_comm]
+  have hmm' : ((m * m' : ℤ) : K) ≠ 0 := Int.cast_ne_zero.mpr (mul_ne_zero hm hm')
+  -- `f₀` composes with `g₀` on both sides to multiplication by `m * m'`, which is an isogeny.
+  have h₁ := isIsogeny_mulBy_of_ne_zero A hmm'
+  have h₂ := isIsogeny_mulBy_of_ne_zero B hmm'
+  rw [← hcomp hfg hf₀ hg₀] at h₁
+  rw [mul_comm, ← hcomp hgf hg₀ hf₀] at h₂
+  refine ⟨f₀, ?_, ?_⟩
+  · rcases le_total B.dim A.dim with hle | hle
+    · exact ((isIsogeny_comp_iff f₀ g₀ hle).mp h₁).1
+    · exact ((isIsogeny_comp_iff g₀ f₀ hle).mp h₂).2
+  · rw [← hf₀, ← Int.cast_smul_eq_zsmul ℚ]
+    exact hf.smul _
+
+/-- In characteristic zero, equivariantly isogenous abelian varieties have the same dimension. -/
+theorem EquivariantlyIsogenous.dim_eq [CharZero K] {ιA : E →ₐ[ℚ] End0 A} {ιB : E →ₐ[ℚ] End0 B}
+    (h : EquivariantlyIsogenous ιA ιB) : A.dim = B.dim :=
+  let ⟨_, hf, _⟩ := equivariantlyIsogenous_iff_exists_isIsogeny.mp h
+  hf.dim_eq
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
