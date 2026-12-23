@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.Exp.Derivative
 public import TauCeti.RingTheory.PowerSeries.Exp.Padic.Polynomial
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
 
@@ -41,6 +42,8 @@ at a common radius, using `Polynomial.norm_coeff_expDerivFactor_le`,
 `Polynomial.norm_coeff_mul_pow_le_of_natDegree_le`, and
 `PowerSeries.norm_coeff_coe_mul_rescale_exp_mul_pow_le`. The bound supplies the input
 to the ultrametric Schwarz estimate in Baker's extrapolation.
+`TauCeti.Baker.norm_coeff_diagonalAuxiliarySeries_monomial_mul_pow_le` is its specialization to
+the frequency grid with monomial polynomials.
 
 ## References
 
@@ -120,7 +123,7 @@ theorem derivative_diagonalAuxiliarySeries [DecidableEq ι] {ψ a : T → A}
 
 /-- **Vanishing passes to formal derivatives.** Suppose `ψ t = a t + ∑ i, c t i` for every `t`, and
 the diagonal series of every total order `m₀ + ∑ i, m i ≤ N` sum to zero at a point `x`. Then the
-`j`-th formal derivative of a diagonal series of total order at most `N - j` also sums to zero at
+`j`-th formal derivative of a diagonal series with `m₀ + ∑ i, m i + j ≤ N` also sums to zero at
 `x`, since by `TauCeti.Baker.derivative_diagonalAuxiliarySeries` it is a sum of diagonal series of
 total order `m₀ + ∑ i, m i + j`. -/
 theorem hasSum_coeff_iterate_derivative_diagonalAuxiliarySeries [TopologicalSpace A]
@@ -135,11 +138,8 @@ theorem hasSum_coeff_iterate_derivative_diagonalAuxiliarySeries [TopologicalSpac
   induction j generalizing m₀ m with
   | zero => exact h m₀ m (by simpa using hj)
   | succ j ih =>
-    have hsum (i : ι) : ∑ i', Function.update m i (m i + 1) i' = ∑ i', m i' + 1 := by
-      rw [Finset.sum_update_of_mem (Finset.mem_univ i), ← Finset.add_sum_erase _ _
-        (Finset.mem_univ i)]
-      simp [Finset.sdiff_singleton_eq_erase]
-      ring
+    have hsum (i : ι) : ∑ i', Function.update m i (m i + 1) i' = ∑ i', m i' + 1 :=
+      Finset.sum_update_add_of_mem (Finset.mem_univ i) m 1
     have h₀ := ih (m₀ + 1) m (by omega)
     have h₁ := hasSum_sum (s := Finset.univ) fun i _ ↦
       ih m₀ (Function.update m i (m i + 1)) (by rw [hsum]; omega)
@@ -209,5 +209,62 @@ theorem norm_coeff_diagonalAuxiliarySeries_mul_pow_le {p : ℕ} [Fact p.Prime] {
     _ ≤ B ^ (∑ i, m i) * (B ^ m₀ * M * r ^ D) :=
       mul_le_mul hscale hterm (by positivity) (by positivity)
     _ = _ := by ring
+
+/-- The coefficients of Baker's diagonal series on the frequency grid are bounded at a radius
+`r ≥ 1` on which every `‖ℓ o‖ * r ≤ p ^ (-1 / (p - 1))`, when the polynomials are the monomials
+`P t * X ^ t.1` with `‖P t‖ ≤ 1` and `B ≥ 1` bounds `β₀` and the `β i`. This specializes
+`TauCeti.Baker.norm_coeff_diagonalAuxiliarySeries_mul_pow_le`. -/
+theorem norm_coeff_diagonalAuxiliarySeries_monomial_mul_pow_le [DecidableEq ι]
+    {p : ℕ} [Fact p.Prime] {L₀ : Type*} [NormedField L₀] [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀]
+    {ℓ : Option ι → L₀} {β : ι → L₀} {β₀ : L₀} {L : ℕ}
+    {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → L₀} (hP : ∀ t, ‖P t‖ ≤ 1) {r : ℝ} (hr : 1 ≤ r)
+    (hℓr : ∀ o, ‖ℓ o‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹)) {B : ℝ} (hB : 1 ≤ B) (hβ₀B : ‖β₀‖ ≤ B)
+    (hβB : ∀ i, ‖β i‖ ≤ B) (m₀ : ℕ) (m : ι → ℕ) (k : ℕ) :
+    ‖PowerSeries.coeff k
+        (diagonalAuxiliarySeries (fun t ↦ ∑ o : Option ι, (t.2 o : ℕ) • ℓ o)
+          (fun t ↦ (t.2 none : L₀) * β₀)
+          (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)) m₀ m
+          (fun t ↦ Polynomial.C (P t) * Polynomial.X ^ (t.1 : ℕ)))‖ * r ^ k ≤
+      B ^ (m₀ + ∑ i, m i) * r ^ L := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L₀)
+  have hr₀ : 0 < r := zero_lt_one.trans_le hr
+  have hψ (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
+      ‖∑ o : Option ι, (t.2 o : ℕ) • ℓ o‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
+    rw [← le_div_iff₀ hr₀]
+    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
+      (div_nonneg (by positivity) hr₀.le) fun o _ ↦ ?_
+    exact (IsUltrametricDist.norm_nsmul_le _ _).trans ((le_div_iff₀ hr₀).2 (hℓr o))
+  have hℓ₁ (o : Option ι) : ‖ℓ o‖ ≤ 1 := by
+    have hρ₁ : (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) ≤ 1 :=
+      Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (Fact.out : p.Prime).one_le)
+        (neg_nonpos.2 <| inv_nonneg.2 <| sub_nonneg.2 <| by
+          exact_mod_cast (Fact.out : p.Prime).one_le)
+    nlinarith [hℓr o, norm_nonneg (ℓ o)]
+  have ha (t : Fin (L + 1) × (Option ι → Fin (L + 1))) : ‖(t.2 none : L₀) * β₀‖ ≤ B := by
+    rw [norm_mul]
+    nlinarith [IsUltrametricDist.norm_natCast_le_one L₀ (t.2 none : ℕ), norm_nonneg β₀,
+      norm_nonneg ((t.2 none : ℕ) : L₀)]
+  have hc (t : Fin (L + 1) × (Option ι → Fin (L + 1))) (i : ι) :
+      ‖((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)‖ ≤ B := by
+    have hsum : ‖(t.2 (some i) : L₀) + (t.2 none : L₀) * β i‖ ≤ B := by
+      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
+      · exact (IsUltrametricDist.norm_natCast_le_one L₀ _).trans hB
+      · rw [norm_mul]
+        nlinarith [IsUltrametricDist.norm_natCast_le_one L₀ (t.2 none : ℕ), norm_nonneg (β i),
+          norm_nonneg ((t.2 none : ℕ) : L₀), hβB i]
+    rw [norm_mul]
+    nlinarith [hℓ₁ (some i), norm_nonneg (ℓ (some i)),
+      norm_nonneg ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i)]
+  have hD (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
+      (Polynomial.C (P t) * Polynomial.X ^ (t.1 : ℕ)).natDegree ≤ L :=
+    (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (Nat.le_of_lt_succ t.1.isLt)
+  have hQ (t : Fin (L + 1) × (Option ι → Fin (L + 1))) (j : ℕ) :
+      ‖(Polynomial.C (P t) * Polynomial.X ^ (t.1 : ℕ)).coeff j‖ ≤ 1 := by
+    rw [Polynomial.coeff_C_mul_X_pow]
+    split_ifs
+    · exact hP t
+    · simp
+  simpa only [mul_one] using
+    norm_coeff_diagonalAuxiliarySeries_mul_pow_le hr hB zero_le_one hψ ha hc hD hQ m₀ m k
 
 end TauCeti.Baker

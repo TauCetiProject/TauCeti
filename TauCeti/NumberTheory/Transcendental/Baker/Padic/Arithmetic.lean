@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Transcendental.Baker.Padic.AuxiliarySeries
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.NumberTheory.NumberField.SiegelsLemma
+import TauCeti.NumberTheory.NumberField.UltrametricLiouville
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -38,6 +39,8 @@ This file supplies the arithmetic of `A_m(l)` (Baker's Lemmas 2 and 3):
   `TauCeti.Baker.house_pow_mul_auxiliaryValue_le` (Baker's Lemma 3): explicit denominator
   exponent `m₀ + ∑ i, m i + (k + 1) * L * l`, integrality when `P` is integral, and a house
   bound when `house (P t) ≤ H_P` and `1 ≤ l`.
+* `TauCeti.Baker.one_le_pow_mul_norm_auxiliaryValue`: Liouville's inequality at the place of
+  `L₀` bounds a nonzero `A_m(l)` from below by the house bound of Lemma 3.
 * `TauCeti.Baker.exists_auxiliaryCoefficients` (Baker's Lemma 2): Siegel's lemma over `𝓞 K`
   produces a nonzero integral coefficient family `P` of bounded house for which `A_m(l) = 0` on
   the initial grid `m o ≤ h ^ 2`, `1 ≤ l ≤ h`.
@@ -462,6 +465,43 @@ theorem house_pow_mul_auxiliaryValue_le {K : Type*} [Field K] [NumberField K] {�
       ring
     rw [hpowL]
     ring
+
+/-- **Liouville's lower bound for `A_m(l)`**: let `ι₀ : K →+* L₀` be an embedding into a normed
+field over `ℚ_[p]`, and let `P` be integral of house at most `H`. If `A_m(l) ≠ 0` for some
+`m₀ + ∑ i, m i ≤ S'` and `1 ≤ l ≤ R'`, then `1 ≤ bnd ^ [K : ℚ] * ‖ι₀ (A_m(l))‖`, where
+`bnd = (L + 1) ^ (k + 2) * H * R' ^ L * (2 * L * G) ^ S' * G ^ ((k + 1) * L * R')` is the house
+bound of Baker's Lemma 3 over those orders and points, `k = Fintype.card ι`. -/
+theorem one_le_pow_mul_norm_auxiliaryValue (p : ℕ) [Fact p.Prime] {L₀ : Type*}
+    [NormedField L₀] [NormedAlgebra ℚ_[p] L₀] {ι : Type*} [Fintype ι] {K : Type*} [Field K]
+    [NumberField K]
+    (ι₀ : K →+* L₀) {αK : Option ι → K} {βK : ι → K} {βK₀ : K} {δ : ℕ} (hδ : δ ≠ 0) {G : ℝ}
+    (hδG : (δ : ℝ) ≤ G) (hαK : ∀ o, IsIntegral ℤ ((δ : K) * αK o) ∧ house ((δ : K) * αK o) ≤ G)
+    (hβK : ∀ i, IsIntegral ℤ ((δ : K) * βK i) ∧ house ((δ : K) * βK i) ≤ G)
+    (hβK₀ : IsIntegral ℤ ((δ : K) * βK₀) ∧ house ((δ : K) * βK₀) ≤ G) {L : ℕ} (hL : 1 ≤ L)
+    {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K} {H : ℝ}
+    (hP : ∀ t, IsIntegral ℤ (P t) ∧ house (P t) ≤ H) {S' R' m₀ : ℕ} {m : ι → ℕ}
+    (hm : m₀ + ∑ i, m i ≤ S') {l : ℕ} (hl : l ∈ Icc 1 R')
+    (hne : auxiliaryValue αK βK βK₀ L m₀ m l P ≠ 0) :
+    1 ≤ (((L : ℝ) + 1) ^ (Fintype.card ι + 2) * H * (R' : ℝ) ^ L * (2 * L * G) ^ S' *
+        G ^ ((Fintype.card ι + 1) * L * R')) ^ Module.finrank ℚ K *
+      ‖ι₀ (auxiliaryValue αK βK βK₀ L m₀ m l P)‖ := by
+  obtain ⟨hl₁, hlR⟩ := mem_Icc.1 hl
+  set N := m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l
+  have hcast : (((δ ^ N : ℕ) : ℤ) : K) = (δ : K) ^ N := by push_cast; ring
+  have hG : 1 ≤ G := (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hδ : (1 : ℝ) ≤ δ).trans hδG
+  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have h2LG : 1 ≤ 2 * (L : ℝ) * G := by nlinarith
+  have hH : 0 ≤ H := (house_nonneg _).trans (hP (0, fun _ ↦ 0)).2
+  refine NumberField.one_le_house_pow_mul_norm_of_normedAlgebra p (c := ((δ ^ N : ℕ) : ℤ))
+    (Int.natCast_ne_zero.2 (pow_ne_zero N hδ)) hne ?_ ?_ ι₀
+  · rw [hcast]
+    exact isIntegral_pow_mul_auxiliaryValue (fun o ↦ (hαK o).1) (fun i ↦ (hβK i).1) hβK₀.1
+      (fun t ↦ (hP t).1) m₀ m l
+  · rw [hcast]
+    refine (house_pow_mul_auxiliaryValue_le hδG (fun o ↦ (hαK o).2) (fun i ↦ (hβK i).2) hβK₀.2
+      (fun t ↦ (hP t).2) m₀ m hl₁).trans ?_
+    have hlR' : (l : ℝ) ≤ R' := by exact_mod_cast hlR
+    gcongr
 
 end Size
 

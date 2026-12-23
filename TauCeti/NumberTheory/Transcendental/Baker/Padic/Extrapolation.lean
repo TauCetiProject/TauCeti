@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Transcendental.Baker.Padic.Arithmetic
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.NumberTheory.NumberField.UltrametricLiouville
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Schwarz
 
 /-!
@@ -52,61 +51,6 @@ open Finset NumberField Polynomial
 
 namespace TauCeti.Baker
 
-/-- The coefficients of Baker's diagonal series are bounded at a radius `r ≥ 1` on which every
-`ℓ o` stays in the exponential disc, when the polynomial factors are monomials with coefficients of
-norm at most one and `B ≥ 1` bounds `β₀` and the `β i`. -/
-private theorem norm_coeff_diagonalAuxiliarySeries_monomial_mul_pow_le
-    {p : ℕ} [Fact p.Prime] {L₀ : Type*} [NormedField L₀]
-    [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀] {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {ℓ : Option ι → L₀} {β : ι → L₀} {β₀ : L₀} {L : ℕ}
-    {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → L₀} (hP : ∀ t, ‖P t‖ ≤ 1) {r : ℝ} (hr : 1 ≤ r)
-    (hℓr : ∀ o, ‖ℓ o‖ * r ≤ amiceRadius p 0) {B : ℝ} (hB : 1 ≤ B) (hβ₀B : ‖β₀‖ ≤ B)
-    (hβB : ∀ i, ‖β i‖ ≤ B) (m₀ : ℕ) (m : ι → ℕ) (k : ℕ) :
-    ‖PowerSeries.coeff k
-        (diagonalAuxiliarySeries (fun t ↦ ∑ o : Option ι, (t.2 o : ℕ) • ℓ o)
-          (fun t ↦ (t.2 none : L₀) * β₀)
-          (fun t i ↦ ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)) m₀ m
-          (fun t ↦ C (P t) * X ^ (t.1 : ℕ)))‖ * r ^ k ≤
-      B ^ (m₀ + ∑ i, m i) * 1 * r ^ L := by
-  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L₀)
-  have hρ : amiceRadius p 0 = (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
-    simp only [amiceRadius_def, pow_zero, mul_one, one_div]
-  have hρ₁ := amiceRadius_lt_one (p := p) 0
-  have hr₀ : 0 < r := zero_lt_one.trans_le hr
-  have hψ (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
-      ‖∑ o : Option ι, (t.2 o : ℕ) • ℓ o‖ * r ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹) := by
-    rw [← hρ, ← le_div_iff₀ hr₀]
-    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg
-      (div_nonneg (amiceRadius_pos 0).le hr₀.le) fun o _ ↦ ?_
-    exact (IsUltrametricDist.norm_nsmul_le _ _).trans ((le_div_iff₀ hr₀).2 (hℓr o))
-  have hℓ₁ (o : Option ι) : ‖ℓ o‖ ≤ 1 := by
-    nlinarith [hℓr o, norm_nonneg (ℓ o)]
-  have ha (t : Fin (L + 1) × (Option ι → Fin (L + 1))) : ‖(t.2 none : L₀) * β₀‖ ≤ B := by
-    rw [norm_mul]
-    nlinarith [IsUltrametricDist.norm_natCast_le_one L₀ (t.2 none : ℕ), norm_nonneg β₀,
-      norm_nonneg ((t.2 none : ℕ) : L₀)]
-  have hc (t : Fin (L + 1) × (Option ι → Fin (L + 1))) (i : ι) :
-      ‖((t.2 (some i) : L₀) + (t.2 none : L₀) * β i) * ℓ (some i)‖ ≤ B := by
-    have hsum : ‖(t.2 (some i) : L₀) + (t.2 none : L₀) * β i‖ ≤ B := by
-      refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-      · exact (IsUltrametricDist.norm_natCast_le_one L₀ _).trans hB
-      · rw [norm_mul]
-        nlinarith [IsUltrametricDist.norm_natCast_le_one L₀ (t.2 none : ℕ), norm_nonneg (β i),
-          norm_nonneg ((t.2 none : ℕ) : L₀), hβB i]
-    rw [norm_mul]
-    nlinarith [hℓ₁ (some i), norm_nonneg (ℓ (some i)),
-      norm_nonneg ((t.2 (some i) : L₀) + (t.2 none : L₀) * β i)]
-  have hD (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
-      (C (P t) * X ^ (t.1 : ℕ)).natDegree ≤ L :=
-    (natDegree_C_mul_X_pow_le _ _).trans (Nat.le_of_lt_succ t.1.isLt)
-  have hQ (t : Fin (L + 1) × (Option ι → Fin (L + 1))) (j : ℕ) :
-      ‖(C (P t) * X ^ (t.1 : ℕ)).coeff j‖ ≤ 1 := by
-    rw [coeff_C_mul_X_pow]
-    split_ifs
-    · exact hP t
-    · simp
-  exact norm_coeff_diagonalAuxiliarySeries_mul_pow_le hr hB zero_le_one hψ ha hc hD hQ m₀ m k
-
 /-- The upper bound in an extrapolation step. If the diagonal series sum to zero at the points
 `1, …, R` for all orders with `m₀ + ∑ i, m i ≤ S`, then a diagonal series of order at most `S'`,
 with `2 * S' ≤ S`, has value at most `B ^ S' * r ^ L * (r ^ (R * S'))⁻¹` on the closed unit disc.
@@ -137,7 +81,8 @@ private theorem norm_ofScalarsSum_diagonalAuxiliarySeries_le
   classical
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L₀)
   have : CharZero L₀ := algebraRat.charZero L₀
-  have hM (k : ℕ) := norm_coeff_diagonalAuxiliarySeries_monomial_mul_pow_le hP hr.le hℓr hB hβ₀B
+  have hM (k : ℕ) := norm_coeff_diagonalAuxiliarySeries_monomial_mul_pow_le hP hr.le
+    (fun o ↦ by simpa only [amiceRadius_def, pow_zero, mul_one, one_div] using hℓr o) hB hβ₀B
     hβB m₀ m k
   -- the series vanishes to order `S'` at each of the points `1, …, R`
   have hrelψ (t : Fin (L + 1) × (Option ι → Fin (L + 1))) :
@@ -165,43 +110,9 @@ private theorem norm_ofScalarsSum_diagonalAuxiliarySeries_le
     simpa only [smul_eq_mul] using (hasSum_coeff_iterate_derivative_diagonalAuxiliarySeries hrelψ _
       (fun m₀' m' hm' ↦ hvan m₀' m' hm' l hl) j m₀ m (by omega)).tsum_eq
   have h := PowerSeries.norm_ofScalarsSum_le_of_ofScalarsSum_iterate_derivative_eq_zero hr
-    (M := B ^ S' * 1 * r ^ L) (fun k ↦ (hM k).trans (by gcongr)) A hAnorm S'
+    (M := B ^ S' * r ^ L) (fun k ↦ (hM k).trans (by gcongr)) A hAnorm S'
     hzero hx
-  rwa [hA, mul_one] at h
-
-/-- The lower bound in an extrapolation step: Liouville's inequality at the place of `L₀`,
-with the house bound of Baker's Lemma 3 enlarged to the orders `≤ S'` and the points `≤ R'`. -/
-private theorem one_le_pow_mul_norm_auxiliaryValue (p : ℕ) [Fact p.Prime] {L₀ : Type*}
-    [NormedField L₀] [NormedAlgebra ℚ_[p] L₀] {ι : Type*} [Fintype ι] {K : Type*} [Field K]
-    [NumberField K]
-    (ι₀ : K →+* L₀) {αK : Option ι → K} {βK : ι → K} {βK₀ : K} {δ : ℕ} (hδ : δ ≠ 0) {G : ℝ}
-    (hδG : (δ : ℝ) ≤ G) (hαK : ∀ o, IsIntegral ℤ ((δ : K) * αK o) ∧ house ((δ : K) * αK o) ≤ G)
-    (hβK : ∀ i, IsIntegral ℤ ((δ : K) * βK i) ∧ house ((δ : K) * βK i) ≤ G)
-    (hβK₀ : IsIntegral ℤ ((δ : K) * βK₀) ∧ house ((δ : K) * βK₀) ≤ G) {L : ℕ} (hL : 1 ≤ L)
-    {P : Fin (L + 1) × (Option ι → Fin (L + 1)) → K} {H : ℝ}
-    (hP : ∀ t, IsIntegral ℤ (P t) ∧ house (P t) ≤ H) {S' R' m₀ : ℕ} {m : ι → ℕ}
-    (hm : m₀ + ∑ i, m i ≤ S') {l : ℕ} (hl : l ∈ Icc 1 R')
-    (hne : auxiliaryValue αK βK βK₀ L m₀ m l P ≠ 0) :
-    1 ≤ (((L : ℝ) + 1) ^ (Fintype.card ι + 2) * H * (R' : ℝ) ^ L * (2 * L * G) ^ S' *
-        G ^ ((Fintype.card ι + 1) * L * R')) ^ Module.finrank ℚ K *
-      ‖ι₀ (auxiliaryValue αK βK βK₀ L m₀ m l P)‖ := by
-  obtain ⟨hl₁, hlR⟩ := mem_Icc.1 hl
-  set N := m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l
-  have hcast : (((δ ^ N : ℕ) : ℤ) : K) = (δ : K) ^ N := by push_cast; ring
-  have hG : 1 ≤ G := (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hδ : (1 : ℝ) ≤ δ).trans hδG
-  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
-  have h2LG : 1 ≤ 2 * (L : ℝ) * G := by nlinarith
-  have hH : 0 ≤ H := (house_nonneg _).trans (hP (0, fun _ ↦ 0)).2
-  refine NumberField.one_le_house_pow_mul_norm_of_normedAlgebra p (c := ((δ ^ N : ℕ) : ℤ))
-    (Int.natCast_ne_zero.2 (pow_ne_zero N hδ)) hne ?_ ?_ ι₀
-  · rw [hcast]
-    exact isIntegral_pow_mul_auxiliaryValue (fun o ↦ (hαK o).1) (fun i ↦ (hβK i).1) hβK₀.1
-      (fun t ↦ (hP t).1) m₀ m l
-  · rw [hcast]
-    refine (house_pow_mul_auxiliaryValue_le hδG (fun o ↦ (hαK o).2) (fun i ↦ (hβK i).2) hβK₀.2
-      (fun t ↦ (hP t).2) m₀ m hl₁).trans ?_
-    have hlR' : (l : ℝ) ≤ R' := by exact_mod_cast hlR
-    gcongr
+  rwa [hA] at h
 
 /-- **An extrapolation step in Baker's p-adic method.** Let `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`,
 where `exp (ℓ o)`, `β₀` and `β i` are the images of elements of a number field `K` under
