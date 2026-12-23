@@ -6,13 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.FisherInformation.SmoothedDensity
-public import Mathlib.Analysis.Convolution
-import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Convolution.Basic
-import TauCeti.Analysis.Convolution.Density
 import TauCeti.MeasureTheory.Integral.MeanInequalities
-import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 
 /-!
 # Stam's inequality for the Fisher information of a sum
@@ -24,12 +19,15 @@ variables `Y₁ = X + √s Z₁` and `Y₂ = Y + √u Z₂` have the positive sm
 `Y₁ + Y₂ = (X + Y) + √(s + u) Z` has the density `r = smoothedDensity (μ ∗ ν) 1 √(s + u)`.
 No moment assumption is made on `μ` or `ν`.
 
-The density of the sum is the convolution `r = p ⋆ q`, and differentiating under the integral
+The density of the sum is the convolution `r = p ⋆ q`
+(`TauCeti.Probability.smoothedDensity_conv_eq_convolution`), and differentiating under the integral
 on either factor gives `∇r = p ⋆ ∇q = ∇p ⋆ q`. Hence, for every real `θ`, the score of the sum
 is the conditional expectation of `θ ∇ log p(Y₁) + (1 - θ) ∇ log q(Y₂)` given `Y₁ + Y₂`, written
-here without conditional expectations as
+without conditional expectations as
 
-`∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`.
+`∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`
+
+(`TauCeti.Probability.gradient_smoothedDensity_conv_eq_integral`).
 
 The Cauchy–Schwarz inequality against the weight `p(t) q(y - t)`, whose integral is `r(y)`,
 bounds `‖∇r(y)‖² / r(y)` pointwise. Integrating in `y`, and using that the score of `Y₂` has mean
@@ -45,10 +43,6 @@ integrating along the heat flow.
 
 ## Main results
 
-* `TauCeti.smoothedDensity_conv_eq_convolution`: the density of the sum is the convolution of the
-  densities, `r = p ⋆ q`.
-* `TauCeti.gradient_smoothedDensity_conv`: `∇r = p ⋆ ∇q`.
-* `TauCeti.gradient_smoothedDensity_conv_eq_integral`: the score of a sum, in the form above.
 * `TauCeti.locationFisherInformation_smoothedDensity_conv_le`: Stam's weighted inequality
   `J(r) ≤ θ² J(p) + (1 - θ)² J(q)` for probability measures `μ`, `ν` and every real `θ`.
 * `TauCeti.inv_locationFisherInformation_smoothedDensity_add_le`: Stam's inequality
@@ -76,119 +70,11 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-! ### The density and the score of a sum -/
+/-! ### Stam's inequalities -/
 
 section Sum
 
 variable {μ ν : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ] [IsFiniteMeasure ν] {s u : ℝ}
-
-/-- The smoothed density of a finite measure at a nonzero noise level is bounded and has bounded
-derivative. -/
-private theorem exists_norm_smoothedDensity_le (μ₀ : Measure (EuclideanSpace ℝ ι))
-    [IsFiniteMeasure μ₀] (hs : s ≠ 0) :
-    ∃ M C : ℝ, (∀ y, ‖smoothedDensity μ₀ 1 s y‖ ≤ M) ∧
-      ∀ y, ‖fderiv ℝ (smoothedDensity μ₀ 1 s) y‖ ≤ C := by
-  obtain ⟨M, C, _, -, -, -, h⟩ := exists_bound_smoothedDensity_Ioc μ₀ hs
-  have hs2 : 0 < s ^ 2 := by positivity
-  refine ⟨M, C, fun y ↦ (h (by linarith) (by linarith) y).1, fun y ↦ ?_⟩
-  rw [← norm_gradient_eq_norm_fderiv]
-  exact (h (by linarith) (by linarith) y).2.1
-
-/-- **The density of a sum is the convolution of the densities.** For finite measures `μ`, `ν`
-and `s, u > 0`, the density of `(X + Y) + √(s + u) Z` is the convolution of the densities of
-`X + √s Z₁` and `Y + √u Z₂`. -/
-theorem smoothedDensity_conv_eq_convolution (hs : 0 < s) (hu : 0 < u) :
-    smoothedDensity (μ ∗ ν) 1 √(s + u) =
-      smoothedDensity μ 1 √s ⋆[mul ℝ ℝ] smoothedDensity ν 1 √u := by
-  have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
-  have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
-  have hsu' : √(s + u) ≠ 0 := Real.sqrt_ne_zero'.2 (add_pos hs hu)
-  have hp := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ) hs'
-  have hq := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := ν) hu'
-  have hr := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ ∗ ν) hsu'
-  rw [Real.sq_sqrt hs.le] at hp
-  rw [Real.sq_sqrt hu.le] at hq
-  rw [Real.sq_sqrt (add_pos hs hu).le] at hr
-  have hN : multivariateGaussian (0 : EuclideanSpace ℝ ι) (s • 1) ∗
-      multivariateGaussian 0 (u • 1) = multivariateGaussian 0 ((s + u) • 1) := by
-    rw [multivariateGaussian_conv_multivariateGaussian _ _ (Matrix.PosSemidef.one.smul hs.le)
-      (Matrix.PosSemidef.one.smul hu.le), add_zero, add_smul]
-  -- The law of `Y₁ + Y₂` is that of `(X + Y) + √(s + u) Z`.
-  have hlaw : (μ ∗ multivariateGaussian 0 (s • 1)) ∗ (ν ∗ multivariateGaussian 0 (u • 1)) =
-      (μ ∗ ν) ∗ multivariateGaussian 0 ((s + u) • 1) := by
-    rw [← hN, Measure.conv_assoc, Measure.conv_assoc, ← Measure.conv_assoc _ ν,
-      Measure.conv_comm _ ν, Measure.conv_assoc]
-  obtain ⟨M, -, hM, -⟩ := exists_norm_smoothedDensity_le ν hu'
-  have hpi := integrable_smoothedDensity (μ₀ := μ) (c := 1) hs'
-  have hqc : Continuous (smoothedDensity ν 1 √u) := (contDiff_smoothedDensity hu').continuous
-  have hpq : ConvolutionExists (smoothedDensity μ 1 √s) (smoothedDensity ν 1 √u) (mul ℝ ℝ) :=
-    convolutionExists_of_integrable_of_ae_norm_le _ hpi hqc.aestronglyMeasurable (.of_forall hM)
-  have hpq0 (y) : 0 ≤ (smoothedDensity μ 1 √s ⋆[mul ℝ ℝ] smoothedDensity ν 1 √u) y := by
-    rw [convolution_mul]
-    exact integral_nonneg fun t ↦ mul_nonneg (smoothedDensity_nonneg _ _ _ _)
-      (smoothedDensity_nonneg _ _ _ _)
-  have hpqc : Continuous (smoothedDensity μ 1 √s ⋆[mul ℝ ℝ] smoothedDensity ν 1 √u) :=
-    BddAbove.continuous_convolution_right_of_integrable _ ⟨M, Set.forall_mem_range.2 hM⟩ hpi hqc
-  rw [hp, hq, hr, conv_withDensity_ofReal_eq_withDensity_convolution
-    (measurable_smoothedDensity _ _ _) (measurable_smoothedDensity _ _ _)
-    (smoothedDensity_nonneg _ _ _) (smoothedDensity_nonneg _ _ _) (.of_forall hpq),
-    withDensity_eq_iff_of_sigmaFinite hpqc.measurable.ennreal_ofReal.aemeasurable
-      (measurable_smoothedDensity _ _ _).ennreal_ofReal.aemeasurable] at hlaw
-  refine ((Continuous.ae_eq_iff_eq volume (contDiff_smoothedDensity hsu').continuous hpqc).1 ?_)
-  filter_upwards [hlaw] with y hy
-  exact ((ENNReal.ofReal_eq_ofReal_iff (hpq0 y) (smoothedDensity_nonneg _ _ _ y)).1 hy).symm
-
-/-- **The gradient of the density of a sum** is the convolution of one density with the gradient
-of the other: `∇r = p ⋆ ∇q`. -/
-theorem gradient_smoothedDensity_conv (hs : 0 < s) (hu : 0 < u) (y : EuclideanSpace ℝ ι) :
-    ∇ (smoothedDensity (μ ∗ ν) 1 √(s + u)) y =
-      ∫ t, smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t) := by
-  have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
-  have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
-  obtain ⟨M, C, hM, hC⟩ := exists_norm_smoothedDensity_le ν hu'
-  have h := hasFDerivAt_convolution_right_of_integrable_of_bounded (mul ℝ ℝ)
-    (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs')
-    ((contDiff_smoothedDensity hu').of_le (by simp)) hM hC y
-  rw [smoothedDensity_conv_eq_convolution hs hu, gradient, h.fderiv, convolution_def]
-  refine ((toDual ℝ _).symm.toContinuousLinearEquiv.integral_comp_comm _).symm.trans
-    (integral_congr_ae (.of_forall fun t ↦ ?_))
-  have hL (a : ℝ) (B : StrongDual ℝ (EuclideanSpace ℝ ι)) :
-      (mul ℝ ℝ).precompR (EuclideanSpace ℝ ι) a B = a • B := by
-    ext v
-    simp
-  simp only [hL, LinearIsometryEquiv.coe_toContinuousLinearEquiv, map_smul, gradient]
-
-/-- **The score of a sum.** For every real `θ`, the gradient of the density `r` of `Y₁ + Y₂` is
-`∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`. Dividing by
-`r(y) = ∫ p(t) q(y - t) dt`, this says that the score `∇ log r(Y₁ + Y₂)` is the conditional
-expectation of `θ ∇ log p(Y₁) + (1 - θ) ∇ log q(Y₂)` given `Y₁ + Y₂`. -/
-theorem gradient_smoothedDensity_conv_eq_integral (hs : 0 < s) (hu : 0 < u) (θ : ℝ)
-    (y : EuclideanSpace ℝ ι) :
-    ∇ (smoothedDensity (μ ∗ ν) 1 √(s + u)) y =
-      ∫ t, θ • (smoothedDensity ν 1 √u (y - t) • ∇ (smoothedDensity μ 1 √s) t) +
-        (1 - θ) • (smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t)) := by
-  have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
-  have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
-  obtain ⟨M, C, hM, hC⟩ := exists_norm_smoothedDensity_le ν hu'
-  have hgC (z) : ‖∇ (smoothedDensity ν 1 √u) z‖ ≤ C :=
-    (norm_gradient_eq_norm_fderiv _ _).trans_le (hC z)
-  -- `∇r = ∇p ⋆ q`, by the same computation with the roles of `μ` and `ν` exchanged.
-  have hB := gradient_smoothedDensity_conv (μ := ν) (ν := μ) hu hs y
-  rw [Measure.conv_comm ν μ, add_comm u s, ← integral_sub_left_eq_self _ volume y] at hB
-  simp only [sub_sub_cancel] at hB
-  have h1 : Integrable fun t ↦
-      smoothedDensity ν 1 √u (y - t) • ∇ (smoothedDensity μ 1 √s) t :=
-    (integrable_gradient_smoothedDensity (μ₀ := μ) (c := 1) (s := √s)).bdd_smul M
-      ((measurable_smoothedDensity _ _ _).comp
-        (measurable_const.sub measurable_id)).aestronglyMeasurable (.of_forall fun t ↦ hM _)
-  have h2 : Integrable fun t ↦
-      smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t) :=
-    (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').smul_bdd C
-      ((measurable_gradient _).comp (measurable_const.sub measurable_id)).aestronglyMeasurable
-      (.of_forall fun t ↦ hgC _)
-  rw [integral_add, integral_smul, integral_smul, ← hB, ← gradient_smoothedDensity_conv hs hu y,
-    ← add_smul, add_sub_cancel, one_smul]
-  exacts [h1.smul θ, h2.smul (1 - θ)]
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- The pointwise Cauchy–Schwarz step of Stam's inequality: `‖∇r(y)‖² / r(y)` is at most the
@@ -209,7 +95,7 @@ private theorem ofReal_norm_gradient_sq_div_le [IsProbabilityMeasure μ]
     θ • (q (y - t) • ∇ p t) + (1 - θ) • (p t • ∇ q (y - t))
   set w : EuclideanSpace ℝ ι → ℝ := fun t ↦ p t * q (y - t)
   have hw0 (t) : 0 < w t := mul_pos (smoothedDensity_pos hs' t) (smoothedDensity_pos hu' _)
-  obtain ⟨M, -, hM, -⟩ := exists_norm_smoothedDensity_le ν hu'
+  obtain ⟨M, -, hM, -⟩ := exists_norm_smoothedDensity_le ν 1 √u
   have hwi : Integrable w :=
     (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').mul_bdd
       ((measurable_smoothedDensity _ _ _).comp
@@ -267,6 +153,15 @@ private theorem lintegral_ofReal_norm_smul_add_smul_sq_div [IsProbabilityMeasure
     (integrable_smoothedDensity (μ₀ := ν) (c := 1) hu').const_mul _
   have h2 : Integrable fun z ↦ (1 - θ) ^ 2 * a * (‖∇ q z‖ ^ 2 / q z) := hjq.const_mul _
   have h3 : Integrable fun z ↦ 2 * θ * (1 - θ) * ⟪g, ∇ q z⟫ := (hgq.const_inner g).const_mul _
+  -- The three terms integrate separately: `∫ q = 1`, `∫ ‖∇q‖² / q = J(q)` and `∫ ∇q = 0`.
+  have hI1 : ∫ z, θ ^ 2 * (‖g‖ ^ 2 / a) * q z = θ ^ 2 * (‖g‖ ^ 2 / a) := by
+    rw [integral_const_mul, integral_smoothedDensity hu', probReal_univ, mul_one]
+  have hI2 : ∫ z, (1 - θ) ^ 2 * a * (‖∇ q z‖ ^ 2 / q z) =
+      (1 - θ) ^ 2 * (locationFisherInformation q).toReal * a := by
+    rw [integral_const_mul, hjq_int, mul_right_comm]
+  have hI3 : ∫ z, 2 * θ * (1 - θ) * ⟪g, ∇ q z⟫ = 0 := by
+    rw [integral_const_mul, integral_inner hgq, integral_gradient_smoothedDensity,
+      inner_zero_right, mul_zero]
   have h12 : Integrable fun z ↦ θ ^ 2 * (‖g‖ ^ 2 / a) * q z +
       (1 - θ) ^ 2 * a * (‖∇ q z‖ ^ 2 / q z) := h1.add h2
   have hi : Integrable fun z ↦ θ ^ 2 * (‖g‖ ^ 2 / a) * q z +
@@ -276,11 +171,7 @@ private theorem lintegral_ofReal_norm_smul_add_smul_sq_div [IsProbabilityMeasure
       simp only [Pi.zero_apply]
       rw [← hexp]
       exact div_nonneg (sq_nonneg _) (mul_pos ha (hq0 z)).le),
-    integral_add h12 h3, integral_add h1 h2, integral_const_mul, integral_const_mul,
-    integral_const_mul, integral_inner hgq, integral_gradient_smoothedDensity, inner_zero_right,
-    integral_smoothedDensity hu', probReal_univ, hjq_int]
-  congr 1
-  ring
+    integral_add h12 h3, integral_add h1 h2, hI1, hI2, hI3, add_zero]
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
 /-- **Stam's weighted Fisher information inequality.** Let `μ`, `ν` be probability measures and
@@ -358,16 +249,14 @@ theorem inv_locationFisherInformation_smoothedDensity_add_le [IsProbabilityMeasu
       simp [locationFisherInformation_def, hf]
     simp [h0]
   | inr _ =>
-    obtain ⟨A, hA, ha⟩ : ∃ A : ℝ, 0 < A ∧
-        locationFisherInformation (smoothedDensity μ 1 √s) = ENNReal.ofReal A :=
-      ⟨_, ENNReal.toReal_pos (locationFisherInformation_smoothedDensity_pos hs').ne'
-        (locationFisherInformation_smoothedDensity_ne_top hs'),
-        (ENNReal.ofReal_toReal (locationFisherInformation_smoothedDensity_ne_top hs')).symm⟩
-    obtain ⟨B, hB, hb⟩ : ∃ B : ℝ, 0 < B ∧
-        locationFisherInformation (smoothedDensity ν 1 √u) = ENNReal.ofReal B :=
-      ⟨_, ENNReal.toReal_pos (locationFisherInformation_smoothedDensity_pos hu').ne'
-        (locationFisherInformation_smoothedDensity_ne_top hu'),
-        (ENNReal.ofReal_toReal (locationFisherInformation_smoothedDensity_ne_top hu')).symm⟩
+    -- In positive dimension each Fisher information is a positive real number.
+    have hJ (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsProbabilityMeasure μ₀] {a : ℝ} (ha : a ≠ 0) :
+        ∃ A : ℝ, 0 < A ∧ locationFisherInformation (smoothedDensity μ₀ 1 a) = ENNReal.ofReal A :=
+      ⟨_, ENNReal.toReal_pos (locationFisherInformation_smoothedDensity_pos ha).ne'
+        (locationFisherInformation_smoothedDensity_ne_top ha),
+        (ENNReal.ofReal_toReal (locationFisherInformation_smoothedDensity_ne_top ha)).symm⟩
+    obtain ⟨A, hA, ha⟩ := hJ μ hs'
+    obtain ⟨B, hB, hb⟩ := hJ ν hu'
     -- The weighted inequality with the optimal weight `θ = B / (A + B)`.
     have h := locationFisherInformation_smoothedDensity_conv_le (μ := μ) (ν := ν) hs hu
       (B / (A + B))

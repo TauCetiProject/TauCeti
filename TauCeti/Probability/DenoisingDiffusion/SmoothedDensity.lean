@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Conditional.BayesUpdate
 public import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.Convolution.Density
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -74,12 +78,20 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.hasGradientAt_smoothedDensity`: the gradient formula for `p`.
 * `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
   its Laplacian when the noise level stays in a window away from zero.
+* `TauCeti.Probability.exists_norm_smoothedDensity_le`: for a finite `μ₀`, `p` and its derivative
+  are bounded.
 * `TauCeti.Probability.exists_abs_laplacian_smoothedDensity_le` bounds `|Δp|` by a fixed
   multiple of the density at noise level `2s₀` whenever `s₀² / 2 < s² ≤ 2s₀²`.
 * `TauCeti.Probability.exists_abs_log_smoothedDensity_le` bounds `|log p|` by a quadratic
   function of the observation, uniformly over the same variance window.
 * `TauCeti.Probability.smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_measure_lt_norm_lt_top`:
   the integral `p` is `0` for a `μ₀` of infinite mass whose mass outside some ball is finite.
+* `TauCeti.Probability.smoothedDensity_conv_eq_convolution`: for finite `μ`, `ν` and `s, u > 0`,
+  the density `r` of `(X + Y) + √(s + u) Z` is the convolution `p ⋆ q` of the densities of
+  `X + √s Z₁` and `Y + √u Z₂`.
+* `TauCeti.Probability.gradient_smoothedDensity_conv`: `∇r = p ⋆ ∇q`.
+* `TauCeti.Probability.gradient_smoothedDensity_conv_eq_integral`: the score of the sum, written
+  for every real `θ` as `∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`.
 * `TauCeti.Probability.continuousOn_smoothedDensity`: for a finite `μ₀`, `p` is jointly continuous
   in the signal level, the noise level and the point, on the set where the noise level is nonzero.
   The same holds for `∫ φ_{s²}(y - c • x) • g x dμ₀(x)` with `g` integrable against `μ₀`
@@ -526,6 +538,22 @@ theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι
     simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall hpt)
   exact ⟨hp, hg, hΔ⟩
 
+/-- The smoothed density of a finite measure is bounded and has bounded derivative. At noise
+level `0` it is constant. -/
+theorem exists_norm_smoothedDensity_le (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀]
+    (c s : ℝ) :
+    ∃ M C : ℝ, (∀ y, ‖smoothedDensity μ₀ c s y‖ ≤ M) ∧
+      ∀ y, ‖fderiv ℝ (smoothedDensity μ₀ c s) y‖ ≤ C := by
+  rcases eq_or_ne s 0 with rfl | hs
+  · refine ⟨_, 0, fun y ↦ (congrArg norm (smoothedDensity_zero_noise μ₀ c y)).le, fun y ↦ ?_⟩
+    simp [funext (smoothedDensity_zero_noise μ₀ c)]
+  obtain ⟨M, C, _, -, -, -, h⟩ := exists_bound_smoothedDensity_Ioc μ₀ hs
+  have hs2 : 0 < s ^ 2 := by positivity
+  refine ⟨M, C, fun y ↦ (Real.norm_eq_abs _).trans_le (h (by linarith) (by linarith) y).1,
+    fun y ↦ ?_⟩
+  rw [← norm_gradient_eq_norm_fderiv]
+  exact (h (by linarith) (by linarith) y).2.1
+
 /-- Near any nonzero noise level, a fixed multiple of the density with twice the noise
 dominates the absolute Laplacian. The multiple is independent of the signal level and law. -/
 theorem exists_abs_laplacian_smoothedDensity_le {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
@@ -603,6 +631,121 @@ theorem exists_abs_log_smoothedDensity_le (μ₀ : Measure (EuclideanSpace ℝ �
       (le_max_left _ _) (by positivity)))
 
 end Smoothness
+
+/-! ### The density and the score of a sum
+
+Let `X` and `Y` be independent with finite laws `μ` and `ν`, and let `Z₁`, `Z₂` be independent
+standard Gaussian vectors, independent of `X` and `Y`. For `s, u > 0` the variables
+`X + √s Z₁` and `Y + √u Z₂` have the densities `p = smoothedDensity μ 1 √s` and
+`q = smoothedDensity ν 1 √u`, and their sum `(X + Y) + √(s + u) Z` has the density
+`r = smoothedDensity (μ ∗ ν) 1 √(s + u)`. Then `r = p ⋆ q`, and differentiating under the integral
+on either factor gives `∇r = p ⋆ ∇q = ∇p ⋆ q`. -/
+
+section Sum
+
+open ContinuousLinearMap
+open scoped Convolution
+
+variable {μ ν : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ] [IsFiniteMeasure ν] {u : ℝ}
+
+/-- **The density of a sum is the convolution of the densities.** For finite measures `μ`, `ν`
+and `s, u > 0`, the density of `(X + Y) + √(s + u) Z` is the convolution of the densities of
+`X + √s Z₁` and `Y + √u Z₂`. -/
+theorem smoothedDensity_conv_eq_convolution (hs : 0 < s) (hu : 0 < u) :
+    smoothedDensity (μ ∗ ν) 1 √(s + u) =
+      smoothedDensity μ 1 √s ⋆[mul ℝ ℝ] smoothedDensity ν 1 √u := by
+  have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
+  have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
+  have hsu' : √(s + u) ≠ 0 := Real.sqrt_ne_zero'.2 (add_pos hs hu)
+  have hp := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ) hs'
+  have hq := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := ν) hu'
+  have hr := conv_multivariateGaussian_eq_withDensity_smoothedDensity (μ₀ := μ ∗ ν) hsu'
+  rw [Real.sq_sqrt hs.le] at hp
+  rw [Real.sq_sqrt hu.le] at hq
+  rw [Real.sq_sqrt (add_pos hs hu).le] at hr
+  have hN : multivariateGaussian (0 : EuclideanSpace ℝ ι) (s • 1) ∗
+      multivariateGaussian 0 (u • 1) = multivariateGaussian 0 ((s + u) • 1) := by
+    rw [multivariateGaussian_conv_multivariateGaussian _ _ (Matrix.PosSemidef.one.smul hs.le)
+      (Matrix.PosSemidef.one.smul hu.le), add_zero, add_smul]
+  -- The law of `Y₁ + Y₂` is that of `(X + Y) + √(s + u) Z`.
+  have hlaw : (μ ∗ multivariateGaussian 0 (s • 1)) ∗ (ν ∗ multivariateGaussian 0 (u • 1)) =
+      (μ ∗ ν) ∗ multivariateGaussian 0 ((s + u) • 1) := by
+    rw [← hN, Measure.conv_assoc, Measure.conv_assoc, ← Measure.conv_assoc _ ν,
+      Measure.conv_comm _ ν, Measure.conv_assoc]
+  obtain ⟨M, -, hM, -⟩ := exists_norm_smoothedDensity_le ν 1 √u
+  have hpi := integrable_smoothedDensity (μ₀ := μ) (c := 1) hs'
+  have hqc : Continuous (smoothedDensity ν 1 √u) := (contDiff_smoothedDensity hu').continuous
+  have hpq : ConvolutionExists (smoothedDensity μ 1 √s) (smoothedDensity ν 1 √u) (mul ℝ ℝ) :=
+    convolutionExists_of_integrable_of_ae_norm_le _ hpi hqc.aestronglyMeasurable (.of_forall hM)
+  have hpq0 (y) : 0 ≤ (smoothedDensity μ 1 √s ⋆[mul ℝ ℝ] smoothedDensity ν 1 √u) y := by
+    rw [convolution_mul]
+    exact integral_nonneg fun t ↦ mul_nonneg (smoothedDensity_nonneg _ _ _ _)
+      (smoothedDensity_nonneg _ _ _ _)
+  have hpqc : Continuous (smoothedDensity μ 1 √s ⋆[mul ℝ ℝ] smoothedDensity ν 1 √u) :=
+    BddAbove.continuous_convolution_right_of_integrable _ ⟨M, Set.forall_mem_range.2 hM⟩ hpi hqc
+  rw [hp, hq, hr, conv_withDensity_ofReal_eq_withDensity_convolution
+    (measurable_smoothedDensity _ _ _) (measurable_smoothedDensity _ _ _)
+    (smoothedDensity_nonneg _ _ _) (smoothedDensity_nonneg _ _ _) (.of_forall hpq),
+    withDensity_eq_iff_of_sigmaFinite hpqc.measurable.ennreal_ofReal.aemeasurable
+      (measurable_smoothedDensity _ _ _).ennreal_ofReal.aemeasurable] at hlaw
+  refine ((Continuous.ae_eq_iff_eq volume (contDiff_smoothedDensity hsu').continuous hpqc).1 ?_)
+  filter_upwards [hlaw] with y hy
+  exact ((ENNReal.ofReal_eq_ofReal_iff (hpq0 y) (smoothedDensity_nonneg _ _ _ y)).1 hy).symm
+
+/-- **The gradient of the density of a sum** is the convolution of one density with the gradient
+of the other: `∇r = p ⋆ ∇q`. -/
+theorem gradient_smoothedDensity_conv (hs : 0 < s) (hu : 0 < u) (y : EuclideanSpace ℝ ι) :
+    ∇ (smoothedDensity (μ ∗ ν) 1 √(s + u)) y =
+      ∫ t, smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t) := by
+  have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
+  have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
+  obtain ⟨M, C, hM, hC⟩ := exists_norm_smoothedDensity_le ν 1 √u
+  have h := hasFDerivAt_convolution_right_of_integrable_of_bounded (mul ℝ ℝ)
+    (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs')
+    ((contDiff_smoothedDensity hu').of_le (by simp)) hM hC y
+  rw [smoothedDensity_conv_eq_convolution hs hu, gradient, h.fderiv, convolution_def]
+  refine ((toDual ℝ _).symm.toContinuousLinearEquiv.integral_comp_comm _).symm.trans
+    (integral_congr_ae (.of_forall fun t ↦ ?_))
+  have hL (a : ℝ) (B : StrongDual ℝ (EuclideanSpace ℝ ι)) :
+      (mul ℝ ℝ).precompR (EuclideanSpace ℝ ι) a B = a • B := by
+    ext v
+    simp
+  simp only [hL, LinearIsometryEquiv.coe_toContinuousLinearEquiv, map_smul, gradient]
+
+/-- **The score of a sum.** For every real `θ`, the gradient of the density `r` of `Y₁ + Y₂` is
+`∇r(y) = ∫ (θ q(y - t) ∇p(t) + (1 - θ) p(t) ∇q(y - t)) dt`. Dividing by
+`r(y) = ∫ p(t) q(y - t) dt`, this says that the score `∇ log r(Y₁ + Y₂)` is the conditional
+expectation of `θ ∇ log p(Y₁) + (1 - θ) ∇ log q(Y₂)` given `Y₁ + Y₂`. -/
+theorem gradient_smoothedDensity_conv_eq_integral (hs : 0 < s) (hu : 0 < u) (θ : ℝ)
+    (y : EuclideanSpace ℝ ι) :
+    ∇ (smoothedDensity (μ ∗ ν) 1 √(s + u)) y =
+      ∫ t, θ • (smoothedDensity ν 1 √u (y - t) • ∇ (smoothedDensity μ 1 √s) t) +
+        (1 - θ) • (smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t)) := by
+  have hs' : √s ≠ 0 := Real.sqrt_ne_zero'.2 hs
+  have hu' : √u ≠ 0 := Real.sqrt_ne_zero'.2 hu
+  obtain ⟨-, C, -, hC⟩ := exists_norm_smoothedDensity_le ν 1 √u
+  have hgC (z) : ‖∇ (smoothedDensity ν 1 √u) z‖ ≤ C :=
+    (norm_gradient_eq_norm_fderiv _ _).trans_le (hC z)
+  obtain ⟨-, D, -, hD⟩ := exists_norm_smoothedDensity_le μ 1 √s
+  -- `∇r = ∇p ⋆ q`, by the same computation with the roles of `μ` and `ν` exchanged.
+  have hB := gradient_smoothedDensity_conv (μ := ν) (ν := μ) hu hs y
+  rw [Measure.conv_comm ν μ, add_comm u s, ← integral_sub_left_eq_self _ volume y] at hB
+  simp only [sub_sub_cancel] at hB
+  have h1 : Integrable fun t ↦
+      smoothedDensity ν 1 √u (y - t) • ∇ (smoothedDensity μ 1 √s) t :=
+    ((integrable_smoothedDensity (μ₀ := ν) (c := 1) hu').comp_sub_left y).smul_bdd D
+      (measurable_gradient _).aestronglyMeasurable
+      (.of_forall fun t ↦ (norm_gradient_eq_norm_fderiv _ _).trans_le (hD t))
+  have h2 : Integrable fun t ↦
+      smoothedDensity μ 1 √s t • ∇ (smoothedDensity ν 1 √u) (y - t) :=
+    (integrable_smoothedDensity (μ₀ := μ) (c := 1) hs').smul_bdd C
+      ((measurable_gradient _).comp (measurable_const.sub measurable_id)).aestronglyMeasurable
+      (.of_forall fun t ↦ hgC _)
+  rw [integral_add, integral_smul, integral_smul, ← hB, ← gradient_smoothedDensity_conv hs hu y,
+    ← add_smul, add_sub_cancel, one_smul]
+  exacts [h1.smul θ, h2.smul (1 - θ)]
+
+end Sum
 
 /-! ### Joint continuity -/
 
