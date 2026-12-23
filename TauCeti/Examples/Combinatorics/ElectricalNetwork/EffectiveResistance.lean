@@ -136,7 +136,7 @@ theorem unitSquare_cond (i j : Fin 4) :
 
 /-- Each vertex of the unit square has weight two. -/
 theorem weight_unitSquare (x : Fin 4) : unitSquare.weight x = 2 := by
-  fin_cases x <;> norm_num [weight_def, Fin.sum_univ_four, unitSquare_cond]
+  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_four, unitSquare_cond]
 
 /-- The unit 4-cycle is connected. -/
 theorem unitSquare_preconnected : unitSquare.graph.Preconnected := by

@@ -137,6 +137,6 @@ theorem meanHittingTime_noEdge :
 theorem meanHittingTime_noEdge_one_zero :
     noEdge.walk.meanHittingTime (Measure.dirac 1) {0} = ⊤ :=
   Kernel.meanHittingTime_dirac_eq_top_of_apply_eq_dirac (measurableSet_singleton 0)
-    (by simp) (noEdge.walk_apply_of_weight_eq_zero (by simp [weight_def]))
+    (by simp) (noEdge.walk_apply_of_weight_eq_zero (by simp [weight_eq_sum]))
 
 end TauCeti.Examples.ElectricalNetworkHittingTime
