@@ -274,6 +274,12 @@ noncomputable def quantumDividedPower (q : K) (x : A) (n : ℕ) : A :=
 theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
     quantumDividedPower q x n = (quantumFactorial q n)⁻¹ • x ^ n := (rfl)
 
+/-- `x^(n + 1) = [n + 1]_q⁻¹ x x^(n)` for every `q`: if `[n + 1]_q! = 0`, both sides are `0`. -/
+theorem quantumDividedPower_succ (q : K) (x : A) (n : ℕ) : quantumDividedPower q x (n + 1) =
+    (quantumInteger q ((n : ℤ) + 1))⁻¹ • (x * quantumDividedPower q x n) := by
+  simp only [quantumDividedPower_def, quantumFactorial_succ, pow_succ', mul_smul_comm, smul_smul,
+    mul_inv_rev]
+
 @[simp] theorem quantumDividedPower_zero (q : K) (x : A) : quantumDividedPower q x 0 = 1 := by
   simp [quantumDividedPower_def]
 @[simp] theorem quantumDividedPower_one {q : K} (hq : q - q⁻¹ ≠ 0) (x : A) :

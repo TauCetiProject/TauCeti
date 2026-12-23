@@ -288,6 +288,19 @@ theorem sum_range_pow_two_mul_eq_pow_mul_quantumInteger {q : K} (hq : q - q⁻¹
   push_cast
   ring
 
+/-- `∑ k ≤ n, q^(-2k) = q⁻ⁿ [n + 1]_q`, the form of
+`sum_range_pow_two_mul_eq_pow_mul_quantumInteger` with negative exponents. -/
+theorem sum_range_zpow_neg_two_pow_eq_zpow_neg_mul_quantumInteger {q : K}
+    (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), (q ^ (-2 : ℤ)) ^ k =
+      q ^ (-n : ℤ) * quantumInteger q ((n : ℤ) + 1) := by
+  have hq' : q⁻¹ - q⁻¹⁻¹ ≠ 0 := by rwa [inv_inv, ← neg_sub, neg_ne_zero]
+  have h := sum_range_pow_two_mul_eq_pow_mul_quantumInteger hq' n
+  rw [quantumInteger_inv, inv_pow, ← zpow_natCast, ← zpow_neg] at h
+  rw [← h]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [pow_mul, inv_pow, zpow_neg, zpow_ofNat]
+
 /-- The symmetric quantum integers satisfy the usual three-term recurrence. -/
 theorem quantumInteger_add_one (q : K) (r : ℤ) :
     quantumInteger q (r + 1) =
