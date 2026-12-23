@@ -126,6 +126,28 @@ noncomputable def relativeProjTwistingSheafGlueData (n : ℤ) :
     ((congrArg A.restrictGradedSectionsGradedHom ((toOpensFunctor X).map_comp i j)).trans
       (A.restrictGradedSectionsGradedHom_comp _ _)) n
 
+/-- The transition morphism of a gluing datum of modules on sections, for a datum whose modules and
+morphisms are presented as `M`, `N`, `g` and `t`. Its use below presents the charts of the relative
+`Proj` directly rather than through the gluing datum; taking the equalities of the data as
+hypotheses lets the kernel check them one at a time, instead of comparing whole sections by
+unfolding both presentations. -/
+private theorem transition_app_heq {J : Type u} [SmallCategory J] {F : J ⥤ Scheme.{u}}
+    [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F.map f)] [(F ⋙ Scheme.forget).IsLocallyDirected]
+    [Quiver.IsThin J] (D : ModulesGlueData F) {i j : J} (f : i ⟶ j) (W : (colimit F).Opens)
+    {M : (F.obj j).Modules} {N : (F.obj i).Modules} {g : F.obj i ⟶ F.obj j}
+    {t : M ⟶ (Scheme.Modules.pushforward g).obj N}
+    {x : Γ((Scheme.Modules.pushforward (colimit.ι F j)).obj (D.obj j), W)}
+    {x' : Γ(M, colimit.ι F j ⁻¹ᵁ W)} {z : Γ(N, g ⁻¹ᵁ colimit.ι F j ⁻¹ᵁ W)}
+    {y : Γ(N, colimit.ι F i ⁻¹ᵁ W)} (hM : D.obj j = M) (hN : D.obj i = N) (hg : F.map f = g)
+    (ht : D.map f ≍ t) (hx : x ≍ x') (hz : t.app (colimit.ι F j ⁻¹ᵁ W) x' = z)
+    (h : colimit.ι F i ⁻¹ᵁ W = g ⁻¹ᵁ colimit.ι F j ⁻¹ᵁ W)
+    (hy : N.presheaf.map (eqToHom h).op z = y) :
+    (D.transition f).app W x ≍ y := by
+  subst hM hN hg hz hy
+  cases ht
+  cases hx
+  exact heq_of_eq (D.transition_app_apply f W _)
+
 /-- On sections over an open `W` of the colimit, the transition map of the twisting sheaves of the
 charts of a relative `Proj` is the pullback of sections along restriction of graded sections. -/
 theorem relativeProjTwistingSheafGlueData_transition_app
@@ -137,15 +159,17 @@ theorem relativeProjTwistingSheafGlueData_transition_app
         Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n,
           colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
       Proj.twistingSheaf.comap _ (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
-        (A.colimit_ι_preimage_subset_comap_preimage i W) x := by
-  -- The section is presented on the chart rather than on its pushforward; `erw` identifies
-  -- these section types and the exposed chart object of the gluing datum.
-  erw [ModulesGlueData.transition_app_apply]
-  simp only [relativeProjTwistingSheafGlueData_map]
-  erw [Proj.twistingSheafMap_app]
-  exact Proj.twistingSheaf.res_comap (A.restrictGradedSectionsGradedHom
-    ((toOpensFunctor X).map i)) (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
-    (fun _ h ↦ h) _ x
+        (A.colimit_ι_preimage_subset_comap_preimage i W) x :=
+  have hi := A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i
+  eq_of_heq (transition_app_heq (A.relativeProjTwistingSheafGlueData n) i W
+    (M := Proj.twistingSheaf (A.gradedSectionsGrading V.toOpens) n)
+    (N := Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)
+    (g := Proj.map _ hi) (t := Proj.twistingSheafMap _ hi n)
+    (z := Proj.twistingSheaf.comap _ hi Set.Subset.rfl x)
+    rfl rfl rfl .rfl .rfl
+    (ConcreteCategory.congr_hom (Proj.twistingSheafMap_app _ hi _) x)
+    (by rw [← colimit.w _ i]; rfl)
+    (Proj.twistingSheaf.res_comap _ hi _ _ x))
 
 /-- The **twisting sheaf `𝒪(n)` on the relative `Proj`** of a graded algebra `A` on `X` with
 quasi-coherent homogeneous components, glued from the twisting sheaves `𝒪(n)` of the charts
@@ -211,6 +235,44 @@ theorem restrictRelativeProjTwistingSheafIso_hom (n : ℤ)
       (A.relativeProjTwistingSheafGlueData n).restrictGluedHom U :=
   ModulesGlueData.restrictGluedIso_hom _ _ U
 
+/-- Along an open immersion `f`, the isomorphism `f^* M ≅ M|_X ≅ N` obtained from `e : M|_X ≅ N` is
+the transpose of `p` along `f^* ⊣ f_*` if `e` is its transpose along the restriction adjunction. -/
+private theorem symm_app_trans_hom {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    {M : Y.Modules} {N : X.Modules} (e : M.restrict f ≅ N)
+    (p : M ⟶ (Scheme.Modules.pushforward f).obj N)
+    (he : e.hom = ((Scheme.Modules.restrictAdjunction f).homEquiv M N).symm p) :
+    ((Scheme.Modules.restrictFunctorIsoPullback f).symm.app M ≪≫ e).hom =
+      ((Scheme.Modules.pullbackPushforwardAdjunction f).homEquiv M N).symm p := by
+  rw [Iso.trans_hom, he, ← Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm]
+  exact ((Scheme.Modules.restrictFunctorIsoPullback f).app M).inv_hom_id_assoc _
+
+/-- A form of `symm_app_trans_hom` in which the transposes of `e` and of the conclusion are taken
+for other presentations of the same data, such as a chart of the relative `Proj` and the inclusion
+into the colimit of the gluing diagram. The kernel compares two transposes by unfolding both
+adjunctions, which takes minutes and gigabytes, but checks the equalities of their data quickly. -/
+private theorem trans_hom_heq_homEquiv_symm {X Y X₁ Y₁ X₂ Y₂ : Scheme.{u}} {f : X ⟶ Y}
+    {f₁ : X₁ ⟶ Y₁} {f₂ : X₂ ⟶ Y₂} [IsOpenImmersion f] {_ : IsOpenImmersion f₁}
+    {M : Y.Modules} {M₁ : Y₁.Modules} {M₂ : Y₂.Modules}
+    {N : X.Modules} {N₁ : X₁.Modules} {N₂ : X₂.Modules}
+    {p₁ : M₁ ⟶ (Scheme.Modules.pushforward f₁).obj N₁}
+    {p₂ : M₂ ⟶ (Scheme.Modules.pushforward f₂).obj N₂} (e : M.restrict f ≅ N)
+    {q : M₁.restrict f₁ ⟶ N₁}
+    (hq : q = ((Scheme.Modules.restrictAdjunction f₁).homEquiv M₁ N₁).symm p₁) (he : e.hom ≍ q)
+    (hX₁ : X₁ = X) (hY₁ : Y₁ = Y) (hf₁ : f₁ ≍ f) (hM₁ : M₁ ≍ M) (hN₁ : N₁ ≍ N)
+    (hX₂ : X₂ = X) (hY₂ : Y₂ = Y) (hf₂ : f₂ ≍ f) (hM₂ : M₂ ≍ M) (hN₂ : N₂ ≍ N)
+    (hp : p₁ ≍ p₂) :
+    ((Scheme.Modules.restrictFunctorIsoPullback f).symm.app M ≪≫ e).hom ≍
+      ((Scheme.Modules.pullbackPushforwardAdjunction f₂).homEquiv M₂ N₂).symm p₂ := by
+  subst hX₁ hY₁ hX₂ hY₂
+  cases hf₁
+  cases hM₁
+  cases hN₁
+  cases hf₂
+  cases hM₂
+  cases hN₂
+  cases hp
+  exact heq_of_eq (symm_app_trans_hom _ e _ ((eq_of_heq he).trans hq))
+
 /-- Pulling back the twisting sheaf of relative `Proj` to a chart over an affine open of the
 base gives the twisting sheaf of that chart. -/
 noncomputable def pullbackRelativeProjTwistingSheafIso (n : ℤ) (U : X.AffineZariskiSite) :
@@ -225,13 +287,14 @@ theorem pullbackRelativeProjTwistingSheafIso_hom (n : ℤ) (U : X.AffineZariskiS
     (A.pullbackRelativeProjTwistingSheafIso n U).hom =
       ((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
         _ _).symm ((A.relativeProjTwistingSheafGlueData n).π U) := by
-  let f := A.relativeProjCover.f U
-  let e := (Scheme.Modules.restrictFunctorIsoPullback f).app (A.relativeProjTwistingSheaf n)
-  let p := (A.relativeProjTwistingSheafGlueData n).π U
-  have h := (A.restrictRelativeProjTwistingSheafIso_hom n U).trans
+  rw [pullbackRelativeProjTwistingSheafIso]
+  exact eq_of_heq (trans_hom_heq_homEquiv_symm (f₂ := A.relativeProjCover.f U)
+    (M₂ := (A.relativeProjTwistingSheafGlueData n).glued)
+    (N₂ := (A.relativeProjTwistingSheafGlueData n).obj U)
+    (p₂ := (A.relativeProjTwistingSheafGlueData n).π U) (A.restrictRelativeProjTwistingSheafIso n U)
     ((A.relativeProjTwistingSheafGlueData n).restrictGluedHom_eq U)
-  have h' := h.trans (Scheme.Modules.restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm f p).symm
-  exact (congrArg (e.inv ≫ ·) h').trans (e.inv_hom_id_assoc _)
+    (heq_of_eq (A.restrictRelativeProjTwistingSheafIso_hom n U))
+    rfl rfl .rfl .rfl .rfl rfl rfl .rfl .rfl .rfl .rfl)
 
 /-- The projection of `𝒪(n)` to a chart of the relative `Proj` is adjoint to an
 isomorphism from its pullback to the twisting sheaf of that chart. -/
@@ -239,9 +302,15 @@ theorem isIso_homEquiv_symm_π (n : ℤ) (U : X.AffineZariskiSite) :
     IsIso (((Scheme.Modules.pullbackPushforwardAdjunction (A.relativeProjCover.f U)).homEquiv
       (A.relativeProjTwistingSheaf n)
       (Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)).symm
-        ((A.relativeProjTwistingSheafGlueData n).π U)) := by
-  exact Eq.mp (congrArg IsIso (A.pullbackRelativeProjTwistingSheafIso_hom n U))
-    (A.pullbackRelativeProjTwistingSheafIso n U).isIso_hom
+        ((A.relativeProjTwistingSheafGlueData n).π U)) :=
+  (congrArg (fun q ↦ IsIso q) (eq_of_heq (trans_hom_heq_homEquiv_symm
+    (f₂ := A.relativeProjCover.f U) (M₂ := A.relativeProjTwistingSheaf n)
+    (N₂ := Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) n)
+    (p₂ := (A.relativeProjTwistingSheafGlueData n).π U)
+    (A.restrictRelativeProjTwistingSheafIso n U)
+    ((A.relativeProjTwistingSheafGlueData n).restrictGluedHom_eq U)
+    (heq_of_eq (A.restrictRelativeProjTwistingSheafIso_hom n U))
+    rfl rfl .rfl .rfl .rfl rfl rfl .rfl .rfl .rfl .rfl))).mp (Iso.isIso_hom _)
 
 open TauCeti.AlgebraicGeometry in
 /-- **The twisting sheaf `𝒪(n)` of a relative `Proj` restricts to `𝒪(n)` on each chart**: the
