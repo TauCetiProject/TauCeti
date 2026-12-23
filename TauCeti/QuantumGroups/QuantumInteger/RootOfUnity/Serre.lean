@@ -5,28 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.QuantumGroups.QuantumInteger.Lucas
-import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
-# `q`-commutator strings of products, and Serre relations at a root of unity
+# Serre relations at a root of unity
 
-Let `S_r^a(w)` be the `q`-commutator string `qCommString q a z w r`, that is
-`∑_(t ≤ r) (-1)^t q^(t(a + r - 1)) z^(r-t) w z^(t)` in divided powers.
-
-The first result follows from the twisted Leibniz rule `qCommString_mul`: if the string of `w` of
-length `m + 1` and that of `w'` of length `n + 1` vanish, those of `w w'` of length `r > m + n`
-vanish when `[r]_q! ≠ 0`. For the quantized enveloping algebra this turns the Serre relation of `Eᵢ`
-and `Eⱼ` into the relations `S_r(Eⱼ^(m)) = 0`, `r > -aᵢⱼ m`.
-
-The second result concerns a root of unity, `q²` of order `ℓ`. Let `x 0, x 1, …` multiply like
-divided powers in `q`. If
+Let `q²` have order `ℓ ≥ 1`, and let `x 0, x 1, …` multiply like divided powers in `q`. If
 
   `∑_(s ≤ n) (-1)^s q^(s(n - 1 - ℓc)) x(n - s) y x(s) = 0`
 
-for all `n > ℓc`, then
+for all `n` with `ℓc < n ≤ ℓ(c + 1)`, then
 
   `∑_(s ≤ c + 1) (-1)^s x(ℓ(c + 1 - s)) y x(ℓ s) = 0`.
 
@@ -35,15 +28,12 @@ same signs whether `q^ℓ` is `1` or `-1`.
 
 ## Main results
 
-* `TauCeti.qCommString_mul_eq_zero`, `TauCeti.qCommString_pow_eq_zero`: vanishing for products and
-  powers.
-* `TauCeti.sum_neg_one_pow_smul_mul_mul_eq_zero_of_isPrimitiveRoot`: the relation at a root of
-  unity.
+* `IsPrimitiveRoot.sum_neg_one_pow_smul_mul_mul_eq_zero`: the relation.
 
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
-  Chapters 7 and 35.
+  Chapter 35.
 -/
 
 public section
@@ -54,63 +44,20 @@ namespace TauCeti
 
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
-/-- If the string of `w` of length `m + 1` and that of `w'` of length `n + 1` vanish, then those of
-`w * w'` of length `r > m + n` vanish when `[r]_q! ≠ 0`. -/
-theorem qCommString_mul_eq_zero {q : K} {a b : ℤ} {z w w' : A} {m n r : ℕ}
-    (hw : qCommString q a z w (m + 1) = 0) (hw' : qCommString q b z w' (n + 1) = 0)
-    (hr : quantumFactorial q r ≠ 0) (hmn : m + n < r) :
-    qCommString q (a + b) z (w * w') r = 0 := by
-  rw [qCommString_mul a b z w w' hr]
-  refine sum_eq_zero fun p hp => ?_
-  have hp' := mem_antidiagonal.1 hp
-  obtain h | h : m + 1 ≤ p.1 ∨ n + 1 ≤ p.2 := by omega
-  · rw [qCommString_eq_zero_of_le h (quantumFactorial_ne_zero_of_le (by omega) hr) hw, zero_mul,
-      smul_zero]
-  · rw [qCommString_eq_zero_of_le h (quantumFactorial_ne_zero_of_le (by omega) hr) hw', mul_zero,
-      smul_zero]
-
-/-- If the string of `w` of length `m + 1` vanishes, then those of `w ^ n` of length `r > n * m`
-vanish when `[r]_q! ≠ 0`. -/
-theorem qCommString_pow_eq_zero {q : K} {a : ℤ} {z w : A} {m : ℕ}
-    (hw : qCommString q a z w (m + 1) = 0) (n : ℕ) {r : ℕ} (hr : quantumFactorial q r ≠ 0)
-    (hmn : n * m < r) : qCommString q (n * a) z (w ^ n) r = 0 := by
-  induction n generalizing r with
-  | zero =>
-    have h1 : quantumFactorial q 1 ≠ 0 := quantumFactorial_ne_zero_of_le (by omega) hr
-    refine qCommString_eq_zero_of_le (r := 1) (by omega) hr ?_
-    have h := mul_qCommString_sub (a := 0) z (1 : A) (r := 0) h1
-    have h2 := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (n := 0) h1
-    simp only [qCommString_zero, mul_one, one_mul, Nat.cast_zero, mul_zero, add_zero, zpow_zero,
-      one_smul, sub_self] at h
-    simpa using (smul_eq_zero.1 h.symm).resolve_left (by simpa using h2)
-  | succ n ih =>
-    rw [Nat.succ_mul] at hmn
-    have hn : qCommString q (n * a) z (w ^ n) (n * m + 1) = 0 :=
-      ih (quantumFactorial_ne_zero_of_le (by omega) hr) (by omega)
-    have h := qCommString_mul_eq_zero hn hw hr hmn
-    rwa [← pow_succ, show (n : ℤ) * a + a = ((n + 1 : ℕ) : ℤ) * a by push_cast; ring] at h
-
-/-! ### Serre relations at a root of unity -/
-
-section RootOfUnity
-
 variable {q : K} {l : ℕ}
 
 /-- `(-1)^l q^(l(l-1)) = -1` when `q²` has order `l`. -/
 private theorem neg_one_pow_mul_zpow_eq_neg_one (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) :
     (-1 : K) ^ l * q ^ ((l : ℤ) * (l - 1)) = -1 := by
   have hq₀ : q ≠ 0 := ne_zero_pow two_ne_zero (hq.ne_zero hl.ne')
-  have h := sum_neg_one_pow_mul_zpow_mul_quantumBinomial hq₀ hl.ne'
-  rw [sum_range_succ, sum_eq_single_of_mem 0 (mem_range.2 hl)] at h
-  · simp only [pow_zero, Nat.cast_zero, zero_mul, zpow_zero, quantumBinomial_zero_right, mul_one,
-      quantumBinomial_self] at h
-    exact (neg_eq_of_add_eq_zero_right h).symm
-  · intro b hb hb0
-    rw [quantumBinomial_eq_zero_of_dvd_of_not_dvd hq dvd_rfl
-      (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hb0) (mem_range.1 hb)), mul_zero]
+  have h1 : q ^ ((l : ℤ) * (l - 1)) = (-1) ^ (l + 1) := by
+    rw [← hq.pow_mul_add_one_eq_neg_one_pow hl,
+      show (l : ℤ) * (l - 1) = (l * (l + 1) : ℕ) - (2 * l : ℕ) by push_cast; ring,
+      zpow_sub₀ hq₀, zpow_natCast, zpow_natCast, pow_mul q 2, hq.pow_eq_one, div_one]
+  rw [h1, ← pow_add, Odd.neg_one_pow ⟨l, by ring⟩]
 
 /-- The coefficient of `x (N - s) * y * x s` in the proof of
-`sum_neg_one_pow_smul_mul_mul_eq_zero_of_isPrimitiveRoot`. -/
+`IsPrimitiveRoot.sum_neg_one_pow_smul_mul_mul_eq_zero`. -/
 private theorem sum_coeff (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) (s : ℕ) :
     ∑ b ∈ range l,
         (-1 : K) ^ (s + b) * q ^ ((s : ℤ) * (l - 1) - s * b + b) * quantumBinomial q s b =
@@ -185,12 +132,12 @@ private theorem sum_mul_apply_eq_zero (hq₀ : q ≠ 0) {x : ℕ → A}
 
 /-- **Serre relations at a root of unity.** Let `q²` have order `l`, let `x 0, x 1, …` multiply like
 divided powers in `q`, and suppose that
-`∑ s ≤ n, (-1)^s q^(s(n - 1 - lc)) x(n - s) y x(s) = 0` for every `n > lc`. Then
-`∑ s ≤ c + 1, (-1)^s x(l(c + 1 - s)) y x(ls) = 0`. -/
-theorem sum_neg_one_pow_smul_mul_mul_eq_zero_of_isPrimitiveRoot (hq : IsPrimitiveRoot (q ^ 2) l)
-    (hl : 0 < l) {x : ℕ → A} (hx : ∀ m n, x m * x n = quantumBinomial q (m + n) n • x (m + n))
-    {y : A} {c : ℕ}
-    (hy : ∀ n, l * c < n → ∑ s ∈ range (n + 1),
+`∑ s ≤ n, (-1)^s q^(s(n - 1 - lc)) x(n - s) y x(s) = 0` for `lc < n ≤ l(c + 1)`.
+Then `∑ s ≤ c + 1, (-1)^s x(l(c + 1 - s)) y x(ls) = 0`. -/
+theorem _root_.IsPrimitiveRoot.sum_neg_one_pow_smul_mul_mul_eq_zero
+    (hq : IsPrimitiveRoot (q ^ 2) l) (hl : 0 < l) {x : ℕ → A}
+    (hx : ∀ m n, x m * x n = quantumBinomial q (m + n) n • x (m + n)) {y : A} {c : ℕ}
+    (hy : ∀ n ≤ l * (c + 1), l * c < n → ∑ s ∈ range (n + 1),
       ((-1 : K) ^ s * q ^ ((s : ℤ) * (n - 1 - l * c))) • (x (n - s) * y * x s) = 0) :
     ∑ s ∈ range (c + 2), (-1 : K) ^ s • (x (l * (c + 1 - s)) * y * x (l * s)) = 0 := by
   have hq₀ : q ≠ 0 := ne_zero_pow two_ne_zero (hq.ne_zero hl.ne')
@@ -200,25 +147,15 @@ theorem sum_neg_one_pow_smul_mul_mul_eq_zero_of_isPrimitiveRoot (hq : IsPrimitiv
       ((-1 : K) ^ (s + b) * q ^ ((s : ℤ) * (l - 1) - s * b + b) * quantumBinomial q s b) •
         (x (N - s) * y * x s) = 0 := fun b hb =>
     have hb := mem_range.1 hb
-    sum_mul_apply_eq_zero hq₀ hx hN' hb (hy (N - b) (by omega))
+    sum_mul_apply_eq_zero hq₀ hx hN' hb (hy (N - b) (Nat.sub_le _ _) (by omega))
   have h2 := sum_eq_zero h1
   rw [sum_comm] at h2
   simp only [← sum_smul, sum_coeff hq hl] at h2
   -- Only the multiples of `l` remain.
-  refine Eq.trans ?_ ((sum_subset (s₁ := (range (c + 2)).image (l * ·)) ?_ ?_).trans h2)
-  · rw [sum_image fun a _ b _ h => Nat.eq_of_mul_eq_mul_left hl h]
-    refine sum_congr rfl fun s _ => ?_
-    rw [ite_eq_left (dvd_mul_right l s), Nat.mul_div_cancel_left s hl, hN, Nat.mul_sub]
-  · intro s hs
-    obtain ⟨u, hu, rfl⟩ := mem_image.1 hs
-    have := Nat.mul_le_mul_left l (Nat.lt_succ_iff.1 (mem_range.1 hu))
-    exact mem_range.2 (Nat.lt_succ_of_le this)
-  · intro s hs hs'
-    rw [ite_eq_right, zero_smul]
-    rintro ⟨u, rfl⟩
-    have : u ≤ c + 1 := Nat.le_of_mul_le_mul_left (Nat.lt_succ_iff.1 (mem_range.1 hs)) hl
-    exact hs' (mem_image.2 ⟨u, mem_range.2 (by omega), rfl⟩)
-
-end RootOfUnity
+  simp only [ite_smul, zero_smul] at h2
+  rw [sum_range_succ, hN, sum_range_mul_ite_dvd (fun s => (-1 : K) ^ (s / l) •
+    (x (l * (c + 1) - s) * y * x s)) hl, ite_eq_left (dvd_mul_right l (c + 1))] at h2
+  simp only [Nat.mul_div_cancel_left _ hl, ← Nat.mul_sub] at h2
+  rwa [sum_range_succ]
 
 end TauCeti
