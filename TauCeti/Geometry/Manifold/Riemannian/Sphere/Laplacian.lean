@@ -18,7 +18,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLast
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Gradient
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
@@ -317,7 +317,7 @@ theorem laplacian_norm_rpow_mul_sphereExtend (μ : ℝ) {f : sphere (0 : E) 1 �
     contDiffAt_id.rpow_const_of_ne hnorm.ne'
   have hrad : deriv (deriv (fun r : ℝ ↦ r ^ μ)) ‖x‖ +
       n * deriv (fun r : ℝ ↦ r ^ μ) ‖x‖ / ‖x‖ = μ * (μ + n - 1) * ‖x‖ ^ (μ - 2) := by
-    have h := (hg.laplacian_comp_norm hx).symm.trans (laplacian_norm_rpow_of_ne μ hx)
+    have h := (hg.laplacian_comp_norm hx).symm.trans (laplacian_norm_rpow μ x)
     rw [(Fact.out : finrank ℝ E = n + 1)] at h
     push_cast at h
     rw [add_sub_cancel_right] at h

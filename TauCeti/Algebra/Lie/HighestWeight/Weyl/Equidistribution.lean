@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.Weyl.WeylVectorMultiple
+public import TauCeti.Algebra.Lie.Weights.Pushforward
 public import TauCeti.Analysis.Fourier.FiniteAbelian.UniformDistance
 import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Order.BigOperators.Sum.UniformDistance
+import TauCeti.LinearAlgebra.FreeModule.ModN
 import TauCeti.Analysis.Normed.Field.GeomSum
 import TauCeti.Data.Int.Interval
 
@@ -43,6 +46,10 @@ nontrivial Fourier coefficients (`TauCeti.sum_norm_sub_mean_le_sum_norm_fourier`
 * `TauCeti.weightPushforward_sum_abs_sub_uniform_le`: **quantitative equidistribution of the
   weights of the modules of highest weight `2 m · 2ρ`** modulo a finite quotient of the root
   lattice.
+* `RootPairing.Base.weightPushforward_sum_abs_sub_uniform_le_of_nsmul_eq_zero` gives a
+  common constant for all quotients killed by a fixed positive integer `n`. It suffices
+  to apply the fixed-quotient estimate modulo `n`, since further quotients contract
+  the distance to uniform.
 
 ## References
 
@@ -293,3 +300,44 @@ theorem weightPushforward_sum_abs_sub_uniform_le
   exact div_le_div_of_nonneg_left hC (by positivity) (by push_cast; linarith)
 
 end TauCeti
+
+namespace RootPairing.Base
+
+open LieAlgebra Module TauCeti
+
+variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+  [LieRing L] [LieAlgebra K L] [IsKilling K L] [FiniteDimensional K L]
+  {H : LieSubalgebra K L} [H.IsCartanSubalgebra]
+
+/-- **Uniformity for quotients of bounded exponent.** The constant depends only on the
+base and a common positive annihilator `n`, independently of the quotient, the map onto it,
+the index `m ≥ 1` and the generated module. -/
+theorem weightPushforward_sum_abs_sub_uniform_le_of_nsmul_eq_zero
+    (b : (IsKilling.rootSystem H).Base) (n : ℕ) [NeZero n] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (A : Type*) [AddMonoid A] [Fintype A],
+      (∀ a : A, n • a = 0) →
+      ∀ (φ : AddSubgroup.closure (Set.range (IsKilling.rootSystem H).root) →+ A),
+      Function.Surjective φ → ∀ m : ℕ, 1 ≤ m →
+      ∀ (M : Type*) [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+        [FiniteDimensional K M] (v : M),
+        IsHighestWeightVector b
+          ((2 * m : ℕ) • twoWeylVector (IsKilling.rootSystem H) b) v →
+        LieSubmodule.lieSpan K L {v} = ⊤ →
+        ∑ a, |normalizedWeightPushforward M φ a - 1 / (Fintype.card A : ℝ)| ≤ C / m := by
+  classical
+  let Q := AddSubgroup.closure (Set.range (IsKilling.rootSystem H).root)
+  let := Fintype.ofFinite (ModN Q n)
+  let π : Q →+ ModN Q n := ModN.mkQ n
+  obtain ⟨C, hC, hbound⟩ := weightPushforward_sum_abs_sub_uniform_le b π
+    (ModN.mkQ_surjective n)
+  refine ⟨C, hC, fun A _ _ hn φ hφ m hm M _ _ _ _ _ v hv hgen ↦ ?_⟩
+  let f : ModN Q n →+ A := ModN.liftEquiv.symm ⟨φ, fun x ↦ hn (φ x)⟩
+  have hcomp : f ∘ π = φ := funext fun x ↦ ModN.liftEquiv_symm_mkQ _ x
+  have hf : Function.Surjective f := Function.Surjective.of_comp (hcomp.symm ▸ hφ)
+  rw [← hcomp]
+  simp_rw [normalizedWeightPushforward_comp]
+  refine (f.sum_abs_sum_fiber_sub_uniform_le hf (normalizedWeightPushforward M π)).trans ?_
+  simp only [normalizedWeightPushforward_apply]
+  exact hbound m hm M v hv hgen
+
+end RootPairing.Base

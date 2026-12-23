@@ -15,10 +15,10 @@ Wedhorn's evaluation (Proposition 5.50) are summable. This file takes their sum 
 API a universal property needs: the value on a constant series, the value on a variable, and
 additivity in the series.
 
-Multiplicativity is **not** proved here. `weightedEval (f * g) = weightedEval f * weightedEval g`
-is a Cauchy-product argument — the coefficients of `f * g` are sums over the antidiagonal, so the
-statement is a reindexing of a double sum rather than a consequence of anything below — and it is
-the remaining step before 5.50 can be stated as a universal property.
+Mapping the coefficients before evaluation composes the two coefficient maps.
+Both the term identity `weightedEvalTerm_map` and the sum identity `weightedEval_map`
+hold without a convergence hypothesis. Multiplicativity is proved in
+`TauCeti.RingTheory.Huber.WeightedEval.Mul`.
 
 ## Main definitions
 
@@ -74,6 +74,35 @@ noncomputable def weightedEval (φ : A →+* B) (b : Fin k → B) (f : MvPowerSe
 /-- Unfolding lemma for `TauCeti.Huber.weightedEval`. -/
 theorem weightedEval_def (φ : A →+* B) (b : Fin k → B) (f : MvPowerSeries (Fin k) A) :
     weightedEval φ b f = ∑' ν, weightedEvalTerm φ b f ν := (rfl)
+
+/-- Write weighted evaluation as the sum over all multi-indices on the finite
+set of variables, with the monomial acting on the mapped coefficient. -/
+theorem weightedEval_eq_tsum_prod_pow_smul
+    (φ : A →+* B) (z : Fin k → B) (f : MvPowerSeries (Fin k) A) :
+    weightedEval φ z f = ∑' a : Fin k → ℕ,
+      (∏ i, z i ^ a i) • φ (MvPowerSeries.coeff (Finsupp.equivFunOnFinite.symm a) f) := by
+  rw [weightedEval_def, ← (Finsupp.equivFunOnFinite (α := Fin k) (M := ℕ)).symm.tsum_eq]
+  refine tsum_congr fun a ↦ ?_
+  rw [weightedEvalTerm_def, Finsupp.coe_equivFunOnFinite_symm, smul_eq_mul, mul_comm]
+
+omit [TopologicalSpace B] in
+/-- Mapping the coefficients of a series before evaluating each term
+composes the two coefficient maps. -/
+@[simp]
+theorem weightedEvalTerm_map {C : Type*} [CommSemiring C] (φ : A →+* B) (ψ : B →+* C)
+    (b : Fin k → C) (f : MvPowerSeries (Fin k) A) :
+    weightedEvalTerm ψ b (MvPowerSeries.map φ f) = weightedEvalTerm (ψ.comp φ) b f := by
+  funext ν
+  rw [weightedEvalTerm_def, MvPowerSeries.coeff_map, weightedEvalTerm_def, RingHom.comp_apply]
+
+omit [TopologicalSpace B] in
+/-- Evaluation after mapping coefficients agrees with evaluation along the composite,
+including for a series whose terms are not summable. -/
+@[simp]
+theorem weightedEval_map {C : Type*} [CommSemiring C] [TopologicalSpace C]
+    (φ : A →+* B) (ψ : B →+* C) (b : Fin k → C) (f : MvPowerSeries (Fin k) A) :
+    weightedEval ψ b (MvPowerSeries.map φ f) = weightedEval (ψ.comp φ) b f := by
+  rw [weightedEval_def, weightedEval_def, weightedEvalTerm_map]
 
 /-- The evaluation of the zero series is zero. -/
 @[simp]

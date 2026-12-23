@@ -98,7 +98,8 @@ noncomputable def associatedContMDiffCore {r : ℕ}
 @[simp] theorem associatedContMDiffCore_localTriv_baseSet {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) (x : X) :
     ((hp.associatedContMDiffCore IB n ρ).toCore.core.localTriv x).baseSet =
-      (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source := (rfl)
+      (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source :=
+  hp.associatedFiniteRankCore_localTriv_baseSet ρ x
 
 theorem rank_associatedContMDiffCore {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) :
@@ -127,7 +128,8 @@ theorem characterContMDiffCore_def (χ : G →* 𝕜ˣ) :
 
 @[simp] theorem characterContMDiffCore_localTriv_baseSet (χ : G →* 𝕜ˣ) (x : X) :
     ((hp.characterContMDiffCore IB n χ).toCore.core.localTriv x).baseSet =
-      (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source := (rfl)
+      (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hp.surjective x)).source :=
+  hp.characterFiniteRankCore_localTriv_baseSet χ x
 
 theorem rank_characterContMDiffCore (χ : G →* 𝕜ˣ) :
     (hp.characterContMDiffCore IB n χ).toCore.rank = 1 :=
@@ -154,7 +156,7 @@ noncomputable def characterContMDiffCoreOneIso :
     (ContinuousLinearEquiv.refl 𝕜 (Fin 1 → 𝕜))
     fun i j x _ _ ↦ by
       rw [toCore_characterContMDiffCore, characterFiniteRankCore_coordChange,
-        MonoidHom.one_apply, Units.val_one, one_smul]
+        one_apply, Units.val_one, one_smul]
 
 @[simp] theorem characterContMDiffCoreOneIso_hom_toHom :
     (hp.characterContMDiffCoreOneIso IB n).hom.toHom =

@@ -53,6 +53,9 @@ are compared: its order at every height-one prime `𝔭` is the length of `M_�
   with equality over a unique factorization domain.
 * `TauCeti.Iwasawa.fittingIdeal_le_divisorialCharIdeal`: over a noetherian normal domain the
   zeroth Fitting ideal is contained in `Ch_A(M)`.
+* `TauCeti.Iwasawa.divisorialCharIdeal_eq_iInf_comap_map_fittingIdeal`: for torsion `M`, `Ch_A(M)`
+  is the divisorial hull of `Fitt₀(M)`, so it lies in every divisorial ideal containing `Fitt₀(M)`
+  (`TauCeti.Iwasawa.divisorialCharIdeal_le_of_fittingIdeal_le`).
 * `TauCeti.Iwasawa.divisorialCharIdeal_eq_top_iff`: `Ch_A(M) = A` iff `M` is pseudo-null.
 
 ## References
@@ -269,6 +272,21 @@ theorem divisorialCharIdeal_eq_charIdeal [IsDomain A] [UniqueFactorizationMonoid
       Localization.AtPrime.under_maximalIdeal_pow_eq_span_pow (hπ 𝔭 h𝔭).1
         (hπ 𝔭 h𝔭).2, Ideal.mem_span_singleton] at h
 
+/-- At a prime `𝔭` of height one, the zeroth Fitting ideal and the divisorial characteristic ideal
+of a finitely generated torsion module over a noetherian normal domain generate the same ideal
+`𝔪_𝔭 ^ length_{A_𝔭}(M_𝔭)` of the discrete valuation ring `A_𝔭`. -/
+theorem map_fittingIdeal_eq_map_divisorialCharIdeal [IsDomain A] [IsNoetherianRing A]
+    [IsIntegrallyClosed A] [Module.Finite A M] (hM : Module.IsTorsion A M) {𝔭 : PrimeSpectrum A}
+    (h : 𝔭.asIdeal.height = 1) :
+    (fittingIdeal A M 0).map (algebraMap A (Localization.AtPrime 𝔭.asIdeal)) =
+      (divisorialCharIdeal A M).map (algebraMap A (Localization.AtPrime 𝔭.asIdeal)) := by
+  have : IsDiscreteValuationRing (Localization.AtPrime 𝔭.asIdeal) :=
+    IsLocalization.AtPrime.isDiscreteValuationRing_of_height_eq_one h _
+  have hbc := IsLocalizedModule.isBaseChange 𝔭.asIdeal.primeCompl (Localization.AtPrime 𝔭.asIdeal)
+    (LocalizedModule.mkLinearMap 𝔭.asIdeal.primeCompl M)
+  rw [← hbc.fittingIdeal_eq_map, map_divisorialCharIdeal_of_height_eq_one h,
+    fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq (coe_charDivisor_apply hM h).symm]
+
 /-- **The zeroth Fitting ideal lies in the divisorial characteristic ideal.** For a finitely
 generated module `M` over a noetherian normal domain, `Fitt₀(M) ≤ Ch_A(M)`. -/
 theorem fittingIdeal_le_divisorialCharIdeal [IsDomain A] [IsNoetherianRing A]
@@ -278,14 +296,34 @@ theorem fittingIdeal_le_divisorialCharIdeal [IsDomain A] [IsNoetherianRing A]
   swap
   · rw [← fittingIdeal_zero_ne_bot_iff_isTorsion, not_not] at hM
     exact hM ▸ bot_le
-  rw [divisorialCharIdeal_eq_iInf_height_eq_one]
-  refine le_iInf₂ fun 𝔭 h ↦ Ideal.map_le_iff_le_comap.mp ?_
-  have : IsDiscreteValuationRing (Localization.AtPrime 𝔭.asIdeal) :=
-    IsLocalization.AtPrime.isDiscreteValuationRing_of_height_eq_one h _
-  have hbc := IsLocalizedModule.isBaseChange 𝔭.asIdeal.primeCompl (Localization.AtPrime 𝔭.asIdeal)
-    (LocalizedModule.mkLinearMap 𝔭.asIdeal.primeCompl M)
-  rw [← hbc.fittingIdeal_eq_map,
-    fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq (coe_charDivisor_apply hM h).symm]
+  rw [divisorialCharIdeal_eq_iInf_comap_map]
+  exact le_iInf₂ fun 𝔭 h ↦ Ideal.map_le_iff_le_comap.mp
+    (map_fittingIdeal_eq_map_divisorialCharIdeal hM h).le
+
+/-- **The divisorial characteristic ideal is the divisorial hull of the zeroth Fitting ideal.**
+For a finitely generated torsion module `M` over a noetherian normal domain, `Ch_A(M)` is the
+intersection of the localizations of `Fitt₀(M)` at the primes of height one. -/
+theorem divisorialCharIdeal_eq_iInf_comap_map_fittingIdeal [IsDomain A] [IsNoetherianRing A]
+    [IsIntegrallyClosed A] [Module.Finite A M] (hM : Module.IsTorsion A M) :
+    divisorialCharIdeal A M = ⨅ (𝔭 : PrimeSpectrum A) (_ : 𝔭.asIdeal.height = 1),
+      ((fittingIdeal A M 0).map (algebraMap A (Localization.AtPrime 𝔭.asIdeal))).comap
+        (algebraMap A (Localization.AtPrime 𝔭.asIdeal)) := by
+  conv_lhs => rw [divisorialCharIdeal_eq_iInf_comap_map]
+  exact iInf_congr fun 𝔭 ↦ iInf_congr fun h ↦ by
+    rw [map_fittingIdeal_eq_map_divisorialCharIdeal hM h]
+
+/-- **`Ch_A(M)` is the least divisorial ideal containing `Fitt₀(M)`.** Let `M` be a finitely
+generated torsion module over a noetherian normal domain and `I` an ideal containing the
+intersection of its localizations at the primes of height one. If `Fitt₀(M) ≤ I`, then
+`Ch_A(M) ≤ I`. -/
+theorem divisorialCharIdeal_le_of_fittingIdeal_le [IsDomain A] [IsNoetherianRing A]
+    [IsIntegrallyClosed A] [Module.Finite A M] (hM : Module.IsTorsion A M) {I : Ideal A}
+    (hI : ⨅ (𝔭 : PrimeSpectrum A) (_ : 𝔭.asIdeal.height = 1),
+      (I.map (algebraMap A (Localization.AtPrime 𝔭.asIdeal))).comap
+        (algebraMap A (Localization.AtPrime 𝔭.asIdeal)) ≤ I)
+    (hFI : fittingIdeal A M 0 ≤ I) : divisorialCharIdeal A M ≤ I := by
+  rw [divisorialCharIdeal_eq_iInf_comap_map_fittingIdeal hM]
+  exact (iInf₂_mono fun _ _ ↦ Ideal.comap_mono (Ideal.map_mono hFI)).trans hI
 
 end TauCeti.Iwasawa
 

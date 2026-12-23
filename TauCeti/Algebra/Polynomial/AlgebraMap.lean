@@ -15,9 +15,8 @@ public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Ring.SpectralIdempotent
+import TauCeti.Algebra.Ring.Idempotent.Units
 
 /-!
 # Irreducibility under algebra isomorphisms, evaluation modulo an ideal and faithfulness
@@ -35,7 +34,12 @@ and when `P(0)` is a unit and `P(u)` is invertible modulo `e`, `P(u (1 - e))` is
 polynomial vanishing at `x` take the same value at `x` (`Polynomial.aeval_eq_aeval_of_dvd_sub`).
 
 For an `R[X]`-algebra `S` compatible with its `R`-algebra structure, the algebra map `R[X] → S` is
-evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`).
+evaluation at the image of `X` (`Polynomial.algebraMap_eq_aeval`). Evaluating `f : R[X]` at a
+polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` with `g`
+(`Polynomial.aeval_eq_map_algebraMap_comp`). Evaluating a polynomial `F : R[X]` at the image of an
+integer `m` in an `R`-algebra is the image of its value at `m`
+(`Polynomial.aeval_intCast_eq_algebraMap_eval`); for an integer polynomial this is the integer cast
+of its value (`Polynomial.aeval_intCast_eq_intCast_eval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -95,6 +99,26 @@ theorem algebraMap_eq_aeval {R S : Type*} [CommSemiring R] [Semiring S] [Algebra
     algebraMap R[X] S f = aeval (algebraMap R[X] S X) f := by
   rw [← IsScalarTower.coe_toAlgHom' R, aeval_algHom_apply, aeval_X_left_apply]
 
+/-- Evaluating `f : R[X]` at a polynomial `g : A[X]` over an `R`-algebra `A` is composing the
+image of `f` in `A[X]` with `g`. -/
+theorem aeval_eq_map_algebraMap_comp {R A : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] (f : R[X]) (g : A[X]) :
+    aeval g f = (f.map (algebraMap R A)).comp g := by
+  rw [comp_eq_aeval, aeval_def, aeval_def, eval₂_map, IsScalarTower.algebraMap_eq R A A[X]]
+
+/-- Evaluating a polynomial `F : R[X]` at the image of an integer `m` in an `R`-algebra `A` is the
+image of `F(m)`. -/
+theorem aeval_intCast_eq_algebraMap_eval {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (F : R[X]) (m : ℤ) :
+    aeval (m : A) F = algebraMap R A (F.eval (m : R)) := by
+  rw [← eval_map_algebraMap, eval_intCast_map]
+
+/-- Evaluating an integer polynomial `F` at the image of an integer `m` in a ring `A` is the image
+of the integer `F(m)`. -/
+theorem aeval_intCast_eq_intCast_eval {A : Type*} [Ring A] (F : ℤ[X]) (m : ℤ) :
+    aeval (m : A) F = ((F.eval m : ℤ) : A) := by
+  rw [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id]
+
 /-- If `(x - c) e` lies in an ideal `K`, then so does `(p(x) - p(c)) e` for every polynomial `p`,
 since `x - c` divides `p(x) - p(c)`. -/
 theorem aeval_sub_algebraMap_eval_mul_mem {R S : Type*} [CommSemiring R] [CommRing S]
@@ -133,21 +157,17 @@ theorem aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommSemiring R] [Ri
 
 /-- If `e` is a commuting idempotent for `u`, `P(0)` is a unit, and `P(u)` is invertible modulo
 `e`, then `P(u * (1 - e))` is invertible. -/
-theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommRing R] [Ring A]
+theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommSemiring R] [Ring A]
     [Algebra R A] {u e w : A} {P : R[X]} (he : IsIdempotentElem e) (hue : Commute u e)
     (hP0 : IsUnit (P.coeff 0)) (hw₁ : aeval u P * w = 1 - e) (hw₂ : w * aeval u P = 1 - e) :
     IsUnit (aeval (u * (1 - e)) P) := by
-  have hunit := he.isUnit_add_mul_one_sub hw₁ hw₂
-  have hscale := he.isUnit_one_add_sub_one_smul hP0
-  have hCE : Commute (aeval u P) e := Commute.of_mul_eq_one_sub hw₁ hw₂
-  have hE_mul : e * (aeval u P * (1 - e)) = 0 := by
-    rw [← mul_assoc, ← hCE.eq, mul_assoc]
-    simp [mul_sub, he.eq]
-  have heq : (1 + (P.coeff 0 - 1) • e) * (e + aeval u P * (1 - e)) = aeval (u * (1 - e)) P := by
-    rw [aeval_mul_one_sub_of_isIdempotentElem he hue]
-    simp only [add_mul, one_mul, mul_add, smul_mul_assoc, he.eq, hE_mul, smul_zero, add_zero]
-    module
-  exact heq ▸ hscale.mul hunit
+  obtain ⟨d, hd⟩ := hP0.map (algebraMap R A)
+  have hde : Commute (d : A) e := by rw [hd]; exact Algebra.commutes _ _
+  rw [aeval_mul_one_sub_of_isIdempotentElem he hue, add_comm (aeval u P * (1 - e)),
+    Algebra.smul_def, ← hd]
+  refine he.isUnit_mul_add_mul_one_sub (v := ↑d⁻¹ * e)
+    (d.mul_inv_cancel_left e) ?_ hw₁ hw₂
+  rw [mul_assoc, ← hde.eq, Units.inv_mul_cancel_left]
 
 /-- If a monic polynomial `p` over `A` of positive degree divides every polynomial over `A`
 that vanishes at `f : B`, then `A` acts faithfully on `B`: a nonzero constant is not divisible
