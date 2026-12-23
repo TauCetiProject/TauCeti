@@ -107,7 +107,9 @@ compatibility between the two is needed) telescopes (`StrictMono.eq_add_sum_ite_
 
 Mathlib's `finSigmaFinEquiv` places the pair `⟨i, k⟩`, `k < m i`, at `∑_{i' < i} m i' + k`
 (`val_finSigmaFinEquiv_eq_sum_filter`), so pairs with an earlier first entry come earlier
-(`finSigmaFinEquiv_lt_of_fst_lt`). Read as the positions of `r` consecutive blocks of lengths
+(`finSigmaFinEquiv_lt_of_fst_lt`). For `k + l` blocks the first `k` blocks and the last `l` blocks
+are placed as for `k` and for `l` blocks alone (`finSigmaFinEquiv_castAdd`,
+`finSigmaFinEquiv_natAdd`). Read as the positions of `r` consecutive blocks of lengths
 `m i`, the cyclic successor `finRotate` moves inside a block to the next position of that block
 (`Fin.finRotate_finSigmaFinEquiv_of_lt`), and from the last position of a block to the first
 position of the cyclically next block, when that block is nonempty
@@ -679,6 +681,28 @@ theorem finSigmaFinEquiv_lt_of_fst_lt {r : ℕ} {m : Fin r → ℕ} {x y : (i : 
   rw [Finset.sum_insert (by simp)] at this
   have := x.2.isLt
   omega
+
+/-- Among `k + l` consecutive blocks, the positions in the first `k` blocks are the positions in
+these blocks alone. -/
+theorem finSigmaFinEquiv_castAdd {k l : ℕ} {n : Fin (k + l) → ℕ} (i : Fin k)
+    (j : Fin (n (Fin.castAdd l i))) :
+    finSigmaFinEquiv ⟨Fin.castAdd l i, j⟩ = Fin.cast (Fin.sum_univ_add n).symm
+      (Fin.castAdd _ (finSigmaFinEquiv (n := fun i ↦ n (Fin.castAdd l i)) ⟨i, j⟩)) := by
+  have h (x : Fin l) : ¬ k + (x : ℕ) < i := by omega
+  ext
+  simp [-finSigmaFinEquiv_apply, val_finSigmaFinEquiv_eq_sum_filter, Finset.sum_filter,
+    Fin.sum_univ_add, Fin.lt_def, h, -Fin.val_fin_lt]
+
+/-- Among `k + l` consecutive blocks, the positions in the last `l` blocks are the positions in
+these blocks alone, shifted by the total length of the first `k` blocks. -/
+theorem finSigmaFinEquiv_natAdd {k l : ℕ} {n : Fin (k + l) → ℕ} (i : Fin l)
+    (j : Fin (n (Fin.natAdd k i))) :
+    finSigmaFinEquiv ⟨Fin.natAdd k i, j⟩ = Fin.cast (Fin.sum_univ_add n).symm
+      (Fin.natAdd _ (finSigmaFinEquiv (n := fun i ↦ n (Fin.natAdd k i)) ⟨i, j⟩)) := by
+  have h (x : Fin k) : (x : ℕ) < k + i := by omega
+  ext
+  simp [-finSigmaFinEquiv_apply, val_finSigmaFinEquiv_eq_sum_filter, Finset.sum_filter,
+    Fin.sum_univ_add, Fin.lt_def, h, add_assoc, -Fin.val_fin_lt]
 
 namespace Fin
 

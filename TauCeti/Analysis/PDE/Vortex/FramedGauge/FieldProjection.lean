@@ -224,12 +224,11 @@ theorem exists_isOpen_fieldProjection (hk : 2 ≤ k) (x₀ : SobolevFieldSpace f
           ∃ g : SobolevTopologicalGaugeGroup hs, g • y = P y) ∧
         (∀ y ∈ U, ∀ g : SobolevTopologicalGaugeGroup hs, g • y ∈ U → P (g • y) = P y) ∧
         ∀ y ∈ U, ContDiffAt ℝ ∞
-          (fun u ↦ (P (ofRealSubRef (Nat.one_lt_cast.2 Fact.out) u)).realSubRef
-            (Nat.cast_nonneg (k + 1)))
+          (fun u ↦ (P (ofRealSubRef u)).realSubRef (Nat.cast_nonneg (k + 1)))
           (y.realSubRef (Nat.cast_nonneg (k + 1))) := by
   have hX : 1 < ((k + 1 : ℕ) : ℝ) := Nat.one_lt_cast.2 Fact.out
   set h0 : (0 : ℝ) ≤ ((k + 1 : ℕ) : ℝ) := Nat.cast_nonneg (k + 1)
-  have hρι (u) : (ofRealSubRef (f := f) (m := m) hX u).realSubRef h0 = u :=
+  have hρι (u) : (ofRealSubRef (f := f) (m := m) u).realSubRef h0 = u :=
     realSubRef_ofRealSubRef hX u
   obtain ⟨U₁, hU₁, hx₀U₁, π, hπ, hπx₀, hπS, hπg⟩ :=
     exists_isOpen_contDiffOn_forall_realSubRef_smul_eq_and_forall_apply_smul_eq hs (by omega) x₀
@@ -271,7 +270,7 @@ theorem exists_isOpen_contDiffAt_coeffEquiv_sobolevVortexDivisor (hk : 3 ≤ k)
         (∀ y ∈ U, ∀ g : SobolevTopologicalGaugeGroup hs, g • y ∈ U → c (g • y) = c y) ∧
         (∀ y ∈ U, ∀ hy : ∀ z, equation y z = 0, c y = Sym.coeffEquiv ℂ m
           (sobolevVortexDivisor ⟨_, toFramedFieldSpace_mem_sobolevVortices (by omega) hy⟩)) ∧
-        ∀ y ∈ U, ContDiffAt ℝ ∞ (fun u ↦ c (ofRealSubRef (Nat.one_lt_cast.2 Fact.out) u))
+        ∀ y ∈ U, ContDiffAt ℝ ∞ (fun u ↦ c (ofRealSubRef u))
           (y.realSubRef (Nat.cast_nonneg (k + 1))) := by
   obtain ⟨U, hU, hx₀U, P, hP, -, hPy, hPg, hPc⟩ :=
     exists_isOpen_fieldProjection (hs := hs) (by omega) x₀ hmem hsol
@@ -320,7 +319,7 @@ theorem exists_contDiff_windowFieldProjection (hm : 0 < m) (hk : 3 ≤ k)
       (∀ y, P y ∈ Set.range (normalizedVortex hm f (k + 1 : ℕ))) ∧
       ContDiff ℝ ∞ (fun u : Fin 4 → realSubmodule ℂ (Nat.cast_nonneg (k + 1) :
           (0 : ℝ) ≤ ((k + 1 : ℕ) : ℝ)) ↦
-        (P (ofRealSubRef (Nat.one_lt_cast.2 Fact.out) u)).realSubRef (Nat.cast_nonneg (k + 1))) ∧
+        (P (ofRealSubRef u)).realSubRef (Nat.cast_nonneg (k + 1))) ∧
       (∀ (g : SobolevTopologicalGaugeGroup hs) y, P (g • y) = P y) ∧
       (∀ c ∈ S, P (normalizedVortex hm f (k + 1 : ℕ) c) = normalizedVortex hm f (k + 1 : ℕ) c) ∧
       ∀ y : SobolevFieldSpace f m (k + 1 : ℕ), (∃ c ∈ S, ∀ z, |‖sectionValue y z‖ -
@@ -336,7 +335,7 @@ theorem exists_contDiff_windowFieldProjection (hm : 0 < m) (hk : 3 ≤ k)
       (by omega) hS
   refine ⟨fun y ↦ normalizedVortex hm f (k + 1 : ℕ) (Φ (y.realSubRef h0)), fun y ↦ ⟨_, rfl⟩,
     ?_, fun g y ↦ by simp only [hΦg], fun c hc ↦ by simp only [hΦS c hc], fun y hyc hy ↦ ?_⟩
-  · simp only [realSubRef_ofRealSubRef]
+  · simp only [realSubRef_ofRealSubRef (Nat.one_lt_cast.2 (Fact.out : 1 < k + 1))]
     exact (contDiff_realSubRef_normalizedVortex hm f h0).comp hΦ
   -- On the window, `Φ` reads the divisor coefficients of a vortex.
   have hP := hΦD y hyc hy

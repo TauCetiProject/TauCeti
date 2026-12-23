@@ -56,7 +56,7 @@ theorem isZero_higherDirectImage_of_card_le_of_affineIntersections
     rw [← top_inf_eq (f ⁻¹ᵁ V), ← hcover]
     exact (Finset.sup_inf_distrib_right s U _).symm
   rw [← hW]
-  refine Modules.subsingleton_cohomologyOn_sup_of_card_le M hs W (fun t ht ht' p ↦ ?_) _ hq
+  refine Modules.subsingleton_cohomologyOn_sup_of_card_le M W (fun t ht ht' p ↦ ?_) _ hq
   have := hU t ht ht'
   have hAffine := hV.preimage ((t.inf U).ι ≫ f)
   rw [Scheme.Hom.comp_preimage, Scheme.Opens.isAffineOpen_ι_preimage_iff] at hAffine
