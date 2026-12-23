@@ -24,10 +24,10 @@ the fibre over the closed point of `Spec R`. For a nonzero element `π` of the m
 `X`: a point of `X` lies over the closed point exactly when `π` vanishes there, because the only
 prime of `R` containing `π` is the maximal ideal.
 
-Every point of the special fibre lies on an irreducible component of it; this does not use the
-dimension bound. If `X` is irreducible with Noetherian underlying space and its generic point lies
-outside the special fibre, only finitely many codimension-one points of `X` lie in the special
-fibre.
+Every point of the special fibre lies on an irreducible component of it, and if `X` is irreducible
+with Noetherian underlying space and its generic point lies outside the special fibre, only finitely
+many codimension-one points of `X` lie in the special fibre; neither statement uses the dimension
+bound.
 
 When `X` is integral and locally Noetherian and its generic point lies over the generic point of
 `Spec R`, as it does when `X → Spec R` is flat, the results of
@@ -197,6 +197,19 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_maximal_base_eq_closedPoint_s
       (x := x) hx
   exact ⟨y, ⟨hy, fun z hz hzy ↦ (hm z hz hzy).le⟩, hyx⟩
 
+variable {R} in
+/-- In an irreducible scheme `X` over a local ring, with Noetherian underlying space and generic
+point outside the special fibre, only finitely many codimension-one points lie in the special
+fibre. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_setOf_base_eq_closedPoint [IrreducibleSpace X]
+    [TopologicalSpace.NoetherianSpace X] (hη : toBase (genericPoint X) ≠ closedPoint R) :
+    {x : CodimensionOnePoint X | toBase x = closedPoint R}.Finite := by
+  let U : X.Opens := toBase ⁻¹ᵁ TauCeti.IsLocalRing.puncturedSpectrum R
+  have : Nonempty U :=
+    ⟨⟨genericPoint X, (TauCeti.IsLocalRing.mem_puncturedSpectrum_iff R _).mpr hη⟩⟩
+  exact (CodimensionOnePoint.finite_setOfPred_notMem U).subset fun x hx h ↦
+    (TauCeti.IsLocalRing.mem_puncturedSpectrum_iff R _).mp h hx
+
 section UniversallyClosed
 
 variable [UniversallyClosed toBase] [Nonempty X]
@@ -285,23 +298,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.appTop_ΓSpecIso_inv_ne_zero
   rw [toBase.base_eq_closedPoint_iff_mem_zeroLocus hπ hπ0, h, Scheme.zeroLocus_singleton,
     Scheme.basicOpen_zero]
   simp
-
-/-- In an irreducible scheme `X` over a local ring of dimension at most one, with Noetherian
-underlying space and generic point outside the special fibre, only finitely many codimension-one
-points lie in the special fibre. For `X` locally Noetherian, these points are the generic points of
-the irreducible components of the special fibre
-(`AlgebraicGeometry.Scheme.Hom.maximal_base_eq_closedPoint_iff`). -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_setOf_base_eq_closedPoint
-    [TopologicalSpace.NoetherianSpace X] (hη : toBase (genericPoint X) ≠ closedPoint R) :
-    {x : CodimensionOnePoint X | toBase x = closedPoint R}.Finite := by
-  obtain ⟨π, hπ, hπ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη)
-  let U := X.basicOpen (toBase.appTop ((Scheme.ΓSpecIso (.of R)).inv π))
-  have hU (x : X) : toBase x = closedPoint R ↔ x ∉ U := by
-    rw [toBase.base_eq_closedPoint_iff_mem_zeroLocus hπ hπ0, Scheme.zeroLocus_singleton,
-      Set.mem_compl_iff, SetLike.mem_coe]
-  have : Nonempty U := ⟨⟨genericPoint X, not_not.mp (mt (hU _).mpr hη)⟩⟩
-  exact (CodimensionOnePoint.finite_setOfPred_notMem U).subset fun x hx ↦ (hU _).mp hx
 
 variable [IsLocallyNoetherian X]
 

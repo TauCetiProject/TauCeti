@@ -91,7 +91,7 @@ end HasFiniteDimensionalSpecialFiberComponentTrivialCohomologyOne
 
 section Multidegree
 
-variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
+variable {R : Type u} [CommRing R] [IsLocalRing R]
   {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
 
 /-- The **weighted intersection matrix** `a'_{ij} = a_{ij} / w_j` of the special fibre of a regular

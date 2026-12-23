@@ -41,12 +41,12 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R] {X : Scheme.{u}}
+variable {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}}
   [IsIntegral X] [IsNoetherian X] [TauCeti.AlgebraicGeometry.IsRegular X]
   (toBase : X ⟶ Spec (.of R)) [IsProper toBase]
 
 /-- **The weight of a component divides its intersection numbers.** For a regular Noetherian
-integral scheme `X`, proper over a local ring `R` of dimension at most one, whose generic point
+integral scheme `X`, proper over a local ring `R`, whose generic point
 lies away from the closed point, the weight `wᵢ` of the `i`-th component `Cᵢ` of the special fibre
 divides every entry `aᵢⱼ = (Cⱼ · Cᵢ)` of the `i`-th row of the intersection matrix. -/
 theorem specialFiberWeight_dvd_specialFiberIntersectionMatrix

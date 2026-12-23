@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.SpecialFiber.Weight
 /-!
 # Exceptional components of the special fibre
 
-Let `X` be a regular model over a local ring `R` of dimension at most one. If a component `Cⱼ` of
+Let `X` be a regular model over a local ring `R`. If a component `Cⱼ` of
 the special fibre, with its reduced structure, is an exceptional curve of the first kind, then its
 diagonal entry `aⱼⱼ` of the intersection matrix is minus its weight `wⱼ`
 (`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_self_eq_neg_specialFiberWeight`).
@@ -46,12 +46,12 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal)
 
-variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
+variable {R : Type u} [CommRing R] [IsLocalRing R]
   {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
   [TauCeti.AlgebraicGeometry.IsRegular X]
 
 /-- **An exceptional component of the special fibre is a `(-1)`-component.** Let `X` be a regular
-Noetherian integral scheme over a local ring `R` of dimension at most one, with generic point
+Noetherian integral scheme over a local ring `R`, with generic point
 away from the closed point. If the component `Cⱼ` of
 the special fibre, with its reduced structure, is an exceptional curve of the first kind, then the
 diagonal entry `aⱼⱼ = (Cⱼ · Cⱼ)` of the intersection matrix of the special fibre is minus the

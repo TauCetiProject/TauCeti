@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Finsupp.Defs
 /-!
 # Vertical Cartier homomorphism on special-fibre components
 
-Let `R` be a local ring of dimension at most one and `toBase : X ⟶ Spec R` a Noetherian locally
+Let `R` be a local ring and `toBase : X ⟶ Spec R` a Noetherian locally
 factorial integral scheme over `R` whose generic point lies outside the special fibre. The special
 fibre has finitely many irreducible components `Cᵢ = closure {ηᵢ}` indexed by the codimension-one
 points `ηᵢ` over the closed point (`AlgebraicGeometry.Scheme.Hom.finite_setOf_base_eq_closedPoint`).
@@ -52,7 +52,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
+variable {R : Type u} [CommRing R] [IsLocalRing R]
   {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
   [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 

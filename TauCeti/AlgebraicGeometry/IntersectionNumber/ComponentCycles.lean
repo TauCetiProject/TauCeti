@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.SpecialFiber.Vertical
 /-!
 # Vertical cycles and the special-fibre intersection matrix
 
-Let an integral Noetherian scheme over a local ring of dimension at most one have generic
+Let an integral Noetherian scheme over a local ring have generic
 point outside the special fibre. Its special-fibre components are indexed by codimension-one
 points of the total space. When their reduced closures have dimension one, they also define
 one-cycles on the special fibre.
@@ -22,8 +22,9 @@ vector to this cycle, including negative coefficients.
 The vertical-cycle pairing with the line bundle of another vertical divisor is computed by
 the special-fibre intersection matrix. The total space need not be a scheme over the residue field.
 On a proper regular model this makes the pairing of vertical divisors with vertical one-cycles a
-symmetric bilinear form whose self-intersections `D²` are nonpositive. When the special fibre is
-connected, `D² = 0` exactly for the rational multiples of the special fibre, and these are also
+symmetric bilinear form, whose self-intersections `D²` are nonpositive when the base ring has
+dimension at most one and principal maximal ideal and the model is flat. When the special fibre is
+then connected, `D² = 0` exactly for the rational multiples of the special fibre, and these are also
 exactly the vertical divisors pairing to zero with every vertical one-cycle.
 
 ## Main results
@@ -58,7 +59,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
+variable {R : Type u} [CommRing R] [IsLocalRing R]
   {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
   (hη : toBase (genericPoint X) ≠ closedPoint R)
 
@@ -269,7 +270,7 @@ variable [IsProper toBase] (hX : ∀ x : X, coheight x ≤ 2)
 include hX
 
 /-- **The intersection pairing of vertical divisors is symmetric.** Let `X` be a regular
-Noetherian integral scheme, proper over a local ring `R` of dimension at most one, with all points
+Noetherian integral scheme, proper over a local ring `R`, with all points
 of codimension at most two, generic point away from the closed point, and one-dimensional
 special-fibre components `Cᵢ`. For vertical
 divisors `D = Σᵢ vᵢ Cᵢ` and `E = Σᵢ wᵢ Cᵢ`, pairing the line bundle `𝒪_X(E)` with the one-cycle
@@ -285,14 +286,14 @@ theorem verticalCycleIntersectionNumber_comm (v w) :
     Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
     (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁).eq, dotProduct_comm]
 
-variable [Flat toBase] {π : R} (hπ : maximalIdeal R = Ideal.span {π})
+variable [Ring.DimensionLEOne R] [Flat toBase] {π : R} (hπ : maximalIdeal R = Ideal.span {π})
 include hπ
 
 /-- **Vertical divisors have nonpositive self-intersection.** Under the hypotheses of
 `AlgebraicGeometry.Scheme.Hom.verticalCycleIntersectionNumber_comm`, if moreover `X` is flat over
-`R` and the maximal ideal of `R` is principal, then every vertical divisor `D = Σᵢ vᵢ Cᵢ`, with
-integer coefficients of either sign, has `D² = (𝒪_X(D) · D) ≤ 0`
-([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
+`R`, `R` has dimension at most one and its maximal ideal is principal, then every vertical divisor
+`D = Σᵢ vᵢ Cᵢ`, with integer coefficients of either sign, has `D² = (𝒪_X(D) · D) ≤ 0` ([Stacks, Tag
+0C5X](https://stacks.math.columbia.edu/tag/0C5X); Liu, Theorem 9.1.23). -/
 theorem verticalCycleIntersectionNumber_self_nonpos (v) :
     toBase.verticalCycleIntersectionNumber (toBase.verticalLineBundleLinear hη v)
         (toBase.specialFiberComponentCycleLinear hη hdim v) ≤ 0 := by
