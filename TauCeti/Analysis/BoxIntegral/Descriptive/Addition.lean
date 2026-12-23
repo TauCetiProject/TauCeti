@@ -81,15 +81,18 @@ theorem IsACGStarOn.add (hF : IsACGStarOn F E) (hG : IsACGStarOn G E) :
   · rw [iUnion_unpair (fun i j ↦ S i ∩ T j), ← iUnion_inter_iUnion, hS, hT, inter_self]
   exact ((h₁ _).mono inter_subset_left).add ((h₂ _).mono inter_subset_right)
 
+private lemma ediam_image_neg (s : Set ℝ) :
+    Metric.ediam ((-F) '' s) = Metric.ediam (F '' s) := by
+  change Metric.ediam ((Neg.neg ∘ F) '' s) = _
+  rw [image_comp, isometry_neg.ediam_image]
+
 /-- Negation preserves restricted variation. -/
 @[simp] theorem eVariationStarOn_neg : eVariationStarOn (-F) E = eVariationStarOn F E := by
-  simp only [eVariationStarOn, Pi.neg_def, ← image_image (g := Neg.neg) (f := F),
-    isometry_neg.ediam_image]
+  simp only [eVariationStarOn, ediam_image_neg]
 
 /-- Negation preserves AC*. -/
 theorem AbsContStarOn.neg (hF : AbsContStarOn F E) : AbsContStarOn (-F) E := by
-  simpa only [AbsContStarOn, Pi.neg_def, ← image_image (g := Neg.neg) (f := F),
-    isometry_neg.ediam_image] using hF
+  simpa only [AbsContStarOn, ediam_image_neg] using hF
 
 /-- Negation preserves VBG*. -/
 theorem IsVBGStarOn.neg (hF : IsVBGStarOn F E) : IsVBGStarOn (-F) E := by
