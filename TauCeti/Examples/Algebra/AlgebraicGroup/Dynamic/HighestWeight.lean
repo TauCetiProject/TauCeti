@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Bas
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule.Weight
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
+import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.WeightSupport
 
 /-!
 # Highest weights for `GL₂`
@@ -49,23 +50,8 @@ noncomputable abbrev gl2Torus :
   (diagonalTorusCoordinateMap (R := R) (N := 2)).hom
 
 /-- The cocharacter `t ↦ diag(t, 1)` of the diagonal torus of `GL₂`. -/
-noncomputable def gl2Cocharacter : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ) →* Multiplicative ℤ :=
+noncomputable abbrev gl2Cocharacter : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ) →* Multiplicative ℤ :=
   SplitTorus.cocharEquiv.symm fun i ↦ ![1, 0] i.down
-
-/-- The coordinates of the cocharacter `t ↦ diag(t, 1)` are `(1, 0)`. -/
-@[simp]
-theorem cocharEquiv_gl2Cocharacter :
-    SplitTorus.cocharEquiv gl2Cocharacter.{u} = fun i ↦ ![1, 0] i.down := by
-  rw [gl2Cocharacter, Equiv.apply_symm_apply]
-
-/-- The value of the cocharacter `t ↦ diag(t, 1)` on the `i`-th standard character. This is the
-coordinate `SplitTorus.cocharEquiv gl2Cocharacter i`, in the form to which
-`SplitTorus.cocharEquiv_apply` simplifies it. -/
-@[simp]
-theorem toAdd_gl2Cocharacter_ofAdd_single (i : ULift.{u} (Fin 2)) :
-    Multiplicative.toAdd (gl2Cocharacter (Multiplicative.ofAdd (Finsupp.single i 1))) =
-      ![1, 0] i.down := by
-  rw [← SplitTorus.cocharEquiv_apply, cocharEquiv_gl2Cocharacter]
 
 /-- The character `diag(t₀, t₁) ↦ t₀ ^ a * t₁ ^ b` of the diagonal torus of `GL₂`. -/
 noncomputable def gl2Weight (a b : ℤ) : Multiplicative (ULift.{u} (Fin 2) →₀ ℤ) :=
@@ -80,11 +66,10 @@ theorem toAdd_gl2Weight_apply (a b : ℤ) (i : ULift.{u} (Fin 2)) :
 /-- The cocharacter `t ↦ diag(t, 1)` of the diagonal torus is the dynamic cocharacter of `GL₂`. -/
 theorem cocharacter_gl2Cocharacter :
     (gl2Torus R).cocharacter gl2Cocharacter = Dynamic.GL2.dynamicCocharacter := by
-  rw [gl2Torus, cocharacter_diagonalTorusCoordinateMap,
-    Dynamic.GL2.dynamicCocharacter_eq_weightCocharacter]
+  rw [Dynamic.GL2.dynamicCocharacter_eq_weightCocharacter,
+    cocharacter_diagonalTorusCoordinateMap_cocharEquiv_symm ![1, 0]]
   congr 1
   funext a
-  rw [toAdd_gl2Cocharacter_ofAdd_single]
   fin_cases a <;> simp
 
 /-- The dynamic parabolic subgroup of `t ↦ diag(t, 1)` is the group of upper triangular
@@ -156,12 +141,9 @@ theorem weightSpace_standardComodule_ne_bot_iff [Nontrivial R]
     let _ : Comodule R (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin 2) →₀ ℤ))) (Fin 2 → R) :=
       Comodule.Corestrict (gl2Torus R).toCoalgHom
     simp only [weightSpace_eq_comoduleWeightSpace] at hb hx
-    rw [(Pi.basisFun R (Fin 2)).comoduleWeightSpace_eq_span ![gl2Weight 1 0, gl2Weight 0 1] hb,
-      Ne, Submodule.span_eq_bot] at hx
-    push Not at hx
-    obtain ⟨_, ⟨i, hi, rfl⟩, -⟩ := hx
-    subst hi
-    fin_cases i <;> simp
+    have h := (Pi.basisFun R (Fin 2)).hasWeightsIn (S := {gl2Weight 1 0, gl2Weight 0 1}) hb
+      (by simp [Fin.forall_fin_two])
+    exact Comodule.hasWeightsIn_iff_subset.mp h hx
   · rintro (rfl | rfl)
     · exact (Submodule.ne_bot_iff _).mpr ⟨_, hb 0, (Pi.basisFun R (Fin 2)).ne_zero 0⟩
     · exact (Submodule.ne_bot_iff _).mpr ⟨_, hb 1, (Pi.basisFun R (Fin 2)).ne_zero 1⟩

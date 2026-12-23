@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
 import Mathlib.RingTheory.Flat.Domain
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Corestrict
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
@@ -151,9 +153,14 @@ theorem isHighestWeightVector_map_iff_of_injective
   refine ⟨fun h ↦ ⟨h₀.mp h.ne_zero, ?_, ?_⟩, fun h ↦ h.map φ (h₀.mpr h.ne_zero)⟩
   · rw [weightSpace_eq_comap_of_injective _ φ hφ]
     exact h.mem_weightSpace
-  · apply Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ
-    rw [← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_def, φ.map_coact_apply,
-      h.lTensor_coact_eq_tmul_one, LinearMap.rTensor_tmul, Comodule.Hom.coe_toLinearMap]
+  · -- The vectors fixed by `U(l)` are the fixed vectors of the restriction to `U(l)`.
+    let q := Bialgebra.Quotient.mkBialgHom (R := R)
+      (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal
+    let _ := Comodule.Corestrict (M := V) q.toCoalgHom
+    let _ := Comodule.Corestrict (M := W) q.toCoalgHom
+    exact Comodule.mem_fixedSubcomodule.mp
+      (((Comodule.corestrictHom q.toCoalgHom φ).mem_fixedSubcomodule_iff_of_injective hφ v).mp
+        (Comodule.mem_fixedSubcomodule.mpr h.lTensor_coact_eq_tmul_one))
 
 /-- A vector of a subrepresentation is a highest weight vector of it exactly when it is a highest
 weight vector of the ambient representation. The coordinate rings of `G` and of `U(l)` are assumed
@@ -179,6 +186,7 @@ theorem exists_isHighestWeight [Module.Projective R H] [Nontrivial V] :
 
 /-- For the diagonalizable group `D(X)` itself and any cocharacter `ψ`, the highest weight vectors
 are the nonzero weight vectors, because the dynamic unipotent subgroup of `ψ` is trivial. -/
+@[simp]
 theorem isHighestWeightVector_id_iff [Comodule R (MonoidAlgebra R X) V] :
     (BialgHom.id R (MonoidAlgebra R X)).IsHighestWeightVector ψ x v ↔
       v ≠ 0 ∧ Comodule.coact v = v ⊗ₜ[R] (MonoidAlgebra.single x 1 : MonoidAlgebra R X) := by
@@ -222,13 +230,14 @@ theorem IsHighestWeightVector.tmul {v : V} {w : W} (hv : π.IsHighestWeightVecto
     exact (hv'.tmul_of_isDomain hw').ne_zero ((), ())
   mem_weightSpace := tmul_mem_weightSpace_tensor π hv.mem_weightSpace hw.mem_weightSpace
   lTensor_coact_eq_tmul_one := by
-    have h := LinearMap.congr_fun (Comodule.lTensor_comp_tensorCombine (M := V) (N := W)
-      (Ideal.Quotient.mkₐ R (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal))
-      (Comodule.coact v ⊗ₜ[R] Comodule.coact w)
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
-      hv.lTensor_coact_eq_tmul_one, hw.lTensor_coact_eq_tmul_one,
-      Comodule.tensorCombine_tmul_tmul, one_mul] at h
-    rwa [Comodule.tensor_coact, Comodule.tensorCoact_tmul]
+    let I := (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal
+    let q := Bialgebra.Quotient.mkBialgHom (R := R) I
+    let _ := Comodule.Corestrict (M := V) q.toCoalgHom
+    let _ := Comodule.Corestrict (M := W) q.toCoalgHom
+    have hv' : Comodule.coact v = v ⊗ₜ[R] (1 : H ⧸ I) := hv.lTensor_coact_eq_tmul_one
+    have hw' : Comodule.coact w = w ⊗ₜ[R] (1 : H ⧸ I) := hw.lTensor_coact_eq_tmul_one
+    refine (LinearMap.congr_fun (Comodule.tensorCoact_corestrict q) (v ⊗ₜ[R] w)).symm.trans ?_
+    rw [Comodule.tensorCoact_tmul, hv', hw', Comodule.tensorCombine_tmul_tmul, one_mul]
 
 /-- The product of a highest weight of `V` and a highest weight of `W` is a highest weight of
 `V ⊗ W`, for torsion-free representations `V` and `W` over a ring without zero divisors. -/
