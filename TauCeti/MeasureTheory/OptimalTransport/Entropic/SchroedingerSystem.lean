@@ -102,6 +102,9 @@ a different argument and is not proved here.
   positive kernels bounded above and below.
 * M. Nutz, *Introduction to Entropic Optimal Transport*, lecture notes, Columbia University, 2021,
   Theorem 2.1, for the product form of the density of the Schrödinger minimizer.
+* G. Chazareix, SexionDasso/VarOpt, revision `dd5d4749c632019a8bff5e66bbb515b32917aba6`,
+  `VarOpt/Entropic/BoundedCost.lean` and `VarOpt/Entropic/SinkhornRate.lean`, for an earlier
+  formalization of convergence of the normalized Sinkhorn iterates for bounded costs.
 -/
 
 public section

@@ -75,6 +75,9 @@ iterate charges three points, so no bound `πₙ ≤ C • π` holds.
   argument with kernels bounded above and below.
 * M. Nutz, *Introduction to Entropic Optimal Transport*, lecture notes, Columbia University, 2021,
   Section 6, for the iteration and its potentials.
+* G. Chazareix, SexionDasso/VarOpt, revision `dd5d4749c632019a8bff5e66bbb515b32917aba6`,
+  `VarOpt/Entropic/BoundedCost.lean` and `VarOpt/Entropic/SinkhornRate.lean`, for an earlier
+  formalization of convergence for bounded costs with an existential geometric rate.
 -/
 
 public section
@@ -325,7 +328,7 @@ theorem IsCoupling.klDiv_proportionalFitting_add_klDiv_le [IsFiniteMeasure μ]
 /-- The error bound of the `(n + 1)`-st iterate tends to `0`. -/
 private theorem tendsto_rate (δ : ℝ) :
     Tendsto (fun n : ℕ ↦ δ * Real.tanh (δ / 2) ^ (2 * n + 1)) atTop (𝓝 0) := by
-  simpa using ((Real.tendsto_tanh_pow_atTop_nhds_zero (δ / 2)).comp
+  simpa using ((tendsto_pow_atTop_nhds_zero_of_abs_lt_one (Real.abs_tanh_lt_one (δ / 2))).comp
     (tendsto_atTop_mono (fun n ↦ show n ≤ 2 * n + 1 by lia) tendsto_id)).const_mul δ
 
 /-- **Proportional fitting converges in total variation** to the coupling of least relative

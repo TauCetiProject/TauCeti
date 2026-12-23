@@ -50,9 +50,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.lipschitzWith_tanh` and `Real.abs_tanh_sub_tanh_le`: `Real.tanh` is `1`-Lipschitz,
   because that derivative is at most `1`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
-* `Real.mul_tanh_pow_nonneg` and `Real.tendsto_tanh_pow_atTop_nhds_zero` — `x * tanh y ^ n` is
-  nonnegative for odd `n` when `x` and `y` have the same sign, and the powers of `tanh x` tend to
-  `0`.
+* `Real.mul_tanh_pow_nonneg` — `x * tanh y ^ n` is nonnegative for odd `n` when `x` and `y`
+  have the same sign.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
   `Real.one_sub_tanh_div_two`, `Real.one_add_tanh_div_two`, `Real.one_add_tanh_le` and
@@ -268,11 +267,6 @@ theorem mul_tanh_pow_nonneg {x y : ℝ} (h : 0 ≤ x * y) {n : ℕ} (hn : Odd n)
   · exact mul_nonneg hx (pow_nonneg (tanh_nonneg_iff.2 hy) n)
   · refine mul_nonneg_of_nonpos_of_nonpos hx (hn.pow_nonpos ?_)
     exact not_lt.1 fun h' ↦ hy.not_gt (tanh_pos_iff.1 h')
-
-/-- The powers of a hyperbolic tangent tend to `0`, since `|tanh x| < 1`. -/
-theorem tendsto_tanh_pow_atTop_nhds_zero (x : ℝ) :
-    Filter.Tendsto (fun n : ℕ ↦ tanh x ^ n) Filter.atTop (nhds 0) :=
-  tendsto_pow_atTop_nhds_zero_of_abs_lt_one (abs_tanh_lt_one x)
 
 /-- `1 + tanh x = exp x / cosh x`, since `cosh x + sinh x = exp x`. -/
 theorem one_add_tanh (x : ℝ) : 1 + tanh x = exp x / cosh x := by
