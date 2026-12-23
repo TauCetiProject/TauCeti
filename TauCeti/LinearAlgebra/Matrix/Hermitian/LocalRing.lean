@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.LocalRing.Basic
-import Mathlib.Algebra.Star.Pi
+public import TauCeti.LinearAlgebra.Matrix.DiscreteValuationRing
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
@@ -16,19 +14,25 @@ import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
-# Orthonormal bases of unimodular hermitian matrices over a local ring
+# Diagonalizing hermitian matrices over local rings and discrete valuation rings
 
 Let `R` be a commutative local ring with an involution `star`. A hermitian matrix `b` over `R`
 whose determinant is a unit is the Gram matrix of a *unimodular* hermitian form on `R^n`. This
-file shows that such a form has an orthonormal basis, `kᴴ * b * k = 1`, as soon as
+file diagonalizes hermitian matrices over `R` by congruence, as soon as
 
 * some trace `s + star s` is a unit (for instance `s = 1` when `2` is a unit), and
 * every unit `u` with `star u = u` is a norm `star y * y`.
 
-Both conditions are necessary. Over `ℤ_[2]` with the trivial involution every `s + star s = 2 * s`
-lies in the maximal ideal, and the hyperbolic plane `!![0, 1; 1, 0]` represents no unit, while an
-orthonormal basis would make it represent `1`. Over `ℝ` with the trivial involution `-1` is not a
-norm, and the `1 × 1` matrix `!![-1]` is not congruent to `1`.
+A unimodular form then has an orthonormal basis, `kᴴ * b * k = 1`. If `R` is moreover a discrete
+valuation ring with an irreducible `ϖ` such that `star ϖ = ϖ`, every hermitian matrix `A` with
+nonzero determinant satisfies `kᴴ * A * k = diagonal fun i ↦ ϖ ^ a i` for an invertible `k`. This
+is the diagonal form of the Jordan splitting of a hermitian lattice; the matrix `diagonal (ϖ ^ a)`
+is not unimodular in general.
+
+Both conditions are necessary for the unimodular result. Over `ℤ_[2]` with the trivial involution
+every `s + star s = 2 * s` lies in the maximal ideal, and the hyperbolic plane `!![0, 1; 1, 0]`
+represents no unit, while an orthonormal basis would make it represent `1`. Over `ℝ` with the
+trivial involution `-1` is not a norm, and the `1 × 1` matrix `!![-1]` is not congruent to `1`.
 
 The proof is Gram–Schmidt. A unimodular form represents a unit by a vector with a coordinate equal
 to `1` (`Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`): a row of `b` contains a unit,
@@ -38,9 +42,10 @@ and the orthogonal complement is split off using
 `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul` from `Matrix/SchurComplement/Basic.lean`.
 
 Over a discrete valuation ring the same step diagonalizes every hermitian matrix with nonzero
-determinant. The entries generate an ideal `(ϖ ^ m)`, so the matrix is `ϖ ^ m` times a hermitian
-matrix with a unit entry. That matrix represents `1` on a line, which is split off, and the
-complement is diagonalized by induction on the size.
+determinant. By `Matrix.exists_eq_pow_smul_and_isUnit_apply` from
+`Matrix/DiscreteValuationRing.lean`, the matrix is `ϖ ^ m` times a hermitian matrix with a unit
+entry. That matrix represents `1` on a line, which is split off, and the complement is
+diagonalized by induction on the size.
 
 The integral finite adeles of a CM field are not local, but they are a product of local rings and
 of pairs of rings exchanged by the involution, and the statement here is the local case of the
@@ -50,6 +55,9 @@ existence of orthonormal bases of unimodular hermitian forms over them.
 
 * `Matrix.IsHermitian.exists_isUnit_star_dotProduct_mulVec`: over a local ring with a unit trace,
   a hermitian form with a unit entry represents a unit, by a vector with a coordinate equal to `1`.
+* `Matrix.IsHermitian.exists_split_of_apply_self_eq_one`: if a basis vector has norm `1` for a
+  hermitian `b`, then a diagonalization of a hermitian matrix on its complement with the same
+  determinant extends to a diagonalization of `b`.
 * `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_one`: over a local ring with a unit trace
   whose conjugation-fixed units are norms, a unimodular hermitian matrix `b` satisfies
   `kᴴ * b * k = 1` for some `k`, which is then invertible.
@@ -61,13 +69,11 @@ existence of orthonormal bases of unimodular hermitian forms over them.
 ## References
 
 * R. Jacobowitz, *Hermitian forms over local fields*, Amer. J. Math. 84 (1962), 441–465, for
-  unimodular hermitian lattices over local rings of integers.
-* M.-A. Knus, *Quadratic and Hermitian Forms over Rings*, Springer, 1991, for hermitian forms
-  over local rings.
-* `grh-lean`, https://github.com/lsernau/grh-lean, file `src/Lib/Adelic/Witt/WittTheorem.lean`
-  (declaration `New.exists_orthonormal_Ô`); Apache 2.0, Copyright 2026 Anthropic, PBC. That
-  declaration states the result over the integral finite adeles of a CM field; the local
-  statement and its proof here are independent of that code.
+  unimodular hermitian lattices over local rings of integers and for Jordan splittings.
+* M. Kirschmer, *Definite quadratic and hermitian forms with small class number*,
+  Habilitationsschrift, RWTH Aachen, 2016, Algorithm 3.3.2, for the Jordan splitting of
+  hermitian lattices by splitting off lines of minimal scale, the route of
+  `Matrix.IsHermitian.exists_conjTranspose_mul_mul_eq_diagonal_pow`.
 -/
 
 public section
@@ -145,38 +151,23 @@ private theorem IsHermitian.exists_isUnit_det_and_conjTranspose_mul_mul_apply_se
       (star z * z) * (star y * y) = (star z * star y) * (z * y) := by ac_rfl
       _ = 1 := by rw [hzy', hzy, mul_one]
 
-/-- **Diagonalizing a hermitian block matrix with lower right block `1`.** For a hermitian `c`
-with `c.toBlocks₂₂ = 1`, the Schur complement `S = c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` is
-hermitian with the determinant of `c`, and every invertible `kS` that makes `S` diagonal extends
-to an invertible `K` that makes `c` diagonal, with the entries `1` on the second block. -/
-private theorem IsHermitian.exists_split_of_toBlocks₂₂_eq_one {m o : Type*} [Fintype m]
-    [DecidableEq m] [Fintype o] [DecidableEq o] {c : Matrix (m ⊕ o) (m ⊕ o) R}
-    (hc : c.IsHermitian) (h22 : c.toBlocks₂₂ = 1) :
-    (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ).IsHermitian ∧
-      (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ).det = c.det ∧
-      ∀ kS : Matrix m m R, IsUnit kS → ∀ d,
-        kSᴴ * (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ) * kS = diagonal d →
-        ∃ K : Matrix (m ⊕ o) (m ⊕ o) R, IsUnit K ∧ Kᴴ * c * K = diagonal (Sum.elim d 1) := by
-  have hch :
-      (Matrix.fromBlocks c.toBlocks₁₁ c.toBlocks₁₂ c.toBlocks₂₁ c.toBlocks₂₂).IsHermitian := by
-    rw [fromBlocks_toBlocks]
-    exact hc
-  obtain ⟨hA, hBC, -, -⟩ := isHermitian_fromBlocks_iff.1 hch
-  have hcb : c = Matrix.fromBlocks c.toBlocks₁₁ c.toBlocks₁₂ c.toBlocks₁₂ᴴ 1 := by
-    rw [hBC, ← h22, fromBlocks_toBlocks]
-  refine ⟨hA.sub (isHermitian_mul_conjTranspose_self _), by rw [← det_fromBlocks_one₂₂, ← hcb],
-    fun kS hkS d hd ↦ ⟨Matrix.fromBlocks kS 0 (-(c.toBlocks₁₂ᴴ * kS)) 1, ?_, ?_⟩⟩
-  · rw [isUnit_iff_isUnit_det, det_fromBlocks_zero₁₂, det_one, mul_one]
-    exact (isUnit_iff_isUnit_det _).1 hkS
-  have hK := conjTranspose_mul_fromBlocks_one₂₂_mul c.toBlocks₁₁ c.toBlocks₁₂ kS
-  rw [hd, ← hcb] at hK
-  rw [hK, ← fromBlocks_diagonal, Pi.one_def, diagonal_one]
+/-- **A line of norm `1` from a unit entry.** Over a local ring with a unit trace `s + star s`
+whose conjugation-fixed units are norms, a hermitian `b` with a unit entry has an invertible
+change of basis `P` after which some basis vector has norm `1`. -/
+theorem IsHermitian.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one_of_isUnit_apply
+    [IsLocalRing R] {b : Matrix n n R} (hb : b.IsHermitian) (hentry : ∃ i j, IsUnit (b i j)) {s : R}
+    (hs : IsUnit (s + star s))
+    (hnorm : ∀ u : R, IsUnit u → star u = u → ∃ y, star y * y = u) :
+    ∃ i, ∃ P : Matrix n n R, IsUnit P.det ∧ (Pᴴ * b * P) i i = 1 := by
+  obtain ⟨i, v, hvi, hv⟩ := hb.exists_isUnit_star_dotProduct_mulVec hentry hs
+  exact ⟨i, hb.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one hnorm
+    (by rw [hvi]; exact isUnit_one) hv⟩
 
 /-- **The block step of Gram–Schmidt.** If the `i`-th basis vector has norm `1` for a hermitian
 `b`, then `b` splits as this line plus a hermitian matrix `c` on the complement of `i` with the
 same determinant: every invertible `kS` that makes `c` diagonal extends to an invertible `k` that
 makes `b` diagonal, with the entry `1` at `i`. -/
-private theorem IsHermitian.exists_split_of_apply_self_eq_one {b : Matrix n n R}
+theorem IsHermitian.exists_split_of_apply_self_eq_one {b : Matrix n n R}
     (hb : b.IsHermitian) {i : n} (hi : b i i = 1) :
     ∃ c : Matrix {j // j ≠ i} {j // j ≠ i} R, c.IsHermitian ∧ c.det = b.det ∧
       ∀ kS : Matrix {j // j ≠ i} {j // j ≠ i} R, IsUnit kS → ∀ d, kSᴴ * c * kS = diagonal d →
@@ -190,10 +181,12 @@ private theorem IsHermitian.exists_split_of_apply_self_eq_one {b : Matrix n n R}
     ext ⟨a, rfl⟩ ⟨a', rfl⟩
     simp [c, e, toBlocks₂₂, hi]
   have hcH : c.IsHermitian := hb.submatrix e
-  obtain ⟨hS, hSdet, hsplit⟩ := hcH.exists_split_of_toBlocks₂₂_eq_one h22
-  refine ⟨_, hS, by rw [hSdet, hc, det_submatrix_equiv_self], fun kS hkS d hd ↦ ?_⟩
+  refine ⟨_, hcH.isHermitian_toBlocks₁₁_sub_mul_conjTranspose,
+    by rw [hcH.det_toBlocks₁₁_sub_mul_conjTranspose h22, hc, det_submatrix_equiv_self],
+    fun kS hkS d hd ↦ ?_⟩
   -- transport the diagonalizing basis of `c` back along `e`
-  obtain ⟨K, hK, hKc⟩ := hsplit kS hkS d hd
+  obtain ⟨K, hK, hKc⟩ :=
+    hcH.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sum_elim h22 hkS hd
   refine ⟨K.submatrix e.symm e.symm, ?_, ?_⟩
   · rw [isUnit_iff_isUnit_det, det_submatrix_equiv_self, ← isUnit_iff_isUnit_det]
     exact hK
@@ -221,6 +214,7 @@ private theorem IsHermitian.exists_conjTranspose_mul_mul_eq_one_of_apply_self_eq
   congr 1
   funext j
   split_ifs <;> rfl
+
 /-- **Orthonormal bases of unimodular hermitian forms over a local ring.** Let `R` be a local
 ring with an involution in which some trace `s + star s` is a unit and every unit `u` with
 `star u = u` is a norm `star y * y`. Then every hermitian matrix `b` over `R` with unit
@@ -239,11 +233,9 @@ theorem IsHermitian.exists_conjTranspose_mul_mul_eq_one [IsLocalRing R] {b : Mat
   obtain ⟨i₀⟩ := hn
   obtain ⟨j, -, hj⟩ := IsLocalRing.exists_of_isUnit_sum
     (Matrix.det_eq_sum_mul_adjugate_row b i₀ ▸ hdet)
-  obtain ⟨i, v, hvi, hv⟩ := hb.exists_isUnit_star_dotProduct_mulVec
-    ⟨i₀, j, isUnit_of_mul_isUnit_left hj⟩ hs
-  obtain ⟨P, hP, hPi⟩ :=
-    hb.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one hnorm
-      (by rw [hvi]; exact isUnit_one) hv
+  obtain ⟨i, P, hP, hPi⟩ :=
+    hb.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one_of_isUnit_apply
+      ⟨i₀, j, isUnit_of_mul_isUnit_left hj⟩ hs hnorm
   have hb₁ : (Pᴴ * b * P).IsHermitian := isHermitian_conjTranspose_mul_mul P hb
   have hdet₁ : IsUnit (Pᴴ * b * P).det := by
     rw [det_mul, det_mul, det_conjTranspose]
@@ -251,32 +243,6 @@ theorem IsHermitian.exists_conjTranspose_mul_mul_eq_one [IsLocalRing R] {b : Mat
   obtain ⟨k, hk⟩ := hb₁.exists_conjTranspose_mul_mul_eq_one_of_apply_self_eq_one hdet₁ hPi
     fun c hc hcdet ↦ ih _ (h ▸ Fintype.card_subtype_lt (x := i) (by simp)) hc hcdet rfl
   exact ⟨P * k, by rw [conjTranspose_mul, ← hk]; simp only [Matrix.mul_assoc]⟩
-
-omit [StarRing R] [Fintype n] [DecidableEq n] in
-/-- **A matrix over a discrete valuation ring is a power of a uniformizer times a matrix with a
-unit entry.** If `ϖ` is irreducible in a discrete valuation ring `R`, every nonzero matrix `A`
-over `R` is `ϖ ^ m • B` for some `m` and a matrix `B` with a unit entry. -/
-theorem exists_eq_pow_smul_and_isUnit_apply [Finite n] [IsDomain R]
-    [IsDiscreteValuationRing R] {ϖ : R} (hϖ : Irreducible ϖ) {A : Matrix n n R} (hA : A ≠ 0) :
-    ∃ (m : ℕ) (B : Matrix n n R), A = ϖ ^ m • B ∧ ∃ i j, IsUnit (B i j) := by
-  have := Fintype.ofFinite n
-  -- the ideal generated by the entries is `(ϖ ^ m)`
-  set I : Ideal R := Ideal.span (Set.range fun p : n × n ↦ A p.1 p.2)
-  have hmem (i j : n) : A i j ∈ I := Ideal.subset_span ⟨(i, j), rfl⟩
-  have hI : I ≠ ⊥ := fun h ↦ hA (Matrix.ext fun i j ↦ by simpa [h] using hmem i j)
-  obtain ⟨m, hm⟩ := IsDiscreteValuationRing.ideal_eq_span_pow_irreducible hI hϖ
-  choose B hB using fun i j ↦ Ideal.mem_span_singleton'.1 (hm ▸ hmem i j)
-  refine ⟨m, Matrix.of fun i j ↦ B i j, Matrix.ext fun i j ↦ by simp [hB, mul_comm], ?_⟩
-  -- writing `ϖ ^ m` as a combination of the entries gives a unit combination of entries of `B`
-  obtain ⟨c, hc⟩ := Ideal.mem_span_range_iff_exists_fun.1 (hm ▸ Ideal.mem_span_singleton_self _)
-  have hsum : ∑ p : n × n, c p * B p.1 p.2 = 1 := by
-    have hterm (p : n × n) : ϖ ^ m * (c p * B p.1 p.2) = c p * A p.1 p.2 := by
-      rw [← hB]; ring
-    apply mul_left_cancel₀ (pow_ne_zero m hϖ.ne_zero)
-    rw [mul_one, Finset.mul_sum]
-    exact (Finset.sum_congr rfl fun p _ ↦ hterm p).trans hc
-  obtain ⟨p, -, hp⟩ := IsLocalRing.exists_of_isUnit_sum (hsum ▸ isUnit_one)
-  exact ⟨p.1, p.2, isUnit_of_mul_isUnit_right hp⟩
 
 /-- **Dividing a hermitian matrix by a power of a uniformizer.** If `ϖ` is irreducible in a
 discrete valuation ring `R` and `star ϖ = ϖ`, a hermitian matrix `A` over `R` with nonzero
@@ -329,10 +295,9 @@ theorem IsHermitian.exists_conjTranspose_mul_mul_eq_diagonal_pow [IsDomain R]
   · exact ⟨1, isUnit_one, isEmptyElim, Subsingleton.elim _ _⟩
   obtain ⟨m, B, rfl, hB, hBdet, i₀, j, hj⟩ := hA.exists_eq_pow_smul_of_det_ne_zero hdet hϖ hϖs
   -- split off a line on which `B` takes the value `1`
-  obtain ⟨i, v, hvi, hv⟩ := hB.exists_isUnit_star_dotProduct_mulVec ⟨i₀, j, hj⟩ hs
-  obtain ⟨P, hP, hPi⟩ :=
-    hB.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one hnorm
-      (by rw [hvi]; exact isUnit_one) hv
+  obtain ⟨i, P, hP, hPi⟩ :=
+    hB.exists_isUnit_det_and_conjTranspose_mul_mul_apply_self_eq_one_of_isUnit_apply
+      ⟨i₀, j, hj⟩ hs hnorm
   obtain ⟨c, hc, hcdet, hsplit⟩ :=
     (isHermitian_conjTranspose_mul_mul P hB).exists_split_of_apply_self_eq_one hPi
   have hcdet' : c.det ≠ 0 := by

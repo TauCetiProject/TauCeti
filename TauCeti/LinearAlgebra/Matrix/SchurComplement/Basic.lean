@@ -5,11 +5,11 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -61,6 +61,11 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
   `det M = det M₁₁ * det (schurCompl M)`.
 * `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul`: split an orthonormal block off a
   hermitian matrix by a congruence leaving its Schur complement.
+* `Matrix.IsHermitian.isHermitian_toBlocks₁₁_sub_mul_conjTranspose`,
+  `Matrix.IsHermitian.det_toBlocks₁₁_sub_mul_conjTranspose` and
+  `Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sum_elim`: for a
+  hermitian matrix with lower right block `1`, the Schur complement is hermitian with the same
+  determinant, and a diagonalization of it extends to one of the matrix.
 
 * `Matrix.PosSemidef.schur_complement₂₂` and `Matrix.PosSemidef.schur_complement₁₁`:
   positivity of generalized Schur complements, without invertibility of the pivot block.
@@ -114,6 +119,42 @@ theorem conjTranspose_mul_fromBlocks_one₂₂_mul {α m p : Type*} [Ring α] [S
   simp [fromBlocks_conjTranspose, fromBlocks_multiply, Matrix.mul_sub, Matrix.sub_mul,
     Matrix.add_mul, Matrix.mul_assoc]
   abel
+
+/-- **The Schur complement of a hermitian block matrix is hermitian.** For a hermitian `c` on
+`m ⊕ o`, the matrix `c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` is hermitian. When
+`c.toBlocks₂₂ = 1`, this is the Schur complement of the second block. -/
+theorem IsHermitian.isHermitian_toBlocks₁₁_sub_mul_conjTranspose {α m o : Type*} [Ring α]
+    [StarRing α] [Fintype o] {c : Matrix (m ⊕ o) (m ⊕ o) α} (hc : c.IsHermitian) :
+    (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ).IsHermitian :=
+  (hc.submatrix Sum.inl).sub (isHermitian_mul_conjTranspose_self _)
+
+/-- **The Schur complement of a hermitian block matrix has the same determinant.** For a
+hermitian `c` on `m ⊕ o` with `c.toBlocks₂₂ = 1`, the Schur complement
+`c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` has the determinant of `c`. -/
+theorem IsHermitian.det_toBlocks₁₁_sub_mul_conjTranspose {α m o : Type*} [CommRing α]
+    [StarRing α] [Fintype m] [DecidableEq m] [Fintype o] [DecidableEq o]
+    {c : Matrix (m ⊕ o) (m ⊕ o) α} (hc : c.IsHermitian) (h22 : c.toBlocks₂₂ = 1) :
+    (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ).det = c.det := by
+  rw [← det_fromBlocks_one₂₂, ← h22, hc.fromBlocks_toBlocks]
+
+/-- **A diagonalization of the Schur complement extends to the block matrix.** For a hermitian
+`c` on `m ⊕ o` with `c.toBlocks₂₂ = 1`, every invertible `kS` that makes the Schur complement
+`c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ` diagonal extends to an invertible `K` that makes
+`c` diagonal, with the entries `1` on the second block. -/
+theorem IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal_sum_elim
+    {α m o : Type*} [CommRing α] [StarRing α] [Fintype m] [DecidableEq m] [Fintype o]
+    [DecidableEq o] {c : Matrix (m ⊕ o) (m ⊕ o) α} (hc : c.IsHermitian) (h22 : c.toBlocks₂₂ = 1)
+    {kS : Matrix m m α} (hkS : IsUnit kS) {d : m → α}
+    (hd : kSᴴ * (c.toBlocks₁₁ - c.toBlocks₁₂ * c.toBlocks₁₂ᴴ) * kS = diagonal d) :
+    ∃ K : Matrix (m ⊕ o) (m ⊕ o) α, IsUnit K ∧ Kᴴ * c * K = diagonal (Sum.elim d 1) := by
+  refine ⟨Matrix.fromBlocks kS 0 (-(c.toBlocks₁₂ᴴ * kS)) 1, ?_, ?_⟩
+  · rw [isUnit_iff_isUnit_det, det_fromBlocks_zero₁₂, det_one, mul_one]
+    exact (isUnit_iff_isUnit_det _).1 hkS
+  have hcb : c = Matrix.fromBlocks c.toBlocks₁₁ c.toBlocks₁₂ c.toBlocks₁₂ᴴ 1 := by
+    rw [← h22, hc.fromBlocks_toBlocks]
+  have hK := conjTranspose_mul_fromBlocks_one₂₂_mul c.toBlocks₁₁ c.toBlocks₁₂ kS
+  rw [hd, ← hcb] at hK
+  rw [hK, ← fromBlocks_diagonal, Pi.one_def, diagonal_one]
 
 section Generalized
 
