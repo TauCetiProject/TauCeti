@@ -311,21 +311,22 @@ theorem conjugator_map {a b : σ.TwistedConjGroupoid} (f : a ⟶ b) :
 /-- The identity homomorphism induces the identity functor. -/
 @[simp]
 theorem map_id (h : (MonoidHom.id G).comp σ = σ.comp (MonoidHom.id G)) :
-    map (MonoidHom.id G) h = 𝟭 σ.TwistedConjGroupoid := by
-  refine CategoryTheory.Functor.ext (fun a ↦ ?_) (h_map := fun a b f ↦ hom_ext ?_)
-  · obtain ⟨b, rfl⟩ := (objEquiv σ).surjective a
-    simp
-  · simp
+    map (MonoidHom.id G) h = 𝟭 σ.TwistedConjGroupoid :=
+  letI := σ.twistedConjAction
+  (ActionCategory.map_congr rfl (twistedConjActionHom_apply _ h)).trans (ActionCategory.map_id G G)
 
 /-- The functor induced by a composite of homomorphisms is the composite of the induced
 functors. -/
 theorem map_comp (κ' : G' →* G'') (hκ' : κ'.comp τ = υ.comp κ')
     (h : (κ'.comp κ).comp σ = υ.comp (κ'.comp κ)) :
-    map κ hκ ⋙ map κ' hκ' = map (κ'.comp κ) h := by
-  refine CategoryTheory.Functor.ext (fun a ↦ ?_) (h_map := fun a b f ↦ hom_ext ?_)
-  · obtain ⟨b, rfl⟩ := (objEquiv σ).surjective a
-    simp
-  · simp
+    map κ hκ ⋙ map κ' hκ' = map (κ'.comp κ) h :=
+  letI := σ.twistedConjAction
+  letI := τ.twistedConjAction
+  letI := υ.twistedConjAction
+  have : MonoidHom.CompTriple κ κ' (κ'.comp κ) := .comp
+  (ActionCategory.map_comp κ (twistedConjActionHom κ hκ) (twistedConjActionHom κ' hκ')).trans
+    (ActionCategory.map_congr rfl fun g ↦ by
+      simp only [MulActionHom.comp_apply, twistedConjActionHom_apply, MonoidHom.comp_apply])
 
 /-- The functor induced by an injective homomorphism is faithful. -/
 theorem faithful_map (hinj : Function.Injective κ) : (map κ hκ).Faithful :=

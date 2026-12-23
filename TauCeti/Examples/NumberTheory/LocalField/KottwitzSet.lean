@@ -18,7 +18,8 @@ These examples test `MonoidHom.TwistedConjClasses`, `MonoidHom.TwistedConjGroupo
 `TauCeti.MaxUnramifiedCompletion.KottwitzSet`:
 
 * for the identity endomorphism, twisted conjugacy is ordinary conjugacy, and every element of the
-  group is an automorphism of the object `1`, so the groupoid is not discrete;
+  group is an automorphism of the object `1`, so the groupoid is not discrete when the group is
+  nontrivial;
 * in a noncommutative group the composite of `g : b ⟶ c` and `h : c ⟶ d` has conjugator `h * g`,
   and `g * h` need not give an arrow `b ⟶ d`;
 * the class of a Laurent polynomial algebra map corresponds to the class of the image of `T`;

@@ -202,28 +202,26 @@ theorem map_surjective {κ : G →* G'} (hκ : κ.comp σ = τ.comp κ) (hs : Fu
 /-- An isomorphism `e` intertwining `σ` with `τ` induces a bijection from the `σ`-twisted
 conjugacy classes to the `τ`-twisted conjugacy classes. -/
 def congr (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) :
-    σ.TwistedConjClasses ≃ τ.TwistedConjClasses where
-  toFun := map (e : G →* G') he
-  invFun := map (e.symm : G' →* G) (e.symm_comp_eq_comp_symm_iff.2 he)
-  left_inv c := by
-    obtain ⟨g, rfl⟩ := mk_surjective σ c
-    simp
-  right_inv c := by
-    obtain ⟨g, rfl⟩ := mk_surjective τ c
-    simp
+    σ.TwistedConjClasses ≃ τ.TwistedConjClasses :=
+  @TauCeti.MulAction.orbitRelQuotientCongr G G _ σ.twistedConjAction G' G' _ τ.twistedConjAction
+    e (e : G ≃ G') fun x g ↦ by
+      rw [twistedConjAction_smul, twistedConjAction_smul]
+      simpa using DFunLike.congr_fun he x
 
 /-- The bijection induced by an isomorphism `e` sends the class of `g` to the class of `e g`. -/
 @[simp]
 theorem congr_mk (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G')) (g : G) :
-    congr e he (mk σ g) = mk τ (e g) :=
-  map_mk _ he g
+    congr e he (mk σ g) = mk τ (e g) := by
+  simp only [← quotientMk_eq_mk, congr, TauCeti.MulAction.orbitRelQuotientCongr_mk,
+    MulEquiv.coe_toEquiv]
 
 /-- The inverse of the bijection induced by an isomorphism `e` sends the class of `g` to the
 class of `e.symm g`. -/
 @[simp]
 theorem congr_symm_mk (e : G ≃* G') (he : (e : G →* G').comp σ = τ.comp (e : G →* G'))
-    (g : G') : (congr e he).symm (mk τ g) = mk σ (e.symm g) :=
-  map_mk _ (e.symm_comp_eq_comp_symm_iff.2 he) g
+    (g : G') : (congr e he).symm (mk τ g) = mk σ (e.symm g) := by
+  simp only [← quotientMk_eq_mk, congr, TauCeti.MulAction.orbitRelQuotientCongr_symm_mk,
+    MulEquiv.coe_toEquiv_symm]
 
 end Map
 
