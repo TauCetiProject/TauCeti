@@ -22,8 +22,10 @@ In a preadditive category with an additive shift by `ℤ`, each shift functor `�
 the shifts through the isomorphisms `X⟦a⟧⟦n⟧ ≅ X⟦n⟧⟦a⟧` of `shiftFunctorComm` multiplied by the
 sign `(-1)^(a * n)` (`TauCeti.shiftFunctorCommShift`). The sign is a homomorphism in `a`, so the
 twisted isomorphisms still satisfy the coherence conditions of `Functor.CommShift`. For this
-structure, the image of a triangle by `⟦n⟧` is isomorphic to its shift by `n` in the category of
-triangles (`TauCeti.shiftFunctorMapTriangleIso`), so `⟦n⟧` is a triangulated functor
+structure, each comparison of an additive functor commuting with shifts is itself compatible
+with shifts (`CategoryTheory.Functor.commShift_commShiftIso_hom`). The image of a triangle by
+`⟦n⟧` is isomorphic to its shift by `n` in the category of triangles
+(`TauCeti.shiftFunctorMapTriangleIso`), so `⟦n⟧` is a triangulated functor
 (`TauCeti.isTriangulated_shiftFunctor`). With `n = -1`, these are used to make the
 shifted mapping cocone `(mappingCone φ)⟦-1⟧` of a morphism of cochain complexes commute with the
 shifts compatibly with its projection to the source of `φ`.
@@ -122,6 +124,20 @@ lemma shiftFunctorCommShift_commShiftIso_hom_app (n a : ℤ) (X : C) :
     ((shiftFunctor C n).commShiftIso a).hom.app X =
       (a * n).negOnePow • (shiftFunctorComm C a n).hom.app X :=
   (rfl)
+
+attribute [local instance] shiftFunctorCommShift in
+/-- For an additive functor commuting with shifts, each comparison is compatible with
+the signed shift structures `TauCeti.shiftFunctorCommShift` on source and target. -/
+lemma _root_.CategoryTheory.Functor.commShift_commShiftIso_hom {C D : Type*}
+    [Category* C] [Category* D] [Preadditive C] [Preadditive D] [HasShift C ℤ] [HasShift D ℤ]
+    [∀ a : ℤ, (shiftFunctor C a).Additive] [∀ a : ℤ, (shiftFunctor D a).Additive]
+    (F : C ⥤ D) [F.Additive] [F.CommShift ℤ] (m : ℤ) :
+    NatTrans.CommShift (F.commShiftIso m).hom ℤ := by
+  constructor
+  intro n
+  ext X
+  simp [commShiftIso_comp_hom_app, shiftFunctorCommShift_commShiftIso_hom_app,
+    map_shiftFunctorComm_hom_app, ← Functor.map_comp]
 
 open Pretriangulated in
 /-- With the commutation with the shifts `TauCeti.shiftFunctorCommShift`, the image of a

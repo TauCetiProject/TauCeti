@@ -39,6 +39,11 @@ Their `_def` lemmas identify them with `Subring.standardRowSchwartzBruhat`,
 `Subring.standardColSchwartzBruhat` and `Subring.detSchwartzBruhat` over `𝒪_S`, whose lemmas give
 their values.
 
+## Main results
+
+* `TauCeti.CMType.HasWeightTamePart.standardRowDatum_emptySum`: the standard row datum of a matrix
+  without rows is the determinant datum.
+
 ## References
 
 Adapted from `New.stdRowDatum` and `New.stdColDatum` in
@@ -133,5 +138,14 @@ theorem determinantDatum_def :
         (semilocalIntegerCharacter S.finite_toSet ν)
         (h.isLocallyConstant_semilocalIntegerCharacter hS) :=
   (rfl)
+
+variable {n}
+
+/-- The standard row datum of `ν` at a matrix without rows is the determinant datum of `ν`. -/
+@[simp]
+theorem standardRowDatum_emptySum [IsEmpty b]
+    (z : Matrix b n (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E))))) :
+    h.standardRowDatum hS (Equiv.emptySum b n) z = h.determinantDatum hS n := by
+  rw [standardRowDatum_def, determinantDatum_def, Subring.standardRowSchwartzBruhat_emptySum]
 
 end TauCeti.CMType.HasWeightTamePart
