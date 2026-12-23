@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Basic
+import TauCeti.LinearAlgebra.Span.UnitsSMul
 
 /-!
 # Twisting conjugate self-dual representations by characters
@@ -58,20 +59,11 @@ theorem IsConjSelfDual.of_apply_eq_smul (h : IsConjSelfDual c χ t R) {R' : G �
   nondegenerate := by
     -- `R'(G)` and `R(G)` span the same submodule, as `R g = (α g)⁻¹ • R' g`.
     have hspan : Submodule.span K (Set.range R') = Submodule.span K (Set.range R) := by
-      refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
-      · rintro _ ⟨g, rfl⟩
-        rw [hR']
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
-      · rintro _ ⟨g, rfl⟩
-        have hg : R g = ((α g)⁻¹ : Kˣ) • R' g := by
-          rw [hR', Units.smul_def, smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-            one_smul]
-        rw [SetLike.mem_coe, hg, Units.smul_def]
-        exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
+      simpa only [Set.image_univ, Units.smul_def, ← hR'] using
+        Submodule.span_image_units_smul R α Set.univ
     rw [hspan]
     exact h.nondegenerate
   trace_conj g := by
-    rw [hR', hR', Matrix.trace_smul, Matrix.trace_smul, h.trace_conj, smul_eq_mul, smul_eq_mul,
-      ← mul_assoc, hαχ, mul_assoc]
+    simp only [hR', Matrix.trace_smul, h.trace_conj, smul_eq_mul, ← mul_assoc, hαχ]
 
 end TauCeti.ConjSelfDual
