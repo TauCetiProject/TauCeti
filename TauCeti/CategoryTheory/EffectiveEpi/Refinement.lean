@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EffectiveEpi.Comp
 public import TauCeti.CategoryTheory.EffectiveEpi.Descent
 
 /-!
@@ -16,6 +17,10 @@ effectivity can be checked after this refinement. This permits replacing a cover
 affine cover of its source before constructing the descended object. In particular,
 `refineHomEquiv` gives full faithfulness and
 `exists_baseChange_hom_isIso_iff_refine` preserves each possible descended model.
+
+More generally `q` can be any morphism such that the base changes of the composite `q ≫ p` are
+effective epimorphisms (`exists_baseChange_hom_isIso_iff_refine_of_comp`). For instance `q` can be
+the inclusion of an open part of the cover `S'` which still covers `S`.
 
 The construction uses the action form of `TauCeti.DescentDatum` and the universal property of
 `TauCeti.descendHom`. The comparison with canonical data uses Mathlib's
@@ -330,5 +335,235 @@ theorem exists_baseChange_hom_isIso_iff_refine (D : DescentDatum p X) (X₀ : Ov
     exact ⟨g.unrefine q, isIso_of_reflects_iso _ (Over.pullback q)⟩
 
 end Effective
+
+/-- The refined action on generalized points: `t · y` has first coordinate `q t · y₁`, where `y₁` is
+the first coordinate of `y`. -/
+theorem lift_refine_act_comp_fst (D : DescentDatum p X) (q : T ⟶ S') {Z : C} (t : Z ⟶ T)
+    (y : Z ⟶ pullback X.hom q) (h : t ≫ q ≫ p = y ≫ ((Over.pullback q).obj X).hom ≫ q ≫ p) :
+    pullback.lift t y h ≫ (D.refine q).act ≫ pullback.fst X.hom q =
+      pullback.lift (t ≫ q) (y ≫ pullback.fst X.hom q)
+        (by simpa [pullback.condition_assoc] using h) ≫ D.act := by
+  rw [refine_act_fst, ← Category.assoc]
+  congr 1
+  apply pullback.hom_ext <;> simp
+
+/-! ### Refinement by a morphism which need not be a cover
+
+Let `q : T ⟶ S'` be any morphism such that the composite `q ≫ p` is a universally effective
+epimorphism. The refinement `D.refine q` still determines whether `D` is effective, although `q`
+itself may miss a part of `S'`. Write `πS` and `πT` for the projections of `S' ×_S T`. A point `x`
+of `X` over `πS u` moves under the action to the point `q (πT u) · x` over `q (πT u)`, so an
+isomorphism of `D.refine q` with a canonical descent datum gives one for `D.refine πS`; and `πS` is
+a base change of `q ≫ p`, hence a universally effective epimorphism. -/
+
+section RefineOver
+
+variable {D : DescentDatum p X} {X₀ : Over S}
+
+local notation "πS" => pullback.fst p (q ≫ p)
+local notation "πT" => pullback.snd p (q ≫ p)
+
+/-- The morphism `X ×_{S'} (S' ×_S T) ⟶ X ×_{S'} T` sending `(x, u)` to `(q (πT u) · x, πT u)`. -/
+private noncomputable def moveFibre (D : DescentDatum p X) :
+    pullback X.hom πS ⟶ pullback X.hom q :=
+  pullback.lift
+    (pullback.lift (pullback.snd _ _ ≫ πT ≫ q) (pullback.fst _ _)
+      (by simp [pullback.condition_assoc, pullback.condition]) ≫ D.act)
+    (pullback.snd _ _ ≫ πT) (by simp)
+
+@[reassoc (attr := simp)]
+private theorem moveFibre_fst (D : DescentDatum p X) :
+    moveFibre q D ≫ pullback.fst X.hom q =
+      pullback.lift (pullback.snd _ _ ≫ πT ≫ q) (pullback.fst _ _)
+        (by simp [pullback.condition_assoc, pullback.condition]) ≫ D.act :=
+  pullback.lift_fst _ _ _
+
+@[reassoc (attr := simp)]
+private theorem moveFibre_snd (D : DescentDatum p X) :
+    moveFibre q D ≫ pullback.snd X.hom q = pullback.snd _ _ ≫ πT :=
+  pullback.lift_snd _ _ _
+
+/-- The morphism `X ×_{S'} (S' ×_S T) ⟶ X₀` given by `moveFibre` and a morphism of descent data from
+`D.refine q` to the canonical descent datum on `X₀ ×_S T`. -/
+private noncomputable def toModel (g : Hom (D.refine q) (baseChange (q ≫ p) X₀)) :
+    pullback X.hom πS ⟶ X₀.left :=
+  moveFibre q D ≫ g.hom.left ≫ pullback.fst X₀.hom (q ≫ p)
+
+private theorem toModel_hom (g : Hom (D.refine q) (baseChange (q ≫ p) X₀)) :
+    toModel q g ≫ X₀.hom = pullback.snd _ _ ≫ πS ≫ p := by
+  have h : g.hom.left ≫ pullback.snd X₀.hom (q ≫ p) = pullback.snd X.hom q := Over.w g.hom
+  simp [toModel, pullback.condition, reassoc_of% h]
+
+private theorem moveFibre_comp (D : DescentDatum p X) :
+    (pullback.fst (πS ≫ p) (((Over.pullback πS).obj X).hom ≫ πS ≫ p) ≫ πT) ≫ q ≫ p =
+      (pullback.snd _ _ ≫ moveFibre q D) ≫ ((Over.pullback q).obj X).hom ≫ q ≫ p := by
+  have h := pullback.condition (f := πS ≫ p) (g := ((Over.pullback πS).obj X).hom ≫ πS ≫ p)
+  simp only [Over.pullback_obj_hom] at h
+  simp [← pullback.condition (f := p) (g := q ≫ p), h]
+
+private theorem comp_moveFibre_fst (D : DescentDatum p X) {Z : C} (z : Z ⟶ pullback X.hom πS) :
+    z ≫ moveFibre q D ≫ pullback.fst X.hom q =
+      pullback.lift (z ≫ pullback.snd _ _ ≫ πT ≫ q) (z ≫ pullback.fst _ _)
+        (by simp [pullback.condition_assoc, pullback.condition]) ≫ D.act := by
+  rw [moveFibre_fst, ← Category.assoc z]
+  congr 1
+  apply pullback.hom_ext <;> simp
+
+/-- `moveFibre` intertwines the actions on the two refinements of `D`. -/
+private theorem act_moveFibre (D : DescentDatum p X) :
+    (D.refine πS).act ≫ moveFibre q D =
+      pullback.lift (pullback.fst _ _ ≫ πT) (pullback.snd _ _ ≫ moveFibre q D)
+        (moveFibre_comp q D) ≫ (D.refine q).act := by
+  apply pullback.hom_ext
+  · -- Both sides send `(u', (x, u))` to `q (πT u') · x`.
+    have h : (D.refine πS).act ≫ pullback.fst X.hom πS =
+        pullback.lift (pullback.fst _ _ ≫ πS) (pullback.snd _ _ ≫ pullback.fst _ _)
+          (by
+            simpa [pullback.condition_assoc] using
+              pullback.condition (f := πS ≫ p) (g := ((Over.pullback πS).obj X).hom ≫ πS ≫ p)) ≫
+          D.act := by
+      rw [refine_act_fst]
+      congr 1
+    rw [Category.assoc, Category.assoc, lift_refine_act_comp_fst, comp_moveFibre_fst]
+    simp only [Category.assoc, comp_moveFibre_fst, h, refine_act_snd_assoc]
+    rw [lift_lift_act_comp_act, lift_lift_act_comp_act]
+  · simp
+
+/-- A morphism from `D.refine q` to the canonical descent datum on `X₀ ×_S T` induces one from
+`D.refine πS` to the canonical descent datum on `X₀ ×_S (S' ×_S T)`. -/
+private noncomputable def refineToBaseChange (g : Hom (D.refine q) (baseChange (q ≫ p) X₀)) :
+    Hom (D.refine πS) (baseChange (πS ≫ p) X₀) :=
+  Hom.toBaseChange _ (Over.homMk (pullback.lift (toModel q g) (pullback.snd _ _)
+    (toModel_hom q g)) (by simp)) (by
+      have := g.lift_act_comp_fst (pullback.fst _ _ ≫ πT) (pullback.snd _ _ ≫ moveFibre q D)
+        (moveFibre_comp q D)
+      simpa only [Over.homMk_left, pullback.lift_fst, toModel, Category.assoc,
+        reassoc_of% act_moveFibre] using this)
+
+private theorem refineToBaseChange_hom_left (g : Hom (D.refine q) (baseChange (q ≫ p) X₀)) :
+    (refineToBaseChange q g).hom.left =
+      pullback.lift (toModel q g) (pullback.snd _ _) (toModel_hom q g) := by
+  rw [refineToBaseChange, Hom.toBaseChange_hom]
+  exact Over.homMk_left _ _
+
+section Inverse
+
+variable (g : Hom (D.refine q) (baseChange (q ≫ p) X₀)) [IsIso g.hom]
+
+/-- The morphism `X₀ ×_S (S' ×_S T) ⟶ X ×_{S'} T` sending `(x₀, u)` to `g⁻¹ (x₀, πT u)`. -/
+private noncomputable def modelPoint : pullback X₀.hom (πS ≫ p) ⟶ pullback X.hom q :=
+  pullback.lift (pullback.fst _ _) (pullback.snd _ _ ≫ πT)
+    (by simp [pullback.condition]) ≫ g.inv.hom.left
+
+private theorem modelPoint_snd :
+    modelPoint q g ≫ pullback.snd X.hom q = pullback.snd _ _ ≫ πT := by
+  have h : g.inv.hom.left ≫ pullback.snd X.hom q = pullback.snd X₀.hom (q ≫ p) := Over.w g.inv.hom
+  rw [modelPoint, Category.assoc, h, pullback.lift_snd]
+
+private theorem modelPoint_hom : modelPoint q g ≫ g.hom.left =
+    pullback.lift (pullback.fst _ _) (pullback.snd _ _ ≫ πT) (by simp [pullback.condition]) := by
+  rw [modelPoint, Category.assoc, Hom.inv_hom_left_comp_hom_left]
+  exact Category.comp_id _
+
+private theorem refineToBaseChange_hom_left_modelPoint :
+    (refineToBaseChange q g).hom.left ≫ modelPoint q g = moveFibre q D := by
+  have hg : g.hom.left ≫ pullback.snd X₀.hom (q ≫ p) = pullback.snd X.hom q := Over.w g.hom
+  have : (refineToBaseChange q g).hom.left ≫ pullback.lift (pullback.fst _ _)
+      (pullback.snd _ _ ≫ πT) (by simp [pullback.condition]) = moveFibre q D ≫ g.hom.left := by
+    rw [refineToBaseChange_hom_left]
+    apply pullback.hom_ext <;> simp [toModel, hg]
+  rw [modelPoint, reassoc_of% this, Hom.hom_left_comp_inv_hom_left]
+  exact Category.comp_id _
+
+/-- The inverse of `refineToBaseChange` sends `(x₀, u)` to `(πS u · x, u)`, where `x` is the first
+coordinate of `g⁻¹ (x₀, πT u)`. -/
+private noncomputable def refineInv : pullback X₀.hom (πS ≫ p) ⟶ pullback X.hom πS :=
+  pullback.lift (pullback.lift (pullback.snd _ _ ≫ πS) (modelPoint q g ≫ pullback.fst _ _)
+    (by simp [pullback.condition_assoc, pullback.condition,
+      reassoc_of% (modelPoint_snd q g)]) ≫ D.act) (pullback.snd _ _) (by simp)
+
+private theorem refineInv_fst : refineInv q g ≫ pullback.fst X.hom πS =
+    pullback.lift (pullback.snd _ _ ≫ πS) (modelPoint q g ≫ pullback.fst _ _)
+      (by simp [pullback.condition_assoc, pullback.condition,
+        reassoc_of% (modelPoint_snd q g)]) ≫ D.act :=
+  pullback.lift_fst _ _ _
+
+@[reassoc]
+private theorem refineInv_snd : refineInv q g ≫ pullback.snd X.hom πS = pullback.snd _ _ :=
+  pullback.lift_snd _ _ _
+
+@[reassoc]
+private theorem refineInv_moveFibre : refineInv q g ≫ moveFibre q D = modelPoint q g := by
+  have hm := modelPoint_snd q g
+  apply pullback.hom_ext
+  · rw [Category.assoc, comp_moveFibre_fst]
+    simp only [refineInv_fst, refineInv_snd_assoc]
+    rw [lift_lift_act_comp_act]
+    refine Eq.trans ?_ (D.lift_comp_hom_act _)
+    congr 1
+    apply pullback.hom_ext <;> simp [pullback.condition, reassoc_of% hm]
+  · rw [Category.assoc, moveFibre_snd, hm, refineInv_snd_assoc]
+
+private theorem refineToBaseChange_hom_left_refineInv :
+    (refineToBaseChange q g).hom.left ≫ refineInv q g = 𝟙 _ := by
+  have hm := modelPoint_snd q g
+  have h := refineToBaseChange_hom_left_modelPoint q g
+  have hs : (refineToBaseChange q g).hom.left ≫ pullback.snd X₀.hom (πS ≫ p) =
+      pullback.snd X.hom πS := Over.w (refineToBaseChange q g).hom
+  apply pullback.hom_ext
+  · rw [Category.assoc, refineInv_fst, ← Category.assoc]
+    have : (refineToBaseChange q g).hom.left ≫ pullback.lift (f := p) (g := X.hom ≫ p)
+        (pullback.snd _ _ ≫ πS) (modelPoint q g ≫ pullback.fst _ _)
+        (by simp [pullback.condition_assoc, pullback.condition, reassoc_of% hm]) =
+        pullback.lift (f := p) (g := X.hom ≫ p) (pullback.snd _ _ ≫ πS)
+          (pullback.lift (pullback.snd _ _ ≫ πT ≫ q) (pullback.fst _ _)
+            (by simp [pullback.condition_assoc, pullback.condition]) ≫ D.act)
+          (by simp [pullback.condition_assoc, pullback.condition]) := by
+      apply pullback.hom_ext <;> simp [reassoc_of% h, reassoc_of% hs]
+    rw [this, lift_lift_act_comp_act, Category.id_comp]
+    refine Eq.trans ?_ (D.lift_comp_hom_act _)
+    congr 1
+    apply pullback.hom_ext <;> simp [pullback.condition]
+  · rw [Category.assoc, refineInv_snd, hs, Category.id_comp]
+
+private theorem refineInv_refineToBaseChange_hom_left :
+    refineInv q g ≫ (refineToBaseChange q g).hom.left = 𝟙 _ := by
+  have h := modelPoint_hom q g
+  rw [refineToBaseChange_hom_left]
+  apply pullback.hom_ext
+  · simp [toModel, refineInv_moveFibre_assoc, reassoc_of% h]
+  · simp [refineInv_snd]
+
+private theorem isIso_refineToBaseChange_hom : IsIso (refineToBaseChange q g).hom := by
+  let e : (Over.pullback πS).obj X ≅ (Over.pullback (πS ≫ p)).obj X₀ :=
+    Over.isoMk ⟨(refineToBaseChange q g).hom.left, refineInv q g,
+      refineToBaseChange_hom_left_refineInv q g, refineInv_refineToBaseChange_hom_left q g⟩
+      (by simp [refineToBaseChange_hom_left])
+  exact e.isIso_hom
+
+end Inverse
+
+/-- **Effectivity after refinement along any morphism.** Let `q : T ⟶ S'` be a morphism such that
+the composite `q ≫ p` is a universally effective epimorphism; `q` itself need not be a cover of
+`S'`. An object `X₀` over `S` is a model of a descent datum exactly when it is a model of its
+refinement along `q`. In `exists_baseChange_hom_isIso_iff_refine` the hypothesis is on `q` instead.
+This version permits replacing a cover by its restriction to an open part of the source which still
+covers `S`. -/
+theorem exists_baseChange_hom_isIso_iff_refine_of_comp
+    [∀ {Z : C} (g : Z ⟶ S), EffectiveEpi (pullback.fst g (q ≫ p))] (D : DescentDatum p X)
+    (X₀ : Over S) :
+    (∃ f : Hom (baseChange p X₀) D, IsIso f.hom) ↔
+      ∃ f : Hom (baseChange (q ≫ p) X₀) (D.refine q), IsIso f.hom := by
+  refine ⟨fun ⟨f, hf⟩ ↦ ⟨(f.refine q).comp (baseChangeRefineHom q X₀).inv, by
+    rw [Hom.comp_hom]; infer_instance⟩, fun ⟨f, hf⟩ ↦ ?_⟩
+  -- The projection of `S' ×_S T` to `S'` is a base change of `q ≫ p`.
+  have {Z : C} (g : Z ⟶ S') : EffectiveEpi (pullback.fst g πS) := by
+    rw [← pullbackRightPullbackFstIso_hom_fst]
+    infer_instance
+  have := isIso_refineToBaseChange_hom q f.inv
+  exact (D.exists_baseChange_hom_isIso_iff_refine πS X₀).mpr
+    ⟨(refineToBaseChange q f.inv).inv, inferInstance⟩
+
+end RefineOver
 
 end TauCeti.DescentDatum

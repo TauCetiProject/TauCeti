@@ -259,6 +259,29 @@ theorem matrixProdTracePairing_apply (R : Matrix n m K)
       ((R.map (algebraMap K _) * x.1).trace, (R.map (algebraMap K _) * x.2).trace) :=
   (rfl)
 
+/-- The pairing with a multiple `c R` of `R`, for `c ∈ K`, is `c` times the pairing with `R`. -/
+theorem matrixProdTracePairing_smul (c : K) (R : Matrix n m K)
+    (x : Matrix m n (InfiniteAdeleRing K) × Matrix m n 𝔸ᶠ[K]) :
+    matrixProdTracePairing (c • R) x = algebraMap K 𝔸[K] c * matrixProdTracePairing R x := by
+  refine Prod.ext ?_ ?_ <;>
+  simp [AdeleRing.fst_mul, AdeleRing.snd_mul, AdeleRing.algebraMap_fst_def,
+    AdeleRing.algebraMap_snd_def, Matrix.map_smul' _ _ _ (map_mul _), Algebra.smul_def]
+
+/-- The pairing of `R` with `S x`, for a rational matrix `S`, is the pairing of `R S` with `x`. -/
+theorem matrixProdTracePairing_map_mul {l : Type*} [Fintype l] (R : Matrix n m K)
+    (S : Matrix m l K) (x : Matrix l n (InfiniteAdeleRing K) × Matrix l n 𝔸ᶠ[K]) :
+    matrixProdTracePairing R (S.map (algebraMap K _) * x.1, S.map (algebraMap K _) * x.2) =
+      matrixProdTracePairing (R * S) x := by
+  simp only [matrixProdTracePairing_apply, Matrix.map_mul, Matrix.mul_assoc]
+
+/-- The pairing of `R` with `x S`, for a rational matrix `S`, is the pairing of `S R` with `x`. -/
+theorem matrixProdTracePairing_mul_map {l : Type*} [Fintype l] (R : Matrix n m K)
+    (S : Matrix l n K) (x : Matrix m l (InfiniteAdeleRing K) × Matrix m l 𝔸ᶠ[K]) :
+    matrixProdTracePairing R (x.1 * S.map (algebraMap K _), x.2 * S.map (algebraMap K _)) =
+      matrixProdTracePairing (S * R) x := by
+  simp only [matrixProdTracePairing_apply, Matrix.map_mul, Matrix.mul_assoc,
+    Matrix.trace_mul_comm (S.map _)]
+
 /-- The pairing with a fixed rational matrix is continuous. -/
 @[fun_prop]
 theorem continuous_matrixProdTracePairing (R : Matrix n m K) :

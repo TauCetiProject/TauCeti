@@ -19,8 +19,10 @@ On a reduced scheme `X`, a section of a finite locally free sheaf `E` whose germ
 points of a dense subset of `X` is zero (`FiniteLocallyFreeSheaf.eq_zero_of_germ_eq_zero`), and so
 is a morphism of `𝒪_X`-modules into `E` whose stalk maps vanish at the points of a dense subset
 (`FiniteLocallyFreeSheaf.hom_eq_zero_of_stalkₗ_eq_zero`); in particular a morphism into `E`
-vanishing over a dense open subscheme is zero. Consequently a morphism into `E` factors uniquely
-through any epimorphism that is injective on the stalks at a dense subset
+vanishing over a dense open subscheme is zero. A morphism into `E` that is injective on the
+stalks at the points of a dense subset kills exactly the sections whose germs vanish there
+(`FiniteLocallyFreeSheaf.app_eq_zero_iff_forall_germ_eq_zero`). Consequently a morphism into `E`
+factors uniquely through any epimorphism that is injective on the stalks at a dense subset
 (`FiniteLocallyFreeSheaf.existsUnique_comp_eq`), and two such epimorphisms onto finite locally
 free sheaves differ by a unique isomorphism (`FiniteLocallyFreeSheaf.existsUnique_iso_comp_eq`).
 
@@ -74,6 +76,16 @@ theorem hom_eq_zero_of_stalkₗ_eq_zero (hD : Dense D) {M : X.Modules} (φ : M �
   rw [← Scheme.Modules.Hom.stalkₗ_germ, h x hxD, LinearMap.zero_apply]
 
 variable {E}
+
+/-- **The kernel of a generically injective morphism.** On a reduced scheme, let `q : M ⟶ E` be a
+morphism into a finite locally free sheaf that is injective on the stalks at the points of a dense
+set `D`. Then `q` kills exactly the sections of `M` with zero germs at the points of `D`. -/
+theorem app_eq_zero_iff_forall_germ_eq_zero (hD : Dense D) {M : X.Modules} (q : M ⟶ E.obj)
+    (hq : ∀ x ∈ D, Function.Injective (q.stalkₗ x)) (U : X.Opens) (s : Γ(M, U)) :
+    q.app U s = 0 ↔ ∀ x (hx : x ∈ U), x ∈ D → M.presheaf.germ U x hx s = 0 := by
+  refine ⟨fun h x hx hxD ↦ hq x hxD ?_, fun h ↦ E.eq_zero_of_germ_eq_zero hD _ fun x hx hxD ↦ ?_⟩
+  · rw [Scheme.Modules.Hom.stalkₗ_germ, h, map_zero, map_zero]
+  · rw [← Scheme.Modules.Hom.stalkₗ_germ, h x hx hxD, map_zero]
 
 /-- **Comparison of quotients.** On a reduced scheme, let `q₁ : M ⟶ N` be an epimorphism of
 `𝒪_X`-modules that is injective on the stalks at the points of a dense subset, and
