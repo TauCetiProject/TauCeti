@@ -399,6 +399,13 @@ theorem restrict_domainOpens :
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
 
+omit [NeZero d] in
+/-- A function is integrable on the mesh region iff it is integrable on every closed cell. -/
+theorem integrableOn_domain_iff {F : Type*} [NormedAddCommGroup F]
+    {f : EuclideanSpace ℝ (Fin d) → F} {μ : Measure (EuclideanSpace ℝ (Fin d))} :
+    IntegrableOn f M.domain μ ↔ ∀ i, IntegrableOn f (M.cell i).closedInterior μ := by
+  rw [domain_eq_iUnion, integrableOn_finite_iUnion]
+
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
 summing its integrals on the closed cells, with shared faces counted only up to null sets. -/
 theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
