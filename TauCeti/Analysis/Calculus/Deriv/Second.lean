@@ -442,7 +442,7 @@ theorem mul_deriv_id_mul_deriv_fun_sq {𝕜 : Type*} [NontriviallyNormedField �
 /-- **The Euler operator under composition**, first order: if `F ∘ X = A` near `x`, with `X`
 analytic at `x` and `F` analytic at `X x`, then `x A′(x) = F′(X x) · x X′(x)`. -/
 theorem mul_deriv_of_comp_eventuallyEq {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] {F X A : 𝕜 → 𝕜} {x : 𝕜} (hX : AnalyticAt 𝕜 X x)
+    {F X A : 𝕜 → 𝕜} {x : 𝕜} (hX : AnalyticAt 𝕜 X x)
     (hF : AnalyticAt 𝕜 F (X x)) (hcomp : F ∘ X =ᶠ[𝓝 x] A) :
     x * deriv A x = deriv F (X x) * (x * deriv X x) := by
   rw [← hcomp.deriv_eq,
