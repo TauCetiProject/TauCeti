@@ -128,7 +128,7 @@ private theorem abs_rowHeight_mul_sub_le {v : ι → ℂ} (hv : v ≠ 0) (w : In
           Real.log_mul (norm_replicateRow_mul_proj_pos hv w x).ne' hz0.ne'
       _ ≤ rowHeight v w x + size z := by
           gcongr
-          exact (Real.log_le_self hz0.le).trans (norm_proj_le_size w z)
+          exact (Real.log_le_self hz0.le).trans (norm_proj_le_size z w)
   have h₁ := h_le y z
   have h₂ := h_le (y * z) z⁻¹
   rw [mul_inv_cancel_right, size_inv] at h₂
