@@ -59,6 +59,8 @@ applied to endomorphism rings.
 
 ## Main results
 
+* `IsIdempotentElem.ker_sub`: two idempotents agree precisely on the sum of their common
+  range and their common kernel.
 * `IsIdempotentElem.disjoint_range_of_mul_eq_zero`: if `P` is idempotent and `P * Q = 0`, the
   ranges of `P` and `Q` meet only in `0`.
 * `IsIdempotentElem.range_add_of_mul_eq_zero`: if `P` and `Q` are idempotent with `Q * P = 0` and
@@ -90,6 +92,23 @@ applied to endomorphism rings.
 public section
 
 namespace IsIdempotentElem
+
+open LinearMap in
+/-- The kernel of the difference of two idempotents is the sum of the intersections of
+their ranges and their kernels. The idempotents need not commute. -/
+theorem ker_sub {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    {P Q : Module.End R M} (hP : IsIdempotentElem P) (hQ : IsIdempotentElem Q) :
+    ker (P - Q) = (range P ⊓ range Q) ⊔ (ker P ⊓ ker Q) := by
+  ext x
+  rw [mem_ker, LinearMap.sub_apply, sub_eq_zero, Submodule.mem_sup]
+  constructor
+  · intro h
+    refine ⟨P x, ⟨mem_range_self P x, ⟨x, h.symm⟩⟩, x - P x, ?_, add_sub_cancel _ _⟩
+    rw [hP.ker_eq_range, hQ.ker_eq_range]
+    exact ⟨⟨x, rfl⟩, ⟨x, congrArg (x - ·) h.symm⟩⟩
+  · rintro ⟨a, ⟨haP, haQ⟩, b, ⟨hbP, hbQ⟩, rfl⟩
+    rw [map_add, map_add, hP.mem_range_iff.mp haP, hQ.mem_range_iff.mp haQ,
+      mem_ker.mp hbP, mem_ker.mp hbQ]
 
 variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {P Q : Module.End R M}
 

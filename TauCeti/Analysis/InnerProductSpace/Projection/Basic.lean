@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # Products and norms of orthogonal projections
@@ -222,16 +223,9 @@ theorem ker_starProjection_add_starProjection :
 kernel vector. The two projections suffice even if the ambient space is incomplete. -/
 theorem ker_starProjection_sub_starProjection :
     (U.starProjection - V.starProjection).ker = U ⊓ V ⊔ Uᗮ ⊓ Vᗮ := by
-  ext x
-  rw [LinearMap.mem_ker, coe_coe, sub_apply, sub_eq_zero, mem_sup]
-  constructor
-  · intro h
-    refine ⟨U.starProjection x, ⟨U.starProjection_apply_mem x, h ▸ V.starProjection_apply_mem x⟩,
-      x - U.starProjection x, ⟨U.sub_starProjection_mem_orthogonal x, ?_⟩, add_sub_cancel _ _⟩
-    exact h ▸ V.sub_starProjection_mem_orthogonal x
-  · rintro ⟨a, ⟨haU, haV⟩, b, ⟨hbU, hbV⟩, rfl⟩
-    rw [map_add, map_add, starProjection_eq_self_iff.2 haU, starProjection_eq_self_iff.2 haV,
-      U.starProjection_apply_eq_zero_iff.2 hbU, V.starProjection_apply_eq_zero_iff.2 hbV]
+  simpa only [toLinearMap_sub, range_starProjection, ker_starProjection] using
+    U.isIdempotentElem_starProjection.toLinearMap.ker_sub
+      V.isIdempotentElem_starProjection.toLinearMap
 
 /-- An orthogonal projection is idempotent, evaluated at a vector: `P_U (P_U x) = P_U x`. -/
 @[simp]
