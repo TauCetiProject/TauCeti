@@ -41,6 +41,8 @@ multiplicities (`TauCeti.exists_iteratedDerivWithin_eq_zero`) to
 ## Main results
 
 * `TauCeti.exists_sub_eval_eq_hermite`: the error formula of Hermite interpolation.
+* `TauCeti.exists_hermite_interpolation_forall_exists_sub_eval_eq`: at possibly repeated nodes
+  there is an interpolating polynomial of degree less than `N`, and it has this error.
 * `TauCeti.exists_sub_eval_hermiteCubic_eq`, `TauCeti.abs_sub_eval_hermiteCubic_le`: the error of
   cubic Hermite interpolation and its uniform bound.
 
@@ -167,6 +169,48 @@ theorem exists_sub_eval_eq_hermite {ι : Type*} {s : Finset ι} {v : ι → ℝ}
     zero_add] at hξq
   have hN! : (N.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr N.factorial_ne_zero
   exact ⟨ξ, hξ, by rw [hξq, mul_div_cancel_right₀ _ hN!, div_mul_cancel₀ _ h0]⟩
+
+/-- **Existence of the Hermite interpolant, with its error.** Let `N = ∑ i ∈ s, m i`, let the nodes
+`v i`, `i ∈ s`, be points of `[a, b]`, possibly repeated, and let `f` be `N` times continuously
+differentiable on `[a, b]`. Then there is a polynomial `p` of degree less than `N` whose
+derivatives of order `k < m i` agree with those of `f` (within `[a, b]`) at `v i`, and such that for
+every `x ∈ [a, b]` there is `ξ ∈ [a, b]` with
+`f x - p x = f⁽ᴺ⁾(ξ) / N! * ∏ i ∈ s, (x - v i) ^ m i`. -/
+theorem exists_hermite_interpolation_forall_exists_sub_eval_eq {ι : Type*} (s : Finset ι)
+    {v : ι → ℝ} (m : ι → ℕ) {a b : ℝ} (hvab : ∀ i ∈ s, v i ∈ Set.Icc a b) {f : ℝ → ℝ}
+    (hf : ContDiffOn ℝ (∑ i ∈ s, m i : ℕ) f (Set.Icc a b)) :
+    ∃ p : ℝ[X], p.degree < ((∑ i ∈ s, m i : ℕ) : WithBot ℕ) ∧
+      (∀ i ∈ s, ∀ k < m i,
+        iteratedDerivWithin k f (Set.Icc a b) (v i) = (derivative^[k] p).eval (v i)) ∧
+      ∀ x ∈ Set.Icc a b, ∃ ξ ∈ Set.Icc a b, f x - p.eval x =
+        iteratedDerivWithin (∑ i ∈ s, m i) f (Set.Icc a b) ξ / ((∑ i ∈ s, m i).factorial : ℝ) *
+          ∏ i ∈ s, (x - v i) ^ m i := by
+  classical
+  -- interpolate at the distinct nodes `y ∈ s.image v`, adding the multiplicities of equal nodes
+  set M : ℝ → ℕ := fun y ↦ ∑ i ∈ s with v i = y, m i
+  have hv : ∀ i ∈ s, v i ∈ s.image v := fun i hi ↦ mem_image_of_mem v hi
+  have hsum : ∑ y : s.image v, M y = ∑ i ∈ s, m i := by
+    rw [sum_coe_sort (s.image v) M, sum_fiberwise_of_maps_to hv]
+  have hprod (x : ℝ) : ∏ y : s.image v, (x - y) ^ M y = ∏ i ∈ s, (x - v i) ^ m i := by
+    rw [prod_coe_sort (s.image v) fun y ↦ (x - y) ^ M y, ← prod_fiberwise_of_maps_to hv]
+    refine prod_congr rfl fun y _ ↦ ?_
+    rw [← prod_pow_eq_pow_sum]
+    exact prod_congr rfl fun i hi ↦ by rw [(mem_filter.1 hi).2]
+  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : s.image v → ℝ))
+    Subtype.val_injective (fun y ↦ M y) fun _ k _ ↦
+      (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit).2
+    fun y k ↦ iteratedDerivWithin k f (Set.Icc a b) y
+  have hpdeg := mem_degreeLT.1 p.property
+  have hfit (y : s.image v) (k : ℕ) (hk : k < M y) :
+      iteratedDerivWithin k f (Set.Icc a b) y = (derivative^[k] (p : ℝ[X])).eval (y : ℝ) :=
+    (congr_fun (congr_fun hp y) ⟨k, hk⟩).symm.trans (ordinaryHermiteJet_apply _ _ p y ⟨k, hk⟩)
+  refine ⟨p, hpdeg.trans_eq (by rw [hsum]), fun i hi k hk ↦ hfit ⟨v i, hv i hi⟩ k <| hk.trans_le <|
+    single_le_sum (f := m) (fun _ _ ↦ Nat.zero_le _) (mem_filter.2 ⟨hi, rfl⟩), fun x hx ↦ ?_⟩
+  have h := exists_sub_eval_eq_hermite (s := univ) (v := ((↑) : s.image v → ℝ))
+    Subtype.val_injective.injOn (fun y ↦ M y) (a := a) (b := b)
+    (fun y _ ↦ by obtain ⟨i, hi, hiy⟩ := mem_image.1 y.property; exact hiy ▸ hvab i hi) (f := f)
+    (by rwa [hsum]) hpdeg (fun y _ ↦ hfit y) hx
+  simpa only [hsum, hprod] using h
 
 /-- **The error of cubic Hermite interpolation.** If `f` is four times continuously
 differentiable on `[a, b]` and `p` is the cubic Hermite interpolant of the values and derivatives
