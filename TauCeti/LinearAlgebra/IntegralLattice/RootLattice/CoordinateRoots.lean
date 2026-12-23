@@ -208,8 +208,8 @@ theorem finite_rootsD : (rootsD n).Finite := by
   exact Set.finite_range _
 
 /-- Every coordinate of a vector of `Dₙ` is `-1`, `0` or `1`. -/
-theorem apply_mem_neg_one_zero_one_of_mem_rootsD (hv : v ∈ rootsD n) (k : Fin n) :
-    v k ∈ ({-1, 0, 1} : Set ℚ) := by
+theorem apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD (hv : v ∈ rootsD n) (k : Fin n) :
+    v k = -1 ∨ v k = 0 ∨ v k = 1 := by
   obtain ⟨i, j, hij, s, t, hs, ht, rfl⟩ := hv
   rcases hs with rfl | rfl <;> rcases ht with rfl | rfl <;>
     rcases eq_or_ne k i with rfl | hki <;> rcases eq_or_ne k j with rfl | hkj <;> simp_all
@@ -242,7 +242,8 @@ theorem apply_eq_of_mem_rootsD_of_apply_eq_neg (hv : v ∈ rootsD n) (hw : w ∈
     (h0 : 0 ≤ v ⬝ᵥ w) {l : Fin n} (hl : v l = -w l) (hl0 : v l ≠ 0) {k : Fin n} (hk : k ≠ l) :
     v k = w k := by
   have hvl : v l * v l = 1 := by
-    rcases apply_mem_neg_one_zero_one_of_mem_rootsD hv l with h | h | h <;> simp_all
+    rcases apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD hv l with h | h | h
+    exacts [by norm_num [h], absurd h hl0, by norm_num [h]]
   have hsum : (v - w) ⬝ᵥ (v - w) = 4 - 2 * (v ⬝ᵥ w) := by
     rw [sub_dotProduct, dotProduct_sub, dotProduct_sub, dotProduct_self_of_mem_rootsD hv,
       dotProduct_self_of_mem_rootsD hw, dotProduct_comm w v]

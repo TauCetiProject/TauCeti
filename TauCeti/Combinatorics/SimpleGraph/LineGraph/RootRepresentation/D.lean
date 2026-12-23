@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Generalized
 public import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.CoordinateRoots
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Root representations in `Dₙ` are generalized line graphs
@@ -65,6 +66,21 @@ open Matrix TauCeti
 namespace SimpleGraph
 
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
+
+/-- The casts to a ring of the columns of an integer matrix `C` with `CᵀC = A + 2I` have
+dot products given by the entries of `A + 2I`. -/
+theorem dotProduct_intCast_of_transpose_mul_eq {ι κ : Type*}
+    [Fintype ι] [Fintype κ] {α : Type*} [NonAssocRing α]
+    (C : Matrix ι V ℤ) (ρ : ι ≃ κ) (hC : Cᵀ * C = G.adjMatrix ℤ + 2) (x y : V) :
+    (fun k ↦ (C (ρ.symm k) x : α)) ⬝ᵥ (fun k ↦ (C (ρ.symm k) y : α)) =
+      if x = y then 2 else if G.Adj x y then 1 else 0 := by
+  rw [intCast_dotProduct]
+  have h : (fun k ↦ C (ρ.symm k) x) ⬝ᵥ (fun k ↦ C (ρ.symm k) y) = (Cᵀ * C) x y := by
+    rw [Matrix.mul_apply]
+    simp only [dotProduct, transpose_apply]
+    exact Equiv.sum_comp ρ.symm fun i ↦ C i x * C i y
+  rw [h, hC, adjMatrix_add_two_apply]
+  split_ifs <;> simp
 
 namespace RootRepresentation
 
@@ -132,9 +148,8 @@ private theorem coe_petal_ne_coe_coord (l : Petal r) (w : Coord r) : (l : Fin n)
 /-- At a coordinate that is not mixed, every nonzero entry is `1`. -/
 private theorem apply_eq_one_of_not_isMixed {k : Fin n} (hk : ¬IsMixed r k) {x : V}
     (hx : r x k ≠ 0) : r x k = 1 := by
-  have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) k
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
-  rcases hcoord with h | h | h
+  rcases apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD (r.coe_mem x) k with
+    h | h | h
   exacts [(hk ⟨x, h⟩).elim, (hx h).elim, h]
 
 /-- Two vectors with opposite nonzero entries at `l` agree away from `l`. -/
@@ -153,9 +168,8 @@ private theorem apply_eq_apply_of_isMixed {l : Fin n} (hl : IsMixed r l) {x y : 
   obtain ⟨zp, hzp⟩ := hN zm l hzm
   -- Compare each vector with the one of opposite sign at `l`.
   have key {u : V} (hu : r u l ≠ 0) : r u k = r zp k := by
-    have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem u) l
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
-    rcases hcoord with h | h | h
+    rcases apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD (r.coe_mem u) l with
+      h | h | h
     · exact apply_eq_apply_of_apply_eq_neg (y := zp) (by rw [h, hzp]) (by rw [h]; norm_num) hk
     · exact (hu h).elim
     · exact (apply_eq_apply_of_apply_eq_neg (y := zm) (by rw [h, hzm]; norm_num)
@@ -173,9 +187,8 @@ private theorem not_isMixed_of_isMixed {l : Fin n} (hl : IsMixed r l) {x : V} (h
   obtain ⟨w, hw⟩ : ∃ w, r w p = -r x p := by
     obtain ⟨wm, hwm⟩ := hpm
     obtain ⟨wp, hwp⟩ := hN wm p hwm
-    have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) p
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
-    rcases hcoord with h | h | h
+    rcases apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD (r.coe_mem x) p with
+      h | h | h
     · exact ⟨wp, by rw [hwp, h]; norm_num⟩
     · exact (hp h).elim
     · exact ⟨wm, by rw [hwm, h]⟩
@@ -218,17 +231,20 @@ private theorem apply_partner_eq_one (l : Petal r) {x : V} (hx : r x l ≠ 0) :
 private noncomputable def petalCount (w : Coord r) : ℕ :=
   Nat.card {l : Petal r // partner hN l = w}
 
+/-- The petals attached at `w`, numbered by `Fin (petalCount hN w)`. -/
+private noncomputable def petalFinEquiv (w : Coord r) :
+    Fin (petalCount hN w) ≃ {l : Petal r // partner hN l = w} :=
+  (Finite.equivFin _).symm
+
 /-- The petals, indexed as in the generalized line graph. -/
 private noncomputable def petalEquiv : (Σ w : Coord r, Fin (petalCount hN w)) ≃ Petal r :=
-  (Equiv.sigmaCongrRight fun _ ↦ (Finite.equivFin _).symm).trans
-    (Equiv.sigmaFiberEquiv (partner hN))
+  (Equiv.sigmaCongrRight (petalFinEquiv hN)).trans (Equiv.sigmaFiberEquiv (partner hN))
 
 /-- The petal `⟨w, i⟩` is attached at `w`. -/
 private theorem partner_petalEquiv (q : Σ w : Coord r, Fin (petalCount hN w)) :
-    partner hN (petalEquiv hN q) = q.1 :=
-  -- `petalEquiv hN q` is the underlying petal of an element of the fibre of `partner hN` over
-  -- `q.1`.
-  ((Finite.equivFin _).symm q.2).property
+    partner hN (petalEquiv hN q) = q.1 := by
+  rw [petalEquiv, Equiv.trans_apply, Equiv.sigmaCongrRight_apply, Equiv.sigmaFiberEquiv_apply]
+  exact (petalFinEquiv hN q.1 q.2).property
 
 /-- The rows of the signed incidence matrix of the petal multigraph, identified with the
 coordinates. -/
@@ -348,9 +364,8 @@ private theorem exists_glgRep_eq_apply (x : V) : ∃ u, glgRep hN u = r x := by
     obtain ⟨⟨w, i⟩, hq⟩ := (petalEquiv hN).surjective ⟨l, hl⟩
     refine ⟨_, (apply_eq_glgRep_inr hN (x := x) w i (decide (r x l = 1)) ?_).symm⟩
     simp only [hq, Subtype.coe_mk]
-    have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) l
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
-    rcases hcoord with h | h | h
+    rcases apply_eq_neg_one_or_eq_zero_or_eq_one_of_mem_rootsD (r.coe_mem x) l with
+      h | h | h
     · norm_num [h]
     · exact (hxl h).elim
     · simp [h]
