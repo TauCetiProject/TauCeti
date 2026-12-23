@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal
-import TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion
 
 /-!
 # The conormal sheaf of a section
@@ -32,11 +31,9 @@ The closed subscheme cut out by `e` maps isomorphically to `Spec R`, so it is sm
 with vanishing differentials. Its conormal sequence
 `C_e ⟶ e^* Ω_{X/R} ⟶ Ω_{Spec R/R} ⟶ 0`
 (`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_conormalSequence`) is therefore short exact
-with last term zero, so its first map is an isomorphism. The vanishing of the differentials holds
-for every closed subscheme of `Spec R`
-(`AlgebraicGeometry.Scheme.isZero_relativeDifferentials_of_isClosedImmersion`, in
-`TauCeti.AlgebraicGeometry.Modules.Differentials.ClosedImmersion`): its ring of global functions
-is a quotient of `R`.
+with last term zero, so its first map is an isomorphism. The vanishing of the differentials is
+`TauCeti.AlgebraicGeometry.isZero_relativeDifferentials_of_formallyUnramified`, since an
+isomorphism is formally unramified.
 
 ## Main declarations
 
@@ -72,7 +69,7 @@ ideal sheaf `I` on `X` maps isomorphically to `Spec R`, as for the ideal sheaf o
 instance isIso_conormalMap (I : X.IdealSheafData) [IsIso (I.subscheme ↘ Spec (.of R))] :
     IsIso (I.conormalMap R) :=
   (I.shortExact_conormalSequence R).isIso_f_iff.mpr
-    (isZero_relativeDifferentials_of_isClosedImmersion R (X := I.subscheme))
+    (TauCeti.AlgebraicGeometry.isZero_relativeDifferentials_of_formallyUnramified R I.subscheme)
 
 end IdealSheafData
 
