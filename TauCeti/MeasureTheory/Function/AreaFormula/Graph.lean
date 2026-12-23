@@ -106,7 +106,7 @@ is `H^{dim E}`-null because the parametrization is locally Lipschitz. A Lipschit
 `U = univ`.
 
 The surface measure of the graph of a continuous function has the whole graph as its support
-(`Continuous.support_restrict_range_normalGraphEmbedding`).
+(`Continuous.support_restrict_euclideanHausdorffMeasure_range_normalGraphEmbedding`).
 
 ## References
 
@@ -212,8 +212,8 @@ theorem volume_le_euclideanHausdorffMeasure_normalGraphEmbedding_image (φ : E �
   simpa using h
 
 /-- The surface measure of the graph of a continuous function has this graph as its support. -/
-theorem _root_.Continuous.support_restrict_range_normalGraphEmbedding {φ : E → ℝ}
-    (hφ : Continuous φ) :
+theorem _root_.Continuous.support_restrict_euclideanHausdorffMeasure_range_normalGraphEmbedding
+    {φ : E → ℝ} (hφ : Continuous φ) :
     ((μHE[finrank ℝ E]).restrict (range (TauCeti.normalGraphEmbedding φ))).support =
       range (TauCeti.normalGraphEmbedding φ) := by
   have hcl := hφ.isClosed_range_normalGraphEmbedding

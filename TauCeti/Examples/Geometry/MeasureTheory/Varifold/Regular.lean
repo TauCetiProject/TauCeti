@@ -247,7 +247,8 @@ theorem weight_powGraphVarifold :
 /-- In `W`, the support of the weight of the varifold of the graph is the graph. -/
 theorem support_weight_powGraphVarifold_inter :
     (weight (powGraphVarifold W)).support ∩ W = powGraph ∩ W := by
-  have h := contDiff_abs_rpow.continuous.support_restrict_range_normalGraphEmbedding
+  have h :=
+    contDiff_abs_rpow.continuous.support_restrict_euclideanHausdorffMeasure_range_normalGraphEmbedding
   rw [range_normalGraphEmbedding_abs_rpow, Module.finrank_self] at h
   rw [weight_powGraphVarifold, Measure.support_restrict_inter_of_isOpen _ W.isOpen, h]
 
