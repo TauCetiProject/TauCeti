@@ -26,7 +26,8 @@ closed immersions of Fulton, *Intersection Theory*, Proposition 1.7, and
 
 No flatness or base field is needed. The comparison of multiplicities needs no finiteness either;
 the comparison of cycles assumes `X` and `X'` locally Noetherian, so that the pullback of cycles is
-defined.
+defined. At a generic point of a reduced fibre the multiplicity is one, so the
+pullback of `[y]` is `[v]` for `v` the generic point of an integral fibre over `y`.
 
 ## Main results
 
@@ -34,6 +35,10 @@ defined.
   change along a preimmersion.
 * `AlgebraicGeometry.AlgebraicCycle.map_height_pullback_of_isClosedImmersion`: pullback commutes
   with pushforward along closed immersions.
+* `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity_eq_one_of_isReduced_fiber`: the
+  multiplicity at a generic point of a reduced fibre is one, by base change to the fibre.
+* `AlgebraicGeometry.AlgebraicCycle.pullback_single_of_isFiberGenericPoint`: hence the pullback of
+  the cycle `[y]` is `[v]`, for `v` the generic point of an integral fibre over `y`.
 -/
 
 public section
@@ -99,6 +104,48 @@ theorem map_height_pullback_of_isClosedImmersion {R : Type*} [Semiring R]
     rintro ⟨y', hy'⟩
     obtain ⟨x', rfl, -⟩ := Scheme.exists_preimage_of_isPullback H x y' hy'.symm
     exact hx ⟨x', rfl⟩
+
+/-- The multiplicity of the pullback of cycles at a generic point of a reduced fibre is one. -/
+theorem pullbackMultiplicity_eq_one_of_isReduced_fiber
+    {E X : Scheme.{u}} (p : E ⟶ X) {v : E} [IsReduced (p.fiber (p v))]
+    (hv : p.IsFiberGenericPoint v) : pullbackMultiplicity p v = 1 := by
+  let q := p.fiberToSpecResidueField (p v)
+  have H : IsPullback (p.fiberι (p v)) q p (X.fromSpecResidueField (p v)) := .of_hasPullback _ _
+  have hm := pullbackMultiplicity_of_isPullback H (p.asFiber v)
+  rw [p.fiberι_asFiber] at hm
+  have hq : q.IsFiberGenericPoint (p.asFiber v) :=
+    (Scheme.Hom.isFiberGenericPoint_iff_of_isPullback H _).mpr (by rwa [p.fiberι_asFiber])
+  rw [← hm, pullbackMultiplicity_of_isFiberGenericPoint _ hq]
+  -- The local ring of the reduced fibre at its generic point `v` is a field.
+  have hF : IsField ((p.fiber (p v)).presheaf.stalk (p.asFiber v)) :=
+    isField_stalk_of_closure_mem_irreducibleComponents _ _
+      ((p.isFiberGenericPoint_iff_asFiber_mem_genericPoints v).mp hv)
+  let _ := hF.toField
+  have hI : (maximalIdeal ((Spec (X.residueField (p v))).presheaf.stalk
+      (q (p.asFiber v)))).map (q.stalkMap (p.asFiber v)).hom = ⊥ :=
+    (Ideal.eq_bot_or_top _).resolve_right (map_maximalIdeal_lt_top _).ne
+  rw [hI, (Submodule.quotEquivOfEqBot _ rfl).length_eq, Module.length_eq_one, ENat.toNat_one]
+
+/-- For `v` the generic point of an integral fibre of `p`, the pullback of `c [p v]` is `c [v]`. -/
+theorem pullback_single_of_isFiberGenericPoint {R : Type*} [Semiring R] {E X : Scheme.{u}}
+    [IsLocallyNoetherian E] [DecidableEq E] [DecidableEq X] (p : E ⟶ X) {v : E}
+    [IsIntegral (p.fiber (p v))] (hv : p.IsFiberGenericPoint v) (c : R) :
+    pullback p (Function.locallyFinsuppWithin.single (p v) c) =
+      Function.locallyFinsuppWithin.single v c := by
+  ext w
+  rw [pullback_apply, Function.locallyFinsuppWithin.single_apply,
+    Function.locallyFinsuppWithin.single_apply]
+  by_cases hwv : w = v
+  · subst hwv
+    simp [pullbackMultiplicity_eq_one_of_isReduced_fiber p hv]
+  rw [ite_eq_right hwv]
+  by_cases hpw : p w = p v
+  swap
+  · rw [ite_eq_right hpw, zero_mul]
+  rw [pullbackMultiplicity_of_not_isFiberGenericPoint, Nat.cast_zero, mul_zero]
+  -- The irreducible fibre over `p v` has only one generic point.
+  exact fun hw ↦ hwv <|
+    (hw.eq_fiberι_genericPoint hpw).trans (hv.eq_fiberι_genericPoint rfl).symm
 
 end AlgebraicCycle
 
