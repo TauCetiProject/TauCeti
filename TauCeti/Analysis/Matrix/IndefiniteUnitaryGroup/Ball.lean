@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
+import TauCeti.Algebra.Group.Pi.Sum
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # The action of `U(1, n)` on the unit ball
@@ -200,19 +202,11 @@ theorem ballMap_zero_apply (g : GL (Fin 1 ⊕ q) 𝕜) (i : q) :
   rw [ballMap_apply, ballMapDenom_zero]
   simp [mulVec, dotProduct, Fintype.sum_sum_type]
 
-omit [Fintype q] [DecidableEq q] in
-/-- The homogeneous lift `w ↦ (1, w)` is continuous. -/
-private theorem continuous_sumElim_one_ofLp :
-    Continuous fun w : EuclideanSpace 𝕜 q => (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) :=
-  continuous_pi fun j => by
-    rcases j with j | j
-    exacts [continuous_const, PiLp.continuous_apply 2 _ j]
-
 /-- The lifted map `w ↦ g (1, w)` is continuous. -/
 private theorem continuous_mulVec_sumElim_one (g : GL (Fin 1 ⊕ q) 𝕜) :
     Continuous fun w : EuclideanSpace 𝕜 q =>
       (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp :=
-  continuous_const.matrix_mulVec continuous_sumElim_one_ofLp
+  continuous_const.matrix_mulVec (PiLp.continuous_sumElim_ofLp 1)
 
 /-- The denominator `w ↦ a + bᵀ w` is continuous. -/
 theorem continuous_ballMapDenom (g : GL (Fin 1 ⊕ q) 𝕜) : Continuous (ballMapDenom g) :=
@@ -241,26 +235,40 @@ theorem norm_ballMapDenom_sq_sub_sum (hg : g ∈ indefiniteUnitaryGroup (Fin 1) 
     star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_inj] at h
   simpa [EuclideanSpace.norm_sq_eq, ← ballMapDenom_def] using h
 
+/-- The indefinite form of signature `(1, q)` on the lifts `(1, w)` and `(1, w')` of two points of
+`EuclideanSpace 𝕜 q` is `1 - ⟪w, w'⟫`. -/
+theorem
+    _root_.LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one
+    (w w' : EuclideanSpace 𝕜 q) :
+    star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+        indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w'.ofLp =
+      1 - inner 𝕜 w w' := by
+  simp [dotProduct, Fintype.sum_sum_type, EuclideanSpace.inner_eq_star_dotProduct,
+    indefiniteDiagonal, mulVec_diagonal, sub_eq_add_neg, mul_comm]
+
+/-- The indefinite form of signature `(1, q)` takes the value `1 - ‖w‖²` on the lift `(1, w)` of a
+point of `EuclideanSpace 𝕜 q`. -/
+theorem _root_.LieAlgebra.Orthogonal.re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self
+    (w : EuclideanSpace 𝕜 q) :
+    RCLike.re (star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
+      indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w.ofLp) = 1 - ‖w‖ ^ 2 := by
+  rw [star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, map_sub, RCLike.one_re,
+    inner_self_eq_norm_sq]
+
 /-- **The denominator does not vanish on the closed ball**: for `g ∈ U(1, q)` and `‖w‖ ≤ 1`,
 `a + bᵀ w ≠ 0`. -/
 theorem ballMapDenom_ne_zero (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜) (hw : ‖w‖ ≤ 1) :
     ballMapDenom g w ≠ 0 := by
   intro h0
-  set z := (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp with hz
-  have h := norm_ballMapDenom_sq_sub_sum hg w
-  rw [h0, norm_zero, ← hz] at h
-  have hsum : ∑ i, ‖z (Sum.inr i)‖ ^ 2 = 0 := by
-    have h2 := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) => sq_nonneg ‖z (Sum.inr i)‖
-    nlinarith [norm_nonneg w]
-  have hz0 : z = 0 := by
-    funext i
-    rcases i with i | i
-    · rw [Fin.fin_one_eq_zero i]
-      exact h0
-    · simpa using (Finset.sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg _).mp hsum i
-        (Finset.mem_univ i)
-  have h1 := mulVec_injective_of_isUnit g.isUnit (hz0.trans (mulVec_zero _).symm)
-  simpa using congrFun h1 (Sum.inl 0)
+  -- Otherwise `g (1, w)` is a nonnegative vector in the hyperplane `z₀ = 0`, so it is zero.
+  have hz : (g : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) *ᵥ Sum.elim 1 w.ofLp = 0 := by
+    refine eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero ?_ fun i ↦ by
+      rwa [Fin.fin_one_eq_zero i, ← ballMapDenom_def]
+    rw [mem_unitaryGroupOf_iff_forall_dotProduct.1 hg,
+      re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self, sub_nonneg]
+    exact pow_le_one₀ (norm_nonneg w) hw
+  exact Sum.elim_one_ne_zero _
+    (mulVec_injective_of_isUnit g.isUnit (hz.trans (mulVec_zero _).symm))
 
 /-- **The transformation rule of `1 - ‖w‖²`**: for `g ∈ U(1, q)`,
 `1 - ‖ballMap g w‖² = (1 - ‖w‖²) / ‖ballMapDenom g w‖²` wherever the denominator does not
@@ -272,17 +280,6 @@ theorem one_sub_norm_ballMap_sq (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q �
   rw [← norm_ballMapDenom_sq_sub_sum hg w, EuclideanSpace.norm_sq_eq, eq_div_iff hd, sub_mul,
     Finset.sum_mul]
   simp [div_pow, div_mul_cancel₀ _ hd]
-
-/-- The indefinite form of signature `(1, q)` on the lifts `(1, w)` and `(1, w')` of two points of
-`EuclideanSpace 𝕜 q` is `1 - ⟪w, w'⟫`. -/
-theorem
-    _root_.LieAlgebra.Orthogonal.star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one
-    (w w' : EuclideanSpace 𝕜 q) :
-    star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
-        indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w'.ofLp =
-      1 - inner 𝕜 w w' := by
-  simp [dotProduct, Fintype.sum_sum_type, EuclideanSpace.inner_eq_star_dotProduct,
-    indefiniteDiagonal, mulVec_diagonal, sub_eq_add_neg, mul_comm]
 
 open ComplexConjugate in
 /-- **The polarized transformation rule**: for `g ∈ U(1, q)`,
