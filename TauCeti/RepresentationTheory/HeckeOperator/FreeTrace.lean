@@ -30,6 +30,8 @@ operator of a function `f` has trace `∑_c ∑_γ f(x_c⁻¹ e(γ) x_c) tr ρ(�
 
 ## Main results
 
+* `Representation.ClassOff.out_mk_mem_iff`: for stable `D`, the class of `g` is off `D` exactly when
+  `g ∉ D`.
 * `Representation.ClassOff.existsUnique_mem`: every `g ∉ D` lies in one `e(γ) x_c K`.
 * `Representation.isNoetherian_of_finite_image_compl`: the space is noetherian when `W` is, without
   freeness.
@@ -63,13 +65,20 @@ abbrev ClassOff : Type _ :=
 
 namespace ClassOff
 
+/-- When `D` is stable under `e(Γ)` on the left and `K` on the right, the chosen representative of
+the double coset of `g` lies in `D` exactly when `g` does. -/
+theorem out_mk_mem_iff (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g ∈ D) (g : G) :
+    (DoubleCoset.mk e.range K g).out ∈ D ↔ g ∈ D := by
+  obtain ⟨_, ⟨γ, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul e.range K g
+  rw [h_out, hD γ g k hk]
+
 /-- **Every `g ∉ D` lies in `e(γ) x_c K` for exactly one class `c` and one `γ`**, when `Γ` acts
 freely on the cosets `g K` with `g ∉ D`. -/
 theorem existsUnique_mem (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g ∈ D)
     (h_free : ∀ g ∉ D, ∀ γ, g⁻¹ * e γ * g ∈ K → γ = 1) {g : G} (hg : g ∉ D) :
     ∃! p : ClassOff e K D × Γ, g⁻¹ * (e p.2 * p.1.val.out) ∈ K := by
   obtain ⟨_, ⟨γ, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul e.range K g
-  have hc : (DoubleCoset.mk e.range K g).out ∉ D := by rwa [h_out, hD γ g k hk]
+  have hc : (DoubleCoset.mk e.range K g).out ∉ D := (out_mk_mem_iff hD g).not.2 hg
   refine ⟨(⟨_, hc⟩, γ⁻¹), by simpa [h_out, mul_assoc] using hk, ?_⟩
   rintro ⟨⟨c, hcD⟩, δ⟩ (h : g⁻¹ * (e δ * c.out) ∈ K)
   -- `g` lies in the double coset `c`

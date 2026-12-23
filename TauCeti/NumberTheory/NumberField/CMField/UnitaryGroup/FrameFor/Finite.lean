@@ -18,10 +18,8 @@ import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MaxCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.DyadicCount
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Star.Unitary
 import TauCeti.Topology.Instances.Matrix.Prod
 

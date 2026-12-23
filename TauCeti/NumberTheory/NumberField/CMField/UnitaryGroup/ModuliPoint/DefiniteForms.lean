@@ -313,11 +313,8 @@ private theorem support_countTerm_one_subset :
   obtain ⟨_, ⟨z, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul
     (GeneralLinearGroup.map (n := n) (algebraMap E 𝔸ᶠ[E])).range
     (similitudePrincipalLevel E n 𝔑) x
-  have hc' : IsSignedFrame Φ φ₀ (DoubleCoset.mk (GeneralLinearGroup.map (n := n)
-      (algebraMap E 𝔸ᶠ[E])).range (similitudePrincipalLevel E n 𝔑) x).out 1 := by
-    rw [h_out]
-    exact (isSignedFrame_one_map_mul_mul_iff z (similitudePrincipalLevel_le 𝔑 hk)).2 hx
-  refine ⟨(⟨_, not_not.2 hc'⟩, (z * y * z⁻¹)⁻¹, μ), Quotient.sound ⟨z, ?_⟩⟩
+  have hc' := (ClassOff.out_mk_mem_iff (map_mul_mul_mem_iff (𝔑 := 𝔑)) x).not.2 (not_not.2 hx)
+  refine ⟨(⟨_, hc'⟩, (z * y * z⁻¹)⁻¹, μ), Quotient.sound ⟨z, ?_⟩⟩
   refine MarkedTriple.ext ?_ (by simp) rfl
   simp only [MarkedTriple.smul_pt, MulAction.Quotient.smul_mk, smul_eq_mul]
   rw [h_out]
