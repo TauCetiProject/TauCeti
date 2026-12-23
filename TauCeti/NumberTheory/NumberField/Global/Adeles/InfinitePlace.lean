@@ -20,7 +20,9 @@ homomorphism `K_∞ → ℂ` (`TauCeti.infiniteAdeleToComplex`). On the diagonal
 embedding of `w`, and when every infinite place is complex the components read in `ℂ` give a
 homeomorphism `K_∞ ≃ ∏_w ℂ` (`TauCeti.infiniteAdeleHomeomorphPi`), the totally complex analogue
 of `NumberField.InfiniteAdeleRing.homeomorphMixedSpace`. A real number `a` gives the infinite
-adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`).
+adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`), and real numbers
+`r_w` indexed by the infinite places the infinite adele with component `r_w` at `w`
+(`TauCeti.infiniteAdeleOfReals`).
 
 ## Main definitions
 
@@ -28,6 +30,8 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
 * `TauCeti.infiniteAdeleHomeomorphPi K`: the homeomorphism `K_∞ ≃ ∏_w ℂ` of a totally complex
   field.
 * `TauCeti.infiniteAdeleOfReal K`: the ring homomorphism `ℝ → K_∞` onto the real infinite adeles.
+* `TauCeti.infiniteAdeleOfReals K`: the ring homomorphism `ℝ^{∞} → K_∞` with real component `r w`
+  at each infinite place `w`.
 
 ## Main results
 
@@ -37,6 +41,14 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
   `ℂ` at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
   with prescribed complex matrices at the infinite places has those images.
+
+## Attribution
+
+`TauCeti.infiniteAdeleOfReals` replaces the real infinite adeles `realInf` of
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` in
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from
+https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -130,6 +142,38 @@ theorem continuous_infiniteAdeleOfReal : Continuous (infiniteAdeleOfReal K) :=
   continuous_pi fun w ↦ InfinitePlace.Completion.continuous_ofReal w
 
 end OfReal
+
+section OfReals
+
+variable (K : Type*) [Field K]
+
+/-- The infinite adele with **real component `r w` at each infinite place `w`**, as a ring
+homomorphism `ℝ^{∞} → K_∞`. -/
+def infiniteAdeleOfReals : (InfinitePlace K → ℝ) →+* InfiniteAdeleRing K :=
+  RingHom.pi fun w ↦ (InfinitePlace.Completion.ofReal w).comp (Pi.evalRingHom _ w)
+
+variable {K}
+
+/-- The component at `w` of `infiniteAdeleOfReals K r` is the image of `r w` in `K_w`. -/
+@[simp]
+theorem infiniteAdeleOfReals_apply (r : InfinitePlace K → ℝ) (w : InfinitePlace K) :
+    infiniteAdeleOfReals K r w = InfinitePlace.Completion.ofReal w (r w) :=
+  -- `RingHom.pi` evaluates componentwise.
+  (rfl)
+
+/-- Read in `ℂ` at `w`, the infinite adele with real components `r` is `r w`. Not a simp lemma:
+`simp` already proves it from `infiniteAdeleToComplex_apply` and `infiniteAdeleOfReals_apply`. -/
+theorem infiniteAdeleToComplex_infiniteAdeleOfReals (w : InfinitePlace K)
+    (r : InfinitePlace K → ℝ) : infiniteAdeleToComplex K w (infiniteAdeleOfReals K r) = r w := by
+  rw [infiniteAdeleToComplex_apply, infiniteAdeleOfReals_apply,
+    InfinitePlace.Completion.extensionEmbedding_ofReal]
+
+/-- The infinite adele with real components `r` depends continuously on `r`. -/
+@[continuity, fun_prop]
+theorem continuous_infiniteAdeleOfReals : Continuous (infiniteAdeleOfReals K) :=
+  continuous_pi fun w ↦ (InfinitePlace.Completion.continuous_ofReal w).comp (continuous_apply w)
+
+end OfReals
 
 section TotallyComplex
 

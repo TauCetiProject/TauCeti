@@ -50,6 +50,8 @@ convergence of the double integral.
 * `MeasureTheory.Measure.conj_normDensity`: the complex conjugate of `δ(Φ₀, α)` is
   `δ(conj ∘ Φ₀, α)`; so `δ(Φ₀, α)` is real for real `Φ₀`
   (`MeasureTheory.Measure.im_normDensity_ofReal`).
+* `MeasureTheory.Measure.normDensity_comp_equiv`: `δ` does not depend on the indexing of the
+  coordinates.
 
 ## References
 
@@ -57,6 +59,14 @@ convergence of the double integral.
   527–606.
 * A. Weil, *Sur la formule de Siegel dans la théorie des groupes classiques*, Acta Math. 113
   (1965), 1–87.
+
+## Attribution
+
+`MeasureTheory.Measure.normDensity_comp_equiv` is a step of `classSum_eq_mul_normDensity` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from
+https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -161,5 +171,27 @@ theorem im_normDensity_ofReal (μ : Measure 𝔸ᶠ[E]) (Φ₀ : (ι → 𝔸ᶠ
     (normDensity E μ (fun x ↦ (Φ₀ x : ℂ)) α).im = 0 := by
   rw [← Complex.conj_eq_iff_im, conj_normDensity]
   simp
+
+
+/-- **The density at a norm does not depend on the indexing of the coordinates**: for
+`e : ι ≃ ι'`, the density of `y ↦ Φ₀(y ∘ e)` on `𝔸_f^{ι'}` is that of `Φ₀` on `𝔸_f^ι`. -/
+theorem normDensity_comp_equiv {ι' : Type*} [Fintype ι'] (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ]
+    (e : ι ≃ ι') (Φ₀ : (ι → 𝔸ᶠ[E]) → ℂ) (α : 𝔸ᶠ[E]) :
+    normDensity E μ (fun y ↦ Φ₀ (y ∘ e)) α = normDensity E μ Φ₀ α := by
+  rw [normDensity_def, normDensity_def]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  have hmp := measurePreserving_piCongrLeft (fun _ : ι' ↦ μ) e
+  dsimp only
+  rw [← hmp.integral_comp']
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  have hx (i : ι) : MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x (e i) = x i :=
+    MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : ι' ↦ 𝔸ᶠ[E]) e x i
+  have hcomp : (MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x) ∘ e = x := funext hx
+  have hdot : star (MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x) ⬝ᵥ
+      MeasurableEquiv.piCongrLeft (fun _ : ι' ↦ 𝔸ᶠ[E]) e x = star x ⬝ᵥ x := by
+    simp only [dotProduct, Pi.star_apply]
+    rw [← e.sum_comp]
+    simp only [hx]
+  simp only [hcomp, hdot]
 
 end MeasureTheory.Measure

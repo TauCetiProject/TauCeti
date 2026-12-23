@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
+import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
@@ -37,6 +38,10 @@ different `𝔇_{L/E}⁻¹` is invariant under conjugation.
   `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
+* `NumberField.IsCMField.differentIdeal_eq_top_of_isPrimitiveRoot`,
+  `NumberField.IsCMField.sqrt_abs_discr_maximalRealSubfield_eq_of_isPrimitiveRoot`: a CM field
+  containing primitive fourth and seventh roots of unity is unramified over `E⁺`, so
+  `√|discr E⁺| = |discr E|^{1/4}`.
 * `NumberField.IsCMField.forall_trace_star_mul_mem_one_iff`: for a conjugation-stable nonzero
   fractional ideal `I`, `Tr_{E/ℚ}(conj w · z)` is integral for all `z ∈ I` exactly when `w` lies
   in the trace dual of `I`.
@@ -55,7 +60,10 @@ extension results in `TauCeti/NumberTheory/NumberField/Discriminant/QuadraticExt
 `New.multiplicity_star_differentIdeal` in `src/Lib/ClassField/Grunwald.lean` of the community
 Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
 `bc0e48a9c6`, Apache 2.0), which descends from grh-lean and states the conjugation invariance for
-the absolute different.
+the absolute different. `differentIdeal_eq_top_of_isPrimitiveRoot` and
+`sqrt_abs_discr_maximalRealSubfield_eq_of_isPrimitiveRoot` are steps of
+`classSum_eq_mul_normDensity` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of the same
+repository at that commit.
 -/
 
 public section
@@ -140,6 +148,32 @@ theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 E)⁰ E} (h
     RingHom.mem_range, key]
   exact ⟨fun h z hz ↦ by simpa only [star_star] using h _ (hstar z hz), fun h z hz ↦
     h _ (hstar z hz)⟩
+
+/-- **A CM field containing primitive fourth and seventh roots of unity is unramified over its
+maximal real subfield**: `i` is a unit with `conj i = -i`, and the Gauss period
+`β = -(η + η² + η⁴)` of a primitive seventh root of unity `η` has `β + conj β = 1`. -/
+theorem differentIdeal_eq_top_of_isPrimitiveRoot {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) :
+    differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ := by
+  obtain ⟨i, rfl⟩ : ∃ i : 𝓞 E, (i : E) = ζ₄ := ⟨⟨ζ₄, h₄.isIntegral (by norm_num)⟩, rfl⟩
+  obtain ⟨η, rfl⟩ : ∃ η : 𝓞 E, (η : E) = ζ₇ := ⟨⟨ζ₇, h₇.isIntegral (by norm_num)⟩, rfl⟩
+  replace h₄ := h₄.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
+  replace h₇ := h₇.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 E) E)
+  have hi : i ^ 2 = -1 := (h₄.pow (by norm_num) (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
+  exact differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one
+    ⟨⟨i, -i, by linear_combination -hi, by linear_combination -hi⟩, rfl⟩
+    (ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hi)
+    (add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven h₇).1
+
+/-- For a CM field containing primitive fourth and seventh roots of unity,
+`√|d_{E⁺}| = |D_E|^{1/4}`, as `|D_E| = d_{E⁺}²`. -/
+theorem sqrt_abs_discr_maximalRealSubfield_eq_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) :
+    √|(discr (maximalRealSubfield E) : ℝ)| = √√|(discr E : ℝ)| := by
+  have h := abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top
+    (differentIdeal_eq_top_of_isPrimitiveRoot h₄ h₇)
+  rw [show |(discr E : ℝ)| = (discr (maximalRealSubfield E) : ℝ) ^ 2 by
+    rw [← Int.cast_abs, h, Int.cast_pow], Real.sqrt_sq_eq_abs]
 
 end NumberField.IsCMField
 

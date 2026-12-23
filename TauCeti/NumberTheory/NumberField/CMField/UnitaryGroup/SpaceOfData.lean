@@ -67,6 +67,7 @@ finite vacuum.
   `T (pr_∞ f) = ∫ e(y) T(ϱ(realVec y) f) dμ_∞(y)` for bounded `T`, and `pr_∞` is idempotent.
 * `TauCeti.WeilData.dataHeisenbergRep_realIntegrated`:
   `ϱ(x) (v ⊗ f) = ϱ(κ⁻¹ x_∞) v ⊗ ϱ(0, x_f) f`.
+* `TauCeti.WeilData.dataVacuum_apply_zero`: the vacuum vector takes the value `1` at `0`.
 
 ## Attribution
 
@@ -95,6 +96,8 @@ span of the translates of the vacuum by representatives are ported from
 `New.Space.Splitting.IsAdapted.omega_projReal_of_isMixedLaw` and
 `New.Space.Splitting.IsAdapted.map_apply_omega_projReal_eq_integral` in
 `src/Lib/Weil/MixedModel/RealTheta.lean` of the community repository at `bc0e48a9c6`.
+`dataVacuum_apply_zero` is a step of the Gaussian datum in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of the community repository at `bc0e48a9c6`.
 
 ## References
 
@@ -218,6 +221,11 @@ theorem innerSL_dataVacuum (s : n → ℤˣ) (u : W.spaceOfData s) :
 /-- The **vacuum vector of the space of data is nonzero**: it takes the value `1` at `0`. -/
 theorem dataVacuum_ne_zero (s : n → ℤˣ) : W.dataVacuum s ≠ 0 :=
   ReproducingModel.vacuum_ne_zero
+
+/-- The vacuum vector of the space of data takes the value `1` at `0`. -/
+theorem dataVacuum_apply_zero (s : n → ℤˣ) : W.dataVacuum s 0 = 1 := by
+  rw [dataVacuum_eq]
+  exact ReproducingModel.vacuum_apply_zero
 
 /-- The **Heisenberg representation** of the adelic Heisenberg datum on the space of data:
 `y ↦ ϱ(y)`. -/
