@@ -55,8 +55,10 @@ satisfies `η * μ ≤ 1`.
 
 For the longer steps `0 ≤ η` with `η * (μ + K) ≤ 2`, a gradient step multiplies the squared distance
 between two points by at most `1 - 2 * η * μ * K / (μ + K)`
-(`StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le_of_mul_add_le_two`); it drives the linear
-rate of proximal gradient descent.
+(`StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le_of_mul_add_le_two`), since the square of
+the Lipschitz constant `(1 - η * μ).toNNReal` is at most this factor
+(`TauCeti.coe_toNNReal_one_sub_mul_sq_le`); it drives the squared-distance bound of proximal
+gradient descent.
 
 ## References
 
@@ -125,6 +127,20 @@ theorem _root_.StrongConvexOn.norm_gradientDescent_sub_le
   simpa only [gradientDescent_def, Function.iterate_fixed hfix, NNReal.coe_pow] using
     lipschitzWith_iff_norm_sub_le.mp (hstep.iterate k) x₀ xstar
 
+/-- For `0 ≤ μ`, `0 ≤ η` and `η * (μ + K) ≤ 2`, the square of the Lipschitz constant
+`(1 - η * μ).toNNReal` of a gradient step is at most `1 - 2 * η * μ * K / (μ + K)`. -/
+theorem coe_toNNReal_one_sub_mul_sq_le (hμ : 0 ≤ μ) (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) :
+    ((1 - η * μ).toNNReal : ℝ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
+  -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
+  have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
+    rcases hμ.eq_or_lt with rfl | hμ
+    · simp
+    field_simp
+    linear_combination η * μ ^ 2 * hηK
+  refine le_trans ?_ hfactor
+  rw [sq_le_sq, NNReal.abs_eq]
+  exact Real.coe_toNNReal_le _
+
 /-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`,
 gradient descent with `0 ≤ η` and `η * (μ + K) ≤ 2` bounds the squared distance to `xstar`
 by `(1 - 2 * η * μ * K / (μ + K)) ^ k` times the initial squared distance after `k` steps. -/
@@ -137,18 +153,10 @@ theorem gradientDescent_strongConvex_rate
     hf.differentiable.differentiableAt.hasGradientAt
   have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη
     hηK x₀ k
-  -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
-  have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
-    rcases hμ.eq_or_lt with rfl | hμ
-    · simp
-    field_simp
-    linear_combination η * μ ^ 2 * hηK
   refine (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans ?_
   rw [mul_pow, pow_right_comm]
-  refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) ?_ k) (sq_nonneg _)
-  refine le_trans ?_ hfactor
-  rw [sq_le_sq, NNReal.abs_eq]
-  exact Real.coe_toNNReal_le _
+  exact mul_le_mul_of_nonneg_right
+    (pow_le_pow_left₀ (sq_nonneg _) (coe_toNNReal_one_sub_mul_sq_le hμ hη hηK) k) (sq_nonneg _)
 
 /-- **The rate of gradient descent with step `2 / (μ + K)`.** For a `μ`-strongly convex,
 `K`-smooth function with `0 ≤ μ ≤ K`, `0 < K` and minimizer `xstar`, gradient descent with step
@@ -215,27 +223,10 @@ theorem _root_.StrongConvexOn.norm_gradientStep_sub_gradientStep_sq_le_of_mul_ad
     (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) (x y : E) :
     ‖gradientStep f η x - gradientStep f η y‖ ^ 2 ≤
       (1 - 2 * η * μ * K / (μ + K)) * ‖x - y‖ ^ 2 := by
-  rcases (add_nonneg hμ K.coe_nonneg).eq_or_lt with h0 | hpos
-  · -- Here `μ = K = 0`, the factor is one and the gradient step is nonexpansive.
-    have hμ0 : μ = 0 := by linarith [K.coe_nonneg]
-    subst hμ0
-    rw [← h0, div_zero, sub_zero, one_mul]
-    have hL := hs.lipschitzWith_gradientStep hf.differentiable hf.lipschitzWith_gradient hη hηK
-    rw [mul_zero, sub_zero, Real.toNNReal_one] at hL
-    simpa using pow_le_pow_left₀ (norm_nonneg _) (hL.norm_sub_le x y) 2
-  have hco := hs.inner_gradient_sub_ge hpos hf x y
-  have heq : gradientStep f η x - gradientStep f η y = x + (-η) • (∇ f x - ∇ f y) - y := by
-    rw [gradientStep_def, gradientStep_def, neg_smul, smul_sub]
-    abel
-  rw [heq, norm_add_smul_sub_sq]
-  -- The gap is `η * (2 / (μ + K) - η) * ‖∇ f x - ∇ f y‖ ^ 2 ≥ 0` plus `2 * η` times `hco`.
-  have hgap : 0 ≤ η * (2 / (μ + K) - η) * ‖∇ f x - ∇ f y‖ ^ 2 := by
-    refine mul_nonneg (mul_nonneg hη ?_) (sq_nonneg _)
-    rw [sub_nonneg, le_div_iff₀ hpos]
-    exact hηK
-  have h2 := mul_le_mul_of_nonneg_left hco (by positivity : (0 : ℝ) ≤ 2 * η)
-  field_simp at h2 hgap ⊢
-  linarith
+  have hL := hs.lipschitzWith_gradientStep hf.differentiable hf.lipschitzWith_gradient hη hηK
+  refine (pow_le_pow_left₀ (norm_nonneg _) (hL.norm_sub_le x y) 2).trans ?_
+  rw [mul_pow]
+  exact mul_le_mul_of_nonneg_right (coe_toNNReal_one_sub_mul_sq_le hμ hη hηK) (sq_nonneg _)
 
 /-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`, a gradient
 step with `0 ≤ η` and `η * K ≤ 1` multiplies the squared distance to `xstar` by at most

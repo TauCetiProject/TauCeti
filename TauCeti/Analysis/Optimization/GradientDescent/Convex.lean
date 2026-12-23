@@ -96,18 +96,12 @@ theorem gradientDescent_convex_rate (hf : LipschitzSmoothWith ℝ K f)
     (hx : ∀ i < k, gradientDescent f η x₀ i ∈ s) (hu : u ∈ s) :
     f (gradientDescent f η x₀ k) - f u ≤ ‖x₀ - u‖ ^ 2 / (2 * η * k) := by
   have hanti := hf.antitone_apply_gradientDescent hη.le (hηK.trans one_le_two) x₀
-  let x := gradientDescent f η x₀
-  have hstep (i : ℕ) (hi : i ∈ range k) :
-      2 * η * (f (x k) - f u) ≤ ‖x i - u‖ ^ 2 - ‖x (i + 1) - u‖ ^ 2 := by
-    have hik := mem_range.mp hi
-    have hlast : f (x k) ≤ f (x (i + 1)) := hanti (Nat.succ_le_of_lt hik)
-    grw [hlast]
-    simpa only [x, gradientDescent_succ] using
-      hc.mul_apply_gradientStep_sub_le hf hη.le hηK (hx i hik) hu
-  have hsum := (range k).card_nsmul_le_sum _ _ hstep
-  simp only [card_range, nsmul_eq_mul, sum_range_sub', x, gradientDescent_zero] at hsum
-  rw [le_div_iff₀' (by positivity)]
-  linear_combination hsum + sq_nonneg ‖gradientDescent f η x₀ k - u‖
+  have h := sub_le_div_of_mul_sub_le_sub (F := fun i ↦ f (gradientDescent f η x₀ i))
+    (D := fun i ↦ ‖gradientDescent f η x₀ i - u‖ ^ 2) (mul_pos two_pos hη) hk (sq_nonneg _)
+    (fun i hi ↦ hanti (Nat.succ_le_of_lt hi)) fun i hi ↦ by
+      simpa only [gradientDescent_succ] using
+        hc.mul_apply_gradientStep_sub_le hf hη.le hηK (hx i hi) hu
+  simpa only [gradientDescent_zero] using h
 
 end TauCeti
 

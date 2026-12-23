@@ -60,4 +60,10 @@ theorem _root_.ConvexOn.closedProperConvex_coe {f : E → ℝ} (hf : ConvexOn �
   ne_bot _ := EReal.coe_ne_bot _
   exists_ne_top := ⟨0, EReal.coe_ne_top _⟩
 
+/-- Where a closed proper convex function `g` is finite, the extended-real sum `a + g x` with a
+real number `a` is the real number `a + (g x).toReal`. -/
+theorem ClosedProperConvex.coe_add_eq_coe_add_toReal {g : E → EReal} (hg : ClosedProperConvex g)
+    {x : E} (hx : g x ≠ ⊤) (a : ℝ) : (a : EReal) + g x = ((a + (g x).toReal : ℝ) : EReal) := by
+  rw [EReal.coe_add, EReal.coe_toReal hx (hg.ne_bot x)]
+
 end TauCeti

@@ -48,6 +48,8 @@ gradient descent on a nonconvex smooth function.
 * `TauCeti.summable_norm_gradient_gradientDescent_sq`,
   `TauCeti.tendsto_gradient_gradientDescent`: summability of the squared gradient norms and
   convergence of the gradients to `0`.
+* `TauCeti.sub_le_div_of_mul_sub_le_sub`: a per-step descent inequality along a method with
+  nonincreasing objective values telescopes to an `O(1 / k)` rate.
 
 ## References
 
@@ -198,5 +200,22 @@ theorem tendsto_gradient_gradientDescent (hf : LipschitzSmoothWith ℝ K f)
   have h := (summable_norm_gradient_gradientDescent_sq hf hm hη hηK x₀).tendsto_atTop_zero
   rw [tendsto_zero_iff_norm_tendsto_zero]
   simpa using h.sqrt
+
+/-- **Telescoping a descent inequality.** Let `F` and `D` be real sequences, `0 < a` and `1 ≤ k`.
+If `F k ≤ F (i + 1)` and `a * (F (i + 1) - c) ≤ D i - D (i + 1)` for every `i < k`, and
+`0 ≤ D k`, then `F k - c ≤ D 0 / (a * k)`. For a first-order method with nonincreasing objective
+values `F`, squared distances `D` to a comparison point and objective value `c` there, this turns
+the per-step descent inequality into the `O(1 / k)` rate. -/
+theorem sub_le_div_of_mul_sub_le_sub {F D : ℕ → ℝ} {a c : ℝ} {k : ℕ} (ha : 0 < a) (hk : 1 ≤ k)
+    (hD : 0 ≤ D k) (hF : ∀ i < k, F k ≤ F (i + 1))
+    (hstep : ∀ i < k, a * (F (i + 1) - c) ≤ D i - D (i + 1)) :
+    F k - c ≤ D 0 / (a * k) := by
+  have hsum : ∀ i ∈ range k, a * (F k - c) ≤ D i - D (i + 1) := fun i hi ↦
+    (mul_le_mul_of_nonneg_left (sub_le_sub_right (hF i (mem_range.1 hi)) _) ha.le).trans
+      (hstep i (mem_range.1 hi))
+  have htel := (range k).card_nsmul_le_sum _ _ hsum
+  rw [card_range, nsmul_eq_mul, sum_range_sub'] at htel
+  rw [le_div_iff₀' (mul_pos ha (Nat.cast_pos.2 hk))]
+  linear_combination htel + hD
 
 end TauCeti
