@@ -63,7 +63,7 @@ theorem IsMinuscule.weylCharacter_eq_weightOrbitSum (hx : P.IsMinuscule x)
     (hdom : x ∈ dominantChamber P b) : weylCharacter P b x = P.weightOrbitSum x := by
   classical
   have h := hx.weylCharacter_mul_weightOrbitSum (b := b) (lam := 0)
-    ((mem_dominantChamber P b 0).mpr fun i _ ↦ by simp)
+    (zero_mem_dominantChamber P b)
   rw [weylCharacter_zero, one_mul] at h
   rw [h, Finset.sum_eq_single_of_mem x]
   · rw [zero_add]
