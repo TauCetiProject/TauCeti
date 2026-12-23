@@ -218,8 +218,9 @@ section Average
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module A V] {ρ : Representation A G V} [IsSmooth ρ]
 
-/-- If all the functions `g ↦ e_K (ρ(g) v)` are compactly supported, then the representation is
-compact. -/
+/-- Suppose that the compact open subgroups of `G` of invertible pro-order in `A` form a
+neighbourhood basis of `1`. If, for every such subgroup `K`, all the functions `g ↦ e_K (ρ(g) v)` of
+a smooth representation are compactly supported, then the representation is compact. -/
 theorem HasCompactMatrixCoefficients.of_hasCompactSupport_smoothAverage
     (hG : TauCeti.HasCofinalUnitProOrder A G)
     (h : ∀ (K : OpenSubgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder A K) (v : V),
