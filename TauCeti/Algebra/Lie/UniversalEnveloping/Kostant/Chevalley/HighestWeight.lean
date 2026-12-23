@@ -40,10 +40,8 @@ they are proved for every `v` that has a weight in `X`. Finite generation still 
 finite-dimensional, and fullness requires in addition that `v` generates `V`. The coroots need not
 span `Y`, and `P` may have no roots.
 
-## Main definitions and results
+## Main results
 
-* `RootPairing.ChevalleyLieAlgebra.rootMonomial`: the product of the divided powers of the root
-  vectors along a finite sequence of roots.
 * `RootPairing.ChevalleyLieAlgebra.orbitOfRep_kostantForm_eq_span_rootMonomial`: the orbit of a
   highest-weight vector is the integral span of the ordered lowering monomials applied to it. The
   version with the suffix `_of_forall_notMem` takes any weight vector `v` and any sequence of roots
@@ -98,43 +96,6 @@ local notation "g" => (fun p : (ι ⊕ J) × ℕ ↦
 local notation "e[" i "]" => ιU ((1 : ℚ) ⊗ₜ[ℤ] root c i)
 local notation "h[" y "]" => ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c y)
 
-/-! ### Root monomials -/
-
-variable {m : ℕ}
-
-/-- The **root monomial** of a sequence `t` of roots and a sequence `a` of exponents: the product
-`e_{t 0}^{(a 0)} e_{t 1}^{(a 1)} ⋯` of the divided powers of the root vectors, in the order of the
-sequence. For an enumeration `t` of the negative roots these are the ordered lowering monomials. -/
-noncomputable def rootMonomial (t : Fin m → ι) (a : Fin m → ℕ) : U :=
-  (List.ofFn fun k ↦ dividedPower (a k) e[t k]).prod
-
-theorem rootMonomial_def (t : Fin m → ι) (a : Fin m → ℕ) :
-    rootMonomial c t a = (List.ofFn fun k ↦ dividedPower (a k) e[t k]).prod :=
-  (rfl)
-
-/-- The root monomial with all exponents zero is `1`. -/
-@[simp]
-theorem rootMonomial_zero (t : Fin m → ι) : rootMonomial c t 0 = 1 := by
-  simp [rootMonomial]
-
-/-- The root monomial of the empty sequence is `1`. -/
-@[simp]
-theorem rootMonomial_empty (t : Fin 0 → ι) (a : Fin 0 → ℕ) : rootMonomial c t a = 1 := by
-  simp [rootMonomial]
-
-/-- A root monomial splits off its first factor. -/
-theorem rootMonomial_succ (t : Fin (m + 1) → ι) (a : Fin (m + 1) → ℕ) :
-    rootMonomial c t a =
-      dividedPower (a 0) e[t 0] * rootMonomial c (fun k ↦ t k.succ) (fun k ↦ a k.succ) := by
-  simp [rootMonomial, List.ofFn_succ]
-
-/-- Every root monomial lies in the Kostant form. -/
-theorem rootMonomial_mem_kostantForm (t : Fin m → ι) (a : Fin m → ℕ) :
-    rootMonomial c t a ∈ kostantForm E H :=
-  Subring.list_prod_mem _ fun _ hx ↦ by
-    obtain ⟨k, rfl⟩ := List.mem_ofFn.1 hx
-    exact dividedPower_mem_kostantForm E H (t k) (a k)
-
 /-! ### Weight vectors for the full cocharacter lattice -/
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
@@ -155,7 +116,7 @@ theorem isCartanWeightVector_cartan_basis_iff {f : Y →ₗ[ℤ] ℤ} {x : V} :
     simpa [l, Int.cast_smul_eq_zsmul] using hx j
   simpa [l, Int.cast_smul_eq_zsmul] using LinearMap.congr_fun h y
 
-variable {ρ} {lam : X} {v : V}
+variable {ρ} {lam : X} {v : V} {m : ℕ}
 
 /-- **Weights of root monomials.** A root monomial sends a vector of weight `λ` to a vector of
 weight `λ + ∑ aₖ tₖ`. -/
@@ -164,7 +125,7 @@ theorem isCartanWeightVector_rootMonomial (hv : IsCartanWeightVector HY ρ (P.to
     IsCartanWeightVector HY ρ (P.toLinearMap (lam + ∑ k, a k • P.root (t k)))
       (ρ (rootMonomial c t a) v) := by
   induction m with
-  | zero => simpa [rootMonomial] using hv
+  | zero => simpa using hv
   | succ m ih =>
     have h := (ih (fun k ↦ t k.succ) fun k ↦ a k.succ).integralDividedPower E
       (α := P.toLinearMap (P.root (t 0))) (tmul_cartan_lie_tmul_root c · (t 0)) (a 0)
@@ -274,10 +235,10 @@ private theorem prod_apply_mem_span_of_sorted
     fun p hp i hi ↦ ht i fun ⟨k, hk⟩ ↦ h₂ p hp (List.mem_ofFn.2 ⟨k, by rw [hk, hi]⟩)
   rw [List.map_append, List.prod_append, map_mul, mul_apply_eq_comp, hz, map_zsmul]
   refine Submodule.smul_mem _ z ?_
-  have h := Submodule.mem_map_of_mem
-    (f := (((LinearMap.applyₗ (R := ℚ) v).comp ρ.toLinearMap).restrictScalars ℤ))
+  have h := Submodule.apply_mem_span_image_of_mem_span
+    (((LinearMap.applyₗ (R := ℚ) v).comp ρ.toLinearMap).restrictScalars ℤ)
     (prod_root_mem_span c t l₁ h₁)
-  rw [Submodule.map_span, ← range_comp] at h
+  rw [← range_comp] at h
   simpa [Function.comp_def] using h
 
 /-- **The orbit of a weight vector is spanned by ordered root monomials.** Let `v` have weight

@@ -282,8 +282,7 @@ theorem exists_apply_notMem_span :
     rw [map_smul, standardRep_root_neg, standardRep_root_pos]
     simp
   refine ⟨x[pos], ?_, _, Submodule.subset_span (.inr rfl), h, fun hmem ↦ ?_⟩
-  · simpa using dividedPower_mem_kostantForm (fun i ↦ (1 : ℚ) ⊗ₜ[ℤ] root c i)
-      (fun j : J ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (bY j)) pos 1
+  · exact rootVector_mem_kostantForm _ _ pos
   · rw [h, standardRep_root_neg, Submodule.mem_span_pair] at hmem
     obtain ⟨a, b, hab⟩ := hmem
     have h0 : (a : ℚ) = 2⁻¹ := by simpa using congrFun hab 0
