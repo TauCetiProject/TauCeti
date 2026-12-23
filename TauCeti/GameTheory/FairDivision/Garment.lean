@@ -33,7 +33,6 @@ garment share in the amount divided.
 -/
 public section
 namespace TauCeti.FairDivision
-variable {ι : Type*} [Fintype ι] {d : ι → ℝ}
 /-- The contested-garment share of the claimant with claim `a` against a claimant with claim
 `b`, when the amount `t` is divided: what the other concedes, `max (t - b) 0`, plus half of what
 neither concedes. -/
@@ -41,6 +40,17 @@ noncomputable def garmentShare (a b t : ℝ) : ℝ :=
   (t + max (t - b) 0 - max (t - a) 0) / 2
 theorem garmentShare_def (a b t : ℝ) :
     garmentShare a b t = (t + max (t - b) 0 - max (t - a) 0) / 2 := by unfold garmentShare; rfl
+/-- Pairwise consistency with the contested-garment rule: every two distinct claimants split
+what they jointly receive as the contested-garment rule splits it between their two claims. -/
+def IsGarmentConsistent {ι : Type*} (d x : ι → ℝ) : Prop :=
+  ∀ i j, i ≠ j → x i = garmentShare (d i) (d j) (x i + x j)
+theorem isGarmentConsistent_iff {ι : Type*} {d x : ι → ℝ} :
+    IsGarmentConsistent d x ↔ ∀ i j, i ≠ j → x i = garmentShare (d i) (d j) (x i + x j) := by
+  unfold IsGarmentConsistent; rfl
+theorem IsGarmentConsistent.eq {ι : Type*} {d x : ι → ℝ} (h : IsGarmentConsistent d x) {i j : ι}
+    (hij : i ≠ j) :
+    x i = garmentShare (d i) (d j) (x i + x j) := isGarmentConsistent_iff.1 h i j hij
+variable {ι : Type*} [Fintype ι] {d : ι → ℝ}
 /-- A division of the estate `E` among claims `d`: every award is nonnegative and at most its
 claim, and the awards add up to `E`. -/
 def IsDivision (d : ι → ℝ) (E : ℝ) (x : ι → ℝ) : Prop :=
@@ -55,16 +65,6 @@ theorem IsDivision.le {E : ℝ} {x : ι → ℝ} (h : IsDivision d E x) (i : ι)
     x i ≤ d i := ((isDivision_iff.1 h).1 i).2
 theorem IsDivision.sum_eq {E : ℝ} {x : ι → ℝ} (h : IsDivision d E x) :
     ∑ i, x i = E := (isDivision_iff.1 h).2
-/-- Pairwise consistency with the contested-garment rule: every two distinct claimants split
-what they jointly receive as the contested-garment rule splits it between their two claims. -/
-omit [Fintype ι] in def IsGarmentConsistent (d x : ι → ℝ) : Prop :=
-  ∀ i j, i ≠ j → x i = garmentShare (d i) (d j) (x i + x j)
-omit [Fintype ι] in theorem isGarmentConsistent_iff {x : ι → ℝ} :
-    IsGarmentConsistent d x ↔ ∀ i j, i ≠ j → x i = garmentShare (d i) (d j) (x i + x j) := by
-  unfold IsGarmentConsistent; rfl
-omit [Fintype ι] in
-theorem IsGarmentConsistent.eq {x : ι → ℝ} (h : IsGarmentConsistent d x) {i j : ι} (hij : i ≠ j) :
-    x i = garmentShare (d i) (d j) (x i + x j) := isGarmentConsistent_iff.1 h i j hij
 /-- The two contested-garment shares of an amount `t` add up to `t`. -/
 @[simp] theorem garmentShare_add_swap (a b t : ℝ) :
     garmentShare a b t + garmentShare b a t = t := by
@@ -106,11 +106,11 @@ theorem IsGarmentConsistent.eq_of_sum_eq {x y : ι → ℝ} (hx : IsGarmentConsi
   obtain ⟨i, hi⟩ : ∃ i, y i < x i := by
     by_contra h
     push Not at h
-    exact hk ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ h i).1 hs k (Finset.mem_univ k)).symm
+    exact hk ((Finset.sum_eq_sum_iff_of_le fun i _ ↦ h i).1 hs k (Finset.mem_univ k))
   obtain ⟨j, hj⟩ : ∃ j, x j < y j := by
     by_contra h
     push Not at h
-    exact hk ((Finset.sum_eq_sum_iff_of_le fun j _ ↦ h j).1 hs.symm k (Finset.mem_univ k))
+    exact hk ((Finset.sum_eq_sum_iff_of_le fun j _ ↦ h j).1 hs.symm k (Finset.mem_univ k)).symm
   have hij : i ≠ j := by rintro rfl; linarith
   rcases le_total (y i + y j) (x i + x j) with hle | hle
   · have := garmentShare_monotone (d j) (d i) (show y j + y i ≤ x j + x i by linarith)
