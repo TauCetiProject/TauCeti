@@ -10,7 +10,6 @@ import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.GroupAction.Quotient
-import Mathlib.GroupTheory.Perm.DomMulAct
 import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Set.Card
@@ -18,6 +17,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Data.Fintype.Perm
+import TauCeti.GroupTheory.Perm.DomMulAct
 
 /-! # Occurrence counts in finite families
 
@@ -563,8 +563,6 @@ theorem Nat.card_subtype_map_univ_eq_mul_prod_factorial {X S : Type*} [Fintype X
       ∏ y ∈ σ.toFinset, Nat.factorial (σ.count y) = Nat.factorial (Fintype.card X) := by
   classical
   obtain ⟨u₀, hu₀⟩ := Multiset.exists_map_univ_eq σ hσ
-  have hsmul (g : (Equiv.Perm X)ᵈᵐᵃ) : g • u₀ = u₀ ∘ (DomMulAct.mk.symm g : Equiv.Perm X) :=
-    funext fun x ↦ by rw [DomMulAct.smul_apply, Equiv.Perm.smul_def, Function.comp_apply]
   -- By orbit–stabilizer for the action of `(Perm X)ᵈᵐᵃ` on `X → S`: the orbit of `u₀` consists of
   -- the arrangements of `σ`, and its stabilizer of the permutations preserving `u₀`.
   let O : MulAction.orbit (Equiv.Perm X)ᵈᵐᵃ u₀ ≃ {u : X → S // Finset.univ.val.map u = σ} :=
@@ -572,9 +570,9 @@ theorem Nat.card_subtype_map_univ_eq_mul_prod_factorial {X S : Type*} [Fintype X
       rw [MulAction.mem_orbit_iff]
       refine ⟨?_, fun hu ↦ ?_⟩
       · rintro ⟨g, rfl⟩
-        rw [hsmul, ← Multiset.map_map, Multiset.map_univ_val_equiv, hu₀]
+        rw [DomMulAct.perm_smul_eq_comp, ← Multiset.map_map, Multiset.map_univ_val_equiv, hu₀]
       · obtain ⟨e, he⟩ := Function.exists_perm_of_map_univ_eq (hu.trans hu₀.symm)
-        exact ⟨DomMulAct.mk e, by rw [hsmul, Equiv.symm_apply_apply, he]⟩
+        exact ⟨DomMulAct.mk e, by rw [DomMulAct.perm_smul_eq_comp, Equiv.symm_apply_apply, he]⟩
   let T : MulAction.stabilizer (Equiv.Perm X)ᵈᵐᵃ u₀ ≃
       {e : Equiv.Perm X // ∀ x, u₀ (e x) = u₀ x} :=
     DomMulAct.mk.symm.subtypeEquiv fun g ↦ by

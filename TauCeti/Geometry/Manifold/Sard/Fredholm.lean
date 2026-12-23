@@ -103,7 +103,7 @@ theorem isMeagre_image_of_not_isRegularPoint_of_isFredholm [LindelofSpace s]
     hVnd.isMeagre.mono ?_⟩
   rintro _ ⟨_, ⟨z, hz, rfl⟩, rfl⟩
   exact ⟨extChartAt I x z, ⟨hz.1.1.2, (isRegularPoint_iff_surjective_fderiv_extChartAt
-    ((hf z hz.1.1.1).mdifferentiableAt hn0) hz.1.2 hz.2).not.mp (hs z hz.1.1.1)⟩, rfl⟩
+    I J (hf z hz.1.1.1).continuousAt hz.1.2 hz.2).not.mp (hs z hz.1.1.1)⟩, rfl⟩
 
 /-- **The Sard--Smale theorem on Banach manifolds.** The critical values of a `C^n` Fredholm map
 whose derivative at each point `x` has index `i x`, with `n > max (i x, 0)`, form a meagre set.
