@@ -27,9 +27,6 @@ before they are specialized.
   `specializedDividedE`, `specializedDividedF`: the images `1 ⊗ x` in `U_R` of the generators `x`
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
-* `TauCeti.QuantizedEnvelopingAlgebra.integralFormChevalley D K` and
-  `TauCeti.QuantizedEnvelopingAlgebra.specializedChevalley D R`: the Chevalley involutions of `U_A`
-  and `U_R`. The latter exchanges the `Eᵢ^(n)` and the `Fᵢ^(n)`.
 
 ## Main results
 
@@ -142,59 +139,6 @@ theorem specializedK_add (y z : Y) :
 @[simp] theorem specializedDividedF_zero (i : ι) : specializedDividedF D R i 0 = 1 := by
   rw [specializedDividedF_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
-
-/-! ### The Chevalley involution -/
-
-/-- The Chevalley involution of `U_A`, the restriction of the Chevalley involution of `U_v`. -/
-noncomputable def integralFormChevalley (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] :
-    integralForm D K ≃ₐ[ℤ[T;T⁻¹]] integralForm D K :=
-  let f : integralForm D K →ₐ[ℤ[T;T⁻¹]] integralForm D K :=
-    ((((chevalleyInvolution D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toAlgHom).comp
-      (integralForm D K).val).codRestrict (integralForm D K) fun x =>
-        chevalleyInvolution_mem_integralForm x.property
-  -- On underlying elements `f` is `chevalleyInvolution D (laurentParameter K)`, by definition.
-  have h : f.comp f = AlgHom.id _ _ :=
-    AlgHom.ext fun x => Subtype.ext
-      (chevalleyInvolution_chevalleyInvolution D (laurentParameter K) x)
-  AlgEquiv.ofAlgHom f f h h
-
-variable {D} in
-@[simp]
-theorem coe_integralFormChevalley {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
-    (x : integralForm D K) :
-    (integralFormChevalley D K x : QuantizedEnvelopingAlgebra D (laurentParameter K)) =
-      chevalleyInvolution D (laurentParameter K) x :=
-  (rfl)
-
-/-- The Chevalley involution of `U_R`, which exchanges the `Eᵢ^(n)` and the `Fᵢ^(n)`. -/
-noncomputable def specializedChevalley :
-    IntegralFormBaseChange D R ≃ₐ[R] IntegralFormBaseChange D R :=
-  Algebra.TensorProduct.congr AlgEquiv.refl (integralFormChevalley D (FractionRing ℤ[T;T⁻¹]))
-
-section Chevalley
-
-variable {D R}
-
-theorem specializedChevalley_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
-    specializedChevalley D R (r ⊗ₜ x) =
-      r ⊗ₜ ⟨chevalleyInvolution D (laurentParameter (FractionRing ℤ[T;T⁻¹])) x,
-        chevalleyInvolution_mem_integralForm x.property⟩ :=
-  -- `Algebra.TensorProduct.congr` acts on pure tensors factor by factor, by definition.
-  (rfl)
-
-@[simp]
-theorem specializedChevalley_specializedDividedF (i : ι) (n : ℕ) :
-    specializedChevalley D R (specializedDividedF D R i n) = specializedDividedE D R i n := by
-  rw [specializedDividedF_def, specializedChevalley_tmul, specializedDividedE_def]
-  exact congrArg _ (Subtype.ext (by simp))
-
-@[simp]
-theorem specializedChevalley_specializedDividedE (i : ι) (n : ℕ) :
-    specializedChevalley D R (specializedDividedE D R i n) = specializedDividedF D R i n := by
-  rw [specializedDividedF_def, specializedDividedE_def, specializedChevalley_tmul]
-  exact congrArg _ (Subtype.ext (by simp))
-
-end Chevalley
 
 /-! ### Powers of `Eᵢ^(1)` and `Fᵢ^(1)` -/
 

@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.QuantumGroups.HalfAlgebra.PowerCoefficient
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
@@ -261,7 +262,7 @@ theorem linearIndependent_specializedDividedE (i : ι) :
 commutative ring `R` over `ℤ[v, v⁻¹]`. -/
 theorem linearIndependent_specializedDividedF (i : ι) :
     LinearIndependent R (specializedDividedF D R i) :=
-  .of_comp (specializedChevalley D R).toLinearMap <| by
+  .of_comp (specializedChevalleyInvolution D R).toLinearMap <| by
     simpa [Function.comp_def] using linearIndependent_specializedDividedE D R i
 
 /-- No divided power `Eᵢ^(n)` vanishes in a nonzero specialization. -/
