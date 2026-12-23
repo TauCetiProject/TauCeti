@@ -365,6 +365,30 @@ theorem newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
     P.newtonSlopeMultiplicity v σ = (u - l).toNat := by
   rw [newtonSlopeMultiplicity, hu.csSup_eq, hl.csInf_eq]
 
+/-- A nonzero operator has full slope multiplicity exactly when both extremal
+exponents lie on the corresponding Newton face. -/
+theorem newtonSlopeMultiplicity_eq_degWidth_iff
+    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P ≠ 0)
+    (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
+    P.newtonSlopeMultiplicity v σ = P.degWidth ↔
+      P.laurentInfDegree ∈ P.newtonFace v σ ∧ P.laurentSupDegree ∈ P.newtonFace v σ := by
+  obtain ⟨hl, hu⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hP v σ
+  have hb (j : ℤ) (hj : j ∈ P.newtonFace v σ) :=
+    laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero
+      (coeff_ne_zero_of_mem_newtonFace hj)
+  constructor
+  · intro hm
+    rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu, degWidth_eq_toNat_sub] at hm
+    have ha := hb _ hl.1
+    have hz := hb _ hu.1
+    rw [show P.laurentInfDegree = sInf (P.newtonFace v σ) by omega,
+      show P.laurentSupDegree = sSup (P.newtonFace v σ) by omega]
+    exact ⟨hl.1, hu.1⟩
+  · rintro ⟨ha, hz⟩
+    rw [degWidth_eq_toNat_sub]
+    exact newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
+      ⟨ha, fun j hj ↦ (hb j hj).1⟩ ⟨hz, fun j hj ↦ (hb j hj).2⟩
+
 /-- The zero operator has no Newton slopes. -/
 @[simp]
 theorem newtonSlopeMultiplicity_zero (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :

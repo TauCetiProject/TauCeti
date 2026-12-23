@@ -22,6 +22,10 @@ import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 /-!
 # Order estimates for sums and products of finite sequences
 
+Pairwise minima and distances give lower bounds for `∑ i, i * s i` independent of the
+row order in determinant valuation estimates. See `Fin.sum_sum_min_le_sum_add_two_mul_sum`
+and `Fin.sum_sub_sum_abs_sub_le_sum_mul`.
+
 A nonnegative finite sequence in which every term is at most half of the previous one sums to at
 most twice its first term. In Roth's lemma this bounds the sum of the weights `rᵢ` by `2 r₀`.
 
@@ -294,8 +298,8 @@ section Weighted
 
 variable {n : ℕ}
 
-/-- Each pair contributes its later entry to the index-weighted sum, hence at least
-the smaller of the two entries. The double sum also includes the diagonal. -/
+/-- The sum of `min (s i) (s j)` over all ordered pairs, diagonal included, is at most
+`∑ i, s i + 2 * ∑ i, i * s i`. -/
 theorem Fin.sum_sum_min_le_sum_add_two_mul_sum
     {K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] (s : Fin n → K) :
     (∑ i, ∑ j, min (s i) (s j)) ≤ ∑ i, s i + 2 * ∑ i, (i.val : K) * s i := by
