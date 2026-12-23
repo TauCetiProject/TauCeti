@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.DeBranges.Kernel
 public import TauCeti.Examples.Analysis.Complex.HermiteBiehlerChecks
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
@@ -17,8 +18,8 @@ import TauCeti.Analysis.InnerProductSpace.Reproducing
   (`deBrangesKernel_add_I`), so `B(E)` is the space of constants (`toFun_eq_const`,
   `memDeBranges_one`), with `‖1‖² = ∫ dx / (1 + x²) = π` (`norm_sq_one`) and
   `‖K_w‖² = ‖1 / π‖² = 1 / π = K_w(w)` (`norm_kerFun_sq`).
-* **`E = 1`** is not Hermite–Biehler, and its kernel formula degenerates to `0`
-  (`deBrangesKernel_one`).
+* **A constant `E`**, such as `E = 1`, is not Hermite–Biehler, and its kernel vanishes identically
+  (`deBrangesKernel_const`).
 
 The case `E(z) = e^{-itz}`, the Paley–Wiener space, is
 `TauCeti.memDeBranges_cexp_iff_mem_paleyWienerSpace`.
@@ -81,10 +82,10 @@ theorem norm_kerFun_sq (w : ℂ) :
   rw [deBrangesKernel_add_I] at h
   exact_mod_cast h
 
-/-- For the constant `E = 1`, which is not Hermite–Biehler (`TauCeti.not_isHermiteBiehler_const`),
-the kernel formula degenerates to `0`. -/
-theorem deBrangesKernel_one {w z : ℂ} (h : z ≠ conj w) :
-    deBrangesKernel (fun _ ↦ 1) w z = 0 := by
-  simp [deBrangesKernel_of_ne h]
+/-- For a constant `E`, which is not Hermite–Biehler (`TauCeti.not_isHermiteBiehler_const`), the
+kernel vanishes identically, also at the removable singularity. -/
+@[simp]
+theorem deBrangesKernel_const (c w z : ℂ) : deBrangesKernel (fun _ ↦ c) w z = 0 := by
+  simp [deBrangesKernel_def, mul_comm c]
 
 end TauCeti.Examples.DeBranges
