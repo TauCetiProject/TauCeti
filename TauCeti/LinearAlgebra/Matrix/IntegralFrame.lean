@@ -27,6 +27,7 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
 * `TauCeti.IntegralFrame.stdDatum`: the standard datum `x ↦ G(x (K | I))` on integral `x`.
 * `TauCeti.IntegralFrame.toGL`: the matrix `P = (K | I | L)` as an element of `GL_κ(O)`, its rows
   and columns read through identifications of `κ` with `m` and with `p ⊕ (n ⊕ p)`.
+* `TauCeti.IntegralFrame.transpose`: the transposed frame `(Qᵀ, Pᵀ)` over a commutative ring.
 
 ## Main results
 
@@ -231,6 +232,46 @@ theorem toGL_map_mulVec (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) (u : κ → 
   exact (e.symm.sum_comp _).symm.trans (by simp)
 
 end GeneralLinearGroup
+
+section Transpose
+
+variable {R : Type*} [CommRing R] {O : Subring R} {m n p : Type*} [Fintype m] [DecidableEq m]
+  [Fintype n] [DecidableEq n] [Fintype p] [DecidableEq p] (A : IntegralFrame O m n p)
+
+/-- The **transposed frame** of an integral frame `(P, Q)`: the frame `(Qᵀ, Pᵀ)`, with blocks
+`(K^∨ᵀ | I^∨ᵀ | L^∨ᵀ)` and dual blocks `(Kᵀ; Iᵀ; Lᵀ)`. -/
+def transpose : IntegralFrame O m n p where
+  K := A.dualKᵀ
+  I := A.dualIᵀ
+  L := A.dualLᵀ
+  dualK := A.Kᵀ
+  dualI := A.Iᵀ
+  dualL := A.Lᵀ
+  mem_P i j := by
+    rw [← transpose_fromRows, ← transpose_fromRows]
+    exact A.mem_Q j i
+  mem_Q i j := by
+    rw [← transpose_fromCols, ← transpose_fromCols]
+    exact A.mem_P j i
+  P_mul_Q := by
+    rw [← transpose_fromRows, ← transpose_fromRows, ← transpose_fromCols, ← transpose_fromCols,
+      ← transpose_mul, A.P_mul_Q, transpose_one]
+  Q_mul_P := by
+    rw [← transpose_fromRows, ← transpose_fromRows, ← transpose_fromCols, ← transpose_fromCols,
+      ← transpose_mul, A.Q_mul_P, transpose_one]
+
+@[simp] theorem transpose_K : A.transpose.K = A.dualKᵀ := (rfl)
+@[simp] theorem transpose_I : A.transpose.I = A.dualIᵀ := (rfl)
+@[simp] theorem transpose_L : A.transpose.L = A.dualLᵀ := (rfl)
+@[simp] theorem transpose_dualK : A.transpose.dualK = A.Kᵀ := (rfl)
+@[simp] theorem transpose_dualI : A.transpose.dualI = A.Iᵀ := (rfl)
+@[simp] theorem transpose_dualL : A.transpose.dualL = A.Lᵀ := (rfl)
+
+/-- Transposing an integral frame twice gives it back. -/
+@[simp] theorem transpose_transpose : A.transpose.transpose = A := by
+  ext <;> simp
+
+end Transpose
 
 section Det
 
