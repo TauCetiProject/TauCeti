@@ -7,22 +7,29 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Sequences
-import Mathlib.Tactic.Group
 
 /-!
 # Compact returns modulo a subgroup
 
-Fix a sequence `g` in a group and translate each term by a conjugate of `p`.
-A compact return means that infinitely many translated terms belong to `K * P`
-for a compact set `K` and the subgroup `P`.
+A sequence has a compact return modulo a subgroup if right multiplication
+by elements of the subgroup takes infinitely many terms into a single
+compact set. The negation describes escape from all compact sets modulo
+the subgroup.
 
-In a first countable space this is equivalent to convergence along a
-subsequence after right multiplication by elements of `P`. The compact
-return property passes to continuous homomorphic images. It also passes
-to conjugates by powers of an element that normalizes `P`.
+In a first countable space, a compact return gives a convergent subsequence
+after right multiplication. Continuous homomorphisms preserve returns.
+Conjugation by any element of the normalizer preserves the subgroup.
+
+## References
+
+This criterion isolates the topological part of the escape argument for
+measures invariant under unipotent groups in G. A. Margulis and G. M. Tomanov,
+*Invariant measures for actions of unipotent groups over local fields on
+homogeneous spaces*, Invent. Math. 116 (1994), Proposition 8.3 and
+Corollary 8.4, pp. 378–380.
 -/
 
-@[expose] public section
+public section
 
 open Set Filter
 open scoped Topology
@@ -30,49 +37,49 @@ open scoped Topology
 namespace Subgroup
 
 variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
-  {s : G} {P : Subgroup G} {j : ℕ → ℕ} {g : ℕ → G}
+  {P : Subgroup G} {x : ℕ → G}
 
-/-- One fixed translate has a compact return modulo the subgroup. -/
-def HasCompactReturn (P : Subgroup G) (s : G) (j : ℕ → ℕ) (g : ℕ → G) (p : G) : Prop :=
-  ∃ K : Set G, IsCompact K ∧
-    ∃ᶠ n in atTop, ∃ q ∈ P, (s ^ j n * p * (s ^ j n)⁻¹) * g n * q ∈ K
+/-- Infinitely many terms return to a fixed compact set modulo the subgroup. -/
+def HasCompactReturn (P : Subgroup G) (x : ℕ → G) : Prop :=
+  ∃ K : Set G, IsCompact K ∧ ∃ᶠ n in atTop, ∃ q ∈ P, x n * q ∈ K
 
-theorem not_hasCompactReturn {p : G} :
-    ¬ HasCompactReturn P s j g p ↔ ∀ K : Set G, IsCompact K →
-      ∀ᶠ n in atTop, ∀ q ∈ P, (s ^ j n * p * (s ^ j n)⁻¹) * g n * q ∉ K := by
-  simp only [HasCompactReturn, not_exists, not_and, not_frequently]
+/-- A compact return allows a different right factor for each term. -/
+theorem hasCompactReturn_iff :
+    HasCompactReturn P x ↔
+      ∃ K : Set G, IsCompact K ∧ ∃ᶠ n in atTop, ∃ q ∈ P, x n * q ∈ K := Iff.rfl
 
-theorem HasCompactReturn.map {p : G} (h : HasCompactReturn P s j g p)
-    {ρ : G →* H} (hc : Continuous ρ) :
-    HasCompactReturn (P.map ρ) (ρ s) j (ρ ∘ g) (ρ p) := by
-  obtain ⟨K, hk, hr⟩ := h
-  refine ⟨ρ '' K, hk.image hc, hr.mono fun n hn ↦ ?_⟩
+/-- Without a compact return, the terms eventually leave every compact set
+for every choice of right factors in the subgroup. -/
+theorem not_hasCompactReturn_iff :
+    ¬ HasCompactReturn P x ↔ ∀ K : Set G, IsCompact K →
+      ∀ᶠ n in atTop, ∀ q ∈ P, x n * q ∉ K := by
+  simp only [hasCompactReturn_iff, not_exists, not_and, not_frequently]
+
+/-- A continuous homomorphism sends a compact return to a compact return
+modulo the image subgroup. -/
+theorem HasCompactReturn.map (h : HasCompactReturn P x) {ρ : G →* H} (hc : Continuous ρ) :
+    HasCompactReturn (P.map ρ) (ρ ∘ x) := by
+  obtain ⟨K, hk, hr⟩ := hasCompactReturn_iff.mp h
+  refine hasCompactReturn_iff.mpr ⟨ρ '' K, hk.image hc, hr.mono fun n hn ↦ ?_⟩
   obtain ⟨q, hq, hmem⟩ := hn
-  refine ⟨ρ q, Subgroup.mem_map_of_mem ρ hq, _, hmem, ?_⟩
-  simp only [map_mul, map_pow, map_inv, Function.comp_apply]
+  exact ⟨ρ q, Subgroup.mem_map_of_mem ρ hq, _, hmem, map_mul ρ _ _⟩
 
-/-- Conjugation by a power of `s` carries the test for the conjugated
-translate to the test for `p`. -/
-theorem HasCompactReturn.conj [IsTopologicalGroup G] {p : G} {m : ℕ}
-    (h : HasCompactReturn P s j g ((s ^ m)⁻¹ * p * s ^ m))
-    (hn : s ∈ Subgroup.normalizer (P : Set G)) :
-    HasCompactReturn P s j (fun n ↦ s ^ m * g n * (s ^ m)⁻¹) p := by
-  obtain ⟨K, hk, hr⟩ := h
-  let f (x : G) := s ^ m * x * (s ^ m)⁻¹
-  have hf : Continuous f := by unfold f; fun_prop
-  refine ⟨f '' K, hk.image hf, hr.mono fun n hn' ↦ ?_⟩
-  obtain ⟨q, hq, hmem⟩ := hn'
-  refine ⟨_, (Subgroup.mem_normalizer_iff.mp (pow_mem hn m) q).mp hq, _, hmem, ?_⟩
-  unfold f
-  group
+/-- Conjugation of the sequence by a normalizer element preserves compact
+returns modulo the same subgroup. -/
+theorem HasCompactReturn.conj [SeparatelyContinuousMul G] {c : G}
+    (h : HasCompactReturn P x) (hc : c ∈ Subgroup.normalizer (P : Set G)) :
+    HasCompactReturn P (fun n ↦ c * x n * c⁻¹) := by
+  have ht := h.map (ρ := (MulAut.conj c).toMonoidHom) (IsTopologicalGroup.continuous_conj c)
+  rw [show P.map (MulAut.conj c).toMonoidHom = P from mem_normalizer_iff_map_conj_eq.mp hc] at ht
+  exact ht
 
 /-- A compact return is equivalent to convergence of a subsequence with
-right factors in `P`. -/
-theorem hasCompactReturn_iff_exists_subseq [FirstCountableTopology G] {p : G} :
-    HasCompactReturn P s j g p ↔
+right factors in the subgroup. -/
+theorem hasCompactReturn_iff_exists_subseq [FirstCountableTopology G] :
+    HasCompactReturn P x ↔
     ∃ (φ : ℕ → ℕ) (q : ℕ → G) (a : G), StrictMono φ ∧ (∀ n, q n ∈ P) ∧
-      Tendsto (fun n ↦ (s ^ j (φ n) * p * (s ^ j (φ n))⁻¹) * g (φ n) * q n)
-        atTop (𝓝 a) := by
+      Tendsto (fun n ↦ x (φ n) * q n) atTop (𝓝 a) := by
+  rw [hasCompactReturn_iff]
   constructor
   · intro h
     obtain ⟨K, hk, hr⟩ := h
