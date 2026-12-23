@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
 public import TauCeti.Algebra.Lie.Current.Completion
 
-import TauCeti.LinearAlgebra.BilinearForm.BaseChange
-
 /-!
 # The loop group acts on the completed enveloping algebra
 
@@ -241,14 +239,6 @@ section Level
 variable {Φ Ψ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
   (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (hΦs : Φ.IsSymm)
   (hΨ : Ψ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R H))) (hΨs : Ψ.IsSymm) {k : R}
-
-/-- A loop preserving `Φ` preserves every multiple of `Φ`. -/
-theorem loopFormStabilizer_le_of_eq_smul (h : Ψ = k • Φ) :
-    loopFormStabilizer R H Φ ≤ loopFormStabilizer R H Ψ := by
-  intro g hg
-  rw [mem_loopFormStabilizer_iff] at hg ⊢
-  intro u v
-  simp only [h, LinearMap.BilinForm.baseChange_smul, LinearMap.smul_apply, hg u v]
 
 /-- **The loop action commutes with the level comparison.** If `Ψ = k • Φ`, the isomorphism
 `TauCeti.CurrentAlgebra.levelEnvelopingEquiv` from `U(ĝ_Ψ) / (ι K - 1)` to `U(ĝ_Φ) / (ι K - k)`

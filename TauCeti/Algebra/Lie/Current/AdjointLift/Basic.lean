@@ -12,6 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+
 /-!
 # The affine action of the formal loop group
 
@@ -282,6 +284,15 @@ theorem mem_loopFormStabilizer_iff {g : WithConv (H →ₐ[R] R⸨X⸩)} :
     g ∈ loopFormStabilizer R H Φ ↔
       (LinearMap.BilinForm.baseChange R⸨X⸩ Φ).IsOrthogonal (loopAdjoint R H g) :=
   Iff.rfl
+
+/-- A loop preserving `Φ` preserves every multiple of `Φ`. -/
+theorem loopFormStabilizer_le_of_eq_smul {Ψ : LinearMap.BilinForm R 𝔤} {k : R}
+    (h : Ψ = k • Φ) :
+    loopFormStabilizer R H Φ ≤ loopFormStabilizer R H Ψ := by
+  intro g hg
+  rw [mem_loopFormStabilizer_iff] at hg ⊢
+  intro u v
+  simp only [h, LinearMap.BilinForm.baseChange_smul, LinearMap.smul_apply, hg u v]
 
 /-- For a commutative group every loop preserves every form. -/
 @[simp]
