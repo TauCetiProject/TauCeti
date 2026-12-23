@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Valuation.ValuationIndependent
 public import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.Algebra.GroupWithZero.Range
-import TauCeti.RingTheory.Valuation.ValueGroupTransport
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Valuation bases under immediate extensions
@@ -25,10 +25,10 @@ its residue.
 
 The approximation property is what valuation independence needs. Let `b` be a family in a common
 valued extension `Ω` that is valuation independent over `K`: every combination `∑ aᵢ bᵢ` with
-`aᵢ ∈ K` has the largest value of its terms. Then `b` stays valuation independent over `F`. In a
-combination `∑ cᵢ bᵢ` with `cᵢ ∈ F`, approximate the coefficients of the terms of largest value `M`
-by elements `aᵢ ∈ K` and drop the others: the combination `∑ aᵢ bᵢ` has value `M`, and the
-difference has value less than `M`.
+`aᵢ ∈ K` has the largest value of its terms. Then `b` stays valuation independent over `F`
+(`Valuation.ValuationIndependent.extendScalars`). In a combination `∑ cᵢ bᵢ` with `cᵢ ∈ F`,
+approximate the coefficients of the terms of largest value `M` by elements `aᵢ ∈ K` and drop the
+others: the combination `∑ aᵢ bᵢ` has value `M`, and the difference has value less than `M`.
 
 For intermediate fields `F` and `L` of `Ω / K`, a valuation basis `b` of `L / K` therefore remains
 linearly independent over `F`, so `F` and `L` are linearly disjoint over `K`. When `L / K` is
@@ -38,9 +38,6 @@ extensions.
 
 ## Main results
 
-* `Valuation.ValuationIndependent.extendScalars`: if every `c ∈ F` of nonzero value has an
-  approximation `a ∈ K` with `w (c - a) < w c`, then a family valuation independent over `K` is
-  valuation independent over `F`.
 * `Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_iff`: an
   extension of valued fields is immediate exactly when every nonzero element is approximated by
   an element of the base, with `Valuation.HasExtension.exists_map_sub_lt` the forward direction.
@@ -56,8 +53,9 @@ extensions.
 
 * I. Kaplansky, *Maximal fields with valuations*, Duke Math. J. 9 (1942), 303–321, for immediate
   extensions and the approximation of their elements by elements of the base.
-* F.-V. Kuhlmann, *Elimination of ramification I: the generalized stability theorem*, Trans. Amer.
-  Math. Soc. 362 (2010), §1 and the proof of Lemma 2.5.
+* F.-V. Kuhlmann, *A classification of Artin–Schreier defect extensions and characterizations of
+  defectless fields*, Illinois J. Math. 54 (2010), 397–448, Lemma 2.5 (numbering of
+  arXiv:1003.5639v1), for the linear disjointness of immediate and defectless extensions.
 -/
 
 public section
@@ -65,85 +63,6 @@ public section
 open IsLocalRing
 
 namespace Valuation
-
-section Approximation
-
-variable {K F Ω Γ : Type*} [CommRing K] [CommRing F] [Ring Ω] [Algebra K F] [Algebra F Ω]
-  [Algebra K Ω] [IsScalarTower K F Ω] [LinearOrderedCommGroupWithZero Γ] {w : Valuation Ω Γ}
-  {ι : Type*} {b : ι → Ω}
-
-/-- **Valuation independence persists under approximation.** Let `K → F → Ω` be a tower of
-algebras and `w` a valuation on `Ω`. If every `c ∈ F` of nonzero value is approximated by some
-`a ∈ K` better than to its own size, `w (c - a) < w c`, then every family valuation independent
-over `K` is valuation independent over `F`. For fields this approximation property says that
-`F / K` is immediate
-(`Valuation.HasExtension.ramificationIdx_eq_one_and_surjective_algebraMap_residueField_iff`). -/
-theorem ValuationIndependent.extendScalars (h : w.ValuationIndependent K b)
-    (happrox : ∀ c : F, w (algebraMap F Ω c) ≠ 0 →
-      ∃ a : K, w (algebraMap F Ω c - algebraMap K Ω a) < w (algebraMap F Ω c)) :
-    w.ValuationIndependent F b := by
-  rw [valuationIndependent_iff]
-  intro s c
-  set M := s.sup fun i ↦ w (c i • b i) with hM
-  refine le_antisymm (w.map_sum_le fun i hi ↦ Finset.le_sup (f := fun i ↦ w (c i • b i)) hi) ?_
-  rcases eq_or_ne M 0 with hM0 | hM0
-  · exact hM0 ▸ zero_le
-  -- Approximate the coefficient of each maximal term by an element of `K`; drop the others.
-  have key : ∀ i, ∃ a : K, (i ∈ s → w ((c i - algebraMap K F a) • b i) < M) ∧
-      w (a • b i) ≤ M ∧ (w (c i • b i) = M → w (a • b i) = M) := by
-    intro i
-    by_cases hi : w (c i • b i) = M
-    · have hcb : w (algebraMap F Ω (c i)) * w (b i) = M := by
-        rw [← map_mul, ← Algebra.smul_def, hi]
-      have hc0 : w (algebraMap F Ω (c i)) ≠ 0 := left_ne_zero_of_mul (hcb ▸ hM0)
-      have hb0 : w (b i) ≠ 0 := right_ne_zero_of_mul (hcb ▸ hM0)
-      obtain ⟨a, ha⟩ := happrox (c i) hc0
-      have hwa : w (algebraMap K Ω a) = w (algebraMap F Ω (c i)) := by
-        have := w.map_sub_eq_of_lt_left ha
-        rwa [sub_sub_cancel] at this
-      have hab : w (a • b i) = M := by rw [Algebra.smul_def, map_mul, hwa, hcb]
-      refine ⟨a, fun _ ↦ ?_, hab.le, fun _ ↦ hab⟩
-      rw [Algebra.smul_def, _root_.map_sub, ← IsScalarTower.algebraMap_apply, map_mul, ← hcb]
-      exact mul_lt_mul_of_pos_right ha (pos_iff_ne_zero.2 hb0)
-    · refine ⟨0, fun his ↦ ?_, by simp, fun h ↦ absurd h hi⟩
-      rw [map_zero, sub_zero]
-      exact lt_of_le_of_ne (Finset.le_sup (f := fun i ↦ w (c i • b i)) his) hi
-  choose a hlt hle heq using key
-  -- The approximating combination over `K` has value `M`, and the error has smaller value.
-  obtain ⟨i₀, hi₀, hMi₀⟩ := s.exists_mem_eq_sup
-    (Finset.ne_empty_iff_nonempty.1 fun hs ↦ hM0 (by simp [hM, hs, bot_eq_zero]))
-    fun i ↦ w (c i • b i)
-  have hA : w (∑ i ∈ s, a i • b i) = M := by
-    rw [h.map_sum]
-    exact le_antisymm (Finset.sup_le fun i _ ↦ hle i)
-      ((heq i₀ hMi₀.symm).symm.le.trans (Finset.le_sup (f := fun i ↦ w (a i • b i)) hi₀))
-  have hE : w (∑ i ∈ s, (c i - algebraMap K F (a i)) • b i) < M :=
-    w.map_sum_lt hM0 fun i hi ↦ hlt i hi
-  have hsplit : ∑ i ∈ s, c i • b i =
-      ∑ i ∈ s, a i • b i + ∑ i ∈ s, (c i - algebraMap K F (a i)) • b i := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [sub_smul, algebraMap_smul, add_sub_cancel]
-  rw [hsplit, w.map_add_eq_of_lt_left (hA ▸ hE), hA]
-
-end Approximation
-
-/-- **Approximation forces ramification index `1`.** If every `c ∈ F` of nonzero value is
-approximated by some `a ∈ K` with `w (c - a) < w c`, then every nonzero value of `w` is the value
-of an element of `K`, so `[Γ_F : Γ_K] = 1`. -/
-theorem ramificationIdx_eq_one_of_forall_exists_map_sub_lt {K F Γ : Type*} [CommRing K] [Ring F]
-    [Algebra K F] [LinearOrderedCommGroupWithZero Γ] {w : Valuation F Γ}
-    (h : ∀ c : F, w c ≠ 0 → ∃ a : K, w (c - algebraMap K F a) < w c) :
-    w.ramificationIdx K = 1 := by
-  rw [ramificationIdx_eq_one_iff]
-  refine le_antisymm (w.valueGroup_comap_le _) (Subgroup.closure_mono fun γ hγ ↦ ?_)
-  simp only [SetLike.mem_coe, MonoidWithZeroHom.mem_valueMonoid_iff, Set.mem_preimage,
-    Set.mem_range, coe_toMonoidWithZeroHom, comap_apply] at hγ ⊢
-  obtain ⟨c, hc⟩ := hγ
-  obtain ⟨a, ha⟩ := h c (hc ▸ γ.ne_zero)
-  have := w.map_sub_eq_of_lt_left ha
-  rw [sub_sub_cancel] at this
-  exact ⟨a, this.trans hc⟩
 
 section HasExtension
 
@@ -176,11 +95,10 @@ theorem exists_map_sub_lt (hram : vF.ramificationIdx K = 1)
   have hu1 : vF u = 1 := by rw [hu, map_mul, map_inv₀, ha₁, mul_inv_cancel₀ (vF.ne_zero_iff.2 hc)]
   obtain ⟨r, hr⟩ := hres (residue F₀ ⟨u, (vF.mem_valuationSubring_iff u).2 hu1.le⟩)
   obtain ⟨a₂, rfl⟩ := residue_surjective r
-  rw [algebraMap_residue_eq_residue_algebraMap, ← sub_eq_zero, ← _root_.map_sub,
-    residue_eq_zero_iff, mem_maximalIdeal_iff] at hr
+  rw [algebraMap_residue_eq_residue_algebraMap] at hr
   have hlt : vF (u - algebraMap K F a₂) < 1 := by
-    rw [map_sub_swap]
-    simpa [coe_algebraMap_valuationSubring_eq] using hr
+    simpa [coe_algebraMap_valuationSubring_eq] using
+      vF.residue_eq_residue_iff_sub_lt_one.1 hr.symm
   -- Then `a = a₁ a₂` approximates `c`.
   refine ⟨a₁ * a₂, ?_⟩
   have hc' : c - algebraMap K F (a₁ * a₂) = algebraMap K F a₁ * (u - algebraMap K F a₂) := by
@@ -202,15 +120,12 @@ theorem surjective_algebraMap_residueField_of_forall_exists_map_sub_lt
     exact zero_mem _
   -- An approximation `a` of `y` lies in `K₀` and has the residue of `y`.
   obtain ⟨a, ha⟩ := h y hy
-  have hva : vF (algebraMap K F a) = vF y := by
-    have := vF.map_sub_eq_of_lt_left ha
-    rwa [sub_sub_cancel] at this
+  have hva : vF (algebraMap K F a) = vF y := vF.map_eq_of_sub_lt (by rwa [vF.map_sub_swap])
   have haK : a ∈ K₀ := by
     rw [mem_valuationSubring_iff, ← val_map_le_one_iff vK vF, hva]
     exact y.property
   refine ⟨residue K₀ ⟨a, haK⟩, ?_⟩
-  rw [algebraMap_residue_eq_residue_algebraMap, eq_comm, ← sub_eq_zero, ← _root_.map_sub,
-    residue_eq_zero_iff, mem_maximalIdeal_iff]
+  rw [algebraMap_residue_eq_residue_algebraMap, eq_comm, vF.residue_eq_residue_iff_sub_lt_one]
   simpa [coe_algebraMap_valuationSubring_eq] using ha.trans_le y.property
 
 /-- **Immediate extensions are those approximated by the base.** An extension `vF` of `vK` has
@@ -231,7 +146,7 @@ ramification index `1` and surjective residue field map, and let `w` on a `F`-al
 `vF`. Then every family in `Ω` valuation independent over `K` is valuation independent
 over `F`. -/
 theorem ValuationIndependent.extendScalars_of_ramificationIdx_eq_one {Ω Γ : Type*} [Ring Ω]
-    [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω] [LinearOrderedCommGroupWithZero Γ]
+    [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω] [LinearOrderedCommMonoidWithZero Γ]
     {w : Valuation Ω Γ} [vF.HasExtension w] {ι : Type*} {b : ι → Ω}
     (h : w.ValuationIndependent K b) (hram : vF.ramificationIdx K = 1)
     (hres : Function.Surjective (algebraMap (ResidueField K₀) (ResidueField F₀))) :
@@ -247,7 +162,7 @@ end HasExtension
 
 section IntermediateField
 
-variable {K Ω Γ : Type*} [Field K] [Field Ω] [Algebra K Ω] [LinearOrderedCommGroupWithZero Γ]
+variable {K Ω Γ : Type*} [Field K] [Field Ω] [Algebra K Ω] [LinearOrderedCommMonoidWithZero Γ]
   {w : Valuation Ω Γ} {F L : IntermediateField K Ω} {ι : Type*}
 
 /-- **A field with the approximation property is linearly disjoint from fields with a valuation
@@ -258,6 +173,8 @@ theorem ValuationIndependent.linearDisjoint (b : Module.Basis ι K L)
     (hb : w.ValuationIndependent K fun i ↦ (b i : Ω))
     (happrox : ∀ c : F, c ≠ 0 → ∃ a : K, w ((c : Ω) - algebraMap K Ω a) < w c) :
     F.LinearDisjoint L := by
+  -- The strict inequality for `c = 1` makes `Γ` nontrivial.
+  have : Nontrivial Γ := let ⟨_, h⟩ := happrox 1 one_ne_zero; nontrivial_of_lt _ _ h
   refine IntermediateField.LinearDisjoint.of_basis_right b ?_
   refine (hb.extendScalars (F := F) fun c hc ↦ happrox c ?_).linearIndependent fun i ↦ ?_
   · rintro rfl; simp at hc
@@ -273,33 +190,20 @@ theorem ValuationIndependent.exists_basis_adjoin [Algebra.IsAlgebraic K L]
     (happrox : ∀ c : F, c ≠ 0 → ∃ a : K, w ((c : Ω) - algebraMap K Ω a) < w c) :
     ∃ b' : Module.Basis ι F (IntermediateField.adjoin F (L : Set Ω)),
       (∀ i, (b' i : Ω) = b i) ∧ w.ValuationIndependent F fun i ↦ (b' i : Ω) := by
+  -- The strict inequality for `c = 1` makes `Γ` nontrivial.
+  have : Nontrivial Γ := let ⟨_, h⟩ := happrox 1 one_ne_zero; nontrivial_of_lt _ _ h
   have hF : w.ValuationIndependent F fun i ↦ (b i : Ω) :=
     hb.extendScalars fun c hc ↦ happrox c (by rintro rfl; simp at hc)
-  -- The members of `b`, as elements of `F(L)`.
-  let v : ι → IntermediateField.adjoin F (L : Set Ω) := fun i ↦
-    ⟨b i, IntermediateField.subset_adjoin F _ (b i).property⟩
-  have hcomp : ⇑(IntermediateField.adjoin F (L : Set Ω)).val.toLinearMap ∘ v =
-      fun i ↦ (b i : Ω) := by
-    ext i; simp [v]
-  have hli : LinearIndependent F v :=
-    LinearIndependent.of_comp _ (hcomp ▸ hF.linearIndependent fun i ↦ by simpa using b.ne_zero i)
   -- As `L / K` is algebraic, `F(L)` is the `F`-algebra generated by `L`, spanned by `b`.
   have hsp : Submodule.span F (Set.range fun i ↦ (b i : Ω)) =
       Subalgebra.toSubmodule (IntermediateField.adjoin F (L : Set Ω)).toSubalgebra := by
-    rw [IntermediateField.adjoin_toSubalgebra_of_isAlgebraic fun x hx ↦
-      ((Algebra.IsAlgebraic.isAlgebraic (R := K) (⟨x, hx⟩ : L)).algebraMap).extendScalars
-        (algebraMap K F).injective]
+    rw [IntermediateField.adjoin_intermediateField_toSubalgebra_of_isAlgebraic_right F L]
     exact (L.toSubalgebra.adjoin_eq_span_basis F b).symm
-  have hsp' : ⊤ ≤ Submodule.span F (Set.range v) := by
-    rintro ⟨x, hx⟩ -
-    have hx' : x ∈ (Submodule.span F (Set.range v)).map
-        (IntermediateField.adjoin F (L : Set Ω)).val.toLinearMap := by
-      rw [Submodule.map_span, ← Set.range_comp, hcomp, hsp, Subalgebra.mem_toSubmodule,
-        IntermediateField.mem_toSubalgebra]
-      exact hx
-    obtain ⟨y, hy, rfl⟩ := hx'
-    exact hy
-  exact ⟨Module.Basis.mk hli hsp', fun i ↦ by simp [v], by simpa [v] using hF⟩
+  have hli := hF.linearIndependent fun i ↦ by simpa using b.ne_zero i
+  let b' : Module.Basis ι F (IntermediateField.adjoin F (L : Set Ω)) :=
+    (Module.Basis.span hli).map (LinearEquiv.ofEq _ _ hsp)
+  have hb' (i : ι) : (b' i : Ω) = b i := Module.Basis.coe_span_apply hli i
+  exact ⟨b', hb', by simpa only [hb'] using hF⟩
 
 end IntermediateField
 
