@@ -21,7 +21,8 @@ product of the mass integrals of the `Yᵢ`, and `μ(Z) = t ∏ᵢ νᵢ(Yᵢ)`.
 
 * `TauCeti.setIntegral_preimage_pi_conj_eq`: the inner integral over `Z` is `t` times the product
   of the inner integrals over the `Yᵢ`.
-* `TauCeti.lintegral_preimage_pi_conj_eq`: the mass integral and the measure of `Z`.
+* `TauCeti.measure_preimage_pi_eq`: the measure of `Z`.
+* `TauCeti.lintegral_preimage_pi_conj_eq`: the mass integral over `Z`.
 * `TauCeti.lintegral_preimage_pi_mul_le`: comparisons `ϰ(Yᵢ) νᵢ(Wᵢ) cᵢ ≤ ϰ(Wᵢ) νᵢ(Yᵢ)` of mass
   integral times measure multiply over `i`.
 
@@ -68,30 +69,32 @@ theorem setIntegral_preimage_pi_conj_eq (he : MeasurableEmbedding e)
   congr 1
   exact integral_fintype_prod_eq_prod (fun i w ↦ g i (w * e x i * w⁻¹))
 
-/-- **Mass integral and volume of a product.** With `Z = e⁻¹(∏ Yᵢ)`, the mass integral of `Z` is
-`|t|² t` times the product of the mass integrals of the `Yᵢ`, and `μ(Z) = t ∏ᵢ νᵢ(Yᵢ)`. -/
+/-- **Volume of a product.** `μ(e⁻¹(∏ Yᵢ)) = t ∏ᵢ νᵢ(Yᵢ)`. -/
+theorem measure_preimage_pi_eq (he : MeasurableEmbedding e) (ht : μ.map e = t • Measure.pi ν)
+    (Y : ∀ i, Set (H i)) : μ (e ⁻¹' Set.univ.pi Y) = t * ∏ i, ν i (Y i) := by
+  rw [← he.map_apply, ht, smul_apply, Measure.pi_pi, smul_eq_mul]
+
+/-- **Mass integral of a product.** With `Z = e⁻¹(∏ Yᵢ)`, the mass integral of `Z` is `|t|² t`
+times the product of the mass integrals of the `Yᵢ`. -/
 theorem lintegral_preimage_pi_conj_eq (he : MeasurableEmbedding e)
     (ht : μ.map e = t • Measure.pi ν) (hf : ∀ x, f x = ∏ i, g i (e x i))
     (Y : ∀ i, Set (H i))
     (h_meas : ∀ i, AEMeasurable (fun z ↦ ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2) (ν i)) :
     ∫⁻ x, ‖∫ y in e ⁻¹' Set.univ.pi Y, f (y * x * y⁻¹) ∂μ‖ₑ ^ 2 ∂μ =
-        ‖t.toReal‖ₑ ^ 2 * t * ∏ i, ∫⁻ z, ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2 ∂ν i ∧
-      μ (e ⁻¹' Set.univ.pi Y) = t * ∏ i, ν i (Y i) := by
-  refine ⟨?_, ?_⟩
-  · have h_pt (x : G) : ‖∫ y in e ⁻¹' Set.univ.pi Y, f (y * x * y⁻¹) ∂μ‖ₑ ^ 2 =
-        ‖t.toReal‖ₑ ^ 2 * ∏ i, ‖∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i‖ₑ ^ 2 := by
-      rw [setIntegral_preimage_pi_conj_eq he ht hf Y, eNorm_smul, mul_pow, Finset.prod_pow]
-      congr 2
-      simp only [eNorm_eq_nnNorm, nnNorm_prod, ENNReal.ofNNReal_finsetProd]
-    simp_rw [h_pt]
-    rw [lintegral_const_mul' _ _ (by simp)]
-    have h_map : ∫⁻ x, ∏ i, ‖∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i‖ₑ ^ 2 ∂μ =
-        ∫⁻ z, ∏ i, ‖∫ y in Y i, g i (y * z i * y⁻¹) ∂ν i‖ₑ ^ 2 ∂(μ.map e) :=
-      (he.lintegral_map
-        (fun z : ∀ i, H i ↦ ∏ i, ‖∫ y in Y i, g i (y * z i * y⁻¹) ∂ν i‖ₑ ^ 2)).symm
-    rw [h_map, ht, lintegral_smul_measure, lintegral_fintype_prod_eq_prod₀ ν h_meas, smul_eq_mul,
-      mul_assoc]
-  · rw [← he.map_apply, ht, smul_apply, Measure.pi_pi, smul_eq_mul]
+      ‖t.toReal‖ₑ ^ 2 * t * ∏ i, ∫⁻ z, ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2 ∂ν i := by
+  have h_pt (x : G) : ‖∫ y in e ⁻¹' Set.univ.pi Y, f (y * x * y⁻¹) ∂μ‖ₑ ^ 2 =
+      ‖t.toReal‖ₑ ^ 2 * ∏ i, ‖∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i‖ₑ ^ 2 := by
+    rw [setIntegral_preimage_pi_conj_eq he ht hf Y, eNorm_smul, mul_pow, Finset.prod_pow]
+    congr 2
+    simp only [eNorm_eq_nnNorm, nnNorm_prod, ENNReal.ofNNReal_finsetProd]
+  simp_rw [h_pt]
+  rw [lintegral_const_mul' _ _ (by simp)]
+  have h_map : ∫⁻ x, ∏ i, ‖∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i‖ₑ ^ 2 ∂μ =
+      ∫⁻ z, ∏ i, ‖∫ y in Y i, g i (y * z i * y⁻¹) ∂ν i‖ₑ ^ 2 ∂(μ.map e) :=
+    (he.lintegral_map
+      (fun z : ∀ i, H i ↦ ∏ i, ‖∫ y in Y i, g i (y * z i * y⁻¹) ∂ν i‖ₑ ^ 2)).symm
+  rw [h_map, ht, lintegral_smul_measure, lintegral_fintype_prod_eq_prod₀ ν h_meas, smul_eq_mul,
+    mul_assoc]
 
 /-- **Comparisons multiply.** If on each factor `ϰ(Yᵢ) νᵢ(Wᵢ) cᵢ ≤ ϰ(Wᵢ) νᵢ(Yᵢ)` for the mass
 integral `ϰ`, then the same holds for `e⁻¹(∏ Yᵢ)`, `e⁻¹(∏ Wᵢ)` and `∏ cᵢ`. -/
@@ -106,9 +109,8 @@ theorem lintegral_preimage_pi_mul_le (he : MeasurableEmbedding e)
         μ (e ⁻¹' Set.univ.pi W) * ∏ i, c i ≤
       (∫⁻ x, ‖∫ y in e ⁻¹' Set.univ.pi W, f (y * x * y⁻¹) ∂μ‖ₑ ^ 2 ∂μ) *
         μ (e ⁻¹' Set.univ.pi Y) := by
-  obtain ⟨hYm, hYv⟩ := lintegral_preimage_pi_conj_eq he ht hf Y hY
-  obtain ⟨hWm, hWv⟩ := lintegral_preimage_pi_conj_eq he ht hf W hW
-  rw [hYm, hYv, hWm, hWv]
+  rw [lintegral_preimage_pi_conj_eq he ht hf Y hY, lintegral_preimage_pi_conj_eq he ht hf W hW,
+    measure_preimage_pi_eq he ht Y, measure_preimage_pi_eq he ht W]
   calc _ = ‖t.toReal‖ₑ ^ 2 * t * t * ∏ i,
         (∫⁻ z, ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2 ∂ν i) * ν i (W i) * c i := by
         simp only [prod_mul_distrib]

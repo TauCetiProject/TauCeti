@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+public import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 import TauCeti.Data.Set.Image
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -129,6 +130,13 @@ theorem conjPlace_mem_conjClosure {S : Finset (HeightOneSpectrum (𝓞 E))}
   rw [← Set.mem_preimage, preimage_conjPlace_conjClosure]
   exact hw
 
+/-- `conjClosure` is monotone. -/
+theorem conjClosure_mono {W S : Finset (HeightOneSpectrum (𝓞 E))} (h : W ⊆ S) :
+    conjClosure W ⊆ conjClosure S := by
+  rintro w (hw | hw)
+  · exact Or.inl (h hw)
+  · exact Or.inr (h hw)
+
 variable (E) in
 /-- **The completions of `E` at `S ∪ conj S`**: for a finite set `S` of finite places of a CM
 field `E`, the product `E_T = ∏_{w ∈ T} E_w` of the completions at the places of
@@ -229,6 +237,15 @@ variable (S) in
 theorem continuous_equivPi_symm : Continuous (equivPi (E := E) S).symm :=
   continuous_id
 
+variable (S) in
+/-- Reading the components of an element of `E_T` is continuous. -/
+@[fun_prop]
+theorem continuous_toFun : Continuous (toFun (E := E) S) := by
+  have h_eq : toFun (E := E) S = ⇑(equivPi S) :=
+    funext fun y ↦ funext fun w ↦ (equivPi_apply y w).symm
+  rw [h_eq]
+  exact continuous_equivPi S
+
 variable (S)
 
 /-- `E_T` is the product of the completions at the places of `T`, as a topological additive
@@ -267,6 +284,10 @@ instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
 instance instSecondCountableTopology : SecondCountableTopology (CompletionsAt E S) :=
   have := (finite_conjClosure S).to_subtype
   (continuousAddEquivPi S).toHomeomorph.secondCountableTopology
+
+/-- `E_T` is Polish, being second countable, locally compact and Hausdorff. -/
+instance instPolishSpace : PolishSpace (CompletionsAt E S) :=
+  TauCeti.polishSpace_of_weaklyLocallyCompactSpace _
 
 variable {S}
 

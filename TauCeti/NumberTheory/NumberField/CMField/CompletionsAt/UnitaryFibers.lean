@@ -8,9 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.Fibers
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
-public import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
-public import TauCeti.MeasureTheory.Constructions.Polish.Units
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The unitary group over the completions at finitely many places along fibres
@@ -29,15 +26,13 @@ over the fibres of `blk`, as a topological group.
 * `NumberField.IsCMField.CompletionsAt.unitaryFibersEquiv`: the group isomorphism from the unitary
   group over `E_V` to the product of the unitary groups over the fibres; gluing uses
   `Matrix.unitaryGroupOf.ofMatrix`.
-* `NumberField.IsCMField.CompletionsAt.unitaryFibersHomeomorph`: the same as an isomorphism of
-  topological groups.
+* `NumberField.IsCMField.CompletionsAt.unitaryFibersContinuousMulEquiv`: the same as an
+  isomorphism of topological groups.
 
 ## Main results
 
-* `NumberField.IsCMField.CompletionsAt.instPolishSpace`: `E_V` is Polish, so for a Borel structure
-  on `E_V` the unitary groups over `E_V` are Borel (`Units.borelSpace`).
 * `NumberField.IsCMField.CompletionsAt.measurableEmbedding_unitaryFibersEquiv`: for Borel
-  measurable structures, the decomposition is a measurable embedding.
+  measurable structures on the unitary groups, the decomposition is a measurable embedding.
 
 ## Provenance
 
@@ -48,7 +43,7 @@ Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/g
 the middle block is the lattice middle block of a filling datum; here it is any compatible family.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 open IsDedekindDomain NumberField NumberField.IsCMField Matrix
 open scoped NumberField.AdeleRing
@@ -60,6 +55,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 variable (E) in
 /-- A family of invertible middle blocks `T_V` over the completions `E_V` at all finite sets `V` of
 finite places, compatible with restriction: `T_V` restricts to `T_W` for `W ⊆ V`. -/
+@[ext]
 structure CompatibleGram (κ : Type*) [Fintype κ] [DecidableEq κ] where
   /-- The middle block over `E_V`. -/
   gram (V : Finset (HeightOneSpectrum (𝓞 E))) : Matrix (κ ⊕ Unit) (κ ⊕ Unit) (CompletionsAt E V)
@@ -99,10 +95,7 @@ theorem coe_unitaryRestrict_apply (h : W ⊆ V) (g : G.unitary ϱ V)
       Matrix _ _ (CompletionsAt E W)) a b =
       restrictTo h (((g : GL (TauCeti.BesselIndex ϱ κ) (CompletionsAt E V)) :
         Matrix _ _ (CompletionsAt E V)) a b) := by
-  change ((unitaryGroupOf.map (restrictTo_star h) g :
-    GL (TauCeti.BesselIndex ϱ κ) (CompletionsAt E W)) :
-      Matrix (TauCeti.BesselIndex ϱ κ) (TauCeti.BesselIndex ϱ κ) (CompletionsAt E W)) a b = _
-  simp [unitaryGroupOf.coe_map]
+  simp [unitaryRestrict, MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_map]
 
 /-! ### The fibres -/
 
@@ -118,8 +111,8 @@ theorem coe_unitaryToFibers_apply (g : G.unitary ϱ V) (i : ι)
     (a b : TauCeti.BesselIndex ϱ κ) :
     ((unitaryToFibers G V blk g i : GL (TauCeti.BesselIndex ϱ κ)
       (CompletionsAt E (fiber V blk i))) : Matrix _ _ (CompletionsAt E (fiber V blk i))) a b =
-      toFibers V blk (((g : GL (TauCeti.BesselIndex ϱ κ) (CompletionsAt E V)) :
-        Matrix _ _ (CompletionsAt E V)) a b) i :=
+      restrictTo (fiber_subset V blk i) (((g : GL (TauCeti.BesselIndex ϱ κ) (CompletionsAt E V)) :
+        Matrix _ _ (CompletionsAt E V)) a b) :=
   coe_unitaryRestrict_apply G (fiber_subset V blk i) g a b
 
 variable {V blk}
@@ -129,19 +122,26 @@ def ofFibersMatrix (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
     (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) : Matrix m m (CompletionsAt E V) :=
   Matrix.of fun a b ↦ ofFibers hblk fun i ↦ M i a b
 
+/-- The entries of the glued matrix are the glued entries. -/
+@[simp]
+theorem ofFibersMatrix_apply (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
+    (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) (a b : m) :
+    ofFibersMatrix hblk M a b = ofFibers hblk fun i ↦ M i a b :=
+  (rfl)
+
 /-- The glued matrix restricts to the given matrix at each fibre. -/
 theorem map_restrictTo_ofFibersMatrix (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
     (M : ∀ i, Matrix m m (CompletionsAt E (fiber V blk i))) (i : ι) :
     (ofFibersMatrix hblk M).map (restrictTo (fiber_subset V blk i)) = M i := by
   refine Matrix.ext fun a b ↦ ?_
-  exact congrFun (toFibers_ofFibers hblk fun i ↦ M i a b) i
+  rw [Matrix.map_apply, ofFibersMatrix_apply, ← toFibers_apply_eq_restrictTo, toFibers_ofFibers]
 
 /-- Two matrices over `E_V` agree when their restrictions to all the fibres agree. -/
 theorem matrix_ext_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {m : Type*}
     {M M' : Matrix m m (CompletionsAt E V)}
     (h : ∀ i, M.map (restrictTo (fiber_subset V blk i)) =
       M'.map (restrictTo (fiber_subset V blk i))) : M = M' :=
-  Matrix.ext fun a b ↦ (eq_iff_restrictTo hblk).2 fun i ↦ congrFun (congrFun (h i) a) b
+  Matrix.ext fun a b ↦ (eq_iff_restrictTo_fibers hblk).2 fun i ↦ congrFun (congrFun (h i) a) b
 
 /-- Glue unitary matrices over the fibres to one over `E_V`. -/
 noncomputable def unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
@@ -154,23 +154,33 @@ noncomputable def unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
         map_restrictTo_ofFibersMatrix, map_restrictTo_splitGram]
       exact mem_unitaryGroupOf_iff.1 (u i).property
 
+/-- The entries of a glued unitary matrix are the glued entries. -/
+@[simp]
+theorem coe_unitaryOfFibers_apply (hblk : ∀ w, blk w.conjPlace = blk w)
+    (u : ∀ i, G.unitary ϱ (fiber V blk i)) (a b : TauCeti.BesselIndex ϱ κ) :
+    ((unitaryOfFibers G hblk u : GL (TauCeti.BesselIndex ϱ κ) (CompletionsAt E V)) :
+      Matrix _ _ (CompletionsAt E V)) a b =
+      ofFibers hblk fun i ↦ ((u i : GL (TauCeti.BesselIndex ϱ κ)
+        (CompletionsAt E (fiber V blk i))) : Matrix _ _ (CompletionsAt E (fiber V blk i))) a b := by
+  rw [unitaryOfFibers, unitaryGroupOf.val_ofMatrix, ofFibersMatrix_apply]
+
 /-- The components of a glued unitary matrix are the given ones. -/
+@[simp]
 theorem unitaryToFibers_unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (u : ∀ i, G.unitary ϱ (fiber V blk i)) :
     unitaryToFibers G V blk (unitaryOfFibers G hblk u) = u := by
   funext i
   refine unitaryGroupOf.ext (Matrix.ext fun a b ↦ ?_)
-  rw [coe_unitaryToFibers_apply, unitaryOfFibers, unitaryGroupOf.val_ofMatrix]
-  exact congrFun (toFibers_ofFibers hblk fun i ↦ (u i).val.val a b) i
+  rw [coe_unitaryToFibers_apply, coe_unitaryOfFibers_apply, ← toFibers_apply_eq_restrictTo,
+    toFibers_ofFibers]
 
 /-- Gluing the components of a unitary matrix gives it back. -/
+@[simp]
 theorem unitaryOfFibers_unitaryToFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (g : G.unitary ϱ V) :
     unitaryOfFibers G hblk (unitaryToFibers G V blk g) = g := by
   refine unitaryGroupOf.ext (Matrix.ext fun a b ↦ ?_)
-  rw [unitaryOfFibers, unitaryGroupOf.val_ofMatrix]
-  change ofFibers hblk (fun i ↦ (unitaryToFibers G V blk g i).val.val a b) = _
-  simp only [coe_unitaryToFibers_apply]
+  simp only [coe_unitaryOfFibers_apply, coe_unitaryToFibers_apply, ← toFibers_apply_eq_restrictTo]
   exact ofFibers_toFibers hblk _
 
 variable (V blk) in
@@ -183,6 +193,19 @@ noncomputable def unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
   right_inv := unitaryToFibers_unitaryOfFibers G hblk
   map_mul' := map_mul _
 
+/-- As a function, `unitaryFibersEquiv` is `unitaryToFibers`. -/
+@[simp]
+theorem coe_unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
+    ⇑(unitaryFibersEquiv (ϱ := ϱ) G V blk hblk) = unitaryToFibers G V blk :=
+  (rfl)
+
+/-- The inverse of `unitaryFibersEquiv` is gluing. -/
+@[simp]
+theorem unitaryFibersEquiv_symm_apply (hblk : ∀ w, blk w.conjPlace = blk w)
+    (u : ∀ i, G.unitary ϱ (fiber V blk i)) :
+    (unitaryFibersEquiv G V blk hblk).symm u = unitaryOfFibers G hblk u :=
+  (rfl)
+
 end NumberField.IsCMField.CompletionsAt
 
 open IsDedekindDomain NumberField NumberField.IsCMField Matrix MeasureTheory Topology
@@ -192,13 +215,6 @@ namespace NumberField.IsCMField.CompletionsAt
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ} {κ : Type*} [Fintype κ]
   [DecidableEq κ] (G : CompatibleGram E κ) {W V : Finset (HeightOneSpectrum (𝓞 E))}
-
-/-- `E_V` is Polish, being second countable, locally compact and Hausdorff. With a Borel
-structure on `E_V`, the unitary groups over `E_V` are then Borel (`Units.borelSpace`), and additive
-Haar measures on `E_V` are regular. -/
-instance instPolishSpace (V : Finset (HeightOneSpectrum (𝓞 E))) :
-    PolishSpace (CompletionsAt E V) :=
-  TauCeti.polishSpace_of_weaklyLocallyCompactSpace _
 
 variable (ϱ) in
 /-- The matrix of an element of the unitary group over `E_V` is a closed embedding. -/
@@ -215,6 +231,7 @@ instance (V : Finset (HeightOneSpectrum (𝓞 E))) :
   (isClosedEmbedding_unitary_val ϱ G V).locallyCompactSpace
 
 /-- Restriction of unitary groups is continuous. -/
+@[fun_prop]
 theorem continuous_unitaryRestrict (h : W ⊆ V) :
     Continuous (unitaryRestrict (ϱ := ϱ) G h) := by
   refine (isClosedEmbedding_unitary_val ϱ G W).isEmbedding.continuous_iff.mpr ?_
@@ -225,41 +242,43 @@ theorem continuous_unitaryRestrict (h : W ⊆ V) :
 variable {ι : Type*} [DecidableEq ι] (V) (blk : HeightOneSpectrum (𝓞 E) → ι)
 
 /-- Taking the components at the fibres of a unitary matrix is continuous. -/
+@[fun_prop]
 theorem continuous_unitaryToFibers : Continuous (unitaryToFibers (ϱ := ϱ) G V blk) :=
   continuous_pi fun i ↦ continuous_unitaryRestrict G (fiber_subset V blk i)
 
 variable {V blk}
 
 /-- Gluing unitary matrices along the fibres is continuous. -/
+@[fun_prop]
 theorem continuous_unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w) :
     Continuous (unitaryOfFibers (ϱ := ϱ) (V := V) G hblk) := by
   refine (isClosedEmbedding_unitary_val ϱ G V).isEmbedding.continuous_iff.mpr ?_
   refine continuous_pi fun a ↦ continuous_pi fun b ↦ ?_
-  simp only [Function.comp_apply, unitaryOfFibers, unitaryGroupOf.val_ofMatrix, ofFibersMatrix,
-    Matrix.of_apply]
+  simp only [Function.comp_apply, coe_unitaryOfFibers_apply]
   exact (continuous_ofFibers hblk).comp (continuous_pi fun i ↦
     (unitaryGroupOf.continuous_val.matrix_elem a b).comp (continuous_apply i))
 
 variable (V blk) in
 /-- The decomposition along the fibres as an isomorphism of topological groups. -/
-def unitaryFibersHomeomorph (hblk : ∀ w, blk w.conjPlace = blk w) :
+def unitaryFibersContinuousMulEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
     G.unitary ϱ V ≃ₜ* ∀ i, G.unitary ϱ (fiber V blk i) where
   __ := unitaryFibersEquiv G V blk hblk
   continuous_toFun := continuous_unitaryToFibers G V blk
   continuous_invFun := continuous_unitaryOfFibers G hblk
 
 /-- The topological group isomorphism is `unitaryFibersEquiv` as a function. -/
-theorem coe_unitaryFibersHomeomorph (hblk : ∀ w, blk w.conjPlace = blk w) :
-    ⇑(unitaryFibersHomeomorph (ϱ := ϱ) G V blk hblk) = unitaryFibersEquiv G V blk hblk :=
-  rfl
+@[simp]
+theorem coe_unitaryFibersContinuousMulEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
+    ⇑(unitaryFibersContinuousMulEquiv (ϱ := ϱ) G V blk hblk) = unitaryFibersEquiv G V blk hblk :=
+  (rfl)
 
-variable [MeasureSpace (CompletionsAt E V)]
-  [∀ i, MeasureSpace (CompletionsAt E (fiber V blk i))]
+variable [MeasurableSpace (CompletionsAt E V)]
+  [∀ i, MeasurableSpace (CompletionsAt E (fiber V blk i))]
   [BorelSpace (G.unitary ϱ V)] [∀ i, BorelSpace (G.unitary ϱ (fiber V blk i))]
 
 /-- The decomposition along the fibres is a measurable embedding. -/
 theorem measurableEmbedding_unitaryFibersEquiv [Finite ι] (hblk : ∀ w, blk w.conjPlace = blk w) :
     MeasurableEmbedding (unitaryFibersEquiv (ϱ := ϱ) G V blk hblk) :=
-  (unitaryFibersHomeomorph G V blk hblk).toHomeomorph.toMeasurableEquiv.measurableEmbedding
+  (unitaryFibersContinuousMulEquiv G V blk hblk).toHomeomorph.toMeasurableEquiv.measurableEmbedding
 
 end NumberField.IsCMField.CompletionsAt

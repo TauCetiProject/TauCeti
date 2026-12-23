@@ -37,7 +37,7 @@ Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/g
 the places are those of a fixed filling datum; here `V` and `blk` are arbitrary.
 -/
 
-@[expose] public noncomputable section
+public noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
 open scoped NumberField.AdeleRing
@@ -45,13 +45,6 @@ open scoped NumberField.AdeleRing
 namespace NumberField.IsCMField
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-/-- `conjClosure` is monotone. -/
-theorem conjClosure_mono {W V : Finset (HeightOneSpectrum (𝓞 E))} (h : W ⊆ V) :
-    conjClosure W ⊆ conjClosure V := by
-  rintro w (hw | hw)
-  · exact Or.inl (h hw)
-  · exact Or.inr (h hw)
 
 namespace CompletionsAt
 
@@ -73,6 +66,7 @@ theorem restrictTo_apply (h : W ⊆ V) (y : CompletionsAt E V) (w : ↥(conjClos
   simp [restrictTo]
 
 /-- Restriction `E_V → E_W` is continuous. -/
+@[fun_prop]
 theorem continuous_restrictTo (h : W ⊆ V) : Continuous (restrictTo (E := E) h) := by
   have h_eq : ⇑(restrictTo (E := E) h) = (equivPi W).symm ∘
       (fun z : (∀ w : ↥(conjClosure V), w.val.adicCompletion E) ↦
@@ -82,14 +76,6 @@ theorem continuous_restrictTo (h : W ⊆ V) : Continuous (restrictTo (E := E) h)
   exact (continuous_equivPi_symm W).comp ((continuous_pi fun w ↦
     continuous_apply (⟨w.val, conjClosure_mono h w.prop⟩ : ↥(conjClosure V))).comp
       (continuous_equivPi V))
-
-variable (V) in
-/-- Reading the components of an element of `E_V` is continuous. -/
-theorem continuous_toFun : Continuous (toFun (E := E) V) := by
-  have h_eq : toFun (E := E) V = ⇑(equivPi V) :=
-    funext fun y ↦ funext fun w ↦ (equivPi_apply y w).symm
-  rw [h_eq]
-  exact continuous_equivPi V
 
 /-- Restriction commutes with the involution. -/
 theorem restrictTo_star (h : W ⊆ V) (y : CompletionsAt E V) :
@@ -102,6 +88,19 @@ theorem restrictTo_restrict (h : W ⊆ V) (a : 𝔸ᶠ[E]) :
     restrictTo h (restrict V a) = restrict W a := by
   ext w
   rw [restrictTo_apply, restrict_apply, restrict_apply]
+
+/-- Restriction to `U` after restriction to `W` is restriction to `U`. -/
+@[simp]
+theorem restrictTo_restrictTo {U : Finset (HeightOneSpectrum (𝓞 E))} (h' : U ⊆ W) (h : W ⊆ V)
+    (y : CompletionsAt E V) : restrictTo h' (restrictTo h y) = restrictTo (h'.trans h) y := by
+  ext w
+  simp only [restrictTo_apply]
+
+/-- Restriction from `V` to itself is the identity. -/
+@[simp]
+theorem restrictTo_refl (y : CompletionsAt E V) : restrictTo (subset_refl V) y = y := by
+  ext w
+  simp only [restrictTo_apply]
 
 /-- Restriction keeps the integers. -/
 theorem restrictTo_mem_integers (h : W ⊆ V) {y : CompletionsAt E V}
@@ -123,6 +122,13 @@ omit [NumberField E] [IsCMField E] in
 theorem fiber_subset (i : ι) : fiber V blk i ⊆ V :=
   Finset.filter_subset _ _
 
+omit [NumberField E] [IsCMField E] in
+variable {V blk} in
+/-- A place lies in the fibre of `blk` over `i` when it lies in `V` and `blk` sends it to `i`. -/
+@[simp]
+theorem mem_fiber {i : ι} {w : HeightOneSpectrum (𝓞 E)} : w ∈ fiber V blk i ↔ w ∈ V ∧ blk w = i :=
+  Finset.mem_filter
+
 variable {V blk}
 
 /-- For a conjugation-invariant `blk`, a place lies in `conjClosure (fiber V blk i)` when it lies
@@ -130,8 +136,7 @@ in `conjClosure V` and `blk` sends it to `i`. -/
 theorem mem_conjClosure_fiber_iff (hblk : ∀ w, blk w.conjPlace = blk w) {i : ι}
     {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ conjClosure (fiber V blk i) ↔ w ∈ conjClosure V ∧ blk w = i := by
-  simp only [conjClosure, fiber, Set.mem_union, Finset.mem_coe, Set.mem_preimage,
-    Finset.mem_filter, hblk]
+  simp only [conjClosure, Set.mem_union, Finset.mem_coe, Set.mem_preimage, mem_fiber, hblk]
   tauto
 
 variable (V blk)
@@ -140,13 +145,19 @@ variable (V blk)
 def toFibers : CompletionsAt E V →+* ∀ i, CompletionsAt E (fiber V blk i) :=
   RingHom.pi fun i ↦ restrictTo (fiber_subset V blk i)
 
-/-- The component at the fibre `i` of `y`, read at a place, is the component of `y` there. -/
+/-- The component of `y` at the fibre `i` is the restriction of `y` to the fibre. -/
 @[simp]
+theorem toFibers_apply_eq_restrictTo (y : CompletionsAt E V) (i : ι) :
+    toFibers V blk y i = restrictTo (fiber_subset V blk i) y :=
+  (rfl)
+
+/-- The component at the fibre `i` of `y`, read at a place, is the component of `y` there. -/
 theorem toFibers_apply (y : CompletionsAt E V) (i : ι) (w : ↥(conjClosure (fiber V blk i))) :
     toFibers V blk y i w = y ⟨w.val, conjClosure_mono (fiber_subset V blk i) w.prop⟩ :=
   restrictTo_apply (fiber_subset V blk i) y w
 
 /-- Taking the components at the fibres is continuous. -/
+@[fun_prop]
 theorem continuous_toFibers : Continuous (toFibers (E := E) V blk) :=
   continuous_pi fun i ↦ continuous_restrictTo (fiber_subset V blk i)
 
@@ -158,6 +169,7 @@ def ofFibers (hblk : ∀ w, blk w.conjPlace = blk w) (y : ∀ i, CompletionsAt E
   (equivPi V).symm fun w ↦ y (blk w.val) ⟨w.val, (mem_conjClosure_fiber_iff hblk).2 ⟨w.prop, rfl⟩⟩
 
 /-- The glued element at a place `w` is the component at the fibre of `w`. -/
+@[simp]
 theorem ofFibers_apply (hblk : ∀ w, blk w.conjPlace = blk w)
     (y : ∀ i, CompletionsAt E (fiber V blk i)) (w : ↥(conjClosure V)) :
     ofFibers hblk y w =
@@ -165,18 +177,21 @@ theorem ofFibers_apply (hblk : ∀ w, blk w.conjPlace = blk w)
   equivPi_symm_apply _ w
 
 /-- Gluing along the fibres is continuous. -/
+@[fun_prop]
 theorem continuous_ofFibers (hblk : ∀ w, blk w.conjPlace = blk w) :
     Continuous (ofFibers (V := V) hblk) :=
   (continuous_equivPi_symm V).comp (continuous_pi fun w ↦ (continuous_apply _).comp
     ((continuous_toFun _).comp (continuous_apply (blk w.val))))
 
 /-- Gluing the components at the fibres gives back the element. -/
+@[simp]
 theorem ofFibers_toFibers (hblk : ∀ w, blk w.conjPlace = blk w) (y : CompletionsAt E V) :
     ofFibers hblk (toFibers V blk y) = y := by
   ext w
   rw [ofFibers_apply, toFibers_apply]
 
 /-- The components at the fibres of a glued element are the given ones. -/
+@[simp]
 theorem toFibers_ofFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (y : ∀ i, CompletionsAt E (fiber V blk i)) :
     toFibers V blk (ofFibers hblk y) = y := by
@@ -188,7 +203,7 @@ theorem toFibers_ofFibers (hblk : ∀ w, blk w.conjPlace = blk w)
   rfl
 
 /-- Two elements of `E_V` agree when their restrictions to the fibres agree. -/
-theorem eq_iff_restrictTo (hblk : ∀ w, blk w.conjPlace = blk w) {y z : CompletionsAt E V} :
+theorem eq_iff_restrictTo_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {y z : CompletionsAt E V} :
     y = z ↔ ∀ i, restrictTo (fiber_subset V blk i) y = restrictTo (fiber_subset V blk i) z := by
   refine ⟨fun h i ↦ h ▸ rfl, fun h ↦ ?_⟩
   rw [← ofFibers_toFibers hblk y, ← ofFibers_toFibers hblk z]
@@ -202,6 +217,18 @@ def fibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
   invFun := ofFibers hblk
   left_inv := ofFibers_toFibers hblk
   right_inv := toFibers_ofFibers hblk
+
+/-- As a function, `fibersEquiv` is `toFibers`. -/
+@[simp]
+theorem coe_fibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w) :
+    ⇑(fibersEquiv V blk hblk) = toFibers V blk :=
+  (rfl)
+
+/-- As a function, the inverse of `fibersEquiv` is `ofFibers`. -/
+@[simp]
+theorem coe_fibersEquiv_symm (hblk : ∀ w, blk w.conjPlace = blk w) :
+    ⇑(fibersEquiv V blk hblk).symm = ofFibers hblk :=
+  (rfl)
 
 /-- An element of `E_V` is integral exactly when its components at the fibres are. -/
 theorem mem_integers_iff_toFibers (hblk : ∀ w, blk w.conjPlace = blk w) {y : CompletionsAt E V} :

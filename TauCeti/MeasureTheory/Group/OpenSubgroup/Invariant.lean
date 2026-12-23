@@ -12,14 +12,17 @@ public import TauCeti.Topology.Algebra.Group.LocallyConstant
 /-!
 # Functions invariant under an open subgroup
 
-For a complex-valued function on a second countable Borel group that is invariant under right
-translation by an open subgroup, the squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` is
-measurable: such a function is locally constant
-(`TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer`), hence continuous.
+For a continuous complex-valued function `f` on a second countable Borel group, the squared inner
+integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` is measurable. This applies to a function invariant under
+right translation by an open subgroup, which is locally constant
+(`TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer`).
 
 ## Main results
 
-* `TauCeti.aemeasurable_enorm_setIntegral_conj_sq`: measurability of the squared inner integral.
+* `TauCeti.measurable_enorm_setIntegral_conj_sq`: measurability of the squared inner integral of a
+  continuous function.
+* `TauCeti.measurable_enorm_setIntegral_conj_sq_of_isOpen`: the same for a function invariant under
+  right translation by an open subgroup.
 
 ## Provenance
 
@@ -31,7 +34,7 @@ the measurability of the squared inner integrals of the Bessel character is a `f
 goal; here it follows from invariance under an open subgroup, which the finite Bessel function has.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory
 open scoped ENNReal
@@ -41,18 +44,22 @@ namespace TauCeti
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
   [BorelSpace G] [SecondCountableTopology G]
 
-/-- The squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` of a function invariant under right
-translation by an open subgroup is measurable. -/
-theorem aemeasurable_enorm_setIntegral_conj_sq {H : Subgroup G} (hH : IsOpen (H : Set G))
-    {f : G → ℂ} (hf : ∀ y, ∀ k ∈ H, f (y * k) = f y) (μ : Measure G) [SFinite μ] (Z : Set G)
-    (ν : Measure G) :
-    AEMeasurable (fun z ↦ ‖∫ y in Z, f (y * z * y⁻¹) ∂μ‖ₑ ^ 2) ν := by
-  have hc : Continuous fun p : G × G ↦ f (p.2 * p.1 * p.2⁻¹) :=
-    (isLocallyConstant_of_isOpen_rightTranslationStabilizer (Subgroup.isOpen_mono
-      (fun k hk ↦ mem_rightTranslationStabilizer.2 fun y ↦ hf y k hk) hH)).continuous.comp
-      ((continuous_snd.mul continuous_fst).mul continuous_snd.inv)
+/-- The squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` of a continuous function is
+measurable. -/
+theorem measurable_enorm_setIntegral_conj_sq {f : G → ℂ} (hf : Continuous f) (μ : Measure G)
+    [SFinite μ] (Z : Set G) : Measurable fun z ↦ ‖∫ y in Z, f (y * z * y⁻¹) ∂μ‖ₑ ^ 2 := by
+  have hc : Continuous fun p : G × G ↦ f (p.2 * p.1 * p.2⁻¹) := by fun_prop
   have hm : StronglyMeasurable fun z ↦ ∫ y in Z, f (y * z * y⁻¹) ∂μ :=
     StronglyMeasurable.integral_prod_right (f := fun z y ↦ f (y * z * y⁻¹)) hc.stronglyMeasurable
-  exact (hm.measurable.eNorm.pow_const 2).aemeasurable
+  exact hm.measurable.eNorm.pow_const 2
+
+/-- The squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` of a function invariant under right
+translation by an open subgroup is measurable: such a function is locally constant. -/
+theorem measurable_enorm_setIntegral_conj_sq_of_isOpen {H : Subgroup G} (hH : IsOpen (H : Set G))
+    {f : G → ℂ} (hf : ∀ y, ∀ k ∈ H, f (y * k) = f y) (μ : Measure G) [SFinite μ] (Z : Set G) :
+    Measurable fun z ↦ ‖∫ y in Z, f (y * z * y⁻¹) ∂μ‖ₑ ^ 2 :=
+  measurable_enorm_setIntegral_conj_sq
+    (isLocallyConstant_of_isOpen_rightTranslationStabilizer (Subgroup.isOpen_mono
+      (fun k hk ↦ mem_rightTranslationStabilizer.2 fun y ↦ hf y k hk) hH)).continuous μ Z
 
 end TauCeti
