@@ -149,8 +149,10 @@ theorem exists_of_homMk_eq {f' : C.Edge x y} (hτ : IsCofiberSquare f τ)
       (square.edgeSnd τ 0).src_eq.trans hτ.vertex_zero_zero
     exact (square.edgeFst_snd_comp_edge _ 0).trans
       (by rw [Equiv.apply_symm_apply, Fin.rev_zero]; exact congrArg (fun v ↦ (Edge.id v).edge) hx)
-  obtain ⟨p, h₂, h₀, hp⟩ :=
+  obtain ⟨p, h₂, h₀, hs⟩ :=
     rectangle.exists_of_squares_of_compStruct σ τ (hσ 1) hid hτ.edgeFst_zero_edge s
+  have hp : (square.edgeFst (rectangle.face 1 ≫ p) 0).edge = f'.edge := by
+    rw [rectangle.edgeFst_face_edge, hs, s.d₁]
   have hv : square.vertex (rectangle.face 1 ≫ p) 0 1 = square.vertex τ 0 1 := by
     rw [rectangle.vertex_face_one_zero, h₂, ← (square.edgeSnd σ 0).tgt_eq, hσ, Edge.tgt_eq]
   refine ⟨rectangle.face 1 ≫ p, ⟨hp, hv ▸ hτ.isZeroVertex, ?_⟩, hv, ?_⟩
@@ -169,7 +171,7 @@ theorem exists_of_isZeroVertex (hτ : IsCofiberSquare f τ) (ho : C.IsZeroVertex
   obtain ⟨e⟩ := hτ.isZeroVertex.isInitialVertex.nonempty_edge o
   obtain ⟨k⟩ := ho.isInitialVertex.nonempty_edge (square.vertex τ 1 1)
   obtain ⟨s⟩ := hτ.isZeroVertex.isInitialVertex.nonempty_compStruct e k (square.edgeFst τ 1)
-  obtain ⟨κ, h₁, -, h₃, h₄⟩ := square.exists_of_compStruct s (.compId _)
+  obtain ⟨κ, -, -, h₁, -, h₃, h₄⟩ := square.exists_of_compStruct s (.compId _)
   have he : (square.edgeFst κ 0).IsEquivalence := (Edge.isEquivalence_iff_of_edge_eq h₁).2
     (hτ.isZeroVertex.isInitialVertex.nonempty_invStruct ho.isInitialVertex e).some.isEquivalence
   have hκ : IsPushoutSquare κ := (square.isPushoutSquare_iff_isEquivalence_edgeFst he).2

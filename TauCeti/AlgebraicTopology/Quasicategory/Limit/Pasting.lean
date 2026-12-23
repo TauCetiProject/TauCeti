@@ -413,15 +413,16 @@ theorem isPullbackSquare_paste_horiz_iff {C : SSet.{u}} [Quasicategory C]
   exact isPushoutSquare_paste_horiz_iff τ h
 
 /-- Two adjacent squares in a quasicategory with equal common edge extend to a coherent rectangle
-whose row `0` is a given `2`-simplex on the edges of the two squares in this row. In particular the
-edge of the outer square in this row can be any composite of these edges. -/
+whose row `0` is a given `2`-simplex on the edges of the two squares in this row. In particular, by
+`SSet.rectangle.edgeFst_face_edge`, the edge of the outer square in this row can be any composite of
+these edges. -/
 theorem exists_of_squares_of_compStruct [Quasicategory C] (σ τ : Δ[1] ⊗ Δ[1] ⟶ C)
     (hστ : (square.edgeSnd σ 1).edge = (square.edgeSnd τ 0).edge) {x y z : C _⦋0⦌}
     {f : C.Edge x y} {g : C.Edge y z} {h : C.Edge x z}
     (hf : (square.edgeFst σ 0).edge = f.edge) (hg : (square.edgeFst τ 0).edge = g.edge)
     (s : Edge.CompStruct f g h) :
     ∃ p : Δ[2] ⊗ Δ[1] ⟶ C, face 2 ≫ p = σ ∧ face 0 ≫ p = τ ∧
-      (square.edgeFst (face 1 ≫ p) 0).edge = h.edge := by
+      yonedaEquiv (lift (𝟙 Δ[2]) (const (stdSimplex.const 1 0 _)) ≫ p) = s.simplex := by
   have hι (X : SSet.{u}) : X ◁ (stdSimplex.δ 1 : Δ[0] ⟶ Δ[1]) =
       fst _ _ ≫ lift (𝟙 X) (const (stdSimplex.const 1 0 _)) := whiskerLeft_stdSimplex_δ_one X
   -- Glue the two squares along `Λ[2, 1] ⊗ Δ[1]` to the `2`-simplex on the row `0`.
@@ -460,8 +461,6 @@ theorem exists_of_squares_of_compStruct [Quasicategory C] (σ τ : Δ[1] ⊗ Δ[
     rw [← comp_whiskerRight_assoc, hi, face_def, tensorHom_id]
   refine ⟨c.lift, (hface 2 _ (horn.ι_ι ..)).trans (sq.inl_desc _ _ _),
     (hface 0 _ (horn.ι_ι ..)).trans (sq.inr_desc _ _ _), ?_⟩
-  rw [edgeFst_face_edge, ← s.d₁]
-  congr 1
   have e : lift (𝟙 Δ[2]) (const (stdSimplex.const 1 0 _)) =
       lift (𝟙 Δ[2]) (stdSimplex.isTerminalObj₀.from _) ≫ Δ[2] ◁ stdSimplex.δ 1 := by
     rw [hι, lift_fst_assoc, Category.id_comp]

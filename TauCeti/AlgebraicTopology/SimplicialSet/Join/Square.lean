@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
+public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.One
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Square
 
@@ -793,12 +794,15 @@ lemma corners_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     corners τ = boundary.descOne (vertex τ 1 0) (vertex τ 0 1) :=
   (rfl)
 
-/-- Two `2`-simplices with the same long edge are the halves of a square, whose edges are their
-other edges. -/
+/-- Two `2`-simplices with the same long edge are the halves of a square: the first is its triangle
+through the vertex `(1, 0)`, and the second is its triangle through the vertex `(0, 1)`. The edges
+of the square are the other edges of the two `2`-simplices. -/
 lemma exists_of_compStruct {x y z w : C _⦋0⦌} {f : C.Edge x y} {g : C.Edge y w}
     {f' : C.Edge x z} {g' : C.Edge z w} {d : C.Edge x w} (s : Edge.CompStruct f g d)
     (s' : Edge.CompStruct f' g' d) :
-    ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, (edgeFst τ 0).edge = f.edge ∧ (edgeSnd τ 1).edge = g.edge ∧
+    ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, yonedaEquiv (prodStdSimplex₁.ι 1 ≫ τ) = s.simplex ∧
+      yonedaEquiv (prodStdSimplex₁.ι 0 ≫ τ) = s'.simplex ∧
+      (edgeFst τ 0).edge = f.edge ∧ (edgeSnd τ 1).edge = g.edge ∧
       (edgeSnd τ 0).edge = f'.edge ∧ (edgeFst τ 1).edge = g'.edge := by
   have h₀ : stdSimplex.σ 0 ≫ stdSimplex.δ 1 =
       const (X := (Δ[1] : SSet.{u})) (stdSimplex.const 1 0 _) :=
@@ -808,7 +812,9 @@ lemma exists_of_compStruct {x y z w : C _⦋0⦌} {f : C.Edge x y} {g : C.Edge y
     (congrArg (stdSimplex.σ 0 ≫ ·) (stdSimplex.const_const_eq_δ_rev 1).symm).trans (comp_const _ _)
   refine ⟨prodStdSimplex₁.squareDesc (yonedaEquiv.symm s'.simplex) (yonedaEquiv.symm s.simplex)
     (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm, s.d₁, s'.d₁]),
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [prodStdSimplex₁.ι_one_squareDesc, Equiv.apply_symm_apply]
+  · rw [prodStdSimplex₁.ι_zero_squareDesc, Equiv.apply_symm_apply]
   · rw [edgeFst_edge, ← h₀, ← prodStdSimplex₁.δ_two_ι_one_eq_lift,
       Category.assoc, prodStdSimplex₁.ι_one_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm,
       Equiv.apply_symm_apply, s.d₂]
