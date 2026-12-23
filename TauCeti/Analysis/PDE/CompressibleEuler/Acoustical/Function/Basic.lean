@@ -568,4 +568,9 @@ theorem EquationOfState.acousticalCone_comp (e : EquationOfState) {n : ℕ}
     (f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)) :
     e.acousticalCone (fun q ↦ U (f q)) = fun q ↦ e.acousticalCone U (f q) := (rfl)
 
+/-- The acoustical cone field of a constant state is constant. -/
+theorem EquationOfState.acousticalCone_const (e : EquationOfState) {n : ℕ}
+    (U₀ : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
+    e.acousticalCone (fun _ ↦ U₀) = fun _ ↦ (e.soundSpeed (U₀.1, U₀.2.2), U₀.2.1) := (rfl)
+
 end TauCeti.CompressibleEuler
