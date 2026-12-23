@@ -206,7 +206,7 @@ theorem exists_bijective_hasNewtonSlopes_iff (hv : ∀ x, v (σ x) = v x) (hπ :
     (hσπ : σ π = π) {s : ι → ℚ} :
     (∃ Φ : (ι → L) →ₛₗ[(σ : L →+* L)] (ι → L), Bijective Φ ∧ Φ.HasNewtonSlopes π s) ↔
       ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z :=
-  ⟨fun ⟨_, _, h⟩ => h.exists_int_card_mul_eq hv hπ hσπ,
+  ⟨fun ⟨_, _, h⟩ => h.exists_int_card_mul_eq hv hπ,
     exists_bijective_hasNewtonSlopes hπ.ne_zero hσπ⟩
 
 /-- **Newton vectors are the decreasing tuples of Newton slopes.** If `σ` fixes a uniformizer `π`
