@@ -107,36 +107,36 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [StarRing K]
 reflection with `H J` positive definite. Then `J = -R` for the reflection `R` in a vector `u` with
 `uᴴ H u > 0` (`Matrix.unitaryGroupOf.reflection`). This is the converse of
 `Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`. -/
-theorem exists_eq_neg_val_reflection [PartialOrder K] [StarOrderedRing K]
+theorem exists_eq_neg_val_reflection [PartialOrder K] [NeZero (2 : K)]
     {H J : Matrix n n K} (hH : H.IsHermitian) (hJ : J.IsNegReflection)
     (hHJ : (H * J).PosDef) :
     ∃ u : n → K, 0 < star u ⬝ᵥ H *ᵥ u ∧
       J = -((unitaryGroupOf.reflection hH u : GL n K) : Matrix n n K) := by
   -- write `J = u wᵀ - 1` with `w ⬝ᵥ u = 2`, so that `J u = u`
   obtain ⟨u, w, hwu, rfl⟩ := isNegReflection_iff.mp hJ
+  have hJ (x : n → K) : (vecMulVec u w - 1) *ᵥ x = (w ⬝ᵥ x) • u - x := by
+    simp [sub_mulVec, vecMulVec_mulVec]
   have hfix : (vecMulVec u w - 1) *ᵥ u = u := by
-    rw [sub_mulVec, vecMulVec_mulVec, hwu, one_mulVec, op_smul_eq_smul, two_smul,
-      add_sub_cancel_right]
+    rw [hJ, hwu, two_smul, add_sub_cancel_right]
   have hu : u ≠ 0 := by
     rintro rfl
-    simp at hwu
+    exact two_ne_zero (hwu.symm.trans (dotProduct_zero w))
   have hpos : 0 < star u ⬝ᵥ H *ᵥ u := by
     simpa only [← mulVec_mulVec, hfix] using hHJ.dotProduct_mulVec_pos hu
-  -- `H J` is Hermitian, so `H (u, x) = H (u, J x) = (w ⬝ᵥ x) H (u, u) - H (u, x)`
-  have hsymm (x : n → K) :
-      star u ⬝ᵥ H *ᵥ x = w ⬝ᵥ x * star u ⬝ᵥ H *ᵥ u - star u ⬝ᵥ H *ᵥ x := by
-    have hJx : (vecMulVec u w - 1) *ᵥ x = (w ⬝ᵥ x) • u - x := by
-      rw [sub_mulVec, vecMulVec_mulVec, one_mulVec, op_smul_eq_smul]
+  -- `H J` and `H` are Hermitian and `J u = u`, so `H (u, J x) = H (u, x)`
+  have hsymm (x : n → K) : star u ⬝ᵥ H *ᵥ ((vecMulVec u w - 1) *ᵥ x) = star u ⬝ᵥ H *ᵥ x := by
     have h := hHJ.isHermitian.star_dotProduct_mulVec_comm x u
-    rw [← mulVec_mulVec, ← mulVec_mulVec, hfix, hJx, hH.star_dotProduct_mulVec_comm, mulVec_sub,
-      mulVec_smul, dotProduct_sub, dotProduct_smul, smul_eq_mul] at h
-    exact h
+    simp only [← mulVec_mulVec, hfix] at h
+    rw [← h, hH.star_dotProduct_mulVec_comm]
+  -- expanding `J x`, this is `(w ⬝ᵥ x) H (u, u) = 2 H (u, x)`
+  have hexp (x : n → K) : w ⬝ᵥ x * star u ⬝ᵥ H *ᵥ u = 2 * star u ⬝ᵥ H *ᵥ x := by
+    have h := hsymm x
+    simp only [hJ, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, smul_eq_mul] at h
+    linear_combination h
   have hw : w = (2 / (star u ⬝ᵥ H *ᵥ u)) • (star u ᵥ* H) := by
     refine dotProduct_eq _ _ fun x ↦ ?_
     rw [smul_dotProduct, ← dotProduct_mulVec, smul_eq_mul]
-    have := hsymm x
-    rw [div_mul_eq_mul_div, eq_div_iff hpos.ne']
-    linear_combination -this
+    rw [div_mul_eq_mul_div, eq_div_iff hpos.ne', hexp]
   refine ⟨u, hpos, ?_⟩
   rw [unitaryGroupOf.val_reflection, neg_sub, ← vecMulVec_smul, hw]
 

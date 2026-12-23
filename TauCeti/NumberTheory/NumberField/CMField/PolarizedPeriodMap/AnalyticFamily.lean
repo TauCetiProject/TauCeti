@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.NegReflection
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.PosDef
 
 /-!
 # Analytic families of theta tori
@@ -92,8 +93,11 @@ generator, with `c (b) ≠ 0` near `b₀`.
 * `TauCeti.PolarizedPeriodMap.AnalyticFamily.isSignedFrame`: `(g, J_b)` is a signed frame, with
   `β_Y` as a matrix for it.
 * `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_point_eq`: for a family over the positive ball
-  of `H` whose matrix at `b` is `J_b = -R_b`, `R_b` the reflection in `star (e⁻¹ (1, b))`, every
-  moduli point with the frame of the family and `H J` positive definite is a point of the family.
+  of `H` whose matrix at `b` is `J_b = -R_b`, `R_b` the reflection in `star (e⁻¹ (1, b))`, with `H`
+  nonpositive at the conjugates of the vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, every moduli point
+  with the frame of the family and `H J` positive definite is a point of the family.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_point_eq_of_ne`: for `H = φ₀(β_Y)` and a CM type
+  with a second embedding, every moduli point with the frame of the family is a point of it.
 
 ## References
 
@@ -107,7 +111,8 @@ generator, with `c (b) ≠ 0` near `b₀`.
   normed space, and the convergence of the series is reduced to the Gaussian decay of the
   Poincaré series of `Y_{b₀}` rather than to a separate analytic theta series. In
   `exists_point_eq` the source takes the matrix of the moduli point to be the `β` of the family;
-  here `H J` positive definite is assumed, as a frame determines its matrix only up to sign.
+  here `H J` positive definite is assumed, as a frame determines its matrix only up to sign, and
+  `exists_point_eq_of_ne` derives it from a second embedding of the CM type.
 * G. Shimura, *On analytic families of polarized abelian varieties and automorphic functions*,
   Ann. of Math. 78 (1963), 149–192.
 -/
@@ -562,56 +567,60 @@ variable {D : PELData E Φ φ₀ n} {m V : Type*} [Fintype m] [NormedAddCommGrou
 
 open Matrix
 
+variable (f : AnalyticFamily D (m → ℂ) V) {e : (n → ℂ) ≃ₗ[ℂ] ℂ × (m → ℂ)} {ι : Type*}
+
 open scoped ComplexOrder in
-/-- **Every moduli point with the frame of a ball family is a point of the family.** Let `f` be an
-analytic family with parameters in `ℂᵐ` whose domain is the positive ball of a Hermitian `H` for
-coordinates `e`, with `H` negative at the conjugates of the nonzero vectors of the hyperplane
-`e⁻¹ (0 × ℂᵐ)`, and whose matrix at `b` is `J_b = -R_b` for the reflection `R_b` in
-`star (e⁻¹ (1, b))`. Then a moduli point `a` with the frame of `f` and `H J_a` positive definite is
-the point of `f` for the marked vectors `p` at some parameter `(b, ζ)` with `b` in the domain. -/
-theorem exists_point_eq (f : AnalyticFamily D (m → ℂ) V) {H : Matrix n n ℂ} (hH : H.IsHermitian)
-    {e : (n → ℂ) ≃ₗ[ℂ] ℂ × (m → ℂ)}
-    (hneg : ∀ d : m → ℂ, d ≠ 0 →
-      RCLike.re (e.symm (0, d) ⬝ᵥ H *ᵥ star (e.symm (0, d))) < 0)
-    (hU : f.domain = H.positiveBall e)
-    (hℓ : ∀ b ∈ f.domain, f.reflection b =
+/-- **Every moduli point with the frame of a ball family and `H J` positive definite is a point of
+the family.** Let `f` be an analytic family with parameters in `ℂᵐ` whose domain contains the
+positive ball of a Hermitian `H` for coordinates `e`, with `H` nonpositive at the conjugates of the
+vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and whose matrix at `b` in the ball is `J_b = -R_b` for
+the reflection `R_b` in `star (e⁻¹ (1, b))`. Then a moduli point `a` with the frame of `f` and
+`H J_a` positive definite is the point of `f` for the marked vectors `p` at some parameter `(b, ζ)`
+with `b` in the domain. For `H = φ₀(β_Y)` and a CM type with a second embedding the positivity of
+`H J_a` is automatic: see `exists_point_eq_of_ne`. -/
+theorem exists_point_eq {H : Matrix n n ℂ} (hH : H.IsHermitian)
+    (hneg : ∀ d : m → ℂ, RCLike.re (e.symm (0, d) ⬝ᵥ H *ᵥ star (e.symm (0, d))) ≤ 0)
+    (hU : H.positiveBall e ⊆ f.domain)
+    (hℓ : ∀ b ∈ H.positiveBall e, f.reflection b =
       -((unitaryGroupOf.reflection hH (star (e.symm (1, b))) : GL n ℂ) : Matrix n n ℂ))
-    {ι : Type*} (p : ι → Φ → n → ℂ) (a : ModuliPoint Φ φ₀ n ι) (ha : a.frame = f.frame)
+    (p : ι → Φ → n → ℂ) (a : ModuliPoint Φ φ₀ n ι) (ha : a.frame = f.frame)
     (hJ : (H * a.reflection).PosDef) :
     ∃ q ∈ f.domain ×ˢ Set.univ, f.point p q = a := by
   obtain ⟨u, hu, hJu⟩ := a.isNegReflection.exists_eq_neg_val_reflection hH hJ
-  have hre : 0 < (star u ⬝ᵥ H *ᵥ u).re := (Complex.pos_iff.mp hu).1
-  set c := (e (star u)).1
-  -- `c ≠ 0`: otherwise `star u` is in the hyperplane, where `H` is negative
-  have hc : c ≠ 0 := by
-    intro hc0
-    have hsu : e.symm (0, (e (star u)).2) = star u := by
-      rw [← hc0, Prod.mk.eta, LinearEquiv.symm_apply_apply]
-    have hd : (e (star u)).2 ≠ 0 := by
-      intro hd
-      rw [hd] at hsu
-      have : u = 0 := by
-        rw [← star_star u, ← hsu, Prod.mk_zero_zero, map_zero, star_zero]
-      simp [this] at hu
-    have := hneg _ hd
-    rw [hsu, star_star] at this
-    exact absurd hre (not_lt.2 this.le)
-  set b := c⁻¹ • (e (star u)).2
-  have hx : e.symm (1, b) = c⁻¹ • star u := by
-    apply e.injective
-    simp [b, c, hc, Prod.ext_iff]
-  have hb : b ∈ f.domain := by
-    rw [hU, mem_positiveBall, hx, star_smul, star_star, smul_dotProduct, mulVec_smul,
-      dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc, star_def, Complex.mul_conj,
-      RCLike.re_to_complex, re_ofReal_mul]
-    exact mul_pos (Complex.normSq_pos.2 (inv_ne_zero hc)) hre
-  refine ⟨(b, fun i ↦ (f.torus b).periodMap (a.markedPoint i - p i)), ⟨hb, trivial⟩, ?_⟩
+  -- the line of `star u` is `e⁻¹ (1, b)` for some `b` in the ball
+  obtain ⟨b, hb, c, hc, hbc⟩ := exists_mem_positiveBall_symm_eq_smul hneg (x := star u)
+    (by simpa using (Complex.pos_iff.mp hu).1)
+  refine ⟨(b, fun i ↦ (f.torus b).periodMap (a.markedPoint i - p i)), ⟨hU hb, trivial⟩, ?_⟩
   ext1
   · rw [point_frame, ha]
-  · rw [point_reflection, hℓ b hb, hJu, hx, star_smul, star_star,
-      unitaryGroupOf.reflection_smul hH u (star_ne_zero.2 (inv_ne_zero hc))]
+  · rw [point_reflection, hℓ b hb, hJu, hbc, star_smul, star_star,
+      unitaryGroupOf.reflection_smul hH u (star_ne_zero.2 hc)]
   · funext i
     simp
+
+/-- **Every moduli point with the frame of a ball family is a point of the family**, for a CM type
+with an embedding `φ₁ ≠ φ₀`. Let the domain of `f` contain the positive ball of `H = φ₀(β_Y)`, let
+`H` be nonpositive at the conjugates of the vectors of the hyperplane `e⁻¹ (0 × ℂᵐ)`, and let the
+matrix at `b` in the ball be `J_b = -R_b` for the reflection `R_b` in `star (e⁻¹ (1, b))`. A frame
+determines its matrix up to sign, and positivity at `φ₁` fixes the sign, so `exists_point_eq`
+applies to every moduli point with the frame of `f`. -/
+theorem exists_point_eq_of_ne {φ₁ : Φ} (hφ₁ : φ₁ ≠ φ₀)
+    (hneg : ∀ d : m → ℂ,
+      RCLike.re (e.symm (0, d) ⬝ᵥ f.betaY.map φ₀ *ᵥ star (e.symm (0, d))) ≤ 0)
+    (hU : (f.betaY.map φ₀).positiveBall e ⊆ f.domain)
+    (hℓ : ∀ b ∈ (f.betaY.map φ₀).positiveBall e, f.reflection b =
+      -((unitaryGroupOf.reflection (f.isFrameFor_betaY.isHermitian.map (φ₀ : E →+* ℂ)
+        (IsCMField.complexEmbedding_complexConj E φ₀)) (star (e.symm (1, b))) : GL n ℂ) :
+          Matrix n n ℂ))
+    (p : ι → Φ → n → ℂ) (a : ModuliPoint Φ φ₀ n ι) (ha : a.frame = f.frame) :
+    ∃ q ∈ f.domain ×ˢ Set.univ, f.point p q = a := by
+  obtain ⟨β, hβ, hβ₀, hβφ⟩ := isSignedFrame_iff.1 a.isSignedFrame
+  have hY := (f.torus 0).posDef_map_neg_formMatrix hφ₁
+  rw [← f.betaY_eq] at hY
+  -- `β` and `β_Y` have the same frame and are both positive definite at `φ₁`
+  obtain rfl : β = f.betaY := f.isFrameFor_betaY.eq_of_posDef (ha ▸ hβ) (φ := φ₁) (J := 1)
+    (by rwa [Matrix.mul_one]) (by simpa using hβφ φ₁ hφ₁)
+  exact f.exists_point_eq _ hneg hU hℓ p a ha hβ₀
 
 end AnalyticFamily
 

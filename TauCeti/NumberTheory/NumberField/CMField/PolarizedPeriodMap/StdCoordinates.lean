@@ -6,22 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.AnalyticFamily
-import TauCeti.LinearAlgebra.Complex.Module
-import TauCeti.LinearAlgebra.Matrix.Reflection.Coordinates
+public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap.StdCoordinates
 
 /-!
 # Standard coordinates on a theta torus
 
 A theta torus `Y = (β_Y, Q, B)` on `V` (`TauCeti.PolarizedPeriodMap.IsThetaTorus`) is a polarized
-period map for `(g, ℓ)` with `ℓ` a negative reflection. Its period map `Q` carries the period
-structure of `ℓ` (`i ℓ` in the coordinate `φ₀`, `i` in the others) to multiplication by `i`, so
-the coordinates of `Matrix.IsNegReflection.exists_bijective_coordinates` in the coordinate `φ₀`
-give complex coordinates `V ≅ (ℂ × ℂⁿ⁻¹) × ∏_{φ ≠ φ₀} ℂⁿ` (`StdCoordinates`) in which
-`c ∈ E` acts by `φ₀(c)`, `conj φ₀(c)` and `φ(c)`.
-
-## Main definitions
-
-* `TauCeti.PolarizedPeriodMap.StdCoordinates Φ φ₀ n`: the space `(ℂ × ℂⁿ⁻¹) × ∏_{φ ≠ φ₀} ℂⁿ`.
+period map for `(g, ℓ)` with `ℓ` a negative reflection. Its period map `Q` gives complex
+coordinates `V ≅ (ℂ × ℂⁿ⁻¹) × ∏_{φ ≠ φ₀} ℂⁿ` (`TauCeti.CMType.StdCoordinates`) in which `c ∈ E`
+acts by `φ₀(c)`, `conj φ₀(c)` and `φ(c)`; the construction, which does not use the polarization, is
+`TauCeti.CMType.IsPeriodMap.exists_std_equiv`.
 
 ## Main results
 
@@ -37,7 +31,7 @@ give complex coordinates `V ≅ (ℂ × ℂⁿ⁻¹) × ∏_{φ ≠ φ₀} ℂ�
 
 public section
 
-open Complex Matrix NumberField
+open Matrix NumberField
 
 namespace TauCeti.PolarizedPeriodMap
 
@@ -47,52 +41,15 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   {n : Type*} [Fintype n] [DecidableEq n] {D : PELData E Φ φ₀ n} {g : GL n 𝔸ᶠ[E]}
   {ℓ : Matrix n n ℂ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
-/-- The **standard coordinates** `(ℂ × ℂⁿ⁻¹) × ∏_{φ ≠ φ₀} ℂⁿ` of a theta torus. -/
-abbrev StdCoordinates (Φ : CMType E) (φ₀ : Φ) (n : Type*) [Fintype n] : Type _ :=
-  (ℂ × (Fin (Fintype.card n - 1) → ℂ)) × ({φ : Φ // φ ≠ φ₀} → n → ℂ)
-
 /-- **Standard coordinates on a theta torus.** A theta torus has complex coordinates
 `V ≅ (ℂ × ℂⁿ⁻¹) × ∏_{φ ≠ φ₀} ℂⁿ` in which `c ∈ E` acts by `φ₀(c)`, `conj φ₀(c)` and `φ(c)`. -/
 theorem IsThetaTorus.exists_std_equiv {x : PolarizedPeriodMap D g ℓ V} (hx : x.IsThetaTorus) :
-    ∃ e : V ≃ₗ[ℂ] StdCoordinates Φ φ₀ n, ∀ (c : E) (v : V),
+    ∃ e : V ≃ₗ[ℂ] Φ.StdCoordinates φ₀ n, ∀ (c : E) (v : V),
       e (x.scalarAction c v) =
         (((φ₀ : E →+* ℂ) c * (e v).1.1, star ((φ₀ : E →+* ℂ) c) • (e v).1.2),
           fun φ : {φ : Φ // φ ≠ φ₀} ↦ ((φ : Φ) : E →+* ℂ) c • (e v).2 φ) := by
-  classical
-  obtain ⟨F, hFb, hFI, hFc⟩ := hx.isNegReflection.exists_bijective_coordinates
-  let G : (Φ → n → ℂ) →ₗ[ℝ] StdCoordinates Φ φ₀ n :=
-    (F ∘ₗ LinearMap.proj (R := ℝ) φ₀).prod
-      (LinearMap.pi fun φ : {φ : Φ // φ ≠ φ₀} ↦ LinearMap.proj (R := ℝ) (φ : Φ))
-  have hG (y : Φ → n → ℂ) : G y = (F (y φ₀), fun φ : {φ : Φ // φ ≠ φ₀} ↦ y φ) := rfl
-  have hGI (y : Φ → n → ℂ) : G (Φ.periodStructure φ₀ ℓ y) = I • G y := by
-    rw [hG, hG, CMType.periodStructure_apply_self, hFI, Prod.smul_mk]
-    congr 1
-    funext φ
-    rw [CMType.periodStructure_apply_of_ne _ _ φ.property, Pi.smul_apply]
-  let f : V →ₗ[ℝ] StdCoordinates Φ φ₀ n := G ∘ₗ x.periodMap.symm.toLinearMap
-  have hf (y : Φ → n → ℂ) : f (x.periodMap y) = G y := by
-    simp [f]
-  have hfI (v : V) : f (I • v) = I • f v := by
-    obtain ⟨y, rfl⟩ := x.periodMap.surjective v
-    rw [← x.isPeriodMap.map_periodStructure, hf, hf, hGI]
-  have hGb : Function.Bijective G := by
-    refine ⟨fun y y' h ↦ ?_, fun ⟨a, v⟩ ↦ ?_⟩
-    · rw [hG, hG, Prod.mk.injEq] at h
-      funext φ
-      by_cases hφ : φ = φ₀
-      · exact hφ ▸ hFb.1 h.1
-      · exact congrFun h.2 ⟨φ, hφ⟩
-    · obtain ⟨y₀, hy₀⟩ := hFb.2 a
-      refine ⟨fun φ ↦ if h : φ = φ₀ then y₀ else v ⟨φ, h⟩, ?_⟩
-      simp only [hG, ↓reduceDIte, hy₀, Prod.mk.injEq, true_and]
-      funext φ
-      simp [φ.property]
-  have hbij : Function.Bijective (f.complexOfMapISmul hfI) := by
-    rw [LinearMap.coe_complexOfMapISmul]
-    exact hGb.comp x.periodMap.symm.bijective
-  refine ⟨LinearEquiv.ofBijective _ hbij, fun c v ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := x.periodMap.surjective v
-  simp only [LinearEquiv.ofBijective_apply, LinearMap.coe_complexOfMapISmul,
-    scalarAction_periodMap, hf, hG, CMType.matrixAction_scalar_apply, hFc]
+  obtain ⟨e, he⟩ := x.isPeriodMap.exists_std_equiv hx.isNegReflection
+  refine ⟨e, fun c v ↦ ?_⟩
+  rw [← he, ← coe_scalarAction, ContinuousLinearMap.coe_coe]
 
 end TauCeti.PolarizedPeriodMap

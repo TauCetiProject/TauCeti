@@ -10,6 +10,9 @@ public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
+import TauCeti.Data.Multiset.Filter
+import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Lagrange.EqualNorm
 
 /-!
 # Lie roots and local terms
@@ -54,10 +57,10 @@ with multiplicity; when `r_j` is repeated, `L_j` is `0`.
 * `TauCeti.eval_one_localTerm`: for distinct numbered roots, the value of the local term at `1`.
 * `TauCeti.eval_zero_localTerm`: the constant term of the local term, a product over the roots
   that are not Lie roots.
-* `TauCeti.eval_localTerm_eq_eval_zero_mul`: when the numbered roots of `φ₀(P)` list its roots,
-  are distinct and all have the norm of the mark `μ ≠ 0`, the local term is its constant term
-  times `∏ (1 - t λ)` over an explicit multiset of `λ`; these `λ` are the eigenvalues of the
-  linear action of an automorphism on the parameters of a ball family of theta tori.
+* `TauCeti.eval_localTerm_eq_eval_zero_mul`: when the numbered roots of `φ₀(P)` list its roots
+  and all have the norm of the mark `μ`, the local term is its constant term times `∏ (1 - t λ)`
+  over an explicit multiset of `λ`. This is a polynomial identity; the `λ` are the candidates for
+  the eigenvalues of `K` in a determinant formula `p(t) = p(0) det(1 - t K)`.
 
 ## References
 
@@ -316,29 +319,17 @@ private theorem prod_map_isLieRoot_eq_mul (P : E[X]) (σ : E →+* ℂ) (μ c x 
     ((P.map σ).roots.map fun r ↦ 1 - c * if IsLieRoot Φ φ₀ σ μ r then r * x else r).prod =
       ((P.map σ).roots.map fun r ↦ 1 - c * if IsLieRoot Φ φ₀ σ μ r then r * 0 else r).prod *
         (((P.map σ).roots.filter (IsLieRoot Φ φ₀ σ μ)).map fun r ↦ 1 - x * c * r).prod := by
-  have key (s : Multiset ℂ) :
-      (s.map fun r ↦ 1 - c * if IsLieRoot Φ φ₀ σ μ r then r * x else r).prod =
-      (s.map fun r ↦ 1 - c * if IsLieRoot Φ φ₀ σ μ r then r * 0 else r).prod *
-        ((s.filter (IsLieRoot Φ φ₀ σ μ)).map fun r ↦ 1 - x * c * r).prod := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons b s ih =>
-      by_cases hb : IsLieRoot Φ φ₀ σ μ b
-      · rw [Multiset.filter_cons_of_pos _ hb]
-        simp only [Multiset.map_cons, Multiset.prod_cons, ih, hb, ↓reduceIte]
-        ring
-      · rw [Multiset.filter_cons_of_neg _ hb]
-        simp only [Multiset.map_cons, Multiset.prod_cons, ih, hb, ↓reduceIte]
-        ring
-  exact key _
+  rw [Multiset.prod_map_filter, ← Multiset.prod_map_mul]
+  refine congrArg Multiset.prod (Multiset.map_congr rfl fun r _ ↦ ?_)
+  split_ifs <;> ring
 
 open scoped Classical in
-/-- **The Lie roots over all embeddings.** For distinct roots of `φ₀(P)` and a root `μ` of
-`φ₀(P)`, the product of `1 - t σ(a) r` over the embeddings `σ` and the Lie roots `r` of `σ(P)` for
-the mark `μ` is `1 - t φ₀(a) μ`, times the product over the roots of `(star φ₀)(P)` other than
-`star μ` and over all roots of `σ(P)`, `σ ∈ Φ ∖ {φ₀}`. -/
-private theorem prod_filter_isLieRoot (P : E[X]) {μ : ℂ} (hnd : (P.map (φ₀ : E →+* ℂ)).roots.Nodup)
-    (hμ : μ ∈ (P.map (φ₀ : E →+* ℂ)).roots) (a : E) (t : ℂ) :
+/-- **The Lie roots over all embeddings.** For a simple root `μ` of `φ₀(P)`, the product of
+`1 - t σ(a) r` over the embeddings `σ` and the Lie roots `r` of `σ(P)` for the mark `μ` is
+`1 - t φ₀(a) μ`, times the product over the roots of `(star φ₀)(P)` other than `star μ` and over
+all roots of `σ(P)`, `σ ∈ Φ ∖ {φ₀}`. -/
+private theorem prod_filter_isLieRoot (P : E[X]) {μ : ℂ}
+    (hμ : (P.map (φ₀ : E →+* ℂ)).roots.count μ = 1) (a : E) (t : ℂ) :
     ∏ σ : E →+* ℂ, (((P.map σ).roots.filter (IsLieRoot Φ φ₀ σ μ)).map
         fun r ↦ 1 - t * σ a * r).prod =
       (1 - t * ((φ₀ : E →+* ℂ) a * μ)) *
@@ -366,7 +357,7 @@ private theorem prod_filter_isLieRoot (P : E[X]) {μ : ℂ} (hnd : (P.map (φ₀
     rw [hg]
     dsimp only
     rw [Multiset.filter_congr fun r _ ↦ isLieRoot_self_iff, Multiset.filter_eq',
-      Multiset.count_eq_one_of_mem hnd hμ]
+      hμ]
     simp [mul_assoc]
   have h₁ (σ : Φ) (hσ : σ ∈ (univ : Finset Φ).erase φ₀) : g σ =
       ((P.map (σ : E →+* ℂ)).roots.map fun r ↦ 1 - t * (σ : E →+* ℂ) a * r).prod := by
@@ -379,47 +370,32 @@ private theorem prod_filter_isLieRoot (P : E[X]) {μ : ℂ} (hnd : (P.map (φ₀
         fun r ↦ 1 - t * star ((φ₀ : E →+* ℂ) a) * r).prod := by
     rw [hg]
     dsimp only
-    rw [Multiset.filter_congr fun r _ ↦ isLieRoot_star_iff, ← Multiset.Nodup.erase_eq_filter]
-    · simp only [RingHom.star_apply]
-    · rw [roots_map_star]
-      exact hnd.map (starRingEnd ℂ).injective
+    have hcount : (P.map (star (φ₀ : E →+* ℂ))).roots.count (star μ) = 1 := by
+      rw [roots_map_star, ← starRingEnd_apply,
+        Multiset.count_map_eq_count' _ _ (starRingEnd ℂ).injective, hμ]
+    have herase : (P.map (star (φ₀ : E →+* ℂ))).roots.filter (· ≠ star μ) =
+        (P.map (star (φ₀ : E →+* ℂ))).roots.erase (star μ) := by
+      conv_rhs => rw [← Multiset.filter_ne_add_replicate_count (P.map _).roots (star μ), hcount]
+      simp [Multiset.erase_add_right_pos]
+    rw [Multiset.filter_congr fun r _ ↦ isLieRoot_star_iff, herase]
+    simp only [RingHom.star_apply]
   rw [h₀, h₂, Finset.prod_congr rfl h₁]
   ring
 
-omit [NumberField E] in
-/-- **The Lagrange factor.** If the `r k` all have the norm of `r j ≠ 0`, the Lagrange basis
-polynomial `L_j` for the `r k` satisfies
-`L_j (r_j t) = L_j (0) * ∏_{k ≠ j} (1 - t (star r_j)⁻¹ (star r_k))`. -/
-private theorem eval_basis_mul_eq {n : Type*} [Fintype n] [DecidableEq n] {r : n → ℂ} (j : n)
-    (hr : ∀ k, r k * star (r k) = r j * star (r j)) (hj : r j ≠ 0) (t : ℂ) :
-    (Lagrange.basis univ r j).eval (r j * t) =
-      (Lagrange.basis univ r j).eval 0 *
-        ∏ k ∈ univ.erase j, (1 - t * (star (r j))⁻¹ * star (r k)) := by
-  simp only [Lagrange.basis, Lagrange.basisDivisor, eval_prod, eval_mul, eval_C, eval_sub, eval_X]
-  rw [← prod_mul_distrib]
-  refine prod_congr rfl fun k _ ↦ ?_
-  have hk : (star (r j))⁻¹ * star (r k) * r k = r j := by
-    rw [mul_assoc, mul_comm (star (r k)), hr k, mul_comm, mul_assoc,
-      mul_inv_cancel₀ (star_ne_zero.2 hj), mul_one]
-  rw [mul_assoc]
-  congr 1
-  linear_combination (-t) * hk
-
 open scoped Classical in
-/-- **The local term as a determinant** (the identity behind `p(t) = p(0) det(1 - tK)` of AS 5.5
-(d)). Let the numbered roots of `φ₀(P)` list its roots and be distinct, let `μ` be the `j`-th one,
-`μ ≠ 0`, and let every root of `φ₀(P)` have the norm of `μ`. Then the local term `p` satisfies
-`p(t) = p(0) ∏ (1 - t λ)`, where `λ` runs over `(star μ)⁻¹ r` for the roots `r ≠ star μ` of
-`(star φ₀)(P)`, and for each `i` over `φ₀(α_i) μ`, the `star φ₀(α_i) r` for the same `r`, and the
-`σ(α_i) r` for the roots `r` of `σ(P)`, `σ ∈ Φ ∖ {φ₀}`. -/
+/-- **Factorisation of the local term**, the polynomial identity behind a determinant formula
+`p(t) = p(0) det(1 - t K)`. Let the numbered roots of `φ₀(P)` list its roots, let `μ` be the `j`-th
+one, and let every root of `φ₀(P)` have the norm of `μ`. Then the local term `p` satisfies
+`p(t) = p(0) ∏ (1 - t λ)`, where `λ` runs over `(star μ)⁻¹ r` for the roots `r` of `(star φ₀)(P)`
+with one copy of `star μ` removed, and for each `i` over `φ₀(α_i) μ`, the `star φ₀(α_i) r` for the
+same `r`, and the `σ(α_i) r` for the roots `r` of `σ(P)`, `σ ∈ Φ ∖ {φ₀}`. If `μ` is a repeated
+root, both sides are `0`. -/
 theorem eval_localTerm_eq_eval_zero_mul {ι : Type*} [Fintype ι] (α : ι → 𝓞 E) (P : E[X])
     {n : Type*} [Fintype n] [DecidableEq n] (j : n) {μ : ℂ}
     (hμj : (P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n j = μ)
     (hr : (P.map (φ₀ : E →+* ℂ)).IsRootEnumeration
       ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n))
-    (hnd : (P.map (φ₀ : E →+* ℂ)).roots.Nodup)
-    (hnorm : ∀ r ∈ (P.map (φ₀ : E →+* ℂ)).roots, r * star r = μ * star μ) (hμ : μ ≠ 0)
-    (t : ℂ) :
+    (hnorm : ∀ r ∈ (P.map (φ₀ : E →+* ℂ)).roots, r * star r = μ * star μ) (t : ℂ) :
     (localTerm Φ φ₀ α P j).eval t = (localTerm Φ φ₀ α P j).eval 0 *
       ((((P.map (star (φ₀ : E →+* ℂ))).roots.erase (star μ)).map
           fun r ↦ 1 - t * (star μ)⁻¹ * r).prod *
@@ -430,33 +406,35 @@ theorem eval_localTerm_eq_eval_zero_mul {ι : Type*} [Fintype ι] (α : ι → �
             ((P.map (σ : E →+* ℂ)).roots.map
               fun r ↦ 1 - t * (σ : E →+* ℂ) (α i) * r).prod)) := by
   set r := (P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n with hrdef
+  rw [eval_localTerm, eval_localTerm, ← hrdef, hμj, mul_zero]
+  -- if `μ` is a repeated root, the Lagrange basis polynomial is `0`
+  by_cases hb : Lagrange.basis univ r j = 0
+  · simp [hb]
   have hroots : (P.map (φ₀ : E →+* ℂ)).roots = univ.val.map r := by
     simpa [Polynomial.isRootEnumeration_iff] using hr
-  have hinj : Function.Injective r := by
-    rw [hroots] at hnd
-    exact fun a b h ↦ (Multiset.nodup_map_iff_inj_on univ.nodup).1 hnd a (by simp) b (by simp) h
-  have hμmem : μ ∈ (P.map (φ₀ : E →+* ℂ)).roots := by
-    rw [hroots, ← hμj]
-    exact Multiset.mem_map_of_mem r (mem_univ_val j)
-  -- the Lagrange factor
-  have hL := eval_basis_mul_eq (r := r) j
-    (fun k ↦ by rw [hμj]; exact hnorm _ (hroots ▸ Multiset.mem_map_of_mem r (mem_univ_val k)))
-    (hμj ▸ hμ) t
+  have hcount : (P.map (φ₀ : E →+* ℂ)).roots.count μ = 1 := by
+    have hne (k : n) : μ = r k ↔ k = j := by
+      refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, hμj]⟩
+      by_contra hk
+      exact hb (Lagrange.basis_eq_zero_iff.2 ⟨k, mem_univ k, hk, by rw [← h, hμj]⟩)
+    rw [hroots, Multiset.count_map]
+    simp only [hne]
+    rw [Multiset.filter_eq', Multiset.card_replicate, Multiset.count_univ]
+  have hL := Lagrange.eval_basis_mul_of_mul_star_eq (s := univ) (v := r) (i := j)
+    (fun k _ ↦ by rw [hμj]; exact hnorm _ (hroots ▸ Multiset.mem_map_of_mem r (mem_univ_val k))) t
   have herase : ∏ k ∈ univ.erase j, (1 - t * (star μ)⁻¹ * star (r k)) =
       (((P.map (star (φ₀ : E →+* ℂ))).roots.erase (star μ)).map
         fun r ↦ 1 - t * (star μ)⁻¹ * r).prod := by
     have key : (univ.val.map (starRingEnd ℂ ∘ r)).erase (star μ) =
         (univ.erase j).val.map (starRingEnd ℂ ∘ r) := by
-      rw [Finset.erase_val, Multiset.map_erase _ ((starRingEnd ℂ).injective.comp hinj),
-        Function.comp_apply, starRingEnd_apply, hμj]
+      rw [Finset.erase_val, Multiset.map_erase_of_mem _ _ (mem_univ_val j), Function.comp_apply,
+        starRingEnd_apply, hμj]
     rw [roots_map_star, hroots, Multiset.map_map, key, Finset.prod_eq_multiset_prod,
       Multiset.map_map]
     rfl
-  rw [eval_localTerm, eval_localTerm, ← hrdef, hμj, mul_zero]
   rw [hμj, herase] at hL
   rw [hL]
-  simp only [prod_map_isLieRoot_eq_mul P _ μ _ t, prod_mul_distrib,
-    prod_filter_isLieRoot P hnd hμmem]
+  simp only [prod_map_isLieRoot_eq_mul P _ μ _ t, prod_mul_distrib, prod_filter_isLieRoot P hcount]
   ring
 
 end Determinant
