@@ -66,6 +66,10 @@ fibrations it is described at both ends:
   the fibres
   (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma_hom_naturality`).
 
+The strong convergence isomorphisms are natural in `f`: on every late enough page, the morphism of
+spectral sequences is the map induced on the graded pieces of the filtrations of the abutments. This
+is proved in `TauCeti.AlgebraicTopology.Singular.Fibration.Naturality.Convergence`.
+
 If `f` induces isomorphisms on the homology of every fibre, the morphism is an isomorphism of
 spectral sequences (`TauCeti.TopCat.isIso_arbitraryBaseSerreSpectralSequenceMapOver`). So is the
 morphism induced by a fibre homotopy equivalence over `B`, between any maps to `B`
@@ -317,6 +321,16 @@ def arbitraryBaseSerreSpectralSequencePageXIsoGraded (r : ℤ) (hr : 2 ≤ r) (p
   serreSpectralSequencePageXIsoGraded (mem_serreFibrations_pullbackFst hp _)
     R (subset_univ _) r hr pq hra hrb
 
+/-- `TauCeti.TopCat.arbitraryBaseSerreSpectralSequencePageXIsoGraded` is the strong convergence
+isomorphism `TauCeti.TopCat.serreSpectralSequencePageXIsoGraded` of the pullback of `p` to the CW
+approximation of `B`. -/
+lemma arbitraryBaseSerreSpectralSequencePageXIsoGraded_eq (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ)
+    (hra : pq.2 + 3 ≤ r) (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
+    arbitraryBaseSerreSpectralSequencePageXIsoGraded hp R r hr pq hra hrb =
+      serreSpectralSequencePageXIsoGraded (mem_serreFibrations_pullbackFst hp _) R (subset_univ _)
+        r hr pq hra hrb :=
+  (rfl)
+
 end TopCat
 
 end TauCeti
@@ -340,18 +354,16 @@ abbrev arbitraryBaseSerreSpectralSequenceMapOver (hf : f ≫ p' = p) :
     (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf)
 
 /-- **The morphism of spectral objects of the Serre spectral sequences over an arbitrary base
-induced by a map over `B`**: the morphism of spectral objects of the filtrations of
-`ΓB ×_B E` and `ΓB ×_B E'` by the preimages of the skeleta of `ΓB`, induced by the map
-`ΓB ×_B E ⟶ ΓB ×_B E'`. Its spectral sequence morphism is
+induced by a map over `B`**: the morphism `TauCeti.TopCat.serreSpectralObjectMapOver` of spectral
+objects of the filtrations of `ΓB ×_B E` and `ΓB ×_B E'` by the preimages of the skeleta of `ΓB`,
+induced by the map `ΓB ×_B E ⟶ ΓB ×_B E'` over `ΓB`. Its spectral sequence morphism is
 `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceMapOver`
 (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceMapOver_eq`), and on the abutments it is the
 map `Hₙ(f)` (`TauCeti.TopCat.arbitraryBaseSerreAbutmentIso_hom_naturality`). -/
 abbrev arbitraryBaseSerreSpectralObjectMapOver (hf : f ≫ p' = p) :
     p.arbitraryBaseSerreSpectralObject R ⟶ p'.arbitraryBaseSerreSpectralObject R :=
-  CochainComplex.spectralObjectMap (chainFiltrationMap (𝟙 _) (monotone_preimageSkeleton _)
-    (monotone_preimageSkeleton _) (_root_.TopCat.pullbackMapOfCompEq (sigmaCWApproximationMap B) hf)
-    (mapsTo_preimageSkeleton _ fun x ↦ ConcreteCategory.congr_hom
-      (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf) x))
+  serreSpectralObjectMapOver univ R
+    (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst (sigmaCWApproximationMap B) hf)
 
 /-- The morphism of Serre spectral sequences over an arbitrary base induced by a map over `B` is
 the morphism of spectral sequences of `TauCeti.TopCat.arbitraryBaseSerreSpectralObjectMapOver`. -/

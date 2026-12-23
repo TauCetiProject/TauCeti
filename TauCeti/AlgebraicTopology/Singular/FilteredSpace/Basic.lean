@@ -89,7 +89,11 @@ singular chains.
   is the map `Hₙ(X (q + 1), X q; R) ⟶ Hₙ(X (q + 1), X q; R')` induced by `φ` on relative singular
   chains (`TauCeti.filteredSpaceSpectralSequenceFirstPageXIso_hom_coefficient_naturality`), so if
   these maps are isomorphisms, the morphism of spectral sequences is an isomorphism
-  (`TauCeti.isIso_filteredSpaceSpectralSequenceCoefficientMap`). It commutes with the
+  (`TauCeti.isIso_filteredSpaceSpectralSequenceCoefficientMap`). On the pieces of
+  the filtration of the abutment, the underlying morphism of spectral objects is the restriction of
+  the map `Hₙ(Y; R) ⟶ Hₙ(Y; R')` induced by `φ`
+  (`TauCeti.spectralObjectMap_filteredSpaceCoefficientFiltrationMap_comp_abutmentFiltrationι`).
+  The morphism of spectral sequences commutes with the
   morphisms induced by maps of filtered spaces
   (`TauCeti.filteredSpaceSpectralSequenceMap_comp_filteredSpaceSpectralSequenceCoefficientMap`),
   so the spectral sequence is functorial in the pair of the filtered space and the coefficients.
@@ -961,6 +965,27 @@ lemma filteredSpaceCoefficientFiltrationMap_comp :
   simp only [NatTrans.comp_app, Category.assoc, filteredSpaceCoefficientFiltrationMap_app_comp,
     filteredSpaceCoefficientFiltrationMap_app_comp_assoc, ← extendMap_comp,
     CategoryTheory.Functor.map_comp]
+
+/-- **The maps of the pieces of the filtrations are the restrictions of the map in homology induced
+by the coefficients.** Under the identifications `TauCeti.chainFiltrationAbutmentIso` of the
+abutments in degree `-n` with `Hₙ(Y; R)` and `Hₙ(Y; R')`, the map `F_q Hₙ(Y; R) ⟶ F_q Hₙ(Y; R')`
+induced by the morphism of spectral objects of `φ : R ⟶ R'`, followed by the inclusion into
+`Hₙ(Y; R')`, is the inclusion into `Hₙ(Y; R)` followed by the map `Hₙ(Y; R) ⟶ Hₙ(Y; R')` induced by
+`φ`. -/
+@[reassoc]
+theorem spectralObjectMap_filteredSpaceCoefficientFiltrationMap_comp_abutmentFiltrationι (q : ℤ)
+    (n : ℕ) :
+    Abelian.SpectralObject.opcyclesMapOfHom
+        (CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap hX φ))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) (-n) ≫
+        (filteredSpaceSpectralObject R' hX).abutmentFiltrationι q (-n) ≫
+          (chainFiltrationAbutmentIso ((singularChainComplexFunctor A).obj R') hX n).hom =
+      (filteredSpaceSpectralObject R hX).abutmentFiltrationι q (-n) ≫
+        (chainFiltrationAbutmentIso ((singularChainComplexFunctor A).obj R) hX n).hom ≫
+          ((singularHomologyFunctor A n).map φ).app Y := by
+  rw [filteredSpaceCoefficientFiltrationMap,
+    Abelian.SpectralObject.abutmentFiltrationι_naturality_assoc]
+  exact congrArg (_ ≫ ·) (spectralObjectMap_chainFiltrationMap_abutment_comp _ hX n)
 
 /-- **The morphism of spectral sequences induced by a morphism of coefficients.** A morphism
 `φ : R ⟶ R'` induces a morphism from the spectral sequence of the filtration of `Y` by the `X q`

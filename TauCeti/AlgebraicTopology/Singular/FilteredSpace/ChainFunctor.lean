@@ -54,7 +54,9 @@ from `TauCeti.Algebra.Homology.SpectralSequence.Filtered`, which uses cochain co
   (`TauCeti.chainFiltrationMap_id`, `TauCeti.chainFiltrationMap_comp`), which is a
   quasi-isomorphism on every stage when `α` is one on every space
   (`TauCeti.quasiIso_chainFiltrationMap_app`). On the abutment the induced morphism is the map in
-  homology induced by `F.map g ≫ α.app Y'` (`TauCeti.chainFiltrationAbutmentIso_hom_naturality`).
+  homology induced by `F.map g ≫ α.app Y'` (`TauCeti.chainFiltrationAbutmentIso_hom_naturality`),
+  and on the pieces of its filtration it is the restriction of that map
+  (`TauCeti.spectralObjectMap_chainFiltrationMap_comp_abutmentFiltrationι`).
   For the identity of `Y`, on the first page and on the abutment the induced morphism is the map in
   homology induced by `α` (`TauCeti.spectralSequenceMap_chainFiltrationMap_two_f_comp` and
   `TauCeti.spectralObjectMap_chainFiltrationMap_abutment_comp`).
@@ -645,6 +647,20 @@ theorem chainFiltrationAbutmentIso_hom_naturality (n : ℕ) :
   -- The abutment is indexed by `ComplexShape.embeddingDownNat.f n`, which unfolds to `-n`, so the
   -- index hypothesis of the generic lemma holds by `rfl`.
   exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
+
+/-- **The maps of the pieces of the filtrations are the restrictions of the map in homology.** Under
+the identifications `TauCeti.chainFiltrationAbutmentIso` of the abutments in degree `-n` with the
+homology `Hₙ(F Y)` and `Hₙ(G Y')`, the map `F_q Hₙ(F Y) ⟶ F_q Hₙ(G Y')` induced by the morphism of
+spectral objects of `α` and `g`, followed by the inclusion into `Hₙ(G Y')`, is the inclusion into
+`Hₙ(F Y)` followed by the map `Hₙ(F Y) ⟶ Hₙ(G Y')` induced by `F.map g ≫ α.app Y'`. -/
+@[reassoc]
+theorem spectralObjectMap_chainFiltrationMap_comp_abutmentFiltrationι (q : ℤ) (n : ℕ) :
+    opcyclesMapOfHom (CochainComplex.spectralObjectMap (chainFiltrationMap α hX hX' g hg))
+        (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (le_top : (q : EInt) ≤ ⊤)) (-n) ≫
+        abutmentFiltrationι _ q (-n) ≫ (chainFiltrationAbutmentIso G hX' n).hom =
+      abutmentFiltrationι _ q (-n) ≫ (chainFiltrationAbutmentIso F hX n).hom ≫
+        HomologicalComplex.homologyMap (F.map g ≫ α.app Y') n := by
+  rw [abutmentFiltrationι_naturality_assoc, chainFiltrationAbutmentIso_hom_naturality]
 
 end ChainFunctorMap
 

@@ -20,7 +20,8 @@ induces a morphism from the cohomological Serre spectral sequence of `p'` to tha
 cohomology spectral sequences of filtered spaces
 `TauCeti.filteredSpaceCohomologySpectralSequenceMap`, so it is functorial
 (`TauCeti.filteredSpaceCohomologySpectralSequenceMap_id`,
-`TauCeti.filteredSpaceCohomologySpectralSequenceMap_comp`).
+`TauCeti.filteredSpaceCohomologySpectralSequenceMap_comp`). The same pullback of cochains induces a
+morphism of the spectral objects (`TauCeti.TopCat.serreCohomologySpectralObjectMap`).
 
 A map `f` over the identity of `B`, that is `f ≫ p' = p`, induces the morphism
 `TauCeti.TopCat.serreCohomologySpectralSequenceMapOver`. Between Serre fibrations, its first page
@@ -52,11 +53,14 @@ the relative cohomology of the stages of the filtration
 ## Main definitions
 
 * `TauCeti.TopCat.serreCohomologySpectralSequenceMap`: the morphism of cohomological Serre
-  spectral sequences induced by a map of fibrations over a cellular map of the bases.
+  spectral sequences induced by a map of fibrations over a cellular map of the bases, with
+  `TauCeti.TopCat.serreCohomologySpectralObjectMap` for the spectral objects.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceMapOver`: its special case for a map of fibrations
-  over the identity of `B`.
+  over the identity of `B`, with `TauCeti.TopCat.serreCohomologySpectralObjectMapOver` for the
+  spectral objects.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap`: the morphism of cohomological
-  Serre spectral sequences induced by a change of coefficients.
+  Serre spectral sequences induced by a change of coefficients, with
+  `TauCeti.TopCat.serreCohomologySpectralObjectCoefficientMap` for the spectral objects.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceSubcomplexMap`: its special case for the inclusion
   of a subcomplex of the base, which maps the spectral sequence over the complex to the one over
   the subcomplex.
@@ -122,6 +126,24 @@ abbrev serreCohomologySpectralSequenceMap (R : Type u) [Ring R] (k : Type*) [Rin
       (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg)
     (monotone_preimageSkeleton p) (monotone_preimageSkeleton p')
 
+variable (C C') in
+/-- **The morphism of spectral objects of cohomological Serre spectral sequences induced by a map
+of fibrations.** For a map `f : E ⟶ E'` over a map `g : B ⟶ B'` that carries each skeleton of `C`
+into the skeleton of `C'` of the same dimension, this is the morphism of spectral objects of the
+filtrations of the singular cochains of `E'` and `E` by vanishing on the preimages of the skeleta,
+induced by pulling back cochains along `f`. It is built from the same morphism of filtered cochain
+complexes as `TauCeti.TopCat.serreCohomologySpectralSequenceMap`
+(`TauCeti.filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom`), and on the abutments
+it is the map `Hⁿ(f)` (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`). -/
+abbrev serreCohomologySpectralObjectMap (R : Type u) [Ring R] (k : Type*) [Ring k]
+    [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hfg : f ≫ p' = p ≫ g)
+    (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) :
+    serreCohomologySpectralObject C' p' R k M ⟶ serreCohomologySpectralObject C p R k M :=
+  filteredSpaceCohomologySpectralObjectMap (ModuleCat.of R R) k M f
+    (mapsTo_preimageSkeleton_of_mapsTo_skeletonLT
+      (by rw [← TopCat.coe_comp, hfg, TopCat.coe_comp]) hg)
+    (monotone_preimageSkeleton p) (monotone_preimageSkeleton p')
+
 end Map
 
 section Subcomplex
@@ -155,6 +177,16 @@ abbrev serreCohomologySpectralSequenceMapOver (R : Type u) [Ring R] (k : Type*) 
     [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hf : f ≫ p' = p) :
     serreCohomologySpectralSequence C p' R k M ⟶ serreCohomologySpectralSequence C p R k M :=
   serreCohomologySpectralSequenceMap C C R k M (g := 𝟙 B) (hf.trans (Category.comp_id p).symm)
+    fun _ ↦ by rw [TopCat.coe_id]; exact mapsTo_id _
+
+variable (C) in
+/-- **The morphism of spectral objects of cohomological Serre spectral sequences induced by a map
+over `B`**: the morphism `TauCeti.TopCat.serreCohomologySpectralObjectMap` over the identity of
+`B`. -/
+abbrev serreCohomologySpectralObjectMapOver (R : Type u) [Ring R] (k : Type*) [Ring k]
+    [Linear k (ModuleCat.{u} R)] (M : ModuleCat.{u} R) (hf : f ≫ p' = p) :
+    serreCohomologySpectralObject C p' R k M ⟶ serreCohomologySpectralObject C p R k M :=
+  serreCohomologySpectralObjectMap C C R k M (g := 𝟙 B) (hf.trans (Category.comp_id p).symm)
     fun _ ↦ by rw [TopCat.coe_id]; exact mapsTo_id _
 
 variable (R : Type u) [Ring R] (k : Type*) [Ring k] [Linear k (ModuleCat.{u} R)]
@@ -298,6 +330,20 @@ of `E` by the preimages of the skeleta. -/
 abbrev serreCohomologySpectralSequenceCoefficientMap :
     serreCohomologySpectralSequence C p R k M ⟶ serreCohomologySpectralSequence C p R k M' :=
   filteredSpaceCohomologySpectralSequenceCoefficientMap (ModuleCat.of R R) k g
+    (monotone_preimageSkeleton p)
+
+variable (C p) in
+/-- **The morphism of spectral objects of cohomological Serre spectral sequences induced by a change
+of coefficients**: the morphism from the spectral object of the filtration of the singular cochains
+of `E` with values in `M` to the one with values in `M'`, induced by postcomposition of cochains
+with `g : M ⟶ M'`. It is built from the same morphism of filtered cochain complexes as
+`TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap`
+(`TauCeti.filteredSpaceCohomologySpectralSequenceCoefficientMap_hom_f_comp_pageXIso_hom`), and on
+the abutments it is the change of coefficients `Hⁿ(E; M) ⟶ Hⁿ(E; M')`
+(`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_coefficient_naturality`). -/
+abbrev serreCohomologySpectralObjectCoefficientMap :
+    serreCohomologySpectralObject C p R k M ⟶ serreCohomologySpectralObject C p R k M' :=
+  filteredSpaceCohomologySpectralObjectCoefficientMap (ModuleCat.of R R) k g
     (monotone_preimageSkeleton p)
 
 /-- **The first page of the morphism of cohomological Serre spectral sequences induced by a change

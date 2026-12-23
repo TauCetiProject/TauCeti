@@ -67,7 +67,9 @@ degreewise vanishing and exhaustiveness hypotheses of
 (`CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive`,
 `CochainComplex.homologicalFiltrationSpectralSequencePageXIsoGradedOfExhaustive`), which hold
 for instance for a first-quadrant decreasing filtration (`F^0 = K` and `F^{n+1} K^n = 0`) on every
-page `r` large compared with `p` and `q`.
+page `r` large compared with `p` and `q`. In the decreasing case this is natural in morphisms of
+filtered complexes
+(`CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality`).
 
 ## References
 
@@ -761,6 +763,44 @@ noncomputable def decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive
             (Subobject.cokernelOfLEIsoOfEq (by rw [Function.comp_apply]; congr 1; lia)
               (by rw [Function.comp_apply]; congr 1; lia) _ _))) ≪≫
     eqToIso (by dsimp only; rw [show 2 * p + q + 1 + (-p - 1) = p + q by lia])
+
+/-- **Strong convergence of the spectral sequence of a decreasing filtration is natural.** Let
+`f : K ⟶ L` send each stage `F^p` of a decreasing filtration of `K` into the stage `G^p` of a
+decreasing filtration of `L`, both satisfying the hypotheses of
+`CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive` at `(p, q)` on page
+`r ≥ 1`. Through these isomorphisms, the morphism of spectral sequences induced by `f` is, on the
+object at `(p, q)`, the map induced by `f` on the graded pieces `F^p H^{p+q} / F^{p+1} H^{p+q}` of
+the filtrations of the cohomology. -/
+@[reassoc]
+theorem decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality
+    {L : CochainComplex (ModuleCat.{v} R) ℤ} {F : ℤ → Subobject K} {hF : Antitone F}
+    {G : ℤ → Subobject L} {hG : Antitone G} (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (r : ℤ) (hr : 1 ≤ r) (p q : ℤ)
+    (hexF : ∀ x : K.X (p + q - 1), ∃ j, x ∈ LinearMap.range ((F j).arrow.f (p + q - 1)).hom)
+    (h₀F : IsZero ((F (p + r) : CochainComplex (ModuleCat R) ℤ).homology (p + q + 1)))
+    (h₃F : ∀ j, j ≤ p - r →
+      IsZero ((cokernel (Subobject.ofLE (F (j + 1)) (F j) (hF (by lia)))).homology (p + q - 1)))
+    (hexG : ∀ x : L.X (p + q - 1), ∃ j, x ∈ LinearMap.range ((G j).arrow.f (p + q - 1)).hom)
+    (h₀G : IsZero ((G (p + r) : CochainComplex (ModuleCat R) ℤ).homology (p + q + 1)))
+    (h₃G : ∀ j, j ≤ p - r →
+      IsZero ((cokernel (Subobject.ofLE (G (j + 1)) (G j) (hG (by lia)))).homology (p + q - 1))) :
+    ((decreasingFiltrationSpectralSequenceMap hF hG f hf).hom r hr).f (p, q) ≫
+        (decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive G hG r hr p q hexG h₀G
+          h₃G).hom =
+      (decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive F hF r hr p q hexF h₀F
+          h₃F).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (spectralObjectMap (filtrationFunctorMap (hF.comp fun _ _ h ↦ neg_le_neg h)
+            (hG.comp fun _ _ h ↦ neg_le_neg h) f fun t ↦ hf (-t))) (-p - 1) (p + q) := by
+  simp only [decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive, Iso.trans_hom,
+    eqToIso.hom, Category.assoc]
+  rw [decreasingFiltrationSpectralSequencePageXIso_hom_naturality_assoc,
+    -- The total degrees `(2p + q + 1) + (-p - 1)` and `p + q` agree.
+    ← eqToHom_naturality (Abelian.SpectralObject.abutmentGradedMap _ (-p - 1))
+      (show 2 * p + q + 1 + (-p - 1) = p + q by lia)]
+  exact congrArg (_ ≫ ·) <|
+    filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality_assoc _ _ _ _
+      (filtrationFunctorMap _ _ f fun t ↦ hf (-t)) (r + 1) _ _ _ _ _ _ _ _ _
 
 /-- **Strong convergence of the homological spectral sequence of an increasing filtration**,
 without a finite length. Let `F` be an increasing filtration of a complex of modules, read as a
