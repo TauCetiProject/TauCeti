@@ -143,7 +143,8 @@ the set is a `C^∞` embedded submanifold in the sense of slice charts. -/
 theorem submanifoldLocus_subset_regularLocus [I.Boundaryless] :
     submanifoldLocus I d P S ⊆ regularLocus I ∞ d S := by
   rintro x ⟨hxS, U, hU, hxU, f, hf, hfU, -⟩
-  have h := hf.regularLocus_range (k := d) (by simp [rank_eq_card_basis (PiLp.basisFun 2 ℝ (Fin d))])
+  have h := hf.regularLocus_range (k := d)
+    (by simp [rank_eq_card_basis (PiLp.basisFun 2 ℝ (Fin d))])
   rw [hfU, regularLocus_inter_of_isOpen hU] at h
   exact (h.superset ⟨hxS, hxU⟩).1
 
