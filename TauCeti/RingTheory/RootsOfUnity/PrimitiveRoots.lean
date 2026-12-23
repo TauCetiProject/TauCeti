@@ -120,6 +120,8 @@ if `X ^ n - 1` splits over `K`.
   `μ ^ l = 1` forces `g ^ l = 1`, then `μ` is a primitive root of unity of order `orderOf g`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul_X`: for a primitive `n`-th root of unity `ζ` in a domain
   with `0 < n`, `∏ i ∈ range n, (1 - C (ζ ^ i) * X) = 1 - X ^ n` in `R[X]`.
+* `IsPrimitiveRoot.prod_sub_pow_mul`: for a primitive `n`-th root of unity `ζ` in a domain and
+  `0 < n`, `∏ i < n, (u - ζ ^ i * v) = u ^ n - v ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_mul`: the evaluated form
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
@@ -430,13 +432,21 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul_X {n : ℕ} {ζ : R} (hζ : 
   simp_rw [hterm, Finset.prod_mul_distrib, ← map_prod, hzero, ← hprod_η]
   simp [sub_eq_add_neg, add_comm]
 
+open Polynomial in
+/-- **Factorization of `u ^ n - v ^ n` over the powers of a primitive root.** For `0 < n` and a
+primitive `n`-th root of unity `ζ` in an integral domain, the product of `u - ζ ^ i * v` over
+`i < n` equals `u ^ n - v ^ n`. -/
+theorem _root_.IsPrimitiveRoot.prod_sub_pow_mul {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (u v : R) : ∏ i ∈ Finset.range n, (u - ζ ^ i * v) = u ^ n - v ^ n := by
+  have h := congrArg (eval u) (X_pow_sub_C_eq_prod hζ hn (rfl : v ^ n = v ^ n))
+  simpa [eval_prod] using h.symm
+
 /-- **Scalar product of `1 - ζ ^ i * z` over the powers of a primitive root.** For `0 < n` and a
 primitive `n`-th root of unity `ζ` in an integral domain `R`, the product of `1 - ζ ^ i * z` over
 `i < n` equals `1 - z ^ n`. -/
 theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_mul {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n)
     (hn : 0 < n) (z : R) : ∏ i ∈ Finset.range n, (1 - ζ ^ i * z) = 1 - z ^ n := by
-  have h := congrArg (Polynomial.eval z) (hζ.prod_one_sub_pow_mul_X hn)
-  simpa [Polynomial.eval_prod] using h
+  rw [hζ.prod_sub_pow_mul hn, one_pow]
 
 /-- **Factorization of `1 - ζ ^ (b * n)` into differences.** If `ζ` is a primitive `m * n`-th root
 of unity in an integral domain `R` with `0 < m` and `0 < n`, then `1 - ζ ^ (b * n)` is the product

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.RingTheory.RootsOfUnity.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
@@ -49,6 +50,8 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
 
 * `TauCeti.cyclicDilogHomogenized_eq_pow_mul_cyclicDilog`: over a field and for `u ≠ 0`, the
   homogeneous form is `u ^ (n (n - 1) / 2) * D_ζ(v / u)`.
+* `TauCeti.pow_sub_pow_mul_cyclicDilogHomogenized_mul`: for a primitive `n`-th root `ζ`, the
+  homogeneous form `H` satisfies `(u ^ n - v ^ n) * H(u, ζ * v) = H(u, v) * (u - v) ^ n`.
 * `TauCeti.cyclicDilog_ne_zero`: `D_ζ(x) ≠ 0` when `ζ ^ n = 1` and `x ^ n ≠ 1`, in a ring
   without zero divisors.
 * `TauCeti.cyclicDilog_quasiPeriodicity`: for a primitive `n`-th root `ζ` and every `s`,
@@ -108,6 +111,17 @@ theorem cyclicDilogPolynomial_succ (n : ℕ) (ζ : R) :
 /-- At index one, the only factor in `cyclicDilogPolynomial` has exponent zero. -/
 @[simp] theorem cyclicDilogPolynomial_one (ζ : R) : cyclicDilogPolynomial 1 ζ = 1 := by
   simp only [cyclicDilogPolynomial_succ, cyclicDilogPolynomial_zero, pow_zero, mul_one]
+
+/-- Over a ring without zero divisors and for `ζ ≠ 0`, the polynomial `cyclicDilogPolynomial n ζ` has
+degree `n (n - 1) / 2`. -/
+theorem natDegree_cyclicDilogPolynomial [NoZeroDivisors R] (n : ℕ) {ζ : R} (hζ : ζ ≠ 0) :
+    (cyclicDilogPolynomial n ζ).natDegree = n * (n - 1) / 2 := by
+  have : Nontrivial R := nontrivial_of_ne _ _ hζ
+  have h (k : ℕ) : (1 - C (ζ ^ k) * X).natDegree = 1 := by
+    rw [← natDegree_neg, neg_sub, ← C_1, natDegree_sub_C, natDegree_C_mul_X _ (pow_ne_zero k hζ)]
+  have h0 (k : ℕ) : 1 - C (ζ ^ k) * X ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by rw [h]; omega)
+  rw [cyclicDilogPolynomial_eq_prod, natDegree_prod _ _ fun k _ ↦ pow_ne_zero k (h0 k)]
+  simp only [natDegree_pow, h, mul_one, Finset.sum_range_id]
 
 /-- The factors of `cyclicDilog` are `(1 - ζ ^ k * x) ^ k` for `k < n`. -/
 theorem cyclicDilog_eq_prod (n : ℕ) (ζ x : R) :
@@ -223,22 +237,23 @@ theorem cyclicDilog_ne_zero [NoZeroDivisors R] {x : R} (hζ : ζ ^ n = 1) (hx : 
     _ = (ζ ^ k * x) ^ n := by ring
     _ = 1 := by rw [← sub_eq_zero.mp h, one_pow]
 
-/-- The case `s = 1` of `cyclicDilog_quasiPeriodicity`. -/
-private theorem one_sub_pow_mul_cyclicDilog_mul [IsDomain R] (hζ : IsPrimitiveRoot ζ n)
-    (hn : 0 < n) (x : R) :
-    (1 - x ^ n) * cyclicDilog n ζ (ζ * x) = cyclicDilog n ζ x * (1 - x) ^ n := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hsplit : ∏ k ∈ range m, (1 - ζ ^ (k + 1) * x) ^ (k + 1) =
-      (∏ k ∈ range m, (1 - ζ ^ (k + 1) * x) ^ k) * ∏ k ∈ range m, (1 - ζ ^ (k + 1) * x) := by
-    rw [← prod_mul_distrib]
-    simp only [pow_succ]
-  rw [← hζ.prod_one_sub_pow_mul hn x, cyclicDilog_eq_prod, cyclicDilog_eq_prod,
-    prod_range_succ (fun k ↦ (1 - ζ ^ k * (ζ * x)) ^ k),
-    prod_range_succ' (fun k ↦ (1 - ζ ^ k * x) ^ k), prod_range_succ' (fun k ↦ 1 - ζ ^ k * x)]
-  have hshift (k : ℕ) : ζ ^ k * (ζ * x) = ζ ^ (k + 1) * x := by ring
-  simp only [hshift, hζ.pow_eq_one, pow_zero, one_mul, mul_one]
-  rw [hsplit]
-  ring
+/-- **Quasi-periodicity of the homogeneous form.** For a primitive `n`-th root of unity `ζ` in a
+domain, `(u ^ n - v ^ n) * H(u, ζ v) = H(u, v) * (u - v) ^ n` for the homogeneous form
+`H(u, v) = ∏ k < n, (u - ζ ^ k * v) ^ k` of the cyclic dilogarithm. -/
+theorem pow_sub_pow_mul_cyclicDilogHomogenized_mul [IsDomain R] (hζ : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (u v : R) :
+    (u ^ n - v ^ n) * cyclicDilogHomogenized n ζ u (ζ * v) =
+      cyclicDilogHomogenized n ζ u v * (u - v) ^ n := by
+  -- Shifting the index by one in `∏ k < n + 1, (u - ζ ^ k * v) ^ k` raises each exponent by one.
+  have h := prod_range_succ (fun k ↦ (u - ζ ^ k * v) ^ k) n
+  have hshift : ∏ k ∈ range n, (u - ζ ^ (k + 1) * v) = u ^ n - v ^ n := by
+    rw [← hζ.prod_sub_pow_mul hn]
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    rw [prod_range_succ, prod_range_succ' (fun k ↦ u - ζ ^ k * v), hζ.pow_eq_one, pow_zero]
+  simp only [prod_range_succ', pow_zero, mul_one, hζ.pow_eq_one, one_mul, pow_succ (u - _),
+    prod_mul_distrib, hshift] at h
+  rw [cyclicDilogHomogenized_eq_prod, cyclicDilogHomogenized_eq_prod, ← h, mul_comm]
+  simp only [pow_succ, mul_assoc]
 
 /-- **Quasi-periodicity of the cyclic dilogarithm.** For a primitive `n`-th root of unity `ζ` in a
 domain and every `s`, `(1 - x ^ n) ^ s * D_ζ(ζ ^ s * x) = D_ζ(x) * (∏ k < s, (1 - ζ ^ k * x)) ^ n`.
@@ -250,8 +265,8 @@ theorem cyclicDilog_quasiPeriodicity [IsDomain R] (hζ : IsPrimitiveRoot ζ n) (
   induction s with
   | zero => simp
   | succ s ih =>
-    have h := one_sub_pow_mul_cyclicDilog_mul hζ hn (ζ ^ s * x)
-    rw [mul_pow, ← pow_mul, mul_comm s n, pow_mul, hζ.pow_eq_one, one_pow, one_mul,
+    have h := pow_sub_pow_mul_cyclicDilogHomogenized_mul hζ hn 1 (ζ ^ s * x)
+    rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow, mul_pow, ← pow_mul, mul_comm s n, pow_mul, hζ.pow_eq_one, one_pow, one_mul,
       ← mul_assoc, ← pow_succ'] at h
     calc (1 - x ^ n) ^ (s + 1) * cyclicDilog n ζ (ζ ^ (s + 1) * x)
         = (1 - x ^ n) ^ s * ((1 - x ^ n) * cyclicDilog n ζ (ζ ^ (s + 1) * x)) := by ring

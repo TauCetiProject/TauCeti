@@ -13,13 +13,10 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # The Kashaev–Mangazeev–Stroganov identity at orders one and two
 
-At order two the root of unity is `-1`, and the identity with denominators cleared is a multiple
-of the relation `(1 - y ^ 2) z ^ 2 = 1 - x ^ 2`. This gives the identity itself over every
-field, and checks the exponents and shifts in `TauCeti.kms_iff_cleared`. The value at
-`(x, y, z) = (1/2, 1/3, 3 √6 / 8)` is a numerical check of the sign.
+At order one both sides are `1`. At order two the root of unity is `-1`, and two points check the
+exponents, shifts and sign in `TauCeti.kms`: the point `(1/2, 1/3, 3 √6 / 8)`, and the point
+`(2, 2, -1)`, at which `x ^ n = y ^ n` and `z ^ n = 1`.
 -/
-
-public section
 
 namespace TauCeti.Examples
 
@@ -31,28 +28,6 @@ example {K : Type*} [Field K] (ζ x y z : K) :
         cyclicDilog 1 ζ (x / (y * z)) := by
   simp
 
-/-- The cleared identity at order two holds in every commutative ring. -/
-theorem kms_two_cleared {R : Type*} [CommRing R] {x y z : R}
-    (h : (1 - y ^ 2) * z ^ 2 = 1 - x ^ 2) :
-    cyclicHypergeomNumerator 2 (-1) x y z ^ 2 * cyclicDilogHomogenized 2 (-1) x 1 *
-        cyclicDilog 2 (-1) (-1 * y) * cyclicDilogHomogenized 2 (-1) z (-1) =
-      (-1) ^ (2 * (2 - 1) / 2) * (1 - x ^ 2) ^ 2 * cyclicDilog 2 (-1) 1 *
-        cyclicDilogHomogenized 2 (-1) x (-1 * y) * cyclicDilogHomogenized 2 (-1) (y * z) x := by
-  simp only [cyclicHypergeomNumerator_def, qPochhammer_def, cyclicDilog_eq_prod,
-    cyclicDilogHomogenized_eq_prod, Finset.sum_range_succ, Finset.prod_range_succ,
-    Finset.sum_range_zero, Finset.prod_range_zero, Nat.sub_zero, Nat.add_one_sub_one,
-    Nat.reduceMul, Nat.reduceDiv]
-  linear_combination (1 - x) ^ 2 * (1 + x) * ((1 + y) * z + 2 * x + 1 - y) * h
-
-/-- The identity at order two, over every field. -/
-theorem kms_two {K : Type*} [Field K] {x y z : K} (hx : x ≠ 0)
-    (hy : y ≠ 0) (hz : z ≠ 0) (hx2 : x ^ 2 ≠ 1) (h : (1 - y ^ 2) * z ^ 2 = 1 - x ^ 2) :
-    cyclicHypergeom 2 (-1) x y z ^ 2 * cyclicDilog 2 (-1) x⁻¹ * cyclicDilog 2 (-1) (-1 * y) *
-        cyclicDilog 2 (-1) (-1 / z) =
-      (-1 * y) ^ (2 * (2 - 1) / 2) * cyclicDilog 2 (-1) 1 * cyclicDilog 2 (-1) (-1 * y / x) *
-        cyclicDilog 2 (-1) (x / (y * z)) := by
-  exact (kms_iff_cleared (by norm_num) hx hy hz hx2).mpr (kms_two_cleared h)
-
 /-- At `(1/2, 1/3, 3 √6 / 8)` both sides are `-2/9 - 4 √6 / 27`. -/
 example :
     cyclicHypergeom 2 (-1) (1 / 2 : ℝ) (1 / 3) (3 * √6 / 8) ^ 2 * cyclicDilog 2 (-1) (1 / 2 : ℝ)⁻¹ *
@@ -60,10 +35,18 @@ example :
       -2 / 9 - 4 * √6 / 27 := by
   have h6 : √6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
   have h0 : √6 ≠ 0 := by positivity
-  rw [kms_two (by norm_num) (by norm_num) (by positivity) (by norm_num)
+  rw [kms (IsPrimitiveRoot.neg_one 0 (by norm_num)) (by norm_num) (by norm_num) (by norm_num)
     (by linear_combination 1 / 8 * h6)]
   simp only [cyclicDilog_eq_prod, Finset.prod_range_succ, Finset.prod_range_zero]
   field_simp
   linear_combination 216 * h6
+
+/-- At `(2, 2, -1)`, where `x ^ 2 = y ^ 2`, both sides are `0`. -/
+example :
+    cyclicHypergeom 2 (-1) (2 : ℚ) 2 (-1) ^ 2 * cyclicDilog 2 (-1) (2 : ℚ)⁻¹ *
+        cyclicDilog 2 (-1) (-1 * 2 : ℚ) * cyclicDilog 2 (-1) (-1 / -1 : ℚ) = 0 := by
+  rw [kms (IsPrimitiveRoot.neg_one 0 (by norm_num)) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num)]
+  norm_num [cyclicDilog_eq_prod, Finset.prod_range_succ]
 
 end TauCeti.Examples
