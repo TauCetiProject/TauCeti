@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Character.DiagonalRep
 public import TauCeti.RepresentationTheory.Matrix.Lattice
 -- Non-public: used only inside proofs.
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Spanning
 import TauCeti.RepresentationTheory.Semisimple.CharacterTwist
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
@@ -115,23 +116,24 @@ theorem HasLiftTrace.trace_eq {u : G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K
   rw [hconj, trace_units_conj]
   simp [trace_fromBlocks]
 
+/-- The block-diagonal representation `g ↦ diag(ψ(g) R(g), χ(g)^0, …, χ(g)^(t-1))` of the twist
+`R ⊗ ψ` and the first `t` powers of `χ`, over a commutative semiring `K`. -/
+noncomputable def liftBlockRep (χ ψ : G →* K) (R : G →* Matrix ι ι K) (t : ℕ) :
+    G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) K :=
+  (fromBlocksRingHom ι (Fin t) K).toMonoidHom.comp
+    ((smulMonoidHom.comp (ψ.prod R)).prod (χ.diagonalRep t))
+
+/-- Evaluation of `MonoidHom.liftBlockRep`. -/
+@[simp]
+theorem liftBlockRep_apply (χ ψ : G →* K) (R : G →* Matrix ι ι K) (g : G) :
+    liftBlockRep χ ψ R t g = fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g) := by
+  simp [liftBlockRep]
+
 end CommSemiring
 
 section Lattice
 
 variable [Monoid G] {O : Type*} [CommRing O]
-
-/-- The block-diagonal representation `g ↦ diag(ψ(g) R(g), χ(g)^0, …, χ(g)^(t-1))` of the twist
-`R ⊗ ψ` and the first `t` powers of `χ`, over a commutative ring `O`. -/
-noncomputable def liftBlockRep (χ ψ : G →* O) (R : G →* Matrix ι ι O) (t : ℕ) :
-    G →* Matrix (ι ⊕ Fin t) (ι ⊕ Fin t) O :=
-  (fromBlocksRingHom ι (Fin t) O).toMonoidHom.comp
-    ((smulMonoidHom.comp (ψ.prod R)).prod (χ.diagonalRep t))
-
-/-- Evaluation of `MonoidHom.liftBlockRep`. -/
-theorem liftBlockRep_apply (χ ψ : G →* O) (R : G →* Matrix ι ι O) (g : G) :
-    liftBlockRep χ ψ R t g = fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g) := by
-  simp [liftBlockRep]
 
 variable [CommRing K] [Algebra O K]
 
@@ -147,20 +149,21 @@ theorem HasLiftTrace.isLatticeIn_liftBlockRep {R' : G →* Matrix (ι ⊕ Fin t)
   obtain ⟨P, hP⟩ := h
   obtain ⟨Q, hQ⟩ := isLatticeIn_iff.1 hR₀
   -- conjugate first by `P`, then by `diag(Q, 1)`
-  let B : GL (ι ⊕ Fin t) K :=
-    ⟨fromBlocks Q 0 0 1, fromBlocks (Q⁻¹ : GL ι K) 0 0 1, by simp [fromBlocks_multiply],
-      by simp [fromBlocks_multiply]⟩
+  let B : GL (ι ⊕ Fin t) K := TauCeti.fromBlocksGL (Q, 1)
   refine isLatticeIn_iff.2 ⟨P * B, fun g ↦ ?_⟩
   have hP' : (P⁻¹ : GL (ι ⊕ Fin t) K).val * R' g * P =
       fromBlocks (ψ g • R g) 0 0 (χ.diagonalRep t g) := by
     rw [mul_assoc, hP g, ← mul_assoc, Units.inv_mul, one_mul]
-  have hB : (B⁻¹ : GL (ι ⊕ Fin t) K).val = fromBlocks (Q⁻¹ : GL ι K) 0 0 1 := rfl
+  have hB : (B⁻¹ : GL (ι ⊕ Fin t) K).val = fromBlocks (Q⁻¹ : GL ι K) 0 0 1 := by
+    rw [← map_inv, TauCeti.coe_fromBlocksGL]
+    simp
   calc ((P * B)⁻¹ : GL (ι ⊕ Fin t) K).val * R' g * (P * B).val
       = (B⁻¹ : GL (ι ⊕ Fin t) K).val * ((P⁻¹ : GL (ι ⊕ Fin t) K).val * R' g * P) * B := by
         rw [_root_.mul_inv_rev, Units.val_mul, Units.val_mul]
         simp only [mul_assoc]
     _ = _ := by
-        rw [hP', hB, liftBlockRep_apply, fromBlocks_map, fromBlocks_multiply, fromBlocks_multiply]
+        rw [hP', hB, TauCeti.coe_fromBlocksGL, liftBlockRep_apply, fromBlocks_map,
+          fromBlocks_multiply, fromBlocks_multiply]
         have hR : ψ g • ((Q : Matrix ι ι K)⁻¹ * R g * Q) = (ψ' g • R₀ g).map (algebraMap O K) := by
           rw [← coe_units_inv, hQ g]
           ext i j
