@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.Ideal.Basic
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -45,11 +47,13 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
   `affinePt_injective`, `affinePt_inj`, `exists_unit_smul_unimodularRow_affinePt`,
   `affinePt_mem_affineChart`, `mem_affineChart_iff_exists_affinePt`,
   `affinePt_mem_inftyChart_iff`, `eq_affinePt_of_snd_eq_mul` (a point with chosen row
-  `(u, u * x)`, `u` a unit, is `affinePt x`), and its mapped form
+  `(u, u * x)` is `affinePt x`), and its mapped form
   `map_eq_affinePt_of_snd_eq_mul`.
 * `TauCeti.projLine.affineChart`, `TauCeti.projLine.inftyChart`: the two standard charts of
   `projLine`, with `mem_affineChart_iff`, `mem_inftyChart_iff`, and
   `exists_notMem_mem_whiskerLeft_affineChart_sup_inftyChart`.
+* `TauCeti.projLine.sndInftyChart`: the points of `F × (g ⋙ projLine)` whose second coordinate
+  lies in the chart at infinity, with `mem_sndInftyChart_iff`.
 
 ## Provenance
 
@@ -68,9 +72,9 @@ the proof of `New.Variety.isProperOver_projLinePow` in
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
-universe u v u'
+universe u v u' w
 
 namespace TauCeti
 
@@ -305,6 +309,22 @@ lemma mem_inftyChart_iff (q : projLine.obj B) :
     q ∈ inftyChart.obj B ↔ IsUnit (unimodularRow q).snd :=
   Iff.rfl
 
+/-- For a ring-valued functor `g` and a set-valued functor `F` on `C`, the points `(z, q)` of
+`F × (g ⋙ projLine)` whose second coordinate `q` lies in the chart at infinity. -/
+def sndInftyChart {C : Type u'} [Category.{v} C] (g : C ⥤ CommRingCat.{u})
+    (F : C ⥤ Type (max u w)) :
+    Subfunctor (F ⊗ (g ⋙ projLine.{u} ⋙ uliftFunctor.{w})) where
+  obj _ := {p | p.2.down ∈ inftyChart.obj _}
+  map f _ hp := inftyChart.map (g.map f) hp
+
+/-- Membership in `sndInftyChart`: the second coordinate lies in the chart at infinity. -/
+@[simp]
+theorem mem_sndInftyChart_iff {C : Type u'} [Category.{v} C] (g : C ⥤ CommRingCat.{u})
+    (F : C ⥤ Type (max u w)) {c : C}
+    (p : (F ⊗ (g ⋙ projLine.{u} ⋙ uliftFunctor.{w})).obj c) :
+    p ∈ (sndInftyChart g F).obj c ↔ p.2.down ∈ inftyChart.obj _ :=
+  Iff.rfl
+
 /-- The row `(1, x)` is a unit multiple of `unimodularRow (affinePt x)`. -/
 theorem exists_unit_smul_unimodularRow_affinePt (x : B) :
     ∃ ε : Bˣ, (1, x) = ε.val • unimodularRow (affinePt x) := by
@@ -318,6 +338,19 @@ theorem affinePt_mem_affineChart (x : B) : affinePt x ∈ affineChart.obj B := b
   rw [mem_affineChart_iff, ← ε.isUnit_units_mul, ← hfst]
   exact isUnit_one
 
+/-- A point of `ℙ¹` whose chosen row is `(u, u * x)` is the affine point `(1 : x)` (then `u` is a
+unit, as the row is unimodular). -/
+theorem eq_affinePt_of_snd_eq_mul {q : projLine.obj B} {x : B}
+    (hx : (unimodularRow q).snd = (unimodularRow q).fst * x) :
+    q = affinePt x := by
+  have hu : IsUnit (unimodularRow q).fst := by
+    obtain ⟨u, hu⟩ := exists_sub_mul_unimodularRow_eq_one q
+    exact IsUnit.of_mul_eq_one (1 - u * x) (by linear_combination hu + u * hx)
+  obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt x
+  refine (eq_and_eq_of_smul_unimodularRow_eq (a := 1) (b := hu.unit * ε) ?_).2
+  rw [Units.val_one, one_smul, Units.val_mul, mul_smul, ← hε]
+  ext <;> simp [hx]
+
 /-- A point of `projLine.obj B` lies in `affineChart.obj B` if and only if it is `affinePt x` for
 some `x : B`. -/
 theorem mem_affineChart_iff_exists_affinePt (q : projLine.obj B) :
@@ -325,16 +358,8 @@ theorem mem_affineChart_iff_exists_affinePt (q : projLine.obj B) :
   constructor
   · intro hq
     rw [mem_affineChart_iff] at hq
-    obtain ⟨u, hu⟩ := hq
-    refine ⟨u⁻¹.val * (unimodularRow q).snd, ?_⟩
-    obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt (u⁻¹.val * (unimodularRow q).snd)
-    have h_eq : u⁻¹.val • unimodularRow q =
-        ε.val • unimodularRow (affinePt (u⁻¹.val * (unimodularRow q).snd)) := by
-      rw [← hε]
-      ext
-      · simp [← hu]
-      · simp
-    exact (eq_and_eq_of_smul_unimodularRow_eq h_eq).right.symm
+    exact ⟨hq.unit⁻¹.val * (unimodularRow q).snd,
+      (eq_affinePt_of_snd_eq_mul (by rw [← mul_assoc, hq.mul_val_inv, one_mul])).symm⟩
   · rintro ⟨x, rfl⟩
     exact affinePt_mem_affineChart x
 
@@ -345,24 +370,12 @@ theorem affinePt_mem_inftyChart_iff (x : B) : affinePt x ∈ inftyChart.obj B �
     simpa using congrArg Prod.snd hε
   rw [mem_inftyChart_iff, ← ε.isUnit_units_mul, ← hsnd]
 
-/-- A point of `ℙ¹` whose chosen row is `(u, u * x)` with `u` a unit is the affine point
-`(1 : x)`. -/
-theorem eq_affinePt_of_snd_eq_mul {q : projLine.obj B} {x : B}
-    (hu : IsUnit (unimodularRow q).fst)
-    (hx : (unimodularRow q).snd = (unimodularRow q).fst * x) :
-    q = affinePt x := by
-  obtain ⟨ε, hε⟩ := exists_unit_smul_unimodularRow_affinePt x
-  refine (eq_and_eq_of_smul_unimodularRow_eq (a := 1) (b := hu.unit * ε) ?_).2
-  rw [Units.val_one, one_smul, Units.val_mul, mul_smul, ← hε]
-  ext <;> simp [hx]
-
-/-- If `f` sends the first coordinate of the chosen row of `q` to a unit `u'` and the second to
-`u' * x`, then `projLine.map f q` is the affine point `(1 : x)`. -/
+/-- If `f` sends the chosen row `(u, v)` of `q` to `(f u, f u * x)`, then `projLine.map f q` is the
+affine point `(1 : x)`. -/
 theorem map_eq_affinePt_of_snd_eq_mul (f : B ⟶ B') {q : projLine.obj B} {x : B'}
-    (hu : IsUnit (f.hom (unimodularRow q).fst))
     (hx : f.hom (unimodularRow q).snd = f.hom (unimodularRow q).fst * x) :
     projLine.map f q = affinePt x := by
-  refine eq_affinePt_of_snd_eq_mul ((isUnit_unimodularRow_map_fst_iff f q).mpr hu) ?_
+  refine eq_affinePt_of_snd_eq_mul ?_
   refine (Units.mul_right_inj (rowUnit f q)).mp ?_
   rw [← mul_assoc, ← fst_unimodularRow_map, ← snd_unimodularRow_map]
   exact hx
