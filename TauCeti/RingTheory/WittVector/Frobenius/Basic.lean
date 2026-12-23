@@ -11,9 +11,8 @@ public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
-import Mathlib.LinearAlgebra.SModEq.Pow
-import TauCeti.RingTheory.MvPolynomial.Expand
-import TauCeti.RingTheory.WittVector.Dwork
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.RingTheory.WittVector.Big.Ghost
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
@@ -23,9 +22,9 @@ import TauCeti.RingTheory.WittVector.Ramified.PTypical
 The Witt-vector Frobenius `φ` of `𝕎 R` commutes with `WittVector.map f` for every ring homomorphism
 `f`, since the coordinates of `φ x` are given by universal integer polynomials in those of `x`.
 For any commutative ring `R`, it is a Frobenius lift, `φ x ≡ x ^ p` modulo `p`: over
-`ℤ[X₀, X₁, …]` this is Dwork's criterion, and the universal Witt vector `(X₀, X₁, …)`
-specialises to every Witt vector. It induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is
-multiplication by `pⁿ`.
+`ℤ[X₀, X₁, …]` this follows from Dwork's lemma for the big Witt ghost polynomials and ghost
+injectivity, and the universal Witt vector `(X₀, X₁, …)` specialises to every Witt vector. It
+induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is multiplication by `pⁿ`.
 
 Let `R` be a ring of characteristic `p`. The Witt-vector Frobenius `φ` of `𝕎 R` raises every
 Witt coordinate to its `p`-th power, so its fixed points are the Witt vectors whose coordinates are
@@ -193,49 +192,35 @@ section FrobeniusLift
 
 variable {p : ℕ} [Fact p.Prime]
 
-open MvPolynomial in
-/-- Over a ring `A` in which `p` is a nonzerodivisor and which has a Frobenius lift `σ`, the
-Witt-vector Frobenius lifts the `p`-power map: by Dwork's criterion
-`TauCeti.WittVector.mem_range_ghostMap_iff`, the ghost components of `φ x - x ^ p` satisfy the
-congruences `WittVector.natCast_dvd_iff_dvd_ghostComponent` that characterise multiples of `p`. -/
-private theorem natCast_dvd_frobenius_sub_pow_of_mem_nonZeroDivisors {A : Type*} [CommRing A]
-    (hp : (p : A) ∈ nonZeroDivisors A) (σ : A →+* A) (hσ : ∀ a, (p : A) ∣ σ a - a ^ p)
-    (x : WittVector p A) :
-    (p : WittVector p A) ∣ frobenius x - x ^ p := by
-  have hx := (TauCeti.WittVector.mem_range_ghostMap_iff σ hσ _).1 ⟨x, rfl⟩
-  simp only [ghostMap_apply] at hx
-  rw [natCast_dvd_iff_dvd_ghostComponent hp σ hσ]
-  simp only [map_sub, map_pow, ghostComponent_frobenius]
-  refine ⟨?_, fun k ↦ ?_⟩
-  · have h₀ := hx 0
-    rw [zero_add, pow_one] at h₀
-    simpa only [sub_add_sub_cancel] using dvd_add h₀ (hσ (ghostComponent 0 x))
-  -- `w_(k+1) ≡ σ(w_k)` modulo `p ^ (k + 1)` gives `w_(k+1) ^ p ≡ σ(w_k) ^ p` modulo `p ^ (k + 2)`.
-  have h := hx k
-  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← SModEq.sub_mem] at h
-  have h' := SModEq.sub_mem.1 (h.pow_add_one (Ideal.mem_span_singleton_self _) k.succ_ne_zero)
-  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h'
-  rw [show ghostComponent (k + 1 + 1) x - ghostComponent (k + 1) x ^ p -
-      (σ (ghostComponent (k + 1) x) - σ (ghostComponent k x) ^ p) =
-      (ghostComponent (k + 1 + 1) x - σ (ghostComponent (k + 1) x)) -
-        (ghostComponent (k + 1) x ^ p - σ (ghostComponent k x) ^ p) by ring]
-  exact dvd_sub (hx (k + 1)) h'
-
 variable (p) in
 open MvPolynomial in
 /-- **The Witt-vector Frobenius lifts the `p`-power map**: `p` divides `φ x - x ^ p` in `W(R)`, for
-every commutative ring `R`. Over `ℤ[X₀, X₁, …]`, where `p` is a nonzerodivisor and
-`MvPolynomial.expand p` lifts Frobenius, this follows from Dwork's criterion; the universal Witt
-vector `(X₀, X₁, …)` then specialises to every Witt vector. -/
+every commutative ring `R`. For the universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]`, the
+ghost quotient `TauCeti.BigWitt.exists_natCast_mul_ghostPolynomial_eq` (Dwork's lemma), read on the
+powers of `p`, gives the ghost components of the quotient by `p`; ghost injectivity over
+`ℤ[X₀, X₁, …]` identifies it, and the universal Witt vector then specialises to every Witt
+vector. -/
 theorem isFrobeniusLift_frobenius (R : Type*) [CommRing R] :
     TauCeti.DeltaRing.IsFrobeniusLift p (frobenius : WittVector p R →+* WittVector p R) := by
   refine ⟨fun x ↦ ?_⟩
-  obtain ⟨y, hy⟩ := natCast_dvd_frobenius_sub_pow_of_mem_nonZeroDivisors
-    (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))
-    (expand p : MvPolynomial ℕ ℤ →ₐ[ℤ] MvPolynomial ℕ ℤ).toRingHom
-    (MvPolynomial.natCast_dvd_expand_sub_pow p) (mk p X)
-  refine ⟨map (eval₂Hom (Int.castRingHom R) x.coeff) y, ?_⟩
-  rw [← map_eval₂Hom_mk_X x, ← map_frobenius, ← map_pow, ← map_sub, hy, map_mul, map_natCast,
+  have hp : p.Prime := Fact.out
+  -- On the powers of `p`, the big ghost components of `i ↦ X_{log_p i}` are those of `(X₀, X₁, …)`.
+  have hX (n : ℕ) : TauCeti.BigWitt.ghostPolynomial (p ^ n) (fun i ↦ X (Nat.log p i)) =
+      aeval (X : ℕ → MvPolynomial ℕ ℤ) (wittPolynomial p ℤ n) := by
+    simp only [TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial, Nat.log_pow hp.one_lt]
+    rfl
+  obtain ⟨y, hy⟩ := TauCeti.BigWitt.exists_natCast_mul_ghostPolynomial_eq hp
+    (fun i ↦ (X (Nat.log p i) : MvPolynomial ℕ ℤ))
+  have h : (p : WittVector p (MvPolynomial ℕ ℤ)) * mk p (fun k ↦ y (p ^ k)) =
+      frobenius (mk p X) - mk p X ^ p := by
+    refine TauCeti.WittVector.ghostMap_injective
+      (TauCeti.natCast_mem_nonZeroDivisors hp.ne_zero) (funext fun k ↦ ?_)
+    simp only [ghostMap_apply, map_mul, map_natCast, map_sub, map_pow, ghostComponent_frobenius]
+    simp only [ghostComponent_apply]
+    rw [← TauCeti.BigWitt.ghostPolynomial_pow_eq_aeval_wittPolynomial, hy, ← pow_succ', hX, hX]
+    rfl
+  refine ⟨map (eval₂Hom (Int.castRingHom R) x.coeff) (mk p fun k ↦ y (p ^ k)), ?_⟩
+  rw [← map_eval₂Hom_mk_X x, ← map_frobenius, ← map_pow, ← map_sub, ← h, map_mul, map_natCast,
     map_eval₂Hom_mk_X]
 
 /-- The Witt vector Frobenius carries every Witt vector `x` into the ideal `(p, x)`, as does every
