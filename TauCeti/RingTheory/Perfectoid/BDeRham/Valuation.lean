@@ -435,6 +435,7 @@ noncomputable def bDeRhamPlusResidue : BDeRhamPlus R p →+* C :=
   (bDeRhamPlusResidueEquiv p C R).toRingHom.comp (fontaineThetaBDeRhamPlus R p)
 
 /-- The residue equivalence identifies the ambient residue map with the localized Fontaine map. -/
+@[simp]
 theorem bDeRhamPlusResidueEquiv_apply (x : BDeRhamPlus R p) :
     bDeRhamPlusResidueEquiv p C R (fontaineThetaBDeRhamPlus R p x) =
       bDeRhamPlusResidue p C R x := by
@@ -442,6 +443,7 @@ theorem bDeRhamPlusResidueEquiv_apply (x : BDeRhamPlus R p) :
   rfl
 
 /-- The inverse residue equivalence recovers the native Fontaine map. -/
+@[simp]
 theorem bDeRhamPlusResidueEquiv_symm_apply (x : BDeRhamPlus R p) :
     (bDeRhamPlusResidueEquiv p C R).symm (bDeRhamPlusResidue p C R x) =
       fontaineThetaBDeRhamPlus R p x :=

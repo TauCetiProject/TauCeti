@@ -166,8 +166,9 @@ theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu (ε : PreTilt R p) (hp : (p 
 
 variable [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
 
-/-- The logarithmic period is associated to the cyclotomic kernel generator for any of the
-valuation-ring presentations of the de Rham plus ring. -/
+/-- Let `R` be a domain with `p ≠ 0` and suppose the maximal ideal of the local de Rham plus
+ring is the kernel of its Fontaine map. If `ε` untilts to one and its inverse Frobenius image
+does not untilt to one, the logarithmic period is associated to the image of `ξ`. -/
 theorem associated_bDeRhamLogarithm_xi_of_maximalIdeal_eq_ker
     (ε : PreTilt R p) (hε : ε.untilt = 1) (hp : (p : R) ≠ 0)
     (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
@@ -187,8 +188,9 @@ variable {R : Type*} [CommRing R] [IsDomain R] {p : ℕ} [Fact p.Prime]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
 
-/-- When the cyclotomic element generates the Fontaine kernel, the logarithmic period is a
-uniformizer of the de Rham plus ring. -/
+/-- Let `R` be a domain with `p ≠ 0` and let `ε` untilt to one. If `ξ` generates the Fontaine
+kernel on Witt vectors and the de Rham plus ring is a discrete valuation ring with maximal
+ideal equal to the kernel of its Fontaine map, then the logarithmic period is a uniformizer. -/
 theorem irreducible_bDeRhamLogarithm_of_maximalIdeal_eq_ker
     [IsDomain (BDeRhamPlus R p)] [IsDiscreteValuationRing (BDeRhamPlus R p)]
     (ε : PreTilt R p) (hε : ε.untilt = 1)
