@@ -265,7 +265,7 @@ private theorem exists_faithfullyFlat_etale_isBinaryFamily (hq : q.IsDiscrNondeg
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Algebra.Etale R S), ∃ e f : Fin n → Fin (2 * n) → S,
         IsBinaryFamily (baseChangeForm q S) e f := by
-  obtain ⟨t, htP, _⟩ := RingHom.FaithfullyFlat.exists_finset_pi_localizationAway fun m hm ↦
+  obtain ⟨t, htP, _⟩ := exists_finset_faithfullyFlat_pi_localizationAway fun m hm ↦
     have := hm.isPrime
     exists_isBinaryFamily_localizationAway hq m
   choose e f h using fun s : t ↦ htP s s.property

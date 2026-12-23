@@ -256,7 +256,7 @@ private theorem exists_faithfullyFlat_etale_isOrthogonalFrame (hq : q.IsDiscrNon
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Algebra.Etale R S) (v : Fin (2 * n) → Fin (2 * n + 1) → S) (w : Fin (2 * n + 1) → S),
         IsOrthogonalFrame (baseChangeForm q S) v w := by
-  obtain ⟨t, htP, _⟩ := RingHom.FaithfullyFlat.exists_finset_pi_localizationAway
+  obtain ⟨t, htP, _⟩ := exists_finset_faithfullyFlat_pi_localizationAway
     (P := fun s : R ↦ ∃ (v : Fin (2 * n) → Fin (2 * n + 1) → R) (w : Fin (2 * n + 1) → R),
       (∀ i, polar q (v i) w = 0) ∧ (of fun i j ↦ polar q (v i) (v j)).det * q w = s) fun m _ ↦
     have ⟨v, w, h, hs⟩ := exists_vectors_notMem hq m
