@@ -74,7 +74,7 @@ theorem centralCharacter_real
 theorem centralCharacter_integralUnits
     (h : (integralUnits ℤ ℚ).map (GeneralLinearGroup.scalar (Fin 2)) ≤ J)
     (v : integralUnits ℤ ℚ) :
-    centralCharacter η h (IdeleGroup.ratEquiv.symm (1, v)) =
+    centralCharacter η h (IdeleGroup.ofFiniteIdele ℤ ℚ v) =
       η ⟨GeneralLinearGroup.scalar (Fin 2) (v : (FiniteAdeleRing ℤ ℚ)ˣ),
         h (Subgroup.mem_map_of_mem _ v.property)⟩ :=
   IdeleGroup.ratCharacter_integralUnits _ v
@@ -84,12 +84,12 @@ finite idele `-1`, because `-1 ∈ ℚ^×`. -/
 theorem centralCharacter_real_neg_one
     (h : (integralUnits ℤ ℚ).map (GeneralLinearGroup.scalar (Fin 2)) ≤ J) :
     centralCharacter η h (IdeleGroup.ratEquiv.symm (-1, 1)) =
-      centralCharacter η h (IdeleGroup.ratEquiv.symm (1, -1)) := by
+      centralCharacter η h (IdeleGroup.ofFiniteIdele ℤ ℚ (-1)) := by
   have hneg : IdeleGroup.ratEquiv.symm (-1, 1) = IdeleGroup.unitEmbedding ℤ ℚ (-1) *
-      IdeleGroup.ratEquiv.symm (1, -1) := by
+      IdeleGroup.ofFiniteIdele ℤ ℚ (-1) := by
     refine IdeleGroup.ratEquiv.injective ?_
     rw [map_mul, IdeleGroup.ratEquiv_unitEmbedding, MulEquiv.apply_symm_apply,
-      MulEquiv.apply_symm_apply, Prod.mk_mul_mk]
+      IdeleGroup.ratEquiv_ofFiniteIdele, Prod.mk_mul_mk]
     refine Prod.ext (Units.ext (by simp)) (Units.ext (by simp [unitEmbedding_apply]))
   rw [hneg, map_mul, centralCharacter_unitEmbedding, one_mul]
 
@@ -109,16 +109,16 @@ theorem IsAdelicLift.mul_scalar (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdeleRi
     rw [ofRat_def, GeneralLinearGroup.map_scalar]
     exact congrArg _ (Units.ext (by simp))
   -- The scalar matrix of `z` is the product of those of `q`, `t` and `v`.
-  have hscalar : GeneralLinearGroup.scalar (Fin 2)
-      (IdeleGroup.unitEmbedding ℤ ℚ q * IdeleGroup.ratEquiv.symm (t, v)) =
+  have hscalar : GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.unitEmbedding ℤ ℚ q *
+      IdeleGroup.ratEquiv.symm (t, 1) * IdeleGroup.ofFiniteIdele ℤ ℚ v) =
       ofRat (GeneralLinearGroup.scalar (Fin 2) q) *
         (ofReal (GeneralLinearGroup.scalar (Fin 2) t) * ofFinite w) := by
-    rw [map_mul, hrat]
+    rw [map_mul, map_mul, hrat, mul_assoc]
     exact congrArg _ (glEquiv.injective (by simp [w]))
-  have hchar : centralCharacter η h
-      (IdeleGroup.unitEmbedding ℤ ℚ q * IdeleGroup.ratEquiv.symm (t, v)) = η w := by
-    rw [IdeleGroup.ratEquiv_symm_mk, map_mul, map_mul, centralCharacter_unitEmbedding,
-      centralCharacter_real h ht, centralCharacter_integralUnits, one_mul, one_mul]
+  have hchar : centralCharacter η h (IdeleGroup.unitEmbedding ℤ ℚ q *
+      IdeleGroup.ratEquiv.symm (t, 1) * IdeleGroup.ofFiniteIdele ℤ ℚ v) = η w := by
+    rw [map_mul, map_mul, centralCharacter_unitEmbedding, centralCharacter_real h ht,
+      centralCharacter_integralUnits, one_mul, one_mul]
   have hcomm : x * ofRat (GeneralLinearGroup.scalar (Fin 2) q) =
       ofRat (GeneralLinearGroup.scalar (Fin 2) q) * x := by
     rw [← hrat, GeneralLinearGroup.scalar_commute]

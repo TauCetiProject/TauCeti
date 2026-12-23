@@ -53,6 +53,14 @@ theorem glEquiv_apply (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (i j : Fin 2) :
     ((glEquiv x).1 i j, (glEquiv x).2 i j) = AdeleRing.ratEquiv (x i j) :=
   Prod.ext (by simp [glEquiv]) (by simp [glEquiv])
 
+/-- The components of an element of `GL₂(𝔸)` are determined by its entries. -/
+theorem glEquiv_eq_of_apply {x : GL (Fin 2) (AdeleRing ℤ ℚ)} {a : GL (Fin 2) ℝ}
+    {b : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
+    (h : ∀ i j, AdeleRing.ratEquiv (x i j) = (a i j, b i j)) : glEquiv x = (a, b) :=
+  have h' (i j : Fin 2) := (glEquiv_apply x i j).trans (h i j)
+  Prod.ext (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.fst (h' i j)))
+    (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.snd (h' i j)))
+
 /-- The diagonal embedding `GL₂(ℚ) → GL₂(𝔸)`. -/
 def ofRat : GL (Fin 2) ℚ →* GL (Fin 2) (AdeleRing ℤ ℚ) :=
   GeneralLinearGroup.map (algebraMap ℚ (AdeleRing ℤ ℚ))
@@ -73,11 +81,8 @@ def ofFinite : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* GL (Fin 2) (AdeleRing �
 @[simp]
 theorem glEquiv_ofRat (γ : GL (Fin 2) ℚ) :
     glEquiv (ofRat γ) = (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ,
-      GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ) := by
-  have h (i j : Fin 2) :=
-    (glEquiv_apply (ofRat γ) i j).trans (AdeleRing.ratEquiv_algebraMap (γ i j))
-  exact Prod.ext (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.fst (h i j)))
-    (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.snd (h i j)))
+      GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ) :=
+  glEquiv_eq_of_apply fun i j ↦ AdeleRing.ratEquiv_algebraMap (γ i j)
 
 /-- The components of `ofReal g` are `g` and `1`. -/
 @[simp]
@@ -95,21 +100,23 @@ theorem glEquiv_ofFinite (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
 theorem glEquiv_scalar (z : (AdeleRing ℤ ℚ)ˣ) :
     glEquiv (GeneralLinearGroup.scalar (Fin 2) z) =
       (GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.ratEquiv z).1,
-        GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.ratEquiv z).2) := by
-  have h (i j : Fin 2) : AdeleRing.ratEquiv (GeneralLinearGroup.scalar (Fin 2) z i j) =
-      (GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.ratEquiv z).1 i j,
-        GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.ratEquiv z).2 i j) := by
-    by_cases hij : i = j
-    · simpa [hij] using (IdeleGroup.ratEquiv_apply z).symm
-    · simp [Matrix.diagonal_apply_ne _ hij, Prod.zero_eq_mk]
-  have h' (i j : Fin 2) := (glEquiv_apply _ i j).trans (h i j)
-  exact Prod.ext (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.fst (h' i j)))
-    (Units.ext (Matrix.ext fun i j ↦ congrArg Prod.snd (h' i j)))
+        GeneralLinearGroup.scalar (Fin 2) (IdeleGroup.toFiniteIdele ℤ ℚ z)) := by
+  refine glEquiv_eq_of_apply fun i j ↦ ?_
+  by_cases hij : i = j
+  · exact Prod.ext (by simp [hij]) (by simp [hij])
+  · simp [Matrix.diagonal_apply_ne _ hij, Prod.zero_eq_mk]
 
 /-- `GL₂(ℝ)` and `GL₂(𝔸_f)` commute in `GL₂(𝔸)`. -/
 theorem commute_ofReal_ofFinite (g : GL (Fin 2) ℝ) (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     Commute (ofReal g) (ofFinite u) :=
   glEquiv.injective (by simp)
+
+/-- Right translation of `γ g u` by a real matrix changes the real factor only. -/
+theorem ofRat_mul_ofReal_mul_ofFinite_mul_ofReal (γ : GL (Fin 2) ℚ) (g h : GL (Fin 2) ℝ)
+    (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    ofRat γ * ofReal g * ofFinite u * ofReal h = ofRat γ * ofReal (g * h) * ofFinite u := by
+  rw [mul_assoc, ← (commute_ofReal_ofFinite h u).eq, map_mul]
+  simp only [mul_assoc]
 
 /-- A rational matrix is the product of its real and finite parts. -/
 theorem ofRat_eq (γ : GL (Fin 2) ℚ) :
@@ -158,9 +165,7 @@ theorem exists_ofRat_mul_ofReal_mul_ofFinite_eq
           (((δ.det.val : ℚ) * (q.det.val : ℚ) : ℝ) ^ 2)⁻¹ := by positivity
       _ = ((δ.det.val : ℚ) * (q.det.val : ℚ) : ℝ)⁻¹ * a.det.val := by field_simp
   · refine glEquiv.injective ?_
-    rw [map_mul, map_mul, glEquiv_ofRat, glEquiv_ofReal, glEquiv_ofFinite,
-      MulEquiv.apply_symm_apply, Prod.mk_mul_mk, Prod.mk_mul_mk, mul_one, mul_one,
-      mul_inv_cancel_left, map_mul, mul_assoc, hqu, mul_inv_cancel_left]
+    simp [mul_assoc, hqu]
 
 end AdelicGL2
 

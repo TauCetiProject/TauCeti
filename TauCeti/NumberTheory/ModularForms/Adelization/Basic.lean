@@ -179,7 +179,7 @@ theorem mem_levelFunctions (h : IsAdelicLift J η k f φ) : f ∈ levelFunctions
   rw [← key, h.apply_ofReal_eq_unitarySlash hMs, unitarySlash_mul, hs, unitarySlash_toSL2R_apply_I,
     unitarySlash_toSL2R_apply_I, map_inv, Units.val_inv_eq_inv_val, mul_left_comm] at h₁
   have hy : ((√z.im : ℝ) : ℂ) ^ k ≠ 0 :=
-    zpow_ne_zero _ (Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr z.im_pos))
+    zpow_ne_zero _ (UpperHalfPlane.ofReal_sqrt_im_ne_zero z)
   exact mul_left_cancel₀ hy h₁
 
 end IsAdelicLift
@@ -260,9 +260,7 @@ theorem adelize_isAdelicLift (hf : f ∈ levelFunctions J η k) :
           rw [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, ← mul_assoc, h,
             mul_inv_cancel_right]⟩, mul_zero]
   apply_ofReal g hg := by
-    have h := adelize_apply_mul hf 1 hg 1
-    rwa [map_one, one_mul, Subgroup.coe_one, map_one, mul_one, map_one, Units.val_one, one_mul,
-      unitarySlash_apply_of_det_pos k hg] at h
+    simpa [unitarySlash_apply_of_det_pos k hg] using adelize_apply_mul hf 1 hg 1
 
 /-- If `J` is open and `det J` contains the everywhere-integral units, then an adelic lift of `f` is
 the adelization of `f`. -/

@@ -15,6 +15,7 @@ finite adele ring `𝔸_f`.
 
 ## Main definitions
 
+* `NumberField.AdeleRing.ratRealComponent`: the real component `𝔸 → ℝ` for `ℚ`.
 * `NumberField.AdeleRing.ratEquiv`: the ring isomorphism `𝔸 ≃ ℝ × 𝔸_f` for `ℚ`.
 
 ## Main results
@@ -28,12 +29,36 @@ open IsDedekindDomain
 
 namespace NumberField.AdeleRing
 
+section RealComponent
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsFractionRing R ℚ]
+
+/-- The real component of a rational adele, using the unique infinite place of `ℚ`. -/
+def ratRealComponent : AdeleRing R ℚ →+* ℝ :=
+  (InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
+    ((Pi.evalRingHom (fun w : InfinitePlace ℚ ↦ w.Completion) Rat.infinitePlace).comp
+      (RingHom.fst _ _))
+
+/-- The real component is the real completion embedding at the unique infinite place. -/
+theorem ratRealComponent_apply (a : AdeleRing R ℚ) :
+    ratRealComponent a =
+      InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
+        (a.1 Rat.infinitePlace) :=
+  (rfl)
+
+end RealComponent
+
 /-- The adele ring of `ℚ` is `ℝ × 𝔸_f`: the only infinite place of `ℚ` is real. -/
 def ratEquiv : AdeleRing ℤ ℚ ≃+* ℝ × FiniteAdeleRing ℤ ℚ :=
   RingEquiv.prodCongr
     ((RingEquiv.piUnique fun v : InfinitePlace ℚ ↦ v.Completion).trans
       (InfinitePlace.Completion.ringEquivRealOfIsReal Rat.isReal_infinitePlace))
     (RingEquiv.refl _)
+
+/-- The first coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the real component. -/
+@[simp]
+theorem ratEquiv_fst (x : AdeleRing ℤ ℚ) : (ratEquiv x).1 = ratRealComponent x :=
+  (rfl)
 
 /-- The second coordinate of `𝔸 ≃ ℝ × 𝔸_f` is the finite part. -/
 @[simp]
@@ -45,7 +70,7 @@ theorem ratEquiv_snd (x : AdeleRing ℤ ℚ) : (ratEquiv x).2 = x.2 :=
 theorem ratEquiv_algebraMap (q : ℚ) :
     ratEquiv (algebraMap ℚ (AdeleRing ℤ ℚ) q) =
       ((q : ℝ), algebraMap ℚ (FiniteAdeleRing ℤ ℚ) q) :=
-  Prod.ext (eq_ratCast (((RingHom.fst _ _).comp ratEquiv.toRingHom).comp
-    (algebraMap ℚ (AdeleRing ℤ ℚ))) q) ((ratEquiv_snd _).trans (algebraMap_snd_def ℤ ℚ q))
+  Prod.ext ((ratEquiv_fst _).trans (RingHom.map_rat_algebraMap ratRealComponent q))
+    ((ratEquiv_snd _).trans (algebraMap_snd_def ℤ ℚ q))
 
 end NumberField.AdeleRing

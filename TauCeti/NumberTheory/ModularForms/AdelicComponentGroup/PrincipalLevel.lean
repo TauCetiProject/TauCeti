@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.U
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 
@@ -195,15 +194,10 @@ theorem componentGroup_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     rw [mem_componentGroup_iff, mem_componentGroup_iff, conj_mem_principalLevel_iff, inv_one,
       one_mul, mul_one]
   rw [h1]
-  refine le_antisymm (fun γ hγ ↦ ?_) ?_
-  · have hK : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ ∈
-        principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}) := by
-      simpa using (mem_componentGroup_iff.1 hγ).2
-    obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_eq_one (R := ℤ) (det_eq_one_of_mem_componentGroup
-      (isCompact_principalLevel ℚ (Fin 2) _) hγ) fun i j ↦ (mem_principalLevel_iff.1 hK).1 i j
-    exact ⟨δ, mapGL_mem_componentGroup_principalLevel_one_iff.1 hγ, rfl⟩
-  · rintro _ ⟨δ, hδ, rfl⟩
-    exact mapGL_mem_componentGroup_principalLevel_one_iff.2 hδ
+  refine componentGroup_one_eq_map
+    (principalLevel_top (R := ℤ) ℚ (Fin 2) ▸ principalLevel_mono ℚ (Fin 2) le_top) fun δ ↦ ?_
+  rw [← mapGL_mem_componentGroup_principalLevel_one_iff, mapGL_mem_componentGroup_iff]
+  simp
 
 /-- The image in `GL₂(ℝ)` of `Γ_{g,K(N)}`, for `g ∈ GL₂(Ô)`, is that of `Γ(N)`. -/
 theorem componentGroupReal_principalLevel {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}

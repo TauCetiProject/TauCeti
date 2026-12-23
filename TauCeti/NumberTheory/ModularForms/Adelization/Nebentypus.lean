@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup
 public import TauCeti.NumberTheory.ModularForms.Adelization.CentralCharacter
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.LowerRight
@@ -32,6 +33,8 @@ trivial on `ℝ_{>0}`.
 
 ## Main results
 
+* `TauCeti.AdelicGL2.mem_levelFunctions_iff_of_componentGroup_eq_map`: the functions of level `J`
+  when the rational intersection of `J` is the image of a subgroup `Γ` of `SL₂(ℤ)`.
 * `TauCeti.AdelicGL2.levelFunctions_level0`: the functions of level `K₀(N)` and character
   `levelCharacter N χ` are `functionCharSpace k χ`.
 * `TauCeti.AdelicGL2.mem_levelFunctions_level1_iff`: the functions of level `K₁(N)` and trivial
@@ -83,6 +86,41 @@ private theorem unitarySlash_map_mapGL (k : ℤ) (δ : SL(2, ℤ)) (f : ℍ → 
       f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ) := by
   rw [map_mapGL, unitarySlash_eq_slash (by simp)]
 
+section ComponentGroup
+
+variable {J : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} {Γ : Subgroup SL(2, ℤ)}
+
+/-- If the rational intersection of `J` is the image of `Γ ⊆ SL₂(ℤ)`, then the diagonal image of
+`Γ` lies in `J`. -/
+theorem map_mapGL_mem_of_componentGroup_eq_map
+    (hJ : AdelicExamples.GL2.componentGroup J 1 = Γ.map (mapGL ℚ)) {δ : SL(2, ℤ)} (hδ : δ ∈ Γ) :
+    GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (mapGL ℚ δ) ∈ J := by
+  have h : mapGL ℚ δ ∈ AdelicExamples.GL2.componentGroup J 1 :=
+    hJ ▸ Subgroup.mem_map_of_mem _ hδ
+  simpa using (AdelicExamples.GL2.mem_componentGroup_iff.mp h).2
+
+/-- If the rational intersection of `J` is the image of `Γ ⊆ SL₂(ℤ)`, then the functions of level
+`J` and character `η` in weight `k` are the functions `f` with `f ∣[k] δ = η(δ_f)⁻¹ f` for
+`δ ∈ Γ`. -/
+theorem mem_levelFunctions_iff_of_componentGroup_eq_map
+    (hJ : AdelicExamples.GL2.componentGroup J 1 = Γ.map (mapGL ℚ)) {η : J →* ℂˣ} {k : ℤ}
+    {f : ℍ → ℂ} :
+    f ∈ levelFunctions J η k ↔ ∀ (δ : SL(2, ℤ)) (hδ : δ ∈ Γ),
+      f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ) =
+        (η ⟨_, map_mapGL_mem_of_componentGroup_eq_map hJ hδ⟩ : ℂ)⁻¹ • f := by
+  rw [mem_levelFunctions_iff]
+  constructor
+  · intro hf δ hδ
+    rw [← unitarySlash_map_mapGL]
+    exact hf _ (by simp) _
+  · intro hf γ hγ h
+    obtain ⟨δ, hδ, rfl⟩ : γ ∈ Γ.map (mapGL ℚ) :=
+      hJ ▸ AdelicExamples.GL2.mem_componentGroup_iff.mpr ⟨hγ, by simpa using h⟩
+    rw [unitarySlash_map_mapGL]
+    exact hf δ hδ
+
+end ComponentGroup
+
 /-- **Level `K₀(N)` with nebentypus**: the functions of level `K₀(N)` and character
 `u ↦ χ(d_u)⁻¹` in weight `k` are the functions `f` with `f ∣[k] γ = χ(d_γ) f` for `γ ∈ Γ₀(N)`. -/
 theorem levelFunctions_level0 (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
@@ -98,18 +136,10 @@ theorem levelFunctions_level0 (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ) :
         Gamma0Map_apply]
       simp
     rw [levelCharacter_apply, hd, Units.val_inv_eq_inv_val, inv_inv]
-  -- The rational intersection of `K₀(N)` is `Γ₀(N)`.
-  have hΓ (γ : GL (Fin 2) ℚ) := SetLike.ext_iff.mp (AdelicExamples.GL2.componentGroup_level0 N) γ
-  simp only [AdelicExamples.GL2.mem_componentGroup_iff, inv_one, one_mul, mul_one] at hΓ
   ext f
-  rw [mem_levelFunctions_iff, mem_functionCharSpace_iff]
-  constructor
-  · intro hf δ
-    have h := (hΓ _).mpr (Subgroup.mem_map_of_mem _ δ.property)
-    rw [← unitarySlash_map_mapGL, hf _ h.1 h.2, hχ]
-  · intro hf γ hγ h
-    obtain ⟨δ, hδ, rfl⟩ := (hΓ γ).mp ⟨hγ, h⟩
-    rw [unitarySlash_map_mapGL, hf ⟨δ, hδ⟩, ← hχ ⟨δ, hδ⟩ h]
+  rw [mem_levelFunctions_iff_of_componentGroup_eq_map (AdelicExamples.GL2.componentGroup_level0 N),
+    mem_functionCharSpace_iff, Subtype.forall]
+  exact forall₂_congr fun δ hδ ↦ by rw [hχ ⟨δ, hδ⟩]
 
 variable {N} in
 /-- **Level `K₁(N)`**: the functions of level `K₁(N)` and trivial character in weight `k` are those
@@ -117,18 +147,8 @@ invariant under the slash action of `Γ₁(N)`. -/
 theorem mem_levelFunctions_level1_iff {k : ℤ} {f : ℍ → ℂ} :
     f ∈ levelFunctions (level1 ℚ (Ideal.span {(N : ℤ)})) 1 k ↔
       ∀ δ ∈ Gamma1 N, f ∣[k] (mapGL ℝ δ : GL (Fin 2) ℝ) = f := by
-  -- The rational intersection of `K₁(N)` is `Γ₁(N)`.
-  have hΓ (γ : GL (Fin 2) ℚ) := SetLike.ext_iff.mp (AdelicExamples.GL2.componentGroup_level1 N) γ
-  simp only [AdelicExamples.GL2.mem_componentGroup_iff, inv_one, one_mul, mul_one] at hΓ
-  rw [mem_levelFunctions_iff]
+  rw [mem_levelFunctions_iff_of_componentGroup_eq_map (AdelicExamples.GL2.componentGroup_level1 N)]
   simp only [_root_.one_apply, Units.val_one, inv_one, one_smul]
-  constructor
-  · intro hf δ hδ
-    have h := (hΓ _).mpr (Subgroup.mem_map_of_mem _ hδ)
-    rw [← unitarySlash_map_mapGL, hf _ h.1 h.2]
-  · intro hf γ hγ h
-    obtain ⟨δ, hδ, rfl⟩ := (hΓ γ).mp ⟨hγ, h⟩
-    rw [unitarySlash_map_mapGL, hf δ hδ]
 
 /-! ### Adelic lifts of modular forms -/
 
@@ -173,7 +193,7 @@ end Lift
 /-- **The central character with nebentypus `χ`** is `v ↦ χ(v mod N)⁻¹` on `Ô^×`. -/
 theorem centralCharacter_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) (ε : (integralAdeles ℤ ℚ)ˣ) :
     centralCharacter (levelCharacter N χ) (map_scalar_integralUnits_le_level0 ℚ _)
-        (IdeleGroup.ratEquiv.symm (1, Units.map ((integralAdeles ℤ ℚ).val.toRingHom : _ →* _) ε)) =
+        (IdeleGroup.ofFiniteIdele ℤ ℚ (Units.map ((integralAdeles ℤ ℚ).val.toRingHom : _ →* _) ε)) =
       (χ (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N) ε))⁻¹ := by
   have hε : Units.map ((integralAdeles ℤ ℚ).val.toRingHom : _ →* _) ε ∈ integralUnits ℤ ℚ :=
     range_units_map_val_eq_integralUnits ℤ ℚ ▸ ⟨ε, rfl⟩

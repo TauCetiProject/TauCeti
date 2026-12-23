@@ -91,13 +91,6 @@ theorem mem_adelicFunctions_iff :
       ∀ x (t : ℝˣ), 0 < (t : ℝ) → φ (x * ofReal (GeneralLinearGroup.scalar (Fin 2) t)) = φ x :=
   Iff.rfl
 
-/-- Right translation of `γ g u` by a real matrix changes the real factor only. -/
-private theorem mul_ofReal (γ : GL (Fin 2) ℚ) (g h : GL (Fin 2) ℝ)
-    (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-    ofRat γ * ofReal g * ofFinite u * ofReal h = ofRat γ * ofReal (g * h) * ofFinite u := by
-  rw [mul_assoc, ← (commute_ofReal_ofFinite h u).eq, map_mul]
-  simp only [mul_assoc]
-
 /-- **The rotation type of an adelic lift is its weight**: if `J` is open and `det J` contains the
 everywhere-integral units, then right translation by the rotation `(cos θ, sin θ; -sin θ, cos θ)`
 multiplies an adelic lift of weight `k` by `e^{ikθ}`. -/
@@ -106,8 +99,9 @@ theorem IsAdelicLift.rotationType (hJ : IsOpen (J : Set (GL (Fin 2) (FiniteAdele
     (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (θ : ℝ) :
     φ (x * ofReal (mapGL ℝ (rotation θ))) = Complex.exp (k * θ * Complex.I) * φ x := by
   obtain ⟨γ, g, u, hg, rfl⟩ := exists_ofRat_mul_ofReal_mul_ofFinite_eq hJ hdet x
-  rw [mul_ofReal, h.apply_mul γ (by simpa using hg), h.apply_mul γ hg,
-    unitarySlash_mul_rotation_apply_I, mul_left_comm]
+  rw [ofRat_mul_ofReal_mul_ofFinite_mul_ofReal,
+    h.apply_mul γ (by simpa using hg), h.apply_mul γ hg, unitarySlash_mul_rotation_apply_I,
+    mul_left_comm]
 
 /-- If `J` is open and `det J` contains the everywhere-integral units, then an adelic lift is
 invariant under positive real scalars. -/
@@ -119,7 +113,8 @@ theorem IsAdelicLift.mul_ofReal_scalar (hJ : IsOpen (J : Set (GL (Fin 2) (Finite
   have hgt : 0 < (g * GeneralLinearGroup.scalar (Fin 2) t).det.val := by
     rw [map_mul, GeneralLinearGroup.det_scalar, Units.val_mul, Units.val_pow_eq_pow_val]
     positivity
-  rw [mul_ofReal, h.apply_mul γ hgt, h.apply_mul γ hg, unitarySlash_mul, unitarySlash_scalar k ht]
+  rw [ofRat_mul_ofReal_mul_ofFinite_mul_ofReal, h.apply_mul γ hgt, h.apply_mul γ hg,
+    unitarySlash_mul, unitarySlash_scalar k ht]
 
 /-- If `J` is open and `det J` contains the everywhere-integral units, then an adelic lift lies in
 `adelicFunctions J η k`. -/
@@ -142,14 +137,12 @@ theorem deadelize_apply (k : ℤ) (φ : GL (Fin 2) (AdeleRing ℤ ℚ) → ℂ) 
     deadelize k φ z = ((√z.im : ℝ) : ℂ) ^ (-k) * φ (ofReal (mapGL ℝ z.toSL2R)) :=
   (rfl)
 
-private theorem ofReal_sqrt_im_ne_zero (z : ℍ) : ((√z.im : ℝ) : ℂ) ≠ 0 :=
-  Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr z.im_pos)
-
 /-- The deadelization of an adelic lift of `f` is `f`. -/
 theorem IsAdelicLift.deadelize_eq (h : IsAdelicLift J η k f φ) : deadelize k φ = f := by
   funext z
   rw [deadelize_apply, h.apply_ofReal_eq_unitarySlash (by simp), unitarySlash_toSL2R_apply_I,
-    ← mul_assoc, ← zpow_add₀ (ofReal_sqrt_im_ne_zero z), neg_add_cancel, zpow_zero, one_mul]
+    _root_.zpow_neg,
+    inv_mul_cancel_left₀ (zpow_ne_zero k (UpperHalfPlane.ofReal_sqrt_im_ne_zero z))]
 
 /-- **A function in `adelicFunctions J η k` is an adelic lift of its deadelization.** -/
 theorem isAdelicLift_deadelize (hφ : φ ∈ adelicFunctions J η k) :
@@ -162,8 +155,8 @@ theorem isAdelicLift_deadelize (hφ : φ ∈ adelicFunctions J η k) :
   generalize g • UpperHalfPlane.I = z at h
   subst h
   rw [map_mul, map_mul, hrot, hscal _ t ht, unitarySlash_mul_rotation_apply_I, unitarySlash_mul,
-    unitarySlash_scalar k ht, unitarySlash_toSL2R_apply_I, deadelize_apply,
-    ← mul_assoc (_ ^ k), ← zpow_add₀ (ofReal_sqrt_im_ne_zero _), add_neg_cancel, zpow_zero, one_mul]
+    unitarySlash_scalar k ht, unitarySlash_toSL2R_apply_I, deadelize_apply, _root_.zpow_neg,
+    mul_inv_cancel_left₀ (zpow_ne_zero k (UpperHalfPlane.ofReal_sqrt_im_ne_zero z))]
 
 /-- **Deadelization inverts adelization**: for `f` of level `J` and character `η`,
 `deadelize k (adelize J η k f) = f`. -/

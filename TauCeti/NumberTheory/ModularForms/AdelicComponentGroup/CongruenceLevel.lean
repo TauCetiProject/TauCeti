@@ -32,22 +32,6 @@ namespace TauCeti
 
 namespace AdelicExamples.GL2
 
-/-- For `U ⊆ GL₂(Ô)`, the group `Γ_{1,U}` is the subgroup of `SL₂(ℤ)` of the matrices whose diagonal
-image lies in `U`. -/
-private theorem componentGroup_one_eq_map {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
-    (hU : U ≤ (integralGL ℚ (Fin 2) (R := ℤ)).range) {Γ : Subgroup SL(2, ℤ)}
-    (hΓ : ∀ δ : SL(2, ℤ),
-      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) δ.toGL ∈ U ↔ δ ∈ Γ) :
-    componentGroup U 1 = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) := by
-  ext γ
-  rw [mem_componentGroup_iff, inv_one, one_mul, mul_one]
-  constructor
-  · rintro ⟨hγ, h⟩
-    obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_pos hγ (hU h)
-    exact Subgroup.mem_map_of_mem _ ((hΓ δ).mp (map_mapGL_rat δ ▸ h))
-  · rintro ⟨δ, hδ, rfl⟩
-    exact ⟨by simp, map_mapGL_rat δ ▸ (hΓ δ).mpr hδ⟩
-
 variable (N : ℕ) [NeZero N]
 
 /-- **The rational intersection of `K₀(N)` is `Γ₀(N)`**: `Γ_{1,K₀(N)}` is the image in `GL₂(ℚ)` of

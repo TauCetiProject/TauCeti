@@ -47,6 +47,10 @@ public noncomputable section
 open Matrix Matrix.SpecialLinearGroup UpperHalfPlane
 open scoped MatrixGroups ModularForm
 
+/-- The square root of the imaginary part of a point of `ℍ` is nonzero in `ℂ`. -/
+theorem UpperHalfPlane.ofReal_sqrt_im_ne_zero (z : ℍ) : ((√z.im : ℝ) : ℂ) ≠ 0 :=
+  Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr z.im_pos)
+
 namespace TauCeti
 
 /-- The **unitary slash** of weight `k`: Mathlib's slash `f ∣[k] g` multiplied by
@@ -96,9 +100,9 @@ theorem unitarySlash_one (k : ℤ) (f : ℍ → ℂ) : unitarySlash k 1 f = f :=
 /-- **The unitary slash is a right action** of `GL(2, ℝ)`. -/
 theorem unitarySlash_mul (k : ℤ) (g h : GL (Fin 2) ℝ) (f : ℍ → ℂ) :
     unitarySlash k (g * h) f = unitarySlash k h (unitarySlash k g f) := by
-  rw [unitarySlash_def, unitarySlash_def, unitarySlash_def, ModularForm.smul_slash, σ_ofReal,
-    SlashAction.slash_mul, smul_smul, map_mul, Units.val_mul, abs_mul,
-    Real.mul_rpow (abs_nonneg _) (abs_nonneg _), mul_comm (|g.det.val| ^ _), Complex.ofReal_mul]
+  simp only [unitarySlash_def, ModularForm.smul_slash, σ_ofReal, SlashAction.slash_mul, smul_smul]
+  congr 1
+  simp [abs_mul, Real.mul_rpow, mul_comm]
 
 /-- The unitary slash of the zero function vanishes. -/
 @[simp]

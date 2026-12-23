@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat
 
 /-!
 # A standard fundamental domain for the rational adeles
@@ -27,23 +28,6 @@ public section
 
 open IsDedekindDomain HeightOneSpectrum NumberField
 open scoped NumberField.AdeleRing
-
-namespace NumberField.AdeleRing
-
-/-- The real component of a rational adele, using the unique infinite place of `ℚ`. -/
-noncomputable def ratRealComponent : 𝔸[ℚ] →+* ℝ :=
-  (InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace).comp
-    ((Pi.evalRingHom (fun w : InfinitePlace ℚ ↦ w.Completion) Rat.infinitePlace).comp
-      (RingHom.fst _ _))
-
-/-- The real component is the real completion embedding at the unique infinite place. -/
-theorem ratRealComponent_apply (a : 𝔸[ℚ]) :
-    ratRealComponent a =
-      InfinitePlace.Completion.extensionEmbeddingOfIsReal Rat.isReal_infinitePlace
-        (a.1 Rat.infinitePlace) :=
-  (rfl)
-
-end NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields
 

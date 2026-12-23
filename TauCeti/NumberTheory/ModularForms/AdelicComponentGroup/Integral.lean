@@ -32,6 +32,8 @@ have determinant `1`, so those with integral entries are the elements of `SL₂(
   finite index in `Γ_{g,U}`.
 * `TauCeti.AdelicExamples.GL2.mem_range_mapGL_of_det_pos`: a rational matrix of positive determinant
   whose diagonal image lies in `GL₂(Ô)` comes from `SL₂(ℤ)`.
+* `TauCeti.AdelicExamples.GL2.componentGroup_one_eq_map`: `Γ_{1,U}` as a subgroup of `SL₂(ℤ)`, for
+  `U ⊆ GL₂(Ô)`.
 
 ## References
 
@@ -42,7 +44,7 @@ have determinant `1`, so those with integral entries are the elements of `SL₂(
 public section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix
-open scoped Pointwise
+open scoped MatrixGroups Pointwise
 
 namespace TauCeti
 
@@ -90,6 +92,22 @@ theorem mem_range_mapGL_of_det_pos {γ : GL (Fin 2) ℚ} (hγ : 0 < γ.det.val)
   rw [level0_top] at hU
   exact mem_range_mapGL_of_det_eq_one (det_eq_one_of_mem_componentGroup (g := 1) hU
     (mem_componentGroup_iff.mpr ⟨hγ, by simpa using h⟩)) (mem_range_integralGL_iff.mp h).1
+
+/-- For `U ⊆ GL₂(Ô)`, the group `Γ_{1,U}` is the image in `GL₂(ℚ)` of the subgroup `Γ` of `SL₂(ℤ)`
+of the matrices whose diagonal image lies in `U`. -/
+theorem componentGroup_one_eq_map {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
+    (hU : U ≤ (integralGL ℚ (Fin 2) (R := ℤ)).range) {Γ : Subgroup SL(2, ℤ)}
+    (hΓ : ∀ δ : SL(2, ℤ),
+      GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) δ.toGL ∈ U ↔ δ ∈ Γ) :
+    componentGroup U 1 = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ) := by
+  ext γ
+  rw [mem_componentGroup_iff, inv_one, one_mul, mul_one]
+  constructor
+  · rintro ⟨hγ, h⟩
+    obtain ⟨δ, rfl⟩ := mem_range_mapGL_of_det_pos hγ (hU h)
+    exact Subgroup.mem_map_of_mem _ ((hΓ δ).mp (map_mapGL_rat δ ▸ h))
+  · rintro ⟨δ, hδ, rfl⟩
+    exact ⟨by simp, map_mapGL_rat δ ▸ (hΓ δ).mpr hδ⟩
 
 end AdelicExamples.GL2
 

@@ -88,10 +88,14 @@ theorem level1_subgroupOf_level0 :
     rw [← ker_integralAdelesToZMod, RingHom.mem_ker]
   ext u
   obtain ⟨g, rfl⟩ := (level0Equiv ℚ _).surjective u
-  rw [Subgroup.mem_subgroupOf, coe_level0Equiv, level1_def,
+  -- The condition on the lower-right entry is that `lowerRight N` is `1`.
+  have hentry : (g : GL (Fin 2) (integralAdeles ℤ ℚ)) 1 1 - 1 ∈
+      completedIdeal ℚ (Ideal.span {(N : ℤ)}) ↔ lowerRight N (level0Equiv ℚ _ g) = 1 := by
+    rw [hker, Units.ext_iff, val_lowerRight N (coe_level0Equiv ℚ _ g)]
+    simp [sub_eq_zero]
+  simp only [Subgroup.mem_subgroupOf, coe_level0Equiv, level1_def,
     Subgroup.mem_map_iff_mem (integralGL_injective ℚ (Fin 2)), GL2K1.mem_iff,
-    and_iff_right (GL2K0.mem_iff.mp g.property), MonoidHom.mem_ker, Units.ext_iff,
-    val_lowerRight N (coe_level0Equiv ℚ _ g), hker, map_sub, map_one, sub_eq_zero, Units.val_one]
+    GL2K0.mem_iff.mp g.property, true_and, hentry, MonoidHom.mem_ker]
 
 /-- The lower-right character is trivial on `K₁(N)`. -/
 theorem lowerRight_eq_one_of_mem_level1 {u : level0 ℚ (Ideal.span {(N : ℤ)})}
