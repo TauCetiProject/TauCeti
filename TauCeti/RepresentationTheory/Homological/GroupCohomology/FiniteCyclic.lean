@@ -100,6 +100,10 @@ Frobenius.
   represented by an element fixed by the generator.
 * `Rep.FiniteCyclicGroup.groupCohomologyπOdd_surjective`: in odd degree every class is represented
   by an element killed by the norm.
+* `Rep.FiniteCyclicGroup.isZero_groupCohomology_even_iff`: positive even-degree cohomology
+  vanishes exactly when every element fixed by the generator is a norm.
+* `Rep.FiniteCyclicGroup.isZero_groupCohomology_odd_iff`: odd-degree cohomology vanishes exactly
+  when every element killed by the norm lies in the image of `ρ(g) - 𝟙`.
 * `Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`: if `|G|` kills the
   trivial coefficients `M`, then `Hⁱ(G, M)` has the same `finrank` as `M` in every degree.
 * `Rep.FiniteCyclicGroup.addOrderOf_groupCohomologyπEven_one`: the class of `1` has order `|G|`
@@ -168,6 +172,34 @@ theorem groupCohomologyπOdd_surjective (i : ℕ) (hi : Odd i) :
   have h₁ : Epi (subCompNormHom A g).moduleCatCyclesIso.inv := inferInstance
   have h₂ : Epi (subCompNormHom A g).homologyπ := inferInstance
   exact epi_comp' h₁ (epi_comp' h₂ inferInstance)
+
+include hg in
+/-- **Vanishing of positive even-degree cohomology of a finite cyclic group.** In a positive even
+degree, the cohomology of `A` is zero exactly when every element fixed by the generator `g` lies
+in the image of the norm. -/
+theorem isZero_groupCohomology_even_iff (i : ℕ) [NeZero i] (hi : Even i) :
+    Limits.IsZero (groupCohomology A i) ↔
+      LinearMap.ker (applyAsHom A g - 𝟙 A).hom.toLinearMap ≤
+        LinearMap.range A.norm.asHom.hom.toLinearMap := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun h x hx ↦ (groupCohomologyπEven_eq_zero_iff A g hg i hi ⟨x, hx⟩).1
+    (Subsingleton.elim _ _), fun h ↦ subsingleton_of_forall_eq 0 fun c ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := groupCohomologyπEven_surjective A g hg i hi c
+  exact (groupCohomologyπEven_eq_zero_iff A g hg i hi x).2 (h x.property)
+
+include hg in
+/-- **Vanishing of odd-degree cohomology of a finite cyclic group.** In an odd degree, the
+cohomology of `A` is zero exactly when every element killed by the norm lies in the image of
+`ρ(g) - 𝟙`. -/
+theorem isZero_groupCohomology_odd_iff (i : ℕ) (hi : Odd i) :
+    Limits.IsZero (groupCohomology A i) ↔
+      LinearMap.ker A.norm.asHom.hom.toLinearMap ≤
+        LinearMap.range (applyAsHom A g - 𝟙 A).hom.toLinearMap := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun h x hx ↦ (groupCohomologyπOdd_eq_zero_iff A g hg i hi ⟨x, hx⟩).1
+    (Subsingleton.elim _ _), fun h ↦ subsingleton_of_forall_eq 0 fun c ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := groupCohomologyπOdd_surjective A g hg i hi c
+  exact (groupCohomologyπOdd_eq_zero_iff A g hg i hi x).2 (h x.property)
 
 /-! ### Trivial coefficients -/
 
