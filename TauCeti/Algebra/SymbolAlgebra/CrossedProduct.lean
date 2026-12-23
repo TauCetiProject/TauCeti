@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.CrossedProduct.BrauerClass
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
 import TauCeti.Algebra.BrauerGroup.Splitting
-import TauCeti.Algebra.CrossedProduct.Cyclic
+import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import TauCeti.Algebra.SymbolAlgebra.Split
 import TauCeti.FieldTheory.Kummer.Cyclic
 

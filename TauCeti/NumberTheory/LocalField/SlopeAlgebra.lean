@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.Algebra.CrossedProduct.CentralSimple
-public import TauCeti.Algebra.CrossedProduct.CyclicGenerator
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 import Mathlib.LinearAlgebra.Trace
 
@@ -16,8 +16,8 @@ import Mathlib.LinearAlgebra.Trace
 
 Let `K` be a nonarchimedean local field with a uniformizer `ϖ`, and let `λ = d / h` be a rational
 number in lowest terms, `h > 0`. Let `K_h` be the unramified extension of `K` of degree `h` in the
-algebraic closure of `K`, and let `φ` be its **arithmetic** Frobenius. This file defines the cyclic
-algebra
+algebraic closure of `K`, and let `φ` be its **arithmetic** Frobenius
+(`TauCeti.unramifiedExtensionFrobenius`). This file defines the cyclic algebra
 
 `D_λ = (K_h / K, φ, ϖ ^ d) = ⨁_(0 ≤ i < h) K_h Π ^ i`, with `Π x = φ(x) Π` and `Π ^ h = ϖ ^ d`.
 
@@ -31,8 +31,6 @@ That `D_λ` is a division algebra, and that its local invariant is `λ` mod `ℤ
 
 ## Main definitions
 
-* `TauCeti.unramifiedExtensionFrobenius K Ω f`: arithmetic Frobenius of the unramified extension
-  of degree `f` in a separably closed field `Ω`.
 * `TauCeti.SlopeAlgebra ϖ q`: the cyclic algebra `D_q`.
 * `TauCeti.SlopeAlgebra.generator ϖ q`: the element `Π`.
 * `TauCeti.SlopeAlgebra.basis ϖ q v`: the `K`-basis `v_i Π ^ j` for a `K`-basis `v` of `K_h`.
@@ -42,7 +40,7 @@ That `D_λ` is a division algebra, and that its local invariant is `λ` mod `ℤ
 * `TauCeti.SlopeAlgebra.generator_mul_inc`, `TauCeti.SlopeAlgebra.generator_pow_den`: the relations
   `Π x = φ(x) Π` and `Π ^ h = ϖ ^ d`.
 * `TauCeti.SlopeAlgebra.finrank_eq`: the dimension of `D_λ` is `h ^ 2`.
-* `TauCeti.SlopeAlgebra.bijective_algebraMap`: `D_λ = K` when `λ` is an integer.
+* `TauCeti.SlopeAlgebra.bijective_algebraMap_of_den_eq_one`: `D_λ = K` when `λ` is an integer.
 
 ## References
 
@@ -55,70 +53,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-section Frobenius
-
-variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] (Ω : Type*) [Field Ω] [Algebra K Ω] [IsSepClosed Ω]
-
-/-- **Arithmetic Frobenius of the unramified extension of degree `f`** of `K` in `Ω`. It is
-`TauCeti.frobeniusAlgEquiv` for the canonical structure of local field on this extension, and so for
-every compatible structure (`unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`). -/
-def unramifiedExtensionFrobenius (f : ℕ) :
-    unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f :=
-  letI := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
-  letI := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
-  haveI := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
-  haveI := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
-  haveI : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
-  frobeniusAlgEquiv (K := K) (L := unramifiedExtension K Ω f)
-
-variable {K Ω}
-
-/-- The Frobenius of an unramified extension is the restriction of the arithmetic Frobenius of the
-maximal unramified extension. -/
-theorem coe_unramifiedExtensionFrobenius_apply {f : ℕ} (x : unramifiedExtension K Ω f) :
-    (unramifiedExtensionFrobenius K Ω f x : Ω) = maximalUnramifiedFrobenius K Ω
-      ⟨x, unramifiedExtension_le_maximalUnramifiedExtension K Ω f x.property⟩ := by
-  let := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
-  let := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
-  have := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
-  have : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
-  exact (coe_maximalUnramifiedFrobenius_apply_of_mem x.property).symm
-
-/-- `unramifiedExtensionFrobenius` is the arithmetic Frobenius for every structure of
-nonarchimedean local field on the unramified extension that is compatible with `K`. -/
-theorem unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv {f : ℕ}
-    [ValuativeRel (unramifiedExtension K Ω f)] [TopologicalSpace (unramifiedExtension K Ω f)]
-    [IsNonarchimedeanLocalField (unramifiedExtension K Ω f)]
-    [ValuativeExtension K (unramifiedExtension K Ω f)]
-    [IsUnramified K (unramifiedExtension K Ω f)] :
-    unramifiedExtensionFrobenius K Ω f = frobeniusAlgEquiv (K := K) :=
-  AlgEquiv.ext fun x ↦ Subtype.ext <| (coe_unramifiedExtensionFrobenius_apply x).trans
-    (coe_maximalUnramifiedFrobenius_apply_of_mem x.property)
-
-variable (K Ω) in
-/-- Arithmetic Frobenius generates the Galois group of the unramified extension of degree `f`. -/
-theorem mem_zpowers_unramifiedExtensionFrobenius (f : ℕ)
-    (σ : unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f) :
-    σ ∈ Subgroup.zpowers (unramifiedExtensionFrobenius K Ω f) := by
-  let := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
-  let := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
-  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
-  have := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
-  have : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
-  rw [unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv, zpowers_frobeniusAlgEquiv]
-  exact Subgroup.mem_top σ
-
-variable (K Ω) in
-/-- The Frobenius of the unramified extension of degree `f ≠ 0` has order `f`. -/
-theorem orderOf_unramifiedExtensionFrobenius {f : ℕ} (hf : f ≠ 0) :
-    orderOf (unramifiedExtensionFrobenius K Ω f) = f := by
-  rw [orderOf_eq_card_of_forall_mem_zpowers (mem_zpowers_unramifiedExtensionFrobenius K Ω f),
-    natCard_algEquiv_unramifiedExtension hf]
-
-end Frobenius
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (ϖ : Kˣ) (q : ℚ)
@@ -149,6 +83,7 @@ theorem generator_mul_inc (x : unramifiedExtension K (AlgebraicClosure K) q.den)
   CrossedProduct.cyclicGenerator_mul_inc _ _ x
 
 /-- **The relation `Π ^ h = ϖ ^ d`** in `D_q`, for `q = d / h` in lowest terms. -/
+@[simp]
 theorem generator_pow_den :
     generator ϖ q ^ q.den = algebraMap K (SlopeAlgebra ϖ q) ((ϖ ^ q.num : Kˣ) : K) := by
   have h := CrossedProduct.cyclicGenerator_pow_orderOf
@@ -179,7 +114,7 @@ theorem finrank_eq : Module.finrank K (SlopeAlgebra ϖ q) = q.den ^ 2 := by
   rw [CrossedProduct.finrank_eq_finrank_sq, finrank_unramifiedExtension q.den_nz]
 
 /-- **For an integral slope, `D_q` is `K`.** -/
-theorem bijective_algebraMap (hq : q.den = 1) :
+theorem bijective_algebraMap_of_den_eq_one (hq : q.den = 1) :
     Function.Bijective (algebraMap K (SlopeAlgebra ϖ q)) :=
   Module.Free.bijective_algebraMap_of_finrank_eq_one (by rw [finrank_eq, hq, one_pow])
 
@@ -192,7 +127,8 @@ example : IsSimpleRing (SlopeAlgebra ϖ q) ∧ Algebra.IsCentral K (SlopeAlgebra
 
 /-- `D_3` is `K`. -/
 example : Nonempty (K ≃ₐ[K] SlopeAlgebra ϖ 3) :=
-  ⟨AlgEquiv.ofBijective (Algebra.ofId K _) (bijective_algebraMap ϖ 3 (by norm_num))⟩
+  ⟨AlgEquiv.ofBijective (Algebra.ofId K _)
+    (bijective_algebraMap_of_den_eq_one ϖ 3 (by norm_num))⟩
 
 /-- `D_{1/2}` has dimension `4`. -/
 example : Module.finrank K (SlopeAlgebra ϖ (1 / 2)) = 4 := by

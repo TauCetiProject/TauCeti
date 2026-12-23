@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.CrossedProduct.Cyclic
+public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The generator of a cyclic algebra
@@ -60,7 +61,8 @@ private theorem cyclic_carry (ho : orderOf g = d) (i j : ℕ) (hi : i < d) (hj :
 /-! ### The element `Π` -/
 
 /-- **The generator `Π` of the cyclic algebra `(L/K, g, b)`**: the basis element `u_g`, except that
-it is `b` when `g = 1`. It satisfies `Π x = g(x) Π` and `Π ^ orderOf g = b`. -/
+it is `b` when `g = 1`. It satisfies `Π x = g(x) Π` (`cyclicGenerator_mul_inc`) and, when `g` has
+finite order, `Π ^ orderOf g = b` (`cyclicGenerator_pow_orderOf`). -/
 def cyclicGenerator : CrossedProduct (TwoCocycle.cyclic hg b) :=
   open Classical in if g = 1 then algebraMap K _ b else basis _ g
 
@@ -101,7 +103,8 @@ theorem cyclicGenerator_pow_of_lt {i : ℕ} (hi : i < orderOf g) :
     rw [pow_zero, pow_zero, basis_one_eq_one_of_carry (cyclic_carry hg b rfl) hi]
   · rw [cyclicGenerator_of_ne_one hg b h, basis_pow_of_lt (cyclic_carry hg b rfl) hi]
 
-/-- **The relation `Π ^ d = b`** in the cyclic algebra, where `d` is the order of `g`. -/
+/-- **The relation `Π ^ d = b`** in the cyclic algebra, where `d` is the finite order of `g`. -/
+@[simp]
 theorem cyclicGenerator_pow_orderOf (h : IsOfFinOrder g) :
     cyclicGenerator hg b ^ orderOf g =
       algebraMap K (CrossedProduct (TwoCocycle.cyclic hg b)) b := by
@@ -152,17 +155,6 @@ theorem cyclic_algHom_ext {F G : CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[
 variable (f : L →ₐ[K] R) (u : R) (hu : ∀ x, u * f x = f (g x) * u)
   (hd : u ^ d = algebraMap K R b)
 
-include hu in
-private theorem pow_mul_map (n : ℕ) (x : L) : u ^ n * f x = f ((g ^ n) x) * u ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    calc u ^ (n + 1) * f x = u * (u ^ n * f x) := by rw [pow_succ', mul_assoc]
-      _ = u * f ((g ^ n) x) * u ^ n := by rw [ih, mul_assoc]
-      _ = f (g ((g ^ n) x)) * (u * u ^ n) := by rw [hu, mul_assoc]
-      _ = f ((g ^ (n + 1)) x) * u ^ (n + 1) := by
-        rw [← pow_succ' u, pow_succ' g, AlgEquiv.mul_apply]
-
 omit [NeZero d] in
 include ho hd in
 private theorem pow_mul_pow_carry (i j : Fin d) :
@@ -196,8 +188,8 @@ def cyclicLift : CrossedProduct (TwoCocycle.cyclic hg b) →ₐ[K] R :=
   have hcomm (σ : L ≃ₐ[K] L) (x : L) : u ^ ((cyclicPowEquiv g hg ho).symm σ : ℕ) * f x =
       f (σ x) * u ^ ((cyclicPowEquiv g hg ho).symm σ : ℕ) := by
     obtain ⟨i, rfl⟩ := (cyclicPowEquiv g hg ho).surjective σ
-    rw [Equiv.symm_apply_apply, cyclicPowEquiv_apply]
-    exact pow_mul_map f u hu (i : ℕ) x
+    rw [Equiv.symm_apply_apply, cyclicPowEquiv_apply, AlgEquiv.coe_pow]
+    exact (SemiconjBy.pow_left_iterate (f := f) hu (i : ℕ) x).eq
   have hone : (cyclicPowEquiv g hg ho).symm 1 = ⟨0, NeZero.pos d⟩ := by
     rw [Equiv.symm_apply_eq, cyclicPowEquiv_apply, pow_zero]
   lift ⟨(f, fun σ ↦ u ^ ((cyclicPowEquiv g hg ho).symm σ : ℕ)), hcomm, hcarry, by

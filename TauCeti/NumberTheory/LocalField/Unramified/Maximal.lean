@@ -45,6 +45,8 @@ Frobenius corresponding to `1`.
 
 * `TauCeti.maximalUnramifiedExtension K Ω`: the union of the unramified extensions `K_f`.
 * `TauCeti.maximalUnramifiedFrobenius K Ω`: the arithmetic Frobenius of `K^{ur} / K`.
+* `TauCeti.unramifiedExtensionFrobenius K Ω f`: the arithmetic Frobenius of `K_f / K`, without a
+  choice of a structure of local field on `K_f`.
 
 ## Main results
 
@@ -70,6 +72,12 @@ Frobenius corresponding to `1`.
 * `TauCeti.coe_maximalUnramifiedFrobenius_apply_of_mem`,
   `TauCeti.coe_maximalUnramifiedFrobenius_zpow_apply_of_mem`: it and its integral powers restrict
   to the arithmetic Frobenius of each `K_f` and its powers.
+* `TauCeti.unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`,
+  `TauCeti.coe_unramifiedExtensionFrobenius_apply`: the Frobenius of `K_f` is
+  `TauCeti.frobeniusAlgEquiv` for every compatible structure of local field, and it is the
+  restriction of the Frobenius of `K^{ur}`.
+* `TauCeti.mem_zpowers_unramifiedExtensionFrobenius`,
+  `TauCeti.orderOf_unramifiedExtensionFrobenius`: it generates `Gal(K_f/K)` and has order `f`.
 * `TauCeti.fixedField_zpowers_maximalUnramifiedFrobenius`,
   `TauCeti.topologicalClosure_zpowers_maximalUnramifiedFrobenius`: it is a topological generator
   of `Gal(K^{ur}/K)`.
@@ -541,6 +549,61 @@ theorem coe_maximalUnramifiedFrobenius_zpow_apply_of_mem {f : ℕ}
   | pred n ih =>
     intro y
     rw [zpow_sub_one, zpow_sub_one, AlgEquiv.mul_apply, h₂, ih, AlgEquiv.mul_apply]
+
+/-- **Arithmetic Frobenius of the unramified extension of degree `f`** of `K` in `Ω`. It is
+`TauCeti.frobeniusAlgEquiv` for the canonical structure of local field on this extension, and so for
+every compatible structure (`unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv`). -/
+def unramifiedExtensionFrobenius (f : ℕ) :
+    unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f :=
+  letI := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
+  letI := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
+  haveI := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
+  haveI := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
+  haveI : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
+  frobeniusAlgEquiv (K := K) (L := unramifiedExtension K Ω f)
+
+variable {K Ω} in
+/-- The Frobenius of an unramified extension is the restriction of the arithmetic Frobenius of the
+maximal unramified extension. -/
+theorem coe_unramifiedExtensionFrobenius_apply {f : ℕ} (x : unramifiedExtension K Ω f) :
+    (unramifiedExtensionFrobenius K Ω f x : Ω) = maximalUnramifiedFrobenius K Ω
+      ⟨x, unramifiedExtension_le_maximalUnramifiedExtension K Ω f x.property⟩ := by
+  let := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
+  let := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
+  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
+  have := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
+  have : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
+  exact (coe_maximalUnramifiedFrobenius_apply_of_mem x.property).symm
+
+variable {K Ω} in
+/-- `unramifiedExtensionFrobenius` is the arithmetic Frobenius for every structure of
+nonarchimedean local field on the unramified extension that is compatible with `K`. -/
+theorem unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv {f : ℕ}
+    [ValuativeRel (unramifiedExtension K Ω f)] [TopologicalSpace (unramifiedExtension K Ω f)]
+    [IsNonarchimedeanLocalField (unramifiedExtension K Ω f)]
+    [ValuativeExtension K (unramifiedExtension K Ω f)]
+    [IsUnramified K (unramifiedExtension K Ω f)] :
+    unramifiedExtensionFrobenius K Ω f = frobeniusAlgEquiv (K := K) :=
+  AlgEquiv.ext fun x ↦ Subtype.ext <| (coe_unramifiedExtensionFrobenius_apply x).trans
+    (coe_maximalUnramifiedFrobenius_apply_of_mem x.property)
+
+/-- Arithmetic Frobenius generates the Galois group of the unramified extension of degree `f`. -/
+theorem mem_zpowers_unramifiedExtensionFrobenius (f : ℕ)
+    (σ : unramifiedExtension K Ω f ≃ₐ[K] unramifiedExtension K Ω f) :
+    σ ∈ Subgroup.zpowers (unramifiedExtensionFrobenius K Ω f) := by
+  let := finiteIntermediateFieldValuativeRel K Ω (unramifiedExtension K Ω f)
+  let := finiteIntermediateFieldTopology K Ω (unramifiedExtension K Ω f)
+  have := finiteIntermediateField_isNonarchimedeanLocalField K Ω (unramifiedExtension K Ω f)
+  have := finiteIntermediateField_valuativeExtension K Ω (unramifiedExtension K Ω f)
+  have : IsUnramified K (unramifiedExtension K Ω f) := isUnramified_unramifiedExtension
+  rw [unramifiedExtensionFrobenius_eq_frobeniusAlgEquiv, zpowers_frobeniusAlgEquiv]
+  exact Subgroup.mem_top σ
+
+/-- The Frobenius of the unramified extension of degree `f ≠ 0` has order `f`. -/
+theorem orderOf_unramifiedExtensionFrobenius {f : ℕ} (hf : f ≠ 0) :
+    orderOf (unramifiedExtensionFrobenius K Ω f) = f := by
+  rw [orderOf_eq_card_of_forall_mem_zpowers (mem_zpowers_unramifiedExtensionFrobenius K Ω f),
+    natCard_algEquiv_unramifiedExtension hf]
 
 variable {K Ω} in
 /-- **Frobenius generates `Gal(K^{ur}/K)` topologically, algebraic form.** The elements of `K^{ur}`
