@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.FieldTheory.GaloisCohomology.Steinberg
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
-public import TauCeti.RingTheory.MilnorK.Homogeneous
+public import TauCeti.RingTheory.MilnorK.Grading
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
 /-!
@@ -67,6 +67,9 @@ All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cu
 * `TauCeti.galoisSymbol_one`: in degree one the Galois symbol is the Kummer map.
 * `TauCeti.nsmul_galoisSymbol_eq_zero`, `TauCeti.galoisSymbolMod_mk`: the factorization through
   `K_hᴹ(K)/n`.
+* `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol`,
+  `TauCeti.galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11`: on the Matsumoto presentation
+  of `K₂(K)`, `h_K {a, b} = (a) ⌣ (b)`, in canonical and in explicit continuous cohomology.
 
 ## References
 
@@ -298,5 +301,35 @@ noncomputable def galoisSymbolMod {h : ℕ} (hh : h ≠ 0) :
 theorem galoisSymbolMod_mk {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
     galoisSymbolMod hn hh (Submodule.Quotient.mk x) = galoisSymbol hn h x :=
   (rfl)
+
+/-! ### The Galois symbol on `K₂` -/
+
+/-- **The Galois symbol on `K₂` is the ordered cup product**: read on the Matsumoto presentation
+`SymbolGroup K` of `K₂(K)`, the degree-two Galois symbol sends `{a, b}` to `(a) ⌣ (b)`, the cup
+product of the Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
+@[simp]
+theorem galoisSymbol_degreeTwoEquiv_symm_symbol (a b : Kˣ) :
+    galoisSymbol hn 2 ((MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b)) =
+      (tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup 1 1
+        (kummerMapCanonical K n hn a).toAdd (kummerMapCanonical K n hn b).toAdd := by
+  have h : (MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b) =
+      ⟨MilnorK.symbol (List.ofFn ![a, b]), MilnorK.symbol_ofFn_mem_degree ![a, b]⟩ :=
+    Subtype.ext (by simp)
+  rw [h, galoisSymbol_symbol, kummerCupProduct_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+
+/-- **The Galois symbol on `K₂` by explicit cocycles**: the degree-two Galois symbol sends `{a, b}`
+to the class of the explicit cup product `(g, h) ↦ κ(a)(g) ⊗ g κ(b)(h)` of the Kummer classes of
+`a` and `b`, in this order. -/
+theorem galoisSymbol_degreeTwoEquiv_symm_symbol_eq_explicitCup11 (a b : Kˣ) :
+    galoisSymbol hn 2 ((MilnorK.degreeTwoEquiv K).symm (SymbolGroup.symbol a b)) =
+      explicitH2AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)
+        (explicitCup11 (AbsoluteGaloisGroup K) (KummerCoeff K n) (KummerCoeff K n)
+          (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 2)
+          (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)) continuous_of_discreteTopology
+          smul_tmulPairing (kummerMap K n hn a).toAdd (kummerMap K n hn b).toAdd) := by
+  rw [galoisSymbol_degreeTwoEquiv_symm_symbol, explicitIso_kummerMap, explicitIso_kummerMap,
+    tmulTopPairing_def, explicitAddEquiv_cup11]
 
 end TauCeti
