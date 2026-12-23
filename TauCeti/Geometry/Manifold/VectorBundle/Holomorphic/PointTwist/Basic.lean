@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+import TauCeti.Geometry.Manifold.ChartedSpace
 
 /-!
 # Twisting a holomorphic vector bundle at a point
@@ -83,6 +84,7 @@ this file are the bundle-level input to that comparison.
 * `TauCeti.contMDiff_pointTwistSection`, `TauCeti.pointTwistSection_eq_zero_iff` and
   `TauCeti.pointTwistCore_localTriv_pointTwistSection`: the canonical section of `𝒪(x)` is
   holomorphic and vanishes exactly at `x`, to first order.
+* `TauCeti.pointTwistSection_ne_zero`: the canonical section of `𝒪(x)` is not the zero section.
 
 ## References
 
@@ -877,6 +879,13 @@ theorem pointTwistSection_apply (x z : X) :
     rfl
   · simp only [h, decide_false, pointTwistFactor_self, iff_false]
     exact one_ne_zero (α := ℂ)
+
+/-- The canonical section of `𝒪(x)` is not the zero section: since `X` is modelled on `ℂ`, it has
+no isolated points, so it has a point other than `x`. -/
+theorem pointTwistSection_ne_zero (x : X) : pointTwistSection x ≠ 0 := by
+  have := ChartedSpace.perfectSpace (H := ℂ) (X := X)
+  obtain ⟨z, hz⟩ := (PerfectSpace.not_isolated x).nonempty_of_mem self_mem_nhdsWithin
+  exact fun h ↦ hz (pointTwistSection_eq_zero_iff.1 (congrFun h z))
 
 /-- In the chart of `𝒪(x)` at `x`, the canonical section is the centred chart coordinate, so its
 zero at `x` is simple. -/

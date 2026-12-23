@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.ComplexMultiplication
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QuadraticPoint
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.ValueStabilizer
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Stabilizer
 
 /-!
 # Multiplication-matrix reciprocity at the CM point `τ_D`

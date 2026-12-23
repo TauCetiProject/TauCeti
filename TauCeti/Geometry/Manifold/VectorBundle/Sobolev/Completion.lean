@@ -49,7 +49,8 @@ chart-reading norms (`TauCeti.sectionChartSobolevExtension`).
   (`TauCeti.sectionChartSobolevInclusion`), which restricts to the identity on smooth sections.
   It is injective (`TauCeti.sectionChartSobolevInclusion_injective`) with dense range
   (`LinearMap.denseRange_rangeClosureMap`), and does not increase norms
-  (`TauCeti.norm_sectionChartSobolevInclusion_apply_le`).
+  (`TauCeti.norm_sectionChartSobolevInclusion_le`,
+  `TauCeti.norm_sectionChartSobolevInclusion_apply_le`).
 * **Rellich's theorem.** For `r < s` this inclusion is compact
   (`TauCeti.isCompactOperator_sectionChartSobolevInclusion`): the component of index `(i, k)` of
   every chart reading is fixed by a Schwartz function equal to `1` on the support of `ψᵢ`
@@ -231,13 +232,18 @@ abbrev sectionChartSobolevInclusion (h : r ≤ s) :
     (PiLp.piMap 2 fun _ ↦ BesselPotentialSpace.inclusion h)
     (piMap_inclusion_sectionChartReading he ψ t ρ hρ b h)
 
+/-- The inclusion `H^s(M; E) ⊆ H^r(M; E)` has operator norm at most `1`. -/
+theorem norm_sectionChartSobolevInclusion_le (h : r ≤ s) :
+    ‖sectionChartSobolevInclusion he ψ t ρ hρ b h‖ ≤ 1 :=
+  (LinearMap.norm_rangeClosureMap_le _).trans
+    (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h)
+
 /-- The inclusion `H^s(M; E) ⊆ H^r(M; E)` does not increase norms. -/
 theorem norm_sectionChartSobolevInclusion_apply_le (h : r ≤ s)
     (x : sectionChartSobolevSpace he ψ t ρ hρ b s) :
     ‖sectionChartSobolevInclusion he ψ t ρ hρ b h x‖ ≤ ‖x‖ := by
   simpa only [one_mul] using (sectionChartSobolevInclusion he ψ t ρ hρ b h).le_of_opNorm_le
-    ((LinearMap.norm_rangeClosureMap_le _).trans
-      (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h)) x
+    (norm_sectionChartSobolevInclusion_le he ψ t ρ hρ b h) x
 
 /-- **The chart-reading norms increase with the order.** For `r ≤ s` and every smooth section `u`,
 `‖u‖_{H^r(M; E)} ≤ ‖u‖_{H^s(M; E)}`. -/

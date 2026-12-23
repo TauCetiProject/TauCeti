@@ -48,6 +48,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
 
 ## Main results
 
+* `TauCeti.finite_residueField_valuationSubring`: the residue field of the valuation subring of
+  `valuation K` is finite.
 * `TauCeti.toAdd_normalizedValuation_eq_neg_log`: the translation between the multiplicative
   convention of `ValuativeRel.valuation` and the additive normalization.
 * `TauCeti.normalizedValuation_surjective`: the normalized value group is all of `ℤ`.
@@ -137,6 +139,14 @@ def normalizedValuationWithZero : K →*₀ ℤᵐ⁰ :=
   invMonoidWithZeroHom.comp
     ((valueGroupWithZeroIsoInt K).toMonoidWithZeroHom.comp
       (valuation K).toMonoidWithZeroHom)
+
+/-- The residue field of the valuation subring of a nonarchimedean local field is finite. With
+`Valuation.finite_residueField_discreteNormalization`, the same holds for the valuation subring of
+`(valuation K).discreteNormalization`. -/
+instance finite_residueField_valuationSubring :
+    Finite (IsLocalRing.ResidueField (valuation K).valuationSubring) :=
+  -- `𝒪[K]` and `(valuation K).valuationSubring` are the same subtype with the same ring structure.
+  inferInstanceAs (Finite 𝓀[K])
 
 /-- On a nonarchimedean local field `K`, `(valuation K).discreteNormalization` is the pushforward
 of `valuation K` along `valueGroupWithZeroIsoInt K`. -/
