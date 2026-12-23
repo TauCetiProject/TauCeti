@@ -49,7 +49,9 @@ unit of the restriction--pushforward adjunction is an isomorphism on sections
 isomorphism along an open immersion with full image
 (`AlgebraicGeometry.Scheme.Modules.isIso_restrictAdjunction_unit_app_of_opensRange_eq_top`);
 along an open immersion from an empty scheme the unit is zero
-(`AlgebraicGeometry.Scheme.Modules.restrictAdjunction_unit_app_eq_zero_of_isEmpty`). Restriction
+(`AlgebraicGeometry.Scheme.Modules.restrictAdjunction_unit_app_eq_zero_of_isEmpty`), and a
+morphism is killed by the unit exactly when its restriction vanishes
+(`AlgebraicGeometry.Scheme.Modules.comp_restrictAdjunction_unit_app_eq_zero_iff`). Restriction
 along an isomorphism of schemes reflects isomorphisms, a morphism that is an isomorphism over an
 open is one over every smaller open and, along an open immersion, exactly when it is one over the
 image, a submodule containing one that is everything over an open is everything over it, and
@@ -530,6 +532,19 @@ theorem restrictAdjunction_unit_app_eq_zero_of_isEmpty {V Y : Scheme.{u}} (j : V
   -- The sections of `j_* (N|_V)` over `W` are sections of `N|_V` over the empty open `j⁻¹ W`.
   exact section_ext_of_isEmpty (M := N.restrict j) (U := j ⁻¹ᵁ W)
     (hU := ⟨fun x ↦ isEmptyElim (x.val : V)⟩) _ _
+
+/-- A morphism `M ⟶ N` is killed by the unit `N ⟶ j_* (N|_V)` of an open immersion
+`j : V ⟶ Y` exactly when its restriction to `V` vanishes. -/
+theorem comp_restrictAdjunction_unit_app_eq_zero_iff {V Y : Scheme.{u}} (j : V ⟶ Y)
+    [IsOpenImmersion j] {M N : Y.Modules} (f : M ⟶ N) :
+    f ≫ (restrictAdjunction j).unit.app N = 0 ↔ (restrictFunctor j).map f = 0 := by
+  have h : (restrictFunctor j).map f =
+      ((restrictAdjunction j).homEquiv _ _).symm (f ≫ (restrictAdjunction j).unit.app N) := by
+    simp [Adjunction.homEquiv_counit]
+  refine ⟨fun h' ↦ ?_, fun h' ↦ ?_⟩
+  · rw [h, h', Adjunction.homEquiv_counit, Functor.map_zero, zero_comp]
+  · rw [h, Equiv.symm_apply_eq, Adjunction.homEquiv_unit, Functor.map_zero, comp_zero] at h'
+    exact h'
 
 /-- Every module vanishes on the empty open. -/
 theorem isZero_restrict_bot {X : Scheme.{u}} (M : X.Modules) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.HarmonicMajorant
 public import TauCeti.Analysis.Complex.VerticalStrip.CircleTransport
 import TauCeti.Analysis.Complex.Poisson.Approximation
+import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.CircleAverage
 import TauCeti.Topology.Semicontinuity.Approximation
 
 /-!
@@ -32,10 +33,15 @@ points where the lines meet at infinity. This file allows *upper semicontinuous*
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_exp_circleAverage_log_add`: the case
   `hⱼ t = log (‖gⱼ t‖ + ε)`, `ε ≥ 0`, of the regularized logarithms of the boundary norms (with
   Lean's convention `log 0 = 0` when `ε = 0`).
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_exp_stripPoisson`: for `ε > 0`, the same
+  bound written on the strip,
+  `‖u‖_θ ≤ exp (∫ P(θ, t) log (‖g₀ t‖ + ε) dt + ∫ P(1 - θ, t) log (‖g₁ t‖ + ε) dt)`, with the
+  Poisson kernel `P` of the strip
+  (`TauCeti.Complex.HadamardThreeLines.stripPoissonKernel`).
 
-Since the average over the circle is the harmonic measure of the strip seen from `θ`, the last
-bound is the estimate `‖u‖_θ ≤ exp ∫ log (‖gⱼ‖ + ε) dω_θ` against the harmonic measure `ω_θ` of
-the two boundary lines, which for `u ≠ 0` is the logarithmic estimate
+Since the average over the circle is the harmonic measure of the strip seen from `θ`, the
+logarithmic bound is the estimate `‖u‖_θ ≤ exp ∫ log (‖gⱼ‖ + ε) dω_θ` against the harmonic
+measure `ω_θ` of the two boundary lines, which for `u ≠ 0` is the logarithmic estimate
 `log ‖u‖_θ ≤ ∫ log (‖gⱼ‖ + ε) dω_θ`. This is the input for comparing the complex
 interpolation space of a couple of finite `ℓ^q` sums with the `ℓ^q` sum of the interpolation
 spaces, and, through Hölder's inequality, for bounding the interpolation norm by `L^q` norms of
@@ -48,7 +54,10 @@ decreasing sequence of continuous majorants `φ n`
 (`UpperSemicontinuousOn.exists_continuousOn_antitone_tendsto`), and each satisfies
 `‖u‖_θ ≤ exp (⨍ φ n)`. If `u ≠ 0`, the averages `⨍ φ n` are bounded below by `log ‖u‖_θ`, so the
 limit of the averages is the average of the limit
-(`TauCeti.tendsto_planarPoissonIntegral_of_le_of_tendsto`, at the centre of the disc).
+(`TauCeti.tendsto_planarPoissonIntegral_of_le_of_tendsto`, at the centre of the disc). For
+`ε > 0` the transported logarithms are bounded, hence integrable on the circle, and the change of
+variables `TauCeti.Complex.HadamardThreeLines.circleAverage_eq_stripPoisson_integrals` turns
+their average into the two Poisson integrals along the boundary lines.
 
 ## References
 
@@ -168,5 +177,45 @@ theorem norm_le_exp_circleAverage_log_add (hθ : θ ∈ Ioo 0 1)
   obtain ⟨hc₀, hb₀, hg₀⟩ := key g.1.continuous.norm (fun _ ↦ norm_nonneg _) g.1.norm_coe_le_norm
   obtain ⟨hc₁, hb₁, hg₁⟩ := key g.2.continuous.norm (fun _ ↦ norm_nonneg _) g.2.norm_coe_le_norm
   exact norm_le_exp_circleAverage_stripBoundaryToDisk hθ hF hu hc₀ hc₁ hb₀ hb₁ hg₀ hg₁
+
+/-- **Logarithmic boundary bound, Poisson form.** Let `0 < θ < 1` and let `F` be a
+bounded-boundary strip function with traces `g` and `F θ = u`. For `ε > 0`,
+`‖u‖_θ ≤ exp (∫ P(θ, t) log (‖g₀ t‖ + ε) dt + ∫ P(1 - θ, t) log (‖g₁ t‖ + ε) dt)`, where `P` is
+the Poisson kernel `stripPoissonKernel` of the strip; for `u ≠ 0` this says that `log ‖u‖_θ` is
+at most the sum of the integrals of the regularized logarithms of the boundary norms against the
+harmonic measure of the strip seen from `θ`. -/
+theorem norm_le_exp_stripPoisson (hθ : θ ∈ Ioo 0 1)
+    {u : C.ComplexMethodSpace θ} {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)}
+    (hF : C.IsBoundedStripFunction F g) (hu : toSum u = F θ) {ε : ℝ} (hε : 0 < ε) :
+    ‖u‖ ≤ Real.exp ((∫ t : ℝ, stripPoissonKernel θ t * Real.log (‖g.1 t‖ + ε)) +
+      ∫ t : ℝ, stripPoissonKernel (1 - θ) t * Real.log (‖g.2 t‖ + ε)) := by
+  -- For `ε > 0` the regularized logarithm of a bounded nonnegative continuous function is
+  -- continuous and lies between `log ε` and `log (b + ε)`, `b` a bound of the function.
+  have key {f : ℝ → ℝ} (hf : Continuous f) (hf0 : ∀ t, 0 ≤ f t) {b : ℝ} (hb : ∀ t, f t ≤ b) :
+      Continuous (fun t ↦ Real.log (f t + ε)) ∧ (∀ t, Real.log ε ≤ Real.log (f t + ε)) ∧
+        ∀ t, Real.log (f t + ε) ≤ Real.log (b + ε) :=
+    ⟨(hf.add continuous_const).log fun t ↦ (add_pos_of_nonneg_of_pos (hf0 t) hε).ne',
+      fun t ↦ Real.log_le_log hε (by linarith [hf0 t]),
+      fun t ↦ Real.log_le_log (by linarith [hf0 t]) (by linarith [hb t])⟩
+  obtain ⟨hc₀, hl₀, hu₀⟩ := key g.1.continuous.norm (fun _ ↦ norm_nonneg _) g.1.norm_coe_le_norm
+  obtain ⟨hc₁, hl₁, hu₁⟩ := key g.2.continuous.norm (fun _ ↦ norm_nonneg _) g.2.norm_coe_le_norm
+  have hb₀ : BddAbove (range fun t ↦ Real.log (‖g.1 t‖ + ε)) := ⟨_, forall_mem_range.2 hu₀⟩
+  have hb₁ : BddAbove (range fun t ↦ Real.log (‖g.2 t‖ + ε)) := ⟨_, forall_mem_range.2 hu₁⟩
+  -- The transported logarithms are bounded and measurable, so integrable on the circle.
+  have hint : CircleIntegrable (stripBoundaryToDisk θ
+      (fun t ↦ Real.log (‖g.1 t‖ + ε)) (fun t ↦ Real.log (‖g.2 t‖ + ε))) 0 1 := by
+    refine (intervalIntegrable_iff_integrableOn_Ioc_of_le Real.two_pi_pos.le).2 <|
+      MeasureTheory.Measure.integrableOn_of_bounded (M := max |Real.log ε|
+        |max (⨆ t, Real.log (‖g.1 t‖ + ε)) (⨆ t, Real.log (‖g.2 t‖ + ε))|) measure_Ioc_lt_top.ne
+        ((upperSemicontinuous_stripBoundaryToDisk hc₀.upperSemicontinuous
+          hc₁.upperSemicontinuous hb₀ hb₁).measurable.comp
+            (continuous_circleMap 0 1).measurable).aestronglyMeasurable
+        (.of_forall fun _ ↦ ?_)
+    rw [Real.norm_eq_abs]
+    exact abs_le_max_abs_abs (le_stripBoundaryToDisk hb₀ hl₀ hl₁ _)
+      (stripBoundaryToDisk_le hb₀ hb₁ _)
+  simpa only [circleAverage_eq_stripPoisson_integrals hθ hint, smul_eq_mul,
+    stripBoundaryToDisk_stripToDisk_mul_I hθ, stripBoundaryToDisk_stripToDisk_one_add_mul_I hθ]
+    using norm_le_exp_circleAverage_log_add hθ hF hu hε.le
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace

@@ -133,6 +133,17 @@ theorem maximalIntegralCurve_add
   simpa only [comp_apply, add_comm] using
     hshift.eqOn_maximalIntegralCurve hv h0shift (by simp) hsshift
 
+/-- Following the maximal integral curve for time `t` and then for time `-t` returns to
+its starting point. -/
+@[simp]
+theorem maximalIntegralCurve_maximalIntegralCurve_neg
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+    (ht : t ∈ maximalIntegralCurveInterval v x) :
+    maximalIntegralCurve v (maximalIntegralCurve v x t) (-t) = x := by
+  rw [← maximalIntegralCurve_add hv ht]
+  · simpa only [add_neg_cancel] using maximalIntegralCurve_zero
+  · simpa only [add_neg_cancel] using zero_mem_maximalIntegralCurveInterval_of_mem ht
+
 /-- Restarting a maximal integral curve at time `t` translates its maximal interval by `-t`.
 This characterizes the domain of the partial flow without reference to the chosen integral-curve
 witnesses. -/
@@ -144,14 +155,10 @@ witnesses. -/
   have h0 := zero_mem_maximalIntegralCurveInterval_of_mem ht
   have hneg : -t ∈ maximalIntegralCurveInterval v (maximalIntegralCurve v x t) := by
     simpa only [zero_sub] using sub_mem_maximalIntegralCurveInterval hv ht h0
-  have hback : maximalIntegralCurve v (maximalIntegralCurve v x t) (-t) = x := by
-    rw [← maximalIntegralCurve_add hv ht]
-    · simpa only [add_neg_cancel] using maximalIntegralCurve_zero
-    · simpa using h0
   constructor
   · intro hs
     have := sub_mem_maximalIntegralCurveInterval hv hneg hs
-    rw [hback] at this
+    rw [maximalIntegralCurve_maximalIntegralCurve_neg hv ht] at this
     simpa only [sub_neg_eq_add, add_comm] using this
   · intro hst
     simpa only [add_sub_cancel_left] using
