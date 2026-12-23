@@ -60,7 +60,7 @@ theorem standardPairing_eq_detPairing :
 
 /-- The coevaluation of the standard representation of `SL₂` with itself. -/
 theorem standardPairing_coevaluation_apply (r : R) :
-    (standardPairing R).coevaluation' r =
+    @ExactPairing.coevaluation _ _ _ _ _ (standardPairing R) r =
       r • ((Pi.single 1 1 : Fin 2 → R) ⊗ₜ[R] (Pi.single 0 1 : Fin 2 → R) -
         (Pi.single 0 1 : Fin 2 → R) ⊗ₜ[R] (Pi.single 1 1 : Fin 2 → R)) :=
   (FGComoduleCat.detPairing_coevaluation_apply (det_coefficientMatrix_basisFun R 2) r).trans <| by
@@ -68,13 +68,14 @@ theorem standardPairing_coevaluation_apply (r : R) :
 
 /-- The evaluation of the standard representation of `SL₂` with itself is the determinant form. -/
 theorem standardPairing_evaluation_tmul (v w : Fin 2 → R) :
-    (standardPairing R).evaluation' (v ⊗ₜ[R] w) = v 0 * w 1 - v 1 * w 0 :=
+    @ExactPairing.evaluation _ _ _ _ _ (standardPairing R) (v ⊗ₜ[R] w) = v 0 * w 1 - v 1 * w 0 :=
   (FGComoduleCat.detPairing_evaluation_tmul (det_coefficientMatrix_basisFun R 2) v w).trans <| by
     rw [Pi.basisFun_repr, Pi.basisFun_repr, Pi.basisFun_repr, Pi.basisFun_repr]
 
 /-- The closed circle of the standard representation of `SL₂` is `-2`. -/
 theorem standardPairing_circle :
-    (standardPairing R).coevaluation' ≫ (standardPairing R).evaluation' =
+    @ExactPairing.coevaluation _ _ _ _ _ (standardPairing R) ≫
+        @ExactPairing.evaluation _ _ _ _ _ (standardPairing R) =
       (-2 : R) • 𝟙 (𝟙_ (FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R 2))) :=
   FGComoduleCat.detPairing_circle _
 

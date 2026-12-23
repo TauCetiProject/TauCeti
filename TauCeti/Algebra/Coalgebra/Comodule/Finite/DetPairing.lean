@@ -152,20 +152,22 @@ noncomputable def detPairing (h : (Comodule.coefficientMatrix (C := C) b).det = 
 @[simp]
 theorem detPairing_coevaluation_apply (h : (Comodule.coefficientMatrix (C := C) b).det = 1)
     (r : R) :
-    (detPairing h).coevaluation' r = r • (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1) :=
+    @ExactPairing.coevaluation _ _ _ _ _ (detPairing h) r = r • (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1) :=
   b.detCup_apply r
 
 /-- The evaluation of `detPairing`. -/
 @[simp]
 theorem detPairing_evaluation_tmul (h : (Comodule.coefficientMatrix (C := C) b).det = 1)
     (v w : M) :
-    (detPairing h).evaluation' (v ⊗ₜ[R] w) = b.repr v 0 * b.repr w 1 - b.repr v 1 * b.repr w 0 :=
+    @ExactPairing.evaluation _ _ _ _ _ (detPairing h) (v ⊗ₜ[R] w) =
+      b.repr v 0 * b.repr w 1 - b.repr v 1 * b.repr w 0 :=
   b.detCap_tmul v w
 
 /-- **The closed circle of a rank two comodule of determinant one is `-2`.** -/
 @[simp]
 theorem detPairing_circle (h : (Comodule.coefficientMatrix (C := C) b).det = 1) :
-    (detPairing h).coevaluation' ≫ (detPairing h).evaluation' =
+    @ExactPairing.coevaluation _ _ _ _ _ (detPairing h) ≫
+        @ExactPairing.evaluation _ _ _ _ _ (detPairing h) =
       (-2 : R) • 𝟙 (𝟙_ (FGComoduleCat.{u, v, u} R C)) := by
   refine hom_ext_toLinearMap ?_
   rw [toLinearMap_comp, hom_smul, ComoduleCat.toLinearMap_smul, toLinearMap_id]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import TauCeti.LinearAlgebra.Determinant.Cons
+import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -33,11 +34,6 @@ public section
 open scoped TensorProduct
 
 namespace Module.Basis
-
-/-- The expansion of a vector in a basis with two elements. -/
-theorem repr_smul_add_repr_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    (b : Basis (Fin 2) R M) (v : M) : b.repr v 0 • b 0 + b.repr v 1 • b 1 = v := by
-  rw [← Fin.sum_univ_two fun i ↦ b.repr v i • b i, b.sum_repr]
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] (b : Basis (Fin 2) R M)
 
@@ -66,13 +62,13 @@ private theorem zigzag_left (v : M) :
     b.detCap.rTensor M
       ((TensorProduct.assoc R M M M).symm (v ⊗ₜ (b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1))) = 1 ⊗ₜ v := by
   refine (TensorProduct.lid R M).injective ?_
-  simpa [TensorProduct.tmul_sub] using b.repr_smul_add_repr_smul v
+  simpa [TensorProduct.tmul_sub] using b.repr_smul_add_repr_smul zero_ne_one v
 
 private theorem zigzag_right (v : M) :
     b.detCap.lTensor M
       (TensorProduct.assoc R M M M ((b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1) ⊗ₜ v)) = v ⊗ₜ 1 := by
   refine (TensorProduct.rid R M).injective ?_
-  simpa [TensorProduct.sub_tmul, add_comm] using b.repr_smul_add_repr_smul v
+  simpa [TensorProduct.sub_tmul, add_comm] using b.repr_smul_add_repr_smul zero_ne_one v
 
 /-- **The first zigzag equation** of the determinant self-duality. -/
 theorem detCap_rTensor_comp_detCup_lTensor :
