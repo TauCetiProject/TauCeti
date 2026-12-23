@@ -158,6 +158,7 @@ theorem attentionMean_of_subsingleton [Subsingleton n] : attentionMean A X i = X
   rw [attentionMean_def, Fintype.sum_subsingleton _ i, h, one_smul]
 
 /-- With zero score form every attention mean is the arithmetic mean of the tokens. -/
+@[simp]
 theorem attentionMean_zero :
     attentionMean 0 X i = (Fintype.card n : ℝ)⁻¹ • ∑ j, X j := by
   rw [attentionMean_def, selfAttentionProbs_zero, Finset.smul_sum]
@@ -434,7 +435,7 @@ theorem exists_lipschitzWith_selfAttention_iff (A : Matrix d d ℝ) (B : Matrix 
       (Fintype.card n : ℝ)⁻¹ • ∑ j : n, ContinuousLinearMap.proj j
     have hlin : selfAttention (n := n) 0 B = vecMulRowsCLM B ∘ avg := by
       funext X i
-      simp [avg, selfAttention_def, attentionMean_zero]
+      simp [avg, selfAttention_def]
     rw [heq, hlin]
     have hL := v.toContinuousLinearEquiv.lipschitzWith.comp
       (((vecMulRowsCLM B).lipschitzWith.comp avg.lipschitzWith).comp
