@@ -356,6 +356,16 @@ theorem picardComponentRepresentableBy_homEquiv_inv_val {T : Over S}
     rw [← picardComponentRepresentableBy_homEquiv_mul_val, inv_mul_cancel,
       picardComponentRepresentableBy_homEquiv_one_val])
 
+/-- The `n`-th power of a section of `Pic⁰_{X/S}` represents `n` times its class, that is, the
+`n`-th tensor power of the line-bundle class. -/
+theorem picardComponentRepresentableBy_homEquiv_zpow_val {T : Over S}
+    (φ : T ⟶ picardComponent f 0) (n : ℤ) :
+    ((picardComponentRepresentableBy f 0).homEquiv (φ ^ n)).val =
+      n • ((picardComponentRepresentableBy f 0).homEquiv φ).val := by
+  simp only [picardComponentRepresentableBy_homEquiv_val, ← picardComponentZeroHomMulEquiv_apply,
+    map_zpow]
+  exact map_zsmul _ _ _
+
 /-! ### The action of `Pic⁰` on `Picᵈ` -/
 
 variable (d : ℤ) [HasPicardComponent f d]
