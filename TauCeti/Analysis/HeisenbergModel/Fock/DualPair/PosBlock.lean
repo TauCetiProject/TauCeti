@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
 public import TauCeti.Analysis.HeisenbergModel.Fock.PosBlockHom
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.StackedDet
 
 /-!
@@ -24,12 +25,18 @@ determinants of constant `p × m` matrices stacked over the `X_τ` (`TauCeti.sta
 therefore goes to a multiple of such a product. For the weights `γ τ = card l - card (ι τ)`, where
 `ι τ` indexes the constant matrices at `τ`, the multiple does not depend on `u`.
 
+The positive block of the group of the rows acts in the same way on matched polynomials
+(`TauCeti.matchedPoly`) of `n × b` matrices, where `f : p ⊕ l ≃ b` gives the signs of the columns:
+the family `k` multiplies the constant `p × m` matrices by `k_τᵀ` on the right.
+
 ## Main results
 
 * `TauCeti.Fock.piPairWeil_posBlockHom_polyVector_rename`: the action on polynomials in the
   variables of the positive columns.
 * `TauCeti.Fock.piPairWeil_posBlockHom_polyVector_stackedDetProd`: the action on products of stacked
   determinants.
+* `TauCeti.Fock.piPairWeil_posBlockHom_polyVector_matchedPoly`: the action of the positive block of
+  the row group on matched polynomials.
 
 ## Attribution
 
@@ -39,6 +46,8 @@ Adapted from `New.Rows.realPairWeil_stackedDetProd` in
 which descends from <https://github.com/lsernau/grh-lean>. The source takes the infinite places of a
 number field and the weights `γ τ = card l - card (ι τ)`, `γ' = 0`; here the places form any finite
 type and the weights are arbitrary. The action on a general polynomial is a step of the proof there.
+The action on matched polynomials is adapted in the same way from
+`New.Rows.realPairWeil_matchedPoly` in the same file.
 -/
 
 public section
@@ -123,5 +132,64 @@ theorem piPairWeil_posBlockHom_polyVector_stackedDetProd {p : Type*} [Fintype p]
   simp only [det_transpose, coe_units_inv, det_nonsing_inv, Ring.inverse_eq_inv']
   rw [add_sub_right_comm, zpow_add₀ hu, zpow_sub₀ hk, zpow_natCast, zpow_natCast, mul_pow, inv_pow]
   field_simp
+
+section Matched
+
+variable {b p : Type*} [Fintype b] [DecidableEq b] [Fintype p] [DecidableEq p]
+  {ι : T → Type*} [∀ τ, Fintype (ι τ)]
+
+/-- **The positive block on matched polynomials.** For `j : m ⊕ l ≃ n` and `f : p ⊕ l ≃ b`, the
+images of `k_τ ∈ U(m)` in the positive block of the row group send the Fock vector of
+`matchedPoly j f η` to `∏_τ det(k_τ)^(γ_τ - card l)` times that of `matchedPoly j f (η * kᵀ)`. -/
+theorem piPairWeil_posBlockHom_polyVector_matchedPoly (f : p ⊕ l ≃ b)
+    (η : (τ : T) → ι τ → Matrix p m ℂ) (k : T → unitaryGroup (1 : m → ℤˣ)) :
+    piPairWeil (blockSigns j) (blockSigns f) T γ γ' (fun τ ↦ posBlockHom j (k τ), 1)
+        (polyVector _ (matchedPoly j f η)) =
+      (∏ τ, ((k τ : GL m ℂ) : Matrix m m ℂ).det ^ (γ τ - Fintype.card l)) •
+        polyVector _ (matchedPoly j f fun τ i ↦ η τ i * ((k τ : GL m ℂ) : Matrix m m ℂ)ᵀ) := by
+  rw [piPairWeil_polyVector_of_signBlocks]
+  · congr 1
+    · refine Finset.prod_congr rfl fun τ _ ↦ ?_
+      simp only [UnitsInt.univ]
+      rw [Finset.prod_pair (by decide)]
+      simp only [det_toSquareBlock_eq_principalMinor, principalMinor_posBlockHom_eq_det,
+        principalMinor_posBlockHom_eq_one, card_blockSigns_eq_neg_one]
+      simp [principalMinor_def]
+    · congr 1
+      -- Only the variables whose row and column have the same sign occur in `matchedPoly`.
+      let Y (τ : T) : Matrix n b (MvPolynomial (T × n × b) ℂ) :=
+        of fun r c ↦ if blockSigns j r = blockSigns f c then X (τ, r, c) else 0
+      have h_vars : aeval (fun v : T × n × b ↦ Y v.1 v.2.1 v.2.2) (matchedPoly j f η) =
+          matchedPoly j f η := by
+        have h_inl (τ : T) : (Y τ).submatrix (j ∘ Sum.inl) (f ∘ Sum.inl) =
+            (of fun r c ↦ X (τ, r, c)).submatrix (j ∘ Sum.inl) (f ∘ Sum.inl) := by ext; simp [Y]
+        have h_inr (τ : T) : (Y τ).submatrix (j ∘ Sum.inr) (f ∘ Sum.inr) =
+            (of fun r c ↦ X (τ, r, c)).submatrix (j ∘ Sum.inr) (f ∘ Sum.inr) := by ext; simp [Y]
+        rw [aeval_matchedPoly]
+        simp only [h_inl, h_inr]
+        rw [← aeval_matchedPoly]
+        exact aeval_X_left_apply _
+      have h_subst := familyMvPolynomialSubst_matchedPoly j f η
+        (fun τ ↦ ((k τ : GL m ℂ) : Matrix m m ℂ)ᵀ) fun _ ↦ 1
+      simp only [det_one, one_pow, Finset.prod_const_one, one_smul] at h_subst
+      rw [← h_subst, ← h_vars, ← AlgHom.comp_apply, ← AlgHom.comp_apply]
+      refine AlgHom.congr_fun (algHom_ext fun ⟨τ, r, c⟩ ↦ ?_) _
+      obtain ⟨r, rfl⟩ := j.surjective r
+      obtain ⟨c, rfl⟩ := f.surjective c
+      by_cases h : blockSigns j (j r) = blockSigns f (f c)
+      · simp only [AlgHom.comp_apply, aeval_X, Y, of_apply, ite_eq_left h, linearSubst_X,
+          familyMvPolynomialSubst_submatrix_X]
+        rw [Fintype.sum_prod_type, Finset.sum_eq_single τ (fun τ' _ h ↦ by simp [h.symm]) (by simp)]
+        rcases r with r | r <;> rcases c with c | c <;>
+          simp_all [Matrix.mul_apply, Fintype.sum_prod_type, ← j.sum_comp, ← f.sum_comp,
+            Matrix.one_apply, apply_ite C, ite_mul]
+      · simp [Y, h]
+  · intro τ
+    exact mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1
+      (posBlockHom_mem_blockDiagonalSubalgebra j (k τ))
+  · intro τ i i' h
+    simp [show i ≠ i' from fun h' ↦ h (h' ▸ rfl)]
+
+end Matched
 
 end TauCeti.Fock

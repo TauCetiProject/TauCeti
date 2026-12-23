@@ -79,6 +79,16 @@ theorem val_posBlockHom (j : m ⊕ l ≃ n) (k : unitaryGroup (1 : m → ℤˣ))
       reindex j j (fromBlocks ((k : GL m ℂ) : Matrix m m ℂ) 0 0 1) := by
   simp [posBlockHom]
 
+/-- The positive block embedding sends diagonal matrices to diagonal matrices. -/
+theorem posBlockHom_diagTorus (j : m ⊕ l ≃ n) (s : m → Circle) :
+    posBlockHom j (diagTorus 1 s) = diagTorus (blockSigns j) (Sum.elim s 1 ∘ j.symm) := by
+  apply Matrix.unitaryGroupOf.ext
+  rw [val_posBlockHom, val_diagTorus, val_diagTorus]
+  ext i i'
+  obtain ⟨i, rfl⟩ := j.surjective i
+  obtain ⟨i', rfl⟩ := j.surjective i'
+  rcases i with i | i <;> rcases i' with i' | i' <;> simp [diagonal_apply, Matrix.one_apply]
+
 /-- The image of `posBlockHom j` is block diagonal for the signs `blockSigns j`. -/
 theorem posBlockHom_mem_blockDiagonalSubalgebra (j : m ⊕ l ≃ n)
     (k : unitaryGroup (1 : m → ℤˣ)) :
