@@ -22,7 +22,9 @@ This file also records that the constant term `FreeAlgebra.algebraMapInv` vanish
 and is unchanged by relabelling the generators, and that an algebra map composed with
 `FreeAlgebra.lift R f` is the lift of the composite (`FreeAlgebra.comp_lift`,
 `FreeAlgebra.hom_map_lift`), as for free monoids: evaluating a noncommutative polynomial and then
-applying an algebra map is evaluating it at the images.
+applying an algebra map is evaluating it at the images. Hence a relation that holds after an
+injective algebra map holds after every algebra map
+(`FreeAlgebra.lift_comp_eq_zero_of_injective`).
 -/
 
 public section
@@ -70,5 +72,14 @@ theorem comp_lift (g : A →ₐ[R] B) (f : X → A) : g.comp (lift R f) = lift R
 theorem hom_map_lift (g : A →ₐ[R] B) (f : X → A) (x : FreeAlgebra R X) :
     g (lift R f x) = lift R (g ∘ f) x :=
   DFunLike.congr_fun (comp_lift g f) x
+
+/-- A relation between elements `u i` of an algebra `S`, checked after an injective algebra map
+`j : S → A`, holds after every algebra map `g : S → B`. For a subalgebra `S` of `A` let `j` be
+`S.val`: then the relation is checked in `A`. -/
+theorem lift_comp_eq_zero_of_injective {S : Type*} [Semiring S] [Algebra R S] {j : S →ₐ[R] A}
+    (hj : Function.Injective j) (g : S →ₐ[R] B) {u : X → S} {x : FreeAlgebra R X}
+    (h : lift R (j ∘ u) x = 0) : lift R (g ∘ u) x = 0 := by
+  have hu : lift R u x = 0 := hj (by rw [hom_map_lift, h, map_zero])
+  rw [← hom_map_lift, hu, map_zero]
 
 end FreeAlgebra

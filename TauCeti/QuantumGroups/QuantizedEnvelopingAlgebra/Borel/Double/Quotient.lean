@@ -97,16 +97,6 @@ theorem borelDoubleQuotient_mk_includeB_k (y : Y) :
       mkQ (incA ⟨k D q y, k_mem_positiveBorel D q y⟩) :=
   (RingQuot.mkAlgHom_rel K (.k y)).symm
 
-/-- If the `u i` in a subalgebra `S` satisfy a relation, so do their images under an algebra map
-out of `S`. -/
-private theorem lift_map_eq_zero {α A B : Type*} [Semiring A] [Algebra K A] [Semiring B]
-    [Algebra K B] {S : Subalgebra K A} (u : α → S) (g : S →ₐ[K] B) {x : FreeAlgebra K α}
-    (h : FreeAlgebra.lift K (fun i ↦ (u i : A)) x = 0) :
-    FreeAlgebra.lift K (fun i ↦ g (u i)) x = 0 := by
-  have hu : FreeAlgebra.lift K u x = 0 :=
-    Subtype.ext ((FreeAlgebra.hom_map_lift S.val u x).trans h)
-  exact (FreeAlgebra.hom_map_lift g u x).symm.trans (by rw [hu, map_zero])
-
 /-- The commutator of `Eᵢ` and `Fⱼ` in the torus-amalgamated double is the one in `U`. -/
 private theorem mk_e_mul_f_sub_f_mul_e (i j : ι) :
     mkQ (incA ⟨e D q i, e_mem_positiveBorel D q i⟩) *
@@ -146,10 +136,10 @@ private def borelDoubleTuple : GeneratorTuple D q (BorelDoubleQuotient hq β hβ
   commutator_self i := by simpa using mk_e_mul_f_sub_f_mul_e hq β hβl hβr i i
   commutator_ne := fun {i j} hij ↦ by simpa [hij] using mk_e_mul_f_sub_f_mul_e hq β hβl hβr i j
   radical_e _ hx :=
-    lift_map_eq_zero (fun i ↦ (⟨e D q i, e_mem_positiveBorel D q i⟩ : positiveBorel D q))
+    FreeAlgebra.lift_comp_eq_zero_of_injective (j := (positiveBorel D q).val) Subtype.val_injective
       ((mkQ).comp incA) (freeAlgebraLift_e_eq_zero_of_mem_halfRadical hx)
   radical_f _ hx :=
-    lift_map_eq_zero (fun i ↦ (⟨f D q i, f_mem_negativeBorel D q i⟩ : negativeBorel D q))
+    FreeAlgebra.lift_comp_eq_zero_of_injective (j := (negativeBorel D q).val) Subtype.val_injective
       ((mkQ).comp incB) (freeAlgebraLift_f_eq_zero_of_mem_halfRadical hx)
 
 /-- The generator map `borelDoubleHom` on the quotient of the double: the map underlying
