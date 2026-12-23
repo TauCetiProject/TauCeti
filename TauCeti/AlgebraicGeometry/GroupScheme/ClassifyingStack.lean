@@ -332,6 +332,9 @@ morphism `a : T ⟶ S` and a torsor under the base change `G_T` of `G` along `a`
 extension `Pseudofunctor.sigmaOver` of the stack of `G_T`-torsors on `Over S`
 (`torsorPseudofunctor G`) to all schemes, a stack by `Pseudofunctor.isStack_sigmaOver` since the
 fppf topology is subcanonical. -/
+-- The body is exposed so that transformations from `Pseudofunctor.sigmaOver (torsorPseudofunctor G)`
+-- are morphisms of stacks from `BG`.
+@[expose]
 noncomputable def classifyingStack : AlgebraicGeometry.StackInGroupoids.{u} where
   toSchPseudofunctor := Pseudofunctor.sigmaOver (torsorPseudofunctor G)
   isGroupoid _ := inferInstanceAs (IsGroupoid (Pseudofunctor.sigmaOver.Obj _ _))
