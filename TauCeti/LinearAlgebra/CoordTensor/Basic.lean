@@ -549,37 +549,36 @@ theorem antisymmRel_restrictLE_add_mul (s t u : CoordTensor F ι) :
     Nat.div_lt_iff_lt_mul (hu p)
   have c₂ (p : ι) : s.dim p ≤ ((x p).divNat : ℕ) ↔ s.dim p * u.dim p ≤ (x p : ℕ) :=
     Nat.le_div_iff_mul_le (hu p)
-  have m₁ (p : ι) (h : s.dim p * u.dim p ≤ x p) :
-      ((x p : ℕ) - s.dim p * u.dim p) % u.dim p = (x p : ℕ) % u.dim p := by
-    rw [Nat.mul_comm] at h ⊢
-    exact Nat.sub_mul_mod h
+  -- The `t`-block: the first factor is shifted by `s.dim p`, the second is unchanged.
+  have ht_block (ht : ∀ p, s.dim p ≤ ((x p).divNat : ℕ)) :
+      t.coeff (fun p => ⟨(x p).divNat - s.dim p,
+          Nat.sub_lt_left_of_lt_add (ht p) (x p).divNat.isLt⟩) *
+        u.coeff (fun p => (x p).modNat) =
+      (t * u).coeff (fun p => ⟨x p - s.dim p * u.dim p,
+        Nat.sub_lt_left_of_lt_add ((c₂ p).1 (ht p))
+          ((x p).isLt.trans_eq (Nat.add_mul (s.dim p) (t.dim p) (u.dim p)))⟩) := by
+    rw [coeff_mul]
+    congr 1
+    · refine coeff_congr _ fun p => ?_
+      simp only [Fin.coe_divNat]
+      rw [Nat.mul_comm (s.dim p), Nat.sub_mul_div]
+    · refine coeff_congr _ fun p => ?_
+      have h := (c₂ p).1 (ht p)
+      simp only [Fin.coe_modNat]
+      rw [Nat.mul_comm (s.dim p)] at h ⊢
+      exact (Nat.sub_mul_mod h).symm
   rw [coeff_mul, coeff_add, coeff_add]
   -- Both sides now split on the same two blocks, read on the first factor of `(s + t) * u`.
   simp only [finCongr_apply, Fin.val_cast, dim_mul, ← c₁, ← c₂]
   split_ifs with hs ht ht
   · -- With no party, both blocks are the whole tensor and the identity is `add_mul`.
-    -- `congr 1` closes the `s`-block by `rfl`.
-    rw [coeff_mul, coeff_mul, add_mul]
+    rw [add_mul, ht_block ht, coeff_mul s u]
+    -- The `s`-blocks agree by `rfl`.
     congr 1
-    congr 1
-    · refine coeff_congr _ fun p => ?_
-      simp only [Fin.coe_divNat]
-      rw [Nat.mul_comm (s.dim p), Nat.sub_mul_div]
-    · refine coeff_congr _ fun p => ?_
-      simp only [Fin.coe_modNat]
-      exact (m₁ p ((c₂ p).1 (ht p))).symm
   · -- The `s`-block: both sides read the same coordinates, so `congr 1` closes it by `rfl`.
     rw [add_zero, add_zero, coeff_mul]
     congr 1
-  · -- The `t`-block: the first factor is shifted by `s.dim p`, the second is unchanged.
-    rw [zero_add, zero_add, coeff_mul]
-    congr 1
-    · refine coeff_congr _ fun p => ?_
-      simp only [Fin.coe_divNat]
-      rw [Nat.mul_comm (s.dim p), Nat.sub_mul_div]
-    · refine coeff_congr _ fun p => ?_
-      simp only [Fin.coe_modNat]
-      exact (m₁ p ((c₂ p).1 (ht p))).symm
+  · rw [zero_add, zero_add, ht_block ht]
   · -- Neither block: both sides vanish.
     rw [add_zero, zero_mul]
 
@@ -591,7 +590,6 @@ theorem antisymmRel_restrictLE_mul_add (s t u : CoordTensor F ι) :
     ⟨(hc t s).1.add (hc u s).1, (hc t s).2.add (hc u s).2⟩
 
 /-! ### The zero tensor and the unit tensor -/
-
 
 /-- A tensor is a restriction of the zero tensor exactly when all its coordinates vanish. -/
 @[simp]
