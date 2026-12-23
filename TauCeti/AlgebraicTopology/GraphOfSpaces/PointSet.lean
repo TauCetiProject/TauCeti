@@ -23,12 +23,13 @@ the pieces are. We use this to describe how the pieces sit inside the total spac
   removed is an open subspace. Its image is disjoint from every vertex space and from the open
   cylinders of all darts other than the dart and its reverse, while the two darts of a geometric
   edge have the same open cylinder.
-* `TauCeti.GraphOfSpaces.collar`: the collar of width `ε` of a set of vertex points thickens it
-  into the attached cylinders. It is open when the set has open traces on the vertex spaces, and
-  collars of width at most one half of disjoint sets are disjoint.
+* `TauCeti.GraphOfSpaces.thickening`: the thickening of width `ε` of a set of vertex points
+  extends it into the attached cylinders. For width `0 < ε ≤ 1` it is open when the set has open
+  traces on the vertex spaces, and thickenings of width at most one half of disjoint sets are
+  disjoint.
 * The total space is `T₁` when all pieces are, Hausdorff when all pieces are, and compact over a
   finite graph when all pieces are compact. For Hausdorff pieces, two vertex points are separated
-  by collars of disjoint open sets of the vertex spaces, and an interior point of a cylinder is
+  by thickenings of disjoint open sets of the vertex spaces, and an interior point of a cylinder is
   separated from the vertex spaces by a band of the cylinder around it.
 
 These are the basic facts behind the open cover of the total space by thickened vertex spaces and
@@ -198,7 +199,7 @@ private theorem range_openCylinder_rev_subset (e : Γ.E) :
       symm_symm]
 
 /-- The two darts of a geometric edge have the same open cylinder. -/
-theorem range_openCylinder_rev (e : Γ.E) :
+@[simp] theorem range_openCylinder_rev (e : Γ.E) :
     range (X.openCylinder (Γ.rev e)) = range (X.openCylinder e) := by
   refine (X.range_openCylinder_rev_subset e).antisymm ?_
   have := X.range_openCylinder_rev_subset (Γ.rev e)
@@ -225,10 +226,10 @@ private theorem preimage_quotientMap_image_openCylinder (e : Γ.E)
         q.2.property.1.ne' q.2.property.2.ne] at h
       exact h.imp (fun h => ⟨q, hq, h⟩) (fun h => ⟨q, hq, h⟩)
     · rintro (⟨q, hq, h⟩ | ⟨q, hq, h⟩)
-      · exact ⟨q, hq, by rw [openCylinder_apply]; exact congrArg (fun z => X.cylinder z.1 z.2) h⟩
-      · refine ⟨q, hq, ?_⟩
-        rw [openCylinder_apply, ← X.cylinder_rev]
-        exact congrArg (fun z => X.cylinder z.1 z.2) h
+      · cases h
+        exact ⟨q, hq, rfl⟩
+      · cases h
+        exact ⟨q, hq, (X.cylinder_rev e q.1 q.2).symm⟩
 
 /-- The image of an open set of an open cylinder is open in the total space. -/
 theorem isOpenMap_openCylinder (e : Γ.E) : IsOpenMap (X.openCylinder e) := by
@@ -262,29 +263,37 @@ theorem mem_iUnion_range_vertexIncl_or_exists_mem_range_openCylinder (z : X.Tota
     exact Or.inr ⟨e, (p, ⟨t, unitInterval.pos_iff_ne_zero.mpr h₀,
       unitInterval.lt_one_iff_ne_one.mpr h₁⟩), rfl⟩
 
-/-! ### Collars -/
+/-! ### Thickenings -/
 
-/-- The collar of width `ε` of a set `S` of points of the total space: `S` together with the
+/-- The thickening of width `ε` of a set `S` of points of the total space: `S` together with the
 points at parameter less than `ε` of every dart cylinder whose end at zero lies in `S`. For a set
 of vertex points and `0 < ε ≤ 1` this thickens `S` into the attached cylinders from both ends
-(`TauCeti.GraphOfSpaces.cylinder_mem_collar_iff`). -/
-def collar (ε : ℝ) (S : Set X.TotalSpace) : Set X.TotalSpace :=
+(`TauCeti.GraphOfSpaces.cylinder_mem_thickening_iff`). -/
+def thickening (ε : ℝ) (S : Set X.TotalSpace) : Set X.TotalSpace :=
   S ∪ ⋃ e, X.cylinder e '' {q | (q.2 : ℝ) < ε ∧ X.cylinder e (q.1, 0) ∈ S}
 
-/-- A set lies in each of its collars. -/
-theorem subset_collar (ε : ℝ) (S : Set X.TotalSpace) : S ⊆ X.collar ε S := subset_union_left
+/-- A point lies in the thickening of width `ε` of `S` exactly when it lies in `S` or is the point
+at a parameter less than `ε` of a dart cylinder whose end at zero lies in `S`. -/
+theorem mem_thickening_iff {ε : ℝ} {S : Set X.TotalSpace} {z : X.TotalSpace} :
+    z ∈ X.thickening ε S ↔
+      z ∈ S ∨ ∃ e q, (q.2 : ℝ) < ε ∧ X.cylinder e (q.1, 0) ∈ S ∧ X.cylinder e q = z := by
+  simp only [thickening, mem_union, mem_iUnion, mem_image, mem_ofPred_eq, and_assoc]
 
-/-- A collar of nonpositive width is the set itself. -/
-theorem collar_eq_self_of_nonpos {ε : ℝ} (hε : ε ≤ 0) (S : Set X.TotalSpace) :
-    X.collar ε S = S :=
+/-- A set lies in each of its thickenings. -/
+theorem self_subset_thickening (ε : ℝ) (S : Set X.TotalSpace) : S ⊆ X.thickening ε S :=
+  subset_union_left
+
+/-- A thickening of nonpositive width is the set itself. -/
+theorem thickening_eq_self_of_nonpos {ε : ℝ} (hε : ε ≤ 0) (S : Set X.TotalSpace) :
+    X.thickening ε S = S :=
   union_eq_left.mpr (iUnion_subset fun _ => by
     rintro _ ⟨q, ⟨hq, -⟩, rfl⟩
     exact absurd hq (not_lt.mpr (hε.trans (unitInterval.nonneg q.2))))
 
-/-- A vertex point lies in a collar of width at most one exactly when it lies in the set. -/
-theorem vertexIncl_mem_collar_iff {ε : ℝ} (hε : ε ≤ 1) {S : Set X.TotalSpace} (a : Γ.V)
-    (p : X.vertexSpace a) : X.vertexIncl a p ∈ X.collar ε S ↔ X.vertexIncl a p ∈ S := by
-  refine ⟨fun h => ?_, fun h => X.subset_collar ε S h⟩
+/-- A vertex point lies in a thickening of width at most one exactly when it lies in the set. -/
+theorem vertexIncl_mem_thickening_iff {ε : ℝ} (hε : ε ≤ 1) {S : Set X.TotalSpace} (a : Γ.V)
+    (p : X.vertexSpace a) : X.vertexIncl a p ∈ X.thickening ε S ↔ X.vertexIncl a p ∈ S := by
+  refine ⟨fun h => ?_, fun h => X.self_subset_thickening ε S h⟩
   rcases h with h | h
   · exact h
   obtain ⟨e, ⟨q, t⟩, ⟨ht, hq⟩, hz⟩ := mem_iUnion.mp h
@@ -293,12 +302,12 @@ theorem vertexIncl_mem_collar_iff {ε : ℝ} (hε : ε ≤ 1) {S : Set X.TotalSp
   · simp only [Icc.coe_one] at ht
     linarith
 
-/-- A point of a dart cylinder lies in the collar of width `ε` of a set of vertex points exactly
-when it is within `ε` of an end of the cylinder lying in that set. -/
-theorem cylinder_mem_collar_iff {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {S : Set X.TotalSpace}
+/-- A point of a dart cylinder lies in the thickening of width `0 < ε ≤ 1` of a set of vertex
+points exactly when it is within `ε` of an end of the cylinder lying in that set. -/
+theorem cylinder_mem_thickening_iff {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {S : Set X.TotalSpace}
     (hS : S ⊆ ⋃ a, range (X.vertexIncl a)) (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e))
     (t : I) :
-    X.cylinder e (p, t) ∈ X.collar ε S ↔
+    X.cylinder e (p, t) ∈ X.thickening ε S ↔
       (t : ℝ) < ε ∧ X.cylinder e (p, 0) ∈ S ∨ 1 - (t : ℝ) < ε ∧ X.cylinder e (p, 1) ∈ S := by
   have hS' (h : X.cylinder e (p, t) ∈ S) :
       (t : ℝ) < ε ∧ X.cylinder e (p, 0) ∈ S ∨ 1 - (t : ℝ) < ε ∧ X.cylinder e (p, 1) ∈ S := by
@@ -317,19 +326,15 @@ theorem cylinder_mem_collar_iff {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
       simp only [Icc.coe_one] at hs
       linarith
     rcases (X.cylinder_eq_cylinder_iff_of_interior hs₀ hs₁).mp hz with h' | h'
-    · -- the collar point comes from the cylinder of the same dart
-      refine Or.inl ⟨?_, ?_⟩
-      · rwa [← congrArg (fun z : Σ d, X.edgeSpace (Γ.toGeomEdge d) × I => (z.2.2 : ℝ)) h']
-      · rwa [← congrArg (fun z : Σ d, X.edgeSpace (Γ.toGeomEdge d) × I =>
-          X.cylinder z.1 (z.2.1, 0)) h']
-    · -- the collar point comes from the cylinder of the reversed dart
+    · -- the point comes from the cylinder of the same dart
+      obtain ⟨⟩ := h'
+      exact Or.inl ⟨hs, hq⟩
+    · -- the point comes from the cylinder of the reversed dart
+      obtain ⟨⟩ := h'
       refine Or.inr ⟨?_, ?_⟩
-      · rw [← congrArg (fun z : Σ d, X.edgeSpace (Γ.toGeomEdge d) × I => (z.2.2 : ℝ)) h',
-          coe_symm_eq]
+      · rw [coe_symm_eq]
         linarith
-      · rw [← congrArg (fun z : Σ d, X.edgeSpace (Γ.toGeomEdge d) × I =>
-          X.cylinder z.1 (z.2.1, 1)) h', ← symm_zero, X.cylinder_rev]
-        exact hq
+      · rwa [← symm_zero, X.cylinder_rev]
   · rintro (⟨ht, hp⟩ | ⟨ht, hp⟩)
     · exact Or.inr (mem_iUnion.mpr ⟨e, (p, t), ⟨ht, hp⟩, rfl⟩)
     · refine Or.inr (mem_iUnion.mpr ⟨Γ.rev e, (X.edgeCast e p, σ t), ⟨?_, ?_⟩,
@@ -337,22 +342,22 @@ theorem cylinder_mem_collar_iff {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1)
       · rwa [coe_symm_eq]
       · rwa [← symm_one, X.cylinder_rev]
 
-/-- The collar of positive width at most one of a set of vertex points is open when the traces
+/-- The thickening of positive width at most one of a set of vertex points is open when the traces
 of the set on the vertex spaces are open. -/
-theorem isOpen_collar {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {S : Set X.TotalSpace}
+theorem isOpen_thickening {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {S : Set X.TotalSpace}
     (hS : S ⊆ ⋃ a, range (X.vertexIncl a)) (hSo : ∀ a, IsOpen (X.vertexIncl a ⁻¹' S)) :
-    IsOpen (X.collar ε S) := by
+    IsOpen (X.thickening ε S) := by
   refine TotalSpace.isOpen_iff.mpr ⟨fun a => ?_, fun e => ?_⟩
-  · have hv : X.vertexIncl a ⁻¹' X.collar ε S = X.vertexIncl a ⁻¹' S := by
+  · have hv : X.vertexIncl a ⁻¹' X.thickening ε S = X.vertexIncl a ⁻¹' S := by
       ext p
-      exact X.vertexIncl_mem_collar_iff hε₁ a p
+      exact X.vertexIncl_mem_thickening_iff hε₁ a p
     rw [hv]
     exact hSo a
-  · have hc : X.cylinder e ⁻¹' X.collar ε S =
+  · have hc : X.cylinder e ⁻¹' X.thickening ε S =
         {q | (q.2 : ℝ) < ε ∧ q.1 ∈ X.α e ⁻¹' (X.vertexIncl (Γ.src e) ⁻¹' S)} ∪
           {q | 1 - (q.2 : ℝ) < ε ∧ q.1 ∈ X.ω e ⁻¹' (X.vertexIncl (Γ.tgt e) ⁻¹' S)} := by
       ext ⟨p, t⟩
-      rw [mem_preimage, X.cylinder_mem_collar_iff hε₀ hε₁ hS, cylinder_zero, cylinder_one]
+      rw [mem_preimage, X.cylinder_mem_thickening_iff hε₀ hε₁ hS, cylinder_zero, cylinder_one]
       simp only [mem_union, mem_ofPred_eq, mem_preimage]
     have ht : Continuous fun q : X.edgeSpace (Γ.toGeomEdge e) × I => (q.2 : ℝ) :=
       continuous_subtypeVal.comp continuous_snd
@@ -362,22 +367,22 @@ theorem isOpen_collar {ε : ℝ} (hε₀ : 0 < ε) (hε₁ : ε ≤ 1) {S : Set 
       ((isOpen_lt (continuous_const.sub ht) continuous_const).inter
         ((hSo _).preimage ((X.ω e).continuous.comp continuous_fst)))
 
-/-- Collars of width at most one half of disjoint sets of vertex points are disjoint. -/
-theorem disjoint_collar {ε : ℝ} (hε : ε ≤ 1 / 2) {S T : Set X.TotalSpace}
+/-- Thickenings of width at most one half of disjoint sets of vertex points are disjoint. -/
+theorem disjoint_thickening {ε : ℝ} (hε : ε ≤ 1 / 2) {S T : Set X.TotalSpace}
     (hS : S ⊆ ⋃ a, range (X.vertexIncl a)) (hT : T ⊆ ⋃ a, range (X.vertexIncl a))
-    (h : Disjoint S T) : Disjoint (X.collar ε S) (X.collar ε T) := by
+    (h : Disjoint S T) : Disjoint (X.thickening ε S) (X.thickening ε T) := by
   rcases le_or_gt ε 0 with hε₀ | hε₀
-  · rwa [X.collar_eq_self_of_nonpos hε₀, X.collar_eq_self_of_nonpos hε₀]
+  · rwa [X.thickening_eq_self_of_nonpos hε₀, X.thickening_eq_self_of_nonpos hε₀]
   have hε₁ : ε ≤ 1 := by linarith
   refine disjoint_left.mpr fun z hzS hzT => ?_
   induction z using TotalSpace.ind with
   | vertex a p =>
-    rw [X.vertexIncl_mem_collar_iff hε₁] at hzS hzT
+    rw [X.vertexIncl_mem_thickening_iff hε₁] at hzS hzT
     exact disjoint_left.mp h hzS hzT
   | edge e q =>
     obtain ⟨p, t⟩ := q
-    rw [X.cylinder_mem_collar_iff hε₀ hε₁ hS] at hzS
-    rw [X.cylinder_mem_collar_iff hε₀ hε₁ hT] at hzT
+    rw [X.cylinder_mem_thickening_iff hε₀ hε₁ hS] at hzS
+    rw [X.cylinder_mem_thickening_iff hε₀ hε₁ hT] at hzT
     rcases hzS with ⟨hs, hzS⟩ | ⟨hs, hzS⟩ <;> rcases hzT with ⟨ht, hzT⟩ | ⟨ht, hzT⟩
     · exact disjoint_left.mp h hzS hzT
     · linarith
@@ -395,7 +400,7 @@ private theorem isOpen_preimage_vertexIncl_image {a : Γ.V} {s : Set (X.vertexSp
     exact isOpen_empty
 
 /-- Distinct points of `T₂` vertex spaces have disjoint open neighbourhoods in the total space:
-collars of disjoint open sets of the vertex spaces. -/
+thickenings of disjoint open sets of the vertex spaces. -/
 private theorem exists_separation_vertexIncl [∀ a, T2Space (X.vertexSpace a)] {a b : Γ.V}
     {p : X.vertexSpace a} {q : X.vertexSpace b} (h : X.vertexIncl a p ≠ X.vertexIncl b q) :
     ∃ U V : Set X.TotalSpace, IsOpen U ∧ IsOpen V ∧ X.vertexIncl a p ∈ U ∧
@@ -412,23 +417,24 @@ private theorem exists_separation_vertexIncl [∀ a, T2Space (X.vertexSpace a)] 
   have hsub (c : Γ.V) (C : Set (X.vertexSpace c)) :
       X.vertexIncl c '' C ⊆ ⋃ a, range (X.vertexIncl a) :=
     (image_subset_range _ _).trans (subset_iUnion_of_subset c subset_rfl)
-  exact ⟨_, _, X.isOpen_collar (by norm_num) (by norm_num) (hsub a A)
+  exact ⟨_, _, X.isOpen_thickening (by norm_num) (by norm_num) (hsub a A)
       (X.isOpen_preimage_vertexIncl_image hA),
-    X.isOpen_collar (by norm_num) (by norm_num) (hsub b B)
+    X.isOpen_thickening (by norm_num) (by norm_num) (hsub b B)
       (X.isOpen_preimage_vertexIncl_image hB),
-    X.subset_collar _ _ (mem_image_of_mem _ hpA), X.subset_collar _ _ (mem_image_of_mem _ hqB),
-    X.disjoint_collar le_rfl (hsub a A) (hsub b B) hAB⟩
+    X.self_subset_thickening _ _ (mem_image_of_mem _ hpA),
+    X.self_subset_thickening _ _ (mem_image_of_mem _ hqB),
+    X.disjoint_thickening le_rfl (hsub a A) (hsub b B) hAB⟩
 
-/-- A vertex point and a point of an open cylinder have disjoint open neighbourhoods: a collar
-of all vertex spaces and a band in the open cylinder. -/
+/-- A vertex point and a point of an open cylinder have disjoint open neighbourhoods: a
+thickening of all vertex spaces and a band in the open cylinder. -/
 private theorem exists_separation_openCylinder {z : X.TotalSpace}
     (hz : z ∈ ⋃ a, range (X.vertexIncl a)) (e : Γ.E)
     (q : X.edgeSpace (Γ.toGeomEdge e) × Ioo (0 : I) 1) :
     ∃ U V : Set X.TotalSpace, IsOpen U ∧ IsOpen V ∧ z ∈ U ∧ X.openCylinder e q ∈ V ∧
       Disjoint U V := by
   obtain ⟨p, t, ht₀, ht₁⟩ := q
-  have ht₀' : (0 : ℝ) < t := ht₀
-  have ht₁' : (t : ℝ) < 1 := ht₁
+  have ht₀' : (0 : ℝ) < t := unitInterval.coe_pos.mpr ht₀
+  have ht₁' : (t : ℝ) < 1 := unitInterval.coe_lt_one.mpr ht₁
   set ε : ℝ := min (t : ℝ) (1 - t) / 2 with hε
   have hmin₁ := min_le_left (t : ℝ) (1 - t)
   have hmin₂ := min_le_right (t : ℝ) (1 - t)
@@ -440,15 +446,15 @@ private theorem exists_separation_openCylinder {z : X.TotalSpace}
       continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_snd)
     exact (isOpen_lt continuous_const hr).inter (isOpen_lt continuous_const
       (continuous_const.sub hr))
-  refine ⟨X.collar ε (⋃ a, range (X.vertexIncl a)), _,
-    X.isOpen_collar hε₀ hε₁ subset_rfl fun a => ?_,
-    X.isOpenMap_openCylinder e _ hband, X.subset_collar ε _ hz,
+  refine ⟨X.thickening ε (⋃ a, range (X.vertexIncl a)), _,
+    X.isOpen_thickening hε₀ hε₁ subset_rfl fun a => ?_,
+    X.isOpenMap_openCylinder e _ hband, X.self_subset_thickening ε _ hz,
     ⟨(p, ⟨t, ht₀, ht₁⟩), ⟨by linarith, by linarith⟩, rfl⟩, ?_⟩
   · rw [preimage_vertexIncl_iUnion_range_vertexIncl]
     exact isOpen_univ
   · refine disjoint_right.mpr ?_
     rintro _ ⟨⟨r, s⟩, ⟨hs, hs'⟩, rfl⟩ hmem
-    rw [openCylinder_apply, X.cylinder_mem_collar_iff hε₀ hε₁ subset_rfl] at hmem
+    rw [openCylinder_apply, X.cylinder_mem_thickening_iff hε₀ hε₁ subset_rfl] at hmem
     rcases hmem with ⟨h, -⟩ | ⟨h, -⟩ <;> linarith
 
 namespace TotalSpace
@@ -505,8 +511,7 @@ instance instT2Space [∀ a, T2Space (X.vertexSpace a)] [∀ y, T2Space (X.edgeS
 /-- The total space of a graph of compact spaces over a finite graph is compact. -/
 instance instCompactSpace [Finite Γ.V] [Finite Γ.E] [∀ a, CompactSpace (X.vertexSpace a)]
     [∀ y, CompactSpace (X.edgeSpace y)] : CompactSpace X.TotalSpace :=
-  ⟨(isQuotientMap_quotientMap X).surjective.range_eq ▸
-    isCompact_range (isQuotientMap_quotientMap X).continuous⟩
+  (isQuotientMap_quotientMap X).surjective.compactSpace (isQuotientMap_quotientMap X).continuous
 
 end TotalSpace
 
