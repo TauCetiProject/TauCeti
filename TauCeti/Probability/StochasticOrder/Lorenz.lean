@@ -36,6 +36,7 @@ The Lorenz curve of a law with mean `0`, or without a mean, is `0`, since the in
 * `TauCeti.StarOrderLE.lorenzOrderLE_of_integral_pos` and `TauCeti.StarOrderLE.lorenzOrderLE`: the
   star order implies the Lorenz order. The inequality `Q_ν(s) Q_μ(t) ≤ Q_ν(t) Q_μ(s)`, for
   `s ≤ u ≤ t`, is integrated over `s ∈ (0, u)` and `t ∈ (u, 1)`.
+* `TauCeti.intervalIntegrable_lorenzCurve`: the Lorenz curve is interval integrable on `[0, 1]`.
 * `TauCeti.LorenzOrderLE.giniIndex_le`: the Gini index is monotone in the Lorenz order.
 * `TauCeti.giniIndex_eq_integral_abs_sub`: the Gini index is the mean absolute difference of two
   independent draws, divided by twice the mean.
@@ -119,6 +120,7 @@ theorem lorenzCurve_zero (μ : Measure ℝ) : lorenzCurve μ 0 = 0 := by
   simp [lorenzCurve_def]
 
 /-- The Lorenz curve of a law whose mean exists and is not `0` takes the value `1` at `1`. -/
+@[simp]
 theorem lorenzCurve_one [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) : lorenzCurve μ 1 = 1 := by
   rw [lorenzCurve_def, integral_Ioc_eq_integral_Ioo, Measure.setIntegral_quantile_eq_integral,
     inv_mul_cancel₀ hμ]
@@ -163,6 +165,7 @@ theorem lorenzCurve_le_self [IsProbabilityMeasure μ] (hμ : 0 ≤ ∫ x, x ∂�
     exact hu1
 
 /-- The Lorenz curve of a point mass at `a ≠ 0` is the diagonal. -/
+@[simp]
 theorem lorenzCurve_dirac {a u : ℝ} (ha : a ≠ 0) (hu : u ∈ Icc (0 : ℝ) 1) :
     lorenzCurve (Measure.dirac a) u = u := by
   rw [lorenzCurve_def, setIntegral_congr_fun (g := fun _ ↦ a) measurableSet_Ioc fun v hv ↦
@@ -170,6 +173,7 @@ theorem lorenzCurve_dirac {a u : ℝ} (ha : a ≠ 0) (hu : u ∈ Icc (0 : ℝ) 1
   simp [hu.1, mul_comm u a, inv_mul_cancel_left₀ ha]
 
 /-- The Gini index of a point mass at a nonzero value is zero. -/
+@[simp]
 theorem giniIndex_dirac {a : ℝ} (ha : a ≠ 0) : giniIndex (Measure.dirac a) = 0 := by
   have h : ∫ u in (0 : ℝ)..1, lorenzCurve (Measure.dirac a) u = ∫ u in (0 : ℝ)..1, u := by
     apply intervalIntegral.integral_congr
@@ -181,6 +185,7 @@ theorem giniIndex_dirac {a : ℝ} (ha : a ≠ 0) : giniIndex (Measure.dirac a) =
 /-! ### Scale invariance -/
 
 /-- The Lorenz curve is invariant under scaling by `c > 0`. -/
+@[simp]
 theorem lorenzCurve_map_const_mul [IsProbabilityMeasure μ] {c : ℝ} (hc : 0 < c) (u : ℝ) :
     lorenzCurve (μ.map (c * ·)) u = lorenzCurve μ u := by
   have hq : ∫ v in Ioc 0 u, (μ.map (c * ·)).quantile v = c * ∫ v in Ioc 0 u, μ.quantile v := by
@@ -194,17 +199,20 @@ theorem lorenzCurve_map_const_mul [IsProbabilityMeasure μ] {c : ℝ} (hc : 0 < 
     integral_const_mul, mul_inv, mul_mul_mul_comm, inv_mul_cancel₀ hc.ne', one_mul]
 
 /-- The Gini index is invariant under scaling by `c > 0`. -/
+@[simp]
 theorem giniIndex_map_const_mul [IsProbabilityMeasure μ] {c : ℝ} (hc : 0 < c) :
     giniIndex (μ.map (c * ·)) = giniIndex μ := by
   simp_rw [giniIndex_def, lorenzCurve_map_const_mul hc]
 
 /-- The Lorenz order is invariant under scaling of the smaller law by `c > 0`. -/
+@[simp]
 theorem lorenzOrderLE_map_const_mul_left [IsProbabilityMeasure μ] {c : ℝ} (hc : 0 < c) :
     LorenzOrderLE (μ.map (c * ·)) ν ↔ LorenzOrderLE μ ν := by
   simp_rw [lorenzOrderLE_iff, lorenzCurve_map_const_mul hc]
   rw [integral_map (by fun_prop) (by fun_prop), integral_const_mul, mul_pos_iff_of_pos_left hc]
 
 /-- The Lorenz order is invariant under scaling of the larger law by `c > 0`. -/
+@[simp]
 theorem lorenzOrderLE_map_const_mul_right [IsProbabilityMeasure ν] {c : ℝ} (hc : 0 < c) :
     LorenzOrderLE μ (ν.map (c * ·)) ↔ LorenzOrderLE μ ν := by
   simp_rw [lorenzOrderLE_iff, lorenzCurve_map_const_mul hc]
@@ -263,8 +271,8 @@ theorem StarOrderLE.lorenzOrderLE [IsProbabilityMeasure μ] [IsProbabilityMeasur
 
 /-! ### The Gini index -/
 
-/-- The Lorenz curve is interval integrable on `[0, 1]`. -/
-private theorem intervalIntegrable_lorenzCurve (μ : Measure ℝ) [IsProbabilityMeasure μ] :
+/-- The Lorenz curve is interval integrable on `[0, 1]`, being continuous there. -/
+theorem intervalIntegrable_lorenzCurve (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     IntervalIntegrable (lorenzCurve μ) volume 0 1 :=
   (continuousOn_lorenzCurve μ).intervalIntegrable_of_Icc zero_le_one
 
