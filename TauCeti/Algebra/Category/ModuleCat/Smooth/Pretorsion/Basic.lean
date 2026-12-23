@@ -23,19 +23,16 @@ ideals `I` of `A` with `A ⧸ I` in `P`, and that these left ideals are directed
 family form a hereditary pretorsion class.
 
 So the constructions for smooth modules apply to every hereditary pretorsion class `P`. In
-particular every `A`-module `M` has a largest submodule in `P`, namely `P.pretorsionPart M`, and `P`
-has enough injectives.
-
-A hereditary pretorsion class `P` is an abelian category by Mathlib's instance
-`Abelian P.FullSubcategory`. Its hypotheses are found by instance search: `P` is closed under
-kernels and cokernels because it is closed under submodules and quotients, it is closed under finite
-products by `isClosedUnderFiniteProducts_of_isClosedUnderFiniteCoproducts`, and it contains the zero
-module by an instance in this file.
+particular every `A`-module `M` has a largest submodule in `P`, namely `P.pretorsionPart M`.
+Moreover `P` is an abelian category with enough injectives.
 
 The left ideals and the submodule `P.pretorsionPart M` are defined for every class `P`; for a
 hereditary pretorsion class it is the largest submodule in `P`. That the left ideals are directed,
 and the description of the vectors in `P.pretorsionPart M`, need only closure under submodules and
-finite direct sums, so they hold for instance for the modules of finite length.
+finite direct sums, so they hold for instance for the modules of finite length. Such a class is also
+closed under finite limits, by the instances in
+`TauCeti.CategoryTheory.ObjectProperty.FiniteLimits`. So instance search finds that it is an abelian
+category if it is closed under quotients too.
 
 ## Main definitions
 
@@ -53,6 +50,8 @@ The results other than `TauCeti.isHereditaryPretorsionClass_smoothModules` are i
 * `smoothModules_quotientIdeals`: a hereditary pretorsion class `P` is the class of smooth modules
   for `P.quotientIdeals`.
 * `TauCeti.isHereditaryPretorsionClass_smoothModules`: the converse.
+* `prop_of_smoothModules_quotientIdeals`: a module that is smooth for `P.quotientIdeals` is in `P`,
+  for any `P` closed under quotients and direct sums.
 * `le_pretorsionPart_iff`: a submodule lies in `P.pretorsionPart M` exactly when it is in `P`.
 * `mem_pretorsionPart_iff`: a vector lies in `P.pretorsionPart M` exactly when it is killed by a
   left ideal `I` with `A ⧸ I` in `P`.

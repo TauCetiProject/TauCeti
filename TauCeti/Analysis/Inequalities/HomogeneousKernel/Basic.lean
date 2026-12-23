@@ -11,6 +11,7 @@ import TauCeti.Analysis.MeanInequalities.SchurTest
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons
+import TauCeti.MeasureTheory.Integral.HolderEquality
 import TauCeti.MeasureTheory.Integral.SchurTest
 
 /-!
@@ -31,9 +32,13 @@ operator `f ↦ ∫₀^∞ K(x, ·) f(x) dx` on `L^p(0, ∞)`:
 * `TauCeti.lintegral_rpow_lintegral_kernel_transpose_le`: the same bound for the transposed
   operator on `L^q`, with the same constant `k`;
 * `TauCeti.lintegral_lintegral_kernel_le`: the bilinear form,
-  `∫₀^∞ ∫₀^∞ K(x, y) f(x) g(y) dx dy ≤ k ‖f‖_p ‖g‖_q`.
+  `∫₀^∞ ∫₀^∞ K(x, y) f(x) g(y) dx dy ≤ k ‖f‖_p ‖g‖_q`;
+* `TauCeti.lintegral_lintegral_kernel_lt`: for a kernel positive on `(0, ∞)²` with `k < ∞`, the
+  bilinear form is strict when `‖f‖_p` and `‖g‖_q` are finite and nonzero; its constant is then
+  positive (`TauCeti.kernelConstant_pos`).
 
-These are Theorem 319 (a)–(c) of Hardy–Littlewood–Pólya. For series, when the weighted sections
+These are Theorem 319 (a)–(c) of Hardy–Littlewood–Pólya, with the strictness stated in its last
+sentence. For series, when the weighted sections
 `x ↦ K(x, 1) x^(-1/p)` and `y ↦ K(1, y) y^(-1/q)` are decreasing on `(0, ∞)`:
 
 * `TauCeti.tsum_kernel_mul_div_rpow_inv_le`: the weighted sums
@@ -55,8 +60,16 @@ turns `‖f‖_{L^p(dx)}` into `‖φ‖_{L^p(dx / x)}`, and the operator into t
 invariance of `dt / t` under dilations makes all its row integrals equal to
 `∫ K(t, 1) t^(1 - 1/p) dt / t = k` and all its column integrals equal to
 `∫ K(1, s) s^(1/p) ds / s`, which is `k` again by the invariance of `dt / t` under inversion. The
-bilinear form is Schur's test for bilinear forms (`TauCeti.lintegral_lintegral_mul_mul_le`) for
-the same kernel.
+bilinear form is Schur's test for bilinear forms
+(`AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`) for the same kernel.
+
+For strictness, write the kernel against `dt / t` as `L(x, y)` and the substituted functions as
+`φ`, `ψ`. The bilinear form is `∫∫ F G` on the product with `F(x, y) = φ(x) L(x, y)^(1/p)` and
+`G(x, y) = L(x, y)^(1/q) ψ(y)`, and by Tonelli `∫∫ F^p = k ∫ φ^p` and `∫∫ G^q = k ∫ ψ^q`, so the
+bound is Hölder's inequality on the product. In its equality case (`TauCeti.lintegral_mul_eq_iff`)
+`F^p` is a positive multiple of `G^q` almost everywhere; cancelling `L`, which is positive and
+almost everywhere finite, `ψ^q` is almost everywhere constant, and a constant has integral `0`
+or `∞` against `dt / t` (Hardy–Littlewood–Pólya, p. 230).
 
 For series, homogeneity turns `∑ₘ K(m + 1, y) (y / (m + 1))^(1/p)` into a right-endpoint sum with
 mesh `1 / y` of the integral defining `k`, which is at most the integral because the integrand
@@ -69,7 +82,7 @@ by transposition. The bilinear form is then Schur's test with weights for double
 
 * G. H. Hardy, J. E. Littlewood, and G. Pólya, *Inequalities*, Cambridge University Press, 1934,
   Theorem 318, its proof and remark (1) after it, pp. 227–229; Theorem 319 and its proof,
-  pp. 229–230;
+  including strictness, pp. 229–230;
   Theorem 341, p. 254.
 -/
 
@@ -216,6 +229,23 @@ theorem lintegral_kernel_mul_rpow_neg_inv_eq
         (ENNReal.ofReal (y ^ p⁻¹) * K x y) := by rw [hy1, hx1, one_mul]
     _ = _ := by ring
 
+/-- After the substitutions `φ(x) = x^(1/p) f(x)` and `ψ(y) = y^(1/q) g(y)`, the bilinear form of
+`K` is the bilinear form of `(x, y) ↦ schurKernel K p y x` against `dt / t` in both variables. -/
+private theorem lintegral_lintegral_kernel_eq_multHaar {p q : ℝ} (hpq : p.HolderConjugate q)
+    (f g : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, K x y * f x * g y =
+      ∫⁻ x, ∫⁻ y, ENNReal.ofReal (x ^ p⁻¹) * f x *
+        (schurKernel K p y x * (ENNReal.ofReal (y ^ q⁻¹) * g y)) ∂multHaar ∂multHaar := by
+  rw [setLIntegral_Ioi_eq_lintegral_multHaar]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun x hx ↦ ?_)
+  dsimp only
+  rw [setLIntegral_Ioi_eq_lintegral_multHaar, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun y hy ↦ ?_)
+  dsimp only
+  rw [schurKernel, ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hx p⁻¹,
+    ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹, hpq.one_sub_inv]
+  ring
+
 /-- **The operator form for a kernel homogeneous of degree `-1`** (Hardy–Littlewood–Pólya,
 Theorem 319 (b)): for `p ≥ 1` and `k = kernelConstant K p`,
 `∫₀^∞ (∫₀^∞ K(x, y) f(x) dx)^p dy ≤ k^p ∫₀^∞ f^p`. -/
@@ -250,11 +280,7 @@ theorem lintegral_rpow_lintegral_kernel_le (hKm : Measurable (Function.uncurry K
     dsimp only
     rw [mul_comm]
     exact hop y hy
-  have hrhs : ∫⁻ x in Ioi 0, f x ^ p = ∫⁻ x, φ x ^ p ∂multHaar := by
-    rw [setLIntegral_Ioi_eq_lintegral_multHaar]
-    exact lintegral_congr_ae (ae_pos_multHaar.mono fun x hx ↦
-      (hpow hx (f x)).symm)
-  rw [hlhs, hrhs]
+  rw [hlhs, setLIntegral_Ioi_rpow_eq_lintegral_multHaar hp0]
   refine (lintegral_rpow_lintegral_mul_le (measurable_uncurry_schurKernel hKm p).aemeasurable
     ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
       hf.aestronglyMeasurable).aemeasurable
@@ -298,37 +324,204 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
     rw [← h', eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hr).ne'
       ENNReal.ofReal_ne_top hh.aestronglyMeasurable, ENNReal.toReal_ofReal hr.le, one_div]
     simp only [eNorm_eq_self]
-  -- After the substitution, the bilinear form is the one of `(x, y) ↦ schurKernel K p y x`.
-  have hlhs : ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, K x y * f x * g y =
-      ∫⁻ x, ∫⁻ y, ENNReal.ofReal (x ^ p⁻¹) * f x *
-        (schurKernel K p y x * (ENNReal.ofReal (y ^ q⁻¹) * g y)) ∂multHaar ∂multHaar := by
-    rw [setLIntegral_Ioi_eq_lintegral_multHaar]
-    refine lintegral_congr_ae (ae_pos_multHaar.mono fun x hx ↦ ?_)
-    dsimp only
-    rw [setLIntegral_Ioi_eq_lintegral_multHaar, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_congr_ae (ae_pos_multHaar.mono fun y hy ↦ ?_)
-    dsimp only
-    rw [schurKernel, ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hx p⁻¹,
-      ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow hy p⁻¹, hpq.one_sub_inv]
-    ring
   have hk : ∀ᵐ x ∂multHaar, ∫⁻ y, schurKernel K p y x ∂multHaar ≤ kernelConstant K p :=
     ae_pos_multHaar.mono fun x hx ↦ (lintegral_schurKernel_col hK p hx).le
   have hk' : ∀ᵐ y ∂multHaar, ∫⁻ x, schurKernel K p y x ∂multHaar ≤ kernelConstant K p :=
     ae_pos_multHaar.mono fun y hy ↦ (lintegral_schurKernel_row hK p hy).le
   have := hpq.ennrealOfReal
-  rw [hlhs, hnorm hpq.pos hf, hnorm hpq.symm.pos hg]
-  refine (lintegral_lintegral_mul_mul_le (k := fun x y ↦ schurKernel K p y x)
+  rw [lintegral_lintegral_kernel_eq_multHaar hpq, hnorm hpq.pos hf, hnorm hpq.symm.pos hg]
+  exact AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+    (k := fun x y ↦ schurKernel K p y x)
     (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
     ((measurable_uncurry_schurKernel hKm p).comp measurable_swap).aemeasurable
+    hk hk'
+
+/-- The constant of a kernel whose section `x ↦ K(x, 1)` is measurable and positive on `(0, ∞)` is
+positive. -/
+theorem kernelConstant_pos (hKm : Measurable fun x ↦ K x 1) (hKpos : ∀ x, 0 < x → 0 < K x 1)
+    (p : ℝ) : 0 < kernelConstant K p := by
+  have hm : Measurable fun x ↦ K x 1 * ENNReal.ofReal (x ^ (-p⁻¹)) :=
+    hKm.mul (measurable_id.pow_const _).ennreal_ofReal
+  rw [kernelConstant_def, setLIntegral_pos_iff hm,
+    inter_eq_right.2 fun x (hx : x ∈ Ioi 0) ↦ (ENNReal.mul_pos (hKpos x hx).ne'
+      (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hx _)).ne').ne', Real.volume_Ioi]
+  exact ENNReal.zero_lt_top
+
+/-- Tonelli's theorem for the first Hölder factor of the bilinear form: with
+`L(x, y) = schurKernel K p y x`, `∫∫ (φ(x) L(x, y)^(1/p))^p = k ∫ φ^p` against `dt / t` in both
+variables, since every column integral of `L` is `k`. -/
+private theorem lintegral_prod_rpow_schurKernel_left (hKm : Measurable (Function.uncurry K))
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p : ℝ} (hp : 0 < p) {φ : ℝ → ℝ≥0∞} (hφ : AEMeasurable φ multHaar) :
+    ∫⁻ z, (φ z.1 * schurKernel K p z.2 z.1 ^ p⁻¹) ^ p ∂multHaar.prod multHaar =
+      kernelConstant K p * ∫⁻ x, φ x ^ p ∂multHaar := by
+  have hL : Measurable fun z : ℝ × ℝ ↦ schurKernel K p z.2 z.1 :=
+    (measurable_uncurry_schurKernel hKm p).comp measurable_swap
+  have hF : AEMeasurable (fun z : ℝ × ℝ ↦ (φ z.1 * schurKernel K p z.2 z.1 ^ p⁻¹) ^ p)
+      (multHaar.prod multHaar) := (hφ.comp_fst.mul (hL.pow_const _).aemeasurable).pow_const p
+  rw [lintegral_prod _ hF, mul_comm (kernelConstant K p),
+    ← lintegral_mul_const'' _ (hφ.pow_const p)]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun x hx ↦ ?_)
+  have hrow (y : ℝ) : (φ x * schurKernel K p y x ^ p⁻¹) ^ p = φ x ^ p * schurKernel K p y x := by
+    rw [ENNReal.mul_rpow_of_nonneg _ _ hp.le, ENNReal.rpow_inv_rpow hp.ne']
+  have hm : Measurable fun y ↦ schurKernel K p y x :=
+    (measurable_uncurry_schurKernel hKm p).of_uncurry_right
+  simp_rw [hrow]
+  rw [lintegral_const_mul _ hm, lintegral_schurKernel_col hK p hx]
+
+/-- Tonelli's theorem for the second Hölder factor of the bilinear form: with
+`L(x, y) = schurKernel K p y x`, `∫∫ (L(x, y)^(1/q) ψ(y))^q = k ∫ ψ^q` against `dt / t` in both
+variables, since every row integral of `L` is `k`. -/
+private theorem lintegral_prod_rpow_schurKernel_right (hKm : Measurable (Function.uncurry K))
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p q : ℝ} (hq : 0 < q) {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar) :
+    ∫⁻ z, (schurKernel K p z.2 z.1 ^ q⁻¹ * ψ z.2) ^ q ∂multHaar.prod multHaar =
+      kernelConstant K p * ∫⁻ y, ψ y ^ q ∂multHaar := by
+  have hL : Measurable fun z : ℝ × ℝ ↦ schurKernel K p z.2 z.1 :=
+    (measurable_uncurry_schurKernel hKm p).comp measurable_swap
+  have hG : AEMeasurable (fun z : ℝ × ℝ ↦ (schurKernel K p z.2 z.1 ^ q⁻¹ * ψ z.2) ^ q)
+      (multHaar.prod multHaar) := ((hL.pow_const _).aemeasurable.mul hψ.comp_snd).pow_const q
+  rw [lintegral_prod_symm _ hG, ← lintegral_const_mul'' _ (hψ.pow_const q)]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun y hy ↦ ?_)
+  have hcol (x : ℝ) : (schurKernel K p y x ^ q⁻¹ * ψ y) ^ q = schurKernel K p y x * ψ y ^ q := by
+    rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le, ENNReal.rpow_inv_rpow hq.ne']
+  have hm : Measurable fun x ↦ schurKernel K p y x :=
+    (measurable_uncurry_schurKernel hKm p).of_uncurry_left
+  simp_rw [hcol]
+  rw [lintegral_mul_const _ hm, lintegral_schurKernel_row hK p hy]
+
+/-- The equality case of Hölder's inequality is impossible for a positive kernel with finite
+constant: if `φ(x)^p L(x, y) = c L(x, y) ψ(y)^q` for almost every `(x, y)` against `dt / t` in
+both variables, where `L(x, y) = schurKernel K p y x` and `c > 0`, then `ψ^q` is almost everywhere
+constant, so `∫ ψ^q dt / t` is `0` or `∞`. -/
+private theorem lintegral_rpow_eq_zero_or_eq_top_of_ae_eq (hKm : Measurable (Function.uncurry K))
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    (hKpos : ∀ x y : ℝ, 0 < x → 0 < y → 0 < K x y) {p q : ℝ} (hk : kernelConstant K p ≠ ⊤)
+    {φ ψ : ℝ → ℝ≥0∞} {c : NNReal} (hc : 0 < c)
+    (h : ∀ᵐ z ∂multHaar.prod multHaar, φ z.1 ^ p * schurKernel K p z.2 z.1 =
+      c * (schurKernel K p z.2 z.1 * ψ z.2 ^ q)) :
+    ∫⁻ y, ψ y ^ q ∂multHaar = 0 ∨ ∫⁻ y, ψ y ^ q ∂multHaar = ⊤ := by
+  -- For almost every `x`, the column `y ↦ L(x, y)` has finite integral `k`, so is finite a.e.
+  have hfin : ∀ᵐ x ∂multHaar, ∀ᵐ y ∂multHaar, schurKernel K p y x < ⊤ := by
+    filter_upwards [ae_pos_multHaar] with x hx
+    have hm : Measurable fun y ↦ schurKernel K p y x :=
+      (measurable_uncurry_schurKernel hKm p).of_uncurry_right
+    exact ae_lt_top hm ((lintegral_schurKernel_col hK p hx).trans_ne hk)
+  obtain ⟨x₀, hx₀, hfin₀, h₀⟩ :=
+    (ae_pos_multHaar.and (hfin.and (Measure.ae_ae_of_ae_prod h))).exists
+  -- Cancelling `L(x₀, y)`, which is positive and finite, `c ψ(y)^q = φ(x₀)^p` for a.e. `y`.
+  have hconst : ∀ᵐ y ∂multHaar, (c : ℝ≥0∞) * ψ y ^ q = φ x₀ ^ p := by
+    filter_upwards [ae_pos_multHaar, hfin₀, h₀] with y hy hy₁ hy₂
+    have hpos : schurKernel K p y x₀ ≠ 0 := by
+      rw [schurKernel]
+      exact (ENNReal.mul_pos (ENNReal.mul_pos
+        (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hy _)).ne'
+        (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hx₀ _)).ne').ne' (hKpos x₀ y hx₀ hy).ne').ne'
+    have hy₃ : φ x₀ ^ p * schurKernel K p y x₀ = c * (schurKernel K p y x₀ * ψ y ^ q) := hy₂
+    refine (ENNReal.mul_left_inj hpos hy₁.ne).1 ?_
+    calc _ = c * (schurKernel K p y x₀ * ψ y ^ q) := by ring
+      _ = _ := by rw [← hy₃]
+  -- A constant has integral `0` or `∞` against `dt / t`, which has infinite mass.
+  have hint : (c : ℝ≥0∞) * ∫⁻ y, ψ y ^ q ∂multHaar = φ x₀ ^ p * ⊤ := by
+    rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top, lintegral_congr_ae hconst, lintegral_const,
+      multHaar_univ]
+  rcases eq_or_ne (φ x₀ ^ p) 0 with h0 | h0
+  · rw [h0, zero_mul, mul_eq_zero] at hint
+    exact .inl (hint.resolve_left (ENNReal.coe_ne_zero.2 hc.ne'))
+  · rw [ENNReal.mul_top h0] at hint
+    exact .inr ((ENNReal.mul_eq_top.1 hint).elim And.right fun h ↦ absurd h.1 ENNReal.coe_ne_top)
+
+/-- The bilinear form of `L(x, y) = schurKernel K p y x` against `dt / t` in both variables is the
+integral over the product of `F G`, with the Hölder factors `F(x, y) = φ(x) L(x, y)^(1/p)` and
+`G(x, y) = L(x, y)^(1/q) ψ(y)`. -/
+private theorem lintegral_lintegral_schurKernel_eq_lintegral_prod {p q : ℝ}
+    (hpq : p.HolderConjugate q) {φ ψ : ℝ → ℝ≥0∞}
+    (hFG : AEMeasurable ((fun z : ℝ × ℝ ↦ φ z.1 * schurKernel K p z.2 z.1 ^ p⁻¹) *
+      fun z : ℝ × ℝ ↦ schurKernel K p z.2 z.1 ^ q⁻¹ * ψ z.2) (multHaar.prod multHaar)) :
+    ∫⁻ x, ∫⁻ y, φ x * (schurKernel K p y x * ψ y) ∂multHaar ∂multHaar =
+      ∫⁻ z, ((fun z : ℝ × ℝ ↦ φ z.1 * schurKernel K p z.2 z.1 ^ p⁻¹) *
+        fun z : ℝ × ℝ ↦ schurKernel K p z.2 z.1 ^ q⁻¹ * ψ z.2) z ∂multHaar.prod multHaar := by
+  rw [lintegral_prod _ hFG]
+  refine lintegral_congr fun x ↦ lintegral_congr fun y ↦ ?_
+  rw [Pi.mul_apply]
+  calc _ = φ x * (schurKernel K p y x ^ (p⁻¹ + q⁻¹) * ψ y) := by
+        rw [hpq.inv_add_inv_eq_one, ENNReal.rpow_one]
+    _ = _ := by
+        rw [ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg]
+        ring
+
+/-- Strictness of the bilinear form of `(x, y) ↦ schurKernel K p y x` against `dt / t` in both
+variables, for a positive kernel with finite constant and `φ`, `ψ` with finite nonzero norms. -/
+private theorem lintegral_lintegral_schurKernel_lt (hKm : Measurable (Function.uncurry K))
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    (hKpos : ∀ x y : ℝ, 0 < x → 0 < y → 0 < K x y) {p q : ℝ} (hpq : p.HolderConjugate q)
+    (hk : kernelConstant K p ≠ ⊤) {φ ψ : ℝ → ℝ≥0∞} (hφ : AEMeasurable φ multHaar)
+    (hψ : AEMeasurable ψ multHaar) (hφ0 : ∫⁻ x, φ x ^ p ∂multHaar ≠ 0)
+    (hφ1 : ∫⁻ x, φ x ^ p ∂multHaar ≠ ⊤) (hψ0 : ∫⁻ y, ψ y ^ q ∂multHaar ≠ 0)
+    (hψ1 : ∫⁻ y, ψ y ^ q ∂multHaar ≠ ⊤) :
+    ∫⁻ x, ∫⁻ y, φ x * (schurKernel K p y x * ψ y) ∂multHaar ∂multHaar <
+      kernelConstant K p * (∫⁻ x, φ x ^ p ∂multHaar) ^ p⁻¹ *
+        (∫⁻ y, ψ y ^ q ∂multHaar) ^ q⁻¹ := by
+  have hL : Measurable fun z : ℝ × ℝ ↦ schurKernel K p z.2 z.1 :=
+    (measurable_uncurry_schurKernel hKm p).comp measurable_swap
+  have hk0 : kernelConstant K p ≠ 0 := (kernelConstant_pos (hKm.comp measurable_prodMk_right)
+    (fun x hx ↦ hKpos x 1 hx one_pos) p).ne'
+  -- The Hölder factors `F(x, y) = φ(x) L(x, y)^(1/p)` and `G(x, y) = L(x, y)^(1/q) ψ(y)`.
+  set F : ℝ × ℝ → ℝ≥0∞ := fun z ↦ φ z.1 * schurKernel K p z.2 z.1 ^ p⁻¹ with hF
+  set G : ℝ × ℝ → ℝ≥0∞ := fun z ↦ schurKernel K p z.2 z.1 ^ q⁻¹ * ψ z.2 with hG
+  have hFm : AEMeasurable F (multHaar.prod multHaar) :=
+    hφ.comp_fst.mul (hL.pow_const _).aemeasurable
+  have hGm : AEMeasurable G (multHaar.prod multHaar) :=
+    (hL.pow_const _).aemeasurable.mul hψ.comp_snd
+  have hFp := lintegral_prod_rpow_schurKernel_left hKm hK hpq.pos hφ
+  have hGq := lintegral_prod_rpow_schurKernel_right (p := p) hKm hK hpq.symm.pos hψ
+  have hk1 : kernelConstant K p = kernelConstant K p ^ p⁻¹ * kernelConstant K p ^ q⁻¹ := by
+    rw [← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg,
+      hpq.inv_add_inv_eq_one, ENNReal.rpow_one]
+  -- The bilinear form is `∫ F G` and the right-hand side is Hölder's bound for `F` and `G`.
+  have hrhs : kernelConstant K p * (∫⁻ x, φ x ^ p ∂multHaar) ^ p⁻¹ *
+      (∫⁻ y, ψ y ^ q ∂multHaar) ^ q⁻¹ = (∫⁻ z, F z ^ p ∂multHaar.prod multHaar) ^ (1 / p) *
+        (∫⁻ z, G z ^ q ∂multHaar.prod multHaar) ^ (1 / q) := by
+    rw [hFp, hGq, one_div, one_div, ENNReal.mul_rpow_of_nonneg _ _ hpq.inv_nonneg,
+      ENNReal.mul_rpow_of_nonneg _ _ hpq.symm.inv_nonneg]
+    conv_lhs => rw [hk1]
+    ring
+  rw [lintegral_lintegral_schurKernel_eq_lintegral_prod hpq (hFm.mul hGm), hrhs]
+  refine (ENNReal.lintegral_mul_le_Lp_mul_Lq _ hpq hFm hGm).lt_of_ne fun heq ↦ ?_
+  have hFp0 : ∫⁻ z, F z ^ p ∂multHaar.prod multHaar ≠ 0 := hFp ▸ mul_ne_zero hk0 hφ0
+  have hFp1 : ∫⁻ z, F z ^ p ∂multHaar.prod multHaar ≠ ⊤ := hFp ▸ ENNReal.mul_ne_top hk hφ1
+  have hGq0 : ∫⁻ z, G z ^ q ∂multHaar.prod multHaar ≠ 0 := hGq ▸ mul_ne_zero hk0 hψ0
+  have hGq1 : ∫⁻ z, G z ^ q ∂multHaar.prod multHaar ≠ ⊤ := hGq ▸ ENNReal.mul_ne_top hk hψ1
+  -- Equality in Hölder's inequality makes `F^p` and `G^q` proportional almost everywhere.
+  obtain ⟨c, hc, hae⟩ := (lintegral_mul_eq_iff hFm hGm hpq hFp0 hFp1 hGq0 hGq1).1 heq
+  have h := hae.mono fun z hz ↦ by
+    simp only [hF, hG] at hz
+    rwa [ENNReal.mul_rpow_of_nonneg _ _ hpq.pos.le, ENNReal.rpow_inv_rpow hpq.pos.ne',
+      ENNReal.mul_rpow_of_nonneg _ _ hpq.symm.pos.le, ENNReal.rpow_inv_rpow hpq.symm.pos.ne'] at hz
+  exact (lintegral_rpow_eq_zero_or_eq_top_of_ae_eq hKm hK hKpos hk hc h).elim hψ0 hψ1
+
+/-- **Strictness for a positive kernel** (Hardy–Littlewood–Pólya, Theorem 319, with the proof on
+p. 230): if `K` is positive on `(0, ∞)²` and `k = kernelConstant K p` is finite, then for
+conjugate exponents `p` and `q` and `f`, `g` with `‖f‖_p` and `‖g‖_q` finite and nonzero,
+`∫₀^∞ ∫₀^∞ K(x, y) f(x) g(y) dy dx < k ‖f‖_p ‖g‖_q`. -/
+theorem lintegral_lintegral_kernel_lt (hKm : Measurable (Function.uncurry K))
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    (hKpos : ∀ x y : ℝ, 0 < x → 0 < y → 0 < K x y) {p q : ℝ} (hpq : p.HolderConjugate q)
+    (hk : kernelConstant K p ≠ ⊤) {f g : ℝ → ℝ≥0∞}
+    (hf : AEMeasurable f (volume.restrict (Ioi 0))) (hg : AEMeasurable g (volume.restrict (Ioi 0)))
+    (hf0 : ∫⁻ x in Ioi 0, f x ^ p ≠ 0) (hf1 : ∫⁻ x in Ioi 0, f x ^ p ≠ ⊤)
+    (hg0 : ∫⁻ y in Ioi 0, g y ^ q ≠ 0) (hg1 : ∫⁻ y in Ioi 0, g y ^ q ≠ ⊤) :
+    ∫⁻ x in Ioi 0, ∫⁻ y in Ioi 0, K x y * f x * g y <
+      kernelConstant K p * (∫⁻ x in Ioi 0, f x ^ p) ^ p⁻¹ *
+        (∫⁻ y in Ioi 0, g y ^ q) ^ q⁻¹ := by
+  rw [setLIntegral_Ioi_rpow_eq_lintegral_multHaar hpq.pos] at hf0 hf1 ⊢
+  rw [setLIntegral_Ioi_rpow_eq_lintegral_multHaar hpq.symm.pos] at hg0 hg1 ⊢
+  rw [lintegral_lintegral_kernel_eq_multHaar hpq]
+  exact lintegral_lintegral_schurKernel_lt hKm hK hKpos hpq hk
     ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
       hf.aestronglyMeasurable).aemeasurable
     ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
-      hg.aestronglyMeasurable).aemeasurable
-    hk hk').trans_eq ?_
-  -- The exponents `1 - q⁻¹ = p⁻¹` and `q⁻¹` add up to `1`.
-  rw [ENNReal.toReal_ofReal hpq.symm.nonneg, hpq.symm.one_sub_inv,
-    ← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg, hpq.inv_add_inv_eq_one,
-    ENNReal.rpow_one]
+      hg.aestronglyMeasurable).aemeasurable hf0 hf1 hg0 hg1
 
 /-- The Hardy kernel `K(x, y) = y⁻¹ 1_{x ≤ y}` has constant `p / (p - 1)`, the constant of Hardy's
 inequality. -/
