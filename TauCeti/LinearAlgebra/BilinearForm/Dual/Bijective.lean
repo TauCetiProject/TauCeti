@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Basic.Real.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
 /-!
 # A linear map is bijective if it does not shrink the dual lattice
@@ -63,24 +64,19 @@ theorem bijective_of_dualSubmodule_le {B : BilinForm ℝ W} (hB : B.Nondegenerat
   have hb' (v : V) : B b (F v) = 0 := by
     simpa [T] using LinearMap.congr_fun (LinearMap.mem_ker.1 hb) v
   -- every real multiple of `b` pairs integrally with `L'`, so `B b l = 0` on `L'`
-  have hint (t : ℝ) (l : W) (hl : l ∈ L') : ∃ k : ℤ, (k : ℝ) = t * B b l := by
+  have hint (t : ℝ) (l : W) (hl : l ∈ L') : ∃ k : ℤ, t * B b l = k := by
     have ht : t • b ∈ B.dualSubmodule (L.map (F.restrictScalars ℤ)) := by
       rintro _ ⟨v, -, rfl⟩
       simp [hb']
-    obtain ⟨k, hk⟩ := Submodule.mem_one.1 (h ht l hl)
-    exact ⟨k, by simpa using hk⟩
+    simpa using exists_apply_eq_intCast_of_mem_dualSubmodule (h ht) hl
   have hzero (l : W) (hl : l ∈ L') : B b l = 0 := by
     by_contra hne
     obtain ⟨k, hk⟩ := hint (1 / (2 * B b l)) l hl
-    have hk' : (k : ℝ) = 1 / 2 := by rw [hk]; field_simp
+    have hk' : (k : ℝ) = 1 / 2 := by rw [← hk]; field_simp
     have : (2 * k : ℝ) = 1 := by rw [hk']; norm_num
     exact absurd (by exact_mod_cast this : (2 * k : ℤ) = 1) (by omega)
-  refine (Submodule.mem_bot ℝ).2 (hB.1 b fun x ↦ ?_)
-  have hx : x ∈ Submodule.span ℝ (L' : Set W) := hL' ▸ Submodule.mem_top
-  induction hx using Submodule.span_induction with
-  | mem y hy => exact hzero y hy
-  | zero => simp
-  | add y z _ _ hy hz => simp [hy, hz]
-  | smul t y _ hy => simp [hy]
+  have hzero' : B b = 0 := LinearMap.ext_on hL' fun l hl ↦ by simpa using hzero l hl
+  rw [← LinearMap.mem_ker, hB.ker_eq_bot] at hzero'
+  exact hzero'
 
 end LinearMap.BilinForm

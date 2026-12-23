@@ -7,12 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Lift
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
+public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Bijective
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.Analysis.Complex.AppellHumbert.Pullback
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
 /-!
 # Theta coordinates along a dense linear family of points
@@ -36,8 +39,9 @@ bijective and that `F⁻¹ L' = L`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.matrix_sum`: theta coordinates of complex linear
-  combinations of sections.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_sum_smul`,
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.matrix_sum`: theta evaluation and theta
+  coordinates of complex linear combinations of sections.
 * `TauCeti.AlgebraicGeometry.sum_smul_eq_zero_of_dense`,
   `TauCeti.AlgebraicGeometry.sum_mul_eq_zero_of_dense`: relations among theta coordinates at a
   dense family of points hold for the sections and everywhere.
@@ -70,14 +74,29 @@ namespace TauCeti.AlgebraicGeometry
 variable {X : Scheme.{0}} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {L : Submodule ℤ V} {I : Type} [Fintype I]
 
-/-- For a complex point `x` of a scheme `X` over `Spec ℂ`, the pull-back along `x` of the
-coefficient map `ℂ → Γ(X, ⊤)` is the canonical identification of `ℂ` with the functions on
-`Spec ℂ`. -/
-theorem appTop_coeff_eq_of_comp_eq_id {p : X ⟶ Spec (.of ℂ)} {x : Spec (.of ℂ) ⟶ X}
-    (hx : x ≫ p = 𝟙 _) (z : ℂ) : x.appTop (((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom z) =
-      (Scheme.ΓSpecIso (.of ℂ)).inv z := by
-  rw [CommRingCat.comp_apply, ← CommRingCat.comp_apply p.appTop, ← Scheme.Hom.comp_appTop, hx]
-  rfl
+/-- **Theta evaluation of a complex combination of the sections.** If `θ` are theta coordinates
+for the sections `s t` along a family of complex points over `Spec ℂ`, the theta evaluation of
+`∑ t, μ t • s t` is `∑ t, μ t * θ w t`. -/
+theorem HasThetaCoordinates.thetaEval_sum_smul {p : X ⟶ Spec (.of ℂ)} {M : X.Modules}
+    {s : I → Γ(M, ⊤)} {φ : V → (Spec (.of ℂ) ⟶ X)} (hφ : ∀ w, φ w ≫ p = 𝟙 _)
+    {D : AppellHumbertData L} {θ : V → I → ℂ} (h : HasThetaCoordinates M s φ D θ) (μ : I → ℂ)
+    (w : V) :
+    h.thetaEval (∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t) w =
+      ∑ t, μ t * θ w t := by
+  let _ : X.Over (Spec (.of ℂ)) := ⟨p⟩
+  let _ : (Spec (.of ℂ)).Over (Spec (.of ℂ)) := ⟨𝟙 _⟩
+  have : (φ w).IsOver (Spec (.of ℂ)) := ⟨hφ w⟩
+  rw [← h.thetaEvalHom_apply, map_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun t _ ↦ ?_
+  rw [h.thetaEvalHom_apply, h.thetaEval_smul, h.thetaEval_section]
+  -- the coefficient map is the base-ring map of `X` over `Spec ℂ`, which `φ w` preserves
+  have hc : (φ w).appTop (p.appTop ((Scheme.ΓSpecIso (.of ℂ)).inv (μ t))) =
+      Scheme.Hom.appTop (𝟙 (Spec (.of ℂ))) ((Scheme.ΓSpecIso (.of ℂ)).inv (μ t)) := by
+    have := (φ w).appTop_baseRingToGlobalSections (R := ℂ) (μ t)
+    simp only [Scheme.Modules.baseRingToGlobalSections_apply] at this
+    exact this
+  rw [CommRingCat.hom_comp, RingHom.comp_apply, hc]
+  simp
 
 /-- **Theta coordinates of complex linear combinations of sections.** If `θ` are theta coordinates
 of type `D` for the sections `s t` along a family of complex points over `Spec ℂ`, then
@@ -88,22 +107,18 @@ theorem HasThetaCoordinates.matrix_sum {p : X ⟶ Spec (.of ℂ)} {M : X.Modules
     (C : Matrix I I ℂ) :
     HasThetaCoordinates M
       (fun a ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a t) • s t) φ D
-      fun w a ↦ ∑ t, C a t * θ w t where
-  mem_thetaSpace a := by
-    have : (fun w ↦ ∑ t, C a t * θ w t) = ∑ t, C a t • fun w ↦ θ w t := by
-      ext w
-      simp [Finset.sum_apply]
-    rw [this]
-    exact Submodule.sum_mem _ fun t _ ↦ Submodule.smul_mem _ _ (h.mem_thetaSpace t)
-  isHomogeneousCoordinates w := by
-    have hw := h.isHomogeneousCoordinates w
-    let ev : Γ(M, ⊤) →+ Γ(Spec (.of ℂ), ⊤) := AddMonoidHom.mk' hw.eval hw.eval_add
-    convert hw.isHomogeneousCoordinates_eval
-      (fun a ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a t) • s t) using 2 with a
-    change _ = ev _
-    simp only [ev, map_sum, AddMonoidHom.mk'_apply, hw.eval_smul, hw.eval_section, map_mul]
-    exact Finset.sum_congr rfl fun t _ ↦
-      congrArg (· * _) (appTop_coeff_eq_of_comp_eq_id (hφ w) _).symm
+      fun w a ↦ ∑ t, C a t * θ w t := by
+  have e (a : I) :
+      h.thetaEval (∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a t) • s t) =
+        ∑ t, C a t • fun w ↦ θ w t := by
+    ext w
+    simp only [h.thetaEval_sum_smul hφ, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  have := h.hasThetaCoordinates_thetaEval
+    (t := fun a ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a t) • s t) fun a ↦ by
+      rw [e]
+      exact Submodule.sum_mem _ fun t _ ↦ Submodule.smul_mem _ (C a t) (h.mem_thetaSpace t)
+  simp only [h.thetaEval_sum_smul hφ] at this
+  exact this
 
 /-- **A section that vanishes on a dense family of points is zero.** On a reduced scheme, a
 family of sections `t` of an invertible sheaf with the zero vector as homogeneous coordinates at
@@ -129,14 +144,15 @@ theorem sum_smul_eq_zero_of_dense [IsReduced X] {p : X ⟶ Spec (.of ℂ)} {N : 
     {D : AppellHumbertData L} {θ : V → I → ℂ} (h : HasThetaCoordinates N.obj s φ D θ)
     {J : Type*} {x : J → V} (hd : Dense (⋃ j, Set.range (φ (x j)))) (μ : I → ℂ)
     (hμ : ∀ j, ∑ t, μ t * θ (x j) t = 0) :
-    ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t = 0 := by
-  cases isEmpty_or_nonempty I with
-  | inl _ => simp
-  | inr hI =>
-    obtain ⟨i₀⟩ := hI
-    have hτ := h.matrix_sum hφ (Matrix.of fun _ t ↦ μ t)
-    exact eq_zero_of_dense_of_isHomogeneousCoordinates_zero (x := fun j ↦ φ (x j))
-      (fun j ↦ by simpa [hμ] using hτ.isHomogeneousCoordinates (x j)) hd i₀
+    ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t = 0 :=
+  eq_zero_of_dense_of_isHomogeneousCoordinates_zero (x := fun j ↦ φ (x j))
+    (t := fun _ : Unit ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t)
+    (fun j ↦ by
+      have := h.isHomogeneousCoordinates_thetaEval (x j)
+        (fun _ : Unit ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t)
+      simp only [h.thetaEval_sum_smul hφ, hμ, map_zero] at this
+      exact this)
+    hd ()
 
 /-- **Relations among theta coordinates on a dense family hold everywhere.** If `θ` are theta
 coordinates for sections along a family of complex points over `Spec ℂ`, and
@@ -147,19 +163,7 @@ theorem sum_mul_eq_zero_of_dense [IsReduced X] {p : X ⟶ Spec (.of ℂ)} {N : I
     {D : AppellHumbertData L} {θ : V → I → ℂ} (h : HasThetaCoordinates N.obj s φ D θ)
     {J : Type*} {x : J → V} (hd : Dense (⋃ j, Set.range (φ (x j)))) (μ : I → ℂ)
     (hμ : ∀ j, ∑ t, μ t * θ (x j) t = 0) (w : V) : ∑ t, μ t * θ w t = 0 := by
-  cases isEmpty_or_nonempty I with
-  | inl _ => simp
-  | inr hI =>
-    obtain ⟨i₀⟩ := hI
-    have hτ := h.matrix_sum hφ (Matrix.of fun _ t ↦ μ t)
-    obtain ⟨Φ, hΦ, hΦv⟩ :=
-      Scheme.Hom.isHomogeneousCoordinates_iff.1 (hτ.isHomogeneousCoordinates w)
-    have := hΦv i₀
-    rw [show (∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom
-      ((Matrix.of fun _ t ↦ μ t) i₀ t) • s t) = 0 from sum_smul_eq_zero_of_dense hφ h hd μ hμ,
-      hΦ.map_zero] at this
-    have h2 : (Scheme.ΓSpecIso (.of ℂ)).inv (∑ t, μ t * θ w t) = 0 := this.symm
-    simpa using congrArg (Scheme.ΓSpecIso (.of ℂ)).hom h2
+  rw [← h.thetaEval_sum_smul hφ, sum_smul_eq_zero_of_dense hφ h hd μ hμ, h.thetaEval_zero]
 
 /-- **Combinations that recover the sections have no common zero.** Let `θ` be theta coordinates
 for sections `s t` without common zero along a family of complex points over `Spec ℂ`. If at the
@@ -262,7 +266,7 @@ theorem mem_dualSubmodule_of_forall_sum_mul_eq [IsReduced X] [X.IsSeparated]
     {N : InvertibleSheaf X} {s : I → Γ(N.obj, ⊤)} (hs : ⨆ i, N.obj.nonvanishingLocus (s i) = ⊤)
     [IsClosedImmersion (N.projectiveMap s ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom hs)]
     {φ : V → (Spec (.of ℂ) ⟶ X)} (hφ : ∀ w, φ w ≫ p = 𝟙 _) {D : AppellHumbertData L}
-    {θ : V → I → ℂ} (h : HasThetaCoordinates N.obj s φ D θ) (hθ : ∀ w, ∃ i, θ w i ≠ 0) {b : V}
+    {θ : V → I → ℂ} (h : HasThetaCoordinates N.obj s φ D θ) {b : V}
     {T : X ⟶ X} (hT : ∀ w, φ w ≫ T = φ (w + b)) {C : Matrix I I ℂ}
     {J : Type*} {x : J → V} (hd : Dense (⋃ j, Set.range (φ (x j))))
     (hq : ∀ j, ∃ q : ℂ, q ≠ 0 ∧ ∀ a, ∑ t, C a t * θ (x j) t = q * θ (x j + b) a)
@@ -280,9 +284,18 @@ theorem mem_dualSubmodule_of_forall_sum_mul_eq [IsReduced X] [X.IsSeparated]
     (x := fun j ↦ φ (x j)) (y := fun j ↦ φ (x j + b))
     (v := fun j a ↦ (Scheme.ΓSpecIso (.of ℂ)).inv (θ (x j + b) a)) hd
     (fun j ↦ by
+      -- the coefficient map is the base-ring map of `X` over `Spec ℂ`, which points preserve
+      let _ : X.Over (Spec (.of ℂ)) := ⟨p⟩
+      let _ : (Spec (.of ℂ)).Over (Spec (.of ℂ)) := ⟨𝟙 _⟩
+      have hc (w : V) (z : ℂ) : (φ w).appTop (p.appTop ((Scheme.ΓSpecIso (.of ℂ)).inv z)) =
+          Scheme.Hom.appTop (𝟙 (Spec (.of ℂ))) ((Scheme.ΓSpecIso (.of ℂ)).inv z) := by
+        have : (φ w).IsOver (Spec (.of ℂ)) := ⟨hφ w⟩
+        have := (φ w).appTop_baseRingToGlobalSections (R := ℂ) z
+        simp only [Scheme.Modules.baseRingToGlobalSections_apply] at this
+        exact this
       ext z
-      exact (appTop_coeff_eq_of_comp_eq_id (hφ _) z).trans
-        (appTop_coeff_eq_of_comp_eq_id (hφ _) z).symm)
+      simp only [c, RingHom.comp_apply, CommRingCat.hom_comp]
+      exact (hc (x j) z).trans (hc (x j + b) z).symm)
     (fun j ↦ by
       obtain ⟨q, hq0, hq⟩ := hq j
       have := hσθ.isHomogeneousCoordinates_mul (x j) (inv_ne_zero hq0)
@@ -296,9 +309,7 @@ theorem mem_dualSubmodule_of_forall_sum_mul_eq [IsReduced X] [X.IsSeparated]
   have h₂ := HasThetaCoordinates.comp_isSectionLift (φ' := φ) hΦ
     (by simpa only [hT] using h.twistedTranslate b)
   rw [show Φ ∘ s = σ from funext hΦs] at h₂
-  obtain ⟨-, hχ, -⟩ := h₂.exists_ne_zero_forall_eq_mul_exp_mul hσθ fun w ↦ by
-    obtain ⟨i, hi⟩ := hθ (w + b)
-    exact ⟨i, by simp [D.twistedTranslate_apply, hi]⟩
+  have hχ := h₂.semichar_eq hσθ (h₂.exists_ne_zero hσ)
   rw [← AppellHumbertData.riemannChar_eq_one_iff]
   simpa [AppellHumbertData.semichar_ofAddChar] using hχ
 
@@ -315,7 +326,7 @@ theorem dualSubmodule_map_le_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated
     {u : W → (Spec (.of ℂ) ⟶ X)} (hu : ∀ w, u w ≫ p = 𝟙 _)
     (htrans : ∀ b, ∃ T : X ⟶ X, IsIso T ∧ ∀ w, u w ≫ T = u (w + b))
     {D' : AppellHumbertData L'} {θ' : W → I → ℂ} (h' : HasThetaCoordinates N.obj s u D' θ')
-    (hθ' : ∀ w, ∃ i, θ' w i ≠ 0) {F : V →L[ℂ] W}
+    {F : V →L[ℂ] W}
     (hF : Set.MapsTo F L L') (hd : Dense (⋃ z, Set.range (u (F z))))
     {D : AppellHumbertData L} {θ : V → I → ℂ} (h : HasThetaCoordinates N.obj s (u ∘ F) D θ)
     (hspan : Submodule.span ℂ (Set.range fun t z ↦ θ z t) = D.thetaSpace) :
@@ -325,11 +336,10 @@ theorem dualSubmodule_map_le_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated
   have := Fintype.ofFinite I
   -- along `u ∘ F` the two systems of coordinates have the same Riemann form and semicharacter
   obtain ⟨hE, hχ, k, -, hk⟩ :=
-    (h'.pullback F hF).exists_ne_zero_forall_eq_mul_exp_mul h fun z ↦ hθ' (F z)
+    (h'.pullback F hF).exists_ne_zero_forall_eq_mul_exp_mul h fun z ↦ h'.exists_ne_zero hs (F z)
   intro b hb
-  have hb' (l : L) : ∃ n : ℤ, D'.riemannForm b (F l) = n := by
-    obtain ⟨n, hn⟩ := Submodule.mem_one.1 (hb (F l) ⟨l, l.property, rfl⟩)
-    exact ⟨n, by simpa using hn.symm⟩
+  have hb' (l : L) : ∃ n : ℤ, D'.riemannForm b (F l) = n :=
+    LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule hb ⟨l, l.property, rfl⟩
   obtain ⟨T, hTiso, hT⟩ := htrans b
   -- the translated coordinates, normalised, are theta functions of type `D`: combinations of `θ`
   have hmem (a : I) : (fun z ↦ Complex.exp ((D.form z z - (D'.pullback F hF).form z z) / 2) *
@@ -351,7 +361,7 @@ theorem dualSubmodule_map_le_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated
     simpa [Set.image_iUnion, ← Set.range_comp, ← hT] using this
   obtain ⟨C', hC'⟩ := exists_matrix_of_dense hu h' hd hd'
     (C := Matrix.of fun a t ↦ k * C a t) (fun z ↦ Complex.exp_ne_zero _) hq
-  refine mem_dualSubmodule_of_forall_sum_mul_eq hs hu h' hθ' hT (C := Matrix.of fun a t ↦ k * C a t)
+  refine mem_dualSubmodule_of_forall_sum_mul_eq hs hu h' hT (C := Matrix.of fun a t ↦ k * C a t)
     (x := F) hd (fun z ↦ ⟨_, Complex.exp_ne_zero _, hq z⟩) ⟨C', hC'⟩
 
 omit [Fintype I] in
@@ -373,7 +383,7 @@ theorem bijective_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated] [Finite I
     {u : W → (Spec (.of ℂ) ⟶ X)} (hu : ∀ w, u w ≫ p = 𝟙 _)
     (htrans : ∀ b, ∃ T : X ⟶ X, IsIso T ∧ ∀ w, u w ≫ T = u (w + b))
     {D' : AppellHumbertData L'} {θ' : W → I → ℂ} (h' : HasThetaCoordinates N.obj s u D' θ')
-    (hθ' : ∀ w, ∃ i, θ' w i ≠ 0) (hD' : D'.riemannForm.Nondegenerate) {F : V →L[ℂ] W}
+    (hD' : D'.riemannForm.Nondegenerate) {F : V →L[ℂ] W}
     (hF : Set.MapsTo F L L') (hd : Dense (⋃ z, Set.range (u (F z))))
     {D : AppellHumbertData L} {θ : V → I → ℂ} (h : HasThetaCoordinates N.obj s (u ∘ F) D θ)
     (hspan : Submodule.span ℂ (Set.range fun t z ↦ θ z t) = D.thetaSpace)
@@ -381,14 +391,15 @@ theorem bijective_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated] [Finite I
     Function.Bijective F := by
   classical
   have := Fintype.ofFinite I
-  obtain ⟨hE, -⟩ := (h'.pullback F hF).exists_ne_zero_forall_eq_mul_exp_mul h fun z ↦ hθ' (F z)
+  obtain ⟨hE, -⟩ := (h'.pullback F hF).exists_ne_zero_forall_eq_mul_exp_mul h
+    fun z ↦ h'.exists_ne_zero hs (F z)
   have hEF : D'.riemannForm.compl₁₂ (F.toLinearMap.restrictScalars ℝ)
       (F.toLinearMap.restrictScalars ℝ) = D.riemannForm := by
     ext x y
     simp [← hE]
   exact LinearMap.BilinForm.bijective_of_dualSubmodule_le hD'
     (IsZLattice.span_top (K := ℝ) (L := L')) (hEF ▸ hD)
-    (dualSubmodule_map_le_of_hasThetaCoordinates hs hu htrans h' hθ' hF hd h hspan)
+    (dualSubmodule_map_le_of_hasThetaCoordinates hs hu htrans h' hF hd h hspan)
 
 omit [Fintype I] in
 /-- **The kernel of the dense linear family is the lattice.** In the situation of
@@ -403,7 +414,7 @@ theorem mem_of_apply_mem_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated] [F
     {u : W → (Spec (.of ℂ) ⟶ X)} (hu : ∀ w, u w ≫ p = 𝟙 _)
     (htrans : ∀ b, ∃ T : X ⟶ X, IsIso T ∧ ∀ w, u w ≫ T = u (w + b))
     {D' : AppellHumbertData L'} {θ' : W → I → ℂ} (h' : HasThetaCoordinates N.obj s u D' θ')
-    (hθ' : ∀ w, ∃ i, θ' w i ≠ 0) {F : V →L[ℂ] W}
+    {F : V →L[ℂ] W}
     (hF : Set.MapsTo F L L') (hd : Dense (⋃ z, Set.range (u (F z))))
     {D : AppellHumbertData L} {θ : V → I → ℂ} (h : HasThetaCoordinates N.obj s (u ∘ F) D θ)
     (hspan : Submodule.span ℂ (Set.range fun t z ↦ θ z t) = D.thetaSpace)
@@ -412,7 +423,8 @@ theorem mem_of_apply_mem_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated] [F
     z ∈ L := by
   classical
   have := Fintype.ofFinite I
-  obtain ⟨hE, -⟩ := (h'.pullback F hF).exists_ne_zero_forall_eq_mul_exp_mul h fun z ↦ hθ' (F z)
+  obtain ⟨hE, -⟩ := (h'.pullback F hF).exists_ne_zero_forall_eq_mul_exp_mul h
+    fun z ↦ h'.exists_ne_zero hs (F z)
   have key (x y : V) : D'.riemannForm (F x) (F y) = D.riemannForm x y := by
     rw [← hE]
     simp
@@ -424,7 +436,7 @@ theorem mem_of_apply_mem_of_hasThetaCoordinates [IsReduced X] [X.IsSeparated] [F
   rw [← LinearMap.BilinForm.dualSubmodule_flip_dualSubmodule D.riemannForm hD L]
   intro y hy
   have hFy : F y ∈ D'.riemannForm.dualSubmodule L' :=
-    dualSubmodule_map_le_of_hasThetaCoordinates hs hu htrans h' hθ' hF hd h hspan
+    dualSubmodule_map_le_of_hasThetaCoordinates hs hu htrans h' hF hd h hspan
       (by rintro _ ⟨l, hl, rfl⟩; simpa [key] using hy l hl)
   simpa [key] using hFy (F z) hz
 
