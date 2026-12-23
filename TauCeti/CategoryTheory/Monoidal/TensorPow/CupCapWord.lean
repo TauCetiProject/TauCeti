@@ -52,28 +52,6 @@ namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (V : C) [ExactPairing V V]
 
-/-! ### Closed circles -/
-
-variable {V} in
-/-- A closed circle on the left of a tensor power can be moved past every morphism. -/
-@[reassoc]
-theorem tensorPowCup_comp_tensorPowCap_comp {m n : ℕ} (f : tensorPow V m ⟶ tensorPow V n) :
-    (tensorPowCup V m ≫ tensorPowCap V m) ≫ f = f ≫ tensorPowCup V n ≫ tensorPowCap V n := by
-  rw [tensorPowCup_naturality_assoc, tensorPowCap_naturality, Category.assoc]
-
-/-- If the closed circle can be moved past `V`, then a closed circle on the right of the first
-factor of a tensor power is a closed circle on the left of all factors. -/
-theorem whiskerLeft_tensorPowCup_tensorPowCap
-    (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) (n : ℕ) :
-    V ◁ (tensorPowCup V n ≫ tensorPowCap V n) =
-      tensorPowCup V (n + 1) ≫ tensorPowCap V (n + 1) := by
-  rw [circlesCommuteAt_iff] at hc
-  rw [tensorPowCup_comp_tensorPowCap, tensorPowCup_comp_tensorPowCap]
-  calc _ = ((ρ_ V).inv ≫ V ◁ (η_ V V ≫ ε_ V V) ≫ (ρ_ V).hom) ▷ tensorPow V n := by monoidal
-    _ = _ := by
-      rw [hc]
-      monoidal
-
 /-! ### Words in the generators -/
 
 /-- The endomorphisms of the tensor powers of a self-dual object `V` which are composites of
@@ -295,16 +273,6 @@ private theorem IsStack.isTLWord (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V)
   | @succ n t s _ ih =>
     convert (IsTLWord.tlGen (n + 2) 0).comp ((ih.whiskerLeft hc).whiskerLeft hc) using 1
     simp only [tlGen_zero, Category.assoc, ← tensorPowCup_naturality]
-
-/-- A cap at the first two factors can be cancelled in front of morphisms to a positive tensor
-power, including the cap `tensorPow V 2 ⟶ 𝟙_`. -/
-theorem tensorPowCap_comp_cancel {m n : ℕ} {f g : tensorPow V m ⟶ tensorPow V (n + 1)}
-    (h : tensorPowCap V m ≫ f = tensorPowCap V m ≫ g) : f = g := by
-  have h₁ : V ◁ f = V ◁ g := by
-    simpa using congrArg (fun k ↦ tensorPowCup V (m + 1) ≫ V ◁ k) h
-  have h₂ : f ≫ tensorPowCup V (n + 1) = g ≫ tensorPowCup V (n + 1) := by
-    rw [tensorPowCup_naturality, tensorPowCup_naturality, h₁]
-  simpa using congrArg (· ≫ V ◁ tensorPowCap V n) h₂
 
 private theorem IsStack.cancel {m n : ℕ} {t : tensorPow V 0 ⟶ tensorPow V m}
     {s : tensorPow V m ⟶ tensorPow V 0} (hs : IsStack V t s)

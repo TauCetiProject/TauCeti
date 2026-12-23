@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Free.CircleCentral
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.CupCapWord
+import TauCeti.CategoryTheory.Monoidal.Category
 import all TauCeti.CategoryTheory.Monoidal.Free.SelfDuality
 
 /-!
@@ -15,7 +16,7 @@ import all TauCeti.CategoryTheory.Monoidal.Free.SelfDuality
 In the monoidal category `TauCeti.CircleCentralSelfDualityCat` presented by a self-dual object with
 central circle, every object is isomorphic to a tensor power of the generator
 (`TauCeti.CircleCentralSelfDualityCat.exists_nonempty_iso_tensorPow`). For a suitable choice of
-these isomorphisms, the morphisms from the unit are words in cups and caps, in the sense of
+these isomorphisms, all morphisms are words in cups and caps, in the sense of
 `TauCeti.IsCupCapWord` (`TauCeti.CircleCentralSelfDualityCat.exists_iso_forall_isCupCapWord`).
 
 The proof interprets the free monoidal category on a cup and a cap at a self-dual object `V` of an
@@ -61,76 +62,9 @@ private def wordTensorPowIso : (X : FreeMonoidalCategory Unit) → (r : ℕ) →
   | .tensor X Y, r => α_ (wordObj V X) (wordObj V Y) (tensorPow V r) ≪≫
       whiskerLeftIso (wordObj V X) (wordTensorPowIso Y r) ≪≫ wordTensorPowIso X (wordLength Y r)
 
-/-! The objects `wordObj V X` and `wordTensorPowIso V X r` compute by definition on tensor words.
-The next lemmas are the coherence identities needed below, for arbitrary objects and isomorphisms
-of `C`, so that they apply to interpreted tensor words after this computation. -/
-
-section Coherence
-
-variable {A A' B B' D P P' Q Q' S S' : C}
-
-private theorem conj_unit_whiskerLeft (f : P ⟶ P') : (λ_ P).inv ≫ 𝟙_ C ◁ f ≫ (λ_ P').hom = f := by
-  simp
-
-private theorem conj_tensor_whiskerLeft (a : B ⊗ P ≅ Q) (a' : B ⊗ P' ≅ Q') (b : A ⊗ Q ≅ S)
-    (b' : A ⊗ Q' ≅ S') (f : P ⟶ P') :
-    (α_ A B P ≪≫ whiskerLeftIso A a ≪≫ b).inv ≫ (A ⊗ B) ◁ f ≫
-        (α_ A B P' ≪≫ whiskerLeftIso A a' ≪≫ b').hom =
-      b.inv ≫ A ◁ (a.inv ≫ B ◁ f ≫ a'.hom) ≫ b'.hom := by
-  simp
-
-private theorem conj_whiskerLeft (a : B ⊗ P ≅ Q) (a' : B' ⊗ P ≅ Q') (b : A ⊗ Q ≅ S)
-    (b' : A ⊗ Q' ≅ S') (f : B ⟶ B') :
-    (α_ A B P ≪≫ whiskerLeftIso A a ≪≫ b).inv ≫ (A ◁ f) ▷ P ≫
-        (α_ A B' P ≪≫ whiskerLeftIso A a' ≪≫ b').hom =
-      b.inv ≫ A ◁ (a.inv ≫ f ▷ P ≫ a'.hom) ≫ b'.hom := by
-  simp
-
-private theorem conj_whiskerRight (a : B ⊗ P ≅ Q) (b : A ⊗ Q ≅ S) (b' : A' ⊗ Q ≅ S')
-    (f : A ⟶ A') :
-    (α_ A B P ≪≫ whiskerLeftIso A a ≪≫ b).inv ≫ (f ▷ B) ▷ P ≫
-        (α_ A' B P ≪≫ whiskerLeftIso A' a ≪≫ b').hom =
-      b.inv ≫ f ▷ Q ≫ b'.hom := by
-  simp only [Iso.trans_inv, Iso.trans_hom, whiskerLeftIso_inv, whiskerLeftIso_hom, Category.assoc,
-    associator_naturality_left_assoc, Iso.inv_hom_id_assoc, whisker_exchange_assoc,
-    whiskerLeft_inv_hom_assoc]
-
-private theorem conj_comp (a : A ⊗ P ≅ Q) (b : B ⊗ P ≅ Q') (c : D ⊗ P ≅ S) (f : A ⟶ B)
-    (g : B ⟶ D) : a.inv ≫ (f ≫ g) ▷ P ≫ c.hom =
-      (a.inv ≫ f ▷ P ≫ b.hom) ≫ b.inv ≫ g ▷ P ≫ c.hom := by
-  simp
-
-private theorem associator_comp (a : D ⊗ P ≅ Q) (b : B ⊗ Q ≅ Q') (c : A ⊗ Q' ≅ S) :
-    (α_ A B D).hom ▷ P ≫ (α_ A (B ⊗ D) P ≪≫
-        whiskerLeftIso A (α_ B D P ≪≫ whiskerLeftIso B a ≪≫ b) ≪≫ c).hom =
-      (α_ (A ⊗ B) D P ≪≫ whiskerLeftIso (A ⊗ B) a ≪≫
-        α_ A B Q ≪≫ whiskerLeftIso A b ≪≫ c).hom := by
-  simp
-
-private theorem leftUnitor_comp (a : A ⊗ P ≅ Q) :
-    (λ_ A).hom ▷ P ≫ a.hom = (α_ (𝟙_ C) A P ≪≫ whiskerLeftIso (𝟙_ C) a ≪≫ λ_ Q).hom := by
-  simp
-
-private theorem rightUnitor_comp (a : A ⊗ P ≅ Q) :
-    (ρ_ A).hom ▷ P ≫ a.hom = (α_ A (𝟙_ C) P ≪≫ whiskerLeftIso A (λ_ P) ≪≫ a).hom := by
-  simp
-
-private theorem conj_of_tensor_of_hom (a : A ⊗ P ≅ Q) (f : A ⟶ B ⊗ B') :
-    a.inv ≫ f ▷ P ≫ (α_ B B' P ≪≫ whiskerLeftIso B (Iso.refl (B' ⊗ P)) ≪≫ Iso.refl _).hom =
-      a.inv ≫ f ▷ P ≫ (α_ B B' P).hom := by
-  simp
-
-private theorem conj_of_tensor_of_inv (a : A ⊗ P ≅ Q) (f : B ⊗ B' ⟶ A) :
-    (α_ B B' P ≪≫ whiskerLeftIso B (Iso.refl (B' ⊗ P)) ≪≫ Iso.refl _).inv ≫ f ▷ P ≫ a.hom =
-      (α_ B B' P).inv ≫ f ▷ P ≫ a.hom := by
-  simp
-
-private theorem conj_rightUnitor (i : S ≅ A) (j : S' ≅ B) (a : A ⊗ 𝟙_ C ≅ Q) (b : B ⊗ 𝟙_ C ≅ Q')
-    {f : S ⟶ S'} {g : A ⟶ B} (h : f ≫ j.hom = i.hom ≫ g) :
-    (i ≪≫ (ρ_ A).symm ≪≫ a).inv ≫ f ≫ (j ≪≫ (ρ_ B).symm ≪≫ b).hom = a.inv ≫ g ▷ 𝟙_ C ≫ b.hom := by
-  simp [reassoc_of% h]
-
-end Coherence
+/-! The objects `wordObj V X` and `wordTensorPowIso V X r` compute by definition on tensor words,
+so the coherence identities needed below are applied from `CategoryTheory.Iso`, where they are
+stated for arbitrary objects and isomorphisms. -/
 
 variable [ExactPairing V V]
 
@@ -142,9 +76,10 @@ private theorem isCupCapWord_wordObj_whiskerLeft :
         ((wordTensorPowIso V X m).inv ≫ wordObj V X ◁ f ≫ (wordTensorPowIso V X n).hom)
   | .of _, _, _, _, hf =>
     (congrArg (IsCupCapWord V) ((Category.id_comp _).trans (Category.comp_id _))).mpr hf.whiskerLeft
-  | .unit, _, _, f, hf => (congrArg (IsCupCapWord V) (conj_unit_whiskerLeft f)).mpr hf
+  | .unit, _, _, f, hf =>
+    (congrArg (IsCupCapWord V) (show (λ_ _).inv ≫ 𝟙_ C ◁ f ≫ (λ_ _).hom = f by simp)).mpr hf
   | .tensor X Y, _, _, f, hf =>
-    (congrArg (IsCupCapWord V) (conj_tensor_whiskerLeft _ _ _ _ f)).mpr
+    (congrArg (IsCupCapWord V) (Iso.conj_associator_trans_tensor_whiskerLeft _ _ _ _ f)).mpr
       (isCupCapWord_wordObj_whiskerLeft X (isCupCapWord_wordObj_whiskerLeft Y hf))
 
 /-- A morphism of interpreted tensor words that is compatible with moving the parentheses gives
@@ -161,6 +96,15 @@ private theorem isCupCapWord_inv_of_comp_eq {A A' P : C} {n : ℕ} {e : A ⊗ P 
     IsCupCapWord V (e'.inv ≫ i.inv ▷ P ≫ e.hom) :=
   isCupCapWord_of_comp_eq V (by simp [← h])
 
+omit [ExactPairing V V] in
+/-- On the tensor word with two letters, the source of the cap and the target of the cup,
+`wordTensorPowIso` is the associator. -/
+private theorem wordTensorPowIso_of_tensor_of (r : ℕ) :
+    wordTensorPowIso V (.tensor (.of ()) (.of ())) r = α_ V V (tensorPow V r) := by
+  ext
+  change (α_ V V (tensorPow V r)).hom ≫ V ◁ 𝟙 (V ⊗ tensorPow V r) ≫ 𝟙 _ = _
+  simp
+
 open TensorSignature FreeSelfDualityCat in
 /-- Along the isomorphisms `wordTensorPowIso`, the interpretation at `V` of every morphism of the
 free monoidal category on a cup and a cap is a word in cups and caps. -/
@@ -176,74 +120,79 @@ private theorem isCupCapWord_lift_map {X Y : signature.FreeMonoidal} (f : X ⟶ 
         (Category.id_comp _))
   | α_hom X Y Z =>
     rw [FreeMonoidal.lift_map_associator_hom]
-    exact isCupCapWord_of_comp_eq V (associator_comp _ _ _)
+    exact isCupCapWord_of_comp_eq V (Iso.associator_hom_whiskerRight_comp_associator_trans _ _ _)
   | α_inv X Y Z =>
     rw [FreeMonoidal.lift_map_associator_inv]
-    exact isCupCapWord_inv_of_comp_eq V (associator_comp _ _ _)
+    exact isCupCapWord_inv_of_comp_eq V
+      (Iso.associator_hom_whiskerRight_comp_associator_trans _ _ _)
   | l_hom X =>
     rw [FreeMonoidal.lift_map_leftUnitor_hom]
-    exact isCupCapWord_of_comp_eq V (leftUnitor_comp _)
+    exact isCupCapWord_of_comp_eq V (Iso.leftUnitor_hom_whiskerRight_comp_hom _)
   | l_inv X =>
     rw [FreeMonoidal.lift_map_leftUnitor_inv]
-    exact isCupCapWord_inv_of_comp_eq V (leftUnitor_comp _)
+    exact isCupCapWord_inv_of_comp_eq V (Iso.leftUnitor_hom_whiskerRight_comp_hom _)
   | ρ_hom X =>
     rw [FreeMonoidal.lift_map_rightUnitor_hom]
-    exact isCupCapWord_of_comp_eq V (rightUnitor_comp _)
+    exact isCupCapWord_of_comp_eq V (Iso.rightUnitor_hom_whiskerRight_comp_hom _)
   | ρ_inv X =>
     rw [FreeMonoidal.lift_map_rightUnitor_inv]
-    exact isCupCapWord_inv_of_comp_eq V (rightUnitor_comp _)
+    exact isCupCapWord_inv_of_comp_eq V (Iso.rightUnitor_hom_whiskerRight_comp_hom _)
   | coupon g =>
     rw [FreeMonoidal.lift_map_coupon]
-    -- The interpretations of the two generating coupons are, by definition, the coevaluation and
-    -- the evaluation of `V`.
+    -- By definition, the two generating coupons are the coevaluation and evaluation of `V`.
+    have h := wordTensorPowIso_of_tensor_of V r
     cases g with
     | cup =>
-      exact (congrArg (IsCupCapWord V) ((conj_of_tensor_of_hom _ _).trans
+      exact (congrArg (IsCupCapWord V) ((congrArg (fun k ↦ _ ≫ _ ≫ k.hom) h).trans
         (tensorPowCup_def V r).symm)).mpr (.cup r)
     | cap =>
-      exact (congrArg (IsCupCapWord V) ((conj_of_tensor_of_inv _ _).trans
+      exact (congrArg (IsCupCapWord V) ((congrArg (fun k ↦ k.inv ≫ _ ≫ _) h).trans
         (tensorPowCap_def V r).symm)).mpr (.cap r)
   | comp f g hf hg =>
     rw [Functor.map_comp]
-    exact (congrArg (IsCupCapWord V) (conj_comp _ _ _ _ _)).mpr ((hf r).comp (hg r))
+    exact (congrArg (IsCupCapWord V) (Iso.conj_whiskerRight_comp _ _ _ _ _)).mpr
+      ((hf r).comp (hg r))
   | whiskerLeft X f hf =>
     rw [FreeMonoidal.lift_map_whiskerLeft]
-    exact (congrArg (IsCupCapWord V) (conj_whiskerLeft _ _ _ _ _)).mpr
+    exact (congrArg (IsCupCapWord V)
+        (Iso.conj_associator_trans_whiskerLeft_whiskerRight _ _ _ _ _)).mpr
       (isCupCapWord_wordObj_whiskerLeft V X.as (hf r))
   | whiskerRight f Z hf =>
     rw [FreeMonoidal.lift_map_whiskerRight]
-    exact (congrArg (IsCupCapWord V) (conj_whiskerRight _ _ _ _)).mpr (hf (wordLength Z.as r))
+    exact (congrArg (IsCupCapWord V)
+        (Iso.conj_associator_trans_whiskerRight_whiskerRight _ _ _ _)).mpr
+      (hf (wordLength Z.as r))
 
 end Interpretation
 
 namespace CircleCentralSelfDualityCat
 
-/-- **Morphisms from the unit are words in cups and caps.** For every object `Y` of the monoidal
-category presented by a self-dual object with central circle, there are isomorphisms of the unit
-with the zeroth tensor power of the generator, and of `Y` with some tensor power, along which every
-morphism from the unit to `Y` is a word in cups and caps. -/
-theorem exists_iso_forall_isCupCapWord (Y : CircleCentralSelfDualityCat) :
-    ∃ (e₀ : 𝟙_ CircleCentralSelfDualityCat ≅ tensorPow generator 0) (n : ℕ)
-      (e : Y ≅ tensorPow generator n), ∀ f : 𝟙_ CircleCentralSelfDualityCat ⟶ Y,
-        IsCupCapWord generator (e₀.inv ≫ f ≫ e.hom) := by
+/-- **All morphisms are words in cups and caps.** In the monoidal category presented by a self-dual
+object with central circle, every object is isomorphic to a tensor power of the generator, with the
+unit going to the zeroth one, in such a way that every morphism is a word in cups and caps along
+these isomorphisms. -/
+theorem exists_iso_forall_isCupCapWord :
+    ∃ (len : CircleCentralSelfDualityCat → ℕ) (e : ∀ X, X ≅ tensorPow generator (len X)),
+      len (𝟙_ _) = 0 ∧ ∀ {X Y} (f : X ⟶ Y), IsCupCapWord generator ((e X).inv ≫ f ≫ (e Y).hom) := by
   obtain ⟨i, -, -⟩ := FreeSelfDualityCat.lift_unique generator quotientFunctor (Iso.refl _)
     quotientFunctor_sendsSelfDuality
   let e (X : FreeSelfDualityCat) :
       quotientFunctor.obj X ≅ tensorPow generator (wordLength X.as.as 0) :=
     i.app X ≪≫ (ρ_ (wordObj generator X.as.as)).symm ≪≫ wordTensorPowIso generator X.as.as 0
-  refine ⟨e (𝟙_ _), _, e Y.as, fun f ↦ ?_⟩
-  obtain ⟨g, rfl⟩ := quotientFunctor.map_surjective (X := 𝟙_ _) (Y := Y.as) f
+  refine ⟨fun X ↦ wordLength X.as.as.as 0, fun X ↦ e X.as, rfl, fun {X Y} f ↦ ?_⟩
+  obtain ⟨g, rfl⟩ := quotientFunctor.map_surjective (X := X.as) (Y := Y.as) f
   obtain ⟨h, rfl⟩ := (TensorSignature.Presented.quotientFunctor _).map_surjective
-    (X := 𝟙_ _) (Y := Y.as.as) g
-  exact (congrArg (IsCupCapWord generator) (conj_rightUnitor _ _ _ _ (i.hom.naturality _))).mpr
+    (X := X.as.as) (Y := Y.as.as) g
+  exact (congrArg (IsCupCapWord generator)
+      (Iso.conj_rightUnitor_symm_of_comp_eq _ _ _ _ (i.hom.naturality _))).mpr
     (isCupCapWord_lift_map generator h 0)
 
 /-- Every object of the monoidal category presented by a self-dual object with central circle is
 isomorphic to a tensor power of the generator. -/
 theorem exists_nonempty_iso_tensorPow (Y : CircleCentralSelfDualityCat) :
     ∃ n, Nonempty (Y ≅ tensorPow generator n) :=
-  let ⟨_, n, e, _⟩ := exists_iso_forall_isCupCapWord Y
-  ⟨n, ⟨e⟩⟩
+  let ⟨len, e, _⟩ := exists_iso_forall_isCupCapWord
+  ⟨len Y, ⟨e Y⟩⟩
 
 end CircleCentralSelfDualityCat
 

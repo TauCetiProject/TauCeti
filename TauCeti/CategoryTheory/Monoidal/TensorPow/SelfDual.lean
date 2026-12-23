@@ -20,7 +20,10 @@ endomorphisms satisfy the Temperley–Lieb relations, where the loop value is th
 closed circle. The adjacent and distant relations hold for every self-duality; the quadratic
 relation needs that the closed circle can be moved past `V`.
 
-Let `R` be a commutative semiring. In an `R`-linear monoidal category with `R`-bilinear tensor
+Let `R` be a commutative semiring. When the closed circle can be moved past `V`, a monoid
+homomorphism from the endomorphisms of `tensorPow V n` to an `R`-algebra sending the closed circle
+to `δ` gives an algebra map `tensorPowTLLift` out of the Temperley–Lieb algebra
+`TemperleyLieb R δ n`. In an `R`-linear monoidal category with `R`-bilinear tensor
 product, in which the closed circle is `δ • 𝟙`, this is an algebra map `tensorPowTLHom` from the
 Temperley–Lieb algebra `TemperleyLieb R δ n` to the endomorphisms of `tensorPow V n`.
 
@@ -28,7 +31,17 @@ Temperley–Lieb algebra `TemperleyLieb R δ n` to the endomorphisms of `tensorP
 
 * `TauCeti.tensorPowCap`, `TauCeti.tensorPowCup`: the cap and the cup at the first two factors.
 * `TauCeti.tlGen`: the endomorphism cap-then-cup at the factors `i` and `i + 1`.
+* `TauCeti.tensorPowTLLift`: the action of the Temperley–Lieb algebra through the endomorphisms of
+  a tensor power.
 * `TauCeti.tensorPowTLHom`: the action of the Temperley–Lieb algebra on a tensor power.
+
+## Main results
+
+* `TauCeti.tensorPowCup_comp_tensorPowCap_comp`, `TauCeti.whiskerLeft_tensorPowCup_tensorPowCap`:
+  closed circles move past morphisms between tensor powers, and past the first factor when the
+  circle is central at `V`.
+* `TauCeti.tensorPowCap_comp_cancel`: a cap can be cancelled in front of morphisms to a positive
+  tensor power.
 
 ## References
 
@@ -136,6 +149,33 @@ theorem tlGen_eq_id {n i : ℕ} (h : n ≤ i + 1) : tlGen V n i = 𝟙 _ := by
       rfl
     | succ i => rw [tlGen_succ_succ, ih (by omega), MonoidalCategory.whiskerLeft_id]
 
+variable {V} in
+/-- A closed circle on the left of a tensor power can be moved past every morphism. -/
+@[reassoc]
+theorem tensorPowCup_comp_tensorPowCap_comp {m n : ℕ} (f : tensorPow V m ⟶ tensorPow V n) :
+    (tensorPowCup V m ≫ tensorPowCap V m) ≫ f = f ≫ tensorPowCup V n ≫ tensorPowCap V n := by
+  rw [tensorPowCup_naturality_assoc, tensorPowCap_naturality, Category.assoc]
+
+/-- If the closed circle can be moved past `V`, then a closed circle on the right of the first
+factor of a tensor power is a closed circle on the left of all factors. -/
+theorem whiskerLeft_tensorPowCup_tensorPowCap
+    (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) (n : ℕ) :
+    V ◁ (tensorPowCup V n ≫ tensorPowCap V n) =
+      tensorPowCup V (n + 1) ≫ tensorPowCap V (n + 1) := by
+  rw [tensorPowCup_comp_tensorPowCap, tensorPowCup_comp_tensorPowCap]
+  exact hc.whiskerLeft_leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom (tensorPow V n)
+
+variable {V} in
+/-- A cap at the first two factors can be cancelled in front of morphisms to a positive tensor
+power, including the cap `tensorPow V 2 ⟶ 𝟙_`. -/
+theorem tensorPowCap_comp_cancel {m n : ℕ} {f g : tensorPow V m ⟶ tensorPow V (n + 1)}
+    (h : tensorPowCap V m ≫ f = tensorPowCap V m ≫ g) : f = g := by
+  have h₁ : V ◁ f = V ◁ g := by
+    simpa using congrArg (fun k ↦ tensorPowCup V (m + 1) ≫ V ◁ k) h
+  have h₂ : f ≫ tensorPowCup V (n + 1) = g ≫ tensorPowCup V (n + 1) := by
+    rw [tensorPowCup_naturality, tensorPowCup_naturality, h₁]
+  simpa using congrArg (· ≫ V ◁ tensorPowCap V n) h₂
+
 /-- **The quadratic relation**: the square of a generator is the generator times the closed
 circle. -/
 theorem tlGen_comp_self (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) {n i : ℕ} (h : i + 1 < n) :
@@ -148,17 +188,12 @@ theorem tlGen_comp_self (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) {n i : �
     | zero =>
       obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
       rw [tlGen_zero, ← tensorPowCup_comp_tensorPowCap]
-      simp only [Category.assoc]
-      rw [tensorPowCup_naturality_assoc (tensorPowCup V n), tensorPowCap_naturality]
+      simpa only [Category.assoc] using
+        congrArg (tensorPowCap V n ≫ ·) (tensorPowCup_comp_tensorPowCap_comp (tensorPowCup V n))
     | succ i =>
       rw [tlGen_succ_succ, ← MonoidalCategory.whiskerLeft_comp, ih (by omega),
-        MonoidalCategory.whiskerLeft_comp]
-      congr 1
-      rw [circlesCommuteAt_iff] at hc
-      calc _ = ((ρ_ V).inv ≫ V ◁ (η_ V V ≫ ε_ V V) ≫ (ρ_ V).hom) ▷ tensorPow V n := by monoidal
-        _ = _ := by
-          rw [hc]
-          monoidal
+        MonoidalCategory.whiskerLeft_comp, ← tensorPowCup_comp_tensorPowCap,
+        ← tensorPowCup_comp_tensorPowCap, whiskerLeft_tensorPowCup_tensorPowCap V hc]
 
 /-- The two adjacent relations, by one induction. -/
 private theorem tlGen_adjacent {n i : ℕ} (h : i + 2 < n) :
@@ -203,6 +238,45 @@ theorem tlGen_comp_tlGen_comm {n i j : ℕ} (h : i + 2 ≤ j) :
     | succ i =>
       simp only [tlGen_succ_succ, ← MonoidalCategory.whiskerLeft_comp, ih (by omega : i + 2 ≤ j)]
 
+section Lift
+
+variable {R : Type w} [CommSemiring R] {δ : R} {A : Type*} [Semiring A] [Algebra R A]
+
+/-- **The Temperley–Lieb algebra acts through the endomorphisms of a tensor power of a self-dual
+object.** Suppose that the closed circle can be moved past `V`, and let `φ` be a monoid
+homomorphism from the endomorphisms of `tensorPow V n` to an `R`-algebra sending the closed circle
+to `δ`. Then the generator `e δ i` acts by the image of `tlGen V n i`. -/
+def tensorPowTLLift (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) (n : ℕ)
+    (φ : End (tensorPow V n) →* A)
+    (hφ : φ (End.of (tensorPowCup V n ≫ tensorPowCap V n)) = algebraMap R A δ) :
+    TemperleyLieb R δ n →ₐ[R] A :=
+  TemperleyLieb.lift (fun i ↦ φ (End.of (tlGen V n i)))
+    (fun i ↦ by
+      rw [← map_mul, ← End.of_comp, tlGen_comp_self V hc (by omega),
+        ← tensorPowCup_comp_tensorPowCap, End.of_comp, map_mul, hφ, Algebra.smul_def])
+    (fun {i j} h ↦ by
+      rw [← map_mul, ← map_mul, ← End.of_comp, ← End.of_comp]
+      rcases h with h | h
+      · rw [← h, tlGen_comp_tlGen_succ_comp_tlGen V (by omega)]
+      · rw [← h, tlGen_succ_comp_tlGen_comp_tlGen_succ V (by omega)])
+    (fun {i j} h ↦ by
+      rw [← map_mul, ← map_mul, ← End.of_comp, ← End.of_comp]
+      rcases h with h | h
+      · rw [tlGen_comp_tlGen_comm V h]
+      · rw [tlGen_comp_tlGen_comm V h])
+
+/-- The generator `e δ i` acts by the image of the cap followed by the cup at the factors `i` and
+`i + 1`. -/
+@[simp]
+theorem tensorPowTLLift_e (hc : CirclesCommuteAt (η_ V V ≫ ε_ V V) V) {n : ℕ}
+    (φ : End (tensorPow V n) →* A)
+    (hφ : φ (End.of (tensorPowCup V n ≫ tensorPowCap V n)) = algebraMap R A δ)
+    (i : Fin (n - 1)) :
+    tensorPowTLLift V hc n φ hφ (TemperleyLieb.e δ i) = φ (End.of (tlGen V n i)) :=
+  TemperleyLieb.lift_e _ _ _ _ i
+
+end Lift
+
 section Linear
 
 variable {R : Type w} [CommSemiring R] [Preadditive C] [Linear R C] [MonoidalPreadditive C]
@@ -213,27 +287,16 @@ circle is `δ • 𝟙`: the generator `e δ i` acts by the cap followed by the 
 `i + 1`. -/
 def tensorPowTLHom (hδ : η_ V V ≫ ε_ V V = δ • 𝟙 (𝟙_ C)) (n : ℕ) :
     TemperleyLieb R δ n →ₐ[R] End (tensorPow V n) :=
-  TemperleyLieb.lift (fun i ↦ End.of (tlGen V n i))
-    (fun i ↦ by
-      rw [← End.of_comp, tlGen_comp_self V (hδ ▸ circlesCommuteAt_smul_id δ V) (by omega), hδ,
-        ← End.of_smul]
-      simp)
-    (fun {i j} h ↦ by
-      rw [← End.of_comp, ← End.of_comp]
-      rcases h with h | h
-      · rw [← h, tlGen_comp_tlGen_succ_comp_tlGen V (by omega)]
-      · rw [← h, tlGen_succ_comp_tlGen_comp_tlGen_succ V (by omega)])
-    (fun {i j} h ↦ by
-      rw [← End.of_comp, ← End.of_comp]
-      rcases h with h | h
-      · rw [tlGen_comp_tlGen_comm V h]
-      · rw [tlGen_comp_tlGen_comm V h])
+  tensorPowTLLift V (hδ ▸ circlesCommuteAt_smul_id δ V) n (MonoidHom.id _) (by
+    rw [MonoidHom.id_apply, tensorPowCup_comp_tensorPowCap, hδ, Algebra.algebraMap_eq_smul_one,
+      ← End.of_id, ← End.of_smul]
+    simp)
 
 /-- The generator `e δ i` acts by the cap followed by the cup at the factors `i` and `i + 1`. -/
 @[simp]
 theorem tensorPowTLHom_e (hδ : η_ V V ≫ ε_ V V = δ • 𝟙 (𝟙_ C)) {n : ℕ} (i : Fin (n - 1)) :
-    tensorPowTLHom V hδ n (TemperleyLieb.e δ i) = End.of (tlGen V n i) :=
-  TemperleyLieb.lift_e _ _ _ _ i
+    tensorPowTLHom V hδ n (TemperleyLieb.e δ i) = End.of (tlGen V n i) := by
+  rw [tensorPowTLHom, tensorPowTLLift_e, MonoidHom.id_apply]
 
 end Linear
 

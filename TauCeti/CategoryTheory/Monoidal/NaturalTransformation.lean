@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Monoidal natural automorphisms and the category of strong monoidal functors
@@ -36,7 +37,9 @@ between strong monoidal functors commutes with them
 whiskering with a faithful lax monoidal functor whose tensorators are epimorphisms, for instance a
 faithful strong monoidal functor (`CategoryTheory.NatTrans.IsMonoidal.of_whiskerRight`). A monoidal
 isomorphism `F ≅ G ⋙ H.functor` for a monoidal equivalence `H` gives a monoidal isomorphism
-`F ⋙ H.inverse ≅ G` (`CategoryTheory.NatTrans.IsMonoidal.isMonoidal_compInverseIso_hom`).
+`F ⋙ H.inverse ≅ G` (`CategoryTheory.NatTrans.IsMonoidal.isMonoidal_compInverseIso_hom`), and a
+monoidal isomorphism `H.functor ⋙ F ≅ G` gives a monoidal isomorphism `F ≅ H.inverse ⋙ G`
+(`CategoryTheory.NatTrans.IsMonoidal.isMonoidal_isoInverseComp_hom`).
 
 Bundled strong monoidal functors `TauCeti.MonoidalFunctor C D`, with the monoidal natural
 transformations as morphisms, embed fully faithfully into `LaxMonoidalFunctor C D`
@@ -208,6 +211,25 @@ instance isMonoidal_compInverseIso_hom {E : Type u₃} [Category.{v₃} E] [Mono
   have : NatTrans.IsMonoidal H.unitIso.hom := inferInstanceAs (NatTrans.IsMonoidal H.unit)
   simp only [Iso.compInverseIso, Iso.trans_hom, Functor.isoWhiskerRight_hom,
     Functor.isoWhiskerLeft_hom, Iso.symm_hom]
+  infer_instance
+
+/-- For a monoidal equivalence `H`, the isomorphism `F ≅ H.inverse ⋙ G` that
+`CategoryTheory.Iso.isoInverseComp` makes from a monoidal isomorphism `H.functor ⋙ F ≅ G` is
+monoidal. -/
+instance isMonoidal_isoInverseComp_hom {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E]
+    {H : C ≌ D} [H.functor.Monoidal] [H.inverse.Monoidal] [H.IsMonoidal] {F : D ⥤ E} {G : C ⥤ E}
+    [F.LaxMonoidal] [G.LaxMonoidal] (i : H.functor ⋙ F ≅ G) [NatTrans.IsMonoidal i.hom] :
+    NatTrans.IsMonoidal (Iso.isoInverseComp i).hom := by
+  let r := H.laxMonoidalRoundTripIso (LaxMonoidalFunctor.of F)
+  -- Name the composite functor which `r` ends at, so that instance search can see it.
+  let j : F ⟶ H.inverse ⋙ H.functor ⋙ F := r.hom.hom
+  have : NatTrans.IsMonoidal j := r.hom.isMonoidal
+  have h : (Iso.isoInverseComp i).hom = j ≫ Functor.whiskerLeft H.inverse i.hom := by
+    ext X
+    have hj : j.app X = F.map (H.counitIso.inv.app X) :=
+      H.laxMonoidalRoundTripIso_hom_app (LaxMonoidalFunctor.of F) X
+    simp [hj]
+  rw [h]
   infer_instance
 
 /-- The comparison of two right adjoints is monoidal if both adjunctions are

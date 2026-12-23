@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.SelfDual
+public import TauCeti.Combinatorics.PlanarMatching.Generator
 public import TauCeti.Combinatorics.PlanarMatching.Presentation
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.TemperleyLieb.Category.Presentation
-import TauCeti.CategoryTheory.Monoidal.Equivalence
+import TauCeti.CategoryTheory.Functor.MapBijective
 import TauCeti.CategoryTheory.Monoidal.Free.CupCapWord
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 import TauCeti.Combinatorics.PlanarMatching.Tower
 
 /-!
@@ -39,6 +43,8 @@ number of its closed circles.
 
 ## Main results
 
+* `TauCeti.CircleCentralSelfDualityCat.toTLDiagCat_map_tlGen`: the comparison functor sends the
+  Temperley–Lieb generators on the tensor powers to the diagram generators.
 * The comparison functor `toTLDiagCat` is faithful, full and an equivalence, as instances.
 * `TauCeti.TLDiagCat.lift_sendsSelfDuality`: `lift V hc` sends the self-duality of a single
   boundary point to that of `V`.
@@ -90,42 +96,21 @@ private theorem exists_ringHom_monoidAlgebra (hc : CirclesCommuteAt (η_ V V ≫
       ∀ t, ψ ((X : ℤ[X]) • t) =
         MonoidAlgebra.of ℤ _ (End.of (tensorPowCup V n ≫ tensorPowCap V n)) * ψ t := by
   set c := MonoidAlgebra.of ℤ (End (tensorPow V n))
-    (End.of (tensorPowCup V n ≫ tensorPowCap V n)) with hcdef
-  have hcomm (x : MonoidAlgebra ℤ (End (tensorPow V n))) : Commute c x := by
-    induction x using MonoidAlgebra.induction_on with
-    | of f =>
-      refine (Commute.map (f := MonoidAlgebra.of ℤ (End (tensorPow V n))) ?_)
-      exact End.ext (tensorPowCup_comp_tensorPowCap_comp f.asHom).symm
-    | add x y hx hy => exact hx.add_right hy
-    | smul r x hx => exact hx.smul_right r
+    (End.of (tensorPowCup V n ≫ tensorPowCap V n))
+  have hcomm (x : MonoidAlgebra ℤ (End (tensorPow V n))) : Commute c x :=
+    MonoidAlgebra.of_commute
+      (fun f ↦ End.ext (tensorPowCup_comp_tensorPowCap_comp f.asHom).symm) x
   have haeval (p : ℤ[X]) (x : MonoidAlgebra ℤ (End (tensorPow V n))) :
-      aeval c p * x = x * aeval c p := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => simp [add_mul, mul_add, hp, hq]
-    | monomial k r =>
-      rw [aeval_monomial]
-      exact ((Int.cast_commute r x).mul_left ((hcomm x).pow_left k)).eq
+      aeval c p * x = x * aeval c p :=
+    (Algebra.commute_of_mem_adjoin_singleton_of_commute (Polynomial.aeval_mem_adjoin_singleton ℤ c)
+      (hcomm x).symm).symm.eq
   let : Algebra ℤ[X] (MonoidAlgebra ℤ (End (tensorPow V n))) :=
     (aeval c).toRingHom.toAlgebra' haeval
   have hX (x : MonoidAlgebra ℤ (End (tensorPow V n))) : (X : ℤ[X]) • x = c * x := by
     rw [Algebra.smul_def]
     exact congrArg (· * x) (aeval_X c)
-  let ψ := TemperleyLieb.lift (R := ℤ[X]) (δ := X)
-    (fun i : Fin (n - 1) ↦ MonoidAlgebra.of ℤ _ (End.of (tlGen V n i)))
-    (fun i ↦ by
-      rw [hX, hcdef, ← map_mul, ← map_mul, ← End.of_comp, ← End.of_comp,
-        tlGen_comp_self V hc (by omega), ← tensorPowCup_comp_tensorPowCap])
-    (fun {i j} h ↦ by
-      rw [← map_mul, ← map_mul, ← End.of_comp, ← End.of_comp]
-      rcases h with h | h
-      · rw [← h, tlGen_comp_tlGen_succ_comp_tlGen V (by omega)]
-      · rw [← h, tlGen_succ_comp_tlGen_comp_tlGen_succ V (by omega)])
-    (fun {i j} h ↦ by
-      rw [← map_mul, ← map_mul, ← End.of_comp, ← End.of_comp]
-      rcases h with h | h
-      · rw [tlGen_comp_tlGen_comm V h]
-      · rw [tlGen_comp_tlGen_comm V h])
-  exact ⟨ψ.toRingHom, fun i ↦ TemperleyLieb.lift_e _ _ _ _ i,
+  let ψ := tensorPowTLLift (R := ℤ[X]) (δ := X) V hc n (MonoidAlgebra.of ℤ _) (aeval_X c).symm
+  exact ⟨ψ.toRingHom, fun i ↦ tensorPowTLLift_e _ _ _ _ i,
     fun t ↦ (map_smul ψ _ t).trans (hX _)⟩
 
 end Presented
@@ -134,7 +119,10 @@ namespace CircleCentralSelfDualityCat
 
 /-! ### Endomorphisms of tensor powers of the generator as diagrams -/
 
-private theorem toTLDiagCat_obj_tensorPow (n : ℕ) :
+/-- The comparison functor sends the `n`-th tensor power of the generator to `n` boundary
+points. -/
+@[simp]
+theorem toTLDiagCat_obj_tensorPow (n : ℕ) :
     toTLDiagCat.obj (tensorPow generator n) = TLDiagCat.of n := by
   induction n with
   | zero => rfl
@@ -159,7 +147,7 @@ private theorem toDiagram_comp {n : ℕ} (f g : tensorPow generator n ⟶ tensor
 private theorem diagram_toDiagram {n : ℕ} (f : tensorPow generator n ⟶ tensorPow generator n) :
     (toDiagram f).diagram = TLDiagram.cast (congrArg TLDiagCat.as (toTLDiagCat_obj_tensorPow n))
       (congrArg TLDiagCat.as (toTLDiagCat_obj_tensorPow n)) (toTLDiagCat.map f).diagram := by
-  simp [toDiagram, TLDiagram.cast_id_comp]
+  simp [toDiagram]
 
 private theorem diagram_toDiagram_whiskerLeft {n : ℕ}
     (f : tensorPow generator n ⟶ tensorPow generator n) :
@@ -171,48 +159,32 @@ private theorem diagram_toDiagram_whiskerLeft {n : ℕ}
   -- The two casts are along equalities of the same numbers of points.
   rfl
 
-/-- The first Temperley–Lieb generator, as `cap ≫ cup` to the left of the remaining strands. -/
-private theorem diagram_e_zero {n : ℕ} {Y : TLDiagCat} (hY : Y = TLDiagCat.of n)
-    (h : (TLDiagCat.of 1 ⊗ TLDiagCat.of 1 ⊗ Y).as = n + 2) :
-    TLDiagram.cast h h ((α_ (TLDiagCat.of 1) (TLDiagCat.of 1) Y).inv ≫
-        (TLDiagCat.cap ≫ TLDiagCat.cup) ▷ Y ≫
-          (α_ (TLDiagCat.of 1) (TLDiagCat.of 1) Y).hom).diagram =
-      (TLDiagCat.e (n + 2) ⟨0, by omega⟩).diagram := by
-  subst hY
-  rw [TLDiagCat.diagram_e]
-  simp [TLDiagCat.associator_hom, TLDiagCat.associator_inv, TLDiagram.tensor_comp_tensor]
-  -- The number `n + 2 - 2` of straight strands reduces to `n`.
+/-- The comparison functor sends the cap followed by the cup of the generator to the diagram
+`cap ≫ cup`. -/
+private theorem toTLDiagCat_map_cap_cup :
+    toTLDiagCat.map (ε_ generator generator ≫ η_ generator generator) =
+      TLDiagCat.cap ≫ TLDiagCat.cup := by
+  rw [Functor.map_comp, lift_map_coevaluation, lift_map_evaluation, TLDiagCat.coevaluation_one,
+    TLDiagCat.evaluation_one]
   rfl
 
 private theorem toDiagram_tlGen_zero (n : ℕ) :
-    toDiagram (tlGen generator (n + 2) 0) = TLDiagCat.e (n + 2) ⟨0, by omega⟩ := by
+    toDiagram (tlGen generator (n + 2) 0) = TLDiagCat.e (n + 2) (0 : Fin (n + 1)) := by
   have h : tlGen generator (n + 2) 0 = (α_ generator generator (tensorPow generator n)).inv ≫
       (ε_ generator generator ≫ η_ generator generator) ▷ tensorPow generator n ≫
         (α_ generator generator (tensorPow generator n)).hom := by
     simp [tlGen_zero, tensorPowCap_def, tensorPowCup_def]
-  ext1
-  rw [diagram_toDiagram, h, Functor.map_comp, Functor.map_comp, lift_map_whiskerRight,
-    lift_map_associator_hom, lift_map_associator_inv, Functor.map_comp,
-    lift_map_coevaluation, lift_map_evaluation, TLDiagCat.coevaluation_one,
-    TLDiagCat.evaluation_one]
-  exact diagram_e_zero (toTLDiagCat_obj_tensorPow n) _
-
-/-- Adding a straight strand on the left shifts the Temperley–Lieb generators. -/
-private theorem cast_id_one_tensor_diagram_e {n i : ℕ} (h : i < n - 1) :
-    TLDiagram.cast (Nat.add_comm 1 n) (Nat.add_comm 1 n)
-        ((TLDiagram.id 1).tensor (TLDiagCat.e n ⟨i, h⟩).diagram) =
-      (TLDiagCat.e (n + 1) ⟨i + 1, by omega⟩).diagram := by
-  -- The numbers of straight strands agree, but not by definition.
-  have key (D : TLDiagram 2 2) {j k k' : ℕ} (hj : j = 1 + i) (hk : k' = k) {N : ℕ}
-      (h₁ : 1 + (i + 2 + k) = N) (h₂ : j + 2 + k' = N) :
-      TLDiagram.cast h₁ h₁ ((TLDiagram.id 1).tensor (((TLDiagram.id i).tensor D).tensor
-        (TLDiagram.id k))) =
-        TLDiagram.cast h₂ h₂ (((TLDiagram.id j).tensor D).tensor (TLDiagram.id k')) := by
-    subst hj hk
-    simp only [← TLDiagram.id_tensor_id, TLDiagram.tensor_assoc, TLDiagram.tensor_cast,
-      TLDiagram.cast_tensor, TLDiagram.cast_cast]
-  simp only [TLDiagCat.diagram_e, TLDiagram.tensor_cast, TLDiagram.cast_cast]
-  exact key _ (Nat.add_comm i 1) (by dsimp only; omega) _ _
+  rw [toDiagram, h, Functor.map_comp, Functor.map_comp, lift_map_whiskerRight,
+    lift_map_associator_hom, lift_map_associator_inv, toTLDiagCat_map_cap_cup]
+  have key {Y : TLDiagCat} (hY : Y = TLDiagCat.of n)
+      (hY' : TLDiagCat.of (n + 2) = TLDiagCat.of 1 ⊗ TLDiagCat.of 1 ⊗ Y) :
+      eqToHom hY' ≫ ((α_ (TLDiagCat.of 1) (TLDiagCat.of 1) Y).inv ≫
+          (TLDiagCat.cap ≫ TLDiagCat.cup) ▷ Y ≫ (α_ (TLDiagCat.of 1) (TLDiagCat.of 1) Y).hom) ≫
+            eqToHom hY'.symm = TLDiagCat.e (n + 2) (0 : Fin (n + 1)) := by
+    subst hY
+    rw [TLDiagCat.e_zero, TLDiagCat.associator_inv, TLDiagCat.associator_hom]
+    simp
+  exact key (toTLDiagCat_obj_tensorPow n) _
 
 private theorem toDiagram_tlGen {n i : ℕ} (h : i < n - 1) :
     toDiagram (tlGen generator n i) = TLDiagCat.e n ⟨i, h⟩ := by
@@ -226,30 +198,36 @@ private theorem toDiagram_tlGen {n i : ℕ} (h : i < n - 1) :
     | succ i =>
       ext1
       rw [tlGen_succ_succ, diagram_toDiagram_whiskerLeft, ih (by omega)]
-      exact cast_id_one_tensor_diagram_e (by omega)
+      exact TLDiagCat.cast_id_tensor_diagram_e n ⟨i, by omega⟩
+
+/-- **The comparison functor on the Temperley–Lieb generators**: the cap followed by the cup at the
+factors `i` and `i + 1` of the generator is sent to the diagram generator `TLDiagCat.e n i`. -/
+theorem toTLDiagCat_map_tlGen {n i : ℕ} (h : i < n - 1) :
+    toTLDiagCat.map (tlGen generator n i) =
+      eqToHom (toTLDiagCat_obj_tensorPow n) ≫ TLDiagCat.e n ⟨i, h⟩ ≫
+        eqToHom (toTLDiagCat_obj_tensorPow n).symm := by
+  rw [← toDiagram_tlGen h, toDiagram]
+  simp
 
 private theorem linearize_toDiagram_circle {R : Type*} [CommRing R] (δ : R) (n : ℕ) :
     (TLCat.linearize R δ).map (toDiagram (tensorPowCup generator n ≫ tensorPowCap generator n)) =
       δ • 𝟙 (TLCat.of n) := by
-  have h (Y : TLDiagCat) : ((λ_ Y).inv ≫ TLDiagCat.circle ▷ Y ≫ (λ_ Y).hom).diagram =
-      ⟨PlanarMatching.nested Y.as, 1⟩ := by
-    simp only [TLDiagCat.leftUnitor_hom, TLDiagCat.leftUnitor_inv, TLDiagCat.diagram_comp,
-      TLDiagCat.diagram_eqToHom, TLDiagCat.diagram_whiskerRight, TLDiagCat.diagram_circle]
-    ext : 1
-    · simp [TLDiagram.matching_tensor]
-    · simp
-  have hcast {m : ℕ} (hm : m = n) : TLDiagram.cast hm hm ⟨PlanarMatching.nested m, 1⟩ =
-      ⟨PlanarMatching.nested n, 1⟩ := by
-    subst hm
+  have h : toTLDiagCat.map (tensorPowCup generator n ≫ tensorPowCap generator n) =
+      (λ_ _).inv ≫ TLDiagCat.circle ▷ toTLDiagCat.obj (tensorPow generator n) ≫ (λ_ _).hom := by
+    rw [tensorPowCup_comp_tensorPowCap, Functor.map_comp, Functor.map_comp, lift_map_whiskerRight,
+      lift_map_leftUnitor_hom, lift_map_leftUnitor_inv, toTLDiagCat_map_circle]
+    rfl
+  rw [toDiagram, h]
+  simp only [Functor.map_comp, eqToHom_map, TLCat.linearize_map_whiskerRight,
+    TLCat.linearize_map_leftUnitor_hom, TLCat.linearize_map_leftUnitor_inv,
+    TLCat.linearize_map_circle]
+  -- The circle is now the scalar `δ` on the unit, which acts on every object by `δ`.
+  have key (Y : TLCat R δ) :
+      (λ_ Y).inv ≫ (δ • 𝟙 (𝟙_ (TLCat R δ))) ▷ Y ≫ (λ_ Y).hom = δ • 𝟙 Y := by
     simp
-  have hd : (toDiagram (tensorPowCup generator n ≫ tensorPowCap generator n)).diagram =
-      ⟨PlanarMatching.nested n, 1⟩ := by
-    rw [diagram_toDiagram, tensorPowCup_comp_tensorPowCap, Functor.map_comp, Functor.map_comp,
-      lift_map_whiskerRight, lift_map_leftUnitor_hom, lift_map_leftUnitor_inv,
-      toTLDiagCat_map_circle]
-    exact (congrArg _ (h _)).trans (hcast (congrArg TLDiagCat.as (toTLDiagCat_obj_tensorPow n)))
-  rw [TLCat.linearize_map, hd, pow_one]
-  exact congrArg (δ • ·) (TLCat.id_eq_diagBasis _).symm
+  refine (congrArg (fun k ↦ eqToHom _ ≫ k ≫ eqToHom _) (key _)).trans ?_
+  simp
+  rfl
 
 open Polynomial in
 /-- A word in the generators is determined by its diagram. -/
@@ -308,8 +286,14 @@ private theorem toTLDiagCat_map_tensorLeftHomEquiv {X Z : CircleCentralSelfDuali
 private theorem map_injective_tensorUnit (Y : CircleCentralSelfDualityCat) :
     Function.Injective (toTLDiagCat.map : (𝟙_ _ ⟶ Y) → _) := by
   intro f g h
-  obtain ⟨e₀, n, e, he⟩ := exists_iso_forall_isCupCapWord Y
-  have key := (he f).eq_of_forall_isTLWord circlesCommuteAt_generator (he g) fun p hp hq ↦
+  obtain ⟨len, e, h₀, he⟩ := exists_iso_forall_isCupCapWord
+  have hf := he f
+  have hg := he g
+  -- Read both words as starting from the zeroth tensor power.
+  generalize e (𝟙_ _) = e₀ at hf hg
+  generalize len (𝟙_ CircleCentralSelfDualityCat) = m at h₀ e₀ hf hg
+  subst h₀
+  have key := hf.eq_of_forall_isTLWord circlesCommuteAt_generator hg fun p hp hq ↦
     eq_of_isTLWord hp hq (by simp only [Functor.map_comp, h])
   simpa using key
 
@@ -373,9 +357,7 @@ private theorem isImage_e_last (n : ℕ) : IsImage (TLDiagCat.e (n + 2) (Fin.las
     leftPow n ◁ (ε_ generator generator ≫ η_ generator generator) ≫
       (α_ (leftPow n) generator generator).inv, ?_⟩
   rw [TLDiagCat.e_last, Functor.map_comp, Functor.map_comp, lift_map_whiskerLeft,
-    lift_map_associator_hom, lift_map_associator_inv, Functor.map_comp,
-    lift_map_coevaluation, lift_map_evaluation, TLDiagCat.coevaluation_one,
-    TLDiagCat.evaluation_one]
+    lift_map_associator_hom, lift_map_associator_inv, toTLDiagCat_map_cap_cup]
   have key {Y : TLDiagCat} (hY : Y = TLDiagCat.of n)
       (hY' : (Y ⊗ TLDiagCat.of 1) ⊗ TLDiagCat.of 1 = TLDiagCat.of (n + 2)) :
       (α_ Y (TLDiagCat.of 1) (TLDiagCat.of 1)).hom ≫ Y ◁ (TLDiagCat.cap ≫ TLDiagCat.cup) ≫
@@ -410,18 +392,10 @@ private theorem isImage (n : ℕ) (f : TLDiagCat.of n ⟶ TLDiagCat.of n) : IsIm
     · exact (ih (n + 1) (by omega) g).whiskerRight.comp
         ((isImage_e_last n).comp (ih (n + 1) (by omega) h).whiskerRight)
 
-private theorem map_surjective_iff_of_iso {X X' Y Y' : CircleCentralSelfDualityCat} (e : X ≅ X')
-    (e' : Y ≅ Y') : Function.Surjective (toTLDiagCat.map : (X ⟶ Y) → _) ↔
-      Function.Surjective (toTLDiagCat.map : (X' ⟶ Y') → _) := by
-  have h : (toTLDiagCat.map : (X' ⟶ Y') → _) ∘ e.homCongr e' =
-      (toTLDiagCat.mapIso e).homCongr (toTLDiagCat.mapIso e') ∘
-        (toTLDiagCat.map : (X ⟶ Y) → _) := funext fun f ↦ by simp
-  rw [← (e.homCongr e').surjective_comp, h, Equiv.comp_surjective]
-
 private theorem map_surjective_tensorPow_self (n : ℕ) : Function.Surjective
     (toTLDiagCat.map : (tensorPow generator n ⟶ tensorPow generator n) → _) := by
-  rw [← map_surjective_iff_of_iso (leftPowIso n) (leftPowIso n)]
-  intro f
+  refine ((toTLDiagCat.map_bijective_iff_of_iso (leftPowIso n) (leftPowIso n)).2
+    ⟨toTLDiagCat.map_injective, fun f ↦ ?_⟩).2
   obtain ⟨h, hh⟩ := isImage n (eqToHom (toTLDiagCat_obj_leftPow n).symm ≫ f ≫
     eqToHom (toTLDiagCat_obj_leftPow n))
   exact ⟨h, by simpa using hh⟩
@@ -464,7 +438,8 @@ instance : toTLDiagCat.Full where
   map_surjective {X Y} := by
     obtain ⟨m, ⟨e⟩⟩ := exists_nonempty_iso_tensorPow X
     obtain ⟨n, ⟨e'⟩⟩ := exists_nonempty_iso_tensorPow Y
-    exact (map_surjective_iff_of_iso e e').2 (map_surjective_tensorPow m n)
+    exact ((toTLDiagCat.map_bijective_iff_of_iso e e').1
+      ⟨toTLDiagCat.map_injective, map_surjective_tensorPow m n⟩).2
 
 /-- **The presentation of the Temperley–Lieb diagram category**: the comparison functor from the
 monoidal category presented by a self-dual object with central closed circle is an equivalence. -/
@@ -531,7 +506,7 @@ noncomputable def liftObjIso : (lift V hc).obj (of 1) ≅ V :=
 /-- The functor `lift V hc` sends the self-duality of a single boundary point, by the cup and the
 cap, to the self-duality of `V`. -/
 theorem lift_sendsSelfDuality : SendsSelfDuality (lift V hc) V (liftObjIso V hc) :=
-  (equivTLDiagCat_functor_sendsSelfDuality.inverse equivTLDiagCat).comp
+  equivTLDiagCat_functor_sendsSelfDuality.inverse.comp
     (CircleCentralSelfDualityCat.lift_sendsSelfDuality V hc)
 
 /-- **Uniqueness of the interpretation**: a strong monoidal functor out of `TLDiagCat` sending the
@@ -543,7 +518,7 @@ theorem lift_unique (G : TLDiagCat ⥤ C) [G.Monoidal] (e : G.obj (of 1) ≅ V)
       i.hom.app (of 1) = e.hom ≫ (liftObjIso V hc).inv := by
   obtain ⟨i, hi, hi'⟩ := CircleCentralSelfDualityCat.lift_unique V hc
     (equivTLDiagCat.functor ⋙ G) _ (equivTLDiagCat_functor_sendsSelfDuality.comp he)
-  refine ⟨i.isoInverseComp, NatTrans.IsMonoidal.isoInverseComp equivTLDiagCat i, ?_⟩
+  refine ⟨i.isoInverseComp, NatTrans.IsMonoidal.isMonoidal_isoInverseComp_hom i, ?_⟩
   have hn := i.hom.naturality (equivTLDiagCat.unitIso.hom.app generator)
   have hu := equivTLDiagCat.counitInv_app_functor generator
   have h : i.isoInverseComp.hom.app (equivTLDiagCat.functor.obj generator) =

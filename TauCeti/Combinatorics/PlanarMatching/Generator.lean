@@ -20,7 +20,11 @@ For `n` boundary points and `i < n - 1`, the diagram `TauCeti.TLDiagCat.e n i : 
 the bottom points `i` and `i + 1` by a cap, joins the top points `i` and `i + 1` by a cup, and
 runs every other point straight up. It is the generator `e₁ = cap ≫ cup` on two strands with `i`
 straight strands on its left and `n - 2 - i` on its right (`TauCeti.TLDiagCat.diagram_e`), and it
-has no closed circle (`TauCeti.TLDiagCat.circles_e`). Indexing by `Fin (n - 1)` is the
+has no closed circle (`TauCeti.TLDiagCat.circles_e`). The first and last generators are
+`cap ≫ cup` next to the remaining strands (`TauCeti.TLDiagCat.e_zero`,
+`TauCeti.TLDiagCat.e_last`), and adding a strand on either side of a generator gives a generator
+(`TauCeti.TLDiagCat.cast_id_tensor_diagram_e`, `TauCeti.TLDiagCat.diagram_e_tensor_id`).
+Indexing by `Fin (n - 1)` is the
 indexing of the generators of the presented Temperley–Lieb algebra `TauCeti.TemperleyLieb R δ n`,
 which on `n + 1` points is `Fin n`.
 
@@ -129,6 +133,23 @@ theorem diagram_e_tensor_id (n : ℕ) (i : Fin (n - 1)) :
   -- The remaining casts and identity diagrams differ only in their strand counts.
   congr! 4 <;> omega
 
+/-- Adding a straight strand on the left shifts the generators by one place. -/
+theorem cast_id_tensor_diagram_e (n : ℕ) (i : Fin (n - 1)) :
+    TLDiagram.cast (Nat.add_comm 1 n) (Nat.add_comm 1 n)
+        ((TLDiagram.id 1).tensor (e n i).diagram) =
+      (e (n + 1) ⟨i + 1, by omega⟩).diagram := by
+  -- The numbers of straight strands agree, but not by definition.
+  have key (D : TLDiagram 2 2) {a j k k' : ℕ} (hj : j = 1 + a) (hk : k' = k) {N : ℕ}
+      (h₁ : 1 + (a + 2 + k) = N) (h₂ : j + 2 + k' = N) :
+      TLDiagram.cast h₁ h₁ ((TLDiagram.id 1).tensor (((TLDiagram.id a).tensor D).tensor
+        (TLDiagram.id k))) =
+        TLDiagram.cast h₂ h₂ (((TLDiagram.id j).tensor D).tensor (TLDiagram.id k')) := by
+    subst hj hk
+    simp only [← TLDiagram.id_tensor_id, TLDiagram.tensor_assoc, TLDiagram.tensor_cast,
+      TLDiagram.cast_tensor, TLDiagram.cast_cast]
+  simp only [diagram_e, TLDiagram.tensor_cast, TLDiagram.cast_cast]
+  exact key _ (Nat.add_comm i 1) (by dsimp only; omega) _ _
+
 /-- On two points the only generator is `cap ≫ cup`. -/
 theorem e_two (i : Fin (2 - 1)) : e 2 i = cap ≫ cup := by
   obtain rfl : i = 0 := Fin.ext (by omega)
@@ -148,6 +169,15 @@ theorem e_last {n : ℕ} : e (n + 2) (Fin.last n) = of n ◁ (cap ≫ cup) := by
   simp only [Fin.val_last]
   refine (key _ (by simp) _ _ _).trans ?_
   simp [TLDiagram.tensor_comp_tensor]
+
+/-- The first generator on `n + 2` points is the composite `cap ≫ cup` to the left of `n`
+straight strands. -/
+theorem e_zero {n : ℕ} :
+    e (n + 2) (0 : Fin (n + 1)) =
+      eqToHom (TLDiagCat.ext (Nat.add_comm n 2)) ≫ (cap ≫ cup) ▷ of n ≫
+        eqToHom (TLDiagCat.ext (Nat.add_comm 2 n)) := by
+  ext1
+  simp [e_eq_pad, diagram_pad, TLDiagram.tensor_comp_tensor]
 
 /-- The generators have no closed circles. -/
 @[simp]
