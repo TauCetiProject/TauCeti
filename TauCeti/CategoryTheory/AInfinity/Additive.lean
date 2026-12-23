@@ -160,8 +160,7 @@ private theorem extract_embed (X Y : AdditiveEnlargement.{u, w, z} R C) (i j : C
             simp only [extract, LinearMap.comp_apply, TensorProduct.map_tmul,
               homProjection_homInclusion, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul,
               projection_inclusion]
-            -- The summand map has source and target expressed via the slot abbreviation.
-            erw [restrict_extend (U, k) (W, l) f]
+            exact congrArg (fun g ↦ g ⊗ₜ[R] a) (restrict_extend (U, k) (W, l) f)
           · simp only [extract, LinearMap.comp_apply, TensorProduct.map_tmul,
               homProjection_homInclusion_of_ne e, TensorProduct.zero_tmul, map_zero,
               projection_inclusion_of_ne _ _ e]
@@ -226,8 +225,8 @@ private theorem ambient_m_inclusion {n : ℕ} (X Y : Fin n → AdditiveEnlargeme
       (inclusion _ _ (s k) (t k) (f k ⊗ₜ[R] a k)))) =
       A.m n (fun k ↦ homInclusion _ _ (a k)) ⊗ₜ[R]
         (List.ofFn fun k ↦ extend (X k, s k) (Y k, t k) (f k)).prod := by
-  -- Unfold the slot modules when matching the component maps under the binder.
-  erw [funext fun k ↦ embed_inclusion (X k) (Y k) (s k) (t k) (f k) (a k)]
+  refine (congrArg ((ambientAlgebra A).m n)
+    (funext fun k ↦ embed_inclusion (X k) (Y k) (s k) (t k) (f k) (a k))).trans ?_
   exact A.toAInfinityAlgebra.tensorDGAlgebra_trivial_m_apply
     (fun k ↦ homInclusion _ _ (a k)) (fun k ↦ extend (X k, s k) (Y k, t k) (f k))
 
@@ -270,8 +269,7 @@ private theorem prod_extend {n : ℕ} (s t : Fin (n + 1) → Slot.{u, w, z} R C)
     obtain ⟨g, hg⟩ := ih (fun i ↦ s i.succ) (fun i ↦ t i.succ) (fun i ↦ f i.succ)
     refine ⟨f 0 ∘ₗ pr (s 0) ∘ₗ inj (t (Fin.succ 0)) ∘ₗ g, ?_⟩
     rw [List.ofFn_succ, List.prod_cons, hg, extend_mul_extend]
-    -- The successor of the last tail index is the last index of the whole string.
-    rfl
+    simp only [Fin.succ_last]
 
 private theorem prod_extend_zero {n : ℕ} (s t : Fin n → Slot.{u, w, z} R C)
     (f : ∀ i, space (s i) →ₗ[R] space (t i))
@@ -313,10 +311,8 @@ private theorem ambient_path {n : ℕ} (X : Fin (n + 2) → AdditiveEnlargement.
       (p := (X 0, i (Fin.last n))) (q := (X (Fin.last (n + 1)), j 0)) (by simp) (by simp)
     refine ⟨inclusion _ _ (i (Fin.last n)) (j 0) (g ⊗ₜ[R] b), ?_⟩
     rw [LinearMap.comp_apply]
-    -- The endpoints of the reversed path reduce to the first and last slots.
-    erw [embed_inclusion, hg, ← hb]
-    -- Both sides now differ only by the coercion from a slot to its module.
-    rfl
+    exact (embed_inclusion _ _ _ _ g b).trans
+      (congrArg₂ (TensorProduct.tmul R) hb hg.symm)
   · obtain ⟨k, hk⟩ := not_forall.mp h
     rw [(A.isPathCompatible_m _).eq_zero_of_ne i j a k.castSucc k.succ rfl hk,
       TensorProduct.zero_tmul]
@@ -367,20 +363,22 @@ omit [GradedLinearQuiver R C]
 private theorem prod_extend_compose {n : ℕ} (X : Fin (n + 2) → Slot.{u, w, z} R C)
     (f : ∀ i : Fin (n + 1), space (X i.succ) →ₗ[R] space (X i.castSucc)) :
     (List.ofFn fun i ↦ extend (X i.succ) (X i.castSucc) (f i)).prod =
-      extend (X (Fin.last (n + 1))) (X 0) (LinearMap.composeFin (fun k ↦ ↥(space (X k))) f) := by
+      extend (X (Fin.last (n + 1))) (X 0)
+        (composeFinLinearMap (fun k ↦ ↥(space (X k))) f) := by
   induction n with
   | zero =>
     rw [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
-    rw [LinearMap.composeFin_succ, LinearMap.composeFin_zero, LinearMap.comp_id]
+    rw [composeFinLinearMap_succ, composeFinLinearMap_zero, LinearMap.comp_id]
     -- The sole map has source slot X (Fin.last 1) and target X 0 by reduction of
     -- succ and castSucc on Fin 1, with space coerced to its underlying module.
     rfl
   | succ n ih =>
     rw [List.ofFn_succ, List.prod_cons]
-    -- Identify the successor-indexed tail with the shifted family of slots.
-    erw [ih (fun i ↦ X i.succ) (fun i ↦ f i.succ)]
-    rw [extend_mul_extend_same, LinearMap.composeFin_succ (n := n + 1)]
-    -- The tail ends at the same slot as the original string.
+    refine (congrArg (fun g ↦ extend _ _ (f 0) * g)
+      (ih (fun i ↦ X i.succ) (fun i ↦ f i.succ))).trans ?_
+    rw [extend_mul_extend_same, composeFinLinearMap_succ (n := n + 1)]
+    simp only [Fin.succ_last, Fin.castSucc_zero, Nat.succ_eq_add_one]
+    -- The shifted family and its module instances now agree by beta reduction.
     rfl
 
 end
@@ -396,7 +394,7 @@ theorem m_inclusion {n : ℕ} (X : Fin (n + 2) → AdditiveEnlargement.{u, w, z}
       (inclusion _ _ _ _ (f k ⊗ₜ[R] a k))) =
     homInclusion (X (Fin.last (n + 1))) (X 0)
       (inclusion _ _ (i (Fin.last (n + 1))) (i 0)
-        (LinearMap.composeFin (fun k ↦ ↥((X k).obj (i k))) f ⊗ₜ[R]
+        (composeFinLinearMap (fun k ↦ ↥((X k).obj (i k))) f ⊗ₜ[R]
           homProjection (i (Fin.last (n + 1))) (i 0)
             (A.m (n + 1) fun k ↦ homInclusion _ _ (a k)))) := by
   apply embed_injective

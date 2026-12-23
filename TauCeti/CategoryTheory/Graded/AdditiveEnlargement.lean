@@ -12,8 +12,13 @@ public import TauCeti.Algebra.Module.GradedModule.Trivial
 /-!
 # Additive enlargement of a graded linear quiver
 
-Adjoin formal sums with multiplicity modules. Morphisms have finite support in pairs of
-objects and the grading comes from the original morphisms.
+Following Koenig–Külshammer–Ovsienko, §5.1, take arbitrary families of multiplicity modules
+as objects. The morphism module is `⨁ (i,j), Hom(X i, Y j) ⊗ A(i,j)`. The multiplicity maps
+have degree zero, so the grading comes from the original morphisms. Only finitely many
+components of each morphism are nonzero.
+
+This graded linear quiver underlies `TauCeti.AInfinityCategory.additiveEnlargement`,
+the additive step in constructing one-sided twisted objects.
 -/
 
 public section
@@ -93,8 +98,7 @@ theorem projection_inclusion_of_ne {i j k l : C} (h : (i, j) ≠ (k, l))
     (b : Component X Y (i, j)) : projection X Y k l (inclusion X Y i j b) = 0 := by
   classical
   rw [inclusion_eq_lof, projection]
-  -- Match the bundled hom module with its underlying direct sum.
-  erw [DirectSum.component.of, dite_eq_right h]
+  exact (DirectSum.component.of R (k, l) (i, j) b).trans (dite_eq_right h)
 
 /-- Component inclusions are injective. -/
 theorem inclusion_injective (i j : C) : Function.Injective (inclusion X Y i j) :=

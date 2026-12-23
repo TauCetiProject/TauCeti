@@ -15,30 +15,31 @@ The maps run from higher indices to lower indices, so the first map in the list 
 
 public section
 
-namespace LinearMap
+namespace TauCeti
 
 variable {R : Type*} [Semiring R]
 
 /-- Compose a finite string of linear maps, with the last input acting first. -/
-def composeFin : {n : ℕ} → (X : Fin (n + 1) → Type*) →
+def composeFinLinearMap : {n : ℕ} → (X : Fin (n + 1) → Type*) →
     [∀ i, AddCommMonoid (X i)] → [∀ i, Module R (X i)] →
     (∀ i : Fin n, X i.succ →ₗ[R] X i.castSucc) → (X (Fin.last n) →ₗ[R] X 0)
   | 0, _, _, _, _ => LinearMap.id
   | n + 1, X, _, _, f =>
-    (f 0).comp (composeFin (n := n) (fun i ↦ X i.succ) (fun i ↦ f i.succ))
+    (f 0).comp (composeFinLinearMap (n := n) (fun i ↦ X i.succ) (fun i ↦ f i.succ))
 
 /-- The empty composite is the identity. -/
 @[simp]
-theorem composeFin_zero (X : Fin 1 → Type*)
+theorem composeFinLinearMap_zero (X : Fin 1 → Type*)
     [∀ i, AddCommMonoid (X i)] [∀ i, Module R (X i)]
     (f : ∀ i : Fin 0, X i.succ →ₗ[R] X i.castSucc) :
-    composeFin X f = LinearMap.id := (rfl)
+    composeFinLinearMap X f = LinearMap.id := (rfl)
 
 /-- Peel off the leftmost factor of a nonempty composite. -/
-theorem composeFin_succ {n : ℕ} (X : Fin (n + 2) → Type*)
+theorem composeFinLinearMap_succ {n : ℕ} (X : Fin (n + 2) → Type*)
     [∀ i, AddCommMonoid (X i)] [∀ i, Module R (X i)]
     (f : ∀ i : Fin (n + 1), X i.succ →ₗ[R] X i.castSucc) :
-    composeFin X f = (f 0).comp (composeFin (n := n) (fun i ↦ X i.succ) (fun i ↦ f i.succ)) :=
+    composeFinLinearMap X f =
+      (f 0).comp (composeFinLinearMap (n := n) (fun i ↦ X i.succ) (fun i ↦ f i.succ)) :=
   (rfl)
 
-end LinearMap
+end TauCeti

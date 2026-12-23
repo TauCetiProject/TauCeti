@@ -738,6 +738,35 @@ theorem tensorDGAlgebra_m_apply (hB : IsDGAlgebra ℬ dB) {n : ℕ} (hn : n ≠ 
 
 end TensorDGAlgebra
 
+private theorem singletonTuple {V : Type*} (f : Fin 1 → V) : ![f 0] = f :=
+  funext (Fin.forall_fin_one.mpr rfl)
+
+private theorem extendFin_apply {V : Type*} [Zero V] {n : ℕ} (f : Fin n → V) (i : Fin n) :
+    Function.extend Fin.val f 0 i.val = f i :=
+  Fin.val_injective.extend_apply f 0 i
+
+private theorem tensorDGAlgebra_trivial_m_of_mem (𝒜 : AInfinityAlgebra R A) {n : ℕ}
+    (x : Fin n → A) (b : Fin n → B) (p : Fin n → ℤ)
+    (hp : ∀ i, x i ∈ 𝒜.grading.piece (p i)) :
+    (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ x i ⊗ₜ[R] b i) =
+      𝒜.m n x ⊗ₜ[R] (List.ofFn b).prod := by
+  by_cases hn : n = 1
+  · subst n
+    rw [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
+    have h := 𝒜.tensorDGAlgebra_m_one_apply
+      (isDGAlgebra_zero (trivialGrading R B)) (hp 0) (b 0)
+    rw [singletonTuple (fun i ↦ x i ⊗ₜ[R] b i), singletonTuple x] at h
+    simpa only [LinearMap.zero_apply, TensorProduct.tmul_zero, smul_zero, add_zero] using h
+  -- The general formula takes sequences on ℕ but only reads their first n values.
+  have h := 𝒜.tensorDGAlgebra_m_apply (isDGAlgebra_zero (trivialGrading R B)) hn
+    (Function.extend Fin.val x 0) (Function.extend Fin.val b 0)
+    (Function.extend Fin.val p 0) (fun _ ↦ 0)
+    (fun i hi ↦ by rw [extendFin_apply x ⟨i, hi⟩, extendFin_apply p ⟨i, hi⟩]; exact hp _) (by simp)
+  have hs : AInfinity.shuffleExp n (Function.extend Fin.val p 0) (fun _ ↦ 0) = 0 := by
+    simp [AInfinity.shuffleExp_def]
+  rw [hs] at h
+  simpa only [extendFin_apply, negOnePowCast_zero, one_smul] using h
+
 /-- Tensoring with an ordinary algebra in degree zero acts on pure tensors by multiplying
 the second factors in input order. No homogeneity assumption on the first factors is needed. -/
 theorem tensorDGAlgebra_trivial_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} (a : Fin n → A)
@@ -754,21 +783,7 @@ theorem tensorDGAlgebra_trivial_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} 
   simp only [t, MultilinearMap.compLinearMap_apply, LinearMap.compMultilinearMap_apply,
     LinearMap.flip_apply, TensorProduct.mk_apply]
   choose p hp using hx
-  by_cases hn : n = 1
-  · subst n
-    simpa [List.ofFn_succ, Matrix.vec_single_eq_const,
-      show (fun _ : Fin 1 ↦ x 0) = x from funext fun i ↦ congrArg x (Subsingleton.elim 0 i),
-      show (fun _ : Fin 1 ↦ x 0 ⊗ₜ[R] b 0) = (fun i ↦ x i ⊗ₜ[R] b i) from
-        funext fun i ↦ by rw [Subsingleton.elim i 0]] using
-      𝒜.tensorDGAlgebra_m_one_apply
-        (isDGAlgebra_zero (trivialGrading R B)) (hp 0) (b 0)
-  have h := 𝒜.tensorDGAlgebra_m_apply
-    (isDGAlgebra_zero (trivialGrading R B)) hn
-    (fun i ↦ if hi : i < n then x ⟨i, hi⟩ else 0)
-    (fun i ↦ if hi : i < n then b ⟨i, hi⟩ else 0)
-    (fun i ↦ if hi : i < n then p ⟨i, hi⟩ else 0) (fun _ ↦ 0)
-    (fun i hi ↦ by simpa [hi] using hp ⟨i, hi⟩) (by simp)
-  simpa [AInfinity.shuffleExp_def] using h
+  exact 𝒜.tensorDGAlgebra_trivial_m_of_mem x b p hp
 
 end AInfinityAlgebra
 
