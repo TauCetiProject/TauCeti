@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Instances.Nat
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -40,6 +42,10 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 (`IsCadlag.forall_lt_and_leftLim_lt_iff_exists_le`), yielding the conditionally complete supremum
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
+
+On a linear order which may have gaps, a càdlàg path has a limit along the times strictly before any
+`s` (`IsCadlag.exists_tendsto_atTop_Iio`). It is the value at the predecessor of `s` if there is
+one, and the left limit otherwise (`IsCadlag.tendsto_atTop_Iio_leftLim`).
 -/
 
 public section
@@ -136,6 +142,25 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] {f : X → Y} (hf : IsCadlag f)
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
+
+/-- At a time `s` without predecessor, for instance at any time of a densely ordered time set, the
+limit of a càdlàg path along the times strictly before `s` is its limit from the left. -/
+theorem tendsto_atTop_Iio_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (s : X)
+    (hs : Order.IsSuccPrelimit s := by exact .of_dense _) :
+    Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (f.leftLim s)) :=
+  (hf.tendsto_nhdsLT_leftLim s).comp (map_coe_Iio_atTop s hs).le
+
+/-- A càdlàg path has a limit along the times strictly before `s`: its limit from the left, or its
+value at the predecessor of `s` if there is one. -/
+theorem exists_tendsto_atTop_Iio {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) (s : X) :
+    ∃ x, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 x) := by
+  by_cases hs : Order.IsSuccPrelimit s
+  · exact ⟨_, hf.tendsto_atTop_Iio_leftLim s hs⟩
+  · obtain ⟨p, hp⟩ := not_forall_not.1 hs
+    exact ⟨f p, tendsto_atTop_of_eventually_const (i₀ := ⟨p, hp.lt⟩) fun v hv ↦
+      congrArg f (le_antisymm (hp.le_of_lt v.property) hv)⟩
 
 /-- Precomposing a càdlàg function with a continuous monotone map gives a càdlàg function. -/
 theorem comp_monotone {α β Y : Type*} [LinearOrder α] [TopologicalSpace α] [ClosedIicTopology α]

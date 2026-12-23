@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import TauCeti.Topology.Order.Cadlag.Jumps
 import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.Order.GridCell
 
 /-!
 # Sums over the cells of finer and finer grids
@@ -46,14 +47,12 @@ term of Itô's formula.
 * `TauCeti.tendsto_sum_range_of_forall_exists_finset`: a sum over the cells of finer and finer grids
   converges to a series, if the terms at the cells containing a given time converge and the terms at
   the cells away from a finite set are negligible compared with a bounded sum.
+* `IsRightContinuous.tendsto_prodMk_of_mem_Ioc`: along finer and finer grids, the values of a
+  right-continuous path at the endpoints of the cell containing `s` converge to `(f(s-), f s)`.
 * `IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le`: if the sums of squared increments
   along the grids stay bounded, then the squares of the jumps are summable.
-* `TauCeti.summable_norm_of_forall_norm_le_mul_sq`: a remainder `r (x, y) = o(‖y - x‖ ^ 2)` is
-  absolutely summable along a family of pairs in a compact set with square-summable differences.
-* `IsCadlag.exists_finset_forall_dist_lt`: a càdlàg path varies by less than `ε` between any two
-  times before a horizon that are not separated by a point of a suitable finite set.
-* `IsCadlag.summable_norm_of_forall_norm_le_mul_sq`: a second-order remainder is absolutely summable
-  over the jumps of a càdlàg path, if the squares of the jumps are summable.
+* `IsCadlag.summable_norm_of_forall_norm_le_mul_sq`: a function `r (x, y) = O(‖y - x‖ ^ 2)` is
+  absolutely summable over the jumps of a càdlàg path, if the squares of the jumps are summable.
 * `IsCadlag.tendsto_sum_range_of_forall_norm_le_mul_sq`: convergence of the sums of a second-order
   remainder along the grids to its sum over the jumps.
 
@@ -90,46 +89,10 @@ private theorem exists_forall_mem_Ioc (hua : ∀ k, u k 0 = a) (hut : ∀ k, u k
   choose J hJN hJ using hex
   exact ⟨J, hJN, hJ⟩
 
-/-- If the grids become fine, the left endpoint of the cell containing a time `s` converges to `s`
-from strictly below. -/
-private theorem tendsto_atTop_Iio_of_mem_Ioc
-    (hu : ∀ k, MonotoneOn (u k) (Iic (N k)))
-    (hmesh : ∀ b c, a ≤ b → b < c → c ≤ t → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c)
-    {s : X} (hs : s ∈ Ioc a t) {j : κ → ℕ} (hjN : ∀ k, j k < N k)
-    (hj : ∀ k, s ∈ Ioc (u k (j k)) (u k (j k + 1))) :
-    Tendsto (fun k ↦ (⟨u k (j k), (hj k).1⟩ : Iio s)) l atTop := by
-  refine tendsto_atTop.2 fun b ↦ ?_
-  filter_upwards [hmesh (max a b) s (le_max_left _ _) (max_lt hs.1 b.property) hs.2]
-    with k ⟨i, hi, hbi, his⟩
-  have hij : i ≤ j k := by
-    by_contra! h
-    exact ((hj k).2.trans (hu k (hjN k) hi h)).not_gt his
-  exact Subtype.coe_le_coe.1 ((le_max_right a _).trans (hbi.trans (hu k hi (hjN k).le hij)))
-
-/-- If the grids become fine, the right endpoint of the cell containing a time `s` converges to `s`
-from the right. -/
-private theorem tendsto_nhdsGE_of_mem_Ioc [TopologicalSpace X] [OrderTopology X]
-    (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (hut : ∀ k, u k (N k) = t)
-    (hmesh : ∀ b c, a ≤ b → b < c → c ≤ t → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c)
-    {s : X} (hs : s ∈ Ioc a t) {j : κ → ℕ} (hjN : ∀ k, j k < N k)
-    (hj : ∀ k, s ∈ Ioc (u k (j k)) (u k (j k + 1))) :
-    Tendsto (fun k ↦ u k (j k + 1)) l (𝓝[≥] s) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨tendsto_order.2 ⟨fun b hb ↦ .of_forall fun k ↦
-    hb.trans_le (hj k).2, fun c hc ↦ ?_⟩, .of_forall fun k ↦ (hj k).2⟩
-  have hle k : u k (j k + 1) ≤ t := hut k ▸ hu k (hjN k) self_mem_Iic (hjN k)
-  rcases hs.2.eq_or_lt with rfl | hst
-  · exact .of_forall fun k ↦ (hle k).trans_lt hc
-  filter_upwards [hmesh s (min c t) hs.1.le (lt_min hc hst) (min_le_right _ _)]
-    with k ⟨i, hi, hsi, hic⟩
-  have hij : j k < i := by
-    by_contra! h
-    exact ((hu k hi (hjN k).le h).trans_lt (hj k).1).not_ge hsi
-  exact (hu k (hjN k) hi hij).trans_lt (hic.trans_le (min_le_left _ _))
-
 /-- If the grids become fine, the values of a right-continuous path `f` at the endpoints of the cell
 containing a time `s` converge to the left value `x` of `f` at `s` and to `f s`. -/
-private theorem tendsto_prodMk_of_mem_Ioc [TopologicalSpace X] [OrderTopology X] {E : Type*}
-    [TopologicalSpace E] {f : X → E} (hf : IsRightContinuous f)
+theorem _root_.IsRightContinuous.tendsto_prodMk_of_mem_Ioc [TopologicalSpace X] [OrderTopology X]
+    {E : Type*} [TopologicalSpace E] {f : X → E} (hf : IsRightContinuous f)
     (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (hut : ∀ k, u k (N k) = t)
     (hmesh : ∀ b c, a ≤ b → b < c → c ≤ t → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c)
     {s : X} (hs : s ∈ Ioc a t) {x : E} (hx : Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 x))
@@ -138,46 +101,6 @@ private theorem tendsto_prodMk_of_mem_Ioc [TopologicalSpace X] [OrderTopology X]
   (hx.comp (tendsto_atTop_Iio_of_mem_Ioc hu hmesh hs hjN hj)).prodMk_nhds
     ((continuousWithinAt_Ioi_iff_Ici.1 (hf s)).tendsto.comp
       (tendsto_nhdsGE_of_mem_Ioc hu hut hmesh hs hjN hj))
-
-/-- If the grids become fine, finitely many distinct times eventually lie in distinct cells. -/
-private theorem eventually_injOn_of_mem_Ioc
-    (hu : ∀ k, MonotoneOn (u k) (Iic (N k)))
-    (hmesh : ∀ b c, a ≤ b → b < c → c ≤ t → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c)
-    {J : Ioc a t → κ → ℕ} (hJN : ∀ s k, J s k < N k)
-    (hJ : ∀ s k, (s : X) ∈ Ioc (u k (J s k)) (u k (J s k + 1))) (S : Finset (Ioc a t)) :
-    ∀ᶠ k in l, InjOn (J · k) S := by
-  have hlt (s s' : Ioc a t) (hss' : s < s') : ∀ᶠ k in l, J s k < J s' k := by
-    filter_upwards [hmesh s s' s.property.1.le hss' s'.property.2] with k ⟨i, hi, hsi, his'⟩
-    have h₁ : J s k < i := by
-      by_contra! h
-      exact ((hu k hi (hJN s k).le h).trans_lt (hJ s k).1).not_ge hsi
-    have h₂ : i ≤ J s' k := by
-      by_contra! h
-      exact ((hJ s' k).2.trans (hu k (hJN s' k) hi h)).not_gt his'
-    exact h₁.trans_le h₂
-  have hne : ∀ᶠ k in l, ∀ s ∈ S, ∀ s' ∈ S, s < s' → J s k < J s' k :=
-    (Finset.eventually_all S).2 fun s _ ↦ (Finset.eventually_all S).2 fun s' _ ↦
-      eventually_imp_distrib_left.2 (hlt s s')
-  filter_upwards [hne] with k hk s hs s' hs' h
-  rcases lt_trichotomy s s' with hss' | hss' | hss'
-  · exact absurd h (hk s hs s' hs' hss').ne
-  · exact hss'
-  · exact absurd h (hk s' hs' s hs hss').ne'
-
-/-- Let the grids become fine, and let `φ k i` be terms indexed by their cells such that the term at
-the cell containing `s` converges to `ψ s`, for every `s`. Then for every finite set `S` of times,
-the sum of the terms over the cells that meet `S` converges to `∑ s ∈ S, ψ s`. -/
-private theorem tendsto_sum_image_of_mem_Ioc {G : Type*} [AddCommMonoid G] [TopologicalSpace G]
-    [ContinuousAdd G] (hu : ∀ k, MonotoneOn (u k) (Iic (N k)))
-    (hmesh : ∀ b c, a ≤ b → b < c → c ≤ t → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c)
-    {J : Ioc a t → κ → ℕ} (hJN : ∀ s k, J s k < N k)
-    (hJ : ∀ s k, (s : X) ∈ Ioc (u k (J s k)) (u k (J s k + 1)))
-    {φ : κ → ℕ → G} {ψ : Ioc a t → G} (hφ : ∀ s, Tendsto (fun k ↦ φ k (J s k)) l (𝓝 (ψ s)))
-    (S : Finset (Ioc a t)) :
-    Tendsto (fun k ↦ ∑ i ∈ S.image (J · k), φ k i) l (𝓝 (∑ s ∈ S, ψ s)) := by
-  refine (tendsto_finsetSum S fun s _ ↦ hφ s).congr' ?_
-  filter_upwards [eventually_injOn_of_mem_Ioc hu hmesh hJN hJ S] with k hk
-  exact (Finset.sum_image hk).symm
 
 /-- **Sums over the cells of finer and finer grids.** Let `u k 0 ≤ ⋯ ≤ u k (N k)` be grids from `a`
 to `t` which become fine along `l`, and let `φ k i` be a term attached to the cell
@@ -258,85 +181,28 @@ theorem _root_.IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le [Topo
   have hcont : Continuous fun p : E × E ↦ ‖p.2 - p.1‖ ^ 2 := by fun_prop
   refine le_of_tendsto (tendsto_sum_image_of_mem_Ioc hu hmesh hJN hJ
     (φ := fun k i ↦ ‖f (u k (i + 1)) - f (u k i)‖ ^ 2) (fun s ↦ (hcont.tendsto _).comp
-      (tendsto_prodMk_of_mem_Ioc hf hu hut hmesh s.property (hg s s.property) (hJN s) (hJ s))) S) ?_
+      (hf.tendsto_prodMk_of_mem_Ioc hu hut hmesh s.property (hg s s.property) (hJN s) (hJ s))) S) ?_
   filter_upwards [hC] with k hk
   refine (Finset.sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ ↦ by positivity).trans hk
   exact Finset.image_subset_iff.2 fun s _ ↦ Finset.mem_range.2 (hJN s k)
 
 end Grid
 
-/-- Let `r (x, y) = o(‖y - x‖ ^ 2)` uniformly on a compact set `K`. Then `r` is absolutely summable
-along every family of pairs of points of `K` whose differences are square-summable. -/
-theorem summable_norm_of_forall_norm_le_mul_sq {ι E G : Type*} [SeminormedAddCommGroup E]
-    [SeminormedAddCommGroup G] {r : E × E → G} {K : Set E}
-    (hr : ∀ ε > 0, ∃ δ > 0, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ → ‖r (x, y)‖ ≤ ε * ‖y - x‖ ^ 2)
-    {x y : ι → E} (hx : ∀ i, x i ∈ K) (hy : ∀ i, y i ∈ K)
-    (hxy : Summable fun i ↦ ‖y i - x i‖ ^ 2) :
-    Summable fun i ↦ ‖r (x i, y i)‖ := by
-  obtain ⟨δ, hδ, h⟩ := hr 1 one_pos
-  refine .of_norm_bounded_eventually hxy ?_
-  filter_upwards [hxy.tendsto_cofinite_zero.eventually_lt_const (sq_pos_of_pos hδ)] with i hi
-  simpa using h _ (hx i) _ (hy i) (lt_of_pow_lt_pow_left₀ 2 hδ.le hi)
-
 end TauCeti
 
 namespace IsCadlag
 
-section LeftValue
-
-variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X] [TopologicalSpace E]
-  {f : X → E}
-
-/-- At a time `s` without predecessor, for instance at any time of a densely ordered time set, the
-limit of a càdlàg path along the times strictly before `s` is its limit from the left. -/
-theorem tendsto_atTop_Iio_leftLim (hf : IsCadlag f) (s : X)
-    (hs : Order.IsSuccPrelimit s := by exact .of_dense _) :
-    Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (f.leftLim s)) :=
-  (hf.tendsto_nhdsLT_leftLim s).comp (map_coe_Iio_atTop s hs).le
-
-/-- A càdlàg path has a limit along the times strictly before `s`: its limit from the left, or its
-value at the predecessor of `s` if there is one. -/
-theorem exists_tendsto_atTop_Iio (hf : IsCadlag f) (s : X) :
-    ∃ x, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 x) := by
-  by_cases hs : Order.IsSuccPrelimit s
-  · exact ⟨_, hf.tendsto_atTop_Iio_leftLim s hs⟩
-  · obtain ⟨p, hp⟩ := not_forall_not.1 hs
-    let _ : OrderTop (Iio s) := { top := ⟨p, hp.lt⟩, le_top := fun v ↦ hp.le_of_lt v.property }
-    exact ⟨f p, tendsto_atTop_of_eventually_const (i₀ := ⊤) fun v hv ↦ by rw [top_le_iff.1 hv]; rfl⟩
-
-end LeftValue
-
 variable {X E κ : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
-  [OrderTopology X]
-
-/-- For `ε > 0` and every horizon `T`, there is a finite set `P` of times such that a càdlàg path
-varies by less than `ε` between any two times `x ≤ y ≤ T` with no point of `P` in `(x, y]`. -/
-theorem exists_finset_forall_dist_lt [PseudoMetricSpace E] {f : X → E} (hf : IsCadlag f) {ε : ℝ}
-    (hε : 0 < ε) (T : X) :
-    ∃ P : Finset X, ∀ x y, x ≤ y → y ≤ T → (∀ p ∈ P, p ∉ Ioc x y) → dist (f x) (f y) < ε := by
-  classical
-  obtain ⟨v, p, hp0, hpT, -, hp⟩ := hf.exists_partition_dist_lt hε T
-  refine ⟨Finset.univ.image p, fun x y hxy hyT hP ↦ ?_⟩
-  rcases hxy.eq_or_lt with rfl | hxy
-  · simpa using hε
-  -- The cell `[p i, p (i + 1))` containing `x` also contains `y`.
-  obtain ⟨i, hi⟩ := TauCeti.exists_Icc_subset_Icc_castSucc_succ (hp0 ▸ bot_le) hxy (hpT ▸ hyT)
-    fun i hi ↦ hP _ (Finset.mem_image_of_mem p (Finset.mem_univ i)) (Ioo_subset_Ioc_self hi)
-  have hxi := (hi (left_mem_Icc.2 hxy.le)).1
-  have hyi : y < p i.succ := (hi (right_mem_Icc.2 hxy.le)).2.lt_of_ne fun h ↦
-    hP _ (Finset.mem_image_of_mem p (Finset.mem_univ i.succ)) (h ▸ right_mem_Ioc.2 hxy)
-  exact hp i x ⟨hxi, hxy.trans hyi⟩ y ⟨hxi.trans hxy.le, hyi⟩
-
-variable [SeminormedAddCommGroup E] {G : Type*} [SeminormedAddCommGroup G] {f g : X → E} {a t : X}
-  {r : E × E → G}
+  [OrderTopology X] [SeminormedAddCommGroup E] {G : Type*} [SeminormedAddCommGroup G]
+  {f g : X → E} {a t : X} {r : E × E → G}
 
 /-- **Absolute summability of a second-order remainder over the jumps.** Let `f` be càdlàg with left
-values `g` and let `r (x, y) = o(‖y - x‖ ^ 2)` uniformly on compact sets. If the squares of the
-jumps of `f` on `(a, t]` are summable, then so is `‖r (g s, f s)‖`. -/
+values `g` and let `r (x, y) = O(‖y - x‖ ^ 2)` as `‖y - x‖ → 0`, uniformly on compact sets. If the
+squares of the jumps of `f` on `(a, t]` are summable, then so is `‖r (g s, f s)‖`. -/
 theorem summable_norm_of_forall_norm_le_mul_sq (hf : IsCadlag f)
     (hg : ∀ s ∈ Ioc a t, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (g s)))
-    (hr : ∀ K, IsCompact K → ∀ ε > 0, ∃ δ > 0, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ →
-      ‖r (x, y)‖ ≤ ε * ‖y - x‖ ^ 2)
+    (hr : ∀ K, IsCompact K → ∃ δ > 0, ∃ c, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ →
+      ‖r (x, y)‖ ≤ c * ‖y - x‖ ^ 2)
     (hsq : Summable fun s : Ioc a t ↦ ‖f s - g s‖ ^ 2) :
     Summable fun s : Ioc a t ↦ ‖r (g s, f s)‖ := by
   refine TauCeti.summable_norm_of_forall_norm_le_mul_sq
@@ -367,9 +233,12 @@ theorem tendsto_sum_range_of_forall_norm_le_mul_sq [CompleteSpace G] (hf : IsCad
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
   have hsq := hf.isRightContinuous.summable_norm_sub_sq_of_eventually_sum_le hg hu hua hut hmesh hC
+  have hrO K (hK : IsCompact K) : ∃ δ > 0, ∃ c, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ →
+      ‖r (x, y)‖ ≤ c * ‖y - x‖ ^ 2 :=
+    (hr K hK 1 one_pos).imp fun _ h ↦ ⟨h.1, 1, h.2⟩
   refine TauCeti.tendsto_sum_range_of_forall_exists_finset hu hua hut hmesh
-    (hf.summable_norm_of_forall_norm_le_mul_sq hg hr hsq).of_norm
-    (fun s j hjN hj ↦ (hrc.tendsto _).comp (TauCeti.tendsto_prodMk_of_mem_Ioc hf.isRightContinuous
+    (hf.summable_norm_of_forall_norm_le_mul_sq hg hrO hsq).of_norm
+    (fun s j hjN hj ↦ (hrc.tendsto _).comp (hf.isRightContinuous.tendsto_prodMk_of_mem_Ioc
       hu hut hmesh s.property (hg s s.property) hjN hj))
     (fun k i ↦ sq_nonneg ‖f (u k (i + 1)) - f (u k i)‖) hC fun ε hε ↦ ?_
   -- Away from the finite set of the partition lemma, the increments are smaller than the `δ` of
