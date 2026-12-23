@@ -95,7 +95,7 @@ lemma isLocallySurjective_isColimit_desc (hE : IsColimit E) (hc : IsColimit c) :
 
 end Comparison
 
-variable [HasSheafify J A] [J.WEqualsLocallyBijective A] [HasColimitsOfShape I A] {c : Cocone K}
+variable [HasWeakSheafify J A] [J.WEqualsLocallyBijective A] [HasColimitsOfShape I A] {c : Cocone K}
   [PreservesColimitsOfShape I (forget A)]
 
 /-- The sections over `W` of the colimit of the underlying presheaves are the colimit of the sets of
