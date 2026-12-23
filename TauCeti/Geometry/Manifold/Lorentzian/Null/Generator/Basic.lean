@@ -29,7 +29,8 @@ import TauCeti.Topology.VectorBundle.Smul
 Let `g` be a `C¹` nondegenerate metric of any signature with Levi-Civita connection `∇`, let
 `F : S → M` be a `C²` null hypersurface and let `L` be a `C¹` null normal of `F` on an open set
 `U` of `S`. The null normal is tangent to `F`, so there is a unique field `X` on `U` with
-`dF X = L`, and it is `C¹`. Then
+`dF X = L` (`IsNormalOn.exists_mfderiv_eq`), and it is `C¹`
+(`Manifold.IsImmersion.contMDiffOn_vectorField_of_mfderiv_eq`). Then
 
 `∇_L L = κ L`
 
@@ -53,8 +54,6 @@ restricted to interior points.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `IsNullHypersurface.contMDiffOn_of_mfderiv_eq`: the field `X` with `dF X = L` is `C¹`. It exists
-  by `IsNormalOn.exists_mfderiv_eq`.
 * `IsNormalOn.exists_continuousOn_alongMap_eq_smul`: `∇_L L = κ L`.
 * `IsNormalOn.isPregeodesicOn_comp`: null generators are pregeodesics.
 * `IsNormalOn.exists_isGeodesicOn_comp`: the null geodesic in the hypersurface through an interior
@@ -91,24 +90,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
-/-- The tangent field `X` with `dF X = L`, for a `C¹` field `L` along a `C²` null hypersurface `F`
-on an open set, is `C¹`. -/
-theorem IsNullHypersurface.contMDiffOn_of_mfderiv_eq [IsManifold J 2 S] {F : S → M}
-    {L : (y : S) → TangentSpace I (F y)} {U : Set S} {X : Π y : S, TangentSpace J y}
-    (hF : g.IsNullHypersurface J F)
-    (hU : IsOpen U) (hF2 : ContMDiffOn J I 2 F U)
-    (hL1 : ContMDiffOn J I.tangent 1
-      (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) U)
-    (hX : ∀ y ∈ U, mfderiv J I F y (X y) = L y) :
-    ContMDiffOn J J.tangent 1 (T% X) U := fun y hy ↦
-  have := hF.isImmersion.completeSpace y one_ne_zero
-  (((hF2.contMDiffAt (hU.mem_nhds hy)).vectorField_of_mfderiv (m := 1) (n := 2)
-    (by rw [one_add_one_eq_two])
-    (.of_injective_of_finiteDimensional (hF.isImmersion.mfderiv_injective one_ne_zero y))
-    ((hL1.contMDiffAt (hU.mem_nhds hy)).congr_of_eventuallyEq
-      (Filter.eventually_of_mem (hU.mem_nhds hy) fun z hz ↦
-        congrArg (TotalSpace.mk' E (F z)) (hX z hz)))) : _).contMDiffWithinAt
-
 namespace IsNormalOn
 
 variable {F : S → M} {L : (y : S) → TangentSpace I (F y)} {U : Set S}
@@ -126,7 +107,8 @@ theorem exists_continuousOn_alongMap_eq_smul [IsManifold J 2 S] (hL : g.IsNormal
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) U)
     (hX : ∀ y ∈ U, mfderiv J I F y (X y) = L y) :
     ∃ κ : S → ℝ, ContinuousOn κ U ∧ ∀ y ∈ U, cov.alongMap J F L y (X y) = κ y • L y := by
-  have hX1 := hF.contMDiffOn_of_mfderiv_eq hU hF2 hL1 hX
+  have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
+    one_add_one_eq_two.le hL1 hX
   have hinj (y : S) := hF.isImmersion.mfderiv_injective one_ne_zero y
   -- `∇_L L` is orthogonal to the tangent image, so it is a multiple of `L`.
   have hex (y : S) (hy : y ∈ U) : ∃ c : ℝ, c • L y = cov.alongMap J F L y (X y) := by
@@ -182,7 +164,8 @@ theorem isPregeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
   have : IsManifold J 1 S := .of_le (n := 2) one_le_two
   have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
   obtain ⟨κ, hκ, hacc⟩ := hL.exists_continuousOn_alongMap_eq_smul hF hcov hk hU hF2 hL1 hX
-  have hX1 := hF.contMDiffOn_of_mfderiv_eq hU hF2 hL1 hX
+  have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
+    one_add_one_eq_two.le hL1 hX
   exact isPregeodesicOn_comp_of_isMIntegralCurveOn hσ hs
     (fun t ht ↦ (hX1.contMDiffAt (hU.mem_nhds (hσU ht))).continuousAt)
     (fun t ht ↦ hL1.contMDiffAt (hU.mem_nhds (hσU ht))) (fun t ht ↦ hX _ (hσU ht))
@@ -208,7 +191,8 @@ theorem exists_isGeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
   have : IsManifold J 1 S := .of_le (n := 2) one_le_two
   have := hF.isImmersion.completeSpace y one_ne_zero
   obtain ⟨X, hX⟩ := hL.exists_mfderiv_eq hF
-  have hX1 := hF.contMDiffOn_of_mfderiv_eq hU hF2 hL1 hX
+  have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
+    one_add_one_eq_two.le hL1 hX
   -- An integral curve `σ` of `X` through `y`, on an interval mapped into `U`.
   obtain ⟨σ, hσ0, hσ⟩ :=
     exists_isMIntegralCurveAt_of_contMDiffAt 0 (hX1.contMDiffAt (hU.mem_nhds hy)) hyJ
@@ -231,7 +215,8 @@ theorem exists_isGeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
     have hφd := ((hφ.differentiableOn two_ne_zero).differentiableAt (hu.mem_nhds ht)).hasDerivAt
     have hFd := hF.isImmersion.contMDiff.mdifferentiable one_ne_zero (σ (φ t))
     rw [← curveVelocityWithin_of_mem_nhds (hu.mem_nhds ht), ← hX _ (hσU (hball ht)),
-      ← curveVelocityWithin_comp_of_isMIntegralCurveOn hσε hs.uniqueDiffOn (hball ht) hFd]
+      ← curveVelocityWithin_comp_of_isMIntegralCurveOn hσε
+        (hs.uniqueDiffOn _ (hball ht)) (hball ht) hFd]
     exact curveVelocityWithin_comp (γ := F ∘ σ) hφd.hasDerivWithinAt hball
       (hFd.comp_mdifferentiableWithinAt _ (hσε _ (hball ht)).mdifferentiableWithinAt)
       (hu.uniqueDiffOn t ht)

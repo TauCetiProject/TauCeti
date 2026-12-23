@@ -13,16 +13,17 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 /-!
 # The Levi-Civita connection of a constant metric on a normed space
 
-A nondegenerate metric on a finite-dimensional normed space whose value at every point is one
-bilinear form, of any signature, is flat: its Levi-Civita connection is the Fréchet derivative. This
-applies to the Minkowski metric. For the positive-definite standard metric the statement is
+A nondegenerate metric on a normed space whose value at every point is one bilinear form, of any
+signature, is flat: a torsion-free connection compatible with it is the Fréchet derivative. The
+space may be infinite dimensional and the metric weak. This applies to the Minkowski metric. For
+the positive-definite standard metric the statement is
 `TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space`.
 
 ## Main results
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `IsLeviCivitaConnection.eq_fderiv_of_forall_apply_eq`: the Levi-Civita connection of a
+* `IsMetricCompatible.eq_fderiv_of_forall_apply_eq`: a torsion-free connection compatible with a
   constant metric is the Fréchet derivative.
 
 ## References
@@ -38,14 +39,15 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := 𝓘(ℝ, F)) (M := F) k}
   {cov : CovariantDerivative 𝓘(ℝ, F) F (fun x : F ↦ TangentSpace 𝓘(ℝ, F) x)}
 
 /-- **Constant metrics are flat.** If the metric `g` on the normed space `F` has the value `B` at
-every point, then a Levi-Civita connection of `g` is the Fréchet derivative on vector fields
-differentiable at the point. -/
-theorem IsLeviCivitaConnection.eq_fderiv_of_forall_apply_eq (h : g.IsLeviCivitaConnection cov)
+every point, then a torsion-free connection compatible with `g` is the Fréchet derivative on vector
+fields differentiable at the point. -/
+theorem IsMetricCompatible.eq_fderiv_of_forall_apply_eq (h : g.IsMetricCompatible cov)
+    (ht : cov.IsTorsionFree)
     {B : F →L[ℝ] F →L[ℝ] ℝ} (hB : ∀ (y : F) (v w : TangentSpace 𝓘(ℝ, F) y), g y v w = B v w)
     {V : Π y : F, TangentSpace 𝓘(ℝ, F) y} {x : F} (hV : DifferentiableAt ℝ V x)
     (v : TangentSpace 𝓘(ℝ, F) x) :
@@ -86,7 +88,7 @@ theorem IsLeviCivitaConnection.eq_fderiv_of_forall_apply_eq (h : g.IsLeviCivitaC
   have h6 : g x (mlieBracket 𝓘(ℝ, F) V (C w) x) (C v x) = -B (d w) v :=
     (hB x _ _).trans ((congrArg (B · v) (mlieBracket_const_right_model_space (F := F) V w x)).trans
       (B.map_neg₂ (d w) v))
-  have hk := h.isMetricCompatible.two_apply_eq_koszul h.isTorsionFree (hC v) hV' (hC w)
+  have hk := h.two_apply_eq_koszul ht (hC v) hV' (hC w)
   rw [koszul_apply, h1, h2, h3, h4, h5, h6] at hk
   have hw : g x (cov V x v) w = B (d v) w := by linarith
   rw [ContinuousLinearMap.toBilinForm_apply, map_sub, sub_apply, hw]

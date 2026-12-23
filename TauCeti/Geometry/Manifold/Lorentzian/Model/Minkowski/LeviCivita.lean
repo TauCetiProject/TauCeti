@@ -50,9 +50,10 @@ theorem leviCivita_minkowskiMetric_eq_fderiv
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov)
     {V : Π p : ℝ × E, TangentSpace 𝓘(ℝ, ℝ × E) p} {p : ℝ × E} (hV : DifferentiableAt ℝ V p)
     (v : TangentSpace 𝓘(ℝ, ℝ × E) p) : cov V p v = fderiv ℝ V p v :=
-  hcov.eq_fderiv_of_forall_apply_eq (B := lorentzForm) (fun q v w ↦ by
-    rw [val_apply, minkowskiMetric_apply, ← toBilinForm_lorentzForm]
-    exact ContinuousLinearMap.toBilinForm_apply lorentzForm v w) hV v
+  hcov.isMetricCompatible.eq_fderiv_of_forall_apply_eq hcov.isTorsionFree (B := lorentzForm)
+    (fun q v w ↦ by
+      rw [val_apply, minkowskiMetric_apply, ← toBilinForm_lorentzForm]
+      exact ContinuousLinearMap.toBilinForm_apply lorentzForm v w) hV v
 
 /-- **Affine lines are geodesics** of Minkowski space. -/
 theorem isGeodesicOn_add_smul_minkowskiMetric

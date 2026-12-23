@@ -18,16 +18,19 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 # Null generators of null planes and light cones
 
 The null hypersurfaces of Minkowski space `ℝ × E`, with metric `-dt² + ⟪dx, dx⟫`, given by the
-levels of `t - ⟪e, x⟫`, for a unit vector `e`, and of `t - ‖x‖`. The Levi-Civita connection is the
-Fréchet derivative (`TauCeti.Manifold.leviCivita_minkowskiMetric_eq_fderiv`), and affine lines are
-geodesics (`TauCeti.Manifold.isGeodesicOn_add_smul_minkowskiMetric`).
+levels of `t - ⟪e, x⟫`, for a unit vector `e`, and by the levels of `t - ‖x‖` on `x ≠ 0`, that is,
+the light cones without their vertices. The Levi-Civita connection is the Fréchet derivative
+(`TauCeti.Manifold.leviCivita_minkowskiMetric_eq_fderiv`), and affine lines are geodesics
+(`TauCeti.Manifold.isGeodesicOn_add_smul_minkowskiMetric`).
 
 * The lines `s ↦ p + s (1, e)` are integral curves of the null normal `(1, e)` of the null planes.
 * The rays `s ↦ (c, 0) + s (1, e)`, for `s > 0` and `‖e‖ = 1`, are integral curves of the null
-  normal `L = (1, x / ‖x‖)` of the light cone with vertex `(c, 0)`, and `∇_L L = 0`.
+  normal `L = (1, x / ‖x‖)`, defined for `x ≠ 0`, of the light cone with vertex `(c, 0)`, and
+  `∇_L L = 0` there.
 * The geodesic property depends on the choice of the null normal. The null normal
-  `L = (1 + t²) (1, e)` of the null planes has `∇_L L = 2t L`. The curve `s ↦ tan s (1, e)`,
-  `|s| < π / 2`, is an integral curve of `L`. It is a pregeodesic and not a geodesic.
+  `L = (1 + t²) (1, e)` of the null planes, for `‖e‖ = 1`, has `∇_L L = 2t L`. The curve
+  `s ↦ tan s (1, e)`, `|s| < π / 2`, is an integral curve of `L`. It is a pregeodesic and not a
+  geodesic.
 
 ## Main results
 
@@ -77,7 +80,8 @@ example {e : E} (he : ‖e‖ = 1) (p : ℝ × E) (s : ℝ) :
 /-! ### Light cones -/
 
 /-- **Generators of light cones.** For a unit vector `e` the ray `s ↦ (c, 0) + s (1, e)`, `s > 0`,
-is an integral curve of the null normal `-grad (t - ‖x‖) = (1, x / ‖x‖)` of the light cones. -/
+is an integral curve of the null normal `-grad (t - ‖x‖) = (1, x / ‖x‖)`, on `x ≠ 0`, of the light
+cones. -/
 theorem isMIntegralCurveOn_neg_gradient_fst_sub_norm {e : E} (he : ‖e‖ = 1) (c : ℝ) :
     IsMIntegralCurveOn (fun s : ℝ ↦ ((c, 0) : ℝ × E) + s • ((1, e) : ℝ × E))
       (fun q ↦ -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) q) (Ioi 0) := by
@@ -110,7 +114,8 @@ example (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (hk : 1 �
       have : e ≠ 0 := norm_ne_zero_iff.mp (he ▸ one_ne_zero)
       simpa [(show (0 : ℝ) < s from hs).ne'] using this
 
-/-- The null normal `L = (1, x / ‖x‖)` of the light cones satisfies `∇_L L = 0`. -/
+/-- The null normal `L = (1, x / ‖x‖)` of the light cones without their vertices satisfies
+`∇_L L = 0` at every point with `x ≠ 0`. -/
 theorem leviCivita_minkowskiMetric_one_inv_norm_smul_eq_zero
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) {p : ℝ × E} (hp : p.2 ≠ 0) :
     cov (fun q ↦ ((1, ‖q.2‖⁻¹ • q.2) : ℝ × E)) p ((1, ‖p.2‖⁻¹ • p.2) : ℝ × E) = 0 := by
@@ -139,8 +144,9 @@ theorem leviCivita_minkowskiMetric_one_inv_norm_smul_eq_zero
 
 /-! ### A null normal which is not geodesic -/
 
-/-- **A null normal which is not geodesic.** The null normal `L = (1 + t²) (1, e)` of the null
-planes satisfies `∇_L L = κ L` with `κ = 2t`. -/
+/-- **A null normal which is not geodesic.** The field `L = (1 + t²) (1, e)` satisfies
+`∇_L L = κ L` with `κ = 2t`, for every `e`. When `‖e‖ = 1` it is a null normal of the null planes
+(`isNormalOn_one_add_sq_smul`). -/
 theorem leviCivita_minkowskiMetric_one_add_sq_smul_eq_smul
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (e : E) (p : ℝ × E) :
     cov (fun q ↦ (1 + q.1 ^ 2) • ((1, e) : ℝ × E)) p ((1 + p.1 ^ 2) • ((1, e) : ℝ × E)) =
@@ -173,7 +179,8 @@ theorem isNormalOn_one_add_sq_smul {E' H' S : Type*} [NormedAddCommGroup E'] [No
   exact (funext hL : _ = _) ▸ h
 
 omit [FiniteDimensional ℝ E] in
-/-- The curve `s ↦ tan s (1, e)` is an integral curve of the null normal `(1 + t²) (1, e)`. -/
+/-- The curve `s ↦ tan s (1, e)` is an integral curve of the field `(1 + t²) (1, e)`, which is a
+null normal of the null planes when `‖e‖ = 1`. -/
 theorem isMIntegralCurveOn_tan_smul (e : E) :
     IsMIntegralCurveOn (I := 𝓘(ℝ, ℝ × E)) (fun s : ℝ ↦ Real.tan s • ((1, e) : ℝ × E))
       (fun q ↦ (1 + q.1 ^ 2) • ((1, e) : ℝ × E)) (Ioo (-(Real.pi / 2)) (Real.pi / 2)) := by
@@ -184,8 +191,8 @@ theorem isMIntegralCurveOn_tan_smul (e : E) :
     rw [one_div, ← Real.inv_one_add_tan_sq hc, inv_inv, Prod.smul_fst, smul_eq_mul, mul_one]
   exact ((Real.hasDerivAt_tan hc).smul_const ((1, e) : ℝ × E)).congr_deriv key |>.hasDerivWithinAt
 
-/-- The null generator `s ↦ tan s (1, e)` for the null normal `(1 + t²) (1, e)` is a
-pregeodesic. -/
+/-- The integral curve `s ↦ tan s (1, e)` of the field `(1 + t²) (1, e)` is a pregeodesic. When
+`‖e‖ = 1` it is a null generator of a null plane. -/
 theorem isPregeodesicOn_tan_smul_minkowskiMetric
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (e : E) :
     cov.IsPregeodesicOn (fun s : ℝ ↦ Real.tan s • ((1, e) : ℝ × E))
@@ -204,8 +211,8 @@ theorem isPregeodesicOn_tan_smul_minkowskiMetric
       (s := Ioo (-(Real.pi / 2)) (Real.pi / 2))
     simpa [Function.comp_def] using this.const_mul 2
 
-/-- The null generator `s ↦ tan s (1, e)` for the null normal `(1 + t²) (1, e)` is not a
-geodesic. -/
+/-- The integral curve `s ↦ tan s (1, e)` of the field `(1 + t²) (1, e)` is not a geodesic. When
+`‖e‖ = 1` it is a null generator of a null plane. -/
 theorem not_isGeodesicOn_tan_smul_minkowskiMetric
     (hcov : (minkowskiMetric E k).val.IsLeviCivitaConnection cov) (e : E) :
     ¬ cov.IsGeodesicOn (fun s : ℝ ↦ Real.tan s • ((1, e) : ℝ × E))

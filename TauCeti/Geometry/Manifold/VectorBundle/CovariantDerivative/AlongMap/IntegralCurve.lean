@@ -66,7 +66,7 @@ theorem accelerationWithin_comp_of_isMIntegralCurveOn [IsManifold I 1 M]
       (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (f y) (V y)) (σ t)) :
     cov.accelerationWithin (f ∘ σ) s t = cov.alongMap J f V (σ t) (X (σ t)) := by
   have hvel (r : ℝ) (hr : r ∈ s) : curveVelocityWithin I (f ∘ σ) s r = V (σ r) := by
-    rw [curveVelocityWithin_comp_of_isMIntegralCurveOn hσ hs hr (hf r hr), hfX r hr]
+    rw [curveVelocityWithin_comp_of_isMIntegralCurveOn hσ (hs r hr) hr (hf r hr), hfX r hr]
   rw [accelerationWithin_def, alongCurveWithin_congr cov (f ∘ σ) (W := fun r ↦ V (σ r)) _
       (Filter.eventually_of_mem self_mem_nhdsWithin hvel) (hvel t ht),
     ← alongMap_curveVelocityWithin f cov V (hσ t ht).mdifferentiableWithinAt hV,
@@ -92,7 +92,7 @@ theorem isPregeodesicOn_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ 
   have hf (t : ℝ) (ht : t ∈ s) : MDifferentiableAt J I f (σ t) :=
     ((mdifferentiableAt_totalSpace_iff I _).mp ((hV t ht).mdifferentiableAt one_ne_zero)).1
   have hvel (r : ℝ) (hr : r ∈ s) : curveVelocityWithin I (f ∘ σ) s r = V (σ r) := by
-    rw [curveVelocityWithin_comp_of_isMIntegralCurveOn hσ hs hr (hf r hr), hfX r hr]
+    rw [curveVelocityWithin_comp_of_isMIntegralCurveOn hσ (hs r hr) hr (hf r hr), hfX r hr]
   refine ⟨hs, contMDiffOn_comp_of_isMIntegralCurveOn hσ hs hX hV hfX, fun t ht ↦ ?_,
     κ ∘ σ, hκ, fun t ht ↦ ?_⟩
   · rw [hvel t ht]

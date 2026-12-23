@@ -189,10 +189,10 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The image of an integral curve of `X` under `f` has velocity `df X`. -/
 theorem curveVelocityWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
-    (hs : UniqueDiffOn ℝ s) {t : ℝ} (ht : t ∈ s) (hf : MDifferentiableAt J I f (σ t)) :
+    {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t) (ht : t ∈ s) (hf : MDifferentiableAt J I f (σ t)) :
     curveVelocityWithin I (f ∘ σ) s t = mfderiv J I f (σ t) (X (σ t)) := by
-  rw [curveVelocityWithin_map hf (hs t ht) (hσ t ht).mdifferentiableWithinAt,
-    curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) (hs t ht)]
+  rw [curveVelocityWithin_map hf hs (hσ t ht).mdifferentiableWithinAt,
+    curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) hs]
 
 /-- Let `σ` be an integral curve of a continuous vector field `X`, and let `df X = V` along `σ` for
 a tangent field `V` along `f` which is `C¹` at the points of `σ`. Then `f ∘ σ` is `C²`. -/
@@ -225,7 +225,7 @@ theorem contMDiffOn_comp_of_isMIntegralCurveOn [IsManifold I 2 M] [IsManifold J 
       refine ContMDiffOn.congr
         (fun t ht ↦ (hV t ht).comp_contMDiffWithinAt t (hσ1 t ht)) fun t ht ↦ ?_
       rw [curveVelocityLiftWithin_apply,
-        curveVelocityWithin_comp_of_isMIntegralCurveOn hσ hs ht (hf t ht), hfX t ht]
+        curveVelocityWithin_comp_of_isMIntegralCurveOn hσ (hs t ht) ht (hf t ht), hfX t ht]
       rfl
   simpa [one_add_one_eq_two] using h
 
