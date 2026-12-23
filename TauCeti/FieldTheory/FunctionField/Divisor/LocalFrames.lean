@@ -154,10 +154,19 @@ theorem detDivisor_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
     detDivisor (diagonal hF A) = Divisor.principal hF (Matrix.GeneralLinearGroup.det A) := by
   rw [detDivisor, detIdele_diagonal, IdeleGroup.divisor_unitEmbedding]
 
+end LocalFrames
+
+end TauCeti
+
+namespace AlgEquiv
+
+open TauCeti TauCeti.LocalFrames Matrix.GeneralLinearGroup
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] {n : ℕ}
 variable (σ : F ≃ₐ[k] F)
 
 /-- Transport the family along a field automorphism, permuting the places as well. -/
-def transport : LocalFrames k F n →* LocalFrames k F n :=
+def transportLocalFrames : LocalFrames k F n →* LocalFrames k F n :=
   RestrictedProduct.mapAlongMonoidHom _ _ (σ⁻¹ • ·)
     (MulAction.injective σ⁻¹).tendsto_cofinite
     (fun _ ↦ Matrix.GeneralLinearGroup.map (σ : F →+* F))
@@ -167,122 +176,124 @@ def transport : LocalFrames k F n →* LocalFrames k F n :=
       exact (cartanExponents_eq_zero_iff _).mpr hg)
 
 @[simp]
-theorem transport_apply (G : LocalFrames k F n) (P : Place k F) :
-    transport σ G P = Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) := by
-  rw [transport, RestrictedProduct.mapAlongMonoidHom_apply]
+theorem transportLocalFrames_apply (G : LocalFrames k F n) (P : Place k F) :
+    transportLocalFrames σ G P = Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) := by
+  rw [transportLocalFrames, RestrictedProduct.mapAlongMonoidHom_apply]
 
 @[simp]
-theorem transport_one :
-    transport (1 : F ≃ₐ[k] F) = MonoidHom.id (LocalFrames k F n) := by
+theorem transportLocalFrames_one :
+    transportLocalFrames (1 : F ≃ₐ[k] F) = MonoidHom.id (LocalFrames k F n) := by
   ext G : 1
   ext P : 1
-  rw [transport_apply, MonoidHom.id_apply, inv_one, one_smul]
+  rw [transportLocalFrames_apply, MonoidHom.id_apply, inv_one, one_smul]
   ext i j
   simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgEquiv.one_apply]
 
-theorem transport_mul (τ : F ≃ₐ[k] F) :
-    transport (n := n) (σ * τ) = (transport σ).comp (transport τ) := by
+theorem transportLocalFrames_mul (τ : F ≃ₐ[k] F) :
+    transportLocalFrames (n := n) (σ * τ) =
+      (transportLocalFrames σ).comp (transportLocalFrames τ) := by
   ext G : 1
   ext P : 1
-  rw [MonoidHom.comp_apply, transport_apply, transport_apply, transport_apply,
+  rw [MonoidHom.comp_apply, transportLocalFrames_apply, transportLocalFrames_apply,
+    transportLocalFrames_apply,
     _root_.mul_inv_rev, mul_smul]
   ext i j
   simp only [Matrix.GeneralLinearGroup.map_apply, RingHom.coe_coe, AlgEquiv.mul_apply]
 
 /-- At `P`, the transported family has the ordered Smith exponents of `G` at `σ⁻¹ • P`. -/
-theorem cartanExponents_transport_apply (G : LocalFrames k F n) (P : Place k F) :
-    (transport σ G P).cartanExponents P.integers =
+theorem cartanExponents_transportLocalFrames_apply (G : LocalFrames k F n) (P : Place k F) :
+    (transportLocalFrames σ G P).cartanExponents P.integers =
       (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers :=
-  by rw [transport_apply, Place.cartanExponents_map_inv_smul]
+  by rw [transportLocalFrames_apply, Place.cartanExponents_map_inv_smul]
 
 -- The membership and transport simp lemmas already give this normal form.
-theorem mem_singularSupport_transport (G : LocalFrames k F n) (P : Place k F) :
-    P ∈ (transport σ G).singularSupport ↔ σ⁻¹ • P ∈ G.singularSupport := by
-  rw [mem_singularSupport, mem_singularSupport, cartanExponents_transport_apply]
+theorem mem_singularSupport_transportLocalFrames (G : LocalFrames k F n) (P : Place k F) :
+    P ∈ (transportLocalFrames σ G).singularSupport ↔ σ⁻¹ • P ∈ G.singularSupport := by
+  rw [mem_singularSupport, mem_singularSupport, cartanExponents_transportLocalFrames_apply]
 
 /-- Transporting a rational frame applies the automorphism to its entries. -/
 @[simp]
-theorem transport_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
-    transport σ (diagonal hF A) =
+theorem transportLocalFrames_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    transportLocalFrames σ (diagonal hF A) =
       diagonal hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) A) := by
   ext P : 1
-  rw [transport_apply, diagonal_apply, diagonal_apply]
+  rw [transportLocalFrames_apply, LocalFrames.diagonal_apply, LocalFrames.diagonal_apply]
 
 @[simp]
-theorem detDivisor_transport (G : LocalFrames k F n) :
-    detDivisor (transport σ G) = σ • detDivisor G := by
+theorem detDivisor_transportLocalFrames (G : LocalFrames k F n) :
+    detDivisor (transportLocalFrames σ G) = σ • detDivisor G := by
   refine AlgebraicGeometry.WeilDivisor.ext fun P ↦ ?_
   rw [AlgebraicGeometry.WeilDivisor.coeff_smul, coeff_detDivisor, coeff_detDivisor,
-    cartanExponents_transport_apply]
+    cartanExponents_transportLocalFrames_apply]
 
 /-- Change the source frame by `G` and the target frame by its transport. -/
-def gauge (G A : LocalFrames k F n) : LocalFrames k F n :=
-  transport σ G * A * G⁻¹
+def gaugeLocalFrames (G A : LocalFrames k F n) : LocalFrames k F n :=
+  transportLocalFrames σ G * A * G⁻¹
 
-theorem gauge_def (G A : LocalFrames k F n) :
-    gauge σ G A = transport σ G * A * G⁻¹ := (rfl)
+theorem gaugeLocalFrames_def (G A : LocalFrames k F n) :
+    gaugeLocalFrames σ G A = transportLocalFrames σ G * A * G⁻¹ := (rfl)
 
 @[simp]
-theorem gauge_apply (G A : LocalFrames k F n) (P : Place k F) :
-    gauge σ G A P =
+theorem gaugeLocalFrames_apply (G A : LocalFrames k F n) (P : Place k F) :
+    gaugeLocalFrames σ G A P =
       Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) * A P * (G P)⁻¹ := by
-  simp only [gauge, RestrictedProduct.mul_apply, RestrictedProduct.inv_apply, transport_apply]
+  simp only [gaugeLocalFrames, RestrictedProduct.mul_apply, RestrictedProduct.inv_apply,
+    transportLocalFrames_apply]
 
 /-- A rational gauge acts simultaneously at all places by the usual matrix formula. -/
 @[simp]
-theorem gauge_diagonal (hF : IsFunctionField k F) (G A : GL (Fin n) F) :
-    gauge σ (diagonal hF G) (diagonal hF A) =
+theorem gaugeLocalFrames_diagonal (hF : IsFunctionField k F) (G A : GL (Fin n) F) :
+    gaugeLocalFrames σ (diagonal hF G) (diagonal hF A) =
       diagonal hF (Matrix.GeneralLinearGroup.map (σ : F →+* F) G * A * G⁻¹) := by
-  rw [gauge, transport_diagonal, map_mul, map_mul, map_inv]
+  rw [gaugeLocalFrames, transportLocalFrames_diagonal, map_mul, map_mul, map_inv]
 
 @[simp]
-theorem gauge_one (A : LocalFrames k F n) : gauge σ 1 A = A := by
-  simp [gauge]
+theorem gaugeLocalFrames_one (A : LocalFrames k F n) : gaugeLocalFrames σ 1 A = A := by
+  simp [gaugeLocalFrames]
 
 /-- Two consecutive changes of frames compose in matrix order. -/
-theorem gauge_mul (G H A : LocalFrames k F n) :
-    gauge σ (H * G) A = gauge σ H (gauge σ G A) := by
-  simp [gauge, mul_assoc]
+theorem gaugeLocalFrames_mul (G H A : LocalFrames k F n) :
+    gaugeLocalFrames σ (H * G) A = gaugeLocalFrames σ H (gaugeLocalFrames σ G A) := by
+  simp [gaugeLocalFrames, mul_assoc]
 
 /-- At a given place, regularity of the source and target changes suffices for invariance
 of the entire Smith type. -/
-theorem cartanExponents_gauge (G A : LocalFrames k F n) (P : Place k F)
+theorem cartanExponents_gaugeLocalFrames (G A : LocalFrames k F n) (P : Place k F)
     (hs : (G P).cartanExponents P.integers = 0)
     (ht : (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers = 0) :
-    (gauge σ G A P).cartanExponents P.integers = (A P).cartanExponents P.integers := by
-  rw [← cartanExponents_transport_apply σ G P] at ht
+    (gaugeLocalFrames σ G A P).cartanExponents P.integers = (A P).cartanExponents P.integers := by
+  rw [← cartanExponents_transportLocalFrames_apply σ G P] at ht
   rw [cartanExponents_eq_zero_iff] at hs ht
-  rw [gauge, RestrictedProduct.mul_apply, RestrictedProduct.mul_apply, RestrictedProduct.inv_apply]
+  rw [gaugeLocalFrames, RestrictedProduct.mul_apply, RestrictedProduct.mul_apply,
+    RestrictedProduct.inv_apply]
   obtain ⟨x, hx⟩ := hs
   obtain ⟨y, hy⟩ := ht
   rw [← hx, ← hy, ← map_inv, cartanExponents_mul_map_right, cartanExponents_mul_map_left]
 
 /-- A gauge regular at both ends of a step preserves singularity at that step. -/
-theorem mem_singularSupport_gauge_iff (G A : LocalFrames k F n) (P : Place k F)
+theorem mem_singularSupport_gaugeLocalFrames_iff (G A : LocalFrames k F n) (P : Place k F)
     (hs : P ∉ G.singularSupport) (ht : σ⁻¹ • P ∉ G.singularSupport) :
-    P ∈ (gauge σ G A).singularSupport ↔ P ∈ A.singularSupport := by
+    P ∈ (gaugeLocalFrames σ G A).singularSupport ↔ P ∈ A.singularSupport := by
   simp only [mem_singularSupport, not_not] at *
-  rw [cartanExponents_gauge σ G A P hs ht]
+  rw [cartanExponents_gaugeLocalFrames σ G A P hs ht]
 
 /-- The determinant divisor changes by a difference of translates. -/
 @[simp]
-theorem detDivisor_gauge (G A : LocalFrames k F n) :
-    detDivisor (gauge σ G A) = σ • detDivisor G + detDivisor A - detDivisor G := by
-  simp [gauge, sub_eq_add_neg]
+theorem detDivisor_gaugeLocalFrames (G A : LocalFrames k F n) :
+    detDivisor (gaugeLocalFrames σ G A) = σ • detDivisor G + detDivisor A - detDivisor G := by
+  simp [gaugeLocalFrames, sub_eq_add_neg]
 
 /-- Frame changes preserve determinant degree. -/
 @[simp↓]
-theorem degree_detDivisor_gauge (G A : LocalFrames k F n) :
-    Divisor.degree (detDivisor (gauge σ G A)) = Divisor.degree (detDivisor A) := by
-  rw [detDivisor_gauge, map_sub, map_add, Divisor.degree_smul, add_sub_cancel_left]
+theorem degree_detDivisor_gaugeLocalFrames (G A : LocalFrames k F n) :
+    Divisor.degree (detDivisor (gaugeLocalFrames σ G A)) = Divisor.degree (detDivisor A) := by
+  rw [detDivisor_gaugeLocalFrames, map_sub, map_add, Divisor.degree_smul, add_sub_cancel_left]
 
 /-- The determinant divisor of a rational difference matrix in arbitrary local frames
 has degree zero, weighted by residue degrees. -/
-theorem degree_detDivisor_gauge_diagonal (hF : IsFunctionField k F)
+theorem degree_detDivisor_gaugeLocalFrames_diagonal (hF : IsFunctionField k F)
     (G : LocalFrames k F n) (A : GL (Fin n) F) :
-    Divisor.degree (detDivisor (gauge σ G (diagonal hF A))) = 0 := by
-  rw [degree_detDivisor_gauge, detDivisor_diagonal, Divisor.degree_principal]
+    Divisor.degree (detDivisor (gaugeLocalFrames σ G (diagonal hF A))) = 0 := by
+  rw [degree_detDivisor_gaugeLocalFrames, detDivisor_diagonal, Divisor.degree_principal]
 
-end LocalFrames
-
-end TauCeti
+end AlgEquiv
