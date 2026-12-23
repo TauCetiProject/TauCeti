@@ -18,7 +18,9 @@ import TauCeti.Probability.RandomSums.UnitRandomization
 For a scalar law invariant under multiplication by every unit scalar, the
 essential supremum of a finite vector sum is the scalar essential supremum times
 the corresponding norm for independent Haar units. This applies to real signs and
-to complex phases, in arbitrary normed spaces.
+to complex phases, in arbitrary normed spaces. In particular a circular law dominates real
+signs, viewed as complex scalars, with multiplier its essential supremum
+(`MeasureTheory.Measure.eLpNorm_mul_lawNorm_rademacherMeasure_top_le`).
 
 Lower semicontinuity of the random supremum norm permits testing it on the support
 of the coefficient law. Constant tuples in that support give the lower estimate;
@@ -33,6 +35,7 @@ contraction gives the upper estimate at every exponent at least one, including i
 public noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open TauCeti.Probability (rademacherMeasure ae_norm_eq_one_map_ofReal_rademacherMeasure)
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
@@ -99,5 +102,14 @@ theorem lawNorm_top_eq_mul_of_symmetricLaw {g u : Measure 𝕜}
     (x : ι → E) : g.lawNorm ∞ x = eLpNorm id ∞ g * u.lawNorm ∞ x := by
   exact le_antisymm (lawNorm_le_eLpNorm_top_mul_of_symmetricLaw hg hu le_top x)
     (eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hg hu.ae_norm_eq_one x)
+
+/-- At the essential-supremum endpoint, a circular law dominates real signs with multiplier
+equal to the scalar essential supremum. No boundedness assumption on the law is needed. -/
+theorem eLpNorm_mul_lawNorm_rademacherMeasure_top_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {ν : Measure ℂ} [IsProbabilityMeasure ν]
+    (hν : TauCeti.SymmetricLaw ℂ id ν) (x : ι → E) :
+    eLpNorm id ∞ ν * rademacherMeasure.lawNorm ∞ x ≤ ν.lawNorm ∞ x := by
+  simpa only [lawNorm_map_ofReal] using
+    eLpNorm_mul_lawNorm_top_le_of_symmetricLaw hν ae_norm_eq_one_map_ofReal_rademacherMeasure x
 
 end MeasureTheory.Measure
