@@ -92,15 +92,11 @@ theorem hasCoeffNormProductGE_couplingDegree (hp : 1 < p) (hpK : ‖(p : K)‖ <
     j hl κ hκ W U hW _ hΘ δ c₀ hδ₀ hU
   rw [← hγ, coeff_prod_copySubst_rescale univ (couplingSubst δ c₀) (fun _ ↦ Θ) ϖ γ, norm_mul,
     norm_pow, hdeg] at h_main
-  have gen : ∀ {X f A Y : ℝ}, 0 ≤ A → f * (X * A) = Y → Y / (X * f) ≤ A := by
-    intro X f A Y hA h
-    rcases eq_or_ne (X * f) 0 with h0 | h0
-    · rw [h0, div_zero]; exact hA
-    · rw [← h, show f * (X * A) = (X * f) * A by ring, mul_div_cancel_left₀ _ h0]
   have h_le : (‖κ‖ ^ (∑ i : s, j i) / (‖ϖ‖ ^ ν.degree * fac)).toNNReal ≤
       ‖coeff γ (∏ c ∈ univ, copySubst (couplingSubst δ c₀ c) ((fun _ : Fin n ↦ Θ) c))‖₊ := by
     rw [Real.toNNReal_le_iff_le_coe, coe_nnNorm]
-    exact gen (norm_nonneg _) h_main
+    exact div_le_of_le_mul₀ (by positivity) (norm_nonneg _)
+      (le_of_eq (by rw [← h_main]; simp only [fac]; ring))
   have hn : (univ : Finset (Fin n)).Nonempty := ⟨c₀, mem_univ _⟩
   obtain ⟨α, hα, hr⟩ := exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod_copySubst
     (fun _ : Fin n ↦ Θ) hn (couplingSubst δ c₀)
@@ -182,9 +178,8 @@ theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS 
     exact mul_le_mul_of_nonneg_left (by linarith) hρ0.le
   have hR : ‖ϖ ^ (p + 1) / (p : K)‖ ^ J / (‖ϖ‖ ^ N * ‖ν''.prod (fun _ n ↦ (n.factorial : K))‖) =
       (p : ℝ) ^ (a * J + ρ * N + v'') := by
-    rw [hκ, hϖ, TauCeti.norm_prod_factorial_eq_rpow p ν'', ← Real.rpow_natCast,
-      ← Real.rpow_mul hp0.le, ← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_add hp0,
-      ← Real.rpow_sub hp0]
+    rw [hκ, hϖ, TauCeti.norm_prod_factorial_eq_rpow p ν'', ← Real.rpow_mul_natCast hp0.le _ J,
+      ← Real.rpow_mul_natCast hp0.le _ N, ← Real.rpow_add hp0, ← Real.rpow_sub hp0]
     congr 1
     ring
   have hv'' : 0 ≤ v'' := by positivity

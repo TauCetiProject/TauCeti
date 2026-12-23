@@ -126,8 +126,8 @@ theorem HasCoeffNormProductGE.rpow_of_rate [NormedAlgebra ℚ_[p] K] [Fintype σ
       (-((1 / (p - 1) - ρ) * d.degree - ∑ x, (multiplicity p (d x)! : ℝ)))).toNNReal := by
   have hp0 : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   convert h using 2
-  rw [hϖ, TauCeti.norm_prod_factorial_eq_rpow p d, ← Real.rpow_sub hp0, ← Real.rpow_natCast,
-    ← Real.rpow_mul hp0.le, ← Real.rpow_sub hp0]
+  rw [hϖ, TauCeti.norm_prod_factorial_eq_rpow p d, ← Real.rpow_sub hp0,
+    ← Real.rpow_mul_natCast hp0.le _ d.degree, ← Real.rpow_sub hp0]
   congr 1
   ring
 
