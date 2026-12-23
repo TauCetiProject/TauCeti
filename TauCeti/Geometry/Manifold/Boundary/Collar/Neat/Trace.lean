@@ -58,16 +58,21 @@ theorem neatIsotopyTrace_apply (p : unitInterval × M) :
 @[simp] theorem neatIsotopyTrace_fst (p : unitInterval × M) :
     (c.neatIsotopyTrace Φ₀ Φ₁ p).1 = p.1 := (rfl)
 
-@[simp] theorem neatIsotopyTrace_snd_snd (p : unitInterval × M) :
-    (c.neatIsotopyTrace Φ₀ Φ₁ p).2.2 = c.globalDepth p.2 := by
-  rw [neatIsotopyTrace_apply, neatIsotopy_snd]
+@[simp] theorem neatIsotopyTrace_snd (p : unitInterval × M) :
+    (c.neatIsotopyTrace Φ₀ Φ₁ p).2 = c.neatIsotopy Φ₀ Φ₁ (2 * (p.1 : ℝ) - 1 / 2) p.2 := (rfl)
 
-/-- On the incoming collar the trace is the product with the first stabilized map. -/
+theorem neatIsotopyTrace_snd_snd (p : unitInterval × M) :
+    (c.neatIsotopyTrace Φ₀ Φ₁ p).2.2 = c.globalDepth p.2 := by
+  simp
+
+/-- On the incoming collar the trace pairs the stabilized tangential coordinates of
+`Φ₀` with the global depth and preserves time. -/
 theorem neatIsotopyTrace_of_le {t : unitInterval} (ht : (t : ℝ) ≤ 1 / 4) (x : M) :
     c.neatIsotopyTrace Φ₀ Φ₁ (t, x) = (t, ((Φ₀ x).1, 0), c.globalDepth x) := by
   rw [neatIsotopyTrace_apply, neatIsotopy_of_nonpos _ _ _ (by dsimp; linarith)]
 
-/-- On the outgoing collar the trace is the product with the second stabilized map. -/
+/-- On the outgoing collar the trace pairs the stabilized tangential coordinates of
+`Φ₁` with the global depth and preserves time. -/
 theorem neatIsotopyTrace_of_ge {t : unitInterval} (ht : 3 / 4 ≤ (t : ℝ)) (x : M) :
     c.neatIsotopyTrace Φ₀ Φ₁ (t, x) = (t, ((Φ₁ x).1, 0), c.globalDepth x) := by
   rw [neatIsotopyTrace_apply, neatIsotopy_of_one_le _ _ _ (by dsimp; linarith)]
@@ -94,7 +99,7 @@ variable (h₀ : c.IsNeatEmbedding Φ₀) (h₁ : c.IsNeatEmbedding Φ₁)
 
 include h₀ h₁
 
-/-- The trace is jointly smooth up to all faces of the cylinder. -/
+/-- The trace is jointly `C^l` up to all faces of the cylinder for `l ≤ k` and `l ≤ ∞`. -/
 theorem contMDiff_neatIsotopyTrace {l : WithTop ℕ∞} (hl : l ≤ k) (hl_top : l ≤ ∞) :
     ContMDiff ((T).prod IM) ((T).prod JV) l (c.neatIsotopyTrace Φ₀ Φ₁) := by
   have ht : ContMDiff ((T).prod IM) 𝓘(ℝ) l
@@ -128,13 +133,14 @@ theorem exists_neatIsotopyTrace_apply_collar_eq :
       (p : ↥(ModelWithCorners.boundary (I := 𝓡∂ (n + 1)) M) × normalIioOpens 1),
       (p.2 : EuclideanHalfSpace 1).val 0 < ε →
       c.neatIsotopyTrace Φ₀ Φ₁ (t, c p) =
-        (t, (c.neatIsotopyTrace Φ₀ Φ₁ (t, p.1)).2.1, (p.2 : EuclideanHalfSpace 1).val 0) := by
+        (t, (c.neatIsotopy Φ₀ Φ₁ (2 * (t : ℝ) - 1 / 2) p.1).1,
+          (p.2 : EuclideanHalfSpace 1).val 0) := by
   obtain ⟨ε, hε, hc⟩ := h₀.exists_neatIsotopy_apply_collar_eq h₁
   exact ⟨ε, hε, fun t p hp ↦ Prod.ext rfl (hc (2 * (t : ℝ) - 1 / 2) p hp)⟩
 
 /-- On either open end collar the trace differential is the product of the identity in time
 and the differential of the stabilized slice. -/
-theorem mfderiv_neatIsotopyTrace (hk : 1 ≤ k) {t : unitInterval}
+theorem mfderiv_neatIsotopyTrace_of_lt_or_gt (hk : 1 ≤ k) {t : unitInterval}
     (ht : (t : ℝ) < 1 / 4 ∨ 3 / 4 < (t : ℝ)) (x : M) :
     mfderiv ((T).prod IM) ((T).prod JV) (c.neatIsotopyTrace Φ₀ Φ₁) (t, x) =
       (ContinuousLinearMap.id ℝ (TangentSpace T t)).prodMap
@@ -174,7 +180,7 @@ def neatIsotopyTraceNormalEquiv :
     (Manifold.tangentSpaceProdEquiv (I := T) (J := JV) y)).toLinearEquiv
   have hr : (mfderiv ((T).prod IM) ((T).prod JV) (c.neatIsotopyTrace Φ₀ Φ₁) (t, x)).range.map
       e.toLinearMap = LinearMap.range (f.prodMap g) := by
-    rw [← LinearMap.range_comp, h₀.mfderiv_neatIsotopyTrace h₁ hk ht x]
+    rw [← LinearMap.range_comp, h₀.mfderiv_neatIsotopyTrace_of_lt_or_gt h₁ hk ht x]
     -- The product tangent equivalence and the product derivative act on the same model vectors.
     ext v
     simp only [LinearMap.mem_range, LinearMap.comp_apply, e, LinearEquiv.coe_toLinearMap,
