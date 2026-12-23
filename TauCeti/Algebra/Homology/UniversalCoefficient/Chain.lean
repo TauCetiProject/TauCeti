@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
+import TauCeti.Algebra.Category.ModuleCat.Flat.Homology
 import TauCeti.Algebra.Homology.BalancedTor.Commutative
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Homology.Monoidal.Tensor.Single
 import TauCeti.Algebra.Homology.Single.MapBifunctor
+import TauCeti.CategoryTheory.Monoidal.Epi
 
 /-!
 # The universal coefficient sequence of a chain complex
@@ -120,22 +124,15 @@ lemma homologyMap_homologyTensorToHomology_tmul {L : HomologicalComplex (ModuleC
     (e : ((tensorRight M).mapHomologicalComplex c).obj K ⟶ L) (ψ : K ⟶ L) (n : I) (m : M)
     (h : ∀ x : K.X n, e.f n (x ⊗ₜ[R] m) = ψ.f n x) (y : K.homology n) :
     homologyMap e n (homologyTensorToHomology K M n (y ⊗ₜ[R] m)) = homologyMap ψ n y := by
-  obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective (K.homologyπ n)).1 inferInstance y
+  obtain ⟨z, rfl⟩ := K.moduleCat_homologyπ_surjective n y
   have hz : cyclesMap e n (cyclesTensorToCycles K M n (z ⊗ₜ[R] m)) = cyclesMap ψ n z := by
-    refine (ModuleCat.mono_iff_injective (L.iCycles n)).1 inferInstance ?_
-    refine (ConcreteCategory.congr_hom (cyclesMap_i e n) _).trans ?_
-    refine (congrArg (e.f n) (ConcreteCategory.congr_hom
-      (cyclesTensorToCycles_iCycles K M n) (z ⊗ₜ[R] m))).trans ?_
-    exact (h (K.iCycles n z)).trans (ConcreteCategory.congr_hom (cyclesMap_i ψ n) z).symm
-  refine (congrArg (homologyMap e n) (ConcreteCategory.congr_hom
-    (homologyπ_homologyTensorToHomology K M n) (z ⊗ₜ[R] m))).trans ?_
-  refine (ConcreteCategory.congr_hom (homologyπ_naturality e n) _).trans ?_
-  exact (congrArg (L.homologyπ n) hz).trans
-    (ConcreteCategory.congr_hom (homologyπ_naturality ψ n) z).symm
-
-private instance (n : I) : Epi (K.homologyπ n ▷ M) :=
-  have := Functor.preservesEpimorphisms_of_isLeftAdjoint (tensorRight M)
-  (tensorRight M).map_epi (K.homologyπ n)
+    refine L.moduleCat_iCycles_injective n ?_
+    rw [moduleCat_iCycles_cyclesMap_apply, moduleCat_iCycles_cyclesMap_apply, ← h]
+    exact congrArg (e.f n) (ConcreteCategory.congr_hom (cyclesTensorToCycles_iCycles K M n) _)
+  have hy := ConcreteCategory.congr_hom (homologyπ_homologyTensorToHomology K M n) (z ⊗ₜ[R] m)
+  refine (congrArg (homologyMap e n) hy).trans ?_
+  refine (moduleCat_homologyMap_homologyπ e n _).trans ?_
+  exact (congrArg (L.homologyπ n) hz).trans (moduleCat_homologyMap_homologyπ ψ n z).symm
 
 /-- `HomologicalComplex.homologyTensorToHomology` is natural in the complex. -/
 @[reassoc]
@@ -151,51 +148,45 @@ lemma homologyTensorToHomology_naturality {K K' : HomologicalComplex (ModuleCat.
       cyclesTensorToCycles_iCycles, cyclesTensorToCycles_iCycles_assoc, ← comp_whiskerRight,
       cyclesMap_i]
     exact comp_whiskerRight _ _ _
+  have := Functor.preservesEpimorphisms_of_isLeftAdjoint (tensorRight M)
+  have := TauCeti.epi_whiskerRight (K.homologyπ n) M
   rw [← cancel_epi (K.homologyπ n ▷ M), ← comp_whiskerRight_assoc, homologyπ_naturality,
     comp_whiskerRight_assoc, homologyπ_homologyTensorToHomology,
     homologyπ_homologyTensorToHomology_assoc, homologyπ_naturality, reassoc_of% h]
 
+/-- If `- ⊗ M` preserves the left homology of `K` in degree `n`, then
+`HomologicalComplex.homologyTensorToHomology` is an isomorphism in this degree: it is the inverse
+of the canonical comparison `Hₙ(K ⊗ M) ≅ Hₙ(K) ⊗ M`. -/
+theorem isIso_homologyTensorToHomology_of_preservesLeftHomologyOf (n : I)
+    [(tensorRight M).PreservesLeftHomologyOf (K.sc n)] :
+    IsIso (homologyTensorToHomology K M n) := by
+  have : ((K.sc n).map (tensorRight M)).HasHomology := CategoryWithHomology.hasHomology _
+  have := Functor.preservesEpimorphisms_of_isLeftAdjoint (tensorRight M)
+  have := TauCeti.epi_whiskerRight (K.homologyπ n) M
+  have hZ : cyclesTensorToCycles K M n = ((K.sc n).mapCyclesIso (tensorRight M)).inv := by
+    rw [← cancel_mono (iCycles _ n), cyclesTensorToCycles_iCycles]
+    exact ((tensorRight M).mapCyclesIso_inv_comp_iCycles c n K).symm
+  have h : homologyTensorToHomology K M n = ((K.sc n).mapHomologyIso (tensorRight M)).inv := by
+    rw [← cancel_epi (K.homologyπ n ▷ M), homologyπ_homologyTensorToHomology, hZ]
+    exact ((K.sc n).map_homologyπ_comp_mapHomologyIso_inv (tensorRight M)).symm
+  rw [h]
+  exact ((K.sc n).mapHomologyIso (tensorRight M)).isIso_inv
+
 /-- `HomologicalComplex.homologyTensorToHomology` is an isomorphism in each degree out of which the
 differential is zero, since the tensor product preserves cokernels. -/
 theorem isIso_homologyTensorToHomology_of_d_eq_zero (n : I) (hn : K.d n (c.next n) = 0) :
-    IsIso (homologyTensorToHomology K M n) := by
-  let L := ((tensorRight M).mapHomologicalComplex c).obj K
-  have hκ : cyclesTensorToCycles K M n ≫ L.iCycles n = K.iCycles n ▷ M :=
-    cyclesTensorToCycles_iCycles K M n
-  have hf : (K.homologyπ n ▷ M) ≫ homologyTensorToHomology K M n =
-      cyclesTensorToCycles K M n ≫ L.homologyπ n := homologyπ_homologyTensorToHomology K M n
-  have hL : L.d n (c.next n) = 0 :=
-    (congrArg (· ▷ M) hn).trans MonoidalPreadditive.zero_whiskerRight
-  have := K.isIso_iCycles n _ rfl hn
-  have := L.isIso_iCycles n _ rfl hL
-  have : IsIso (cyclesTensorToCycles K M n) := by
-    have : IsIso (cyclesTensorToCycles K M n ≫ L.iCycles n) := by rw [hκ]; infer_instance
-    exact IsIso.of_isIso_comp_right _ (L.iCycles n)
-  have : Epi (homologyTensorToHomology K M n) := by
-    have : Epi ((K.homologyπ n ▷ M) ≫ homologyTensorToHomology K M n) := by
-      rw [hf]; infer_instance
-    exact epi_of_epi (K.homologyπ n ▷ M) _
-  have hB : (K.toCycles (c.prev n) n ▷ M) ≫ cyclesTensorToCycles K M n =
-      L.toCycles (c.prev n) n := by
-    rw [← cancel_mono (L.iCycles n), Category.assoc, hκ, ← comp_whiskerRight, toCycles_i,
-      toCycles_i]
-    rfl
-  have hw : L.toCycles (c.prev n) n ≫ inv (cyclesTensorToCycles K M n) ≫ (K.homologyπ n ▷ M) =
-      0 := by
-    rw [← hB, Category.assoc, IsIso.hom_inv_id_assoc, ← comp_whiskerRight,
-      toCycles_comp_homologyπ, MonoidalPreadditive.zero_whiskerRight]
-  -- the inverse is induced by the projection of the cycles onto the homology of `K`
-  let g : L.homology n ⟶ K.homology n ⊗ M :=
-    (L.homologyIsCokernel _ n rfl).desc (CokernelCofork.ofπ _ hw)
-  have hg : L.homologyπ n ≫ g = inv (cyclesTensorToCycles K M n) ≫ (K.homologyπ n ▷ M) :=
-    (L.homologyIsCokernel _ n rfl).fac _ WalkingParallelPair.one
-  have hfg : homologyTensorToHomology K M n ≫ g = 𝟙 _ := by
-    rw [← cancel_epi (K.homologyπ n ▷ M), reassoc_of% hf, hg, IsIso.hom_inv_id_assoc,
-      Category.comp_id]
-  have : Mono (homologyTensorToHomology K M n) := by
-    have : Mono (homologyTensorToHomology K M n ≫ g) := by rw [hfg]; infer_instance
-    exact mono_of_mono _ g
-  exact isIso_of_mono_of_epi _
+    IsIso (homologyTensorToHomology K M n) :=
+  have : PreservesColimitsOfSize.{0, 0} (tensorRight M) :=
+    (Adjunction.ofIsLeftAdjoint (tensorRight M)).leftAdjoint_preservesColimits
+  have := (tensorRight M).preservesLeftHomology_of_zero_g (K.sc n) hn
+  isIso_homologyTensorToHomology_of_preservesLeftHomologyOf K M n
+
+/-- **Flat coefficients**: over every commutative ring, if `M` is flat, then
+`Hₙ(K) ⊗ M ⟶ Hₙ(K ⊗ M)` is an isomorphism in every degree. -/
+theorem isIso_homologyTensorToHomology_of_flat [Module.Flat R M] (n : I) :
+    IsIso (homologyTensorToHomology K M n) :=
+  have := TauCeti.ModuleCat.preservesHomology_tensorRight M
+  isIso_homologyTensorToHomology_of_preservesLeftHomologyOf K M n
 
 end Map
 
@@ -232,21 +223,6 @@ private lemma homologyTensorToHomology_eq (n : I) :
     ← ι_homologyKunneth]
   simp only [Category.assoc]
   rfl
-
-/-- **Flat coefficients**: over every commutative ring, if `M` is flat, then
-`Hₙ(K) ⊗ M ⟶ Hₙ(K ⊗ M)` is an isomorphism in every degree. -/
-theorem isIso_homologyTensorToHomology_of_flat [Module.Flat R M] (n : I) :
-    IsIso (homologyTensorToHomology K M n) := by
-  have (q : I) : Module.Flat R (((single (ModuleCat.{u} R) (.down I) 0).obj M).X q) := by
-    by_cases hq : q = 0
-    · subst hq
-      exact .of_linearEquiv (singleObjXSelf (.down I) 0 M).toLinearEquiv
-    · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X (.down I) 0 M q hq)
-      infer_instance
-  have := isIso_homologyKunneth_of_d_eq_zero_of_flat_right K
-    ((single (ModuleCat.{u} R) (.down I) 0).obj M) (by simp) n
-  rw [homologyTensorToHomology_eq]
-  infer_instance
 
 section Projective
 
