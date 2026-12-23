@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Vector.Basic
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Sigma
-public import TauCeti.Logic.Equiv.List
 
 /-!
 # The crystal of lists in a Kashiwara crystal
