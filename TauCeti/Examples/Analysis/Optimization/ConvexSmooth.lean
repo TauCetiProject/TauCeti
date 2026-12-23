@@ -25,7 +25,8 @@ with eigenvalue `μ` or `K`.
 
 ## References
 
-* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.5.
+* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.5
+  (convex smooth functions) and Theorem 2.1.12 (the strongly convex inequality).
 -/
 
 open TauCeti Real

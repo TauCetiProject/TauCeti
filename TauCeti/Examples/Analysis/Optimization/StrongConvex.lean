@@ -30,8 +30,7 @@ existence theorem for their minimizers.
 
 ## References
 
-* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorems 2.1.10 and
-  2.1.12.
+* Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.10.
 -/
 
 open Set Real TauCeti
