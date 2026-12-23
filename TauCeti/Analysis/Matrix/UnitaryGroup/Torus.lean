@@ -293,7 +293,7 @@ theorem exists_conj_eq_of_charpoly_eq {φ ψ : Circle →ₜ* unitaryGroup n ℂ
   rintro _ ⟨k, rfl⟩
   simp only [map_zpow]
   rw [← hP]
-  exact map_zpow (MulAut.conj P) _ k
+  exact conj_zpow.symm
 
 end charpoly
 
