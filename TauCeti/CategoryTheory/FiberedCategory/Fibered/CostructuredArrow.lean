@@ -71,13 +71,6 @@ open Category Limits
 
 variable {𝒮 : Type u₁} {𝒳 : Type u₂} [Category.{v₁} 𝒮] [Category.{v₂} 𝒳] {p : 𝒳 ⥤ 𝒮}
 
-/-- Being cocartesian over `f` is unchanged by composing `f` with an equality of objects of `𝒮`. -/
-@[simp]
-lemma isCocartesian_eqToHom_comp_iff {R' R S : 𝒮} {x y : 𝒳} (h : R' = R) (f : R ⟶ S) (φ : x ⟶ y) :
-    IsCocartesian p (eqToHom h ≫ f) φ ↔ IsCocartesian p f φ := by
-  subst h
-  simp
-
 namespace Fiber
 
 variable {S : 𝒮}
