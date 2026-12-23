@@ -46,6 +46,7 @@ margin points there.
 
 ## Main results
 
+* `TauCeti.measurable_misclassRisk`: the misclassification risk is measurable in the classifier.
 * `TauCeti.IsHardMarginSolution.card_filter_nonpos_le_card_marginSet`: the number of points
   misclassified when left out is at most the number of points on the margin.
 * `TauCeti.lintegral_misclassRisk_le_of_ae`: the leave-one-out bound for arbitrary real labels, for
@@ -88,6 +89,15 @@ theorem misclassRisk_smul_of_pos (D : Measure (E × ℝ)) (p : E × ℝ) {c : �
     simp only [Prod.smul_fst, Prod.smul_snd, real_inner_smul_left, smul_eq_mul]
     ring
   simp only [misclassRisk_def, h, ← not_lt, mul_pos_iff_of_pos_left hc]
+
+/-- The misclassification risk is measurable in the classifier. -/
+theorem measurable_misclassRisk [OpensMeasurableSpace E] [SecondCountableTopology E]
+    (D : Measure (E × ℝ)) [SFinite D] : Measurable (misclassRisk D) := by
+  have hB : MeasurableSet {q : (E × ℝ) × (E × ℝ) | q.2.2 * (⟪q.1.1, q.2.1⟫ + q.1.2) ≤ 0} := by
+    refine measurableSet_le ?_ measurable_const
+    fun_prop
+  -- The section of this set at a classifier `p` is, by definition, the error set of `p`.
+  exact measurable_measure_prodMk_left hB
 
 end Risk
 
@@ -144,9 +154,8 @@ private theorem lintegral_misclassRisk_le_of_measurable (D : Measure (E × ℝ))
     refine le_trans (le_of_eq ?_) (Nat.cast_le.2 hcount)
     simp [B, indicator_apply]
   · intro i _
-    have hrem : Measurable fun S : Fin (m + 1) → E × ℝ => (S i, i.removeNth S) :=
-      (MeasurableEquiv.piFinSuccAbove (fun _ => E × ℝ) i).measurable
-    exact (measurable_one.indicator hB).comp hrem
+    exact (measurable_one.indicator hB).comp
+      (measurePreserving_eval_removeNth (fun _ => D) i).measurable
 
 /-- **The leave-one-out bound**, for arbitrary real labels. Let `D` be a σ-finite measure on
 labelled points and `m ≠ 0`. Let `A` be an almost everywhere measurable map giving a hard-margin
@@ -176,7 +185,7 @@ theorem lintegral_misclassRisk_le_of_ae (D : Measure (E × ℝ)) [SigmaFinite D]
   have hrem (i : Fin (m + 1)) : QuasiMeasurePreserving (fun S => i.removeNth S)
       (Measure.pi fun _ : Fin (m + 1) => D) (Measure.pi fun _ : Fin m => D) :=
     Measure.quasiMeasurePreserving_snd.comp
-      (measurePreserving_piFinSuccAbove (fun _ => D) i).quasiMeasurePreserving
+      (measurePreserving_eval_removeNth (fun _ => D) i).quasiMeasurePreserving
   filter_upwards [hA', ae_all_iff.2 fun i => (hrem i).ae (hA.and hAm.ae_eq_mk)] with S hS hSA i
   rw [← (hSA i).2]
   exact (hSA i).1 ⟨A' S, mem_hardFeasible.2 fun j =>

@@ -40,6 +40,8 @@ on `∀ i : Fin n, α i.succ` to the product measure `Measure.pi (Fin.cons μ ν
 `(μ ⊗ μ) ⊗ (Measure.pi ν ⊗ Measure.pi ν)` to the square of `Measure.pi (Fin.cons μ ν)`, which
 splits an integral over pairs of points into one over pairs of first coordinates and one over pairs
 of remaining coordinates.
+Any coordinate `i` of a `Fin (n + 1)`-indexed product can be singled out in the same way:
+`x ↦ (x i, i.removeNth x)` carries `Measure.pi μ` to `μ i` times the product of the other factors.
 
 **Currying.** A product measure over the pairs `⟨i, j⟩` of a sigma type is the product over `i`
 of the product measures over `j`: `MeasurableEquiv.piCurry` carries one to the other. Mathlib has
@@ -153,6 +155,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons_succ` — the same for a product measure
   `Measure.pi μ` given in advance, whose first factor `μ 0` is split off;
+* `TauCeti.measurePreserving_eval_removeNth` — singling out any coordinate `i`,
+  `x ↦ (x i, i.removeNth x)`, is measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
   points of a pair is measure preserving;
 * `TauCeti.measurePreserving_piCurry` — currying a product measure over a sigma type is measure
@@ -408,6 +412,19 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons_succ {n : ℕ}
       ((μ 0).prod (Measure.pi fun i : Fin n ↦ μ i.succ)) (Measure.pi μ) := by
   have hμ : (Fin.cons (μ 0) fun i ↦ μ i.succ : ∀ i, Measure (α i)) = μ := Fin.cons_self_tail μ
   simpa only [hμ] using Measure.measurePreserving_finCons (μ 0) fun i : Fin n ↦ μ i.succ
+
+/-- **Singling out one coordinate.** For any `i : Fin (n + 1)`, the map
+`x ↦ (x i, i.removeNth x)` carries `Measure.pi μ` to the product of `μ i` with the product measure
+of the other factors. It is Mathlib's `MeasureTheory.measurePreserving_piFinSuccAbove`, with the
+equivalence `MeasurableEquiv.piFinSuccAbove` written out as this pair. -/
+theorem measurePreserving_eval_removeNth {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : Fin (n + 1)) :
+    MeasurePreserving (fun x : ∀ j, α j ↦ (x i, i.removeNth x)) (Measure.pi μ)
+      ((μ i).prod (Measure.pi fun j ↦ μ (i.succAbove j))) := by
+  have h : ⇑(MeasurableEquiv.piFinSuccAbove α i) = fun x : ∀ j, α j ↦ (x i, i.removeNth x) := by
+    ext x <;> simp only [MeasurableEquiv.piFinSuccAbove_apply, Fin.insertNthEquiv_symm_apply]
+  simpa only [h] using measurePreserving_piFinSuccAbove μ i
 
 /-- **Prepending a coordinate, for volume.** `Fin.cons` carries the volume of `β × (Fin n → β)`
 to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons_succ` with
