@@ -87,8 +87,9 @@ that `G` sends into `A` is the compact image `Φ '' A`, even when `G` is not con
 (`IsCompact.inter_preimage_of_continuousOn_inverse`). This reads compact subsets of a coordinate
 ball back on a manifold through the inverse chart.
 
-A continuous map from a compact space to a T1 space preserves nonempty downward directed
-intersections of closed sets (`Continuous.image_iInter_of_isClosed`).
+A map with compact fibres preserves nonempty downward directed intersections of closed sets
+(`TauCeti.image_iInter_of_isCompact_preimage_singleton`). In particular a continuous map from a
+compact space to a T1 space does (`Continuous.image_iInter_of_isClosed`).
 -/
 
 public section
@@ -109,26 +110,27 @@ theorem _root_.IsCompact.exists_finset_inter_iInter_subset {ι : Type*} {C U : S
     (Set.disjoint_left.2 fun _ hx hA ↦ hx.2 (h ⟨hx.1, hA⟩))
   exact ⟨S, fun _ hx ↦ by_contra fun hxU ↦ Set.disjoint_left.1 hS ⟨hx.1, hxU⟩ hx.2⟩
 
+/-- A map with compact fibres, such as a proper map, takes the intersection of a nonempty downward
+directed family of closed sets to the intersection of their images. No topology on the target is
+involved. -/
+theorem image_iInter_of_isCompact_preimage_singleton {Y ι : Type*} [Nonempty ι] {f : X → Y}
+    (hf : ∀ y, IsCompact (f ⁻¹' {y})) (S : ι → Set X) (hS : ∀ i, IsClosed (S i))
+    (hdir : Directed (· ⊇ ·) S) : f '' (⋂ i, S i) = ⋂ i, f '' S i := by
+  refine (image_iInter_subset S f).antisymm fun y hy ↦ ?_
+  by_contra hne
+  obtain ⟨i, hi⟩ := (hf y).elim_directed_family_closed S hS
+    (disjoint_left.2 fun x hxy hx ↦ hne ⟨x, hx, hxy⟩) hdir
+  obtain ⟨x, hx, hxy⟩ := mem_iInter.1 hy i
+  exact disjoint_left.1 hi hxy hx
+
 /-- A continuous map from a compact space to a T1 space takes the intersection of a nonempty
 downward directed family of closed sets to the intersection of their images. -/
 theorem _root_.Continuous.image_iInter_of_isClosed {Y ι : Type*} [CompactSpace X]
     [TopologicalSpace Y] [T1Space Y] [Nonempty ι] {f : X → Y} (hf : Continuous f)
     (S : ι → Set X) (hS : ∀ i, IsClosed (S i)) (hdir : Directed (· ⊇ ·) S) :
-    f '' (⋂ i, S i) = ⋂ i, f '' S i := by
-  refine (image_iInter_subset S f).antisymm ?_
-  intro y hy
-  let C (i : ι) := S i ∩ f ⁻¹' {y}
-  have hclosed (i : ι) : IsClosed (C i) := (hS i).inter (isClosed_singleton.preimage hf)
-  have hne (i : ι) : (C i).Nonempty := by
-    obtain ⟨x, hx, hxy⟩ := mem_iInter.mp hy i
-    exact ⟨x, hx, hxy⟩
-  have hC : Directed (· ⊇ ·) C :=
-    hdir.mono_comp (· ⊇ ·) (g := fun s ↦ s ∩ f ⁻¹' {y})
-      (fun {_ _} h ↦ inter_subset_inter_left _ h)
-  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed C hC hne
-    (fun i ↦ (hclosed i).isCompact) hclosed
-  exact ⟨x, mem_iInter.mpr fun i ↦ (mem_iInter.mp hx i).1,
-    (mem_iInter.mp hx ‹Nonempty ι›.some).2⟩
+    f '' (⋂ i, S i) = ⋂ i, f '' S i :=
+  image_iInter_of_isCompact_preimage_singleton
+    (fun _ ↦ (isClosed_singleton.preimage hf).isCompact) S hS hdir
 
 /-- Compactness of `U ∩ S` for a compact set `U` may be checked on open pieces of `U` around
 each of its points. -/
