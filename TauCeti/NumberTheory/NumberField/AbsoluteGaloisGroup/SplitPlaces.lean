@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DedekindDomain.SInteger
+public import TauCeti.GroupTheory.GroupAction.Closure
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
@@ -58,8 +59,9 @@ under conjugation (`TauCeti.GaloisRep.SplitPlaces.conj_mem`).
 * `TauCeti.GaloisRep.fixedNUnits_anti`: the fixed `N`-units are antitone in the subgroup.
 * `TauCeti.GaloisRep.SplitPlaces.subset`, `TauCeti.GaloisRep.SplitPlaces.conj_mem`: `I ⊆ U`, and
   `I` is stable under conjugation.
-* `TauCeti.GaloisRep.SplitPlaces.FrobeniiDetectRoots.le_stabilizer`: root detection descends to
-  divisors `ℓ ∣ m` and to subgroups `O ≥ U`.
+* `TauCeti.GaloisRep.SplitPlaces.FrobeniiDetectRoots.le_stabilizer`: if the Frobenius elements
+  detect `m`-th roots, `ℓ ∣ m` and `U ≤ O`, then `U` fixes every `y` that all `φ i` fix and whose
+  `ℓ`-th power is an `N`-unit fixed by `O`.
 * `TauCeti.GaloisRep.SplitPlaces.frobeniiDetectRoots_of_closure_range_eq`: Frobenius elements that
   generate `U` detect roots.
 
@@ -178,12 +180,8 @@ theorem units_map_algebraMap_mem_nUnits_iff {x : Kˣ} :
   · -- if `x` is not a unit at `A`, then `A` is nontrivial on `K` and lies over a prime `w`; this
     -- is why no algebraicity of `Ω` over `K` is needed
     obtain ⟨w, hw⟩ : ∃ w : HeightOneSpectrum (𝓞 K), A.LiesOver w := by
-      refine A.exists_liesOver ?_
-      rcases (Ne.lt_or_gt hx) with hlt | hgt
-      · exact ⟨x, x.ne_zero, hlt⟩
-      · refine ⟨(x : K)⁻¹, inv_ne_zero x.ne_zero, ?_⟩
-        rw [map_inv₀, map_inv₀]
-        exact inv_lt_one_of_one_lt₀ hgt
+      exact A.exists_liesOver ((Valuation.isNontrivial_iff_exists_lt_one
+        (A.valuation.comap (algebraMap K Ω))).1 (Valuation.isNontrivial_iff_exists_unit.2 ⟨x, hx⟩))
     exact hx ((ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff A hw (x : K)).2
       (h w ((ValuationSubring.IsCenteredAt.valuation_natCast_eq_one_iff hw N).1 hA)))
 
@@ -268,9 +266,7 @@ they detect `m`-th roots: the stabilizer of any `y` they all fix contains `U`. -
 theorem SplitPlaces.frobeniiDetectRoots_of_closure_range_eq (s : SplitPlaces K Ω m N I U ι)
     (h : Subgroup.closure (Set.range s.φ) = U) : s.FrobeniiDetectRoots where
   smul_eq_self y _ hφ g hg := by
-    have hle : Subgroup.closure (Set.range s.φ) ≤ MulAction.stabilizer G (y : Ω) :=
-      (Subgroup.closure_le _).2 (Set.range_subset_iff.2 hφ)
-    exact hle (by rwa [h])
+    exact TauCeti.forall_mem_closure_smul_eq_self_iff.2 (Set.forall_mem_range.2 hφ) g (by rwa [h])
 
 /-- **The inertia set of split places lies in `U`.** For split places `s`, the set `I` (the union
 of the inertia groups above the primes that are not chosen and do not divide `N`) lies in `U`. -/
