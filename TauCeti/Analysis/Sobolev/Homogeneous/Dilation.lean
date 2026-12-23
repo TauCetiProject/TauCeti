@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousDila
 public import TauCeti.Analysis.Sobolev.Homogeneous.ChangeBump
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!
 # The dilation law of the realised homogeneous Sobolev spaces
@@ -126,30 +127,20 @@ private theorem dilationₗ_spec (he : ∀ x, e x = c • x) (hc : 0 < c)
       ‖dilationₗ he hc hφ u‖ = c ^ (s - finrank ℝ E / p.toReal) * ‖u‖ :=
   (exists_toDistr_eq_compCLMOfContinuousLinearEquiv he hc hφ u).choose_spec
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem symm_apply_eq_inv_smul (he : ∀ x, e x = c • x) (hc : 0 < c) (x : E) :
-    e.symm x = c⁻¹ • x := by
-  rw [e.symm_apply_eq, he, smul_inv_smul₀ hc.ne']
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem apply_eq_apply_inv_smul (hc : 0 < c) (hφ : ∀ ξ, φ' ξ = φ (c • ξ)) (ξ : E) :
-    φ ξ = φ' (c⁻¹ • ξ) := by
-  rw [hφ, smul_inv_smul₀ hc.ne']
-
 variable (F s p) in
 /-- **Dilations between the spaces of two bump functions.** Let `e` be the dilation `x ↦ c x`,
 `0 < c`, and `φ' = φ (c ·)`. Then `u ↦ u (c ·)` is a continuous linear equivalence from
 `\dot W^{s,p}` for `φ'` to `\dot W^{s,p}` for `φ`, for all `s ∈ ℝ` and `1 ≤ p ≤ ∞`. -/
 def dilationEquivOfBump (he : ∀ x, e x = c • x) (hc : 0 < c) (hφ : ∀ ξ, φ' ξ = φ (c • ξ)) :
     HomogeneousSobolevSpace F φ' s p ≃L[ℂ] HomogeneousSobolevSpace F φ s p :=
-  (LinearEquiv.ofLinearMap (dilationₗ he hc hφ)
-    (dilationₗ (symm_apply_eq_inv_smul he hc) (inv_pos.2 hc) (apply_eq_apply_inv_smul hc hφ))
+  have he' : ∀ x, e.symm x = c⁻¹ • x := e.symm_apply_of_eq_smul he
+  have hφ' : ∀ ξ, φ ξ = φ' (c⁻¹ • ξ) := fun ξ ↦ by rw [hφ, smul_inv_smul₀ hc.ne']
+  (LinearEquiv.ofLinearMap (dilationₗ he hc hφ) (dilationₗ he' (inv_pos.2 hc) hφ')
     (LinearMap.ext fun u ↦ ext <| by simp [(dilationₗ_spec _ _ _ _).1])
     (LinearMap.ext fun u ↦ ext <| by
       simp [(dilationₗ_spec _ _ _ _).1])).toContinuousLinearEquivOfBounds _ _
     (fun u ↦ (dilationₗ_spec he hc hφ u).2.2.le)
-    fun u ↦ (dilationₗ_spec (symm_apply_eq_inv_smul he hc) (inv_pos.2 hc)
-      (apply_eq_apply_inv_smul hc hφ) u).2.2.le
+    fun u ↦ (dilationₗ_spec he' (inv_pos.2 hc) hφ' u).2.2.le
 
 /-- The distribution of the dilate is the pullback `u (c ·)`. -/
 @[simp]

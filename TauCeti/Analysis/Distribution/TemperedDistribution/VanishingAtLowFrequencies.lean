@@ -261,26 +261,6 @@ theorem vanishingAtLowFrequencies_eq_of_subsingleton [Subsingleton E]
   ext u
   simp only [mem_vanishingAtLowFrequencies_iff, h]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- If `φ'.rOut ≤ 2^L φ.rIn`, then the low-pass symbol `φ (2^{-(a+L)} ·)` is `1` on the support of
-`φ' (2^{-a} ·)`. -/
-private theorem apply_inv_smul_mul_apply_inv_smul_of_rOut_le {φ φ' : ContDiffBump (0 : E)} {L : ℕ}
-    (hL : φ'.rOut ≤ 2 ^ L * φ.rIn) (a : ℤ) (ξ : E) :
-    φ' (((2 : ℝ) ^ a)⁻¹ • ξ) * φ (((2 : ℝ) ^ (a + L))⁻¹ • ξ) = φ' (((2 : ℝ) ^ a)⁻¹ • ξ) := by
-  by_cases hξ : φ' (((2 : ℝ) ^ a)⁻¹ • ξ) = 0
-  · rw [hξ, zero_mul]
-  have hle : ‖((2 : ℝ) ^ a)⁻¹ • ξ‖ ≤ φ'.rOut := by
-    by_contra h
-    exact hξ (φ'.zero_of_le_dist (by rw [dist_zero_right]; exact (not_le.1 h).le))
-  have hscale : ((2 : ℝ) ^ (a + L))⁻¹ • ξ = ((2 : ℝ) ^ L)⁻¹ • ((2 : ℝ) ^ a)⁻¹ • ξ := by
-    rw [smul_smul, zpow_add₀ two_ne_zero, zpow_natCast, mul_inv_rev]
-  have hnorm : ‖((2 : ℝ) ^ (a + L))⁻¹ • ξ‖ ≤ φ.rIn := by
-    calc _ = ((2 : ℝ) ^ L)⁻¹ * ‖((2 : ℝ) ^ a)⁻¹ • ξ‖ := by
-          rw [hscale, norm_smul, Real.norm_of_nonneg (by positivity)]
-      _ ≤ ((2 : ℝ) ^ L)⁻¹ * (2 ^ L * φ.rIn) := by gcongr; exact hle.trans hL
-      _ = φ.rIn := by field_simp
-  rw [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hnorm), mul_one]
-
 /-- **Low-pass truncations tending to `0` in `Lᵖ`.** If the low-pass truncations of `u` built from
 `φ` are `Lᵖ` functions `w a`, `1 ≤ p ≤ ∞`, tending to `0` in `Lᵖ` as `a → -∞`, then `u` lies in the
 space `𝓢'_h` of every bump function `φ'`. -/
@@ -301,7 +281,8 @@ theorem mem_vanishingAtLowFrequencies_of_tendsto_Lp [CompleteSpace F]
         (SchwartzMap.hasTemperateGrowth _)]
     congr 2
     funext ξ
-    have h := congrArg ((↑) : ℝ → ℂ) (apply_inv_smul_mul_apply_inv_smul_of_rOut_le hL a ξ)
+    have h := congrArg ((↑) : ℝ → ℂ)
+      (ContDiffBump.apply_inv_smul_mul_apply_inv_smul_of_rOut_le hL a ξ)
     rw [Complex.ofReal_mul] at h
     rw [Pi.mul_apply, φ'.coe_lowPassSchwartz, φ.coe_lowPassSchwartz]
     linear_combination -h
