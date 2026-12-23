@@ -62,7 +62,10 @@ theorem mem_besselS_of_forall_pairOccursInColumnsAt
   intro i hi
   have h_one (a : Fin (ϱ + 1)) (ha : a < b) :
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (besselFrame a) = 0 :=
-    one_apply_besselFrame_eq_zero_of_lt hi ha
+    -- The identity is block triangular for the levels, and `f_a` has a lower level than `i`.
+    blockTriangular_one (b := splitLevel) (by
+      rw [splitLevel_besselFrame]
+      exact (Fin.lt_def.1 ha).trans_le (le_splitLevel_of_forall_inl b.is_le hi))
   have h_g (a : Fin (ϱ + 1)) (ha : a < b) :
       ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
         (besselFrame a) = 0 := by
@@ -74,7 +77,8 @@ theorem mem_besselS_of_forall_pairOccursInColumnsAt
   exact h_row.symm
 
 /-- An element of the Bessel subgroup has a pair with leading coefficients `1` and `1` at every
-index: `g f_b - f_b` lies in the span of the earlier frame vectors. -/
+index: `f_b` plus a combination of the earlier frame vectors equals `g f_b` plus a combination of
+their images under `g`. -/
 theorem pairOccursInColumnsAt_of_mem_besselS (hg : g ∈ besselS ϱ T) (b : Fin (ϱ + 1)) :
     PairOccursInColumnsAt
       ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame)ᵀ
@@ -93,7 +97,9 @@ theorem mem_besselS_iff_forall_pairOccursInColumnsAt :
         besselFrame)ᵀ b (1 : R) 1 :=
   ⟨pairOccursInColumnsAt_of_mem_besselS, mem_besselS_of_forall_pairOccursInColumnsAt⟩
 
-/-- An element of the Bessel subgroup has norm-one pairs from the index `0`, with `c = 1`. -/
+/-- An element of the Bessel subgroup has norm-one pairs from the index `0`: for some `c` with
+`c * star c = 1`, a pair with leading coefficients `c` and `1` occurs at every index. The pairs
+with `c = 1` are `TauCeti.pairOccursInColumnsAt_of_mem_besselS`. -/
 theorem besselNormOnePairOccursFrom_zero_of_mem_besselS (hg : g ∈ besselS ϱ T) :
     BesselNormOnePairOccursFrom 0
       ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :=

@@ -81,6 +81,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   through an injective inner reindexing whose range carries the relevant rows of the left factor.
 * `Matrix.submatrix_mul_of_injective_right`: the same when the range carries the relevant columns
   of the right factor.
+* `Matrix.submatrix_mul_mul_eq_of_submatrix_eq_one`: multiplying on both sides by matrices whose
+  columns `f b` are those of the identity keeps the columns `f b` of a matrix supported there on
+  the range of `f`.
 * `Matrix.submatrix_val_mul_of_forall`: the same through the inclusions of subtypes, when the
   relevant rows of the left factor vanish off the inner subtype.
 * `Matrix.submatrix_val_pow_of_forall`: the diagonal block of a power on a set of indices that no
@@ -278,6 +281,29 @@ end NonUnitalNonAssocSemiring
 section NonAssocSemiring
 
 variable {R l m o : Type*} [NonAssocSemiring R] [Fintype m]
+
+/-- Let the columns `f b` of `A` and `P` be those of the identity, and let the columns `f b` of `M`
+vanish off the range of `f`. Then `A * M * P` has the same columns `f b` as `M`. -/
+theorem submatrix_mul_mul_eq_of_submatrix_eq_one [DecidableEq m] {ι : Type*}
+    {A M P : Matrix m m R} {f : ι → m}
+    (hA : A.submatrix id f = (1 : Matrix m m R).submatrix id f)
+    (hP : P.submatrix id f = (1 : Matrix m m R).submatrix id f)
+    (hM : ∀ k b, M k (f b) ≠ 0 → k ∈ Set.range f) :
+    (A * M * P).submatrix id f = M.submatrix id f := by
+  -- Right multiplication by `P` keeps the columns `f b`, and in `A * M` only the columns `f c` of
+  -- `A` meet the column `f b` of `M`, where `A` agrees with the identity.
+  have hP' (j : m) (b : ι) : P j (f b) = (1 : Matrix m m R) j (f b) := congrFun (congrFun hP j) b
+  have hAM (k j : m) (b : ι) : A k j * M j (f b) = (1 : Matrix m m R) k j * M j (f b) := by
+    by_cases h : M j (f b) = 0
+    · rw [h, mul_zero, mul_zero]
+    · obtain ⟨c, rfl⟩ := hM j b h
+      rw [show A k (f c) = (1 : Matrix m m R) k (f c) from congrFun (congrFun hA k) c]
+  refine Matrix.ext fun k b ↦ ?_
+  rw [submatrix_apply, submatrix_apply, id_eq, Matrix.mul_apply]
+  simp_rw [hP']
+  rw [← Matrix.mul_apply, Matrix.mul_one, Matrix.mul_apply]
+  simp_rw [hAM]
+  rw [← Matrix.mul_apply, Matrix.one_mul]
 
 /-- For nonzero matrices `A` and `B`, some vector `u` lies outside both the kernel of `A *ᵥ ·`
 and that of `· ᵥ* B`. -/

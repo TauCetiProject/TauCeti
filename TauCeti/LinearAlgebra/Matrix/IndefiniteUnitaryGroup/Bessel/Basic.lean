@@ -547,17 +547,6 @@ theorem besselFrame_eq_inl {b : Fin (ϱ + 1)} (hb : (b : ℕ) < ϱ) :
     besselFrame (κ := κ) b = .inl ⟨b, hb⟩ :=
   besselFrame_castSucc (κ := κ) ⟨b, hb⟩
 
-/-- A row `i` that is no `e_c` with `c < b` vanishes in the columns `f_a`, `a < b`, of the
-identity. -/
-theorem one_apply_besselFrame_eq_zero_of_lt {R : Type*} [Zero R] [One R] [DecidableEq κ]
-    {b : Fin (ϱ + 1)} {i : BesselIndex ϱ κ} (hi : ∀ c : Fin ϱ, i = .inl c → (b : ℕ) ≤ c)
-    {a : Fin (ϱ + 1)} (ha : a < b) :
-    (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (besselFrame a) = 0 := by
-  refine one_apply_ne fun h ↦ ?_
-  have ha' : (a : ℕ) < ϱ := lt_of_lt_of_le ha (Nat.lt_succ_iff.1 b.isLt)
-  rw [besselFrame_eq_inl ha'] at h
-  exact (not_le.2 (Fin.lt_def.1 ha)) (hi _ h)
-
 /-- A basis vector of level below `b ≤ ϱ` is one of the `e_c`. -/
 theorem exists_eq_inl_of_splitLevel_lt {i : BesselIndex ϱ κ} {b : ℕ} (hi : splitLevel i < b)
     (hb : b ≤ ϱ) : ∃ c : Fin ϱ, i = .inl c := by
