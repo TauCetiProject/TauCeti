@@ -33,6 +33,8 @@ for the finite families with faithfully flat product.
   of perfect affine schemes, and the topology they generate. The covering families contain the
   isomorphisms and are stable under base change and composition.
 * `TauCeti.ofArrows_mem_perfectFpqcPrecoverage_iff`: the description of the covering families.
+* `TauCeti.singleton_mem_perfectFpqcPrecoverage_iff`: a single map covers exactly when it is
+  faithfully flat.
 * `TauCeti.mem_perfectFpqcTopology_iff`: a sieve covers exactly when it contains a finite family
   with faithfully flat product.
 * `TauCeti.isSheaf_perfectFpqcTopology_iff`: the sheaf condition can be checked on finite families
@@ -121,6 +123,16 @@ theorem ofArrows_mem_perfectFpqcPrecoverage_iff_faithfullyFlat [_root_.Finite ι
   rw [ofArrows_mem_perfectFpqcPrecoverage_iff, faithfullyFlat_pi_iff_exists_finset]
 
 end
+
+/-- A single map of perfect affine schemes is an fpqc covering exactly when the ring map is
+faithfully flat. -/
+@[simp]
+theorem singleton_mem_perfectFpqcPrecoverage_iff
+    {X Y : (isPerfectFpAlgebra.{u} p).FullSubcategoryᵒᵖ} (f : Y ⟶ X) :
+    Presieve.singleton f ∈ perfectFpqcPrecoverage p X ↔ f.unop.hom.hom.FaithfullyFlat := by
+  rw [← Presieve.ofArrows_pUnit.{0}]
+  exact (ofArrows_mem_perfectFpqcPrecoverage_iff_faithfullyFlat fun _ : PUnit ↦ f.unop).trans
+    (faithfullyFlat_pi_iff_of_unique _)
 
 /-- **Covering sieves of the fpqc topology on perfect affine schemes.** A sieve on `op A` covers
 exactly when it contains a finite family `f i : A ⟶ B i` with `A → ∏ B i` faithfully flat. -/

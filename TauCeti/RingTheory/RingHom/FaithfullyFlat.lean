@@ -52,6 +52,7 @@ faithful flatness of its finite-type stages.
   components are flat and every prime lies under a prime of some factor.
 * `TauCeti.faithfullyFlat_pi_finset_iff`, `TauCeti.faithfullyFlat_pi_iff_exists_finset`: the same
   criterion for a finite subfamily, and its comparison with the full family.
+* `TauCeti.faithfullyFlat_pi_iff_of_unique`: the criterion for a family with one member.
 * `TauCeti.faithfullyFlat_pi_comp_iff_of_surjective`: reindexing the factors along a surjection.
 * `RingHom.FaithfullyFlat.pi_algebraMap_localizationAway`: in particular, the product of the
   localizations away from finitely many elements generating the unit ideal is faithfully flat.
@@ -282,6 +283,13 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
     obtain ⟨i, q, hq⟩ := h ⟨m, hm.isPrime⟩
     refine ⟨i, ne_top_of_le_ne_top q.isPrime.ne_top (Ideal.map_le_iff_le_comap.mpr ?_)⟩
     exact (congrArg PrimeSpectrum.asIdeal hq).ge
+
+/-- For a family with exactly one member, `RingHom.pi f` is faithfully flat iff that member is. -/
+theorem faithfullyFlat_pi_iff_of_unique {ι : Type*} [Unique ι] {A : Type*} {B : ι → Type*}
+    [CommRing A] [∀ i, CommRing (B i)] (f : ∀ i, A →+* B i) :
+    (RingHom.pi f).FaithfullyFlat ↔ (f default).FaithfullyFlat := by
+  rw [faithfullyFlat_pi_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
+  simp only [Unique.forall_iff, Unique.exists_iff, Function.Surjective]
 
 /-- For a finite subfamily `s` of a family of ring homomorphisms `f i : A →+* B i`, the map
 `A → ∏ i ∈ s, B i` is faithfully flat iff the `f i` with `i ∈ s` are flat and every prime of `A`

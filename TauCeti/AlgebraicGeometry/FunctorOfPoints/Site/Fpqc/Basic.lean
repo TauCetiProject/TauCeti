@@ -131,8 +131,7 @@ theorem ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat {ι : Type*} [_root_.Fin
 theorem singleton_mem_fpqcPrecoverage_iff {S X : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ S) :
     Presieve.singleton f ∈ fpqcPrecoverage R S ↔ f.unop.hom.toRingHom.FaithfullyFlat := by
   rw [← Presieve.ofArrows_pUnit.{0}, ofArrows_mem_fpqcPrecoverage_iff_faithfullyFlat,
-    TauCeti.faithfullyFlat_pi_iff, RingHom.FaithfullyFlat.iff_flat_and_comap_surjective]
-  simp [Function.Surjective]
+    TauCeti.faithfullyFlat_pi_iff_of_unique]
 
 /-- **Replacing a finite family by its product.** A finite family `A ⟶ Bᵢ` is an fpqc covering
 family iff the single map `A ⟶ ∏ Bᵢ` is. -/
