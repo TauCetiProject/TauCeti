@@ -62,6 +62,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `PowerSeries.quotientSpanXAlgEquiv`: the constant coefficient, as an `A`-algebra homomorphism
   `S⟦X⟧ →ₐ[A] S`, has kernel `(X)`, giving the `A`-algebra isomorphism `S⟦X⟧ ⧸ (X) ≃ₐ[A] S`.
   Through it, `S⟦X⟧ ⧸ (X)` has characteristic `p` and is perfect when `S` is.
+* `PowerSeries.constantCoeffAlgHomOfX`: the constant coefficient `A⟦X⟧ → A` as a `k⟦X⟧`-algebra
+  map, when `X` acts by zero on `A`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
@@ -128,6 +130,32 @@ noncomputable def quotientSpanXAlgEquiv (A S : Type*) [CommSemiring A] [Ring S] 
   (Ideal.quotientEquivAlgOfEq A ker_constantCoeffAlgHom.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := (constantCoeffAlgHom A : S⟦X⟧ →ₐ[A] S))
       fun s ↦ (constantCoeff_surj s).imp fun f ↦ (constantCoeffAlgHom_apply f).trans)
+
+section AlgebraOfX
+
+variable {k A : Type*} [CommSemiring k] [CommSemiring A] [Algebra k A] [Algebra k⟦X⟧ A]
+  [IsScalarTower k k⟦X⟧ A]
+
+/-- If `X` acts by zero on a `k⟦X⟧`-algebra `A`, every power series acts through its constant
+coefficient. -/
+theorem algebraMap_eq_algebraMap_constantCoeff (hX : algebraMap k⟦X⟧ A X = 0) (f : k⟦X⟧) :
+    algebraMap k⟦X⟧ A f = algebraMap k A (constantCoeff f) := by
+  conv_lhs => rw [eq_X_mul_shift_add_const f]
+  simp [hX, IsScalarTower.algebraMap_apply k k⟦X⟧ A]
+
+/-- The constant coefficient `A⟦X⟧ → A` as a `k⟦X⟧`-algebra map, for a `k⟦X⟧`-algebra `A` on which
+`X` acts by zero. -/
+def constantCoeffAlgHomOfX (hX : algebraMap k⟦X⟧ A X = 0) : A⟦X⟧ →ₐ[k⟦X⟧] A where
+  toRingHom := constantCoeff
+  commutes' f := by
+    simp [algebraMap_apply'', algebraMap_eq_algebraMap_constantCoeff hX]
+
+@[simp]
+theorem constantCoeffAlgHomOfX_apply (hX : algebraMap k⟦X⟧ A X = 0) (f : A⟦X⟧) :
+    constantCoeffAlgHomOfX hX f = constantCoeff f :=
+  (rfl)
+
+end AlgebraOfX
 
 section Ring
 
