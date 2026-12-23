@@ -35,6 +35,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
 
 ## Main definitions
 
+* `RootPairing.conjExtendedAffineWeylGroup`: the action of the automorphisms of `P` on the
+  extended affine Weyl group by conjugation.
 * `RootPairing.Base.conjFundamentalAlcoveStabilizer`: the action of the based automorphisms on
   `Ω` by conjugation.
 
@@ -89,6 +91,30 @@ theorem range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup :
     simp only [AffineEquiv.coe_mul, Function.comp_apply, ← map_inv, coweightAffineHom_apply,
       map_zero]
     exact g.coweightEquiv_symm_apply_mem_coweightLattice hf.2
+
+/-- **The action of the automorphisms of a root pairing on its extended affine Weyl group** by
+conjugation, `g • f = g f g⁻¹`, where `g` acts on the coweight space through
+`RootPairing.coweightAffineHom`. For the root datum of an unramified reductive group, the action
+of Frobenius on the Iwahori–Weyl group is of this form. -/
+noncomputable def conjExtendedAffineWeylGroup : P.Aut →* MulAut P.extendedAffineWeylGroup :=
+  P.extendedAffineWeylGroup.normalizerMonoidHom.comp
+    (P.coweightAffineHom.codRestrict _ fun g ↦
+      P.range_coweightAffineHom_le_normalizer_extendedAffineWeylGroup ⟨g, rfl⟩)
+
+/-- An automorphism `g` acts on the extended affine Weyl group by `f ↦ g f g⁻¹`. -/
+@[simp]
+theorem coe_conjExtendedAffineWeylGroup_apply (g : P.Aut) (f : P.extendedAffineWeylGroup) :
+    (P.conjExtendedAffineWeylGroup g f : N ≃ᵃ[R] N) =
+      P.coweightAffineHom g * f * (P.coweightAffineHom g)⁻¹ :=
+  (rfl)
+
+/-- The element `g f g⁻¹` acts on `g x` as `f` acts on `x`, followed by `g`. -/
+theorem conjExtendedAffineWeylGroup_apply_coweightEquiv_symm (g : P.Aut)
+    (f : P.extendedAffineWeylGroup) (x : N) :
+    (P.conjExtendedAffineWeylGroup g f : N ≃ᵃ[R] N) (g.coweightEquiv.symm x) =
+      g.coweightEquiv.symm (f.val x) := by
+  simp only [coe_conjExtendedAffineWeylGroup_apply, ← coweightAffineHom_apply,
+    AffineEquiv.coe_mul, Function.comp_apply, AffineEquiv.inv_def, AffineEquiv.symm_apply_apply]
 
 /-- If every element of a subgroup `H` of automorphisms maps `s` into itself, then each element of
 `H` maps `s` onto itself, since its inverse lies in `H` too. -/
