@@ -71,7 +71,7 @@ theorem submonoidCongr_apply_map (hΔ : Δ₁ = Δ₂) (f : 𝕋 Δ₁ H S) (D :
 
 /-- The inverse of `submonoidCongr` is `submonoidCongr` for the reversed equality. -/
 @[simp]
-theorem symm_submonoidCongr (hΔ : Δ₁ = Δ₂) :
+theorem submonoidCongr_symm (hΔ : Δ₁ = Δ₂) :
     (submonoidCongr S hΔ : 𝕋 Δ₁ H S ≃ₐ[S] 𝕋 Δ₂ H S).symm = submonoidCongr S hΔ.symm :=
   (rfl)
 
