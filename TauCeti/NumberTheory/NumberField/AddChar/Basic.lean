@@ -22,7 +22,8 @@ and `y ∈ K`, depends only on `x mod I` precisely when `y` belongs to the trace
 using Mathlib's `Real.fourierChar` and `FractionalIdeal.dual`. The construction also
 works for the zero ideal, whose trace dual in Mathlib is zero. The underlying trace character
 `TauCeti.numberFieldTraceChar K` of `K` is trivial on `𝓞 K`, whose traces are integers
-(`TauCeti.numberFieldTraceChar_algebraMap`).
+(`TauCeti.numberFieldTraceChar_algebraMap`), and it is nontrivial
+(`TauCeti.numberFieldTraceChar_ne_one`).
 
 The evaluation lemma `Ideal.traceAddChar_mk` permits any representative of a residue
 class. The character is trivial exactly when its parameter lies in the inverse different,
@@ -76,6 +77,19 @@ theorem numberFieldTraceChar_algebraMap (r : 𝓞 K) :
     numberFieldTraceChar K (algebraMap (𝓞 K) K r) = 1 :=
   (numberFieldTraceChar_apply_eq_one_iff K _).mpr
     ⟨Algebra.trace ℤ (𝓞 K) r, by simpa using Algebra.coe_trace_int r⟩
+
+/-- The trace character of a number field is nontrivial: at `1 / (2 [K : ℚ])` the trace is `1 / 2`,
+and the character takes the value `-1`. -/
+theorem numberFieldTraceChar_ne_one : numberFieldTraceChar K ≠ 1 := by
+  intro h
+  have hn : (Module.finrank ℚ K : ℚ) ≠ 0 := by exact_mod_cast Module.finrank_pos.ne'
+  obtain ⟨m, hm⟩ := (numberFieldTraceChar_apply_eq_one_iff K
+    (algebraMap ℚ K (2 * Module.finrank ℚ K : ℚ)⁻¹)).1 (by rw [h, one_apply])
+  rw [Algebra.trace_algebraMap, nsmul_eq_mul, mul_inv, ← mul_assoc, mul_comm _ (2⁻¹ : ℚ),
+    mul_assoc, mul_inv_cancel₀ hn, mul_one, eq_intCast] at hm
+  have h2 : ((2 * m : ℤ) : ℚ) = 1 := by push_cast; rw [hm]; norm_num
+  have h3 : 2 * m = 1 := by exact_mod_cast h2
+  omega
 
 end TauCeti
 
