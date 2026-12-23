@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import TauCeti.GroupTheory.Coxeter.Reye.Lattice
+public import TauCeti.LinearAlgebra.FreeModule.ModN
+import TauCeti.GroupTheory.Coxeter.Reye.RadicalFixing
 
 /-!
 # Isometries of the Reye lattice extend to the lattice of the sequence
@@ -56,6 +58,8 @@ and the discriminant-form argument is replaced by the computation in `R / 2R`.
 * `LinearMap.BilinForm.IsotropicTenSequence.polar_reyeQuadratic_toReyeReduction` and
   `LinearMap.BilinForm.IsotropicTenSequence.reyeQuadratic_toReyeReduction`: the reduction is
   compatible with the intersection form and with half the norm.
+* `LinearMap.BilinForm.IsotropicTenSequence.toReyeReduction_reyeAction`: the reduction intertwines
+  the actions of the T246 Coxeter group on `R` and on `F₂¹⁰`.
 * `LinearMap.BilinForm.IsotropicTenSequence.exists_two_smul_eq_iff`: the description of `2L`
   inside `R`.
 * `LinearMap.BilinForm.IsotropicTenSequence.extendIsometry_inclusion` and
@@ -93,7 +97,8 @@ its basis of roots `β₀, …, β₉`: the `i`-th coordinate of `x` is the `β�
 modulo `2`. It is surjective (`toReyeReduction_surjective`) with kernel `2R`
 (`toReyeReduction_eq_zero_iff`). -/
 noncomputable def toReyeReduction : s.reyeLattice →ₗ[ℤ] ReyeReduction :=
-  LinearMap.pi fun i ↦ (Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ s.reyeBasis.coord i
+  ((ModN.basis (n := 2) s.reyeBasis).equivFun.restrictScalars ℤ).toLinearMap ∘ₗ
+    (ModN.mkQ 2).toIntLinearMap
 
 /-- The `i`-th coordinate of the reduction is the `βᵢ`-coefficient modulo `2`. -/
 @[simp]
@@ -110,36 +115,17 @@ theorem toReyeReduction_reyeBasis (i : Fin 10) :
 
 /-- The reduction of the Reye lattice modulo two is surjective. -/
 theorem toReyeReduction_surjective : Function.Surjective s.toReyeReduction := by
-  intro y
-  refine ⟨∑ i, ((y i).val : ℤ) • s.reyeBasis i, funext fun j ↦ ?_⟩
-  simp [Finsupp.single_apply]
+  simp only [toReyeReduction, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    AddMonoidHom.coe_toIntLinearMap]
+  exact (LinearEquiv.surjective _).comp (ModN.mkQ_surjective 2)
 
 /-- **The kernel of the reduction is `2R`**: a vector of the Reye lattice reduces to zero exactly
 when it is twice a vector of the Reye lattice. -/
 theorem toReyeReduction_eq_zero_iff {x : s.reyeLattice} :
     s.toReyeReduction x = 0 ↔ ∃ y : s.reyeLattice, (2 : ℤ) • y = x := by
-  refine ⟨fun hx ↦ ?_, ?_⟩
-  · have hdvd (i : Fin 10) : (2 : ℤ) ∣ s.reyeBasis.repr x i := by
-      have h : s.toReyeReduction x i = (0 : ReyeReduction) i := congrArg (· i) hx
-      rwa [toReyeReduction_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd] at h
-    refine ⟨∑ i, (s.reyeBasis.repr x i / 2) • s.reyeBasis i, ?_⟩
-    conv_rhs => rw [← s.reyeBasis.sum_repr x]
-    simp only [Finset.smul_sum, smul_smul, Int.mul_ediv_cancel' (hdvd _)]
-  · rintro ⟨y, rfl⟩
-    funext i
-    simp only [map_zsmul, Pi.smul_apply, zsmul_eq_mul, Int.cast_ofNat, Pi.zero_apply]
-    rw [show (2 : ZMod 2) = 0 from rfl, zero_mul]
-
-/-- The intersection form is symmetric on the Reye lattice, since the intersection matrix of the
-roots is. -/
-private theorem apply_comm (x y : s.reyeLattice) : B y x = B x y := by
-  have h : (B.restrict s.reyeLattice).flip = B.restrict s.reyeLattice :=
-    LinearMap.BilinForm.ext_basis s.reyeBasis fun i j ↦ by
-      simp only [LinearMap.BilinForm.flip_apply, restrict_apply, LinearMap.domRestrict_apply,
-        coe_reyeBasis, apply_reyeRoot_reyeRoot]
-      revert i j
-      decide
-  simpa using LinearMap.congr_fun₂ h x y
+  simp only [toReyeReduction, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.map_eq_zero_iff, AddMonoidHom.coe_toIntLinearMap, ModN.mkQ_eq_zero_iff,
+    two_nsmul, two_zsmul]
 
 /-- **The reduction carries the intersection form to the polar form of `reyeQuadratic`**:
 the polar form of the reductions of `x` and `y` is `x · y` modulo `2`. -/
@@ -166,15 +152,16 @@ private theorem exists_apply_self_eq_two_mul (x : s.reyeLattice) :
   | mem x hx =>
     obtain ⟨i, rfl⟩ := hx
     refine ⟨-1, by simp [apply_reyeRoot_reyeRoot], ?_⟩
-    rw [toReyeReduction_reyeBasis, reyeQuadratic_single]
-    rfl
+    rw [toReyeReduction_reyeBasis, reyeQuadratic_single, Int.cast_neg, Int.cast_one,
+      ZMod.neg_eq_self_mod_two]
   | zero => exact ⟨0, by simp, by simp⟩
   | add x y _ _ ihx ihy =>
     obtain ⟨n, hn, hqn⟩ := ihx
     obtain ⟨m, hm, hqm⟩ := ihy
     refine ⟨n + m + B x y, ?_, ?_⟩
     · simp only [Submodule.coe_add, map_add, LinearMap.add_apply]
-      linear_combination hn + hm + s.apply_comm x y
+      have hxy : B x y = B y x := by simpa using s.isSymm_restrict_reyeLattice.eq x y
+      linear_combination hn + hm - hxy
     · rw [map_add, QuadraticMap.map_add reyeQuadratic, hqn, hqm,
         s.polar_reyeQuadratic_toReyeReduction]
       push_cast
@@ -200,6 +187,15 @@ theorem reyeQuadratic_toReyeReduction {x : s.reyeLattice} {n : ℤ} (h : B x x =
     reyeQuadratic (s.toReyeReduction x) = n := by
   obtain ⟨m, hm, hqm⟩ := s.exists_apply_self_eq_two_mul x
   rw [hqm, show m = n by omega]
+
+/-- **The reduction is equivariant for the T246 Coxeter group**: it intertwines the action
+`reyeAction` on the Reye lattice with the action `TauCeti.reyeReductionAction` on `F₂¹⁰`. -/
+theorem toReyeReduction_reyeAction (w : reyeDiagram.Group) (x : s.reyeLattice) :
+    s.toReyeReduction (s.reyeAction w x) =
+      (reyeReductionAction w : ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) (s.toReyeReduction x) := by
+  have h (y : s.reyeLattice) : s.toReyeReduction y = fun k ↦ (s.reyeBasis.repr y k : ZMod 2) :=
+    funext (s.toReyeReduction_apply y)
+  rw [h, h, reyeReductionAction_apply_intCast, repr_reyeAction]
 
 /-! ### The vectors of `2L` inside the Reye lattice -/
 
@@ -242,14 +238,13 @@ theorem exists_two_smul_eq_iff {z : M} (hz : z ∈ s.reyeLattice) :
   have hq : reyeQuadratic (s.toReyeReduction z') = 0 := by
     rw [s.reyeQuadratic_toReyeReduction (n := 2 * k) (by simp [z', hk]; ring)]
     push_cast
-    rw [show (2 : ZMod 2) = 0 from rfl, zero_mul]
-  rw [ker_polarBilin_reyeQuadratic, Submodule.mem_span_pair] at hrad
-  obtain ⟨a, b, hab⟩ := hrad
-  have hb : b = 0 := by rw [← hq, ← hab, reyeQuadratic_smul_add_smul]
-  -- So `z ≡ a (β₀ + β₅ + β₇ + β₉)` modulo `2R`, and `β₀ + β₅ + β₇ + β₉ ∈ 2L`.
+    rw [CharTwo.two_eq_zero (R := ZMod 2), zero_mul]
+  -- So `z ≡ a (β₀ + β₅ + β₇ + β₉)` modulo `2R` with `a = z₀`, and `β₀ + β₅ + β₇ + β₉ ∈ 2L`.
+  have hu := eq_smul_reyeRadicalU_of_mem_ker hrad hq
+  set a := s.toReyeReduction z' 0
   obtain ⟨w, hw⟩ := (s.toReyeReduction_eq_zero_iff (x := z' -
     ((a.val : ℤ) • (s.reyeBasis 0 + s.reyeBasis 5 + s.reyeBasis 7 + s.reyeBasis 9)))).mp (by
-      rw [map_sub, map_zsmul, s.toReyeReduction_reyeRadicalU_lift, ← hab, hb, zero_smul, add_zero,
+      rw [map_sub, map_zsmul, s.toReyeReduction_reyeRadicalU_lift, hu,
         ← Int.cast_smul_eq_zsmul (ZMod 2), Int.cast_natCast, ZMod.natCast_zmod_val, sub_self])
   refine ⟨(w : M) + (a.val : ℤ) • (s.f 4 + s.f 6 + s.f 8 - s.δ),
     add_mem (s.reyeLattice_le_lattice w.property) (smul_mem _ _ (sub_mem (add_mem (add_mem
@@ -297,34 +292,25 @@ private theorem exists_two_smul_eq_isometry (g : (B.restrict s.reyeLattice).isom
   obtain ⟨y, hy, hxy⟩ := (s.exists_two_smul_eq_iff (Subtype.property _)).mpr ⟨hev, h4⟩
   exact ⟨⟨y, hy⟩, hxy⟩
 
-/-- The extension of an isometry `g` of the Reye lattice to the lattice of the sequence, as a
-function: `x ↦ g(2x) / 2`. -/
-private noncomputable def extendFun (g : (B.restrict s.reyeLattice).isometryGroup)
-    (x : s.lattice) : s.lattice :=
-  (exists_two_smul_eq_isometry g x).choose
-
-private theorem two_smul_extendFun (g : (B.restrict s.reyeLattice).isometryGroup)
-    (x : s.lattice) : (2 : ℤ) • (extendFun g x : M) =
-      ((g : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice) (double x) : M) :=
-  (exists_two_smul_eq_isometry g x).choose_spec
+/-- Doubling followed by the inclusion of the lattice of the sequence is injective, since the
+lattice of the sequence is free. -/
+private theorem injective_two_smul_subtype :
+    Function.Injective ((2 : ℤ) • s.lattice.subtype) := fun _ _ h ↦
+  smul_right_injective s.lattice (two_ne_zero (α := ℤ)) (Subtype.ext h)
 
 /-- The extension of an isometry `g` of the Reye lattice to the lattice of the sequence, as a
-linear map. -/
+linear map: `x ↦ g(2x) / 2`, the lift of `x ↦ g(2x)` through doubling. -/
 private noncomputable def extendLinearMap (g : (B.restrict s.reyeLattice).isometryGroup) :
-    s.lattice →ₗ[ℤ] s.lattice where
-  toFun := extendFun g
-  map_add' x y := by
-    refine smul_right_injective s.lattice (two_ne_zero (α := ℤ)) (Subtype.ext ?_)
-    simp only [smul_add, Submodule.coe_add, Submodule.coe_smul, map_add, two_smul_extendFun]
-  map_smul' a x := by
-    refine smul_right_injective s.lattice (two_ne_zero (α := ℤ)) (Subtype.ext ?_)
-    simp only [smul_comm (2 : ℤ) a, Submodule.coe_smul, RingHom.id_apply, map_zsmul,
-      two_smul_extendFun]
+    s.lattice →ₗ[ℤ] s.lattice :=
+  (s.reyeLattice.subtype ∘ₗ (g : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice).toLinearMap ∘ₗ double).codLift
+    ((2 : ℤ) • s.lattice.subtype) injective_two_smul_subtype fun x ↦
+      LinearMap.mem_range.2 (exists_two_smul_eq_isometry g x)
 
 private theorem two_smul_extendLinearMap (g : (B.restrict s.reyeLattice).isometryGroup)
     (x : s.lattice) : (2 : ℤ) • (extendLinearMap g x : M) =
       ((g : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice) (double x) : M) :=
-  two_smul_extendFun g x
+  LinearMap.congr_fun (LinearMap.comp_codLift _ ((2 : ℤ) • s.lattice.subtype)
+    injective_two_smul_subtype _) x
 
 private theorem extendLinearMap_inclusion (g : (B.restrict s.reyeLattice).isometryGroup)
     (x : s.reyeLattice) :
@@ -408,22 +394,6 @@ theorem extendIsometry_injective :
     s.reyeLattice_le_lattice ?_
   rw [← extendIsometry_inclusion, ← extendIsometry_inclusion, hgh]
 
-/-- An isometry of the lattice of the sequence mapping the Reye lattice into itself, restricted to
-the Reye lattice. -/
-private noncomputable def restrictLinearMap (h : s.lattice ≃ₗ[ℤ] s.lattice)
-    (hR : ∀ x : s.lattice, (x : M) ∈ s.reyeLattice → (h x : M) ∈ s.reyeLattice) :
-    s.reyeLattice →ₗ[ℤ] s.reyeLattice :=
-  LinearMap.codRestrict s.reyeLattice
-    (s.lattice.subtype ∘ₗ h.toLinearMap ∘ₗ Submodule.inclusion s.reyeLattice_le_lattice)
-    fun x ↦ hR _ x.property
-
-private theorem inclusion_restrictLinearMap (h : s.lattice ≃ₗ[ℤ] s.lattice)
-    (hR : ∀ x : s.lattice, (x : M) ∈ s.reyeLattice → (h x : M) ∈ s.reyeLattice)
-    (x : s.reyeLattice) :
-    Submodule.inclusion s.reyeLattice_le_lattice (restrictLinearMap h hR x) =
-      h (Submodule.inclusion s.reyeLattice_le_lattice x) :=
-  (rfl)
-
 /-- **The extensions are exactly the isometries of `L` preserving `R`**: the range of
 `extendIsometry` is the stabilizer of the Reye lattice in the isometry group of the lattice of the
 sequence. -/
@@ -448,21 +418,21 @@ theorem range_extendIsometry :
     have := hmaps g⁻¹ _ hx
     rwa [map_inv, Subgroup.coe_inv, LinearEquiv.coe_inv, LinearEquiv.symm_apply_apply] at this
   · intro H
-    have Hinv (x : s.lattice) :
-        (((h⁻¹ : (B.restrict s.lattice).isometryGroup) : s.lattice ≃ₗ[ℤ] s.lattice) x : M) ∈
-          s.reyeLattice ↔ (x : M) ∈ s.reyeLattice := by
-      rw [← H, Subgroup.coe_inv, LinearEquiv.coe_inv, LinearEquiv.apply_symm_apply]
-    have hinj := Submodule.inclusion_injective s.reyeLattice_le_lattice
-    let e : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice := LinearEquiv.ofLinearMap
-      (restrictLinearMap h fun x ↦ (H x).2) (restrictLinearMap h⁻¹ fun x ↦ (Hinv x).2)
-      (LinearMap.ext fun x ↦ hinj (by
-        simp [inclusion_restrictLinearMap, LinearEquiv.coe_inv]))
-      (LinearMap.ext fun x ↦ hinj (by
-        simp [inclusion_restrictLinearMap, LinearEquiv.coe_inv]))
+    -- `h` restricts to an automorphism `e` of `R`, viewed as the submodule `P` of `L`.
+    set P := s.reyeLattice.submoduleOf s.lattice
+    have hP : P.comap ((h : s.lattice ≃ₗ[ℤ] s.lattice) : s.lattice →ₗ[ℤ] s.lattice) = P :=
+      Submodule.ext H
+    let e : s.reyeLattice ≃ₗ[ℤ] s.reyeLattice :=
+      (Submodule.submoduleOfEquivOfLe s.reyeLattice_le_lattice).symm ≪≫ₗ
+        LinearEquiv.ofEq _ _ hP.symm ≪≫ₗ (h : s.lattice ≃ₗ[ℤ] s.lattice).ofSubmodule' P ≪≫ₗ
+        Submodule.submoduleOfEquivOfLe s.reyeLattice_le_lattice
+    -- `submoduleOfEquivOfLe` and `ofEq` only change membership proofs (Mathlib has no evaluation
+    -- lemma for the former), and `ofSubmodule'` evaluates to `h` by `ofSubmodule'_apply`, so `e`
+    -- acts as `h` definitionally.
     have hincl (x : s.reyeLattice) :
         Submodule.inclusion s.reyeLattice_le_lattice (e x) =
           (h : s.lattice ≃ₗ[ℤ] s.lattice) (Submodule.inclusion s.reyeLattice_le_lattice x) :=
-      inclusion_restrictLinearMap _ (fun x ↦ (H x).2) x
+      (rfl)
     have he : e ∈ (B.restrict s.reyeLattice).isometryGroup := by
       refine LinearMap.mem_isometryGroup_iff.2 fun x y ↦ ?_
       have hxy := LinearMap.isometryGroup_map_app _ h
@@ -484,8 +454,23 @@ noncomputable def extendIsometryEquiv :
 /-- The isomorphism `extendIsometryEquiv` is the extension of isometries. -/
 @[simp]
 theorem coe_extendIsometryEquiv_apply (g : (B.restrict s.reyeLattice).isometryGroup) :
-    (extendIsometryEquiv g : (B.restrict s.lattice).isometryGroup) = extendIsometry g :=
-  (rfl)
+    (extendIsometryEquiv g : (B.restrict s.lattice).isometryGroup) = extendIsometry g := by
+  rw [extendIsometryEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MonoidHom.ofInjective_apply]
+
+/-- **The inverse of `extendIsometryEquiv` is restriction to the Reye lattice**: on the Reye
+lattice, `extendIsometryEquiv.symm h` acts as `h`. -/
+@[simp]
+theorem inclusion_extendIsometryEquiv_symm_apply
+    (h : MulAction.stabilizer (B.restrict s.lattice).isometryGroup
+      ((↑) ⁻¹' (s.reyeLattice : Set M) : Set s.lattice)) (x : s.reyeLattice) :
+    Submodule.inclusion s.reyeLattice_le_lattice
+        (((extendIsometryEquiv.symm h : (B.restrict s.reyeLattice).isometryGroup) :
+          s.reyeLattice ≃ₗ[ℤ] s.reyeLattice) x) =
+      ((h : (B.restrict s.lattice).isometryGroup) : s.lattice ≃ₗ[ℤ] s.lattice)
+        (Submodule.inclusion s.reyeLattice_le_lattice x) := by
+  conv_rhs => rw [← extendIsometryEquiv.apply_symm_apply h, coe_extendIsometryEquiv_apply]
+  exact (extendIsometry_inclusion _ x).symm
 
 /-- **On the reflection group the extension is the action of the T246 Coxeter group** on the
 lattice of the sequence. -/
