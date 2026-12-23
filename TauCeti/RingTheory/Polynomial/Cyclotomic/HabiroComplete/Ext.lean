@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Ext.BassModule
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Laurent
 import TauCeti.RingTheory.Localization.BassModule
@@ -16,8 +17,8 @@ Let `R` be a commutative ring and `S⁻¹R[q]` the localization of `R[q]` at all
 `m ≥ 1`. An `R[q]`-module `M` is Habiro-complete (`TauCeti.IsHabiroComplete`) if and only if
 `Hom(S⁻¹R[q], M) = 0` and `Ext¹(S⁻¹R[q], M) = 0`
 (`TauCeti.isHabiroComplete_iff_subsingleton_hom_ext`); the higher `Ext` groups vanish for every `M`,
-since `S⁻¹R[q]` has projective dimension at most one
-(`Function.Exact.hasProjectiveDimensionLE_one_of_bassDiff`). For a module over the Laurent
+since `S⁻¹R[q]` is a sequential colimit of free modules of rank one and so has projective dimension
+at most one (`ModuleCat.hasProjectiveDimensionLT_succ_of_isColimit`). For a module over the Laurent
 polynomials `R[q, q⁻¹]` one can compute `Hom` and `Ext¹` over `R[q, q⁻¹]`, out of the localization
 of `R[q, q⁻¹]` (`TauCeti.isHabiroComplete_iff_subsingleton_hom_ext_laurent`).
 
@@ -47,7 +48,7 @@ theorem isHabiroComplete_iff_subsingleton_hom_ext [Algebra R[X] L]
   have h := (ModuleCat.of R[X] M).bijective_seqTelescope_iff_subsingleton_hom_ext
     (BassModule.exact_bassDiff_linearCombination_mk' _
       (exists_dvd_prod_Ico_xPowSubOneDenominator R) L)
-    (BassModule.surjective_linearCombination_mk' _
+    (BassModule.linearCombination_mk'_surjective _
       (exists_dvd_prod_Ico_xPowSubOneDenominator R) L)
   simpa only [coe_xPowSubOneDenominator, ← isHabiroComplete_iff] using h
 
@@ -62,8 +63,9 @@ theorem isHabiroComplete_iff_subsingleton_hom_ext_laurent [Algebra R[T;T⁻¹] L
   have := (LaurentLocalization.isLocalization_iff_map_xPowSubOneSubmonoid R L).1 inferInstance
   -- The images of the `X ^ (n + 1) - 1` are cofinal among the images of the denominators.
   let b (n : ℕ) : (xPowSubOneSubmonoid R).map (toLaurent : R[X] →+* R[T;T⁻¹]) :=
-    ⟨algebraMap R[X] R[T;T⁻¹] (X ^ (n + 1) - 1), Submonoid.mem_map_of_mem _
-      (X_pow_sub_one_mem_xPowSubOneSubmonoid R n)⟩
+    ⟨algebraMap R[X] R[T;T⁻¹] (X ^ (n + 1) - 1), by
+      rw [algebraMap_eq_toLaurent]
+      exact Submonoid.mem_map_of_mem _ (X_pow_sub_one_mem_xPowSubOneSubmonoid R n)⟩
   have hb (i : ℕ) (s : (xPowSubOneSubmonoid R).map (toLaurent : R[X] →+* R[T;T⁻¹])) :
       ∃ j ≥ i, (s : R[T;T⁻¹]) ∣ ∏ k ∈ Ico i j, (b k : R[T;T⁻¹]) := by
     obtain ⟨_, p, hp, rfl⟩ := s
@@ -72,6 +74,6 @@ theorem isHabiroComplete_iff_subsingleton_hom_ext_laurent [Algebra R[T;T⁻¹] L
   rw [isHabiroComplete_iff, ← coe_seqTelescope_algebraMap (S := R[T;T⁻¹])]
   exact (ModuleCat.of R[T;T⁻¹] M).bijective_seqTelescope_iff_subsingleton_hom_ext
     (BassModule.exact_bassDiff_linearCombination_mk' b hb L)
-    (BassModule.surjective_linearCombination_mk' b hb L)
+    (BassModule.linearCombination_mk'_surjective b hb L)
 
 end TauCeti

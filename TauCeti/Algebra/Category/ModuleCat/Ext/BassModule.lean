@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.Module.BassModule.Telescope
+import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
@@ -33,12 +33,12 @@ groups vanish. The statement for `Hom` is `Function.Exact.homEquivKerSeqTelescop
 
 ## Main definitions
 
-* `ModuleCat.extOneEquivSeqTelescope`: `Ext¹(L, N)` is the cokernel of the telescope map of `N`.
+* `ModuleCat.extOneEquivCokerSeqTelescope`: `Ext¹(L, N)` is the cokernel of the telescope map of
+  `N`.
 
 ## Main results
 
-* `Function.Exact.hasProjectiveDimensionLE_one_of_bassDiff`: `L` has projective dimension at most
-  one.
+* `Function.Exact.shortExact_bassShortComplex`: the free resolution of `L`.
 * `ModuleCat.bijective_seqTelescope_iff_subsingleton_hom_ext`: the telescope map of `N` is bijective
   if and only if `Hom(L, N)` and `Ext¹(L, N)` vanish.
 
@@ -74,14 +74,6 @@ theorem shortExact_bassShortComplex (hp : Exact (bassDiff a) p)
     (hs : Surjective p) : (bassShortComplex hp).ShortExact :=
   ModuleCat.shortComplex_shortExact _ hp (bassDiff_injective a) hs
 
-/-- A module with a telescope presentation has projective dimension at most one. -/
-theorem hasProjectiveDimensionLE_one_of_bassDiff
-    (hp : Exact (bassDiff a) p) (hs : Surjective p) :
-    HasProjectiveDimensionLE (ModuleCat.of R L) 1 :=
-  (shortExact_bassShortComplex hp hs).hasProjectiveDimensionLT_X₃ 1
-    (inferInstanceAs (HasProjectiveDimensionLT (ModuleCat.of R (ℕ →₀ R)) 1))
-    (inferInstanceAs (HasProjectiveDimensionLT (ModuleCat.of R (ℕ →₀ R)) 2))
-
 end Function.Exact
 
 namespace ModuleCat
@@ -91,36 +83,36 @@ variable {R L : Type u} [CommRing R] [AddCommGroup L] [Module R L] {a : ℕ → 
 
 /-- `Ext¹(L, N)` is the cokernel of the telescope map `(xₖ) ↦ (xₖ - a k • xₖ₊₁)` of `N`, for a
 module `L` presented by the generators `p eᵢ` and the relations `p eᵢ = a i • p eᵢ₊₁`. -/
-def extOneEquivSeqTelescope (hp : Exact (bassDiff a) p) (hs : Surjective p) :
+def extOneEquivCokerSeqTelescope (hp : Exact (bassDiff a) p) (hs : Surjective p) :
     Ext.{u} (ModuleCat.of R L) N 1 ≃ₗ[R] (ℕ → N) ⧸ LinearMap.range (seqTelescope N a) :=
   (homCokernelEquivExt R (hp.shortExact_bassShortComplex hs) N).symm.trans <|
-    let e : (ModuleCat.of R (ℕ →₀ R) ⟶ N) ≃ₗ[R] (ℕ → N) :=
-      homLinearEquiv.trans (Finsupp.llift N R R ℕ).symm
-    LinearMap.cokerEquivOfComp e e <| LinearMap.ext fun g ↦ by
+    let e : (ℕ → N) ≃ₗ[R] (ModuleCat.of R (ℕ →₀ R) ⟶ N) :=
+      (Finsupp.llift N R R ℕ).trans (homLinearEquivOfLinearEquiv R (.refl R N) (ModuleCat.of R (ℕ →₀ R))).symm
+    (LinearMap.cokerEquivOfComp e e <| LinearMap.ext fun x ↦ hom_ext <| by
       simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-        LinearEquiv.symm_apply_eq, llift_seqTelescope, LinearEquiv.apply_symm_apply,
-        Linear.leftComp_apply]
-      rw [homLinearEquiv_apply, homLinearEquiv_apply, AddEquiv.toFun_eq_coe, homAddEquiv_apply,
-        homAddEquiv_apply, hom_comp, hom_ofHom]
+        llift_seqTelescope, Linear.leftComp_apply]
+      -- `simp` does not match this lemma against the module instance of `of R (ℕ →₀ R)`.
+      rw [homLinearEquivOfLinearEquiv_symm_apply, homLinearEquivOfLinearEquiv_symm_apply]
+      simp).symm
 
 /-- The class in `Ext¹(L, N)` corresponding to a sequence `x` in `N` is the extension class of the
 telescope resolution, pushed forward along the map `(ℕ →₀ R) → N` with `eᵢ ↦ x i`. -/
 @[simp]
-theorem extOneEquivSeqTelescope_symm_mk (hp : Exact (bassDiff a) p) (hs : Surjective p)
+theorem extOneEquivCokerSeqTelescope_symm_mk (hp : Exact (bassDiff a) p) (hs : Surjective p)
     (x : ℕ → N) :
-    (extOneEquivSeqTelescope N hp hs).symm (Submodule.Quotient.mk x) =
+    (extOneEquivCokerSeqTelescope N hp hs).symm (Submodule.Quotient.mk x) =
       (hp.shortExact_bassShortComplex hs).extClass.comp
         (Ext.mk₀ (ModuleCat.ofHom (Finsupp.llift N R R ℕ x))) (add_zero 1) := by
-  rw [LinearEquiv.symm_apply_eq, extOneEquivSeqTelescope, LinearEquiv.trans_apply,
-    homCokernelEquivExt_symm_comp_mk₀, LinearMap.cokerEquivOfComp_mk, LinearEquiv.trans_apply,
-    homLinearEquiv_apply, AddEquiv.toFun_eq_coe, homAddEquiv_apply,
-    hom_ofHom, LinearEquiv.symm_apply_apply]
+  simp only [extOneEquivCokerSeqTelescope, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.symm_symm, LinearMap.cokerEquivOfComp_mk]
+  rw [homLinearEquivOfLinearEquiv_symm_apply, homCokernelEquivExt_mk]
+  simp
 
 /-- `Ext¹(L, N) = 0` if and only if the telescope map of `N` is surjective. -/
 theorem subsingleton_ext_one_iff_surjective_seqTelescope (hp : Exact (bassDiff a) p)
     (hs : Surjective p) :
     Subsingleton (Ext.{u} (ModuleCat.of R L) N 1) ↔ Surjective (seqTelescope N a) := by
-  rw [(extOneEquivSeqTelescope N hp hs).toEquiv.subsingleton_congr,
+  rw [(extOneEquivCokerSeqTelescope N hp hs).toEquiv.subsingleton_congr,
     Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
 
 /-- The telescope map of `N` is bijective if and only if `Hom(L, N)` and `Ext¹(L, N)` vanish. -/
