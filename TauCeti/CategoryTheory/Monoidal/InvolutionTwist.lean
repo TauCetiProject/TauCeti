@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.AssociatorTwist
 public import TauCeti.CategoryTheory.Monoidal.Linear
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import TauCeti.CategoryTheory.Monoidal.AssociatorNaturality
+import TauCeti.CategoryTheory.Monoidal.Category
 import TauCeti.CategoryTheory.Monoidal.Functor.Naturality
 
 /-!
@@ -279,13 +279,46 @@ theorem ofInvolution_app_hom_comp_μ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 
     Functor.LaxMonoidal.tensorHom_comp_whiskerLeft_μ_comp_μ]
 
 /-- **An additive monoidal functor that carries `z` to `z'` is monoidal between the twists** by
-these involutions, with the same structure morphisms: `Functor.monoidalMapTwisted_ε` and
-`Functor.monoidalMapTwisted_μ` with their inverses. -/
+these involutions, with the same structure morphisms: see `monoidalMapTwistedOfInvolution_ε` and
+`monoidalMapTwistedOfInvolution_μ`, and `monoidalMapTwistedOfInvolution_η` and
+`monoidalMapTwistedOfInvolution_δ` for their inverses. -/
 @[implicit_reducible]
 def monoidalMapTwistedOfInvolution (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
     [F.Monoidal] [F.Additive] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) :
     (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F).Monoidal :=
   F.monoidalMapTwisted (ofInvolution_app_hom_comp_μ R hz hz' F h)
+
+/-- The unit comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_ε (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
+    [F.Monoidal] [F.Additive] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.LaxMonoidal.ε (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) =
+      Functor.LaxMonoidal.ε F :=
+  F.monoidalMapTwisted_ε (ofInvolution_app_hom_comp_μ R hz hz' F h)
+
+/-- The tensor comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_μ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
+    [F.Monoidal] [F.Additive] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) (X Y : C) :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.LaxMonoidal.μ (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) X Y =
+      Functor.LaxMonoidal.μ F X Y :=
+  F.monoidalMapTwisted_μ (ofInvolution_app_hom_comp_μ R hz hz' F h) X Y
+
+/-- The inverse unit comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_η (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
+    [F.Monoidal] [F.Additive] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.OplaxMonoidal.η (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) =
+      Functor.OplaxMonoidal.η F :=
+  F.monoidalMapTwisted_η (ofInvolution_app_hom_comp_μ R hz hz' F h)
+
+/-- The inverse tensor comparison of the functor between the twists is that of `F`. -/
+theorem monoidalMapTwistedOfInvolution_δ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
+    [F.Monoidal] [F.Additive] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) (X Y : C) :
+    letI := monoidalMapTwistedOfInvolution R hz hz' F h
+    Functor.OplaxMonoidal.δ (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F) X Y =
+      Functor.OplaxMonoidal.δ F X Y :=
+  F.monoidalMapTwisted_δ (ofInvolution_app_hom_comp_μ R hz hz' F h) X Y
 
 end Map
 

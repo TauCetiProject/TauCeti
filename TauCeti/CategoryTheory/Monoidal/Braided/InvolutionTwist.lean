@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.CategoryTheory.Monoidal.InvolutionTwist
+import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
@@ -34,6 +35,21 @@ public noncomputable section
 open CategoryTheory MonoidalCategory
 
 universe v u w
+
+namespace CategoryTheory.NatTrans
+
+open TauCeti
+
+/-- The braiding commutes with multiplication by a scalar on odd tensor odd. -/
+@[reassoc]
+theorem braiding_hom_comp_oddScale {C : Type u} [Category.{v} C] [Preadditive C] {R : Type w}
+    [CommRing R] [Linear R C] [MonoidalCategory C] [Invertible (2 : R)] [BraidedCategory C]
+    {z : 𝟭 C ⟶ 𝟭 C} (s : R) (X Y : C) :
+    (β_ X Y).hom ≫ z.oddScale s Y X = z.oddScale s X Y ≫ (β_ X Y).hom := by
+  simp only [oddScale_def, Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp,
+    Linear.comp_smul, Category.id_comp, Category.comp_id, BraidedCategory.braiding_naturality]
+
+end CategoryTheory.NatTrans
 
 namespace TauCeti
 
@@ -134,18 +150,6 @@ private theorem hexagon_forward' [NatTrans.IsMonoidal z] (hz : z ≫ z = 𝟙 _)
     | ring1
     | linear_combination (-(1 + t)) * h
 
-/-- The hexagon identity for the second bracketing follows from the one for the first bracketing for
-the inverse isomorphisms `(σ X Y).inv : Y ⊗ X ⟶ X ⊗ Y`, by taking inverses of both sides. -/
-private theorem hexagon_reverse_of_inv {D : Type*} [Category* D] [MonoidalCategory D]
-    (σ : ∀ X Y : D, X ⊗ Y ≅ Y ⊗ X) (X Y Z : D)
-    (h : (α_ Z X Y).hom ≫ (σ (X ⊗ Y) Z).inv ≫ (α_ X Y Z).hom =
-      (σ X Z).inv ▷ Y ≫ (α_ X Z Y).hom ≫ X ◁ (σ Y Z).inv) :
-    (α_ X Y Z).inv ≫ (σ (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv =
-      X ◁ (σ Y Z).hom ≫ (α_ X Z Y).inv ≫ (σ X Z).hom ▷ Y := by
-  have e : α_ Z X Y ≪≫ (σ (X ⊗ Y) Z).symm ≪≫ α_ X Y Z =
-      whiskerRightIso (σ X Z).symm Y ≪≫ α_ X Z Y ≪≫ whiskerLeftIso X (σ Y Z).symm := Iso.ext h
-  simpa using congrArg Iso.inv e
-
 /-- The braiding multiplied by `s` on odd tensor odd, for `s` with inverse `s'`. -/
 private def scaledIso (hz : z ≫ z = 𝟙 _) {s s' : R} (h : s * s' = 1) (X Y : C) :
     X ⊗ Y ≅ Y ⊗ X :=
@@ -161,18 +165,12 @@ private theorem scaledIso_hom (hz : z ≫ z = 𝟙 _) {s s' : R} (h : s * s' = 1
   rfl -- both sides are `(β_ X Y).hom ≫ z.oddScale s Y X` by definition
 
 omit [MonoidalPreadditive C] [MonoidalLinear R C] in
-private theorem braiding_hom_comp_oddScale (s : R) (X Y : C) :
-    (β_ X Y).hom ≫ z.oddScale s Y X = z.oddScale s X Y ≫ (β_ X Y).hom := by
-  simp only [NatTrans.oddScale_def, Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp,
-    Linear.comp_smul, Category.id_comp, Category.comp_id, BraidedCategory.braiding_naturality]
-
-omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 /-- The inverse is the reverse braiding, multiplied by the inverse scalar on odd tensor odd. -/
 private theorem scaledIso_inv (hz : z ≫ z = 𝟙 _) {s s' : R} (h : s * s' = 1) (X Y : C) :
     (scaledIso hz h X Y).inv = (letI := reverseBraiding C; scaled z s' Y X) := by
   -- Unfold `scaledIso` and `scaled`; the reverse braiding of `Y` and `X` is `(β_ X Y).symm`.
   change z.oddScale s' Y X ≫ (β_ X Y).inv = (β_ X Y).inv ≫ z.oddScale s' X Y
-  rw [Iso.comp_inv_eq, Category.assoc, ← braiding_hom_comp_oddScale, Iso.inv_hom_id_assoc]
+  rw [Iso.comp_inv_eq, Category.assoc, ← NatTrans.braiding_hom_comp_oddScale, Iso.inv_hom_id_assoc]
 
 omit [BraidedCategory C] in
 private theorem cocycle_neg_two [NatTrans.IsMonoidal z] (hz : z ≫ z = 𝟙 _) (X Y Z : C) :
@@ -223,7 +221,7 @@ def superBraidedCategory [NatTrans.IsMonoidal z] (hz : z ≫ z = 𝟙 _) : Braid
   hexagon_forward X Y Z := by
     simpa only [scaledIso_hom] using hexagon_forward_neg_one hz X Y Z
   hexagon_reverse X Y Z := by
-    refine hexagon_reverse_of_inv (fun X Y => scaledIso hz _ X Y) X Y Z ?_
+    refine BraidedCategory.hexagon_reverse_of_inv (fun X Y => scaledIso hz _ X Y) X Y Z ?_
     simp only [scaledIso_inv]
     exact letI := reverseBraiding C; hexagon_forward_neg_one hz Z X Y
 
@@ -253,7 +251,7 @@ private theorem hexagon_reverse_twist [NatTrans.IsMonoidal z] (hz : z ≫ z = �
     (hs : s ^ 2 = -1) (X Y Z : (AssociatorTwist.ofInvolution R z hz).Twisted) :
     (α_ X Y Z).inv ≫ (twistIso hz hs (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv =
       X ◁ (twistIso hz hs Y Z).hom ≫ (α_ X Z Y).inv ≫ (twistIso hz hs X Z).hom ▷ Y := by
-  refine hexagon_reverse_of_inv (twistIso hz hs) X Y Z ?_
+  refine BraidedCategory.hexagon_reverse_of_inv (twistIso hz hs) X Y Z ?_
   have h (X Y : (AssociatorTwist.ofInvolution R z hz).Twisted) :
       (twistIso hz hs X Y).inv = (letI := reverseBraiding C; scaled (C := C) z (-s) Y X) :=
     scaledIso_inv (C := C) hz _ X Y
@@ -304,16 +302,8 @@ omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 multiplication by `s * s` there. -/
 private theorem scaled_comp_scaled (hz : z ≫ z = 𝟙 _) (s : R) (X Y : C) :
     scaled z s X Y ≫ scaled z s Y X = z.oddScale (s * s) X Y := by
-  rw [scaled, scaled, braiding_hom_comp_oddScale, Category.assoc, SymmetricCategory.symmetry_assoc,
-    NatTrans.oddScale_comp_oddScale hz]
-
-omit [MonoidalPreadditive C] [MonoidalLinear R C] in
-/-- If `s ^ 2 = -1`, that square is `-1` for two odd objects. -/
-private theorem scaled_comp_scaled_of_odd (hz : z ≫ z = 𝟙 _) {s : R} (hs : s ^ 2 = -1) {X Y : C}
-    (hX : z.app X = -𝟙 X) (hY : z.app Y = -𝟙 Y) :
-    scaled z s X Y ≫ scaled z s Y X = -𝟙 (X ⊗ Y) := by
-  rw [scaled_comp_scaled hz, ← sq, hs, NatTrans.oddScale_eq_smul_id_of_odd (-1 : R) hX hY, neg_smul,
-    one_smul]
+  rw [scaled, scaled, NatTrans.braiding_hom_comp_oddScale, Category.assoc,
+    SymmetricCategory.symmetry_assoc, NatTrans.oddScale_comp_oddScale hz]
 
 variable (R z) in
 /-- The super braiding of a symmetric category is symmetric. -/
@@ -331,16 +321,31 @@ theorem superSymmetricCategory_toBraidedCategory [NatTrans.IsMonoidal z] (hz : z
     (superSymmetricCategory R z hz).toBraidedCategory = superBraidedCategory R z hz := (rfl)
 
 /-- If `s ^ 2 = -1` and `C` is symmetric, then the square of the braiding of the twist of `C` is
+multiplication by `-1` on odd tensor odd, that is `𝟙 - 2 • (p X ⊗ p Y)` for
+`p = TauCeti.oddPart R z`. -/
+theorem AssociatorTwist.ofInvolutionBraidedCategory_braiding_comp_braiding
+    [NatTrans.IsMonoidal z] (hz : z ≫ z = 𝟙 _) {s : R} (hs : s ^ 2 = -1)
+    (X Y : (AssociatorTwist.ofInvolution R z hz).Twisted) :
+    ((ofInvolutionBraidedCategory R z hz hs).braiding X Y).hom ≫
+      ((ofInvolutionBraidedCategory R z hz hs).braiding Y X).hom =
+        NatTrans.oddScale (C := C) z (-1 : R) X Y := by
+  have h := scaled_comp_scaled (C := C) hz s X Y
+  rw [← sq, hs] at h
+  -- The braiding of the twist is a composite in `C`: `ofInvolutionBraidedCategory_braiding_hom`.
+  exact h
+
+/-- If `s ^ 2 = -1` and `C` is symmetric, then the square of the braiding of the twist of `C` is
 `-1` on the tensor product of two odd objects. So this braiding is not symmetric if `C` has odd
 objects `X` and `Y` for which `𝟙 (X ⊗ Y) ≠ -𝟙 (X ⊗ Y)`. -/
-theorem AssociatorTwist.ofInvolutionBraidedCategory_braiding_comp_braiding
+theorem AssociatorTwist.ofInvolutionBraidedCategory_braiding_comp_braiding_of_odd
     [NatTrans.IsMonoidal z] (hz : z ≫ z = 𝟙 _) {s : R} (hs : s ^ 2 = -1)
     {X Y : (AssociatorTwist.ofInvolution R z hz).Twisted} (hX : z.app (X : C) = -𝟙 (X : C))
     (hY : z.app (Y : C) = -𝟙 (Y : C)) :
     ((ofInvolutionBraidedCategory R z hz hs).braiding X Y).hom ≫
       ((ofInvolutionBraidedCategory R z hz hs).braiding Y X).hom = -𝟙 (X ⊗ Y) := by
-  -- The braiding of the twist is a composite in `C`: `ofInvolutionBraidedCategory_braiding_hom`.
-  exact scaled_comp_scaled_of_odd (C := C) hz hs hX hY
+  rw [ofInvolutionBraidedCategory_braiding_comp_braiding]
+  -- The identity of `X ⊗ Y` in the twist is that of `C`.
+  exact (NatTrans.oddScale_eq_smul_id_of_odd (C := C) (-1 : R) hX hY).trans (neg_one_smul R _)
 
 end Symmetric
 
