@@ -29,8 +29,10 @@ simplification lemmas, companions of Mathlib's `HahnSeries.order_pow`. Mathlib's
 divisors; for powers it suffices that the coefficients are reduced, and, for `orderTop`, that
 they form a nontrivial semiring. Over a commutative semiring without zero divisors, the leading
 coefficient of a finite product is the product of the leading coefficients
-(`HahnSeries.leadingCoeff_prod`). Over a semiring without zero divisors, the leading coefficient
-is a monoid-with-zero hom `HahnSeries.leadingCoeffHom : HahnSeries Γ R →*₀ R`, the analogue of
+(`HahnSeries.leadingCoeff_prod`), and, if the semiring is nontrivial, the `orderTop` of the product
+is the sum of the `orderTop`s (`HahnSeries.orderTop_prod`). Over a semiring without zero divisors,
+the leading coefficient is a monoid-with-zero hom
+`HahnSeries.leadingCoeffHom : HahnSeries Γ R →*₀ R`, the analogue of
 `Polynomial.leadingCoeffHom`; on units it gives the leading coefficient of a unit as a unit of `R`
 (via `Units.map`).
 
@@ -57,6 +59,8 @@ extends the latter to all module-valued monomials, and
 `HahnModule.single_neg_smul_single_smul` records that the monomials `t ^ a` and `t ^ (-a)` act
 inversely.
 
+If `x` is supported at nonnegative exponents, the coefficient of `x * y` at `a` only depends on
+the coefficients of `y` at exponents at most `a` (`HahnSeries.coeff_mul_eq_of_forall_le`).
 `HahnSeries.coeff_mul_add_of_forall_le` computes the coefficient of a product at the sum of lower
 bounds for the supports of the factors: it is the product of the coefficients at those bounds.
 The sum of the lower bounds bounds the support of the product
@@ -145,6 +149,17 @@ theorem leadingCoeff_prod {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] (s 
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih => rw [Finset.prod_insert hi, Finset.prod_insert hi, leadingCoeff_mul, ih]
+
+/-- Over a nontrivial commutative semiring without zero divisors, the `orderTop` of a finite
+product is the sum of the `orderTop`s. -/
+@[simp]
+theorem orderTop_prod {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] [Nontrivial R]
+    (s : Finset ι) (f : ι → HahnSeries Γ R) :
+    (∏ i ∈ s, f i).orderTop = ∑ i ∈ s, (f i).orderTop := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.prod_insert hi, Finset.sum_insert hi, orderTop_mul, ih]
 
 /-- The leading coefficient of a Hahn series, as a monoid-with-zero hom. -/
 noncomputable def leadingCoeffHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
@@ -258,6 +273,12 @@ theorem zero_le_orderTop_single {a : Γ} (ha : 0 ≤ a) (r : R) : 0 ≤ (single 
 theorem zero_le_orderTop_one [One R] : 0 ≤ (1 : HahnSeries Γ R).orderTop :=
   zero_le_orderTop_single le_rfl 1
 
+/-- The constant series `1` is supported at nonnegative exponents. -/
+theorem support_one_subset_Ici_zero [One R] :
+    (1 : HahnSeries Γ R).support ⊆ Set.Ici 0 := by
+  rw [← single_zero_one]
+  exact support_single_subset.trans (by simp)
+
 end OrderTop
 
 variable {Γ R : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
@@ -276,6 +297,17 @@ theorem coeff_mul_add_of_forall_le [NonUnitalNonAssocSemiring R] {x y : HahnSeri
     exact hab (Finset.mem_antidiagonal.mpr
       ⟨left_ne_zero_of_mul h, right_ne_zero_of_mul h, rfl⟩)
 
+/-- **Locality of products**: if `x` is supported at nonnegative exponents, the coefficient of
+`x * y` at `a` only depends on the coefficients of `y` at exponents at most `a`. -/
+theorem coeff_mul_eq_of_forall_le [NonUnitalNonAssocSemiring R] {x y y' : HahnSeries Γ R}
+    {a : Γ} (hx : ∀ i ∈ x.support, 0 ≤ i) (h : ∀ j ≤ a, y.coeff j = y'.coeff j) :
+    (x * y).coeff a = (x * y').coeff a := by
+  have hs := y.isPWO_support.union y'.isPWO_support
+  rw [coeff_mul_right' hs Set.subset_union_left, coeff_mul_right' hs Set.subset_union_right]
+  refine Finset.sum_congr rfl fun ij hij ↦ ?_
+  obtain ⟨hi, -, hsum⟩ := Finset.mem_antidiagonal.mp hij
+  rw [h _ (hsum ▸ le_add_of_nonneg_left (hx _ hi))]
+
 /-- If `x` is supported at exponents at least `a` and `y` at exponents at least `b`, then `x * y`
 is supported at exponents at least `a + b`. -/
 theorem add_le_of_mem_support_mul [NonUnitalNonAssocSemiring R] {x y : HahnSeries Γ R} {a b : Γ}
@@ -283,6 +315,14 @@ theorem add_le_of_mem_support_mul [NonUnitalNonAssocSemiring R] {x y : HahnSerie
     ∀ k ∈ (x * y).support, a + b ≤ k := fun _ hk => by
   obtain ⟨i, hi, j, hj, rfl⟩ := Set.mem_add.mp (support_mul_subset hk)
   exact add_le_add (hx i hi) (hy j hj)
+
+/-- The product of series supported at nonnegative exponents is supported at nonnegative
+exponents. -/
+theorem support_mul_subset_Ici_zero [NonUnitalNonAssocSemiring R] {x y : HahnSeries Γ R}
+    (hx : x.support ⊆ Set.Ici 0) (hy : y.support ⊆ Set.Ici 0) :
+    (x * y).support ⊆ Set.Ici 0 := fun k hk ↦ by
+  simpa using add_le_of_mem_support_mul (a := 0) (b := 0) (fun i hi ↦ hx hi)
+    (fun j hj ↦ hy hj) k hk
 
 /-- If `x` is supported at exponents at least `a`, then `x ^ n` is supported at exponents at
 least `n • a`. -/

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Tower
+-- `Ideal.span` occurs in `Algebra.mem_map_linearMap_span_singleton_iff`.
+public import Mathlib.RingTheory.Ideal.Span
 
 /-!
 # Spans over a subalgebra
@@ -14,12 +16,14 @@ A subalgebra `S` of a commutative algebra `A` acts on `A` by multiplication, so 
 spans an `S`-submodule of `A`. For a unit `δ` of `A`, the `S`-span of `δ` is `δ S`: an element
 `x` lies in it exactly when `δ⁻¹ x ∈ S`. For instance, for the integral adeles `Ô` of a number
 field and a finite idele `δ`, the fractional ideal `δ Ô` consists of the adeles `x` with `δ⁻¹ x`
-integral.
+integral. Likewise, for an `R`-algebra `K` that is a field and `r ∈ R` with nonzero image in `K`,
+the image of the ideal `rR` in `K` consists of the `y` with `r⁻¹ y` in the image of `R`.
 
 ## Main results
 
 * `Subalgebra.mem_span_singleton_iff_inv_mul_mem`: `x ∈ S ∙ δ ↔ δ⁻¹ x ∈ S` for a unit `δ`.
 * `Subalgebra.restrictScalars_span_singleton`: the underlying `R`-submodule of `S ∙ x` is `x S`.
+* `Algebra.mem_map_linearMap_span_singleton_iff`: `y ∈ rR ⊆ K ↔ r⁻¹ y ∈ R`.
 -/
 
 public section
@@ -49,3 +53,24 @@ theorem mem_span_singleton_iff_inv_mul_mem (S : Subalgebra R A) (δ : Aˣ) {x : 
     exact ⟨⟨_, h⟩, by simp [smul_def, mul_comm, ← mul_assoc]⟩
 
 end Subalgebra
+
+namespace Algebra
+
+variable {R K : Type*} [CommSemiring R] [Field K] [Algebra R K]
+
+/-- An element of `K` lies in the image of the ideal `rR` exactly when its quotient by `r` lies in
+the image of `R`, for `r ∈ R` with nonzero image in the field `K`. -/
+theorem mem_map_linearMap_span_singleton_iff {r : R} (hr : algebraMap R K r ≠ 0) {y : K} :
+    y ∈ (Ideal.span {r}).map (Algebra.linearMap R K) ↔
+      (algebraMap R K r)⁻¹ * y ∈ (⊥ : Subalgebra R K) := by
+  constructor
+  · rintro ⟨c, hc, rfl⟩
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hc
+    refine mem_bot.2 ⟨a, ?_⟩
+    rw [linearMap_apply, map_mul, mul_comm (algebraMap R K a), inv_mul_cancel_left₀ hr]
+  · intro h
+    obtain ⟨a, ha⟩ := mem_bot.1 h
+    refine ⟨a * r, Ideal.mem_span_singleton'.2 ⟨a, rfl⟩, ?_⟩
+    rw [linearMap_apply, map_mul, ha, mul_comm, mul_inv_cancel_left₀ hr]
+
+end Algebra

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.MeasureTheory.Function.Lp.Operator.Integral.MatrixUnit.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Finite
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 
 /-!
@@ -36,53 +36,37 @@ namespace TauCeti.Examples.SchurMultiplier
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The symbol `M = [[1, 2], [3, 4]]` on `Fin 2 × Fin 2`: `M(i, j) = 2 i + j + 1`. -/
-def symbol : Fin 2 × Fin 2 → 𝕜 := fun z ↦ ((2 * (z.1 : ℕ) + (z.2 : ℕ) + 1 : ℕ) : 𝕜)
-
-theorem iSup_eNorm_symbol : ⨆ z : Fin 2 × Fin 2, ‖symbol (𝕜 := 𝕜) z‖ₑ = 4 := by
-  simp only [symbol, ← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast]
-  refine le_antisymm (iSup_le fun z ↦ ?_) (le_iSup_of_le (1, 1) ?_)
-  · fin_cases z <;> norm_num
-  · norm_num
-
-theorem memLp_symbol :
-    MemLp (symbol (𝕜 := 𝕜)) ∞
-      ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))) := by
-  refine memLp_top_of_bound (measurable_of_countable _).aestronglyMeasurable 4
-    (ae_of_all _ fun z ↦ ?_)
-  fin_cases z <;> simp [symbol] <;> norm_num
-
 variable (𝕜) in
-/-- The class of `M = [[1, 2], [3, 4]]` in `L^∞`. -/
-def symbolLp : Lp 𝕜 ∞ ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))) :=
-  memLp_symbol.toLp _
+/-- The symbol `M = [[1, 2], [3, 4]]`: `M i j = 2 i + j + 1`. -/
+def symbol : Matrix (Fin 2) (Fin 2) 𝕜 := .of fun i j ↦ ((2 * (i : ℕ) + (j : ℕ) + 1 : ℕ) : 𝕜)
 
-theorem symbolLp_apply (z : Fin 2 × Fin 2) : symbolLp 𝕜 z = symbol z :=
-  ae_iff_of_countable.1 (MemLp.coeFn_toLp memLp_symbol) z (by simp)
+theorem iSup_eNorm_symbol : ⨆ i, ⨆ j, ‖symbol 𝕜 i j‖ₑ = 4 := by
+  simp only [symbol, Matrix.of_apply, ← ofReal_norm, RCLike.norm_natCast, ENNReal.ofReal_natCast]
+  refine le_antisymm (iSup₂_le fun i j ↦ ?_) (le_iSup₂_of_le 1 1 ?_)
+  · fin_cases i <;> fin_cases j <;> norm_num
+  · norm_num
 
 /-- **Check: `S_M` on `M₂`.** For `M = [[1, 2], [3, 4]]`, `S_M([[a, b], [c, d]])` has entries
 `a, 2b, 3c, 4d`. -/
-theorem inner_countHilbertBasis_schurMultiplierOperator_symbolLp
+theorem inner_countHilbertBasis_schurMultiplierOperator_symbol
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))
       (Lp 𝕜 2 (Measure.count : Measure (Fin 2)))) (i j : Fin 2) :
     ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
-        (schurMultiplierOperator (symbolLp 𝕜) A).toContinuousLinearMap
+        (schurMultiplierOperator (Matrix.schurSymbol (symbol 𝕜)) A).toContinuousLinearMap
           (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 =
       ((2 * (i : ℕ) + (j : ℕ) + 1 : ℕ) : 𝕜) * ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
         A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 := by
-  rw [SchattenClass.inner_countHilbertBasis_schurMultiplierOperator, symbolLp_apply]
-  rfl
+  rw [SchattenClass.inner_countHilbertBasis_schurMultiplierOperator, Matrix.schurSymbol_apply,
+    symbol, Matrix.of_apply]
 
 /-- `‖M‖_∞ = 4` for `M = [[1, 2], [3, 4]]`. -/
-theorem norm_symbolLp : ‖symbolLp 𝕜‖ = 4 := by
-  rw [symbolLp, Lp.norm_toLp, eLpNorm_exponent_top,
-    eLpNormEssSup_eq_iSup (fun z ↦ by simp), iSup_eNorm_symbol]
-  · simp
-  · exact (measurable_of_countable _).aestronglyMeasurable
+theorem norm_schurSymbol_symbol : ‖Matrix.schurSymbol (symbol 𝕜)‖ = 4 := by
+  rw [← toReal_eNorm, Matrix.eNorm_schurSymbol, iSup_eNorm_symbol, ENNReal.toReal_ofNat]
 
 /-- **Check: the norm of `S_M` on `S₂` is `4`** for `M = [[1, 2], [3, 4]]`. -/
-theorem norm_schurMultiplierOperator_symbolLp : ‖schurMultiplierOperator (symbolLp 𝕜)‖ = 4 := by
-  rw [norm_schurMultiplierOperator, norm_symbolLp]
+theorem norm_schurMultiplierOperator_symbol :
+    ‖schurMultiplierOperator (Matrix.schurSymbol (symbol 𝕜))‖ = 4 := by
+  rw [norm_schurMultiplierOperator, norm_schurSymbol_symbol]
 
 variable (𝕜) in
 /-- The matrix unit `E_{ab}` on `Fin 2`, as the Hilbert–Schmidt operator of the kernel
@@ -99,18 +83,19 @@ theorem kernel_matrixUnit (a b : Fin 2) :
   rw [matrixUnit, ← kernelUnitary_symm_apply, LinearIsometryEquiv.symm_apply_apply]
 
 /-- **Check: the norm `4` is attained at `E₁₁`**: `S_M(E₁₁) = 4 E₁₁`. -/
-theorem schurMultiplierOperator_symbolLp_matrixUnit :
-    schurMultiplierOperator (symbolLp 𝕜) (matrixUnit 𝕜 1 1) = (4 : 𝕜) • matrixUnit 𝕜 1 1 := by
+theorem schurMultiplierOperator_symbol_matrixUnit :
+    schurMultiplierOperator (Matrix.schurSymbol (symbol 𝕜)) (matrixUnit 𝕜 1 1) =
+      (4 : 𝕜) • matrixUnit 𝕜 1 1 := by
   refine SchattenClass.kernel_injective (Lp.ext ?_)
   rw [SchattenClass.kernel_smul]
   refine ae_iff_of_countable.2 fun z _ ↦ ?_
   rw [ae_iff_of_countable.1 (SchattenClass.kernel_schurMultiplierOperator_ae _ _) z (by simp),
     ae_iff_of_countable.1 (Lp.coeFn_smul _ _) z (by simp), Pi.smul_apply, smul_eq_mul]
   beta_reduce
-  rw [kernel_matrixUnit, matrixUnitKernel_apply, symbolLp_apply]
+  rw [kernel_matrixUnit, matrixUnitKernel_apply, Matrix.schurSymbol_apply]
   by_cases hz : z = (1, 1)
   · subst hz
-    simp [symbol]
+    norm_num [symbol]
   · simp [hz]
 
 /-! ### The diagonal symbol -/
