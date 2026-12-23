@@ -193,6 +193,21 @@ theorem comp (ha : EtaleAtlas a) {G : SchemePresheaf.{u}} {g : F ⟶ G}
   exact ⟨MorphismProperty.comp_mem _ _ _ ha.etale he,
     MorphismProperty.comp_mem _ _ _ ha.surjective hs⟩
 
+/-- An étale atlas of the pullback of a representable étale surjection along a morphism of
+presheaves, composed with the pullback projection, is an étale atlas of the source. -/
+theorem comp_of_isPullback {A G P : SchemePresheaf.{u}} {a : A ⟶ F} {ι : G ⟶ F}
+    {p₁ : P ⟶ A} {p₂ : P ⟶ G} {V : Scheme.{u}} {b : yoneda.obj V ⟶ P}
+    (hb : EtaleAtlas b) (he : MorphismProperty.presheaf @Etale a)
+    (hs : MorphismProperty.presheaf @Surjective a) (hP : IsPullback p₁ p₂ a ι) :
+    EtaleAtlas (b ≫ p₂) := by
+  -- Mathlib's `relative_isStableUnderBaseChange` is a lemma rather than an instance.
+  have : (MorphismProperty.presheaf @Etale.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.relative_isStableUnderBaseChange _
+  have : (MorphismProperty.presheaf @Surjective.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.relative_isStableUnderBaseChange _
+  exact hb.comp (MorphismProperty.of_isPullback hP he)
+    (MorphismProperty.of_isPullback hP hs)
+
 end EtaleAtlas
 
 /-- For a morphism of schemes `f : U ⟶ X`, the induced morphism of functors of points
