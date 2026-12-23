@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 # Transport to a smaller measure in Lᵖ
 
 `MeasureTheory.Lp.ofMeasureLE` specializes Mathlib's transport to domination with constant one.
-It preserves representatives and respects identity and composition of measure inequalities.
+It is contractive, preserves representatives and respects identity and composition of
+measure inequalities.
 -/
 
 public section
@@ -35,6 +36,24 @@ theorem ofMeasureLE_def (h : μ ≤ ν) :
 /-- Transport keeps the same representative almost everywhere for the smaller measure. -/
 theorem coeFn_ofMeasureLE (h : μ ≤ ν) (f : Lp E p ν) : ofMeasureLE h f =ᵐ[μ] f :=
   coeFn_LpToLpOfMeasureLeSMul _ _ f
+
+/-- Transport commutes with forming the class of an Lᵖ function. -/
+@[simp]
+theorem ofMeasureLE_toLp (h : μ ≤ ν) {f : α → E} (hf : MemLp f p ν) :
+    ofMeasureLE h (hf.toLp f) = (hf.mono_measure h).toLp f := by
+  apply Lp.ext
+  exact (coeFn_ofMeasureLE h _).trans <|
+    (hf.coeFn_toLp.filter_mono (ae_mono h)).trans (hf.mono_measure h).coeFn_toLp.symm
+
+/-- Transport to a smaller measure has operator norm at most one. -/
+theorem norm_ofMeasureLE_le (h : μ ≤ ν) : ‖ofMeasureLE (E := E) (p := p) h‖ ≤ 1 := by
+  rw [ofMeasureLE_def]
+  exact (norm_LpToLpOfMeasureLeSMul_le _ _).trans (by simp)
+
+/-- Passing to a smaller measure cannot increase the Lᵖ norm. -/
+theorem norm_ofMeasureLE_apply_le (h : μ ≤ ν) (f : Lp E p ν) :
+    ‖ofMeasureLE h f‖ ≤ ‖f‖ := by
+  simpa only [one_mul] using (ofMeasureLE h).le_of_opNorm_le (norm_ofMeasureLE_le h) f
 
 /-- Transport along a reflexive inequality is the identity. -/
 @[simp]

@@ -203,13 +203,6 @@ variable (E 𝓕) in
 theorem ofMeasureLE_eq (h : μ ≤ ν) :
     ofMeasureLE E 𝓕 h = Lp.ofMeasureLE (trim_mono 𝓕.predictable_le_prod h) := (rfl)
 
-variable (E 𝓕) in
-/-- Predictable transport is Mathlib's change of measure on the trimmed measures. -/
-theorem ofMeasureLE_def (h : μ ≤ ν) :
-    ofMeasureLE E 𝓕 h = Lp.LpToLpOfMeasureLeSMul ENNReal.one_ne_top
-      ((trim_mono 𝓕.predictable_le_prod h).trans_eq (one_smul _ _).symm) := by
-  rw [ofMeasureLE_eq, Lp.ofMeasureLE_def]
-
 /-- The transported class has the same representative almost everywhere for the smaller
 measure trimmed to the predictable σ-algebra. -/
 theorem coeFn_ofMeasureLE (h : μ ≤ ν) (f : L2Predictable E 𝓕 ν) :
@@ -223,18 +216,12 @@ theorem ofMeasureLE_toL2Predictable (h : μ ≤ ν) (hV : IsStronglyPredictable 
     (hmem : MemLp (uncurry V) 2 ν) :
     ofMeasureLE E 𝓕 h (hV.toL2Predictable hmem) =
       hV.toL2Predictable (hmem.mono_measure h) := by
-  apply Lp.ext
-  have hle := ae_mono (trim_mono 𝓕.predictable_le_prod h)
-  exact (coeFn_ofMeasureLE h _).trans <|
-    ((hV.coeFn_toL2Predictable hmem).filter_mono hle).trans (hV.coeFn_toL2Predictable _).symm
+  rw [ofMeasureLE_eq, hV.toL2Predictable_def, hV.toL2Predictable_def, Lp.ofMeasureLE_toLp]
 
 /-- Passing to a smaller measure is contractive. -/
 theorem norm_ofMeasureLE_le (h : μ ≤ ν) : ‖ofMeasureLE E 𝓕 h‖ ≤ 1 := by
-  rw [ofMeasureLE_def]
-  simpa using Lp.norm_LpToLpOfMeasureLeSMul_le (p := 2) (E := E) ENNReal.one_ne_top
-    (show μ.trim 𝓕.predictable_le_prod ≤ (1 : ℝ≥0∞) • ν.trim 𝓕.predictable_le_prod by
-      rw [one_smul]
-      exact trim_mono 𝓕.predictable_le_prod h)
+  rw [ofMeasureLE_eq]
+  exact Lp.norm_ofMeasureLE_le _
 
 /-- Keeping the measure fixed acts by the identity. -/
 @[simp]
