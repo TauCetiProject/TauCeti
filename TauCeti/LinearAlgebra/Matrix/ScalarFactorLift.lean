@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Defs
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+
 /-!
 # Lifting factorizations of a scalar matrix modulo `ϖ ^ 2`
 
@@ -57,9 +59,7 @@ theorem exists_mul_eq_smul_one_and_map_eq_of_mem_jacobson (hϖ : ϖ ∈ Ring.jac
   -- `C₀ G ≡ ϖ • 1` modulo `ϖ ^ 2`, so `C₀ G = ϖ • (1 + ϖ • X)` for some `X`.
   have h' : (C₀ * G).map (Ideal.Quotient.mk (Ideal.span {ϖ ^ 2})) =
       (ϖ • (1 : Matrix n n R)).map (Ideal.Quotient.mk (Ideal.span {ϖ ^ 2})) := by
-    rw [Matrix.map_mul, h]
-    ext a b
-    by_cases hab : a = b <;> simp [hab]
+    rw [Matrix.map_mul, h, Matrix.map_smul_one]
   obtain ⟨X, hX⟩ := map_mk_eq_map_mk_iff.mp h'
   have h_mul : C₀ * G = ϖ • (1 + ϖ • X) := by rw [hX, smul_add, smul_smul, pow_two]
   -- `1 + ϖ • X` is invertible, and `C = (1 + ϖ • X)⁻¹ C₀` works.

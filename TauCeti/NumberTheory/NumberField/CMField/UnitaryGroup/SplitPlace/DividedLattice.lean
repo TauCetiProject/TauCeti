@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.P
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
 public import TauCeti.LinearAlgebra.Matrix.ScalarFactorLift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Divided lattices at split places
@@ -124,9 +125,8 @@ theorem exists_isDividedLattice_smul_proj_inv_eq [Finite σ] (hϖ : ∀ i, ϖ i 
   have h_inv (i : σ) : (C i).map ((w i).adicCompletionIntegers E).subtype *
       ((ϖ i : (w i).adicCompletion E)⁻¹ • (G i).map ((w i).adicCompletionIntegers E).subtype) =
         1 := by
-    rw [Matrix.mul_smul, ← Matrix.map_mul, hCG i]
-    ext a b
-    by_cases hab : a = b <;> simp [hab, hϖ' i, Matrix.one_apply]
+    rw [Matrix.mul_smul, Matrix.map_mul_eq_smul_one _ (hCG i), smul_smul]
+    simp [hϖ' i]
   let g (i : σ) : GL ι ((w i).adicCompletion E) :=
     ⟨_, _, h_inv i, mul_eq_one_comm.1 (h_inv i)⟩
   have h_smul_inv (i : σ) : (ϖ i : (w i).adicCompletion E) •
