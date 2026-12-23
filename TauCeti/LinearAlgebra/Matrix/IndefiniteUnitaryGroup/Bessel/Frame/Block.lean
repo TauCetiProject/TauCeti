@@ -66,4 +66,32 @@ theorem conjTranspose_submatrix_mul_frameGram_mul {u : unitaryGroupOf (splitGram
         Matrix.mul_assoc]
     _ = _ := by rw [mem_unitaryGroupOf_iff.1 u.property]
 
+omit [StarRing R] in
+/-- Let `A` and `P` fix the frame vectors. If the columns `f_b` of `M` agree with those of the
+identity off the earlier frame rows, then `A M P` has the same columns `f_b` as `M`. -/
+theorem mul_mul_apply_besselFrame {A M P : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (hA : ∀ c i, A i (besselFrame c) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+      (besselFrame c))
+    (hP : ∀ c i, P i (besselFrame c) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+      (besselFrame c))
+    (hM : ∀ (b : Fin (ϱ + 1)) (i : BesselIndex ϱ κ), (∀ c : Fin ϱ, i = .inl c → (b : ℕ) ≤ c) →
+      M i (besselFrame b) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (besselFrame b))
+    (b : Fin (ϱ + 1)) (i : BesselIndex ϱ κ) :
+    (A * M * P) i (besselFrame b) = M i (besselFrame b) := by
+  -- The columns `f` of a product are computed through the frame block of its right factor.
+  have hM' (k : BesselIndex ϱ κ) (c : Fin (ϱ + 1)) (hk : ∀ a, besselFrame a = k → c ≤ a) :
+      M k (besselFrame c) = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) k (besselFrame c) :=
+    hM c k fun d hd ↦ Fin.le_def.1 (hk d.castSucc (by rw [besselFrame_castSucc, hd]))
+  have hA' : A.submatrix id besselFrame =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame :=
+    Matrix.ext fun j c ↦ hA c j
+  have hP' : P.submatrix besselFrame besselFrame = 1 := by
+    ext a c
+    simp [hP, Matrix.one_apply, besselFrame_injective.eq_iff]
+  have h : (A * M * P).submatrix id besselFrame = M.submatrix id besselFrame := by
+    rw [submatrix_mul_of_apply_eq_one_apply _ _ _ besselFrame_injective fun k c _ ↦ hP c k, hP',
+      Matrix.mul_one, submatrix_mul_of_apply_eq_one_apply _ _ _ besselFrame_injective hM', hA',
+      ← submatrix_mul_of_apply_eq_one_apply _ _ _ besselFrame_injective hM', Matrix.one_mul]
+  exact congrFun (congrFun h i) b
+
 end TauCeti
