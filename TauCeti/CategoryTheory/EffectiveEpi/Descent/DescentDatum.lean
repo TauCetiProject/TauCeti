@@ -112,7 +112,7 @@ theorem exists_hom_of_cover (hk : k ≫ X.hom ≫ p = b ≫ P.hom)
         (by simp) (by simp [reassoc_of% hlX]) ≫ D.act =
           D.smul (pullback.fst _ _) (pullback.snd _ _ ≫ l) (by
             rw [Category.assoc, reassoc_of% hlX]
-            exact pullback.condition) := by
+            simpa only [Over.pullback_obj_hom] using pullback.condition) := by
       rw [smul_def]
       congr 1
       apply pullback.hom_ext <;> simp
@@ -175,6 +175,6 @@ theorem Hom.isPullback_of_cover {D : DescentDatum p X} {T T' P P' : C} {g : T �
     rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
     exact (f.lift_comp_hom_left _ (by simp) (Category.assoc _ _ _)).symm
   · rw [pullback.lift_snd]
-    exact Over.w f.hom
+    simpa only [Over.pullback_obj_hom, Over.mk_hom] using Over.w f.hom
 
 end TauCeti.DescentDatum

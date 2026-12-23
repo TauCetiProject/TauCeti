@@ -413,9 +413,8 @@ theorem Hom.comp_descendIso_hom_left {x : S ⟶ X.left} {y : S ⟶ Y.left} (hx :
   have : Epi p := epi_of_epi_fac (pullback.condition (f := X.hom) (g := p)).symm
   have hg : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ (g.inv.comp f).hom.left =
       pullbackSection Y.hom p (p ≫ y) (by simp [hy]) := by
-    rw [Hom.comp_hom, Hom.inv_hom, Over.comp_left, reassoc_of% h, ← Over.comp_left,
-      IsIso.hom_inv_id]
-    exact Category.comp_id _
+    rw [Hom.comp_hom, Over.comp_left, reassoc_of% h, Hom.hom_left_comp_inv_hom_left]
+    simp only [Over.pullback_obj_left, Category.comp_id]
   have h' := pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫=
     Hom.fst_comp_descend_left (g.inv.comp f)
   rw [reassoc_of% hg, pullbackSection_fst, pullbackSection_fst_assoc, Category.assoc] at h'

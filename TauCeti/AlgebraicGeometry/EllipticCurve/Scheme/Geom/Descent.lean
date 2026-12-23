@@ -211,9 +211,8 @@ private theorem exists_isTransition {z : S' ⟶ X.left} (hκz : W.projModelZero 
       · rw [projModelZero_projModelOver_assoc]
       · rw [projModelZero_projModelHom_assoc, hκz, Category.assoc]
       · rw [Category.assoc, Category.assoc, hκz]) (by
-      rw [Category.assoc, hgpb.w, projModelZero_projModelOver_assoc, Category.assoc,
-        projModelZero_projModelOver]
-      exact (Category.comp_id _).symm))
+      simp only [Category.assoc, hgpb.w, projModelZero_projModelOver_assoc,
+        projModelZero_projModelOver, Category.comp_id]))
   exact ⟨C, h, by rw [← hC, hg']⟩
 
 end
@@ -503,7 +502,8 @@ private theorem exists_isPullback_of_localModel {Y : Over S} (f : Hom (baseChang
     refine (Hom.fst_comp_descend_left (f.inv.comp φ)).trans ?_
     simp
   have hf := f.isPullback_hom
-  have hinv : (inv f.hom).left = inv f.hom.left := (Over.forget S').map_inv f.hom
+  have hinv : (inv f.hom).left = inv f.hom.left := by
+    simpa only [Over.forget_map] using (Over.forget S').map_inv f.hom
   rw [← hinv] at hf
   have hb : IsPullback (pullback.fst (W₀.projModelOver ≫ g') p) (pullback.lift
       (pullback.fst _ _ ≫ W₀.projModelOver) (pullback.snd _ _) (by simp [pullback.condition]))
@@ -560,8 +560,9 @@ theorem exists_baseChange_hom_isIso [IsFpqcCover p] (E : EllipticCurveGeom S')
     exact (D.smul_congr (by simp) (by simp) _).trans this
   obtain ⟨Y, f, hf⟩ := exists_hom_isIso D hD'
   have hfz : (E.zero ≫ (inv f.hom).left) ≫ pullback.snd Y.hom p = 𝟙 S' := by
-    rw [Category.assoc]
-    exact (congrArg (E.zero ≫ ·) (Over.w (inv f.hom))).trans E.zero_comp
+    have h : (inv f.hom).left ≫ pullback.snd Y.hom p = E.structureMap := by
+      simpa only [Over.pullback_obj_hom, Over.mk_hom] using Over.w (inv f.hom)
+    rw [Category.assoc, h, E.zero_comp]
   have hs : pullback.fst p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p =
       pullback.snd p p ≫ (E.zero ≫ (inv f.hom).left) ≫ pullback.fst Y.hom p := by
     have h := f.inv.smul_comp (s := pullback.fst p p) (e := pullback.snd p p ≫ E.zero)
@@ -577,8 +578,8 @@ theorem exists_baseChange_hom_isIso [IsFpqcCover p] (E : EllipticCurveGeom S')
         E.zero ≫ (inv f.hom).left :=
     pullbackSection_descendSection p Y.hom _ hfz hs
   refine (congrArg (· ≫ f.hom.left) h).trans ?_
-  rw [Category.assoc, ← Over.comp_left, IsIso.inv_hom_id]
-  exact Category.comp_id _
+  rw [Category.assoc, ← Hom.inv_hom, Hom.inv_hom_left_comp_hom_left]
+  simp only [Over.mk_left, Category.comp_id]
 
 /-- **Uniqueness of the descended elliptic curve.** Let `E₀` and `E₁` be elliptic curves over `S`
 whose canonical descent data are identified with the same descent datum `D`, by `f₀` and `f₁`, and
