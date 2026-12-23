@@ -19,8 +19,9 @@ formation of `ℙ¹` commutes with base change. Hence it is integral and, `k` be
 
 Over a discrete valuation ring `R`, `ℙ¹_R` is regular
 (`TauCeti.AlgebraicGeometry.projectiveLine.isRegular`) with all points of codimension at most two
-(`TauCeti.AlgebraicGeometry.projectiveLine.coheight_le_two`), and its special fibre is a single
-reduced component `C ≅ ℙ¹_k`:
+(`TauCeti.AlgebraicGeometry.projectiveLine.coheight_le_two`), its generic point lies outside the
+special fibre (`TauCeti.AlgebraicGeometry.projectiveLine.base_genericPoint_ne_closedPoint`), and
+its special fibre is a single reduced component `C ≅ ℙ¹_k`:
 
 * the component has multiplicity one
   (`TauCeti.AlgebraicGeometry.projectiveLine.specialFiberMultiplicity_eq_one`), and order one at
@@ -129,7 +130,7 @@ variable [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- The generic point of `ℙ¹_R` over a discrete valuation ring lies over the generic point of
 `Spec R`, not over the closed point. -/
-private theorem base_genericPoint_ne_closedPoint :
+theorem base_genericPoint_ne_closedPoint :
     (projectiveLine R ↘ Spec (.of R)) (genericPoint (projectiveLine R)) ≠ closedPoint R :=
   Scheme.Hom.base_genericPoint_ne_closedPoint _ (IsDiscreteValuationRing.not_a_field R)
 
