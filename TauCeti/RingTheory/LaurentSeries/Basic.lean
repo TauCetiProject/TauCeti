@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LaurentSeries
+public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.HahnSeries.Multiplication
 public import TauCeti.RingTheory.HahnSeries.PowerSeries
@@ -75,6 +76,8 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   scalar towers from the coefficientwise action to the algebra action.
 * `TauCeti.LaurentSeries.valuation_eq_exp_neg_order`: a nonzero Laurent series `f` has valuation
   `exp (-ord f)`; `TauCeti.LaurentSeries.valuation_coe` gives the same for a nonzero power series.
+* `TauCeti.LaurentSeries.ordFrac_eq_exp_order`: the order of vanishing of a nonzero Laurent series
+  along `K⟦X⟧` is its order.
 * `TauCeti.LaurentSeries.valuation_mapRingHom`: applying a field embedding to the coefficients
   preserves the valuation.
 * `TauCeti.LaurentSeries.isRankOneDiscrete_valued` and
@@ -384,6 +387,13 @@ theorem valuation_eq_exp_neg_order {f : K⸨X⸩} (hf : f ≠ 0) : Valued.v f = 
   nth_rw 1 [← f.single_order_mul_powerSeriesPart]
   rw [map_mul, valuation_coe_of_isUnit (isUnit_powerSeriesPart hf), mul_one,
     _root_.LaurentSeries.valuation_single_zpow]
+
+/-- The order of vanishing of a nonzero Laurent series `f` along `K⟦X⟧` is `exp (ord f)`. -/
+theorem ordFrac_eq_exp_order {f : K⸨X⸩} (hf : f ≠ 0) : Ring.ordFrac K⟦X⟧ f = exp f.order := by
+  have h : IsDiscreteValuationRing.maximalIdeal K⟦X⟧ = idealX K :=
+    IsDedekindDomain.HeightOneSpectrum.ext maximalIdeal_eq_span_X
+  rw [Ring.ordFrac_eq_valuation_inv, h, ← _root_.LaurentSeries.valuation_def,
+    valuation_eq_exp_neg_order hf, exp_neg, inv_inv]
 
 /-- A nonzero power series `g` has valuation `exp (-ord g)` in `K⸨X⸩`. -/
 theorem valuation_coe {g : K⟦X⟧} (hg : g ≠ 0) :
