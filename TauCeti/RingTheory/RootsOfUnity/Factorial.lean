@@ -39,10 +39,13 @@ not be coherent. The group structure is pointwise multiplication of units. A mon
   `σ_{i+1} ^ (i + 2) = σᵢ`.
 * `TauCeti.mem_factorialRootsOfUnity_iff_pow`: the displayed form, every `σᵢ` is a
   `(i + 1)!`-th root of unity and `σⱼ ^ ((j + 1)! / (i + 1)!) = σᵢ` for `i ≤ j`.
-* `TauCeti.factorialRootsOfUnity.pow_factorial_eq_one`,
-  `TauCeti.factorialRootsOfUnity.pow_factorial_div_factorial_eq`: these equations for a member.
-* `TauCeti.restrictFactorialRootsOfUnity_id`, `TauCeti.restrictFactorialRootsOfUnity_comp`:
-  functoriality.
+* `TauCeti.factorialRootsOfUnity.pow_succ_factorial_eq_one`,
+  `TauCeti.factorialRootsOfUnity.pow_succ_factorial_div_succ_factorial_eq`: these equations for a
+  member.
+* `TauCeti.factorialRootsOfUnity.pow_succ_factorial_sub_one_eq_inv`: `σᵢ ^ ((i + 1)! - 1) = σᵢ⁻¹`.
+* `TauCeti.restrictFactorialRootsOfUnity_eq_id`, `TauCeti.restrictFactorialRootsOfUnity_id`,
+  `TauCeti.restrictFactorialRootsOfUnity_comp`: functoriality, for arbitrary classes of monoid
+  homomorphisms.
 
 ## References
 
@@ -74,6 +77,7 @@ def factorialRootsOfUnity : Subgroup (ℕ → Mˣ) where
 
 /-- A family of units is a coherent system of factorial roots of unity if and only if `σ₀ = 1`
 and `σ_{i+1} ^ (i + 2) = σᵢ` for every `i`. -/
+@[simp]
 theorem mem_factorialRootsOfUnity_iff {σ : ℕ → Mˣ} :
     σ ∈ factorialRootsOfUnity M ↔ σ 0 = 1 ∧ ∀ i, σ (i + 1) ^ (i + 2) = σ i :=
   Iff.rfl
@@ -92,14 +96,22 @@ theorem succ_pow (hσ : σ ∈ factorialRootsOfUnity M) (i : ℕ) : σ (i + 1) ^
 
 /-- Every member `σᵢ` of a coherent system of factorial roots of unity is a `(i + 1)!`-th root of
 unity. -/
-theorem pow_factorial_eq_one (hσ : σ ∈ factorialRootsOfUnity M) (i : ℕ) : σ i ^ (i + 1)! = 1 :=
+theorem pow_succ_factorial_eq_one (hσ : σ ∈ factorialRootsOfUnity M) (i : ℕ) :
+    σ i ^ (i + 1)! = 1 :=
   pow_succ_factorial_eq hσ.1 hσ.2 i
 
 /-- The members of a coherent system of factorial roots of unity are compatible:
 `σⱼ ^ ((j + 1)! / (i + 1)!) = σᵢ` for `i ≤ j`. -/
-theorem pow_factorial_div_factorial_eq (hσ : σ ∈ factorialRootsOfUnity M) {i j : ℕ}
+theorem pow_succ_factorial_div_succ_factorial_eq (hσ : σ ∈ factorialRootsOfUnity M) {i j : ℕ}
     (h : i ≤ j) : σ j ^ ((j + 1)! / (i + 1)!) = σ i :=
-  pow_succ_factorial_div_succ_factorial_eq hσ.2 h
+  TauCeti.pow_succ_factorial_div_succ_factorial_eq hσ.2 h
+
+/-- In a coherent system of factorial roots of unity, `σᵢ ^ ((i + 1)! - 1)` is the inverse of
+`σᵢ`. -/
+theorem pow_succ_factorial_sub_one_eq_inv (hσ : σ ∈ factorialRootsOfUnity M) (i : ℕ) :
+    σ i ^ ((i + 1)! - 1) = (σ i)⁻¹ := by
+  rw [eq_inv_iff_mul_eq_one, ← pow_succ, Nat.sub_add_cancel (factorial_pos _),
+    pow_succ_factorial_eq_one hσ]
 
 end factorialRootsOfUnity
 
@@ -110,8 +122,9 @@ first but not the second. -/
 theorem mem_factorialRootsOfUnity_iff_pow {σ : ℕ → Mˣ} :
     σ ∈ factorialRootsOfUnity M ↔
       (∀ i, σ i ^ (i + 1)! = 1) ∧ ∀ i j, i ≤ j → σ j ^ ((j + 1)! / (i + 1)!) = σ i := by
-  refine ⟨fun hσ => ⟨factorialRootsOfUnity.pow_factorial_eq_one hσ,
-    fun _ _ => factorialRootsOfUnity.pow_factorial_div_factorial_eq hσ⟩, fun ⟨h1, h2⟩ => ⟨?_, ?_⟩⟩
+  refine ⟨fun hσ => ⟨factorialRootsOfUnity.pow_succ_factorial_eq_one hσ,
+    fun _ _ => factorialRootsOfUnity.pow_succ_factorial_div_succ_factorial_eq hσ⟩,
+    fun ⟨h1, h2⟩ => ⟨?_, ?_⟩⟩
   · simpa using h1 0
   · intro i
     simpa [factorial_succ (i + 1), Nat.mul_div_cancel _ (factorial_pos (i + 1))] using
@@ -142,18 +155,25 @@ theorem restrictFactorialRootsOfUnity_coe_apply (φ : F) (σ : factorialRootsOfU
     ((restrictFactorialRootsOfUnity φ σ).val i : N) = φ (σ.val i) := by
   simp
 
+/-- The coherent systems induced by a composite are induced in two steps. -/
+theorem restrictFactorialRootsOfUnity_comp {G : Type*} [FunLike G N P] [MonoidHomClass G N P]
+    (φ : F) (ψ : G) :
+    restrictFactorialRootsOfUnity ((ψ : N →* P).comp φ) =
+      (restrictFactorialRootsOfUnity ψ).comp (restrictFactorialRootsOfUnity φ) :=
+  MonoidHom.ext fun _ => Subtype.ext <| funext fun _ => Units.ext <| by simp
+
 end Restrict
+
+/-- A monoid homomorphism acting as the identity, such as `MonoidHom.id`, `RingHom.id` or
+`AlgHom.id`, induces the identity on coherent systems. -/
+theorem restrictFactorialRootsOfUnity_eq_id {F : Type*} [FunLike F M M] [MonoidHomClass F M M]
+    (φ : F) (hφ : ∀ x, φ x = x) : restrictFactorialRootsOfUnity φ = MonoidHom.id _ :=
+  MonoidHom.ext fun _ => Subtype.ext <| funext fun _ => Units.ext <| by simp [hφ]
 
 /-- The identity homomorphism induces the identity on coherent systems. -/
 @[simp]
 theorem restrictFactorialRootsOfUnity_id :
     restrictFactorialRootsOfUnity (MonoidHom.id M) = MonoidHom.id _ :=
-  MonoidHom.ext fun _ => Subtype.ext <| funext fun _ => Units.ext <| by simp
-
-/-- The coherent systems induced by a composite are induced in two steps. -/
-theorem restrictFactorialRootsOfUnity_comp (φ : M →* N) (ψ : N →* P) :
-    restrictFactorialRootsOfUnity (ψ.comp φ) =
-      (restrictFactorialRootsOfUnity ψ).comp (restrictFactorialRootsOfUnity φ) :=
-  MonoidHom.ext fun _ => Subtype.ext <| funext fun _ => Units.ext <| by simp
+  restrictFactorialRootsOfUnity_eq_id _ fun _ => rfl
 
 end TauCeti
