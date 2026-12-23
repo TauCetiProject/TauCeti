@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.RingTheory.HochschildCohomology.Functoriality
-public import TauCeti.RingTheory.HochschildHomology.Bar.Relative
+public import TauCeti.RingTheory.HochschildHomology.Bar.Resolution
 
 /-!
 # Hochschild cochains as bimodule maps out of the bar complex
@@ -24,11 +24,6 @@ is an isomorphism of cochain complexes `Hom_{Aᵉ}(B•(A), M) ≅ C^•(A, M)`,
 hypothesis on `A`. It is natural in `M`. The differential of the left side is precomposition with
 the differential `b'` of the bar complex, with no sign.
 
-The bar complex is a relatively projective resolution of `A`
-(`TauCeti.hochschildBarRelativeResolution`), so `C^•(A, M)` is homotopy equivalent to
-`Hom_{Aᵉ}(P, M)` for every resolution `P` of `A` by relatively projective `Aᵉ`-modules, and
-Hochschild cohomology can be computed from any such resolution.
-
 The `Aᵉ`-module structure on `M` is Mathlib's `TensorProduct.Algebra.module`, a local instance here
 as in Mathlib. It is given low priority so that it does not compete with the structure of the
 bar chains.
@@ -37,25 +32,18 @@ bar chains.
 
 * `TauCeti.hochschildBarChainsHomEquiv`: the bijection `Hom_{Aᵉ}(Bₙ(A), M) ≃ Cⁿ(A, M)`.
 * `TauCeti.hochschildBarCochainIso`: the isomorphism of complexes `Hom_{Aᵉ}(B•(A), M) ≅ C^•(A, M)`.
-* `TauCeti.hochschildCochainHomotopyEquiv`: the homotopy equivalence of `Hom_{Aᵉ}(P, M)` with
-  `C^•(A, M)`, for a relatively projective resolution `P` of `A`.
-* `TauCeti.hochschildBimoduleCohomologyIsoOfResolution`: the resulting isomorphism on cohomology.
 
 ## Main results
 
 * `TauCeti.hochschildBarChainsHomEquiv_comp_hochschildBarBoundary`: the bijection turns
   precomposition with `b'` into the Hochschild coboundary.
 * `TauCeti.linearYonedaObjMap_comp_hochschildBarCochainIso_hom`: naturality in the bimodule.
-* `TauCeti.linearYonedaObjMap_comp_hochschildCochainHomotopyEquiv_hom`: naturality in the bimodule
-  of the comparison with a relatively projective resolution.
 
 ## References
 
 * V. Ginzburg, *Lectures on noncommutative geometry*, §5.2.
 * G. Hochschild, B. Kostant, A. Rosenberg, *Differential forms on regular affine algebras*,
   Transactions of the American Mathematical Society **102** (1962), §5.
-* G. Hochschild, *Relative homological algebra*, Transactions of the American Mathematical
-  Society **82** (1956), 246--269.
 -/
 
 public section
@@ -220,58 +208,6 @@ theorem linearYonedaObjMap_comp_hochschildBarCochainIso_hom (f : M →ₗ[A ⊗[
     (hochschildBarChainsHomEquiv_linearMap_comp f φ.hom).trans <|
       congrArg (f.restrictScalars k).compMultilinearMap
         (hochschildBimoduleCochainComplexXIso_hochschildBarCochainIso_hom_f_apply n φ).symm
-
-/-! ### Relatively projective resolutions -/
-
--- The action `(c ⊗ op d) • a = c * a * d` of the enveloping algebra on `A`.
-attribute [local instance] instModuleTensorProductMop
-
-variable (r : (algebraMap k (A ⊗[k] Aᵐᵒᵖ)).relativeExactStructure.ProjectiveResolution)
-  (e : r.Z 0 ≅ ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) A)
-
-variable (M) in
-/-- **Invariance for relatively projective resolutions.** For a resolution `P` of `A` by relatively
-projective `Aᵉ`-modules, the complex `Hom_{Aᵉ}(P, M)` is homotopy equivalent to the Hochschild
-cochain complex `C^•(A, M)`, over every `k`. -/
-noncomputable def hochschildCochainHomotopyEquiv :
-    HomotopyEquiv (r.complex.linearYonedaObj k (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M))
-      (hochschildBimoduleCochainComplex k A M) :=
-  ((hochschildBarHomotopyEquiv r e).symm.linearYonedaFunctorMap k
-    (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M)).trans (.ofIso (hochschildBarCochainIso k A M))
-
-/-- The homotopy equivalence `Hom_{Aᵉ}(P, M) ≃ C^•(A, M)` is precomposition with the comparison map
-`B•(A) ⟶ P`, followed by the identification of the bimodule maps out of `B•(A)` with cochains. -/
-theorem hochschildCochainHomotopyEquiv_hom :
-    (hochschildCochainHomotopyEquiv M r e).hom =
-      (ChainComplex.linearYonedaFunctor k (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M)).map
-        (hochschildBarHomotopyEquiv r e).inv.op ≫ (hochschildBarCochainIso k A M).hom :=
-  congrArg (· ≫ (hochschildBarCochainIso k A M).hom)
-    ((hochschildBarHomotopyEquiv r e).symm.linearYonedaFunctorMap_hom k _)
-
-/-- The homotopy equivalence `Hom_{Aᵉ}(P, M) ≃ C^•(A, M)` is natural in the bimodule `M`. -/
-@[reassoc]
-theorem linearYonedaObjMap_comp_hochschildCochainHomotopyEquiv_hom (f : M →ₗ[A ⊗[k] Aᵐᵒᵖ] N) :
-    r.complex.linearYonedaObjMap k (ModuleCat.ofHom f) ≫
-        (hochschildCochainHomotopyEquiv N r e).hom =
-      (hochschildCochainHomotopyEquiv M r e).hom ≫ hochschildEnvelopingCochainMap f := by
-  rw [hochschildCochainHomotopyEquiv_hom, hochschildCochainHomotopyEquiv_hom]
-  -- The complexes `X.linearYonedaObj k M` are values of `ChainComplex.linearYonedaFunctor` by
-  -- definition, so the steps are composed as terms.
-  have h := ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
-    (hochschildBarHomotopyEquiv r e).inv (ModuleCat.ofHom f)
-  exact (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ (hochschildBarCochainIso k A N).hom) h).trans <|
-      (Category.assoc _ _ _).trans <|
-        (congrArg (_ ≫ ·) (linearYonedaObjMap_comp_hochschildBarCochainIso_hom f)).trans
-          (Category.assoc _ _ _).symm
-
-variable (M) in
-/-- The Hochschild cohomology of `A` with coefficients in `M` is the cohomology of
-`Hom_{Aᵉ}(P, M)`, for every resolution `P` of `A` by relatively projective `Aᵉ`-modules. -/
-noncomputable def hochschildBimoduleCohomologyIsoOfResolution (n : ℕ) :
-    (r.complex.linearYonedaObj k (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) M)).homology n ≅
-      hochschildBimoduleCohomology k A M n :=
-  (hochschildCochainHomotopyEquiv M r e).toHomologyIso n
 
 end Complex
 
