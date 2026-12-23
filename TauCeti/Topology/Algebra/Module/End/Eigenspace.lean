@@ -7,10 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Topology.Algebra.Module.Basic
-public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Analysis.SpecificLimits.Basic
 public import TauCeti.Topology.Sets.OuterInnerLimit
-import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.LinearAlgebra.Finsupp.Span
+import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Invariance of subspaces under a map with nonnegative eigenvalues
@@ -37,33 +37,34 @@ open scoped Topology
 
 namespace LinearMap
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-  [ContinuousAdd E] [ContinuousSMul ℝ E] {F : Module.End ℝ E}
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [Archimedean 𝕜]
+  [TopologicalSpace 𝕜] [OrderTopology 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [ContinuousAdd E] [ContinuousSMul 𝕜 E] {F : Module.End 𝕜 E}
 
-/-- After division by powers of a positive scalar, the iterates tend to zero on the
-sum of eigenspaces with nonnegative eigenvalues below that scalar. -/
+/-- The iterates divided by powers of `a` tend to zero on the sum of eigenspaces
+whose eigenvalues have absolute value less than `|a|`. -/
 theorem tendsto_inv_pow_smul_pow_apply_of_mem_iSup_eigenspace
-    {a : ℝ} (ha : 0 < a) {x : E} (hx : x ∈ ⨆ r ∈ Set.Ico (0 : ℝ) a, F.eigenspace r) :
+    {a : 𝕜} {x : E} (hx : x ∈ ⨆ r ∈ {r : 𝕜 | |r| < |a|}, F.eigenspace r) :
     Tendsto (fun n : ℕ ↦ (a ^ n)⁻¹ • (F ^ n) x) atTop (𝓝 0) := by
   rw [iSup_subtype'] at hx
   refine Submodule.iSup_induction _ (motive := fun y ↦
     Tendsto (fun n : ℕ ↦ (a ^ n)⁻¹ • (F ^ n) y) atTop (𝓝 0)) hx ?_ ?_ ?_
   · intro r y hy
-    by_cases h : y = 0
-    · simp only [h, map_zero, smul_zero]; exact tendsto_const_nhds
-    have hv : F.HasEigenvector r.val y := ⟨hy, h⟩
-    have ht := tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg r.property.1 ha.le)
-      ((div_lt_one ha).mpr r.property.2)
-    simpa only [hv.pow_apply, smul_smul, div_pow, div_eq_inv_mul, mul_pow, inv_pow, zero_smul] using
-      ht.smul_const y
+    have hr : |r.val| < |a| := r.property
+    have ha : 0 < |a| := lt_of_le_of_lt (abs_nonneg _) hr
+    have ht : Tendsto (fun n : ℕ ↦ (r.val / a) ^ n) atTop (𝓝 0) :=
+      tendsto_pow_atTop_nhds_zero_iff.mpr (by rw [abs_div, div_lt_one ha]; exact hr)
+    simpa only [Module.End.pow_apply_of_eq_smul (mem_eigenspace_iff.mp hy), smul_smul,
+      div_pow, div_eq_inv_mul, mul_pow, inv_pow, zero_smul] using ht.smul_const y
   · simp only [map_zero, smul_zero]; exact tendsto_const_nhds
   · intro y z hy hz
     simpa only [map_add, smul_add, add_zero] using hy.add hz
 
 /-- Suppose `D` lies in the sum of the nonnegative eigenspaces. If the inner limit of
 the images of `D` under the powers of `F` lies in `D`, then `F` maps `D` into itself. -/
-theorem mapsTo_of_innerLimit_subset_of_le_iSup_eigenspace {D : Submodule ℝ E}
-    (hs : D ≤ ⨆ r : ℝ, ⨆ (_ : 0 ≤ r), F.eigenspace r)
+theorem mapsTo_of_le_iSup_eigenspace_of_innerLimit_subset {D : Submodule 𝕜 E}
+    (hs : D ≤ ⨆ r : 𝕜, ⨆ (_ : 0 ≤ r), F.eigenspace r)
     (h : TauCeti.innerLimit atTop (fun n : ℕ ↦ (D.map (F ^ n) : Set E)) ⊆ D) :
     Set.MapsTo F (D : Set E) D := by
   classical
@@ -79,19 +80,19 @@ theorem mapsTo_of_innerLimit_subset_of_le_iSup_eigenspace {D : Submodule ℝ E}
     obtain ⟨y, hy, z, hz, rfl⟩ := hs
     by_cases ha : 0 < a.val
     · have hsub : (⨆ r ∈ s, F.eigenspace r.val) ≤
-          ⨆ r ∈ Set.Ico (0 : ℝ) a.val, F.eigenspace r :=
-        iSup₂_le fun r hr ↦ le_iSup₂_of_le r.val ⟨r.property, hlt r hr⟩ le_rfl
+          ⨆ r ∈ {r : 𝕜 | |r| < |a.val|}, F.eigenspace r :=
+        iSup₂_le fun r hr ↦ le_iSup₂_of_le r.val
+          (by simpa only [Set.mem_ofPred_eq, abs_of_nonneg r.property, abs_of_pos ha] using
+            (show r.val < a.val from hlt r hr)) le_rfl
       have hz' := hsub hz
       have hd : y ∈ D := by
-        by_cases h0 : y = 0
-        · exact h0.symm ▸ D.zero_mem
-        have hv : F.HasEigenvector a.val y := ⟨hy, h0⟩
         refine h (TauCeti.mem_innerLimit_of_tendsto
           (u := fun n ↦ (a.val ^ n)⁻¹ • (F ^ n) (y + z)) (Eventually.of_forall fun n ↦
             (D.map (F ^ n)).smul_mem _ (Submodule.mem_map_of_mem hx)) ?_)
-        simp only [map_add, smul_add, hv.pow_apply, inv_smul_smul₀ (pow_ne_zero _ ha.ne')]
+        simp only [map_add, smul_add, Module.End.pow_apply_of_eq_smul
+          (mem_eigenspace_iff.mp hy), inv_smul_smul₀ (pow_ne_zero _ ha.ne')]
         simpa only [add_zero] using
-          (tendsto_inv_pow_smul_pow_apply_of_mem_iSup_eigenspace ha hz').const_add y
+          (tendsto_inv_pow_smul_pow_apply_of_mem_iSup_eigenspace hz').const_add y
       rw [map_add, mem_eigenspace_iff.mp hy]
       exact D.add_mem (D.smul_mem _ hd) (ih (by simpa using D.sub_mem hx hd) hz)
     · have he : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun r hr ↦

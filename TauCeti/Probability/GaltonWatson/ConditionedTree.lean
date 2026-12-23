@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaltonWatson.TiltedLaw
+public import TauCeti.Probability.GaltonWatson.TiltedLaw.Basic
 public import TauCeti.Probability.GaltonWatson.VertexCount
-public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated
+public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 public import TauCeti.Combinatorics.Tree.Plane.Vervaat
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import Mathlib.Probability.Distributions.Geometric
@@ -37,6 +37,7 @@ that do not see rotations into statements about independent numbers.
 ## Main results
 
 * `MeasureTheory.Measure.sizeConditionedLaw_singleton`: its mass at a tree.
+* `MeasureTheory.Measure.ae_size_eq_sizeConditionedLaw`: almost every tree has `n` vertices.
 * `MeasureTheory.Measure.map_mirror_sizeConditionedLaw`: invariance under mirroring.
 * `MeasureTheory.Measure.map_toLocallyFinite_sizeConditionedLaw`: it is the law of the BGW tree
   conditioned to have `n` vertices (Janson, (2.6)).
@@ -47,6 +48,9 @@ that do not see rotations into statements about independent numbers.
 * `TauCeti.Probability.sizeConditionedLaw_tiltedLaw`: for `t ≠ 0` and `0 < Φ(t) < ∞`, the tilted
   law of a weight sequence `w` is a probability measure whose size-conditioned laws are the simply
   generated laws of `w`, and whose mean is `∑ k w_k t^k / Φ(t)` (Janson, Lemmas 4.1 and 4.2).
+* `TauCeti.Probability.sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero`: the same
+  identification for every tilted law of nonzero mean, in particular for a critical one (Janson,
+  Remark 4.3).
 * `TauCeti.Probability.sizeConditionedLaw_geometric`: with geometric offspring of parameter
   `0 < p < 1`, every plane tree with `n` vertices has mass `1 / catalan (n - 1)`; for `n ≥ 1`
   these are the `catalan (n - 1)` plane trees with `n` vertices, and the law is uniform on them
@@ -56,7 +60,7 @@ that do not see rotations into statements about independent numbers.
 
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), (2.3)–(2.6), p. 6, Lemmas 4.1 and 4.2, p. 10, (4.9),
-  p. 11, Example 9.1, p. 26, and Corollary 14.4 and Theorem 14.5, p. 63.
+  p. 11, Remark 4.3, p. 12, Example 9.1, p. 26, and Corollary 14.4 and Theorem 14.5, p. 63.
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006),
   Exercise 6.1.1, p. 125.
 * I. Kortchemski, *random-trees-lean* v1.0.1: an earlier Lean formalization of these results for
@@ -93,6 +97,12 @@ has the conditioned size, and is zero otherwise. -/
     ν.sizeConditionedLaw n {t} = if t.size = n then
       t.weight (fun k ↦ ν {k}) / TauCeti.PlaneTree.partitionFunction (fun k ↦ ν {k}) n else 0 := by
   rw [sizeConditionedLaw_def, TauCeti.PlaneTree.simplyGeneratedLaw_singleton]
+
+/-- Under the size-conditioned law of size `n`, almost every tree has `n` vertices. -/
+theorem ae_size_eq_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
+    ∀ᵐ t ∂ν.sizeConditionedLaw n, t.size = n := by
+  rw [sizeConditionedLaw_def]
+  exact TauCeti.PlaneTree.ae_size_eq_simplyGeneratedLaw _ n
 
 /-- Every size-conditioned law is either the zero measure or a probability measure. -/
 instance isZeroOrProbabilityMeasure_sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) :
@@ -238,6 +248,16 @@ theorem sizeConditionedLaw_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞} (
     rw [htilt]
     exact finite_case 1 one_ne_zero ENNReal.one_ne_top hΦ1 hΦ1'
   · exact finite_case t ht ht' hΦ hΦ'
+
+/-- A tilted law of `w` of nonzero mean, in particular a critical one, is a probability measure, and
+its size-conditioned trees are the simply generated trees of `w` (Janson, Remark 4.3). -/
+theorem sizeConditionedLaw_tiltedLaw_of_offspringMean_ne_zero {w : ℕ → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : (tiltedLaw w t).offspringMean ≠ 0) (n : ℕ) :
+    IsProbabilityMeasure (tiltedLaw w t) ∧
+      (tiltedLaw w t).sizeConditionedLaw n = PlaneTree.simplyGeneratedLaw w n := by
+  obtain ⟨ht, hΦ0, hΦ⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero h
+  exact ⟨(sizeConditionedLaw_tiltedLaw w ht hΦ0 hΦ n).1,
+    (sizeConditionedLaw_tiltedLaw w ht hΦ0 hΦ n).2.1⟩
 
 /-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` gives
 every plane tree with `n` vertices the mass `1 / catalan (n - 1)`. For `n ≥ 1` there are

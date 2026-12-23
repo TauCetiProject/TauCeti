@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Hall.Basic
 public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Dominating one finite family by another
@@ -35,6 +36,11 @@ finitely generated torsion modules over a discrete valuation ring, these are the
 * `Fin.exists_lt_and_le_of_forall_card_le`: for decreasing families on `Fin s` and `Fin t`
   satisfying the counting condition, every index `i < s` is also `< t`, and the `i`-th members
   compare.
+* `Fin.exists_lt_and_le_of_forall_card_le_add`: if the counts of `e` exceed those of `e'` by at
+  most `c`, then the `(i + c)`-th member of `e` is at most the `i`-th member of `e'`.
+* `Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add`: for positive families in `ℕ`,
+  the counts `#{i | k < e i}` of members exceeding each `k` control the counts above every
+  threshold.
 -/
 
 public section
@@ -95,3 +101,40 @@ theorem Fin.exists_lt_and_le_of_forall_card_le {s t : ℕ} {e : Fin s → α} {e
     exact (hj.trans (he' (Fin.le_iff_val_le_val.mpr hij : (⟨i, hit⟩ : Fin t) ≤ j))).not_gt
       (hcon hit)
   omega
+
+/-- **Domination of sorted families up to a shift.** Let `e : Fin s → α` and `e' : Fin t → α` be
+decreasing, and suppose that for every threshold `a` at most `c` more members of `e` than of `e'`
+are at least `a`. Then every index `i` with `i + c < s` satisfies `i < t`, and the `(i + c)`-th
+member of `e` is at most the `i`-th member of `e'`. -/
+theorem Fin.exists_lt_and_le_of_forall_card_le_add {s t c : ℕ} {e : Fin s → α} {e' : Fin t → α}
+    (he : Antitone e) (he' : Antitone e') (h : ∀ a, #{i | a ≤ e i} ≤ #{j | a ≤ e' j} + c)
+    (i : ℕ) (hi : i + c < s) : ∃ hi' : i < t, e ⟨i + c, hi⟩ ≤ e' ⟨i, hi'⟩ := by
+  induction c generalizing s with
+  | zero => exact Fin.exists_lt_and_le_of_forall_card_le he he' h ⟨i, hi⟩
+  | succ c ih =>
+    obtain ⟨s, rfl⟩ : ∃ s', s = s' + 1 := ⟨s - 1, by omega⟩
+    refine ih (e := fun l ↦ e l.succ) (fun l l' hll' ↦ he (Fin.succ_le_succ_iff.2 hll'))
+      (fun a ↦ ?_) (by omega)
+    -- dropping the largest member `e 0` lowers every nonzero count by one
+    rcases Nat.eq_zero_or_pos #{l : Fin s | a ≤ e l.succ} with h0 | hpos
+    · omega
+    obtain ⟨l₀, hl₀⟩ := card_pos.1 hpos
+    have h0 : a ≤ e 0 := (by simpa using hl₀ : a ≤ e l₀.succ).trans (he (Fin.zero_le _))
+    have := h a
+    rw [Fin.card_filter_univ_succ', ite_eq_left h0] at this
+    omega
+
+/-- **Counts above thresholds from counts of exceeding members.** For families `e : ι → ℕ` and
+`e' : κ → ℕ` with `e` positive, if for every `k` at most `c` more members of `e` than of `e'`
+exceed `k`, then for every threshold `a` at most `c` more members of `e` than of `e'` are at
+least `a`. -/
+theorem Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add {ι κ : Type*} [Fintype ι]
+    [Fintype κ] {e : ι → ℕ} {e' : κ → ℕ} {c : ℕ} (he : ∀ i, 0 < e i)
+    (h : ∀ k, #{i | k < e i} ≤ #{j | k < e' j} + c) (a : ℕ) :
+    #{i | a ≤ e i} ≤ #{j | a ≤ e' j} + c := by
+  rcases a with _ | k
+  · calc #{i | 0 ≤ e i} = #{i | 0 < e i} := by simp [he]
+      _ ≤ #{j | 0 < e' j} + c := h 0
+      _ ≤ #{j | 0 ≤ e' j} + c :=
+        Nat.add_le_add_right (card_le_card (monotone_filter_right _ fun _ _ ↦ le_of_lt)) _
+  · simpa only [Nat.add_one_le_iff] using h k

@@ -409,6 +409,38 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
         rw [Summable.tsum_finsetSum fun i _ ↦ summable_subtype_iff_indicator.mp (hΦ i)]
         simp_rw [tsum_subtype]
 
+/-- **Hamiltonians of nearby potentials.** For absolutely summable potentials `Φ` and `Ψ` with
+bounded energies, the Hamiltonians in a finite volume `Λ` differ by at most
+`∑_{i ∈ Λ} ∑_{B ∋ i} sup_ω |Φ_B(ω) - Ψ_B(ω)|`. -/
+theorem IsAbsSummable.abs_hamiltonian_sub_le {Ψ : Potential I S} (hΦ : Φ.IsAbsSummable)
+    (hΨ : Ψ.IsAbsSummable) (hbΦ : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|))
+    (hbΨ : ∀ B, BddAbove (range fun ω ↦ |Ψ B ω|)) (Λ : Finset I) (ω : I → S) :
+    |Φ.hamiltonian Λ ω - Ψ.hamiltonian Λ ω| ≤
+      ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, ⨆ x, |Φ B x - Ψ B x| := by
+  -- the energies `Φ_B - Ψ_B` form a potential `D`, absolutely summable with bounded energies
+  let D : Potential I S :=
+    ⟨fun B x ↦ Φ B x - Ψ B x, fun B x y h ↦ by beta_reduce; rw [Φ.dependsOn B h, Ψ.dependsOn B h],
+      by funext x; simp [apply_empty]⟩
+  have hD (B : Finset I) (x : I → S) : D B x = Φ B x - Ψ B x :=
+    congrFun (congrFun (coe_mk _ _ _) B) x
+  have hDle (B : Finset I) (x : I → S) : |D B x| ≤ Φ.supNorm B + Ψ.supNorm B := by
+    rw [hD]
+    exact (abs_sub _ _).trans (add_le_add (Φ.abs_apply_le_supNorm (hbΦ B) x)
+      (Ψ.abs_apply_le_supNorm (hbΨ B) x))
+  have hDb (B : Finset I) : BddAbove (range fun x ↦ |D B x|) :=
+    ⟨_, forall_mem_range.2 (hDle B)⟩
+  have hDs : D.IsAbsSummable := D.isAbsSummable_iff.2 fun i ↦ Summable.of_nonneg_of_le
+    (fun B ↦ D.supNorm_nonneg _)
+    (fun B ↦ D.supNorm_le (add_nonneg (Φ.supNorm_nonneg _) (Ψ.supNorm_nonneg _)) (hDle B))
+    ((Φ.isAbsSummable_iff.1 hΦ i).add (Ψ.isAbsSummable_iff.1 hΨ i))
+  have hH : D.hamiltonian Λ ω = Φ.hamiltonian Λ ω - Ψ.hamiltonian Λ ω := by
+    rw [D.hamiltonian_def]
+    simp only [hD]
+    exact ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hbΦ B) ω).sub
+      (hΨ.hasSum_hamiltonian Λ (fun B _ ↦ hbΨ B) ω)).tsum_eq
+  rw [← hH]
+  simpa only [supNorm_def, hD] using hDs.abs_hamiltonian_le hDb Λ ω
+
 /-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
 summed extended oscillations of the energies of the sets that meet `Λ` and contain `j`. No energy
 needs to be bounded, since an unbounded one has oscillation `∞`, and no series needs to converge:
