@@ -11,8 +11,8 @@ import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CompactSupport
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.CuspCutoff
 import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.ZeroEnergy
 import TauCeti.MeasureTheory.Function.Lp.Const
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.Topology.Algebra.ConstMulAction.Support
 
@@ -222,28 +222,20 @@ private theorem tendsto_periodizeLp_cutoff_const_one {φ : ℕ → 𝓓(TauCeti.
     (hφ : ∀ n, Γ.periodize (restrictTestFunction (φ n)) = quotientCutoff Γ n) :
     Tendsto (fun n ↦ Γ.periodizeLp (restrictTestFunction (φ n))) atTop
       (𝓝 (Lp.const 2 Γ.quotientVolume (1 : ℂ))) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hae (n : ℕ) : (fun x ↦ ‖(Γ.periodizeLp (restrictTestFunction (φ n)) -
-      Lp.const 2 Γ.quotientVolume (1 : ℂ) : Lp ℂ 2 Γ.quotientVolume) x‖ ^ 2) =ᵐ[Γ.quotientVolume]
-        fun x ↦ ‖quotientCutoff Γ n x - 1‖ ^ 2 := by
-    filter_upwards [Γ.coeFn_periodizeLp (restrictTestFunction (φ n)),
-      Lp.coeFn_sub_const (Γ.periodizeLp (restrictTestFunction (φ n))) (1 : ℂ)] with x h1 h2
-    rw [h2, h1, hφ]
-  have hsq : Tendsto (fun n ↦ ‖Γ.periodizeLp (restrictTestFunction (φ n)) -
-      Lp.const 2 Γ.quotientVolume (1 : ℂ)‖ ^ 2) atTop (𝓝 0) := by
-    have h := tendsto_integral_of_dominated_convergence (μ := Γ.quotientVolume)
-      (F := fun n x ↦ ‖quotientCutoff Γ n x - 1‖ ^ 2) (f := fun _ ↦ (0 : ℝ)) (fun _ ↦ 1)
-      (fun n ↦ (((Lp.aestronglyMeasurable _).norm.pow 2).congr (hae n)))
-      (integrable_const _) (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
-    · rw [integral_zero] at h
-      refine h.congr fun n ↦ ?_
-      rw [← integral_congr_ae (hae n), Lp.integral_norm_sq_eq_norm_sq]
-    · rw [Real.norm_of_nonneg (by positivity)]
-      exact pow_le_one₀ (norm_nonneg _) (norm_quotientCutoff_sub_one_le Γ n x)
-    · refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_quotientCutoff_eq_one Γ x] with n hn
-      simp [hn]
-  simpa using hsq.sqrt
+  have hae := ae_all_iff.2 fun n ↦ Γ.coeFn_periodizeLp (restrictTestFunction (φ n))
+  have h1 := Lp.coeFn_const 2 Γ.quotientVolume (1 : ℂ)
+  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
+  refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto ENNReal.ofNat_ne_top
+    (.of_forall fun _ ↦ Lp.aestronglyMeasurable _) (memLp_const (1 : ℝ)) (C := 1)
+    (.of_forall fun n ↦ ?_) ?_
+  · filter_upwards [hae, h1] with x hx hx1
+    rw [hx n, hx1, hφ, Function.const_apply]
+    simpa using eNorm_le_iff_norm_le.2
+      ((norm_quotientCutoff_sub_one_le Γ n x).trans_eq (norm_one (α := ℝ)).symm)
+  · filter_upwards [hae, h1] with x hx hx1
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_quotientCutoff_eq_one Γ x] with n hn
+    rw [hx n, hx1, hφ, hn, Function.const_apply]
 
 /-- The hyperbolic Laplacians of periodized test functions that are the cutoffs in the cusp tend to
 `0` in `L²`, since `|Δ χ_n| ≤ C / (n + 1)`. -/

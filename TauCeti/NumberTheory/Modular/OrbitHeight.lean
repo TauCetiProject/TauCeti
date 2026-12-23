@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 public import Mathlib.NumberTheory.Modular
 import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.NumberTheory.Modular.Orbits
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # The height of an orbit of the modular group
@@ -35,13 +36,15 @@ the maximum passes from one translate to another.
   is `w ↦ Im (g • w)` for a fixed `g`.
 * `TauCeti.ModularGroup.exists_smul_mem_truncatedFundamentalDomain`: every orbit of height at most
   `T` meets the standard fundamental domain truncated at height `T`.
+* `Subgroup.isCompact_image_orbitHeight_le`: for `Γ ≤ SL(2, ℤ)` of finite index, a bound on the
+  height defines a compact part of `Γ \ ℍ`.
 -/
 
 public section
 
 noncomputable section
 
-open Filter Topology UpperHalfPlane
+open Filter MulAction Set Topology UpperHalfPlane
 open scoped MatrixGroups
 
 namespace TauCeti.ModularGroup
@@ -59,7 +62,7 @@ theorem orbitHeight_def (z : ℍ) : orbitHeight z = ⨆ g : SL(2, ℤ), (g • z
 theorem im_smul_le_orbitHeight (g : SL(2, ℤ)) (z : ℍ) : (g • z).im ≤ orbitHeight z := by
   obtain ⟨g₀, hg₀⟩ := _root_.ModularGroup.exists_max_im z
   exact le_ciSup (f := fun g : SL(2, ℤ) ↦ (g • z).im)
-    ⟨_, Set.forall_mem_range.2 hg₀⟩ g
+    ⟨_, forall_mem_range.2 hg₀⟩ g
 
 /-- A point has imaginary part at most the height of its orbit. -/
 theorem im_le_orbitHeight (z : ℍ) : z.im ≤ orbitHeight z := by
@@ -126,3 +129,33 @@ theorem exists_smul_mem_truncatedFundamentalDomain {z : ℍ} {T : ℝ} (hz : orb
   exact ⟨g, hg, (im_smul_le_orbitHeight g z).trans hz⟩
 
 end TauCeti.ModularGroup
+
+namespace Subgroup
+
+open TauCeti.ModularGroup
+
+/-- **The part of `Γ \ ℍ` of bounded height is compact** for `Γ ≤ SL(2, ℤ)` of finite index: it is
+covered by the images of finitely many translates of the truncated standard fundamental domain. -/
+theorem isCompact_image_orbitHeight_le (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] (T : ℝ) :
+    IsCompact (Quotient.mk (orbitRel Γ ℍ) '' {z | orbitHeight z ≤ T}) := by
+  have hq : IsOpenQuotientMap (Quotient.mk (orbitRel Γ ℍ)) :=
+    isOpenQuotientMap_quotientMk
+  have hcompact : IsCompact (⋃ q : SL(2, ℤ) ⧸ Γ, Quotient.mk (orbitRel Γ ℍ) ''
+      ((fun z : ℍ ↦ q.out⁻¹ • z) '' _root_.ModularGroup.truncatedFundamentalDomain T)) :=
+    isCompact_iUnion fun q ↦ ((_root_.ModularGroup.isCompact_truncatedFundamentalDomain T).image
+      (continuous_const_smul _)).image hq.continuous
+  refine hcompact.of_isClosed_subset ?_ ?_
+  · rw [← hq.isQuotientMap.isClosed_preimage]
+    convert isClosed_le continuous_orbitHeight (continuous_const (y := T)) using 1
+    refine Subset.antisymm ?_ (subset_preimage_image _ _)
+    rintro z ⟨w, hw, hwz⟩
+    obtain ⟨γ, rfl⟩ := Quotient.exact hwz
+    exact (orbitHeight_smul (γ : SL(2, ℤ)) z).symm.trans_le hw
+  · rintro _ ⟨z, hz, rfl⟩
+    obtain ⟨g, hg⟩ := exists_smul_mem_truncatedFundamentalDomain hz
+    obtain ⟨γ, hγ⟩ := QuotientGroup.mk_out_eq_mul Γ g
+    refine mem_iUnion.2 ⟨(g : SL(2, ℤ) ⧸ Γ), _, ⟨g • z, hg, rfl⟩, Quotient.sound ⟨γ⁻¹, ?_⟩⟩
+    simp only [hγ, mul_inv_rev, Subgroup.smul_def, smul_smul]
+    simp
+
+end Subgroup

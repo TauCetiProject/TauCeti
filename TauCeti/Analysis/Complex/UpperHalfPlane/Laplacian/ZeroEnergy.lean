@@ -124,10 +124,10 @@ theorem exists_ae_eq_const_of_tendsto_dirichletIntegrand {ι : Type*} {l : Filte
     exact convex_halfSpace_im_gt 0 |>.isPreconnected)
   -- Transfer the equality from the Lebesgue measure to the invariant measure of `ℍ`.
   refine ⟨c, ?_⟩
-  rw [coe_upperHalfPlaneOpens, ← range_coe, ← measurableEmbedding_coe.map_comap,
-    measurableEmbedding_coe.ae_map_iff, comap_coe_volume_eq_withDensity,
-    ae_withDensity_iff (by fun_prop)] at hc
-  filter_upwards [hc] with z hz
-  simpa using hz (by simp [z.im_ne_zero])
+  rw [coe_upperHalfPlaneOpens, ae_restrict_iff' isOpen_upperHalfPlaneSet.measurableSet] at hc
+  have h : ∀ᵐ z : ℍ, (z : ℂ) ∈ upperHalfPlaneSet → (v ∘ ofComplex) z = c :=
+    mem_ae_iff.2 (volume_preimage_coe_null (mem_ae_iff.1 hc))
+  filter_upwards [h] with z hz
+  simpa using hz z.im_pos
 
 end TauCeti.UpperHalfPlane
