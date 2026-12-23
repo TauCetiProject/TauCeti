@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.Descent
-import Mathlib.AlgebraicGeometry.Morphisms.LocalIso
+import TauCeti.AlgebraicGeometry.Descent.Fpqc
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Limit
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Locus
@@ -518,18 +518,9 @@ theorem exists_isCyclicSubgroup_comap_baseChange [CompactSpace (D.obj i)]
       (K.comap ((E.baseChangeIso _).hom ≫ pullback.fst _ _)) N) :
     ∃ (j : I) (g : j ⟶ i), (E.baseChange (D.map g)).IsCyclicSubgroup
       (K.comap ((E.baseChangeIso _).hom ≫ pullback.fst _ _)) N := by
-  -- Finitely many affine opens of `Dᵢ` give a surjective flat morphism `p : U ⟶ Dᵢ` locally of
-  -- finite presentation with `U` affine.
-  have : MorphismProperty.ContainsIdentities @IsLocalIso.{u} :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  have : MorphismProperty.ContainsIdentities @Flat.{u} :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  have : MorphismProperty.ContainsIdentities @LocallyOfFinitePresentation.{u} :=
-    ⟨fun _ ↦ inferInstance⟩
-  obtain ⟨U, p, _, hp, _⟩ := (D.obj i).exists_hom_isAffine_of_isZariskiLocalAtSource @IsLocalIso
-  have : Flat p := IsLocalIso.le_of_isZariskiLocalAtSource @Flat _ _ p hp
-  have : LocallyOfFinitePresentation p :=
-    IsLocalIso.le_of_isZariskiLocalAtSource @LocallyOfFinitePresentation _ _ p hp
+  -- Finitely many affine opens of `Dᵢ` give a surjective étale, so flat and locally of finite
+  -- presentation, morphism `p : U ⟶ Dᵢ` with `U` affine.
+  obtain ⟨U, p, _, _, _⟩ := (D.obj i).exists_hom_isAffine_etale
   -- Base change the diagram along `p`; its members are affine, so the previous case applies.
   let e₀ : Over i := Over.mk (𝟙 i)
   have (a : Over i) : IsAffine ((D.pullbackOver p).obj a) :=
