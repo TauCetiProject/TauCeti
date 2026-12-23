@@ -154,7 +154,7 @@ theorem lift_pairThetaKernel_prodSchurCoeffPoly_eq_jetKernel_lift {c : ℂ} (hc 
     rw [← eq_inv_mul_iff_mul_eq₀ (pow_ne_zero _ hc)] at this
     simpa [L, M, k] using this
   rw [FramedHermitianSpace.ThetaKernel.lift_def,
-    S.integral_mul_adelicFunction_representation_eq_classIntegral
+    S.integral_mul_adelicFunction_eq_classIntegral
       (Φ.schurWeightRep n μ γ')
       (Φ.continuous_schurWeightRep_apply n μ γ') (Φ.isIrreducible_schurWeightRep hμ γ') ℓ x hφ
       ((W.pairThetaKernel a b h₄ h₇ hθ).isAutomorphicFunction_theta_omega _ h) hval

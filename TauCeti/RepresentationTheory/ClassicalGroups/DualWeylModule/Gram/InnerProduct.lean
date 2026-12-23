@@ -134,6 +134,11 @@ theorem coords_sub (x y : WeylCoord N μ) : (x - y).coords = x.coords - y.coords
 theorem coords_smul (c : ℂ) (x : WeylCoord N μ) : (c • x).coords = c • x.coords := by
   exact (toCoords N μ).map_smul c x
 
+/-- Coordinates are `ℚ`-linear. -/
+@[simp]
+theorem coords_rat_smul (q : ℚ) (x : WeylCoord N μ) : (q • x).coords = q • x.coords := by
+  simpa using map_rat_smul (toCoords N μ) q x
+
 /-- `WeylCoord N μ` is finite dimensional over `ℂ`. -/
 instance [Finite Φ] : FiniteDimensional ℂ (WeylCoord N μ) :=
   (toCoords N μ).symm.finiteDimensional
