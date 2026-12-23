@@ -28,13 +28,13 @@ defining function of `M` near `q ∈ ∂M`. A geodesic `γ` of `N` with `γ 0 = 
   `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)`
   (`TauCeti.IsBoundaryDefiningFunctionOn.isBigO_comp_geodesic_sub_mul_sq_of_comp`).
 
-Hence, when `N` is Hausdorff and has no boundary, the boundary of `M` is strictly convex at `q`
-exactly when `(ρ ∘ γ)''(0) < 0` for every geodesic `γ` of `N` on a neighbourhood of `0` which starts
-at `j q` with a nonzero velocity tangent to the boundary
-(`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_geodesic`). For the first and
-second derivatives `H_G ρ (β)` and `H_G² ρ (β)` of `ρ` along the geodesic whose initial velocity is
-the metric dual of a covector `β ≠ 0` at `j q`, this is the condition
-`H_G ρ (β) = 0 → H_G² ρ (β) < 0`
+Hence, when `N` has no boundary, the boundary of `M` is strictly convex at `q` exactly when
+`(ρ ∘ γ)''(0) < 0` for every geodesic `γ` of `N` on a neighbourhood of `0` which starts at `j q`
+with a nonzero velocity tangent to the boundary
+(`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_geodesic`). When `N` is also
+Hausdorff, for the first and second derivatives `H_G ρ (β)` and `H_G² ρ (β)` of `ρ` along the
+geodesic whose initial velocity is the metric dual of a covector `β ≠ 0` at `j q`, this is the
+condition `H_G ρ (β) = 0 → H_G² ρ (β) < 0`
 (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_covector`). At a strictly
 convex point, a geodesic of `N` on a neighbourhood of `0` with nonzero initial velocity tangent to
 the boundary leaves `{ρ ≥ 0}` immediately, in both time directions
@@ -143,14 +143,15 @@ theorem eventually_comp_geodesic_neg (hρU : IsBoundaryDefiningFunctionOn n (ρ 
 
 end Derivatives
 
-section Smooth
+section Expansion
 
-variable [IsManifold J ∞ N] [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
+variable [IsManifold J 3 N] [IsContMDiffRiemannianBundle J 2 F (fun y : N ↦ TangentSpace J y)]
 
 /-- **Second-order expansion at a tangency.** Let `ρ ∘ j` be a boundary defining function of `M`
-near `q ∈ ∂M`, for a local Riemannian isometry `j : M → N` and a function `ρ` which is `C³` at
-`j q`. Along a geodesic `γ` of `N` which starts at `j q` with the velocity `dj dι u` tangent to the
-boundary, `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)` as `t → 0`. -/
+near `q ∈ ∂M`, for a local Riemannian isometry `j : M → N` into a `C³` manifold with a `C²` metric
+and a function `ρ` which is `C³` at `j q`. Along a geodesic `γ` of `N` which starts at `j q` with
+the velocity `dj dι u` tangent to the boundary, `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)` as
+`t → 0`. -/
 theorem isBigO_comp_geodesic_sub_mul_sq_of_comp
     (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
@@ -161,16 +162,22 @@ theorem isBigO_comp_geodesic_sub_mul_sq_of_comp
         (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u))) :
     (fun t ↦ ρ (γ t) - -(1 / 2) * ‖Manifold.mgradient J ρ (j q)‖ *
         boundarySecondFundamentalForm q u u * t ^ 2) =O[𝓝 0] fun t ↦ t ^ 3 := by
-  have : IsManifold J 2 N := IsManifold.of_le (n := ∞) (by simp)
+  have : IsManifold J 2 N := IsManifold.of_le (n := 3) (by norm_num)
   have : IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+    IsContMDiffRiemannianBundle.of_le (n := 2) (by norm_num)
   have hz : ρ (j q) = 0 := hρU.eq_zero _ hqU q.property
   refine (h.isBigO_comp_sub_taylor_two hs hρ).congr_left fun t ↦ ?_
   rw [hz, hρU.mvfderiv_mfderiv_mfderiv_subtypeVal_eq_zero_of_comp hqU (hj.mdifferentiableAt q) u,
     hρU.hessian_eq_neg_mul hj hqU (hρ.of_le (by norm_num))]
   ring
 
-variable [J.Boundaryless] [T2Space N]
+end Expansion
+
+section Smooth
+
+variable [IsManifold J ∞ N] [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
+
+variable [J.Boundaryless]
 
 /-- **Strict convexity through the geodesics of the ambient manifold.** Let `ρ ∘ j` be a boundary
 defining function of `M` near `q ∈ ∂M`, for a local Riemannian isometry `j : M → N`. The boundary is
@@ -192,19 +199,20 @@ theorem isStrictlyConvexAt_iff_forall_geodesic (hρU : IsBoundaryDefiningFunctio
   refine forall₂_congr fun u _ ↦ ⟨fun hII γ s hs h ↦ ?_, fun H ↦ ?_⟩
   · rw [(h.hasDerivAt_deriv_comp hs hρ).deriv, hρU.hessian_eq_neg_mul hj hqU hρ]
     exact neg_lt_zero.2 (mul_pos hpos hII)
-  · have h := Manifold.isGeodesicCurveOnFrom_maximalGeodesic (I := J) (j q)
+  · obtain ⟨s, hs, γ, h⟩ := Manifold.exists_geodesicCurveOnFrom (I := J) (j q)
       (mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
         (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u))
-    have hs := Manifold.isOpen_geodesicInterval.mem_nhds h.zero_mem
-    have hd := H _ _ hs h
+    have hd := H γ s hs h
     rw [(h.hasDerivAt_deriv_comp hs hρ).deriv, hρU.hessian_eq_neg_mul hj hqU hρ, neg_lt_zero] at hd
     exact (mul_pos_iff_of_pos_left hpos).1 hd
 
+variable [T2Space N]
+
 /-- **Strict convexity through covectors.** Let `ρ ∘ j` be a boundary defining function of `M` near
-`q ∈ ∂M`, for a local Riemannian isometry `j : M → N`. For a covector `β` of `N` at `j q`, let
-`H_G ρ (β)` and `H_G² ρ (β)` be the first and second derivatives at `0` of `ρ` along the geodesic of
-`N` whose initial velocity is the metric dual of `β`. The boundary is strictly convex at `q` iff
-`H_G ρ (β) = 0` implies `H_G² ρ (β) < 0` for every nonzero `β`. -/
+`q ∈ ∂M`, for a local Riemannian isometry `j : M → N` into a Hausdorff manifold. For a covector `β`
+of `N` at `j q`, let `H_G ρ (β)` and `H_G² ρ (β)` be the first and second derivatives at `0` of `ρ`
+along the geodesic of `N` whose initial velocity is the metric dual of `β`. The boundary is strictly
+convex at `q` iff `H_G ρ (β) = 0` implies `H_G² ρ (β) < 0` for every nonzero `β`. -/
 theorem isStrictlyConvexAt_iff_forall_covector (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
     (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) :
@@ -220,17 +228,10 @@ theorem isStrictlyConvexAt_iff_forall_covector (hρU : IsBoundaryDefiningFunctio
     Manifold.isGeodesicCurveOnFrom_maximalGeodesic (I := J) (j q) v
   have hs (v : TangentSpace J (j q)) :=
     Manifold.isOpen_geodesicInterval.mem_nhds (h v).zero_mem
-  have hD : mvfderiv J (fun y ↦ -ρ y) (j q) = -mvfderiv J ρ (j q) := mvfderiv_fun_neg
-  have hH (v : TangentSpace J (j q)) :
-      Manifold.hessian J (fun y ↦ -ρ y) (j q) v v = -Manifold.hessian J ρ (j q) v v := by
-    simpa using Manifold.hessian_const_sub 0 hρ v v
   simp only [((h _).hasDerivAt_comp (hs _) hρ1).deriv,
     ((h _).hasDerivAt_deriv_comp (hs _) hρ).deriv]
-  rw [hρU.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt hj hqU hρ,
-    isStrictlyConcaveLevelSetAt_iff]
-  simp only [hD, neg_ne_zero, neg_apply, neg_eq_zero, hH, neg_pos,
-    and_iff_right (hρU.mvfderiv_ne_zero_of_comp hqU (hj.mdifferentiableAt q) hρ1)]
-  rw [(Riemannian.Tensor.rieszDual (I := J) (j q)).surjective.forall]
+  rw [hρU.isStrictlyConvexAt_iff_forall_hessian_neg hj hqU hρ,
+    (Riemannian.Tensor.rieszDual (I := J) (j q)).surjective.forall]
   simp only [ne_eq, LinearIsometryEquiv.map_eq_zero_iff]
 
 end Smooth

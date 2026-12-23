@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.Centre
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.CentredExterior
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic.Basic
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 
@@ -21,7 +22,7 @@ the geodesics are the affine lines. Write `ι : ∂M → M` and `j : M → E` fo
 
 * For the closed ball `M = {‖x - c‖ ≤ R}` and a line `γ t = q + t v` tangent to the sphere at `q`,
   the defining function `ρ = R² - ‖x - c‖²` has `(ρ ∘ γ)''(0) = -2 ‖v‖²`, and this is
-  `-|grad ρ| II_q(v, v)` (`TauCeti.deriv_deriv_tangentLine_closedBallSublevel`,
+  `-|grad ρ| II_q(v, v)` (`TauCeti.deriv_deriv_sq_sub_norm_add_smul_sub_sq`,
   `TauCeti.norm_mgradient_mul_boundarySecondFundamentalForm_closedBallSublevel`).
 * The boundary of the exterior `M = {‖x - c‖ ≥ R}` is strictly concave, and for every vector tangent
   to it there is a geodesic of `M` on all of `ℝ` with this initial velocity
@@ -52,15 +53,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {n : ℕ} (c : E) {R : ℝ} (hR : 0 < R) (hn : finrank ℝ E = n + 1)
 
 omit [FiniteDimensional ℝ E] in
-/-- Along a line `t ↦ q + t v` tangent at `q` to the sphere `‖x - c‖ = R`, the defining function
-`R² - ‖x - c‖²` of the closed ball has second derivative `-2 ‖v‖²` at `0`. -/
-theorem deriv_deriv_tangentLine_closedBallSublevel {c q v : E} (hq : ‖q - c‖ = R)
-    (hv : ⟪q - c, v⟫ = 0) :
-    deriv (deriv fun t : ℝ ↦ R ^ 2 - ‖q + t • v - c‖ ^ 2) 0 = -2 * ‖v‖ ^ 2 := by
-  have h : (fun t : ℝ ↦ R ^ 2 - ‖q + t • v - c‖ ^ 2) = fun t ↦ -‖v‖ ^ 2 * t ^ 2 :=
-    funext fun t ↦ by linear_combination -norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero hq hv t
-  rw [h]
-  simp [mul_comm]
+/-- Along any line `s ↦ q + s v`, the defining function `R² - ‖x - c‖²` of the closed ball has
+second derivative `-2 ‖v‖²` at every parameter `t`. The line need not be tangent to the sphere
+`‖x - c‖ = R`. -/
+theorem deriv_deriv_sq_sub_norm_add_smul_sub_sq (c q v : E) (R t : ℝ) :
+    deriv (deriv fun s : ℝ ↦ R ^ 2 - ‖q + s • v - c‖ ^ 2) t = -2 * ‖v‖ ^ 2 := by
+  have h : (fun s : ℝ ↦ R ^ 2 - ‖q + s • v - c‖ ^ 2) =
+      fun s ↦ (R ^ 2 - ‖q - c‖ ^ 2) + -2 * ⟪v, q - c⟫ * s + -‖v‖ ^ 2 * s ^ 2 :=
+    funext fun s ↦ by rw [norm_add_smul_sub_sq]; ring
+  rw [h, deriv_deriv_quadratic]
+  ring
 
 /-- For the closed ball `{‖x - c‖ ≤ R}` and its defining function `ρ = R² - ‖x - c‖²`,
 `|grad ρ| II_q(u, u) = 2 ‖dj dι u‖²` at a boundary point `q`. -/
