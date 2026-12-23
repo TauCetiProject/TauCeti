@@ -69,7 +69,7 @@ theorem universally_specAlgebraMap (P : MorphismProperty Scheme.{u}) [IsZariskiL
     rw [← sq.isoPullback_hom_fst, ← pullbackSpecIso_hom_fst',
       MorphismProperty.cancel_left_of_respectsIso P, MorphismProperty.cancel_left_of_respectsIso P]
     exact h B
-  -- By definition, `P.universally` asks for `P` on every morphism in a pullback square over the map.
+  -- By definition, `P.universally` asks for `P` on each morphism in a pullback square over the map.
   intro X' Y' i₁ i₂ f' sq
   refine IsZariskiLocalAtTarget.of_openCover (P := P) Y'.affineCover fun i ↦ ?_
   -- The members of `Y'.affineCover` are spectra by definition, so `key` applies.
