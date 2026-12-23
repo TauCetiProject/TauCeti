@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 
 import Mathlib.Tactic
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Quantum factorials and divided powers
@@ -296,6 +297,11 @@ theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
 @[simp] theorem quantumDividedPower_smul (q c : K) (x : A) (n : ℕ) :
     quantumDividedPower q (c • x) n = c ^ n • quantumDividedPower q x n := by
   rw [quantumDividedPower_def, quantumDividedPower_def, smul_pow, smul_comm]
+/-- An element of a module killed by `x^N` is killed by the divided powers `x^(n)`, `n ≥ N`. -/
+theorem quantumDividedPower_smul_eq_zero_of_le {M : Type*} [AddCommMonoid M] [Module K M]
+    [Module A M] [IsScalarTower K A M] {x : A} {m : M} {N n : ℕ} (h : x ^ N • m = 0) (hn : N ≤ n)
+    (q : K) : quantumDividedPower q x n • m = 0 := by
+  rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le hn h, smul_zero]
 @[simp] theorem map_quantumDividedPower {B F : Type*} [Semiring B] [Algebra K B]
     [FunLike F A B] [AlgHomClass F K A B] (f : F) (q : K) (x : A) (n : ℕ) :
     f (quantumDividedPower q x n) = quantumDividedPower q (f x) n := by
@@ -359,6 +365,17 @@ theorem quantumFactorial_smul_quantumDividedPower {q : K} {n : ℕ}
     (hn : quantumFactorial q n ≠ 0) (x : A) :
     quantumFactorial q n • quantumDividedPower q x n = x ^ n := by
   rw [quantumDividedPower_def, smul_smul, mul_inv_cancel₀ hn, one_smul]
+
+/-- An element of a module killed by the divided power `x^(N)` is killed by the divided powers
+`x^(n)`, `n ≥ N`. This includes the case `[N]_q! = 0`, in which all of them are `0`. -/
+theorem quantumDividedPower_smul_eq_zero_mono {M : Type*} [AddCommMonoid M] [Module K M]
+    [Module A M] [IsScalarTower K A M] {q : K} {x : A} {m : M} {N n : ℕ}
+    (h : quantumDividedPower q x N • m = 0) (hn : N ≤ n) : quantumDividedPower q x n • m = 0 := by
+  by_cases h0 : quantumFactorial q n = 0
+  · rw [quantumDividedPower_def, h0, inv_zero, zero_smul, zero_smul]
+  · refine quantumDividedPower_smul_eq_zero_of_le ?_ hn q
+    rw [← quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero_of_le hn h0) x,
+      smul_assoc, h, smul_zero]
 
 /-- Divided powers of an element commuting with `y` commute with `y`. -/
 theorem _root_.Commute.quantumDividedPower_left {x y : A} (h : Commute x y) (q : K) (n : ℕ) :
