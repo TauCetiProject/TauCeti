@@ -27,6 +27,9 @@ or a choice of scalar ring for a Lie algebra. Under any Lie homomorphism
 specializes `Matrix.lie_single_single` to the commutator `f Eₐb * f E_cd - f E_cd * f Eₐb`, and
 `LieHom.commute_map_single_sum_mul_single` shows that `f (Eᵢⱼ)` with `i, j ∈ S` commutes with the
 block Casimir sum `∑ a ∈ S, ∑ b ∈ S, f (Eₐb) * f (E_ba)`.
+
+For a representation `ρ` of `Matrix n n R`, a word of index pairs acts by the ordered product of the
+corresponding matrix units (`TauCeti.matrixWordAction`).
 -/
 
 public section
@@ -135,3 +138,36 @@ theorem _root_.LieHom.commute_map_single_sum_mul_single {K : Type*} [CommRing K]
   simp [hi, hj, eq_comm]
 
 end Matrix
+
+namespace TauCeti
+
+open Matrix
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R n M : Type*} [CommRing R] [Fintype n] [DecidableEq n] [AddCommGroup M] [Module R M]
+
+/-- The ordered product of matrix-unit actions in a word. -/
+def matrixWordAction (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (w : List (n × n)) : Module.End R M :=
+  (w.map fun p ↦ ρ (single p.1 p.2 1)).prod
+
+variable (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M)
+
+/-- The empty word acts as the identity. -/
+@[simp]
+theorem matrixWordAction_nil_apply (y : M) : matrixWordAction ρ [] y = y := by
+  simp [matrixWordAction]
+
+/-- Prepending a letter composes its action on the left. -/
+@[simp]
+theorem matrixWordAction_cons_apply (a : n × n) (w : List (n × n)) (y : M) :
+    matrixWordAction ρ (a :: w) y = ρ (single a.1 a.2 1) (matrixWordAction ρ w y) := by
+  simp [matrixWordAction]
+
+/-- Concatenation composes the actions in word order. -/
+@[simp]
+theorem matrixWordAction_append_apply (w u : List (n × n)) (y : M) :
+    matrixWordAction ρ (w ++ u) y = matrixWordAction ρ w (matrixWordAction ρ u y) := by
+  simp [matrixWordAction]
+
+end TauCeti

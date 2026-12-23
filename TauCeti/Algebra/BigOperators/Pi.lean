@@ -52,6 +52,17 @@ coordinate `i` to another coordinate.
 * `TauCeti.sum_abs_eq_one_iff`: an integer vector of `ℓ¹` norm `1` is `± Pi.single i 1`.
 * `TauCeti.sum_abs_pi_single_sub_pi_single`: the `ℓ¹` norm of `Pi.single i a - Pi.single j b`
   with `i ≠ j` is `|a| + |b|`.
+* `TauCeti.eq_sum_units_smul_single_of_support_subset`: a function on a monoid that vanishes off
+  the units, which are finite, is `∑ y ∈ Aˣ, f(y) • Pi.single y 1`. For `A` the `n × n` matrices
+  over a finite ring, the units are `GL_n`.
+
+## Attribution
+
+`TauCeti.eq_sum_units_smul_single_of_support_subset` is adapted from the proof of
+`New.Rows.detPeriod_eq_stdClassSum_sum` in `src/New/OneLift/HeckeValues/PeriodAtOne.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where it is the step for `χ ∘ det` on
+`GL_n`.
 -/
 
 public section
@@ -96,14 +107,11 @@ theorem Fintype.prod_pow_pi_single [Fintype ι] [DecidableEq ι] {M : Type*} [Co
   rw [prod_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
   simp
 
-/-- Sum the product of the difference of two unit vectors with its translate. -/
-theorem Fintype.sum_pi_single_sub_pi_single_mul_add [Fintype ι] [DecidableEq ι]
-    {R : Type*} [CommRing R] (a b : ι) (hne : a ≠ b) (u : ι → R) :
-    ∑ i, ((Pi.single a 1 - Pi.single b 1 : ι → R) i) *
-        (((Pi.single a 1 - Pi.single b 1 : ι → R) i) + u i) = 2 + u a - u b := by
-  rw [sum_eq_add a b hne (fun i _ hi ↦ by
-    simp [Pi.sub_apply, Pi.single_eq_of_ne hi.1, Pi.single_eq_of_ne hi.2]) (by simp) (by simp)]
-  simp [Pi.sub_apply, hne, hne.symm]; ring
+/-- Pairing `f` with the difference of two unit vectors is the difference of two values of `f`. -/
+theorem Fintype.sum_pi_single_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R : Type*}
+    [NonAssocRing R] (a b : ι) (f : ι → R) :
+    ∑ i, (Pi.single a 1 - Pi.single b 1 : ι → R) i * f i = f a - f b := by
+  simp [Pi.single_apply, sub_mul]
 
 /-- Lowering the integer weight `χ i` by `c` lowers the weighted sum `∑ j, χ j g j` by `c g i`. -/
 theorem Fintype.sum_intCast_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R : Type*} [Ring R]
@@ -278,5 +286,23 @@ theorem sum_abs_pi_single_sub_pi_single [Fintype ι] [DecidableEq ι] {R : Type*
   rw [sum_eq_add i j hij (fun p _ hp ↦ by simp [Pi.single_eq_of_ne hp.1, Pi.single_eq_of_ne hp.2])
     (by simp) (by simp)]
   simp [hij, hij.symm]
+
+/-- A function on a monoid whose support lies in the units, of which there are finitely many, is
+the sum over the units `y` of its value at `y` times the indicator of `y`. -/
+theorem eq_sum_units_smul_single_of_support_subset {A M : Type*} [Monoid A] [Fintype Aˣ]
+    [DecidableEq A] [NonAssocSemiring M] (f : A → M)
+    (hf : Function.support f ⊆ {x | IsUnit x}) :
+    f = ∑ y : Aˣ, f y • Pi.single (y : A) 1 := by
+  funext x
+  simp only [Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero]
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    simp only [Units.val_inj]
+    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
+  · rw [Function.notMem_support.1 fun h ↦ hx (hf h)]
+    refine (Finset.sum_eq_zero fun y _ ↦ ite_eq_right ?_).symm
+    rintro rfl
+    exact hx y.isUnit
 
 end TauCeti

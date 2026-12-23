@@ -12,13 +12,17 @@ import Mathlib.Data.Set.Finite.List
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Existence
-import TauCeti.Algebra.Lie.Matrix.Single
 
 /-!
 # Finite-dimensional steps of the compact block filtration
 
-Compact adjointness bounds the lengths of lowering words by their integer height.
-Finiteness then propagates through the finitely many matrix-unit images at each step.
+Let `x` be a `K`-highest vector for an order that is injective on each block, in a representation
+satisfying the signed adjoint identity on the compact pairs. Then the compact cyclic span of `x` and
+every step of the filtration it generates are finite-dimensional.
+
+Each lowering letter decreases the real weight height by at least one, and compact adjointness
+bounds the height from below by the compact Casimir eigenvalue. So the lowering words that do not
+annihilate `x` have bounded length.
 
 The lowering-word argument follows the proof of `New.HCParam.IsKHighest.finite_filtration`
 in `Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration` of grh-lean (Apache 2.0,
@@ -36,13 +40,13 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-private abbrev LoweringPair (ε : n → Bool) (l : n → ℤ) :=
+private abbrev LoweringPair {α : Type*} [LT α] (ε : n → Bool) (l : n → α) :=
   {p : n × n // ε p.1 = ε p.2 ∧ l p.1 < l p.2}
 
 section Lowering
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-  {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M} {ε : n → Bool} {l : n → ℤ}
+variable {R M α : Type*} [CommRing R] [AddCommGroup M] [Module R M] [LinearOrder α]
+  {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M} {ε : n → Bool} {l : n → α}
   {ν : n → R} {x : M}
 
 private def loweringWord (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (x : M)
@@ -52,12 +56,12 @@ private def loweringWord (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (x : M
 @[simp]
 private theorem loweringWord_nil :
     loweringWord (ε := ε) (l := l) ρ x [] = x := by
-  simp only [loweringWord, List.map_nil, matrixWordAction_nil]
+  simp only [loweringWord, List.map_nil, matrixWordAction_nil_apply]
 
 @[simp]
 private theorem loweringWord_cons (p : LoweringPair ε l) (w : List (LoweringPair ε l)) :
     loweringWord ρ x (p :: w) = ρ (single p.val.1 p.val.2 1) (loweringWord ρ x w) := by
-  simp only [loweringWord, List.map_cons, matrixWordAction_cons]
+  simp only [loweringWord, List.map_cons, matrixWordAction_cons_apply]
 
 private theorem loweringWord_mem (w : List (LoweringPair ε l)) :
     loweringWord ρ x w ∈ glBlockSpan ρ ε x := by
@@ -120,10 +124,7 @@ theorem IsKHighest.glBlockSpan_le_of_lowering_stable (hx : IsKHighest ρ ε l ν
   refine (glBlockSpan_le_span_loweringWords hx hl).trans (Submodule.span_le.mpr ?_)
   rintro _ ⟨w, rfl⟩
   induction w with
-  | nil =>
-    rw [loweringWord_nil]
-    change x ∈ S
-    exact hxS
+  | nil => simpa only [loweringWord_nil, SetLike.mem_coe] using hxS
   | cons p w ih => simpa only [loweringWord_cons] using hS _ _ p.property.1 p.property.2 ih
 
 end Lowering
@@ -148,24 +149,17 @@ private theorem norm_weight_le {y : H} {c : ℂ} {μ : n → ℂ}
     (hc : glBlockCasimir ρ ε y = c • y) (hy : y ≠ 0)
     (hμ : ∀ i, ρ (single i i 1) y = μ i • y) (i : n) : ‖μ i‖ ≤ |c.re| + 1 := by
   have hnorm : ‖ρ (single i i 1) y‖ ^ 2 ≤ RCLike.re ⟪y, glBlockCasimir ρ ε y⟫_ℂ := by
-    rw [glBlockCasimir_def, inner_glRelationCasimir hρ]
-    rw [RCLike.ofReal_re]
-    have hsum (a : n) : (∑ b ∈ univ.filter (fun b ↦ ε a = ε b),
-        (if ε a = ε b then (1 : ℝ) else -1) * ‖ρ (single b a 1) y‖ ^ 2) =
-        ∑ b ∈ univ.filter (fun b ↦ ε a = ε b), ‖ρ (single b a 1) y‖ ^ 2 :=
-      sum_congr rfl fun b hb ↦ by rw [ite_eq_left (mem_filter.mp hb).2, one_mul]
-    simp only [hsum]
+    rw [re_inner_glBlockCasimir hρ]
     refine le_trans ?_ (single_le_sum (fun a _ ↦ sum_nonneg fun b _ ↦ sq_nonneg
       ‖ρ (single b a 1) y‖) (mem_univ i))
-    exact single_le_sum (f := fun b ↦ ‖ρ (single b i 1) y‖ ^ 2)
-      (fun b _ ↦ sq_nonneg _) (by simp)
+    exact single_le_sum (f := fun b ↦ ‖ρ (single b i 1) y‖ ^ 2) (fun b _ ↦ sq_nonneg _) (by simp)
   rw [hμ i, norm_smul, mul_pow, hc, inner_smul_right, inner_self_eq_norm_sq_to_K] at hnorm
   rw [← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.re_eq_complex_re] at hnorm
   have hsq := le_of_mul_le_mul_right hnorm (pow_pos (norm_pos_iff.mpr hy) 2)
   nlinarith [norm_nonneg (μ i), le_abs_self c.re, abs_nonneg c.re]
 
 private theorem loweringWeight_height_add_length_le {ν : n → ℂ} (w : List (LoweringPair ε l)) :
-    realWeightHeight l (loweringWeight ν w) + (w.length : ℝ) ≤ realWeightHeight l ν  := by
+    realWeightHeight l (loweringWeight ν w) + (w.length : ℝ) ≤ realWeightHeight l ν := by
   induction w with
   | nil => simp [loweringWeight]
   | cons p w ih =>
@@ -190,7 +184,7 @@ theorem IsKHighest.finite_glBlockSpan (hx : IsKHighest ρ ε l ν x)
       simpa only [loweringWord_nil, loweringWeight, List.foldr_nil] using hx.map_single_self_apply
     | cons p w ih =>
       simpa only [loweringWord_cons, loweringWeight_cons] using
-        map_single_self_map_single_eq_smul ρ ih p.val.1 p.val.2
+        ρ.map_single_self_map_single_eq_smul ih p.val.1 p.val.2
   let B := ∑ i, |(l i : ℝ)| * (|c.re| + 1)
   obtain ⟨N, hN⟩ := exists_nat_gt (realWeightHeight l ν + B)
   let S : Set H := loweringWord ρ x '' {w : List (LoweringPair ε l) | w.length ≤ N}
@@ -230,7 +224,7 @@ theorem IsKHighest.finite_glBlockFiltration (hx : IsKHighest ρ ε l ν x)
     (hl : ∀ a b, ε a = ε b → l a = l b → a = b)
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) (s : ℕ) :
     Module.Finite ℂ (glBlockFiltration ρ ε x s) :=
-  Module.Finite.of_fg (fg_glBlockFiltration_of_fg_span
+  Module.Finite.of_fg (fg_glBlockFiltration_of_fg_glBlockSpan
     (Module.Finite.iff_fg.mp (hx.finite_glBlockSpan hl hρ)) s)
 
 end Complex

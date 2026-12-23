@@ -43,6 +43,8 @@ block Casimir acts by the scalar `TauCeti.glBlockCasimirEigenvalue l ε ν`.
 * `TauCeti.glRelationCasimir_top_eq_lift_glCasimir`: for the universal relation,
   `glRelationCasimir` equals the image of `TauCeti.glCasimir`.
 * `TauCeti.commute_map_single_glBlockCasimir`: compact matrix units commute with `glBlockCasimir`.
+* `TauCeti.relationCasimirOf_intertwines`: a linear map intertwining two families on the selected
+  pairs intertwines their Casimir-type sums.
 * `TauCeti.glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul`: normal-ordering
   decomposition of `glRelationCasimir` for a symmetric relation `r` and an ordering `l` injective
   on `r`-related pairs.
@@ -212,6 +214,16 @@ theorem commute_map_single_glBlockCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Modul
       simp [h1, h2]
     exact (hdisj a b ha' hb').mul_right (hdisj b a hb' ha')
 
+/-- The compact Casimir preserves a submodule stable under the compact matrix units. -/
+theorem glBlockCasimir_mem_of_compact_stable {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {S : Submodule R M}
+    (hstable : ∀ a b, ε a = ε b → ∀ v ∈ S, ρ (single a b 1) v ∈ S)
+    {v : M} (hv : v ∈ S) : glBlockCasimir ρ ε v ∈ S := by
+  rw [glBlockCasimir_def, glRelationCasimir_apply]
+  refine Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b hb ↦ ?_
+  have hab := (mem_filter.mp hb).2
+  exact hstable a b hab _ (hstable b a hab.symm v hv)
+
 /-- A linear map `f` with `σ Y (f y) = f (ρ Y y)` intertwines the relation Casimir operators:
 `glRelationCasimir σ r (f x) = f (glRelationCasimir ρ r x)`. -/
 theorem glRelationCasimir_map {N : Type*} [AddCommGroup N] [Module R N]
@@ -270,23 +282,22 @@ theorem glBlockCasimirEigenvalue_intCast {R : Type*} [CommRing R] {α : Type*}
       (glBlockCasimirEigenvalue (R := ℤ) l ε ν : R) := by
   simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
 
-/-- The compact Casimir eigenvalue difference under a root shift. -/
+/-- Shifting the weight `Λ` by the root `Eₐ - E_b`, `a ≠ b`, changes the compact Casimir eigenvalue
+by `2 + (2 Λ a + 2ρ a) - (2 Λ b + 2ρ b)`, where `2ρ` is the signed root count of the blocks. -/
 theorem glBlockCasimirEigenvalue_add_root_sub_glBlockCasimirEigenvalue
-    {R : Type*} [CommRing R] (l : n → ℤ) (e : n → Bool) (Λ : n → R)
-    [DecidableEq n] (a b : n) (hne : a ≠ b) :
+    {R : Type*} [CommRing R] {α : Type*} [LT α] [DecidableLT α] (l : n → α) (e : n → Bool)
+    (Λ : n → R) [DecidableEq n] (a b : n) (hne : a ≠ b) :
     glBlockCasimirEigenvalue l e (Λ + (Pi.single a 1 - Pi.single b 1)) -
         glBlockCasimirEigenvalue l e Λ =
       2 + (2 * Λ a + (twoRhoOn l (fun j k ↦ e j = e k) a : R)) -
         (2 * Λ b + (twoRhoOn l (fun j k ↦ e j = e k) b : R)) := by
-  let μ : n → R := Pi.single a 1 - Pi.single b 1
-  let r : n → R := fun i ↦ (twoRhoOn l (fun j k ↦ e j = e k) i : R)
-  simp only [glBlockCasimirEigenvalue_def, Pi.add_apply, ← sum_sub_distrib]
-  convert Fintype.sum_pi_single_sub_pi_single_mul_add a b hne (fun i ↦ 2 * Λ i + r i) using 1
-  refine sum_congr rfl fun i _ ↦ ?_
-  -- The local names μ and r denote the root coordinate and signed root count.
-  change (Λ i + μ i) * (Λ i + μ i + r i) - Λ i * (Λ i + r i) =
-    μ i * (μ i + (2 * Λ i + r i))
-  ring
+  have h := Fintype.sum_pi_single_sub_pi_single_mul a b fun i ↦
+    (Pi.single a 1 - Pi.single b 1 : n → R) i +
+      (2 * Λ i + (twoRhoOn l (fun j k ↦ e j = e k) i : R))
+  simp only [Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hne,
+    Pi.single_eq_of_ne hne.symm] at h
+  simp only [glBlockCasimirEigenvalue_def, Pi.add_apply, Pi.sub_apply, ← sum_sub_distrib]
+  refine (sum_congr rfl fun i _ ↦ ?_).trans (h.trans ?_) <;> ring
 
 end TwoRho
 

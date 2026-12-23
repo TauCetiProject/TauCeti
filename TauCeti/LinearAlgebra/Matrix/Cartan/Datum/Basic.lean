@@ -285,6 +285,15 @@ lemma rootLatticeReflection_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
     D.rootLatticeReflection i (D.rootLatticeReflection i c) = c :=
   Module.involutive_reflection _ c
 
+/-- `⟨sᵢ c, hᵢ⟩ = -⟨c, hᵢ⟩` for `c` in the root lattice. -/
+@[simp]
+lemma linearCombination_cartan_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ (D.cartan i) (D.rootLatticeReflection i c) =
+      -Finsupp.linearCombination ℤ (D.cartan i) c := by
+  simp only [rootLatticeReflection_apply, map_sub, map_smul, Finsupp.linearCombination_single,
+    cartan_apply_self, smul_eq_mul]
+  ring
+
 /-- The two simple reflections at a node are adjoint for the pairing. -/
 lemma pairing_reflection (i : ι) (x : X) (y : Y) :
     D.pairing (D.reflection i x) y = D.pairing x (D.coreflection i y) := by

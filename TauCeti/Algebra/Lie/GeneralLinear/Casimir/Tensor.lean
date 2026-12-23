@@ -13,10 +13,13 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 
 /-!
-# Compact Casimir expansion for factor actions
+# Relation Casimir of a sum of factor actions
 
-The Casimir of a sum of actions separates into the distinguished-factor Casimir,
-the Casimir of all other factors together, and the mixed terms for each slot.
+For any relation, the Casimir of a sum of actions separates into the distinguished-factor Casimir,
+the Casimir of all other factors together, and the mixed terms for each slot
+(`TauCeti.relationCasimirOf_add_sum`). Bounds on the two-factor and one-slot Casimirs therefore
+bound an eigenvalue of the total Casimir from below
+(`TauCeti.le_eigenvalue_of_relationCasimirOf_slot_bounds`).
 -/
 
 public section
@@ -28,7 +31,8 @@ open scoped InnerProductSpace
 
 /-- Expand the total Casimir using one distinguished factor. Its mixed term with each slot
 is the two-factor Casimir minus the individual Casimirs. -/
-theorem relationCasimirOf_add_sum {n ι A : Type*} [Fintype n] [Fintype ι] [Ring A]
+theorem relationCasimirOf_add_sum {n ι A : Type*} [Fintype n] [Fintype ι]
+    [NonUnitalNonAssocRing A]
     (r : n → n → Prop) [DecidableRel r] (A₀ : n → n → A) (B : ι → n → n → A) :
     relationCasimirOf r (A₀ + fun a b ↦ ∑ i, B i a b) =
       relationCasimirOf r A₀ + relationCasimirOf r (fun a b ↦ ∑ i, B i a b) +
@@ -55,8 +59,10 @@ theorem relationCasimirOf_add_sum {n ι A : Type*} [Fintype n] [Fintype ι] [Rin
   simp_rw [hmix, sum_add_distrib, ← mul_sum, ← sum_mul, add_mul, mul_add]
   abel
 
-/-- Two-factor and individual-slot bounds give at least `δ` per slot for a total-action
-eigenvector when the remaining-factor Casimir is nonnegative at that vector. -/
+/-- Let `z` be an eigenvector of the distinguished-factor Casimir with eigenvalue `C` and of the
+total Casimir with eigenvalue `θ`. If each slot Casimir is at most `U` at `z`, each two-factor
+Casimir is at least `C + U + δ`, and the Casimir of the other factors together is nonnegative, then
+`C + card ι * δ ≤ θ`. -/
 theorem le_eigenvalue_of_relationCasimirOf_slot_bounds {𝕜 n ι H : Type*}
     [RCLike 𝕜] [Fintype n] [Fintype ι] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
     (r : n → n → Prop) [DecidableRel r]

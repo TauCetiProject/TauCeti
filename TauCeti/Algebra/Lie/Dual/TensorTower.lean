@@ -24,16 +24,19 @@ namespace TauCeti
 
 open scoped TensorProduct
 
-universe r u
+universe r v w
 
 variable {R : Type r} [CommRing R]
 
-/-- The degree-t tensor space has t leading dual factors tensored onto the coefficient module. -/
-noncomputable abbrev dualTensorTower (V M : ModuleCat.{max r u} R) : ℕ → ModuleCat.{max r u} R
+/-- The degree-`t` tensor space has `t` leading dual factors tensored onto the coefficient module.
+The universe of `M` contains those of `R` and `V`, so that every degree lies in it. -/
+noncomputable abbrev dualTensorTower (V : Type v) [AddCommGroup V] [Module R V]
+    (M : ModuleCat.{max r v w} R) : ℕ → ModuleCat.{max r v w} R
   | 0 => M
   | t + 1 => ModuleCat.of R (Module.Dual R V ⊗[R] dualTensorTower V M t)
 
-variable {L : Type*} [LieRing L] [LieAlgebra R L] {V M : ModuleCat.{max r u} R}
+variable {L : Type*} [LieRing L] [LieAlgebra R L] {V : Type v} [AddCommGroup V] [Module R V]
+  {M : ModuleCat.{max r v w} R}
   [LieRingModule L V] [LieModule R L V] [LieRingModule L M] [LieModule R L M]
 
 /-- A Lie ring action and its compatibility with scalar multiplication. -/
@@ -92,12 +95,16 @@ theorem dualTensorTower_lie_tmul (t : ℕ) (a : L) (f : Module.Dual R V)
   (dualTensorTower_lie_succ t a (f ⊗ₜ[R] m)).trans (TensorProduct.LieModule.lie_tmul_right a f m)
 
 /-- Contraction of the successor bracket is the commutator action on evaluation. -/
+@[simp]
 theorem dualTensorHom_dualTensorTower_lie (t : ℕ) (a : L)
     (z : dualTensorTower V M (t + 1)) (X : V) :
-    dualTensorHom R V (dualTensorTower V M t) ⁅a, z⁆ X =
+    dualTensorHom R V (dualTensorTower V M t)
+        (@Bracket.bracket L (dualTensorTower V M (t + 1))
+          (dualTensorTowerLieRingModule (V := V) (M := M) (t + 1)).toBracket a z) X =
       ⁅a, dualTensorHom R V (dualTensorTower V M t) z X⁆ -
         dualTensorHom R V (dualTensorTower V M t) z ⁅a, X⁆ :=
-  dualTensorHom_lie_apply (V := V) (M := dualTensorTower V M t) a z X
+  (congrArg (dualTensorHom R V (dualTensorTower V M t) · X) (dualTensorTower_lie_succ t a z)).trans
+    (dualTensorHom_lie_apply a z X)
 
 section Map
 
@@ -136,7 +143,7 @@ theorem dualTensorTowerMap_map_lie (act : V →ₗ[R] Module.End R U)
     (t : ℕ) (a : L) (y : U) :
     dualTensorTowerMap act P t ⁅a, y⁆ = ⁅a, dualTensorTowerMap act P t y⁆ := by
   induction t generalizing y with
-  | zero => exact hP a y
+  | zero => rw [dualTensorTowerMap_zero, dualTensorTower_lie_zero, hP]
   | succ t ih =>
     apply (dualTensorHomEquiv R V (dualTensorTower V M t)).injective
     rw [← LinearEquiv.coe_toLinearMap, toLinearMap_dualTensorHomEquiv]
@@ -161,7 +168,7 @@ end Map
 
 section Coordinates
 
-variable {J : Type*} {V M : ModuleCat.{max r u} R} [Module.Finite R V] [Module.Projective R V]
+variable {J : Type*} [Module.Finite R V] [Module.Projective R V]
 
 /-- Contraction against tuples of basis elements gives coordinates of the tensor tower. -/
 noncomputable def dualTensorTowerCoordinates (b : Module.Basis J R V) :
@@ -180,7 +187,7 @@ theorem dualTensorTowerCoordinates_zero (b : Module.Basis J R V) :
 
 /-- Computing tensor coordinates contracts the leading slot and then the remaining slots. -/
 @[simp]
-theorem dualTensorTowerCoordinates_succ (b : Module.Basis J R V) (t : ℕ)
+theorem dualTensorTowerCoordinates_succ_apply (b : Module.Basis J R V) (t : ℕ)
     (z : dualTensorTower V M (t + 1)) (w : Fin (t + 1) → J) :
     dualTensorTowerCoordinates b (t + 1) z w =
       dualTensorTowerCoordinates b t

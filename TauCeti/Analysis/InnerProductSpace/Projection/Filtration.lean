@@ -13,9 +13,9 @@ import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 /-!
 # Spectral orthogonality along a filtration
 
-For a symmetric endomorphism preserving an increasing sequence of subspaces,
-a lower bound on each successive orthogonal layer propagates orthogonality of
-eigenvectors whose real eigenvalues lie below the thresholds.
+Let a symmetric endomorphism preserve every step of an increasing sequence of subspaces. If an
+eigenvalue does not occur in the successive orthogonal layers from step `s` on, then an eigenvector
+for it that is orthogonal to step `s` is orthogonal to every step.
 -/
 
 public section
@@ -41,27 +41,24 @@ theorem exists_eigenvector_mem_inf_orthogonal {T : Module.End 𝕜 H} {a : H} {c
     fun h ↦ hhit (M.starProjection_apply_eq_zero_iff.mp h), ?_⟩
   rw [← hT.starProjection_apply_comm ((Module.End.mem_invtSubmodule T).mpr hstable), ha, map_smul]
 
-/-- For a symmetric endomorphism preserving a filtration `F`, an eigenvector with
-real eigenvalue below the threshold at step `s` is orthogonal to every step if
-it is orthogonal to `F s` and the successive layer bounds are monotone. -/
-theorem mem_orthogonal_of_layer_bound {T : Module.End 𝕜 H} {F : ℕ → Submodule 𝕜 H}
-    {a : H} {θ : ℝ} {s : ℕ} {threshold : ℕ → ℝ}
+/-- Let a symmetric endomorphism preserve a filtration `F`, and let `c` be a scalar that is not an
+eigenvalue on any layer `F (j + 1) ⊓ (F j)ᗮ` with `s ≤ j`. Then a `c`-eigenvector orthogonal to
+`F s` is orthogonal to every step. -/
+theorem mem_orthogonal_of_layer_eigenvector_eq_zero {T : Module.End 𝕜 H} {F : ℕ → Submodule 𝕜 H}
+    {a : H} {c : 𝕜} {s : ℕ}
     (hF : Monotone F) (hT : T.IsSymmetric) (hstable : ∀ j, Set.MapsTo T (F j) (F j))
-    (hproj : ∀ j, (F (j + 1)).HasOrthogonalProjection) (hmono : Monotone threshold)
-    (hlayer : ∀ j b, b ∈ F (j + 1) ⊓ (F j)ᗮ →
-      b ≠ 0 → T b = RCLike.ofReal (K := 𝕜) θ • b → threshold j ≤ θ)
-    (ha : T a = RCLike.ofReal (K := 𝕜) θ • a) (hθ : θ < threshold s)
-    (hperp : a ∈ (F s)ᗮ) (t : ℕ) : a ∈ (F t)ᗮ := by
-  induction t with
-  | zero => exact orthogonal_le (hF (Nat.zero_le s)) hperp
-  | succ j ih =>
-    by_cases hj : j + 1 ≤ s
-    · exact orthogonal_le (hF hj) hperp
+    (hproj : ∀ j, (F (j + 1)).HasOrthogonalProjection)
+    (hlayer : ∀ j ≥ s, ∀ b ∈ F (j + 1) ⊓ (F j)ᗮ, T b = c • b → b = 0)
+    (ha : T a = c • a) (hperp : a ∈ (F s)ᗮ) (t : ℕ) : a ∈ (F t)ᗮ := by
+  rcases le_total t s with hts | hst
+  · exact orthogonal_le (hF hts) hperp
+  induction t, hst using Nat.le_induction with
+  | base => exact hperp
+  | succ j hsj ih =>
     by_contra hhit
     let _ := hproj j
     obtain ⟨b, hb, hne, heig⟩ := exists_eigenvector_mem_inf_orthogonal
       (hF (Nat.le_succ j)) hT (hstable (j + 1)) ha ih hhit
-    have hsj : s ≤ j := by omega
-    exact (hθ.trans_le (hmono hsj)).not_ge (hlayer j b hb hne heig)
+    exact hne (hlayer j hsj b hb heig)
 
 end Submodule

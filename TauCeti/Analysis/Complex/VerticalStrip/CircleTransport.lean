@@ -142,6 +142,16 @@ theorem stripBoundaryToDisk_le (hb₀ : BddAbove (range h₀)) (hb₁ : BddAbove
   · exact (stripBoundaryToDisk_of_eq_zero hx.symm).le
   · exact (stripBoundaryToDisk_of_neg hx).trans_le (le_max_of_le_right (le_ciSup hb₁ _))
 
+/-- A common lower bound `m` of `h₀` and `h₁` is a lower bound of the transported function, if
+`h₀` is bounded above (so that `m ≤ ⨆ t, h₀ t` at the two separating points). -/
+theorem le_stripBoundaryToDisk (hb₀ : BddAbove (range h₀)) {m : ℝ} (hm₀ : ∀ t, m ≤ h₀ t)
+    (hm₁ : ∀ t, m ≤ h₁ t) (w : ℂ) : m ≤ stripBoundaryToDisk θ h₀ h₁ w := by
+  rcases lt_trichotomy 0 (halfPlaneCoord θ w) with hx | hx | hx
+  · exact (hm₀ _).trans_eq (stripBoundaryToDisk_of_pos hx).symm
+  · rw [stripBoundaryToDisk_of_eq_zero hx.symm]
+    exact le_max_of_le_left ((hm₀ 0).trans (le_ciSup hb₀ 0))
+  · exact (hm₁ _).trans_eq (stripBoundaryToDisk_of_neg hx).symm
+
 /-- Upper semicontinuous functions `h₀` and `h₁` that are bounded above transport to an upper
 semicontinuous function on `ℂ`. Away from the two separating points the transported function is
 locally a composition of `h₀` or `h₁` with a continuous parameter, and at these points it takes

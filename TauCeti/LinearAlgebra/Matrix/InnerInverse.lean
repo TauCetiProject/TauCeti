@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Inner inverses of matrices
@@ -32,6 +34,8 @@ for the inner inverse built from a nonzero maximal minor.
   `Matrix.mul_eq_one_of_mul_mul_eq_self_of_injective`: one-sided inverses.
 * `Matrix.exists_mul_mul_eq_self`: every matrix over a field has an inner inverse, the matrix of a
   pseudo-inverse of its linear map (`LinearMap.exists_comp_comp_eq_self`).
+* `Matrix.exists_mul_add_mul_eq_one_of_ker_le_range`: over a field, if the kernel of `x` lies in
+  the column space of `y`, then `y * e + b * x = 1` for some matrices `e` and `b`.
 -/
 
 public section
@@ -106,5 +110,21 @@ theorem exists_mul_mul_eq_self [Field R] (A : Matrix m n R) :
   obtain ⟨f, hf⟩ := A.toLin'.exists_comp_comp_eq_self
   exact ⟨LinearMap.toMatrix' f, Matrix.toLin'.injective (by
     simpa [Matrix.mulVecLin_mul, LinearMap.comp_assoc] using hf)⟩
+
+/-- Over a field, if the kernel of `x` lies in the column space of `y`, then `y * e + b * x = 1`
+for some matrices `e` and `b`: take for `b` an inner inverse of `x`, so that the columns of
+`1 - b * x` lie in the kernel of `x`. Adapted from `New.exists_mul_add_mul_eq_one` in
+`src/Lib/General/LinearAlgebra/IntegralLattices.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). -/
+theorem exists_mul_add_mul_eq_one_of_ker_le_range {K l : Type*} [Field K] [Fintype l]
+    [DecidableEq n] {x : Matrix m n K} {y : Matrix n l K}
+    (h : LinearMap.ker x.mulVecLin ≤ LinearMap.range y.mulVecLin) :
+    ∃ (e : Matrix l n K) (b : Matrix n m K), y * e + b * x = 1 := by
+  obtain ⟨b, hb⟩ := x.exists_mul_mul_eq_self
+  obtain ⟨e, he⟩ : ∃ e : Matrix l n K, y * e = 1 - b * x := by
+    refine exists_mul_eq_of_range_le fun j ↦ h ?_
+    rw [← range_mulVecLin_one_sub_mul_of_mul_mul_eq_self hb]
+    exact col_mem_range_mulVecLin _ j
+  exact ⟨e, b, by rw [he, sub_add_cancel]⟩
 
 end Matrix

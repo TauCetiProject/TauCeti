@@ -29,10 +29,6 @@ to the dual, which is how polynomial functions on a module inherit a grading fro
 element. Over an integral domain, eigenvectors of an element on a module and its dual pair to
 zero unless their weights sum to zero.
 
-Contraction of `Module.Dual R V ⊗[R] M` against `V` intertwines the
-diagonal tensor action with the commutator action on linear maps from `V` to
-`M`. This gives equivariance of evaluation in iterated dual tensor powers.
-
 The first is that irreducibility passes to the dual in finite dimensions. If `N ≤ M*` is stable
 under the action then so is the set of vectors every functional in `N` kills, because `⁅x, f⁆`
 again lies in `N`. A nonzero `N` has a proper annihilator, hence a zero one, and in finite
@@ -51,6 +47,10 @@ The third is that, without irreducibility, a nondegenerate invariant form on a f
 module is itself such an equivalence: the linear equivalence `LinearMap.BilinForm.toDual` commutes
 with the actions. For the Killing form of a semisimple Lie algebra this identifies the adjoint and
 coadjoint modules.
+
+Finally, contraction of `Module.Dual R V ⊗[R] M` against `V` intertwines the diagonal tensor action
+with the commutator action on linear maps from `V` to `M`. This gives equivariance of evaluation in
+iterated dual tensor powers.
 
 ## Main results
 
@@ -84,6 +84,8 @@ coadjoint modules.
   the dual span the dual.
 * `Module.Dual.apply_eq_zero_of_mem_eigenspace`: over an integral domain, eigenvectors of `x`
   on a module and its dual pair to zero unless their weights sum to zero.
+* `TauCeti.dualTensorHom_lie_apply`: contraction `Module.Dual R V ⊗[R] M → (V →ₗ[R] M)` carries the
+  diagonal action to the commutator action.
 
 ## References
 
@@ -441,7 +443,9 @@ variable {R L V M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModule R L V]
   [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
 
-/-- Contraction intertwines the diagonal and contragredient actions. -/
+/-- The contraction of `⁅a, u⁆` against `X` is `a` applied to the contraction of `u` against `X`,
+minus the contraction of `u` against `⁅a, X⁆`. -/
+@[simp]
 theorem dualTensorHom_lie_apply (a : L) (u : Module.Dual R V ⊗[R] M) (X : V) :
     dualTensorHom R V M ⁅a, u⁆ X =
       ⁅a, dualTensorHom R V M u X⁆ - dualTensorHom R V M u ⁅a, X⁆ := by

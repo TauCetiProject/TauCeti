@@ -14,7 +14,13 @@ import TauCeti.Algebra.Ring.Int.Units
 /-!
 # Compact Casimir growth under a noncompact root shift
 
-The full Casimir fixes the root direction; the sign gap bounds the compact increment.
+Let `C` be the compact Casimir eigenvalue of the lowest `K`-type `lowestKType σ l`, for a parameter
+of gap at least `500 * card n ^ 3`. If a nonzero highest vector has the weight of the lowest type
+shifted by a noncompact root, and the full Casimir satisfies its lower bound at that vector, then
+its compact Casimir eigenvalue is at least `C + 4 * card n + 2`
+(`TauCeti.DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root`). This applies to the highest
+vectors in the first layer of the compact block filtration, in
+`TauCeti.RepresentationTheory.DiscreteSeries.CompactCasimir.FirstLayer`.
 -/
 
 public section
@@ -38,8 +44,11 @@ private theorem nonneg_root_shift_of_gap {N d : ℤ}
   rw [abs_of_neg hneg] at hgap
   linarith only [hquad, hgap, hcub, hN]
 
-/-- The compact Casimir grows by at least `4 * card n + 2` at a nonzero highest vector
-whose weight is the lowest type shifted by one noncompact matrix-unit root. -/
+/-- Let the parameter `l` have gap at least `500 * card n ^ 3`, and let `z` be a nonzero highest
+vector whose weight is the lowest type shifted by one noncompact matrix-unit root. Suppose that `z`
+satisfies `IsSignatureAdjointWithCasimirLowerBoundAt`: the signed adjoint identity holds on the
+noncompact lowering pairs, and the full Casimir satisfies its lower bound at `z`. Then the compact
+Casimir eigenvalue of `z` exceeds that of the lowest type by at least `4 * card n + 2`. -/
 theorem DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root
     {σ : n → ℤˣ} {l : n → ℤ} {gap : ℕ} (hg : DiscreteSeries.HasGap gap σ l)
     (hgap : 500 * Fintype.card n ^ 3 ≤ gap)
@@ -61,14 +70,16 @@ theorem DiscreteSeries.HasGap.le_glBlockCasimirEigenvalue_add_root
   let N : ℤ := Fintype.card n
   have hab' : a ≠ b := ne_of_apply_ne σ hab
   have hΛ (i : n) : 2 * Λ i = l i + R i - 2 * r i := by
-    rw [show r = _ from
-      twoRhoOn_congr l fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq]
+    rw [show r i = twoRhoOn l (fun i j ↦ σ i = σ j) i from
+      twoRhoOn_congr_rel l fun _ ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq]
     exact hg.two_mul_lowestKType i
   -- The full-Casimir inequality and the absolute gap fix the direction of the root.
   have hq : 0 ≤ ∑ i : n, (N ^ 2 + μ i * (μ i + l i)) :=
     hg.sum_card_sq_add_mul_nonneg hbound hz hne
-  rw [sum_add_distrib, Fintype.sum_pi_single_sub_pi_single_mul_add a b hab' l,
+  rw [sum_add_distrib, Fintype.sum_pi_single_sub_pi_single_mul a b fun i ↦ μ i + l i,
     sum_const, card_univ, nsmul_eq_mul] at hq
+  simp only [μ, Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hab',
+    Pi.single_eq_of_ne hab'.symm] at hq
   have hquad : 0 ≤ N ^ 3 + (2 + (l a - l b)) := by
     dsimp only [N]
     convert hq using 1

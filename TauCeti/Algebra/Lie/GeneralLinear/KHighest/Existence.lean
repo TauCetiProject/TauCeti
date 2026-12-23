@@ -63,11 +63,8 @@ theorem exists_isKHighest_of_stable {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.
   let D (a : n) := ρ (single a a 1)
   have hD (a b : n) : Commute (D a) (D b) := by
     have hzero : ⁅single a a (1 : ℂ), single b b (1 : ℂ)⁆ = 0 := by
-      rw [← diagonal_single, ← diagonal_single, LieRing.of_associative_ring_bracket]
-      exact sub_eq_zero.mpr (commute_diagonal _ _).eq
-    have he : ⁅ρ (single a a 1), ρ (single b b 1)⁆ = 0 := by
-      rw [← ρ.map_lie, hzero, map_zero]
-    exact sub_eq_zero.mp he
+      rw [← diagonal_single, ← diagonal_single, (commute_diagonal _ _).lie_eq]
+    exact commute_iff_lie_eq.mpr (by rw [← ρ.map_lie, hzero, map_zero])
   let S : Set (n → ℂ) := {μ | ∃ v ∈ W, v ≠ 0 ∧ ∀ a, D a v = μ a • v}
   have hfin : S.Finite := by
     refine (Set.Finite.pi' fun a ↦
@@ -87,7 +84,7 @@ theorem exists_isKHighest_of_stable {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.
   by_contra hraise
   let μ' : n → ℂ := μ + (Pi.single a 1 - Pi.single b 1)
   have hm : μ' ∈ S := ⟨_, hstable a b hab hv, hraise,
-    map_single_self_map_single_eq_smul ρ hμ a b⟩
+    ρ.map_single_self_map_single_eq_smul hμ a b⟩
   have hle := hmax μ' hm
   rw [realWeightHeight_add_root] at hle
   exact (not_le_of_gt (lt_add_of_pos_right _ (sub_pos.mpr (by exact_mod_cast hlt)))) hle
