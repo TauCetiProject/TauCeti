@@ -10,7 +10,6 @@ import TauCeti.Algebra.Polynomial.Laurent.Regular
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Flatness of the affine deformation to the normal cone
