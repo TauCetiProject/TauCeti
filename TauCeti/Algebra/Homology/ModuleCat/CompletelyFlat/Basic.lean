@@ -106,9 +106,12 @@ def IsCompletelyFaithfullyFlat (M : DerivedCategory (ModuleCat.{u} A)) : Prop :=
 /-- **Complete Tor-amplitude.** An object `M` of `D(A)` has `I`-complete Tor-amplitude in
 `[a, b]` when its derived reduction `M ⊗^L_A A/I` has Tor amplitude in `[a, b]`: for every
 `A/I`-module `N` the derived tensor product `(M ⊗^L_A A/I) ⊗^L_{A/I} N[0]` has vanishing cohomology
-outside the degrees `a ≤ n ≤ b`. -/
-def HasCompleteTorAmplitude (a b : ℤ) (M : DerivedCategory (ModuleCat.{u} A)) : Prop :=
-  torAmplitude (ModuleCat.{u} (A ⧸ I)) a b ((derivedReduction I).obj M)
+outside the degrees `a ≤ n ≤ b`. This is the inverse image of `DerivedCategory.torAmplitude` under
+the derived reduction, so invariance under isomorphisms is `ObjectProperty.prop_of_iso`, and
+enlarging the interval is `ObjectProperty.inverseImage_monotone` applied to
+`DerivedCategory.torAmplitude_mono`. -/
+abbrev HasCompleteTorAmplitude (a b : ℤ) : ObjectProperty (DerivedCategory (ModuleCat.{u} A)) :=
+  (torAmplitude (ModuleCat.{u} (A ⧸ I)) a b).inverseImage (derivedReduction I)
 
 variable {I}
 
