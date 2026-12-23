@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
-public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.Bialgebra.GroupLike
-import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Ideal.Cotangent
-import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The cotangent space at the identity
@@ -56,6 +53,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
   `Derivation.cotangentLinearEquiv_dualCotangentMap`).
 * `Derivation.dualCotangentEquiv`: the differential of a bialgebra equivalence.
+* `Derivation.tangentScalarExtensionEquiv_baseChange_dualMap`: the scalar extension of the
+  transpose of a linear map of cotangent spaces is composition with this map.
 
 ## References
 
@@ -837,6 +836,33 @@ lemma tangentScalarExtensionEquiv_lTensor_dualCotangentMap {A' : Type*} [CommRin
       tangentScalarExtensionEquiv_tmul_apply, ← cotangentLinearEquiv_apply_apply,
       ← cotangentLinearEquiv_apply_apply, cotangentLinearEquiv_dualCotangentMap,
       derivationComp_apply]
+
+/-- For a linear map `s` of cotangent spaces, the scalar extension of the transpose of `s` is
+composition with `s` on tangent vectors, seen as linear maps on the cotangent spaces. -/
+theorem tangentScalarExtensionEquiv_baseChange_dualMap {A' : Type*} [CommRing A']
+    [Bialgebra R A'] [Module.Finite R (Bialgebra.CotangentSpace R A')]
+    [Module.Projective R (Bialgebra.CotangentSpace R A')]
+    (s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A)
+    (z : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R A)) :
+    tangentScalarExtensionEquiv (R := R) (A := A') (B := B) (s.dualMap.baseChange B z) =
+      cotangentLinearEquiv (cotangentLinearEquiv.symm
+        (tangentScalarExtensionEquiv (R := R) (A := A) (B := B) z) ∘ₗ s) := by
+  induction z using TensorProduct.inductionOn with
+  | add z₁ z₂ h₁ h₂ => simp only [map_add, h₁, h₂, LinearMap.add_comp]
+  | tmul b f =>
+    refine Derivation.coe_injective (funext fun h ↦ ?_)
+    obtain ⟨h', hh'⟩ := Bialgebra.cotangentMap_surjective R A (s (Bialgebra.cotangentMap R A' h))
+    have hr : cotangentLinearEquiv (cotangentLinearEquiv.symm
+        (tangentScalarExtensionEquiv (R := R) (A := A) (B := B) (b ⊗ₜ[R] f)) ∘ₗ s) h =
+        b * algebraMap R B (f (Bialgebra.cotangentMap R A h')) := by
+      rw [cotangentLinearEquiv_apply_apply, LinearMap.comp_apply, ← hh',
+        ← cotangentLinearEquiv_apply_apply (cotangentLinearEquiv.symm _),
+        LinearEquiv.apply_symm_apply]
+      exact tangentScalarExtensionEquiv_tmul_apply b f h'
+    refine Eq.trans ?_ hr.symm
+    rw [LinearMap.baseChange_tmul]
+    refine (tangentScalarExtensionEquiv_tmul_apply b (s.dualMap f) h).trans ?_
+    rw [LinearMap.dualMap_apply, hh']
 
 open TrivSqZeroExt WithConv in
 /-- Extracting the infinitesimal coefficient after scalar extension to the dual numbers: the

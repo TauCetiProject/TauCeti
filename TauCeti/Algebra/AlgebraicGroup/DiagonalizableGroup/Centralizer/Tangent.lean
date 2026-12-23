@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.DualNumber.Convolution
 import TauCeti.Algebra.TensorProduct.MapLinear
@@ -252,7 +251,8 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
       (toConv π.toAlgHom),
     Derivation.tangentScalarExtensionEquiv_tmul, one_smul,
     Derivation.tangentScalarExtensionEquiv_tmul, ← MonoidAlgebra.one_def, one_smul,
-    HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _ (centralizerHopfIdeal_toIdeal π)]
+    HopfIdeal.mem_lieSubalgebra_iff_of_toIdeal_eq_span _
+      (centralizerHopfIdeal_toIdeal_eq_span_centralizerCoefficient π)]
   simp only [Set.forall_mem_range, Prod.forall]
   set d := Derivation.cotangentLinearEquiv (B := R) x
   set A := CommAlgCat.of R (MonoidAlgebra R X)
@@ -284,15 +284,12 @@ theorem cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff
   constructor
   · intro hcomm
     have hDP : D * P = P * D := by
-      rw [← sub_eq_zero]
-      apply ofConv_injective
-      rw [ofConv_zero]
-      exact LinearMap.ext hcomm
+      refine sub_eq_zero.mp (ofConv_injective (LinearMap.ext fun h ↦ ?_))
+      rw [hcomm, ofConv_zero, LinearMap.zero_apply]
     rw [← hDP, mul_assoc, hPP', mul_one]
   · intro he h
     have hPD : P * D = D * P := by
-      calc P * D = P * D * P' * P := by rw [mul_assoc (P * D), hP'P, mul_one]
-        _ = D * P := by rw [he]
+      rw [← mul_one (P * D), ← hP'P, ← mul_assoc, he]
     rw [hPD, sub_self, ofConv_zero, LinearMap.zero_apply]
 
 /-- The Lie algebra of the centralizer of a diagonalizable subgroup is the trivial weight space of

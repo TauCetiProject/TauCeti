@@ -9,11 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RepresentationTheory.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The points action of a comodule
@@ -80,6 +77,8 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_corestrict`: compatibility with corestriction in the coalgebra.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint_of_coact`: a linear map carrying one coaction to
   another pushed forward along an algebra map intertwines the corresponding point actions.
+* `TauCeti.Comodule.baseChange_comp_endOfPoint_comp_of_coact`: the same for two coactions that are
+  both pushed forward along algebra maps.
 * `TauCeti.Comodule.endOfPoint_tensor`: point actions preserve the diagonal tensor product.
 * `TauCeti.Comodule.endOfPoint_groupLike`: on a group-like comodule a point acts by the scalar
   given by its value on the group-like element.
@@ -540,6 +539,32 @@ variable [AddCommMonoid V] [Module R V] [Comodule R H₂ V]
 variable [AddCommMonoid W] [Module R W] [Comodule R H₁ W]
 variable [CommSemiring A] [Algebra R A]
 
+/-- Let the coactions of `V` and `W` be pushed forward along algebra maps `ψ₁ : H₂ → C` and
+`ψ₂ : H₁ → C`. If a linear map `f : V → W` carries one to the other, then it intertwines the actions
+of the points `g ∘ ψ₁` on `V` and `g ∘ ψ₂` on `W`, for each point `g` of `C`. For bialgebra maps the
+hypothesis says that `f` is a map of `C`-comodules between the corestrictions of `V` and `W`. -/
+theorem baseChange_comp_endOfPoint_comp_of_coact {C : Type*} [Semiring C] [Algebra R C]
+    (f : V →ₗ[R] W) (ψ₁ : H₂ →ₐ[R] C) (ψ₂ : H₁ →ₐ[R] C)
+    (hψ : ∀ x : V, TensorProduct.map f ψ₁.toLinearMap (coact (R := R) (C := H₂) x) =
+      ψ₂.toLinearMap.lTensor W (coact (R := R) (C := H₁) (f x)))
+    (g : C →ₐ[R] A) :
+    f.baseChange A ∘ₗ endOfPoint V (g.comp ψ₁) =
+      endOfPoint W (g.comp ψ₂) ∘ₗ f.baseChange A := by
+  have hcol : (f.baseChange A).restrictScalars R ∘ₗ
+      (TensorProduct.comm R V A).toLinearMap ∘ₗ LinearMap.lTensor V (g.comp ψ₁).toLinearMap =
+      (TensorProduct.comm R W A).toLinearMap ∘ₗ LinearMap.lTensor W g.toLinearMap ∘ₗ
+        TensorProduct.map f ψ₁.toLinearMap := by
+    refine TensorProduct.ext' fun w x => ?_
+    simp
+  apply LinearMap.restrictScalars_injective R
+  refine TensorProduct.ext' fun a v => ?_
+  have hc := DFunLike.congr_fun hcol (coact (R := R) (C := H₂) v)
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+    LinearEquiv.coe_toLinearMap] at hc
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+    endOfPoint_tmul, map_smul, LinearMap.baseChange_tmul]
+  rw [hc, hψ, AlgHom.comp_toLinearMap, LinearMap.lTensor_comp, LinearMap.comp_apply]
+
 /-- If a linear map `f : V → W` carries the coaction of `V` to the coaction of `W` pushed forward
 along an algebra map `ψ : H₁ → H₂`, then it intertwines the action of a point `g` on `V` with the
 action of `g ∘ ψ` on `W`. For a bialgebra map `ψ` the hypothesis says that `f` is a comodule map
@@ -549,20 +574,9 @@ theorem baseChange_comp_endOfPoint_of_coact (f : V →ₗ[R] W) (ψ : H₁ →�
       ψ.toLinearMap.lTensor W (coact (R := R) (C := H₁) (f x)))
     (g : H₂ →ₐ[R] A) :
     f.baseChange A ∘ₗ endOfPoint V g = endOfPoint W (g.comp ψ) ∘ₗ f.baseChange A := by
-  have hcol : (f.baseChange A).restrictScalars R ∘ₗ
-      (TensorProduct.comm R V A).toLinearMap ∘ₗ LinearMap.lTensor V g.toLinearMap =
-      (TensorProduct.comm R W A).toLinearMap ∘ₗ LinearMap.lTensor W g.toLinearMap ∘ₗ
-        f.rTensor H₂ := by
-    refine TensorProduct.ext' fun w x => ?_
-    simp
-  apply LinearMap.restrictScalars_injective R
-  refine TensorProduct.ext' fun a v => ?_
-  have hc := DFunLike.congr_fun hcol (coact (R := R) (C := H₂) v)
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap] at hc
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    endOfPoint_tmul, map_smul, LinearMap.baseChange_tmul, hc, hψ, AlgHom.comp_toLinearMap,
-    LinearMap.lTensor_comp]
+  simpa only [AlgHom.comp_id] using
+    baseChange_comp_endOfPoint_comp_of_coact f (AlgHom.id R H₂) ψ
+      (fun x ↦ by rw [AlgHom.toLinearMap_id, ← LinearMap.rTensor_def, hψ]) g
 
 end Pushforward
 

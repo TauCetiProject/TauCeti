@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.Algebra.TensorProduct.MapLinear
-import TauCeti.LinearAlgebra.TensorProduct.ContractionKernel
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # The centralizer of a homomorphism of affine groups
@@ -131,7 +131,7 @@ private theorem centralizerIdeal_le_ker_iff {A : Type x} [CommRing A] [Algebra R
     RingHom.coe_coe]
   refine forall_congr' fun x ↦ ?_
   rw [Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id,
-    TensorProduct.map_id_eq_zero_iff_forall_tensorComponent]
+    TensorProduct.map_eq_zero_iff_forall_tensorComponent]
   simp only [AlgHom.toLinearMap_apply]
 
 /-- The points of `G` killing the centralizer ideal are detected by commutation with the point of
@@ -194,8 +194,8 @@ theorem centralizerHopfIdeal_toIdeal_fg [Algebra.FiniteType R H] :
       (HopfAlgebra.conjugationAlgHom (R := R) (H := H))
     let G := (Algebra.TensorProduct.includeRight (R := R) (A := H)).comp π.toAlgHom
     have hdef (x : H) : φ (centralizerDefect π x) = φ.comp F x - φ.comp G x := by
-      rw [centralizerDefect_def, map_sub]
-      rfl
+      simp only [centralizerDefect_def, map_sub, F, G, AlgHom.comp_apply,
+        Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom]
     have hFG : φ.comp F = φ.comp G := AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦ by
       rw [← sub_eq_zero, ← hdef, Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id]
       exact hI x hx
