@@ -92,6 +92,7 @@ theorem baseChangePairing_compl₁₂ {M' N' : Type*} [AddCommMonoid M'] [Module
   simp
 
 /-- Extending scalars of a scalar multiple of a pairing multiplies by the image of the scalar. -/
+@[simp]
 theorem baseChangePairing_smul (c : R) :
     (c • p).baseChangePairing S = algebraMap R S c • p.baseChangePairing S := by
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_

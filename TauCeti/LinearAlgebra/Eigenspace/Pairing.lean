@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import TauCeti.LinearAlgebra.BilinearMap.Splitting
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Range
 import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
@@ -55,7 +56,8 @@ characteristic polynomials is assumed either.
   of `F` (`LinearMap.zero_notMem_roots_charpoly_of_compl₁₂_eq_smul`).
 
 Swapping the two sides of `B` exchanges the roles of `F` and `F'`
-(`LinearMap.flip_compl₁₂_eq_smul`), so each statement also holds with `F` and `F'` exchanged.
+(`LinearMap.flip_compl₁₂_eq_smul`, in `TauCeti.LinearAlgebra.BilinearMap.Splitting`), so each
+statement also holds with `F` and `F'` exchanged.
 
 The analogous statements for an adjoint pair, `B (f x) y = B x (g y)`, where the eigenvalues of `f`
 and `g` match additively rather than multiplicatively, are in
@@ -72,15 +74,6 @@ public section
 open Module Module.End Polynomial
 
 namespace LinearMap
-
-/-- Swapping the two sides of a pairing scaled by `c` gives a pairing scaled by `c`: if
-`B (F x) (F' y) = c • B x y`, then `B.flip (F' y) (F x) = c • B.flip y x`. -/
-theorem flip_compl₁₂_eq_smul {R M M' N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] {B : M →ₗ[R] M' →ₗ[R] N}
-    {F : End R M} {F' : End R M'} {c : R} (h : B.compl₁₂ F F' = c • B) :
-    B.flip.compl₁₂ F' F = c • B.flip := by
-  ext y x
-  simpa using congr($h x y)
 
 section CommRing
 
@@ -225,9 +218,9 @@ theorem det_mul_det_ne_zero_of_compl₁₂_eq_smul [FiniteDimensional K V]
   B.det_mul_det_eq_of_compl₁₂_eq_smul (IsPerfPair.bijective_right B) h ▸ pow_ne_zero _ hc
 
 /-- If `B` is perfect and `B (F x) (F' y) = c • B x y` with `c ≠ 0`, then `F` is invertible. -/
-theorem isUnit_of_compl₁₂_eq_smul [FiniteDimensional K V] (h : B.compl₁₂ F F' = c • B)
-    (hc : c ≠ 0) : IsUnit F :=
-  (isUnit_iff_isUnit_det F).mpr <| isUnit_iff_ne_zero.mpr <|
+theorem isUnit_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : c ≠ 0) : IsUnit F := by
+  have : IsReflexive K V := .of_isPerfPair B
+  exact (isUnit_iff_isUnit_det F).mpr <| isUnit_iff_ne_zero.mpr <|
     left_ne_zero_of_mul (B.det_mul_det_ne_zero_of_compl₁₂_eq_smul h hc)
 
 /-- **`0` is not an eigenvalue of a map scaling a perfect pairing by a nonzero multiplier.** If

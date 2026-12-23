@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.Pairing
-public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 
+import TauCeti.LinearAlgebra.BilinearMap.Splitting
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.PerfectPairing.Prod
 
 /-!
 # Weights under a perfect pairing with a multiplier
@@ -21,21 +22,21 @@ connected variety of dimension `d` over `𝔽_q`: the cup product pairs `Hⁱ` w
 `H²ᵈ = ℚ_ℓ(-d)`, the geometric Frobenius acts on the target by `c = q ^ d`, a Weil `q`-number of
 weight `2 d`, and so the weights of `H²ᵈ⁻ⁱ` are `2 d` minus those of `Hⁱ`.
 
-The characteristic roots of `F'` are the `c / α` for the characteristic roots `α` of `F`, with
-multiplicity (`LinearMap.aroots_charpoly_eq_map_div_of_compl₁₂_eq_smul`). So if `c` is a Weil
-`q`-number of weight `w`, then:
+If `c ≠ 0`, the characteristic roots of `F'` are the `c / α` for the characteristic roots `α` of
+`F`, with multiplicity (`LinearMap.aroots_charpoly_eq_map_div_of_compl₁₂_eq_smul`). So if `c` is a
+Weil `q`-number of weight `w`, then:
 
 * `F'` is pure of weight `w - n` exactly when `F` is pure of weight `n`
-  (`TauCeti.IsPure.of_compl₁₂_eq_smul`, `TauCeti.isPure_iff_of_compl₁₂_eq_smul`);
+  (`TauCeti.IsPure.of_compl₁₂_eq_smul`, `LinearMap.isPure_iff_of_compl₁₂_eq_smul`);
 * `F'` is mixed exactly when `F` is (`TauCeti.IsMixed.of_compl₁₂_eq_smul`,
-  `TauCeti.isMixed_iff_of_compl₁₂_eq_smul`), and then the weights of `F'` are the `w - n` for the
-  weights `n` of `F`, with multiplicity (`TauCeti.weightMultiset_of_compl₁₂_eq_smul`).
+  `LinearMap.isMixed_iff_of_compl₁₂_eq_smul`), and then the weights of `F'` are the `w - n` for the
+  weights `n` of `F`, with multiplicity (`LinearMap.weightMultiset_of_compl₁₂_eq_smul`).
 
 The same holds for real `ι`-weights through a field embedding `ι` into `ℂ`, with no assumption on
 `c` beyond `c ≠ 0`: the `ι`-weights of the characteristic roots of `F'` are the `ι`-weight of `c`
-minus those of `F` (`TauCeti.map_iotaWeight_aroots_charpoly_of_compl₁₂_eq_smul`), and similarly
-for `ι`-purity (`TauCeti.forall_isIotaPure_aroots_charpoly_of_compl₁₂_eq_smul`,
-`TauCeti.forall_isIotaPure_aroots_charpoly_iff_of_compl₁₂_eq_smul`). Neither `F` nor `F'` needs
+minus those of `F` (`LinearMap.map_iotaWeight_aroots_charpoly_of_compl₁₂_eq_smul`), and similarly
+for `ι`-purity (`LinearMap.forall_isIotaPure_aroots_charpoly_of_compl₁₂_eq_smul`,
+`LinearMap.forall_isIotaPure_aroots_charpoly_iff_of_compl₁₂_eq_smul`). Neither `F` nor `F'` needs
 to be assumed invertible: a perfect pairing scaled by `c ≠ 0` forces it
 (`LinearMap.isUnit_of_compl₁₂_eq_smul`).
 
@@ -50,9 +51,7 @@ stable under `n ↦ w - n`.
 
 public section
 
-open Module Polynomial
-
-namespace TauCeti
+open Module Polynomial TauCeti
 
 variable {K V V' : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   [AddCommGroup V'] [Module K V'] [FiniteDimensional K V'] (B : V →ₗ[K] V' →ₗ[K] K)
@@ -63,6 +62,8 @@ variable {K V V' : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensi
 section Pure
 
 variable [Algebra ℚ K] {q : ℝ} {n w : ℤ}
+
+namespace TauCeti
 
 /-- **Purity under a perfect pairing.** If `B` is perfect, `B (F x) (F' y) = c • B x y`, `c` is a
 Weil `q`-number of weight `w` and `F` is pure of weight `n`, then `F'` is pure of weight `w - n`:
@@ -75,13 +76,6 @@ theorem IsPure.of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : I
   rw [div_eq_mul_inv, sub_eq_add_neg]
   exact ((isWeilNumber_map_iff _).mpr hc).mul (hF.isWeilNumber_of_mem_aroots hα).inv
 
-/-- If `B` is perfect, `B (F x) (F' y) = c • B x y` and `c` is a Weil `q`-number of weight `w`,
-then `F'` is pure of weight `w - n` exactly when `F` is pure of weight `n`. -/
-theorem isPure_iff_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c) :
-    IsPure q (w - n) F' ↔ IsPure q n F :=
-  ⟨fun h' ↦ by simpa using h'.of_compl₁₂_eq_smul B.flip (LinearMap.flip_compl₁₂_eq_smul h) hc,
-    IsPure.of_compl₁₂_eq_smul B h hc⟩
-
 /-- **Mixedness under a perfect pairing.** If `B` is perfect, `B (F x) (F' y) = c • B x y` with `c`
 a Weil `q`-number and `F` is mixed, then `F'` is mixed. -/
 theorem IsMixed.of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c)
@@ -93,11 +87,22 @@ theorem IsMixed.of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : 
   rw [div_eq_mul_inv]
   exact ⟨_, ((isWeilNumber_map_iff _).mpr hc).mul hm.inv⟩
 
+end TauCeti
+
+namespace LinearMap
+
+/-- If `B` is perfect, `B (F x) (F' y) = c • B x y` and `c` is a Weil `q`-number of weight `w`,
+then `F'` is pure of weight `w - n` exactly when `F` is pure of weight `n`. -/
+theorem isPure_iff_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c) :
+    IsPure q (w - n) F' ↔ IsPure q n F :=
+  ⟨fun h' ↦ by simpa using h'.of_compl₁₂_eq_smul B.flip (flip_compl₁₂_eq_smul h) hc,
+    IsPure.of_compl₁₂_eq_smul B h hc⟩
+
 /-- If `B` is perfect and `B (F x) (F' y) = c • B x y` with `c` a Weil `q`-number, then `F'` is
 mixed exactly when `F` is. -/
 theorem isMixed_iff_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B) (hc : IsWeilNumber q w c) :
     IsMixed q F' ↔ IsMixed q F :=
-  ⟨IsMixed.of_compl₁₂_eq_smul B.flip (LinearMap.flip_compl₁₂_eq_smul h) hc,
+  ⟨IsMixed.of_compl₁₂_eq_smul B.flip (flip_compl₁₂_eq_smul h) hc,
     IsMixed.of_compl₁₂_eq_smul B h hc⟩
 
 /-- **Weights under a perfect pairing.** If `B` is perfect, `B (F x) (F' y) = c • B x y`, `c` is a
@@ -113,6 +118,8 @@ theorem weightMultiset_of_compl₁₂_eq_smul (h : B.compl₁₂ F F' = c • B)
     sub_eq_add_neg]
   exact (((isWeilNumber_map_iff _).mpr hc).mul hm.inv).weilWeight_eq
 
+end LinearMap
+
 end Pure
 
 /-! ### `ι`-weights -/
@@ -120,6 +127,8 @@ end Pure
 section IotaWeight
 
 variable {Ω : Type*} [Field Ω] [Algebra K Ω] (ι : Ω →+* ℂ)
+
+namespace LinearMap
 
 /-- **`ι`-weights under a perfect pairing.** If `B` is perfect and `B (F x) (F' y) = c • B x y`
 with `c ≠ 0`, then for every field embedding `ι : Ω → ℂ` of a field over `K`, the `ι`-weights of
@@ -133,7 +142,7 @@ theorem map_iotaWeight_aroots_charpoly_of_compl₁₂_eq_smul (h : B.compl₁₂
   refine Multiset.map_congr rfl fun α hα ↦
     iotaWeight_div ((FaithfulSMul.algebraMap_eq_zero_iff K Ω).not.mpr hc) ?_
   rintro rfl
-  exact LinearMap.zero_notMem_aroots_charpoly (B.isUnit_of_compl₁₂_eq_smul h hc) Ω hα
+  exact zero_notMem_aroots_charpoly (B.isUnit_of_compl₁₂_eq_smul h hc) Ω hα
 
 variable {ι}
 
@@ -158,8 +167,10 @@ theorem forall_isIotaPure_aroots_charpoly_iff_of_compl₁₂_eq_smul (h : B.comp
       ∀ α ∈ F.charpoly.aroots Ω, IsIotaPure ι q δ α :=
   ⟨fun h' ↦ by
     simpa using forall_isIotaPure_aroots_charpoly_of_compl₁₂_eq_smul B.flip
-      (LinearMap.flip_compl₁₂_eq_smul h) hc h',
+      (flip_compl₁₂_eq_smul h) hc h',
     forall_isIotaPure_aroots_charpoly_of_compl₁₂_eq_smul B h hc⟩
+
+end LinearMap
 
 end IotaWeight
 
@@ -170,13 +181,9 @@ end IotaWeight
 (multiplication on `ℚ`, with `F = 2` and `F' = 1`) is scaled by `c = 2`, a Weil `2`-number of
 weight `2`. As `F` is pure of weight `2`, `F'` is pure of weight `2 - 2 = 0`. -/
 example : IsPure (2 : ℝ) 0 (1 : End ℚ ℚ) := by
-  have : (LinearMap.mul ℚ ℚ).IsPerfPair :=
-    .of_injective (fun x y h ↦ by simpa using congr($h 1)) (fun x y h ↦ by simpa using congr($h 1))
   have h : (LinearMap.mul ℚ ℚ).compl₁₂ ((2 : ℚ) • 1 : End ℚ ℚ) 1 = (2 : ℚ) • LinearMap.mul ℚ ℚ := by
     ext
     simp
   have h2 : IsWeilNumber (2 : ℝ) 2 (2 : ℚ) := by
     simpa using isWeilNumber_ratCast (K := ℚ) (q := 2) (by norm_num)
   simpa using (isPure_smul_one (V := ℚ) h2).of_compl₁₂_eq_smul (LinearMap.mul ℚ ℚ) h h2
-
-end TauCeti
