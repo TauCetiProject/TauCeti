@@ -220,12 +220,14 @@ private theorem halfScale_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
 
 /-- The comparison of the halves carries the kernel of the left skew derivative for `χ` onto the
 kernel of the right skew derivative for `χ'`. -/
+@[simp]
 theorem halfRemoveRight_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
     halfRemoveRight χ' hχ' i (halfEquivInv hχ hχ' hinv x) = 0 ↔ halfRemove χ hχ i x = 0 := by
   rw [halfRemoveRight_halfEquivInv, halfScale_halfEquivInv_eq_zero_iff]
 
 /-- The comparison of the halves carries the kernel of the right skew derivative for `χ` onto the
 kernel of the left skew derivative for `χ'`. -/
+@[simp]
 theorem halfRemove_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
     halfRemove χ' hχ' i (halfEquivInv hχ hχ' hinv x) = 0 ↔ halfRemoveRight χ hχ i x = 0 := by
   rw [halfRemove_halfEquivInv, halfScale_halfEquivInv_eq_zero_iff]

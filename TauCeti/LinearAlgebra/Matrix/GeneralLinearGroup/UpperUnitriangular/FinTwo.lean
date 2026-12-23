@@ -26,6 +26,7 @@ the Whittaker characters of `GL₂` are built.
 
 ## Main results
 
+* `Matrix.upperUnitriangular_sub_one_sq_eq_zero_fin_two`: `(!![1, b; 0, 1] - 1) ^ 2 = 0`.
 * `TauCeti.upperRightHom_eq_transvectionUnit`: `!![1, b; 0, 1]` is the transvection `1 + b E₀₁`.
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_injective`: the coordinate is injective.
 * `TauCeti.UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup`: `!![1, b; 0, 1]`
@@ -41,6 +42,17 @@ the Whittaker characters of `GL₂` are built.
 public section
 
 open Matrix
+
+namespace Matrix
+
+/-- An upper unitriangular `2 × 2` matrix minus the identity has square zero. -/
+theorem upperUnitriangular_sub_one_sq_eq_zero_fin_two {R : Type*} [Ring R] (b : R) :
+    (!![1, b; 0, 1] - 1) ^ 2 = 0 := by
+  rw [one_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [pow_two]
+
+end Matrix
 
 namespace TauCeti
 
