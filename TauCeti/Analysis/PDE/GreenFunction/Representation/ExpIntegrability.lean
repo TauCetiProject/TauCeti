@@ -77,11 +77,10 @@ private theorem mul_setIntegral_laplacian_le_two_mul_pi {R' R A α : ℝ} (hR' :
     (hα : 0 ≤ α) (hαA : α * A ≤ Real.log (R / R')) :
     α * ∫ w in ball c R', Δ v w ≤ 2 * π := by
   have hR : 0 ≤ R := by linarith
-  have havg : circleAverage v c R ≤ 0 := by
-    have h := Real.circleAverage_mono (ContinuousOn.circleIntegrable hR fun x hx ↦
+  have havg : circleAverage v c R ≤ 0 :=
+    Real.circleAverage_mono_on_of_le_circle (ContinuousOn.circleIntegrable hR fun x hx ↦
         (hv x (sphere_subset_closedBall hx)).continuousAt.continuousWithinAt)
-      (circleIntegrable_const 0 c R) fun x hx ↦ hv0 x (by rwa [abs_of_nonneg hR] at hx)
-    rwa [Real.circleAverage_const] at h
+      fun x hx ↦ hv0 x (by rwa [abs_of_nonneg hR] at hx)
   have h1 : Real.log (R / R') * ∫ w in ball c R', Δ v w ≤ 2 * π * A :=
     (log_div_mul_setIntegral_laplacian_le hR'.le hR'R.le hv hΔ).trans
       (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
@@ -244,8 +243,10 @@ private theorem lintegral_lintegral_ofReal_inv_norm_sub_mul_le {r R' : ℝ} (hrR
     rw [Pi.mul_apply, mul_comm, ENNReal.rpow_neg_one, eNorm_sub_rev, ← ofReal_norm]
     gcongr
     exact ENNReal.ofReal_inv_le
-  · norm_num
-    ring_nf
+  · -- The constant: `2 π (2R')^(2 - 1) / (2 - 1) = 4π R'`.
+    congr 2
+    rw [show ((2 : ℕ) : ℝ) + -1 = 1 by norm_num, Real.rpow_one, div_one]
+    ring
 
 /-- **Integrating the Green potential bound.** For a density `g ≥ 0` on `ball c R'`, continuous
 on the closed disc, with mass `M` and `α M ≤ 2π`, and its Green potential `q`, the function
