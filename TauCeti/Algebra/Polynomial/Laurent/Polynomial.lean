@@ -36,6 +36,8 @@ of `T⁻¹`.
   `Polynomial.toLaurent` iff its negative coefficients vanish.
 * `TauCeti.exists_algHom_toLaurent_comp_eq_iff`: the same criterion for a Laurent-valued
   algebra homomorphism to factor through `Polynomial.toLaurentAlg`.
+* `AlgHom.polynomialSubalgebra`: the subalgebra on which a Laurent-valued algebra homomorphism
+  takes polynomial values, with `AlgHom.mem_polynomialSubalgebra`.
 * `LaurentPolynomial.isScalarTower_polynomial`: the scalar tower `R → R[X] → R[T;T⁻¹]` along
   `Polynomial.toLaurent`.
 * `LaurentPolynomial.faithfulSMul_polynomial`: polynomials act faithfully on Laurent
@@ -100,6 +102,20 @@ theorem exists_algHom_toLaurent_comp_eq_iff {f : H →ₐ[R] LaurentPolynomial A
     let F := e.symm.toAlgHom.comp (f.codRestrict i.range fun h ↦
       exists_toLaurent_eq_iff.mpr (hf h))
     exact ⟨F, AlgHom.ext fun h ↦ congrArg Subtype.val (e.apply_symm_apply _)⟩
+
+/-- The subalgebra of elements at which a Laurent-valued algebra homomorphism takes polynomial
+values. -/
+noncomputable def _root_.AlgHom.polynomialSubalgebra (f : H →ₐ[R] LaurentPolynomial A) :
+    Subalgebra R H :=
+  (Polynomial.toLaurentAlg.restrictScalars R).range.comap f
+
+/-- A Laurent-valued algebra homomorphism takes a polynomial value at `h` exactly when the negative
+coefficients of its value at `h` vanish. -/
+@[simp]
+theorem _root_.AlgHom.mem_polynomialSubalgebra {f : H →ₐ[R] LaurentPolynomial A} {h : H} :
+    h ∈ f.polynomialSubalgebra ↔ ∀ n : ℤ, n < 0 → (f h).coeff n = 0 := by
+  rw [← exists_toLaurent_eq_iff]
+  simp [AlgHom.polynomialSubalgebra]
 
 end TauCeti
 
