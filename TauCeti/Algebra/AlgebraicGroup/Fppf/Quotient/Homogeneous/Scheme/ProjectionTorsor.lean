@@ -99,9 +99,7 @@ private theorem isPullback_translationAction :
       (snd _ _) (representedQuotientProjection H I e) (representedQuotientProjection H I e) := by
   rw [translationAction_smul]
   refine (isPullback_mul_inv_iff_isPullback_mul _ _).2 ?_
-  have h := lift_comp_representedQuotientRightAction H I (fst _ _) (snd _ _)
-  rw [lift_fst_snd, Category.id_comp] at h
-  rw [← h]
+  rw [← translationAlong_def]
   exact isPullback_representedQuotientTorsor H I e
 
 /-- Let `X` represent the fppf quotient `G/N`. The base change of `N` to `X` acts on `G` over `X`

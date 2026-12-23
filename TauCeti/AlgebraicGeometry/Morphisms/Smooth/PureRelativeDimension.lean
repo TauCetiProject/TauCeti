@@ -28,10 +28,10 @@ fixed smooth relative dimension from smoothness together with every fibre being 
 `n`, without exhibiting standard smooth charts of that dimension.
 
 The same comparison shows that relative dimension descends along smooth surjections: if `g` is
-surjective and smooth of relative dimension `m`, and `g ≫ f` is smooth of relative dimension
-`m + n`, then `f` is smooth of relative dimension `n`. This computes the relative dimension of a
-smooth scheme from a smooth cover of known relative dimension, as for the fine modular curve
-`Y₁(N)`.
+surjective and smooth of relative dimension `m`, `f` is locally of finite presentation, and `g ≫ f`
+is smooth of relative dimension `m + n`, then `f` is smooth of relative dimension `n`. This
+computes the relative dimension of a smooth scheme from a smooth cover of known relative dimension,
+as for the fine modular curve `Y₁(N)`.
 
 Consequently, on the smooth locus of a morphism of pure relative dimension `n` the morphism is
 smooth of relative dimension `n`. For `n = 1`, such as the smooth locus of a nodal relative curve,
@@ -56,8 +56,8 @@ dimension `n`.
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_smoothLocus_ι_comp`: a morphism of
   pure relative dimension `n` is smooth of relative dimension `n` on its smooth locus.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_surjective`: if `g` is surjective and smooth
-  of relative dimension `m`, and `g ≫ f` is smooth of relative dimension `m + n`, then `f` is
-  smooth of relative dimension `n`. For `m = 0` this is descent along étale surjections.
+  of relative dimension `m`, `f` is locally of finite presentation, and `g ≫ f` is smooth of
+  relative dimension `m + n`, then `f` is smooth of relative dimension `n`.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.descendsAlong_surjective_inf_flat_inf_quasiCompact`:
   being smooth of relative dimension `n` descends along flat, surjective, quasi-compact morphisms.
 * `TauCeti.AlgebraicGeometry.isLocallyConstant_topologicalKrullDim_fiber`: for a smooth morphism
@@ -187,16 +187,13 @@ open CategoryTheory TauCeti.AlgebraicGeometry
 universe u
 
 /-- **Relative dimension descends along smooth surjections.** Let `g : X ⟶ Y` be surjective and
-smooth of relative dimension `m`, and let `f : Y ⟶ S` be a morphism. If `g ≫ f` is smooth of
-relative dimension `m + n`, then `f` is smooth of relative dimension `n`. For `m = 0` this is
-descent along étale surjections. -/
+smooth of relative dimension `m`, and let `f : Y ⟶ S` be locally of finite presentation. If
+`g ≫ f` is smooth of relative dimension `m + n`, then `f` is smooth of relative dimension `n`. -/
 theorem of_comp_surjective {m n : ℕ} {X Y S : Scheme.{u}} (g : X ⟶ Y) (f : Y ⟶ S)
-    [SmoothOfRelativeDimension m g] [Surjective g]
+    [SmoothOfRelativeDimension m g] [Surjective g] [LocallyOfFinitePresentation f]
     [SmoothOfRelativeDimension (m + n) (g ≫ f)] : SmoothOfRelativeDimension n f := by
   have : Smooth g := SmoothOfRelativeDimension.smooth m g
   have : Smooth (g ≫ f) := SmoothOfRelativeDimension.smooth (m + n) (g ≫ f)
-  -- local finite presentation of `f` descends along the smooth surjection `g`
-  have : LocallyOfFinitePresentation f := .of_comp_surjective g f
   -- smoothness of `f` descends along the flat surjection `g`
   have : Smooth f := Smooth.of_comp_surjective g f
   -- near a point of `Y`, `f` has the relative dimension `k` of a standard smooth chart; on the

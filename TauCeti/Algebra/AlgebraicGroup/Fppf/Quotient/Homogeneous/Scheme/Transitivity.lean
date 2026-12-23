@@ -71,13 +71,19 @@ private theorem exists_surjective_pullback_from_torsor (hJI : J ≤ I)
     let P := (Spec (.of (quotient H J))).asOver (Spec (.of R))
     ∃ v : G ⊗ P ⟶ pullback qJ f, Surjective v.left ∧
       v ≫ pullback.fst qJ f = fst G P ∧
-      v ≫ pullback.snd qJ f = representedQuotientRightAction H J ≫ qI := by
+      v ≫ pullback.snd qJ f =
+        translationAlong ((Spec.map
+          (CommRingCat.ofHom (mkQuotient H J).hom.toAlgHom.toRingHom)).asOver
+          (Spec (.of R))) ≫ qI := by
   dsimp only
   let qI := representedQuotientProjection H I eI
   let qJ := representedQuotientProjection H J eJ
   let f := fppfHomogeneousQuotientSchemeMap H hJI eI eJ
-  let a := representedQuotientRightAction H J
-  let v : _ ⟶ pullback qJ f := pullback.lift (fst _ _) (a ≫ qI) (by simp [a, qI, qJ, f])
+  let a := translationAlong ((Spec.map
+    (CommRingCat.ofHom (mkQuotient H J).hom.toAlgHom.toRingHom)).asOver (Spec (.of R)))
+  let v : _ ⟶ pullback qJ f := pullback.lift (fst _ _) (a ≫ qI) (by
+    rw [Category.assoc, representedQuotientProjection_comp_fppfHomogeneousQuotientSchemeMap]
+    exact (translationAlong_comp_representedQuotientProjection H J eJ).symm)
   have hfst : v ≫ pullback.fst qJ f = fst _ _ := pullback.lift_fst _ _ _
   have hsnd : v ≫ pullback.snd qJ f = a ≫ qI := pullback.lift_snd _ _ _
   have h := IsPullback.of_right (h₁₁ := v) (v₁₁ := a) (h₂₁ := qI)
@@ -155,10 +161,10 @@ private theorem exists_surjective_quotient_pullback
     rw [hP, ← Category.assoc i, toUnit_unique (i ≫ toUnit P) (toUnit P'), ← Category.assoc qZ,
       toUnit_unique (qZ ≫ toUnit Z) (toUnit P')]
   obtain ⟨w, hwfst, hwsnd⟩ := exists_lift_to_quotient_pullback eJ f j hbase
-  have hact : (G ◁ i) ≫ representedQuotientRightAction H J =
+  have hact : (G ◁ i) ≫ translationAlong (inclusion J) =
       fst G P' * (snd G P' ≫ inclusion K) := by
     rw [← lift_comp_fst_snd (G ◁ i), whiskerLeft_fst, whiskerLeft_snd,
-      lift_comp_representedQuotientRightAction, Category.assoc]
+      lift_comp_translationAlong, Category.assoc]
     exact congrArg (fun a ↦ fst G P' * (snd G P' ≫ a)) hi
   have hw : (G ◁ qZ) ≫ w = (G ◁ i) ≫ v := by
     apply pullback.hom_ext

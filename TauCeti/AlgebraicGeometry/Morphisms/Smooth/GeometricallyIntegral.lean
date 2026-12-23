@@ -27,8 +27,6 @@ rational point is geometrically integral. Smoothness is needed here: the connect
 
 * `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral`: a smooth, geometrically connected
   morphism is geometrically integral.
-* `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_comp_surjective`: a smooth morphism
-  is geometrically integral if its composite with a surjection is geometrically connected.
 * `TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`: a connected scheme smooth
   over a field with a rational point is geometrically integral.
 
@@ -67,14 +65,6 @@ instance (priority := low) geometricallyIntegral_of_smoothOfRelativeDimension_on
     {X Y : Scheme.{u}} (f : X ⟶ Y) [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f] :
     GeometricallyIntegral f :=
   have := SmoothOfRelativeDimension.smooth 1 f
-  inferInstance
-
-/-- **Geometric integrality from a surjective cover.** If `g : X ⟶ Y` is surjective, `f : Y ⟶ Z`
-is smooth and `g ≫ f` is geometrically connected, then `f` is geometrically integral. -/
-theorem Smooth.geometricallyIntegral_of_comp_surjective {X Y Z : Scheme.{u}} (g : X ⟶ Y)
-    (f : Y ⟶ Z) [Surjective g] [Smooth f] [GeometricallyConnected (g ≫ f)] :
-    GeometricallyIntegral f :=
-  have := GeometricallyConnected.of_comp_surjective g f
   inferInstance
 
 /-- **A connected smooth scheme with a rational point is geometrically integral.** If `X` is a

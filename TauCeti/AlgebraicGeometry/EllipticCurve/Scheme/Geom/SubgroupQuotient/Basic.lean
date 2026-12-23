@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Etale.Locus
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
@@ -278,7 +279,9 @@ instance geometricallyIntegral_structureMap : GeometricallyIntegral Q.structureM
   have : GeometricallyConnected (Q.π ≫ Q.structureMap) := by
     rw [π_structureMap]
     infer_instance
-  exact TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_comp_surjective Q.π _
+  -- geometric connectedness descends along `Q.π`, and `Q.structureMap` is smooth
+  have := GeometricallyConnected.of_comp_surjective Q.π Q.structureMap
+  infer_instance
 
 /-- The quotient is a smooth relative curve. -/
 instance smoothOfRelativeDimension_structureMap : SmoothOfRelativeDimension 1 Q.structureMap := by
