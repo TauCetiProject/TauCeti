@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Toric.Algebraic.Surface.Period.Map
 public import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
 /-!
@@ -57,8 +58,7 @@ theorem exists_periodMap_zpow_mul_eq_translation
     simpa [Submodule.dualRestrict_apply, dotProductEquiv_apply_apply] using
       LinearMap.congr_fun hh x
   refine ⟨h, ?_, fun t x ↦ ?_⟩
-  · rw [hp, (Submodule.Quotient.mk_eq_zero (ℤ ∙ d)).mpr (Submodule.mem_span_singleton_self d),
-      map_zero, neg_zero]
+  · rw [hp, Submodule.Quotient.mk_span_singleton_self, map_zero, neg_zero]
   rw [periodMap_zpow_mul, hp, neg_neg, ofAdd_add, map_mul, ofAdd_zsmul, map_zpow]
 
 end TauCeti.SplitTorus
