@@ -11,17 +11,20 @@ public import TauCeti.FieldTheory.RatFunc.Specialization
 import TauCeti.FieldTheory.RatFunc.NumDenom
 
 /-!
-# Evaluation, regularity under rational rescaling
+# Evaluation, regularity and leading terms at infinity under rational rescaling
 
 For a field `K` and a unit `q : Kˣ`, the rescaling automorphism `TauCeti.RatFunc.rescale q`
 sends a rational function `f(X)` to `f(q X)`. This file records how rescaling interacts with
 the regular subrings `TauCeti.RationalSpecialization.regularSubring t` and with Mathlib's total
-evaluation `RatFunc.eval (RingHom.id K) t`:
+evaluation `RatFunc.eval (RingHom.id K) t`. It also computes the degree and leading coefficient
+at infinity after rescaling.
 
 * `rescale q f` is regular at `t` if and only if `f` is regular at `q * t`
   (`RatFunc.rescale_mem_regularSubring_iff`).
 * Evaluation satisfies `eval t (rescale q f) = eval (q * t) f` unconditionally, including at
   poles where both sides take the total-evaluation value `0` (`RatFunc.eval_rescale`).
+* The degree at infinity is unchanged (`RatFunc.intDegree_rescale`), and the leading coefficient
+  is multiplied by `q ^ f.intDegree` (`RatFunc.leadingCoeffHom_rescale`).
 -/
 
 public noncomputable section

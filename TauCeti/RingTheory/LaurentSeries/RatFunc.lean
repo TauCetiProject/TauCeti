@@ -245,7 +245,7 @@ variable {K : Type*} [Field K]
 
 open TauCeti.RatFunc
 
-/-- Rescaling at zero multiplies the initial coefficient by the shift to the local order. -/
+/-- The initial coefficient at zero of `f(qX)` is `q ^ ord₀ f` times that of `f`. -/
 @[simp] theorem leadingCoeffAtZero_rescale (q : Kˣ) (f : RatFunc K) :
     leadingCoeffAtZero (rescale q f) =
       ↑(q ^ (algebraMap (RatFunc K) K⸨X⸩ f).order) * leadingCoeffAtZero f := by
