@@ -28,8 +28,7 @@ public section
 namespace TauCeti.FairDivision
 /-- The contested-garment share of the claimant with claim `a` against claim `b` when `t` is
 divided: what `b` concedes, `max (t - b) 0`, plus half of what neither concedes. -/
-noncomputable def garmentShare (a b t : ℝ) : ℝ :=
-  (t + max (t - b) 0 - max (t - a) 0) / 2
+noncomputable def garmentShare (a b t : ℝ) : ℝ := (t + max (t - b) 0 - max (t - a) 0) / 2
 theorem garmentShare_def (a b t : ℝ) :
     garmentShare a b t = (t + max (t - b) 0 - max (t - a) 0) / 2 := by unfold garmentShare; rfl
 /-- The two contested-garment shares of an amount `t` add up to `t`. -/
@@ -54,13 +53,11 @@ theorem garmentShare_of_left_le_of_le_right {a b t : ℝ} (ha : a ≤ t) (hb : t
 theorem garmentShare_of_left_le_of_right_le {a b t : ℝ} (ha : a ≤ t) (hb : b ≤ t) :
     garmentShare a b t = (t + a - b) / 2 := by
   rw [garmentShare_def, max_eq_left (sub_nonneg.2 hb), max_eq_left (sub_nonneg.2 ha)]; ring
-/-- Two claimants who both take the constrained equal award `min (· / 2) l` of their half-claims
-split their total by the contested-garment rule. -/
+/-- Constrained equal awards of two half-claims split their total by the contested-garment rule. -/
 theorem garmentShare_min_half_add_min_half (a b l : ℝ) :
     garmentShare a b (min (a / 2) l + min (b / 2) l) = min (a / 2) l := by
   rw [garmentShare_def]; simp only [min_def, max_def]; split_ifs <;> linarith
-/-- Two claimants who both take their claim minus the constrained equal loss `min (· / 2) l` of
-their half-claims split their total by the contested-garment rule. -/
+/-- Claims minus constrained equal losses of the half-claims split by the contested-garment rule. -/
 theorem garmentShare_sub_min_half_add_sub_min_half (a b l : ℝ) :
     garmentShare a b (a - min (a / 2) l + (b - min (b / 2) l)) = a - min (a / 2) l := by
   rw [garmentShare_def]; simp only [min_def, max_def]; split_ifs <;> linarith
@@ -72,8 +69,7 @@ theorem isGarmentConsistent_iff {ι : Type*} {d x : ι → ℝ} :
     IsGarmentConsistent d x ↔ ∀ i j, i ≠ j → x i = garmentShare (d i) (d j) (x i + x j) := by
   unfold IsGarmentConsistent; rfl
 theorem IsGarmentConsistent.eq {ι : Type*} {d x : ι → ℝ} (h : IsGarmentConsistent d x) {i j : ι}
-    (hij : i ≠ j) :
-    x i = garmentShare (d i) (d j) (x i + x j) := isGarmentConsistent_iff.1 h i j hij
+    (hij : i ≠ j) : x i = garmentShare (d i) (d j) (x i + x j) := h i j hij
 variable {ι : Type*} [Fintype ι] {d : ι → ℝ} {E : ℝ} {x : ι → ℝ}
 /-- A division of the estate `E` among claims `d`: every award is nonnegative and at most its
 claim, and the awards add up to `E`. -/

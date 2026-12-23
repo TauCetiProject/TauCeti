@@ -37,10 +37,13 @@ theorem IsGarmentConsistent.eq_of_sum_eq (hx : IsGarmentConsistent d x)
 theorem IsTalmudAllocation.isGarmentConsistent (h : IsTalmudAllocation d E x) :
     IsGarmentConsistent d x := by
   obtain ⟨-, l, hl⟩ := isTalmudAllocation_iff.1 h
-  refine isGarmentConsistent_iff.2 fun i j _ ↦ ?_
-  rw [hl i, hl j]; split_ifs
+  refine isGarmentConsistent_iff.2 fun i j _ ↦ ?_; rw [hl i, hl j]; split_ifs
   · exact (garmentShare_min_half_add_min_half (d i) (d j) l).symm
   · exact (garmentShare_sub_min_half_add_sub_min_half (d i) (d j) l).symm
+/-- An estate has at most one Talmud allocation. -/
+theorem IsTalmudAllocation.eq (hx : IsTalmudAllocation d E x) (hy : IsTalmudAllocation d E y) :
+    x = y := hx.isGarmentConsistent.eq_of_sum_eq hy.isGarmentConsistent <|
+  (isTalmudAllocation_iff.1 hx).1.trans (isTalmudAllocation_iff.1 hy).1.symm
 /-- An estate `E` between `0` and the total claim has a Talmud allocation. -/
 theorem exists_isTalmudAllocation (hE : 0 ≤ E) (hED : E ≤ ∑ i, d i) :
     ∃ x, IsTalmudAllocation d E x := by
@@ -51,10 +54,11 @@ theorem exists_isTalmudAllocation (hE : 0 ≤ E) (hED : E ≤ ∑ i, d i) :
     (c := min E ((∑ i, d i) - E)) (by fun_prop)
       ⟨0, (Finset.sum_nonpos fun i _ ↦ min_le_right _ _).trans (le_min hE (sub_nonneg.2 hED))⟩
       ⟨∑ j, |d j|, by
-        rw [Finset.sum_congr rfl fun i _ ↦ min_eq_left (htop i), ← Finset.sum_div]; linarith⟩
+        rw [Finset.sum_congr rfl fun i _ ↦ min_eq_left (htop i), ← Finset.sum_div]
+        linarith [min_le_left E ((∑ i, d i) - E), min_le_right E ((∑ i, d i) - E)]⟩
   refine ⟨fun i ↦ if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l,
     isTalmudAllocation_iff.2 ⟨?_, l, fun i ↦ rfl⟩⟩
-  split_ifs with h
+  dsimp only at hl; split_ifs with h
   · rw [hl, min_eq_left (by linarith)]
   · rw [Finset.sum_sub_distrib, hl, min_eq_right (by linarith)]; ring
 /-- With nonnegative claims and `0 ≤ E ≤ ∑ i, d i`, every Talmud allocation of `E` is a division. -/
@@ -71,15 +75,13 @@ theorem IsTalmudAllocation.isDivision (h : IsTalmudAllocation d E x) (hd : ∀ i
     · have := Finset.sum_lt_sum_of_nonempty ⟨i, Finset.mem_univ i⟩ fun j _ ↦
         show d j < x j by rw [hl j, ite_eq_right c]; linarith [hmin j]
       linarith
-  rw [hl i]
-  split_ifs <;> constructor <;>
+  rw [hl i]; split_ifs <;> constructor <;>
     linarith [hd i, min_le_left (d i / 2) l, le_min (div_nonneg (hd i) zero_le_two) hl0]
 /-- **Aumann–Maschler.** For nonnegative claims `d` and an estate `E` between `0` and the total
 claim, exactly one division of `E` is pairwise consistent with the contested-garment rule. -/
 theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE : 0 ≤ E)
     (hED : E ≤ ∑ i, d i) : ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
-  obtain ⟨x, hx⟩ := exists_isTalmudAllocation hE hED
-  have hD := hx.isDivision hd hE hED
+  obtain ⟨x, hx⟩ := exists_isTalmudAllocation hE hED; have hD := hx.isDivision hd hE hED
   exact ⟨x, ⟨hD, hx.isGarmentConsistent⟩, fun y ⟨hyD, hyc⟩ ↦
     hyc.eq_of_sum_eq hx.isGarmentConsistent (hyD.sum_eq.trans hD.sum_eq.symm)⟩
 end TauCeti.FairDivision
