@@ -41,20 +41,6 @@ variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)] {a : ι → Lp 𝕜 p μ}
 
-/-- An unconditional expansion with scalar `Lᵖ` coordinates lies in the closed span of the finite
-sums with those coordinates, for an arbitrary family of coordinates. -/
-theorem MeasureTheory.Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum
-    {x : ι → E} {F : Lp E p μ}
-    (h : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F) :
-    F ∈ closure (Set.range (fun b : ι →₀ E ↦
-      b.sum fun i x ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i))) := by
-  classical
-  refine mem_closure_of_tendsto h (.of_forall fun s ↦ ⟨∑ i ∈ s, Finsupp.single i (x i), ?_⟩)
-  beta_reduce
-  rw [← Finsupp.sum_finsetSum_index (by simp) (by
-    simp [ContinuousLinearMap.toSpanSingleton_add, ContinuousLinearMap.add_compLp])]
-  simp
-
 namespace ProbabilityTheory.iIndepFun
 
 variable [CompleteSpace E]
@@ -107,8 +93,8 @@ theorem mem_closure_range_compLp_toSpanSingleton_iff
       (T i).uniformContinuous
     rw [hT, Lp.norm_toSpanSingleton_compLp, NNReal.coe_inv, coe_nnNorm,
       inv_mul_cancel_left₀ (norm_ne_zero_iff.2 hai)]
-  simpa only [hT] using
-    (ContinuousLinearMap.mem_closure_range_lsum_iff T hcoord zero_le_one
-      (by simpa only [one_mul] using htrunc) (y := F)).1 hF
+  simpa only [ContinuousLinearMap.coe_coe, hT] using
+    (LinearMap.mem_closure_range_lsum_iff (fun i ↦ (T i).toLinearMap) hcoord zero_le_one
+      (by simpa only [one_mul, ContinuousLinearMap.coe_coe] using htrunc) (y := F)).1 hF
 
 end ProbabilityTheory.iIndepFun
