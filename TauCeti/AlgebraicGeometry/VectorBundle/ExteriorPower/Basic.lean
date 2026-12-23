@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.LocallyFree
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Quasicoherent
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 
@@ -24,10 +24,12 @@ sheaves on `X`. A basis of `E` with `r` elements over an open `U` induces a basi
 at every point. When the local rings of `X` are domains, every exterior power of a monomorphism is
 a monomorphism.
 
+At each point, taking an exterior power commutes with passing to the stalk.
+
 ## Main declarations
 
-* `FiniteLocallyFreeSheaf.exteriorPowerStalkEquiv` identifies wedges of germs at every point.
-
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerStalkEquiv`: the stalk of
+  the exterior power is the exterior power of the stalk, matching wedges of germs;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPower X n`: the `n`-th exterior power
   of finite locally free sheaves on `X`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerFreeIso`: the exterior power of
@@ -90,6 +92,13 @@ def exteriorPowerStalkEquiv (E : FiniteLocallyFreeSheaf X) (x : X) (n : ℕ) :
       ⋀[X.presheaf.stalk x]^n (E.obj.presheaf.stalk x) :=
   E.obj.exteriorPowerStalkEquiv (R := X.sheaf) x n
 
+theorem exteriorPowerMk_def (E : FiniteLocallyFreeSheaf X) (n : ℕ) (U : X.Opens)
+    (s : Fin n → Γ(E.obj, U)) :
+    E.exteriorPowerMk n U s ≍ E.obj.exteriorPowerMk (R := X.sheaf) (Opposite.op U) s := HEq.rfl
+
+theorem exteriorPowerStalkEquiv_def (E : FiniteLocallyFreeSheaf X) (x : X) (n : ℕ) :
+    E.exteriorPowerStalkEquiv x n ≍ E.obj.exteriorPowerStalkEquiv (R := X.sheaf) x n := HEq.rfl
+
 /-- The germ of a wedge of sections corresponds to the wedge of their germs. -/
 @[simp] theorem exteriorPowerStalkEquiv_symm_ιMulti_germ (E : FiniteLocallyFreeSheaf X)
     (x : X) (n : ℕ) (U : X.Opens) (h : x ∈ U) (s : Fin n → Γ(E.obj, U)) :
@@ -97,6 +106,16 @@ def exteriorPowerStalkEquiv (E : FiniteLocallyFreeSheaf X) (x : X) (n : ℕ) :
       (fun i ↦ E.obj.presheaf.germ U x h (s i))) =
         ((exteriorPower X n).obj E).obj.presheaf.germ U x h (E.exteriorPowerMk n U s) :=
   E.obj.exteriorPowerStalkEquiv_symm_ιMulti_germ (R := X.sheaf) x n U h s
+
+/-- The stalk comparison carries the germ of a wedge to the wedge of the germs. -/
+@[simp] theorem exteriorPowerStalkEquiv_germ_mk (E : FiniteLocallyFreeSheaf X)
+    (x : X) (n : ℕ) (U : X.Opens) (h : x ∈ U) (s : Fin n → Γ(E.obj, U)) :
+    E.exteriorPowerStalkEquiv x n
+      (((exteriorPower X n).obj E).obj.presheaf.germ U x h (E.exteriorPowerMk n U s)) =
+        _root_.exteriorPower.ιMulti (X.presheaf.stalk x) n
+          (fun i ↦ E.obj.presheaf.germ U x h (s i)) :=
+  (E.exteriorPowerStalkEquiv x n).eq_symm_apply.mp
+    (E.exteriorPowerStalkEquiv_symm_ιMulti_germ x n U h s).symm
 
 /-- The exterior power of a finite locally free `𝒪_X`-module is of finite type. -/
 instance isFiniteType_exteriorPower (n : ℕ) (M : X.Modules) [M.IsLocallyFree]
