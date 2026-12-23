@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.RingTheory.LocalRing.Module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
@@ -57,6 +58,8 @@ the maximal ideal `𝔪` (`Matrix.mem_ideal_smul_top_iff`).
 * `Matrix.pow_mem_range_scalar_iff_of_mul_eq_mul_pow`: under the conjugation relation
   `A * B = B * A ^ q`, a power `B ^ k` is scalar exactly when `A ^ (q ^ k) = A`.
 * `Matrix.span_range_map_eq_top`: the image of a spanning family under a ring homomorphism spans.
+* `Matrix.eq_top_of_forall_smul_mem_of_isUnit`: a submodule of `(R ⧸ I)ⁿ` stable under a
+  spanning family and containing a vector with a unit coordinate is everything.
 * `Matrix.span_range_eq_top_iff_span_range_uncurry`: a family of matrices spans exactly when
   the vectors of their entries span the coordinate space.
 * `Matrix.span_range_map_algebraMap_eq_top_iff`: along a field extension, spanning is preserved
@@ -87,6 +90,11 @@ Adapted from `New.Selmer.IsLatticeIn.span_range_eq_top_of_map_pow_eq_map_conj` a
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
 lift from the residue field is a determinant computation in a basis of matrix units; here it is
 Nakayama's lemma, which needs no counting and applies to families of any size.
+
+`Matrix.eq_top_of_forall_smul_mem_of_isUnit` adapts `eq_top_of_stable_of_isUnit` in
+`src/New/Congruences/Selmer/SelmerData.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (Apache 2.0, descending from grh-lean), there for the action of the matrices of a
+representation on `(O ⧸ a)ⁿ`; here for any spanning family over a commutative ring.
 
 `Matrix.GeneralLinearGroup.exists_eq_smul_map_of_span_eq_top` is the statement of
 `New.Selmer.exists_eq_smul_of_conj_eq` in the same file of grh-lean, there for the ring of
@@ -152,6 +160,37 @@ theorem span_range_map_eq_top [Finite n] {S : Type*} [CommSemiring R] [CommSemir
   rw [matrix_eq_sum_single y]
   refine sum_mem fun i _ ↦ sum_mem fun j _ ↦ ?_
   simpa [map_single, smul_single] using P.smul_mem (y i j) (hmap (single i j 1))
+
+open scoped Matrix.Module in
+/-- **A stable submodule with a unimodular vector is everything.** Let the `v i` span `M_n(R)` and
+`X ⊆ (R ⧸ I)ⁿ` be a submodule stable under every `v i`. If `X` contains a vector `x` with a unit
+coordinate `x j`, then `X = ⊤`: `X` is stable under every matrix, and the matrix unit
+`single i j r`, with `r` lifting `(x j)⁻¹`, moves `x` to the basis vector `Pi.single i 1`. -/
+theorem eq_top_of_forall_smul_mem_of_isUnit [Fintype n] [DecidableEq n] [CommRing R]
+    {v : ι → Matrix n n R} (hv : span R (Set.range v) = ⊤) {I : Ideal R}
+    {X : Submodule R (n → R ⧸ I)} (hX : ∀ i, ∀ x ∈ X, v i • x ∈ X) {x : n → R ⧸ I}
+    (hx : x ∈ X) {j : n} (hj : IsUnit (x j)) : X = ⊤ := by
+  -- every matrix maps `X` into itself, as the `v i` span `M_n(R)`
+  have hA (A : Matrix n n R) : ∀ y ∈ X, A • y ∈ X := by
+    induction (hv ▸ mem_top : A ∈ span R (Set.range v)) using span_induction with
+    | mem A hA =>
+      obtain ⟨i, rfl⟩ := hA
+      exact hX i
+    | zero => exact fun y _ ↦ by rw [zero_smul]; exact X.zero_mem
+    | add A B _ _ hA hB => exact fun y hy ↦ by rw [add_smul]; exact X.add_mem (hA y hy) (hB y hy)
+    | smul r A _ hA => exact fun y hy ↦ by rw [smul_assoc]; exact X.smul_mem r (hA y hy)
+  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (↑hj.unit⁻¹ : R ⧸ I)
+  have hsingle (i : n) : Pi.single i 1 ∈ X := by
+    have h := hA (single i j r) x hx
+    rwa [Matrix.Module.single_smul, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, hr,
+      IsUnit.val_inv_mul] at h
+  refine eq_top_iff'.2 fun y ↦ ?_
+  rw [← Finset.univ_sum_single y]
+  refine X.sum_mem fun i _ ↦ ?_
+  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (y i)
+  rw [← hs, ← mul_one (Ideal.Quotient.mk I s), ← Ideal.Quotient.algebraMap_eq, ← Algebra.smul_def,
+    Pi.single_smul]
+  exact X.smul_mem s (hsingle i)
 
 /-- A family of matrices spans `M_n(L)` exactly when the vectors of their entries, indexed by
 `n × n`, span the coordinate space. -/
