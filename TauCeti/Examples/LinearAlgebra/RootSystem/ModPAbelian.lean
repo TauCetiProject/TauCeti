@@ -8,17 +8,18 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.Type
 
 /-!
-# The dominance test in types `C₂`, `D₄^ℍ` and `B₃`
+# The dominance test in types `C₃`, `D₄^ℍ` and `B₃`
 
 `TauCeti.ModPAbelianType.nonneg_of_forall_mem_testNodes` decides the coroot order below a coweight
 of mod `p` abelian type at a few test nodes. The first two examples show that the test node in type
-`C₂` cannot be replaced by the other node, and that none of the three test nodes in type `D₄^ℍ` can
-be omitted. The third shows that the two coweights must lie in the same coset of the coroot lattice.
-In the first two, `x` lists the coefficients of a difference `μ - ν` in the simple coroots, where
-`μ` is of mod `p` abelian type and `ν` is dominant.
+`C₃` cannot be replaced by the other two nodes, and that none of the three test nodes in type `D₄^ℍ`
+can be omitted. The third shows that the two coweights must lie in the same coset of the coroot
+lattice. In the first two, `x` lists the coefficients of a difference `μ - ν` in the simple coroots,
+where `μ` is of mod `p` abelian type and `ν` is dominant.
 
-* In type `C₂`, take `μ = 2ϖ₂^∨` and `ν = 2ϖ₁^∨`. Then `μ - ν = -α₁^∨`, that is `x = (-1, 0)`, so
-  `ν ≤ μ` fails. The test node `1` detects this, and the node `2` does not.
+* In type `C₃`, take `μ = 2ϖ₃^∨` and `ν = 2ϖ₁^∨`. Then `μ - ν = α₃^∨ - α₁^∨`, that is
+  `x = (-1, 0, 1)`, so `ν ≤ μ` fails. The test node `1` detects this, and the nodes `2` and `3` do
+  not.
 * In type `D₄^ℍ`, take `μ = 2ϖ₄^∨`. For `ν = 2ϖ₃^∨` the difference is `α₄^∨ - α₃^∨`, and only the
   test node `3` detects that `ν ≤ μ` fails. For `ν = 2ϖ₁^∨` it is `α₄^∨ - α₁^∨`, and only the test
   node `1` does. For `μ = 2ϖ₃^∨` and `ν = 2ϖ₄^∨` it is `α₃^∨ - α₄^∨`, and only the test node `4`
@@ -40,13 +41,14 @@ namespace TauCeti.Examples
 
 open ModPAbelianType
 
-/-- **In type `C₂` the test node is the first one.** The vector `(-1, 0)` satisfies the hypothesis
-of the test outside the node of the family, and it is negative exactly at the test node. -/
-theorem typeC_two_test :
-    (∀ i ∉ (C 2).cocharacterNodes, ((C 2).dynkinType.cartanMatrix *ᵥ ![-1, 0]) i ≤ 0) ∧
-      ∀ i, (![-1, 0] : Fin 2 → ℤ) i < 0 ↔ i ∈ (C 2).testNodes := by
-  have key : ∀ i : Fin 2, ¬(i : ℕ) + 1 = 2 → (CartanMatrix.C 2 *ᵥ ![-1, 0]) i ≤ 0 := by decide
-  have key' : ∀ i : Fin 2, (![-1, 0] : Fin 2 → ℤ) i < 0 ↔ (i : ℕ) = 0 := by decide
+/-- **In type `C₃` the test node is the first one.** The vector `(-1, 0, 1)` satisfies the
+hypothesis of the test outside the node of the family, and it is negative exactly at the test
+node. -/
+theorem typeC_three_test :
+    (∀ i ∉ (C 3).cocharacterNodes, ((C 3).dynkinType.cartanMatrix *ᵥ ![-1, 0, 1]) i ≤ 0) ∧
+      ∀ i, (![-1, 0, 1] : Fin 3 → ℤ) i < 0 ↔ i ∈ (C 3).testNodes := by
+  have key : ∀ i : Fin 3, ¬(i : ℕ) + 1 = 3 → (CartanMatrix.C 3 *ᵥ ![-1, 0, 1]) i ≤ 0 := by decide
+  have key' : ∀ i : Fin 3, (![-1, 0, 1] : Fin 3 → ℤ) i < 0 ↔ (i : ℕ) = 0 := by decide
   refine ⟨fun i hi ↦ ?_, fun i ↦ (key' i).trans mem_testNodes_C.symm⟩
   simp only [dynkinType_C, DynkinType.cartanMatrix_C]
   exact key i (mem_cocharacterNodes_C.not.mp hi)
