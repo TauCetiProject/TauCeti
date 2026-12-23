@@ -109,9 +109,7 @@ theorem isDerivedComplete : IsDerivedComplete (Ideal.span {(p : B)}) B := by
 /-- **The ring of a crystalline prism is classically `p`-adically complete**: it is derived
 `p`-complete and `p`-torsion-free, hence `p`-adically Hausdorff. -/
 theorem isAdicComplete : IsAdicComplete (Ideal.span {(p : B)}) B :=
-  (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton _)).2
-    ⟨h.isDerivedComplete, h.isDerivedComplete.isHausdorff_span_singleton_of_isSMulRegular
-      h.isRegular_natCast.left⟩
+  h.isDerivedComplete.isAdicComplete_span_singleton_of_isSMulRegular h.isRegular_natCast.left
 
 /-- **A crystalline prism is the crystalline prism of its ring.** -/
 theorem eq_crystalline : P = crystalline h.isRegular_natCast h.isDerivedComplete :=
