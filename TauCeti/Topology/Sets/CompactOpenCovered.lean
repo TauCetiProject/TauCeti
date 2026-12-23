@@ -17,6 +17,11 @@ change if points lift to the base change and the inverse images of compact opens
 intersections there. The file also gives criteria for all compact opens of `S` to be compact-open
 covered. These are the topological inputs for the v-topology.
 
+The composition and base change results generalize the arguments of Mathlib's bind and pullback
+instances for `AlgebraicGeometry.QuasiCompactCover`
+(`Mathlib/AlgebraicGeometry/Cover/QuasiCompact.lean`, Stacks 022D)
+from covers of schemes to families of maps of topological spaces.
+
 ## Main results
 
 * `IsCompactOpenCovered.of_isOpenMap_comp`: refinement by open maps.
@@ -31,6 +36,7 @@ covered. These are the topological inputs for the v-topology.
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds*, §8, Definition 8.1.
+* [Stacks, Tag 022D](https://stacks.math.columbia.edu/tag/022D).
 -/
 
 public section
