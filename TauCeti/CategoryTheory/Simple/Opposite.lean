@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Opposite
 public import Mathlib.CategoryTheory.Simple
 
 /-!
 # Simple objects in the opposite category
 
 An object of an abelian category `C` is simple if and only if its opposite is simple in `Cᵒᵖ`: in an
-abelian category, the simple objects are also the objects `X` such that every epimorphism out of `X`
-is either an isomorphism or zero.
+abelian category, the simple objects are precisely the nonzero objects `X` such that every
+epimorphism out of `X` is either an isomorphism or zero.
 
 ## Main results
 
