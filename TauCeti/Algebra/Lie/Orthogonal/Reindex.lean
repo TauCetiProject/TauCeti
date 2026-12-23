@@ -46,8 +46,10 @@ variable [Fintype p] [Fintype q]
 
 /-- The isomorphism `𝔰𝔬(p, q) ≃ 𝔰𝔬(q, p)` exchanging the two blocks of indices. -/
 def so'Comm : so' p q R ≃ₗ⁅R⁆ so' q p R :=
+  (LieEquiv.ofEq (so' p q R) (skewAdjointMatricesLieSubalgebra (indefiniteDiagonal p q R))
+    (by rw [so'])).trans <|
   (skewAdjointMatricesLieSubalgebraEquivTranspose (indefiniteDiagonal p q R)
-    (reindexAlgEquiv R R (Equiv.sumComm p q)) (transpose_reindex _ _)).trans <|
+    (reindexAlgEquiv R R (Equiv.sumComm p q)) (fun _ ↦ by simp)).trans <|
   LieEquiv.ofEq _ _ <| by
     ext A
     have h : reindexAlgEquiv R R (Equiv.sumComm p q) (indefiniteDiagonal p q R) =
@@ -63,8 +65,10 @@ exchanged. -/
 @[simp]
 theorem coe_so'Comm_apply (X : so' p q R) :
     (so'Comm p q R X : Matrix (q ⊕ p) (q ⊕ p) R) =
-      (X : Matrix (p ⊕ q) (p ⊕ q) R).submatrix Sum.swap Sum.swap :=
-  (rfl)
+      (X : Matrix (p ⊕ q) (p ⊕ q) R).submatrix Sum.swap Sum.swap := by
+  rw [so'Comm, LieEquiv.trans_apply, LieEquiv.trans_apply, LieEquiv.ofEq_apply,
+    skewAdjointMatricesLieSubalgebraEquivTranspose_apply, LieEquiv.ofEq_apply]
+  simp
 
 /-- The inverse of the exchange of blocks is the exchange of blocks. -/
 @[simp]
