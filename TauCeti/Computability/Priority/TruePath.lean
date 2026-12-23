@@ -328,6 +328,10 @@ noncomputable def node (h : HasLiminfs δ) (n : ℕ) : List O := Stream'.take n 
 
 variable (h : HasLiminfs δ)
 
+/-- The `n`th node of the true path is the first `n` entries of the true path, so the
+`Stream'.take` API applies to it. -/
+theorem node_eq_take (n : ℕ) : node h n = Stream'.take n (truePath h) := (rfl)
+
 @[simp] theorem node_zero : node h 0 = [] := Stream'.take_zero _
 
 theorem node_succ (n : ℕ) : node h (n + 1) = node h n ++ [truePath h n] := Stream'.take_succ' n
