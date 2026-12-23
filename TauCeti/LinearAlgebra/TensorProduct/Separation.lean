@@ -6,7 +6,10 @@ Authors: Codex
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # Separating tensors by linear maps
@@ -14,10 +17,16 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 Families of linear maps detecting zero in the left factor also detect zero after tensoring
 with a projective right factor over a commutative semiring. Products of separating families
 of linear functionals likewise detect zero tensors by contraction in both factors.
+Over a principal ideal domain, tensoring with a torsion-free right factor also preserves
+zero detection when the common target of the detecting maps is flat.
 These lemmas supply the shared separation step for rational-point separation and reducedness
 of tensor products of algebras. Over a field, every module is projective. In particular, over a
 commutative semiring without zero divisors, the tensor product of nonzero vectors of projective
 modules is nonzero (`TauCeti.tmul_ne_zero`).
+
+The principal-ideal-domain version adapts `New.tensor_eq_zero_of_separating` in
+`src/Lib/General/LinearAlgebra/TensorChains.lean` of the community Riemann Hypothesis repository
+at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -42,6 +51,27 @@ theorem tensor_eq_zero_of_forall_rTensor_eq_zero
   intro i
   simpa only [← LinearMap.rTensor_def, hx i, map_zero, LinearMap.comp_id] using
     (LinearMap.tensorComponent_map φ (f i) LinearMap.id x).symm
+
+/-- Over a principal ideal domain, a family detecting zero in the left factor detects zero
+after tensoring with a torsion-free module. -/
+theorem tensor_eq_zero_of_forall_rTensor_eq_zero_of_isTorsionFree
+    {R M N P ι : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.IsTorsionFree R N]
+    [AddCommGroup P] [Module R P] [Module.Flat R P] (f : ι → M →ₗ[R] P)
+    (hf : ∀ m, (∀ i, f i m = 0) → m = 0)
+    (x : M ⊗[R] N) (hx : ∀ i, (f i).rTensor N x = 0) :
+    x = 0 := by
+  obtain ⟨L, hL, hmem⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite {x}
+    (Set.finite_singleton x)
+  let : Module.Finite R L := hL
+  have : Module.Free R L := Module.free_of_finite_type_torsion_free'
+  obtain ⟨y, rfl⟩ := hmem (Set.mem_singleton x)
+  have hy (i : ι) : (f i).rTensor L y = 0 := by
+    apply Module.Flat.lTensor_preserves_injective_linearMap (M := P) L.subtype L.subtype_injective
+    rw [map_zero, ← LinearMap.comp_apply, LinearMap.lTensor_comp_rTensor,
+      ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
+    exact hx i
+  rw [tensor_eq_zero_of_forall_rTensor_eq_zero f hf y hy, map_zero]
 
 /-- Products of separating families of linear functionals detect zero tensors when the
 right factor is projective. -/
