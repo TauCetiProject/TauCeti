@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -22,7 +23,8 @@ A vector `v` has weight `n` precisely when its coaction restricts to `v ⊗ Tⁿ
 `v` by its `n`-th power (`BialgHom.endOfPoint_tmul_of_mem_cocharacterWeightSpace`).
 The projection `pₙ` (`BialgHom.cocharacterWeightProj`) extracts the coefficient of `Tⁿ` from
 the restricted coaction (`BialgHom.cocharacterWeightProj_apply`). The projections are
-orthogonal idempotents.
+orthogonal idempotents, and `V` is the internal direct sum of the `Vₙ`
+(`BialgHom.isInternal_cocharacterWeightSpace`).
 
 The decreasing filtration `Fᵃ V` (`BialgHom.weightFiltration`) is the sum of the `Vₙ` for
 `n ≥ a`. It consists of the vectors whose lower components vanish
@@ -155,13 +157,18 @@ theorem weightFiltration_antitone : Antitone (l.weightFiltration V) := by
   rw [weightFiltration_def l V b]
   exact iSup₂_le fun _ h ↦ l.cocharacterWeightSpace_le_weightFiltration V (hab.trans h)
 
+/-- A comodule is the internal direct sum of its cocharacter weight spaces. -/
+theorem isInternal_cocharacterWeightSpace :
+    DirectSum.IsInternal (l.cocharacterWeightSpace V) := by
+  refine DirectSum.IsInternal.comp_equiv ?_ Multiplicative.ofAdd
+  -- The weight decomposition is stated with classical decidable equality on the characters.
+  convert isInternal_weightSpace V
+    ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom
+
 /-- The cocharacter weight spaces span the whole comodule. -/
 @[simp]
-theorem iSup_cocharacterWeightSpace_eq_top : ⨆ n, l.cocharacterWeightSpace V n = ⊤ := by
-  -- Match the equality decision used by the internal direct sum of the weight spaces.
-  let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
-  simp only [cocharacterWeightSpace_def]
-  rw [Multiplicative.ofAdd.iSup_comp, (isInternal_weightSpace V _).submodule_iSup_eq_top]
+theorem iSup_cocharacterWeightSpace_eq_top : ⨆ n, l.cocharacterWeightSpace V n = ⊤ :=
+  (l.isInternal_cocharacterWeightSpace V).submodule_iSup_eq_top
 
 /-- The image of the weight-`a` projection is the whole weight-`a` space. -/
 @[simp]
@@ -228,6 +235,19 @@ theorem cocharacterWeightProj_of_mem_of_ne {a b : ℤ} (h : a ≠ b) {v : V}
   rw [cocharacterWeightProj_def]
   exact convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
     (Multiplicative.ofAdd.injective.ne h) (l.mem_cocharacterWeightSpace_iff_mem_weightSpace.mp hv)
+
+/-- If the cocharacter acts on all of `V` through `t ↦ tᵃ`, then no other weight occurs. -/
+theorem cocharacterWeightSpace_eq_bot_of_eq_top {a b : ℤ} (h : l.cocharacterWeightSpace V a = ⊤)
+    (hb : b ≠ a) : l.cocharacterWeightSpace V b = ⊥ := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  exact weightSpace_eq_bot_of_eq_top h (Multiplicative.ofAdd.injective.ne hb)
+
+/-- If the cocharacter acts on a nontrivial `V` through `t ↦ tᵃ`, then `a` is the only weight
+through which it acts on all of `V`. -/
+theorem cocharacterWeightSpace_eq_top_iff_of_eq_top [Nontrivial V] {a b : ℤ}
+    (h : l.cocharacterWeightSpace V a = ⊤) : l.cocharacterWeightSpace V b = ⊤ ↔ b = a := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  rw [weightSpace_eq_top_iff_of_eq_top h, Multiplicative.ofAdd.injective.eq_iff]
 
 /-- Projecting twice to the same weight has the same effect as projecting once. -/
 @[simp]

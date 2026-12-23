@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
-public import TauCeti.Analysis.SpecialFunctions.Exp.Pade
+public import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Basic
 
 import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic

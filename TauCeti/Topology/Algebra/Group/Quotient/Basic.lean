@@ -23,7 +23,8 @@ Generic facts about quotients of groups equipped with a topology. The image of a
 its restricted quotient map, and the isomorphism for an open normal subgroup restricted to a
 subgroup need only `[SeparatelyContinuousMul G]`. The open normal subgroup correspondence
 holds for an arbitrary topology on `G`.
-Multiplication on a normal quotient needs `[ContinuousMul G]`. The third isomorphism theorem
+Multiplication on a normal quotient is jointly, respectively separately, continuous if it is so on
+`G`. The third isomorphism theorem
 holds for arbitrary quotient topologies, without continuity assumptions on the group operations.
 The inverse-translation results additionally require `[DiscreteTopology (G ⧸ U)]`.
 The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup `N`, is discrete when
@@ -58,6 +59,10 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   normalizer of `K` is continuous on `G ⧸ K`.
 * `QuotientGroup.continuous_map`, `QuotientAddGroup.continuous_map`: the homomorphism of quotients
   induced by a continuous homomorphism is continuous.
+* `QuotientGroup.indiscreteTopology_of_dense`, `QuotientAddGroup.indiscreteTopology_of_dense`: the
+  coset space by a dense subgroup is indiscrete.
+* `QuotientGroup.instSeparatelyContinuousMul`: separately continuous multiplication descends to a
+  normal quotient, with an additive counterpart.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -116,6 +121,24 @@ instance instContinuousMul {G : Type*} [Group G] [TopologicalSpace G] [Continuou
     rw [← (isOpenQuotientMap_mk.prodMap isOpenQuotientMap_mk).continuous_comp_iff]
     exact continuous_mk.comp continuous_mul
 
+/-- A normal quotient inherits separately continuous multiplication. The priority is low so that
+instance search first derives this from jointly continuous multiplication, when there is some, which
+keeps the synthesised instances small for quotients of large products such as adele groups. -/
+@[to_additive /-- An additive quotient inherits separately continuous addition. The priority is
+low so that instance search first derives this from jointly continuous addition, when there is
+some. -/]
+instance (priority := low) instSeparatelyContinuousMul {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal] :
+    SeparatelyContinuousMul (G ⧸ N) where
+  continuous_const_mul {a} := by
+    obtain ⟨g, rfl⟩ := mk_surjective a
+    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
+    exact continuous_mk.comp (continuous_const_mul g)
+  continuous_mul_const {a} := by
+    obtain ⟨g, rfl⟩ := mk_surjective a
+    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
+    exact continuous_mk.comp (continuous_mul_const g)
+
 open Topology in
 /-- The coset space `G ⧸ K` of a topological group by any subgroup `K`, normal or not, is regular.
 When `K` is closed, `G ⧸ K` is also `T1` (`QuotientGroup.instT1Space`), hence `T3`. -/
@@ -173,6 +196,25 @@ theorem continuous_map {G H : Type*} [Group G] [TopologicalSpace G] [Group H]
     (hf : Continuous f) (h : N ≤ M.comap f) : Continuous (map N M f h) :=
   (isQuotientMap_mk N).continuous_iff.2 <| by
     simpa only [Function.comp_def, map_mk] using continuous_mk.comp hf
+
+/-- The coset space of a group with separately continuous multiplication by a dense subgroup,
+normal or not, is indiscrete. -/
+@[to_additive /-- The coset space of an additive group with separately continuous addition by a
+dense subgroup, normal or not, is indiscrete. -/]
+theorem indiscreteTopology_of_dense {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {N : Subgroup G} (hN : Dense (N : Set G)) :
+    IndiscreteTopology (G ⧸ N) := by
+  refine ⟨top_unique fun U hU ↦ (TopologicalSpace.isOpen_top_iff U).2 ?_⟩
+  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
+  · exact .inl rfl
+  refine .inr (Set.eq_univ_of_forall fun y ↦ ?_)
+  induction y using QuotientGroup.induction_on with | _ y
+  induction u using QuotientGroup.induction_on with | _ u
+  -- The left translates `y * n` lying over `U` form an open set, which meets the dense `N`.
+  have hV : IsOpen (((↑) ∘ (y * ·) : G → G ⧸ N) ⁻¹' U) :=
+    hU.preimage (continuous_mk.comp SeparatelyContinuousMul.continuous_const_mul)
+  obtain ⟨n, hnV, hnN⟩ := hN.inter_open_nonempty _ hV ⟨y⁻¹ * u, by simpa using hu⟩
+  rwa [Set.mem_preimage, Function.comp_apply, QuotientGroup.mk_mul_of_mem _ hnN] at hnV
 
 end QuotientGroup
 
