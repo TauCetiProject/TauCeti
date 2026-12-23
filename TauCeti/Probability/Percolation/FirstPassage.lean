@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Basic
 import Mathlib.Basic.NNReal.Basic
 import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Logic.Equiv.List
@@ -211,6 +212,12 @@ theorem exists_pathEnd_eq_iff {x y : ι → ℤ} :
         simp [hm, ← Pi.single_smul]
       · refine ⟨List.replicate m (i, false), ?_⟩
         simp [hm, ← Pi.single_smul, ← Pi.single_neg]
+
+/-- A nonzero natural multiple is reachable from the origin exactly when the original
+displacement is reachable. -/
+theorem exists_pathEnd_zero_nsmul_iff {x : ι → ℤ} {n : ℕ} (hn : n ≠ 0) :
+    (∃ p, pathEnd 0 p = n • x) ↔ ∃ p, pathEnd 0 p = x := by
+  simp only [exists_pathEnd_eq_iff, sub_zero, Function.support_const_smul_of_ne_zero _ _ hn]
 
 /-- For a finite index type, any two sites of the lattice are joined by a path. -/
 theorem exists_pathEnd_eq [Finite ι] (x y : ι → ℤ) : ∃ p, pathEnd x p = y :=
