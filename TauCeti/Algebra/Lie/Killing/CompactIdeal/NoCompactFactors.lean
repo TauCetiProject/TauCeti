@@ -79,6 +79,15 @@ theorem hasNoCompactFactors_iff_of_isSimple [IsSimple K L] :
   rw [hasNoCompactFactors_iff, LieIdeal.topEquiv.forall_killingForm_neg_iff]
   simp only [isAtom_iff_eq_top, forall_eq]
 
+/-- Having no compact factors is invariant under isomorphism of Lie algebras. -/
+theorem _root_.LieEquiv.hasNoCompactFactors_iff {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    (e : L ≃ₗ⁅K⁆ L') : HasNoCompactFactors K L ↔ HasNoCompactFactors K L' := by
+  rw [LieAlgebra.hasNoCompactFactors_iff, LieAlgebra.hasNoCompactFactors_iff,
+    (LieIdeal.orderIsoMapComap e).surjective.forall]
+  refine forall_congr' fun I ↦ ?_
+  rw [OrderIso.isAtom_iff, LieIdeal.orderIsoMapComap_apply,
+    e.forall_killingForm_lieIdealMap_neg_iff]
+
 section FiniteDimensional
 
 variable [FiniteDimensional K L]
@@ -114,60 +123,53 @@ theorem hasNoCompactFactors_iff_forall_ne_bot : HasNoCompactFactors K L ↔
   hasNoCompactFactors_iff_forall_ne_bot_ambient.trans <| forall₂_congr fun I _ ↦
     I.forall_killingForm_neg_iff.not
 
+/-- If a product of finite-dimensional Lie algebras has no compact factors, neither does its first
+factor. -/
+private theorem HasNoCompactFactors.of_prod_left {L' : Type*} [LieRing L'] [LieAlgebra K L']
+    [FiniteDimensional K L'] (h : HasNoCompactFactors K (L × L')) : HasNoCompactFactors K L := by
+  -- An ideal of `L` is an ideal of the product, with the same Killing form.
+  rw [hasNoCompactFactors_iff_forall_ne_bot_ambient] at h ⊢
+  intro I hI hneg
+  refine h (I.comap (LieHom.fst K L L') ⊓ (⊥ : LieIdeal K L').comap (LieHom.snd K L L')) ?_ ?_
+  · obtain ⟨x, hx, hx₀⟩ := not_forall₂.mp (mt (LieSubmodule.eq_bot_iff I).mpr hI)
+    exact mt (LieSubmodule.eq_bot_iff _).mp fun h ↦
+      hx₀ (congrArg Prod.fst (h (x, 0) ⟨hx, by simp⟩))
+  · rintro p ⟨hp₁, hp₂⟩ hp
+    have hp₂ : p.2 = 0 := by simpa using hp₂
+    simpa [hp₂] using hneg p.1 hp₁ fun h ↦ hp (Prod.ext h hp₂)
+
 /-- **A product of finite-dimensional Lie algebras has no compact factors exactly when neither
 factor has any.** -/
 @[simp]
 theorem hasNoCompactFactors_prod_iff {L' : Type*} [LieRing L'] [LieAlgebra K L']
     [FiniteDimensional K L'] :
     HasNoCompactFactors K (L × L') ↔ HasNoCompactFactors K L ∧ HasNoCompactFactors K L' := by
-  -- An ideal of one factor is an ideal of the product, with the same Killing form. Conversely, an
-  -- ideal of the product with negative definite Killing form meets both factors in ideals with
+  -- An ideal of the product with negative definite Killing form meets both factors in ideals with
   -- negative definite Killing form. If these are zero, the ideal is central, so its Killing form
   -- vanishes and it is zero.
+  refine ⟨fun h ↦ ⟨h.of_prod_left,
+    ((LieEquiv.prodComm K L L').hasNoCompactFactors_iff.mp h).of_prod_left⟩, ?_⟩
   simp only [hasNoCompactFactors_iff_forall_ne_bot_ambient]
-  refine ⟨fun h ↦ ⟨fun I hI hneg ↦ ?_, fun I hI hneg ↦ ?_⟩, fun ⟨h₁, h₂⟩ I hI hneg ↦ ?_⟩
-  · refine h (I.comap (LieHom.fst K L L') ⊓ (⊥ : LieIdeal K L').comap (LieHom.snd K L L')) ?_ ?_
-    · obtain ⟨x, hx, hx₀⟩ := not_forall₂.mp (mt (LieSubmodule.eq_bot_iff I).mpr hI)
-      exact mt (LieSubmodule.eq_bot_iff _).mp fun h ↦
-        hx₀ (congrArg Prod.fst (h (x, 0) ⟨hx, by simp⟩))
-    · rintro p ⟨hp₁, hp₂⟩ hp
-      have hp₂ : p.2 = 0 := by simpa using hp₂
-      simpa [hp₂] using hneg p.1 hp₁ fun h ↦ hp (Prod.ext h hp₂)
-  · refine h ((⊥ : LieIdeal K L).comap (LieHom.fst K L L') ⊓ I.comap (LieHom.snd K L L')) ?_ ?_
-    · obtain ⟨x, hx, hx₀⟩ := not_forall₂.mp (mt (LieSubmodule.eq_bot_iff I).mpr hI)
-      exact mt (LieSubmodule.eq_bot_iff _).mp fun h ↦
-        hx₀ (congrArg Prod.snd (h (0, x) ⟨by simp, hx⟩))
-    · rintro p ⟨hp₁, hp₂⟩ hp
-      have hp₁ : p.1 = 0 := by simpa using hp₁
-      simpa [hp₁] using hneg p.2 hp₂ fun h ↦ hp (Prod.ext hp₁ h)
-  · have hA : I.comap (LieHom.inl K L L') = ⊥ := by
-      by_contra hA
-      exact h₁ _ hA fun x hx hx₀ ↦ by simpa using hneg (x, 0) hx (by simpa using hx₀)
-    have hB : I.comap (LieHom.inr K L L') = ⊥ := by
-      by_contra hB
-      exact h₂ _ hB fun x hx hx₀ ↦ by simpa using hneg (0, x) hx (by simpa using hx₀)
-    obtain ⟨p, hp, hp₀⟩ := not_forall₂.mp (mt (LieSubmodule.eq_bot_iff I).mpr hI)
-    have hpq (q : L × L') : ⁅q, p⁆ = 0 := by
-      have h₁ : ⁅q.1, p.1⁆ ∈ I.comap (LieHom.inl K L L') := by
-        simpa using I.lie_mem (x := (q.1, (0 : L'))) hp
-      have h₂ : ⁅q.2, p.2⁆ ∈ I.comap (LieHom.inr K L L') := by
-        simpa using I.lie_mem (x := ((0 : L), q.2)) hp
-      rw [hA, LieSubmodule.mem_bot] at h₁
-      rw [hB, LieSubmodule.mem_bot] at h₂
-      exact Prod.ext h₁ h₂
-    have had : ad K (L × L') p = 0 := LinearMap.ext fun q ↦ by
-      rw [ad_apply, ← lie_skew, hpq, neg_zero, LinearMap.zero_apply]
-    exact (hneg p hp hp₀).ne (by simp [killingForm_apply_apply, had])
+  rintro ⟨h₁, h₂⟩ I hI hneg
+  have hA : I.comap (LieHom.inl K L L') = ⊥ := by
+    by_contra hA
+    exact h₁ _ hA fun x hx hx₀ ↦ by simpa using hneg (x, 0) hx (by simpa using hx₀)
+  have hB : I.comap (LieHom.inr K L L') = ⊥ := by
+    by_contra hB
+    exact h₂ _ hB fun x hx hx₀ ↦ by simpa using hneg (0, x) hx (by simpa using hx₀)
+  obtain ⟨p, hp, hp₀⟩ := not_forall₂.mp (mt (LieSubmodule.eq_bot_iff I).mpr hI)
+  have hpq (q : L × L') : ⁅q, p⁆ = 0 := by
+    have h₁ : ⁅q.1, p.1⁆ ∈ I.comap (LieHom.inl K L L') := by
+      simpa using I.lie_mem (x := (q.1, (0 : L'))) hp
+    have h₂ : ⁅q.2, p.2⁆ ∈ I.comap (LieHom.inr K L L') := by
+      simpa using I.lie_mem (x := ((0 : L), q.2)) hp
+    rw [hA, LieSubmodule.mem_bot] at h₁
+    rw [hB, LieSubmodule.mem_bot] at h₂
+    exact Prod.ext h₁ h₂
+  have had : ad K (L × L') p = 0 := LinearMap.ext fun q ↦ by
+    rw [ad_apply, ← lie_skew, hpq, neg_zero, LinearMap.zero_apply]
+  exact (hneg p hp hp₀).ne (by simp [killingForm_apply_apply, had])
 
 end FiniteDimensional
-
-/-- Having no compact factors is invariant under isomorphism of Lie algebras. -/
-theorem _root_.LieEquiv.hasNoCompactFactors_iff {L' : Type*} [LieRing L'] [LieAlgebra K L']
-    (e : L ≃ₗ⁅K⁆ L') : HasNoCompactFactors K L ↔ HasNoCompactFactors K L' := by
-  rw [LieAlgebra.hasNoCompactFactors_iff, LieAlgebra.hasNoCompactFactors_iff,
-    (LieIdeal.orderIsoMapComap e).surjective.forall]
-  refine forall_congr' fun I ↦ ?_
-  rw [OrderIso.isAtom_iff, LieIdeal.orderIsoMapComap_apply,
-    e.forall_killingForm_lieIdealMap_neg_iff]
 
 end LieAlgebra
