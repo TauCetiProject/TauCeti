@@ -43,6 +43,9 @@ eigenvalues of arithmetic and geometric Frobenius.
   element acts with determinant `1`.
 * `Representation.detChar`: the determinant character `g ↦ det ρ(g)` of a representation of a
   group, valued in the units of the coefficient ring, with `Representation.detChar_trivial`.
+* `Representation.Equiv.detChar_eq`, `Representation.detChar_prod`,
+  `Representation.detChar_dual`: the determinant character is invariant under isomorphism,
+  multiplicative on products, and inverted by passing to the contragredient representation.
 * `Representation.charpoly_apply_mul_comm` and `Representation.charpoly_apply_conj`: cyclic and
   conjugation invariance.
 * `Representation.charpoly_prod_apply`: multiplicativity on products.
@@ -119,6 +122,11 @@ theorem detChar_comp {H : Type*} [Group H] (ρ : Representation R G V) (f : H �
     detChar (ρ.comp f) = ρ.detChar.comp f := by
   ext h
   simp only [coe_detChar_apply, MonoidHom.comp_apply]
+
+/-- Isomorphic representations have the same determinant character. -/
+theorem Equiv.detChar_eq {W : Type*} [AddCommGroup W] [Module R W] {ρ : Representation R G V}
+    {σ : Representation R G W} (φ : ρ.Equiv σ) : ρ.detChar = σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (φ.det_apply_eq g)
 
 end DetChar
 
@@ -234,6 +242,17 @@ inverses of those of `g` in the original representation, counted with multiplici
 theorem aroots_charpoly_dual_apply {S : Type*} [Field S] [Algebra R S] (g : G) :
     (ρ.dual g).charpoly.aroots S = ((ρ g).charpoly.aroots S).map (·⁻¹) := by
   rw [charpoly_dual_apply, aroots_charpoly_apply_inv]
+
+/-- The determinant character of a direct sum is the product of the determinant characters. -/
+theorem detChar_prod (σ : Representation R G W) : (ρ.prod σ).detChar = ρ.detChar * σ.detChar :=
+  MonoidHom.ext fun g => Units.ext (LinearMap.det_prodMap (ρ g) (σ g))
+
+/-- The determinant character of the contragredient representation is the inverse of the
+determinant character. -/
+theorem detChar_dual : ρ.dual.detChar = ρ.detChar⁻¹ :=
+  MonoidHom.ext fun g => Units.ext <| by
+    rw [coe_detChar_apply, dual_apply, ← LinearMap.dualMap_def, LinearMap.det_dualMap,
+      inv_apply, ← map_inv, coe_detChar_apply]
 
 end Group
 
