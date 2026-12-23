@@ -63,11 +63,7 @@ finitely generated projective representation. -/
 theorem trace_eq_zero_of_dvd_orderOf (hp : ¬IsUnit (p : A)) {g : G} (hg : p ∣ orderOf g) :
     LinearMap.trace A V (ρ g) = 0 := by
   have : Module.Finite A[G] ρ.asModule := .of_restrictScalars_finite A _ _
-  have h : ofModule' (k := A) (G := G) ρ.asModule g = ρ.asModuleEquiv.symm.conj (ρ g) := by
-    ext x
-    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, asModuleEquiv_symm_map_rho,
-      LinearEquiv.symm_apply_apply, TauCeti.Representation.ofModule'_apply, MonoidAlgebra.of_apply]
-  rw [← LinearMap.trace_conj' (ρ g) ρ.asModuleEquiv.symm, ← h,
+  rw [← character, ← ρ.char_ofModule'_asModule, character,
     TauCeti.trace_ofModule'_eq_zero_of_dvd_orderOf ρ.asModule hp hg]
 
 /-- **Projective characters vanish at `p`-singular elements.** If `ρ` is a finitely generated

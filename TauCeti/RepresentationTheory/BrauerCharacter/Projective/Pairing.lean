@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.Algebra.Module.ProjectiveCover.Basic
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.ProjectiveCover.Multiplicity
 import TauCeti.RepresentationTheory.AsModule
@@ -18,6 +19,7 @@ import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BrauerCharacter.Lattice
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
+import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.LinHom.Basic
 import TauCeti.RepresentationTheory.OfModule
@@ -37,10 +39,11 @@ primitive `m`-th root of unity for some `m` divisible by the order of every `p`-
 `∑_g Φ_P(g⁻¹) φ_U(g) = |G| dim_k Hom_{k[G]}(P, U)`
 
 (`Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`), for Brauer characters with values
-in any domain, for instance `ℂ`. If `P` is the projective cover of a simple module `S` with
-endomorphism ring `k` and `U = T` is simple, the right-hand side is `|G|` when `S ≅ T` and `0`
-otherwise. These are the duality relations between the characters of projective covers and those of
-their simple heads, for the pairing `|G|⁻¹ ∑_{g p-regular} f₁(g⁻¹) f₂(g)`.
+in any domain, for instance `ℂ`. The roots of unity in `k` make every simple `k[G]`-module have
+endomorphism ring `k` (`TauCeti.finrank_end_eq_one_of_charP_of_hasEnoughRootsOfUnity`). So if `P` is
+the projective cover of a simple module `S` and `U = T` is simple, the right-hand side is `|G|` when
+`S ≅ T` and `0` otherwise. These are the duality relations between the characters of projective
+covers and those of their simple heads, for the pairing `|G|⁻¹ ∑_{g p-regular} f₁(g⁻¹) f₂(g)`.
 
 The function `Φ_P` is the ordinary character of a lift: for a projective representation `ξ` of `G`
 on an `O`-lattice, the ordinary character of `ξ` is the Brauer character of its reduction, at every
@@ -102,9 +105,8 @@ private theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_aux [HasEnoughRoo
     ∑ g, ρ.brauerCharacter p τ g⁻¹ * σ.brauerCharacter p τ g =
       Nat.card G * finrank (ResidueField O) (IntertwiningMap ρ σ) := by
   let k := ResidueField O
-  have hp : ¬IsUnit (p : O) := by
-    rw [← mem_nonunits_iff, ← mem_maximalIdeal, ← residue_eq_zero_iff, map_natCast,
-      CharP.cast_eq_zero]
+  have hp : ¬IsUnit (p : O) :=
+    (mem_maximalIdeal _).mp ((charP_residueField_iff Fact.out).mp inferInstance)
   -- `D` is the dual of the projective representation `Hom_k(ρ, σ)`, and `δ` is a lift of `D`.
   let D := (linHom ρ σ).dual
   have : Module.Finite k[G] ρ.asModule := .of_restrictScalars_finite k _ _
@@ -203,17 +205,18 @@ theorem sum_brauerCharacter_ofModule'_inv_mul_eq [Module.Projective (ResidueFiel
     (e.congrLeft T (ResidueField O)).finrank_eq]
 
 /-- **Projective and irreducible Brauer characters are dual: the diagonal.** The pairing of the
-character of a projective cover of a simple module `T` with endomorphism ring `k` and the Brauer
-character of `T` is `|G|`. The hypotheses on `O`, `k` and `m`, including the roots of unity in `k`,
-are those of `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`. -/
+character of a projective cover of a simple module `T` and the Brauer character of `T` is `|G|`. The
+hypotheses on `O`, `k` and `m` are those of
+`Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`; the roots of unity in `k` make the
+endomorphism ring of `T` equal to `k`. -/
 theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_card {f : P →ₗ[(ResidueField O)[G]] T}
-    (hf : TauCeti.IsProjectiveCover f) [IsSimpleModule (ResidueField O)[G] T]
-    (hend : finrank (ResidueField O) (End (ResidueField O)[G] T) = 1) :
+    (hf : TauCeti.IsProjectiveCover f) [IsSimpleModule (ResidueField O)[G] T] :
     ∑ g, (ofModule' (k := ResidueField O) (G := G) P).brauerCharacter p τ g⁻¹ *
       (ofModule' (k := ResidueField O) (G := G) T).brauerCharacter p τ g = Nat.card G := by
   have := hf.projective
   rw [sum_brauerCharacter_ofModule'_inv_mul_eq p τ hm,
-    hf.finrank_linearMap_eq_finrank_end (.refl _ T), hend, Nat.cast_one, mul_one]
+    hf.finrank_linearMap_eq_finrank_end (.refl _ T),
+    finrank_end_eq_one_of_charP_of_hasEnoughRootsOfUnity p hm T, Nat.cast_one, mul_one]
 
 /-- **Projective and irreducible Brauer characters are dual: off the diagonal.** The pairing of the
 character of a projective cover of a simple module `S` and the Brauer character of a simple module
@@ -231,8 +234,8 @@ theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_zero {f : P →ₗ[(Resid
 end Module
 
 /-- **Duality relations between projective and irreducible Brauer characters.** Let `P i` be
-projective covers of pairwise non-isomorphic simple `k[G]`-modules `S i` with endomorphism ring `k`.
-Then `∑_g Φ_{P i}(g⁻¹) φ_{S j}(g)` is `|G|` for `i = j` and `0` otherwise: the pairing matrix of the
+projective covers of pairwise non-isomorphic simple `k[G]`-modules `S i`. Then
+`∑_g Φ_{P i}(g⁻¹) φ_{S j}(g)` is `|G|` for `i = j` and `0` otherwise: the pairing matrix of the
 projective covers and their simple heads is `|G|` times the identity. The hypotheses on `O`, `k` and
 `m`, including the roots of unity in `k`, are those of
 `Representation.sum_brauerCharacter_inv_mul_brauerCharacter_eq`. -/
@@ -246,14 +249,13 @@ theorem sum_brauerCharacter_inv_mul_brauerCharacter_eq_ite {ι : Type*} [Decidab
     [∀ i, FiniteDimensional (ResidueField O) (S i)]
     [∀ i, IsSimpleModule (ResidueField O)[G] (S i)] (f : ∀ i, P i →ₗ[(ResidueField O)[G]] S i)
     (hf : ∀ i, TauCeti.IsProjectiveCover (f i))
-    (hend : ∀ i, finrank (ResidueField O) (End (ResidueField O)[G] (S i)) = 1)
     (hS : ∀ i j, Nonempty (S i ≃ₗ[(ResidueField O)[G]] S j) → i = j) (i j : ι) :
     ∑ g, (ofModule' (k := ResidueField O) (G := G) (P i)).brauerCharacter p τ g⁻¹ *
         (ofModule' (k := ResidueField O) (G := G) (S j)).brauerCharacter p τ g =
       if i = j then (Nat.card G : L) else 0 := by
   split_ifs with hij
   · subst hij
-    exact sum_brauerCharacter_inv_mul_brauerCharacter_eq_card p τ hm (hf i) (hend i)
+    exact sum_brauerCharacter_inv_mul_brauerCharacter_eq_card p τ hm (hf i)
   · exact sum_brauerCharacter_inv_mul_brauerCharacter_eq_zero p τ hm (hf i)
       ⟨fun e ↦ hij (hS j i ⟨e⟩).symm⟩
 
