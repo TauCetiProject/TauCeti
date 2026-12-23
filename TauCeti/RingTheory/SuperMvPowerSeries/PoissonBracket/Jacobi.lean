@@ -20,7 +20,7 @@ supercommute: `D γ ∘ D η = (-1) ^ (par γ * par η) • D η ∘ D γ`. In d
 `{f, {g, h}} = {{f, g}, h} + (-1) ^ (i * j) {g, {f, h}}`,
 
 so that the Hamiltonian operator `{f, -}` is a graded derivation of the bracket
-(`TauCeti.SuperMvPowerSeries.poissonBracket_poissonBracket`), and in cyclic form
+(`TauCeti.SuperMvPowerSeries.leibniz_poissonBracket`), and in cyclic form
 `TauCeti.SuperMvPowerSeries.poissonBracket_jacobi`. For an odd series `h`, this gives
 `2 {h, {h, x}} = {{h, h}, x}`
 (`TauCeti.SuperMvPowerSeries.two_smul_poissonBracket_poissonBracket`), so that over the rationals
@@ -45,7 +45,7 @@ sums over `Γ × Γ`, which may be reindexed freely
 
 ## Main results
 
-* `TauCeti.SuperMvPowerSeries.poissonBracket_poissonBracket`: the Jacobi identity in derivation
+* `TauCeti.SuperMvPowerSeries.leibniz_poissonBracket`: the Jacobi identity in derivation
   form.
 * `TauCeti.SuperMvPowerSeries.poissonBracket_jacobi`: the Jacobi identity in cyclic form.
 * `TauCeti.SuperMvPowerSeries.two_smul_poissonBracket_poissonBracket`: for odd `h`,
@@ -119,7 +119,7 @@ private theorem coeffwiseSummable_hessPSummand (j : ZMod 2)
     CoeffwiseSummable (hessPSummand κ D j x y z) := by
   refine CoeffwiseSummable.of_rows (fun η => ?_) fun J => ?_
   · simp only [hessPSummand]
-    exact ((((coeffwiseSummable_mapCoeffs hD y).mul_left _).mul_right _).units_smul _).smul _
+    exact ((((coeffwiseSummable_mapCoeffs hD y).mul_left _).mul_right _).smul _).smul _
   · refine (finite_setOf_exists_coeff_mul_ne_zero
       (x := fun p => pderiv par _ p.1 (pderiv par _ p.2 x) * mapCoeffs par _ (D p.2) y)
       (y := fun p => mapCoeffs par _ (D p.1) z) (finite_setOf_coeff_mapCoeffs_ne_zero hD z)
@@ -152,7 +152,7 @@ private theorem coeffwiseSummable_hessQSummand (j : ZMod 2)
   refine CoeffwiseSummable.of_rows (fun γ => ?_) fun J => ?_
   · simp only [hessQSummand]
     exact (((((coeffwiseSummable_mapCoeffs hD z).mapCoeffs (D γ)).mul_left _).mul_left
-      _).units_smul _).smul _
+      _).smul _).smul _
   · -- Only finitely many `γ` have `D γ (D η a) ≠ 0` for some `η`, at each coefficient `a` of `z`.
     have hfin : ∀ L, {γ : Γ | ∃ η : Γ,
         (mapCoeffs par _ (D γ) (mapCoeffs par _ (D η) z)).coeff L ≠ 0}.Finite := fun L =>
@@ -190,13 +190,15 @@ private theorem pqPairing_pqPairing_left {j : ZMod 2}
       pderiv_mapCoeffs]
     simp only [mixedSummand, hessPSummand, smul_mul_assoc, add_mul, smul_add, smul_smul, mul_assoc,
       mul_comm (κ γ)]
-  rw [pqPairing_apply, funext key]
   have h₁ := coeffwiseSummable_mixedSummand_swap (κ := κ) hD x y z
   have h₂ := coeffwiseSummable_hessPSummand (κ := κ) hD j x y z
-  refine (coeffwiseSum_coeffwiseSum (x := fun p =>
-    mixedSummand κ D x y z p.swap + hessPSummand κ D j x y z p) (h₁.add h₂)).trans ?_
-  rw [coeffwiseSum_add h₁ h₂]
-  exact congrArg (· + _) (coeffwiseSum_comp_equiv (Equiv.prodComm Γ Γ) _)
+  -- Reindex the mixed term along `(γ, η) ↦ (η, γ)` and merge the two sums into a double sum.
+  rw [pqPairing_apply, funext key,
+    ← coeffwiseSum_comp_equiv (Equiv.prodComm Γ Γ) (mixedSummand κ D x y z)]
+  simp only [Equiv.prodComm_apply]
+  rw [← coeffwiseSum_add h₁ h₂, ← coeffwiseSum_coeffwiseSum (x := fun p =>
+    mixedSummand κ D x y z p.swap + hessPSummand κ D j x y z p) (h₁.add h₂)]
+  simp only [Prod.swap_prod_mk]
 
 /-- **The pairing with a pairing on the right**: for `y` of parity `j`, `⟨x, ⟨y, z⟩⟩` is the mixed
 term plus the second-order term in the derivatives of `z` in the variables `q`. -/
@@ -293,7 +295,7 @@ variable (hD : ∀ a, Function.HasFiniteSupport fun γ => D γ a)
 include hD h𝒬 hdeg hleib hcomm
 
 /-- The Jacobi identity in derivation form for homogeneous series. -/
-private theorem poissonBracket_poissonBracket_of_mem {i j k : ZMod 2}
+private theorem leibniz_poissonBracket_of_mem {i j k : ZMod 2}
     {f g h : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)}
     (hf : f ∈ parityPiece par 𝒬 i) (hg : g ∈ parityPiece par 𝒬 j) (hh : h ∈ parityPiece par 𝒬 k) :
     poissonBracket par 𝒬 κ D hD f (poissonBracket par 𝒬 κ D hD g h) =
@@ -334,7 +336,7 @@ private theorem poissonBracket_poissonBracket_of_mem {i j k : ZMod 2}
 parities `i` and `j`, `{f, {g, h}} = {{f, g}, h} + (-1) ^ (i * j) {g, {f, h}}`, so that `{f, -}`
 is a graded derivation of the bracket. The coefficients are supercommutative, and the coefficient
 derivations `D γ` are derivations of parity `par γ` that supercommute with each other. -/
-theorem poissonBracket_poissonBracket {i j : ZMod 2}
+theorem leibniz_poissonBracket {i j : ZMod 2}
     {f g : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)}
     (hf : f ∈ parityPiece par 𝒬 i) (hg : g ∈ parityPiece par 𝒬 j)
     (h : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)) :
@@ -345,7 +347,7 @@ theorem poissonBracket_poissonBracket {i j : ZMod 2}
   induction h using DirectSum.Decomposition.inductionOn (parityPiece par 𝒬) with
   | zero => simp
   | homogeneous h =>
-    exact poissonBracket_poissonBracket_of_mem hD h𝒬 hdeg hleib hcomm hf hg h.property
+    exact leibniz_poissonBracket_of_mem hD h𝒬 hdeg hleib hcomm hf hg h.property
   | add h h' ih ih' => simp only [map_add, ih, ih', smul_add]; abel
 
 /-- **The graded Jacobi identity** for the Poisson bracket, in cyclic form: for `f`, `g` and `h` of
@@ -360,7 +362,7 @@ theorem poissonBracket_jacobi {i j k : ZMod 2}
       0 := by
   rw [poissonBracket_swap hD hf hh,
     poissonBracket_swap hD (poissonBracket_mem_parityPiece hD hdeg hf hg) hh,
-    poissonBracket_poissonBracket hD h𝒬 hdeg hleib hcomm hf hg]
+    leibniz_poissonBracket hD h𝒬 hdeg hleib hcomm hf hg]
   have h11 : (1 : ZMod 2) + 1 = 0 := rfl
   rcases i.eq_zero_or_eq_one with rfl | rfl <;> rcases j.eq_zero_or_eq_one with rfl | rfl <;>
     rcases k.eq_zero_or_eq_one with rfl | rfl <;>
@@ -376,7 +378,7 @@ theorem two_smul_poissonBracket_poissonBracket
     (x : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)) :
     2 • poissonBracket par 𝒬 κ D hD h (poissonBracket par 𝒬 κ D hD h x) =
       poissonBracket par 𝒬 κ D hD (poissonBracket par 𝒬 κ D hD h h) x := by
-  have hJ := poissonBracket_poissonBracket (κ := κ) hD h𝒬 hdeg hleib hcomm hh hh x
+  have hJ := leibniz_poissonBracket (κ := κ) hD h𝒬 hdeg hleib hcomm hh hh x
   rw [mul_one, uzpow_one, Units.neg_smul, one_smul] at hJ
   rw [two_smul]
   nth_rw 1 [hJ]

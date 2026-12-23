@@ -110,9 +110,13 @@ theorem sub (hx : CoeffwiseSummable x) (hy : CoeffwiseSummable y) :
     CoeffwiseSummable (x - y) := fun J => by
   simpa only [Pi.sub_apply, coeff_sub] using (hx J).fun_sub (hy J)
 
-theorem smul {S : Type*} [Zero S] [SMulWithZero S Q] (c : ι → S) (hx : CoeffwiseSummable x) :
-    CoeffwiseSummable fun i => c i • x i := fun J => by
-  simpa only [coeff_smul] using (hx J).fun_smul_right c
+/-- A coefficientwise summable family stays summable after multiplying its members by scalars, for
+instance by signs `(-1) ^ n : ℤˣ`. -/
+theorem smul {S : Type*} [SMulZeroClass S Q] (c : ι → S) (hx : CoeffwiseSummable x) :
+    CoeffwiseSummable fun i => c i • x i := fun J =>
+  (hx J).subset fun i hi h => hi <| by
+    simp only [coeff_smul] at h ⊢
+    rw [h, smul_zero]
 
 theorem const_smul {S : Type*} [SMulZeroClass S Q] (c : S) (hx : CoeffwiseSummable x) :
     CoeffwiseSummable fun i => c • x i := fun J => by
@@ -122,13 +126,6 @@ theorem const_smul {S : Type*} [SMulZeroClass S Q] (c : S) (hx : CoeffwiseSummab
 theorem comp_injective (hx : CoeffwiseSummable x) {κ : Type*} {f : κ → ι}
     (hf : Function.Injective f) : CoeffwiseSummable (x ∘ f) := fun J =>
   (hx J).preimage hf.injOn
-
-/-- A coefficientwise summable family stays summable after multiplying its members by elements of a
-group acting on the coefficients, such as signs. -/
-theorem units_smul {G : Type*} [Group G] [DistribMulAction G Q] (c : ι → G)
-    (hx : CoeffwiseSummable x) : CoeffwiseSummable fun i => c i • x i := fun J =>
-  (hx J).subset fun i hi => by
-    simpa only [Function.mem_support, coeff_smul, ne_eq, smul_eq_zero_iff_eq] using hi
 
 variable [LinearOrder Γ]
 
