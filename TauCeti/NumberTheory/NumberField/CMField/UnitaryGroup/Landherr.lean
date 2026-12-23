@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.Landherr
@@ -17,7 +17,8 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SignedSpace
 Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity. Two
 hermitian spaces `V = (J, x)` and `W = (J', x')` over `E` with adelic frames of the same signs `s`
 (`TauCeti.FramedHermitianSpace`) are isometric over `E`: there is `a ∈ GL_n(E)` with
-`a* J a = J'`.
+`a* J a = J'`. Such an isometry gives an element `g ∈ G(s)` carrying the rational vectors of one
+space into those of the other.
 
 Comparing the frame of `V` with that of `TauCeti.FramedHermitianSpace.signed` gives an adelic `X`
 with `X* J X = diag(s)`, and Landherr's theorem in matrix form
@@ -38,12 +39,19 @@ form uses to find local norms.
 * `TauCeti.FramedHermitianSpace.exists_star_mul_gram_mul_eq`: **Landherr's theorem** for spaces
   with an adelic frame of the same signs, over a CM field containing a primitive fourth and a
   primitive seventh root of unity.
+* `TauCeti.FramedHermitianSpace.exists_mapsTo_rationalVectors`: for two such spaces `V`, `W` there
+  is `g ∈ G(s)` carrying the rational vectors `Λ_V` into `Λ_W`.
 
 ## Provenance
 
 Adapted from `New.Space.landherr` in grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, file `grh/src/Lib/Adelic/Landherr.lean`, Apache 2.0,
 Copyright 2026 Anthropic, PBC). There the field contains a primitive `5040`-th root of unity.
+
+`exists_mapsTo_rationalVectors` is adapted from `New.Space.exists_mapsTo_ratVectors` in
+`src/Lib/Weil/Construction/CanonicalTheta.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 
 ## References
 
@@ -103,5 +111,16 @@ theorem exists_star_mul_gram_mul_eq {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ
   obtain ⟨a, ha⟩ := h_diag V
   obtain ⟨b, hb⟩ := h_diag W
   exact ⟨a * b⁻¹, Units.star_mul_inv_mul_eq_of_star_mul_mul_eq ha hb⟩
+
+/-- For two hermitian spaces `V`, `W` of the same signs `s` over a CM field containing primitive
+fourth and seventh roots of unity, there is `g ∈ G(s)` carrying the rational vectors `Λ_V` into
+`Λ_W`. -/
+theorem exists_mapsTo_rationalVectors {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (V W : FramedHermitianSpace E s) :
+    ∃ g : adelicUnitaryGroup E s,
+      Set.MapsTo (g • ·) (V.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
+        W.rationalVectors.range := by
+  obtain ⟨a, ha⟩ := exists_star_mul_gram_mul_eq h₄ h₇ W V
+  exact exists_mapsTo_rationalVectors_of_star_mul_gram_mul_eq ha
 
 end TauCeti.FramedHermitianSpace

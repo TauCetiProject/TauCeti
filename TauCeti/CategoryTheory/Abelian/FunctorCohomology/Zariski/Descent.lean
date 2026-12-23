@@ -35,8 +35,9 @@ functors on `C` to the Zariski topology of the rings `ι A`.
   corresponding groups.
 
 The whole functor is Zariski-locally everything, and such subfunctors are stable under enlarging,
-under finite intersections, and under restriction along a functor `φ : C' ⥤ C`
-(`CategoryTheory.Subfunctor.whiskerLeft`). Over local rings
+under finite intersections, under restriction along a functor `φ : C' ⥤ C`
+(`CategoryTheory.Subfunctor.whiskerLeft`), and under preimages
+(`CategoryTheory.Subfunctor.IsZariskiLocallyTop.preimage`). Over local rings
 they contain every point, so every coefficient functor has Zariski descent when all the rings
 `ι A` are local (`CategoryTheory.hasZariskiDescent_of_isLocalRing`). A coefficient functor with
 partitions vanishes on objects whose ring is zero (`CategoryTheory.HasPartitions.subsingleton`).
@@ -139,6 +140,16 @@ lemma IsZariskiLocallyTop.whiskerLeft {C' : Type u'} [Category.{v'} C'] (φ : C'
     (U.whiskerLeft φ).IsZariskiLocallyTop (φ ⋙ ι) := fun A y m hm ↦ by
   obtain ⟨a, ha, hU⟩ := hU (φ.obj A) y m hm
   exact ⟨a, ha, fun B f hf ↦ (U.mem_whiskerLeft_obj_iff φ _).2 (hU (φ.obj B) (φ.map f) hf)⟩
+
+/-- The preimage of a Zariski-locally everything subfunctor under `y : R ⟶ Y` is Zariski-locally
+everything. -/
+lemma IsZariskiLocallyTop.preimage {R : C ⥤ Type w} {U : Subfunctor Y}
+    (hU : U.IsZariskiLocallyTop ι) (y : R ⟶ Y) : (U.preimage y).IsZariskiLocallyTop ι :=
+  fun A r m hm ↦ by
+    obtain ⟨a, ha, hU⟩ := hU A (y.app A r) m hm
+    refine ⟨a, ha, fun B f hf ↦ ?_⟩
+    rw [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply]
+    exact hU B f hf
 
 /-- Over a local ring a Zariski-locally everything subfunctor contains every point: an element
 outside the maximal ideal is already a unit. -/

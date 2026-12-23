@@ -19,6 +19,10 @@ lower bounds, respectively, for the scalar quadratic form of a real matrix `M` g
 bounds on `∑ i, ∑ j, M i j * ⟪u i, u j⟫_ℝ` for families `u` in a real inner product space.
 These bounds transfer matrix conditions on Butcher tableaux to stage differences in
 Runge–Kutta stability estimates.
+
+`Matrix.PosDef.sum_mul_inner_pos` is the strict counterpart: for a real positive definite `G`
+and a nonzero family `V` in a real inner product space, `∑ i, ∑ j, G i j * ⟪V i, V j⟫_ℝ` is
+positive.
 -/
 
 public section
@@ -72,5 +76,43 @@ theorem weighted_norm_sq_le_sum_inner_of_quadratic_le (M : Matrix ι ι ℝ) {w 
   have hgram := (M - diagonal w).sum_mul_inner_nonneg_of_quadratic_nonneg hquad u
   rw [hsub] at hgram
   simpa only [real_inner_self_eq_norm_sq] using sub_nonneg.mp hgram
+
+/-- For a real positive definite matrix `G` and a nonzero family `V` in a real inner product
+space, the pairing of `G` with the Gram matrix of `V` is positive. -/
+theorem PosDef.sum_mul_inner_pos {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    {G : Matrix ι ι ℝ} (hG : G.PosDef) {V : ι → F} (hV : V ≠ 0) :
+    0 < ∑ i, ∑ j, G i j * ⟪V i, V j⟫_ℝ := by
+  -- Expand `V` in an orthonormal basis `b` of its span, with coordinates `c l i = ⟪b l, V i⟫`.
+  let K := Submodule.span ℝ (Set.range V)
+  have : FiniteDimensional ℝ K := FiniteDimensional.span_of_finite ℝ (Set.finite_range V)
+  let b := stdOrthonormalBasis ℝ K
+  let W : ι → K := fun i ↦ ⟨V i, Submodule.subset_span ⟨i, rfl⟩⟩
+  let c : _ → ι → ℝ := fun l i ↦ ⟪b l, W i⟫_ℝ
+  have hinner (i j : ι) : ⟪V i, V j⟫_ℝ = ∑ l, c l i * c l j := by
+    -- `W i` is `V i` viewed in `K`, whose inner product is the one of `F` (`coe_inner`).
+    rw [show ⟪V i, V j⟫_ℝ = ⟪W i, W j⟫_ℝ from (K.coe_inner (W i) (W j)).symm,
+      ← b.sum_inner_mul_inner (W i) (W j)]
+    exact Finset.sum_congr rfl fun l _ ↦ by rw [real_inner_comm]
+  -- The pairing is the sum over `l` of the quadratic forms of `G` at the coordinate vectors.
+  have hsum : ∑ i, ∑ j, G i j * ⟪V i, V j⟫_ℝ = ∑ l, c l ⬝ᵥ (G *ᵥ c l) := calc
+    _ = ∑ i, ∑ j, ∑ l, c l i * (G i j * c l j) := by
+      simp only [hinner, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+        Finset.sum_congr rfl fun l _ ↦ by ring
+    _ = ∑ i, ∑ l, ∑ j, c l i * (G i j * c l j) :=
+      Finset.sum_congr rfl fun i _ ↦ Finset.sum_comm
+    _ = ∑ l, c l ⬝ᵥ (G *ᵥ c l) := by
+      rw [Finset.sum_comm]
+      simp only [dotProduct, mulVec, Finset.mul_sum]
+  -- Some coordinate vector is nonzero, since otherwise every `V i` vanishes.
+  obtain ⟨l, hl⟩ : ∃ l, c l ≠ 0 := by
+    by_contra! h
+    refine hV (funext fun i ↦ congrArg Subtype.val (?_ : W i = 0))
+    rw [← b.sum_repr' (W i)]
+    exact Finset.sum_eq_zero fun l _ ↦ by
+      rw [show ⟪b l, W i⟫_ℝ = 0 from congrFun (h l) i, zero_smul]
+  rw [hsum]
+  exact Finset.sum_pos' (fun l _ ↦ hG.posSemidef.dotProduct_mulVec_nonneg (c l))
+    ⟨l, Finset.mem_univ _, hG.dotProduct_mulVec_pos hl⟩
 
 end Matrix

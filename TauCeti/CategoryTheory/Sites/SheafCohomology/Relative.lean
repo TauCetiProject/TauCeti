@@ -64,7 +64,8 @@ morphism `W ∖ S ⟶ W` gives the cohomology of `F` on `W` with supports in `S`
   isomorphism in terms of sections restricting to zero;
 * `CategoryTheory.Sheaf.relativeH'.map` and `CategoryTheory.Sheaf.relativeH'.mapAddEquiv`: the
   induced map `Hⁿ(V, U; F) ⟶ Hⁿ(V', U'; F)`, and the equivalence it gives when the map of relative
-  free sheaves is an isomorphism;
+  free sheaves is an isomorphism; `relativeH'.toH'_map` and `relativeH'.map_δ` are its compatibility
+  with the long exact sequences of the pairs;
 * `TauCeti.CategoryTheory.relativeFreeYonedaTripleSequence_shortExact`: the sequence
   `0 ⟶ ℤ_{U',U} ⟶ ℤ_{V,U} ⟶ ℤ_{V,U'} ⟶ 0` of a triple `U ⟶ U' ⟶ V` is short exact when
   `U' ⟶ V` is a monomorphism;
@@ -429,6 +430,43 @@ lemma map_map {U'' V'' : C} (i'' : U'' ⟶ V'') (a' : U'' ⟶ U') (b' : V'' ⟶ 
     map F i' i'' a' b' w' n (map F i i' a b w n x) =
       map F i i'' (a' ≫ a) (b' ≫ b) (by rw [reassoc_of% w', w, Category.assoc]) n x := by
   simp [map_apply, relativeFreeYonedaSheafMap_comp]
+
+/-- The maps `Hⁿ(V, U; F) ⟶ Hⁿ(V, F)` of the long exact sequences of the pairs commute with the maps
+induced by a commutative square, which on `Hⁿ(V, F)` is restriction along `b`. -/
+lemma toH'_map {n : ℕ} (x : F.relativeH' i n) :
+    toH' F i' n (map F i i' a b w n x) = (F.cohomologyPresheaf n).map b.op (toH' F i n x) := by
+  apply (F.H'AddEquivExt n V').injective
+  -- `H'` is `Ext` only up to unfolding, so the class `toH' F i n x` is rewritten as a term.
+  refine Eq.trans ?_ ((F.cohomologyPresheaf_map_apply b n _).trans
+    (congrArg (fun y ↦ (Ext.mk₀ ((freeYonedaSheafFunctor J).map b)).comp y (zero_add n))
+      (H'AddEquivExt_toH' F i x))).symm
+  rw [H'AddEquivExt_toH', map_apply, Ext.mk₀_comp_mk₀_assoc,
+    Ext.mk₀_comp_mk₀_assoc, cokernel_π_relativeFreeYonedaSheafMap]
+
+/-- The connecting maps `Hⁿ(U, F) ⟶ Hⁿ⁺¹(V, U; F)` of the long exact sequences of the pairs commute
+with the maps induced by a commutative square, which on `Hⁿ(U, F)` is restriction along `a`. -/
+lemma map_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : F.H' n₀ U) :
+    map F i i' a b w n₁ (δ F i h x) = δ F i' h ((F.cohomologyPresheaf n₀).map a.op x) := by
+  have hS := relativeFreeYonedaSequence_shortExact J i
+  have hS' := relativeFreeYonedaSequence_shortExact J i'
+  let φ : relativeFreeYonedaSequence J i' ⟶ relativeFreeYonedaSequence J i :=
+    { τ₁ := (freeYonedaSheafFunctor J).map a
+      τ₂ := (freeYonedaSheafFunctor J).map b
+      τ₃ := relativeFreeYonedaSheafMap J i' i a b w
+      comm₁₂ := (Functor.map_comp _ a i).symm.trans
+        ((congrArg _ w.symm).trans (Functor.map_comp _ i' b))
+      comm₂₃ := (cokernel_π_relativeFreeYonedaSheafMap J i' i a b w).symm }
+  refine Eq.trans ?_ ((δ_apply F i' h _).trans
+    (congrArg (fun y ↦ hS'.extClass.comp y h) (F.cohomologyPresheaf_map_apply a n₀ x))).symm
+  rw [map_apply, δ_apply]
+  -- `ℤ_U` is the first term of the short exact sequence of `i` only up to unfolding; restate the
+  -- goal with the components of `φ` so that the `Ext` lemmas apply. The equivalence `H'AddEquivExt`
+  -- is the identity.
+  change Ext (relativeFreeYonedaSequence J i).X₁ F n₀ at x
+  change (Ext.mk₀ φ.τ₃).comp (hS.extClass.comp x h) (zero_add n₁) =
+    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp x (zero_add n₀)) h
+  rw [← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS'.extClass_naturality hS φ,
+    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
 
 /-- Under `zeroEquiv`, the induced map in degree zero is the restriction of sections along `b`. -/
 lemma coe_zeroEquiv_map (x : F.relativeH' i 0) :
