@@ -60,10 +60,11 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   coordinate slices are scalar multiples of factors `B s` is a scalar multiple of `kroneckerPi B`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
-* `Matrix.kroneckerPi_mul_kroneckerPi_eq_of_forall`: Kronecker products of intertwiners intertwine
-  the Kronecker products.
-* `Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq`: invertible local intertwiners give a linear
-  isomorphism of coordinate vectors intertwining right multiplication by the Kronecker products.
+* `Matrix.kroneckerPi_mul_kroneckerPi_eq_of_forall`: Kronecker products of commuting squares
+  commute; in particular Kronecker products of intertwiners intertwine the Kronecker products.
+* `Matrix.exists_linearEquiv_vecMul_kroneckerPi_eq`: right multiplication by the Kronecker product
+  of invertible local intertwiners is a linear isomorphism of coordinate vectors intertwining right
+  multiplication by the Kronecker products.
 * `Matrix.kroneckerPi_mulVec_comp_funUnique` and
   `Matrix.star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique`: over a `Unique`
   index type, `kroneckerPi A` acts and pairs as the single factor `A default`.
@@ -438,39 +439,41 @@ theorem star_comp_funUnique_dotProduct_kroneckerPi_mulVec_comp_funUnique {R α �
 
 section Intertwining
 
-variable [DecidableEq S] [∀ s, Fintype (a s)] [∀ s, Fintype (b s)] {R : Type*} [CommSemiring R]
+variable [DecidableEq S] [∀ s, Fintype (b s)] {R : Type*} [CommSemiring R]
 
-/-- **Kronecker products of intertwiners intertwine.** If `A s` carries `B s` to `C s` at every
-`s`, in the sense `A s * B s = C s * A s`, then `kroneckerPi A` carries `kroneckerPi B` to
-`kroneckerPi C`. -/
-theorem kroneckerPi_mul_kroneckerPi_eq_of_forall {A : ∀ s, Matrix (a s) (b s) R}
-    {B : ∀ s, Matrix (b s) (b s) R} {C : ∀ s, Matrix (a s) (a s) R}
-    (h : ∀ s, A s * B s = C s * A s) :
-    kroneckerPi A * kroneckerPi B = kroneckerPi C * kroneckerPi A := by
+/-- **Kronecker products of commuting squares commute.** If `A s * B s = C s * D s` at every `s`,
+then `kroneckerPi A * kroneckerPi B = kroneckerPi C * kroneckerPi D`. For `D = A` this says that a
+Kronecker product of intertwiners intertwines the Kronecker products. -/
+theorem kroneckerPi_mul_kroneckerPi_eq_of_forall {d : S → Type*} [∀ s, Fintype (d s)]
+    {A : ∀ s, Matrix (a s) (b s) R} {B : ∀ s, Matrix (b s) (c s) R}
+    {C : ∀ s, Matrix (a s) (d s) R} {D : ∀ s, Matrix (d s) (c s) R}
+    (h : ∀ s, A s * B s = C s * D s) :
+    kroneckerPi A * kroneckerPi B = kroneckerPi C * kroneckerPi D := by
   rw [← kroneckerPi_mul, ← kroneckerPi_mul]
   exact congrArg kroneckerPi (funext h)
 
 /-- **Products of local changes of coordinates.** Let `ρ s` and `σ s` be families of square
-matrices indexed by a type `G s`, and suppose that at each `s` an invertible matrix `A s`
-intertwines them: `A s * ρ s g = σ s g * A s`. Then a linear isomorphism `L` from vectors indexed by
-`∀ s, a s` to vectors indexed by `∀ s, b s` turns right multiplication by the Kronecker product of
-the `σ s (g s)` into right multiplication by the Kronecker product of the `ρ s (g s)`. It is right
-multiplication by `kroneckerPi A`. -/
-theorem exists_linearEquiv_vecMul_kroneckerPi_eq [∀ s, DecidableEq (a s)]
+matrices indexed by a type `G s`, and suppose that at each `s` a matrix `A s` with inverse `A' s`
+intertwines them: `A s * ρ s g = σ s g * A s`. Then right multiplication by `kroneckerPi A` is a
+linear isomorphism `L` from vectors indexed by `∀ s, a s` to vectors indexed by `∀ s, b s`, and it
+turns right multiplication by the Kronecker product of the `σ s (g s)` into right multiplication by
+the Kronecker product of the `ρ s (g s)`. -/
+theorem exists_linearEquiv_vecMul_kroneckerPi_eq [∀ s, Fintype (a s)] [∀ s, DecidableEq (a s)]
     [∀ s, DecidableEq (b s)] {G : S → Type*} (ρ : ∀ s, G s → Matrix (b s) (b s) R)
-    (σ : ∀ s, G s → Matrix (a s) (a s) R)
-    (h : ∀ s, ∃ (A : Matrix (a s) (b s) R) (A' : Matrix (b s) (a s) R),
-      A * A' = 1 ∧ A' * A = 1 ∧ ∀ g, A * ρ s g = σ s g * A) :
-    ∃ L : ((∀ s, a s) → R) ≃ₗ[R] ((∀ s, b s) → R), ∀ (g : ∀ s, G s) (x : (∀ s, a s) → R),
-      L x ᵥ* kroneckerPi (fun s ↦ ρ s (g s)) = L (x ᵥ* kroneckerPi fun s ↦ σ s (g s)) := by
-  choose A A' hAA' hA'A hA using h
-  refine ⟨toLinearEquivRight'OfInv (M := kroneckerPi A') (M' := kroneckerPi A)
-    (by rw [← kroneckerPi_mul]; simp [hA'A]) (by rw [← kroneckerPi_mul]; simp [hAA']),
-    fun g x ↦ ?_⟩
-  -- `L` is right multiplication by `kroneckerPi A`, which intertwines the Kronecker products.
-  change x ᵥ* kroneckerPi A ᵥ* kroneckerPi (fun s ↦ ρ s (g s)) =
-    (x ᵥ* kroneckerPi fun s ↦ σ s (g s)) ᵥ* kroneckerPi A
-  rw [vecMul_vecMul, vecMul_vecMul, kroneckerPi_mul_kroneckerPi_eq_of_forall fun s ↦ hA s (g s)]
+    (σ : ∀ s, G s → Matrix (a s) (a s) R) (A : ∀ s, Matrix (a s) (b s) R)
+    (A' : ∀ s, Matrix (b s) (a s) R) (hAA' : ∀ s, A s * A' s = 1) (hA'A : ∀ s, A' s * A s = 1)
+    (hA : ∀ s g, A s * ρ s g = σ s g * A s) :
+    ∃ L : ((∀ s, a s) → R) ≃ₗ[R] ((∀ s, b s) → R), (∀ x, L x = x ᵥ* kroneckerPi A) ∧
+      ∀ (g : ∀ s, G s) (x : (∀ s, a s) → R),
+        L x ᵥ* kroneckerPi (fun s ↦ ρ s (g s)) = L (x ᵥ* kroneckerPi fun s ↦ σ s (g s)) := by
+  let L := toLinearEquivRight'OfInv (M := kroneckerPi A') (M' := kroneckerPi A)
+    (by rw [← kroneckerPi_mul]; simp [hA'A]) (by rw [← kroneckerPi_mul]; simp [hAA'])
+  have hL (x) : L x = x ᵥ* kroneckerPi A := by
+    ext i
+    rw [toLinearEquivRight'OfInv_apply, toLinearMapRight'_apply]
+  refine ⟨L, hL, fun g x ↦ ?_⟩
+  rw [hL, hL, vecMul_vecMul, vecMul_vecMul,
+    kroneckerPi_mul_kroneckerPi_eq_of_forall fun s ↦ hA s (g s)]
 
 end Intertwining
 

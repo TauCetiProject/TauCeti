@@ -29,6 +29,8 @@ coordinates in which the second moment of Poincaré series is computed.
 
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevelCoordEquiv_apply`: the coordinate of a
   form at `(q, j)` is the coordinate `j` of its value at `c q`.
+* `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevelCoordEquiv_symm_apply_rep`: the form
+  with coordinates `x` takes at `c q` the value with coordinates `x (q, ·)`.
 
 ## References
 
@@ -83,7 +85,28 @@ theorem algebraicModularFormsOfLevelCoordEquiv_apply
     (j : J) :
     V.algebraicModularFormsOfLevelCoordEquiv ρ hK c hc hfree L φ (q, j) =
       L (φ.val.val (c q)) j := by
-  rw [← V.algebraicModularFormsOfLevelEvalEquiv_apply ρ hK c hc hfree]
-  rfl
+  simp only [algebraicModularFormsOfLevelCoordEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.trans_symm, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply,
+    LinearEquiv.coe_curry_symm, Function.uncurry_apply_pair, LinearEquiv.piCongrRight_apply,
+    algebraicModularFormsOfLevelEvalEquiv_apply]
+
+/-- The form with prescribed coordinates takes at the representative of `q` the value whose
+coordinates are the prescribed ones at `q`. -/
+@[simp]
+theorem algebraicModularFormsOfLevelCoordEquiv_symm_apply_rep
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E ι)))
+    (c : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K →
+      finiteAdelicUnitaryGroup E ι)
+    (hc : ∀ q, DoubleCoset.mk V.finiteRationalPoints K (c q) = q)
+    (hfree : ∀ q, mackeySubgroup (c q) K V.finiteRationalPoints = ⊥)
+    {J : Type*} (L : W ≃ₗ[ℂ] (J → ℂ)) (x : EuclideanSpace ℂ (DoubleCoset.Quotient
+      (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K × J))
+    (q : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) K) :
+    ((V.algebraicModularFormsOfLevelCoordEquiv ρ hK c hc hfree L).symm x).val.val (c q) =
+      L.symm fun j ↦ x (q, j) := by
+  rw [LinearEquiv.eq_symm_apply]
+  funext j
+  rw [← V.algebraicModularFormsOfLevelCoordEquiv_apply ρ hK c hc hfree L,
+    LinearEquiv.apply_symm_apply]
 
 end TauCeti.FramedHermitianSpace
