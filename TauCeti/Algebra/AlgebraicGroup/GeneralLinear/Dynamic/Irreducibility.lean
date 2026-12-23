@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Irreducibility
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+public import TauCeti.RepresentationTheory.OfGL
+public import Mathlib.RepresentationTheory.Irreducible
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Conjugacy
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Basic
+import TauCeti.LinearAlgebra.Basis.Submodule
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+
+/-!
+# Irreducible representations and `GL_n`-irreducible subgroups
+
+Let `k` be a field and let `ρ : G → GL_n(k)` be a homomorphism from an abstract group, with `n ≠ 0`.
+This file proves that `ρ` is an irreducible representation exactly when its image is a
+`GL_n`-irreducible subgroup, that is, when no proper dynamic parabolic subgroup `P(λ)` of `GL_n`
+contains the image.
+
+## Main results
+
+* `MonoidHom.isGIrreducible_range_of_isIrreducible_ofGL`: the image of an irreducible representation
+  is `GL_n`-irreducible.
+* `MonoidHom.isIrreducible_ofGL_iff_isGIrreducible_range`: the equivalence for `n ≠ 0`.
+
+## References
+
+* J.-P. Serre, *Complète réductibilité*, Séminaire Bourbaki 932 (2003-2004), §3.2.
+* [G. Böckle, M. Harris, C. Khare, J. Thorne, *$\widehat{G}$-local systems on smooth projective
+  curves are potentially automorphic*, §3.1](https://arxiv.org/abs/1609.03491)
+-/
+
+public section
+
+open TauCeti TauCeti.GeneralLinear TauCeti.GeneralLinear.Dynamic TauCeti.Cocharacter
+open Matrix.GeneralLinearGroup Submodule
+
+universe u
+
+variable {k : Type u} {G : Type*} [Field k] [Group G] {n : ℕ}
+
+/-- The image of an irreducible representation `ρ : G → GL_n(k)` is a `GL_n`-irreducible
+subgroup. -/
+theorem MonoidHom.isGIrreducible_range_of_isIrreducible_ofGL (ρ : G →* GL (Fin n) k)
+    [(Representation.ofGL ρ).IsIrreducible] :
+    ((pointsMulEquiv (R := k) (A := k) n).symm.toMonoidHom.comp ρ).range.IsGIrreducible := by
+  refine Subgroup.isGIrreducible_iff.mpr fun l hl ↦ ?_
+  obtain ⟨g, w, rfl⟩ := l.exists_eq_conjCocharacter_weightCocharacter
+  obtain ⟨P, rfl⟩ := (pointsMulEquiv (R := k) (A := k) n).symm.surjective g
+  rw [BialgHom.parabolicDefiningHopfIdeal_conjCocharacter, HopfIdeal.conjugate_eq_bot_iff,
+    parabolicDefiningHopfIdeal_weightCocharacter, weightParabolicDefiningHopfIdeal_eq_bot_iff]
+  let b := P • Pi.basisFun k (Fin n)
+  have hle (i j : Fin n) : w j ≤ w i := by
+    -- The span of the basis vectors of weight at least `w j` is stable, so it is everything.
+    let W : Subrepresentation (Representation.ofGL ρ) :=
+      ⟨span k (b '' {m | w j ≤ w m}), fun g v hv ↦ by
+        refine (b.map_span_image_le_iff (Representation.ofGL ρ g)).2 (fun m hm i hi ↦ ?_)
+          (mem_map_of_mem hv)
+        rw [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+        exact (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P (ρ g)).1
+          (hl ⟨g, rfl⟩) i m ((not_le.mp hi).trans_le hm)⟩
+    have hj : b j ∈ W.toSubmodule := subset_span ⟨j, le_refl (w j), rfl⟩
+    have hW : W = ⊤ := (eq_bot_or_eq_top W).resolve_left fun h ↦ b.ne_zero j (by
+      rwa [h, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at hj)
+    have hi : b i ∈ W.toSubmodule := by
+      rw [hW, Subrepresentation.toSubmodule_top]
+      exact Submodule.mem_top
+    by_contra hij
+    simpa using b.mem_span_image_iff_repr_eq_zero.1 hi i hij
+  exact fun i j ↦ le_antisymm (hle j i) (hle i j)
+
+/-- **Irreducible representations are the irreducible homomorphisms.** For `n ≠ 0`, a homomorphism
+`ρ : G → GL_n(k)` is an irreducible representation exactly when its image is a `GL_n`-irreducible
+subgroup. -/
+theorem MonoidHom.isIrreducible_ofGL_iff_isGIrreducible_range [NeZero n] (ρ : G →* GL (Fin n) k) :
+    (Representation.ofGL ρ).IsIrreducible ↔
+      ((pointsMulEquiv (R := k) (A := k) n).symm.toMonoidHom.comp ρ).range.IsGIrreducible := by
+  refine ⟨fun _ ↦ ρ.isGIrreducible_range_of_isIrreducible_ofGL, fun h ↦ ?_⟩
+  have : Nontrivial (Subrepresentation (Representation.ofGL ρ)) :=
+    ⟨⊥, ⊤, fun h ↦ bot_ne_top (congrArg Subrepresentation.toSubmodule h)⟩
+  refine ⟨fun W ↦ ?_⟩
+  obtain ⟨b, s, hs, -⟩ :=
+    W.toSubmodule.exists_basis_mem_iff_forall_repr_eq_zero (ι := Fin n) (by simp)
+  obtain ⟨P, rfl⟩ := smul_basisFun_surjective b
+  -- The basis vectors in `W` have weight `1`, and the other ones have weight `0`.
+  let w (i : Fin n) : ℤ := if i ∈ s then 1 else 0
+  have hw := Subgroup.isGIrreducible_iff.mp h
+      ((weightCocharacter (R := k) w).conjCocharacter ((pointsMulEquiv n).symm P)) <| by
+    rintro _ ⟨g, rfl⟩
+    refine (mem_parabolic_conjCocharacter_weightCocharacter_iff_repr w P (ρ g)).2 fun i j hij ↦ ?_
+    have hi : i ∉ s := fun hi ↦ by by_cases hj : j ∈ s <;> simp [w, hi, hj] at hij
+    have hj : j ∈ s := by by_contra hj; simp [w, hi, hj] at hij
+    rw [← Matrix.mulVecLin_apply, ← Matrix.toLin'_apply', ← Representation.ofGL_apply]
+    refine (hs _).1 (W.apply_mem_toSubmodule g ((hs _).2 fun m hm ↦ ?_)) i hi
+    simp [ne_of_mem_of_not_mem hj hm]
+  rw [BialgHom.parabolicDefiningHopfIdeal_conjCocharacter, HopfIdeal.conjugate_eq_bot_iff,
+    parabolicDefiningHopfIdeal_weightCocharacter, weightParabolicDefiningHopfIdeal_eq_bot_iff] at hw
+  -- All weights are equal, so `W` contains no basis vector or all of them.
+  by_cases h0 : 0 ∈ s
+  · refine .inr (Subrepresentation.toSubmodule_injective (eq_top_iff.mpr fun v _ ↦ ?_))
+    refine (hs v).2 fun i hi ↦ ?_
+    simpa [w, h0, hi] using hw 0 i
+  · refine .inl (Subrepresentation.toSubmodule_injective (eq_bot_iff.mpr fun v hv ↦ ?_))
+    refine (Submodule.mem_bot k).2 ((P • Pi.basisFun k (Fin n)).ext_elem fun i ↦ ?_)
+    have hi : i ∉ s := fun hi ↦ by simpa [w, h0, hi] using hw 0 i
+    simpa using (hs v).1 hv i hi

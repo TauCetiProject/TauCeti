@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
 # Weight-parabolic subgroup schemes of the general linear group
@@ -35,6 +36,8 @@ block-triangular invertible matrix is block triangular.
 * `TauCeti.GeneralLinear.blockTriangular_map_weightParabolicCoordinateMap_genericMatrix`:
   restricted to the weight parabolic, the generic matrix is block triangular; it is lower
   triangular for a strictly increasing ranking.
+* `TauCeti.GeneralLinear.weightParabolicDefiningHopfIdeal_eq_bot_iff`: the weight parabolic is the
+  whole group exactly when all weights are equal.
 * `TauCeti.GeneralLinear.weightParabolicGroupScheme`: the resulting closed subgroup scheme.
 * `TauCeti.GeneralLinear.weightParabolicInclusion`: its closed immersion into `GL_N`.
 * `TauCeti.GeneralLinear.weightParabolicPoints`: the matrix-valued points over any commutative
@@ -330,6 +333,31 @@ theorem mem_weightParabolicDefiningPointsSubgroup_iff_blockTriangular (w : Fin N
     rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       ← pointToGeneralLinear_apply, ← pointsMulEquiv_apply]
     exact h hij
+
+/-- The weight parabolic is the whole group `GL_N` exactly when all weights are equal. -/
+@[simp]
+theorem weightParabolicDefiningHopfIdeal_eq_bot_iff [Nontrivial R] (w : Fin N → α) :
+    weightParabolicDefiningHopfIdeal R w = ⊥ ↔ ∀ i j, w i = w j := by
+  constructor
+  · intro h
+    have hle (i j : Fin N) : w j ≤ w i := by
+      by_contra! hij
+      have hne : i ≠ j := fun e ↦ hij.ne (congrArg w e)
+      have hmem : (pointsMulEquiv (R := R) (A := R) N).symm
+            (transvectionUnit hne 1) ∈
+          CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R N)
+            (weightParabolicDefiningHopfIdeal R w) (CommAlgCat.of R R) := by
+        rw [h, CommHopfAlgCat.quotientPointsSubgroup_bot]
+        exact Subgroup.mem_top _
+      rw [mem_weightParabolicDefiningPointsSubgroup_iff_blockTriangular,
+        MulEquiv.apply_symm_apply] at hmem
+      have h0 := hmem (OrderDual.toDual_lt_toDual.mpr hij)
+      simp at h0
+    exact fun i j ↦ le_antisymm (hle j i) (hle i j)
+  · intro h
+    have hker := weightParabolicDefiningHopfIdeal_toIdeal_le_ker R w
+      (RingHom.id (coordinateHopfAlgebra R N)) fun i j hij ↦ absurd (h i j) hij.ne
+    exact eq_bot_iff.mpr fun x hx ↦ hker hx
 
 variable (w : Fin N → α)
 
