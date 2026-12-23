@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Filtration
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 
 /-!
 # Real Dolbeault algebras
@@ -177,11 +178,7 @@ theorem mem_zero_zero_of_mul_eq [DirectSum.Decomposition 𝒜] [SetLike.GradedMu
     rw [hl, Prod.mk_zero_zero, add_zero, DirectSum.decompose_of_mem_ne 𝒜 he₀' hi.symm] at h
     rw [← hl₀ (SetLike.coe_mem (DirectSum.decompose 𝒜 e i)),
       X.mul_comm_of_mem (SetLike.coe_mem _) he₀', ← h, smul_zero]
-  have he : e = e₀ := (DirectSum.decompose 𝒜).injective <| DFinsupp.ext fun i ↦ Subtype.ext <| by
-    by_cases hi : i = (0, 0)
-    · rw [hi, DirectSum.decompose_of_mem_same 𝒜 he₀']
-    · rw [hne i hi, DirectSum.decompose_of_mem_ne 𝒜 he₀' (Ne.symm hi)]
-  exact he ▸ he₀'
+  exact (TauCeti.mem_iff_forall_ne_decompose_eq_zero 𝒜).2 hne
 
 /-- A left multiplicative identity of type `(0, 0)` is fixed by the conjugation. -/
 theorem conj_eq_of_mul_eq {e : A} (he : e ∈ 𝒜 (0, 0)) (hl : ∀ a, e * a = a) :

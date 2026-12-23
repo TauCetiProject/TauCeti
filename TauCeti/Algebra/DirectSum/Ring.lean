@@ -82,6 +82,14 @@ def gRingOfOne
     intCast_ofNat n := natCast_zsmul _ n
     intCast_negSucc_ofNat n := negSucc_zsmul _ n }
 
+/-- In `TauCeti.DirectSum.gRingOfOne`, the product of homogeneous elements is the given
+product. -/
+-- Not `@[simp]`: the two sides agree up to unfolding of instances.
+theorem gRingOfOne_gMul {one_mul mul_one mul_assoc} {i j : ι} (a : A i) (b : A j) :
+    (gRingOfOne (A := A) one one_mul mul_one mul_assoc).toGMul.mul a b =
+      GradedMonoid.GMul.mul a b :=
+  rfl
+
 /-- In `TauCeti.DirectSum.gRingOfOne`, the unit is the given unit. -/
 @[simp]
 theorem gRingOfOne_gOne {one_mul mul_one mul_assoc} :

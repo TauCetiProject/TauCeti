@@ -33,6 +33,8 @@ representatives in the terms of the complex, as is done for Burgos's product in
 
 ## Main results
 
+* `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyClass_eq_moduleCatHomologyClass`: the class of a
+  cocycle is its class in the homology of the complex `D(A, p)`.
 * `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyClass_surjective`: every class is the class of a
   cocycle.
 * `TauCeti.Hodge.DolbeaultComplex.deligneCohomologyClass_eq_iff`: two cocycles have the same class
@@ -81,11 +83,22 @@ theorem mem_deligneCocycles {p n : ℤ} {x : A} :
     x ∈ X.deligneCocycles p n ↔ x ∈ X.delignePiece p n ∧ X.deligneDiff p n x = 0 :=
   Iff.rfl
 
+variable (X) in
+/-- The cocycles of degree `n` of the Deligne complex `D(A, p)` lie in its term `Dⁿ(A, p)`. -/
+theorem deligneCocycles_le_delignePiece (p n : ℤ) : X.deligneCocycles p n ≤ X.delignePiece p n :=
+  inf_le_left
+
 /-- A coboundary of the Deligne complex is a cocycle. -/
 theorem deligneDiff_mem_deligneCocycles {p m n : ℤ} (h : m + 1 = n) {y : A}
     (hy : y ∈ X.delignePiece p m) : X.deligneDiff p m y ∈ X.deligneCocycles p n := by
   subst h
   exact mem_deligneCocycles.2 ⟨deligneDiff_mem hy, X.deligneDiff_deligneDiff p m y⟩
+
+/-- The differential of the Deligne complex `D(A, p)` vanishes on cocycles. -/
+theorem deligneComplex_d_inclusion_deligneCocycles (p n : ℤ) (x : X.deligneCocycles p n) :
+    (X.deligneComplex p).d n (n + 1)
+      (Submodule.inclusion (X.deligneCocycles_le_delignePiece p n) x) = 0 :=
+  Subtype.ext ((deligneComplex_d_apply X p n _).trans (mem_deligneCocycles.1 x.property).2)
 
 variable (X) in
 /-- The class in the Deligne cohomology `Hⁿ(A, p)` of a cocycle of degree `n` of `D(A, p)`, as a
@@ -93,8 +106,28 @@ real-linear map on the cocycles. -/
 noncomputable def deligneCohomologyClass (p n : ℤ) :
     X.deligneCocycles p n →ₗ[ℝ] X.deligneCohomology p n :=
   (X.deligneComplex p).moduleCatHomologyClass (CochainComplex.next ℤ n)
-    (Submodule.inclusion inf_le_left) fun x ↦
-      Subtype.ext ((deligneComplex_d_apply X p n _).trans (mem_deligneCocycles.1 x.property).2)
+    (Submodule.inclusion (X.deligneCocycles_le_delignePiece p n))
+    (deligneComplex_d_inclusion_deligneCocycles p n)
+
+variable (X) in
+/-- The class of a cocycle of the Deligne complex is its homology class: the map
+`TauCeti.Hodge.DolbeaultComplex.deligneCohomologyClass` is the homology class map
+`HomologicalComplex.moduleCatHomologyClass` of the inclusion of the cocycles in `Dⁿ(A, p)`. -/
+theorem deligneCohomologyClass_eq_moduleCatHomologyClass (p n : ℤ) :
+    X.deligneCohomologyClass p n =
+      (X.deligneComplex p).moduleCatHomologyClass (CochainComplex.next ℤ n)
+        (Submodule.inclusion (X.deligneCocycles_le_delignePiece p n))
+        (deligneComplex_d_inclusion_deligneCocycles p n) :=
+  (rfl)
+
+/-- The class of a cocycle `x` of the Deligne complex is the homology class of `x`, as a cycle of
+the complex `D(A, p)`. -/
+theorem deligneCohomologyClass_apply (p n : ℤ) (x : X.deligneCocycles p n) :
+    X.deligneCohomologyClass p n x =
+      (X.deligneComplex p).homologyπ n ((X.deligneComplex p).moduleCatCyclesMk
+        (Submodule.inclusion (X.deligneCocycles_le_delignePiece p n) x) (n + 1)
+        (CochainComplex.next ℤ n) (deligneComplex_d_inclusion_deligneCocycles p n x)) :=
+  HomologicalComplex.moduleCatHomologyClass_apply _ _ _ _ x
 
 /-- Every class in the Deligne cohomology is the class of a cocycle. -/
 theorem deligneCohomologyClass_surjective (p n : ℤ) :

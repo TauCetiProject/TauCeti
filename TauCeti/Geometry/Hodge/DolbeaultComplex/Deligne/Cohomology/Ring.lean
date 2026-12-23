@@ -43,8 +43,8 @@ propositionally.
   real Dolbeault algebra, without unit.
 * `TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyGRing`: the graded ring structure for an algebra
   with a multiplicative identity.
-* `TauCeti.Hodge.DolbeaultComplex.Hom.deligneCohomologyRingHom`: the ring homomorphism induced by a
-  multiplicative morphism.
+* `TauCeti.Hodge.DolbeaultComplex.Hom.deligneCohomologyNonUnitalRingHom`: the non-unital ring
+  homomorphism induced by a multiplicative morphism.
 
 ## Main results
 
@@ -301,6 +301,25 @@ noncomputable def deligneCohomologyGRing :
     (deligneCohomologyMul_unit_left hl) (deligneCohomologyMul_unit_right hl)
     X.deligneCohomologyMul_assoc
 
+/-- The product of homogeneous elements of the unital Deligne cohomology ring is
+`TauCeti.Hodge.DolbeaultAlgebra.deligneCohomologyMul`, as in the non-unital ring. -/
+-- Not `@[simp]`: `deligneCohomology_gMul` applies up to unfolding of instances.
+theorem deligneCohomologyGRing_gMul {i j : ℤ × ℤ} (a : X.deligneCohomology i.1 i.2)
+    (b : X.deligneCohomology j.1 j.2) :
+    (deligneCohomologyGRing (X := X) hl).toGMul.mul a b =
+      X.deligneCohomologyMul i.1 j.1 i.2 j.2 a b :=
+  (TauCeti.DirectSum.gRingOfOne_gMul (A := fun i : ℤ × ℤ ↦ X.deligneCohomology i.1 i.2) _ a b).trans
+    (X.deligneCohomology_gMul a b)
+
+/-- The unit of the graded ring structure on Deligne cohomology is the class of the identity of
+`A`. -/
+@[simp]
+theorem deligneCohomologyGRing_gOne :
+    letI := deligneCohomologyGRing (X := X) hl
+    GradedMonoid.GOne.one (A := fun i : ℤ × ℤ ↦ X.deligneCohomology i.1 i.2) =
+      X.deligneCohomologyClass 0 0 ⟨e, mem_deligneCocycles_zero_zero hl⟩ :=
+  TauCeti.DirectSum.gRingOfOne_gOne _
+
 /-- The unit of the Deligne cohomology ring is the class of the identity of `A`. -/
 theorem deligneCohomology_one_def :
     letI := deligneCohomologyGRing (X := X) hl
@@ -341,9 +360,10 @@ theorem homologyMap_deligneCohomologyMul {p q n m : ℤ} (a : X.deligneCohomolog
   obtain ⟨y, rfl⟩ := deligneCohomologyClass_surjective q m b
   simp [f.map_deligneMul hf]
 
-/-- **The ring homomorphism on Deligne cohomology** induced by a multiplicative morphism of real
-Dolbeault complexes. -/
-noncomputable def deligneCohomologyRingHom :
+/-- **The non-unital ring homomorphism on Deligne cohomology** induced by a multiplicative morphism
+of real Dolbeault complexes. It preserves the units if the morphism preserves the identities
+(`TauCeti.Hodge.DolbeaultComplex.Hom.deligneCohomologyNonUnitalRingHom_one`). -/
+noncomputable def deligneCohomologyNonUnitalRingHom :
     (⨁ i : ℤ × ℤ, X.toDolbeaultComplex.deligneCohomology i.1 i.2) →ₙ+*
       ⨁ i : ℤ × ℤ, Y.toDolbeaultComplex.deligneCohomology i.1 i.2 where
   __ := DirectSum.map fun i ↦ (homologyMap (deligneMap f i.1) i.2).hom.toAddMonoidHom
@@ -352,8 +372,8 @@ noncomputable def deligneCohomologyRingHom :
 
 /-- The ring homomorphism induced by `f` is the map induced by `f` in each twist and degree. -/
 @[simp]
-theorem deligneCohomologyRingHom_of (i : ℤ × ℤ) (a : X.deligneCohomology i.1 i.2) :
-    f.deligneCohomologyRingHom hf
+theorem deligneCohomologyNonUnitalRingHom_of (i : ℤ × ℤ) (a : X.deligneCohomology i.1 i.2) :
+    f.deligneCohomologyNonUnitalRingHom hf
         (DirectSum.of (fun i : ℤ × ℤ ↦ X.deligneCohomology i.1 i.2) i a) =
       DirectSum.of (fun i : ℤ × ℤ ↦ Y.deligneCohomology i.1 i.2) i
         (homologyMap (deligneMap f i.1) i.2 a) :=
@@ -361,32 +381,32 @@ theorem deligneCohomologyRingHom_of (i : ℤ × ℤ) (a : X.deligneCohomology i.
 
 /-- The identity induces the identity of the Deligne cohomology ring. -/
 @[simp]
-theorem deligneCohomologyRingHom_id :
-    (Hom.id X.toDolbeaultComplex).deligneCohomologyRingHom (fun _ _ ↦ by simp) =
+theorem deligneCohomologyNonUnitalRingHom_id :
+    (Hom.id X.toDolbeaultComplex).deligneCohomologyNonUnitalRingHom (fun _ _ ↦ by simp) =
       NonUnitalRingHom.id (⨁ i : ℤ × ℤ, X.toDolbeaultComplex.deligneCohomology i.1 i.2) := by
   refine NonUnitalRingHom.toAddMonoidHom_injective (DirectSum.addHom_ext fun i a ↦ ?_)
   simp
 
 /-- The ring homomorphism induced by a composite is the composite of the induced ones. -/
-theorem deligneCohomologyRingHom_comp {C : Type u} [NonUnitalRing C] [Module ℂ C]
+theorem deligneCohomologyNonUnitalRingHom_comp {C : Type u} [NonUnitalRing C] [Module ℂ C]
     [IsScalarTower ℂ C C] [SMulCommClass ℂ C C] {𝒞 : ℤ × ℤ → Submodule ℂ C}
     [DirectSum.Decomposition 𝒞] [SetLike.GradedMul 𝒞] {Z : DolbeaultAlgebra 𝒞}
     (g : DolbeaultComplex.Hom Y.toDolbeaultComplex Z.toDolbeaultComplex)
     (hg : ∀ a b, g (a * b) = g a * g b) :
-    (g.comp f).deligneCohomologyRingHom (fun a b ↦ by simp [hf, hg]) =
-      (g.deligneCohomologyRingHom hg).comp (f.deligneCohomologyRingHom hf) := by
+    (g.comp f).deligneCohomologyNonUnitalRingHom (fun a b ↦ by simp [hf, hg]) =
+      (g.deligneCohomologyNonUnitalRingHom hg).comp (f.deligneCohomologyNonUnitalRingHom hf) := by
   refine NonUnitalRingHom.toAddMonoidHom_injective (DirectSum.addHom_ext fun i a ↦ ?_)
   simp [homologyMap_comp]
 
 /-- The ring homomorphism induced by a multiplicative morphism which sends the identity `e` of `A`
 to the identity `e'` of `B` preserves the units of the Deligne cohomology rings. -/
-theorem deligneCohomologyRingHom_one {e : A} (hl : ∀ a, e * a = a) {e' : B}
+theorem deligneCohomologyNonUnitalRingHom_one {e : A} (hl : ∀ a, e * a = a) {e' : B}
     (hl' : ∀ b, e' * b = b) (hfe : f e = e') :
     letI := deligneCohomologyGRing (X := X) hl
     letI := deligneCohomologyGRing (X := Y) hl'
-    f.deligneCohomologyRingHom hf 1 = 1 := by
+    f.deligneCohomologyNonUnitalRingHom hf 1 = 1 := by
   subst hfe
-  rw [deligneCohomology_one_def, deligneCohomology_one_def, deligneCohomologyRingHom_of,
+  rw [deligneCohomology_one_def, deligneCohomology_one_def, deligneCohomologyNonUnitalRingHom_of,
     homologyMap_deligneMap_deligneCohomologyClass]
 
 end DolbeaultComplex.Hom
