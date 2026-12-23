@@ -11,6 +11,7 @@ public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
+import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 
@@ -309,9 +310,8 @@ theorem coeff_mvPolynomialMulLeft_eq_of_support_subset {m n : Type*} [Fintype m]
   have hk (p : m × n) :
       killCompl hι (X p : MvPolynomial (m × n) R) = if hp : p.1 ∈ S then X ⟨p, hp⟩ else 0 := by
     split_ifs with hp
-    · simpa only [ι, rename_X] using killCompl_rename_app hι (X (⟨p, hp⟩ : {p : m × n // p.1 ∈ S}))
-    · rw [X, killCompl_monomial_eq_zero_of_notMem_range hι 1 (a := p) (by simp)
-        (by rintro ⟨q, rfl⟩; exact hp q.property)]
+    · exact killCompl_X hι ⟨p, hp⟩
+    · exact killCompl_X_of_notMem_range hι (by rintro ⟨q, rfl⟩; exact hp q.property)
   have hcomp : (killCompl hι).comp (mvPolynomialMulLeft g) = killCompl hι := by
     apply MvPolynomial.algHom_ext
     rintro ⟨b, j⟩

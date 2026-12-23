@@ -56,6 +56,10 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   products of tableau content monomials, upper-triangular highest-weight action, trace
   factorization, and the untwisted Weyl character alternant identity for arbitrary (possibly
   singular) diagonal families.
+* `TauCeti.DualWeylModule.prodSchurMatrix_mulVec_coeff_bideterminant_of_col_eq_single`: a family of
+  matrices that agree with the identity matrix on the columns in `S τ` fixes the product of the
+  vectors of `δ τ`-coefficients of the standard bideterminants, for `δ τ` supported on rows in
+  `S τ`.
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi`,
   `TauCeti.DualWeylModule.coe_prodSchurRep_apply`, and
   `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
@@ -75,6 +79,9 @@ Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur_apply_eq_pro
 `New.schur_mul_right`, `New.schur_smul`, `New.schur_diagonal`, `New.weylRep`,
 `New.weyl_character`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`prodSchurMatrix_mulVec_coeff_bideterminant_of_col_eq_single` is the multi-place form of
+`New.schur_mulVec_coeff_nablaBasis` in `src/New/OneLift/ComparisonOperator/ExchangeData.lean` of the
+same repository, at revision `72fead1`.
 -/
 
 public section
@@ -242,6 +249,24 @@ theorem prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular [DecidableEq Φ
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
   simpa only [Pi.smul_apply, smul_eq_mul] using
     congrFun (schurMatrix_mulVec_evalVector_one_of_blockTriangular (μ τ) (hμ τ) (hB τ)) (T τ)
+
+/-- Multi-place version of `schurMatrix_mulVec_coeff_bideterminant_of_col_eq_single`: over any
+commutative ring `R`, if each `g τ` agrees with the identity matrix on columns in `S τ` and `δ τ`
+is supported on rows in `S τ`, then `prodSchurMatrix μ g` fixes the product of the
+monomial-coefficient vectors. -/
+theorem prodSchurMatrix_mulVec_coeff_bideterminant_of_col_eq_single [DecidableEq Φ]
+    {n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) {S : ∀ τ, Set (Fin (N τ))}
+    {δ : ∀ τ, Fin (N τ) × Fin (n τ) →₀ ℕ} (hδ : ∀ τ, ∀ p ∈ (δ τ).support, p.1 ∈ S τ)
+    {g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R}
+    (hg : ∀ τ, ∀ a ∈ S τ, ∀ b : Fin (N τ), g τ b a = if b = a then 1 else 0) :
+    prodSchurMatrix μ g *ᵥ
+        (fun T ↦ ∏ τ, (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))).coeff (δ τ)) =
+      fun T ↦ ∏ τ, (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))).coeff (δ τ) := by
+  rw [prodSchurMatrix_def,
+    kroneckerPi_mulVec_prod _ fun τ U ↦ (bideterminant R (μ τ) (hμ τ) (ssytFilling U)).coeff (δ τ)]
+  ext T
+  exact Finset.prod_congr rfl fun τ _ ↦ congrFun
+    (schurMatrix_mulVec_coeff_bideterminant_of_col_eq_single (μ τ) (hμ τ) (hδ τ) (hg τ)) (T τ)
 
 /-- The trace of `prodSchurMatrix μ z` is the product over `τ` of the factor traces
 `trace (schurMatrix (μ τ) (z τ))`. -/
