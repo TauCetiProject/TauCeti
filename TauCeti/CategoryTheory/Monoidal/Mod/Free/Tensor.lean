@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.InternalHom
 public import TauCeti.CategoryTheory.Monoidal.Mod.Tensor
+import TauCeti.CategoryTheory.Monoidal.Mod.Action
 
 /-!
 # The free module functor is strong monoidal
@@ -57,7 +58,7 @@ universe v u
 
 namespace CategoryTheory.Mod
 
-open MonoidalCategory BraidedCategory MonObj Limits
+open MonoidalCategory BraidedCategory _root_.CategoryTheory.MonObj Limits
 open TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {A : C} [MonObj A]
@@ -67,27 +68,32 @@ def tensorLeftFreeIso (V : C) :
     Mod.tensorLeft ((freeMod A).obj V) ≅
       MonoidalCategory.tensorLeft V ⋙ freeMod A :=
   NatIso.ofComponents (fun K ↦
-    mkIso (M := (Mod.tensorLeft ((freeMod A).obj V)).obj K) (N := (freeMod A).obj (V ⊗ K))
-      (α_ A V K) (by
-        rw [tensorLeft_smul, freeMod_smul A (V ⊗ K), freeMod_smul A V]
-        simp only [selfLeftAction_actionHomRight, Category.assoc, comp_whiskerRight]
-        rw [associator_naturality_left]
-        monoidal))
+    (mkIso (M := (freeMod A).obj (V ⊗ K)) (N := (Mod.tensorLeft ((freeMod A).obj V)).obj K)
+      (α_ A V K).symm (by
+        have h := tensorLeftAssocIso_smul (regular A) V K
+        rw [tensorLeft_smul (regular A) (V ⊗ K),
+          tensorLeft_smul ((Mod.tensorLeft (regular A)).obj V) K,
+          tensorLeft_smul (regular A) V] at h
+        change ((freeMod A).obj (V ⊗ K)).mod.smul ≫ (α_ A V K).inv =
+          A ◁ (α_ A V K).inv ≫ ((Mod.tensorLeft ((freeMod A).obj V)).obj K).mod.smul
+        rw [freeMod_smul A (V ⊗ K), tensorLeft_smul ((freeMod A).obj V) K,
+          freeMod_smul A V]
+        exact h)).symm)
     (by intro K L f; ext; simp)
 
 /-- The free tensor comparison is the ambient associator. -/
 @[simp]
 lemma tensorLeftFreeIso_hom_app_hom (V K : C) :
     ((tensorLeftFreeIso (A := A) V).hom.app K).hom = (α_ A V K).hom :=
-  mkIso_hom_hom (M := (Mod.tensorLeft ((freeMod A).obj V)).obj K)
-    (N := (freeMod A).obj (V ⊗ K)) (α_ A V K) _
+  mkIso_inv_hom (M := (freeMod A).obj (V ⊗ K))
+    (N := (Mod.tensorLeft ((freeMod A).obj V)).obj K) (α_ A V K).symm _
 
 /-- The inverse free tensor comparison is the inverse ambient associator. -/
 @[simp]
 lemma tensorLeftFreeIso_inv_app_hom (V K : C) :
     ((tensorLeftFreeIso (A := A) V).inv.app K).hom = (α_ A V K).inv :=
-  mkIso_inv_hom (M := (Mod.tensorLeft ((freeMod A).obj V)).obj K)
-    (N := (freeMod A).obj (V ⊗ K)) (α_ A V K) _
+  mkIso_hom_hom (M := (freeMod A).obj (V ⊗ K))
+    (N := (Mod.tensorLeft ((freeMod A).obj V)).obj K) (α_ A V K).symm _
 
 variable [BraidedCategory C] [IsCommMonObj A] [HasCoequalizers C]
   [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorLeft X)]
@@ -183,7 +189,7 @@ private lemma tensorFreeIso_hom_app_hom (M : Mod C A) (V : C) :
 
 /-- The balanced comparison sends the class of `m ⊗ (a ⊗ v)` to `m a ⊗ v`, for the right action of
 `A` on `M` given by the inverse braiding. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma tensorπ_tensorFreeIso_hom (M : Mod C A) (V : C) :
     tensorπ M ((freeMod A).obj V) ≫ ((tensorFreeIso M).hom.app V).hom =
       (α_ M.X A V).inv ≫ ((β_ A M.X).inv ≫ γ[A, M.X]) ▷ V := by
@@ -264,8 +270,9 @@ private lemma leftAdjointOplaxMonoidal_η_freeMod :
   exact freeModHomEquiv_symm_apply A _ _ _
 
 private lemma isIso_freeModDesc_one : IsIso (freeModDesc A (𝟙_ (Mod C A)) η[A]) := by
-  have : IsIso ((Mod.forget (D := C) A).map (freeModDesc A (𝟙_ (Mod C A)) η[A])) :=
-    (congrArg (fun f ↦ IsIso f) freeModDesc_one_hom).mpr (inferInstanceAs (IsIso (ρ_ A).hom))
+  have : IsIso ((Mod.forget (D := C) A).map (freeModDesc A (𝟙_ (Mod C A)) η[A])) := by
+    rw [Mod.forget_map, freeModDesc_one_hom]
+    exact (ρ_ A).isIso_hom
   exact isIso_of_reflects_iso _ (Mod.forget (D := C) A)
 
 /-- The free module functor over a commutative monoid object is strong monoidal for the balanced
@@ -311,9 +318,10 @@ generator `x ⊗ y`. -/
 lemma freeModι_tensorπ_μ_hom (X Y : C) :
     (freeModι A X ⊗ₘ freeModι A Y) ≫ tensorπ ((freeMod A).obj X) ((freeMod A).obj Y) ≫
       (Functor.LaxMonoidal.μ (freeMod A) X Y).hom = freeModι A (X ⊗ Y) := by
-  have h := freeModι A (X ⊗ Y) ≫= congrArg Hom.hom (Functor.Monoidal.δ_μ (freeMod A) X Y)
-  rw [comp_hom', freeMod_δ, freeModι_desc_assoc, Category.assoc, id_hom'] at h
-  exact h.trans (Category.comp_id _)
+  have h := (NatTrans.IsMonoidal.tensor (τ := (freeModAdjunction A).unit) X Y).symm
+  simp only [Functor.LaxMonoidal.id_μ, Functor.LaxMonoidal.comp_μ, Functor.id_obj,
+    freeModAdjunction_unit_app, Mod.forget_μ, Mod.forget_map] at h
+  exact h.trans (Category.id_comp _)
 
 /-- The counit comparison of the free module functor extends the unit of `A`. -/
 lemma freeMod_η :
