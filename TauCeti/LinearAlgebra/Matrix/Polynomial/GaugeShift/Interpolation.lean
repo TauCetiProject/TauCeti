@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.GaugeShift.Basic
+import Mathlib.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Determinant
 import TauCeti.LinearAlgebra.Matrix.Polynomial.RightFactor
 import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.FinrankOne
@@ -58,16 +60,10 @@ private theorem unique_iff (C : Matrix n n K) (z : n → Kˣ) :
     simp only [mulVec_zero, Pi.zero_apply, mul_zero] at hu
     exact sub_eq_zero.mp (hu.unique (show C *ᵥ (x - y) = 0 by rw [mulVec_sub, he, sub_self])
       (show C *ᵥ 0 = 0 by rw [mulVec_zero]))
-  · rintro ⟨V, rfl⟩ x
-    refine ⟨V⁻¹.val *ᵥ (fun i => (z i : K) * (V.val *ᵥ x) i), ?_, ?_⟩
-    · dsimp only
-      rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-    · intro y hy
-      rw [← hy, mulVec_mulVec, Units.inv_mul, one_mulVec]
-
-private theorem mulVec_conj (V : GL n K) (D : Matrix n n K) (y : n → K) :
-    V.val *ᵥ ((V⁻¹.val * D * V.val) *ᵥ y) = D *ᵥ (V.val *ᵥ y) := by
-  rw [← mulVec_mulVec, ← mulVec_mulVec, mulVec_mulVec _ V.val, Units.mul_inv, one_mulVec]
+  · intro h x
+    have hb : Function.Bijective C.mulVec :=
+      ⟨mulVec_injective_iff_isUnit.mpr h, mulVec_surjective_iff_isUnit.mpr h⟩
+    exact hb.existsUnique _
 
 /-- Interpolation characterizes the conjugate of the diagonal matrix of the nodes. -/
 theorem forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff
@@ -88,8 +84,8 @@ theorem forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff
       from funext (fun j => (mulVec_diagonal _ _ j).trans (congrFun he j).symm),
       mulVec_mulVec, Units.inv_mul, one_mulVec]
   · rintro rfl x
-    rw [mulVec_conj]
-    exact funext (mulVec_diagonal _ _)
+    exact (GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv V⁻¹
+      (B := diagonal fun i => (z i : K)) rfl x).trans (funext (mulVec_diagonal _ _))
 
 omit [DecidableEq n] in
 /-- Interpolation for prescribed row kernels is unique for every value at infinity
@@ -108,26 +104,28 @@ This includes repeated nodes and gives the full space away from all nodes. -/
 theorem mem_range_rightFactorGauge_mulVec_iff (V : GL n K) (z : n → K) (u : Kˣ) (x : n → K) :
     x ∈ Set.range (rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val)).mulVec ↔
       ∀ i, z i = u → (V.val *ᵥ x) i = 0 := by
-  have he (y : n → K) (i : n) :
-      (V.val *ᵥ rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val) *ᵥ y) i =
-        (1 - (u : K)⁻¹ * z i) * (V.val *ᵥ y) i := by
-    simp only [rightFactorGauge_def, sub_mulVec, one_mulVec, smul_mulVec, mulVec_sub,
-      mulVec_smul, mulVec_conj, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mulVec_diagonal]
-    ring
-  constructor
-  · rintro ⟨y, rfl⟩ i hi
-    rw [he, hi, inv_mul_cancel₀ u.ne_zero, sub_self, zero_mul]
-  · intro h
-    let b := fun i => (V.val *ᵥ x) i / (1 - (u : K)⁻¹ * z i)
-    refine ⟨V⁻¹.val *ᵥ b, mulVec_injective_iff_isUnit.mpr V.isUnit ?_⟩
-    funext i
-    rw [he, mulVec_mulVec b, Units.mul_inv, one_mulVec]
-    by_cases hz : 1 - (u : K)⁻¹ * z i = 0
-    · have hzi : z i = u := by
-        have h1 := (sub_eq_zero.mp hz).symm
-        rwa [inv_mul_eq_div, div_eq_one_iff_eq u.ne_zero] at h1
-      rw [hz, zero_mul, h i hzi]
-    · exact mul_div_cancel₀ _ hz
+  let w := fun i => 1 - (u : K)⁻¹ * z i
+  have he : x ∈ Set.range (rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val)).mulVec ↔
+      V.val *ᵥ x ∈ LinearMap.range (diagonal w).mulVecLin := by
+    have hc : rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val) =
+        V⁻¹.val * diagonal w * V.val := by
+      simpa [w] using rightFactorGauge_conj (u : K) V⁻¹ (diagonal z)
+    rw [hc]
+    have hv := GeneralLinearGroup.inv_mulVec_mulVec_of_eq_mul_mul_inv V⁻¹
+      (B := diagonal w) rfl
+    constructor
+    · rintro ⟨y, rfl⟩
+      exact ⟨V.val *ᵥ y, (hv y).symm⟩
+    · rintro ⟨y, hy⟩
+      obtain ⟨t, rfl⟩ := mulVec_surjective_iff_isUnit.mpr V.isUnit y
+      exact ⟨t, mulVec_injective_iff_isUnit.mpr V.isUnit ((hv t).trans hy)⟩
+  have hw (i : n) : w i = 0 ↔ z i = u := by
+    dsimp [w]
+    rw [ sub_eq_zero, eq_comm, inv_mul_eq_div,
+      div_eq_one_iff_eq u.ne_zero]
+  rw [he, range_diagonal, LinearMap.iSup_range_single_eq_iInf_ker_proj K (fun _ : n => K)
+    isCompl_compl (Set.toFinite _)]
+  simp [Submodule.mem_iInf, hw]
 
 private theorem image_rows (A : Matrix n n K[X]) (z : n → K)
     (hz : ∀ i, A.det.rootMultiplicity (z i) = 1) :
