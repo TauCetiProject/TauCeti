@@ -325,20 +325,9 @@ theorem IsBaseAdapted.thetaTerm_standardColDatum
             ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀) hT0).slice x v)
           (W.dataVacuum (pairSigns t s₀)))))))) := by
   classical
-  have : T2Space F := hπ.isEmbedding_lift.t2Space
   -- The slice of the datum in the variable of `Hom(V₀, T)` is constant on integral matrices.
   let d : ℂ := O.invExtend χ (of fun i j ↦ π (star (y (i, j)))).det
-  let B : TopologicalSpace.CompactOpens (p × n₀ → F) :=
-    ⟨⟨Set.univ.pi fun _ ↦ (O : Set F), isCompact_univ_pi fun _ ↦ hπ.isCompact⟩,
-      isOpen_set_pi Set.finite_univ fun _ _ ↦ hπ.isOpen⟩
-  let Ψ₀ : LocallyConstant.compactlySupported ℂ (p × n₀ → F) ℂ :=
-    ⟨LocallyConstant.compactOpenIndicator B d,
-      LocallyConstant.compactOpenIndicator_mem_compactlySupported B d⟩
-  have hB (w : p × n₀ → F) : w ∈ B ↔ ∀ q, w q ∈ O := Set.mem_univ_pi
-  have hΨ₀ (w : p × n₀ → F) : Ψ₀.val w = if ∀ q, w q ∈ O then d else 0 := by
-    split_ifs with hw
-    · exact LocallyConstant.compactOpenIndicator_of_mem ((hB w).2 hw) d
-    · exact LocallyConstant.compactOpenIndicator_of_notMem (mt (hB w).1 hw) d
+  obtain ⟨Ψ₀, hΨ₀⟩ := hπ.exists_compactlySupported_eq_ite (p × n₀) d
   rw [hD.thetaTerm_localDatum W μ a b h₄ h₇ hθ hθ₀ hT0 hc hπ.comp_star hκ Ψ Ψ₀
     (fun M ↦ O.invExtend χ M.toCols₁.det) c r m g₀ ξ h hX (fun M _ ↦ ?_)
     (fun w ↦ by simp only [hΨ₀, d, toCols₁_fromCols, RingHom.comp_apply, starRingEnd_apply]) v,

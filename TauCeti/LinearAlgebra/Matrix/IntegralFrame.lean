@@ -230,10 +230,20 @@ theorem stdDatum_reindex (A : IntegralFrame O m n p) (σ : m ≃ m') {V : Type*}
     (G : Matrix a (p ⊕ n) F → V) (x : Matrix a m F) :
     (A.reindex σ).stdDatum G (x.submatrix id σ.symm) = A.stdDatum G x := by
   classical
-  have h : (∀ i j, x.submatrix id σ.symm i j ∈ O) ↔ ∀ i j, x i j ∈ O :=
-    forall_congr' fun i ↦ σ.symm.forall_congr_left.trans (by simp)
+  have h : (∀ i j, x.submatrix id σ.symm i j ∈ O) ↔ ∀ i j, x i j ∈ O := by
+    simpa only [Set.mem_matrix, SetLike.mem_coe] using
+      submatrix_mem_matrix_iff (S := (O : Set F)) Function.surjective_id σ.symm.surjective
   simp only [stdDatum_apply, h, reindex_K, reindex_I, mul_fromCols, submatrix_mul_equiv,
     submatrix_id_id]
+
+/-- The matrix `(L | K | I)` of the reindexed frame, with the columns of `(K | I)` read through `e`,
+is that of the original frame with its rows read through the reindexing. -/
+theorem reindex_fromCols_L_K_I (A : IntegralFrame O m n p) (σ : m ≃ m') (e : a ≃ p ⊕ n) :
+    fromCols (A.reindex σ).L ((fromCols (A.reindex σ).K (A.reindex σ).I).submatrix id e) =
+      (fromCols A.L ((fromCols A.K A.I).submatrix id e)).submatrix σ.symm id := by
+  ext i (j | j)
+  · simp
+  · rcases h : e j with k | k <;> simp [h]
 
 end Reindex
 
@@ -334,10 +344,8 @@ theorem exists_unit_eq_det_submatrix {m : Type*} [Fintype m] [DecidableEq m]
     (A : IntegralFrame O m n p) (σ : p ⊕ a ≃ m) (e : a ≃ p ⊕ n) : ∃ u : Oˣ, (u : R) =
       ((fromCols A.L ((fromCols A.K A.I).submatrix id e)).submatrix σ id).det := by
   obtain ⟨u, hu⟩ := (A.reindex σ.symm).exists_unit_eq_det e
-  refine ⟨u, hu.trans (congrArg det ?_)⟩
-  ext i (j | j)
-  · simp
-  · rcases h : e j with k | k <;> simp [h]
+  refine ⟨u, hu.trans ?_⟩
+  rw [reindex_fromCols_L_K_I, Equiv.symm_symm]
 
 /-- Over a commutative ring, the entries of the inverse of the matrix of `toGL` are those of
 `Q = (K^∨; I^∨; L^∨)`, with rows read through `e` and columns through `f`. This is the form that

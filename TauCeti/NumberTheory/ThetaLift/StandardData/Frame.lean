@@ -281,10 +281,8 @@ theorem standardRowDatum_submatrix_eq_stdDatum (F : TauCeti.IntegralFrame O m n 
     (s := s.submatrix id σ) (by rw [← submatrix_map, hs, TauCeti.IntegralFrame.reindex_dualL,
       Equiv.symm_symm])
   have huu : u' = u := by
-    refine Units.ext (Subtype.ext (hu'.trans ((congrArg det ?_).trans hu.symm)))
-    ext i (j | j)
-    · simp
-    · rcases h : e j with k | k <;> simp [h]
+    refine Units.ext (Subtype.ext (hu'.trans ?_))
+    rw [TauCeti.IntegralFrame.reindex_fromCols_L_K_I, Equiv.symm_symm, ← hu]
   rw [h, huu]
   simpa only [Equiv.symm_symm] using F.stdDatum_reindex σ.symm _ x
 
@@ -298,8 +296,9 @@ theorem standardRowDatum_submatrix_symm_eq_ite (e : a ≃ p ⊕ n) (y : Matrix p
     O.standardRowDatum χ (y.submatrix id e.symm) (w.submatrix id e.symm) =
       if ∀ i j, w i j ∈ O then
         O.invExtend χ ((fromCols (y.map Subtype.val)ᵀ wᵀ).submatrix id e).det else 0 := by
-  have h_int : (∀ i j, w.submatrix id e.symm i j ∈ O) ↔ ∀ i j, w i j ∈ O :=
-    forall_congr' fun i ↦ e.symm.forall_congr_left.trans (by simp)
+  have h_int : (∀ i j, w.submatrix id e.symm i j ∈ O) ↔ ∀ i j, w i j ∈ O := by
+    simpa only [Set.mem_matrix, SetLike.mem_coe] using
+      submatrix_mem_matrix_iff (S := (O : Set A)) Function.surjective_id e.symm.surjective
   rw [standardRowDatum_eq_dite]
   by_cases hw : ∀ i j, w i j ∈ O
   · obtain ⟨w₀, rfl⟩ := exists_map_subtype_val_eq (s := (O : Set A)) hw

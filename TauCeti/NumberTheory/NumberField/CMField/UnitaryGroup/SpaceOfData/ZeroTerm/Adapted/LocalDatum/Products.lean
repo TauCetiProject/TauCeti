@@ -83,16 +83,8 @@ theorem localDatum_boxProd_eq_smul_boxProd {c : ℂ}
     (v₂ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₂)) :
     W.localDatum s hc h Ψ (Fock.boxProd (Fock.blockSign_comp_blockSplitEquiv _ hs) v₁ v₂) =
       c • W.boxProd hs (W.realIntegrated s₁ v₁ (W.dataVacuum s₁)) (W.localDatum s₂ hc h Ψ₂ v₂) := by
-  have := h.isTopologicalAddGroup
   -- The function `c` on `O^n₁` and `0` elsewhere is locally constant with compact support.
-  have hU : IsClopen (Set.pi Set.univ fun _ : n₁ ↦ (O : Set F)) :=
-    ⟨isClosed_set_pi fun _ _ ↦ O.toAddSubgroup.isClosed_of_isOpen h.isOpen,
-      isOpen_set_pi Set.finite_univ fun _ _ ↦ h.isOpen⟩
-  let Ψ₁ : LocallyConstant.compactlySupported ℂ (n₁ → F) ℂ :=
-    ⟨(LocallyConstant.const _ c).indicator hU, LocallyConstant.indicator_mem_compactlySupported _ hU
-      (isCompact_univ_pi fun _ ↦ h.isCompact)⟩
-  have hΨ₁ (x : n₁ → F) : Ψ₁.val x = if ∀ i, x i ∈ O then c else 0 := by
-    simp [Ψ₁, LocallyConstant.indicator_apply, Set.indicator_apply]
+  obtain ⟨Ψ₁, hΨ₁⟩ := h.exists_compactlySupported_eq_ite n₁ c
   have hΨ_mul (x : n → F) : Ψ.val x = Ψ₁.val (x ∘ e ∘ Sum.inl) * Ψ₂.val (x ∘ e ∘ Sum.inr) := by
     simp only [hΨ, hΨ₁, Function.comp_apply, ite_mul, zero_mul]
   rw [← W.boxProd_localDatum hc h hs hΨ_mul,

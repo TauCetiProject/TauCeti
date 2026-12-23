@@ -96,6 +96,25 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti
 
+open scoped Classical in
+/-- **The constant datum on the integral points.** For `π` reading `A` and a finite index type `n`,
+the function equal to `c` on `Oⁿ` and to `0` elsewhere is locally constant with compact support. -/
+theorem ReadsAt.exists_compactlySupported_eq_ite {E F : Type*} [Field E] [NumberField E] [Ring F]
+    [TopologicalSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
+    (h : ReadsAt O A π) (n : Type*) [Fintype n] (c : ℂ) :
+    ∃ Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ,
+      ∀ x, Ψ.val x = if ∀ i, x i ∈ O then c else 0 := by
+  have : T2Space F := h.isEmbedding_lift.t2Space
+  let B : TopologicalSpace.CompactOpens (n → F) :=
+    ⟨⟨Set.univ.pi fun _ ↦ (O : Set F), isCompact_univ_pi fun _ ↦ h.isCompact⟩,
+      isOpen_set_pi Set.finite_univ fun _ _ ↦ h.isOpen⟩
+  refine ⟨⟨LocallyConstant.compactOpenIndicator B c,
+    LocallyConstant.compactOpenIndicator_mem_compactlySupported B c⟩, fun x ↦ ?_⟩
+  have hB : x ∈ B ↔ ∀ i, x i ∈ O := Set.mem_univ_pi
+  split_ifs with hx
+  · exact LocallyConstant.compactOpenIndicator_of_mem (hB.2 hx) c
+  · exact LocallyConstant.compactOpenIndicator_of_notMem (mt hB.1 hx) c
+
 namespace WeilData
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
