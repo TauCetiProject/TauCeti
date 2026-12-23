@@ -23,6 +23,8 @@ equivariant homomorphism. Assume that the kernel of `f` is commutative and that 
   action of an element of the kernel.
 * Lifting: if `f` is surjective, then each crossed cocycle with values in `H'` is the image of a
   crossed cocycle with values in `H`.
+* Gauge lifting: if `f` is surjective, then each element of `H'` that carries the image of `c` to
+  the image of `c'` lifts to an element of `H` that carries `c` to `c'`.
 
 So `f` induces a bijection on gauge classes if it is surjective. These are the nonabelian forms of
 the vanishing of `H¹` and `H²` of a finite group with coefficients on which the order of the group
@@ -37,6 +39,8 @@ element of the reduction kernel.
 
 * `TauCeti.CrossedCocycle.exists_mem_ker_smul_eq_of_map_eq`: rigidity.
 * `TauCeti.CrossedCocycle.exists_map_eq_of_bijective_pow`: lifting.
+* `TauCeti.CrossedCocycle.exists_apply_eq_and_smul_eq_of_bijective_pow`: lifting of gauge
+  transformations.
 * `TauCeti.CrossedCocycle.exists_smul_eq_iff_exists_smul_map_eq`: if `f` is surjective, then two
   crossed cocycles are gauge equivalent exactly when their images are gauge equivalent.
 
@@ -94,6 +98,19 @@ theorem exists_map_eq_of_bijective_pow (hf : ∀ γ x, f (α γ x) = α' γ (f x
     simp [MonoidHom.coe_kerConj_apply, mul_assoc]
   · simp [hs, MonoidHom.mem_ker.mp (t γ).property]
 
+/-- **Lifting of gauge transformations.** Assume that the equivariant homomorphism `f` is
+surjective, that its kernel is commutative and that the power map of the order of `Γ` is bijective
+on the kernel. Then each element that carries the image of `c` under `f` to the image of `c'` lifts
+to an element that carries `c` to `c'`. -/
+theorem exists_apply_eq_and_smul_eq_of_bijective_pow (hf : ∀ γ x, f (α γ x) = α' γ (f x))
+    (hK : Function.Bijective fun x : f.ker ↦ x ^ Nat.card Γ) (hsurj : Function.Surjective f)
+    {c c' : CrossedCocycle α} {h' : H'} (h : h' • c.map f hf = c'.map f hf) :
+    ∃ g : H, f g = h' ∧ g • c = c' := by
+  obtain ⟨g, rfl⟩ := hsurj h'
+  rw [← map_smul f hf g c] at h
+  obtain ⟨k, hk, hkc⟩ := exists_mem_ker_smul_eq_of_map_eq hf hK h
+  exact ⟨k * g, by rw [map_mul, MonoidHom.mem_ker.mp hk, one_mul], by rw [mul_smul, hkc]⟩
+
 /-- Assume that the equivariant homomorphism `f` is surjective, that its kernel is commutative and
 that the power map of the order of `Γ` is bijective on the kernel. Then two crossed cocycles are
 gauge equivalent exactly when their images under `f` are gauge equivalent. -/
@@ -105,9 +122,7 @@ theorem exists_smul_eq_iff_exists_smul_map_eq (hf : ∀ γ x, f (α γ x) = α' 
   · rintro ⟨h, rfl⟩
     exact ⟨f h, (map_smul f hf h c).symm⟩
   · rintro ⟨h', hh'⟩
-    obtain ⟨h, rfl⟩ := hsurj h'
-    rw [← map_smul f hf h c] at hh'
-    obtain ⟨k, -, hk⟩ := exists_mem_ker_smul_eq_of_map_eq hf hK hh'
-    exact ⟨k * h, by rw [mul_smul, hk]⟩
+    obtain ⟨g, -, hg⟩ := exists_apply_eq_and_smul_eq_of_bijective_pow hf hK hsurj hh'
+    exact ⟨g, hg⟩
 
 end TauCeti.CrossedCocycle

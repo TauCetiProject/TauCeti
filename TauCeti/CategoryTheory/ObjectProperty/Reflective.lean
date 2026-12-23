@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
@@ -25,7 +26,13 @@ correspond to maps from `X` by precomposition with the unit
 isomorphisms the unit at `X` is an isomorphism exactly when `X` satisfies `P`
 (`CategoryTheory.ObjectProperty.isIso_unit_app_iff`). Two left adjoints of the inclusions of equal
 properties agree, compatibly with the units
-(`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`).
+(`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`). Conversely, a natural transformation
+`X ⟶ G X` into objects satisfying `P` with this universal property exhibits `G` as such a left
+adjoint (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp`).
+
+A `P`-local morphism `f : X ⟶ Y` to an object satisfying `P`, that is, one through which every
+morphism from `X` to an object satisfying `P` factors uniquely, exhibits `Y` as the reflection of
+`X` (`CategoryTheory.Adjunction.isoOfIsLocal`), compatibly with the units and naturally in `f`.
 
 If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
 satisfying `P`, then `P ⊓ Q` is reflective
@@ -100,6 +107,32 @@ theorem unit_app_comp_leftAdjointUniqOfEq_inv_app {Q : ObjectProperty C}
   rw [← unit_app_comp_leftAdjointUniqOfEq_hom_app adj adj' h, Category.assoc,
     Iso.hom_inv_id_app, Category.comp_id]
 
+/-- **Recognition of reflections.** Let `η : 𝟭 C ⟶ G` be a natural transformation such that every
+`G X` satisfies `P` and every map from `X` to an object satisfying `P` factors uniquely through
+`η.app X`. Then `G`, with values in the objects satisfying `P`, is left adjoint to the inclusion of
+`P`, with unit `η` (`CategoryTheory.ObjectProperty.adjunctionOfBijectiveComp_unit_app`). -/
+noncomputable def adjunctionOfBijectiveComp {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG : ∀ X, P (G.obj X))
+    (hη : ∀ X Y, P Y → Function.Bijective fun f : G.obj X ⟶ Y ↦ η.app X ≫ f) :
+    P.lift G hG ⊣ P.ι :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv X Y := (fullyFaithfulι P).homEquiv.trans
+        (Equiv.ofBijective _ (hη X Y.obj Y.property))
+      homEquiv_naturality_left_symm {_ _ Y} f g := by
+        rw [Equiv.symm_apply_eq]
+        have h := (Equiv.ofBijective _ (hη _ _ Y.property)).apply_symm_apply g
+        rw [Equiv.ofBijective_apply] at h
+        simp only [Functor.FullyFaithful.homEquiv]
+        simpa [h] using η.naturality_assoc f ((Equiv.ofBijective _ (hη _ _ Y.property)).symm g)
+      homEquiv_naturality_right f g := by
+        simp [Functor.FullyFaithful.homEquiv] }
+
+/-- The unit of the adjunction recognized from a natural transformation `η` is `η`. -/
+@[simp]
+theorem adjunctionOfBijectiveComp_unit_app {G : C ⥤ C} (η : 𝟭 C ⟶ G) (hG : ∀ X, P (G.obj X))
+    (hη : ∀ X Y, P Y → Function.Bijective fun f : G.obj X ⟶ Y ↦ η.app X ≫ f) (X : C) :
+    (adjunctionOfBijectiveComp η hG hη).unit.app X = η.app X := by
+  simp [adjunctionOfBijectiveComp, Functor.FullyFaithful.homEquiv]
+
 end Unit
 
 section Inf
@@ -165,3 +198,55 @@ theorem isRightAdjoint_ι_inf : (P ⊓ Q).ι.IsRightAdjoint :=
 end Inf
 
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Adjunction
+
+variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory} {X Y : C}
+
+/-- **Recognizing a reflection.** A `P`-local morphism `f : X ⟶ Y` to an object `Y` satisfying `P`
+identifies the reflection of `X` with `Y`: the factorization of `f` through the unit is a `P`-local
+morphism between objects satisfying `P`, hence an isomorphism. -/
+noncomputable def isoOfIsLocal (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    P.ι.obj (L.obj X) ≅ Y :=
+  have hunit : P.isLocal (adj.unit.app X) :=
+    fun _ hZ ↦ ObjectProperty.bijective_unit_app_comp adj X hZ
+  have : IsIso ((hunit.homEquiv Y hY).symm f) :=
+    (P.isLocal_iff_isIso _ (L.obj X).property hY).1 <| P.isLocal.of_precomp _ _ hunit <| by
+      rwa [← ObjectProperty.isLocal.homEquiv_apply hunit Y hY, Equiv.apply_symm_apply]
+  asIso ((hunit.homEquiv Y hY).symm f)
+
+/-- The identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends the unit to
+`f`. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f := by
+  rw [isoOfIsLocal, asIso_hom]
+  -- `hunit` is the locality of the unit, proved in the definition of `isoOfIsLocal`.
+  generalize_proofs hunit
+  rw [← hunit.homEquiv_apply Y hY, Equiv.apply_symm_apply]
+
+/-- The inverse of the identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends
+`f` to the unit. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_inv (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    f ≫ (isoOfIsLocal adj f hf hY).inv = adj.unit.app X :=
+  (Iso.comp_inv_eq _).2 (unit_app_comp_isoOfIsLocal_hom adj f hf hY).symm
+
+/-- The identification of the reflection along a local morphism is natural: a commutative square
+between local morphisms `f` and `f'` to objects satisfying `P` induces one between the
+identifications. -/
+@[reassoc]
+theorem map_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) {X' Y' : C} {f : X ⟶ Y} {f' : X' ⟶ Y'}
+    (hf : P.isLocal f) (hY : P Y) (hf' : P.isLocal f') (hY' : P Y') {u : X ⟶ X'} {v : Y ⟶ Y'}
+    (h : f ≫ v = u ≫ f') :
+    P.ι.map (L.map u) ≫ (isoOfIsLocal adj f' hf' hY').hom =
+      (isoOfIsLocal adj f hf hY).hom ≫ v := by
+  refine (ObjectProperty.bijective_unit_app_comp adj X hY').1 ?_
+  -- These state the source of the unit as `X` rather than `(𝟭 C).obj X`, so that they rewrite.
+  have hu : adj.unit.app X ≫ P.ι.map (L.map u) = u ≫ adj.unit.app X' := adj.unit_naturality u
+  have hf₁ : adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f :=
+    unit_app_comp_isoOfIsLocal_hom adj f hf hY
+  beta_reduce
+  rw [reassoc_of% hu, unit_app_comp_isoOfIsLocal_hom, reassoc_of% hf₁, h]
+
+end CategoryTheory.Adjunction

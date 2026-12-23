@@ -745,6 +745,14 @@ end TauCeti
 
 namespace Complex
 
+/-- For a positive real scale `r`, multiplying `(rz)^s` by `r^{-2s}` gives `(z/r)^s`
+with principal powers, even on the branch cut. -/
+theorem ofReal_mul_cpow_mul_ofReal_cpow_neg_two_mul (z s : ℂ) {r : ℝ} (hr : 0 < r) :
+    (r * z) ^ s * (r : ℂ) ^ (-(2 * s)) = (z / r) ^ s := by
+  rw [ofReal_mul_cpow hr.le, TauCeti.div_ofReal_cpow hr.le, div_eq_mul_inv, ← cpow_neg,
+    mul_right_comm, ← cpow_add _ _ (ofReal_ne_zero.2 hr.ne')]
+  ring_nf
+
 /-- Taking a principal natural root divides the argument by the index, including on the
 negative real axis. For index zero both sides are zero. -/
 @[simp] theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :

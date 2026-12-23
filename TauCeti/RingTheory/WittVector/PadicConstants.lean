@@ -44,6 +44,10 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
   `TauCeti.WittVector.algebraMap_eq_padicConstants`), naturality
   `TauCeti.WittVector.map_padicConstants` and the identification
   `TauCeti.WittVector.padicConstants_zmod` of `ι_{𝔽_p}` with `W(𝔽_p) ≅ ℤ_[p]`.
+* `TauCeti.WittVector.isHausdorff_span_p`, `TauCeti.WittVector.isHausdorff_ker_constantCoeff`:
+  `W(k)` is separated for `(p)` and for the ideal `V(W(k))` of Witt vectors with vanishing `0`-th
+  coordinate, as `V(W(k)) ^ (n + 1) ⊆ (p ^ n)`
+  (`TauCeti.WittVector.ker_constantCoeff_pow_succ_le`).
 * `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
@@ -111,10 +115,9 @@ theorem map_padicConstants {k' : Type*} [CommRing k'] [CharP k' p] (f : k →+* 
   rw [← RingHom.comp_apply, RingHom.ext_zmod (f.comp (ZMod.castHom dvd_rfl k))
     (ZMod.castHom dvd_rfl k')]
 
-/-- The `p`-adic constants of a nontrivial ring of characteristic `p` are injective. -/
-theorem padicConstants_injective [Nontrivial k] :
-    Function.Injective (padicConstants p k) :=
-  fun _ _ h ↦ (equiv p).symm.injective <| map_injective _ (ZMod.castHom dvd_rfl k).injective <| by
+/-- The `p`-adic constants of a ring of characteristic `p` are injective. -/
+theorem padicConstants_injective : Function.Injective (padicConstants p k) :=
+  fun _ _ h ↦ (equiv p).symm.injective <| map_injective _ (ZMod.castHom_injective k) <| by
     simpa only [padicConstants_apply] using h
 
 /-- The image of the `p`-adic constants consists of the Witt vectors all of whose coordinates lie
@@ -142,6 +145,49 @@ instance isHausdorff_span_p : IsHausdorff (Ideal.span {(p : 𝕎 k)}) (𝕎 k) w
     obtain ⟨u, rfl⟩ := hmem
     rw [mul_comm, zero_coeff]
     exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
+
+omit [CharP k p] in
+/-- The `(n + 1)`-st power of the ideal `V(𝕎 k)` of Witt vectors with vanishing `0`-th coordinate is
+contained in `(p ^ n)`. -/
+theorem ker_constantCoeff_pow_succ_le (n : ℕ) :
+    RingHom.ker (constantCoeff : 𝕎 k →+* k) ^ (n + 1) ≤ Ideal.span {(p : 𝕎 k) ^ n} := by
+  set I := RingHom.ker (constantCoeff : 𝕎 k →+* k)
+  have hV {x : 𝕎 k} (hx : x ∈ I) : ∃ y, verschiebung y = x :=
+    ⟨_, (eq_iterate_verschiebung (n := 1) fun i hi ↦ by
+      rwa [Nat.lt_one_iff.mp hi, ← constantCoeff_apply, ← RingHom.mem_ker]).symm⟩
+  have hI : I * I ≤ Ideal.span {(p : 𝕎 k)} * I := by
+    refine Ideal.mul_le.mpr fun x hx y hy ↦ ?_
+    obtain ⟨a, rfl⟩ := hV hx
+    obtain ⟨b, rfl⟩ := hV hy
+    rw [verschiebung_mul_verschiebung]
+    exact Ideal.mul_mem_mul (Ideal.mem_span_singleton_self _)
+      (RingHom.mem_ker.mpr <| by rw [constantCoeff_apply, verschiebung_coeff_zero])
+  have hpow : I ^ (n + 1) ≤ Ideal.span {(p : 𝕎 k)} ^ n * I := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      calc I ^ (n + 1 + 1) ≤ Ideal.span {(p : 𝕎 k)} ^ n * I * I := by
+            rw [pow_succ]; exact Ideal.mul_mono_left ih
+        _ ≤ Ideal.span {(p : 𝕎 k)} ^ (n + 1) * I := by
+            rw [mul_assoc, pow_succ, mul_assoc]; exact Ideal.mul_mono_right hI
+  exact hpow.trans (Ideal.mul_le_left.trans (Ideal.span_singleton_pow _ _).le)
+
+variable (p k) in
+/-- In characteristic `p`, the `0`-th coordinate of `p : 𝕎 k` vanishes. -/
+theorem natCast_mem_ker_constantCoeff :
+    (p : 𝕎 k) ∈ RingHom.ker (constantCoeff : 𝕎 k →+* k) := by
+  rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]
+
+/-- In characteristic `p`, `𝕎 k` is separated for the ideal of Witt vectors with vanishing `0`-th
+coordinate. For `k` perfect this ideal is `(p)`. -/
+instance isHausdorff_ker_constantCoeff :
+    IsHausdorff (RingHom.ker (constantCoeff : 𝕎 k →+* k)) (𝕎 k) where
+  haus' x hx := by
+    refine IsHausdorff.haus (I := Ideal.span {(p : 𝕎 k)}) inferInstance x fun n ↦ ?_
+    have h := hx (n + 1)
+    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top] at h ⊢
+    rw [Ideal.span_singleton_pow]
+    exact ker_constantCoeff_pow_succ_le n h
 
 /-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`. -/
 theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k :=
@@ -206,14 +252,13 @@ in `ℤ_p`. -/
 theorem padicConstants_mem_span_pow_iff (n : ℕ) (z : ℤ_[p]) :
     padicConstants p k z ∈ Ideal.span {(p : W) ^ n} ↔
       z ∈ Ideal.span {(p : ℤ_[p]) ^ n} := by
-  have : Nontrivial k := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   constructor
   · intro hz
     have he : (equiv p).symm z ∈ Ideal.span {(p : _root_.WittVector p (ZMod p)) ^ n} := by
       obtain ⟨u, hu⟩ := Ideal.mem_span_singleton'.mp hz
       rw [mem_span_p_pow_iff_le_coeff_eq_zero]
       intro i hi
-      apply (ZMod.castHom dvd_rfl k).injective
+      apply ZMod.castHom_injective k
       have hz := mul_pow_charP_coeff_zero u hi
       rw [hu] at hz
       simpa only [padicConstants_apply, map_coeff, map_zero] using hz
@@ -241,13 +286,12 @@ theorem toZModPow_equiv (n : ℕ) (x : 𝕎 (ZMod p)) :
 theorem truncate_padicConstants_eq_iff (n : ℕ) {z z' : ℤ_[p]} :
     truncate n (padicConstants p k z) = truncate n (padicConstants p k z') ↔
       PadicInt.toZModPow n z = PadicInt.toZModPow n z' := by
-  have : Nontrivial k := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   have key (w : ℤ_[p]) : PadicInt.toZModPow n w =
       (TruncatedWittVector.zmodEquivTrunc p n).symm (truncate n ((equiv p).symm w)) := by
     rw [← toZModPow_equiv, RingEquiv.apply_symm_apply]
   simp only [key, (TruncatedWittVector.zmodEquivTrunc p n).symm.injective.eq_iff,
     padicConstants_apply, ← TruncatedWittVector.map_wittVector_truncate,
-    (TruncatedWittVector.map_injective n _ (ZMod.castHom dvd_rfl k).injective).eq_iff]
+    (TruncatedWittVector.map_injective n _ (ZMod.castHom_injective k)).eq_iff]
 
 /-- Over a ring of characteristic `p`, the finite constants embed in `W(k)/p^n`. -/
 theorem constantsMod_injective (n : ℕ) :

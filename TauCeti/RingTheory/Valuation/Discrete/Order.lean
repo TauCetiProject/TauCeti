@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # Additive orders of discrete valuations
@@ -469,6 +470,23 @@ theorem unitGroupToResidueFieldUnits_eq_one_of_add_eq_one (v : _root_.Valuation 
     v.valuationSubring.unitGroupToResidueFieldUnits s = 1 :=
   unitGroupToResidueFieldUnits_eq_one_of_ord_sub_one_pos v s (by
     rwa [show ((s : Fˣ) : F) - 1 = -r by rw [← h]; ring, ord_neg])
+
+/-- If `r + s = 1` and `r` has positive order, then `s` is a principal unit. -/
+theorem mem_principalUnitGroup_of_add_eq_one (v : _root_.Valuation F ℤᵐ⁰) {r : F} {s : Fˣ}
+    (h : r + s = 1) (hr : 0 < ord v r) : s ∈ v.valuationSubring.principalUnitGroup := by
+  have hs := v.unitGroupToResidueFieldUnits_eq_one_of_add_eq_one (s := ⟨s,
+    (v.mem_unitGroup_iff_ord_eq_zero s).2 (v.ord_eq_zero_of_add_eq_one_of_ord_pos h hr)⟩) h hr
+  rwa [← MonoidHom.mem_ker, ValuationSubring.ker_unitGroupToResidueFieldUnits,
+    Subgroup.mem_comap] at hs
+
+/-- If `r + s = 1` and `r` has negative order, then `s = -r c` for a principal unit `c` with
+`r⁻¹ + c = 1`. -/
+theorem exists_eq_neg_mul_of_add_eq_one (v : _root_.Valuation F ℤᵐ⁰) {r s : Fˣ}
+    (h : (r : F) + s = 1) (hr : ord v (r : F) < 0) :
+    ∃ c ∈ v.valuationSubring.principalUnitGroup, ((r⁻¹ : Fˣ) : F) + c = 1 ∧ s = -1 * r * c := by
+  have h' := Units.val_inv_add_val_neg_mul_inv_eq_one h
+  exact ⟨_, v.mem_principalUnitGroup_of_add_eq_one h'
+    (by rw [Units.val_inv_eq_inv_val, ord_inv]; omega), h', by ext; simp⟩
 
 end Field
 

@@ -6,25 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.FiniteCover
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Affine
-public import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import Mathlib.AlgebraicGeometry.Modules.Tilde
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FiniteCover
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 
 /-!
 # Cohomological bounds from finite homogeneous covers of Proj
 
-If the preimages of `r` positive-degree homogeneous basic opens of `Proj 𝒜` cover a scheme affine
-over `Proj 𝒜`, every such scheme has vanishing quasi-coherent cohomology in degrees at least `r`.
-The same bound holds for higher direct images along the composite with any morphism from `Proj 𝒜`
-to an affine scheme, in particular `Proj.toSpecZero 𝒜`, when those basic opens cover `Proj 𝒜`.
+If the preimages of `r` positive-degree homogeneous basic opens of `Proj 𝒜` cover a scheme `X`
+affine over `Proj 𝒜`, then `X` has vanishing quasi-coherent cohomology in degrees at least `r`. The
+same bound holds for the higher direct images of quasi-coherent sheaves along any morphism from `X`
+to a scheme with affine diagonal, for instance a separated or affine scheme. In particular it holds
+for the composite of `X ⟶ Proj 𝒜` with `Proj.toSpecZero 𝒜`.
+
+In particular, if `r` elements span a module `M`, then every scheme affine over `Proj (Sym M)`
+satisfies these bounds, since the basic opens of the `r` corresponding linear forms cover
+`Proj (Sym M)`.
 
 These are the finite affine-cover bounds used for the high-degree part of projective-space
-cohomology. No generation-in-degree-one or Noetherian hypothesis on the graded ring is needed.
+cohomology. No generation-in-degree-one or Noetherian hypothesis on the graded ring is needed, and
+no freeness of `M`.
 
 A Noetherian scheme of dimension below `q` that is affine over a projective spectrum is covered
 by `q` such affine opens, so its quasi-coherent cohomology vanishes in degree `q`. In particular
@@ -35,7 +41,7 @@ degree `d`, whatever the dimension of the ambient projective space.
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Exercise III.4.8.
-* The Stacks Project, Lemma 30.4.2 (tag 01XD).
+* The Stacks Project, Lemma 30.4.2 (tag 01XI).
 * The Stacks Project, Proposition 20.20.7 (tag 02UZ), Grothendieck vanishing.
 * Adapted from QPainleve (Apache-2.0),
   [`Cohomology/Support.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/Support.lean),
@@ -55,48 +61,81 @@ variable {A : Type u} [CommRing A] {σ : Type*} [SetLike σ A] [AddSubgroupClass
   {𝒜 : ℕ → σ} [GradedRing 𝒜] {ι : Type*}
 
 /-- If the preimages of `r` positive-degree homogeneous basic opens of `Proj 𝒜` cover a scheme
-affine over `Proj 𝒜`, its quasi-coherent cohomology vanishes in degrees at least `r`. -/
+affine over `Proj 𝒜`, its quasi-coherent cohomology vanishes in degrees at least `r`. The case
+`r = 0` is that of an empty scheme. -/
 theorem subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj
     {X : Scheme.{u}} (f : X ⟶ Proj 𝒜) [IsAffineHom f]
-    {s : Finset ι} (hs : s.Nonempty) (a : ι → A)
+    {s : Finset ι} (a : ι → A)
     (ha : ∀ i ∈ s, ∃ m, 0 < m ∧ a i ∈ 𝒜 m)
     (hcov : ⨆ i ∈ s, f ⁻¹ᵁ Proj.basicOpen 𝒜 (a i) = ⊤)
     (F : X.Modules) [F.IsQuasicoherent] (q : ℕ) (hq : s.card ≤ q) :
     Subsingleton (Cohomology F q) := by
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated f
-  refine Modules.subsingleton_cohomology_of_isAffineOpen_of_card_le F hs
+  refine Modules.subsingleton_cohomology_of_isAffineOpen_of_card_le F
     (fun i ↦ f ⁻¹ᵁ Proj.basicOpen 𝒜 (a i)) (fun i hi ↦ ?_)
     (by simpa only [Finset.sup_eq_iSup] using hcov) q hq
   obtain ⟨m, hm, hai⟩ := ha i hi
   exact (Proj.isAffineOpen_basicOpen 𝒜 _ hai hm).preimage f
 
-/-- For a scheme affine over a projective spectrum covered by `r` positive-degree homogeneous
-basic opens, higher direct images to any affine base vanish in degrees at least `r`.
-Taking `g = Proj.toSpecZero 𝒜` gives the bound over the degree-zero coefficient ring. -/
+/-- Let `X` be a scheme affine over `Proj 𝒜`, covered by the preimages of `r` positive-degree
+homogeneous basic opens, and `h : X ⟶ Y` any morphism to a base with affine diagonal, for instance a
+separated or affine base. Then the higher direct images of a quasi-coherent sheaf on `X` along `h`
+vanish in degrees at least `r`. The morphism `h` need not factor through `Proj 𝒜`. -/
 theorem isZero_higherDirectImage_of_card_le_of_isAffineHom_to_proj
     {X Y : Scheme.{u}} (f : X ⟶ Proj 𝒜) [IsAffineHom f]
-    (g : Proj 𝒜 ⟶ Y) [IsAffine Y]
-    {s : Finset ι} (hs : s.Nonempty) (a : ι → A)
+    (h : X ⟶ Y) [IsAffineHom (pullback.diagonal (terminal.from Y))]
+    {s : Finset ι} (a : ι → A)
     (ha : ∀ i ∈ s, ∃ m, 0 < m ∧ a i ∈ 𝒜 m)
-    (hcov : ⨆ i ∈ s, Proj.basicOpen 𝒜 (a i) = ⊤)
+    (hcov : ⨆ i ∈ s, f ⁻¹ᵁ Proj.basicOpen 𝒜 (a i) = ⊤)
     (F : X.Modules) [F.IsQuasicoherent] (q : ℕ) (hq : s.card ≤ q) :
-    IsZero (((f ≫ g).higherDirectImage q).obj F) := by
-  obtain ⟨p, rfl⟩ : ∃ p, q = p + 1 := ⟨q - 1, by have := hs.card_pos; omega⟩
-  let h := f ≫ g
-  refine h.isZero_higherDirectImage_succ_of_isBasis F p Y.isBasis_affineOpens (fun V hV ↦ ?_)
-  have : IsAffine V := hV
-  have : IsAffineHom (h ⁻¹ᵁ V).ι :=
-    MorphismProperty.of_isPullback (isPullback_morphismRestrict h V) inferInstance
-  have := Modules.isQuasicoherent_restrictFunctor (h ⁻¹ᵁ V).ι F
-  -- Over an affine base, the inclusion of an affine open and its base change are affine.
-  -- Thus the restricted source is still affine over the same projective spectrum.
-  have := subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj
-    ((h ⁻¹ᵁ V).ι ≫ f) hs a ha
-    (by simpa only [Scheme.Hom.preimage_iSup] using ((h ⁻¹ᵁ V).ι ≫ f).iSup_preimage_eq_top hcov)
-    (F.restrict (h ⁻¹ᵁ V).ι) (p + 1) hq
-  let e := Modules.cohomologyOnOpensRangeIso (h ⁻¹ᵁ V).ι F (p + 1)
-  simpa only [Scheme.Opens.opensRange_ι] using
-    e.addCommGroupIsoToAddEquiv.toEquiv.subsingleton
+    IsZero ((h.higherDirectImage q).obj F) := by
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated f
+  refine h.isZero_higherDirectImage_of_card_le_of_affineCover
+    (fun i ↦ f ⁻¹ᵁ Proj.basicOpen 𝒜 (a i))
+    (by simpa only [Finset.sup_eq_iSup] using hcov) (fun i hi ↦ ?_) F q hq
+  obtain ⟨m, hm, hai⟩ := ha i hi
+  have : IsAffine (f ⁻¹ᵁ Proj.basicOpen 𝒜 (a i)).toScheme :=
+    (Proj.isAffineOpen_basicOpen 𝒜 _ hai hm).preimage f
+  -- a morphism from an affine scheme to a scheme with affine diagonal is affine
+  exact IsAffineHom.of_comp_of_affine_diagonal _ (terminal.from Y)
+
+/-- A scheme affine over `Proj (Sym M)` has no quasi-coherent cohomology in degrees at least
+the size of a finite spanning family of `M`. In particular this applies to any closed subscheme
+of projective space, without a flatness hypothesis. -/
+theorem subsingleton_cohomology_of_card_le_of_isAffineHom_to_projSymmetricAlgebra
+    {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
+    {X : Scheme.{u}} (f : X ⟶ Proj (SymmetricAlgebra.homogeneousSubmodule R M))
+    [IsAffineHom f] {κ : Type*} [Fintype κ] (v : κ → M)
+    (hv : Submodule.span R (Set.range v) = ⊤)
+    (F : X.Modules) [F.IsQuasicoherent]
+    (q : ℕ) (hq : Fintype.card κ ≤ q) : Subsingleton (Cohomology F q) := by
+  classical
+  refine f.subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj (s := Finset.univ)
+    (fun i ↦ _root_.SymmetricAlgebra.ι R M (v i))
+    (fun i _ ↦ ⟨1, by decide, SymmetricAlgebra.ι_mem_homogeneousSubmodule R M (v i)⟩)
+    ?_ F q (by simpa using hq)
+  simpa only [Finset.mem_univ, iSup_pos] using
+    f.iSup_preimage_eq_top (SymmetricAlgebra.iSup_basicOpen_ι_eq_top R M v hv)
+
+/-- Let `X` be a scheme affine over `Proj (Sym M)`, and `h : X ⟶ Y` any morphism to a base with
+affine diagonal, for instance to `Spec R`. Then the higher direct images along `h` of a
+quasi-coherent sheaf on `X` vanish in degrees at least the size of a finite spanning family of `M`.
+No flatness or Noetherian hypothesis is required. -/
+theorem isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projSymmetricAlgebra
+    {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
+    {X Y : Scheme.{u}} (f : X ⟶ Proj (SymmetricAlgebra.homogeneousSubmodule R M))
+    [IsAffineHom f] (h : X ⟶ Y) [IsAffineHom (pullback.diagonal (terminal.from Y))]
+    {κ : Type*} [Fintype κ] (v : κ → M)
+    (hv : Submodule.span R (Set.range v) = ⊤)
+    (F : X.Modules) [F.IsQuasicoherent] (q : ℕ) (hq : Fintype.card κ ≤ q) :
+    IsZero ((h.higherDirectImage q).obj F) := by
+  classical
+  refine f.isZero_higherDirectImage_of_card_le_of_isAffineHom_to_proj h (s := Finset.univ)
+    (fun i ↦ _root_.SymmetricAlgebra.ι R M (v i))
+    (fun i _ ↦ ⟨1, by decide, SymmetricAlgebra.ι_mem_homogeneousSubmodule R M (v i)⟩)
+    ?_ F q (by simpa using hq)
+  simpa only [Finset.mem_univ, iSup_pos] using
+    f.iSup_preimage_eq_top (SymmetricAlgebra.iSup_basicOpen_ι_eq_top R M v hv)
 
 /-- **Grothendieck vanishing for schemes affine over a projective spectrum.** On a Noetherian
 scheme of dimension below `q` with an affine morphism to a projective spectrum, quasi-coherent
@@ -107,13 +146,8 @@ theorem subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj
     (F : X.Modules) [F.IsQuasicoherent] {q : ℕ} (hq : topologicalKrullDim X < q) :
     Subsingleton (Cohomology F q) := by
   obtain ⟨a, ha, hcov⟩ := f.exists_iSup_preimage_basicOpen_eq_top_of_topologicalKrullDim_lt hq
-  rcases Nat.eq_zero_or_pos q with rfl | hq0
-  · -- In degree zero the cover is empty, so `X` is empty.
-    have : IsEmpty X := ⟨fun x ↦ by simpa using hcov.ge (Set.mem_univ x)⟩
-    exact Modules.subsingleton_cohomology_of_isEmpty F 0
-  exact f.subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj (s := Finset.univ)
-    ⟨⟨0, hq0⟩, Finset.mem_univ _⟩ a (fun j _ ↦ ha j)
-    (by simpa only [Finset.mem_univ, iSup_pos] using hcov) F q (by simp)
+  exact f.subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj (s := Finset.univ) a
+    (fun j _ ↦ ha j) (by simpa only [Finset.mem_univ, iSup_pos] using hcov) F q (by simp)
 
 end AlgebraicGeometry.Scheme.Hom
 
