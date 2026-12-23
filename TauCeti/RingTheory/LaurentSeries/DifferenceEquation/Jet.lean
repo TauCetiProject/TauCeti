@@ -19,7 +19,7 @@ introduces the factor `q ^ e` on the right, independently of the bound for `A` a
 
 `mul_map_rescale_eq_mul_iff_forall_jet` reduces the Laurent equation to one equation in
 each `R[X]/(X ^ N)` given regularizations. With entrywise order bounds,
-`exists_mul_map_rescale_eq_mul_iff_forall_jet_of_neg_order_le` constructs them.
+`exists_mul_map_rescale_eq_mul_iff_forall_jet_of_le_orderTop` constructs them.
 -/
 
 public section
@@ -50,18 +50,23 @@ theorem mul_map_rescale_eq_mul_iff_forall_jet (q : Rˣ) {s : R⸨X⸩} (hs : IsL
         (F'.map (HahnSeries.ofPowerSeries ℤ R)).map (rescale q) :=
       Matrix.ext fun i j ↦ (rescale_coe q (F' i j)).symm
     rw [hmap, hf, Matrix.map_smul' _ _ _ (map_mul (rescale q))]
-  rw [Matrix.map_mul, Matrix.map_mul, hf, he, Matrix.mul_smul, ← Matrix.smul_mul, ha,
-    Matrix.smul_mul t, ← Matrix.mul_smul _ t, hb, Matrix.smul_mul, Matrix.mul_smul]
-  exact ⟨congrArg (s • ·), fun h ↦ Matrix.ext fun i j ↦ hs (congrArg (fun Z ↦ Z i j) h)⟩
+  have hl : A'.map (HahnSeries.ofPowerSeries ℤ R) * (rescale q t • F.map (rescale q)) =
+      s • (A * F.map (rescale q)) := by
+    rw [Matrix.mul_smul, ← Matrix.smul_mul, ha, Matrix.smul_mul]
+  have hr : (t • F) * B'.map (HahnSeries.ofPowerSeries ℤ R) = s • (F * B) := by
+    rw [Matrix.smul_mul, ← Matrix.mul_smul, hb, Matrix.mul_smul]
+  rw [Matrix.map_mul, Matrix.map_mul, hf, he, hl, hr]
+  exact ⟨congrArg (s • ·), fun h ↦ hs.isSMulRegular.matrix h⟩
 
 open HahnSeries
 
 /-- Clear poles in `A σ(F) = F B` with separate bounds for the operators `Aσ`, `Bσ`
 and their intertwiner `F`. The latter bound determines the factor `q ^ e`. -/
-theorem exists_mul_map_rescale_eq_mul_iff_forall_jet_of_neg_order_le (q : Rˣ) (d e : ℤ)
+theorem exists_mul_map_rescale_eq_mul_iff_forall_jet_of_le_orderTop (q : Rˣ) (d e : ℤ)
     (A : Matrix m m R⸨X⸩) (B : Matrix n n R⸨X⸩) (F : Matrix m n R⸨X⸩)
-    (ha : ∀ i j, -(A i j).order ≤ d) (hb : ∀ i j, -(B i j).order ≤ d)
-    (hf : ∀ i j, -(F i j).order ≤ e) :
+    (ha : ∀ i j, ((-d : ℤ) : WithTop ℤ) ≤ (A i j).orderTop)
+    (hb : ∀ i j, ((-d : ℤ) : WithTop ℤ) ≤ (B i j).orderTop)
+    (hf : ∀ i j, ((-e : ℤ) : WithTop ℤ) ≤ (F i j).orderTop) :
     ∃ (A' : Matrix m m R⟦X⟧) (B' : Matrix n n R⟦X⟧) (F' : Matrix m n R⟦X⟧),
       A'.map (HahnSeries.ofPowerSeries ℤ R) = single d (1 : R) • A ∧
       B'.map (HahnSeries.ofPowerSeries ℤ R) = single d (1 : R) • B ∧

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.JetRescale
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
 /-!
