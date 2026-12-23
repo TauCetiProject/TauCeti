@@ -23,10 +23,13 @@ hypothesis on `Y` and no bound on the exponent of `L / K`. In characteristic zer
 characteristic `p` the projection `Y_L ⟶ Y` is a universal homeomorphism.
 
 In particular, let `X` be a scheme over a field `k`, with separable closure `k^sep` and algebraic
-closure `k^alg`. The small étale sites of `X_{k^sep}` and `X_{k^alg}` are equivalent, by
-`AlgebraicGeometry.Scheme.Hom.isEquivalence_smallEtaleBaseChange_separableClosure_algebraicClosure`.
-By `AlgebraicGeometry.Scheme.Hom.isDenseSubsite_smallEtaleBaseChange`, these equivalences respect
-the étale topologies.
+closure `k^alg`. The small étale sites of `X_{k^sep}` and `X_{k^alg}` are equivalent
+(`isEquivalence_smallEtaleBaseChange_fiberTowerMap_separableClosure_algebraicClosure`, in the
+namespace `TauCeti.AlgebraicGeometry`), as a case of the same statement for the projection
+`X_K ⟶ X_L` of a tower `k → L → K` with `K / L` purely inseparable
+(`TauCeti.AlgebraicGeometry.isEquivalence_smallEtaleBaseChange_fiberTowerMap`). By
+`AlgebraicGeometry.Scheme.Hom.isDenseSubsite_smallEtaleBaseChange`, these equivalences respect the
+étale topologies.
 
 ## References
 
@@ -70,25 +73,34 @@ theorem isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable (K L : Type u)
     exact f.isEquivalence_smallEtaleBaseChange_of_natCast_eq_zero p
       (natCast_eq_zero_of_hom x (natCast_spec_eq_zero (.of K)))
 
+end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u}
+
 /-- Let `f : X ⟶ S` be a morphism, `g : Spec k ⟶ S` a point with values in a ring `k`, and `K / L` a
 purely inseparable extension of fields over `k`. Base change along the morphism `X_K ⟶ X_L` between
 the base changes of `X` to `Spec K` and `Spec L` is an equivalence from étale `X_L`-schemes to étale
 `X_K`-schemes. -/
-instance isEquivalence_smallEtaleBaseChange_fiberTowerMap {S : Scheme.{u}} (f : X ⟶ S) {k : Type u}
-    [CommRing k] (g : Spec (.of k) ⟶ S) (L K : Type u) [Field L] [Field K] [Algebra k L]
-    [Algebra k K] [Algebra L K] [IsScalarTower k L K] [IsPurelyInseparable L K] :
+instance isEquivalence_smallEtaleBaseChange_fiberTowerMap [CommRing k] (g : Spec (.of k) ⟶ S)
+    (L K : Type u) [Field L] [Field K] [Algebra k L] [Algebra k K] [Algebra L K]
+    [IsScalarTower k L K] [IsPurelyInseparable L K] :
     (fiberTowerMap f g L K).smallEtaleBaseChange.IsEquivalence :=
-  isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable _ L K (isPullback_fiberTowerMap f g L K)
+  (fiberTowerMap f g L K).isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable L K
+    (isPullback_fiberTowerMap f g L K)
 
 /-- **The small étale sites over the separable and the algebraic closure agree.** For a morphism
 `f : X ⟶ S` and a point `g : Spec k ⟶ S` with values in a field `k`, with separable closure `k^sep`
 and algebraic closure `k^alg`, base change along `X_{k^alg} ⟶ X_{k^sep}` is an equivalence from
 étale `X_{k^sep}`-schemes to étale `X_{k^alg}`-schemes. For a scheme `X` over `k`, take `f` to be
 its structure morphism and `g = 𝟙 (Spec k)`. -/
-theorem isEquivalence_smallEtaleBaseChange_separableClosure_algebraicClosure {S : Scheme.{u}}
-    (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S) :
+theorem isEquivalence_smallEtaleBaseChange_fiberTowerMap_separableClosure_algebraicClosure
+    [Field k] (g : Spec (.of k) ⟶ S) :
     (fiberTowerMap f g (SeparableClosure k) (AlgebraicClosure k)).smallEtaleBaseChange
       |>.IsEquivalence :=
   inferInstance
 
-end AlgebraicGeometry.Scheme.Hom
+end TauCeti.AlgebraicGeometry
