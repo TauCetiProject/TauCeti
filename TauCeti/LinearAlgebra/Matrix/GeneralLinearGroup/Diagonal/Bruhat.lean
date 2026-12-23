@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Tr
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
+-- `diagGL_mem_normalizer`: the diagonal torus normalizes the upper-unitriangular subgroup.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
 /-!
 # The diagonal normalizer and the Bruhat data of `GL₂`
@@ -60,6 +62,9 @@ be `B`. The intersection with the monomial subgroup needs no such assumption.
   transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
 * `TauCeti.UpperUnitriangularGroup.conj_swap_mem_of_apply_eq_zero`: the same for the
   upper-unitriangular subgroup.
+* `TauCeti.UpperUnitriangularGroup.transvectionWeylElement_mul_mul_mem`: conjugation by the Weyl
+  element at two adjacent indices preserves the upper-unitriangular matrices whose entry there is
+  zero.
 * `TauCeti.isLowerTriangular_permutationGL_inv_mul_mul_iff`: when the conjugate of an
   upper-triangular matrix by a permutation matrix is lower triangular.
 * `TauCeti.closure_upperTriangularGroup_union_range_permutationGL`: the upper-triangular
@@ -270,6 +275,22 @@ theorem UpperUnitriangularGroup.conj_swap_mem_of_apply_eq_zero {R ι : Type*} [R
       permutationGL_swap_inv]
   rw [UpperUnitriangularGroup.mem_iff, h, isUpperUnitriangular_def]
   exact ⟨hx'.isUpperTriangular.submatrix_swap hab hx0, fun i ↦ hx'.apply_diag _⟩
+
+/-- Conjugation by the Weyl element at two adjacent indices preserves the upper-unitriangular
+matrices whose entry at these indices is zero. -/
+theorem UpperUnitriangularGroup.transvectionWeylElement_mul_mul_mem {R ι : Type*} [Ring R]
+    [Fintype ι] [LinearOrder ι] {k l : ι} (h : k ⋖ l) {w : GL ι R}
+    (hw : w ∈ upperUnitriangularGroup ι R) (h0 : (w : Matrix ι ι R) k l = 0) :
+    transvectionWeylElement h.lt.ne' * w * transvectionWeylElement h.lt.ne ∈
+      upperUnitriangularGroup ι R := by
+  have hs : transvectionWeylElement (A := R) h.lt.ne =
+      permutationGL (Equiv.swap k l) * (GeneralLinearGroup.diagonal (Pi.mulSingle k (-1)))⁻¹ := by
+    rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, ← map_inv, ← Pi.mulSingle_inv,
+      inv_neg, inv_one, permutationGL_mul_diagGL_mulSingle, Equiv.swap_apply_left]
+  have := (Subgroup.mem_normalizer_iff.1 (diagGL_mem_normalizer (R := R) (Pi.mulSingle k (-1))) _).1
+    (conj_swap_mem_of_apply_eq_zero h hw h0)
+  rw [hs, transvectionWeylElement_eq_diagGL_mul_permutationGL, Equiv.swap_comm l k]
+  simpa only [mul_assoc] using this
 
 section Adjacent
 

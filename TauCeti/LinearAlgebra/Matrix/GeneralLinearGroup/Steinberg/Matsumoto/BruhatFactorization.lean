@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 import TauCeti.Order.WellFounded.Injective
 
@@ -277,7 +276,7 @@ theorem exists_mul_weyl_eq (hmn : m ⋖ n) (y : MonomialLift ι F)
       (y.entry (y.perm n) * ((b⁻¹ : Fˣ) : F) * ((y.entry (y.perm m))⁻¹ : Fˣ))), _,
     mul_mem (transvectionUnit_mem_upperUnitriangularGroup hmn.lt (-(b⁻¹ : Fˣ) : F)) hS, ?_,
     fun k l hkl ↦ ?_⟩
-  · rw [rightStep_coe b hp, rightCoroot_eq, toGL_shift, toGL_rightDiag, hu₁]
+  · rw [rightStep_coe b hp, rightCoroot_def, toGL_shift, toGL_rightDiag, hu₁]
     have h1 := transvectionUnit_mul_transvectionWeylElement hmn.lt.ne b
     have hc : coroot m n (-b) = Pi.mulSingle m (-b) * Pi.mulSingle n (-b⁻¹) := by
       rw [coroot_eq_mulSingle_mul_mulSingle, inv_neg]

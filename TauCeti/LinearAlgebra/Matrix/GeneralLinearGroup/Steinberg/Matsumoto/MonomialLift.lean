@@ -222,7 +222,7 @@ theorem rightDiag_shift (e : ι → Rˣ) (w : SymbolGroup R) (y : MonomialLift �
   ext1 <;> simp [rightDiag, shift, add_right_comm]
 
 /-- The definition of `rightCoroot` as a translate of `rightDiag`. -/
-theorem rightCoroot_eq (m n : ι) (r : Rˣ) (y : MonomialLift ι R) :
+theorem rightCoroot_def (m n : ι) (r : Rˣ) (y : MonomialLift ι R) :
     rightCoroot m n r y = shift (-symbol r r) (rightDiag (coroot m n r) y) := (rfl)
 
 /-- Right multiplication by a coroot multiplies the diagonal part by the permuted coroot. -/
