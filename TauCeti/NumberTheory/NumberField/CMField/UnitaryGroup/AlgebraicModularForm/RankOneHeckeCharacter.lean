@@ -14,8 +14,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.DeterminantCharacter
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.OfType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
@@ -40,10 +42,11 @@ weight `(0, e)` on the standard definite hermitian space of rank one. In rank on
 commutative and the weight is the character `z ↦ ∏_τ det (conj (Φ_τ z)) ^ e τ`
 (`TauCeti.CMType.columnWeightRep_fin_one_apply`). If `f` is an eigenvector of `U(1)(𝔸_f)` with
 character `η`, then `y ↦ η(y / star y)` is a Hecke character of the finite ideles of type `2 e'`
-(`TauCeti.RankOne.isHeckeOfType`), where `e' w = ± e w` with `+` when `w.embedding ∈ Φ`. Its Hecke
-character `θ` has infinity type `σ ↦ ± e σ`, its local components at split places are the
-eigenvalues of `f`, and the Hecke polynomial of `f` at a split place `w` where `f` is spherical
-is `X - θ_w(ϖ)`.
+(`TauCeti.RankOne.isHeckeOfType`), where `e' = Φ.weightToDefault e`, that is `e' w = ± e w` with
+`+` when `w.embedding ∈ Φ`. Its Hecke character `θ` has infinity type `normOneInfinityType e'`,
+that is `σ ↦ ± e σ` with `+` on `Φ`, its local components at split places are the eigenvalues
+of `f`, and the Hecke polynomial of `f` at a split place `w` where `f` is spherical is
+`X - θ_w(ϖ)`.
 
 ## Main definitions
 
@@ -57,8 +60,8 @@ is `X - θ_w(ϖ)`.
   `finiteDivConjFin`, is a Hecke character of type `2 e'`.
 * `TauCeti.RankOne.exists_isSplitHeckeEigenform_heckeCharacter`: for a split place `w` there are
   a rank-one split Hecke eigenform `φ` of weight `(0, e)`, spherical at `w`, and an algebraic Hecke
-  character `θ` of type `σ ↦ ± e σ`, unramified at `w`, with Hecke polynomials `X - θ(ϖ)` at `w`
-  and at most Frobenius data.
+  character `θ` of type `normOneInfinityType (Φ.weightToDefault e)`, unramified at `w`, with
+  Hecke polynomials `X - θ(ϖ)` at `w` and at most Frobenius data.
 
 ## Attribution
 
@@ -229,17 +232,13 @@ theorem finiteDivConjFin_unitsOfAdicCompletion {w : HeightOneSpectrum (𝓞 E)}
 noncomputable def rationalDivStar (x : Eˣ) :
     unitaryGroupOf (FramedHermitianSpace.standard E (Fin 1)).gram :=
   ⟨GeneralLinearGroup.scalar (Fin 1) (x / star x), by
-    have hx : star ((x : E) / star (x : E)) * ((x : E) / star (x : E)) = 1 := by
-      have h1 : (x : E) ≠ 0 := x.ne_zero
-      have h2 : star (x : E) ≠ 0 := star_ne_zero.2 h1
-      rw [star_div₀, star_star]
-      field_simp
-    rw [mem_unitaryGroupOf_iff, FramedHermitianSpace.gram_standard, Matrix.mul_one,
-      GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.star_eq_conjTranspose,
-      Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-    refine congrArg Matrix.diagonal (funext fun _ ↦ ?_)
-    simp only [Pi.star_apply, Units.val_div_eq_div_val, Units.coe_star]
-    exact hx⟩
+    rw [FramedHermitianSpace.gram_standard, unitaryGroupOf_one,
+      mem_unitarySubgroup_GL_iff_mem_unitaryGroup, GeneralLinearGroup.coe_scalar]
+    refine Matrix.UnitaryGroup.scalar_mem_unitaryGroup_iff.2 ?_
+    have h := ((MonoidHom.id Eˣ).mulStarInv (fun _ _ ↦ Commute.all _ _) x).property
+    rw [mem_unitarySubgroup_iff, Units.unitary_eq, Submonoid.mem_comap, Units.coeHom_apply,
+      MonoidHom.coe_mulStarInv_apply, MonoidHom.id_apply] at h
+    rwa [div_eq_mul_inv]⟩
 
 /-- `rationalDivStar x` is the scalar `x / star x`. -/
 theorem coe_rationalDivStar (x : Eˣ) :
@@ -331,39 +330,19 @@ theorem det_unitaryAt_rationalDivStar (τ : InfinitePlace E) (x : Eˣ) :
   congr 1
   rw [IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj, Complex.conj_conj]
 
-variable (Φ e) in
-open scoped Classical in
-/-- The weight `e` read through `w.embedding`: `e w` if `w.embedding ∈ Φ`, else `-e w`. -/
-noncomputable def twistedWeight (w : InfinitePlace E) : ℤ :=
-  if w.embedding ∈ Φ then e w else -e w
-
-omit [NumberField E] [IsCMField E] in
-/-- `e'(w) = e w` when `w.embedding ∈ Φ`. -/
-theorem twistedWeight_of_mem {w : InfinitePlace E} (h : w.embedding ∈ Φ) :
-    twistedWeight Φ e w = e w := by
-  classical
-  exact ite_eq_left h
-
-omit [NumberField E] [IsCMField E] in
-/-- `e'(w) = -e w` when `w.embedding ∉ Φ`. -/
-theorem twistedWeight_of_notMem {w : InfinitePlace E} (h : w.embedding ∉ Φ) :
-    twistedWeight Φ e w = -e w := by
-  classical
-  exact ite_eq_right h
-
-/-- The angular factor of `x` at `w` with exponent `2 e'(w)` is `Φ_w(x / star x) ^ e w`. -/
-theorem angular_zpow_twistedWeight (w : InfinitePlace E) (x : Eˣ) :
-    (w.embedding (x : E) / (‖w.embedding (x : E)‖ : ℂ)) ^ (2 * twistedWeight Φ e w) =
+/-- The angular factor of `x` at `w` with exponent `2 e'(w)`, `e' = Φ.weightToDefault e`, is
+`Φ_w(x / star x) ^ e w`. -/
+theorem angular_zpow_weightToDefault (w : InfinitePlace E) (x : Eˣ) :
+    (w.embedding (x : E) / (‖w.embedding (x : E)‖ : ℂ)) ^ (2 * Φ.weightToDefault e w) =
       Φ.embedding w ((x : E) / star (x : E)) ^ e w := by
   have hsq : (w.embedding (x : E) / (‖w.embedding (x : E)‖ : ℂ)) ^ (2 : ℤ) =
       w.embedding ((x : E) / star (x : E)) := by
     rw [zpow_ofNat]
     refine (RCLike.div_conj_eq_div_norm_sq _).symm.trans ?_
     rw [map_div₀, IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj]
-  rw [_root_.zpow_mul, hsq]
-  classical
+  rw [_root_.zpow_mul, hsq, CMType.weightToDefault_apply]
   by_cases h : w.embedding ∈ Φ
-  · rw [twistedWeight, ite_eq_left h, Φ.embedding_of_mem h]
+  · rw [ite_eq_left h, Φ.embedding_of_mem h]
   · have hy : star ((x : E) / star (x : E)) = ((x : E) / star (x : E))⁻¹ := by
       rw [star_div₀, star_star, inv_div]
     have hs : (star w.embedding) ((x : E) / star (x : E)) =
@@ -371,7 +350,7 @@ theorem angular_zpow_twistedWeight (w : InfinitePlace E) (x : Eˣ) :
       change (ComplexEmbedding.conjugate w.embedding) _ = _
       rw [ComplexEmbedding.conjugate_coe_eq, ← hy, IsCMField.star_eq_complexConj (_ / _),
         IsCMField.complexEmbedding_complexConj]
-    rw [twistedWeight, ite_eq_right h, Φ.embedding_of_notMem h, hs, map_inv₀, _root_.inv_zpow']
+    rw [ite_eq_right h, Φ.embedding_of_notMem h, hs, map_inv₀, _root_.inv_zpow']
 
 /-- A unit scalar at a split place `u` gives a point of `K₀`. -/
 theorem ofSplitPlace_scalar_mem_integral {u : HeightOneSpectrum (𝓞 E)} (hu : u.conjPlace ≠ u)
@@ -414,15 +393,15 @@ end Local
 
 /-- **The character of a rank-one eigenform is a Hecke character.** If a nonzero algebraic
 modular form `f` of weight `(0, e)` in rank one is an eigenvector of `G_f` with character `η`, then
-`y ↦ η(y / star y)` is a Hecke character of the finite ideles of type `2 e'`, with `e'` the weight
-read through the embeddings `w.embedding`. -/
+`y ↦ η(y / star y)` is a Hecke character of the finite ideles of type `2 e'`, with
+`e' = Φ.weightToDefault e` the weight read through the embeddings `w.embedding`. -/
 theorem isHeckeOfType {η : finiteAdelicUnitaryGroup E (Fin 1) →* ℂˣ}
     {f : coindV (FramedHermitianSpace.standard E (Fin 1)).finiteRationalEmbedding
       ((FramedHermitianSpace.standard E (Fin 1)).coefficientRep (Φ.columnWeightRep 1 0 e))}
     (hf : f ∈ (FramedHermitianSpace.standard E (Fin 1)).algebraicModularForms
       (Φ.columnWeightRep 1 0 e))
     (hf0 : f ≠ 0) (hη : ∀ g, coindRep Φ e g f = (η g : ℂ) • f) :
-    (η.comp (finiteDivConjFin E)).IsHeckeOfType fun w ↦ 2 * twistedWeight Φ e w where
+    (η.comp (finiteDivConjFin E)).IsHeckeOfType fun w ↦ 2 * Φ.weightToDefault e w where
   isOpen_ker := by
     obtain ⟨U, hU⟩ :=
       ((FramedHermitianSpace.standard E (Fin 1)).mem_algebraicModularForms_iff _).1 hf
@@ -437,7 +416,7 @@ theorem isHeckeOfType {η : finiteAdelicUnitaryGroup E (Fin 1) →* ℂˣ}
     rw [MonoidHom.comp_apply, finiteDivConjFin_unitEmbedding,
       eigenvalue_finiteRationalEmbedding hf0 hη]
     simp only [Units.val_zpow_eq_zpow_val, det_unitaryAt_rationalDivStar,
-      angular_zpow_twistedWeight]
+      angular_zpow_weightToDefault]
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_eq_one fun τ _ ↦ ?_
     have hne : Φ.embedding τ ((x : E) / star (x : E)) ≠ 0 :=
@@ -449,34 +428,18 @@ theorem isHeckeOfType {η : finiteAdelicUnitaryGroup E (Fin 1) →* ℂˣ}
 section HeckeCharacter
 
 variable {η : finiteAdelicUnitaryGroup E (Fin 1) →* ℂˣ}
-  (hT : (η.comp (finiteDivConjFin E)).IsHeckeOfType fun w ↦ 2 * twistedWeight Φ e w)
+  (hT : (η.comp (finiteDivConjFin E)).IsHeckeOfType fun w ↦ 2 * Φ.weightToDefault e w)
 
-open scoped Classical in
-/-- The Hecke character of `η ∘ finiteDivConjFin` has infinity type `σ ↦ ± e σ`, with `+` on
-`Φ`. -/
+/-- The Hecke character of `η ∘ finiteDivConjFin` has the infinity type
+`normOneInfinityType (Φ.weightToDefault e)`, that is `σ ↦ ± e σ` with `+` on `Φ`. -/
 theorem infinityType_toHeckeCharacter :
-    hT.toHeckeCharacter.infinityType = AlgebraicInfinityType.toContinuous (fun σ ↦
-      if σ ∈ Φ then e (InfinitePlace.mk σ) else -e (InfinitePlace.mk σ)) := by
-  refine hT.infinityType_toHeckeCharacter _ (fun u ↦ IsTotallyComplex.isComplex u)
-    (fun u ↦ ?_) (fun u ↦ ?_) <;>
-  · by_cases h : u.embedding ∈ Φ
-    · have h' : ComplexEmbedding.conjugate u.embedding ∉ Φ :=
-        fun hc ↦ (Φ.star_mem_iff u.embedding).1 hc h
-      simp only [twistedWeight_of_mem h, h, h', ↓reduceIte, InfinitePlace.mk_conjugate_eq,
-        InfinitePlace.mk_embedding]
+    hT.toHeckeCharacter.infinityType =
+      (HeckeCharacter.normOneInfinityType (Φ.weightToDefault e)).toContinuous :=
+  hT.infinityType_toHeckeCharacter _ (fun u ↦ IsTotallyComplex.isComplex u)
+    (fun u ↦ HeckeCharacter.normOneInfinityType_add_conjugate _ _) fun u ↦ by
+      rw [HeckeCharacter.normOneInfinityType_embedding,
+        HeckeCharacter.normOneInfinityType_conjugate]
       ring
-    · have h' : ComplexEmbedding.conjugate u.embedding ∈ Φ := (Φ.star_mem_iff u.embedding).2 h
-      simp only [twistedWeight_of_notMem h, h, h', ↓reduceIte, InfinitePlace.mk_conjugate_eq,
-        InfinitePlace.mk_embedding]
-      ring
-
-/-- The local components of the Hecke character of `η ∘ finiteDivConjFin`. -/
-theorem finiteComponent_toHeckeCharacter (u : HeightOneSpectrum (𝓞 E))
-    (ξ : (u.adicCompletion E)ˣ) :
-    hT.toHeckeCharacter.finiteComponent u ξ =
-      η (finiteDivConjFin E (unitsOfAdicCompletion E u ξ)) := by
-  rw [← HeckeCharacter.finitePart_unitsOfAdicCompletion, hT.finitePart_toHeckeCharacter]
-  rfl
 
 /-- The Hecke character of `η ∘ finiteDivConjFin` is unramified at a split place `w` where `η` is
 trivial on the unit scalars. -/
@@ -487,7 +450,8 @@ theorem conductorExponent_toHeckeCharacter_eq_zero {w : HeightOneSpectrum (𝓞 
     hT.toHeckeCharacter.conductorExponent w = 0 := by
   refine (hT.toHeckeCharacter.conductorExponent_eq_zero_iff w).2 fun ξ hξ ↦ ?_
   rw [HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff] at hξ
-  rw [finiteComponent_toHeckeCharacter, finiteDivConjFin_unitsOfAdicCompletion hw]
+  rw [hT.finiteComponent_toHeckeCharacter_apply, MonoidHom.comp_apply,
+    finiteDivConjFin_unitsOfAdicCompletion hw]
   exact h1 ξ hξ
 
 end HeckeCharacter
@@ -497,7 +461,8 @@ open scoped Classical in
 /-- **Rank-one eigenforms and their Hecke characters.** For a weight `e` and a split place `w`
 there is a rank-one algebraic modular form `φ` of weight `(0, e)`, a split Hecke eigenform with
 system `P` and spherical at `w`, and an algebraic Hecke character `θ` of type
-`σ ↦ ± e σ` (`+` on `Φ`) unramified at `w`, such that the Hecke polynomial of `φ` at `w` and the
+`normOneInfinityType (Φ.weightToDefault e)`, that is `σ ↦ ± e σ` with `+` on `Φ`, unramified at
+`w`, such that the Hecke polynomial of `φ` at `w` and the
 polynomials `P` at most Frobenius data are `X - θ(ϖ)` for uniformizers `ϖ`. -/
 theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ)
     {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) :
@@ -509,8 +474,7 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ
       (∀ g ∈ integralAdelicUnitaryGroup E (Fin 1) ⊓ supportedOn E (Fin 1) {w, w.conjPlace},
         ((FramedHermitianSpace.standard E (Fin 1)).algebraicModularForms
           (Φ.columnWeightRep 1 0 e)).toRepresentation g φ = φ) ∧
-      θ.infinityType = AlgebraicInfinityType.toContinuous (fun σ ↦
-        if σ ∈ Φ then e (InfinitePlace.mk σ) else -e (InfinitePlace.mk σ)) ∧
+      θ.infinityType = (normOneInfinityType (Φ.weightToDefault e)).toContinuous ∧
       θ.conductorExponent w = 0 ∧
       (∀ ϖ : (w.adicCompletion E)ˣ, Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1) →
         ((FramedHermitianSpace.standard E (Fin 1)).algebraicModularForms
@@ -544,7 +508,8 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ
       ∀ ϖ : (u.adicCompletion E)ˣ, Valued.v (ϖ : u.adicCompletion E) = WithZero.exp (-1) →
         R.HasSplitHeckePolynomialAt u hu φ (X - C (θ₁.finiteComponent u ϖ : ℂ)) :=
     fun u hu huv hucv ϖ hϖ ↦ by
-      rw [finiteComponent_toHeckeCharacter, finiteDivConjFin_unitsOfAdicCompletion hu]
+      rw [hT.finiteComponent_toHeckeCharacter_apply, MonoidHom.comp_apply,
+        finiteDivConjFin_unitsOfAdicCompletion hu]
       exact Representation.hasSplitHeckePolynomialAt_of_character hφ (h1 u hu huv hucv) ϖ hϖ
   choose ϖs hϖs using fun u : HeightOneSpectrum (𝓞 E) ↦
     (TauCeti.exists_isUniformizer (u.adicCompletion E)).imp fun _ h ↦ by

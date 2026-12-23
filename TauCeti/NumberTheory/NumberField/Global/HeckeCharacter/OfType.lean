@@ -40,7 +40,8 @@ its ideal character converges for `Re s > 1`.
 * `MonoidHom.IsHeckeOfType.toHeckeCharacter`: the corresponding unitary idele-class
   `HeckeCharacter K`, with evaluation (`toHeckeCharacter_apply_mk`,
   `toHeckeCharacter_apply_ofFiniteIdele`), finite part (`finitePart_toHeckeCharacter`,
-  `finiteComponent_toHeckeCharacter`), shift (`shift_toHeckeCharacter`), radial triviality
+  `finiteComponent_toHeckeCharacter_apply`, `finiteComponent_toHeckeCharacter`), shift
+  (`shift_toHeckeCharacter`), radial triviality
   (`toHeckeCharacter_apply_ideleClassNormSection`), complex infinity type
   (`complexComponent_toHeckeCharacter`, `complexAngularFrequency_toHeckeCharacter`), power
   compatibility (`toHeckeCharacter_pow`), and nontriviality (`pow_ne_one_of_isComplex`,
@@ -233,12 +234,20 @@ theorem finitePart_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* �
     hψ.toHeckeCharacter.finitePart x = ψ x := by
   simp
 
+/-- The local component of `hψ.toHeckeCharacter` at `v` is `ψ` on the finite ideles concentrated
+at `v`. -/
+theorem finiteComponent_toHeckeCharacter_apply {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
+    {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n) (v : HeightOneSpectrum (𝓞 K))
+    (ξ : (v.adicCompletion K)ˣ) :
+    hψ.toHeckeCharacter.finiteComponent v ξ = ψ (unitsOfAdicCompletion K v ξ) := by
+  rw [← finitePart_unitsOfAdicCompletion, finitePart_toHeckeCharacter]
+
 /-- The Euler coefficients of `hψ.toHeckeCharacter` equal `ψ.heckeCoeff`. -/
 theorem finiteComponent_toHeckeCharacter {ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* ℂˣ}
     {n : InfinitePlace K → ℤ} (hψ : ψ.IsHeckeOfType n)
     (ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ) (v : HeightOneSpectrum (𝓞 K)) :
     (hψ.toHeckeCharacter.finiteComponent v (ϖ v) : ℂ) = ψ.heckeCoeff ϖ v := by
-  rw [← finitePart_unitsOfAdicCompletion, finitePart_toHeckeCharacter, MonoidHom.heckeCoeff_def]
+  rw [finiteComponent_toHeckeCharacter_apply, MonoidHom.heckeCoeff_def]
 
 /-- `hψ.toHeckeCharacter` is unitary, hence has shift `0`. -/
 @[simp]
