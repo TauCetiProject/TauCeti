@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Naturality of maximal flows under related maps
@@ -26,6 +27,12 @@ of `Y` through `f x`. That preimage is compact, so by the escape lemma the two m
 coincide (`MDifferentiable.maximalIntegralCurveInterval_eq_of_isProperMap`). Hence the flow
 domain of `X` is the preimage of that of `Y`, the flows intertwine at every time, and
 completeness lifts from `Y` to `X` (`MDifferentiable.isCompleteVectorField_of_isProperMap`).
+
+Naturality is also local. A map differentiable on an open set `U` and relating a `C¹` field `X`
+to a `C¹` field `Y` there carries each trajectory segment of `X` inside `U` to the trajectory
+segment of `Y` of the same length, which is therefore defined
+(`MDifferentiableOn.mem_flowDomain_and_apply_flowOf`). This is how a time map of one flow that
+preserves a second field commutes with the flow of that field.
 
 The proofs use `IsMIntegralCurveOn.map_of_mfderiv_eq` and the witness and uniqueness
 characterizations of `maximalIntegralCurve`.
@@ -161,3 +168,47 @@ theorem isCompleteVectorField_of_isProperMap (hf : MDifferentiable I I' f) (hfp 
     hYc.maximalIntegralCurveInterval_eq_univ]
 
 end MDifferentiable
+
+namespace MDifferentiableOn
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
+  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+  {f : M → M'} {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
+
+/-- **Local naturality of maximal flows.** Let `f` be differentiable on an open set `U` and relate
+a `C¹` field `X` to a `C¹` field `Y` on `U`. If the trajectory of `X` through `x` is defined at
+time `t` and lies in `U` at every time between `0` and `t`, then the trajectory of `Y` through
+`f x` is defined at time `t`, and `f (φₜ x) = ψₜ (f x)`, where `φ` and `ψ` are the maximal flows
+of `X` and `Y`. -/
+theorem mem_flowDomain_and_apply_flowOf {U : Set M} (hf : MDifferentiableOn I I' f U)
+    (hU : IsOpen U) (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hY : CMDiff 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle I' M')))
+    (hXY : ∀ y ∈ U, mfderiv I I' f y (X y) = Y (f y)) {t : ℝ} {x : M}
+    (ht : (t, x) ∈ flowDomain X) (htU : MapsTo (fun τ ↦ flowOf X τ x) (uIcc 0 t) U) :
+    (t, f x) ∈ flowDomain Y ∧ f (flowOf X t x) = flowOf Y t (f x) := by
+  -- The times at which the trajectory through `x` is defined and lies in `U` form an open set
+  -- containing `[[0, t]]`, hence an open interval `Ioo c d` around `[[0, t]]`.
+  have hJ : IsOpen {τ : ℝ | (τ, x) ∈ flowDomain X ∧ flowOf X τ x ∈ U} :=
+    (isMIntegralCurveOn_flowOf hX x).continuousOn.isOpen_inter_preimage
+      (by simpa only [mem_flowDomain, ofPred_mem_eq] using isOpen_maximalIntegralCurveInterval) hU
+  obtain ⟨c, d, hcd, hcdJ⟩ := hJ.exists_Ioo_subset_of_uIcc_subset fun τ hτ ↦
+    ⟨uIcc_subset_setOf_mem_flowDomain ht hτ, htU hτ⟩
+  -- On `Ioo c d`, the image under `f` of the trajectory is an integral curve of `Y`.
+  have hγ : IsMIntegralCurveOn (f ∘ fun τ ↦ flowOf X τ x) Y (Ioo c d) :=
+    ((isMIntegralCurveOn_flowOf hX x).mono fun τ hτ ↦ (hcdJ hτ).1).map_of_mfderiv_eq
+      (fun τ hτ ↦ hf.mdifferentiableAt (hU.mem_nhds (hcdJ hτ).2)) fun τ hτ ↦ hXY _ (hcdJ hτ).2
+  have h0 : (0 : ℝ) ∈ Ioo c d := hcd left_mem_uIcc
+  have hx : (f ∘ fun τ ↦ flowOf X τ x) 0 = f x := by rw [comp_apply, flowOf_zero]
+  have htcd : t ∈ Ioo c d := hcd right_mem_uIcc
+  refine ⟨mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hx htcd), ?_⟩
+  rw [flowOf_apply Y t (f x), hγ.eqOn_maximalIntegralCurve hY h0 hx htcd, comp_apply]
+
+end MDifferentiableOn
