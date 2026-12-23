@@ -39,6 +39,8 @@ both legs, is computed in `A j ⊗[R] A j`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
+* `Algebra.TensorProduct.bijective_pi_map_evalAlgHom`: for finite `ι` and `κ`, the coordinate
+  projections identify `(∀ i, A i) ⊗[R] (∀ j, B j)` with the product of the `A i ⊗[R] B j`.
 * `Algebra.TensorProduct.mul_map_single_single`, `Algebra.TensorProduct.map_single_single_mul`:
   in `(∀ i, A i) ⊗[R] (∀ i, A i)`, a product with an element of `A j ⊗[R] A j` placed in the
   `j`-th components only sees the `j`-th components of the other factor.
@@ -202,6 +204,29 @@ theorem piLeft_map {C : Type*} [Semiring C] [Algebra R C]
   simp only [piLeft_apply, ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
 
 end piLeft
+
+/-- The tensor product of two finite products of algebras is the product of the tensor products of
+the factors, by the tensor products of the coordinate projections. -/
+theorem bijective_pi_map_evalAlgHom (R : Type*) [CommSemiring R] {ι κ : Type*} [Finite ι]
+    [Finite κ] (A : ι → Type*) (B : κ → Type*) [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)]
+    [∀ j, Semiring (B j)] [∀ j, Algebra R (B j)] :
+    Function.Bijective (RingHom.pi fun ij : ι × κ ↦
+      (map (Pi.evalAlgHom R A ij.1) (Pi.evalAlgHom R B ij.2)).toRingHom) := by
+  classical
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite κ
+  let e := (piLeft R A (∀ j, B j)).trans (AlgEquiv.piCongrRight fun i ↦ piRight R R (A i) B)
+  have he (x) (i : ι) (j : κ) :
+      e x i j = map (Pi.evalAlgHom R A i) (Pi.evalAlgHom R B j) x := by
+    induction x with
+    | tmul a b => simp [e]
+    | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
+  refine ⟨fun x y h ↦ e.injective ?_, fun y ↦ ?_⟩
+  · funext i j
+    rw [he, he]
+    exact congrFun h (i, j)
+  · obtain ⟨x, hx⟩ := e.surjective fun i j ↦ y (i, j)
+    exact ⟨x, funext fun ij ↦ (he x ij.1 ij.2).symm.trans (congrFun (congrFun hx ij.1) ij.2)⟩
 
 section single
 
