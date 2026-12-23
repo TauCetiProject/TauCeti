@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
 import TauCeti.Combinatorics.PermutationTriple.Decidable
+import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
@@ -134,12 +135,10 @@ theorem IsConnected.isPretransitive (hM : M.IsConnected) :
 variable {M} in
 /-- A map with one face is connected. -/
 theorem isConnected_of_faceCount_eq_one (h : M.faceCount = 1) : M.IsConnected := by
-  rw [← natCard_face, Nat.card_eq_one_iff_unique] at h
-  obtain ⟨hsub, ⟨f⟩⟩ := h
-  obtain ⟨d, -⟩ := M.faceOf_surjective f
-  refine M.isConnected_iff.2 ⟨⟨d⟩, ⟨fun x y ↦ ?_⟩⟩
-  obtain ⟨k, hk⟩ := M.faceOf_eq_faceOf_iff.1 (Subsingleton.elim (M.faceOf x) (M.faceOf y))
-  exact ⟨⟨M.facePerm ^ k, zpow_mem M.facePerm_mem_cartographicGroup k⟩, hk⟩
+  rw [faceCount_def, orbitCount_eq_natCard_orbitRelQuotient_zpowers,
+    MulAction.card_orbitRelQuotient_eq_one_iff] at h
+  have := h.2
+  exact ⟨h.1, .of_le (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup)⟩
 
 /-- A map is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :
@@ -247,14 +246,17 @@ variable {M}
 theorem IsConnected.eulerChar_le_two (hM : M.IsConnected) : M.eulerChar ≤ 2 :=
   ((M.isConnected_toPermutationTriple_iff _).2 hM).eulerChar_le_two
 
+/-- A connected map has at least one face. -/
+theorem IsConnected.faceCount_pos (hM : M.IsConnected) : 0 < M.faceCount := by
+  have := hM.nonempty
+  rw [faceCount_def]
+  exact M.facePerm.orbitCount_pos
+
 /-- A connected map has at most one vertex more than edges. -/
 theorem IsConnected.vertexCount_le_edgeCount_add_one (hM : M.IsConnected) :
     M.vertexCount ≤ M.edgeCount + 1 := by
   have hχ := hM.eulerChar_le_two
-  have hF : 0 < M.faceCount := by
-    have := hM.nonempty
-    rw [faceCount_def]
-    exact M.facePerm.orbitCount_pos
+  have hF := hM.faceCount_pos
   rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
   omega
 

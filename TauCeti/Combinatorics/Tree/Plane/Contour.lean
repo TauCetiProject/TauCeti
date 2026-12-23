@@ -191,7 +191,7 @@ theorem contour_injective [Subsingleton α] :
     rintro ⟨b, ts'⟩ h
     rw [contour_node, contour_node, List.cons_inj_right] at h
     have hts : ts = ts' := List.eq_of_flatMap_append_singleton_eq (by simp)
-      (fun t ht t' h' ↦ ih t ht (List.map_injective_iff.2 Nat.succ_injective h')) h
+      (fun t ht t' _ h' ↦ ih t ht (List.map_injective_iff.2 Nat.succ_injective h')) h
     rw [hts, Subsingleton.elim a b]
 
 end PlaneTree

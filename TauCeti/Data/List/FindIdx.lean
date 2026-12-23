@@ -68,9 +68,9 @@ theorem Pairwise.idxOf_lt_idxOf [BEq α] [LawfulBEq α] {R : α → α → Prop}
     (hl : l.Pairwise R) {a b : α} (ha : a ∈ l) (hne : a ≠ b) (hab : ¬ R b a) :
     l.idxOf a < l.idxOf b := by
   have ha' := idxOf_lt_length_of_mem ha
-  refine Nat.lt_of_le_of_ne (Nat.le_of_not_lt fun h ↦ hab ?_) fun h ↦ hne ?_
-  · simpa only [getElem_idxOf] using pairwise_iff_getElem.1 hl _ _ (Nat.lt_trans h ha') ha' h
-  · simpa only [h, getElem_idxOf] using (getElem_idxOf ha').symm
+  refine Nat.lt_of_le_of_ne (Nat.le_of_not_lt fun h ↦ hab ?_) fun h ↦
+    hne ((idxOf_inj ha).1 h)
+  simpa only [getElem_idxOf] using pairwise_iff_getElem.1 hl _ _ (Nat.lt_trans h ha') ha' h
 
 variable [DecidableEq α] [DecidableEq β]
 

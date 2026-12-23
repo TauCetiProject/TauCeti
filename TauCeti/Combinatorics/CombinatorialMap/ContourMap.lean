@@ -112,6 +112,21 @@ theorem α_eq_toPlanarMatching (h : t.IsContourMap T) :
     (h.contourAddr_α_add_one i)
   rw [h₁, h₂, Sym2.eq_swap]
 
+/-- The opposite dart of a step is the only step that crosses the same edge in the opposite
+direction. -/
+theorem α_apply_eq_iff (h : t.IsContourMap T) {i j : Fin (2 * n)} :
+    T.α i = j ↔ t.contourAddr j = t.contourAddr (i + 1) ∧
+      t.contourAddr (j + 1) = t.contourAddr i := by
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  · rintro rfl
+    exact ⟨h.contourAddr_α i, h.contourAddr_α_add_one i⟩
+  · have hne : j ≠ i := by
+      rintro rfl
+      exact t.contourAddr_ne_contourAddr_add_one (by have := h.size_eq; omega) h₁
+    rw [h.α_eq_toPlanarMatching, ClosedTreeWalk.toPlanarMatching_apply_eq_iff,
+      (toClosedTreeWalk_eq_iff h.size_eq).2 h₁, (toClosedTreeWalk_eq_iff h.size_eq).2 h₂]
+    exact ⟨hne, Sym2.eq_swap⟩
+
 /-- A plane tree has at most one contour map. -/
 theorem right_unique {T' : CombinatorialMap (Fin (2 * n))} (h : t.IsContourMap T)
     (h' : t.IsContourMap T') : T = T' :=
@@ -136,7 +151,8 @@ private theorem ncard_range (h : t.IsContourMap T) (hn : n ≠ 0) :
 
 /-- **The contour map of a plane tree with at least one edge is a tree.** -/
 theorem isTree (h : t.IsContourMap T) (hn : n ≠ 0) : T.IsTree :=
-  CombinatorialMap.isTree_of_edgeCount_lt_ncard_range (h.faceCount_eq_one hn) h.contourAddr_σ
+  CombinatorialMap.isTree_of_edgeCount_lt_ncard_range
+    (CombinatorialMap.isConnected_of_faceCount_eq_one (h.faceCount_eq_one hn)) h.contourAddr_σ
     (by rw [h.ncard_range hn]; omega)
 
 /-- **The vertices of the contour map are the vertices of the plane tree**: two darts start at the
@@ -193,6 +209,18 @@ theorem facePerm_contourMap (t : PlaneTree α) (ht : t.size = n + 1) :
 theorem contourAddr_contourMap_α (t : PlaneTree α) (ht : t.size = n + 1) (i : Fin (2 * n)) :
     t.contourAddr ((t.contourMap ht).α i) = t.contourAddr (i + 1) :=
   (t.isContourMap_contourMap ht).contourAddr_α i
+
+/-- The opposite dart of a step in the contour map ends where the step starts. -/
+@[simp]
+theorem contourAddr_contourMap_α_add_one (t : PlaneTree α) (ht : t.size = n + 1)
+    (i : Fin (2 * n)) : t.contourAddr ((t.contourMap ht).α i + 1) = t.contourAddr i :=
+  (t.isContourMap_contourMap ht).contourAddr_α_add_one i
+
+/-- The rotation of the contour map does not change the address at which a dart starts. -/
+@[simp]
+theorem contourAddr_contourMap_σ (t : PlaneTree α) (ht : t.size = n + 1) (i : Fin (2 * n)) :
+    t.contourAddr ((t.contourMap ht).σ i) = t.contourAddr i :=
+  (t.isContourMap_contourMap ht).contourAddr_σ i
 
 /-- A map is a contour map of a plane tree iff it is the contour map of this tree. -/
 theorem isContourMap_iff_eq_contourMap {t : PlaneTree α} (ht : t.size = n + 1)

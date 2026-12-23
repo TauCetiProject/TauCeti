@@ -59,9 +59,10 @@ theorem append_cons_inj_of_notMem_of_notMem {x₁ x₂ z₁ z₂ : List α} {a :
     rfl
 
 /-- A list `l` is determined by the list obtained by writing `a` after each `g x` for `x ∈ l`, if no
-`g x` contains `a` and `g` separates the entries of `l` from all others. -/
-theorem eq_of_flatMap_append_singleton_eq {β : Type*} {g : β → List α} {a : α}
-    (ha : ∀ x, a ∉ g x) {l : List β} (hg : ∀ x ∈ l, ∀ y, g x = g y → x = y) {l' : List β}
+`g x` contains `a` and `g` separates distinct entries. It is enough to ask this for the entries of
+the two lists that are compared. -/
+theorem eq_of_flatMap_append_singleton_eq {β : Type*} {g : β → List α} {a : α} {l l' : List β}
+    (ha : ∀ x ∈ l ++ l', a ∉ g x) (hg : ∀ x ∈ l, ∀ y ∈ l', g x = g y → x = y)
     (h : (l.flatMap fun x ↦ g x ++ [a]) = l'.flatMap fun x ↦ g x ++ [a]) : l = l' := by
   induction l generalizing l' with
   | nil => cases l' <;> simp_all
@@ -70,7 +71,9 @@ theorem eq_of_flatMap_append_singleton_eq {β : Type*} {g : β → List α} {a :
     | nil => simp at h
     | cons y l' =>
       simp only [flatMap_cons, append_assoc, singleton_append] at h
-      obtain ⟨h₁, h₂⟩ := (append_cons_inj_of_notMem_of_notMem (ha x) (ha y)).1 h
-      rw [hg x mem_cons_self y h₁, ih (fun z hz ↦ hg z (mem_cons_of_mem _ hz)) h₂]
+      obtain ⟨h₁, h₂⟩ :=
+        (append_cons_inj_of_notMem_of_notMem (ha x (by simp)) (ha y (by simp))).1 h
+      rw [hg x mem_cons_self y mem_cons_self h₁, ih (fun z hz ↦ ha z (by grind))
+        (fun z hz w hw ↦ hg z (mem_cons_of_mem _ hz) w (mem_cons_of_mem _ hw)) h₂]
 
 end List
