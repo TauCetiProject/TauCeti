@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.CodimensionOne
-import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Realization
+import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.DiskBoundary
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
