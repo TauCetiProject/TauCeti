@@ -97,9 +97,11 @@ private theorem integral_inf'_sup'_gram_add_gram [DecidableEq ι] [DecidableEq �
   have hsep (h : EuclideanSpace ℝ m) (g : EuclideanSpace ℝ n) :
       univ.inf' univ_nonempty (fun i ↦
         univ.sup' univ_nonempty (fun j ↦ ⟪v j, h⟫) - ⟪u i, g⟫) = V h - U g := by
-    simpa only [U, V, ofDual_sup', Function.comp_def, OrderIso.subLeft_apply,
-      OrderDual.ofDual_toDual] using congrArg OrderDual.ofDual
-        (map_finset_sup' (OrderIso.subLeft (V h)) univ_nonempty (fun i ↦ ⟪u i, g⟫)).symm
+    apply le_antisymm
+    · obtain ⟨i, hi, hmax⟩ := exists_mem_eq_sup' univ_nonempty (fun i ↦ ⟪u i, g⟫)
+      rw [show U g = ⟪u i, g⟫ from hmax]
+      exact inf'_le (fun k ↦ V h - ⟪u k, g⟫) hi
+    · exact le_inf' _ _ fun i hi ↦ sub_le_sub_left (le_sup' (fun k ↦ ⟪u k, g⟫) hi) (V h)
   simp only [Matrix.toEuclideanLin_of_apply, inner_neg_left, ← Finset.sup'_add]
   simp_rw [← sub_eq_add_neg, hsep, integral_sub (integrable_const _) hU]
   simp only [integral_const, probReal_univ, one_smul]
