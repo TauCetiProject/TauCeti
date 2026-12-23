@@ -68,20 +68,22 @@ theorem mem_of_mul_inv_sub_one_mem {T : Set (HeightOneSpectrum (𝓞 E))}
   rw [← map_inv]
   have h𝔑 : algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑 * algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ = 1 :=
     TauCeti.algebraMap_mul_algebraMap_inv (by simpa using h0)
+  let G : Matrix n n 𝔸ᶠ[E] :=
+    (((g⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])
+  let e : 𝔸ᶠ[E] := indicatorOne (K := E) T
+  have hD (i j : n) : algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ * e * (G - 1) i j ∈
+      integralAdeles (𝓞 E) E := hzD i j
   refine mem_principalUnitaryLevel_of_sub_eq (N := Ideal.span {𝔑})
-    (M := fun i j ↦ algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) 𝔑 * ⟨_, hzD i j⟩)
+    (M := fun i j ↦ algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) 𝔑 * ⟨_, hD i j⟩)
     (fun i j ↦ Ideal.mul_mem_right _ _
       (algebraMap_mem_completedIdeal (Ideal.mem_span_singleton_self 𝔑))) (fun i j ↦ ?_)
-  set G : Matrix n n 𝔸ᶠ[E] :=
-    (((g⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])
-  set e : 𝔸ᶠ[E] := indicatorOne (K := E) T
   have key : (e • G + (1 - e) • (1 : Matrix n n 𝔸ᶠ[E])) i j - (1 : Matrix n n 𝔸ᶠ[E]) i j =
       e * (G - 1) i j := by
     rw [Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul,
       smul_eq_mul]
     ring
-  rw [val_cut, key, Subalgebra.coe_mul, Subalgebra.coe_algebraMap]
-  -- the second factor is `z * (G - 1) i j`, by definition
+  rw [val_cut, key, Subalgebra.coe_mul, Subalgebra.coe_algebraMap, Subtype.coe_mk]
+  -- Re-elaborate the scalar products in the finite adele ring to match `h𝔑`.
   change e * (G - 1) i j =
     algebraMap (𝓞 E) 𝔸ᶠ[E] 𝔑 * (algebraMap E 𝔸ᶠ[E] (𝔑 : E)⁻¹ * e * (G - 1) i j)
   rw [← mul_assoc, ← mul_assoc, h𝔑, one_mul]
