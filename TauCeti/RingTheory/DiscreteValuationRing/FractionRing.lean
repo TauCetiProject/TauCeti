@@ -62,17 +62,14 @@ theorem IsDiscreteValuationRing.exists_smul_eq_units_smul {G R K : Type*} [Group
   obtain ⟨w, hw⟩ := associated_of_irreducible R hϖ (hϖ.smul g)
   have h0 : algebraMap R K ϖ ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero
+  have hgϖ : g • algebraMap R K ϖ = algebraMap R K w * algebraMap R K ϖ := by
+    rw [← algebraMap.smul', ← hw, map_mul, mul_comm]
   have hϖn : g • algebraMap R K ϖ ^ n = w ^ n • algebraMap R K ϖ ^ n := by
-    have h := TauCeti.smul_val_zpow_eq_map_zpow_mul (algebraMap R K : R →* K) (u := w)
-      (t := Units.mk0 _ h0) (g := g)
-      (by rw [Units.val_mk0, ← algebraMap.smul', ← hw, map_mul, mul_comm, MonoidHom.coe_ofClass]) n
-    rwa [Units.val_zpow_eq_zpow_val, Units.val_mk0, MonoidHom.coe_ofClass, ← Algebra.smul_def,
-      ← Units.smul_def] at h
+    simpa [Units.smul_def, Algebra.smul_def] using TauCeti.smul_val_zpow_eq_map_zpow_mul
+      (algebraMap R K : R →* K) (t := Units.mk0 _ h0) hgϖ n
   let v : Rˣ := Units.map (MulDistribMulAction.toMonoidHom R g) u
-  have hv : g • (u : R) = v := by simp [v]
-  refine ⟨v * u⁻¹ * w ^ n, ?_⟩
-  rw [Units.smul_def u, smul_distrib_smul, hϖn, hv, ← Units.smul_def, ← Units.smul_def, smul_smul,
-    smul_smul, mul_right_comm, inv_mul_cancel_right]
+  have hu (y : K) : g • u • y = v • g • y := by simp [v, Units.smul_def, smul_distrib_smul]
+  exact ⟨v * w ^ n * u⁻¹, by simp only [hu, hϖn, mul_smul, inv_smul_smul]⟩
 
 /-- Let `V` be a vector space over the fraction field `K` of a discrete valuation ring `R`, with a
 semilinear action of a group `G`. An `R`-submodule `N` of `V` contains `x • g • v` exactly when it

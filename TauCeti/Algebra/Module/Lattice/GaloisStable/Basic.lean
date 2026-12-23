@@ -226,8 +226,7 @@ private theorem mem_span_tmul_of_basis (b : Basis ι L D)
       exact sub_mem (hsmul g hxv) hxv
     -- Hence `x ⊗ (b k + d)` lies in `N`, and subtracting it removes the `k`-th coordinate of `v`.
     have hsub : v - x ⊗ₜ[L] (b k + d) ∈ N := by
-      rw [hN', smul_sub, smul_sub, smul_inv_smul₀ hx0, smul_tmul', smul_tmul', smul_eq_mul,
-        mul_one] at hd
+      simp only [hN', smul_sub, smul_inv_smul₀ hx0, smul_tmul', smul_eq_mul, mul_one] at hd
       rwa [tmul_add, ← sub_sub]
     have hmem : x ⊗ₜ[L] (b k + d) ∈ N := by simpa using sub_mem hv hsub
     rw [← sub_add_cancel v (x ⊗ₜ[L] (b k + d))]

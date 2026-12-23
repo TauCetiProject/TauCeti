@@ -91,7 +91,10 @@ private theorem mk_smul_toStandardLattice_mem_span {ϖ : A} {Λ : Submodule A (B
   · -- Here `a` is a unit, so `d` lies in the `i`-th step of the filtration.
     rw [Submodule.Quotient.mk_smul]
     refine Submodule.smul_of_tower_mem _ _ (Submodule.subset_span (Set.mem_image_of_mem _ ?_))
-    rw [smul_tmul', smul_eq_mul, mul_comm, ← Algebra.smul_def, ← smul_tmul'] at hd
+    have h : (algebraMap A B ϖ ^ (-i)) • (algebraMap A B a ⊗ₜ[L] d) =
+        a • ((algebraMap A B ϖ ^ (-i)) ⊗ₜ[L] d) := by
+      simp [smul_tmul', Algebra.smul_def, mul_comm]
+    rw [h] at hd
     exact mem_rationalFiltration.mpr ((Λ.smul_mem_iff_of_isUnit (by simpa using ha)).mp hd)
 
 end CommRing
@@ -156,8 +159,7 @@ theorem traceFiltration_standardLattice_eq_span (hϖ : Irreducible ϖ)
   replace hv : (v : B ⊗[L] D) ∈ N :=
     (hN _).mpr ⟨v.property, hπ ▸ Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem.mp hv⟩
   obtain ⟨w, hw, hwv⟩ := hle hv
-  rwa [Subtype.ext hwv, SetLike.mem_coe, Submodule.mem_comap, Submodule.mkQ_apply,
-    Submodule.restrictScalars_mem] at hw
+  simpa [Subtype.ext hwv] using hw
 
 /-- **The trace filtration of a stable lattice, on vectors of `D`.** Suppose that `Γ`-invariant
 classes of `B` modulo `A`-submodules come from `L`, and let `Λ` be `Γ`-stable. Then the class of
