@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
+import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Combinatorics.ElectricalNetwork.Flow
 
@@ -20,8 +21,9 @@ infinitude of the vertex type (`IsUnitFlowToInfty.infinite`), energy scaling and
 (`flowEnergyToInfty_smul`, `flowEnergyToInfty_eq_zero_iff`), and strict positivity on unit flows
 (`IsUnitFlowToInfty.flowEnergyToInfty_pos`). Row finiteness and closure under affine
 combinations hold on locally finite networks. These objects are the competitors in Thomson's
-principle at infinity: the resistance to infinity is the infimum of their energies, so they
-support Thomson's bound and energy minimization for the resistance to infinity.
+principle at infinity: on a locally finite connected network with an infinite vertex type, the
+resistance to infinity is the infimum of their energies, so they support Thomson's bound and energy
+minimization for the resistance to infinity.
 
 Net outflow at a vertex `x` is the finite sum `∑ᶠ y, θ x y` (`finsum`), which takes the junk value
 `0` when the row `θ x` has infinite support. Consequently every vertex `x ≠ a` whose row has
@@ -83,8 +85,8 @@ theorem IsUnitFlowToInfty.affineCombination {N : ElectricalNetwork V}
       t * ∑ᶠ y, θ x y + (1 - t) * ∑ᶠ y, η x y := fun x => by
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     rw [finsum_add_distrib
-      ((hθ.finite_support hlf x).subset (Function.support_mul_subset_right _ _))
-      ((hη.finite_support hlf x).subset (Function.support_mul_subset_right _ _)),
+      (Function.HasFiniteSupport.fun_mul_right (fun _ => t) (hθ.finite_support hlf x))
+      (Function.HasFiniteSupport.fun_mul_right (fun _ => 1 - t) (hη.finite_support hlf x)),
       ← mul_finsum, ← mul_finsum]
   refine ⟨fun x y => ?_, fun x y hc => ?_, fun x hx => ?_, ?_⟩
   · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, hθ.antisymm x y, hη.antisymm x y]; ring
@@ -133,8 +135,7 @@ theorem flowEnergyToInfty_neg (θ : V → V → ℝ) :
 @[simp]
 theorem flowEnergyToInfty_smul (c : ℝ) (θ : V → V → ℝ) :
     N.flowEnergyToInfty (c • θ) = ENNReal.ofReal (c ^ 2) * N.flowEnergyToInfty θ := by
-  rw [flowEnergyToInfty_def, flowEnergyToInfty_def, mul_comm (ENNReal.ofReal (c ^ 2)),
-    ← ENNReal.mul_div_right_comm, mul_comm _ (ENNReal.ofReal (c ^ 2))]
+  rw [flowEnergyToInfty_def, flowEnergyToInfty_def, ← mul_div_assoc]
   congr 1
   simp_rw [← ENNReal.tsum_mul_left]
   refine tsum_congr fun x => tsum_congr fun y => ?_
@@ -151,8 +152,7 @@ theorem flowEnergyToInfty_eq_zero_iff {N : ElectricalNetwork V} {θ : V → V �
   · intro h; ext x y
     rcases (N.nonneg x y).eq_or_lt with hc | hc
     · exact hs x y hc.symm
-    · exact sq_eq_zero_iff.1 (le_antisymm
-        (by simpa only [div_le_iff₀ hc, zero_mul] using h x y) (sq_nonneg _))
+    · simpa only [Pi.zero_apply, div_le_iff₀ hc, zero_mul, sq_nonpos_iff] using h x y
   · rintro rfl x y; simp
 
 /-- Every unit flow to infinity has strictly positive energy. -/
