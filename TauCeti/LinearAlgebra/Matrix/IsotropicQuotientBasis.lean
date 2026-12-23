@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Valuation.Pair
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # The quotient of a lattice by an isotropic sublattice
@@ -53,11 +54,16 @@ namespace Matrix
 variable {A : Type*} [CommRing A] [StarRing A] (R : Subring A) {π σ μ : Type*} [Fintype π]
   [Fintype σ] [Fintype μ] [DecidableEq μ]
 
-/-- Let `Λ = R^π` carry the form `J`, and let the columns of `ι` span `Λ ∩ I` for an isotropic
+/-- Let `Λ = R^π` carry the form `J`, and let the columns of `ι` lie in `Λ` and span an isotropic
 space `I`. The columns of `B` represent a basis of the lattice `(Λ ∩ I^⊥)/(Λ ∩ I)`, and `q` gives
-the coordinates of the class of a vector of `I^⊥` in this basis. -/
+the coordinates of the class of a vector of `I^⊥` in this basis; the vectors of `Λ ∩ I` are the
+combinations of the columns of `ι` with coefficients in `R`. -/
 structure IsIsotropicQuotientBasis (J : Matrix π π A) (ι : Matrix π σ A) (B : Matrix π μ A)
     (q : Matrix μ π A) : Prop where
+  /-- The columns of `ι` lie in `Λ`. -/
+  isotropic_mem : ∀ i k, ι i k ∈ R
+  /-- The columns of `ι` span an isotropic space. -/
+  isotropic : ιᴴ * J * ι = 0
   /-- The representatives lie in `Λ`. -/
   basis_mem : ∀ i k, B i k ∈ R
   /-- A vector of `Λ` has coordinates in `R`. -/
@@ -113,18 +119,11 @@ theorem conjTranspose_coord_mul_gram_mul_coord (h : IsIsotropicQuotientBasis R J
     congrArg conjTranspose
       (h.mul_basis_mul_coord (hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hy) hx)
 
-omit [Fintype μ] [DecidableEq μ] in
-/-- For hermitian `J`, the form `Bᴴ J B` is hermitian. -/
-theorem isHermitian_gram (hJ : J.IsHermitian) : (Bᴴ * J * B).IsHermitian := by
-  simp [IsHermitian, Matrix.mul_assoc, hJ.eq]
-
 /-- For `R` closed under `star` and `J` with entries in `R`, the form `Bᴴ J B` has entries in
 `R`. -/
 theorem gram_mem (h : IsIsotropicQuotientBasis R J ι B q) (hR : ∀ a ∈ R, star a ∈ R)
-    (hJ : ∀ i j, J i j ∈ R) (k k' : μ) : (Bᴴ * J * B) k k' ∈ R := by
-  simp only [Matrix.mul_apply, conjTranspose_apply]
-  exact sum_mem fun j _ ↦ mul_mem (sum_mem fun i _ ↦ mul_mem (hR _ (h.basis_mem i k)) (hJ i j))
-    (h.basis_mem j k')
+    (hJ : ∀ i j, J i j ∈ R) (k k' : μ) : (Bᴴ * J * B) k k' ∈ R :=
+  mul_apply_mem (mul_apply_mem (fun i k ↦ hR _ (h.basis_mem k i)) hJ) h.basis_mem k k'
 
 /-- For `R` closed under `star` and `J` hermitian with an inverse `J'` over `R`, the form `Bᴴ J B`
 has the inverse `q J' qᴴ` over `R`. -/
@@ -133,10 +132,8 @@ theorem exists_mul_gram_eq_one [DecidableEq π] (h : IsIsotropicQuotientBasis R 
     (hJ' : ∀ i j, J' i j ∈ R) (hJJ' : J * J' = 1) :
     ∃ G : Matrix μ μ A, (∀ k k', G k k' ∈ R) ∧ G * (Bᴴ * J * B) = 1 := by
   classical
-  refine ⟨q * (J' * qᴴ), fun k k' ↦ ?_, ?_⟩
-  · simp only [Matrix.mul_apply, conjTranspose_apply]
-    exact sum_mem fun j _ ↦ mul_mem (h.coord_mem k j)
-      (sum_mem fun i _ ↦ mul_mem (hJ' j i) (hR _ (h.coord_mem k' i)))
+  refine ⟨q * (J' * qᴴ),
+    mul_apply_mem h.coord_mem (mul_apply_mem hJ' fun i k ↦ hR _ (h.coord_mem k i)), ?_⟩
   -- `Bᴴ J B (q J' qᴴ) = Bᴴ J J' qᴴ = (q B)ᴴ = 1`, since `J' qᴴ` lies in `I^⊥`.
   have hy : ιᴴ * J * (J' * qᴴ) = 0 := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul,
@@ -160,8 +157,7 @@ theorem exists_isIsotropicQuotientBasis (hR : R.IsValuationPair) {J J' : Matrix 
     {L : Matrix (σ ⊕ μ) π A} (hL : L * fromCols ι₀ y = 1) (h_orth : ι₀ᴴ * J * fromCols ι₀ y = 0)
     (h_card : Fintype.card π = Fintype.card σ + Fintype.card (σ ⊕ μ)) :
     ∃ (a : GL σ A) (B : Matrix π μ A) (q : Matrix μ π A),
-      (∀ i k, (ι₀ * (a : Matrix σ σ A)) i k ∈ R) ∧
-        IsIsotropicQuotientBasis R J (ι₀ * (a : Matrix σ σ A)) B q := by
+      IsIsotropicQuotientBasis R J (ι₀ * (a : Matrix σ σ A)) B q := by
   -- A block triangular change of basis makes `(ι₀ | y)` primitive, with columns `(ι | B)`.
   obtain ⟨a, e, z, Y, M, hMY, hXb⟩ := hR.exists_mul_fromBlocks_eq_map hL
   rw [fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero] at hXb
@@ -169,8 +165,8 @@ theorem exists_isIsotropicQuotientBasis (hR : R.IsValuationPair) {J J' : Matrix 
   set B := ι₀ * z + y * (e : Matrix μ μ A)
   set M' := M.map Subtype.val
   have hM' : M' * fromCols ι B = 1 := by
-    have hmap : (M * Y).map Subtype.val = M' * Y.map Subtype.val := Matrix.map_mul (f := R.subtype)
-    rw [hXb, ← hmap, hMY, Matrix.map_one _ rfl rfl]
+    rw [hXb]
+    exact (map_val_mul M Y).symm.trans (by rw [hMY, Matrix.map_one _ rfl rfl])
   have hY_mem (i : π) (k : σ ⊕ μ) : fromCols ι B i k ∈ R := by
     rw [hXb]
     exact (Y i k).property
@@ -185,10 +181,12 @@ theorem exists_isIsotropicQuotientBasis (hR : R.IsValuationPair) {J J' : Matrix 
       rw [fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero]
     rw [this, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc ι₀ᴴ,
       ← Matrix.mul_assoc (ι₀ᴴ * J), h_orth, Matrix.zero_mul, Matrix.mul_zero]
-  have hB_orth : ιᴴ * J * B = 0 := by
+  obtain ⟨hι_orth, hB_orth⟩ : ιᴴ * J * ι = 0 ∧ ιᴴ * J * B = 0 := by
     rw [mul_fromCols, ← fromCols_zero, fromCols_ext_iff] at h_orth'
-    exact h_orth'.2
-  refine ⟨a, B, M'.toRows₂, fun i k ↦ by simpa using hY_mem i (Sum.inl k), {
+    exact h_orth'
+  refine ⟨a, B, M'.toRows₂, {
+    isotropic_mem := fun i k ↦ by simpa using hY_mem i (Sum.inl k)
+    isotropic := hι_orth
     basis_mem := fun i k ↦ by simpa using hY_mem i (Sum.inr k)
     coord_mem := fun k i ↦ (M (Sum.inr k) i).property
     coord_mul_isotropic := h_zero

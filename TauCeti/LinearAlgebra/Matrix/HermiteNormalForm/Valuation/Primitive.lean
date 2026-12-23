@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Order.Preorder.Finite
 
@@ -157,24 +158,16 @@ theorem forall_mulVec_mem_iff_exists_eq_mulVec {X : Matrix n p A} {b : GL p A}
     {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1)
     (hXb : X * (b : Matrix p p A) = Y.map Subtype.val) (y : p → A) :
     (∀ i, (X *ᵥ y) i ∈ R) ↔ ∃ z : p → A, (∀ k, z k ∈ R) ∧ y = (b : Matrix p p A) *ᵥ z := by
-  have hmap : (M * Y).map Subtype.val = M.map Subtype.val * Y.map Subtype.val :=
-    Matrix.map_mul (f := R.subtype)
   have hMX : M.map Subtype.val * X * (b : Matrix p p A) = 1 := by
-    rw [Matrix.mul_assoc, hXb, ← hmap, hMY, Matrix.map_one _ rfl rfl]
-  -- A matrix over `R` maps vectors over `R` to vectors over `R`.
-  have h_mem (N : Matrix p n R) {v : n → A} (hv : ∀ i, v i ∈ R) (k : p) :
-      (N.map Subtype.val *ᵥ v) k ∈ R := by
-    simp only [mulVec, dotProduct, map_apply]
-    exact sum_mem fun j _ ↦ mul_mem (N k j).property (hv j)
+    rw [Matrix.mul_assoc, hXb, ← map_val_mul, hMY, Matrix.map_one _ rfl rfl]
   constructor
   · -- `z = b⁻¹ y = M X y`.
     intro hy
-    refine ⟨M.map Subtype.val *ᵥ (X *ᵥ y), h_mem M hy, ?_⟩
+    refine ⟨M.map Subtype.val *ᵥ (X *ᵥ y), mulVec_apply_mem (fun k j ↦ (M k j).property) hy, ?_⟩
     rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, mul_eq_one_comm.1 hMX, one_mulVec]
   · rintro ⟨z, hz, rfl⟩ i
     rw [mulVec_mulVec, hXb]
-    simp only [mulVec, dotProduct, map_apply]
-    exact sum_mem fun j _ ↦ mul_mem (Y i j).property (hz j)
+    exact mulVec_apply_mem (fun k j ↦ (Y k j).property) hz i
 
 /-- **Coordinates along a primitive frame.** Let `R ⊆ A` be closed under `star`, and let
 `X b = Y` for a square matrix `b` over `A` and a matrix `Y` over `R` with a left inverse `M` over
