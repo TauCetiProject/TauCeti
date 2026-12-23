@@ -306,12 +306,14 @@ theorem lintegral_ofReal_sub_sq_eq_zero_iff {μ : Measure ℝ} [IsProbabilityMea
     ∫⁻ y, ENNReal.ofReal ((y - c) ^ 2) ∂μ = 0 ↔ μ = Measure.dirac c := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   rw [lintegral_eq_zero_iff (by fun_prop)] at h
-  have hc : ∀ᵐ y ∂μ, y ∈ ({c} : Set ℝ) := by
+  have hc : μ {c}ᶜ = 0 := by
+    rw [← mem_ae_iff]
     filter_upwards [h] with y hy
     have hy : (y - c) ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 hy
-    simpa [sub_eq_zero] using (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hy (sq_nonneg _))
+    rw [Set.mem_singleton_iff, ← sub_eq_zero]
+    exact (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hy (sq_nonneg _))
   exact Measure.eq_dirac_of_measure_singleton_eq_one
-    ((prob_compl_eq_zero_iff (measurableSet_singleton c)).1 (ae_iff.1 (by simpa using hc)))
+    ((prob_compl_eq_zero_iff (measurableSet_singleton c)).1 hc)
 
 end Degenerate
 

@@ -423,7 +423,8 @@ private theorem tendsto_truncSecondMoment_map_sub_div_of_eq_top [IsFiniteMeasure
         c ^ 2 * m * (L x)⁻¹) atTop (𝓝 0) := by
       have hs := tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp hLtop)
       have hi := tendsto_inv_atTop_zero.comp hLtop
-      simpa using ((tendsto_const_nhds.add (hAlim.const_mul (2 * |c|))).mul hs).add
+      simpa only [Function.comp_def, mul_one, mul_zero, add_zero] using
+        (((tendsto_const_nhds (x := 2 * |c| * m)).add (hAlim.const_mul (2 * |c|))).mul hs).add
         (hi.const_mul (c ^ 2 * m))
     refine squeeze_zero_norm' ?_ hlim
     filter_upwards [hLtop.eventually_gt_atTop 0] with x hx
