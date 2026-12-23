@@ -410,6 +410,7 @@ theorem map_preimage_mk {f : α → β} (hf : MeasurePreserving f μ ν) (t : Fi
 
 /-- Pullback along a measure-preserving map preserves and reflects order on classes of
 finite-measure sets modulo null sets. -/
+@[simp]
 theorem map_preimage_le_iff {f : α → β} (hf : MeasurePreserving f μ ν)
     (a b : SeparationQuotient (FiniteMeasuredSets ν)) :
     SeparationQuotient.map (fun t : FiniteMeasuredSets ν ↦ t.preimage hf) a ≤
@@ -498,6 +499,7 @@ theorem preimageIsometryEquiv_mk {f : α → β} (hf : MeasurePreserving f μ ν
 
 /-- The preimage equivalence preserves and reflects order, hence preserves all existing suprema
 and infima of classes, including countable unions and intersections for finite measures. -/
+@[simp]
 theorem preimageIsometryEquiv_le_iff {f : α → β} (hf : MeasurePreserving f μ ν)
     (hsurj : ∀ s, MeasurableSet s → μ s ≠ ∞ → ∃ t, MeasurableSet t ∧ f ⁻¹' t =ᵐ[μ] s)
     (a b : SeparationQuotient (FiniteMeasuredSets ν)) :
