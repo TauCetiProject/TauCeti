@@ -85,14 +85,26 @@ theorem IsACGStarOn.add (hF : IsACGStarOn F E) (hG : IsACGStarOn G E) :
 theorem AbsContStarOn.neg (hF : AbsContStarOn F E) : AbsContStarOn (-F) E := by
   simpa only [AbsContStarOn, ediam_image_neg] using hF
 
+/-- A function is AC* on a set exactly when its negation is. -/
+@[simp] theorem absContStarOn_neg_iff : AbsContStarOn (-F) E ↔ AbsContStarOn F E :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, AbsContStarOn.neg⟩
+
 /-- Negation preserves VBG*. -/
 theorem IsVBGStarOn.neg (hF : IsVBGStarOn F E) : IsVBGStarOn (-F) E := by
   simpa only [IsVBGStarOn, eVariationStarOn_neg] using hF
+
+/-- A function is VBG* on a set exactly when its negation is. -/
+@[simp] theorem isVBGStarOn_neg_iff : IsVBGStarOn (-F) E ↔ IsVBGStarOn F E :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, IsVBGStarOn.neg⟩
 
 /-- Negation preserves ACG*. -/
 theorem IsACGStarOn.neg (hF : IsACGStarOn F E) : IsACGStarOn (-F) E := by
   obtain ⟨hc, S, hS, h⟩ := hF
   exact ⟨hc.neg, S, hS, fun n ↦ (h n).neg⟩
+
+/-- A function is ACG* on a set exactly when its negation is. -/
+@[simp] theorem isACGStarOn_neg_iff : IsACGStarOn (-F) E ↔ IsACGStarOn F E :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, IsACGStarOn.neg⟩
 
 /-- The restricted variation of a difference is bounded by the sum of the variations. -/
 theorem eVariationStarOn_sub_le :

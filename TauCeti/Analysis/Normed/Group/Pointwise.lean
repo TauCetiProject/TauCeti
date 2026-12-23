@@ -77,7 +77,7 @@ theorem ediam_image_add_le {α E : Type*} [SeminormedAddCommGroup E] (F G : α �
   exact Set.add_mem_add (mem_image_of_mem F hx) (mem_image_of_mem G hx)
 
 /-- Negating a function preserves its oscillation on any set. -/
-theorem ediam_image_neg {α E : Type*} [AddGroup E] [PseudoEMetricSpace E]
+@[simp↓] theorem ediam_image_neg {α E : Type*} [AddGroup E] [PseudoEMetricSpace E]
     [IsIsometricVAdd E E] [IsIsometricVAdd Eᵃᵒᵖ E] (F : α → E) (s : Set α) :
     ediam ((-F) '' s) = ediam (F '' s) := by
   rw [Pi.neg_def, ← image_image (fun x : E ↦ -x) F, isometry_neg.ediam_image]
