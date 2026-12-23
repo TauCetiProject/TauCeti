@@ -34,7 +34,8 @@ average `θ`. Consequently the Hodges–Lehmann estimator is the point where the
   as `t` is at least every observation; `TauCeti.monotone_walshCount`.
 * `TauCeti.hodgesLehmann_eq_orderStatistic`: the estimator as the midpoint of the two middle order
   statistics of the Walsh averages; `TauCeti.hodgesLehmann_fin_zero`: the convention for `n = 0`.
-* `TauCeti.hodgesLehmann_add_const`, `TauCeti.hodgesLehmann_smul`: equivariance.
+* `TauCeti.hodgesLehmann_add_const`, `TauCeti.hodgesLehmann_smul`: equivariance, combined in
+  `TauCeti.hodgesLehmann_add_const_smul`.
 * `TauCeti.measurable_hodgesLehmann`: the estimator is measurable.
 * `TauCeti.card_lt_walsh_le_signedRankStatistic_sub`: `W⁺ (x - θ)` is at least the number of Walsh
   averages above `θ`, for every sample; `TauCeti.signedRankStatistic_sub_eq`: Tukey's identity.
@@ -43,7 +44,7 @@ average `θ`. Consequently the Hodges–Lehmann estimator is the point where the
   when more than half are and `θ` is not a Walsh average.
 * `TauCeti.lt_hodgesLehmann_of_lt_signedRankStatistic`,
   `TauCeti.hodgesLehmann_lt_of_signedRankStatistic_lt`: the
-  estimator is where `θ ↦ W⁺ (x - θ)` crosses `M/2`.
+  estimator is where `θ ↦ W⁺ (x - θ)` crosses `M/2`, combined in `TauCeti.hodgesLehmann_crossing`.
 
 ## References
 
@@ -210,6 +211,13 @@ theorem hodgesLehmann_smul (a : ℝ) (x : Fin n → ℝ) :
     simp only [orderStatistic_comp_of_antitone _ (antitone_mul_left ha), ← hrev, Fin.rev_rev]
     ring
 
+/-- The Hodges–Lehmann estimator of a nonempty sample is translation and scale equivariant: the
+two halves are `TauCeti.hodgesLehmann_add_const` and `TauCeti.hodgesLehmann_smul`. -/
+theorem hodgesLehmann_add_const_smul (hn : n ≠ 0) (x : Fin n → ℝ) (c a : ℝ) :
+    hodgesLehmann (fun i ↦ x i + c) = hodgesLehmann x + c ∧
+      hodgesLehmann (a • x) = a * hodgesLehmann x :=
+  ⟨hodgesLehmann_add_const hn x c, hodgesLehmann_smul a x⟩
+
 /-! ### Tukey's identity -/
 
 /-- A Walsh average of `x` exceeds `θ` exactly when the sum of the two entries of `x - θ` is
@@ -337,5 +345,18 @@ theorem hodgesLehmann_lt_of_signedRankStatistic_lt {x : Fin n → ℝ} {θ : ℝ
   have hadd := congrArg (Nat.cast (R := ℝ)) (walshCount_add_card_lt x θ)
   rw [Nat.cast_add] at hadd
   linarith
+
+/-- **The Hodges–Lehmann estimator is where `θ ↦ W⁺ (x - θ)` crosses `M/2`**, `M = n(n + 1)/2`,
+for a sample with distinct entries of which `θ` is not a Walsh average. The two halves are
+`TauCeti.lt_hodgesLehmann_of_lt_signedRankStatistic` and
+`TauCeti.hodgesLehmann_lt_of_signedRankStatistic_lt`; the second holds without injectivity. -/
+theorem hodgesLehmann_crossing {x : Fin n → ℝ} (hx : Function.Injective x) {θ : ℝ}
+    (hθ : ∀ i j, (x i + x j) / 2 ≠ θ) :
+    (((n * (n + 1) / 2 : ℕ) : ℝ) / 2 < signedRankStatistic (fun i ↦ x i - θ) →
+        θ < hodgesLehmann x) ∧
+      (signedRankStatistic (fun i ↦ x i - θ) < ((n * (n + 1) / 2 : ℕ) : ℝ) / 2 →
+        hodgesLehmann x < θ) :=
+  ⟨lt_hodgesLehmann_of_lt_signedRankStatistic hx fun i j _ ↦ hθ i j,
+    hodgesLehmann_lt_of_signedRankStatistic_lt hθ⟩
 
 end TauCeti
