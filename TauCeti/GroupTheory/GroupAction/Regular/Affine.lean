@@ -74,10 +74,11 @@ irreducible, in the second it is transitive on the nonzero vectors.
 
 * `Subgroup.regularAffineHom_apply`, `Subgroup.regularAffineHom_apply_regularEquiv_symm`: the
   affine map of `g` is the action of `g` in coordinates.
-* `Subgroup.restrictScalarsMulEquiv_comp_regularAffineHom`: if the `S`-linear and `K`-linear
+* `Subgroup.linear_regularAffineHom_apply`: its linear part is conjugation by `g`.
+* `Subgroup.restrictScalarsMulEquiv_comp_regularAffineHom`,
+  `Subgroup.restrictScalarsMulEquiv_regularAffineHom_apply`: if the `S`-linear and `K`-linear
   endomorphisms coincide and conjugation is `S`-linear, restriction of scalars from `S` to `K`
   identifies the affine representations at the same base point.
-* `Subgroup.linear_regularAffineHom_apply`: its linear part is conjugation by `g`.
 * `Subgroup.regularAffineHom_coe`, `Subgroup.map_regularAffineHom`: the elements of `N` act as
   translations, and `N` maps onto the group of all translations.
 * `Subgroup.comap_regularAffineHom_stabilizer_zero`: the elements whose affine map fixes `0` are
@@ -171,6 +172,21 @@ theorem regularAffineHom_apply (g : G) (v : Additive N) :
   simp [regularAffineHom]
 
 omit [SMulCommClass (ConjAct G) K (Additive N)] in
+/-- If the `S`-linear and `K`-linear endomorphisms of `Additive N` coincide and conjugation is
+`S`-linear, restricting scalars from `S` to `K` sends the affine map of `g` over `S` to the affine
+map of `g` over `K`. -/
+@[simp]
+theorem restrictScalarsMulEquiv_regularAffineHom_apply (S : Type*) [Ring S]
+    [Module S (Additive N)] [SMulCommClass (ConjAct G) S (Additive N)]
+    [LinearMap.CompatibleSMul (Additive N) (Additive N) K S]
+    [LinearMap.CompatibleSMul (Additive N) (Additive N) S K] (g : G) :
+    haveI : SMulCommClass (ConjAct G) K (Additive N) := .of_compatibleSMul S
+    restrictScalarsMulEquiv K S (Additive N) (regularAffineHom S N a g) =
+      regularAffineHom K N a g := by
+  ext v
+  simp
+
+omit [SMulCommClass (ConjAct G) K (Additive N)] in
 /-- Let `N` be a commutative regular normal subgroup of `G` and let `Additive N` be a module over
 two rings `K` and `S`. Suppose every endomorphism linear over either ring is linear over the other.
 If conjugation by `G` is `S`-linear, it is therefore also `K`-linear, and restricting scalars from
@@ -178,16 +194,14 @@ If conjugation by `G` is `S`-linear, it is therefore also `K`-linear, and restri
 
 In particular, for `S = ZMod p` and `K = ℤ`, the compatibility follows from the instances in
 Mathlib and `TauCeti.Algebra.Module.ZMod.CompatibleSMul`. -/
-@[simp]
 theorem restrictScalarsMulEquiv_comp_regularAffineHom (S : Type*) [Ring S]
     [Module S (Additive N)] [SMulCommClass (ConjAct G) S (Additive N)]
     [LinearMap.CompatibleSMul (Additive N) (Additive N) K S]
     [LinearMap.CompatibleSMul (Additive N) (Additive N) S K] :
     haveI : SMulCommClass (ConjAct G) K (Additive N) := .of_compatibleSMul S
     (MonoidHom.ofClass (restrictScalarsMulEquiv K S (Additive N))).comp
-      (regularAffineHom S N a) = regularAffineHom K N a := by
-  ext g v
-  simp
+      (regularAffineHom S N a) = regularAffineHom K N a :=
+  MonoidHom.ext (restrictScalarsMulEquiv_regularAffineHom_apply K N a S)
 
 /-- The coordinates `x ↦ Additive.ofMul ((MulAction.regularEquiv N a).symm x)` carry the action
 of `g` on `Ω` to the affine map `regularAffineHom K N a g`. -/
