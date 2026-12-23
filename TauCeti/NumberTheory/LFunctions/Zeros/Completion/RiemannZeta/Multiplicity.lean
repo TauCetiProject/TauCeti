@@ -74,6 +74,8 @@ are summable over `ℂ`.
   multiplicity.
 * `TauCeti.LFunctions.riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero`: the Riemann
   hypothesis in terms of the zero multiset.
+* `TauCeti.LFunctions.one_sub_conj_eq_of_riemannHypothesis`: under the Riemann hypothesis every
+  zero is fixed by the reflection `ρ ↦ 1 - conj ρ`.
 
 ## References
 
@@ -207,6 +209,13 @@ theorem riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero :
     RiemannHypothesis ↔ ∀ ρ, zetaZeroMult ρ ≠ 0 → ρ.re = 1 / 2 := by
   simp only [← allOnCriticalLine_completedRiemannZeta_iff, allOnCriticalLine_iff, mem_univ,
     true_imp_iff, zetaZeroMult_ne_zero_iff]
+
+/-- Under the Riemann hypothesis, every point of positive zero multiplicity is fixed by the
+reflection `ρ ↦ 1 - conj ρ` in the critical line. -/
+theorem one_sub_conj_eq_of_riemannHypothesis (hRH : RiemannHypothesis) {ρ : ℂ}
+    (hρ : zetaZeroMult ρ ≠ 0) : 1 - conj ρ = ρ := by
+  have hre := riemannHypothesis_iff_forall_re_eq_of_zetaZeroMult_ne_zero.mp hRH ρ hρ
+  apply Complex.ext <;> norm_num [hre]
 
 /-! ### Symmetries -/
 
