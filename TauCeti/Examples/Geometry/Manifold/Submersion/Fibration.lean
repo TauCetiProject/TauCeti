@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.RegularValue.Section
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Examples: the hypotheses of Ehresmann's fibration theorem
@@ -155,16 +156,12 @@ theorem surjective_foldRight : Surjective foldRight := by
   · exact ⟨.inl x, rfl⟩
   · exact ⟨.inr (.inl x), rfl⟩
 
-/-- The map `foldRight` is proper: it is closed and has finite fibres. -/
-theorem isProperMap_foldRight : IsProperMap foldRight := by
-  refine isProperMap_iff_isClosedMap_and_compact_fibers.2
-    ⟨contMDiff_foldRight.continuous, IsClosedMap.id.sumMap (IsClosedMap.id.sumElim .id), ?_⟩
-  rintro (x | x)
-  · refine ((finite_singleton (Sum.inl x)).subset ?_).isCompact
-    rintro (y | y | y) <;> simp
-  · refine (((finite_singleton (Sum.inr (Sum.inr x))).insert (Sum.inr (Sum.inl x))).subset
-      ?_).isCompact
-    rintro (y | y | y) <;> simp
+/-- The map `foldRight` is proper: its restrictions to the summands are the inclusion of the first
+line and the fold of two lines onto the second. -/
+theorem isProperMap_foldRight : IsProperMap foldRight :=
+  -- `Sum.map f g` is by definition `Sum.elim (Sum.inl ∘ f) (Sum.inr ∘ g)`.
+  Topology.IsClosedEmbedding.inl.isProperMap.sumElim
+    (Topology.IsClosedEmbedding.inr.isProperMap.comp (isProperMap_id.sumElim isProperMap_id))
 
 /-- **A connected base is needed in Ehresmann's fibration theorem for one model fibre.** The
 proper surjective submersion `foldRight` has one point over a point of the first line and two over

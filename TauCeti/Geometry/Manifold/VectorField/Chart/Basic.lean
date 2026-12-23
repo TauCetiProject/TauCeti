@@ -108,8 +108,7 @@ theorem chartField_eq_zero {K : Set E}
 theorem chartField_add (w w' : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
     chartField (I := I) x (w + w') z = chartField x w z + chartField x w' z := by
   by_cases hz : z ∈ (extChartAt I x).source
-  · rw [chartField_of_mem hz, chartField_of_mem hz, chartField_of_mem hz,
-      mpullback_apply, mpullback_apply, mpullback_apply, Pi.add_apply, map_add]
+  · rw [chartField_of_mem hz, chartField_of_mem hz, chartField_of_mem hz, mpullback_add_apply]
   · rw [chartField_of_notMem hz, chartField_of_notMem hz, chartField_of_notMem hz, add_zero]
 
 /-- Reading a vector field of the model space in the chart at `x` commutes with scalar
@@ -118,8 +117,7 @@ multiplication by constants. -/
 theorem chartField_const_smul (c : ℝ) (w : (p : E) → TangentSpace 𝓘(ℝ, E) p) (z : M) :
     chartField (I := I) x (c • w) z = c • chartField x w z := by
   by_cases hz : z ∈ (extChartAt I x).source
-  · rw [chartField_of_mem hz, chartField_of_mem hz, mpullback_apply, mpullback_apply,
-      Pi.smul_apply, map_smul]
+  · rw [chartField_of_mem hz, chartField_of_mem hz, mpullback_const_smul_apply]
   · rw [chartField_of_notMem hz, chartField_of_notMem hz, smul_zero]
 
 variable [IsManifold I 1 M]
