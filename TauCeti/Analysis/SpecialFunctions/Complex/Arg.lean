@@ -109,6 +109,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_exp_of_div_pi_ne`: if `φ / π` is not an integer, then
   `arg (-e^{2iφ}) = 2φ - π - 2π⌊φ / π⌋`.
 * `Complex.arg_one_sub_exp_mul_I`: `arg (1 - exp (θ i)) = (θ - π) / 2` for `0 < θ < 2π`.
+* `Complex.toIcoMod_arg_exp_mul_I`: `arg (exp (θ i))` and `θ` have the same representative modulo
+  `2π` in `[a, a + 2π)`.
 * `Complex.inv_exp_arg_mul_le_exp_abs_arg_mul_abs`,
   `Complex.inv_exp_arg_mul_le_exp_pi_mul_abs`:
   `(exp (arg u * r))⁻¹ ≤ exp (|arg u| * |r|) ≤ exp (π * |r|)`.
@@ -462,6 +464,15 @@ theorem arg_neg_exp_of_div_pi_ne {φ : ℝ} (hφ : ∀ k : ℤ, φ / π ≠ k) :
   have hfr : 0 < Int.fract (φ / π) := Int.fract_pos.2 fun h ↦ hφ _ h
   rw [hψ]
   constructor <;> nlinarith [pi_pos, Int.fract_lt_one (φ / π)]
+
+/-- **The argument inverts `θ ↦ exp (θ i)` modulo `2π`**: `arg (exp (θ i))` and `θ` have the same
+representative modulo `2π` in every half-open period `[a, a + 2π)`. For `θ` in this period the
+representative is `θ` itself (`toIcoMod_eq_self`), so at `a = 0` this recovers an angle
+`θ ∈ [0, 2π)` from the point `exp (θ i)` of the unit circle. -/
+@[simp]
+theorem toIcoMod_arg_exp_mul_I (a θ : ℝ) :
+    toIcoMod Real.two_pi_pos a (arg (exp (θ * I))) = toIcoMod Real.two_pi_pos a θ := by
+  rw [arg_exp_mul_I, toIcoMod_toIocMod]
 
 /-- The argument of `1 - exp (θ i)` for `0 < θ < 2π`: since
 `1 - exp (θ i) = 2 sin (θ / 2) exp ((θ - π) i / 2)` with `sin (θ / 2) > 0`, it is `(θ - π) / 2`. -/

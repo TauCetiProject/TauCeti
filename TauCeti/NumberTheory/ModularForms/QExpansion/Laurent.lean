@@ -32,14 +32,14 @@ with Mathlib's `UpperHalfPlane.qExpansion` when the cusp function is analytic at
 its constant term is the value of the cusp function at `0`.
 
 The Laurent `q`-expansion is compatible with the field operations: it is additive and
-multiplicative, and it commutes with scalars, powers, finite products, inverses and quotients. It
-only depends on the cusp function on a punctured neighbourhood of `0`. Its order is the order of
-the cusp function at `0`, so it vanishes exactly when the cusp function vanishes near `0`, and for
-a periodic function it converges to the function sufficiently high in the upper half-plane. This
-gives the `q`-expansion principle: two periodic functions meromorphic at `i∞` have the same
-Laurent `q`-expansion exactly when they agree near `i∞`. Passing from the period `h` to a multiple
-`d * h` substitutes `q ^ d` for `q`, so whether the expansion has bounded denominators does not
-depend on the period. Meromorphy at `i∞` passes to the multiple `d * h` of the period and, for
+multiplicative, and it commutes with scalars, powers, finite products, inverses, quotients and
+polynomials. It only depends on the cusp function on a punctured neighbourhood of `0`. Its order is
+the order of the cusp function at `0`, so it vanishes exactly when the cusp function vanishes near
+`0`, and for a periodic function it converges to the function sufficiently high in the upper
+half-plane. This gives the `q`-expansion principle: two periodic functions meromorphic at `i∞` have
+the same Laurent `q`-expansion exactly when they agree near `i∞`. Passing from the period `h` to a
+multiple `d * h` substitutes `q ^ d` for `q`, so whether the expansion has bounded denominators does
+not depend on the period. Meromorphy at `i∞` passes to the multiple `d * h` of the period and, for
 holomorphic `h`-periodic functions, descends back from `d * h` to `h`.
 
 These are the expansions at `i∞` through which modular functions, and fields of modular
@@ -60,6 +60,7 @@ expansion here of the function read in the scaling coordinate of the cusp.
   coefficient maps of the two expansions.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_add`, `TauCeti.UpperHalfPlane.laurentQExpansion_mul`,
   `TauCeti.UpperHalfPlane.laurentQExpansion_inv` and their companions: the field operations.
+* `TauCeti.UpperHalfPlane.laurentQExpansion_aeval`: the expansion of a polynomial in `f`.
 * `TauCeti.UpperHalfPlane.orderTop_laurentQExpansion`: the order at `i∞`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_zero_iff`: uniqueness of the expansion.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
@@ -458,6 +459,37 @@ theorem laurentQExpansion_prod {ι : Type*} {s : Finset ι} {F : ι → ℍ → 
       fun k hk ↦ hF k (Finset.mem_insert_of_mem hk)
     rw [Finset.prod_insert hi, Finset.prod_insert hi, laurentQExpansion_mul
       (hF i (Finset.mem_insert_self i s)) (meromorphicAt_cuspFunction_prod hs), ih hs]
+
+open Polynomial in
+/-- A polynomial in a function meromorphic at `i∞` is meromorphic at `i∞`. -/
+theorem meromorphicAt_cuspFunction_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    (hf : MeromorphicAt (cuspFunction h f) 0) (P : R[X]) :
+    MeromorphicAt (cuspFunction h (aeval f P)) 0 := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [map_add]
+    exact meromorphicAt_cuspFunction_add hp hq
+  | monomial n a =>
+    rw [aeval_monomial]
+    exact meromorphicAt_cuspFunction_mul (meromorphicAt_cuspFunction_const (algebraMap R ℂ a))
+      (meromorphicAt_cuspFunction_pow hf n)
+
+open Polynomial in
+/-- The Laurent `q`-expansion of a polynomial in `f` is the polynomial in the Laurent
+`q`-expansion of `f`. -/
+theorem laurentQExpansion_aeval {R : Type*} [CommSemiring R] [Algebra R ℂ]
+    (hf : MeromorphicAt (cuspFunction h f) 0) (P : R[X]) :
+    laurentQExpansion h (aeval f P) = aeval (laurentQExpansion h f) P := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [map_add, map_add, laurentQExpansion_add (meromorphicAt_cuspFunction_aeval hf p)
+      (meromorphicAt_cuspFunction_aeval hf q), hp, hq]
+  | monomial n a =>
+    rw [aeval_monomial, aeval_monomial, Pi.algebraMap_def,
+      laurentQExpansion_mul (meromorphicAt_cuspFunction_const _)
+        (meromorphicAt_cuspFunction_pow hf n),
+      laurentQExpansion_pow hf, laurentQExpansion_const, LaurentSeries.algebraMap_eq_C_comp,
+      RingHom.comp_apply]
 
 open Polynomial in
 /-- The coefficients of a product of linear factors with meromorphic cusp functions are
