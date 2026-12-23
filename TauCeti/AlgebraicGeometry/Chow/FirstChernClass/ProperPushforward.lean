@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Chow.ProperPushforward
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.OverField
 import TauCeti.AlgebraicGeometry.CartierDivisor.ProjectionFormula
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
 # The projection formula for the first Chern class
@@ -103,18 +104,8 @@ private lemma map_height_pullbackCartierFamily (v : X) :
   have hg : g ≫ j = i ≫ f := f.closureMap_subschemeι v
   have : IsProper (g ≫ j) := hg ▸ inferInstance
   have : IsProper g := .of_comp _ j
-  let _ : (vanishingIdeal ⟨closure {f v}, isClosed_closure⟩).subscheme.Over (Spec (.of κ)) :=
-    ⟨j ≫ Y ↘ Spec (.of κ)⟩
-  have : LocallyOfFiniteType
-      ((vanishingIdeal ⟨closure {f v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) :=
-    inferInstanceAs (LocallyOfFiniteType (j ≫ Y ↘ Spec (.of κ)))
-  let _ : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.Over (Spec (.of κ)) :=
-    ⟨g ≫ j ≫ Y ↘ Spec (.of κ)⟩
-  have : LocallyOfFiniteType
-      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) :=
-    inferInstanceAs (LocallyOfFiniteType (g ≫ j ≫ Y ↘ Spec (.of κ)))
-  have : g.IsOver (Spec (.of κ)) := ⟨rfl⟩
-  have : j.IsOver (Spec (.of κ)) := ⟨rfl⟩
+  refine Scheme.Hom.induced_over (Spec (.of κ)) j fun {_ _ _} ↦ ?_
+  refine Scheme.Hom.induced_over (Spec (.of κ)) g fun {_ _ _} ↦ ?_
   have hdeg : g.toRationalMap.topologicalDegree = f.residueDegree v := by
     rw [Scheme.Hom.topologicalDegree_toRationalMap,
       Scheme.Hom.finrank_fieldRange_functionFieldMap_eq_residueDegree,
@@ -137,10 +128,7 @@ with `E`. This is an equality of cycles. -/
 theorem map_height_cartierIntersection_pullbackCartierFamily (α : AlgebraicCycle X ℤ) :
     AlgebraicCycle.map f height height (cartierIntersection (pullbackCartierFamily f E) α) =
       cartierIntersection E (AlgebraicCycle.map f height height α) := by
-  let _ : X.Over (Spec (.of κ)) := ⟨f ≫ Y ↘ Spec (.of κ)⟩
-  have : LocallyOfFiniteType (X ↘ Spec (.of κ)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ Y ↘ Spec (.of κ)))
-  have : f.IsOver (Spec (.of κ)) := ⟨rfl⟩
+  refine Scheme.Hom.induced_over (Spec (.of κ)) f fun {_ _ _} ↦ ?_
   let c (v : X) : AlgebraicCycle X ℤ :=
     AlgebraicCycle.map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
       height height (pullbackCartierFamily f E v).toAlgebraicCycle

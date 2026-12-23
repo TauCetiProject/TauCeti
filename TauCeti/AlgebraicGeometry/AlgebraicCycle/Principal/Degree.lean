@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Norm
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
@@ -57,10 +58,7 @@ lemma map_height_div_functionFieldMap_of_topologicalKrullDim_eq (k : Type u) [Fi
         g.toRationalMap.topologicalDegree •
           @div Y _ (LocallyOfFiniteType.isLocallyNoetherian (Y ↘ Spec (.of k))) r := by
   let _ := g.functionFieldMap.hom.toAlgebra
-  let _ : X.Over (Spec (.of k)) := ⟨g ≫ Y ↘ Spec (.of k)⟩
-  have : g.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : LocallyOfFiniteType (X ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (g ≫ Y ↘ Spec (.of k)))
+  refine induced_over (Spec (.of k)) g fun {_ _ _} ↦ ?_
   -- The norm of a function pulled back from `K(Y)` is its power to the degree `[K(X) : K(Y)]`.
   have hnorm : Units.map (Algebra.norm Y.functionField)
       (Units.map g.functionFieldMap.hom.toMonoidHom r) = r ^ g.toRationalMap.topologicalDegree := by

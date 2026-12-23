@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.AlgebraicCycle
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.OverField
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.GenericFiber
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
 # The projection formula for Cartier divisors
@@ -56,10 +57,7 @@ theorem map_height_toAlgebraicCycle_pullback (f : Y ⟶ X) [IsProper f] [IsDomin
   obtain ⟨g, hg⟩ := D.exists_isLocalEquationAt x
   have h := congrArg (fun c : AlgebraicCycle X ℤ ↦ c x)
     (f.map_height_div_functionFieldMap κ g)
-  let _ : Y.Over (Spec (.of κ)) := ⟨f ≫ X ↘ Spec (.of κ)⟩
-  have : f.IsOver (Spec (.of κ)) := ⟨rfl⟩
-  have : LocallyOfFiniteType (Y ↘ Spec (.of κ)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ X ↘ Spec (.of κ)))
+  refine Scheme.Hom.induced_over (Spec (.of κ)) f fun {_ _ _} ↦ ?_
   simp only [Function.locallyFinsuppWithin.coe_nsmul, Pi.smul_apply, AlgebraicCycle.div_apply,
     AlgebraicCycle.map_height_apply κ] at h ⊢
   rw [toAlgebraicCycle_apply_eq_ord hg, ← h]
