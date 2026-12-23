@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
-import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.PrincipalMinor
 
 /-!
 # Characteristic polynomial of a principal submatrix
@@ -34,13 +34,9 @@ theorem eval_charpoly_submatrix_compl (hA : A.IsHermitian) (x : ι) {t : 𝕜}
     (A.submatrix (Subtype.val : {y // y ≠ x} → ι) Subtype.val).charpoly.eval t =
       A.charpoly.eval t * ∑ μ ∈ Finset.univ.image hA.eigenvalues,
         hA.eigenspaceProjection μ x x / (t - μ) := by
-  have hsub : scalar {y // y ≠ x} t - A.submatrix Subtype.val Subtype.val =
-      (t • 1 - A).submatrix Subtype.val Subtype.val := by
-    ext i j
-    simp [diagonal_apply, Matrix.one_apply, Subtype.val_inj]
-  rw [eval_charpoly, hsub, ← adjugate_apply_self_eq_det_submatrix,
-    adjugate_eq_det_smul_of_mul_eq_one (hA.smul_one_sub_mul_sum_eigenspaceProjection ht),
-    eval_charpoly, scalar_apply, ← smul_one_eq_diagonal]
+  have h := hA.smul_one_sub_mul_sum_eigenspaceProjection ht
+  rw [smul_one_eq_diagonal, ← scalar_apply] at h
+  rw [eval_charpoly_submatrix_ne_of_mul_eq_one h x]
   simp [Matrix.sum_apply, div_eq_inv_mul]
 
 end Matrix.IsHermitian

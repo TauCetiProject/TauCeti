@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.MainEigenvalue
-import TauCeti.LinearAlgebra.Matrix.Charpoly.PrincipalMinor
+import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalSubmatrix
 
 /-!
 # The resolvent of the adjacency matrix and vertex-deleted graphs
@@ -26,6 +26,11 @@ a vertex `x` is `p_{G - x}(t) / p_G(t)`, where `p_G` is the characteristic polyn
 
 The numbers `(P_θ)_{xx}` are the squares of the angles at `x`; so the characteristic polynomial of
 `G` and the angles at `x` determine that of `G - x`.
+
+The three results below are the specializations to `A` of the corresponding results for
+Hermitian matrices, `Matrix.IsHermitian.smul_one_sub_mul_sum_eigenspaceProjection`,
+`Matrix.IsHermitian.inv_smul_one_sub_eq_sum_eigenspaceProjection` and
+`Matrix.IsHermitian.eval_charpoly_submatrix_compl`.
 
 ## Main results
 
@@ -56,12 +61,10 @@ distinct eigenvalues `θ`, is a right inverse of `t I - A`. -/
 theorem scalar_sub_adjMatrix_mul_sum_adjEigenspaceProjection {t : ℝ} (ht : t ∉ G.adjSpectrum) :
     (scalar V t - G.adjMatrix ℝ) *
         ∑ θ ∈ G.adjSpectrum.toFinset, (t - θ)⁻¹ • G.adjEigenspaceProjection θ = 1 := by
-  rw [Matrix.mul_sum, ← G.sum_adjEigenspaceProjection]
-  refine sum_congr rfl fun θ hθ ↦ ?_
-  have hne : t - θ ≠ 0 := sub_ne_zero.mpr fun h ↦ ht (h ▸ Multiset.mem_toFinset.mp hθ)
-  -- `(t I - A) P_θ = (t - θ) P_θ`, since `A P_θ = θ P_θ`.
-  rw [Matrix.mul_smul, Matrix.sub_mul, adjMatrix_mul_adjEigenspaceProjection, scalar_apply,
-    ← smul_eq_diagonal_mul, ← sub_smul, smul_smul, inv_mul_cancel₀ hne, one_smul]
+  have h := (G.isHermitian_adjMatrix ℝ).smul_one_sub_mul_sum_eigenspaceProjection
+    (mt G.mem_adjSpectrum_iff.mpr ht)
+  simp only [RCLike.ofReal_real_eq_id, id_eq, ← adjEigenspaceProjection_def] at h
+  rwa [scalar_apply, ← smul_one_eq_diagonal, adjSpectrum_toFinset_eq_image_eigenvalues]
 
 /-- **The spectral decomposition of the resolvent.** For a real `t` that is not an adjacency
 eigenvalue, `(t I - A)⁻¹ = ∑_θ (t - θ)⁻¹ P_θ`, the sum over the distinct eigenvalues `θ`. -/
@@ -79,8 +82,9 @@ theorem eval_charpoly_submatrix_compl (x : V) {t : ℝ} (ht : t ∉ G.adjSpectru
     ((G.adjMatrix ℝ).submatrix (Subtype.val : {y // y ≠ x} → V) Subtype.val).charpoly.eval t =
       (G.adjMatrix ℝ).charpoly.eval t *
         ∑ θ ∈ G.adjSpectrum.toFinset, G.adjEigenspaceProjection θ x x / (t - θ) := by
-  rw [eval_charpoly_submatrix_ne_of_mul_eq_one
-    (G.scalar_sub_adjMatrix_mul_sum_adjEigenspaceProjection ht)]
-  simp [div_eq_inv_mul]
+  have h := (G.isHermitian_adjMatrix ℝ).eval_charpoly_submatrix_compl x
+    (mt G.mem_adjSpectrum_iff.mpr ht)
+  simp only [RCLike.ofReal_real_eq_id, id_eq, ← adjEigenspaceProjection_def] at h
+  rwa [adjSpectrum_toFinset_eq_image_eigenvalues]
 
 end SimpleGraph
