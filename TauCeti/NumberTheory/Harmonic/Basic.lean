@@ -28,7 +28,8 @@ import Mathlib.Tactic.Positivity
 Mathlib defines the harmonic number `harmonic n = ∑_{i < n} 1 / (i + 1)` as a rational number.
 This file records its cast to a characteristic-zero division ring as the corresponding sum
 (`TauCeti.cast_harmonic_eq_sum_range`), so that users need not unfold the definition, and as the
-sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`).
+sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`). For `a ≤ b`, the difference
+`H_b - H_a` is the sum `∑_{a < k ≤ b} 1 / k` (`TauCeti.cast_harmonic_sub_harmonic_eq_sum_Ioc`).
 
 The harmonic numbers are nonnegative (`TauCeti.harmonic_nonneg`) and increase
 (`TauCeti.harmonic_monotone`), and
@@ -64,6 +65,13 @@ theorem cast_harmonic_eq_sum_Ioc {K : Type*} [DivisionRing K] [CharZero K] (n : 
   | succ n ih =>
     rw [harmonic_succ, Rat.cast_add, Rat.cast_inv, Rat.cast_natCast,
       Finset.sum_Ioc_succ_top n.zero_le, ih]
+
+/-- For `a ≤ b`, the difference of harmonic numbers `H_b - H_a`, cast to a characteristic-zero
+division ring, is the sum `∑_{a < k ≤ b} 1 / k` there. -/
+theorem cast_harmonic_sub_harmonic_eq_sum_Ioc {K : Type*} [DivisionRing K] [CharZero K] {a b : ℕ}
+    (hab : a ≤ b) : (harmonic b : K) - harmonic a = ∑ k ∈ Finset.Ioc a b, (k : K)⁻¹ := by
+  rw [cast_harmonic_eq_sum_Ioc, cast_harmonic_eq_sum_Ioc,
+    ← Finset.sum_Ioc_consecutive _ a.zero_le hab, add_sub_cancel_left]
 
 /-- The harmonic numbers increase. -/
 theorem harmonic_monotone : Monotone harmonic :=

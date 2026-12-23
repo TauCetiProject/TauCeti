@@ -33,6 +33,8 @@ two cases `d = 0` and `d = 1`, where `Sym⁰ X = S` and `Sym¹ X = X`.
   divisors of degree zero are the empty divisor;
 * the instances `Unique` on the values of `Div⁰_{X/S}` and
   `(relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.IsRepresentable`;
+* `isIso_hom_of_representableBy_relativeEffectiveCartierDegreeSubfunctor_zero`, in the namespace
+  `TauCeti.AlgebraicGeometry`: any scheme representing `Div⁰_{X/S}` is isomorphic to `S` over `S`;
 * `TauCeti.AlgebraicGeometry.range_graphDivisor`: the image of the graph divisor is
   `Div¹_{X/S}`;
 * `TauCeti.AlgebraicGeometry.graphDivisorDegreeOne`: the graph divisor as a natural
@@ -91,6 +93,19 @@ terminal object `S` of the category of `S`-schemes. -/
 instance : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.IsRepresentable :=
   (Functor.RepresentableBy.ofIsTerminal
     (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor Over.mkIdTerminal).isRepresentable
+
+variable {f} in
+/-- **A representing object of `Div⁰_{X/S}` is `S`**: the structure morphism of a scheme
+representing the functor of divisors of degree zero is an isomorphism. -/
+lemma isIso_hom_of_representableBy_relativeEffectiveCartierDegreeSubfunctor_zero {H : Over S}
+    (e : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.RepresentableBy H) :
+    IsIso H.hom := by
+  let i : H ≅ Over.mk (𝟙 S) := e.uniqueUpToIso
+    (Functor.RepresentableBy.ofIsTerminal _ Over.mkIdTerminal)
+  -- `(Over.mk (𝟙 S)).hom` is `𝟙 S` by definition (`Over.mk_hom`).
+  have : IsIso (Over.mk (𝟙 S)).hom := inferInstanceAs (IsIso (𝟙 S))
+  rw [← Over.w i.hom]
+  infer_instance
 
 end DegreeZero
 

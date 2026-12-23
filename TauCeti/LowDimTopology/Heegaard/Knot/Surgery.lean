@@ -258,6 +258,16 @@ theorem range_knotSurgeryVerticalMap :
     knotInfinityMinusEquiv_mem_knotMinusAlexanderFiltration_iff, Submodule.mem_comap,
     Submodule.coe_subtype, hc]
 
+/-- When `A_s ⊆ A_{s'}`, as for `s ≤ s'`, the vertical map `v_{s'}` restricted to `A_s` is `v_s`. -/
+@[simp]
+theorem knotSurgeryVerticalMap_inclusion {s' : ℤ}
+    (h : H.knotInfinitySurgerySubmodule A s ≤ H.knotInfinitySurgerySubmodule A s')
+    (c : H.knotInfinitySurgerySubmodule A s) :
+    H.knotSurgeryVerticalMap A s' (Submodule.inclusion h c) =
+      H.knotSurgeryVerticalMap A s c := by
+  ext x k
+  simp
+
 /-- **The vertical map is onto exactly for large `s`**: exactly when `s` is at least the Alexander
 grading of every generator. -/
 theorem knotSurgeryVerticalMap_surjective_iff :

@@ -59,6 +59,8 @@ homogeneous of the product of the degrees (`SetLike.mul_list_prod_ofFn_mem_of_mu
   multiplicative monoid and closed under multiplication, `b₀ * b₁ ⋯ bₙ` is homogeneous of the
   product of the degrees.
 * `SetLike.pow_mul_mem_graded` raises degree `p` to `q ≥ p` by a power without assuming `1 ∈ A 0`.
+* `SetLike.GradedMonoid.comp`: a graded monoid pulled back along a homomorphism of the index monoids
+  is a graded monoid.
 -/
 
 public section
@@ -191,3 +193,13 @@ theorem SetLike.GradedMonoid.monotone_of_one_mem_one {S M : Type*} [Monoid M]
     Monotone F :=
   monotone_int_of_le_succ fun p ↦ le_iff_mem_imp_mem.mpr fun b hb ↦ by
     simpa only [mul_one] using SetLike.mul_mem_graded hb h1
+
+/-- **A graded monoid pulled back along a homomorphism of the index monoids is a graded monoid**:
+for an additive homomorphism `e` from `ι'` to `ι`, the family `𝒜 ∘ e` has `1` in degree `0` and
+multiplies degrees `i` and `j` into degree `i + j`. -/
+theorem SetLike.GradedMonoid.comp {ι' S M F : Type*} [AddMonoid ι] [AddMonoid ι'] [Monoid M]
+    [SetLike S M] (𝒜 : ι → S) [SetLike.GradedMonoid 𝒜] [FunLike F ι' ι] [AddMonoidHomClass F ι' ι]
+    (e : F) : SetLike.GradedMonoid (𝒜 ∘ e) where
+  one_mem := by simpa only [Function.comp_apply, map_zero] using SetLike.one_mem_graded 𝒜
+  mul_mem _ _ _ _ ha hb := by
+    simpa only [Function.comp_apply, map_add] using SetLike.mul_mem_graded (A := 𝒜) ha hb

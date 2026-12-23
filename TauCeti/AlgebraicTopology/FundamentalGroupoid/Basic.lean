@@ -43,6 +43,7 @@ following the class of a path by an `eqToHom` is the class of the cast path.
   class of a path `γ` to the class of the path `t ↦ (x, γ t)`.
 * `FundamentalGroupoid.fromPath_naturality_eqToHom`: naturality of `fromPath` up to `eqToHom`
   along a continuous map carrying one path to another.
+* `Path.fromPath_mk_trans` identifies path concatenation with composition of arrows.
 * `FundamentalGroupoid.inv_fromPath_mk`, `FundamentalGroupoid.fromPath_mk_comp_eqToHom`: the
   inverse of the class of a path, and the class of a path followed by an `eqToHom`, are classes
   of the reversed and of the cast path.
@@ -103,6 +104,14 @@ theorem eqToHom_comp_mk_eq_mk_of_forall_apply_eq {X : Type*} [TopologicalSpace X
   rw [eqToHom_refl, Category.id_comp, Path.ext (funext hγ)]
 
 end Path.Homotopic.Quotient
+
+/-- The arrow of the fundamental groupoid represented by the concatenation of two paths is
+the composite of the arrows they represent. -/
+theorem Path.fromPath_mk_trans {a b c : X} (p : Path a b) (q : Path b c) :
+    FundamentalGroupoid.fromPath (.mk (p.trans q)) =
+      FundamentalGroupoid.fromPath (.mk p) ≫ FundamentalGroupoid.fromPath (.mk q) := by
+  rw [FundamentalGroupoid.comp_eq]
+  exact Path.Homotopic.Quotient.mk_trans p q
 
 namespace FundamentalGroupoid
 

@@ -75,6 +75,12 @@ dilate by `ε` of a fixed profile, which lies in `Lᵖ(ℝⁿ)` since `(2 - γ) 
   entries of the radial coefficient are not in VMO.
 * `TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq`: the non-divergence
   operator applied to an element of `W^{2,p}` equal to `‖x‖ ^ γ`, with its weak Hessian.
+* `TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero`: for
+  `b = (n + γ - 2) / (1 - γ)` it vanishes.
+* `TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_of_log_norm`: the same for
+  an element of `W^{2,p}` equal to `log ‖x‖`, where it is `(n - 2 - b) ‖x‖ ^ (-2)`.
+* `TauCeti.PDE.exists_exponent_neg_lt_sub_two_mul_of_lt`: for `p < n` there is `0 < γ < 1` with
+  `p < n / (2 - γ)`, so that `‖x‖ ^ γ` lies in `W^{2,p}` on bounded sets.
 * `TauCeti.PDE.exists_radialCoefficient_not_exists_wkp`: for `1 ≤ p₀ < p < ∞` with `p₀ < n` and
   `n / 2 < p`, some such coefficient field has a `W^{2,p₀}` strong solution of the homogeneous
   equation on every bounded open set containing the origin that is not in `W^{2,p}` there.
@@ -215,6 +221,21 @@ private theorem sum_radialCoefficient_mul (x : EuclideanSpace ℝ (Fin n)) (A B 
   rw [h1, h2, h3]
   ring
 
+/-- The double sum of the radial coefficient against the entries of the operator
+`w ↦ A w + B ⟪x, w⟫ x`, which are `A δᵢⱼ + B xᵢ xⱼ`. -/
+private theorem sum_radialCoefficient_mul_inner_smul_id_add_smul_smulRight
+    (x : EuclideanSpace ℝ (Fin n)) (A B : ℝ) :
+    ∑ i, ∑ j, radialCoefficient 1 b x i j *
+      ⟪(A • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n)) + B • (innerSL ℝ x).smulRight x)
+        (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+      n * A + (B + b / ‖x‖ ^ 2 * A) * ‖x‖ ^ 2 + b / ‖x‖ ^ 2 * B * (‖x‖ ^ 2) ^ 2 := by
+  rw [← sum_radialCoefficient_mul]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  by_cases h : i = j
+  · subst h
+    simp [inner_add_left, EuclideanSpace.inner_single_right]
+  · simp [inner_add_left, EuclideanSpace.inner_single_right, h, Ne.symm h]
+
 /-- **The non-divergence operator of the radial coefficient on a norm power.** Let `γ > 2 - n`
 and let `W ∈ W^{2,p}(Ω)` be equal to `‖x‖ ^ γ`. Then, with its weak Hessian `D²W`,
 
@@ -248,35 +269,19 @@ theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq (hγ : 2 - (n : �
     rw [← Real.rpow_natCast, ← Real.rpow_add (norm_pos_iff.2 hx0)]
     congr 1
     ring
-  -- The entries of `w ↦ A w + B ⟪x, w⟫ x` are `A δᵢⱼ + B xᵢ xⱼ`.
-  have hentry : ∀ (A B : ℝ) (i j : Fin n),
-      ⟪(A • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin n)) + B • (innerSL ℝ x).smulRight x)
-        (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
-        A * (if i = j then 1 else 0) + B * (x i * x j) := by
-    intro A B i j
-    by_cases h : i = j
-    · subst h
-      simp [inner_add_left, EuclideanSpace.inner_single_right]
-    · simp [inner_add_left, EuclideanSpace.inner_single_right, h, Ne.symm h]
-  rw [hx]
-  calc _ = ∑ i, ∑ j, radialCoefficient 1 b x i j * (γ * ‖x‖ ^ (γ - 2) * (if i = j then 1 else 0) +
-        γ * (γ - 2) * ‖x‖ ^ (γ - 4) * (x i * x j)) :=
-        Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
-          rw [hentry]
-    _ = _ := by
-        rw [sum_radialCoefficient_mul, ← h42]
-        field_simp
-        ring
+  rw [hx, sum_radialCoefficient_mul_inner_smul_id_add_smul_smulRight, ← h42]
+  field_simp
+  ring
 
 /-- For `1 ≤ p₀ < p < ∞` with `p₀ < n` and `n / 2 < p` there is `0 < γ < 1` with
 `p₀ < n / (2 - γ) ≤ p`, stated as `(γ - 2) p₀ > -n ≥ (γ - 2) p`. -/
-private theorem exists_exponent_lt_of_lt (hn : 2 ≤ n) {p₀ p : ℝ≥0∞} (hp : p ≠ ∞) (hp₀n : p₀ < n)
+private theorem exists_exponent_lt_of_lt {p₀ p : ℝ≥0∞} (hp : p ≠ ∞) (hp₀n : p₀ < n)
     (hpn : (n : ℝ≥0∞) / 2 < p) (hp₀p : p₀ < p) :
     ∃ γ : ℝ, 0 < γ ∧ γ < 1 ∧ -(n : ℝ) < (γ - 2) * p₀.toReal ∧ (γ - 2) * p.toReal ≤ -n := by
   have hp₀top : p₀ ≠ ∞ := hp₀n.ne_top
-  have hn0 : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hP₀n : p₀.toReal < n := by
     simpa using (ENNReal.toReal_lt_toReal hp₀top (ENNReal.natCast_ne_top n)).2 hp₀n
+  have hn0 : (0 : ℝ) < n := ENNReal.toReal_nonneg.trans_lt hP₀n
   have hPn : (n : ℝ) / 2 < p.toReal := by
     simpa [ENNReal.toReal_div] using
       (ENNReal.toReal_lt_toReal (ENNReal.div_ne_top (ENNReal.natCast_ne_top n) two_ne_zero)
@@ -309,10 +314,20 @@ private theorem exists_exponent_lt_of_lt (hn : 2 ≤ n) {p₀ p : ℝ≥0∞} (h
     have : 1 ≤ p.toReal / t := (one_le_div ht0).2 htp.le
     nlinarith
 
+/-- For `p < n` there is `0 < γ < 1` with `p < n / (2 - γ)`, stated as `-n < (γ - 2) p`: the
+condition under which `‖x‖ ^ γ` lies in `W^{2,p}` on bounded sets
+(`TauCeti.exists_wkp_two_value_ae_eq_norm_rpow`). -/
+theorem exists_exponent_neg_lt_sub_two_mul_of_lt {p : ℝ≥0∞} (hpn : p < n) :
+    ∃ γ : ℝ, 0 < γ ∧ γ < 1 ∧ -(n : ℝ) < (γ - 2) * p.toReal :=
+  -- Take the upper exponent of `exists_exponent_lt_of_lt` to be `n` itself.
+  (exists_exponent_lt_of_lt (ENNReal.natCast_ne_top n) hpn
+    (ENNReal.half_lt_self (pos_of_gt hpn).ne' (ENNReal.natCast_ne_top n)) hpn).imp
+    fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩
+
 /-- For `2 - n < γ < 1` and `b = (n + γ - 2) / (1 - γ)`, an element of `W^{2,p}` equal to
 `‖x‖ ^ γ` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = 0` almost everywhere with its weak Hessian, for
 `a = TauCeti.PDE.radialCoefficient 1 b`. -/
-private theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero (hγ1 : γ < 1)
+theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero (hγ1 : γ < 1)
     (hγ : 2 - (n : ℝ) < γ) {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     (W : Wkp volume Ω p 2)
     (hW : Wkp.value 2 W =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
@@ -324,6 +339,36 @@ private theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero (hγ
   filter_upwards [ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq hγ W hW] with x hx
   rw [hx]
   have : (1 : ℝ) - γ ≠ 0 := by linarith
+  field_simp
+  ring
+
+/-- **The non-divergence operator of the radial coefficient on the logarithm of the norm.** Let
+`n > 2` and let `W ∈ W^{2,p}(Ω)` be equal to `log ‖x‖`. Then, with its weak Hessian `D²W`,
+
+`∑ᵢⱼ aᵢⱼ(x) ⟪D²W eᵢ, eⱼ⟫ = (n - 2 - b) ‖x‖ ^ (-2)`
+
+almost everywhere on `Ω`, for the radial coefficient `a = TauCeti.PDE.radialCoefficient 1 b`; it
+vanishes for `b = n - 2`. This is the limit `γ → 0` of
+`TauCeti.PDE.ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq` divided by `γ`. -/
+theorem ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_of_log_norm (hn : 2 < n)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens (EuclideanSpace ℝ (Fin n))}
+    (W : Wkp volume Ω p 2)
+    (hW : Wkp.value 2 W =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
+      fun x => Real.log ‖x‖) :
+    ∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n))),
+      ∑ i, ∑ j, radialCoefficient 1 b x i j *
+        ⟪Wkp.iteratedGradient 1 W x (EuclideanSpace.single i 1), EuclideanSpace.single j 1⟫_ℝ =
+        (n - 2 - b) * ‖x‖ ^ (-2 : ℝ) := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
+  have hH := Wkp.iteratedGradient_one_ae_eq_of_value_ae_eq_log_norm
+    (by simpa only [finrank_euclideanSpace_fin] using hn) W hW
+  filter_upwards [hH, ae_restrict_of_ae (volume.ae_ne (0 : EuclideanSpace ℝ (Fin n)))]
+    with x hx hx0
+  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx0
+  rw [hx, sum_radialCoefficient_mul_inner_smul_id_add_smul_smulRight,
+    Real.rpow_neg (norm_nonneg x), Real.rpow_neg (norm_nonneg x)]
+  norm_num
   field_simp
   ring
 
@@ -350,7 +395,7 @@ theorem exists_radialCoefficient_not_exists_wkp (hn : 2 ≤ n) {p₀ p : ℝ≥0
         Wkp.value 2 W =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))]
           fun x => ‖x‖ ^ γ := by
   have hp₀top : p₀ ≠ ∞ := hp₀n.ne_top
-  obtain ⟨γ, hγ0, hγ1, hγp₀, hγp⟩ := exists_exponent_lt_of_lt hn hp hp₀n hpn hp₀p
+  obtain ⟨γ, hγ0, hγ1, hγp₀, hγp⟩ := exists_exponent_lt_of_lt hp hp₀n hpn hp₀p
   have hn0 : (2 : ℝ) ≤ n := by exact_mod_cast hn
   refine ⟨(n + γ - 2) / (1 - γ), γ, div_pos (by linarith) (by linarith), hγ0, hγ1,
     fun {Ω} hb h0 => ⟨?_, ?_⟩⟩

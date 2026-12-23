@@ -12,13 +12,10 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Star
 public import TauCeti.Analysis.CStarAlgebra.Completion
-import Mathlib.Analysis.CStarAlgebra.Hom
+public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.CStarAlgebra.MonoidAlgebra
-import TauCeti.Analysis.CStarAlgebra.Representation.Compression
-import TauCeti.Analysis.CStarAlgebra.Representation.GNS
-import TauCeti.Analysis.CStarAlgebra.Seminorm
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!
@@ -95,62 +92,51 @@ namespace UniversalUnitaryCStarAlgebra
 
 variable {ι : Type u}
 
-variable (ι) in
-/-- The seminorms `x ↦ ‖ρ x‖` of the unitary representations `ρ` of `F_ι` on Hilbert spaces in
-the universe `u`. -/
-private def representationSeminorms : Set (Seminorm ℂ (MonoidAlgebra ℂ (FreeGroup ι))) :=
-  {p | ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H)
-    (_ : CompleteSpace H) (ρ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] (H →L[ℂ] H)),
-      p = (normSeminorm ℂ (H →L[ℂ] H)).comp
-        (ρ : MonoidAlgebra ℂ (FreeGroup ι) →ₗ[ℂ] (H →L[ℂ] H))}
-
-private theorem bddAbove_representationSeminorms : BddAbove (representationSeminorms ι) :=
-  Seminorm.bddAbove_iff.2 ⟨fun x => x.coeff.sum fun _ r => ‖r‖, by
-    rintro _ ⟨_, ⟨H, _, _, _, ρ, rfl⟩, rfl⟩ x
-    exact norm_starAlgHom_apply_le_sum_norm_coeff ρ x⟩
+/-- The representation seminorms have a common upper bound. -/
+theorem bddAbove_representationSeminorms :
+    BddAbove (CStarAlgebra.representationSeminorms (MonoidAlgebra ℂ (FreeGroup ι))) :=
+  CStarAlgebra.bddAbove_representationSeminorms fun x =>
+    ⟨x.coeff.sum (fun _ r => ‖r‖),
+      fun _ _ _ _ ρ => norm_starAlgHom_apply_le_sum_norm_coeff ρ x⟩
 
 variable (ι) in
 /-- The universal C⋆-seminorm `‖x‖ᵤ = sup ‖ρ x‖` on the group algebra `ℂ[F_ι]`: the supremum of
 the norms of the unitary representations of the free group `F_ι` on Hilbert spaces in the
 universe of `ι`. Its completion is `UniversalUnitaryCStarAlgebra ι`. -/
 def universalSeminorm : Seminorm ℂ (MonoidAlgebra ℂ (FreeGroup ι)) :=
-  sSup (representationSeminorms ι)
+  CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι))
 
-/-- Every ⋆-representation of `ℂ[F_ι]` on a Hilbert space in any universe is bounded by the
-universal seminorm. Each vector lies in an invariant subspace isometric to a Hilbert space in the
-universe of `ι`, on which the representation is one of those defining the universal seminorm. -/
-theorem norm_le_universalSeminorm {H : Type w} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
-    [CompleteSpace H] (ρ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] (H →L[ℂ] H))
-    (x : MonoidAlgebra ℂ (FreeGroup ι)) : ‖ρ x‖ ≤ universalSeminorm ι x := by
-  refine (ρ x).opNorm_le_bound (apply_nonneg _ x) fun ξ => ?_
-  obtain ⟨K, _, _, _, V, hV, η, rfl⟩ := ρ.toAlgHom.exists_isometry_mapsTo_mem_range ξ
-  have hK : ‖ρ.compression V hV x‖ ≤ universalSeminorm ι x :=
-    le_csSup bddAbove_representationSeminorms ⟨K, _, _, _, ρ.compression V hV, rfl⟩ x
-  rw [← ρ.apply_compression_apply V hV, V.norm_map, V.norm_map]
-  exact (ρ.compression V hV x).le_of_opNorm_le hK η
+/-- The free-group seminorm is the shared universal representation seminorm. -/
+theorem universalSeminorm_def :
+    universalSeminorm ι = CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι)) := (rfl)
 
 /-- **The universal seminorm bounds every unital ⋆-homomorphism** from `ℂ[F_ι]` into a unital
 C⋆-algebra in any universe: compose with a faithful representation (Gelfand–Naimark), which is
 isometric. -/
 theorem norm_apply_le_universalSeminorm {B : Type w} [CStarAlgebra B]
     (φ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] B) (x : MonoidAlgebra ℂ (FreeGroup ι)) :
-    ‖φ x‖ ≤ universalSeminorm ι x := by
-  obtain ⟨H, _, _, _, π, hπ⟩ := TauCeti.CStarAlgebra.exists_faithful_representation B
-  rw [← NonUnitalStarAlgHom.norm_map π hπ]
-  exact norm_le_universalSeminorm (π.comp φ) x
+    ‖φ x‖ ≤ universalSeminorm ι x :=
+  CStarAlgebra.norm_apply_le_universalSeminorm bddAbove_representationSeminorms φ x
 
 /-- The universal seminorm is the least bound for the unitary representations of `F_ι` on
 Hilbert spaces in the universe of `ι`. -/
 theorem universalSeminorm_le_iff {x : MonoidAlgebra ℂ (FreeGroup ι)} {c : ℝ} :
     universalSeminorm ι x ≤ c ↔
       ∀ (H : Type u) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-        (ρ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] (H →L[ℂ] H)), ‖ρ x‖ ≤ c := by
-  refine ⟨fun h _ _ _ _ ρ => (norm_le_universalSeminorm ρ x).trans h, fun h => ?_⟩
-  have hc : 0 ≤ c := by
-    let H := EuclideanSpace ℂ PEmpty.{u + 1}
-    exact (norm_nonneg _).trans (h H (starLift ℂ (FreeGroup ι) (H →L[ℂ] H) 1))
-  exact Seminorm.sSup_apply_le bddAbove_representationSeminorms hc
-    fun _ ⟨H, _, _, _, ρ, hp⟩ => hp ▸ h H ρ
+        (ρ : MonoidAlgebra ℂ (FreeGroup ι) →⋆ₐ[ℂ] (H →L[ℂ] H)), ‖ρ x‖ ≤ c :=
+  CStarAlgebra.universalSeminorm_le_iff bddAbove_representationSeminorms
+
+/-- The trivial character ensures that the unit has universal seminorm one. -/
+@[simp]
+theorem universalSeminorm_one : universalSeminorm ι 1 = 1 :=
+  CStarAlgebra.universalSeminorm_one bddAbove_representationSeminorms
+    (starLift ℂ (FreeGroup ι) ℂ (1 : FreeGroup ι →* unitary ℂ))
+
+/-- The universal seminorm restricts to the usual absolute value on complex scalars. -/
+theorem universalSeminorm_algebraMap (z : ℂ) :
+    universalSeminorm ι (algebraMap ℂ (MonoidAlgebra ℂ (FreeGroup ι)) z) = ‖z‖ :=
+  CStarAlgebra.universalSeminorm_algebraMap bddAbove_representationSeminorms
+    (starLift ℂ (FreeGroup ι) ℂ (1 : FreeGroup ι →* unitary ℂ)) z
 
 /-- The universal seminorm is bounded by the `ℓ¹` norm of the coefficients. -/
 theorem universalSeminorm_le_sum_norm_coeff (x : MonoidAlgebra ℂ (FreeGroup ι)) :
@@ -160,21 +146,18 @@ theorem universalSeminorm_le_sum_norm_coeff (x : MonoidAlgebra ℂ (FreeGroup ι
 /-- The universal seminorm is submultiplicative. -/
 theorem universalSeminorm_mul_le (x y : MonoidAlgebra ℂ (FreeGroup ι)) :
     universalSeminorm ι (x * y) ≤ universalSeminorm ι x * universalSeminorm ι y :=
-  Seminorm.sSup_mul_le bddAbove_representationSeminorms (fun _ ⟨_, _, _, _, ρ, hp⟩ x y => by
-    simpa [hp] using norm_mul_le (ρ x) (ρ y)) x y
+  CStarAlgebra.universalSeminorm_mul_le bddAbove_representationSeminorms x y
 
 /-- The universal seminorm is invariant under the involution. -/
 @[simp]
 theorem universalSeminorm_star (x : MonoidAlgebra ℂ (FreeGroup ι)) :
     universalSeminorm ι (star x) = universalSeminorm ι x :=
-  Seminorm.sSup_star bddAbove_representationSeminorms (fun _ ⟨_, _, _, _, ρ, hp⟩ x => by
-    simp [hp, map_star]) x
+  CStarAlgebra.universalSeminorm_star bddAbove_representationSeminorms x
 
 /-- The universal seminorm satisfies the C⋆-identity `‖x⋆ * x‖ᵤ = ‖x‖ᵤ * ‖x‖ᵤ`. -/
 theorem universalSeminorm_star_mul_self (x : MonoidAlgebra ℂ (FreeGroup ι)) :
     universalSeminorm ι (star x * x) = universalSeminorm ι x * universalSeminorm ι x :=
-  Seminorm.sSup_star_mul_self bddAbove_representationSeminorms (fun _ ⟨_, _, _, _, ρ, hp⟩ x => by
-    simp [hp, map_star, CStarRing.norm_star_mul_self]) x
+  CStarAlgebra.universalSeminorm_star_mul_self bddAbove_representationSeminorms x
 
 end UniversalUnitaryCStarAlgebra
 

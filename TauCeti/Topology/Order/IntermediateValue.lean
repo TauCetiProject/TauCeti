@@ -30,6 +30,9 @@ uniform order statements:
 * `IsPreconnected.forall_mem_Ioo_of_mem_Icc`: a continuous function on `s` which takes neither
   the value `a` nor the value `b`, and lies in `Icc a b` at one point, lies in `Ioo a b` on all
   of `s`.
+* `IsPreconnected.exists_mem_zmultiples_subset_Ioo`: a preconnected set in an Archimedean
+  linearly ordered additive group which avoids the integer multiples of `a > 0` lies strictly
+  between two consecutive multiples.
 * `IsPreconnected.forall_le_or_forall_ge`: a continuous function on `s` which never takes a value
   in the open interval `Ioo a b`, with `a < b`, lies below `a` on all of `s` or above `b` on all
   of `s`.
@@ -55,10 +58,12 @@ A continuous function on `Ioo a b` which lies above `c` just to the right of `a`
 over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
-A continuous function on `[a, b]` which starts at or below a level and finishes above it has
-a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
-`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
-`b` along a monotone family of points of `(a, ∞)`,
+A continuous function on `[a, b]` which starts at or below a level and finishes at or above it
+has a last crossing, `ContinuousOn.exists_last_eq_of_le_of_le`. One which starts at or above a
+level and finishes at or below it has a first crossing, `ContinuousOn.exists_first_eq_of_le_of_le`,
+the mirror image on the order dual.
+A continuous function, antitone on `(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains
+an antitone family of values above `b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
@@ -117,19 +122,19 @@ theorem Continuous.strictMono_of_inj_of_lt {α δ : Type*}
     StrictMono f :=
   (hf.strictMono_of_inj hinj).resolve_right fun h ↦ (not_lt_of_ge (h hab).le) hfab
 
-/-- If a continuous function starts at or below `c` and ends above it, there is a point
+/-- If a continuous function starts at or below `c` and ends at or above it, there is a point
 where it equals `c` and stays at or above `c` for the rest of the interval. -/
-theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
+theorem ContinuousOn.exists_last_eq_of_le_of_le {α β : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
     [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
-    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c < f b) :
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c ≤ f b) :
     ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
   let S := Icc a b ∩ f ⁻¹' Iic c
   have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
     (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
   obtain ⟨t, ht, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha⟩
   have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1.1
-  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb.le⟩
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb⟩
   have hut : u ≤ t := hmax ⟨hsub hu, huc.le⟩
   have htc : f t = c := le_antisymm hut hu.1 ▸ huc
   refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
@@ -137,6 +142,20 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
   rw [hst, htc] at hsc
   exact lt_irrefl _ hsc
+
+/-- If a continuous function starts at or above `c` and ends at or below it, there is a point
+where it equals `c` and stays at or above `c` before it on the interval. -/
+theorem ContinuousOn.exists_first_eq_of_le_of_le {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c ≤ f a) (hb : f b ≤ c) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc a t, c ≤ f s := by
+  -- the last crossing of `f` on the order dual, where `[a, b]` is traversed from `b` to `a`
+  obtain ⟨t, ht, htc, hle⟩ := ContinuousOn.exists_last_eq_of_le_of_le (α := αᵒᵈ)
+    (f := f ∘ OrderDual.ofDual) (a := OrderDual.toDual b) (b := OrderDual.toDual a)
+    (hf.comp continuous_ofDual.continuousOn fun _ hx ↦ ⟨hx.2, hx.1⟩) hab hb ha
+  exact ⟨OrderDual.ofDual t, ⟨ht.2, ht.1⟩, htc,
+    fun s hs ↦ hle (OrderDual.toDual s) ⟨hs.2, hs.1⟩⟩
 
 /-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
 and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone
@@ -201,6 +220,24 @@ theorem IsPreconnected.forall_mem_Ioo_of_mem_Icc (hs : IsPreconnected s) {f : X 
   have hb := hs.forall_lt_of_lt hf continuousOn_const (.inr fun y hy ↦ (hne y hy).2) hx
     (hfx.2.lt_of_ne (hne x hx).2)
   exact fun y hy ↦ ⟨ha y hy, hb y hy⟩
+
+/-- A preconnected set in an Archimedean linearly ordered additive group which avoids the integer
+multiples of `a > 0` lies strictly between two consecutive multiples `L` and `L + a`. -/
+theorem IsPreconnected.exists_mem_zmultiples_subset_Ioo [AddCommGroup α] [IsOrderedAddMonoid α]
+    [Archimedean α] {t : Set α} (ht : IsPreconnected t) {a : α} (ha : 0 < a)
+    (hdisj : ∀ x ∈ t, x ∉ AddSubgroup.zmultiples a) :
+    ∃ L ∈ AddSubgroup.zmultiples a, t ⊆ Ioo L (L + a) := by
+  rcases t.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact ⟨0, zero_mem _, empty_subset _⟩
+  -- The multiple `k • a` of `a` just below `x` and the next one `(k + 1) • a` are not in `t`.
+  obtain ⟨k, hk, -⟩ := existsUnique_zsmul_near_of_pos ha x
+  have hL : k • a ∈ AddSubgroup.zmultiples a := ⟨k, rfl⟩
+  have hU : k • a + a ∈ AddSubgroup.zmultiples a := add_mem hL (AddSubgroup.mem_zmultiples a)
+  rw [add_one_zsmul] at hk
+  exact ⟨k • a, hL, fun y hy ↦ ht.forall_mem_Ioo_of_mem_Icc continuousOn_id
+    (fun z hz ↦ ⟨fun h ↦ hdisj z hz ((show z = _ from h) ▸ hL),
+      fun h ↦ hdisj z hz ((show z = _ from h) ▸ hU)⟩) hx
+    ⟨hk.1, hk.2.le⟩ y hy⟩
 
 /-- A continuous function on a preconnected set which never takes a value in `Ioo a b`, where
 `a < b`, lies below `a` on the whole set or above `b` on the whole set. -/

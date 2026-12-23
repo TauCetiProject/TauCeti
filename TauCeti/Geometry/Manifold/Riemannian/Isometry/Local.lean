@@ -132,6 +132,12 @@ theorem exists_linearIsometryEquiv_eq_mfderiv (hf : IsLocalRiemannianIsometry I 
   exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible (hf.isInvertible_mfderiv x)
     (hf.inner_mfderiv x)
 
+/-- A local Riemannian isometry defined at `x` forces the model spaces to have equal finrank. -/
+theorem finrank_eq (hf : IsLocalRiemannianIsometry I J f) (x : M) :
+    Module.finrank ℝ E = Module.finrank ℝ F := by
+  obtain ⟨e, _⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
+  exact e.toLinearEquiv.finrank_eq
+
 /-- The differential of a local Riemannian isometry sends the pullback of a vector field at `x` to
 the value of the field at `f x`. -/
 @[simp]
