@@ -123,7 +123,7 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
 * `Finset.sum_range_succ_sum_range_add_one_add_one_add_sum_range`: shifting both indices of a
   triangular double sum over `j < i ≤ n` changes it only by terms with `j = 0` or `i = n + 1`.
 * `Finset.sum_range_succ_sum_range`: split a double sum over `i ≤ p` and `k < p` by the position
-  of `k` relative to `i`, collecting the terms at `i` or `i + 1`.
+  of `k` relative to `i`, collecting the terms with `k < i` at `i - 1` and the others at `i`.
 * `Finset.sum_range_sum_range_split_gap`: split a double sum over `range n × range n` by the gap
   `N` between the indices into the pairs with `k < l - N`, those with `l < k - N` and those with
   `|k - l| ≤ N`, as in Bony's decomposition of a product of two Littlewood–Paley partial sums.
@@ -942,8 +942,9 @@ theorem sum_range_succ_sum_range_add_one_add_one_add_sum_range {M : Type*} [AddC
   abel
 
 /-- **Splitting a double sum by the position of the inner index relative to the outer one.** In
-the double sum over `i ≤ p` and `k < p`, the terms with `k < i` are collected at `i`, written as
-`i + 1`, and those with `k ≥ i` at `i` itself, written as `k = i` and `k = i + 1 + t`. -/
+the double sum of `c j k` over `j ≤ p` and `k < p`, the terms with `k < j` are collected at
+`i = j - 1`, so they appear as `c (i + 1) k` with `k ≤ i`; those with `k ≥ j` are collected at
+`i = j`, as `c i i` and `c i (i + 1 + t)`. -/
 theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ → M) (p : ℕ) :
     ∑ i ∈ range (p + 1), ∑ k ∈ range p, c i k =
       ∑ i ∈ range p, (∑ k ∈ range i, c (i + 1) k + c (i + 1) i + c i i +

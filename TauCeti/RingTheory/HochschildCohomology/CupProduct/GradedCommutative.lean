@@ -77,20 +77,12 @@ variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {p q n : ℕ}
 
 The two sides of the homotopy formula are compared on tuples that are initial segments of a
 sequence `s : ℕ → A` (`TauCeti.exists_eq_seqBlock`), where the positions of the arguments are
-natural numbers. Inserting the value of `g` and multiplying two neighbouring arguments both
-replace a block of entries of `s` by one entry, `TauCeti.replaceBlock`
-(`MultilinearMap.gerstenhaberComp_apply_seq`, `TauCeti.hochschildBimoduleCoboundary_apply_seq`),
-and the lemmas of `TauCeti/LinearAlgebra/Graded/Insertion.lean` commute these replacements. -/
-
-/-- A multilinear map is linear in the inserted entry. -/
-private theorem exists_linearMap_apply_replaceBlock (f : (Fin p → A) →ₘₗ[R] A) {i : ℕ} (hi : i < p)
-    (s : ℕ → A) :
-    ∃ φ : A →ₗ[R] A, ∀ x, f (fun j ↦ replaceBlock s i (q + 1) x j) = φ x := by
-  refine ⟨f.toLinearMap (fun j ↦ replaceBlock s i (q + 1) 0 j) ⟨i, hi⟩, fun x ↦ ?_⟩
-  rw [MultilinearMap.toLinearMap_apply]
-  refine congrArg f (funext fun j ↦ ?_)
-  simp only [replaceBlock_apply, Function.update_apply, Fin.ext_iff]
-  split_ifs <;> first | rfl | omega
+natural numbers. Inserting the value of `g` replaces a block of entries of `s` by one entry,
+`TauCeti.replaceBlock` (`MultilinearMap.gerstenhaberComp_apply_seq`), and multiplying two
+neighbouring arguments contracts them, `TauCeti.seqContract`
+(`TauCeti.hochschildBimoduleCoboundary_apply_seq`). A contraction is the replacement of a block of
+two entries (`TauCeti.seqContract_eq_replaceBlock`), and the lemmas of
+`TauCeti/LinearAlgebra/Graded/Insertion.lean` commute these replacements. -/
 
 /-- `f ∘ δg` on an initial segment of a sequence, split along the three groups of terms of `δg`:
 the first outer terms, the products of two neighbouring arguments of `g`, and the last outer
@@ -103,12 +95,15 @@ private theorem gerstenhaberComp_hochschildBimoduleCoboundary_apply_seq
           f (fun j ↦ replaceBlock s i (q + 1) (s i * g fun l ↦ s (i + (l + 1))) j) +
         ∑ i ∈ range p, ∑ m ∈ range q, (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (m + 1) •
           f (fun j ↦ replaceBlock s i (q + 1)
-            (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) j) +
+            (g fun l ↦ seqContract (fun l ↦ s (i + l)) m l) j) +
         ∑ i ∈ range p, (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (q + 1) •
           f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j) := by
   rw [MultilinearMap.gerstenhaberComp_apply_seq, ← sum_add_distrib, ← sum_add_distrib]
   refine sum_congr rfl fun i hi ↦ ?_
-  obtain ⟨φ, hφ⟩ := exists_linearMap_apply_replaceBlock (q := q) f (mem_range.1 hi) s
+  -- `f` is linear in the inserted value of `δg`.
+  have hφ (x : A) : f (fun j ↦ replaceBlock s i (q + 1) x j) =
+      f.toLinearMap (fun j ↦ replaceBlock s i (q + 1) 0 j) ⟨i, mem_range.1 hi⟩ x := by
+    rw [replaceBlock_val_eq_update s (mem_range.1 hi) (q + 1) 0 x, MultilinearMap.toLinearMap_apply]
   simp only [hφ, hochschildBimoduleCoboundary_apply_seq g (fun l ↦ s (i + l)), smul_eq_mul,
     op_smul_eq_mul, add_zero, _root_.map_add, map_sum, map_zsmul, smul_add, smul_sum]
 
@@ -118,7 +113,8 @@ For cochains `f` and `g` of degrees `p` and `q` and a sequence `s`, write `xᵢ`
 block `(sᵢ, …, sᵢ₊q₋₁)` replaced by the value of `g` on it, so that
 `(f ∘ g)(s) = ∑_{i < p} (-1)^{i(q+1)} f(xᵢ)`. Each lemma below pairs a group of terms of
 `(δf ∘ g)(s) = ∑_{i ≤ p} (-1)^{i(q+1)} δf(xᵢ)` with a group of terms of `δ(f ∘ g)(s)` or of
-`(f ∘ δg)(s)`. -/
+`(f ∘ δg)(s)`, except `sum_inside`, which pairs the products inside `g` in `δ(f ∘ g)(s)` with those
+in `(f ∘ δg)(s)`. -/
 
 /-- The first outer terms of `δf ∘ g`: the one in which `g` fills the first argument is `g ∪ f`,
 and the others cancel against the first outer term of `δ(f ∘ g)`. -/
@@ -186,26 +182,22 @@ products in `δ(f ∘ g)`. -/
 private theorem sum_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A) (s : ℕ → A)
     (i : ℕ) :
     ∑ k ∈ range i, (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (k + 1) •
-        f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k 2
-          (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) k *
-            replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (k + 1)) j) =
+        f (fun j ↦ seqContract (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k j) =
       -((-1 : ℤ) ^ q • ∑ k ∈ range i, (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-        f (fun j ↦ replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q
-          (g fun l ↦ replaceBlock s k 2 (s k * s (k + 1)) (i + l)) j)) := by
+        f (fun j ↦ replaceBlock (seqContract s k) i q (g fun l ↦ seqContract s k (i + l)) j)) := by
   rw [smul_sum, ← sum_neg_distrib]
   refine sum_congr rfl fun k hk ↦ ?_
   -- The product is before the arguments of `g`, which are shifted by one.
-  have hshift : (fun l : Fin q ↦ replaceBlock s k 2 (s k * s (k + 1)) (i + l)) =
-      fun l : Fin q ↦ s (i + 1 + l) := funext fun l ↦ by
-    rw [replaceBlock_of_gt _ _ _ _ (by have := mem_range.1 hk; omega)]
-    exact congrArg s (by omega)
+  have hshift : (fun l : Fin q ↦ seqContract s k (i + l)) = fun l : Fin q ↦ s (i + 1 + l) := by
+    simpa only [← seqBlock_apply] using seqBlock_seqContract_of_lt q (mem_range.1 hk)
   obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hk)
   have hcomm (v w : A) : replaceBlock (replaceBlock s (k + t + 1 + 1) q v) k 2 w =
       replaceBlock (replaceBlock s k 2 w) (k + t + 1) q v := by
     rw [show k + t + 1 + 1 = k + 2 + t by omega, show k + t + 1 = k + 1 + t by omega,
       replaceBlock_replaceBlock_comm]
-  rw [replaceBlock_of_lt _ _ _ _ (show k < k + t + 1 + 1 by omega),
-    replaceBlock_of_lt _ _ _ _ (show k + 1 < k + t + 1 + 1 by omega), hcomm, hshift]
+  rw [hshift, seqContract_eq_replaceBlock, seqContract_eq_replaceBlock s k,
+    replaceBlock_of_lt _ _ _ _ (show k < k + t + 1 + 1 by omega),
+    replaceBlock_of_lt _ _ _ _ (show k + 1 < k + t + 1 + 1 by omega), hcomm]
   module
 
 /-- The products of two arguments of `g` in `δ(f ∘ g)` cancel against the same products in
@@ -213,14 +205,15 @@ private theorem sum_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A)
 private theorem sum_inside (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A) (s : ℕ → A)
     (i : ℕ) :
     ∑ m ∈ range q, (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-        f (fun j ↦ replaceBlock (replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1))) i q
-          (g fun l ↦ replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1)) (i + l)) j) =
+        f (fun j ↦ replaceBlock (seqContract s (i + m)) i q
+          (g fun l ↦ seqContract s (i + m) (i + l)) j) =
       ∑ m ∈ range q, (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (m + 1) •
         f (fun j ↦ replaceBlock s i (q + 1)
-          (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) j) := by
+          (g fun l ↦ seqContract (fun l ↦ s (i + l)) m l) j) := by
   refine sum_congr rfl fun m hm ↦ ?_
   obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hm)
-  simp only [replaceBlock_replaceBlock_add _ (Nat.le_add_right m r), replaceBlock_add_apply_add]
+  simp only [seqContract_eq_replaceBlock, replaceBlock_replaceBlock_add _ (Nat.le_add_right m r),
+    replaceBlock_add_apply_add, ← add_assoc]
   module
 
 /-- The products of two arguments after the value of `g` in `δf ∘ g` cancel against the same
@@ -228,25 +221,23 @@ products in `δ(f ∘ g)`. -/
 private theorem sum_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
     (h : p + q = n + 1) (s : ℕ → A) (i : ℕ) :
     ∑ t ∈ range (p - 1 - i), (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1 + t + 1) •
-        f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) (i + 1 + t) 2
-          (replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t) *
-            replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t + 1)) j) =
+        f (fun j ↦ seqContract (replaceBlock s i q (g fun l ↦ s (i + l))) (i + 1 + t) j) =
       -((-1 : ℤ) ^ q • ∑ t ∈ range (n - i - q), (-1 : ℤ) ^ (i + q + t + 1) •
         (-1 : ℤ) ^ (i * (q + 1)) •
-          f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)))
-            i q (g fun l ↦ replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1))
-              (i + l)) j)) := by
+          f (fun j ↦ replaceBlock (seqContract s (i + q + t)) i q
+            (g fun l ↦ seqContract s (i + q + t) (i + l)) j)) := by
   have h2 : (-1 : ℤ) ^ q * (-1) ^ q = 1 := pow_mul_pow_eq_one q (by norm_num)
   rw [show n - i - q = p - 1 - i by omega, smul_sum, ← sum_neg_distrib]
   refine sum_congr rfl fun t _ ↦ ?_
   -- The product is after the arguments of `g`, which are unchanged.
-  have hblock : (fun l : Fin q ↦
-      replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)) (i + l)) =
-      fun l : Fin q ↦ s (i + l) := funext fun l ↦ replaceBlock_of_lt _ _ _ _ (by omega)
-  rw [replaceBlock_of_gt _ _ _ _ (show i < i + 1 + t by omega),
+  have hblock : (fun l : Fin q ↦ seqContract s (i + q + t) (i + l)) =
+      fun l : Fin q ↦ s (i + l) := by
+    simpa only [← seqBlock_apply] using seqBlock_seqContract_of_le (Nat.le_add_right (i + q) t)
+  rw [hblock, seqContract_eq_replaceBlock, seqContract_eq_replaceBlock s,
+    replaceBlock_of_gt _ _ _ _ (show i < i + 1 + t by omega),
     replaceBlock_of_gt _ _ _ _ (show i < i + 1 + t + 1 by omega),
     show i + 1 + t + q - 1 = i + q + t by omega,
-    show i + 1 + t + 1 + q - 1 = i + q + t + 1 by omega, replaceBlock_replaceBlock_comm, hblock]
+    show i + 1 + t + 1 + q - 1 = i + q + t + 1 by omega, replaceBlock_replaceBlock_comm]
   linear_combination (norm := module) ((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + t + 1) * h2) •
     f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)))
       i q (g fun l ↦ s (i + l)) j)
@@ -256,9 +247,7 @@ first outer term of `δg` in `f ∘ δg`. -/
 private theorem neighbour_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
     (s : ℕ → A) (i : ℕ) :
     (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
-        f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) i 2
-          (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) i *
-            replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (i + 1)) j) =
+        f (fun j ↦ seqContract (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) i j) =
       (-1 : ℤ) ^ q • (-1 : ℤ) ^ (i * (q + 2)) •
         f (fun j ↦ replaceBlock s i (q + 1) (s i * g fun l ↦ s (i + (l + 1))) j) := by
   have hshift : (fun l : Fin q ↦ s (i + 1 + l)) = fun l : Fin q ↦ s (i + (l + 1)) :=
@@ -266,7 +255,8 @@ private theorem neighbour_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q 
   have hblock (v w : A) :
       replaceBlock (replaceBlock s (i + 1) q v) i 2 w = replaceBlock s i (q + 1) w := by
     rw [replaceBlock_replaceBlock_add s le_rfl i q w v, add_comm 1 q]
-  rw [replaceBlock_of_lt _ _ _ _ i.lt_add_one, replaceBlock_self, hblock, hshift]
+  rw [seqContract_eq_replaceBlock, replaceBlock_of_lt _ _ _ _ i.lt_add_one, replaceBlock_self,
+    hblock, hshift]
   module
 
 /-- The product of the value of `g` with the argument after it in `δf ∘ g` cancels against the
@@ -274,32 +264,28 @@ last outer term of `δg` in `f ∘ δg`. -/
 private theorem neighbour_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
     (s : ℕ → A) (i : ℕ) :
     (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
-        f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) i 2
-          (replaceBlock s i q (g fun l ↦ s (i + l)) i *
-            replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1)) j) =
+        f (fun j ↦ seqContract (replaceBlock s i q (g fun l ↦ s (i + l))) i j) =
       (-1 : ℤ) ^ q • (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (q + 1) •
         f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j) := by
   have h2 : (-1 : ℤ) ^ q * (-1) ^ q = 1 := pow_mul_pow_eq_one q (by norm_num)
   have hblock (v w : A) :
       replaceBlock (replaceBlock s i q v) i 2 w = replaceBlock s i (q + 1) w :=
     (replaceBlock_replaceBlock_add s zero_le_one i q w v).trans (by rw [add_comm 1 q])
-  rw [replaceBlock_self, replaceBlock_of_gt _ _ _ _ i.lt_add_one,
+  rw [seqContract_eq_replaceBlock, replaceBlock_self, replaceBlock_of_gt _ _ _ _ i.lt_add_one,
     show i + 1 + q - 1 = i + q by omega, hblock]
   linear_combination (norm := module) (-((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + 1)) * h2) •
     f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j)
 
-/-- The products of two neighbouring arguments in `δf ∘ g` cancel against `δ(f ∘ g)` and `f ∘ δg`,
-except for those of the value of `g` with a neighbour, which are not in `δ(f ∘ g)`. -/
+/-- The products of two neighbouring arguments in `δf ∘ g` cancel against `δ(f ∘ g)` and `f ∘ δg`;
+those of the value of `g` with a neighbour cancel against the outer terms of `δg` in `f ∘ δg`. -/
 private theorem sum_inner (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
     (h : p + q = n + 1) (s : ℕ → A) :
     ∑ i ∈ range (p + 1), (-1 : ℤ) ^ (i * (q + 1)) • ∑ k ∈ range p, (-1 : ℤ) ^ (k + 1) •
-        f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) k 2
-          (replaceBlock s i q (g fun l ↦ s (i + l)) k *
-            replaceBlock s i q (g fun l ↦ s (i + l)) (k + 1)) j) =
+        f (fun j ↦ seqContract (replaceBlock s i q (g fun l ↦ s (i + l))) k j) =
       (-1 : ℤ) ^ q • (f.gerstenhaberComp (hochschildBimoduleCoboundary R A A q g)
           (show p + (q + 1) = n + 1 + 1 by omega) (fun j ↦ s j) -
         ∑ k ∈ range n, (-1 : ℤ) ^ (k + 1) •
-          f.gerstenhaberComp g h (fun j ↦ replaceBlock s k 2 (s k * s (k + 1)) j)) := by
+          f.gerstenhaberComp g h (fun j ↦ seqContract s k j)) := by
   rw [gerstenhaberComp_hochschildBimoduleCoboundary_apply_seq]
   simp only [MultilinearMap.gerstenhaberComp_apply_seq, smul_sum]
   rw [sum_comm (s := range n), sum_range_succ_sum_range, ← sum_add_distrib, ← sum_add_distrib,

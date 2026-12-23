@@ -10,6 +10,7 @@ public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fin.Tuple.Reflection
 public import TauCeti.LinearAlgebra.Graded.Multilinear
 public import TauCeti.Data.List.ProdOfFn
+public import TauCeti.Data.Nat.SeqBlock
 
 /-!
 # Signed insertion of graded multilinear maps
@@ -39,7 +40,8 @@ proves that insertion adds the degrees of the outer and inner operations.
   its entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`), replacing two
   disjoint blocks commutes (`TauCeti.replaceBlock_replaceBlock_comm`), and replacing a block and
   then a block containing the new entry is replacing one block
-  (`TauCeti.replaceBlock_replaceBlock_add`).
+  (`TauCeti.replaceBlock_replaceBlock_add`).  The contraction `TauCeti.seqContract` of two adjacent
+  entries replaces them by their product (`TauCeti.seqContract_eq_replaceBlock`).
 * `TauCeti.IsComposableString`: natural-indexed arrows `aᵢ ⟶ bᵢ` forming a composable string;
   blocks of a composable string, and replacements of blocks, are composable
   (`TauCeti.IsComposableString.block`, `TauCeti.IsComposableString.replaceBlock`).
@@ -308,6 +310,26 @@ theorem replaceBlock_one {α : Type*} (x : ℕ → α) (p : ℕ) (v : α) :
   · rw [replaceBlock_self, Function.update_self]
   · rw [replaceBlock_of_gt _ _ _ _ h, Nat.add_sub_cancel, Function.update_of_ne h.ne']
 
+/-- On the first `u` entries of a family, changing the value which replaces a block at a position
+`p < u` is updating the entry at `p`. -/
+theorem replaceBlock_val_eq_update {α : Type*} (x : ℕ → α) {p u : ℕ} (hp : p < u) (s : ℕ)
+    (v w : α) :
+    (fun i : Fin u ↦ replaceBlock x p s w i) =
+      Function.update (fun i : Fin u ↦ replaceBlock x p s v i) ⟨p, hp⟩ w := by
+  funext i
+  simp only [replaceBlock_apply, Function.update_apply, Fin.ext_iff]
+  split_ifs <;> first | rfl | omega
+
+/-- Contracting two adjacent entries of a sequence replaces the block of these entries by their
+product. -/
+theorem seqContract_eq_replaceBlock {α : Type*} [Mul α] (x : ℕ → α) (p : ℕ) :
+    seqContract x p = replaceBlock x p 2 (x p * x (p + 1)) := by
+  funext i
+  rcases lt_trichotomy i p with h | rfl | h
+  · rw [seqContract_of_lt h, replaceBlock_of_lt _ _ _ _ h]
+  · rw [seqContract_self, replaceBlock_self]
+  · rw [seqContract_of_gt h, replaceBlock_of_gt _ _ _ _ h, Nat.add_succ_sub_one]
+
 /-- Replacing an entry by itself does not change a family. -/
 @[simp]
 theorem replaceBlock_one_self {α : Type*} (x : ℕ → α) (p : ℕ) :
@@ -436,16 +458,8 @@ theorem evalNat_replaceBlock_smul {u : ℕ} {N : Type uN}
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin u ↦ A) N)
     (x : ℕ → A) {p : ℕ} (s : ℕ) (hp : p < u) (c : R) (v : A) :
     evalNat f (replaceBlock x p s (c • v)) = c • evalNat f (replaceBlock x p s v) := by
-  have hupd (w : A) : (fun i : Fin u ↦ replaceBlock x p s w i.val) =
-      Function.update (fun i : Fin u ↦ replaceBlock x p s v i.val) ⟨p, hp⟩ w := by
-    funext i
-    by_cases hi : i = ⟨p, hp⟩
-    · subst i
-      simp
-    · have h : (i : ℕ) ≠ p := by simpa [Fin.ext_iff] using hi
-      simp [replaceBlock, Function.update_of_ne hi, h]
-  rw [evalNat_def, evalNat_def, hupd (c • v), MultilinearMap.map_update_smul, ← hupd v,
-    RingHom.id_apply]
+  rw [evalNat_def, evalNat_def, replaceBlock_val_eq_update x hp s v (c • v),
+    MultilinearMap.map_update_smul, ← replaceBlock_val_eq_update x hp s v v, RingHom.id_apply]
 
 end MultilinearMap
 

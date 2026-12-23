@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Data.Matrix.Basis
-public import TauCeti.RingTheory.HochschildCohomology.GradedCommutative
+public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Derivations
+public import TauCeti.RingTheory.HochschildCohomology.CupProduct.GradedCommutative
 
 /-!
 # Graded commutativity of the cup product in low degrees
@@ -16,8 +17,10 @@ Two cases of Gerstenhaber's homotopy formula, with the signs made explicit.
 
 * For cocycles `f` and `g` of degree one, that is, derivations of `A`,
   `f ∪ g + g ∪ f = -δ(f ∘ g)` (`TauCeti.hochschildCupProduct_one_one_add`). For the partial
-  derivatives `∂₀` and `∂₁` of `R[x₀, x₁]` the cup products `∂₀ ∪ ∂₁` and `-(∂₁ ∪ ∂₀)` are
-  different cochains with the same class: at `(x₀, x₁)` the first is `1` and the second is `0`.
+  derivatives `∂₀` and `∂₁` of `R[x₀, x₁]` the cup products `∂₀ ∪ ∂₁` and `-(∂₁ ∪ ∂₀)` have the
+  same class. The values of `∂₀ ∪ ∂₁` at `(x₀, x₁)` and `(x₁, x₀)`, which show that these are
+  different cochains, are computed in
+  `TauCeti.Examples.RingTheory.HochschildCohomology.HKR`.
 * For a cochain `x` of degree zero and a cochain `g` of degree one, `g ∪ x - x ∪ g = δx ∘ g`. For
   `x = E₁₁` in the `2 × 2` integer matrices and `g = id`, both sides are `-E₁₂` at `E₁₂`.
 -/
@@ -30,41 +33,16 @@ section PartialDerivative
 
 variable (R : Type*) [CommRing R]
 
-/-- The partial derivative `∂ᵢ` of `R[x₀, x₁]` as a Hochschild cochain of degree one. -/
-noncomputable def partialCochain (i : Fin 2) :
-    (Fin 1 → MvPolynomial (Fin 2) R) →ₘₗ[R] MvPolynomial (Fin 2) R :=
-  MultilinearMap.ofSubsingleton (RingHom.id R) _ _ 0 (MvPolynomial.pderiv i).toLinearMap
-
-@[simp]
-theorem partialCochain_apply (i : Fin 2) (a : Fin 1 → MvPolynomial (Fin 2) R) :
-    partialCochain R i a = MvPolynomial.pderiv i (a 0) :=
-  (rfl)
-
-/-- The partial derivatives are Hochschild cocycles. -/
-theorem partialCochain_mem_hochschildBimoduleCocycles (i : Fin 2) :
-    partialCochain R i ∈ hochschildBimoduleCocycles R (MvPolynomial (Fin 2) R)
-      (MvPolynomial (Fin 2) R) 1 := by
-  rw [mem_hochschildBimoduleCocycles_one_iff]
-  intro a b
-  simp [mul_comm]
-
 /-- `∂₀ ∪ ∂₁` and `-(∂₁ ∪ ∂₀)` differ by the coboundary of the second derivative `∂₀∂₁`. -/
-example : hochschildCupProduct R _ 1 1 2 rfl (partialCochain R 0) (partialCochain R 1) +
-      hochschildCupProduct R _ 1 1 2 rfl (partialCochain R 1) (partialCochain R 0) =
-    -hochschildBimoduleCoboundary R _ _ 1
-      ((partialCochain R 0).gerstenhaberComp (partialCochain R 1) rfl) :=
-  hochschildCupProduct_one_one_add (partialCochain_mem_hochschildBimoduleCocycles R 0)
-    (partialCochain_mem_hochschildBimoduleCocycles R 1)
-
-/-- `∂₀ ∪ ∂₁` is `1` at `(x₀, x₁)`. -/
-example : hochschildCupProduct R _ 1 1 2 rfl (partialCochain R 0) (partialCochain R 1)
-    ![MvPolynomial.X 0, MvPolynomial.X 1] = 1 := by
-  simp [hochschildCupProduct_apply]
-
-/-- `∂₁ ∪ ∂₀` is `0` at `(x₀, x₁)`. -/
-example : hochschildCupProduct R _ 1 1 2 rfl (partialCochain R 1) (partialCochain R 0)
-    ![MvPolynomial.X 0, MvPolynomial.X 1] = 0 := by
-  simp [hochschildCupProduct_apply]
+example :
+    hochschildCupProduct R (MvPolynomial (Fin 2) R) 1 1 2 rfl
+          (cupDerivations ![MvPolynomial.pderiv 0]) (cupDerivations ![MvPolynomial.pderiv 1]) +
+        hochschildCupProduct R (MvPolynomial (Fin 2) R) 1 1 2 rfl
+          (cupDerivations ![MvPolynomial.pderiv 1]) (cupDerivations ![MvPolynomial.pderiv 0]) =
+      -hochschildBimoduleCoboundary R _ _ 1
+        ((cupDerivations ![MvPolynomial.pderiv 0]).gerstenhaberComp
+          (cupDerivations ![MvPolynomial.pderiv 1]) rfl) :=
+  hochschildCupProduct_one_one_add (cupDerivations_mem_cocycles _) (cupDerivations_mem_cocycles _)
 
 end PartialDerivative
 

@@ -111,8 +111,8 @@ section Bilinear
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] {p q n : ℕ}
 
-/-- The partial composition is linear in its second argument, being the evaluation of `f` along
-its `i`-th argument. -/
+/-- The partial composition is `f` evaluated at a tuple independent of `g`, updated at `i` by the
+value of `g`. So it is linear in `g`, which `MultilinearMap.compAtₗ` uses. -/
 private theorem compAt_apply_eq_update (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p)
     (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) (a : Fin n → M) :
     f.compAt i g h a = f (update (fun j ↦

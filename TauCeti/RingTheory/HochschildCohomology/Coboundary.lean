@@ -571,23 +571,23 @@ theorem hochschildBimoduleCoboundary_apply_eq_add_sum_add
   simp [add_assoc]
 
 /-- The Hochschild coboundary on an initial segment `(s₀, …, sₙ)` of a sequence `s`. Multiplying
-the arguments `sₖ` and `sₖ₊₁` replaces the block of these two entries of `s` by their product,
-`TauCeti.replaceBlock s k 2 (s k * s (k + 1))`. -/
+the arguments `sₖ` and `sₖ₊₁` contracts these two entries of `s`, `TauCeti.seqContract s k`. -/
 theorem hochschildBimoduleCoboundary_apply_seq (ψ : ((Fin n → A) →ₘₗ[R] M)) (s : ℕ → A) :
     hochschildBimoduleCoboundary R A M n ψ (fun j ↦ s j) =
       s 0 • ψ (fun j ↦ s (j + 1)) +
         ∑ k ∈ Finset.range n, (-1 : ℤ) ^ (k + 1) •
-          ψ (fun j ↦ replaceBlock s k 2 (s k * s (k + 1)) j) +
+          ψ (fun j ↦ seqContract s k j) +
           (-1 : ℤ) ^ (n + 1) • op (s n) • ψ (fun j ↦ s j) := by
   rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add,
     ← Fin.sum_univ_eq_sum_range
-      (fun k ↦ (-1 : ℤ) ^ (k + 1) • ψ (fun j ↦ replaceBlock s k 2 (s k * s (k + 1)) j))]
+      (fun k ↦ (-1 : ℤ) ^ (k + 1) • ψ (fun j ↦ seqContract s k j))]
   simp only [Fin.tail_def, Fin.init_def, Fin.val_zero, Fin.val_succ, Fin.val_castSucc,
     Fin.val_last]
   refine congrArg (· + _) (congrArg (_ + ·)
     (Finset.sum_congr rfl fun k _ ↦ congrArg (_ • ψ ·) ?_))
   funext j
-  simp only [Fin.contractNth, replaceBlock_apply, Fin.val_castSucc, Fin.val_succ]
+  simp only [Fin.contractNth, seqContract_eq_replaceBlock, replaceBlock_apply, Fin.val_castSucc,
+    Fin.val_succ]
   split_ifs with h₁ h₂ <;> simp_all
 
 /-- The coboundary of a degree-three cochain `χ`: `(δχ)(a, b, c, d)` is
