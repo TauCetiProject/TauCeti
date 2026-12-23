@@ -104,10 +104,7 @@ theorem exists_int_gramPoly_eq_smul_monomial_of_colLen_le_one {N r : ℕ}
         exact Fin.elim0 (e ⟨0, Nat.pos_of_ne_zero hr0⟩)
       subst hr
       have h0 : μ.rowLen 0 = 0 := by simpa using hα.symm
-      by_contra hpos
-      have hmem : (0, 0) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr (by omega)
-      have hlt : 0 < μ.rowLen 0 := YoungDiagram.mem_iff_lt_rowLen.mp hmem
-      omega
+      exact YoungDiagram.rowLen_eq_zero_iff.mp h0
     · exact hrow.trans (Nat.one_le_iff_ne_zero.mpr hN0)
   let ι : Fin r → Fin N × Fin 1 := fun i ↦ (e i, 0)
   have hι : Function.Injective ι := fun _ _ h ↦ e.injective (Prod.mk.inj h).left
