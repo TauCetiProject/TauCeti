@@ -23,7 +23,9 @@ Let `θ` be a Cartan involution of a real Lie group `G` (`TauCeti.Lie.CartanInvo
 its compact fixed subgroup, and `𝔭 = ker (dθ + 1)`. This file studies the smooth manifold
 `X = G ⧸ K`, with base point `o = [1]`.
 
-* `(G, K, θ)` is a symmetric pair (`TauCeti.Lie.CartanInvolution.isSymmetricPair`). So
+* `(G, K, θ)` is a symmetric pair (`TauCeti.Lie.CartanInvolution.isSymmetricPair`). So the Lie
+  algebra of `K` is `𝔨 = ker (dθ - 1)` (`TauCeti.Lie.IsSymmetricPair.lieSubalgebraOfSubgroup_eq`),
+  `𝔤 = 𝔨 ⊕ 𝔭` (`TauCeti.Lie.IsSymmetricPair.isCompl_lieSubalgebraOfSubgroup_cartanP`),
   `dπ_1` restricts to an `Ad(K)`-equivariant isomorphism `𝔭 ≃ T_o X`
   (`TauCeti.Lie.IsSymmetricPair.tangentEquiv`), and `[g] ↦ [θ g]` is a diffeomorphism of `X` with
   differential `-1` at `o` (`TauCeti.Lie.IsSymmetricPair.symmetry`).
@@ -64,12 +66,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   (D : CartanInvolution I G)
-
-omit [FiniteDimensional ℝ E] [T2Space G] in
-/-- The fixed subgroup of a Cartan involution is closed. -/
-theorem isClosed_fixedSubgroup : IsClosed (D.fixedSubgroup : Set G) :=
-  have := I.t2Space_of_lieGroup (G := G) ∞
-  D.isCompact_fixedSubgroup.isClosed
 
 /-- **A Cartan involution and its fixed subgroup form a symmetric pair.** -/
 theorem isSymmetricPair : IsSymmetricPair I D.θ D.fixedSubgroup := by

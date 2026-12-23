@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
-public import TauCeti.Geometry.Lie.Adjoint.LieMap
+public import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
 public import TauCeti.Geometry.Lie.Subgroup.Quotient.LieAlgebra
 public import TauCeti.Geometry.Lie.Subgroup.ReductiveComplement
 public import TauCeti.GroupTheory.FixedSubgroup.Coset
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Geometry.Lie.Exponential.Smoothness
+import TauCeti.Geometry.Lie.Subgroup.Quotient.CosetMap
 import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
@@ -111,12 +112,6 @@ include h
 
 /-! ### The Lie algebra -/
 
-/-- The differential of the involution of a symmetric pair is an involution. -/
-theorem involutive_lieEquiv : Involutive (σ.lieEquiv I I) := fun X ↦ by
-  have hσ : σ.symm = σ := ContinuousMulEquiv.ext fun g ↦ σ.symm_apply_eq.2 (h.involutive g).symm
-  have hd : (σ.lieEquiv I I).symm = σ.lieEquiv I I := by rw [σ.lieEquiv_symm, hσ]
-  exact (DFunLike.congr_fun hd _).symm.trans (LieEquiv.symm_apply_apply _ X)
-
 /-- For a symmetric pair, the Lie algebra of `K` is `𝔨 = ker (dσ - 1)`. -/
 theorem lieSubalgebraOfSubgroup_eq :
     lieSubalgebraOfSubgroup (I := I) K = (σ.lieEquiv I I).toLieHom.fixedSubalgebra := by
@@ -134,20 +129,12 @@ theorem isCompl_lieSubalgebraOfSubgroup_cartanP :
     IsCompl (lieSubalgebraOfSubgroup (I := I) K).toSubmodule (σ.lieEquiv I I).cartanP := by
   rw [h.lieSubalgebraOfSubgroup_eq]
   exact LieEquiv.isCompl_fixedSubalgebra_cartanP _ (two_ne_zero (α := ℝ)).isUnit
-    h.involutive_lieEquiv
-
-omit [T2Space G] h in
-/-- If `σ k = k`, then `Ad k` preserves `𝔭 = ker (dσ + 1)`. -/
-theorem _root_.ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv {k : G} (hk : σ k = k)
-    {X : LeftInvariantDerivation I G} (hX : X ∈ (σ.lieEquiv I I).cartanP) :
-    Ad (I := I) k X ∈ (σ.lieEquiv I I).cartanP := by
-  rw [LieEquiv.mem_cartanP] at hX ⊢
-  rw [ContinuousMulEquiv.lieEquiv_Ad, hk, hX, map_neg]
+    (ContinuousMulEquiv.involutive_lieEquiv h.involutive)
 
 /-- For a symmetric pair, `Ad(K)` preserves `𝔭 = ker (dσ + 1)`. -/
 theorem Ad_mem_cartanP {k : G} (hk : k ∈ K) {X : LeftInvariantDerivation I G}
     (hX : X ∈ (σ.lieEquiv I I).cartanP) : Ad (I := I) k X ∈ (σ.lieEquiv I I).cartanP :=
-  σ.Ad_mem_cartanP_lieEquiv (h.apply_of_mem k hk) hX
+  ContinuousMulEquiv.Ad_mem_cartanP_lieEquiv (h.apply_of_mem k hk) hX
 
 /-! ### The tangent space at the base point -/
 
@@ -176,8 +163,9 @@ theorem adjointContinuousLinearMap_mem_map_cartanP {k : G} (hk : k ∈ K)
         (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
           BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap := by
   obtain ⟨X, hX, rfl⟩ := ha
-  exact ⟨_, h.Ad_mem_cartanP hk hX,
-    (leftInvariantDerivationLieEquivGroupLieAlgebra_Ad k X).trans (tangentAd_apply k _)⟩
+  refine ⟨_, h.Ad_mem_cartanP hk hX, ?_⟩
+  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
+    leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, tangentAd_apply]
 
 /-- **`𝔭` is the tangent space of `G ⧸ K` at the base point.** For a symmetric pair, the
 differential `dπ_1` of the projection `π : G → G ⧸ K` restricts to a linear equivalence from
@@ -231,18 +219,6 @@ private theorem involutive_cosetMap :
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
   simp [h.involutive g]
 
-private theorem contMDiff_cosetMap :
-    letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
-    ContMDiff 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ∞
-      ((σ : G →* G).cosetMap h.le_comap) := by
-  let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
-  have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
-  refine ((Subgroup.isSubmersion_quotientMk h.isClosed).contMDiff_comp_iff
-    QuotientGroup.mk_surjective le_rfl).1 ?_
-  exact ((Subgroup.contMDiff_quotientMk h.isClosed).comp
-    (contMDiff_of_continuous_monoidHom (I := I) (I' := I) (σ : G →* G) σ.continuous)).congr
-      fun g ↦ by simp
-
 /-- **The symmetry of `G ⧸ K` at the base point**, the diffeomorphism `[g] ↦ [σ g]`. -/
 def symmetry :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
@@ -250,8 +226,8 @@ def symmetry :
       (G ⧸ K) (G ⧸ K) ∞ :=
   letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   { toEquiv := h.involutive_cosetMap.toPerm
-    contMDiff_toFun := h.contMDiff_cosetMap
-    contMDiff_invFun := h.contMDiff_cosetMap }
+    contMDiff_toFun := Subgroup.contMDiff_cosetMap h.isClosed σ.continuous h.le_comap
+    contMDiff_invFun := Subgroup.contMDiff_cosetMap h.isClosed σ.continuous h.le_comap }
 
 /-- The symmetry of `G ⧸ K` at the base point is the map that `σ` induces on cosets. -/
 theorem coe_symmetry :
@@ -268,6 +244,7 @@ theorem symmetry_mk (g : G) :
   exact MonoidHom.cosetMap_mk _ _ g
 
 /-- The symmetry at the base point intertwines translation by `g` with translation by `σ g`. -/
+@[simp]
 theorem symmetry_smul (g : G) (x : G ⧸ K) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     h.symmetry (g • x) = σ g • h.symmetry x := by
@@ -281,15 +258,29 @@ theorem involutive_symmetry :
   rw [coe_symmetry]
   exact h.involutive_cosetMap
 
+/-- Applying the symmetry at the base point twice gives the identity. -/
+@[simp]
+theorem symmetry_symmetry (x : G ⧸ K) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+    h.symmetry (h.symmetry x) = x :=
+  h.involutive_symmetry x
+
+/-- The symmetry at the base point is its own inverse. -/
+@[simp]
+theorem symmetry_symm :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+    h.symmetry.symm = h.symmetry :=
+  (rfl)
+
 /-- The symmetry at the base point fixes the base point. -/
 theorem symmetry_mk_one :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     h.symmetry ((1 : G) : G ⧸ K) = ((1 : G) : G ⧸ K) := by
   rw [symmetry_mk, map_one]
 
-/-- **The symmetry at the base point has differential `-1` there.** Every tangent vector at `o` is
-`dπ_1 X`, and `dπ_1 (dσ X) + dπ_1 X = 0` because `dσ X + X` is fixed by `dσ`, hence in the Lie
-algebra of `K`. -/
+/-- **The symmetry at the base point has differential `-1` there**: `ds_o v = -v` for every
+`v ∈ T_o(G ⧸ K)`. -/
+@[simp]
 theorem mfderiv_symmetry_mk_one :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
     ∀ v : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ((1 : G) : G ⧸ K),
@@ -298,6 +289,7 @@ theorem mfderiv_symmetry_mk_one :
           (-v : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ((1 : G) : G ⧸ K)) := by
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
   intro v
+  -- Every tangent vector at `o` is `dπ_1 X` for some `X` in the Lie algebra.
   obtain ⟨a, rfl⟩ := (Subgroup.isSubmersion_quotientMk (I := I) h.isClosed).surjective_mfderiv
     (by simp) 1 v
   obtain ⟨X, rfl⟩ := (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
@@ -311,14 +303,28 @@ theorem mfderiv_symmetry_mk_one :
   have hdσ := ContinuousMonoidHom.leftInvariantDerivationEquivGroupLieAlgebra_lieMap (I := I)
     (I' := I) BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint
     (ContinuousMonoidHom.ofClass σ) X
-  rw [← ContinuousMulEquiv.lieEquiv_apply, MonoidHom.groupLieAlgebraMap_apply] at hdσ
+  rw [← ContinuousMulEquiv.lieEquiv_apply, ContinuousMonoidHom.toMonoidHom_ofClass,
+    MonoidHom.groupLieAlgebraMap_apply, MonoidHom.coe_ofClass] at hdσ
+  -- `dπ_1 (dσ X) + dπ_1 X = 0`, because `dσ X + X` is fixed by `dσ`, hence in the Lie algebra of
+  -- `K`.
   have hX := (Subgroup.mfderiv_quotientMk_one_eq_zero_iff h.isClosed).2
     (h.mem_lieSubalgebraOfSubgroup (σ.lieEquiv I I X + X)
-      (by rw [map_add, h.involutive_lieEquiv, add_comm]))
+      (by rw [map_add, ContinuousMulEquiv.involutive_lieEquiv h.involutive, add_comm]))
   rw [map_add, map_add, ← eq_neg_iff_add_eq_zero, hdσ] at hX
-  exact (DFunLike.congr_fun (mfderiv_comp_mfderiv_of_comp_eq hcomp.symm (map_one σ) hσ hs)
-    (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint X)).symm.trans hX
+  -- The chain rule for `s ∘ π = π ∘ σ`, evaluated at `X`. The vector `dσ X` is in `T_{σ 1} G`, and
+  -- `dπ_1` is applied to it because `T_{σ 1} G` and `T_1 G` are both the model space `E` by
+  -- definition. So `ContinuousLinearMap.comp_apply` does not rewrite, and holds by unfolding.
+  have hchain :
+      mfderiv I 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (QuotientGroup.mk : G → G ⧸ K) 1
+          (mfderiv I I σ 1 (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint X)) =
+        mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+          h.symmetry ((1 : G) : G ⧸ K)
+          (mfderiv I 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (QuotientGroup.mk : G → G ⧸ K) 1
+            (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+              BoundarylessManifold.isInteriorPoint X)) :=
+    DFunLike.congr_fun (mfderiv_comp_mfderiv_of_comp_eq hcomp.symm (map_one σ) hσ hs) _
+  exact hchain.symm.trans hX
 
 end IsSymmetricPair
 

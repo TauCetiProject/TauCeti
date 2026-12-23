@@ -138,22 +138,8 @@ theorem geodesicSymmetry_killingMetric_mk_one (g : G) :
       ⟨D.killingMetric.toRiemannianMetric⟩
     haveI := D.isRiemannianSymmetricSpace_killingMetric
     geodesicSymmetry 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-      ((1 : G) : G ⧸ D.fixedSubgroup) (g : G ⧸ D.fixedSubgroup) = (D.θ g : G) := by
-  let _ : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦
-      TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :=
-    ⟨D.killingMetric.toRiemannianMetric⟩
-  have := D.isRiemannianSymmetricSpace_killingMetric
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) ∞
-      (Subgroup.QuotientModelSpace I D.fixedSubgroup) (fun x : G ⧸ D.fixedSubgroup ↦
-        TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :=
-    Bundle.instIsContMDiffRiemannianBundle D.killingMetric
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : IsClosed (D.fixedSubgroup : Set G) := D.isClosed_fixedSubgroup
-  have hs := (D.isSymmetricPair.isSymmetryAt_symmetryIsometry
-    D.killingMetric_inner_mfderiv_smul).eq_geodesicSymmetry
-  exact (DFunLike.congr_fun hs.symm _).trans
-    ((congrFun (D.isSymmetricPair.coe_symmetryIsometry D.killingMetric_inner_mfderiv_smul) _).trans
-      (D.isSymmetricPair.symmetry_mk g))
+      ((1 : G) : G ⧸ D.fixedSubgroup) (g : G ⧸ D.fixedSubgroup) = (D.θ g : G) :=
+  D.isSymmetricPair.geodesicSymmetry_invariantMetric_mk_one g
 
 /-- **The Killing metric on `G ⧸ K` is complete** for its Riemannian distance. -/
 theorem completeSpace_killingMetric :

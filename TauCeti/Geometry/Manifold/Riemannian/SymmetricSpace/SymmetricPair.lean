@@ -40,6 +40,8 @@ Lie algebra whose properties are only required on `𝔭`.
 * `TauCeti.Lie.IsSymmetricPair.isSymmetryAt_symmetryIsometry` and
   `TauCeti.Lie.IsSymmetricPair.isRiemannianSymmetricSpace_of_inner_mfderiv_smul`: `G ⧸ K` is a
   Riemannian symmetric space for every `G`-invariant metric.
+* `TauCeti.Lie.IsSymmetricPair.geodesicSymmetry_mk_one_of_inner_mfderiv_smul`: when `G ⧸ K` is
+  connected and the metric is smooth, its geodesic symmetry at `o` is `[g] ↦ [σ g]`.
 * `TauCeti.Lie.IsSymmetricPair.invariantMetric_inner_tangentEquiv` and
   `TauCeti.Lie.IsSymmetricPair.eq_invariantMetric`: the metric of an inner product on `𝔭` has that
   value at `o`, and is the only `G`-invariant metric which does.
@@ -183,6 +185,33 @@ theorem isRiemannianSymmetricSpace_of_inner_mfderiv_smul :
   rw [RiemannianIsometry.constSMul_apply] at hs
   exact ⟨_, hs⟩
 
+/-- **The geodesic symmetry at the base point is `[g] ↦ [σ g]`**, for every smooth `G`-invariant
+metric on a connected `G ⧸ K`. -/
+theorem geodesicSymmetry_mk_one_of_inner_mfderiv_smul [PreconnectedSpace (G ⧸ K)] :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+    haveI := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
+    ∀ [RiemannianBundle
+        (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x)]
+      [IsContMDiffRiemannianBundle 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ∞
+        (Subgroup.QuotientModelSpace I K)
+        (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x)]
+      (hm : ∀ (g : G) (x : G ⧸ K)
+        (v w : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x),
+        inner ℝ (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+            𝓘(ℝ, Subgroup.QuotientModelSpace I K) (g • ·) x v)
+          (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+            𝓘(ℝ, Subgroup.QuotientModelSpace I K) (g • ·) x w) = inner ℝ v w) (g : G),
+      haveI := h.isRiemannianSymmetricSpace_of_inner_mfderiv_smul hm
+      geodesicSymmetry 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ((1 : G) : G ⧸ K) (g : G ⧸ K) =
+        (σ g : G) := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+  have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
+  intro _ _ hm g
+  have := h.isRiemannianSymmetricSpace_of_inner_mfderiv_smul hm
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have : IsClosed (K : Set G) := h.isClosed
+  rw [← (h.isSymmetryAt_symmetryIsometry hm).eq_geodesicSymmetry, coe_symmetryIsometry, symmetry_mk]
+
 /-! ### The metric of an inner product on `𝔭` -/
 
 section InvariantMetric
@@ -209,6 +238,34 @@ private theorem tangentForm_apply (β : LinearMap.BilinForm ℝ (LeftInvariantDe
   simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     LieEquiv.symm_apply_apply]
 
+omit [I.Boundaryless] [T2Space G] in
+/-- `tangentForm_apply` for the form in which the elements of `Submodule.map` are given. -/
+private theorem tangentForm_toLinearMap_apply
+    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (X Y : LeftInvariantDerivation I G) :
+    tangentForm β
+      ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap X)
+      ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap Y) = β X Y := by
+  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, tangentForm_apply]
+
+omit [I.Boundaryless] [T2Space G] in
+/-- The form on `T_1 G` evaluated on the images of two vectors under `Ad k`. -/
+private theorem tangentForm_adjointContinuousLinearMap
+    (β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)) (k : G)
+    (X Y : LeftInvariantDerivation I G) :
+    tangentForm β
+      (adjointContinuousLinearMap (I := I) k
+        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap X))
+      (adjointContinuousLinearMap (I := I) k
+        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap Y)) =
+      β (Ad (I := I) k X) (Ad (I := I) k Y) := by
+  rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, ← tangentAd_apply,
+    ← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
+    ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, tangentForm_apply]
+
 variable {β : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
 
 variable (β) in
@@ -230,21 +287,18 @@ def invariantMetric
     (b := tangentForm β)
     (by
       rintro _ ⟨X, hX, rfl⟩ _ ⟨Y, hY, rfl⟩
-      exact (tangentForm_apply β X Y).trans
-        ((hsymm X hX Y hY).trans (tangentForm_apply β Y X).symm))
+      rw [tangentForm_toLinearMap_apply, tangentForm_toLinearMap_apply, hsymm X hX Y hY])
     (by
       rintro _ ⟨X, hX, rfl⟩ hX0
-      refine (hpos X hX ?_).trans_eq (tangentForm_apply β X X).symm
+      rw [tangentForm_toLinearMap_apply]
+      refine hpos X hX ?_
       rintro rfl
       exact hX0 (map_zero _))
     (fun _ hk _ ha ↦ h.adjointContinuousLinearMap_mem_map_cartanP hk ha)
     (by
       rintro k hk _ ⟨X, hX, rfl⟩ _ ⟨Y, hY, rfl⟩
-      have hAdk (Z : LeftInvariantDerivation I G) :=
-        (leftInvariantDerivationLieEquivGroupLieAlgebra_Ad (I := I) k Z).trans (tangentAd_apply k _)
-      refine (congrArg₂ (fun a c ↦ tangentForm β a c) (hAdk X).symm (hAdk Y).symm).trans ?_
-      exact (tangentForm_apply β _ _).trans
-        ((hAd k hk X hX Y hY).trans (tangentForm_apply β X Y).symm))
+      rw [tangentForm_adjointContinuousLinearMap, tangentForm_toLinearMap_apply,
+        hAd k hk X hX Y hY])
 
 variable
   {hsymm : ∀ X ∈ (σ.lieEquiv I I).cartanP, ∀ Y ∈ (σ.lieEquiv I I).cartanP, β X Y = β Y X}
@@ -266,8 +320,12 @@ theorem invariantMetric_inner_tangentEquiv (X Y : (σ.lieEquiv I I).cartanP) :
     Subgroup.reductiveHomogeneousMetric_inner_mfderiv_quotientMk,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply, tangentForm_apply]
-  · exact ⟨X, X.property, leftInvariantDerivationLieEquivGroupLieAlgebra_apply _ _⟩
-  · exact ⟨Y, Y.property, leftInvariantDerivationLieEquivGroupLieAlgebra_apply _ _⟩
+  · refine ⟨X, X.property, ?_⟩
+    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
+      leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
+  · refine ⟨Y, Y.property, ?_⟩
+    rw [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
+      leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
 
 /-- **`G` acts by isometries** of the invariant metric of an inner product on `𝔭`. -/
 theorem invariantMetric_inner_mfderiv_smul (g : G) (x : G ⧸ K) :
@@ -319,7 +377,7 @@ theorem eq_invariantMetric
   rw [tangentEquiv_apply, tangentEquiv_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply] at hXY
-  exact hXY.trans (tangentForm_apply β X Y).symm
+  rw [tangentForm_toLinearMap_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, hXY]
 
 /-- **`G ⧸ K` with the metric of an inner product on `𝔭` is a Riemannian symmetric space.** -/
 theorem isRiemannianSymmetricSpace_invariantMetric :
@@ -335,6 +393,29 @@ theorem isRiemannianSymmetricSpace_invariantMetric :
       (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x) :=
     ⟨(h.invariantMetric β hsymm hpos hAd).toRiemannianMetric⟩
   exact h.isRiemannianSymmetricSpace_of_inner_mfderiv_smul h.invariantMetric_inner_mfderiv_smul
+
+/-- **The geodesic symmetry at the base point of the metric of an inner product on `𝔭` is
+`[g] ↦ [σ g]`**, when `G ⧸ K` is connected. -/
+theorem geodesicSymmetry_invariantMetric_mk_one [PreconnectedSpace (G ⧸ K)] (g : G) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+    haveI := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
+    letI : RiemannianBundle
+        (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x) :=
+      ⟨(h.invariantMetric β hsymm hpos hAd).toRiemannianMetric⟩
+    haveI := h.isRiemannianSymmetricSpace_invariantMetric (hsymm := hsymm) (hpos := hpos)
+      (hAd := hAd)
+    geodesicSymmetry 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ((1 : G) : G ⧸ K) (g : G ⧸ K) =
+      (σ g : G) := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+  have := Subgroup.isManifold_quotientOfIsClosed (I := I) h.isClosed
+  let _ : RiemannianBundle
+      (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x) :=
+    ⟨(h.invariantMetric β hsymm hpos hAd).toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle 𝓘(ℝ, Subgroup.QuotientModelSpace I K) ∞
+      (Subgroup.QuotientModelSpace I K)
+      (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x) :=
+    Bundle.instIsContMDiffRiemannianBundle (h.invariantMetric β hsymm hpos hAd)
+  exact h.geodesicSymmetry_mk_one_of_inner_mfderiv_smul h.invariantMetric_inner_mfderiv_smul g
 
 /-- **The metric on `G ⧸ K` of an inner product on `𝔭` is complete** for its Riemannian
 distance. -/
