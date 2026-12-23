@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
+public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.HaarChar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
@@ -183,7 +184,6 @@ theorem exists_unit_mem_integers_isTopologicallyNilpotent :
 /-- Almost every element of `E_T` is a unit, for Haar measure. -/
 theorem ae_isUnit [MeasurableSpace (CompletionsAt E S)] [BorelSpace (CompletionsAt E S)]
     (μ : Measure (CompletionsAt E S)) [μ.IsAddHaarMeasure] : ∀ᵐ y ∂μ, IsUnit y := by
-  have := (finite_conjClosure S).to_subtype
   let e := continuousAddEquivPi (E := E) S
   have : (μ.map e).IsAddHaarMeasure := e.isAddHaarMeasure_map μ
   filter_upwards [ae_of_ae_map e.continuous.aemeasurable (ae_isUnit_pi (μ.map e))] with y hy
@@ -195,21 +195,16 @@ theorem exists_locallyIntegrable_inv_distribHaarChar_le [MeasurableSpace (Comple
     [BorelSpace (CompletionsAt E S)] (μ : Measure (CompletionsAt E S)) [μ.IsAddHaarMeasure] :
     ∃ g : CompletionsAt E S → ℝ, LocallyIntegrable g μ ∧
       ∀ u : (CompletionsAt E S)ˣ, (distribHaarChar (CompletionsAt E S) u)⁻¹ ≤ ‖g u‖₊ ^ 2 := by
-  have := (finite_conjClosure S).to_subtype
   let e := continuousAddEquivPi (E := E) S
   have : (μ.map e).IsAddHaarMeasure := e.isAddHaarMeasure_map μ
   obtain ⟨g, hg, hgu⟩ := exists_locallyIntegrable_inv_distribHaarChar_le_pi
     (fun w : ↥(conjClosure S) ↦ w.val.distribHaarChar_adicCompletion_eq_nnnorm (K := E))
     (μ.map e)
   refine ⟨g ∘ e, (locallyIntegrable_map_homeomorph e.toHomeomorph).1 hg, fun u ↦ ?_⟩
-  have he (y : CompletionsAt E S) : e y = equivPi S y := congrFun (coe_continuousAddEquivPi S) y
-  let v : (∀ w : ↥(conjClosure S), w.val.adicCompletion E)ˣ :=
-    Units.map (equivPi S).toMonoidHom u
-  have hv : e u = v := by simp [v, he]
-  have h_char := e.distribHaarChar_eq u v fun x ↦ by
-    rw [Units.smul_def, Units.smul_def, smul_eq_mul, smul_eq_mul, ← hv, he, he, he, map_mul]
-  rw [h_char, Function.comp_apply, hv]
-  exact hgu v
+  have hv : e u = (Units.map (equivPi S).toMonoidHom u : _) := by
+    simp [e, coe_continuousAddEquivPi]
+  rw [distribHaarChar_eq_distribHaarChar_equivPi, Function.comp_apply, hv]
+  exact hgu _
 
 /-! ### Characters -/
 

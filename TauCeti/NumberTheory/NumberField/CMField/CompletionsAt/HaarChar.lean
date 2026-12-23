@@ -25,6 +25,8 @@ product formula.
 
 ## Main results
 
+* `NumberField.IsCMField.CompletionsAt.distribHaarChar_eq_distribHaarChar_equivPi`: the Haar
+  character of `E_T` is that of the product `∏_{w ∈ T} E_w`.
 * `NumberField.IsCMField.CompletionsAt.distribHaarChar_eq_finprod_nnnorm`: the Haar character of a
   unit `u` of `E_T` is `∏_{w ∈ T} ‖u_w‖`.
 * `NumberField.IsCMField.CompletionsAt.distribHaarChar_map_restrict`: for a finite idele `a` with
@@ -56,21 +58,29 @@ namespace NumberField.IsCMField.CompletionsAt
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {S : Finset (HeightOneSpectrum (𝓞 E))}
 
+/-- The index set `T = S ∪ conj S` of the components of `E_T` is finite. -/
+instance : Finite ↥(conjClosure S) :=
+  (finite_conjClosure S).to_subtype
+
+/-- The Haar character of a unit `u` of `E_T` is the Haar character of its image in the product
+`∏_{w ∈ T} E_w`. -/
+theorem distribHaarChar_eq_distribHaarChar_equivPi (u : (CompletionsAt E S)ˣ) :
+    distribHaarChar (CompletionsAt E S) u =
+      distribHaarChar (∀ w : ↥(conjClosure S), w.val.adicCompletion E)
+        (Units.map (equivPi S).toMonoidHom u) :=
+  (continuousAddEquivPi S).distribHaarChar_eq u _ fun x ↦ by
+    simp [Units.smul_def, coe_continuousAddEquivPi]
+
 /-- The Haar character of a unit `u` of `E_T` is the product of the norms `‖u_w‖` of its
 components at the places `w ∈ T`. -/
 theorem distribHaarChar_eq_finprod_nnnorm (u : (CompletionsAt E S)ˣ) :
     distribHaarChar (CompletionsAt E S) u =
       ∏ᶠ w : ↥(conjClosure S), ‖(u : CompletionsAt E S) w‖₊ := by
-  have := (finite_conjClosure S).to_subtype
   have := Fintype.ofFinite ↥(conjClosure S)
-  let v : (∀ w : ↥(conjClosure S), w.val.adicCompletion E)ˣ :=
-    Units.map (equivPi S).toMonoidHom u
-  have h_char := (continuousAddEquivPi S).distribHaarChar_eq u v fun x ↦ by
-    simp [v, Units.smul_def, coe_continuousAddEquivPi]
-  rw [h_char, distribHaarChar_pi_eq_prod_nnnorm
+  rw [distribHaarChar_eq_distribHaarChar_equivPi, distribHaarChar_pi_eq_prod_nnnorm
     (fun w : ↥(conjClosure S) ↦ w.val.distribHaarChar_adicCompletion_eq_nnnorm (K := E)),
     finprod_eq_prod_of_fintype]
-  simp [v]
+  simp
 
 /-- Let `a` be a finite idele whose components at the places off `T` have norm `1`. Then its
 restriction to `E_T` scales the Haar measure of `E_T` by the same factor as `a` scales the Haar
@@ -93,10 +103,10 @@ theorem coe_distribHaarChar_algebraMap (x : Eˣ)
       |(Algebra.norm ℚ (x : E) : ℝ)|⁻¹ := by
   have h : Units.map (algebraMap E (CompletionsAt E S) : E →* CompletionsAt E S) x =
       Units.map (restrict S : 𝔸ᶠ[E] →* CompletionsAt E S)
-        (Units.map (algebraMap E 𝔸ᶠ[E] : E →* 𝔸ᶠ[E]) x) :=
+        (FiniteAdeleRing.unitEmbedding (𝓞 E) E x) :=
     Units.ext (algebraMap_def (x : E))
   rw [h, distribHaarChar_map_restrict _ fun w hw ↦ by
       simpa [HeightOneSpectrum.algebraMap_adicCompletion] using hx w hw,
-    GlobalNumberFields.coe_distribHaarChar_finiteAdeleRing_algebraMap]
+    GlobalNumberFields.coe_distribHaarChar_unitEmbedding]
 
 end NumberField.IsCMField.CompletionsAt
