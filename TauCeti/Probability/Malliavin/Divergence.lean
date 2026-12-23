@@ -14,17 +14,17 @@ import TauCeti.MeasureTheory.Function.L2Space
 # The divergence operator
 
 Let `W` be an isonormal Gaussian process on a real Hilbert space `H`, with Malliavin
-derivative `D` on the Sobolev space `𝔻^{1,2}`. The **divergence** `δ`, or Skorokhod integral, is
-the adjoint of `D`: `G ∈ L²(P)` is a divergence of `u ∈ L²(P; H)` if
+derivative `D` on the Sobolev space `𝔻^{1,2}`. `TauCeti.IsDivergence` expresses the adjoint
+relation for `D`. A vector `G ∈ L²(P)` is a divergence of `u ∈ L²(P; H)` if
 
 `E[F G] = E⟪DF, u⟫` for every `F ∈ 𝔻^{1,2}`.
 
-An element `u` is in the domain of `δ` if it has a divergence, which is the case exactly when
-`|E⟪DF, u⟫| ≤ c ‖F‖₂` on `𝔻^{1,2}` for some `c`. Two divergences of `u` differ by a vector
-orthogonal to the functionals of `W`. Hence `u` has at most one divergence when every element of
-`L²(P)` is a functional of `W` (`gaussianL2 W P = ⊤`), as when `W` generates the σ-algebra;
-otherwise `TauCeti.divergence W P u` is an unspecified one of them. Every divergence has mean zero,
-and `W h` is a divergence of the constant `h`.
+The **divergence** `δ`, or Skorokhod integral, chooses a divergence of `u` on its domain and
+is zero elsewhere. The domain consists of those `u` for which a divergence exists, equivalently
+those satisfying `|E⟪DF, u⟫| ≤ c ‖F‖₂` on `𝔻^{1,2}` for some `c`. Two divergences of `u` differ
+by a vector orthogonal to the functionals of `W`. When `gaussianL2 W P = ⊤`, the domain of `D`
+is dense in `L²(P)`, so on its domain `δ` agrees with the Hilbert space adjoint of `D`.
+Every divergence has mean zero, and `W h` is a divergence of the constant `h`.
 
 ## Main definitions
 
@@ -40,7 +40,7 @@ and `W h` is a divergence of the constant `h`.
   to the functionals of `W`.
 * `TauCeti.IsIsonormal.mem_divergenceDom_iff`: the description of the domain, and the uniqueness of
   the divergence when `gaussianL2 W P = ⊤`; `TauCeti.IsIsonormal.divergence_add` and
-  `TauCeti.IsIsonormal.divergence_const_smul` are then the linearity of `δ`.
+  `TauCeti.IsIsonormal.divergence_const_smul` then give linearity of `δ` on its domain.
 * `TauCeti.IsIsonormal.integral_divergence`: `E δ(u) = 0`.
 * `TauCeti.IsIsonormal.isDivergence_const` gives `W h` as a divergence of the constant `h`.
   When `gaussianL2 W P = ⊤`, `TauCeti.IsIsonormal.divergence_const` gives `δ(h) = W h`.
@@ -161,8 +161,8 @@ theorem mem_divergenceDom_iff_exists_abs_inner_le [CompleteSpace H] (hW : IsIson
     refine ⟨‖G‖, fun F hF ↦ ?_⟩
     rw [← hG F hF, mul_comm]
     exact abs_real_inner_le_norm F G
-  · -- The divergence is the Hilbert space adjoint of `D` as a partially defined linear map, whose
-    -- domain, the projection of the graph to `L²(P)`, is `𝔻^{1,2}`.
+  · -- Mathlib’s `LinearPMap.mem_adjoint_domain_iff_exists` gives a witness to the adjoint
+    -- relation even when the domain of `D` is not dense.
     let D : Lp ℝ 2 P →ₗ.[ℝ] Lp H 2 P := (malliavinGraph W P).toLinearPMap
     have hmem (F : D.domain) : ((F : Lp ℝ 2 P), D F) ∈ malliavinGraph W P :=
       Submodule.mem_graph_toLinearPMap
@@ -206,7 +206,7 @@ theorem mem_divergenceDom_iff [CompleteSpace H] (hW : IsIsonormal W P)
 
 /-- **The divergence has mean zero**, `E δ(u) = 0`, whether or not `W` generates the σ-algebra. For
 `u` outside the domain this holds because `δ u = 0`. -/
-theorem integral_divergence [CompleteSpace H] (hW : IsIsonormal W P) (u : Lp H 2 P) :
+@[simp] theorem integral_divergence [CompleteSpace H] (hW : IsIsonormal W P) (u : Lp H 2 P) :
     ∫ ω, divergence W P u ω ∂P = 0 := by
   by_cases hu : u ∈ divergenceDom W P
   · exact (isDivergence_divergence hu).integral_eq_zero hW
