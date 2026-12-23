@@ -33,27 +33,48 @@ universe u
 
 namespace TauCeti.FiniteIsocrystal
 
-variable {E : Type*} {K L : Type u} [CommRing E] [Field K] [Field L] [Algebra E K] [Algebra E L]
-  [Algebra K L] (σ : K ≃ₐ[E] K) (σ' : L ≃ₐ[E] L)
-  (h : ∀ c, σ'.toRingEquiv (algebraMap K L c) = algebraMap K L (σ.toRingEquiv c))
+variable {E : Type*} {K L : Type u} [CommRing E] [Field K] [Field L] [Algebra E K]
+  [Algebra K L] (σ : K ≃ₐ[E] K) (σ' : L ≃+* L)
+  (h : ∀ c, σ' (algebraMap K L c) = algebraMap K L (σ.toRingEquiv c))
 
 /-- Finite isocrystals over `(L, σ')` with descent data relative to `K`: finite difference modules
 over `(L, σ')` with a semilinear action `ρ` of `Gal(L/K)` such that
 `ρ (σ' g σ'⁻¹) ∘ Φ' = Φ' ∘ ρ g`. -/
 abbrev GaloisDescentCat :=
-  ((FrobeniusModuleCat.isFG (σ'.toRingEquiv : L →+* L)).inverseImage
+  ((FrobeniusModuleCat.isFG (σ' : L →+* L)).inverseImage
     (FrobeniusModuleCat.GaloisDescentCat.forget (L ≃ₐ[K] L) K
-      (σ.toRingEquiv.algAutCongr σ'.toRingEquiv h) σ'.toRingEquiv)).FullSubcategory
+      (σ.toRingEquiv.algAutCongr σ' h) σ')).FullSubcategory
 
 variable [FiniteDimensional K L] [IsGalois K L]
 
 /-- **Finite Galois descent of isocrystals.** Scalar extension from `(K, σ)` to `(L, σ')` is an
 equivalence of finite isocrystals with finite isocrystals with descent data. -/
+-- The functor is exposed: the type of the lemma on morphisms depends on its object map.
 @[expose] def galoisDescentEquivalence : FiniteIsocrystal.{u} σ ≌ GaloisDescentCat σ σ' h :=
   (linearizationEquivalence σ).trans
-    (FrobeniusModuleCat.finiteGaloisDescentEquivalence (σ := σ.toRingEquiv) (τ := σ'.toRingEquiv)
+    (FrobeniusModuleCat.finiteGaloisDescentEquivalence (σ := σ.toRingEquiv) (τ := σ')
       (RingHom.ext fun c ↦ (h c).symm)
       fun g a ↦ (RingEquiv.semiconj_algAutCongr _ _ h g a).symm)
+
+/-- The object with descent data of an isocrystal is the scalar extension of its linearization, with
+the action on the scalars. -/
+@[simp] theorem galoisDescentEquivalence_functor_obj_obj (D : FiniteIsocrystal.{u} σ) :
+    ((galoisDescentEquivalence σ σ' h).functor.obj D).obj =
+      (FrobeniusModuleCat.GaloisDescentCat.extendScalarsFunctor
+        (γ := σ.toRingEquiv.algAutCongr σ' h) (σ := (σ.toRingEquiv : K →+* K))
+        (τ := σ') (RingHom.ext fun c ↦ (h c).symm)
+        fun g a ↦ (RingEquiv.semiconj_algAutCongr _ _ h g a).symm).obj
+          D.toFrobeniusModuleCat := (rfl)
+
+/-- On morphisms, the equivalence is the scalar extension of the linearization. -/
+@[simp] theorem galoisDescentEquivalence_functor_map_hom {D D' : FiniteIsocrystal.{u} σ}
+    (f : D ⟶ D') :
+    ((galoisDescentEquivalence σ σ' h).functor.map f).hom =
+      (FrobeniusModuleCat.GaloisDescentCat.extendScalarsFunctor
+        (γ := σ.toRingEquiv.algAutCongr σ' h) (σ := (σ.toRingEquiv : K →+* K))
+        (τ := σ') (RingHom.ext fun c ↦ (h c).symm)
+        fun g a ↦ (RingEquiv.semiconj_algAutCongr _ _ h g a).symm).map
+          ((linearizationFunctor σ).map f) := (rfl)
 
 /-- The linearization of the descended isocrystal is the invariant submodule with the restricted
 operator. -/
@@ -61,9 +82,38 @@ def linearizationGaloisDescentInverseIso (M : GaloisDescentCat σ σ' h) :
     ((galoisDescentEquivalence σ σ' h).inverse.obj M).toFrobeniusModuleCat ≅
       M.obj.data.descend (σ := σ.toRingEquiv) (RingHom.ext fun c ↦ (h c).symm) :=
   let e := FrobeniusModuleCat.finiteGaloisDescentEquivalence (G := L ≃ₐ[K] L)
-    (γ := σ.toRingEquiv.algAutCongr σ'.toRingEquiv h) (σ := σ.toRingEquiv) (τ := σ'.toRingEquiv)
+    (γ := σ.toRingEquiv.algAutCongr σ' h) (σ := σ.toRingEquiv) (τ := σ')
     (RingHom.ext fun c ↦ (h c).symm)
     fun g a ↦ (RingEquiv.semiconj_algAutCongr _ _ h g a).symm
   (ObjectProperty.ι _).mapIso ((linearizationEquivalence σ).counitIso.app (e.inverse.obj M))
+
+/-- The identification of the descended isocrystal with the invariant submodule is natural: the
+inverse equivalence restricts an equivariant map to the invariant vectors. -/
+@[reassoc]
+theorem linearizationGaloisDescentInverseIso_hom_naturality {M N : GaloisDescentCat σ σ' h}
+    (f : M ⟶ N) :
+    (linearizationFunctor σ).map ((galoisDescentEquivalence σ σ' h).inverse.map f) ≫
+        (linearizationGaloisDescentInverseIso σ σ' h N).hom =
+      (linearizationGaloisDescentInverseIso σ σ' h M).hom ≫
+        M.obj.data.descendMap (σ := σ.toRingEquiv) (RingHom.ext fun c ↦ (h c).symm) N.obj.data
+          f.hom.hom f.hom.isEquivariant := by
+  let e := FrobeniusModuleCat.finiteGaloisDescentEquivalence (G := L ≃ₐ[K] L)
+    (γ := σ.toRingEquiv.algAutCongr σ' h) (σ := σ.toRingEquiv) (τ := σ')
+    (RingHom.ext fun c ↦ (h c).symm)
+    fun g a ↦ (RingEquiv.semiconj_algAutCongr _ _ h g a).symm
+  exact congrArg (ObjectProperty.ι _).map
+    ((linearizationEquivalence σ).counitIso.hom.naturality (e.inverse.map f))
+
+/-- The linearization of a descended morphism is the restriction to the invariant vectors, read
+through `linearizationGaloisDescentInverseIso`. -/
+@[simp] theorem linearizationFunctor_map_galoisDescentEquivalence_inverse_map
+    {M N : GaloisDescentCat σ σ' h} (f : M ⟶ N) :
+    (linearizationFunctor σ).map ((galoisDescentEquivalence σ σ' h).inverse.map f) =
+      (linearizationGaloisDescentInverseIso σ σ' h M).hom ≫
+        M.obj.data.descendMap (σ := σ.toRingEquiv) (RingHom.ext fun c ↦ (h c).symm) N.obj.data
+            f.hom.hom f.hom.isEquivariant ≫
+          (linearizationGaloisDescentInverseIso σ σ' h N).inv :=
+  ((Iso.eq_comp_inv _).mpr (linearizationGaloisDescentInverseIso_hom_naturality σ σ' h f)).trans
+    (Category.assoc _ _ _)
 
 end TauCeti.FiniteIsocrystal

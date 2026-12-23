@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.ExtendScalars
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.RepresentationTheory.GaloisDescent.Finite
 
 /-!
 # The equivalence of categories of Galois descent for difference modules
@@ -186,42 +185,6 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
   (hτ : ∀ (g : G) (a : L), γ g • τ a = τ (g • a))
 
-namespace GaloisDescentData
-
-/-- The scalar extension of the comparison `V ≅ (L ⊗ V)ᴳ` is inverse to the comparison
-`L ⊗ (L ⊗ V)ᴳ ≅ L ⊗ V`. -/
-@[reassoc]
-theorem extendScalars_map_descendOfExtendScalarsIso_hom_comp_descendIso_hom
-    (V : FrobeniusModuleCat (σ : K →+* K)) :
-    (extendScalars (algebraMap K L) h).map (descendOfExtendScalarsIso G γ h V hτ).hom ≫
-      ((ofExtendScalars G γ h V hτ).descendIso h).hom = 𝟙 _ := by
-  apply hom_ext
-  rw [comp_hom_f, id_hom_f]
-  refine ModuleCat.ExtendScalars.hom_ext fun m ↦ ?_
-  -- The pure tensors are typed on the underlying module of the scalar extension, so the steps
-  -- are chained with `Eq.trans` and not rewritten.
-  refine (ModuleCat.comp_apply _ _ _).trans ?_
-  refine (congrArg (fun x ↦ ((ofExtendScalars G γ h V hτ).descendIso h).hom.hom.f x)
-    (extendScalars_map_hom_f_tmul (algebraMap K L) h _ 1 m)).trans ?_
-  refine ((ofExtendScalars G γ h V hτ).descendIso_hom_tmul h 1 _).trans ?_
-  exact (one_smul L _).trans (descendOfExtendScalarsIso_hom_val G γ h V hτ m)
-
-/-- The comparison `L ⊗ Mᴳ ≅ M` is equivariant for the action on the scalars. -/
-theorem isEquivariant_descendIso_hom {M : FrobeniusModuleCat (τ : L →+* L)}
-    (D : GaloisDescentData G K γ M) :
-    (ofExtendScalars G γ h (D.descend h) hτ).IsEquivariant D (D.descendIso h).hom := by
-  let e := descendOfExtendScalarsIso G γ h (D.descend h) hτ
-  let D' := ofExtendScalars G γ h (D.descend h) hτ
-  -- `(D.descendIso h).hom` is the equivariant map that extends `e.inv`.
-  have hinv : (D'.descendIso h).inv = (extendScalars (algebraMap K L) h).map e.hom := by
-    rw [← cancel_mono (D'.descendIso h).hom, Iso.inv_hom_id]
-    exact (extendScalars_map_descendOfExtendScalarsIso_hom_comp_descendIso_hom h hτ _).symm
-  have he := (D'.descendHomEquiv h D e.inv).property
-  rwa [descendHomEquiv_apply_val, hinv, ← Category.assoc, ← Functor.map_comp, e.hom_inv_id,
-    CategoryTheory.Functor.map_id, Category.id_comp] at he
-
-end GaloisDescentData
-
 open GaloisDescentCat GaloisDescentData
 
 /-- **Galois descent of difference modules.** Scalar extension from `(K, σ)` to `(L, τ)` is an
@@ -257,20 +220,16 @@ invariant submodule with the restricted operator. -/
 @[simp] theorem galoisDescentEquivalence_counitIso_hom_app_hom (M : GaloisDescentCat G K γ τ) :
     ((galoisDescentEquivalence h hτ).counitIso.hom.app M).hom = (M.data.descendIso h).hom := (rfl)
 
-/-- A difference module over `K` is finite-dimensional exactly when its scalar extension is. -/
-theorem isFG_extendScalarsFunctor_obj_iff (V : FrobeniusModuleCat (σ : K →+* K)) :
-    isFG (τ : L →+* L) ((extendScalarsFunctor h hτ).obj V).obj ↔ isFG (σ : K →+* K) V := by
-  rw [(isFG _).prop_iff_of_iso (descendOfExtendScalarsIso G γ h V hτ), isFG_iff, isFG_iff]
-  exact (GaloisDescent.finite_invariants_iff (ofExtendScalars G γ h V hτ).map_smul).symm
-
 /-- Galois descent of finite-dimensional difference modules: the restriction of
 `galoisDescentEquivalence`. -/
+-- The functors are exposed: the types of the lemmas on morphisms depend on their object maps.
 @[expose] def finiteGaloisDescentEquivalence :
     (isFG (σ : K →+* K)).FullSubcategory ≌
       ((isFG (τ : L →+* L)).inverseImage
         (GaloisDescentCat.forget G K γ τ)).FullSubcategory :=
   (galoisDescentEquivalence h hτ).congrFullSubcategory
-    (funext fun V ↦ propext (isFG_extendScalarsFunctor_obj_iff h hτ V))
+    (funext fun V ↦ propext (isFG_extendScalars_obj_iff (algebraMap K L) h
+      (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance) V))
 
 @[simp] theorem finiteGaloisDescentEquivalence_functor_obj_obj
     (V : (isFG (σ : K →+* K)).FullSubcategory) :
@@ -281,6 +240,28 @@ theorem isFG_extendScalarsFunctor_obj_iff (V : FrobeniusModuleCat (σ : K →+* 
     (M : ((isFG (τ : L →+* L)).inverseImage
       (GaloisDescentCat.forget G K γ τ)).FullSubcategory) :
     ((finiteGaloisDescentEquivalence h hτ).inverse.obj M).obj = M.obj.data.descend h := (rfl)
+
+@[simp] theorem finiteGaloisDescentEquivalence_functor_map_hom
+    {V W : (isFG (σ : K →+* K)).FullSubcategory} (f : V ⟶ W) :
+    ((finiteGaloisDescentEquivalence h hτ).functor.map f).hom =
+      (extendScalarsFunctor h hτ).map f.hom := (rfl)
+
+@[simp] theorem finiteGaloisDescentEquivalence_inverse_map_hom
+    {M N : ((isFG (τ : L →+* L)).inverseImage
+      (GaloisDescentCat.forget G K γ τ)).FullSubcategory} (f : M ⟶ N) :
+    ((finiteGaloisDescentEquivalence h hτ).inverse.map f).hom =
+      M.obj.data.descendMap h N.obj.data f.hom.hom f.hom.isEquivariant := (rfl)
+
+@[simp] theorem finiteGaloisDescentEquivalence_unitIso_hom_app_hom
+    (V : (isFG (σ : K →+* K)).FullSubcategory) :
+    ((finiteGaloisDescentEquivalence h hτ).unitIso.hom.app V).hom =
+      (descendOfExtendScalarsIso G γ h V.obj hτ).hom := (rfl)
+
+@[simp] theorem finiteGaloisDescentEquivalence_counitIso_hom_app_hom_hom
+    (M : ((isFG (τ : L →+* L)).inverseImage
+      (GaloisDescentCat.forget G K γ τ)).FullSubcategory) :
+    ((finiteGaloisDescentEquivalence h hτ).counitIso.hom.app M).hom.hom =
+      (M.obj.data.descendIso h).hom := (rfl)
 
 end Field
 

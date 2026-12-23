@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Coherence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
+import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Scalar extension on full subcategories of linearized Frobenius modules
 
 Scalar extension restricts to braided monoidal functors on the finitely generated,
-finite projective and finite free full subcategories.
+finite projective and finite free full subcategories. Along a faithfully flat morphism it also
+reflects finite generation (`isFG_extendScalars_obj_iff`).
 The square comparison `extendScalarsFiniteProjectiveSquareIso` is monoidal.
 
 ## References
@@ -40,6 +43,15 @@ theorem isFG_extendScalars :
     isFG σ ≤ (isFG τ).inverseImage (extendScalars f h) := fun M hM ↦ by
   have : Module.Finite R M.carrier := isFG_iff.mp hM
   exact isFG_iff.mpr inferInstance
+
+/-- Along a faithfully flat morphism, a linearized Frobenius module is finitely generated exactly
+when its scalar extension is. -/
+theorem isFG_extendScalars_obj_iff (hf : f.FaithfullyFlat) (M : FrobeniusModuleCat σ) :
+    isFG τ ((extendScalars f h).obj M) ↔ isFG σ M := by
+  refine ⟨fun hM ↦ isFG_iff.mpr ?_, isFG_extendScalars f h M⟩
+  algebraize [f]
+  have : Module.Finite S (TensorProduct R S M.carrier) := isFG_iff.mp hM
+  exact .of_finite_tensorProduct_of_faithfullyFlat S
 
 /-- Scalar extension preserves finite projective linearized Frobenius modules. -/
 theorem isFiniteProjective_extendScalars :
