@@ -302,8 +302,10 @@ theorem mk_surjective : Function.Surjective (mk D R) := RingQuot.mkAlgHom_surjec
 @[simp] theorem mk_specializedK (y : Y) : mk D R (specializedK D R y) = 1 := by
   rw [mk, RingQuot.mkAlgHom_rel R ⟨y, rfl, rfl⟩, map_one]
 
-/-- Algebra homomorphisms on the quotient which agree after `mk` are equal. -/
-@[ext]
+/-- Algebra homomorphisms on the quotient which agree after `mk` are equal. The priority is high so
+that `ext` uses this lemma, and not the one of Mathlib for `RingQuot`, which introduces
+`RingQuot.mkAlgHom` instead of `mk`. -/
+@[ext high]
 theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : IntegralFormAtOne D R →ₐ[R] B}
     (h : f.comp (mk D R) = g.comp (mk D R)) : f = g :=
   RingQuot.ringQuot_ext' R f g h
