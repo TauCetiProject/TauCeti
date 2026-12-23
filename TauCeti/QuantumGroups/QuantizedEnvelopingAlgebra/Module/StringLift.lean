@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
-import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -95,10 +95,9 @@ open scoped Classical in
 `G λ n u` for `u ∈ M_λ` with `Eᵢ u = 0` and `n ≤ ⟨λ, hᵢ⟩`
 (`stringLift_quantumDividedPower_f_smul`). -/
 noncomputable def stringLift : M →ₗ[K] P :=
-  toModule K X P (fun lam => Finsupp.lsum K (fun n => G (lam + n • D.root i) n) ∘ₗ
-    strings hM hgen lam) ∘ₗ
-    (LinearEquiv.ofBijective (coeLinearMap (weightSpace D q M))
-      (hM.isTypeOneWeightModule.isInternal_weightSpace hgen.of_pow)).symm.toLinearMap
+  letI := (hM.isTypeOneWeightModule.isInternal_weightSpace hgen.of_pow).chooseDecomposition
+  homogeneousExtend (weightSpace D q M) fun lam =>
+    Finsupp.lsum K (fun n => G (lam + n • D.root i) n) ∘ₗ strings hM hgen lam
 
 /-- `stringLift G` sends `Fᵢ^(n) u` to `G λ n u` when `u ∈ M_λ`, `Eᵢ u = 0` and
 `n ≤ ⟨λ, hᵢ⟩`. -/
@@ -113,10 +112,9 @@ theorem stringLift_quantumDividedPower_f_smul {lam : X} {u : M} {n : ℕ}
   have hdec : IsStringDecomposition D q i (f D q i) (lam - n • D.root i)
       (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u) (Finsupp.single n u) :=
     isStringDecomposition_single (by rwa [hlam]) he fun _ => by rwa [hlam]
-  have hint := hM.isTypeOneWeightModule.isInternal_weightSpace hgen.of_pow
-  rw [stringLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    hint.ofBijective_coeLinearMap_symm_eq_lof hv, toModule_lof,
-    LinearMap.comp_apply, strings_eq hM hgen hdec, Finsupp.lsum_single, hlam]
+  let := (hM.isTypeOneWeightModule.isInternal_weightSpace hgen.of_pow).chooseDecomposition
+  rw [stringLift, homogeneousExtend_of_mem _ _ hv, LinearMap.comp_apply, strings_eq hM hgen hdec,
+    Finsupp.lsum_single, hlam]
 
 /-! ### Reversing strings -/
 

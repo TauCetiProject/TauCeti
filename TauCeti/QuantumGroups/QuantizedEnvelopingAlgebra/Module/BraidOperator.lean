@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Parity
 
 /-!
@@ -128,12 +129,10 @@ theorem moduleBraidOperator_symm_mem_weightSpace {lam : X} {u : M}
 @[simp]
 theorem map_moduleBraidOperator_weightSpace (lam : X) :
     (weightSpace D q M lam).map (moduleBraidOperator D q M i hM hgen).toLinearMap =
-      weightSpace D q M (D.reflection i lam) := by
-  refine le_antisymm ?_ fun v hv => ?_
-  · rintro _ ⟨u, hu, rfl⟩
-    exact moduleBraidOperator_mem_weightSpace hM hgen hu
-  · refine ⟨_, ?_, (moduleBraidOperator D q M i hM hgen).apply_symm_apply v⟩
-    simpa using moduleBraidOperator_symm_mem_weightSpace hM hgen hv
+      weightSpace D q M (D.reflection i lam) :=
+  (Submodule.map_equiv_eq_iff_mapsTo _ _ _).mpr
+    ⟨fun _ hu => moduleBraidOperator_mem_weightSpace hM hgen hu, fun _ hv => by
+      simpa using moduleBraidOperator_symm_mem_weightSpace hM hgen hv⟩
 
 /-- `Tᵢ⁻¹` induces the simple reflection on weights: `Tᵢ⁻¹ M_λ = M_(sᵢλ)`. -/
 @[simp]

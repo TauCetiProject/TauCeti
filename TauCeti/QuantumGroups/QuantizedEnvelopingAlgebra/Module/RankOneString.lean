@@ -264,10 +264,8 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • m := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp
-  have hq : q ^ D.symmetrizer i ≠ 0 := by
-    intro h
-    simpa [h] using sub_inv_ne_zero_of_quantumFactorial_ne_zero (by omega) hfac
-  have hq0 : q ≠ 0 := fun h => hq (by rw [h, zero_pow (D.symmetrizer_pos i).ne'])
+  have hq0 : q ≠ 0 := ne_zero_pow (D.symmetrizer_pos i).ne'
+    (ne_zero_of_quantumFactorial_ne_zero (by omega) hfac)
   rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq0) hm he hfac,
     hp, add_sub_cancel_left, signedLaurentQuantumBinomial_natCast,
     laurentEval_laurentQuantumBinomial, Units.val_pow_eq_pow_val, Units.val_mk0]
