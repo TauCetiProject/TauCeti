@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AlgebraicTwist
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.InfinityType
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
@@ -36,8 +37,8 @@ agree at `x / conj x`. Twisting by the same power `υ^{-k}` of a Hecke character
 norms of the values give `j = j'`, and then the base changes must agree. With `υ` a splitting
 character these twists are the algebraic Hecke characters
 `θ_{k,j}(μ) = μ(x / conj x) υ(x)^{-k} ‖x‖^{j - k/2}` of
-`TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.infinityType_mul_zpow_mul_normPow`, so the
-strings of values `θ_{k,j}(μ₀)(ϖ_w)` and `θ_{k,j'}(μ₁)(ϖ_w)` are disjoint at every split place.
+`TauCeti.GlobalNumberFields.HeckeCharacter.normOneTwist`, so the strings of
+values `θ_{k,j}(μ₀)(ϖ_w)` and `θ_{k,j'}(μ₁)(ϖ_w)` are disjoint at every split place.
 
 The two facts used, `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace_eq_of_isOfFinOrder`
 and `TauCeti.GlobalNumberFields.HeckeCharacter.prod_zpow_neg_normOneInfinityType_of_eq_zero`, are
@@ -207,6 +208,7 @@ and every Hecke character `υ` of `E` there are characters `μ 0`, `μ 1` of the
 `exists_pair_hasWeightTamePart_apply_ideleDivConj_ne` such that, for all integers `k, j, j'`, every
 split finite place `w` and every unit `x` of `E_w` that is not a unit of the local integers (a
 uniformiser, for instance), the Hecke characters `θ_{k,j}(μ) = μ(· / conj ·) υ^{-k} ‖·‖^{j - k/2}`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.normOneTwist`)
 take different values at `x`: `θ_{k,j}(μ 0)(x) ≠ θ_{k,j'}(μ 1)(x)`. -/
 theorem exists_pair_finiteComponent_ne (Φ : CMType E) (υ : HeckeCharacter E)
     (e : InfinitePlace E → ℤ) :
@@ -216,10 +218,10 @@ theorem exists_pair_finiteComponent_ne (Φ : CMType E) (υ : HeckeCharacter E)
       (∀ i, Φ.HasWeightTamePart (Q := ∅) (c i) 1 (μ i)) ∧ (∀ i, c i ≤ e) ∧
       ∀ {w : HeightOneSpectrum (𝓞 E)}, w.conjPlace ≠ w → ∀ x : (w.adicCompletion E)ˣ,
         Valued.v (x : w.adicCompletion E) ≠ 1 → ∀ k j j' : ℤ,
-          (ofNormOneHom (circleNormOneAutomorphicCharacter (μ 0) (hμ 0)) * υ ^ (-k) *
-              normPow E ((j : ℂ) - (k : ℂ) / 2)).finiteComponent w x ≠
-            (ofNormOneHom (circleNormOneAutomorphicCharacter (μ 1) (hμ 1)) * υ ^ (-k) *
-              normPow E ((j' : ℂ) - (k : ℂ) / 2)).finiteComponent w x := by
+          (normOneTwist υ (circleNormOneAutomorphicCharacter (μ 0) (hμ 0)) k j).finiteComponent
+              w x ≠
+            (normOneTwist υ (circleNormOneAutomorphicCharacter (μ 1) (hμ 1)) k j').finiteComponent
+              w x := by
   obtain ⟨μ, c, hμ, hc, hce, hsep⟩ := exists_pair_hasWeightTamePart_apply_ideleDivConj_ne Φ e
   refine ⟨μ, hμ, c, hc, hce, fun {w} hw x hx k j j' h ↦ ?_⟩
   set y := IdeleGroup.ofAdicCompletion (𝓞 E) E w x
@@ -230,7 +232,8 @@ theorem exists_pair_finiteComponent_ne (Φ : CMType E) (υ : HeckeCharacter E)
         normPow E ((j : ℂ) - (k : ℂ) / 2) (QuotientGroup.mk y) =
       ofNormOneHom (ν 1) (QuotientGroup.mk y) *
         normPow E ((j' : ℂ) - (k : ℂ) / 2) (QuotientGroup.mk y) := by
-    simp only [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, mul_apply] at h
+    simp only [normOneTwist_def, finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply,
+      mul_apply] at h
     have key (a b c a' c' : ℂˣ) (hh : a * b * c = a' * b * c') : a * c = a' * c' := by
       rw [mul_right_comm a b c, mul_right_comm a' b c'] at hh
       exact mul_right_cancel hh
