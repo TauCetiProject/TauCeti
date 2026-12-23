@@ -66,13 +66,15 @@ theorem isTotallyReal_iff_forall_mem_rootSet_im_eq_zero (p : ℚ[X]) [p.IsSplitt
     obtain ⟨φ⟩ : Nonempty (L →+* ℂ) := inferInstance
     rw [← himage φ] at hz
     obtain ⟨x, -, rfl⟩ := hz
-    exact Complex.conj_eq_iff_im.mp
-      (RingHom.congr_fun (IsTotallyReal.complexEmbedding_isReal φ) x)
+    have hφ := IsTotallyReal.complexEmbedding_isReal φ
+    apply Complex.conj_eq_iff_im.mp
+    simpa [conjugate_coe_eq] using RingHom.congr_fun (isReal_iff.mp hφ) x
   · refine fun h ↦ ⟨fun v ↦ isReal_iff.mpr ?_⟩
     let φ := v.embedding
     have heq : (conjugate φ).toRatAlgHom = φ.toRatAlgHom :=
-      AlgHom.ext_of_adjoin_eq_top (IsSplittingField.adjoin_rootSet L p) fun x hx ↦
-        Complex.conj_eq_iff_im.mpr (h _ (himage φ ▸ Set.mem_image_of_mem φ hx))
+      AlgHom.ext_of_adjoin_eq_top (IsSplittingField.adjoin_rootSet L p) fun x hx ↦ by
+        simpa [conjugate_coe_eq] using
+          Complex.conj_eq_iff_im.mpr (h _ (himage φ ▸ Set.mem_image_of_mem φ hx))
     exact RingHom.ext fun x ↦ AlgHom.congr_fun heq x
 
 end NumberField

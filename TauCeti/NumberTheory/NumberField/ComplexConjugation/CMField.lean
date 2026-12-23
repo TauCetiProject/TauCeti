@@ -57,6 +57,8 @@ conjugate in all embeddings at once.
   `ℚ` is CM if every element has, in the field, a conjugate in all complex embeddings at once.
 * `AlgEquiv.commute_complexConj`: on an algebraic CM field, complex conjugation commutes
   with every automorphism over `ℚ`, without a finiteness or Galois hypothesis.
+* `TauCeti.NumberField.exists_mem_center_isConj`: a totally real or CM field has a central
+  automorphism over `ℚ` that is complex conjugation under every complex embedding.
 * `RingHom.star_comp`: on a CM field, every ring endomorphism of `ℂ` commutes with complex
   conjugation on embeddings.
 
@@ -200,6 +202,24 @@ theorem commute_complexConj {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegr
     (IsCMField.complexEmbedding_complexConj K φ (g x)).symm
 
 end AlgEquiv
+
+namespace TauCeti.NumberField
+
+open NumberField.ComplexEmbedding
+
+variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K]
+
+/-- A totally real or CM field `K` has an automorphism over `ℚ` in the center of `Gal(K/ℚ)` that
+is complex conjugation under every complex embedding of `K`. -/
+theorem exists_mem_center_isConj (h : IsTotallyReal K ∨ IsCMField K) :
+    ∃ c ∈ Subgroup.center Gal(K/ℚ), ∀ φ : K →+* ℂ, IsConj φ c := by
+  rcases h with h | h
+  · exact ⟨1, one_mem _, fun φ ↦ isConj_one_iff.mpr (IsTotallyReal.complexEmbedding_isReal φ)⟩
+  · exact ⟨(IsCMField.complexConj K).restrictScalars ℚ,
+      Subgroup.mem_center_iff.mpr fun g ↦ (AlgEquiv.commute_complexConj g).eq,
+      fun φ ↦ IsCMField.isConj_complexConj K φ⟩
+
+end TauCeti.NumberField
 
 namespace RingHom
 

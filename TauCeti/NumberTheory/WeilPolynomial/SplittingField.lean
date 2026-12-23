@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Roots
 
 /-!
@@ -21,6 +22,7 @@ to `q / r`. This is the input for the study of the Galois group of `P`.
 
 ## Main results
 
+* `TauCeti.IsWeilPolynomial.isIntegral_of_adjoin_rootSet_eq_top`: `L` is integral over `ℚ`.
 * `TauCeti.IsWeilPolynomial.isTotallyReal_or_isCMField`: `L` is totally real or CM.
 * `TauCeti.IsWeilPolynomial.complexConj_apply_of_mem_rootSet`: if `L` is CM, its complex
   conjugation sends a root `r` to `q / r`.
@@ -61,12 +63,19 @@ theorem apply_natCast_div_of_mem_rootSet (hP : IsWeilPolynomial q P) {r : L}
   · simp [h0]
   · rw [← hmul, mul_div_cancel_left₀ _ h0]
 
+/-- A field of characteristic zero generated over `ℚ` by roots of a Weil polynomial is integral
+over `ℚ`. -/
+theorem isIntegral_of_adjoin_rootSet_eq_top (hP : IsWeilPolynomial q P)
+    (hL : IntermediateField.adjoin ℚ (P.rootSet L) = ⊤) : Algebra.IsIntegral ℚ L := by
+  have := TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top hL fun r hr ↦
+    IsIntegral.tower_top ⟨P, hP.monic, (mem_rootSet.mp hr).2⟩
+  infer_instance
+
 /-- A field of characteristic zero generated over `ℚ` by roots of a Weil polynomial is totally
 real or CM. -/
 theorem isTotallyReal_or_isCMField (hP : IsWeilPolynomial q P)
     (hL : IntermediateField.adjoin ℚ (P.rootSet L) = ⊤) : IsTotallyReal L ∨ IsCMField L := by
-  have := TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top hL fun r hr ↦
-    IsIntegral.tower_top ⟨P, hP.monic, (mem_rootSet.mp hr).2⟩
+  have := hP.isIntegral_of_adjoin_rootSet_eq_top hL
   exact NumberField.isTotallyReal_or_isCMField_of_adjoin_eq_top hL fun r hr ↦
     ⟨q / r, hP.apply_natCast_div_of_mem_rootSet hr⟩
 
@@ -85,8 +94,7 @@ theorem exists_mem_center (hP : IsWeilPolynomial q P)
     (hL : IntermediateField.adjoin ℚ (P.rootSet L) = ⊤) :
     ∃ c ∈ Subgroup.center Gal(L/ℚ),
       (∀ φ : L →+* ℂ, IsConj φ c) ∧ ∀ r ∈ P.rootSet L, c r = q / r := by
-  have := TauCeti.IntermediateField.isAlgebraic_of_adjoin_eq_top hL fun r hr ↦
-    IsIntegral.tower_top ⟨P, hP.monic, (mem_rootSet.mp hr).2⟩
+  have := hP.isIntegral_of_adjoin_rootSet_eq_top hL
   obtain ⟨c, hc, hconj⟩ := NumberField.exists_mem_center_isConj (hP.isTotallyReal_or_isCMField hL)
   refine ⟨c, hc, hconj, fun r hr ↦ ?_⟩
   obtain ⟨φ⟩ : Nonempty (L →+* ℂ) := inferInstance
@@ -107,10 +115,9 @@ theorem isCMField_iff_exists_mem_aroots_im_ne_zero (hP : IsWeilPolynomial q P)
   constructor
   · intro _
     by_contra! h
-    have := hreal.mpr h
     obtain ⟨φ⟩ : Nonempty (L →+* ℂ) := inferInstance
-    exact InfinitePlace.not_isReal_iff_isComplex.mpr
-      (IsTotallyComplex.isComplex (InfinitePlace.mk φ)) (IsTotallyReal.isReal _)
+    have : Nonempty (InfinitePlace L) := ⟨.mk φ⟩
+    exact IsTotallyComplex.not_isTotallyReal (hreal.mpr h)
   · rintro ⟨z, hz, him⟩
     have hroots : (P.map (Int.castRingHom ℚ)).rootSet L = P.rootSet L := by
       simp [← algebraMap_int_eq]
