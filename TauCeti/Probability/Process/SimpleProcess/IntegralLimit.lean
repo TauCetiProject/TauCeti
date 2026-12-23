@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
 
@@ -15,38 +16,49 @@ import TauCeti.Probability.Process.SimpleProcess.Approximation
 
 Let `X` be a process, `S ω` a set of times which may depend on `ω`, and `ν` a measure on `ι × Ω`. We
 suppose that the elementary integrals of the simple processes `U` against `X` satisfy the maximal
-inequality `‖sup_{t ∈ S} ‖(U ●[B] X)_t‖‖_{Lᵖ(P)} ≤ ‖U‖_{Lᵖ(ν)}`, with `1 ≤ p`. Then the elementary
-integral extends to the processes `V` which are limits of simple processes in `Lᵖ(ν)`: if `W n → V`
-in `Lᵖ(ν)`, then `W n ●[B] X` converges to a process `Y`, which is unique on `S` up to a null set
-and satisfies `‖sup_{t ∈ S} ‖(U ●[B] X)_t - Y_t‖‖_{Lᵖ(P)} ≤ ‖U - V‖_{Lᵖ(ν)}` for every simple
-process `U`. If the errors `‖W n - V‖` are summable, then almost surely the convergence is uniform
-on `S`.
+inequality `‖sup_{t ∈ S} ‖(U ●[B] X)_t‖‖_{Lᵖ(P)} ≤ ‖U‖_{Lᵖ(ν)}`, with `1 ≤ p`. Let `W n` be simple
+processes which tend to a process `V` in `Lᵖ(ν)`.
 
-This is the common part of several constructions of the stochastic integral. The maximal inequality
-holds with `p = 2` for a square-integrable martingale `X`, where `ν` is a multiple of the Doléans
-measure of its predictable quadratic variation and `S` is the set of all times. It holds with
-`p = 1` for a process `X` of integrable variation. For a semimartingale it holds with `p = 2` for a
-sequence of measures `ν k`, with `S k = {t | t < τ k}` for the stopping times `τ k` of a localizing
-sequence. For this reason the existence theorem is stated for countably many pairs `(S k, ν k)`: it
-gives one process `Y` which is the limit for all of them, and no gluing is needed.
+* If the increments of `W` are summable in `Lᵖ(ν)` and the integrals take their values in a complete
+  space, then almost surely `W n ●[B] X` converges uniformly on `S`.
+* If almost surely `W n ●[B] X` converges to a process `Y` pointwise on `S`, then `Y` satisfies the
+  approximation inequality `‖sup_{t ∈ S} ‖(U ●[B] X)_t - Y_t‖‖_{Lᵖ(P)} ≤ ‖U - V‖_{Lᵖ(ν)}` for every
+  simple process `U`. In particular `W n ●[B] X` tends to `Y` for the `Lᵖ` seminorm of the maximal
+  function on `S`, and `Y` is unique on `S` up to a null set.
+
+The elementary integral therefore extends to the strongly predictable processes `V` in `Lᵖ(ν)`, when
+the values are in a complete space, `ν` is finite and `p < ∞`.
+
+This is the common part of several constructions of the stochastic integral, with `‖B‖ ≤ 1`. The
+maximal inequality holds with `p = 2` for a càdlàg square-integrable martingale `X` with values in a
+Hilbert space, when the integrals also take their values in a Hilbert space; then `ν` is a multiple
+of the Doléans measure of the predictable quadratic variation of `X` and `S` is the set of all
+times. It holds with `p = 1` for a right-continuous process `X` of integrable variation, with values
+in any normed space. For a càdlàg semimartingale, again with Hilbert spaces, it holds with `p = 2`
+for a sequence of measures `ν k`, with `S k = {t | t < τ k}` for the stopping times `τ k` of a
+localizing sequence. For this reason the existence theorem is stated for countably many pairs
+`(S k, ν k)`: it gives one process `Y` which is the limit for all of them, and no gluing is needed.
 
 The maximal inequality is stated with the seminorm `eLpNorm`, which is `∞` on functions that are not
-almost everywhere strongly measurable. It therefore contains the measurability of the suprema. For
-`p = 2`, `TauCeti.eLpNorm_two_iSup_sq_eq_lintegral` relates it to the integral of the supremum of
-the squares.
+almost everywhere strongly measurable. When its right-hand side is finite, it therefore contains the
+almost everywhere strong measurability of the supremum. For `p = 2`,
+`TauCeti.eLpNorm_two_sq_eq_lintegral_sq` and `ENNReal.iSup_pow_of_ne_zero` relate it to the integral
+of the supremum of the squares.
 
 ## Main statements
 
 * `TauCeti.SimpleProcess.exists_forall_eLpNorm_iSup_integral_sub_le`: existence of the limit `Y`,
-  for countably many maximal inequalities. It is adapted if `X` is.
+  for countably many maximal inequalities. It is strongly adapted if `X` is strongly adapted.
 * `TauCeti.SimpleProcess.ae_tendstoUniformlyOn_limUnder_integral`: almost sure uniform convergence
   of `W n ●[B] X` when the increments of `W` are summable in `Lᵖ(ν)`.
 * `TauCeti.SimpleProcess.eLpNorm_iSup_integral_sub_le`: the approximation inequality for the limit.
 * `TauCeti.SimpleProcess.eLpNorm_iSup_le_of_tendsto_integral`: the maximal inequality for the limit.
 * `TauCeti.SimpleProcess.ae_eq_of_tendsto_integral`: the limit does not depend on the approximating
   sequence.
-* `TauCeti.SimpleProcess.ae_continuousWithinAt_Ioi_of_tendstoUniformlyOn_integral`: the limit is
-  right-continuous if `X` is.
+* `TauCeti.SimpleProcess.ae_continuousWithinAt_Ioi_of_tendstoUniformlyOn_integral`: if `X` is
+  right-continuous and `W n ●[B] X` converges uniformly on `S`, almost surely, then almost surely
+  the limit is right-continuous at the times `t` such that `S` contains a right neighbourhood of
+  `t`.
 
 ## References
 
@@ -87,8 +99,20 @@ private theorem eLpNorm_iSup_integral_sub_integral_le
     eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖(U ●[B] X) t ω - (U' ●[B] X) t ω‖ₑ) p P ≤
       eLpNorm (uncurry ⇑U - uncurry ⇑U') p ν := by
   have h := hB (U - U')
-  rw [integral_sub_left, coe_sub] at h
-  exact h
+  rw [integral_sub_left, uncurry_coe_sub] at h
+  simpa only [Pi.sub_apply] using h
+
+/-- If the increments of `W` are summable in `Lᵖ(ν)`, then so are the maximal functions of the
+increments of the elementary integrals. -/
+private theorem tsum_eLpNorm_iSup_edist_integral_succ_ne_top
+    (hB : ∀ U : SimpleProcess E 𝓕, eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖(U ●[B] X) t ω‖ₑ) p P ≤
+      eLpNorm (uncurry ⇑U) p ν)
+    (hW : ∑' n, eLpNorm (uncurry ⇑(W (n + 1)) - uncurry ⇑(W n)) p ν ≠ ∞) :
+    ∑' n, eLpNorm (fun ω ↦ ⨆ t ∈ S ω, edist ((W n ●[B] X) t ω) ((W (n + 1) ●[B] X) t ω)) p P ≠
+      ∞ := by
+  refine ne_top_of_le_ne_top hW (tsum_le_tsum fun n ↦ ?_)
+  rw [eLpNorm_sub_comm]
+  simpa only [eDist_eq_eNorm_sub] using eLpNorm_iSup_integral_sub_integral_le hB (W n) (W (n + 1))
 
 /-- **Almost sure uniform convergence.** Under the maximal inequality on `S` for the measure `ν`, if
 the increments of a sequence `W` of simple processes are summable in `Lᵖ(ν)`, then almost surely the
@@ -99,22 +123,8 @@ theorem ae_tendstoUniformlyOn_limUnder_integral [CompleteSpace G] (hp : 1 ≤ p)
     (hW : ∑' n, eLpNorm (uncurry ⇑(W (n + 1)) - uncurry ⇑(W n)) p ν ≠ ∞) :
     ∀ᵐ ω ∂P, TendstoUniformlyOn (fun n t ↦ (W n ●[B] X) t ω)
       (fun t ↦ limUnder atTop fun n ↦ (W n ●[B] X) t ω) atTop (S ω) :=
-  ae_tendstoUniformlyOn_limUnder_of_tsum_eLpNorm_iSup_ne_top (Y := fun n ↦ W n ●[B] X) hp
-    (ne_top_of_le_ne_top hW
-      (tsum_le_tsum fun n ↦ eLpNorm_iSup_integral_sub_integral_le hB (W (n + 1)) (W n)))
-
-/-- If the distances of `W n` to `V` are summable, so are the increments of `W`. -/
-private theorem tsum_eLpNorm_succ_sub_ne_top (hp : 1 ≤ p)
-    (hW : ∑' n, eLpNorm (uncurry ⇑(W n) - uncurry V) p ν ≠ ∞) :
-    ∑' n, eLpNorm (uncurry ⇑(W (n + 1)) - uncurry ⇑(W n)) p ν ≠ ∞ := by
-  have h1 : ∑' n, eLpNorm (uncurry ⇑(W (n + 1)) - uncurry V) p ν ≠ ∞ :=
-    ne_top_of_le_ne_top hW (tsum_comp_le_tsum_of_injective (add_left_injective 1)
-      fun n ↦ eLpNorm (uncurry ⇑(W n) - uncurry V) p ν)
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨h1, hW⟩) ?_
-  rw [← tsum_add]
-  refine tsum_le_tsum fun n ↦ ?_
-  rw [← sub_sub_sub_cancel_right (uncurry ⇑(W (n + 1))) (uncurry ⇑(W n)) (uncurry V)]
-  exact eLpNorm_sub_le hp
+  ae_tendstoUniformlyOn_limUnder_of_tsum_eLpNorm_iSup_edist_succ_ne_top
+    (Y := fun n ↦ W n ●[B] X) hp (tsum_eLpNorm_iSup_edist_integral_succ_ne_top hB hW)
 
 /-- **The approximation inequality.** Under the maximal inequality on `S` for the measure `ν`, if
 simple processes `W n` tend to `V` in `Lᵖ(ν)` and `W n ●[B] X` tends to `Y` pointwise on `S`, almost
@@ -135,19 +145,16 @@ theorem eLpNorm_iSup_integral_sub_le (hp : 1 ≤ p)
     ((tsum_le_tsum fun n ↦ (hlt n).le).trans_lt (by simp)).ne
   have hunif : ∀ᵐ ω ∂P, TendstoUniformlyOn (fun n t ↦ (W (φ n) ●[B] X) t ω)
       (fun t ↦ Y t ω) atTop (S ω) :=
-    ae_tendstoUniformlyOn_of_tsum_eLpNorm_iSup_ne_top (Y := fun n ↦ W (φ n) ●[B] X) hp
-      (ne_top_of_le_ne_top (tsum_eLpNorm_succ_sub_ne_top (W := W ∘ φ) hp hsum)
-        (tsum_le_tsum fun n ↦ eLpNorm_iSup_integral_sub_integral_le hB _ _))
+    ae_tendstoUniformlyOn_of_tsum_eLpNorm_iSup_edist_succ_ne_top (Y := fun n ↦ W (φ n) ●[B] X) hp
+      (tsum_eLpNorm_iSup_edist_integral_succ_ne_top (W := fun n ↦ W (φ n)) hB
+        (tsum_eLpNorm_succ_sub_ne_top hsum))
       (hY.mono fun ω hω t ht ↦ (hω t ht).comp hφ.tendsto_atTop)
-  have hconst (ω : Ω) : TendstoUniformlyOn (fun (_ : ℕ) t ↦ (U ●[B] X) t ω)
-      (fun t ↦ (U ●[B] X) t ω) atTop (S ω) :=
-    fun u hu ↦ .of_forall fun _ _ _ ↦ refl_mem_uniformity hu
   refine eLpNorm_iSup_le_of_ae_tendstoUniformlyOn
     (Y := fun n t ω ↦ (U ●[B] X) t ω - (W (φ n) ●[B] X) t ω)
     (Z := fun t ω ↦ (U ●[B] X) t ω - Y t ω)
     (c := fun n ↦ eLpNorm (uncurry ⇑U - uncurry V) p ν +
       eLpNorm (uncurry ⇑(W (φ n)) - uncurry V) p ν)
-    (hunif.mono fun ω hω ↦ (hconst ω).sub hω) (fun n ↦ ?_) ?_
+    (hunif.mono fun ω hω ↦ TendstoUniformlyOn.const_left.sub hω) (fun n ↦ ?_) ?_
   · refine (eLpNorm_iSup_integral_sub_integral_le hB U (W (φ n))).trans ?_
     rw [← sub_sub_sub_cancel_right (uncurry ⇑U) (uncurry ⇑(W (φ n))) (uncurry V)]
     exact eLpNorm_sub_le hp
@@ -164,8 +171,8 @@ theorem eLpNorm_iSup_le_of_tendsto_integral (hp : 1 ≤ p)
     (hY : ∀ᵐ ω ∂P, ∀ t ∈ S ω, Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω))) :
     eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖Y t ω‖ₑ) p P ≤ eLpNorm (uncurry V) p ν := by
   have h := eLpNorm_iSup_integral_sub_le hp hB hW hY 0
-  have h0 : uncurry ⇑(0 : SimpleProcess E 𝓕) = 0 := by rw [coe_zero]; rfl
-  simpa only [integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg, h0, eLpNorm_neg] using h
+  simpa only [integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg, uncurry_coe_zero,
+    eLpNorm_neg] using h
 
 /-- **Independence of the approximating sequence.** Under the maximal inequality on `S` for the
 measure `ν`, if `W n - W' n` tends to `0` in `Lᵖ(ν)` and the elementary integrals `W n ●[B] X` and
@@ -178,14 +185,14 @@ theorem ae_eq_of_tendsto_integral (hp : 1 ≤ p)
     (hY : ∀ᵐ ω ∂P, ∀ t ∈ S ω, Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
     (hY' : ∀ᵐ ω ∂P, ∀ t ∈ S ω, Tendsto (fun n ↦ (W' n ●[B] X) t ω) atTop (𝓝 (Y' t ω))) :
     ∀ᵐ ω ∂P, ∀ t ∈ S ω, Y t ω = Y' t ω := by
-  have h0 : uncurry (0 : ι → Ω → E) = 0 := rfl
   -- The differences `W n - W' n` approximate the process `0`.
-  have h := eLpNorm_iSup_le_of_tendsto_integral (V := 0) (Y := Y - Y') (W := fun n ↦ W n - W' n)
-    hp hB (hWW'.congr fun n ↦ by rw [coe_sub, h0, sub_zero]; rfl) (by
+  have h := eLpNorm_iSup_le_of_tendsto_integral (V := ⇑(0 : SimpleProcess E 𝓕)) (Y := Y - Y')
+    (W := fun n ↦ W n - W' n) hp hB
+    (hWW'.congr fun n ↦ by rw [uncurry_coe_sub, uncurry_coe_zero, sub_zero]) (by
       filter_upwards [hY, hY'] with ω h h' t ht
       refine ((h t ht).sub (h' t ht)).congr fun n ↦ ?_
       rw [integral_sub_left, Pi.sub_apply, Pi.sub_apply])
-  rw [h0, eLpNorm_zero, nonpos_iff_eq_zero,
+  rw [uncurry_coe_zero, eLpNorm_zero, nonpos_iff_eq_zero,
     eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne'] at h
   filter_upwards [h] with ω hω t ht
   have := (ENNReal.iSup_eq_zero.1 (ENNReal.iSup_eq_zero.1 hω t)) ht
@@ -196,13 +203,14 @@ theorem ae_eq_of_tendsto_integral (hp : 1 ≤ p)
 /-- If `Y` satisfies the approximation inequality for `V`, then almost surely `W n ●[B] X` converges
 to `Y` uniformly on `S`, for every sequence `W` of simple processes with summable distances to `V`
 in `Lᵖ(ν)`. -/
-theorem ae_tendstoUniformlyOn_integral_of_eLpNorm_sub_le (hp : 1 ≤ p)
+theorem ae_tendstoUniformlyOn_integral_of_forall_eLpNorm_iSup_integral_sub_le (hp : 1 ≤ p)
     (hY : ∀ U : SimpleProcess E 𝓕, eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖(U ●[B] X) t ω - Y t ω‖ₑ) p P ≤
       eLpNorm (uncurry ⇑U - uncurry V) p ν)
     (hW : ∑' n, eLpNorm (uncurry ⇑(W n) - uncurry V) p ν ≠ ∞) :
     ∀ᵐ ω ∂P, TendstoUniformlyOn (fun n t ↦ (W n ●[B] X) t ω) (fun t ↦ Y t ω) atTop (S ω) :=
-  ae_tendstoUniformlyOn_of_tsum_eLpNorm_iSup_sub_ne_top (Y := fun n ↦ W n ●[B] X) hp
-    (ne_top_of_le_ne_top hW (tsum_le_tsum fun n ↦ hY (W n)))
+  ae_tendstoUniformlyOn_of_tsum_eLpNorm_iSup_edist_ne_top (Y := fun n ↦ W n ●[B] X) hp
+    (ne_top_of_le_ne_top hW (tsum_le_tsum fun n ↦ by
+      simpa only [eDist_eq_eNorm_sub] using hY (W n)))
 
 /-- Two processes which satisfy the approximation inequality for the same `V` are almost surely
 equal on `S`, if some sequence of simple processes has summable distances to `V` in `Lᵖ(ν)`. -/
@@ -213,8 +221,9 @@ theorem ae_eq_of_forall_eLpNorm_iSup_integral_sub_le (hp : 1 ≤ p)
       eLpNorm (uncurry ⇑U - uncurry V) p ν)
     (hW : ∑' n, eLpNorm (uncurry ⇑(W n) - uncurry V) p ν ≠ ∞) :
     ∀ᵐ ω ∂P, ∀ t ∈ S ω, Y t ω = Y' t ω := by
-  filter_upwards [ae_tendstoUniformlyOn_integral_of_eLpNorm_sub_le hp hY hW,
-    ae_tendstoUniformlyOn_integral_of_eLpNorm_sub_le hp hY' hW] with ω h h' t ht
+  filter_upwards [ae_tendstoUniformlyOn_integral_of_forall_eLpNorm_iSup_integral_sub_le hp hY hW,
+    ae_tendstoUniformlyOn_integral_of_forall_eLpNorm_iSup_integral_sub_le hp hY' hW]
+    with ω h h' t ht
   exact tendsto_nhds_unique (h.tendsto_at ht) (h'.tendsto_at ht)
 
 omit [MeasurableSpace ι] in
@@ -237,8 +246,8 @@ theorem ae_continuousWithinAt_Ioi_of_tendstoUniformlyOn_integral [TopologicalSpa
 maximal inequality on `S k` for a finite measure `ν k`, for countably many `k`, with `1 ≤ p < ∞`.
 For every strongly predictable process `V` which is in `Lᵖ(ν k)` for all `k`, there is a process `Y`
 which satisfies the approximation inequality for `V`, on `S k` and for the measure `ν k`, for all
-`k`. Its values are strongly measurable if those of `X` are, and it is adapted if `X` is, without
-completing the filtration. -/
+`k`. Its values are strongly measurable if those of `X` are, and it is strongly adapted if `X` is
+strongly adapted, without completing the filtration. -/
 theorem exists_forall_eLpNorm_iSup_integral_sub_le {κ : Type*} [Countable κ] [CompleteSpace G]
     [(atTop : Filter ι).IsCountablyGenerated] [TopologicalSpace ι] [OrderClosedTopology ι]
     [OpensMeasurableSpace ι] {S : κ → Ω → Set ι} {ν : κ → Measure (ι × Ω)}
@@ -259,6 +268,6 @@ theorem exists_forall_eLpNorm_iSup_integral_sub_le {κ : Type*} [Countable κ] [
   · refine eLpNorm_iSup_integral_sub_le hp_one (hB k)
       (ENNReal.tendsto_atTop_zero_of_tsum_ne_top (hW k)) ?_
     exact (ae_tendstoUniformlyOn_limUnder_integral hp_one (hB k)
-      (tsum_eLpNorm_succ_sub_ne_top hp_one (hW k))).mono fun ω hω t ht ↦ hω.tendsto_at ht
+      (tsum_eLpNorm_succ_sub_ne_top (hW k))).mono fun ω hω t ht ↦ hω.tendsto_at ht
 
 end TauCeti.SimpleProcess

@@ -43,11 +43,4 @@ theorem TendstoUniformlyOn.tendsto_iSup_eNorm (h : TendstoUniformlyOn f f₀ l s
     Tendsto (fun i ↦ ⨆ x ∈ s, ‖f i x‖ₑ) l (𝓝 (⨆ x ∈ s, ‖f₀ x‖ₑ)) := by
   have hd := h.tendsto_iSup_enorm_sub
   simp only [iSup_subtype'] at hd ⊢
-  -- The two suprema differ by at most the supremum of the extended norm of the difference.
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le
-    (g := fun i ↦ (⨆ x : s, ‖f₀ x‖ₑ) - ⨆ x : s, ‖f i x - f₀ x‖ₑ)
-    (h := fun i ↦ (⨆ x : s, ‖f₀ x‖ₑ) + ⨆ x : s, ‖f i x - f₀ x‖ₑ) ?_ ?_ (fun i ↦ ?_) fun i ↦ ?_
-  · simpa using ENNReal.Tendsto.sub tendsto_const_nhds hd (.inr ENNReal.zero_ne_top)
-  · simpa using tendsto_const_nhds.add hd
-  · exact tsub_le_iff_right.2 (TauCeti.iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub _ _)
-  · exact TauCeti.iSup_eNorm_le_iSup_eNorm_add_iSup_eNorm_sub' _ _
+  exact TauCeti.tendsto_iSup_eNorm_of_tendsto_iSup_eNorm_sub hd

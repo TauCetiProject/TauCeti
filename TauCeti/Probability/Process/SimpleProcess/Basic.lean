@@ -54,6 +54,8 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.coe_add`, `coe_smul`: the coercion to processes is linear.
 * `TauCeti.SimpleProcess.integral_add_left`, `integral_add_right`, …: the elementary integral is
   bilinear in the simple process and in the integrator.
+* `TauCeti.SimpleProcess.integral_ite_le_apply`: the elementary integral against a process with one
+  jump `ξ` at a time `s > ⊥` is `1_{s ≤ t} B (V s) ξ`.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
 * `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
@@ -305,6 +307,17 @@ theorem coe_neg (V : SimpleProcess E 𝓕) : ⇑(-V) = -⇑V := by
 theorem coe_sub (V W : SimpleProcess E 𝓕) : ⇑(V - W) = ⇑V - ⇑W := by
   rw [sub_eq_add_neg, coe_add, coe_neg, sub_eq_add_neg]
 
+/-- The process of `0`, as a function on `ι × Ω`, is `0`. -/
+theorem uncurry_coe_zero : Function.uncurry ⇑(0 : SimpleProcess E 𝓕) = 0 := by
+  ext q
+  simp [Function.uncurry_def]
+
+/-- The process of a difference, as a function on `ι × Ω`, is the difference of the processes. -/
+theorem uncurry_coe_sub (V W : SimpleProcess E 𝓕) :
+    Function.uncurry ⇑(V - W) = Function.uncurry ⇑V - Function.uncurry ⇑W := by
+  ext q
+  simp [Function.uncurry_def]
+
 @[simp]
 theorem coe_smul (c : ℝ) (V : SimpleProcess E 𝓕) : ⇑(c • V) = c • ⇑V := by
   ext t ω
@@ -467,6 +480,23 @@ theorem integral_sub_const_right (V : SimpleProcess E 𝓕) (X : ι → Ω → F
     (V ●[B] fun t ω ↦ X t ω - C ω) = (V ●[B] X) := by
   ext t ω
   simp [integral_apply]
+
+/-! #### Integrators with one jump -/
+
+/-- The elementary integral against the process `t ↦ 1_{s ≤ t} ξ`, for `⊥ < s`. -/
+theorem integral_ite_le_apply (V : SimpleProcess E 𝓕) {s : ι} (hs : ⊥ < s) (ξ : Ω → F) (t : ι)
+    (ω : Ω) :
+    (V ●[B] fun t ω ↦ if s ≤ t then ξ ω else 0) t ω = if s ≤ t then B (V s ω) (ξ ω) else 0 := by
+  rw [integral_apply]
+  split_ifs with hst
+  · rw [V.apply_of_ne_bot hs.ne', map_sum, FunLike.coe_sum, Finset.sum_apply]
+    refine Finset.sum_congr rfl fun q hq ↦ ?_
+    -- The increment over `(q.1, q.2]` is `ξ` if this interval contains `s`, and `0` otherwise.
+    have hle := V.le_of_mem_support_value q hq
+    by_cases h1 : q.1 < s
+    · by_cases h2 : s ≤ q.2 <;> simp [h1, h2, hst, h1.not_ge]
+    · simp [h1, hst, not_lt.1 h1, (not_lt.1 h1).trans hle]
+  · simp [hst]
 
 /-! #### Pathwise dependence -/
 

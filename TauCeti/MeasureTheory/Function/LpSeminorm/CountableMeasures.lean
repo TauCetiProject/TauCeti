@@ -25,6 +25,19 @@ For `p = ∞` there may be no such measure: the essential suprema of the functio
 ## Main statements
 
 * `TauCeti.exists_isFiniteMeasure_memLp_forall_le_smul`: the common dominating measure.
+
+## References
+
+* M. Métivier, *Semimartingales: a course on stochastic processes*, de Gruyter, 1982, §24.1,
+  Lemma 1.
+
+## Provenance
+
+The weighted sum of the measures is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Integral/Construction.lean` by Rémy Degenne, in the proof of `exists_isApproxSeq`.
+There the exponent is `2` and the measures are those of a control process.
 -/
 
 public section
@@ -35,7 +48,7 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {α ε κ : Type*} {mα : MeasurableSpace α} [TopologicalSpace ε]
-  [TopologicalSpace.PseudoMetrizableSpace ε] [ContinuousENorm ε] [Countable κ] {p : ℝ≥0∞}
+  [TopologicalSpace.PseudoMetrizableSpace ε] [ENorm ε] [Countable κ] {p : ℝ≥0∞}
 
 /-- **A common dominating measure.** If `f` is in `Lᵖ(ν k)` for countably many finite measures
 `ν k`, `p < ∞`, then there is a finite measure `μ` such that `f` is in `Lᵖ(μ)` and every `ν k` is at
