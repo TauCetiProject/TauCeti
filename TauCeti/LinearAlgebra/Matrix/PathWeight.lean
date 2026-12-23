@@ -37,6 +37,12 @@ path weights, in both directions, while preserving the vertex list.
 ## Main results
 
 * `Matrix.sum_pathWeight_cons`: the path weights of words starting at `i` sum to `(M ^ n *ᵥ 1) i`.
+* `Matrix.pathWeight_append_init`: the path weight of two words joined at a shared letter is the
+  product of their path weights.
+* `Matrix.pathWeight_transpose`: the path weight for the transpose is the path weight of the
+  reversed word.
+* `Matrix.pathWeight_eq_prod_range`: the path weight of a word cut from a sequence `c : ℕ → α`, as
+  a product over `Finset.range n`.
 * `Matrix.sum_pathWeight`: all path weights of words of length `n + 1` sum to
   `∑ i, (M ^ n *ᵥ 1) i`.
 -/
@@ -85,6 +91,48 @@ theorem pathWeight_snoc (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) 
     M.pathWeight (Fin.snoc w j : Fin (n + 2) → α) = M.pathWeight w * M (w (Fin.last n)) j := by
   simp only [pathWeight_def, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_castSucc,
     Fin.succ_last, Fin.snoc_last]
+
+/-- The path weight of the word `c 0, ..., c n` cut from a sequence `c : ℕ → α` is the product of
+the entries `M (c k) (c (k + 1))` over `k < n`. -/
+@[to_additive walkWeight_eq_sum_range
+/-- The walk weight of the word `c 0, ..., c n` cut from a sequence `c : ℕ → α` is the sum of the
+entries `M (c k) (c (k + 1))` over `k < n`. -/]
+theorem pathWeight_eq_prod_range (M : Matrix α α R) (n : ℕ) (c : ℕ → α) :
+    M.pathWeight (fun k : Fin (n + 1) ↦ c k) = ∏ k ∈ Finset.range n, M (c k) (c (k + 1)) := by
+  simp only [pathWeight_def, Fin.val_castSucc, Fin.val_succ]
+  exact Fin.prod_univ_eq_prod_range (fun k ↦ M (c k) (c (k + 1))) n
+
+/-- **Concatenation.** If the word `v` starts at the last letter of the word `u`, then the path
+weight of `u` followed by `v`, with the shared letter written once, is the product of the path
+weights of `u` and `v`. -/
+@[to_additive walkWeight_append_init
+/-- **Concatenation.** If the word `v` starts at the last letter of the word `u`, then the walk
+weight of `u` followed by `v`, with the shared letter written once, is the sum of the walk weights
+of `u` and `v`. -/]
+theorem pathWeight_append_init (M : Matrix α α R) {n m : ℕ} (u : Fin (n + 1) → α)
+    (v : Fin (m + 1) → α) (h : u (Fin.last n) = v 0) :
+    M.pathWeight (Fin.append (Fin.init u) v : Fin (n + (m + 1)) → α) =
+      M.pathWeight u * M.pathWeight v := by
+  induction m with
+  | zero => rw [Fin.append_right_eq_snoc, ← h, Fin.snoc_init_self, pathWeight_fin_one, mul_one]
+  | succ m ih =>
+    cases v using Fin.snocCases with
+    | snoc v j =>
+      rw [Fin.append_snoc, pathWeight_snoc, pathWeight_snoc,
+        ih v (by rw [h, Fin.snoc_apply_zero]), mul_assoc]
+      -- The last letter of the joined word is the last letter of `v`.
+      exact congrArg (fun i ↦ M.pathWeight u * (M.pathWeight v * M i j))
+        (Fin.append_right (Fin.init u) v (Fin.last m))
+
+/-- **Reversal.** The path weight of a word for the transpose is the path weight of the reversed
+word. -/
+@[to_additive walkWeight_transpose
+/-- **Reversal.** The walk weight of a word for the transpose is the walk weight of the reversed
+word. -/]
+theorem pathWeight_transpose (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) :
+    Mᵀ.pathWeight w = M.pathWeight (w ∘ Fin.rev) := by
+  simp only [pathWeight_def, transpose_apply]
+  exact Fintype.prod_equiv Fin.revPerm _ _ fun k ↦ by simp [Fin.rev_castSucc, Fin.rev_succ]
 
 /-- If every transition `i → j` of a word satisfies `M i j * x j = x i`, then the path weight of
 the word times the value of `x` at its last letter is the value of `x` at its first letter. -/

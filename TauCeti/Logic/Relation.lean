@@ -11,6 +11,11 @@ public import Mathlib.Data.Set.Basic
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Preorder.Chain
 
+import Mathlib.Data.List.Chain
+import Mathlib.Data.List.GetD
+import Mathlib.Order.SuccPred.Nat
+import Mathlib.Order.SuccPred.Relation
+
 /-!
 # Closures of relations: totality, local agreement and monotone functions
 
@@ -72,6 +77,8 @@ to itself (`Acc.not_rel_self`).
 * `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
 * `Relation.TransGen.exists_mem_of_isChain`: a chain of edges along a chain of relations lies in a
   single member.
+* `Relation.reflTransGen_iff_exists_chain`: points joined by a chain of edges are joined by one
+  indexed by `ℕ`, and conversely.
 * `Relation.reflTransGen_iff_exists_injective_chain`: points joined by a chain through common
   blocks are joined by one with pairwise distinct points and pairwise distinct blocks.
 * `List.exists_foldlM_eq_some_iff_reflTransGen`: a defined word of partial maps is a chain of
@@ -231,16 +238,22 @@ variable {α : Type*} {r : α → α → Prop} {a b : α}
 private def IsChainOfLength (r : α → α → Prop) (a b : α) (n : ℕ) (x : ℕ → α) : Prop :=
   x 0 = a ∧ x n = b ∧ ∀ i < n, r (x i) (x (i + 1))
 
-private theorem exists_isChainOfLength_of_reflTransGen (h : ReflTransGen r a b) :
-    ∃ n x, IsChainOfLength r a b n x := by
-  induction h with
-  | refl => exact ⟨0, fun _ ↦ a, rfl, rfl, fun i hi ↦ absurd hi (Nat.not_lt_zero i)⟩
-  | @tail c d _ hcd ih =>
-    obtain ⟨n, x, hx0, hxn, hx⟩ := ih
-    refine ⟨n + 1, fun i ↦ if i ≤ n then x i else d, by simpa using hx0, by simp, fun i hi ↦ ?_⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
-    · simpa [hi.le, Nat.succ_le_of_lt hi] using hx i hi
-    · simpa [hxn, Nat.not_succ_le_self] using hcd
+/-- **Chains indexed by `ℕ`.** The points `a` and `b` are joined by a chain of edges of `r` if
+and only if, for some `n`, there is a sequence `x : ℕ → α` with `x 0 = a`, `x n = b` and an edge
+`r (x i) (x (i + 1))` for each `i < n`. -/
+theorem reflTransGen_iff_exists_chain :
+    ReflTransGen r a b ↔
+      ∃ (n : ℕ) (x : ℕ → α), x 0 = a ∧ x n = b ∧ ∀ i < n, r (x i) (x (i + 1)) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨l, hl, hlast⟩ := List.exists_isChain_cons_of_relationReflTransGen h
+    refine ⟨l.length, fun i ↦ (a :: l).getD i a, by simp, ?_, fun i hi ↦ ?_⟩
+    · simpa [List.getLast_eq_getElem] using hlast
+    · have hi' : i + 1 < (a :: l).length := by simpa using hi
+      simpa only [List.getD_eq_getElem _ _ hi', List.getD_eq_getElem _ _ (Nat.lt_of_succ_lt hi')]
+        using hl.getElem i hi'
+  · rintro ⟨n, x, rfl, rfl, hx⟩
+    exact (reflTransGen_of_succ_of_le (fun i j ↦ r (x i) (x j)) (fun i hi ↦ hx i hi.2)
+      n.zero_le).lift x fun _ _ h ↦ h
 
 /-- Cutting out the points strictly between two equal points of a chain shortens it. -/
 private theorem isChainOfLength_cut_of_eq {n : ℕ} {x : ℕ → α} (h : IsChainOfLength r a b n x)
@@ -294,7 +307,8 @@ theorem reflTransGen_iff_exists_injective_chain {κ : Type*} (R : κ → α → 
   classical
   constructor
   · intro h
-    have hex := exists_isChainOfLength_of_reflTransGen h
+    have hex : ∃ n x, IsChainOfLength (fun x y ↦ ∃ k, R k x ∧ R k y) a b n x := by
+      simpa only [IsChainOfLength] using reflTransGen_iff_exists_chain.1 h
     obtain ⟨x, hx⟩ := Nat.find_spec hex
     have hmin (m : ℕ) (hm : m < Nat.find hex) : ¬∃ y, IsChainOfLength _ a b m y :=
       Nat.find_min hex hm
@@ -318,12 +332,11 @@ theorem reflTransGen_iff_exists_injective_chain {κ : Type*} (R : κ → α → 
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
       exacts [hkinj i j h j.isLt hij, hkinj j i h i.isLt hij.symm]
   · rintro ⟨n, x, k, -, -, rfl, rfl, hk⟩
-    have hreach (m : ℕ) (hm : m ≤ n) :
-        ReflTransGen (fun x y ↦ ∃ k, R k x ∧ R k y) (x 0) (x ⟨m, by omega⟩) := by
-      induction m with
-      | zero => exact .refl
-      | succ m ih => exact (ih (by omega)).tail ⟨k ⟨m, by omega⟩, hk ⟨m, by omega⟩⟩
-    exact hreach n le_rfl
+    refine reflTransGen_iff_exists_chain.2
+      ⟨n, fun i ↦ x ⟨min i n, by omega⟩, by simp, by simp [Fin.last], fun i hi ↦ ⟨k ⟨i, hi⟩, ?_⟩⟩
+    have h0 : min i n = i := by omega
+    have h1 : min (i + 1) n = i + 1 := by omega
+    simpa only [h0, h1, Fin.castSucc_mk, Fin.succ_mk] using hk ⟨i, hi⟩
 
 end IncidenceChain
 
