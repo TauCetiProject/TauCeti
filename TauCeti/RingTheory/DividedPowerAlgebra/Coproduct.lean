@@ -15,7 +15,9 @@ import Mathlib.LinearAlgebra.TensorProduct.Lift
 
 The degree-`(a,b)` part of the diagonal coproduct is represented by the polynomial law
 `x ↦ γ_a(x) ⊗ γ_b(x)`. This characterizes the map over every scalar algebra, including
-when the degree-`(a+b)` divided powers of individual vectors fail to span. For a projective
+when the degree-`(a+b)` divided powers of individual vectors fail to span. On a divided-power
+monomial it is the sum over the splittings of its exponents; for a two-variable monomial
+`x^{[s]} y^{[t]}` this is `mapIncl_homogeneousCoproduct_dp_mul_dp`. For a projective
 module, Roby's comparison transports the coproduct to symmetric tensors. Inside the ordinary
 tensor powers the transported map cuts a tensor after the first `a` slots.
 
@@ -109,6 +111,49 @@ theorem homogeneousCoproduct_prod_dp (a b : ℕ) {ι : Type*} [Fintype ι] [Deci
     TensorProduct.lid_tmul, lcoeff_apply, coeff_monomial, ite_smul, one_smul, zero_smul,
     Finset.sum_filter, Finset.sum_product, @eq_comm _ k]
   exact Finset.sum_comm
+
+/-- The coproduct of a two-variable divided-power monomial `x^{[s]} y^{[t]}`: the sum, over
+`p₁ + p₂ = a` and `q₁ + q₂ = b` with `p₁ + q₁ = s`, of `x^{[p₁]} y^{[p₂]} ⊗ x^{[q₁]} y^{[q₂]}`,
+computed inside `Γ_R(M) ⊗[R] Γ_R(M)`. Then also `p₂ + q₂ = t`. -/
+theorem mapIncl_homogeneousCoproduct_dp_mul_dp (a b : ℕ) {s t : ℕ} (hst : s + t = a + b)
+    (x y : M) :
+    mapIncl _ _ (homogeneousCoproduct R M a b
+        ⟨dp R s x * dp R t y, dp_mul_dp_mem_homogeneousSubmodule hst x y⟩) =
+      ∑ pq ∈ Finset.antidiagonal a ×ˢ Finset.antidiagonal b with pq.1.1 + pq.2.1 = s,
+        (dp R pq.1.1 x * dp R pq.1.2 y) ⊗ₜ[R] (dp R pq.2.1 x * dp R pq.2.2 y) := by
+  classical
+  -- Write the monomial as a product over `Fin 2` and reindex the splittings of its exponents.
+  have hk : ∑ i, (Finsupp.equivFunOnFinite.symm ![s, t] : Fin 2 →₀ ℕ) i = a + b := by
+    simp [Fin.sum_univ_two, hst]
+  have he : (⟨dp R s x * dp R t y, dp_mul_dp_mem_homogeneousSubmodule hst x y⟩ : Γₙ (a + b)) =
+      ⟨_, prod_dp_mem_homogeneousSubmodule_of_sum_eq ![x, y] _ hk⟩ := by
+    ext
+    simp [Fin.prod_univ_two]
+  rw [he, homogeneousCoproduct_prod_dp a b ![x, y] _ hk, map_sum]
+  refine Finset.sum_nbij' (fun fg ↦ ((fg.1 0, fg.1 1), (fg.2 0, fg.2 1)))
+    (fun pq ↦ (Finsupp.equivFunOnFinite.symm ![pq.1.1, pq.1.2],
+      Finsupp.equivFunOnFinite.symm ![pq.2.1, pq.2.2])) ?_ ?_ ?_ ?_ ?_
+  · intro fg hfg
+    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_finsuppAntidiag,
+      Finset.subset_univ, and_true, Fin.sum_univ_two, Finsupp.ext_iff, Fin.forall_fin_two,
+      add_apply, Finsupp.equivFunOnFinite_symm_apply_apply, Finset.mem_antidiagonal] at hfg ⊢
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hfg
+    omega
+  · intro pq hpq
+    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_finsuppAntidiag,
+      Finset.subset_univ, and_true, Fin.sum_univ_two, Finsupp.ext_iff, Fin.forall_fin_two,
+      add_apply, Finsupp.equivFunOnFinite_symm_apply_apply, Finset.mem_antidiagonal] at hpq ⊢
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    omega
+  · intro fg _
+    ext i <;> fin_cases i <;> simp [Finsupp.equivFunOnFinite_symm_apply_apply]
+  · intro pq _
+    simp [Finsupp.equivFunOnFinite_symm_apply_apply]
+  · intro fg hfg
+    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_finsuppAntidiag,
+      Finset.subset_univ, and_true] at hfg
+    rw [decompose_prod_dp _ _ hfg.1.1, decompose_prod_dp _ _ hfg.1.2]
+    simp [Fin.prod_univ_two]
 
 section BaseChange
 

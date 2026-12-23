@@ -163,14 +163,14 @@ theorem apply_eq_zero_of_even {R : Type*} [CommMonoidWithZero R] {N : ℕ}
 
 /-- A nonprincipal Dirichlet character sums to zero over a full period. This weakens the target
 assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` to any commutative semiring in which
-nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`. -/
+nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero`. -/
 theorem sum_range_eq_zero_of_ne_one {R : Type*} [CommSemiring R] [IsCancelMulZero R] {N : ℕ}
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) :
     ∑ n ∈ Finset.range N, χ n = 0 := by
   obtain rfl | _ := eq_zero_or_neZero N
   · simp
   rw [← ZMod.sum_val_eq_sum_range (fun n : ℕ ↦ χ n)]
-  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ
+  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero hχ
 
 /-- A character which factors through `d` takes the same value on level-units congruent modulo
 `d`. -/
