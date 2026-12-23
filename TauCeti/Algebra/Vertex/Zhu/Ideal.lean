@@ -25,8 +25,10 @@ associative product. The proof follows Zhu:
   (`TauCeti.VertexOperatorAlgebraAxioms.zhuResidueProduct_mem_zhuCircleSpan`), by integration by
   parts against `(1 + z)^{d+1} / z^{m+2}` and Pascal's rule in the shift;
 * the Borcherds identity in Zhu's residues (`TauCeti.FormalVertexAxioms.zhuResidue_borcherds`)
-  then shows that a residue product of pole order `l + 1` applied to a residue product of pole
-  order `k + 1` agrees modulo `O(V)` with the iterated residue products in the opposite order
+  then shows that the residue product of pole order `l + 1` applied to
+  `Res_z ((1 + z)^{wt u} Y(u,z) v / z^{k+1})` and `w` agrees modulo `O(V)` with
+  `Res_z ((1 + z)^{wt u} Y(u,z) x / z^{k+1})` for
+  `x = Res_w ((1 + w)^{wt v + k} Y(v,w) w / w^{l+1})`
   (`TauCeti.VertexOperatorAlgebraAxioms.zhuResidueProduct_zhuResidueProduct_sub_mem_zhuCircleSpan`).
 
 Its three cases `(k, l) = (0, 0), (0, 1), (1, 0)` are associativity, the left ideal law and the
