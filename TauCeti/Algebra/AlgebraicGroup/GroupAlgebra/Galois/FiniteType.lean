@@ -7,9 +7,7 @@ module
 
 public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Invariants
-import Mathlib.RingTheory.Jacobson.Ring
-import TauCeti.RingTheory.Invariant.Etale
-import TauCeti.RingTheory.Invariant.FiniteType
+import TauCeti.RingTheory.Invariant.FixedSubalgebra
 
 /-!
 # Finiteness of descended group algebras
@@ -29,8 +27,7 @@ algebra is finite type over `k`.
 
 Both arguments use only that the action is semilinear over `L`, so they are stated for every
 such action on an `L`-algebra (`MonoidHom.moduleFinite_fixedSubalgebra` and
-`MonoidHom.finiteType_fixedSubalgebra`). The action twisted by a crossed cocycle in
-`Galois/Twisted.lean` uses them too.
+`MonoidHom.finiteType_fixedSubalgebra` in `TauCeti.RingTheory.Invariant.FixedSubalgebra`).
 
 Finite type is necessary before the invariant algebra can serve as the coordinate algebra of the
 torus descended from the split torus `D(M)`. When `L/k` is finite Galois, the scalar extension of
@@ -42,8 +39,6 @@ generated and torsion-free.
 
 ## Main declarations
 
-* `MonoidHom.moduleFinite_fixedSubalgebra` and `MonoidHom.finiteType_fixedSubalgebra`: the two
-  results for every semilinear action on an `L`-algebra.
 * `TauCeti.GaloisDescent.instModuleFiniteGroupAlgebraInvariantsMonoidAlgebra`: the split group
   algebra is module-finite, hence integral, over its invariant algebra.
 * `TauCeti.GaloisDescent.instFiniteTypeGroupAlgebraInvariants`: the invariant algebra is finite
@@ -72,49 +67,6 @@ universe u_k u_L u_M
 
 variable {k : Type u_k} {L : Type u_L} {M : Type u_M}
 variable [Field k] [Field L] [Algebra k L] [AddCommGroup M]
-
-variable {A : Type*} [CommRing A] [Algebra k A] [Algebra L A] [IsScalarTower k L A]
-
-omit [IsScalarTower k L A] in
-/-- Let `A` be an `L`-algebra and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra
-automorphisms that is semilinear over `L`, and let `S` be its fixed `k`-subalgebra. When the
-automorphism group of `L/k` is finite, `A` is a finite `S`-module. -/
-theorem _root_.MonoidHom.moduleFinite_fixedSubalgebra [Finite (L ≃ₐ[k] L)]
-    (act : (L ≃ₐ[k] L) →* (A ≃ₐ[k] A))
-    (hact : ∀ σ (a : L) x, act σ (a • x) = σ a • act σ x)
-    (S : Subalgebra k A) (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
-    Module.Finite S A := by
-  let _ : SMul (L ≃ₐ[k] L) A := ⟨fun σ x ↦ act σ x⟩
-  let _ := MulSemiringAction.compHom A act
-  have : SMulCommClass (L ≃ₐ[k] L) k A := ⟨fun σ r x ↦ map_smul (act σ) r x⟩
-  obtain rfl : S = FixedPoints.subalgebra k A (L ≃ₐ[k] L) := Subalgebra.ext hS
-  have halg (σ : L ≃ₐ[k] L) (b : L) : act σ (algebraMap L A b) = algebraMap L A (σ b) := by
-    simp only [Algebra.algebraMap_eq_smul_one, hact, map_one]
-  -- The action is free on the spectrum: `algebraMap L A` is equivariant and the displacements
-  -- of the faithful action on the field `L` generate the unit ideal.
-  refine TauCeti.MulSemiringAction.moduleFinite (G := L ≃ₐ[k] L) fun σ hσ ↦
-    Ideal.span_smul_sub_eq_top_of_isUnit_map (r := 1) (algebraMap L A)
-      (fun τ b ↦ (halg τ b).symm) ?_ (by rw [map_one]; exact isUnit_one)
-  rw [TauCeti.MulSemiringAction.span_range_smul_sub_eq_top_of_faithfulSMul hσ]
-  exact Submodule.mem_top
-
-/-- Let `A` be an `L`-algebra of finite type and let `act` be an action of `L ≃ₐ[k] L` on `A` by
-`k`-algebra automorphisms, and let `S` be its fixed `k`-subalgebra. For a field extension `L/k`
-of finite type, `S` is of finite type over `k`. -/
-theorem _root_.MonoidHom.finiteType_fixedSubalgebra [Algebra.FiniteType k L]
-    [Algebra.FiniteType L A] (act : (L ≃ₐ[k] L) →* (A ≃ₐ[k] A))
-    (S : Subalgebra k A) (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
-    Algebra.FiniteType k S := by
-  -- By Zariski's lemma `L/k` is finite, so its automorphism group is finite.
-  have : Module.Finite k L := finite_of_finite_type_of_isJacobsonRing k L
-  have : Algebra.FiniteType k A := Algebra.FiniteType.trans (R := k) (S := L) inferInstance
-    inferInstance
-  let _ : SMul (L ≃ₐ[k] L) A := ⟨fun σ x ↦ act σ x⟩
-  let _ := MulSemiringAction.compHom A act
-  have : SMulCommClass (L ≃ₐ[k] L) k A := ⟨fun σ r x ↦ map_smul (act σ) r x⟩
-  obtain rfl : S = FixedPoints.subalgebra k A (L ≃ₐ[k] L) := Subalgebra.ext hS
-  -- Noether's finiteness theorem for the invariants of a finite group (Artin--Tate).
-  exact TauCeti.FixedPoints.finiteType_subalgebra k A (L ≃ₐ[k] L)
 
 /-- The split group algebra is finite as a module over its invariant algebra when the
 automorphism group of `L/k` is finite. Neither `L/k` nor the exponent group needs to be finitely
