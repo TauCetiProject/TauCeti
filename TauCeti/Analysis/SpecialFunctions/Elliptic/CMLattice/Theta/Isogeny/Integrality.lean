@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IntegralCoefficients
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -240,32 +241,19 @@ theorem exists_prod_subst_twistedTranslate_eq_prod_pow_mul (h : L.IsCMLattice d 
   have hYs : HasSubst ((taylorSeries (L.translatedY t a₁) 0).map ι) :=
     HasSubst.of_constantCoeff_zero' hY₀
   have hbs (i : σ) : HasSubst (b i) := HasSubst.of_constantCoeff_zero (hb i)
-  have ha : MvPowerSeries.HasSubst
-      fun i ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i) :=
-    MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦
-      PowerSeries.constantCoeff_subst_eq_zero (hb i) _ hY₀
+  have ha := MvPowerSeries.hasSubst_powerSeries_subst hYs hbs
   -- On each factor, the series of `T_{v i} θ` at `ι (conj δ) z` is `θ ^ N` times `G i (y)`.
   choose u hu heq using fun i ↦
     h.exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_mul hd hsq ι hiso
       hδ (hv i)
   choose G hG using fun i ↦ mem_substSubring_iff.1 (hu i)
   refine ⟨∏ i, PowerSeries.subst (MvPowerSeries.X i) (G i), ?_⟩
-  -- Substituting the parameters into the variable `i` of the product picks out `G i (y(b i))`.
-  have hX (i : σ) : HasSubst (MvPowerSeries.X i : MvPowerSeries σ (Subring.unitClosedBall K)) :=
-    HasSubst.X i
-  have hpick (i : σ) : MvPowerSeries.subst
-      (fun i ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i))
-        (PowerSeries.subst (MvPowerSeries.X (R := Subring.unitClosedBall K) i) (G i)) =
-      (G i).subst (((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i)) := by
-    rw [PowerSeries.subst_def (MvPowerSeries.X i),
-      MvPowerSeries.subst_comp_subst_apply (hX i).const ha, PowerSeries.subst_def]
-    simp only [MvPowerSeries.subst_X ha]
   rw [← MvPowerSeries.coe_substAlgHom ha, map_prod, ← Finset.prod_pow,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [MvPowerSeries.coe_substAlgHom, subst_smul_eq_subst_rescale (hbs i), heq i,
     subst_mul (hbs i), subst_pow (hbs i), ← hG i,
     ← Algebra.algebraMap_ofSubring, subst_map_algebraMap hYs, subst_comp_subst_apply hYs (hbs i),
-    hpick i]
+    MvPowerSeries.subst_powerSeriesSubst ha (HasSubst.X i), MvPowerSeries.subst_X ha]
 
 end PeriodPair.IsCMLattice
