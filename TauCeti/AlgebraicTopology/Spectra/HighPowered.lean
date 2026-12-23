@@ -28,6 +28,8 @@ file records only the arithmetic; it attaches no spectrum to `m`.
 * `Nat.highPowered_iff`: the same condition spelled out on `Nat.factorization`.
 * `Nat.Prime.highPowered_pow_iff` and `Nat.Coprime.highPowered_mul_iff`: the condition is checked
   one prime power at a time.
+* `Nat.HighPowered.mul` and `Nat.HighPowered.pow`: high-powered integers are closed under products
+  and powers.
 * `Nat.highPowered_pow`: `d ^ k` is high-powered for every positive `d` as soon as `k` is even and
   at least four.
 * `Nat.exists_dvd_highPowered`: every positive integer divides a high-powered one (namely its
@@ -153,20 +155,36 @@ public theorem Prime.not_highPowered {p : ℕ} (hp : p.Prime) : ¬ p.HighPowered
   have := (hp.highPowered_pow_iff one_ne_zero).mp (by rwa [pow_one])
   simp [e1QuotientExponent_iff] at this
 
-/-- The product of two coprime integers is high-powered exactly when both factors are. -/
+/-- The product of two high-powered integers is high-powered: the exponents add, and the
+conditions on them are closed under addition. -/
+public theorem HighPowered.mul {m n : ℕ} (hm : m.HighPowered) (hn : n.HighPowered) :
+    (m * n).HighPowered := by
+  refine highPowered_iff_factorization_eq_zero_or.mpr ⟨Nat.mul_pos hm.pos hn.pos, fun p ↦ ?_⟩
+  have hmp := hm.factorization_eq_zero_or p
+  have hnp := hn.factorization_eq_zero_or p
+  rw [factorization_mul hm.ne_zero hn.ne_zero, add_apply]
+  simp only [e1QuotientExponent_iff] at hmp hnp ⊢
+  grind
+
+/-- Every power of a high-powered integer is high-powered. -/
+public theorem HighPowered.pow {m : ℕ} (h : m.HighPowered) (k : ℕ) : (m ^ k).HighPowered := by
+  induction k with
+  | zero => simp
+  | succ k ih => simpa only [pow_succ] using ih.mul h
+
+/-- The product of two coprime integers is high-powered exactly when both factors are.
+Coprimality is only needed to pass from the product to the factors; see `Nat.HighPowered.mul`. -/
 public theorem Coprime.highPowered_mul_iff {m n : ℕ} (hmn : m.Coprime n) :
     (m * n).HighPowered ↔ m.HighPowered ∧ n.HighPowered := by
-  have hm : ∀ p ∈ m.primeFactors, (m * n).factorization p = m.factorization p := fun _ hp ↦
-    factorization_eq_of_coprime_left hmn (mem_primeFactors_iff_mem_primeFactorsList.mp hp)
-  have hn : ∀ p ∈ n.primeFactors, (m * n).factorization p = n.factorization p := fun _ hp ↦
-    factorization_eq_of_coprime_right hmn (mem_primeFactors_iff_mem_primeFactorsList.mp hp)
+  refine ⟨fun h ↦ ?_, fun h ↦ h.1.mul h.2⟩
   simp only [highPowered_def, hmn.primeFactors_mul, Finset.forall_mem_union,
-    CanonicallyOrderedAdd.mul_pos]
-  constructor
-  · rintro ⟨⟨hm0, hn0⟩, hpm, hpn⟩
-    exact ⟨⟨hm0, fun p hp ↦ hm p hp ▸ hpm p hp⟩, ⟨hn0, fun p hp ↦ hn p hp ▸ hpn p hp⟩⟩
-  · rintro ⟨⟨hm0, hpm⟩, ⟨hn0, hpn⟩⟩
-    exact ⟨⟨hm0, hn0⟩, fun p hp ↦ (hm p hp).symm ▸ hpm p hp, fun p hp ↦ (hn p hp).symm ▸ hpn p hp⟩
+    CanonicallyOrderedAdd.mul_pos] at h
+  obtain ⟨⟨hm0, hn0⟩, hpm, hpn⟩ := h
+  refine ⟨⟨hm0, fun p hp ↦ ?_⟩, ⟨hn0, fun p hp ↦ ?_⟩⟩
+  · rw [← factorization_eq_of_coprime_left hmn (mem_primeFactors_iff_mem_primeFactorsList.mp hp)]
+    exact hpm p hp
+  · rw [← factorization_eq_of_coprime_right hmn (mem_primeFactors_iff_mem_primeFactorsList.mp hp)]
+    exact hpn p hp
 
 /-- For every positive `d`, the power `d ^ k` is high-powered when `k` is even and at least four:
 every nonzero prime exponent of `d ^ k` is a positive multiple of `k`. -/
