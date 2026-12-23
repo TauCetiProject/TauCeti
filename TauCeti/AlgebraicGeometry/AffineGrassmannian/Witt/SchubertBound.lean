@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.ExactType
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.TensorProduct
+import TauCeti.RingTheory.WittVector.Tensor.Product
 
 /-!
 # The bounded pieces of the functor of Witt vector lattices

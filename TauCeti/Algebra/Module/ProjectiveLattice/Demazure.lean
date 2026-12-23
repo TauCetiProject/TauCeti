@@ -254,8 +254,8 @@ noncomputable def ofSteps : DemazureSublattice I μ Λ₀ :=
             (Submodule.comap_mono (hI i)))
         N_zero := by simp [N, h₀]
         N_eq_bot_of_forall_le i hi := by simp [N, hΛ i hi]
-        finite_gr i := have := hfin i; .equiv (e i)
-        projective_gr i := have := hproj i; .of_equiv (e i)
+        hasFiniteProjectiveGradedPieces :=
+          ⟨fun i ↦ have := hfin i; .equiv (e i), fun i ↦ have := hproj i; .of_equiv (e i)⟩
         rankAtStalk_gr i 𝔭 :=
           (congrFun (rankAtStalk_eq_of_equiv (e i).symm) 𝔭).trans (hrank i 𝔭) } }
 

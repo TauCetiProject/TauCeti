@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate.PDF
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!

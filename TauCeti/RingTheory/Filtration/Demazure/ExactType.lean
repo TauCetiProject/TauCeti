@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Subquotient
 import TauCeti.RingTheory.Filtration.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Flat.Reduced.Basic
@@ -88,7 +89,7 @@ private theorem nonempty_baseChange_gradedPiece_equiv {i : ℕ}
   -- The steps of the `I A'`-adic filtration are the spans of those of the `I`-adic one.
   have hN (k : ℕ) : F'.N k = (F.N k).baseChange A' := by
     rw [hF', hF, Submodule.baseChange_pow_smul_top]
-  exact ⟨F.baseChangeGrEquiv hinj ≪≫ₗ
+  exact ⟨Submodule.baseChangeSubquotientEquiv hinj (.inl (F.mono i)) ≪≫ₗ
     Submodule.subquotientEquivOfEq _ _ _ _ (hN (i + 1)).symm (hN i).symm⟩
 
 /-- The fibre of the `i`-th graded piece of the `I`-adic filtration of `M` at a prime containing `I`
@@ -109,8 +110,6 @@ private theorem finrank_fiber_gradedPiece [Module.Finite A M] (hfg : I.FG) {i : 
   obtain ⟨e⟩ := nonempty_baseChange_gradedPiece_equiv hF F' hF' hinj
   have := finite_N_of_eq_pow_smul_top hfg hF i
   have : Module.Finite A' (F'.GradedPiece i) := .equiv e
-  have := F'.finite_gr i
-  have := F'.projective_gr i
   let Q := q.asIdeal.comap (algebraMap A' (A' ⧸ I.map (algebraMap A A')))
   calc
     _ = finrank Q.ResidueField (Q.Fiber (A' ⊗[A] F.GradedPiece i)) :=
@@ -164,8 +163,7 @@ theorem exists_forall_N_eq_pow_smul_top_iff_forall_baseChange [IsReduced (A ⧸ 
   refine ⟨{
     toFiltration := F
     N_zero := h₀
-    finite_gr := inferInstance
-    projective_gr := fun i ↦ (hgr i).1
+    hasFiniteProjectiveGradedPieces := ⟨inferInstance, fun i ↦ (hgr i).1⟩
     rankAtStalk_gr := fun i ↦ (hgr i).2
     N_eq_bot_of_forall_le := fun i hi ↦ ?_ }, hF⟩
   -- Beyond the last part of `μ` the graded piece has rank zero, so `N i = I • N i` vanishes.
