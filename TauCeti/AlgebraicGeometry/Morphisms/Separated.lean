@@ -81,6 +81,10 @@ Consequently, if `X'` is separated over `S`, an `S`-extension `φExt : V' ⟶ X`
   separated scheme is a separated scheme.
 * `AlgebraicGeometry.isClosedImmersion_pullbackMap_id`: the canonical map `X ×_S Y ⟶ X ×_T Y` over
   a separated `S ⟶ T` is a closed immersion.
+* `AlgebraicGeometry.IsClosedImmersion.pullbackLift_specMap`: a surjective coordinate-ring map
+  from the tensor product makes the affine overlap comparison a closed immersion.
+* `AlgebraicGeometry.IsClosedImmersion.pullbackLift_iff_mapDesc`: a cartesian overlap is closed
+  in `X ×_S Y` exactly when the diagonal comparison is a closed immersion.
 * `AlgebraicGeometry.Scheme.Opens.isClosedImmersion_pullbackLift_inf`: the restricted graph of a
   universally closed morphism on an open of a separated scheme over the base is a closed immersion.
 * `AlgebraicGeometry.isClosedImmersion_equalizer_ι`: the equalizer of two morphisms agreeing
@@ -163,6 +167,50 @@ theorem IsSeparated.of_openCover (f : X ⟶ S) (𝒰 : X.OpenCover) [∀ i, IsSe
     ext <;> simp
   · exact H i j hij
 
+/-- The overlap of two affine schemes is closed in their fiber product if the induced
+map from the tensor product of coordinate rings is surjective. -/
+theorem IsClosedImmersion.pullbackLift_specMap {R A₁ A₂ A₁₂ : Type u} [CommRing R] [CommRing A₁]
+    [CommRing A₂] [CommRing A₁₂] [Algebra R A₁] [Algebra R A₂] [Algebra R A₁₂]
+    (f₁ : A₁ →ₐ[R] A₁₂) (f₂ : A₂ →ₐ[R] A₁₂)
+    (hf : Function.Surjective (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _))
+    (w : Spec.map (CommRingCat.ofHom f₁.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R A₁)) =
+      Spec.map (CommRingCat.ofHom f₂.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R A₂))) :
+    IsClosedImmersion (pullback.lift _ _ w) := by
+  -- Through `Spec A₁ ×_R Spec A₂ ≅ Spec (A₁ ⊗_R A₂)`, the overlap map is `Spec` of the
+  -- multiplication `A₁ ⊗_R A₂ → A₁₂`.
+  have e : pullback.lift _ _ w =
+      Spec.map (CommRingCat.ofHom
+        (Algebra.TensorProduct.lift f₁ f₂ fun _ _ ↦ .all _ _).toRingHom) ≫
+        (pullbackSpecIso R _ _).inv := by
+    apply pullback.hom_ext
+    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, pullback.lift_fst,
+        pullbackSpecIso_inv_fst, ← Spec.map_comp]
+      congr 1
+      ext
+      simp
+    · simp only [AlgHom.toRingHom_eq_coe, Category.assoc, pullback.lift_snd,
+        pullbackSpecIso_inv_snd, ← Spec.map_comp]
+      congr 1
+      ext
+      simp
+  rw [e, MorphismProperty.cancel_right_of_respectsIso (P := @IsClosedImmersion)]
+  exact .spec_of_surjective _ hf
+
+/-- A cartesian overlap is closed in the fiber product of the charts over the base
+exactly when the corresponding diagonal comparison is a closed immersion. -/
+theorem IsClosedImmersion.pullbackLift_iff_mapDesc {U X Y Z S : Scheme.{u}}
+    {i : U ⟶ X} {j : U ⟶ Y} {a : X ⟶ Z} {b : Y ⟶ Z} (p : Z ⟶ S)
+    {f : X ⟶ S} {g : Y ⟶ S} (ha : a ≫ p = f) (hb : b ≫ p = g)
+    (w : i ≫ a = j ≫ b) [IsIso (pullback.lift i j w)] (h : i ≫ f = j ≫ g) :
+    IsClosedImmersion (pullback.lift i j h) ↔ IsClosedImmersion (pullback.mapDesc a b p) := by
+  have he : pullback.lift i j w ≫ pullback.mapDesc a b p =
+      pullback.lift i j h ≫ (pullback.congrHom ha hb).inv := by
+    apply pullback.hom_ext <;> simp [pullback.mapDesc, pullback.map]
+  rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion
+    _ (pullback.congrHom ha hb).inv, ← he,
+    MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
 /-- **Separatedness from an affine open cover.** Let `X` be covered by affine opens `Uᵢ` such that
 for `i ≠ j` the intersection `Uᵢ ⊓ Uⱼ` is affine and its functions are generated, as a ring, by the
 restrictions of the functions on `Uᵢ` and on `Uⱼ`. Then `X` is separated: the map

@@ -71,6 +71,8 @@ successor of `k < n` to the rotation of `k`, read through `Fin.castSucc`
   cases.
 * `Fin.swap_zero_last_succ` and `Fin.swap_zero_last_castSucc`: the transposition of the endpoints
   `0` and `last n` of `Fin (n + 1)` against `Fin.succ`, `Fin.castSucc` and the rotation.
+The rotation of a tuple indexed by `Fin (n + 1)` moves its first entry to the end
+(`Fin.comp_finRotate_eq_snoc`).
 -/
 
 public section
@@ -268,6 +270,11 @@ theorem succAbove_adjacent_cases {n : ℕ} {p : Fin (n + 1)} {i : Fin n}
 theorem castSucc_finRotate_of_ne_last {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ last n) :
     (finRotate (n + 1) i).castSucc = i.succ :=
   Fin.ext (by rw [val_succ, val_castSucc, coe_finRotate_of_ne_last hi])
+
+/-- Rotating a tuple moves its first entry to the end. -/
+theorem comp_finRotate_eq_snoc {α : Type*} {n : ℕ} (g : Fin (n + 1) → α) :
+    g ∘ finRotate (n + 1) = snoc (tail g) (g 0) :=
+  funext fun i ↦ by rw [Function.comp_apply, snoc_eq_cons_rotate, cons_self_tail]
 
 /-- The position within its block of the index `finProdFinEquiv (b, i)` is `i`. -/
 @[simp]

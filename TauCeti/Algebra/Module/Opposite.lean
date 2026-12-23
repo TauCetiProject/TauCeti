@@ -20,6 +20,11 @@ is the form in which results about right modules, applied with `Aᵐᵒᵖ` in p
 `A`-modules. It is not a global instance, and `TauCeti.opOpSemilinearEquiv` transports module
 properties along the identity map.
 
+A ring isomorphism `e : A ≃+* B` is a semilinear equivalence of the right regular modules over the
+isomorphism `Aᵐᵒᵖ ≃+* Bᵐᵒᵖ` it induces (`RingEquiv.toOpSemilinearEquiv`), so right ideals and
+their quotients can be transported along it with Mathlib's `Submodule.map` and
+`Submodule.Quotient.equiv`.
+
 `TauCeti.OppositeBimodule` interchanges the left and right actions over the opposite base.
 Its left action is the original right action, and its right action is the original left
 action transported through the double-opposite equivalence.
@@ -197,3 +202,30 @@ end Actions
 end OppositeBimodule
 
 end TauCeti
+
+namespace RingEquiv
+
+variable {A B : Type*} [Semiring A] [Semiring B]
+
+/-- A ring isomorphism `e : A ≃+* B` as a semilinear equivalence of right regular modules: it is
+semilinear over the induced isomorphism `Aᵐᵒᵖ ≃+* Bᵐᵒᵖ` of opposite rings, since
+`e (x * a) = e x * e a`. This is the right-handed counterpart of Mathlib's
+`RingEquiv.toSemilinearEquiv`. -/
+def toOpSemilinearEquiv (e : A ≃+* B) :
+    haveI := RingHomInvPair.of_ringEquiv (RingEquiv.op e)
+    haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.op e)
+    A ≃ₛₗ[(RingEquiv.op e : Aᵐᵒᵖ →+* Bᵐᵒᵖ)] B :=
+  haveI := RingHomInvPair.of_ringEquiv (RingEquiv.op e)
+  haveI := RingHomInvPair.of_ringEquiv_symm (RingEquiv.op e)
+  { e with map_smul' := fun a x ↦ e.map_mul x a.unop }
+
+@[simp]
+theorem toOpSemilinearEquiv_apply (e : A ≃+* B) (x : A) : e.toOpSemilinearEquiv x = e x :=
+  (rfl)
+
+@[simp]
+theorem toOpSemilinearEquiv_symm_apply (e : A ≃+* B) (y : B) :
+    e.toOpSemilinearEquiv.symm y = e.symm y :=
+  (rfl)
+
+end RingEquiv

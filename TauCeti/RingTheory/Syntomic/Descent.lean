@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Extension.Presentation.Basic
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.Spectrum.Prime.Point
-import TauCeti.RingTheory.Syntomic.Fiber
+import TauCeti.RingTheory.Syntomic.Fiber.Basic
 import TauCeti.RingTheory.Syntomic.KrullDimension
 import TauCeti.RingTheory.Syntomic.LocalCriterion
 

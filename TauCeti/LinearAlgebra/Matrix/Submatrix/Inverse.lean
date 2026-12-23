@@ -20,6 +20,8 @@ vector through its precision matrix.
 It also records the covariance and cross-product identities for these normalized rows, and, for
 a selection `e : r → n` of rows of an `n × r` matrix `x` whose square block
 `x' = x.submatrix e id` is invertible, that the rows `e` of `x * x'⁻¹` form the identity matrix.
+If the rows `e` of `A * U` and `A * V` are `C * L` and `C * B` with `B` invertible, then the rows
+`e` of `A * (V * (B⁻¹ * L) - U)` vanish.
 
 ## Main results
 
@@ -29,6 +31,8 @@ a selection `e : r → n` of rows of an `n × r` matrix `x` whose square block
   coordinate selectors outside the block vanishes.
 * `Matrix.submatrix_mul_nonsing_inv_submatrix`: the rows `e` of `x * x'⁻¹` form the identity
   matrix, entrywise `Matrix.mul_nonsing_inv_submatrix_apply`.
+* `Matrix.submatrix_mul_sub_eq_zero_of_submatrix_mul_eq`: normalizing `V` by `B⁻¹ * L` matches
+  the rows `e` of `A * V` with those of `A * U`.
 
 The statement is adapted from `MSSS/Lattice/GaussianMarkov.lean` of
 <https://github.com/bjbraams/lean-MSSS>, with blocks indexed by finite sets.
@@ -126,5 +130,18 @@ theorem mul_nonsing_inv_submatrix_apply (h : IsUnit (x.submatrix e id).det) (c b
   congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
 
 end RowSelection
+
+/-- If the rows `e` of `A * U` and `A * V` are `C * L` and `C * B` with `B` invertible, then the
+rows `e` of `A * (V * (B⁻¹ * L) - U)` vanish. -/
+theorem submatrix_mul_sub_eq_zero_of_submatrix_mul_eq {l m n o : Type*} [Fintype m]
+    [DecidableEq m] [Fintype n] {e : o → l} {A : Matrix l n α} {U V : Matrix n m α}
+    {B L : Matrix m m α} {C : Matrix o m α} (hU : (A * U).submatrix e id = C * L)
+    (hV : (A * V).submatrix e id = C * B) (hB : IsUnit B.det) :
+    (A * (V * (B⁻¹ * L) - U)).submatrix e id = 0 := by
+  have hsub := submatrix_mul (A * V) (B⁻¹ * L) e id id Function.bijective_id
+  rw [submatrix_id_id] at hsub
+  rw [Matrix.mul_sub, ← Matrix.mul_assoc]
+  simp only [submatrix_sub, Pi.sub_apply, hsub, hV, hU]
+  rw [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hB, sub_self]
 
 end Matrix

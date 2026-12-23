@@ -66,6 +66,10 @@ theorem card (d k : ℕ) : Fintype.card (LatticeIndex d k) = (k + d).choose d :=
   have h : d + 1 + k - 1 = k + d := by omega
   rw [h, Nat.choose_symm_add]
 
+/-- There is a multi-index of every degree. -/
+instance : Nonempty (LatticeIndex d k) :=
+  Fintype.card_pos_iff.mp (by rw [card]; exact Nat.choose_pos (Nat.le_add_left d k))
+
 /-- There is only one degree-zero multi-index. -/
 instance : Subsingleton (LatticeIndex d 0) := by
   -- Expose the subtype as a finset coerced to a type so that the singleton identity

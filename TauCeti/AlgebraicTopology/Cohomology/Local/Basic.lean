@@ -91,33 +91,14 @@ theorem isIso_singularCohomologyMap_compl_of_starConvex (hK : StarConvex ℝ y K
       (TopPair.ofSubsetMap (𝟙 (TopCat.of E)) (B := Kᶜ) (B' := {y}ᶜ)
         (Set.compl_subset_compl.2 (Set.singleton_subset_iff.2 hy))) n) := by
   -- Both `E ∖ K` and `E ∖ {y}` deformation retract onto a sphere about `y` containing `K` in its
-  -- interior, so the inclusion induces isomorphisms on the cohomology of the subspaces.
+  -- interior; both homotopy equivalences are the inclusion of the sphere.
   obtain ⟨r, hKr⟩ := (isBounded_iff_subset_ball y).1 hKb
-  let e₁ := hK.complSphereHomotopyEquiv hy hKr
-  let e₂ := (starConvex_singleton y).complSphereHomotopyEquiv rfl
-    (Set.singleton_subset_iff.2 (hKr hy))
-  set f := TopPair.ofSubsetMap (𝟙 (TopCat.of E)) (B := Kᶜ) (B' := {y}ᶜ)
-    (Set.compl_subset_compl.2 (Set.singleton_subset_iff.2 hy))
-  refine TopPair.isIso_singularCohomologyMap_of_forall_isIso f (fun m ↦ ?_) (fun m ↦ ?_) n
-  · -- The ambient map is the identity of `E`, an isomorphism.
-    have : IsIso (TopPair.Hom.fst f) := by
-      rw [show TopPair.Hom.fst f = 𝟙 (TopCat.of E) from TopPair.ofSubsetMap_fst _ _]
-      exact IsIso.id (TopCat.of E)
-    exact (singularCohomologyFunctor R k M m).map_isIso (TopPair.Hom.fst f).op
-  · -- The inclusion of the sphere into `E ∖ K`, followed by the inclusion into `E ∖ {y}`, is the
-    -- inclusion of the sphere into `E ∖ {y}`; both sphere inclusions are homotopy equivalences.
-    let g₁ : TopCat.of (sphere y r) ⟶ (TopPair.ofSubset (Kᶜ : Set (TopCat.of E))).snd :=
-      TopCat.ofHom e₁.toFun
-    let g₂ : TopCat.of (sphere y r) ⟶ (TopPair.ofSubset ({y}ᶜ : Set (TopCat.of E))).snd :=
-      TopCat.ofHom e₂.toFun
-    have hfac : g₁ ≫ TopPair.Hom.snd f = g₂ := hK.ofHom_complSphereHomotopyEquiv_comp_snd hy hKr
-    have h₁ : IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) g₁ m) :=
-      e₁.isIso_singularCohomologyMap R k M m
-    have h₂ : IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
-        (TopPair.Hom.snd f) m ≫ TopCat.singularCohomologyMap g₁ m) := by
-      rw [← TopCat.singularCohomologyMap_comp, hfac]
-      exact e₂.isIso_singularCohomologyMap R k M m
-    exact IsIso.of_isIso_comp_right _ (TopCat.singularCohomologyMap g₁ m)
+  have hyr := Set.singleton_subset_iff.2 (hKr hy)
+  exact TopPair.isIso_singularCohomologyMap_ofSubsetMap_id_of_homotopyEquiv _
+    (hK.complSphereHomotopyEquiv hy hKr)
+    ((starConvex_singleton y).complSphereHomotopyEquiv rfl hyr)
+    (fun z ↦ (hK.coe_complSphereHomotopyEquiv_apply hy hKr z).trans
+      ((starConvex_singleton y).coe_complSphereHomotopyEquiv_apply rfl hyr z).symm) R k M n
 
 end StarConvex
 

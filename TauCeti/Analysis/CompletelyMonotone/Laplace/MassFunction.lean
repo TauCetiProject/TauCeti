@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.NNReal
-import TauCeti.MeasureTheory.Measure.Stieltjes
+import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 /-!
 # Mass functions and Laplace integration by parts

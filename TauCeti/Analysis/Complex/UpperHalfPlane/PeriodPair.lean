@@ -114,6 +114,10 @@ lemma periodPair_ω₁ (z : ℍ) : z.periodPair.ω₁ = z := (rfl)
 @[simp]
 lemma periodPair_ω₂ (z : ℍ) : z.periodPair.ω₂ = 1 := (rfl)
 
+/-- The period ratio `1 / τ` of `(τ, 1)` has negative imaginary part. -/
+lemma periodPair_im_div_neg (τ : ℍ) : (τ.periodPair.ω₂ / τ.periodPair.ω₁).im < 0 := by
+  simpa [one_div] using τ.im_inv_neg_coe_pos
+
 /-- The points `m z + n` with `m n : ℤ` lie in the lattice of `z.periodPair`. -/
 lemma intCast_mul_add_intCast_mem_lattice_periodPair (z : ℍ) (m n : ℤ) :
     (m : ℂ) * z + n ∈ z.periodPair.lattice :=

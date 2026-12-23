@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Numerator
 
@@ -62,7 +63,9 @@ The dot-action versions follow by applying these to the `ρ`-shift `x = λ + ρ`
   `TauCeti.dotAction_eq_self_of_dominantIntegral` are the dot-action forms.
 * `TauCeti.exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral`: if `β` is a positive
   root that `v⁻¹` makes negative, the coroot of `β` takes a natural value on `(s_β v) ⬝ λ + ρ`, the
-  natural number behind the Verma embeddings along the Bruhat order.
+  natural number behind the Verma embeddings along the Bruhat order;
+  `TauCeti.exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep` restates it for a step
+  `u → s_β u` of the Bruhat order: the coroot of `β` takes a natural value on `u ⬝ λ + ρ`.
 * `TauCeti.coeff_weylNumerator_self_of_dominantIntegral`: **`N(λ)` has coefficient `1` at `λ`**,
   and `TauCeti.coeff_weylNumerator_eq_zero_of_dominantIntegral_of_ne`: **coefficient `0` at every
   other dominant integral weight**, with
@@ -292,6 +295,23 @@ theorem exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
   rw [_root_.RootPairing.indexNeg_neg, _root_.RootPairing.coroot'_reflectionPerm_self,
     LinearMap.neg_apply] at hn
   rw [dotAction_add_weylVector, hs, hv', hn, Nat.cast_succ]
+
+omit [P.flip.IsReduced] in
+/-- **The coroot of a Bruhat step on a dot translate.** Let `λ` be dominant integral, and let
+`u → v = s_β u` be a step of the Bruhat order with `β` a positive root. Then the coroot of `β` takes
+a natural value on `u ⬝ λ + ρ`. -/
+theorem exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
+    (hlam : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i lam = (n : R)) {u v : P.weylGroup}
+    (h : (weylCoxeterSystem P b).BruhatStep u v) {β : ι} (hβ : b.IsPos β)
+    (hv : v = _root_.RootPairing.weylGroup.ofIdx P β * u) :
+    ∃ n : ℕ, P.coroot' β (dotAction P b u lam + weylVector P b) = (n : R) := by
+  have := P.flip_isReduced
+  -- Reflecting back, `u = s_β v`, so `β` is an inversion of `v⁻¹`.
+  have hu : u = _root_.RootPairing.weylGroup.ofIdx P β * v := by
+    rw [hv, ← mul_assoc, _root_.RootPairing.weylGroup.ofIdx_mul_self, one_mul]
+  rw [hu]
+  exact exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral hlam
+    ((_root_.RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions P b v hβ).mp (hu ▸ h))
 
 end DotAction
 

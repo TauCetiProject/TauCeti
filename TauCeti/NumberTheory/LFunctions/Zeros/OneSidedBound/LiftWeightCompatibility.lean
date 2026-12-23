@@ -36,7 +36,11 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
   `chiM_apply_eq_one`.
 * `AdmissibleData.untwistedLiftChar` (`μ_j⁰ = χ₀ (υ^{-Δ} χ_M)^j`): the character of lift `j` at
   the trivial twist, `ThetaLift.untwistedLiftCharacter` of `χ₀`, `υ` and `χ_M`, with
-  `hasWeightTamePart_untwistedLiftChar` (weight `-κ_j`, tame part `ω ^ j`).
+  `hasWeightTamePart_untwistedLiftChar` (weight `-κ_j`, tame part `ω ^ j`),
+  `hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar` (weight `-(κ_i + κ_j)`, tame part
+  `ω ^ (i + j)`) and
+  `untwistedLiftChar_add_div_untwistedLiftChar` (`μ_{i+n}⁰ / μ_i⁰ = (υ^{-Δ} χ_M)^n`, of weight
+  `-n Δ` and tame part `ω ^ n` by `hasWeightTamePart_zpow_mul_chiM_pow`).
 
 ## Main results
 
@@ -63,6 +67,10 @@ compatibility condition for algebraic Hecke characters is classical (Weil, *On a
 of characters of the idèle-class group of an algebraic number-field*, 1956). The lift weight
 `liftWeight` follows `New.Data.liftWeight` and `New.Data.shiftedWeight` in
 [`New/Reduction/Data/AdmissibleData.lean`][lift-weight] of grh-lean.
+The quotient `untwistedLiftChar_add_div_untwistedLiftChar` is adapted from
+`New.Data.quotientPair_character` in `src/New/Determinant/Chain/Moduli.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Field/ChosenPlaces.lean
 [lift-weight]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Reduction/Data/AdmissibleData.lean
@@ -222,12 +230,8 @@ theorem exists_hasWeightTamePart_initialLiftWeight
           (fun w ↦ -a * D.initialLiftWeight (P.hostPlaceEquiv s w)) ψ χ := by
   refine TauCeti.CMType.exists_hasWeightTamePart _ _ _ fun u hU hu ↦ ?_
   -- `u` is the image of a unit `u'` of `𝓞 E`, a root of unity since its idele has norm one.
-  obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp
-    ((FiniteAdeleRing.comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
-  have htor := u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp (MonoidHom.mem_ker.mp hU)
-  have hfin : IsOfFinOrder ((u' : 𝓞 E) : E) :=
-    (algebraMap (𝓞 E) E).toMonoidHom.isOfFinOrder
-      ((Units.coeHom _).isOfFinOrder ((CommGroup.mem_torsion _).mp htor))
+  obtain ⟨u', rfl, hfin⟩ :=
+    exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one (MonoidHom.mem_ker.mp hU) hu
   have hq : u' ^ P.q₁ s = 1 := NumberField.Units.coe_injective E <| by
     beta_reduce
     rw [NumberField.Units.coe_pow, NumberField.Units.coe_one]
@@ -252,7 +256,7 @@ theorem exists_hasWeightTamePart_auxiliaryResidueChar (a n : ℤ) :
           (fun w ↦ -a * D.initialLiftWeight (P.hostPlaceEquiv s w))
           (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n) χ :=
   D.exists_hasWeightTamePart_initialLiftWeight a _ _ fun w r hr ↦ by
-    rw [MonoidHom.zpow_apply, D.completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w hr,
+    rw [pow_apply, D.completedAuxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one w hr,
       one_zpow]
 
 open TauCeti.GlobalNumberFields in
@@ -328,6 +332,26 @@ theorem untwistedLiftChar_apply_eq_one_of_mem_principalSubgroup {υ : U →ₜ* 
   ThetaLift.untwistedLiftCharacter_apply_eq_one _ j (D.chiZero_apply_eq_one hy) hυ
     (D.chiM_apply_eq_one hy)
 
+/-- The quotient `μ_{i+n}⁰ / μ_i⁰` is `(υ ^ (-Δ) χ_M) ^ n` with `Δ = 2 (3 ^ e') ^ 8`, for every
+`i`. -/
+theorem untwistedLiftChar_add_div_untwistedLiftChar (υ : U →ₜ* Circle) (i n : ℕ) :
+    D.untwistedLiftChar υ (i + n) / D.untwistedLiftChar υ i =
+      (υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ n := by
+  ext y
+  simp [pow_apply, div_apply, ContinuousMonoidHom.zpow_apply, pow_add, ← mul_assoc]
+
+/-- If `υ` has weight one and trivial tame part, `(υ ^ (-Δ) χ_M) ^ n` with `Δ = 2 (3 ^ e') ^ 8`
+has weight `-n Δ` and tame part `ω ^ n`. -/
+theorem hasWeightTamePart_zpow_mul_chiM_pow {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (n : ℕ) :
+    (P.hostCMType s).HasWeightTamePart (fun _ ↦ -((2 * n * ((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n)
+      ((υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ n) := by
+  convert ((hυ.zpow (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)))).mul D.hasWeightTamePart_chiM).pow n
+    using 1
+  · funext w; simp; ring
+  · funext w; simp
+
 /-- If `υ` has weight one and trivial tame part, `μ_j⁰` has weight `-κ_j` and tame part `ω ^ j`. -/
 theorem hasWeightTamePart_untwistedLiftChar {υ : U →ₜ* Circle}
     (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (j : ℕ) :
@@ -339,10 +363,22 @@ theorem hasWeightTamePart_untwistedLiftChar {υ : U →ₜ* Circle}
       (υ ^ (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ))) * D.chiM) ^ j := by
     ext x; simp [pow_apply, ContinuousMonoidHom.zpow_apply]
   rw [h]
-  convert D.hasWeightTamePart_chiZero.mul
-    (((hυ.zpow (-(2 * ((((3 : ℕ) ^ D.e') ^ 8 : ℕ) : ℤ)))).mul D.hasWeightTamePart_chiM).pow j)
-    using 1
+  convert D.hasWeightTamePart_chiZero.mul (D.hasWeightTamePart_zpow_mul_chiM_pow hυ j) using 1
   · funext w; simp [liftWeight_def]; ring
   · funext w; simp
+
+/-- If `υ` has weight one and trivial tame part, `μ_i⁰ μ_j⁰` has weight `-(κ_i + κ_j)` and tame
+part `ω ^ (i + j)`. -/
+theorem hasWeightTamePart_untwistedLiftChar_mul_untwistedLiftChar {υ : U →ₜ* Circle}
+    (hυ : (P.hostCMType s).HasWeightTamePart (Q := D.auxiliaryPrimePlaces) 1 1 υ) (i j : ℕ) :
+    (P.hostCMType s).HasWeightTamePart
+      (fun w ↦ -((D.liftWeight i (P.hostPlaceEquiv s w) +
+        D.liftWeight j (P.hostPlaceEquiv s w) : ℕ) : ℤ))
+      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ (i + j))
+      (D.untwistedLiftChar υ i * D.untwistedLiftChar υ j) := by
+  convert (D.hasWeightTamePart_untwistedLiftChar hυ i).mul
+    (D.hasWeightTamePart_untwistedLiftChar hυ j) using 1
+  · funext w; simp; ring
+  · funext w; simp [pow_add]
 
 end TauCeti.OneSidedBound.AdmissibleData

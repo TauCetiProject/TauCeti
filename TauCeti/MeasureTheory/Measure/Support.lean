@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Order.Monotone.Monovary
 
 /-!
@@ -20,13 +21,15 @@ support of a pushforward by a continuous map. It also
 shows that pushing a measure forward along an inducing map with closed range, such as a closed
 embedding or a homeomorphism, transports its topological support onto the image of the original
 support.
-Finite sums have the union of their summands' supports, and finite products have the product
-of the supports of their factors. A measurable map that is
+Finite sums have the union of their summands' supports, and finite products, as well as products
+of two measures, have the product of the supports of their factors. A measurable map that is
 continuous at a source support point sends that point into the support of the pushforward;
 global continuity is unnecessary for this inclusion. Two continuous functions that agree almost
 everywhere agree on the support, and in a hereditarily Lindelöf space the converse holds.
 Likewise, an almost everywhere monovariance of two continuous observables of a random variable
 holds pointwise on the support of its law.
+In a partially ordered T₁ space, concentration on `[a, b]` forces `a < b` whenever the support
+contains two distinct points.
 
 ## Main results
 
@@ -34,6 +37,10 @@ holds pointwise on the support of its law.
   membership is equivalent to positive singleton mass.
 * `MeasureTheory.Measure.support_eq_setOf_singleton_ne_zero` — on a discrete space, the support
   consists exactly of the points with nonzero singleton mass.
+* `Set.Nontrivial.lt_of_ae_mem_Icc` — strict order of the endpoints of an interval carrying a
+  measure with nontrivial support in a partially ordered T₁ space.
+* `MeasureTheory.Measure.support_pi`, `MeasureTheory.Measure.support_prod` — the support of a
+  finite product, or of a product of two measures, is the product of the supports.
 * `MeasureTheory.Measure.support_smul_measure` — multiplying a measure by a nonzero scalar
   preserves its support.
 * `MeasureTheory.Measure.support_restrict_of_isOpen` — restricting a measure positive on
@@ -96,6 +103,16 @@ theorem support_eq_setOf_singleton_ne_zero {X : Type*} [TopologicalSpace X]
   Set.ext fun _ ↦
     (mem_support_iff_measure_singleton_pos (isOpen_discrete _)).trans pos_iff_ne_zero
 
+/-- In a partially ordered T₁ space, if a measure with two distinct support points is concentrated
+on `[a, b]`, then `a < b`. No compatibility between the order and topology is required. -/
+theorem _root_.Set.Nontrivial.lt_of_ae_mem_Icc {α : Type*} [PartialOrder α] [TopologicalSpace α]
+    [T1Space α] [MeasurableSpace α] {μ : Measure α} {a b : α} (hs : μ.support.Nontrivial)
+    (hab : ∀ᵐ x ∂μ, x ∈ Icc a b) : a < b := by
+  have hI := hs.mono (support_subset_of_isClosed isClosed_closure
+    (hab.mono fun _ hx ↦ subset_closure hx))
+  exact lt_of_le_not_ge (nonempty_Icc.mp hI.nonempty.of_closure) fun hba ↦
+    hI.not_subsingleton (subsingleton_Icc_of_ge hba).closure
+
 /-- The support of a finite product of sigma-finite measures is the product of their supports.
 No compatibility between the topologies and measurable structures is needed. -/
 @[simp]
@@ -118,6 +135,26 @@ theorem support_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
       exact pos_iff_ne_zero.mpr <| Finset.prod_ne_zero_iff.mpr fun i _ ↦
         ((mem_support_iff_forall _).1 (hx i (Set.mem_univ i)) (V i) (hV i)).ne'
     exact hpos.trans_le (measure_mono fun y hy ↦ hsub fun i _ ↦ hy i (Set.mem_univ i))
+
+/-- The support of the product of two measures, the second of them s-finite, is the product of
+their supports. No compatibility between the topologies and measurable structures is needed. -/
+@[simp]
+theorem support_prod {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] (μ : Measure X) (ν : Measure Y) [SFinite ν] :
+    (μ.prod ν).support = μ.support ×ˢ ν.support := by
+  ext ⟨x, y⟩
+  simp only [mem_prod, mem_support_iff_forall]
+  refine ⟨fun h ↦ ⟨fun U hU ↦ ?_, fun V hV ↦ ?_⟩, fun ⟨hx, hy⟩ W hW ↦ ?_⟩
+  · have hpos := h _ (prod_mem_nhds hU Filter.univ_mem)
+    rw [prod_prod] at hpos
+    exact (CanonicallyOrderedAdd.mul_pos.1 hpos).1
+  · have hpos := h _ (prod_mem_nhds Filter.univ_mem hV)
+    rw [prod_prod] at hpos
+    exact (CanonicallyOrderedAdd.mul_pos.1 hpos).2
+  · obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.1 hW
+    refine lt_of_lt_of_le ?_ (measure_mono hUV)
+    rw [prod_prod]
+    exact CanonicallyOrderedAdd.mul_pos.2 ⟨hx U hU, hy V hV⟩
 
 /-- A measurable map continuous at a source support point sends it into the support of the
 pushforward, even if the map is discontinuous elsewhere. -/

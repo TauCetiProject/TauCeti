@@ -44,6 +44,8 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
   are finite convolutions with limits determined by lower bounds on the germ orders.
 * `TauCeti.meromorphicGerms.laurentSeries_injective`: a meromorphic germ is determined by its
   Laurent expansion.
+* `TauCeti.meromorphicGerms.laurentSeries_not_surjective`: not every formal Laurent series is the
+  expansion of a meromorphic germ.
 * `TauCeti.meromorphicGerms.laurentSeries_evalInvSub`: the expansion of a polynomial in
   `(z - a)⁻¹`.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_neg`: the negative coefficients are those of the
@@ -227,6 +229,30 @@ theorem norm_coeff_laurentSeries_le_mul_pow (x : meromorphicGerms 𝕜 a) :
   simpa only [FormalMultilinearSeries.norm_apply_eq_norm_coef, pow_add, mul_assoc,
     mul_comm (R ^ n)] using hbound (n + N)
 
+/-- The Laurent expansion is not surjective: the coefficients of a Laurent expansion have at most
+geometric growth, so a formal Laurent series such as `∑ c ^ (n * n) • X ^ n` with `1 < ‖c‖` is
+not the expansion of any meromorphic germ. -/
+theorem laurentSeries_not_surjective : ¬ Surjective (laurentSeries (𝕜 := 𝕜) a) := by
+  intro h
+  obtain ⟨c, hc⟩ := NormedField.exists_one_lt_norm 𝕜
+  obtain ⟨x, hx⟩ := h (ofPowerSeries ℤ 𝕜 (PowerSeries.mk fun n ↦ c ^ (n * n)))
+  obtain ⟨M, R, -, hR, hb⟩ := norm_coeff_laurentSeries_le_mul_pow x
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt R hc
+  have hq : 1 < ‖c‖ ^ k / R := (one_lt_div hR).mpr hk
+  obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt M hq
+  have hlt : M * R ^ max k m < (‖c‖ ^ k) ^ max k m :=
+    calc M * R ^ max k m < (‖c‖ ^ k / R) ^ m * R ^ max k m := by gcongr
+      _ ≤ (‖c‖ ^ k / R) ^ max k m * R ^ max k m := by
+        gcongr
+        exacts [hq.le, le_max_right k m]
+      _ = (‖c‖ ^ k) ^ max k m := by rw [div_pow, div_mul_cancel₀ _ (by positivity)]
+  have hle : (‖c‖ ^ k) ^ max k m ≤ ‖c‖ ^ (max k m * max k m) := by
+    rw [← pow_mul]
+    exact pow_le_pow_right₀ hc.le (Nat.mul_le_mul_right _ (le_max_left k m))
+  have hn := hb (max k m)
+  rw [hx, LaurentSeries.coeff_coe_powerSeries, PowerSeries.coeff_mk, norm_pow] at hn
+  linarith
+
 /-- A geometrically bounded sequence is realized by a Laurent expansion with no negative
 terms, hence by a germ regular at the center. -/
 theorem exists_meromorphicGerm_with_laurentSeries_coeff_of_coeff_bound [CompleteSpace 𝕜]
@@ -257,6 +283,14 @@ theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 :
 theorem laurentSeries_coordinate_zpow (d : ℤ) :
     laurentSeries a (coordinate a ^ d) = single d 1 := by
   rw [map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow]
+
+/-- The Laurent expansion of a scalar multiple of an integer power of the coordinate. -/
+@[simp↓]
+theorem laurentSeries_smul_coordinate_zpow (c : 𝕜) (m : ℤ) :
+    laurentSeries a (c • coordinate a ^ m) = HahnSeries.single m c := by
+  ext k
+  rw [coeff_laurentSeries_smul, laurentSeries_coordinate_zpow, coeff_single, coeff_single]
+  split <;> simp
 
 /-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,
 its Laurent expansion is `X ^ m` times the Taylor series of `u` at `a`. -/

@@ -24,8 +24,9 @@ positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Eu
 large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the decay of the
 inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
-and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, and with the limit of `C / n`
-from above for `0 < C`.
+and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
+from above for `0 < C`, and with the invariance of a sublevel set `u < r` under a contraction
+that holds only on it.
 
 ## Main results
 
@@ -61,6 +62,10 @@ from above for `0 < C`.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
+* `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
+  the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
+* `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
+  contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -325,5 +330,47 @@ theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring
     exact (Nat.cast_commute n C).inv_left₀.eq
   exact tendsto_nhdsWithin_iff.2 ⟨h0,
     (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
+
+open Topology in
+/-- For `0 ≤ c`, the quotient `(⌊c * n⌋₊ + 1) / n` tends to `c` as the natural number `n` tends
+to infinity. -/
+theorem tendsto_nat_floor_mul_add_one_div_atTop {R : Type*} [TopologicalSpace R] [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [OrderTopology R] [FloorRing R] {c : R}
+    (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : R) / n) atTop (𝓝 c) := by
+  have h := ((tendsto_nat_floor_mul_div_atTop hc).comp (tendsto_natCast_atTop_atTop (R := R))).add
+    (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := R)))
+  rw [add_zero] at h
+  refine h.congr fun n ↦ ?_
+  simp [add_div]
+
+open Topology in
+/-- The `ℝ≥0∞`-valued form of `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`. -/
+theorem tendsto_ennreal_nat_floor_mul_add_one_div_atTop {c : ℝ} (hc : 0 ≤ c) :
+    Tendsto (fun n : ℕ ↦ ((⌊c * n⌋₊ + 1 : ℕ) : ENNReal) / n) atTop (𝓝 (ENNReal.ofReal c)) := by
+  refine (ENNReal.tendsto_ofReal (tendsto_nat_floor_mul_add_one_div_atTop hc)).congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hn), ENNReal.ofReal_natCast,
+    ENNReal.ofReal_natCast]
+
+open Topology in
+/-- **Invariance and decay under a conditional contraction.** Let `u` be a nonnegative real
+sequence with `u 0 < r`, and let `u (k + 1) ≤ q u k` whenever `u k < r`, where `q < 1`. Then
+`u k < r` for every `k`, and `u k → 0`. -/
+theorem forall_lt_and_tendsto_zero_of_le_mul {u : ℕ → ℝ} {q r : ℝ} (hq : q < 1)
+    (hu : ∀ k, 0 ≤ u k) (h0 : u 0 < r) (hstep : ∀ k, u k < r → u (k + 1) ≤ q * u k) :
+    (∀ k, u k < r) ∧ Tendsto u atTop (𝓝 0) := by
+  have hstep' (k : ℕ) (hk : u k < r) : u (k + 1) ≤ max q 0 * u k :=
+    (hstep k hk).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hu k))
+  have hlt (k : ℕ) : u k < r := by
+    induction k with
+    | zero => exact h0
+    | succ k ih =>
+      exact (hstep' k ih).trans_lt
+        ((mul_le_of_le_one_left (hu k) (max_le hq.le zero_le_one)).trans_lt ih)
+  refine ⟨hlt, squeeze_zero hu (fun k ↦ le_geom (le_max_right q 0) k fun j _ ↦ hstep' j (hlt j))
+    ?_⟩
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
+    (max_lt hq one_pos)).mul_const (u 0)
 
 end TauCeti

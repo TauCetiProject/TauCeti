@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Basic
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Norm
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 
 /-!

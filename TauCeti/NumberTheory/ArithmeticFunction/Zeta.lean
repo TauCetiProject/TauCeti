@@ -77,6 +77,18 @@ theorem zeta_pow_succ_apply_le_card_divisors_pow (k n : ℕ) :
   rw [zeta_pow_succ_apply_prime_pow k _ (prime_of_mem_primeFactors hp)]
   exact Nat.choose_add_le_add_one_pow _ _
 
+/-- For every `k` and every `n`, the `k`-fold divisor function is bounded by the `k`-th power of
+the ordinary divisor count: `(ζ ^ k) n ≤ τ(n) ^ k`. -/
+theorem zeta_pow_apply_le_card_divisors_pow (k n : ℕ) :
+    (ζ ^ k : ArithmeticFunction ℕ) n ≤ n.divisors.card ^ k := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  obtain _ | k := k
+  · rw [pow_zero, pow_zero, ArithmeticFunction.one_apply]
+    split_ifs <;> simp
+  exact (zeta_pow_succ_apply_le_card_divisors_pow k n).trans
+    (Nat.pow_le_pow_right (card_pos.2 (nonempty_divisors.2 hn)) k.le_succ)
+
 open scoped omega sigma
 
 /-- Distinct-prime-factor powers are bounded by fixed-order divisor coefficients. -/

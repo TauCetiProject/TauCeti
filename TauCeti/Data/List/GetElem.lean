@@ -11,12 +11,18 @@ public import Mathlib.Data.List.Basic
 # Optional list lookup
 
 Optional lookups realize position-wise choices in a bounded list when permission to leave a
-position blank propagates to each later position.
+position blank propagates to each later position. Whenever a list has an entry at index `j`,
+it also has an entry at every index `i ≤ j` (`List.exists_getElem?_of_le`).
 -/
 
 public section
 
 namespace List
+
+/-- If a list has an entry at index `j`, then it has an entry at every index `i ≤ j`. -/
+theorem exists_getElem?_of_le {α : Type*} {l : List α} {i j : ℕ} {a : α}
+    (hij : i ≤ j) (hj : l[j]? = some a) : ∃ b, l[i]? = some b :=
+  ⟨_, getElem?_eq_getElem (Nat.lt_of_le_of_lt hij (getElem?_eq_some_iff.mp hj).1)⟩
 
 /-- A list can realize prescribed optional entries up to length `n` when each position has
 an allowed value and permission to leave a position blank propagates to the next one. -/

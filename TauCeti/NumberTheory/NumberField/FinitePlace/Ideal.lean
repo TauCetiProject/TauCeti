@@ -65,7 +65,7 @@ theorem apply_mul_absNorm_pow_le_one (v : FinitePlace K) {I : Ideal (𝓞 K)} {x
   calc v x * (absNorm 𝔭 : ℝ) ^ multiplicity 𝔭 I
       ≤ v x * (absNorm 𝔭 : ℝ) ^ multiplicity 𝔭 (span {x}) := by
         gcongr
-        exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).le
+        exact_mod_cast (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).le
     _ = 1 := v.apply_mul_absNorm_pow_eq_one hx0
 
 /-- **A nonzero ideal attains its bound at a finite place.** If `𝔭 ^ m` is the exact power of

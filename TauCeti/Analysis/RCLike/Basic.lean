@@ -57,6 +57,9 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.eNorm_ofReal_inv_toReal`: for a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has
   extended norm `a⁻¹`, the factor rescaling an element of finite nonzero extended norm `a` to
   extended norm `1`.
+* `RCLike.mul_div_mul_mul_cancel_of_norm_le`, `RCLike.norm_div_mul_le_abs_of_norm_le`: if
+  `‖z‖ ≤ c * a * b` for reals `a` and `b`, then `z = a * (z / (a * b)) * b`, also when
+  `a * b = 0`, and `‖z / (a * b)‖ ≤ |c|`.
 -/
 
 public section
@@ -316,6 +319,24 @@ theorem sum_norm_le_of_forall_norm_sum_mul_le {ι : Type*} [Fintype ι] {D : Set
       field_simp
   simpa only [Set.mem_ofPred_eq, hba, ← ofReal_sum, norm_ofReal,
     abs_of_nonneg (Finset.sum_nonneg fun i _ => norm_nonneg (a i))] using hbP
+
+/-- If `‖z‖ ≤ c * a * b` for reals `a` and `b`, then `z` is recovered from `z / (a * b)`, also
+when `a * b = 0`, since `z = 0` then. -/
+theorem mul_div_mul_mul_cancel_of_norm_le {z : K} {c a b : ℝ} (h : ‖z‖ ≤ c * a * b) :
+    (a : K) * (z / ((a : K) * (b : K))) * (b : K) = z := by
+  rw [mul_right_comm (a : K)]
+  refine mul_div_cancel_of_imp' fun hab ↦ norm_le_zero_iff.1 (h.trans_eq ?_)
+  rw [← ofReal_mul, ofReal_eq_zero] at hab
+  rw [mul_assoc, hab, mul_zero]
+
+/-- If `‖z‖ ≤ c * a * b` for reals `a` and `b`, then `‖z / (a * b)‖ ≤ |c|`. -/
+theorem norm_div_mul_le_abs_of_norm_le {z : K} {c a b : ℝ} (h : ‖z‖ ≤ c * a * b) :
+    ‖z / ((a : K) * (b : K))‖ ≤ |c| := by
+  rw [norm_div, ← ofReal_mul, norm_ofReal]
+  refine div_le_of_le_mul₀ (abs_nonneg _) (abs_nonneg c) ?_
+  calc ‖z‖ ≤ c * (a * b) := h.trans_eq (mul_assoc c a b)
+    _ ≤ |c * (a * b)| := le_abs_self _
+    _ = |c| * |a * b| := abs_mul _ _
 
 end RCLike
 

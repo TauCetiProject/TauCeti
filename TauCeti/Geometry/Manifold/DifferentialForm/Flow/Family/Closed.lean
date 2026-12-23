@@ -63,9 +63,7 @@ theorem isClosed_mpullback_prodMk_timeDeriv (σ : SmoothForm (𝓘(ℝ, ℝ).pro
     exact (SmoothForm.isClosed_def _).mp (hσ u)
   rw [SmoothForm.isClosed_def, ← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback (hf := hι t),
     SmoothForm.coe_mpullback, mextDerivₗ_apply, SmoothForm.coe_timeDeriv,
-    mextDeriv_mlieDerivForm (V := fun _ ↦ ((1 : ℝ), (0 : E))) σ
-      (contMDiff_const_prod_field 1 (X := 0)
-      ((contMDiff_zeroSection ℝ (TangentSpace I)).comp contMDiff_snd))]
+    mextDeriv_mlieDerivForm (V := fun _ ↦ ((1 : ℝ), (0 : E))) σ contMDiff_unitTimeField]
   -- The slice at `t` of `∂_t dσ` is the velocity of the vanishing slices of `dσ`.
   funext x
   have h := τ.hasDerivAt_mpullback_prodMk_timeDeriv t x

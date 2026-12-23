@@ -46,6 +46,7 @@ its Frobenius lift, is the one above. Likewise every ring homomorphism from `W(k
   vector Frobenius, so it is perfect.
 * `TauCeti.coeff_zero_delta_wittVector`: the zeroth Witt coordinate of `δ x` is the first Witt
   coordinate `x₁` of `x`.
+* `TauCeti.delta_teichmuller_wittVector`: Teichmüller representatives have `δ [x] = 0`.
 * `TauCeti.DeltaRing.isDistinguished_iff_isDistinguished_wittVector`: the two notions of
   distinguished Witt vectors agree.
 * `TauCeti.DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one`: `x` is distinguished
@@ -101,6 +102,15 @@ theorem coeff_zero_delta_wittVector (x : WittVector p k) :
     WittVector.add_verschiebung_coeff_one, WittVector.pow_p_coeff_one_charP, zero_add,
     WittVector.coeff_frobenius_charP, WittVector.coeff_frobenius_charP] at h
   exact ((frobeniusEquiv k p).injective h).symm
+
+/-- **Teichmüller representatives have rank one**: `δ [x] = 0` in `W(k)`, for a perfect ring `k` of
+characteristic `p`, since the Witt vector Frobenius sends `[x]` to `[x] ^ p` and `p` is a
+nonzerodivisor. -/
+@[simp]
+theorem delta_teichmuller_wittVector (x : k) :
+    delta p (WittVector.teichmuller p x) = 0 :=
+  WittVector.isRegular_natCast.left.mul_left_eq_zero_iff.1 <| by
+    rw [← frobenius_sub_pow, frobenius_wittVector, WittVector.frobenius_teichmuller, sub_self]
 
 /-- **The two notions of distinguished Witt vectors agree.** For a perfect ring `k` of
 characteristic `p`, `x ∈ W(k)` has `δ x` a unit exactly when its first Witt coordinate is a unit,

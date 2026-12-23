@@ -515,7 +515,7 @@ theorem _root_.IsCompact.exists_pos_forall_sub_mul_sq_norm_le_re_leviForm
 the continuous real bilinear forms whose Levi form is positive definite form an open set. -/
 theorem isOpen_setOf_forall_re_leviForm_toBilinForm_pos [FiniteDimensional ℂ V] :
     IsOpen {B : V →L[ℝ] V →L[ℝ] ℝ | ∀ v, v ≠ 0 → 0 < (B.toBilinForm.leviForm v v).re} := by
-  refine (Metric.isOpen_iff (α := V →L[ℝ] V →L[ℝ] ℝ)).2 fun B₀ hB₀ ↦ ?_
+  refine (Metric.isOpen_iff (X := V →L[ℝ] V →L[ℝ] ℝ)).2 fun B₀ hB₀ ↦ ?_
   obtain ⟨c, hc, hle⟩ := isCompact_singleton.exists_pos_mul_sq_norm_le_re_leviForm
     continuousOn_id fun B hB ↦ by rw [mem_singleton_iff.1 hB]; exact hB₀
   refine ⟨2 * c, by positivity, fun B hB v hv ↦ ?_⟩

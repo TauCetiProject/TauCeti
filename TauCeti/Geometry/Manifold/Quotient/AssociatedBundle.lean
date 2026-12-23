@@ -501,7 +501,7 @@ theorem exists_trivialization_baseSet_eq_univ_associatedCore_iff_eq_one [Connect
       e.symm_apply_apply_mk (hx _), e₀,
       ((hp.associatedCore ρ).localTriv y₀).apply_mk_symm hy₀] using
       (congrFun hv' y₀).symm
-  simpa only [hv, MonoidHom.one_apply, Units.val_one, one_apply_eq_self] using hv'G g
+  simpa only [hv, one_apply, Units.val_one, one_apply_eq_self] using hv'G g
 
 /-- If `p` is differentiable with compact connected complex covering manifold `E`, the line
 bundle of a character `χ` over `X` has a global trivialization in its maximal `C^n` atlas,

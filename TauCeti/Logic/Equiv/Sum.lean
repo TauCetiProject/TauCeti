@@ -17,6 +17,9 @@ elements of `α` other than `a` and of `β`. This file records this equivalence,
 `Equiv.sumSubtypeNe`, which identifies the columns left after deleting the column `Sum.inl a` of a
 matrix whose columns are indexed by `α ⊕ β`.
 
+If `κ` has exactly one element, then for `a : α` there is a bijection `κ ⊕ {x // x ≠ a} ≃ α` sending
+`κ` to `a` (`Equiv.exists_sum_subtype_ne`). This splits off one index of a family.
+
 Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of `β` are identified with
 `γ` (`Equiv.complRangeSymmInl`). This counts the new elements when `α` is presented as an old part
 `β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
@@ -46,11 +49,26 @@ Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swap
 `Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
 components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
 each summand.
+
+The lemmas `Equiv.sumSumSumComm_apply_inl`, `Equiv.sumSumSumComm_apply_inr`,
+`Equiv.sumSumSumComm_apply_sumMap_inl`, and `Equiv.sumSumSumComm_apply_sumMap_inr` compute
+Mathlib's `Equiv.sumSumSumComm` on the two summands `α ⊕ β` and `γ ⊕ δ` and on their `Sum.map`
+images. They are not simp lemmas: Mathlib's simp lemma `Equiv.sumSumSumComm_apply` rewrites their
+left-hand sides first.
 -/
 
 public section
 
 namespace Equiv
+
+/-- For a type `κ` with exactly one element and `a : α`, there is a bijection
+`κ ⊕ {x // x ≠ a} ≃ α` that sends `κ` to `a` and is the inclusion on `{x // x ≠ a}`. -/
+theorem exists_sum_subtype_ne {κ α : Type*} (hκ : Nonempty (Unique κ)) (a : α) :
+    ∃ e : κ ⊕ {x : α // x ≠ a} ≃ α, (∀ i, e (Sum.inl i) = a) ∧ ∀ x, e (Sum.inr x) = x.val := by
+  classical
+  obtain ⟨_⟩ := hκ
+  exact ⟨((ofUnique κ {x : α // x = a}).sumCongr (Equiv.refl _)).trans (sumCompl (· = a)),
+    fun i ↦ by simp, fun x ↦ by simp⟩
 
 @[simp] theorem subtypeSum_apply_inl {α β : Type*} {p : α ⊕ β → Prop}
     (a : α) (ha : p (Sum.inl a)) :
@@ -258,5 +276,33 @@ variable (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*)
       .inr (.inr (.inr (.inr d))) := (rfl)
 
 end SumInterleave
+
+section SumSumSumComm
+
+variable (α β γ δ : Type*)
+
+/-- `Equiv.sumSumSumComm` sends the first summand `α ⊕ β` into `(α ⊕ γ) ⊕ (β ⊕ δ)` via
+`Sum.map Sum.inl Sum.inl`. -/
+theorem sumSumSumComm_apply_inl (x : α ⊕ β) :
+    sumSumSumComm α β γ δ (Sum.inl x) = Sum.map Sum.inl Sum.inl x := by
+  cases x <;> rfl
+
+/-- `Equiv.sumSumSumComm` sends the second summand `γ ⊕ δ` into `(α ⊕ γ) ⊕ (β ⊕ δ)` via
+`Sum.map Sum.inr Sum.inr`. -/
+theorem sumSumSumComm_apply_inr (y : γ ⊕ δ) :
+    sumSumSumComm α β γ δ (Sum.inr y) = Sum.map Sum.inr Sum.inr y := by
+  cases y <;> rfl
+
+/-- `Equiv.sumSumSumComm` sends `Sum.map Sum.inl Sum.inl x` to the first summand `Sum.inl x`. -/
+theorem sumSumSumComm_apply_sumMap_inl (x : α ⊕ γ) :
+    sumSumSumComm α β γ δ (Sum.map Sum.inl Sum.inl x) = Sum.inl x := by
+  cases x <;> rfl
+
+/-- `Equiv.sumSumSumComm` sends `Sum.map Sum.inr Sum.inr y` to the second summand `Sum.inr y`. -/
+theorem sumSumSumComm_apply_sumMap_inr (y : β ⊕ δ) :
+    sumSumSumComm α β γ δ (Sum.map Sum.inr Sum.inr y) = Sum.inr y := by
+  cases y <;> rfl
+
+end SumSumSumComm
 
 end Equiv

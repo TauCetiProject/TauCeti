@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 
 /-!
 # Measures on the circle
@@ -38,11 +39,23 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
   rotations.
 * `TauCeti.lintegral_Ioo_sin_mul_circleExp_mul`: integrating `H(exp(iδ) u) sin δ` over
   `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`.
+* `TauCeti.measurePreserving_circleExp_restrict_Ico`,
+  `TauCeti.measurePreserving_circleExp_restrict_Ioo`,
+  `TauCeti.measurePreserving_circleExp_half_restrict_Ico`: the angular parametrization on other
+  period intervals, and the half-angle parametrization `γ ↦ exp (i γ / 2)`, which gives twice
+  arclength on an interval of length `4π`.
+* `TauCeti.measurePreserving_circleExp_add_half_sub_half`: the half-sum and half-difference
+  phases `(exp (i (α + γ) / 2), exp (i (α - γ) / 2))` send Lebesgue measure on
+  `[0, 2π) × [-2π, 2π)` to twice the product of the arclength measures.
 * `TauCeti.circleAverage_sub_zpow`: the circle average of `(z - c) ^ n` is `1` for `n = 0` and
   `0` otherwise, the orthogonality relation of the characters of the circle.
 * `Circle.measurableEmbedding_coe`: the inclusion of the circle in `ℂ` is a measurable embedding.
 * `MeasureTheory.Measure.integrable_coe_pow`: the moments `z ↦ zⁿ` are integrable for every
   finite measure on `Circle`.
+
+The half-angle phase computations are adapted from B. Braams,
+`lean-SFVK`, `SFVKMathlib/Analysis/Complex/EulerPhases.lean`
+<https://github.com/bjbraams/lean-SFVK>.
 -/
 
 public section
@@ -219,6 +232,80 @@ integer power `(z - c) ^ n` over a circle centred at `c` is `1` for `n = 0` and 
     circleIntegral.integral_sub_zpow_of_ne (by omega), smul_zero]
   have hz : z - c ≠ 0 := sub_ne_zero.mpr (ne_of_mem_sphere hz (abs_ne_zero.mpr hR))
   simp [zpow_sub_one₀ hz, mul_comm]
+
+/-- The angular parametrization sends Lebesgue measure on any half-open interval
+`[a, a + 2 * π)` to arclength on the circle. -/
+theorem measurePreserving_circleExp_restrict_Ico (a : ℝ) :
+    MeasurePreserving Circle.exp (volume.restrict (Ico a (a + 2 * π))) circleArcLength := by
+  rw [restrict_Ico_eq_restrict_Ioc]
+  exact measurePreserving_circleExp_restrict_Ioc a
+
+/-- The angular parametrization sends Lebesgue measure on any open interval
+`(a, a + 2 * π)` to arclength on the circle. -/
+theorem measurePreserving_circleExp_restrict_Ioo (a : ℝ) :
+    MeasurePreserving Circle.exp (volume.restrict (Ioo a (a + 2 * π))) circleArcLength := by
+  rw [restrict_Ioo_eq_restrict_Ioc]
+  exact measurePreserving_circleExp_restrict_Ioc a
+
+/-- The two polar angles on `(-π, π)`, with the second phase inverted, carry Lebesgue measure to
+the product of the arclength measures. -/
+theorem measurePreserving_circleExp_prod_inv_restrict_Ioo :
+    MeasurePreserving (fun θ : ℝ × ℝ ↦ (Circle.exp θ.1, (Circle.exp θ.2)⁻¹))
+      (volume.restrict (Ioo (-π) π ×ˢ Ioo (-π) π)) (circleArcLength.prod circleArcLength) := by
+  have hπ : -π + 2 * π = π := by ring
+  have h₁ : MeasurePreserving Circle.exp (volume.restrict (Ioo (-π) π)) circleArcLength := by
+    simpa only [hπ] using measurePreserving_circleExp_restrict_Ioo (-π)
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
+  exact h₁.prod ((Measure.measurePreserving_inv circleArcLength).comp h₁)
+
+/-- The half-angle parametrization `γ ↦ exp (i γ / 2)` sends Lebesgue measure on
+`[2a, 2a + 4π)` to twice arclength. The factor `2` is that of the substitution `γ = 2 θ`,
+`dγ = 2 dθ`; on this interval the parametrization winds once around the circle. -/
+theorem measurePreserving_circleExp_half_restrict_Ico (a : ℝ) :
+    MeasurePreserving (fun γ : ℝ ↦ Circle.exp (γ / 2))
+      (volume.restrict (Ico (2 * a) (2 * a + 4 * π))) ((2 : ℝ≥0∞) • circleArcLength) := by
+  have hvol : MeasurePreserving (fun γ : ℝ ↦ γ * 2⁻¹) volume ((2 : ℝ≥0∞) • volume) :=
+    ⟨measurable_mul_const _, by rw [Real.map_volume_mul_right (by norm_num)]; norm_num⟩
+  have hpre : (fun γ : ℝ ↦ γ * 2⁻¹) ⁻¹' Ico a (a + 2 * π) = Ico (2 * a) (2 * a + 4 * π) := by
+    rw [preimage_mul_const_Ico₀ _ _ (by norm_num)]
+    congr 1 <;> ring
+  have h := hvol.restrict_preimage (measurableSet_Ico (a := a) (b := a + 2 * π))
+  rw [hpre, Measure.restrict_smul] at h
+  simpa only [Function.comp_def, div_eq_mul_inv] using
+    ((measurePreserving_circleExp_restrict_Ico a).smul_measure (2 : ℝ≥0∞)).comp h
+
+/-- **Half-sum and half-difference phases.** The map
+`(α, γ) ↦ (exp (i (α + γ) / 2), exp (i (α - γ) / 2))` sends Lebesgue measure on
+`[0, 2π) × [-2π, 2π)` to twice the product of the arclength measures. -/
+theorem measurePreserving_circleExp_add_half_sub_half :
+    MeasurePreserving
+      (fun p : ℝ × ℝ ↦ (Circle.exp ((p.1 + p.2) / 2), Circle.exp ((p.1 - p.2) / 2)))
+      (volume.restrict (Ico 0 (2 * π) ×ˢ Ico (-(2 * π)) (2 * π)))
+      ((2 : ℝ≥0∞) • circleArcLength.prod circleArcLength) := by
+  have hα : MeasurePreserving Circle.exp (volume.restrict (Ico 0 (2 * π))) circleArcLength := by
+    simpa only [zero_add] using measurePreserving_circleExp_restrict_Ico 0
+  have hγ : MeasurePreserving (fun γ : ℝ ↦ Circle.exp (γ / 2))
+      (volume.restrict (Ico (-(2 * π)) (2 * π))) ((2 : ℝ≥0∞) • circleArcLength) := by
+    have h := measurePreserving_circleExp_half_restrict_Ico (-π)
+    have hleft : 2 * -π = -(2 * π) := by ring
+    have hright : -(2 * π) + 4 * π = 2 * π := by ring
+    rwa [hleft, hright] at h
+  -- For a fixed first angle, the half-sum phase is a rotation of the half-angle phase.
+  have hskew : MeasurePreserving (fun p : ℝ × ℝ ↦ (Circle.exp p.1, Circle.exp ((p.1 + p.2) / 2)))
+      ((volume.restrict (Ico 0 (2 * π))).prod (volume.restrict (Ico (-(2 * π)) (2 * π))))
+      (circleArcLength.prod ((2 : ℝ≥0∞) • circleArcLength)) := by
+    refine hα.skew_product (g := fun α γ ↦ Circle.exp ((α + γ) / 2)) (by fun_prop)
+      (ae_of_all _ fun α ↦ ?_)
+    simpa only [add_div, Circle.exp_add] using (hγ.mul_left _ (Circle.exp (α / 2))).map_eq
+  have hpres :=
+    (measurePreserving_prod_div_swap circleArcLength ((2 : ℝ≥0∞) • circleArcLength)).comp hskew
+  rw [Measure.prod_smul_left] at hpres
+  rw [Measure.volume_eq_prod, ← Measure.prod_restrict]
+  convert hpres using 1
+  funext p
+  simp only [Function.comp_apply, Prod.mk.injEq, true_and, ← Circle.exp_sub]
+  congr 1
+  ring
 
 end TauCeti
 

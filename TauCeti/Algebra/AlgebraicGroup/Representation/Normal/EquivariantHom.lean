@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.Invariants
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 
 /-!
 # Normal-subgroup equivariant linear maps
