@@ -12,6 +12,8 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degre
 import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Separation
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 
 /-!
 # The Fricke functions generate the function field of `X(N)`
@@ -59,6 +61,8 @@ residues.
   transformation law `TauCeti.frickeFunction_smul`, holomorphy
   `TauCeti.mdifferentiable_frickeFunction` and growth at `i∞`
   `TauCeti.isBigO_frickeFunction_atImInfty`.
+* `TauCeti.frickeFunction_eq_mul_weierstrassP`: `f_a(τ)` is `-2592 / N²` times the value of the
+  Weber function `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` of `ℤ τ + ℤ` at `(a₀ τ + a₁) / N`.
 * `TauCeti.frickeMeromorphicFunction`: `f_a` as a meromorphic function on `X(N)`, with its values
   `TauCeti.frickeMeromorphicFunction_ofQuotient_mk`.
 * `TauCeti.unop_modularFunctionAction_frickeMeromorphicFunction` and
@@ -89,7 +93,7 @@ public noncomputable section
 
 open Asymptotics CongruenceSubgroup Filter MulOpposite UpperHalfPlane
 open Subgroup.CompactifiedQuotient TauCeti.RiemannSurface
-open scoped Manifold Matrix MatrixGroups Real
+open scoped Manifold Matrix MatrixGroups PeriodPair Real
 
 namespace TauCeti
 
@@ -108,6 +112,27 @@ theorem frickeFunction_def (a : Fin 2 → ZMod N) (τ : ℍ) :
       ModularForm.E₄ τ * ModularForm.E₆ τ / _root_.ModularForm.discriminant τ *
         EisensteinSeries.weightedG2 (Pi.single a 1) τ / (2 * π * Complex.I) ^ 2 :=
   (rfl)
+
+/-- **The Fricke function is a Weber function.** The Fricke function `f_a` at `τ` is `-2592 / N²`
+times the value of the Weber function `g₂ g₃ / (g₂³ - 27 g₃²) · ℘` of the lattice `ℤ τ + ℤ` at
+the division point `(a₀ τ + a₁) / N`. -/
+theorem frickeFunction_eq_mul_weierstrassP (a : Fin 2 → ZMod N) (τ : ℍ) :
+    frickeFunction a τ = -2592 / (N : ℂ) ^ 2 *
+      (τ.periodPair.g₂ * τ.periodPair.g₃ / (τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2) *
+        ℘[τ.periodPair] (((a 0).val * (τ : ℂ) + (a 1).val) / N)) := by
+  have hΔ : τ.periodPair.g₂ ^ 3 - 27 * τ.periodPair.g₃ ^ 2 =
+      (2 * π) ^ 12 * _root_.ModularForm.discriminant τ := by
+    rw [← PeriodPair.weierstrassCurve_Δ, weierstrassCurve_Δ_periodPair]
+  have hI : (2 * π * Complex.I : ℂ) ^ 2 = -(4 * π ^ 2) := by
+    rw [mul_pow, Complex.I_sq]
+    ring
+  have hπ : (π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  have hD := _root_.ModularForm.discriminant_ne_zero τ
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  rw [frickeFunction_def, EisensteinSeries.weightedG2_single_apply, hΔ, g₂_periodPair,
+    g₃_periodPair, hI]
+  field_simp
+  ring
 
 /-- **The transformation law of the Fricke functions**: `f_a(γ τ) = f_{a γ}(τ)` for
 `γ ∈ SL(2, ℤ)`, with `γ` acting on the residue row vector `a` through its reduction modulo
