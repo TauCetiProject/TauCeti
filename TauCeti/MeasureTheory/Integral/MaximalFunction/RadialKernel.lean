@@ -281,26 +281,28 @@ theorem lintegral_eNorm_mul_eNorm_sub_le_lintegral_radialEnvelope_mul_maximalFun
 
 end ENorm
 
-section RCLike
+section Dilation
 
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
-  [NormedSpace 𝕜 V] {k : E → 𝕜} {f : E → V}
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {𝕜 V : Type*} [NontriviallyNormedField 𝕜]
+  [NormedSpace ℝ 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] {k : E → 𝕜} {f : E → V}
 
 /-- **The dilated convolutions are bounded by the maximal function.** If `ρ` is nonincreasing on
-`[0, ∞)` and `‖k y‖ₑ ≤ ρ ‖y‖` almost everywhere, then for every `ε > 0` and every point `x`
+`[0, ∞)` and `‖k y‖ₑ ≤ ρ ‖y‖` almost everywhere, then for every `ε > 0`, every `f` with
+a.e.-measurable extended norm `‖f ·‖ₑ`, and every point `x`,
 
 `‖(k_ε ⋆ f) x‖ₑ ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * M f x`,
 
 where `k_ε y = ε⁻ⁿ k (ε⁻¹ • y)` and `n` is the dimension. -/
 theorem eNorm_convolution_dilation_le_lintegral_mul_maximalFunction [NormedSpace ℝ V]
     (hρ : AntitoneOn ρ (Ici 0))
-    (hk : ∀ᵐ y ∂μ, ‖k y‖ₑ ≤ ρ ‖y‖) (hf : AEStronglyMeasurable f μ) (x : E) {ε : ℝ} (hε : 0 < ε) :
+    (hk : ∀ᵐ y ∂μ, ‖k y‖ₑ ≤ ρ ‖y‖) (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) (x : E) {ε : ℝ}
+    (hε : 0 < ε) :
     ‖((fun y => (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x‖ₑ ≤
       (∫⁻ y, ρ ‖y‖ ∂μ) * maximalFunction μ f x := by
   rw [convolution_def]
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
   simpa only [lsmul_apply, eNorm_smul] using
-    lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction hρ hk hf.eNorm x hε
+    lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction hρ hk hf x hε
 
 /-- **Existence of the dilated convolutions where the maximal function is finite.** If `ρ` is
 nonincreasing on `[0, ∞)` with finite mass `∫⁻ y, ρ ‖y‖ ∂μ` and `‖k y‖ₑ ≤ ρ ‖y‖` almost
@@ -319,7 +321,7 @@ theorem convolutionExistsAt_dilation_of_maximalFunction_ne_top (hρ : AntitoneOn
   simpa only [lsmul_apply, eNorm_smul] using
     lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction hρ hk hf.eNorm x hε
 
-end RCLike
+end Dilation
 
 section NontriviallyNormedField
 

@@ -8,12 +8,15 @@ module
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 
 /-!
-# Restriction to subsets and splitting off the zero term of infinite products and sums
+# Restriction, translation and splitting off the zero term of infinite products and sums
 
 In a complete commutative uniform group, a family that is multipliable (or summable) outside a
 finite index set `S` remains multipliable (or summable) outside any larger finite set `T ⊇ S`. The
 product (or sum) of a multipliable (or summable) family over a subset depends continuously on the
 subset, for pointwise convergence.
+
+For a family `F : G → G → α` of two variables on a group `G`, the substitution `x ↦ sx` turns
+the product (or sum) of `F(sx, x)` over `x` into that of `F(x, s⁻¹x)`.
 
 For a family indexed by a group with zero `G₀`, the product (or sum) over the units `G₀ˣ` is the
 product over `G₀` with the factor at `0` replaced by `1` (or the term at `0` by `0`), and in a
@@ -27,6 +30,8 @@ over `G₀` is its value at `0` times (or plus) its product (or sum) over `G₀�
 * `Multipliable.tendsto_tprod_subtype`, `Summable.tendsto_tsum_subtype`: if the sets `S u`
   converge pointwise to `S₀` inside a set on which `φ` is multipliable or summable, then the
   products or sums of `φ` over `S u` converge to the one over `S₀`.
+* `TauCeti.tprod_mul_left_eq_tprod_inv_mul`, `TauCeti.tsum_mul_left_eq_tsum_inv_mul`:
+  `∏' x, F (s * x) x = ∏' x, F x (s⁻¹ * x)` and `∑' x, F (s * x) x = ∑' x, F x (s⁻¹ * x)`.
 * `TauCeti.tprod_units_eq_tprod_update_zero`, `TauCeti.tsum_units_eq_tsum_update_zero`: the
   product or sum over the units of a group with zero, with no convergence hypothesis.
 * `Multipliable.tprod_eq_mul_tprod_units`, `Summable.tsum_eq_add_tsum_units` (in the root
@@ -89,6 +94,17 @@ theorem Multipliable.tendsto_tprod_subtype {α ι M : Type*} [CommGroup M] [Unif
   exact hde _ (hT _ disjoint_sdiff_left) _ (hT _ disjoint_sdiff_left)
 
 namespace TauCeti
+
+/-- For `s` in a group `G`, the product of `F(sx, x)` over `x` is the product of `F(x, s⁻¹x)`, by
+the substitution `x ↦ sx`. -/
+@[to_additive (dont_translate := G) tsum_mul_left_eq_tsum_inv_mul /-- For `s` in a group `G`,
+the sum of `F(sx, x)` over `x` is the sum of `F(x, s⁻¹x)`, by the substitution `x ↦ sx`. -/]
+theorem tprod_mul_left_eq_tprod_inv_mul {G α : Type*} [Group G] [CommMonoid α]
+    [TopologicalSpace α] (F : G → G → α) (s : G) :
+    ∏' x, F (s * x) x = ∏' x, F x (s⁻¹ * x) := by
+  have h := (Equiv.mulLeft s).tprod_eq fun x ↦ F x (s⁻¹ * x)
+  simp only [Equiv.coe_mulLeft, inv_mul_cancel_left] at h
+  exact h
 
 section Units
 

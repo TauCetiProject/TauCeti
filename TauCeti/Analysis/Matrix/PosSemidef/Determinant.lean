@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.Matrix.Sqrt
 public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
+public import TauCeti.LinearAlgebra.Matrix.Minor
 public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Positive
@@ -25,7 +26,8 @@ import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 The determinant is monotone on the positive-semidefinite cone. Hadamard--Fischer
 bounds a block determinant by the product of its diagonal-block determinants, including
-for the Gram matrix of concatenated columns; in the other direction, adding a
+for the Gram matrix of concatenated columns and for principal minors on disjoint sets of indices
+(`Matrix.PosSemidef.principalMinor_union_le`); in the other direction, adding a
 positive-semidefinite `T` to the lower-right block of `fromBlocks A B Bᴴ D` gives a
 determinant at least `det A * det T` (`Matrix.PosSemidef.det_mul_det_le_det_fromBlocks_add`).
 For equal-sized blocks `fromBlocks A B Bᴴ D`,
@@ -60,6 +62,9 @@ basis of `ℝⁿ`, it bounds `det T det A` by `(∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ / 
 (`LinearMap.IsPositive.det_mul_det_le_sum_mul_apply_div_card_pow`), where the principal part
 `∑ᵢⱼ Aᵢⱼ (T eⱼ)ᵢ = tr (A M_T)` (`LinearMap.IsSymmetric.trace_mul_toMatrix`) is nonnegative
 (`LinearMap.IsPositive.sum_mul_apply_nonneg`).
+
+In particular, a positive-semidefinite `n × n` matrix with `Re det A = 1` and `Re tr A ≤ n` is the
+identity (`Matrix.PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card`).
 
 ## References
 
@@ -251,6 +256,33 @@ theorem PosSemidef.norm_det_toBlock_le_mul {z : Matrix n n 𝕜} (hz : z.PosSemi
     RCLike.norm_of_nonneg' (hsub p).det_nonneg,
     RCLike.norm_of_nonneg' (hsub q).det_nonneg]
   exact hz.det_toBlock_le_mul hdisj hunion
+
+omit [Fintype m] [DecidableEq m] [Fintype n] in
+/-- **Fischer's inequality for principal minors**: for disjoint sets `s`, `t` of indices, the
+principal minor on `s ∪ t` is at most the product of those on `s` and on `t`. -/
+theorem PosSemidef.principalMinor_union_le [Finite n] {z : Matrix n n 𝕜} (hz : z.PosSemidef)
+    {s t : Finset n} (hst : Disjoint s t) :
+    z.principalMinor (s ∪ t) ≤ z.principalMinor s * z.principalMinor t := by
+  have := Fintype.ofFinite n
+  have h_block (r : Finset n) [Fintype {i // i ∈ r}] :
+      (z.toBlock (· ∈ r) (· ∈ r)).det = z.principalMinor r := by
+    rw [principalMinor_def, toBlock_def]
+    -- the two sides differ only in the `Fintype` instance on the indices in `r`
+    congr!
+  simpa only [h_block] using hz.det_toBlock_le_mul (p := (· ∈ s)) (q := (· ∈ t))
+    (r := (· ∈ s ∪ t)) (fun i hs ht ↦ Finset.disjoint_left.1 hst hs ht) fun i ↦ Finset.mem_union
+
+omit [Fintype m] [DecidableEq m] [Fintype n] in
+/-- Norm form of `Matrix.PosSemidef.principalMinor_union_le`. -/
+theorem PosSemidef.norm_principalMinor_union_le [Finite n] {z : Matrix n n 𝕜} (hz : z.PosSemidef)
+    {s t : Finset n} (hst : Disjoint s t) :
+    ‖z.principalMinor (s ∪ t)‖ ≤ ‖z.principalMinor s‖ * ‖z.principalMinor t‖ := by
+  have h_nonneg (r : Finset n) : 0 ≤ z.principalMinor r := by
+    rw [principalMinor_def]
+    exact (hz.submatrix Subtype.val).det_nonneg
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_mul, RCLike.norm_of_nonneg' (h_nonneg _),
+    RCLike.norm_of_nonneg' (h_nonneg _), RCLike.norm_of_nonneg' (h_nonneg _)]
+  exact hz.principalMinor_union_le hst
 
 omit [Fintype m] [DecidableEq m] in
 /-- Norm form of `Matrix.PosSemidef.det_le_prod_diag`:
@@ -455,6 +487,23 @@ theorem PosSemidef.card_mul_re_det_rpow_eq_re_trace_iff {N : Matrix n n 𝕜}
     simp only [det_smul_of_tower, det_one, trace_smul, trace_one, RCLike.smul_re, RCLike.one_re,
       mul_one, RCLike.natCast_re]
     rw [Real.pow_rpow_inv_natCast hc Fintype.card_ne_zero, mul_comm]
+
+/-- A positive-semidefinite `n × n` matrix whose determinant has real part one and whose trace has
+real part at most `n` is the identity. -/
+theorem PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card {N : Matrix n n 𝕜}
+    (hN : N.PosSemidef) (hdet : RCLike.re N.det = 1)
+    (htr : RCLike.re N.trace ≤ Fintype.card n) : N = 1 := by
+  have hle := hN.card_mul_re_det_rpow_le_re_trace
+  have hiff := hN.card_mul_re_det_rpow_eq_re_trace_iff
+  rw [hdet, Real.one_rpow, mul_one] at hle hiff
+  have heq := hle.antisymm htr
+  obtain ⟨c, hc⟩ := hiff.1 heq
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact Subsingleton.elim _ _
+  rw [hc, trace_smul, trace_one, RCLike.smul_re, RCLike.natCast_re] at heq
+  have hc₁ : c = 1 :=
+    mul_right_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (by rw [← heq, one_mul])
+  rw [hc, hc₁, one_smul]
 
 /-- **The trace–determinant inequality.** For positive-semidefinite `n × n` matrices `A` and `B`,
 `n * (Re (det A * det B)) ^ (1 / n) ≤ Re tr (A * B)`. -/
