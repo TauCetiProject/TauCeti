@@ -89,11 +89,8 @@ theorem innerRegularWRT_countableInfClosure (h𝒞 : IsSetAlgebra 𝒞)
       ⟨fun n ↦ (t n)ᶜ, fun n ↦ h𝒞.compl_mem (ht n), (compl_iUnion t).symm⟩
   -- the part of `s` lost in the approximation is `s ∩ ⋃ n, t n`, of measure less than `μ s - r`
   have hlost : μ (s ∩ ⋃ n, t n) < μ s - r := by
-    refine lt_of_add_lt_add_left (a := μ sᶜ) (lt_of_le_of_lt ?_ hlt)
-    calc μ sᶜ + μ (s ∩ ⋃ n, t n) = μ ((⋃ n, t n) \ s) + μ ((⋃ n, t n) ∩ s) := by
-          rw [sdiff_eq, inter_eq_right.2 hst, inter_comm]
-      _ = μ (⋃ n, t n) := measure_sdiff_add_inter _ hs
-      _ ≤ ∑' n, μ (t n) := measure_iUnion_le t
+    simpa only [sdiff_compl, inter_comm] using measure_sdiff_lt_of_lt_add
+      hs.compl.nullMeasurableSet hst (measure_ne_top μ _) ((measure_iUnion_le t).trans_lt hlt)
   by_contra! hle
   refine (measure_inter_add_sdiff (μ := μ) s hU).not_lt ?_
   calc μ (s ∩ ⋃ n, t n) + μ (s \ ⋃ n, t n) ≤ μ (s ∩ ⋃ n, t n) + r := by

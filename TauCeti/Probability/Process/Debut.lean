@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.StochasticInterval
-public import Mathlib.Probability.Process.Stopping
 import TauCeti.Topology.Order.WithTop
 
 /-!
