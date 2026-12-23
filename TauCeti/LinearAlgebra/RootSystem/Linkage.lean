@@ -47,11 +47,11 @@ for the simple root `β` of `s`.
 * `RootPairing.Base.StronglyLinked.antisymm`: over an ordered ring, strong linkage is antisymmetric,
   so it is a partial order.
 * `RootPairing.Base.stronglyLinked_sub_smul_root`: `x - n r_β β ↑ x` for `β > 0` and `n ≥ 0`, over
-  an Archimedean ring.
-* `RootPairing.Base.StronglyLinked.of_eq_smul`: for `x + ρ` dominant, the conjugates under the Weyl
-  group of one reflection of `w (x + ρ)` with `0 ≤ n` and `n r_β ≤ ⟨w (x + ρ), β^∨⟩` are strongly
-  linked to `x`. The pairing is finite, reduced and crystallographic over an Archimedean ring, and
-  `r` is constant on the orbits of the Weyl group on the roots.
+  an Archimedean linearly ordered ring.
+* `RootPairing.Base.StronglyLinked.of_eq_smul`: for `x + ρ` dominant, reflect `w (x + ρ)` once, with
+  `0 ≤ n` and `n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If `y + ρ` is a conjugate of the result under the Weyl
+  group, then `y ↑ x`. The pairing is finite, reduced and crystallographic over an Archimedean
+  linearly ordered domain, and `r` is constant on the orbits of the Weyl group on the roots.
 
 ## References
 
@@ -145,7 +145,7 @@ theorem StronglyLinked.exists_coroot'_apply_eq_intCast [P.IsCrystallographic] {x
   obtain ⟨i, -, n, -, rfl⟩ := hyz
   obtain ⟨a, ha⟩ := ih (P.reflectionPerm i j)
   have h := P.flip.root'_affineCoreflection_intCast i j (n * r i) (y + ρ)
-  rw [P.flip.affineCoreflection_apply_eq_sub, flip_root', flip_root', flip_root', flip_coroot] at h
+  rw [P.flip_affineCoreflection_apply, flip_root', flip_root'] at h
   refine ⟨a + P.flip.pairingIn ℤ j i * (n * r i), ?_⟩
   rw [sub_add_eq_add_sub, Int.cast_add, ← ha]
   exact_mod_cast h
@@ -171,6 +171,13 @@ theorem StronglyLinked.antisymm {x y : M} (h : b.StronglyLinked r ρ y x)
     (h' : b.StronglyLinked r ρ x y) : y = x :=
   P.rootConeLE_antisymm b h.rootConeLE h'.rootConeLE
 
+end Order
+
+section IntegralOrder
+
+variable [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R] [CharZero R]
+  {b : P.Base} {r : ι → ℕ} {ρ : M}
+
 /-- **If `y` is strongly linked to `x` and `x + ρ` is integral on every coroot, then `y` is at most
 `x` in the integral root order**: the difference is a sum of simple roots. -/
 theorem StronglyLinked.rootLE [P.IsCrystallographic] {x y : M} (h : b.StronglyLinked r ρ y x)
@@ -185,7 +192,7 @@ theorem StronglyLinked.rootLE [P.IsCrystallographic] {x y : M} (h : b.StronglyLi
   rw [rootLE_iff_sub_mem_posRootCone, sub_sub_cancel, hk', Nat.cast_smul_eq_nsmul]
   exact nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b i).mpr hi)) _
 
-end Order
+end IntegralOrder
 
 /-! ### Dominant conjugates
 
@@ -195,13 +202,8 @@ dominant `u` by these steps form a set stable under the Weyl group. -/
 
 section Dominant
 
-variable [LinearOrder R] [IsStrictOrderedRing R] {b : P.Base} {r : ι → ℕ} {ρ : M}
-
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- The affine reflections of `P.flip`, which act on the weights of `P`. -/
-private theorem flip_affineCoreflection_apply (i : ι) (c : R) (u : M) :
-    P.flip.affineCoreflection i c u = u - (P.coroot' i u - c) • P.root i := by
-  rw [P.flip.affineCoreflection_apply_eq_sub, flip_root', flip_coroot]
+variable [LinearOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R] [CharZero R]
+  {b : P.Base} {r : ι → ℕ} {ρ : M}
 
 variable (b r) in
 /-- A step in shifted weights: the affine reflection in a hyperplane `⟨u, β^∨⟩ = n r_β` with
@@ -210,6 +212,7 @@ private def Down (q : ℤ → Prop) (u v : M) : Prop :=
   ∃ i, b.IsPos i ∧ ∃ n : ℤ, q n ∧ (n : R) * r i ≤ P.coroot' i u ∧
     v = P.flip.affineCoreflection i (n * r i) u
 
+omit [IsOrderedAddMonoid R] [ZeroLEOneClass R] in
 private theorem stronglyLinked_of_down {q : ℤ → Prop} {x y : M}
     (h : Relation.ReflTransGen (b.Down r q) (x + ρ) (y + ρ)) : b.StronglyLinked r ρ y x := by
   have key : Relation.ReflTransGen (b.LinkageStep r ρ) (x + ρ - ρ) (y + ρ - ρ) :=
@@ -220,17 +223,18 @@ private theorem stronglyLinked_of_down {q : ℤ → Prop} {x y : M}
       rw [flip_affineCoreflection_apply, sub_add_cancel, sub_right_comm]⟩) _ _ h
   rwa [add_sub_cancel_right, add_sub_cancel_right] at key
 
+omit [ZeroLEOneClass R] in
 /-- Two steps in the hyperplanes `m` and `m - n` translate by `-n r_β β`. -/
 private theorem down_down {q : ℤ → Prop} {i : ι} (hi : b.IsPos i) {u : M} {m n : ℤ} (hm : q m)
     (hnm : q (m - n)) (h₁ : (m : R) * r i ≤ P.coroot' i u)
     (h₂ : P.coroot' i u ≤ (m + n) * r i) :
     Relation.ReflTransGen (b.Down r q) u (u - ((n : R) * r i) • P.root i) := by
   refine .head ⟨i, hi, m, hm, h₁, rfl⟩ (.single ⟨i, hi, m - n, hnm, ?_, ?_⟩)
-  · rw [← flip_root', P.flip.root'_affineCoreflection_self, flip_root']
+  · rw [← flip_root', P.flip.root'_affineCoreflection_self, flip_root', le_sub_comm]
+    exact h₂.trans_eq (by push_cast; ring)
+  · rw [affineCoreflection_apply_affineCoreflection, flip_coroot]
     push_cast
-    linarith
-  · rw [affineCoreflection_apply_affineCoreflection, flip_coroot, ← sub_mul, Int.cast_sub,
-      sub_sub_cancel_left, neg_mul, neg_smul, ← sub_eq_add_neg]
+    module
 
 /-- Translation by `-n r_β β` is a chain of steps, in two hyperplanes `⟨u, β^∨⟩ = m r_β` and
 `(m - n) r_β`. -/
@@ -246,12 +250,13 @@ private theorem down_translate [Archimedean R] {q : ℤ → Prop} {i : ι} (hi :
     (show (0 : R) < r i by exact_mod_cast h0) (P.coroot' i u)
   rw [zsmul_eq_mul] at h₁ h₂
   refine down_down hi (hq m h₂).1 (hq m h₂).2 h₁ (h₂.le.trans ?_)
-  gcongr
-  exact_mod_cast (by lia : m + 1 ≤ m + n)
+  have : (m + 1) * (r i : ℤ) ≤ (m + n) * r i := by gcongr; lia
+  exact_mod_cast this
 
 /-- **The weights `x - n r_β β`, for `β > 0` and `n ≥ 0`, are strongly linked to `x`**, over an
-Archimedean ring. Over `ℤ[t]` with `t` infinite this fails: in rank one, with `r = 1` and
-`⟨x + ρ, β^∨⟩ = t`, the steps from `x` lead only to the values `2m - t`, `m ∈ ℤ`, and end there. -/
+Archimedean linearly ordered ring. Over `ℤ[t]` with `t` infinite this fails: in rank one, with
+`r = 1` and `⟨x + ρ, β^∨⟩ = t`, the steps from `x` lead only to the values `2m - t`, `m ∈ ℤ`, and
+end there. -/
 theorem stronglyLinked_sub_smul_root [Archimedean R] {i : ι} (hi : b.IsPos i) (n : ℕ) (x : M) :
     b.StronglyLinked r ρ (x - ((n : R) * r i) • P.root i) x := by
   refine stronglyLinked_of_down (q := fun _ ↦ True) ?_
@@ -260,9 +265,10 @@ theorem stronglyLinked_sub_smul_root [Archimedean R] {i : ι} (hi : b.IsPos i) (
 
 /-- The weights reached from a weight `x` on which the simple coroot `αⱼ^∨` is nonnegative are
 stable under the simple reflection `sⱼ`. -/
-private theorem reflTransGen_down_reflection [Archimedean R] [Finite ι] [P.IsCrystallographic]
-    [P.IsReduced] (hr : ∀ i j, r (P.reflectionPerm i j) = r j) {j : ι} (hj : j ∈ b.support)
-    {x u : M} (hx : 0 ≤ P.coroot' j x) (h : Relation.ReflTransGen (b.Down r (0 ≤ ·)) x u) :
+private theorem reflTransGen_down_reflection [Archimedean R] [IsDomain R] [Finite ι]
+    [P.IsCrystallographic] [P.IsReduced] (hr : ∀ i j, r (P.reflectionPerm i j) = r j)
+    {j : ι} (hj : j ∈ b.support) {x u : M} (hx : 0 ≤ P.coroot' j x)
+    (h : Relation.ReflTransGen (b.Down r (0 ≤ ·)) x u) :
     Relation.ReflTransGen (b.Down r (0 ≤ ·)) x (P.reflection j u) := by
   have hjpos := b.isPos_of_mem_support hj
   have h0 (v : M) : P.reflection j v = P.flip.affineCoreflection j ((0 : ℤ) * r j) v := by
@@ -281,13 +287,15 @@ private theorem reflTransGen_down_reflection [Archimedean R] [Finite ι] [P.IsCr
       · -- Otherwise the reflected weight is `u - n rᵢ αᵢ`, reached from `u` by two steps.
         have hv : P.reflection i (P.flip.affineCoreflection i (n * r i) u) =
             u - ((n : R) * r i) • P.root i := by
-          rw [h0, affineCoreflection_apply_affineCoreflection, flip_coroot, Int.cast_zero, zero_mul,
-            zero_sub, neg_smul, ← sub_eq_add_neg]
+          rw [h0, affineCoreflection_apply_affineCoreflection, flip_coroot]
+          push_cast
+          module
         rw [hv]
         refine hu.trans (down_translate hi hn0 fun m hm ↦ ?_)
-        have hlt : (2 * n : R) * r i < (m + 1 : ℤ) * r i := by linarith [not_le.mp ha]
-        have := lt_of_mul_lt_mul_right hlt (Nat.cast_nonneg _)
-        have h2 : 2 * n ≤ m := Int.lt_add_one_iff.mp (by exact_mod_cast this)
+        have hlt : 2 * (n * (r i : ℤ)) < (m + 1) * r i := by
+          exact_mod_cast (not_le.mp ha).trans hm
+        have h2 : 2 * n < m + 1 :=
+          lt_of_mul_lt_mul_right (by rwa [mul_assoc]) (Int.natCast_nonneg (r i))
         exact ⟨by lia, by lia⟩
     · refine ih.tail ⟨P.reflectionPerm j i, hi.reflectionPerm hj hij, n, hn0, ?_, ?_⟩
       · rwa [hr, P.coroot'_reflection, P.reflectionPerm_self]
@@ -295,9 +303,9 @@ private theorem reflTransGen_down_reflection [Archimedean R] [Finite ι] [P.IsCr
           P.coroot'_reflection, P.reflectionPerm_self, P.root_reflectionPerm]
 
 /-- **The weights reached from a dominant weight are stable under the Weyl group.** -/
-private theorem reflTransGen_down_smul [Archimedean R] [Finite ι] [P.IsCrystallographic]
-    [P.IsReduced] (hr : ∀ i j, r (P.reflectionPerm i j) = r j) {x : M}
-    (hx : x ∈ dominantChamber P b) (w : P.weylGroup) {u : M}
+private theorem reflTransGen_down_smul [Archimedean R] [IsDomain R] [Finite ι]
+    [P.IsCrystallographic] [P.IsReduced] (hr : ∀ i j, r (P.reflectionPerm i j) = r j)
+    {x : M} (hx : x ∈ dominantChamber P b) (w : P.weylGroup) {u : M}
     (h : Relation.ReflTransGen (b.Down r (0 ≤ ·)) x u) :
     Relation.ReflTransGen (b.Down r (0 ≤ ·)) x (w • u) := by
   obtain ⟨l, rfl⟩ := exists_wordProd_eq P b w
@@ -308,20 +316,20 @@ private theorem reflTransGen_down_smul [Archimedean R] [Finite ι] [P.IsCrystall
     simpa using reflTransGen_down_reflection hr j.property
       ((mem_dominantChamber P b x).mp hx j j.property) ih
 
-/-- **Strong linkage passes to conjugates under the Weyl group.** Let the root pairing be reduced
-and crystallographic over an Archimedean ring, and let `r` be constant on the orbits of the Weyl
-group on the roots. Let `x + ρ` be dominant, let `w` and `w'` be in the Weyl group, and reflect
-`w (x + ρ)` in a hyperplane `⟨u, β^∨⟩ = n r_β` lying between it and the wall of `β`, that is with
-`0 ≤ n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If `y + ρ` is the image under `w'` of the result, then `y` is
-strongly linked to `x`.
+/-- **Strong linkage passes to conjugates under the Weyl group.** Let the root pairing be finite,
+reduced and crystallographic over an Archimedean linearly ordered domain, and let `r` be constant on
+the orbits of the Weyl group on the roots. Let `x + ρ` be dominant, let `w` and `w'` be in the Weyl
+group, and reflect `w (x + ρ)` in a hyperplane `⟨u, β^∨⟩ = n r_β` lying between it and the wall of
+`β`, that is with `0 ≤ n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If `y + ρ` is the image under `w'` of the result,
+then `y` is strongly linked to `x`.
 
 The case of interest is that of the `w'` for which `y + ρ` is dominant. The hypothesis on `n` cannot
 be dropped: for the root system of rank one, `r = 5` and `⟨x + ρ, β^∨⟩ = 1`, reflecting `-1` at
 `n = -1` gives `-9`, whose dominant conjugate `9` exceeds `1`. -/
-theorem StronglyLinked.of_eq_smul [Archimedean R] [Finite ι] [P.IsCrystallographic]
-    [P.IsReduced] (hr : ∀ i j, r (P.reflectionPerm i j) = r j) {x y : M}
-    (hx : x + ρ ∈ dominantChamber P b) (w w' : P.weylGroup) {i : ι} {n : ℤ} (hn : 0 ≤ n)
-    (hle : (n : R) * r i ≤ P.coroot' i (w • (x + ρ)))
+theorem StronglyLinked.of_eq_smul [Archimedean R] [IsDomain R] [Finite ι]
+    [P.IsCrystallographic] [P.IsReduced] (hr : ∀ i j, r (P.reflectionPerm i j) = r j)
+    {x y : M} (hx : x + ρ ∈ dominantChamber P b) (w w' : P.weylGroup) {i : ι} {n : ℤ}
+    (hn : 0 ≤ n) (hle : (n : R) * r i ≤ P.coroot' i (w • (x + ρ)))
     (hy : y + ρ = w' • (w • (x + ρ) -
       (P.coroot' i (w • (x + ρ)) - n * r i) • P.root i)) :
     b.StronglyLinked r ρ y x := by
@@ -330,9 +338,8 @@ theorem StronglyLinked.of_eq_smul [Archimedean R] [Finite ι] [P.IsCrystallograp
   generalize w • (x + ρ) = u at hle hw ⊢
   let := P.indexNeg
   rcases IsPos.or_neg b i with hi | hi
-  · exact hw.tail ⟨i, hi, n, hn, hle, (flip_affineCoreflection_apply i _ u).symm⟩
+  · exact hw.tail ⟨i, hi, n, hn, hle, (P.flip_affineCoreflection_apply i _ u).symm⟩
   · -- For a negative root, reflect `u` in the wall of `β`, step along `-β` and reflect back.
-    have hroot : P.root (-i) = -P.root i := by rw [P.indexNeg_neg, P.root_reflectionPerm_self]
     have hval : P.coroot' (-i) (P.reflection i u) = P.coroot' i u := by
       rw [P.indexNeg_neg, P.coroot'_reflection, P.reflectionPerm_self]
     have hs (z : M) : weylGroup.ofIdx P i • z = P.reflection i z := by simp
@@ -340,8 +347,8 @@ theorem StronglyLinked.of_eq_smul [Archimedean R] [Finite ι] [P.IsCrystallograp
     have hstep := (reflTransGen_down_smul hr hx (weylGroup.ofIdx P i) hw).tail
       ⟨-i, hi, n, hn, by rwa [hs, hval, hr'], rfl⟩
     have := reflTransGen_down_smul hr hx (weylGroup.ofIdx P i) hstep
-    simpa only [hs, flip_affineCoreflection_apply, hval, hr', hroot, map_sub, map_smul, map_neg,
-      P.reflection_apply_self, P.reflection_same, smul_neg, neg_neg] using this
+    simpa only [hs, flip_affineCoreflection_apply, hval, hr', P.root_neg_index, map_sub, map_smul,
+      map_neg, P.reflection_apply_self, P.reflection_same, smul_neg, neg_neg] using this
 
 end Dominant
 

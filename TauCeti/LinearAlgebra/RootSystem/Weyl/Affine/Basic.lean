@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # Affine reflections and the affine Weyl group
@@ -124,6 +125,12 @@ lemma affineCoreflection_apply_eq_sub (i : ι) (c : R) (x : N) :
     P.affineCoreflection i c x = x - (P.root' i x - c) • P.coroot i := by
   rw [affineCoreflection_apply, coreflection_apply, sub_smul]
   abel
+
+/-- The affine reflections of the flipped pairing act on the weight space:
+`s_{αᵢ^∨,c}(u) = u - (αᵢ^∨(u) - c) αᵢ`. -/
+lemma flip_affineCoreflection_apply (i : ι) (c : R) (u : M) :
+    P.flip.affineCoreflection i c u = u - (P.coroot' i u - c) • P.root i := by
+  rw [P.flip.affineCoreflection_apply_eq_sub, flip_root', flip_coroot]
 
 @[simp]
 lemma linear_affineCoreflection (i : ι) (c : R) :
