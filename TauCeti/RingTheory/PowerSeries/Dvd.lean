@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.Jacobson.Ideal
+import Mathlib.Algebra.Ring.GeomSum
 -- Proof-only: units of power series.
 import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: the multivariate statement, specialised to one variable.
@@ -25,6 +27,9 @@ series over a discrete valuation ring before applying Weierstrass preparation.
 
 Over a commutative ring, `C r` divides `f` exactly when `f` vanishes in `(R ⧸ (r))⟦X⟧`.
 Multiplication by `C r` is injective exactly when multiplication by `r` is.
+
+The linear factor `X - C a` divides `X ^ n` exactly when the principal ideals of `a ^ n`
+and `a ^ (n + 1)` coincide. In the Jacobson radical this reduces to `a ^ n = 0`.
 
 A power series is `X` times a unit exactly when its constant coefficient vanishes and its
 coefficient of `X` is a unit.
@@ -149,5 +154,54 @@ theorem isUnit_leadingCoeff_of_eq_coe_mul {K : Type*} [Field K] {u_series : K⟦
     simpa [h] using isUnit_coeff_zero_of_eq_coe_mul hu0 hQS).isUnit
 
 end PolynomialFactor
+
+section LinearFactor
+
+variable {R : Type*} [CommRing R]
+
+/-- A linear factor divides a power of the variable exactly when the corresponding
+two consecutive powers of the parameter generate the same ideal. -/
+theorem X_sub_C_dvd_X_pow_iff (a : R) (n : ℕ) :
+    X - C a ∣ X ^ n ↔ a ^ (n + 1) ∣ a ^ n := by
+  have he := sub_dvd_pow_sub_pow X (C a) n
+  have hd : X - C a ∣ X ^ n ↔ X - C a ∣ C (a ^ n) := by
+    rw [map_pow]
+    exact ⟨fun h ↦ (dvd_sub_right h).mp he, fun h ↦ (dvd_sub_left h).mp he⟩
+  rw [hd, pow_succ]
+  constructor
+  · rintro ⟨f, hf⟩
+    have hc : a ^ n = -(a * constantCoeff f) := by simpa using congrArg constantCoeff hf
+    have hs (k : ℕ) : coeff k f = a * coeff (k + 1) f := by
+      have hh := congrArg (coeff (k + 1)) hf
+      rw [sub_mul, map_sub, coeff_succ_X_mul, coeff_C_mul, coeff_C, ite_eq_right (by omega)] at hh
+      exact sub_eq_zero.mp hh.symm
+    have hh (k : ℕ) : coeff 0 f = a ^ k * coeff k f := by
+      induction k with
+      | zero => simp
+      | succ k ih => rw [ih, pow_succ, mul_assoc, ← hs]
+    rw [← coeff_zero_eq_constantCoeff_apply, hh n] at hc
+    exact ⟨-(coeff n f), hc.trans (by rw [mul_neg, ← mul_assoc, mul_comm a])⟩
+  · rintro ⟨b, hb⟩
+    have hu : IsUnit (C b * X - 1) := by simp [isUnit_iff_constantCoeff]
+    rw [← hu.dvd_mul_right]
+    refine ⟨C (a ^ n * b), ?_⟩
+    have he : C (a ^ n) * C a * C b = C (a ^ n) := by rw [← map_mul, ← map_mul, ← hb]
+    rw [map_mul, mul_sub, mul_one, sub_mul, mul_left_comm (C a), ← mul_assoc (C (a ^ n)),
+      ← mul_assoc _ (C a), he, mul_comm _ X]
+
+/-- For a parameter in the Jacobson radical, the criterion reduces to nilpotence
+with the same exponent. -/
+theorem X_sub_C_dvd_X_pow_iff_of_mem_jacobson {a : R} (ha : a ∈ Ring.jacobson R) (n : ℕ) :
+    X - C a ∣ X ^ n ↔ a ^ n = 0 := by
+  rw [X_sub_C_dvd_X_pow_iff, pow_succ]
+  constructor
+  · rintro ⟨b, hb⟩
+    apply (Ring.mem_jacobson_iff.mp ha (-b)).mul_right_cancel
+    rw [zero_mul, mul_add, mul_one, mul_neg, mul_neg, ← mul_assoc, ← hb, neg_add_cancel]
+  · intro h
+    rw [h]
+    exact dvd_zero _
+
+end LinearFactor
 
 end PowerSeries
