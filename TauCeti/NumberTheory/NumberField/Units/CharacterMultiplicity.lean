@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Units.Regulator
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.CharacterMultiplicity
 public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -23,9 +24,13 @@ to a `G`-equivariant `k`-linear map
 (`TauCeti.NumberField.Units.unitsLog`). Dirichlet's unit theorem says that this map is
 injective (`TauCeti.NumberField.Units.unitsLog_injective`) with image the augmentation
 submodule of vectors with coefficient sum zero
-(`TauCeti.NumberField.Units.range_unitsLog`). The roots of unity die in `k ⊗[ℤ] (𝓞 L)ˣ`,
-which is therefore spanned by a fundamental system of units, and the images of those units are
-linearly independent over `k` because the regulator, a real determinant, is nonzero.
+(`TauCeti.NumberField.Units.range_unitsLog`). The roots of unity die in `A ⊗[ℤ] (𝓞 L)ˣ` for any
+ring `A` which is a `ℚ`-vector space, which is therefore spanned by a fundamental system of units
+(`TauCeti.NumberField.Units.span_range_one_tmul_fundSystem`). Over a division ring `A` of
+characteristic zero these vectors are linearly independent, so `A ⊗[ℤ] (𝓞 L)ˣ` has dimension the
+rank of the units (`TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`). Over `k`, the
+images of a fundamental system under the logarithmic map are linearly independent because the
+regulator, a real determinant, is nonzero.
 
 For a nontrivial character `χ : G →* kˣ`, every `χ`-eigenvector of `k[S_∞(L)]` has coefficient sum
 zero, so the logarithmic map identifies the `χ`-eigenspaces of `k ⊗[ℤ] (𝓞 L)ˣ` and of
@@ -46,6 +51,11 @@ closure of `F` is needed.
 
 ## Main results
 
+* `TauCeti.NumberField.Units.span_range_one_tmul_fundSystem`,
+  `TauCeti.NumberField.Units.linearIndependent_one_tmul_fundSystem`,
+  `TauCeti.NumberField.Units.finrank_tensorProduct_eq_rank`: a fundamental system of units is a
+  basis of `A ⊗[ℤ] (𝓞 L)ˣ` over a division ring `A` of characteristic zero, which has dimension
+  `rank L`.
 * `TauCeti.NumberField.Units.unitsLog_injective`,
   `TauCeti.NumberField.Units.range_unitsLog`: the logarithmic map is injective, with
   image the augmentation submodule.
@@ -68,6 +78,54 @@ open Module MonoidAlgebra NumberField NumberField.InfinitePlace NumberField.Unit
   NumberField.Units.dirichletUnitTheorem Representation TensorProduct
 
 namespace TauCeti.NumberField.Units
+
+/-! ### The units after extending scalars to characteristic zero -/
+
+section TensorProduct
+
+variable (L : Type*) [Field L] [NumberField L] (A : Type*)
+
+/-- The vectors `1 ⊗ ε` for a fundamental system of units `ε` span `A ⊗[ℤ] (𝓞 L)ˣ` for a ring `A`
+which is a `ℚ`-vector space: the roots of unity die after extending scalars. -/
+theorem span_range_one_tmul_fundSystem [Ring A] [Module ℚ A] :
+    Submodule.span A (Set.range fun i ↦ (1 : A) ⊗ₜ[ℤ] Additive.ofMul (fundSystem L i)) = ⊤ := by
+  rw [← Set.image_univ, ← Set.image_image (fun x : Additive (𝓞 L)ˣ ↦ (1 : A) ⊗ₜ[ℤ] x),
+    Set.image_univ]
+  refine span_one_tmul_eq_top_of_isOfFinAddOrder fun x ↦ ?_
+  obtain ⟨⟨ζ, n⟩, hx, -⟩ := exist_unique_eq_mul_prod L x.toMul
+  refine ⟨∑ i, n i • Additive.ofMul (fundSystem L i), AddSubgroup.sum_mem _ fun i _ ↦
+    AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_range_self i)) _, ?_⟩
+  have hx' : x = Additive.ofMul (ζ : (𝓞 L)ˣ) + ∑ i, n i • Additive.ofMul (fundSystem L i) := by
+    rw [← ofMul_toMul x, hx]
+    simp [ofMul_prod, ofMul_zpow]
+  rw [hx', add_sub_cancel_right, isOfFinAddOrder_ofMul_iff]
+  exact (CommGroup.mem_torsion _).1 ζ.property
+
+/-- `A ⊗[ℤ] (𝓞 L)ˣ` is finitely generated, by a fundamental system of units. -/
+instance [Ring A] [Module ℚ A] : Module.Finite A (A ⊗[ℤ] Additive (𝓞 L)ˣ) :=
+  Module.finite_def.2 (Submodule.fg_def.2
+    ⟨_, Set.finite_range _, span_range_one_tmul_fundSystem L A⟩)
+
+/-- The vectors `1 ⊗ ε` for a fundamental system of units `ε` are linearly independent over a
+division ring `A` of characteristic zero, which is flat over `ℤ`, because the `ε` are linearly
+independent modulo torsion. -/
+theorem linearIndependent_one_tmul_fundSystem [DivisionRing A] [CharZero A] :
+    LinearIndependent A fun i ↦ (1 : A) ⊗ₜ[ℤ] Additive.ofMul (fundSystem L i) := by
+  refine Flat.linearIndependent_one_tmul (LinearIndependent.of_comp
+    (AddMonoidHom.toIntLinearMap (M₂ := Additive ((𝓞 L)ˣ ⧸ torsion L))
+      (QuotientGroup.mk' (torsion L)).toAdditive) ?_)
+  convert (basisModTorsion L).linearIndependent
+  ext i
+  exact fundSystem_mk L i
+
+/-- **Dirichlet's unit theorem after extending scalars**: for a division ring `A` of characteristic
+zero, `A ⊗[ℤ] (𝓞 L)ˣ` has dimension the rank `r₁ + r₂ - 1` of the units of `L`. -/
+theorem finrank_tensorProduct_eq_rank [DivisionRing A] [CharZero A] :
+    finrank A (A ⊗[ℤ] Additive (𝓞 L)ˣ) = rank L := by
+  rw [← finrank_top, ← span_range_one_tmul_fundSystem L A,
+    finrank_span_eq_card (linearIndependent_one_tmul_fundSystem L A), Fintype.card_fin]
+
+end TensorProduct
 
 variable (K L k : Type*) [Field K] [Field L] [NumberField L] [Algebra K L] [Field k] [Algebra ℝ k]
 
@@ -123,23 +181,6 @@ theorem coeff_unitsLog_tmul (a : k) (u : (𝓞 L)ˣ) (w : InfinitePlace L) :
 
 /-! ### Dirichlet's unit theorem with coefficients in `k` -/
 
-/-- The vectors `1 ⊗ ε` for a fundamental system of units `ε` span `k ⊗[ℤ] (𝓞 L)ˣ`: the roots of
-unity die after extending scalars to a field of characteristic zero. -/
-private theorem span_range_one_tmul_fundSystem :
-    Submodule.span k (Set.range fun i ↦ (1 : k) ⊗ₜ[ℤ] Additive.ofMul (fundSystem L i)) = ⊤ := by
-  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℝ k).injective
-  rw [← Set.image_univ, ← Set.image_image (fun x : Additive (𝓞 L)ˣ ↦ (1 : k) ⊗ₜ[ℤ] x),
-    Set.image_univ]
-  refine span_one_tmul_eq_top_of_isOfFinAddOrder fun x ↦ ?_
-  obtain ⟨⟨ζ, n⟩, hx, -⟩ := exist_unique_eq_mul_prod L x.toMul
-  refine ⟨∑ i, n i • Additive.ofMul (fundSystem L i), AddSubgroup.sum_mem _ fun i _ ↦
-    AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_range_self i)) _, ?_⟩
-  have hx' : x = Additive.ofMul (ζ : (𝓞 L)ˣ) + ∑ i, n i • Additive.ofMul (fundSystem L i) := by
-    rw [← ofMul_toMul x, hx]
-    simp [ofMul_prod, ofMul_zpow]
-  rw [hx', add_sub_cancel_right, isOfFinAddOrder_ofMul_iff]
-  exact (CommGroup.mem_torsion _).1 ζ.property
-
 /-- The weighted logarithms of a fundamental system of units are linearly independent over `k`:
 their coordinates away from `w₀` form a matrix whose determinant is, up to sign, the regulator. -/
 private theorem linearIndependent_logVector_fundSystem :
@@ -166,7 +207,8 @@ private theorem linearIndependent_logVector_fundSystem :
 private theorem range_unitsLog_eq_span :
     LinearMap.range (unitsLog K L k).toLinearMap =
       Submodule.span k (Set.range fun i ↦ logVector L k (Additive.ofMul (fundSystem L i))) := by
-  rw [LinearMap.range_eq_map, ← span_range_one_tmul_fundSystem, Submodule.map_span,
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℝ k).injective
+  rw [LinearMap.range_eq_map, ← span_range_one_tmul_fundSystem L k, Submodule.map_span,
     ← Set.range_comp]
   congr 2
   ext i
@@ -180,12 +222,9 @@ private theorem finrank_range_unitsLog :
 /-- **Dirichlet's unit theorem with coefficients in `k`, injectivity**: the logarithmic map
 `k ⊗[ℤ] (𝓞 L)ˣ → k[S_∞(L)]` is injective. -/
 theorem unitsLog_injective : Function.Injective (unitsLog K L k) := by
-  have : FiniteDimensional k (k ⊗[ℤ] Additive (𝓞 L)ˣ) :=
-    Module.finite_def.2 (Submodule.fg_def.2 ⟨_, Set.finite_range _, span_range_one_tmul_fundSystem⟩)
-  have hle := finrank_le_of_span_eq_top (span_range_one_tmul_fundSystem (L := L) (k := k))
-  rw [Fintype.card_fin] at hle
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℝ k).injective
   have hker := (unitsLog K L k).toLinearMap.finrank_range_add_finrank_ker
-  rw [finrank_range_unitsLog] at hker
+  rw [finrank_range_unitsLog, finrank_tensorProduct_eq_rank] at hker
   have hbot : LinearMap.ker (unitsLog K L k).toLinearMap = ⊥ :=
     Submodule.finrank_eq_zero.1 (by omega)
   exact fun x y h ↦ LinearMap.ker_eq_bot.1 hbot <| by
@@ -214,9 +253,7 @@ theorem range_unitsLog :
 and every eigenvector of `k[S_∞(L)]` lies in its image, the augmentation submodule. -/
 private theorem bijective_charEigenspaceMap_unitsLog (χ : (L ≃ₐ[K] L) →* kˣ)
     (hχ : χ ≠ 1) : Function.Bijective ((unitsLog K L k).charEigenspaceMap χ) := by
-  refine ⟨fun u v h ↦ Subtype.ext <| unitsLog_injective <| by
-    simpa only [IntertwiningMap.coe_charEigenspaceMap_apply] using congrArg Subtype.val h,
-    fun v ↦ ?_⟩
+  refine ⟨IntertwiningMap.charEigenspaceMap_injective χ unitsLog_injective, fun v ↦ ?_⟩
   obtain ⟨x, hx⟩ : (v : k[InfinitePlace L]) ∈
       LinearMap.range (unitsLog K L k).toLinearMap := by
     rw [range_unitsLog]
