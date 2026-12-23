@@ -47,6 +47,34 @@ local notation "v₀" => laurentParameter (FractionRing ℤ[T;T⁻¹])
 variable {M : Type*} [AddCommGroup M] [Module k M] [Module (IntegralFormBaseChange D k) M]
   [IsScalarTower k (IntegralFormBaseChange D k) M] {w : X → Submodule k M}
 
+omit [Module k M] [IsScalarTower k (IntegralFormBaseChange D k) M] in
+/-- Elements of `U_A` that are equal in `U` act in the same way on a `U_k`-module. -/
+private theorem one_tmul_smul_congr {x y : integralForm D K₀}
+    (h : (x : QuantizedEnvelopingAlgebra D v₀) = y) (m : M) :
+    ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x : IntegralFormBaseChange D k) • m =
+      ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] y : IntegralFormBaseChange D k) • m := by
+  rw [Subtype.ext h]
+
+/-- The image in `U` of the integral toral subalgebra lies in `U_A`. -/
+private theorem torusAlgHom_mem_integralForm {x : AddMonoidAlgebra K₀ Y}
+    (hx : x ∈ integralToralSubalgebra K₀ Y) : torusAlgHom D v₀ x ∈ integralForm D K₀ :=
+  integralFormTorus_le_integralForm D (by
+    rw [integralFormTorus_eq_map]; exact ⟨x, hx, rfl⟩)
+
+/-- Scalars `r ∈ A`, seen in the torus of `U_A`, act on a `U_k`-module through `A → k`. -/
+private theorem one_tmul_torusAlgHom_algebraMap_smul (r : ℤ[T;T⁻¹])
+    (hU : torusAlgHom D v₀ (algebraMap ℤ[T;T⁻¹] (AddMonoidAlgebra K₀ Y) r) ∈ integralForm D K₀)
+    (m : M) :
+    ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, hU⟩ : integralForm D K₀) : IntegralFormBaseChange D k) • m =
+      algebraMap ℤ[T;T⁻¹] k r • m := by
+  have hr : torusAlgHom D v₀ (algebraMap ℤ[T;T⁻¹] (AddMonoidAlgebra K₀ Y) r) = r • 1 := by
+    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K₀ (AddMonoidAlgebra K₀ Y), AlgHom.commutes,
+      ← IsScalarTower.algebraMap_apply, Algebra.algebraMap_eq_smul_one]
+  have h : (⟨_, hU⟩ : integralForm D K₀) = r • 1 :=
+    Subtype.ext (hr.trans (by rw [Subalgebra.coe_smul, Subalgebra.coe_one]))
+  rw [h, TensorProduct.tmul_smul, ← algebraMap_smul k, ← Algebra.TensorProduct.one_def,
+    smul_assoc, one_smul]
+
 /-- The torus of `U_A` acts on vectors of weight `μ` through its character, which has values
 in `A`. -/
 theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {μ : X}
@@ -56,46 +84,36 @@ theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {�
       ∀ hU : torusAlgHom D v₀ z ∈ integralForm D K₀,
         ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, hU⟩ : integralForm D K₀) : IntegralFormBaseChange D k) • m =
           algebraMap ℤ[T;T⁻¹] k a • m := by
-  have hmem {x : AddMonoidAlgebra K₀ Y} (hx : x ∈ integralToralSubalgebra K₀ Y) :
-      torusAlgHom D v₀ x ∈ integralForm D K₀ :=
-    integralFormTorus_le_integralForm D (by
-      rw [integralFormTorus_eq_map]; exact ⟨x, hx, rfl⟩)
   rw [integralToralSubalgebra_def] at hz
   induction hz using Algebra.adjoin_induction with
+  -- The generators `K_y` and `[K_y; c choose n]`: the weight laws.
   | mem x hx =>
     rcases hx with ⟨y, rfl⟩ | ⟨⟨y, c, n⟩, rfl⟩
     · refine ⟨T (D.pairing μ y), ?_, fun hU => ?_⟩
       · rw [torusWeightCharacter_single, one_mul, val_laurentParameterUnit,
           algebraMap_T_eq_laurentParameter_zpow]
       · rw [algebraMap_T_eq_laurentParameter_zpow, ← h.k_smul hm y, specializedK_def]
-        refine congrArg (· • m) (congrArg (fun x : integralForm D K₀ => (1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x)
-          (Subtype.ext ?_))
-        simp
+        exact one_tmul_smul_congr (by simp) m
     · refine ⟨signedLaurentQuantumBinomial (D.pairing μ y + c) n, ?_, fun hU => ?_⟩
       · rw [torusWeightCharacter_groupAlgebraEval,
           laurentEval_zpow_toralBinomialPolynomial_laurentParameter]
         exact quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K₀) n
       · rw [← h.toralBinomial_smul hm y c n, specializedToralBinomial_def]
-        refine congrArg (· • m) (congrArg (fun x : integralForm D K₀ => (1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x)
-          (Subtype.ext ?_))
-        exact (torusAlgHom_groupAlgebraEval D y _).trans (toralBinomial_def ..).symm
+        exact one_tmul_smul_congr
+          ((torusAlgHom_groupAlgebraEval D y _).trans (toralBinomial_def ..).symm) m
+  -- Scalars act through `A → k`.
   | algebraMap r =>
-    refine ⟨r, ?_, fun hU => ?_⟩
-    · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K₀ (AddMonoidAlgebra K₀ Y), AlgHom.commutes,
-        Algebra.algebraMap_self_apply]
-    · have hr : torusAlgHom D v₀ (algebraMap ℤ[T;T⁻¹] (AddMonoidAlgebra K₀ Y) r) = r • 1 := by
-        rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K₀ (AddMonoidAlgebra K₀ Y), AlgHom.commutes,
-          ← IsScalarTower.algebraMap_apply, Algebra.algebraMap_eq_smul_one]
-      have : (⟨_, hU⟩ : integralForm D K₀) = r • 1 :=
-        Subtype.ext (hr.trans (by rw [Subalgebra.coe_smul, Subalgebra.coe_one]))
-      rw [this, TensorProduct.tmul_smul, ← algebraMap_smul k, ← Algebra.TensorProduct.one_def,
-        smul_assoc, one_smul]
+    refine ⟨r, ?_, fun hU => one_tmul_torusAlgHom_algebraMap_smul r hU m⟩
+    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K₀ (AddMonoidAlgebra K₀ Y), AlgHom.commutes,
+      Algebra.algebraMap_self_apply]
+  -- Sums and products: the values of the character add and multiply.
   | add x y hx hy ihx ihy =>
     obtain ⟨a, ha, ha'⟩ := ihx
     obtain ⟨b, hb, hb'⟩ := ihy
     rw [← integralToralSubalgebra_def] at hx hy
     refine ⟨a + b, by rw [map_add, map_add, ha, hb], fun hU => ?_⟩
-    have : (⟨_, hU⟩ : integralForm D K₀) = ⟨_, hmem hx⟩ + ⟨_, hmem hy⟩ :=
+    have : (⟨_, hU⟩ : integralForm D K₀) =
+        ⟨_, torusAlgHom_mem_integralForm hx⟩ + ⟨_, torusAlgHom_mem_integralForm hy⟩ :=
       Subtype.ext (map_add _ _ _)
     rw [this, TensorProduct.tmul_add, add_smul, ha', hb', map_add, add_smul]
   | mul x y hx hy ihx ihy =>
@@ -104,7 +122,8 @@ theorem SatisfiesWeightLaws.exists_torus_smul (h : SatisfiesWeightLaws D M w) {�
     rw [← integralToralSubalgebra_def] at hx hy
     refine ⟨a * b, by rw [map_mul, map_mul, ha, hb], fun hU => ?_⟩
     have : ((1 : k) ⊗ₜ[ℤ[T;T⁻¹]] (⟨_, hU⟩ : integralForm D K₀) : IntegralFormBaseChange D k) =
-        (1 ⊗ₜ ⟨_, hmem hx⟩) * (1 ⊗ₜ ⟨_, hmem hy⟩) := by
+        (1 ⊗ₜ ⟨_, torusAlgHom_mem_integralForm hx⟩) *
+          (1 ⊗ₜ ⟨_, torusAlgHom_mem_integralForm hy⟩) := by
       rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul]
       exact congrArg _ (Subtype.ext (map_mul _ _ _))
     rw [this, mul_smul, hb', smul_algebra_smul_comm, ha', smul_smul, map_mul, mul_comm]
@@ -143,8 +162,7 @@ theorem SatisfiesWeightLaws.toralBinomial_pow_smul (h : SatisfiesWeightLaws D M 
   rw [← algebraMap_laurentEval_genericUnit_pow, ← hval,
     ← ha' (hz' ▸ toralBinomial_pow_mem_integralForm D
       (isGenericQuantumParameter_laurentParameter K₀) d y c t)]
-  exact congrArg (· • m) (congrArg (fun x : integralForm D K₀ => (1 : k) ⊗ₜ[ℤ[T;T⁻¹]] x)
-    (Subtype.ext hz'.symm))
+  exact one_tmul_smul_congr hz'.symm m
 
 end QuantizedEnvelopingAlgebra
 
