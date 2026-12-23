@@ -137,20 +137,14 @@ theorem natCard_star_dotProduct_mulVec_eq_of_star_eq_pow [DecidableEq F] {m : Ty
   let em : m ≃ Fin (k + 1) := Fintype.equivFinOfCardEq hm
   have e₂ : {u : m → F // star u ⬝ᵥ u = c} ≃ {w : Fin (k + 1) → F // star w ⬝ᵥ w = c} :=
     (em.arrowCongr (Equiv.refl F)).subtypeEquiv fun u ↦ by
-      simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, id_eq, dotProduct,
-        Pi.star_apply, Function.comp_apply]
-      rw [← em.symm.sum_comp]
+      rw [← comp_equiv_dotProduct_comp_equiv (star u) u em.symm]
+      rfl
   rw [← hGc, Nat.card_congr e₂]
   have hq0 : (q : ℤ) ≠ 0 := by
     norm_cast; rintro rfl; simpa using hstar 0
   refine mul_left_cancel₀ hq0 ?_
   rw [natCast_mul_natCard_star_dotProduct_self_eq hF hstar (k + 1) hc]
   split_ifs <;> ring
-
-/-- Removing a point `a` with `p a` from `{x // p x}` lowers the cardinality by one. -/
-private theorem natCard_subtype_and_ne_add_one {α : Type*} [Finite α] {p : α → Prop} {a : α}
-    (ha : p a) : Nat.card {x // p x ∧ x ≠ a} + 1 = Nat.card {x // p x} :=
-  Set.ncard_sdiff_singleton_add_one (s := {x | p x}) ha
 
 variable [DecidableEq F] {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [Unique n] {k : ℕ}
 
@@ -184,8 +178,10 @@ theorem hermitianEmbeddingCount_of_unique_of_star_eq_pow (hF : Nat.card F = q ^ 
   have hrep := hermitianRepresentationCount_of_unique_of_star_eq_pow hF hstar hG hdet hm hB
   split_ifs at hrep ⊢ with h
   · -- the embeddings of the zero form are the isotropic vectors other than `0`
-    have h0 := natCard_subtype_and_ne_add_one (a := (0 : m → F))
-      (p := fun v ↦ star v ⬝ᵥ G *ᵥ v = B default default) (by simp [hB0.1 h])
+    have h0 : Nat.card {v : m → F // star v ⬝ᵥ G *ᵥ v = B default default ∧ v ≠ 0} + 1 =
+        Nat.card {v : m → F // star v ⬝ᵥ G *ᵥ v = B default default} :=
+      Set.ncard_sdiff_singleton_add_one (s := {v | star v ⬝ᵥ G *ᵥ v = B default default})
+        (by simp [hB0.1 h])
     rw [hermitianRepresentationCount_eq_natCard_star_dotProduct_mulVec, ← h0] at hrep
     rw [hermitianEmbeddingCount_eq_natCard_star_dotProduct_mulVec]
     push_cast at hrep

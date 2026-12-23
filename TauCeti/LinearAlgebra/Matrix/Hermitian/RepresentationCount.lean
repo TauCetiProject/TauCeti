@@ -13,6 +13,7 @@ import Mathlib.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -342,9 +343,10 @@ def hermitianRepresentationEquivOfUnique (G : Matrix m m R) (B : Matrix n n R) :
     {X : Matrix m n R // Xᴴ * G * X = B} ≃
       {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default} where
   toFun X := ⟨X.val.col default, (conjTranspose_mul_mul_eq_iff_of_unique X.val G B).1 X.property⟩
-  invFun v := ⟨of fun i _ ↦ v.val i, (conjTranspose_mul_mul_eq_iff_of_unique _ G B).2 v.property⟩
-  left_inv X := Subtype.ext <| ext fun i j ↦ by simp [Unique.eq_default j]
-  right_inv v := Subtype.ext <| funext fun i ↦ by simp
+  invFun v := ⟨replicateCol n v.val, (conjTranspose_mul_mul_eq_iff_of_unique _ G B).2 <| by
+    rw [col_replicateCol, v.property]⟩
+  left_inv X := Subtype.ext (replicateCol_col_default X.val)
+  right_inv v := Subtype.ext (col_replicateCol v.val default)
 
 omit [Fintype n] in
 /-- The column equivalence of a rank-one source takes a representation to its column. -/
@@ -360,7 +362,7 @@ with that column. -/
 @[simp]
 theorem hermitianRepresentationEquivOfUnique_symm_apply_val (G : Matrix m m R) (B : Matrix n n R)
     (v : {v : m → R // star v ⬝ᵥ G *ᵥ v = B default default}) :
-    ((hermitianRepresentationEquivOfUnique G B).symm v).val = of fun i _ ↦ v.val i :=
+    ((hermitianRepresentationEquivOfUnique G B).symm v).val = replicateCol n v.val :=
   (rfl)
 
 omit [Fintype n] in
@@ -384,8 +386,10 @@ theorem hermitianEmbeddingCount_eq_natCard_star_dotProduct_mulVec {R : Type*} [C
   refine Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
     (((hermitianRepresentationEquivOfUnique G B).subtypeEquiv fun X ↦ ?_).trans
       (Equiv.subtypeSubtypeEquivSubtypeInter _ (· ≠ 0))))
-  rw [coe_mulVecLin, mulVec_injective_iff, linearIndependent_unique_iff]
-  simp only [hermitianRepresentationEquivOfUnique_apply_val]
+  rw [hermitianRepresentationEquivOfUnique_apply_val, coe_mulVecLin,
+    ← replicateCol_col_default X.val, col_replicateCol]
+  -- `convert` identifies the given `Fintype n` with the one from `Unique n`
+  convert mulVec_replicateCol_injective_iff (ι := n) (R := R)
 
 end Unique
 
