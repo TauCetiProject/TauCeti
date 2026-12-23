@@ -247,9 +247,12 @@ theorem smul_deRhamCohomologyLieDeriv (c : k) {δ : Derivation k S S}
     ((isDGAlgebra R S).cohomologyEnd_smul (algebraMap k R c) _ (extDeriv_deRhamLieDeriv δ hδ))
   exact DFunLike.congr_fun heq x
 
+-- The high priority makes `simp` try this rule before the generic `map_smul`, whose search for a
+-- semilinear structure on this additive map runs out of heartbeats.
 /-- **Connection Leibniz rule over the base ring**: for a compatible derivation pair
 `P : Derivation.couple k R S`, the induced operator on relative de Rham cohomology satisfies
 `L_P (r • x) = P.val.2 r • x + r • L_P x`. -/
+@[simp high]
 theorem Compatible.deRhamCohomologyLieDeriv_smul (P : Derivation.couple k R S) (r : R)
     (x : (isDGAlgebra R S).Cohomology) :
     P.val.1.deRhamCohomologyLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) (r • x) =
