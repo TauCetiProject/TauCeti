@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Probability.Distributions.Uniform.Sphere.AbsInner
-import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Normed.Module.Dual.Adjoint
+import TauCeti.Analysis.Normed.Module.Dual.Pi
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 
@@ -38,6 +39,8 @@ contains the closed ball of radius `r`, by the Hahn–Banach separation theorem
 * `Set.meanWidth_sum_segment_neg`: `meanWidth (∑ i ∈ s, [-w i, w i]) = 2 m_d ∑ i ∈ s, ‖w i‖`.
 * `TauCeti.exists_sum_smul_eq_of_forall_mul_norm_le_sum_abs`: a zonotope whose support function
   dominates `r ‖f‖` contains the closed ball of radius `r`.
+* `TauCeti.mul_norm_le_sum_abs_halfCircle`: the support function of the regular planar zonotope
+  is at least `(n / π) (2 - π² / n) ‖f‖` for every real functional `f` on `ℂ`.
 
 -/
 
@@ -46,7 +49,7 @@ public section
 noncomputable section
 
 open Bornology Module TauCeti.Probability
-open scoped Pointwise Real ComplexConjugate
+open scoped Pointwise Real NNReal ComplexConjugate
 
 namespace Set
 
@@ -95,31 +98,38 @@ direction `f`. Then every vector `v` with `‖v‖ ≤ r` lies in the zonotope: 
 theorem exists_sum_smul_eq_of_forall_mul_norm_le_sum_abs {ι : Type*} [Fintype ι] (w : ι → E)
     {r : ℝ} (hw : ∀ f : StrongDual ℝ E, r * ‖f‖ ≤ ∑ i, |f (w i)|) {v : E} (hv : ‖v‖ ≤ r) :
     ∃ c : ι → ℝ, (∀ i, |c i| ≤ 1) ∧ ∑ i, c i • w i = v := by
-  set Z := Fintype.linearCombination ℝ w '' Set.univ.pi fun _ ↦ Set.Icc (-1 : ℝ) 1
-  suffices hvZ : v ∈ Z by
-    obtain ⟨c, hc, rfl⟩ := hvZ
-    exact ⟨c, fun i ↦ abs_le.2 (hc i (Set.mem_univ i)),
-      (Fintype.linearCombination_apply ℝ w c).symm⟩
-  have hconv : Convex ℝ Z :=
-    (convex_pi fun _ _ ↦ convex_Icc (-1 : ℝ) 1).linear_image (Fintype.linearCombination ℝ w)
-  have hcomp : IsCompact Z :=
-    (isCompact_univ_pi fun _ ↦ isCompact_Icc).image
-      (LinearMap.continuous_of_finiteDimensional (Fintype.linearCombination ℝ w))
-  rw [← iInter_halfSpaces_eq hconv hcomp.isClosed, Set.mem_iInter]
-  intro f
-  let c : ι → ℝ := fun i ↦ SignType.sign (f (w i))
-  refine ⟨Fintype.linearCombination ℝ w c, ⟨c, fun i _ ↦ ?_, rfl⟩, ?_⟩
-  · rcases lt_trichotomy (f (w i)) 0 with h | h | h <;> simp [c, h]
-  · calc f v ≤ ‖f‖ * ‖v‖ := (le_abs_self _).trans (f.le_opNorm v)
-      _ ≤ ‖f‖ * r := mul_le_mul_of_nonneg_left hv (norm_nonneg f)
-      _ ≤ ∑ i, |f (w i)| := by simpa [mul_comm] using hw f
-      _ = f (Fintype.linearCombination ℝ w c) := by
-        simp [Fintype.linearCombination_apply, c, sign_mul_self]
+  classical
+  by_cases hr : 0 < r
+  · let S := (Fintype.linearCombination ℝ w).toContinuousLinearMap
+    let K : ℝ≥0 := ⟨r⁻¹, (inv_pos.mpr hr).le⟩
+    -- The sup-norm dual formula turns the support bound into a bound below for the adjoint.
+    have hK (g : StrongDual ℝ E) : ‖g‖ ≤ K * ‖g.comp S‖ := by
+      have hnorm : ‖g.comp S‖ = ∑ i, |g (w i)| := by
+        rw [StrongDual.norm_eq_sum_norm_apply_single]
+        simp [S, Fintype.linearCombination_apply_single, Real.norm_eq_abs]
+      rw [hnorm]
+      exact (le_inv_mul_iff₀ hr).2 (hw g)
+    have hKv : (K : ℝ) * ‖v‖ ≤ 1 := by
+      calc r⁻¹ * ‖v‖ ≤ r⁻¹ * r := mul_le_mul_of_nonneg_left hv (inv_pos.mpr hr).le
+        _ = 1 := inv_mul_cancel₀ hr.ne'
+    -- Compactness removes the closure in the general ball-in-image theorem.
+    have hcomp := (isCompact_closedBall (0 : ι → ℝ) (1 : ℝ)).image S.continuous
+    have hvS : v ∈ S '' Metric.closedBall 0 1 := by
+      rw [← hcomp.isClosed.closure_eq]
+      exact closure_mono (Set.image_mono (Metric.closedBall_subset_closedBall hKv))
+        (S.mem_closure_image_closedBall_of_norm_le_norm_comp hK v)
+    obtain ⟨c, hc, hcv⟩ := hvS
+    refine ⟨c, fun i ↦ ?_, ?_⟩
+    · exact (pi_norm_le_iff_of_nonneg zero_le_one).1 (mem_closedBall_zero_iff.1 hc) i
+    · exact (Fintype.linearCombination_apply ℝ w c).symm.trans hcv
+  · have hv0 : v = 0 := norm_eq_zero.mp (le_antisymm (hv.trans (le_of_not_gt hr)) (norm_nonneg v))
+    exact ⟨0, by simp, by simp [hv0]⟩
 
 open Complex
 
-/-- The zonotope of the `n` equally spaced unit vectors `e^{ijπ/n}` has support function at least
-`(n / π) (2 - π² / n)` in every unit direction: it contains the disc of that radius. -/
+/-- For every real functional `f` on `ℂ`, the support function `∑ j, |f (e^{ijπ/n})|` of the
+regular planar zonotope is at least `(n / π) (2 - π² / n) ‖f‖`. Disc containment follows via
+`exists_sum_smul_eq_of_forall_mul_norm_le_sum_abs`. -/
 theorem mul_norm_le_sum_abs_halfCircle (n : ℕ) (f : StrongDual ℝ ℂ) :
     n / π * (2 - π ^ 2 / n) * ‖f‖ ≤ ∑ j : Fin n, |f (exp (((j : ℕ) * (π / n) : ℝ) * I))| := by
   rcases eq_or_ne n 0 with rfl | hn

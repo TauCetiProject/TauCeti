@@ -36,8 +36,6 @@ The constant `π / 2` is attained in the real `L¹` space of the uniform phase l
 
 ## Main results
 
-* `TauCeti.latticePower_two_fin_two_iff`: the lattice `ℓ²` sum of `x` and `y` is the least upper
-  bound of the combinations `β.re • x + β.im • y` over the closed unit disc.
 * `TauCeti.Complexification.norm_le_norm_of_latticePower`: `‖x + i y‖ ≤ ‖u‖`.
 * `TauCeti.Complexification.norm_le_pi_div_two_mul_norm_of_latticePower`:
   `‖u‖ ≤ (π / 2) ‖x + i y‖`.

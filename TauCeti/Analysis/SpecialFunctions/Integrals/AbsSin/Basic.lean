@@ -36,6 +36,8 @@ from below by `(2 - π² / n) n / π`.
   `∫_0^π |cos (kθ)| dθ = 2` for `k ≠ 0`;
 * `TauCeti.integral_cos_mul_abs_cos_of_odd`, `TauCeti.integral_cos_two_mul_mul_abs_cos`: the
   cosine moments `∫_0^π cos(kθ) |cos θ| dθ` for odd and even `k`;
+* `TauCeti.abs_riemannSum_abs_sin_sub_integral_le`: the absolute error of the left Riemann sum
+  of `|sin|` over any interval of positive length `L` is at most `L² / n`, for `n ≠ 0`;
 * `TauCeti.mul_sum_abs_sin_add_le`: the equally spaced Riemann sum of `|sin|` over a period is at
   most `4 + (2π)² / n`;
 * `TauCeti.two_sub_pi_sq_div_le_mul_sum_abs_sin_add`: the equally spaced Riemann sum of `|sin|`
@@ -139,7 +141,7 @@ theorem integral_cos_two_mul_mul_abs_cos (j : ℕ) :
   ring
 
 /-- The absolute error of the left Riemann sum of `|sin|` on an interval of length `L`. -/
-private theorem abs_riemannSum_abs_sin_sub_integral_le {n : ℕ} (hn : n ≠ 0)
+theorem abs_riemannSum_abs_sin_sub_integral_le {n : ℕ} (hn : n ≠ 0)
     (φ L : ℝ) (hL : 0 < L) :
     |L / n * (∑ j ∈ Finset.range n, |sin (φ + j * (L / n))|) -
       (∫ t in φ..φ + L, |sin t|)| ≤ L ^ 2 / n := by
