@@ -9,19 +9,20 @@ public import TauCeti.NumberTheory.NumberField.CMType.LocalTerm.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.MonicCoeff
 import TauCeti.Data.Multiset.Filter
 import TauCeti.RingTheory.Polynomial.Resultant.FreeMonic
+import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # Local terms against alternant quotients in the coefficients
 
 Let `E` be a number field with a CM type `Φ` and base embedding `φ₀`, let `P ∈ E[X]` be monic,
-separable and of degree `a` odd, and let `r_1, …, r_a` be the numbered roots of `φ₀(P)`. For each
+separable and of degree `a`, and let `r_1, …, r_a` be the numbered roots of `φ₀(P)`. For each
 embedding `σ : E → ℂ` let `q_σ` be an integer polynomial in the coefficients `c_0, …, c_{a-1}` of a
 monic polynomial of degree `a`: the alternant quotient of the exponents `l`
-(`TauCeti.monicAlternantQuotient`) at `φ₀`, the `m`-th power `(-c_0) ^ m` of the product of the
-roots at `star φ₀` and at the other embeddings of `Φ`, and an arbitrary polynomial at the remaining
-embeddings. The alternant quotient is, up to sign, a Schur polynomial in the roots when the `l_k`
-are distinct, and it is `0` otherwise.
+(`TauCeti.monicAlternantQuotient`) at `φ₀`, `(-c_0) ^ m` at `star φ₀` and at the other embeddings
+of `Φ` (the `m`-th power of the product of the roots, up to the sign `(-1) ^ (m (a + 1))`), and an
+arbitrary polynomial at the remaining embeddings. The alternant quotient is, up to sign, a Schur
+polynomial in the roots when the `l_k` are distinct, and it is `0` otherwise.
 
 For the mark `r_k`, evaluate `q_σ` at the coefficients of `∏_{η ∈ R_σ} (X - η)`, where `R_σ` lists
 the roots of `σ(P)` multiplied by `X` when they are Lie roots
@@ -30,10 +31,10 @@ factors `L_k(r_k X)` of the local terms, is the product of the `q_σ` at the coe
 times `∑_k X ^ (N + l_k)`, with `N = m (a - 1 + a (|Φ| - 1))`.
 
 Sums of this kind come from weighted sums of the local terms `TauCeti.localTerm`: if such a weighted
-sum vanishes for all tuples `α` of algebraic integers, then `TauCeti.map_prod_aeval_coeff_eq_zero`
-replaces the factors that depend on `α` by the values of the `q_σ`. The identity here evaluates the
-sum over the marks of a single `P` that results, as a multiple of the value of the alternant
-quotient at the coefficients of `φ₀(P)`.
+sum vanishes for all tuples `α` of algebraic integers, then
+`AlgebraicIndependent.map_prod_aeval_coeff_eq_zero` replaces the factors that depend on `α` by the
+values of the `q_σ`. The identity here evaluates the sum over the marks of a single `P` that
+results, as a multiple of the value of the alternant quotient at the coefficients of `φ₀(P)`.
 
 ## Main results
 
@@ -60,45 +61,12 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] {Φ : CMType E} {φ₀ : Φ} {a : ℕ} {P : E[X]}
 
-omit [NumberField E] in
-/-- A polynomial of degree `a` has `a` roots at each complex embedding. -/
-private theorem card_roots_map (hdeg : P.natDegree = a) (σ : E →+* ℂ) :
-    Multiset.card (P.map σ).roots = a := by
-  rw [IsAlgClosed.card_roots_eq_natDegree, natDegree_map, hdeg]
-
-omit [NumberField E] in
-/-- A monic polynomial is the product of the linear factors of its roots at each complex
-embedding. -/
-private theorem prod_roots_map (hP : P.Monic) (σ : E →+* ℂ) :
-    ((P.map σ).roots.map fun t ↦ X - C t).prod = P.map σ :=
-  prod_multiset_X_sub_C_of_monic_of_roots_card_eq (hP.map σ) IsAlgClosed.card_roots_eq_natDegree
-
-omit [NumberField E] in
-/-- For monic `P` of degree `a`, the numbered roots of `σ(P)` are its roots, listed with
-multiplicity. -/
-private theorem roots_map_eq_map_rootEnumeration (hP : P.Monic) (hdeg : P.natDegree = a)
-    (σ : E →+* ℂ) :
-    (P.map σ).roots = univ.val.map ((P.map σ).rootEnumeration ℂ (Fin a)) := by
-  have h : IsRootEnumeration (P.map σ) ((P.map σ).rootEnumeration ℂ (Fin a)) :=
-    (hP.map σ).isRootEnumeration_rootEnumeration (by rw [natDegree_map, hdeg, Fintype.card_fin])
-  simpa [isRootEnumeration_iff] using h
-
-omit [NumberField E] in
-/-- The numbered roots of `σ(P)` are distinct when `P` is separable. -/
-private theorem injective_rootEnumeration (hP : P.Monic) (hdeg : P.natDegree = a)
-    (hsep : P.Separable) (σ : E →+* ℂ) :
-    Function.Injective ((P.map σ).rootEnumeration ℂ (Fin a)) := by
-  have hcard : (P.map σ).natDegree = Fintype.card (Fin a) := by
-    rw [natDegree_map, hdeg, Fintype.card_fin]
-  exact (((hP.map σ).isRootEnumeration_rootEnumeration hcard).injective_iff_separable hcard.le
-    (hP.map σ).ne_zero).2 hsep.map
-
 open scoped Classical in
 omit [NumberField E] in
 /-- At an embedding `σ` where `q` is `(-c_0) ^ m`, or where there are no Lie roots, the value of `q`
 at the coefficients of `∏_{η ∈ R_σ} (X - η)` is its value at the coefficients of `σ(P)` times `X` to
 the power `m` times the number of Lie roots. -/
-private theorem aeval_coeff_localTermRootPolynomials [NeZero a] (ha : Odd a)
+private theorem aeval_coeff_localTermRootPolynomials [NeZero a]
     {q : MvPolynomial (Fin a) ℤ} {m : ℕ} (hP : P.Monic) (hdeg : P.natDegree = a) {σ : E →+* ℂ}
     (hq : σ ∈ Φ ∨ σ = star (φ₀ : E →+* ℂ) → q = (-MvPolynomial.X 0) ^ m) (μ : ℂ) :
     MvPolynomial.aeval (fun i : Fin a ↦
@@ -106,24 +74,24 @@ private theorem aeval_coeff_localTermRootPolynomials [NeZero a] (ha : Odd a)
       X ^ (m * Multiset.card ((P.map σ).roots.filter (IsLieRoot Φ φ₀ σ μ))) *
         C (MvPolynomial.aeval (fun i : Fin a ↦ (P.map σ).coeff i) q) := by
   by_cases hσ : σ ∈ Φ ∨ σ = star (φ₀ : E →+* ℂ)
-  · have hcoeff : (P.map σ).coeff 0 = -(P.map σ).roots.prod := by
-      rw [← prod_roots_map hP σ, Multiset.prod_X_sub_C_coeff_zero, prod_roots_map hP σ,
-        card_roots_map hdeg, ha.neg_one_pow, neg_one_mul]
+  · have hcoeff : (P.map σ).coeff 0 = (-1) ^ a * (P.map σ).roots.prod := by
+      rw [(IsAlgClosed.splits _).coeff_zero_eq_prod_roots_of_monic (hP.map σ), natDegree_map, hdeg]
     have hcoeff' : ((localTermRootPolynomials Φ φ₀ P μ σ).map fun η ↦ X - C η).prod.coeff 0 =
-        -(C (P.map σ).roots.prod *
+        (-1) ^ a * (C (P.map σ).roots.prod *
           X ^ Multiset.card ((P.map σ).roots.filter (IsLieRoot Φ φ₀ σ μ))) := by
-      rw [Multiset.prod_X_sub_C_coeff_zero, card_localTermRootPolynomials, card_roots_map hdeg,
-        ha.neg_one_pow, neg_one_mul, localTermRootPolynomials_def, Multiset.prod_map_ite_mul,
-        ← map_multiset_prod]
+      rw [Multiset.prod_X_sub_C_coeff_zero, card_localTermRootPolynomials,
+        IsAlgClosed.card_roots_eq_natDegree, natDegree_map, hdeg, localTermRootPolynomials_def,
+        Multiset.prod_map_ite_mul, ← map_multiset_prod]
     rw [hq hσ]
-    simp only [map_pow, map_neg, MvPolynomial.aeval_X, Fin.val_zero, hcoeff, hcoeff', neg_neg]
+    simp only [map_pow, map_neg, MvPolynomial.aeval_X, Fin.val_zero, hcoeff, hcoeff', map_mul,
+      map_one]
     ring
   · -- there are no Lie roots at `σ`
     obtain ⟨hΦ, hstar⟩ := not_or.1 hσ
     have h_no (t : ℂ) : ¬ IsLieRoot Φ φ₀ σ μ t := not_isLieRoot_of_notMem hΦ hstar μ t
     have h_prod : ((localTermRootPolynomials Φ φ₀ P μ σ).map fun η ↦ X - C η).prod =
         (P.map σ).map C := by
-      conv_rhs => rw [← prod_roots_map hP σ]
+      conv_rhs => rw [(IsAlgClosed.splits (P.map σ)).eq_prod_roots_of_monic (hP.map σ)]
       simp [localTermRootPolynomials_def, h_no, Polynomial.map_multiset_prod]
     simp only [h_prod, coeff_map C, h_no, Multiset.filter_false, Multiset.card_zero, mul_zero,
       pow_zero, one_mul]
@@ -156,12 +124,13 @@ private theorem sum_lagrangeBasis_comp_mul_aeval_coeff_localTermRootPolynomials_
     C (MvPolynomial.aeval (fun i : Fin a ↦ (P.map (φ₀ : E →+* ℂ)).coeff i)
       (monicAlternantQuotient ℤ l)) * ∑ k : Fin a, X ^ l k := by
   classical
-  have hroots := roots_map_eq_map_rootEnumeration hP hdeg (φ₀ : E →+* ℂ)
-  have hinj := injective_rootEnumeration hP hdeg hsep (φ₀ : E →+* ℂ)
+  have hcard : (P.map (φ₀ : E →+* ℂ)).natDegree = Fintype.card (Fin a) := by
+    rw [natDegree_map, hdeg, Fintype.card_fin]
+  have hroots := (hP.map (φ₀ : E →+* ℂ)).roots_eq_map_rootEnumeration hcard
+  have hinj := (hP.map (φ₀ : E →+* ℂ)).injective_rootEnumeration (E := ℂ) hsep.map hcard
   set r := (P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ (Fin a)
-  have h_prod : P.map (φ₀ : E →+* ℂ) = ∏ t : Fin a, (X - C (r t)) := by
-    rw [← prod_roots_map hP, hroots, Multiset.map_map, Finset.prod_eq_multiset_prod,
-      Function.comp_def]
+  have h_prod : P.map (φ₀ : E →+* ℂ) = ∏ t : Fin a, (X - C (r t)) :=
+    eq_prod_X_sub_C_of_monic_of_roots_eq (hP.map _) (by simp [hdeg]) hroots
   have h_marked (k : Fin a) :
       ((localTermRootPolynomials Φ φ₀ P (r k) φ₀).map fun η ↦ X - C η).prod =
         ∏ t : Fin a, (X - C ((if t = k then X else 1) * C (r t))) := by
@@ -178,7 +147,7 @@ private theorem sum_lagrangeBasis_comp_mul_aeval_coeff_localTermRootPolynomials_
     (monic_multiset_prod_of_monic (localTermRootPolynomials Φ φ₀ P (r k) φ₀)
       (fun η ↦ X - C η) fun η _ ↦ monic_X_sub_C η)
     (by rw [natDegree_multiset_prod_X_sub_C_eq_card, card_localTermRootPolynomials,
-      card_roots_map hdeg])).trans (h_marked k)
+      IsAlgClosed.card_roots_eq_natDegree, natDegree_map, hdeg])).trans (h_marked k)
   rw [AlgHom.toRingHom_eq_coe] at hφ
   simp only [AlgHom.toRingHom_eq_coe] at hψ
   refine Eq.trans (sum_congr rfl fun k _ ↦ ?_)
@@ -187,7 +156,7 @@ private theorem sum_lagrangeBasis_comp_mul_aeval_coeff_localTermRootPolynomials_
 
 variable (Φ φ₀)
 
-/-- **Local terms against alternant quotients.** Let `a` be odd, `P ∈ E[X]` monic, separable and of
+/-- **Local terms against alternant quotients.** Let `a ≠ 0`, `P ∈ E[X]` monic, separable and of
 degree `a`, and `r` the numbered roots of `φ₀(P)`. Let `q_σ` be the alternant quotient
 `TauCeti.monicAlternantQuotient ℤ l` of arbitrary exponents `l` at `φ₀`, let it be `(-c_0) ^ m` at
 `star φ₀` and at the other embeddings of `Φ`, and let it be an arbitrary integer polynomial at the
@@ -199,7 +168,7 @@ roots of `σ(P)`, multiplied by `X` at the Lie roots. Summed over `k` against th
 
 The alternant quotient is a Schur polynomial in the roots, up to sign, when the `l_k` are distinct,
 and is `0` otherwise. -/
-theorem sum_lagrangeBasis_comp_mul_prod_aeval_coeff_localTermRootPolynomials [NeZero a] (ha : Odd a)
+theorem sum_lagrangeBasis_comp_mul_prod_aeval_coeff_localTermRootPolynomials [NeZero a]
     {q : (E →+* ℂ) → MvPolynomial (Fin a) ℤ} {l : Fin a → ℕ} {m : ℕ}
     (hq : q φ₀ = monicAlternantQuotient ℤ l)
     (hq_conj : q (star (φ₀ : E →+* ℂ)) = (-MvPolynomial.X 0) ^ m)
@@ -215,7 +184,8 @@ theorem sum_lagrangeBasis_comp_mul_prod_aeval_coeff_localTermRootPolynomials [Ne
   classical
   have h_mem (k : Fin a) : (P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ (Fin a) k ∈
       (P.map (φ₀ : E →+* ℂ)).roots := by
-    rw [roots_map_eq_map_rootEnumeration hP hdeg]
+    rw [(hP.map (φ₀ : E →+* ℂ)).roots_eq_map_rootEnumeration
+      (by rw [natDegree_map, hdeg, Fintype.card_fin])]
     exact Multiset.mem_map_of_mem _ (mem_univ k)
   have h_self := sum_lagrangeBasis_comp_mul_aeval_coeff_localTermRootPolynomials_self
     (φ₀ := φ₀) hP hdeg hsep l
@@ -223,7 +193,7 @@ theorem sum_lagrangeBasis_comp_mul_prod_aeval_coeff_localTermRootPolynomials [Ne
   have h_exp : a * Nat.card Φ - 1 = a - 1 + a * (Nat.card Φ - 1) := by
     have : Nonempty Φ := ⟨φ₀⟩
     obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_lt (Nat.card_pos (α := Φ))
-    have := ha.pos
+    have := Nat.pos_of_ne_zero (NeZero.ne a)
     rw [hn, zero_add, Nat.add_sub_cancel, mul_add, mul_one]
     omega
   -- the factors away from `φ₀` do not depend on the mark
@@ -231,7 +201,7 @@ theorem sum_lagrangeBasis_comp_mul_prod_aeval_coeff_localTermRootPolynomials [Ne
       ((localTermRootPolynomials Φ φ₀ P (r k) σ).map fun η ↦ X - C η).prod.coeff i) (q σ) =
       X ^ (m * (a - 1 + a * (Nat.card Φ - 1))) * C (∏ σ ∈ univ.erase (φ₀ : E →+* ℂ),
         MvPolynomial.aeval (fun i : Fin a ↦ (P.map σ).coeff i) (q σ)) := by
-    rw [prod_congr rfl fun σ hσ ↦ aeval_coeff_localTermRootPolynomials ha hP hdeg
+    rw [prod_congr rfl fun σ hσ ↦ aeval_coeff_localTermRootPolynomials hP hdeg
         (fun h ↦ h.elim (hq_mem σ · (ne_of_mem_erase hσ)) (· ▸ hq_conj)) (r k),
       prod_mul_distrib, prod_pow_eq_pow_sum, ← mul_sum,
       sum_erase_card_filter_isLieRoot hsep (h_mem k), hdeg, h_exp, map_prod]

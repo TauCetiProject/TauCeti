@@ -13,6 +13,7 @@ import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
 import Mathlib.Algebra.DirectSum.Internal
 import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
+import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # Extracting polynomials in the coefficients from vanishing linear forms
@@ -36,11 +37,11 @@ alternant quotients the resulting sums over the marks are evaluated by
 
 ## Main results
 
-* `TauCeti.map_prod_esymm_eq_zero`: `L` kills the products of signed elementary symmetric
-  functions.
+* `AlgebraicIndependent.map_prod_esymm_eq_zero`: `L` kills the products of signed elementary
+  symmetric functions.
 * `TauCeti.aeval_coeff_mem_pow_span_esymm`: a polynomial of total degree at most `d` in the
   coefficients lies in the `d`-th power of the span of the signed elementary symmetric functions.
-* `TauCeti.map_prod_aeval_coeff_eq_zero`: the extraction.
+* `AlgebraicIndependent.map_prod_aeval_coeff_eq_zero`: the extraction.
 
 ## Provenance
 
@@ -65,8 +66,8 @@ multiset `x j σ` have `a` elements. If a linear form `L` kills the family
 `j ↦ ∏_{i, σ} ∏_{t ∈ x j σ} (1 - c (i, σ) α * t)` for every `α`, then it kills each product
 `j ↦ ∏_{i, σ} (-1) ^ k e_k(x j σ)` of signed elementary symmetric functions, where `k = y (i, σ)`
 is any choice of degrees `0 ≤ k ≤ a`. -/
-theorem map_prod_esymm_eq_zero [Fintype ι] {A : Type*} {c : ι × S → A → K}
-    (hc : AlgebraicIndependent K c) {J : Type*} {x : J → S → Multiset R}
+theorem _root_.AlgebraicIndependent.map_prod_esymm_eq_zero [Fintype ι] {A : Type*}
+    {c : ι × S → A → K} (hc : AlgebraicIndependent K c) {J : Type*} {x : J → S → Multiset R}
     (hx : ∀ (j : J) (σ : S), Multiset.card (x j σ) = a) (L : (J → R) →ₗ[K] K)
     (hL : ∀ α : A, L (fun j : J ↦
       ∏ i : ι, ∏ σ : S, ((x j σ).map fun t : R ↦ 1 - algebraMap K R (c (i, σ) α) * t).prod) = 0)
@@ -77,8 +78,8 @@ theorem map_prod_esymm_eq_zero [Fintype ι] {A : Type*} {c : ι × S → A → K
   -- Vieta's formula at `X = 1` for the multiset `b • x j σ`.
   have vieta (j : J) (σ : S) (b : K) :
       ((x j σ).map fun t ↦ 1 - b • t).prod = ∑ k : Fin a.succ, b ^ k.val • e σ k j := by
-    simpa [eval_multiset_prod, sum_range, eval_finsetSum, hx, ← Multiset.pow_smul_esymm] using
-      congrArg (Polynomial.eval 1) ((x j σ).map fun t ↦ b • t).prod_X_sub_X_eq_sum_esymm
+    simpa [sum_range, hx, ← Multiset.pow_smul_esymm, e] using
+      Multiset.prod_map_sub_eq_sum_esymm ((x j σ).map fun t ↦ b • t) 1
   have expand (α : A) :
       L (∑ y : ι × S → Fin a.succ, (∏ p, c p α ^ (y p).val) • ∏ p, e p.2 (y p)) = 0 := by
     rw [← hL α]
@@ -135,9 +136,9 @@ algebraically independent over `K`, let each polynomial `q σ` have total degree
 let each multiset `x j σ` have `a` elements. If a linear form `L` kills the family
 `j ↦ ∏_{i, σ} ∏_{t ∈ x j σ} (1 - c (i, σ) α * t)` for every `α`, then it kills
 `j ↦ ∏_σ q σ (c_0, …, c_{a-1})`, where the `c_k` are the coefficients of `∏_{t ∈ x j σ} (X - t)`. -/
-theorem map_prod_aeval_coeff_eq_zero [Fintype ι] {A : Type*} {q : S → MvPolynomial (Fin a) k}
-    (h_deg : ∀ σ : S, (q σ).totalDegree ≤ Fintype.card ι) {c : ι × S → A → K}
-    (hc : AlgebraicIndependent K c) {J : Type*} {x : J → S → Multiset R}
+theorem _root_.AlgebraicIndependent.map_prod_aeval_coeff_eq_zero [Fintype ι] {A : Type*}
+    {c : ι × S → A → K} (hc : AlgebraicIndependent K c) {q : S → MvPolynomial (Fin a) k}
+    (h_deg : ∀ σ : S, (q σ).totalDegree ≤ Fintype.card ι) {J : Type*} {x : J → S → Multiset R}
     (hx : ∀ (j : J) (σ : S), Multiset.card (x j σ) = a) (L : (J → R) →ₗ[K] K)
     (hL : ∀ α : A, L (fun j : J ↦
       ∏ i : ι, ∏ σ : S, ((x j σ).map fun t : R ↦ 1 - algebraMap K R (c (i, σ) α) * t).prod) = 0) :
@@ -157,7 +158,7 @@ theorem map_prod_aeval_coeff_eq_zero [Fintype ι] {A : Type*} {q : S → MvPolyn
       rw [← Set.image_fintype_prod_pi, ← Set.range_piMap, ← Set.range_comp]
       rfl
     rw [h_range, Set.range_subset_iff]
-    exact fun y ↦ LinearMap.mem_ker.2 (map_prod_esymm_eq_zero hc hx L hL y)
+    exact fun y ↦ LinearMap.mem_ker.2 (hc.map_prod_esymm_eq_zero hx L hL y)
   -- The degree bound puts each evaluated polynomial in the corresponding power of its span.
   have eval_mem (σ : S) : (fun j ↦ MvPolynomial.aeval
       (fun i : Fin a ↦ ((x j σ).map fun t ↦ X - C t).prod.coeff i) (q σ)) ∈ ∏ _ : ι, M σ := by

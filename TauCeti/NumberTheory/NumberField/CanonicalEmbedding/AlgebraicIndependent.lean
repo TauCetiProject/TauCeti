@@ -16,7 +16,7 @@ Let `E` be a number field, `d ∈ 𝓞_E` nonzero and `ι` a type. The functions
 `(𝓞_E)^ι`, for `i ∈ ι` and `σ : E → ℂ`, are algebraically independent over `ℂ`: the conjugates of
 the coordinates of a tuple of algebraic integers satisfy no polynomial relation that holds for all
 tuples. Hence a polynomial identity in these conjugates, valid for all `α`, can be compared
-coefficient by coefficient, as in `TauCeti.map_prod_aeval_coeff_eq_zero`.
+coefficient by coefficient, as in `AlgebraicIndependent.map_prod_aeval_coeff_eq_zero`.
 
 ## Main results
 
