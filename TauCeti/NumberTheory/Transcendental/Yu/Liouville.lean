@@ -39,7 +39,8 @@ and combines the two.
 * **Liouville's inequality.** At a finite place `w` of `F`,
   `NumberField.FinitePlace.neg_log_apply_sum_mul_prod_pow_le` bounds `-log w(D y)`, and
   `w(D) ≤ 1`. The height of `β_j ^ N ζ ^ r_j` is at most `N h(β_j)` because `ζ` has height zero.
-  If `w(z) ^ ρ ≤ ‖σ z‖` for all `z ∈ F`, this gives
+  If `w(z) ^ ρ ≤ ‖σ z‖` for all `z ∈ F`, then
+  `NumberField.FinitePlace.neg_mul_le_log_norm_of_neg_log_le` transfers this through `σ`, giving
   `log ‖φ(s; τ₀, τ)‖ ≥ -ρ ([F : ℚ] log (D ∑_λ |p(λ)| |Λ_λ|) + s N ∑ j, L_j h(β_j))`
   (`TauCeti.Yu.neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp`).
 
@@ -87,49 +88,6 @@ private theorem exp_natCast_mul_sum_eq [CompleteSpace K] {F : Type*} [Field F] (
   convert h using 2 with j _
   · exact sum_congr rfl fun j _ ↦ by ring
   · rw [map_pow, ← zpow_natCast, Int.toNat_of_nonneg (mul_nonneg (hl j) (Nat.cast_nonneg s))]
-
-include p in
-/-- The exponent `ρ` comparing a finite place `w` with the norm of `K` is positive: at `z = 0`
-the inequality `w(z) ^ ρ ≤ ‖σ z‖` excludes `ρ = 0`, and at the norm `n` of the prime of `w`, where
-`w(n) < 1` and `‖σ n‖ ≤ 1`, it excludes `ρ < 0`. -/
-private theorem pos_of_forall_rpow_le_norm {F : Type*} [Field F] [NumberField F] (σ : F →+* K)
-    (w : FinitePlace F) {ρ : ℝ} (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) : 0 < ρ := by
-  rcases lt_trichotomy ρ 0 with hρ | rfl | hρ
-  · set n := Ideal.absNorm (FinitePlace.maximalIdeal w).asIdeal
-    have hn : w (n : F) < 1 := by
-      simpa using (FinitePlace.mk_apply_coe_lt_one_iff (FinitePlace.maximalIdeal w) (n : 𝓞 F)).2
-        (Ideal.absNorm_mem _)
-    have hn0 : 0 < w (n : F) := FinitePlace.pos_iff.2 (Nat.cast_ne_zero.2 (by
-      have := HeightOneSpectrum.one_lt_absNorm_nnreal (FinitePlace.maximalIdeal w)
-      exact_mod_cast (zero_lt_one.trans this).ne'))
-    have hσn : ‖σ (n : F)‖ ≤ 1 := by
-      rw [map_natCast, ← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap', ← Int.cast_natCast]
-      exact Padic.norm_int_le_one _
-    exact absurd ((Real.one_lt_rpow_of_pos_of_lt_one_of_neg hn0 hn hρ).trans_le
-      ((hσ _).trans hσn)) (lt_irrefl 1)
-  · have h := hσ 0
-    norm_num at h
-  · exact hρ
-
-include p in
-/-- **Liouville's inequality through `σ`.** If `-log w(D y) ≤ B` for a natural number `D ≠ 0`,
-then `-ρ B ≤ log ‖σ y‖`, since `w(D) ≤ 1`. -/
-private theorem neg_mul_le_log_norm_of_neg_log_le {F : Type*} [Field F] [NumberField F]
-    (σ : F →+* K) (w : FinitePlace F) {ρ : ℝ} (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) {D : ℕ} (hD : D ≠ 0)
-    {y : F} {B : ℝ} (hB : -Real.log (w ((D : F) * y)) ≤ B) : -(ρ * B) ≤ Real.log ‖σ y‖ := by
-  have hρ := pos_of_forall_rpow_le_norm (p := p) σ w hσ
-  rcases eq_or_ne y 0 with rfl | hy
-  · have hB0 : 0 ≤ B := by simpa using hB
-    simpa using mul_nonneg hρ.le hB0
-  have hwy : 0 < w y := FinitePlace.pos_iff.2 hy
-  have hle : -Real.log (w y) ≤ B := by
-    refine le_trans ?_ hB
-    rw [neg_le_neg_iff, map_mul]
-    refine Real.log_le_log (mul_pos (FinitePlace.pos_iff.2 (Nat.cast_ne_zero.2 hD)) hwy) ?_
-    exact mul_le_of_le_one_left (apply_nonneg w y) (by simpa using FinitePlace.apply_le_one w D)
-  refine le_trans ?_ (Real.log_le_log (Real.rpow_pos_of_pos hwy ρ) (hσ y))
-  rw [Real.log_rpow hwy, neg_mul_eq_mul_neg]
-  exact mul_le_mul_of_nonneg_left (neg_le.1 hle) hρ.le
 
 /-- `D Λ` is an integer for `D = k! ^ E d ^ (k E)` and
 `Λ = Δ(x; k, e, τ₀) ∏ j, Δ(w_j; τ_j)` with `e ≤ E`, integers `w_j` and `d x ∈ ℤ`. -/
@@ -248,7 +206,7 @@ theorem neg_mul_le_log_norm_sum_mul_aeval_hasseDeriv_mul_exp [CompleteSpace K] {
   rw [sum_mul_aeval_hasseDeriv_mul_exp_eq_map σ a β ζ hα b (fun i hi j ↦ (hl i hi j).1) u m L₁ e s
     hx τ₀ τ]
   simp only [← hΛ]
-  refine neg_mul_le_log_norm_of_neg_log_le (p := p) σ w hσ (D := D) (by positivity) ?_
+  refine w.neg_mul_le_log_norm_of_neg_log_le σ hσ (D := D) (by positivity) ?_
   -- Liouville's inequality for `D y = ∑_i a_i z_i ∏ j, γ_j ^ (l_{i j} s)`.
   have hDy :
       (D : F) * ∑ i ∈ t, (a i : F) * (Λ i : F) * ∏ j, (β j ^ N * ζ ^ r j) ^ (l i j * s).toNat =
