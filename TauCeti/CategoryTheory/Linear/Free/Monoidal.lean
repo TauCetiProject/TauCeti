@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
-public import Mathlib.CategoryTheory.Monoidal.Linear
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Linear.Free
 
 /-!
@@ -66,6 +63,10 @@ instance-transparency unification does not unfold. For example, write `E := embe
 rewrite it to `E.map ((f ≫ h) ⊗ₘ (g ≫ k))`. The proofs work with a private reducible view
 `obj : Free R C → C` and the private map `homOf` sending a morphism `obj X ⟶ obj Y` of `C` to a
 morphism `X ⟶ Y` of `Free R C`; every term built from these is well-typed at instance transparency.
+
+The construction of the tensor product of morphisms as a bilinear extension, and the proofs of the
+monoidal axioms by linear induction down to basis morphisms, follow the monoidal structure on the
+Temperley–Lieb category in `TauCeti.Algebra.TemperleyLieb.Category.Monoidal`.
 -/
 
 public section
@@ -110,8 +111,7 @@ formal combinations of morphisms: `(Σᵢ rᵢ fᵢ, Σⱼ sⱼ gⱼ) ↦ Σᵢ�
 tensor product of morphisms of `Free R C`. -/
 noncomputable def tensorHomBilin {X Y X' Y' : C} :
     ((X ⟶ Y) →₀ R) →ₗ[R] ((X' ⟶ Y') →₀ R) →ₗ[R] ((X ⊗ X' ⟶ Y ⊗ Y') →₀ R) :=
-  Finsupp.lsum R fun f => LinearMap.smulRight LinearMap.id
-    (Finsupp.lmapDomain R R fun g => f ⊗ₘ g)
+  Finsupp.linearCombination R fun f => Finsupp.lmapDomain R R fun g => f ⊗ₘ g
 
 /-- The tensor product of `Free R C`: that of `C` on objects, the bilinear extension
 `tensorHomBilin` on morphisms, and the images of the structure isomorphisms of `C`. -/
@@ -524,17 +524,13 @@ noncomputable instance instMonoidalLift [F.Monoidal] : (lift R F).Monoidal :=
 /-- The counit comparison morphism of `lift R F` is that of `F`. -/
 @[simp]
 theorem lift_η [F.Monoidal] : Functor.OplaxMonoidal.η (lift R F) = Functor.OplaxMonoidal.η F :=
-  (cancel_epi (Functor.LaxMonoidal.ε (lift R F))).1
-    ((Functor.Monoidal.ε_η (lift R F)).trans (Functor.Monoidal.ε_η F).symm)
+  (Functor.Monoidal.inv_ε (lift R F)).symm.trans (Functor.Monoidal.inv_ε F)
 
 /-- The cotensor comparison morphisms of `lift R F` are those of `F`. -/
 @[simp]
 theorem lift_δ [F.Monoidal] (X Y : C) :
     Functor.OplaxMonoidal.δ (lift R F) X Y = Functor.OplaxMonoidal.δ F X Y :=
-  have : Epi (Functor.LaxMonoidal.μ (lift R F) X Y) :=
-    inferInstanceAs (Epi (Functor.LaxMonoidal.μ F X Y))
-  (cancel_epi (Functor.LaxMonoidal.μ (lift R F) X Y)).1
-    ((Functor.Monoidal.μ_δ (lift R F) X Y).trans (Functor.Monoidal.μ_δ F X Y).symm)
+  (Functor.Monoidal.inv_μ (lift R F) X Y).symm.trans (Functor.Monoidal.inv_μ F X Y)
 
 /-- The identification `embeddingLiftIso R F : embedding R C ⋙ lift R F ≅ F` is a monoidal natural
 isomorphism. -/
