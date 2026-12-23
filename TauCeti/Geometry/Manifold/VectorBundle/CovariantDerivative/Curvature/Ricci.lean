@@ -14,6 +14,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import Mathlib.LinearAlgebra.Basis.Prod
+import TauCeti.Analysis.InnerProductSpace.Nondegenerate
+import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
@@ -117,6 +120,21 @@ theorem ricciTensor_eq_sum_inner {ι : Type*} [Fintype ι]
   rw [ricciTensor_apply, LinearMap.trace_eq_sum_inner _ b]
   rfl
 
+/-- The Ricci tensor at `x` is symmetric if, for some nondegenerate bilinear form `B` on the tangent
+space, the curvature is skew for `B` and `B(R(u, v)w, z)` is unchanged when the pairs `(u, v)` and
+`(w, z)` are interchanged. -/
+theorem ricciTensor_comm_of_nondegenerate {x : M} {B : LinearMap.BilinForm ℝ (TangentSpace I x)}
+    (hB : B.Nondegenerate)
+    (hskew : ∀ u v w z, B (curvature x u v w) z = -B w (curvature x u v z))
+    (hswap : ∀ u v w z, B (curvature x u v w) z = B (curvature x w z u) v)
+    (u v : TangentSpace I x) : cov.ricciTensor x u v = cov.ricciTensor x v u := by
+  rw [cov.ricciTensor_apply, cov.ricciTensor_apply]
+  -- `w ↦ R(w, u)v` and `w ↦ R(w, v)u` are adjoint with respect to `B`.
+  refine LinearMap.trace_eq_of_charpoly_eq
+    (LinearMap.IsAdjointPair.charpoly_eq hB fun w z ↦ ?_).symm
+  simp only [LinearMap.flip_apply]
+  rw [hswap, hskew, cov.curvatureTensor_antisymm x v z, LinearMap.neg_apply, map_neg, neg_neg]
+
 /-- The Ricci tensor of a metric-compatible torsion-free connection is symmetric. -/
 theorem IsMetricCompatible.ricciTensor_comm
     [RiemannianBundle (TangentSpace I : M → Type _)]
@@ -125,19 +143,10 @@ theorem IsMetricCompatible.ricciTensor_comm
       (V := fun y : M ↦ TangentSpace I y) cov) (ht : cov.torsion = 0)
     (x : M) (u v : TangentSpace I x) :
     cov.ricciTensor x u v = cov.ricciTensor x v u := by
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [cov.ricciTensor_eq_sum_inner x b u v, cov.ricciTensor_eq_sum_inner x b v u]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  calc
-    inner ℝ (b i) (curvature x (b i) u v) =
-        inner ℝ (curvature x (b i) u v) (b i) := real_inner_comm _ _
-    _ = inner ℝ (curvature x v (b i) (b i)) u :=
-      hcov.inner_curvatureTensor_swap_pairs ht x (b i) u v (b i)
-    _ = -inner ℝ (curvature x (b i) v (b i)) u := by
-      rw [cov.curvatureTensor_antisymm x v (b i), LinearMap.neg_apply, inner_neg_left]
-    _ = inner ℝ (b i) (curvature x (b i) v u) := by
-      rw [hcov.inner_curvatureTensor_eq_neg x (b i) v (b i) u]
-      ring
+  refine cov.ricciTensor_comm_of_nondegenerate (B := innerₗ (TangentSpace I x))
+    TauCeti.nondegenerate_inner (fun u v w z ↦ ?_) (fun u v w z ↦ ?_) u v
+  · simpa only [innerₗ_apply_apply] using hcov.inner_curvatureTensor_eq_neg x u v w z
+  · simpa only [innerₗ_apply_apply] using hcov.inner_curvatureTensor_swap_pairs ht x u v w z
 
 /-- The Ricci tensor of a metric-compatible torsion-free connection is a symmetric bilinear
 form. -/

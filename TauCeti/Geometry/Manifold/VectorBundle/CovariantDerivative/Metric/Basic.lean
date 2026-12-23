@@ -13,6 +13,7 @@ import all Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 
 /-!
@@ -181,21 +182,13 @@ theorem IsMetricCompatible.mvfderiv_mvfderiv_inner
       (inner ℝ (cov σ x (X x)) (cov τ x (Y x)) +
       inner ℝ (σ x) (cov (fun y ↦ cov τ y (Y y)) x (X x))) := by
   have hn0 : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
-  have hYσ := cov.contMDiff_apply hY hσ
-  have hYτ := cov.contMDiff_apply hY hτ
-  have hmetric : (fun y ↦ mvfderiv I (fun z ↦ inner ℝ (σ z) (τ z)) y (Y y)) =
-      fun y ↦ inner ℝ (cov σ y (Y y)) (τ y) + inner ℝ (σ y) (cov τ y (Y y)) := by
-    funext y
-    exact hcov.mvfderiv_inner_eq Y (hσ.mdifferentiable (by simp) y)
-      (hτ.mdifferentiable (by simp) y)
-  rw [hmetric, mvfderiv_fun_add
-    (((hYσ.mdifferentiable hn0).inner_bundle (hτ.mdifferentiable (by simp))) x)
-    (((hσ.mdifferentiable (by simp)).inner_bundle (hYτ.mdifferentiable hn0)) x)]
-  simp only [add_apply]
-  rw [hcov.mvfderiv_inner_eq X (hYσ.mdifferentiable hn0 x)
-      (hτ.mdifferentiable (by simp) x),
-    hcov.mvfderiv_inner_eq X (hσ.mdifferentiable (by simp) x)
-      (hYτ.mdifferentiable hn0 x)]
+  simpa only [innerₗ_apply_apply] using mvfderiv_mvfderiv_pairing (b := fun y ↦ innerₗ (V y))
+    (fun _ _ _ hs ht ↦ by simpa only [innerₗ_apply_apply] using hs.inner_bundle ht)
+    (fun _ _ _ hs ht v ↦ by
+      simpa only [innerₗ_apply_apply] using hcov.mvfderiv_inner_eq (fun _ ↦ v) hs ht)
+    (.of_forall (hσ.mdifferentiable (by simp))) (.of_forall (hτ.mdifferentiable (by simp)))
+    ((cov.contMDiff_apply hY hσ).mdifferentiable hn0 x)
+    ((cov.contMDiff_apply hY hτ).mdifferentiable hn0 x) (X x)
 
 section Torsion
 

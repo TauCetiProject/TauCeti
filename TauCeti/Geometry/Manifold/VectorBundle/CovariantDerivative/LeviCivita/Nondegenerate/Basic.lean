@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Pairing
 
 /-!
 # Levi-Civita connections of nondegenerate metrics
@@ -94,8 +95,8 @@ the nondegenerate metric obtained from the bundled Riemannian metric.
 
 public section
 
-open Bundle FiberBundle VectorField
-open scoped ContDiff Manifold
+open Bundle Filter FiberBundle VectorField
+open scoped ContDiff Manifold Topology
 
 noncomputable section
 
@@ -235,6 +236,24 @@ theorem IsMetricCompatible.mvfderiv_eq (h : g.IsMetricCompatible cov) (hY : MDif
     (hZ : MDiffAt (T% Z) x) (v : TangentSpace I x) :
     mvfderiv I (fun y ↦ g y (Y y) (Z y)) x v = g x (cov Y x v) (Z x) + g x (Y x) (cov Z x v) :=
   h hY hZ v
+
+/-- The twice-differentiated product rule: the derivative of `g(σ, τ)` along `Y` and then `v`, for a
+connection compatible with a nondegenerate metric. -/
+theorem IsMetricCompatible.mvfderiv_mvfderiv_apply {σ τ : Π x : M, TangentSpace I x}
+    (hcov : g.IsMetricCompatible cov) (hk : k ≠ 0)
+    (hσ : ∀ᶠ y in 𝓝 x, MDiffAt (T% σ) y) (hτ : ∀ᶠ y in 𝓝 x, MDiffAt (T% τ) y)
+    (hYσ : MDiffAt (T% (fun y ↦ cov σ y (Y y))) x) (hYτ : MDiffAt (T% (fun y ↦ cov τ y (Y y))) x)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ mvfderiv I (fun z ↦ g z (σ z) (τ z)) y (Y y)) x v =
+      g x (cov (fun y ↦ cov σ y (Y y)) x v) (τ x) + g x (cov σ x (Y x)) (cov τ x v) +
+        (g x (cov σ x v) (cov τ x (Y x)) + g x (σ x) (cov (fun y ↦ cov τ y (Y y)) x v)) := by
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    CovariantDerivative.mvfderiv_mvfderiv_pairing (b := fun y ↦ (g y).toBilinForm)
+      (fun _ _ _ hs ht ↦ by
+        simpa only [ContinuousLinearMap.toBilinForm_apply] using g.mdifferentiableAt_apply hk hs ht)
+      (fun _ _ _ hs ht v ↦ by
+        simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hs ht v)
+      hσ hτ hYσ hYτ v
 
 /-- Compatibility with a nondegenerate metric may be tested along differentiable vector fields
 `X` rather than along arbitrary tangent vectors. -/

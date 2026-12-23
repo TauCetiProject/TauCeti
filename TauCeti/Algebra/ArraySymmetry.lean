@@ -45,9 +45,8 @@ theorem antisymm_last_of_antisymm_first_of_swap_pairs {ι A : Type*} [AddCommGro
 satisfies the first Bianchi identity is unchanged when the two pairs are interchanged, if doubling
 is injective on the coefficient group.
 
-The argument abstracts that of
-`CovariantDerivative.IsMetricCompatible.inner_curvatureTensor_swap_pairs` for the curvature of a
-Riemannian metric, which is a special case. -/
+Applied to `g(R(a, b)c, d)`, this is the pair symmetry of the curvature tensor of a torsion-free
+connection compatible with a metric `g` of any signature. -/
 theorem swap_pairs_of_antisymm_of_cyclic_eq_zero {ι A : Type*} [AddCommGroup A]
     (h2 : IsSMulRegular A 2) (R : ι → ι → ι → ι → A)
     (hfirst : ∀ a b c d, R a b c d = -R b a c d)

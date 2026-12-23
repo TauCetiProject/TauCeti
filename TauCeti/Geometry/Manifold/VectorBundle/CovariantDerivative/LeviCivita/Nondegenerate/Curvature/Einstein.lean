@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Trace
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -33,8 +34,11 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   `Ric = (2 Λ / (d - 2)) g`.
 * `isVacuumEinstein_zero_iff`: in dimension `d ≠ 2` the equations with `Λ = 0` say that the
   connection is Ricci-flat (`CovariantDerivative.IsRicciFlat`).
-* `ricciTensor_eq_of_curvatureTensor_eq` and `scalarCurvature_eq_of_curvatureTensor_eq`: the Ricci
-  tensor and the scalar curvature of constant curvature.
+* `ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub` and
+  `scalarCurvature_eq_of_curvatureTensor_eq_smul_apply_sub`: the Ricci tensor and the scalar
+  curvature of constant curvature.
+* `einsteinTensor_isSymm`, `IsMetricCompatible.einsteinTensor_isSymm`: the Einstein tensor is
+  symmetric where the Ricci tensor is, so for a torsion-free connection compatible with `g`.
 
 ## References
 
@@ -74,8 +78,10 @@ theorem scalarCurvature_def (x : M) :
 this is `∑ i, ε_i Ric(e_i, e_i)` with `ε_i = g(e_i, e_i) ∈ {1, -1}`. -/
 theorem scalarCurvature_eq_sum_div {ι : Type*} [Fintype ι] (x : M)
     (b : Basis ι ℝ (TangentSpace I x)) (hb : (g x).toBilinForm.IsOrthoᵢ b) :
-    g.scalarCurvature cov x = ∑ i, cov.ricciTensor x (b i) (b i) / g x (b i) (b i) :=
-  (g x).toBilinForm.traceOf_eq_sum_div (g.nondegenerate x) (cov.ricciTensor x) b hb
+    g.scalarCurvature cov x = ∑ i, cov.ricciTensor x (b i) (b i) / g x (b i) (b i) := by
+  rw [scalarCurvature_def]
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    (g x).toBilinForm.traceOf_eq_sum_div (g.nondegenerate x) (cov.ricciTensor x) b hb
 
 /-- The scalar curvature is the endomorphism trace of the Ricci tensor composed with the inverse
 metric. -/
@@ -91,7 +97,8 @@ theorem scalarCurvature_eq_of_apply_eq_inner [RiemannianBundle (fun x : M ↦ Ta
     {x : M} (hg : ∀ v w : TangentSpace I x, g x v w = inner ℝ v w) :
     g.scalarCurvature cov x = cov.scalarCurvature x := by
   rw [scalarCurvature_def, cov.scalarCurvature_apply]
-  exact (g x).toBilinForm.traceOf_eq_metricTrace _ hg _
+  exact (g x).toBilinForm.traceOf_eq_metricTrace _
+    (fun v w ↦ by rw [ContinuousLinearMap.toBilinForm_apply, hg]) _
 
 /-- The **Einstein tensor** `G = Ric - (S / 2) g` of a smooth connection on the tangent bundle with
 respect to a nondegenerate metric `g` of any signature. -/
@@ -106,6 +113,13 @@ theorem einsteinTensor_def (x : M) :
 theorem einsteinTensor_apply (x : M) (u v : TangentSpace I x) :
     g.einsteinTensor cov x u v =
       cov.ricciTensor x u v - g.scalarCurvature cov x / 2 * g x u v := (rfl)
+
+/-- The Einstein tensor is symmetric where the Ricci tensor is. -/
+theorem einsteinTensor_isSymm {x : M} (h : (cov.ricciTensor x).IsSymm) :
+    (g.einsteinTensor cov x).IsSymm :=
+  ⟨fun u v ↦ by
+    have hR : cov.ricciTensor x u v = cov.ricciTensor x v u := h.eq u v
+    simp only [einsteinTensor_apply, g.apply_comm x u v, hR]⟩
 
 /-- The metric trace of the Einstein tensor is `(1 - d / 2) S`. -/
 @[simp]
@@ -129,10 +143,13 @@ theorem einsteinTensor_add_smul_eq_zero_iff (hd : finrank ℝ E ≠ 2) (Λ : ℝ
     g.einsteinTensor cov x + Λ • (g x).toBilinForm = 0 ↔
       cov.ricciTensor x = (2 * Λ / (finrank ℝ E - 2)) • (g x).toBilinForm := by
   have hd' : (finrank ℝ E : ℝ) - 2 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hd)
+  -- Stated for any module, since `rw` does not find `sub_add` in the bilinear forms on
+  -- `TangentSpace I x`.
   have key {V : Type _} [AddCommGroup V] [Module ℝ V] (A G : V) (a : ℝ) :
       A - a • G + Λ • G = 0 ↔ A = (a - Λ) • G := by
-    rw [← sub_eq_zero (a := A), sub_smul, sub_sub_eq_add_sub, sub_add_eq_add_sub]
-  refine (key (cov.ricciTensor x) (g x).toBilinForm _).trans ?_
+    rw [sub_add, ← sub_smul, sub_eq_zero]
+  rw [einsteinTensor_def]
+  refine (key (cov.ricciTensor x) (g x).toBilinForm (g.scalarCurvature cov x / 2)).trans ?_
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hS := g.scalarCurvature_eq_of_ricciTensor_eq_smul cov h
     rw [h]
@@ -169,6 +186,22 @@ theorem isVacuumEinstein_zero_iff (hd : finrank ℝ E ≠ 2) :
 
 variable {cov}
 
+/-- The Einstein tensor of a torsion-free connection compatible with a nondegenerate metric is a
+symmetric bilinear form. -/
+theorem IsMetricCompatible.einsteinTensor_isSymm
+    {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
+    (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) (x : M) :
+    (g.einsteinTensor cov x).IsSymm :=
+  g.einsteinTensor_isSymm cov (hcov.ricciTensor_isSymm hk ht x)
+
+/-- The Einstein tensor of a torsion-free connection compatible with a nondegenerate metric is
+symmetric. -/
+theorem IsMetricCompatible.einsteinTensor_comm
+    {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
+    (hcov : g.IsMetricCompatible cov) (hk : 2 ≤ k) (ht : cov.torsion = 0) (x : M)
+    (u v : TangentSpace I x) : g.einsteinTensor cov x u v = g.einsteinTensor cov x v u :=
+  (hcov.einsteinTensor_isSymm hk ht x).eq u v
+
 /-- A Ricci-flat connection has zero scalar curvature with respect to every nondegenerate
 metric. -/
 theorem scalarCurvature_eq_zero_of_isRicciFlat (h : cov.IsRicciFlat) (x : M) :
@@ -183,7 +216,7 @@ theorem isVacuumEinstein_zero_of_isRicciFlat (h : cov.IsRicciFlat) :
   simp [cov.isRicciFlat_iff.1 h x, g.scalarCurvature_eq_zero_of_isRicciFlat h]
 
 /-- If `R(u, v)w = κ (g(v, w) u - g(u, w) v)` at a point, then `Ric = (d - 1) κ g` there. -/
-theorem ricciTensor_eq_of_curvatureTensor_eq {x : M} {κ : ℝ}
+theorem ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub {x : M} {κ : ℝ}
     (h : ∀ u v w : TangentSpace I x,
       cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v)) :
     cov.ricciTensor x = ((finrank ℝ E - 1 : ℝ) * κ) • (g x).toBilinForm := by
@@ -191,12 +224,12 @@ theorem ricciTensor_eq_of_curvatureTensor_eq {x : M} {κ : ℝ}
     fun u v w ↦ by simp [h, smul_sub, smul_smul], TauCeti.finrank_tangentSpace, smul_smul]
 
 /-- If `R(u, v)w = κ (g(v, w) u - g(u, w) v)` at a point, then `S = d (d - 1) κ` there. -/
-theorem scalarCurvature_eq_of_curvatureTensor_eq {x : M} {κ : ℝ}
+theorem scalarCurvature_eq_of_curvatureTensor_eq_smul_apply_sub {x : M} {κ : ℝ}
     (h : ∀ u v w : TangentSpace I x,
       cov.curvatureTensor x u v w = κ • (g x v w • u - g x u w • v)) :
     g.scalarCurvature cov x = finrank ℝ E * (finrank ℝ E - 1) * κ := by
-  rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov (g.ricciTensor_eq_of_curvatureTensor_eq h),
-    mul_assoc]
+  rw [g.scalarCurvature_eq_of_ricciTensor_eq_smul cov
+    (g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub h), mul_assoc]
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
 
@@ -214,16 +247,9 @@ theorem scalarCurvature_toNondegenerateMetric
     [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
     (hcov : g.toNondegenerateMetric.IsLeviCivitaConnection cov) (x : M) :
     g.toNondegenerateMetric.scalarCurvature cov x = g.scalarCurvature x := by
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  let : IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _) := inferInstance
-  have hg (y : M) (v w : TangentSpace I y) :
-      g.toNondegenerateMetric y v w = Inner.inner ℝ v w := by
-    rw [g.toNondegenerateMetric_apply]
-    -- The installed inner product is `g.inner` by definition.
-    rfl
-  rw [g.toNondegenerateMetric.scalarCurvature_eq_of_apply_eq_inner cov (hg x),
-    cov.scalarCurvature_apply, hcov.ricciTensor_eq_ricciTensor_leviCivitaConnection hg,
-    ← CovariantDerivative.scalarCurvature_apply,
-    g.scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl]
+  -- The two trace formulas are stated over `TangentSpace I x` and over `E`, which are equal by
+  -- definition.
+  exact (g.toNondegenerateMetric.scalarCurvature_eq_trace_inverse_ricciTensor cov x).trans
+    (g.scalarCurvature_eq_trace_inverse_ricciTensor cov hcov x).symm
 
 end Bundle.ContMDiffRiemannianMetric

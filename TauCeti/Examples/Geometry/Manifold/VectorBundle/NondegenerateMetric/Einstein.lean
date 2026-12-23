@@ -42,5 +42,5 @@ example (hd : finrank ℝ E = 4)
     g.IsVacuumEinstein cov 3 := by
   rw [g.isVacuumEinstein_iff_ricciTensor_eq_smul cov (by lia)]
   intro x
-  rw [g.ricciTensor_eq_of_curvatureTensor_eq (h x), hd]
+  rw [g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub (h x), hd]
   norm_num
