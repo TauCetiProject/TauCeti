@@ -44,8 +44,9 @@ theorem IsPrimitiveRoot.card_infinitePlace_eq_totient_div_two_mul_finrank
 /-- The `n`-th cyclotomic field with `n > 2` has `φ(n) / 2` infinite places, all of them
 complex. -/
 theorem IsCyclotomicExtension.Rat.card_infinitePlace_eq_totient_div_two
-    {K : Type*} [Field K] [NumberField K] {n : ℕ} [NeZero n] [IsCyclotomicExtension {n} ℚ K]
+    {K : Type*} [Field K] [NumberField K] {n : ℕ} [IsCyclotomicExtension {n} ℚ K]
     (hn : 2 < n) : Fintype.card (InfinitePlace K) = n.totient / 2 := by
+  let : NeZero n := ⟨by omega⟩
   rw [card_eq_nrRealPlaces_add_nrComplexPlaces,
     IsCyclotomicExtension.Rat.nrRealPlaces_eq_zero K hn,
     IsCyclotomicExtension.Rat.nrComplexPlaces_eq_totient_div_two n K, zero_add]

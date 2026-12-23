@@ -70,8 +70,8 @@ odd degree, in particular to the real quadratic fields.
   `|ι x|` raised to the multiplicity of that place is `|N(x)|`, for a complex embedding `ι`.
 * `TauCeti.NumberField.norm_apply_eq_one_of_isUnit`,
   `TauCeti.NumberField.two_le_sq_norm_apply`: over a field with one infinite place, a complex
-  embedding sends units to the unit circle and nonzero non-units outside the circle of radius
-  `√2`.
+  embedding sends units to the unit circle and nonzero non-units on or outside the circle of
+  radius `√2`.
 -/
 
 public section
