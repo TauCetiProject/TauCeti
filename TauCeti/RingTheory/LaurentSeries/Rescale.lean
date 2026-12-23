@@ -45,7 +45,7 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
   via `zpowersRescaleAction q` is `rescale (q ^ a.toAdd)`.
 * `TauCeti.LaurentSeries.rescale_eq_self_iff_mem_range_C`: under multiplicative cancellation,
   the fixed series for an infinite-order unit are exactly the constants.
-* `LaurentSeries.exists_rescale_sub_eq_iff`: solvability of an additive difference
+* `TauCeti.LaurentSeries.exists_rescale_sub_eq_iff`: solvability of an additive difference
   equation by divisibility at every Laurent degree.
 * `TauCeti.LaurentSeries.rescale_single`: rescaling a monomial.
 * `TauCeti.LaurentSeries.orderTop_rescale` and `TauCeti.LaurentSeries.leadingCoeff_rescale`:
@@ -263,9 +263,15 @@ section
 
 variable {S : Type*} [CommRing S] {q : Sˣ}
 
-/-- The additive difference equation is solvable coefficientwise. Even in the presence
-of zero divisors one can choose a solution supported on the support of the input. -/
-theorem _root_.LaurentSeries.exists_rescale_sub_eq_iff (q : Sˣ) (x : S⸨X⸩) :
+/-- A rescaling coboundary always has zero constant coefficient. -/
+theorem coeff_zero_rescale_sub_self (q : Sˣ) (y : S⸨X⸩) :
+    (rescale q y - y).coeff 0 = 0 := by
+  rw [coeff_sub, coeff_rescale]
+  simp
+
+/-- An additive rescaling equation is solvable exactly when every coefficient satisfies
+the corresponding divisibility condition. -/
+theorem exists_rescale_sub_eq_iff (q : Sˣ) (x : S⸨X⸩) :
     (∃ y : S⸨X⸩, rescale q y - y = x) ↔
       ∀ k : ℤ, (↑(q ^ k) : S) - 1 ∣ x.coeff k := by
   constructor
@@ -287,7 +293,7 @@ theorem _root_.LaurentSeries.exists_rescale_sub_eq_iff (q : Sˣ) (x : S⸨X⸩) 
 
 /-- When all nonzero modes are invertible, a zero constant coefficient suffices for
 a solution with vanishing constant coefficient. -/
-theorem _root_.LaurentSeries.exists_rescale_sub_eq_of_coeff_zero_eq_zero
+theorem exists_rescale_sub_eq_of_coeff_zero_eq_zero
     (hq : ∀ n : ℤ, n ≠ 0 → IsUnit ((↑(q ^ n) : S) - 1))
     (x : S⸨X⸩) (hx : x.coeff 0 = 0) :
     ∃ y : S⸨X⸩, y.coeff 0 = 0 ∧ rescale q y - y = x := by
@@ -296,7 +302,7 @@ theorem _root_.LaurentSeries.exists_rescale_sub_eq_of_coeff_zero_eq_zero
     by_cases hk : k = 0
     · simp [hk, hx]
     exact (hq k hk).dvd
-  obtain ⟨y, hy⟩ := (_root_.LaurentSeries.exists_rescale_sub_eq_iff q x).mpr h
+  obtain ⟨y, hy⟩ := (exists_rescale_sub_eq_iff q x).mpr h
   refine ⟨y - C (y.coeff 0), by simp [C_apply], ?_⟩
   rw [map_sub, C_apply, rescale_single]
   simpa using hy

@@ -29,8 +29,7 @@ variable {K : Type*} [Field K]
 theorem coeff_zero_rescale_sub_self (q : Kˣ) (f : RatFunc K) :
     (algebraMap (RatFunc K) K⸨X⸩ (rescale q f - f)).coeff 0 = 0 := by
   rw [map_sub, ← TauCeti.LaurentSeries.rescale_algebraMap_ratFunc,
-    coeff_sub, TauCeti.LaurentSeries.coeff_rescale]
-  simp
+    TauCeti.LaurentSeries.coeff_zero_rescale_sub_self]
 
 /-- Rational gauge equivalence of first-order deformations preserves the constant
 Laurent coefficient of the infinitesimal part. -/
@@ -45,6 +44,12 @@ theorem coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul (q : Kˣ) (a b : RatFu
   rw [hf, map_sub, coeff_sub, sub_eq_zero] at he
   exact he.symm
 
+/-- A constant rational function has its original value as constant Laurent coefficient. -/
+theorem coeff_zero_algebraMap_algebraMap (a : K) :
+    (algebraMap (RatFunc K) K⸨X⸩ (algebraMap K (RatFunc K) a)).coeff 0 = a := by
+  rw [← IsScalarTower.algebraMap_apply, LaurentSeries.algebraMap_apply, C_apply]
+  simp
+
 /-- For constant parameters this invariant is complete for every nonzero dilation. -/
 theorem exists_dualNumberMap_rescale_mul_eq_mul_iff (q : Kˣ) (a b : K) :
     (∃ g : (RatFunc K)[ε], IsUnit g ∧
@@ -53,7 +58,7 @@ theorem exists_dualNumberMap_rescale_mul_eq_mul_iff (q : Kˣ) (a b : K) :
   constructor
   · rintro ⟨g, hu, h⟩
     have he := coeff_zero_eq_of_dualNumberMap_rescale_mul_eq_mul q _ _ g hu h
-    simpa [← IsScalarTower.algebraMap_apply, LaurentSeries.algebraMap_apply, C_apply] using he
+    simpa only [coeff_zero_algebraMap_algebraMap] using he
   · rintro rfl
     exact ⟨1, isUnit_one, by simp⟩
 

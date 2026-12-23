@@ -7,14 +7,14 @@ module
 
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.Algebra.DualNumber.Map
+import TauCeti.Algebra.DualNumber.Units
 import Mathlib.Tactic.LinearCombination
 
 /-!
 # Gauge equivalence of rank-one infinitesimal difference systems
 
-A unit `g` over the dual numbers carries `1 + a ε` to `1 + b ε` if and only if its scalar
-part is invariant and its logarithmic first-order part solves an additive difference equation.
-For existence one may always take the scalar part to be one.
+The systems `1 + a ε` and `1 + b ε` are gauge equivalent exactly when `b - a` is an
+additive coboundary. One may then take a gauge with scalar part one.
 -/
 
 public section
@@ -33,20 +33,23 @@ theorem exists_dualNumberMap_mul_eq_mul_iff (σ : S →ₐ[R] S) (a b : S) :
       ∃ x : S, σ x - x = b - a := by
   constructor
   · rintro ⟨g, hu, h⟩
-    have he := congrArg TrivSqZeroExt.fst h
-    have hd := congrArg TrivSqZeroExt.snd h
-    simp only [fst_mul, dualNumberMap_fst, coe_dualNumberUnit, fst_add, fst_one, fst_inr,
-      add_zero, one_mul, mul_one] at he
-    simp only [DualNumber.snd_mul, dualNumberMap_fst, dualNumberMap_snd, coe_dualNumberUnit,
-      fst_add, fst_one, fst_inr, snd_add, snd_one, snd_inr, he, add_zero, zero_add,
-      one_mul, mul_one] at hd
-    obtain ⟨y, hy⟩ := isUnit_iff_exists_inv.mp (isUnit_iff_isUnit_fst.mp hu)
-    have hσ : σ y = y := by
-      apply (isUnit_iff_isUnit_fst.mp hu).mul_left_cancel
-      rw [hy, ← he, ← map_mul, hy, map_one]
-    refine ⟨g.snd * y, ?_⟩
-    rw [map_mul, hσ, ← sub_mul, show σ g.snd - g.snd = (b - a) * g.fst by
-      linear_combination hd, mul_assoc, hy, mul_one]
+    let u := hu.unit
+    have e : Units.map σ.toRingHom.toIntAlgHom.dualNumberMap.toRingHom.toMonoidHom u *
+        dualNumberUnit a = dualNumberUnit b * u := by
+      apply Units.ext
+      change σ.toRingHom.toIntAlgHom.dualNumberMap g * _ = _
+      have hmap : σ.toRingHom.toIntAlgHom.dualNumberMap g = σ.dualNumberMap g := by
+        ext <;> simp
+      rw [hmap]
+      exact h
+    have hp (x : S) : dualNumberUnitsMulEquiv S (dualNumberUnit x) =
+        (1, Multiplicative.ofAdd x) := by
+      rw [← dualNumberUnitsMulEquiv_symm_one_ofAdd, MulEquiv.apply_symm_apply]
+    have he := congrArg (dualNumberUnitsMulEquiv S) e
+    rw [map_mul, map_mul, RingHom.dualNumberUnitsMulEquiv_naturality, hp, hp] at he
+    let x := (dualNumberUnitsMulEquiv S u).2.toAdd
+    have hx : σ x + a = b + x := congrArg (fun z ↦ z.2.toAdd) he
+    exact ⟨x, by linear_combination hx⟩
   · rintro ⟨x, hx⟩
     refine ⟨_, (dualNumberUnit x).isUnit, ?_⟩
     apply TrivSqZeroExt.ext
