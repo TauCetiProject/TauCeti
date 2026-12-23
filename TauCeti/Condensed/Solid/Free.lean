@@ -9,6 +9,7 @@ public import Mathlib.Condensed.Solid
 public import Mathlib.Topology.Category.Profinite.Nobeling.Induction
 public import TauCeti.Condensed.Discrete.LocallyConstant
 public import TauCeti.Condensed.Discrete.Module
+public import TauCeti.Condensed.Free
 public import TauCeti.Topology.Category.Profinite.Extend
 public import TauCeti.Topology.LocallyConstant.FinsuppEquiv
 
@@ -107,6 +108,51 @@ theorem finFreeIso_hom_app (F : FintypeCat.{u}) :
       (free R).map (toProfiniteCompProfiniteToCondensedIso.hom.app F) ≫
         (locallyConstantCompFreeIso R).hom.app (ULift.{u + 1} F) := by
   simp [finFreeIso]
+
+/-- The canonical generator of the free condensed module `R[F]` on a finite set `F`, regarded by
+`finFreeIso` as a locally constant function `F → (F →₀ R)`, sends `x` to the basis vector of `x`. -/
+theorem freeModuleHomEquiv_finFreeIso_hom_app_apply (F : FintypeCat.{u})
+    (x : FintypeCat.toProfinite.obj F) :
+    -- The section is an element of the carrier of a `ModuleCat`; `show` exposes it as a locally
+    -- constant function, so that it can be applied to `x`.
+    (show LocallyConstant (FintypeCat.toProfinite.obj F) (ULift.{u + 1} F →₀ R) from
+      (profiniteToCompHaus.obj (FintypeCat.toProfinite.obj F)).freeModuleHomEquiv
+        ((finFreeIso R).hom.app F)) x = Finsupp.single (ULift.up x) 1 := by
+  -- Restrict to the point `x`; there the statement is the compatibility of
+  -- `locallyConstantCompFreeIso` with the units of the two adjunctions which it compares.
+  let X := profiniteToCompHaus.obj (FintypeCat.toProfinite.obj F)
+  let c : CompHaus.of PUnit.{u + 1} ⟶ X := CompHausLike.const (CompHaus.of PUnit.{u + 1}) x
+  have h₁ := CompHaus.freeModuleHomEquiv_comp c ((finFreeIso R).hom.app F)
+  let y : ULift.{u + 1} F := ULift.up x
+  have h₂ := ConcreteCategory.congr_hom
+    (unit_app_comp_map_locallyConstantCompFreeIso_hom_app R (ULift.{u + 1} F)) y
+  have h₃ : (CompHaus.of PUnit.{u + 1}).freeModuleHomEquiv
+      ((free R).map (compHausToCondensed.map c) ≫ (finFreeIso R).hom.app F) =
+      (LocallyConstant.const _ (Finsupp.single (ULift.up x) 1) :
+        LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F →₀ R)) := by
+    let α : (CompHaus.of PUnit.{u + 1}).toCondensed ⟶
+        CondensedSet.LocallyConstant.functor.obj (ULift.{u + 1} F) :=
+      compHausToCondensed.map c ≫ toProfiniteCompProfiniteToCondensedIso.hom.app F
+    let β := (locallyConstantCompFreeIso R).hom.app (ULift.{u + 1} F)
+    have h₀ : (free R).map (compHausToCondensed.map c) ≫ (finFreeIso R).hom.app F =
+        (free R).map α ≫ β :=
+      (congrArg (CategoryStruct.comp _) (finFreeIso_hom_app R F)).trans
+        ((congrArg (· ≫ β) ((free R).map_comp _ _)).trans (Category.assoc _ _ _)).symm
+    -- The section over the point corresponding to `α` is the constant function with value `x`.
+    have hα : (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1} α =
+        (LocallyConstant.const _ y : LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F)) :=
+      LocallyConstant.ext fun t ↦ toProfiniteCompProfiniteToCondensedIso_hom_hom_app_apply F
+        (op (CompHaus.of PUnit.{u + 1})) ⟨𝟙 _ ≫ c⟩ t
+    refine (congrArg (CompHaus.of PUnit.{u + 1}).freeModuleHomEquiv h₀).trans ?_
+    refine (CompHaus.freeModuleHomEquiv_apply _ _).trans ?_
+    refine (congrArg (coherentTopology CompHaus).uliftYonedaEquiv.{u + 1}
+      ((freeForgetAdjunction R).homEquiv_naturality_left α β)).trans ?_
+    refine (GrothendieckTopology.uliftYonedaEquiv_comp _ α _).trans ?_
+    exact (congrArg (((freeForgetAdjunction R).homEquiv _ _ β).hom.app _) hα).trans
+      (h₂.trans
+        (CondensedMod.LocallyConstant.adjunction_unit_app_apply _ (ModuleCat.freeMk (R := R) y)))
+  exact congrArg (fun f : LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F →₀ R) ↦ f PUnit.unit)
+    (h₁.symm.trans h₃)
 
 variable (S : Profinite.{u})
 
@@ -463,6 +509,40 @@ theorem profiniteSolidIsoLocallyConstantIntDual_hom_app_apply
         ((profiniteSolidToFin R S j).hom.app (op T) x :
           LocallyConstant T (ULift.{u + 1} (FintypeCat.toProfinite.obj j.right) →₀ R)) φ :=
   profiniteSolidSectionsIso_hom_apply_comap R S T x j φ
+
+/-- The solidification map `R[S] ⟶ R[S]^solid` is the Dirac measure: under
+`profiniteSolidIsoLocallyConstantIntDual` it corresponds to the section over `S` which sends an
+integer valued locally constant function on `S` to the same function with values in `R`. -/
+theorem freeModuleHomEquiv_profiniteSolidification_app_comp :
+    (profiniteToCompHaus.obj S).freeModuleHomEquiv
+        ((profiniteSolidification R).app S ≫ (profiniteSolidIsoLocallyConstantIntDual R S).hom) =
+      (LocallyConstant.mapAddMonoidHom (Int.castAddHom R) :
+        LocallyConstant S ℤ →+ LocallyConstant S R) := by
+  refine AddMonoidHom.ext fun f ↦ ?_
+  obtain ⟨j, φ, rfl⟩ := S.exists_structuredArrow_comap_eq f
+  let F := FintypeCat.toProfinite.obj j.right
+  let v : LocallyConstant F (ULift.{u + 1} F →₀ R) :=
+    (profiniteToCompHaus.obj F).freeModuleHomEquiv ((finFreeIso R).hom.app j.right)
+  -- The image of the solidification map in `R[F]` is the pullback of the generator of `R[F]`.
+  have h : (profiniteSolidToFin R S j).hom.app (op (profiniteToCompHaus.obj S))
+      ((profiniteToCompHaus.obj S).freeModuleHomEquiv ((profiniteSolidification R).app S)) =
+      v.comap j.hom.hom.hom := by
+    refine (CompHaus.freeModuleHomEquiv_postcomp _ _ _).symm.trans ?_
+    exact (congrArg (profiniteToCompHaus.obj S).freeModuleHomEquiv
+      (profiniteSolidification_app_comp_profiniteSolidToFin R S j)).trans
+      (CompHaus.freeModuleHomEquiv_comp (profiniteToCompHaus.map j.hom)
+        ((finFreeIso R).hom.app j.right))
+  refine (congrArg (fun μ : LocallyConstant S ℤ →+ LocallyConstant S R ↦
+    μ (LocallyConstant.comap j.hom.hom.hom φ))
+      (CompHaus.freeModuleHomEquiv_postcomp _ _ _)).trans ?_
+  refine (profiniteSolidIsoLocallyConstantIntDual_hom_app_apply R S _ _ j φ).trans ?_
+  refine (congrArg (fun w ↦ locallyConstantFinsuppEquiv R F _ w φ) h).trans ?_
+  ext t
+  have hv : v (j.hom.hom.hom t) = Finsupp.single (ULift.up (j.hom.hom.hom t)) 1 :=
+    freeModuleHomEquiv_finFreeIso_hom_app_apply R j.right _
+  refine (locallyConstantFinsuppEquiv_apply_apply _ _ _).trans ?_
+  refine (congrArg (fun w : ULift.{u + 1} F →₀ R ↦ w.sum fun y r ↦ r * (φ y.down : R)) hv).trans ?_
+  exact (Finsupp.sum_single_index (zero_mul _)).trans (one_mul _)
 
 variable {R S}
 
