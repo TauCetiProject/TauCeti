@@ -213,7 +213,7 @@ theorem unitizationKOne_map_symmEquiv (x : UnitizationKOne ℂ (CStarSuspension 
     simp_rw [homotopyTent_curry_one, reparam_zero] at h
     exact h.unitizationKOne_map_eq_one
   have h := UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero hτ hαβ x
-  rw [hτ', hα, hβ, MonoidHom.one_apply, MonoidHom.id_apply] at h
+  rw [hτ', hα, hβ, one_apply, MonoidHom.id_apply] at h
   exact eq_inv_of_mul_eq_one_right h.symm
 
 end Orientation

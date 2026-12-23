@@ -65,6 +65,22 @@ theorem conjugateEquiv_extendScalarsComp_hom :
         (restrictScalarsComp f₁₂ f₂₃).inv := by
   rw [extendScalarsComp, ← conjugateIsoEquiv_apply_hom, Equiv.apply_symm_apply, Iso.symm_hom]
 
+/-- Compare two composites of scalar-extension maps on tensors with coefficient one. -/
+theorem extendScalarsComp_hom_ext
+    {M : ModuleCat.{u} R₁} {N : ModuleCat.{u} R₂} {P Q : ModuleCat.{u} R₃}
+    (a : (ModuleCat.extendScalars f₁₂).obj M ⟶ N)
+    (b : (ModuleCat.extendScalars f₂₃).obj N ⟶ P)
+    (c : (ModuleCat.extendScalars (f₂₃.comp f₁₂)).obj M ⟶ Q) (d : Q ⟶ P)
+    (h : ∀ x : M, b ((1 : R₃) ⊗ₜ[R₂,f₂₃] a ((1 : R₂) ⊗ₜ[R₁,f₁₂] x)) =
+      d (c ((1 : R₃) ⊗ₜ[R₁,f₂₃.comp f₁₂] x))) :
+    (ModuleCat.extendScalarsComp f₁₂ f₂₃).hom.app M ≫ (ModuleCat.extendScalars f₂₃).map a ≫ b =
+      c ≫ d := by
+  refine ModuleCat.ExtendScalars.hom_ext fun x ↦ ?_
+  have h1 := congrArg (fun z ↦ b ((ModuleCat.extendScalars f₂₃).map a z))
+    (ModuleCat.extendScalarsComp_hom_app_one_tmul f₁₂ f₂₃ M x)
+  have h2 := congrArg b (ModuleCat.ExtendScalars.map_tmul f₂₃ a 1 ((1 : R₂) ⊗ₜ[R₁,f₁₂] x))
+  exact h1.trans (h2.trans (h x))
+
 /-- Extension of scalars along a ring morphism `f₁₃` equal to a composite `f₂₃.comp f₁₂` is the
 composite of the two extensions of scalars. -/
 noncomputable def extendScalarsComp' :
