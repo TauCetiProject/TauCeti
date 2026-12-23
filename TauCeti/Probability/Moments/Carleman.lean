@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.IteratedDeriv
 import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Carleman's criteria for moment determinacy
@@ -59,11 +60,6 @@ namespace TauCeti
 variable {μ ν : Measure ℝ}
 
 /-! ### The Hamburger form -/
-
-/-- The moments of even order of `μ` are its absolute moments. -/
-private theorem integral_abs_pow_two_mul (μ : Measure ℝ) (n : ℕ) :
-    ∫ x, |x| ^ (2 * n) ∂μ = ∫ x, x ^ (2 * n) ∂μ := by
-  simp only [(even_two_mul n).pow_abs]
 
 /-- Two measures with the same finite moments have the same characteristic function when those
 moments satisfy Carleman's condition. -/
