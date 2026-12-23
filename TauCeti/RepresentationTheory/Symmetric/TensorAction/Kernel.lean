@@ -52,9 +52,9 @@ ring is `∑_{μ₁ ≤ d} (f^μ)²`, with `f^μ` the number of standard `μ`-ta
 * `TauCeti.ker_permTensorActionAlgHom_eq_span_signedMurphy`: **Härterich's lemma**, the kernel of
   the place action is exactly this span.
 * `TauCeti.linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le` and
-  `TauCeti.span_range_permTensorActionAlgHom_signedMurphyElement`: the operators of the signed
-  Murphy elements with first row of length at most `d` form a basis of the image of the place
-  action.
+  `TauCeti.span_range_permTensorActionAlgHom_signedMurphyElement_rowLen_le`: the operators of
+  the signed Murphy elements with first row of length at most `d` form a basis of the image of
+  the place action.
 * `TauCeti.signedMurphyRangeBasis`: that basis of the image of the place action, so the image is
   a free module.
 * `TauCeti.finrank_range_permTensorActionAlgHom`: the rank of that image.
@@ -241,7 +241,7 @@ variable (R d n) in
 Murphy's signed elements whose common shape has first row of length at most `d`; by
 `TauCeti.linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le` they form a
 basis of it, `TauCeti.signedMurphyRangeBasis`. -/
-theorem span_range_permTensorActionAlgHom_signedMurphyElement :
+theorem span_range_permTensorActionAlgHom_signedMurphyElement_rowLen_le :
     Submodule.span R (Set.range fun x : {x : Σ μ : n.Partition,
         StandardYoungTableau (ofPartition μ) × StandardYoungTableau (ofPartition μ) //
           (ofPartition x.1).rowLen 0 ≤ d} =>
@@ -265,7 +265,7 @@ noncomputable def signedMurphyRangeBasis :
       (LinearMap.range (permTensorActionAlgHom R d n).toLinearMap) :=
   (Module.Basis.span
     (linearIndependent_permTensorActionAlgHom_signedMurphyElement_rowLen_le R d n)).map
-    (LinearEquiv.ofEq _ _ (span_range_permTensorActionAlgHom_signedMurphyElement R d n))
+    (LinearEquiv.ofEq _ _ (span_range_permTensorActionAlgHom_signedMurphyElement_rowLen_le R d n))
 
 /-- The vectors of the signed Murphy basis of the place image are the operators of Murphy's signed
 elements. -/
