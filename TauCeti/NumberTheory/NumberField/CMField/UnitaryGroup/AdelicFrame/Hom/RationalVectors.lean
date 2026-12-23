@@ -117,9 +117,8 @@ private theorem kroneckerHom_mul_kroneckerHom_mul_inv_eq_map {R : Type*} [CommRi
       GeneralLinearGroup.map f
         (GeneralLinearGroup.kroneckerHom (a', GeneralLinearGroup.inverseTranspose a)) := by
   rw [← map_inv, ← map_mul, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk, Prod.mk_mul_mk, ← map_inv,
-    ← map_mul, ← map_mul, h, h']
-  ext i j
-  simp [GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, ← map_inv]
+    ← map_mul, ← map_mul, h, h', GeneralLinearGroup.map_kroneckerHom,
+    GeneralLinearGroup.map_inverseTranspose]
 
 /-- **Transport of rational maps**: if `k ∈ G(s)` carries `Λ_S` into `Λ_{S₁}` and `k′ ∈ G(s′)`
 carries `Λ_T` into `Λ_{T₁}`, then `(k, k′)`, acting by `X ↦ k′ X k⁻¹`, carries `Λ_{Hom(S, T)}`

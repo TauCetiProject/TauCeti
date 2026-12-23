@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.RationalVectors
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Conj
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 
@@ -23,13 +22,14 @@ for the inverse character in the change of frame of the theta kernel. Independen
 functionals introduce a single phase, uniform in the characters and the datum.
 
 More generally, let `k ∈ G(s)` carry the rational vectors of `S` into those of `S₁`, and
-`k′ ∈ G(s′)` those of `T` into those of `T₁`. Then `ω(k, k′)` carries the rational maps of
-`Hom(S, T)` into those of `Hom(S₁, T₁)`, so the kernels of any theta functionals of the two spaces
-of maps differ by the pair character of `(k, k′)`, a translation by `(k, k′)` and one phase,
-uniform in the characters and the datum. Since `k′` conjugates the rational points of `T₁` to
-those of `T`, the theta integrals over `[T₁]` are those over `[T]` translated by `k`, and so are
-the theta integrals with finite data `I_large` and `I_small`. Moving the frames by
-`p = (k, k′)`, `X₁ = op k • X`, is the special case where the rational vectors correspond exactly.
+`k′ ∈ G(s′)` those of `T` into those of `T₁`. Then `(k, k′)`, acting by `X ↦ k′ X k⁻¹`, carries
+the rational maps of `Hom(S, T)` into those of `Hom(S₁, T₁)`, so the kernels of any theta
+functionals of the two spaces of maps differ by the pair character of `(k, k′)`, a translation by
+`(k, k′)` and one phase, uniform in the characters and the datum. Since conjugation by `k′`
+carries the rational points of `T` onto those of `T₁`, the theta integrals over `[T₁]` are those
+over `[T]` translated by `k`, and so are the theta integrals with finite data `I_large` and
+`I_small`. Moving the frames by `p`, `S₁ = op p.1 • S` and `T₁ = op p.2 • T`, is the special case
+`(k, k′) = p⁻¹`, where the rational vectors with the same coordinates correspond.
 
 As everywhere in the pair Weil representation, the statements assume primitive 4th and 7th roots
 of unity `h₄`, `h₇` in the field.
@@ -149,20 +149,10 @@ theorem exists_norm_eq_one_pairTheta_of_smul (S : FramedHermitianSpace E s)
       W.pairTheta a b h₄ h₇ θ' f q =
         c * ((pairCharacter s s' a b p : ℂ)⁻¹ * W.pairTheta a b h₄ h₇ θ f (p * q)) := by
   -- `p⁻¹` carries the rational vectors of `S` and `T` into those of the moved spaces.
-  have hk : Set.MapsTo (p.1⁻¹ • ·)
-      (S.rationalVectors.range : Set ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])))
-      (op p.1 • S).rationalVectors.range := by
-    rintro _ ⟨γ, rfl⟩
-    exact ⟨γ, by rw [FramedHermitianSpace.rationalVectors_smul, MulOpposite.unop_op]⟩
-  have hk' : Set.MapsTo (p.2⁻¹ • ·)
-      (T.rationalVectors.range : Set ((n' → InfiniteAdeleRing E) × (n' → 𝔸ᶠ[E])))
-      (op p.2 • T).rationalVectors.range := by
-    rintro _ ⟨γ, rfl⟩
-    exact ⟨γ, by rw [FramedHermitianSpace.rationalVectors_smul, MulOpposite.unop_op]⟩
-  obtain ⟨c, hc, h⟩ := W.exists_norm_eq_one_pairTheta_of_mapsTo h₄ h₇ hk hk' hθ hθ'
+  obtain ⟨c, hc, h⟩ := W.exists_norm_eq_one_pairTheta_of_mapsTo h₄ h₇
+    (S.mapsTo_inv_smul_rationalVectors_smul p.1) (T.mapsTo_inv_smul_rationalVectors_smul p.2) hθ hθ'
   refine ⟨c, hc, fun a b f q ↦ ?_⟩
-  rw [h, show ((p.1⁻¹, p.2⁻¹) : adelicUnitaryGroup E s × adelicUnitaryGroup E s') = p⁻¹ from rfl,
-    map_inv, Units.val_inv_eq_inv_val, inv_inv]
+  rw [h, ← Prod.inv_mk, map_inv, Units.val_inv_eq_inv_val, inv_inv]
 
 /-! ### Theta integrals of moved spaces -/
 
@@ -220,11 +210,8 @@ theorem exists_norm_eq_one_thetaIntegral_of_mapsTo
         θ (W.pairWeilRep s s' a b h₄ h₇ (k⁻¹ * g, x) f) := fun γ hγ x ↦ by
     simpa only [one_mul] using W.apply_pairWeilRep_mul_of_mem_rationalPoints
       hθ.isLatticeInvariant (one_mem S.rationalPoints) hγ (k⁻¹ * g) x f
-  have h_id := T.rationalPoints.identDistrib_cutoffMeasure_map_conj k'⁻¹ h_cont.measurable h_inv
-    (μ := μ)
-  rw [← FramedHermitianSpace.rationalPoints_eq_map_conj_of_mapsTo
-    (FramedHermitianSpace.mapsTo_rationalVectors_inv hk')] at h_id
-  rw [h_id.integral_eq]
+  rw [(T.identDistrib_cutoffMeasure_mul_left_of_mapsTo hk' h_cont.measurable h_inv
+    (μ := μ)).integral_eq]
 
 /-- **Theta integrals of moved spaces.** Let `θ`, `θ′` be theta functionals of `Hom(S, T)` and of
 the moved `Hom(op p.1 • S, op p.2 • T)`, for `p ∈ G(s) × G(s′)`, and `μ` a left invariant s-finite
@@ -250,20 +237,11 @@ theorem exists_norm_eq_one_thetaIntegral_smul (S : FramedHermitianSpace E s)
         c * ((pairCharacter s s' a b p : ℂ)⁻¹ *
           (W.pairThetaKernel a b h₄ h₇ hθ.isLatticeInvariant).thetaIntegral
             (T.rationalPoints.cutoffMeasure μ) f (p.1 * g)) := by
-  have hk : Set.MapsTo (p.1⁻¹ • ·)
-      (S.rationalVectors.range : Set ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])))
-      (op p.1 • S).rationalVectors.range := by
-    rintro _ ⟨γ, rfl⟩
-    exact ⟨γ, by rw [FramedHermitianSpace.rationalVectors_smul, MulOpposite.unop_op]⟩
-  have hk' : Set.MapsTo (p.2⁻¹ • ·)
-      (T.rationalVectors.range : Set ((n' → InfiniteAdeleRing E) × (n' → 𝔸ᶠ[E])))
-      (op p.2 • T).rationalVectors.range := by
-    rintro _ ⟨γ, rfl⟩
-    exact ⟨γ, by rw [FramedHermitianSpace.rationalVectors_smul, MulOpposite.unop_op]⟩
-  obtain ⟨c, hc, h⟩ := W.exists_norm_eq_one_thetaIntegral_of_mapsTo h₄ h₇ hk hk' hθ hθ' μ
+  obtain ⟨c, hc, h⟩ := W.exists_norm_eq_one_thetaIntegral_of_mapsTo h₄ h₇
+    (S.mapsTo_inv_smul_rationalVectors_smul p.1) (T.mapsTo_inv_smul_rationalVectors_smul p.2) hθ hθ'
+    μ
   refine ⟨c, hc, fun a b f g ↦ ?_⟩
-  rw [h, show ((p.1⁻¹, p.2⁻¹) : adelicUnitaryGroup E s × adelicUnitaryGroup E s') = p⁻¹ from rfl,
-    map_inv, Units.val_inv_eq_inv_val, inv_inv]
+  rw [h, ← Prod.inv_mk, map_inv, Units.val_inv_eq_inv_val, inv_inv]
 
 variable [DecidableEq (InfinitePlace E)] {A : Set (HeightOneSpectrum (𝓞 E))} (hAf : A.Finite)
   (hA : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
