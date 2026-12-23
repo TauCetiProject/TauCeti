@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.Matrix
+import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
 
 /-!
 # The line in the mixed models of the real terms
@@ -56,54 +57,44 @@ open Matrix NumberField
 
 namespace TauCeti
 
-/-- If `∑ i, |f i|² = |b|²` and every `|f i|` is at most `B`, then `|b| ≤ √N B` for `N` the number
-of indices. -/
-private theorem norm_le_sqrt_card_mul_of_sum_sq_eq {ι : Type*} [Fintype ι] {f : ι → ℂ} {b : ℂ}
-    {B : ℝ} (hB : 0 ≤ B) (h_sum : ∑ i, ‖f i‖ ^ 2 = ‖b‖ ^ 2) (h_le : ∀ i, ‖f i‖ ≤ B) :
-    ‖b‖ ≤ √(Fintype.card ι) * B := by
-  refine (pow_le_pow_iff_left₀ (norm_nonneg b) (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), ← h_sum, ← nsmul_eq_mul, ← Finset.card_univ]
-  exact Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) (h_le i) 2
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
+
+/-- An entry `z = x c` of a matrix over `E_∞`, for `c` with real coordinates `a`, has the real
+coordinate `Φ_w(x) a_w` at `w`. -/
+private theorem realCoord_symm_vec_transpose_apply {b d : Type*} (W : WeilData Φ)
+    (a : InfinitePlace E → ℂ) {Z : Matrix b d (InfiniteAdeleRing E)} {x : InfiniteAdeleRing E}
+    (w : InfinitePlace E) {i : b} {j : d}
+    (hZ : Z i j = x * W.realCoord (fun y : InfinitePlace E × Unit ↦ a y.1) ()) :
+    W.realCoord.symm (vec Zᵀ) (w, i, j) = Φ.infiniteAdeleToComplex w x * a w := by
+  have h_ne := W.ofReal_realScale_ne_zero w
+  have h_line : Φ.infiniteAdeleToComplex w
+      (W.realCoord (fun y : InfinitePlace E × Unit ↦ a y.1) ()) = W.realScale w * a w := by
+    simp [CMType.infiniteAdeleToComplex_apply]
+  have h_entry : W.realCoord.symm (vec Zᵀ) (w, i, j) =
+      (W.realScale w : ℂ)⁻¹ * Φ.infiniteAdeleToComplex w (Z i j) := by
+    simp [vec, CMType.infiniteAdeleToComplex_apply]
+  rw [h_entry, hZ, map_mul, h_line]
+  field_simp
+
+/-- If a matrix `M` over `E_∞` has orthonormal columns, then every column of `M_w` is a unit
+vector. -/
+private theorem sum_norm_sq_infiniteAdeleToComplex_eq_one {b d : Type*} [Fintype b]
+    [DecidableEq d] {M : Matrix b d (InfiniteAdeleRing E)} (hM : Mᴴ * M = 1)
+    (w : InfinitePlace E) (j : d) : ∑ i, ‖Φ.infiniteAdeleToComplex w (M i j)‖ ^ 2 = 1 := by
+  have h := congrArg (Φ.infiniteAdeleToComplex w) (congrFun₂ hM j j)
+  simp only [Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul, one_apply_eq, map_one,
+    Φ.infiniteAdeleToComplex_star, RCLike.star_def, Complex.conj_mul'] at h
+  exact_mod_cast h
 
 namespace IsotropicSplitting
 
 open FramedHermitianSpace
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n' p q : Type*} [Fintype n]
+variable {n n' p q : Type*} [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype p] [DecidableEq p]
   {s : n → ℤˣ} {s' : n' → ℤˣ} {S : FramedHermitianSpace E s} {S' : FramedHermitianSpace E s'}
 
-section UnitFrames
-
-variable {D : IsotropicSplitting S'.gram S.gram p}
-
-/-- For a base-adapted splitting the columns of `k` are orthonormal at the infinite places. -/
-theorem IsBaseAdapted.conjTranspose_infiniteSplitting_k_mul_self (hD : IsBaseAdapted S' S D) :
-    D.infiniteSplitting.kᴴ * D.infiniteSplitting.k = 1 := by
-  have h := (isBaseAdapted_iff.1 hD).conjTranspose_mul_self
-  rw [adelicFrames_fst_eq_fromCols_infiniteSplitting] at h
-  ext i j
-  simpa only [Matrix.mul_apply, conjTranspose_apply, fromCols_apply_inl, fromCols_apply_inr,
-    Matrix.one_apply, Sum.inl.injEq, Sum.inr.injEq] using
-    congrFun₂ h (.inl (.inr i)) (.inl (.inr j))
-
-/-- For a base-adapted splitting the rows of `lCoord` are orthonormal at the infinite places. -/
-theorem IsBaseAdapted.infiniteSplitting_lCoord_mul_conjTranspose_self
-    (hD : IsBaseAdapted S' S D) :
-    D.infiniteSplitting.lCoord * D.infiniteSplitting.lCoordᴴ = 1 := by
-  have h_sq : diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) *
-      diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    ext1 i
-    rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
-  rw [lCoord_def, conjTranspose_mul, D.infiniteSplitting.isHermitian.eq,
-    conjTranspose_conjTranspose, Matrix.mul_assoc, ← Matrix.mul_assoc (diagonal _), h_sq,
-    Matrix.one_mul, hD.conjTranspose_infiniteSplitting_k_mul_self]
-
-end UnitFrames
-
-variable (D : IsotropicSplitting S'.gram S.gram p) {Φ : CMType E} (W : WeilData Φ)
+variable (D : IsotropicSplitting S'.gram S.gram p) (W : WeilData Φ)
 
 /-- The **line in the mixed model of `λ^ℝ₊`**: the real coordinates of `x_{S′}⁻¹ k α`, for the
 scalar matrix `α` whose real coordinate at `w` is `a_w`, followed by `0` on any further
@@ -141,11 +132,8 @@ times `a_w`. -/
 theorem realLineEmbedding_inl (a : InfinitePlace E → ℂ) (w : InfinitePlace E) (i : n') (j : p) :
     (D.realLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, i, j)) =
       Φ.infiniteAdeleToComplex w (D.infiniteSplitting.k i j) * a w := by
-  rw [realLineEmbedding_def, Sum.elim_inl, WeilData.realCoord_symm_apply, vec, transpose_apply,
-    scalar_apply, mul_diagonal, ← CMType.infiniteAdeleToComplex_apply, map_mul,
-    CMType.infiniteAdeleToComplex_apply (a := W.realCoord _ _),
-    WeilData.completionEmbedding_realCoord_apply, mul_left_comm,
-    inv_mul_cancel_left₀ (W.ofReal_realScale_ne_zero w)]
+  rw [realLineEmbedding_def, Sum.elim_inl]
+  exact realCoord_symm_vec_transpose_apply W a w (by rw [scalar_apply, mul_diagonal])
 
 /-- The last coordinates of the line in the mixed model of `λ^ℝ₊` vanish. -/
 @[simp]
@@ -160,11 +148,8 @@ theorem realDualLineEmbedding_inl (a : InfinitePlace E → ℂ) (w : InfinitePla
     (i : n') :
     (D.realDualLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, j, i)) =
       Φ.infiniteAdeleToComplex w (D.infiniteSplitting.lCoord j i) * a w := by
-  rw [realDualLineEmbedding_def, Sum.elim_inl, WeilData.realCoord_symm_apply, vec, transpose_apply,
-    scalar_apply, diagonal_mul, ← CMType.infiniteAdeleToComplex_apply, map_mul,
-    CMType.infiniteAdeleToComplex_apply (a := W.realCoord _ _),
-    WeilData.completionEmbedding_realCoord_apply, mul_assoc,
-    inv_mul_cancel_left₀ (W.ofReal_realScale_ne_zero w), mul_comm]
+  rw [realDualLineEmbedding_def, Sum.elim_inl]
+  exact realCoord_symm_vec_transpose_apply W a w (by rw [scalar_apply, diagonal_mul, mul_comm])
 
 /-- The last coordinates of the line in the mixed model of `λ^ℝ₋` vanish. -/
 @[simp]
@@ -204,13 +189,8 @@ theorem sum_norm_sq_realLineEmbedding (hD : IsBaseAdapted S' S D) (a : InfiniteP
     (w : InfinitePlace E) (j : p) :
     ∑ i, ‖(D.realLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, i, j))‖ ^ 2 =
       ‖a w‖ ^ 2 := by
-  have h_unit : ∑ i, ‖Φ.infiniteAdeleToComplex w (D.infiniteSplitting.k i j)‖ ^ 2 = 1 := by
-    have h := congrArg (Φ.infiniteAdeleToComplex w)
-      (congrFun₂ hD.conjTranspose_infiniteSplitting_k_mul_self j j)
-    simp only [Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul, one_apply_eq, map_one,
-      Φ.infiniteAdeleToComplex_star, RCLike.star_def, Complex.conj_mul'] at h
-    exact_mod_cast h
-  simp only [realLineEmbedding_inl, norm_mul, mul_pow, ← Finset.sum_mul, h_unit, one_mul]
+  simp only [realLineEmbedding_inl, norm_mul, mul_pow, ← Finset.sum_mul, one_mul,
+    sum_norm_sq_infiniteAdeleToComplex_eq_one hD.conjTranspose_infiniteSplitting_k_mul_self w j]
 
 /-- For a base-adapted splitting, the coordinates of the line in the mixed model of `λ^ℝ₋` at a
 place `w` and a row `j` have square sum `|a_w|²`. -/
@@ -219,11 +199,10 @@ theorem sum_norm_sq_realDualLineEmbedding (hD : IsBaseAdapted S' S D) (a : Infin
     ∑ i, ‖(D.realDualLineEmbedding W a : _ ⊕ q → ℂ)
       (.inl (w, j, i))‖ ^ 2 = ‖a w‖ ^ 2 := by
   have h_unit : ∑ i, ‖Φ.infiniteAdeleToComplex w (D.infiniteSplitting.lCoord j i)‖ ^ 2 = 1 := by
-    have h := congrArg (Φ.infiniteAdeleToComplex w)
-      (congrFun₂ hD.infiniteSplitting_lCoord_mul_conjTranspose_self j j)
-    simp only [Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul, one_apply_eq, map_one,
-      Φ.infiniteAdeleToComplex_star, RCLike.star_def, Complex.mul_conj'] at h
-    exact_mod_cast h
+    simpa [Φ.infiniteAdeleToComplex_star] using
+      sum_norm_sq_infiniteAdeleToComplex_eq_one (Φ := Φ) (M := D.infiniteSplitting.lCoordᴴ)
+        (by rw [conjTranspose_conjTranspose,
+          hD.infiniteSplitting_lCoord_mul_conjTranspose_self]) w j
   simp only [realDualLineEmbedding_inl, norm_mul, mul_pow, ← Finset.sum_mul, h_unit, one_mul]
 
 variable [Nonempty p] [Fintype q]
@@ -234,10 +213,12 @@ theorem norm_le_sqrt_card_mul_norm_realLineEmbedding (hD : IsBaseAdapted S' S D)
     (a : InfinitePlace E → ℂ) :
     ‖a‖ ≤ √(Fintype.card n') *
       ‖(D.realLineEmbedding W a : _ ⊕ q → ℂ)‖ := by
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun w ↦ ?_
   obtain ⟨j⟩ := ‹Nonempty p›
-  exact norm_le_sqrt_card_mul_of_sum_sq_eq (norm_nonneg _)
-    (sum_norm_sq_realLineEmbedding (q := q) W hD a w j) fun i ↦ norm_le_pi_norm _ _
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun w ↦ ?_
+  rw [← Real.sqrt_sq (norm_nonneg (a w)), ← sum_norm_sq_realLineEmbedding (q := q) W hD a w j]
+  exact (EuclideanSpace.norm_eq _).symm.trans_le (Matrix.norm_toLp_row_le_sqrt_card_mul
+    (X := fun w i ↦ (D.realLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, i, j)))
+    (fun _ _ ↦ norm_le_pi_norm _ _) w)
 
 /-- For a base-adapted splitting with `p` nonempty, the sup norm of `a` is at most `√#n′` times that
 of its image in the mixed model of `λ^ℝ₋`. -/
@@ -245,10 +226,12 @@ theorem norm_le_sqrt_card_mul_norm_realDualLineEmbedding (hD : IsBaseAdapted S' 
     (a : InfinitePlace E → ℂ) :
     ‖a‖ ≤ √(Fintype.card n') *
       ‖(D.realDualLineEmbedding W a : _ ⊕ q → ℂ)‖ := by
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun w ↦ ?_
   obtain ⟨j⟩ := ‹Nonempty p›
-  exact norm_le_sqrt_card_mul_of_sum_sq_eq (norm_nonneg _)
-    (sum_norm_sq_realDualLineEmbedding (q := q) W hD a w j) fun i ↦ norm_le_pi_norm _ _
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun w ↦ ?_
+  rw [← Real.sqrt_sq (norm_nonneg (a w)), ← sum_norm_sq_realDualLineEmbedding (q := q) W hD a w j]
+  exact (EuclideanSpace.norm_eq _).symm.trans_le (Matrix.norm_toLp_row_le_sqrt_card_mul
+    (X := fun w i ↦ (D.realDualLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, j, i)))
+    (fun _ _ ↦ norm_le_pi_norm _ _) w)
 
 end IsotropicSplitting
 
