@@ -136,8 +136,7 @@ of `x⁴ = x`. -/
 @[simp]
 theorem mem_rootSet_ofJ0_Ψ₃_iff_of_char_two {x : R} :
     x ∈ (ofJ0 R).Ψ₃.rootSet R ↔ x ^ 4 = x := by
-  have hne : (X ^ 4 - X : R[X]) ≠ 0 :=
-    (monic_X_pow_sub (by rw [degree_X]; exact_mod_cast (by norm_num : 1 < 4))).ne_zero
+  have hne : (X ^ 4 - X : R[X]) ≠ 0 := X_pow_sub_X_ne_zero (by norm_num)
   simp [mem_rootSet', ofJ0_Ψ₃_of_char_two, hne, sub_eq_zero]
 
 /-- The root `0` of `x⁴ = x`. -/
