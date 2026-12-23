@@ -47,6 +47,8 @@ the other.
   continuous function tends to `+∞` lies off the skeleton.
 * `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: the zeros of a `C¹` vector field lie in its
   skeleton.
+* `TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`: the forward trajectory of a point of the
+  skeleton of a `C¹` vector field is defined for all time.
 * `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
   `TauCeti.image_flowOf_liouvilleSkeleton`: the skeleton of a complete `C¹` vector field is
   invariant under its flow.
@@ -126,6 +128,14 @@ theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (
     flowOf_eq_of_isMIntegralCurve hZ (isMIntegralCurve_const (I := I) hx) t⟩
 
 variable [CompleteSpace E]
+
+/-- **The forward trajectory of a point of the skeleton is defined for all time.** A trajectory of
+a `C¹` field that stays in a compact set cannot end at a finite time. No completeness of the field
+is needed. -/
+theorem mem_flowDomain_of_mem_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hx : x ∈ liouvilleSkeleton Z) {t : ℝ} (ht : 0 ≤ t) : (t, x) ∈ flowDomain Z :=
+  let ⟨_, hK, hxK⟩ := hx
+  mem_flowDomain_of_mapsTo hZ hK ht fun s hs ↦ hxK s hs.1
 
 /-- The skeleton of a complete `C¹` vector field is invariant under its global flow. -/
 theorem isInvariant_liouvilleSkeleton (hZ : ContMDiff I I.tangent 1 (T% Z))

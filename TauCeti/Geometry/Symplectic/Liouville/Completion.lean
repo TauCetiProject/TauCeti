@@ -69,6 +69,8 @@ point-set description of the end; the identification of the primitive on it with
   `M \ int W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_flowOf`: the Liouville flow of a completion is a global
   flow, satisfying the group law.
+* `TauCeti.IsLiouvilleCompletion.eventually_flowOf_mem`: the backward Liouville trajectory of every
+  point of a completion ends in `W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_eq_globalFlowDiffeomorph`: its time-`t` map is a
   diffeomorphism.
 * `TauCeti.IsLiouvilleCompletion.mpullback_globalFlowDiffeomorph_eq_exp_smul`: this
@@ -354,6 +356,16 @@ theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interi
   have hc := h.isCompleteVectorField hZ
   rw [add_comm, (flowOf_add ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
     (hc.mem_flowDomain t x) (hc.mem_flowDomain s _)).2]
+
+omit [FiniteDimensional ℝ E] in
+/-- **The backward Liouville trajectory of every point of a completion ends in the Liouville
+domain**: `ψ_t x` lies in `W` for all sufficiently negative `t`. -/
+theorem eventually_flowOf_mem (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (x : M) : ∀ᶠ t in Filter.atBot, flowOf Z t x ∈ W := by
+  obtain ⟨s, hs⟩ := h.exists_flowOf_mem hZ x
+  filter_upwards [Filter.eventually_le_atBot s] with t ht
+  simpa only [h.flowOf_flowOf hZ, neg_sub, sub_add_cancel] using
+    h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) hs (sub_nonneg.2 ht)
 
 omit [FiniteDimensional ℝ E] in
 /-- On a completion, the Liouville trajectory of a boundary point lies in the Liouville domain
