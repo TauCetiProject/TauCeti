@@ -258,14 +258,10 @@ theorem IsLocallyFinite.isBaseChange_fixedPoints {K Ω V : Type*} [Field K] [Fie
   obtain ⟨p, _⟩ := CharP.exists K
   have : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
   have : CharP Ω p := charP_of_injective_algebraMap (algebraMap K Ω).injective p
-  obtain ⟨f, hf⟩ : ∃ f : ℕ, Nat.card K = p ^ f := by
+  obtain ⟨f, hf0, hf⟩ : ∃ f : ℕ, f ≠ 0 ∧ Nat.card K = p ^ f := by
     have := Fintype.ofFinite K
     obtain ⟨n, _, hn⟩ := FiniteField.card K p
-    exact ⟨n, by rw [Nat.card_eq_fintype_card, hn]⟩
-  have hf0 : f ≠ 0 := by
-    rintro rfl
-    have := Finite.one_lt_card (α := K)
-    simp [hf] at this
+    exact ⟨n, n.ne_zero, by rw [Nat.card_eq_fintype_card, hn]⟩
   obtain rfl : σ = _root_.iterateFrobenius Ω p f := RingHom.ext fun c ↦ by
     rw [hσ, hf, _root_.iterateFrobenius_def]
   let b := Basis.ofVectorSpace K W

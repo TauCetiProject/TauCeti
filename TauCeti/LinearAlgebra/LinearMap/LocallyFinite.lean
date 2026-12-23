@@ -16,9 +16,10 @@ finitely generated `f`-stable submodules. Then statements about semilinear endom
 generated modules apply to `f`. This file defines the notion and shows that over a noetherian ring
 it passes to submodules, quotients and extensions.
 
-For linear endomorphisms this is the case of the zero ideal of `Module.End.IsLocallyFinite`, which
-is local finiteness modulo the powers of an ideal. The powers `f ^ n` and polynomials in `f` used
-there are not semilinear, so the semilinear notion is separate.
+For linear endomorphisms over a noetherian ring this is the case of the zero ideal of
+`Module.End.IsLocallyFinite`, which is local finiteness modulo the powers of an ideal, by
+`Module.End.isLocallyFinite_bot_iff_linearMap`. The powers `f ^ n` and polynomials in `f` used there
+are not semilinear, so the semilinear notion is separate.
 
 ## Main definitions
 

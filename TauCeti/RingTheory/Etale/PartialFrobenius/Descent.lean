@@ -37,11 +37,12 @@ but not étale over `R = Ω[t]`, the injective endomorphism with `ε ↦ t ε` f
 
 ## Main results
 
-* `TauCeti.PartialFrobenius.isPushout_fixed`: `B` is the base change of `B ^ φ` from `K` to `Ω`.
-* `TauCeti.PartialFrobenius.isPushout_fixed_base`: `B` is the base change of `B ^ φ` from `A` to
+* `TauCeti.PartialFrobenius.isPushout_equalizer`: `B` is the base change of `B ^ φ` from `K` to
+  `Ω`.
+* `TauCeti.PartialFrobenius.isPushout_equalizer_base`: `B` is the base change of `B ^ φ` from `A` to
   `R`.
-* `TauCeti.PartialFrobenius.etale_fixed`, `TauCeti.PartialFrobenius.finite_fixed`: `B ^ φ` is finite
-  étale over `A`.
+* `TauCeti.PartialFrobenius.etale_equalizer`, `TauCeti.PartialFrobenius.finite_equalizer`: `B ^ φ`
+  is finite étale over `A`.
 * `TauCeti.PartialFrobenius.existsUnique_algHom`: a homomorphism between fixed subalgebras extends
   uniquely to a homomorphism compatible with the partial Frobenius endomorphisms.
 
@@ -72,7 +73,7 @@ include R
 
 /-- **Drinfeld's lemma, descent of the algebra.** A finite étale algebra `B` over `R = Ω ⊗[K] A`
 with a partial Frobenius `φ` is the base change `Ω ⊗[K] B ^ φ` of its fixed subalgebra. -/
-theorem isPushout_fixed [Algebra K B] [IsScalarTower K A B] [IsScalarTower K Ω B]
+theorem isPushout_equalizer [Algebra K B] [IsScalarTower K A B] [IsScalarTower K Ω B]
     (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
     (hinj : Function.Injective φ) :
     Algebra.IsPushout K Ω (AlgHom.equalizer φ (.id A B)) B := by
@@ -85,14 +86,17 @@ theorem isPushout_fixed [Algebra K B] [IsScalarTower K A B] [IsScalarTower K Ω 
   let σ : Ω →+* Ω := (FiniteField.frobeniusAlgHom K Ω).toRingHom
   have hσ (c : Ω) : σ c = c ^ Nat.card K := by simp [σ]
   let F : B →ₛₗ[σ] B := { φ with map_smul' c b := by simp [Algebra.smul_def, hφ, hσ] }
-  exact ⟨(isLocallyFinite K A R F φ fun _ ↦ rfl).isBaseChange_fixedPoints hσ hinj
-    (W := (AlgHom.equalizer φ (.id A B)).toSubmodule.restrictScalars K) fun _ ↦ .rfl⟩
+  -- `F` is by definition `φ` with its semilinear structure
+  have hF (b : B) : F b = φ b := rfl
+  exact ⟨(isLocallyFinite K A R F φ hF).isBaseChange_fixedPoints hσ hinj
+    (W := (AlgHom.equalizer φ (.id A B)).toSubmodule.restrictScalars K) fun v ↦ by
+      simp [Function.IsFixedPt, hF]⟩
 
 variable (K Ω)
 
 /-- **Drinfeld's lemma, descent along `A → R`.** A finite étale algebra `B` over `R = Ω ⊗[K] A` with
 a partial Frobenius `φ` is the base change `R ⊗[A] B ^ φ` of its fixed subalgebra. -/
-theorem isPushout_fixed_base
+theorem isPushout_equalizer_base
     (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
     (hinj : Function.Injective φ) :
     Algebra.IsPushout A R (AlgHom.equalizer φ (.id A B)) B := by
@@ -100,18 +104,18 @@ theorem isPushout_fixed_base
   have : IsScalarTower K A B := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K R B := .to₁₃₄ K A R B
   have : IsScalarTower K Ω B := .to₁₂₄ K Ω R B
-  have hK := (isPushout_fixed (K := K) R hφ hinj).symm
+  have hK := (isPushout_equalizer (K := K) R hφ hinj).symm
   have : Algebra.IsPushout K A Ω R := .symm inferInstance
   exact .symm ((Algebra.IsPushout.comp_iff K A Ω R).1 hK)
 
 /-- The fixed subalgebra of a partial Frobenius on a finite étale `R`-algebra is finite étale over
 `A`, by faithfully flat descent along `A → R`. -/
-private theorem etale_and_finite_fixed
+private theorem etale_and_finite_equalizer
     (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
     (hinj : Function.Injective φ) :
     Algebra.Etale A (AlgHom.equalizer φ (.id A B)) ∧
       Module.Finite A (AlgHom.equalizer φ (.id A B)) := by
-  have := isPushout_fixed_base K Ω R hφ hinj
+  have := isPushout_equalizer_base K Ω R hφ hinj
   have : Algebra.IsPushout K A Ω R := .symm inferInstance
   have : Module.FaithfullyFlat A R :=
     .of_linearEquiv _ (A ⊗[K] Ω) (Algebra.IsPushout.equiv K A Ω R).symm.toLinearEquiv
@@ -122,15 +126,15 @@ private theorem etale_and_finite_fixed
 
 /-- **Drinfeld's lemma, étaleness.** The fixed subalgebra of a partial Frobenius on a finite étale
 algebra over `R = Ω ⊗[K] A` is étale over `A`. -/
-theorem etale_fixed (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
+theorem etale_equalizer (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
     (hinj : Function.Injective φ) : Algebra.Etale A (AlgHom.equalizer φ (.id A B)) :=
-  (etale_and_finite_fixed K Ω R hφ hinj).1
+  (etale_and_finite_equalizer K Ω R hφ hinj).1
 
 /-- **Drinfeld's lemma, finiteness.** The fixed subalgebra of a partial Frobenius on a finite étale
 algebra over `R = Ω ⊗[K] A` is a finite `A`-module. -/
-theorem finite_fixed (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
+theorem finite_equalizer (hφ : ∀ c : Ω, φ (algebraMap Ω B c) = algebraMap Ω B (c ^ Nat.card K))
     (hinj : Function.Injective φ) : Module.Finite A (AlgHom.equalizer φ (.id A B)) :=
-  (etale_and_finite_fixed K Ω R hφ hinj).2
+  (etale_and_finite_equalizer K Ω R hφ hinj).2
 
 /-- **Drinfeld's lemma, homomorphisms.** Let `B` be a finite étale `R`-algebra with a partial
 Frobenius `φ`, and `B'` an `R`-algebra with an endomorphism `φ'` that is also semilinear over
@@ -149,8 +153,8 @@ theorem existsUnique_algHom {B' : Type*} [CommRing B'] [Algebra R B'] [Algebra �
   have : IsScalarTower K A B := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K R B := .to₁₃₄ K A R B
   have : IsScalarTower K Ω B := .to₁₂₄ K Ω R B
-  have hK : Algebra.IsPushout K Ω E B := isPushout_fixed R hφ hinj
-  have hA : Algebra.IsPushout A E R B := (isPushout_fixed_base K Ω R hφ hinj).symm
+  have hK : Algebra.IsPushout K Ω E B := isPushout_equalizer R hφ hinj
+  have hA : Algebra.IsPushout A E R B := (isPushout_equalizer_base K Ω R hφ hinj).symm
   let g' : E →ₐ[A] B' := (AlgHom.equalizer φ' (.id A B')).val.comp g
   let f : B →ₐ[R] B' := Algebra.IsPushout.lift R g'
   have hf (x : E) : f x = g x := Algebra.IsPushout.lift_algebraMap g' x
@@ -161,9 +165,9 @@ theorem existsUnique_algHom {B' : Type*} [CommRing B'] [Algebra R B'] [Algebra �
       refine Algebra.IsPushout.ringHom_ext (R := K) (S := Ω) (R' := E)
         (RingHom.ext fun c ↦ ?_) (RingHom.ext fun x ↦ ?_)
       · simp only [AlgHom.toRingHom_eq_coe, RingHom.comp_apply, RingHom.coe_coe, hφ, hφ', hfΩ]
-      · have hx : φ (x : B) = x := x.property
-        have hgx : φ' (g x : B') = g x := (g x).property
-        have hxB : algebraMap E B x = x := rfl
+      · have hx : φ (x : B) = x := (AlgHom.mem_equalizer _ _ _).1 x.property
+        have hgx : φ' (g x : B') = g x := (AlgHom.mem_equalizer _ _ _).1 (g x).property
+        have hxB : algebraMap E B x = x := by simp
         simp only [AlgHom.toRingHom_eq_coe, RingHom.comp_apply, RingHom.coe_coe, hxB, hx, hf, hgx]
     exact congr($h x)
   · exact Algebra.IsPushout.algHom_ext' (R := A) (S := E) (R' := R)

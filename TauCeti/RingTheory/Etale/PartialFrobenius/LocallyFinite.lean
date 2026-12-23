@@ -70,6 +70,13 @@ variable {K Ω A R B : Type*} [Field K] [Field Ω] [Algebra K Ω]
   [CommRing B] [Algebra R B] [Module.Finite R B]
   [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B]
 
+omit [Algebra A B] [IsScalarTower A R B] [Module.Finite R B] [IsScalarTower Ω R B] [Algebra R B] in
+/-- A ring endomorphism of `B` that is `σ`-semilinear acts on the constants from `Ω` by `σ`. -/
+private theorem map_algebraMap_of_semilinear {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) {φ : B →+* B}
+    (hF : ∀ b, F b = φ b) (c : Ω) : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
+  rw [Algebra.algebraMap_eq_smul_one, ← hF, map_smulₛₗ, hF, map_one,
+    Algebra.algebraMap_eq_smul_one]
+
 attribute [local instance] MvPolynomial.algebraMvPolynomial in
 /-- Noether normalization of `R`: if `A` is a domain of finite type over `K`, then `R` is finite and
 torsion-free over a polynomial ring over `Ω` whose variables map into the image of `A`. -/
@@ -147,9 +154,6 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
     {σ : Ω →+* Ω} (F : B →ₛₗ[σ] B) {φ : B →+* B} (hF : ∀ b, F b = φ b)
     (hφA : ∀ a : A, φ (algebraMap A B a) = algebraMap A B a) :
     F.IsLocallyFinite := by
-  have hφΩ (c : Ω) : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
-    rw [← hF, Algebra.algebraMap_eq_smul_one, map_smulₛₗ, hF, map_one,
-      Algebra.algebraMap_eq_smul_one]
   obtain ⟨n, f, hf, hfA, hfR⟩ := exists_mvPolynomial (K := K) (Ω := Ω) (A := A) (R := R)
   let P := MvPolynomial (Fin n) Ω
   let : Algebra P R := f.toAlgebra
@@ -168,7 +172,7 @@ private theorem isLocallyFinite_of_isDomain [Algebra.IsPushout K Ω A R] [Algebr
     (Algebra.IsPushout.equiv K Ω A R).symm.injective
   have : IsReduced B := isReduced_of_smooth R B
   refine LinearMap.isLocallyFinite_of_forall_fg_span_iterate fun b ↦ ?_
-  obtain ⟨m, hm⟩ := exists_monic_iterate hf hfA hφA hφΩ b
+  obtain ⟨m, hm⟩ := exists_monic_iterate hf hfA hφA (map_algebraMap_of_semilinear F hF) b
   refine fg_span_of_forall_exists_monic (ι := Fin n) m ?_
   rintro _ ⟨j, rfl⟩
   rw [show ⇑F = φ from funext hF]
@@ -211,7 +215,9 @@ private theorem isLocallyFinite_quotient [Algebra.IsPushout K Ω A R] [Algebra.E
   let B' := B ⊗[A] A'
   let ι : R' →ₐ[A] B' := Algebra.TensorProduct.map (IsScalarTower.toAlgHom A R B) (AlgHom.id A A')
   let : Algebra R' B' := ι.toRingHom.toAlgebra
-  have hι (r : R) (a : A') : algebraMap R' B' (r ⊗ₜ a) = algebraMap R B r ⊗ₜ a := rfl
+  have hι (r : R) (a : A') : algebraMap R' B' (r ⊗ₜ a) = algebraMap R B r ⊗ₜ a := by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      Algebra.TensorProduct.map_tmul, IsScalarTower.coe_toAlgHom', AlgHom.id_apply]
   have : IsScalarTower R R' B' :=
     IsScalarTower.of_algebraMap_eq (R := R) (S := R') (A := B') fun r ↦ (hι r 1).symm
   have : Algebra.IsPushout R B R' B' := Algebra.IsPushout.tensorProduct_tensorProduct A A' R B
@@ -296,65 +302,6 @@ private theorem exists_fg_subset_range [Algebra.IsPushout K Ω A R] (T : Finset 
   rintro _ ⟨a, ha, rfl⟩
   exact ⟨1 ⊗ₜ ⟨a, Algebra.subset_adjoin ha⟩, by simp⟩
 
-section Model
-
-variable {R₀ : Subalgebra Ω R} {B₀ : Type*} [CommRing B₀] [Algebra R₀ B₀]
-  (e : B ≃ₐ[R] R ⊗[R₀] B₀)
-
-omit [Module.Finite R B] [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B] in
-private theorem symm_tmul (r : R) (x : B₀) : e.symm (r ⊗ₜ x) = r • e.symm (1 ⊗ₜ x) := by
-  rw [← map_smul, smul_tmul', smul_eq_mul, mul_one]
-
-omit [Module.Finite R B] [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B] in
-/-- If `B` is the base change of `B₀` along `R₀ ⊆ R`, the images of generators of the `R₀`-module
-`B₀` span the image of `B₀` over `R₀`. -/
-private theorem symm_one_tmul_mem_span [DecidableEq B] {s : Finset B₀}
-    (hs : Submodule.span R₀ (s : Set B₀) = ⊤) (x : B₀) :
-    e.symm (1 ⊗ₜ x) ∈
-      Submodule.span R₀ (s.image fun i ↦ e.symm ((1 : R) ⊗ₜ[R₀] i) : Set B) := by
-  let j : B₀ →ₗ[R₀] B := (e.symm.toAlgHom.restrictScalars R₀).toLinearMap.comp
-    (TensorProduct.mk R₀ R B₀ 1)
-  have h := Submodule.mem_map_of_mem (f := j) (hs.ge (Submodule.mem_top (x := x)))
-  rw [Submodule.map_span] at h
-  rwa [Finset.coe_image]
-
-omit [Module.Finite R B] [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B] in
-/-- If `B` is the base change of a finite étale `R₀`-algebra `B₀` for a subring `R₀` of `R`, then
-for every intermediate ring `R₁` the span over `R₁` of the image of `B₀` is a finite étale
-`R₁`-subalgebra of `B`. -/
-private theorem exists_subalgebra_of_le [DecidableEq B] [Algebra.Etale R₀ B₀] [Module.Finite R₀ B₀]
-    {s : Finset B₀} (hs : Submodule.span R₀ (s : Set B₀) = ⊤) {R₁ : Subalgebra Ω R}
-    (hR₀ : R₀ ≤ R₁) :
-    ∃ B₁ : Subalgebra R₁ B, Algebra.Etale R₁ B₁ ∧ Module.Finite R₁ B₁ ∧
-      B₁.toSubmodule =
-        Submodule.span R₁ (s.image fun i ↦ e.symm ((1 : R) ⊗ₜ[R₀] i) : Set B) := by
-  let : Algebra R₀ R₁ := (Subalgebra.inclusion hR₀).toAlgebra
-  have : IsScalarTower R₀ R₁ R := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower R₀ R₁ B := .of_algebraMap_eq fun _ ↦ rfl
-  let β₀ : R₁ ⊗[R₀] B₀ →ₐ[R₁] R ⊗[R₀] B₀ :=
-    Algebra.TensorProduct.map (Algebra.ofId R₁ R) (.id R₀ B₀)
-  have hβ₀ : Function.Injective β₀ :=
-    Module.Flat.rTensor_preserves_injective_linearMap (M := B₀)
-      (IsScalarTower.toAlgHom R₀ R₁ R).toLinearMap Subtype.val_injective
-  let β : R₁ ⊗[R₀] B₀ →ₐ[R₁] B := (e.symm.toAlgHom.restrictScalars R₁).comp β₀
-  have hβ : Function.Injective β := e.symm.injective.comp hβ₀
-  have hβt (r : R₁) (x : B₀) : β (r ⊗ₜ x) = r • e.symm (1 ⊗ₜ x) := symm_tmul e r x
-  let e₁ := AlgEquiv.ofInjective β hβ
-  refine ⟨β.range, .of_equiv e₁, .equiv e₁.toLinearEquiv,
-    le_antisymm ?_ (Submodule.span_le.2 fun x hx ↦ ?_)⟩
-  · rintro _ ⟨y, rfl⟩
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-    induction y with
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-    | tmul r x =>
-      rw [hβt]
-      exact Submodule.smul_mem _ _
-        (Submodule.span_le_restrictScalars R₀ R₁ _ (symm_one_tmul_mem_span e hs x))
-  · obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
-    exact ⟨1 ⊗ₜ i, (hβt _ _).trans (one_smul _ _)⟩
-
-end Model
-
 omit [Algebra Ω B] [IsScalarTower Ω R B] [Algebra A B] [IsScalarTower A R B] in
 /-- `B` is the union of finite étale algebras `B₁` over the subrings `Ω ⊗[K] A₁` of `R`, for
 finitely generated `A₁`, that are all spanned by one finite set `S`. -/
@@ -368,15 +315,13 @@ private theorem exists_finset_forall_subset_subalgebra [Algebra.IsPushout K Ω A
   classical
   obtain ⟨R₀, B₀, _, _, ⟨t, ht⟩, _, _, ⟨e⟩⟩ := Algebra.Etale.exists_subalgebra_fg_of_finite Ω R B
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R₀) (M := B₀)
-  set S : Finset B := s.image fun i ↦ e.symm (1 ⊗ₜ i)
+  set S : Finset B := s.image fun i ↦ e.symm (1 ⊗ₜ i) with hS
   have hspan (x : B) : x ∈ Submodule.span R (S : Set B) := by
-    obtain ⟨y, rfl⟩ := e.symm.surjective x
-    induction y with
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-    | tmul r x =>
-      rw [symm_tmul]
-      exact Submodule.smul_mem _ _
-        (Submodule.span_le_restrictScalars R₀ R _ (symm_one_tmul_mem_span e hs x))
+    have h : Submodule.span R (TensorProduct.mk R₀ R B₀ 1 '' (s : Set B₀)) = ⊤ := by
+      rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
+    have hx := Submodule.mem_map_of_mem (f := e.symm.toLinearMap) (h.ge (x := e x) trivial)
+    rw [Submodule.map_span, Set.image_image] at hx
+    simpa [hS] using hx
   -- `A₁` generates `R₀` and the coefficients of the elements of `T` with respect to `S`
   choose c _ hc using fun x ↦ Submodule.mem_span_finset.1 (hspan x)
   refine ⟨S, fun T ↦ ?_⟩
@@ -385,7 +330,11 @@ private theorem exists_finset_forall_subset_subalgebra [Algebra.IsPushout K Ω A
   have hR₀ : R₀ ≤ (tensorHom Ω R A₁).range := by
     rw [← ht, Algebra.adjoin_le_iff]
     exact fun x hx ↦ hle (Finset.mem_coe.2 (Finset.mem_union_left _ hx))
-  obtain ⟨B₁, h₁, h₂, hB₁⟩ := exists_subalgebra_of_le e hs hR₀
+  let : Algebra R₀ (tensorHom Ω R A₁).range := (Subalgebra.inclusion hR₀).toAlgebra
+  have : IsScalarTower R₀ (tensorHom Ω R A₁).range R := .of_algebraMap_eq fun _ ↦ rfl
+  obtain ⟨B₁, h₁, h₂, hB₁⟩ :=
+    Algebra.Etale.exists_subalgebra_toSubmodule_eq_span (A₁ := (tensorHom Ω R A₁).range) e hs
+  rw [← Finset.coe_image, ← hS] at hB₁
   refine ⟨A₁, B₁, hA₁, h₁, h₂, hB₁, fun x hx ↦ ?_⟩
   rw [← hc x, SetLike.mem_coe, ← Subalgebra.mem_toSubmodule, hB₁]
   refine sum_mem fun i hi ↦ Submodule.smul_mem _
@@ -445,9 +394,8 @@ theorem isLocallyFinite [Algebra.IsPushout K Ω A R] [Algebra.Etale R B] [Perfec
     induction y with
     | add x y hx hy => simp only [map_add]; exact add_mem hx hy
     | tmul c a =>
-      have hc : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) := by
-        rw [Algebra.algebraMap_eq_smul_one, ← hF, map_smulₛₗ, hF, map_one,
-          Algebra.algebraMap_eq_smul_one]
+      have hc : φ (algebraMap Ω B c) = algebraMap Ω B (σ c) :=
+        map_algebraMap_of_semilinear F (φ := φ) hF c
       convert B₁.algebraMap_mem ⟨_, σ c ⊗ₜ a, rfl⟩ using 1
       rw [tensorHom_tmul, map_mul, map_mul, ← IsScalarTower.algebraMap_apply Ω R B, hc,
         ← IsScalarTower.algebraMap_apply A R B, φ.commutes]

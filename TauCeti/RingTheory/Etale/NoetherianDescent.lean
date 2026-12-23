@@ -30,6 +30,9 @@ over rings of finite type over `R`, for example their descent along directed col
 
 * `Algebra.Etale.exists_subalgebra_fg_of_finite`: a finite étale `A`-algebra is the base change of
   a finite étale algebra over an `R`-subalgebra of `A` of finite type.
+* `Algebra.Etale.exists_subalgebra_toSubmodule_eq_span`: a finite étale model over `A₀` gives, for
+  every ring `A₁` between `A₀` and `A`, a finite étale `A₁`-subalgebra of `B`, with explicit
+  generators.
 * `TauCeti.Algebra.exists_etale_finite_algEquiv_tensorProduct_of_factorization`: descent through
   any family of ring maps through which maps from finitely presented rings factor.
 
@@ -94,6 +97,30 @@ theorem exists_subalgebra_fg_of_finite [Etale A B] [Module.Finite A B] :
   exact ⟨A₁, A₁ ⊗[A₀] B₀, inferInstance, inferInstance,
     hA₀.sup (Subalgebra.fg_adjoin_finset _), inferInstance, inferInstance,
     ⟨e.trans (TensorProduct.cancelBaseChange A₀ A₁ A A B₀).symm⟩⟩
+
+variable {A B} in
+/-- Let `A₀ → A₁ → A` be ring homomorphisms with `A₁ → A` injective, and let the `A`-algebra `B` be
+the base change of a finite étale `A₀`-algebra `B₀`. The `A₁`-span of the image of `B₀` is a finite
+étale `A₁`-subalgebra of `B`, and it is spanned by the image of any set that spans `B₀`. -/
+theorem exists_subalgebra_toSubmodule_eq_span {A₀ A₁ B₀ : Type*} [CommRing A₀] [CommRing A₁]
+    [Algebra A₀ A₁] [Algebra A₀ A] [Algebra A₁ A] [IsScalarTower A₀ A₁ A] [FaithfulSMul A₁ A]
+    [Algebra A₁ B] [IsScalarTower A₁ A B] [CommRing B₀] [Algebra A₀ B₀] [Etale A₀ B₀]
+    [Module.Finite A₀ B₀] (e : B ≃ₐ[A] A ⊗[A₀] B₀) {s : Set B₀} (hs : Submodule.span A₀ s = ⊤) :
+    ∃ B₁ : Subalgebra A₁ B, Etale A₁ B₁ ∧ Module.Finite A₁ B₁ ∧
+      B₁.toSubmodule = Submodule.span A₁ ((fun x ↦ e.symm (1 ⊗ₜ x)) '' s) := by
+  let β₀ : A₁ ⊗[A₀] B₀ →ₐ[A₁] A ⊗[A₀] B₀ := Algebra.TensorProduct.map (ofId A₁ A) (.id A₀ B₀)
+  -- As an `A₀`-linear map, `β₀` is by definition `rTensor B₀` of the homomorphism `A₁ → A`.
+  have hβ₀ : Function.Injective β₀ :=
+    Module.Flat.rTensor_preserves_injective_linearMap (M := B₀)
+      (IsScalarTower.toAlgHom A₀ A₁ A).toLinearMap (FaithfulSMul.algebraMap_injective A₁ A)
+  let β : A₁ ⊗[A₀] B₀ →ₐ[A₁] B := (e.symm.toAlgHom.restrictScalars A₁).comp β₀
+  let e₁ := AlgEquiv.ofInjective β (e.symm.injective.comp hβ₀)
+  refine ⟨β.range, .of_equiv e₁, .equiv e₁.toLinearEquiv, ?_⟩
+  have h : Submodule.span A₁ (TensorProduct.mk A₀ A₁ B₀ 1 '' s) = ⊤ := by
+    rw [← Submodule.baseChange_span, hs, Submodule.baseChange_top]
+  rw [← Algebra.map_top, Subalgebra.map_toSubmodule, Algebra.top_toSubmodule, ← h,
+    Submodule.map_span, Set.image_image]
+  simp [β, β₀]
 
 end Algebra.Etale
 

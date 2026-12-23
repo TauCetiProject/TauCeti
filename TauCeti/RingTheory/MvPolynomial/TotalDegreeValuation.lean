@@ -83,6 +83,7 @@ theorem totalDegreeValuation_le_exp_iff {p : MvPolynomial σ R} {n : ℕ} :
   · simp [totalDegreeValuation_of_ne_zero hp]
 
 /-- Nonzero constants have total degree valuation `1`. -/
+@[simp]
 theorem totalDegreeValuation_C {c : R} (hc : c ≠ 0) : totalDegreeValuation σ R (C c) = 1 := by
   rw [totalDegreeValuation_of_ne_zero (C_ne_zero.2 hc), totalDegree_C, Nat.cast_zero, exp_zero]
 
