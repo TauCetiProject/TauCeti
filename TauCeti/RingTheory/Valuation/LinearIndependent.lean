@@ -239,7 +239,7 @@ variable {K L V : Type*} [CommRing K] [Ring L] [Algebra K L] [AddCommGroup V] [M
 /-- If the order on nonzero base scalars takes values in multiples of `r` and a
 function increases the order by `a` coprime to `r`, the first `r` iterates of any vector
 whose image has finite order are linearly independent. -/
-theorem linearIndependent_iterate_of_coprime (r : ℕ+) (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
+theorem linearIndependent_iterate_of_coprime (r : ℕ) (a : ℤ) (hcop : Nat.Coprime a.natAbs r)
     (hv : ∀ t : K, t ≠ 0 → ∃ s : ℤ, v (algebraMap K L t) = ↑((r : ℤ) * s))
     (hD : ∀ x, v (e (D x)) = a + v (e x)) (x : V) (hx : v (e x) ≠ ⊤) :
     LinearIndependent K (fun i : Fin r => D^[i.val] x) := by
@@ -265,7 +265,7 @@ theorem linearIndependent_iterate_of_coprime (r : ℕ+) (a : ℤ) (hcop : Nat.Co
     simp only [AddValuation.toValuation_apply, Multiplicative.ofAdd.injective.eq_iff,
       OrderDual.toDual.injective.eq_iff, Function.comp_apply, hs, hl, WithTop.coe_eq_coe,
       add_left_inj] at he
-    have hg : Int.gcd a r.val = 1 := by simpa [Int.gcd] using hcop
+    have hg : Int.gcd a r = 1 := by simpa [Int.gcd] using hcop
     apply hij
     apply Fin.ext
     apply Int.eq_of_add_mul_modEq a hg (c := 0) i.isLt j.isLt

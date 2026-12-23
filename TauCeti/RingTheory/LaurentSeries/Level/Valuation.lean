@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import Mathlib.RingTheory.HahnSeries.Valuation
-import Mathlib.Algebra.Ring.Fin
 import TauCeti.RingTheory.Valuation.Orthogonality
 
 /-!

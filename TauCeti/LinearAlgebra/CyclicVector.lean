@@ -114,12 +114,25 @@ theorem IsCyclicVector.of_linearIndependent_iterate
     IsCyclicVector K D (finrank K M) v :=
   isCyclicVector_iff_iterate.mpr ⟨h, h.span_eq_top_of_card_eq_finrank' (Fintype.card_fin _)⟩
 
+omit [FiniteDimensional K M] in
 /-- If the only nonzero forward-invariant subspace is the whole space, every nonzero
 vector generates a basis under iteration of the semilinear map. -/
 theorem _root_.LinearMap.isCyclicVector_of_eq_top_of_mapsTo {σ : K →+* K} (D : M →ₛₗ[σ] M)
     (hs : ∀ W : Submodule K M, Set.MapsTo D W W → W ≠ ⊥ → W = ⊤)
     (x : M) (hx : x ≠ 0) : IsCyclicVector K D.toAddMonoidHom (finrank K M) x := by
-  obtain ⟨n, hi, hn⟩ := Function.exists_linearIndependent_iterate_mem_span (K := K) D hx
+  have hd : ¬ LinearIndependent K (fun i : ℕ => D^[i] x) := by
+    intro hi
+    let s := (fun i : ℕ => D^[i] x) '' (Set.univ \ {0})
+    have he : Submodule.span K s = ⊤ := by
+      refine hs _ (Set.mapsTo_iff_image_subset.mpr ((Submodule.image_span_subset D _ _).mpr ?_)) ?_
+      · rintro _ ⟨i, _, rfl⟩
+        exact Submodule.subset_span ⟨i + 1, by simp, Function.iterate_succ_apply' D i x⟩
+      · intro hz
+        have h : D^[1] x ∈ Submodule.span K s := Submodule.subset_span ⟨1, by simp, rfl⟩
+        exact hi.ne_zero 1 (by simpa only [hz, Submodule.mem_bot] using h)
+    exact linearIndependent_iff_notMem_span.mp hi 0 (he.symm ▸ Submodule.mem_top)
+  obtain ⟨n, hi, hn⟩ :=
+    Function.exists_linearIndependent_iterate_mem_span_of_not_linearIndependent D hx hd
   let W := Submodule.span K (Set.range fun i : Fin (n + 1) => D^[i.val] x)
   have he : x ∈ W := Submodule.subset_span ⟨0, rfl⟩
   have ht : W = ⊤ := by

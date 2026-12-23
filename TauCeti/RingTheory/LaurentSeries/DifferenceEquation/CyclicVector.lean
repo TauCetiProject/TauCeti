@@ -51,7 +51,7 @@ theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs 
       ← HahnSeries.order_eq_orderTop_of_ne_zero ht, ← WithTop.coe_nsmul, nsmul_eq_mul]
   have hi := (Level.addVal r (k := k)).linearIndependent_iterate_of_coprime
     (B).equivFun.symm.toLinearMap
-    D r a hcop hv
+    D r.val a hcop hv
     (fun y => by
       simp only [LinearEquiv.coe_toLinearMap, Level.addVal_apply,
         Level.orderTop_ringEquivLaurentSeries_basis_equivFun_symm]

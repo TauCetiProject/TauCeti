@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.LinearAlgebra.LinearEquiv.CyclicVector
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
+import Mathlib.Algebra.Category.ModuleCat.Descent
 
 /-!
 # Cyclic bases of difference modules
@@ -47,11 +49,14 @@ open CategoryTheory
 
 /-- A nonzero difference module is simple if every nonzero vector is cyclic. -/
 public theorem simple_of_forall_isCyclicVector
-    {K : Type*} [CommRing K] {σ : K →+* K}
-    [(FrobeniusModuleCat.forget σ).PreservesMonomorphisms] (M : FrobeniusModuleCat σ)
+    {K : Type*} [Field K] {σ : K →+* K} (M : FrobeniusModuleCat σ)
     (hM : ¬ Limits.IsZero M)
     (h : ∀ x : M.carrier, x ≠ 0 → ∃ n, IsCyclicVector K M.frobenius.toAddMonoidHom n x) :
     Simple M := by
+  have hflat : σ.Flat := by
+    let : Algebra K K := σ.toAlgebra
+    exact RingHom.flat_algebraMap_iff.mpr inferInstance
+  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat hflat
   constructor
   intro N f hf
   let F := FrobeniusModuleCat.forget (σ : K →+* K)

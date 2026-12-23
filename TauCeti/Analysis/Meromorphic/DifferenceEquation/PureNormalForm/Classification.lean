@@ -700,7 +700,7 @@ theorem linearIndependent_iterate_frobenius_pureNormalForm
     (hcop : Nat.Coprime a.natAbs r.val) (x : (E).carrier) (hx : x ≠ 0) :
     LinearIndependent K (fun i : Fin r => (E).frobenius^[i.val] x) := by
   refine (Ramified.addVal 𝕜 r).linearIndependent_iterate_of_coprime (e).toLinearMap
-    (E).frobenius r a hcop ?_ (ramOrd_step q r p hp a c) x
+    (E).frobenius r.val a hcop ?_ (ramOrd_step q r p hp a c) x
     ((Ramified.addVal 𝕜 r).ne_top_iff.mpr (by simpa))
   intro t ht
   obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show order t ≠ ⊤ by simp [order_eq_top_iff, ht])

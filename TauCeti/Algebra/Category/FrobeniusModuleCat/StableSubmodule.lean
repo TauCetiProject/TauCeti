@@ -356,23 +356,21 @@ theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K ≃+* K}
     refine Submodule.eq_of_le_of_finrank_le ?_ (M.frobeniusEquiv.submoduleMap W).finrank_eqₛₗ.le
     rw [M.toLinearMap_frobeniusEquiv, Submodule.map_le_iff_le_comap]
     exact hW
-  let e := M.frobeniusEquiv.ofSubmodules W W hw
-  have := ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_toLinearMap σ
-    (M := ModuleCat.of K W) (N := ModuleCat.of K W) e
-  let N := ofFrobenius (ModuleCat.of K W) e.toLinearMap
-  let i : N ⟶ M := homMkOfFrobenius (ModuleCat.ofHom W.subtype) (by
+  have hFinv : ∀ ⦃v : M.carrier⦄, v ∈ W → M.frobeniusEquiv.symm v ∈ W := by
+    intro v hv
+    obtain ⟨w, hw', rfl⟩ := (show v ∈ W.map M.frobeniusEquiv.toLinearMap by rwa [hw])
+    simpa using hw'
+  have hc : (RingHom.id K).comp (σ : K →+* K) = (σ : K →+* K).comp (RingHom.id K) := rfl
+  let N := M.restrictToSubmodule (ρ := σ) (τ := σ) (RingHom.id K) hc W hW hFinv
+  let j : ModuleCat.of K W ⟶ M.carrier := ModuleCat.ofHom W.subtype
+  let i : N ⟶ M := homMkOfFrobenius j (by
     intro w
-    dsimp [N]
-    rw [frobenius_ofFrobenius]
-    -- The carrier of ofFrobenius hides the subtype from simp, so expose it first.
-    change (e w).val = M.frobenius w.val
-    -- ofSubmodules uses the underlying semilinear map through its coercion.
-    erw [LinearEquiv.ofSubmodules_apply]
-    exact M.frobeniusEquiv_apply _)
+    exact M.restrictToSubmodule_frobenius_val (ρ := σ) (τ := σ) (RingHom.id K) hc W hW hFinv w)
   have hi' : ((FrobeniusModuleCat.forget (σ : K →+* K)).map i).hom = W.subtype := by
     simp only [i, FrobeniusModuleCat.forget_map]
-    -- The source carrier is definitionally ModuleCat.of K W through ofFrobenius.
-    erw [homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
+    -- The source carrier is definitionally ModuleCat.of K W through restrictToSubmodule.
+    erw [homMkOfFrobenius_hom_f]
+    exact ModuleCat.hom_ofHom W.subtype
   have hi : Mono ((FrobeniusModuleCat.forget (σ : K →+* K)).map i) := by
     rw [← ModuleCat.ofHom_hom ((FrobeniusModuleCat.forget (σ : K →+* K)).map i), hi']
     exact ModuleCat.mono_as_hom'_subtype W
