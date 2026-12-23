@@ -59,6 +59,9 @@ Brownian motion relative to a filtration is
   Mathlib's `MeasureTheory.isProbabilityMeasure_tilted`, `MeasureTheory.absolutelyContinuous_tilted`
   and `MeasureTheory.tilted_absolutelyContinuous` show that the tilted measure is a probability
   measure equivalent to `P`.
+* `ProbabilityTheory.IsPreBrownianReal.integral_exp_mul_eval` and
+  `ProbabilityTheory.IsPreBrownianReal.integral_exp_mul_eval_sub_eval_prod`: the exponential moments
+  of a Brownian motion and of the difference of two independent ones.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.tilted_mul_eval_apply`: on `ℱ_t`, `t ≤ T`, the
   tilted measure has density `Z_t`.
 
@@ -169,6 +172,45 @@ theorem integrable_exp_mul_eval (hB : IsPreBrownianReal B P) (θ : ℝ) (t : ℝ
     Integrable (fun ω ↦ exp (θ * B t ω)) P :=
   have := hB.isGaussianProcess.isProbabilityMeasure
   mgf_pos_iff.mp (mgf_gaussianReal (hB.hasLaw_eval t) θ ▸ exp_pos _)
+
+/-- The exponential moments of Brownian motion: `E[exp (θ B_t)] = exp (θ² t / 2)`. -/
+theorem integral_exp_mul_eval (hB : IsPreBrownianReal B P) (θ : ℝ) (t : ℝ≥0) :
+    ∫ ω, exp (θ * B t ω) ∂P = exp (θ ^ 2 * t / 2) := by
+  rw [← mgf, mgf_gaussianReal (hB.hasLaw_eval t)]
+  ring_nf
+
+section Prod
+
+variable {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'} {B' : ℝ≥0 → Ω' → ℝ}
+
+/-- `exp (θ (B_t - B'_t))` is integrable for independent Brownian motions `B` and `B'`, realised on
+a product space. -/
+theorem integrable_exp_mul_eval_sub_eval_prod (hB : IsPreBrownianReal B P)
+    (hB' : IsPreBrownianReal B' P') (θ : ℝ) (t : ℝ≥0) :
+    Integrable (fun ω : Ω × Ω' ↦ exp (θ * (B t ω.1 - B' t ω.2))) (P.prod P') := by
+  refine ((hB.integrable_exp_mul_eval θ t).mul_prod
+    (hB'.integrable_exp_mul_eval (-θ) t)).congr (.of_forall fun ω ↦ ?_)
+  dsimp only
+  rw [← exp_add]
+  ring_nf
+
+/-- The exponential moments of the difference of two independent Brownian motions, realised on a
+product space: `E[exp (θ (B_t - B'_t))] = exp (θ² t)`. -/
+theorem integral_exp_mul_eval_sub_eval_prod (hB : IsPreBrownianReal B P)
+    (hB' : IsPreBrownianReal B' P') (θ : ℝ) (t : ℝ≥0) :
+    ∫ ω : Ω × Ω', exp (θ * (B t ω.1 - B' t ω.2)) ∂(P.prod P') = exp (θ ^ 2 * t) := by
+  have := hB.isGaussianProcess.isProbabilityMeasure
+  have := hB'.isGaussianProcess.isProbabilityMeasure
+  have h (ω : Ω × Ω') :
+      exp (θ * (B t ω.1 - B' t ω.2)) = exp (θ * B t ω.1) * exp (-θ * B' t ω.2) := by
+    rw [← exp_add]
+    ring_nf
+  simp_rw [h]
+  rw [integral_prod_mul (fun ω ↦ exp (θ * B t ω)) (fun ω ↦ exp (-θ * B' t ω)),
+    hB.integral_exp_mul_eval, hB'.integral_exp_mul_eval, ← exp_add]
+  ring_nf
+
+end Prod
 
 private theorem exponentialMartingale_eq_mul_exp (θ : ℝ) (t : ℝ≥0) :
     exponentialMartingale θ B t = fun ω ↦ exp (-(θ ^ 2 * t / 2)) * exp (θ * B t ω) := by
