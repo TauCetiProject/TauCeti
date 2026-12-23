@@ -376,7 +376,7 @@ theorem tendsto_oddStep_iterate_ofReal_inv_smul {n : ℕ} {c : Fin n → ℝ}
       (𝓝 (toContinuousLinearMap A.polarFactor)) := by
   rw [← polarFactor_ofReal_inv_smul h]
   exact tendsto_oddStep_iterate _ _ fun i hi ↦
-    hc _ ⟨(singularValues_pos_iff_ne_zero _ i).2 hi, singularValues_ofReal_inv_smul_le_one h i⟩
+    hc _ ⟨(singularValues_pos_iff_ne_zero _ i).2 hi, singularValues_ofReal_inv_smul_le_one (h i)⟩
 
 open Filter Topology in
 /-- **Convergence of an odd polynomial iteration from the Frobenius normalization.** If every

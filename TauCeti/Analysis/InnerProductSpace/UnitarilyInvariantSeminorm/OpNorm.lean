@@ -178,6 +178,6 @@ theorem singularValues_opNorm_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
 /-- The singular values of the operator-norm normalization `‖A‖⁻¹ A` are at most `1`. -/
 theorem singularValues_opNorm_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 :=
-  singularValues_ofReal_inv_smul_le_one A.singularValues_le_opNorm i
+  singularValues_ofReal_inv_smul_le_one (A.singularValues_le_opNorm i)
 
 end LinearMap

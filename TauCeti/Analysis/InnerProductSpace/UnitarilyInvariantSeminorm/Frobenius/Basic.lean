@@ -398,7 +398,7 @@ theorem singularValues_frobenius_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
 theorem singularValues_frobenius_inv_smul_le_one (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤
       1 :=
-  singularValues_ofReal_inv_smul_le_one A.singularValues_le_frobenius i
+  singularValues_ofReal_inv_smul_le_one (A.singularValues_le_frobenius i)
 
 end LinearMap
 

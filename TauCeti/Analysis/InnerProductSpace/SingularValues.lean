@@ -117,7 +117,7 @@ Courant–Fischer min–max principle for their source Gram operators.
   dimensional inner product space has the same singular values after a range projection as
   after the corresponding isometric trial map.
 * `LinearMap.singularValues_ofReal_inv_smul`, `LinearMap.singularValues_ofReal_inv_smul_le_one`:
-  the singular values of `r⁻¹ A` are `σᵢ(A) / r`, and they are at most `1` when every `σᵢ(A)` is
+  the singular values of `r⁻¹ A` are `σᵢ(A) / r`, and the `i`-th is at most `1` when `σᵢ(A)` is
   at most `r`.
 * `LinearMap.singularValues_rpow_sum_le_mul`, `LinearMap.singularValues_rpow_sum_eq_mul`:
   lifting pointwise singular-value comparison and scaling to rooted `Lᵖ` sums for `0 < p`.
@@ -793,14 +793,14 @@ theorem singularValues_ofReal_inv_smul {r : ℝ} (hr : 0 ≤ r) (A : E →ₗ[�
   rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
     abs_of_nonneg (inv_nonneg.2 hr), inv_mul_eq_div]
 
-/-- If every singular value of `A` is at most `r`, then every singular value of the
+/-- If the `i`-th singular value of `A` is at most `r`, then the `i`-th singular value of the
 normalization `r⁻¹ A` is at most `1`. -/
-theorem singularValues_ofReal_inv_smul_le_one {A : E →ₗ[𝕜] F} {r : ℝ}
-    (h : ∀ i, A.singularValues i ≤ r) (i : ℕ) :
+theorem singularValues_ofReal_inv_smul_le_one {A : E →ₗ[𝕜] F} {r : ℝ} {i : ℕ}
+    (h : A.singularValues i ≤ r) :
     (((r⁻¹ : ℝ) : 𝕜) • A).singularValues i ≤ 1 := by
-  have hr : 0 ≤ r := (A.singularValues_nonneg 0).trans (h 0)
+  have hr : 0 ≤ r := (A.singularValues_nonneg i).trans h
   rw [singularValues_ofReal_inv_smul hr]
-  exact div_le_one_of_le₀ (h i) hr
+  exact div_le_one_of_le₀ h hr
 
 /-- Lifting a pointwise singular-value bound `σᵢ(A) ≤ c * σᵢ(B)` (with `0 ≤ c`) to the rooted
 singular-value `Lᵖ` sums for any `0 < p` (including `0 < p < 1`). -/
