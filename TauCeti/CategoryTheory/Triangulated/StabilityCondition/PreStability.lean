@@ -310,8 +310,9 @@ theorem exp_mul_Z_of_mem {φ ψ : ℝ} (hE : σ.slicing.P ψ E) :
   by_cases hE' : IsZero E
   · simp [TriangulatedK0.of_eq_zero_of_isZero hE']
   obtain ⟨m, hm, h⟩ := σ.mem_ray ψ E hE hE'
-  rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le,
-    mul_left_comm, ← Complex.exp_add]
+  have hnorm : ‖σ.Z (v (TriangulatedK0.of E))‖ = m := by
+    rw [h, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_of_nonneg hm.le]
+  rw [hnorm, h, mul_left_comm, ← Complex.exp_add]
   congr 2
   push_cast
   ring
@@ -336,10 +337,11 @@ theorem cos_mul_mass_le_re_exp_mul_Z {t η : ℝ} (hη : η ≤ 1)
     Complex.re_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   rw [σ.re_exp_mul_Z_of_mem (F.mem_factor i), mul_comm, ← Real.cos_abs (Real.pi * (_ - _)),
-    abs_mul, abs_of_nonneg Real.pi_nonneg, abs_sub_comm]
+    abs_mul, abs_of_nonneg Real.pi_nonneg]
   exact mul_le_mul_of_nonneg_left (Real.cos_le_cos_of_nonneg_of_le_pi
     (mul_nonneg Real.pi_nonneg (abs_nonneg _)) (mul_le_of_le_one_right Real.pi_nonneg hη)
-    (mul_le_mul_of_nonneg_left (Set.mem_Icc_iff_abs_le.2 (hF i)) Real.pi_nonneg)) (norm_nonneg _)
+    (mul_le_mul_of_nonneg_left ((abs_sub_comm _ t).trans_le (Set.mem_Icc_iff_abs_le.2 (hF i)))
+      Real.pi_nonneg)) (norm_nonneg _)
 
 end PreStabilityCondition
 
