@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Eigenvalue
 import TauCeti.RingTheory.AdjoinRoot.Automorphism
+import TauCeti.RingTheory.AdjoinRoot.Factors
 
 /-!
 # Global norm roots over a step
@@ -68,6 +69,46 @@ open Polynomial IsDedekindDomain NumberField TauCeti.GlobalNumberFields
 open scoped NumberField.AdeleRing FiniteAdeleExtension
 
 namespace TauCeti.NumberField.IsCMField
+
+section NormRoot
+
+variable {E E' : Type*} [Field E] [NumberField E] [Field E'] [NumberField E'] [IsCMField E']
+  [Algebra E E'] {M : Type*} [CommGroup M] {μ : (𝔸ᶠ[E])ˣ →* M}
+
+local notation "θ" q =>
+  aeval (R := 𝔸ᶠ[E']) (algebraMap (AdjoinRoot q) 𝔸ᶠ[AdjoinRoot q] (AdjoinRoot.root q))
+
+/-- Let `P` over `E'` be the characteristic polynomial of some unitary matrix over the finite
+adeles of `E'`, and `z` a norm root for `P` relative to `kerCompNorm E E' μ`, for any twist `τ`,
+length `k` and constant `u`. At the adelic root of a monic irreducible factor `q` of `P`, the
+value of `z` is a unit, and `μ` kills the norm of that value to `E`. -/
+theorem exists_isUnit_aeval_finiteAdele {n : Type*} [Fintype n] [DecidableEq n]
+    {τ : 𝔸ᶠ[E'] →+* 𝔸ᶠ[E']} {k : ℕ} {u : 𝔸ᶠ[E']} {P : E'[X]} {z : 𝔸ᶠ[E'][X]}
+    (hz : Matrix.IsNormRoot n τ k u (kerCompNorm E E' μ) (P.map (algebraMap E' 𝔸ᶠ[E'])) z)
+    {γ : unitary (Matrix n n 𝔸ᶠ[E'])}
+    (hγ : (γ : Matrix n n 𝔸ᶠ[E']).charpoly = P.map (algebraMap E' 𝔸ᶠ[E']))
+    {q : E'[X]} [Fact (Irreducible q)] (hqm : q.Monic) (hqP : q ∣ P) :
+    ∃ hu : IsUnit ((θ q) z), μ (Units.map (finiteAdeleNorm E (AdjoinRoot q)) hu.unit) = 1 := by
+  have hmon : (q.map (algebraMap E' 𝔸ᶠ[E'])).Monic := hqm.map _
+  have := hmon.free_adjoinRoot
+  have := hmon.finite_adjoinRoot
+  have ha : aeval (AdjoinRoot.root (q.map (algebraMap E' 𝔸ᶠ[E'])))
+      (P.map (algebraMap E' 𝔸ᶠ[E'])) = 0 := by
+    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
+    exact Polynomial.map_dvd _ hqP
+  obtain ⟨d, hd, hdn⟩ := hz.exists_mem_eq_norm_aeval hγ ha
+  have hu : IsUnit ((θ q) z) := hz.isUnit_aeval hγ
+    ((AdjoinRoot.aeval_finiteAdele_eq_zero_iff _).2 (Polynomial.map_dvd _ hqP))
+  refine ⟨hu, ?_⟩
+  have hN : Units.map (finiteAdeleNorm E (AdjoinRoot q)) hu.unit =
+      Units.map (finiteAdeleNorm E E') d := by
+    ext
+    rw [Units.coe_map, Units.coe_map, IsUnit.unit_spec, ← finiteAdeleNorm_comp E E' (AdjoinRoot q),
+      MonoidHom.comp_apply, hdn, AdjoinRoot.aeval_eq, AdjoinRoot.finiteAdeleNorm_aeval_finiteAdele]
+  rw [hN]
+  exact mem_kerCompNorm.mp hd
+
+end NormRoot
 
 section Step
 
@@ -157,37 +198,6 @@ private theorem IsStep.exists_isSelfAdjoint_of_map_eq [IsStep E E' μ] {σ : Gal
   rw [map_mul, hT, hc', ← mul_assoc]
   simpa only [IsUnit.unit_spec, mul_assoc] using hc
 
-omit [IsCMField E] in
-/-- Let `P` over `E'` be the characteristic polynomial of some unitary matrix over the finite
-adeles of `E'`, and `z` a norm root for `P`. At the adelic root of a monic irreducible factor `q`
-of `P`, the value of `z` is a unit, and `μ` kills the norm of that value to `E`. -/
-theorem exists_isUnit_aeval_finiteAdele {n : Type*} [Fintype n] [DecidableEq n]
-    {σ : Gal(E'/E)} {P : E'[X]} {z : 𝔸ᶠ[E'][X]}
-    (hz : Matrix.IsNormRoot n (ρ σ) (Module.finrank E E') 1 (kerCompNorm E E' μ)
-      (P.map (algebraMap E' 𝔸ᶠ[E'])) z)
-    {γ : unitary (Matrix n n 𝔸ᶠ[E'])}
-    (hγ : (γ : Matrix n n 𝔸ᶠ[E']).charpoly = P.map (algebraMap E' 𝔸ᶠ[E']))
-    {q : E'[X]} [Fact (Irreducible q)] (hqm : q.Monic) (hqP : q ∣ P) :
-    ∃ hu : IsUnit ((θ q) z), μ (Units.map (finiteAdeleNorm E (AdjoinRoot q)) hu.unit) = 1 := by
-  have hmon : (q.map (algebraMap E' 𝔸ᶠ[E'])).Monic := hqm.map _
-  have := hmon.free_adjoinRoot
-  have := hmon.finite_adjoinRoot
-  have ha : aeval (AdjoinRoot.root (q.map (algebraMap E' 𝔸ᶠ[E'])))
-      (P.map (algebraMap E' 𝔸ᶠ[E'])) = 0 := by
-    rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_eq_zero]
-    exact Polynomial.map_dvd _ hqP
-  obtain ⟨d, hd, hdn⟩ := hz.exists_mem_eq_norm_aeval hγ ha
-  have hu : IsUnit ((θ q) z) := hz.isUnit_aeval hγ
-    ((AdjoinRoot.aeval_finiteAdele_eq_zero_iff _).2 (Polynomial.map_dvd _ hqP))
-  refine ⟨hu, ?_⟩
-  have hN : Units.map (finiteAdeleNorm E (AdjoinRoot q)) hu.unit =
-      Units.map (finiteAdeleNorm E E') d := by
-    ext
-    rw [Units.coe_map, Units.coe_map, IsUnit.unit_spec, ← finiteAdeleNorm_comp E E' (AdjoinRoot q),
-      MonoidHom.comp_apply, hdn, AdjoinRoot.aeval_eq, AdjoinRoot.finiteAdeleNorm_aeval_finiteAdele]
-  rw [hN]
-  exact mem_kerCompNorm.mp hd
-
 /-- **The step lemma at one prime factor.** Let `v` represent the conjugate of the root of the
 irreducible `q`, let `z` be a unit at the adelic root of `q` whose norm to `E` is killed by `μ`,
 and let `q` divide a power of `X · N'(v) - N`, with `N` the twisted norm of `z` along `σ` and `N'`
@@ -244,19 +254,6 @@ private theorem exists_mk_eq_star_root_and_aeval_mul_eq_one {n : Type*} [Fintype
     (hq.trans (Dvd.intro (-v') (by linear_combination -hv))), fun M hM ↦ ?_⟩
   have := congrArg (fun f ↦ aeval M (f.map (algebraMap E' 𝔸ᶠ[E']))) hv
   simpa [Polynomial.map_add, Polynomial.map_mul, hM] using this
-
-omit [NumberField E'] [IsCMField E'] in
-/-- **The Chinese remainder theorem over `E'`.** Values in the fields `E'[X]/(q)` at the prime
-factors `q` of `P` are the residues of one polynomial over `E'`. -/
-private theorem exists_forall_mk_eq [DecidableEq E'] {P : E'[X]}
-    (y : ∀ q : UniqueFactorizationMonoid.primeFactors P, AdjoinRoot q.val) :
-    ∃ w : E'[X], ∀ q : UniqueFactorizationMonoid.primeFactors P, AdjoinRoot.mk q.val w = y q := by
-  choose w₀ hw₀ using fun q : UniqueFactorizationMonoid.primeFactors P ↦
-    AdjoinRoot.mk_surjective (g := q.val) (y q)
-  obtain ⟨w, hw⟩ := exists_forall_map_dvd_sub_primeFactors (RingHom.id E') P w₀
-  refine ⟨w, fun q ↦ ?_⟩
-  rw [← hw₀, AdjoinRoot.mk_eq_mk]
-  simpa only [Polynomial.map_id] using hw q
 
 open UniqueFactorizationMonoid in
 /-- **Global norm roots.** Let `E'/E` be a step with character `μ`, `σ ≠ 1` in its Galois group,
@@ -345,7 +342,7 @@ theorem IsStep.exists_isUnit_aeval_and_isRootQuotient_of_isNormRoot [IsStep E E'
   -- glue the values `c₀ q` at the adelic roots into one adelic polynomial `c`, and the principal
   -- ideles `y q` into one polynomial `w` over `E'`
   obtain ⟨c, hc⟩ := AdjoinRoot.exists_forall_aeval_finiteAdele_eq fun q ↦ (θ q.val) (c₀ q)
-  obtain ⟨w, hw_eq⟩ := exists_forall_mk_eq fun q ↦ (y q : AdjoinRoot q.val)
+  obtain ⟨w, hw_eq⟩ := AdjoinRoot.exists_forall_mk_eq_primeFactors fun q ↦ (y q : AdjoinRoot q.val)
   refine ⟨w, c, fun γ hγ ↦ ?_⟩
   -- at each adelic root, `x = w · T c` is `y q · T c`, which is a unit with self-adjoint twist
   set x : 𝔸ᶠ[E'][X] := w.map k * T c with hx
