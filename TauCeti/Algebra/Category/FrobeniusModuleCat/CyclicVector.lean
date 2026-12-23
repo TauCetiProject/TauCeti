@@ -95,25 +95,26 @@ public theorem eq_top_of_mapsTo_frobenius [Simple M] (W : Submodule K M.carrier)
     intro w
     dsimp [N]
     rw [frobenius_ofFrobenius]
+    -- The carrier of ofFrobenius hides the subtype from simp, so expose it first.
     change (e w).val = M.frobenius w.val
+    -- ofSubmodules uses the underlying semilinear map through its coercion.
     erw [LinearEquiv.ofSubmodules_apply]
     exact M.frobeniusEquiv_apply _)
-  let F := FrobeniusModuleCat.forget (σ : K →+* K)
-  have hi' : (F.map i).hom = W.subtype := by
-    unfold F i
-    erw [FrobeniusModuleCat.forget_map, homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
-  have hi : Mono (F.map i) := by
-    change Mono (ModuleCat.ofHom (F.map i).hom)
-    rw [hi']
+  have hi' : ((FrobeniusModuleCat.forget (σ : K →+* K)).map i).hom = W.subtype := by
+    simp only [i, FrobeniusModuleCat.forget_map]
+    -- The source carrier is definitionally ModuleCat.of K W through ofFrobenius.
+    erw [homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
+  have hi : Mono ((FrobeniusModuleCat.forget (σ : K →+* K)).map i) := by
+    rw [← ModuleCat.ofHom_hom ((FrobeniusModuleCat.forget (σ : K →+* K)).map i), hi']
     exact ModuleCat.mono_as_hom'_subtype W
-  have := F.mono_of_mono_map hi
+  have := (FrobeniusModuleCat.forget (σ : K →+* K)).mono_of_mono_map hi
   have : IsIso i := isIso_of_mono_of_ne_zero (by
     intro he
     obtain ⟨w, hw, hne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
-    have hh := congrArg (fun f : N ⟶ M => (F.map f).hom) he
-    rw [hi', F.map_zero, ModuleCat.hom_zero] at hh
+    have hh := congrArg (fun f : N ⟶ M => ((FrobeniusModuleCat.forget (σ : K →+* K)).map f).hom) he
+    rw [hi', (FrobeniusModuleCat.forget (σ : K →+* K)).map_zero, ModuleCat.hom_zero] at hh
     exact hne (LinearMap.congr_fun hh ⟨w, hw⟩))
-  have hs := ModuleCat.range_eq_top_of_epi (F.map i)
+  have hs := ModuleCat.range_eq_top_of_epi ((FrobeniusModuleCat.forget (σ : K →+* K)).map i)
   rw [hi'] at hs
   exact Submodule.range_subtype W |>.symm.trans hs
 

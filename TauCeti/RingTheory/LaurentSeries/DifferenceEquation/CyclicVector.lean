@@ -7,9 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.CyclicVector
 public import TauCeti.RingTheory.LaurentSeries.Rescale
-import TauCeti.RingTheory.LaurentSeries.Level.Order
+import TauCeti.RingTheory.LaurentSeries.Level.Valuation
 import TauCeti.RingTheory.Valuation.LinearIndependent
-import Mathlib.RingTheory.HahnSeries.Valuation
 
 /-!
 # Cyclic vectors for Laurent series with a prescribed order shift
@@ -36,8 +35,6 @@ open scoped LaurentSeries Fin.CommRing
 namespace TauCeti.LaurentSeries
 
 variable {k : Type*} [Field k] (r : ℕ+)
-local notation "φ" => Level.ringEquivLaurentSeries k r
-local notation "L" => Level k r
 local notation "B" => Level.basis k r
 
 /-- A permutation of coordinates increasing each weighted order by the same amount
@@ -47,24 +44,22 @@ theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs 
     (hD : ∀ x i, r.val • (D x (e i)).orderTop + ↑((e i).val : ℤ) =
       a + (r.val • (x i).orderTop + ↑(i.val : ℤ))) (x : Fin r → k⸨X⸩) (hx : x ≠ 0) :
     IsCyclicVector k⸨X⸩ D r.val x := by
-  let v : AddValuation L (WithTop ℤ) := (HahnSeries.addVal ℤ k).comap (φ).toRingHom
   have hv (t : k⸨X⸩) (ht : t ≠ 0) :
-      ∃ s : ℤ, v (algebraMap k⸨X⸩ (Level k r) t) = ↑((r : ℤ) * s) := by
+      ∃ s : ℤ, Level.addVal r (algebraMap k⸨X⸩ (Level k r) t) = ↑((r : ℤ) * s) := by
     refine ⟨t.order, ?_⟩
-    change (φ _).orderTop = _
-    rw [Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand,
+    rw [Level.addVal_algebraMap,
       ← HahnSeries.order_eq_orderTop_of_ne_zero ht, ← WithTop.coe_nsmul, nsmul_eq_mul]
-  have hi := v.linearIndependent_iterate_of_coprime (B).equivFun.symm.toLinearMap
+  have hi := (Level.addVal r (k := k)).linearIndependent_iterate_of_coprime
+    (B).equivFun.symm.toLinearMap
     D r a hcop hv
     (fun y => by
-      change (φ ((B).equivFun.symm (D y))).orderTop =
-        a + (φ ((B).equivFun.symm y)).orderTop
-      simp only [Level.orderTop_ringEquivLaurentSeries_basis_equivFun_symm]
+      simp only [LinearEquiv.coe_toLinearMap, Level.addVal_apply,
+        Level.orderTop_ringEquivLaurentSeries_basis_equivFun_symm]
       rw [Finset.apply_inf_eq_inf_comp_of_linearOrder (fun z : WithTop ℤ => ↑a + z)
           (fun _ _ h => add_le_add le_rfl h) (by simp)]
       conv_lhs => rw [← Finset.map_univ_equiv e, Finset.inf_map]
       exact Finset.inf_congr rfl fun i _ => hD y i) x
-    (v.ne_top_iff.mpr (fun h => hx
+    ((Level.addVal r (k := k)).ne_top_iff.mpr (fun h => hx
       ((B).equivFun.symm.injective (h.trans (map_zero _).symm))))
   have hr : finrank k⸨X⸩ (Fin r → k⸨X⸩) = r.val := by simp
   have hh : IsCyclicVector k⸨X⸩ D (finrank k⸨X⸩ (Fin r → k⸨X⸩)) x :=
@@ -89,15 +84,5 @@ theorem isCyclicVector_of_rescale_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r
   simp only [Equiv.coe_addRight, hD, orderTop_mul, hu, orderTop_rescale, smul_add,
     ← WithTop.coe_nsmul, nsmul_eq_mul]
   rw [add_right_comm, ← WithTop.coe_add, he, WithTop.coe_add, add_assoc, add_comm _ (_ • _)]
-
-/-- A reduced cyclic block has no proper nonzero forward-invariant subspace. -/
-theorem eq_bot_or_eq_top_of_rescale_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
-    (D : AddMonoid.End (Fin r → k⸨X⸩)) (q : kˣ) (u : Fin r → k⸨X⸩)
-    (hu : ∀ i, (u i).orderTop = ↑((a + (i.val : ℤ)) / (r.val : ℤ)))
-    (hD : ∀ x i, D x (i + (a : Fin r)) = u i * rescale q (x i))
-    (W : Submodule k⸨X⸩ (Fin r → k⸨X⸩)) (hW : ∀ x ∈ W, D x ∈ W) :
-    W = ⊥ ∨ W = ⊤ := by
-  exact eq_bot_or_eq_top_of_forall_isCyclicVector
-    (fun x hx => ⟨_, isCyclicVector_of_rescale_shift r a hcop D q u hu hD x hx⟩) W hW
 
 end TauCeti.LaurentSeries

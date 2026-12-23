@@ -13,6 +13,10 @@ public import TauCeti.RingTheory.LaurentSeries.Valuation.Ring
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import Mathlib.RingTheory.HahnSeries.Valuation
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.LinearCongruence
+import TauCeti.RingTheory.Valuation.Orthogonality
 
 /-!
 # Valuation, integers and ramification of the ramified Laurent-series levels
@@ -36,6 +40,7 @@ characteristic. Thus `L / F` is totally ramified, with `e f = d = [L : F]`.
 
 ## Main definitions
 
+* `TauCeti.LaurentSeries.Level.addVal`: the same normalized order written additively.
 * `TauCeti.LaurentSeries.Level.valuation`: the `u`-adic valuation of the level, valued in `ℤᵐ⁰`.
 * `TauCeti.LaurentSeries.Level.integerBasis`: the basis `1, u, ..., u ^ (d - 1)` of the integers
   of the level over the integers of `K⸨X⸩`.
@@ -65,6 +70,56 @@ namespace TauCeti.LaurentSeries.Level
 
 open _root_.LaurentSeries
 
+section Order
+
+variable {k : Type*} [Field k] (r : ℕ+)
+
+/-- The order in the ramified coordinate as an additive valuation. -/
+noncomputable def addVal : AddValuation (Level k r) (WithTop ℤ) :=
+  (HahnSeries.addVal ℤ k).comap (ringEquivLaurentSeries k r).toRingHom
+
+/-- The additive valuation reads the least exponent in the ramified coordinate. -/
+@[simp]
+theorem addVal_apply (x : Level k r) :
+    addVal r x = (ringEquivLaurentSeries k r x).orderTop := (rfl)
+
+/-- The coordinate substitution multiplies the order of every base scalar by the degree. -/
+theorem addVal_algebraMap (t : k⸨X⸩) :
+    addVal r (Algebra.algebraMap k⸨X⸩ (Level k r) t) = r.val • t.orderTop := by
+  rw [addVal_apply, Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand]
+
+/-- Each power basis term has order in the corresponding residue class modulo the degree. -/
+theorem addVal_smul_basis (t : k⸨X⸩) (i : Fin r) :
+    addVal r (t • basis k r i) = r.val • t.orderTop + ↑(i.val : ℤ) := by
+  rw [Level.basis_apply, Algebra.smul_def, AddValuation.map_mul, AddValuation.map_pow]
+  rw [addVal_algebraMap, addVal_apply, Level.ringEquiv_parameter,
+    HahnSeries.orderTop_single one_ne_zero]
+  simp only [← WithTop.coe_nsmul, nsmul_eq_mul, mul_one]
+
+/-- The order in the ramified coordinate is the minimum of the weighted coefficient orders. -/
+theorem orderTop_ringEquivLaurentSeries_basis_equivFun_symm (x : Fin r → k⸨X⸩) :
+    (ringEquivLaurentSeries k r ((basis k r).equivFun.symm x)).orderTop =
+      Finset.univ.inf (fun i => r.val • (x i).orderTop + ↑(i.val : ℤ)) := by
+  rw [← addVal_apply, Basis.equivFun_symm_apply, AddValuation.map_sum_eq_inf_of_ne]
+  · simp_rw [addVal_smul_basis]
+  intro i _ j _ hij hi hj he
+  rw [addVal_smul_basis, addVal_smul_basis] at he
+  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show (x i).orderTop ≠ ⊤ by
+    intro ht; rw [HahnSeries.orderTop_eq_top.mp ht] at hi; simp at hi)
+  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp (show (x j).orderTop ≠ ⊤ by
+    intro ht; rw [HahnSeries.orderTop_eq_top.mp ht] at hj; simp at hj)
+  simp only [← hs, ← ht, ← WithTop.coe_nsmul, ← WithTop.coe_add, WithTop.coe_eq_coe,
+    nsmul_eq_mul] at he
+  apply hij
+  apply Fin.ext
+  apply Int.eq_of_add_mul_modEq 1 (by simp) (c := 0) i.isLt j.isLt
+  apply Int.modEq_iff_dvd.mpr
+  refine ⟨s - t, ?_⟩
+  simp only [zero_add, mul_one]
+  linear_combination -he
+
+end Order
+
 variable (K : Type*) [Field K] (d : ℕ+)
 
 /-- The valuation of the level `K⸨u⸩`: the `u`-adic valuation of its underlying Laurent series,
@@ -76,6 +131,13 @@ variable {K d} in
 @[simp]
 theorem valuation_apply (x : Level K d) :
     valuation K d x = Valued.v (ringEquivLaurentSeries K d x) := (rfl)
+
+variable {K d} in
+/-- Additive and multiplicative cutoffs describe the same filtration, including zero. -/
+theorem valuation_le_exp_neg_iff (x : Level K d) (n : ℤ) :
+    valuation K d x ≤ WithZero.exp (-n) ↔ ↑n ≤ addVal d x := by
+  simp only [valuation_apply, valuation_le_iff_coeff_lt_eq_zero, addVal_apply,
+    HahnSeries.le_orderTop_iff_forall, WithTop.coe_lt_coe]
 
 variable {K d} in
 /-- Every automorphism of a ramified Laurent level preserves its normalized valuation.

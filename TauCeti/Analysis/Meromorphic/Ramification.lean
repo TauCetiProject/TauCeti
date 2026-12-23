@@ -136,6 +136,7 @@ def addVal : AddValuation (Ramified 𝕜 d) (WithTop ℤ) :=
     ((laurentSeries (0 : 𝕜)).toRingHom.comp (ringEquivGerm 𝕜 d).toRingHom)
 
 /-- Reading a ramified germ in its own coordinate computes its valuation. -/
+@[simp]
 theorem addVal_apply (x : Ramified 𝕜 d) :
     addVal 𝕜 d x = order (ringEquivGerm 𝕜 d x) :=
   orderTop_laurentSeries _
@@ -171,6 +172,12 @@ theorem ringEquivGerm_algebraMap (f : meromorphicGerms 𝕜 0) :
   simp only [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
     AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.apply_symm_apply]
+
+/-- Pulling a base germ back to the ramified coordinate multiplies its order by the degree. -/
+theorem addVal_algebraMap (f : meromorphicGerms 𝕜 0) :
+    addVal 𝕜 d (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) f) = d.val • order f := by
+  rw [addVal_apply, ringEquivGerm_algebraMap, ← orderTop_laurentSeries, laurentSeries_pullbackPow,
+    LaurentSeries.orderTop_expand, orderTop_laurentSeries]
 
 /-- For degree `1`, viewing a base germ in the ramified coordinate returns the same germ. -/
 theorem ringEquivGerm_one_algebraMap (f : meromorphicGerms 𝕜 0) :
