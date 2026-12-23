@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 
@@ -74,10 +75,8 @@ theorem hasMellin_scorerHi_neg {s : ℂ} (hs₀ : 0 < s.re) (hs₁ : s.re < 1) :
   have h := hasMellin_const_smul (hasMellin_integral_mul_comp_mul hf.1 hg.1).1 (π : ℂ)⁻¹
   rw [(hasMellin_integral_mul_comp_mul hf.1 hg.1).2, hf.2, hg.2] at h
   have hpow : ((3⁻¹ : ℝ) : ℂ) ^ (-((1 - s) / 3)) / 3 = (3 : ℂ) ^ (-(s + 2) / 3) := by
-    rw [ofReal_inv, ofReal_ofNat, inv_cpow_eq_ite, ite_eq_right (by simp [Real.pi_ne_zero.symm]),
-      cpow_neg, inv_inv, div_eq_mul_inv, ← cpow_neg_one, ← cpow_add _ _ h3]
-    congr 1
-    ring
+    rw [ofReal_inv, ofReal_ofNat, inv_cpow _ _ (by simp [Real.pi_ne_zero.symm]), ← cpow_neg,
+      neg_neg, show -(s + 2) / 3 = (1 - s) / 3 - 1 by ring, cpow_sub _ _ h3, cpow_one]
   convert h using 1
   · funext x
     rw [Complex.scorerHi_def, smul_eq_mul]
@@ -112,17 +111,14 @@ private theorem continuous_scorerHiKernel {σ : ℝ} (hσ : ∀ n : ℕ, σ ≠ 
     (hσ' : ∀ n : ℕ, σ ≠ -(3 * n + 1)) : Continuous (scorerHiKernel σ) := by
   have h₁ : Continuous fun y : ℝ ↦ Gamma (((1 + σ) / 3 : ℝ) + y * I) :=
     continuous_Gamma_add_mul_I fun n h ↦ hσ' n (by rw [ofReal_re] at h; linarith)
-  have h₂ : Continuous fun y : ℝ ↦ Gamma ((-σ : ℝ) + y * I) :=
-    continuous_Gamma_add_mul_I fun n h ↦ hσ n (by rw [ofReal_re] at h; linarith)
+  have h₂ : Continuous fun y : ℝ ↦ Gamma (-(σ : ℂ) - y * I) :=
+    continuous_Gamma_sub_mul_I fun n h ↦ hσ n (by rw [neg_re, ofReal_re] at h; linarith)
   unfold scorerHiKernel
   refine ((h₁.comp (continuous_id.div_const 3)).congr fun y ↦ ?_).mul
-    ((h₂.comp continuous_neg).congr fun y ↦ ?_) |>.mul (by fun_prop)
-  · simp only [Function.comp_apply, id_eq]
-    push_cast
-    ring_nf
-  · simp only [Function.comp_apply]
-    push_cast
-    ring_nf
+    (h₂.congr fun y ↦ by rw [neg_add']) |>.mul (by fun_prop)
+  simp only [Function.comp_apply, id_eq]
+  push_cast
+  ring_nf
 
 /-- The kernel decays along a vertical line at the exponential rate `2π/3`, up to a power. -/
 private theorem exists_norm_scorerHiKernel_le {σ : ℝ} (hσ : ∀ n : ℕ, σ ≠ n)
@@ -131,8 +127,8 @@ private theorem exists_norm_scorerHiKernel_le {σ : ℝ} (hσ : ∀ n : ℕ, σ 
       C * (1 + |y|) ^ R * Real.exp (-(2 * π / 3) * |y|) := by
   obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_Gamma_vertical_line_le (σ := (1 + σ) / 3)
     fun n h ↦ hσ' n (by linarith)
-  obtain ⟨C₂, _, h₂⟩ := exists_norm_Gamma_vertical_line_le (σ := -σ)
-    fun n h ↦ hσ n (by linarith)
+  obtain ⟨C₂, _, h₂⟩ := exists_norm_Gamma_sub_I_le (w := -(σ : ℂ))
+    fun n h ↦ hσ n (by rw [neg_re, ofReal_re] at h; linarith)
   set a := (1 + σ) / 3 - 1 / 2
   set b := -σ - 1 / 2
   set E := Real.exp (σ * (Real.log 3 / 3))
@@ -153,15 +149,15 @@ private theorem exists_norm_scorerHiKernel_le {σ : ℝ} (hσ : ∀ n : ℕ, σ 
         (Real.rpow_le_rpow (by positivity) (by linarith [abs_nonneg y]) (abs_nonneg a))
     gcongr
   have e₂ : ‖Gamma (-(σ + y * I))‖ ≤ C₂ * (1 + |y|) ^ b * Real.exp (-(π / 2) * |y|) := by
-    have h := h₂ (-y)
-    rwa [abs_neg, show ((-σ : ℝ) : ℂ) + ((-y : ℝ) : ℂ) * I = -(σ + y * I) by
-      push_cast; ring] at h
+    have h := h₂ y
+    rwa [← neg_add', neg_re, ofReal_re] at h
   rw [scorerHiKernel, norm_mul, norm_mul, hE]
-  calc _ ≤ C₁ * (1 + |y|) ^ |a| * Real.exp (-(π / 6) * |y|) *
-        (C₂ * (1 + |y|) ^ b * Real.exp (-(π / 2) * |y|)) * E := by gcongr
+  calc _ ≤ C₁ * C₂ * (1 + |y|) ^ (|a| + b) * Real.exp ((-(π / 6) + -(π / 2)) * |y|) * E :=
+        mul_le_mul_of_nonneg_right
+          (mul_le_mul_one_add_abs_rpow_mul_exp (norm_nonneg _) (norm_nonneg _) e₁ e₂)
+          (Real.exp_pos _).le
     _ = _ := by
-      rw [Real.rpow_add (by positivity), show -(2 * π / 3) * |y| = -(π / 6) * |y| + -(π / 2) * |y|
-        by ring, Real.exp_add]
+      rw [show -(π / 6) + -(π / 2) = -(2 * π / 3) by ring]
       ring
 
 /-- **The Mellin–Barnes integrand of `Hi` is integrable** on every vertical line `Re s = σ` that
@@ -217,9 +213,9 @@ private theorem integral_cpow_smul_scorerHiKernel {σ : ℝ} (hσ₀ : -1 < σ) 
       2 * π ^ 2 * (3 : ℂ) ^ (2 / 3 : ℂ) * scorerHi (-x) := by
   obtain ⟨hσ, hσ'⟩ := forall_ne_of_mem_Ioo hσ₀ hσ₁
   have hK : Integrable (scorerHiKernel σ) := by
-    simpa using integrable_cpow_smul_of_norm_le_exp_neg_mul_abs
-      (continuous_scorerHiKernel hσ hσ').aestronglyMeasurable
-      (exists_norm_scorerHiKernel_le hσ hσ') σ (w := 1) (by simp [Real.pi_pos])
+    have h := integrable_scorerHi_mellin_barnes (z := -1) (by simp [Real.pi_pos]) hσ hσ'
+    simp only [neg_neg, Complex.log_one, add_zero] at h
+    exact h
   have hvert : VerticalIntegrable (mellin fun x : ℝ ↦ scorerHi (-x)) (-σ) := by
     unfold VerticalIntegrable
     simp_rw [mellin_scorerHi_neg_eq_kernel hσ₀ hσ₁]
@@ -235,11 +231,12 @@ private theorem integral_cpow_smul_scorerHiKernel {σ : ℝ} (hσ₀ : -1 < σ) 
       mellin (fun x : ℝ ↦ scorerHi (-x)) ((-σ : ℝ) + y * I) =
         ((3 : ℂ) ^ (-2 / 3 : ℂ) / π) *
           ∫ y : ℝ, (x : ℂ) ^ ((σ : ℂ) + y * I) • scorerHiKernel σ y := by
-    rw [← integral_const_mul, ← integral_neg_eq_self]
-    refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-    simp only [mellin_scorerHi_neg_eq_kernel hσ₀ hσ₁, neg_neg, smul_eq_mul]
-    push_cast
-    ring_nf
+    simp_rw [mellin_scorerHi_neg_eq_kernel hσ₀ hσ₁]
+    refine (integral_neg_add_mul_I (fun s y ↦ (x : ℂ) ^ s •
+      ((3 : ℂ) ^ (-2 / 3 : ℂ) / π * scorerHiKernel σ (-y))) (-σ)).trans ?_
+    simp only [neg_neg, smul_eq_mul]
+    rw [← integral_const_mul]
+    exact integral_congr_ae (Eventually.of_forall fun y ↦ by ring)
   rw [← hinv, mellinInv, hJ, real_smul]
   generalize ∫ y : ℝ, (x : ℂ) ^ ((σ : ℂ) + y * I) • scorerHiKernel σ y = J
   generalize (3 : ℂ) ^ (2 / 3 : ℂ) = a, (3 : ℂ) ^ (-2 / 3 : ℂ) = b at h3 ⊢
