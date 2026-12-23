@@ -177,8 +177,8 @@ theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGaloisGroup Gal
     exact y.property
   · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr le_rfl
 
-/-- If `K` is the fixed field of `Gal(M/K)`, for instance if `M / K` is Galois, an intermediate field
-is fixed by every automorphism exactly when it is `⊥`. -/
+/-- If `K` is the fixed field of `Gal(M/K)`, for instance if `M / K` is Galois, an intermediate
+field is fixed by every automorphism exactly when it is `⊥`. -/
 theorem fixingSubgroup_eq_top_iff [IsGaloisGroup Gal(M/K) K M] {E : IntermediateField K M} :
     E.fixingSubgroup = ⊤ ↔ E = ⊥ := by
   refine ⟨fun h ↦ eq_bot_iff.mpr ?_, fun h ↦ h ▸ fixingSubgroup_bot⟩
