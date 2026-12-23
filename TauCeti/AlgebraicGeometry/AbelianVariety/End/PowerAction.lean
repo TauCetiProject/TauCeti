@@ -9,8 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Equivariant
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
 public import Mathlib.FieldTheory.IntermediateField.Basic
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 import Mathlib.LinearAlgebra.Matrix.Basis
 
 /-!
