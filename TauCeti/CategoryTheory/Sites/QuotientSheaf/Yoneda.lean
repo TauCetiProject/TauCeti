@@ -86,7 +86,7 @@ private theorem quotientSheaf.yoneda_map_comp_yonedaπ {V : C} (i : V ⟶ U) :
 
 /-- The projection coequalises the two morphisms `yoneda.obj R ⟶ yoneda.obj U`. -/
 @[reassoc]
-theorem quotientSheaf.yoneda_condition :
+theorem quotientSheaf.yonedaπ_condition :
     yoneda.map t ≫ quotientSheaf.yonedaπ J s t = yoneda.map s ≫ quotientSheaf.yonedaπ J s t := by
   rw [quotientSheaf.yoneda_map_comp_yonedaπ, quotientSheaf.yoneda_map_comp_yonedaπ,
     quotientSheaf.condition]
