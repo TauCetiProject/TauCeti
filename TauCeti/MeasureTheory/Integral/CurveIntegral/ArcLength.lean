@@ -29,6 +29,8 @@ integrals, as in the definition of the modulus of a path family.
 
 * `TauCeti.arcLengthMeasure_Icc`, `TauCeti.arcLengthMeasure_univ`: the arc-length measure gives
   `[0, 1]`, and all of `ℝ`, the length of `γ`.
+* `TauCeti.arcLengthMeasure_Iic`: the arc-length measure of `(-∞, t]`, for any path of finite
+  length; it determines the measure.
 * `TauCeti.arcLengthMeasure_Ioc`: for a continuous path, the arc-length measure gives a
   subinterval `(s, t]` of `[0, 1]` the length of `γ` on `[s, t]`.
 * `TauCeti.lineIntegral_const`: `∫_γ c ds = c · length(γ)`.
@@ -97,6 +99,23 @@ private lemma stieltjesFunction_arcLength_of_one_le (h : arcLength γ 0 1 ≠ �
   exact le_antisymm ((hF.rightLim_le (lt_add_one t)).trans_eq (hF1 _ (by linarith)))
     ((hF1 t ht).symm.trans_le (hF.le_rightLim le_rfl))
 
+/-- The Stieltjes function defining the arc-length measure of a path of finite length tends to `0`
+at `-∞`. -/
+private lemma tendsto_stieltjesFunction_arcLength_atBot (h : arcLength γ 0 1 ≠ ∞) :
+    Tendsto (monotone_toReal_arcLength_min h).stieltjesFunction atBot (𝓝 0) :=
+  tendsto_const_nhds.congr' <| (eventually_lt_atBot 0).mono fun _ ht =>
+    (stieltjesFunction_arcLength_of_neg h ht).symm
+
+/-- The arc-length measure of a path of finite length gives `(-∞, t]` the right limit at `t` of
+`s ↦ arcLength γ 0 (min s 1)`. As the measure is finite, this determines it for every path of
+finite length; for a continuous path, `TauCeti.arcLengthMeasure_Ioc` is simpler to use. -/
+theorem arcLengthMeasure_Iic (h : arcLength γ 0 1 ≠ ∞) (t : ℝ) :
+    arcLengthMeasure γ (Iic t) =
+      ENNReal.ofReal (Function.rightLim (fun s => (arcLength γ 0 (min s 1)).toReal) t) := by
+  rw [arcLengthMeasure, dite_eq_left h,
+    StieltjesFunction.measure_Iic _ (tendsto_stieltjesFunction_arcLength_atBot h), sub_zero,
+    Monotone.stieltjesFunction_eq]
+
 /-- The arc-length measure of a path of finite length gives `[0, 1]` the length of the path. -/
 @[simp]
 theorem arcLengthMeasure_Icc (h : arcLength γ 0 1 ≠ ∞) :
@@ -113,14 +132,12 @@ theorem arcLengthMeasure_Icc (h : arcLength γ 0 1 ≠ ∞) :
 @[simp]
 theorem arcLengthMeasure_univ (h : arcLength γ 0 1 ≠ ∞) :
     arcLengthMeasure γ univ = arcLength γ 0 1 := by
-  have hbot : Tendsto (monotone_toReal_arcLength_min h).stieltjesFunction atBot (𝓝 0) :=
-    tendsto_const_nhds.congr' <| (eventually_lt_atBot 0).mono fun _ ht =>
-      (stieltjesFunction_arcLength_of_neg h ht).symm
   have htop : Tendsto (monotone_toReal_arcLength_min h).stieltjesFunction atTop
       (𝓝 (arcLength γ 0 1).toReal) :=
     tendsto_const_nhds.congr' <| (eventually_ge_atTop 1).mono fun _ ht =>
       (stieltjesFunction_arcLength_of_one_le h ht).symm
-  rw [arcLengthMeasure, dite_eq_left h, StieltjesFunction.measure_univ _ hbot htop, sub_zero,
+  rw [arcLengthMeasure, dite_eq_left h, StieltjesFunction.measure_univ _
+    (tendsto_stieltjesFunction_arcLength_atBot h) htop, sub_zero,
     ENNReal.ofReal_toReal h]
 
 /-- The arc-length measure of a path is finite: its total mass is the length of the path, or `0`
