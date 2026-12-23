@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Address
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
 import TauCeti.Data.List.Rotate
@@ -340,6 +341,20 @@ theorem lukasiewiczPath_eq_sum_range {w : List ℕ} {j : ℕ} (hj : j ≤ w.leng
   | zero => simp
   | succ j ih =>
     rw [lukasiewiczPath_succ hj, ih (by omega), Finset.sum_range_succ, getD_eq_getElem _ _ hj]
+
+/-- The Łukasiewicz path of the word `x 0, …, x (n - 1)` at time `j` is the sum of `x i - 1` over
+the letters `i < j`. For `j ≥ n` this is the sum over all letters. -/
+theorem lukasiewiczPath_ofFn {n : ℕ} (x : Fin n → ℕ) (j : ℕ) :
+    (ofFn x).lukasiewiczPath j = ∑ i : Fin n with i.val < j, ((x i : ℤ) - 1) := by
+  induction n generalizing j with
+  | zero => simp
+  | succ n ih =>
+    cases j with
+    | zero => simp
+    | succ j =>
+      rw [ofFn_succ, lukasiewiczPath_cons_succ, ih, Finset.sum_filter, Finset.sum_filter,
+        Fin.sum_univ_succ]
+      simp
 
 /-- Up to time `w.length`, the path of the rotation `w.rotate i` at time `s` is the sum of the
 steps `w.getD m 0 - 1` of `w` over the indices `m = (i + j) % w.length` for `j < s`, read

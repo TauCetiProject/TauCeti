@@ -24,6 +24,9 @@ is affine on each interval `[k / n, (k + 1) / n]` and takes the value `f k` at `
 * `TauCeti.interpolate_apply_of_mem_Icc`: the affine formula on each grid interval.
 * `TauCeti.interpolate_apply_of_mul_eq`: the interpolation takes the value `f k` at the grid
   point `k / n`.
+* `TauCeti.interpolate_apply_congr`: the value at `s` depends only on the `f k` with `k ≤ ⌈n s⌉`.
+* `TauCeti.abs_interpolate_apply_sub_ceil_le`: the interpolation at `s` is within one increment of
+  the value at the first grid point from `s` on.
 * `TauCeti.le_interpolate_apply`: a lower bound for `f j, …, f k` bounds the interpolation from
   below between `j / n` and `k / n`.
 * `TauCeti.abs_interpolate_apply_sub_eq`: the distance between the interpolation and the step
@@ -109,6 +112,37 @@ theorem interpolate_apply_of_mem_Icc {n k : ℕ} (f : ℕ → ℝ) {s : I}
       (by exact_mod_cast hj.1) (by exact_mod_cast hj.2)
     push_cast at h
     simp [h]
+
+/-- The value of the interpolation at `s` depends only on the values `f k` at the grid points
+`k ≤ ⌈n s⌉`. -/
+theorem interpolate_apply_congr {n : ℕ} {f g : ℕ → ℝ} {s : I}
+    (h : ∀ k ≤ ⌈(n : ℝ) * s⌉₊, f k = g k) : interpolate n f s = interpolate n g s := by
+  have hfl := Nat.floor_le (mul_nonneg n.cast_nonneg s.property.1 : (0 : ℝ) ≤ n * s)
+  have hle : ⌊(n : ℝ) * s⌋₊ ≤ ⌈(n : ℝ) * s⌉₊ := Nat.floor_le_ceil _
+  rcases hfl.eq_or_lt with heq | hlt
+  · rw [interpolate_apply_of_mul_eq f heq.symm, interpolate_apply_of_mul_eq g heq.symm, h _ hle]
+  · have hmem : (n : ℝ) * s ∈ Set.Icc (⌊(n : ℝ) * s⌋₊ : ℝ) (⌊(n : ℝ) * s⌋₊ + 1) :=
+      ⟨hfl, (Nat.lt_floor_add_one _).le⟩
+    rw [interpolate_apply_of_mem_Icc f hmem, interpolate_apply_of_mem_Icc g hmem, h _ hle,
+      h _ (Nat.lt_ceil.2 hlt)]
+
+/-- The interpolation at `s` differs from the value `f ⌈n s⌉` at the first grid point from `s` on by
+at most the increment of `f` between `⌊n s⌋` and `⌈n s⌉`. At a grid point both sides are `0`. -/
+theorem abs_interpolate_apply_sub_ceil_le (n : ℕ) (f : ℕ → ℝ) (s : I) :
+    |interpolate n f s - f ⌈(n : ℝ) * s⌉₊| ≤ |f ⌈(n : ℝ) * s⌉₊ - f ⌊(n : ℝ) * s⌋₊| := by
+  have hs : (0 : ℝ) ≤ n * s := mul_nonneg n.cast_nonneg s.property.1
+  have hl := Nat.floor_le hs
+  set j := ⌊(n : ℝ) * s⌋₊
+  have hj : (n : ℝ) * s < j + 1 := Nat.lt_floor_add_one _
+  rcases hl.eq_or_lt with heq | hlt
+  · have hceil : ⌈(n : ℝ) * s⌉₊ = j := by rw [← heq, Nat.ceil_natCast]
+    simp [interpolate_apply_of_mul_eq f heq.symm, hceil]
+  · have hceil : ⌈(n : ℝ) * s⌉₊ = j + 1 :=
+      (Nat.ceil_le_floor_add_one _).antisymm (Nat.lt_ceil.2 hlt)
+    have hrw : f j + ((n : ℝ) * s - j) * (f (j + 1) - f j) - f (j + 1) =
+        (n * s - j - 1) * (f (j + 1) - f j) := by ring
+    rw [hceil, interpolate_apply_of_mem_Icc f ⟨hlt.le, hj.le⟩, hrw, abs_mul]
+    refine mul_le_of_le_one_left (abs_nonneg _) (abs_le.2 ⟨?_, ?_⟩) <;> linarith
 
 /-- For `k ≤ n` the grid point `k / n`, projected to `[0, 1]`, is the time `s` with `n * s = k`, as
 in `interpolate_apply_of_mul_eq` (for `n = 0`, where `k = 0`, it is `0`). -/
