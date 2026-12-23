@@ -469,9 +469,9 @@ theorem maxBaseWeight_congr {v : α → R} (h : EqOn w v M.E) :
   -- Every base has `r` elements, so the shift adds `r • c` to the weight of every base.
   have hsum {B : Set α} (hB : M.IsBase B) :
       ∑ᶠ e ∈ B, (w e + c) = ∑ᶠ e ∈ B, w e + M.eRank.toNat • c := by
-    rw [finsum_mem_eq_finite_toFinset_sum _ hB.finite,
-      finsum_mem_eq_finite_toFinset_sum _ hB.finite, Finset.sum_add_distrib, Finset.sum_const,
-      ← Set.ncard_eq_toFinset_card B hB.finite, Set.ncard_def, hB.encard_eq_eRank]
+    have hcard : B.ncard = M.eRank.toNat := by rw [Set.ncard_def, hB.encard_eq_eRank]
+    rw [finsum_mem_add_distrib hB.finite, finsum_mem_eq_finite_toFinset_sum (fun _ ↦ c) hB.finite,
+      Finset.sum_const, ← Set.ncard_eq_toFinset_card B hB.finite, hcard]
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
   have hBc : M.IsMaxWeightBase (fun e ↦ w e + c) B :=
     ⟨hB.isBase, fun _ hB' ↦ by

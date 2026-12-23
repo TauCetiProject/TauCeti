@@ -85,7 +85,8 @@ open Classical in
 of a matroid `M` with finite ground set `E` and rank `r`: the part of `Matroid.motivicZeta` from
 the weights that are positive on all of `E`. -/
 noncomputable def localMotivicZeta : PowerSeries (LaurentPolynomial ℤ) :=
-  PowerSeries.mk fun n ↦ ∑ w ∈ piAntidiag M.ground_finite.toFinset n with ∀ e ∈ M.E, w e ≠ 0,
+  PowerSeries.mk fun n ↦ ∑ w ∈ piAntidiag M.ground_finite.toFinset n
+      with ∀ e ∈ M.ground_finite.toFinset, w e ≠ 0,
     Polynomial.toLaurent (M.initial w).characteristicPolynomial *
       LaurentPolynomial.T (-((M.eRank.toNat + M.maxBaseWeight w : ℕ) : ℤ))
 
@@ -94,67 +95,43 @@ open Classical in
 `\bar{Z}_M = ∑_{v ∈ ℤ^E / ℤ 1} \bar{χ}_{M_v}(q) q^{-(r - 1) - wt_M(v)} T^{|v|}` of a matroid
 `M` with finite ground set `E` and rank `r`. Each class of integer weights modulo the constant
 weights is represented by its unique member with minimum coordinate zero: a weight `v : α → ℕ`
-vanishing off `E` and at some element of `E` (`Matroid.existsUnique_weight_eq_add_const`).
+vanishing off `E` and at some element of `E` (`Set.Finite.existsUnique_eq_natCast_add_const`),
+which has the same initial matroid as the other members of its class (`Matroid.initial_congr`).
 Here `\bar{χ}` is the reduced characteristic polynomial. -/
 noncomputable def reducedMotivicZeta : PowerSeries (LaurentPolynomial ℤ) :=
-  PowerSeries.mk fun n ↦ ∑ v ∈ piAntidiag M.ground_finite.toFinset n with ∃ e ∈ M.E, v e = 0,
+  PowerSeries.mk fun n ↦ ∑ v ∈ piAntidiag M.ground_finite.toFinset n
+      with ∃ e ∈ M.ground_finite.toFinset, v e = 0,
     Polynomial.toLaurent (M.initial v).reducedCharacteristicPolynomial *
       LaurentPolynomial.T (1 - ((M.eRank.toNat + M.maxBaseWeight v : ℕ) : ℤ))
 
-/-- **Normalized representatives of weights modulo constants.** If the ground set `E` is
-nonempty, every integer weight `u` differs on `E` by a unique constant from a unique weight
-`v : α → ℕ` that vanishes off `E` and at some element of `E`. These weights `v` index the reduced
-motivic zeta function; `u` and `v` have the same initial matroid (`Matroid.initial_congr`). -/
-theorem existsUnique_weight_eq_add_const (hE : M.E.Nonempty) (u : α → ℤ) :
-    ∃! v : α → ℕ, (∀ e ∉ M.E, v e = 0) ∧ (∃ e ∈ M.E, v e = 0) ∧
-      ∃ c : ℤ, ∀ e ∈ M.E, u e = v e + c := by
-  classical
-  obtain ⟨m, hm, hmin⟩ := M.ground_finite.toFinset.exists_min_image u (by simpa using hE)
-  simp only [Set.Finite.mem_toFinset] at hm hmin
-  refine ⟨fun e ↦ if e ∈ M.E then (u e - u m).toNat else 0,
-    ⟨fun e he ↦ by simp [he], ⟨m, hm, by simp [hm]⟩, ⟨u m, fun e he ↦ ?_⟩⟩, ?_⟩
-  · simp only [he, ite_true]
-    have := hmin e he
-    omega
-  · rintro v ⟨hv0, ⟨e₀, he₀, hve₀⟩, c, hc⟩
-    -- The constant `c` is the minimum `u m` of `u` on the ground set.
-    have hcm : c = u m := le_antisymm (by have := hc m hm; omega)
-      (by have := hc e₀ he₀; have := hmin e₀ he₀; omega)
-    funext e
-    by_cases he : e ∈ M.E
-    · have := hc e he
-      simp only [he, ite_true]
-      omega
-    · simp [he, hv0 e he]
-
-open Classical in
 /-- The coefficient of `T^n` in the motivic zeta function is a finite sum over the weights `w`
 on the ground set of total weight `n`. -/
-theorem coeff_motivicZeta (n : ℕ) :
+theorem coeff_motivicZeta [DecidableEq α] (n : ℕ) :
     PowerSeries.coeff n M.motivicZeta = ∑ w ∈ piAntidiag M.ground_finite.toFinset n,
       Polynomial.toLaurent (M.initial w).characteristicPolynomial *
         LaurentPolynomial.T (-((M.eRank.toNat + M.maxBaseWeight w : ℕ) : ℤ)) := by
   rw [motivicZeta, PowerSeries.coeff_mk]
+  convert rfl
 
-open Classical in
 /-- The coefficient of `T^n` in the local motivic zeta function is a finite sum over the weights
 of total weight `n` that are positive on the ground set. -/
-theorem coeff_localMotivicZeta (n : ℕ) :
+theorem coeff_localMotivicZeta [DecidableEq α] (n : ℕ) :
     PowerSeries.coeff n M.localMotivicZeta =
-      ∑ w ∈ piAntidiag M.ground_finite.toFinset n with ∀ e ∈ M.E, w e ≠ 0,
+      ∑ w ∈ piAntidiag M.ground_finite.toFinset n with ∀ e ∈ M.ground_finite.toFinset, w e ≠ 0,
         Polynomial.toLaurent (M.initial w).characteristicPolynomial *
           LaurentPolynomial.T (-((M.eRank.toNat + M.maxBaseWeight w : ℕ) : ℤ)) := by
   rw [localMotivicZeta, PowerSeries.coeff_mk]
+  convert rfl
 
-open Classical in
 /-- The coefficient of `T^n` in the reduced motivic zeta function is a finite sum over the
 normalized weights of total weight `n`: those vanishing at some element of the ground set. -/
-theorem coeff_reducedMotivicZeta (n : ℕ) :
+theorem coeff_reducedMotivicZeta [DecidableEq α] (n : ℕ) :
     PowerSeries.coeff n M.reducedMotivicZeta =
-      ∑ v ∈ piAntidiag M.ground_finite.toFinset n with ∃ e ∈ M.E, v e = 0,
+      ∑ v ∈ piAntidiag M.ground_finite.toFinset n with ∃ e ∈ M.ground_finite.toFinset, v e = 0,
         Polynomial.toLaurent (M.initial v).reducedCharacteristicPolynomial *
           LaurentPolynomial.T (1 - ((M.eRank.toNat + M.maxBaseWeight v : ℕ) : ℤ)) := by
   rw [reducedMotivicZeta, PowerSeries.coeff_mk]
+  convert rfl
 
 /-- The constant coefficient of the motivic zeta function is `χ_M(q) q^{-r}`, from the zero
 weight. -/
@@ -178,6 +155,54 @@ private theorem initial_add_indicator_ground (w : α → ℕ) :
     exact initial_congr fun e he f hf ↦ by rw [h he, h hf]
   · rw [maxBaseWeight_congr h, maxBaseWeight_add_const, smul_eq_mul, mul_one]
 
+/-- The weights of total weight `n` on a finite set `s` that are positive on `s` are the shifts
+`w + 1_s` of the weights of total weight `n - #s`, when `#s ≤ n`. -/
+private theorem sum_filter_piAntidiag_ne_zero {β : Type*} [AddCommMonoid β] [DecidableEq α]
+    (s : Finset α) {n : ℕ} (hn : #s ≤ n) (f : (α → ℕ) → β) :
+    ∑ w ∈ piAntidiag s n with ∀ e ∈ s, w e ≠ 0, f w =
+      ∑ w ∈ piAntidiag s (n - #s), f (w + (s : Set α).indicator 1) := by
+  symm
+  -- Shift by the constant weight `1` on `s`, with inverse the truncated subtraction.
+  refine sum_nbij' (· + (s : Set α).indicator 1) (fun w e ↦ w e - 1) (fun w hw ↦ ?_)
+    (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w _ ↦ rfl)
+  -- The shift maps the weights of total weight `n - #s` into the positive ones of weight `n`.
+  · simp only [mem_piAntidiag, mem_filter, Pi.add_apply] at hw ⊢
+    refine ⟨⟨?_, fun e he ↦ ?_⟩, fun e he ↦ by simp [Set.indicator_of_mem (mem_coe.2 he)]⟩
+    · rw [sum_add_distrib, hw.1, sum_congr rfl fun e he ↦ Set.indicator_of_mem (mem_coe.2 he) 1]
+      simp only [Pi.one_apply, sum_const, smul_eq_mul, mul_one]
+      exact Nat.sub_add_cancel hn
+    · by_cases hes : e ∈ s
+      · exact hes
+      · exact hw.2 e (by simpa [Set.indicator_of_notMem (mt mem_coe.1 hes)] using he)
+  -- The truncated subtraction maps back.
+  · simp only [mem_piAntidiag, mem_filter] at hw ⊢
+    refine ⟨?_, fun e he ↦ hw.1.2 e (by omega)⟩
+    rw [sum_tsub_distrib s fun e he ↦ Nat.one_le_iff_ne_zero.2 (hw.2 e he), hw.1.1,
+      sum_const, smul_eq_mul, mul_one]
+  -- Subtraction undoes the shift.
+  · simp only [mem_piAntidiag] at hw
+    funext e
+    by_cases hes : e ∈ s
+    · simp [Set.indicator_of_mem (mem_coe.2 hes)]
+    · have : w e = 0 := by_contra fun h ↦ hes (hw.2 e h)
+      simp [Set.indicator_of_notMem (mt mem_coe.1 hes), this]
+  -- The shift undoes subtraction on the positive weights.
+  · simp only [mem_piAntidiag, mem_filter] at hw
+    funext e
+    by_cases hes : e ∈ s
+    · have := hw.2 e hes
+      simp only [Pi.add_apply, Set.indicator_of_mem (mem_coe.2 hes), Pi.one_apply]
+      omega
+    · have : w e = 0 := by_contra fun h ↦ hes (hw.1.2 e h)
+      simp [Set.indicator_of_notMem (mt mem_coe.1 hes), this]
+
+/-- There is no weight of total weight `n < #s` on a finite set `s` that is positive on `s`. -/
+private theorem filter_piAntidiag_ne_zero_eq_empty [DecidableEq α] (s : Finset α) {n : ℕ}
+    (hn : n < #s) : {w ∈ piAntidiag s n | ∀ e ∈ s, w e ≠ 0} = ∅ := by
+  refine filter_eq_empty_iff.2 fun w hw hpos ↦ hn.not_ge ?_
+  rw [← (mem_piAntidiag.1 hw).1, card_eq_sum_ones]
+  exact sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (hpos e he)
+
 /-- **The local zeta function in terms of the global one.** The weights positive on the ground
 set `E` are the shifts by the constant weight `1` of the weights on `E`, so
 `Z_M^0 = q^{-r} T^{|E|} Z_M`. -/
@@ -185,53 +210,20 @@ theorem localMotivicZeta_eq :
     M.localMotivicZeta = PowerSeries.C (LaurentPolynomial.T (-(M.eRank.toNat : ℤ))) *
       PowerSeries.X ^ M.E.ncard * M.motivicZeta := by
   classical
-  set s := M.ground_finite.toFinset
-  have hmem {e : α} : e ∈ s ↔ e ∈ M.E := M.ground_finite.mem_toFinset
   refine PowerSeries.ext fun n ↦ ?_
   rw [mul_comm (PowerSeries.C _), mul_assoc, PowerSeries.coeff_X_pow_mul',
     Set.ncard_eq_toFinset_card M.E M.ground_finite, coeff_localMotivicZeta]
   split_ifs with hn
-  · rw [PowerSeries.coeff_C_mul, coeff_motivicZeta, mul_sum]
-    symm
-    -- Shift by the constant weight `1` on the ground set, with inverse the truncated subtraction.
-    refine sum_nbij' (· + M.E.indicator 1) (fun w e ↦ w e - 1) (fun w hw ↦ ?_) (fun w hw ↦ ?_)
-      (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w _ ↦ ?_)
-    · simp only [mem_piAntidiag, mem_filter, Pi.add_apply] at hw ⊢
-      refine ⟨⟨?_, fun e he ↦ ?_⟩, fun e he ↦ by simp [Set.indicator_of_mem he]⟩
-      · rw [sum_add_distrib, hw.1, sum_congr rfl fun e he ↦ Set.indicator_of_mem (hmem.1 he) 1]
-        simp only [Pi.one_apply, sum_const, smul_eq_mul, mul_one]
-        exact Nat.sub_add_cancel hn
-      · by_cases heE : e ∈ M.E
-        · exact hmem.2 heE
-        · exact hw.2 e (by simpa [Set.indicator_of_notMem heE] using he)
-    · simp only [mem_piAntidiag, mem_filter] at hw ⊢
-      refine ⟨?_, fun e he ↦ hw.1.2 e (by omega)⟩
-      rw [sum_tsub_distrib s fun e he ↦ Nat.one_le_iff_ne_zero.2 (hw.2 e (hmem.1 he)), hw.1.1,
-        sum_const, smul_eq_mul, mul_one]
-    · simp only [mem_piAntidiag] at hw
-      funext e
-      by_cases heE : e ∈ M.E
-      · simp [Set.indicator_of_mem heE]
-      · have : w e = 0 := by_contra fun h ↦ heE (hmem.1 (hw.2 e h))
-        simp [Set.indicator_of_notMem heE, this]
-    · simp only [mem_piAntidiag, mem_filter] at hw
-      funext e
-      by_cases heE : e ∈ M.E
-      · have := hw.2 e heE
-        simp only [Pi.add_apply, Set.indicator_of_mem heE, Pi.one_apply]
-        omega
-      · have : w e = 0 := by_contra fun h ↦ heE (hmem.1 (hw.1.2 e h))
-        simp [Set.indicator_of_notMem heE, this]
-    · obtain ⟨h1, h2⟩ := M.initial_add_indicator_ground w
-      simp only [h1, h2]
-      rw [mul_left_comm, ← LaurentPolynomial.T_add]
-      congr 2
-      push_cast
-      ring
-  · refine sum_eq_zero fun w hw ↦ absurd ?_ hn
-    simp only [mem_filter, mem_piAntidiag] at hw
-    rw [← hw.1.1, card_eq_sum_ones]
-    exact sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (hw.2 e (hmem.1 he))
+  · rw [PowerSeries.coeff_C_mul, coeff_motivicZeta, mul_sum, sum_filter_piAntidiag_ne_zero _ hn,
+      M.ground_finite.coe_toFinset]
+    refine sum_congr rfl fun w _ ↦ ?_
+    obtain ⟨h1, h2⟩ := M.initial_add_indicator_ground w
+    simp only [h1, h2]
+    rw [mul_left_comm, ← LaurentPolynomial.T_add]
+    congr 2
+    push_cast
+    ring
+  · rw [filter_piAntidiag_ne_zero_eq_empty _ (not_le.1 hn), sum_empty]
 
 /-- **The global zeta function in terms of the local and reduced ones.** A weight on the ground
 set either is positive everywhere on it or is a normalized representative of its class modulo the
@@ -243,15 +235,16 @@ theorem motivicZeta_eq_localMotivicZeta_add :
   refine PowerSeries.ext fun n ↦ ?_
   rw [map_add, PowerSeries.coeff_C_mul, coeff_motivicZeta, coeff_localMotivicZeta,
     coeff_reducedMotivicZeta, mul_sum,
-    ← sum_filter_add_sum_filter_not _ (fun w ↦ ∀ e ∈ M.E, w e ≠ 0)]
+    ← sum_filter_add_sum_filter_not _ (fun w ↦ ∀ e ∈ M.ground_finite.toFinset, w e ≠ 0)]
   congr 1
   simp only [not_forall, not_not, exists_prop]
   refine sum_congr rfl fun v hv ↦ ?_
   obtain ⟨e, he, -⟩ := (mem_filter.1 hv).2
+  have hE : (M.initial v).E.Nonempty := ⟨e, by simpa using he⟩
   set N : ℤ := ((M.eRank.toNat + M.maxBaseWeight v : ℕ) : ℤ)
   have hT : (LaurentPolynomial.T (-1) * LaurentPolynomial.T 1 : LaurentPolynomial ℤ) = 1 := by
     rw [← LaurentPolynomial.T_add, neg_add_cancel, LaurentPolynomial.T_zero]
-  rw [← (M.initial v).X_sub_one_mul_reducedCharacteristicPolynomial (by simpa using ⟨e, he⟩),
+  rw [← (M.initial v).X_sub_one_mul_reducedCharacteristicPolynomial hE,
     map_mul, map_sub, Polynomial.toLaurent_X, map_one, sub_eq_add_neg (1 : ℤ),
     LaurentPolynomial.T_add]
   linear_combination

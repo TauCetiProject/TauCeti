@@ -20,7 +20,8 @@ If the ground set is nonempty, then `1` is a root (`Matroid.isRoot_characteristi
 so the polynomial is divisible by `X - 1`. The quotient is the reduced characteristic polynomial
 `Matroid.reducedCharacteristicPolynomial`, with
 `(X - 1) * M.reducedCharacteristicPolynomial = M.characteristicPolynomial`
-(`Matroid.X_sub_one_mul_reducedCharacteristicPolynomial`).
+(`Matroid.X_sub_one_mul_reducedCharacteristicPolynomial`). The empty matroid has reduced
+characteristic polynomial `0` (`Matroid.reducedCharacteristicPolynomial_emptyOn`).
 
 ## References
 
@@ -63,13 +64,21 @@ theorem isRoot_characteristicPolynomial_one (hE : M.E.Nonempty) :
 
 /-- The reduced characteristic polynomial `χ_M / (X - 1)` of a finite matroid. It is the exact
 quotient when the ground set is nonempty (`Matroid.X_sub_one_mul_reducedCharacteristicPolynomial`);
-the empty matroid has reduced characteristic polynomial `0`. -/
+the empty matroid has reduced characteristic polynomial `0`
+(`Matroid.reducedCharacteristicPolynomial_emptyOn`). -/
 noncomputable def reducedCharacteristicPolynomial : ℤ[X] :=
   M.characteristicPolynomial /ₘ (X - 1)
 
 theorem reducedCharacteristicPolynomial_def :
     M.reducedCharacteristicPolynomial = M.characteristicPolynomial /ₘ (X - 1) :=
   (rfl)
+
+/-- The empty matroid has reduced characteristic polynomial `0`, since `1 /ₘ (X - 1) = 0`. -/
+@[simp] theorem reducedCharacteristicPolynomial_emptyOn :
+    (emptyOn α).reducedCharacteristicPolynomial = 0 := by
+  rw [reducedCharacteristicPolynomial_def, characteristicPolynomial_emptyOn,
+    ← C_1, divByMonic_eq_zero_iff (monic_X_sub_C 1), degree_X_sub_C, degree_C one_ne_zero]
+  exact zero_lt_one
 
 /-- For a nonempty ground set, the characteristic polynomial is `X - 1` times the reduced
 characteristic polynomial. -/
