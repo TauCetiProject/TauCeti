@@ -27,8 +27,6 @@ totalized value `K_ν(0) = 0`.
 ## Main results
 
 * `Complex.differentiable_of_eq_div_sin`: the filled quotient `f(ν) / sin νπ` is entire.
-* `Complex.tendsto_div_sin_of_continuousAt`: the quotient `f(ν) / sin νπ` tends to the value at
-  an integer of any filling that is continuous there.
 * `Complex.differentiable_mul_div_sin_pi_mul`: `f g / sin(π ·)` is entire when the entire
   functions `f` and `g` both vanish at the integers.
 -/
@@ -71,17 +69,6 @@ theorem differentiable_of_eq_div_sin {f H : ℂ → ℂ} (hf : Differentiable �
   · filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
       self_mem_nhdsWithin] with ν hν hne
     exact hH ν (TauCeti.ne_intCast_of_mem_ball hν (Set.mem_compl_singleton_iff.mp hne))
-
-/-- If `H ν = f ν / sin νπ` for every non-integer `ν` and `H` is continuous at an integer `n`,
-then the quotient `f ν / sin νπ` tends to `H n` as `ν` tends to `n`. -/
-theorem tendsto_div_sin_of_continuousAt {f H : ℂ → ℂ}
-    (hH : ∀ ν : ℂ, (∀ m : ℤ, ν ≠ m) → H ν = f ν / sin (ν * π)) {n : ℤ}
-    (hc : ContinuousAt H n) :
-    Filter.Tendsto (fun ν => f ν / sin (ν * π)) (𝓝[≠] (n : ℂ)) (𝓝 (H n)) := by
-  refine (hc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
-    self_mem_nhdsWithin] with ν hν hne
-  exact hH ν (TauCeti.ne_intCast_of_mem_ball hν hne)
 
 /-- If `f` and `g` are entire and both vanish at every integer, then `f(z) g(z) / sin(πz)` is
 entire: its singularities at the integers are removable, and Lean's value `0` there (division by

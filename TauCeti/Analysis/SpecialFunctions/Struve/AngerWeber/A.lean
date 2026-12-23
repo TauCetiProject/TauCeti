@@ -119,7 +119,7 @@ theorem differentiable_angerWeberA {z : ℂ} (hz : z ≠ 0) :
 theorem tendsto_angerWeberA_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
     Tendsto (fun ν => (angerJ ν z - besselJ ν z) / sin (ν * π)) (𝓝[≠] (n : ℂ))
       (𝓝 (angerWeberA n z)) :=
-  tendsto_div_sin_of_continuousAt
+  tendsto_of_forall_ne_intCast
     (fun _ hν => angerWeberA_eq_div_sin (mem_integerComplement_of_forall_ne_intCast hν) z)
     (differentiable_angerWeberA hz n).continuousAt
 

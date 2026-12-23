@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Analytic.IteratedDeriv
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Analytic
@@ -233,19 +234,15 @@ continuous in `μ`, then `μ ↦ (F μ)′′(z) + (F μ)′(z)/z + c(μ) F μ z
 theorem continuous_bessel_ode_lhs {F : ℂ → ℂ → ℂ} {c : ℂ → ℂ} {z : ℂ}
     (hF : ∀ μ, AnalyticAt ℂ (fun q : ℂ × ℂ => F q.1 q.2) (μ, z)) (hc : Continuous c) :
     Continuous fun μ => deriv^[2] (F μ) z + deriv (F μ) z / z + c μ * F μ z := by
-  -- The partial derivative in the second variable of a jointly analytic function is jointly
-  -- analytic.
-  have hd (G : ℂ → ℂ → ℂ) {p : ℂ × ℂ} (hG : AnalyticAt ℂ (fun q : ℂ × ℂ => G q.1 q.2) p) :
-      AnalyticAt ℂ (fun q : ℂ × ℂ => deriv (G q.1) q.2) p := by
-    refine (((ContinuousLinearMap.apply ℂ ℂ ((0 : ℂ), (1 : ℂ))).analyticAt _).comp
-      hG.fderiv).congr ?_
-    filter_upwards [hG.eventually_analyticAt] with q hq
-    exact (TauCeti.hasDerivAt_slice_right hq.differentiableAt).deriv.symm
   have hcont (g : ℂ × ℂ → ℂ) (hg : ∀ μ, AnalyticAt ℂ g (μ, z)) : Continuous fun μ => g (μ, z) :=
     continuous_iff_continuousAt.mpr fun μ => (hg μ).curry_left.continuousAt
-  have h₁ (μ : ℂ) := hd F (hF μ)
-  exact ((hcont _ fun μ => hd (fun μ w => deriv (F μ) w) (h₁ μ)).add
-    ((hcont _ h₁).div_const z)).add (hc.mul (hcont _ hF))
+  -- The first and second partial derivatives in the second variable are jointly analytic.
+  have h₁ (μ : ℂ) : AnalyticAt ℂ (fun q : ℂ × ℂ => deriv (F q.1) q.2) (μ, z) :=
+    (hF μ).deriv_snd
+  have h₂ (μ : ℂ) : AnalyticAt ℂ (fun q : ℂ × ℂ => deriv (deriv (F q.1)) q.2) (μ, z) :=
+    (h₁ μ).deriv_snd
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
+  exact ((hcont _ h₂).add ((hcont _ h₁).div_const z)).add (hc.mul (hcont _ hF))
 
 /-- The iterated derivatives of the Bessel function of the first kind on the slit plane
 (DLMF 10.6.7): `J_ν⁽ᵏ⁾(z) = 2⁻ᵏ ∑ₙ₌₀ᵏ (−1)ⁿ (k choose n) J_{ν−k+2n}(z)`. -/
