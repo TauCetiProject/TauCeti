@@ -77,18 +77,19 @@ example {η : ℝ} (hη : η ≠ 0) : ¬ Summable (fun _ : ℕ ↦ η ^ 2) := by
 
 /-- **Bounded iterates on an isotropic quadratic.** Let `∇ f y = μ • y`, and let stochastic
 gradient descent with a constant step `η`, `|1 - η * μ| < 1`, have noise `g n - ∇ f (x n)` bounded
-by `M`. If `‖x 0‖ ≤ B`, then `‖x n‖ ≤ max B (|η| * M / (1 - |1 - η * μ|))` for every `n`: each
-step contracts by `|1 - η * μ|` and adds at most `|η| * M`. -/
+by `M` along the path of `ω`. If `‖x 0 ω‖ ≤ B`, then
+`‖x n ω‖ ≤ max B (|η| * M / (1 - |1 - η * μ|))` for every `n`: each step contracts by
+`|1 - η * μ|` and adds at most `|η| * M`. -/
 theorem norm_iterate_le {η M B : ℝ} (h : IsSGD ℱ P f (fun _ ↦ η) σ x g)
-    (hgrad : ∀ y, ∇ f y = μ • y) (hq : |1 - η * μ| < 1)
-    (hM : ∀ n ω, ‖g n ω - ∇ f (x n ω)‖ ≤ M) (hB : ∀ ω, ‖x 0 ω‖ ≤ B) (n : ℕ) (ω : Ω) :
+    (hgrad : ∀ y, ∇ f y = μ • y) (hq : |1 - η * μ| < 1) {ω : Ω}
+    (hM : ∀ n, ‖g n ω - ∇ f (x n ω)‖ ≤ M) (hB : ‖x 0 ω‖ ≤ B) (n : ℕ) :
     ‖x n ω‖ ≤ max B (|η| * M / (1 - |1 - η * μ|)) := by
   set q := |1 - η * μ|
   set R := max B (|η| * M / (1 - q))
   have hq₁ : 0 < 1 - q := sub_pos.2 hq
   have hR : |η| * M ≤ (1 - q) * R := (div_le_iff₀' hq₁).1 (le_max_right _ _)
   induction n with
-  | zero => exact (hB ω).trans (le_max_left _ _)
+  | zero => exact hB.trans (le_max_left _ _)
   | succ n ih =>
     have hx : x (n + 1) ω = (1 - η * μ) • x n ω - η • (g n ω - ∇ f (x n ω)) := by
       rw [h.step, hgrad, smul_sub, smul_smul, sub_smul, one_smul]
@@ -98,35 +99,36 @@ theorem norm_iterate_le {η M B : ℝ} (h : IsSGD ℱ P f (fun _ ↦ η) σ x g)
           refine (norm_sub_le _ _).trans ?_
           rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
           gcongr
-          exact hM n ω
+          exact hM n
       _ ≤ q * R + (1 - q) * R := by gcongr
       _ = R := by ring
 
 /-- **A constant step does not converge on an isotropic quadratic.** Let `∇ f y = μ • y`, let
-the step `η` be constant with `|1 - η * μ| < 1`, the start bounded, and the noise
-`g n - ∇ f (x n)` bounded with conditional variance at least `τ ^ 2`, `τ ≠ 0`. Then it is not true
-that the iterates of stochastic gradient descent converge almost surely. When `f` is
-differentiable and `0 < μ`, `f` is strongly convex with minimizer `0`, to which stochastic gradient
-descent with Robbins–Monro steps converges almost surely. -/
+the step `η` be constant with `|1 - η * μ| < 1`, the start almost surely bounded, and the noise
+`g n - ∇ f (x n)` almost surely bounded by a constant independent of `n`, with conditional variance
+at least `τ ^ 2`, `τ ≠ 0`. Then it is not true that the iterates of stochastic gradient descent
+converge almost surely. When `f` is differentiable and `0 < μ`, `f` is strongly convex with
+minimizer `0`, to which stochastic gradient descent with Robbins–Monro steps converges almost
+surely. -/
 theorem not_ae_tendsto_of_abs_one_sub_mul_lt_one [IsFiniteMeasure P] [NeZero P] {η M B τ : ℝ}
     (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hgrad : ∀ y, ∇ f y = μ • y) (hq : |1 - η * μ| < 1)
     (hτ : τ ≠ 0)
     (hvar : ∀ n, (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n])
-    (hM : ∀ n ω, ‖g n ω - ∇ f (x n ω)‖ ≤ M) (hB : ∀ ω, ‖x 0 ω‖ ≤ B) :
+    (hM : ∀ n, ∀ᵐ ω ∂P, ‖g n ω - ∇ f (x n ω)‖ ≤ M) (hB : ∀ᵐ ω ∂P, ‖x 0 ω‖ ≤ B) :
     ¬ ∀ᵐ ω ∂P, ∃ l, Tendsto (fun n ↦ x n ω) atTop (𝓝 l) := by
   have hη : η ≠ 0 := by
     rintro rfl
     simp at hq
   set R := max B (|η| * M / (1 - |1 - η * μ|))
-  -- The oracles are bounded by `|μ| * R + M`, since the iterates are bounded by `R`.
-  refine h.not_ae_tendsto_of_constant_step hη hτ hvar (G := |μ| * R + M) fun n ↦ .of_forall ?_
-  intro ω
+  -- Almost surely the oracles are bounded by `|μ| * R + M`, since the iterates are bounded by `R`.
+  refine h.not_ae_tendsto_of_constant_step hη hτ hvar (G := |μ| * R + M) fun n ↦ ?_
+  filter_upwards [ae_all_iff.2 hM, hB] with ω hMω hBω
   calc ‖g n ω‖ ≤ ‖∇ f (x n ω)‖ + ‖g n ω - ∇ f (x n ω)‖ := norm_le_insert' _ _
     _ ≤ |μ| * R + M := by
       have h₁ : ‖∇ f (x n ω)‖ ≤ |μ| * R := by
         rw [hgrad, norm_smul, Real.norm_eq_abs]
         gcongr
-        exact norm_iterate_le h hgrad hq hM hB n ω
-      linarith [hM n ω]
+        exact norm_iterate_le h hgrad hq hMω hBω n
+      linarith [hMω n]
 
 end TauCeti.Examples.StochasticGradientDescent
