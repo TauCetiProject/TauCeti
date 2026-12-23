@@ -76,6 +76,8 @@ real eigenvalue `μ ≥ 1`. For a map `f × g` of `V × W` that expands along `V
   For a symplectic `A` this lets `i₋` be read off from the eigenvalues in `(-1, 0)`.
 * `LinearMap.det_one_sub_pos_of_not_hasEigenvalue`: no real eigenvalue `μ ≥ 1` gives
   `0 < det (1 - f)`.
+* `LinearMap.det_one_sub_nonneg_of_not_hasEigenvalue`: no real eigenvalue `μ > 1` gives
+  `0 ≤ det (1 - f)`.
 * `LinearMap.sign_det_one_sub_of_not_hasEigenvalue`: no real eigenvalue in `[0, 1]` gives
   `sgn det (1 - f) = (-1) ^ (dim V) * sgn det f`.
 * `LinearMap.sign_det_one_sub_prodMap_of_not_hasEigenvalue`,
@@ -333,6 +335,16 @@ theorem det_one_sub_pos_of_not_hasEigenvalue {f : Module.End ℝ V}
     (hf : ∀ μ : ℝ, 1 ≤ μ → ¬ f.HasEigenvalue μ) : 0 < (1 - f).det := by
   have h := zero_lt_eval_of_roots_lt_of_leadingCoeff_nonneg (P := f.charpoly) (x := 1)
     (fun y hy ↦ lt_of_not_ge fun h1 ↦
+      hf y h1 ((Module.End.hasEigenvalue_iff_isRoot_charpoly f y).mpr hy))
+    (f.charpoly_monic.leadingCoeff ▸ zero_le_one)
+  rwa [eval_charpoly, map_one] at h
+
+/-- If `f` has no real eigenvalue `μ > 1`, then `det (1 - f) ≥ 0`: the characteristic polynomial
+`det (t - f)` is monic and has no root `t > 1`. -/
+theorem det_one_sub_nonneg_of_not_hasEigenvalue {f : Module.End ℝ V}
+    (hf : ∀ μ : ℝ, 1 < μ → ¬ f.HasEigenvalue μ) : 0 ≤ (1 - f).det := by
+  have h := zero_le_eval_of_roots_le_of_leadingCoeff_nonneg (P := f.charpoly) (x := 1)
+    (fun y hy ↦ le_of_not_gt fun h1 ↦
       hf y h1 ((Module.End.hasEigenvalue_iff_isRoot_charpoly f y).mpr hy))
     (f.charpoly_monic.leadingCoeff ▸ zero_le_one)
   rwa [eval_charpoly, map_one] at h
