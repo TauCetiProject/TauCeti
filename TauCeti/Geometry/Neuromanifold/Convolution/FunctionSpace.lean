@@ -55,9 +55,10 @@ Kohn–Merkh–Montúfar–Trager:
 * `ConvolutionSpec.realizedFunctions_realizeWeights_of_filterLength_le_two`: over a semifield, with
   filter lengths `1` or `2`, the network realizes exactly these convolutions; for example four
   layers of filter length `2` realize exactly the real quartic forms with only real roots;
-* `ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two`: over a field of characteristic
-  other than two, two such layers realize exactly the filters `a X² + b X + c` whose discriminant
-  `b² - 4 a c` is a square; over `ℝ`, these are the filters with nonnegative discriminant
+* `ConvolutionSpec.realizedFunctions_realizeWeights_depth_two_isSquare_of_filterLength_le_two`: over
+  a field of characteristic other than two, two such layers realize exactly the filters
+  `a X² + b X + c` whose discriminant `b² - 4 a c` is a square; over `ℝ`, these are the filters
+  with nonnegative discriminant
   (`ConvolutionSpec.realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two`).
 
 ## References
@@ -230,8 +231,8 @@ valid convolutions of filter length `compositeLength A` whose filter polynomial 
 has a square discriminant `b² - 4 a c`. When both filter lengths are `2`, the filter is a binary
 quadratic form; for `a = 0` its discriminant `b²` is always a square, the form then having a root at
 infinity. -/
-theorem realizedFunctions_realizeWeights_of_depth_two [NeZero (2 : K)] (A : ConvolutionSpec K 2)
-    (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
+theorem realizedFunctions_realizeWeights_depth_two_isSquare_of_filterLength_le_two [NeZero (2 : K)]
+    (A : ConvolutionSpec K 2) (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
     (hk : ∀ i, 0 < A.filterLength i) (hk₂ : ∀ i, A.filterLength i ≤ 2)
     (hm : 0 < A.width (Fin.last 2)) :
     realizedFunctions A.realizeWeights =
@@ -255,8 +256,9 @@ theorem realizedFunctions_realizeWeights_of_depth_two [NeZero (2 : K)] (A : Conv
 
 /-- **Two layers of filter length at most two over `ℝ`** (Kohn–Merkh–Montúfar–Trager,
 Example 2.4). Over an ordered real closed field such as `ℝ`, the network of
-`ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two` realizes exactly the valid
-convolutions whose filter polynomial `a X² + b X + c` has a nonnegative discriminant. -/
+`ConvolutionSpec.realizedFunctions_realizeWeights_depth_two_isSquare_of_filterLength_le_two`
+realizes exactly the valid convolutions whose filter polynomial `a X² + b X + c` has a nonnegative
+discriminant. -/
 theorem realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two [LinearOrder K]
     [IsStrictOrderedRing K] [IsRealClosed K] (A : ConvolutionSpec K 2)
     (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
@@ -267,7 +269,8 @@ theorem realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two [Linea
         f = convolution (A.width_zero_eq_compositeLength hk hm) u ∧
           0 ≤ discrim ((ofFn A.compositeLength u).coeff 2)
             ((ofFn A.compositeLength u).coeff 1) ((ofFn A.compositeLength u).coeff 0)} := by
-  simp_rw [A.realizedFunctions_realizeWeights_of_depth_two hact hs hk hk₂ hm,
+  simp_rw [
+    A.realizedFunctions_realizeWeights_depth_two_isSquare_of_filterLength_le_two hact hs hk hk₂ hm,
     IsRealClosed.nonneg_iff_isSquare]
 
 end Splits
