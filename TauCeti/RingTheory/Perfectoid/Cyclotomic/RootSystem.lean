@@ -95,6 +95,23 @@ theorem isPrimitiveRoot_untilt_frobeniusEquiv_symm (h : IsPrimitiveRootSystem ε
     IsPrimitiveRoot ((frobeniusEquiv (PreTilt A p) p).symm ε).untilt p := by
   simpa using h.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm 1
 
+open TauCeti.Perfectoid _root_.WittVector in
+/-- Over a domain with principal Fontaine kernel, the cyclotomic period of any primitive
+root system generates that kernel. -/
+theorem ker_fontaineTheta_eq_span_xi_of_ker_eq_span [IsDomain A] (h : IsPrimitiveRootSystem ε)
+    {ξ : WittVector p (PreTilt A p)} (hξ : RingHom.ker (fontaineTheta A p) = span {ξ}) :
+    RingHom.ker (fontaineTheta A p) = span {xi p ε} := by
+  have hr := h.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+  have hm := RingHom.mem_ker.mpr (ε.fontaineTheta_xi_eq_zero hr)
+  have hd := ε.isDistinguished_xi hr.pow_eq_one
+  have h₀ := coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
+    (hξ ▸ mem_span_singleton_self ξ : ξ ∈ RingHom.ker (fontaineTheta A p))
+  rw [hξ] at hm ⊢
+  obtain ⟨y, hy⟩ := mem_span_singleton'.mp hm
+  rw [← hy] at hd ⊢
+  exact (span_singleton_mul_left_unit
+    ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson h₀ y).mp hd).1 ξ).symm
+
 /-- A primitive root system is not `1`. -/
 theorem ne_one (h : IsPrimitiveRootSystem ε) : ε ≠ 1 :=
   ε.ne_one_of_isPrimitiveRoot h.isPrimitiveRoot_untilt_frobeniusEquiv_symm
