@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
@@ -168,15 +169,16 @@ theorem continuous_unitaryOrbitalIntegral :
 /-- The unitary orbital integral is an entire function of the entries of the second matrix. -/
 private theorem differentiable_unitaryOrbitalIntegral_of (A : Matrix ι ι ℂ) :
     Differentiable ℂ fun z : ι → ι → ℂ ↦ unitaryOrbitalIntegral A (of z) := by
-  -- The exponent is the linear functional `Φ U` of `z` with coefficients the entries of `U⋆ A U`.
+  -- The exponent is the linear functional `Φ U : z ↦ tr (A U z U⋆)`.
   let Φ (U : unitaryGroup ι ℂ) : StrongDual ℂ (ι → ι → ℂ) :=
-    ∑ i, ∑ j, (star U.val * (A * U.val)) j i •
-      (ContinuousLinearMap.proj (R := ℂ) j ∘L ContinuousLinearMap.proj (φ := fun _ : ι ↦ ι → ℂ) i)
-  have hΦ : Continuous Φ := by fun_prop
+    (traceLinearMap ι ℂ ℂ ∘ₗ LinearMap.mulLeftRight ℂ (A * U.val, star U.val) ∘ₗ
+      (ofLinearEquiv ℂ).toLinearMap).toContinuousLinearMap
   have hΦ_apply (U : unitaryGroup ι ℂ) (z : ι → ι → ℂ) :
       Φ U z = (A * U.val * of z * star U.val).trace := by
-    rw [← trace_mul_cycle (of z) (star U.val) (A * U.val), Matrix.mul_assoc]
-    simp [Φ, trace, Matrix.mul_apply (M := of z), mul_comm (z _ _)]
+    simp [Φ]
+  have hΦ : Continuous Φ := continuous_clm_apply.2 fun z ↦ by
+    simp only [hΦ_apply]
+    fun_prop
   simpa only [unitaryOrbitalIntegral_def, hΦ_apply, smul_eq_mul, mul_one] using
     differentiable_integral_cexp_apply_smul_of_hasCompactSupport
       (μ := haarProb (unitaryGroup ι ℂ)) hΦ (integrable_const (1 : ℂ)) (.of_compactSpace _)

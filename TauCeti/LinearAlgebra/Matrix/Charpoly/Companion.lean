@@ -390,6 +390,7 @@ theorem charpolyCompanion_def (Z : Matrix (Fin n) (Fin n) R) (h : Z.charpoly.nat
   (rfl)
 
 /-- The entries of the companion matrix, in terms of the characteristic polynomial. -/
+@[simp]
 theorem charpolyCompanion_apply (Z : Matrix (Fin n) (Fin n) R) (i j : Fin n) :
     Z.charpolyCompanion i j =
       if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -Z.charpoly.coeff i else 0 := by
