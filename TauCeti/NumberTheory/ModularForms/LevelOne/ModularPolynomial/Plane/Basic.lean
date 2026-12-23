@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 public import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
-public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Sphere
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver

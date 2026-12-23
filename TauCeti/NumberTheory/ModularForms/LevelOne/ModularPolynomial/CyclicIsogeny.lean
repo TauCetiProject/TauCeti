@@ -8,12 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
-import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
+import TauCeti.Analysis.Complex.FieldEmbedding
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke.Marking
 import TauCeti.FieldTheory.IsAlgClosed.Cardinal
-import TauCeti.FieldTheory.IsAlgClosed.Embedding
 
 /-!
 # The modular equation and cyclic isogenies
@@ -76,22 +75,6 @@ private theorem exists_cyclicIsogeny_of_modularPolynomial_eq_zero {W W' : Weiers
     isAddCyclic_ker_iff, pointMapHom_ofIsogeny_quotientIsogeny, ker_quotientPointHom]
   infer_instance
 
-/-- An isogeny of degree `n` out of `E_z` that kills the point of `1 / n` has target of
-`j`-invariant `j(n z)`, like the quotient isogeny. -/
-private theorem j_scaleGL_smul_eq_of_pointMap_eq_zero (z : ℍ) {W' : WeierstrassCurve ℂ}
-    [W'.IsElliptic] (ψ : Isogeny z.periodPair.weierstrassCurve.toAffine W'.toAffine)
-    (hψ : ψ.degree = n)
-    (h : (Hom.ofIsogeny ψ).pointMap (z.periodPair.weierstrassPoint (1 / n)) = 0) :
-    j (scaleGL n • z) = W'.j := by
-  rw [← weierstrassCurve_j_quotientPeriodPair]
-  refine j_eq_of_ker_eq (φ := z.quotientIsogeny n) (ψ := ψ) (card_ker_eq_degree _)
-    (card_ker_eq_degree _) (AddSubgroup.eq_of_le_of_card_ge ?_ ?_)
-  · rw [ker_eq_map_ker_pointMapHom, ker_eq_map_ker_pointMapHom,
-      pointMapHom_ofIsogeny_quotientIsogeny, ker_quotientPointHom]
-    exact AddSubgroup.map_mono (AddSubgroup.zmultiples_le.mpr
-      ((Hom.mem_ker_pointMapHom_iff _ _).mpr h))
-  · rw [card_ker_eq_degree, card_ker_eq_degree, hψ, degree_quotientIsogeny]
-
 private theorem modularPolynomial_eq_zero_of_cyclicIsogeny {W W' : WeierstrassCurve ℂ}
     [W.IsElliptic] [W'.IsElliptic] (φ : Isogeny W.toAffine W'.toAffine) (hn : φ.degree = n)
     (hφ : IsAddCyclic φ.ker) : aevalAeval W.j W'.j (modularPolynomial n) = 0 := by
@@ -138,24 +121,21 @@ theorem aevalAeval_modularPolynomial_eq_zero_iff_exists_isogeny {F : Type*} [Fie
   have : V.IsElliptic := ⟨by simpa [isUnit_iff_ne_zero] using (V.map L.subtype).isUnit_Δ⟩
   have : V'.IsElliptic := ⟨by simpa [isUnit_iff_ne_zero] using (V'.map L.subtype).isUnit_Δ⟩
   -- The countable field `L` embeds in `ℂ`.
-  obtain ⟨g, -, -⟩ := TauCeti.IsAlgClosed.exists_ringHom_extend_of_cardinal_le
-    (D := ℤ) (K := L) (E := ℂ)
-    (by rw [Cardinal.mk_complex]; exact Cardinal.aleph0_lt_continuum)
-    (RingHom.injective_int (Int.castRingHom L)) (RingHom.injective_int (Int.castRingHom ℂ))
-    (by
-      rw [Cardinal.mk_complex, Cardinal.lift_continuum]
-      exact (Cardinal.lift_le_aleph0.mpr hcard).trans Cardinal.aleph0_le_continuum)
+  obtain ⟨g, hg⟩ := TauCeti.Complex.exists_algHom_injective (k := ℤ) (E := L)
+    (hcard.trans Cardinal.aleph0_le_continuum)
   have hn : (n : L) ≠ 0 := NeZero.ne _
   -- Neither side of the criterion changes between `F`, `L` and `ℂ`.
   have hF := aevalAeval_algHom_apply_eq_zero_iff L.subtype.toIntAlgHom L.subtype.injective
     V.j V'.j (modularPolynomial n)
-  have hC := aevalAeval_algHom_apply_eq_zero_iff g.toIntAlgHom g.injective
-    V.j V'.j (modularPolynomial n)
-  simp only [RingHom.toIntAlgHom_apply, ← map_j] at hF hC
+  have hC : aevalAeval (V.map g.toRingHom).j (V'.map g.toRingHom).j (modularPolynomial n) = 0 ↔
+      aevalAeval V.j V'.j (modularPolynomial n) = 0 := by
+    simp only [map_j, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      aevalAeval_algHom_apply_eq_zero_iff g hg]
+  simp only [RingHom.toIntAlgHom_apply, ← map_j] at hF
   rw [hF, ← hC]
   exact Iff.trans ⟨exists_cyclicIsogeny_of_modularPolynomial_eq_zero n,
       fun ⟨φ, h, hφ⟩ ↦ modularPolynomial_eq_zero_of_cyclicIsogeny n φ h hφ⟩
-    ((exists_degree_eq_and_isAddCyclic_ker_map_iff g hn).trans
+    ((exists_degree_eq_and_isAddCyclic_ker_map_iff g.toRingHom hn).trans
       (exists_degree_eq_and_isAddCyclic_ker_map_iff L.subtype hn).symm)
 
 /-- **The elliptic-curve criterion for the modular polynomial**: for elliptic curves `W` and `W'`

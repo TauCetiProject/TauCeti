@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Separability
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Torsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Cokernel
@@ -16,34 +16,37 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
 
 /-!
-# Kernels of isogenies under extension of a separably closed field
+# Kernels of isogenies under field extension
 
-Let `f : F →+* K` be a field homomorphism with `F` separably closed. A separable isogeny over `F`
-has as many points in its kernel as its degree, and the degree does not change under base change.
-So the kernel of the base change is the image of the original kernel.
+Let `f : F →+* K` be a field homomorphism. If an isogeny over `F` has as many points in its kernel
+as its degree, then so does its base change, because the degree does not change. So the kernel of
+the base change is the image of the original kernel. By `TauCeti.Isogeny.card_ker_eq_degree` this
+applies to every separable isogeny if `F` is separably closed.
 
-Conversely let `ψ : W₁ → W₂` be an isogeny over `K` between curves defined over `F`, of degree `n`
-invertible in `F`. Its kernel consists of `n`-torsion points, and these are defined over `F`. The
-quotient of `W₁` by the corresponding subgroup of `W₁(F)` has over `K` the kernel of `ψ`, so its
-`j`-invariant is that of `W₂`, and it is isomorphic to `W₂` over `F`. Hence `ψ` has the same kernel
-as the base change of an isogeny over `F` of the same degree. In particular an isogeny of degree `n`
-with cyclic kernel exists over `K` exactly when one exists over `F`.
+Conversely let `F` be separably closed, and let `ψ : W₁ → W₂` be an isogeny over `K` between curves
+defined over `F`, of degree `n` invertible in `F`. Its kernel consists of `n`-torsion points, and
+these are defined over `F`. The quotient of `W₁` by the corresponding subgroup of `W₁(F)` has over
+`K` the kernel of `ψ`, so its `j`-invariant is that of `W₂`, and it is isomorphic to `W₂` over `F`.
+Hence `ψ` has the same kernel as the base change of an isogeny over `F` of the same degree. In
+particular an isogeny of degree `n` with cyclic kernel exists over `K` exactly when one exists over
+`F`.
 
 ## Main results
 
-* `TauCeti.Isogeny.Hom.comap_mapAlongHom_ker_pointMapHom_map`: a point over `F` is in the kernel of
-  a base change exactly when it is in the kernel, for any field `F`.
-* `TauCeti.Isogeny.ker_pointMapHom_map`: the kernel on points of the base change of a separable
-  isogeny is the image of the kernel on points.
+* `TauCeti.Isogeny.ker_pointMapHom_map`: if an isogeny has as many points in its kernel as its
+  degree, the kernel on points of its base change is the image of the kernel on points.
+* `TauCeti.Isogeny.isAddCyclic_ker_map_iff`: the kernel of the base change of such an isogeny is
+  cyclic exactly when the kernel of the isogeny is.
 * `TauCeti.Isogeny.ker_pointMapHom_le_range_mapAlongHom`,
-  `TauCeti.Isogeny.card_ker_eq_degree_of_natCast_degree_ne_zero`: the kernel of an isogeny over
-  `K` out of a curve defined over `F`, of degree invertible in `F`, consists of points over `F` and
-  has as many points as the degree.
-* `TauCeti.Isogeny.exists_degree_eq_and_ker_map_eq`: an isogeny over `K` of degree invertible in
-  `F`, between curves defined over `F`, has the kernel of the base change of an isogeny over `F` of
-  the same degree.
-* `TauCeti.Isogeny.exists_degree_eq_and_isAddCyclic_ker_map_iff`: an isogeny of degree `n` with
-  cyclic kernel exists over `K` exactly when one exists over `F`, for `n` invertible in `F`.
+  `TauCeti.Isogeny.card_ker_eq_degree_of_natCast_degree_ne_zero`: for `F` separably closed, the
+  kernel of an isogeny over `K` out of a curve defined over `F`, of degree invertible in `F`,
+  consists of points over `F` and has as many points as the degree.
+* `TauCeti.Isogeny.exists_degree_eq_and_ker_map_eq`: for `F` separably closed, an isogeny over `K`
+  of degree invertible in `F`, between curves defined over `F`, has the kernel of the base change of
+  an isogeny over `F` of the same degree.
+* `TauCeti.Isogeny.exists_degree_eq_and_isAddCyclic_ker_map_iff`: for `F` separably closed and `n`
+  invertible in `F`, an isogeny of degree `n` with cyclic kernel exists over `K` exactly when one
+  exists over `F`.
 
 ## References
 
@@ -58,54 +61,31 @@ open WeierstrassCurve WeierstrassCurve.Affine
 namespace TauCeti.Isogeny
 
 variable {F K : Type*} [Field F] [Field K] [DecidableEq F] [DecidableEq K]
-  [IsSepClosed F] {W₁ W₂ : Affine F} [W₁.IsElliptic] [W₂.IsElliptic]
+  {W₁ W₂ : Affine F} [W₁.IsElliptic] [W₂.IsElliptic]
 
-omit [IsSepClosed F] in
-/-- A point over `F` is in the kernel of the base change of a morphism exactly when it is in the
-kernel of the morphism. -/
-theorem Hom.comap_mapAlongHom_ker_pointMapHom_map (h : Hom W₁ W₂) (f : F →+* K) :
-    (h.map f).pointMapHom.ker.comap (Point.mapAlongHom f f.injective) = h.pointMapHom.ker := by
-  ext P
-  rw [AddSubgroup.mem_comap, Hom.mem_ker_pointMapHom_iff, Hom.mem_ker_pointMapHom_iff,
-    Point.mapAlongHom_apply, Hom.pointMap_map, ← Point.mapAlong_zero f f.injective,
-    (Point.mapAlong_injective f f.injective).eq_iff]
-
-private theorem ker_pointMapHom_map_of_isSepClosed [IsSepClosed K] (φ : Isogeny W₁ W₂)
-    (f : F →+* K) [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
+/-- **The kernel of an isogeny with as many points in its kernel as its degree does not grow** in a
+field extension: the kernel on points of the base change is the image of the kernel on points. Over
+a separably closed field `card_ker_eq_degree` gives the hypothesis for separable isogenies. -/
+theorem ker_pointMapHom_map (φ : Isogeny W₁ W₂) (f : F →+* K) (hφ : Nat.card φ.ker = φ.degree) :
     (Hom.ofIsogeny (φ.map f)).pointMapHom.ker =
       (Hom.ofIsogeny φ).pointMapHom.ker.map (Point.mapAlongHom f f.injective) := by
-  have := isSeparable_map φ f
   have := (Hom.ofIsogeny (φ.map f)).finite_ker_pointMapHom (Hom.ofIsogeny_ne_zero _)
   refine (AddSubgroup.eq_of_le_of_card_ge ?_ ?_).symm
   · rw [AddSubgroup.map_le_iff_le_comap, ← Hom.ofIsogeny_map,
       Hom.comap_mapAlongHom_ker_pointMapHom_map]
   · rw [AddSubgroup.card_map_of_injective (Point.mapAlongHom_injective f f.injective),
-      card_ker_pointMapHom_ofIsogeny, card_ker_pointMapHom_ofIsogeny, degree_map]
+      ← card_ker_eq_card_ker_pointMapHom, ← card_ker_eq_card_ker_pointMapHom, hφ, ← degree_map φ f]
+    exact card_ker_le_degree _
 
-/-- **The kernel of a separable isogeny over a separably closed field `F` does not grow** in an
-extension `K` of `F`: the kernel on points of the base change is the image of the kernel on
-points. -/
-theorem ker_pointMapHom_map (φ : Isogeny W₁ W₂) (f : F →+* K)
-    [Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.FunctionField] :
-    (Hom.ofIsogeny (φ.map f)).pointMapHom.ker =
-      (Hom.ofIsogeny φ).pointMapHom.ker.map (Point.mapAlongHom f f.injective) := by
-  classical
-  rw [← Hom.comap_mapAlongHom_ker_pointMapHom_map (Hom.ofIsogeny φ) f, Hom.ofIsogeny_map,
-    AddSubgroup.map_comap_eq_self]
-  intro P hP
-  -- Over an algebraic closure of `K` the kernel comes from `F`, by counting.
-  let g := algebraMap K (AlgebraicClosure K)
-  rw [← Hom.comap_mapAlongHom_ker_pointMapHom_map _ g, AddSubgroup.mem_comap,
-    Hom.ofIsogeny_map] at hP
-  -- The curve `(W₁.map f).map g` is `W₁.map (g.comp f)` by definition (`WeierstrassCurve.map_map`),
-  -- so points of the two are compared by `exact` and not by rewriting.
-  have h := ker_pointMapHom_map_of_isSepClosed φ (g.comp f)
-  rw [← map_map φ f g] at h
-  obtain ⟨Q, -, hQ⟩ := h.le hP
-  rw [Point.mapAlongHom_apply, Point.mapAlongHom_apply] at hQ
-  refine ⟨Q, Point.mapAlong_injective g g.injective ?_⟩
-  rw [Point.mapAlongHom_apply]
-  exact (Point.mapAlong_mapAlong f f.injective g g.injective Q).trans hQ
+/-- If an isogeny has as many points in its kernel as its degree, then the kernel of its base change
+is cyclic exactly when its kernel is. -/
+theorem isAddCyclic_ker_map_iff (φ : Isogeny W₁ W₂) (f : F →+* K)
+    (hφ : Nat.card φ.ker = φ.degree) : IsAddCyclic (φ.map f).ker ↔ IsAddCyclic φ.ker := by
+  rw [isAddCyclic_ker_iff, isAddCyclic_ker_iff, ker_pointMapHom_map φ f hφ]
+  exact ((Hom.ofIsogeny φ).pointMapHom.ker.equivMapOfInjective _
+    (Point.mapAlongHom_injective f f.injective)).isAddCyclic.symm
+
+variable [IsSepClosed F]
 
 omit [W₂.IsElliptic] in
 /-- The kernel on points of an isogeny over `K` out of a curve defined over the separably closed
@@ -115,8 +95,7 @@ theorem ker_pointMapHom_le_range_mapAlongHom (f : F →+* K) {V : Affine K} [V.I
     (Hom.ofIsogeny ψ).pointMapHom.ker ≤ (Point.mapAlongHom (W := W₁) f f.injective).range := by
   intro P hP
   obtain ⟨Q, hQ⟩ := (WeierstrassCurve.torsionMapAlong_bijective W₁ f (N := ψ.degree)
-    (mod_cast hψ)).2 ⟨P, (Submodule.mem_torsionBy_iff _ _).mpr (by
-      rw [natCast_zsmul, ψ.nsmul_eq_zero_of_mem_ker_pointMapHom hP])⟩
+    (mod_cast hψ)).2 (ψ.kerToTorsion ⟨P, hP⟩)
   exact ⟨Q, by simpa using congrArg Subtype.val hQ⟩
 
 omit [DecidableEq F] [W₂.IsElliptic] in
@@ -141,11 +120,15 @@ theorem card_ker_eq_degree_of_natCast_degree_ne_zero (f : F →+* K) {V : Affine
     refine ⟨Point.mapAlong f f.injective Q, ?_⟩
     rw [Point.mapAlongHom_apply]
     exact (Point.mapAlong_mapAlong f f.injective g g.injective Q).trans hQ
-  rw [ker_eq_map_ker_pointMapHom, AddSubgroup.card_map_of_injective
-      (Point.equivBaseChangeSelf _).injective, ← Hom.comap_mapAlongHom_ker_pointMapHom_map _ g,
-    Hom.ofIsogeny_map,
-    ← AddSubgroup.card_map_of_injective (Point.mapAlongHom_injective g g.injective),
-    AddSubgroup.map_comap_eq_self hle, card_ker_pointMapHom_ofIsogeny, degree_map]
+  calc Nat.card ψ.ker
+      = Nat.card ((Hom.ofIsogeny (ψ.map g)).pointMapHom.ker.comap
+          (Point.mapAlongHom g g.injective)) := by
+        rw [card_ker_eq_card_ker_pointMapHom, ← Hom.ofIsogeny_map,
+          Hom.comap_mapAlongHom_ker_pointMapHom_map]
+    _ = Nat.card (Hom.ofIsogeny (ψ.map g)).pointMapHom.ker := by
+        rw [← AddSubgroup.card_map_of_injective (Point.mapAlongHom_injective g g.injective),
+          AddSubgroup.map_comap_eq_self hle]
+    _ = ψ.degree := by rw [card_ker_pointMapHom_ofIsogeny, degree_map]
 
 omit [DecidableEq F] in
 /-- **Isogenies of invertible degree are defined over a separably closed field, up to an
@@ -164,17 +147,21 @@ theorem exists_degree_eq_and_ker_map_eq (f : F →+* K) (ψ : Isogeny (W₁.map 
   have hΦ : Φ.map (Point.mapAlongHom f f.injective) = (Hom.ofIsogeny ψ).pointMapHom.ker :=
     AddSubgroup.map_comap_eq_self (ker_pointMapHom_le_range_mapAlongHom f ψ hψ)
   have hcard : Nat.card (Φ.map e) = ψ.degree := by
-    rw [AddSubgroup.card_map_of_injective he, ← hψcard, ker_eq_map_ker_pointMapHom ψ, ← hΦ,
-      AddSubgroup.card_map_of_injective (Point.equivBaseChangeSelf _).injective,
-      AddSubgroup.card_map_of_injective (Point.mapAlongHom_injective f f.injective)]
+    calc Nat.card (Φ.map e)
+        = Nat.card (Φ.map (Point.mapAlongHom f f.injective)) := by
+          rw [AddSubgroup.card_map_of_injective he,
+            AddSubgroup.card_map_of_injective (Point.mapAlongHom_injective f f.injective)]
+      _ = ψ.degree := by rw [hΦ, ← card_ker_eq_card_ker_pointMapHom, hψcard]
   have : Finite (Φ.map e) := Nat.finite_of_card_ne_zero (hcard ▸ ψ.degree_ne_zero)
   let φ := veluIsogeny W₁ (Φ.map e)
   have hφ : (Hom.ofIsogeny φ).pointMapHom.ker = Φ :=
     AddSubgroup.map_injective he <|
       (ker_eq_map_ker_pointMapHom φ).symm.trans (ker_veluIsogeny W₁ _)
   have hdeg : φ.degree = ψ.degree := (degree_veluIsogeny W₁ _).trans hcard
+  have hφcard : Nat.card φ.ker = φ.degree := by rw [ker_veluIsogeny, degree_veluIsogeny]
   have hker : (φ.map f).ker = ψ.ker := by
-    rw [ker_eq_map_ker_pointMapHom, ker_eq_map_ker_pointMapHom, ker_pointMapHom_map, hφ, hΦ]
+    rw [ker_eq_map_ker_pointMapHom, ker_eq_map_ker_pointMapHom, ker_pointMapHom_map φ f hφcard,
+      hφ, hΦ]
   -- The quotient has the `j`-invariant of `W₂` over `K`, hence over `F`, so it is isomorphic to it.
   have hj := j_eq_of_ker_eq (by rw [hker, hψcard, degree_map, hdeg]) hψcard hker
   rw [WeierstrassCurve.map_j, WeierstrassCurve.map_j, f.injective.eq_iff] at hj
@@ -191,9 +178,7 @@ theorem exists_degree_eq_and_isAddCyclic_ker_map_iff (f : F →+* K) {n : ℕ} (
   have key (φ : Isogeny W₁ W₂) (hφ : φ.degree = n) :
       IsAddCyclic (φ.map f).ker ↔ IsAddCyclic φ.ker := by
     have := (φ.isSeparable_dual_and_self_iff.mpr (hφ ▸ hn)).2
-    rw [isAddCyclic_ker_iff, isAddCyclic_ker_iff, ker_pointMapHom_map]
-    exact ((Hom.ofIsogeny φ).pointMapHom.ker.equivMapOfInjective _
-      (Point.mapAlongHom_injective f f.injective)).isAddCyclic.symm
+    exact φ.isAddCyclic_ker_map_iff f φ.card_ker_eq_degree
   constructor
   · rintro ⟨ψ, rfl, hψ⟩
     obtain ⟨φ, hφ, hker⟩ := exists_degree_eq_and_ker_map_eq f ψ hn
