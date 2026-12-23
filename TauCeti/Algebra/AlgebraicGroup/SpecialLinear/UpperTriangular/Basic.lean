@@ -127,28 +127,17 @@ theorem mem_definingPointsSubgroup_iff
       (CommAlgCat.of R A) g,
     SpecialLinear.pointsMulEquiv_toGL]
 
-/-- The point subgroup cut out by the upper-triangular Hopf ideal is the subgroup of
-upper-triangular determinant-one matrices. -/
-private noncomputable def definingPointsSubgroupMulEquiv :
-    CommHopfAlgCat.quotientPointsSubgroup
-        (SpecialLinear.coordinateHopfAlgebra R n) (definingHopfIdeal R n)
-        (CommAlgCat.of R A) ≃*
-      (upperTriangularGroup (Fin n) A).comap Matrix.SpecialLinearGroup.toGL :=
-  Subgroup.congrOfMapEq (SpecialLinear.pointsMulEquiv (R := R) (A := A) n) <| by
-    ext g
-    rw [← (SpecialLinear.pointsMulEquiv (R := R) (A := A) n).toMonoidHom_eq_coe,
-      Subgroup.mem_map_equiv, mem_definingPointsSubgroup_iff, MulEquiv.apply_symm_apply,
-      Subgroup.mem_comap]
-
 /-- The group of algebra-valued points of the upper-triangular coordinate Hopf algebra of `SLₙ`
 is the group of upper-triangular determinant-one matrices. -/
 noncomputable def pointsMulEquiv :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A) ≃*
       (upperTriangularGroup (Fin n) A).comap Matrix.SpecialLinearGroup.toGL :=
-  ((CommHopfAlgCat.quotientPointsSubgroupNatIso
-      (SpecialLinear.coordinateHopfAlgebra R n) (definingHopfIdeal R n)).app
-      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
-    (definingPointsSubgroupMulEquiv R n)
+  CommHopfAlgCat.quotientPointsMulEquivOfMapEq (SpecialLinear.coordinateHopfAlgebra R n)
+    (definingHopfIdeal R n) (CommAlgCat.of R A) (SpecialLinear.pointsMulEquiv R n) <| by
+      ext g
+      rw [← (SpecialLinear.pointsMulEquiv (R := R) (A := A) n).toMonoidHom_eq_coe,
+        Subgroup.mem_map_equiv, mem_definingPointsSubgroup_iff, MulEquiv.apply_symm_apply,
+        Subgroup.mem_comap]
 
 /-- Under the upper-triangular and special-linear point equivalences, the quotient-point
 inclusion is the ordinary inclusion of upper-triangular matrices into `SLₙ`. -/
@@ -159,17 +148,8 @@ theorem pointsMulEquiv_coe
         (CommHopfAlgCat.quotientPointsHom
           (SpecialLinear.coordinateHopfAlgebra R n) (definingHopfIdeal R n)
           (CommAlgCat.of R A) f) =
-      (pointsMulEquiv R n (A := A) f : Matrix.SpecialLinearGroup (Fin n) A) := by
-  have hcomponent := CommHopfAlgCat.quotientPointsSubgroupNatIso_hom_app_apply
-    (SpecialLinear.coordinateHopfAlgebra R n) (definingHopfIdeal R n) (CommAlgCat.of R A) f
-  calc
-    _ = SpecialLinear.pointsMulEquiv (R := R) (A := A) n
-          (((CommHopfAlgCat.quotientPointsSubgroupNatIso
-            (SpecialLinear.coordinateHopfAlgebra R n) (definingHopfIdeal R n)).app
-            (CommAlgCat.of R A)).hom f).val :=
-      (congrArg
-        (fun g ↦ SpecialLinear.pointsMulEquiv (R := R) (A := A) n g.val) hcomponent).symm
-    _ = _ := (Subgroup.coe_congrOfMapEq_apply _ _ _).symm
+      (pointsMulEquiv R n (A := A) f : Matrix.SpecialLinearGroup (Fin n) A) :=
+  (CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..).symm
 
 /-- The ambient point attached to an upper-triangular determinant-one matrix is the
 special-linear point attached to that matrix. -/

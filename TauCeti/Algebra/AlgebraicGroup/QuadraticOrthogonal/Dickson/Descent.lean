@@ -287,8 +287,8 @@ theorem mapDomain_dicksonMap_eq_one_iff
   rw [ConstantGroup.zmodTwo_point_eq_one_iff, BialgHom.mapDomain_apply_apply]
 
 /-- **Scalars in `O(q)` have trivial Dickson invariant**: a point of `O(q)` whose matrix is a scalar
-lies in the kernel of `D_q`. Such a scalar has square `1`; over a ring in which `2` is not
-invertible there can be more of them than `1` and `-1`. -/
+lies in the kernel of `D_q`. Such a scalar has square `1`; where `2` is not invertible it need not
+be `1` or `-1`, even over a connected base. -/
 theorem mapDomain_dicksonMap_eq_one_of_eq_scalar
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) q)
       (CommAlgCat.of R A)) {s : Aˣ}
