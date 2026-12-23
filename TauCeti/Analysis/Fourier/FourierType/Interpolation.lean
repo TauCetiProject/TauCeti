@@ -146,7 +146,7 @@ private theorem norm_integral_fourier_pairing_le (h : FourierBound X V p q A)
   calc ‖ComplexMethodSpace.ofInter θ (T x y)‖ ≤
         1 ^ (1 - θ) * (A : ℝ) ^ θ *
           (‖ComplexMethodSpace.ofInter θ x‖ * ‖ComplexMethodSpace.ofInter θ y‖) :=
-      ComplexMethodSpace.norm_ofInter_apply_le T zero_le_one A.coe_nonneg h₀' h₁' x y
+      ComplexMethodSpace.norm_ofInter_apply_le T h₀' h₁' x y
     _ ≤ _ := by
       simp only [Real.one_rpow, one_mul]
       rw [mul_assoc]

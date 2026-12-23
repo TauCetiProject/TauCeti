@@ -86,7 +86,7 @@ theorem norm_add_le_rpow_mul_rpow_mul_norm {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀
     ‖T₀ f₀ + T₁ f₁‖ = ‖ComplexMethodSpace.map θ T₀ T₁ hD u‖ := by
       rw [← hout, norm_refl_sumSpaceEmbed, ComplexMethodSpace.norm_refl]
     _ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖u‖ :=
-      ComplexMethodSpace.norm_map_le T₀ T₁ hD hM₀ hM₁ h₀ h₁ u
+      ComplexMethodSpace.norm_map_le T₀ T₁ hD h₀ h₁ u
     _ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := mul_le_mul_of_nonneg_left hnorm (by positivity)
 
 /-- The Riesz–Thorin interpolant of compatible maps into one normed space. It sends every

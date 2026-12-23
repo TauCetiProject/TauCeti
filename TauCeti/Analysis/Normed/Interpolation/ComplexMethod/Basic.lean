@@ -634,6 +634,31 @@ theorem eq_zero_of_notMem (hθ : θ ∉ Icc 0 1) (u : C.ComplexMethodSpace θ) :
   obtain ⟨g, rfl⟩ := mk_surjective u
   rw [toSum_mk, C.stripEval_eq_zero (by simpa using hθ), map_zero, zero_apply]
 
+/-- A nonzero element of `[X₀, X₁]_θ` forces both endpoint spaces to be nontrivial: if one of
+them is zero, every admissible function vanishes on the open strip, hence on the closed strip. -/
+theorem nontrivial_of_ne_zero {u : C.ComplexMethodSpace θ} (hu : u ≠ 0) :
+    Nontrivial X₀ ∧ Nontrivial X₁ := by
+  have hθ : θ ∈ Icc 0 1 := by_contra fun h => hu (eq_zero_of_notMem h u)
+  obtain ⟨g, rfl⟩ := mk_surjective u
+  have hF := C.isStripFunction_stripFunction g
+  by_contra h
+  have h0 : EqOn (C.stripFunction g) 0 (verticalStrip 0 1) := fun z hz => by
+    have hz' : z.re ∈ Ioo (0 : ℝ) 1 := hz
+    refine norm_le_zero_iff.1 ((hF.norm_le_rpow_mul_rpow
+      (verticalStrip_subset_verticalClosedStrip 0 1 hz)).trans_eq ?_)
+    rcases not_and_or.1 h with h | h <;> rw [not_nontrivial_iff_subsingleton] at h
+    · rw [show (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1 = 0 from
+          ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _, norm_zero,
+        Real.zero_rpow (sub_pos.2 hz'.2).ne', zero_mul]
+    · rw [show (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2 = 0 from
+          ZeroAtInftyContinuousMap.ext fun _ => Subsingleton.elim _ _, norm_zero,
+        Real.zero_rpow hz'.1.ne', mul_zero]
+  have h1 := h0.of_subset_closure hF.diffContOnCl.continuousOn continuousOn_const
+    subset_closure subset_rfl
+  refine hu (toSum_injective ?_)
+  rw [map_zero, toSum_mk, stripEval_apply]
+  exact h1 ((closure_verticalStrip zero_lt_one).ge (by simpa using hθ))
+
 /-- The inclusion of `[X₀, X₁]_θ` into the sum space does not increase norms. -/
 theorem norm_toSum_le (u : C.ComplexMethodSpace θ) : ‖toSum u‖ ≤ ‖u‖ := by
   refine le_of_forall_gt fun r hr => ?_

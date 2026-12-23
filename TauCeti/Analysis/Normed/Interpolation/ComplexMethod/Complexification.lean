@@ -17,7 +17,7 @@ normed spaces, take a compatible couple `(Y₀, Y₁)` of complex normed spaces 
 `J₀ : X₀ → Y₀`, `J₁ : X₁ → Y₁` that agree on the intersection. For any such data,
 `TauCeti.CompatibleCouple.ComplexMethodSpace.realInterClosure` is the closure of the image of
 `X₀ ∩ X₁` in `[Y₀, Y₁]_θ`, a real subspace with the inherited norm, complete when `Y₀` and `Y₁`
-are. The image of `X₀ ∩ X₁` is dense in it, through the bundled inclusion
+are. The image of `X₀ ∩ X₁` is dense in it, under the bundled canonical map
 `TauCeti.CompatibleCouple.ComplexMethodSpace.interToRealInterClosure`.
 
 When `J₀`, `J₁` are complexification inclusions, that is, `Y₀`, `Y₁` are complexifications of
@@ -116,7 +116,8 @@ theorem realInterClosure_le_iff {S : Submodule ℝ (D.ComplexMethodSpace θ)}
   rintro _ ⟨x, rfl⟩
   exact h x
 
-/-- The inclusion of the real intersection `X₀ ∩ X₁` into the real interpolation space. -/
+/-- The canonical map of the real intersection `X₀ ∩ X₁` into the real interpolation space:
+`ofInter θ` applied to the image under `J₀`, `J₁`. -/
 def interToRealInterClosure : C.inter →L[ℝ] realInterClosure θ J₀ J₁ hJ :=
   (((ofInter θ).restrictScalars ℝ) ∘L interOfReal J₀ J₁ hJ).codRestrict _ fun x ↦ by
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
@@ -214,8 +215,8 @@ theorem coe_realInterClosureMap (u : realInterClosure θ J₀ J₁ hJ) :
   rw [realInterClosureMap, ContinuousLinearMap.coe_restrict_apply,
     ContinuousLinearMap.coe_restrictScalars']
 
-/-- On the real intersection, `realInterClosureMap` sends `x` to any `x'` with first coordinate
-`T₀ x`. -/
+/-- `realInterClosureMap` sends the image of `x ∈ X₀ ∩ X₁` under the canonical map
+`interToRealInterClosure` to the image of any `x'` with first coordinate `T₀ x`. -/
 theorem realInterClosureMap_interToRealInterClosure {x : C.inter}
     {x' : C'.inter} (hx : C'.interFst x' = T₀ (C.interFst x)) :
     realInterClosureMap θ hJ hJ' S₀ S₁ hS T₀ T₁ hT hST₀ (interToRealInterClosure θ J₀ J₁ hJ x) =
@@ -340,8 +341,9 @@ theorem realInterClosureEquiv_symm_apply (u : realInterClosure θ J₀' J₁' hJ
     rw [coe_realInterClosureEquiv_symm, mapEquiv_symm_apply]
     exact (coe_realInterClosureMap _ _ _ _ _ _ _ _).symm
 
-/-- On the real intersection, the isomorphism of real interpolation spaces is the identity of
-`X₀ ∩ X₁`. -/
+/-- The isomorphism of real interpolation spaces sends the image of `x ∈ X₀ ∩ X₁` under the
+canonical map `interToRealInterClosure` for `J₀`, `J₁` to its image under the one for `J₀'`,
+`J₁'`. -/
 @[simp]
 theorem realInterClosureEquiv_interToRealInterClosure (x : C.inter) :
     realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀ (interToRealInterClosure θ J₀ J₁ hJ x) =
@@ -349,8 +351,9 @@ theorem realInterClosureEquiv_interToRealInterClosure (x : C.inter) :
   rw [realInterClosureEquiv_apply]
   exact realInterClosureMap_interToRealInterClosure _ _ _ _ _ _ _ rfl
 
-/-- On the real intersection, the inverse isomorphism of real interpolation spaces is the identity
-of `X₀ ∩ X₁`. -/
+/-- The inverse isomorphism of real interpolation spaces sends the image of `x ∈ X₀ ∩ X₁` under
+the canonical map `interToRealInterClosure` for `J₀'`, `J₁'` to its image under the one for `J₀`,
+`J₁`. -/
 @[simp]
 theorem realInterClosureEquiv_symm_interToRealInterClosure (x : C.inter) :
     (realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀).symm
@@ -396,8 +399,9 @@ abbrev realComplexMethod (θ : ℝ) : Submodule ℝ (C.complexify.ComplexMethodS
   realInterClosure θ (Complexification.ofRealLI X₀).toContinuousLinearMap
     (Complexification.ofRealLI X₁).toContinuousLinearMap C.complexify_embed₀_ofRealLI_interFst
 
-/-- The inclusion of `X₀ ∩ X₁` into the complex interpolation space of the real couple, with
-dense range by `ComplexMethodSpace.denseRange_interToRealInterClosure`. -/
+/-- The canonical map of `X₀ ∩ X₁` into the complex interpolation space of the real couple (an
+inclusion for `0 ≤ θ ≤ 1`), with dense range by
+`ComplexMethodSpace.denseRange_interToRealInterClosure`. -/
 abbrev interToRealComplexMethod (θ : ℝ) : C.inter →L[ℝ] C.realComplexMethod θ :=
   interToRealInterClosure θ _ _ C.complexify_embed₀_ofRealLI_interFst
 

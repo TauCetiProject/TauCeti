@@ -255,7 +255,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
       ← map_smul (L1AddLinfty.ofLp : Lp C.SumSpace p μ →L[ℂ] L1AddLinfty ℂ C.SumSpace μ),
       weight_smul_indicatorConstLp (hA y) (hμA y)]
   · -- Stein's interpolation theorem with contractive boundary operators
-    refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT zero_le_one zero_le_one
+    refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT (M₀ := 1) (M₁ := 1)
       (fun t x => ?_) (fun t x => ?_) _).trans ?_
     · rw [one_mul]
       simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
@@ -508,7 +508,7 @@ theorem norm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
   have hc₁ (i : ι) (t : ℝ) : μ.real (A i) ^ (1 - p₁.toReal⁻¹) *
       ‖weight (1 - p₀.toReal⁻¹) (1 - p₁.toReal⁻¹) (μ.real (A i)) (1 + t * I)‖ ≤ 1 := by
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
-  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ zero_le_one zero_le_one
+  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ (M₀ := 1) (M₁ := 1)
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
   · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₀ i t) x
     rw [← PiLp.univ_sum_single (WithLp.toLp p₀ _)] at h

@@ -84,13 +84,13 @@ theorem norm_mapEquiv_eq_mul {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h₀ : ∀ x
     rw [eq_inv_mul_iff_mul_eq₀ ha.ne', ← h₀, ContinuousLinearEquiv.apply_symm_apply]
   have hsymm₁ (y : Y₁) : ‖e₁.symm y‖ = b⁻¹ * ‖y‖ := by
     rw [eq_inv_mul_iff_mul_eq₀ hb.ne', ← h₁, ContinuousLinearEquiv.apply_symm_apply]
-  have hup := norm_map_le (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h ha.le hb.le
+  have hup := norm_map_le (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
     (fun x => (h₀ x).le) (fun x => (h₁ x).le) u
   rw [← mapEquiv_apply (hsymm := hsymm)] at hup
   refine le_antisymm hup ?_
   -- Exactness for the inverse isomorphism bounds `‖u‖_θ` by the norm of its image.
   have hle := norm_map_le (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
-    (inv_nonneg.2 ha.le) (inv_nonneg.2 hb.le) (fun y => (hsymm₀ y).le)
+    (fun y => (hsymm₀ y).le)
     (fun y => (hsymm₁ y).le) (mapEquiv θ e₀ e₁ h hsymm u)
   rw [← mapEquiv_symm_apply (h := h), ContinuousLinearEquiv.symm_apply_apply,
     Real.inv_rpow ha.le, Real.inv_rpow hb.le] at hle

@@ -299,7 +299,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
     rw [ComplexMethodSpace.toSum_analyticFamilyMap, ComplexMethodSpace.toSum_ofInter hθ, hone₁]
     exact sumSpaceEmbed_sumFamily_self f hf hp_top g hfg
   · refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT (M₀ := N ^ (1 + (0 - θ) * s))
-      (M₁ := N ^ (1 + (1 - θ) * s)) (by positivity) (by positivity)
+      (M₁ := N ^ (1 + (1 - θ) * s))
       (fun t c => by simpa only [interFst_fiberInter] using h₀ t c)
       (fun t c => by simpa only [interSnd_fiberInter] using h₁ t c) _).trans ?_
     have hone : ‖ComplexMethodSpace.ofInter θ one‖ ≤ 1 :=
@@ -437,7 +437,6 @@ theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm
   · obtain rfl : p = p₁ := by simpa using hp
     rw [ComplexMethodSpace.norm_ofInter_one, Lp.norm_def, eLpNorm_congr_ae he]
   have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq Fact.out Fact.out hθ hp⟩
-  have hp_top := (eq_top_iff_of_inv_eq ⟨hθ₀, hθ₁⟩ hp).1
   have h₀ := Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interFst x)
   have h₁ := (Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interSnd x)).ae_eq he.symm
   have hx : MemLp ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ := by
@@ -445,7 +444,7 @@ theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm
     · exact h₀.of_le_of_le h₁ (zero_lt_one.trans_le Fact.out).ne' hp₀ hp₁
     · exact h₁.of_le_of_le h₀ (zero_lt_one.trans_le Fact.out).ne' hp₁ hp₀
   obtain ⟨u, hu, hnorm⟩ :=
-    exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le hθ hp hp_top (hx.toLp _)
+    exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo ⟨hθ₀, hθ₁⟩ hp (hx.toLp _)
   have heq : ComplexMethodSpace.ofInter θ x = u := by
     apply ComplexMethodSpace.toSum_injective
     apply (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed_injective
