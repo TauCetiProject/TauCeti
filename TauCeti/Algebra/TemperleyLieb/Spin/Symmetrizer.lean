@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TemperleyLieb.JonesWenzl
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
 import TauCeti.Data.Nat.Factorial.NatCast
+import TauCeti.Logic.Function.Swap
 import TauCeti.RepresentationTheory.NormDeformation.Basic
 
 /-!
@@ -108,23 +109,9 @@ variable [CommRing R]
 theorem spinGenerator_one (j k : Fin n) :
     spinGenerator (1 : Rˣ) j k = spinPerm R n (swap j k) - 1 := by
   ext s t
-  -- Two configurations agree when they agree outside and inside the pair of strands.
-  have h1 (s t : Fin n → Bool) : s = t ↔
-      (∀ l ∉ ({j, k} : Finset (Fin n)), s l = t l) ∧ s j = t j ∧ s k = t k := by
-    refine ⟨fun h ↦ by simp [h], fun h ↦ funext fun l ↦ ?_⟩
-    by_cases hl : l ∈ ({j, k} : Finset (Fin n))
-    · rcases Finset.mem_insert.mp hl with rfl | hl
-      · exact h.2.1
-      · exact Finset.mem_singleton.mp hl ▸ h.2.2
-    · exact h.1 l hl
-  have hs : s = t ∘ (swap j k).symm ↔
-      (∀ l ∉ ({j, k} : Finset (Fin n)), s l = t l) ∧ s j = t k ∧ s k = t j := by
-    rw [h1]
-    refine and_congr (forall₂_congr fun l hl ↦ ?_) (by simp)
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
-    simp [swap_apply_of_ne_of_ne hl.1 hl.2]
-  rw [spinGenerator_apply, Matrix.sub_apply, spinPerm_apply, Matrix.one_apply]
-  simp only [hs, h1 s t]
+  rw [spinGenerator_apply, Matrix.sub_apply, spinPerm_apply, Matrix.one_apply, symm_swap]
+  simp only [Function.eq_comp_swap_iff_forall_notMem_pair j k,
+    Function.eq_iff_forall_notMem_pair (f := s) (g := t) j k]
   by_cases h : ∀ l ∉ ({j, k} : Finset (Fin n)), s l = t l
   · simp only [eq_true h, true_and, ite_true]
     cases s j <;> cases s k <;> cases t j <;> cases t k <;> simp
