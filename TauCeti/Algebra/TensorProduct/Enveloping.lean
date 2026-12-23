@@ -162,10 +162,10 @@ theorem bimoduleCommutator_le_iff {S : Submodule k M} :
   rw [bimoduleCommutator_def, Submodule.span_le]
   exact ⟨fun h a m ↦ h ⟨a, m, rfl⟩, by rintro h _ ⟨a, m, rfl⟩; exact h a m⟩
 
-/-- For a symmetric bimodule, such as a commutative algebra, `[A, M] = 0`. -/
-theorem bimoduleCommutator_eq_bot (h : ∀ (a : A) (m : M), op a • m = a • m) :
-    bimoduleCommutator k A M = ⊥ :=
-  le_bot_iff.1 <| (bimoduleCommutator_le_iff k).2 fun a m ↦ by simp [h a m]
+/-- For a symmetric bimodule (`IsCentralScalar A M`), such as a commutative algebra,
+`[A, M] = 0`. -/
+theorem bimoduleCommutator_eq_bot [IsCentralScalar A M] : bimoduleCommutator k A M = ⊥ :=
+  le_bot_iff.1 <| (bimoduleCommutator_le_iff k).2 fun a m ↦ by simp [op_smul_eq_smul]
 
 /-- For the regular bimodule, `[A, A]` is the span `TauCeti.commutatorSubmodule` of the additive
 commutators, so `A / [A, A]` is the cyclic quotient `TauCeti.cyclicQuotient`. -/
