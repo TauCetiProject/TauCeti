@@ -15,11 +15,18 @@ import TauCeti.Analysis.Matrix.PosSemidef.Basic
 Let `ν` be a family of Young diagrams for `GL_{N+1}` whose rows are the sums `ν_i = γ_i + κ_i` of
 the rows of `γ` and `κ`, and let `κ₀` be the diagram for `GL_N` with rows `γ_{i+1} + κ_i`, so
 that `ν` and `κ₀` interlace. Let `μ'` be the diagram dual to `κ₀`, whose column heights are
-complementary to those of `κ₀`. Composing the integral branching matrix from `ν` to `κ₀` with the
-invariant pairing of `κ₀` with its dual weight gives an integer matrix `B` that pairs the Weyl
-modules of `(μ', e')` and of `(ν, e)`. The pairing `(v', v) ↦ v' ⬝ᵥ B *ᵥ v` is invariant under
+complementary to those of `κ₀` in `N`. This forces `κ₀` to have fewer than `N` rows: in highest
+weights, the interlacing pairs `λ'` of `GL_N` and `λ` of `GL_{N+1}` covered here are those with
+`λ'_N = λ_{N+1}`. The pairs with `λ'_N > λ_{N+1}` need, in addition, the identification of a Weyl
+module with full columns with the Weyl module without them twisted by a power of the
+determinant, which is not treated here. Composing the integral branching matrix from `ν` to `κ₀`
+with the invariant pairing of `κ₀` with its dual weight gives an integer matrix `B` that pairs the
+Weyl modules of `(μ', e')` and of `(ν, e)`. The pairing `(v', v) ↦ v' ⬝ᵥ B *ᵥ v` is invariant under
 `g` acting on `v'` and `diag(g, z)` acting on `v`, up to a power of `z`, and it is bounded by
-`(L ^ L) ^ 3` times the product of the Gram norms.
+`(L ^ L) ^ 3` times the product of the Gram norms. The matrix `B` is the product `A * br` of an
+invariant pairing `A` of `κ₀` with `μ'` and a branching matrix `br` from `ν` to `κ₀` that is
+unique up to a scalar among the matrices intertwining the unitary groups; both are recorded, so
+that later statements about the periods of this pairing can be made about the same `B`.
 
 ## Main results
 
@@ -46,19 +53,24 @@ namespace TauCeti.DualWeylModule
 
 variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {γ κ ν κ₀ μ' : Φ → YoungDiagram}
   [∀ τ, DecidableEq (BoundedSSYT (N τ + 1) (ν τ))] [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ' τ))]
+  [∀ τ, DecidableEq (BoundedSSYT (N τ) (κ₀ τ))]
 
 /-- **The branching pairing of two interlacing weights.** At each place `τ` let `ν τ` be a Young
 diagram for `GL_{N+1}` with rows `(γ τ)_i + (κ τ)_i` and `κ₀ τ` the diagram for `GL_N` with rows
 `(γ τ)_{i+1} + (κ τ)_i`, where `γ τ` has at most `N τ` rows, and let `μ' τ` be the diagram whose
-column heights are complementary to those of `κ₀ τ` in `N τ`. Let
-`e τ + e' τ = -(κ₀ τ).rowLen 0`. There is an integer matrix `B` such that
+column heights are complementary to those of `κ₀ τ` in `N τ`; in particular `κ₀ τ` has fewer than
+`N τ` rows. Let `e τ + e' τ = -(κ₀ τ).rowLen 0`. There is an integer matrix `B` such that
 
 * `B` is nonzero;
 * over every commutative ring, the pairing `v' ⬝ᵥ B *ᵥ v` is invariant under `g` acting on `v'`
   by the representation of weight `(μ', e')` and `diag(g, z)` acting on `v` by that of weight
   `(ν, e)`, up to the factor `∏ τ, z τ ^ (e τ + (γ τ).rowLen 0)`;
 * over `ℂ`, `|v' ⬝ᵥ B *ᵥ v| ≤ (L ^ L) ^ 3 ‖v'‖ ‖v‖` in the Gram norms whenever `L` bounds the
-  total number of cells of the `κ₀ τ` in columns of height less than `N τ`. -/
+  total number of cells of the `κ₀ τ` in columns of height less than `N τ`;
+* `B = A * br`, where the pairing `v' ⬝ᵥ A *ᵥ w` of the Weyl modules of `(μ', e')` and `(κ₀, e)` is
+  invariant under `GL_N` over every commutative ring, and every complex matrix `T` with
+  `T ρ_ν(glBlockSucc u) = ρ_{κ₀}(u) T` for all families `u` of unitary matrices is a multiple of
+  `br`. -/
 theorem exists_int_branchingPairing.{u} (e e' : Φ → ℤ)
     (hν : ∀ τ i, (ν τ).rowLen i = (γ τ).rowLen i + (κ τ).rowLen i)
     (hκ₀ : ∀ τ i, (κ₀ τ).rowLen i = ((γ τ).dropRows 1).rowLen i + (κ τ).rowLen i)
@@ -78,24 +90,40 @@ theorem exists_int_branchingPairing.{u} (e e' : Φ → ℤ)
               v =
           (∏ τ, ((z τ ^ (e τ + ((γ τ).rowLen 0 : ℤ)) : Tˣ) : T)) *
             (v' ⬝ᵥ B.map (Int.castRingHom T) *ᵥ v)) ∧
-      ∀ L : ℕ,
+      (∀ L : ℕ,
         (∑ τ, ((κ₀ τ).cells.filter fun x ↦ (κ₀ τ).colLen x.2 < N τ).card) ≤ L →
         ∀ (v' : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → ℂ) (v : (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) → ℂ),
           ‖v' ⬝ᵥ B.map (Int.castRingHom ℂ) *ᵥ v‖ ≤
             ((L : ℝ) ^ L) ^ 3 * √(star v' ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ v').re *
-              √(star v ⬝ᵥ prodGramMatrix ℂ (fun τ ↦ N τ + 1) ν *ᵥ v).re := by
-  classical
+              √(star v ⬝ᵥ prodGramMatrix ℂ (fun τ ↦ N τ + 1) ν *ᵥ v).re) ∧
+      ∃ (A : Matrix (∀ τ, BoundedSSYT (N τ) (μ' τ)) (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) ℤ)
+        (br : Matrix (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) ℤ),
+        B = A * br ∧
+        (∀ (R : Type u) [CommRing R] (g : ∀ τ, GL (Fin (N τ)) R)
+            (v' : (∀ τ, BoundedSSYT (N τ) (μ' τ)) → R) (w : (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) → R),
+          ((prodSchurRep μ' e' g).val *ᵥ v') ⬝ᵥ
+              A.map (Int.castRingHom R) *ᵥ (prodSchurRep κ₀ e g).val *ᵥ w =
+            v' ⬝ᵥ A.map (Int.castRingHom R) *ᵥ w) ∧
+        ∀ T : Matrix (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) ℂ,
+          (∀ u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ,
+            T * (prodSchurRep (R := ℂ) (N := fun τ ↦ N τ + 1) ν e
+                (fun τ ↦ glBlockSucc ℂ (N τ) (Unitary.toUnits (u τ))) : Matrix _ _ ℂ) =
+              (prodSchurRep (R := ℂ) (N := N) κ₀ e
+                (fun τ ↦ Unitary.toUnits (u τ)) : Matrix _ _ ℂ) * T) →
+          ∃ c : ℂ, T = c • br.map (Int.castRingHom ℂ) := by
   -- `κ τ` lies inside `κ₀ τ`, whose columns have height at most `N τ`.
   have hκ (τ : Φ) : (κ τ).colLen 0 ≤ N τ := by
     refine le_trans (le_of_forall_lt fun i hi ↦ ?_) (colLen_zero_le_of_compl (hrow τ) (hcol τ))
     rw [← YoungDiagram.mem_iff_lt_colLen, YoungDiagram.mem_iff_lt_rowLen] at hi ⊢
     rw [hκ₀]
     omega
-  obtain ⟨br, hbr_ne, hbr, hbr_le, -⟩ := exists_int_prodBranchingMatrix (q := 0) e hν hκ₀ hγ hκ
-    fun _ _ hi ↦ absurd hi (Nat.not_lt_zero _)
+  obtain ⟨br, hbr_ne, hbr, hbr_le, hbr_uniq⟩ :=
+    exists_int_prodBranchingMatrix (q := 0) e hν hκ₀ hγ hκ
+      fun _ _ hi ↦ absurd hi (Nat.not_lt_zero _)
   obtain ⟨A, hA, ⟨C, hCA⟩, hA_gram⟩ := exists_int_dualPairing (n := N) hrow hcol
     (fun τ ↦ colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ))) he
-  refine ⟨A * br, fun h ↦ ?_, fun T _ g z v' v ↦ ?_, fun L hL v' v ↦ ?_⟩
+  refine ⟨A * br, fun h ↦ ?_, fun T _ g z v' v ↦ ?_, fun L hL v' v ↦ ?_,
+    A, br, rfl, fun R _ g v' w ↦ hA R g v' w, hbr_uniq⟩
   · -- `A` has a left inverse up to a nonzero hook number, and `br` is nonzero.
     have h0 : A * br = 0 := by
       ext i j
@@ -106,8 +134,14 @@ theorem exists_int_branchingPairing.{u} (e e' : Φ → ℤ)
     · exact Finset.prod_ne_zero_iff.2 (fun τ _ ↦ hookNumber_ne_zero _ _) h2
     · exact hbr_ne (by simp [h2])
   · -- `br` turns `diag(g, z)` into `g` and a power of `z`; then `A` is invariant under `g`.
-    rw [Matrix.map_mul, ← mulVec_mulVec, mulVec_mulVec v, hbr T g z, smul_mulVec, mulVec_smul,
-      ← mulVec_mulVec, dotProduct_smul, hA T g v', smul_eq_mul, mulVec_mulVec]
+    have hbrv (w : (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) → T) :
+        br.map (Int.castRingHom T) *ᵥ (prodSchurRep (N := fun τ ↦ N τ + 1) ν e fun τ ↦
+            GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) * glBlockSucc T (N τ) (g τ)).val *ᵥ w =
+          (∏ τ, ((z τ ^ (e τ + ((γ τ).rowLen 0 : ℤ)) : Tˣ) : T)) •
+            (prodSchurRep κ₀ e g).val *ᵥ br.map (Int.castRingHom T) *ᵥ w := by
+      rw [mulVec_mulVec, hbr T g z, smul_mulVec, mulVec_mulVec]
+    rw [Matrix.map_mul, ← mulVec_mulVec, hbrv, mulVec_smul, dotProduct_smul, hA T g v',
+      smul_eq_mul, mulVec_mulVec]
   · -- Pairing with `br v` is the Gram product with a vector `w'` of the same norm as `br v`.
     obtain ⟨w', hw'_norm, hw'⟩ := hA_gram (br.map (Int.castRingHom ℂ) *ᵥ v)
     have hG := (posDef_prodGramMatrix_complex (N := N) μ').posSemidef
