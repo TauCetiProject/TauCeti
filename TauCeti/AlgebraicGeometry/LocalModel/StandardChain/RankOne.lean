@@ -57,8 +57,9 @@ scheme lifts to one of them, and that is enough to descend flatness and reducedn
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.algebraMap_standardChainDiag_mul_standardChainRow`,
-  `TauCeti.AlgebraicGeometry.exists_eq_standardChainRow`: rows satisfy the equations of the chain
-  exactly when they have such coordinates with `∏ c_i = π`.
+  `TauCeti.AlgebraicGeometry.prod_eq_and_eq_standardChainRow`: rows with such coordinates and
+  `∏ c_i = π` satisfy the equations of the chain; conversely, rows satisfying these equations have
+  such coordinates if the entries of one of the rows generate the unit ideal.
 * `TauCeti.AlgebraicGeometry.flat_standardChainScheme_one_hom`: the incidence scheme in quotient
   rank one is flat over `O`.
 * `TauCeti.AlgebraicGeometry.isReduced_pullback_standardChainScheme_one_hom`,
@@ -75,8 +76,8 @@ scheme lifts to one of them, and that is enough to descend flatness and reducedn
 
 * U. Görtz, *On the flatness of models of certain Shimura varieties of PEL-type*, Math. Ann. 321
   (2001), §4, for the coordinate description of the chain and the flatness theorem in every rank.
-* M. Rapoport, Th. Zink, *On the Drinfeld moduli problem of p-divisible formal groups*, Camb. J.
-  Math. 5 (2017), for the role of the rank-one case in the Drinfeld moduli problem.
+* M. Rapoport, Th. Zink, *On the Drinfeld moduli problem of p-divisible groups*, Camb. J. Math. 5
+  (2017), for the role of the rank-one case in the Drinfeld moduli problem.
 -/
 
 public section
@@ -135,7 +136,7 @@ theorem algebraMap_standardChainDiag_mul_standardChainRow
 /-- **Coordinates of a chain of rows.** If the rows `U` satisfy the equations of the chain with
 coefficients `c`, and the entries of one of them generate the unit ideal, then `c` multiplies to
 `π` and `U` is the family of rows with coordinates `c` and `k ↦ U (s k) k`. -/
-theorem exists_eq_standardChainRow (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+theorem prod_eq_and_eq_standardChainRow (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     {U : Fin r → Fin h → A} {c : Fin r → A}
     (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) * U i k = c i * U (finRotate r i) k)
     {i₀ : Fin r} (hu : Ideal.span (Set.range (U i₀)) = ⊤) :
@@ -224,7 +225,7 @@ private theorem specMap_comp_rowFamily {B : Type u} [CommRing B] [Algebra O B] (
   let f' : A →ₐ[O] B := { f with commutes' x := congr($hfO x) }
   refine transitionScheme_hom_ext ?_ fun i ↦ ?_
   · rw [Category.assoc, Over.w, Over.w]
-    exact (Spec.map_comp _ _).symm.trans congr(Spec.map (CommRingCat.ofHom $hfO))
+    simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, hfO]
   · rw [Category.assoc, rowFamily, rowFamily, transitionSchemeHomEquiv_symm_apply_π,
       transitionSchemeHomEquiv_symm_apply_π]
     exact (Module.Grassmannian.toSchemeHom_map f' _).symm.trans
@@ -252,7 +253,8 @@ private noncomputable def coordinate (i : Fin r) : CoordinateRing K π h r :=
 private theorem prod_coordinate :
     ∏ i, coordinate K π (h := h) i = algebraMap O (CoordinateRing K π h r) π := by
   simp_rw [coordinate, ← map_prod, PolystableBlock.mk_prod_X]
-  rfl
+  rw [_root_.MvPolynomial.algebraMap_apply, ← Ideal.Quotient.mk_algebraMap,
+    _root_.MvPolynomial.algebraMap_apply]
 
 /-- The universal rows. -/
 private noncomputable def universalRow : Fin r → Fin h → CoordinateRing K π h r :=
@@ -288,11 +290,13 @@ private theorem exists_chartRing_algHom {A : Type u} [CommRing A] [Algebra K A]
       simp [hc]
   let g : CoordinateRing K π h r →ₐ[K] A := aevalTower b y
   have hg (i k) : g (universalRow K π s i k) = standardChainRow s c y i k := by
-    have hb (t) : b (Ideal.Quotient.mk _ (X t)) = c t :=
-      (Ideal.Quotient.lift_mk _ _ _).trans (aeval_X _ _)
+    have hb (t) : b (Ideal.Quotient.mk _ (X t)) = c t := by
+      rw [← Ideal.Quotient.mkₐ_eq_mk K, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, aeval_X]
     simp [g, universalRow, coordinate, standardChainRow_apply, hb]
   refine ⟨IsLocalization.liftAlgHom (M := .powers (∏ i, universalRow K π s i (κ i))) (f := g) ?_,
-    fun i k ↦ (IsLocalization.lift_eq _ _).trans (hg i k)⟩
+    fun i k ↦ by
+      rw [IsLocalization.liftAlgHom_apply, IsLocalization.lift_eq, AlgHom.toRingHom_eq_coe,
+        RingHom.coe_coe, hg]⟩
   rintro ⟨_, n, rfl⟩
   simpa [hg] using (IsUnit.prod_univ_iff.2 hu).pow n
 
@@ -331,7 +335,7 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
     ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
   -- the coordinates of the given point, and an invertible entry in each of its rows
   have ⟨c, hc⟩ := Classical.skolem.1 hUc
-  obtain ⟨hprod, hrow⟩ := exists_eq_standardChainRow π hs' hc (hU 0)
+  obtain ⟨hprod, hrow⟩ := prod_eq_and_eq_standardChainRow π hs' hc (hU 0)
   choose κ hκ using fun i ↦ Module.isUnimodular_iff_exists_isUnit.1
     (Module.isUnimodular_pi_iff_span_range_eq_top.2 (hU i))
   rw [IsScalarTower.algebraMap_apply O K A] at hprod
@@ -363,12 +367,17 @@ private theorem exists_factorization (ha : StrictMono a) {A : CommRingCat.{u}} [
   let : Algebra O A := (φ.hom.comp (algebraMap O K)).toAlgebra
   have : IsScalarTower O K A := .of_algebraMap_eq' rfl
   obtain ⟨B, _, _, _, _, p, f, hflat, hred, hpf⟩ := exists_chart K π ha (A := A)
-    (Over.homMk (V := standardChainScheme O π 1 a) g (hg.trans (Spec.map_comp _ _).symm))
+    (Over.homMk (V := standardChainScheme O π 1 a) g (by
+      simp only [hg, Over.mk_hom, CommRingCat.ofHom_comp, Spec.map_comp,
+        RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]))
   refine ⟨.of B, CommRingCat.ofHom (algebraMap K B), p.left, CommRingCat.ofHom f,
     RingHom.flat_algebraMap_iff.2 hflat, hred, ?_, CommRingCat.hom_ext f.comp_algebraMap, hpf⟩
-  rw [Over.w]
-  exact congr(Spec.map (CommRingCat.ofHom $(IsScalarTower.algebraMap_eq O K B))).trans
-    (Spec.map_comp (CommRingCat.ofHom (algebraMap O K)) (CommRingCat.ofHom (algebraMap K B)))
+  simp only [Over.w, Over.mk_hom, IsScalarTower.algebraMap_eq O K B, CommRingCat.ofHom_comp,
+    Spec.map_comp]
+
+private theorem specMap_algebraMap_self :
+    Spec.map (CommRingCat.ofHom (algebraMap O O)) = 𝟙 _ := by
+  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
 
 /-- **Flatness in quotient rank one.** The incidence scheme of a standard periodic lattice chain
 in quotient rank one is flat over the base, for every commutative ring `O` and every `π`.
@@ -381,11 +390,10 @@ theorem flat_standardChainScheme_one_hom (ha : StrictMono a) :
   refine .of_forall_exists_fromSpecStalk_lift _ fun x ↦ ?_
   obtain ⟨φ, hφ⟩ := Spec.map_surjective
     ((standardChainScheme O π 1 a).left.fromSpecStalk x ≫ (standardChainScheme O π 1 a).hom)
-  have hO : Spec.map (CommRingCat.ofHom (algebraMap O O)) = 𝟙 _ := Spec.map_id _
   obtain ⟨B, ψ, p, f, hψ, -, hp, -, hf⟩ := exists_factorization O π ha φ _
-    (hφ.symm.trans (by rw [hO, Category.comp_id]))
+    (hφ.symm.trans (by rw [specMap_algebraMap_self, Category.comp_id]))
   refine ⟨_, p, _, hf, ?_⟩
-  rw [hp, hO, Category.comp_id]
+  rw [hp, specMap_algebraMap_self, Category.comp_id]
   exact Flat.SpecMap_iff.2 hψ
 
 /-- The base change of the incidence scheme in quotient rank one to a reduced algebra over the
@@ -415,8 +423,9 @@ theorem geometricallyReduced_standardChainScheme_one_hom (ha : StrictMono a) :
 theorem isReduced_standardChainScheme_one_left [_root_.IsReduced O] (ha : StrictMono a) :
     IsReduced (standardChainScheme O π 1 a).left := by
   have := isReduced_pullback_standardChainScheme_one_hom O π ha
-  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap O O))) :=
-    inferInstanceAs (IsIso (Spec.map (𝟙 _)))
+  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap O O))) := by
+    rw [specMap_algebraMap_self]
+    infer_instance
   exact isReduced_of_isOpenImmersion (inv (pullback.fst (standardChainScheme O π 1 a).hom
     (Spec.map (CommRingCat.ofHom (algebraMap O O)))))
 

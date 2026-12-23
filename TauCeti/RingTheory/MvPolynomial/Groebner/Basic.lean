@@ -307,17 +307,14 @@ theorem isGroebnerBasis_sdiff_singleton_zero :
 /-- A single polynomial whose leading coefficient is not a zero divisor is a Gröbner basis of the
 ideal it generates. -/
 theorem isGroebnerBasis_singleton {f : MvPolynomial σ R}
-    (hf : IsRegular (m.leadingCoeff f)) : m.IsGroebnerBasis {f} (Ideal.span {f}) := by
+    (hf : m.leadingCoeff f ∈ nonZeroDivisors R) : m.IsGroebnerBasis {f} (Ideal.span {f}) := by
   refine .mk Ideal.subset_span (le_antisymm (Ideal.span_le.2 ?_)
     (Ideal.span_mono (Set.image_mono Ideal.subset_span)))
   rintro _ ⟨p, hp, rfl⟩
   obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton'.1 hp
-  rcases eq_or_ne q 0 with rfl | hq
-  · simp
-  rw [Set.image_singleton, SetLike.mem_coe, Ideal.mem_span_singleton]
-  refine ⟨m.leadingTerm q, ?_⟩
-  rw [leadingTerm, leadingTerm, leadingTerm, degree_mul_of_isRegular_right hq hf,
-    leadingCoeff_mul_of_isRegular_right hf, monomial_mul_monomial, add_comm, mul_comm]
+  rw [Set.image_singleton]
+  exact Ideal.mem_span_singleton'.2
+    ⟨m.leadingTerm q, (leadingTerm_mul_of_right_mem_nonZeroDivisors hf).symm⟩
 
 /-- The leading monomial of every nonzero element of `I` is divisible by the leading monomial of a
 nonzero element of a Gröbner basis of `I`. -/

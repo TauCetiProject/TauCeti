@@ -184,7 +184,7 @@ theorem exists_ofRow_eq [IsLocalRing A] {ι : Type*} [Fintype ι] (N : G(1, A �
     simpa [φ] using congr_fun (chartEquiv_apply_apply_self _ ⟨N, hy⟩ 0) 0
   refine ⟨fun k ↦ φ (1 ⊗ₜ Pi.single k 1),
     (Ideal.eq_top_iff_one _).2 (Ideal.subset_span ⟨y 0, hφ⟩), Grassmannian.ext ?_⟩
-  rw [toSubmodule_ofRow, rowForm_apply_tmul_single, ← ker_chartEquiv_apply _ ⟨N, hy⟩]
+  rw [toSubmodule_ofRow, rowForm_fun_apply_tmul_single, ← ker_chartEquiv_apply _ ⟨N, hy⟩]
   ext x
   exact ⟨fun h ↦ funext fun i ↦ Subsingleton.elim i 0 ▸ h, fun h ↦ congr_fun h 0⟩
 

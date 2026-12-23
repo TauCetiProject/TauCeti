@@ -170,7 +170,7 @@ private theorem isGroebnerBasis_lex [LinearOrder σ] [Nonempty σ] [Nontrivial R
     exact MonomialOrder.monic_monomial_one
   refine ⟨MonomialOrder.isGroebnerBasis_singleton ?_, hmonic, fun i ↦ ?_⟩
   · rw [hmonic.leadingCoeff_eq_one]
-    exact isRegular_one
+    exact one_mem _
   · simp [MonomialOrder.degree_sub_of_lt hlt, hdeg]
 
 /-- The block in at least one variable is free over the coefficient ring. -/

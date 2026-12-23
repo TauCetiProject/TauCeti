@@ -93,6 +93,7 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
 * `Module.Grassmannian.map_ofRow`: base change of a point given by homogeneous coordinates.
 * `Module.Grassmannian.map_toSubmodule_ofRow_le_iff`: a linear map carries one rank-one point into
   another exactly when it pulls the row of the second back to a multiple of the row of the first.
+* `Module.Grassmannian.ofRow_eq_ofRow_iff`: homogeneous coordinates are unique up to a unit.
 * `LinearEquiv.toSubmodule_grassmannianCongr_le_iff` and
   `Module.Grassmannian.toSubmodule_baseChangeEquiv_le_iff`: transport along a linear
   equivalence, in particular `baseChangeEquiv`, preserves and reflects containment of kernels
@@ -440,12 +441,13 @@ theorem rowForm_tmul (U : ι → A) (b : A) (x : ι → R) :
   simp [rowForm, Fintype.linearCombination_apply]
 
 /-- The linear form of a row takes the entries of the row as values on the standard basis. -/
+@[simp high]
 theorem rowForm_tmul_single [DecidableEq ι] (U : ι → A) (b : A) (k : ι) :
     rowForm R U (b ⊗ₜ Pi.single k 1) = b * U k := by
   simp [Pi.single_apply, ite_smul]
 
 /-- Every linear form on `A ⊗[R] R^ι` is given by its row of values on the standard basis. -/
-theorem rowForm_apply_tmul_single [DecidableEq ι] (φ : A ⊗[R] (ι → R) →ₗ[A] A) :
+theorem rowForm_fun_apply_tmul_single [DecidableEq ι] (φ : A ⊗[R] (ι → R) →ₗ[A] A) :
     rowForm R (fun k ↦ φ (1 ⊗ₜ Pi.single k 1)) = φ :=
   ((Pi.basisFun R ι).baseChange A).ext fun k ↦ by
     rw [Basis.baseChange_apply, Pi.basisFun_apply, rowForm_tmul_single, one_mul]
@@ -510,8 +512,33 @@ theorem map_toSubmodule_ofRow_le_iff [DecidableEq κ]
         rw [Basis.baseChange_apply, Pi.basisFun_apply, LinearMap.comp_apply, hc,
           LinearMap.smul_apply, rowForm_tmul_single, one_mul, smul_eq_mul]
     rw [this]
-    exact fun x hx ↦ by rw [LinearMap.mem_ker, LinearMap.smul_apply, LinearMap.mem_ker.1 hx,
-      smul_zero]
+    exact LinearMap.ker_le_ker_smul _ c
+
+/-- **Homogeneous coordinates are unique up to a unit.** Two rows give the same point exactly when
+one is a unit multiple of the other. -/
+theorem ofRow_eq_ofRow_iff {U V : ι → A} {hU : Ideal.span (Set.range U) = ⊤}
+    {hV : Ideal.span (Set.range V) = ⊤} :
+    ofRow R U hU = ofRow R V hV ↔ ∃ u : Aˣ, u • U = V := by
+  classical
+  refine ⟨fun H ↦ ?_, fun ⟨u, hu⟩ ↦ eq_of_le ?_⟩
+  · have key {U V : ι → A} {hU : Ideal.span (Set.range U) = ⊤}
+        {hV : Ideal.span (Set.range V) = ⊤} (H : ofRow R U hU = ofRow R V hV) :
+        ∃ c : A, ∀ k, V k = c * U k := by
+      simpa using (map_toSubmodule_ofRow_le_iff (R := R) .id hV hU).1 (by rw [Submodule.map_id, H])
+    obtain ⟨c, hc⟩ := key H
+    obtain ⟨d, hd⟩ := key H.symm
+    -- `1 - d * c` kills the entries of `U`, which generate the unit ideal
+    have hle : Ideal.span (Set.range U) ≤ LinearMap.ker (LinearMap.mulLeft A (1 - d * c)) := by
+      rw [Ideal.span_le]
+      rintro _ ⟨k, rfl⟩
+      rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.mulLeft_apply, sub_mul, one_mul,
+        mul_assoc, ← hc, ← hd, sub_self]
+    have hdc : 1 - d * c = 0 := by
+      simpa using (hU.ge.trans hle) (Submodule.mem_top (x := (1 : A)))
+    have hdc' : d * c = 1 := (sub_eq_zero.1 hdc).symm
+    exact ⟨⟨c, d, by rw [mul_comm, hdc'], hdc'⟩, funext fun k ↦ (hc k).symm⟩
+  · rw [← Submodule.map_id (ofRow R U hU).toSubmodule, map_toSubmodule_ofRow_le_iff]
+    exact ⟨u, fun k ↦ by simp [← hu, Units.smul_def]⟩
 
 end Row
 

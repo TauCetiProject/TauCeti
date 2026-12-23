@@ -24,7 +24,7 @@ or flat, and they need not be of finite presentation.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.exists_stalkMap_comp_eq_id`: a lift of `Spec 𝒪_{X, x} ⟶ X` along `p`
+* `AlgebraicGeometry.Scheme.Hom.exists_stalkMap_comp_eq_id`: a lift of `Spec 𝒪_{X, x} ⟶ X` along `p`
   gives a point `t` over `x` and a retraction of the map of stalks at `t`.
 * `AlgebraicGeometry.Flat.of_forall_exists_fromSpecStalk_lift`: a morphism `f : X ⟶ Y` is flat if
   each `Spec 𝒪_{X, x} ⟶ X` lifts along some `p` with `p ≫ f` flat.
@@ -44,7 +44,7 @@ variable {T X Y : Scheme.{u}}
 
 /-- If `Spec 𝒪_{X, x} ⟶ X` lifts along `p : T ⟶ X`, then the map of stalks of `p` at some point
 over `x` has a retraction. -/
-theorem Scheme.exists_stalkMap_comp_eq_id (p : T ⟶ X) {x : X}
+theorem Scheme.Hom.exists_stalkMap_comp_eq_id (p : T ⟶ X) {x : X}
     (s : Spec (X.presheaf.stalk x) ⟶ T) (hs : s ≫ p = X.fromSpecStalk x) :
     ∃ t : T, p t = x ∧ ∃ ρ : T.presheaf.stalk t ⟶ X.presheaf.stalk (p t),
       p.stalkMap t ≫ ρ = 𝟙 _ := by
@@ -66,12 +66,13 @@ theorem Flat.of_forall_exists_fromSpecStalk_lift (f : X ⟶ Y)
       s ≫ p = X.fromSpecStalk x ∧ Flat (p ≫ f)) : Flat f := by
   refine Flat.of_stalkMap f fun x ↦ ?_
   obtain ⟨T, p, s, hs, hflat⟩ := H x
-  obtain ⟨t, rfl, ρ, hρ⟩ := Scheme.exists_stalkMap_comp_eq_id p s hs
+  obtain ⟨t, rfl, ρ, hρ⟩ := p.exists_stalkMap_comp_eq_id s hs
   have h := Flat.stalkMap (p ≫ f) t
   rw [Scheme.Hom.stalkMap_comp] at h
   refine h.of_comp_of_isPure (.of_comp (g := ρ.hom) ?_)
-  exact (congrArg (fun φ ↦ φ.hom.IsPure) hρ).mpr
-    (RingHom.IsPure.id _)
+  have hρ' : ρ.hom.comp (p.stalkMap t).hom = RingHom.id _ := by
+    rw [← CommRingCat.hom_comp, hρ, CommRingCat.hom_id]
+  exact hρ' ▸ RingHom.IsPure.id _
 
 /-- **Reducedness from local lifts.** A scheme `X` is reduced if, for every point `x` of `X`, the
 morphism `Spec 𝒪_{X, x} ⟶ X` lifts along some `p : T ⟶ X` with `T` reduced. -/
@@ -80,10 +81,10 @@ theorem isReduced_of_forall_exists_fromSpecStalk_lift
       s ≫ p = X.fromSpecStalk x ∧ IsReduced T) : IsReduced X := by
   have (x : X) : _root_.IsReduced (X.presheaf.stalk x) := by
     obtain ⟨T, p, s, hs, hred⟩ := H x
-    obtain ⟨t, rfl, ρ, hρ⟩ := Scheme.exists_stalkMap_comp_eq_id p s hs
+    obtain ⟨t, rfl, ρ, hρ⟩ := p.exists_stalkMap_comp_eq_id s hs
     refine isReduced_of_injective (p.stalkMap t).hom
       (Function.LeftInverse.injective (g := ρ.hom) fun a ↦ ?_)
-    exact congr($(hρ).hom a)
+    rw [← CommRingCat.comp_apply, hρ, CommRingCat.id_apply]
   exact isReduced_of_isReduced_stalk X
 
 end AlgebraicGeometry
