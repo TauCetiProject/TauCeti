@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.Algebra.Lie.Derivation.NormedExp
 public import TauCeti.Algebra.Lie.InnerAutomorphism
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!
 # The adjoint group of a real or complex Lie algebra
@@ -28,8 +27,8 @@ makes sense over every field of characteristic zero. Its generators lie in `Int(
 (`LieAlgebra.expAd_mem_adjointGroup`), but over `ℝ` it can be smaller: when the Killing form of `L`
 is negative definite, `ad x` is nilpotent only for `x = 0`.
 
-For a real Lie algebra with nondegenerate Killing form, `Int(L)` is the identity component of the
-automorphism group; see `TauCeti.Geometry.Lie.AutomorphismGroup`.
+`Int(L)` is connected, and for a real Lie algebra with nondegenerate Killing form it is the identity
+component of the automorphism group; see `TauCeti.Geometry.Lie.AutomorphismGroup`.
 
 ## Main definitions
 
@@ -38,7 +37,7 @@ automorphism group; see `TauCeti.Geometry.Lie.AutomorphismGroup`.
 ## Main results
 
 * `LieAlgebra.adjointGroup_le_iff`: `Int(L)` lies in a subgroup exactly when every `e^{ad x}` does.
-* `LieAlgebra.map_conj_adjointGroup`: an isomorphism `L ≃ L'` carries `Int(L)` onto `Int(L')`.
+* `LieEquiv.map_conj_adjointGroup`: an isomorphism `L ≃ L'` carries `Int(L)` onto `Int(L')`.
 * `LieAlgebra.normal_adjointGroup`: `Int(L)` is a normal subgroup.
 * `LieAlgebra.adjointGroup_eq_bot_iff`: `Int(L)` is trivial exactly when `L` is abelian.
 
@@ -81,8 +80,9 @@ theorem adjointGroup_le_iff {G : Subgroup (L ≃ₗ⁅𝕜⁆ L)} :
   (Subgroup.closure_le _).trans Set.range_subset_iff
 
 /-- **An isomorphism `e : L ≃ L'` carries `Int(L)` onto `Int(L')`** by `φ ↦ e ∘ φ ∘ e⁻¹`. -/
-theorem map_conj_adjointGroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L'] [FiniteDimensional 𝕜 L']
-    (e : L ≃ₗ⁅𝕜⁆ L') : (adjointGroup 𝕜 L).map e.conj.toMonoidHom = adjointGroup 𝕜 L' := by
+theorem _root_.LieEquiv.map_conj_adjointGroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
+    [FiniteDimensional 𝕜 L'] (e : L ≃ₗ⁅𝕜⁆ L') :
+    (adjointGroup 𝕜 L).map e.conj.toMonoidHom = adjointGroup 𝕜 L' := by
   rw [adjointGroup_def, adjointGroup_def, MonoidHom.map_closure, ← Set.range_comp,
     ← e.surjective.range_comp fun y : L' ↦ (LieDerivation.ad 𝕜 L' y).normedExp]
   congr 2
@@ -91,17 +91,17 @@ theorem map_conj_adjointGroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L'] [Fi
 
 /-- `e ∘ φ ∘ e⁻¹` lies in `Int(L')` exactly when `φ` lies in `Int(L)`. -/
 @[simp]
-theorem conj_mem_adjointGroup_iff {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
+theorem _root_.LieEquiv.conj_mem_adjointGroup_iff {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
     [FiniteDimensional 𝕜 L'] (e : L ≃ₗ⁅𝕜⁆ L') {φ : L ≃ₗ⁅𝕜⁆ L} :
     e.conj φ ∈ adjointGroup 𝕜 L' ↔ φ ∈ adjointGroup 𝕜 L := by
-  rw [← map_conj_adjointGroup e]
+  rw [← e.map_conj_adjointGroup]
   exact Subgroup.mem_map_iff_mem e.conj.injective
 
 /-- **The adjoint group is normal** in the automorphism group. -/
 instance normal_adjointGroup : (adjointGroup 𝕜 L).Normal where
   conj_mem φ hφ ψ := by
     rw [← LieEquiv.conj_eq_mul_mul_inv]
-    exact (conj_mem_adjointGroup_iff ψ).mpr hφ
+    exact ψ.conj_mem_adjointGroup_iff.mpr hφ
 
 /-- **The adjoint group is trivial exactly when the Lie algebra is abelian.** -/
 @[simp]
@@ -124,16 +124,10 @@ variable [LieAlgebra ℚ L]
 `TauCeti.expAd`. -/
 theorem normedExp_ad_eq_expAd (x : L) (hx : IsNilpotent (ad 𝕜 L x)) :
     (LieDerivation.ad 𝕜 L x).normedExp = TauCeti.expAd x hx.exists_pow_apply_eq_zero := by
-  let b := Module.finBasis 𝕜 L
-  have hx' : IsNilpotent (LinearMap.toMatrixAlgEquiv b (ad 𝕜 L x)) := hx.map _
-  refine (LieDerivation.eq_normedExp_of_toMatrix_eq b ?_).symm
-  have h : (TauCeti.expAd x hx.exists_pow_apply_eq_zero : L →ₗ[𝕜] L) = IsNilpotent.exp (ad 𝕜 L x) :=
-    LinearMap.ext (TauCeti.expAd_apply x hx)
-  have had : ((LieDerivation.ad 𝕜 L x : LieDerivation 𝕜 L L) : L →ₗ[𝕜] L) = ad 𝕜 L x :=
-    LinearMap.ext fun _ ↦ by simp
-  rw [h, had]
-  exact (hx.map_exp (LinearMap.toMatrixAlgEquiv b).toRingEquiv.toRingHom).trans
-    hx'.normedSpace_exp_eq_exp.symm
+  have had : (LieDerivation.ad 𝕜 L x).toLinearMap = ad 𝕜 L x := LinearMap.ext fun _ ↦ by simp
+  ext y
+  rw [LieDerivation.normedExp_eq_exp _ (had ▸ hx), LieDerivation.exp_map_apply, had,
+    TauCeti.expAd_apply x hx]
 
 /-- The generators of the group `TauCeti.intLieAlgebra` lie in the adjoint group. -/
 theorem expAd_mem_adjointGroup (x : L) (hx : IsNilpotent (ad 𝕜 L x)) :

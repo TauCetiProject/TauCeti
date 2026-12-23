@@ -24,6 +24,14 @@ automorphisms by the closed conditions `g ⁅x, y⁆ = ⁅g x, g y⁆`, so they 
 (`TauCeti.isClosedEmbedding_toLinearEquivMonoidHom`). In particular the automorphism group of a
 finite-dimensional real or complex Lie algebra is a Hausdorff locally compact group.
 
+Over a complete nontrivially normed field, a linear equivalence `e` of a finite-dimensional `L` with
+a normed space `E` realizes the automorphisms of `L` as a closed subgroup of the units of the normed
+algebra of operators on `E`, by `g ↦ e ∘ g ∘ e⁻¹` (`LinearEquiv.lieEquivToUnits`).
+
+## Main definitions
+
+* `LinearEquiv.lieEquivToUnits`: the automorphisms of `L` as units of an operator algebra.
+
 ## Main results
 
 * `TauCeti.instTopologicalSpaceLieEquiv`, `TauCeti.instIsTopologicalGroupLieEquiv`: the topological
@@ -31,6 +39,8 @@ finite-dimensional real or complex Lie algebra is a Hausdorff locally compact gr
 * `TauCeti.isClosedEmbedding_toLinearEquivMonoidHom`: the automorphisms of a finite free Lie algebra
   over a Hausdorff ring are closed in the linear automorphisms.
 * `LieEquiv.continuous_conj`: transport of automorphisms along an isomorphism is continuous.
+* `LinearEquiv.isClosedEmbedding_lieEquivToUnits`: the realization of the automorphisms as units of
+  an operator algebra is a closed embedding.
 -/
 
 public section
@@ -133,5 +143,38 @@ instance instLocallyCompactSpaceLieEquiv [LocallyCompactSpace K] :
   (isClosedEmbedding_toLinearEquivMonoidHom K L).locallyCompactSpace
 
 end Finite
+
+section Normed
+
+variable {𝕜 L E : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [LieRing L] [LieAlgebra 𝕜 L]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+
+/-- A linear equivalence `e` of a Lie algebra `L` with a finite-dimensional normed space `E`
+realizes the automorphisms of `L` as units of the normed algebra of operators on `E`, by
+`g ↦ e ∘ g ∘ e⁻¹`. -/
+noncomputable def _root_.LinearEquiv.lieEquivToUnits (e : L ≃ₗ[𝕜] E) :
+    (L ≃ₗ⁅𝕜⁆ L) →* (E →L[𝕜] E)ˣ :=
+  (Units.mapContinuousMulEquiv e.endContinuousMulEquiv).toMulEquiv.toMonoidHom.comp <|
+    (generalLinearContinuousMulEquiv (K := 𝕜) (V := L)).symm.toMulEquiv.toMonoidHom.comp
+      LieEquiv.toLinearEquivMonoidHom
+
+/-- The operator realizing `g` is `e ∘ g ∘ e⁻¹`. -/
+@[simp]
+theorem _root_.LinearEquiv.lieEquivToUnits_apply (e : L ≃ₗ[𝕜] E) (g : L ≃ₗ⁅𝕜⁆ L) (x : E) :
+    (e.lieEquivToUnits g : E →L[𝕜] E) x = e (g (e.symm x)) := by
+  have h : (e.lieEquivToUnits g : E →L[𝕜] E) = e.endContinuousMulEquiv (g : L →ₗ[𝕜] L) := by
+    simp [LinearEquiv.lieEquivToUnits]
+  simp [h]
+
+/-- **The automorphisms of a finite-dimensional Lie algebra form a closed subgroup of the units of
+an operator algebra**, with their own topology. -/
+theorem _root_.LinearEquiv.isClosedEmbedding_lieEquivToUnits (e : L ≃ₗ[𝕜] E) :
+    IsClosedEmbedding e.lieEquivToUnits :=
+  have : FiniteDimensional 𝕜 L := Module.Finite.equiv e.symm
+  (Units.mapContinuousMulEquiv e.endContinuousMulEquiv).toHomeomorph.isClosedEmbedding.comp <|
+    (generalLinearContinuousMulEquiv (K := 𝕜) (V := L)).symm.toHomeomorph.isClosedEmbedding.comp <|
+      isClosedEmbedding_toLinearEquivMonoidHom 𝕜 L
+
+end Normed
 
 end TauCeti

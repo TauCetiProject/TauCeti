@@ -65,7 +65,7 @@ theorem LieEquiv.exists_mem_adjointGroup_isAdjointPair_twistedKillingForm {𝕜 
     (hφ : φ ∈ adjointGroup 𝕜 L) :
     ∃ ψ ∈ adjointGroup 𝕜 L,
       LinearMap.IsAdjointPair θ.twistedKillingForm θ.twistedKillingForm φ ψ :=
-  ⟨_, (conj_mem_adjointGroup_iff θ.symm).mpr (inv_mem hφ), θ.isAdjointPair_twistedKillingForm φ⟩
+  ⟨_, θ.symm.conj_mem_adjointGroup_iff.mpr (inv_mem hφ), θ.isAdjointPair_twistedKillingForm φ⟩
 
 namespace LieEquiv
 
@@ -116,7 +116,7 @@ theorem map_conj_adjointFixedSubgroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜
   have h : (e.conj θ).conj (e.conj k) = e.conj (θ.conj k) := by
     simp only [conj_eq_mul_mul_inv (e.conj θ), conj_eq_mul_mul_inv θ, map_mul, map_inv]
   refine (Subgroup.mem_map_iff_mem e.conj.injective).trans ?_
-  rw [mem_adjointFixedSubgroup, mem_adjointFixedSubgroup, conj_mem_adjointGroup_iff, h,
+  rw [mem_adjointFixedSubgroup, mem_adjointFixedSubgroup, LieEquiv.conj_mem_adjointGroup_iff, h,
     e.conj.injective.eq_iff]
 
 /-- For `X` in the fixed subalgebra `𝔨` of `θ`, the exponential `e^{ad X}` lies in `K_θ`. -/
