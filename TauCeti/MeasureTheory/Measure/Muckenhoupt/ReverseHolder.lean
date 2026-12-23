@@ -15,16 +15,20 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 Stopping-set, stopping-ball, and `A_∞` level-set estimates for the reverse Hölder inequality on
 doubling spaces.
 
+Throughout this file, the `(α, β)` `A_∞` condition on a set `B` means: for every measurable
+`E ⊆ B`, `μ E ≤ α * μ B → ν E ≤ β * ν B`, where `ν = μ.withDensity w`, imposed only on the single
+set `B` with no restriction on `α, β`.
+
 ## Main results
 
 * `MeasurableSet.mul_measure_lt_inter_lt_of_aInfty`: on a measurable set `B` with
-  `t * μ B < ν B < ∞`, the `(α, β)` `A_∞` condition with `β + c < 1` forces
+  `t * μ B < ν B < ∞`, the `(α, β)` `A_∞` condition on `B` with `β + c < 1` forces
   `α * μ B < μ (B ∩ {c * t < w})`.
 * `MeasurableSet.withDensity_le_of_aInfty_stopping`: for measurable sets `B ⊆ P` with
   `μ P ≤ D * μ B`, the `(α, β)` `A_∞` condition on `B` with `β < 1`, and
   `⨍⁻_B w > t ≥ ⨍⁻_P w`, bounds `(μ.withDensity w) P` by
   `D * α⁻¹ * t * μ (B ∩ {((1 - β) / 2) * t < w})`.
-* `TauCeti.measure_ball_four_mul_le_of_stopping_ball`: for doubling `μ` (`D`) and
+* `TauCeti.withDensity_ball_four_mul_le_of_stopping_ball`: for doubling `μ` (`D`) and
   `μ.withDensity w` (`Dw`), under the `(α, β)` `A_∞` condition on `B = B(y, ρ)` with `β < 1`
   and `⨍⁻_B w > t ≥ ⨍⁻_{2B} w`, bounds `(μ.withDensity w) (4B)` by
   `Dw * D * α⁻¹ * t * μ (B ∩ {((1 - β) / 2) * t < w})` (including `α = 0`, where `0⁻¹ = ∞`).
@@ -47,7 +51,7 @@ section Stopping
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {w : X → ℝ≥0∞}
 
 /-- On a measurable set `B` with `t * μ B < ν B < ∞` (where `ν = μ.withDensity w`), the
-`(α, β)` `A_∞` condition with `β + c < 1` forces `α * μ B < μ (B ∩ {c * t < w})`. -/
+`(α, β)` `A_∞` condition on `B` with `β + c < 1` forces `α * μ B < μ (B ∩ {c * t < w})`. -/
 theorem _root_.MeasurableSet.mul_measure_lt_inter_lt_of_aInfty {B : Set X} (hB : MeasurableSet B)
     {α β c t : ℝ≥0∞} (hβc_lt : β + c < 1)
     (hνB_fin : (μ.withDensity w) B ≠ ∞)
@@ -122,10 +126,10 @@ variable {μ : Measure X} {D Dw : ℝ≥0} {w : X → ℝ≥0∞}
 
 /-- Single stopping-ball estimate: for a `D`-doubling measure `μ`, a weight `w` with
 `Dw`-doubling `ν = μ.withDensity w`, and a ball `B = B(y, ρ)` with `⨍⁻_B w > t ≥ ⨍⁻_{2B} w`,
-the `(α, β)` `A_∞` bound with `β < 1` yields
+the `(α, β)` `A_∞` condition on `B` with `β < 1` yields
 `ν (4B) ≤ Dw * D * α⁻¹ * t * μ (B ∩ {((1 - β) / 2) * t < w})`
 (including `α = 0`, where `0⁻¹ = ∞`). -/
-theorem measure_ball_four_mul_le_of_stopping_ball
+theorem withDensity_ball_four_mul_le_of_stopping_ball
     (hD : IsDoubling μ D) {α β t : ℝ≥0∞} (hβ1 : β < 1)
     (hDw : IsDoubling (μ.withDensity w) Dw) {y : X} {ρ : ℝ}
     (hαβ : ∀ E : Set X, MeasurableSet E → E ⊆ ball y ρ →
