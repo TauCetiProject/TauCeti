@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Bochner.CharFun.PositiveDefinite
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosh
-import TauCeti.Probability.Distributions.Laplace.Fourier
+import TauCeti.Probability.Distributions.Laplace.Basic
 
 /-!
 # Positive definiteness of hyperbolic cosine quotients
@@ -31,15 +33,28 @@ open scoped ComplexOrder
 namespace TauCeti
 
 /-- The Lorentzian is positive definite. At width zero the displayed quotient vanishes. -/
-theorem isPositiveDefiniteSub_lorentzian (c : ℝ) :
+theorem isPositiveDefiniteSub_sq_div_sq_add_sq (c : ℝ) :
     IsPositiveDefiniteSub fun x : ℝ ↦ ((c ^ 2 / (c ^ 2 + x ^ 2) : ℝ) : ℂ) := by
   by_cases hc : c = 0
   · simpa [hc] using (isPositiveDefiniteSub_zero (G := ℝ))
-  have h := posSemidef_fourierConventionCharFun_sub
-    (ν := Probability.laplaceMeasure 0 (2 * π * |c|)⁻¹)
-  apply IsPositiveDefiniteSub.of_posSemidef
-  simpa only [Probability.integral_fourierAtom_laplaceMeasure_zero_loc (abs_pos.mpr hc),
-    sq_abs] using h
+  have hp := isPositiveDefiniteSub_charFun (μ := Probability.laplaceMeasure 0 |c|⁻¹)
+  refine Eq.mp (congrArg IsPositiveDefiniteSub ?_) hp
+  funext x
+  rw [Probability.charFun_laplaceMeasure (inv_pos.mpr (abs_pos.mpr hc))]
+  simp only [Complex.ofReal_zero, mul_zero, zero_mul, Complex.exp_zero]
+  simp only [← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_one,
+    ← Complex.ofReal_add, ← Complex.ofReal_div, Complex.ofReal_inj]
+  rw [inv_pow, sq_abs, inv_mul_eq_div, one_add_div (pow_ne_zero 2 hc), one_div, inv_div]
+
+-- The centered Laplace law at scale 1/c gives the values 1 at zero and 1/2 at c.
+example {c : ℝ} (hc : 0 < c) :
+    MeasureTheory.charFun (Probability.laplaceMeasure 0 c⁻¹) 0 = 1 := by
+  simp [Probability.charFun_laplaceMeasure (inv_pos.mpr hc)]
+
+example {c : ℝ} (hc : 0 < c) :
+    MeasureTheory.charFun (Probability.laplaceMeasure 0 c⁻¹) c = 1 / 2 := by
+  rw [Probability.charFun_laplaceMeasure (inv_pos.mpr hc)]
+  simp [hc.ne', one_add_one_eq_two]
 
 /-- A quotient of quadratic Euler factors with ordered scales is positive definite. -/
 theorem isPositiveDefiniteSub_one_add_sq_div_one_add_sq {a b : ℝ} (h : |a| ≤ |b|) :
@@ -54,7 +69,7 @@ theorem isPositiveDefiniteSub_one_add_sq_div_one_add_sq {a b : ℝ} (h : |a| ≤
     exact sq_le_sq.mpr h
   have hp := (isPositiveDefiniteSub_const (G := ℝ)
     (Complex.zero_le_real.mpr (sq_nonneg (a / b)))).add
-      (((isPositiveDefiniteSub_lorentzian 1).comp_smul b).real_smul hr)
+      (((isPositiveDefiniteSub_sq_div_sq_add_sq 1).comp_smul b).real_smul hr)
   refine Eq.mp (congrArg IsPositiveDefiniteSub ?_) hp
   funext x
   simp only [smul_eq_mul, Complex.real_smul, ← Complex.ofReal_mul, ← Complex.ofReal_add,
