@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Certificate
+import Mathlib.Data.List.OfFn
 
 /-!
 # Deciding integer linear equations with a checked certificate
@@ -70,14 +71,13 @@ earlier row passes. -/
 private theorem find?_eq_some_iff {i : Fin m} :
     ((List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i)) = some i ↔
       ¬r.D.rectDiag i ∣ (r.U *ᵥ t) i ∧ ∀ j < i, r.D.rectDiag j ∣ (r.U *ᵥ t) j := by
-  rw [List.find?_eq_some_iff_getElem]
-  simp only [List.length_finRange, List.getElem_finRange, Bool.not_eq_true',
-    decide_eq_false_iff_not, Bool.not_not, decide_eq_true_eq]
-  constructor
-  · rintro ⟨hi, k, hk, rfl, hmin⟩
-    exact ⟨hi, fun j hj ↦ by simpa using hmin j.val hj⟩
-  · rintro ⟨hi, hmin⟩
-    exact ⟨hi, i.val, i.isLt, by simp, fun j hj ↦ by simpa using hmin ⟨j, by omega⟩ hj⟩
+  rw [← List.ofFn_id]
+  simpa only [Bool.not_eq_true', decide_eq_false_iff_not, Bool.not_not,
+    decide_eq_true_eq, not_not, id_eq] using
+      List.find?_ofFn_eq_some_of_injective
+        (f := id)
+        (p := fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i))
+        (i := i) Function.injective_id
 
 /-- The decision is `none` exactly when the certificate is not valid for `M`. -/
 @[simp]

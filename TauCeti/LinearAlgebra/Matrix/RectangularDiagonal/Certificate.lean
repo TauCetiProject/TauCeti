@@ -104,7 +104,7 @@ variable (r) (M)
 
 /-- The factorization `D = U * M * V` through invertible integer matrices given by a valid
 certificate. -/
-def toGLFactorization (hv : r.Valid M) : GLFactorization M where
+abbrev toGLFactorization (hv : r.Valid M) : GLFactorization M where
   U := ⟨r.U, r.Ui, hv.U_mul_Ui, hv.Ui_mul_U⟩
   V := ⟨r.V, r.Vi, hv.V_mul_Vi, hv.Vi_mul_V⟩
   D := r.D
@@ -113,19 +113,19 @@ def toGLFactorization (hv : r.Valid M) : GLFactorization M where
 /-- The transformed matrix of `r.toGLFactorization M hv` is `r.D`. -/
 @[simp]
 theorem toGLFactorization_D (hv : r.Valid M) : (r.toGLFactorization M hv).D = r.D := by
-  simp [toGLFactorization]
+  rfl
 
 /-- The row transformation of `r.toGLFactorization M hv` is `r.U`. -/
 @[simp]
 theorem coe_toGLFactorization_U (hv : r.Valid M) :
     ((r.toGLFactorization M hv).U : Matrix (Fin m) (Fin m) ℤ) = r.U := by
-  simp [toGLFactorization]
+  rfl
 
 /-- The column transformation of `r.toGLFactorization M hv` is `r.V`. -/
 @[simp]
 theorem coe_toGLFactorization_V (hv : r.Valid M) :
     ((r.toGLFactorization M hv).V : Matrix (Fin n) (Fin n) ℤ) = r.V := by
-  simp [toGLFactorization]
+  rfl
 
 /-- The target `t` passes the row checks of `r`: every entry `(U *ᵥ t) i` is divisible by the
 diagonal entry of row `i` of `D`. On a row without a diagonal column this says `(U *ᵥ t) i = 0`. -/

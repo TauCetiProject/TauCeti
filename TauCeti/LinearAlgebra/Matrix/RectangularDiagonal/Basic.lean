@@ -19,8 +19,8 @@ Let `M` be a matrix over a semiring `R`, and let invertible matrices `U` and `V`
 matrix `D = U * M * V`. Then `a ↦ V⁻¹ *ᵥ a` identifies the solutions of `M *ᵥ a = t` with those
 of `D *ᵥ y = U *ᵥ t`. When `D` is rectangular diagonal, the second equation is solved row by row.
 This file records the resulting solvability criterion, the row congruences that obstruct
-solutions, and, over a semiring without zero divisors, the parameterization of the kernel of `D`
-by its free coordinates.
+solutions, and, over a commutative semiring without zero divisors, linear parameterizations of
+the kernels of `D` and `M` by the free coordinates of `D`.
 
 The integer certificates in `TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Certificate` check
 such a factorization for a supplied integer matrix. Existence of diagonalizations over principal
@@ -50,7 +50,11 @@ builds rectangular diagonal matrices with real entries.
 * `Matrix.rectDiag_eq_diag`, `Matrix.isRectDiag_iff_isDiag`: for square matrices these are
   `Matrix.diag` and `Matrix.IsDiag`.
 * `Matrix.IsRectDiag.kerEquiv`: the kernel of a rectangular diagonal matrix `D` is
-  parameterized by the coordinates `j` with `rectDiag Dᵀ j = 0`.
+  linearly parameterized by the coordinates `j` with `rectDiag Dᵀ j = 0`.
+* `Matrix.GLFactorization.kerEquiv`: the factorization transports that linear parameterization
+  to the kernel of `M`.
+* `Matrix.GLFactorization.fibreEquiv`: a particular solution translates the kernel
+  parameterization to the full fibre of `M *ᵥ a = t`.
 -/
 
 public section
@@ -173,40 +177,45 @@ theorem IsRectDiag.mulVec_eq_zero_iff [NonUnitalNonAssocSemiring R] [NoZeroDivis
       · rw [vecResize_of_lt y hi, hy _ hd, mul_zero]
     · rw [rectDiag_of_not_lt D hi, zero_mul]
 
-/-- Over a semiring without zero divisors, restriction to the free coordinates `j`, those with
-`rectDiag Dᵀ j = 0`, is a bijection from the kernel of a rectangular diagonal matrix
-`D`. The inverse extends by `0`. -/
-def IsRectDiag.kerEquiv [NonUnitalNonAssocSemiring R] [NoZeroDivisors R]
+/-- Over a commutative semiring without zero divisors, restriction to the free coordinates `j`,
+those with `rectDiag Dᵀ j = 0`, is a linear equivalence from the kernel of a rectangular
+diagonal matrix `D`. The inverse extends by `0`. -/
+def IsRectDiag.kerEquiv [CommSemiring R] [NoZeroDivisors R]
     [DecidableEq R] {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectDiag) :
-    {y : Fin n → R // D *ᵥ y = 0} ≃ ({j : Fin n // Dᵀ.rectDiag j = 0} → R) where
+    LinearMap.ker D.mulVecLin ≃ₗ[R] ({j : Fin n // Dᵀ.rectDiag j = 0} → R) where
   toFun y := Subtype.restrict _ y.val
-  invFun p := ⟨fun j ↦ if h : Dᵀ.rectDiag j = 0 then p ⟨j, h⟩ else 0,
-    (hD.mulVec_eq_zero_iff _).mpr fun _ hj ↦ by simp [hj]⟩
+  invFun p := ⟨fun j ↦ if h : Dᵀ.rectDiag j = 0 then p ⟨j, h⟩ else 0, by
+    rw [LinearMap.mem_ker, mulVecLin_apply]
+    exact (hD.mulVec_eq_zero_iff _).mpr fun _ hj ↦ by simp [hj]⟩
   left_inv y := by
     ext j
     by_cases h : Dᵀ.rectDiag j = 0
     · simp [h]
-    · simp [h, (hD.mulVec_eq_zero_iff y.val).mp y.property j h]
+    · have hy := y.property
+      rw [LinearMap.mem_ker, mulVecLin_apply] at hy
+      simp [h, (hD.mulVec_eq_zero_iff y.val).mp hy j h]
   right_inv p := by
     funext j
     simp [j.property]
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
 /-- `kerEquiv` restricts a kernel vector to the free coordinates. -/
 @[simp]
-theorem IsRectDiag.kerEquiv_apply [NonUnitalNonAssocSemiring R] [NoZeroDivisors R]
+theorem IsRectDiag.kerEquiv_apply [CommSemiring R] [NoZeroDivisors R]
     [DecidableEq R] {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectDiag)
-    (y : {y : Fin n → R // D *ᵥ y = 0}) (j : {j : Fin n // Dᵀ.rectDiag j = 0}) :
+    (y : LinearMap.ker D.mulVecLin) (j : {j : Fin n // Dᵀ.rectDiag j = 0}) :
     hD.kerEquiv y j = y.val j := by
-  simp [kerEquiv]
+  rfl
 
 /-- The inverse of `kerEquiv` extends a vector on the free coordinates by `0`. -/
 @[simp]
-theorem IsRectDiag.coe_kerEquiv_symm_apply [NonUnitalNonAssocSemiring R]
+theorem IsRectDiag.coe_kerEquiv_symm_apply [CommSemiring R]
     [NoZeroDivisors R] [DecidableEq R] {D : Matrix (Fin m) (Fin n) R}
     (hD : D.IsRectDiag) (p : {j : Fin n // Dᵀ.rectDiag j = 0} → R) :
     (hD.kerEquiv.symm p : Fin n → R) =
       fun j ↦ if h : Dᵀ.rectDiag j = 0 then p ⟨j, h⟩ else 0 := by
-  simp [kerEquiv]
+  rfl
 
 end RectangularDiagonal
 
@@ -297,6 +306,76 @@ end GLFactorization
 end GLFactorization
 
 namespace GLFactorization
+
+/-- A rectangular diagonal factorization identifies the kernel of `M` linearly with the free
+coordinates of `D`. -/
+def kerEquiv [CommSemiring R] [NoZeroDivisors R] [DecidableEq R]
+    {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M) (hD : c.D.IsRectDiag) :
+    LinearMap.ker M.mulVecLin ≃ₗ[R] ({j : Fin n // c.Dᵀ.rectDiag j = 0} → R) := by
+  let e : (Fin n → R) ≃ₗ[R] (Fin n → R) :=
+    { toFun := fun x ↦ (↑c.V⁻¹ : Matrix (Fin n) (Fin n) R) *ᵥ x
+      invFun := fun x ↦ (c.V : Matrix (Fin n) (Fin n) R) *ᵥ x
+      left_inv := fun x ↦ by simp only [mulVec_mulVec, Units.mul_inv, one_mulVec]
+      right_inv := fun x ↦ by simp only [mulVec_mulVec, Units.inv_mul, one_mulVec]
+      map_add' := mulVec_add _
+      map_smul' := mulVec_smul _ }
+  have hker : LinearMap.ker M.mulVecLin =
+      (LinearMap.ker c.D.mulVecLin).comap e.toLinearMap := by
+    ext x
+    change M *ᵥ x = 0 ↔ c.D *ᵥ ((↑c.V⁻¹ : Matrix (Fin n) (Fin n) R) *ᵥ x) = 0
+    simpa using c.mulVec_eq_iff x 0
+  exact (LinearEquiv.ofEq _ _ hker).trans
+    ((e.ofSubmodule' (LinearMap.ker c.D.mulVecLin)).trans hD.kerEquiv)
+
+/-- `kerEquiv` first applies `V⁻¹` and then restricts to the free coordinates. -/
+@[simp]
+theorem kerEquiv_apply [CommSemiring R] [NoZeroDivisors R] [DecidableEq R]
+    {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M) (hD : c.D.IsRectDiag)
+    (x : LinearMap.ker M.mulVecLin) (j : {j : Fin n // c.Dᵀ.rectDiag j = 0}) :
+    c.kerEquiv hD x j = ((↑c.V⁻¹ : Matrix (Fin n) (Fin n) R) *ᵥ x.val) j := by
+  rfl
+
+/-- The inverse of `kerEquiv` extends the free coordinates by zero and applies `V`. -/
+@[simp]
+theorem coe_kerEquiv_symm_apply [CommSemiring R] [NoZeroDivisors R] [DecidableEq R]
+    {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M) (hD : c.D.IsRectDiag)
+    (p : {j : Fin n // c.Dᵀ.rectDiag j = 0} → R) :
+    ((c.kerEquiv hD).symm p : Fin n → R) =
+      (c.V : Matrix (Fin n) (Fin n) R) *ᵥ
+        fun j ↦ if h : c.Dᵀ.rectDiag j = 0 then p ⟨j, h⟩ else 0 := by
+  rfl
+
+/-- A particular solution `a₀` and a rectangular diagonal factorization parameterize the
+whole fibre of `M *ᵥ a = t` by the free coordinates of `D`. -/
+def fibreEquiv [CommRing R] [NoZeroDivisors R] [DecidableEq R]
+    {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M) (hD : c.D.IsRectDiag)
+    {t : Fin m → R} (a₀ : Fin n → R) (ha₀ : M *ᵥ a₀ = t) :
+    ({j : Fin n // c.Dᵀ.rectDiag j = 0} → R) ≃ {a : Fin n → R // M *ᵥ a = t} :=
+  (c.kerEquiv hD).symm.toEquiv.trans
+    (((Equiv.subRight a₀).subtypeEquiv fun x ↦ by
+      rw [LinearMap.mem_ker, mulVecLin_apply]
+      simp [mulVec_sub, ha₀, sub_eq_zero]).symm)
+
+/-- `fibreEquiv` adds the particular solution to the kernel vector from the free parameters. -/
+@[simp]
+theorem coe_fibreEquiv_apply [CommRing R] [NoZeroDivisors R] [DecidableEq R]
+    {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M) (hD : c.D.IsRectDiag)
+    {t : Fin m → R} (a₀ : Fin n → R) (ha₀ : M *ᵥ a₀ = t)
+    (p : {j : Fin n // c.Dᵀ.rectDiag j = 0} → R) :
+    (c.fibreEquiv hD a₀ ha₀ p : Fin n → R) =
+      ((c.kerEquiv hD).symm p : Fin n → R) + a₀ := by
+  rfl
+
+/-- The free parameters of a solution are obtained after subtracting the particular solution. -/
+@[simp]
+theorem fibreEquiv_symm_apply [CommRing R] [NoZeroDivisors R] [DecidableEq R]
+    {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M) (hD : c.D.IsRectDiag)
+    {t : Fin m → R} (a₀ : Fin n → R) (ha₀ : M *ᵥ a₀ = t)
+    (x : {a : Fin n → R // M *ᵥ a = t}) :
+    (c.fibreEquiv hD a₀ ha₀).symm x = c.kerEquiv hD ⟨x.val - a₀, by
+      rw [LinearMap.mem_ker, mulVecLin_apply]
+      simp [mulVec_sub, x.property, ha₀]⟩ := by
+  rfl
 
 variable [Semiring R] {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M)
 
