@@ -36,6 +36,8 @@ for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖
   (`TauCeti.SchattenClass.compCompₗ`) has `‖·‖_p ≤ ‖V‖ ‖W‖`
   (`TauCeti.schattenMapNorm_compCompₗ_le`); for isometries `U : F → F'` and `U' : E → E'`, the
   map `A ↦ U A U'†` has `‖·‖_p ≤ 1` (`TauCeti.schattenMapNorm_compCompₗ_adjoint_le`).
+* Conjugating `T` by unitary changes of variables `B ↦ U⁻¹ B W` and `A ↦ U' A W'⁻¹` on both
+  sides leaves `‖T‖_p` unchanged (`TauCeti.schattenMapNorm_compCompₗ_comp_comp_compCompₗ`).
 * A map fixing a nonzero operator of finite `p`-gauge has `‖T‖_p ≥ 1`
   (`TauCeti.one_le_schattenMapNorm_of_apply_eq_self`); so the identity of `S₂(E, F)` for
   nonzero `E` and `F` has `‖id‖_p = 1` (`TauCeti.schattenMapNorm_id`), while on the zero space
@@ -330,5 +332,41 @@ theorem schattenMapNorm_coe_comp_le (S : SchattenClass 𝕜 2 E' F' →L[𝕜] S
       LinearMap.zero_comp, schattenMapNorm_zero]
     exact zero_le
   · exact schattenMapNorm_comp_le _ _ (.inl hS)
+
+section Unitary
+
+variable {E₁ F₁ E₁' F₁' : Type*}
+  [NormedAddCommGroup E₁] [InnerProductSpace 𝕜 E₁] [CompleteSpace E₁]
+  [NormedAddCommGroup F₁] [InnerProductSpace 𝕜 F₁] [CompleteSpace F₁]
+  [NormedAddCommGroup E₁'] [InnerProductSpace 𝕜 E₁'] [CompleteSpace E₁']
+  [NormedAddCommGroup F₁'] [InnerProductSpace 𝕜 F₁'] [CompleteSpace F₁']
+
+open SchattenClass in
+/-- **Unitary invariance.** Conjugating `T : S₂(E, F) → S₂(E', F')` by the unitary changes of
+variables `B ↦ U⁻¹ B W` on `S₂(E₁, F₁)` and `A ↦ U' A W'⁻¹` on `S₂(E', F')`, for linear isometric
+equivalences `U : F ≃ F₁`, `W : E ≃ E₁`, `U' : F' ≃ F₁'` and `W' : E' ≃ E₁'`, does not change
+its `S_p` norm. -/
+theorem schattenMapNorm_compCompₗ_comp_comp_compCompₗ (U : F ≃ₗᵢ[𝕜] F₁) (W : E ≃ₗᵢ[𝕜] E₁)
+    (U' : F' ≃ₗᵢ[𝕜] F₁') (W' : E' ≃ₗᵢ[𝕜] E₁')
+    (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') :
+    schattenMapNorm p (compCompₗ (U' : F' →L[𝕜] F₁') (W'.symm : E₁' →L[𝕜] E') ∘ₗ T ∘ₗ
+      compCompₗ (U.symm : F₁ →L[𝕜] F) (W : E →L[𝕜] E₁)) = schattenMapNorm p T := by
+  refine le_antisymm (schattenMapNorm_le fun B hB ↦ ?_) (schattenMapNorm_le fun A hA ↦ ?_)
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, toContinuousLinearMap_compCompₗ,
+      schattenGauge_linearIsometryEquiv_comp_comp_symm]
+    refine schattenGauge_apply_le_schattenMapNorm T ?_
+    rwa [toContinuousLinearMap_compCompₗ, ← W.symm_symm,
+      schattenGauge_linearIsometryEquiv_comp_comp_symm]
+  · set B := compCompₗ (U : F →L[𝕜] F₁) (W.symm : E₁ →L[𝕜] E) A
+    have hBA : compCompₗ (U.symm : F₁ →L[𝕜] F) (W : E →L[𝕜] E₁) B = A :=
+      OperatorGauge.Carrier.ext <| by ext x; simp [B]
+    have hB : schattenGauge p B.toContinuousLinearMap ≤ 1 := by
+      rwa [toContinuousLinearMap_compCompₗ, schattenGauge_linearIsometryEquiv_comp_comp_symm]
+    have h := schattenGauge_apply_le_schattenMapNorm (compCompₗ (U' : F' →L[𝕜] F₁')
+      (W'.symm : E₁' →L[𝕜] E') ∘ₗ T ∘ₗ compCompₗ (U.symm : F₁ →L[𝕜] F) (W : E →L[𝕜] E₁)) hB
+    rwa [LinearMap.comp_apply, LinearMap.comp_apply, hBA, toContinuousLinearMap_compCompₗ,
+      schattenGauge_linearIsometryEquiv_comp_comp_symm] at h
+
+end Unitary
 
 end TauCeti

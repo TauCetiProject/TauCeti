@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.Specialization
-import TauCeti.FieldTheory.RatFunc.LaurentRegular
+import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 
 /-!
 # Uniformizers of the rings of rational functions regular at zero and at infinity

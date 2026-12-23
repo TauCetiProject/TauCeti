@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.RatFunc.Specialization
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
-import TauCeti.FieldTheory.RatFunc.LaurentRegular
+import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 
 /-!
 # Laurent approximation in rational-function lattices

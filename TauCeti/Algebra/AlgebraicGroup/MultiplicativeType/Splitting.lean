@@ -10,6 +10,7 @@ public import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteExtension
 public import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
 public import Mathlib.FieldTheory.Galois.GaloisClosure
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 
 /-!
@@ -67,12 +68,6 @@ theorem exists_finiteGalois_groupLikeSpanned_baseChange
   have hspanF : Submodule.span F
       (Set.range (_root_.GroupLike.val (R := F) (A := F ⊗[k] H))) = ⊤ :=
     hH.span_groupLike_separableClosure_eq_top
-  let _ := CommHopfAlgCat.geometricCharacterGroup_fg_of_multiplicativeType H hH
-  let _ : Group (_root_.GroupLike F (F ⊗[k] H)) :=
-    _root_.GroupLike.instGroup (R := F) (A := F ⊗[k] H)
-  let e := groupLikeScalarTowerEquiv (K := AlgebraicClosure k) hspanF
-  let _ : Group.FG (_root_.GroupLike F (F ⊗[k] H)) :=
-    Group.fg_of_surjective (f := e.symm.toMonoidHom) e.symm.surjective
   obtain ⟨E, hE, hspanE⟩ := exists_finiteDimensional_span_groupLike_eq_top hspanF
   let _ := hE
   let i : E →ₐ[k] AlgebraicClosure k := (IsScalarTower.toAlgHom k F _).comp E.val

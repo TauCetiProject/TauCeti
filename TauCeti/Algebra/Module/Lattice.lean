@@ -101,6 +101,9 @@ of `L`.
   endomorphism preserving a free full lattice is the coefficient map of that of its restriction.
 * `LinearMap.det_eq_algebraMap_det_of_isFullLattice`: an endomorphism of the ambient space which
   restricts to an endomorphism of a free full lattice has the determinant of that restriction.
+* `LinearMap.det_one_sub_two_smul_ne_zero`: if a `ℚ`-linear `a` maps a full `ℤ`-lattice `L` into
+  itself, then `det (1 - 2 a) ≠ 0`: on `L` it is `1 - 2 A` with `A` integral, whose determinant over
+  `ℤ` is odd.
 * `LinearEquiv.exists_det_eq_det_extendOfIsFullLattice_mul`: an endomorphism of the ambient space
   mapping a free full lattice `N` into a full lattice `M` has determinant `det ê · r`, with `ê` the
   extension of an equivalence `N ≃ M` and `r ∈ R`.
@@ -150,6 +153,13 @@ of `L`.
 ## References
 
 * See N. Bourbaki, *Commutative Algebra*, Chapter VII, §4 for lattice theory over Dedekind domains.
+
+## Provenance
+
+`LinearMap.det_one_sub_two_smul_ne_zero` is adapted from the private lemma
+`det_ne_zero_of_eq_one_add_neg_two_smul` in `src/Lib/Shimura/Transfer/Lefschetz.lean` of
+leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (lineage: grh-lean,
+https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -543,6 +553,26 @@ theorem _root_.LinearMap.det_eq_algebraMap_det_of_isFullLattice {S : Submodule R
     ext x
     simp [h]
   rw [hconj, LinearMap.det_conj, LinearMap.det_baseChange]
+
+/-- If a `ℚ`-linear endomorphism `a` of `V` maps a full `ℤ`-lattice `L` into itself, then
+`det (1 - 2 a) ≠ 0`. -/
+theorem _root_.LinearMap.det_one_sub_two_smul_ne_zero {V : Type*} [AddCommGroup V] [Module ℚ V]
+    (L : Submodule ℤ V) [L.IsFullLattice ℚ] {a : V →ₗ[ℚ] V} (ha : ∀ y ∈ L, a y ∈ L) :
+    LinearMap.det (1 - (2 : ℚ) • a) ≠ 0 := by
+  have := Submodule.IsLattice.free ℚ L
+  have := Submodule.IsLattice.finite ℚ L
+  -- `restrict` needs the hypothesis stated for `a.restrictScalars ℤ`
+  have ha' : ∀ y ∈ L, a.restrictScalars ℤ y ∈ L := ha
+  let A := (a.restrictScalars ℤ).restrict ha'
+  -- on `L`, `1 - 2 a` is `1 - 2 A`, whose determinant over `ℤ` is odd
+  rw [LinearMap.det_eq_algebraMap_det_of_isFullLattice _ (1 + (-2 : ℤ) • A) fun y ↦ ?_,
+    ← LinearMap.det_toMatrix (Module.Free.chooseBasis ℤ L), map_add, LinearMap.toMatrix_one,
+    map_smul, Matrix.det_one_add_smul, eq_intCast, Int.cast_ne_zero]
+  · omega
+  · simp only [LinearMap.sub_apply, one_apply_eq_self, LinearMap.smul_apply,
+      LinearMap.add_apply, Submodule.coe_add, SetLike.val_smul_of_tower,
+      LinearMap.coe_restrict_apply, LinearMap.restrictScalars_apply, A]
+    module
 
 /-- **Clearing denominators.** Let `e : N ≃ M` be an equivalence of full lattices, `N` free, with
 extension `ê` to the ambient module. If a `K`-linear endomorphism `Λ` maps `N` into `M`, then
