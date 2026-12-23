@@ -26,10 +26,15 @@ invertible frame Gram matrix.
 * `TauCeti.besselFrameDiscriminant_pos_or_eq_zero`: either the frame discriminant is positive
   under every complex embedding and the frame Gram matrix is invertible, or it vanishes.
 
-Adapted from `New.Filling.map_termDisc_eq_norm` and `New.Filling.termDisc_eq_zero_of_det_eq_zero`
-(`src/New/Spanning/Unfolding/Terms.lean`) in
+Adapted from `New.Filling.eq_zero_of_ratMiddle_form_eq_zero`, `New.Filling.map_termDisc_eq_norm`
+and `New.Filling.termDisc_eq_zero_of_det_eq_zero` (`src/New/Spanning/Unfolding/Terms.lean`) in
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, Copyright
-2026 Anthropic, PBC), which descends from lsernau/grh-lean.
+2026 Anthropic, PBC), which descends from lsernau/grh-lean. The source has no single statement of
+`TauCeti.besselFrameDiscriminant_pos_or_eq_zero`: there the nonnegativity of the discriminant at
+each infinite place is `map_termDisc_eq_norm`, and a nonzero discriminant gives an invertible frame
+Gram matrix by `termDisc_eq_zero_of_det_eq_zero`. The anisotropy lemma extends
+`eq_zero_of_ratMiddle_form_eq_zero`, stated there for vectors without `z`-coordinate, to all
+vectors when `n > 0`.
 -/
 
 public section
