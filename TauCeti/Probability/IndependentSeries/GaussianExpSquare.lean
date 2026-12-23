@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
 public import TauCeti.Probability.RandomSums.ExpSquare
 import TauCeti.Analysis.Normed.Module.Dual.Basic
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -61,7 +60,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Real
 open TauCeti.Probability (partialSum partialSum_apply partialSum_sub_partialSum
-  aestronglyMeasurable_partialSum memLp_partialSum)
+  aestronglyMeasurable_partialSum memLp_partialSum tendstoInMeasure_apply_partialSum)
 open scoped ENNReal NNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
@@ -131,30 +130,18 @@ theorem eventually_integrable_exp_mul_norm_sq_sub_partialSum_of_hasLaw_gaussianR
   filter_upwards [ht.eventually (gt_mem_nhds one_pos)] with n hn
   have hT := hS2.sub (memLp_partialSum (n := n) fun i _ ↦ hZ i)
   refine hT.aestronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul prob_le_one
-    hT.eLpNorm_ne_top (fun (k : ℕ) hk ↦ ?_) hn
+    hT.eLpNorm_ne_top 1 (fun (k : ℕ) hk ↦ ?_) (by rwa [NNReal.coe_one, one_pow, mul_one])
   have hk' : (2 : ℝ) ≤ 2 * k := by
     have : (1 : ℝ) ≤ k := by exact_mod_cast hk
     linarith
   have h := eLpNorm_sub_partialSum_le_sqrt_mul_of_hasLaw_gaussianReal hi hg x hr hS one_lt_two hk' n
-  rwa [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
+  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast,
     show (2 : ℝ) - 1 = 1 by norm_num, div_one] at h
+  simpa only [ENNReal.coe_one, one_mul] using h
 
 end Tail
 
 section Threshold
-
-/-- If the partial sums `Sₙ` of `∑ i, gᵢ xᵢ` converge to `S` in some positive finite moment, then
-for every continuous linear functional `f` the real partial sums `∑ i < n, f(xᵢ) gᵢ` converge in
-measure to `f(S)`. -/
-private theorem tendstoInMeasure_apply_partialSum (x : ℕ → E) (hr : 0 < r)
-    (hS : Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ g i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0))
-    (f : StrongDual ℝ E) :
-    TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, f (x i) * g i ω) atTop
-      fun ω ↦ f (S ω) := by
-  have h := (tendstoInMeasure_of_tendsto_eLpNorm (ENNReal.ofReal_pos.2 hr).ne' hS)
-    |>.uniformContinuous_comp f.uniformContinuous
-  simpa [partialSum_apply, map_sum, mul_comm] using h
 
 /-- **Necessity for one functional.** If `exp (δ ‖S‖²)` is integrable with mean `M`, `δ > 0`, then
 every scalar projection `f(S)`, `‖f‖ ≤ 1`, of a convergent Gaussian series has variance `v` with

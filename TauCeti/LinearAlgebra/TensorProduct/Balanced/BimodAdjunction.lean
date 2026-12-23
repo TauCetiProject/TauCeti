@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Hom
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.SingleObj.Tensor
 public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
@@ -128,32 +128,13 @@ variable [Small.{v} B]
 
 open ModCat ModCat.Bimod
 
-/-- At each object, the coend tensor of the right slice of `singleObjOf A B M` with the left
-module given by `N` is the balanced tensor product `M ⊗_B N`. -/
-private def tensorValueIso (d : SingleObj Aᵐᵒᵖ) (N : ModuleCat.{v} B) :
-    ModCat.tensorObj ((singleObjOf A B M).sliceRight d) ((moduleCatEquivModCat B).functor.obj N) ≅
-      AddCommGrpCat.of (BalancedTensorProduct ℤ B M N) :=
-  (ModCat.tensor.flip.obj _).mapIso (singleObjOfSliceRightIso A B M d) ≪≫
-    ModuleCat.tensorObjSingleObjIso (ModuleCat.of Bᵐᵒᵖ M) N
-
-private theorem tensorValueIso_hom_tmul (d : SingleObj Aᵐᵒᵖ) (N : ModuleCat.{v} B)
-    (c : SingleObj Bᵐᵒᵖ)
-    (m : ((singleObjOf A B M).sliceRight d).obj.obj (op (op c)))
-    (n : ((moduleCatEquivModCat B).functor.obj N).obj.obj (op c)) :
-    (tensorValueIso A B M d N).hom (ModCat.tmul c m n) = tmul ℤ B (M := M) (N := N) m n :=
-  -- The first factor of the composite acts on pure tensors by the identity of `M`.
-  (congrArg (ModuleCat.tensorObjSingleObjIso (ModuleCat.of Bᵐᵒᵖ M) N).hom
-    (ModCat.tensor_map_app_tmul (singleObjOfSliceRightIso A B M d).hom _ c m n)).trans
-    ((ModuleCat.tensorObjSingleObjIso_hom_tmul (ModuleCat.of Bᵐᵒᵖ M) c _ n).trans
-      (congrArg (fun x : M ↦ tmul ℤ B (N := N) x n)
-        (singleObjOfSliceRightIso_hom_hom_app_apply A B M d _ m)))
-
 /-- Tensoring with `singleObjOf A B M` sends the left module given by `N` to the left module
 given by `M ⊗_B N`. -/
 private def tensorLeftObjIso (N : ModuleCat.{v} B) :
     (tensorLeft (singleObjOf A B M)).obj ((moduleCatEquivModCat B).functor.obj N) ≅
       (moduleCatEquivModCat A).functor.obj ((bimodLeftFunctor A B M).obj N) :=
-  ObjectProperty.isoMk _ (NatIso.ofComponents (fun d ↦ tensorValueIso A B M d.unop N)
+  ObjectProperty.isoMk _ (NatIso.ofComponents
+    (fun d ↦ tensorObjSliceRightSingleObjOfIso A B M d.unop N)
     fun {d d'} f ↦ by
       apply ModCat.tensorObj_hom_ext
       intro c m n
@@ -161,21 +142,21 @@ private def tensorLeftObjIso (N : ModuleCat.{v} B) :
       -- underlying `f`.
       have h₁ : (((tensorLeft (singleObjOf A B M)).obj
             ((moduleCatEquivModCat B).functor.obj N)).obj.map f ≫
-              (tensorValueIso A B M d'.unop N).hom) (ModCat.tmul c m n) =
+              (tensorObjSliceRightSingleObjOfIso A B M d'.unop N).hom) (ModCat.tmul c m n) =
           (MulOpposite.unop f.unop : A) • tmul ℤ B (M := M) (N := N) m n :=
-        (congrArg (tensorValueIso A B M d'.unop N).hom
+        (congrArg (tensorObjSliceRightSingleObjOfIso A B M d'.unop N).hom
           (tensorLeft_obj_obj_map_tmul _ _ f c m n)).trans
-          ((tensorValueIso_hom_tmul A B M d'.unop N c _ n).trans
+          ((tensorObjSliceRightSingleObjOfIso_hom_tmul A B M d'.unop N c _ n).trans
             ((congrArg (fun x : M ↦ tmul ℤ B (N := N) x n)
               (singleObjOf_sliceLeft_obj_map_apply A B M c f m)).trans
               (bimodLeftFunctor_obj_smul_tmul A B M N _ m n).symm))
-      have h₂ : ((tensorValueIso A B M d.unop N).hom ≫
+      have h₂ : ((tensorObjSliceRightSingleObjOfIso A B M d.unop N).hom ≫
             ((moduleCatEquivModCat A).functor.obj ((bimodLeftFunctor A B M).obj N)).obj.map f)
               (ModCat.tmul c m n) =
           (MulOpposite.unop f.unop : A) • tmul ℤ B (M := M) (N := N) m n :=
         (congrArg
           (((moduleCatEquivModCat A).functor.obj ((bimodLeftFunctor A B M).obj N)).obj.map f)
-          (tensorValueIso_hom_tmul A B M d.unop N c m n)).trans
+          (tensorObjSliceRightSingleObjOfIso_hom_tmul A B M d.unop N c m n)).trans
           (ConcreteCategory.congr_hom (moduleCatEquivModCat_functor_obj_obj_map A _ f) _)
       exact h₁.trans h₂.symm)
 
@@ -190,17 +171,17 @@ def tensorLeftIsoBimodLeftFunctor :
     apply ModCat.tensorObj_hom_ext
     intro c m n
     -- Both sides send `m ⊗ n` to `m ⊗ g n`.
-    have h₁ : (tensorValueIso A B M d.unop N').hom
+    have h₁ : (tensorObjSliceRightSingleObjOfIso A B M d.unop N').hom
           (((tensorLeft (singleObjOf A B M)).map ((moduleCatEquivModCat B).functor.map g)).hom.app d
             (ModCat.tmul c m n)) = tmul ℤ B (M := M) m (g.hom n) :=
-      (congrArg (tensorValueIso A B M d.unop N').hom
+      (congrArg (tensorObjSliceRightSingleObjOfIso A B M d.unop N').hom
         (tensorLeft_map_hom_app_tmul _ _ d c m n)).trans
-        (tensorValueIso_hom_tmul A B M d.unop N' c m _)
+        (tensorObjSliceRightSingleObjOfIso_hom_tmul A B M d.unop N' c m _)
     have h₂ : ((moduleCatEquivModCat A).functor.map ((bimodLeftFunctor A B M).map g)).hom.app d
-          ((tensorValueIso A B M d.unop N).hom (ModCat.tmul c m n)) =
+          ((tensorObjSliceRightSingleObjOfIso A B M d.unop N).hom (ModCat.tmul c m n)) =
         tmul ℤ B (M := M) m (g.hom n) :=
       (congrArg ((bimodLeftFunctor A B M).map g).hom
-        (tensorValueIso_hom_tmul A B M d.unop N c m n)).trans
+        (tensorObjSliceRightSingleObjOfIso_hom_tmul A B M d.unop N c m n)).trans
         (bimodLeftFunctor_map_hom_tmul A B M g m n)
     exact h₁.trans h₂.symm
 
@@ -214,7 +195,7 @@ theorem tensorLeftIsoBimodLeftFunctor_hom_app_hom_app_tmul (N : ModuleCat.{v} B)
     dsimp% only [Functor.comp_obj, moduleCatEquivModCat_functor_obj_obj_obj]
       (((tensorLeftIsoBimodLeftFunctor A B M).hom.app N).hom.app d (ModCat.tmul c m n) =
         tmul ℤ B (M := M) (N := N) m n) :=
-  tensorValueIso_hom_tmul A B M d.unop N c m n
+  tensorObjSliceRightSingleObjOfIso_hom_tmul A B M d.unop N c m n
 
 end Comparison
 
@@ -350,10 +331,10 @@ private theorem smallAdjunction_unit_app_hom_apply_apply (N : ModuleCat.{v} B) (
   refine (congrArg (fun ψ ↦ sliceLeftHomAddEquiv A B M star.unop _ ψ m)
     (ModCat.Bimod.homCovLeftObjObjEquiv_map_app P τ star _)).trans ?_
   refine (sliceLeftHomAddEquiv_apply_apply A B M _ _ _ (op (SingleObj.star _)) m).trans ?_
-  refine (congrArg (tensorValueIso A B M (SingleObj.star _) N).hom
+  refine (congrArg (ModCat.Bimod.tensorObjSliceRightSingleObjOfIso A B M (SingleObj.star _) N).hom
     (ModCat.Bimod.tensorLeftHomAdjunction_unit_app_apply _ star n
       (op (SingleObj.star _)) m)).trans ?_
-  exact tensorValueIso_hom_tmul A B M _ N _ m n
+  exact ModCat.Bimod.tensorObjSliceRightSingleObjOfIso_hom_tmul A B M _ N _ m n
 
 end SmallAdjunction
 

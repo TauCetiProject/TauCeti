@@ -85,6 +85,8 @@ sign appears: that is the dual Pieri rule.
   the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
+* `MvPolynomial.isHomogeneous_vandermonde`: the Vandermonde product is homogeneous of degree
+  `n (n - 1) / 2`.
 * `MvPolynomial.X_sub_X_dvd_vandermonde`: the difference of two distinct variables divides the
   Vandermonde product.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -414,14 +416,30 @@ theorem sum_sign_smul_prod_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] 
   simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, map_sub, eval_X] using
     congrArg (eval x) (sum_sign_smul_prod_X_pow_card_lt_eq_prod (R := R) f hl)
 
-/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+/-- **Reversing the variables** carries the alternant with exponents `j + d j`, on the increasing
+staircase, to the one with exponents `d (N - 1 - i) + (N - 1 - i)`, on the decreasing staircase, up
+to the sign of the reversal. -/
+theorem alternant_val_add_eq_sign_smul {N : ℕ} (d : Fin N → ℕ) :
+    alternant (Fin N) R (fun j ↦ j + d j) = Perm.sign (Fin.revPerm (n := N)) •
+      alternant (Fin N) R (fun i ↦ d (Fin.rev i) + (N - 1 - i)) := by
+  rw [← alternant_comp_perm]
+  congr 1
+  funext j
+  simp only [Function.comp_apply, Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev]
+  omega
+
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign.
+This is the case `d = 0` of `TauCeti.alternant_val_add_eq_sign_smul`. -/
 theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
     alternant (Fin n) R (fun i => (Fin.rev i).val) =
       Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
-  rw [← alternant_comp_perm]
-  apply congrArg (alternant (Fin n) R)
+  have h := alternant_val_add_eq_sign_smul (R := R) (0 : Fin n → ℕ)
+  simp only [Pi.zero_apply, add_zero, zero_add] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
+  congr 1
   funext i
-  simp only [Function.comp_apply, Fin.revPerm_apply]
+  simp only [Fin.val_rev]
+  omega
 
 /-- The descending-staircase alternant is the Vandermonde product with differences
 `X i - X j` for `i < j`. -/
@@ -609,6 +627,15 @@ theorem vandermonde_ne_zero [Nontrivial R] :
   rw [← TauCeti.alternant_fin_val_eq_vandermonde]
   exact TauCeti.alternant_ne_zero_of_injective Fin.val_injective
 
+/-- The Vandermonde product is homogeneous of degree `n (n - 1) / 2`. -/
+theorem isHomogeneous_vandermonde :
+    (∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i : MvPolynomial (Fin n) R)).IsHomogeneous
+      (n * (n - 1) / 2) := by
+  have h := TauCeti.isHomogeneous_alternant (σ := Fin n) (R := R) (fun i : Fin n => (i : ℕ))
+  rw [TauCeti.alternant_fin_val_eq_vandermonde] at h
+  convert h using 1
+  rw [Fin.sum_univ_eq_sum_range (fun i => i) n, Finset.sum_range_id]
+
 /-- The difference of any two distinct variables divides the Vandermonde product. -/
 theorem X_sub_X_dvd_vandermonde {i j : Fin n} (h : i ≠ j) :
     X i - X j ∣ ∏ a : Fin n, ∏ b ∈ Ioi a, (X b - X a : MvPolynomial (Fin n) R) := by
@@ -670,8 +697,8 @@ theorem rename_prodVandermonde {w : Perm (Φ × Fin N)} (hw : ∀ v, (w v).1 = v
 theorem isHomogeneous_prodVandermonde :
     (prodVandermonde Φ N R).IsHomogeneous (Fintype.card Φ * (N * (N - 1) / 2)) := by
   have hδ : (alternant (Fin N) R Fin.val).IsHomogeneous (N * (N - 1) / 2) := by
-    rw [← sum_range_id, ← Fin.sum_univ_eq_sum_range]
-    exact isHomogeneous_alternant _
+    rw [alternant_fin_val_eq_vandermonde]
+    exact MvPolynomial.isHomogeneous_vandermonde
   simpa [prodVandermonde] using IsHomogeneous.prod (univ : Finset Φ)
     (fun τ ↦ rename (Prod.mk τ) (alternant (Fin N) R Fin.val))
     (fun _ ↦ N * (N - 1) / 2) fun _ _ ↦ hδ.rename_isHomogeneous

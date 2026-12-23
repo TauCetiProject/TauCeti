@@ -53,6 +53,8 @@ subgroup.
   `WeierstrassCurve.smul_sub_quotientCharacter_nsmul_mem`: the defining equations.
 * `WeierstrassCurve.kernelCharacter_eq_one_iff`, `WeierstrassCurve.quotientCharacter_eq_one_iff`:
   the kernels of the characters.
+* `WeierstrassCurve.kernelCharacter_eq_one_iff_exists_baseTorsionCoeff_mem`: `φ_C = 1` exactly
+  when `C` has a nonzero rational point.
 * `WeierstrassCurve.continuous_kernelCharacter`, `WeierstrassCurve.continuous_quotientCharacter`:
   the characters are continuous.
 * `WeierstrassCurve.fixingSubgroup_divisionField_le_ker_kernelCharacter`,
@@ -122,6 +124,27 @@ theorem kernelCharacter_eq_one_iff {σ : AbsoluteGaloisGroup K} :
   rw [kernelCharacter, cyclicActionCharacter_eq_one_iff, Subtype.forall]
   simp [Subtype.ext_iff]
 
+/-- **The kernel character is trivial exactly when `C` has a nonzero rational point**: `φ_C = 1`
+if and only if `C` contains the image of a point `T ≠ O` of `E(K)[p]`. Since `C` has prime order,
+such a point generates it. -/
+theorem kernelCharacter_eq_one_iff_exists_baseTorsionCoeff_mem [DecidableEq K] :
+    W.kernelCharacter C hC hCp = 1 ↔
+      ∃ T : AddSubgroup.torsionBy W.toAffine.Point p, T ≠ 0 ∧ W.baseTorsionCoeff p T ∈ C := by
+  constructor
+  · intro h
+    -- A nonzero point of `C`, fixed by every `σ`, is rational.
+    obtain ⟨P, hP, hP0⟩ := C.bot_or_exists_ne_zero.resolve_left fun h ↦
+      hp'.out.ne_one (by simpa [h] using hCp.symm)
+    obtain ⟨T, hT⟩ := W.exists_baseTorsionCoeff_eq_of_forall_smul_eq fun σ ↦
+      (W.kernelCharacter_eq_one_iff C hC hCp).1 (by rw [h, one_apply]) P hP
+    refine ⟨T, fun hT0 ↦ hP0 ?_, hT ▸ hP⟩
+    rw [← hT, hT0, map_zero]
+  · rintro ⟨T, hT0, hT⟩
+    have : Fact (1 < p) := ⟨hp'.out.one_lt⟩
+    refine MonoidHom.ext fun σ ↦ W.kernelCharacter_eq_of_smul_eq C hC hCp hT
+      (fun h ↦ hT0 (W.baseTorsionCoeff_injective p (h.trans (map_zero _).symm))) ?_
+    rw [smul_baseTorsionCoeff, one_apply, Units.val_one, ZMod.val_one, one_smul]
+
 /-- **The kernel character is continuous** for the Krull topology on `G_K`. -/
 theorem continuous_kernelCharacter : Continuous (W.kernelCharacter C hC hCp) := by
   let _ := C.restrictDistribMulAction hC
@@ -154,6 +177,15 @@ def quotientCharacter : AbsoluteGaloisGroup K →* (ZMod p)ˣ :=
   let _ := C.quotientDistribMulAction hC
   have := isAddCyclic_of_prime_card (W.natCard_quotient_torsionCoeff C hp hCp)
   cyclicActionCharacter (W.natCard_quotient_torsionCoeff C hp hCp)
+
+include hp hCp in
+/-- **Some point of `E(Kˢ)[p]` lies outside `C`**, since `E(Kˢ)[p]` has `p²` points and `C` only
+`p`. -/
+theorem exists_notMem_of_natCard_eq : ∃ Q : W.TorsionCoeff p, Q ∉ C := by
+  by_contra! h
+  have := hCp ▸ Nat.card_congr (Equiv.subtypeUnivEquiv h)
+  rw [W.natCard_torsionCoeff hp] at this
+  exact absurd this (by nlinarith [hp'.out.two_le])
 
 /-- **The defining equation of the quotient character**: `σ • Q - ψ_C(σ) • Q ∈ C` for every
 `Q ∈ E(Kˢ)[p]`. -/
@@ -217,15 +249,9 @@ theorem smul_kummerCoeff_eq_kernelCharacter_mul_quotientCharacter_nsmul
       ZMod p).val • x := by
   have := isAddCyclic_of_prime_card hCp
   -- A nonzero point `P` of `C` and a point `Q` outside `C`.
-  have : Finite C := Nat.finite_of_card_ne_zero (by rw [hCp]; exact hp'.out.ne_zero)
-  have : Nontrivial C := Finite.one_lt_card_iff_nontrivial.1 (by rw [hCp]; exact hp'.out.one_lt)
-  obtain ⟨⟨P, hP⟩, hP0⟩ := exists_ne (0 : C)
-  have hP0 : P ≠ 0 := fun h ↦ hP0 (Subtype.ext h)
-  obtain ⟨Q, hQ⟩ : ∃ Q, Q ∉ C := by
-    by_contra! h
-    have := hCp ▸ Nat.card_congr (Equiv.subtypeUnivEquiv h)
-    rw [W.natCard_torsionCoeff hp] at this
-    exact absurd this (by nlinarith [hp'.out.two_le])
+  obtain ⟨P, hP, hP0⟩ := C.bot_or_exists_ne_zero.resolve_left fun h ↦
+    hp'.out.ne_one (by simpa [h] using hCp.symm)
+  obtain ⟨Q, hQ⟩ := W.exists_notMem_of_natCard_eq C hp hCp
   set a := ((W.kernelCharacter C hC hCp σ : (ZMod p)ˣ) : ZMod p).val
   set b := ((W.quotientCharacter C hC hp hCp σ : (ZMod p)ˣ) : ZMod p).val
   set z := W.torsionCoeffWeilPairing p hp P Q

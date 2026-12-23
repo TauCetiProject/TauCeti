@@ -28,7 +28,9 @@ Over any topological star semiring `α`:
   `Matrix.unitaryUniqueContinuousMulEquiv` between `unitary (Matrix m m α)` and `unitary α`.
 
 Conjugation by a fixed unitary matrix and by its inverse are continuous for the
-entrywise topology, giving a continuous linear equivalence on the matrix space.
+entrywise topology, giving a continuous linear equivalence on the matrix space. With a continuous
+star, conjugation is also jointly continuous in the unitary and the matrix
+(`Matrix.UnitaryGroup.continuous_conjStarAlgAut`).
 
 Over a Hausdorff topological semiring with continuous star, commutative or not, the unitary group
 `Matrix.unitaryGroupOf A` of a Gram matrix `A`, the invertible matrices `g` with
@@ -247,6 +249,13 @@ theorem conjStarAlgAutCLE_trans (U V : unitary (Matrix n n R)) :
   simp only [ContinuousLinearEquiv.toLinearEquiv_symm, conjStarAlgAutCLE_toLinearEquiv,
     ← AlgEquiv.toLinearEquiv_symm, ← StarAlgEquiv.toAlgEquiv_symm, Unitary.conjStarAlgAut_symm,
     Unitary.star_eq_inv]
+
+/-- Unitary conjugation of matrices is jointly continuous in the unitary and the matrix. -/
+theorem continuous_conjStarAlgAut [ContinuousStar R] :
+    Continuous fun p : unitary (Matrix n n R) × Matrix n n R ↦
+      Unitary.conjStarAlgAut R _ p.1 p.2 := by
+  simp only [Unitary.conjStarAlgAut_apply]
+  fun_prop
 
 end Matrix.UnitaryGroup
 

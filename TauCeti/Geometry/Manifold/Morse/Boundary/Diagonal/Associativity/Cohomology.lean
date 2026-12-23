@@ -51,7 +51,14 @@ provides. This file proves both steps.
 For the geometric tree slices `TauCeti.IsAdaptedPseudoGradient.morseTreeSlice`, that the rigid
 tree slices are finite and that the broken trees are evenly many, as the ends of compact
 one-dimensional spaces of trees, needs the compactness and gluing of tree spaces; both are
-hypotheses here.
+hypotheses here. They are proved for Morse–Smale pseudo-gradients that are Morse–Smale for trees,
+with the four triples of the two bracketings Morse–Smale, by
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.finite_morseTreeSlice` in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.LongEdge` and
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree.even_ncard_ends_morseTreeSlice` in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Ends`, where the mod-two Morse
+cup product is shown to be associative on cohomology without these hypotheses
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct_assoc`).
 
 **The integral cup product.** The same reduction applies to the integral Morse cup product
 `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct` with coefficients in a
@@ -81,7 +88,9 @@ spaces; neither is constructed here.
   vanishing on boundaries differ by a form composed with the Morse boundary.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct_assoc_of_even`:
   it is associative on cohomology when the rigid tree slices are finite and the broken trees are
-  evenly many.
+  evenly many. For the geometric tree slices, the unconditional statement is
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.morseCohomologyCupProduct_assoc` in
+  `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.Ends`.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct_assoc_of_exists`: the integral
   Morse cup product with coefficients in a commutative ring is associative on cohomology when the
   two bracketings of forms vanishing on boundaries differ by a form composed with the Morse

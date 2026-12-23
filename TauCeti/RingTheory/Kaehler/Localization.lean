@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Localization.Integer
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Localization.Module
-import TauCeti.LinearAlgebra.Basis.SpanExtend
+import TauCeti.LinearAlgebra.Basis.SumExtend
 
 /-!
 # Localization of Kähler differentials
@@ -275,12 +275,13 @@ theorem Submonoid.exists_castLE_eq_and_basis_tmul_D_of_linearIndependent
     convert h using 3
     ext x
     simp [δ, map_D]
-  obtain ⟨n', z, hz, hli', hsp', -⟩ := hli.exists_sumElim_mem_of_span_eq_top hspan
+  obtain ⟨b, hbl, hbr⟩ := hli.exists_basis_sum_fin_of_span_union_eq_top
+    (eq_top_iff.mpr (hspan ▸ span_mono Set.subset_union_right))
   -- Choose preimages in `A` of the vectors added to the `fᵢ`.
-  choose g hg using hz
-  have hcomp : (δ ∘ Fin.append f g) ∘ finSumFinEquiv = Sum.elim (δ ∘ f) z := by
-    ext (i | j) <;> simp [hg]
-  refine ⟨r + n', Nat.le_add_right r n', Fin.append f g, Fin.append_left' f g,
-    (linearIndependent_equiv' finSumFinEquiv hcomp).mp hli', ?_⟩
-  refine (congrArg (span κ) ?_).trans hsp'
+  choose g hg using hbr
+  have hcomp : (δ ∘ Fin.append f g) ∘ finSumFinEquiv = b := by
+    ext (i | j) <;> simp [δ, hbl, hg]
+  refine ⟨r + _, Nat.le_add_right r _, Fin.append f g, Fin.append_left' f g,
+    (linearIndependent_equiv' finSumFinEquiv hcomp).mp b.linearIndependent, ?_⟩
+  refine (congrArg (span κ) ?_).trans b.span_eq
   exact (finSumFinEquiv.surjective.range_comp _).symm.trans (congrArg Set.range hcomp)

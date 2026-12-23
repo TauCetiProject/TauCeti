@@ -70,6 +70,10 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   the support of the Fourier transform does not change.
 * `TauCeti.integral_norm_fourierInv_comp_sub_const`: translation preserves the `L¹` norm of the
   inverse Fourier transform.
+* `TauCeti.fourier_comp_inv_smul_sub`,
+  `TauCeti.integral_norm_rpow_mul_norm_fourier_comp_inv_smul_sub`: the translated dilation
+  `f (R⁻¹ • (· - a))` has Fourier transform `𝐞 (-⟪a, ·⟫) • |R| ^ n • 𝓕 f (R • ·)`, whose moment of
+  order `s` is, for `R ≠ 0`, `|R| ^ (-s)` times that of `𝓕 f`.
 * `TauCeti.fourier_fourierChar_smul_comp_const_sub_smul`: modulation of a reflected,
   translated and dilated kernel.
 * `TauCeti.fourier_fourierChar_smul`: modulation by the character `𝐞 ⟪·, c⟫` translates the
@@ -391,6 +395,68 @@ theorem eLpNorm_fourierInv_comp_inv_smul_sub (g : E → F) (a : E)
 theorem integral_norm_fourierInv_comp_sub_const (f : E → F) (a : E) :
     ∫ y, ‖𝓕⁻ (fun ξ ↦ f (ξ - a)) y‖ = ∫ y, ‖𝓕⁻ f y‖ := by
   simp_rw [fourierInv_comp_sub_const, Circle.norm_smul]
+
+/-- **Fourier transform of a translated dilation**: the function `ξ ↦ f (R⁻¹ • (ξ - a))`, which
+lives at scale `|R|` about `a`, has Fourier transform `x ↦ 𝐞 (-⟪a, x⟫) • |R| ^ n • 𝓕 f (R • x)`,
+where `n` is the dimension. For `R = 0` both sides are the junk value of `fourier_comp_smul`. -/
+theorem fourier_comp_inv_smul_sub (f : E → F) (a : E) (R : ℝ) (x : E) :
+    𝓕 (fun ξ ↦ f (R⁻¹ • (ξ - a))) x = 𝐞 (-⟪a, x⟫) • |R| ^ finrank ℝ E • 𝓕 f (R • x) := by
+  rw [fourier_comp_sub_const (fun ξ ↦ f (R⁻¹ • ξ)) a x, fourier_comp_smul, inv_inv, inv_pow,
+    abs_inv, inv_inv, abs_pow]
+
+/-- The moment of order `s` of the Fourier transform of the translated dilation
+`ξ ↦ f (R⁻¹ • (ξ - a))`, `R ≠ 0`, is `|R| ^ n |R| ^ (-s)` times that of `𝓕 f` at `R • x`,
+pointwise. -/
+private theorem norm_rpow_mul_norm_fourier_comp_inv_smul_sub (f : E → F) (a : E) (s : ℝ) {R : ℝ}
+    (hR : R ≠ 0) (x : E) :
+    ‖x‖ ^ s * ‖𝓕 (fun ξ ↦ f (R⁻¹ • (ξ - a))) x‖ =
+      |R| ^ finrank ℝ E * (|R| ^ s)⁻¹ * (‖R • x‖ ^ s * ‖𝓕 f (R • x)‖) := by
+  have hRs : |R| ^ s ≠ 0 := (Real.rpow_pos_of_pos (abs_pos.2 hR) s).ne'
+  rw [fourier_comp_inv_smul_sub f a R, Circle.norm_smul, norm_smul, norm_smul,
+    Real.norm_of_nonneg (pow_nonneg (abs_nonneg R) _), Real.norm_eq_abs R,
+    Real.mul_rpow (abs_nonneg R) (norm_nonneg x)]
+  field_simp
+
+/-- For `R ≠ 0`, the moment `x ↦ ‖x‖ ^ s ‖𝓕 (f (R⁻¹ • (· - a))) x‖` of real order `s` of the
+Fourier transform of a translated dilation is integrable exactly when the moment of `𝓕 f` is. -/
+theorem integrable_norm_rpow_mul_norm_fourier_comp_inv_smul_sub_iff (f : E → F) (a : E) (s : ℝ)
+    {R : ℝ} (hR : R ≠ 0) :
+    Integrable (fun x ↦ ‖x‖ ^ s * ‖𝓕 (fun ξ ↦ f (R⁻¹ • (ξ - a))) x‖) ↔
+      Integrable (fun y : E ↦ ‖y‖ ^ s * ‖𝓕 f y‖) := by
+  simp_rw [norm_rpow_mul_norm_fourier_comp_inv_smul_sub f a s hR]
+  rw [integrable_const_mul_iff (IsUnit.mk0 _ (by positivity)),
+    integrable_comp_smul_iff volume (fun y : E ↦ ‖y‖ ^ s * ‖𝓕 f y‖) hR]
+
+/-- For `R ≠ 0`, the moment `x ↦ ‖x‖ ^ k ‖𝓕 (f (R⁻¹ • (· - a))) x‖` of the Fourier transform of a
+translated dilation is integrable exactly when the moment of `𝓕 f` is. -/
+theorem integrable_norm_pow_mul_norm_fourier_comp_inv_smul_sub_iff (f : E → F) (a : E) (k : ℕ)
+    {R : ℝ} (hR : R ≠ 0) :
+    Integrable (fun x ↦ ‖x‖ ^ k * ‖𝓕 (fun ξ ↦ f (R⁻¹ • (ξ - a))) x‖) ↔
+      Integrable (fun y : E ↦ ‖y‖ ^ k * ‖𝓕 f y‖) := by
+  simpa only [Real.rpow_natCast] using
+    integrable_norm_rpow_mul_norm_fourier_comp_inv_smul_sub_iff f a k hR
+
+/-- **Moments of the Fourier transform of a translated dilation**: for `R ≠ 0` and every real `s`,
+`∫ ‖x‖ ^ s ‖𝓕 (f (R⁻¹ • (· - a))) x‖ dx = |R| ^ (-s) ∫ ‖y‖ ^ s ‖𝓕 f y‖ dy`. The translation only
+modulates the transform, and the dilation concentrates it at scale `|R|⁻¹`. -/
+theorem integral_norm_rpow_mul_norm_fourier_comp_inv_smul_sub (f : E → F) (a : E) (s : ℝ)
+    {R : ℝ} (hR : R ≠ 0) :
+    ∫ x, ‖x‖ ^ s * ‖𝓕 (fun ξ ↦ f (R⁻¹ • (ξ - a))) x‖ =
+      (|R| ^ s)⁻¹ * ∫ y, ‖y‖ ^ s * ‖𝓕 f y‖ := by
+  have hRn : |R| ^ finrank ℝ E ≠ 0 := pow_ne_zero _ (abs_ne_zero.2 hR)
+  simp_rw [norm_rpow_mul_norm_fourier_comp_inv_smul_sub f a s hR]
+  rw [integral_const_mul, Measure.integral_comp_smul volume (fun y : E ↦ ‖y‖ ^ s * ‖𝓕 f y‖),
+    smul_eq_mul, abs_inv, abs_pow]
+  field_simp
+
+/-- **Moments of the Fourier transform of a translated dilation**: for `R ≠ 0`,
+`∫ ‖x‖ ^ k ‖𝓕 (f (R⁻¹ • (· - a))) x‖ dx = |R| ^ (-k) ∫ ‖y‖ ^ k ‖𝓕 f y‖ dy`. -/
+theorem integral_norm_pow_mul_norm_fourier_comp_inv_smul_sub (f : E → F) (a : E) (k : ℕ)
+    {R : ℝ} (hR : R ≠ 0) :
+    ∫ x, ‖x‖ ^ k * ‖𝓕 (fun ξ ↦ f (R⁻¹ • (ξ - a))) x‖ =
+      (|R| ^ k)⁻¹ * ∫ y, ‖y‖ ^ k * ‖𝓕 f y‖ := by
+  simpa only [Real.rpow_natCast] using
+    integral_norm_rpow_mul_norm_fourier_comp_inv_smul_sub f a k hR
 
 /-- **Frequencies of a translate**: translating a function does not change the support of its
 Fourier transform. -/

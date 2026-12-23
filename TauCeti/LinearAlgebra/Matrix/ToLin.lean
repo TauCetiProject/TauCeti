@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 -- `Module.End`, `Matrix` and `algEquivMatrix` occur in the statement and the body below; this is
 -- also the Mathlib file that `algEquivMatrix` itself lives in.
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -237,6 +238,20 @@ theorem equivFun_list_prod_smul {R : Type*} [CommSemiring R] {M : Type*} [AddCom
       ← mulVec_mulVec, ← ih, Units.smul_def, Module.End.smul_def]
     exact (LinearMap.toMatrix_mulVec_repr b b _ _).symm
 
+/-- The matrix of the linear equivalence `b.equiv c e`, which matches the bases `b` and `c` along
+`e`, is the permutation matrix of `e`. Mathlib's `LinearMap.toMatrix_basis_equiv` is the case
+`e = Equiv.refl _`. -/
+theorem toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm {R M N ι κ : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι]
+    [Finite κ] (b : Module.Basis ι R M) (c : Module.Basis κ R N) (e : ι ≃ κ) :
+    LinearMap.toMatrix b c (b.equiv c e).toLinearMap = e.symm.toPEquiv.toMatrix := by
+  classical
+  apply Matrix.transpose_injective
+  funext j
+  simp only [LinearMap.toMatrix_transpose_apply, LinearEquiv.coe_toLinearMap,
+    Basis.equiv_apply, Basis.repr_self, Finsupp.coe_single,
+    PEquiv.transpose_toMatrix_toPEquiv_apply, Equiv.symm_symm]
+
 end Module.Basis
 
 namespace LinearMap
@@ -455,6 +470,17 @@ theorem toLin'_toMatrix_comp_equivFun {R V M ι κ : Type*} [CommSemiring R] [Ad
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_toLinearMap,
     Matrix.toLin'_apply', mulVecLin_apply, v.equivFun_apply, b.equivFun_apply, toMatrix_mulVec_repr]
+
+/-- The matrix of a linear map acts injectively on coordinate vectors exactly when the
+original map is injective. -/
+@[simp]
+theorem toMatrix_mulVecLin_injective_iff {R V M ι κ : Type*} [CommSemiring R] [AddCommMonoid V]
+    [Module R V] [AddCommMonoid M] [Module R M] [Fintype κ] [DecidableEq κ] [Finite ι]
+    (φ : V →ₗ[R] M) (v : Module.Basis κ R V) (b : Module.Basis ι R M) :
+    Function.Injective (toMatrix v b φ).mulVecLin ↔ Function.Injective φ := by
+  rw [← Function.Injective.of_comp_iff' _ (g := v.equivFun.toLinearMap) v.equivFun.bijective]
+  rw [← Matrix.toLin'_apply', ← coe_comp, toLin'_toMatrix_comp_equivFun]
+  rw [coe_comp, LinearEquiv.coe_toLinearMap, b.equivFun.injective.of_comp_iff]
 
 /-- The inverse coordinate equivalences of bases `v` and `b` turn the matrix
 `LinearMap.toMatrix v b φ` back into the linear map `φ`. -/
