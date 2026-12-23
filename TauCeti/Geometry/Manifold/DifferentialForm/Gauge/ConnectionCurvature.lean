@@ -60,9 +60,7 @@ theorem RoughForm.connectionCurvature_apply (A : RoughForm I M 𝔸 1) (x : M)
     (v w : TangentSpace I x) :
     A.connectionCurvature x ![v, w] = mextDeriv A x ![v, w] + ⁅A x ![v], A x ![w]⁆ := by
   rw [connectionCurvature_def, Pi.add_apply, _root_.add_apply, wedgeWith_apply_one_one,
-    Ring.lie_def]
-  -- `ContinuousLinearMap.mul` evaluates to the product.
-  rfl
+    Ring.lie_def, ContinuousLinearMap.mul_apply', ContinuousLinearMap.mul_apply']
 
 /-- The zero one-form is flat. -/
 @[simp]

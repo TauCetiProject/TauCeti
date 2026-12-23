@@ -31,8 +31,9 @@ finite-dimensional `F` it is a theorem.
 * `Bundle.Trivialization.HasLocalConnectionForm.eqOn`: the form `A` is unique on `u`.
 * `Bundle.Trivialization.HasLocalConnectionForm.apply_eq_conj_sub`: the change of trivialization
   `A' = g A g⁻¹ - dg g⁻¹`.
-* `Bundle.Trivialization.ofLocalConnectionForm`: the covariant derivative `d + A` of a given
-  one-form, with `Bundle.Trivialization.ofLocalConnectionForm_apply` its value on any section.
+* `Bundle.Trivialization.covariantDerivativeOfConnectionForm`: the covariant derivative `d + A` of
+  a given one-form, with `Bundle.Trivialization.covariantDerivativeOfConnectionForm_apply` its value
+  on any section.
 * `IsCovariantDerivativeOn.exists_hasLocalConnectionForm`: existence of `A` for finite-dimensional
   fibres.
 -/
@@ -181,34 +182,37 @@ variable [VectorBundle ℝ F V]
 /-- The covariant derivative over the base set of the trivialization `e` with connection form `A`:
 the coordinates of `D σ` are `ds + A s`, where `s` are those of `σ`. Outside the base set of `e`
 its value is zero. -/
-def ofLocalConnectionForm (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M))
+def covariantDerivativeOfConnectionForm
+    (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M))
     [MemTrivializationAtlas e] (A : RoughForm I M (F →L[ℝ] F) 1) (σ : Π x : M, V x) (x : M) :
     TangentSpace I x →L[ℝ] V x :=
   (e.symmL ℝ x) ∘L (mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x +
     ContinuousLinearMap.apply ℝ F (e ⟨x, σ x⟩).2 ∘L A.evalL x)
 
-/-- The value of `ofLocalConnectionForm` on an arbitrary section: `ds + A s`, read back through the
-trivialization. No differentiability of the section is needed. -/
-theorem ofLocalConnectionForm_apply (A : RoughForm I M (F →L[ℝ] F) 1) (σ : Π x : M, V x) (x : M)
-    (v : TangentSpace I x) :
-    e.ofLocalConnectionForm A σ x v =
+/-- The value of `covariantDerivativeOfConnectionForm` on an arbitrary section: `ds + A s`, read
+back through the trivialization. No differentiability of the section is needed. -/
+@[simp]
+theorem covariantDerivativeOfConnectionForm_apply (A : RoughForm I M (F →L[ℝ] F) 1)
+    (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
+    e.covariantDerivativeOfConnectionForm A σ x v =
       e.symmL ℝ x (mvfderiv I (fun y ↦ (e ⟨y, σ y⟩).2) x v + A x ![v] (e ⟨x, σ x⟩).2) := by
-  simp [ofLocalConnectionForm]
+  simp [covariantDerivativeOfConnectionForm]
 
 /-- Every endomorphism-valued one-form is the connection form of a covariant derivative. -/
-theorem hasLocalConnectionForm_ofLocalConnectionForm
+theorem hasLocalConnectionForm_covariantDerivativeOfConnectionForm
     (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)) [MemTrivializationAtlas e]
     (A : RoughForm I M (F →L[ℝ] F) 1) :
-    e.HasLocalConnectionForm (e.ofLocalConnectionForm A) A e.baseSet := by
+    e.HasLocalConnectionForm (e.covariantDerivativeOfConnectionForm A) A e.baseSet := by
   refine ⟨subset_rfl, fun σ x hx _ v ↦ ?_⟩
-  rw [ofLocalConnectionForm_apply, e.symmL_apply (R := ℝ) hx, e.apply_mk_symm hx]
+  rw [covariantDerivativeOfConnectionForm_apply, e.symmL_apply (R := ℝ) hx, e.apply_mk_symm hx]
 
-/-- Outside the base set of `e` the value of `ofLocalConnectionForm` is zero. -/
+/-- Outside the base set of `e` the value of `covariantDerivativeOfConnectionForm` is zero. -/
 @[simp]
-theorem ofLocalConnectionForm_of_notMem (A : RoughForm I M (F →L[ℝ] F) 1) (σ : Π x : M, V x)
-    (hx : x ∉ e.baseSet) : e.ofLocalConnectionForm A σ x = 0 := by
+theorem covariantDerivativeOfConnectionForm_of_notMem (A : RoughForm I M (F →L[ℝ] F) 1)
+    (σ : Π x : M, V x) (hx : x ∉ e.baseSet) :
+    e.covariantDerivativeOfConnectionForm A σ x = 0 := by
   ext v
-  rw [ofLocalConnectionForm_apply, e.symmL_apply_of_notMem hx, _root_.zero_apply]
+  rw [covariantDerivativeOfConnectionForm_apply, e.symmL_apply_of_notMem hx, _root_.zero_apply]
 
 /-! ### Existence for finite-dimensional fibres -/
 
@@ -221,7 +225,7 @@ theorem _root_.IsCovariantDerivativeOn.exists_hasLocalConnectionForm
     (hD : IsCovariantDerivativeOn F D u) (hu : u ⊆ e.baseSet) :
     ∃ A : RoughForm I M (F →L[ℝ] F) 1, e.HasLocalConnectionForm D A u := by
   -- The form is the difference from the derivative with zero form, read in the fibre coordinates.
-  have h₀ := (e.hasLocalConnectionForm_ofLocalConnectionForm (I := I) 0).mono hu
+  have h₀ := (e.hasLocalConnectionForm_covariantDerivativeOfConnectionForm (I := I) 0).mono hu
   let B (x : M) : F →L[ℝ] E →L[ℝ] F :=
     ContinuousLinearMap.postcomp E (e.continuousLinearMapAt ℝ x) ∘L
       hD.difference h₀.isCovariantDerivativeOn x ∘L e.symmL ℝ x
@@ -230,7 +234,8 @@ theorem _root_.IsCovariantDerivativeOn.exists_hasLocalConnectionForm
   have hxe := hu hx
   have hs : e.symmL ℝ x (e ⟨x, σ x⟩).2 = σ x := by
     rw [e.symmL_apply (R := ℝ) hxe, e.symm_apply_apply_mk hxe]
-  have hB : B x (e ⟨x, σ x⟩).2 v = (e ⟨x, D σ x v - e.ofLocalConnectionForm 0 σ x v⟩).2 := by
+  have hB : B x (e ⟨x, σ x⟩).2 v =
+      (e ⟨x, D σ x v - e.covariantDerivativeOfConnectionForm 0 σ x v⟩).2 := by
     -- Unfold the composition defining `B`, whose tangent argument is typed in the model space `E`.
     change e.continuousLinearMapAt ℝ x
       (hD.difference h₀.isCovariantDerivativeOn x (e.symmL ℝ x (e ⟨x, σ x⟩).2) v) = _
