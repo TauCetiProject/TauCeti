@@ -189,6 +189,7 @@ theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing
     Derivation.adjointWeightSpace π χ = ⊥ := by
   have h := P.even_pairing_ofAdd_twoWeylCocharacter_of_mem_rootSpan b
     (hspan ▸ Submodule.mem_top (x := χ.toAdd))
+  rw [ofAdd_toAdd] at h
   exact absurd h (Int.not_even_iff_odd.mpr hχ)
 
 end OddWeight

@@ -175,7 +175,7 @@ theorem HasOperSymbol.pointGauge_of_mem_parabolic {ψ ψ' : b.support → B}
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hg
   obtain ⟨v, hv, rfl⟩ := (hasOperSymbol_iff_exists_add e).mp h
   rw [add_comm, pointGauge_add, add_comm]
-  exact hψ.add_mem (D.pointGauge_mem_lieSubalgebra hg hv)
+  exact hψ.add_of_mem (D.pointGauge_mem_lieSubalgebra hg hv)
 
 /-- **A gauge transformation by a point `t` of the torus multiplies the entry `ψᵢ` of the symbol by
 `αᵢ(t)⁻¹`.** -/

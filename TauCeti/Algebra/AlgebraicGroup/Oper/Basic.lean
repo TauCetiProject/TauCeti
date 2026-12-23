@@ -129,20 +129,23 @@ private theorem exists_dual_frame (i : b.support) :
         (Module.Dual R (Bialgebra.CotangentSpace R H)) 0, φ v = 0 := by
   let V := Module.Dual R (Bialgebra.CotangentSpace R H)
   let _ : Comodule R H (Module.Dual R V) := Comodule.dual R H V
-  let α := Multiplicative.ofAdd (-(P.root i))
-  have hα := Derivation.adjointWeightSpace_eq_weightSpace π α
-  obtain ⟨φ, hφ⟩ := (DiagonalizableGroup.weightSpaceDualEquiv (V := V) π
-    (Multiplicative.ofAdd (P.root i))).surjective
-      ((e i).symm.toLinearMap ∘ₗ (LinearEquiv.ofEq _ _ hα.symm).toLinearMap)
-  have hne {χ : Multiplicative M} (hχ : χ ≠ α) {v : V}
+  let α := Multiplicative.ofAdd (P.root i)
+  have hα : Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i))) =
+      DiagonalizableGroup.weightSpace V π.toCoalgHom α⁻¹ := by
+    rw [Derivation.adjointWeightSpace_eq_weightSpace, ofAdd_neg]
+  obtain ⟨φ, hφ⟩ := (DiagonalizableGroup.weightSpaceDualEquiv (V := V) π α).surjective
+    ((e i).symm.toLinearMap ∘ₗ (LinearEquiv.ofEq _ _ hα.symm).toLinearMap)
+  have hne {χ : Multiplicative M} (hχ : χ ≠ α⁻¹) {v : V}
       (hv : v ∈ Derivation.adjointWeightSpace π χ) : (φ : Module.Dual R V) v = 0 :=
     (DiagonalizableGroup.mem_weightSpace_dual_iff π).mp φ.property χ hχ v
       ((Derivation.adjointWeightSpace_eq_weightSpace π χ).le hv)
   refine ⟨φ, ?_, fun j hj ↦ hne (fun h ↦ hj ?_) (e j 1).property, fun v hv ↦ ?_⟩
-  · have h := LinearMap.congr_fun hφ ⟨e i 1, hα.le (e i 1).property⟩
-    exact (DiagonalizableGroup.weightSpaceDualEquiv_apply π _ φ _).symm.trans
-      (h.trans ((e i).symm_apply_apply 1))
-  · exact Subtype.ext (P.root.injective (neg_injective (Multiplicative.ofAdd.injective h)))
+  · have h := LinearMap.congr_fun hφ (LinearEquiv.ofEq _ _ hα (e i 1))
+    rwa [DiagonalizableGroup.weightSpaceDualEquiv_apply, LinearEquiv.coe_ofEq_apply,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+      ← LinearEquiv.ofEq_symm hα, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply] at h
+  · rw [← ofAdd_neg] at h
+    exact Subtype.ext (P.root.injective (neg_injective (Multiplicative.ofAdd.injective h)))
   · refine (?_ : _ ≤ LinearMap.ker (φ : Module.Dual R V)) hv
     rw [BialgHom.weightFiltration_def]
     refine iSup₂_le fun n hn ↦ ?_
@@ -150,7 +153,7 @@ private theorem exists_dual_frame (i : b.support) :
     refine iSup₂_le fun χ hχ v hv ↦
       hne ?_ ((Derivation.adjointWeightSpace_eq_weightSpace π χ).ge hv)
     rintro rfl
-    rw [P.pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support b i.property] at hχ
+    rw [← ofAdd_neg, P.pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support b i.property] at hχ
     omega
 
 /-- **The span of the negative simple root vectors meets `𝔟` trivially**, over every coefficient
@@ -206,7 +209,7 @@ theorem hasOperSymbol_iff_exists_add {ψ : b.support → B} :
     HasOperSymbol e A ψ ↔ ∃ v ∈ (Cocharacter.parabolicDefiningHopfIdeal
       (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B),
       A = negSimpleTangent e ψ + v :=
-  ⟨fun h ↦ ⟨_, h, (add_sub_cancel _ _).symm⟩, fun ⟨v, hv, h⟩ ↦ by
+  ⟨fun h ↦ ⟨_, (hasOperSymbol_iff e).mp h, (add_sub_cancel _ _).symm⟩, fun ⟨v, hv, h⟩ ↦ by
     rwa [hasOperSymbol_iff, h, add_sub_cancel_left]⟩
 
 /-- The tangent vector `∑ᵢ ψᵢ fᵢ + v` has symbol `ψ` exactly when `v ∈ 𝔟 ⊗ B`. -/
@@ -236,7 +239,7 @@ variable {e}
 /-- A tangent vector whose symbol consists of units is an oper. -/
 theorem HasOperSymbol.isOper {ψ : b.support → Bˣ} (h : HasOperSymbol e A fun i ↦ ψ i) :
     IsOper e A :=
-  ⟨ψ, h⟩
+  (isOper_iff e).mpr ⟨ψ, h⟩
 
 /-- The symbol of `∑ᵢ ψᵢ fᵢ` is `ψ`. -/
 @[simp]
@@ -246,7 +249,7 @@ theorem hasOperSymbol_negSimpleTangent (ψ : b.support → B) :
   exact zero_mem _
 
 /-- Adding an element of `𝔟 ⊗ B` does not change the symbol. -/
-theorem HasOperSymbol.add_mem {ψ : b.support → B} (h : HasOperSymbol e A ψ)
+theorem HasOperSymbol.add_of_mem {ψ : b.support → B} (h : HasOperSymbol e A ψ)
     {v : Derivation R H (Bialgebra.CounitAlgebra R H B)}
     (hv : v ∈ (Cocharacter.parabolicDefiningHopfIdeal
       (π.cocharacter (P.twoWeylCocharacter b))).lieSubalgebra (B := B)) :
@@ -266,8 +269,8 @@ theorem HasOperSymbol.mapValue {C : Type*} [CommRing C] [Algebra R C] (φ : B �
 /-- The oper condition is preserved by every change of the coefficient algebra. -/
 theorem IsOper.mapValue {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)
     (h : IsOper e A) : IsOper e (Derivation.mapValue φ A) := by
-  obtain ⟨ψ, hψ⟩ := h
-  refine ⟨fun i ↦ Units.map φ (ψ i), ?_⟩
+  obtain ⟨ψ, hψ⟩ := (isOper_iff e).mp h
+  refine (isOper_iff e).mpr ⟨fun i ↦ Units.map φ (ψ i), ?_⟩
   simpa [Function.comp_def] using hψ.mapValue φ
 
 /-- Changing the generators `fᵢ` to `fᵢ' = e' i 1` rescales the symbol by the coefficient of `fᵢ`
@@ -292,15 +295,17 @@ theorem isOper_congr_frame (e' : ∀ i : b.support,
   suffices h : ∀ e e' : ∀ i : b.support,
       R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i))),
       IsOper e A → IsOper e' A from ⟨h e e', h e' e⟩
-  rintro e e' ⟨ψ, h⟩
+  intro e e' h
+  obtain ⟨ψ, h⟩ := (isOper_iff e).mp h
   have hu (i : b.support) : IsUnit ((e' i).symm (e i 1)) :=
     ((e i).trans (e' i).symm).isUnit_apply_one
-  refine ⟨fun i ↦ ψ i * Units.map (algebraMap R B) (hu i).unit, ?_⟩
+  refine (isOper_iff e').mpr ⟨fun i ↦ ψ i * Units.map (algebraMap R B) (hu i).unit, ?_⟩
   simpa using h.change_frame (e' := e')
 
 /-- **The symbol of a tangent vector is unique.** -/
 theorem HasOperSymbol.unique {ψ ψ' : b.support → B} (h : HasOperSymbol e A ψ)
     (h' : HasOperSymbol e A ψ') : ψ = ψ' := by
+  rw [hasOperSymbol_iff] at h h'
   have := sub_mem h' h
   rw [sub_sub_sub_cancel_left, ← map_sub, negSimpleTangent_mem_lieSubalgebra_iff] at this
   exact sub_eq_zero.mp this
@@ -309,7 +314,9 @@ theorem HasOperSymbol.unique {ψ ψ' : b.support → B} (h : HasOperSymbol e A �
 units. -/
 theorem HasOperSymbol.isOper_iff {ψ : b.support → B} (h : HasOperSymbol e A ψ) :
     IsOper e A ↔ ∀ i, IsUnit (ψ i) := by
-  refine ⟨fun ⟨ψ', h'⟩ i ↦ ?_, fun hψ ↦ ⟨fun i ↦ (hψ i).unit, h⟩⟩
+  refine ⟨fun hA i ↦ ?_, fun hψ ↦
+    (Derivation.isOper_iff e).mpr ⟨fun i ↦ (hψ i).unit, by simpa using h⟩⟩
+  obtain ⟨ψ', h'⟩ := (Derivation.isOper_iff e).mp hA
   rw [h.unique h']
   exact (ψ' i).isUnit
 

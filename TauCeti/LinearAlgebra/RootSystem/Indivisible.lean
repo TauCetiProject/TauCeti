@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Base.Exists
 public import TauCeti.LinearAlgebra.RootSystem.ProportionalRoot
+import TauCeti.LinearAlgebra.RootSystem.Height
 
 /-!
 # The indivisible roots of a root pairing
@@ -312,9 +313,7 @@ private theorem Base.root_ne_two_smul_root_of_height_eq (b : P.Base) (n : ℕ) :
       simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hmem
       omega
     refine ih (P.reflectionPerm k i) (P.reflectionPerm k j) ?_ ?_
-    · have h : P.root (P.reflectionPerm k i) = P.root i - P.root k := by
-        rw [root_reflectionPerm, P.reflection_apply_root' ℤ, h1, one_smul]
-      rw [b.height_sub h, Base.height_one_of_mem_support hk, hi]
+    · rw [b.height_reflectionPerm_of_mem_support hk, h1, hi]
       push_cast
       ring
     · rw [root_reflectionPerm, root_reflectionPerm, hj, map_smul]
@@ -333,6 +332,7 @@ theorem Base.isReduced (b : P.Base) : P.IsReduced := by
       (Int.toNat_of_nonneg hi.le).symm ?_
     rw [root_reflectionPerm, root_reflectionPerm, reflection_apply_self, reflection_apply_self, hj,
       smul_neg]
+
 /-- The roots of the indivisible subsystem span the same space as all the roots. -/
 theorem span_root_indivisible :
     span R (range P.indivisible.root) = span R (range P.root) := by
