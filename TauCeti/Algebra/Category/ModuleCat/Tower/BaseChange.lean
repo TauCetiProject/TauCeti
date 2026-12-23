@@ -359,18 +359,10 @@ theorem limSmul_limBaseChange_tmul {M : ModuleCat.{w} B} (hM : smoothModules J' 
       algebraMap S B s •
         (limSmul (M := (ModuleCat.restrictScalars f.baseChangeRingHom).obj M)
           (smoothModules_restrictScalars_baseChangeRingHom f hJJ' hM) x m : M) := by
-  obtain ⟨n, hn⟩ := smoothModules_iff.1 hM m
-  obtain ⟨a, ha⟩ := quotientsπ_surjective J hJ n ((quotients J hJ).limπ n x)
-  -- A cutoff of `m` over `B` is a cutoff over `A`, and `a` acts on `m` through its image in `B`.
-  have h : limSmul (M := (ModuleCat.restrictScalars f.baseChangeRingHom).obj M)
-      (smoothModules_restrictScalars_baseChangeRingHom f hJJ' hM) x m =
-        f.baseChangeRingHom a • m :=
-    (limSmul_eq_smul _ x (fun c hc ↦ (ModuleCat.restrictScalars.smul_def' _ c m).trans
-      (hn _ (hJJ' n (Ideal.mem_map_of_mem _ hc)))) ha).trans
-        (ModuleCat.restrictScalars.smul_def' _ a m)
-  rw [limSmul_eq_smul hM _ hn (limπ_limBaseChange_tmul hJ' f hJJ' s ha).symm,
-    ← AlgHom.smul_baseChangeRingHom, Algebra.smul_def, mul_smul]
-  exact congrArg (algebraMap S B s • ·) h.symm
+  rw [limBaseChange_tmul, ← algebraMap_smul B s, smul_limSmul]
+  exact congrArg (algebraMap S B s • ·) (limSmul_restrictScalars hM
+    (continuous_limQuotientsMap hJ hJ' _ (exists_le_comap_baseChangeRingHom f hJJ'))
+    (limQuotientsMap_toLimQuotients hJ hJ' _ _) _ x m).symm
 
 /-- **Uniqueness of the action on a smooth module.** Let `M` be a smooth `B`-module and `m` a vector
 of `M`. An additive map `S ⊗[R] lim A ⧸ Jₙ → M` which is locally constant in `x ↦ s ⊗ x`, for each

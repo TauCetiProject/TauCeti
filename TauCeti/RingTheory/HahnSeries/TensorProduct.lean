@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.HahnSeries.Map
 
@@ -33,13 +32,12 @@ In particular, for a finite-dimensional vector space `V` over a field `K`, this 
 action of scalar Laurent series. This supplies the scalar-extension interpretation of
 module-valued Laurent series used in residue duality.
 
-In arbitrary dimension the comparison is injective for free coefficients. Over a field its
-image consists exactly of series whose coefficients lie in a single finite-dimensional
-subspace. For integer exponents and free coefficients over a commutative ring, it
-is surjective if and only if the coefficient module is finitely generated (equivalently,
-finite-dimensional over a field): a series with an independent sequence of coefficients cannot
-be a finite sum of scalar series times vectors. This distinguishes tensor currents from their
-coefficientwise completion.
+In arbitrary dimension the comparison is injective for free coefficients. Its image consists
+exactly of the series whose coefficients lie in a single finitely generated submodule. For integer
+exponents and free coefficients over a commutative ring, it is surjective if and only if the
+coefficient module is finitely generated (equivalently, finite-dimensional over a field): a series
+with an independent sequence of coefficients cannot be a finite sum of scalar series times vectors.
+This distinguishes tensor currents from their coefficientwise completion.
 
 For a finitely presented coefficient module the comparison is again an isomorphism
 (`HahnModule.tensorProductToHahnModule_bijective`). When the coefficient module is a commutative
@@ -252,37 +250,24 @@ theorem exists_fg_coeff_tensorProductToHahnModule (z : HahnSeries Γ R ⊗[R] V)
     refine ⟨S ⊔ T, hS.sup hT, fun g ↦ ?_⟩
     simpa using Submodule.add_mem_sup (hz g) (hw g)
 
-end HahnModule
-
-namespace HahnModule
-
-section Field
-
-variable {Γ K V : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
-  [IsOrderedCancelAddMonoid Γ] [Field K] [AddCommGroup V] [Module K V]
-
-/-- A vector-valued Hahn series comes from scalar extension exactly when all its coefficients
-lie in a single finite-dimensional subspace. -/
-theorem mem_range_tensorProductToHahnModule_iff (x : HahnModule Γ K V) :
-    x ∈ Set.range (tensorProductToHahnModule Γ K V) ↔
-      ∃ S : Submodule K V, FiniteDimensional K S ∧
-        ∀ g, ((of K).symm x).coeff g ∈ S := by
+/-- A module-valued Hahn series comes from scalar extension exactly when all its coefficients
+lie in a single finitely generated submodule. -/
+theorem mem_range_tensorProductToHahnModule_iff (x : HahnModule Γ R V) :
+    x ∈ Set.range (tensorProductToHahnModule Γ R V) ↔
+      ∃ S : Submodule R V, S.FG ∧ ∀ g, ((of R).symm x).coeff g ∈ S := by
   constructor
   · rintro ⟨z, rfl⟩
-    obtain ⟨S, hS, hz⟩ := exists_fg_coeff_tensorProductToHahnModule z
-    exact ⟨S, (Submodule.fg_iff_finiteDimensional S).mp hS, hz⟩
+    exact exists_fg_coeff_tensorProductToHahnModule z
   · rintro ⟨S, hS, hx⟩
-    let := hS
+    have := Module.Finite.iff_fg.mpr hS
     obtain ⟨y, hy⟩ := HahnSeries.exists_map_eq_iff.2 fun g ↦ (⟨⟨_, hx g⟩, S.subtype_apply _⟩ :
-      ((of K).symm x).coeff g ∈ Set.range S.subtype)
-    obtain ⟨z, hz⟩ := (tensorProductEquiv Γ K S).surjective (of K y)
-    refine ⟨TensorProduct.map (.id : HahnSeries Γ K →ₗ[K] _) S.subtype z, ?_⟩
+      ((of R).symm x).coeff g ∈ Set.range S.subtype)
+    obtain ⟨z, hz⟩ := tensorProductToHahnModule_surjective (of R y)
+    refine ⟨TensorProduct.map (.id : HahnSeries Γ R →ₗ[R] _) S.subtype z, ?_⟩
     apply HahnModule.ext
     funext g
-    rw [coeff_tensorProductToHahnModule_map, ← tensorProductEquiv_apply, hz,
-      Equiv.symm_apply_apply, ← hy, HahnSeries.map_coeff]
-
-end Field
+    rw [coeff_tensorProductToHahnModule_map, hz, Equiv.symm_apply_apply, ← hy,
+      HahnSeries.map_coeff]
 
 section Ring
 

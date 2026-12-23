@@ -39,6 +39,8 @@ residue pairing `Res(f dg) Φ(x, y)` of a bilinear form `Φ` on `L` with that of
 ## Main results
 
 * `TauCeti.CurrentAlgebra.coeff_baseChangeHom`: the comparison preserves coefficients.
+* `TauCeti.CurrentAlgebra.baseChangeHom_eq_baseChangeAlgHom`: the comparison is induced by the
+  coefficient extension `HahnSeries.baseChangeAlgHom` of Laurent series.
 * `TauCeti.CurrentAlgebra.map_baseChangeHom_orderSubmodule`: for `S` finite over `R`, the comparison
   matches the currents of order at least `N`.
 * `TauCeti.CurrentAlgebra.map_baseChangeHom_truncSubmodule`: the comparison matches the polynomial
@@ -112,8 +114,9 @@ theorem coeff_baseChangeHom (n : ℤ) (u : S ⊗[R] currentAlgebra R L) :
   | tmul f x =>
     simp [smul_tmul', Algebra.smul_def (R := R), mul_comm s]
 
-/-- Coefficient extension of currents is induced by coefficient extension of Laurent series. -/
-private theorem baseChangeHom_eq (u : S ⊗[R] currentAlgebra R L) :
+/-- Coefficient extension of currents is induced by coefficient extension of Laurent series
+(`HahnSeries.baseChangeAlgHom`). -/
+theorem baseChangeHom_eq_baseChangeAlgHom (u : S ⊗[R] currentAlgebra R L) :
     baseChangeHom R S L u = (AlgebraTensorModule.cancelBaseChange R S S S⸨X⸩ L).symm
       (TensorProduct.map ((HahnSeries.baseChangeAlgHom ℤ R S).toLinearMap.restrictScalars R)
         (.id : L →ₗ[R] L) ((TensorProduct.assoc R S R⸨X⸩ L).symm u)) := by
@@ -127,7 +130,7 @@ private theorem baseChangeHom_eq (u : S ⊗[R] currentAlgebra R L) :
 /-- Coefficient extension of currents is surjective when `S` is a finite `R`-module. -/
 theorem baseChangeHom_surjective [Module.Finite R S] :
     Function.Surjective (baseChangeHom R S L) := by
-  rw [funext baseChangeHom_eq]
+  rw [funext baseChangeHom_eq_baseChangeAlgHom]
   exact (LinearEquiv.surjective _).comp ((TensorProduct.map_surjective
     baseChangeAlgHom_surjective Function.surjective_id).comp (LinearEquiv.surjective _))
 
@@ -135,7 +138,7 @@ theorem baseChangeHom_surjective [Module.Finite R S] :
 `R`-module. -/
 theorem baseChangeHom_bijective [Module.FinitePresentation R S] :
     Function.Bijective (baseChangeHom R S L) := by
-  rw [funext baseChangeHom_eq]
+  rw [funext baseChangeHom_eq_baseChangeAlgHom]
   exact (LinearEquiv.bijective _).comp ((TensorProduct.map_bijective
     baseChangeAlgHom_bijective Function.bijective_id).comp (LinearEquiv.bijective _))
 
