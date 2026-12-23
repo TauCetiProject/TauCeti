@@ -24,7 +24,7 @@ This file continues the object API for the Hermite functions `ψₙ(x) = Hₙ(x�
 * `TauCeti.integral_hermiteFunction_zero_mul_self` — the zeroth Hermite function has square
   integral one.
 
-The membership results use the reusable engine
+The `L¹` membership uses the reusable engine
 `TauCeti.integrable_eval_mul_gaussianEnvelope`: a real polynomial evaluated pointwise, times a
 Gaussian envelope `exp(-(x - μ)²/(2v))` of any center `μ` and positive variance `v`, is
 Lebesgue-integrable. It is obtained by transporting the polynomial's integrability against the
@@ -32,9 +32,10 @@ Gaussian *measure* `gaussianReal μ v` (all of whose moments are finite,
 `TauCeti.integrable_pow_gaussianReal`, so `TauCeti.integrable_eval_of_forall_integrable_pow`
 applies) across the change of variables `gaussianReal μ v = volume.withDensity (gaussianPDF μ v)`
 with `integrable_withDensity_iff`. Applied to the polynomial `Hₙ(·√2)` with `v = 1` this gives the
-`L¹` membership, and to its square with `v = ½` (whose envelope `exp(-x²)` is `ψₙ²` up to the
-constant) the `L²` membership. The zeroth-mode normalization additionally uses Mathlib's Gaussian
-density normalization `integral_gaussianPDFReal_eq_one`.
+`L¹` membership. The `L²` membership instead applies
+`Polynomial.integrable_eval_mul_exp_neg_mul_sq` with `b = 1` to the square of that polynomial,
+since `ψₙ²` is `Hₙ(x√2)² exp(-x²)` up to a constant. The zeroth-mode normalization additionally
+uses Mathlib's Gaussian density normalization `integral_gaussianPDFReal_eq_one`.
 
 Mathlib's Gaussian density API (`gaussianReal_of_var_ne_zero`, `measurable_gaussianPDF`,
 `gaussianPDFReal_def`), `integrable_withDensity_iff`, `memLp_two_iff_integrable_sq`, and the
