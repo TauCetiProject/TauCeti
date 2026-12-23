@@ -231,11 +231,12 @@ lemma semistableSlice_hom_eq_zero [P.HomVanishing φ] ⦃ψ₁ ψ₂ : ℝ⦄ (h
   · have := HomVanishing.hom_eq_zero (φ := φ) (t.heart.homMk (eX.inv ≫ f⟦m⟧' ≫ eY.hom)) hX hY
       (by linarith)
     exact (shiftFunctor C m).map_injective (by simpa using congrArg (·.hom) this)
-  · have := (t.isLE_shift_iff X m m 0).1
-      ((t.mem_heart_iff _).1 (t.heart.prop_of_iso eX.symm X'.property)).1
-    have := (t.isGE_shift_iff Y n n 0).1
-      ((t.mem_heart_iff _).1 (t.heart.prop_of_iso eY.symm Y'.property)).2
-    exact t.zero f m n hmn
+  · -- `X` and `Y` lie in the slices of the heart of phases `1 - m > 1 - n`
+    have hX := (t.heart.slice_intCast_iff (1 - m) X).2
+      (.inr (by simpa using t.heart.prop_of_iso eX.symm X'.property))
+    have hY := (t.heart.slice_intCast_iff (1 - n) Y).2
+      (.inr (by simpa using t.heart.prop_of_iso eY.symm Y'.property))
+    exact t.heart.slice_hom_eq_zero t.hom_eq_zero_of_heart (by simpa using hmn) hX hY f
 
 end Phase
 
