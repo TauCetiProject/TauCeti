@@ -91,14 +91,17 @@ so that it cannot be prolonged, that is, `I + (F)` lies in an associated prime o
 a complete intersection, so `I + (P₁, …, Pₖ)` is unmixed and `k` is the difference of the ranks of
 `I + (F)` and `I`; that step uses dimension theory and is not taken here.
 
-For finitely many pairwise comaximal ideals `J i`, reduction modulo the `J i` embeds the image of
-`K[X]_{≤T}` modulo `⨅ i, J i` into the product of its images modulo the `J i`, and Chinese
-remainder elements of multidegree at most `C` show that every family of images is reached from
-`K[X]_{≤T+C}`. So `∑ i, H(J i; T) ≤ H(⨅ i, J i; T + C)` and `H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)`, and
-for block weights and `D` with positive entries the Hilbert–Samuel polynomial of `⨅ i, J i` has
-the leading coefficient of `∑ i, f_{J i}`; it has its degree for arbitrary ideals and `D`, since
-also `H(J i; T) ≤ H(⨅ i, J i; T)`. This is the step from one coset to a finite union of cosets in
-W00, Lemma 5.10.
+For finitely many ideals `J i`, reduction modulo the `J i` embeds the image of `K[X]_{≤T}`
+modulo `⨅ i, J i` into the product of its images modulo the `J i`, so
+`H(⨅ i, J i; T) ≤ ∑ i, H(J i; T)` with no further hypotheses. Now suppose `σ` is finite and every
+variable has a positive weight for some `k`, so that these images are finite-dimensional. If the
+`J i` are pairwise comaximal, Chinese remainder elements of multidegree at most `C` show that every
+family of images is reached from `K[X]_{≤T+C}`, so `∑ i, H(J i; T) ≤ H(⨅ i, J i; T + C)`. If
+moreover the weights are block weights, then the Hilbert–Samuel polynomial of `⨅ i, J i` along
+`t • D` has the degree of `∑ i, f_{J i}` for arbitrary ideals and `D`, since also
+`H(J i; T) ≤ H(⨅ i, J i; T)`; and, when `κ` is finite, the `J i` are pairwise comaximal and `D`
+has positive entries, it has the leading coefficient of `∑ i, f_{J i}`. This is the step from one
+coset to a finite union of cosets in W00, Lemma 5.10.
 
 ## Main definitions
 
@@ -111,13 +114,15 @@ W00, Lemma 5.10.
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction_comap`: the Hilbert function of a preimage
   along an algebra map preserving the filtrations.
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction_iInf_le_sum`,
-  `TauCeti.MvPolynomial.exists_sum_multiWeightHilbertFunction_le_iInf`: for finitely many pairwise
-  comaximal ideals, the Hilbert function of the intersection is the sum of theirs up to a bounded
-  shift of the multidegree.
+  `TauCeti.MvPolynomial.exists_sum_multiWeightHilbertFunction_le_iInf`: the Hilbert function of an
+  intersection of finitely many ideals is at most the sum of theirs and, for finite `σ`, weights in
+  which every variable has a positive weight, and pairwise comaximal ideals, at least that sum up to
+  a bounded shift of the multidegree.
 * `TauCeti.MvPolynomial.natDegree_multiWeightHilbertPolynomial_iInf`,
-  `TauCeti.MvPolynomial.leadingCoeff_multiWeightHilbertPolynomial_iInf`: hence the Hilbert–Samuel
-  polynomial of the intersection has the degree, and for comaximal ideals the leading
-  coefficient, of the sum of theirs.
+  `TauCeti.MvPolynomial.leadingCoeff_multiWeightHilbertPolynomial_iInf`: hence, for finite `σ` and
+  block weights in which every variable has a positive weight, the Hilbert–Samuel polynomial of the
+  intersection has the degree of the sum of theirs and, for finite `κ`, pairwise comaximal ideals
+  and `D` with positive entries, its leading coefficient.
 * `TauCeti.MvPolynomial.multiWeightHilbertFunction_sup_span_singleton_add_le`:
   `H(I + (P); D + T) + H(I; T) ≤ H(I; D + T)` for a nonzerodivisor `P` of multidegree `≤ D`.
 * `TauCeti.MvPolynomial.sum_multiWeightHilbertFunction_sup_span_singleton_add_le`: its sum along

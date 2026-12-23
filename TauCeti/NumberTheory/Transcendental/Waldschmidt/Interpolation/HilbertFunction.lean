@@ -43,9 +43,11 @@ entries of `D` are positive, the Hilbert–Samuel polynomial of the intersection
 of `G*` along `t • D` has degree `e + 1` and leading coefficient `s D₀ᵉ D₁ / e!` if `N = 0`, and
 degree `e` and leading coefficient `s D₀ᵉ N / e!` if `N ≠ 0`
 (`TauCeti.natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`,
-`TauCeti.leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`). These are the
-dimension and the normalized multidegree `𝓗(J; D)` of W00 §8.2.2, the quantities
-`H(G*; T₀, 2T₁) · #Σ` that the zero estimate compares with the number of interpolation points.
+`TauCeti.leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`). The degree `r`
+is the dimension of the union of the cosets, and `r!` times the leading coefficient is its
+normalized multidegree `𝓗(J; D)` of W00 §8.2.2: `s (e + 1) D₀ᵉ D₁` if `N = 0` and `s D₀ᵉ N` if
+`N ≠ 0`. These are the quantities `H(G*; T₀, 2T₁) · #Σ` that the zero estimate compares with the
+number of interpolation points.
 
 The stabilizer argument producing `G*` (W00 §8.4.1) and the final full-rank assembly of the
 interpolation matrix are not treated here.
@@ -519,8 +521,10 @@ theorem natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal [Finit
 /-- **Leading coefficient of the Hilbert–Samuel polynomial of a union of cosets.** For `s`
 distinct cosets of `U × μ_N` and a bidegree `D` with positive entries, the Hilbert–Samuel
 polynomial of the intersection of their ideals along `t • D` has leading coefficient
-`s D₀ᵉ D₁ / e!` if `N = 0` and `s D₀ᵉ N / e!` otherwise, where `e = dim U`: the normalized
-multidegree of the union of the cosets (W00, Lemma 5.10 and §8.2.2). -/
+`s D₀ᵉ D₁ / e!` if `N = 0` and `s D₀ᵉ N / e!` otherwise, where `e = dim U`. Multiplied by the
+factorial of the degree, `(e + 1)!` if `N = 0` and `e!` otherwise, this gives the normalized
+multidegree of the union of the cosets, `s (e + 1) D₀ᵉ D₁` and `s D₀ᵉ N` respectively (W00,
+Lemma 5.10 and §8.2.2). -/
 theorem leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
     (hJ : Pairwise fun i j ↦
       U.waldschmidtCosetIdeal N (u i) (a i) ≠ U.waldschmidtCosetIdeal N (u j) (a j))
