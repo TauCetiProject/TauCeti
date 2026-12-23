@@ -48,6 +48,8 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.LocallyFiniteTree.val_foldl_child_apply` and
   `TauCeti.LocallyFiniteTree.isVertex_append_iff_foldl_child`: the degrees and the vertices of the
   subtree `u.foldl child T` at the address `u`.
+* `TauCeti.LocallyFiniteTree.val_eq_of_forall_prefix_val_eq`: the degree at an address is
+  determined by the degrees at the vertices among its prefixes.
 * `TauCeti.LocallyFiniteTree.finite_setOf_isVertex_length`: every generation is finite.
 * `TauCeti.LocallyFiniteTree.generationSize_succ`: the generation sizes satisfy the branching
   recursion over the children of the root.
@@ -418,6 +420,32 @@ theorem _root_.List.measurable_foldl_child (u : List ℕ) :
     simp only [val_foldl_child_apply]
     exact (measurable_pi_apply (u ++ v)).comp measurable_subtypeVal
   exact h.subtype_mk
+
+/-! ### Trees with the same degrees along an address -/
+
+/-- If `S` has the degree of `T` at every vertex of `T` that is a proper prefix of `u`, then `u` is
+a vertex of both trees or of neither. -/
+theorem isVertex_iff_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
+    (h : ∀ v, v <+: u → v ≠ u → T.IsVertex v → S.val v = T.val v) :
+    S.IsVertex u ↔ T.IsVertex u := by
+  induction u using List.reverseRecOn with
+  | nil => simp
+  | append_singleton u j ih =>
+    have hu : u <+: u ++ [j] := List.prefix_append u [j]
+    rw [isVertex_append_singleton, isVertex_append_singleton,
+      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
+    by_cases hT : T.IsVertex u
+    · rw [h u hu (by simp) hT]
+    · simp [hT]
+
+/-- If `S` has the degree of `T` at every vertex of `T` that is a prefix of `u`, then `S` and `T`
+have the same degree at `u`, whether or not `u` is a vertex. -/
+theorem val_eq_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
+    (h : ∀ v, v <+: u → T.IsVertex v → S.val v = T.val v) : S.val u = T.val u := by
+  by_cases hT : T.IsVertex u
+  · exact h u List.prefix_rfl hT
+  · rw [val_eq_zero_of_not_isVertex hT, val_eq_zero_of_not_isVertex
+      (mt (isVertex_iff_of_forall_prefix_val_eq fun v hv _ ↦ h v hv).1 hT)]
 
 /-! ### Generations -/
 

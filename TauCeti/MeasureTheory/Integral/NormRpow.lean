@@ -63,6 +63,8 @@ at most `|x - Re e| ^ s`.
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
   `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
   `s < -d`.
+* `TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`: for `r > d`, the kernel
+  `‖x‖ ^ -r` has finite lower Haar integral outside a ball of positive radius.
 * `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
   `min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
@@ -241,6 +243,28 @@ theorem integrableOn_norm_rpow_compl_closedBall_iff [Nontrivial E] {s R : ℝ} (
     integrableOn_iff_integrable_of_support_subset hsupp,
     integrable_indicator_iff measurableSet_Ioi, integrableOn_Ioi_rpow_iff hR] at hrad
   exact hrad.trans (by dsimp [d]; constructor <;> intro h <;> linarith)
+
+/-- Outside a ball of positive radius, the kernel `‖x‖ₑ ^ -r` has finite lower Haar integral
+when `r` exceeds the dimension. This is the tail of a Gagliardo–Slobodeckij kernel
+`‖x - y‖ ^ -(d + s p)`, `s p > 0`, away from the diagonal. -/
+theorem setLIntegral_compl_ball_inv_enorm_rpow_lt_top {r R : ℝ}
+    (hr : (Module.finrank ℝ E : ℝ) < r) (hR : 0 < R) :
+    ∫⁻ x in (ball (0 : E) R)ᶜ, (‖x‖ₑ ^ r)⁻¹ ∂mu < ∞ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the trivial space, the exterior of a ball of positive radius is empty.
+    have hempty : (ball (0 : E) R)ᶜ = ∅ :=
+      compl_empty_iff.2 (eq_univ_of_forall fun x => by simp [Subsingleton.elim x 0, hR])
+    simp [hempty]
+  calc ∫⁻ x in (ball (0 : E) R)ᶜ, (‖x‖ₑ ^ r)⁻¹ ∂mu
+      = ∫⁻ x in (ball (0 : E) R)ᶜ, ENNReal.ofReal (‖x‖ ^ (-r)) ∂mu := by
+        refine setLIntegral_congr_fun measurableSet_ball.compl fun x hx => ?_
+        have hx0 : 0 < ‖x‖ := hR.trans_le (by simpa using hx)
+        rw [← ofReal_norm, ENNReal.ofReal_rpow_of_pos hx0,
+          ← ENNReal.ofReal_inv_of_pos (Real.rpow_pos_of_pos hx0 r), Real.rpow_neg (norm_nonneg x)]
+    _ ≤ ∫⁻ x in (closedBall (0 : E) (R / 2))ᶜ, ENNReal.ofReal (‖x‖ ^ (-r)) ∂mu :=
+        lintegral_mono_set (compl_subset_compl.2 (closedBall_subset_ball (half_lt_self hR)))
+    _ < ∞ := ((integrableOn_norm_rpow_compl_closedBall_iff (half_pos hR)).2
+        (by linarith)).setLIntegral_lt_top
 
 open Module in
 open scoped NNReal in
