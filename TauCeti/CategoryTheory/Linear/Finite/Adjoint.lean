@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Order.SupClosed
+import TauCeti.Order.Directed
 
 /-!
 # Right adjoints from finite generators
@@ -83,8 +83,9 @@ lemma map_sup_arrow_comp_eq_zero {A : C} {Y : D} (e : F.obj A ⟶ Y)
 theorem exists_isGreatest_killedSubobject {A : C} [IsNoetherianObject A] {Y : D}
     (e : F.obj A ⟶ Y) :
     ∃ S : Subobject A, IsGreatest {T | F.map T.arrow ≫ e = 0} S :=
-  SupClosed.exists_isGreatest (fun S hS T hT ↦ F.map_sup_arrow_comp_eq_zero e S T hS hT)
-    ⟨⊥, by simp⟩
+  have h : SupClosed {T : Subobject A | F.map T.arrow ≫ e = 0} := fun S hS T hT ↦
+    F.map_sup_arrow_comp_eq_zero e S T hS hT
+  h.directedOn.exists_isGreatest ⟨⊥, by simp⟩
 
 variable {A : C} [IsNoetherianObject A] {Y : D}
 

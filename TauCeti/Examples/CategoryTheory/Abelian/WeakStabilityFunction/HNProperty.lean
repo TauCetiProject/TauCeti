@@ -189,7 +189,6 @@ theorem isEmpty_hnFiltration_rankOp_polynomialModule :
   have hX : (rankOp k).IsSemistable (.op (residueModule k)) :=
     WeakStabilityFunction.isSemistable_of_im_eq_zero (fun h ↦ not_isZero_residueModule k h.unop)
       ((rankOp k).slope_eq_top_iff.1 (slope_rankOp_quotientSequence k X_ne_zero))
-  have := (FGModuleCat.shortExact_quotientShortComplex (polynomialModule k) (Ideal.span {X})).epi_g
   have h₁ : (rankOp k).slope (F.chain 1 : (FGModuleCat.{u} k[X])ᵒᵖ) = ⊤ := by
     rw [WeakStabilityFunction.slope_chain_one]
     exact top_le_iff.1 ((F.isGreatest_phase_factor_zero hn).2 ⟨_, (quotientSequence k X).g.op, hX,

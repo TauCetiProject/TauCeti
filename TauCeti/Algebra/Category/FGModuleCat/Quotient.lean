@@ -51,6 +51,9 @@ theorem shortExact_quotientShortComplex (N : Submodule A M) [Module.Finite A N] 
 instance (N : Submodule A M) [Module.Finite A N] : Mono (quotientShortComplex M N).f :=
   (shortExact_quotientShortComplex M N).mono_f
 
+instance (N : Submodule A M) [Module.Finite A N] : Epi (quotientShortComplex M N).g :=
+  (shortExact_quotientShortComplex M N).epi_g
+
 variable {M} {T : FGModuleCat.{v} A}
 
 /-- Every map from the trace source is killed by the projection modulo its trace. -/
