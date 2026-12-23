@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Toric.Algebraic.Surface.Period.Map
 public import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.LinearAlgebra.Submodule.Primitive
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.RingTheory.PruferDomain.Dedekind
+import TauCeti.RingTheory.PruferDomain.Projective
 
 /-!
 # Translating toric periods by moving centres
@@ -51,7 +53,8 @@ theorem exists_periodMap_zpow_mul_eq_translation
       periodMap v ((fun i ↦ periodMap v t (ofAdd d) ^ h i) * t) (ofAdd x) =
         periodMap v t (ofAdd (x + f (Submodule.Quotient.mk x) • d)) := by
   classical
-  have hc := (V).exists_isCompl_ker_of_isTorsionFree_range
+  have hc : IsComplemented (LinearMap.ker V) := by
+    simpa using (V).rangeRestrict.isComplemented_ker_of_surjective (V).surjective_rangeRestrict
   obtain ⟨h, hh⟩ := ((Submodule.dualRestrict_surjective_of_isComplemented hc).comp
     (dotProductEquiv ℤ ι).surjective) (-(f.comp (ℤ ∙ d).mkQ))
   have hp (x : LinearMap.ker V) : h ⬝ᵥ x.val = -f (Submodule.Quotient.mk x) := by

@@ -9,7 +9,9 @@ public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Quotient
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.LinearAlgebra.Submodule.Primitive
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.RingTheory.PruferDomain.Dedekind
+import TauCeti.RingTheory.PruferDomain.Projective
 
 /-!
 # Image points and relation characters of a split torus
@@ -124,7 +126,9 @@ theorem relationCharHom_surjective
     Function.Surjective (relationCharHom v (A := A)) := by
   classical
   let V := Fintype.linearCombination ℤ v
-  obtain ⟨Q, hQ⟩ := V.exists_isCompl_ker_of_isTorsionFree_range
+  have hc : IsComplemented V.ker := by
+    simpa using V.rangeRestrict.isComplemented_ker_of_surjective V.surjective_rangeRestrict
+  obtain ⟨Q, hQ⟩ := hc
   let r := V.ker.projectionOnto Q hQ
   intro χ
   let χ' := χ.comp r.toAddMonoidHom.toMultiplicative
