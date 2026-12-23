@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Universal
 
 /-!
@@ -17,14 +18,14 @@ kernel `K(x, y) = RKHS.kernel H x y 1`. Its kernel vector at `x` is the function
 `RKHS.kerFun H x 1 = K(·, x)`, which is the section `y ↦ K(y, x)` of the transposed kernel. If the
 transposed kernel is universal (`TauCeti.IsUniversalKernel`), its continuous sections span a dense
 subspace of `C(X, 𝕜)`, and each finite combination of them is a function of `H`. So the functions
-of `H` approximate every continuous function uniformly on compact sets, and, on a compact space,
-every function of `Lᵖ(μ)`, `p < ∞`, for a finite weakly regular Borel measure `μ`. For real scalars
-the kernel is symmetric (`RKHS.kernel_one_comm`), so the hypothesis is the universality of `K`
-itself.
+of `H` approximate every continuous function uniformly on compact sets, and, on a compact normal
+space, every function of `Lᵖ(μ)`, `p < ∞`, for a finite weakly regular Borel measure `μ`. For real
+scalars the kernel is symmetric (`RKHS.kernel_one_comm`), so the hypothesis is the universality of
+`K` itself.
 
 The `L¹(μ)` statement is the approximation step in the consistency of kernel methods: by it, a risk
 that is continuous for the `L¹(μ)` seminorm, such as the hinge risk of a support vector machine,
-has the same infimum over `H` as over all integrable scores.
+has the same infimum over the continuous functions of `H` as over all integrable scores.
 
 ## Main results
 
@@ -32,8 +33,8 @@ has the same infimum over `H` as over all integrable scores.
   functions of `H` are dense in `C(X, 𝕜)` for the compact-open topology.
 * `TauCeti.IsUniversalKernel.exists_rkhs_forall_norm_sub_lt`: uniform approximation on a compact
   set by a continuous function of `H`.
-* `TauCeti.IsUniversalKernel.exists_rkhs_eLpNorm_sub_le`: on a compact space, approximation in
-  `Lᵖ(μ)`, `p < ∞`, by a continuous function of `H`.
+* `TauCeti.IsUniversalKernel.exists_rkhs_eLpNorm_sub_le`: on a compact normal space, approximation
+  in `Lᵖ(μ)`, `p < ∞`, by a continuous function of `H`.
 * `TauCeti.IsUniversalKernel.exists_rkhs_integral_norm_sub_le`: the same in `L¹(μ)`, stated with
   the Bochner integral.
 
@@ -62,18 +63,10 @@ theorem IsUniversalKernel.dense_setOf_exists_rkhs_coe_eq
     (hk : IsUniversalKernel fun x y ↦ RKHS.kernel H y x 1) :
     Dense {f : C(X, 𝕜) | ∃ h : H, ⇑h = ⇑f} := by
   refine ((isUniversalKernel_def _).1 hk).mono fun f hf ↦ ?_
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨x, hx⟩ := hf
-    exact ⟨RKHS.kerFun H x 1, funext fun y ↦ by rw [RKHS.kerFun_apply, hx]⟩
-  | zero => exact ⟨0, by rw [RKHS.coe_zero, FunLike.coe_zero]⟩
-  | add f g _ _ hf hg =>
-    obtain ⟨a, ha⟩ := hf
-    obtain ⟨b, hb⟩ := hg
-    exact ⟨a + b, by rw [RKHS.coe_add, FunLike.coe_add, ha, hb]⟩
-  | smul c f _ hf =>
-    obtain ⟨a, ha⟩ := hf
-    exact ⟨c • a, by rw [RKHS.coe_smul, FunLike.coe_smul, ha]⟩
+  refine (Submodule.image_span_subset (FunLike.coeLinearMap 𝕜 C(X, 𝕜)) _
+    (LinearMap.range (RKHS.coeCLM 𝕜 (H := H)).toLinearMap)).2 ?_ ⟨f, hf, rfl⟩
+  rintro g ⟨x, hx⟩
+  exact ⟨RKHS.kerFun H x 1, funext fun y ↦ (RKHS.kerFun_apply ..).trans (congrFun hx y).symm⟩
 
 /-- **Uniform approximation on compact sets.** If the kernel is universal, every continuous
 function is, on each compact set, uniformly within any `ε > 0` of a continuous function of `H`. -/
@@ -106,17 +99,15 @@ theorem IsUniversalKernel.exists_rkhs_eLpNorm_sub_le [CompactSpace X] [NormalSpa
   obtain ⟨f, hf, -⟩ := hg.exists_boundedContinuous_eLpNorm_sub_le hp hη.ne'
   have hμ : μ Set.univ ^ p.toReal⁻¹ ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) (measure_ne_top μ _)
-  obtain ⟨c, hc, hcη⟩ := ENNReal.exists_pos_mul_lt hμ hη.ne'
-  have hδ : 0 < (min c 1).toReal :=
-    ENNReal.toReal_pos (lt_min hc one_pos).ne' (min_lt_of_right_lt ENNReal.one_lt_top).ne
+  obtain ⟨c, hc, hcη⟩ := ENNReal.exists_nnreal_pos_mul_lt hμ hη.ne'
   obtain ⟨h, hhc, hh⟩ :=
-    hk.exists_rkhs_forall_norm_sub_lt isCompact_univ f.toContinuousMap hδ
+    hk.exists_rkhs_forall_norm_sub_lt isCompact_univ f.toContinuousMap (NNReal.coe_pos.2 hc)
   refine ⟨h, hhc, ?_⟩
   have hfh : eLpNorm (⇑f - ⇑h) p μ ≤ η := by
     refine (eLpNorm_le_of_ae_bound (f.continuous.sub hhc).aestronglyMeasurable
       (ae_of_all _ fun x ↦ (hh x trivial).le)).trans ?_
-    rw [ENNReal.ofReal_toReal (min_lt_of_right_lt ENNReal.one_lt_top).ne, mul_comm]
-    exact (mul_le_mul_left (min_le_left c 1) _).trans hcη.le
+    rw [ENNReal.ofReal_coe_nnreal, mul_comm]
+    exact hcη.le
   simpa using (hηε _ _ hf hfh).le
 
 /-- **Approximation in `L¹`.** On a compact normal space with a finite weakly regular Borel
@@ -130,10 +121,8 @@ theorem IsUniversalKernel.exists_rkhs_integral_norm_sub_le [CompactSpace X] [Nor
     (memLp_one_iff_integrable.2 hg) (ENNReal.ofReal_pos.2 hε).ne'
   refine ⟨h, hhc, ?_⟩
   have hgh := hg.aestronglyMeasurable.sub hhc.aestronglyMeasurable
-  rw [eLpNorm_one_eq_lintegral_eNorm hgh] at hh
-  have := integral_norm_eq_lintegral_eNorm hgh
-  simp only [Pi.sub_apply] at this hh
-  exact this ▸ ENNReal.toReal_le_of_le_ofReal hε.le hh
+  simpa only [toReal_eLpNorm, lpNorm_one_eq_integral_norm hgh, Pi.sub_apply] using
+    ENNReal.toReal_le_of_le_ofReal hε.le hh
 
 end Measure
 
