@@ -49,6 +49,21 @@ open Filter Set Topology NormedSpace
 
 namespace TauCeti
 
+/-- Scaling by a scalar scales the ring inverse by the inverse scalar. Both sides are `0` when the
+scalar is `0` or the element is not a unit. -/
+private theorem ring_inverse_smul {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A] (c : 𝕜) (y : A) :
+    Ring.inverse (c • y) = c⁻¹ • Ring.inverse y := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  -- `c • y` is `Units.mk0 c hc • y`, a unit exactly when `y` is.
+  have h : c • y = Units.mk0 c hc • y := by rw [Units.smul_def, Units.val_mk0]
+  by_cases hy : IsUnit y
+  · obtain ⟨u, rfl⟩ := hy
+    rw [h, ← Units.val_smul, Ring.inverse_unit, Ring.inverse_unit]
+    simp [Units.smul_def]
+  · rw [Ring.inverse_non_unit _ hy, Ring.inverse_non_unit _ (by rwa [h, isUnit_smul_iff]),
+      smul_zero]
+
 variable {𝕜 A : Type*} [RCLike 𝕜] [NormedRing A] [NormedAlgebra 𝕜 A] [NormOneClass A]
 
 section Exponential
@@ -151,20 +166,19 @@ theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 <
     unfold x
     match_scalars <;> norm_cast <;> field_simp
     ring
-  set u := Units.oneSub x hx1
-  -- Scale the Neumann unit by λ, so its inverse is scaled by λ⁻¹.
-  let c := Units.mk0 (((σ + τ) / σ : ℝ) : 𝕜) (RCLike.ofReal_ne_zero.mpr (div_pos hst hσ).ne')
-  let v : Aˣ := c • u
+  -- `1 - x` is a unit by the Neumann series; scaling it by `λ` scales its inverse by `λ⁻¹`.
+  have hu : IsUnit (1 - x) := (Units.oneSub x hx1).isUnit
+  have hc : (((σ + τ) / σ : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.mpr (div_pos hst hσ).ne'
   rw [hid]
-  refine ⟨v.isUnit, ?_⟩
-  have hinv : ‖(↑u⁻¹ : A)‖ ≤ (1 - ‖x‖)⁻¹ := by
+  -- the action of the unit `Units.mk0 λ hc` is that of `λ` (`Units.smul_def`)
+  refine ⟨hu.smul (Units.mk0 _ hc), ?_⟩
+  have hinv : ‖Ring.inverse (1 - x)‖ ≤ (1 - ‖x‖)⁻¹ := by
     have := NormedRing.norm_inverse_one_sub_le hx1
-    rwa [NormedRing.inverse_one_sub x hx1, norm_one, sub_self, zero_add] at this
-  calc ‖Ring.inverse (v : A)‖ = σ / (σ + τ) * ‖(↑u⁻¹ : A)‖ := by
-        unfold v c
-        rw [Ring.inverse_unit, Units.smul_inv, Units.val_smul, Units.smul_def,
-          Units.val_inv_eq_inv_val, Units.val_mk0]
-        rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_of_pos (div_pos hst hσ), inv_div]
+    rwa [norm_one, sub_self, zero_add] at this
+  calc ‖Ring.inverse ((((σ + τ) / σ : ℝ) : 𝕜) • (1 - x))‖
+        = σ / (σ + τ) * ‖Ring.inverse (1 - x)‖ := by
+        rw [ring_inverse_smul, norm_smul, norm_inv, RCLike.norm_ofReal,
+          abs_of_pos (div_pos hst hσ), inv_div]
     _ ≤ σ / (σ + τ) * (1 - ‖x‖)⁻¹ := by gcongr
     _ = 1 / (1 - τ * ((n - 1) / σ)) := by
       have h1 : 1 - τ / (σ + τ) * n = (σ + τ - τ * n) / (σ + τ) := by field_simp
