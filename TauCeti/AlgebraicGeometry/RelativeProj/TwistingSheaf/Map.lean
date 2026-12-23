@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.RelativeProj.Map
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
+import TauCeti.AlgebraicGeometry.Modules.Gluing.Pullback
 
 /-!
 # The morphism of twisting sheaves induced by a morphism of graded algebras
@@ -144,19 +145,13 @@ theorem relativeProjTwistingSheafMapChart_transition
     (CommMon.gradedSectionsGradedHom_comp_restrictGradedSectionsGradedHom φ
       ((Scheme.AffineZariskiSite.toOpensFunctor X).map i)).symm n _ _ _ _ t
 
-/-- The composites of the projections of `𝒪(n)` on `Proj_X(B)` with the chart components of the
-morphism of twisting sheaves are compatible with the transition morphisms of the charts of
-`Proj_X(A)`. -/
-theorem π_relativeProjTwistingSheafMapChart_transition
-    {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    (B.relativeProjTwistingSheafGlueData n).π V ≫
-      CommMon.relativeProjTwistingSheafMapChart φ hφ n V ≫
-        (Scheme.Modules.pushforward (X := colimit A.relativeProjGluingData.functor)
-          (Y := colimit B.relativeProjGluingData.functor) (CommMon.relativeProjMap φ hφ)).map
-          ((A.relativeProjTwistingSheafGlueData n).transition i) =
-      (B.relativeProjTwistingSheafGlueData n).π U ≫
-        CommMon.relativeProjTwistingSheafMapChart φ hφ n U := by
-  rw [CommMon.relativeProjTwistingSheafMapChart_transition, ModulesGlueData.π_transition_assoc]
+/-- The chart components of the morphism of twisting sheaves are compatible morphisms between the
+modules of the gluing data of `𝒪(n)` on `Proj_X(B)` and on `Proj_X(A)`. -/
+private theorem pullbackCompatible_relativeProjTwistingSheafMapChart :
+    ModulesGlueData.PullbackCompatible (A.relativeProjTwistingSheafGlueData n)
+      (B.relativeProjTwistingSheafGlueData n) (CommMon.relativeProjMap φ hφ)
+      (CommMon.relativeProjTwistingSheafMapChart φ hφ n) :=
+  ⟨CommMon.relativeProjTwistingSheafMapChart_transition φ hφ n⟩
 
 /-- Over the chart of `Proj_X(A)` above an affine open `U` of `X`, the morphism
 `f^* 𝒪(n) ⟶ (ι_U)_* 𝒪(n)` adjoint to the chart component of the morphism of twisting sheaves. -/
@@ -166,11 +161,9 @@ def relativeProjTwistingSheafMapComponent (U : X.AffineZariskiSite) :
         (B.relativeProjTwistingSheafGlueData n).glued ⟶
       (Scheme.Modules.pushforward (colimit.ι A.relativeProjGluingData.functor U)).obj
         ((A.relativeProjTwistingSheafGlueData n).obj U) :=
-  ((Scheme.Modules.pullbackPushforwardAdjunction (X := colimit A.relativeProjGluingData.functor)
-    (Y := colimit B.relativeProjGluingData.functor)
-    (CommMon.relativeProjMap φ hφ)).homEquiv _ _).symm
-      ((B.relativeProjTwistingSheafGlueData n).π U ≫
-        CommMon.relativeProjTwistingSheafMapChart φ hφ n U)
+  ModulesGlueData.mapPullbackComponent (A.relativeProjTwistingSheafGlueData n)
+    (B.relativeProjTwistingSheafGlueData n) (CommMon.relativeProjMap φ hφ)
+    (CommMon.relativeProjTwistingSheafMapChart φ hφ n) U
 
 /-- The adjoint chart components of the morphism of twisting sheaves are compatible with the
 transition morphisms of the charts of `Proj_X(A)`. -/
@@ -178,10 +171,9 @@ theorem relativeProjTwistingSheafMapComponent_transition
     {U V : X.AffineZariskiSite} (i : U ⟶ V) :
     CommMon.relativeProjTwistingSheafMapComponent φ hφ n V ≫
         (A.relativeProjTwistingSheafGlueData n).transition i =
-      CommMon.relativeProjTwistingSheafMapComponent φ hφ n U := by
-  rw [CommMon.relativeProjTwistingSheafMapComponent, CommMon.relativeProjTwistingSheafMapComponent,
-    ← Adjunction.homEquiv_naturality_right_symm, Category.assoc,
-    CommMon.π_relativeProjTwistingSheafMapChart_transition]
+      CommMon.relativeProjTwistingSheafMapComponent φ hφ n U :=
+  (pullbackCompatible_relativeProjTwistingSheafMapChart φ hφ
+    n).mapPullbackComponent_comp_transition i
 
 /-- **The morphism of twisting sheaves induced by a morphism of graded algebras**: for `φ : B ⟶ A`
 inducing `f : Proj_X(A) ⟶ Proj_X(B)`, the morphism `f^* 𝒪(n) ⟶ 𝒪(n)` glued from the morphisms of
@@ -189,9 +181,7 @@ twisting sheaves of the charts `Proj (⨁ n, Γ(Aₙ, U)) ⟶ Proj (⨁ n, Γ(B�
 def relativeProjTwistingSheafMap :
     (Scheme.Modules.pullback (CommMon.relativeProjMap φ hφ)).obj (B.relativeProjTwistingSheaf n) ⟶
       A.relativeProjTwistingSheaf n :=
-  (A.relativeProjTwistingSheafGlueData n).lift
-    (CommMon.relativeProjTwistingSheafMapComponent φ hφ n)
-    (CommMon.relativeProjTwistingSheafMapComponent_transition φ hφ n)
+  ModulesGlueData.mapPullback (pullbackCompatible_relativeProjTwistingSheafMapChart φ hφ n)
 
 /-- The glued morphism of twisting sheaves, followed by the projection of `𝒪(n)` on `Proj_X(A)` to a
 chart, is the adjoint chart component. -/
@@ -200,8 +190,7 @@ theorem relativeProjTwistingSheafMap_comp_π
     (U : X.AffineZariskiSite) :
     CommMon.relativeProjTwistingSheafMap φ hφ n ≫ (A.relativeProjTwistingSheafGlueData n).π U =
       CommMon.relativeProjTwistingSheafMapComponent φ hφ n U :=
-  (A.relativeProjTwistingSheafGlueData n).lift_π _
-    (CommMon.relativeProjTwistingSheafMapComponent_transition φ hφ n) U
+  ModulesGlueData.mapPullback_π (pullbackCompatible_relativeProjTwistingSheafMapChart φ hφ n) U
 
 /-- The morphism `𝒪(n) ⟶ f_* 𝒪(n)` adjoint to the glued morphism of twisting sheaves, followed by
 the projection of `𝒪(n)` on `Proj_X(A)` to a chart, is the chart component. -/
@@ -215,13 +204,9 @@ theorem homEquiv_relativeProjTwistingSheafMap_comp_π
         (Y := colimit B.relativeProjGluingData.functor) (CommMon.relativeProjMap φ hφ)).map
         ((A.relativeProjTwistingSheafGlueData n).π U) =
       (B.relativeProjTwistingSheafGlueData n).π U ≫
-        CommMon.relativeProjTwistingSheafMapChart φ hφ n U := by
-  -- `relativeProjMap` is typed on `relativeProj`, the glued modules on `colimit _`, so the
-  -- naturality of the adjunction is applied as a term rather than by `rw`
-  exact ((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv_naturality_right _ _).symm.trans
-    ((congrArg ((Scheme.Modules.pullbackPushforwardAdjunction _).homEquiv _ _)
-      (CommMon.relativeProjTwistingSheafMap_comp_π φ hφ n U)).trans
-      (Equiv.apply_symm_apply _ _))
+        CommMon.relativeProjTwistingSheafMapChart φ hφ n U :=
+  ModulesGlueData.homEquiv_mapPullback_π
+    (pullbackCompatible_relativeProjTwistingSheafMapChart φ hφ n) U
 
 end
 
