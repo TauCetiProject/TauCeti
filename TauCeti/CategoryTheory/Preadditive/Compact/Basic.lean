@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
@@ -13,8 +14,11 @@ public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
 public import TauCeti.CategoryTheory.Preadditive.Telescope
 
+import Mathlib.Algebra.Category.Grp.Colimits
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
 import TauCeti.CategoryTheory.Adjunction.Additive
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 
 /-!
 # Objects compact for coproducts
@@ -24,7 +28,10 @@ types in the morphism universe. The canonical map from the direct sum of the Hom
 Hom group into the coproduct is then an additive equivalence. Compactness is invariant under
 isomorphism and additive equivalences in the same morphism universe, and more generally an
 additive left adjoint whose right adjoint preserves coproducts carries compact objects to compact
-objects. It is closed under finite coproducts, retracts and additive shifts.
+objects. Conversely, if a left adjoint carries a detecting class of compact objects to compact
+objects, then its right adjoint preserves coproducts. An additive faithful functor that preserves
+coproducts reflects compactness. Compactness is closed under finite coproducts, retracts and
+additive shifts.
 
 The objects right orthogonal to a class of compact objects are closed under small coproducts.
 
@@ -432,6 +439,46 @@ theorem shift {A : Type*} [AddGroup A] [HasShift C A] (hG : IsCompactForCoproduc
 
 end TauCeti.IsCompactForCoproducts
 
+namespace CategoryTheory.Adjunction
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {D : Type u'} [Category.{v} D]
+  [Preadditive D] {F : C ⥤ D} {G : D ⥤ C}
+
+/-- Let `F ⊣ G` be an adjunction between preadditive categories with `F` additive, and let `Q` be a
+detecting class of compact objects of the source of `F`. If `F` sends the objects of `Q`
+to compact objects, then `G` preserves the coproducts indexed by `J`, if the source of `F` has
+them. -/
+theorem preservesColimitsOfShape_discrete_of_isDetecting [F.Additive] (adj : F ⊣ G)
+    {Q : ObjectProperty C} (hd : Q.IsDetecting) (hQ : Q ≤ IsCompactForCoproducts)
+    (hF : ∀ K, Q K → IsCompactForCoproducts (F.obj K)) (J : Type v)
+    [HasColimitsOfShape (Discrete J) C] : PreservesColimitsOfShape (Discrete J) G := by
+  refine preservesColimitsOfShape_discrete_of_hasCoproduct G fun Y _ ↦ ?_
+  suffices IsIso (sigmaComparison G Y) from PreservesCoproduct.of_iso_comparison G Y
+  refine hd _ fun K hK ↦ (Function.bijective_iff_existsUnique _).1 ?_
+  have := (isCompactForCoproducts_iff_preservesColimitsOfShape K).1 (hQ K hK) J
+  have := (isCompactForCoproducts_iff_preservesColimitsOfShape (F.obj K)).1 (hF K hK) J
+  -- So `H = Hom(K, -)` and `G ⋙ H ≅ Hom(F K, -)` preserve the coproducts.
+  let H := preadditiveCoyoneda.obj (op K)
+  have : PreservesColimitsOfShape (Discrete J) (G ⋙ H) :=
+    preservesColimitsOfShape_of_natIso (adj.compPreadditiveCoyonedaObjIso K).symm
+  have hcomp : sigmaComparison H (fun j ↦ G.obj (Y j)) ≫ H.map (sigmaComparison G Y) =
+      sigmaComparison (G ⋙ H) Y :=
+    sigmaComparison_map_desc H (fun j ↦ G.obj (Y j)) (G.obj (∐ Y)) fun j ↦ G.map (Sigma.ι Y j)
+  have : IsIso (sigmaComparison H (fun j ↦ G.obj (Y j)) ≫ H.map (sigmaComparison G Y)) := by
+    rw [hcomp]
+    infer_instance
+  have : IsIso (H.map (sigmaComparison G Y)) :=
+    IsIso.of_isIso_comp_left (sigmaComparison H fun j ↦ G.obj (Y j)) _
+  -- By definition of `preadditiveCoyoneda`, `H.map f` is composition with `f`.
+  have hH : ⇑(H.map (sigmaComparison G Y)).hom =
+      fun g : K ⟶ ∐ fun j ↦ G.obj (Y j) ↦ g ≫ sigmaComparison G Y := rfl
+  rw [← hH]
+  exact ConcreteCategory.bijective_of_isIso (H.map (sigmaComparison G Y))
+
+end CategoryTheory.Adjunction
+
 namespace CategoryTheory.Functor
 
 open TauCeti
@@ -454,6 +501,41 @@ theorem map_sigmaComparisonAddHom {J : Type w} (X : C) (Y : J → C) [HasCoprodu
   | of j f => simp
   | add a b ha hb =>
     rw [_root_.map_add, G.map_add, ha, hb, _root_.map_add, _root_.map_add, Preadditive.add_comp]
+
+/-- **Faithful functors that preserve coproducts reflect compactness.** If `G.obj X` is compact for
+an additive faithful functor `G` that preserves coproducts, then `X` is compact. The morphisms of
+the two categories can be in different universes, if the index types for the source are equivalent
+to index types for the target. -/
+theorem isCompactForCoproducts_of_obj [UnivLE.{v, v'}] [G.Faithful]
+    [∀ J : Type v, PreservesColimitsOfShape (Discrete J) G] {X : C}
+    (hX : IsCompactForCoproducts (G.obj X)) : IsCompactForCoproducts X := by
+  classical
+  rw [isCompactForCoproducts_iff_surjective]
+  intro J Y _ u
+  have : HasCoproduct fun j ↦ G.obj (Y j) :=
+    ⟨⟨_, isColimitCofanMkObjOfIsColimit G Y _ (coproductIsCoproduct Y)⟩⟩
+  obtain ⟨a, ha⟩ := hX.sigmaComparisonAddHom_surjective (fun j ↦ G.obj (Y j))
+    (G.map u ≫ CategoryTheory.inv (sigmaComparison G Y))
+  -- The components of `u` in the finite support of `a` form the required finite sum.
+  let b : ⨁ j, (X ⟶ Y j) := DirectSum.mk _ a.support fun j ↦ u ≫ Sigma.π Y j
+  refine ⟨b, G.map_injective ?_⟩
+  have hπ (j : J) : CategoryTheory.inv (sigmaComparison G Y) ≫ Sigma.π (fun j ↦ G.obj (Y j)) j =
+      G.map (Sigma.π Y j) := by
+    rw [IsIso.inv_comp_eq]
+    refine Sigma.hom_ext _ _ fun i ↦ ?_
+    by_cases h : i = j
+    · subst h
+      simp [← G.map_comp]
+    · simp [← G.map_comp, Sigma.ι_π_of_ne _ h]
+  have hb : DirectSum.map (fun j ↦ (G.mapAddHom : (X ⟶ Y j) →+ _)) b = a := by
+    refine DFinsupp.ext fun j ↦ ?_
+    have haj : a j = G.map (u ≫ Sigma.π Y j) := by
+      rw [← sigmaComparisonAddHom_comp_π, ha, Category.assoc, hπ, G.map_comp]
+    rw [DirectSum.map_apply]
+    by_cases hj : j ∈ a.support
+    · rw [DirectSum.mk_apply_of_mem hj, haj, coe_mapAddHom]
+    · rw [DirectSum.mk_apply_of_notMem hj, _root_.map_zero, DFinsupp.notMem_support_iff.1 hj]
+  rw [map_sigmaComparisonAddHom, hb, ha, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 end Comparison
 

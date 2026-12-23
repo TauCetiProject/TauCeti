@@ -129,6 +129,8 @@ The number d bounds the degrees for which interpolation is required. -/
   b_mul_normalizer_eq_sum : ∀ j, ∀ h ∈ Subgroup.normalizer (U : Set G), ∀ z,
     b j (z * h) = ∑ i, b i z * b j (x i * h)
 
+attribute [simp] InvariantTests.b_apply_x InvariantTests.b_mul_of_mem
+
 /-- Equality of all tests is equivalent to membership in the same coset. -/
 theorem InvariantTests.forall_eq_iff {k : ℕ} (T : InvariantTests ρ U d k) (g h : G) :
     (∀ j, T.b j g = T.b j h) ↔ g⁻¹ * h ∈ U := by
