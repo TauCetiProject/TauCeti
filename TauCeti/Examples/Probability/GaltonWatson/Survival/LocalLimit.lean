@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.Survival.LocalLimit
+import TauCeti.Examples.Probability.GaltonWatson.SubtreeIndependence
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Topology.UnitInterval.Half
 
@@ -47,7 +48,8 @@ example :
         {T : LocallyFiniteTree | T.generationSize n ≠ 0}]) atTop (𝓝 1) := by
   have hm : offspringMean binary = 1 := by simp [ENNReal.inv_mul_cancel]
   convert tendsto_cond_generationSize_ne_zero_bgwLaw_truncate hm.le 1 _ using 2
-  rw [kestenLaw_truncate (by simp [hm]) (by simp [hm]), bgwLaw_truncate _ (by simp), hm]
+  rw [kestenLaw_truncate (by simp [hm]) (by simp [hm]),
+    GaltonWatsonSubtreeIndependence.bgwLaw_truncate_one, hm]
   norm_num [ENNReal.mul_inv_cancel]
 
 -- For the supercritical law `½ δ₁ + ½ δ₂`, the Bernoulli law on `{1, 2}`, given that generation
