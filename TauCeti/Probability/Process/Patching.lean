@@ -155,8 +155,9 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [Zero E]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {τ : ℕ → Ω → WithTop ι}
 
 /-- Along almost surely nondecreasing random times, compatibility of consecutive stages implies
-compatibility of all stages: if each `X (n + 1)` stopped at `τ n` is `X n`, then so is every later
-stage `X m` stopped at `τ n`. The case `m = n` says that `X n` is itself stopped at `τ n`. -/
+compatibility of all stages: if each `stopIndicator (τ n) (X (n + 1))` is indistinguishable from
+`X n`, then so is `stopIndicator (τ n) (X m)` for every `m ≥ n`. The case `m = n` says that stopping
+`X n` at `τ n` and killing it where `τ n = ⊥` changes it only up to indistinguishability. -/
 theorem indist_stopIndicator_of_succ {X : ℕ → ι → Ω → E} (hτ : ∀ᵐ ω ∂P, Monotone (τ · ω))
     (h : ∀ n, stopIndicator (τ n) (X (n + 1)) ≡ᵐ[P] X n) {n m : ℕ} (hnm : n ≤ m) :
     stopIndicator (τ n) (X m) ≡ᵐ[P] X n := by
@@ -199,8 +200,9 @@ variable {ℱ : Filtration ι mΩ} {X : ℕ → ι → Ω → E}
 that every later stage `X m`, stopped at `τ n` and killed where `τ n = ⊥`, is indistinguishable from
 `X n`. On a complete filtration there are an event `G` of full measure, known at the initial time,
 and a process `Y` which vanishes off `G`, whose path on each `[⊥, t]` agrees on `G` with that of
-`X n` for all large `n`, and whose stopped stages are the `X n`. No measurability or path regularity
-of the stages is required, and `τ n` need not be a stopping time. -/
+`X n` for all large `n`, and whose stopped stages `stopIndicator (τ n) Y` are indistinguishable from
+the `X n`. No measurability or path regularity of the stages is required, and `τ n` need not be a
+stopping time. -/
 theorem exists_patch_stopIndicator [ℱ.IsComplete P]
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
     (hcompat : ∀ n m, n ≤ m → stopIndicator (τ n) (X m) ≡ᵐ[P] X n) :
@@ -242,10 +244,10 @@ variable [TopologicalSpace E]
 
 /-- Gluing of adapted càdlàg processes. On a complete filtration, strongly adapted processes `X n`
 with càdlàg paths which are compatible along random times `τ n` tending almost surely to infinity
-are the stopped stages of one strongly adapted process `Y` with càdlàg paths. Every path of `Y` is
-either zero or agrees on each `[⊥, t]` with that of `X n` for all large `n`, so it inherits path
-properties of the stages which hold for the zero path and are determined on the intervals `[⊥, t]`,
-such as monotonicity. This process is unique up to indistinguishability, by
+are, up to indistinguishability, the stopped stages of one strongly adapted process `Y` with càdlàg
+paths. Every path of `Y` is either zero or agrees on each `[⊥, t]` with that of `X n` for all large
+`n`, so it inherits path properties of the stages which hold for the zero path and are determined on
+the intervals `[⊥, t]`, such as monotonicity. This process is unique up to indistinguishability, by
 `TauCeti.indist_of_stopIndicator`. -/
 theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [ℱ.IsComplete P]
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤)) (hX : ∀ n, StronglyAdapted ℱ (X n))
@@ -269,11 +271,11 @@ theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [�
     exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
 
 /-- Gluing of predictable processes. On a complete filtration, strongly predictable processes `X n`
-which are compatible along random times `τ n` tending almost surely to infinity are the stopped
-stages of one strongly predictable process `Y`. Every path of `Y` is either zero or agrees on each
-`[⊥, t]` with that of `X n` for all large `n`, so it inherits path properties of the stages which
-hold for the zero path and are determined on the intervals `[⊥, t]`, such as monotonicity or being
-càdlàg (through `TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). -/
+which are compatible along random times `τ n` tending almost surely to infinity are, up to
+indistinguishability, the stopped stages of one strongly predictable process `Y`. Every path of `Y`
+is either zero or agrees on each `[⊥, t]` with that of `X n` for all large `n`, so it inherits path
+properties of the stages which hold for the zero path and are determined on the intervals `[⊥, t]`,
+such as monotonicity or being càdlàg (through `TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). -/
 theorem exists_isStronglyPredictable_patch_stopIndicator [PseudoMetrizableSpace E]
     [ℱ.IsComplete P] (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
     (hX : ∀ n, IsStronglyPredictable ℱ (X n))
