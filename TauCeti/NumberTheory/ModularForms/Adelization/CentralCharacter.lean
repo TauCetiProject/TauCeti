@@ -86,8 +86,10 @@ theorem centralCharacter_integralUnits
     (v : integralUnits ℤ ℚ) :
     centralCharacter η h (IdeleGroup.ofFiniteIdele ℤ ℚ v) =
       η ⟨GeneralLinearGroup.scalar (Fin 2) (v : (FiniteAdeleRing ℤ ℚ)ˣ),
-        h (Subgroup.mem_map_of_mem _ v.property)⟩ :=
-  IdeleGroup.ratCharacter_integralUnits _ v
+        h (Subgroup.mem_map_of_mem _ v.property)⟩ := by
+  rw [centralCharacter_def, IdeleGroup.ratCharacter_integralUnits, MonoidHom.comp_apply,
+    MonoidHom.comp_apply]
+  exact congrArg η (Subtype.ext (by simp))
 
 /-- **Uniqueness of the central character**: `centralCharacter η h` is the only character of `𝔸^×`
 that is trivial on `ℚ^×` and on `ℝ_{>0}` and has the value `η(v · 1)` at `v ∈ Ô^×`. -/
@@ -99,7 +101,9 @@ theorem eq_centralCharacter
       η ⟨GeneralLinearGroup.scalar (Fin 2) (v : (FiniteAdeleRing ℤ ℚ)ˣ),
         h (Subgroup.mem_map_of_mem _ v.property)⟩) :
     ω = centralCharacter η h :=
-  IdeleGroup.eq_ratCharacter hrat hreal hfin
+  IdeleGroup.eq_ratCharacter hrat hreal fun v ↦ by
+    rw [hfin, ← centralCharacter_integralUnits h, centralCharacter_def,
+      IdeleGroup.ratCharacter_integralUnits]
 
 /-- **The sign at the real place**: the central character at `-1 ∈ ℝ^×` is its value `η(-1)` at the
 finite idele `-1`, because `-1 ∈ ℚ^×`. -/

@@ -93,18 +93,19 @@ def ofFinite : GL (Fin 2) (FiniteAdeleRing ℤ ℚ) →* GL (Fin 2) (AdeleRing �
 theorem glEquiv_ofRat (γ : GL (Fin 2) ℚ) :
     glEquiv (ofRat γ) = (GeneralLinearGroup.map (algebraMap ℚ ℝ) γ,
       GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ) :=
-  glEquiv_eq_of_apply fun i j ↦ AdeleRing.ratEquiv_algebraMap (γ i j)
+  glEquiv_eq_of_apply fun i j ↦ by
+    simp only [ofRat_def, GeneralLinearGroup.map_apply, AdeleRing.ratEquiv_algebraMap, eq_ratCast]
 
 /-- The components of `ofReal g` are `g` and `1`. -/
 @[simp]
-theorem glEquiv_ofReal (g : GL (Fin 2) ℝ) : glEquiv (ofReal g) = (g, 1) :=
-  glEquiv.apply_symm_apply _
+theorem glEquiv_ofReal (g : GL (Fin 2) ℝ) : glEquiv (ofReal g) = (g, 1) := by
+  simp [ofReal]
 
 /-- The components of `ofFinite u` are `1` and `u`. -/
 @[simp]
 theorem glEquiv_ofFinite (u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-    glEquiv (ofFinite u) = (1, u) :=
-  glEquiv.apply_symm_apply _
+    glEquiv (ofFinite u) = (1, u) := by
+  simp [ofFinite]
 
 /-- The components of the scalar matrix of an idele are the scalar matrices of its components. -/
 @[simp]

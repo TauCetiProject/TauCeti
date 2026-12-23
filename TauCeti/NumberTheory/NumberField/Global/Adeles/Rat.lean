@@ -71,7 +71,7 @@ theorem ratEquiv_snd (x : AdeleRing ℤ ℚ) : (ratEquiv x).2 = x.2 :=
 theorem ratEquiv_algebraMap (q : ℚ) :
     ratEquiv (algebraMap ℚ (AdeleRing ℤ ℚ) q) =
       ((q : ℝ), algebraMap ℚ (FiniteAdeleRing ℤ ℚ) q) :=
-  Prod.ext ((ratEquiv_fst _).trans (RingHom.map_rat_algebraMap ratRealComponent q))
-    ((ratEquiv_snd _).trans (algebraMap_snd_def ℤ ℚ q))
+  Prod.ext (by rw [ratEquiv_fst, RingHom.map_rat_algebraMap, eq_ratCast])
+    (by rw [ratEquiv_snd, algebraMap_snd_def])
 
 end NumberField.AdeleRing

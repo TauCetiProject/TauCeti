@@ -46,11 +46,13 @@ def ratEquiv : (AdeleRing ℤ ℚ)ˣ ≃* ℝˣ × (FiniteAdeleRing ℤ ℚ)ˣ :
 @[simp]
 theorem val_ratEquiv_fst (z : (AdeleRing ℤ ℚ)ˣ) :
     ((ratEquiv z).1 : ℝ) = AdeleRing.ratRealComponent (z : AdeleRing ℤ ℚ) :=
+  -- `ratEquiv z` unfolds here: Mathlib has no lemma for the components of `MulEquiv.prodUnits`.
   AdeleRing.ratEquiv_fst _
 
 /-- The finite coordinate of an idele is its finite component. -/
 @[simp]
 theorem ratEquiv_snd (z : (AdeleRing ℤ ℚ)ˣ) : (ratEquiv z).2 = toFiniteIdele ℤ ℚ z :=
+  -- `ratEquiv z` unfolds here, as in `val_ratEquiv_fst`.
   Units.ext ((AdeleRing.ratEquiv_snd _).trans (coe_toFiniteIdele ℤ ℚ z).symm)
 
 /-- The finite component of the idele with components `p.1` and `p.2` is `p.2`. -/
@@ -73,7 +75,8 @@ theorem ratEquiv_ofFiniteIdele (v : (FiniteAdeleRing ℤ ℚ)ˣ) :
     ratEquiv (ofFiniteIdele ℤ ℚ v) = (1, v) := by
   refine Prod.ext (Units.ext ?_) (by simp)
   rw [val_ratEquiv_fst, coe_ofFiniteIdele, AdeleRing.ratRealComponent_apply]
-  exact map_one _
+  dsimp only
+  rw [Pi.one_apply, map_one, Units.val_one]
 
 /-- The idele with components `1` and `v` is `ofFiniteIdele ℤ ℚ v`. -/
 @[simp]
@@ -198,8 +201,10 @@ theorem ratCharacter_real (ψ : integralUnits ℤ ℚ →* M) {t : ℝˣ} (ht : 
 /-- `ratCharacter ψ` extends `ψ`. -/
 @[simp]
 theorem ratCharacter_integralUnits (ψ : integralUnits ℤ ℚ →* M) (v : integralUnits ℤ ℚ) :
-    ratCharacter ψ (ofFiniteIdele ℤ ℚ v) = ψ v :=
-  congrArg ψ (integralUnitsEquivQuotient.symm_apply_apply v)
+    ratCharacter ψ (ofFiniteIdele ℤ ℚ v) = ψ v := by
+  rw [ratCharacter, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    ← integralUnitsEquivQuotient_apply, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, MulEquiv.symm_apply_apply]
 
 /-- `ratCharacter ψ` is the only character of `𝔸^×` that extends `ψ` and is trivial on `ℚ^×` and
 on `ℝ_{>0}`. -/
