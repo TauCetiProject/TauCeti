@@ -403,17 +403,17 @@ theorem applyFieldCLM_congr {A A' : E → F →L[𝕜] G}
   · simp [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (φ.tsupport_subset hx')]
 
 /-- Pointwise action by a smooth field commutes with extension of test functions. -/
-@[simp] theorem applyFieldCLM_monoCLM (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω)
+@[simp] theorem applyFieldCLM_monoCLM {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [Algebra ℝ 𝕜']
+    [NormedSpace 𝕜' F] [IsScalarTower ℝ 𝕜' F] [NormedSpace 𝕜' G] [IsScalarTower ℝ 𝕜' G]
+    (A : E → F →L[𝕜] G) (hA : ContDiffOn ℝ n A Ω)
     (h : Ω' ≤ Ω) (φ : 𝓓^{n}(Ω', F)) :
-    applyFieldCLM A hA (monoCLM 𝕜 φ : 𝓓^{n}(Ω, F)) =
-      monoCLM 𝕜 (applyFieldCLM A (hA.mono h) φ) := by
+    applyFieldCLM A hA (monoCLM 𝕜' φ : 𝓓^{n}(Ω, F)) =
+      monoCLM 𝕜' (applyFieldCLM A (hA.mono h) φ) := by
   ext x
   simp [monoCLM_apply, h]
 
-end
-
 /-- Applying a smooth field of linear equivalences and then its inverse recovers the test. -/
-@[simp] theorem applyFieldCLM_symm_applyFieldCLM (B : E → F ≃L[ℝ] G)
+@[simp] theorem applyFieldCLM_symm_applyFieldCLM (B : E → F ≃L[𝕜] G)
     (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (φ : 𝓓^{n}(Ω, F)) :
@@ -423,13 +423,16 @@ end
   simp
 
 /-- Applying the inverse field and then the original field recovers the test. -/
-@[simp] theorem applyFieldCLM_applyFieldCLM_symm (B : E → F ≃L[ℝ] G)
+@[simp] theorem applyFieldCLM_applyFieldCLM_symm (B : E → F ≃L[𝕜] G)
     (hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (φ : 𝓓^{n}(Ω, G)) :
     applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap) hB
       (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) = φ := by
-  exact applyFieldCLM_symm_applyFieldCLM (fun x ↦ (B x).symm) hB' hB φ
+  ext x
+  simp
+
+end
 
 end ApplyField
 
@@ -455,7 +458,9 @@ theorem smulLeftCLMOfContDiffOn_apply (hg : ContDiffOn ℝ n g Ω) (φ : 𝓓^{n
     smulLeftCLMOfContDiffOn hg φ x = g x • φ x := by
   let : NontriviallyNormedField 𝕜 := { non_trivial := NormedSpace.exists_lt_norm ℝ 𝕜 1 }
   rw [smulLeftCLMOfContDiffOn, applyFieldCLM_apply]
-  rfl
+  -- The scalar action on continuous linear maps is evaluated pointwise.
+  change g x • (ContinuousLinearMap.id 𝕜 F) (φ x) = _
+  rw [ContinuousLinearMap.id_apply]
 
 /-- A multiple of a test function by a function `C^n` on `Ω`, as a function, is the pointwise
 product. -/
