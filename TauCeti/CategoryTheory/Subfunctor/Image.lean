@@ -16,9 +16,10 @@ subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and 
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
 is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
 connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
-(`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections
-(`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
-everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
+(`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections and unions
+(`CategoryTheory.Subfunctor.preimage_inf`, `CategoryTheory.Subfunctor.preimage_sup`), the
+preimage of a subfunctor under its own inclusion is everything
+(`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
 is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`), so the preimage of `U` in `A`
 depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`); inclusions
 `A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
@@ -99,6 +100,12 @@ theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A
 @[simp]
 theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
     (A ⊓ B).preimage p = A.preimage p ⊓ B.preimage p :=
+  rfl
+
+/-- The preimage of a union is the union of the preimages. -/
+@[simp]
+theorem preimage_sup (A B : Subfunctor F) (p : F' ⟶ F) :
+    (A ⊔ B).preimage p = A.preimage p ⊔ B.preimage p :=
   rfl
 
 /-- Image and preimage of subfunctors along `p : F' ⟶ F` form a Galois connection. -/

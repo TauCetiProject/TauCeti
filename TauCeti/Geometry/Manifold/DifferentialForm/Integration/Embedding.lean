@@ -92,8 +92,7 @@ theorem Manifold.OrientationLift.sign_mul_det_embedding (l : Manifold.Orientatio
 /-- An orientation-preserving actual pullback has the absolute Jacobian as its signed
 coefficient in every preferred chart. -/
 theorem signedInChartAt_mpullback_eq_abs_det (l : Manifold.OrientationLift I M (Fin k))
-    (b : Module.Basis (Fin k) ℝ E) {f : M → E} (hf : MDifferentiable I 𝓘(ℝ, E) f)
-    (F : M → E ≃L[ℝ] E)
+    (b : Module.Basis (Fin k) ℝ E) {f : M → E} (F : M → E ≃L[ℝ] E)
     (hF : ∀ x, (F x).toContinuousLinearMap = mfderiv I 𝓘(ℝ, E) f x)
     (ho : ∀ x, _root_.Orientation.map (Fin k) (F x).toLinearEquiv
       ((Manifold.Orientation.mk l).orientationAt x : _root_.Orientation ℝ E (Fin k)) =
@@ -107,8 +106,7 @@ theorem signedInChartAt_mpullback_eq_abs_det (l : Manifold.OrientationLift I M (
         (range I) (extChartAt I α x)).det| *
           ω (f x) (fun i ↦ (NormedSpace.fromTangentSpace (f x)).symm (b i)) := by
   rw [RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ hx,
-    RoughForm.inChartAt_mpullback_modelSpace ω f α ((extChartAt I α).map_source hx)
-      (by simpa only [(extChartAt I α).left_inv hx] using hf x),
+    RoughForm.inChartAt_mpullback_modelSpace ω f α ((extChartAt I α).map_source hx),
     (extChartAt I α).left_inv hx]
   let D := fderivWithin ℝ (f ∘ (extChartAt I α).symm) (range I) (extChartAt I α x)
   have he : ((ω (f x)).compContinuousLinearMap
@@ -169,7 +167,7 @@ theorem integral_mpullback_chart_piece (l : Manifold.OrientationLift I M (Fin k)
     rintro z ⟨x, hx, rfl⟩
     dsimp only [T, D, Function.comp_apply]
     rw [(extChartAt I α).left_inv (hsub hx)]
-    exact signedInChartAt_mpullback_eq_abs_det l b hf F hF ho ω α (hsub hx)
+    exact signedInChartAt_mpullback_eq_abs_det l b F hF ho ω α (hsub hx)
   have hci : Integrable ((mpullback I 𝓘(ℝ, E) f ω).signedInChartAt b α
       (fun x ↦ l.signAt α x)) b.addHaar := by
     apply (RoughForm.integrable_signedInChartAt_iff_unsigned _ b α

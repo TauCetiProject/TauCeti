@@ -14,7 +14,13 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 
 /-!
-# Quotients by the rational points of moved spaces
+# Orbit cutoffs for rational points of framed spaces
+
+For a group of rational points of a hermitian space with an adelic frame of signs `s`, an orbit
+cutoff on the adelic unitary group `G(s)` can be taken from the finite adelic unitary group `G_f`,
+as the finite component is injective on rational points
+(`TauCeti.FramedHermitianSpace.isOrbitCutoff_comp_finitePart`). The other result is about moved
+spaces.
 
 Let `T` be a hermitian space over a CM field `E` with an adelic frame of signs `t`
 (`TauCeti.FramedHermitianSpace`) and `k ∈ G(t)`. Moving the frame by `k` conjugates the rational
@@ -23,14 +29,25 @@ translation by `k` identifies `[op k • T]` with `[T]`. For a left invariant me
 measurable `Γ_T`-invariant function `F`, the function `h ↦ F (k h)` over `[op k • T]` has the
 distribution of `F` over `[T]`
 (`TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_mul_left_smul`). The rational points are
-discrete, so their actions have orbit cutoffs and no cutoff needs to be supplied.
+discrete, so their actions have orbit cutoffs
+(`TauCeti.FramedHermitianSpace.hasOrbitCutoff_rationalPoints`) and no cutoff needs to be supplied.
 -/
 
 public section
 
 open MeasureTheory MulOpposite NumberField ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti.FramedHermitianSpace
+
+/-- The rational points `Γ_T`, a discrete subgroup, act on `G(t)` with an orbit cutoff. -/
+instance hasOrbitCutoff_rationalPoints {E ι : Type*} [Field E] [NumberField E] [IsCMField E]
+    [Fintype ι] [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)
+    [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGroup E t)] :
+    HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E t) := by
+  have : IsClosed (T.rationalPoints : Set (adelicUnitaryGroup E t)) :=
+    T.rationalPoints.isClosed_of_discreteTopology
+  exact Subgroup.hasOrbitCutoff_of_isClosed _
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)
@@ -47,13 +64,31 @@ theorem identDistrib_cutoffMeasure_mul_left_smul (k : adelicUnitaryGroup E t)
     (hF_inv : ∀ γ ∈ T.rationalPoints, ∀ g, F (γ * g) = F g) :
     IdentDistrib (fun g ↦ F (k * g)) F ((op k • T).rationalPoints.cutoffMeasure μ)
       (T.rationalPoints.cutoffMeasure μ) := by
-  -- The rational points are discrete, hence closed and countable.
-  have : IsClosed (T.rationalPoints : Set (adelicUnitaryGroup E t)) :=
-    T.rationalPoints.isClosed_of_discreteTopology
-  have : Countable T.rationalPoints := T.rationalPoints.countable_of_discreteTopology
-  have : HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E t) :=
-    Subgroup.hasOrbitCutoff_of_isClosed _
   rw [rationalPoints_smul, unop_op]
   exact T.rationalPoints.identDistrib_cutoffMeasure_map_conj k hF hF_inv
+
+/-- **Orbit cutoffs from the finite part.** Let `H` be a subgroup of `U(J)`. An orbit cutoff `β` on
+`G_f` for the counting measure of the finite rational embedding of `H` gives the orbit cutoff
+`x ↦ β (x_f)` on `G(s)` for the counting measure of the rational embedding of `H`.
+
+Adapted from `New.Space.isCutoff_centralizer_of_ratEmbed_conj` in
+`src/Lib/Adelic/TraceFormula/TraceComparison.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean). -/
+theorem isOrbitCutoff_comp_finitePart {E ι : Type*} [Field E] [NumberField E] [IsCMField E]
+    [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
+    [MeasurableSpace (finiteAdelicUnitaryGroup E ι)] [BorelSpace (finiteAdelicUnitaryGroup E ι)]
+    {H : Subgroup (Matrix.unitaryGroupOf V.gram)} {β : finiteAdelicUnitaryGroup E ι → ℝ≥0∞}
+    (hβ : IsOrbitCutoff (Measure.count : Measure (H.map V.finiteRationalEmbedding)) β) :
+    IsOrbitCutoff (Measure.count : Measure (H.map V.rationalEmbedding))
+      (β ∘ adelicUnitaryGroup.finitePart E s) := by
+  have h_comp : (adelicUnitaryGroup.finitePart E s).comp V.rationalEmbedding =
+      V.finiteRationalEmbedding := MonoidHom.ext V.finitePart_rationalEmbedding
+  rw [← h_comp, ← Subgroup.map_map] at hβ
+  refine hβ.comp_monoidHom (by fun_prop) ?_
+  rintro _ ⟨a, -, rfl⟩ _ ⟨b, -, rfl⟩ hab
+  simp only [finitePart_rationalEmbedding] at hab
+  rw [V.finiteRationalEmbedding_injective hab]
 
 end TauCeti.FramedHermitianSpace
