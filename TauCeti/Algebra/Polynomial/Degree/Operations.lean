@@ -53,6 +53,8 @@ constant term one and so is nonzero over a nontrivial ring
 multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`;
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` is its analogue over any ring for a monic `f` of any
 degree, zero included, with the strict bound stated on `degree`.
+`Polynomial.degree_smul_add_smul` shows that a combination `a • f + b • g` of two polynomials of
+the same degree `n` has degree `n` when the leading coefficients do not cancel.
 -/
 
 public section
@@ -62,6 +64,18 @@ namespace TauCeti
 open Polynomial
 
 variable {R : Type*} [Semiring R]
+
+/-- A combination `a • f + b • g` of two polynomials of the same degree `n` has degree `n` when
+the leading coefficients do not cancel, that is, when `a * f.leadingCoeff + b * g.leadingCoeff` is
+nonzero. -/
+theorem _root_.Polynomial.degree_smul_add_smul {f g : R[X]} (hdeg : f.natDegree = g.natDegree)
+    {a b : R} (h : a * f.leadingCoeff + b * g.leadingCoeff ≠ 0) :
+    (a • f + b • g).degree = f.natDegree := by
+  refine degree_eq_of_le_of_coeff_ne_zero ((degree_add_le _ _).trans (max_le ?_ ?_)) ?_
+  · exact (degree_smul_le _ _).trans degree_le_natDegree
+  · exact (degree_smul_le _ _).trans (hdeg ▸ degree_le_natDegree)
+  · rwa [coeff_add, AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply,
+      smul_eq_mul, smul_eq_mul, coeff_natDegree, hdeg, coeff_natDegree]
 
 /-- The product of a polynomial of degree below `a` with one of degree at most `n` has degree
 below `a + n`; the zero polynomial is allowed on either side. -/
