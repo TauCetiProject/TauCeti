@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Subring
 public import TauCeti.FieldTheory.FunctionField.Place.Adic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
@@ -113,6 +114,14 @@ theorem _root_.AlgebraicGeometry.Scheme.mem_toPlace_integers_iff_exists_stalk (X
       (A := X.presheaf.stalk x) (K := X.functionField),
     Subring.mem_map]
   simp
+
+/-- The valuation ring of the place at a DVR point is the image of its stalk. -/
+theorem _root_.AlgebraicGeometry.Scheme.toPlace_integers_toSubring_eq_stalkSubring
+    (X : Scheme.{u}) [IsIntegral X] [X.Over (Spec (.of k))]
+    (y : X) [IsDiscreteValuationRing (X.presheaf.stalk y)] :
+    (X.toPlace (k := k) y).integers.toSubring = X.stalkSubring y :=
+  SetLike.ext fun z ↦ (X.mem_toPlace_integers_iff_exists_stalk (k := k) y z).trans
+    (Scheme.mem_stalkSubring_iff y z).symm
 
 /-- The stalk at a point with discrete valuation ring stalk is canonically the valuation ring of
 its associated place. -/

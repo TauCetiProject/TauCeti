@@ -105,14 +105,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCu
   [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
   (E : FiniteLocallyFreeSheaf X)
 
-/-- The valuation ring of the place at a DVR point is the image of its stalk. -/
-theorem _root_.AlgebraicGeometry.Scheme.toPlace_integers_toSubring_eq_stalkSubring
-    (X : Scheme.{u}) [IsIntegral X] [X.Over (Spec (.of k))]
-    (y : X) [IsDiscreteValuationRing (X.presheaf.stalk y)] :
-    (X.toPlace (k := k) (y : X)).integers.toSubring = X.stalkSubring y :=
-  SetLike.ext fun z ↦ (X.mem_toPlace_integers_iff_exists_stalk (k := k) (y : X) z).trans
-    (Scheme.mem_stalkSubring_iff (y : X) z).symm
-
 /-- A divisor of orders of generators of the local lattices in one generic coordinate
 has degree opposite to the Euler degree of the line bundle. -/
 theorem eulerDegree_eq_neg_degree_of_localLattice (hE : SheafOfModules.isInvertible X E.obj)
@@ -132,15 +124,10 @@ theorem eulerDegree_eq_neg_degree_of_localLattice (hE : SheafOfModules.isInverti
   have hf := Scheme.IsCurveOver.isFunctionField (X := X) (k := k)
   have he : D = Divisor.principal hf c + IdeleGroup.divisor z := by
     refine WeilDivisor.ext fun P ↦ ?_
-    obtain ⟨y, rfl⟩ := (CodimensionOnePoint.equivPlace
-      (Scheme.IsCurveOver.valuativeCriterion_existence k X)
-      (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
+    obtain ⟨y, V, hy, u, rfl, hu⟩ := hz.exists_generator_at_place P
     obtain ⟨a, ha, ha'⟩ := hD y
-    obtain ⟨V, u, hy⟩ := exists_mem_trivialization L.obj (y : X)
     have : Nonempty V := ⟨⟨_, hy⟩⟩
-    have hu := hz.coeff_divisor u (y := y) hy
-    rw [CodimensionOnePoint.equivPlace_apply, ha', WeilDivisor.coeff_add, Divisor.coeff_principal,
-      hu,
+    rw [ha', WeilDivisor.coeff_add, Divisor.coeff_principal, hu,
       ← Place.ord_mul _ c.ne_zero (trivializationGeneratorRationalUnit L.obj t hw u).ne_zero]
     apply (Place.span_singleton_eq_iff_ord_eq _ a
       (c * trivializationGeneratorRationalUnit L.obj t hw u)).mp

@@ -345,6 +345,17 @@ def trivializationGenerator (M : X.Modules) {V : X.Opens}
     (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ M.over V) : Γ(M, V) :=
   (trivializationCoordinate M t (𝟙 V)).symm 1
 
+/-- For a trivialization from the unit sheaf, its basis section is the image of one. -/
+theorem trivializationGenerator_freePUnitIsoUnit_trans (M : X.Modules) {U : X.Opens}
+    (f : SheafOfModules.unit (X.ringCatSheaf.over U) ≅ M.over U) :
+    trivializationGenerator M (TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ f) =
+      f.hom.val.app (op (Over.mk (𝟙 U))) (1 : Γ(X, U)) := by
+  change (trivializationCoordinateIso M
+    (TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ f)).inv.val.app
+      (op (Over.mk (𝟙 U))) (1 : Γ(X, U)) = _
+  rw [trivializationCoordinateIso_freePUnitIsoUnit_trans]
+  rfl
+
 /-- The chosen trivialization reads the restriction of its basis section to any open subset
 `W ≤ V` as the constant coordinate one. -/
 @[simp]

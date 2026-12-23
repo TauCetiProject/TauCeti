@@ -85,8 +85,8 @@ theorem exists_isFrameIdele [IsNoetherian X] [X.IsSeparated] :
   refine ⟨x, ?_⟩
   intro V _ t y hy
   rw [hx, WeilDivisor.coeff_neg, CodimensionOnePoint.toPlace_ord]
-  change -(Finsupp.embDomain f D (f y)) = _
-  rw [Finsupp.embDomain_apply_self]
+  have hf : f y = X.toPlace (k := k) (y : X) := rfl
+  rw [WeilDivisor.coeff_eq_apply, ← hf, Finsupp.embDomain_apply_self]
   exact neg_eq_iff_eq_neg.mpr (hD V t y hy)
 
 /-- It suffices to check one local generator at each codimension-one point. -/
@@ -145,18 +145,31 @@ lemma isoSheaf_hom_sheafι (hx : IsFrameIdele L e hU x) :
   unfold isoSheaf
   apply isoSheafOfCoeffEq_hom_sheafι
 
+/-- Every place is represented by a codimension-one point with a local generator
+whose order computes the coefficient of a given frame idele. -/
+theorem exists_generator_at_place (hx : IsFrameIdele L e hU x) (P : Place k X.functionField) :
+    ∃ (y : CodimensionOnePoint X) (V : X.Opens) (hy : (y : X) ∈ V)
+      (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V),
+      letI : Nonempty V := ⟨⟨y, hy⟩⟩
+      P = X.toPlace (k := k) (y : X) ∧ (IdeleGroup.divisor x).coeff P =
+        P.ord (trivializationGeneratorRationalUnit L.obj e hU t : _) := by
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  obtain ⟨y, rfl⟩ := (CodimensionOnePoint.equivPlace
+    (Scheme.IsCurveOver.valuativeCriterion_existence k X)
+    (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
+  obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
+  have : Nonempty V := ⟨⟨y, hy⟩⟩
+  rw [CodimensionOnePoint.equivPlace_apply]
+  exact ⟨y, V, hy, t, rfl, hx.coeff_divisor t hy⟩
+
 /-- Once a rational trivialization is fixed, exactly the local units may vary. -/
 theorem iff_div_mem_unitIdeles (hx : IsFrameIdele L e hU x) (z : IdeleGroup k X.functionField) :
     IsFrameIdele L e hU z ↔ z / x ∈ IdeleGroup.unitIdeles k X.functionField := by
   rw [← IdeleGroup.divisor_eq_zero_iff, IdeleGroup.divisor_div, sub_eq_zero]
   refine ⟨fun hz => WeilDivisor.ext fun P => ?_, fun h V _ t y hy => ?_⟩
-  · have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-    obtain ⟨y, rfl⟩ := (CodimensionOnePoint.equivPlace
-      (Scheme.IsCurveOver.valuativeCriterion_existence k X)
-      (Scheme.IsCurveOver.coheight_le_one (k := k))).surjective P
-    obtain ⟨V, t, hy⟩ := exists_mem_trivialization L.obj (y : X)
+  · obtain ⟨y, V, hy, t, rfl, ht⟩ := hx.exists_generator_at_place P
     have : Nonempty V := ⟨⟨y, hy⟩⟩
-    rw [CodimensionOnePoint.equivPlace_apply, hz V t y hy, hx V t y hy]
+    exact (hz.coeff_divisor t hy).trans ht.symm
   · rw [h, hx V t y hy]
 
 /-- Allowing different rational trivializations, equality of idele divisor classes detects

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Idele
+import TauCeti.AlgebraicGeometry.Modules.RationalRescale
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Degree
 
 /-!
@@ -71,6 +72,31 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCu
 namespace IsDeterminantIdele
 
 variable {E} {F : FixedRank X s} {x z : IdeleGroup k X.functionField}
+
+/-- A fixed determinant idele identifies all others by their divisor class. -/
+theorem iff_divisorClassHom_eq (hx : IsDeterminantIdele E x) (z : IdeleGroup k X.functionField) :
+    IsDeterminantIdele E z ↔ IdeleGroup.divisorClassHom
+      (Scheme.IsCurveOver.isFunctionField (k := k)) z =
+        IdeleGroup.divisorClassHom (Scheme.IsCurveOver.isFunctionField (k := k)) x := by
+  obtain ⟨U, e, hU, h⟩ := (isDeterminantIdele_iff E x).mp hx
+  constructor
+  · intro hz
+    obtain ⟨_, _, _, h'⟩ := (isDeterminantIdele_iff E z).mp hz
+    exact (h'.nonempty_iso_iff h).mp ⟨Iso.refl _⟩
+  · intro hz
+    let L := (determinant X r).obj E
+    rw [IdeleGroup.divisorClassHom_apply, IdeleGroup.divisorClassHom_apply,
+      Multiplicative.ofAdd.injective.eq_iff, ← sub_eq_zero, ← map_sub,
+      Divisor.divisorClass_eq_zero_iff] at hz
+    obtain ⟨c, hc⟩ := hz
+    obtain ⟨W, t, hW, ht⟩ := L.obj.exists_rationalFunction_eq_mul_rationalFunction e hU c
+    refine (isDeterminantIdele_iff E z).mpr ⟨W, t, hW, ?_⟩
+    apply (InvertibleSheaf.isFrameIdele_iff L t hW z).mpr
+    intro V _ u y hy
+    rw [← eq_sub_iff_add_eq.mp hc, WeilDivisor.coeff_add, Divisor.coeff_principal,
+      h.coeff_divisor u hy, Scheme.Modules.coe_trivializationGeneratorRationalUnit,
+      Scheme.Modules.coe_trivializationGeneratorRationalUnit, ht, Place.ord_mul _ c.ne_zero]
+    exact (Scheme.Modules.isUnit_rationalFunction_trivializationGenerator L.obj e hU u).ne_zero
 
 /-- Bundle degree is minus the weighted sum of local determinant generator orders. -/
 theorem vectorBundleDegree_eq_neg_degree_divisor (hx : IsDeterminantIdele E x) :
