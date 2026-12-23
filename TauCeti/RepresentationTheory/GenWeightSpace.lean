@@ -110,6 +110,7 @@ theorem mem_genWeightSpace_iff {c : Z →* S} {x : S ⊗[R] V} :
 the eigenvalue `c z`. -/
 theorem genWeightSpace_le (c : Z →* S) (z : Z) :
     ρ.genWeightSpace c ≤ End.maxGenEigenspace (ρ.baseChange S z) (c z) := by
+  rw [genWeightSpace_def]
   refine (Submodule.map_mono ((MonoidAlgebra.lift R S Z c).maxGenEigenspace_le
     (MonoidAlgebra.of R Z z))).trans ?_
   rw [MonoidAlgebra.lift_of, map_genEigenspace_baseChange_lsmul, asAlgebraHom_of, baseChange_apply]
@@ -142,7 +143,7 @@ theorem genWeightSpace_eq_biInf_of_closure_eq_top_of_isNoetherian
 theorem weightSpace_baseChange_le_genWeightSpace (c : Z →* S) :
     (ρ.baseChange S).weightSpace c ≤ ρ.genWeightSpace c := by
   rw [weightSpace_eq_iInf_eigenspace, ← iInf_univ,
-    ← ρ.map_biInf_genEigenspace_baseChange_lsmul_of]
+    ← ρ.map_biInf_genEigenspace_baseChange_lsmul_of, genWeightSpace_def]
   have h := AlgHom.biInf_eigenspace_le_maxGenEigenspace_of_adjoin_eq_top (M := ρ.asModule)
     (MonoidAlgebra.lift R S Z c) (MonoidAlgebra.adjoin_image_of_eq_top Submonoid.closure_univ)
   simp only [iInf_image, MonoidAlgebra.lift_of] at h
@@ -208,6 +209,7 @@ theorem iSupIndep_genWeightSpace [IsDomain S] [IsTorsionFree S (S ⊗[R] V)] :
     iSupIndep fun c : Z →* S ↦ ρ.genWeightSpace c := by
   let e := ρ.asModuleEquiv.baseChange R S _ _
   have : IsTorsionFree S (S ⊗[R] ρ.asModule) := e.injective.moduleIsTorsionFree e (map_smul e)
+  simp_rw [genWeightSpace_def]
   exact ((AlgHom.iSupIndep_maxGenEigenspace (R := R) (A := MonoidAlgebra R Z) (S := S)
     (M := ρ.asModule)).comp (MonoidAlgebra.lift R S Z).injective).map_orderIso
       (Submodule.orderIsoMapComap e)

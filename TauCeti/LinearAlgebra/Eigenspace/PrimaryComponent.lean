@@ -135,6 +135,7 @@ theorem restrictScalars_primaryComponent_ker_le_maxGenCharSpace (χ : A →ₐ[R
   refine le_iInf fun a ↦ ?_
   rw [← End.restrictScalars_primaryComponent_span_sub_algebraMap]
   intro m hm
+  rw [Submodule.restrictScalars_mem] at hm ⊢
   obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp hm
   refine (Ideal.mem_primaryComponent_span_singleton_iff _).mpr ⟨n, ?_⟩
   exact (Submodule.mem_torsionBySet_iff _ _).mp hn
@@ -290,6 +291,7 @@ theorem biInf_eigenspace_le_maxGenEigenspace_of_adjoin_eq_top (χ : A →ₐ[R] 
       χ.maxGenEigenspace M := by
   intro x hx
   simp only [Submodule.mem_iInf, End.mem_eigenspace_iff] at hx
+  rw [mem_maxGenEigenspace_iff_mem_primaryComponent]
   refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨1, ?_⟩
   rw [pow_one, χ.ker_liftEquiv_eq_span_of_adjoin_eq_top hs,
     ← Submodule.torsionBySet_eq_torsionBySet_span, Submodule.mem_torsionBySet_iff]
@@ -309,8 +311,11 @@ theorem _root_.LinearMap.baseChange_mem_maxGenEigenspace {N : Type*} [AddCommMon
 /-- The generalized `χ`-eigenspace is stable under the action of `A`. -/
 theorem maxGenEigenspace_le_comap (χ : A →ₐ[R] S) (a : A) :
     χ.maxGenEigenspace M ≤
-      (χ.maxGenEigenspace M).comap ((Algebra.lsmul R R M a).baseChange S) :=
-  fun _ hx ↦ (Algebra.lsmul R A M a).baseChange_mem_maxGenEigenspace hx
+      (χ.maxGenEigenspace M).comap ((Algebra.lsmul R R M a).baseChange S) := by
+  have h : (Algebra.lsmul R A M a).restrictScalars R = Algebra.lsmul R R M a := by ext; simp
+  intro x hx
+  rw [Submodule.mem_comap, ← h]
+  exact (Algebra.lsmul R A M a).baseChange_mem_maxGenEigenspace hx
 
 /-- For a character with values in the base ring `R`, the generalized `χ`-eigenspace corresponds
 under `R ⊗[R] M ≃ M` to the primary component of `ker χ` in `M`. -/

@@ -399,9 +399,7 @@ theorem map_lid_biInf_genEigenspace_baseChange {R V : Type*} [CommRing R] [AddCo
       ⨅ g ∈ s, Module.End.genEigenspace (ρ g) (μ g) k := by
   have h (g : G) (x : R ⊗[R] V) :
       _root_.TensorProduct.lid R V (ρ.baseChange R g x) = ρ g (_root_.TensorProduct.lid R V x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul r v => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+    rw [baseChange_apply, LinearMap.baseChange_eq_lTensor, LinearMap.lid_lTensor_apply]
   have h' (g : G) := TauCeti.map_genEigenspace_eq_of_intertwine (LinearEquiv.injective _) (h g)
     (μ g) k
   simp only [LinearEquiv.range, top_inf_eq, Submodule.map_equiv_eq_comap_symm] at h'

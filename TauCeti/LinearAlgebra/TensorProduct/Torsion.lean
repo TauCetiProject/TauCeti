@@ -344,7 +344,7 @@ private theorem restrictScalars_torsionBySet_map_aux (hf : IsBaseChange T f) {φ
     rw [← coe_restrictScalars S (torsionBySet B N _), hf.span_image_eq_map_baseChange, hinf]
     refine mem_map_of_mem (H y fun b ↦ hf.equiv.injective ?_)
     rw [hf.equiv_baseChange_lsmul (hφ b), map_zero]
-    exact (mem_torsionBySet_iff _ _).mp hx
+    exact (mem_torsionBySet_iff _ _).mp ((restrictScalars_mem T _ _).mp hx)
       ⟨φ b, Ideal.mem_map_of_mem φ (Ideal.subset_span b.property)⟩
   · rintro _ ⟨n, hn, rfl⟩
     rw [Ideal.map_span, SetLike.mem_coe, restrictScalars_mem,
@@ -398,11 +398,12 @@ private theorem restrictScalars_primaryComponent_map_aux {φ : B →+* B'} {I : 
       span T (f '' torsionBySet B N ↑(I ^ n))) :
     ((I.map φ).primaryComponent N').restrictScalars T = span T (f '' I.primaryComponent N) := by
   refine le_antisymm (fun x hx ↦ ?_) (span_le.mpr ?_)
-  · obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp hx
+  · obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp ((restrictScalars_mem T _ _).mp hx)
     rw [← Ideal.map_pow, ← restrictScalars_mem T, H] at hn
     exact span_mono (Set.image_mono fun y hy ↦ (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, hy⟩) hn
   · rintro _ ⟨y, hy, rfl⟩
     obtain ⟨n, hn⟩ := (Ideal.primaryComponent_mem _ _ _).mp hy
+    rw [SetLike.mem_coe, restrictScalars_mem]
     refine (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, ?_⟩
     rw [← Ideal.map_pow, ← restrictScalars_mem T, H]
     exact subset_span ⟨y, hn, rfl⟩
