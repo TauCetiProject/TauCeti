@@ -146,8 +146,9 @@ private theorem tensorSign_smul_signFunctorOfAddEqZero_map_tensorHom {A B A' B' 
   rw [signFunctorOfAddEqZero_map_linearize_map, smul_smul, smul_smul,
     TLDiagCat.diagram_tensorHom, mul_comm, TLDiagram.sign_tensor, mul_comm]
 
-/-- **The sign functor and right whiskering**: they commute up to the 2-cochain
-`(-1) ^ (n * k.choose 2)`. -/
+/-- **The sign functor and right whiskering** by `Z`: for `f : X ⟶ Y` they commute up to the signs
+`TLDiagram.tensorSign X.as Z.as = (-1) ^ (X.as * Z.as.choose 2)` at the source and
+`TLDiagram.tensorSign Y.as Z.as` at the target. -/
 theorem signFunctorOfAddEqZero_map_whiskerRight {X Y : TLCat R δ} (f : X ⟶ Y) (Z : TLCat R δ) :
     TLDiagram.tensorSign Y.as Z.as •
         ((signFunctorOfAddEqZero h).map f ▷ (signFunctorOfAddEqZero h).obj Z) =
@@ -172,8 +173,9 @@ theorem signFunctorOfAddEqZero_map_whiskerRight {X Y : TLCat R δ} (f : X ⟶ Y)
     -- `(tensorRight (of k)).map f` is `f ▷ of k` by definition.
     exact (congrArg _ ((tensorRight (of k)).map_units_smul _ _)).trans key.symm
 
-/-- **The sign functor and left whiskering**: they commute up to the 2-cochain
-`(-1) ^ (n * k.choose 2)`. -/
+/-- **The sign functor and left whiskering** by `Z`: for `f : X ⟶ Y` they commute up to the signs
+`TLDiagram.tensorSign Z.as X.as = (-1) ^ (Z.as * X.as.choose 2)` at the source and
+`TLDiagram.tensorSign Z.as Y.as` at the target. -/
 theorem signFunctorOfAddEqZero_map_whiskerLeft (Z : TLCat R δ) {X Y : TLCat R δ} (f : X ⟶ Y) :
     TLDiagram.tensorSign Z.as Y.as •
         ((signFunctorOfAddEqZero h).obj Z ◁ (signFunctorOfAddEqZero h).map f) =
