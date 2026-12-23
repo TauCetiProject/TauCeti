@@ -55,11 +55,14 @@ theorem distribHaarChar_pi_infiniteAdeleRing (g : GL ι K∞) :
         |>.secondCountableTopology
     · exact (InfinitePlace.Completion.isometryEquivComplexOfIsComplex hw).toHomeomorph
         |>.secondCountableTopology
+  -- `K∞ = InfiniteAdeleRing K` is by definition the product `∀ w, w.Completion` of the
+  -- completions at the infinite places, so the product formula applies to `g` as it stands.
   refine (distribHaarChar_pi_eq_prod_map_evalRingHom
     (K := fun w : InfinitePlace K ↦ w.Completion) g).trans ?_
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   rw [distribHaarChar_eq_distribHaarChar_det, InfinitePlace.distribHaarChar_completion,
     GeneralLinearGroup.map_det]
+  -- The determinant of the `w`-component of `g` is the `w`-component of `det g`.
   simp
 
 /-- The Haar character of an adelic matrix is the idele norm of its determinant. -/
