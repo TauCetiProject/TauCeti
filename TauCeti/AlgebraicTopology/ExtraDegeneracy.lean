@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.QuasiIso
-public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.AlgebraicTopology.ExtraDegeneracy
-public import Mathlib.CategoryTheory.Abelian.Refinements
 
 /-!
-# Extra degeneracies: constant objects, contracting homotopies and exactness
+# Naturality of extra degeneracies on constant simplicial objects
 
 This file supplements `Mathlib.AlgebraicTopology.ExtraDegeneracy` with:
 * `ExtraDegeneracy.const_homotopyEquiv_hom`, `ExtraDegeneracy.const_homotopyEquiv_inv`,
@@ -23,8 +20,6 @@ This file supplements `Mathlib.AlgebraicTopology.ExtraDegeneracy` with:
 * `ExtraDegeneracy.homotopy_zero`, `ExtraDegeneracy.homotopy_succ`: degree-`0` and
   positive-degree contracting homotopy identities for an arbitrary extra degeneracy in a
   preadditive category.
-* `ExtraDegeneracy.exactAt_succ`, `ExtraDegeneracy.exact_d_hom_app_zero`: in an abelian category,
-  an extra degeneracy makes the augmented alternating face map complex exact.
 -/
 
 public noncomputable section
@@ -127,44 +122,5 @@ lemma homotopy_succ {C : Type u} [Category.{v} C] [Preadditive C]
     AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq]
   simp [Fin.sum_univ_succ (n := m + 2), Preadditive.sum_comp, Preadditive.comp_sum,
     ed.s_comp_δ₀, ed.s_comp_δ, pow_succ]
-
-/-- The augmentation of an augmented simplicial object vanishes on the boundaries of its alternating
-face map complex. -/
-@[reassoc]
-lemma _root_.AlgebraicTopology.AlternatingFaceMapComplex.d_comp_hom_app_zero {C : Type u}
-    [Category.{v} C] [Preadditive C] (X : SimplicialObject.Augmented C) :
-    (AlgebraicTopology.AlternatingFaceMapComplex.obj X.left).d 1 0 ≫ X.hom.app (op ⦋0⦌) = 0 := by
-  rw [AlgebraicTopology.AlternatingFaceMapComplex.obj_d_eq, Fin.sum_univ_two, Fin.val_zero,
-    pow_zero, one_smul, Fin.val_one, pow_one, neg_smul, one_smul, Preadditive.add_comp,
-    Preadditive.neg_comp, SimplicialObject.δ_naturality, SimplicialObject.δ_naturality]
-  -- Both faces of the constant simplicial object `X.right` are the identity.
-  exact add_neg_cancel _
-
-section Abelian
-
-variable {C : Type u} [Category.{v} C] [Abelian C] {X : SimplicialObject.Augmented C}
-
-/-- If an augmented simplicial object of an abelian category has an extra degeneracy, then its
-alternating face map complex is exact in positive degrees. -/
-lemma exactAt_succ (ed : ExtraDegeneracy X) (n : ℕ) :
-    (AlgebraicTopology.AlternatingFaceMapComplex.obj X.left).ExactAt (n + 1) :=
-  (exactAt_iff_of_quasiIsoAt ed.homotopyEquiv.hom (n + 1)).2
-    (ChainComplex.exactAt_succ_single_obj _ n)
-
-/-- If an augmented simplicial object of an abelian category has an extra degeneracy, then its
-alternating face map complex is exact in degree zero, at the kernel of the augmentation. -/
-lemma exact_d_hom_app_zero (ed : ExtraDegeneracy X) :
-    (ShortComplex.mk _ _
-      (AlgebraicTopology.AlternatingFaceMapComplex.d_comp_hom_app_zero X)).Exact := by
-  rw [ShortComplex.exact_iff_exact_up_to_refinements]
-  intro A x hx
-  refine ⟨A, 𝟙 A, inferInstance, x ≫ ed.s 0, ?_⟩
-  have h := congrArg (x ≫ ·) (homotopy_zero ed)
-  simp only [Preadditive.comp_add] at h
-  rw [← Category.assoc x, hx, zero_comp, zero_add] at h
-  exact (Category.id_comp x).trans
-    ((Category.comp_id x).symm.trans (h.symm.trans (Category.assoc _ _ _).symm))
-
-end Abelian
 
 end CategoryTheory.SimplicialObject.Augmented.ExtraDegeneracy

@@ -38,7 +38,4 @@ example (n m : ℕ) (I : Type) [SmallCategory I] [IsFiltered I] :
       (Sheaf.functorH (Opens.grothendieckTopology (TopCat.of (Fin m))) n :
         Sheaf (Opens.grothendieckTopology (TopCat.of (Fin m))) AddCommGrpCat.{0} ⥤
           AddCommGrpCat.{0}) :=
-  haveI : PrespectralSpace (Fin m) := .of_isTopologicalBasis isTopologicalBasis_opens
-    fun U _ ↦ U.toFinite.isCompact
-  haveI : QuasiSeparatedSpace (Fin m) := ⟨fun U V _ _ _ _ ↦ (U ∩ V).toFinite.isCompact⟩
   TauCeti.Topology.preservesColimitsOfShape_functorH (X := TopCat.of (Fin m)) n I

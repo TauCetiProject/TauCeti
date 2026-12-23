@@ -14,6 +14,7 @@ import Mathlib.CategoryTheory.Limits.Types.Filtered
 import TauCeti.AlgebraicGeometry.Cohomology.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.Module.Opens
 import TauCeti.AlgebraicGeometry.Scheme.Induction
+import TauCeti.Algebra.Homology.DerivedCategory.Ext.FilteredColimit
 
 /-!
 # Cohomology of quasi-coherent modules commutes with filtered colimits
@@ -56,7 +57,7 @@ connecting map.
 
 public section
 
-open CategoryTheory Limits Opposite AlgebraicGeometry Scheme.Modules
+open CategoryTheory Limits Opposite AlgebraicGeometry Scheme.Modules TauCeti.CategoryTheory
 
 universe w w' u
 
@@ -71,14 +72,22 @@ section FilteredColimit
 variable {J : Type u} [SmallCategory J] [IsFiltered J] {K : J ⥤ X.Modules} {M : X.Modules}
   (ι : ∀ j, K.obj j ⟶ M)
 
-/-- The elementwise form, for a filtered diagram `K` and a compatible family `ι` of morphisms into
-`M`, of `Hⁿ(U, M)` being the colimit of the `Hⁿ(U, K_j)`: every class over `U` with coefficients
-in `M` comes from some `K_j`, and a class of `K_j` which maps to zero in `M` already vanishes in
-some `K_k`. -/
-private structure IsColimitOn (n : ℕ) (U : X.Opens) : Prop where
-  surj (y : cohomologyOn M n U) : ∃ j x, cohomologyOnMap (ι j) n U x = y
-  inj (j : J) (x : cohomologyOn (K.obj j) n U) : cohomologyOnMap (ι j) n U x = 0 →
-    ∃ (k : J) (f : j ⟶ k), cohomologyOnMap (K.map f) n U x = 0
+/-- The elementwise form, for a cocone `c` on a filtered diagram `K`, of `Hⁿ(U, c.pt)` being the
+colimit of the `Hⁿ(U, K_j)`. It is `CategoryTheory.Abelian.Ext.IsColimitOn` for the free abelian
+sheaf on `U` and the cocone of underlying abelian sheaves. -/
+private abbrev IsColimitOn (c : Cocone K) (n : ℕ) (U : X.Opens) : Prop :=
+  Abelian.Ext.IsColimitOn ((SheafOfModules.toSheaf X.ringCatSheaf).mapCocone c)
+    ((freeYonedaSheafFunctor _).obj U) n
+
+omit [IsFiltered J] in
+/-- `IsColimitOn` in terms of the maps `cohomologyOnMap`: every class over `U` with coefficients
+in `c.pt` comes from some `K_j`, and a class of `K_j` which maps to zero in `c.pt` already vanishes
+in some `K_k`. The two sides differ by `Sheaf.H'AddEquivExt`, which is the identity. -/
+private lemma isColimitOn_iff {c : Cocone K} {n : ℕ} {U : X.Opens} : IsColimitOn c n U ↔
+    (∀ y : cohomologyOn c.pt n U, ∃ j x, cohomologyOnMap (c.ι.app j) n U x = y) ∧
+      ∀ (j : J) (x : cohomologyOn (K.obj j) n U), cohomologyOnMap (c.ι.app j) n U x = 0 →
+        ∃ (k : J) (f : j ⟶ k), cohomologyOnMap (K.map f) n U x = 0 :=
+  ⟨fun h ↦ ⟨h.surj, h.inj⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 variable {ι}
 
@@ -91,26 +100,11 @@ private lemma cohomologyOnMap_cohomologyOnMap_map
       cohomologyOnMap (ι j) n U x := by
   rw [← ConcreteCategory.comp_apply, ← cohomologyOnMap_comp, hι f]
 
-/-- A cocone of abelian groups satisfying the elementwise criterion is a colimit. -/
-private def IsColimitOn.isColimit {c : Cocone K} {n : ℕ} {U : X.Opens}
-    (h : IsColimitOn (M := c.pt) c.ι.app n U) :
-    IsColimit ((cohomologyOnFunctor X n U).mapCocone c) :=
-  haveI : ReflectsColimitsOfShape J (forget AddCommGrpCat.{u}) :=
-    reflectsColimitsOfShape_of_reflectsIsomorphisms
-  isColimitOfReflects (forget AddCommGrpCat)
-    (Types.FilteredColimit.isColimitOf' _ _ (fun y ↦ (h.surj y).imp fun _ ⟨x, hx⟩ ↦ ⟨x, hx.symm⟩)
-      fun j (x y : cohomologyOn (K.obj j) n U) hxy ↦ by
-        obtain ⟨k, f, hf⟩ := h.inj j (x - y) (by
-          rw [map_sub, sub_eq_zero]
-          exact hxy)
-        rw [map_sub, sub_eq_zero] at hf
-        exact ⟨k, f, hf⟩)
-
 /-- On an affine open, degree-zero cohomology commutes with colimits of quasi-coherent sheaves,
 being the module of sections. -/
 private lemma isColimitOn_zero_of_isAffineOpen (hK : ∀ j, (K.obj j).IsQuasicoherent)
     {c : Cocone K} (hc : IsColimit c) {U : X.Opens} (hU : IsAffineOpen U) :
-    IsColimitOn (M := c.pt) c.ι.app 0 U := by
+    IsColimitOn c 0 U := by
   have hs := isColimitOfPreserves (forget (ModuleCat Γ(X, U)))
     (isColimitMapCoconeSectionsFunctor hK hc hU)
   -- The cocone of sections, written with the components `φ.app U` of the morphisms.
@@ -119,7 +113,7 @@ private lemma isColimitOn_zero_of_isAffineOpen (hK : ∀ j, (K.obj j).IsQuasicoh
         Scheme.Modules.Hom.app (N := c.pt) (c.ι.app j) U s := rfl
   have hmap {j k : J} (f : j ⟶ k) (s : Γ(K.obj j, U)) :
       (K ⋙ sectionsFunctor U ⋙ forget (ModuleCat Γ(X, U))).map f s = (K.map f).app U s := rfl
-  refine ⟨fun y ↦ ?_, fun j x hx ↦ ?_⟩
+  refine isColimitOn_iff.2 ⟨fun y ↦ ?_, fun j x hx ↦ ?_⟩
   · obtain ⟨j, (s : Γ(K.obj j, U)), hs⟩ :=
       Types.jointly_surjective_of_isColimit hs (cohomologyOnZeroEquiv c.pt U y)
     refine ⟨j, (cohomologyOnZeroEquiv (K.obj j) U).symm s,
@@ -139,10 +133,11 @@ private lemma isColimitOn_zero_of_isAffineOpen (hK : ∀ j, (K.obj j).IsQuasicoh
 /-- On an affine open, the positive-degree cohomology of quasi-coherent sheaves vanishes, so it
 commutes with colimits. -/
 private lemma isColimitOn_succ_of_isAffineOpen (hK : ∀ j, (K.obj j).IsQuasicoherent)
-    [M.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) (n : ℕ) :
-    IsColimitOn ι (n + 1) U := by
-  have := subsingleton_cohomologyOn_succ_of_isAffineOpen M hU n
-  refine ⟨fun y ↦ ⟨IsFiltered.nonempty.some, 0, Subsingleton.elim _ _⟩, fun j x _ ↦ ?_⟩
+    {c : Cocone K} [c.pt.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) (n : ℕ) :
+    IsColimitOn c (n + 1) U := by
+  have := subsingleton_cohomologyOn_succ_of_isAffineOpen c.pt hU n
+  refine isColimitOn_iff.2 ⟨fun y ↦ ⟨IsFiltered.nonempty.some, 0,
+    Subsingleton.elim (α := cohomologyOn c.pt (n + 1) U) _ _⟩, fun j x _ ↦ ?_⟩
   have := hK j
   have := subsingleton_cohomologyOn_succ_of_isAffineOpen (K.obj j) hU n
   exact ⟨j, 𝟙 j, Subsingleton.elim _ _⟩
@@ -291,28 +286,30 @@ include hK hc in
 Mayer-Vietoris induction from the affine opens. -/
 private lemma isColimitOn_of_isCompact_of_isQuasiSeparated {U : X.Opens}
     (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) (n : ℕ) :
-    IsColimitOn (M := c.pt) c.ι.app n U := by
+    IsColimitOn c n U := by
   have := isQuasicoherent_of_isColimit hK hc
   have hι {j k : J} (f : j ⟶ k) : K.map f ≫ c.ι.app k = c.ι.app j := c.w f
   refine Scheme.Opens.induction_on_isCompact_isQuasiSeparated
-    (P := fun U ↦ ∀ n, IsColimitOn (M := c.pt) c.ι.app n U) U hU hU' ?_ ?_ n
+    (P := fun U ↦ ∀ n, IsColimitOn c n U) U hU hU' ?_ ?_ n
   · rintro V hV (_ | n)
     · exact isColimitOn_zero_of_isAffineOpen hK hc hV
     · exact isColimitOn_succ_of_isAffineOpen hK hV n
-  · rintro V W - - - hV hW hVW (_ | n)
+  · intro V W _ _ _ hV hW hVW n
+    simp only [isColimitOn_iff] at hV hW hVW ⊢
+    obtain _ | n := n
     · -- In degree zero, a class restricting to zero on `V` and on `W` is zero.
-      refine ⟨surj_sup hι (hV 0).surj (hW 0).surj (hVW 0).inj fun y hy ↦ ?_,
-        inj_sup hι (hV 0).inj (hW 0).inj fun j x hx _ ↦ ?_⟩
+      refine ⟨surj_sup hι (hV 0).1 (hW 0).1 (hVW 0).2 fun y hy ↦ ?_,
+        inj_sup hι (hV 0).2 (hW 0).2 fun j x hx _ ↦ ?_⟩
       · exact ⟨IsFiltered.nonempty.some, 0, by
           rw [map_zero,
             (map_eq_zero_iff _ (mayerVietorisToProdLinear_zero_injective _ V W)).1 hy]⟩
       · exact ⟨j, 𝟙 j, by
           rw [(map_eq_zero_iff _ (mayerVietorisToProdLinear_zero_injective _ V W)).1 hx, map_zero]⟩
     · -- In degree `n + 1`, such a class is a Mayer-Vietoris boundary.
-      exact ⟨surj_sup hι (hV (n + 1)).surj (hW (n + 1)).surj (hVW (n + 1)).inj
-          (surj_ker_succ (hVW n).surj),
-        inj_sup hι (hV (n + 1)).inj (hW (n + 1)).inj
-          (inj_ker_succ hι (hV n).surj (hW n).surj (hVW n).inj)⟩
+      exact ⟨surj_sup hι (hV (n + 1)).1 (hW (n + 1)).1 (hVW (n + 1)).2
+          (surj_ker_succ (hVW n).1),
+        inj_sup hι (hV (n + 1)).2 (hW (n + 1)).2
+          (inj_ker_succ hι (hV n).1 (hW n).1 (hVW n).2)⟩
 
 end Main
 
@@ -332,6 +329,9 @@ def isColimitMapCoconeCohomologyOnFunctor {U : X.Opens} (hU : IsCompact (U : Set
     IsColimit ((cohomologyOnFunctor X n U).mapCocone c) := by
   let e := (equivSmallModel.{u} J).symm
   have : IsFiltered (SmallModel.{u} J) := IsFiltered.of_equivalence e.symm
+  have : ReflectsColimitsOfShape (SmallModel.{u} J) (forget AddCommGrpCat.{u}) :=
+    reflectsColimitsOfShape_of_reflectsIsomorphisms
+  -- `cohomologyOnFunctor X n U` is by definition `Extⁿ` out of the free abelian sheaf on `U`.
   exact IsColimit.ofWhiskerEquivalence e
     (isColimitOn_of_isCompact_of_isQuasiSeparated
       (fun j ↦ hK (e.functor.obj j)) (hc.whiskerEquivalence e) hU hU' n).isColimit

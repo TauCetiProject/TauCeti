@@ -27,9 +27,6 @@ that is additive on short exact sequences in a class `P` containing zero and clo
 and cokernels satisfies the short-complex rank--nullity identity
 `v S.X₂ = v S.homology + v (Abelian.image S.f) + v (Abelian.image S.g)`
 (`CategoryTheory.ShortComplex.additive_X₂_eq_homology_add_image_add_image`).
-
-If `S` is exact, then `0 ⟶ ker f ⟶ X₁ ⟶ ker g ⟶ 0` is short exact
-(`CategoryTheory.ShortComplex.Exact.shortExact_kernelι_kernelLift`).
 -/
 
 public section
@@ -79,19 +76,6 @@ lemma homologyπ_comp_cokernelAbelianImageToKernelIsoHomology_inv (S : ShortComp
     cokernel_π_comp_cokernelAbelianImageToKernelIsoHomology_hom,
     ← S.cyclesIsoKernel_hom, ← S.cyclesIsoKernel_inv,
     S.cyclesIsoKernel.hom_inv_id_assoc]
-
-/-- An exact sequence `X₁ ⟶ X₂ ⟶ X₃` gives a short exact sequence `0 ⟶ ker f ⟶ X₁ ⟶ ker g ⟶ 0`,
-where `f` and `g` are its maps. -/
-lemma Exact.shortExact_kernelι_kernelLift {S : ShortComplex C} (hS : S.Exact) :
-    (ShortComplex.mk (kernel.ι S.f) (kernel.lift S.g S.f S.zero)
-      (by rw [← cancel_mono (kernel.ι _), Category.assoc, kernel.lift_ι, kernel.condition,
-        zero_comp])).ShortExact where
-  exact := by
-    refine ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ _ fun k hk ↦
-      ⟨kernel.lift _ k ?_, kernel.lift_ι _ _ _⟩)
-    rw [← kernel.lift_ι S.g S.f S.zero, reassoc_of% hk, zero_comp]
-  mono_f := inferInstance
-  epi_g := S.exact_iff_epi_kernel_lift.1 hS
 
 /-- **Short-complex rank--nullity identity for an additive function on a kernel/cokernel-closed
 class.** For a short complex `S = (X₁ ⟶ X₂ ⟶ X₃)` whose terms lie in a class `P` containing zero

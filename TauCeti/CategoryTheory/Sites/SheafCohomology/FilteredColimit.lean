@@ -9,9 +9,10 @@ public import TauCeti.Algebra.Homology.DerivedCategory.Ext.FilteredColimit
 import TauCeti.Algebra.Homology.Ext.Biproduct
 import TauCeti.CategoryTheory.Sites.FilteredColimit
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FreeResolution
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
+import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalVanishing
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # Cohomology on a site commutes with filtered colimits
@@ -97,17 +98,16 @@ colimit vanishes at a later stage. -/
 private lemma exists_map_app_eq_zero (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c) {U : C}
     (hU : B U) (i : I) (t : (K.obj i).obj.obj (op U)) (ht : (c.ι.app i).hom.app (op U) t = 0) :
     ∃ (j : I) (φ : i ⟶ j), (K.map φ).hom.app (op U) t = 0 := by
-  obtain ⟨S, hS, H⟩ := Sheaf.exists_sieve_exists_map_app_eq_zero hc i t ht
+  obtain ⟨S, hS, H⟩ := Sheaf.exists_sieve_exists_map_app_eq hc i t 0 (by rw [ht, map_zero])
   obtain ⟨E, hE, hES⟩ := h.exists_sieve₀_le hU hS
   have := h.finite hE
   have := Fintype.ofFinite E.I₀
   choose k φ hφ using fun a ↦ H (E.f a) (hES _ (E.sieve₀_f a))
   obtain ⟨m, ψ, θ, hθ⟩ := IsFiltered.wideSpan φ
   refine ⟨m, ψ, E.ext_of_sieve₀_mem _ (h.sieve₀_mem hE) fun a ↦ ?_⟩
-  have h₁ := ConcreteCategory.congr_hom ((K.map ψ).hom.naturality (E.f a).op) t
-  refine h₁.symm.trans ?_
-  rw [map_zero, ← hθ a, K.map_comp]
-  exact (congrArg ((K.map (θ a)).hom.app (op (E.X a))) (hφ a)).trans (map_zero _)
+  rw [← NatTrans.naturality_apply, map_zero, ← hθ a, K.map_comp,
+    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply, hφ a,
+    map_zero, map_zero, map_zero]
 
 /-- Let `t` and `t'` be sections of a member of a filtered diagram over two members of a covering
 in `Cov`. If their images in the colimit are restrictions of one section, then at a later stage `t`
@@ -127,30 +127,23 @@ private lemma exists_restrict_eq (h : IsFiniteCechBasis J B Cov) (hc : IsColimit
   have hp : p ≫ E.f a = p' ≫ E.f b :=
     (WidePullback.π_arrow (fun j ↦ E.f (![a, b] j)) 0).trans
       (WidePullback.π_arrow (fun j ↦ E.f (![a, b] j)) 1).symm
+  have hs : c.pt.obj.map p.op (c.pt.obj.map (E.f a).op s) =
+      c.pt.obj.map p'.op (c.pt.obj.map (E.f b).op s) := by
+    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
+      ← Functor.map_comp, ← op_comp, ← op_comp, hp]
   -- The difference of the restrictions to the fibre product vanishes in the colimit.
-  have hzero : (c.ι.app k).hom.app _ ((K.obj k).obj.map p.op t - (K.obj k).obj.map p'.op t') =
-      0 := by
-    have h₁ := ConcreteCategory.congr_hom ((c.ι.app k).hom.naturality p.op) t
-    have h₂ := ConcreteCategory.congr_hom ((c.ι.app k).hom.naturality p'.op) t'
-    rw [map_sub, sub_eq_zero]
-    refine h₁.trans (Eq.trans ?_ h₂.symm)
-    refine (congrArg (c.pt.obj.map p.op) ht).trans (Eq.trans ?_
-      (congrArg (c.pt.obj.map p'.op) ht').symm)
-    have h₃ := ConcreteCategory.congr_hom (congrArg (fun f ↦ c.pt.obj.map f.op) hp) s
-    simpa only [op_comp, Functor.map_comp, ConcreteCategory.comp_apply] using h₃
-  obtain ⟨j, ψ, hψ⟩ := h.exists_map_app_eq_zero hc (h.widePullback_mem hE 1 ![a, b]) k _ hzero
-  rw [map_sub, sub_eq_zero] at hψ
-  have hψ' : (K.obj j).obj.map p.op ((K.map ψ).hom.app _ t) =
-      (K.obj j).obj.map p'.op ((K.map ψ).hom.app _ t') :=
-    (ConcreteCategory.congr_hom ((K.map ψ).hom.naturality p.op) t).symm.trans
-      (hψ.trans (ConcreteCategory.congr_hom ((K.map ψ).hom.naturality p'.op) t'))
+  obtain ⟨j, ψ, hψ⟩ := h.exists_map_app_eq_zero hc (h.widePullback_mem hE 1 ![a, b]) k
+    ((K.obj k).obj.map p.op t - (K.obj k).obj.map p'.op t') (by
+      rw [map_sub, sub_eq_zero, NatTrans.naturality_apply, NatTrans.naturality_apply, ht, ht']
+      exact hs)
+  rw [map_sub, sub_eq_zero, NatTrans.naturality_apply, NatTrans.naturality_apply] at hψ
   refine ⟨j, ψ, fun Z g g' hg ↦ ?_⟩
   let l : Z ⟶ P := WidePullback.lift (g ≫ E.f a) (Fin.cons g (Fin.cons g' finZeroElim))
     (by intro j; fin_cases j; exacts [rfl, hg.symm])
   have hl : l ≫ p = g := WidePullback.lift_π _ _ _ _ 0
   have hl' : l ≫ p' = g' := WidePullback.lift_π _ _ _ _ 1
-  rw [← hl, ← hl', op_comp, op_comp, Functor.map_comp, Functor.map_comp]
-  exact congrArg ((K.obj j).obj.map l.op) hψ'
+  rw [← hl, ← hl', op_comp, op_comp, Functor.map_comp, Functor.map_comp,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hψ]
 
 /-- Over an object of `B`, a section of a filtered colimit of sheaves comes from a member of the
 diagram. -/
@@ -181,16 +174,13 @@ private lemma exists_ι_app_eq (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c
     (fun a ↦ (K.map χ).hom.app _ (t' a)) (by
       intro a b Z g g' hg
       have h₁ := congrArg ((K.map (θ (a, b))).hom.app _) (hψ (a, b) g g' hg)
-      have h₂ := ConcreteCategory.congr_hom ((K.map (θ (a, b))).hom.naturality g.op)
-        ((K.map (ψ (a, b))).hom.app _ (t' a))
-      have h₃ := ConcreteCategory.congr_hom ((K.map (θ (a, b))).hom.naturality g'.op)
-        ((K.map (ψ (a, b))).hom.app _ (t' b))
+      rw [NatTrans.naturality_apply, NatTrans.naturality_apply] at h₁
       rw [← hθ (a, b), K.map_comp]
-      exact h₂.symm.trans (h₁.trans h₃))
+      exact h₁)
   refine ⟨m, r, E.ext_of_sieve₀_mem _ (h.sieve₀_mem hE) fun a ↦ ?_⟩
-  have h₁ := ConcreteCategory.congr_hom ((c.ι.app m).hom.naturality (E.f a).op) r
-  refine h₁.symm.trans ((congrArg ((c.ι.app m).hom.app _) (hr a)).trans ?_)
-  exact (Sheaf.ι_app_map_app c χ (t' a)).trans (ht' a)
+  rw [← NatTrans.naturality_apply]
+  exact (congrArg ((c.ι.app m).hom.app _) (hr a)).trans
+    ((Sheaf.ι_app_map_app c χ (t' a)).trans (ht' a))
 
 end Sections
 
@@ -223,20 +213,19 @@ private lemma finiteFreeSheaves_cechFreeSheaf (h : IsFiniteCechBasis J B Cov) {U
 /-- A class of positive degree on an object of `B` is killed by the free resolution of a covering
 in `Cov`. -/
 private lemma exists_shortExact_comp_eq_zero [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
-    [EnoughInjectives (Sheaf J AddCommGrpCat.{v})] (h : IsFiniteCechBasis J B Cov) {U : C}
-    (hU : B U) (n : ℕ) (F : Sheaf J AddCommGrpCat.{v})
+    (h : IsFiniteCechBasis J B Cov) {U : C} (hU : B U) (n : ℕ) (F : Sheaf J AddCommGrpCat.{v})
     (x : Ext ((freeYonedaSheafFunctor J).obj U) F (n + 1)) :
     ∃ (N X : Sheaf J AddCommGrpCat.{v}) (f : N ⟶ X) (g : X ⟶ (freeYonedaSheafFunctor J).obj U)
       (w : f ≫ g = 0), (finiteFreeSheaves J B).IsResolved N ∧ finiteFreeSheaves J B X ∧
         (ShortComplex.mk f g w).ShortExact ∧ (Ext.mk₀ g).comp x (zero_add (n + 1)) = 0 := by
   -- The class vanishes on a covering sieve, so on the members of a covering `E` in `Cov`.
   obtain ⟨E, hE, hES⟩ := h.exists_sieve₀_le hU
-    ((InjectiveResolution.of F).cohomologyPresheaf_equalizerSieve_zero_mem n (U := op U) x)
+    (F.cohomologyPresheaf_equalizerSieve_zero_mem n (U := op U) x)
   have := h.finite hE
   have := h.hasWidePullback hE 0
-  obtain ⟨N, f, w, hN, hS⟩ := exists_shortExact_cechFreeSheafπ E J (h.sieve₀_mem hE)
+  obtain ⟨N, f, w, hN, hNS⟩ := exists_shortExact_cechFreeSheafπ E J (h.sieve₀_mem hE)
     (h.finiteFreeSheaves_cechFreeSheaf hE)
-  refine ⟨N, _, f, _, w, hN, h.finiteFreeSheaves_cechFreeSheaf hE 0, hS, ?_⟩
+  refine ⟨N, _, f, _, w, hN, h.finiteFreeSheaves_cechFreeSheaf hE 0, hNS, ?_⟩
   refine Ext.ext_of_isBilimit (isBilimitCechFreeSheafBicone E J (n := 1)) fun a ↦ ?_
   have hbase : E.sieve₀ (WidePullback.base fun k ↦ E.f (a k)) := by
     rw [← WidePullback.π_arrow (fun k ↦ E.f (a k)) 0]
@@ -276,8 +265,6 @@ private lemma isColimitOn_zero (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c
       rw [freeYonedaSheafSectionsEquiv_naturality_right, hφ, map_zero])
     rw [this, Ext.mk₀_zero]
 
-variable [EnoughInjectives (Sheaf J AddCommGrpCat.{v})]
-
 /-- For `U` in `B` and a filtered colimit cocone `c` of abelian sheaves, `Hⁿ(U, c.pt)` is the
 colimit of the groups `Hⁿ(U, K_i)`, in elementwise form. -/
 theorem isColimitOn_freeYonedaSheaf (h : IsFiniteCechBasis J B Cov) (hc : IsColimit c) {U : C}
@@ -292,7 +279,7 @@ theorem isColimitOn_freeYonedaSheaf (h : IsFiniteCechBasis J B Cov) (hc : IsColi
       ((freeYonedaSheafFunctor J).obj U) 0
     exact .of_shortExact hS hN hX
 
-omit [J.WEqualsLocallyBijective AddCommGrpCat.{v}] [EnoughInjectives (Sheaf J AddCommGrpCat.{v})] in
+omit [J.WEqualsLocallyBijective AddCommGrpCat.{v}] in
 /-- The functor `Hⁿ(U, -)` on abelian sheaves is `Extⁿ` out of the free abelian sheaf on `U`. This
 is the definition of Mathlib's `Sheaf.cohomologyPresheafFunctor`, evaluated at `U`. -/
 private def cohomologyPresheafFunctorEvaluationIso (U : C) (n : ℕ) :

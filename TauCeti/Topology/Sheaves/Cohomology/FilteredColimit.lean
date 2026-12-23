@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FilteredColimit
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
+import TauCeti.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Sheaves.Sheaf
 public import Mathlib.Topology.Spectral.Prespectral
 public import Mathlib.Topology.QuasiSeparated
@@ -55,14 +56,6 @@ lemma mem_finiteCompactCoverings_iff {U : Opens X} {E : PreZeroHypercover.{u} U}
       Finite E.I₀ ∧ (∀ i, IsCompact (E.X i : Set X)) ∧ ∀ x ∈ U, ∃ i, x ∈ E.X i :=
   Iff.rfl
 
-/-- In the category of open sets, the fibre product of a nonempty finite family is its
-intersection. -/
-private lemma widePullback_eq_iInf {U : Opens X} {n : ℕ} (V : Fin (n + 1) → Opens X)
-    (f : ∀ k, V k ⟶ U) : widePullback U V f = ⨅ k, V k :=
-  le_antisymm (le_iInf fun k ↦ leOfHom (WidePullback.π f k))
-    (leOfHom (WidePullback.lift (homOfLE ((iInf_le V 0).trans (leOfHom (f 0))))
-      (fun k ↦ homOfLE (iInf_le V k)) fun _ ↦ Subsingleton.elim _ _))
-
 /-- On a quasi-separated space with a basis of quasi-compact open sets, the quasi-compact open sets
 and the finite coverings by quasi-compact open sets satisfy the conditions of
 `IsFiniteCechBasis`. -/
@@ -75,8 +68,7 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSepa
     exact ⟨E.X i, E.f i, E.sieve₀_f i, hi⟩
   hasWidePullback _ _ _ := inferInstance
   widePullback_mem {_ E} hE n a _ := by
-    rw [widePullback_eq_iInf]
-    rw [Opens.coe_iInf, ← Set.sInter_range]
+    rw [CompleteLattice.widePullback_eq_iInf, Opens.coe_iInf, ← Set.sInter_range]
     exact QuasiSeparatedSpace.isCompact_sInter_of_nonempty (Set.finite_range _)
       (Set.range_nonempty _) (Set.forall_mem_range.2 fun k ↦ .inl (E.X (a k)).isOpen)
       (Set.forall_mem_range.2 fun k ↦ (mem_finiteCompactCoverings_iff.1 hE).2.1 _)
