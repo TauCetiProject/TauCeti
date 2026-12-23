@@ -273,21 +273,17 @@ lemma cartanMatrix_mul_cartanMatrix_eq_zero_iff_isOrthogonal (i j : b.support) :
 
 omit [IsDomain R] in
 /-- The Cartan product of two simple roots is `1` exactly when both Cartan entries are `-1`, that
-is, exactly when the two simple roots are distinct and joined by a single edge. Off the diagonal an
-entry `1` would make the difference of the two simple roots a root, so the alternative
-factorisation `1 * 1` cannot occur; on the diagonal the product is `4`. -/
+is, exactly when the two simple roots are distinct and joined by a single edge. An entry `1` would
+make the difference of the two simple roots a root, so the alternative factorisation `1 * 1`
+cannot occur; on the diagonal the product is `4`. -/
 lemma cartanMatrix_mul_cartanMatrix_eq_one_iff (i j : b.support) :
     b.cartanMatrix i j * b.cartanMatrix j i = 1 ↔
       b.cartanMatrix i j = -1 ∧ b.cartanMatrix j i = -1 := by
-  rcases eq_or_ne i j with rfl | -
-  · simp
   rw [Int.mul_eq_one_iff_eq_one_or_neg_one]
   refine ⟨fun h ↦ h.resolve_left fun h₁ ↦ ?_, Or.inr⟩
-  have hp : P.pairing i j = 1 := by
-    rw [← P.algebraMap_pairingIn ℤ]
-    exact (congrArg (algebraMap ℤ R) h₁.1).trans (map_one _)
+  have hp : P.pairingIn ℤ i j = 1 := (b.cartanMatrixIn_def ℤ i j).symm.trans h₁.1
   refine b.sub_notMem_range_root i.property j.property ⟨P.reflectionPerm j i, ?_⟩
-  rw [P.root_reflectionPerm, P.reflection_apply_root, hp, one_smul]
+  rw [P.root_reflectionPerm, P.reflection_apply_root' ℤ, hp, one_smul]
 
 variable [Finite ι]
 
