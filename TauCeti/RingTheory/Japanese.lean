@@ -360,9 +360,9 @@ open scoped TensorProduct in
 domain with fraction field `K`, and let `B` be a torsion-free `R`-algebra whose generic fibre
 `K ⊗[R] B` is a finite étale `K`-algebra. Then the integral closure of `R` in `B` is a finite
 `R`-module. -/
-theorem finite_integralClosure_of_isTorsionFree_of_etale [IsDomain R] [IsNoetherianRing R]
-    [IsN1 R] (K : Type*) (B : Type*) [Field K] [Algebra R K] [IsFractionRing R K] [CommRing B]
-    [Algebra R B] [Module.IsTorsionFree R B] [Algebra.Etale K (K ⊗[R] B)] :
+theorem finite_integralClosure_of_isTorsionFree_of_etale [IsNoetherianRing R] [IsN1 R]
+    (K : Type*) (B : Type*) [Field K] [Algebra R K] [IsFractionRing R K] [CommRing B] [Algebra R B]
+    [Module.IsTorsionFree R B] [Algebra.Etale K (K ⊗[R] B)] :
     Module.Finite R (integralClosure R B) := by
   -- The integral closure in `B` embeds into the integral closure in the generic fibre, which is
   -- finite, since `B` is torsion-free and so embeds into its localization `K ⊗[R] B`.
@@ -370,8 +370,8 @@ theorem finite_integralClosure_of_isTorsionFree_of_etale [IsDomain R] [IsNoether
   let ι : B →ₐ[R] K ⊗[R] B := Algebra.TensorProduct.includeRight
   have hι : Function.Injective ι :=
     (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R)
-      (TensorProduct.mk R K B 1)).mpr fun c ↦ IsSMulRegular.of_ne_zero
-          (nonZeroDivisors.ne_zero c.property)
+      (TensorProduct.mk R K B 1)).mpr fun c ↦
+        (isRegular_iff_mem_nonZeroDivisors.mpr c.property).isSMulRegular
   exact .of_injective ι.mapIntegralClosure.toLinearMap (AlgHom.mapIntegralClosure_injective hι)
 
 /-- A Noetherian domain whose fraction field is perfect, for instance of characteristic zero, is
@@ -584,12 +584,11 @@ private theorem integralPow_mono (f : R) : Monotone (integralPow (K := K) f) :=
     exact mem_integralPow.mpr ⟨hx, f * r, by rw [pow_succ', mul_smul, ← hr, Algebra.smul_def,
       map_mul]⟩
 
-private theorem fg_integralPow [IsDomain R] [IsNoetherianRing R] [IsFractionRing R K] {f : R}
-    (hf : f ≠ 0) (n : ℕ) : (integralPow (K := K) f n).FG := by
+private theorem fg_integralPow [IsNoetherianRing R] [FaithfulSMul R K] {f : R} (hf : f ≠ 0)
+    (n : ℕ) : (integralPow (K := K) f n).FG := by
   refine (Submodule.fg_span_singleton ((algebraMap R K f ^ n)⁻¹)).of_le fun x hx ↦ ?_
   obtain ⟨-, r, hr⟩ := mem_integralPow.mp hx
-  have : algebraMap R K f ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
-    (mem_nonZeroDivisors_of_ne_zero hf)
+  have : algebraMap R K f ≠ 0 := (FaithfulSMul.algebraMap_eq_zero_iff R K).not.mpr hf
   refine Submodule.mem_span_singleton.mpr ⟨r, ?_⟩
   rw [Algebra.smul_def, hr, Algebra.smul_def, map_pow]
   field_simp
@@ -609,8 +608,8 @@ private theorem integralPowColon_mono (f : R) : Monotone (integralPowColon (K :=
 /-- **The local step.** If the integral closure of `R_𝔭` in `K` is finite, then some ideal
 `integralPowColon f n` is not contained in `𝔭`, provided every element of `K` integral over `R`
 lies in some `integralPow f n`. -/
-private theorem exists_not_integralPowColon_le [IsDomain R] [IsNoetherianRing R]
-    [IsFractionRing R K] {f : R} (hf : f ≠ 0) (p : Ideal R) [p.IsPrime]
+private theorem exists_not_integralPowColon_le [IsNoetherianRing R] [FaithfulSMul R K]
+    {f : R} (hf : f ≠ 0) (p : Ideal R) [p.IsPrime]
     [Algebra (Localization.AtPrime p) K] [IsScalarTower R (Localization.AtPrime p) K]
     [Module.Finite (Localization.AtPrime p) (integralClosure (Localization.AtPrime p) K)]
     (hfK : ∀ x : K, IsIntegral R x → ∃ n, x ∈ integralPow f n) :
