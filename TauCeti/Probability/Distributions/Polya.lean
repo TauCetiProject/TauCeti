@@ -51,6 +51,9 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
   characteristic function of the measure cut off to `(-L, L]`, plus `∫ min 1 (|t| / L) ‖ψ t‖`.
 * `TauCeti.Probability.tendsto_integral_min_one_abs_div_mul_atTop`: such integrals tend to `0` as
   `L → ∞`.
+* `Filter.Tendsto.integral_norm_charFun_conv_polyaMeasure_sub`: smoothing by Pólya laws of
+  parameters `L i → ∞` keeps the `L¹` convergence of the characteristic functions cut off to
+  `(-L i, L i]`.
 * `TauCeti.Probability.measureReal_polyaMeasure_tail_le`,
   `TauCeti.Probability.measureReal_polyaMeasure_compl_Icc_le`: its mass on `{x | a ≤ |x|}`, hence
   also outside `[-a, a]`, is at most `4 / (π L a)`.
@@ -259,6 +262,21 @@ theorem tendsto_integral_min_one_abs_div_mul_atTop (f : ℝ → ℝ) (μ : Measu
       · simp
       · have : min 1 (|t| / L) ≠ 0 := (lt_min one_pos (by positivity)).ne'
         field_simp
+
+/-- **Smoothing with Pólya laws keeps `L¹` convergence.** Let `L i → ∞`. If the characteristic
+functions of the measures `μ i`, cut off to `(-L i, L i]`, converge in `L¹` to an almost everywhere
+strongly measurable function `ψ`, so do those of the measures `μ i` smoothed by the Pólya law of
+parameter `L i`. If `ψ` is not integrable, all the integrals are `0` by convention. -/
+theorem _root_.Filter.Tendsto.integral_norm_charFun_conv_polyaMeasure_sub {ι : Type*}
+    {l : Filter ι} {μ : ι → Measure ℝ} {L : ι → ℝ} {ψ : ℝ → ℂ}
+    (hlim : Tendsto (fun i ↦ ∫ t, ‖(Ioc (-L i) (L i)).indicator (charFun (μ i)) t - ψ t‖) l (𝓝 0))
+    (hψ : AEStronglyMeasurable ψ) (hL : Tendsto L l atTop) :
+    Tendsto (fun i ↦ ∫ t, ‖charFun (μ i ∗ polyaMeasure (L i)) t - ψ t‖) l (𝓝 0) := by
+  have hsum := hlim.add ((tendsto_integral_min_one_abs_div_mul_atTop (‖ψ ·‖) volume).comp hL)
+  rw [add_zero] at hsum
+  refine squeeze_zero' (.of_forall fun i ↦ by positivity) ?_ hsum
+  filter_upwards [hL.eventually_ge_atTop 0] with i hi
+  exact (μ i).integral_norm_charFun_conv_polyaMeasure_sub_le hψ hi
 
 /-- The Pólya law of every parameter `L` is invariant under `x ↦ -x`, since its density is even. -/
 instance isNegInvariant_polyaMeasure (L : ℝ) : (polyaMeasure L).IsNegInvariant :=

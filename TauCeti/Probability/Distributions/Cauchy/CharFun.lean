@@ -35,11 +35,13 @@ open scoped NNReal
 namespace TauCeti.Probability
 
 /-- The modulus of the characteristic function of the Cauchy law of scale `γ` is `exp (-γ |t|)`. -/
+@[simp↓]
 theorem norm_charFun_cauchyMeasure (x₀ : ℝ) (γ : ℝ≥0) (t : ℝ) :
     ‖charFun (cauchyMeasure x₀ γ) t‖ = Real.exp (-(γ * |t|)) := by
   simp [Complex.norm_exp]
 
 /-- The characteristic function of a Cauchy law is integrable exactly when the scale is nonzero. -/
+@[simp]
 theorem integrable_charFun_cauchyMeasure_iff {x₀ : ℝ} {γ : ℝ≥0} :
     Integrable (charFun (cauchyMeasure x₀ γ)) ↔ γ ≠ 0 := by
   rw [← integrable_norm_iff measurable_charFun.aestronglyMeasurable,
@@ -51,6 +53,7 @@ theorem integrable_charFun_cauchyMeasure_iff {x₀ : ℝ} {γ : ℝ≥0} :
   · simpa only [neg_mul] using integrable_exp_neg_mul_abs (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hγ))
 
 /-- The inversion density of a Cauchy law is its density. For `γ = 0` both sides are `0`. -/
+@[simp]
 theorem charFunDensity_cauchyMeasure (x₀ : ℝ) (γ : ℝ≥0) :
     (cauchyMeasure x₀ γ).charFunDensity = cauchyPDFReal x₀ γ := by
   by_cases hγ : γ = 0

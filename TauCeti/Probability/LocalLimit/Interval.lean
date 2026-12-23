@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Group.Convolution.IntervalBound
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Esseen
@@ -70,74 +69,9 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} {l : Filter ι} {ν : Measure ℝ} {a : ι → ℝ}
 
-/-! ### Smoothing with the Pólya law -/
-
-/-- **Smoothing at the scale `T a i` keeps `L¹` convergence.** If the characteristic functions of
-the measures `μ i`, cut off at `T a i`, converge in `L¹` to an integrable function `ψ`, so do those
-of the measures smoothed by the Pólya law of parameter `T a i`. -/
-private theorem tendsto_integral_norm_charFun_conv_polyaMeasure_sub {μ : ι → Measure ℝ}
-    {ψ : ℝ → ℂ} {T : ℝ} (ha : Tendsto a l atTop) (hψ : Integrable ψ)
-    (hlim : Tendsto (fun i ↦
-      ∫ t, ‖(Ioc (-(T * a i)) (T * a i)).indicator (charFun (μ i)) t - ψ t‖) l (𝓝 0)) :
-    Tendsto (fun i ↦ ∫ t, ‖charFun (μ i ∗ polyaMeasure (T * a i)) t - ψ t‖) l (𝓝 0) := by
-  rcases le_or_gt T 0 with hT | hT
-  · -- For `T ≤ 0` the smoothing law is the zero measure and the window is empty.
-    refine hlim.congr' ?_
-    filter_upwards [ha.eventually_ge_atTop 0] with i hai
-    have hTa : T * a i ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hT hai
-    simp [polyaMeasure_of_nonpos hTa, Ioc_eq_empty (show ¬ -(T * a i) < T * a i by linarith)]
-  have hsum := hlim.add
-    ((tendsto_integral_min_one_abs_div_mul_atTop (‖ψ ·‖) volume).comp (ha.const_mul_atTop hT))
-  rw [add_zero] at hsum
-  refine squeeze_zero' (.of_forall fun i ↦ by positivity) ?_ hsum
-  filter_upwards [ha.eventually_gt_atTop 0] with i hai
-  exact (μ i).integral_norm_charFun_conv_polyaMeasure_sub_le hψ.1 (mul_pos hT hai).le
-
 /-! ### The criterion for normalized measures -/
 
 variable {μ : ι → Measure ℝ} [∀ i, IsFiniteMeasure (μ i)]
-
-/-- **A uniform bound for the masses of short intervals.** If the characteristic functions of the
-measures `μ i`, cut off at `T a i` for each `T > 0`, converge in `L¹` to an integrable function,
-then the intervals of length `H / a i` have `μ i`-mass at most `C / a i`. -/
-private theorem exists_eventually_mul_measureReal_Icc_le {ψ : ℝ → ℂ} (ha : Tendsto a l atTop)
-    (hψ : Integrable ψ) (hlim : ∀ T > 0, Tendsto (fun i ↦
-      ∫ t, ‖(Ioc (-(T * a i)) (T * a i)).indicator (charFun (μ i)) t - ψ t‖) l (𝓝 0))
-    (H : ℝ) :
-    ∃ C, 0 ≤ C ∧ ∀ᶠ i in l, ∀ c, a i * (μ i).real (Icc c (c + H / a i)) ≤ C := by
-  -- Esseen's inequality on balls of radius `(T a i)⁻¹`, with `2 / T > H`.
-  set T := 2 / (|H| + 1)
-  have hT : 0 < T := by positivity
-  refine ⟨(24 / 23) ^ 2 * T⁻¹ * (1 + ∫ t, ‖ψ t‖), by positivity, ?_⟩
-  filter_upwards [ha.eventually_gt_atTop 0,
-    (hlim T hT).eventually (ge_mem_nhds one_pos)] with i hai hi c
-  have hTa : 0 < T * a i := by positivity
-  have hcutoff : Integrable fun t ↦
-      ‖(Ioc (-(T * a i)) (T * a i)).indicator (charFun (μ i)) t - ψ t‖ :=
-    ((TauCeti.continuous_charFun_of_opensMeasurableSpace.integrableOn_Ioc.integrable_indicator
-      measurableSet_Ioc).sub hψ).norm
-  have hint : ∫ t in -(T * a i)..T * a i, ‖charFun (μ i) t‖ ≤ 1 + ∫ t, ‖ψ t‖ := by
-    rw [intervalIntegral.integral_of_le (by linarith), ← integral_indicator measurableSet_Ioc]
-    simp_rw [← norm_indicator_eq_indicator_norm]
-    refine le_trans ?_ (add_le_add_left hi _)
-    rw [← integral_add hcutoff hψ.norm]
-    exact integral_mono_of_nonneg (.of_forall fun t ↦ norm_nonneg _) (hcutoff.add hψ.norm)
-      (.of_forall fun t ↦ norm_le_norm_sub_add _ _)
-  have hball : Icc c (c + H / a i) ⊆ Metric.closedBall (c + H / a i / 2) (T * a i)⁻¹ := by
-    have hr : H / a i / 2 ≤ (T * a i)⁻¹ := by
-      rw [show (T * a i)⁻¹ = (|H| + 1) / a i / 2 by simp only [T]; field_simp]
-      gcongr
-      linarith [le_abs_self H]
-    rw [Real.closedBall_eq_Icc]
-    exact Icc_subset_Icc (by linarith) (by linarith)
-  have hE := measureReal_closedBall_le_integral_norm_charFun (μ := μ i) (c + H / a i / 2)
-    (inv_pos.2 hTa)
-  rw [inv_inv] at hE
-  calc a i * (μ i).real (Icc c (c + H / a i))
-      ≤ a i * ((24 / 23) ^ 2 * (T * a i)⁻¹ * (1 + ∫ t, ‖ψ t‖)) := by
-        gcongr
-        exact (measureReal_mono hball).trans (hE.trans (by gcongr))
-    _ = (24 / 23) ^ 2 * T⁻¹ * (1 + ∫ t, ‖ψ t‖) := by field_simp
 
 /-- The error of the local approximation at the scale `A`: if the characteristic function of
 `μ` smoothed by the Pólya law of parameter `T A` is within `2 π κ` of that of `ν` in `L¹`, the
@@ -205,7 +139,7 @@ private theorem eventually_abs_mul_measureReal_Icc_div_sub_le (ha : Tendsto a l 
   · exact .of_forall fun i y h hh ↦ absurd (hh.1.trans hh.2) hH.not_ge
   set G := (2 * π)⁻¹ * ∫ t, ‖charFun ν t‖
   have hG₀ : 0 ≤ G := by positivity
-  obtain ⟨C, hC₀, hC⟩ := exists_eventually_mul_measureReal_Icc_le ha hν hlim H
+  obtain ⟨C, hC₀, hC⟩ := (hlim 1 one_pos).exists_eventually_mul_measureReal_Icc_le one_pos hν H
   -- Fix the slack `s`, then the bandwidth `T`, then the tolerance `κ`.
   set s := ε / (6 * (G + 1)) with hs_def
   have hs : 0 < s := by positivity
@@ -216,7 +150,8 @@ private theorem eventually_abs_mul_measureReal_Icc_div_sub_le (ha : Tendsto a l 
   have hsmooth : Tendsto (fun i ↦ (2 * π)⁻¹ *
       ∫ t, ‖charFun (μ i ∗ polyaMeasure (T * a i)) t - charFun ν t‖) l (𝓝 0) := by
     simpa using
-      (tendsto_integral_norm_charFun_conv_polyaMeasure_sub ha hν (hlim T hT)).const_mul (2 * π)⁻¹
+      ((hlim T hT).integral_norm_charFun_conv_polyaMeasure_sub hν.1
+        (ha.const_mul_atTop hT)).const_mul (2 * π)⁻¹
   obtain ⟨δ, hδ, hosc⟩ := Metric.uniformContinuous_iff.1
     (Measure.uniformContinuous_charFunDensity (μ := ν)) κ hκ
   filter_upwards [ha.eventually_gt_atTop 0, hC, hsmooth.eventually (ge_mem_nhds hκ),
