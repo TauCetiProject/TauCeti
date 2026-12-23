@@ -140,20 +140,20 @@ and real scalars, and is continuous, through the generic `ContinuousLinearMap` A
 noncomputable def parityProj (n : ℕ) : ℂ →L[ℝ] ℝ :=
   if Odd n then Complex.reCLM else Complex.imCLM
 
-/-- Unfolding the parity projection. -/
-theorem parityProj_def (n : ℕ) (w : ℂ) : parityProj n w = if Odd n then w.re else w.im := by
+/-- Evaluating the parity projection. -/
+theorem parityProj_apply (n : ℕ) (w : ℂ) : parityProj n w = if Odd n then w.re else w.im := by
   unfold parityProj
-  split_ifs <;> rfl
+  split_ifs <;> simp only [Complex.reCLM_apply, Complex.imCLM_apply]
 
 /-- In odd weight the parity projection is the real part. -/
 @[simp]
 theorem parityProj_of_odd {n : ℕ} (hn : Odd n) (w : ℂ) : parityProj n w = w.re := by
-  simp [parityProj_def, hn]
+  simp [parityProj_apply, hn]
 
 /-- In even weight the parity projection is the imaginary part. -/
 @[simp]
 theorem parityProj_of_even {n : ℕ} (hn : Even n) (w : ℂ) : parityProj n w = w.im := by
-  simp [parityProj_def, Nat.not_odd_iff_even.mpr hn]
+  simp [parityProj_apply, Nat.not_odd_iff_even.mpr hn]
 
 /-- The parity projection commutes with multiplication by a real number. -/
 @[simp]
@@ -175,7 +175,7 @@ theorem bernoulliSum_def (n : ℕ) (z : ℂ) :
 /-- `Lₙ(z)` is the parity projection `πₙ` of the Bernoulli sum. -/
 theorem singleValued_eq_parityProj (n : ℕ) (z : ℂ) :
     singleValued n z = parityProj n (bernoulliSum n z) := by
-  rw [singleValued_def, parityProj_def, bernoulliSum_def]
+  rw [singleValued_def, parityProj_apply, bernoulliSum_def]
 
 /-- In odd weight, `Lₙ(z)` is the real part of the Bernoulli sum. -/
 theorem singleValued_of_odd {n : ℕ} (hodd : Odd n) (z : ℂ) :
@@ -328,8 +328,8 @@ theorem singleValued_conj (n : ℕ) (z : ℂ) :
   · have hS : bernoulliSum n (conj z) = conj (bernoulliSum n z) := by
       simp only [bernoulliSum, map_sum, map_mul, map_pow, Complex.conj_ofReal, map_ratCast,
         Complex.norm_conj, polylog_conj _ (Or.inr hz)]
-    rw [singleValued_eq_parityProj, singleValued_eq_parityProj, hS, parityProj_def,
-      parityProj_def]
+    rw [singleValued_eq_parityProj, singleValued_eq_parityProj, hS, parityProj_apply,
+      parityProj_apply]
     obtain _ | n := n
     · simp [bernoulliSum]
     rcases Nat.even_or_odd n with hn | hn
@@ -371,7 +371,7 @@ private theorem singleValued_add_neg_one_pow_mul_inv_of_not_mem {n : ℕ} (hn : 
   dsimp only at hv
   rw [← key] at hv
   have hreal : (-1 : ℂ) ^ n = (((-1 : ℝ) ^ n : ℝ) : ℂ) := by norm_num
-  rw [← parityProj_def, hreal, map_add, parityProj_ofReal_mul] at hv
+  rw [← parityProj_apply, hreal, map_add, parityProj_ofReal_mul] at hv
   rwa [singleValued_eq_parityProj, singleValued_eq_parityProj]
 
 /-- **Inversion**: in every weight `n ≠ 1` and for every `z ∈ ℂ`, `Lₙ(z) + (-1)^n Lₙ(1/z) = 0`,

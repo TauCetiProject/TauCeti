@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Monodromy
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.SingleValued
-import TauCeti.Analysis.Complex.ReImTopology
+import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.GroupTheory.GroupAction.Closure
@@ -54,7 +54,8 @@ and in weight one the combination is `Re Li₁ = -log |1 - z|`.
 * `TauCeti.Polylog.singleValued_proj_eq_polylogBranch`: branch independence on the universal cover,
   `Lₙ(proj p) = πₙ(∑_{k < n} cₖ Li_{n - k}^[p] log^k |proj p|)` for every point `p`.
 * `TauCeti.Polylog.singleValued_eq_of_isAnalyticContinuationAlong`: branch independence along
-  paths, for every continuation of `polylogTower n` along a path in `ℂ ∖ {0, 1}` from `1 / 2`.
+  paths, for every continuation of `polylogTower n` along a path from `1 / 2`, which then lies in
+  `ℂ ∖ {0, 1}`.
 * `TauCeti.Polylog.continuousAt_singleValued`: `Lₙ` is continuous at every `z ≠ 0, 1`.
 
 ## References
@@ -106,7 +107,7 @@ private theorem parityProj_branchSum_periph1_smul (n : ℕ) (p : UniversalCover 
     ring
   have hdefect := ite_odd_re_im_sum_bernoulliCoeff_mul_pow_div_factorial_eq_zero n L
   dsimp only at hdefect
-  rw [key, map_add, add_eq_left, parityProj_def]
+  rw [key, map_add, add_eq_left, parityProj_apply]
   exact hdefect
 
 /-- The projected combination is invariant under the whole fundamental group, which `periph0` and
@@ -175,42 +176,35 @@ private theorem continuousWithinAt_singleValued_im_nonpos (n : ℕ) {z : ℂ} (h
 /-- The endpoint map `p ↦ (proj p : ℂ)` of the universal cover of `ℂ ∖ {0, 1}` is open. -/
 private theorem isOpenMap_coe_proj :
     IsOpenMap fun p : UniversalCover basePt ↦ (p.proj : ℂ) :=
-  (show IsOpen {z : ℂ | z ≠ 0 ∧ z ≠ 1} from isOpen_compl_singleton.inter
-    isOpen_compl_singleton).isOpenMap_subtypeVal.comp (UniversalCover.isOpenMap_proj basePt)
+  isOpenEmbedding_coe.isOpenMap.comp (UniversalCover.isOpenMap_proj basePt)
 
 /-- Branch independence at every point of the universal cover, in terms of the private
-combination. On the cut, both sides are limits over points above the open lower half-plane. -/
+combination. Points over the open lower half-plane are off the cut, and every point over the
+cut lies in their closure, where both sides are continuous from the closed lower half-plane. -/
 private theorem parityProj_branchSum (n : ℕ) (p : UniversalCover basePt) :
     parityProj n (branchSum n p) = singleValued n p.proj := by
   by_cases hp : 1 - (p.proj : ℂ) ∈ Complex.slitPlane
   · exact parityProj_branchSum_of_one_sub_mem_slitPlane n hp
   set π : UniversalCover basePt → ℂ := fun q ↦ (q.proj : ℂ) with hπ
   have hπc : Continuous π := by fun_prop
-  set T : Set ℂ := {w : ℂ | w.im < 0}
-  -- The point `π p` lies on the real axis, hence in the closure of the lower half-plane.
-  have him : (π p).im = 0 := by
-    by_contra h
-    exact hp (Complex.mem_slitPlane_iff.mpr (Or.inr (by simpa using h)))
-  have hx : π p ∈ closure T := by
-    rw [show π p = ((π p).re : ℂ) from Complex.ext rfl (by simp [him])]
-    exact mem_closure_iff_nhdsWithin_neBot.mpr
-      (Real.tendsto_ofReal_sub_mul_I_nhdsWithin_im_neg _).neBot
-  -- As `π` is open, points over the lower half-plane accumulate at `p`.
-  have hne : (𝓝[π ⁻¹' T] p).NeBot :=
-    mem_closure_iff_nhdsWithin_neBot.mp
-      (isOpenMap_coe_proj.preimage_closure_subset_closure_preimage hx)
-  have h₁ : Tendsto (fun q ↦ parityProj n (branchSum n q)) (𝓝[π ⁻¹' T] p)
-      (𝓝 (parityProj n (branchSum n p))) :=
-    (continuous_parityProj_branchSum n).continuousAt.continuousWithinAt
-  have h₂ : Tendsto (fun q ↦ singleValued n (π q)) (𝓝[π ⁻¹' T] p) (𝓝 (singleValued n (π p))) :=
-    (continuousWithinAt_singleValued_im_nonpos n p.proj.property.1 p.proj.property.2).tendsto.comp
-      (hπc.continuousWithinAt.tendsto_nhdsWithin fun q (hq : (π q).im < 0) ↦ hq.le)
-  have heq : (fun q ↦ parityProj n (branchSum n q)) =ᶠ[𝓝[π ⁻¹' T] p]
-      fun q ↦ singleValued n (π q) :=
-    eventually_nhdsWithin_of_forall fun q (hq : (π q).im < 0) ↦
-      parityProj_branchSum_of_one_sub_mem_slitPlane n
-        (Complex.mem_slitPlane_iff.mpr (Or.inr (by simp [hπ] at hq ⊢; linarith)))
-  exact tendsto_nhds_unique (h₁.congr' heq) h₂
+  -- As `π` is open, the closure of the points over the open lower half-plane is the preimage of
+  -- the closed lower half-plane.
+  have hcl : closure (π ⁻¹' {w : ℂ | w.im < 0}) = π ⁻¹' {w : ℂ | w.im ≤ 0} := by
+    rw [← isOpenMap_coe_proj.preimage_closure_eq_closure_preimage hπc,
+      Complex.closure_setOfPred_im_lt]
+  have hp0 : (π p).im ≤ 0 := by
+    have := Complex.im_eq_zero_of_notMem_slitPlane hp
+    simp only [Complex.sub_im, Complex.one_im, zero_sub, neg_eq_zero] at this
+    exact this.le
+  refine Set.EqOn.of_subset_closure (s := π ⁻¹' {w : ℂ | w.im < 0})
+    (t := π ⁻¹' {w : ℂ | w.im ≤ 0}) (f := fun q ↦ parityProj n (branchSum n q))
+    (g := fun q ↦ singleValued n (π q)) (fun q (hq : (π q).im < 0) ↦ ?_)
+    (continuous_parityProj_branchSum n).continuousOn (fun q _ ↦ ?_)
+    (fun q (hq : (π q).im < 0) ↦ hq.le) hcl.ge hp0
+  · exact parityProj_branchSum_of_one_sub_mem_slitPlane n
+      (Complex.mem_slitPlane_iff.mpr (Or.inr (by simp [hπ] at hq ⊢; linarith)))
+  · exact (continuousWithinAt_singleValued_im_nonpos n q.proj.property.1
+      q.proj.property.2).comp (f := π) hπc.continuousWithinAt (mapsTo_preimage _ _)
 
 /-- **Branch independence of `Lₙ` on the universal cover.** For every point `p` of the universal
 cover of `ℂ ∖ {0, 1}` based at `1 / 2`, Zagier's combination of the values
@@ -221,19 +215,28 @@ theorem singleValued_proj_eq_polylogBranch (n : ℕ) (p : UniversalCover basePt)
       let w : ℂ := ∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
         polylogBranch n p ⟨n - k, Nat.sub_lt_succ n k⟩ * (Real.log ‖(p.proj : ℂ)‖ : ℂ) ^ k
       if Odd n then w.re else w.im := by
-  rw [← parityProj_branchSum, parityProj_def, branchSum]
+  rw [← parityProj_branchSum, parityProj_apply, branchSum]
 
-/-- **Branch independence of `Lₙ` along paths.** For every path `c` in `ℂ ∖ {0, 1}` from `1 / 2`
-and every analytic continuation `f` of the tower `polylogTower n = (Log, Li₁, …, Liₙ)` along `c`,
-Zagier's combination of the continued values at the endpoint is `Lₙ(c 1)`. -/
+/-- **Branch independence of `Lₙ` along paths.** For every path `c` from `1 / 2` and every analytic
+continuation `f` of the tower `polylogTower n = (Log, Li₁, …, Liₙ)` along `c`, Zagier's
+combination of the continued values at the endpoint is `Lₙ(c 1)`. In positive weight such a path
+automatically avoids `0` and `1`, since every continued germ is a tower germ. -/
 theorem singleValued_eq_of_isAnalyticContinuationAlong (n : ℕ)
-    {c : I → ℂ} (hcX : ∀ t, c t ≠ 0 ∧ c t ≠ 1) (hc0 : c 0 = 1 / 2)
+    {c : I → ℂ} (hc0 : c 0 = 1 / 2)
     {f : I → ℂ → Fin (n + 1) → ℂ} (hf : IsAnalyticContinuationAlong f c univ)
     (h0 : f 0 =ᶠ[𝓝 (1 / 2 : ℂ)] polylogTower n) :
     singleValued n (c 1) =
       let w : ℂ := ∑ k ∈ range n, (bernoulliCoeff k : ℂ) *
         f 1 (c 1) ⟨n - k, Nat.sub_lt_succ n k⟩ * (Real.log ‖c 1‖ : ℂ) ^ k
       if Odd n then w.re else w.im := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [singleValued_def]
+  -- Every continued germ is a tower germ, so the path avoids `0` and `1`.
+  have hgerm (t : I) : IsPolylogTowerGerm n (f t) (c t) :=
+    IsPolylogTowerGerm.of_isAnalyticContinuationAlong (F := polylogTower n) isPreconnected_univ
+      (mem_univ 0) (mem_univ t) hf (by rw [hc0]; exact h0)
+      (by rw [hc0, ← coe_basePt]; exact isPolylogTowerGerm_polylogTower_basePt n)
+  have hcX (t : I) : c t ≠ 0 ∧ c t ≠ 1 := ⟨(hgerm t).ne_zero, (hgerm t).ne_one hn.ne'⟩
   let γ : Path basePt ⟨c 1, hcX 1⟩ :=
     { toFun := fun t ↦ ⟨c t, hcX t⟩
       continuous_toFun := (continuousOn_univ.mp hf.continuousOn).subtype_mk _
