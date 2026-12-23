@@ -18,8 +18,9 @@ Hence it equals `ν` as soon as both give the same nonzero integral to a single 
 normalisation such as `∫ |f| ^ 2 = 1`.
 
 One function also detects Haar measures: a left-invariant measure is a Haar measure as soon as some
-compactly supported continuous function is integrable and not almost everywhere zero, for instance
-because its integral is nonzero. Both multiplicative and additive versions are provided.
+continuous function with Lindelöf support is integrable and not almost everywhere zero, for instance
+because its integral is nonzero. The support is Lindelöf if it is compact or σ-compact, and always
+on a second countable group. Both multiplicative and additive versions are provided.
 
 ## Main results
 
@@ -27,7 +28,7 @@ because its integral is nonzero. Both multiplicative and additive versions are p
   that gives a function the same nonzero integral as a Haar measure is that Haar measure. The
   additive version is `MeasureTheory.Measure.eq_addHaar_of_integral_eq`.
 * `MeasureTheory.Measure.isHaarMeasure_of_integrable_of_not_ae_eq_zero`: a left-invariant measure
-  for which some compactly supported continuous function is integrable and not almost everywhere
+  for which some continuous function with Lindelöf support is integrable and not almost everywhere
   zero is a Haar measure. The additive version is
   `MeasureTheory.Measure.isAddHaarMeasure_of_integrable_of_not_ae_eq_zero`.
 * `MeasureTheory.Measure.isHaarMeasure_of_integral_ne_zero`: the special case of a nonzero
@@ -47,32 +48,42 @@ open scoped NNReal
 
 namespace MeasureTheory.Measure
 
-/-- A left-invariant measure for which some compactly supported continuous function is integrable
-and not almost everywhere zero is a Haar measure. -/
-@[to_additive /-- A left-invariant measure for which some compactly supported continuous function is
-integrable and not almost everywhere zero is an additive Haar measure. -/]
+/-- A left-invariant measure for which some continuous function with Lindelöf support is integrable
+and not almost everywhere zero is a Haar measure. The support is Lindelöf if it is σ-compact
+(`IsSigmaCompact.isLindelof`), and always on a second countable group
+(`HereditarilyLindelofSpace.isLindelof`). -/
+@[to_additive /-- A left-invariant measure for which some continuous function with Lindelöf support
+is integrable and not almost everywhere zero is an additive Haar measure. The support is Lindelöf if
+it is σ-compact (`IsSigmaCompact.isLindelof`), and always on a second countable group
+(`HereditarilyLindelofSpace.isLindelof`). -/]
 theorem isHaarMeasure_of_integrable_of_not_ae_eq_zero {G E : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup E]
     {μ : Measure G} [μ.IsMulLeftInvariant] {f : G → E} (hf : Continuous f)
-    (hfc : HasCompactSupport f) (hfi : Integrable f μ) (h : ¬f =ᵐ[μ] 0) : μ.IsHaarMeasure := by
+    (hfl : IsLindelof (tsupport f)) (hfi : Integrable f μ) (h : ¬f =ᵐ[μ] 0) :
+    μ.IsHaarMeasure := by
   obtain ⟨x, hx⟩ := Function.ne_iff.1 fun h0 : f = 0 ↦ h (.of_eq h0)
   obtain ⟨ε, hε, hεx⟩ := exists_between (norm_pos_iff.2 hx)
-  -- The nonempty open set `{ε < ‖f‖}` has finite measure, and `tsupport f` is not a null set.
-  exact
-    { lt_top_of_isCompact := fun _ hK ↦ measure_lt_top_of_isCompact_of_isMulLeftInvariant _
+  refine
+    { -- The nonempty open set `{ε < ‖f‖}` has finite measure.
+      lt_top_of_isCompact := fun _ hK ↦ measure_lt_top_of_isCompact_of_isMulLeftInvariant _
         (isOpen_lt continuous_const hf.norm) ⟨x, hεx⟩ (hfi.measure_norm_gt_lt_top hε).ne hK
-      toIsOpenPosMeasure := isOpenPosMeasure_of_mulLeftInvariant_of_compact (tsupport f) hfc
-        fun h0 ↦ h (measure_mono_null (subset_tsupport f) h0) }
+      open_pos := fun U hU ⟨u, hu⟩ hU0 ↦ h ?_ }
+  -- Countably many translates of a null open set `U ≠ ∅` would cover `tsupport f`.
+  obtain ⟨t, ht, hft⟩ := hfl.elim_countable_subcover (fun g : G ↦ (g * ·) ⁻¹' U)
+    (fun g ↦ hU.preimage (continuous_const_mul g))
+    fun y _ ↦ Set.mem_iUnion.2 ⟨u * y⁻¹, by simpa using hu⟩
+  exact measure_mono_null ((subset_tsupport f).trans hft)
+    ((measure_biUnion_null_iff ht).2 fun g _ ↦ by rw [measure_preimage_mul, hU0])
 
-/-- A left-invariant measure that gives a compactly supported continuous function a nonzero
-integral is a Haar measure. -/
-@[to_additive /-- A left-invariant measure that gives a compactly supported continuous function a
-nonzero integral is an additive Haar measure. -/]
+/-- A left-invariant measure that gives a continuous function with Lindelöf support, for instance
+with compact support, a nonzero integral is a Haar measure. -/
+@[to_additive /-- A left-invariant measure that gives a continuous function with Lindelöf support,
+for instance with compact support, a nonzero integral is an additive Haar measure. -/]
 theorem isHaarMeasure_of_integral_ne_zero {G E : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] [NormedAddCommGroup E]
     [NormedSpace ℝ E] {μ : Measure G} [μ.IsMulLeftInvariant] {f : G → E} (hf : Continuous f)
-    (hfc : HasCompactSupport f) (h : ∫ x, f x ∂μ ≠ 0) : μ.IsHaarMeasure :=
-  isHaarMeasure_of_integrable_of_not_ae_eq_zero hf hfc (.of_integral_ne_zero h)
+    (hfl : IsLindelof (tsupport f)) (h : ∫ x, f x ∂μ ≠ 0) : μ.IsHaarMeasure :=
+  isHaarMeasure_of_integrable_of_not_ae_eq_zero hf hfl (.of_integral_ne_zero h)
     fun h0 ↦ h (integral_eq_zero_of_ae h0)
 
 variable {G E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]

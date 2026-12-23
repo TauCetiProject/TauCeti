@@ -375,7 +375,7 @@ theorem integral_lineDeriv_eq_zero (φ : 𝓓^{n}(Ω, F)) (hn : 1 ≤ n) (w : E)
     (hc.continuous_fderiv one_ne_zero).clm_apply continuous_const
   by_contra h
   have := Measure.isAddHaarMeasure_of_integral_ne_zero hd
-    (φ.hasCompactSupport.fderiv_apply ℝ w) h
+    (φ.hasCompactSupport.fderiv_apply ℝ w).isCompact.isLindelof h
   exact h (TauCeti.integral_fderiv_apply_eq_zero_of_hasCompactSupport hc φ.hasCompactSupport w)
 
 end LineDeriv
