@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.RegularValue.LocalEquations
 public import TauCeti.Topology.Algebra.Projectivization.Incidence
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Topology.PathComponent
 
 /-!
 # Holomorphic families of projective complete intersections
@@ -30,7 +31,7 @@ The affine chart equations are those of `projectiveIncidenceChartEquations`. The
 in the projective variable is onto by the cone Jacobian test, so the theorem on families
 defined by local regular equations applies. Combining `isSubmersion_fst` with the properness
 theorem `isProperMap_fst` shows that nonempty fibres stay nonempty along paths through
-full-rank parameters (`nonempty_iff_of_joined`).
+full-rank parameters (`nonempty_complexProjectiveZeroLocus_iff_of_joined`).
 
 ## References
 
@@ -46,24 +47,6 @@ namespace TauCeti.ComplexProjectiveFamily
 
 variable {ι : Type*} {N n : ℕ} {d : ι → ℕ}
 
-/-- The open set of systems whose cone Jacobian is onto at every projective zero. -/
-def fullRankParameters (N : ℕ) (d : ι → ℕ) :
-    TopologicalSpace.Opens (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
-  ⟨(Prod.fst '' complexProjectiveBadRankLocus N d)ᶜ,
-    (isClosed_image_fst_complexProjectiveBadRankLocus d).isOpen_compl⟩
-
-/-- Full rank can be checked at the chosen representative of each projective zero. -/
-@[simp]
-theorem mem_fullRankParameters_iff
-    {p : ∀ k, homogeneousSubmodule (Fin N) ℂ (d k)} :
-    p ∈ fullRankParameters N d ↔
-      ∀ L ∈ complexProjectiveZeroLocus (fun k ↦ (p k : MvPolynomial (Fin N) ℂ)),
-        Function.Surjective (jacobiMatrixAt (fun k ↦ (p k : MvPolynomial (Fin N) ℂ))
-          L.rep).mulVec := by
-  simp only [fullRankParameters, TopologicalSpace.Opens.mem_mk, mem_compl_iff, mem_image,
-    Prod.exists, mem_complexProjectiveBadRankLocus, mem_complexProjectiveIncidence]
-  grind
-
 variable {P H B V : Type*} [NormedAddCommGroup P] [NormedSpace ℂ P]
   [TopologicalSpace H] {J : ModelWithCorners ℂ P H}
   [TopologicalSpace B] [ChartedSpace H B]
@@ -78,7 +61,7 @@ variable [Fintype ι]
 include hc in
 /-- The equations of a holomorphic family are holomorphic jointly in the parameter and the
 projective point on each standard affine open. -/
-theorem contMDiffOn_chartEquations (i : Fin (n + 1)) :
+theorem contMDiffOn_projectiveIncidenceChartEquations (i : Fin (n + 1)) :
     ContMDiffOn (J.prod 𝓘(ℂ, Fin n → ℂ)) 𝓘(ℂ, ι → ℂ) ω
       (fun x : B × ℙ ℂ (Fin (n + 1) → ℂ) ↦ projectiveIncidenceChartEquations i
         (affineChart i x.2) (c x.1)) (univ ×ˢ affineOpen i) := by
@@ -113,7 +96,7 @@ private theorem exists_chartedSpace :
   refine ⟨univ ×ˢ affineOpen i,
     fun b L ↦ projectiveIncidenceChartEquations i (affineChart i L) (c b),
     isOpen_univ.prod (isOpen_affineOpen i), ⟨mem_univ _, hi⟩,
-    contMDiffOn_chartEquations e hc i, ?_, fun y hy ↦ ?_⟩
+    contMDiffOn_projectiveIncidenceChartEquations e hc i, ?_, fun y hy ↦ ?_⟩
   · have hz := mem_complexProjectiveFamily.mp hx
     have hp := fun k ↦ (mem_homogeneousSubmodule _ _).mp (c x.1 k).property
     simp only [isRegularPoint_iff]
@@ -133,7 +116,17 @@ noncomputable def chartedSpace :
     ChartedSpace (Fin (finrank ℂ P + n - Fintype.card ι) → ℂ) (complexProjectiveFamily c) :=
   (exists_chartedSpace e hc hrank).choose
 
-/-- The incidence manifold has complex dimension `dim B + n - |ι|` over a base `B`. -/
+/-- The atlas on the total space is independent of the linear coordinates used to
+express holomorphy of the coefficients. -/
+theorem chartedSpace_eq {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    (e' : (∀ k, homogeneousSubmodule (Fin (n + 1)) ℂ (d k)) ≃L[ℂ] V')
+    (hc' : ContMDiff J 𝓘(ℂ, V') ω (e' ∘ c)) :
+    chartedSpace e hc hrank = chartedSpace e' hc' hrank := by
+  unfold chartedSpace
+  rfl
+
+/-- With the atlas `chartedSpace`, the total space of a full-rank holomorphic family is a
+complex-analytic manifold of dimension `dim B + n - |ι|`. -/
 theorem isManifold :
     letI := chartedSpace e hc hrank
     IsManifold 𝓘(ℂ, Fin (finrank ℂ P + n - Fintype.card ι) → ℂ) ω
@@ -205,31 +198,68 @@ theorem isSmoothEmbedding_fiberHomeomorph_val (b : B) :
 
 /-! ### The universal family -/
 
+/-- The model space of monomial coefficients for systems of degrees `d` in `N` variables. -/
+abbrev CoefficientModel (N : ℕ) (d : ι → ℕ) :=
+  ∀ k, {s : Fin N →₀ ℕ // s.degree = d k} → ℂ
+
+/-- Monomial coordinates on the product of homogeneous polynomial spaces. -/
+noncomputable abbrev coefficientEquiv (N : ℕ) (d : ι → ℕ) :
+    (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) ≃L[ℂ] CoefficientModel N d :=
+  ContinuousLinearEquiv.piCongrRight fun k ↦ homogeneousCoeffEquiv (d k)
+
+/-- The atlas on systems of homogeneous polynomials given by monomial coordinates.
+Use this as a local instance. -/
+@[instance_reducible]
+noncomputable def coefficientChartedSpace (N : ℕ) (d : ι → ℕ) :
+    ChartedSpace (CoefficientModel N d) (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
+  (coefficientEquiv N d).toHomeomorph.pullbackChartedSpace
+
+attribute [local instance] coefficientChartedSpace
+
+/-- Systems of homogeneous polynomials form a complex manifold in monomial coordinates. -/
+theorem isManifold_coefficientChartedSpace (N : ℕ) (d : ι → ℕ) (r : ℕ∞ω) :
+    IsManifold 𝓘(ℂ, CoefficientModel N d) r (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
+  (coefficientEquiv N d).toHomeomorph.pullback_isManifold 𝓘(ℂ, CoefficientModel N d) r
+
+attribute [local instance] isManifold_coefficientChartedSpace
+
+/-- The inclusion of the full-rank open set is holomorphic in monomial coordinates. -/
+theorem contMDiff_coefficientEquiv_comp_subtypeVal (N : ℕ) (d : ι → ℕ) :
+    ContMDiff 𝓘(ℂ, CoefficientModel N d) 𝓘(ℂ, CoefficientModel N d) ω
+      (coefficientEquiv N d ∘ (Subtype.val : fullRankParameters N d → _)) := by
+  have h := ((coefficientEquiv N d).toHomeomorph.pullbackDiffeomorph
+    𝓘(ℂ, CoefficientModel N d) ω).contMDiff
+  rw [Homeomorph.coe_pullbackDiffeomorph] at h
+  exact h.comp contMDiff_subtypeVal
+
+/-- The universal incidence projection over the full-rank parameter locus is a
+holomorphic submersion. -/
+theorem isSubmersion_fst_fullRankParameters (n : ℕ) (d : ι → ℕ) :
+    let c := (Subtype.val : fullRankParameters (n + 1) d → _)
+    letI := chartedSpace (c := c) (coefficientEquiv (n + 1) d)
+      (contMDiff_coefficientEquiv_comp_subtypeVal (n + 1) d) (fun b ↦ b.property)
+    IsSubmersion 𝓘(ℂ, Fin (finrank ℂ (CoefficientModel (n + 1) d) + n - Fintype.card ι) → ℂ)
+      𝓘(ℂ, CoefficientModel (n + 1) d) ω (fun x : complexProjectiveFamily c ↦ x.val.1) :=
+  isSubmersion_fst (coefficientEquiv (n + 1) d)
+    (contMDiff_coefficientEquiv_comp_subtypeVal (n + 1) d) (fun b ↦ b.property)
+
 omit [Fintype ι] in
-/-- On the full-rank open set, the systems admitting a projective zero form a union of
-connected components. This uses both openness of the submersion and properness of the
-universal projection, without assuming that projection is surjective. -/
-theorem isClopen_setOf_nonempty [Finite ι] (N : ℕ) (d : ι → ℕ) :
+/-- Among full-rank systems, those with a nonempty projective zero locus form an open
+and closed set, hence a union of connected components. Empty zero loci are allowed. -/
+theorem isClopen_setOf_nonempty_complexProjectiveZeroLocus [Finite ι] (N : ℕ) (d : ι → ℕ) :
     IsClopen {p : fullRankParameters N d |
       (complexProjectiveZeroLocus fun k ↦ (p.val k : MvPolynomial (Fin N) ℂ)).Nonempty} := by
   cases N with
   | zero => simp [isClopen_empty]
   | succ n =>
     let := Fintype.ofFinite ι
-    let W := ∀ k, {s : Fin (n + 1) →₀ ℕ // s.degree = d k} → ℂ
-    let Φ : (∀ k, homogeneousSubmodule (Fin (n + 1)) ℂ (d k)) ≃L[ℂ] W :=
-      ContinuousLinearEquiv.piCongrRight fun k ↦ homogeneousCoeffEquiv (d k)
-    let := Φ.toHomeomorph.pullbackChartedSpace (H := W)
-    have := Φ.toHomeomorph.pullback_isManifold 𝓘(ℂ, W) ω
+    let Φ := coefficientEquiv (n + 1) d
     let c := (Subtype.val : fullRankParameters (n + 1) d → _)
-    have hc : ContMDiff 𝓘(ℂ, W) 𝓘(ℂ, W) ω (Φ ∘ c) := by
-      have hΦ := (Φ.toHomeomorph.pullbackDiffeomorph 𝓘(ℂ, W) ω).contMDiff
-      rw [Homeomorph.coe_pullbackDiffeomorph] at hΦ
-      exact hΦ.comp contMDiff_subtypeVal
+    have hc := contMDiff_coefficientEquiv_comp_subtypeVal (n + 1) d
     have hr : ∀ b, c b ∈ fullRankParameters (n + 1) d := fun b ↦ b.property
     let := chartedSpace Φ hc hr
     have := isManifold Φ hc hr
-    have hπ := isSubmersion_fst Φ hc hr
+    have hπ := isSubmersion_fst_fullRankParameters n d
     have hclosed := (isProperMap_fst c continuous_subtypeVal).isClosedMap.isClosed_range
     have hrange : Set.range (fun x : complexProjectiveFamily c ↦ x.val.1) =
         {p : fullRankParameters (n + 1) d |
@@ -246,11 +276,11 @@ theorem isClopen_setOf_nonempty [Finite ι] (N : ℕ) (d : ι → ℕ) :
 
 omit [Fintype ι] in
 /-- A path through full-rank systems preserves nonemptiness of the projective zero locus. -/
-theorem nonempty_iff_of_joined [Finite ι] {p q : fullRankParameters N d} (h : Joined p q) :
+theorem nonempty_complexProjectiveZeroLocus_iff_of_joined [Finite ι]
+    {p q : fullRankParameters N d} (h : Joined p q) :
     (complexProjectiveZeroLocus fun k ↦ (p.val k : MvPolynomial (Fin N) ℂ)).Nonempty ↔
       (complexProjectiveZeroLocus fun k ↦ (q.val k : MvPolynomial (Fin N) ℂ)).Nonempty := by
-  have hc := isClopen_setOf_nonempty N d
-  exact ⟨fun hp ↦ hc.connectedComponent_subset hp (pathComponent_subset_component p h),
-    fun hq ↦ hc.connectedComponent_subset hq (pathComponent_subset_component q h.symm)⟩
+  have hc := isClopen_setOf_nonempty_complexProjectiveZeroLocus N d
+  exact ⟨fun hp ↦ hc.pathComponent_subset p hp h, fun hq ↦ hc.pathComponent_subset q hq h.symm⟩
 
 end TauCeti.ComplexProjectiveFamily

@@ -40,7 +40,7 @@ variable {𝕜 E H M F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {r : ℕ∞ω} [IsManifold I r M]
 
 /-- A local system of regular equations admits a slice chart of the expected dimension.
@@ -53,6 +53,8 @@ theorem _root_.ContMDiffOn.exists_sliceChart_of_isRegularPoint {g : M → F} {U 
       ContMDiffOn I 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) r e e.source ∧
       ContMDiffOn 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) I r e.symm e.target ∧
       ∀ y ∈ e.source, (e y).2 = g y := by
+  have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective
+    (mfderiv I 𝓘(𝕜, F) g x).toLinearMap (isRegularPoint_iff.mp hreg)
   obtain ⟨φ, L, hxφ, hφ, -, hEq⟩ :=
     hg.exists_domChart_mem_maximalAtlas_of_surjective_mfderiv hU hx hr
       (isRegularPoint_iff.mp hreg)
@@ -65,9 +67,19 @@ theorem _root_.ContMDiffOn.exists_sliceChart_of_isRegularPoint {g : M → F} {U 
     contMDiffOn_univ.mp (I.range_eq_univ ▸ I.contMDiffOn_symm)
   have ht : ContMDiffOn 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) I r ψ.symm ψ.target :=
     (contMDiffOn_symm_of_mem_maximalAtlas hφ).comp
-      (hi.comp A.symm.contDiff.contMDiff).contMDiffOn (fun _ hy ↦ hy)
-  refine ⟨ψ.restrOpen U hU, ⟨hxφ, hx⟩, inter_subset_right, hs.mono inter_subset_left,
-    ht.mono inter_subset_left, fun y hy ↦ ?_⟩
+      (hi.comp A.symm.contDiff.contMDiff).contMDiffOn (fun _ hy ↦ by simpa [ψ] using hy)
+  have hsource : (ψ.restrOpen U hU).source = φ.source ∩ U := by
+    simp only [OpenPartialHomeomorph.restrOpen_source, ψ,
+      OpenPartialHomeomorph.transHomeomorph_source]
+  -- Restriction intersects the target with the inverse chart's preimage of U.
+  refine ⟨ψ.restrOpen U hU, ?_, ?_, hs.mono ?_, ht.mono inter_subset_left, fun y hy ↦ ?_⟩
+  · rw [hsource]
+    exact ⟨hxφ, hx⟩
+  · rw [hsource]
+    exact inter_subset_right
+  · rw [OpenPartialHomeomorph.restrOpen_source]
+    exact inter_subset_left
+  rw [hsource] at hy
   have hyφ : y ∈ φ.source := hy.1
   have hy' : y ∈ (φ.extend I).source := by rwa [φ.extend_source]
   -- The preferred chart on the vector-space target is the identity.
@@ -90,6 +102,8 @@ theorem exists_isSmoothEmbedding_of_local_regular_equations {s : Set M} (hr : 1 
       ContMDiffOn I 𝓘(𝕜, K × F) r e e.source ∧ ContMDiffOn 𝓘(𝕜, K × F) I r e.symm e.target ∧
       Nonempty ((K × F) ≃L[𝕜] E) := by
     obtain ⟨U, g, hU, hx, hg, hreg, heq⟩ := h x x.property
+    have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective
+      (mfderiv I 𝓘(𝕜, F) g x.val).toLinearMap (isRegularPoint_iff.mp hreg)
     obtain ⟨e, he, hsub, hs, hi, hval⟩ := hg.exists_sliceChart_of_isRegularPoint hU hx hr hreg
     refine ⟨e, he, isSliceChart_iff.mpr fun y hy ↦ ?_, hs, hi,
       ⟨ContinuousLinearEquiv.ofFinrankEq ?_⟩⟩
@@ -150,11 +164,13 @@ theorem exists_isSubmersion_fst_of_local_regular_equations {s : Set (B × M)} (h
   let D := mfderiv (J.prod I) 𝓘(𝕜, F) (uncurry g) x.val
   obtain ⟨v, hv'⟩ := isRegularPoint_iff.mp hv (D (u, 0))
   have hk : (u, 0) - (0, v) ∈ D.ker :=
-    (map_sub D (u, 0) (0, v)).trans (sub_eq_zero.mpr
-      (hv'.symm.trans (hd.mfderiv_uncurry_apply_zero_mk v).symm))
+    LinearMap.mem_ker.mpr ((map_sub D (u, 0) (0, v)).trans (sub_eq_zero.mpr
+      (hv'.symm.trans (hd.mfderiv_uncurry_apply_zero_mk v).symm)))
   obtain ⟨w, hw⟩ := ht.ge hk
   refine ⟨w, ?_⟩
   rw [(he.contMDiff x).mdifferentiableAt hr0 |>.mfderiv_fst_apply]
-  exact (congrArg (fun t : TangentSpace (J.prod I) x.val ↦ t.1) hw).trans (sub_zero u)
+  -- The product tangent space is definitionally the product of the two model spaces.
+  exact (congrArg (fun t : P × E ↦ t.1) hw).trans
+    ((Prod.fst_sub _ _).trans (sub_zero u))
 
 end TauCeti

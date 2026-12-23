@@ -53,6 +53,8 @@ Any hyperplane `{ℓ = 0}` is carried onto a coordinate hyperplane by a linear a
   `c` of homogeneous equations of degrees `d` in `N` variables and a point `L` of its zero locus.
 * `TauCeti.complexProjectiveBadRankLocus N d`: the points of the incidence variety where the
   cone Jacobian of the equations is not surjective.
+* `TauCeti.ComplexProjectiveFamily.fullRankParameters N d`: the open set of coefficients
+  outside the projection of the bad-rank locus.
 
 ## Main results
 
@@ -252,6 +254,29 @@ theorem isClosed_complexProjectiveBadRankLocus (d : ι → ℕ) :
 theorem isClosed_image_fst_complexProjectiveBadRankLocus (d : ι → ℕ) :
     IsClosed (Prod.fst '' complexProjectiveBadRankLocus N d) :=
   isClosedMap_fst_of_compactSpace _ (isClosed_complexProjectiveBadRankLocus d)
+
+namespace ComplexProjectiveFamily
+
+/-- The open set of systems whose cone Jacobian is onto at every projective zero. -/
+def fullRankParameters (N : ℕ) (d : ι → ℕ) :
+    TopologicalSpace.Opens (∀ k, homogeneousSubmodule (Fin N) ℂ (d k)) :=
+  ⟨(Prod.fst '' complexProjectiveBadRankLocus N d)ᶜ,
+    (isClosed_image_fst_complexProjectiveBadRankLocus d).isOpen_compl⟩
+
+/-- Full rank can be checked at the chosen representative of each projective zero. -/
+@[simp]
+theorem mem_fullRankParameters_iff
+    {p : ∀ k, homogeneousSubmodule (Fin N) ℂ (d k)} :
+    p ∈ fullRankParameters N d ↔
+      ∀ L ∈ complexProjectiveZeroLocus (fun k ↦ (p k : MvPolynomial (Fin N) ℂ)),
+        Function.Surjective (jacobiMatrixAt (fun k ↦ (p k : MvPolynomial (Fin N) ℂ))
+          L.rep).mulVec := by
+  simp only [fullRankParameters, TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff,
+    Set.mem_image, Prod.exists, mem_complexProjectiveBadRankLocus,
+    mem_complexProjectiveIncidence]
+  grind
+
+end ComplexProjectiveFamily
 
 /-- **Full rank is an open condition on the equations.** The families `c` of homogeneous
 equations of degrees `d` whose cone Jacobian is surjective at every nonzero common zero form an
