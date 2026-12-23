@@ -27,7 +27,9 @@ restrictions by `pullHom` of two components of a family of morphisms between can
 data related by the gluing morphisms (`DescentData.pullHom_eq_comp_pullHom`). It also states the
 identity, cocycle and symmetry laws of the gluing isomorphisms `DescentData.iso`
 (`DescentData.iso_self`, `DescentData.iso_trans`, `DescentData.iso_symm`); the inverse law is
-Mathlib's `DescentData.iso_inv`.
+Mathlib's `DescentData.iso_inv`. For descent along one morphism, the restrictions of a single
+transition morphism satisfy the cocycle and unit conditions
+(`DescentData.pullHom_comp_pullHom_of_eq_hom`, `DescentData.pullHom_eq_id_of_eq_hom`).
 
 Descent data form a groupoid when each fibre over the cover is a groupoid
 (`Pseudofunctor.descentData_isGroupoid`).
@@ -142,6 +144,42 @@ lemma hom_comp_hom ⦃Y : C⦄ ⦃i₁ i₂ i₃ : ι⦄ (q q' : Y ⟶ S) (f₁ 
       D.hom q f₁ f₃ hf₁ (hf₃.trans (hf₂'.symm.trans hf₂)) := by
   obtain rfl : q' = q := hf₂'.symm.trans hf₂
   exact D.hom_comp _ _ _ _ _ _ _
+
+section Self
+
+/-! For a family of copies of one morphism `p : Z ⟶ S`, the laws of a descent datum give the cocycle
+and unit conditions for the restrictions of a single transition morphism `φ`. -/
+
+variable {Z : C} {p : Z ⟶ S} (D : F.DescentData (fun _ : ι ↦ p)) {i : ι} {Y Y' : C} {a b : Y ⟶ Z}
+  (h : a ≫ p = b ≫ p)
+  {φ : (F.map a.op.toLoc).toFunctor.obj (D.obj i) ⟶ (F.map b.op.toLoc).toFunctor.obj (D.obj i)}
+
+include h
+
+/-- **The cocycle condition for one transition morphism.** Let `φ` be the transition morphism over
+`Y` of a descent datum along `p`, for `a, b : Y ⟶ Z` with `a ≫ p = b ≫ p`. If `g₁`, `g₂` and `g₃`
+send a point of `Y'` to points of `Y` over `(x, y)`, `(y, z)` and `(x, z)`, then the restrictions of
+`φ` along `g₁` and `g₂` compose to its restriction along `g₃`. -/
+lemma pullHom_comp_pullHom_of_eq_hom (hφ : φ = D.hom (a ≫ p) a b rfl h.symm) {g₁ g₂ g₃ : Y' ⟶ Y}
+    {x y z : Y' ⟶ Z} (h₁ : g₁ ≫ a = x) (h₁' : g₁ ≫ b = y) (h₂ : g₂ ≫ a = y) (h₂' : g₂ ≫ b = z)
+    (h₃ : g₃ ≫ a = x) (h₃' : g₃ ≫ b = z) :
+    LocallyDiscreteOpToCat.pullHom φ g₁ x y h₁ h₁' ≫
+        LocallyDiscreteOpToCat.pullHom φ g₂ y z h₂ h₂' =
+      LocallyDiscreteOpToCat.pullHom φ g₃ x z h₃ h₃' := by
+  rw [hφ, D.pullHom_hom g₁ _ (x ≫ p) (by rw [← h₁, Category.assoc]) _ _ rfl h.symm _ _ h₁ h₁',
+    D.pullHom_hom g₂ _ (y ≫ p) (by rw [← h₂, Category.assoc]) _ _ rfl h.symm _ _ h₂ h₂',
+    D.pullHom_hom g₃ _ (x ≫ p) (by rw [← h₃, Category.assoc]) _ _ rfl h.symm _ _ h₃ h₃',
+    D.hom_comp_hom]
+
+/-- **The unit condition for one transition morphism.** The restriction of a transition morphism
+`φ` of a descent datum along `p` to a point of `Y` over `(x, x)` is the identity. -/
+lemma pullHom_eq_id_of_eq_hom (hφ : φ = D.hom (a ≫ p) a b rfl h.symm) {g : Y' ⟶ Y} {x : Y' ⟶ Z}
+    (h₁ : g ≫ a = x) (h₂ : g ≫ b = x) :
+    LocallyDiscreteOpToCat.pullHom φ g x x h₁ h₂ = 𝟙 _ := by
+  rw [hφ, D.pullHom_hom g _ (x ≫ p) (by rw [← h₁, Category.assoc]) _ _ rfl h.symm _ _ h₁ h₂,
+    D.hom_self _ _ rfl]
+
+end Self
 
 /-- On the diagonal, the gluing isomorphism `DescentData.iso` is the identity. -/
 @[simp]

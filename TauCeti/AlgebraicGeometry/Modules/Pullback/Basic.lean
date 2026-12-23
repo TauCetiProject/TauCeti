@@ -66,7 +66,8 @@ free modules.
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
 * `pullbackObjUnitIso` identifies the pulled-back structure sheaf with the structure sheaf.
-  It respects identity, composition and equality. Its lemma `pullbackObjUnitIso_inv_conj_comp`
+  It respects identity, composition, equality and, by `pullbackCompIsoOfCommSq_hom_app_unit_comp`,
+  the comparison of a commutative square. Its lemma `pullbackObjUnitIso_inv_conj_comp`
   computes pullback of a function factored through a pulled-back module.
 * `pushforwardLaxMonoidal` and `pullbackOplaxMonoidal` have structure maps
   `pushforward_ε`, `pullback_η` and `pullback_δ`. The latter is invertible by `isIso_pullback_δ`.
@@ -788,6 +789,18 @@ lemma pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso {W A B Z : Scheme.
   rw [Scheme.Modules.pullbackObjUnitIso_comp b s,
     ← Scheme.Modules.pullbackObjUnitIso_congr hb, Iso.inv_hom_id_app_assoc,
     pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso_self a r q ha]
+
+/-- The comparison `a^* p^* 𝒪_Y ≅ b^* q^* 𝒪_Y` of a commutative square corresponds to the identity
+of the structure sheaf. -/
+lemma pullbackCompIsoOfCommSq_hom_app_unit_comp {A B T Y : Scheme.{u}} {a : T ⟶ A}
+    {b : T ⟶ B} {p : A ⟶ Y} {q : B ⟶ Y} (h : CommSq a b p q) :
+    (pullbackCompIsoOfCommSq h).hom.app (𝟙_ Y.Modules) ≫
+        (pullback b).map (pullbackObjUnitIso q).hom =
+      (pullback a).map (pullbackObjUnitIso p).hom ≫
+        (pullbackObjUnitIso a).hom ≫ (pullbackObjUnitIso b).inv := by
+  have h' := pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso _ p q a b h.w rfl
+  rw [← Category.assoc, Iso.eq_comp_inv, ← h', pullbackCompIsoOfCommSq_hom_app]
+  simp only [pullbackCongr_refl, Iso.refl_inv, NatTrans.id_app, Category.id_comp, Category.assoc]
 
 /-- Pulling back along `f : X ⟶ Y` a function `a ≫ b` on `Y`, factored through `g^* M`, is the
 composite of the pulled-back factors, after the identifications `f^* 𝒪_Y ≅ 𝒪_X` and
