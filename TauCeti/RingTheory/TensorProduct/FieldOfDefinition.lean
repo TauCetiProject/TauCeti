@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.FieldOfDefinition
 public import TauCeti.RingTheory.MvPolynomial.Ideal.FieldOfDefinition
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Ideals of a scalar extension that descend to an intermediate field
@@ -178,9 +179,11 @@ theorem DescendsTo.sup {I₁ I₂ : Ideal (K ⊗[k] R)} (h₁ : I₁.DescendsTo 
 
 /-- The extension to `K ⊗[k] R` of an ideal `J` of `R` descends to every intermediate field: the
 base change of a closed subscheme defined over `k` is defined over every intermediate field. -/
+@[simp]
 theorem descendsTo_map_includeRight (J : Ideal R) (F : IntermediateField k K) :
-    (J.map (Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R).toRingHom).DescendsTo F := by
-  refine ⟨(Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R).toRingHom '' J, ?_,
+    (J.map ((Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R) : R →+* K ⊗[k] R)).DescendsTo
+      F := by
+  refine ⟨((Algebra.TensorProduct.includeRight : R →ₐ[k] K ⊗[k] R) : R →+* K ⊗[k] R) '' J, ?_,
     by rw [← map_span, span_eq]⟩
   rintro _ ⟨r, -, rfl⟩
   exact ⟨1 ⊗ₜ r, by simp⟩
@@ -231,21 +234,14 @@ theorem descendsTo_iff_isDefinedOver_map {σ : Type*} {J : Ideal (K ⊗[k] MvPol
       (J.map (MvPolynomial.algebraTensorAlgEquiv (σ := σ) k K :
         K ⊗[k] MvPolynomial σ k →+* MvPolynomial σ K)).IsDefinedOver F.toSubfield := by
   set e := MvPolynomial.algebraTensorAlgEquiv (σ := σ) k K
-  let b := MvPolynomial.basisMonomials σ k
   -- Coordinates in the monomial basis are coefficients, so `e` matches the image of
   -- `F ⊗[k] k[X_i : i ∈ σ]` with the polynomials with coefficients in `F`.
-  have hb (p : MvPolynomial σ k) (m : σ →₀ ℕ) : b.repr p m = p.coeff m := rfl
-  have hrepr (x : K ⊗[k] MvPolynomial σ k) (m : σ →₀ ℕ) :
-      (b.baseChange K).repr x m = (e x).coeff m := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a p =>
-      simp [e, hb, Module.Basis.baseChange_repr_tmul_eq_smul_mapRange, MvPolynomial.coeff_map]
-    | add x y hx hy => simp [hx, hy]
   have hmem (x : K ⊗[k] MvPolynomial σ k) :
       e x ∈ MvPolynomial.coeffsIn σ F.toSubfield.toSubring.toAddSubgroup.toIntSubmodule ↔
         x ∈ LinearMap.range (F.val.toLinearMap.rTensor (MvPolynomial σ k)) := by
-    rw [b.mem_range_rTensor_iff, MvPolynomial.mem_coeffsIn_subfield_iff]
-    simp [hrepr]
+    rw [(MvPolynomial.basisMonomials σ k).mem_range_rTensor_iff,
+      MvPolynomial.mem_coeffsIn_subfield_iff]
+    simp [e, MvPolynomial.coeff_algebraTensorAlgEquiv]
   have hf : Function.Bijective (e : K ⊗[k] MvPolynomial σ k →+* MvPolynomial σ K) := e.bijective
   have hset : ((J.map (e : K ⊗[k] MvPolynomial σ k →+* MvPolynomial σ K) : Set _) ∩
       MvPolynomial.coeffsIn σ F.toSubfield.toSubring.toAddSubgroup.toIntSubmodule) =

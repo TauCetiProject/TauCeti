@@ -52,6 +52,8 @@ spaces of polynomials, `Submodule.span_inter_coeffsIn_iInf_eq`.
   an `F`-subspace of `F ⊗[k] V`.
 * `Submodule.descendsTo_bot_iff`: `W` descends to `k` exactly when it is the base change of a
   `k`-subspace of `V`.
+* `Submodule.descendsTo_baseChange`: the base change of a `k`-subspace of `V` descends to every
+  intermediate field.
 * `Submodule.descendsTo_iff_span_inter_eq`: `W` descends to `F` exactly when it is spanned by its
   tensors in the image of `F ⊗[k] V`.
 * `Submodule.descendsTo_iInf_iff`, `Submodule.descendsTo_inf_iff`: a subspace descends to an
@@ -180,6 +182,12 @@ theorem descendsTo_bot_iff : W.DescendsTo ⊥ ↔ ∃ U : Submodule k V, U.baseC
     refine descendsTo_span ?_
     rintro _ ⟨v, -, rfl⟩
     exact ⟨1 ⊗ₜ v, by simp⟩
+
+/-- The base change to `K` of a `k`-subspace of `V` descends to every intermediate field. -/
+@[simp]
+theorem descendsTo_baseChange (U : Submodule k V) (F : IntermediateField k K) :
+    (U.baseChange K).DescendsTo F :=
+  (descendsTo_bot_iff.2 ⟨U, rfl⟩).mono bot_le
 
 /-- **Descent through an intersection of intermediate fields.** A `K`-subspace of `K ⊗[k] V`
 descends to the intersection of a family of intermediate fields of `K/k` exactly when it descends
