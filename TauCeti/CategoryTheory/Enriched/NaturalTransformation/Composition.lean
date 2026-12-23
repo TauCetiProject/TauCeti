@@ -69,10 +69,9 @@ variable {F G H K : EnrichedFunctor V C' D'}
 theorem toOrdinary_injective :
     Function.Injective (toOrdinary (V := V) (F := F) (G := G)) := by
   intro α β h
-  ext X
-  apply (Function.LeftInverse.injective (ForgetEnrichment.homTo_homOf (C := D') V))
-  simpa only [toOrdinary_app', ForgetEnrichment.to_of] using
-    NatTrans.congr_app h (ForgetEnrichment.of V X)
+  apply ext_homOf
+  intro X
+  simpa only [toOrdinary_app] using NatTrans.congr_app h (ForgetEnrichment.of V X)
 
 /-- Composition of whole unit-graded transformations is associative. -/
 @[simp]
