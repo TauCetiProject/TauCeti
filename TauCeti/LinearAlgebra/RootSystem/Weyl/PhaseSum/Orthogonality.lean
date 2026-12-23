@@ -76,6 +76,7 @@ def phaseRadical : AddSubgroup M where
 
 variable {B e Λ}
 
+@[simp]
 theorem mem_phaseRadical {t : M} :
     t ∈ B.phaseRadical e Λ ↔ t ∈ Λ ∧ ∀ y ∈ Λ, e (B.form t y) = 1 :=
   Iff.rfl
@@ -171,7 +172,7 @@ private theorem sum_quotient (hΛ : ∀ (w : P.weylGroup), ∀ x ∈ Λ, w • x
   have hψ (y : Λ) : ψ y = e (B.form (w⁻¹ • x - z) y) := AddChar.compAddMonoidHom_apply ..
   have hT : ∀ t ∈ (B.phaseRadical e Λ).addSubgroupOf Λ, ψ t = 1 := fun t ht ↦ by
     have h := InvariantForm.apply_form_eq_of_sub_mem_phaseRadical (z := 0) hu
-      (by simpa using AddSubgroup.mem_addSubgroupOf.mp ht)
+      (by simpa only [sub_zero] using AddSubgroup.mem_addSubgroupOf.mp ht)
     rw [hψ, h, map_zero, AddChar.map_zero_eq_one]
   have hψ0 : ψ = 0 ↔ w⁻¹ • x - z ∈ B.phaseRadical e Λ :=
     ⟨fun h ↦ ⟨hu, fun y hy ↦ by rw [← hψ ⟨y, hy⟩, h, AddChar.zero_apply]⟩,

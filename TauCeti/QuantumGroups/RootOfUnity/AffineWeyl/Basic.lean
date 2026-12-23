@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 
 /-!
 # The level-`ℓ` affine Weyl group
@@ -41,6 +43,10 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
 
 * `RootPairing.dotAction_affineCoreflection_levelPairing`: the generators of the dot action.
 * `RootPairing.mem_affineWeylGroup_levelPairing_iff`: `W_ℓ = W ⋉ M_ℓ`.
+* `RootPairing.exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add`: the map `x ↦ w x + t`
+  lies in `W_ℓ` for `w ∈ W` and `t ∈ M_ℓ`.
+* `RootPairing.Base.relIndex_span_rootLevel_smul_root_ne_zero`: `M_ℓ` has finite index in the
+  lattice of integral weights.
 * `RootPairing.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing`: `W_ℓ`
   preserves the weights that are integral on every coroot.
 * `RootPairing.dotAction_apply_add_of_mem_affineWeylGroup_levelPairing`: the dot action of
@@ -90,6 +96,26 @@ theorem mem_affineWeylGroup_levelPairing_iff {f : M ≃ᵃ[K] M} :
     funext (P.coreflection_levelPairing hd ℓ)
   rw [mem_affineWeylGroup_iff, ← corootSpan_levelPairing_int, h]
 
+/-- The affine map `x ↦ w x + t` lies in the level-`ℓ` affine Weyl group for `w ∈ W` and
+`t ∈ M_ℓ`. -/
+theorem exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add (w : P.weylGroup) {t : M}
+    (ht : t ∈ span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)) :
+    ∃ f ∈ (P.levelPairing hd ℓ).affineWeylGroup, f.linear = Equiv.weightHom P w ∧
+      ∀ x, f x = w • x + t := by
+  obtain ⟨f, hf⟩ : ∃ f : M ≃ᵃ[K] M, ∀ x, f x = w • x + t :=
+    ⟨(Equiv.weightHom P w).toAffineEquiv.trans (AffineEquiv.constVAdd K M t), fun x ↦ by
+      rw [AffineEquiv.trans_apply, AffineEquiv.constVAdd_apply, LinearEquiv.coe_toAffineEquiv,
+        Equiv.weightHom_apply_eq_smul, Subgroup.smul_def, vadd_eq_add, add_comm]⟩
+  have hlin : f.linear = Equiv.weightHom P w := by
+    ext x
+    have h := f.apply_eq_linear_add x
+    rw [hf, hf, smul_zero, zero_add] at h
+    rw [Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, add_right_cancel h]
+  refine ⟨f, (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mpr ⟨?_, ?_⟩, hlin, hf⟩
+  · rw [hlin, ← range_weylGroup_weightHom]
+    exact ⟨w, rfl⟩
+  · rwa [hf, smul_zero, zero_add]
+
 /-- The translations in the level-`ℓ` affine Weyl group are the translations by `M_ℓ`. -/
 theorem constVAdd_mem_affineWeylGroup_levelPairing_iff {v : M} :
     AffineEquiv.constVAdd K M v ∈ (P.levelPairing hd ℓ).affineWeylGroup ↔
@@ -130,5 +156,44 @@ theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f :
   have hlx := P.flip.mem_coweightLattice_of_mem_closure_range_coreflection hlin
     (P.flip.mem_coweightLattice.mpr hx)
   exact P.flip.mem_coweightLattice.mp (add_mem hlx h0) j
+
+omit [P.IsReduced] in
+variable {P} in
+/-- **`M_ℓ` has finite index in the lattice of integral weights**, the coweight lattice of
+`P.flip`. -/
+theorem Base.relIndex_span_rootLevel_smul_root_ne_zero [P.IsRootSystem] (b : P.Base) (d : ι → ℕ) :
+    (span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)).toAddSubgroup.relIndex
+      P.flip.coweightLattice.toAddSubgroup ≠ 0 := by
+  classical
+  set T := span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)
+  have hQ : (P.flip.corootSpan ℤ).toAddSubgroup.relIndex
+      P.flip.coweightLattice.toAddSubgroup ≠ 0 := by
+    rw [b.flip.relIndex_corootSpan_coweightLattice, Int.natAbs_ne_zero]
+    exact Matrix.nondegenerate_iff_det_ne_zero.mp b.flip.cartanMatrix_nondegenerate
+  have hℓ {x : M} (hx : x ∈ P.flip.corootSpan ℤ) : ℓ • x ∈ T := by
+    induction hx using span_induction with
+    | mem x hx =>
+      obtain ⟨i, rfl⟩ := hx
+      have h : ℓ • P.flip.coroot i = ℓ.gcd (d i) • ((rootLevel d ℓ i : K) • P.root i) := by
+        rw [← Nat.cast_smul_eq_nsmul K, ← Nat.cast_smul_eq_nsmul K, smul_smul, ← Nat.cast_mul,
+          mul_comm, rootLevel_mul_gcd]
+        -- the coroots of `P.flip` are the roots of `P`, by definition
+        rfl
+      exact h ▸ nsmul_mem (subset_span (mem_range_self i)) _
+    | zero => rw [smul_zero]; exact zero_mem _
+    | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
+    | smul a x _ hx => rw [smul_comm]; exact zsmul_mem hx a
+  have : Module.Finite ℤ P.flip.coweightLattice :=
+    Module.Finite.of_basis b.flip.coweightLatticeBasis
+  have hfin : Finite (P.flip.coweightLattice ⧸ T.comap P.flip.coweightLattice.subtype) := by
+    refine Module.finite_of_fg_torsion _ fun c ↦ ?_
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+    obtain ⟨n, hn, -, hy⟩ := AddSubgroup.exists_nsmul_mem_of_relIndex_ne_zero hQ y.property
+    refine ⟨⟨((ℓ * n : ℕ) : ℤ), mem_nonZeroDivisors_of_ne_zero (by
+      exact_mod_cast mul_ne_zero (NeZero.ne ℓ) (Nat.pos_iff_ne_zero.mp hn))⟩, ?_⟩
+    refine (Submodule.Quotient.mk_eq_zero _).mpr ?_
+    simpa only [Submodule.mem_comap, natCast_zsmul, map_nsmul, Submodule.subtype_apply, mul_smul]
+      using hℓ hy.1
+  exact (@AddSubgroup.finiteIndex_of_finite_quotient _ _ _ hfin).index_ne_zero
 
 end RootPairing

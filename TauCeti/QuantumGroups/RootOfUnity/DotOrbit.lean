@@ -43,6 +43,9 @@ alcove of a root pairing that is not irreducible.
 * `RootPairing.Base.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing`: a
   regular integral dot orbit contains exactly one dominant integral weight `μ` with `μ + ρ` in the
   fundamental alcove of `P_ℓ`.
+* `RootPairing.Base.exists_eq_smul_add_weylVector_add`: a regular integral weight is
+  `w (z + ρ + t)` with `w ∈ W`, `t` in the translation lattice of `W_ℓ`, and `z` dominant integral
+  with `z + ρ` in the fundamental alcove of `P_ℓ`.
 * `RootPairing.Base.existsUnique_dotAction_mem_levelAlcove_of_coprime`,
   `RootPairing.Base.existsUnique_dotAction_mem_levelAlcove_of_dvd`: **every regular dot orbit of
   `W_ℓ` through an integral weight meets `C_ℓ` exactly once**, when every `d_β` is prime to `ℓ`
@@ -121,6 +124,31 @@ theorem existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing
     rw [AffineEquiv.dotAction_apply, sub_add_cancel] at hyA
     rw [AffineEquiv.dotAction_apply,
       eq_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove (b.levelPairing hd ℓ) hg hf hyA hfA]
+
+omit [Fintype ι] in
+/-- A regular integral weight `y` is `w (z + ρ + t)`, with `w ∈ W`, `t` in the lattice spanned by
+the `ℓ_β β`, and `z` dominant integral with `z + ρ` in the fundamental alcove of `P_ℓ`. -/
+theorem exists_eq_smul_add_weylVector_add [Finite ι] {y : M}
+    (hy : ∀ i ∈ b.support, ∃ n : ℤ, P.coroot' i y = n)
+    (hreg : ∀ j (n : ℤ), P.coroot' j y ≠ n * rootLevel d ℓ j) :
+    ∃ (w : P.weylGroup) (z t : M), ((∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i z = n) ∧
+        z + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ)) ∧
+      t ∈ span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i) ∧
+        y = w • (z + weylVector P b + t) := by
+  obtain ⟨z, ⟨hz, f, hf, hzf⟩, -⟩ :=
+    b.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing hd
+      (x := y - weylVector P b)
+      (fun i hi ↦ by
+        obtain ⟨n, hn⟩ := hy i hi
+        exact ⟨n - 1, by rw [map_sub, hn, coroot'_weylVector P b hi, Int.cast_sub, Int.cast_one]⟩)
+      (by simpa only [sub_add_cancel] using hreg)
+  obtain ⟨hlin, h0⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
+  rw [← range_weylGroup_weightHom] at hlin
+  obtain ⟨w, hw⟩ := hlin
+  refine ⟨w⁻¹, z, -f 0, hz, neg_mem h0, ?_⟩
+  rw [hzf, AffineEquiv.dotAction_apply, sub_add_cancel, sub_add_cancel,
+    AffineEquiv.apply_eq_linear_add f y, ← hw, MonoidHom.domRestrict_apply,
+    Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, add_neg_cancel_right, inv_smul_smul]
 
 /-- **Every regular dot orbit of `W_ℓ` meets `C_ℓ` exactly once, when the lacing number does not
 divide `ℓ`**: if every `d_β` is prime to `ℓ`, `x` is integral and `x + ρ` lies on no wall of
