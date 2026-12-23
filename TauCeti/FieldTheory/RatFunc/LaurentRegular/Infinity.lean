@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.RatFunc.LaurentRegular
+public import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
@@ -14,7 +14,7 @@ import TauCeti.Algebra.Polynomial.Laurent.Coeff
 Let `A₀ ⊆ K(T)` be the ring of functions regular at `T = 0` and `A_∞` the ring of functions regular
 at `T = ∞`. A Laurent polynomial lies in `T⁻ᵐ A₀` exactly when its coefficients of degree less than
 `-m` vanish, and in `T⁻ᵐ A_∞` exactly when those of degree greater than `-m` vanish. For `m = 0`
-this is in `TauCeti.FieldTheory.RatFunc.LaurentRegular`.
+this is in `TauCeti.FieldTheory.RatFunc.Laurent.Regular`.
 
 So, for coefficients in a ring `R` mapping to `K`, `R[T, T⁻¹] ∩ A_∞ = R[T⁻¹]`.
 

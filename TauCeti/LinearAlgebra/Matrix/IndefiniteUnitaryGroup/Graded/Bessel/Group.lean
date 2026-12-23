@@ -112,6 +112,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
   `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`,
   `TauCeti.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with
   `besselU` and `splitInclusion`.
+* `TauCeti.besselUEquivGradedUnipotent`: `besselU` of the split form of `diag(1_X, -N)` is
+  isomorphic to the unipotent group of the grades of the string of length `2ϱ + 1`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -257,6 +259,27 @@ theorem splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff {ϱ : ℕ}
       g ∈ gradedUnipotent X (2 * ϱ + 1) N := by
   rw [← splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff, MulEquiv.apply_symm_apply]
 
+/-- The unipotent Bessel group of the split form of `diag(1_X, -N)` is the unipotent group of the
+grades of the string of length `2ϱ + 1`, through `(splitGramGrading X ϱ N).unitaryGroupEquiv`. -/
+def besselUEquivGradedUnipotent (ϱ : ℕ) (N : R) :
+    besselU ϱ (middleGram (κ := X) N) ≃* gradedUnipotent X (2 * ϱ + 1) N :=
+  Subgroup.congrOfMapEq (splitGramGrading X ϱ N).unitaryGroupEquiv <| _root_.Subgroup.ext fun _ ↦
+    _root_.Subgroup.mem_map_equiv.trans splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff
+
+@[simp]
+theorem coe_besselUEquivGradedUnipotent_apply (ϱ : ℕ) (N : R)
+    (u : besselU ϱ (middleGram (κ := X) N)) :
+    (besselUEquivGradedUnipotent ϱ N u : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) =
+      (splitGramGrading X ϱ N).unitaryGroupEquiv u :=
+  Subgroup.coe_congrOfMapEq_apply _ _ _
+
+@[simp]
+theorem coe_besselUEquivGradedUnipotent_symm_apply (ϱ : ℕ) (N : R)
+    (g : gradedUnipotent X (2 * ϱ + 1) N) :
+    ((besselUEquivGradedUnipotent ϱ N).symm g : unitaryGroupOf (splitGram ϱ (middleGram N))) =
+      (splitGramGrading X ϱ N).unitaryGroupEquiv.symm g :=
+  Subgroup.coe_congrOfMapEq_symm_apply _ _ _
+
 /-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
 def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
     (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) :
@@ -275,6 +298,15 @@ theorem gradedUnipotent.val_map_apply {S : Type*} [CommRing S] [StarRing S]
     (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (g : gradedUnipotent X s N) :
     ((gradedUnipotent.map f hf g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
   GeneralLinearGroup.val_map_apply _ _
+
+/-- The isomorphism `besselUEquivGradedUnipotent` commutes with change of coefficients. -/
+theorem besselUEquivGradedUnipotent_map {S : Type*} [CommRing S] [StarRing S] {ϱ : ℕ}
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (N : R)
+    (u : besselU ϱ (middleGram (κ := X) N)) :
+    besselUEquivGradedUnipotent ϱ (f N) (besselU.map f hf (map_middleGram f N) u) =
+      gradedUnipotent.map f hf (besselUEquivGradedUnipotent ϱ N u) := by
+  refine Subtype.ext (unitaryGroupOf.ext ?_)
+  simp [Matrix.submatrix_map]
 
 /-! ### The degree filtration of the unipotent group -/
 

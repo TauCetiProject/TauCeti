@@ -127,6 +127,16 @@ theorem val_inv_unitX (i : K) :
     (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) = single (Finsupp.single i (-1)) 1 := by
   simpa using val_unitX_zpow (R := R) i (-1)
 
+/-- A variable times its inverse is one. -/
+theorem X_mul_inv_unitX (i : K) :
+    (X i : LaurentRing R K) * (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) = 1 := by
+  rw [← val_unitX, Units.mul_inv]
+
+/-- The inverse of a variable times the variable is one. -/
+theorem inv_unitX_mul_X (i : K) :
+    (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) * (X i : LaurentRing R K) = 1 := by
+  rw [← val_unitX, Units.inv_mul]
+
 theorem X_pow (i : K) (n : ℕ) :
     (X i : LaurentRing R K) ^ n = single (Finsupp.single i (n : ℤ)) 1 := by
   simpa using val_unitX_zpow (R := R) i n
@@ -330,6 +340,12 @@ theorem map_rename_unitX (f : K → K') (i : K) :
     Units.map (rename (R := R) f : LaurentRing R K →* LaurentRing R K') (unitX i) =
       unitX (f i) :=
   Units.ext (by simp)
+
+/-- Renaming sends the inverse of a variable to the inverse of the renamed variable. -/
+theorem rename_inv_unitX (f : K → K') (i : K) :
+    rename f (((unitX i)⁻¹ : (LaurentRing R K)ˣ) : LaurentRing R K) =
+      (((unitX (f i))⁻¹ : (LaurentRing R K')ˣ) : LaurentRing R K') := by
+  rw [← map_rename_unitX (R := R), Units.coe_map_inv, MonoidHom.coe_ofClass]
 
 @[simp]
 theorem rename_id : rename id = AlgHom.id R (LaurentRing R K) :=
