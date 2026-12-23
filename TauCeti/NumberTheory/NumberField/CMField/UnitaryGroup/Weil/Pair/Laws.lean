@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilR
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
 public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
 
 /-!
 # Real points and levels of the Weil representation of a pair
@@ -40,6 +41,8 @@ by `ω_{a,b}(k, k′)` for `k`, `k′` in open subgroups of the finite unitary g
   `TauCeti.WeilData.pairWeilRep_ofInfinite_realIntegrated`: finite points act on `f`, and real
   points act on `v` by `ω_∞`.
 * `TauCeti.WeilData.pairWeilRep_realIntegrated`: the tensor law above.
+* `TauCeti.WeilData.pairWeilRep_projOn`: `ω_{a,b}(g, h)` commutes with `P^A` when `g_f` and `h_f`
+  are integral on `A`.
 * `TauCeti.WeilData.exists_openSubgroup_pairWeilRep_ofFinite_eq_self`: levels of finite data.
 
 ## Attribution
@@ -231,6 +234,18 @@ theorem exists_openSubgroup_pairWeilRep_ofFinite_eq_self {f : W.spaceOfData (pai
     simpa [φ] using hNker _ (fun q hq ↦ (hMM' hq).1) hkk'
   rw [pairWeilRep_apply, hker, Units.val_one, one_smul]
   exact (hMM' hkk').2
+
+/-- If `g ∈ G(s)` and `h ∈ G(s′)` have finite parts integral on `A`, then `ω_{a,b}(g, h)` commutes
+with `P^A`. -/
+theorem pairWeilRep_projOn {A : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 E))}
+    {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
+    (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A)
+    (hh : adelicUnitaryGroup.finitePart E s' h ∈ finiteAdelicUnitaryGroup.integralOn E n' A)
+    (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ (g, h) (W.projOn (pairSigns s' s) A f) =
+      W.projOn (pairSigns s' s) A (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
+  rw [pairWeilRep_apply, pairWeilRep_apply, map_smul,
+    W.dataWeilRep_projOn h₄ h₇ (finitePart_onHom_mem_integralOn hg hh) f]
 
 end WeilData
 

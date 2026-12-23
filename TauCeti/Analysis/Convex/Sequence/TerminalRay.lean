@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.Sequence.Basic
 public import Mathlib.Order.Filter.EventuallyConst
+import Mathlib.Order.Lattice.Nat
 import Mathlib.Tactic.Ring
 
 /-!
@@ -18,6 +19,20 @@ height equation. `eqAffineFrom_iff_finite_and_unitSlope_eq` characterizes agreem
 `unitSlope`, and `EqAffineFrom.eventually_unitSlope_eq`
 identifies the eventual slope. `exists_eqAffineFrom_iff_not_bddAbove_and_eventuallyConst_unitSlope`
 characterizes the existence of an affine tail for an order-connected finite domain.
+
+`IsTerminalRay h q σ` says that `h` ends in a terminal ray of slope `σ` from `q`: the heights
+agree with the affine ray from `q`, and `q` is the least index with this property. Such a ray is
+unique (`IsTerminalRay.unique`), every affine tail is the end of one
+(`EqAffineFrom.exists_isTerminalRay`), and a sequence with order-connected finite domain ends in a
+terminal ray exactly when its domain is unbounded and its unit slopes are eventually constant
+(`exists_isTerminalRay_iff_not_bddAbove_and_eventuallyConst_unitSlope`).
+
+## References
+
+* N. Koblitz, *p-adic Numbers, p-adic Analysis, and Zeta-Functions*, second edition,
+  Graduate Texts in Mathematics 58, Springer, 1984, Chapter IV §§3–4.
+* M. Lazard, *Les zéros d'une fonction analytique d'une variable sur un corps valué complet*,
+  Publications Mathématiques de l'IHÉS 14 (1962), §1.
 -/
 
 public section
@@ -86,6 +101,22 @@ theorem EqAffineFrom.mono {h : ℕ → WithTop ℝ} {q q' : ℕ} {σ : ℝ}
   exact eqAffineFrom_iff_finite_and_unitSlope_eq.mpr
     ⟨fun n hn => hfinite n (hqq'.trans hn), fun n hn => hslope n (hqq'.trans hn)⟩
 
+/-- An affine tail starts at `p` exactly when the height at `p` is finite, the unit slope at `p`
+is the slope of the tail, and the tail also starts at `p + 1`. -/
+theorem eqAffineFrom_iff_add_one {h : ℕ → WithTop ℝ} {p : ℕ} {σ : ℝ} :
+    EqAffineFrom h p σ ↔ h p ≠ ⊤ ∧ unitSlope h p = σ ∧ EqAffineFrom h (p + 1) σ := by
+  simp only [eqAffineFrom_iff_finite_and_unitSlope_eq]
+  constructor
+  · rintro ⟨hfinite, hslope⟩
+    exact ⟨hfinite p le_rfl, hslope p le_rfl, fun n hn => hfinite n (by omega),
+      fun n hn => hslope n (by omega)⟩
+  · rintro ⟨hp, hsp, hfinite, hslope⟩
+    refine ⟨fun n hn => ?_, fun n hn => ?_⟩
+    · rcases hn.eq_or_lt with rfl | hn
+      exacts [hp, hfinite n hn]
+    · rcases hn.eq_or_lt with rfl | hn
+      exacts [hsp, hslope n hn]
+
 /-- A sequence with order-connected finite domain has a finite affine tail exactly when
 that domain is unbounded and its unit slopes are eventually constant. -/
 theorem exists_eqAffineFrom_iff_not_bddAbove_and_eventuallyConst_unitSlope
@@ -110,5 +141,72 @@ theorem exists_eqAffineFrom_iff_not_bddAbove_and_eventuallyConst_unitSlope
     have hslope (n : ℕ) (hn : q ≤ n) : unitSlope h n = unitSlope h i :=
       hi n (hiq.le.trans hn)
     exact ⟨q, unitSlope h i, eqAffineFrom_iff_finite_and_unitSlope_eq.mpr ⟨hfinite, hslope⟩⟩
+
+/-- The sequence `h` ends in a terminal ray of slope `σ` from `q`: the heights agree with the
+affine ray of slope `σ` through the height at `q` from `q` onward, and `q` is the least index
+with this property. -/
+def IsTerminalRay (h : ℕ → WithTop ℝ) (q : ℕ) (σ : ℝ) : Prop :=
+  IsLeast {p | EqAffineFrom h p σ} q
+
+/-- A terminal ray from `q` is an affine tail from `q` that starts no later than any other
+affine tail of the same slope. -/
+theorem isTerminalRay_iff {h : ℕ → WithTop ℝ} {q : ℕ} {σ : ℝ} :
+    IsTerminalRay h q σ ↔ EqAffineFrom h q σ ∧ ∀ p, EqAffineFrom h p σ → q ≤ p := Iff.rfl
+
+/-- A terminal ray agrees with its affine ray from its start. -/
+theorem IsTerminalRay.eqAffineFrom {h : ℕ → WithTop ℝ} {q : ℕ} {σ : ℝ}
+    (hq : IsTerminalRay h q σ) : EqAffineFrom h q σ :=
+  hq.1
+
+/-- A terminal ray starts no later than any affine tail of its slope. -/
+theorem IsTerminalRay.le {h : ℕ → WithTop ℝ} {q p : ℕ} {σ : ℝ}
+    (hq : IsTerminalRay h q σ) (hp : EqAffineFrom h p σ) : q ≤ p :=
+  hq.2 hp
+
+/-- A terminal ray from `0` is an affine tail from `0`. -/
+@[simp] theorem isTerminalRay_zero_iff {h : ℕ → WithTop ℝ} {σ : ℝ} :
+    IsTerminalRay h 0 σ ↔ EqAffineFrom h 0 σ :=
+  ⟨IsTerminalRay.eqAffineFrom, fun h0 => ⟨h0, fun _ _ => Nat.zero_le _⟩⟩
+
+/-- A terminal ray starts at `p + 1` exactly when there is an affine tail of slope `σ` from
+`p + 1`, and the unit edge at `p`, if finite, has a different slope. -/
+theorem isTerminalRay_add_one_iff {h : ℕ → WithTop ℝ} {p : ℕ} {σ : ℝ} :
+    IsTerminalRay h (p + 1) σ ↔ EqAffineFrom h (p + 1) σ ∧ (h p ≠ ⊤ → unitSlope h p ≠ σ) := by
+  constructor
+  · intro hq
+    refine ⟨hq.eqAffineFrom, fun hp hsp => ?_⟩
+    have := hq.le (eqAffineFrom_iff_add_one.mpr ⟨hp, hsp, hq.eqAffineFrom⟩)
+    omega
+  · rintro ⟨hq, hp⟩
+    refine ⟨hq, fun k hk => ?_⟩
+    by_contra hlt
+    obtain ⟨hpf, hsp, -⟩ := eqAffineFrom_iff_add_one.mp (hk.mono (by omega : k ≤ p))
+    exact hp hpf hsp
+
+/-- The start and the slope of a terminal ray are unique. -/
+theorem IsTerminalRay.unique {h : ℕ → WithTop ℝ} {q q' : ℕ} {σ σ' : ℝ}
+    (hq : IsTerminalRay h q σ) (hq' : IsTerminalRay h q' σ') : q = q' ∧ σ = σ' := by
+  obtain rfl := hq.eqAffineFrom.slope_unique hq'.eqAffineFrom
+  exact ⟨IsLeast.unique hq hq', rfl⟩
+
+/-- Every affine tail is the end of a terminal ray of the same slope, starting no later. -/
+theorem EqAffineFrom.exists_isTerminalRay {h : ℕ → WithTop ℝ} {p : ℕ} {σ : ℝ}
+    (hp : EqAffineFrom h p σ) : ∃ q ≤ p, IsTerminalRay h q σ := by
+  exact ⟨_, Nat.sInf_le hp, Nat.sInf_mem ⟨p, hp⟩, fun _ hk => Nat.sInf_le hk⟩
+
+/-- A sequence with order-connected finite domain ends in a terminal ray exactly when that domain
+is unbounded and its unit slopes are eventually constant. The slope of the ray is then the
+eventual unit slope (`EqAffineFrom.eventually_unitSlope_eq`). -/
+theorem exists_isTerminalRay_iff_not_bddAbove_and_eventuallyConst_unitSlope
+    {h : ℕ → WithTop ℝ} (hh : Set.OrdConnected {n | h n ≠ ⊤}) :
+    (∃ q σ, IsTerminalRay h q σ) ↔
+      (¬ BddAbove {n | h n ≠ ⊤}) ∧ Filter.EventuallyConst (unitSlope h) Filter.atTop := by
+  rw [← exists_eqAffineFrom_iff_not_bddAbove_and_eventuallyConst_unitSlope hh]
+  constructor
+  · rintro ⟨q, σ, hq⟩
+    exact ⟨q, σ, hq.eqAffineFrom⟩
+  · rintro ⟨p, σ, hp⟩
+    obtain ⟨q, -, hq⟩ := hp.exists_isTerminalRay
+    exact ⟨q, σ, hq⟩
 
 end TauCeti

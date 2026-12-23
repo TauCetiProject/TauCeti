@@ -45,6 +45,8 @@ Galois extension be recognised over an algebraic closure.
   tensors.
 * `TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul`: the value of its
   inverse on pure tensors.
+* `TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality`: the comparison is
+  natural in the bialgebra.
 * `TensorProduct.baseChangeTowerBialgEquiv_symm_map`: its inverse is natural in the outer ring.
 * `BialgHom.ofBaseChange`: an algebra map `H →ₐ[R] G` into a flat bialgebra is a bialgebra map
   as soon as its scalar extension along an injective map `R → T` is one.
@@ -302,6 +304,26 @@ theorem baseChangeTowerBialgEquiv_symm_tmul (s : K) (h : H) :
     (baseChangeTowerBialgEquiv k L H K).symm (s ⊗ₜ[k] h) = s ⊗ₜ[L] (1 ⊗ₜ[k] h) := by
   apply EquivLike.injective (baseChangeTowerBialgEquiv k L H K)
   simp only [BialgEquiv.apply_symm_apply, baseChangeTowerBialgEquiv_tmul, one_smul]
+
+variable {k H} {H' : Type*} [Semiring H'] [_root_.Bialgebra k H'] in
+/-- Extending a bialgebra map in stages commutes with the tower comparison. -/
+theorem baseChangeTowerBialgEquiv_naturality (f : H →ₐc[k] H') :
+    (baseChangeTowerBialgEquiv k L H' K).toBialgHom.comp
+        (Bialgebra.TensorProduct.map (.id K K) (Bialgebra.TensorProduct.map (.id L L) f)) =
+      (Bialgebra.TensorProduct.map (.id K K) f).comp
+        (baseChangeTowerBialgEquiv k L H K).toBialgHom := by
+  apply BialgHom.coe_toAlgHom_injective
+  apply AlgHom.toLinearMap_injective
+  simp only [BialgHom.comp_toAlgHom, AlgHom.comp_toLinearMap,
+    Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
+    AlgHom.toLinearMap_tensorProduct_map_id]
+  have h := _root_.TensorProduct.AlgebraTensorModule.lTensor_comp_cancelBaseChange k L K
+    (M := K) f.toAlgHom.toLinearMap
+  simp only [← TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_toLinearEquiv,
+    ← baseChangeTowerBialgEquiv_toAlgEquiv] at h
+  -- Restricting baseChange to its own scalars gives lTensor definitionally, and both
+  -- projections of the tower equivalence give the same linear map.
+  exact h.symm
 
 /-- The inverse tower comparison is natural in the outer ring: for an `L`-algebra homomorphism
 `f : K →ₐ[L] K'`, it intertwines the two scalar extensions along `f`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Images
+public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.KrullDimension
 import Mathlib.Order.OrderIsoNat
@@ -42,6 +43,8 @@ category, is in `TauCeti.CategoryTheory.Abelian.Length`.
   followed by a monomorphism, the image of `f` is as long as `I`.
 * `CategoryTheory.length_eq_zero_iff`: an object has length zero exactly when it is a zero object,
   in a category with zero morphisms and a zero object.
+* `CategoryTheory.length_eq_one_iff`: an object has length one exactly when it is simple, in a
+  category with zero morphisms and a zero object.
 * `CategoryTheory.eq_zero_of_length_image_eq_zero`: a morphism whose image has length zero is
   zero.
 
@@ -141,6 +144,12 @@ lemma length_eq_zero_iff : length X = 0 ↔ IsZero X := by
   rw [← WithBot.coe_inj, coe_length, WithBot.coe_zero, Order.krullDim_eq_zero_iff_of_orderTop]
   refine ⟨fun h ↦ by_contra fun hX ↦ ?_, Subobject.subsingleton_of_isZero⟩
   exact not_nontrivial_iff_subsingleton.2 h (Subobject.nontrivial_of_not_isZero hX)
+
+/-- **An object has length one exactly when it is simple.** -/
+@[simp]
+lemma length_eq_one_iff : length X = 1 ↔ Simple X := by
+  rw [← WithBot.coe_inj, coe_length, WithBot.coe_one, Order.krullDim_eq_one_iff_of_boundedOrder,
+    simple_iff_subobject_isSimpleOrder]
 
 /-- **A morphism is zero when its image has length zero.** -/
 theorem eq_zero_of_length_image_eq_zero (f : X ⟶ Y) [HasImage f] (h : length (image f) = 0) :
