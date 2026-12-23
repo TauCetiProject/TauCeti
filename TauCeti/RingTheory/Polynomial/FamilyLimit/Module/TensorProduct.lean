@@ -124,20 +124,18 @@ theorem ofTensorProduct_surjective [Module.Finite R M] :
   -- The map `R[X] ^ n → M[q]` given by the constant vectors `m j` is surjective.
   obtain ⟨y, rfl⟩ := map_surjective hg hu (fintypeLinearCombination_single_zero_surjective hm) x
   -- The coordinates of a lift `y` to the limit for `R[X] ^ n` are elements of the limit ring.
-  let a (j : Fin n) : PolyFamilyLimit g :=
-    (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.symm (map g (LinearMap.proj j) y)
-  have ha (j : Fin n) : a j • of g _ (single R 0 (m j)) =
+  choose a ha using fun j : Fin n ↦
+    (LinearEquiv.refl R[X] R[X]).polyFamilyLimitModuleEquiv.surjective (map g (LinearMap.proj j) y)
+  have hmap (j : Fin n) : a j • of g _ (single R 0 (m j)) =
       map g ((LinearMap.toSpanSingleton R[X] _ (single R 0 (m j))).comp (LinearMap.proj j)) y := by
-    have h : map g (LinearMap.proj j) y = a j • of g _ 1 := by
-      rw [← LinearEquiv.refl_apply (R := R[X]) (1 : R[X]),
-        ← LinearEquiv.polyFamilyLimitModuleEquiv_apply, LinearEquiv.apply_symm_apply]
-    simp [map_comp, h]
+    rw [map_comp, LinearMap.comp_apply, ← ha, LinearEquiv.polyFamilyLimitModuleEquiv_apply,
+      LinearEquiv.refl_apply, _root_.map_smul, map_of, LinearMap.toSpanSingleton_apply, one_smul]
   have hsum : (Fintype.linearCombination R[X] fun j ↦ (single R 0 (m j) : PolynomialModule R M)) =
       ∑ j, (LinearMap.toSpanSingleton R[X] _ (single R 0 (m j))).comp (LinearMap.proj j) := by
     refine LinearMap.ext fun v ↦ ?_
     simp [Fintype.linearCombination_apply]
   refine ⟨∑ j, a j ⊗ₜ m j, ?_⟩
-  simp only [map_sum, ofTensorProduct_tmul, ha]
+  simp only [map_sum, ofTensorProduct_tmul, hmap]
   rw [hsum, PolyFamilyLimitModule.map_sum, LinearMap.sum_apply]
 
 /-- **The image of the tensor comparison** consists of the elements that come from the limit for

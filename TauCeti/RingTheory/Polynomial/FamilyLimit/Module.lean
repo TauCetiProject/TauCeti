@@ -15,6 +15,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Algebra.OpenMapping.Complete
 import TauCeti.Topology.Discrete
 
 /-!
@@ -111,6 +112,7 @@ divisibility, the kernels of the single projections already form such a basis, a
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
   `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
   of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
+* `TauCeti.PolyFamilyLimitModule.continuous_map`: the induced map is continuous.
 * `TauCeti.PolyFamilyLimitModule.map_zero`, `TauCeti.PolyFamilyLimitModule.map_add`,
   `TauCeti.PolyFamilyLimitModule.map_sum`: the induced map is additive in the linear map.
 * `TauCeti.PolyFamilyLimitModule.map_surjective`: for a directed family with a countable cofinal
@@ -602,6 +604,16 @@ theorem proj_map (φ : N →ₗ[R[X]] N') (i : ι) (x : PolyFamilyLimitModule g 
 theorem map_of (φ : N →ₗ[R[X]] N') (n : N) : map g φ (of g N n) = of g N' (φ n) :=
   ext fun i ↦ by simp only [proj_map, proj_of, Submodule.mapQ_apply]
 
+/-- The induced map is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_map (φ : N →ₗ[R[X]] N') : Continuous (map g φ) :=
+  continuous_iff.2 fun i ↦ by
+    have h : proj i ∘ map g φ =
+        Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) ∘ proj i :=
+      funext fun x ↦ proj_map φ i x
+    rw [h]
+    exact (isLocallyConstant_proj i).comp _
+
 /-- The identity induces the identity. -/
 @[simp]
 theorem map_id : map g (LinearMap.id : N →ₗ[R[X]] N) = LinearMap.id :=
@@ -637,53 +649,44 @@ protected theorem map_sum {κ : Type*} (s : Finset κ) (φ : κ → N →ₗ[R[X
 for divisibility and has a countable cofinal subfamily. -/
 theorem map_surjective (hg : Directed (· ∣ ·) g) {u : ℕ → ι} (hu : ∀ i, ∃ n, g i ∣ g (u n))
     {φ : N →ₗ[R[X]] N'} (hφ : Function.Surjective φ) : Function.Surjective (map g φ) := by
-  -- Pass to a cofinal sequence of indices along which each member divides the next one.
-  obtain ⟨v, hv, hgv⟩ : ∃ v : ℕ → ι, (∀ n, g (v n) ∣ g (v (n + 1))) ∧ ∀ i, ∃ n, g i ∣ g (v n) := by
-    have hgu : Directed (· ∣ ·) (g ∘ u) := fun m n ↦ by
-      obtain ⟨i, hm, hn⟩ := hg (u m) (u n)
-      obtain ⟨k, hk⟩ := hu i
-      exact ⟨k, hm.trans hk, hn.trans hk⟩
-    refine ⟨u ∘ hgu.sequence _, hgu.sequence_mono_nat, fun i ↦ ?_⟩
+  have : Nonempty ι := ⟨u 0⟩
+  have : (𝓝 (0 : PolyFamilyLimitModule g N)).IsCountablyGenerated := by
+    refine ((hasBasis_nhds_zero hg).to_hasBasis (p' := fun _ : ℕ ↦ True) (fun i _ ↦ ?_)
+      fun n _ ↦ ⟨u n, trivial, subset_rfl⟩).isCountablyGenerated
     obtain ⟨n, hn⟩ := hu i
-    exact ⟨_, hn.trans (hgu.rel_sequence n)⟩
-  intro x
-  -- A lift of `x` modulo `g (v n)` can be corrected by a multiple of `g (v n)` to a lift modulo
-  -- `g (v (n + 1))`.
-  have hstep (n : ℕ) (a : {a // proj (v n) (of g N' (φ a)) = proj (v n) x}) :
-      ∃ b : {b // proj (v (n + 1)) (of g N' (φ b)) = proj (v (n + 1)) x},
-        proj (v n) (of g N b.val) = proj (v n) (of g N a.val) := by
-    obtain ⟨a, ha⟩ := a
-    obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (proj (v (n + 1)) x)
-    rw [← proj_of] at hy
-    have hya : proj (v n) (of g N' (y - φ a)) = 0 := by
-      rw [map_sub, map_sub, ha, ← factor_proj (hv n) (of g N' y), hy, factor_proj (hv n), sub_self]
-    rw [proj_of, Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton_smul_top_iff] at hya
-    obtain ⟨z, hz⟩ := hya
+    refine ⟨n, trivial, fun y hy ↦ ?_⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker] at hy ⊢
+    rw [← factor_proj hn, hy, map_zero]
+  -- By successive approximation, the induced map is open as soon as the image of the kernel of the
+  -- projection at `i` is dense in the corresponding kernel.
+  have hopen : IsOpenMap (map g φ) := by
+    refine isOpenMap_of_closure_image_mem_nhds _ (continuous_map φ).continuousAt fun U hU ↦ ?_
+    obtain ⟨i, -, hi⟩ := (hasBasis_nhds_zero hg).mem_iff.1 hU
+    refine mem_of_superset ((hasBasis_nhds_zero hg).mem_of_mem (i := i) trivial) fun y hy ↦
+      closure_mono (Set.image_mono hi) ?_
+    rw [SetLike.mem_coe, LinearMap.mem_ker] at hy
+    refine (mem_closure_iff_nhds_basis (hasBasis_nhds hg y)).2 fun j _ ↦ ?_
+    obtain ⟨k, hik, hjk⟩ := hg i j
+    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj k y)
+    rw [← proj_of] at hn
+    have hni : proj i (of g N' n) = 0 := by rw [← factor_proj hik, hn, factor_proj hik, hy]
+    rw [proj_of, Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton_smul_top_iff] at hni
+    obtain ⟨z, rfl⟩ := hni
     obtain ⟨w, rfl⟩ := hφ z
-    refine ⟨⟨a + g (v n) • w, by rw [map_add, map_smul, hz, add_sub_cancel, hy]⟩, ?_⟩
-    rw [map_add, map_add, add_eq_left, proj_of, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨w, rfl⟩
-  choose next hnext using hstep
-  obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (proj (v 0) x)
-  obtain ⟨a₀, rfl⟩ := hφ y
-  let a (n : ℕ) : {a // proj (v n) (of g N' (φ a)) = proj (v n) x} :=
-    n.rec ⟨a₀, by rw [proj_of, hy]⟩ next
-  -- The lifts `a n` obtained in this way are compatible, so they define an element over `x`.
-  have ha {i : ι} {m n : ℕ} (hmn : m ≤ n) (hi : g i ∣ g (v m)) :
-      proj i (of g N (a n).val) = proj i (of g N (a m).val) := by
-    induction n, hmn using Nat.le_induction with
-    | base => rfl
-    | succ n hmn ih =>
-      have hin : g i ∣ g (v n) :=
-        hi.trans (Nat.rel_of_forall_rel_succ_of_le (fun k l ↦ g (v k) ∣ g (v l)) hv hmn)
-      rw [← ih, ← factor_proj hin, hnext n (a n), factor_proj hin]
-  choose k hk using hgv
-  refine ⟨⟨fun i ↦ proj i (of g N (a (k i)).val), mem_polyFamilyModuleCompat.2 fun i j hij ↦ ?_⟩,
-    ext fun i ↦ ?_⟩
-  · rw [factor_proj hij, ← ha (le_max_left _ (k j)) (hk i),
-      ← ha (le_max_right (k i) _) (hij.trans (hk j))]
-  · rw [proj_map, proj_mk, ← proj_map, map_of, ← factor_proj (hk i), (a (k i)).property,
-      factor_proj (hk i)]
+    refine ⟨_, ⟨of g N (g i • w), ?_, rfl⟩, ?_⟩
+    · rw [SetLike.mem_coe, LinearMap.mem_ker, proj_of, Submodule.Quotient.mk_eq_zero]
+      exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨w, rfl⟩
+    · rw [Set.mem_ofPred_eq, map_of, map_smul, ← factor_proj hjk, hn, factor_proj hjk]
+  -- So the range contains the kernel of some projection, and every element differs from the image
+  -- of a vector of `N` by an element of that kernel.
+  intro x
+  obtain ⟨i, -, hi⟩ := (hasBasis_nhds_zero hg).mem_iff.1
+    (hopen.isOpen_range.mem_nhds ⟨0, map_zero _⟩)
+  obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+  obtain ⟨m, rfl⟩ := hφ n
+  obtain ⟨y, hy⟩ := hi (a := x - map g φ (of g N m)) (by
+    rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub (proj i) x, map_of, proj_of, hn, sub_self])
+  exact ⟨y + of g N m, by rw [map_add, hy, sub_add_cancel x]⟩
 
 end Map
 
