@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.MeanValue.DescentDirection
 public import TauCeti.Analysis.Matrix.Nuclear
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
-public import TauCeti.Analysis.SpectralSteepestDescent.Descent
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
