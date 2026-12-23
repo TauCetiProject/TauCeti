@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.KrullTopology
-public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
-public import TauCeti.NumberTheory.Padics.RingHoms
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
-import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.Algebra.Module.ZMod.PrimePowerSurjective
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
@@ -18,26 +15,30 @@ import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 # Maps of Kummer type on a Galois group
 
 Let `Ω/E` be a field extension, `ℓ` a prime, `cyc` the `ℓ`-adic cyclotomic character of
-`Gal(Ω/E)` and `χ = cyc mod ℓ ^ ν` (`TauCeti.GaloisRep.cyclotomicCharacterModPow`), with kernel
-`G_ν`. Let `c` be a ring automorphism of `Ω` restricting to an automorphism `τ` of `E`, and
-`σ = (g ↦ c g c⁻¹)` the induced automorphism of `Gal(Ω/E)` (`RingEquiv.algAutCongr`); for a CM field
-`E` and `τ` its complex conjugation, `c` is a complex conjugation of `Ω`.
+`Gal(Ω/E)` and `χ = cyc mod ℓ ^ ν` (`TauCeti.cyclotomicCharacterModPow`), with kernel `G_ν`. If
+`Ω` contains all roots of unity of `ℓ`-power order, `G_ν` fixes exactly the `ℓ ^ ν`-th ones
+(`TauCeti.cyclotomicCharacterModPow_eq_one_iff`); otherwise `cyc` is trivial by convention and `G_ν`
+is the whole group. Let `c` be a ring automorphism of `Ω` restricting to an automorphism `τ` of `E`,
+and `σ = (g ↦ c g c⁻¹)` the induced automorphism of `Gal(Ω/E)` (`RingEquiv.algAutCongr`); for a CM
+field `E` and `τ` its complex conjugation, `c` is a complex conjugation of `Ω`.
 
 A map `ψ : Gal(Ω/E) → ℤ/ℓ^ν` has **Kummer type** of exponent `e`
 (`TauCeti.GaloisRep.HasKummerType`) if it is locally constant and, on `G_ν`, it is a homomorphism
-with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The restrictions to `G_ν` of the
-Kummer maps of a CM field have this type. The results below are the steps of the choice of
+with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The motivating examples come from dual
+Selmer classes over a CM field: restrict the class to `G_ν` and extend by `0` to `Gal(Ω/E)`. That
+these have Kummer type is not proved here. The results below are the steps of the choice of
 Taylor–Wiles places in a triangle that use only this type:
 
 * `TauCeti.GaloisRep.exists_apply_eq_prod_mul`: conjugation separates the exponents; for `g ∈ G_ν`,
   `γ` and a finite set `s` there is `g' ∈ G_ν` with `ψ g' = ∏_{a ∈ s} (χ(γ) ^ d - χ(γ) ^ a) ψ g` for
   every `ψ` of Kummer type of any exponent `d`.
-* `TauCeti.GaloisRep.exists_separating_element`: if the reductions modulo `ℓ` on `G_ν` of maps of
-  exponent `e` are linearly independent and that of `ψ₀` is not in their span, some `u ∈ G_ν` kills
-  all of them (and all maps of the other exponents below `t`) and has
+* `TauCeti.GaloisRep.exists_forall_apply_eq_zero_and_apply_eq_prod`, the separating element: let
+  `ψ i` be a finite family of maps of exponents below `t` and `ψ₀` a map of exponent `e`. If the
+  reductions modulo `ℓ` on `G_ν` of the `ψ i` of exponent `e` are linearly independent and that of
+  `ψ₀` is not in their span, some `u ∈ G_ν` kills every `ψ i` and has
   `ψ₀ u = ∏_{k < t, k ≠ e} (χ(γ) ^ e - χ(γ) ^ k)`.
-* `TauCeti.GaloisRep.HasKummerType.eventually_eq_two_mul`: for `δ, g` with `cyc = 1` and `u ∈ G_ν`,
-  near `δ ^ ℓ ^ ν · g σ(g) · u σ(u)⁻¹` a map of Kummer type takes the value `2 ψ(u)`, by
+* `TauCeti.GaloisRep.HasKummerType.eventually_eq_two_mul`: for `δ, g, u ∈ G_ν`, near
+  `δ ^ ℓ ^ ν · g σ(g) · u σ(u)⁻¹` a map of Kummer type takes the value `2 ψ(u)`, by
   `TauCeti.GaloisRep.apply_pow_mul_algAutCongr`.
 
 ## Provenance
@@ -50,49 +51,15 @@ Adapted from `New.Selmer.HasKummerType`, `New.Selmer.HasKummerType.map_one`, `ma
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
 which descends from https://github.com/lsernau/grh-lean. There `Ω` is the algebraic closure of `ℚ`,
 `E` a CM field with a primitive `5040`-th root of unity and `σ` the conjugation by complex
-conjugation; here `Ω/E` and `c` are arbitrary, and the surjectivity modulo `ℓ ^ ν` is
-`LinearIndependent.surjective_pi_of_cast`.
+conjugation; here `Ω/E` and `c` are arbitrary, `δ` and `g` lie in a subgroup of `G_ν` instead of the
+kernel of `cyc`, and the surjectivity modulo `ℓ ^ ν` is `LinearIndependent.surjective_pi_of_cast`.
 -/
 
 public section
 
 namespace TauCeti.GaloisRep
 
-open PadicInt
-
-variable (ℓ : ℕ) [Fact ℓ.Prime] (E Ω : Type*) [Field E] [Field Ω] [Algebra E Ω]
-
-/-- The `ℓ`-adic cyclotomic character of `Gal(Ω/E)` reduced modulo `ℓ ^ ν`. -/
-noncomputable def cyclotomicCharacterModPow (ν : ℕ) : (Ω ≃ₐ[E] Ω) →* (ZMod (ℓ ^ ν))ˣ :=
-  (PadicInt.unitsToZModPow (p := ℓ) ν).toMonoidHom.comp
-    ((cyclotomicCharacter Ω ℓ).comp (MulSemiringAction.toRingAut (Ω ≃ₐ[E] Ω) Ω))
-
-variable {ℓ E Ω}
-
-/-- The cyclotomic character modulo `ℓ ^ ν` is the reduction of `cyc` modulo `ℓ ^ ν`. -/
-theorem coe_cyclotomicCharacterModPow_apply (ν : ℕ) (g : Ω ≃ₐ[E] Ω) :
-    (cyclotomicCharacterModPow ℓ E Ω ν g : ZMod (ℓ ^ ν)) =
-      PadicInt.toZModPow ν (cyclotomicCharacter Ω ℓ g.toRingEquiv : ℤ_[ℓ]) :=
-  PadicInt.coe_unitsToZModPow_apply ν _
-
-/-- Conjugating by a ring automorphism of `Ω` that restricts to an automorphism of `E` preserves
-the cyclotomic character modulo `ℓ ^ ν`. -/
-@[simp]
-theorem cyclotomicCharacterModPow_algAutCongr {c : Ω ≃+* Ω} {τ : E ≃+* E}
-    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) (ν : ℕ) (g : Ω ≃ₐ[E] Ω) :
-    cyclotomicCharacterModPow ℓ E Ω ν (τ.algAutCongr c hc g) =
-      cyclotomicCharacterModPow ℓ E Ω ν g := by
-  -- both sides reduce `cyc` of the underlying ring automorphisms modulo `ℓ ^ ν`
-  exact congrArg (PadicInt.unitsToZModPow (p := ℓ) ν)
-    (TauCeti.cyclotomicCharacter_algAutCongr ℓ τ c hc g)
-
-
-/-- An element with trivial `ℓ`-adic cyclotomic character fixes the `ℓ ^ ν`-th roots of unity. -/
-theorem cyclotomicCharacterModPow_eq_one {ν : ℕ} {g : Ω ≃ₐ[E] Ω}
-    (hg : cyclotomicCharacter Ω ℓ g.toRingEquiv = 1) : cyclotomicCharacterModPow ℓ E Ω ν g = 1 := by
-  -- the reduction of `cyc g = 1`
-  change PadicInt.unitsToZModPow (p := ℓ) ν (cyclotomicCharacter Ω ℓ g.toRingEquiv) = 1
-  rw [hg, map_one]
+variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω]
 
 variable [TopologicalSpace (Ω ≃ₐ[E] Ω)] {c : Ω ≃+* Ω} {τ : E ≃+* E}
 
@@ -171,80 +138,63 @@ theorem exists_apply_eq_prod_mul (hc : ∀ x, c (algebraMap E Ω x) = algebraMap
           rw [hbψ hψ, Finset.prod_insert ha, mul_assoc]
 
 omit [TopologicalSpace (Ω ≃ₐ[E] Ω)] in
-/-- Let `σ` be the conjugation by `c`, let `δ, g` have trivial `ℓ`-adic cyclotomic character and
-let `u` fix the `ℓ ^ ν`-th roots of unity. Let `f` with values in `ℤ/ℓ^ν` send `a * b` to
-`f a + f b` whenever `a` has trivial cyclotomic character and `b` fixes the `ℓ ^ ν`-th roots of
-unity. Then at `δ ^ ℓ ^ ν * (g * σ g * (u / σ u))` the factor `δ ^ ℓ ^ ν` contributes
-`ℓ ^ ν • f δ = 0`, and `f` takes the value `f g + f (σ g) + (f u - f (σ u))`. -/
+/-- Let `σ` be the conjugation by `c`, let `G_ν` be the kernel of the cyclotomic character modulo
+`ℓ ^ ν` and `N ≤ G_ν` a subgroup, and let `f` with values in `ℤ/ℓ^ν` satisfy
+`f (a * b) = f a + f b` for `a ∈ N` and `b ∈ G_ν`. If `N` contains `δ`, `g`, `σ g` and `u / σ u` and
+`u` lies in `G_ν`, then
+`f (δ ^ ℓ ^ ν * (g * σ g * (u / σ u))) = f g + f (σ g) + (f u - f (σ u))`; in particular the value
+does not depend on `δ`. A map of Kummer type satisfies this for `N = G_ν`. -/
 theorem apply_pow_mul_algAutCongr (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x))
-    {ν : ℕ} {δ g u : Ω ≃ₐ[E] Ω} (hδ : cyclotomicCharacter Ω ℓ δ.toRingEquiv = 1)
-    (hg : cyclotomicCharacter Ω ℓ g.toRingEquiv = 1) (hu : cyclotomicCharacterModPow ℓ E Ω ν u = 1)
+    {ν : ℕ} {N : Subgroup (Ω ≃ₐ[E] Ω)} (hN : N ≤ (cyclotomicCharacterModPow ℓ E Ω ν).ker)
+    {δ g u : Ω ≃ₐ[E] Ω} (hδ : δ ∈ N) (hg : g ∈ N) (hσg : τ.algAutCongr c hc g ∈ N)
+    (hu : cyclotomicCharacterModPow ℓ E Ω ν u = 1) (hσu : u / τ.algAutCongr c hc u ∈ N)
     {f : (Ω ≃ₐ[E] Ω) → ZMod (ℓ ^ ν)}
-    (hf : ∀ a b : Ω ≃ₐ[E] Ω, cyclotomicCharacter Ω ℓ a.toRingEquiv = 1 →
-      cyclotomicCharacterModPow ℓ E Ω ν b = 1 → f (a * b) = f a + f b) :
+    (hf : ∀ a ∈ N, ∀ b, cyclotomicCharacterModPow ℓ E Ω ν b = 1 → f (a * b) = f a + f b) :
     f (δ ^ ℓ ^ ν * (g * τ.algAutCongr c hc g * (u / τ.algAutCongr c hc u))) =
       f g + f (τ.algAutCongr c hc g) + (f u - f (τ.algAutCongr c hc u)) := by
   set σ := τ.algAutCongr c hc
-  have hcyc (a : Ω ≃ₐ[E] Ω) : cyclotomicCharacter Ω ℓ (σ a).toRingEquiv =
-      cyclotomicCharacter Ω ℓ a.toRingEquiv :=
-    TauCeti.cyclotomicCharacter_algAutCongr ℓ τ c hc a
-  have hσu : cyclotomicCharacterModPow ℓ E Ω ν (σ u) = 1 := by
-    rw [cyclotomicCharacterModPow_algAutCongr, hu]
-  have hdiv : cyclotomicCharacter Ω ℓ (u / σ u).toRingEquiv = 1 := by
-    -- the cyclotomic character of `u / σ u` is `cyc u / cyc (σ u) = 1`
-    change cyclotomicCharacter Ω ℓ (MulSemiringAction.toRingAut (Ω ≃ₐ[E] Ω) Ω (u / σ u)) = 1
-    rw [map_div, map_div, div_eq_one]
-    exact (hcyc u).symm
-  have hgσg : cyclotomicCharacter Ω ℓ (g * σ g).toRingEquiv = 1 := by
-    -- the cyclotomic character of `g * σ g` is `cyc g * cyc (σ g) = 1`
-    change cyclotomicCharacter Ω ℓ (MulSemiringAction.toRingAut (Ω ≃ₐ[E] Ω) Ω (g * σ g)) = 1
-    rw [map_mul, map_mul]
-    exact (congrArg₂ (· * ·) hg ((hcyc g).trans hg)).trans (mul_one 1)
-  have hrest : cyclotomicCharacterModPow ℓ E Ω ν (g * σ g * (u / σ u)) = 1 := by
-    rw [map_mul, map_div, cyclotomicCharacterModPow_eq_one hgσg, hu, hσu, div_one, one_mul]
   have h_rest : f (g * σ g * (u / σ u)) = f g + f (σ g) + f (u / σ u) := by
-    rw [hf _ _ hgσg (by rw [map_div, hu, hσu, div_one]),
-      hf _ _ hg
-        (by rw [cyclotomicCharacterModPow_algAutCongr, cyclotomicCharacterModPow_eq_one hg])]
+    rw [hf _ (N.mul_mem hg hσg) _ (hN hσu), hf g hg _ (hN hσg)]
   have h_div : f u = f (u / σ u) + f (σ u) := by
-    simpa using hf (u / σ u) (σ u) hdiv hσu
+    simpa using hf (u / σ u) hσu (σ u) (by rw [cyclotomicCharacterModPow_algAutCongr, hu])
   have h_pow (n : ℕ) :
       f (δ ^ n * (g * σ g * (u / σ u))) = n • f δ + f (g * σ g * (u / σ u)) := by
     induction n with
     | zero => simp
     | succ n ih =>
-      have hδn : cyclotomicCharacterModPow ℓ E Ω ν (δ ^ n * (g * σ g * (u / σ u))) = 1 := by
-        rw [map_mul, map_pow, cyclotomicCharacterModPow_eq_one hδ, hrest, one_pow, one_mul]
-      rw [pow_succ', mul_assoc, hf δ _ hδ hδn, ih, succ_nsmul]
+      rw [pow_succ', mul_assoc, hf δ hδ _ (hN (N.mul_mem (N.pow_mem hδ n)
+        (N.mul_mem (N.mul_mem hg hσg) hσu))), ih, succ_nsmul]
       abel
   rw [h_pow, nsmul_eq_mul, ZMod.natCast_self, zero_mul, zero_add, h_rest, h_div]
   abel
 
-/-- Let `σ` be the conjugation by `c`, let `δ, g` have trivial `ℓ`-adic cyclotomic character and
-let `u` fix the `ℓ ^ ν`-th roots of unity. Near `δ ^ ℓ ^ ν * (g * σ g * (u / σ u))`, a map `ψ` of
-Kummer type takes the value `2 * ψ u`. -/
+/-- Let `σ` be the conjugation by `c`, and let `δ`, `g` and `u` lie in the kernel `G_ν` of the
+cyclotomic character modulo `ℓ ^ ν`. Near `δ ^ ℓ ^ ν * (g * σ g * (u / σ u))`, a map `ψ` of Kummer
+type takes the value `2 * ψ u`. -/
 theorem HasKummerType.eventually_eq_two_mul
     {hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)} {ν e : ℕ}
     {ψ : (Ω ≃ₐ[E] Ω) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ℓ hc ν e ψ) {δ g u : Ω ≃ₐ[E] Ω}
-    (hδ : cyclotomicCharacter Ω ℓ δ.toRingEquiv = 1)
-    (hg : cyclotomicCharacter Ω ℓ g.toRingEquiv = 1)
+    (hδ : cyclotomicCharacterModPow ℓ E Ω ν δ = 1) (hg : cyclotomicCharacterModPow ℓ E Ω ν g = 1)
     (hu : cyclotomicCharacterModPow ℓ E Ω ν u = 1) :
     ∀ᶠ s in nhds (δ ^ ℓ ^ ν * (g * τ.algAutCongr c hc g * (u / τ.algAutCongr c hc u))),
       ψ s = 2 * ψ u := by
   have h_val : ψ (δ ^ ℓ ^ ν * (g * τ.algAutCongr c hc g * (u / τ.algAutCongr c hc u))) =
       2 * ψ u := by
-    rw [apply_pow_mul_algAutCongr hc hδ hg hu fun a b ha hb ↦
-        hψ.map_mul (cyclotomicCharacterModPow_eq_one ha) hb,
-      hψ.map_algAutCongr hu, hψ.map_algAutCongr (cyclotomicCharacterModPow_eq_one hg)]
+    rw [apply_pow_mul_algAutCongr hc le_rfl (MonoidHom.mem_ker.2 hδ) (MonoidHom.mem_ker.2 hg)
+        (by simp [MonoidHom.mem_ker, hg]) hu (by simp [MonoidHom.mem_ker, hu])
+        fun a ha b hb ↦ hψ.map_mul (MonoidHom.mem_ker.1 ha) hb,
+      hψ.map_algAutCongr hu, hψ.map_algAutCongr hg]
     ring
   exact h_val ▸ hψ.isLocallyConstant.eventually_eq _
 
 /-- **The separating element.** Let `G_ν` be the kernel of the cyclotomic character `χ` modulo
-`ℓ ^ ν`, let `ψ i` be maps of Kummer type of exponents `ty i < t` and `ψ₀` one of exponent `e`.
+`ℓ ^ ν`, let `ψ i` be a finite family of maps of Kummer type of exponents `ty i < t` and `ψ₀` one of
+exponent `e`.
 Suppose the reductions modulo `ℓ` on `G_ν` of the `ψ i` with `ty i = e` are linearly independent
 and that of `ψ₀` is not in their span. Then some `u ∈ G_ν` has `ψ i u = 0` for all `i` and
 `ψ₀ u = ∏_{k < t, k ≠ e} (χ(γ) ^ e - χ(γ) ^ k)`. -/
-theorem exists_separating_element (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x))
+theorem exists_forall_apply_eq_zero_and_apply_eq_prod
+    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x))
     {ν t : ℕ} (γ : Ω ≃ₐ[E] Ω) (e : ℕ) {I : Type*} [Finite I] {ty : I → ℕ}
     (hty : ∀ i, ty i < t) {ψ : I → (Ω ≃ₐ[E] Ω) → ZMod (ℓ ^ ν)}
     (hψ : ∀ i, HasKummerType ℓ hc ν (ty i) (ψ i))
