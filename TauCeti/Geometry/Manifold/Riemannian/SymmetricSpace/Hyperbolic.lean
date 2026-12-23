@@ -44,25 +44,25 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem isSymmetryAt_hyperboloidGraphIsometry_pointReflection
     (p : WithMetric (hyperboloidGraphMetric E)) :
     RiemannianIsometry.IsSymmetryAt (I := 𝓘(ℝ, E))
-      (hyperboloidGraphIsometry
-        (Hyperboloid.minkowskiNormSq_pointReflection (Hyperboloid.parametrization p.ofWithMetric))
-        (Hyperboloid.mapsTo_futureCone_pointReflection _)) p where
+      (hyperboloidGraphIsometry ⟨_, Hyperboloid.pointReflection_mem_orthochronousSubgroup
+        (Hyperboloid.parametrization p.ofWithMetric)⟩) p where
   involutive x := by
     apply WithMetric.ofWithMetric_injective
     apply Hyperboloid.parametrization.injective
     apply Subtype.ext
     rw [coe_parametrization_hyperboloidGraphIsometry, coe_parametrization_hyperboloidGraphIsometry,
-      Hyperboloid.involutive_pointReflection]
+      Hyperboloid.pointReflection_involutive]
   apply_self := by
     apply WithMetric.ofWithMetric_injective
     rw [ofWithMetric_hyperboloidGraphIsometry, Hyperboloid.pointReflection_self,
       Hyperboloid.coe_parametrization]
   mfderiv_apply v := by
-    have h (w : E) : (Hyperboloid.pointReflection (Hyperboloid.parametrization p.ofWithMetric)
+    have h (w : E) : ((Hyperboloid.pointReflection
+        (Hyperboloid.parametrization p.ofWithMetric) : (ℝ × E) ≃ₗ[ℝ] ℝ × E)
         (Hyperboloid.tangentLift (Hyperboloid.parametrization p.ofWithMetric) w)).2 = -w := by
-      rw [Hyperboloid.pointReflection_of_mem_tangent _ (Hyperboloid.tangentLift_mem _ _),
+      rw [Hyperboloid.pointReflection_apply_of_mem_tangent _ (Hyperboloid.tangentLift_mem _ _),
         Prod.snd_neg, Hyperboloid.tangentLift_apply]
-    exact (mfderiv_hyperboloidGraphIsometry_apply _ _ p v).trans (h v)
+    exact (mfderiv_hyperboloidGraphIsometry_apply _ p v).trans (h v)
 
 /-- **Hyperbolic space is a Riemannian symmetric space.** -/
 instance isRiemannianSymmetricSpace_hyperboloidGraphMetric :

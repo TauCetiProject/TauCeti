@@ -49,8 +49,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [J.Boundaryless]
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+  [BoundarylessManifold J N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   {p : N → M}
 
@@ -73,6 +74,7 @@ theorem exists_lift [SimplyConnectedSpace N] (hc : IsCoveringMap p)
     (funext fun x ↦ by simp [hcomp', hΨ.involutive _]) z (by simp [hz])
   let Φ : Isom J N :=
     { toDiffeomorph := ⟨hinv.toPerm, hφ, hφ⟩
+      -- the function underlying this diffeomorphism is `φ` by definition
       inner_mfderiv' := (IsLocalRiemannianIsometry.of_comp_left (hcomp ▸ hf) hp hφ).inner_mfderiv }
   have hΦ : ⇑Φ = φ := rfl
   refine ⟨Φ, ⟨hinv, hz, fun v ↦ hp.mfderiv_injective z ?_⟩, hcomp⟩
@@ -101,12 +103,14 @@ theorem exists_descend (hs : Surjective p) (hp : IsLocalRiemannianIsometry J I p
   let Ψ : Isom I M :=
     { toDiffeomorph := ⟨hinv.toPerm, hψ, hψ⟩
       inner_mfderiv' := hs.forall.2 fun x v w ↦ by
+        -- The function underlying this diffeomorphism is `ψ` by definition; `change` states the
+        -- goal in terms of `ψ`, so that the chain rule for `ψ ∘ p` applies.
+        change inner ℝ (mfderiv I I ψ (p x) v) (mfderiv I I ψ (p x) w) = inner ℝ v w
         obtain ⟨v, rfl⟩ := hp.mfderiv_surjective x v
         obtain ⟨w, rfl⟩ := hp.mfderiv_surjective x w
         have hd (u : TangentSpace J x) :=
           mfderiv_comp_apply x (hψ.mdifferentiableAt (by simp)) (hp.mdifferentiableAt x) u
-        rw [hp.inner_mfderiv, ← hf.inner_mfderiv x v w, hd, hd]
-        rfl }
+        rw [hp.inner_mfderiv, ← hf.inner_mfderiv x v w, hd, hd, comp_apply] }
   have hΨ : ⇑Ψ = ψ := rfl
   refine ⟨Ψ, ⟨hinv, (hcomp' z).trans (congrArg p hΦ.apply_self), fun v ↦ ?_⟩, hcomp⟩
   obtain ⟨v, rfl⟩ := hp.mfderiv_surjective z v

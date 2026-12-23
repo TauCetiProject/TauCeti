@@ -37,7 +37,7 @@ public section
 
 noncomputable section
 
-open scoped InnerProductSpace Topology
+open scoped ContDiff InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -177,6 +177,12 @@ theorem hasFDerivAt_parametrization (x : E) :
         · simp [tangentLift_apply, div_eq_mul_inv]
           ring
         · simp [tangentLift_apply])
+
+/-- The graph parametrization is smooth, as a map to the ambient space. -/
+theorem contDiff_parametrization {n : ℕ∞ω} :
+    ContDiff ℝ n fun x : E ↦ (parametrization x : ℝ × E) := by
+  simp only [coe_parametrization]
+  exact ((contDiff_const.add (contDiff_norm_sq ℝ)).sqrt fun x ↦ by positivity).prodMk contDiff_id
 
 /-- The image of the parametrization differential is exactly the tangent hyperplane. -/
 theorem range_fderiv_parametrization (x : E) :
