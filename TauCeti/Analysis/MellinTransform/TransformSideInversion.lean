@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.MellinInversion
 import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.MellinInversion
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.LineShift
 
 /-!
@@ -23,8 +24,8 @@ of the direct transform.
 
 * I. N. Sneddon, *The Use of Integral Transforms*, McGraw-Hill, 1972, §4-3, p. 273.
 * J. Bertrand, P. Bertrand, J.-P. Ovarlez, *The Mellin transform*, in A. D. Poularikas (ed.),
-  *Transforms and Applications Handbook*, CRC Press, 2019, Chapter 12, Theorem 12.1
-  (under a quadratic decay bound).
+  *Transforms and Applications Handbook*, 3rd ed., CRC Press, 2010, Chapter 12, Theorem 12.1,
+  p. 12-3 (under a quadratic decay bound).
 -/
 
 public section
@@ -55,11 +56,7 @@ theorem hasMellin_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
       (fun z hz ↦ (hd z (hsub hz)).continuousAt.continuousWithinAt)
       (fun z hz ↦ (hd z (hsub (Ioo_subset_Icc_self hz))).differentiableWithinAt)
       (hint r hr) (hint l hl) ?_
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    apply eventually_prod_principal_iff.mpr
-    simpa only [Pi.zero_apply, dist_comm (0 : E)] using
-      (Metric.tendstoUniformlyOn_iff.mp (hdecay l r hsub) ε hε)
+    exact tendsto_prod_principal_iff.mpr (hdecay l r hsub)
   have heq {l r : ℝ} (hl : l ∈ Ioo a b) (hr : r ∈ Ioo a b) {x : ℝ} (hx : 0 < x) :
       mellinInv l F x = mellinInv r F x := by
     rcases le_total l r with h | h
@@ -81,13 +78,11 @@ theorem hasMellin_mellinInv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ 
     · exact (eventually_gt_atTop 0).mono fun x hx ↦ heq hr hd' hx
     · filter_upwards [self_mem_nhdsWithin] with x hx
       exact heq hl hd' hx
-  refine ⟨hconv c hc s ⟨hls, hsr⟩, ?_⟩
+  refine (hasMellin_congr fun x hx ↦ heq hc hs hx).mpr ⟨hconv s.re hs s ⟨hls, hsr⟩, ?_⟩
   have hcont : ContinuousAt (fun t : ℝ ↦ F (s.re + t * I)) s.im :=
     (continuous_comp_ofReal_add_mul_I (σ := s.re) fun y ↦
       (hd (s.re + y * I) (by simpa using hs)).continuousAt).continuousAt
-  have hval := mellin_mellinInv_eq (s := s) rfl (hint s.re hs) hcont
+  exact mellin_mellinInv_eq (s := s) rfl (hint s.re hs) hcont
     (hconv s.re hs (s.re : ℂ) (by simpa using And.intro hls hsr))
-  rw [← hval, mellin, mellin]
-  exact setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ by rw [heq hc hs hx]
 
 end TauCeti
