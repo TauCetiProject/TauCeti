@@ -206,8 +206,9 @@ theorem mem_offDiagonalSubfunctor_iff_ne_of_isField {F : (CommAlgCat.{u} R)ᵒ�
   obtain ⟨J, hJ⟩ := exists_ideal_map_eq_map_iff hF p.1 p.2
   rw [mem_offDiagonalSubfunctor_iff_eq_top hJ]
   -- `p.1 = p.2` iff `J ≤ ker (𝟙 K) = ⊥`, and an ideal of a field is `⊤` iff it is not `⊥`
-  have hker : RingHom.ker ((𝟙 K : K ⟶ K).hom : K →+* K) = ⊥ :=
-    (RingHom.injective_iff_ker_eq_bot _).1 fun _ _ h ↦ h
+  have hker : RingHom.ker ((𝟙 K : K ⟶ K).hom : K →+* K) = ⊥ := by
+    ext
+    simp [RingHom.mem_ker]
   have hpJ : p.1 = p.2 ↔ J = ⊥ := by
     rw [← le_bot_iff, ← hker, ← hJ (𝟙 K)]
     simp

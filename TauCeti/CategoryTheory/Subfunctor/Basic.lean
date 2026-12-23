@@ -148,8 +148,9 @@ theorem graph_le_preimage_tensorHom {E L E' L' : C ⥤ Type w}
     {v : E' ⟶ E} {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ L}
     (hw : v₁ ≫ q = q' ≫ v) :
     graph q' ≤ (graph q).preimage (v ⊗ₘ v₁) := fun B p hp ↦ by
-  rw [preimage_obj, Set.mem_preimage, Monoidal.tensorHom_app, tensor_apply]
-  exact mem_graph_of_comm (𝟭 C) hw B p.1 p.2 hp
+  rw [preimage_obj, Set.mem_preimage, Monoidal.tensorHom_app, tensor_apply, mem_graph_obj,
+    ← (mem_graph_obj q' p).1 hp]
+  exact ConcreteCategory.congr_hom (NatTrans.congr_app hw B) p.2
 
 /-- For a commuting square `v₁ ≫ q = q' ≫ v` with `v` a monomorphism, the preimage of
 `Subfunctor.graph q` along `v ⊗ₘ v₁` is `Subfunctor.graph q'`. -/
@@ -161,7 +162,8 @@ theorem preimage_tensorHom_graph {E L E' L' : C ⥤ Type w}
   rw [preimage_obj, Set.mem_preimage, Monoidal.tensorHom_app, tensor_apply, mem_graph_obj] at hp
   have hcomm : q.app B (v₁.app B p.2) = v.app B (q'.app B p.2) :=
     ConcreteCategory.congr_hom (NatTrans.congr_app hw B) p.2
-  exact ((mono_iff_injective (v.app B)).1 inferInstance) (hcomm.symm.trans hp)
+  exact (mem_graph_obj q' p).2
+    (((mono_iff_injective (v.app B)).1 inferInstance) (hcomm.symm.trans hp))
 
 /-- The preimage of the diagonal `Subfunctor.graph (𝟙 G)` along `f ⊗ₘ f` for a monomorphism `f`
 is `Subfunctor.graph (𝟙 F)`. -/
