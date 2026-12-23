@@ -47,5 +47,3 @@ theorem frobenius_pow_comp_mapMonoidHom_comp (s t : G) (m n : ℕ) :
     _ = _ := by simp only [mul_assoc]
 
 end TauCeti.Perfectoid.BMaxAwayPeriod
-
-#lint only simpNF unusedArguments

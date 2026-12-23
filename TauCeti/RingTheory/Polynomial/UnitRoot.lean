@@ -57,5 +57,3 @@ theorem exists_eval₂_right_inverse_of_eval₂_eq_zero_of_isUnit_coeff_zero
     ← hu, u.mul_inv, map_one]
 
 end Polynomial
-
-#lint only simpNF unusedArguments
