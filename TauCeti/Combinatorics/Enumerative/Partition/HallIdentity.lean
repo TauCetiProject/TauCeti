@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import Mathlib.Analysis.Normed.Field.Instances
 import Mathlib.Analysis.Normed.Module.Completion
-import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.InfiniteSum.GroupCompletion
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun

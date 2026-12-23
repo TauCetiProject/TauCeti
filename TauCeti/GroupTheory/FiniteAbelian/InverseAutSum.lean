@@ -12,7 +12,6 @@ public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Partition.HallIdentity
-import TauCeti.Combinatorics.Enumerative.Partition.LargestPart
 import TauCeti.GroupTheory.FiniteAbelian.AutCount
 
 /-!
