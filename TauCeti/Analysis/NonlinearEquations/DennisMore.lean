@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-public import Mathlib.Topology.EMetricSpace.Lipschitz
+public import Mathlib.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Normed.Group.Uniform
+import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.LineDeriv.MeanValue
 
 /-!
@@ -105,10 +106,10 @@ theorem superlinear_iff_dennisMore_isLittleO {A : E →L[ℝ] F} {K : ℝ≥0}
   rw [isLittleO_sub_apply_iff_isLittleO_apply hstrict hstep hlim]
   -- Near `x⋆`, `f x - f x⋆` and `x - x⋆` have the same order, since `A` is bounded below.
   have hfd := hstrict.hasFDerivAt
-  have hAO : (fun z ↦ z - xStar) =O[𝓝 xStar] fun z ↦ A (z - xStar) :=
-    .of_bound K (.of_forall fun z ↦ hA.le_mul_norm (map_zero A) _)
+  obtain ⟨K', hK'⟩ := hfd.exists_eventually_dist_le_mul_dist hA
   have hO : (fun z ↦ z - xStar) =O[𝓝 xStar] fun z ↦ f z - f xStar :=
-    hAO.trans (IsEquivalent.isBigO_symm (hfd.isLittleO.trans_isBigO hAO))
+    .of_bound K' (hK'.mono fun z hz ↦ by
+      rwa [dist_comm, dist_comm (f xStar), dist_eq_norm, dist_eq_norm] at hz)
   constructor
   · rintro ⟨hsup, hzero⟩
     -- `f(x_(k+1)) = O(x_(k+1) - x⋆) = o(x_k - x⋆)`, and `x_k - x⋆ = O(s_k)`.

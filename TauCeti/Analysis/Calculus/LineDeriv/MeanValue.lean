@@ -20,7 +20,7 @@ segment only the derivative in the direction of the segment matters, so the same
 for directional (Gâteaux) derivatives: if on a convex set `s` the map `f` has derivative
 `f' z (y - x)` at `z` in the direction `y - x`, and `‖f' z - φ‖ ≤ C` on `s`, then
 `‖f y - f x - φ (y - x)‖ ≤ C ‖y - x‖` for `x, y ∈ s`
-(`Convex.norm_image_sub_sub_le_of_norm_hasLineDerivAt_sub_le`).
+(`Convex.norm_image_sub_le_of_norm_hasLineDerivAt_le'`).
 
 As a consequence, a map that has directional derivatives `f' z v` in every direction `v` at every
 point `z` near `x`, given by continuous linear maps `f' z` depending continuously on `z` at `x`, is
@@ -43,7 +43,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 /-- **The mean value inequality for directional derivatives.** Let `s` be convex, let `f` have
 derivative `f' z (y - x)` in the direction `y - x` at every `z ∈ s`, and let `‖f' z - φ‖ ≤ C` for
 `z ∈ s`. Then `‖f y - f x - φ (y - x)‖ ≤ C ‖y - x‖` for `x, y ∈ s`. -/
-theorem Convex.norm_image_sub_sub_le_of_norm_hasLineDerivAt_sub_le {s : Set E}
+theorem Convex.norm_image_sub_le_of_norm_hasLineDerivAt_le' {s : Set E}
     (hs : Convex ℝ s) {x y : E} {φ : E →L[ℝ] F} {C : ℝ}
     (hf : ∀ z ∈ s, HasLineDerivAt ℝ f (f' z (y - x)) z (y - x))
     (bound : ∀ z ∈ s, ‖f' z - φ‖ ≤ C) (hx : x ∈ s) (hy : y ∈ s) :
@@ -76,7 +76,7 @@ theorem hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt {x : E}
   have hf' : ∀ z ∈ ball x ε, ‖f' z - f' x‖ ≤ c := fun z hz ↦ by
     rw [← dist_eq_norm]
     exact (hε hz).2.le
-  exact (convex_ball x ε).norm_image_sub_sub_le_of_norm_hasLineDerivAt_sub_le
+  exact (convex_ball x ε).norm_image_sub_le_of_norm_hasLineDerivAt_le'
     (fun z hz ↦ (hε hz).1 _) hf' h.2 h.1
 
 end TauCeti
