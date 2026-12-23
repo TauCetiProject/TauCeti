@@ -292,6 +292,23 @@ lemma overMapPullbackCompSymm_hom_app_restrict (P : Torsor G) (a : V ⟶ U) (b :
   -- As in `overMapPullbackId_hom_app_restrict`.
   rfl
 
+/-- The unit isomorphism of the stack of torsors is the identity on the sections of the trivial
+torsor. -/
+lemma overMapPullbackId_hom_app_trivial_hom_hom_app (U : C) (T : (Over U)ᵒᵖ)
+    (g : G.obj.obj (op T.unop.left)) :
+    ((overMapPullbackId G U).hom.app (trivial (G.over U))).hom.hom.app T g = g :=
+  -- The trivial torsor under `G.over U` is the restriction of that under `G` by definition.
+  congrArg (fun k ↦ k.hom.hom.app T g) (overMapPullbackId_hom_app_restrict (trivial G) U)
+
+/-- The composition isomorphisms of the stack of torsors are the identity on the sections of the
+trivial torsor. -/
+lemma overMapPullbackCompSymm_hom_app_trivial_hom_hom_app (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U)
+    (h : b ≫ a = ab) (T : (Over W)ᵒᵖ) (g : G.obj.obj (op T.unop.left)) :
+    ((overMapPullbackCompSymm G a b ab h).hom.app (trivial (G.over U))).hom.hom.app T g = g :=
+  -- As in `overMapPullbackId_hom_app_trivial_hom_hom_app`.
+  congrArg (fun k ↦ k.hom.hom.app T g) (overMapPullbackCompSymm_hom_app_restrict (trivial G) a b
+    ab h)
+
 end Torsor
 
 variable (G : Sheaf J GrpCat.{w})

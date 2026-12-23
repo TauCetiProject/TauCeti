@@ -652,38 +652,13 @@ lemma bijective_toGlue_app (hf : Sieve.ofArrows X f ∈ J S) (T : (Over S)ᵒᵖ
     obtain ⟨i, a, ha⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 hh
     exact Sieve.ofArrows_mk _ _ (⟨i, Over.mk a, h, ha⟩ : K)
   have hM := ((isSheaf_iff_isSheaf_of_type _ _).1 M.property).isSheafFor_ofArrows_over ρ hcov
-  refine ⟨fun m m' h ↦ hM.isSeparatedFor.ext ?_, fun s ↦ ?_⟩
-  · rintro _ _ ⟨k⟩
-    exact congrArg (fun s : GlueSection _ T ↦
-      s.val k.fst k.snd.fst k.snd.snd.val k.snd.snd.property) h
+  refine ⟨fun m m' h ↦ M.eq_of_forall_map_eq hf fun i Z r ↦ ?_, fun s ↦ ?_⟩
+  · exact congrArg (fun s : GlueSection _ T ↦ s.val i Z r.left (by simp)) h
   · obtain ⟨t, ht, -⟩ := (Presieve.isSheafFor_arrows_iff _ _).1 hM
       (fun k ↦ s.val k.fst k.snd.fst k.snd.snd.val k.snd.snd.property)
       (fun k k' W a a' h ↦ s.map_val_eq_map_val _ _ _ _ a a' (congrArg Over.Hom.left h))
     exact ⟨t, GlueSection.ext (funext fun i ↦ funext fun Z ↦ funext fun g ↦ funext fun hg ↦
       ht ⟨i, Z, g, hg⟩)⟩
-
-variable {M} in
-/-- When the family `f` generates a covering sieve, a section of `M` over `T` is determined by its
-restrictions along the morphisms `(Over.map (f i)).obj Z ⟶ T`. -/
-lemma eq_of_forall_map_eq (hf : Sieve.ofArrows X f ∈ J S) {T : Over S} {m m' : M.obj.obj (op T)}
-    (h : ∀ (i : ι) (Z : Over (X i)) (r : (Over.map (f i)).obj Z ⟶ T),
-      M.obj.map r.op m = M.obj.map r.op m') : m = m' :=
-  (bijective_toGlue_app (M := M) hf (op T)).1 (GlueSection.ext (funext fun i ↦ funext fun Z ↦
-    funext fun g ↦ funext fun hg ↦ by
-      rw [toGlue_app_apply, toGlue_app_apply, toGlueSection_val, toGlueSection_val]
-      exact h i Z _))
-
-variable {M} in
-/-- When the family `f` generates a covering sieve, two morphisms of sheaves on `J.over S` agree if
-they agree on the sections over the objects `(Over.map (f i)).obj Z`. -/
-lemma hom_ext_of_restrict (hf : Sieve.ofArrows X f ∈ J S)
-    {P : Sheaf (J.over S) (Type (max t u v w))} {a b : P ⟶ M}
-    (h : ∀ (i : ι) (Z : Over (X i)) (p : P.obj.obj (op ((Over.map (f i)).obj Z))),
-      a.hom.app _ p = b.hom.app _ p) : a = b := by
-  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨T⟩ ↦ ?_))
-  ext p
-  exact eq_of_forall_map_eq hf fun i Z r ↦ (NatTrans.naturality_apply a.hom r.op p).symm.trans
-    ((h i Z _).trans (NatTrans.naturality_apply b.hom r.op p))
 
 end Unit
 

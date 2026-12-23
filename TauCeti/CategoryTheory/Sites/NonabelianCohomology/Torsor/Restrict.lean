@@ -81,12 +81,8 @@ lemma restrict_sdiv (Q : Torsor G) {U : Cᵒᵖ} (p q : (Q.restrict J u).sheaf.o
   exact (Q.restrict_smul J u (Q.sdiv (U := u.op.obj U) p q) q).trans
     (Q.sdiv_smul p q)
 
-/-- The restriction of a morphism of `G`-torsors.
-
-The body is exposed so that the restriction of a morphism of torsors lies over the restriction of
-its morphism of sheaves by definition; in particular the restriction of an identity is an identity
-by definition, which the strong transformations lying over the pseudofunctor of torsors use. -/
-@[expose] def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
+/-- The restriction of a morphism of `G`-torsors. -/
+def restrictMap {Q R : Torsor G} (f : Q ⟶ R) : Q.restrict J u ⟶ R.restrict J u where
   hom := (u.sheafPushforwardContinuous (Type w) J K).map f.hom
   map_smul U g p := f.map_smul (u.op.obj U) g p
 

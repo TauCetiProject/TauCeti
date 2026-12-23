@@ -17,6 +17,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Skeletal
 public import TauCeti.CategoryTheory.Limits.Types.Sections
 public import TauCeti.CategoryTheory.Sites.CoversTop
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
 /-!
 # Torsors under a sheaf of groups and their classes
@@ -44,6 +45,8 @@ relative to a fixed family of objects; here no covering is chosen.
 * `CategoryTheory.Sheaf.Torsor.toSheaf` and `CategoryTheory.Sheaf.Torsor.isoMk`: the faithful
   forgetful functor to sheaves of sets, and isomorphisms of torsors from equivariant isomorphisms
   of sheaves.
+* `CategoryTheory.Sheaf.Torsor.toMulActionSheaf`: the functor from torsors to sheaves of sets with
+  an action of `G`.
 * `CategoryTheory.Sheaf.Torsor.trivialHomEquiv`: morphisms from the trivial torsor to `P` are
   the global sections of `P`.
 * `CategoryTheory.Sheaf.Torsor.sdiv`: the difference of two sections of a torsor, the unique
@@ -286,6 +289,13 @@ determined by their underlying morphisms of sheaves. -/
 instance : (toSheaf G).Faithful where
   map_injective h := hom_ext h
 
+variable (G) in
+/-- The functor from `G`-torsors to sheaves of sets with an action of `G`. -/
+@[expose, simps]
+def toMulActionSheaf : Torsor G ⥤ MulActionSheaf G where
+  obj P := { sheaf := P.sheaf, mulAction := P.mulAction, map_smul := P.map_smul }
+  map φ := ⟨φ.hom, φ.map_smul⟩
+
 /-- An isomorphism of `G`-torsors from an isomorphism of the underlying sheaves whose forward
 morphism is `G`-equivariant. -/
 def isoMk {P Q : Torsor G} (e : P.sheaf ≅ Q.sheaf)
@@ -387,17 +397,6 @@ lemma trivialHomEquiv_symm_apply_hom_app (P : Torsor G) (s : P.sheaf.obj.section
     (g : G.obj.obj U) :
     ((trivialHomEquiv P).symm s).hom.hom.app U g = g • s.val U := by
   rfl
-
-/-- A morphism `f` from the trivial torsor sends a section `g` over `V` to `g • p`, where `p` is the
-restriction along `V ⟶ U` of the image under `f` of the unit section over `U`. If `U` is terminal,
-this describes `f` by a single section. -/
-lemma trivial_hom_app_eq_smul_map {P : Torsor G} (f : trivial G ⟶ P) {U V : Cᵒᵖ} (a : U ⟶ V)
-    (g : G.obj.obj V) :
-    f.hom.hom.app V g = g • P.sheaf.obj.map a (f.hom.hom.app U (1 : G.obj.obj U)) := by
-  have hs := (trivialHomEquiv P f).property a
-  rw [trivialHomEquiv_apply_coe, trivialHomEquiv_apply_coe] at hs
-  exact ((congrArg (f.hom.hom.app V) (mul_one g).symm).trans
-    (f.map_smul V g (1 : G.obj.obj V))).trans (congrArg (g • ·) hs.symm)
 
 /-- A torsor is isomorphic to the trivial torsor exactly when it has a global section. -/
 lemma nonempty_trivial_iso_iff (P : Torsor G) :
