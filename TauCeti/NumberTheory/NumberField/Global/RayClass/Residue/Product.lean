@@ -34,16 +34,10 @@ variable {K : Type*} [Field K] [NumberField K] {𝔮 𝔣 𝔯 : Modulus K}
 
 namespace IsCoprime
 
-/-- The Chinese remainder isomorphism on the finite parts of two moduli. -/
-private def finitePartMulEquiv (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart) :
-    𝓞 K ⧸ (𝔮 * 𝔣).finitePart ≃+* (𝓞 K ⧸ 𝔮.finitePart) × (𝓞 K ⧸ 𝔣.finitePart) :=
-  (Ideal.quotEquivOfEq (Modulus.mul_finitePart 𝔮 𝔣)).trans
-    (Ideal.quotientMulEquivQuotientProd _ _ hc)
-
 /-- The Chinese remainder isomorphism on residue units. -/
 def finiteUnitsMulEquiv (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart) :
     (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ ≃* (𝓞 K ⧸ 𝔮.finitePart)ˣ × (𝓞 K ⧸ 𝔣.finitePart)ˣ :=
-  (Units.mapEquiv hc.finitePartMulEquiv.toMulEquiv).trans MulEquiv.prodUnits
+  (Units.mapEquiv (Ideal.quotientMulEquivQuotientProd _ _ hc).toMulEquiv).trans MulEquiv.prodUnits
 
 variable (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart)
 
@@ -55,7 +49,7 @@ theorem finiteUnitsMulEquiv_apply (u : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ) 
   rw [finiteUnitsMulEquiv, MulEquiv.trans_apply, ← MulEquiv.eq_symm_apply]
   apply Units.ext
   rw [Units.coe_mapEquiv, MulEquiv.val_prodUnits_symm_apply, Prod.ext_iff]
-  simp [finitePartMulEquiv, Ideal.quotEquivOfEq_eq_factor]
+  simp
 
 @[simp] theorem finiteUnitsMulEquiv_neg_one : hc.finiteUnitsMulEquiv (-1) = (-1, -1) := by
   simp [finiteUnitsMulEquiv_apply]
@@ -110,9 +104,6 @@ theorem eq_extendResidueUnit_iff (w : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ)
 theorem extendResidueUnit_injective : Function.Injective hc.extendResidueUnit :=
   Function.LeftInverse.injective (finiteUnitsMap_extendResidueUnit_left hc)
 
-@[simp] theorem extendResidueUnit_eq_one_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
-    hc.extendResidueUnit u = 1 ↔ u = 1 := map_eq_one_iff _ hc.extendResidueUnit_injective
-
 /-- An integer represents the extension of `u` exactly when it reduces to `u` at the first
 factor and to one at the second. -/
 theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : 𝓞 K) :
@@ -121,7 +112,8 @@ theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : �
   rw [extendResidueUnit_apply, finiteUnitsMulEquiv, MulEquiv.symm_trans_apply]
   simp only [Units.mapEquiv_symm, Units.coe_mapEquiv, MulEquiv.val_prodUnits_symm_apply,
     MulEquiv.eq_symm_apply]
-  simp [Prod.ext_iff, finitePartMulEquiv]
+  -- The components of the Chinese remainder isomorphism at the class of `a` are its two residues.
+  exact Prod.ext_iff
 
 /-- Extension by one commutes with reduction of the varying factor. -/
 @[simp] theorem finiteUnitsMap_extendResidueUnit (hr : IsCoprime 𝔯.finitePart 𝔣.finitePart)
