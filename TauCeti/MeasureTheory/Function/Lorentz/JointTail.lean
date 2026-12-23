@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.CountableFamily
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
@@ -71,22 +72,16 @@ theorem sigmaFinite_restrict_iSup_eNorm_pos [Countable ι] (hq : 0 < q)
   have hc (n : ℕ) : ((n : ℝ≥0∞) + 1)⁻¹ = ENNReal.ofReal ((n : ℝ) + 1)⁻¹ := by
     rw [ENNReal.ofReal_inv_of_pos (by positivity)]
     norm_cast
-  have hlevel : {w | 0 < ⨆ i, ‖g i w‖ₑ} =
-      ⋃ p : ι × ℕ, {w | ENNReal.ofReal ((p.2 : ℝ) + 1)⁻¹ < ‖g p.1 w‖ₑ} := by
+  have hσ (i : ι) : SigmaFinite (μ.restrict {w | 0 < ‖g i w‖ₑ}) := by
+    refine sigmaFinite_restrict_pos_of_measure_lt_ne_top fun n ↦ ?_
+    rw [hc]
+    exact ((le_iSup (fun i ↦ μ {w | ENNReal.ofReal ((n : ℝ) + 1)⁻¹ < ‖g i w‖ₑ}) i).trans_lt
+      (hfin ((n : ℝ) + 1)⁻¹ (by positivity)).lt_top).ne
+  have hlevel : {w | 0 < ⨆ i, ‖g i w‖ₑ} = ⋃ i, {w | 0 < ‖g i w‖ₑ} := by
     ext w
-    simp only [mem_ofPred_eq, mem_iUnion, lt_iSup_iff, Prod.exists]
-    constructor
-    · rintro ⟨i, hi⟩
-      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hi.ne'
-      refine ⟨i, n, ?_⟩
-      rw [← hc]
-      exact (ENNReal.inv_le_inv' le_self_add).trans_lt hn
-    · rintro ⟨i, n, hn⟩
-      exact ⟨i, (ENNReal.ofReal_pos.2 (by positivity)).trans hn⟩
+    simp only [mem_ofPred_eq, mem_iUnion, lt_iSup_iff]
   rw [hlevel]
-  refine μ.sigmaFinite_restrict_iUnion _ fun p ↦ ?_
-  exact lt_of_le_of_lt (le_iSup (fun i ↦ μ {w | ENNReal.ofReal ((p.2 : ℝ) + 1)⁻¹ < ‖g i w‖ₑ}) p.1)
-    (hfin ((p.2 : ℝ) + 1)⁻¹ (by positivity)).lt_top
+  infer_instance
 
 /-- Indicators of sets of measure at most `b` with a common value `a` have joint tail integral at
 most `‖a‖ₑ * b ^ (1 / q)`. The family may be indexed by any type. -/

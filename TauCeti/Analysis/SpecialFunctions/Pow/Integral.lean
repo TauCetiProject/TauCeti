@@ -28,6 +28,7 @@ import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 -- `exists_measurable_le_lintegral_rpow_eq`, used only inside the proof of
 -- `MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul`.
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Lower integrals of a real power, and the layer cake formula in `ℝ≥0∞`
@@ -604,29 +605,27 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0
 
 /-- If no superlevel set `{f > 1 / (n + 1)}` has infinite measure, then `μ` restricted to
 `{f > 0}` is σ-finite: these superlevel sets exhaust `{f > 0}`. -/
-theorem sigmaFinite_restrict_pos_of_measure_lt_ne_top (hf : AEMeasurable f μ)
+theorem sigmaFinite_restrict_pos_of_measure_lt_ne_top
     (h : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ≠ ∞) :
     SigmaFinite (μ.restrict {x | 0 < f x}) := by
-  have hs : NullMeasurableSet {x | 0 < f x} μ := nullMeasurableSet_lt aemeasurable_const hf
-  refine ⟨⟨⟨fun n => {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ∪ {x | 0 < f x}ᶜ,
-    fun _ => trivial, fun n => ?_, ?_⟩⟩⟩
-  · rw [Measure.restrict_apply₀' hs]
-    refine (measure_mono ?_).trans_lt (lt_top_iff_ne_top.2 (h n))
-    rintro x ⟨hx | hx, hx'⟩
-    exacts [hx, absurd hx' hx]
-  · refine Set.eq_univ_of_forall fun x => ?_
-    rcases eq_or_ne (f x) 0 with hx | hx
-    · exact Set.mem_iUnion.2 ⟨0, Set.mem_union_right _ (by simp [hx])⟩
-    · obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx
-      exact Set.mem_iUnion.2
-        ⟨n, Set.mem_union_left _ ((ENNReal.inv_le_inv' le_self_add).trans_lt hn)⟩
+  have hlevel : {x | 0 < f x} = ⋃ n : ℕ, {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iUnion]
+    constructor
+    · intro hx
+      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx.ne'
+      exact ⟨n, (ENNReal.inv_le_inv' le_self_add).trans_lt hn⟩
+    · rintro ⟨n, hn⟩
+      exact (ENNReal.inv_pos.2 (by simp)).trans hn
+  rw [hlevel]
+  exact μ.sigmaFinite_restrict_iUnion _ fun n ↦ (h n).lt_top
 
 /-- A function with a finite `L^p` norm is carried by a σ-finite part of the measure: the
 superlevel sets `{f > 1 / (n + 1)}` have finite measure by Chebyshev's inequality applied to
 `f ^ p`, and they exhaust `{f > 0}`. -/
 theorem sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (hf : AEMeasurable f μ)
     (hp : 0 < p) (htop : ∫⁻ x, f x ^ p ∂μ ≠ ∞) : SigmaFinite (μ.restrict {x | 0 < f x}) := by
-  refine sigmaFinite_restrict_pos_of_measure_lt_ne_top hf fun n => ?_
+  refine sigmaFinite_restrict_pos_of_measure_lt_ne_top fun n => ?_
   have hne : ((n : ℝ≥0∞) + 1)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (by simp)
   have hε : ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≠ 0 := (ENNReal.rpow_pos (by simp) hne).ne'
   have hset : {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ⊆ {x | ((n : ℝ≥0∞) + 1)⁻¹ ^ p ≤ f x ^ p} :=
@@ -673,7 +672,7 @@ theorem lintegral_lintegral_comp_eq_mul_lintegral_rpow {K : ℝ → ℝ≥0∞ �
   generalize hf.mk f = g at hg ⊢
   by_cases hlev : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ < g x} ≠ ∞
   · -- Tonelli's theorem on the σ-finite part of `μ` carried by `{g > 0}`.
-    have := sigmaFinite_restrict_pos_of_measure_lt_ne_top hg.aemeasurable hlev
+    have := sigmaFinite_restrict_pos_of_measure_lt_ne_top hlev
     have hrestrict : ∀ t, ∫⁻ x, K t (g x) ∂μ = ∫⁻ x, K t (g x) ∂(μ.restrict {x | 0 < g x}) :=
       fun t => (setLIntegral_eq_of_support_subset <| Function.support_subset_iff'.2 fun x hx => by
         have hx0 : g x = 0 := nonpos_iff_eq_zero.1 (not_lt.1 (mt Set.mem_ofPred.2 hx))
