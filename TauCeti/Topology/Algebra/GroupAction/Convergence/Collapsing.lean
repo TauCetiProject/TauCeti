@@ -29,9 +29,12 @@ implies that the action is a convergence action, on every Hausdorff space.
 
 * `TauCeti.IsCollapsing`, `TauCeti.HasConvergenceProperty`: collapsing sets and the convergence
   property.
-* `TauCeti.IsCollapsing.of_mulActionHom`, `TauCeti.HasConvergenceProperty.of_mulActionHom`:
-  collapsing sets and the convergence property pull back along continuous equivariant maps; in
-  particular the convergence property passes to subgroups and is invariant under equivariant
+* `TauCeti.IsCollapsing.of_mulActionHom`: collapsing sets pull back along continuous equivariant
+  maps, under conditions on the fibres over the two points, if the map of the acting groups is
+  injective on the set.
+* `TauCeti.HasConvergenceProperty.of_mulActionHom`: the convergence property pulls back along
+  injective continuous maps between nonempty spaces that are equivariant along an injective map of
+  the acting groups; in particular it passes to subgroups and is invariant under equivariant
   homeomorphisms.
 * `TauCeti.isCollapsing_iff_tendsto`: collapsing as locally uniform convergence to a constant.
 * `TauCeti.HasConvergenceProperty.isConvergenceAction`: the convergence property makes an action a
@@ -115,9 +118,10 @@ section Transfer
 
 variable [Group H] [TopologicalSpace Z] [MulAction H Z]
 
-/-- Collapsing sets pull back along continuous equivariant maps `f`: if the image of `Φ` is
-collapsing for `(a, b)`, then `Φ` is collapsing for every pair `(a', b')` such that `f` takes the
-value `a` at most at `a'` and the value `b` at most at `b'`. -/
+/-- Let `f` be a continuous map that is equivariant along a map `φ` of the acting groups. If `φ` is
+injective on `Φ` and the image of `Φ` under `φ` is collapsing for `(a, b)`, then `Φ` is collapsing
+for every pair `(a', b')` such that `f` takes the value `a` at most at `a'` and the value `b` at most
+at `b'`. -/
 theorem IsCollapsing.of_mulActionHom {φ : H → G} {Φ : Set H} (h : IsCollapsing (φ '' Φ) a b)
     (hφ : InjOn φ Φ) (f : Z →ₑ[φ] Y) (hf : Continuous f) {a' b' : Z} (ha : ∀ z, f z = a → z = a')
     (hb : ∀ z, f z = b → z = b') : IsCollapsing Φ a' b' := by

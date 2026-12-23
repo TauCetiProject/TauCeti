@@ -33,12 +33,12 @@ finite, so that an irrational rotation of the circle does not generate a converg
 * `TauCeti.IsConvergenceAction`: convergence actions, with the characterization
   `TauCeti.isConvergenceAction_iff` by compact sets of injective maps.
 * `TauCeti.IsConvergenceAction.of_mulActionHom`: convergence actions pull back along injective
-  continuous equivariant maps; in particular they pass to subgroups and are invariant under
-  equivariant homeomorphisms.
+  continuous maps that are equivariant along an injective map of the acting groups; in particular
+  they pass to subgroups and are invariant under equivariant homeomorphisms.
 * `TauCeti.IsConvergenceAction.finite_setOf_smul_mem`: in a convergence action, only finitely many
   elements move a given triple into a given compact set of distinct triples.
-* `TauCeti.IsConvergenceAction.finite_of_isCompact`: a group with a convergence action is finite if
-  the orbit of some triple stays in a compact set of distinct triples.
+* `TauCeti.IsConvergenceAction.finite_of_forall_smul_mem`: a group with a convergence action is
+  finite if the orbit of some triple stays in a compact set of distinct triples.
 * `Subgroup.isConvergenceAction_iff_finite`: translations of a compact group.
 
 ## References
@@ -154,17 +154,12 @@ theorem IsConvergenceAction.finite_setOf_smul_mem (h : IsConvergenceAction G Y)
   · -- The triple `t` is distinct, because its translate `g₀ • t` is.
     have ht : Injective t := mem_distinctTriples_iff.1 <|
       ((distinctTriples G Y).smul_mem_iff' g₀).1 (mem_distinctTriples_iff.2 (hKi _ hg₀))
-    have := isConvergenceAction_def.1 h
-    have hK' : IsCompact ((↑) ⁻¹' K : Set (distinctTriples G Y)) :=
-      Topology.IsInducing.subtypeVal.isCompact_preimage' hK fun s hs ↦
-        ⟨⟨s, mem_distinctTriples_iff.2 (hKi s hs)⟩, rfl⟩
-    simpa only [mem_preimage, SubMulAction.val_smul] using
-      ProperlyDiscontinuousSMul.finite_setOf_smul_mem (Γ := G) hK'
-        ⟨t, mem_distinctTriples_iff.2 ht⟩
+    exact (isConvergenceAction_iff.1 h {t} K isCompact_singleton hK (by simpa using ht)
+      hKi).subset fun g hg ↦ ⟨g • t, mem_image_of_mem _ (mem_singleton t), hg⟩
 
 /-- A group with a convergence action is finite if the orbit of some triple stays in a compact set
 of distinct triples. -/
-theorem IsConvergenceAction.finite_of_isCompact (h : IsConvergenceAction G Y)
+theorem IsConvergenceAction.finite_of_forall_smul_mem (h : IsConvergenceAction G Y)
     {K : Set (Fin 3 → Y)} (hK : IsCompact K) (hKi : ∀ s ∈ K, Injective s) {t : Fin 3 → Y}
     (ht : ∀ g : G, g • t ∈ K) : Finite G :=
   Set.finite_univ_iff.1 ((h.finite_setOf_smul_mem hK hKi t).subset fun g _ ↦ ht g)
@@ -190,7 +185,7 @@ theorem _root_.Subgroup.isConvergenceAction_iff_finite {C : Type*} [Group C] [To
   obtain ⟨t, ht⟩ := (nonempty_distinctTriples_iff (G := S) (Y := C)).2 (by simp)
   have ht (c : C) : Injective fun i ↦ c * t i := (mul_right_injective c).comp
     (mem_distinctTriples_iff.1 ht)
-  refine hS <| h.finite_of_isCompact (K := range fun (c : C) (i : Fin 3) ↦ c * t i)
+  refine hS <| h.finite_of_forall_smul_mem (K := range fun (c : C) (i : Fin 3) ↦ c * t i)
     (isCompact_range (by fun_prop)) (forall_mem_range.2 ht) (t := t) fun g ↦ ?_
   exact ⟨g, funext fun i ↦ by simp [Subgroup.smul_def]⟩
 
