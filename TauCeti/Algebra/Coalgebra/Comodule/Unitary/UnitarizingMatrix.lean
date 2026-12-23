@@ -46,6 +46,8 @@ positive. Rescaling `G` by `√(re (Tr G⁻¹) / re (Tr G))` produces the normal
   `wᴴ Ft w = Ft` (and `(u.map star)ᴴ Ft (u.map star) = Ft` when `u` is unitary).
 * `TauCeti.Comodule.eq_unitarizingMatrix_of_posDef`: uniqueness of `Ft` on a simple comodule.
 * `TauCeti.AlgebraicHaar.posDef_unitarizingMatrix`,
+  `TauCeti.AlgebraicHaar.exists_transpose_unitarizingMatrix_eq`,
+  `TauCeti.AlgebraicHaar.pos_of_transpose_unitarizingMatrix_eq`,
   `TauCeti.AlgebraicHaar.trace_unitarizingMatrix_eq_trace_inv`, and
   `TauCeti.AlgebraicHaar.unitarizingMatrix_of_subsingleton`: specializations to `AlgebraicHaar A`.
 
