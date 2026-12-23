@@ -48,6 +48,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
 * `Fin.isLowerSet_range_castLE`: the image of `Fin.castLE` is an initial segment.
 * `Fin.isLowerSet_iff_exists_eq_setOf_val_lt`: the lower sets of `Fin n` are the initial
   segments `{i | i < m}`.
+* `Fin.exists_lt_iff`: existential quantification over indices of `Fin n` strictly below `t`
+  coincides with existential quantification over natural numbers strictly below `t.val`.
 -/
 
 public section
@@ -190,6 +192,13 @@ theorem isLowerSet_iff_exists_eq_setOf_val_lt {n : ℕ} {s : Set (Fin n)} :
     · exact ⟨a, by ext i; simp⟩
   · rintro ⟨m, rfl⟩ i j hji hi
     exact (le_def.1 hji).trans_lt hi
+
+/-- Existential quantification over indices of `Fin n` strictly below `t` is equivalent to
+existential quantification over natural numbers strictly below `t.val`. -/
+theorem exists_lt_iff {n : ℕ} {t : Fin n} {P : ℕ → Prop} :
+    (∃ i : Fin n, i < t ∧ P i.val) ↔ ∃ i < t.val, P i :=
+  ⟨fun ⟨i, hlt, hp⟩ ↦ ⟨i.val, hlt, hp⟩,
+   fun ⟨i, hlt, hp⟩ ↦ ⟨⟨i, lt_trans hlt t.isLt⟩, hlt, hp⟩⟩
 
 end Fin
 
