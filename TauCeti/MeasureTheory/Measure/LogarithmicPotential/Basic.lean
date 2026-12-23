@@ -14,7 +14,6 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Kernel
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -60,16 +59,6 @@ def logarithmicPotential (μ : Measure ℂ) (z : ℂ) : ℝ :=
 /-- The logarithmic potential as an integral over the locations of the poles. -/
 theorem logarithmicPotential_def (μ : Measure ℂ) (z : ℂ) :
     μ.logarithmicPotential z = ∫ w, Real.log ‖z - w‖ ∂μ := (rfl)
-
-/-- The logarithmic kernel is integrable at every point outside a compact carrier. -/
-theorem integrable_log_norm_sub_of_notMem {E : Type*} [NormedAddCommGroup E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ]
-    {K : Set E} (hK : IsCompact K) (hμ : μ Kᶜ = 0)
-    {z : E} (hz : z ∉ K) : Integrable (fun w ↦ Real.log ‖z - w‖) μ := by
-  have hc : ContinuousOn (fun w ↦ Real.log ‖z - w‖) K :=
-    (continuous_const.sub continuous_id).norm.continuousOn.log fun w hw ↦
-      norm_ne_zero_iff.mpr (sub_ne_zero.mpr (ne_of_mem_of_not_mem hw hz).symm)
-  exact TauCeti.integrable_of_continuousOn_of_measure_compl_eq_zero hK hμ hc
 
 /-- The complex logarithmic kernel is integrable off the real axis for a finite real measure
 carried by a compact set. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Potential
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 
 /-!
 # Comparison of extended-real and planar logarithmic potentials on `ℂ`
@@ -52,7 +53,7 @@ theorem logPotential_eq_neg_measure_logarithmicPotential_of_notMem
     (hμ : (μ : Measure ℂ) Kᶜ = 0) {z : ℂ} (hz : z ∉ K) :
     μ.logPotential z = ↑(-(μ : Measure ℂ).logarithmicPotential z) :=
   μ.logPotential_eq_neg_measure_logarithmicPotential z
-    (Measure.integrable_log_norm_sub_of_notMem hK hμ hz)
+    (TauCeti.integrable_log_norm_sub_of_notMem hK hμ hz)
     (measure_mono_null (Set.singleton_subset_iff.mpr hz) hμ)
 
 end MeasureTheory.ProbabilityMeasure

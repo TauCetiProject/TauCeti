@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 
 /-!
 # Logarithmic potentials outside a compact carrier
@@ -51,8 +52,9 @@ theorem abs_logarithmicPotential_sub_mul_log_norm_le {R : ℝ}
     (hμ : ∀ᵐ w ∂μ, ‖w‖ ≤ R) {z : ℂ} (hz : R < ‖z‖) :
     |μ.logarithmicPotential z - μ.real univ * Real.log ‖z‖| ≤
       R / (‖z‖ - R) * μ.real univ := by
-  have hint := integrable_log_norm_sub_of_notMem (μ := μ) (isCompact_closedBall (0 : ℂ) R)
-    (ae_iff.mp (by simpa using hμ)) (z := z) (by simpa using hz)
+  have hint := TauCeti.integrable_log_norm_sub_of_notMem (μ := μ) (isCompact_closedBall (0 : ℂ) R)
+    (mem_ae_iff.mp (by filter_upwards [hμ] with w hw; simpa using hw))
+    (z := z) (by simpa using hz)
   rw [logarithmicPotential_def, ← smul_eq_mul, ← integral_const, ← integral_sub hint
     (integrable_const _), ← Real.norm_eq_abs]
   apply norm_integral_le_of_norm_le_const
@@ -68,8 +70,8 @@ theorem tendsto_logarithmicPotential_sub_mul_log_norm (hK : IsBounded K) (hμ : 
     Tendsto (fun z ↦ μ.logarithmicPotential z - μ.real univ * Real.log ‖z‖)
       (cobounded ℂ) (𝓝 0) := by
   obtain ⟨R, hC⟩ := hK.exists_norm_le
-  have hR : ∀ᵐ w ∂μ, ‖w‖ ≤ R :=
-    (ae_iff.mpr hμ : ∀ᵐ w ∂μ, w ∈ K).mono hC
+  have hR : ∀ᵐ w ∂μ, ‖w‖ ≤ R := by
+    filter_upwards [mem_ae_iff.mpr hμ] using hC
   have hnorm : Tendsto (fun z : ℂ ↦ ‖z‖) (cobounded ℂ) atTop := tendsto_norm_cobounded_atTop
   have hsub : Tendsto (fun z : ℂ ↦ ‖z‖ - R) (cobounded ℂ) atTop := by
     simpa only [sub_eq_add_neg] using tendsto_atTop_add_const_right _ (-R) hnorm
