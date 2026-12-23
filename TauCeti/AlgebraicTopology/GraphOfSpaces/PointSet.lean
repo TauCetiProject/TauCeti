@@ -71,7 +71,7 @@ end TotalSpace
 /-! ### Vertex spaces -/
 
 /-- Distinct points of a vertex space stay distinct in the total space. -/
-theorem injective_vertexIncl (a : Γ.V) : Function.Injective (X.vertexIncl a) :=
+theorem vertexIncl_injective (a : Γ.V) : Function.Injective (X.vertexIncl a) :=
   fun _ _ h => sigma_mk_injective (X.vertexIncl_eq_vertexIncl_iff.mp h)
 
 /-- The vertex spaces of distinct vertices have disjoint images. -/
@@ -146,13 +146,13 @@ theorem isClosedMap_vertexIncl (a : Γ.V) : IsClosedMap (X.vertexIncl a) := by
   refine (X.isClosed_iff_of_subset_iUnion_range_vertexIncl
     ((image_subset_range _ _).trans (subset_iUnion_of_subset a subset_rfl))).mpr fun b => ?_
   rcases eq_or_ne a b with rfl | hab
-  · rwa [(X.injective_vertexIncl a).preimage_image]
+  · rwa [(X.vertexIncl_injective a).preimage_image]
   · rw [X.preimage_vertexIncl_image_vertexIncl_of_ne hab]
     exact isClosed_empty
 
 /-- Every vertex space is a closed subspace of the total space. -/
 theorem isClosedEmbedding_vertexIncl (a : Γ.V) : IsClosedEmbedding (X.vertexIncl a) :=
-  .of_continuous_injective_isClosedMap (X.vertexIncl a).continuous (X.injective_vertexIncl a)
+  .of_continuous_injective_isClosedMap (X.vertexIncl a).continuous (X.vertexIncl_injective a)
     (X.isClosedMap_vertexIncl a)
 
 /-! ### Open cylinders -/
@@ -165,7 +165,7 @@ def openCylinder (e : Γ.E) : C(X.edgeSpace (Γ.toGeomEdge e) × Ioo (0 : I) 1, 
     X.openCylinder e q = X.cylinder e (q.1, q.2) := (rfl)
 
 /-- Distinct points of an open cylinder stay distinct in the total space. -/
-theorem injective_openCylinder (e : Γ.E) : Function.Injective (X.openCylinder e) := by
+theorem openCylinder_injective (e : Γ.E) : Function.Injective (X.openCylinder e) := by
   rintro ⟨p, s⟩ ⟨q, t⟩ h
   have := (X.cylinder_eq_cylinder_iff_of_ne_endpoints s.property.1.ne' s.property.2.ne).mp h
   simp only [Prod.mk.injEq] at this
@@ -246,7 +246,7 @@ theorem isOpenMap_openCylinder (e : Γ.E) : IsOpenMap (X.openCylinder e) := by
 
 /-- Every open cylinder is an open subspace of the total space. -/
 theorem isOpenEmbedding_openCylinder (e : Γ.E) : IsOpenEmbedding (X.openCylinder e) :=
-  .of_continuous_injective_isOpenMap (X.openCylinder e).continuous (X.injective_openCylinder e)
+  .of_continuous_injective_isOpenMap (X.openCylinder e).continuous (X.openCylinder_injective e)
     (X.isOpenMap_openCylinder e)
 
 /-- Every point of the total space lies in a vertex space or in an open cylinder. -/
@@ -395,7 +395,7 @@ theorem disjoint_thickening {ε : ℝ} (hε : ε ≤ 1 / 2) {S T : Set X.TotalSp
 private theorem isOpen_preimage_vertexIncl_image {a : Γ.V} {s : Set (X.vertexSpace a)}
     (hs : IsOpen s) (b : Γ.V) : IsOpen (X.vertexIncl b ⁻¹' (X.vertexIncl a '' s)) := by
   rcases eq_or_ne a b with rfl | hab
-  · rwa [(X.injective_vertexIncl a).preimage_image]
+  · rwa [(X.vertexIncl_injective a).preimage_image]
   · rw [X.preimage_vertexIncl_image_vertexIncl_of_ne hab]
     exact isOpen_empty
 
@@ -410,7 +410,7 @@ private theorem exists_separation_vertexIncl [∀ a, T2Space (X.vertexSpace a)] 
         Disjoint (X.vertexIncl a '' A) (X.vertexIncl b '' B) := by
     rcases eq_or_ne a b with rfl | hab
     · obtain ⟨A, B, hA, hB, hpA, hqB, hAB⟩ := t2_separation fun hpq => h (congrArg _ hpq)
-      exact ⟨A, B, hA, hB, hpA, hqB, (disjoint_image_iff (X.injective_vertexIncl a)).mpr hAB⟩
+      exact ⟨A, B, hA, hB, hpA, hqB, (disjoint_image_iff (X.vertexIncl_injective a)).mpr hAB⟩
     · exact ⟨univ, univ, isOpen_univ, isOpen_univ, mem_univ p, mem_univ q,
         (X.disjoint_range_vertexIncl hab).mono (image_subset_range _ _)
           (image_subset_range _ _)⟩
@@ -503,7 +503,7 @@ instance instT2Space [∀ a, T2Space (X.vertexSpace a)] [∀ y, T2Space (X.edgeS
     obtain ⟨U, V, hU, hV, h₁, h₂, hUV⟩ := t2_separation fun h => hz (congrArg _ h)
     exact ⟨_, _, X.isOpenMap_openCylinder e U hU, X.isOpenMap_openCylinder e V hV,
       mem_image_of_mem _ h₁, mem_image_of_mem _ h₂,
-      (disjoint_image_iff (X.injective_openCylinder e)).mpr hUV⟩
+      (disjoint_image_iff (X.openCylinder_injective e)).mpr hUV⟩
   · exact ⟨_, _, (X.isOpenEmbedding_openCylinder e).isOpen_range,
       (X.isOpenEmbedding_openCylinder f).isOpen_range, mem_range_self _, mem_range_self _,
       X.disjoint_range_openCylinder hef⟩
