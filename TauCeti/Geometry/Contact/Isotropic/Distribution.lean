@@ -69,7 +69,13 @@ Levi orthogonal, through Gray's isotopy corrected to have identity differential 
 hyperplanes along `i(Q)`
 (`TauCeti.IsContactDistributionFamily.exists_partialDiffeomorph_map_mfderiv_eq_mfderiv_apply_eq_self`).
 Writing `s = v - di_q (P v)` for the normal part of `v` and `C (di_q (P v)) = dj_q t'`, the value
-`B q v = C s + dj_q (P v - P' (C s))` is `C q v + dj_q (P v - t' - P' (C s))`.
+`B q v = C s + dj_q (P v - P' (C s))` is `C q v + dj_q (P v - t' - P' (C s))`. For a point, whose
+conformal symplectic normal space is the whole contact hyperplane, the corresponding statement is
+the Darboux theorem with a prescribed conformally symplectic linear identification of contact
+hyperplanes (`TauCeti.IsContactDistribution.exists_partialDiffeomorph_mkQ_mfderiv_eq`). For a
+Legendrian `i` the conformal symplectic normal spaces vanish
+(`TauCeti.isLegendrianImmersion_iff_forall_subsingleton_conformalSymplecticNormal`), and the
+conclusion about them follows from `φ ∘ i = j`.
 
 ## Main results
 
@@ -494,7 +500,7 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_add_of
   obtain ⟨B, hloc, hB⟩ := exists_local_data_eq_on_leviOrthogonal hD hD' i j c hC hCc hi hj hCL hCω
   obtain ⟨φ, hsrc, hφi, hφD, hφc, hφd⟩ :=
     i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq_of_local_leviOrthogonal hic
-      hi hD hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc B hloc
+      hD hD'.isContMDiffDistribution j.contMDiff hj j.isEmbedding.isInducing hdim c hc B hloc
   refine ⟨φ, hsrc, hφi, hφD, hφc, fun q v hv ↦ ?_⟩
   obtain ⟨t, ht⟩ := hB hCi q v
   exact ⟨t, (hφd q v hv).trans ht⟩

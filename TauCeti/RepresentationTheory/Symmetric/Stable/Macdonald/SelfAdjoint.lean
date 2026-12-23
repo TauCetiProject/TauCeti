@@ -60,8 +60,8 @@ sum `Π` is handled as a power series whose variable `X` records the degree.
 
 The self-adjointness follows by the kernel criterion for adjoint maps
 `TauCeti.SymmetricFunction.rTensor_macdonaldCauchy_eq_lTensor_macdonaldCauchy_iff`, applied to the
-endomorphism of the symmetric functions of degree `n` given by `D_N^r`
-(`TauCeti.Macdonald.exists_end_algebraMap_stableSymmetricProj_eq_difference`).
+endomorphism of the symmetric functions of degree `n ≤ N` given by `D_N^r`: this is
+`TauCeti.Macdonald.differenceEnd`, transported along `TauCeti.stableSymmetricProjEquiv`.
 
 ## References
 
@@ -397,13 +397,17 @@ theorem macdonaldHallInner_left_eq_right_of_algebraMap_eq_difference (hn : n ≤
     macdonaldHallInner F q t (DirectSum.of _ n f') (DirectSum.of _ n g) =
       macdonaldHallInner F q t (DirectSum.of _ n f) (DirectSum.of _ n g') := by
   -- `D_N^r` as an endomorphism `T` of the symmetric functions of degree `n`
-  obtain ⟨T, hT⟩ := exists_end_algebraMap_stableSymmetricProj_eq_difference (N := N) (n := n) q t r
+  let T : Module.End F (stableSymmetricSubmodule F n) :=
+    (stableSymmetricProjEquiv F hn).symm.conj (differenceEnd N q t r n)
+  have hT (x : stableSymmetricSubmodule F n) :
+      stableSymmetricProj F n N (T x) = differenceEnd N q t r n (stableSymmetricProj F n N x) := by
+    simp only [T, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm,
+      ← stableSymmetricProjEquiv_apply hn, LinearEquiv.apply_symm_apply]
   have hT' {x x' : stableSymmetricSubmodule F n}
       (hx : algebraMap _ (FractionRing (MvPolynomial (Fin N) F))
           (stableSymmetricProj F n N x' : MvPolynomial (Fin N) F) =
         difference q t r (stableSymmetricProj F n N x : MvPolynomial (Fin N) F)) : x' = T x :=
-    stableSymmetricProj_injective hn <| Subtype.ext <|
-      IsFractionRing.injective _ (FractionRing (MvPolynomial (Fin N) F)) (hx.trans (hT x).symm)
+    stableSymmetricProj_injective hn <| ((hT x).trans (differenceEnd_apply_eq_iff.2 hx)).symm
   rw [hT' hf, hT' hg]
   -- it is enough to compare the two actions of `T` on the kernel, in `N` variables
   refine (rTensor_macdonaldCauchy_eq_lTensor_macdonaldCauchy_iff hq ht T T).1 ?_ f g
@@ -412,7 +416,9 @@ theorem macdonaldHallInner_left_eq_right_of_algebraMap_eq_difference (hn : n ≤
   have hj : Function.Injective j := Subtype.val_injective.comp (stableSymmetricProj_injective hn)
   have hp (μ : n.Partition) : psumPart (Fin N) F μ = j (stablePsumPart F μ) := by simp [j]
   have key := sum_smul_tmul_comm_of_algebraMap_eq_difference hq r
-    (g := fun μ : n.Partition ↦ j (T (stablePsumPart F μ))) fun μ ↦ by rw [hp]; exact hT _
+    (g := fun μ : n.Partition ↦ j (T (stablePsumPart F μ))) fun μ ↦ by
+      rw [hp]
+      exact (congrArg _ (congrArg Subtype.val (hT _))).trans (algebraMap_differenceEnd_apply ..)
   refine TensorProduct.map_injective_of_flat_flat j j hj hj ?_
   simpa [macdonaldCauchy_def, weightedCauchy_def, hp] using key
 

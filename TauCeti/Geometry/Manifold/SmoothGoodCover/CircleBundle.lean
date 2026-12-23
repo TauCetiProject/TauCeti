@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Sheaf.Smooth.GroupCocycle
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.Exponential
 public import TauCeti.Geometry.Manifold.SmoothGoodCover.SingularCohomology
 public import TauCeti.Topology.Sheaves.Cech.Pullback
+import TauCeti.Topology.FiberBundle.Countable
 import TauCeti.Topology.FiberBundle.Pullback.Atlas
 
 /-!
@@ -130,6 +131,15 @@ cocycle back along a smooth map pulls its class back in singular cohomology
 (`TauCeti.SmoothGoodCover.`
 `cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_refine_comap`).
 
+**Tensor products and duals.** Two principal circle bundles are trivialized, at common points,
+over the members of a common good cover, refining the cover by the intersections of their base
+sets, and there the cover-level laws read in `H²(M; ℤ)`: the transition class of the tensor
+product `P ⊗ Q` is the sum of those of `P` and `Q` (`TauCeti.circleBundleTransitionClass_tensor`),
+and that of the inverse bundle `P⁻¹` is the negative of that of `P`
+(`TauCeti.circleBundleTransitionClass_inverse`). With the classification, `P` is isomorphic to
+`Q ⊗ R` exactly when its class is the sum of theirs, torsion classes included
+(`TauCeti.circleBundleTransitionClass_eq_add_iff_exists_equivariant`).
+
 **Pullback of bundles.** For a smooth map `f : N → M`, the transition class of the pullback
 bundle `f *ᵖ P` is the pullback `f^*` of the transition class of `P`
 (`TauCeti.circleBundleTransitionClass_pullback`): on a good cover of `N` refining `f⁻¹(C)`, the
@@ -144,9 +154,13 @@ second projection of its restriction to a slice `{s₀} × N`, torsion classes i
 
 The first Chern class of a circle bundle is this class up to a sign, which depends on the
 character through which the associated line bundle is formed and is fixed by the normalization
-on the Hopf bundle; no sign is chosen here. Nor is the class compared here with the first Chern
-class of a complex line bundle defined as the Euler class of its underlying oriented plane bundle
-(`TauCeti.lineFirstChernClass`).
+on the Hopf bundle; no sign is chosen here. The class is compared with the first Chern class of
+the associated line, defined as the Euler class of its underlying oriented plane bundle
+(`TauCeti.lineFirstChernClass`), in
+`TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.FirstChernClass`: over a compact manifold
+the transition class vanishes exactly when that first Chern class does
+(`TauCeti.circleBundleTransitionClass_eq_zero_iff_lineFirstChernClass_eq_zero`), again without
+fixing a sign relating the two classes.
 
 ## Main definitions
 
@@ -182,10 +196,19 @@ class of a complex line bundle defined as the Euler class of its underlying orie
   classified by their transition classes in `H²(M; ℤ)`.
 * `TauCeti.exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq`: every class of
   `H²(M; ℤ)` is the transition class of a principal circle bundle.
+* `TauCeti.exists_circleBundleTransitionClass_eq`: every class of `H²(M; ℤ)` is the transition class
+  of a smooth principal circle bundle.
 * `TauCeti.circleBundleTransitionClass_eq_zero_iff_exists_section`: a principal circle bundle has a
   global smooth section exactly when its transition class vanishes.
+* `TauCeti.circleBundleTransitionClass_tensor`, `TauCeti.circleBundleTransitionClass_inverse`:
+  in `H²(M; ℤ)`, tensor product and dual of bundles give sum and negation of transition classes.
+* `TauCeti.circleBundleTransitionClass_eq_add_iff_exists_equivariant`: a bundle is isomorphic to a
+  tensor product exactly when its transition class is the sum of the two classes.
 * `TauCeti.circleBundleTransitionClass_pullback`: the transition class of a pullback bundle is the
   pulled-back transition class.
+* `TauCeti.singularCohomologyMap_proj_circleBundleTransitionClass_eq_zero`: the transition class
+  pulls back to zero on the total space of the bundle, where the pulled-back bundle has the
+  tautological section.
 * `TauCeti.circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback`,
   `TauCeti.circleBundleTransitionClass_mem_range_snd_iff_exists_equivariant_pullback`: a bundle
   has its class pulled back along a smooth map with a smooth section, such as the projection of a
@@ -555,15 +578,16 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
       fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (C.openSet i))
     (x : NonabelianCechH1 IM (𝓡 1) ∞ Circle fun i ↦ (C.openSet i : Set M)) :
     C'.transitionClass (NonabelianCechH1.refine φ.f (fun k ↦ leOfHom (φ.φ k)) (x.comap hf)) =
-      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
-          (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom
+        ⟨f, hf.continuous⟩))
+          C.openSet _ ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
           ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of N) ℤ).obj
           φ) 2 (C.transitionClass x) := by
   -- The pullback map of the Čech complexes of the smooth circle-valued functions.
-  let p₃ := TopCat.Hom.cechComplexPullback (A := AddCommGrpCat)
-    (Q := (smoothSheafCommGroup IN (𝓡 1) N Circle).obj ⋙ commGroupAddCommGroupEquivalence.functor)
-    (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+  let p₃ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)) C.openSet
+    ((smoothSheafCommGroup IN (𝓡 1) N Circle).obj ⋙ commGroupAddCommGroupEquivalence.functor)
+    ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
     (Functor.whiskerRight (hf.smoothSheafCommGroupHom IN IM (𝓡 1) Circle).hom
       commGroupAddCommGroupEquivalence.functor)
   -- Pulling back along `f` and refining along `φ` maps the Čech complexes of the three sheaves of
@@ -572,18 +596,20 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
         (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of M)) C.openSet) ⟶
       ((smoothSheafAddCommGroup.circleExponentialShortComplex IN N 1).map
         (sheafToPresheaf _ _)).map (cechComplexFunctor (C := Opens (TopCat.of N)) C'.openSet) :=
-    { τ₁ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+    { τ₁ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩))
+          C.openSet _ ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
           ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap _ φ
-      τ₂ := TopCat.Hom.cechComplexPullback (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet
+      τ₂ := Functor.cechComplexPullbackAlong (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩))
+          C.openSet _ ((TopCat.ofHom ⟨f, hf.continuous⟩).isIso_piComparison_opens_map C.openSet)
           (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom ≫
         CategoryTheory.cechComplexMap _ φ
       τ₃ := p₃ ≫ CategoryTheory.cechComplexMap _ φ
-      comm₁₂ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+      comm₁₂ := (TopCat.Hom.cechComplexPullbackAlong_comp_cechComplexMap_naturality
         (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
         (smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom
           (p := 1) hf) φ).symm
-      comm₂₃ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+      comm₂₃ := (TopCat.Hom.cechComplexPullbackAlong_comp_cechComplexMap_naturality
         (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
         (smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom (p := 1) hf)
         φ).symm }
@@ -671,8 +697,9 @@ theorem transitionClass_mk_coordChange_pullback {C' : SmoothGoodCover IN (M := N
     ∀ [∀ k, MemTrivializationAtlas (e' k)],
     C'.transitionClass (NonabelianCechH1.mk (fun k l x ↦ (e' k).coordChange (e' l) x 1)
         (isContMDiffGroupCocycle_coordChange IN (𝓡 1) ∞ e' he')) =
-      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback
-          (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩) C.openSet
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong
+          (Opens.map (TopCat.ofHom ⟨f, f.contMDiff.continuous⟩)) C.openSet _
+          ((TopCat.ofHom ⟨f, f.contMDiff.continuous⟩).isIso_piComparison_opens_map C.openSet)
           ((TopCat.ofHom ⟨f, f.contMDiff.continuous⟩).locallyConstantAddCommGrpComap ℤ) ≫
         CategoryTheory.cechComplexMap (TopCat.locallyConstantAddCommGrpSheaf (TopCat.of N) ℤ).obj
           φ) 2
@@ -722,7 +749,7 @@ theorem cechHomologyLocallyConstantIsoSingularCohomology_hom_transitionClass_ref
         ((C.cechHomologyLocallyConstantIsoSingularCohomology ℤ 2).hom (C.transitionClass x)) := by
   rw [transitionClass_refine_comap hf φ x]
   exact ConcreteCategory.congr_hom
-    (homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+    (homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
       hf.continuous φ ℤ 2) (C.transitionClass x)
 
 section Singular
@@ -880,6 +907,67 @@ theorem circleBundleTransitionClass_eq_zero_iff_exists_section :
   exact NonabelianCechH1.mk_coordChange_eq_one_iff_exists_section _ hu
     (fun a ↦ (C.openSet a).isOpen) C.covers
 
+section Tensor
+
+variable (Q : M → Type*) [TopologicalSpace (TotalSpace Circle Q)]
+  [∀ x, TopologicalSpace (Q x)] [FiberBundle Circle Q] [∀ x, MulAction Circleᵐᵒᵖ (Q x)]
+  [PrincipalBundle Circle Q] [ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)]
+
+/-- **The transition class of a tensor product is the sum of the transition classes.** For smooth
+principal `Circle`-bundles `P` and `Q` over a Hausdorff, second countable, finite-dimensional
+manifold without boundary, the transition class of their tensor product `P ⊗ Q`
+(`TauCeti.PrincipalBundle.Tensor`) in `H²(M; ℤ)` is the sum of the transition classes of `P` and
+`Q`. -/
+@[simp]
+theorem circleBundleTransitionClass_tensor :
+    circleBundleTransitionClass (PrincipalBundle.Tensor Circle P Q) IM =
+      circleBundleTransitionClass P IM + circleBundleTransitionClass Q IM := by
+  -- A good cover over whose members both `P` and `Q` are trivialized, at common points.
+  obtain ⟨C, u, hP, hQ, -⟩ :=
+    SmoothGoodCover.exists_transitionClass_mk_coordChange_eq_iff_exists_equivariant (IM := IM) P Q
+  rw [circleBundleTransitionClass_eq C
+      (fun a ↦ trivializationAt Circle (PrincipalBundle.Tensor Circle P Q) (u a))
+      fun a ↦ (Set.subset_inter (hP a) (hQ a)).trans
+        (PrincipalBundle.Extend.baseSet_trivializationAt (G := Circle × Circle)
+          (P := PrincipalBundle.FiberProd P Q) _ _ (u a)).ge,
+    circleBundleTransitionClass_eq C _ hP, circleBundleTransitionClass_eq C _ hQ,
+    SmoothGoodCover.transitionClass_mk_coordChange_tensor C u hP hQ, map_add]
+
+/-- **The transition class of the dual bundle is the negative of the transition class.** For a
+smooth principal `Circle`-bundle `P` over a Hausdorff, second countable, finite-dimensional
+manifold without boundary, the transition class of the inverse bundle `P⁻¹`
+(`TauCeti.PrincipalBundle.Inverse`) in `H²(M; ℤ)` is the negative of the transition class of
+`P`. -/
+@[simp]
+theorem circleBundleTransitionClass_inverse :
+    circleBundleTransitionClass (PrincipalBundle.Inverse Circle P) IM =
+      -circleBundleTransitionClass P IM := by
+  obtain ⟨C, u, hu⟩ := exists_smoothGoodCover_subset_baseSet_trivializationAt P IM
+  rw [circleBundleTransitionClass_eq C
+      (fun a ↦ trivializationAt Circle (PrincipalBundle.Inverse Circle P) (u a))
+      fun a ↦ (hu a).trans (PrincipalBundle.Extend.baseSet_trivializationAt _ _ (u a)).ge,
+    circleBundleTransitionClass_eq C _ hu,
+    SmoothGoodCover.transitionClass_mk_coordChange_inverse C u hu, map_neg]
+
+/-- **Circle bundles isomorphic to a tensor product.** A smooth principal `Circle`-bundle `P` is
+isomorphic, by a `Circle`-equivariant isomorphism over `M` which is smooth for the charts through
+the fibre, to the tensor product `Q ⊗ R` of two others exactly when its transition class in
+`H²(M; ℤ)` is the sum of theirs. Torsion classes are included. -/
+theorem circleBundleTransitionClass_eq_add_iff_exists_equivariant
+    (R : M → Type*) [TopologicalSpace (TotalSpace Circle R)] [∀ x, TopologicalSpace (R x)]
+    [FiberBundle Circle R] [∀ x, MulAction Circleᵐᵒᵖ (R x)] [PrincipalBundle Circle R]
+    [ContMDiffFiberBundle ∞ Circle R IM (𝓡 1)] :
+    circleBundleTransitionClass P IM =
+        circleBundleTransitionClass Q IM + circleBundleTransitionClass R IM ↔
+      ∃ φ : ∀ x, P x ≃ PrincipalBundle.Tensor Circle Q R x,
+        (∀ x (g : Circle) p, φ x (MulOpposite.op g • p) = MulOpposite.op g • φ x p) ∧
+          ContMDiff (IM.prod (𝓡 1)) (IM.prod (𝓡 1)) ∞
+            (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ φ x) := by
+  rw [← circleBundleTransitionClass_tensor]
+  exact circleBundleTransitionClass_eq_iff_exists_equivariant P IM _
+
+end Tensor
+
 section Pullback
 
 variable {P IM} {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] {HN : Type*}
@@ -953,9 +1041,7 @@ theorem circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback
         𝟙 (TopCat.of N) := by
       ext y
       exact hfg y
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-      ← TopCat.singularCohomologyMap_comp, h, TopCat.singularCohomologyMap_id,
-      CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+    exact TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h c
   rw [← circleBundleTransitionClass_eq_iff_exists_equivariant,
     circleBundleTransitionClass_pullback f, circleBundleTransitionClass_pullback g]
   refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩
@@ -1004,6 +1090,49 @@ theorem circleBundleTransitionClass_mem_range_snd_iff_exists_equivariant_pullbac
 end Product
 
 end CircleBundle
+
+section TotalSpace
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
+  [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
+  (P : M → Type) [TopologicalSpace (TotalSpace Circle P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle Circle P] [∀ x, MulAction Circleᵐᵒᵖ (P x)] [PrincipalBundle Circle P]
+  (IM : ModelWithCorners ℝ EM HM) [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M]
+  [SecondCountableTopology M] [IM.Boundaryless] [ContMDiffFiberBundle ∞ Circle P IM (𝓡 1)]
+
+/-- **The transition class dies on the total space.** The pullback of the transition class of a
+smooth principal circle bundle `P` to the total space of `P`, along the projection, is zero. -/
+theorem singularCohomologyMap_proj_circleBundleTransitionClass_eq_zero :
+    (forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).map
+      (TopCat.singularCohomologyMap (R := ModuleCat.of ℤ ℤ) (k := ℤ) (M := ModuleCat.of ℤ ℤ)
+        (TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj Circle P⟩) 2)
+      (circleBundleTransitionClass P IM) = 0 := by
+  let (x : M) := nonempty_fiber_of_nonempty Circle P x
+  -- The total space, charted through the fibre, is a manifold to which the pullback applies.
+  have : T2Space (ManifoldTotalSpace Circle P) := inferInstanceAs (T2Space (TotalSpace Circle P))
+  have : SecondCountableTopology (ManifoldTotalSpace Circle P) :=
+    inferInstanceAs (SecondCountableTopology (TotalSpace Circle P))
+  let p : C^∞⟮IM.prod (𝓡 1), ManifoldTotalSpace Circle P; IM, M⟯ :=
+    ⟨fun x ↦ ((homeomorph Circle P).symm x).proj, contMDiff_proj ∞ Circle P IM (𝓡 1)⟩
+  have h := circleBundleTransitionClass_pullback (P := P) (IM := IM) p
+  -- The pullback of `P` to its own total space has the tautological section `x ↦ x`.
+  have h0 : circleBundleTransitionClass ((p : ManifoldTotalSpace Circle P → M) *ᵖ P)
+      (IM.prod (𝓡 1)) = 0 :=
+    (circleBundleTransitionClass_eq_zero_iff_exists_section _ _).2
+      ⟨fun x ↦ ((homeomorph Circle P).symm x).snd,
+        (contMDiff_pullback_iff _ p.contMDiff).2 ⟨contMDiff_id,
+          contMDiff_id.congr fun x ↦ (homeomorph Circle P).apply_symm_apply x⟩⟩
+  -- The projection of the total space is the projection of its charted copy.
+  have hp : TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj Circle P⟩ =
+      TopCat.ofHom ⟨_, (homeomorph Circle P).continuous⟩ ≫
+        TopCat.ofHom ⟨p, p.contMDiff.continuous⟩ := by
+    ext x
+    rw [ConcreteCategory.comp_apply]
+    exact congrArg TotalSpace.proj ((homeomorph Circle P).symm_apply_apply x).symm
+  rw [hp, TopCat.singularCohomologyMap_comp, Functor.map_comp, ConcreteCategory.comp_apply, ← h, h0,
+    map_zero]
+
+end TotalSpace
 
 section Glued
 
@@ -1064,5 +1193,29 @@ theorem exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq
   | mk c hc => exact ⟨c, hc, circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle C _ _ hc⟩
 
 end Glued
+
+section Existence
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+  {HM : Type*} [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
+  (IM : ModelWithCorners ℝ EM HM) [IsManifold IM ∞ M] [T2Space M] [SecondCountableTopology M]
+  [IM.Boundaryless]
+
+/-- Every class of `H²(M; ℤ)` is the transition class of a smooth principal circle bundle. -/
+theorem exists_circleBundleTransitionClass_eq
+    (a : (CategoryTheory.forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).obj
+      (TopCat.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (TopCat.of M) 2)) :
+    ∃ (Q : M → Type) (_ : TopologicalSpace (TotalSpace Circle Q)) (_ : ∀ x, TopologicalSpace (Q x))
+      (_ : FiberBundle Circle Q) (_ : ∀ x, MulAction Circleᵐᵒᵖ (Q x)) (_ : PrincipalBundle Circle Q)
+      (_ : ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)), circleBundleTransitionClass Q IM = a := by
+  obtain ⟨C, -⟩ := exists_smoothGoodCover_refining (I := IM) (fun _ : Unit ↦ (⊤ : Opens M))
+    fun _ ↦ ⟨(), trivial⟩
+  choose indexAt hindex using C.covers
+  obtain ⟨c, hc, h⟩ :=
+    exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq C indexAt hindex a
+  exact ⟨_, _, _, _, _, _, contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle ∞ IM (𝓡 1) Circle _ c
+    hc.mul_eq (fun i ↦ (C.openSet i).isOpen) indexAt hindex hc.continuousOn hc.contMDiffOn, h⟩
+
+end Existence
 
 end TauCeti

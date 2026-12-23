@@ -21,8 +21,9 @@ shows that the exact central top forms pair to zero with them under integration
 (`TauCeti.PrincipalBundle.integralTopFormₗ_adPairing_eq_zero_of_mem_adCenterExactForms`): if
 `η = d^𝔷 a`, then `κ(η, ξ) = d κ(a, ξ)` since `dξ = 0`, and Stokes' theorem applies.
 
-For `κ` nondegenerate on `𝔷`, the converse, that a central top form pairing to zero with every
-parallel section of `𝔷_P` is exact, is twisted Poincaré duality for `𝔷_P` and is not proved here.
+For a symmetric nondegenerate `κ`, the converse, that a central top form pairing to zero with
+every parallel section of `𝔷_P` is exact, is twisted Poincaré duality for `𝔷_P`; it is proved in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Duality`.
 
 ## Main results
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Probability.Quantile
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Probability.Quantile.Finite
 
 /-!
@@ -217,10 +218,8 @@ theorem cdf_empiricalMeasure_sub_one (x : ℕ → ℝ) {n : ℕ} (hn : 0 < n) (t
 sequence is `#{i < n | x i ≤ t} / n`. -/
 theorem empiricalCdf_fin_eq_card_filter_range_div (x : ℕ → ℝ) (n : ℕ) (t : ℝ) :
     empiricalCdf (fun i : Fin n ↦ x i) t = (#{i ∈ range n | x i ≤ t} : ℝ) / n := by
-  have hcount : #{i : Fin n | x i ≤ t} = #{i ∈ range n | x i ≤ t} := by
-    simp only [card_filter]
-    exact Fin.sum_univ_eq_sum_range (fun i ↦ if x i ≤ t then 1 else 0) n
-  rw [empiricalCdf_eq_card_filter_div, Fintype.card_fin, hcount]
+  rw [empiricalCdf_eq_card_filter_div, Fintype.card_fin,
+    Fin.card_filter_univ_eq_card_filter_range fun i ↦ x i ≤ t]
 
 /-- The empirical distribution function is right continuous. -/
 theorem continuousWithinAt_Ici_empiricalCdf (x : κ → ℝ) (t : ℝ) :

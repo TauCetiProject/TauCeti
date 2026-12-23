@@ -12,7 +12,8 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.AlgebraicGeometry.Stalk
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
-import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Restrict
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -103,6 +104,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `AlgebraicGeometry.Scheme.isBasis_range_affineOpens`: affine opens form a basis.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage`: for `g : S' ⟶ S`, the
   affine opens of `S'` lying over affine opens of `S` form a basis.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage`: for
+  `h : S'' ⟶ S'` and `g : S' ⟶ S`, the affine opens of `S''` lying over an affine open of `S'`
+  which itself lies over an affine open of `S` form a basis.
 * `CategoryTheory.IsPullback.isPullback_resLE_preimage`: in a cartesian square of schemes, the
   preimage of an affine open `V` of `Y'` lying over an affine open `U` of `Y` is the base change of
   the preimage of `U` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
@@ -203,6 +207,16 @@ theorem IsAffineOpen.exists_mul_germ_eq_germ
   · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using
       IsLocalization.map_units (X.presheaf.stalk y) ⟨s, hs⟩
   · simpa only [X.presheaf.stalk_open_algebraMap (U := U) ⟨y, hy⟩] using h
+
+/-- A point closed in an affine open corresponds exactly to a maximal ideal of its sections. -/
+theorem IsAffineOpen.isClosed_singleton_iff_primeIdealOf_isMaximal {X : Scheme.{u}}
+    {U : X.Opens} (hU : IsAffineOpen U) (x : U) :
+    IsClosed ({x} : Set U) ↔ (hU.primeIdealOf x).asIdeal.IsMaximal := by
+  let e : U ≃ₜ PrimeSpectrum Γ(X, U) := hU.isoSpec.hom.homeomorph
+  have he : e '' ({x} : Set U) = {hU.primeIdealOf x} := Set.image_singleton
+  exact (e.isClosedEmbedding.isClosed_iff_image_isClosed.trans
+    (Iff.of_eq (congrArg IsClosed he))).trans
+      (hU.primeIdealOf x).isClosed_singleton_iff_isMaximal
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :
@@ -528,11 +542,16 @@ lemma Scheme.Hom.ΓSpecIso_inv_comp_resLE_isoSpec_appLE {Z B : Scheme.{u}} (k : 
 lemma _root_.CategoryTheory.IsPullback.isPullback_resLE_preimage
     {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
     (H : IsPullback g' f' f g) {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens}
-    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) :
-    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle)
-      (f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom) (f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom)
-      (Spec.map (g.appLE U V hVU)) :=
-  (Scheme.Hom.isPullback_resLE H hVU le_rfl (inf_eq_right.2 hle).symm).paste_vert
+    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) :
+    letI := f.preimageOverAffineOpen hU
+    letI := f'.preimageOverAffineOpen hV
+    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) (H.toCommSq.preimage_le_preimage_of_le hVU))
+      ((f' ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(Y', V)))
+      ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(Y, U))) (Spec.map (g.appLE U V hVU)) := by
+  rw [f.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom hU,
+    f'.preimageOverAffineOpen_over_eq_resLE_comp_isoSpec_hom hV]
+  have hle := H.toCommSq.preimage_le_preimage_of_le hVU
+  exact (Scheme.Hom.isPullback_resLE H hVU le_rfl (inf_eq_right.2 hle).symm).paste_vert
     (IsPullback.of_vert_isIso ⟨(Scheme.Opens.toSpecΓ_SpecMap_appLE g U V hVU).symm⟩)
 
 /-- Reading a function on an affine open chart `ι : Spec A ⟶ X` as an element of `A` and
@@ -613,6 +632,26 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage {S S' : Scheme.{u}} (g 
     S'.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ g ⁻¹ᵁ V)
       (U ⊓ g ⁻¹ᵁ V).isOpen
   exact ⟨U', ⟨⟨(⟨U', hU'⟩, ⟨V, hV⟩), fun y hy ↦ (hU'U hy).2⟩, rfl⟩, hxU', fun y hy ↦ (hU'U hy).1⟩
+
+/-- For morphisms `h : S'' ⟶ S'` and `g : S' ⟶ S`, the affine opens `V'` of `S''` with
+`V' ≤ h⁻¹ V` for an affine open `V` of `S'` with `V ≤ g⁻¹ W` for an affine open `W` of `S` form a
+basis of the topology of `S''`. -/
+theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage_le_preimage {S S' S'' : Scheme.{u}}
+    (h : S'' ⟶ S') (g : S' ⟶ S) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun i :
+      {p : S''.affineOpens × S'.affineOpens × S.affineOpens //
+        (p.1 : S''.Opens) ≤ h ⁻¹ᵁ p.2.1 ∧ (p.2.1 : S'.Opens) ≤ g ⁻¹ᵁ p.2.2} ↦
+        (i.val.1 : S''.Opens)) := by
+  refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {U x} hx ↦ ?_
+  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, -⟩ :=
+    S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (g (h x))) isOpen_univ
+  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVW⟩ :=
+    S'.isBasis_affineOpens.exists_subset_of_mem_open hxW (g ⁻¹ᵁ W).isOpen
+  obtain ⟨_, ⟨V', hV', rfl⟩, hxV', hV'U⟩ :=
+    S''.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ h ⁻¹ᵁ V)
+      (U ⊓ h ⁻¹ᵁ V).isOpen
+  exact ⟨V', ⟨⟨(⟨V', hV'⟩, ⟨V, hV⟩, ⟨W, hW⟩), fun y hy ↦ (hV'U hy).2, hVW⟩, rfl⟩, hxV',
+    fun y hy ↦ (hV'U hy).1⟩
 
 /-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
 the target form a basis for the source. -/

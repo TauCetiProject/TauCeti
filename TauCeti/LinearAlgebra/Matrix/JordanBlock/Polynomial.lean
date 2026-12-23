@@ -131,6 +131,17 @@ theorem jordanIndex_def [CommRing R] {n : Type*} [Fintype n] [DecidableEq n] (A 
     (μ : R) : jordanIndex A μ = (minpoly R A).rootMultiplicity μ :=
   (rfl)
 
+/-- A split minimal polynomial factors into linear factors
+with exponents given by the Jordan indices. -/
+theorem _root_.Matrix.minpoly_eq_prod_X_sub_C_pow_jordanIndex
+    [CommRing K] [IsDomain K] [DecidableEq K]
+    {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n K)
+    (hs : (minpoly K A).Splits) :
+    minpoly K A = ∏ μ ∈ (minpoly K A).roots.toFinset, (X - C μ) ^ jordanIndex A μ := by
+  conv_lhs => rw [hs.eq_prod_roots_of_monic
+    (minpoly.monic (Matrix.isIntegral A)), prod_multiset_root_eq_finset_root]
+  simp only [jordanIndex_def]
+
 /-- Over a field, the index of `μ` is positive exactly when `μ` is an eigenvalue. -/
 theorem jordanIndex_pos_iff [Field K] {n : Type*} [Fintype n] [DecidableEq n]
     (A : Matrix n n K) (μ : K) : 0 < jordanIndex A μ ↔ μ ∈ spectrum K A := by

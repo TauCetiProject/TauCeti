@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
-public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
+public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Whiskering
 
 /-!
@@ -152,7 +152,6 @@ abelian groups whose first map is a kernel of the second and whose second map is
 surjective is short exact. This holds on every site, without any sheafification. -/
 theorem shortExact_of_isLocallySurjective (hS : IsLimit (KernelFork.ofι S.f S.zero))
     [Sheaf.IsLocallySurjective S.g] : S.ShortExact := by
-  have : HasZeroObject (Sheaf J AddCommGrpCat.{w}) := hasZeroObject_of_hasTerminal_object
   have hS' : TauCeti.IsKernelCokernelPair S :=
     ⟨⟨hS⟩, ⟨gIsCokernelOfIsLocallySurjective (exists_app_eq_of_isLimit hS)⟩⟩
   have := hS'.hasHomology

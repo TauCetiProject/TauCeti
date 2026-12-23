@@ -324,6 +324,16 @@ theorem mfderiv_eq_zero_of_mem_unstableSet {a y : M} (hy : y ∈ hX.flow.unstabl
   hX.isBottAdaptedPseudoGradient.mfderiv_eq_zero_of_mem_unstableSet
     (hX.isBottAdaptedPseudoGradient_flow ▸ hy)
 
+/-- The target of an orbit is a critical point of `f`. -/
+theorem mem_criticalPoints_of_mem_stableSet {a y : M} (hy : y ∈ hX.flow.stableSet a) :
+    a ∈ criticalPoints 𝓘(ℝ, E) f :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_stableSet hy)
+
+/-- The source of an orbit is a critical point of `f`. -/
+theorem mem_criticalPoints_of_mem_unstableSet {a y : M} (hy : y ∈ hX.flow.unstableSet a) :
+    a ∈ criticalPoints 𝓘(ℝ, E) f :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX.mfderiv_eq_zero_of_mem_unstableSet hy)
+
 /-- **Every orbit converges forward in time to a critical point**, a special case of
 `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atTop`. -/
 theorem exists_tendsto_atTop (y : M) :

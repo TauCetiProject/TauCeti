@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import TauCeti.Topology.Grassmannian.Oriented.InnerProductSpace
+import Mathlib.Analysis.Normed.Module.Alternating.Basic
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -19,7 +21,9 @@ have the same wedge `v₁ ∧ ⋯ ∧ v_k`
 on them. In positive degree, where every oriented plane is spanned by an orthonormal frame, this
 defines the value `ContinuousAlternatingMap.orientedValue φ p` of `φ` on an oriented plane `p`, a
 continuous function on the oriented Grassmannian. Reversing the orientation of the plane negates
-the value.
+the value. Applied to the wedge `v ↦ v₁ ∧ ⋯ ∧ v_k` itself, this is a continuous injection of the
+oriented Grassmannian into `⋀ᵏ E`, so the oriented Grassmannian of a finite-dimensional space is
+Hausdorff.
 
 For a real form of comass at most one, the oriented planes on which the value is one are its
 equality planes (`ContinuousAlternatingMap.equalityLocus`). For a complex-valued form such as the
@@ -39,6 +43,7 @@ phase.
 * `ContinuousAlternatingMap.continuous_orientedValue`: the value is continuous on the oriented
   Grassmannian.
 * `ContinuousAlternatingMap.orientedValue_neg`: reversing the orientation negates the value.
+* The `T2Space` instance: the oriented Grassmannian of a finite-dimensional space is Hausdorff.
 
 ## References
 
@@ -138,3 +143,29 @@ theorem _root_.ContinuousLinearMap.compContinuousAlternatingMap_orientedValue (L
   simp
 
 end ContinuousAlternatingMap
+
+namespace TauCeti.OrientedGrassmannian
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {k : ℕ}
+
+/-- The oriented Grassmannian of a finite-dimensional space is Hausdorff. In positive degree the
+value of the wedge `v ↦ v₁ ∧ ⋯ ∧ v_k` on an oriented plane is a continuous injection into `⋀ᵏ E`
+(`TauCeti.OrientedGrassmannian.ofStiefel_eq_ofStiefel_iff_ιMulti_eq`); in degree zero the topology
+is discrete. -/
+instance [FiniteDimensional ℝ E] : T2Space (OrientedGrassmannian E k) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- There is at most one orthonormal frame, so every set of oriented planes is open.
+    have : DiscreteTopology (OrientedGrassmannian E 0) :=
+      discreteTopology_iff_forall_isOpen.2 fun _ ↦ isOpen_iff.2 (isOpen_discrete _)
+    infer_instance
+  · have : NeZero k := ⟨hk.ne'⟩
+    let φ : E [⋀^Fin k]→L[ℝ] ⋀[ℝ]^k E :=
+      (ιMulti ℝ k).mkContinuous 1 fun v ↦ by simpa using norm_ιMulti_le_prod_norm v
+    refine T2Space.of_injective_continuous (f := φ.orientedValue) (fun p q h ↦ ?_)
+      φ.continuous_orientedValue
+    obtain ⟨v, rfl⟩ := ofStiefel_surjective p
+    obtain ⟨w, rfl⟩ := ofStiefel_surjective q
+    rw [φ.orientedValue_ofStiefel, φ.orientedValue_ofStiefel] at h
+    exact ofStiefel_eq_ofStiefel_iff_ιMulti_eq.2 h
+
+end TauCeti.OrientedGrassmannian

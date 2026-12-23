@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.Basis.SumExtend
 A spanning set of short vectors with uniformly cleared denominators gives a lower bound for
 covolume plus twice the index of any independent family. The auxiliary cost is paid only for
 the missing dimensions. When only a bound on the missing fraction is known, this cost can be
-bounded by a budget per ambient dimension.
+bounded by a budget per ambient dimension. When the family already spans and the trivial twist
+is allowed everywhere with injective lift, there is no auxiliary cost and `0 ≤ c + 2 * δ`.
 
 This is the basis completion step of `New.Data.integral_forms_long` in
 `grh/src/New/Determinant/Twist/LongForms.lean` of [lsernau/grh-lean][short-proof].
@@ -57,7 +58,7 @@ theorem CovolumeLE.add_two_mul_index_nonneg_of_span_union_eq_top
     t ht γ href hinj (fun ι j ↦ (hint ι _ (hnew j)).2) (fun ι j ↦ (hint ι _ (hnew j)).1)
     (fun σ j ↦ hshort σ _ (hnew j)) hdenom hvolume
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
-  rw [Nat.cast_sub hy.fintype_card_le_finrank] at h
+  rw [Nat.card_eq_fintype_card, Nat.cast_sub hy.fintype_card_le_finrank] at h
   linarith
 
 /-- If the codimension is at most a fraction `ε` of the ambient dimension, the auxiliary cost
@@ -96,5 +97,34 @@ theorem CovolumeLE.add_two_mul_index_ge_of_near_spanning
     _ = finrank ℂ V * (ε * (short + denom)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hcost (Nat.cast_nonneg _)
   linarith only [hprod, hbudget]
+
+/-- If an independent family with covolume bound `c` and index bound `δ` already spans, and the
+trivial twist `1` is allowed at every prime with injective lift, then `0 ≤ c + 2 * δ`. This is
+the case with no auxiliary vectors and the trivial twist at every pair. -/
+theorem CovolumeLE.add_two_mul_index_nonneg_of_span_eq_top
+    {T C V n : Type*} [One T] [Fintype C] [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [FiniteDimensional ℂ V] {S : T → Type*} [∀ t, NormedAddCommGroup (S t)]
+    [∀ t, InnerProductSpace ℂ (S t)] [Fintype n] [DecidableEq n]
+    {L : TwistedLattice S C V} {y : n → V} {c δ : ℝ} (hc : L.CovolumeLE y c)
+    (hindex : IndexLe L.integralVectors y δ) (hy : LinearIndependent ℂ y)
+    (hspan : Submodule.span ℂ (Set.range y) = ⊤) (h1 : ∀ ℓ, L.allowed 1 ℓ)
+    (href : Function.Injective (L.lift 1)) :
+    0 ≤ c + 2 * δ := by
+  have hvol : HeightLe (fun _ ↦
+      (((L.lift 1).normDet ^ 2 / (L.lift 1).normDet ^ 2 : ℝ) : ℂ)) 0 := by
+    rcases eq_or_ne (L.lift 1).normDet 0 with h0 | h0
+    · convert heightLe_zero 0 using 1
+      funext
+      simp [h0]
+    · convert heightLe_one using 1
+      funext
+      simp [h0]
+  have h := hc.add_two_mul_index_nonneg_of_span_union_eq_top hindex hy (A := ∅)
+    (by simpa using hspan) (fun _ ↦ 1) (fun ι ↦ h1 ι.primeIndex) (fun _ ↦ 1) href
+    (fun _ ↦ href) (by simp) (short := 0) (by simp) (denom := 0)
+    (by convert heightLe_one using 1; funext; simp) hvol
+  have hcard : (Fintype.card n : ℝ) = finrank ℂ V := by
+    rw [← finrank_span_eq_card hy, hspan, finrank_top]
+  rwa [hcard, sub_self, zero_mul, add_zero, add_zero] at h
 
 end TauCeti.TwistedLattice

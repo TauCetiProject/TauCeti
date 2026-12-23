@@ -19,7 +19,7 @@ on the sign of `c`, and let `u ∈ H¹(Ω)` be a weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` in `Ω`,
 
-with `f ∈ Lʳ`, `r > max(1, n/2)`, and `F ∈ L^q`, `q > max(2, n)`. This file proves De Giorgi's
+with `f ∈ Lʳ`, `r ≥ 1` with `r > n/2`, and `F ∈ L^q`, `q > max(2, n)`. This file proves De Giorgi's
 local boundedness and Hölder continuity for `u` without the sign condition `c ≥ 0`, as in
 Gilbarg–Trudinger, Theorems 8.17 and 8.24, on balls with `βR ≤ σλ` and `γR² ≤ σλ` for a fixed
 `σ`; the constants depend on `σ`. All declarations named below are in the `TauCeti.PDE`
@@ -93,7 +93,7 @@ a small ball: there are `η > 0` and `D > 0` such that on every ball `B(x₀, ρ
 The datum is split off by the bounded solution of the Dirichlet problem on the ball, and the rest
 is bounded by local boundedness near a solution of the homogeneous equation. -/
 private theorem exists_ae_abs_value_le_mul_add_lowerOrder_add_divergence_of_mul_le [Nonempty ι]
-    {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ η D : ℝ, 0 < η ∧ 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -170,7 +170,7 @@ private theorem exists_ae_abs_value_le_mul_add_lowerOrder_add_divergence_of_mul_
 
 /-- **Local boundedness of weak solutions with a right-hand side `f + ∂ᵢFⁱ` and a mass
 coefficient of either sign** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension, let
-`r > 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `σ` for `βR/λ` and `γR²/λ`.
+`r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `σ` for `βR/λ` and `γR²/λ`.
 There is `D > 0`, depending only on `λ`, `Λ`, `n`, `r`, `q`, `σ` and the normalization of `mu`,
 such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
 `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, `c` of either sign, and
@@ -184,7 +184,7 @@ almost everywhere on `B(x₀, R/2)`
 For `c ≥ 0` the condition on `γ` is not needed and `D` does not depend on it:
 `TauCeti.PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence`. -/
 theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) :
     ∃ D : ℝ, 0 < D ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
@@ -263,7 +263,7 @@ theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence_of_mul
 /-- **De Giorgi's theorem with a right-hand side `f + ∂ᵢFⁱ` and a mass coefficient of either
 sign** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension. There is an exponent
 `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the normalization of the additive Haar measure
-`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, fix a
+`mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, fix a
 bound `σ` for `βR/λ` and `γR²/λ`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`.
 There is `C > 0`, depending only on these quantities, such that the following holds. Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` and `c` be measurable with
@@ -284,7 +284,7 @@ the cost of the factor `1 + γR²/λ` in the constant:
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`. -/
 theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
     [Nonempty ι] :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ (σ : ℝ) {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -394,8 +394,8 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (σ : 
   · refine ⟨1, 1, zero_lt_one, le_rfl, zero_lt_one, ?_⟩
     intros
     exact Set.subsingleton_of_subsingleton.holderOnWith _ _ _
-  -- The exponents `r = q = n + 3` satisfy `r > 1`, `r > n/2`, `q > 2` and `q > n`.
-  have hr : 1 < (Fintype.card ι + 3 : ℝ≥0) := by rw [← NNReal.coe_lt_coe]; push_cast; linarith
+  -- The exponents `r = q = n + 3` satisfy `r ≥ 1`, `r > n/2`, `q > 2` and `q > n`.
+  have hr : 1 ≤ (Fintype.card ι + 3 : ℝ≥0) := by rw [← NNReal.coe_le_coe]; push_cast; linarith
   have hrn : (Fintype.card ι : ℝ) < 2 * (Fintype.card ι + 3 : ℝ≥0) := by push_cast; linarith
   have hq : 2 < ((Fintype.card ι + 3 : ℝ≥0) : ℝ) := by push_cast; linarith
   have hqn : (Fintype.card ι : ℝ) < (Fintype.card ι + 3 : ℝ≥0) := by push_cast; linarith

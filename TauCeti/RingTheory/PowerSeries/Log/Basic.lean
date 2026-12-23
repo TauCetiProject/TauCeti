@@ -60,6 +60,9 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
   at `x`, which vanishes in degree zero.
 * `PowerSeries.subst_exp_logOf` and `PowerSeries.logOf_subst_exp`: `exp (log f) = f` and
   `log (exp g) = g`.
+* `PowerSeries.coeff_one_logOf`, `PowerSeries.coeff_two_logOf`: the linear
+  coefficient of `log f` is that of `f`, and the quadratic one is `c₂ - c₁² / 2`, for the
+  coefficients `cₙ` of `f`.
 * `PowerSeries.logDeriv_subst_exp`: the logarithmic derivative of `exp g` is `g'`.
 * `PowerSeries.subst_exp_inj`: substitution into `exp` is injective on series without constant
   term.
@@ -230,6 +233,20 @@ theorem logOf_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
     rw [subst_sub hsub, subst_one]
   rw [logOf_eq, hsub_one, ← subst_comp_subst_apply HasSubst.exp_sub_one hsub,
     subst_log_exp_sub_one, subst_X hsub]
+
+/-- The series `log f` has the same linear coefficient as `f`. -/
+theorem coeff_one_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
+    coeff 1 (logOf f) = coeff 1 f := by
+  conv_rhs => rw [← subst_exp_logOf hf]
+  rw [coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
+  simp
+
+/-- The quadratic coefficient of `log f` is `c₂ - c₁² / 2`, for the coefficients `cₙ` of `f`. -/
+theorem coeff_two_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
+    coeff 2 (logOf f) = coeff 2 f - (2 : ℚ)⁻¹ • coeff 1 f ^ 2 := by
+  have h := coeff_two_subst (constantCoeff_logOf hf) (exp A)
+  rw [subst_exp_logOf hf, coeff_one_logOf hf] at h
+  simp [h, coeff_exp, Algebra.smul_def]
 
 /-- For any sequence `s`, the series `E = exp (∑ sₙ Xⁿ / n)` satisfies
 `E' = (∑ sₙ₊₁ Xⁿ) * E`. The value `s₀` does not contribute. -/

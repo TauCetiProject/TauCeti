@@ -123,6 +123,45 @@ theorem comp_hom_eq_algebraMap_of_comp_eq {R A B : Type u} [CommRing R] [CommRin
 
 end AlgebraicGeometry.Spec
 
+namespace AlgebraicGeometry
+
+universe u
+
+section
+
+variable (k : Type u) [CommRing k]
+
+/-- Global functions on the spectrum identify with the coefficient ring. -/
+noncomputable def ΓSpecRingEquiv : Γ(Spec (.of k), ⊤) ≃+* k :=
+  (Scheme.ΓSpecIso (.of k)).commRingCatIsoToRingEquiv
+
+@[simp] theorem ΓSpecRingEquiv_apply (x : Γ(Spec (.of k), ⊤)) :
+    ΓSpecRingEquiv k x = (Scheme.ΓSpecIso (.of k)).hom x := (rfl)
+
+@[simp] theorem ΓSpecRingEquiv_symm_apply (x : k) :
+    (ΓSpecRingEquiv k).symm x = (Scheme.ΓSpecIso (.of k)).inv x := (rfl)
+
+@[simp] theorem ofHom_ΓSpecRingEquiv :
+    CommRingCat.ofHom (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) =
+      (Scheme.ΓSpecIso (.of k)).hom := by
+  exact (congrArg CommRingCat.ofHom
+    (Iso.commRingCatIsoToRingEquiv_toRingHom (Scheme.ΓSpecIso (.of k)))).trans
+      (CommRingCat.ofHom_hom _)
+
+instance :
+    RingHomInvPair (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)
+      ((ΓSpecRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤)) :=
+  RingHomInvPair.of_ringEquiv (ΓSpecRingEquiv k)
+
+instance :
+    RingHomInvPair ((ΓSpecRingEquiv k).symm : k →+* Γ(Spec (.of k), ⊤))
+      (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k) :=
+  RingHomInvPair.of_ringEquiv_symm (ΓSpecRingEquiv k)
+
+end
+
+end AlgebraicGeometry
+
 namespace AlgebraicGeometry.Scheme
 
 universe u

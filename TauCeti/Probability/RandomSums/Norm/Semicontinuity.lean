@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -17,12 +18,15 @@ import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 The random norm `MeasureTheory.Measure.lawNorm ν s x` of a finite tuple `x` is lower
 semicontinuous in `x` for every coefficient law and every exponent, including laws without
 finite moments and `s = ∞`: this is Fatou's lemma for the pointwise convergent random sums
-(`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`).
+(`MeasureTheory.Measure.lowerSemicontinuous_lawNorm`). In particular, the random norms of the
+values of strongly measurable functions depend measurably on the point
+(`MeasureTheory.Measure.measurable_lawNorm_apply`).
 
 For `1 ≤ s` the random norm is moreover weakly lower semicontinuous. If every coordinate of a
 net of tuples converges weakly, then the random norm of the limit is at most the lower limit of
 the random norms (`MeasureTheory.Measure.lawNorm_le_liminf_of_tendsto_dual`). By the triangle
-inequality the sublevel sets of the random norm are convex, so Mazur's lemma applies
+inequality the sublevel sets of the random norm are convex
+(`MeasureTheory.Measure.convex_setOf_lawNorm_le`), so Mazur's lemma applies
 (`QuasiconvexOn.le_liminf_of_tendsto_weak`). This is the step that passes bounds for random sums
 of operators to weak operator limits.
 
@@ -35,7 +39,7 @@ of operators to weak operator limits.
 public noncomputable section
 
 open Filter MeasureTheory Set Topology
-open scoped ENNReal
+open scoped ENNReal ComplexOrder
 
 namespace MeasureTheory.Measure
 
@@ -63,10 +67,40 @@ theorem lowerSemicontinuous_lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) :
         exact Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hm (x n)) _ (hm y) (.of_forall hlim)
     _ ≤ b := liminf_le_of_frequently_le' (.of_forall hx)
 
+/-- The random norms of the values of finitely many strongly measurable functions depend
+measurably on the point, for every coefficient law and every exponent. -/
+theorem measurable_lawNorm_apply {T : Type*} [MeasurableSpace T] {ν : Measure 𝕜} {s : ℝ≥0∞}
+    {f : ι → T → E} (hf : ∀ i, StronglyMeasurable (f i)) :
+    Measurable fun t ↦ ν.lawNorm s fun i ↦ f i t := by
+  borelize (ι → E)
+  exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
+    (StronglyMeasurable.of_eval hf).measurable
+
 end NormedField
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜} {s : ℝ≥0∞}
+
+omit [OpensMeasurableSpace 𝕜] in
+/-- At exponents `s ≥ 1` the sublevel sets of the random norm are convex, by the triangle
+inequality. The coefficient law is arbitrary. -/
+theorem convex_setOf_lawNorm_le (hs : 1 ≤ s) (b : ℝ≥0∞) :
+    Convex 𝕜 {w : ι → E | ν.lawNorm s w ≤ b} := by
+  intro w hw w' hw' t t' ht ht' htt'
+  obtain ⟨α, hα, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp ht
+  obtain ⟨β, hβ, rfl⟩ := RCLike.nonneg_iff_exists_ofReal.mp ht'
+  have hαβ : α + β = 1 := by exact_mod_cast htt'
+  simp only [mem_ofPred_eq] at hw hw' ⊢
+  calc ν.lawNorm s ((α : 𝕜) • w + (β : 𝕜) • w')
+      ≤ ‖(α : 𝕜)‖ₑ * b + ‖(β : 𝕜)‖ₑ * b := by
+        refine (lawNorm_add_le hs _ _).trans ?_
+        rw [lawNorm_smul, lawNorm_smul]
+        gcongr
+    _ = b := by
+        rw [← add_mul]
+        simp only [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg hα, abs_of_nonneg hβ,
+          ← ENNReal.ofReal_add hα hβ, hαβ]
+        simp
 
 /-- At exponents `s ≥ 1` the random norm is weakly lower semicontinuous: if every coordinate of
 a net of tuples converges weakly, then the random norm of the limit tuple is at most the lower
@@ -79,20 +113,8 @@ theorem lawNorm_le_liminf_of_tendsto_dual {α : Type*} {l : Filter α} (hs : 1 �
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   -- The sublevel sets of the random norm are convex, by the triangle inequality.
-  have hq : QuasiconvexOn ℝ univ (fun w : ι → E ↦ ν.lawNorm s w) := by
-    intro b w hw w' hw' t t' ht ht' htt'
-    refine ⟨mem_univ _, ?_⟩
-    rw [← algebraMap_smul 𝕜 t w, ← algebraMap_smul 𝕜 t' w']
-    calc ν.lawNorm s ((algebraMap ℝ 𝕜 t) • w + (algebraMap ℝ 𝕜 t') • w')
-        ≤ ‖algebraMap ℝ 𝕜 t‖ₑ * ν.lawNorm s w + ‖algebraMap ℝ 𝕜 t'‖ₑ * ν.lawNorm s w' := by
-          rw [← lawNorm_smul, ← lawNorm_smul]
-          exact lawNorm_add_le hs _ _
-      _ ≤ ENNReal.ofReal t * b + ENNReal.ofReal t' * b := by
-          rw [eNorm_algebraMap', eNorm_algebraMap', Real.eNorm_of_nonneg ht,
-            Real.eNorm_of_nonneg ht']
-          gcongr
-          exacts [hw.2, hw'.2]
-      _ = b := by rw [← add_mul, ← ENNReal.ofReal_add ht ht', htt', ENNReal.ofReal_one, one_mul]
+  have hq : QuasiconvexOn ℝ univ (fun w : ι → E ↦ ν.lawNorm s w) := fun b ↦ by
+    simpa only [sep_univ] using convex_RCLike_iff_convex_real.1 (convex_setOf_lawNorm_le hs b)
   refine hq.le_liminf_of_tendsto_weak (𝕜 := 𝕜)
     ((lowerSemicontinuous_lawNorm ν s).lowerSemicontinuousWithinAt _ _)
     (.of_forall fun _ ↦ mem_univ _) ?_
