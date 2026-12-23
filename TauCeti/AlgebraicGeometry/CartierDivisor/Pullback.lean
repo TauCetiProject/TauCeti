@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.ClassGroup
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
 /-!
 # Pullback of Cartier divisors
@@ -48,6 +48,24 @@ open CategoryTheory TopologicalSpace AlgebraicGeometry Opposite
 
 universe u
 
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}} [IsIntegral Y] (f : Y ⟶ X)
+
+/-- The map from the units of the local ring at the image of the generic point of `Y` to the nonzero
+rational functions on `Y`. -/
+noncomputable def pullbackUnit : (X.presheaf.stalk (f (genericPoint Y)))ˣ →* Y.functionFieldˣ :=
+  Units.map (f.stalkMap (genericPoint Y)).hom.toMonoidHom
+
+/-- As a rational function on `Y`, `f.pullbackUnit a` is the image of `a` under the map of
+stalks. -/
+@[simp]
+theorem coe_pullbackUnit (a : (X.presheaf.stalk (f (genericPoint Y)))ˣ) :
+    (f.pullbackUnit a : Y.functionField) = f.stalkMap (genericPoint Y) a :=
+  (rfl)
+
+end AlgebraicGeometry.Scheme.Hom
+
 namespace TauCeti.AlgebraicGeometry.Scheme.CartierDivisor
 
 noncomputable section
@@ -57,19 +75,6 @@ variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
 /-! ### The pullback -/
 
 variable (f : Y ⟶ X)
-
-/-- The map from the units of the local ring at the image of the generic point of `Y` to the nonzero
-rational functions on `Y`. -/
-def pullbackUnit : (X.presheaf.stalk (f (genericPoint Y)))ˣ →* Y.functionFieldˣ :=
-  Units.map (f.stalkMap (genericPoint Y)).hom.toMonoidHom
-
-omit [IsIntegral X] in
-/-- As a rational function on `Y`, `pullbackUnit f a` is the image of `a` under the map of
-stalks. -/
-@[simp]
-theorem coe_pullbackUnit (a : (X.presheaf.stalk (f (genericPoint Y)))ˣ) :
-    (pullbackUnit f a : Y.functionField) = f.stalkMap (genericPoint Y) a :=
-  (rfl)
 
 /-- The map from the units of the local ring at `x` to the nonzero rational functions on `X`. -/
 private abbrev toFF (x : X) : (X.presheaf.stalk x)ˣ →* X.functionFieldˣ :=
@@ -83,8 +88,8 @@ private theorem rationalUnitClass_pullbackUnit_eq {U : X.Opens} (hU : f (generic
     (h : haveI : Nonempty U := ⟨⟨_, hU⟩⟩
       rationalUnitClass X U (.ofMul (toFF _ a)) = rationalUnitClass X U (.ofMul (toFF _ b))) :
     haveI : Nonempty (f ⁻¹ᵁ U) := ⟨⟨genericPoint Y, hU⟩⟩
-    rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (pullbackUnit f a)) =
-      rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (pullbackUnit f b)) := by
+    rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (f.pullbackUnit a)) =
+      rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (f.pullbackUnit b)) := by
   have : Nonempty U := ⟨⟨_, hU⟩⟩
   have : Nonempty (f ⁻¹ᵁ U) := ⟨⟨genericPoint Y, hU⟩⟩
   obtain ⟨r, hr⟩ := (rationalUnitClass_eq_rationalUnitClass_iff X U _ _).mp h
@@ -98,7 +103,8 @@ private theorem rationalUnitClass_pullbackUnit_eq {U : X.Opens} (hU : f (generic
     exact congrArg Units.val hr
   have h' := congrArg (f.stalkMap (genericPoint Y)) hab
   rw [map_mul, Scheme.Hom.germ_stalkMap_apply] at h'
-  rw [regularUnitToFunctionField_apply, Units.val_mul, coe_pullbackUnit, coe_pullbackUnit]
+  rw [regularUnitToFunctionField_apply, Units.val_mul, Scheme.Hom.coe_pullbackUnit,
+    Scheme.Hom.coe_pullbackUnit]
   exact h'
 
 variable (f)
@@ -111,7 +117,7 @@ private theorem exists_pullback (D : CartierDivisor X)
       haveI : Nonempty U := ⟨⟨_, hU⟩⟩
       haveI : Nonempty (f ⁻¹ᵁ U) := ⟨⟨genericPoint Y, hU⟩⟩
       rationalUnitClass X U (.ofMul (toFF _ a)) = D |_ U →
-        E |_ (f ⁻¹ᵁ U) = rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (pullbackUnit f a)) := by
+        E |_ (f ⁻¹ᵁ U) = rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (f.pullbackUnit a)) := by
   let ι := {p : {U : X.Opens // f (genericPoint Y) ∈ U} ×
       (X.presheaf.stalk (f (genericPoint Y)))ˣ //
     haveI : Nonempty p.1.val := ⟨⟨_, p.1.property⟩⟩
@@ -121,7 +127,7 @@ private theorem exists_pullback (D : CartierDivisor X)
     ⟨⟨genericPoint Y, hU⟩⟩
   let s : ∀ p : ι, ((cartierDivisorSheaf Y).obj.obj (op (W p)) : Type u) := fun p ↦
     haveI := hne _ p.val.1.property
-    rationalUnitClass Y (f ⁻¹ᵁ p.val.1.val) (.ofMul (pullbackUnit f p.val.2))
+    rationalUnitClass Y (f ⁻¹ᵁ p.val.1.val) (.ofMul (f.pullbackUnit p.val.2))
   have hs : TopCat.Presheaf.IsCompatible (cartierDivisorSheaf Y).obj W s := by
     rintro ⟨⟨⟨U, hU⟩, a⟩, ha⟩ ⟨⟨⟨V, hV⟩, b⟩, hb⟩
     have hUV : f (genericPoint Y) ∈ U ⊓ V := ⟨hU, hV⟩
@@ -167,7 +173,7 @@ theorem rationalUnitClass_pullbackUnit (hD : D.IsLocalEquationAt (f (genericPoin
       rationalUnitClass X U (.ofMul (Units.map (algebraMap _ X.functionField).toMonoidHom a)) =
         D |_ U) :
     haveI : Nonempty (f ⁻¹ᵁ U) := ⟨⟨genericPoint Y, hU⟩⟩
-    rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (pullbackUnit f a)) = D.pullback f hD |_ (f ⁻¹ᵁ U) :=
+    rationalUnitClass Y (f ⁻¹ᵁ U) (.ofMul (f.pullbackUnit a)) = D.pullback f hD |_ (f ⁻¹ᵁ U) :=
   ((exists_pullback f D hD).choose_spec U hU a ha).symm
 
 /-- **Local equations of the pullback.** If the unit `a` of `𝒪_{X, f η}` is a local equation of `D`
@@ -176,7 +182,7 @@ theorem isLocalEquationAt_pullback (hD : D.IsLocalEquationAt (f (genericPoint Y)
     {a : (X.presheaf.stalk (f (genericPoint Y)))ˣ}
     (ha : D.IsLocalEquationAt (f y)
       (Units.map (algebraMap _ X.functionField).toMonoidHom a)) :
-    (D.pullback f hD).IsLocalEquationAt y (pullbackUnit f a) := by
+    (D.pullback f hD).IsLocalEquationAt y (f.pullbackUnit a) := by
   obtain ⟨U, hyU, hU⟩ := isLocalEquationAt_iff.mp ha
   have hη : f (genericPoint Y) ∈ U :=
     ((genericPoint_specializes y).map f.continuous).mem_open U.isOpen hyU
@@ -199,7 +205,7 @@ theorem pullback_add (hD : D.IsLocalEquationAt (f (genericPoint Y)) 1)
   eq_of_forall_exists_isLocalEquationAt fun y ↦ by
     obtain ⟨a, ha⟩ := exists_isLocalEquationAt_unit hD y
     obtain ⟨b, hb⟩ := exists_isLocalEquationAt_unit hE y
-    refine ⟨pullbackUnit f (a * b), isLocalEquationAt_pullback _ ?_, ?_⟩
+    refine ⟨f.pullbackUnit (a * b), isLocalEquationAt_pullback _ ?_, ?_⟩
     · rw [map_mul]
       exact ha.mul hb
     · rw [map_mul]
@@ -211,8 +217,8 @@ theorem pullback_principalCartierDivisor (a : (X.presheaf.stalk (f (genericPoint
     (h : (principalCartierDivisor X (Units.map (algebraMap _ X.functionField).toMonoidHom
       a)).IsLocalEquationAt (f (genericPoint Y)) 1) :
     (principalCartierDivisor X (Units.map (algebraMap _ X.functionField).toMonoidHom a)).pullback
-      f h = principalCartierDivisor Y (pullbackUnit f a) :=
-  eq_of_forall_exists_isLocalEquationAt fun _ ↦ ⟨pullbackUnit f a,
+      f h = principalCartierDivisor Y (f.pullbackUnit a) :=
+  eq_of_forall_exists_isLocalEquationAt fun _ ↦ ⟨f.pullbackUnit a,
     isLocalEquationAt_pullback h (isLocalEquationAt_principalCartierDivisor _ _),
     isLocalEquationAt_principalCartierDivisor _ _⟩
 
@@ -220,7 +226,7 @@ theorem pullback_principalCartierDivisor (a : (X.presheaf.stalk (f (genericPoint
 @[simp]
 theorem pullback_zero (h : (0 : CartierDivisor X).IsLocalEquationAt (f (genericPoint Y)) 1) :
     (0 : CartierDivisor X).pullback f h = 0 :=
-  eq_of_forall_exists_isLocalEquationAt fun _ ↦ ⟨pullbackUnit f 1,
+  eq_of_forall_exists_isLocalEquationAt fun _ ↦ ⟨f.pullbackUnit 1,
     isLocalEquationAt_pullback h (by rw [map_one]; exact isLocalEquationAt_zero _),
     by rw [map_one]; exact isLocalEquationAt_zero _⟩
 
@@ -229,7 +235,7 @@ theorem pullback_neg (hD : D.IsLocalEquationAt (f (genericPoint Y)) 1) :
     (-D).pullback f (by simpa using hD.inv) = -D.pullback f hD :=
   eq_of_forall_exists_isLocalEquationAt fun y ↦ by
     obtain ⟨a, ha⟩ := exists_isLocalEquationAt_unit hD y
-    refine ⟨pullbackUnit f a⁻¹, isLocalEquationAt_pullback _ ?_, ?_⟩
+    refine ⟨f.pullbackUnit a⁻¹, isLocalEquationAt_pullback _ ?_, ?_⟩
     · rw [map_inv]
       exact ha.inv
     · rw [map_inv]
@@ -253,18 +259,17 @@ theorem pullback_comp {Z : Scheme.{u}} [IsIntegral Z] (g : Z ⟶ Y)
           Units.map (algebraMap (X.presheaf.stalk (f (g (genericPoint Z))))
             X.functionField).toMonoidHom a := by
       ext
-      exact congrArg (fun φ ↦ φ.hom a.val) (X.presheaf.stalkSpecializes_comp
-        (genericPoint_specializes (f (genericPoint Y))) hspec)
+      exact algebraMap_stalkSpecializes hspec a.val
     have hc : Units.map (algebraMap (Y.presheaf.stalk (g (genericPoint Z)))
-        Y.functionField).toMonoidHom c = pullbackUnit f b := by
+        Y.functionField).toMonoidHom c = f.pullbackUnit b := by
       ext
-      rw [coe_pullbackUnit]
+      rw [Scheme.Hom.coe_pullbackUnit, Units.coe_map, RingHom.algebraMap_toAlgebra]
       exact (Scheme.Hom.stalkSpecializes_stalkMap_apply f _ _ (genericPoint_specializes _) _).symm
-    refine ⟨pullbackUnit (g ≫ f) a, ?_, isLocalEquationAt_pullback h ha⟩
+    refine ⟨(g ≫ f).pullbackUnit a, ?_, isLocalEquationAt_pullback h ha⟩
     convert isLocalEquationAt_pullback hg (a := c)
       (hc ▸ isLocalEquationAt_pullback hD (y := g z) (hb ▸ ha)) using 1
     ext
-    rw [coe_pullbackUnit, coe_pullbackUnit]
+    rw [Scheme.Hom.coe_pullbackUnit, Scheme.Hom.coe_pullbackUnit]
     exact congrArg (fun φ ↦ φ.hom a.val) (Scheme.Hom.stalkMap_comp g f (genericPoint Z))
 
 /-! ### Dominant morphisms -/
@@ -288,7 +293,7 @@ theorem isLocalEquationAt_pullback_of_isDominant (hD : D.IsLocalEquationAt (f (g
     (hg.of_specializes ((genericPoint_specializes y).map f.continuous)).exists_unit_eq hD
   convert isLocalEquationAt_pullback hD hg using 1
   ext
-  simp only [Units.coe_map, RingHom.coe_toMonoidHom, coe_pullbackUnit]
+  simp only [Units.coe_map, RingHom.coe_toMonoidHom, Scheme.Hom.coe_pullbackUnit]
   rw [Scheme.Hom.functionFieldMap_algebraMap_stalk]
   simp only [RingHom.algebraMap_toAlgebra, TopCat.Presheaf.stalkSpecializes_refl,
     CommRingCat.id_apply]
@@ -358,8 +363,9 @@ private theorem IsPullbackSection.eq {U : X.Opens} {s : Γ(D.sheaf, U)}
     exact (D.pullback f hD).sheafι_app_injective _
       ((rationalFunctionsEquiv (f ⁻¹ᵁ U)).injective ((h hU a ha).trans (h' hU a ha).symm))
   · -- A nonempty open subset of `Y` contains the generic point, so `f⁻¹ U` is empty.
-    exact TopCat.Presheaf.section_ext ⟨_, (D.pullback f hD).sheaf.isSheaf⟩ _ t t' fun y hy ↦
-      (hU (((genericPoint_specializes y).map f.continuous).mem_open U.isOpen hy)).elim
+    have : IsEmpty (f ⁻¹ᵁ U) := ⟨fun y ↦
+      hU (((genericPoint_specializes y.val).map f.continuous).mem_open U.isOpen y.property)⟩
+    exact Scheme.Modules.section_ext_of_isEmpty t t'
 
 private theorem exists_isPullbackSection {U : X.Opens} (s : Γ(D.sheaf, U)) :
     ∃ t, IsPullbackSection hD s t := by
@@ -376,14 +382,12 @@ private theorem exists_isPullbackSection {U : X.Opens} (s : Γ(D.sheaf, U)) :
       have hspec := genericPoint_specializes y
       have hc' : X.presheaf.stalkSpecializes (hspec.map f.continuous) c = g * a := by
         refine FaithfulSMul.algebraMap_injective _ X.functionField ?_
-        rw [map_mul, ha]
-        refine Eq.trans ?_ hc
-        simp only [RingHom.algebraMap_toAlgebra, ← CommRingCat.comp_apply,
-          TopCat.Presheaf.stalkSpecializes_comp]
+        rw [map_mul, ha, algebraMap_stalkSpecializes]
+        exact hc
       refine ⟨f.stalkMap y c, ?_⟩
       rw [LinearEquiv.apply_symm_apply]
       refine (Scheme.Hom.stalkSpecializes_stalkMap_apply f _ _ hspec c).symm.trans ?_
-      rw [hc', map_mul, coe_pullbackUnit]
+      rw [hc', map_mul, Scheme.Hom.coe_pullbackUnit]
     · rw [sheafι_app_sectionMk, LinearEquiv.apply_symm_apply,
         FaithfulSMul.algebraMap_injective _ X.functionField (ha.trans hb.symm)]
   · exact ⟨0, fun h ↦ (hU h).elim⟩
@@ -479,8 +483,7 @@ private theorem epi_pullbackSheafHom : Epi (pullbackSheafHom hD) := by
       ((congrArg _ hab).trans (map_one _))).symm
   refine ⟨f ⁻¹ᵁ U, hyU, f.pullbackSections D.sheaf U (sectionMk _ hs), fun W i t ↦ ?_⟩
   rcases isEmpty_or_nonempty W with hW | hW
-  · exact ⟨0, TopCat.Presheaf.section_ext ⟨_, (D.pullback f hD).sheaf.isSheaf⟩ W _ t
-      fun x hx ↦ (hW.false ⟨x, hx⟩).elim⟩
+  · exact ⟨0, Scheme.Modules.section_ext_of_isEmpty _ _⟩
   obtain ⟨r, hr⟩ := (mem_sections_iff_of_rationalUnitClass_eq i.le
     (rationalUnitClass_pullbackUnit hD hU hUa)).mp ((D.pullback f hD).sheafι_app_mem _ t)
   refine ⟨r, (D.pullback f hD).sheafι_app_injective W ((rationalFunctionsEquiv W).injective ?_)⟩
@@ -489,7 +492,7 @@ private theorem epi_pullbackSheafHom : Epi (pullbackSheafHom hD) := by
   rw [Scheme.Modules.Hom.app_smul, map_smul, Scheme.Modules.Hom.naturality_apply,
     rationalFunctionsEquiv_map, pullbackSheafHom_app_pullbackSections, hsec, Algebra.smul_def,
     RingHom.algebraMap_toAlgebra, hr, mul_right_comm]
-  rw [coe_pullbackUnit, ← map_mul, hab, map_one, one_mul]
+  rw [Scheme.Hom.coe_pullbackUnit, ← map_mul, hab, map_one, one_mul]
 
 /-- **The line bundle of the pullback of a Cartier divisor** is the pullback of its line bundle:
 `𝒪_Y(f^* D) ≅ f^* 𝒪_X(D)`. -/

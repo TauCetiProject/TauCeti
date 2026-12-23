@@ -374,12 +374,8 @@ theorem IsLocalEquationAt.unit_mul {D : CartierDivisor X} {x : X} {g : X.functio
   have hWU : W ≤ U := inf_le_right.trans (X.basicOpen_le r)
   have : Nonempty V := ⟨⟨x, hxV⟩⟩
   have : Nonempty W := ⟨⟨x, hxW⟩⟩
-  have hu : IsUnit (X.presheaf.map (homOfLE hWU).op r) := by
-    have h : IsUnit (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r) :=
-      X.toRingedSpace.isUnit_res_basicOpen r
-    have h' : IsUnit (X.presheaf.map (homOfLE (inf_le_right : W ≤ X.basicOpen r)).op
-        (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r)) := h.map (CommRingCat.Hom.hom _)
-    rwa [← CommRingCat.comp_apply, ← Functor.map_comp] at h'
+  have hu : IsUnit (X.presheaf.map (homOfLE hWU).op r) :=
+    X.isUnit_res_of_le_basicOpen r inf_le_right
   refine isLocalEquationAt_iff.mpr ⟨W, hxW, ?_⟩
   rw [← rationalUnitClass_eq_of_le inf_le_left hV]
   refine (rationalUnitClass_eq_rationalUnitClass_iff X W _ g).mpr ⟨hu.unit, ?_⟩
@@ -403,13 +399,16 @@ theorem IsLocalEquationAt.exists_unit_eq {D : CartierDivisor X} {x : X} {g : X.f
 theorem isLocalEquationAt_genericPoint (D : CartierDivisor X) (g : X.functionFieldˣ) :
     D.IsLocalEquationAt (genericPoint X) g := by
   obtain ⟨h, hh⟩ := D.exists_isLocalEquationAt (genericPoint X)
-  -- The function field is the local ring at the generic point.
+  -- The function field is the local ring at the generic point. The algebra structure is given
+  -- explicitly, since instance search finds `Algebra.id` here.
   have hid (a : X.functionField) :
-      X.presheaf.stalkSpecializes (genericPoint_specializes (genericPoint X)) a = a := by
-    simp
+      @algebraMap (X.presheaf.stalk (genericPoint X)) X.functionField _ _
+        (stalkFunctionFieldAlgebra X (genericPoint X)) a = a := by
+    simp [RingHom.algebraMap_toAlgebra]
   convert hh.unit_mul (g / h) using 1
-  exact Units.ext ((congrArg (· * (h : X.functionField)) (hid _)).trans
-    (congrArg Units.val (div_mul_cancel g h))).symm
+  ext
+  rw [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, hid,
+    ← Units.val_mul, div_mul_cancel]
 
 /-- If `g` is a local equation of `D` at `x`, then `1` is a local equation at `x` of `D - div g`:
 the support of a Cartier divisor can be moved away from a point by a principal divisor. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 public import TauCeti.AlgebraicGeometry.Fibers.Stalk
 public import TauCeti.AlgebraicGeometry.Fibers.Composition
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.ResidueDegree
@@ -177,19 +178,11 @@ theorem map_height_div_functionFieldMap (f : X ⟶ Y) [IsProper f] [IsDominant f
   by_cases hdim : topologicalKrullDim X = topologicalKrullDim Y
   · exact f.map_height_div_functionFieldMap_of_topologicalKrullDim_eq k hdim r
   · refine induced_over (Spec (.of k)) f fun {_ _ _} ↦ ?_
-    have hX := (genericPoint_spec X).height_eq_topologicalKrullDim
-    have hY := (genericPoint_spec Y).height_eq_topologicalKrullDim
-    have hη := f.genericPoint_eq_of_isDominant
-    have hlt : topologicalKrullDim Y < topologicalKrullDim X := by
-      refine lt_of_le_of_ne ?_ (Ne.symm hdim)
-      rw [← hX, ← hY, ← hη]
-      exact_mod_cast f.isClosedMap.specializingMap.height_apply_le_height _
-    have hdeg : f.toRationalMap.topologicalDegree = 0 := by
-      rw [topologicalDegree_toRationalMap, finrank_fieldRange_functionFieldMap_eq_residueDegree]
-      by_contra h
-      have hh := height_apply_eq_height_of_residueDegree_ne_zero k f h
-      rw [hη] at hh
-      exact hdim (by rw [← hX, ← hY, hh])
+    have hlt : topologicalKrullDim Y < topologicalKrullDim X :=
+      lt_of_le_of_ne (f.isClosedMap.specializingMap.topologicalKrullDim_le_of_surjective
+        f.surjective) (Ne.symm hdim)
+    have hdeg : f.toRationalMap.topologicalDegree = 0 :=
+      (RationalMap.topologicalDegree_eq_zero_iff k f.toRationalMap).mpr hdim
     rw [map_height_div_eq_zero k f hlt, hdeg, zero_nsmul]
 
 end AlgebraicGeometry.Scheme.Hom
