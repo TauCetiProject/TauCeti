@@ -28,8 +28,8 @@ coefficients are integers, so base change carries `q_l` over `R` to `q_l` over e
   those of `q_l` over `A`, the hypothesis of the base-change results for orthogonal group schemes.
 * `TauCeti.QuadraticForm.splitForm_two`: `q₂ = xy`.
 * `TauCeti.QuadraticForm.splitForm_two_mul_add_one_apply`,
-  `TauCeti.QuadraticForm.splitFormTwoMulAddOneIsometryEquiv`: `q_{2n+1}` is the orthogonal sum of
-  `q_{2n}` in the outer coordinates and the square of the middle coordinate.
+  `TauCeti.QuadraticForm.splitFormTwoMulAddOneIsometryEquivProdSq`: `q_{2n+1}` is the orthogonal
+  sum of `q_{2n}` in the outer coordinates and the square of the middle coordinate.
 -/
 
 public section
@@ -98,7 +98,7 @@ theorem splitForm_two_mul_add_one_apply {n : ℕ} (x : Fin (2 * n + 1) → R) :
 
 /-- **The split form of odd rank is `q_{2n} ⊥ z²`.** The isometry separates the middle coordinate
 `x_n` from the outer coordinates. -/
-def splitFormTwoMulAddOneIsometryEquiv (n : ℕ) :
+def splitFormTwoMulAddOneIsometryEquivProdSq (n : ℕ) :
     (splitForm R (2 * n + 1)).IsometryEquiv ((splitForm R (2 * n)).prod QuadraticMap.sq) where
   toLinearEquiv :=
     ((Fin.insertNthEquiv (fun _ ↦ R) (⟨n, by omega⟩ : Fin (2 * n + 1))).symm.toLinearEquiv
@@ -113,8 +113,8 @@ def splitFormTwoMulAddOneIsometryEquiv (n : ℕ) :
 
 /-- The isometry sends `x` to its outer coordinates and its middle coordinate. -/
 @[simp]
-theorem splitFormTwoMulAddOneIsometryEquiv_apply (n : ℕ) (x : Fin (2 * n + 1) → R) :
-    splitFormTwoMulAddOneIsometryEquiv R n x =
+theorem splitFormTwoMulAddOneIsometryEquivProdSq_apply (n : ℕ) (x : Fin (2 * n + 1) → R) :
+    splitFormTwoMulAddOneIsometryEquivProdSq R n x =
       (fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i), x ⟨n, by omega⟩) :=
   (rfl)
 

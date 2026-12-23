@@ -341,7 +341,7 @@ theorem isHyperbolicFamily_splitOddForm (K : Type u) [CommRing K] (n : ℕ) :
 isometry `TauCeti.splitFormIsometryEquiv` on the outer coordinates, and the middle coordinate. -/
 noncomputable def splitFormOddIsometryEquiv (K : Type u) [CommRing K] (n : ℕ) :
     (QuadraticForm.splitForm K (2 * n + 1)).IsometryEquiv (splitOddForm K n) where
-  toLinearEquiv := (QuadraticForm.splitFormTwoMulAddOneIsometryEquiv K n).toLinearEquiv.trans
+  toLinearEquiv := (QuadraticForm.splitFormTwoMulAddOneIsometryEquivProdSq K n).toLinearEquiv.trans
     ((splitFormIsometryEquiv K n).toLinearEquiv.prodCongr (.refl K K))
   map_app' x := by
     simp [splitOddForm_eq_prod, QuadraticForm.splitForm_two_mul_add_one_apply]

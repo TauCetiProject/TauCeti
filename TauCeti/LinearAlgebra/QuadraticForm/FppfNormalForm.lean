@@ -48,16 +48,18 @@ The proof has three steps.
 
 ## Main results
 
-* `QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_prod_smul_sq`: a
+In the namespace `QuadraticForm`:
+
+* `IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_prod_smul_sq`: a
   nondegenerate form of rank `2n + 1` is étale locally `q_{2n} ⊥ a z²` with `a` a unit.
-* `QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm`: a nondegenerate
-  form of any rank is split over a faithfully flat algebra of finite presentation.
-* `QuadraticForm.isFlatLocallySplit_iff_isDiscrNondegenerate`: a form of any rank is split over
+* `IsDiscrNondegenerate.exists_faithfullyFlat_finitePresentation_equivalent_splitForm`: a
+  nondegenerate form of any rank is split over a faithfully flat algebra of finite presentation.
+* `isFlatLocallySplit_iff_isDiscrNondegenerate`: a form of any rank is split over
   some faithfully flat algebra exactly when it is nondegenerate. So the Dickson invariant
   `TauCeti.QuadraticOrthogonal.dicksonMap` and the group scheme
   `TauCeti.QuadraticOrthogonal.dicksonKernelGroupScheme` of `SO(q)` are defined for every
   nondegenerate form of rank `2n ≥ 2`.
-* `QuadraticForm.isFlatLocallySplit_iff_isUnit_discrim`: the case of binary forms.
+* `isFlatLocallySplit_iff_isUnit_discrim`: the case of binary forms.
 
 ## References
 
@@ -67,7 +69,7 @@ The proof has three steps.
 public section
 
 open Matrix Module QuadraticMap TauCeti
-open TauCeti.QuadraticForm (splitForm splitFormTwoMulAddOneIsometryEquiv)
+open TauCeti.QuadraticForm (splitForm splitFormTwoMulAddOneIsometryEquivProdSq)
 
 namespace QuadraticForm
 
@@ -344,7 +346,8 @@ theorem IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_prod_smul_sq
 /-- **Nondegenerate quadratic forms of odd rank are split fppf-locally.** If `q` is a nondegenerate
 quadratic form on `R^{2n+1}`, there is a faithfully flat `R`-algebra `T` of finite presentation over
 which `q` is isometric to the standard split form `q_{2n+1}`. -/
-private theorem IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm_odd
+private theorem
+    IsDiscrNondegenerate.exists_faithfullyFlat_finitePresentation_equivalent_splitForm_odd
     (hq : q.IsDiscrNondegenerate) :
     ∃ (T : Type u) (_ : CommRing T) (_ : Algebra R T) (_ : Module.FaithfullyFlat R T)
       (_ : Algebra.FinitePresentation R T),
@@ -374,28 +377,29 @@ private theorem IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm_
   have : Algebra.FinitePresentation R S := .trans R S₀ S
   rw [baseChangeForm_baseChangeForm, hw, map_one, one_smul] at hT
   refine ⟨T, inferInstance, inferInstance, .trans R S T, .trans R S T,
-    hT.trans ⟨(splitFormTwoMulAddOneIsometryEquiv T n).symm⟩⟩
+    hT.trans ⟨(splitFormTwoMulAddOneIsometryEquivProdSq T n).symm⟩⟩
 
 /-- **Nondegenerate quadratic forms are split fppf-locally**, in every rank `l`. If `q` is a
 nondegenerate quadratic form on `Rˡ`, there is a faithfully flat `R`-algebra `T` of finite
 presentation over which `q` is isometric to the standard split form
 `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}`. Nothing is assumed about `2`. In even rank `T` can be taken
 étale (`QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_etale_equivalent_splitForm`). -/
-theorem IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm {l : ℕ}
+theorem IsDiscrNondegenerate.exists_faithfullyFlat_finitePresentation_equivalent_splitForm {l : ℕ}
     {q : QuadraticForm R (Fin l → R)} (hq : q.IsDiscrNondegenerate) :
     ∃ (T : Type u) (_ : CommRing T) (_ : Algebra R T) (_ : Module.FaithfullyFlat R T)
       (_ : Algebra.FinitePresentation R T), (q.baseChangeForm T).Equivalent (splitForm T l) := by
   obtain ⟨n, rfl | rfl⟩ := l.even_or_odd'
   · obtain ⟨T, _, _, _, _, h⟩ := hq.exists_faithfullyFlat_etale_equivalent_splitForm
     exact ⟨T, inferInstance, inferInstance, inferInstance, inferInstance, h⟩
-  · exact hq.exists_faithfullyFlat_equivalent_splitForm_odd
+  · exact hq.exists_faithfullyFlat_finitePresentation_equivalent_splitForm_odd
 
 /-- **A nondegenerate quadratic form is flat-locally split**, in every rank. By
-`QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm`, the faithfully flat
-algebra which splits it can be taken of finite presentation, and étale in even rank. -/
+`QuadraticForm.IsDiscrNondegenerate.exists_faithfullyFlat_finitePresentation_equivalent_splitForm`,
+the faithfully flat algebra which splits it can be taken of finite presentation, and étale in even
+rank. -/
 theorem IsDiscrNondegenerate.isFlatLocallySplit {l : ℕ} {q : QuadraticForm R (Fin l → R)}
     (hq : q.IsDiscrNondegenerate) : IsFlatLocallySplit q := by
-  obtain ⟨T, _, _, _, _, h⟩ := hq.exists_faithfullyFlat_equivalent_splitForm
+  obtain ⟨T, _, _, _, _, h⟩ := hq.exists_faithfullyFlat_finitePresentation_equivalent_splitForm
   obtain ⟨P, hP⟩ := exists_isSplitting_iff_equivalent.mpr h
   exact hP.isFlatLocallySplit
 
