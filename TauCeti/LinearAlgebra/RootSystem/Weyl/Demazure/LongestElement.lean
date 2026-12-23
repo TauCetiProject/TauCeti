@@ -66,6 +66,9 @@ Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ
   its value on `e^λ`.
 * `RootPairing.weylDenominator_mul_weylCharacter` and `RootPairing.eq_weylCharacter_iff`: **Weyl's
   character formula** `Δ · χ(λ) = ∑_w sgn(w) e^{w ⬝ λ}`, which characterizes `χ(λ)`.
+* `RootPairing.eq_weylCharacter_of_coeff_eq_sum`: a criterion for `f = χ(λ)` from formulas
+  `∑_{w ∈ W} sgn(w) p(w ⬝ λ - μ)` for the coefficients of `f`, where `p : M → ℤ` is any function for
+  which the same formula at `λ = 0` gives the coefficients of `1`.
 * `RootPairing.weylCharacter_eq_prod_map_demazureOperator`: `χ(λ) = D_{w₀}(e^λ)` along every
   reduced word of `w₀`.
 * `RootPairing.isWeylInvariant_weylCharacter`: `χ(λ)` is Weyl invariant.
@@ -206,6 +209,45 @@ theorem eq_weylCharacter_iff {f : AddMonoidAlgebra ℤ M} {lam : M} :
     f = weylCharacter P b lam ↔ weylDenominator P b * f = dotAlternatization P b (single lam 1) :=
   ⟨fun h ↦ h ▸ weylDenominator_mul_weylCharacter P b lam, fun h ↦
     (isRegular_weylDenominator P b).left (h.trans (weylDenominator_mul_weylCharacter P b lam).symm)⟩
+
+variable {P b} in
+open Classical in
+/-- **A criterion for the Weyl character.** Let `p : M → ℤ` satisfy
+`∑_{w ∈ W} sgn(w) p(w ⬝ 0 + ξ) = 0` for `ξ ≠ 0`, and `= 1` for `ξ = 0`. If the coefficient of
+`f ∈ ℤ[M]` at every `μ` is `∑_{w ∈ W} sgn(w) p(w ⬝ λ - μ)`, then `f` is the Weyl character
+`χ(λ)`.
+
+So a module whose weight multiplicities are given by such a formula has character `χ(λ)`, and the
+function `p` need not be computed. For a category of highest-weight modules, `p (ν - μ)` is the
+multiplicity of `μ` in the Verma module `M(ν)`, and the condition on `p` is the formula for the
+trivial module. -/
+theorem eq_weylCharacter_of_coeff_eq_sum {p : M → ℤ}
+    (hp : ∀ ξ, ∑ w : P.weylGroup, (weylSign P b w : ℤ) *
+      p (ξ - ∑ i ∈ inversionsFinset P b w⁻¹, P.root i) = if ξ = 0 then 1 else 0)
+    {f : AddMonoidAlgebra ℤ M} {lam : M}
+    (hf : ∀ mu, f.coeff mu = ∑ w : P.weylGroup, (weylSign P b w : ℤ) *
+      p (w • lam - ∑ i ∈ inversionsFinset P b w⁻¹, P.root i - mu)) :
+    f = weylCharacter P b lam := by
+  -- The coefficient of `Δ f = J(1) f` at `μ` is a double sum over `W`; sum first over the factor
+  -- `J(1)`.
+  refine (eq_weylCharacter_iff P b).mpr (AddMonoidAlgebra.ext (Finsupp.ext fun mu ↦ ?_))
+  rw [← dotAlternatization_one, one_def, dotAlternatization_single, dotAlternatization_single,
+    Finset.sum_mul]
+  simp only [smul_zero, zero_sub, smul_mul_assoc, coeff_sum, coeff_smul, sum_apply,
+    smul_apply, coeff_single_mul_apply, one_mul, neg_neg, hf, coeff_single,
+    Finsupp.single_apply, smul_eq_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  -- The inner sum is the one in `hp`, at `ξ = w ⬝ λ - μ`.
+  have h : ∑ v : P.weylGroup, (weylSign P b v : ℤ) * p (w • lam -
+      ∑ i ∈ inversionsFinset P b w⁻¹, P.root i - mu - ∑ i ∈ inversionsFinset P b v⁻¹, P.root i) =
+      if mu = w • lam - ∑ i ∈ inversionsFinset P b w⁻¹, P.root i then 1 else 0 :=
+    (hp _).trans (if_congr (sub_eq_zero.trans eq_comm) rfl rfl)
+  rw [← h, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun v _ ↦ ?_
+  rw [mul_left_comm]
+  congr 3
+  abel
 
 omit [Fintype P.weylGroup] in
 /-- **The Weyl character along any reduced word**: for every reduced word `ω` of the longest
