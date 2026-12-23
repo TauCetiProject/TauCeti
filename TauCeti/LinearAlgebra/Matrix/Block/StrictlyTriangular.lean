@@ -23,8 +23,8 @@ determinant of `X ↦ g X h` on it is
 
 ## Main definitions
 
-* `Matrix.strictBlockTriangularSubmodule R b`: the strictly block upper triangular matrices.
-* `Matrix.strictBlockTriangularEquiv R b`: its coordinates, the entries above the diagonal blocks.
+* `TauCeti.strictBlockTriangularSubmodule R b`: the strictly block upper triangular matrices.
+* `TauCeti.strictBlockTriangularEquiv R b`: its coordinates, the entries above the diagonal blocks.
 * `Matrix.BlockTriangular.strictMulLeftRight`: the endomorphism `X ↦ g X h` of the strictly block
   upper triangular matrices, for block upper triangular `g` and `h`.
 
@@ -37,11 +37,12 @@ determinant of `X ↦ g X h` on it is
 
 public section
 
+open Matrix
 open scoped Kronecker
 
-namespace Matrix
-
 variable {m α R : Type*}
+
+namespace TauCeti
 
 section Submodule
 
@@ -104,6 +105,12 @@ instance finite_strictBlockTriangularSubmodule [Finite m] :
   .of_basis (.ofEquivFun (strictBlockTriangularEquiv R b))
 
 end Submodule
+
+end TauCeti
+
+namespace Matrix
+
+open TauCeti
 
 section MulLeftRight
 

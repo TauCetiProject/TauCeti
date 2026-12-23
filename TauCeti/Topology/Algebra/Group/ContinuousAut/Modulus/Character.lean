@@ -147,7 +147,7 @@ private noncomputable def modulusCharHom : Aˣ →* P →* Aˣ :=
 
 private theorem modulusCharHom_apply (u : Aˣ) :
     modulusCharHom hP hq h u = N.modulusChar hP hq h u :=
-  rfl
+  MonoidHom.ext fun p ↦ by simp [modulusCharHom, modulusChar_apply, zpowersMulHom_apply]
 
 /-- The modulus character is multiplicative in the unit `u`. -/
 @[simp]

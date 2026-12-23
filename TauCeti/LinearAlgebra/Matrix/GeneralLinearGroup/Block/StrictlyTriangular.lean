@@ -27,7 +27,7 @@ this action is a character of `P`, trivial on `N`. If `P` has the diagonal block
 For the upper triangular subgroup this is `∏_{i < j} p_i / p_j`, the character
 `TauCeti.borelModulusChar` for the identity of `Rˣ`. Over a nonarchimedean local field the absolute
 value of this determinant is the modulus character of `P`. The module `𝔫` is
-`Matrix.strictBlockTriangularSubmodule R b`, and the determinant is computed from that of
+`TauCeti.strictBlockTriangularSubmodule R b`, and the determinant is computed from that of
 `X ↦ g X h` (`Matrix.BlockTriangular.det_strictMulLeftRight`).
 
 ## Main definitions
@@ -71,8 +71,8 @@ variable {R b}
 @[simp]
 theorem coe_blockRadicalAd_apply (p : blockTriangularGroup R b)
     (X : strictBlockTriangularSubmodule R b) :
-    (blockRadicalAd R b p X : Matrix m m R) = (p : GL m R).val * X * (p : GL m R)⁻¹.val :=
-  adRepresentation_apply _ p _
+    (blockRadicalAd R b p X : Matrix m m R) = (p : GL m R).val * X * (p : GL m R)⁻¹.val := by
+  simp [blockRadicalAd]
 
 /-- `blockRadicalAd R b p` is the endomorphism `X ↦ g X h` for `g = p` and `h = p⁻¹`. -/
 theorem blockRadicalAd_apply_eq_strictMulLeftRight (p : blockTriangularGroup R b) :
