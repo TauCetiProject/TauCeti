@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomWalk.Group.DirichletForm
 public import TauCeti.Probability.RandomWalk.Group.OperatorNorm
 import TauCeti.Topology.Algebra.InfiniteSum.Group
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Expansion and the spectral radius of a symmetric walk
@@ -93,13 +94,6 @@ private theorem max_sub_eq_ite_add_max_sub [DecidableEq G] (K : Finset G) {t : �
     rw [max_eq_right (by linarith), max_eq_right (by linarith)]
   · simp [h1, h2, hg'K _ h1, hg'K _ h2]
 
-/-- For summable `ν` and `T` with `0 ≤ T s ≤ C`, the weighted sum `∑ₛ ν(s) T(s)` converges. -/
-private theorem summable_mul_of_nonneg_of_le {ι : Type*} {ν T : ι → ℝ} {C : ℝ} (hν : Summable ν)
-    (hT0 : ∀ s, 0 ≤ T s) (hT : ∀ s, T s ≤ C) : Summable fun s ↦ ν s * T s :=
-  (hν.abs.mul_right C).of_norm_bounded fun s ↦ by
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (hT0 s)]
-    exact mul_le_mul_of_nonneg_left (hT s) (abs_nonneg _)
-
 /-- One step of the induction behind `TauCeti.expansionConst_mul_tsum_le`: subtracting `t 1_K`
 from `g`, the total drop of `g` is `t · edgeBoundary μ K` plus the total drop of the remainder. -/
 private theorem tsum_mul_tsum_max_sub_eq (hμ : Summable μ) (K : Finset G) {t : ℝ} (ht : 0 ≤ t)
@@ -117,7 +111,8 @@ private theorem tsum_mul_tsum_max_sub_eq (hμ : Summable μ) (K : Finset G) {t :
     rw [tsum_eq_sum fun x hx ↦ hzero s x hx]
     exact sum_le_sum fun x _ ↦ max_le (by linarith [hg'0 (s * x)]) (hg'0 x)
   have hsum' : Summable fun s ↦ μ s * ∑' x, max (g' x - g' (s * x)) 0 :=
-    summable_mul_of_nonneg_of_le hμ (fun _ ↦ tsum_nonneg fun _ ↦ le_max_right _ _) hle
+    hμ.mul_of_abs_le fun s ↦
+      (abs_of_nonneg (tsum_nonneg fun _ ↦ le_max_right _ _)).trans_le (hle s)
   -- for each step `s`, the inner sum splits
   have hinner (s : G) : ∑' x, max (g x - g (s * x)) 0 =
       t * #((s • K) \ K) + ∑' x, max (g' x - g' (s * x)) 0 := by
@@ -221,8 +216,8 @@ private theorem summable_mul_tsum_sq (hμ : Summable μ) {f : G → ℝ}
     ((hfs s).mul_left 2).add (hf.mul_left 2)
   have hin (s : G) : Summable fun x ↦ w s x ^ 2 :=
     (hb s).of_nonneg_of_le (fun _ ↦ sq_nonneg _) (hw s)
-  refine ⟨hin, summable_mul_of_nonneg_of_le hμ (C := 4 * ∑' x, f x ^ 2)
-    (fun _ ↦ tsum_nonneg fun _ ↦ sq_nonneg _) fun s ↦ ?_⟩
+  refine ⟨hin, hμ.mul_of_abs_le (C := 4 * ∑' x, f x ^ 2) fun s ↦
+    (abs_of_nonneg (tsum_nonneg fun _ ↦ sq_nonneg _)).trans_le ?_⟩
   have he : ∑' x, f (s * x) ^ 2 = ∑' x, f x ^ 2 := (Equiv.mulLeft s).tsum_eq fun x ↦ f x ^ 2
   calc ∑' x, w s x ^ 2 ≤ ∑' x, (2 * f (s * x) ^ 2 + 2 * f x ^ 2) :=
         (hin s).tsum_le_tsum (hw s) (hb s)
@@ -245,11 +240,11 @@ private theorem tsum_mul_tsum_max_sq_sub_add_eq (hμ : Summable μ)
     (hfs s).of_nonneg_of_le (fun _ ↦ le_max_right _ _)
       fun x ↦ max_le (by linarith [sq_nonneg (f x)]) (sq_nonneg _)
   -- both outer sums are dominated by `|μ(s)| ‖f‖₂²`
-  have hA' := summable_mul_of_nonneg_of_le hμ (fun _ ↦ tsum_nonneg fun _ ↦ le_max_right _ _)
-    fun s ↦ (hA s).tsum_le_tsum
+  have hA' := hμ.mul_of_abs_le fun s ↦
+    (abs_of_nonneg (tsum_nonneg fun _ ↦ le_max_right _ _)).trans_le <| (hA s).tsum_le_tsum
       (fun x ↦ max_le (by linarith [sq_nonneg (f (s * x))]) (sq_nonneg _)) hf
-  have hB' := summable_mul_of_nonneg_of_le hμ (fun _ ↦ tsum_nonneg fun _ ↦ le_max_right _ _)
-    fun s ↦ ((hB s).tsum_le_tsum
+  have hB' := hμ.mul_of_abs_le fun s ↦
+    (abs_of_nonneg (tsum_nonneg fun _ ↦ le_max_right _ _)).trans_le <| ((hB s).tsum_le_tsum
       (fun x ↦ max_le (by linarith [sq_nonneg (f x)]) (sq_nonneg _)) (hfs s)).trans_eq
         ((Equiv.mulLeft s).tsum_eq fun x ↦ f x ^ 2)
   have hpt (s x : G) : max (f x ^ 2 - f (s * x) ^ 2) 0 + max (f (s * x) ^ 2 - f x ^ 2) 0 =
