@@ -38,7 +38,8 @@ computation behind the coproduct of the quantum Serre relations.
   length `D.serreLength i j` (that is, `1 - aᵢⱼ` for `i ≠ j`) is the quantum Serre combination up
   to sign.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_pow_serreLength_mul_eq_of_serreSum_eq_zero`: if the
-  quantum Serre combination vanishes, then `xᵢ^n xⱼ` is a left multiple of `xᵢ`.
+  quantum Serre combination vanishes and `[n]_(qᵢ)! ≠ 0` for its length `n`, then `xᵢ^n xⱼ` is a
+  left multiple of `xᵢ`.
 
 ## References
 
@@ -360,10 +361,12 @@ theorem qCommString_serreLength {A : Type*} [Ring A] [Algebra K A]
 /-- Let `n = D.serreLength i j`. If the quantum Serre combination of `xᵢ` and `xⱼ` vanishes and
 `[n]_(qᵢ)! ≠ 0`, then `xᵢ^n xⱼ` is a left multiple of `xᵢ`: every other term of the combination ends
 in a positive power of `xᵢ`. -/
-theorem exists_pow_serreLength_mul_eq_of_serreSum_eq_zero {A : Type*} [Ring A] [Algebra K A]
-    {D : CartanDatum ι X Y} {q : K} {x : ι → A} {i j : ι}
+theorem exists_pow_serreLength_mul_eq_of_serreSum_eq_zero {A : Type*} [Semiring A]
+    [Algebra K A] {D : CartanDatum ι X Y} {q : K} {x : ι → A} {i j : ι}
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
     (h : serreSum D q x i j = 0) : ∃ y, x i ^ D.serreLength i j * x j = y * x i := by
+  -- The proof subtracts the terms with `r < n`; an algebra over a field has negatives.
+  let : Ring A := Algebra.semiringToRing K
   rw [serreSum_def, sum_range_succ] at h
   set n := D.serreLength i j
   set p := q ^ D.symmetrizer i

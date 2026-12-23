@@ -251,8 +251,10 @@ theorem simpleK_mul_adStringF (i j : ι) (r : ℕ) :
 
 /-! ### The top strings -/
 
-/-- The top raising string `xₙ`, `n = -aᵢⱼ`, satisfies `Eᵢ xₙ = qᵢⁿ xₙ Eᵢ` when
-`[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, by the quantum Serre relation. For `i = j` one has `n = 0` and `x₀ = Eᵢ`. -/
+/-- Let `n = (-D.cartan i j).toNat`, that is, `-aᵢⱼ` for `i ≠ j` and `0` for `i = j`. The top
+raising string `xₙ` satisfies `Eᵢ xₙ = qᵢⁿ xₙ Eᵢ` when `[D.serreLength i j]_(qᵢ)! ≠ 0`, by the
+quantum Serre relation. For `i ≠ j` the length `D.serreLength i j` is `1 - aᵢⱼ`; for `i = j` it is
+`0` and `x₀ = Eᵢ`. -/
 theorem e_mul_adStringE_top {i j : ι}
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     e D q i * adStringE D q i j (-D.cartan i j).toNat =
@@ -266,8 +268,9 @@ theorem e_mul_adStringE_top {i j : ι}
     adStringE_serreLength_eq_zero hij hfac, smul_zero, sub_eq_zero] at h
   rw [h, D.natCast_toNat_neg_cartan hij]; congr 2; ring
 
-/-- The top lowering string `yₙ`, `n = -aᵢⱼ`, satisfies `Fᵢ yₙ = qᵢⁿ yₙ Fᵢ` when
-`[1 - aᵢⱼ]_(qᵢ)! ≠ 0`. -/
+/-- Let `n = (-D.cartan i j).toNat`, that is, `-aᵢⱼ` for `i ≠ j` and `0` for `i = j`. The top
+lowering string `yₙ` satisfies `Fᵢ yₙ = qᵢⁿ yₙ Fᵢ` when `[D.serreLength i j]_(qᵢ)! ≠ 0`. For
+`i ≠ j` the length `D.serreLength i j` is `1 - aᵢⱼ`; for `i = j` it is `0` and `y₀ = Fᵢ`. -/
 theorem f_mul_adStringF_top {i j : ι}
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     f D q i * adStringF D q i j (-D.cartan i j).toNat =
