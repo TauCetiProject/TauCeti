@@ -38,7 +38,7 @@ variable {R : Type*} [SeminormedRing R] {c : ℝ} {s : ℕ} {f : PowerSeries R}
 
 /-- At a positive radius `c`, multiplying by `X ^ k` shifts the `IsDistinguished` degree
 from `s` to `s + k`. -/
-@[simp]
+@[simp↓]
 theorem IsDistinguished.X_pow_mul_iff (hc : 0 < c) (k : ℕ) :
     IsDistinguished c (s + k) (X ^ k * f) ↔ IsDistinguished c s f := by
   have hk := pow_pos hc k
