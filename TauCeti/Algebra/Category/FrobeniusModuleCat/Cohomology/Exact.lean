@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Extension
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology.Basic
-public import Mathlib.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.Algebra.Module.SnakeLemma
 
 /-!
 # The six-term exact sequence of difference cohomology
 
-For a short exact sequence of difference modules over a ring with automorphism,
+For a short exact sequence of difference modules over a ring with endomorphism whose scalar
+extension preserves finite limits,
 apply the snake lemma to Frobenius minus the identity over the fixed ring.
 This gives the sequence of fixed vectors, followed by the sequence of coinvariants.
 
@@ -27,48 +28,73 @@ This gives the sequence of fixed vectors, followed by the sequence of coinvarian
   basis of fixed vectors.
 
 The connecting map uses the convention `Φ - 1` throughout.
+
+## References
+
+* J.-P. Ramis, J. Sauloy and C. Zhang, *Local analytic classification of q-difference
+  equations*, Appendix A.7.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits TauCeti TauCeti.FrobeniusModuleCat
+
+universe u
+
+variable {R : Type u} [CommRing R]
 
 namespace TauCeti.FrobeniusModuleCat
 
-variable {R : Type*} [CommRing R] {σ : R ≃+* R}
-  {S : ShortComplex (FrobeniusModuleCat (σ : R →+* R))} (hS : S.ShortExact)
+variable {σ : R →+* R} {M N P : FrobeniusModuleCat σ}
+
+/-- Injective maps induce injections on fixed vectors. -/
+theorem injective_kerMap (f : M ⟶ N) (hf : Function.Injective f.hom.f) :
+    Function.Injective (kerMap f) := by
+  rw [kerMap_def]
+  exact LinearMap.injective_restrict (f := (restrictScalarsHom f).hom)
+    (q := LinearMap.ker N.frobeniusSubOne) hf
+    (fun _ hx ↦ ker_frobeniusSubOne_le_comap f hx)
+
+/-- Surjective maps induce surjections on coinvariants. -/
+theorem surjective_cokerMap (f : M ⟶ N) (hf : Function.Surjective f.hom.f) :
+    Function.Surjective (cokerMap f) := by
+  rw [cokerMap_def]
+  exact Submodule.mapQ_surjective _ _ (restrictScalarsHom f).hom
+    (range_frobeniusSubOne_le_comap f) hf
+
+variable (f : M ⟶ N) (g : N ⟶ P)
+  (h : Function.Exact (restrictScalarsHom f).hom (restrictScalarsHom g).hom)
+
+include h in
+/-- Left exactness on fixed vectors needs only underlying left exactness. -/
+theorem exact_kerMap (hf : Function.Injective f.hom.f) :
+    Function.Exact (kerMap f) (kerMap g) := by
+  rw [kerMap_def, kerMap_def]
+  exact h.restrict_ker hf (restrictScalarsHom_comp_frobeniusSubOne f)
+    (restrictScalarsHom_comp_frobeniusSubOne g)
+
+include h in
+/-- Right exactness on coinvariants needs only underlying right exactness. -/
+theorem exact_cokerMap (hg : Function.Surjective g.hom.f) :
+    Function.Exact (cokerMap f) (cokerMap g) := by
+  rw [cokerMap_def, cokerMap_def]
+  exact h.mapQ_range hg (restrictScalarsHom_comp_frobeniusSubOne f)
+    (restrictScalarsHom_comp_frobeniusSubOne g)
+
+end TauCeti.FrobeniusModuleCat
+
+namespace CategoryTheory.ShortComplex.ShortExact
 
 noncomputable section
 
-section Maps
+section Endomorphism
 
-variable {τ : R →+* R} {M N : FrobeniusModuleCat τ}
-
-/-- The map on fixed vectors induced by a Frobenius module morphism. -/
-def kerMap (f : M ⟶ N) :
-    LinearMap.ker M.frobeniusSubOne →ₗ[τ.eqLocus (RingHom.id R)] LinearMap.ker N.frobeniusSubOne :=
-  (restrictScalarsHom f).hom.restrict (fun _ hx => ker_frobeniusSubOne_le_comap f hx)
-
-/-- The map on coinvariants induced by a Frobenius module morphism. -/
-def cokerMap (f : M ⟶ N) :
-    (M.carrier ⧸ LinearMap.range M.frobeniusSubOne) →ₗ[τ.eqLocus (RingHom.id R)]
-      N.carrier ⧸ LinearMap.range N.frobeniusSubOne :=
-  (LinearMap.range M.frobeniusSubOne).mapQ _ (restrictScalarsHom f).hom
-    (range_frobeniusSubOne_le_comap f)
-
-@[simp] theorem kerMap_apply (f : M ⟶ N) (x : LinearMap.ker M.frobeniusSubOne) :
-    (kerMap f x).val = f.hom.f x.val := by rfl
-
-@[simp] theorem cokerMap_mk (f : M ⟶ N) (x : M.carrier) :
-    cokerMap f (Submodule.Quotient.mk x) = Submodule.Quotient.mk (f.hom.f x) := by rfl
-
-end Maps
+variable {σ : R →+* R} [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+  {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact)
 
 include hS in
-private theorem forgetShort : (S.map (forget (σ : R →+* R))).ShortExact := by
-  have := hS.mono_f
-  have := hS.epi_g
-  exact hS.map _
+private theorem forgetShort : (S.map (TauCeti.FrobeniusModuleCat.forget σ)).ShortExact :=
+  hS.map_of_exact _
 
 include hS in
 /-- The underlying sequence stays exact over the fixed ring. -/
@@ -79,42 +105,32 @@ theorem exact_restrictScalarsHom :
 
 include hS in
 private theorem inj : Function.Injective (restrictScalarsHom S.f).hom :=
-  (ModuleCat.mono_iff_injective S.f.hom.f).mp (forgetShort hS).mono_f
+  (forgetShort hS).moduleCat_injective_f
 
 include hS in
 private theorem surj : Function.Surjective (restrictScalarsHom S.g).hom :=
-  (ModuleCat.epi_iff_surjective S.g.hom.f).mp (forgetShort hS).epi_g
+  (forgetShort hS).moduleCat_surjective_g
 
 /-- The connecting map from fixed vectors of the quotient to coinvariants of the submodule. -/
 def connecting :
-    LinearMap.ker S.X₃.frobeniusSubOne →ₗ[(σ : R →+* R).eqLocus (RingHom.id R)]
+    LinearMap.ker S.X₃.frobeniusSubOne →ₗ[σ.eqLocus (RingHom.id R)]
       S.X₁.carrier ⧸ LinearMap.range S.X₁.frobeniusSubOne :=
   (exact_restrictScalarsHom hS).snakeδ (exact_restrictScalarsHom hS) (surj hS) (inj hS)
     (restrictScalarsHom_comp_frobeniusSubOne S.f) (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
-include hS in
-/-- Exactness at the fixed vectors of the middle module. -/
-theorem exact_kerMap : Function.Exact (kerMap S.f) (kerMap S.g) :=
-  (exact_restrictScalarsHom hS).restrict_ker (inj hS)
-    (restrictScalarsHom_comp_frobeniusSubOne S.f) (restrictScalarsHom_comp_frobeniusSubOne S.g)
-
 /-- Exactness at the fixed vectors of the quotient. -/
-theorem exact_kerMap_connecting : Function.Exact (kerMap S.g) (connecting hS) :=
-  (exact_restrictScalarsHom hS).restrict_ker_snakeδ (exact_restrictScalarsHom hS)
+theorem exact_kerMap_connecting : Function.Exact (kerMap S.g) (connecting hS) := by
+  rw [kerMap_def]
+  exact (exact_restrictScalarsHom hS).restrict_ker_snakeδ (exact_restrictScalarsHom hS)
     (surj hS) (inj hS) (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
 /-- Exactness at the coinvariants of the submodule. -/
-theorem exact_connecting_cokerMap : Function.Exact (connecting hS) (cokerMap S.f) :=
-  (exact_restrictScalarsHom hS).snakeδ_mapQ_range (exact_restrictScalarsHom hS)
+theorem exact_connecting_cokerMap : Function.Exact (connecting hS) (cokerMap S.f) := by
+  rw [cokerMap_def]
+  exact (exact_restrictScalarsHom hS).snakeδ_mapQ_range (exact_restrictScalarsHom hS)
     (surj hS) (inj hS) (restrictScalarsHom_comp_frobeniusSubOne S.f)
     (restrictScalarsHom_comp_frobeniusSubOne S.g)
-
-include hS in
-/-- Exactness at the coinvariants of the middle module. -/
-theorem exact_cokerMap : Function.Exact (cokerMap S.f) (cokerMap S.g) :=
-  (exact_restrictScalarsHom hS).mapQ_range (surj hS)
-    (restrictScalarsHom_comp_frobeniusSubOne S.f) (restrictScalarsHom_comp_frobeniusSubOne S.g)
 
 /-- Lift a fixed vector and take the class of its Frobenius difference. -/
 theorem connecting_apply (x : LinearMap.ker S.X₃.frobeniusSubOne) (y : S.X₂.carrier)
@@ -125,41 +141,8 @@ theorem connecting_apply (x : LinearMap.ker S.X₃.frobeniusSubOne) (y : S.X₂.
     (restrictScalarsHom_comp_frobeniusSubOne S.g) x y hy z
       (hz.trans (frobeniusSubOne_apply _ _).symm)
 
-/-- A splitting cocycle evaluated at a fixed vector represents its connecting class. -/
-theorem connecting_eq_splittingCocycle (s : S.X₃.carrier →ₗ[R] S.X₂.carrier)
-    (hs : S.g.hom.f.hom.comp s = LinearMap.id) (x : LinearMap.ker S.X₃.frobeniusSubOne) :
-    connecting hS x = Submodule.Quotient.mk (splittingCocycle hS s hs x) := by
-  refine connecting_apply hS x (s x) (LinearMap.congr_fun hs _) _ ?_
-  have hx : S.X₃.frobeniusEquiv.symm x.val = x.val :=
-    S.X₃.frobeniusEquiv.symm_apply_eq.mpr
-      ((frobeniusEquiv_apply _ _).trans ((mem_ker_frobeniusSubOne _).mp x.prop)).symm
-  rw [map_splittingCocycle, hx]
-
-include hS in
-/-- Fixed vectors of the submodule inject into fixed vectors of the middle module. -/
-theorem injective_kerMap : Function.Injective (kerMap S.f) :=
-  fun _ _ he => Subtype.ext (inj hS (congrArg Subtype.val he))
-
-include hS in
-/-- Coinvariants of the middle module surject onto coinvariants of the quotient. -/
-theorem surjective_cokerMap : Function.Surjective (cokerMap S.g) := by
-  intro x
-  obtain ⟨y, rfl⟩ := (LinearMap.range S.X₃.frobeniusSubOne).mkQ_surjective x
-  obtain ⟨z, rfl⟩ := surj hS y
-  exact ⟨Submodule.Quotient.mk z, rfl⟩
-
-/-- For the extension defined by a cocycle, evaluate that cocycle on fixed vectors. -/
-@[simp] theorem connecting_cocycleExtension (M N : FrobeniusModuleCat (σ : R →+* R))
-    (c : N.carrier →ₗ[R] M.carrier) (x : LinearMap.ker N.frobeniusSubOne) :
-    connecting (cocycleExtensionShortComplex_shortExact M N c) x =
-      Submodule.Quotient.mk (c x) := by
-  have h := connecting_eq_splittingCocycle (cocycleExtensionShortComplex_shortExact M N c)
-    (LinearMap.inr R M.carrier N.carrier) (cocycleExtensionShortComplex_g_comp_inr M N c) x
-  rw [splittingCocycle_cocycleExtension] at h
-  exact h
-
 /-- The connecting map is natural in morphisms of short exact sequences. -/
-theorem connecting_naturality {S' : ShortComplex (FrobeniusModuleCat (σ : R →+* R))}
+theorem connecting_naturality {S' : ShortComplex (FrobeniusModuleCat σ)}
     (hS' : S'.ShortExact) (φ : S ⟶ S') (x : LinearMap.ker S.X₃.frobeniusSubOne) :
     cokerMap φ.τ₁ (connecting hS x) = connecting hS' (kerMap φ.τ₃ x) := by
   obtain ⟨y, hy⟩ := surj hS x.val
@@ -168,11 +151,10 @@ theorem connecting_naturality {S' : ShortComplex (FrobeniusModuleCat (σ : R →
       LinearMap.comp_apply, hy]
     exact x.prop)
   rw [frobeniusSubOne_apply] at hz
-  rw [connecting_apply hS x y hy z hz]
+  rw [connecting_apply hS x y hy z hz, cokerMap_mk]
   symm
   refine connecting_apply hS' _ (φ.τ₂.hom.f y) ?_ (φ.τ₁.hom.f z) ?_
-  · change S'.g.hom.f (φ.τ₂.hom.f y) = φ.τ₃.hom.f x.val
-    rw [← hy]
+  · rw [kerMap_apply, ← hy]
     exact congrArg (fun f => f.hom.f y) φ.comm₂₃
   · have h : S'.f.hom.f (φ.τ₁.hom.f z) = φ.τ₂.hom.f (S.f.hom.f z) :=
       congrArg (fun f => f.hom.f z) φ.comm₁₂
@@ -186,18 +168,9 @@ theorem connecting_eq_zero_iff (x : LinearMap.ker S.X₃.frobeniusSubOne) :
   rw [exact_kerMap_connecting hS x]
   constructor
   · rintro ⟨y, rfl⟩
-    exact ⟨y, (mem_ker_frobeniusSubOne _).mp y.prop, rfl⟩
+    exact ⟨y, (mem_ker_frobeniusSubOne _).mp y.prop, (kerMap_apply S.g y).symm⟩
   · rintro ⟨y, hy, hx⟩
-    exact ⟨⟨y, (mem_ker_frobeniusSubOne _).mpr hy⟩, Subtype.ext hx⟩
-
-/-- A fixed lift exists exactly when the splitting cocycle value is a Frobenius difference. -/
-theorem exists_fixed_lift_iff_of_splitting (s : S.X₃.carrier →ₗ[R] S.X₂.carrier)
-    (hs : S.g.hom.f.hom.comp s = LinearMap.id) (x : LinearMap.ker S.X₃.frobeniusSubOne) :
-    (∃ y : S.X₂.carrier, S.X₂.frobenius y = y ∧ S.g.hom.f y = x.val) ↔
-      ∃ z : S.X₁.carrier, S.X₁.frobenius z - z = splittingCocycle hS s hs x := by
-  rw [← connecting_eq_zero_iff hS, connecting_eq_splittingCocycle hS s hs,
-    Submodule.Quotient.mk_eq_zero]
-  simp only [LinearMap.mem_range, frobeniusSubOne_apply]
+    exact ⟨⟨y, (mem_ker_frobeniusSubOne _).mpr hy⟩, Subtype.ext ((kerMap_apply S.g _).trans hx)⟩
 
 /-- If the quotient has a basis of fixed vectors, the sequence splits as difference
 modules exactly when the connecting map vanishes. -/
@@ -214,13 +187,14 @@ theorem connecting_eq_zero_iff_of_fixed_basis {ι : Type*}
       apply b.ext
       intro i
       simp only [LinearMap.comp_apply, hb, s, Module.Basis.constr_basis, hy]
-    refine ⟨homMkOfFrobenius (ModuleCat.ofHom s) (LinearMap.congr_fun hfr), hom_ext ?_⟩
+    refine ⟨homMkOfFrobenius (ModuleCat.ofHom s) (LinearMap.congr_fun hfr),
+      FrobeniusModuleCat.hom_ext ?_⟩
     apply ModuleCat.hom_ext
-    rw [comp_hom_f, homMkOfFrobenius_hom_f, id_hom_f, ModuleCat.hom_comp,
+    simp only [comp_hom_f, homMkOfFrobenius_hom_f, id_hom_f, ModuleCat.hom_comp,
       ModuleCat.hom_ofHom, ModuleCat.hom_id]
     apply b.ext
     intro i
-    rw [LinearMap.comp_apply, LinearMap.id_apply, show s (b i) = y i from b.constr_basis R y i]
+    simp only [LinearMap.comp_apply, LinearMap.id_apply, s, Module.Basis.constr_basis]
     exact hg i
   · rintro ⟨s, hs⟩
     apply LinearMap.ext
@@ -230,6 +204,40 @@ theorem connecting_eq_zero_iff_of_fixed_basis {ι : Type*}
     · rw [← map_frobenius, (mem_ker_frobeniusSubOne _).mp x.prop]
     · exact congrArg (fun f => f.hom.f x.val) hs
 
+end Endomorphism
+
+variable {σ : R ≃+* R}
+  {S : ShortComplex (FrobeniusModuleCat (σ : R →+* R))} (hS : S.ShortExact)
+
+/-- A splitting cocycle evaluated at a fixed vector represents its connecting class. -/
+theorem connecting_eq_splittingCocycle (s : S.X₃.carrier →ₗ[R] S.X₂.carrier)
+    (hs : S.g.hom.f.hom.comp s = LinearMap.id) (x : LinearMap.ker S.X₃.frobeniusSubOne) :
+    connecting hS x = Submodule.Quotient.mk (splittingCocycle hS s hs x) := by
+  refine connecting_apply hS x (s x) (LinearMap.congr_fun hs _) _ ?_
+  have hx : S.X₃.frobeniusEquiv.symm x.val = x.val :=
+    S.X₃.frobeniusEquiv.symm_apply_eq.mpr
+      ((frobeniusEquiv_apply _ _).trans ((mem_ker_frobeniusSubOne _).mp x.prop)).symm
+  rw [map_splittingCocycle, hx]
+
+/-- For the extension defined by a cocycle, evaluate that cocycle on fixed vectors. -/
+@[simp] theorem connecting_cocycleExtension (M N : FrobeniusModuleCat (σ : R →+* R))
+    (c : N.carrier →ₗ[R] M.carrier) (x : LinearMap.ker N.frobeniusSubOne) :
+    connecting (cocycleExtensionShortComplex_shortExact M N c) x =
+      Submodule.Quotient.mk (c x) := by
+  have h := connecting_eq_splittingCocycle (cocycleExtensionShortComplex_shortExact M N c)
+    (LinearMap.inr R M.carrier N.carrier) (cocycleExtensionShortComplex_g_comp_inr M N c) x
+  rw [splittingCocycle_cocycleExtension] at h
+  exact h
+
+/-- A fixed lift exists exactly when the splitting cocycle value is a Frobenius difference. -/
+theorem exists_fixed_lift_iff_of_splitting (s : S.X₃.carrier →ₗ[R] S.X₂.carrier)
+    (hs : S.g.hom.f.hom.comp s = LinearMap.id) (x : LinearMap.ker S.X₃.frobeniusSubOne) :
+    (∃ y : S.X₂.carrier, S.X₂.frobenius y = y ∧ S.g.hom.f y = x.val) ↔
+      ∃ z : S.X₁.carrier, S.X₁.frobenius z - z = splittingCocycle hS s hs x := by
+  rw [← connecting_eq_zero_iff hS, connecting_eq_splittingCocycle hS s hs,
+    Submodule.Quotient.mk_eq_zero]
+  simp only [LinearMap.mem_range, frobeniusSubOne_apply]
+
 end
 
-end TauCeti.FrobeniusModuleCat
+end CategoryTheory.ShortComplex.ShortExact
