@@ -31,17 +31,18 @@ sizes.
 
 These definitions make sense for every real càdlàg path. The labels of finite age always form an
 initial segment of the positive integers (`TauCeti.GrowthFragmentation.age_lt_top_of_le`), they are
-attached to distinct times (`TauCeti.GrowthFragmentation.injOn_age`), the daughter sizes decrease
-with the label (`TauCeti.GrowthFragmentation.daughter_antitoneOn`), and equal sizes are born in
-reverse chronological order (`TauCeti.GrowthFragmentation.age_lt_age_of_daughter_eq`).
+attached to distinct times (`TauCeti.GrowthFragmentation.injOn_toNNReal_age`), the daughter sizes
+decrease with the label (`TauCeti.GrowthFragmentation.daughter_antitoneOn`), and equal sizes are
+born in reverse chronological order (`TauCeti.GrowthFragmentation.age_lt_age_of_daughter_eq`).
 
 Every time of positive loss receives a label exactly when each has finitely many predecessors
-(`TauCeti.GrowthFragmentation.surjOn_age_iff`). Then the labels of finite age are in bijection with
-the times of positive loss (`TauCeti.GrowthFragmentation.bijOn_age`), and sums over daughters become
-sums over losses (`TauCeti.GrowthFragmentation.tsum_daughter_eq_tsum_loss`). This holds when the
-path has finitely many losses above each positive threshold
-(`TauCeti.GrowthFragmentation.finite_precede`), in particular for every path with a finite limit at
-infinity (`TauCeti.GrowthFragmentation.finite_setOf_le_loss`,
+(`TauCeti.GrowthFragmentation.surjOn_toNNReal_age_iff`). Then the labels of finite age are in
+bijection with the times of positive loss (`TauCeti.GrowthFragmentation.bijOn_toNNReal_age`), and
+sums over daughters become sums over losses
+(`TauCeti.GrowthFragmentation.tsum_daughter_eq_tsum_loss`). This holds when the path has finitely
+many losses above each positive threshold (`TauCeti.GrowthFragmentation.finite_precede`), in
+particular for every path with a finite limit at infinity
+(`TauCeti.GrowthFragmentation.finite_setOf_le_loss`,
 `TauCeti.GrowthFragmentation.finite_precede_of_tendsto`), such as the paths of cells that tend to
 zero and their stopped paths. The loss is jointly Borel in the path and the time
 (`TauCeti.GrowthFragmentation.measurable_loss`).
@@ -113,27 +114,15 @@ theorem measurable_loss : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦ loss z.1 
 /-- Above each positive threshold, a path with a finite limit at infinity has only finitely many
 times of loss. -/
 theorem finite_setOf_le_loss {l : ℝ} (hw : Tendsto (fun s ↦ w s) atTop (𝓝 l)) {ε : ℝ≥0}
-    (hε : 0 < ε) : {s | ε ≤ loss w s}.Finite := by
-  have hε' : (0 : ℝ) < ε := hε
-  obtain ⟨T, hT⟩ := Metric.tendsto_atTop.1 hw ((ε : ℝ) / 3) (by positivity)
-  refine (w.finite_setOf_jumpSize_gt T (ε := (ε : ℝ) / 2) (by positivity)).1.subset
-    fun s hs ↦ ?_
-  have hjump : (ε : ℝ) ≤ w.jumpSize s :=
+    (hε : 0 < ε) : {s | ε ≤ loss w s}.Finite :=
+  (w.finite_setOf_le_jumpSize hw (NNReal.coe_pos.2 hε)).subset fun s hs ↦
     (NNReal.coe_le_coe.2 hs).trans (coe_loss_le_jumpSize w s)
-  refine ⟨le_of_not_gt fun hTs ↦ ?_, by linarith⟩
-  have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨T, hTs⟩
-  have hleft : dist (Function.leftLim w s) l ≤ ε / 3 :=
-    le_of_tendsto ((w.isCadlag.tendsto_nhdsLT_leftLim s).dist tendsto_const_nhds)
-      (eventually_of_mem (Ioo_mem_nhdsLT hTs) fun t ht ↦ (hT t ht.1.le).le)
-  have hright := hT s hTs.le
-  have := dist_triangle_right (Function.leftLim w s) (w s) l
-  rw [jumpSize_eq_dist] at hjump
-  linarith
 
 /-! ### The ranking order -/
 
 /-- The times ranked before `s`: those with a larger loss, or with an equal loss at a later time.
-For a time of positive loss these are the earlier-labelled births. -/
+For a time with finitely many predecessors, which then has positive loss, these are the times of the
+earlier-labelled births. -/
 def precede (w : Cadlag ℝ) (s : ℝ≥0) : Set ℝ≥0 :=
   {r | loss w s < loss w r ∨ (loss w s = loss w r ∧ s < r)}
 
@@ -143,7 +132,7 @@ def precede (w : Cadlag ℝ) (s : ℝ≥0) : Set ℝ≥0 :=
   Iff.rfl
 
 /-- The ranking order is the strict lexicographic order of the pairs `(loss w s, s)`. -/
-private theorem mem_precede_iff_toLex :
+theorem mem_precede_iff_toLex :
     r ∈ precede w s ↔ toLex (loss w s, s) < toLex (loss w r, r) :=
   mem_precede.trans (Prod.Lex.toLex_lt_toLex (x := (loss w s, s)) (y := (loss w r, r))).symm
 
@@ -284,7 +273,7 @@ theorem loss_toNNReal_age_pos (h : age w j < ⊤) : 0 < loss w (age w j).toNNRea
   exact loss_pos_of_finite_precede (encard_ne_top_iff.1 fun h ↦ by simp [h] at hj)
 
 /-- The time attached to a used label `j` has `j - 1` predecessors. -/
-theorem encard_precede_toNNReal_age (h : age w j < ⊤) :
+theorem encard_precede_toNNReal_age_add_one (h : age w j < ⊤) :
     (precede w (age w j).toNNReal).encard + 1 = j := by
   obtain ⟨s, hj⟩ := age_lt_top_iff.1 h
   rwa [age_eq hj, ENNReal.toNNReal_coe]
@@ -324,25 +313,27 @@ theorem daughter_pos_iff : 0 < daughter w j ↔ age w j < ⊤ := by
 /-! ### The enumeration -/
 
 /-- Used labels are attached to times of positive loss. -/
-theorem mapsTo_age : MapsTo (fun j ↦ (age w j).toNNReal) {j | age w j < ⊤} {s | 0 < loss w s} :=
+theorem mapsTo_toNNReal_age :
+    MapsTo (fun j ↦ (age w j).toNNReal) {j | age w j < ⊤} {s | 0 < loss w s} :=
   fun _ hj ↦ loss_toNNReal_age_pos hj
 
 /-- Distinct used labels are attached to distinct times. -/
-theorem injOn_age : InjOn (fun j ↦ (age w j).toNNReal) {j | age w j < ⊤} := by
+theorem injOn_toNNReal_age : InjOn (fun j ↦ (age w j).toNNReal) {j | age w j < ⊤} := by
   intro i hi j hj hij
-  have h := encard_precede_toNNReal_age hi
-  rw [show (age w i).toNNReal = (age w j).toNNReal from hij, encard_precede_toNNReal_age hj] at h
+  have h := encard_precede_toNNReal_age_add_one hi
+  rw [show (age w i).toNNReal = (age w j).toNNReal from hij,
+    encard_precede_toNNReal_age_add_one hj] at h
   exact_mod_cast h.symm
 
 /-- Every time of positive loss receives a label exactly when each of them has finitely many
 predecessors. -/
-theorem surjOn_age_iff :
+theorem surjOn_toNNReal_age_iff :
     SurjOn (fun j ↦ (age w j).toNNReal) {j | age w j < ⊤} {s | 0 < loss w s} ↔
       ∀ s, 0 < loss w s → (precede w s).Finite := by
   refine ⟨fun h s hs ↦ ?_, fun h s hs ↦ ?_⟩
   · obtain ⟨j, hj, rfl⟩ := h hs
     refine encard_ne_top_iff.1 fun htop ↦ ?_
-    have := encard_precede_toNNReal_age hj
+    have := encard_precede_toNNReal_age_add_one hj
     simp [htop] at this
   · have hage := age_ncard_precede_add_one (h s hs)
     exact ⟨(precede w s).ncard + 1, by simp [hage], by simp [hage]⟩
@@ -350,9 +341,9 @@ theorem surjOn_age_iff :
 /-- When every time of positive loss has finitely many predecessors, for instance when the path has
 finitely many losses above each positive threshold (`TauCeti.GrowthFragmentation.finite_precede`),
 the used labels are in bijection with the times of positive loss. -/
-theorem bijOn_age (hw : ∀ s, 0 < loss w s → (precede w s).Finite) :
+theorem bijOn_toNNReal_age (hw : ∀ s, 0 < loss w s → (precede w s).Finite) :
     BijOn (fun j ↦ (age w j).toNNReal) {j | age w j < ⊤} {s | 0 < loss w s} :=
-  ⟨mapsTo_age, injOn_age, surjOn_age_iff.2 hw⟩
+  ⟨mapsTo_toNNReal_age, injOn_toNNReal_age, surjOn_toNNReal_age_iff.2 hw⟩
 
 /-- Below a used label `j`, every positive label `i` is used, at the time `j` itself or at a time
 ranked before it. -/
@@ -361,7 +352,7 @@ private theorem age_lt_top_and_mem (hi : 0 < i) (hij : i ≤ j) (hj : age w j < 
       (age w i).toNNReal ∈ precede w (age w j).toNNReal) := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (hi.trans_le hij).ne'
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hi.ne'
-  have hs := encard_precede_toNNReal_age hj
+  have hs := encard_precede_toNNReal_age_add_one hj
   rw [Nat.cast_add, Nat.cast_one] at hs
   obtain ⟨r, hr, hrm⟩ := exists_encard_precede_eq
     (ENat.add_left_injective_of_ne_top ENat.one_ne_top hs) (m := m) (by omega)
@@ -377,7 +368,7 @@ theorem age_lt_top_of_le (hi : 0 < i) (hij : i ≤ j) (hj : age w j < ⊤) : age
 theorem mem_precede_toNNReal_age (hi : 0 < i) (hij : i < j) (hj : age w j < ⊤) :
     (age w i).toNNReal ∈ precede w (age w j).toNNReal := by
   obtain ⟨hit, h | h⟩ := age_lt_top_and_mem hi hij.le hj
-  · exact (hij.ne (injOn_age hit hj h)).elim
+  · exact (hij.ne (injOn_toNNReal_age hit hj h)).elim
   · exact h
 
 /-- The initial sizes of the daughters decrease with their positive labels. -/
@@ -416,7 +407,7 @@ theorem tsum_daughter_eq_tsum_loss (hw : ∀ s, 0 < loss w s → (precede w s).F
         · simp [h, daughter_of_age_lt_top h]
         · simp [h]
     _ = ∑' s : {s | 0 < loss w s}, f s (loss w s) :=
-        ((bijOn_age hw).equiv _).tsum_eq fun s : {s | 0 < loss w s} ↦ f s (loss w s)
+        ((bijOn_toNNReal_age hw).equiv _).tsum_eq fun s : {s | 0 < loss w s} ↦ f s (loss w s)
     _ = ∑' s, if 0 < loss w s then f s (loss w s) else 0 :=
         (tsum_subtype {s | 0 < loss w s} fun s ↦ f s (loss w s)).trans
           (tsum_congr fun s ↦ by simp [indicator])

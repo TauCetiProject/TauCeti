@@ -23,10 +23,11 @@ jump size using `Function.leftLim`. The rules `TauCeti.Cadlag.const_apply` and
 it is càdlàg and the constant path at its initial value otherwise.
 
 Before a fixed time, a càdlàg path has only finitely many jumps larger than any `ε > 0`, and its
-values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`). A uniform path-distance
-bound also bounds the distance between corresponding left limits
-(`TauCeti.Cadlag.dist_leftLim_le`). Jump sizes tend to zero
-from the right (`TauCeti.Cadlag.tendsto_jumpSize_nhdsGT`), and there are countably many jump
+values have compact closure (`TauCeti.Cadlag.finite_setOf_jumpSize_gt`). A path with a limit at
+infinity has only finitely many jumps of size at least `ε > 0` in all
+(`TauCeti.Cadlag.finite_setOf_le_jumpSize`). A uniform path-distance bound also bounds the
+distance between corresponding left limits (`TauCeti.Cadlag.dist_leftLim_le`). Jump sizes tend
+to zero from the right (`TauCeti.Cadlag.tendsto_jumpSize_nhdsGT`), and there are countably many jump
 times (`TauCeti.Cadlag.countable_setOf_jumpSize_pos`). Its discontinuity times are countable
 (`TauCeti.Cadlag.countable_setOf_not_continuousAt`), so its continuity times are dense
 (`TauCeti.Cadlag.dense_setOf_continuousAt`). The underlying partition and compactness
@@ -183,6 +184,23 @@ theorem finite_setOf_jumpSize_gt [PseudoMetricSpace E] (x : Cadlag E) (T : ℝ�
   simp only [jumpSize_eq_dist]
   exact ⟨x.isCadlag.finite_setOf_dist_leftLim_gt hε T,
     x.isCadlag.isCompact_closure_image (Set.Icc_bot (a := T) ▸ isCompact_Icc)⟩
+
+/-- A càdlàg path with a limit at infinity has only finitely many jumps of size at least `ε > 0`. -/
+theorem finite_setOf_le_jumpSize [PseudoMetricSpace E] (x : Cadlag E) {l : E}
+    (hx : Tendsto (fun t ↦ x t) atTop (𝓝 l)) {ε : ℝ} (hε : 0 < ε) :
+    {t | ε ≤ x.jumpSize t}.Finite := by
+  obtain ⟨T, hT⟩ := Metric.tendsto_atTop.1 hx (ε / 3) (by positivity)
+  refine (x.finite_setOf_jumpSize_gt T (ε := ε / 2) (by positivity)).1.subset fun t ht ↦ ?_
+  have hjump : ε ≤ x.jumpSize t := ht
+  refine ⟨le_of_not_gt fun hTt ↦ ?_, by linarith⟩
+  have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨T, hTt⟩
+  have hleft : dist (Function.leftLim x t) l ≤ ε / 3 :=
+    le_of_tendsto ((x.isCadlag.tendsto_nhdsLT_leftLim t).dist tendsto_const_nhds)
+      (eventually_of_mem (Ioo_mem_nhdsLT hTt) fun s hs ↦ (hT s hs.1.le).le)
+  have hright := hT t hTt.le
+  have := dist_triangle_right (Function.leftLim x t) (x t) l
+  rw [jumpSize_eq_dist] at hjump
+  linarith
 
 /-- Jump sizes tend to zero along strict right neighborhoods of any fixed time. -/
 theorem tendsto_jumpSize_nhdsGT [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
