@@ -84,6 +84,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.hasDerivAt_fderiv_apply_fst`, `TauCeti.hasDerivAt_fderiv_apply_snd`: the partial
   derivatives of a first partial derivative.
 * `TauCeti.hasDerivAt_fderiv_apply_line`: the derivative of a first derivative along a line.
+* `DifferentiableAt.hasDerivAt_fderiv_fderiv_apply_line`: the derivative of a second derivative
+  along a line.
 * `TauCeti.apply_eq_apply_zero_of_fderiv_fst_eq_zero`: a differentiable function with vanishing
   partial derivative in its first variable, in `ℝ` or `ℂ`, is constant along horizontal lines.
 * `TauCeti.eq_zero_of_fderiv_fst_eq_zero_of_tendsto`: such a function which tends to `0` along a
@@ -907,6 +909,16 @@ theorem hasDerivAt_fderiv_apply_line {u : E → G} {p q : E} {s : 𝕜}
     simpa only [id_eq, one_smul] using ((hasDerivAt_id s).smul_const q).const_add p
   simpa [Function.comp_def] using
     (hu.hasFDerivAt.clm_apply (hasFDerivAt_const v _)).comp_hasDerivAt s hline
+
+/-- The derivative along the line `r ↦ p + r • q` of a second derivative
+`fderiv 𝕜 (fderiv 𝕜 u) · v w` is the third derivative
+`fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q)` applied to `q`, `v` and `w`. -/
+theorem _root_.DifferentiableAt.hasDerivAt_fderiv_fderiv_apply_line {u : E → G} {p q : E} {s : 𝕜}
+    (hu : DifferentiableAt 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q)) (v w : E) :
+    HasDerivAt (fun r ↦ fderiv 𝕜 (fderiv 𝕜 u) (p + r • q) v w)
+      (fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q) q v w) s := by
+  simpa only [map_zero, add_zero] using
+    (hasDerivAt_fderiv_apply_line hu v).clm_apply (hasDerivAt_const s w)
 
 section ConstantAlongLines
 
