@@ -15,7 +15,8 @@ The Mackey subgroup, which is the stabilizer in `Q` of the coset `s H`, is trivi
 trivial (a free orbit) and is all of `Q` when `H` is the whole group (a one-point quotient). The
 orbit representations of a trivial representation are trivial. In `GL₂`, the conjugation by the Weyl
 element which defines the orbit representation exchanges the entries of a diagonal matrix. When `H`
-and `Q` have a single double coset, the Mackey decomposition has one summand.
+and `Q` have a single double coset, every vector of the compact induction from `Q ∩ H` to `Q`
+extends uniquely to one from `H` to `G`.
 -/
 
 public section
@@ -66,9 +67,9 @@ variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
   [AddCommMonoid V] [Module A V] {H Q : Subgroup G} (σ : Representation A H V)
 
-/-- If every element of `G` lies in the double coset of `1`, that is `G = Q H`, restriction of
-functions to the open subgroup `Q` embeds compact induction from `H` to `G` in compact induction
-from `Q ∩ H` to `Q`. -/
+/-- If every element of `G` lies in the double coset of `1`, that is `G = Q H`, every vector of the
+compact induction from `Q ∩ H` to the open subgroup `Q` is the restriction to `Q` of a unique vector
+of the compact induction from `H` to `G`. -/
 example (hQ : IsOpen (Q : Set G)) [Subsingleton (DoubleCoset.Quotient (Q : Set G) (H : Set G))]
     (φ : (σ.mackeyRep Q 1).compactInduction.toSubmodule) :
     ∃! f : σ.compactInduction.toSubmodule, ∀ q : Q, f.val.val q = φ.val.val q := by
