@@ -134,17 +134,10 @@ theorem Related.trans {x y z : X.FieldValuedObject} (hxy : Related x y) (hyz : R
     Related x z := by
   obtain ⟨L, _, f, g, ⟨e⟩⟩ := hxy
   obtain ⟨M, _, g', k, ⟨e'⟩⟩ := hyz
-  let _ : Algebra y.K L := g.toAlgebra
-  let _ : Algebra y.K M := g'.toAlgebra
   -- Compare both witness fields over the middle field of definition, then compose
   -- the two isomorphisms after extending to the common overfield.
-  let E := Algebra.TensorProduct.commonOverfield y.K L M
-  let i : L →+* E.Ω := algebraMap L E.Ω
-  let j : M →+* E.Ω := E.right.toRingHom
-  have hMiddle : i.comp g = j.comp g' := by
-    ext t
-    exact (IsScalarTower.algebraMap_apply y.K L E.Ω t).symm.trans (E.right.commutes t).symm
-  refine ⟨E.Ω, inferInstance, i.comp f, j.comp k, ⟨?_⟩⟩
+  obtain ⟨Ω, _, i, j, hMiddle⟩ := g.exists_comp_eq_comp g'
+  refine ⟨Ω, inferInstance, i.comp f, j.comp k, ⟨?_⟩⟩
   exact x.restrictCompIso f i ≪≫ (restrictFunctor X i).mapIso e ≪≫ (y.restrictCompIso g i).symm ≪≫
     eqToIso (congrArg y.restrict hMiddle) ≪≫
     y.restrictCompIso g' j ≪≫ (restrictFunctor X j).mapIso e' ≪≫ (z.restrictCompIso k j).symm
