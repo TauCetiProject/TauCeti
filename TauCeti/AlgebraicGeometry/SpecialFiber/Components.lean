@@ -61,6 +61,8 @@ notation on the structure morphism.
   which some point of a scheme lies away from the closed point is not a field;
 * `AlgebraicGeometry.Scheme.Hom.ne_zero_of_base_ne_closedPoint`: under the same hypothesis, a
   generator of the maximal ideal is nonzero;
+* `AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_closedPoint`: the closure of a
+  point of the special fibre lies in the special fibre;
 * `PrimeSpectrum.mem_asIdeal_iff_eq_closedPoint`: in a local ring of dimension at most one, a
   nonzero element of the maximal ideal lies in a prime exactly when that prime is the maximal
   ideal;
@@ -141,6 +143,14 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.ne_zero_of_base_ne_closedPoint {x : 
     (hx : toBase x ≠ closedPoint R) {π : R} (hπ : maximalIdeal R = Ideal.span {π}) : π ≠ 0 :=
   fun h ↦ toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hx
     (by rw [hπ, h, Ideal.span_singleton_eq_bot])
+
+variable {R} in
+/-- **The special fibre is closed under specialization.** If a point of a scheme over a local ring
+lies over the closed point, then so does every point of its closure. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.closure_singleton_subset_preimage_closedPoint {x : X}
+    (hx : toBase x = closedPoint R) : closure {x} ⊆ toBase ⁻¹' {closedPoint R} :=
+  closure_minimal (Set.singleton_subset_iff.mpr hx)
+    ((isClosed_singleton_closedPoint R).preimage toBase.continuous)
 
 /-- The underlying topological space of the special fibre is homeomorphic to the preimage of the
 closed point, compatibly with the inclusion into `X` (`coe_specialFiberHomeomorph_apply`). -/
@@ -313,9 +323,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.biUnion_closure_eq_preimage_closedPo
     ⋃ η ∈ {η : CodimensionOnePoint X | toBase η = closedPoint R}, closure {(η : X)} =
       toBase ⁻¹' {closedPoint R} := by
   have hR := toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη
-  refine subset_antisymm (Set.iUnion₂_subset fun η hη' ↦ closure_minimal
-    (Set.singleton_subset_iff.mpr hη')
-    ((isClosed_singleton_closedPoint R).preimage toBase.continuous)) fun x hx ↦ ?_
+  refine subset_antisymm (Set.iUnion₂_subset fun η hη' ↦
+    toBase.closure_singleton_subset_preimage_closedPoint hη') fun x hx ↦ ?_
   obtain ⟨y, hy, hyx⟩ := toBase.exists_maximal_base_eq_closedPoint_specializes hR hx
   obtain ⟨hy', hcod⟩ := (toBase.maximal_base_eq_closedPoint_iff hR hη).mp hy
   exact Set.mem_biUnion (x := ⟨y, hcod⟩) hy' (specializes_iff_mem_closure.mp hyx)

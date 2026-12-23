@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.SpecialFiber.Blowup.RationalPoint
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Blowing up `ℙ¹` over a discrete valuation ring twice
@@ -33,7 +34,8 @@ then at the point `q` where the strict transform `C′` of `C` meets the excepti
 
 This instantiates the general results of the module
 `TauCeti.AlgebraicGeometry.SpecialFiber.Blowup.RationalPoint` for regular models with irreducible
-special fibre; the hypotheses they need on `ℙ¹_R` and on its two blowups are verified here. The
+special fibre; the hypotheses they need on the two blowups are verified here, and those on `ℙ¹_R`
+in the module `TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.SpecialFiber`. The
 blowups are the abbreviations `TauCeti.AlgebraicGeometry.projectiveLine.infinityBlowup` and
 `TauCeti.AlgebraicGeometry.projectiveLine.doubleBlowup`, with their structure morphisms to
 `Spec R` and the indexings `infinityBlowupComponentEquiv` and `doubleBlowupComponentEquiv` of the
@@ -79,47 +81,13 @@ open _root_.AlgebraicGeometry.Scheme.IdealSheafData (vanishingIdeal)
 
 universe u
 
-variable (R : Type u) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-
-/-! ### The point at infinity and the component of the special fibre -/
-
-/-- The point at infinity of the special fibre of `ℙ¹_R` has a two-dimensional local ring. -/
-theorem ringKrullDim_stalk_infinitySection_closedPoint :
-    ringKrullDim ((projectiveLine R).presheaf.stalk (infinitySection R (closedPoint R))) = 2 :=
-  ringKrullDim_stalk_eq_two R (isClosed_singleton_infinitySection_closedPoint R)
-    (section_apply (infinitySection_over R) _)
-
-/-- The special fibre of `ℙ¹_R` has only one component. -/
-instance subsingleton_toFinset_finite_setOf_base_eq_closedPoint :
-    Subsingleton ((projectiveLine R ↘ Spec (.of R)).finite_setOf_base_eq_closedPoint
-      ((projectiveLine R ↘ Spec (.of R)).maximalIdeal_ne_bot_of_base_ne_closedPoint
-        (base_genericPoint_ne_closedPoint R)) (base_genericPoint_ne_closedPoint R)).toFinset :=
-  (projectiveLine R ↘ Spec (.of R)).subsingleton_toFinset_finite_setOf_base_eq_closedPoint
-    (base_genericPoint_ne_closedPoint R)
-
-/-- **The component of the special fibre of `ℙ¹_R`**, the special fibre `ℙ¹_k` itself, as an
-index of the intersection matrix of the special fibre. It is the only one
-(`TauCeti.AlgebraicGeometry.projectiveLine.subsingleton_toFinset_finite_setOf_base_eq_closedPoint`).
--/
-def specialFiberComponent :
-    ((projectiveLine R ↘ Spec (.of R)).finite_setOf_base_eq_closedPoint
-      ((projectiveLine R ↘ Spec (.of R)).maximalIdeal_ne_bot_of_base_ne_closedPoint
-        (base_genericPoint_ne_closedPoint R)) (base_genericPoint_ne_closedPoint R)).toFinset :=
-  ⟨((projectiveLine R ↘ Spec (.of R)).nonempty_setOf_base_eq_closedPoint
-      (base_genericPoint_ne_closedPoint R)).some,
-    (Set.Finite.mem_toFinset _).mpr
-      ((projectiveLine R ↘ Spec (.of R)).nonempty_setOf_base_eq_closedPoint
-        (base_genericPoint_ne_closedPoint R)).some_mem⟩
-
-/-- The component of the special fibre of `ℙ¹_R` has order one at the point at infinity. -/
-theorem stalkOrder_specialFiberComponent_infinitySection_closedPoint :
-    (vanishingIdeal ⟨closure {((specialFiberComponent R : CodimensionOnePoint (projectiveLine R)) :
-      projectiveLine R)}, isClosed_closure⟩).stalkOrder (infinitySection R (closedPoint R)) = 1 :=
-  stalkOrder_vanishingIdeal_closure_eq_one R _
-    ((Set.Finite.mem_toFinset _).mp (specialFiberComponent R).property)
-    (section_apply (infinitySection_over R) _)
+variable (R : Type u) [CommRing R]
 
 /-! ### The first blowup -/
+
+section LocalRing
+
+variable [IsLocalRing R]
 
 /-- The blowup `Bl_∞ ℙ¹_R` of `ℙ¹_R` at the point `∞` at infinity of its special fibre. -/
 abbrev infinityBlowup : Scheme.{u} :=
@@ -130,14 +98,24 @@ abbrev infinityBlowupToBase : infinityBlowup R ⟶ Spec (.of R) :=
   ((projectiveLine R).fromSpecResidueField (infinitySection R (closedPoint R))).ker.blowupToBase ≫
     (projectiveLine R ↘ Spec (.of R))
 
-/-- The blowup `Bl_∞ ℙ¹_R` is integral. -/
-instance isIntegral_infinityBlowup : IsIntegral (infinityBlowup R) :=
-  Scheme.isIntegral_blowup_ker_fromSpecResidueField fun h ↦
-    base_genericPoint_ne_closedPoint R (h ▸ section_apply (infinitySection_over R) _)
+/-- The blowup `Bl_∞ ℙ¹_R` over a local domain is integral. -/
+instance isIntegral_infinityBlowup [IsDomain R] : IsIntegral (infinityBlowup R) :=
+  Scheme.isIntegral_blowup_ker_fromSpecResidueField fun h ↦ by
+    -- `∞` is a closed point, but the generic point of the nontrivial scheme `ℙ¹_R` is not.
+    have hc := isClosed_singleton_infinitySection_closedPoint R
+    rw [h, ← closure_eq_iff_isClosed, (genericPoint_spec (projectiveLine R)).def] at hc
+    exact not_subsingleton (projectiveLine R)
+      (Set.subsingleton_of_univ_subsingleton (hc ▸ Set.subsingleton_singleton))
 
-/-- The blowup `Bl_∞ ℙ¹_R` is Noetherian. -/
-instance isNoetherian_infinityBlowup : IsNoetherian (infinityBlowup R) :=
+/-- The blowup `Bl_∞ ℙ¹_R` over a Noetherian local ring is Noetherian. -/
+instance isNoetherian_infinityBlowup [IsNoetherianRing R] : IsNoetherian (infinityBlowup R) :=
   Scheme.IdealSheafData.isNoetherian_blowup _
+
+end LocalRing
+
+section DiscreteValuationRing
+
+variable [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- The blowup `Bl_∞ ℙ¹_R` is regular. -/
 instance isRegular_infinityBlowup : IsRegular (infinityBlowup R) :=
@@ -255,15 +233,12 @@ theorem ringKrullDim_stalk_blowupCrossingPoint :
       (ringKrullDim_stalk_infinitySection_closedPoint R) (coheight_le_two R) _)
     (infinityBlowupComponentEquiv_some_ne_none R) (blowupCrossingPoint_mem_closure_inter_closure R)
 
-/-- The crossing point lies over the closed point of `Spec R`. -/
+/-- The crossing point lies over the closed point of `Spec R`: it lies on the exceptional curve,
+which lies over the closed point. -/
 theorem infinityBlowupToBase_blowupCrossingPoint :
-    infinityBlowupToBase R (blowupCrossingPoint R) = closedPoint R := by
-  -- The crossing point lies on the exceptional curve, which lies over the closed point.
-  have hE : infinityBlowupToBase R ((infinityBlowupComponentEquiv R none :
-      CodimensionOnePoint (infinityBlowup R)) : infinityBlowup R) = closedPoint R :=
-    (Set.Finite.mem_toFinset _).mp (infinityBlowupComponentEquiv R none).property
-  exact closure_minimal (Set.singleton_subset_iff.mpr hE)
-    ((isClosed_singleton_closedPoint R).preimage (infinityBlowupToBase R).continuous)
+    infinityBlowupToBase R (blowupCrossingPoint R) = closedPoint R :=
+  (infinityBlowupToBase R).closure_singleton_subset_preimage_closedPoint
+    ((Set.Finite.mem_toFinset _).mp (infinityBlowupComponentEquiv R none).property)
     (blowupCrossingPoint_mem_closure_inter_closure R).2
 
 /-! ### The second blowup -/
@@ -391,14 +366,9 @@ theorem specialFiberMultiplicity_comp_doubleBlowupComponent {ϖ : R}
     (blowupCrossingPoint_mem_closure_inter_closure R) hϖ
   rw [specialFiberMultiplicity_eq_one R hϖ _
     ((Set.Finite.mem_toFinset _).mp (specialFiberComponent R).property), one_smul] at h
-  funext i
-  have hi := congrFun h i
-  fin_cases i <;>
-  · simp only [Function.comp_apply, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val,
-      doubleBlowupComponent_zero, doubleBlowupComponent_one, doubleBlowupComponent_two,
-      Scheme.Hom.coe_pointBlowupSpecialFiberComponentEquiv, Option.map_some,
-      Option.map_none] at hi ⊢
-    exact hi
+  refine (congrArg ((doubleBlowupToBase R).specialFiberMultiplicity ϖ ∘ ·) ?_).trans h
+  rw [doubleBlowupComponent, ← Function.comp_def, Matrix.comp_vec3]
+  simp only [Scheme.Hom.coe_pointBlowupSpecialFiberComponentEquiv, Option.map_some, Option.map_none]
 
 /-- **The components after two blowups are `C′′`, `E′` and `F`.** The components listed by
 `TauCeti.AlgebraicGeometry.projectiveLine.doubleBlowupComponent` are all the components of the
@@ -457,9 +427,8 @@ theorem dotProduct_mulVec_doubleBlowupComponent_eq_zero_iff [IsStrictOrderedRing
         (doubleBlowupToBase_genericPoint_ne_closedPoint R)).submatrix
         (doubleBlowupComponent R) (doubleBlowupComponent R)).map (Int.cast : ℤ → K) *ᵥ v = 0 ↔
       ∃ t : K, v = t • ![1, 1, 2] := by
-  rw [dotProduct_mulVec_doubleBlowupComponent_eq, neg_eq_zero,
-    add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _), pow_eq_zero_iff two_ne_zero,
-    pow_eq_zero_iff two_ne_zero, sub_eq_zero (a := v 0)]
+  rw [dotProduct_mulVec_doubleBlowupComponent_eq, neg_eq_zero, sq_add_sq_eq_zero,
+    sub_eq_zero (a := v 0)]
   constructor
   · rintro ⟨h₁, h₂⟩
     rw [h₂, sub_eq_zero] at h₁
@@ -472,5 +441,7 @@ theorem dotProduct_mulVec_doubleBlowupComponent_eq_zero_iff [IsStrictOrderedRing
     simp [mul_two]
 
 end QuadraticForm
+
+end DiscreteValuationRing
 
 end TauCeti.AlgebraicGeometry.projectiveLine

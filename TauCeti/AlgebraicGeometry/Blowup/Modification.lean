@@ -139,10 +139,9 @@ end Scheme.IdealSheafData
 theorem Scheme.isIntegral_blowup_ker_fromSpecResidueField [IsIntegral X] {p : X}
     (hp : p ≠ genericPoint X) : IsIntegral (X.fromSpecResidueField p).ker.blowup := by
   refine (X.fromSpecResidueField p).ker.isIntegral_blowup fun h ↦ hp ?_
-  -- The support is the closure of `p`; if it contains the generic point, `p` is generic.
-  have hg : genericPoint X ∈ ((X.fromSpecResidueField p).ker.support : Set X) := by
-    rw [h]; trivial
+  -- The support is the closure of `p`; if it is everything, `p` is a generic point.
+  have hg := TopologicalSpace.Closeds.coe_eq_univ.mpr h
   rw [ker_fromSpecResidueField_eq_vanishingIdeal, IdealSheafData.coe_support_vanishingIdeal] at hg
-  exact ((specializes_iff_mem_closure.mpr hg).antisymm (genericPoint_specializes p)).eq
+  exact IsGenericPoint.eq hg (genericPoint_spec X)
 
 end AlgebraicGeometry
