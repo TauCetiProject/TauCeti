@@ -45,6 +45,7 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
 * `Subgroup.instIsOpenPosMeasureQuotientVolume`: nonempty open sets of `Γ \ ℍ` have positive
   measure, so continuous functions on `Γ \ ℍ` that agree almost everywhere agree.
 * `Subgroup.instSecondCountableTopologyOrbitRelQuotientSL2Z`: `Γ \ ℍ` is second countable.
+* `Subgroup.instT2SpaceOrbitRelQuotientSL2Z`: `Γ \ ℍ` is Hausdorff.
 * `Subgroup.instIsLocallyFiniteMeasureQuotientVolume`: the measure is locally finite.
 * `Subgroup.ae_quotientMk_iff`: a property holds almost everywhere on `Γ \ ℍ` exactly when its
   lift holds almost everywhere on `ℍ`.
@@ -184,6 +185,22 @@ instance instIsOpenPosMeasureQuotientVolume : Measure.IsOpenPosMeasure Γ.quotie
 instance instSecondCountableTopologyOrbitRelQuotientSL2Z :
     SecondCountableTopology (orbitRel.Quotient Γ ℍ) :=
   Topology.IsOpenQuotientMap.secondCountableTopology isOpenQuotientMap_quotientMk
+
+/-- The orbits in `ℍ` of `Γ` are those of its effective image in `PSL(2, ℝ)`. -/
+theorem orbitRel_map_sl2zToPSL2R : orbitRel (Γ.map sl2zToPSL2R) ℍ = orbitRel Γ ℍ := by
+  ext z w
+  simp only [orbitRel_apply, mem_orbit_iff]
+  constructor
+  · rintro ⟨⟨_, γ, hγ, rfl⟩, h⟩
+    exact ⟨⟨γ, hγ⟩, (sl2zToPSL2R_smul γ w).symm.trans h⟩
+  · rintro ⟨γ, h⟩
+    exact ⟨⟨sl2zToPSL2R γ, mem_map_of_mem _ γ.property⟩, (sl2zToPSL2R_smul γ w).trans h⟩
+
+/-- The quotient `Γ \ ℍ` is Hausdorff, since the effective image of `Γ` in `PSL(2, ℝ)` acts
+properly discontinuously. -/
+instance instT2SpaceOrbitRelQuotientSL2Z : T2Space (orbitRel.Quotient Γ ℍ) := by
+  have h : T2Space (Quotient (orbitRel (Γ.map sl2zToPSL2R) ℍ)) := inferInstance
+  rwa [orbitRel_map_sl2zToPSL2R] at h
 
 /-- The hyperbolic measure on `Γ \ ℍ` is locally finite. -/
 instance instIsLocallyFiniteMeasureQuotientVolume : IsLocallyFiniteMeasure Γ.quotientVolume := by

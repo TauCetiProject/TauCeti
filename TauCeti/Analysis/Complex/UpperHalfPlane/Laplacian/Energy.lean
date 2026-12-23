@@ -241,23 +241,40 @@ theorem dirichletIntegrand_eq_zero_of_notMem_tsupport {u v : ℍ → ℂ} {z : �
     ((notMem_tsupport_iff_eventuallyEq.1 hz).comp_ofComplex).fderiv_eq]
   simp [Function.comp_def]
 
+/-- The Dirichlet integrand of two functions of class `C¹` on `ℍ` is continuous. -/
+theorem continuous_dirichletIntegrand {u v : ℍ → ℂ}
+    (hu : ContDiffOn ℝ 1 (u ∘ ofComplex) upperHalfPlaneSet)
+    (hv : ContDiffOn ℝ 1 (v ∘ ofComplex) upperHalfPlaneSet) :
+    Continuous (dirichletIntegrand u v) := by
+  have hd {w : ℍ → ℂ} (hw : ContDiffOn ℝ 1 (w ∘ ofComplex) upperHalfPlaneSet) (e : ℂ) :
+      Continuous fun z : ℍ ↦ fderiv ℝ (w ∘ ofComplex) z e :=
+    ((hw.continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).comp_continuous
+      UpperHalfPlane.continuous_coe fun z ↦ z.im_pos).clm_apply continuous_const
+  have := hd hu 1
+  have := hd hu I
+  have := hd hv 1
+  have := hd hv I
+  have := UpperHalfPlane.continuous_im
+  simp only [funext (dirichletIntegrand_apply u v)]
+  fun_prop
+
+/-- The norm of the Dirichlet integrand of `u` against itself is `y² (|∂ₓ u|² + |∂ᵧ u|²)`. -/
+theorem norm_dirichletIntegrand_self (u : ℍ → ℂ) (z : ℍ) :
+    ‖dirichletIntegrand u u z‖ = z.im ^ 2 *
+      (‖fderiv ℝ (u ∘ ofComplex) z 1‖ ^ 2 + ‖fderiv ℝ (u ∘ ofComplex) z I‖ ^ 2) := by
+  rw [dirichletIntegrand_apply, mul_conj', mul_conj']
+  norm_cast
+  exact Real.norm_of_nonneg (by positivity)
+
 /-- The Dirichlet integrand of a function of class `C¹` on `ℍ` against a compactly supported one
 of class `C¹` is integrable for the invariant measure. -/
 theorem integrable_dirichletIntegrand {u v : ℍ → ℂ}
     (hu : ContDiffOn ℝ 1 (u ∘ ofComplex) upperHalfPlaneSet)
     (hv : ContDiffOn ℝ 1 (v ∘ ofComplex) upperHalfPlaneSet) (hvc : HasCompactSupport v) :
-    Integrable (dirichletIntegrand u v) := by
-  have hcont {f : ℍ → ℂ} (hf : ContDiffOn ℝ 1 (f ∘ ofComplex) upperHalfPlaneSet) (e : ℂ) :
-      Continuous fun z : ℍ ↦ fderiv ℝ (f ∘ ofComplex) z e :=
-    ((hf.continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).comp_continuous
-      continuous_coe fun z ↦ z.im_pos).clm_apply continuous_const
-  refine Continuous.integrable_of_hasCompactSupport ?_
+    Integrable (dirichletIntegrand u v) :=
+  (continuous_dirichletIntegrand hu hv).integrable_of_hasCompactSupport
     (hvc.mono' (Function.support_subset_iff'.2 fun _ ↦
       dirichletIntegrand_eq_zero_of_notMem_tsupport))
-  rw [show dirichletIntegrand u v = _ from funext (dirichletIntegrand_apply u v)]
-  exact ((continuous_ofReal.comp UpperHalfPlane.continuous_im).pow 2).mul
-    (((hcont hu 1).mul (continuous_conj.comp (hcont hv 1))).add
-      ((hcont hu I).mul (continuous_conj.comp (hcont hv I))))
 
 /-- Integrated against the invariant measure `dx dy / y²`, the Dirichlet integrand gives the
 Euclidean Dirichlet pairing `∫ (∂ₓ u · conj (∂ₓ v) + ∂ᵧ u · conj (∂ᵧ v)) dx dy`. -/

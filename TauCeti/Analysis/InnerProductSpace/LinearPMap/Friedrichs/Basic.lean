@@ -45,6 +45,8 @@ The construction works uniformly over `[RCLike 𝕜]`, so the real case needs no
   `LinearPMap.le_friedrichsExtension`,
   `LinearPMap.mul_norm_sq_le_re_inner_friedrichsExtension` and the uniqueness statement
   `LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint`.
+* `LinearPMap.exists_seq_tendsto_inner_friedrichsExtension`: vectors of its domain are limits of
+  vectors of the domain of `S`, together with the values of the quadratic forms.
 * `LinearPMap.exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow`: every densely defined
   symmetric operator with lower bound `γ` has a self-adjoint extension with lower bound `γ`.
 
@@ -60,7 +62,8 @@ public section
 
 noncomputable section
 
-open scoped InnerProductSpace
+open Filter
+open scoped InnerProductSpace Topology
 
 namespace LinearPMap
 
@@ -510,6 +513,26 @@ theorem mul_norm_sq_le_re_inner_friedrichsExtension (hdense : Dense (S.domain : 
     γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re ⟪friedrichsExtension hS hdense x, (x : E)⟫_𝕜 :=
   ContinuousLinearMap.mul_norm_sq_le_re_inner_closedFormOperator _ _ _ _
     (mul_norm_sq_le_re_friedrichsForm hS) x
+
+/-- **Approximation in the form norm.** Every vector `x` of the domain of the Friedrichs extension
+`T` of `S` is the limit of a sequence `x_n` in the domain of `S` whose quadratic forms
+`⟪S x_n, x_n⟫` converge to `⟪T x, x⟫`. The images `S x_n` need not converge. -/
+theorem exists_seq_tendsto_inner_friedrichsExtension (hdense : Dense (S.domain : Set E))
+    (x : (friedrichsExtension hS hdense).domain) :
+    ∃ y : ℕ → S.domain, Tendsto (fun n => (y n : E)) atTop (𝓝 x) ∧
+      Tendsto (fun n => ⟪S (y n), (y n : E)⟫_𝕜) atTop
+        (𝓝 ⟪friedrichsExtension hS hdense x, (x : E)⟫_𝕜) := by
+  obtain ⟨u, hu, -⟩ := (mem_domain_friedrichsExtension_iff hS hdense).mp x.property
+  obtain ⟨w, hw, hwu⟩ := mem_closure_iff_seq_limit.mp (denseRange_toFriedrichsSpace hS u)
+  choose y hy using hw
+  have hyu : Tendsto (fun n => toFriedrichsSpace hS (y n)) atTop (𝓝 u) := by simpa only [hy]
+  refine ⟨y, ?_, ?_⟩
+  · simpa only [Function.comp_def, friedrichsInclusion_toFriedrichsSpace, hu] using
+      ((friedrichsInclusion hS).continuous.tendsto u).comp hyu
+  · have hform : Continuous fun v => friedrichsForm hS v v := by fun_prop
+    rw [← hu, inner_friedrichsExtension hS hdense hu]
+    simpa only [Function.comp_def, friedrichsForm_toFriedrichsSpace_left,
+      friedrichsInclusion_toFriedrichsSpace] using (hform.tendsto u).comp hyu
 
 /-- **Existence of the Friedrichs extension** (Teschl, Theorem 2.12). A densely defined symmetric
 partial operator with lower bound `γ` on a Hilbert space has a self-adjoint extension with the same

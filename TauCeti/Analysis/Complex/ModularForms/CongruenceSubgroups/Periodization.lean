@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.QuotientMeasure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Energy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
@@ -60,6 +60,8 @@ closed form defines the Laplacian of `Γ \ ℍ`.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
   symmetry of `Δ` on periodizations, `∫ periodize (Δ h₁) · conj (periodize h₂) dμ_Γ =
   ∫ periodize h₁ · conj (periodize (Δ h₂)) dμ_Γ`.
+* `Subgroup.integrableOn_dirichletIntegrand_periodize`: the Dirichlet integrand of a periodization
+  is integrable over every fundamental domain.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_self`: the energy identity
   `⟨Δ u, u⟩ = ∫_s y² (|∂ₓ u|² + |∂ᵧ u|²) dμ` over a fundamental domain `s`, and its consequence
   `Subgroup.re_integral_periodize_hyperbolicLaplacian_mul_conj_self_nonneg`.
@@ -172,6 +174,12 @@ theorem support_periodize_subset (h : ℍ → E) :
   refine hx ?_
   rw [periodize_mk, tsum_congr fun g ↦ Function.notMem_support.mp fun hg ↦
     hz ⟨g • z, hg, Γ.quotientMk_smul g z⟩, tsum_zero]
+
+/-- The periodization of a compactly supported function on `ℍ` has compact support in `Γ \ ℍ`. -/
+theorem hasCompactSupport_periodize {h : ℍ → E} (hh : HasCompactSupport h) :
+    HasCompactSupport (Γ.periodize h) :=
+  .of_support_subset_isCompact (hh.isCompact.image continuous_quotient_mk')
+    ((Γ.support_periodize_subset h).trans (image_mono (subset_tsupport h)))
 
 variable {h : ℍ → ℂ}
 
@@ -399,6 +407,26 @@ private theorem tsum_dirichletIntegrand_smul (hh : HasCompactSupport h)
   rw [tsum_eq_sum (s := s) fun g hg ↦ ?_]
   · simp only [dirichletIntegrand_apply, hfd, map_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   · exact dirichletIntegrand_eq_zero_of_notMem_tsupport (hzero g hg)
+
+/-- The Dirichlet integrand `y² (|∂ₓ u|² + |∂ᵧ u|²)` of the periodization `u` of a compactly
+supported `C²` function on `ℍ` is integrable over every fundamental domain. -/
+theorem integrableOn_dirichletIntegrand_periodize (hh : HasCompactSupport h)
+    (hC : ContDiffOn ℝ 2 (h ∘ ofComplex) upperHalfPlaneSet) {s : Set ℍ}
+    (hs : IsFundamentalDomain (Γ.map sl2zToPSL2R) s) :
+    IntegrableOn (dirichletIntegrand (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))
+      (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z))) s := by
+  have hu := contDiffOn_periodize (Γ := Γ) hh hC
+  have hi := integrable_dirichletIntegrand (hu.of_le one_le_two) (hC.of_le one_le_two) hh
+  refine ⟨(continuous_dirichletIntegrand (hu.of_le one_le_two)
+    (hu.of_le one_le_two)).aestronglyMeasurable, lt_of_le_of_lt ?_ hi.2⟩
+  have hm (g : Γ.map sl2zToPSL2R) : AEMeasurable (fun z ↦ ‖dirichletIntegrand
+      (fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z)) h (g • z)‖ₑ) (volume.restrict s) :=
+    (hi.aestronglyMeasurable.comp_quasiMeasurePreserving
+      (measurePreserving_smul g volume).quasiMeasurePreserving).eNorm.restrict
+  rw [hs.lintegral_eq_tsum'', ← lintegral_tsum hm]
+  refine lintegral_mono fun z ↦ ?_
+  rw [← tsum_dirichletIntegrand_smul hh hC z]
+  exact eNorm_tsum_le_tsum_eNorm
 
 /-- **The energy identity on `Γ \ ℍ`.** For a function `h` of class `C²` on `ℍ` with compact
 support, with periodization `u = periodize h`, and for any fundamental domain `s` of the effective

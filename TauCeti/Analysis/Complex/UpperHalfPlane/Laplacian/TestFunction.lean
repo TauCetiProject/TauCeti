@@ -8,10 +8,11 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.Analysis.Distribution.TestFunction.Integral
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 
 /-!
@@ -26,6 +27,8 @@ hyperbolic Laplacian `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. This file packages
 
 * `TauCeti.UpperHalfPlane.restrictTestFunction`: a test function on `ℍ` as a compactly supported
   continuous function on `ℍ`.
+* `TauCeti.UpperHalfPlane.exists_restrictTestFunction_eq`: every smooth function on `ℍ` with
+  compact support arises in this way.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`: the hyperbolic Laplacian of a test
   function, as a compactly supported continuous function on `ℍ`.
 * `TauCeti.UpperHalfPlane.ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero`: a locally
@@ -86,6 +89,38 @@ theorem contDiffOn_two_restrictTestFunction_comp_ofComplex
     (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
     ContDiffOn ℝ 2 (restrictTestFunction φ ∘ ofComplex) upperHalfPlaneSet :=
   (contDiffOn_restrictTestFunction_comp_ofComplex φ).of_le (by simp)
+
+/-- The restriction of a smooth test function on `ℍ` is smooth on `ℍ`. -/
+theorem isSmoothOnUpperHalfPlane_restrictTestFunction (φ : 𝓓(upperHalfPlaneOpens, ℂ)) :
+    IsSmoothOnUpperHalfPlane (restrictTestFunction φ) :=
+  (isSmoothOnUpperHalfPlane_iff _).mpr (contDiffOn_restrictTestFunction_comp_ofComplex φ)
+
+/-- **Every smooth function on `ℍ` with compact support is the restriction of a test function**:
+extend it by zero to `ℂ`. -/
+theorem exists_restrictTestFunction_eq {f : ℍ → ℂ} (hf : IsSmoothOnUpperHalfPlane f)
+    (hfc : HasCompactSupport f) :
+    ∃ φ : 𝓓(upperHalfPlaneOpens, ℂ), ⇑(restrictTestFunction φ) = f := by
+  set K : Set ℂ := (↑) '' tsupport f
+  have hK : IsCompact K := hfc.isCompact.image UpperHalfPlane.continuous_coe
+  have hKU : K ⊆ upperHalfPlaneSet := by
+    rintro _ ⟨z, -, rfl⟩
+    exact z.im_pos
+  have hfK : upperHalfPlaneSet ∩ Function.support (f ∘ ofComplex) ⊆ K := fun w ⟨hw, hfw⟩ ↦
+    ⟨_, subset_tsupport _ hfw, by rw [ofComplex_apply_of_im_pos hw, coe_mk]⟩
+  have hsub : tsupport (upperHalfPlaneSet.indicator (f ∘ ofComplex)) ⊆ K :=
+    closure_minimal (support_indicator.trans_subset hfK) hK.isClosed
+  let φ : 𝓓(upperHalfPlaneOpens, ℂ) :=
+    ⟨upperHalfPlaneSet.indicator (f ∘ ofComplex),
+      ((isSmoothOnUpperHalfPlane_iff f).mp hf).contDiff_indicator_of_isClosed
+        isOpen_upperHalfPlaneSet hK.isClosed hKU hfK,
+      .of_isClosed_subset hK (isClosed_tsupport _) hsub,
+      hsub.trans (hKU.trans coe_upperHalfPlaneOpens.superset)⟩
+  have hφ (w : ℂ) : φ w = upperHalfPlaneSet.indicator (f ∘ ofComplex) w :=
+    congrFun TestFunction.coe_mk w
+  refine ⟨φ, funext fun z ↦ ?_⟩
+  rw [restrictTestFunction_apply, hφ,
+    indicator_of_mem (show (z : ℂ) ∈ upperHalfPlaneSet from z.im_pos), Function.comp_apply,
+    ofComplex_apply]
 
 /-- **The hyperbolic Laplacian of a test function on `ℍ`**, as a compactly supported continuous
 function on `ℍ`: `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ` for a smooth `φ` with compact support in `ℍ`. -/
