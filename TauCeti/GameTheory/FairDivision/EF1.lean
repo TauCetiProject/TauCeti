@@ -4,10 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-
 public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Finset.Union
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
-
 /-!
 # Envy-free allocations up to one good (EF1)
 
@@ -18,7 +17,6 @@ bundle with some single good removed. For nonempty `ι`, finite `α` and monoton
 order, an EF1 allocation exists (`exists_isEF1_of_monotone`, Lipton–Markakis–Mossel–Saberi, EC 2004;
 Bouveret–Chevaleyre–Maudet, *Handbook of Computational Social Choice*, 2016, Theorem 12.8).
 -/
-
 public section
 
 namespace TauCeti.FairDivision
@@ -43,13 +41,12 @@ theorem bundle_update [Fintype α] [DecidableEq ι] [DecidableEq α] (a : α →
 /-- Bundles of distinct players are disjoint. -/
 theorem disjoint_bundle [Fintype α] [DecidableEq ι] (a : α → ι) {i j : ι} (h : i ≠ j) :
     Disjoint (bundle a i) (bundle a j) :=
-  Finset.disjoint_left.2 fun _ hi hj => h (by simpa using hi.symm.trans hj)
+  Finset.disjoint_left.2 fun _ hi hj => h ((mem_bundle.1 hi).symm.trans (mem_bundle.1 hj))
 /-- The bundles of all players cover every good. -/
 theorem biUnion_bundle [Fintype α] [DecidableEq ι] [Fintype ι] [DecidableEq α] (a : α → ι) :
     Finset.univ.biUnion (bundle a) = Finset.univ := by ext; simp
 section
 variable [DecidableEq ι] [DecidableEq α]
-
 /-- Envy-freeness up to one good: for all `i` and `j`, either
 `u i (bundle a j) ≤ u i (bundle a i)`, or removing some single good from `bundle a j` makes `i`
 value it at most as much as `bundle a i` (Caragiannis, Kurokawa, Moulin, Procaccia, Shah and Wang,
@@ -61,10 +58,8 @@ def IsEF1 [Fintype α] [LE R] (u : ι → Finset α → R) (a : α → ι) : Pro
 theorem isEF1_iff [Fintype α] [LE R] {u : ι → Finset α → R} {a : α → ι} : IsEF1 u a ↔
     ∀ i j, u i (bundle a j) ≤ u i (bundle a i) ∨
       ∃ g ∈ bundle a j, u i ((bundle a j).erase g) ≤ u i (bundle a i) := .rfl
-
 section
 variable {u : ι → Finset α → R} {a : α → ι}
-
 private theorem IsEF1.transfer [Fintype α] [Preorder R] (ha : IsEF1 u a) {i k : ι} {B : Finset α}
     (hle : u i (bundle a i) ≤ u i B) :
     u i (bundle a k) ≤ u i B ∨ ∃ g ∈ bundle a k, u i ((bundle a k).erase g) ≤ u i B :=
@@ -85,6 +80,7 @@ private theorem exists_unenvied_of_maximal [Fintype α] [Finite ι] [Nonempty ι
   have hef1 : IsEF1 u (c ∘ a) := fun i j => by rw [bundle_perm_comp]; exact hmax.1.transfer (hge i)
   obtain ⟨j₀, hj₀⟩ := hc.nonempty_supportFinset
   have hle0 := hmax.2 hef1 hge (f j₀)
+  simp only at hle0
   rw [bundle_perm_comp, ← (hcs j₀ hj₀).2, c.symm_apply_apply] at hle0
   exact not_le_of_gt (hf j₀) hle0
 private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g₀ : α} {i₀ : ι}
@@ -92,32 +88,36 @@ private theorem isEF1_update_insert [Fintype α] [Preorder R] {S : Finset α} {g
     (hi₀ : ∀ j, u j (bundle a i₀ ∩ S) ≤ u j (bundle a j ∩ S)) :
     IsEF1 (fun i B => u i (B ∩ insert g₀ S)) (Function.update a g₀ i₀) := by
   set a' := Function.update a g₀ i₀
+  have hnotS (B : Finset α) : g₀ ∉ B ∩ S := fun h => hg₀ (Finset.mem_of_mem_inter_right h)
   have hins (k : ι) : bundle a' k ∩ insert g₀ S =
       if i₀ = k then insert g₀ (bundle a k ∩ S) else bundle a k ∩ S := by
-    ext x; by_cases hk : i₀ = k <;> by_cases hx : x = g₀ <;> simp_all [bundle_update, eq_comm]
+    ext x; rw [bundle_update]; by_cases hx : x = g₀ <;> by_cases hk : i₀ = k <;> simp_all [a']
   have hmono (i : ι) : u i (bundle a i ∩ S) ≤ u i (bundle a' i ∩ insert g₀ S) := by
     rw [hins]; split_ifs <;> [exact hu i (Finset.subset_insert _ _); exact le_rfl]
   have herase (B : Finset α) : B.erase g₀ ∩ S = B ∩ S := (Finset.erase_inter _ _ _).trans
-    (Finset.erase_eq_of_notMem fun h => hg₀ (Finset.mem_of_mem_inter_right h))
-  have hSi (B : Finset α) : B ∩ insert g₀ S = B.erase g₀ ∩ S := by
-    rw [herase]; ext x; by_cases hx : x = g₀ <;> simp_all
+    (Finset.erase_eq_of_notMem (hnotS B))
+  have hSi (B : Finset α) (hB : g₀ ∉ B) : B ∩ insert g₀ S = B ∩ S :=
+    Finset.inter_insert_of_notMem hB
   intro i j
   by_cases hj : j = i₀
   · subst hj
     refine Or.inr ⟨g₀, by simp [a', bundle_update], ?_⟩
     have her : (bundle a' j).erase g₀ ∩ insert g₀ S = bundle a j ∩ S := by
       ext x; by_cases hx : x = g₀ <;> simp_all [a', bundle_update]
-    exact her ▸ (hi₀ i).trans (hmono i)
-  have hbj : bundle a' j = (bundle a j).erase g₀ := by rw [bundle_update, ite_eq_right hj.symm]
-  have hjeq : bundle a' j ∩ insert g₀ S = bundle a j ∩ S := by rw [hbj, hSi, herase]
-  rcases ha.transfer (k := j) (hmono i) with h | ⟨g, hg, h⟩
-  · exact Or.inl (hjeq ▸ h)
+    rw [her]; exact (hi₀ i).trans (hmono i)
+  have hbj : bundle a' j = (bundle a j).erase g₀ := by
+    rw [bundle_update, ite_eq_right (Ne.symm hj)]
+  have hjeq : bundle a' j ∩ insert g₀ S = bundle a j ∩ S := by
+    rw [hbj, hSi _ (Finset.notMem_erase _ _), herase]
+  rcases ha.transfer (k := j) (le_refl (u i (bundle a i ∩ S))) with h | ⟨g, hg, h⟩
+  · rw [hjeq]; exact Or.inl (h.trans (hmono i))
   by_cases hgg : g = g₀
-  · subst hgg; rw [herase] at h; exact Or.inl (hjeq ▸ h)
+  · subst hgg; rw [herase] at h; rw [hjeq]; exact Or.inl (h.trans (hmono i))
   refine Or.inr ⟨g, by rw [hbj, Finset.mem_erase]; exact ⟨hgg, hg⟩, ?_⟩
   have her : (bundle a' j).erase g ∩ insert g₀ S = (bundle a j).erase g ∩ S := by
-    rw [hSi, hbj, Finset.erase_right_comm, herase]
-  rwa [her]
+    rw [hSi _ (fun h => Finset.notMem_erase _ _ (Finset.mem_of_mem_erase h)), hbj,
+      Finset.erase_right_comm, herase]
+  rw [her]; exact h.trans (hmono i)
 end
 private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset α → R} {a : α → ι}
     (hu : ∀ i, Monotone (u i)) (ha : Function.Injective a) : IsEF1 u a := fun i j => by
@@ -137,7 +137,7 @@ theorem exists_isEF1_of_monotone [Nonempty ι] [Fintype α] [LinearOrder R]
       obtain ⟨a, ha⟩ := this Finset.univ; exact ⟨a, by simpa [IsEF1] using ha⟩
     intro S
     induction S using Finset.induction_on with
-    | empty => exact ⟨fun _ => Classical.arbitrary ι, fun _ _ => Or.inl le_rfl⟩
+    | empty => exact ⟨fun _ => Classical.arbitrary ι, fun _ _ => Or.inl (by simp)⟩
     | @insert g₀ S hg₀ ih =>
       obtain ⟨a, hmax⟩ := Set.Finite.exists_maximalFor (fun b i => u i (bundle b i ∩ S))
         {b : α → ι | IsEF1 (fun i B => u i (B ∩ S)) b} (Set.toFinite _) ih
