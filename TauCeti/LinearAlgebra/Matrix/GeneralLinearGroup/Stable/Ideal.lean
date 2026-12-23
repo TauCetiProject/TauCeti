@@ -65,7 +65,8 @@ it is an isomorphism, and `K₁(R, 0)` is trivial.
   is also the normal closure in `E_∞(R)`.
 * `StableGeneralLinearGroup.commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup`:
   the relative Whitehead lemma `⁅GL_∞(R, I), GL_∞(R)⁆ = E_∞(R, I)`.
-* `TauCeti.StableGeneralLinearGroup.mem_relativeElementarySubgroup_iff`: `E_∞(R, I)` is the union
+* `TauCeti.StableGeneralLinearGroup.relativeElementarySubgroup_eq_iSup`,
+  `TauCeti.StableGeneralLinearGroup.mem_relativeElementarySubgroup_iff`: `E_∞(R, I)` is the union
   of the images of the finite relative elementary subgroups `Eₙ(R, I)`, and
   `TauCeti.StableGeneralLinearGroup.of_mem_relativeElementarySubgroup_iff`: a finite matrix lies in
   it exactly when some stabilization is relative elementary.
@@ -355,8 +356,9 @@ private theorem ofEquiv_transvectionUnit_mem_relativeElementarySubgroup {m : Typ
   exact of_transvectionUnit_mem_relativeElementarySubgroup _ hc
 
 /-- A finite relative elementary matrix, enumerated along `e`, lies in `E_∞(R, I)`. -/
-theorem ofEquiv_mem_relativeElementarySubgroup {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ}
-    (e : ι ≃ Fin n) {u : GL ι R} (hu : u ∈ relativeElementarySubgroupGL ι I) :
+theorem _root_.Equiv.ofEquiv_mem_relativeElementarySubgroup {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {n : ℕ} (e : ι ≃ Fin n) {u : GL ι R}
+    (hu : u ∈ relativeElementarySubgroupGL ι I) :
     ofEquiv R e u ∈ relativeElementarySubgroup I := by
   refine relativeElementarySubgroupGL_le_iff
     (H := (relativeElementarySubgroup I).comap (ofEquiv R e)) |>.2 (fun f _ i j hij x hx ↦ ?_) hu
@@ -368,7 +370,7 @@ theorem ofEquiv_mem_relativeElementarySubgroup {ι : Type*} [Fintype ι] [Decida
 theorem of_mem_relativeElementarySubgroup {n : ℕ} {u : GL (Fin n) R}
     (hu : u ∈ relativeElementarySubgroupGL (Fin n) I) :
     of R n u ∈ relativeElementarySubgroup I := by
-  simpa using ofEquiv_mem_relativeElementarySubgroup (Equiv.refl (Fin n)) hu
+  simpa using (Equiv.refl (Fin n)).ofEquiv_mem_relativeElementarySubgroup hu
 
 /-- Stabilization maps the relative elementary subgroup into the relative elementary subgroup. -/
 theorem _root_.TauCeti.map_stabilizeGL_relativeElementarySubgroupGL_le {m n : ℕ} (h : m ≤ n) :
@@ -377,51 +379,46 @@ theorem _root_.TauCeti.map_stabilizeGL_relativeElementarySubgroupGL_le {m n : �
   rw [← Function.Embedding.extendGL_castLEEmb]
   exact Function.Embedding.map_extendGL_relativeElementarySubgroupGL_le _
 
+variable (I) in
+/-- The relative elementary subgroup `E_∞(R, I)` is the union of the images of the finite relative
+elementary subgroups `Eₙ(R, I)`. -/
+theorem relativeElementarySubgroup_eq_iSup :
+    relativeElementarySubgroup I =
+      ⨆ n, (relativeElementarySubgroupGL (Fin n) I).map (of R n) := by
+  refine le_antisymm ?_ (iSup_le fun n ↦ Subgroup.map_le_iff_le_comap.2 fun _ hu ↦
+    of_mem_relativeElementarySubgroup hu)
+  rw [relativeElementarySubgroup_eq_map_normalClosure, Subgroup.map_le_iff_le_comap,
+    Subgroup.normalClosure, Subgroup.closure_le]
+  intro y hy
+  -- A conjugate `e e_{ij}(a) e⁻¹` with `e` elementary is represented at any size where both are.
+  obtain ⟨t, ⟨p, a, ha, hp⟩, hc⟩ := Group.mem_conjugatesOfSet_iff.1 hy
+  obtain ⟨⟨g, hg⟩, rfl⟩ := isConj_iff.1 hc
+  obtain ⟨n, e, he, rfl⟩ := mem_elementarySubgroup_iff.1 hg
+  let N := max n (max p.val.1 p.val.2 + 1)
+  have hi : p.val.1 < N := by omega
+  have hj : p.val.2 < N := by omega
+  refine Subgroup.mem_iSup_of_mem N ⟨_,
+    mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL
+    (map_stabilizeGL_elementarySubgroup_le (le_max_left _ _) ⟨e, he, rfl⟩)
+    (i := ⟨_, hi⟩) (j := ⟨_, hj⟩) (fun h ↦ p.property (Fin.ext_iff.1 h)) ha, ?_⟩
+  rw [map_mul, map_mul, map_inv, of_stabilizeGL, ← stableTransvection_eq_of p a hi hj, hp]
+  rfl
+
 /-- An element of `GL_∞(R)` lies in `E_∞(R, I)` exactly when it is represented by a relative
 elementary matrix of some finite size. -/
 theorem mem_relativeElementarySubgroup_iff {x : StableGeneralLinearGroup R} :
     x ∈ relativeElementarySubgroup I ↔
       ∃ n, ∃ u ∈ relativeElementarySubgroupGL (Fin n) I, of R n u = x := by
-  refine ⟨fun hx ↦ ?_, fun ⟨n, u, hu, h⟩ ↦ h ▸ of_mem_relativeElementarySubgroup hu⟩
-  rw [relativeElementarySubgroup_eq_map_normalClosure] at hx
-  obtain ⟨y, hy, rfl⟩ := hx
-  induction hy using Subgroup.closure_induction with
-  | mem y hy =>
-    -- A conjugate `e e_{ij}(a) e⁻¹` with `e` elementary is represented at any size where both are.
-    obtain ⟨t, ⟨p, a, ha, hp⟩, hc⟩ := Group.mem_conjugatesOfSet_iff.1 hy
-    obtain ⟨⟨g, hg⟩, rfl⟩ := isConj_iff.1 hc
-    obtain ⟨n, e, he, rfl⟩ := mem_elementarySubgroup_iff.1 hg
-    let N := max n (max p.val.1 p.val.2 + 1)
-    have hi : p.val.1 < N := by omega
-    have hj : p.val.2 < N := by omega
-    refine ⟨N, _, mul_transvectionUnit_mul_inv_mem_relativeElementarySubgroupGL
-      (map_stabilizeGL_elementarySubgroup_le (le_max_left _ _) ⟨e, he, rfl⟩)
-      (i := ⟨_, hi⟩) (j := ⟨_, hj⟩) (fun h ↦ p.property (Fin.ext_iff.1 h)) ha, ?_⟩
-    rw [map_mul, map_mul, map_inv, of_stabilizeGL, ← stableTransvection_eq_of p a hi hj, hp]
-    rfl
-  | one => exact ⟨0, 1, one_mem _, by simp⟩
-  | mul y z _ _ hy hz =>
-    obtain ⟨m, u, hu, hy⟩ := hy
-    obtain ⟨n, v, hv, hz⟩ := hz
-    refine ⟨max m n, _, mul_mem
-      (map_stabilizeGL_relativeElementarySubgroupGL_le (le_max_left m n) ⟨u, hu, rfl⟩)
-      (map_stabilizeGL_relativeElementarySubgroupGL_le (le_max_right m n) ⟨v, hv, rfl⟩), ?_⟩
-    rw [map_mul, of_stabilizeGL, of_stabilizeGL, hy, hz, map_mul]
-  | inv y _ hy =>
-    obtain ⟨n, u, hu, hy⟩ := hy
-    exact ⟨n, u⁻¹, inv_mem hu, by rw [map_inv, hy, map_inv]⟩
+  rw [relativeElementarySubgroup_eq_iSup]
+  exact mem_iSup_map_of_iff fun _ _ ↦ map_stabilizeGL_relativeElementarySubgroupGL_le
 
 /-- An invertible matrix lies in `E_∞(R, I)` exactly when some stabilization of it is relative
 elementary. -/
 theorem of_mem_relativeElementarySubgroup_iff {n : ℕ} {u : GL (Fin n) R} :
     of R n u ∈ relativeElementarySubgroup I ↔
       ∃ k, ∃ h : n ≤ k, stabilizeGL R h u ∈ relativeElementarySubgroupGL (Fin k) I := by
-  refine ⟨fun hu ↦ ?_, fun ⟨k, h, hu⟩ ↦ of_stabilizeGL h u ▸ of_mem_relativeElementarySubgroup hu⟩
-  obtain ⟨m, v, hv, hvu⟩ := mem_relativeElementarySubgroup_iff.1 hu
-  obtain ⟨k, hmk, hnk⟩ := exists_ge_ge m n
-  rw [← of_stabilizeGL hmk, ← of_stabilizeGL hnk] at hvu
-  exact ⟨k, hnk, of_injective k hvu ▸
-    map_stabilizeGL_relativeElementarySubgroupGL_le hmk ⟨v, hv, rfl⟩⟩
+  rw [relativeElementarySubgroup_eq_iSup]
+  exact of_mem_iSup_map_of_iff fun _ _ ↦ map_stabilizeGL_relativeElementarySubgroupGL_le
 
 /-- An upper block unipotent matrix whose block has entries in `I` is relative elementary
 after reindexing and stabilization. -/
@@ -429,7 +426,7 @@ theorem ofEquiv_upperBlockGL_mem_relativeElementarySubgroup {m k : Type*} [Finty
     [DecidableEq m] [Fintype k] [DecidableEq k] {n : ℕ} (e : m ⊕ k ≃ Fin n)
     {X : Matrix m k R} (hX : ∀ i j, X i j ∈ I) :
     ofEquiv R e (upperBlockGL X) ∈ relativeElementarySubgroup I :=
-  ofEquiv_mem_relativeElementarySubgroup e (upperBlockGL_mem_relativeElementarySubgroupGL hX)
+  e.ofEquiv_mem_relativeElementarySubgroup (upperBlockGL_mem_relativeElementarySubgroupGL hX)
 
 /-- A lower block unipotent matrix whose block has entries in `I` is relative elementary
 after reindexing and stabilization. -/
@@ -437,14 +434,14 @@ theorem ofEquiv_lowerBlockGL_mem_relativeElementarySubgroup {m k : Type*} [Finty
     [DecidableEq m] [Fintype k] [DecidableEq k] {n : ℕ} (e : m ⊕ k ≃ Fin n)
     {X : Matrix k m R} (hX : ∀ i j, X i j ∈ I) :
     ofEquiv R e (lowerBlockGL X) ∈ relativeElementarySubgroup I :=
-  ofEquiv_mem_relativeElementarySubgroup e (lowerBlockGL_mem_relativeElementarySubgroupGL hX)
+  e.ofEquiv_mem_relativeElementarySubgroup (lowerBlockGL_mem_relativeElementarySubgroupGL hX)
 
 /-- **Whitehead's matrix of a congruence matrix is relative elementary.** If `u` is congruent to
 the identity modulo `I`, then `u ⊕ u⁻¹` lies in `E_∞(R, I)`. -/
 theorem ofEquiv_fromBlocksGL_inv_mem_relativeElementarySubgroup {n : ℕ} {u : GL (Fin n) R}
     (hu : of R n u ∈ congruenceSubgroup I) :
     ofEquiv R finSumFinEquiv (fromBlocksGL (u, u⁻¹)) ∈ relativeElementarySubgroup I :=
-  ofEquiv_mem_relativeElementarySubgroup _ <|
+  finSumFinEquiv.ofEquiv_mem_relativeElementarySubgroup <|
     fromBlocksGL_inv_mem_relativeElementarySubgroupGL <|
       of_mem_congruenceSubgroup_iff_mem_congruenceSubgroupGL.1 hu
 
@@ -466,21 +463,6 @@ theorem commutatorElement_mem_relativeElementarySubgroup {g : StableGeneralLinea
   rw [← map_commutatorElement, hblock, ← hc, map_commutatorElement]
   exact Subgroup.commutator_le_left _ ⊤ (Subgroup.commutator_mem_commutator hu (Subgroup.mem_top _))
 
-/-- **Relative Whitehead lemma** (Weibel III.2.1). The relative elementary subgroup `E_∞(R, I)` is
-the commutator subgroup `⁅GL_∞(R, I), GL_∞(R)⁆`. -/
-theorem commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup :
-    ⁅congruenceSubgroup I, ⊤⁆ = relativeElementarySubgroup I := by
-  refine le_antisymm (Subgroup.commutator_le.2 fun g hg h _ ↦
-    commutatorElement_mem_relativeElementarySubgroup hg h)
-    (relativeElementarySubgroup_le_iff.2 fun ⟨(i, j), hij⟩ a ha ↦ ?_)
-  -- `e_{ij}(a) = ⁅e_{ik}(a), e_{kj}(1)⁆` for the index `k = i + j + 1`.
-  have hik : i ≠ i + j + 1 := by omega
-  have hkj : i + j + 1 ≠ j := by omega
-  rw [← mul_one a, ← commutatorElement_stableTransvection hik hkj hij]
-  exact Subgroup.commutator_mem_commutator
-    (relativeElementarySubgroup_le_congruenceSubgroup
-      (stableTransvection_mem_relativeElementarySubgroup _ ha)) (Subgroup.mem_top _)
-
 /-- **Relative commutator formula for elementary matrices.** `E_∞(R, I)` is its own commutator
 with `E_∞(R)`. -/
 theorem commutator_elementarySubgroup_relativeElementarySubgroup :
@@ -493,6 +475,15 @@ theorem commutator_elementarySubgroup_relativeElementarySubgroup :
   rw [Subgroup.commutator_comm, ← mul_one a, ← commutatorElement_stableTransvection hik hkj hij]
   exact Subgroup.commutator_mem_commutator (stableTransvection_mem_relativeElementarySubgroup _ ha)
     (stableTransvection_mem_elementarySubgroup _ 1)
+
+/-- **Relative Whitehead lemma** (Weibel III.2.1). The relative elementary subgroup `E_∞(R, I)` is
+the commutator subgroup `⁅GL_∞(R, I), GL_∞(R)⁆`. -/
+theorem commutator_congruenceSubgroup_top_eq_relativeElementarySubgroup :
+    ⁅congruenceSubgroup I, ⊤⁆ = relativeElementarySubgroup I := by
+  refine le_antisymm (Subgroup.commutator_le.2 fun g hg h _ ↦
+    commutatorElement_mem_relativeElementarySubgroup hg h) ?_
+  rw [← commutator_elementarySubgroup_relativeElementarySubgroup, Subgroup.commutator_comm]
+  exact Subgroup.commutator_mono relativeElementarySubgroup_le_congruenceSubgroup le_top
 
 /-- The commutator subgroup of `GL_∞(R, I)` lies in `E_∞(R, I)`. -/
 theorem commutator_congruenceSubgroup_le_relativeElementarySubgroup :
