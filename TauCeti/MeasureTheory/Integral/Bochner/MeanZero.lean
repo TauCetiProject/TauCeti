@@ -25,8 +25,8 @@ integrals over a set `s`. The space in which `ψ` takes its values is assumed co
 
 * `MeasureTheory.integral_sub_eq_left_of_integral_eq_zero`: `∫ (f - g) = ∫ f` for every `f`, if `g`
   is integrable with `∫ g = 0`.
-* `MeasureTheory.integral_sub_clm_of_integral_eq_zero`: `∫ (f - L ψ) = ∫ f` for every `f` and every
-  continuous linear map `L`. It gives the forms below and those for other bilinear pairings.
+* `ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero`: `∫ (f - L ψ) = ∫ f` for every `f` and
+  every continuous linear map `L`. It gives the forms below and those for other bilinear pairings.
 * `MeasureTheory.integral_smul_sub_const_of_integral_eq_zero`: `∫ ψ • (f - c) = ∫ ψ • f`.
 * `MeasureTheory.integral_mul_sub_const_of_integral_eq_zero`: `∫ ψ * (f - c) = ∫ ψ * f`.
 * `MeasureTheory.integral_sub_const_mul_of_integral_eq_zero`: `∫ (f - c) * ψ = ∫ f * ψ`.
@@ -54,7 +54,8 @@ theorem integral_sub_eq_left_of_integral_eq_zero {E : Type*} [NormedAddCommGroup
 `L` and every function `f`. Integrability of `f` is not assumed: without it, both integrals are `0`
 by convention. For a continuous bilinear map `B`, the case `L = B.flip c` is the cancellation
 `∫ B ψ (f - c) = ∫ B ψ f`. -/
-theorem integral_sub_clm_of_integral_eq_zero {E F : Type*} [NormedAddCommGroup E]
+theorem _root_.ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero {E F : Type*}
+    [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (L : F →L[ℝ] E)
     {ψ : α → F} (hψ : Integrable ψ μ) (h0 : ∫ x, ψ x ∂μ = 0) (f : α → E) :
     ∫ x, (f x - L (ψ x)) ∂μ = ∫ x, f x ∂μ := by
@@ -64,14 +65,14 @@ theorem integral_sub_clm_of_integral_eq_zero {E F : Type*} [NormedAddCommGroup E
     exact integral_sub_eq_left_of_integral_eq_zero f (L.integrable_comp hψ) h
   · simp only [integral_of_not_completeSpace hE]
 
-/-- `integral_sub_clm_of_integral_eq_zero` for a continuous additive map `T`, which is automatically
-real-linear. -/
+/-- `ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero` for a continuous additive map `T`,
+which is automatically real-linear. -/
 private theorem integral_sub_map_of_integral_eq_zero {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (T : F →+ E)
     (hT : Continuous T) {ψ : α → F} (hψ : Integrable ψ μ) (h0 : ∫ x, ψ x ∂μ = 0) (f : α → E) :
     ∫ x, (f x - T (ψ x)) ∂μ = ∫ x, f x ∂μ := by
   simpa only [AddMonoidHom.coe_toRealLinearMap] using
-    integral_sub_clm_of_integral_eq_zero (T.toRealLinearMap hT) hψ h0 f
+    ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero (T.toRealLinearMap hT) hψ h0 f
 
 /-- If a scalar function `ψ` is integrable with `∫ ψ = 0`, then `∫ ψ • (f - c) = ∫ ψ • f` for every
 vector-valued function `f` and every constant vector `c`. The scalars form a complete normed ring
