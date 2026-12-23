@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Meromorphic.PowerSubstitution
 public import TauCeti.Analysis.Meromorphic.Rescale
 public import TauCeti.RingTheory.LaurentSeries.Level.Kummer
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
@@ -128,6 +129,16 @@ instance : Field (Ramified 𝕜 d) := (equivGerm 𝕜 d).field
 
 /-- View the ramified field in the coordinate `u`. -/
 def ringEquivGerm : Ramified 𝕜 d ≃+* meromorphicGerms 𝕜 0 := (equivGerm 𝕜 d).ringEquiv
+
+/-- The additive valuation given by the order in the ramified coordinate. -/
+def addVal : AddValuation (Ramified 𝕜 d) (WithTop ℤ) :=
+  (HahnSeries.addVal ℤ 𝕜).comap
+    ((laurentSeries (0 : 𝕜)).toRingHom.comp (ringEquivGerm 𝕜 d).toRingHom)
+
+/-- Reading a ramified germ in its own coordinate computes its valuation. -/
+theorem addVal_apply (x : Ramified 𝕜 d) :
+    addVal 𝕜 d x = order (ringEquivGerm 𝕜 d x) :=
+  orderTop_laurentSeries _
 
 /-- The underlying germ of a ramified element is its image under `ringEquivGerm`. -/
 @[simp]

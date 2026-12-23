@@ -234,10 +234,10 @@ end Valuation
 namespace AddValuation
 
 variable {K L V : Type*} [CommRing K] [Ring L] [Algebra K L] [AddCommGroup V] [Module K V]
-  (v : AddValuation L (WithTop ℤ)) (e : V →ₗ[K] L) (D : AddMonoid.End V)
+  (v : AddValuation L (WithTop ℤ)) (e : V →ₗ[K] L) (D : V → V)
 
-/-- If the order on nonzero base scalars takes values in multiples of `r` and an additive
-operator increases the order by `a` coprime to `r`, the first `r` iterates of any vector
+/-- If the order on nonzero base scalars takes values in multiples of `r` and a
+function increases the order by `a` coprime to `r`, the first `r` iterates of any vector
 whose image has finite order are linearly independent. -/
 theorem linearIndependent_iterate_of_coprime (r : ℕ+) (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
     (hv : ∀ t : K, t ≠ 0 → ∃ s : ℤ, v (algebraMap K L t) = ↑((r : ℤ) * s))
@@ -246,26 +246,25 @@ theorem linearIndependent_iterate_of_coprime (r : ℕ+) (a : ℤ) (hcop : Nat.Co
   apply LinearIndependent.of_comp e
   obtain ⟨b, hb⟩ := WithTop.ne_top_iff_exists.mp hx
   have ho (i : ℕ) : v (e (D^[i] x)) = ↑((i : ℤ) * a + b) := by
-    induction i with
-    | zero => simpa using hb.symm
-    | succ i ih =>
-      rw [Function.iterate_succ_apply', hD, ih, Nat.cast_succ, add_mul, one_mul,
-        add_comm _ a, add_assoc, ← WithTop.coe_add]
+    have hs : Function.Semiconj (fun y => v (e y)) D ((↑a : WithTop ℤ) + ·) := hD
+    simpa [add_left_iterate, ← hb, ← WithTop.coe_nsmul, nsmul_eq_mul] using
+      hs.iterate_right i x
+  have scalar (i : Fin r) (t : K) (ht : t ≠ 0) :
+      ∃ s : ℤ, v (t • e (D^[i.val] x)) = ↑((r : ℤ) * s + i.val * a + b) := by
+    obtain ⟨s, hs⟩ := hv _ ht
+    refine ⟨s, ?_⟩
+    rw [Algebra.smul_def, v.map_mul, hs, ho, ← WithTop.coe_add, add_assoc]
   apply Valuation.linearIndependent_of_map_smul_ne (AddValuation.toValuation v)
   · intro i t ht
-    obtain ⟨s, hs⟩ := hv _ ht
-    rw [AddValuation.toValuation_apply, Function.comp_apply, Algebra.smul_def, v.map_mul,
-      hs, ho, ← WithTop.coe_add]
+    obtain ⟨_, hs⟩ := scalar i t ht
+    rw [AddValuation.toValuation_apply, Function.comp_apply, hs]
     exact WithTop.coe_ne_top
   · intro i j hij t u ht hu he
-    obtain ⟨s, hs⟩ := hv _ ht
-    obtain ⟨l, hl⟩ := hv _ hu
-    rw [AddValuation.toValuation_apply, AddValuation.toValuation_apply,
-      Multiplicative.ofAdd.injective.eq_iff, OrderDual.toDual.injective.eq_iff,
-      Function.comp_apply, Function.comp_apply] at he
-    rw [Algebra.smul_def, Algebra.smul_def, v.map_mul, v.map_mul, ho, ho, hs, hl,
-      ← WithTop.coe_add, ← WithTop.coe_add, WithTop.coe_eq_coe,
-      ← add_assoc, ← add_assoc, add_left_inj] at he
+    obtain ⟨s, hs⟩ := scalar i t ht
+    obtain ⟨l, hl⟩ := scalar j u hu
+    simp only [AddValuation.toValuation_apply, Multiplicative.ofAdd.injective.eq_iff,
+      OrderDual.toDual.injective.eq_iff, Function.comp_apply, hs, hl, WithTop.coe_eq_coe,
+      add_left_inj] at he
     have hg : Int.gcd a r.val = 1 := by simpa [Int.gcd] using hcop
     apply hij
     apply Fin.ext

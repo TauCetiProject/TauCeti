@@ -7,12 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.CyclicVector
 public import TauCeti.RingTheory.LaurentSeries.Rescale
-import TauCeti.RingTheory.LaurentSeries.Level.Basis
+import TauCeti.RingTheory.LaurentSeries.Level.Order
 import TauCeti.RingTheory.Valuation.LinearIndependent
-import TauCeti.Data.Int.LinearCongruence
 import Mathlib.RingTheory.HahnSeries.Valuation
-import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Valuation.Orthogonality
 
 /-!
 # Cyclic vectors for Laurent series with a prescribed order shift
@@ -43,39 +40,6 @@ local notation "φ" => Level.ringEquivLaurentSeries k r
 local notation "L" => Level k r
 local notation "B" => Level.basis k r
 
-private noncomputable def levelOrd : AddValuation L (WithTop ℤ) :=
-  (HahnSeries.addVal ℤ k).comap (φ).toRingHom
-
-private theorem levelOrd_eq (x : L) : levelOrd r x = (φ x).orderTop := rfl
-
-private theorem val_term (t : k⸨X⸩) (i : Fin r) :
-    levelOrd r (t • B i) = r.val • t.orderTop + ↑(i.val : ℤ) := by
-  rw [Level.basis_apply, Algebra.smul_def, AddValuation.map_mul, AddValuation.map_pow,
-    levelOrd_eq, Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand,
-    levelOrd_eq, Level.ringEquiv_parameter, orderTop_single one_ne_zero, ← WithTop.coe_nsmul,
-    nsmul_eq_mul, mul_one]
-
-private theorem val_sum (x : Fin r → k⸨X⸩) :
-    levelOrd r ((B).equivFun.symm x) =
-      Finset.univ.inf (fun i => r.val • (x i).orderTop + ↑(i.val : ℤ)) := by
-  rw [Basis.equivFun_symm_apply, AddValuation.map_sum_eq_inf_of_ne]
-  · simp_rw [val_term]
-  intro i _ j _ hij hi hj he
-  rw [val_term, val_term] at he
-  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show (x i).orderTop ≠ ⊤ by
-    intro ht; rw [orderTop_eq_top.mp ht] at hi; simp at hi)
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp (show (x j).orderTop ≠ ⊤ by
-    intro ht; rw [orderTop_eq_top.mp ht] at hj; simp at hj)
-  rw [← hs, ← ht, ← WithTop.coe_nsmul, ← WithTop.coe_nsmul, ← WithTop.coe_add,
-    ← WithTop.coe_add, WithTop.coe_eq_coe, nsmul_eq_mul, nsmul_eq_mul] at he
-  apply hij
-  apply Fin.ext
-  apply Int.eq_of_add_mul_modEq 1 (by simp) (c := 0) i.isLt j.isLt
-  apply Int.modEq_iff_dvd.mpr
-  refine ⟨s - t, ?_⟩
-  simp only [zero_add, mul_one]
-  linear_combination -he
-
 /-- A permutation of coordinates increasing each weighted order by the same amount
 coprime to the dimension makes every nonzero vector cyclic. -/
 theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs r.val)
@@ -83,20 +47,24 @@ theorem isCyclicVector_of_orderTop_shift (a : ℤ) (hcop : Nat.Coprime a.natAbs 
     (hD : ∀ x i, r.val • (D x (e i)).orderTop + ↑((e i).val : ℤ) =
       a + (r.val • (x i).orderTop + ↑(i.val : ℤ))) (x : Fin r → k⸨X⸩) (hx : x ≠ 0) :
     IsCyclicVector k⸨X⸩ D r.val x := by
+  let v : AddValuation L (WithTop ℤ) := (HahnSeries.addVal ℤ k).comap (φ).toRingHom
   have hv (t : k⸨X⸩) (ht : t ≠ 0) :
-      ∃ s : ℤ, levelOrd r (algebraMap k⸨X⸩ (Level k r) t) = ↑((r : ℤ) * s) := by
+      ∃ s : ℤ, v (algebraMap k⸨X⸩ (Level k r) t) = ↑((r : ℤ) * s) := by
     refine ⟨t.order, ?_⟩
-    rw [levelOrd_eq, Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand,
+    change (φ _).orderTop = _
+    rw [Level.algebraMap_apply, _root_.LaurentSeries.orderTop_expand,
       ← HahnSeries.order_eq_orderTop_of_ne_zero ht, ← WithTop.coe_nsmul, nsmul_eq_mul]
-  have hi := (levelOrd r).linearIndependent_iterate_of_coprime (B).equivFun.symm.toLinearMap
+  have hi := v.linearIndependent_iterate_of_coprime (B).equivFun.symm.toLinearMap
     D r a hcop hv
     (fun y => by
-      rw [LinearEquiv.coe_toLinearMap, val_sum, val_sum,
-        Finset.apply_inf_eq_inf_comp_of_linearOrder (fun z : WithTop ℤ => ↑a + z)
+      change (φ ((B).equivFun.symm (D y))).orderTop =
+        a + (φ ((B).equivFun.symm y)).orderTop
+      simp only [Level.orderTop_ringEquivLaurentSeries_basis_equivFun_symm]
+      rw [Finset.apply_inf_eq_inf_comp_of_linearOrder (fun z : WithTop ℤ => ↑a + z)
           (fun _ _ h => add_le_add le_rfl h) (by simp)]
       conv_lhs => rw [← Finset.map_univ_equiv e, Finset.inf_map]
       exact Finset.inf_congr rfl fun i _ => hD y i) x
-    ((levelOrd r).ne_top_iff.mpr (fun h => hx
+    (v.ne_top_iff.mpr (fun h => hx
       ((B).equivFun.symm.injective (h.trans (map_zero _).symm))))
   have hr : finrank k⸨X⸩ (Fin r → k⸨X⸩) = r.val := by simp
   have hh : IsCyclicVector k⸨X⸩ D (finrank k⸨X⸩ (Fin r → k⸨X⸩)) x :=

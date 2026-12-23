@@ -17,7 +17,6 @@ import TauCeti.Algebra.Group.Pow
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.CyclicVector
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 import TauCeti.RingTheory.Valuation.LinearIndependent
-import Mathlib.RingTheory.HahnSeries.Valuation
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 
 /-!
@@ -685,39 +684,30 @@ section Cyclic
 
 variable (q : 𝕜ˣ) (r : ℕ+) (p : 𝕜ˣ) (hp : p ^ (r : ℕ) = q) (a : ℤ) (c : 𝕜ˣ)
 local notation "E" => pureNormalForm q r p hp a c
-local notation "L" => Ramified 𝕜 r
-
-private def ramOrd : AddValuation L (WithTop ℤ) :=
-  (HahnSeries.addVal ℤ 𝕜).comap
-    ((laurentSeries (0 : 𝕜)).toRingHom.comp (Ramified.ringEquivGerm 𝕜 r).toRingHom)
-
-private theorem ramOrd_eq (x : L) :
-    ramOrd r x = order (Ramified.ringEquivGerm 𝕜 r x) :=
-  orderTop_laurentSeries _
-
 local notation "e" => pureNormalFormCarrierEquiv q r p hp a c
 
 private theorem ramOrd_step (x : (E).carrier) :
-    ramOrd r (e ((E).frobenius x)) = a + ramOrd r (e x) := by
-  rw [pureNormalFormCarrierEquiv_frobenius q r p hp a c, ramifiedRankOne_frobenius, ramOrd_eq]
+    Ramified.addVal 𝕜 r (e ((E).frobenius x)) = a + Ramified.addVal 𝕜 r (e x) := by
+  rw [pureNormalFormCarrierEquiv_frobenius q r p hp a c, ramifiedRankOne_frobenius,
+    Ramified.addVal_apply]
   have hc : order (algebraMap 𝕜 K (c : 𝕜)) = 0 := by
     rw [Algebra.algebraMap_eq_smul_one, order_smul_of_ne_zero c.ne_zero, order_one]
-  simp [hc, map_zpow₀, order_mul, order_coordinate_zpow, order_rescale, ramOrd_eq]
+  simp [hc, map_zpow₀, order_mul, order_coordinate_zpow, order_rescale, Ramified.addVal_apply]
 
 /-- Orders of the first `r` Frobenius iterates occupy distinct classes modulo `r`.
 Their linear independence needs no completeness hypothesis. -/
 theorem linearIndependent_iterate_frobenius_pureNormalForm
     (hcop : Nat.Coprime a.natAbs r.val) (x : (E).carrier) (hx : x ≠ 0) :
     LinearIndependent K (fun i : Fin r => (E).frobenius^[i.val] x) := by
-  refine (ramOrd r).linearIndependent_iterate_of_coprime (e).toLinearMap
-    (E).frobenius.toAddMonoidHom r a hcop ?_ (ramOrd_step q r p hp a c) x
-    ((ramOrd r).ne_top_iff.mpr (by simpa))
+  refine (Ramified.addVal 𝕜 r).linearIndependent_iterate_of_coprime (e).toLinearMap
+    (E).frobenius r a hcop ?_ (ramOrd_step q r p hp a c) x
+    ((Ramified.addVal 𝕜 r).ne_top_iff.mpr (by simpa))
   intro t ht
   obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show order t ≠ ⊤ by simp [order_eq_top_iff, ht])
   refine ⟨s, ?_⟩
-  rw [ramOrd_eq, Ramified.ringEquivGerm_algebraMap, ← orderTop_laurentSeries,
-    laurentSeries_pullbackPow, LaurentSeries.orderTop_expand, orderTop_laurentSeries, ← hs,
-    ← WithTop.coe_nsmul, nsmul_eq_mul]
+  rw [Ramified.addVal_apply, Ramified.ringEquivGerm_algebraMap]
+  rw [← orderTop_laurentSeries, laurentSeries_pullbackPow, LaurentSeries.orderTop_expand]
+  simp only [orderTop_laurentSeries, ← hs, ← WithTop.coe_nsmul, nsmul_eq_mul]
 
 /-- Over a complete field every nonzero vector generates a Frobenius basis of a
 reduced pure normal form. -/

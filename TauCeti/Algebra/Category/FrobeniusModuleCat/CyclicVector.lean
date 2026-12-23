@@ -50,7 +50,8 @@ open CategoryTheory
 
 /-- A nonzero difference module is simple if every nonzero vector is cyclic. -/
 public theorem simple_of_forall_isCyclicVector
-    {K : Type*} [CommRing K] {σ : K ≃+* K} (M : FrobeniusModuleCat (σ : K →+* K))
+    {K : Type*} [CommRing K] {σ : K →+* K}
+    [(FrobeniusModuleCat.forget σ).PreservesMonomorphisms] (M : FrobeniusModuleCat σ)
     (hM : ¬ Limits.IsZero M)
     (h : ∀ x : M.carrier, x ≠ 0 → ∃ n, IsCyclicVector K M.frobenius.toAddMonoidHom n x) :
     Simple M := by
@@ -71,7 +72,7 @@ public theorem simple_of_forall_isCyclicVector
       apply hc.eq_top_of_mem (LinearMap.mem_range_self _ x)
       rintro _ ⟨y, rfl⟩
       exact ⟨N.frobenius y, map_frobenius f y⟩
-    have : Epi (F.map f) := (ModuleCat.epi_iff_surjective _).mpr (LinearMap.range_eq_top.mp hr)
+    have : Epi (F.map f) := (ModuleCat.epi_iff_range_eq_top _).mpr hr
     have := isIso_of_mono_of_epi (F.map f)
     exact isIso_of_reflects_iso f F
 
@@ -79,11 +80,9 @@ attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEqu
 
 variable (M : FrobeniusModuleCat (σ : K →+* K)) [FiniteDimensional K M.carrier]
 
-/-- Every nonzero vector of a finite-dimensional simple difference module is cyclic. -/
-public theorem isCyclicVector_of_simple [Simple M] (x : M.carrier) (hx : x ≠ 0) :
-    IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) x := by
-  refine isCyclicVector_of_eq_top_of_mapsTo _ M.frobenius ?_ x hx
-  intro W hW hn
+/-- A nonzero forward-invariant subspace of a finite-dimensional simple module is full. -/
+public theorem eq_top_of_mapsTo_frobenius [Simple M] (W : Submodule K M.carrier)
+    (hW : Set.MapsTo M.frobenius W W) (hn : W ≠ ⊥) : W = ⊤ := by
   have hw : W.map M.frobeniusEquiv.toLinearMap = W := by
     refine Submodule.eq_of_le_of_finrank_le ?_ (M.frobeniusEquiv.submoduleMap W).finrank_eqₛₗ.le
     rw [M.toLinearMap_frobeniusEquiv, Submodule.map_le_iff_le_comap]
@@ -96,14 +95,17 @@ public theorem isCyclicVector_of_simple [Simple M] (x : M.carrier) (hx : x ≠ 0
     intro w
     dsimp [N]
     rw [frobenius_ofFrobenius]
+    change (e w).val = M.frobenius w.val
+    erw [LinearEquiv.ofSubmodules_apply]
     exact M.frobeniusEquiv_apply _)
   let F := FrobeniusModuleCat.forget (σ : K →+* K)
   have hi' : (F.map i).hom = W.subtype := by
     unfold F i
     erw [FrobeniusModuleCat.forget_map, homMkOfFrobenius_hom_f, ModuleCat.hom_ofHom]
   have hi : Mono (F.map i) := by
-    apply (ModuleCat.mono_iff_injective _).mpr
-    exact (show Function.Injective (F.map i).hom from hi'.symm ▸ W.subtype_injective)
+    change Mono (ModuleCat.ofHom (F.map i).hom)
+    rw [hi']
+    exact ModuleCat.mono_as_hom'_subtype W
   have := F.mono_of_mono_map hi
   have : IsIso i := isIso_of_mono_of_ne_zero (by
     intro he
@@ -111,18 +113,25 @@ public theorem isCyclicVector_of_simple [Simple M] (x : M.carrier) (hx : x ≠ 0
     have hh := congrArg (fun f : N ⟶ M => (F.map f).hom) he
     rw [hi', F.map_zero, ModuleCat.hom_zero] at hh
     exact hne (LinearMap.congr_fun hh ⟨w, hw⟩))
-  have hs : Function.Surjective W.subtype := by
-    rw [← hi']
-    exact (ModuleCat.epi_iff_surjective (F.map i)).mp inferInstance
-  exact top_unique fun w _ => by obtain ⟨y, rfl⟩ := hs w; exact y.prop
+  have hs := ModuleCat.range_eq_top_of_epi (F.map i)
+  rw [hi'] at hs
+  exact Submodule.range_subtype W |>.symm.trans hs
 
+/-- Every nonzero vector of a finite-dimensional simple difference module is cyclic. -/
+public theorem isCyclicVector_of_simple [Simple M] (x : M.carrier) (hx : x ≠ 0) :
+    IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) x := by
+  exact M.frobenius.isCyclicVector_of_eq_top_of_mapsTo M.eq_top_of_mapsTo_frobenius x hx
+
+omit [FiniteDimensional K M.carrier] in
 /-- Simplicity is equivalent to nonvanishing of the cyclic determinant at every
 nonzero vector, in any given basis of a nonzero difference module. -/
 public theorem simple_iff_det_iterate_ne_zero (hM : ¬ Limits.IsZero M)
-    (b : Basis (Fin (finrank K M.carrier)) K M.carrier) :
+    {n : ℕ} (b : Basis (Fin n) K M.carrier) :
     Simple M ↔ ∀ x : M.carrier, x ≠ 0 → b.det (fun i => M.frobenius^[i.val] x) ≠ 0 := by
+  have := Module.Finite.of_basis b
+  have hr : finrank K M.carrier = n := (finrank_eq_card_basis b).trans (Fintype.card_fin _)
   have he (x : M.carrier) :
-      IsCyclicVector K M.frobenius.toAddMonoidHom (finrank K M.carrier) x ↔
+      IsCyclicVector K M.frobenius.toAddMonoidHom n x ↔
         b.det (fun i => M.frobenius^[i.val] x) ≠ 0 := by
     refine (isCyclicVector_iff_isUnit_det b).trans ?_
     rw [isUnit_iff_ne_zero]
@@ -132,7 +141,7 @@ public theorem simple_iff_det_iterate_ne_zero (hM : ¬ Limits.IsZero M)
       exact congrArg (fun g : M.carrier → M.carrier => g^[i] x)
         (LinearMap.toAddMonoidHom_coe M.frobenius)
     exact iff_of_eq (congrArg (fun f => b.det f ≠ 0) (funext fun i => hpow i.val))
-  exact ⟨fun _ x hx => (he x).mp (isCyclicVector_of_simple M x hx),
+  exact ⟨fun _ x hx => (he x).mp (hr ▸ isCyclicVector_of_simple M x hx),
     fun h => simple_of_forall_isCyclicVector M hM (fun x hx => ⟨_, (he x).mpr (h x hx)⟩)⟩
 
 end TauCeti.FrobeniusModuleCat
