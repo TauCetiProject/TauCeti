@@ -80,6 +80,8 @@ group, with any topology for which the orbit maps are continuous, to be discrete
   σ-compact.
 * `TauCeti.isClosed_orbit_of_isLocallyClosed_of_forall_mem_closure`: a locally closed orbit is
   closed if its point lies in the closure of the orbit of each point of its closure.
+* `IsClosed.stabilizer` shows that a closed set has a closed stabilizer if inversion
+  and all orbit maps are continuous.
 * `TauCeti.isClosed_stabilizer`: the stabilizer of a point with continuous orbit map in a `T₁`
   space is closed.
 * `TauCeti.isClosed_orbit_of_forall_isOpen_orbit`: if every orbit of a group action is open,

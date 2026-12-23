@@ -16,6 +16,9 @@ import TauCeti.Topology.Algebra.ConstMulAction
 For a closed subgroup of the units of a topological ring, the condition that
 conjugation fixes each element of `V` modulo a closed submodule `W` is closed.
 
+`Submodule.isClosed_conjStabilizer` shows that the conjugation stabilizer of a closed
+submodule is closed when multiplication is continuous.
+
 At a fixed element, conjugation and each power of conjugation minus the identity
 depend continuously on the unit. This lets the proof in `Subgroup.Radical.Powers`
 extend unipotence modulo the radical to the closure.

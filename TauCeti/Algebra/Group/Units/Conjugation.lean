@@ -11,11 +11,16 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
-# Units acting trivially on a subquotient
+# Conjugation kernels, stabilizers and invariant cores
 
 Fix two submodules `V` and `W` of a ring. If a group of units preserves `W` under
 conjugation, its elements that fix `V` modulo `W` form a subgroup. This subgroup is
 normal when the group also preserves `V`.
+
+`Submodule.conjStabilizer` is the subgroup of units that preserve a submodule
+under conjugation. `Subgroup.conjInvariantCore` is the largest submodule of `M`
+that is invariant under conjugation by `P`. A unit that normalizes `P` and
+stabilizes `M` also stabilizes this core.
 -/
 
 public section
@@ -96,6 +101,7 @@ theorem mem_conjStabilizer_iff_toConjAct :
     g ∈ D.conjStabilizer ↔ ConjAct.toConjAct g ∈ MulAction.stabilizer (ConjAct Eˣ) D :=
   Iff.rfl
 
+/-- A unit stabilizes `D` iff conjugation by it and its inverse both map `D` into itself. -/
 @[simp] theorem mem_conjStabilizer_iff :
     g ∈ D.conjStabilizer ↔ (∀ y ∈ D, Units.conjLinear R g y ∈ D) ∧
       (∀ y ∈ D, Units.conjLinear R g⁻¹ y ∈ D) := by
@@ -115,17 +121,20 @@ theorem conjInvariantCore_def (P : Subgroup Eˣ) (M : Submodule R E) :
     conjInvariantCore P M =
       M.invariantCore ↥(P.map (ConjAct.toConjAct : Eˣ ≃* ConjAct Eˣ).toMonoidHom) := (rfl)
 
+/-- An element lies in the core if and only if all its conjugates by `P` lie in `M`. -/
 @[simp] theorem mem_conjInvariantCore {x : E} :
     x ∈ conjInvariantCore P M ↔ ∀ p ∈ P, Units.conjLinear R p x ∈ M := by
   rw [conjInvariantCore_def, Submodule.mem_invariantCore]
   simp only [Subgroup.smul_def, Subtype.forall, Subgroup.mem_map, forall_exists_index,
     and_imp, forall_apply_eq_imp_iff₂, Units.conjLinear_eq_smul, MulEquiv.coe_toMonoidHom]
 
+/-- The invariant core lies in the original submodule. -/
 theorem conjInvariantCore_le (P : Subgroup Eˣ) (M : Submodule R E) :
     conjInvariantCore P M ≤ M := by
   rw [conjInvariantCore_def]
   exact M.invariantCore_le _
 
+/-- Every element of `P` stabilizes the invariant core of `M`. -/
 theorem le_conjStabilizer_conjInvariantCore (P : Subgroup Eˣ) (M : Submodule R E) :
     P ≤ (conjInvariantCore P M).conjStabilizer := by
   have h (p : Eˣ) (hp : p ∈ P) (x : E) (hx : x ∈ conjInvariantCore P M) :
@@ -142,6 +151,7 @@ theorem le_conjInvariantCore (hd : D ≤ M) (hp : P ≤ D.conjStabilizer) :
     D ≤ conjInvariantCore P M := fun x hx ↦ mem_conjInvariantCore.mpr fun _ h ↦
   hd ((Submodule.mem_conjStabilizer_iff.mp (hp h)).1 x hx)
 
+/-- An invariant submodule lies in the core of `M` if and only if it lies in `M`. -/
 theorem le_conjInvariantCore_iff (hp : P ≤ D.conjStabilizer) :
     D ≤ conjInvariantCore P M ↔ D ≤ M :=
   ⟨fun h ↦ h.trans (conjInvariantCore_le P M), fun h ↦ le_conjInvariantCore h hp⟩

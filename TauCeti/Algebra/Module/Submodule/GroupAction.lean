@@ -46,6 +46,8 @@ form a basis of neighbourhoods of zero; that is where the invariant core is used
 
 ## Main results
 
+* `Submodule.mem_stabilizer_invariantCore` shows that an element that normalizes the
+  acting subgroup and stabilizes a submodule also stabilizes its invariant core.
 * `Submodule.mem_invariantCore`, `Submodule.le_invariantCore_iff`, `Submodule.invariantCore_mono`,
   `Submodule.invariantCore_le`, `Submodule.smul_mem_invariantCore`,
   `Submodule.invariantCore_eq_self_iff`: the characteristic properties of the invariant core.
