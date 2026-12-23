@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
@@ -25,7 +26,8 @@ vectors `f i v` span `M`. An endomorphism commuting with every `f i` is determin
 with every `f i` is a linear combination of the `f i`.
 
 For the iterates of a single endomorphism `T`, evaluation at a cyclic vector gives a linear
-equivalence between the centralizer of `T` and the module. The centralizer units act simply
+equivalence between the centralizer of `T` and the module. Every endomorphism commuting with `T`
+is then a polynomial in `T`, over any commutative semiring. The centralizer units act simply
 transitively on the cyclic vectors.
 
 ## Main results
@@ -35,6 +37,11 @@ transitively on the cyclic vectors.
 * `Module.End.exists_eq_sum_smul_of_commute`: for a finite commuting family, the endomorphisms
   commuting with every `f i` are the linear combinations of the `f i`.
 * `Module.End.centralizerEvalEquiv`: evaluation at a cyclic vector is an equivalence.
+* `Module.End.exists_aeval_eq_of_commute_of_span_pow_eq_top`,
+  `Module.End.centralizer_singleton_eq_adjoin_of_span_pow_eq_top`: the centralizer of an
+  endomorphism with a cyclic vector is the algebra `R[T]` of polynomials in it.
+* `Module.End.centralizerBasis`: if `x, T x, …, T ^ (n - 1) x` is a basis, then
+  `1, T, …, T ^ (n - 1)` is a basis of the centralizer.
 * `Module.End.existsUnique_unit_smul_eq_of_span_pow_eq_top`: exactly one centralizer unit carries
   a specified cyclic vector to another.
 * `Module.End.span_pow_eq_top_of_finrank_eq_two`: a vector independent of its image is cyclic
@@ -153,6 +160,65 @@ theorem orbit_eq_setOf_span_pow_eq_top
   · intro hz
     exact (existsUnique_unit_smul_eq_of_span_pow_eq_top
       (T := T) (x := x) (y := z) hx hz).exists
+
+open Polynomial in
+/-- **An endomorphism commuting with `T` is a polynomial in `T`** when `T` has a cyclic vector:
+if the iterates `T ^ n x`, `n : ℕ`, span `M` and `g` commutes with `T`, then `g = aeval T q` for
+some polynomial `q`. -/
+theorem exists_aeval_eq_of_commute_of_span_pow_eq_top
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) {g : End R M} (hg : Commute T g) :
+    ∃ q : R[X], aeval T q = g := by
+  have key (y : M) (hy : y ∈ span R (Set.range fun n : ℕ ↦ (T ^ n) x)) :
+      ∃ q : R[X], aeval T q x = y := by
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨n, rfl⟩ := hy
+      exact ⟨X ^ n, by simp⟩
+    | zero => exact ⟨0, by simp⟩
+    | add y z _ _ hy hz =>
+      obtain ⟨q, rfl⟩ := hy
+      obtain ⟨r, rfl⟩ := hz
+      exact ⟨q + r, by simp⟩
+    | smul a y _ hy =>
+      obtain ⟨q, rfl⟩ := hy
+      exact ⟨a • q, by simp⟩
+  obtain ⟨q, hq⟩ := key (g x) (hx ▸ mem_top)
+  have hmem : aeval T q ∈ Algebra.adjoin R {T} := by
+    rw [Algebra.adjoin_singleton_eq_range_aeval]
+    exact AlgHom.mem_range_self _ q
+  exact ⟨q, eq_of_commute_of_span_eq_top (f := fun n : ℕ ↦ T ^ n) hx
+    (fun n ↦ Algebra.commute_of_mem_adjoin_singleton_of_commute hmem (Commute.self_pow T n).symm)
+    (fun n ↦ hg.pow_left n) hq⟩
+
+/-- **The centralizer of an endomorphism with a cyclic vector** is the subalgebra `R[T]` of
+polynomials in `T`, when the iterates `T ^ n x`, `n : ℕ`, span `M`. -/
+theorem centralizer_singleton_eq_adjoin_of_span_pow_eq_top
+    (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) :
+    Subalgebra.centralizer R {T} = Algebra.adjoin R {T} := by
+  refine le_antisymm (fun g hg ↦ ?_) (Algebra.adjoin_le ?_)
+  · obtain ⟨q, rfl⟩ := exists_aeval_eq_of_commute_of_span_pow_eq_top hx
+      (Subalgebra.mem_centralizer_singleton_iff.mp hg)
+    rw [Algebra.adjoin_singleton_eq_range_aeval]
+    exact AlgHom.mem_range_self _ q
+  · exact Set.singleton_subset_iff.2 (Subalgebra.mem_centralizer_singleton_iff.2 (Commute.refl T))
+
+/-- If `x, T x, …, T ^ (n - 1) x` is a basis `b` of `M`, the powers `1, T, …, T ^ (n - 1)` form a
+basis of the centralizer of `T`: the image of `b` under the inverse of evaluation at `x`. -/
+noncomputable def centralizerBasis {n : ℕ} (b : Basis (Fin n) R M)
+    (hb : ∀ i, b i = (T ^ (i : ℕ)) x) : Basis (Fin n) R Z :=
+  b.map (centralizerEvalEquiv (T := T) (x := x) (top_unique (b.span_eq.symm.le.trans
+    (span_mono (Set.range_subset_iff.2 fun i ↦ ⟨i, (hb i).symm⟩))))).symm
+
+/-- The `i`-th vector of `Module.End.centralizerBasis` is `T ^ i`. -/
+@[simp]
+theorem coe_centralizerBasis_apply {n : ℕ} (b : Basis (Fin n) R M)
+    (hb : ∀ i, b i = (T ^ (i : ℕ)) x) (i : Fin n) :
+    (centralizerBasis b hb i : End R M) = T ^ (i : ℕ) := by
+  have h : centralizerBasis b hb i =
+      ⟨T ^ (i : ℕ), Subalgebra.mem_centralizer_singleton_iff.mpr (Commute.self_pow T i)⟩ := by
+    rw [centralizerBasis, Basis.map_apply, LinearEquiv.symm_apply_eq, centralizerEvalEquiv_apply,
+      hb]
+  rw [h]
 
 end Cyclic
 
