@@ -214,9 +214,8 @@ theorem similitudePoints_plane_eq_top {R : Type*} [CommRing R] {d : ℤ} (hd : d
     simp [baseChange_plane_eq_zero hd hR]
 
 /-- The multiplier is not determined by the automorphism over `𝔽₅`: for the form of weight `5` the
-identity has the distinct multipliers `1` and `2`. This is the example in Lan's errata to
-Definition 1.2.1.5. Compare `SymplecticOLattice.similitudeMultiplier_unique`, which assumes
-flatness. -/
+identity has two distinct multipliers. This is the example in Lan's errata to Definition 1.2.1.5.
+Compare `SymplecticOLattice.similitudeMultiplier_unique`, which assumes flatness. -/
 theorem exists_ne_mem_similitudePoints_plane_five :
     ∃ r r' : (ZMod 5)ˣ, r ≠ r' ∧ (1, r) ∈ (plane 5 (by decide)).similitudePoints (ZMod 5) ∧
       (1, r') ∈ (plane 5 (by decide)).similitudePoints (ZMod 5) := by
