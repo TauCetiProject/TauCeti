@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Topology.Instances.Real.Lemmas
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Garment-consistent division of a bankrupt estate
@@ -65,7 +66,7 @@ theorem garmentShare_monotone (a b : ℝ) : Monotone (garmentShare a b) := by
   intro s t hst
   have h₁ := abs_max_sub_max_le_abs (t - a) (s - a) 0
   rw [show t - a - (s - a) = t - s by ring, abs_of_nonneg (sub_nonneg.2 hst)] at h₁
-  have h₂ : max (s - b) 0 ≤ max (t - b) 0 := max_le_max_left _ (sub_le_sub_right hst b)
+  have h₂ : max (s - b) 0 ≤ max (t - b) 0 := max_le_max_right 0 (sub_le_sub_right hst b)
   unfold garmentShare
   rw [div_le_div_iff_of_pos_right two_pos]
   linarith [le_abs_self (max (t - a) 0 - max (s - a) 0)]
@@ -100,7 +101,7 @@ theorem existsUnique_isDivision_isGarmentConsistent (hd : ∀ i, 0 ≤ d i) (hE 
     (hED : E ≤ ∑ i, d i) :
     ∃! x : ι → ℝ, IsDivision d E x ∧ IsGarmentConsistent d x := by
   have hhalf : (∑ i, d i) / 2 = ∑ i, d i / 2 := by
-    rw [Finset.mul_sum]
+    rw [← Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   obtain ⟨l, hl0, hl⟩ := exists_sum_min_half_eq (c := min E ((∑ i, d i) - E))
     (le_min hE (sub_nonneg.2 hED))
