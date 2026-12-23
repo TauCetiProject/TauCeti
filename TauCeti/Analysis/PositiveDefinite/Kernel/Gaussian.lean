@@ -44,7 +44,7 @@ as `⟪Φ x, Φ y⟫` for a continuous feature map `Φ` into `ℓ²`, whose coor
 `g(x) √(aᵏ / k!) ∏ⱼ x_(w j)` of `g` times the monomials. By the Weierstrass theorem
 (`TauCeti.dense_span_prod_coord_of_isCompact`) the monomials span a dense subspace of `C(K, ℝ)`,
 and so do `g` times the monomials, since `g` does not vanish; so the functions `y ↦ ⟪u, Φ y⟫`
-are dense, and `TauCeti.isUniversalKernel_inner_of_dense` applies.
+span a dense subspace, and `TauCeti.isUniversalKernel_inner_of_dense` applies.
 
 The definitions accept every parameter value, and outside these ranges they are other kernels.
 For `σ = 0`, `x / 0 = 0` makes the Gaussian and Laplace kernels the constant kernel `1`. For
@@ -203,9 +203,8 @@ private theorem sum_gaussianFeature_mul (σ : ℝ) (k : ℕ) (x y : EuclideanSpa
         (((σ ^ 2)⁻¹ * inner ℝ x y) ^ k / k !) := by
   have hc : 0 ≤ (σ ^ 2)⁻¹ ^ k / k ! := by positivity
   have hxy : ∑ w : Fin k → Fin d, ∏ j, x (w j) * y (w j) = inner ℝ x y ^ k := by
-    rw [← Fintype.prod_sum (fun (_ : Fin k) i ↦ x i * y i), Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, PiLp.inner_apply]
-    simp [mul_comm]
+    rw [← Fintype.prod_sum (fun (_ : Fin k) i ↦ x i * y i)]
+    simp [PiLp.inner_apply, mul_comm]
   have hw : ∀ w : Fin k → Fin d, gaussianFeature σ ⟨k, w⟩ x * gaussianFeature σ ⟨k, w⟩ y =
       Real.exp (-‖x‖ ^ 2 / (2 * σ ^ 2)) * Real.exp (-‖y‖ ^ 2 / (2 * σ ^ 2)) *
         (√((σ ^ 2)⁻¹ ^ k / k !) * √((σ ^ 2)⁻¹ ^ k / k !)) * ∏ j, x (w j) * y (w j) := by
@@ -265,9 +264,8 @@ private theorem continuous_gaussianFeatureMap (σ : ℝ) :
   have h : ∀ x, ‖gaussianFeatureMap σ x - gaussianFeatureMap σ y‖ =
       √(2 - 2 * gaussianKernel σ x y) := by
     intro x
-    rw [← Real.sqrt_sq (norm_nonneg _), norm_sub_sq_real, ← real_inner_self_eq_norm_sq,
-      ← real_inner_self_eq_norm_sq, inner_gaussianFeatureMap, inner_gaussianFeatureMap,
-      inner_gaussianFeatureMap, gaussianKernel_self, gaussianKernel_self]
+    rw [← Real.sqrt_sq (norm_nonneg _), norm_sub_sq_real]
+    simp only [← real_inner_self_eq_norm_sq, inner_gaussianFeatureMap, gaussianKernel_self]
     ring_nf
   simp_rw [h]
   have hc : Continuous fun x ↦ √(2 - 2 * gaussianKernel σ x y) := by
@@ -275,50 +273,38 @@ private theorem continuous_gaussianFeatureMap (σ : ℝ) :
     fun_prop
   simpa using hc.tendsto y
 
-/-- On a compact set, `g` times every monomial in the coordinates is of the form
-`y ↦ ⟪u, Φ y⟫`, since it is a multiple of a feature. -/
-private theorem exists_inner_gaussianFeatureMap_eq_mul_prod {σ : ℝ} (hσ : σ ≠ 0)
-    {K : Set (EuclideanSpace ℝ (Fin d))} (k : ℕ) (w : Fin k → Fin d) :
-    ∃ u, ∀ y : K, inner ℝ u (gaussianFeatureMap σ (y : EuclideanSpace ℝ (Fin d))) =
-      Real.exp (-‖(y : EuclideanSpace ℝ (Fin d))‖ ^ 2 / (2 * σ ^ 2)) *
-        ∏ j, (y : EuclideanSpace ℝ (Fin d)) (w j) := by
+/-- `g` times every monomial in the coordinates is of the form `y ↦ ⟪u, Φ y⟫`, since it is a
+multiple of a feature. -/
+private theorem exists_inner_gaussianFeatureMap_eq_mul_prod {σ : ℝ} (hσ : σ ≠ 0) (k : ℕ)
+    (w : Fin k → Fin d) :
+    ∃ u, ∀ y, inner ℝ u (gaussianFeatureMap σ y) =
+      Real.exp (-‖y‖ ^ 2 / (2 * σ ^ 2)) * ∏ j, y (w j) := by
   classical
   refine ⟨(√((σ ^ 2)⁻¹ ^ k / k !))⁻¹ • lp.single 2 ⟨k, w⟩ 1, fun y ↦ ?_⟩
-  rw [real_inner_smul_left, lp.inner_single_left, RCLike.inner_apply, conj_trivial, mul_one,
-    gaussianFeatureMap_apply, gaussianFeature]
+  simp only [real_inner_smul_left, lp.inner_single_left, gaussianFeatureMap_apply,
+    gaussianFeature, RCLike.inner_apply, conj_trivial, mul_one]
   field_simp
 
-/-- On a compact set, the functions `y ↦ ⟪u, Φ y⟫` are dense in the continuous functions. -/
-private theorem dense_inner_gaussianFeatureMap {σ : ℝ} (hσ : σ ≠ 0)
+/-- On a compact set, the functions `y ↦ ⟪u, Φ y⟫` span a dense subspace of the continuous
+functions. -/
+private theorem dense_span_inner_gaussianFeatureMap {σ : ℝ} (hσ : σ ≠ 0)
     {K : Set (EuclideanSpace ℝ (Fin d))} (hK : IsCompact K) :
-    Dense {f : C(K, ℝ) | ∃ u, ⇑f = fun y : K ↦
-      inner ℝ u (gaussianFeatureMap σ (y : EuclideanSpace ℝ (Fin d)))} := by
+    Dense (Submodule.span ℝ {f : C(K, ℝ) | ∃ u, ⇑f = fun y : K ↦
+      inner ℝ u (gaussianFeatureMap σ (y : EuclideanSpace ℝ (Fin d)))} : Set C(K, ℝ)) := by
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  -- These functions form a subspace `D`.
-  let D : Submodule ℝ C(K, ℝ) :=
-    { carrier := {f | ∃ u, ⇑f = fun y : K ↦
-        inner ℝ u (gaussianFeatureMap σ (y : EuclideanSpace ℝ (Fin d)))}
-      add_mem' := by
-        rintro _ _ ⟨u, hu⟩ ⟨v, hv⟩
-        exact ⟨u + v, by ext y; simp [hu, hv, inner_add_left]⟩
-      zero_mem' := ⟨0, by ext y; simp⟩
-      smul_mem' := by
-        rintro c _ ⟨u, hu⟩
-        exact ⟨c • u, by ext y; simp [hu, real_inner_smul_left]⟩ }
   let g : C(K, ℝ) := ⟨fun y ↦ Real.exp (-‖(y : EuclideanSpace ℝ (Fin d))‖ ^ 2 / (2 * σ ^ 2)),
     by fun_prop⟩
-  -- Multiplication by `g` sends the span of the monomials in the coordinates into `D`.
-  have hAD : ∀ f ∈ Submodule.span ℝ {f : C(K, ℝ) | ∃ (k : ℕ) (w : Fin k → Fin d),
-      ⇑f = fun y : K ↦ ∏ j, (y : EuclideanSpace ℝ (Fin d)) (w j)}, g * f ∈ D := by
-    intro f hf
-    induction hf using Submodule.span_induction with
-    | mem m hm =>
-      obtain ⟨k, w, hm⟩ := hm
-      obtain ⟨u, hu⟩ := exists_inner_gaussianFeatureMap_eq_mul_prod hσ (K := K) k w
-      exact ⟨u, by ext y; simp [g, hm, hu]⟩
-    | zero => simp
-    | add f f' _ _ hf hf' => simpa [mul_add] using D.add_mem hf hf'
-    | smul c f _ hf => simpa [mul_smul_comm] using D.smul_mem c hf
+  -- Multiplication by `g` sends each monomial in the coordinates to a function
+  -- `y ↦ ⟪u, Φ y⟫`, hence the span of the monomials into the span of these functions.
+  have hAD : (Submodule.span ℝ {f : C(K, ℝ) | ∃ (k : ℕ) (w : Fin k → Fin d),
+      ⇑f = fun y : K ↦ ∏ j, (y : EuclideanSpace ℝ (Fin d)) (w j)}).map (LinearMap.mulLeft ℝ g) ≤
+      Submodule.span ℝ {f : C(K, ℝ) | ∃ u, ⇑f = fun y : K ↦
+        inner ℝ u (gaussianFeatureMap σ (y : EuclideanSpace ℝ (Fin d)))} := by
+    rw [Submodule.map_span]
+    refine Submodule.span_mono ?_
+    rintro _ ⟨m, ⟨k, w, hm⟩, rfl⟩
+    obtain ⟨u, hu⟩ := exists_inner_gaussianFeatureMap_eq_mul_prod hσ k w
+    exact ⟨u, by ext y; simp [g, hm, hu]⟩
   -- Multiplication by `g` is a continuous surjection, and the monomials span a dense subspace by
   -- the Weierstrass theorem, so the image of that span is dense.
   have hsurj : Function.Surjective (g * ·) := by
@@ -330,7 +316,7 @@ private theorem dense_inner_gaussianFeatureMap {σ : ℝ} (hσ : σ ≠ 0)
   refine (hsurj.denseRange.dense_image (continuous_const.mul continuous_id)
     (dense_span_prod_coord_of_isCompact hK)).mono ?_
   rintro _ ⟨f, hf, rfl⟩
-  exact hAD f hf
+  exact hAD ⟨f, hf, rfl⟩
 
 /-- **The Gaussian kernel is universal** on every compact subset of `ℝᵈ`, for `σ ≠ 0`: the
 functions `y ↦ ∑ᵢ cᵢ exp (-‖xᵢ - y‖² / (2σ²))` with `xᵢ ∈ K` are dense in `C(K, ℝ)`. For `σ = 0`
@@ -340,7 +326,7 @@ theorem isUniversalKernel_gaussianKernel {σ : ℝ} (hσ : σ ≠ 0)
     IsUniversalKernel fun x y : K ↦ gaussianKernel σ (x : EuclideanSpace ℝ (Fin d)) y := by
   simpa only [Function.comp_apply, inner_gaussianFeatureMap] using
     isUniversalKernel_inner_of_dense ((continuous_gaussianFeatureMap σ).comp continuous_subtypeVal)
-      (dense_inner_gaussianFeatureMap hσ hK)
+      (dense_span_inner_gaussianFeatureMap hσ hK)
 
 end Universal
 

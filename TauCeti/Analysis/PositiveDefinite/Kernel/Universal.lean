@@ -24,12 +24,11 @@ positive-definite kernel, while the constant kernel `1`, which is positive semid
 universal on two points.
 
 A real or complex kernel given by a continuous feature map `Φ` into a Hilbert space,
-`k x y = ⟪Φ x, Φ y⟫`, is universal as soon as the functions `y ↦ ⟪u, Φ y⟫` are dense in
-`C(X, 𝕜)`: each such function is a limit, in the compact-open topology, of combinations of
-sections, since `u` may be replaced by its orthogonal projection onto the closed span of the
-features. This is how
-one proves the universality of a kernel from an explicit feature expansion, such as the power
-series expansion of the Gaussian kernel.
+`k x y = ⟪Φ x, Φ y⟫`, is universal as soon as the functions `y ↦ ⟪u, Φ y⟫` span a dense
+subspace of `C(X, 𝕜)`: each such function is a limit, in the compact-open topology, of
+combinations of sections, since `u` may be replaced by its orthogonal projection onto the closed
+span of the features. This is how one proves the universality of a kernel from an explicit
+feature expansion, such as the power series expansion of the Gaussian kernel.
 
 ## Main definitions
 
@@ -43,7 +42,7 @@ series expansion of the Gaussian kernel.
 * `Matrix.PosDef.isUniversalKernel`: on a finite discrete space, a positive-definite kernel with
   real or complex values is universal.
 * `TauCeti.isUniversalKernel_inner_of_dense`: the kernel of a continuous feature map into a real
-  or complex Hilbert space is universal when the functions `y ↦ ⟪u, Φ y⟫` are dense.
+  or complex Hilbert space is universal when the functions `y ↦ ⟪u, Φ y⟫` span a dense subspace.
 
 ## References
 
@@ -99,38 +98,28 @@ end Semiring
 variable {𝕜 X : Type*} [RCLike 𝕜] [TopologicalSpace X]
 
 /-- The kernel `k x y = ⟪Φ x, Φ y⟫` of a continuous feature map `Φ` into a real or complex Hilbert
-space is universal as soon as the functions `y ↦ ⟪u, Φ y⟫`, for `u` in the Hilbert space, are
-dense in `C(X, 𝕜)`. -/
+space is universal as soon as the functions `y ↦ ⟪u, Φ y⟫`, for `u` in the Hilbert space, span a
+dense subspace of `C(X, 𝕜)`. -/
 theorem isUniversalKernel_inner_of_dense {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [CompleteSpace E] {Φ : X → E} (hΦ : Continuous Φ)
-    (hdense : Dense {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ inner 𝕜 u (Φ y)}) :
+    (hdense : Dense (Submodule.span 𝕜 {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ inner 𝕜 u (Φ y)} :
+      Set C(X, 𝕜))) :
     IsUniversalKernel fun x y ↦ inner 𝕜 (Φ x) (Φ y) := by
   set S := Submodule.span 𝕜 {f : C(X, 𝕜) | ∃ x, ⇑f = fun y ↦ inner 𝕜 (Φ x) (Φ y)}
-  -- The function `y ↦ ⟪u, Φ y⟫` depends continuously on `u`.
+  -- The function `y ↦ ⟪u, Φ y⟫` depends continuously and conjugate-linearly on `u`.
   let T : C(E, C(X, 𝕜)) := ContinuousMap.curry ⟨fun p : E × X ↦ inner 𝕜 p.1 (Φ p.2), by fun_prop⟩
   have hT : ∀ u y, T u y = inner 𝕜 u (Φ y) := fun _ _ ↦ by simp [T]
+  let L : E →ₗ⋆[𝕜] C(X, 𝕜) :=
+    { toFun := T
+      map_add' := fun u w ↦ by ext; simp [hT, inner_add_left]
+      map_smul' := fun c u ↦ by ext; simp [hT, inner_smul_left] }
   -- It sends the span of the features into the span of the sections.
-  have hmaps : Set.MapsTo T (Submodule.span 𝕜 (Set.range Φ)) S := by
-    intro v hv
-    induction hv using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨x, rfl⟩ := h
-      exact Submodule.subset_span ⟨x, funext (hT _)⟩
-    | zero =>
-      have h0 : T 0 = 0 := by ext; simp [hT]
-      simp [h0]
-    | add u w _ _ hu hw =>
-      have h : T (u + w) = T u + T w := by ext; simp [hT, inner_add_left]
-      rw [SetLike.mem_coe, h]
-      exact S.add_mem hu hw
-    | smul c u _ hu =>
-      have h : T (c • u) = starRingEnd 𝕜 c • T u := by ext; simp [hT, inner_smul_left]
-      rw [SetLike.mem_coe, h]
-      exact S.smul_mem _ hu
+  have hmaps : Submodule.span 𝕜 (Set.range Φ) ≤ S.comap L :=
+    Submodule.span_le.2 fun _ ⟨x, hx⟩ ↦ Submodule.subset_span ⟨x, by ext; simp [L, hT, ← hx]⟩
   -- Replacing `u` by its projection onto the closed span of the features does not change
   -- `y ↦ ⟪u, Φ y⟫`, so this function lies in the closure of the span of the sections.
   set V := (Submodule.span 𝕜 (Set.range Φ)).topologicalClosure
-  have hsub : {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ inner 𝕜 u (Φ y)} ⊆ closure S := by
+  have hsub : {f : C(X, 𝕜) | ∃ u : E, ⇑f = fun y ↦ inner 𝕜 u (Φ y)} ⊆ S.topologicalClosure := by
     rintro f ⟨u, hf⟩
     have hfT : f = T (V.starProjection u) := by
       ext y
@@ -139,12 +128,12 @@ theorem isUniversalKernel_inner_of_dense {E : Type*} [NormedAddCommGroup E]
       have h0 := V.starProjection_inner_eq_zero u (Φ y) hy
       rw [inner_sub_left, sub_eq_zero] at h0
       simp [hT, hf, h0]
-    rw [hfT]
-    refine map_mem_closure T.continuous ?_ hmaps
+    rw [Submodule.topologicalClosure_coe, hfT]
+    refine map_mem_closure T.continuous ?_ fun v hv ↦ hmaps hv
     rw [← Submodule.topologicalClosure_coe]
     exact V.starProjection_apply_mem u
-  rw [isUniversalKernel_def]
-  exact dense_closure.1 (hdense.mono hsub)
+  rw [isUniversalKernel_def, ← dense_closure, ← Submodule.topologicalClosure_coe]
+  exact hdense.mono (Submodule.span_le.2 hsub)
 
 end TauCeti
 
