@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.Iwasawa.Char.Divisorial
 
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
-import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
+import TauCeti.RingTheory.SerreCondition.Normal
 
 /-!
 # Specializing principal majorants of characteristic ideals
@@ -35,6 +35,8 @@ information. Over a unique factorization domain `Ch_A(M)` is itself principal, s
 
 ## Main results
 
+* `TauCeti.Iwasawa.divisorialCharIdeal_le_span_singleton_iff`: over a noetherian normal domain,
+  a principal ideal contains `Ch_A(M)` exactly when it contains `Fitt₀(M)`.
 * `IsBaseChange.divisorialCharIdeal_le_span_singleton`: the principal majorant `(f) ⊇ Ch_A(M)`
   specializes to `(f_B) ⊇ Ch_B(B ⊗_A M)`.
 * `IsBaseChange.divisorialCharIdeal_le_map_divisorialCharIdeal`: over a unique factorization
@@ -52,6 +54,24 @@ information. Over a unique factorization domain `Ch_A(M)` is itself principal, s
 public section
 
 open Ideal Module
+
+namespace TauCeti.Iwasawa
+
+variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [Module.Finite A M]
+
+/-- Over a noetherian normal domain, a principal ideal contains the divisorial characteristic
+ideal of a finitely generated torsion module exactly when it contains its zeroth Fitting ideal. -/
+theorem divisorialCharIdeal_le_span_singleton_iff [IsDomain A] [IsNoetherianRing A]
+    [IsIntegrallyClosed A] (hM : IsTorsion A M) {f : A} :
+    divisorialCharIdeal A M ≤ span {f} ↔ fittingIdeal A M 0 ≤ span {f} := by
+  refine ⟨fittingIdeal_le_divisorialCharIdeal.trans, fun h ↦ ?_⟩
+  -- a torsion module has nonzero `Fitt₀`, so `f ≠ 0` and `(f)` is divisorial
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact (fittingIdeal_zero_ne_bot_iff_isTorsion.mpr hM) (le_bot_iff.mp (by simpa using h))
+  exact divisorialCharIdeal_le_of_fittingIdeal_le hM (span_singleton_eq_iInf_comap_map hf).ge h
+
+end TauCeti.Iwasawa
 
 namespace IsBaseChange
 
