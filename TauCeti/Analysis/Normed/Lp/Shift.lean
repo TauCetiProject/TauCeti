@@ -177,6 +177,13 @@ theorem leftShift_apply (f : ℓ^p(ℕ, E)) (n : ℕ) :
 theorem norm_rightShift_apply (f : ℓ^p(ℕ, E)) : ‖rightShift 𝕜 E p f‖ = ‖f‖ := by
   rw [← rightShiftₗᵢ_apply, (rightShiftₗᵢ 𝕜 E p).norm_map]
 
+/-- Every power of the unilateral right shift on `ℓ^p(ℕ, E)` preserves the norm. -/
+@[simp]
+theorem norm_rightShift_pow_apply (m : ℕ) (f : ℓ^p(ℕ, E)) :
+    ‖(rightShift 𝕜 E p ^ m) f‖ = ‖f‖ := by
+  rw [FunLike.coe_pow_eq_iterate]
+  exact congrFun (Function.iterate_invariant (funext (norm_rightShift_apply 𝕜 E p)) m) f
+
 /-- The unilateral right shift on `ℓ^p(ℕ, E)` is an isometry. -/
 theorem isometry_rightShift : Isometry (rightShift 𝕜 E p) := by
   rw [← coe_rightShiftₗᵢ]
