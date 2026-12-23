@@ -298,11 +298,11 @@ theorem hasFDerivAt_prodHalfSpaceAmbient_apply_zero
     (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (p + 1))).comp (ContinuousLinearMap.fst ℝ _ _)
   let L₂ : EuclideanSpace ℝ (Fin (p + 1)) × EuclideanSpace ℝ (Fin (q + 1)) →L[ℝ] ℝ :=
     (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin (q + 1))).comp (ContinuousLinearMap.snd ℝ _ _)
-  have h₁ : HasFDerivAt (fun x : EuclideanSpace ℝ (Fin (p + 1)) ×
-      EuclideanSpace ℝ (Fin (q + 1)) ↦ x.1 0) L₁ x := L₁.hasFDerivAt
-  have h₂ : HasFDerivAt (fun x : EuclideanSpace ℝ (Fin (p + 1)) ×
-      EuclideanSpace ℝ (Fin (q + 1)) ↦ x.2 0) L₂ x := L₂.hasFDerivAt
-  exact ((h₁.const_mul (2 : ℝ)).mul h₂).congr_fderiv (by ext <;> simp [hx.1, hx.2])
+  have hq : HasFDerivAt quadrantSq (0 : ℝ × ℝ →L[ℝ] ℝ × ℝ) ((L₁.prod L₂) x) := by
+    rw [show (L₁.prod L₂) x = 0 from Prod.ext hx.1 hx.2]
+    exact hasFDerivAt_quadrantSq_zero
+  have h := hasFDerivAt_fst.comp x (hq.comp x (L₁.prod L₂).hasFDerivAt)
+  simpa [Function.comp_def, quadrantSq_apply, L₁, L₂] using h
 
 /-- **The inverse of rounding the corner is not differentiable at the corner**: at the image of a
 point whose two normal coordinates vanish, the inverse of
