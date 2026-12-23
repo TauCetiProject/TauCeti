@@ -10,6 +10,7 @@ import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Ideal.ApproxKernel
 import TauCeti.RingTheory.Regular.PrimePair
@@ -40,6 +41,8 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`, with `ξ = xi p ε
   generally, every `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ ^ m B⁺_max`, for every `m`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_natCast_pow_mul`: every
   `y ∈ B⁺_max` has a multiple `p ^ K y` in `W(S) + p ^ (K + n) A_max`, for every `n`.
+* `TauCeti.Perfectoid.BMaxPlus.eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero`: an additive map
+  of `B⁺_max` that keeps the image of `A_max` and kills the image of `W(S)` is zero.
 * `TauCeti.Perfectoid.BMaxPlus.theta_surjective`: `θ : B⁺_max → A[1/p]` is surjective when
   Fontaine's map `W(A♭) → A` is.
 * `TauCeti.Perfectoid.BMaxPlus.ker_theta`: the kernel of `θ` on `B⁺_max` is `ξ B⁺_max` when the
@@ -238,6 +241,32 @@ theorem exists_natCast_pow_mul_eq_algebraMap_add_natCast_pow_mul (ε : S) (n : �
   simp only [map_pow, map_natCast, map_mul, map_sub, ← IsScalarTower.algebraMap_apply] at h' hy
   rw [h', ← hy]
   ring
+
+/-- **Density vanishing.** An additive map of `B⁺_max` that keeps the image of `A_max` and kills
+the image of `W(S)` is zero. -/
+theorem eq_zero_of_mapsTo_of_forall_algebraMap_eq_zero (ε : S) {H : BMaxPlus p ε →+ BMaxPlus p ε}
+    (hmaps : Set.MapsTo H (Set.range (algebraMap (AMax p ε) (BMaxPlus p ε)))
+      (Set.range (algebraMap (AMax p ε) (BMaxPlus p ε))))
+    (hH : ∀ a : WittVector p S, H (algebraMap (WittVector p S) (BMaxPlus p ε) a) = 0) :
+    H = 0 := by
+  let l := (IsScalarTower.toAlgHom (WittVector p S) (AMax p ε) (BMaxPlus p ε)).toLinearMap
+  have : IsLocalizedModule (Submonoid.powers (p : WittVector p S)) l := by
+    refine isLocalizedModule_iff_isLocalization.mpr ?_
+    rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
+    infer_instance
+  have : IsAdicComplete (Ideal.span {(p : AMax p ε)}) (AMax p ε) :=
+    AdicCompletion.isAdicComplete_span_natCast p
+  have : IsHausdorff (Ideal.span {(p : WittVector p S)}) (AMax p ε) :=
+    (IsHausdorff.span_natCast_iff (R := WittVector p S) (S := AMax p ε) (M := AMax p ε) p).mpr
+      inferInstance
+  refine IsLocalizedModule.eq_zero_of_mapsTo_range_of_comp_eq_zero_of_natCast (n := p) l l
+    (i := Algebra.linearMap (WittVector p S) (AMax p ε)) (fun x y h ↦ ?_) (fun y ↦ ?_) hmaps
+    (fun a ↦ ?_)
+  · simp only [Nat.cast_smul_eq_nsmul, nsmul_eq_mul] at h
+    exact AMax.isSMulRegular_natCast p ε h
+  · obtain ⟨d, a, w, h⟩ := AMax.exists_algebraMap_eq_natCast_pow_mul_sub p ε 1 y
+    exact ⟨d, a, w, by simpa [Algebra.smul_def] using h⟩
+  · simpa [l, ← IsScalarTower.algebraMap_apply] using hH a
 
 end BMaxPlus
 

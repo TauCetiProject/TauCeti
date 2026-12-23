@@ -64,7 +64,8 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   is not a unit.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
-* `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
+* `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_natCast_E`,
+  `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
   `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
   `TauCeti.Perfectoid.Chart.exists_eq_const_add_z_mul`:
   `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every `s ∈ S` equals a constant in `Λ` plus `z * t`.
@@ -351,13 +352,22 @@ theorem xi_sub_natCast_mul_eq_z_pow_mul {ε : PreTilt A p} {u : WittVector p (Pr
   rw [← hu, E_def]
   ring
 
-/-- The power `z ^ e` lies in the ideal `(E, p)` of `W(A♭)`. -/
-theorem z_pow_mem_span_E_p : c.z ^ c.e ∈ Ideal.span {c.E, (p : WittVector p (PreTilt A p))} := by
-  have h : c.z ^ c.e = (c.E - p) * c.seriesMap (↑c.unitSeries⁻¹) := by
-    rw [c.E_def, add_sub_cancel_right, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
-  rw [h]
+/-- The power `z ^ e` lies in the ideal `(p, E)` of the ring of the chart. -/
+theorem z_pow_mem_span_natCast_E :
+    (⟨c.z, c.z_mem_S⟩ : c.S) ^ c.e ∈ Ideal.span {(p : c.S), ⟨c.E, c.E_mem_S⟩} := by
+  have h : (⟨c.E, c.E_mem_S⟩ : c.S) - p = ⟨c.z, c.z_mem_S⟩ ^ c.e * c.unitSeriesS :=
+    Subtype.ext (by simp [c.E_def])
+  obtain ⟨v, hv⟩ := c.isUnit_unitSeriesS
+  have h' : (⟨c.z, c.z_mem_S⟩ : c.S) ^ c.e = ((⟨c.E, c.E_mem_S⟩ : c.S) - p) * ↑v⁻¹ := by
+    rw [h, ← hv, mul_assoc, Units.mul_inv, mul_one]
+  rw [h']
   exact Ideal.mul_mem_right _ _
     (sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp)))
+
+/-- The power `z ^ e` lies in the ideal `(E, p)` of `W(A♭)`. -/
+theorem z_pow_mem_span_E_p : c.z ^ c.e ∈ Ideal.span {c.E, (p : WittVector p (PreTilt A p))} := by
+  simpa [Ideal.map_span, Set.image_pair, Set.pair_comm] using
+    Ideal.mem_map_of_mem c.S.subtype c.z_pow_mem_span_natCast_E
 
 /-- The image of a power series `F ∈ Λ⟦X⟧` under `c.seriesMap` decomposes as the image of its
 constant term plus `c.z` times the image of its shifted series. -/
