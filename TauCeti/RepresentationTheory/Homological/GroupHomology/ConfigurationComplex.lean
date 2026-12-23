@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Augmentation.Basic
 import Mathlib.SetTheory.Cardinal.Embedding
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Homology.Augment
+import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
@@ -816,10 +817,7 @@ def coinvariantsDesc {n : ℕ} (f : (Fin (n + 1) ↪ X) → M) (hf : ∀ (g : G)
     (coinvariants k G X).X n →ₗ[k] M :=
   Coinvariants.lift (ofMulAction k G (Fin (n + 1) ↪ X))
       ((MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).constr k f)
-      (fun g ↦ (MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).ext fun w ↦ by
-        rw [LinearMap.comp_apply, MonoidAlgebra.basis_apply, ofMulAction_single,
-          ← MonoidAlgebra.basis_apply, ← MonoidAlgebra.basis_apply, Module.Basis.constr_basis,
-          Module.Basis.constr_basis, hf]) ∘ₗ
+      (fun g ↦ (MonoidAlgebra.basis (Fin (n + 1) ↪ X) k).ext fun w ↦ by simp [hf]) ∘ₗ
     ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X n))).hom
 
 /-- The map `configurationComplex.coinvariantsDesc G f hf` sends the class of `w` to `f w`. -/
@@ -832,9 +830,8 @@ theorem coinvariantsDesc_coinvariantsWord {n : ℕ} (f : (Fin (n + 1) ↪ X) →
     simp [← Functor.map_comp]
   have h' := congr($(h).hom (Coinvariants.mk _ (single w 1)))
   rw [ModuleCat.hom_comp, LinearMap.comp_apply] at h'
-  rw [coinvariantsDesc, coinvariantsWord, LinearMap.comp_apply, h', ModuleCat.hom_id,
-    LinearMap.id_apply, Coinvariants.lift_mk, ← MonoidAlgebra.basis_apply,
-    Module.Basis.constr_basis]
+  rw [coinvariantsDesc, coinvariantsWord, LinearMap.comp_apply, h']
+  simp
 
 /-- Linear maps out of `C_n(X)_G` agreeing on the classes of the words are equal. -/
 @[ext high]
@@ -925,10 +922,8 @@ theorem coinvariants_exactAt {n : ℕ} (hn : n ≠ 0) [MulAction.IsMultiplyPretr
     have h := congrArg (coinvariantsDesc G (fun _ ↦ (1 : k)) fun _ _ ↦ rfl)
       (LinearMap.mem_ker.1 hx)
     rw [map_smul, coinvariants_d_coinvariantsWord_of_isMultiplyPretransitive k w
-      (configurationFace G X 0 w), ite_eq_right (Nat.not_even_iff_odd.2 hm), map_smul,
-      coinvariantsDesc_coinvariantsWord, map_zero, smul_eq_mul, mul_one] at h
-    rw [h, zero_smul]
-    exact zero_mem _
+      (configurationFace G X 0 w)] at h
+    simp [show r = 0 by simpa [Nat.not_even_iff_odd.2 hm] using h]
 
 end Pretransitive
 
@@ -941,32 +936,27 @@ class of any given point. -/
 private theorem sub_smul_coinvariantsWord_mem_range (w : Fin 1 ↪ X) (c : (coinvariants k G X).X 0) :
     c - coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) c • coinvariantsWord k G w ∈
       LinearMap.range ((coinvariants k G X).d 1 0).hom := by
-  have hc : c ∈ Submodule.span k (Set.range (coinvariantsWord (X := X) k G)) :=
-    span_range_coinvariantsWord k G X 0 ▸ Submodule.mem_top
-  induction hc using Submodule.span_induction with
-  | mem c hc =>
-    obtain ⟨v, rfl⟩ := hc
-    rw [coinvariantsDesc_coinvariantsWord, one_smul]
-    by_cases hvw : v 0 = w 0
-    · rw [show v = w from DFunLike.ext _ _ (Fin.forall_fin_one.2 hvw), sub_self]
-      exact zero_mem _
-    -- the word `(w, v)` has boundary `v - w`
-    have hv : w 0 ∉ Set.range v := by
-      rintro ⟨i, hi⟩
-      exact hvw ((congrArg v (Fin.fin_one_eq_zero i)).symm.trans hi)
-    have h : configurationFace G X 1 (Fin.Embedding.cons v hv) = w :=
-      DFunLike.ext _ _ (Fin.forall_fin_one.2 (by simp))
-    refine ⟨coinvariantsWord k G (Fin.Embedding.cons v hv), ?_⟩
-    rw [coinvariants_d_coinvariantsWord, Fin.sum_univ_two, configurationFace_zero_cons, h]
-    simp [sub_eq_add_neg]
-  | zero => simp
-  | add a b _ _ ha hb =>
-    convert add_mem ha hb using 1
-    rw [map_add, add_smul]
-    abel
-  | smul r a _ ha =>
-    convert Submodule.smul_mem _ r ha using 1
-    rw [map_smul, smul_sub, smul_eq_mul, mul_smul]
+  let T := LinearMap.id - (coinvariantsDesc (X := X) (n := 0) G (fun _ ↦ (1 : k))
+    fun _ _ ↦ rfl).smulRight (coinvariantsWord k G w)
+  suffices h : ∀ v, T (coinvariantsWord k G v) ∈ LinearMap.range ((coinvariants k G X).d 1 0).hom by
+    simpa [T] using (Submodule.image_span_subset T _ _).2 (Set.forall_mem_range.2 h)
+      ⟨c, span_range_coinvariantsWord k G X 0 ▸ Submodule.mem_top, rfl⟩
+  intro v
+  have hT : T (coinvariantsWord k G v) = coinvariantsWord k G v - coinvariantsWord k G w := by
+    simp [T]
+  rw [hT]
+  by_cases hvw : v 0 = w 0
+  · rw [show v = w from DFunLike.ext _ _ (Fin.forall_fin_one.2 hvw), sub_self]
+    exact zero_mem _
+  -- the word `(w, v)` has boundary `v - w`
+  have hv : w 0 ∉ Set.range v := by
+    rintro ⟨i, hi⟩
+    exact hvw ((congrArg v (Fin.fin_one_eq_zero i)).symm.trans hi)
+  have h : configurationFace G X 1 (Fin.Embedding.cons v hv) = w :=
+    DFunLike.ext _ _ (Fin.forall_fin_one.2 (by simp))
+  refine ⟨coinvariantsWord k G (Fin.Embedding.cons v hv), ?_⟩
+  rw [coinvariants_d_coinvariantsWord, Fin.sum_univ_two, configurationFace_zero_cons, h]
+  simp [sub_eq_add_neg]
 
 /-- For nonempty `X`, the homology `H_0(C_*(X)_G)` is `k`, by the augmentation sending the class of
 every point to `1`. The action need not be transitive. -/
@@ -976,9 +966,7 @@ def coinvariantsHomologyZeroEquiv [Nonempty X] : (coinvariants k G X).homology 0
     (fun r ↦ by
       obtain ⟨x⟩ := ‹Nonempty X›
       let w : Fin 1 ↪ X := ⟨fun _ ↦ x, Function.injective_of_subsingleton _⟩
-      refine ⟨⟨r • coinvariantsWord k G w, by simp⟩, ?_⟩
-      rw [LinearMap.comp_apply, Submodule.subtype_apply, map_smul,
-        coinvariantsDesc_coinvariantsWord, smul_eq_mul, mul_one])
+      exact ⟨⟨r • coinvariantsWord k G w, by simp⟩, by simp⟩)
     (fun z ↦ by
       obtain ⟨x⟩ := ‹Nonempty X›
       let w : Fin 1 ↪ X := ⟨fun _ ↦ x, Function.injective_of_subsingleton _⟩
@@ -1009,9 +997,8 @@ theorem coinvariantsHomologyZeroEquiv_symm_apply [Nonempty X] {m : ℕ}
     (hm : (ComplexShape.down ℕ).next 0 = m) (w : Fin 1 ↪ X) (r : k) :
     (coinvariantsHomologyZeroEquiv k G X).symm r =
       r • (coinvariants k G X).moduleCatKerHomologyClass hm ⟨coinvariantsWord k G w, by simp⟩ := by
-  rw [LinearEquiv.symm_apply_eq, map_smul,
-    coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, coinvariantsDesc_coinvariantsWord,
-    smul_eq_mul, mul_one]
+  rw [LinearEquiv.symm_apply_eq]
+  simp
 
 end Zero
 

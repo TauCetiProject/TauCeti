@@ -124,16 +124,6 @@ theorem configurationCrossRatio_comp_d :
   simp only [map_zsmul, configurationCrossRatio_coinvariantsWord, configurationFace_apply]
   simp [Fin.succAbove, sub_eq_add_neg]
 
-/-- The quintuple `(0, ∞, 1, x, y)`. -/
-private def quintuple {x y : F} (h : IsFiveTermAdmissible x y) : Fin 5 ↪ ℙ F (Fin 2 → F) where
-  toFun := ![mk F ![1, 0] (by simp), mk F ![0, 1] (by simp), mk F ![1, 1] (by simp),
-    mk F ![1, x] (by simp), mk F ![1, y] (by simp)]
-  inj' := by
-    obtain ⟨hx0, hx1, hy0, hy1, hxy⟩ := isFiveTermAdmissible_iff_ne.1 h
-    intro i j hij
-    fin_cases i <;> fin_cases j <;> first | rfl |
-      simp [hx0, hx1, hy0, hy1, hxy, hx0.symm, hx1.symm, hy0.symm, hy1.symm, hxy.symm] at hij
-
 open scoped Classical in
 /-- The homology class of the quadruple `(0, ∞, 1, x)`, modulo boundaries, and `0` when `x` is `0`
 or `1`. -/
@@ -161,19 +151,23 @@ private theorem symbolClass_fiveTerm {x y : F} (h : IsFiveTermAdmissible x y) :
         symbolClass k F ((1 - Ring.inverse x) * Ring.inverse (1 - Ring.inverse y)) +
       symbolClass k F ((1 - x) * Ring.inverse (1 - y)) = 0 := by
   obtain ⟨hx0, -, hy0, -, hxy⟩ := isFiveTermAdmissible_iff_ne.1 h
-  have hd : (Submodule.Quotient.mk (((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 4 3).hom
-      (coinvariantsWord k (GL (Fin 2) F) (quintuple F h))) : _ ⧸ LinearMap.range _) = 0 :=
-    (Submodule.Quotient.mk_eq_zero _).2 ⟨_, rfl⟩
-  rw [coinvariants_d_coinvariantsWord, ← Submodule.mkQ_apply, map_sum] at hd
-  replace hd := (Fin.sum_univ_five _).symm.trans hd
+  have hlift := lift_preBlochRawSymbol (g := symbolClass k F) fun x hx ↦
+    symbolClass_of_notMem_exceptionalUnits k fun h ↦ hx (mem_exceptionalUnits.1 h).1
+  -- both sides are the image of the five-term element, which is the sum over the faces of
+  -- `(0, ∞, 1, x, y)`
+  have key := congrArg (FreeAddCommGroup.lift fun u : Fˣ ↦ symbolClass k F u)
+    (preBlochFiveTerm_eq_crossRatio hx0 hy0 hxy)
+  rw [preBlochFiveTerm_def] at key
+  simp only [map_add, map_sub, hlift] at key
+  have hd : Submodule.mkQ (LinearMap.range _)
+      (((coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).d 4 3).hom
+        (coinvariantsWord k (GL (Fin 2) F) h.zeroInftyOneEmbedding)) = 0 :=
+    (Submodule.Quotient.mk_eq_zero _).2 (LinearMap.mem_range_self _ _)
+  rw [coinvariants_d_coinvariantsWord, map_sum] at hd
+  rw [key, ← hd]
+  refine Eq.trans ?_ (Fin.sum_univ_five _).symm
   simp only [map_zsmul, Submodule.mkQ_apply, ← symbolClass_crossRatio, configurationFace_apply]
-    at hd
-  -- the cross-ratios of the five faces of `(0, ∞, 1, x, y)` are the arguments of the relation
-  refine Eq.trans ?_ hd
-  simp only [Ring.inverse_eq_inv, ← div_eq_mul_inv]
-  simp [quintuple, Fin.succAbove, crossRatio_infty_one hxy,
-    Projectivization.crossRatio_zero_one hx0 hy0, crossRatio_zero_infty]
-  abel
+  simp [Fin.succAbove, sub_eq_add_neg]
 
 variable (F)
 
@@ -236,12 +230,14 @@ theorem configurationHomologyEquivTensorPreBloch_moduleCatKerHomologyClass {m : 
 
 /-- The inverse of `configurationHomologyEquivTensorPreBloch` sends `r ⊗ₜ [x]` to `r` times the
 homology class of the quadruple `(0, ∞, 1, x)`. -/
-theorem configurationHomologyEquivTensorPreBloch_symm_tmul_preBlochSymbol {m : ℕ}
-    (hm : (ComplexShape.down ℕ).next 3 = m) (r : k) (x : ({0, 1}ᶜ : Set F)) :
+@[simp]
+theorem configurationHomologyEquivTensorPreBloch_symm_tmul_preBlochSymbol
+    (r : k) (x : ({0, 1}ᶜ : Set F)) :
     (configurationHomologyEquivTensorPreBloch k F).symm (r ⊗ₜ preBlochSymbol (x : F)) =
-      r • (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass hm
+      r • (coinvariants k (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass
+        (ChainComplex.next_nat_succ 2)
         ⟨coinvariantsWord k (GL (Fin 2) F) (zeroInftyOneEmbedding x),
-          coinvariantsWord_mem_ker_d k (by decide) _ m⟩ := by
+          coinvariantsWord_mem_ker_d k (n := 3) (by decide) _ 2⟩ := by
   rw [LinearEquiv.symm_apply_eq, map_smul,
     configurationHomologyEquivTensorPreBloch_moduleCatKerHomologyClass]
   simp [TensorProduct.smul_tmul']
@@ -269,12 +265,13 @@ theorem configurationHomologyEquivPreBloch_moduleCatKerHomologyClass {m : ℕ}
 
 /-- The inverse of `configurationHomologyEquivPreBloch` sends the symbol `[x]` to the homology class
 of the quadruple `(0, ∞, 1, x)`. -/
-theorem configurationHomologyEquivPreBloch_symm_preBlochSymbol {m : ℕ}
-    (hm : (ComplexShape.down ℕ).next 3 = m) (x : ({0, 1}ᶜ : Set F)) :
+@[simp]
+theorem configurationHomologyEquivPreBloch_symm_preBlochSymbol (x : ({0, 1}ᶜ : Set F)) :
     (configurationHomologyEquivPreBloch F).symm (preBlochSymbol (x : F)) =
-      (coinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass hm
+      (coinvariants ℤ (GL (Fin 2) F) (ℙ F (Fin 2 → F))).moduleCatKerHomologyClass
+        (ChainComplex.next_nat_succ 2)
         ⟨coinvariantsWord ℤ (GL (Fin 2) F) (zeroInftyOneEmbedding x),
-          coinvariantsWord_mem_ker_d ℤ (by decide) _ m⟩ := by
+          coinvariantsWord_mem_ker_d ℤ (n := 3) (by decide) _ 2⟩ := by
   rw [LinearEquiv.symm_apply_eq]
   simp
 
