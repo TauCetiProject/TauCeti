@@ -326,7 +326,8 @@ theorem one_div_partQuot_add_two_lt_mul_abs_mul_sub_round {ξ : ℝ} {n q : ℕ}
   -- `qₙ ξ` is at least as close to an integer as `q ξ`.
   have hbest : |ξ.convErr n| ≤ |q * ξ - round (q * ξ)| := by
     have := abs_den_convergent_mul_sub_num_convergent_le ξ n (q := q)
-      (mod_cast ((convDen_pos ξ n).trans_le hqn).ne') (by rwa [← convDen_def])
+      (mod_cast ((convDen_pos ξ n).trans_le hqn).ne')
+      (by simpa only [Int.natAbs_natCast, ← convDen_def] using hq)
       (round ((q : ℝ) * ξ))
     simpa only [convErr_def, convDen_def, convNum_def, Int.cast_natCast] using this
   -- `1 = |εₙ| qₙ₊₁ + |εₙ₊₁| qₙ < |εₙ| (qₙ + qₙ₊₁)`.
