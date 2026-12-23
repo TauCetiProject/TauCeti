@@ -124,6 +124,7 @@ theorem pullback_comp (g : C(X', X'')) (hg : Set.MapsTo g Y' Y'') (f : C(X, X'))
       ⟨hg.restrict g Y' Y'', g.continuous.restrict hg⟩ σ.hom).symm)
 
 /-- Applied form of `TauCeti.RelativeTopologicalKZero.pullback_comp`. -/
+@[simp]
 theorem pullback_pullback (g : C(X', X'')) (hg : Set.MapsTo g Y' Y'') (f : C(X, X'))
     (hf : Set.MapsTo f Y Y') (z : RelativeTopologicalKZero 𝕜 X'' Y'') :
     pullback 𝕜 f hf (pullback 𝕜 g hg z) = pullback 𝕜 (g.comp f) (hg.comp hf) z := by

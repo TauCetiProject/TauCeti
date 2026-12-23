@@ -78,7 +78,7 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [Topologica
 
 /-- The composite `K(X, Y) → K⁰(X) → K⁰(Y)` vanishes. -/
 @[simp]
-theorem pullback_toTopologicalKZero (z : RelativeTopologicalKZero 𝕜 X Y) :
+theorem pullback_subtypeVal_toTopologicalKZero_eq_zero (z : RelativeTopologicalKZero 𝕜 X Y) :
     TopologicalKZero.pullback 𝕜 (.subtypeVal Y) (toTopologicalKZero 𝕜 X Y z) = 0 := by
   obtain ⟨z, rfl⟩ := mk_surjective z
   rw [toTopologicalKZero_mk, TopologicalKZero.pullback_def]
@@ -91,7 +91,8 @@ real or complex scalars when `Y` is compact and normal
 a compact Hausdorff space; no hypothesis on `X` is then needed. -/
 theorem exact_toTopologicalKZero_pullback [(restrictFunctor 𝕜 X Y).IsSummandDense] :
     Function.Exact (toTopologicalKZero 𝕜 X Y) (TopologicalKZero.pullback 𝕜 (.subtypeVal Y)) := by
-  refine fun a ↦ ⟨fun ha ↦ ?_, fun ⟨z, hz⟩ ↦ hz ▸ pullback_toTopologicalKZero z⟩
+  refine fun a ↦ ⟨fun ha ↦ ?_,
+    fun ⟨z, hz⟩ ↦ hz ▸ pullback_subtypeVal_toTopologicalKZero_eq_zero z⟩
   rw [TopologicalKZero.pullback_def] at ha
   obtain ⟨z, rfl⟩ :=
     (RelativeK0.exact_toSplitK0_splitK0Map.{max u v} (restrictFunctor 𝕜 X Y) a).1 ha
@@ -174,16 +175,13 @@ theorem exists_eq_of_trivial [CompactSpace X] [NormalSpace X]
     (z : RelativeTopologicalKZero 𝕜 X Y) :
     ∃ (A : FiniteRankAtlas 𝕜 X) (n : ℕ) (σ : (restrictFunctor 𝕜 X Y).obj A ≅
       (restrictFunctor 𝕜 X Y).obj (trivial 𝕜 X (.const X n))), z = of ⟨A, _, σ⟩ := by
-  obtain ⟨⟨A, D, σ⟩, rfl⟩ := exists_eq_of z
+  obtain ⟨z, rfl⟩ := mk_surjective z
+  obtain ⟨⟨A, D, σ⟩, rfl⟩ := RelativeK0.exists_eq_of z
   obtain ⟨n, S, ⟨f⟩⟩ := D.exists_biprod_iso_trivial
   -- Add the identity triple `(S, id, S)`, then replace `D ⊞ S` by the trivial atlas.
-  let t : (restrictFunctor 𝕜 X Y).obj (A ⊞ S) ≅ (restrictFunctor 𝕜 X Y).obj (D ⊞ S) :=
-    (RelativeK0.tripleBiprod (restrictFunctor 𝕜 X Y) ⟨A, D, σ⟩ ⟨S, S, Iso.refl _⟩).iso
-  have ht : of ⟨A ⊞ S, D ⊞ S, t⟩ = of ⟨A, D, σ⟩ :=
-    (of_tripleBiprod (Y := Y) ⟨A, D, σ⟩ ⟨S, S, Iso.refl _⟩).trans <|
-      (congrArg (_ + ·) (of_refl S)).trans (add_zero _)
-  refine ⟨A ⊞ S, n, t ≪≫ (restrictFunctor 𝕜 X Y).mapIso f, ?_⟩
-  rw [of_trans, of_mapIso, add_zero, ht]
+  refine ⟨A ⊞ S, n, ((restrictFunctor 𝕜 X Y).mapBiprod A S ≪≫ biprod.mapIso σ (Iso.refl _) ≪≫
+    ((restrictFunctor 𝕜 X Y).mapBiprod D S).symm) ≪≫ (restrictFunctor 𝕜 X Y).mapIso f, ?_⟩
+  rw [← mk_of, RelativeK0.of_trans, RelativeK0.of_mapIso, add_zero, RelativeK0.of_biprod_refl]
 
 /-- For `Y` compact and normal, the kernel of the difference map `K(X, Y) → K⁰(X)` consists of the
 classes of automorphisms over `Y` of trivial bundles of constant rank. No hypothesis on `X` is
