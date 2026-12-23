@@ -748,14 +748,7 @@ theorem LiftsAlong.precomp {i : J} {A B : Over (D.obj i)}
     {u : (Over.pullback (c.π.app i)).obj A ⟶ (Over.pullback (c.π.app i)).obj B} {k l : J}
     {g : k ⟶ i} (h : l ⟶ k) (hg : c.LiftsAlong u g) : c.LiftsAlong u (h ≫ g) := by
   obtain ⟨v, hv⟩ := hg
-  let C := Over.pullbackCompIsoOfEq (D.map_comp h g).symm
-  refine ⟨C.inv.app A ≫ (Over.pullback (D.map h)).map v ≫ C.hom.app B, ?_⟩
-  have hcoh (Z : Over (D.obj i)) := Over.pullbackCompIsoOfEq_hom_app_eq (c.w h)
-    (D.map_comp h g).symm (c.w g) (c.w (h ≫ g)) Z
-  have hnat := (Over.pullbackCompIsoOfEq (c.w h)).hom.naturality v
-  dsimp only [Functor.comp_map] at hnat
-  rw [hcoh, hcoh]
-  simp [C, reassoc_of% hnat, hv]
+  exact ⟨_, c.overPullback_map_comp_eq_precomp h hv⟩
 
 end LiftsAlong
 
