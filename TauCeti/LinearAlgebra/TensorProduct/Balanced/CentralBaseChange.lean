@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.IsTensorProduct
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Central base change of balanced tensor products
@@ -19,8 +21,7 @@ completion at primes of their central base ring.
 For a right `Λ`-module `M` and a left `Λ`-module `N`, `BalancedTensorProduct.baseChangeEquiv`
 identifies the balanced tensor product of `S ⊗[A] M` and `S ⊗[A] N` over `S ⊗[A] Λ` with
 the scalar extension of the original balanced tensor product. The comparison descends
-`TensorProduct.AlgebraTensorModule.distribBaseChange`. Both constructions use universal
-properties and require no flatness.
+`TensorProduct.AlgebraTensorModule.distribBaseChange`. Neither comparison requires flatness.
 
 `BalancedTensorProduct.includeRight` extends both factors by the unit of the new scalar ring.
 Open `scoped TauCeti.CentralBaseChange` for the ground module structure and scalar tower on
@@ -41,90 +42,41 @@ variable (A : Type*) [CommSemiring A] (S : Type*) [CommRing S] [Algebra A S]
 
 attribute [local instance low] TauCeti.CentralBaseChange.module moduleBase
 
-/-- The `A`-linear map `m ↦ 1 ⊗ m` into the extension along `Λ → S ⊗[A] Λ`. -/
-private noncomputable def includeRightBase :
-    M →ₗ[A] BalancedExtension
-      (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : Λ →ₐ[A] S ⊗[A] Λ)) M where
-  toFun m := tmul _ 1 m
-  map_add' := tmul_add 1
-  map_smul' a m := by
-    simp only [RingHom.id_apply]
-    rw [smul_tmul', ← algebraMap_smul Λ a m, tmul_smul]
-    simp only [one_mul, RingHom.coe_coe, AlgHom.commutes]
-    rw [Algebra.algebraMap_eq_smul_one]
-
-private theorem includeRightBase_apply (m : M) :
-    includeRightBase A S Λ M m = tmul _ 1 m := rfl
-
-private instance : IsScalarTower A S (BalancedExtension
-    (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : Λ →ₐ[A] S ⊗[A] Λ)) M) :=
-  IsScalarTower.to₁₂₄ A S (S ⊗[A] Λ) _
-
-/-- The map `s ⊗ m ↦ (s ⊗ 1) ⊗ m` into the balanced extension, inverse to `includeRightEquiv`. -/
-private noncomputable def centralInverse :
-    S ⊗[A] M →ₗ[S]
-      BalancedExtension
-      (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : Λ →ₐ[A] S ⊗[A] Λ)) M :=
-  (includeRightBase A S Λ M).liftBaseChange S
-
-private theorem centralInverse_tmul (s : S) (m : M) :
-    centralInverse A S Λ M (s ⊗ₜ[A] m) = tmul _ (s ⊗ₜ[A] 1) m := by
-  simp only [centralInverse, LinearMap.liftBaseChange_tmul, includeRightBase_apply,
-    smul_tmul', ← Algebra.algebraMap_eq_smul_one,
-    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
-
 private theorem lift_includeRight_tmul (s : S) (l : Λ) (m : M) :
     lift (CentralBaseChange.includeRight A S Λ M) (tmul _ (s ⊗ₜ[A] l) m) = s ⊗ₜ[A] (l • m) := by
   rw [lift_tmul, CentralBaseChange.includeRight_apply, CentralBaseChange.tmul_smul_tmul, mul_one]
 
-private theorem rightInverse_centralInverse :
-    Function.RightInverse (centralInverse A S Λ M)
-      (lift (CentralBaseChange.includeRight A S Λ M)) := by
-  have h := TensorProduct.AlgebraTensorModule.ext (A := S) (R := A)
-    (g := ((lift (CentralBaseChange.includeRight A S Λ M)).restrictScalars S).comp
-      (centralInverse A S Λ M)) (h := LinearMap.id) (fun s m ↦ by
-        simp [centralInverse_tmul])
-  intro x
-  simpa only [LinearMap.comp_apply, LinearMap.coe_restrictScalars, LinearMap.id_apply] using
-    LinearMap.congr_fun h x
-
-private theorem leftInverse_centralInverse :
-    Function.LeftInverse (centralInverse A S Λ M)
-      (lift (CentralBaseChange.includeRight A S Λ M)) := by
-  intro x
-  induction x using induction_on with
-  | tmul t m =>
-    induction t using TensorProduct.inductionOn with
-    | tmul s l =>
-      -- Balancing moves `l` back from the module factor: `(s ⊗ 1) ⊗ l • m = (s ⊗ l) ⊗ m`.
-      rw [lift_includeRight_tmul, centralInverse_tmul, tmul_smul, RingHom.coe_coe,
-        Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
-        one_mul]
-    | add t t' ht ht' => rw [add_tmul, _root_.map_add, _root_.map_add, ht, ht', ← add_tmul]
-  | add x y hx hy => rw [_root_.map_add, _root_.map_add, hx, hy]
+private theorem lift_includeRight_bijective :
+    Function.Bijective (lift (CentralBaseChange.includeRight A S Λ M)) := by
+  have h := TauCeti.Algebra.TensorProduct.isTensorProduct_mul_includeLeft_includeRight A S Λ
+  let e := h.tensorEquivBalancedExtension M
+  have he (t : S ⊗[A] M) : lift (CentralBaseChange.includeRight A S Λ M) (e t) = t := by
+    induction t with
+    | tmul s m => simp [e]
+    | add t t' ht ht' => rw [_root_.map_add, _root_.map_add, ht, ht']
+  refine Function.bijective_iff_has_inverse.mpr ⟨e, fun x ↦ ?_, he⟩
+  obtain ⟨t, rfl⟩ := e.surjective x
+  rw [he]
 
 /-- Central base change `S ⊗[A] M` is balanced extension along `Λ → S ⊗[A] Λ`, `l ↦ 1 ⊗ l`. -/
 noncomputable def includeRightEquiv :
     BalancedExtension
       (RingHomClass.toRingHom (Algebra.TensorProduct.includeRight : Λ →ₐ[A] S ⊗[A] Λ)) M
       ≃ₗ[S ⊗[A] Λ] S ⊗[A] M :=
-  { lift (CentralBaseChange.includeRight A S Λ M) with
-    invFun := centralInverse A S Λ M
-    left_inv := leftInverse_centralInverse A S Λ M
-    right_inv := rightInverse_centralInverse A S Λ M }
+  .ofBijective _ (lift_includeRight_bijective A S Λ M)
 
 /-- `includeRightEquiv` sends `(s ⊗ l) ⊗ m` to `s ⊗ (l • m)`. -/
 @[simp]
 theorem includeRightEquiv_tmul (s : S) (l : Λ) (m : M) :
     includeRightEquiv A S Λ M (tmul _ (s ⊗ₜ[A] l) m) = s ⊗ₜ[A] (l • m) := by
-  exact lift_includeRight_tmul A S Λ M s l m
+  rw [includeRightEquiv, LinearEquiv.ofBijective_apply, lift_includeRight_tmul]
 
 /-- The inverse of `includeRightEquiv` sends `s ⊗ m` to `(s ⊗ 1) ⊗ m`, inserting the unit
 of `Λ`. -/
 @[simp]
 theorem includeRightEquiv_symm_tmul (s : S) (m : M) :
     (includeRightEquiv A S Λ M).symm (s ⊗ₜ[A] m) = tmul _ (s ⊗ₜ[A] 1) m := by
-  exact centralInverse_tmul A S Λ M s m
+  rw [LinearEquiv.symm_apply_eq, includeRightEquiv_tmul, one_smul]
 
 /-- The comparison sends the balanced unit map to the central unit map. -/
 @[simp]

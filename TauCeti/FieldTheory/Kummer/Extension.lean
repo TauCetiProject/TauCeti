@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.FieldTheory.SeparableDegree
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.FieldTheory.Minpoly.DegreeBound
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Binomial extensions and valuative irreducibility
@@ -147,8 +148,7 @@ theorem _root_.Valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one (v : Valuatio
   rw [natDegree_X_pow_sub_C, hdim]
   -- The norm `N` of a root of `g` satisfies `N ^ n = a ^ deg g`.
   have key : (Algebra.norm F (AdjoinRoot.root g)) ^ n = a ^ g.natDegree := by
-    have := eval₂_eq_zero_of_dvd_of_eval₂_eq_zero _ _ hg' (AdjoinRoot.eval₂_root g)
-    rw [eval₂_sub, eval₂_pow, eval₂_C, eval₂_X, sub_eq_zero] at this
+    have := dvd_X_pow_sub_C_iff_root_pow_eq.mp hg'
     rw [← map_pow, this, ← AdjoinRoot.algebraMap_eq, Algebra.norm_algebraMap, hdim]
   -- Taking orders, `n` divides `deg g · ord_v a`, hence `deg g`.
   have hord : (n : ℤ) * v.ord (Algebra.norm F (AdjoinRoot.root g)) =

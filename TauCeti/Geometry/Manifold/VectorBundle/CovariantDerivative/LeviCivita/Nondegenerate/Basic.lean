@@ -39,9 +39,9 @@ modelled on any real normed space; only the tensoriality lemmas for the Koszul e
 assumes a finite-dimensional model, and nondegeneracy is injectivity of `g` into the continuous
 dual: no continuous inverse is needed, so uniqueness also holds for weak metrics on Banach
 manifolds, for which existence of a compatible torsion-free connection does not follow from
-nondegeneracy alone. The second part
-specializes to smooth metrics on finite-dimensional manifolds, where a Levi-Civita connection is
-a compatible connection whose torsion tensor vanishes.
+nondegeneracy alone. On finite-dimensional manifolds a Levi-Civita connection is a compatible
+connection whose torsion tensor vanishes. The vanishing covariant metric derivative characterizes
+compatibility for metrics of nonzero regularity.
 
 For the metric of a Riemannian bundle instance, these notions agree with Mathlib's
 `CovariantDerivative.IsMetricCompatible` and `CovariantDerivative.IsLeviCivitaConnection`, and
@@ -66,7 +66,7 @@ the nondegenerate metric obtained from the bundled Riemannian metric.
   derivative compatible with `g`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.two_apply_eq_koszul` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff`: the Koszul formula,
-  and its characterization of the Levi-Civita connections of a smooth metric on a
+  and its characterization of the Levi-Civita connections of a metric on a
   finite-dimensional manifold.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.uniqueness` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.difference_eq_zero`:
@@ -302,9 +302,9 @@ theorem leviCivitaConnection_unique (h : g.IsMetricCompatible cov) (ht : cov.IsT
 
 end AnyRegularity
 
-section Smooth
+section LeviCivita
 
-variable {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
+variable {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
 
 /-! ### Levi-Civita connections -/
 
@@ -312,9 +312,10 @@ variable [FiniteDimensional ℝ E]
 
 /-- A covariant derivative on the tangent bundle is compatible with a nondegenerate metric `g`
 exactly when the covariant derivative `∇g` of `g`, as a field of bilinear forms, vanishes. -/
-theorem isMetricCompatible_iff_derivBilinearTensor_eq_zero :
+theorem isMetricCompatible_iff_derivBilinearTensor_eq_zero
+    (hk : k ≠ 0) :
     g.IsMetricCompatible cov ↔ ∀ x, cov.derivBilinearTensor g x = 0 :=
-  (cov.derivBilinearTensor_eq_zero_iff fun _ _ _ ↦ g.mdifferentiableAt_apply (by simp)).symm
+  (cov.derivBilinearTensor_eq_zero_iff fun _ _ _ ↦ g.mdifferentiableAt_apply hk).symm
 
 variable (g) in
 /-- A covariant derivative on the tangent bundle is a **Levi-Civita connection** of the
@@ -341,9 +342,10 @@ theorem isLeviCivitaConnection_iff_isMetricCompatible_and_isTorsionFree :
 
 /-- The covariant derivative of a nondegenerate metric along one of its Levi-Civita connections
 vanishes. -/
-theorem IsLeviCivitaConnection.derivBilinearTensor_eq_zero (h : g.IsLeviCivitaConnection cov)
-    (x : M) : cov.derivBilinearTensor g x = 0 :=
-  isMetricCompatible_iff_derivBilinearTensor_eq_zero.mp h.isMetricCompatible x
+theorem IsLeviCivitaConnection.derivBilinearTensor_eq_zero
+    (h : g.IsLeviCivitaConnection cov) (hk : k ≠ 0) (x : M) :
+    cov.derivBilinearTensor g x = 0 :=
+  (isMetricCompatible_iff_derivBilinearTensor_eq_zero hk).mp h.isMetricCompatible x
 
 /-- **The Koszul formula**: for a Levi-Civita connection `∇` of a nondegenerate metric `g`,
 `2 g(∇_X Y, Z)` is the Koszul expression of `g`. -/
@@ -402,6 +404,33 @@ theorem isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
   (isLeviCivitaConnection_iff_of_apply_eq_inner (ofRiemannianBundle_apply I M)).mpr
     (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
 
-end Smooth
+end LeviCivita
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- The Levi-Civita connection of a `C¹` or more regular bundled Riemannian metric also serves
+as the Levi-Civita connection of its associated nondegenerate metric. -/
+theorem isLeviCivitaConnection_toNondegenerateMetric {n : ℕ∞ω}
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (hg : 1 ≤ n) :
+    let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+      IsContMDiffRiemannianBundle.of_le hg
+    g.toNondegenerateMetric.IsLeviCivitaConnection
+      (CovariantDerivative.leviCivitaConnection I M) := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle I 1 E (TangentSpace I : M → Type _) :=
+    IsContMDiffRiemannianBundle.of_le hg
+  exact (ContMDiffNondegenerateMetric.isLeviCivitaConnection_iff_of_apply_eq_inner
+    fun x v w ↦ (g.toNondegenerateMetric_apply x v w).trans
+      (g.inner_riemannianBundle x v w).symm).2
+    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I)
+
+end Bundle.ContMDiffRiemannianMetric

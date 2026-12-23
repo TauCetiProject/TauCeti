@@ -10,6 +10,7 @@ public import TauCeti.Topology.MetricSpace.CyclicDistanceCut
 public import Mathlib.Topology.Connected.PathConnected
 import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 
 /-!
 # The distance cuts of the flat circle and their winding numbers

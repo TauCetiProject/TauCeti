@@ -251,7 +251,7 @@ private theorem HasCompactSpatialSupport.seminorm_slice_le (ha : a.HasCompactSpa
   · have hD : ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (y, ξ)) x‖ ≤
         ∑ r : Fin l → Fin n, Symbol.seminorm K (List.ofFn r) [] a * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
       refine (norm_iteratedFDeriv_le_sum_coordinateDeriv
-        ((a.contDiff_coefficient_slice ξ).of_le (mod_cast le_top)) x).trans
+        ((a.contDiff_coefficient_slice ξ).of_le (mod_cast le_top)).contDiffAt).trans
           (Finset.sum_le_sum fun r _ ↦ ?_)
       simpa [mixedDeriv_def, coordinateDeriv_nil] using le_seminorm K (List.ofFn r) [] a hx ξ
     calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (fun y ↦ a.coefficient (y, ξ)) x‖
@@ -541,7 +541,7 @@ theorem exists_norm_iteratedFDeriv_fourier_slice_le_seminorm (K : Compacts (Coor
   refine ⟨∑ w, q w, Seminorm.continuous_finsetSum fun w _ ↦ hq w, fun a haK η ξ ↦ ?_⟩
   have ha : a.HasCompactSpatialSupport := hasCompactSpatialSupport_iff.2 ⟨K, K.isCompact, haK⟩
   refine (norm_iteratedFDeriv_le_sum_coordinateDeriv
-    ((ha.contDiff_fourier_slice η).of_le (mod_cast le_top)) ξ).trans ?_
+    ((ha.contDiff_fourier_slice η).of_le (mod_cast le_top)).contDiffAt).trans ?_
   rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_mul, Finset.sum_mul]
   refine Finset.sum_le_sum fun w _ ↦ ?_
   simpa using hqa w a haK η ξ

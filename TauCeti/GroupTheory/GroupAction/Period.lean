@@ -14,14 +14,30 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 For a group `G` acting on `α`, the period of `g : G` at `a` is the least `n > 0` with
 `g ^ n • a = a`, or zero if no such `n` exists. It is constant along the orbit of `a` under
 the powers of `g` (`MulAction.minimalPeriod_zpow_smul`).
+
+If `a` is a point of period `n` of the action of `g`, then an integer power `g ^ m` acts on `a` as
+the power reduced modulo `n` (`Function.IsPeriodicPt.zpow_emod_smul`). This is the integer-power
+analogue of `Function.IsPeriodicPt.iterate_mod_apply`; unlike in `MulAction.zpow_mod_period_smul`,
+`n` is any period of `a`, not necessarily the minimal one.
+
 For a point fixed by `g ^ 2`, `MulAction.zpow_smul_eq_ite_of_sq_smul_eq` reads the translated
-point off the parity of the exponent using Mathlib's `MulAction.zpow_smul_eq_iff_period_dvd` and
-`MulAction.zpow_mod_period_smul`. The product version
+point off the parity of the exponent. The product version
 `MulAction.mul_zpow_smul_eq_ite_of_smul_eq` applies when the second factor fixes the point and
 its translate by the first factor, whose square fixes the point.
 -/
 
 public section
+
+/-- If `a` is a point of period `n` of the action of `g`, then `g ^ m` acts on `a` as
+`g ^ (m % n)`. -/
+@[to_additive /-- If `a` is a point of period `n` of the action of `g`, then `m • g` acts on `a`
+as `(m % n) • g`. -/]
+theorem Function.IsPeriodicPt.zpow_emod_smul {G α : Type*} [Group G] [MulAction G α] {g : G}
+    {n : ℕ} {a : α} (h : IsPeriodicPt (g • ·) n a) (m : ℤ) : g ^ (m % n) • a = g ^ m • a := by
+  have hdvd : (MulAction.period g a : ℤ) ∣ n := Int.natCast_dvd_natCast.2 <|
+    MulAction.pow_smul_eq_iff_period_dvd.1 (MulAction.isPeriodicPt_smul_iff.1 h)
+  rw [← MulAction.zpow_mod_period_smul m, ← MulAction.zpow_mod_period_smul (m % n),
+    Int.emod_emod_of_dvd m hdvd]
 
 namespace MulAction
 
@@ -43,11 +59,7 @@ theorem minimalPeriod_zpow_smul {G α : Type*} [Group G] [MulAction G α] (g : G
 it to `g • a`. -/
 theorem zpow_smul_eq_ite_of_sq_smul_eq {G α : Type*} [Group G] [MulAction G α] (g : G)
     {a : α} (ha : g ^ 2 • a = a) (n : ℤ) : g ^ n • a = if Even n then a else g • a := by
-  have hperiod : (period g a : ℤ) ∣ 2 :=
-    zpow_smul_eq_iff_period_dvd.mp (by simpa only [zpow_ofNat] using ha)
-  have hmod : g ^ n • a = g ^ (n % 2) • a := by
-    rw [← zpow_mod_period_smul n, ← Int.emod_emod_of_dvd n hperiod, zpow_mod_period_smul]
-  rw [hmod]
+  rw [← (isPeriodicPt_smul_iff.2 ha).zpow_emod_smul n, Nat.cast_ofNat]
   by_cases hn : Odd n
   · rw [Int.odd_iff.mp hn, zpow_one, ite_eq_right (Int.not_even_iff_odd.mpr hn)]
   · rw [Int.not_odd_iff.mp hn, zpow_zero, one_smul, ite_eq_left (Int.not_odd_iff_even.mp hn)]

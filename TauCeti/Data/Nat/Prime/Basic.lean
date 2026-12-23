@@ -7,14 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Data.Nat.Prime.Basic
+public import Mathlib.Order.Northcott
 
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Data.Nat.Factors
 import Mathlib.Data.Nat.Prime.Infinite
 
 /-!
-# Prime natural numbers: the `Fact` instance on the subtype, the primes prime to `6`, and
-gcd and lcm with a multiple by a prime
+# Prime natural numbers: the `Fact` and `Northcott` instances on the subtype, the primes
+prime to `6`, and gcd and lcm with a multiple by a prime
 
 Mathlib's `Nat.Primes` is the subtype of prime natural numbers. Much of the prime-indexed API
 (`ZMod p` as a field, the `p`-adic integers `ℤ_[p]`, Sylow theory) takes its prime as a natural
@@ -22,6 +23,9 @@ number `p : ℕ` together with an instance `[Fact p.Prime]`, so a family indexed
 as `∀ p : Nat.Primes, ℤ_[p]`, can only be written once the primality of `(p : ℕ)` is available to
 instance search. Mathlib supplies it only as a local instance
 (`Mathlib/NumberTheory/Padics/HeightOneSpectrum.lean`); this module makes it global.
+Only finitely many primes lie below any bound, so the coercion `Nat.Primes → ℕ` is `Northcott`;
+this lets Mathlib's Northcott-indexed products, such as
+`ArithmeticFunction.tendsTo_eulerProduct_ofPowerSeries`, be indexed by primes.
 
 Arguments that treat the primes `2` and `3` separately, as for Weierstrass equations, need the
 complementary fact that every other prime, that is, every prime `p ≥ 5`, does not divide `6`;
@@ -45,6 +49,7 @@ order congruent to `1`.
 * `Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le`: a prime dividing a nonzero multiset
   product is at most any common upper bound on the factors it divides.
 * `Nat.Primes.instFactPrime`: for `p : Nat.Primes`, the instance `Fact (p : ℕ).Prime`.
+* `Nat.Primes.instNorthcottCoe`: only finitely many primes lie below any bound.
 * `Nat.Prime.not_dvd_six_of_five_le`: a prime `p ≥ 5` does not divide `6`.
 * `Nat.Prime.not_dvd_two_pow`: an odd prime does not divide a power of `2`.
 * `Nat.Prime.prime_and_dvd_iff_eq`: the only prime divisible by a prime `p` is `p` itself.
@@ -78,6 +83,10 @@ theorem Nat.Prime.le_of_dvd_multiset_prod_of_forall_dvd_le {n p : ℕ} {A : Mult
 the prime-indexed API, for instance the `p`-adic integers `ℤ_[p]`, can be used for `p : Nat.Primes`.
 -/
 instance Nat.Primes.instFactPrime (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
+
+/-- Only finitely many primes lie below any bound. -/
+instance Nat.Primes.instNorthcottCoe : Northcott fun p : Nat.Primes ↦ (p : ℕ) where
+  finite_le b := (Set.finite_le_nat b).preimage Nat.Primes.coe_nat_injective.injOn
 
 /-- **A prime at least `5` does not divide `6`**: the primes dividing `6` are `2` and `3`. -/
 theorem Nat.Prime.not_dvd_six_of_five_le {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) : ¬ p ∣ 6 :=

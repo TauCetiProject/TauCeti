@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.NondegenerateMetric
 
 /-!
 # Full curvature norms from metric jets
@@ -155,7 +156,8 @@ theorem riemannCurvatureTensor_basisAt_eq_riemannLoweredOfJet
   let g₁ k i j := fderiv ℝ (fun p ↦ m p (b i) (b j)) z (b k)
   let g₂ l k i j := fderiv ℝ (fun p ↦ fderiv ℝ (fun p' ↦ m p' (b i) (b j)) p (b k))
     z (b l)
-  have hgram : Matrix.gram ℝ B = g₀ := r.gram_basisAt_eq_chartMetric b hy
+  have hgram : Matrix.gram ℝ B = g₀ := by
+    simpa only [LinearMap.toMatrix₂Aux_eq] using r.gram_basisAt_eq_chartMetric b hy
   have hcoords (n : ι) : B.repr (cov.curvatureTensor y (B i) (B j) (B k)) n =
       riemannOfJet g₀ g₁ g₂ i j k n :=
     r.curvatureTensor_basisAt_repr_eq_riemannOfJet b hy hint i j k n
@@ -188,7 +190,8 @@ theorem riemannCurvatureNorm_sq_eq_riemannCurvatureNormSqOfJet
   let g₁ k i j := fderiv ℝ (fun p ↦ m p (b i) (b j)) z (b k)
   let g₂ l k i j := fderiv ℝ (fun p ↦ fderiv ℝ (fun p' ↦ m p' (b i) (b j)) p (b k))
     z (b l)
-  have hgram : Matrix.gram ℝ B = g₀ := r.gram_basisAt_eq_chartMetric b hy
+  have hgram : Matrix.gram ℝ B = g₀ := by
+    simpa only [LinearMap.toMatrix₂Aux_eq] using r.gram_basisAt_eq_chartMetric b hy
   have hlowered (i j k l : ι) :
       cov.riemannCurvatureTensor y (B i) (B j) (B k) (B l) =
         riemannLoweredOfJet g₀ g₁ g₂ i j k l :=

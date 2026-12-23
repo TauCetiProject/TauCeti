@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
+public import Mathlib.Topology.Algebra.UniformFilterBasis
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
@@ -157,6 +158,22 @@ theorem inclusion_injective : Injective (inclusion I G C) :=
 @[ext]
 theorem ext {a b : FixedSupport I G C} (h : inclusion I G C a = inclusion I G C b) : a = b :=
   inclusion_injective h
+
+/-- Test functions supported in a finite set form a finite-dimensional space. -/
+theorem finiteDimensional (hC : C.Finite) :
+    FiniteDimensional ℂ (FixedSupport I G C) := by
+  let := hC.fintype
+  let r : FixedSupport I G C →ₗ[ℂ] C → ℂ :=
+    LinearMap.pi fun x ↦ (LinearMap.proj x.val).comp
+      ((toFunction I G).comp (inclusion I G C))
+  apply FiniteDimensional.of_injective r
+  refine (injective_iff_map_eq_zero r).2 fun a ha ↦ inclusion_injective ?_
+  rw [map_zero]
+  ext x
+  by_cases hx : x ∈ C
+  · simpa [r] using congrFun ha ⟨x, hx⟩
+  · simpa using image_eq_zero_of_notMem_tsupport (f := inclusion I G C a)
+      (fun h ↦ hx (tsupport_inclusion_subset a h))
 
 end FixedSupport
 
@@ -354,6 +371,13 @@ instance : IsTopologicalAddGroup (FixedSupport I G C) :=
 
 instance : ContinuousSMul ℂ (FixedSupport I G C) :=
   (withSeminorms I G C).continuousSMul
+
+/-- The uniform structure of the fixed-support space as a topological additive group. -/
+instance instUniformSpace : UniformSpace (FixedSupport I G C) :=
+  fast_instance% (seminormFamily I G C).addGroupFilterBasis.uniformSpace
+
+instance instIsUniformAddGroup : IsUniformAddGroup (FixedSupport I G C) :=
+  (seminormFamily I G C).addGroupFilterBasis.isUniformAddGroup
 
 /-- **The fixed-support seminorms separate points**: the seminorm of the empty word is the
 supremum norm. -/

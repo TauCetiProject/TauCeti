@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
+import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -169,7 +171,8 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 theorem psumAlgHom_esymmPsumPoly (n : ℕ) :
     psumAlgHom R (esymmPsumPoly R n) = DirectSum.of _ n (stableEsymm R n) :=
   ext_specialization fun d => by
-    rw [specialization_psumAlgHom, aeval_psum_esymmPsumPoly, specialization_of,
+    rw [specialization_psumAlgHom,
+      aeval_psum_esymmPsumPoly _ (IsUnit.natCast_factorial_of_algebra ℚ n), specialization_of,
       coe_stableSymmetricProj_stableEsymm]
 
 /-- The algebra homomorphism `R[X₀, X₁, …] → R[X₀, X₁, …]` sending `X r` to `E_(r + 1)`, the
@@ -192,7 +195,7 @@ private theorem esymmPsumAlgHom_surjective : Function.Surjective (esymmPsumAlgHo
     intro r
     induction r using Nat.strong_induction_on with
     | _ r ih =>
-      have h := mul_esymmPsumPoly_succ R r
+      have h := mul_esymmPsumPoly_succ (isUnit_natCast_of_ne_zero ℚ (A := R) r.succ_ne_zero)
       rw [← add_sum_erase _ _ (by simp : ((0 : ℕ), r) ∈ antidiagonal r), esymmPsumPoly_zero,
         mul_one] at h
       have hrest : ∑ x ∈ (antidiagonal r).erase (0, r),

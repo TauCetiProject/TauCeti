@@ -453,6 +453,14 @@ def vacuumPBWEquiv : Uneg ≃ₗ[K] VacuumModule Φ hΦ hΦs a :=
       rw [← smul_vacuum_eq_zero_iff, sub_smul, sub_eq_zero] at hy
       simp [hy]⟩
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- The affine vacuum module is nontrivial over every field and at every central value. -/
+instance instNontrivialVacuumModule : Nontrivial (VacuumModule Φ hΦ hΦs a) := by
+  let f : Uneg →ₐ[K] K := UniversalEnvelopingAlgebra.lift K
+    (0 : negativeLieSubalgebra Φ hΦ hΦs →ₗ⁅K⁆ K)
+  let _ : Nontrivial Uneg := f.toRingHom.domain_nontrivial
+  exact (vacuumPBWEquiv Φ hΦ hΦs a).injective.nontrivial
+
 variable {Φ hΦ hΦs a}
 
 /-- The PBW identification sends `y` to `y |0⟩`. -/

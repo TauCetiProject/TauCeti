@@ -33,6 +33,11 @@ at the image of a point, with zero chart first jet there, then so does its pullb
 vanishing to first order along a submanifold, such as the tube primitives used by the relative
 Moser theorem, are transported along diffeomorphisms.
 
+On an open subset `U`, if the differential of `f` at `y ∈ U` carries the exterior derivative of
+a one-form `β` on vectors of `ker α_y` to `c` times that of `α`, then so does the pullback of `β`
+along the restriction of `f` to `U`, compared with the restriction of `α`
+(`TauCeti.SmoothForm.mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul`).
+
 ## References
 
 * John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Proposition 14.26.
@@ -336,6 +341,26 @@ theorem mextDeriv_mpullback_comp_subtypeVal_apply_two {U : TopologicalSpace.Open
       mextDeriv φ.val (f x) ![mfderiv I I' f x v, mfderiv I I' f x w] := by
   rw [mextDeriv_mpullback_apply_two, Manifold.mfderiv_comp_subtype_val_apply,
     Manifold.mfderiv_comp_subtype_val_apply, Function.comp_apply]
+
+/-- **First-order data on an open subset: the exterior derivatives.** Let `f : M → M'` be smooth on
+an open subset `U` of `M`, and let `y ∈ U` with `dβ(df_y v, df_y w) = c dα(v, w)` for `v` and `w`
+in `ker α_y`. Then the same holds at `y` for the pullback of `β` along the restriction of `f` to
+`U` and the restriction of `α`. -/
+theorem mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul {U : TopologicalSpace.Opens M}
+    {f : M → M'} (hf : ContMDiff I I' ∞ (f ∘ (Subtype.val : U → M))) {α : SmoothForm I M ℝ 1}
+    {β : SmoothForm I' M' ℝ 1} {y : U} {c : ℝ}
+    (h : ∀ v ∈ RoughForm.ker α.val y, ∀ w ∈ RoughForm.ker α.val y,
+      mextDeriv β.val (f y) ![mfderiv I I' f y v, mfderiv I I' f y w] =
+        c * mextDeriv α.val y ![v, w])
+    {v w : TangentSpace I y}
+    (hv : v ∈ RoughForm.ker (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y)
+    (hw : w ∈ RoughForm.ker (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y) :
+    mextDeriv (mpullback _ hf β).val y ![v, w] =
+      c * mextDeriv (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y ![v, w] := by
+  rw [RoughForm.mem_ker, coe_mpullback_subtype_val_apply] at hv hw
+  rw [mextDeriv_mpullback_comp_subtypeVal_apply_two, mextDeriv_mpullback_apply_two]
+  simpa only [Manifold.mfderiv_subtype_val_apply, Function.comp_apply] using
+    h v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw)
 
 end SmoothForm
 
