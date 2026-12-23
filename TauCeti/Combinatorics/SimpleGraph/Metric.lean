@@ -41,6 +41,8 @@ steps form a path of length `n`.
   of a vertex in a preconnected graph that is not complete.
 * `SimpleGraph.Adj.dist_le_two`: two vertices joined by a walk of two edges are at distance at
   most `2`.
+* `SimpleGraph.Walk.exists_mem_support_dist_eq`: along a walk from `u` to `v`, the distance from
+  a fixed vertex takes every value from its value at `u` up to its value at `v`.
 * `SimpleGraph.card_adj_dist_add_card_add_card_eq_degree`: the degree of `y` is the number of its
   neighbours `z` with `dist x z + 1 = dist x y` (one step closer to `x`), `dist x z = dist x y`
   and `dist x z = dist x y + 1` (one step further away).
@@ -130,6 +132,20 @@ theorem exists_adj_dist_eq {x y : V} {i : ℕ} (h : G.dist x y = i + 1) :
 /-- Two vertices joined by a walk of two edges are at distance at most `2`. -/
 theorem Adj.dist_le_two {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) : G.dist a c ≤ 2 :=
   G.dist_le (.cons hab (.cons hbc .nil))
+
+/-- Along a walk from `u` to `v`, the distance from `x` takes every value from its value at `u` up
+to its value at `v`, since the distances from `x` of adjacent vertices differ by at most one. -/
+theorem Walk.exists_mem_support_dist_eq {x u v : V} (p : G.Walk u v) {j : ℕ}
+    (hu : G.dist x u ≤ j) (hv : j ≤ G.dist x v) : ∃ w ∈ p.support, G.dist x w = j := by
+  induction p with
+  | nil => exact ⟨_, Walk.start_mem_support _, by omega⟩
+  | @cons a b c h q ih =>
+    by_cases ha : G.dist x a = j
+    · exact ⟨a, Walk.start_mem_support _, ha⟩
+    have hb : G.dist x b ≤ j := by
+      rcases h.diff_dist_adj (u := x) with hb | hb | hb <;> omega
+    obtain ⟨w, hw, hwj⟩ := ih hb hv
+    exact ⟨w, Walk.support_cons h q ▸ List.mem_cons_of_mem a hw, hwj⟩
 
 /-- If `y` is the only neighbour of `x`, then every vertex `b ≠ x` reachable from `x` is one step
 farther from `x` than from `y`. -/

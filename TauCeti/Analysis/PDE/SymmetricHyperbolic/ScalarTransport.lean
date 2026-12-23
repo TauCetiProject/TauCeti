@@ -70,7 +70,7 @@ theorem scalarTransport_isClassicalSolution (a : ℝ) :
   · rw [fderivWithin_univ, hL, L.fderiv]
     ext i
     fin_cases i
-    simp [L]
+    simp [L, ofLp_principalPart]
 
 /-- Every positive-speed round cone centered at the transport speed dominates scalar transport. -/
 theorem scalarTransport_dominates (a : ℝ) (U : EuclideanSpace ℝ (Fin 1)) {c : ℝ} (hc : 0 < c) :

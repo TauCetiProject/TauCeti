@@ -90,6 +90,8 @@ low-frequency blocks sum in `L^∞`
   elements carry their tempered distribution `toDistr` and weighted blocks `weightedBlocks`. The
   weighted blocks form a linear isometry `TauCeti.HomogeneousBesovSpace.weightedBlocksₗᵢ` into
   `ℓ^q(ℤ, Lᵖ)`, and `TauCeti.HomogeneousBesovSpace.block` is the block `Pⱼ u` as an `Lᵖ` function.
+* `TauCeti.HomogeneousBesovSpace.isVanishingOn_fourier_block`: the spectrum of the block `Pⱼ u`
+  lies in the dyadic annulus `2^{j-1} φ.rIn ≤ ‖ξ‖ ≤ 2^j φ.rOut`.
 * `TauCeti.HomogeneousBesovSpace.eNorm_eq_tsum_rpow`: for `q < ∞` the seminorm is the `ℓ^q` norm
   of the weighted block norms in `[0, ∞]`.
 * `TauCeti.HomogeneousBesovSpace.tsum_eNorm_weightedBlocks`: for `q = 1` the seminorm is the sum
@@ -610,6 +612,14 @@ theorem coe_block (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
     (u.block j : 𝓢'(E, F)) = homogeneousLittlewoodPaleyBlock F φ j u.toDistr := by
   rw [block, Lp.toTemperedDistribution_smul, coe_weightedBlocks_apply,
     inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
+
+/-- The spectrum of the block `Pⱼ u` lies in the dyadic annulus
+`2^{j-1} φ.rIn ≤ ‖ξ‖ ≤ 2^j φ.rOut`, written as a difference of two balls. -/
+theorem isVanishingOn_fourier_block (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
+    IsVanishingOn (𝓕 (u.block j : 𝓢'(E, F)) : 𝓢'(E, F))
+      (Metric.closedBall 0 (2 ^ j * φ.rOut) \ Metric.ball 0 (2 ^ (j - 1) * φ.rIn))ᶜ := by
+  rw [coe_block, Set.compl_sdiff]
+  exact isVanishingOn_fourier_homogeneousLittlewoodPaleyBlock φ j _
 
 theorem weightedBlocks_apply (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
     u.weightedBlocks j = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • u.block j := by

@@ -68,6 +68,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   scalars is a base-change map.
 * `Module.Basis.isPushout_of_algebraMap_eq`: compatible bases identify an algebra as the scalar
   extension of an under-semiring model.
+* `Module.Basis.isLocalizedModule_of_map_basis`,
+  `Module.Basis.isLocalizedModule_of_map_basis_of_smul_eq`: a linear map sending a basis to a basis
+  over a localization at the image of a submonoid `T` is a localization at `T`.
 * `IsBaseChange.tensorProduct`: a tensor product of base changes is a base change of the tensor
   product.
 * `IsBaseChange.equiv_toLinearMap`: the underlying `S`-linear map of `hf.equiv` is
@@ -158,6 +161,44 @@ theorem Module.Basis.isPushout_of_algebraMap_eq
     (c : Basis ι A C) (b : Basis ι S B)
     (h : ∀ i, algebraMap C B (c i) = b i) : Algebra.IsPushout A S C B :=
   ⟨c.isBaseChange_of_map_basis b (IsScalarTower.toAlgHom A C B).toLinearMap h⟩
+
+/-- Let `T` be a submonoid of `S` and `B` the localization of an `S`-algebra `A` at the image of
+`T`. An `A`-linear map from an `A`-module to a `B`-module that sends a basis over `A` to a basis
+over `B` is, over `S`, a localization at `T`. -/
+theorem Module.Basis.isLocalizedModule_of_map_basis
+    {S A B M N ι : Type*} [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra S A]
+    [Algebra A B] (T : Submonoid S) [IsLocalization (Algebra.algebraMapSubmonoid A T) B]
+    [AddCommMonoid M] [Module A M] [Module S M] [IsScalarTower S A M]
+    [AddCommMonoid N] [Module A N] [Module B N] [Module S N] [IsScalarTower A B N]
+    [IsScalarTower S A N] (c : Basis ι A M) (b : Basis ι B N) (f : M →ₗ[A] N)
+    (h : ∀ i, f (c i) = b i) : IsLocalizedModule T (f.restrictScalars S) :=
+  have : IsLocalizedModule (Algebra.algebraMapSubmonoid A T) f :=
+    (isLocalizedModule_iff_isBaseChange (Algebra.algebraMapSubmonoid A T) B f).2 <|
+      c.isBaseChange_of_map_basis b f h
+  IsLocalizedModule.restrictScalars T f
+
+/-- A form of `Module.Basis.isLocalizedModule_of_map_basis` without scalar towers, for modules
+that already carry actions of `S` (for instance a second, unrelated one through `A`). Let `B` be
+the localization of `A` at the image of a submonoid `T` under a ring map `g : S →+* A`, and let `S`
+act on an `A`-module `M` and a `B`-module `N` through `g`. An `S`-linear map `M → N` that is
+semilinear over `A → B` and sends a basis over `A` to a basis over `B` is a localization at `T`. -/
+theorem Module.Basis.isLocalizedModule_of_map_basis_of_smul_eq
+    {S A B M N ι : Type*} [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra A B]
+    (g : S →+* A) (T : Submonoid S) [IsLocalization (T.map g) B]
+    [AddCommMonoid M] [Module A M] [Module S M] [AddCommMonoid N] [Module B N] [Module S N]
+    (hM : ∀ (r : S) (x : M), r • x = g r • x)
+    (hN : ∀ (r : S) (x : N), r • x = algebraMap A B (g r) • x)
+    (c : Basis ι A M) (b : Basis ι B N) (f : M →ₗ[S] N)
+    (hf : ∀ (r : A) (x : M), f (r • x) = algebraMap A B r • f x) (h : ∀ i, f (c i) = b i) :
+    IsLocalizedModule T f := by
+  let : Algebra S A := g.toAlgebra
+  let : Module A N := Module.compHom N (algebraMap A B)
+  have : IsScalarTower A B N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
+  have : IsScalarTower S A N := .of_algebraMap_smul fun r x ↦ (hN r x).symm
+  -- `Algebra.algebraMapSubmonoid A T` is `T.map (algebraMap S A)`, and `algebraMap S A` is `g`.
+  have : IsLocalization (Algebra.algebraMapSubmonoid A T) B := ‹IsLocalization (T.map g) B›
+  exact c.isLocalizedModule_of_map_basis T b { f with map_smul' := hf } h
 
 end Basis
 
