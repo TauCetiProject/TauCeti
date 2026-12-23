@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.RealCharts
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.Distributions.Beta.Reflection
 
 /-!
 # Fisher's F distribution
@@ -27,6 +28,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 ## Main results
 
 * `fisherSnedecorMeasure_eq_map` — the beta pushforward characterization.
+* `betaMeasure_map_eq_fisherSnedecorMeasure` — the reflected beta pushforward for nonnegative
+  degrees of freedom.
 * `isProbabilityMeasure_fisherSnedecorMeasure_iff` — the exact parameter range for a probability
   measure.
 * `fisherSnedecorMap_image_Ioo` — the image of the open unit interval.
@@ -147,6 +150,19 @@ theorem measurable_fisherSnedecorMapInv (m n : ℝ) :
     Measurable (fisherSnedecorMapInv m n) := by
   unfold fisherSnedecorMapInv
   fun_prop
+
+/-- For nonnegative real degrees of freedom `m` and `n`, the image of `Beta(n / 2, m / 2)`
+under `x ↦ (n / m) * ((1 - x) / x)` is `F(m, n)`. Both measures vanish if either degree is zero. -/
+theorem betaMeasure_map_eq_fisherSnedecorMeasure (hm : 0 ≤ m) (hn : 0 ≤ n) :
+    (betaMeasure (n / 2) (m / 2)).map (fun x ↦ n / m * ((1 - x) / x)) =
+      fisherSnedecorMeasure m n := by
+  rcases hm.eq_or_lt with rfl | hm
+  · simp
+  rcases hn.eq_or_lt with rfl | hn
+  · simp
+  rw [fisherSnedecorMeasure_eq_map hm hn, ← betaMeasure_map_one_sub (n / 2) (m / 2),
+    Measure.map_map (measurable_fisherSnedecorMap _ _) (by fun_prop)]
+  simp only [Function.comp_def, fisherSnedecorMap_def, sub_sub_cancel, mul_div_assoc]
 
 /-! ### Support and the inverse -/
 

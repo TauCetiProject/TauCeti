@@ -11,7 +11,12 @@ public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
-# Essential images closed under zero objects and biproducts
+# Properties of objects closed under biproducts
+
+In a category with finite biproducts, closure of a replete property under finite products only has
+to be checked on the chosen finite biproducts
+(`CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct`). The version for
+binary products is `CategoryTheory.ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod`.
 
 The essential image of a functor preserving zero morphisms contains a zero object as soon as the
 source has one (`CategoryTheory.Functor.essImage_containsZero`), and the essential image of a
@@ -23,6 +28,8 @@ preserves.
 
 ## Main results
 
+* `CategoryTheory.ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct`: closure under
+  finite products can be checked on finite biproducts.
 * `CategoryTheory.Functor.essImage_containsZero`: the essential image contains a zero object.
 * `CategoryTheory.Functor.essImage_isClosedUnderBinaryProducts`: the essential image is closed
   under binary products.
@@ -31,6 +38,24 @@ preserves.
 -/
 
 public section
+
+namespace CategoryTheory.ObjectProperty
+
+open Limits
+
+/-- **For a replete property, closure under finite products only has to be checked on finite
+biproducts**, since in a category with finite biproducts every finite product is one. -/
+theorem isClosedUnderFiniteProducts_of_prop_biproduct {C : Type*} [Category* C]
+    [HasZeroMorphisms C] [HasFiniteBiproducts C] (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms]
+    (h : ∀ (J : Type) [Finite J] (X : J → C), (∀ j, P (X j)) → P (⨁ X)) :
+    P.IsClosedUnderFiniteProducts where
+  isClosedUnderLimitsOfShape J _ := .mk' <| by
+    rintro _ ⟨F, hF⟩
+    exact P.prop_of_iso ((biproduct.isLimit _).conePointsIsoOfNatIso (limit.isLimit F)
+      Discrete.natIsoFunctor.symm) (h J _ fun j ↦ hF ⟨j⟩)
+
+end CategoryTheory.ObjectProperty
 
 namespace CategoryTheory.Functor
 

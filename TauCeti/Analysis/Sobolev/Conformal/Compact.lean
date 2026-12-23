@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.Analysis.Sobolev.JetOperator.Compact
+import TauCeti.Analysis.Fredholm.CompactPerturbation
 
 /-!
 # Zeroth-order operators with coefficients vanishing at infinity
@@ -25,14 +27,18 @@ operators are closed in the operator norm
 
 For a surface with cylindrical ends, such as the pair of pants with its cylindrical weight, this
 says that two first-order operators with the same principal part and the same limits along the ends
-differ by a compact operator, so that one is Fredholm with the index of the other. It is the
-conformal counterpart of the statement on the cylinder,
-`TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`.
+differ by a compact operator, so that one is Fredholm with the index of the other
+(`TauCeti.ConformalSobolev.isFredholm_and_index_eq_of_tendsto_zero`). These are the conformal
+counterparts of the statements on the cylinder,
+`TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero` and
+`TauCeti.CylinderSobolev.isFredholm_and_index_eq_of_tendsto_zero`.
 
 ## Main results
 
 * `TauCeti.ConformalSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`:
   zeroth-order operators with coefficients vanishing at infinity are compact on `W^{1,2}_0`.
+* `TauCeti.ConformalSobolev.isFredholm_and_index_eq_of_tendsto_zero`: such perturbations of a
+  Fredholm first-order operator are Fredholm, with the same index.
 
 ## References
 
@@ -77,5 +83,31 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero [FiniteDimen
     (ae_of_all _ fun z hz ↦ indicator_of_notMem hz _), hsmall⟩
   filter_upwards [hval] with z hz a b
   by_cases h : z ∈ K <;> simp [h, hz]
+
+/-- **Zeroth-order perturbations vanishing at infinity preserve the Fredholm index.** Let `M` and
+`M'` be essentially bounded coefficient fields on conformal jets over `U` that agree on the
+derivatives, `M z (0, a, b) = M' z (0, a, b)`, and that come together at the ideal boundary of
+`U`: for every `ε > 0`, `‖M z - M' z‖ ≤ ε` off some compact subset of `U`. If the operator of `M`
+is Fredholm from `W^{1,2}_0(U, V)` to `L²(U, W)`, then so is the operator of `M'`, with the same
+index: the difference of the two operators is compact
+(`TauCeti.ConformalSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`). -/
+theorem isFredholm_and_index_eq_of_tendsto_zero [FiniteDimensional ℝ V] [CompleteSpace W]
+    (hρ : IsWeight U ρ) {M M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ (volume.restrict U)) (hM' : MemLp M' ∞ (volume.restrict U))
+    (hval : ∀ᵐ z ∂volume.restrict U, ∀ a b : V, M z (0, a, b) = M' z (0, a, b))
+    (hlim : ∀ ε > 0, ∃ K, IsCompact K ∧ K ⊆ U ∧
+      ∀ᵐ z ∂volume.restrict U, z ∉ K → ‖M z - M' z‖ ≤ ε)
+    (hF : ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).IsFredholm) :
+    ((jetOperator 2 (volume.restrict U) M').comp (H1 V U ρ).subtypeL).IsFredholm ∧
+      ((jetOperator 2 (volume.restrict U) M').comp (H1 V U ρ).subtypeL).index =
+        ((jetOperator 2 (volume.restrict U) M).comp (H1 V U ρ).subtypeL).index := by
+  have hG := isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero hρ (hM'.sub hM)
+    (hval.mono fun z hz a b ↦ by simp [hz])
+    fun ε hε ↦ (hlim ε hε).imp fun _ ⟨hK, hKU, h⟩ ↦ ⟨hK, hKU, h.mono fun z hz hzK ↦ by
+      rw [Pi.sub_apply, norm_sub_rev]
+      exact hz hzK⟩
+  rw [show M' = M + (M' - M) from (add_sub_cancel M M').symm, jetOperator_add hM (hM'.sub hM),
+    ContinuousLinearMap.add_comp]
+  exact ⟨hF.add_of_isCompactOperator hG, ContinuousLinearMap.index_add_of_isCompactOperator hF hG⟩
 
 end TauCeti.ConformalSobolev
