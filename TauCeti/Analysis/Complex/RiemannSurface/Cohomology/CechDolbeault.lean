@@ -29,8 +29,9 @@ So the classes of finitely many cocycles are linearly independent over `ℝ` as 
 the corresponding forms are, and conversely. As finitely many classes in `H¹(X, 𝒪(V))` are
 represented on one cover, `H¹(X, 𝒪(V))` is finite-dimensional whenever the cokernel of `∂bar` is.
 
-This is the injective half of the Dolbeault isomorphism `H¹(X, 𝒪(V)) ≃ coker ∂bar`; surjectivity,
-which needs the local solvability of `∂bar g = η`, is not proved here.
+These are the facts behind the injectivity of the Dolbeault isomorphism `H¹(X, 𝒪(V)) ≃ coker ∂bar`.
+The map itself is not constructed here, and neither is its surjectivity, which needs the local
+solvability of `∂bar g = η`.
 
 ## Main definitions
 
