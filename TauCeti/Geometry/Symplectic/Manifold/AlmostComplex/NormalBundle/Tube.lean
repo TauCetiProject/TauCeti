@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 public import TauCeti.Topology.VectorBundle.Complex.Orientation
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Frame
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Smooth
 
 /-!
 # Framed charts of the tube of a pseudoholomorphic curve preserve orientations
@@ -19,7 +18,8 @@ Let `f : S → X` be a pseudoholomorphic embedding of a Riemann surface into an 
 four-manifold `(X, J)`, with normal bundle `N_f` and its complex structure
 (`TauCeti.SmoothEmbedding.normalComplexStructure`), and let `Φ = TauCeti.SmoothEmbedding.tube` be
 its tube. A map `φ : ℂ → S` pseudoholomorphic at `0` with injective derivative there, and a frame
-`Ψ w : ℂ ≃ N_f(φ w)` carrying the complex orientation of `ℂ` to that of `N_f(φ 0)`, give a framed
+`Ψ w : ℂ ≃ N_f(φ w)` that reads a fixed real-linear equivalence `σ : ℂ ≃ ℂ` in the trivialization
+of `N_f` at `φ 0` and carries the complex orientation of `ℂ` to that of `N_f(φ 0)`, give a framed
 chart `τ (w, v) = Φ (Ψ w v)`. It preserves orientations at the origin, for the product of the
 complex orientations of `ℂ` and the complex orientation of `X`
 (`TauCeti.SmoothEmbedding.isOrientationPreservingAt_tube_frame`).
@@ -49,7 +49,8 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 /-- **A framed chart of the tube of a pseudoholomorphic curve preserves orientations.** Let
 `τ (w, v) = Φ (Ψ w v)` be a framed chart of the tube `Φ` of a pseudoholomorphic embedding `f` of a
 Riemann surface into an almost complex four-manifold, along a map `φ : ℂ → S` pseudoholomorphic at
-`0` with injective derivative there, and a frame `Ψ` of the normal bundle carrying the complex
+`0` with injective derivative there, and a frame `Ψ` of the normal bundle that reads a fixed
+real-linear equivalence `σ : ℂ ≃ ℂ` in the trivialization of `N_f` at `φ 0` and carries the complex
 orientation of `ℂ` to that of `N_(φ 0)`. Then `τ` preserves orientations at the origin, for the
 product of the complex orientations of `ℂ` and the complex orientation of the four-manifold. -/
 theorem isOrientationPreservingAt_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)

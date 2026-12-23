@@ -100,34 +100,16 @@ theorem exists_mfderiv_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
     ((f.contMDiff_tube hdim) P).mdifferentiableAt (by simp)
   set D := mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I Φ P
   obtain ⟨r, hr, hrv⟩ := f.exists_pos_normalClass_mfderiv_tube hdim
-  have hzs : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (zeroSection ℂ N) (φ 0) :=
-    (contMDiff_zeroSection (n := 1) ℝ (F := ℂ) (E := N) _).mdifferentiableAt one_ne_zero
-  -- Along the zero section the tube is `f`, and on vertical vectors it is the identity of
-  -- normal classes up to the factor `r`.
+  -- At `P`, the zero vector over `φ 0`, the tube is `f` along the zero section, and on vertical
+  -- vectors it is the identity of normal classes up to the factor `r`.
   have htube : (∀ v : N (φ 0), f.isImmersion.normalClass (φ 0) hn
         (D ((Bundle.zeroSectionTangentEquiv (I := 𝓘(ℝ, ℂ)) (V := N) (φ 0)).symm (0, v))) =
           r (φ 0) • v) ∧
       ∀ u, D (mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (zeroSection ℂ N) (φ 0) u) =
         mfderiv 𝓘(ℝ, ℂ) I f (φ 0) u := by
-    have key : ∀ p, p = zeroSection ℂ N (φ 0) →
-        MDifferentiableAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I Φ p →
-        (∀ v : N (φ 0), f.isImmersion.normalClass (φ 0) hn
-          (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I Φ p
-            ((Bundle.zeroSectionTangentEquiv (I := 𝓘(ℝ, ℂ)) (V := N) (φ 0)).symm (0, v))) =
-          r (φ 0) • v) ∧
-        ∀ u, mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I Φ p
-            (mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (zeroSection ℂ N) (φ 0) u) =
-          mfderiv 𝓘(ℝ, ℂ) I f (φ 0) u := by
-      rintro _ rfl hp
-      refine ⟨hrv (φ 0), fun u ↦ ?_⟩
-      have h : HasMFDerivAt 𝓘(ℝ, ℂ) I f (φ 0)
-          ((mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I Φ (zeroSection ℂ N (φ 0))).comp
-            (mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (zeroSection ℂ N) (φ 0))) :=
-        (hp.hasMFDerivAt.comp (φ 0) hzs.hasMFDerivAt).congr_of_eventuallyEq
-          (Filter.Eventually.of_forall fun x ↦ (f.tube_zeroSection hdim x).symm)
-      rw [h.mfderiv]
-      rfl
-    exact key P hc0 hΦd
+    clear_value P
+    subst hc0
+    exact ⟨hrv (φ 0), f.mfderiv_tube_mfderiv_zeroSection hdim (φ 0)⟩
   -- The derivative of the frame splits along the zero section and the fibre.
   have hLc : ∀ v : ℂ × ℂ, D (Lc v) =
       D (mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (zeroSection ℂ N) (φ 0)
@@ -142,19 +124,22 @@ theorem exists_mfderiv_tube_frame (f : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ S X)
       exact Prod.ext rfl (hfib (0, v.2))
     exact (congrArg D (hv.symm.trans (Bundle.zeroSectionTangentEquiv_symm_eq _ _ _))).trans
       (map_add D _ _)
-  have hτd : HasMFDerivAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I τ (0, 0) (D.comp Lc) := by
-    have h := hΦd.hasMFDerivAt.comp (0, 0) hcd
-    exact h
+  have hτd : HasMFDerivAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) I τ (0, 0) (D.comp Lc) :=
+    (hΦd.hasMFDerivAt.comp (0, 0) hcd :)
   -- The partial derivatives of `τ` are its derivative on `ℂ × {0}` and on `{0} × ℂ`.
   have hpart₁ : ∀ w : ℂ, mfderiv 𝓘(ℝ, ℂ) I (fun y ↦ τ (y, 0)) 0 w = D (Lc (w, 0)) := fun w ↦
     (mfderiv_comp_apply_of_eq (g := τ) (f := fun y : ℂ ↦ (y, (0 : ℂ))) 0 hτd.mdifferentiableAt
       (mdifferentiableAt_id.prodMk mdifferentiableAt_const) rfl w).trans (by
         rw [mfderiv_prod_left, hτd.mfderiv]
+        -- `ContinuousLinearMap.inl` is stated on the tangent spaces of `ℂ`, which are `ℂ` only by
+        -- unfolding `TangentSpace`, so `ContinuousLinearMap.comp_apply` does not rewrite here.
         rfl)
   have hpart₂ : ∀ ν : ℂ, mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ τ (0, z)) 0 ν = D (Lc (0, ν)) := fun ν ↦
     (mfderiv_comp_apply_of_eq (g := τ) (f := fun z : ℂ ↦ ((0 : ℂ), z)) 0 hτd.mdifferentiableAt
       (mdifferentiableAt_const.prodMk mdifferentiableAt_id) rfl ν).trans (by
         rw [mfderiv_prod_right, hτd.mfderiv]
+        -- `ContinuousLinearMap.inr` is stated on the tangent spaces of `ℂ`, which are `ℂ` only by
+        -- unfolding `TangentSpace`, so `ContinuousLinearMap.comp_apply` does not rewrite here.
         rfl)
   refine ⟨r (φ 0), hr (φ 0), fun w ↦ ?_, fun ν ↦ ?_, fun v ↦ ?_⟩
   · have h0 : D ((Bundle.zeroSectionTangentEquiv (I := 𝓘(ℝ, ℂ)) (V := N) (φ 0)).symm

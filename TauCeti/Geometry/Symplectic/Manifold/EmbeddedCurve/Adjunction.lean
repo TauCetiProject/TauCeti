@@ -79,6 +79,27 @@ open SmoothAlmostComplexStructure
 
 private theorem infty_ne_zero : (∞ : ℕ∞ω) ≠ 0 := by simp
 
+/-- A map `φ : ℂ → S` into a Riemann surface that is pseudoholomorphic at `0` with injective
+derivative there, and sends only `0` to `φ 0`, preserves the complex orientations at `0`, so it
+carries the local orientation of `ℂ` at `0` to the complex local orientation of `S` at `φ 0`. -/
+private theorem localHomologyMap_localOrientation_of_isPseudoholomorphicAt {S : Type}
+    [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+    [IsManifold 𝓘(ℝ, ℂ) ∞ S] (φ : C(ℂ, S)) (hφ : φ ⁻¹' {φ 0} ⊆ {0})
+    (hφJ : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) (ofComplexManifold ℂ S) φ 0)
+    (hφinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ 0)) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ hφ (1 + 1)
+        (Complex.orientation.localOrientation Complex.finrank_real_complex).val =
+      (complexHomologicalOrientation S (φ 0)).val := by
+  have key :=
+    Manifold.Orientation.localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt
+      Complex.finrank_real_complex Complex.finrank_real_complex _ _ φ rfl hφ
+      ((ofComplexManifold ℂ ℂ).isOrientationPreservingAt_orientation Complex.finrank_real_complex
+        (J₂ := ofComplexManifold ℂ S) Complex.finrank_real_complex hφJ.mfderiv_apply_commute
+        hφinj)
+  rwa [toHomologicalOrientation_orientation_ofComplexManifold,
+    toHomologicalOrientation_orientation_ofComplexManifold,
+    complexHomologicalOrientation_complex_zero] at key
+
 namespace EmbeddedPseudoholomorphicCurve
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -129,23 +150,8 @@ theorem intersectionForm_homologyClass_self_eq_normalChernNumber (hE : finrank �
   have hΨ : Continuous fun q : ℂ × ℂ ↦ TotalSpace.mk' ℂ (φ q.1) (Ψ q.1 q.2) :=
     e.continuousOn_symm.comp_continuous ((φ.continuous.comp continuous_fst).prodMk
       (σ.continuous.comp continuous_snd)) fun q ↦ ⟨hφe q.1, mem_univ _⟩
-  have hoΨ : ∀ w, Complex.orientation.map (Fin 2) (Ψ w).toLinearEquiv = oN (φ w) := fun w ↦
-    hσ _ (hφe w) (hφU ⟨w, rfl⟩).2
-  have hB : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) φ (S := {0}) (T := {φ 0})
-      (fun _ h ↦ hφ.injective h) (1 + 1)
-      (Complex.orientation.localOrientation Complex.finrank_real_complex).val =
-        (complexHomologicalOrientation C.carrier (φ 0)).val := by
-    -- `φ` is pseudoholomorphic at `0` with injective derivative, so it preserves orientations.
-    have key :=
-      Manifold.Orientation.localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt
-      Complex.finrank_real_complex Complex.finrank_real_complex _ _ φ rfl
-      (fun _ h ↦ hφ.injective h)
-      ((ofComplexManifold ℂ ℂ).isOrientationPreservingAt_orientation Complex.finrank_real_complex
-        (J₂ := ofComplexManifold ℂ C.carrier) Complex.finrank_real_complex
-        hφJ.mfderiv_apply_commute hφinj)
-    rwa [toHomologicalOrientation_orientation_ofComplexManifold,
-      toHomologicalOrientation_orientation_ofComplexManifold,
-      complexHomologicalOrientation_complex_zero] at key
+  have hoΨ : Complex.orientation.map (Fin 2) (Ψ 0).toLinearEquiv = oN (φ 0) :=
+    hσ _ (hφe 0) (hφU ⟨0, rfl⟩).2
   have hX : ∀ hτ, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (Φ.comp ⟨_, hΨ⟩) (S := {0})
       (T := {C.toContinuousMap (φ 0)}) hτ (1 + 1 + 2)
       (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
@@ -162,31 +168,28 @@ theorem intersectionForm_homologyClass_self_eq_normalChernNumber (hE : finrank �
         e.apply_mk_symm (hφe q.1)]
       exact hφe q.1
     -- The framed chart preserves orientations at the origin, so it carries the product of the
-    -- complex local orientations of `ℂ` to the complex local orientation of `X`.
-    have key :=
-      Manifold.Orientation.localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt
-      (show finrank ℝ (ℂ × ℂ) = 3 + 1 by simp) (show finrank ℝ E = 3 + 1 by rw [hE]) _ _
-      (Φ.comp ⟨_, hΨ⟩)
-      ((congrArg Φ (congrArg (TotalSpace.mk' ℂ (φ 0)) (map_zero (Ψ 0)))).trans (hΦf (φ 0))) hτ
-      (f.isOrientationPreservingAt_tube_frame hdim hE C.isPseudoholomorphic_toSmoothEmbedding φ
-        hφJ hφinj σ Ψ hΨ hfib (hoΨ 0))
-    -- The product orientation of `ℂ × ℂ` at the origin is the cross product of the two local
-    -- orientations of `ℂ`, since `(-1) ^ (2 * 2) = 1`.
-    have hprod := Manifold.Orientation.coe_prod_toHomologicalOrientation_apply
-      Complex.finrank_real_complex Complex.finrank_real_complex
-      ((ofComplexManifold ℂ ℂ).orientation Complex.finrank_real_complex)
-      (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) Complex.orientation (by simp)) (0, 0)
-    rw [HomologicalOrientation.coe_prod_apply] at hprod
-    dsimp only at hprod
-    rw [toHomologicalOrientation_orientation_ofComplexManifold,
+    -- complex local orientations of `ℂ` to the Koszul sign `(-1) ^ (2 * 2) = 1` times the complex
+    -- local orientation of `X`.
+    open Manifold.Orientation in
+    have key := localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt
+        (m := 1) (k := 1) (x₁ := 0) (x₂ := 0) Complex.finrank_real_complex
+        Complex.finrank_real_complex (show finrank ℝ E = 1 + 1 + 1 + 1 by rw [hE]) _ _
+        (J.orientation hE) (Φ.comp ⟨_, hΨ⟩)
+        ((congrArg Φ (congrArg (TotalSpace.mk' ℂ (φ 0)) (map_zero (Ψ 0)))).trans (hΦf (φ 0))) hτ
+        (f.isOrientationPreservingAt_tube_frame hdim hE C.isPseudoholomorphic_toSmoothEmbedding φ
+          hφJ hφinj σ Ψ hΨ hfib hoΨ)
+    rw [HomologicalOrientation.coe_prod_apply,
+      toHomologicalOrientation_orientation_ofComplexManifold,
       complexHomologicalOrientation_complex_zero,
       Manifold.Orientation.toHomologicalOrientation_model_zero,
-      show (-1 : ℤ) ^ ((1 + 1) * (1 + 1)) = 1 by norm_num, one_smul] at hprod
-    exact (congrArg _ hprod).trans key
+      show (-1 : ℤ) ^ ((1 + 1) * (1 + 1)) = 1 by norm_num, one_smul] at key
+    exact key
   have hsh :=
     oN.tubeShriek_uliftIntCoeffMap_thomClass_intFundamentalClass_eq_of_frame (k := 1) oX hE hΦ hΦf
       (complexHomologicalOrientation C.carrier) Complex.finrank_real_complex
-      Complex.orientation Complex.finrank_real_complex φ (fun _ h ↦ hφ.injective h) Ψ hΨ hoΨ hB hX
+      Complex.orientation Complex.finrank_real_complex φ (fun _ h ↦ hφ.injective h) Ψ hΨ hoΨ
+      (localHomologyMap_localOrientation_of_isPseudoholomorphicAt φ (fun _ h ↦ hφ.injective h) hφJ
+        hφinj) hX
   -- So the self-intersection is the Euler number of the Thom class of `oN`, read in `ULift ℤ`.
   have hL : (Linear.preadditiveIntLinear : Linear ℤ (ModuleCat.{0} ℤ)) = ModuleCat.instLinear :=
     Subsingleton.elim _ _
@@ -195,9 +198,8 @@ theorem intersectionForm_homologyClass_self_eq_normalChernNumber (hE : finrank �
     ((thomPair ℂ N).uliftIntCoeffMap 2 u)
     (IsThomClass.uliftIntCoeffMap Complex.finrank_real_complex
       (oN.isThomClass_thomClass Complex.finrank_real_complex))
-  rw [C.intersectionForm_homologyClass_self oX hE rfl hΦ hΦf Complex.finrank_real_complex ht]
-  erw [hsh]
-  rw [singularKronecker_eulerClass_eqToHom _ _ hL,
+  rw [C.intersectionForm_homologyClass_self oX hE rfl hΦ hΦf Complex.finrank_real_complex ht, hsh,
+    singularKronecker_eulerClass_eqToHom _ _ hL,
     singularKronecker_eulerClass_uliftIntCoeffMap_intFundamentalClass, normalChernNumber_def,
     JN.firstChernClass_fiber_eq_eulerClass ℂ Complex.finrank_real_complex,
     VectorBundleOrientation.eulerClass_def]
