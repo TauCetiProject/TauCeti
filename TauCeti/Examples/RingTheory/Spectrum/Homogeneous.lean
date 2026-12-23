@@ -46,8 +46,8 @@ theorem asHomogeneousIdeal_laurent_eq_bot (p : HomogeneousSpectrum (grade k : �
     obtain h | h := eq_or_ne (x.coeff i) 0
     · simp [h]
     · exact absurd hxp (p.notMem_of_isUnit (isUnit_single (AddGroup.isAddUnit i) h.isUnit))
-  · rw [Ideal.mem_bot.1 h]
-    exact zero_mem _
+  · rw [← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot] at h
+    exact h ▸ zero_mem _
 
 noncomputable instance : Unique (HomogeneousSpectrum (grade k : ℤ → _)) where
   default := Classical.arbitrary _
@@ -100,8 +100,8 @@ private theorem toIdeal_eq_bot {p : HomogeneousSpectrum (evenGrading k)}
     rw [hx', p.mul_mem_iff ⟨_, single_mem_gradeBy _ _ _⟩
       ((homogeneousSubmonoid (evenGrading k)).pow_mem ht n)] at hxp
     exact absurd (p.mem_of_pow_mem ht (hxp.resolve_left (single_zero_notMem hc))) h
-  · rw [Ideal.mem_bot.1 h]
-    exact zero_mem _
+  · rw [← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_bot, Ideal.mem_bot] at h
+    exact h ▸ zero_mem _
 
 private theorem toIdeal_eq_span {p : HomogeneousSpectrum (evenGrading k)}
     (h : (single 1 1 : k[ℕ]) ∈ p.asHomogeneousIdeal) :

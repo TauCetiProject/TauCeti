@@ -235,7 +235,9 @@ def homeomorphPrimeSpectrum (h : ∀ x : R, x ∈ 𝒜 0) : HomogeneousSpectrum 
     rw [(isTopologicalBasis_basicOpen 𝒜).continuous_iff]
     rintro _ ⟨r, -, rfl⟩
     convert (PrimeSpectrum.basicOpen r).isOpen using 1
-    ext; exact mem_basicOpen
+    ext q
+    rw [mem_preimage, SetLike.mem_coe, SetLike.mem_coe, mem_basicOpen, PrimeSpectrum.mem_basicOpen,
+      ← HomogeneousIdeal.mem_iff]
 
 @[simp]
 theorem homeomorphPrimeSpectrum_apply_asIdeal (h : ∀ x : R, x ∈ 𝒜 0) (p : HomogeneousSpectrum 𝒜) :

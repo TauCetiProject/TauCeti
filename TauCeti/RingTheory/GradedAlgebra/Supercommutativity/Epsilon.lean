@@ -145,8 +145,8 @@ section Ring
 
 variable [Ring R] [SetLike σ R] [AddSubgroupClass σ R]
 
-/-- A graded ring in which `r * s = χ m n • (s * r)` for all `r` of degree `m` and `s` of degree `n`,
-where `χ` is symmetric, multiplicative in each variable and takes values in `{1, -1}`, is
+/-- A graded ring in which `r * s = χ m n • (s * r)` for all `r` of degree `m` and `s` of degree
+`n`, where `χ` is symmetric, multiplicative in each variable and takes values in `{1, -1}`, is
 `ε`-commutative for the sign function given by the images of the `χ m n` in `𝒜 0`. -/
 theorem isEpsilonCommutative_intUnits (𝒜 : ι → σ) [GradedRing 𝒜] (χ : ι → ι → ℤˣ)
     (hadd : ∀ m m' n, χ (m + m') n = χ m n * χ m' n) (hsymm : ∀ m n, χ m n = χ n m)

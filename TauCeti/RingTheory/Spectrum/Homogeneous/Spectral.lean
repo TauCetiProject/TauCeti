@@ -70,8 +70,7 @@ private def ultrafilterLimit (F : Ultrafilter (HomogeneousSpectrum 𝒜)) :
       is_homogeneous' i _ hx := hx.mono fun p hp ↦ p.asHomogeneousIdeal.isHomogeneous i hp }
   isTwoSided := ⟨fun r hx ↦ hx.mono fun p ↦ p.asHomogeneousIdeal.toIdeal.mul_mem_right r⟩
   ne_top h := by
-    have h₁ : (1 : R) ∈ (⊤ : HomogeneousIdeal 𝒜) := Submodule.mem_top
-    rw [← h] at h₁
+    have h₁ := (Ideal.eq_top_iff_one _).1 (HomogeneousIdeal.toIdeal_eq_top.2 h)
     obtain ⟨p, hp⟩ := Eventually.exists (f := (F : Filter (HomogeneousSpectrum 𝒜))) h₁
     exact p.one_notMem hp
   mem_or_mem hx hy hxy := Ultrafilter.eventually_or.1 <|
@@ -149,8 +148,8 @@ def comap (f : 𝒜 →+*ᵍ ℬ) (p : HomogeneousSpectrum ℬ) : HomogeneousSpe
     rw [HomogeneousIdeal.toIdeal_comap]
     infer_instance
   ne_top h := by
-    have h₁ : (1 : R) ∈ p.asHomogeneousIdeal.comap f := h ▸ Submodule.mem_top
-    rw [HomogeneousIdeal.mem_comap, map_one] at h₁
+    have h₁ := (Ideal.eq_top_iff_one _).1 (HomogeneousIdeal.toIdeal_eq_top.2 h)
+    rw [HomogeneousIdeal.mem_iff, HomogeneousIdeal.mem_comap, map_one] at h₁
     exact p.one_notMem h₁
   mem_or_mem hx hy := by
     simp only [HomogeneousIdeal.mem_comap, map_mul]

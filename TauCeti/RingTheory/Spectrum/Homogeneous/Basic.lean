@@ -166,10 +166,14 @@ variable (𝒜) in
 @[simp]
 theorem zeroLocus_empty : zeroLocus 𝒜 ∅ = univ := by ext; simp
 
+open scoped Pointwise in
 variable (𝒜) in
-theorem zeroLocus_bot : zeroLocus 𝒜 ((⊥ : HomogeneousIdeal 𝒜) : Set R) = univ := by
+/-- The zero locus of the zero ideal is everything. This is stated for `(0 : Set R)`, the simp
+normal form of the underlying set of `⊥`. -/
+@[simp]
+theorem zeroLocus_zero : zeroLocus 𝒜 (0 : Set R) = univ := by
   ext p
-  simp only [mem_zeroLocus, SetLike.coe_subset_coe, bot_le, mem_univ]
+  simp
 
 variable (𝒜) in
 @[simp]
@@ -393,7 +397,8 @@ variable (𝒜) in
 /-- If every homogeneous left ideal is two-sided, the homogeneous spectrum is empty exactly for the
 zero ring. -/
 theorem isEmpty_iff : IsEmpty (HomogeneousSpectrum 𝒜) ↔ Subsingleton R := by
-  rw [← univ_eq_empty_iff, ← zeroLocus_bot, zeroLocus_eq_empty_iff]
+  rw [← univ_eq_empty_iff, ← zeroLocus_zero, ← HomogeneousIdeal.coe_bot (𝒜 := 𝒜),
+    zeroLocus_eq_empty_iff]
   simp [← HomogeneousIdeal.toIdeal_eq_top, Ideal.eq_top_iff_one, subsingleton_iff_zero_eq_one,
     eq_comm]
 
