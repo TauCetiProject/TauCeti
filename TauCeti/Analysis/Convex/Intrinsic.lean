@@ -55,7 +55,11 @@ and the cells of a hyperplane arrangement.
 Read in the ambient space, `x` is an intrinsic interior point of `s` when it lies in the affine
 span of `s` and the points of that span near `x` lie in `s`
 (`TauCeti.mem_intrinsicInterior_iff_eventually`). The intrinsic interior of a convex set is
-convex (`Convex.intrinsicInterior`). Over an ordered field with the order topology, a subset `u`
+convex (`Convex.intrinsicInterior`). If the set is nonempty with finite-dimensional affine span, a
+point is in the intrinsic interior exactly when every segment from a point of the set to it can be
+prolonged beyond it within the set
+(`Convex.mem_intrinsicInterior_iff_forall_exists_mem_openSegment`; Rockafellar, *Convex Analysis*,
+Theorem 6.4). Over an ordered field with the order topology, a subset `u`
 of a convex set `s` which meets the
 intrinsic interior of `s` has its intrinsic interior inside that of `s`
 (`TauCeti.intrinsicInterior_mono_of_inter_intrinsicInterior_nonempty`). Consequently, if the
@@ -709,6 +713,21 @@ protected theorem intrinsicInterior {𝕜 V : Type*} [Field 𝕜] [PartialOrder 
   exact convex_iff_forall_pos.2 fun _ hx _ hy a b ha hb hab =>
     hs.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
       (subset_intrinsicClosure (intrinsicInterior_subset hy)) ⟨a, b, ha, hb, hab, rfl⟩
+
+/-- **Intrinsic interior points by prolongation** (Rockafellar, *Convex Analysis*, Theorem 6.4).
+A point `x` is in the intrinsic interior of a nonempty convex set `C` with finite-dimensional
+affine span, in a Hausdorff real topological vector space, if and only if every segment from a
+point of `C` to `x` can be prolonged beyond `x` within `C`. -/
+theorem mem_intrinsicInterior_iff_forall_exists_mem_openSegment {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
+    {C : Set V} [FiniteDimensional ℝ (vectorSpan ℝ C)] (hC : Convex ℝ C) (hne : C.Nonempty)
+    {x : V} : x ∈ intrinsicInterior ℝ C ↔ ∀ y ∈ C, ∃ z ∈ C, x ∈ openSegment ℝ y z := by
+  refine ⟨fun hx y hy ↦ TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hx
+    (subset_affineSpan ℝ C hy), fun h ↦ ?_⟩
+  obtain ⟨y, hy⟩ := hC.intrinsicInterior_nonempty.2 hne
+  obtain ⟨z, hz, hx⟩ := h y (intrinsicInterior_subset hy)
+  exact hC.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hy
+    (subset_intrinsicClosure hz) hx
 
 /-- A convex set meeting a set and avoiding its intrinsic frontier meets its affine span
 only inside that set. Neither set needs to be closed. -/

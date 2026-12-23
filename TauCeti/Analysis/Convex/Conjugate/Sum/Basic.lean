@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.FenchelRockafellar
+public import TauCeti.Analysis.Convex.FenchelRockafellar.Basic
 public import TauCeti.Analysis.Convex.InfimalConvolution
 
 import TauCeti.Analysis.Convex.Subdifferential.Basic
@@ -22,12 +22,18 @@ continuous linear map `A`, the conjugate of `f + g ∘ A` at every `u` equals
 `f⋆ (u - v ∘ A) + g⋆ v` for some `v`.
 
 The equality is Fenchel–Rockafellar duality for `f - u` and `g`: the primal value is
-`-(f + g ∘ A)⋆ u`, and the dual objective at `v` is `-(f⋆ (u - v ∘ A) + g⋆ v)`.
+`-(f + g ∘ A)⋆ u`, and the dual objective at `v` is `-(f⋆ (u - v ∘ A) + g⋆ v)`. This step needs no
+qualification, and is also used under the relative-interior qualification in
+`TauCeti.Analysis.Convex.Conjugate.Sum.Intrinsic`.
 
 ## Main results
 
 * `TauCeti.fenchelConjugate_add_le_add`, `TauCeti.fenchelConjugate_add_le_infConv`: the conjugate
   of a sum is at most the infimal convolution of the conjugates, for every pairing.
+* `TauCeti.fenchelConjugate_add_eq_infConv_of_forall_exists`: the two are equal when every value
+  of the conjugate of the sum is a value `f⋆ v + g⋆ (u - v)`.
+* `TauCeti.fenchelConjugate_add_comp_eq_of_iInf_add_eq`: a dual solution without duality gap for
+  `f - u` and `g` computes the conjugate of `f + g ∘ A` at `u`.
 * `TauCeti.exists_fenchelConjugate_add_comp_eq_of_continuousAt`: the conjugate of `f + g ∘ A`
   under a continuity qualification.
 * `TauCeti.fenchelConjugate_add_of_continuousAt`: **the conjugate of a sum** under a continuity
@@ -83,14 +89,55 @@ theorem fenchelConjugate_add_le_infConv [AddCommGroup F] [Module ℝ F] (B : E �
   fun u => le_infConv_iff.2 fun v => by
     simpa using fenchelConjugate_add_le_add B hf hg v (u - v)
 
+/-- If neither function is identically `⊤` and at every `u` the conjugate of the sum is
+`f⋆ v + g⋆ (u - v)` for some `v`, then the conjugate of the sum is the infimal convolution of the
+conjugates. -/
+theorem fenchelConjugate_add_eq_infConv_of_forall_exists [AddCommGroup F] [Module ℝ F]
+    (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) {f g : E → EReal} (hf : ∃ x, f x ≠ ⊤) (hg : ∃ x, g x ≠ ⊤)
+    (h : ∀ u, ∃ v, fenchelConjugate B (f + g) u =
+      fenchelConjugate B f v + fenchelConjugate B g (u - v)) :
+    fenchelConjugate B (f + g) = infConv (fenchelConjugate B f) (fenchelConjugate B g) := by
+  refine le_antisymm (fenchelConjugate_add_le_infConv B hf hg) fun u => ?_
+  obtain ⟨v, hv⟩ := h u
+  exact hv ▸ infConv_le_add_sub _ _ u v
+
 end Pairing
 
-/-! ### Equality under a continuity qualification -/
-
-section ContinuityQualification
+section Duality
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+
+/-! ### From duality to the conjugate of a sum -/
+
+/-- Suppose neither `f` nor `g` is identically `⊤`. If `v` is a dual solution without duality gap
+for the problem `⨅ x, (f x - u x) + g (A x)`, then `(f + g ∘ A)⋆ u = f⋆ (u - v ∘ A) + g⋆ v`. -/
+theorem fenchelConjugate_add_comp_eq_of_iInf_add_eq {f : E → EReal} {g : F → EReal}
+    {A : E →L[ℝ] F} {u : StrongDual ℝ E} {v : StrongDual ℝ F} (hf : ∃ x, f x ≠ ⊤)
+    (hg : ∃ y, g y ≠ ⊤)
+    (hv : (⨅ x, f x + ((topDualPairing ℝ E).flip x (-u) : EReal) + g (A x)) =
+      -fenchelConjugate (topDualPairing ℝ E).flip
+          (fun x => f x + ((topDualPairing ℝ E).flip x (-u) : EReal)) (-(v.comp A)) -
+        fenchelConjugate (topDualPairing ℝ F).flip g v) :
+    fenchelConjugate (topDualPairing ℝ E).flip (f + g ∘ A) u =
+      fenchelConjugate (topDualPairing ℝ E).flip f (u - v.comp A) +
+        fenchelConjugate (topDualPairing ℝ F).flip g v := by
+  obtain ⟨x₀, hx₀⟩ := hf
+  obtain ⟨y₀, hy₀⟩ := hg
+  set B := (topDualPairing ℝ E).flip
+  -- The primal value is `-(f + g ∘ A)⋆ u`.
+  have hprimal : fenchelConjugate B (f + g ∘ A) u = -⨅ x, f x + (B x (-u) : EReal) + g (A x) := by
+    rw [← zero_sub (⨅ x, _), EReal.sub_iInf, fenchelConjugate_apply]
+    refine iSup_congr fun x => ?_
+    simp only [Pi.add_apply, Function.comp_apply, map_neg, EReal.coe_neg, zero_sub]
+    rw [add_right_comm, ← sub_eq_add_neg, EReal.neg_sub_coe]
+  have hf' := fenchelConjugate_ne_bot B hx₀ (u - v.comp A)
+  have hg' := fenchelConjugate_ne_bot (topDualPairing ℝ F).flip hy₀ v
+  rw [hprimal, hv, fenchelConjugate_add_linear]
+  simp only [sub_neg_eq_add, neg_add_eq_sub]
+  rw [← EReal.neg_add (.inl hf') (.inr hg'), neg_neg]
+
+/-! ### Equality under a continuity qualification -/
 
 /-- **The conjugate of `f + g ∘ A` under a continuity qualification.** Let `f : E → EReal` and
 `g : F → EReal` have convex real epigraphs, and `A : E →L[ℝ] F`. If `f x₀ ≠ ⊤`, `g (A x₀) ≠ ⊤`
@@ -104,24 +151,12 @@ theorem exists_fenchelConjugate_add_comp_eq_of_continuousAt [IsTopologicalAddGro
     ∃ v : StrongDual ℝ F, fenchelConjugate (topDualPairing ℝ E).flip (f + g ∘ A) u =
       fenchelConjugate (topDualPairing ℝ E).flip f (u - v.comp A) +
         fenchelConjugate (topDualPairing ℝ F).flip g v := by
-  set B := (topDualPairing ℝ E).flip
   -- Apply duality to the tilted function `f - u`.
   obtain ⟨v, hv⟩ := exists_iInf_add_eq_neg_fenchelConjugate_sub_of_continuousAt
-    (f := fun x => f x + (B x (-u) : EReal))
-    (by simpa using (convex_epigraph_add_affine_iff B (-u) 0).2 hf) hg A
+    (f := fun x => f x + ((topDualPairing ℝ E).flip x (-u) : EReal))
+    (by simpa using (convex_epigraph_add_affine_iff (topDualPairing ℝ E).flip (-u) 0).2 hf) hg A
     (EReal.add_ne_top hfx₀ (EReal.coe_ne_top _)) hgx₀ hc
-  refine ⟨v, ?_⟩
-  -- The primal value is `-(f + g ∘ A)⋆ u`.
-  have hprimal : fenchelConjugate B (f + g ∘ A) u = -⨅ x, f x + (B x (-u) : EReal) + g (A x) := by
-    rw [← zero_sub (⨅ x, _), EReal.sub_iInf, fenchelConjugate_apply]
-    refine iSup_congr fun x => ?_
-    simp only [Pi.add_apply, Function.comp_apply, map_neg, EReal.coe_neg, zero_sub]
-    rw [add_right_comm, ← sub_eq_add_neg, EReal.neg_sub_coe]
-  have hf' := fenchelConjugate_ne_bot B hfx₀ (u - v.comp A)
-  have hg' := fenchelConjugate_ne_bot (topDualPairing ℝ F).flip hgx₀ v
-  rw [hprimal, hv, fenchelConjugate_add_linear]
-  simp only [sub_neg_eq_add, neg_add_eq_sub]
-  rw [← EReal.neg_add (.inl hf') (.inr hg'), neg_neg]
+  exact ⟨v, fenchelConjugate_add_comp_eq_of_iInf_add_eq ⟨x₀, hfx₀⟩ ⟨A x₀, hgx₀⟩ hv⟩
 
 /-- **The conjugate of a sum under a continuity qualification.** Let `f g : E → EReal` have convex
 real epigraphs on a real topological vector space. If `f x₀ ≠ ⊤`, `g x₀ ≠ ⊤` and `g` is continuous
@@ -146,10 +181,8 @@ theorem fenchelConjugate_add_of_continuousAt [IsTopologicalAddGroup E] [Continuo
     refine ⟨u - v, ?_⟩
     simpa only [ContinuousLinearMap.coe_id', Function.comp_id, ContinuousLinearMap.comp_id,
       sub_sub_cancel] using hv
-  refine ⟨le_antisymm (fenchelConjugate_add_le_infConv _ ⟨x₀, hfx₀⟩ ⟨x₀, hgx₀⟩) fun u => ?_, hex⟩
-  obtain ⟨v, hv⟩ := hex u
-  exact hv ▸ infConv_le_add_sub _ _ u v
+  exact ⟨fenchelConjugate_add_eq_infConv_of_forall_exists _ ⟨x₀, hfx₀⟩ ⟨x₀, hgx₀⟩ hex, hex⟩
 
-end ContinuityQualification
+end Duality
 
 end TauCeti

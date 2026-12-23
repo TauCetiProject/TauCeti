@@ -27,6 +27,8 @@ precomposition with an affine or linear map, and partial minimization `y ↦ ⨅
   convexity.
 * `TauCeti.convex_epigraph_iInf_prod`: partial minimization of a jointly convex function is
   convex.
+* `TauCeti.convex_epigraph_iInf_add_comp_add`: the value function `y ↦ ⨅ x, f x + g (A x + y)`
+  of a perturbed convex problem is convex.
 
 ## References
 
@@ -145,5 +147,18 @@ theorem convex_epigraph_iInf_prod {h : E × F → EReal}
     _ = ((a * r₁ + b * r₂ : ℝ) : EReal) + ε := by
       rw [← EReal.coe_add, EReal.coe_eq_coe_iff]
       linear_combination ε * hab
+
+/-- **The value function of a perturbed convex problem.** If `f : E → EReal` and `g : F → EReal`
+have convex real epigraphs, `g` never takes the value `⊥`, and `A : E →ₗ[ℝ] F`, then
+`y ↦ ⨅ x, f x + g (A x + y)` has convex real epigraph. -/
+theorem convex_epigraph_iInf_add_comp_add {E F : Type*} [AddCommGroup E] [Module ℝ E]
+    [AddCommGroup F] [Module ℝ F] {f : E → EReal} {g : F → EReal}
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2})
+    (hbg : ∀ y, g y ≠ ⊥) (A : E →ₗ[ℝ] F) :
+    Convex ℝ {p : F × ℝ | ⨅ x, (f x + g (A x + p.1)) ≤ p.2} :=
+  convex_epigraph_iInf_prod (h := fun q : E × F ↦ f q.1 + g (A q.1 + q.2)) <|
+    convex_epigraph_add (f := fun q : E × F ↦ f q.1) (g := fun q ↦ g (A q.1 + q.2))
+      (convex_epigraph_comp_linearMap hf (LinearMap.fst ℝ E F))
+      (convex_epigraph_comp_linearMap hg (A.coprod LinearMap.id)) fun _ ↦ hbg _
 
 end TauCeti
