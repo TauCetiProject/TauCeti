@@ -150,7 +150,7 @@ products of the frame with its image under `γ`.
 
 ## References
 
-The ring-map lemmas are adapted from `New.Filling.leadingMinor_frameGram_map` in
+`Matrix.frameGram_map` is adapted from `New.Filling.leadingMinor_frameGram_map` in
 `src/New/Spanning/MainTerm/EnergyEstimate.lean` of leanprover-community/riemann-hypothesis
 at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 

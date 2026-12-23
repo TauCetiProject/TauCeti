@@ -99,10 +99,13 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map`,
   `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`: `Q_l` (in particular `S`) and `σ` are compatible
   with entrywise ring maps.
+* `Matrix.frameMinor_eq_zero_of_apply_inr_besselFrame`: if `γ f_a` vanishes at the rows `.inr i`,
+  then `δ_j(γ) = 0` for `j > a`; `Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero`: if `γ`
+  maps `e_0` into its own line, then `δ_j(γ) = 0` for `j > 0`.
 
 ## References
 
-The ring-map lemmas are adapted from `New.Filling.leadingMinor_frameGram_map` in
+`Matrix.frameMinor_map` is adapted from `New.Filling.leadingMinor_frameGram_map` in
 `src/New/Spanning/MainTerm/EnergyEstimate.lean` of leanprover-community/riemann-hypothesis
 at `bc0e48a9c6`, from lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 
@@ -128,12 +131,16 @@ The compatibility with ring maps follows `New.Filling.ratToFin_mem_besselU_iff` 
 `New.Filling.simpleRootSum_ratToAdelic` in the file
 `grh/src/New/Spanning/Unfolding/BesselLevelStructure.lean` of grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, generalised to `Q_l` and arbitrary ring maps.
-The ring-map lemmas are adapted from
+`TauCeti.mem_partialUnitriangularSubgroup_of_coe_eq_map` and
+`TauCeti.besselSimpleRootSum_eq_of_coe_eq_map` are adapted from
 [Tau Ceti PR #51784](https://github.com/TauCetiProject/TauCeti/pull/51784) by sqrt-of-2.
 That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem_floorUnipotent` in
 `src/New/Spanning/Frames/RealPlaceGauge.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`Matrix.frameMinor_eq_zero_of_apply_besselFrame_zero` is adapted from
+`New.leadingMinor_frameGram_eq_zero` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of the
+same repository and commit.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -621,6 +628,29 @@ theorem frameMinor_castSucc_last :
   -- At `j = (Fin.last ϱ).castSucc`, `Fin.castLE j.is_le` is `Fin.castSucc` by definition; the
   -- dependent index `Fin ↑j` blocks a rewrite.
   frameMinor_def T γ _
+
+variable {γ} in
+/-- **Frames with a null column.** If the image under `γ` of the frame vector `f_a` has zero
+coordinates at every row `.inr i`, then the leading minors `δ_j(γ)` with `j > a` vanish: column
+`a` of the frame Gram matrix is zero. -/
+theorem frameMinor_eq_zero_of_apply_inr_besselFrame {a : Fin (ϱ + 1)}
+    (hγ : ∀ i, γ (.inr i) (besselFrame a) = 0) {j : Fin (ϱ + 2)} (hj : a.val < j.val) :
+    frameMinor T γ j = 0 := by
+  have h_col (b : Fin (ϱ + 1)) : frameGram T γ b a = 0 := by
+    rw [frameGram_col_congr T γ (δ := 0) a (fun i ↦ by rw [hγ, Matrix.zero_apply]) b,
+      frameGram_apply, Matrix.mul_zero, Matrix.zero_apply]
+  rw [frameMinor_def]
+  exact det_eq_zero_of_column_eq_zero ⟨a, hj⟩ fun b ↦ h_col _
+
+variable {γ} in
+/-- **Frames whose first vector spans a fixed line.** Let `ϱ > 0`. If `γ` maps the first frame
+vector `f_0 = e_0` to a multiple of itself, then the leading minors `δ_j(γ)` of positive order
+vanish. -/
+theorem frameMinor_eq_zero_of_apply_besselFrame_zero (hϱ : 0 < ϱ)
+    (hγ : ∀ i, i ≠ besselFrame 0 → γ i (besselFrame 0) = 0) {j : Fin (ϱ + 2)} (hj : 0 < j.val) :
+    frameMinor T γ j = 0 :=
+  frameMinor_eq_zero_of_apply_inr_besselFrame T
+    (fun i ↦ hγ _ (by simp [besselFrame_eq_inl (b := 0) hϱ])) hj
 
 end FrameMinor
 
