@@ -41,8 +41,9 @@ matrices throughout and imposing no global measurability hypotheses beyond squar
   theorem for an i.i.d. sequence of square-integrable random vectors, with limiting covariance
   `covMatrix (P.map (X 0))`, and its image under a matrix `M`,
   `TauCeti.tendstoInDistribution_inv_sqrt_smul_toEuclideanLin_sum_sub`, with limit
-  `N(0, M S Mᵀ)`. The latter is the form in which the noise enters the central limit theorem for
-  averaged stochastic approximation, with `M = -A⁻¹`.
+  `N(0, M S Mᵀ)`. The latter is the form in which the noise enters the Polyak–Ruppert central
+  limit theorem for averaged stochastic approximation (Polyak–Juditsky, Theorem 2; Cutler–Díaz–
+  Drusvyatskiy, Theorem B.1), with `M = -A⁻¹`.
 * `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_sub_pi`: the sample-space form of the
   multivariate central limit theorem on `(Fin n → α, Measure.pi (fun _ ↦ P))` for a
   square-integrable statistic `s : α → EuclideanSpace ℝ κ`, with limiting covariance
@@ -63,8 +64,13 @@ Gaussian limit even when `S` is singular (`⟪t, S.toEuclideanLin t⟫ = 0`).
 ## References
 
 * P. Billingsley, *Probability and Measure*, 3rd ed., Wiley, 1995, Sections 27 and 29.
+* J. Cutler, M. Díaz and D. Drusvyatskiy, *Stochastic approximation with decision-dependent
+  distributions: asymptotic normality and optimality*, arXiv:2207.04173, version 3 (2024),
+  Theorem B.1.
 * H. Cramér and H. Wold, “Some theorems on distribution functions,” *Journal of the London
   Mathematical Society* 11 (1936), 290–294.
+* B. T. Polyak and A. B. Juditsky, *Acceleration of stochastic approximation by averaging*, SIAM
+  J. Control Optim. 30 (1992), 838–855, Theorem 2.
 * A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Propositions 2.17
   and 2.27.
 -/
@@ -339,8 +345,10 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_sub_euclidean
 distributed, square-integrable random vectors `X 0, X 1, …` in `EuclideanSpace ℝ κ` with covariance
 matrix `S = covMatrix (P.map (X 0))` and any matrix `M`, the vectors
 `(√n)⁻¹ • M (∑_{k < n} X k - n • E[X 0])` converge in distribution to any random vector `Z` with law
-`multivariateGaussian 0 (M * S * Mᵀ)`. For centred `X 0` and `M = -A⁻¹` the limit is
-`N(0, A⁻¹ S A⁻ᵀ)`, the limit law of the averaged iterate in stochastic approximation. -/
+`multivariateGaussian 0 (M * S * Mᵀ)`. For centred `X 0`, an invertible matrix `A` and
+`M = -A⁻¹`, the limit is `N(0, A⁻¹ S A⁻ᵀ)`. This is the limit law of the rescaled error
+`√n • ((n : ℝ)⁻¹ • ∑_{k < n} x k - x⋆)` of the averaged iterates in Polyak–Ruppert stochastic
+approximation (Polyak–Juditsky, Theorem 2), not of the averaged iterates themselves. -/
 theorem tendstoInDistribution_inv_sqrt_smul_toEuclideanLin_sum_sub
     {ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix ι κ ℝ)
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
