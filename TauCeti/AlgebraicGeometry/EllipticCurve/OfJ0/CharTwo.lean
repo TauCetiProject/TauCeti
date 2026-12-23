@@ -10,15 +10,20 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
-import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The automorphisms of `y² + y = x³` in characteristic two
 
 In characteristic two the curve `y² + y = x³` (Mathlib's `WeierstrassCurve.ofJ0`) has
 discriminant `1` and `j = 0 = 1728`; over a separably closed field of characteristic two it is,
-up to isomorphism, the only elliptic curve with `j = 0`. Its automorphisms are the changes of
-variables `(u, s², s, t)` with `u³ = 1`, `s⁴ = s` and `t² + t = s³`, that is
+up to isomorphism, the only elliptic curve with `j = 0`
+(`WeierstrassCurve.j_eq_zero_iff_exists_smul_ofJ0_eq` in
+`TauCeti/AlgebraicGeometry/EllipticCurve/OfJ0/Basic.lean`), so the results here describe the
+automorphisms of every elliptic curve with `j = 0` in characteristic two. Its automorphisms are
+the changes of variables `(u, s², s, t)` with `u³ = 1`, `s⁴ = s` and `t² + t = s³`, that is
 `x = u²x' + s²`, `y = u³y' + u²sx' + t`.
 
 They act on the roots of the `3`-division polynomial `Ψ₃ = x⁴ - x`, the `x`-coordinates of the
@@ -47,9 +52,6 @@ automorphisms and `Aut(E)/{±1} ≅ A₄`; compare Silverman, Appendix A, Propos
 * `WeierstrassCurve.card_autGroup_ofJ0_of_char_two` and
   `WeierstrassCurve.card_autGroup_ofJ0_of_isSepClosed`: there are then `24` automorphisms, in
   particular over every separably closed field of characteristic two.
-* `WeierstrassCurve.j_eq_zero_iff_exists_smul_ofJ0_eq`: over a separably closed field over which
-  `y² + y = x³` is elliptic, in particular in characteristic two, an elliptic curve has `j = 0`
-  exactly when a change of variables carries `y² + y = x³` to it.
 
 ## References
 
@@ -74,13 +76,10 @@ theorem smul_ofJ0_eq_ofJ0_iff_of_char_two {C : VariableChange R} :
     C • ofJ0 R = ofJ0 R ↔
       C.u ^ 3 = 1 ∧ C.r = C.s ^ 2 ∧ C.s ^ 4 = C.s ∧ C.t ^ 2 + C.t = C.s ^ 3 := by
   have h2 : (2 : R) = 0 := CharP.ofNat_eq_zero R 2
-  -- The coefficient laws, with the unit factor `u⁻ⁿ` cancelled.
-  have hu (n : ℕ) {a b : R} : ((C.u⁻¹ : Rˣ) : R) ^ n * a = b ↔ a = (C.u : R) ^ n * b := by
-    rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow,
-      Units.inv_mul_eq_iff_eq_mul]
   rw [WeierstrassCurve.ext_iff]
+  -- The coefficient laws, with the unit factor `u⁻ⁿ` cancelled.
   simp only [variableChange_a₁, variableChange_a₂, variableChange_a₃, variableChange_a₄,
-    variableChange_a₆, ofJ0, hu]
+    variableChange_a₆, ofJ0, Units.inv_pow_mul_eq_iff_eq_pow_mul]
   constructor
   · -- The laws for `a₂`, `a₄` and `a₆` give `r = s²`, `r² = s` and `t² + t = r³`, and the law
     -- for `a₃` gives `u³ = 1`.
@@ -94,7 +93,7 @@ theorem smul_ofJ0_eq_ofJ0_iff_of_char_two {C : VariableChange R} :
   · rintro ⟨hu3, hr, hs, ht⟩
     have hu3' : (C.u : R) ^ 3 = 1 := by rw [← Units.val_pow_eq_pow_val, hu3, Units.val_one]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · rw [← pow_one ((C.u⁻¹ : Rˣ) : R), hu]
+    · rw [← pow_one ((C.u⁻¹ : Rˣ) : R), Units.inv_pow_mul_eq_iff_eq_pow_mul]
       linear_combination C.s * h2
     · linear_combination hr + C.r * h2
     · linear_combination -hu3' + C.t * h2
@@ -209,14 +208,10 @@ private lemma pow_four_eq_self_iff {x : R} :
     simpa only [mul_eq_zero, sub_eq_zero] using h
   · rintro (h | h | h) <;> grobner
 
-/-- Given a root `ω` of `x² + x + 1`, the roots of `x⁴ = x` are `0`, `1`, `ω` and `ω + 1`. -/
+/-- Given a root `ω` of `x² + x + 1`, the roots of `x⁴ = x` are `0`, `1`, `ω` and `ω²`. -/
 private lemma pow_four_eq_self_iff_of_sq_add_add_one {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {x : R} :
-    x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x = ω ∨ x = ω + 1 := by
-  rw [pow_four_eq_self_iff]
-  refine or_congr_right (or_congr_right ⟨fun hx ↦ ?_, ?_⟩)
-  · have h : (x - ω) * (x - (ω + 1)) = 0 := by grobner
-    simpa only [mul_eq_zero, sub_eq_zero] using h
-  · rintro (h | h) <;> grobner
+    x ^ 4 = x ↔ x = 0 ∨ x = 1 ∨ x = ω ∨ x = ω ^ 2 := by
+  rw [pow_four_eq_self_iff, TauCeti.sq_add_add_one_eq_zero_iff_eq_or_eq_sq hω]
 
 /-- With a root `ω` of `x² + x + 1`, every root `s` of `x⁴ = x` has `s³ ∈ {0, 1}`, so
 `t² + t = s³` has a solution `t ∈ {0, ω}`. -/
@@ -228,14 +223,14 @@ private lemma exists_sq_add_eq_pow_three {ω : R} (hω : ω ^ 2 + ω + 1 = 0) {s
 
 /-- **The four `x`-coordinates of the points of order three.** Over a domain of characteristic
 two containing a root of `ω² + ω + 1`, the `3`-division polynomial of `y² + y = x³` has exactly
-four roots, `0`, `1`, `ω` and `ω + 1 = ω²`. -/
+four roots, `0`, `1`, `ω` and `ω² = ω + 1`. -/
 theorem natCard_rootSet_ofJ0_Ψ₃_of_char_two (h : ∃ ω : R, ω ^ 2 + ω + 1 = 0) :
     Nat.card ((ofJ0 R).Ψ₃.rootSet R) = 4 := by
   obtain ⟨ω, hω⟩ := h
   have h10 : (1 : R) ≠ 0 := one_ne_zero
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ mem_rootSet_ofJ0_Ψ₃_iff_of_char_two.trans
       ((pow_four_eq_self_iff_of_sq_add_add_one hω).trans
-        (by simp : _ ↔ x ∈ ({0, 1, ω, ω + 1} : Set R)))), Nat.card_coe_set_eq,
+        (by simp : _ ↔ x ∈ ({0, 1, ω, ω ^ 2} : Set R)))), Nat.card_coe_set_eq,
     Set.ncard_insert_of_notMem, Set.ncard_insert_of_notMem, Set.ncard_pair]
   -- The four roots are distinct: any coincidence forces `1 = 0`.
   all_goals
@@ -385,40 +380,23 @@ end IsDomain
 
 section IsSepClosed
 
-open Polynomial
-
 variable {K : Type*} [Field K] [CharP K 2] [IsSepClosed K]
 
-/-- A separably closed field of characteristic two contains a root of the separable polynomial
-`x² + x + 1`, a primitive cube root of unity. -/
+/-- A separably closed field of characteristic two contains a primitive cube root of unity `ω`,
+a root of `x² + x + 1`. -/
 private lemma exists_sq_add_add_one_eq_zero : ∃ ω : K, ω ^ 2 + ω + 1 = 0 := by
-  have hdeg : (X ^ 2 + X + 1 : K[X]).degree = 2 := by compute_degree!
-  obtain ⟨ω, hω⟩ := IsSepClosed.exists_root (X ^ 2 + X + 1 : K[X]) (by rw [hdeg]; norm_num)
-    ((separable_def' _).mpr ⟨0, 1, by
-      -- The derivative `2X + 1` is `1` in characteristic two.
-      have h2 : (2 : K[X]) = 0 := CharP.ofNat_eq_zero K[X] 2
-      simp only [zero_mul, zero_add, one_mul, derivative_add, derivative_sq, derivative_X,
-        derivative_one, C_ofNat]
-      linear_combination X * h2⟩)
-  exact ⟨ω, by simpa using hω⟩
+  -- `3 = 1` in characteristic two, so `K` has enough cube roots of unity.
+  have h2 : (2 : K) = 0 := CharP.ofNat_eq_zero K 2
+  have : NeZero ((3 : ℕ) : K) :=
+    ⟨fun h ↦ one_ne_zero (α := K) (by push_cast at h; linear_combination h - h2)⟩
+  obtain ⟨ω, hω⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K 3
+  exact ⟨ω, TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one hω.pow_eq_one
+    (hω.ne_one (by norm_num))⟩
 
 /-- **Over a separably closed field of characteristic two, `y² + y = x³` has `24`
 automorphisms.** -/
 theorem card_autGroup_ofJ0_of_isSepClosed : Nat.card (ofJ0 K).autGroup = 24 :=
   card_autGroup_ofJ0_of_char_two exists_sq_add_add_one_eq_zero
-
-omit [CharP K 2] in
-/-- **Up to isomorphism `y² + y = x³` is the only elliptic curve with `j = 0`** whenever it is
-elliptic: over a separably closed field over which `y² + y = x³` is elliptic, an elliptic curve
-has `j = 0` exactly when a change of variables carries `y² + y = x³` to it. This applies in
-characteristic two by `isElliptic_ofJ0_of_char_two`, and in every characteristic other than three
-by Mathlib's instance for `Fact (IsUnit 3)`. -/
-theorem j_eq_zero_iff_exists_smul_ofJ0_eq [(ofJ0 K).IsElliptic] {W : WeierstrassCurve K}
-    [W.IsElliptic] : W.j = 0 ↔ ∃ C : VariableChange K, C • ofJ0 K = W := by
-  refine ⟨fun h ↦ exists_variableChange_of_j_eq _ _ ?_, ?_⟩
-  · rw [h, (ofJ0 K).j_eq_zero (ofJ0_c₄ K)]
-  · rintro ⟨C, rfl⟩
-    rw [variableChange_j, (ofJ0 K).j_eq_zero (ofJ0_c₄ K)]
 
 end IsSepClosed
 

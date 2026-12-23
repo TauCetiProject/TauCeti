@@ -232,28 +232,19 @@ open MulAction in
 an integral domain, an automorphism `C = (u, r, s, t)` of `E` permutes the roots of the
 `3`-division polynomial `Ψ₃` by `x ↦ u⁻²(x - r)` (`coe_autGroupToPermRootSetΨ₃_apply`); that this
 map preserves the roots is `mem_rootSet_Ψ₃_of_smul_eq`. -/
-def autGroupToPermRootSetΨ₃ : E.autGroup →* Equiv.Perm (E.Ψ₃.rootSet A) where
-  toFun C :=
-    { toFun x := ⟨((C.val.u⁻¹ : Aˣ) : A) ^ 2 * (x - C.val.r),
+def autGroupToPermRootSetΨ₃ : E.autGroup →* Equiv.Perm (E.Ψ₃.rootSet A) :=
+  MonoidHom.toHomPerm
+    { toFun C x := ⟨((C.val.u⁻¹ : Aˣ) : A) ^ 2 * (x - C.val.r),
         E.mem_rootSet_Ψ₃_of_smul_eq (mem_stabilizer_iff.mp C.property) x.property⟩
-      invFun x := ⟨((C⁻¹.val.u⁻¹ : Aˣ) : A) ^ 2 * (x - C⁻¹.val.r),
-        E.mem_rootSet_Ψ₃_of_smul_eq (mem_stabilizer_iff.mp C⁻¹.property) x.property⟩
-      left_inv x := Subtype.ext <| by
-        have h : ((C.val.u⁻¹ : Aˣ) : A) * C.val.u = 1 := Units.inv_mul _
-        simp only [Subgroup.coe_inv, VariableChange.inv_def, inv_inv]
-        linear_combination (((C.val.u⁻¹ : Aˣ) : A) * C.val.u + 1) * x * h
-      right_inv x := Subtype.ext <| by
-        have h : ((C.val.u⁻¹ : Aˣ) : A) * C.val.u = 1 := Units.inv_mul _
-        simp only [Subgroup.coe_inv, VariableChange.inv_def, inv_inv]
+      map_one' := (funext fun x ↦ Subtype.ext <| by simp [VariableChange.one_def]).trans
+        Function.End.one_def.symm
+      map_mul' C D := Eq.trans (funext fun x ↦ Subtype.ext <| by
+        have h : ((D.val.u⁻¹ : Aˣ) : A) * D.val.u = 1 := Units.inv_mul _
+        simp only [Subgroup.coe_mul, VariableChange.mul_def, mul_inv_rev, Units.val_mul,
+          Function.comp_apply]
         linear_combination
-          (((C.val.u⁻¹ : Aˣ) : A) * C.val.u + 1) * (x + C.val.r * ((C.val.u⁻¹ : Aˣ) : A) ^ 2) * h }
-  map_one' := Equiv.ext fun x ↦ Subtype.ext <| by simp [VariableChange.one_def]
-  map_mul' C D := Equiv.ext fun x ↦ Subtype.ext <| by
-    have h : ((D.val.u⁻¹ : Aˣ) : A) * D.val.u = 1 := Units.inv_mul _
-    simp only [Subgroup.coe_mul, VariableChange.mul_def, mul_inv_rev, Units.val_mul,
-      Equiv.coe_fn_mk, Equiv.Perm.coe_mul, Function.comp_apply]
-    linear_combination
-      -((C.val.u⁻¹ : Aˣ) : A) ^ 2 * C.val.r * (((D.val.u⁻¹ : Aˣ) : A) * D.val.u + 1) * h
+          -((C.val.u⁻¹ : Aˣ) : A) ^ 2 * C.val.r * (((D.val.u⁻¹ : Aˣ) : A) * D.val.u + 1) * h)
+        (Function.End.mul_def _ _).symm }
 
 /-- An automorphism `C` acts on the roots of the `3`-division polynomial by `x ↦ u⁻²(x - r)`. -/
 @[simp]
