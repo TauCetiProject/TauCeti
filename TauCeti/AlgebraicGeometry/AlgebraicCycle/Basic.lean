@@ -123,15 +123,15 @@ lemma map_add (c d : AlgebraicCycle X R) :
 
 /-- The pushforward of the zero cycle is zero. -/
 @[simp]
-lemma map_zero : map f wx wy (0 : AlgebraicCycle X R) = 0 := by
+protected lemma map_zero : map f wx wy (0 : AlgebraicCycle X R) = 0 := by
   ext y
   simp [map, Function.locallyFinsupp.map_apply]
 
 /-- The pushforward of cycles commutes with negation. -/
 @[simp]
-lemma map_neg {R : Type*} [Ring R] (c : AlgebraicCycle X R) :
+protected lemma map_neg {R : Type*} [Ring R] (c : AlgebraicCycle X R) :
     map f wx wy (-c) = -map f wx wy c :=
-  eq_neg_of_add_eq_zero_left (by rw [← map_add, neg_add_cancel, map_zero])
+  eq_neg_of_add_eq_zero_left (by rw [← map_add, neg_add_cancel, AlgebraicCycle.map_zero])
 
 /-- The pushforward along a quasi-compact morphism of a locally finite sum of cycles is the
 locally finite sum of the pushforwards. -/
