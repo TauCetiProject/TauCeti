@@ -11,7 +11,6 @@ public import Mathlib.Order.Cover
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Interval.Set.Defs
 
-import Mathlib.Order.Preorder.Finite
 import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Set.OrdConnected
 
@@ -163,9 +162,9 @@ theorem IsChain.isMaxChain_Icc_iff_covBy {C : Finset α} (hC : IsChain (· ≤ �
     (fun x hx y hy _ => hC.total hx hy) (C.finite_toSet.preimage Subtype.val_injective.injOn)
     ha hb (fun x _ => x.property.1) (fun x _ => x.property.2)]
   refine ⟨fun h x hx y hy hxy hxy' => ?_, fun h x hx y hy hxy hxy' => ?_⟩
-  · exact ordConnected_Icc.coe_covBy_coe.2 (h ⟨x, hCab x hx⟩ hx ⟨y, hCab y hy⟩ hy hxy
+  · exact OrdConnected.coe_covBy_coe.2 (h ⟨x, hCab x hx⟩ hx ⟨y, hCab y hy⟩ hy hxy
       fun z hz => hxy' z hz)
-  · exact ordConnected_Icc.coe_covBy_coe.1 (h x hx y hy hxy fun z hz => hxy' ⟨z, hCab z hz⟩ hz)
+  · exact OrdConnected.coe_covBy_coe.1 (h x hx y hy hxy fun z hz => hxy' ⟨z, hCab z hz⟩ hz)
 
 /-- If `s ⋖ t`, a maximal chain of `Set.Iic s` becomes a maximal chain of `Set.Iic t` when `t` is
 added to it. -/

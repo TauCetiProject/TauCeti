@@ -116,7 +116,8 @@ theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] 
   hs.out hy hz ⟨hyx.le, hxz.le⟩
 
 /-- Covers in an order-connected set are the covers of the ambient order between its elements. -/
-theorem OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {S : Set α} (hS : S.OrdConnected)
+@[simp, norm_cast]
+theorem OrdConnected.coe_covBy_coe {α : Type*} [Preorder α] {S : Set α} [hS : S.OrdConnected]
     {x y : S} : (x : α) ⋖ y ↔ x ⋖ y :=
   OrdConnected.apply_covBy_apply_iff (OrderEmbedding.subtype (· ∈ S))
     (by rwa [OrderEmbedding.coe_subtype, Subtype.range_coe])

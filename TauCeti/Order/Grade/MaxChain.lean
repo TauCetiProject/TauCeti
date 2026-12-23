@@ -12,6 +12,7 @@ public import Mathlib.Order.Preorder.Chain
 import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Order.Chain
 import TauCeti.Order.Chain.Maximal
+import TauCeti.Order.Grade
 import TauCeti.Order.Grade.Height
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Order.KrullDimension
@@ -38,8 +39,10 @@ of rank `n`*.
   intervals and of principal ideals.
 * `TauCeti.nonempty_gradeMinOrder_iff_forall_Iic`, `TauCeti.nonempty_gradeMinOrder_iff`: the
   existence of a grading in terms of maximal chains of principal ideals.
+* `TauCeti.nonempty_gradeMinOrder_of_ncard_eq`: a poset whose maximal chains all have `n + 1`
+  elements has a grading.
 * `TauCeti.forall_isMaxChain_ncard_eq_iff`: the characterization of posets graded of rank `n`.
-* `TauCeti.isMaxChain_iff_card_eq_grade_top_add_one`: in a bounded graded poset the maximal chains
+* `Finset.isMaxChain_iff_card_eq_grade_top_add_one`: in a bounded graded poset the maximal chains
   are the chains with `grade ℕ ⊤ + 1` elements that contain `⊥` and `⊤`.
 
 ## References
@@ -68,11 +71,13 @@ theorem ncard_eq_grade_sub_grade_add_one [GradeOrder ℕ P] (hC : IsMaxChain (·
   let x : s := ⟨a, ha.1⟩
   let y : s := ⟨b, hb.1⟩
   have huniv : Icc x y = univ := eq_univ_of_forall fun z => ⟨ha.2 z.property, hb.2 z.property⟩
-  have hdim := TauCeti.krullDim_Icc_eq_grade_sub_grade (show x ≤ y from ha.2 hb.1)
-  rw [huniv, Order.krullDim_eq_of_orderIso OrderIso.Set.univ,
-    Order.krullDim_eq_natCast_iff_natCard_eq, ← Flag.grade_coe, ← Flag.grade_coe,
-    ← SetLike.coe_sort_coe s, Flag.coe_ofIsMaxChain, Nat.card_coe_set_eq] at hdim
-  exact hdim
+  have hxy : x ≤ y := Subtype.mk_le_mk.2 (ha.2 hb.1)
+  have hdim : Order.krullDim s = ((grade ℕ y - grade ℕ x : ℕ) : WithBot ℕ∞) := by
+    rw [← TauCeti.krullDim_Icc_eq_grade_sub_grade hxy, huniv]
+    exact (Order.krullDim_eq_of_orderIso OrderIso.Set.univ).symm
+  have hcard : Nat.card s = C.ncard := by
+    rw [← SetLike.coe_sort_coe s, Flag.coe_ofIsMaxChain, Nat.card_coe_set_eq]
+  rw [← hcard, Order.krullDim_eq_natCast_iff_natCard_eq.1 hdim, ← Flag.grade_coe, ← Flag.grade_coe]
 
 /-- In a poset graded by `ℕ` with minimal elements in grade zero, a maximal chain with greatest
 element `b` has `grade ℕ b + 1` elements. -/
@@ -88,7 +93,7 @@ theorem ncard_eq_of_Icc [GradeOrder ℕ P] (hab : a ≤ b) {C : Set (Icc a b)}
     (hC : IsMaxChain (· ≤ ·) C) : C.ncard = grade ℕ b - grade ℕ a + 1 := by
   have hmem := (isMaxChain_le_iff_forall.1 hC).2
   let _ : GradeOrder ℕ (Icc a b) := .liftRight Subtype.val (Subtype.val_strictMono _)
-    fun _ _ => ordConnected_Icc.coe_covBy_coe.2
+    fun _ _ => OrdConnected.coe_covBy_coe.2
   exact hC.ncard_eq_grade_sub_grade_add_one (a := ⟨a, left_mem_Icc.2 hab⟩)
     (b := ⟨b, right_mem_Icc.2 hab⟩)
     ⟨hmem _ fun y _ => .inl y.property.1, fun y _ => y.property.1⟩
@@ -99,7 +104,7 @@ elements in grade zero, has `grade ℕ t + 1` elements. -/
 theorem ncard_eq_of_Iic [GradeMinOrder ℕ P] {t : P} {C : Set (Iic t)}
     (hC : IsMaxChain (· ≤ ·) C) : C.ncard = grade ℕ t + 1 := by
   let _ : GradeMinOrder ℕ (Iic t) := .liftRight Subtype.val (Subtype.val_strictMono _)
-    (fun _ _ => ordConnected_Iic.coe_covBy_coe.2)
+    (fun _ _ => OrdConnected.coe_covBy_coe.2)
     fun x hx y hy => hx (b := ⟨y, hy.trans x.property⟩) hy
   exact hC.ncard_eq_grade_add_one (b := ⟨t, le_rfl⟩)
     ⟨(isMaxChain_le_iff_forall.1 hC).2 _ fun y _ => .inr y.property, fun y _ => y.property⟩
@@ -155,7 +160,7 @@ theorem nonempty_gradeMinOrder_iff (hP : ∀ t : P, (Iic t).Finite) :
 
 /-- If all maximal chains of a poset have `n + 1` elements, then the poset has a grading by `ℕ` with
 minimal elements in grade zero. -/
-private theorem nonempty_gradeMinOrder_of_ncard_eq {n : ℕ}
+theorem nonempty_gradeMinOrder_of_ncard_eq {n : ℕ}
     (h : ∀ C : Set P, IsMaxChain (· ≤ ·) C → C.ncard = n + 1) : Nonempty (GradeMinOrder ℕ P) := by
   refine nonempty_gradeMinOrder_iff_forall_Iic.2 fun t => ?_
   -- a fixed maximal chain `D` above `t` completes every maximal chain `C` below `t`
@@ -197,10 +202,12 @@ theorem forall_isMaxChain_ncard_eq_iff [WellFoundedGT P] [Nonempty P] (n : ℕ) 
   · obtain ⟨b, hb⟩ := hC.isChain.exists_isGreatest_of_wellFoundedGT (hC.nonempty_iff.1 ‹_›)
     rw [hC.ncard_eq_grade_add_one hb, hn b (hC.isMax_of_isGreatest hb)]
 
+end TauCeti
+
 /-- In a bounded poset graded by `ℕ` with `⊥` in grade zero, the maximal chains are the chains with
 `grade ℕ ⊤ + 1` elements that contain `⊥` and `⊤`. -/
-theorem isMaxChain_iff_card_eq_grade_top_add_one [BoundedOrder P] [GradeMinOrder ℕ P]
-    (C : Finset P) :
+theorem Finset.isMaxChain_iff_card_eq_grade_top_add_one {P : Type*} [PartialOrder P]
+    [BoundedOrder P] [GradeMinOrder ℕ P] (C : Finset P) :
     IsMaxChain (· ≤ ·) (C : Set P) ↔
       IsChain (· ≤ ·) (C : Set P) ∧ ⊥ ∈ C ∧ ⊤ ∈ C ∧ C.card = grade ℕ (⊤ : P) + 1 := by
   refine ⟨fun hC => ⟨hC.isChain, hC.bot_mem, hC.top_mem, ?_⟩, fun ⟨hC, _, _, hcard⟩ => ?_⟩
@@ -208,12 +215,10 @@ theorem isMaxChain_iff_card_eq_grade_top_add_one [BoundedOrder P] [GradeMinOrder
     exact hC.ncard_eq_grade_add_one ⟨hC.top_mem, fun _ _ => le_top⟩
   · -- the grade embeds any larger chain into the numbers up to `grade ℕ ⊤`
     refine ⟨hC, fun D hD hCD => ?_⟩
-    have hmaps : ∀ x ∈ D, grade ℕ x ∈ Iic (grade ℕ (⊤ : P)) :=
-      fun x _ => mem_Iic.2 (grade_mono le_top)
+    have hmaps : ∀ x ∈ D, grade ℕ x ∈ Set.Iic (grade ℕ (⊤ : P)) :=
+      fun x _ => Set.mem_Iic.2 (grade_mono le_top)
     have hinj : D.InjOn (grade ℕ) := hD.injOn_of_strictMonoOn (grade_strictMono.strictMonoOn _)
-    have hle := ncard_le_ncard_of_injOn _ hmaps hinj (finite_Iic _)
-    have hDfin : D.Finite := Finite.of_injOn hmaps hinj (finite_Iic _)
+    have hle := ncard_le_ncard_of_injOn _ hmaps hinj (Set.finite_Iic _)
+    have hDfin : D.Finite := Finite.of_injOn hmaps hinj (Set.finite_Iic _)
     refine eq_of_subset_of_ncard_le hCD ?_ hDfin
     rwa [ncard_coe_finset, hcard, ← Set.ncard_Iic_nat]
-
-end TauCeti

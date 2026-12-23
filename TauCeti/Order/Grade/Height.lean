@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Order.Grade
 public import Mathlib.Order.KrullDimension
-public import TauCeti.Order.Atoms.Finite
 public import TauCeti.Order.Catenary
 
 import TauCeti.Order.Grade
@@ -15,22 +14,14 @@ import TauCeti.Order.Grade
 /-!
 # Gradings by the natural numbers are the height function
 
-Let `P` be a partially ordered set. A function `ρ : P → ℕ` that vanishes on minimal elements and
-satisfies `ρ b = ρ a + 1` whenever `a ⋖ b` is a grading of `P`, as soon as `P` is strongly
-coatomic (`GradeMinOrder.ofCovBy`). This applies to finite posets and to posets whose principal
-ideals are finite; strict monotonicity of `ρ` is a conclusion, not a hypothesis
-(`TauCeti.strictMono_of_covBy`).
-
-Conversely a poset has at most one grading by `ℕ` in which minimal elements have grade zero: its
-grade function is the height `Order.height`. The grade of a poset graded by `ℕ` also computes the
-lengths of intervals: `[a, b]` has Krull dimension `grade ℕ b - grade ℕ a`.
+A poset has at most one grading by `ℕ` in which minimal elements have grade zero: its grade
+function is the height `Order.height`. The grade of a poset graded by `ℕ` also computes the lengths
+of intervals: `[a, b]` has Krull dimension `grade ℕ b - grade ℕ a`. The construction of such a
+grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy`, in
+`TauCeti/Order/Grade.lean`.
 
 ## Main results
 
-* `TauCeti.strictMono_of_covBy`: a function to `ℕ` that rises by one along covers is strictly
-  monotone.
-* `GradeMinOrder.ofCovBy`: the grading given by a function that vanishes on minimal elements and
-  rises by one along covers.
 * `GradeOrder.isCatenary`: a poset graded by `ℕ` is catenary.
 * `TauCeti.krullDim_Icc_eq_grade_sub_grade`: the length of the interval `[a, b]` is the difference
   of the grades.
@@ -49,43 +40,6 @@ lengths of intervals: `[a, b]` has Krull dimension `grade ℕ b - grade ℕ a`.
 -/
 
 public section
-
-section OfCovBy
-
-variable {P : Type*} [Preorder P] [IsStronglyCoatomic P]
-
-/-- In a strongly coatomic order, for instance one whose principal ideals are finite, a function
-to `ℕ` that rises by one along every cover is strictly monotone. -/
-theorem TauCeti.strictMono_of_covBy {ρ : P → ℕ} (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) :
-    StrictMono ρ := by
-  intro a b hab
-  induction hn : ρ b using Nat.strong_induction_on generalizing b with
-  | _ n ih =>
-    obtain ⟨u, hub, hau⟩ := exists_covBy_le_of_gt hab
-    have hu := hcov u b hub
-    by_cases hua : u ≤ a
-    · -- then `a` is also covered by `b`
-      have := hcov a b ⟨hab, fun c hac hcb => hub.2 (hua.trans_lt hac) hcb⟩
-      omega
-    · have := ih (ρ u) (by omega) (hau.lt_of_not_ge hua) rfl
-      omega
-
-/-- The grading of a strongly coatomic order, for instance one whose principal ideals are finite,
-by a function that vanishes on minimal elements and rises by one along every cover. -/
-abbrev GradeMinOrder.ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
-    (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) : GradeMinOrder ℕ P where
-  grade := ρ
-  grade_strictMono := TauCeti.strictMono_of_covBy hcov
-  covBy_grade a b h := Nat.covBy_iff_add_one_eq.2 (hcov a b h).symm
-  isMin_grade a ha := isMin_iff_eq_bot.2 (h0 a ha)
-
-/-- The grade function of `GradeMinOrder.ofCovBy ρ` is `ρ`. -/
-@[simp]
-theorem GradeMinOrder.grade_ofCovBy (ρ : P → ℕ) (h0 : ∀ a, IsMin a → ρ a = 0)
-    (hcov : ∀ a b, a ⋖ b → ρ b = ρ a + 1) (a : P) :
-    @grade ℕ P _ _ (GradeMinOrder.ofCovBy ρ h0 hcov).toGradeOrder a = ρ a := (rfl)
-
-end OfCovBy
 
 /-- An order graded by `ℕ` is catenary: strict chains from `a` to `b` have length at most
 `grade ℕ b - grade ℕ a`, and saturated ones have exactly that length. -/
@@ -121,7 +75,7 @@ theorem grade_eq_height [GradeMinOrder ℕ P] (a : P) : (grade ℕ a : ℕ∞) =
     rw [hs, hm0, Nat.sub_zero] at hlen
     rw [← hlen]
     let p : LTSeries P := s.map ⟨id, fun h => CovBy.lt h⟩
-    have hp : p.length = s.length := rfl
+    have hp : p.length = s.length := s.map_length _
     have hlast : p.last = s.last := s.last_map _
     rw [← hp, ← hlast]
     exact Order.length_le_height_last
