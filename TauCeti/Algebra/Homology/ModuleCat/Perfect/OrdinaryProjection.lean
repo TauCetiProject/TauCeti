@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.Algebra.Homology.ModuleCat.LocallyFiniteOrdinaryProjection
 public import TauCeti.RingTheory.AdicCompletion.FactorialPower
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.ModuleCat.FiniteHom
 import TauCeti.Algebra.Homology.ModuleCat.LocallyFiniteOrdinaryProjection.FactorialIdempotent
@@ -108,16 +109,9 @@ theorem existsUnique_ordinaryIdempotent (C : CochainComplex (ModuleCat.{v} R) �
   let hR := TauCeti.kernelIdSubRetract hTI.ordinaryProjection_comp_ordinaryProjection
   let D := kernel (𝟙 C - hTI.ordinaryProjection)
   let h (i : ℤ) : Retract (D.X i) (C.X i) := hR.map (HomologicalComplex.eval _ _ i)
-  have hri (i : ℤ) : (h i).r.hom ∘ₗ (h i).i.hom = LinearMap.id := by
-    rw [← ModuleCat.hom_comp, (h i).retract, ModuleCat.hom_id]
-  have hzero (i : ℤ) (hi : IsZero (C.X i)) : IsZero (D.X i) := hi.of_epi (h i).r
-  refine ⟨D, (CochainComplex.isStrictlyGE_iff _ a).2
-      fun i hi ↦ hzero i (C.isZero_of_isStrictlyGE a i hi),
-    (CochainComplex.isStrictlyLE_iff _ b).2 fun i hi ↦ hzero i (C.isZero_of_isStrictlyLE b i hi),
-    fun i ↦ ⟨?_, .of_split (h i).i.hom (h i).r.hom (hri i)⟩, hR.map K, ?_⟩
-  · exact .of_surjective (h i).r.hom
-      (Function.LeftInverse.surjective fun y ↦ LinearMap.congr_fun (hri i) y)
-  · rw [Retract.map_r, Retract.map_i, ← Functor.map_comp, TauCeti.kernelIdSubRetract_i,
-      TauCeti.kernelIdSubRetract_r_ι, hTI.quotient_map_ordinaryProjection hC]
+  refine ⟨D, hR.isStrictlyGE a, hR.isStrictlyLE b,
+    fun i ↦ ⟨(h i).moduleFinite, (h i).moduleProjective⟩, hR.map K, ?_⟩
+  rw [Retract.map_r, Retract.map_i, ← Functor.map_comp, TauCeti.kernelIdSubRetract_i,
+    TauCeti.kernelIdSubRetract_r_ι, hTI.quotient_map_ordinaryProjection hC]
 
 end HomotopyCategory
