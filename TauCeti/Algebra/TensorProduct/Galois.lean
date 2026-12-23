@@ -220,10 +220,12 @@ theorem baseChange_comap_eq_of_forall_smul_mem (W : Submodule L (L ⊗[k] V))
   have hker {y : L ⊗[k] V} (hy : f y = 0) : y ∈ p.baseChange L := by
     rw [hf, ← LinearMap.mem_ker, lTensor_mkQ] at hy
     obtain ⟨z, rfl⟩ := hy
-    exact ⟨z, rfl⟩
+    rw [Submodule.baseChange]
+    exact LinearMap.mem_range.2 ⟨z, by rw [LinearMap.baseChange_eq_lTensor]⟩
   have hcomm (g : G) (y : L ⊗[k] V) : g • f y = f (g • y) := by
     rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul,
-      ← TauCeti.tensorProductMap_toLinearMap_eq_smul, hf, hf]
+      ← TauCeti.tensorProductMap_toLinearMap_eq_smul, hf, hf, ← LinearMap.rTensor_def,
+      ← LinearMap.rTensor_def]
     exact (LinearMap.lTensor_rTensor_comm (DistribSMul.toLinearMap k L g) p.mkQ y).symm
   have hbot : W.map f = ⊥ := by
     refine eq_bot_of_forall_smul_mem G _ ?_ ?_
@@ -310,12 +312,17 @@ theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
   have hf : f.comp (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom =
       Algebra.TensorProduct.includeLeftRingHom :=
     RingHom.ext fun a ↦ by simp [f, e]
-  have hstable (g : G) (y : L ⊗[k] A) (hy : e y ∈ I) : e (g • y) ∈ I := by
+  have hfe (y : L ⊗[k] A) : f y = e y := by simp [f]
+  have hsurj : Function.Surjective f := fun z ↦ by
+    obtain ⟨y, hy⟩ := e.surjective z
+    exact ⟨y, (hfe y).trans hy⟩
+  have hstable (g : G) (y : L ⊗[k] A) (hy : y ∈ I.comap f) : g • y ∈ I.comap f := by
+    rw [Ideal.mem_comap, hfe] at hy ⊢
     rw [Algebra.TensorProduct.comm_smul_eq_map]
     exact hI g _ hy
   have h := map_comap_includeRight_eq_of_forall_smul_mem G (I.comap f) hstable
   replace h := congrArg (Ideal.map f) h
-  rwa [Ideal.map_map, Ideal.comap_comap, hf, Ideal.map_comap_of_surjective f e.surjective] at h
+  rwa [Ideal.map_map, Ideal.comap_comap, hf, Ideal.map_comap_of_surjective f hsurj] at h
 
 end Ideal
 

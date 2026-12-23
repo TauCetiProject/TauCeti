@@ -677,8 +677,8 @@ theorem comm_smul_eq_map {R G L A : Type*} [CommSemiring R] [Semiring L] [Algebr
     Algebra.TensorProduct.comm R L A (g • x) =
       _root_.TensorProduct.map LinearMap.id (DistribSMul.toLinearMap R L g)
         (Algebra.TensorProduct.comm R L A x) := by
-  rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul]
-  exact (_root_.TensorProduct.map_comm _ _ x).symm
+  rw [← TauCeti.tensorProductMap_toLinearMap_eq_smul, ← AlgEquiv.coe_toLinearEquiv,
+    Algebra.TensorProduct.comm_toLinearEquiv, _root_.TensorProduct.map_comm]
 
 end Comm
 
