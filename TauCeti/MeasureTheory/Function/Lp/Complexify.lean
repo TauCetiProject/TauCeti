@@ -30,7 +30,7 @@ as the Riesz–Thorin theorem, be applied to real ones.
 * The extension has norm at most `2 ‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le`). On
   `L²` it has norm at most `‖S‖` (`ContinuousLinearMap.norm_complexifyLp_apply_le_of_two`), since
   `‖f + i g‖₂² = ‖f‖₂² + ‖g‖₂²` for real `f, g`
-  (`ContinuousLinearMap.norm_ofRealCLM_compLpL_add_I_smul_sq`).
+  (`ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq`).
 
 Reading a real function as a complex one preserves every `Lᵖ` norm
 (`TauCeti.eLpNorm_ofRealCLM_comp`, and `ContinuousLinearMap.norm_ofRealCLM_compLp` for elements of
@@ -223,17 +223,16 @@ variable {β : Type*} {mβ : MeasurableSpace β} {ν : Measure β}
 
 /-- For real `ℝⁿ`-valued functions `A, B ∈ L²`, read as complex ones,
 `‖A + i B‖₂² = ‖A‖₂² + ‖B‖₂²`. -/
-theorem norm_ofRealCLM_compLpL_add_I_smul_sq (A B : Lp (EuclideanSpace ℝ κ) 2 ν) :
-    ‖ofRealCLM.compLpL 2 ν A + Complex.I • ofRealCLM.compLpL 2 ν B‖ ^ 2 =
-      ‖A‖ ^ 2 + ‖B‖ ^ 2 := by
+theorem norm_ofRealCLM_compLp_add_I_smul_sq (A B : Lp (EuclideanSpace ℝ κ) 2 ν) :
+    ‖ofRealCLM.compLp A + Complex.I • ofRealCLM.compLp B‖ ^ 2 = ‖A‖ ^ 2 + ‖B‖ ^ 2 := by
   rw [← Lp.integral_norm_sq_eq_norm_sq, ← Lp.integral_norm_sq_eq_norm_sq,
     ← Lp.integral_norm_sq_eq_norm_sq, ← integral_add
       ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable A)).1 (Lp.memLp A))
       ((memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable B)).1 (Lp.memLp B))]
   refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_add (ofRealCLM.compLpL 2 ν A) (Complex.I • ofRealCLM.compLpL 2 ν B),
-    Lp.coeFn_smul Complex.I (ofRealCLM.compLpL 2 ν B), ofRealCLM.coeFn_compLpL A,
-    ofRealCLM.coeFn_compLpL B] with x h₁ h₂ h₃ h₄
+  filter_upwards [Lp.coeFn_add (ofRealCLM.compLp A) (Complex.I • ofRealCLM.compLp B),
+    Lp.coeFn_smul Complex.I (ofRealCLM.compLp B), ofRealCLM.coeFn_compLp A,
+    ofRealCLM.coeFn_compLp B] with x h₁ h₂ h₃ h₄
   rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, norm_ofRealCLM_add_I_smul_sq]
 
 variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
@@ -243,9 +242,11 @@ theorem norm_complexifyLp_apply_le_of_two
     (S : Lp (EuclideanSpace ℝ ι) 2 μ →L[ℝ] Lp (EuclideanSpace ℝ κ) 2 ν)
     (F : Lp (EuclideanSpace ℂ ι) 2 μ) : ‖S.complexifyLp F‖ ≤ ‖S‖ * ‖F‖ := by
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [complexifyLp_apply, norm_ofRealCLM_compLpL_add_I_smul_sq, mul_pow,
-    ← ofRealCLM_compLpL_reCLM_add_I_smul F, norm_ofRealCLM_compLpL_add_I_smul_sq,
-    ofRealCLM_compLpL_reCLM_add_I_smul F, mul_add]
+  have hF : ‖F‖ ^ 2 = ‖reCLM.compLp F‖ ^ 2 + ‖imCLM.compLp F‖ ^ 2 := by
+    conv_lhs => rw [← ofRealCLM_compLpL_reCLM_add_I_smul F]
+    simp only [compLpL_apply, norm_ofRealCLM_compLp_add_I_smul_sq]
+  rw [complexifyLp_apply, mul_pow, hF, mul_add]
+  simp only [compLpL_apply, norm_ofRealCLM_compLp_add_I_smul_sq]
   have hle (G : Lp (EuclideanSpace ℝ ι) 2 μ) : ‖S G‖ ^ 2 ≤ ‖S‖ ^ 2 * ‖G‖ ^ 2 := by
     rw [← mul_pow]
     exact pow_le_pow_left₀ (norm_nonneg _) (S.le_opNorm G) 2
