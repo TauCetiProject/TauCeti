@@ -337,28 +337,14 @@ theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ
       _ ≤ (2 * M).toNNReal := by
         rw [hnorm _ hq, Real.coe_toNNReal']
         exact (by linarith : ‖v (t, y)‖ + c (t, y) ≤ 2 * M).trans (le_max_left _ _)
-  obtain ⟨x, hx₀, hx⟩ := LocallyLipschitzOn.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded
-    ((hw.mono hsub).locallyLipschitzOn ((convex_Icc t₀ p.1).prod convex_univ)) ⟨hp₀, le_rfl⟩ _
-    hwM p.2
-  have hxS (t : ℝ) (ht : t ∈ Icc t₀ p.1) : (t, x t) ∈ S := hsub ⟨ht, mem_univ _⟩
-  -- Along the curve the derivative of `u` is `L u = 0`, so `u` is constant on it.
-  have hdu (t : ℝ) (ht : t ∈ Ico t₀ p.1) :
-      HasDerivWithinAt (fun s ↦ u (s, x s)) 0 (Ici t) t := by
-    have hxt := hxS t (Ico_subset_Icc_self ht)
-    have h := (hu.contDiffOn.differentiableOn one_ne_zero _ hxt).hasFDerivWithinAt
-      |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t _).prodMk
-        (hx t (Ico_subset_Icc_self ht))) hxS
-    have hL : fderivWithin ℝ u S (t, x t) (1, w (t, x t)) = 0 :=
-      hu.fderivWithin_apply_generator_eq_zero hxt
-    rw [hL] at h
-    exact h.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
-  have hconst := constant_of_has_deriv_right_zero
-    (fun t ht ↦ ContinuousWithinAt.comp (f := fun s ↦ (s, x s))
-      (hu.contDiffOn.continuousOn _ (hxS t ht))
-      (continuousWithinAt_id.prodMk (hx t ht).continuousWithinAt) hxS) hdu
-  refine ⟨x, fun t ↦ w (t, x t), hx₀, fun t ht ↦ ⟨hx t ht, hnorm _ (hxS t ht), ?_⟩⟩
-  have h := (hconst t ht).trans (hconst p.1 ⟨hp₀, le_rfl⟩).symm
-  simpa only [Function.comp_apply, hx₀] using h
+  have hwL := (hw.mono hsub).locallyLipschitzOn ((convex_Icc t₀ p.1).prod convex_univ)
+  obtain ⟨x, hx₀, hx, hconst⟩ := hwL.exists_material_curve_of_mem_slab
+    (hu.contDiffOn.differentiableOn one_ne_zero)
+    (fun _ hq ↦ hu.fderivWithin_apply_generator_eq_zero hq)
+    hsub ⟨hp₀, le_rfl⟩ _ hwM p.2
+  exact ⟨x, fun t ↦ w (t, x t), hx₀, fun t ht ↦
+    ⟨hx t ht, hnorm _ (hsub ⟨ht, mem_univ _⟩), hconst t ht⟩⟩
+
 
 /-- **Comparison of acoustical functions on a slab.** Let `(c, v)` be a `C¹` field with `c ≥ 0`
 on the slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. If

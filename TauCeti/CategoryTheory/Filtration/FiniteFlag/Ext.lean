@@ -42,4 +42,23 @@ lemma hasFiniteFlag.exists_ext_ne_zero {C : Type*} [Category* C] [Abelian C] [Ha
   exact hx (ObjectProperty.extLeftOrthogonal_iff.mp ho
     ((ObjectProperty.singleton_iff N N).mpr rfl) x)
 
+/-- In each degree, Ext vanishing on pairs of factors implies vanishing between
+finite flags by those factors. Neither factor class needs to be closed under isomorphism. -/
+lemma hasFiniteFlag.ext_eq_zero {C : Type*} [Category* C] [Abelian C] [HasExt.{t} C]
+    {P Q : ObjectProperty C} {M N : C} {n : ℕ} (hM : (abelian C).hasFiniteFlag P M)
+    (hN : (abelian C).hasFiniteFlag Q N)
+    (h : ∀ ⦃X Y⦄, P X → Q Y → ∀ x : Ext.{t} X Y n, x = 0) (x : Ext.{t} M N n) :
+    x = 0 := by
+  let F := (abelian C).hasFiniteFlag P
+  have he : (abelian C).IsExtensionClosed (F.extRightOrthogonal.{t} n) :=
+    (isExtensionClosed_abelian_iff _).mpr inferInstance
+  have hle : Q ≤ F.extRightOrthogonal.{t} n := by
+    intro Y hY
+    rw [ObjectProperty.extRightOrthogonal_iff]
+    intro Z hZ y
+    by_contra hy
+    obtain ⟨X, hX, z, hz⟩ := hZ.exists_ext_ne_zero hy
+    exact hz (h hX hY z)
+  exact ObjectProperty.extRightOrthogonal_iff.mp (hasFiniteFlag_le he hle N hN) hM x
+
 end TauCeti.ExactStructure

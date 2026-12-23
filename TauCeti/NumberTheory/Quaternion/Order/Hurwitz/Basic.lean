@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import TauCeti.NumberTheory.Quaternion.Order.Basic
+public import TauCeti.NumberTheory.Quaternion.Order.ReducedDiscriminant
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 import TauCeti.Data.Int.SumSquares
 -- `round` on `ℚ`, used only in proofs.
@@ -53,6 +54,8 @@ principality of its one-sided ideals and to the computation of its class number.
   containing the Lipschitz order.
 * `TauCeti.QuaternionAlgebra.isMaximalOrder_hurwitzOrder`: `O_H` is a maximal `ℤ`-order, and
   `TauCeti.QuaternionAlgebra.not_isMaximalOrder_standardOrder`: the Lipschitz order is not.
+* `TauCeti.QuaternionAlgebra.latticeCubic_hurwitzOrder`: the reduced discriminant of `O_H` is `2`,
+  half that of the Lipschitz order.
 * `TauCeti.QuaternionAlgebra.exists_mem_hurwitzOrder_normForm_sub_le_half`: every quaternion
   `γ` has some `μ ∈ O_H` with `nrd (γ - μ) ≤ 1/2`.
 * `TauCeti.QuaternionAlgebra.exists_mem_hurwitzOrder_eq_mul_add_normForm_lt` and
@@ -264,6 +267,26 @@ theorem isMaximalOrder_hurwitzOrder : IsMaximalOrder ℚ hurwitzOrder :=
 theorem not_isMaximalOrder_standardOrder :
     ¬IsMaximalOrder ℚ (standardOrder ℤ (-1 : ℚ) 0 (-1)) := fun h =>
   standardOrder_lt_hurwitzOrder.not_ge (h.2 isOrder_hurwitzOrder standardOrder_lt_hurwitzOrder.le)
+
+open scoped Pointwise in
+/-- **The reduced discriminant of the Hurwitz order is `2`**: the Lipschitz order, of reduced
+discriminant `4`, has index `2` in it. -/
+theorem latticeCubic_hurwitzOrder :
+    latticeCubic (Subalgebra.toSubmodule hurwitzOrder) = span ℤ {2} := by
+  have h := latticeCubic_eq_relIndex_smul_of_isOrder standardOrder_le_hurwitzOrder
+    (isOrder_standardOrder ⟨-1, by simp⟩ ⟨0, by simp⟩ ⟨-1, by simp⟩) isOrder_hurwitzOrder
+  rw [relIndex_standardOrder_hurwitzOrder, latticeCubic_standardOrder_symbol ⟨-1, by simp⟩
+    ⟨-1, by simp⟩] at h
+  -- `2 • cubic(O_H) = 4 ℤ`, and scaling by `2` is injective on `ℚ`
+  have h2 (N : Submodule ℤ ℚ) (y : ℚ) : y ∈ N ↔ (2 : ℤ) • y ∈ (2 : ℤ) • N := by
+    refine ⟨smul_mem_pointwise_smul _ _ _, fun hy => ?_⟩
+    obtain ⟨z, hz, hzy⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hy
+    rwa [← smul_right_injective ℚ (two_ne_zero : (2 : ℤ) ≠ 0) hzy]
+  ext x
+  rw [Nat.cast_ofNat] at h
+  rw [h2, ← h, mem_span_singleton, mem_span_singleton]
+  refine ⟨fun ⟨a, ha⟩ => ⟨a, ?_⟩, fun ⟨a, ha⟩ => ⟨a, ?_⟩⟩ <;>
+    simp only [zsmul_eq_mul, Int.cast_ofNat] at ha ⊢ <;> linarith
 
 /-! ### The Euclidean property -/
 

@@ -64,6 +64,8 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
   periodic in `c` under the matrices over `E`.
 * `TauCeti.IsotropicSplitting.centerCoeff_rationalEmbedding_mul`: for a rational point `γ` with
   `γ k = k a`, `f_{D,T}(γ g) = f_{D, a* T a}(g)`.
+* `TauCeti.IsotropicSplitting.centerCoeff_conjTranspose_mul_mul_adelicUnipotent_mul_adelicLevi`:
+  for `a ∈ GL_p(E)`, `f_{D, a* T a}(n(c, b) m(q, g₀)) = f_{D,T}(n(c a*, a b a*) m(a q, g₀))`.
 * `TauCeti.IsotropicSplitting.continuous_partialMean`: for isotropic `u`, `f⁺` is continuous.
 
 Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
@@ -348,6 +350,31 @@ theorem centerCoeff_rationalEmbedding_mul {γ : unitaryGroupOf V.gram} {a : Matr
   rw [matrixProdTracePairing_matrixProdMulMulConjTranspose, matrixProdMulMulConjTranspose_apply,
     ← mul_assoc, ← D.rationalEmbedding_mul_adelicCenter hγ, mul_assoc (V.rationalEmbedding γ),
     hΓ _ (V.rationalPoints_def ▸ ⟨γ, rfl⟩)]
+
+/-- **Moving a rational matrix from the index to the point.** For `a ∈ GL_p(E)`, the coefficient at
+`a* T a` at the point `n(c, b) m(q, g₀)` is the coefficient at `T` at `n(c a*, a b a*) m(a q, g₀)`,
+which is the point `m(a, 1) n(c, b) m(q, g₀)`. -/
+theorem centerCoeff_conjTranspose_mul_mul_adelicUnipotent_mul_adelicLevi (a : GL p E)
+    (T : Matrix p p E) (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    (q : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀) :
+    let a₁ := GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) a
+    let a₂ := GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) a
+    D.centerCoeff ((a : Matrix p p E)ᴴ * T * a) f
+        (D.adelicUnipotent hj c b * D.adelicLevi (q, g₀)) =
+      D.centerCoeff T f (D.adelicUnipotent hj
+        (c.1 * (a₁ : Matrix p p _)ᴴ, c.2 * (a₂ : Matrix p p _)ᴴ)
+        ((a₁ : Matrix p p _) * b.1 * (a₁ : Matrix p p _)ᴴ,
+          (a₂ : Matrix p p _) * b.2 * (a₂ : Matrix p p _)ᴴ) *
+          D.adelicLevi ((a₁ * q.1, a₂ * q.2), g₀)) := by
+  intro a₁ a₂
+  have hconj := mul_inv_eq_iff_eq_mul.1
+    (D.adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi hj ((a₁, a₂), 1) c b)
+  have hlevi : D.adelicLevi ((a₁, a₂), 1) = V.rationalEmbedding (D.levi (a, 1)) := by
+    rw [← D.adelicLevi_eq_rationalEmbedding, map_one]
+  rw [← D.centerCoeff_rationalEmbedding_mul hΓ hf (D.levi_mul_k (a, 1)) T, ← hlevi, ← mul_assoc,
+    hconj, mul_assoc, ← map_mul]
+  simp [Prod.mul_def]
 
 /-- The coefficient `f_{D,T}` is continuous. -/
 theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T f) := by

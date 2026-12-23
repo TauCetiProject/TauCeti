@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Leading coefficient pairs of two flags
@@ -46,6 +47,21 @@ theorem pairOccursInColumnsAt_iff {v w : ι → V} {j : ι} {a b : K} :
       ∃ x y : ι → K,
         (∑ i ∈ Iio j, x i • v i) + a • v j = (∑ i ∈ Iio j, y i • w i) + b • w j := .rfl
 
+/-- A common vector of the two flags is one of the flags read in the other order. -/
+theorem PairOccursInColumnsAt.symm {v w : ι → V} {j : ι} {a b : K}
+    (h : PairOccursInColumnsAt v w j a b) :
+    PairOccursInColumnsAt w v j b a :=
+  let ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
+  pairOccursInColumnsAt_iff.2 ⟨y, x, hxy.symm⟩
+
+/-- A linear map carries a common vector of two flags to a common vector of their images. -/
+theorem PairOccursInColumnsAt.map {W : Type*} [AddCommMonoid W] [Module K W] {v w : ι → V}
+    {j : ι} {a b : K} (L : V →ₗ[K] W) (h : PairOccursInColumnsAt v w j a b) :
+    PairOccursInColumnsAt (L ∘ v) (L ∘ w) j a b := by
+  obtain ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
+  exact pairOccursInColumnsAt_iff.2 ⟨x, y, by
+    simpa only [Function.comp_apply, map_add, map_sum, map_smul] using congrArg L hxy⟩
+
 end Semiring
 
 section Ring
@@ -78,6 +94,24 @@ theorem pairOccursInColumnsAt_iff_sub_mem_span {v w : ι → V} {j : ι} {a b : 
     obtain ⟨x, hx⟩ := (hspan v _).1 (neg_mem hu)
     obtain ⟨y, hy⟩ := (hspan w _).1 ht
     exact ⟨x, y, by rw [hx, hy, eq_add_of_sub_eq he.symm]; abel⟩
+
+/-- A common vector of two flags survives a unitriangular change of the first family: if each
+`v i - v' i` with `i ≤ j` lies in the span of the earlier `v'`, a pair occurring for `v` and `w`
+occurs for `v'` and `w`. -/
+theorem PairOccursInColumnsAt.of_sub_mem_span {v v' w : ι → V} {j : ι} {a b : K}
+    (h : PairOccursInColumnsAt v w j a b)
+    (hv : ∀ i ≤ j, v i - v' i ∈ span K (v' '' Set.Iio i)) :
+    PairOccursInColumnsAt v' w j a b := by
+  rw [pairOccursInColumnsAt_iff_sub_mem_span, span_union] at h ⊢
+  -- The earlier vectors of `v` and of `v'` span the same submodule.
+  have hspan := Submodule.span_image_Iio_eq_span_image_Iio (R := K) j
+    fun i hi ↦ hv i hi.le
+  rw [hspan] at h
+  have hsub : a • v' j - b • w j = (a • v j - b • w j) - a • (v j - v' j) := by
+    rw [smul_sub]
+    abel
+  rw [hsub]
+  exact sub_mem h (smul_mem _ _ (mem_sup_left (hv j le_rfl)))
 
 end Ring
 
