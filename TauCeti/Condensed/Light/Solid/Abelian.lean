@@ -74,10 +74,8 @@ instance : (IsLightSolid (R := R)).IsClosedUnderFiniteLimits where
 
 /-- Light solid modules are closed under kernels. With closure under cokernels and finite products,
 this makes the full subcategory of light solid modules abelian. -/
-instance : (IsLightSolid (R := R)).IsClosedUnderKernels where
-  kernels_le := by
-    rintro _ ⟨f, k, hk, hX, hY⟩
-    exact IsLightSolid.prop_of_isLimit hk (by rintro (_ | _) <;> assumption)
+instance : (IsLightSolid (R := R)).IsClosedUnderKernels :=
+  ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
 
 /-- Light solid modules are closed under cokernels. -/
 instance : (IsLightSolid (R := R)).IsClosedUnderCokernels where
