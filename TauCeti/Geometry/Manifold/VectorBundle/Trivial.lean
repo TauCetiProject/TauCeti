@@ -21,13 +21,13 @@ sections are smooth, the underlying `F`-valued function of a smooth section is s
 (`ContMDiffSection.contMDiff_coe_trivial`), a fixed continuous linear map applied fibrewise is
 smooth on the total space (`Bundle.Trivial.contMDiff_totalSpace_map`), and a section is
 differentiable at a point, or `C^n` on a set, exactly when its fibre map is
-(`Bundle.Trivial.mdifferentiableAt_section_iff`, `Bundle.Trivial.contMDiffOn_section_iff`). `Bundle.Trivial.homeomorphProd` upgrades to a
-`C^n` diffeomorphism `Bundle.Trivial.diffeomorphProd` between
-`TotalSpace F (Bundle.Trivial B F)` and `B × F`. When the fibre `W` is instead a finite-dimensional
-Hausdorff topological module over a complete nontrivially normed field `𝕜` without a fixed norm,
-`TauCeti.TrivialModel 𝕜 W` supplies `Fin (Module.finrank 𝕜 W) → 𝕜` as a nominal coordinate model
-fibre equipping `Bundle.Trivial B W` with a `C^n` vector bundle structure without `AddCommGroup`
-diamonds on `W`.
+(`Bundle.Trivial.mdifferentiableAt_section_iff`, `Bundle.Trivial.contMDiffOn_section_iff`).
+`Bundle.Trivial.homeomorphProd` upgrades to a `C^n` diffeomorphism `Bundle.Trivial.diffeomorphProd`
+between `TotalSpace F (Bundle.Trivial B F)` and `B × F`. When the fibre `W` is instead a
+finite-dimensional Hausdorff topological module over a complete nontrivially normed field `𝕜`
+without a fixed norm, `TauCeti.TrivialModel 𝕜 W` supplies `Fin (Module.finrank 𝕜 W) → 𝕜` as a
+nominal coordinate model fibre equipping `Bundle.Trivial B W` with a `C^n` vector bundle structure
+without `AddCommGroup` diamonds on `W`.
 
 The topology, fibre bundle, vector bundle, and `C^n` vector bundle instances for
 `TauCeti.TrivialModel` directly adapt Mathlib's `Bundle.Trivial.fiberBundle`
