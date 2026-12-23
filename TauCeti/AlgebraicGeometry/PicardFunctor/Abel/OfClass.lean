@@ -269,9 +269,8 @@ theorem abelJacobiOfClass_eq_abelJacobi_zpow_mul (c : 𝟙_ (Over S) ⟶ picardC
       (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f))).val =
         (abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩ -
           (abelMapToPicFppf f).app (op (Over.mk f)) ⟨basePoint hx₀ _⟩ := by
-    rw [← Category.id_comp (abelJacobi f hx₀ _),
-      ← relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroRepresentableBy_homEquiv,
-      homEquiv_comp_abelJacobi,
+    rw [← relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroRepresentableBy_homEquiv,
+      homEquiv_abelJacobi,
       relativePicardDegreeZeroFppfSheafι_hom_app_abelJacobiMapToPicZeroFppf_app]
   rw [picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val,
     picardComponentRepresentableBy_homEquiv_mul_val,
