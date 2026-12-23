@@ -14,9 +14,9 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 # A multiplicative pigeonhole principle for norms of images
 
 Let `G` be a finite group, `a`, `b : G → R` functions to a commutative semiring and `V : R` with
-`V ^ |G| = ∏_{χ ∈ G} a(χ) b(χ)`. For a ring homomorphism `ι` into a normed field, every `ψ ∈ G`
-factors as `ψ = φ χ` with `‖ι V‖ ≤ ‖ι (a(φ) b(χ))‖`: the products `a(ψ χ⁻¹) b(χ)` over `χ ∈ G`
-multiply to `V ^ |G|`, so one of them is at least `‖ι V‖` in norm
+`V ^ |G| = ∏_{χ ∈ G} a(χ) b(χ)`. For a ring homomorphism `ι` into a normed division ring, every
+`ψ ∈ G` factors as `ψ = φ χ` with `‖ι V‖ ≤ ‖ι (a(φ) b(χ))‖`: the products `a(ψ χ⁻¹) b(χ)` over
+`χ ∈ G` multiply to `V ^ |G|`, so one of them is at least `‖ι V‖` in norm
 (`RingHom.exists_mul_eq_norm_map_le_norm_map_mul`). Applied to the embeddings of a number field
 into `ℂ_ℓ`, it bounds a twisted value from below by an untwisted one.
 
@@ -26,8 +26,8 @@ Ported from `New.exists_mul_eq_norm_map_le_norm_map_mul` in
 `src/New/OneLift/HeckeValues/TwistedValueHeights.lean` of
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
-https://github.com/lsernau/grh-lean). There the semiring is `ℂ`; here it is any commutative
-semiring.
+https://github.com/lsernau/grh-lean). There the semiring is `ℂ` and the target a normed field; here
+they are any commutative semiring and any normed division ring.
 -/
 
 public section
@@ -37,10 +37,10 @@ open Finset Fintype
 namespace RingHom
 
 /-- **Multiplicative pigeonhole for norms.** Let `V ^ |G| = ∏_χ a(χ) b(χ)` over a finite group `G`,
-and let `ι` be a ring homomorphism into a normed field. Then every `ψ` factors as `ψ = φ χ` with
-`‖ι V‖ ≤ ‖ι (a(φ) b(χ))‖`. -/
+and let `ι` be a ring homomorphism into a normed division ring. Then every `ψ` factors as
+`ψ = φ χ` with `‖ι V‖ ≤ ‖ι (a(φ) b(χ))‖`. -/
 theorem exists_mul_eq_norm_map_le_norm_map_mul {G R F : Type*} [Group G] [Fintype G]
-    [CommSemiring R] [NormedField F] (ι : R →+* F) {a b : G → R} {V : R}
+    [CommSemiring R] [NormedDivisionRing F] (ι : R →+* F) {a b : G → R} {V : R}
     (hV : V ^ Fintype.card G = ∏ χ : G, a χ * b χ) (ψ : G) :
     ∃ φ χ : G, φ * χ = ψ ∧ ‖ι V‖ ≤ ‖ι (a φ * b χ)‖ := by
   -- Take `χ` with `‖ι (a (ψ / χ) * b χ)‖` largest; `χ ↦ ψ / χ` permutes `G`, so the product of
@@ -49,8 +49,14 @@ theorem exists_mul_eq_norm_map_le_norm_map_mul {G R F : Type*} [Group G] [Fintyp
     exists_max_image univ (fun χ ↦ ‖ι (a (ψ / χ) * b χ)‖) univ_nonempty
   refine ⟨ψ / χ, χ, div_mul_cancel .., le_of_pow_le_pow_left₀ (n := card G) card_ne_zero
     (norm_nonneg _) ?_⟩
+  -- The norm of `ι`, a monoid homomorphism from the commutative `R` to `ℝ`, takes products to
+  -- products.
+  let N : R →* ℝ := (normHom : F →*₀ ℝ).toMonoidHom.comp ι.toMonoidHom
+  have hN (x : R) : ‖ι x‖ = N x := rfl
   calc ‖ι V‖ ^ card G = ∏ χ, ‖ι (a (ψ / χ) * b χ)‖ := by
-        simp [← norm_pow, ← map_pow, hV, ← (Equiv.divLeft ψ).prod_comp a, prod_mul_distrib]
+        simp only [hN, ← map_pow, ← map_prod, hV]
+        congr 1
+        simp [← (Equiv.divLeft ψ).prod_comp a, prod_mul_distrib]
     _ ≤ ∏ _, ‖ι (a (ψ / χ) * b χ)‖ := prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) h_max
     _ = ‖ι (a (ψ / χ) * b χ)‖ ^ card G := prod_const _
 
