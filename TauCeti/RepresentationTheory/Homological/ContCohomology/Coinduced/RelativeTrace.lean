@@ -42,12 +42,6 @@ public section
 
 namespace TauCeti.DiscreteCoind
 
-/-- The actions of `V` and of its copy `V.subgroupOf U` obtained from one action of `G` agree: the
-compatibility required by `TauCeti.DiscreteCoind.relativeTrace`. -/
-theorem smul_eq_subgroupOf_smul {G M : Type*} [Group G] [MulAction G M] {U V : Subgroup G}
-    (v : V.subgroupOf U) (w : V) (m : M) (h : ((v : U) : G) = (w : G)) : w • m = v • m := by
-  simp only [Subgroup.smul_def, h]
-
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (U V : Subgroup G) (hVU : V ≤ U) (A : Type*) [AddCommGroup A]
   [DistribMulAction U A] [DistribMulAction V A]
@@ -140,11 +134,11 @@ variable (M : Type*) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
 /-- **The relative trace of the unit is multiplication by the relative index** `[U : V]`, for the
 restrictions to `U` and `V` of the action on a discrete `G`-module. -/
 theorem relativeTrace_unit (m : M) :
-    relativeTrace U V hVU M smul_eq_subgroupOf_smul hU (unit G V M m) =
+    relativeTrace U V hVU M (Subgroup.subgroupOf_smul_eq U V M) hU (unit G V M m) =
       V.relIndex U • unit G U M m := by
   ext g
   have h : (transEquiv (Subgroup.map_subgroupOf_eq_of_le hVU)
-      smul_eq_subgroupOf_smul hU).symm (unit G V M m) g =
+      (Subgroup.subgroupOf_smul_eq U V M) hU).symm (unit G V M m) g =
         unit U (V.subgroupOf U) M (g • m) := by
     ext u
     simp only [transEquiv_symm_apply, unit_apply, mul_smul, Subgroup.smul_def]

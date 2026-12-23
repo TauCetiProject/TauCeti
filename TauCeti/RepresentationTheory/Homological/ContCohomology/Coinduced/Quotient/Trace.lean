@@ -62,7 +62,7 @@ by the relative trace and `φ`. -/
 noncomputable def trace (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N) :
     CoindQuotient G V M →+[G] CoindQuotient G U N :=
   liftHom ((mkHom.comp
-      (DiscreteCoind.relativeTrace U V hVU N DiscreteCoind.smul_eq_subgroupOf_smul
+      (DiscreteCoind.relativeTrace U V hVU N (Subgroup.subgroupOf_smul_eq U V N)
         isClosed_closure.isCompact)).comp
       (DiscreteCoind.mapHom (φ : M →+ N) fun u => map_smul φ (u : G))) fun m => by
     have h : DiscreteCoind.mapHom (φ : M →+ N) (fun u => map_smul φ (u : G))
@@ -78,7 +78,7 @@ trace. -/
 theorem trace_mk (hVU : V ≤ U) [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N)
     (f : DiscreteCoind G V M) :
     trace hVU φ (mk G V M f) = mk G U N
-      (DiscreteCoind.relativeTrace U V hVU N DiscreteCoind.smul_eq_subgroupOf_smul
+      (DiscreteCoind.relativeTrace U V hVU N (Subgroup.subgroupOf_smul_eq U V N)
         isClosed_closure.isCompact
         (DiscreteCoind.mapHom (φ : M →+ N) (fun u => map_smul φ (u : G)) f)) := by
   rw [trace, liftHom_mk, DistribMulActionHom.comp_apply, DistribMulActionHom.comp_apply,
