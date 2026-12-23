@@ -15,7 +15,7 @@ For a finite 1-unconditional basis `b`, the coordinate sum of normed spaces `F i
 `‖∑ i, (‖v i‖ : 𝕜) • b i‖`. The basis need not be normalized. This construction allows
 tensor coordinate families to be treated as vectors in a normed space, rather than only
 as formal arrays. Coordinatewise contractions are contractive in the resulting norm.
-The tensor basis transports Mathlib's `Pi.basis` along the coordinate equivalence.
+The coordinate basis transports Mathlib's `Pi.basis` along the coordinate equivalence.
 
 ## References
 
@@ -60,16 +60,12 @@ theorem isOneUnconditional_iff_phase_invariant (b : Basis ι 𝕜 E) :
   have ha0 (i : ι) (hi : c i = 0) : a i = 0 := by
     simpa only [hi, norm_zero, norm_le_zero_iff] using hac i
   have hdiv (i : ι) : ‖a i / c i‖ ≤ 1 := by
-    by_cases hi : c i = 0
-    · simp [hi]
-    · rw [norm_div, div_le_one (norm_pos_iff.mpr hi)]
-      exact hac i
+    rw [norm_div]
+    exact div_le_one_of_le₀ (hac i) (norm_nonneg _)
   have heq : ∑ i, (a i / c i) • (c i • b i) = ∑ i, a i • b i := by
     apply Finset.sum_congr rfl
     intro i _
-    by_cases hi : c i = 0
-    · simp [hi, ha0 i hi]
-    · rw [smul_smul, div_mul_cancel₀ _ hi]
+    rw [smul_smul, div_mul_cancel_of_imp (ha0 i)]
   have hh := TauCeti.norm_sum_smul_le_of_forall_norm_eq_one
     (v := fun i ↦ c i • b i) (s := Finset.univ)
     (fun ε hε ↦ by simpa only [smul_smul] using (h c ε hε).le)
@@ -82,7 +78,8 @@ instance fact_isOneUnconditional_piLp_basisFun (p : ℝ≥0∞) [Fact (1 ≤ p)]
   out a c hac := by
     rw [← Basis.equivFun_symm_apply, ← Basis.equivFun_symm_apply,
       PiLp.basisFun_equivFun]
-    exact PiLp.norm_mono hac
+    exact PiLp.norm_mono fun i ↦ by
+      simpa only [WithLp.coe_symm_linearEquiv, PiLp.toLp_apply] using hac i
 
 variable (b : Basis ι 𝕜 E) (F : ι → Type*)
 
@@ -104,6 +101,88 @@ def equivPi [∀ i, AddCommGroup (F i)] [∀ i, Module 𝕜 (F i)] :
     b.CoordinateSum F ≃ₗ[𝕜] ∀ i, F i := LinearEquiv.refl _ _
 
 variable {F}
+
+section Algebra
+variable [∀ i, AddCommGroup (F i)] [∀ i, Module 𝕜 (F i)]
+
+omit [Fintype ι] in
+/-- Two coordinate-sum vectors agree if all their coordinates agree. -/
+@[ext]
+theorem ext {v w : b.CoordinateSum F}
+    (h : ∀ i, equivPi b F v i = equivPi b F w i) : v = w :=
+  (equivPi b F).injective (funext h)
+
+section
+omit [Fintype ι]
+
+open Classical in
+/-- Insert a vector into one coordinate of the sum. -/
+def single (i : ι) (v : F i) : b.CoordinateSum F :=
+  (equivPi b F).symm (Pi.single i v)
+
+/-- A coordinate insertion is the usual function supported at that coordinate. -/
+@[simp]
+theorem equivPi_single [DecidableEq ι] (i : ι) (v : F i) :
+    equivPi b F (single b i v) = Pi.single i v := by
+  classical
+  rw [single, LinearEquiv.apply_symm_apply]
+  funext j
+  by_cases h : j = i
+  · subst j; simp
+  · simp [h]
+
+/-- Coordinate insertion preserves zero. -/
+@[simp]
+theorem single_zero (i : ι) : single b i (0 : F i) = 0 := by
+  classical
+  simp only [single, Pi.single_zero, map_zero]
+
+/-- Coordinate insertion preserves addition. -/
+theorem single_add (i : ι) (v w : F i) :
+    single b i (v + w) = single b i v + single b i w := by
+  classical
+  simp only [single, Pi.single_add, map_add]
+
+/-- Coordinate insertion commutes with scalar multiplication. -/
+theorem single_smul (i : ι) (a : 𝕜) (v : F i) :
+    single b i (a • v) = a • single b i v := by
+  classical
+  simp only [single, Pi.single_smul, map_smul]
+
+end
+
+/-- Every vector is the sum of its coordinate insertions. -/
+theorem sum_single (v : b.CoordinateSum F) :
+    ∑ i, single b i (equivPi b F v i) = v := by
+  classical
+  apply ext b
+  intro i
+  simp only [map_sum, equivPi_single, Finset.univ_sum_single]
+
+variable {κ : ι → Type*}
+
+/-- Put each inner basis vector in its outer coordinate. For constant fibres and inner
+bases, this is the tensor-coordinate basis. -/
+protected def basis (c : ∀ i, Basis (κ i) 𝕜 (F i)) :
+    Basis (Σ i, κ i) 𝕜 (b.CoordinateSum F) :=
+  (Pi.basis c).map (equivPi b F).symm
+
+/-- Coordinate basis vectors are coordinate insertions of the inner basis vectors. -/
+@[simp]
+theorem basis_apply (c : ∀ i, Basis (κ i) 𝕜 (F i)) (ij : Σ i, κ i) :
+    CoordinateSum.basis b c ij = single b ij.1 (c ij.1 ij.2) := by
+  classical
+  simp only [CoordinateSum.basis, Basis.map_apply, Pi.basis_apply, single]
+
+/-- Coordinate-basis coordinates are the inner-basis coordinates of the corresponding fibre. -/
+@[simp]
+theorem basis_repr (c : ∀ i, Basis (κ i) 𝕜 (F i)) (v : b.CoordinateSum F)
+    (ij : Σ i, κ i) :
+    (CoordinateSum.basis b c).repr v ij = (c ij.1).repr (equivPi b F v ij.1) ij.2 := by
+  simp only [CoordinateSum.basis, Basis.map_repr, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+    Pi.basis_repr]
+
+end Algebra
 
 instance [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] :
     Norm (b.CoordinateSum F) where
@@ -157,61 +236,23 @@ instance [Fact b.IsOneUnconditional] : NormedSpace 𝕜 (b.CoordinateSum F) :=
 variable [Fact b.IsOneUnconditional]
 
 /-- Domination of all fibre norms gives domination in the coordinate-sum norm. -/
-theorem norm_mono {v w : b.CoordinateSum F}
-    (h : ∀ i, ‖equivPi b F v i‖ ≤ ‖equivPi b F w i‖) : ‖v‖ ≤ ‖w‖ := by
+theorem norm_mono {G : ι → Type*}
+    [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace 𝕜 (G i)]
+    {v : b.CoordinateSum F} {w : b.CoordinateSum G}
+    (h : ∀ i, ‖equivPi b F v i‖ ≤ ‖equivPi b G w i‖) : ‖v‖ ≤ ‖w‖ := by
   rw [norm_eq, norm_eq]
   exact (Fact.out : b.IsOneUnconditional) _ _ (by simpa using h)
 
 omit [Fact b.IsOneUnconditional] in
 /-- Equal fibre norms give equal coordinate-sum norms. -/
-theorem norm_eq_of_forall_norm_eq {v w : b.CoordinateSum F}
-    (h : ∀ i, ‖equivPi b F v i‖ = ‖equivPi b F w i‖) : ‖v‖ = ‖w‖ := by
+theorem norm_eq_of_forall_norm_eq {G : ι → Type*}
+    [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace 𝕜 (G i)]
+    {v : b.CoordinateSum F} {w : b.CoordinateSum G}
+    (h : ∀ i, ‖equivPi b F v i‖ = ‖equivPi b G w i‖) : ‖v‖ = ‖w‖ := by
   simp only [norm_eq, h]
 
 section Coordinates
 omit [Fact b.IsOneUnconditional]
-
-section Algebra
-omit [Fintype ι]
-
-open Classical in
-/-- Insert a vector into one coordinate of the sum. -/
-def single (i : ι) (v : F i) : b.CoordinateSum F :=
-  (equivPi b F).symm (Pi.single i v)
-
-open Classical in
-/-- A coordinate insertion is the usual function supported at that coordinate. -/
-@[simp]
-theorem equivPi_single (i : ι) (v : F i) :
-    equivPi b F (single b i v) = Pi.single i v :=
-  (equivPi b F).apply_symm_apply _
-
-/-- Coordinate insertion preserves zero. -/
-@[simp]
-theorem single_zero (i : ι) : single b i (0 : F i) = 0 := by
-  classical
-  simp only [single, Pi.single_zero, map_zero]
-
-/-- Coordinate insertion preserves addition. -/
-theorem single_add (i : ι) (v w : F i) :
-    single b i (v + w) = single b i v + single b i w := by
-  classical
-  simp only [single, Pi.single_add, map_add]
-
-/-- Coordinate insertion commutes with scalar multiplication. -/
-theorem single_smul (i : ι) (a : 𝕜) (v : F i) :
-    single b i (a • v) = a • single b i v := by
-  classical
-  simp only [single, Pi.single_smul, map_smul]
-
-end Algebra
-
-/-- Every vector is the sum of its coordinate insertions. -/
-theorem sum_single (v : b.CoordinateSum F) :
-    ∑ i, single b i (equivPi b F v i) = v := by
-  classical
-  apply (equivPi b F).injective
-  simp only [map_sum, equivPi_single, Finset.univ_sum_single]
 
 /-- The insertion in coordinate `i` scales norms by the norm of the outer basis vector. -/
 @[simp]
@@ -219,11 +260,10 @@ theorem norm_single (i : ι) (v : F i) : ‖single b i v‖ = ‖b i‖ * ‖v�
   classical
   rw [norm_eq, equivPi_single]
   have h : (∑ j, (‖Pi.single i v j‖ : 𝕜) • b j) = (‖v‖ : 𝕜) • b i := by
-    rw [Finset.sum_eq_single i]
+    rw [Fintype.sum_eq_single i]
     · simp
-    · intro j _ hji
+    · intro j hji
       simp [Pi.single_eq_of_ne hji]
-    · simp
   rw [h, norm_smul, RCLike.norm_ofReal, abs_norm, mul_comm]
 
 end Coordinates
@@ -282,8 +322,8 @@ theorem equivPiL_apply (v : b.CoordinateSum F) : equivPiL b v = equivPi b F v :=
 /-- The inverse continuous equivalence recovers the prescribed coordinates. -/
 @[simp]
 theorem equivPi_equivPiL_symm (v : ∀ i, F i) :
-    equivPi b F ((equivPiL b).symm v) = v :=
-  (equivPiL b).apply_symm_apply v
+    equivPi b F ((equivPiL b).symm v) = v := by
+  rw [← equivPiL_apply, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- A finite coordinate sum of Banach fibres is Banach. -/
 instance [∀ i, CompleteSpace (F i)] : CompleteSpace (b.CoordinateSum F) :=
@@ -306,54 +346,34 @@ theorem norm_sum_smul_single (v : ∀ i, κ i → F i) (a : (Σ i, κ i) → �
   congr 2
   simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, equivPi_single,
     Fintype.sum_sigma]
-  rw [Finset.sum_eq_single i]
+  rw [Fintype.sum_eq_single i]
   · simp
-  · intro j _ hji
+  · intro j hji
     simp [Pi.single_eq_of_ne (Ne.symm hji)]
-  · simp
-
-section TensorBasis
-omit [Fact b.IsOneUnconditional] [∀ i, Fintype (κ i)]
-
-/-- The tensor coordinate basis: put each inner basis vector in its outer coordinate. -/
-def tensorBasis (c : ∀ i, Basis (κ i) 𝕜 (F i)) :
-    Basis (Σ i, κ i) 𝕜 (b.CoordinateSum F) :=
-  (Pi.basis c).map (equivPi b F).symm
-
-/-- Tensor basis vectors are coordinate insertions of the inner basis vectors. -/
-@[simp]
-theorem tensorBasis_apply (c : ∀ i, Basis (κ i) 𝕜 (F i)) (ij : Σ i, κ i) :
-    tensorBasis b c ij = single b ij.1 (c ij.1 ij.2) := by
-  classical
-  simp only [tensorBasis, Basis.map_apply, Pi.basis_apply, single]
-
-/-- Tensor-basis coordinates are the inner-basis coordinates of the corresponding fibre. -/
-@[simp]
-theorem tensorBasis_repr (c : ∀ i, Basis (κ i) 𝕜 (F i)) (v : b.CoordinateSum F)
-    (ij : Σ i, κ i) :
-    (tensorBasis b c).repr v ij = (c ij.1).repr (equivPi b F v ij.1) ij.2 := by
-  simp only [tensorBasis, Basis.map_repr, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
-    Pi.basis_repr]
-
-end TensorBasis
 
 omit [Fact b.IsOneUnconditional] in
 /-- The norm of a tensor expansion is the outer basis norm of the inner expansion norms. -/
-theorem norm_sum_tensorBasis (c : ∀ i, Basis (κ i) 𝕜 (F i)) (a : (Σ i, κ i) → 𝕜) :
-    ‖∑ ij, a ij • tensorBasis b c ij‖ =
+theorem norm_sum_smul_basis (c : ∀ i, Basis (κ i) 𝕜 (F i)) (a : (Σ i, κ i) → 𝕜) :
+    ‖∑ ij, a ij • CoordinateSum.basis b c ij‖ =
       ‖∑ i, (‖∑ j, a ⟨i, j⟩ • c i j‖ : 𝕜) • b i‖ := by
-  simp only [tensorBasis_apply]
+  simp only [basis_apply]
   exact norm_sum_smul_single b (fun i j ↦ c i j) a
 
 /-- Tensor coordinates of 1-unconditional bases are again 1-unconditional. Inner bases
 may differ from one outer coordinate to another. -/
-theorem isOneUnconditional_tensorBasis (c : ∀ i, Basis (κ i) 𝕜 (F i))
-    (hc : ∀ i, (c i).IsOneUnconditional) : (tensorBasis b c).IsOneUnconditional := by
+theorem isOneUnconditional_basis (c : ∀ i, Basis (κ i) 𝕜 (F i))
+    (hc : ∀ i, (c i).IsOneUnconditional) : (CoordinateSum.basis b c).IsOneUnconditional := by
   intro a d had
-  rw [norm_sum_tensorBasis, norm_sum_tensorBasis]
+  rw [norm_sum_smul_basis, norm_sum_smul_basis]
   apply (Fact.out : b.IsOneUnconditional)
   simpa only [RCLike.norm_ofReal, abs_norm] using
     fun i ↦ hc i (fun j ↦ a ⟨i, j⟩) (fun j ↦ d ⟨i, j⟩) (fun j ↦ had ⟨i, j⟩)
+
+/-- Coordinate bases inherit unconditionality instances from the inner bases. -/
+instance fact_isOneUnconditional_basis (c : ∀ i, Basis (κ i) 𝕜 (F i))
+    [∀ i, Fact (c i).IsOneUnconditional] :
+    Fact (CoordinateSum.basis b c).IsOneUnconditional :=
+  ⟨isOneUnconditional_basis b c fun _ ↦ Fact.out⟩
 
 section PiLp
 omit [Fact b.IsOneUnconditional]
@@ -372,6 +392,13 @@ def piLpEquiv : (PiLp.basisFun p 𝕜 ι).CoordinateSum F ≃ₗᵢ[𝕜] PiLp p
 @[simp]
 theorem piLpEquiv_apply (v : (PiLp.basisFun p 𝕜 ι).CoordinateSum F) :
     piLpEquiv v = WithLp.toLp p (equivPi (PiLp.basisFun p 𝕜 ι) F v) := (rfl)
+
+/-- The inverse ℓᵖ identification recovers the underlying coordinates. -/
+@[simp]
+theorem equivPi_piLpEquiv_symm (w : PiLp p F) :
+    equivPi (PiLp.basisFun p 𝕜 ι) F (piLpEquiv.symm w) = WithLp.ofLp w := by
+  have h := congrArg (WithLp.ofLp) ((piLpEquiv (𝕜 := 𝕜)).apply_symm_apply w)
+  simpa only [piLpEquiv_apply, WithLp.ofLp_toLp] using h
 
 end PiLp
 
