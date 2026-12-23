@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.GroupTheory.Perm.Cycle.Type
 
 /-!
 # The cycles of a permutation acting on one factor of a product
@@ -28,6 +29,8 @@ circles of a toroidal grid, is read off a single permutation.
 * `Equiv.Perm.IsCycleOn.prodCongrLeft`, `Equiv.Perm.IsCycleOn.prodCongrRight`: if the permutation
   over `b` is one cycle on `s`, then the product permutation is one cycle on the slice
   `s ×ˢ {b}`, respectively `{a} ×ˢ t`.
+* `Equiv.Perm.sign_prodComm`: exchanging the two coordinates of `α × α` has sign
+  `(-1) ^ (card α).choose 2`, one transposition for each pair of distinct points of `α`.
 -/
 
 public section
@@ -100,5 +103,25 @@ theorem IsCycleOn.prodCongrRight {τ : α → Perm β} {t : Set β} {a : α} (h 
   · refine (sameCycle_prodCongrRight_iff τ).2 ⟨hp.1.trans hq.1.symm, ?_⟩
     rw [Set.mem_singleton_iff.1 hp.1]
     exact h.2 hp.2 hq.2
+
+/-- **The sign of the coordinate exchange.** The permutation `(a, b) ↦ (b, a)` of `α × α` has sign
+`(-1) ^ (card α).choose 2`: it fixes the diagonal and exchanges `(a, b)` with `(b, a)` for each of
+the `(card α).choose 2` pairs of distinct points. This is the determinant of the transposition of
+square matrices indexed by `α`. -/
+theorem sign_prodComm (α : Type*) [Fintype α] [DecidableEq α] :
+    sign (Equiv.prodComm α α) = (-1 : ℤˣ) ^ (Fintype.card α).choose 2 := by
+  have hsq : (Equiv.prodComm α α : Perm (α × α)) ^ 2 = 1 := by
+    ext ⟨a, b⟩ <;> rfl
+  -- The fixed points are the diagonal pairs `(a, a)`.
+  have hfix : Fintype.card (Function.fixedPoints (Equiv.prodComm α α : Perm (α × α))) =
+      Fintype.card α := by
+    refine Fintype.card_congr (Equiv.symm
+      { toFun := fun a ↦ ⟨(a, a), rfl⟩
+        invFun := fun p ↦ p.val.1
+        left_inv := fun a ↦ rfl
+        right_inv := fun ⟨⟨a, b⟩, h⟩ ↦ ?_ })
+    obtain rfl : b = a := congrArg Prod.fst h
+    rfl
+  rw [sign_of_pow_two_eq_one hsq, hfix, Fintype.card_prod, Nat.choose_two_right, ← Nat.mul_sub_one]
 
 end Equiv.Perm
