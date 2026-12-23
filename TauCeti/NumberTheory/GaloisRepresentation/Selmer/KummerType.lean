@@ -57,8 +57,8 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 which descends from https://github.com/lsernau/grh-lean. There `Ω` is the algebraic closure of `ℚ`,
 `E` a CM field with a primitive `5040`-th root of unity and `σ` the conjugation by complex
 conjugation; here the group-theoretic steps are stated for any group and character, `Ω/E` and `c`
-are arbitrary, `δ` and `g` lie in a subgroup of `G_ν` instead of the
-kernel of `cyc`, and the surjectivity modulo `ℓ ^ ν` is `LinearIndependent.surjective_pi_of_cast`.
+are arbitrary, `δ` and `g` lie in the kernel `G_ν` of `cyc` modulo `ℓ ^ ν` instead of the kernel
+of `cyc`, and the surjectivity modulo `ℓ ^ ν` is `LinearIndependent.surjective_pi_of_cast`.
 -/
 
 public section
@@ -69,13 +69,17 @@ section Generic
 
 variable {G : Type*} [Group G]
 
+/-- A map that is additive on the kernel of `χ` vanishes at `1`. -/
+theorem MonoidHom.apply_one_of_apply_mul {n : ℕ} {χ : G →* (ZMod n)ˣ} {ψ : G → ZMod n}
+    (hψ : ∀ {a b}, χ a = 1 → χ b = 1 → ψ (a * b) = ψ a + ψ b) : ψ 1 = 0 := by
+  simpa using hψ (a := 1) (b := 1) (map_one _) (map_one _)
+
 /-- A map that is additive on the kernel of `χ` takes powers in the kernel to multiples. -/
-private theorem apply_pow_of_apply_mul {n : ℕ} {χ : G →* (ZMod n)ˣ} {ψ : G → ZMod n}
+theorem MonoidHom.apply_pow_of_apply_mul {n : ℕ} {χ : G →* (ZMod n)ˣ} {ψ : G → ZMod n}
     (hψ : ∀ {a b}, χ a = 1 → χ b = 1 → ψ (a * b) = ψ a + ψ b) {a : G} (ha : χ a = 1) (k : ℕ) :
     ψ (a ^ k) = k * ψ a := by
-  have h1 : ψ 1 = 0 := by simpa using hψ (a := 1) (b := 1) (map_one _) (map_one _)
   induction k with
-  | zero => simp [h1]
+  | zero => simp [MonoidHom.apply_one_of_apply_mul hψ]
   | succ k ih => rw [pow_succ, hψ (by simp [ha]) ha, ih, Nat.cast_succ, add_one_mul]
 
 /-- **Conjugation separates the exponents.** Let `χ : G →* (ℤ/n)ˣ` be a character and `γ ∈ G`.
@@ -100,8 +104,8 @@ theorem MonoidHom.exists_apply_eq_prod_mul {n : ℕ} [NeZero n] (χ : G →* (ZM
     have hγb : χ (γ * b * γ⁻¹) = 1 := by simp [hb]
     calc ψ ((γ * b * γ⁻¹) ^ (u⁻¹ : (ZMod n)ˣ).val.val * b ^ (-(u : ZMod n) ^ a).val)
         = (u⁻¹ : (ZMod n)ˣ) * ((u : ZMod n) ^ (d + 1) * ψ b) + -(u : ZMod n) ^ a * ψ b := by
-          rw [hmul (by simp [hb]) (by simp [hb]), apply_pow_of_apply_mul hmul hγb,
-            apply_pow_of_apply_mul hmul hb, hconj γ hb, ← hu, ZMod.natCast_zmod_val,
+          rw [hmul (by simp [hb]) (by simp [hb]), MonoidHom.apply_pow_of_apply_mul hmul hγb,
+            MonoidHom.apply_pow_of_apply_mul hmul hb, hconj γ hb, ← hu, ZMod.natCast_zmod_val,
             ZMod.natCast_zmod_val]
       _ = ((u : ZMod n) ^ d - (u : ZMod n) ^ a) * ψ b := by
           linear_combination ((u : ZMod n) ^ d * ψ b) * u.inv_mul
@@ -210,8 +214,8 @@ variable {hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)} {ν e : �
   {ψ : (Ω ≃ₐ[E] Ω) → ZMod (ℓ ^ ν)}
 
 /-- A map of Kummer type vanishes at `1`. -/
-theorem map_one (hψ : HasKummerType ℓ hc ν e ψ) : ψ 1 = 0 := by
-  simpa using hψ.map_mul (a := 1) (b := 1) (_root_.map_one _) (_root_.map_one _)
+theorem map_one (hψ : HasKummerType ℓ hc ν e ψ) : ψ 1 = 0 :=
+  MonoidHom.apply_one_of_apply_mul hψ.map_mul
 
 /-- A map of Kummer type takes inverses in `G_ν` to negatives. -/
 theorem map_inv (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
@@ -220,10 +224,8 @@ theorem map_inv (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
 
 /-- A map of Kummer type takes powers in `G_ν` to multiples. -/
 theorem map_pow (hψ : HasKummerType ℓ hc ν e ψ) {a : Ω ≃ₐ[E] Ω}
-    (ha : cyclotomicCharacterModPow ℓ E Ω ν a = 1) (n : ℕ) : ψ (a ^ n) = n * ψ a := by
-  induction n with
-  | zero => simp [hψ.map_one]
-  | succ n ih => rw [pow_succ, hψ.map_mul (by simp [ha]) ha, ih, Nat.cast_succ, add_one_mul]
+    (ha : cyclotomicCharacterModPow ℓ E Ω ν a = 1) (n : ℕ) : ψ (a ^ n) = n * ψ a :=
+  MonoidHom.apply_pow_of_apply_mul hψ.map_mul ha n
 
 end HasKummerType
 
