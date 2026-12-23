@@ -15,7 +15,7 @@ the `bundle` of goods mapped to `i`. It is envy-free up to one good (`IsEF1`) if
 player `i` values its own bundle at least as much as `j`'s bundle, or at least as much as `j`'s
 bundle with some single good removed. For nonempty `ι`, finite `α` and monotone `u` into a linear
 order, an EF1 allocation exists (`exists_isEF1_of_monotone`, Lipton–Markakis–Mossel–Saberi, EC 2004;
-Bouveret–Chevaleyre–Maudet, *Handbook of Computational Social Choice*, 2016, Theorem 12.8).
+adapting Bouveret–Chevaleyre–Maudet, Handbook 2016, Theorem 12.8, whose conclusion is bounded envy).
 -/
 public section
 namespace TauCeti.FairDivision
@@ -125,7 +125,7 @@ private theorem isEF1_of_injective [Fintype α] [Preorder R] {u : ι → Finset 
   · have hs : (bundle a j).erase g = ∅ := Finset.eq_empty_of_forall_notMem fun g' hg' =>
       (Finset.mem_erase.1 hg').1 (ha ((mem_bundle.1 (Finset.mem_of_mem_erase hg')).trans
         (mem_bundle.1 hg).symm))
-    rw [hs]; exact Or.inr ⟨g, hg, hu i (Finset.empty_subset _)⟩
+    exact Or.inr ⟨g, hg, by rw [← hs]; exact hu i (Finset.empty_subset _)⟩
 /-- EF1 allocations exist for monotone valuations (Lipton–Markakis–Mossel–Saberi): with at least
 one player, finitely many goods, and every valuation monotone under inclusion into a linear order,
 some allocation of all the goods is envy-free up to one good. -/
