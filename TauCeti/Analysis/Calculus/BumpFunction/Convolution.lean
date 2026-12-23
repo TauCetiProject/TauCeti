@@ -17,6 +17,7 @@ import TauCeti.Analysis.Convolution.Holder
 import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -274,12 +275,8 @@ theorem contDiff_normed_convolution [μ.IsAddLeftInvariant] (ρ : ContDiffBump (
   by_cases h : ∫ t, ρ t ∂μ = 0
   · rw [ρ.normed_eq_zero_of_integral_eq_zero h, zero_convolution]
     exact contDiff_const
-  -- The bump is one on its inner ball, so integrability gives a finite open neighbourhood.
-  have hfin := (Integrable.of_integral_ne_zero h).measure_ge_lt_top one_pos
-  have : IsLocallyFiniteMeasure μ := by
-    refine isLocallyFiniteMeasure_of_vaddInvariant G isOpen_ball ⟨0, mem_ball_self ρ.rIn_pos⟩ ?_
-    exact ((measure_mono fun t ht ↦ (ρ.one_of_mem_closedBall
-      (ball_subset_closedBall ht)).ge).trans_lt hfin).ne
+  have := Measure.isAddHaarMeasure_of_integral_ne_zero ρ.continuous
+    ρ.hasCompactSupport.isCompact.isLindelof h
   have : μ.IsNegInvariant := Measure.isNegInvariant_of_isAddRightInvariant μ
   exact (ρ.hasCompactSupport_normed' μ).contDiff_convolution_left (lsmul ℝ ℝ) ρ.contDiff_normed hg
 

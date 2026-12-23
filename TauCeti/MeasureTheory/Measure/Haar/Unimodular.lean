@@ -24,6 +24,10 @@ theorem for Haar measures on second countable groups (`MeasureTheory.Measure.haa
 asks for a σ-finite left invariant measure; the first statement weakens σ-finiteness to
 s-finiteness and is about right invariant measures.
 
+On a real normed space, a nonzero compactly supported continuous function makes the space
+finite-dimensional, hence second countable, so every s-finite left invariant measure is then
+negation invariant (`HasCompactSupport.eq_zero_or_isNegInvariant`).
+
 ## References
 
 The first statement and its proof are adapted from grh-lean
@@ -122,5 +126,16 @@ theorem exists_eq_smul_of_isMulRightInvariant [SecondCountableTopology G] [μ.Is
   rw [Measure.inv_inv] at h_eq
   refine ⟨(μ V)⁻¹ * ν.inv V, ?_⟩
   rw [← smul_smul, h_eq, smul_smul, ENNReal.inv_mul_cancel hV_pos.ne' hV_fin.ne, one_smul]
+
+/-- On a real normed space `E`, a compactly supported continuous function is zero, or every s-finite
+left invariant Borel measure is negation invariant: a nonzero such function makes `E`
+finite-dimensional. -/
+theorem _root_.HasCompactSupport.eq_zero_or_isNegInvariant {E X : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [TopologicalSpace X] [Zero X] [T1Space X]
+    {f : E → X} (hfc : HasCompactSupport f) (hf : Continuous f) (μ : Measure E) [SFinite μ]
+    [μ.IsAddLeftInvariant] : f = 0 ∨ μ.IsNegInvariant := by
+  refine (hfc.eq_zero_or_finiteDimensional ℝ hf).imp_right fun _ : FiniteDimensional ℝ E ↦ ?_
+  have := FiniteDimensional.proper_real E
+  exact isNegInvariant_of_isAddRightInvariant μ
 
 end MeasureTheory.Measure

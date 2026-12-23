@@ -75,15 +75,6 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
   [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {mu : Measure E} [mu.IsAddLeftInvariant] [SFinite mu] {Omega : Opens E}
 
-/-- A nonzero compactly supported continuous kernel makes `E` finite-dimensional, and then the
-s-finite left-invariant measure `mu` is negation-invariant. -/
-private theorem eq_zero_or_isNegInvariant {rho : E → ℝ} (hrho : Continuous rho)
-    (hrho_cpt : HasCompactSupport rho) : rho = 0 ∨ mu.IsNegInvariant := by
-  refine (hrho_cpt.eq_zero_or_finiteDimensional ℝ hrho).imp_right
-    fun _ : FiniteDimensional ℝ E ↦ ?_
-  have := FiniteDimensional.proper_real E
-  exact Measure.isNegInvariant_of_isAddRightInvariant mu
-
 /-- **A weak derivative commutes with convolution by a smooth compactly supported kernel.**
 If `u'` is the weak derivative of `u` in the direction `v` on `Omega`, then the convolution of
 `u` with `rho` has directional derivative `(u' ⋆ rho) x` in the direction `v` at every point `x`
@@ -125,7 +116,7 @@ theorem HasWeakLineDerivOn.convolution_eq_apply_fderiv_convolution [CompleteSpac
     {rho : E → ℝ} (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) {x : E}
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     (rho ⋆[lsmul ℝ ℝ, mu] U') x = L (fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] U) x v) := by
-  rcases eq_zero_or_isNegInvariant (mu := mu) hrho.continuous hrho_cpt with rfl | _
+  rcases hrho_cpt.eq_zero_or_isNegInvariant hrho.continuous mu with rfl | _
   · simp
   have := hind.completeSpace
   set g := rho ⋆[lsmul ℝ ℝ, mu] U with hg_def
@@ -182,7 +173,7 @@ theorem HasWeakFDerivOn.fderiv_convolution_left {u : E → F}
     (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (x : E)
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] u) x = (rho ⋆[lsmul ℝ ℝ, mu] U) x := by
-  rcases eq_zero_or_isNegInvariant (mu := mu) hrho.continuous hrho_cpt with rfl | _
+  rcases hrho_cpt.eq_zero_or_isNegInvariant hrho.continuous mu with rfl | _
   · simp
   rw [← convolution_flip, h.fderiv_convolution_right hu hU rho hrho hrho_cpt x hx,
     convolution_flip]
@@ -199,7 +190,7 @@ theorem HasWeakFDerivOn.fderiv_convolution_left_sub {u f : E → F}
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] (f - u)) x =
       fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] f) x - (rho ⋆[lsmul ℝ ℝ, mu] U) x := by
-  rcases eq_zero_or_isNegInvariant (mu := mu) hrho.continuous hrho_cpt with rfl | _
+  rcases hrho_cpt.eq_zero_or_isNegInvariant hrho.continuous mu with rfl | _
   · simp
   have hd {g : E → F} (hg : LocallyIntegrable g mu) :
       DifferentiableAt ℝ (rho ⋆[lsmul ℝ ℝ, mu] g) x :=
