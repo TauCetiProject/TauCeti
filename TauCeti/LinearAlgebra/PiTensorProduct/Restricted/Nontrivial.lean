@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.Cofinite
+public import Mathlib.Algebra.Regular.SMul
 public import TauCeti.LinearAlgebra.PiTensorProduct.Restricted
-import TauCeti.LinearAlgebra.PiTensorProduct.Dual
+import TauCeti.Algebra.Module.Projective.Regular
+import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
 
 /-!
 # Nonzero pure tensors in the restricted tensor product
 
-Over a field a pure tensor is nonzero exactly when all entries are nonzero.
-The reference vectors need only be nonzero almost everywhere. The statement
-about varying one component also allows zero references at exceptional places.
+Varying one entry of a pure tensor gives a linear map into the restricted
+tensor product. This map is injective if the other entries admit linear forms
+whose values act injectively on the varying factor. The fixed entries need only
+agree with the reference family outside a finite set.
 
 ## References
 
@@ -79,32 +82,69 @@ theorem updateLinear_apply (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j :
       (finite_setOf_update_ne hf j x) :=
   (rfl)
 
+private theorem exists_stage_of_updateLinear_eq (f : ∀ i, W i)
+    (hf : {i | f i ≠ w i}.Finite) (j : ι) {x y : W j}
+    (h : updateLinear R f hf j x = updateLinear R f hf j y) :
+    ∃ T : Finset ι, j ∈ T ∧
+      PiTensorProduct.tprod R (T.restrict (Function.update f j x)) =
+        PiTensorProduct.tprod R (T.restrict (Function.update f j y)) := by
+  let S := insert j hf.toFinset
+  have hS (z : W j) (i : ι) (hi : i ∉ S) : Function.update f j z i = w i := by
+    simp only [S, Finset.mem_insert, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
+      not_or, not_not] at hi
+    rw [Function.update_of_ne hi.1, hi.2]
+  rw [updateLinear_apply, updateLinear_apply, tprod_eq_ofFinite _ _ S (hS x),
+    tprod_eq_ofFinite _ _ S (hS y), ofFinite_eq_ofFinite_iff] at h
+  obtain ⟨T, hST, hST', h⟩ := h
+  refine ⟨T, hST (Finset.mem_insert_self ..), ?_⟩
+  have hu (z : W j) : Function.updateFinset w S (fun i ↦ Function.update f j z i) =
+      Function.update f j z := by
+    funext i
+    by_cases hi : i ∈ S
+    · rw [Function.updateFinset_apply_of_mem hi]
+    · rw [Function.updateFinset_apply_of_notMem hi, hS _ _ hi]
+  rw [stageMap_tprod, stageMap_tprod] at h
+  simpa only [hu] using h
+
+/-- Varying one factor is injective if each of the remaining entries is detected
+by a linear form whose value acts injectively on that factor. -/
+theorem updateLinear_injective_of_isSMulRegular (f : ∀ i, W i)
+    (hf : {i | f i ≠ w i}.Finite) (j : ι)
+    (hφ : ∀ i ≠ j, ∃ φ : Module.Dual R (W i), IsSMulRegular (W j) (φ (f i))) :
+    Function.Injective (updateLinear R f hf j) := by
+  intro x y h
+  obtain ⟨T, hj, hT⟩ := exists_stage_of_updateLinear_eq f hf j h
+  choose! φ hφ using hφ
+  let a : T := ⟨j, hj⟩
+  let c := ∏ i ∈ Finset.univ.erase a, φ i (f i)
+  have hc : IsSMulRegular (W j) c := by
+    refine Finset.prod_induction _ (IsSMulRegular (W j)) (fun _ _ hr hs ↦ hr.mul hs)
+      (IsSMulRegular.one _) ?_
+    exact fun i hi ↦ hφ i (fun he ↦ Finset.ne_of_mem_erase hi (Subtype.ext he))
+  let p := TauCeti.PiTensorProduct.contractExcept (fun i : T ↦ φ i) a
+  have hp (z : W j) : p (PiTensorProduct.tprod R (T.restrict (Function.update f j z))) =
+      c • z := by
+    unfold p
+    rw [TauCeti.PiTensorProduct.contractExcept_tprod]
+    change (∏ i ∈ Finset.univ.erase a, φ i (Function.update f j z i)) •
+      Function.update f j z j = c • z
+    rw [Function.update_self]
+    congr 1
+    refine Finset.prod_congr rfl fun i hi ↦ ?_
+    rw [Function.update_of_ne (show (i : ι) ≠ j from fun e ↦
+      Finset.ne_of_mem_erase hi (Subtype.ext e))]
+  exact hc ((hp x).symm.trans ((congrArg p hT).trans (hp y)))
+
+/-- In projective modules over a commutative semiring with cancellation away
+from zero, a nonzero entry in each of the other slots suffices. -/
+theorem updateLinear_injective [IsCancelMulZero R] [∀ i, Module.Projective R (W i)]
+    (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j : ι) (hn : ∀ i ≠ j, f i ≠ 0) :
+    Function.Injective (updateLinear R f hf j) := by
+  apply updateLinear_injective_of_isSMulRegular
+  intro i hi
+  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_ne_zero R (hn i hi)
+  exact ⟨φ, IsLeftRegular.isSMulRegular_of_projective (mul_right_injective₀ hφ)⟩
+
 end Semiring
-
-variable {k : Type*} [Field k] [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
-
-theorem tprod_ne_zero_iff (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) :
-    tprod k w f hf ≠ 0 ↔ ∀ i, f i ≠ 0 := by
-  refine ⟨fun h i hi ↦ h (tprod_coord_zero f hf i hi), fun hn h ↦ ?_⟩
-  have hw (i : ι) (hi : i ∉ hf.toFinset) : w i ≠ 0 := by
-    rw [← show f i = w i from by simpa using hi]
-    exact hn i
-  rw [tprod_eq_ofFinite f hf hf.toFinset (fun i hi ↦ by simpa using hi)] at h
-  exact PiTensorProduct.tprod_ne_zero (R := k) (fun i : hf.toFinset ↦ hn i)
-    (ofFinite_injective hf.toFinset hw (h.trans (map_zero _).symm))
-
-theorem updateLinear_injective (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite)
-    (j : ι) (hn : ∀ i ≠ j, f i ≠ 0) : Function.Injective (updateLinear k f hf j) := by
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  rw [updateLinear_apply] at hx
-  by_contra h
-  apply (tprod_ne_zero_iff _ _).mpr _ hx
-  intro i
-  by_cases e : i = j
-  · subst i
-    simpa using h
-  · rw [Function.update_of_ne e]
-    exact hn i e
 
 end TauCeti.RestrictedTensor

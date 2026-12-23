@@ -57,6 +57,9 @@ equivalence is one too, with the same homotopy inverse.
   of the sets of path components.
 * `ContinuousMap.HomotopyEquiv.prodCongr_apply`, `ContinuousMap.HomotopyEquiv.prodCongr_symm_apply`:
   the product of two homotopy equivalences and its homotopy inverse act componentwise.
+* `ContinuousMap.HomotopyEquiv.piCongrRight_apply`,
+  `ContinuousMap.HomotopyEquiv.piCongrRight_symm_apply`: the same for the product of a family of
+  homotopy equivalences.
 * `ContinuousMap.HomotopyEquiv.prodContractibleAt`: for `Y` contractible and any point `y` of `Y`,
   the inclusion of the slice `x ↦ (x, y)` is a homotopy equivalence `X ≃ₕ X × Y`, with homotopy
   inverse the projection.
@@ -195,6 +198,21 @@ homotopy inverses, acting componentwise. -/
 @[simp]
 theorem HomotopyEquiv.prodCongr_symm_apply (h₁ : X ≃ₕ Y) (h₂ : Z ≃ₕ Z')
     (y : Y × Z') : (h₁.prodCongr h₂).symm y = (h₁.symm y.1, h₂.symm y.2) :=
+  (rfl)
+
+/-- The product of a family of homotopy equivalences acts coordinatewise. -/
+@[simp]
+theorem HomotopyEquiv.piCongrRight_apply {ι : Type*} {X' Y' : ι → Type*}
+    [∀ i, TopologicalSpace (X' i)] [∀ i, TopologicalSpace (Y' i)] (h : ∀ i, X' i ≃ₕ Y' i)
+    (x : ∀ i, X' i) (i : ι) : piCongrRight h x i = h i (x i) :=
+  (rfl)
+
+/-- The homotopy inverse of the product of a family of homotopy equivalences is the product of
+their homotopy inverses, acting coordinatewise. -/
+@[simp]
+theorem HomotopyEquiv.piCongrRight_symm_apply {ι : Type*} {X' Y' : ι → Type*}
+    [∀ i, TopologicalSpace (X' i)] [∀ i, TopologicalSpace (Y' i)] (h : ∀ i, X' i ≃ₕ Y' i)
+    (y : ∀ i, Y' i) (i : ι) : (piCongrRight h).symm y i = (h i).symm (y i) :=
   (rfl)
 
 variable (X) in

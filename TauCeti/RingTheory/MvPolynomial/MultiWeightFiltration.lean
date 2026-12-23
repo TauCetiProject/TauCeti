@@ -41,6 +41,8 @@ which is how their Hilbert functions become polynomial along the ray `t • D`.
 * `TauCeti.MvPolynomial.multiWeightFiltration_eq_restrictSupport`: they are the polynomials
   supported on the monomials of multidegree at most `D`.
 * `TauCeti.MvPolynomial.multiWeightFiltration.instGradedMonoid`: multidegrees add under products.
+* `TauCeti.MvPolynomial.aeval_mem_multiWeightFiltration`: substituting for each variable a
+  polynomial of multidegree at most its weights does not raise the multidegree.
 * `TauCeti.MvPolynomial.finite_multiWeightFiltration`: each step is a finite module when every
   variable has a positive weight for some `k` and there are finitely many variables.
 * `TauCeti.MvPolynomial.multiWeightFiltration_add`,
@@ -112,6 +114,13 @@ theorem X_mem_multiWeightFiltration (i : σ) :
 theorem multiWeightFiltration_mono : Monotone (multiWeightFiltration R w) :=
   fun _ _ h ↦ iInf_mono fun k ↦ weightFiltration_mono (h k)
 
+variable (w) in
+/-- Every polynomial has multidegree at most `D` for some `D`: its weighted total degrees. -/
+theorem _root_.MvPolynomial.exists_mem_multiWeightFiltration (p : MvPolynomial σ R) :
+    ∃ D : κ → ℕ, p ∈ multiWeightFiltration R w D :=
+  ⟨fun k ↦ weightedTotalDegree (w k) p,
+    mem_multiWeightFiltration_iff.mpr fun _ hu k ↦ le_weightedTotalDegree (w k) hu⟩
+
 namespace multiWeightFiltration
 
 /-- Multidegrees add under multiplication. -/
@@ -121,6 +130,18 @@ instance instGradedMonoid : SetLike.GradedMonoid (multiWeightFiltration R w) whe
     SetLike.GradedMul.mul_mem ((Submodule.mem_iInf _).mp hp k) ((Submodule.mem_iInf _).mp hq k)
 
 end multiWeightFiltration
+
+/-- **Substitutions do not raise the multidegree.** If each `c i` has multidegree at most the
+weights `(w k i)ₖ` of the variable `X i` for the weights `w'`, then substituting the `c i` into a
+polynomial of multidegree at most `D` for the weights `w` gives a polynomial of multidegree at
+most `D` for the weights `w'`. -/
+theorem aeval_mem_multiWeightFiltration {τ : Type*} {w' : κ → τ → ℕ} {c : σ → MvPolynomial τ R}
+    (hc : ∀ i, c i ∈ multiWeightFiltration R w' fun k ↦ w k i) {D : κ → ℕ}
+    {p : MvPolynomial σ R} (hp : p ∈ multiWeightFiltration R w D) :
+    aeval c p ∈ multiWeightFiltration R w' D :=
+  Submodule.mem_iInf _ |>.2 fun k ↦ aeval_mem_weightFiltration
+    (fun i ↦ multiWeightFiltration_le_weightFiltration _ k (hc i))
+    (multiWeightFiltration_le_weightFiltration D k hp)
 
 /-- If every variable has a positive weight for some `k`, the polynomials of multidegree at most
 `D` in finitely many variables form a finite module: only finitely many monomials have

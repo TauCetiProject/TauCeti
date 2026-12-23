@@ -12,8 +12,10 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 
 /-!
 # Fixed vectors of Frobenius-semilinear maps over algebraically closed fields
@@ -23,16 +25,18 @@ and let `σ : k → k` be the `q`-power Frobenius `x ↦ x ^ q`. Let `V` be a fi
 `k`-vector space and `F : V → V` an injective `σ`-semilinear map. This file proves *Lang's lemma*:
 `V` has a basis of `F`-fixed vectors. In matrix form, every invertible `A` over `k` can be
 written as `B σ(B)⁻¹` for an invertible `B`, where `σ` acts entrywise; this is Lang's theorem for
-the general linear group.
+the general linear group. If `F` is not assumed to be injective, it still has a nonzero fixed vector
+as soon as some vector is not killed by any iterate of `F`.
 
 The fixed vectors are not a `k`-subspace, only an `𝔽_q`-subspace, so the result is genuinely
 nonlinear. The proof has two steps.
 
-* A nonzero `F`-fixed vector exists. Choose `v ≠ 0` and let `v, F v, …, Fⁿ v` be linearly
-  independent with `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`. The vector `∑ dⱼ Fʲ v` is fixed exactly when its
-  coordinates `dⱼ` satisfy `d₀ = a₀ σ(dₙ)` and `dⱼ₊₁ = σ(dⱼ) + aⱼ₊₁ σ(dₙ)`. Writing `t = dₙ`, all
-  coordinates are additive polynomials in `t`, and the remaining condition is one polynomial
-  equation `∑ σⁿ⁻ⁱ(aᵢ) t ^ (qⁿ⁻ⁱ⁺¹) = t` in `t`, which has a nonzero root in `k`.
+* A nonzero `F`-fixed vector exists. Choose `v` which is not killed by any iterate of `F`, for
+  instance any `v ≠ 0` if `F` is injective, and let `v, F v, …, Fⁿ v` be linearly independent with
+  `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`. The vector `∑ dⱼ Fʲ v` is fixed exactly when its coordinates `dⱼ` satisfy
+  `d₀ = a₀ σ(dₙ)` and `dⱼ₊₁ = σ(dⱼ) + aⱼ₊₁ σ(dₙ)`. Writing `t = dₙ`, all coordinates are additive
+  polynomials in `t`, and the remaining condition is one polynomial equation
+  `∑ σⁿ⁻ⁱ(aᵢ) t ^ (qⁿ⁻ⁱ⁺¹) = t` in `t`, which has a nonzero root in `k`.
 * The fixed vectors span. Otherwise `F` induces an injective semilinear map on the quotient by
   their span, which has a nonzero fixed vector by the first step. A lift `w` of it satisfies
   `F w = w + ∑ cᵢ vᵢ` with `vᵢ` fixed, and solving the Artin–Schreier equations
@@ -51,6 +55,9 @@ trivial.
   space.
 * `LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius`: the space has a basis of fixed
   vectors.
+* `LinearMap.exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius`: a
+  Frobenius-semilinear map, not necessarily injective, has a nonzero fixed vector if some vector is
+  not killed by any of its iterates.
 * `Matrix.exists_isUnit_mul_map_iterateFrobenius_eq`: Lang's theorem for `GLₙ(k)`, every
   invertible `A` has an invertible `B` with `A σ(B) = B`.
 
@@ -113,17 +120,17 @@ namespace LinearMap
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
 variable {p f : ℕ} [Fact p.Prime] [CharP k p] [IsAlgClosed k]
 
-/-- **A nonzero fixed vector.** Over an algebraically closed field `k` of characteristic `p`, an
-injective `σ`-semilinear map `F` on a nonzero finite-dimensional space, for the Frobenius
-`σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector. -/
-theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
-    [Nontrivial V] (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
+/-- **A nonzero fixed vector, from one vector that is not killed.** Over an algebraically closed
+field `k` of characteristic `p`, a `σ`-semilinear map `F` on a finite-dimensional space, for the
+Frobenius `σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector as soon as some vector is not
+killed by any iterate of `F`. -/
+theorem exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius [FiniteDimensional k V]
+    (hf : f ≠ 0) (F : V →ₛₗ[_root_.iterateFrobenius k p f] V) {v : V} (hv : ∀ n, F^[n] v ≠ 0) :
     ∃ x, x ≠ 0 ∧ IsFixedPt F x := by
   set q := p ^ f
   have hq : 1 < q := Nat.one_lt_pow hf (Fact.out : p.Prime).one_lt
   have hσ (c : k) : _root_.iterateFrobenius k p f c = c ^ q := _root_.iterateFrobenius_def p f c
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨n, hli, hspan⟩ := exists_linearIndependent_iterate_mem_span (K := k) F hv
+  obtain ⟨n, hli, hspan⟩ := exists_linearIndependent_iterate_mem_span (K := k) (v := v) F (hv 0)
   obtain ⟨a', ha'⟩ := (mem_span_range_iff_exists_fun k).1 hspan
   -- the coefficients of the relation `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`, indexed by `ℕ`
   set a : ℕ → k := fun i ↦ if h : i < n + 1 then a' ⟨i, h⟩ else 0
@@ -132,8 +139,8 @@ theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensiona
     simp [a, Fin.is_le]
   have ha : ∃ i ≤ n, a i ≠ 0 := by
     by_contra! h
-    refine hv (hF.iterate (n + 1) ?_)
-    rw [iterate_map_zero, hrel]
+    refine hv (n + 1) ?_
+    rw [hrel]
     exact Finset.sum_eq_zero fun i hi ↦ by
       rw [h i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)), zero_smul]
   obtain ⟨t, ht0, ht⟩ := IsAlgClosed.exists_ne_zero_sum_pow_eq_self hq a n ha
@@ -165,6 +172,16 @@ theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensiona
     simp only [hdsucc, add_smul, mul_smul, smul_add, Finset.smul_sum, Finset.sum_add_distrib,
       iterate_zero, id_eq, smul_comm (t ^ q), Nat.succ_eq_add_one]
     abel
+
+/-- **A nonzero fixed vector.** Over an algebraically closed field `k` of characteristic `p`, an
+injective `σ`-semilinear map `F` on a nonzero finite-dimensional space, for the Frobenius
+`σ x = x ^ p ^ f` with `f ≠ 0`, has a nonzero fixed vector. -/
+theorem exists_ne_zero_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
+    [Nontrivial V] (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
+    ∃ x, x ≠ 0 ∧ IsFixedPt F x := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius hf F (v := v) fun n h =>
+    hv (hF.iterate n (h.trans (iterate_map_zero F n).symm))
 
 /-- **The fixed vectors span.** Over an algebraically closed field `k` of characteristic `p`, the
 fixed vectors of an injective `σ`-semilinear map on a finite-dimensional space, for the Frobenius
@@ -204,13 +221,9 @@ finite-dimensional space with an injective `σ`-semilinear map `F`, for the Frob
 `σ x = x ^ p ^ f` with `f ≠ 0`, has a basis of `F`-fixed vectors. -/
 theorem exists_basis_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional k V]
     (hf : f ≠ 0) {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hF : Injective F) :
-    ∃ b : Basis (Fin (finrank k V)) k V, ∀ i, IsFixedPt F (b i) := by
-  obtain ⟨s, hs, hspan, hli⟩ := exists_linearIndependent k (fixedPoints F)
-  rw [span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF] at hspan
-  let b := Basis.mk hli (by rw [Subtype.range_coe, hspan])
-  refine ⟨b.reindex (b.indexEquiv (finBasis k V)), fun i ↦ ?_⟩
-  rw [Basis.reindex_apply, Basis.mk_apply]
-  exact hs (Subtype.mem _)
+    ∃ b : Basis (Fin (finrank k V)) k V, ∀ i, IsFixedPt F (b i) :=
+  (finBasis k V).exists_forall_mem_of_span_eq_top
+    (span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF)
 
 end LinearMap
 
@@ -225,30 +238,16 @@ is `B σ(B)⁻¹` for an invertible matrix `B`: `A σ(B) = B`. -/
 theorem exists_isUnit_mul_map_iterateFrobenius_eq (hf : f ≠ 0) {A : Matrix n n k}
     (hA : IsUnit A) : ∃ B : Matrix n n k, IsUnit B ∧ A * B.map (iterateFrobenius k p f) = B := by
   set σ := iterateFrobenius k p f
-  let F : (n → k) →ₛₗ[σ] (n → k) :=
-    { toFun x := A *ᵥ (σ ∘ x)
-      map_add' x y := by
-        rw [← mulVec_add]
-        congr 1
-        ext i
-        simp
-      map_smul' c x := by
-        rw [← mulVec_smul]
-        congr 1
-        ext i
-        simp }
-  -- `F` applies as its `toFun` field; state this once and rewrite with it below.
-  have hFapply (x : n → k) : F x = A *ᵥ (σ ∘ x) := rfl
-  have hF : Injective F := by
+  have hF : Injective (A.mulVecSemilinear σ) := by
     have : Injective fun x : n → k ↦ A *ᵥ (σ ∘ x) :=
       (mulVec_injective_iff_isUnit.2 hA).comp (Injective.comp_left σ.injective)
     intro x y hxy
-    rw [hFapply, hFapply] at hxy
+    rw [mulVecSemilinear_apply, mulVecSemilinear_apply] at hxy
     exact this hxy
   obtain ⟨b, hb⟩ := LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius hf hF
   let b' := b.reindex (b.indexEquiv (Pi.basisFun k n))
   have hb' (j : n) : A *ᵥ (σ ∘ b' j) = b' j := by
-    rw [← hFapply, Basis.reindex_apply]
+    rw [← mulVecSemilinear_apply, Basis.reindex_apply]
     exact (hb _).eq
   refine ⟨Matrix.of fun i j ↦ b' j i, ?_, ?_⟩
   · rw [← linearIndependent_col_iff_isUnit]
