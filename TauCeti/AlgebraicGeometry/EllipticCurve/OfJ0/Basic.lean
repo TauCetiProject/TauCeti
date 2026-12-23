@@ -11,7 +11,7 @@ public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 
 /-!
-# The curves with `j = 0` are the twists of `y² + y = x³`
+# Over a separably closed field, the curves with `j = 0` are isomorphic to `y² + y = x³`
 
 Mathlib's `WeierstrassCurve.ofJ0` is the curve `y² + y = x³`, with `j = 0`. Over a separably
 closed field over which it is elliptic, every elliptic curve with `j = 0` is obtained from it by
@@ -19,7 +19,8 @@ a change of variables. It is elliptic in every characteristic other than three (
 instance for `Fact (IsUnit 3)`, and in characteristic two by
 `WeierstrassCurve.isElliptic_ofJ0_of_char_two` in
 `TauCeti/AlgebraicGeometry/EllipticCurve/OfJ0/CharTwo.lean`), so the automorphism group of
-`y² + y = x³` computed there is that of every elliptic curve with `j = 0` in characteristic two.
+`y² + y = x³` computed there is that of every elliptic curve with `j = 0` over a separably closed
+field of characteristic two.
 
 ## Main results
 

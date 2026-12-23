@@ -22,9 +22,9 @@ discriminant `1` and `j = 0 = 1728`; over a separably closed field of characteri
 up to isomorphism, the only elliptic curve with `j = 0`
 (`WeierstrassCurve.j_eq_zero_iff_exists_smul_ofJ0_eq` in
 `TauCeti/AlgebraicGeometry/EllipticCurve/OfJ0/Basic.lean`), so the results here describe the
-automorphisms of every elliptic curve with `j = 0` in characteristic two. Its automorphisms are
-the changes of variables `(u, s², s, t)` with `u³ = 1`, `s⁴ = s` and `t² + t = s³`, that is
-`x = u²x' + s²`, `y = u³y' + u²sx' + t`.
+automorphisms of every elliptic curve with `j = 0` over a separably closed field of
+characteristic two. Its automorphisms are the changes of variables `(u, s², s, t)` with `u³ = 1`,
+`s⁴ = s` and `t² + t = s³`, that is `x = u²x' + s²`, `y = u³y' + u²sx' + t`.
 
 They act on the roots of the `3`-division polynomial `Ψ₃ = x⁴ - x`, the `x`-coordinates of the
 points of order three, by the affine maps `x ↦ u⁻²(x - s²)`. The kernel of this action is
