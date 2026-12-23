@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Congruence.Split
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.LocalHom
+import TauCeti.Algebra.AlgebraicGroup.FaithfullyFlatDescent
 
 /-!
 # The Dickson invariant of a quadratic form that splits after a faithfully flat extension
@@ -27,9 +27,8 @@ If `P` splits `q` over `A`, a point `g` of `O(q)` with values in `A` gives the p
 `O(q_{2n})`, which has a Dickson invariant. A second matrix splitting `q` over `A` differs from `P`
 by a point of `O(q_{2n})`, so it changes `P g P⁻¹` by a conjugation, and the Dickson invariant is a
 homomorphism to a commutative group. Hence the Dickson invariant of `P g P⁻¹` does not depend on
-`P`. Since `q` splits over a faithfully flat extension of the coordinate ring of `O(q)`, this
-describes a unique homomorphism of group schemes, by faithfully flat descent
-(`TauCeti.CommHopfAlgCat.exists_forall_mapDomain_eq_of_local`).
+`P`. For arbitrary `A` it is therefore defined over the faithfully flat `A`-algebra `A ⊗[R] S`,
+where `q` splits, and its two pullbacks to the double tensor product agree, so it descends to `A`.
 
 Nothing is assumed of `2`. The conjugation `g ↦ P g P⁻¹` is
 `TauCeti.QuadraticOrthogonal.splitConj`.
@@ -148,24 +147,108 @@ private theorem exists_isSplitting_cover :
     ∃ P : GL (Fin (2 * n)) (A ⊗[R] Cover hq), IsSplitting q P :=
   ⟨_, (exists_isSplitting_cover_self hq).choose_spec.map Algebra.TensorProduct.includeRight⟩
 
-include hq in
-/-- The Dickson invariant exists: over an algebra which `P` splits, it is that of `P g P⁻¹`. -/
-private theorem exists_dicksonMap :
-    ∃ f : _root_.CommHopfAlgCat.of R ℤ₂ ⟶ coordinateHopfAlgebra R (2 * n) q,
-      ∀ (A : Type u) [CommRing A] [Algebra R A]
-        (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) (k : WithConv (ℤ₂ →ₐ[R] A)),
-        (∃ (P : GL (Fin (2 * n)) A) (hP : IsSplitting q P), localDickson hP p = k) →
-        BialgHom.mapDomain (A := A) f.hom p = k := by
-  apply CommHopfAlgCat.exists_forall_mapDomain_eq_of_local
-  · rintro A B _ _ _ _ φ p _ ⟨P, hP, rfl⟩
-    exact ⟨_, hP.map φ, (mapValue_localDickson hP φ p).symm⟩
-  · rintro A _ _ p _ _ ⟨P, hP, rfl⟩ ⟨P', hP', rfl⟩
-    exact localDickson_congr hP hP' p
-  · rintro A _ _ p p' _ _ ⟨P, hP, rfl⟩ ⟨P', hP', rfl⟩
-    exact ⟨P, hP, by rw [map_mul, localDickson_congr hP hP' p']⟩
-  · obtain ⟨P, hP⟩ := exists_isSplitting_cover (coordinateHopfAlgebra R (2 * n) q) hq
-    exact ⟨coordinateHopfAlgebra R (2 * n) q ⊗[R] Cover hq, inferInstance, inferInstance,
-      inferInstance, inferInstance, inferInstance, _, P, hP, rfl⟩
+variable (A) in
+/-- The Dickson invariant of an `A`-point of `O(q)`, over the cover of `A`. -/
+private noncomputable def coverDickson :
+    WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A) →*
+      WithConv (ℤ₂ →ₐ[R] A ⊗[R] Cover hq) :=
+  (localDickson (exists_isSplitting_cover A hq).choose_spec).comp
+    (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q)
+      (IsScalarTower.toAlgHom R A (A ⊗[R] Cover hq)))
+
+/-- The invariant over the cover satisfies the descent condition. -/
+private theorem coverDickson_mem (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) :
+    coverDickson A hq p ∈
+      AlgHom.descentSubgroup (R := R) (H := ℤ₂) A (A ⊗[R] Cover hq) := by
+  rw [AlgHom.mem_descentSubgroup_iff_apply]
+  set B := A ⊗[R] Cover hq
+  let l : B →ₐ[R] B ⊗[A] B :=
+    (Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars R
+  let r : B →ₐ[R] B ⊗[A] B :=
+    (Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars R
+  have hlr : l.comp (IsScalarTower.toAlgHom R A B) = r.comp (IsScalarTower.toAlgHom R A B) := by
+    ext a
+    exact ((Algebra.TensorProduct.includeLeft : B →ₐ[A] B ⊗[A] B).commutes a).trans
+      ((Algebra.TensorProduct.includeRight : B →ₐ[A] B ⊗[A] B).commutes a).symm
+  have h : AlgHom.mapValue (H := ℤ₂) l (coverDickson A hq p) =
+      AlgHom.mapValue (H := ℤ₂) r (coverDickson A hq p) := by
+    rw [coverDickson, MonoidHom.comp_apply, mapValue_localDickson, mapValue_localDickson,
+      AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue, hlr]
+    exact localDickson_congr _ _ _
+  rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply] at h
+  exact fun x ↦ DFunLike.congr_fun (WithConv.toConv_injective h) x
+
+variable (A) in
+/-- The Dickson invariant on the points of `O(q)` with values in `A`. -/
+private noncomputable def dicksonPointsHom :
+    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) q) (CommAlgCat.of R A) →*
+      HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R ℤ₂) (CommAlgCat.of R A) :=
+  (AlgHom.faithfullyFlatDescentMulEquiv (R := R) (H := ℤ₂) A
+      (A ⊗[R] Cover hq)).symm.toMonoidHom.comp
+    ((coverDickson A hq).codRestrict _ (coverDickson_mem hq))
+
+private theorem mapValue_dicksonPointsHom_cover
+    (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) :
+    AlgHom.mapValue (H := ℤ₂) (IsScalarTower.toAlgHom R A (A ⊗[R] Cover hq))
+      (dicksonPointsHom A hq p) = coverDickson A hq p := by
+  rw [dicksonPointsHom, MonoidHom.comp_apply, MonoidHom.codRestrict_apply,
+    MulEquiv.coe_toMonoidHom, AlgHom.mapValue_apply]
+  -- Elaborated before use: against the goal as expected type, elaboration times out.
+  have h := AlgHom.mapValue_faithfullyFlatDescentMulEquiv_symm_apply (R := R) (H := ℤ₂) A
+    (A ⊗[R] Cover hq) ⟨coverDickson A hq p, coverDickson_mem hq p⟩
+  exact h
+
+omit [NeZero n] in
+/-- A point of `ℤ/2ℤ` with values in `A` is determined by its scalar extension to the cover. -/
+private theorem mapValue_cover_injective :
+    Function.Injective (AlgHom.mapValue (H := ℤ₂)
+      (IsScalarTower.toAlgHom R A (A ⊗[R] Cover hq))) :=
+  AlgHom.mapValue_injective (FaithfulSMul.algebraMap_injective A (A ⊗[R] Cover hq))
+
+/-- Over an algebra which splits `q`, the descended invariant is that of `P g P⁻¹`. -/
+private theorem dicksonPointsHom_eq_localDickson {P : GL (Fin (2 * n)) A} (hP : IsSplitting q P)
+    (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) :
+    dicksonPointsHom A hq p = localDickson hP p := by
+  apply mapValue_cover_injective hq
+  rw [mapValue_dicksonPointsHom_cover, mapValue_localDickson, coverDickson, MonoidHom.comp_apply]
+  exact localDickson_congr _ _ _
+
+private theorem mapValue_dicksonPointsHom {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) :
+    AlgHom.mapValue (H := ℤ₂) φ (dicksonPointsHom A hq p) =
+      dicksonPointsHom B hq (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q) φ p) := by
+  apply mapValue_cover_injective hq
+  let ψ : A ⊗[R] Cover hq →ₐ[R] B ⊗[R] Cover hq := Algebra.TensorProduct.map φ (AlgHom.id R _)
+  have hψ : (IsScalarTower.toAlgHom R B (B ⊗[R] Cover hq)).comp φ =
+      ψ.comp (IsScalarTower.toAlgHom R A (A ⊗[R] Cover hq)) := by
+    ext a
+    simp [ψ, Algebra.TensorProduct.algebraMap_apply]
+  rw [mapValue_dicksonPointsHom_cover, AlgHom.mapValue_mapValue, hψ, ← AlgHom.mapValue_mapValue,
+    mapValue_dicksonPointsHom_cover, coverDickson, coverDickson, MonoidHom.comp_apply,
+    MonoidHom.comp_apply, mapValue_localDickson, AlgHom.mapValue_mapValue, ← hψ,
+    ← AlgHom.mapValue_mapValue]
+  exact localDickson_congr _ _ _
+
+/-- The Dickson invariant, naturally on the functor of points of `O(q)`. -/
+private noncomputable def dicksonPointsMap :
+    HopfAlgebra.pointsFunctor.{u, u, u} (R := R) (H := coordinateHopfAlgebra R (2 * n) q) ⟶
+      HopfAlgebra.pointsFunctor (R := R) (H := _root_.CommHopfAlgCat.of R ℤ₂) where
+  app A := GrpCat.ofHom (dicksonPointsHom A hq)
+  naturality {A B} f := by
+    ext p
+    -- Evaluate categorical composition before rewriting the functor's action on points.
+    change dicksonPointsHom B hq ((HopfAlgebra.pointsFunctor.map f) p) =
+      (HopfAlgebra.pointsFunctor.map f) (dicksonPointsHom A hq p)
+    exact (congrArg (dicksonPointsHom B hq) (HopfAlgebra.pointsFunctor_map_eq_mapValue f p)).trans
+      ((mapValue_dicksonPointsHom hq f.hom p).symm.trans
+        (HopfAlgebra.pointsFunctor_map_eq_mapValue f (dicksonPointsHom A hq p)).symm)
+
+private theorem dicksonPointsMap_app_apply (A : CommAlgCat.{u} R)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) q) A) :
+    (dicksonPointsMap hq).app A p = dicksonPointsHom A hq p :=
+  -- The source of the component is `HopfAlgebra.pointsFunctor.obj A` rather than a `GrpCat.of`,
+  -- so the component has to be unfolded by elaboration.
+  GrpCat.ofHom_apply _ _
 
 /-- **The Dickson invariant of the orthogonal group scheme of a flat-locally split form `q`** of
 rank `2n ≥ 2`: the coordinate morphism `O(ℤ/2ℤ) ⟶ O(O(q))` of the homomorphism of group schemes
@@ -174,7 +257,18 @@ splits `q`, it is the Dickson invariant of `P g P⁻¹`
 (`TauCeti.QuadraticOrthogonal.mapDomain_dicksonMap_eq_splitDicksonMap_splitConj`). -/
 noncomputable def dicksonMap :
     _root_.CommHopfAlgCat.of R ℤ₂ ⟶ coordinateHopfAlgebra R (2 * n) q :=
-  (exists_dicksonMap hq).choose
+  CommHopfAlgCat.homOfPointsMap (dicksonPointsMap hq)
+
+private theorem mapDomain_dicksonMap
+    (p : WithConv (coordinateHopfAlgebra R (2 * n) q →ₐ[R] A)) :
+    BialgHom.mapDomain (A := A) (dicksonMap hq).hom p = dicksonPointsHom A hq p := by
+  have hp : (CommHopfAlgCat.Hom.mapPointsFunctor (dicksonMap hq)).app (CommAlgCat.of R A) p =
+      dicksonPointsHom A hq (AlgHom.mapValue (H := coordinateHopfAlgebra R (2 * n) q) p.ofConv
+        (toConv (AlgHom.id R _))) := by
+    rw [dicksonMap, CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app,
+      dicksonPointsMap_app_apply, mapValue_dicksonPointsHom]
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv] at hp
+  exact hp
 
 /-- **The Dickson invariant over an algebra which splits `q`**: if `P` splits `q` over `A`, then
 `D_q(g)` is the Dickson invariant of the point `P g P⁻¹` of the split orthogonal group, for every
@@ -185,24 +279,7 @@ theorem mapDomain_dicksonMap_eq_splitDicksonMap_splitConj {P : GL (Fin (2 * n)) 
       (CommAlgCat.of R A)) :
     BialgHom.mapDomain (A := A) (dicksonMap hq).hom p =
       BialgHom.mapDomain (A := A) (splitDicksonMap R n).hom (splitConj hP p) := by
-  -- over `A ⊗[R] Cover hq`, the point `p` is a specialization of the generic point, whose value
-  -- algebra `H ⊗[R] Cover hq` lies in the universe of `R`
-  let H := coordinateHopfAlgebra R (2 * n) q
-  let ι : A →ₐ[R] A ⊗[R] Cover hq := IsScalarTower.toAlgHom R A _
-  let p₀ : WithConv (H →ₐ[R] H ⊗[R] Cover hq) := toConv (IsScalarTower.toAlgHom R H _)
-  let ψ : H ⊗[R] Cover hq →ₐ[R] A ⊗[R] Cover hq :=
-    Algebra.TensorProduct.map p.ofConv (AlgHom.id R _)
-  have hp : AlgHom.mapValue (H := H) ψ p₀ = AlgHom.mapValue (H := H) ι p := by
-    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply]
-    refine congrArg toConv (AlgHom.ext fun x ↦ ?_)
-    simp [ψ, ι, p₀, Algebra.TensorProduct.algebraMap_apply]
-  obtain ⟨P₀, hP₀⟩ := exists_isSplitting_cover H hq
-  apply AlgHom.mapValue_injective (H := ℤ₂) (φ := ι)
-    (FaithfulSMul.algebraMap_injective A (A ⊗[R] Cover hq))
-  rw [← localDickson_apply, mapValue_localDickson, ← BialgHom.mapDomain_mapValue_apply, ← hp,
-    BialgHom.mapDomain_mapValue_apply, dicksonMap,
-    (exists_dicksonMap hq).choose_spec _ p₀ _ ⟨P₀, hP₀, rfl⟩, mapValue_localDickson]
-  exact localDickson_congr _ _ _
+  rw [mapDomain_dicksonMap, dicksonPointsHom_eq_localDickson hq hP, localDickson_apply]
 
 /-- **The Dickson invariant as an idempotent**: over an algebra over which `P` splits `q`, the
 indicator function of the nontrivial element of `ℤ/2ℤ` pulls back along `D_q` to the Dickson
@@ -226,11 +303,17 @@ theorem eq_dicksonMap_of_forall_splitConj
       BialgHom.mapDomain (A := A) φ.hom p =
         BialgHom.mapDomain (A := A) (splitDicksonMap R n).hom (splitConj hP p)) :
     φ = dicksonMap hq := by
+  ext x
   -- compare the two morphisms at the generic point, after the faithfully flat extension
-  obtain ⟨P, hP⟩ := exists_isSplitting_cover (coordinateHopfAlgebra R (2 * n) q) hq
-  exact CommHopfAlgCat.eq_of_mapDomain_toAlgHom_eq
-    (B := coordinateHopfAlgebra R (2 * n) q ⊗[R] Cover hq) ((hφ _ P hP _).trans
-      (mapDomain_dicksonMap_eq_splitDicksonMap_splitConj hq hP _).symm)
+  let H := coordinateHopfAlgebra R (2 * n) q
+  let ι : H →ₐ[R] H ⊗[R] Cover hq := IsScalarTower.toAlgHom R H _
+  have hι : Function.Injective ι := FaithfulSMul.algebraMap_injective H (H ⊗[R] Cover hq)
+  obtain ⟨P, hP⟩ := exists_isSplitting_cover H hq
+  have h := (hφ _ P hP (toConv ι)).trans
+    (mapDomain_dicksonMap_eq_splitDicksonMap_splitConj hq hP (toConv ι)).symm
+  have hx := DFunLike.congr_fun (congrArg WithConv.ofConv h) x
+  rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply] at hx
+  exact hι hx
 
 /-- For the split form, the descended Dickson invariant is
 `TauCeti.QuadraticOrthogonal.splitDicksonMap`. -/

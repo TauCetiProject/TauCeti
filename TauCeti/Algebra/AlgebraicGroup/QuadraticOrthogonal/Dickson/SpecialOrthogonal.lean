@@ -150,8 +150,9 @@ Dickson invariant `0`. -/
 noncomputable def dicksonKernelPointsMulEquiv :
     HopfAlgebra.points (R := R) (H := dicksonKernelCoordinateHopfAlgebra hq) (CommAlgCat.of R A) ≃*
       dicksonKernelPointsSubgroup hq A :=
-  CommHopfAlgCat.quotientPointsMulEquivOfMapEq _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A)
-    (pointsMulEquiv R (2 * n) q A) (Subgroup.map_equiv_eq_comap_symm _ _)
+  (CommHopfAlgCat.quotientPointsSubgroupIso _ (dicksonKernelHopfIdeal hq)
+      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
+    (Subgroup.congrOfMapEq (pointsMulEquiv R (2 * n) q A) (Subgroup.map_equiv_eq_comap_symm _ _))
 
 /-- Under the points identifications, the inclusion of `SO(q)` into `O(q)` is the inclusion of the
 points with Dickson invariant `0`. -/
@@ -161,8 +162,12 @@ theorem coe_dicksonKernelPointsMulEquiv
       (CommAlgCat.of R A)) :
     (dicksonKernelPointsMulEquiv hq A p : pointsSubgroup R (2 * n) q A) =
       pointsMulEquiv R (2 * n) q A
-        (CommHopfAlgCat.quotientPointsHom _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) p) :=
-  CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..
+        (CommHopfAlgCat.quotientPointsHom _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) p) := by
+  rw [dicksonKernelPointsMulEquiv, MulEquiv.trans_apply]
+  refine (Subgroup.coe_congrOfMapEq_apply _ _ _).trans ?_
+  -- The component isomorphism sends a quotient point to its image among the points of `O(q)`.
+  exact congrArg _
+    (congrArg Subtype.val (CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply _ _ _ p))
 
 /-- **`SO(q)` has determinant one.** -/
 theorem det_eq_one_of_mem_quotientPointsSubgroup_dicksonKernelHopfIdeal

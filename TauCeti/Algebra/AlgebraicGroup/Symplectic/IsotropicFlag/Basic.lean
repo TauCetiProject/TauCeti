@@ -162,16 +162,25 @@ theorem mem_definingPointsSubgroup_iff
       simp only [Matrix.BlockTriangular, Function.comp_apply, OrderDual.toDual_lt_toDual,
         weights_lt_weights_iff]
 
+/-- Identify the defining point subgroup with the flag-preserving symplectic matrices. -/
+private noncomputable def definingPointsSubgroupMulEquiv :
+    CommHopfAlgCat.quotientPointsSubgroup
+        (Symplectic.coordinateHopfAlgebra R m) (definingHopfIdeal R m)
+        (CommAlgCat.of R A) ≃* matrixSubgroup m (A := A) :=
+  Subgroup.congrOfMapEq (Symplectic.pointsMulEquiv R m (A := A)) <| by
+    ext g
+    rw [← (Symplectic.pointsMulEquiv R m (A := A)).toMonoidHom_eq_coe,
+      Subgroup.mem_map_equiv, mem_definingPointsSubgroup_iff, MulEquiv.apply_symm_apply]
+
 /-- The algebra-valued points of the isotropic flag subgroup are exactly the symplectic
 matrices upper triangular in the self-dual flag order. -/
 noncomputable def pointsMulEquiv :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A) ≃*
       matrixSubgroup m (A := A) :=
-  CommHopfAlgCat.quotientPointsMulEquivOfMapEq (Symplectic.coordinateHopfAlgebra R m)
-    (definingHopfIdeal R m) (CommAlgCat.of R A) (Symplectic.pointsMulEquiv R m) <| by
-      ext g
-      rw [← (Symplectic.pointsMulEquiv R m (A := A)).toMonoidHom_eq_coe,
-        Subgroup.mem_map_equiv, mem_definingPointsSubgroup_iff, MulEquiv.apply_symm_apply]
+  ((CommHopfAlgCat.quotientPointsSubgroupNatIso
+      (Symplectic.coordinateHopfAlgebra R m) (definingHopfIdeal R m)).app
+      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
+    (definingPointsSubgroupMulEquiv R m)
 
 /-- The quotient-point inclusion agrees with the inclusion of flag-preserving symplectic
 matrices. -/
@@ -182,8 +191,16 @@ theorem pointsMulEquiv_coe
         (CommHopfAlgCat.quotientPointsHom
           (Symplectic.coordinateHopfAlgebra R m) (definingHopfIdeal R m)
           (CommAlgCat.of R A) f) =
-      (pointsMulEquiv R m (A := A) f : GLSymplecticFin m A) :=
-  (CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..).symm
+      (pointsMulEquiv R m (A := A) f : GLSymplecticFin m A) := by
+  have h := CommHopfAlgCat.quotientPointsSubgroupNatIso_hom_app_apply
+    (Symplectic.coordinateHopfAlgebra R m) (definingHopfIdeal R m) (CommAlgCat.of R A) f
+  calc
+    _ = Symplectic.pointsMulEquiv R m (A := A)
+          (((CommHopfAlgCat.quotientPointsSubgroupNatIso
+            (Symplectic.coordinateHopfAlgebra R m) (definingHopfIdeal R m)).app
+            (CommAlgCat.of R A)).hom f).val :=
+      (congrArg (fun g ↦ Symplectic.pointsMulEquiv R m (A := A) g.val) h).symm
+    _ = _ := (Subgroup.coe_congrOfMapEq_apply _ _ _).symm
 
 /-- The ambient point of a flag-preserving matrix is the symplectic point of that matrix. -/
 @[simp]

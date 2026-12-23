@@ -34,6 +34,10 @@ describes `r` everywhere, and multiplicativity can be checked after faithfully f
 ## References
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, for faithfully flat descent.
+
+The argument generalizes the descent of the Dickson invariant of a flat-locally split quadratic form
+in `TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Descent`, which treats one point at a
+time.
 -/
 
 public section

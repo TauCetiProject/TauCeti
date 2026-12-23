@@ -173,16 +173,63 @@ private theorem mem_definingPointsSubgroup_iff
       GeneralLinear.pointsMulEquiv (m + m) g ∈ GLSymplecticFin m A := by
   rw [ConstantForm.mem_definingPointsSubgroup_iff, GLSymplecticFin.mem_iff, JFin_map]
 
+/-- Read a cut-out ambient point as a symplectic matrix. -/
+private noncomputable def pointsSubgroupToGLSymplecticFin
+    (g : CommHopfAlgCat.quotientPointsSubgroup
+      (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)
+      (CommAlgCat.of R A)) : GLSymplecticFin m A :=
+  ⟨GeneralLinear.pointsMulEquiv (m + m) g.val,
+    (mem_definingPointsSubgroup_iff R m g.val).mp g.property⟩
+
+/-- Regard a symplectic matrix as a point in the cut-out ambient subgroup. -/
+private noncomputable def glSymplecticFinToPointsSubgroup (g : GLSymplecticFin m A) :
+    CommHopfAlgCat.quotientPointsSubgroup
+      (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)
+      (CommAlgCat.of R A) :=
+  ⟨(GeneralLinear.pointsMulEquiv (R := R) (A := A) (m + m)).symm g.val,
+    (mem_definingPointsSubgroup_iff R m _).mpr (by
+      rw [MulEquiv.apply_symm_apply]
+      exact g.property)⟩
+
+/-- The subgroup of `GL (m + m) (A)` cut out by the symplectic Hopf ideal is
+`TauCeti.GLSymplecticFin m A`. -/
+private noncomputable def definingPointsSubgroupMulEquiv :
+    CommHopfAlgCat.quotientPointsSubgroup
+        (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)
+        (CommAlgCat.of R A) ≃*
+      GLSymplecticFin m A where
+  toFun := pointsSubgroupToGLSymplecticFin R m
+  invFun := glSymplecticFinToPointsSubgroup R m
+  left_inv g := by
+    apply Subtype.ext
+    exact (GeneralLinear.pointsMulEquiv (R := R) (A := A) (m + m)).symm_apply_apply g.val
+  right_inv g := by
+    apply Subtype.ext
+    exact (GeneralLinear.pointsMulEquiv (R := R) (A := A) (m + m)).apply_symm_apply g.val
+  map_mul' g h := by
+    apply Subtype.ext
+    exact map_mul (GeneralLinear.pointsMulEquiv (R := R) (A := A) (m + m)) g.val h.val
+
 /-- **The points identification**: the group of algebra-valued points of the symplectic
 coordinate Hopf algebra is the symplectic subgroup of the general linear group. -/
 noncomputable def pointsMulEquiv :
     HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A) ≃*
       GLSymplecticFin m A :=
-  CommHopfAlgCat.quotientPointsMulEquivOfMapEq (GeneralLinear.coordinateHopfAlgebra R (m + m))
-    (definingHopfIdeal R m) (CommAlgCat.of R A) (GeneralLinear.pointsMulEquiv (m + m)) <| by
-      ext g
-      rw [← (GeneralLinear.pointsMulEquiv (R := R) (A := A) (m + m)).toMonoidHom_eq_coe,
-        Subgroup.mem_map_equiv, mem_definingPointsSubgroup_iff, MulEquiv.apply_symm_apply]
+  ((CommHopfAlgCat.quotientPointsSubgroupNatIso
+      (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)).app
+      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
+    (definingPointsSubgroupMulEquiv R m)
+
+/-- Internally, the symplectic point equivalence first forms the cut-out ambient subgroup point
+and then reads it as a symplectic matrix. -/
+private theorem pointsMulEquiv_apply_eq
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R m) (CommAlgCat.of R A)) :
+    pointsMulEquiv R m (A := A) f =
+      pointsSubgroupToGLSymplecticFin R m
+        (((CommHopfAlgCat.quotientPointsSubgroupNatIso
+          (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)).app
+          (CommAlgCat.of R A)).hom f) :=
+  rfl
 
 /-- Under the symplectic and general-linear point equivalences, the quotient-point inclusion is
 the ordinary inclusion of symplectic matrices into `GL (m + m)`. -/
@@ -192,8 +239,14 @@ theorem pointsMulEquiv_coe
         (CommHopfAlgCat.quotientPointsHom
           (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)
           (CommAlgCat.of R A) f) =
-      (pointsMulEquiv R m (A := A) f : GL (Fin (m + m)) A) :=
-  (CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..).symm
+      (pointsMulEquiv R m (A := A) f : GL (Fin (m + m)) A) := by
+  have hcomponent := CommHopfAlgCat.quotientPointsSubgroupNatIso_hom_app_apply
+    (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)
+    (CommAlgCat.of R A) f
+  rw [pointsMulEquiv_apply_eq]
+  exact congrArg
+    (fun g => (pointsSubgroupToGLSymplecticFin R m g : GLSymplecticFin m A).val)
+    hcomponent.symm
 
 /-- The matrix entry of a symplectic point is its value on the corresponding
 general-linear coordinate pulled back along the symplectic inclusion. -/

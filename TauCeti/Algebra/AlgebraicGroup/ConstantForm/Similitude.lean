@@ -564,8 +564,10 @@ noncomputable def quotientPointsMulEquiv (S : Subgroup (GL (Fin n) A × Aˣ))
     HopfAlgebra.points (R := R) (H := CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
         (CommAlgCat.of R A) ≃*
       S :=
-  CommHopfAlgCat.quotientPointsMulEquivOfMapEq (ambientHopfAlgebra R n) I (CommAlgCat.of R A)
-    (ambientPointsMulEquiv R n A) (map_quotientPointsSubgroup_eq R n I hS)
+  ((CommHopfAlgCat.quotientPointsSubgroupNatIso (ambientHopfAlgebra R n) I).app
+      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
+    (((ambientPointsMulEquiv R n A).subgroupMap _).trans
+      (MulEquiv.subgroupCongr (map_quotientPointsSubgroup_eq R n I hS)))
 
 /-- Under the points identifications, the quotient-point inclusion is the inclusion of `S` into
 `GLₙ(A) × Aˣ`. -/
@@ -576,8 +578,12 @@ theorem quotientPointsMulEquiv_coe (S : Subgroup (GL (Fin n) A × Aˣ))
       (CommAlgCat.of R A)) :
     ambientPointsMulEquiv R n A
         (CommHopfAlgCat.quotientPointsHom (ambientHopfAlgebra R n) I (CommAlgCat.of R A) f) =
-      (quotientPointsMulEquiv R n I S hS f : GL (Fin n) A × Aˣ) :=
-  (CommHopfAlgCat.coe_quotientPointsMulEquivOfMapEq_apply ..).symm
+      (quotientPointsMulEquiv R n I S hS f : GL (Fin n) A × Aˣ) := by
+  have hcomponent := CommHopfAlgCat.quotientPointsSubgroupNatIso_hom_app_apply
+    (ambientHopfAlgebra R n) I (CommAlgCat.of R A) f
+  -- `quotientPointsMulEquiv` is the natural isomorphism followed by `MulEquiv.subgroupMap` and
+  -- `MulEquiv.subgroupCongr`, both of which apply `ambientPointsMulEquiv` to the underlying point.
+  exact congrArg (ambientPointsMulEquiv R n A) (congrArg Subtype.val hcomponent).symm
 
 /-- The matrix of a point, read through `quotientPointsMulEquiv`, is its value on the image of
 the generic matrix in the quotient. -/
