@@ -222,7 +222,8 @@ theorem exists_linearIsometryEquiv_continuousMap
       have h := (S x).norm_coe_le_norm χ
       rw [evaluationOnLatticeStates_apply] at h
       rw [Real.norm_eq_abs] at h
-      rw [map_abs_of_mem_latticeStateSpace (he.extremePoints_stateSpace_subset_latticeStateSpace hφ),
+      rw [map_abs_of_mem_latticeStateSpace
+        (he.extremePoints_stateSpace_subset_latticeStateSpace hφ),
         norm_abs_eq_norm] at hφx
       exact hφx ▸ h
   have hisom : Isometry S := AddMonoidHomClass.isometry_of_norm S hnorm
