@@ -60,6 +60,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   `MeasureTheory.pairwise_disjoint_firstCrossingSet`, `MeasureTheory.biUnion_firstCrossingSet`:
   the event of first reaching a height at a given time, with its measurability, disjointness and
   covering lemma.
+* `MeasureTheory.hittingAfter_eq_natCast_iff`: on `ℕ` time, the form of
+  `Function.hittingAfter_eq_iff` for a cast `(n : WithTop ℕ)`.
 * `MeasureTheory.hittingAfter_mem_set_int`, `MeasureTheory.hittingAfter_le_iff_int`,
   `MeasureTheory.hittingAfter_eq_iff_int`, `MeasureTheory.isStoppingTime_hittingAfter_int`:
   attainment, sublevel and exact-hit characterizations, and the stopping-time property on integer
@@ -195,6 +197,14 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
     · exact hlt
   · exact iff_of_true ((Function.hittingBtwn_le _ _ _ _).trans hi)
       ((Function.hittingBtwn_le _ _ _ _).trans hi)
+
+/-- On `ℕ` time, the first entrance time into `s` after time `m` equals the cast `(n : WithTop ℕ)`
+exactly when the process lies in `s` at a time `n ≥ m` and outside `s` at every time in
+`[m, n)`. -/
+theorem hittingAfter_eq_natCast_iff {n : ℕ} :
+    Function.hittingAfter (u · ω) s m = (n : WithTop ℕ) ↔
+      m ≤ n ∧ u n ω ∈ s ∧ ∀ i ∈ Set.Ico m n, u i ω ∉ s := by
+  exact_mod_cast Function.hittingAfter_eq_iff (f := (u · ω)) (A := s) (t₀ := m) (t := n)
 
 end DiscreteTime
 
