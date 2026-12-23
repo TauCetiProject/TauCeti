@@ -23,8 +23,8 @@ action on the weights with trivial stabilizer, and `J(f)` vanishes at the others
 (`RootPairing.dotAlternatization_eq_sum`). The Weyl character `χ(λ)` (`RootPairing.weylCharacter`)
 is the element with `Δ χ(λ) = J(e^λ)`, for the Weyl denominator `Δ`. Hence a Weyl-invariant `f` is
 the combination `∑_ν [e^ν] J(f) · χ(ν)` of the Weyl characters of dominant weights
-(`TauCeti.IsWeylInvariant.eq_sum_coeff_dotAlternatization_smul`): for dominant `ν` the coefficient
-of `J(f)` at `ν` is the multiplicity of `χ(ν)` in `f`.
+(`TauCeti.IsWeylInvariant.eq_sum_coeff_dotAlternatization_smul_weylCharacter`): for dominant `ν` the
+coefficient of `J(f)` at `ν` is the multiplicity of `χ(ν)` in `f`.
 
 For a product `χ(λ) g`, with `g` Weyl invariant, this gives
 
@@ -69,7 +69,7 @@ variable [Fintype P.weylGroup] {P b} {f g : AddMonoidAlgebra ℤ M}
 open scoped Classical in
 /-- **A Weyl-invariant element is a combination of Weyl characters of dominant weights**, and the
 multiplicity of `χ(ν)` in `f` is the coefficient of `J(f)` at `ν`. -/
-theorem _root_.TauCeti.IsWeylInvariant.eq_sum_coeff_dotAlternatization_smul
+theorem _root_.TauCeti.IsWeylInvariant.eq_sum_coeff_dotAlternatization_smul_weylCharacter
     (hf : IsWeylInvariant P f) :
     f = ∑ ν ∈ (dotAlternatization P b f).coeff.support with ν ∈ dominantChamber P b,
       (dotAlternatization P b f).coeff ν • weylCharacter P b ν := by
@@ -113,7 +113,8 @@ theorem _root_.TauCeti.IsWeylInvariant.weylCharacter_mul_eq_sum
 
 /-- **The Racah–Speiser formula**: if `g` is Weyl invariant, then the coefficient
 of `J(χ(λ) g)` at `ν` is `∑_w sgn(w) [e^{w ⬝ ν - λ}] g`. For dominant `ν` this is the multiplicity
-of `χ(ν)` in `χ(λ) g` (`TauCeti.IsWeylInvariant.eq_sum_coeff_dotAlternatization_smul`). -/
+of `χ(ν)` in `χ(λ) g`
+(`TauCeti.IsWeylInvariant.eq_sum_coeff_dotAlternatization_smul_weylCharacter`). -/
 theorem _root_.TauCeti.IsWeylInvariant.coeff_dotAlternatization_weylCharacter_mul
     (hg : IsWeylInvariant P g) (lam ν : M) :
     (dotAlternatization P b (weylCharacter P b lam * g)).coeff ν =
