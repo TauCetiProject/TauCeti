@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 
 /-!
@@ -30,6 +31,8 @@ integral kernels, be read as estimates in `lp`.
 ## Main results
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
+* `MeasureTheory.eLpNorm_eq_eLpNorm_count_mul_norm`: for a finite measure `μ`, the `L^p(μ)`
+  seminorm is the counting-measure seminorm of the norms weighted by `μ {a} ^ (1 / p)`.
 * `MeasureTheory.eLpNorm_count_fin_eq_sum_range`: on `Fin n`, the first formula for the first `n`
   terms of a sequence, as a finite sum.
 * `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
@@ -76,6 +79,34 @@ theorem eLpNorm_count_fin_eq_sum_range (g : ℕ → ε) (n : ℕ) {q : ℝ} (hq 
 /-- The `L^∞` seminorm for the counting measure is the supremum `⨆ i, ‖f i‖`. -/
 theorem eLpNorm_count_top (f : α → ε) : eLpNorm f ∞ count = ⨆ i, ‖f i‖ₑ := by
   rw [eLpNorm_exponent_top .of_discrete, eLpNormEssSup_count]
+
+/-- **`L^p` seminorms of a finite measure on a countable type.** For a finite measure `μ` and
+`p ≠ 0`, the `L^p(μ)` seminorm of `f` is the `ℓ^p` norm of its norms weighted by the masses of the
+atoms, `‖f‖_{L^p(μ)} = ‖(μ {a} ^ (1 / p) ‖f a‖)ₐ‖_{ℓ^p}`, where a null atom has weight `0`. For
+`p = ∞` the weight is `1` on every atom of positive mass. -/
+theorem eLpNorm_eq_eLpNorm_count_mul_norm {μ : Measure α} [IsFiniteMeasure μ] (hp : p ≠ 0)
+    (f : α → E) :
+    eLpNorm f p μ =
+      eLpNorm (fun a ↦ (if μ {a} = 0 then 0 else μ.real {a} ^ p.toReal⁻¹) * ‖f a‖) p count := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · rw [eLpNorm_exponent_top .of_discrete, eLpNorm_count_top]
+    refine le_antisymm (essSup_le_of_ae_le _ (ae_iff_of_countable.2 fun a ha ↦ ?_))
+      (iSup_le fun a ↦ ?_)
+    · exact le_trans (by simp [ha]) (le_iSup _ a)
+    · split_ifs with ha
+      · simp
+      · simpa using ae_iff_of_countable.1 (eNorm_ae_le_eLpNormEssSup f μ) a ha
+  · have hpos : 0 < p.toReal := ENNReal.toReal_pos hp hp_top
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp hp_top .of_discrete, lintegral_countable',
+      eLpNorm_count_eq_tsum hp hp_top]
+    congr 1
+    refine tsum_congr fun a ↦ ?_
+    split_ifs with ha
+    · simp [ha, ENNReal.zero_rpow_of_pos hpos]
+    · rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_mul (by positivity), ofReal_norm,
+        ENNReal.mul_rpow_of_nonneg _ _ hpos.le,
+        ENNReal.ofReal_rpow_of_nonneg (by positivity) hpos.le,
+        Real.rpow_inv_rpow measureReal_nonneg hpos.ne', ofReal_measureReal, mul_comm]
 
 /-- Reindexing by an equivalence preserves the `L^p` seminorm for the counting measure. -/
 theorem eLpNorm_comp_equiv_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
