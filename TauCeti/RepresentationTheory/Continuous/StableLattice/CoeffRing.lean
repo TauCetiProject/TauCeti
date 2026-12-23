@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
-public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
+public import TauCeti.RepresentationTheory.Matrix.Lattice
 
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Algebra.Group.Hom.Conj
