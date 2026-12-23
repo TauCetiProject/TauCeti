@@ -23,8 +23,8 @@ projective object. In a preadditive category it is contractible.
   `CochainComplex.diskXIso₀` and `CochainComplex.diskXIso₁` and differential
   `CochainComplex.disk_d`.
 * `CochainComplex.diskCyclesIso Q`: the cycles of the disk in degree `0` are `Q`.
-* `CochainComplex.diskContraction Q`: the null-homotopy of the identity of the disk given by `𝟙 Q`
-  from degree `0` to degree `-1`.
+* `CochainComplex.diskHomotopyToZero Q`: the null-homotopy of the identity of the disk given by
+  `𝟙 Q` from degree `0` to degree `-1`.
 
 ## Main results
 
@@ -97,14 +97,15 @@ namespace CochainComplex
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] (Q : C)
 
 /-- The disk is contractible, by the identity of `Q` from degree `0` to degree `-1`. -/
-noncomputable def diskContraction : Homotopy (𝟙 (disk Q)) 0 :=
-  HomologicalComplex.doubleContraction (𝟙 Q) up_rel_neg_one_zero (by decide)
+noncomputable def diskHomotopyToZero : Homotopy (𝟙 (disk Q)) 0 :=
+  HomologicalComplex.doubleHomotopyToZero (𝟙 Q) up_rel_neg_one_zero (by decide)
 
-/-- The contraction of the disk is the identity of `Q` from degree `0` to degree `-1`. -/
+/-- The null-homotopy of the identity of the disk is the identity of `Q` from degree `0` to degree
+`-1`. -/
 @[simp]
-lemma diskContraction_hom :
-    (diskContraction Q).hom 0 (-1) = (diskXIso₁ Q).hom ≫ (diskXIso₀ Q).inv :=
-  (HomologicalComplex.doubleContraction_hom (𝟙 Q) up_rel_neg_one_zero (by decide)).trans
+lemma diskHomotopyToZero_hom :
+    (diskHomotopyToZero Q).hom 0 (-1) = (diskXIso₁ Q).hom ≫ (diskXIso₀ Q).inv :=
+  (HomologicalComplex.doubleHomotopyToZero_hom (𝟙 Q) up_rel_neg_one_zero (by decide)).trans
     -- What remains is the definition of `diskXIso₀` and `diskXIso₁`.
     (by rw [IsIso.inv_id, Category.id_comp]; rfl)
 

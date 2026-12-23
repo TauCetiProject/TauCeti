@@ -49,7 +49,7 @@ noncomputable abbrev intDiskDomination :
   toModel := (2 : ℤ) • 𝟙 _
   fromModel := 𝟙 _
   homotopy :=
-    let h := (𝟭 (ModuleCat ℤ)).mapHomotopy (CochainComplex.diskContraction _)
+    let h := (𝟭 (ModuleCat ℤ)).mapHomotopy (CochainComplex.diskHomotopyToZero _)
     (h.compLeftRightOfEq (g := 0) ((2 : ℤ) • 𝟙 _) (𝟙 _) (by simp) (by simp)).trans
       (h.compLeftRightOfEq (𝟙 _) (𝟙 _) (by simp) (by simp)).symm
 

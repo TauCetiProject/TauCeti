@@ -48,10 +48,10 @@ isomorphism, need a preadditive category with a zero object.
   `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
-* `HomologicalComplex.doubleContraction`: the null-homotopy of the identity of the two-term complex
-  of an isomorphism `g`, with component `g⁻¹` from degree `i₁` to degree `i₀`
-  (`HomologicalComplex.doubleContraction_hom`) and zero otherwise
-  (`HomologicalComplex.doubleContraction_hom_eq_zero`).
+* `HomologicalComplex.doubleHomotopyToZero`: the null-homotopy of the identity of the two-term
+  complex of an isomorphism `g`, with component `g⁻¹` from degree `i₁` to degree `i₀`
+  (`HomologicalComplex.doubleHomotopyToZero_hom`) and zero otherwise
+  (`HomologicalComplex.doubleHomotopyToZero_hom_eq_zero`).
 * `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
   is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
@@ -343,7 +343,7 @@ theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
 open scoped Classical in
 /-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is contractible, by the inverse
 of `g`. -/
-noncomputable def doubleContraction : Homotopy (𝟙 (double g hi₀₁)) 0 where
+noncomputable def doubleHomotopyToZero : Homotopy (𝟙 (double g hi₀₁)) 0 where
   hom i j :=
     if hij : i = i₁ ∧ j = i₀ then
       ((double g hi₀₁).XIsoOfEq hij.1).hom ≫ (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫
@@ -361,17 +361,18 @@ noncomputable def doubleContraction : Homotopy (𝟙 (double g hi₀₁)) 0 wher
       simp [dNext, double_d_eq_zero₀ g hi₀₁ _ _ h.symm, double_d g hi₀₁ h]
     exact (isZero_double_X g hi₀₁ k h₀ h₁).eq_of_src _ _
 
-/-- The contraction of the two-term complex of an isomorphism `g` is `g⁻¹` from degree `i₁` to
-degree `i₀`. -/
+/-- The null-homotopy of the identity of the two-term complex of an isomorphism `g` is `g⁻¹` from
+degree `i₁` to degree `i₀`. -/
 @[simp]
-theorem doubleContraction_hom : (doubleContraction g hi₀₁ h).hom i₁ i₀ =
+theorem doubleHomotopyToZero_hom : (doubleHomotopyToZero g hi₀₁ h).hom i₁ i₀ =
     (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫ (doubleXIso₀ g hi₀₁).inv := by
-  simp [doubleContraction]
+  simp [doubleHomotopyToZero]
 
-/-- The other components of the contraction of the two-term complex of an isomorphism vanish. -/
-theorem doubleContraction_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
-    (doubleContraction g hi₀₁ h).hom i j = 0 := by
-  simp only [doubleContraction, dite_eq_right hij]
+/-- The other components of the null-homotopy of the identity of the two-term complex of an
+isomorphism vanish. -/
+theorem doubleHomotopyToZero_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
+    (doubleHomotopyToZero g hi₀₁ h).hom i j = 0 := by
+  simp only [doubleHomotopyToZero, dite_eq_right hij]
 
 end Acyclic
 
