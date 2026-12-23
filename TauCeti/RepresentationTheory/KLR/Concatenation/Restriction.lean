@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Grading
 

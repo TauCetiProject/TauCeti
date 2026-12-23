@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
-public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
-public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Restriction
 public import TauCeti.RepresentationTheory.KLR.Projectives
 public import TauCeti.RingTheory.Idempotents.TensorProduct
@@ -307,6 +304,19 @@ def concatShuffleSequenceHom (j : Fin (n + m) → I) :
     (isHomogeneous_concatShuffleSequenceMap ω hω hprod j)
 
 open scoped Classical in
+/-- The underlying linear map of the graded shuffle morphism is the ungraded shuffle map
+composed with the finite direct-sum equivalence. -/
+@[simp]
+theorem concatShuffleSequenceHom_hom_apply (j : Fin (n + m) → I)
+    (x : concatShuffleSequenceSum P j) :
+    (concatShuffleSequenceHom P ω hω hprod j).hom x =
+      concatShuffleSequenceMap P ω j
+        ((DirectSum.linearEquivFunOnFintype
+          (QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) _ _) x) := by
+  dsimp only [concatShuffleSequenceHom, GradedModuleCat.hom_ofHom]
+  exact LinearMap.comp_apply _ _ x
+
+open scoped Classical in
 /-- The value of `TauCeti.KLR.QuiverHeckeAlgebra.concatShuffleSequenceHom`. -/
 @[simp]
 theorem coe_concatShuffleSequenceHom_hom_apply (j : Fin (n + m) → I)
@@ -314,8 +324,7 @@ theorem coe_concatShuffleSequenceHom_hom_apply (j : Fin (n + m) → I)
     Subtype.val ((concatShuffleSequenceHom P ω hω hprod j).hom x) =
       ∑ u, concat P n m ↑(x u) * (((ω u).map psi).reverse.prod * e j) := by
   let := Module.compHom (Ideal.span {e (P := P) j}) (concat P n m).toRingHom
-  change (concatShuffleSequenceMap P ω j
-    ((DirectSum.linearEquivFunOnFintype _ _ _) x) : QuiverHeckeAlgebra P (n + m)) = _
+  rw [concatShuffleSequenceHom_hom_apply]
   simp only [coe_concatShuffleSequenceMap_apply, DirectSum.linearEquivFunOnFintype_apply]
 
 open scoped Classical in
@@ -333,10 +342,7 @@ theorem coe_concatShuffleSequenceHom_hom_lof (j : Fin (n + m) → I)
             (A.permutationDegree v.val (j ∘ v.val))) u x)) =
       concat P n m ↑x * (((ω u).map psi).reverse.prod * e j) := by
   let := Module.compHom (Ideal.span {e (P := P) j}) (concat P n m).toRingHom
-  change (concatShuffleSequenceMap P ω j
-    ((DirectSum.linearEquivFunOnFintype _ _ _) (DirectSum.lof _ _ _ u x)) :
-      QuiverHeckeAlgebra P (n + m)) = _
-  rw [DirectSum.linearEquivFunOnFintype_lof]
+  rw [concatShuffleSequenceHom_hom_apply, DirectSum.linearEquivFunOnFintype_lof]
   exact coe_concatShuffleSequenceMap_single ω j u x
 
 open scoped Classical in
@@ -377,12 +383,14 @@ theorem coe_concatShuffleSequenceIso_inv_hom_apply (j : Fin (n + m) → I)
         (e (j ∘ u.val ∘ Fin.castAdd m) ⊗ₜ[k] e (j ∘ u.val ∘ Fin.natAdd n)) := by
   classical
   let := Module.compHom (Ideal.span {e (P := P) j}) (concat P n m).toRingHom
-  have hz := ModuleCat.hom_inv_apply
-    (GradedModuleCat.toModuleCat.mapIso (concatShuffleSequenceIso P ω hω hprod j)) z
-  change concatShuffleSequenceEquiv P ω hω hprod j
-    ((DirectSum.linearEquivFunOnFintype _ _ _)
-      ((concatShuffleSequenceIso P ω hω hprod j).inv.hom z)) = z at hz
-  have h := (concatShuffleSequenceEquiv P ω hω hprod j).symm_apply_eq.2 hz.symm
+  have hz := LinearMap.congr_fun
+    (congrArg GradedModuleCat.Hom.hom
+      (concatShuffleSequenceIso P ω hω hprod j).inv_hom_id) z
+  dsimp only [GradedModuleCat.hom_comp, GradedModuleCat.hom_id] at hz
+  have hz' := (LinearMap.comp_apply _ _ _).symm.trans (hz.trans (LinearMap.id_apply z))
+  rw [concatShuffleSequenceIso_hom, concatShuffleSequenceHom_hom_apply,
+    ← concatShuffleSequenceEquiv_apply ω hω hprod] at hz'
+  have h := (concatShuffleSequenceEquiv P ω hω hprod j).symm_apply_eq.2 hz'.symm
   have hu := congrFun h u
   rw [DirectSum.linearEquivFunOnFintype_apply] at hu
   rw [← hu, coe_concatShuffleSequenceEquiv_symm_apply]

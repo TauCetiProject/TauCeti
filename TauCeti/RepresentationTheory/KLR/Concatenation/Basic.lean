@@ -395,6 +395,7 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
   simp only [e_mul_e, hl, ite_and]
 
 /-- Concatenating the two blocks of a colour sequence gives its sequence idempotent. -/
+@[simp↓]
 theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (f : Fin (n + m) → I) :
     concat P n m (e (f ∘ Fin.castAdd m) ⊗ₜ[k] e (f ∘ Fin.natAdd n)) = e f := by
   rw [concat_e_tmul_e]
