@@ -48,6 +48,18 @@ public section
 
 open scoped TensorProduct
 
+namespace TauCeti.Algebra.TensorProduct
+
+/-- The ring homomorphism underlying the algebra homomorphism `includeLeft` is
+`includeLeftRingHom`. -/
+theorem toRingHom_includeLeft {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] [Algebra S A] [SMulCommClass R S A] :
+    ((Algebra.TensorProduct.includeLeft : A →ₐ[S] A ⊗[R] B) : A →+* A ⊗[R] B) =
+      Algebra.TensorProduct.includeLeftRingHom :=
+  rfl
+
+end TauCeti.Algebra.TensorProduct
+
 namespace TauCeti.ComoduleAlgebra
 
 section Ideal
@@ -72,6 +84,7 @@ theorem mem_stableCore {I : Ideal A} {a : A} :
   rw [stableCore, Ideal.mem_comap, RingHom.coe_coe, coactAlgHom_apply]
 
 /-- The stable core is monotone in the ideal. -/
+@[gcongr]
 theorem stableCore_mono {I J : Ideal A} (h : I ≤ J) : stableCore R H I ≤ stableCore R H J :=
   Ideal.comap_mono (Ideal.map_mono h)
 
@@ -85,9 +98,9 @@ theorem restrictScalars_stableCore (I : Ideal A) :
   ext a
   simp only [Submodule.restrictScalars_mem, mem_stableCore, Subcomodule.mem_toSubmodule,
     Subcomodule.mem_core_iff_coact_mem_range]
-  rw [← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq, Submodule.restrictScalars_mem]
-  -- The two sides differ in the coercion of `includeLeft` to a ring homomorphism.
-  exact Iff.rfl
+  rw [← LinearMap.rTensor_def,
+    Algebra.TensorProduct.toRingHom_includeLeft, ← Ideal.map_includeLeft_eq,
+    Submodule.restrictScalars_mem]
 
 /-- The stable core of an ideal is contained in the ideal. -/
 theorem stableCore_le (I : Ideal A) : stableCore R H I ≤ I := by
@@ -103,6 +116,7 @@ theorem coact_mem_map_includeLeft_stableCore (I : Ideal A) :
   have hm : a ∈ (Subcomodule.core (I.restrictScalars R) : Subcomodule R H A) := by
     rwa [← Subcomodule.mem_toSubmodule, ← restrictScalars_stableCore, Submodule.restrictScalars_mem]
   have h := Subcomodule.coact_mem _ hm
+  rw [Algebra.TensorProduct.toRingHom_includeLeft]
   rwa [← Subcomodule.toSubmodule_carrier, ← restrictScalars_stableCore, ← LinearMap.rTensor_def,
     ← Ideal.map_includeLeft_eq, Submodule.restrictScalars_mem] at h
 
@@ -136,6 +150,7 @@ theorem preimage_comap_includeLeft_zeroLocus_subset {I : Ideal A}
     comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] H) ⁻¹' zeroLocus I ⊆
       comap (coactAlgHom R H A : A →+* A ⊗[R] H) ⁻¹' zeroLocus I := by
   intro p hp a ha
+  simp only [Algebra.TensorProduct.toRingHom_includeLeft] at hI
   rw [Set.mem_preimage, mem_zeroLocus, SetLike.coe_subset_coe, comap_asIdeal,
     ← Ideal.map_le_iff_le_comap] at hp
   rw [SetLike.mem_coe, comap_asIdeal, Ideal.mem_comap, RingHom.coe_coe, coactAlgHom_apply]
@@ -150,9 +165,9 @@ theorem zeroLocus_stableCore (I : Ideal A) :
   have h : comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] H) ⁻¹' zeroLocus I =
       zeroLocus ((I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) :
         Ideal (A ⊗[R] H)) : Set (A ⊗[R] H)) := by
-    rw [preimage_comap_zeroLocus, Ideal.map, zeroLocus_span]
-    -- The two sides differ in the coercion of `includeLeft` to a function.
-    rfl
+    rw [Algebra.TensorProduct.toRingHom_includeLeft, preimage_comap_zeroLocus,
+      ← zeroLocus_span (Algebra.TensorProduct.includeLeftRingHom '' _), ← Ideal.map_span,
+      Ideal.span_eq]
   rw [h, closure_image_comap_zeroLocus, stableCore]
 
 /-- **A stable closed subset is the zero locus of a stable ideal**, namely of the stable core of its

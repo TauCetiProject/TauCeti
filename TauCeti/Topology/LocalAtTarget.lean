@@ -37,10 +37,9 @@ theorem isQuotientMap_iff_restrictPreimage {ι X Y : Type*} [TopologicalSpace X]
     [TopologicalSpace Y] {f : X → Y} {U : ι → Opens Y} (hU : IsOpenCover U) (hf : Continuous f) :
     IsQuotientMap f ↔ ∀ i, IsQuotientMap ((U i).carrier.restrictPreimage f) := by
   refine ⟨fun h i ↦ h.restrictPreimage_isOpen (U i).isOpen, fun h ↦
-    isQuotientMap_iff_isClosed.2 ⟨fun y ↦ ?_, fun s ↦ ⟨fun hs ↦ hs.preimage hf, fun hs ↦ ?_⟩⟩⟩
-  · obtain ⟨i, hi⟩ := hU.exists_mem y
-    obtain ⟨x, hx⟩ := (h i).surjective ⟨y, hi⟩
-    exact ⟨x, congrArg Subtype.val hx⟩
+    isQuotientMap_iff_isClosed.2 ⟨?_, fun s ↦ ⟨fun hs ↦ hs.preimage hf, fun hs ↦ ?_⟩⟩⟩
+  · exact (Set.surjective_iff_surjective_of_iUnion_eq_univ hU.iSup_set_eq_univ).2 fun i ↦
+      (h i).surjective
   · exact hU.isClosed_iff_coe_preimage.2 fun i ↦
       (h i).isClosed_preimage.1 (hs.preimage continuous_subtypeVal)
 

@@ -68,7 +68,8 @@ theorem isQuotientMap_comap_coinvariants (hH : Coalgebra.IsLinearlyReductive.{u,
   have h : (coactAlgHom k H A : A →+* A ⊗[k] H).comp (algebraMap (coinvariants k H A) A) =
       (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] H).comp
         (algebraMap (coinvariants k H A) A) :=
-    RingHom.ext fun a ↦ (coactAlgHom_apply _).trans (mem_coinvariants.1 a.property)
+    RingHom.ext fun a ↦ (coactAlgHom_apply _).trans <|
+      (mem_coinvariants.1 a.property).trans (Algebra.TensorProduct.includeLeftRingHom_apply _).symm
   -- The preimage of `s` is closed and stable, so it is the zero locus of a stable ideal.
   have hZ := zeroLocus_stableCore_vanishingIdeal (R := k) (H := H) hs (by
     rw [← Set.preimage_comp, ← Set.preimage_comp, ← comap_comp, ← comap_comp, h])
