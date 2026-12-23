@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Complexification
 public import TauCeti.LinearAlgebra.LinearPMap.Comap
 public import TauCeti.LinearAlgebra.LinearPMap.RestrictScalars
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.ReInner
@@ -97,7 +98,7 @@ theorem IsSelfAdjoint.hasCompactResolvent_of_intertwines {𝕜 H K : Type*} [RCL
     [NormedAddCommGroup K] [NormedSpace 𝕜 K] [NormedSpace ℝ K] [IsScalarTower ℝ 𝕜 K]
     {T : H →ₗ.[ℝ] H} (hT : IsSelfAdjoint T) {A : K →ₗ.[𝕜] K} (hA : A.HasCompactResolvent)
     (j : H →L[ℝ] K) {C : ℝ} (hC : ∀ x, ‖x‖ ≤ C * ‖j x‖)
-    (hj : ∀ v : T.domain, ∃ h : j v ∈ A.domain, A ⟨j v, h⟩ = j (T v)) :
+    (hj : T.Intertwines (A.restrictScalars ℝ) j) :
     T.HasCompactResolvent := by
   obtain ⟨z, hz, hR⟩ := LinearPMap.hasCompactResolvent_def.1 hA
   obtain ⟨c, B, hB, hle⟩ := LinearPMap.exists_real_norm_le_mul_norm_resolvent hz hR
@@ -105,10 +106,11 @@ theorem IsSelfAdjoint.hasCompactResolvent_of_intertwines {𝕜 H K : Type*} [RCL
   -- where `R` is a compact resolvent of `A`.
   let S : H →L[ℝ] K := (A.resolvent z).restrictScalars ℝ ∘L j
   have hS (v : T.domain) : ‖(v : H)‖ ≤ |C| * B * ‖S (c • (v : H) - T v)‖ := by
-    obtain ⟨h, hv⟩ := hj v
+    have h : j v ∈ A.domain := (A.mem_restrictScalars_domain ℝ).1 (hj.mem_domain v)
+    have hv : j (T v) = A ⟨j v, h⟩ := (hj.apply_eq v).trans (A.restrictScalars_apply ℝ _)
     have h₁ : S (c • (v : H) - T v) =
         A.resolvent z ((c : 𝕜) • j v - A ⟨j v, h⟩) := by
-      rw [hv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars', map_sub,
+      rw [← hv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars', map_sub,
         map_smul, ← algebraMap_smul 𝕜 c (j v)]
     rw [h₁, mul_assoc]
     exact (hC v).trans (mul_le_mul (le_abs_self C) (hle ⟨j v, h⟩) (norm_nonneg _) (abs_nonneg C))
