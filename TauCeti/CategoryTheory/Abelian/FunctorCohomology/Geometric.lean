@@ -27,6 +27,11 @@ acting on `Ω` by `R`-algebra automorphisms acts on it: `γ` pulls back along th
 `(x, φ) ↦ (x, φ ∘ γ)` of geometric points. This action commutes with pulling back along maps of
 schemes over `Spec R`.
 
+The coefficients of geometric cohomology live in a universe `max u w`, where `u` is the universe of
+the rings. For `w = u + 1` the category `TestRingCat.{u}` is small relative to the coefficients, so
+that the results of `TauCeti.CategoryTheory.Abelian.FunctorCohomology.DerivedComplete`, which need
+coproducts indexed by the test rings, apply.
+
 ## Main definitions
 
 * `TauCeti.TestRingCat.moduleCohomology Φ Y n`: the `S`-module `Hⁿ(Y, Φ) = Extⁿ(ℤ[Y|_Test], Φ)`.
@@ -34,7 +39,9 @@ schemes over `Spec R`.
   `f : X ⟶ Y`, and `TauCeti.TestRingCat.moduleCohomologyFunctor Φ n`, the resulting functor.
 * `TauCeti.geomPoints R`: the functor of points of `X ×_R Ω`, in `X` over `Spec R` and
   (contravariantly) in the `R`-algebra `Ω`.
-* `TauCeti.geomCohomology Φ R Ω n`: the functor `X ↦ Hⁿ(X ×_R Ω, Φ)` on schemes over `Spec R`.
+* `TauCeti.geomPointsULift R`: the same functor with values lifted to a universe `max u w`.
+* `TauCeti.geomCohomology Φ R Ω n`: the functor `X ↦ Hⁿ(X ×_R Ω, Φ)` on schemes over `Spec R`, for
+  coefficients `Φ` in the universe `max u w`.
 * `TauCeti.geomCohomology.galoisAction Φ R Ω Γ X n`: the action on `Hⁿ(X ×_R Ω, Φ)` of a group
   `Γ` acting on `Ω` by `R`-algebra automorphisms.
 
@@ -57,22 +64,22 @@ public section
 
 open CategoryTheory Limits Opposite AlgebraicGeometry Abelian TauCeti.Abelian
 
-universe t u
+universe t u v w
 
 namespace TauCeti
 
 namespace TestRingCat
 
-variable {S : Type*} [CommRing S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{u} S)
-  [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{u})]
+variable {S : Type*} [CommRing S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{v} S)
+  [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{v})]
 
 /-- The cohomology `Hⁿ(Y, Φ) = Extⁿ(ℤ[Y|_Test], Φ)` of a functor on rings `Y` with coefficients in a
 module-valued functor `Φ` on test rings, an `S`-module through the action of `S` on `Φ`. -/
-abbrev moduleCohomology (Y : CommRingCat.{u} ⥤ Type u) (n : ℕ) : Type t :=
+abbrev moduleCohomology (Y : CommRingCat.{u} ⥤ Type v) (n : ℕ) : Type t :=
   ExtWithAction (Functor.moduleScalarAction Φ)
     ((CommRingCat.isTestRing.ι ⋙ Y) ⋙ AddCommGrpCat.free) n
 
-variable {X Y Z : CommRingCat.{u} ⥤ Type u}
+variable {X Y Z : CommRingCat.{u} ⥤ Type v}
 
 /-- The pull-back `f* : Hⁿ(Y, Φ) →ₗ[S] Hⁿ(X, Φ)` along a map `f : X ⟶ Y` of functors on rings:
 precomposition with the map `ℤ[X|_Test] ⟶ ℤ[Y|_Test]` induced by `f`. -/
@@ -84,7 +91,7 @@ noncomputable def moduleCohomologyMap (f : X ⟶ Y) (n : ℕ) :
 
 /-- Pulling back along the identity is the identity. -/
 @[simp]
-lemma moduleCohomologyMap_id (Y : CommRingCat.{u} ⥤ Type u) (n : ℕ) :
+lemma moduleCohomologyMap_id (Y : CommRingCat.{u} ⥤ Type v) (n : ℕ) :
     moduleCohomologyMap.{t} Φ (𝟙 Y) n = LinearMap.id := by
   rw [moduleCohomologyMap, Functor.whiskerLeft_id', Functor.whiskerRight_id',
     ExtWithAction.precompLinearMap_mk₀_id]
@@ -107,7 +114,7 @@ lemma moduleCohomologyMap_moduleCohomologyMap (f : X ⟶ Y) (g : Y ⟶ Z) (n : �
 /-- The cohomology `Y ↦ Hⁿ(Y, Φ)` as a functor on the opposite category of functors on rings. -/
 @[expose, simps]
 noncomputable def moduleCohomologyFunctor (n : ℕ) :
-    (CommRingCat.{u} ⥤ Type u)ᵒᵖ ⥤ ModuleCat.{t} S where
+    (CommRingCat.{u} ⥤ Type v)ᵒᵖ ⥤ ModuleCat.{t} S where
   obj Y := ModuleCat.of S (moduleCohomology.{t} Φ Y.unop n)
   map f := ModuleCat.ofHom (moduleCohomologyMap Φ f.unop n)
   map_id Y := by
@@ -197,17 +204,25 @@ open geomPoints in
     ext T : 2
     exact baseChangeMap_comp f g T
 
+/-- The geometric points `geomPoints R` with values lifted to the universe `max u w`, so that
+their cohomology can be taken with coefficients in that universe. -/
+@[expose] noncomputable def geomPointsULift (R : CommRingCat.{u}) :
+    Over (Spec R) ⥤ (Under R)ᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max u w) :=
+  geomPoints R ⋙ (Functor.whiskeringRight _ _ _).obj
+    ((Functor.whiskeringRight _ _ _).obj uliftFunctor.{w, u})
+
 /-! ### Geometric cohomology and the Galois action -/
 
-variable {S : Type*} [CommRing S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{u} S)
-  [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{u})]
+variable {S : Type*} [CommRing S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{max u w} S)
+  [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max u w})]
   (R : CommRingCat.{u}) (Ω : Type u) [CommRing Ω] [Algebra R Ω]
 
 /-- The *geometric cohomology* `X ↦ Hⁿ(X ×_R Ω, Φ)` of schemes over `Spec R`, with coefficients in
-a module-valued functor `Φ` on test rings: the cohomology of the geometric points
-`(geomPoints R).obj X` at the `R`-algebra `Ω`. -/
+a module-valued functor `Φ` on test rings in the universe `max u w`: the cohomology of the
+geometric points `(geomPoints R).obj X` at the `R`-algebra `Ω`, lifted to that universe. For
+`w = u + 1` the category `TestRingCat.{u}` is small relative to the coefficients. -/
 @[expose] noncomputable def geomCohomology (n : ℕ) : (Over (Spec R))ᵒᵖ ⥤ ModuleCat.{t} S :=
-  ((geomPoints R).flip.obj (op (CommRingCat.mkUnder R Ω))).op ⋙
+  ((geomPointsULift.{u, w} R).flip.obj (op (CommRingCat.mkUnder R Ω))).op ⋙
     TestRingCat.moduleCohomologyFunctor Φ n
 
 namespace geomCohomology
@@ -215,9 +230,12 @@ namespace geomCohomology
 /-- The pull-back on geometric cohomology along the automorphism `(x, φ) ↦ (x, φ ∘ g)` of the
 geometric points of `X`, for an `R`-algebra automorphism `g` of `Ω`. -/
 noncomputable def transition (X : Over (Spec R)) (n : ℕ) (g : Ω ≃ₐ[R] Ω) :
-    TestRingCat.moduleCohomology.{t} Φ (((geomPoints R).obj X).obj (op (R.mkUnder Ω))) n →ₗ[S]
-      TestRingCat.moduleCohomology Φ (((geomPoints R).obj X).obj (op (R.mkUnder Ω))) n :=
-  TestRingCat.moduleCohomologyMap Φ (((geomPoints R).obj X).map g.toAlgHom.toUnder.op) n
+    TestRingCat.moduleCohomology.{t} Φ
+        (((geomPointsULift.{u, w} R).obj X).obj (op (R.mkUnder Ω))) n →ₗ[S]
+      TestRingCat.moduleCohomology Φ
+        (((geomPointsULift.{u, w} R).obj X).obj (op (R.mkUnder Ω))) n :=
+  TestRingCat.moduleCohomologyMap Φ
+    (((geomPointsULift.{u, w} R).obj X).map g.toAlgHom.toUnder.op) n
 
 lemma transition_one (X : Over (Spec R)) (n : ℕ) :
     transition.{t} Φ R Ω X n 1 = LinearMap.id := by
@@ -256,9 +274,10 @@ theorem map_galoisAction {X Y : Over (Spec R)} (f : X ⟶ Y) (n : ℕ) (γ : Γ)
       galoisAction Φ R Ω Γ X n γ ((geomCohomology Φ R Ω n).map f.op x) := by
   set g := MulSemiringAction.toAlgAut Γ R Ω γ
   have h : (TestRingCat.moduleCohomologyMap.{t} Φ
-        (((geomPoints R).map f).app (op (R.mkUnder Ω))) n).comp (transition Φ R Ω Y n g) =
-      (transition Φ R Ω X n g).comp
-        (TestRingCat.moduleCohomologyMap Φ (((geomPoints R).map f).app (op (R.mkUnder Ω))) n) := by
+        (((geomPointsULift.{u, w} R).map f).app (op (R.mkUnder Ω))) n).comp
+          (transition Φ R Ω Y n g) =
+      (transition Φ R Ω X n g).comp (TestRingCat.moduleCohomologyMap Φ
+        (((geomPointsULift.{u, w} R).map f).app (op (R.mkUnder Ω))) n) := by
     unfold transition
     rw [← TestRingCat.moduleCohomologyMap_comp, ← TestRingCat.moduleCohomologyMap_comp,
       NatTrans.naturality]
