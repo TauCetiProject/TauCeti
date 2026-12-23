@@ -31,9 +31,6 @@ The similitude groups of a constant form (`TauCeti.ConstantFormSimilitude`), of 
   given a description of those of `G` as in
   `TauCeti.ConstantFormSimilitude.quotientPointsMulEquiv`, with the naturality
   `quotientMultiplierKernelPointsMulEquiv_mapValue`.
-* `TauCeti.ConstantFormSimilitude.quotient_eq_quotient_of_eq_quotientMultiplierKernelHopfIdeal`
-  and `TauCeti.ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom`: transport of
-  `ker ν` along an equality of Hopf ideals.
 -/
 
 public section
@@ -62,35 +59,6 @@ scheme of `GLₙ × 𝔾_m` defined by `I`. -/
 noncomputable abbrev quotientMultiplierKernelCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   CommHopfAlgCat.quotient (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
     (quotientMultiplierKernelHopfIdeal R n I)
-
-variable {R n} in
-/-- If `K` and `K'` are the kernels of the multiplier for equal Hopf ideals `I` and `J`, their
-coordinate Hopf algebras are equal. -/
-theorem quotient_eq_quotient_of_eq_quotientMultiplierKernelHopfIdeal
-    {I J : HopfIdeal R (ambientHopfAlgebra R n)} (h : I = J)
-    {K : HopfIdeal R (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)}
-    (hK : K = quotientMultiplierKernelHopfIdeal R n I)
-    {K' : HopfIdeal R (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) J)}
-    (hK' : K' = quotientMultiplierKernelHopfIdeal R n J) :
-    CommHopfAlgCat.quotient (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I) K =
-      CommHopfAlgCat.quotient (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) J) K' := by
-  subst h hK hK'
-  rfl
-
-variable {R n} in
-/-- Transporting the kernel of the multiplier along an equality of Hopf ideals transports its
-quotient morphism from the coordinate Hopf algebra of `GLₙ × 𝔾_m`. -/
-@[reassoc]
-theorem mkQuotient_comp_mkQuotient_comp_eqToHom {I J : HopfIdeal R (ambientHopfAlgebra R n)}
-    (h : I = J) {K : HopfIdeal R (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)}
-    (hK : K = quotientMultiplierKernelHopfIdeal R n I)
-    {K' : HopfIdeal R (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) J)}
-    (hK' : K' = quotientMultiplierKernelHopfIdeal R n J) :
-    CommHopfAlgCat.mkQuotient _ I ≫ CommHopfAlgCat.mkQuotient _ K ≫
-        eqToHom (quotient_eq_quotient_of_eq_quotientMultiplierKernelHopfIdeal h hK hK') =
-      CommHopfAlgCat.mkQuotient _ J ≫ CommHopfAlgCat.mkQuotient _ K' := by
-  subst h hK hK'
-  rw [eqToHom_refl, Category.comp_id]
 
 section Points
 

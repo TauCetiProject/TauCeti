@@ -374,7 +374,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : SymplecticOLattice ℤ
 `Sp₂ₘ`.** -/
 def isometryCoordinateIsoSymplectic :
     L.isometryCoordinate b ≅ Symplectic.coordinateHopfAlgebra ℤ m :=
-  eqToIso (ConstantFormSimilitude.quotient_eq_quotient_of_eq_quotientMultiplierKernelHopfIdeal
+  eqToIso (CommHopfAlgCat.quotient_quotient_eq_of_eq
+      (ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal ℤ (m + m))
       (L.definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal b hb)
       (EquivariantSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..)
       (ConstantFormSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal
@@ -394,7 +395,8 @@ theorem coordinateMap_comp_mkQuotient_comp_isometryCoordinateIsoSymplectic_hom :
   rw [ConstantFormSimilitude.kernelInclusionCoordinateMap_def,
     ConstantFormSimilitude.coordinateMap_def, EquivariantSimilitude.coordinateMap_def,
     isometryCoordinateIsoSymplectic, Iso.trans_hom, eqToIso.hom, Iso.symm_hom]
-  exact ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom_assoc
+  exact CommHopfAlgCat.mkQuotient_comp_mkQuotient_comp_eqToHom_assoc
+    (ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal ℤ (m + m))
     (L.definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal b hb)
     (EquivariantSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..)
     (ConstantFormSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..) _

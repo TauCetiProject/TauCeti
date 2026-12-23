@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
 import TauCeti.Algebra.Group.Submonoid.Units
+import TauCeti.LinearAlgebra.BilinearForm.Similitude.BaseChange
 
 /-!
 # Order-linear symplectic similitudes
@@ -240,28 +241,18 @@ multiplier, is a similitude. -/
 private theorem mapValueAut_mem (φ : R →+* S) (p : L.similitudePoints R) :
     ((Module.End.mapValueAut φ.toIntAlgHom).prodMap (Units.map (φ : R →* S))) p ∈
       L.similitudePoints S := by
-  obtain ⟨hO, hform⟩ := L.mem_similitudePoints_iff.mp p.property
+  have hO := (L.mem_similitudePoints_iff.mp p.property).1
   simp only [baseChangeToModuleEnd_apply] at hO
-  -- The vectors `1 ⊗ x`, on which linear maps out of `S ⊗ L` are determined, come from `R ⊗ L`.
-  have h1 (x : L.lattice) :
-      (1 : S) ⊗ₜ[ℤ] x = φ.toIntAlgHom.toLinearMap.rTensor L.lattice (1 ⊗ₜ[ℤ] x) := by simp
-  refine L.mem_similitudePoints_iff.mpr ⟨fun a ↦ ?_, ?_⟩
+  refine Subgroup.mem_inf.mpr ⟨?_, L.mem_equivariantAut_iff.mpr fun a ↦ ?_⟩
+  · have h := L.similitudePoints_le_similitudeGroup p.property
+    rw [baseChange_def] at h ⊢
+    exact LinearMap.BilinForm.mapValueAut_mem_similitudeGroup_baseChange _ φ.toIntAlgHom h
   · have hcomm := Module.End.baseChange_comp_mapValue φ.toIntAlgHom
       (DistribSMul.toLinearMap ℤ L.lattice a) p.val.1.toLinearMap p.val.1.toLinearMap
       (LinearMap.ext fun x ↦ (hO a x).symm)
     rw [← Module.End.coe_mapValueAut] at hcomm
     rw [baseChangeToModuleEnd_apply]
     exact fun x ↦ (LinearMap.congr_fun hcomm x).symm
-  · refine LinearMap.congr_fun₂ (LinearMap.ext_one_tmul₂
-      (g₁ := (L.baseChange S).compl₁₂
-        (Module.End.mapValueAut φ.toIntAlgHom p.val.1).toLinearMap
-        (Module.End.mapValueAut φ.toIntAlgHom p.val.1).toLinearMap)
-      (g₂ := φ p.val.2 • L.baseChange S) fun x y ↦ ?_)
-    rw [h1, h1]
-    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, Module.End.mapValueAut_rTensor,
-      LinearMap.smul_apply, smul_eq_mul, baseChange_def,
-      LinearMap.BilinForm.baseChange_rTensor_rTensor]
-    simpa [baseChange_def] using congrArg φ (hform (1 ⊗ₜ x) (1 ⊗ₜ y))
 
 /-- **Change of rings on similitudes.** A ring homomorphism `R → S` sends `(g, r)` to the
 `S`-linear extension of `g` and the image of `r`. -/

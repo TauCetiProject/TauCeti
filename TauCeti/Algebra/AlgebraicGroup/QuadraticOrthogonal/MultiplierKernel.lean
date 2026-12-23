@@ -68,7 +68,7 @@ theorem multiplierKernelHopfIdeal_def :
 /-- A point of `GO(q)` lies in the kernel of the multiplier, as cut out by
 `multiplierKernelHopfIdeal`, exactly when its similitude has multiplier `1`. -/
 @[simp]
-theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type u} [CommRing A]
+theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type*} [CommRing A]
     [Algebra R A]
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A)) :
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n q)

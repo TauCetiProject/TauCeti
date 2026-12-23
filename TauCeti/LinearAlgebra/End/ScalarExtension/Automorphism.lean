@@ -19,6 +19,7 @@ similitudes are defined. It is the functor of points of `GL(M)` on commutative `
 
 * `Module.End.mapValueAut`: the group homomorphism `Aut_A (A ⊗[R] M) → Aut_B (B ⊗[R] M)`, with
   underlying endomorphism `Module.End.mapValue` (`Module.End.coe_mapValueAut`).
+* `Module.End.mapValueAut_tmul`: its values on pure tensors.
 * `Module.End.mapValueAut_rTensor`: the extension agrees with `g` on the image of `A ⊗[R] M`.
 * `Module.End.eq_mapValueAut_iff`: this property characterizes the extension.
 * `Module.End.mapValueAut_id` and `Module.End.mapValueAut_comp`: functoriality.
@@ -54,6 +55,12 @@ theorem coe_mapValueAut (f : A →ₐ[R] B) (g : A ⊗[R] M ≃ₗ[A] A ⊗[R] M
       Module.End A (A ⊗[R] M)) = g.toLinearMap := by
     rw [← LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap, MulEquiv.apply_symm_apply]
   simp [mapValueAut, hg]
+
+/-- Evaluation of the extended automorphism on a pure tensor. -/
+@[simp]
+theorem mapValueAut_tmul (f : A →ₐ[R] B) (g : A ⊗[R] M ≃ₗ[A] A ⊗[R] M) (b : B) (m : M) :
+    mapValueAut f g (b ⊗ₜ[R] m) = b • f.toLinearMap.rTensor M (g (1 ⊗ₜ[R] m)) :=
+  (LinearMap.congr_fun (coe_mapValueAut f g) _).trans (mapValue_tmul f g.toLinearMap b m)
 
 /-- The extended automorphism agrees with the original one on the image of `A ⊗[R] M`. -/
 @[simp]

@@ -15,9 +15,10 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 
 For `O = ℤ` linearity over the order is automatic, so a similitude of a symplectic lattice is a
 similitude of the alternating form. When the lattice has rank two every automorphism `g` of `R ⊗ L`
-scales the form by `det g`, so `(g, det g)` is always a similitude. For the principal plane
-`plane 1` the determinant is the only multiplier of `g`, and the similitude group over `R` is the
-whole automorphism group of the rank-two module `R ⊗ L`, that is, `GSp₂ = GL₂`.
+scales the form by `det g`, so `(g, det g)` is always a similitude. When some value of the pairing
+is a nonzerodivisor on `R`, the determinant is the only multiplier of `g`, and the similitude group
+over `R` is the whole automorphism group of the rank-two module `R ⊗ L`. For the principal plane
+`plane 1` this holds over every `R`, that is, `GSp₂ = GL₂`.
 
 Two examples delimit these statements. Over a ring in which `d = 0` the form of `plane d` vanishes,
 so every unit is a multiplier of every automorphism: the multiplier is not determined by the
@@ -27,6 +28,11 @@ automorphism over a ring which is not flat over `ℤ`. In rank four the automorp
 ## Main declarations
 
 * `SymplecticOLattice.mk_det_mem_similitudePoints`: in rank two `(g, det g)` is a similitude.
+* `SymplecticOLattice.mem_similitudePoints_iff_eq_det`,
+  `SymplecticOLattice.similitudePointsEquivOfFinrankEqTwo` and
+  `SymplecticOLattice.mem_isometryPoints_iff_det_eq_one`: in rank two, when some value of the
+  pairing is a nonzerodivisor on `R`, the similitudes are the pairs `(g, det g)`, the similitude
+  group is the automorphism group, and the isometries are the automorphisms of determinant one.
 * `SymplecticOLattice.similitudePointsPlaneOneEquiv`: the similitude group of the principal plane is
   the automorphism group.
 * `SymplecticOLattice.mem_isometryPoints_plane_one_iff`: its isometries are the automorphisms of
@@ -72,44 +78,85 @@ theorem mk_det_mem_similitudePoints (hL : Module.finrank ℤ L.lattice = 2)
     (g, LinearEquiv.det g) ∈ L.similitudePoints R :=
   L.mem_similitudePoints_int_iff.mpr (baseChange_apply_apply_eq_det_mul hL g)
 
+/-- **In rank two a pair `(g, r)` is a similitude exactly when `r = det g`**, provided some value of
+the integral pairing is a nonzerodivisor on the coefficient ring. -/
+theorem mem_similitudePoints_iff_eq_det (hL : Module.finrank ℤ L.lattice = 2) {x y : L.lattice}
+    (hxy : IsSMulRegular R (L.integralPairing x y))
+    {p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ} :
+    p ∈ L.similitudePoints R ↔ p.2 = LinearEquiv.det p.1 := by
+  refine ⟨fun h ↦ L.similitudeMultiplier_unique_of_isSMulRegular hxy h
+    (mk_det_mem_similitudePoints hL p.1), ?_⟩
+  obtain ⟨g, r⟩ := p
+  rintro (rfl : r = LinearEquiv.det g)
+  exact mk_det_mem_similitudePoints hL g
+
+/-- **The similitude group in rank two is the automorphism group**, through `g ↦ (g, det g)`,
+provided some value of the integral pairing is a nonzerodivisor on the coefficient ring. -/
+def similitudePointsEquivOfFinrankEqTwo (hL : Module.finrank ℤ L.lattice = 2) {x y : L.lattice}
+    (hxy : IsSMulRegular R (L.integralPairing x y)) :
+    (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) ≃* L.similitudePoints R where
+  toFun g := ⟨(g, LinearEquiv.det g), (mem_similitudePoints_iff_eq_det hL hxy).mpr rfl⟩
+  invFun p := p.val.1
+  left_inv _ := rfl
+  right_inv p := Subtype.ext <| Prod.ext rfl
+    ((mem_similitudePoints_iff_eq_det hL hxy).mp p.property).symm
+  map_mul' g h := Subtype.ext <| Prod.ext rfl (map_mul _ g h)
+
+@[simp]
+theorem coe_similitudePointsEquivOfFinrankEqTwo (hL : Module.finrank ℤ L.lattice = 2)
+    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y))
+    (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) :
+    (similitudePointsEquivOfFinrankEqTwo hL hxy g :
+      (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) = (g, LinearEquiv.det g) :=
+  (rfl)
+
+@[simp]
+theorem similitudePointsEquivOfFinrankEqTwo_symm_apply (hL : Module.finrank ℤ L.lattice = 2)
+    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y)) (p : L.similitudePoints R) :
+    (similitudePointsEquivOfFinrankEqTwo hL hxy).symm p = p.val.1 :=
+  (rfl)
+
+/-- **In rank two the isometries are the automorphisms of determinant one**, provided some value of
+the integral pairing is a nonzerodivisor on the coefficient ring. -/
+theorem mem_isometryPoints_iff_det_eq_one (hL : Module.finrank ℤ L.lattice = 2) {x y : L.lattice}
+    (hxy : IsSMulRegular R (L.integralPairing x y))
+    {g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice} :
+    g ∈ L.isometryPoints R ↔ LinearEquiv.det g = 1 := by
+  rw [← mk_one_mem_similitudePoints_iff, mem_similitudePoints_iff_eq_det hL hxy, eq_comm]
+
 end Int
 
 section PlaneOne
 
 variable {R : Type*} [CommRing R]
 
-/-- The principal plane has two lattice vectors with pairing one. -/
-private theorem exists_integralPairing_plane_one_eq_one :
-    ∃ x y, (plane 1 one_ne_zero).integralPairing x y = 1 := by
-  refine ⟨⟨(1, 0), (plane 1 one_ne_zero).mem_lattice.mpr (by simp)⟩,
-    ⟨(0, 1), (plane 1 one_ne_zero).mem_lattice.mpr (by simp)⟩, ?_⟩
-  apply Int.cast_injective (α := ℚ)
-  simp
+variable (R) in
+/-- The principal plane has two lattice vectors with pairing one, which is regular on every ring. -/
+private theorem exists_isSMulRegular_integralPairing_plane_one :
+    ∃ x y, IsSMulRegular R ((plane 1 one_ne_zero).integralPairing x y) := by
+  have h : (plane 1 one_ne_zero).integralPairing
+      ⟨(1, 0), (plane 1 one_ne_zero).mem_lattice.mpr (by simp)⟩
+      ⟨(0, 1), (plane 1 one_ne_zero).mem_lattice.mpr (by simp)⟩ = 1 := by
+    apply Int.cast_injective (α := ℚ)
+    simp
+  exact ⟨_, _, h ▸ IsSMulRegular.one R⟩
 
 /-- **A pair `(g, r)` is a similitude of the principal plane exactly when `r = det g`**, over every
 commutative ring. -/
 theorem mem_similitudePoints_plane_one_iff
     {p : (R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) × Rˣ} :
-    p ∈ (plane 1 one_ne_zero).similitudePoints R ↔ p.2 = LinearEquiv.det p.1 := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨x, y, hxy⟩ := exists_integralPairing_plane_one_eq_one
-    exact similitudeMultiplier_unique_of_isSMulRegular _ (hxy ▸ IsSMulRegular.one R) h
-      (mk_det_mem_similitudePoints (finrank_lattice_plane 1 one_ne_zero) p.1)
-  · obtain ⟨g, r⟩ := p
-    rintro (rfl : r = LinearEquiv.det g)
-    exact mk_det_mem_similitudePoints (finrank_lattice_plane 1 one_ne_zero) g
+    p ∈ (plane 1 one_ne_zero).similitudePoints R ↔ p.2 = LinearEquiv.det p.1 :=
+  have ⟨_, _, h⟩ := exists_isSMulRegular_integralPairing_plane_one R
+  mem_similitudePoints_iff_eq_det (finrank_lattice_plane 1 one_ne_zero) h
 
 variable (R) in
 /-- **`GSp₂ = GL₂`**: the similitude group of the principal plane is the automorphism group, through
 `g ↦ (g, det g)`. -/
 def similitudePointsPlaneOneEquiv :
     (R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) ≃*
-      (plane 1 one_ne_zero).similitudePoints R where
-  toFun g := ⟨(g, LinearEquiv.det g), mem_similitudePoints_plane_one_iff.mpr rfl⟩
-  invFun p := p.val.1
-  left_inv _ := rfl
-  right_inv p := Subtype.ext <| Prod.ext rfl (mem_similitudePoints_plane_one_iff.mp p.property).symm
-  map_mul' g h := Subtype.ext <| Prod.ext rfl (map_mul _ g h)
+      (plane 1 one_ne_zero).similitudePoints R :=
+  similitudePointsEquivOfFinrankEqTwo (finrank_lattice_plane 1 one_ne_zero)
+    (exists_isSMulRegular_integralPairing_plane_one R).choose_spec.choose_spec
 
 @[simp]
 theorem coe_similitudePointsPlaneOneEquiv
@@ -129,8 +176,9 @@ example `diag(2, 1)` over a nontrivial ring in which `2` is a unit is a similitu
 isometry. -/
 theorem mem_isometryPoints_plane_one_iff
     {g : R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice} :
-    g ∈ (plane 1 one_ne_zero).isometryPoints R ↔ LinearEquiv.det g = 1 := by
-  rw [← mk_one_mem_similitudePoints_iff, mem_similitudePoints_plane_one_iff, eq_comm]
+    g ∈ (plane 1 one_ne_zero).isometryPoints R ↔ LinearEquiv.det g = 1 :=
+  have ⟨_, _, h⟩ := exists_isSMulRegular_integralPairing_plane_one R
+  mem_isometryPoints_iff_det_eq_one (finrank_lattice_plane 1 one_ne_zero) h
 
 end PlaneOne
 

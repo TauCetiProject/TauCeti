@@ -373,6 +373,7 @@ section MultiplierKernelPoints
 variable {A : Type w} [CommRing A] [Algebra R A] {B : Type*} [CommRing B] [Algebra R B]
 
 /-- A point lies in the kernel of the multiplier exactly when its multiplier is `1`. -/
+@[simp]
 theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A)) :
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n C S)
