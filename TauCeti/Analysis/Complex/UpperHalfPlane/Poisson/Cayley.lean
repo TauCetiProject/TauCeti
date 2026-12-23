@@ -8,16 +8,19 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
-import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.CayleyAngle
 
 /-!
 # The Poisson integral at `i` as a circle average
 
 The substitution `θ = π + 2 arctan x` (`TauCeti.cayleyAngle`), under which
-`e^{iθ} = (x - i)/(x + i)` and `dθ = 2 dx / (1 + x ^ 2)`, carries the unit circle onto the real
-line. Under it, the circle average of a function `φ` over the unit circle is the Poisson integral
-`∫ P(i, x) φ ((x - i) / (x + i)) dx` at `i`
+`e^{iθ} = (x - i)/(x + i)` and `dθ = 2 dx / (1 + x ^ 2)`, maps the real line onto `(0, 2π)`, so
+`x ↦ e^{iθ}` parametrizes the unit circle minus the point `1`. It pushes the measure
+`2 dx / (1 + x ^ 2)` to Lebesgue measure on `(0, 2π)` (`TauCeti.measurePreserving_cayleyAngle`).
+Under the substitution, the circle average of a function `φ` over the unit circle is the Poisson
+integral `∫ P(i, x) φ ((x - i) / (x + i)) dx` at `i`
 (`TauCeti.circleAverage_eq_integral_upperHalfPlanePoissonKernel_smul`), and the integrand is
 integrable when `φ` is integrable on the circle
 (`TauCeti.integrable_upperHalfPlanePoissonKernel_smul_of_circleIntegrable`). For
@@ -50,15 +53,14 @@ real line. -/
 theorem circleAverage_eq_integral_upperHalfPlanePoissonKernel_smul (φ : ℂ → E) :
     circleAverage φ 0 1 =
       ∫ x : ℝ, upperHalfPlanePoissonKernel I x • φ (((x : ℂ) - I) / ((x : ℂ) + I)) := by
-  have himg := integral_image_eq_integral_abs_deriv_smul MeasurableSet.univ
-    (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasDerivWithinAt) cayleyAngle_injective.injOn
-    (fun θ ↦ φ (circleMap 0 1 θ))
-  rw [image_univ, range_cayleyAngle, Measure.restrict_univ] at himg
+  have hw : AEMeasurable fun x : ℝ ↦ 2 * (1 + x ^ 2)⁻¹ := by fun_prop
+  have hθ := measurePreserving_cayleyAngle.integral_comp measurableEmbedding_cayleyAngle
+    fun θ ↦ φ (circleMap 0 1 θ)
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hw (.of_forall fun _ ↦ by positivity)] at hθ
   rw [circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le,
-    integral_Ioc_eq_integral_Ioo, himg, ← integral_smul]
+    integral_Ioc_eq_integral_Ioo, ← hθ, ← integral_smul]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [circleMap_zero_one, exp_cayleyAngle_mul_I, smul_smul, upperHalfPlanePoissonKernel_I]
-  rw [abs_of_pos (by positivity)]
   congr 1
   field_simp
 
@@ -71,13 +73,13 @@ theorem integrable_upperHalfPlanePoissonKernel_smul_of_circleIntegrable {φ : �
   have hIoo : IntegrableOn (fun θ ↦ φ (circleMap 0 1 θ)) (Ioo 0 (2 * π)) :=
     ((intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le).1 hφ).mono_set
       Ioo_subset_Ioc_self
-  rw [← range_cayleyAngle, ← image_univ, integrableOn_image_iff_integrableOn_abs_deriv_smul
-    MeasurableSet.univ (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasDerivWithinAt)
-    cayleyAngle_injective.injOn, integrableOn_univ] at hIoo
+  have hw : AEMeasurable fun x : ℝ ↦ 2 * (1 + x ^ 2)⁻¹ := by fun_prop
+  rw [IntegrableOn, ← measurePreserving_cayleyAngle.integrable_comp_emb
+    measurableEmbedding_cayleyAngle, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hw
+    (.of_forall fun _ ↦ by positivity)] at hIoo
   refine (hIoo.smul (2 * π)⁻¹).congr (.of_forall fun x ↦ ?_)
-  simp only [Pi.smul_apply, circleMap_zero_one, exp_cayleyAngle_mul_I, smul_smul,
-    upperHalfPlanePoissonKernel_I]
-  rw [abs_of_pos (by positivity)]
+  simp only [Pi.smul_apply, Function.comp_apply, circleMap_zero_one, exp_cayleyAngle_mul_I,
+    smul_smul, upperHalfPlanePoissonKernel_I]
   congr 1
   field_simp
 

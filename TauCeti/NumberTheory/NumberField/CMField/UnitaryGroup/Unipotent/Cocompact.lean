@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.RationalParabolic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Splitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
+import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # The rational unipotent elements of a splitting are cocompact
@@ -35,6 +37,8 @@ elements (`TauCeti.IsotropicSplitting.continuous_unipotent`).
 * `TauCeti.IsotropicSplitting.exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ`: the same for
   the subgroup `N` of the unipotent elements (`TauCeti.adelicUnipotentRadical`): there is a compact
   `C ⊆ N` with `(Γ_V ∩ N) C = N`.
+  `TauCeti.IsotropicSplitting.exists_isCompact_rationalParabolic_subgroupOf_mul_eq_univ`: the same
+  for the rational parabolic subgroup `P_D(E)` in place of `Γ_V`.
 
 ## Attribution
 
@@ -141,9 +145,7 @@ theorem exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ :
       (V.rationalPoints.subgroupOf (adelicUnipotentRadical s D.adelicK) :
         Set (adelicUnipotentRadical s D.adelicK)) * C = Set.univ := by
   -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨j, hj⟩ := exists_unit_star_eq_neg (NumberField.IsCMField.exists_star_ne_self E)
   obtain ⟨K, hK, hcover⟩ := D.exists_isCompact_adelicUnipotent_mul_mem hj
   refine ⟨Subtype.val ⁻¹' K,
     isClosed_adelicUnipotentRadical.isClosedEmbedding_subtypeVal.isCompact_preimage hK,
@@ -155,5 +157,17 @@ theorem exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ :
     ⟨D.adelicUnipotent hj y z, D.adelicUnipotent_mem_adelicUnipotentRadical hj y z⟩
   exact Set.mem_mul.2 ⟨γ⁻¹, inv_mem (Subgroup.mem_subgroupOf.2 hyz), _, hmem,
     inv_mul_cancel_left γ _⟩
+
+/-- **The rational parabolic subgroup is cocompact in the unipotent radical**: there is a compact
+set `C ⊆ N` with `(P_D(E) ∩ N) C = N`. -/
+theorem exists_isCompact_rationalParabolic_subgroupOf_mul_eq_univ :
+    ∃ C : Set (adelicUnipotentRadical s D.adelicK), IsCompact C ∧
+      (D.rationalParabolic.subgroupOf (adelicUnipotentRadical s D.adelicK) :
+        Set (adelicUnipotentRadical s D.adelicK)) * C = Set.univ := by
+  obtain ⟨C, hC, h_univ⟩ := D.exists_isCompact_rationalPoints_subgroupOf_mul_eq_univ
+  refine ⟨C, hC, Set.eq_univ_of_forall fun x ↦ ?_⟩
+  obtain ⟨γ, hγ, y, hy, rfl⟩ := Set.mem_mul.1 (h_univ.symm.subset (Set.mem_univ x))
+  exact Set.mul_mem_mul (D.rationalPoints_inf_adelicUnipotentRadical_le_rationalParabolic
+    ⟨hγ, γ.property⟩) hy
 
 end TauCeti.IsotropicSplitting

@@ -386,6 +386,11 @@ theorem Quotient.smul_mk {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided] (r s 
     r • Quotient.mk I s = Quotient.mk I (r * s) := by
   rw [← Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Quotient.mk_eq_mk]
 
+/-- The class `r • Ideal.Quotient.mk I x` vanishes exactly when `r * x ∈ I`. -/
+theorem Quotient.smul_mk_eq_zero_iff {R : Type*} [Ring R] {I : Ideal R} [I.IsTwoSided] {r x : R} :
+    r • Quotient.mk I x = 0 ↔ r * x ∈ I := by
+  rw [Quotient.smul_mk, Quotient.eq_zero_iff_mem]
+
 /-- Reduction modulo a two-sided ideal commutes with scalar multiplication. -/
 @[simp]
 theorem Quotient.mk_smul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
