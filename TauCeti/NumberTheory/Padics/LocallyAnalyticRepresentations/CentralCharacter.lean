@@ -21,12 +21,16 @@ character of `Lˣ`
 ```
 
 (`TauCeti.principalSeriesCentralCharacter`), where `|λ|` is a tuple indexed by the embeddings,
-not a single integer. The locally analytic principal series attached to `(φ, h)` is induced from
-the character `φ η z^λ` of the diagonal torus, and the centre `Lˣ` of `GL_n(L)` sits in the torus
-as the scalar matrices. This file proves, at the level of characters, that the restriction of
-`φ η z^λ` to the centre is `χ_D` (`TauCeti.principalSeriesCentralCharacter_eq_prod`): this is why
-`χ_D` is the central character of the locally algebraic representation `π_alg(φ, h)`, which is not
-itself constructed here. The character `χ_D` does not depend on the order of the `φ_i`
+not a single integer. The definition and the character identities below hold for arbitrary `φ`
+and `h`. The representation theory needs Ding's standing assumptions: the `φ_i` are generic
+(`φ_i φ_j⁻¹ ∉ {1, |·|_L}` for `i ≠ j`) and `h` is strictly dominant (`h_{1,σ} > ⋯ > h_{n,σ}` for
+every `σ`), so that `λ` is dominant. Under them, the locally analytic principal series attached to
+`(φ, h)` is induced from the character `φ η z^λ` of the diagonal torus, and the centre `Lˣ` of
+`GL_n(L)` sits in the torus as the scalar matrices. This file proves, at the level of characters,
+that the restriction of `φ η z^λ` to the centre is `χ_D`
+(`TauCeti.principalSeriesCentralCharacter_eq_prod`): this is why, under these assumptions, `χ_D` is
+the central character of the locally algebraic representation `π_alg(φ, h)`, which is not itself
+constructed here. The character `χ_D` does not depend on the order of the `φ_i`
 (`TauCeti.principalSeriesCentralCharacter_comp_perm`).
 
 Let `D` be a crystabelline `(φ, Γ)`-module in Ding's class `ΦΓ_nc(φ, h)`: its smooth parameters are
@@ -122,6 +126,7 @@ theorem principalSeriesCentralCharacter_mul_const (φ : Fin n → Lˣ →* Eˣ)
     Finset.prod_const, Finset.card_univ, Fintype.card_fin, mul_assoc]
 
 /-- In rank one, `χ_D = φ_1 z^{h_1}`. -/
+@[simp]
 theorem principalSeriesCentralCharacter_fin_one (φ : Fin 1 → Lˣ →* Eˣ)
     (h : Fin 1 → (L →ₐ[ℚ_[p]] E) → ℤ) :
     principalSeriesCentralCharacter φ h = φ 0 * algebraicCharacter ℚ_[p] L E (h 0) := by

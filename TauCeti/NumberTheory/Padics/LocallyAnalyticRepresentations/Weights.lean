@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AlgebraicCharacter
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Weights and twists of the locally analytic principal series of `GL_n`
@@ -186,7 +187,7 @@ centre `Lˣ` of `GL_n(L)` as `|·|_L ^ (n(n-1)/2)`. -/
 theorem prod_principalSeriesTwist (n : ℕ) :
     ∏ i, principalSeriesTwist p L E n i = normAbsCharacter p L E ^ n.choose 2 := by
   simp only [principalSeriesTwist_apply, Finset.prod_pow_eq_pow_sum]
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ i) n, Finset.sum_range_id, Nat.choose_two_right]
+  rw [Fin.sum_val_eq_choose_two]
 
 end Twist
 
