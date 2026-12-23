@@ -156,34 +156,14 @@ theorem piPairWeil_posBlockHom_polyVector_matchedPoly (f : p ⊕ l ≃ b)
         principalMinor_posBlockHom_eq_one, card_blockSigns_eq_neg_one]
       simp [principalMinor_def]
     · congr 1
-      -- Only the variables whose row and column have the same sign occur in `matchedPoly`.
-      let Y (τ : T) : Matrix n b (MvPolynomial (T × n × b) ℂ) :=
-        of fun r c ↦ if blockSigns j r = blockSigns f c then X (τ, r, c) else 0
-      have h_vars : aeval (fun v : T × n × b ↦ Y v.1 v.2.1 v.2.2) (matchedPoly j f η) =
-          matchedPoly j f η := by
-        have h_inl (τ : T) : (Y τ).submatrix (j ∘ Sum.inl) (f ∘ Sum.inl) =
-            (of fun r c ↦ X (τ, r, c)).submatrix (j ∘ Sum.inl) (f ∘ Sum.inl) := by ext; simp [Y]
-        have h_inr (τ : T) : (Y τ).submatrix (j ∘ Sum.inr) (f ∘ Sum.inr) =
-            (of fun r c ↦ X (τ, r, c)).submatrix (j ∘ Sum.inr) (f ∘ Sum.inr) := by ext; simp [Y]
-        rw [aeval_matchedPoly]
-        simp only [h_inl, h_inr]
-        rw [← aeval_matchedPoly]
-        exact aeval_X_left_apply _
-      have h_subst := familyMvPolynomialSubst_matchedPoly j f η
-        (fun τ ↦ ((k τ : GL m ℂ) : Matrix m m ℂ)ᵀ) fun _ ↦ 1
-      simp only [det_one, one_pow, Finset.prod_const_one, one_smul] at h_subst
-      rw [← h_subst, ← h_vars, ← AlgHom.comp_apply, ← AlgHom.comp_apply]
-      refine AlgHom.congr_fun (algHom_ext fun ⟨τ, r, c⟩ ↦ ?_) _
-      obtain ⟨r, rfl⟩ := j.surjective r
-      obtain ⟨c, rfl⟩ := f.surjective c
-      by_cases h : blockSigns j (j r) = blockSigns f (f c)
-      · simp only [AlgHom.comp_apply, aeval_X, Y, of_apply, ite_eq_left h, linearSubst_X,
-          familyMvPolynomialSubst_submatrix_X]
+      refine (map_matchedPoly_of_map_blocks j f η (fun τ ↦ ((k τ : GL m ℂ) : Matrix m m ℂ)ᵀ)
+        (fun _ ↦ 1) _ (fun τ ↦ ?_) fun τ ↦ ?_).trans (by simp)
+      all_goals
+        ext r c
+        simp only [map_apply, of_apply, linearSubst_X]
         rw [Fintype.sum_prod_type, Finset.sum_eq_single τ (fun τ' _ h ↦ by simp [h.symm]) (by simp)]
-        rcases r with r | r <;> rcases c with c | c <;>
-          simp_all [Matrix.mul_apply, Fintype.sum_prod_type, ← j.sum_comp, ← f.sum_comp,
-            Matrix.one_apply, apply_ite C, ite_mul]
-      · simp [Y, h]
+        simp [Matrix.mul_apply, Fintype.sum_prod_type, ← j.sum_comp, ← f.sum_comp,
+          Matrix.one_apply, apply_ite C, ite_mul]
   · intro τ
     exact mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1
       (posBlockHom_mem_blockDiagonalSubalgebra j (k τ))

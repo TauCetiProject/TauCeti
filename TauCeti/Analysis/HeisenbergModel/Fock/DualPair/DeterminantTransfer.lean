@@ -114,14 +114,9 @@ private theorem rename_stackedDetProd_submatrix_one {ι : T → Type*} [∀ τ, 
         (1 : Matrix m m ℂ).submatrix (e ∘ inl) id) =
       ∏ τ, (variableMinor τ id (j ∘ inl ∘ e ∘ inr) : MvPolynomial (T × a × n) ℂ) ^
         Fintype.card (ι τ) := by
-  have h (τ : T) : stackedDetAt τ ((1 : Matrix m m ℂ).submatrix (e ∘ inl) id) e =
-      variableMinor τ id (e ∘ inr) := stackedDetAt_submatrix_one e.toEmbedding τ
-  simp only [stackedDetProd_def, h, Finset.prod_const, Finset.card_univ, map_prod, map_pow]
-  refine Finset.prod_congr rfl fun τ _ ↦ congrArg (· ^ _) ?_
-  simp only [variableMinor_def, mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det]
-  congr 1
-  ext
-  simp [mvPolynomialX_apply]
+  have h := stackedDetProd_submatrix_one (R := ℂ) (ι := ι) e.toEmbedding
+  simp only [Equiv.coe_toEmbedding] at h
+  simp only [h, map_prod, map_pow, rename_variableMinor, id, Function.comp_assoc, Function.id_comp]
 
 /-- Translating a functional by the positive block of `k`, at the product for the standard frame,
 moves `k` to the frame, at the cost of a power of the determinants of `k`. -/
@@ -239,7 +234,7 @@ private theorem mul_apply_eq_apply_matchedPoly_unitary {ι : T → Type*} [∀ �
       Circle.coe_inv]
     congr 3
     funext τ
-    exact (map_mul (posBlockHom j) _ _).symm
+    simp only [Pi.mul_apply, map_mul]
   simp only [h_int, intervalIntegral.integral_const, sub_zero, smul_smul] at h
   rw [inv_mul_cancel₀ (by positivity), one_smul, apply_posBlockHom_eq_apply_stackedDetProd j e hℓ k,
     mul_left_comm] at h
@@ -284,7 +279,7 @@ theorem exists_forall_mul_apply_stackedDetProd_eq_apply_matchedPoly {ι : T → 
     (unitaryEquivOfEq (unitaryGroup_one (ι := m))).symm (u τ)
   have hk (τ : T) : ((k τ : GL m ℂ) : Matrix m m ℂ) = u τ := coe_unitaryEquivOfEq_symm _ _
   have h := mul_apply_eq_apply_matchedPoly_unitary hγ j f e hκ hℓ h_match k
-  simp only [hk] at h
-  exact h
+  have h_inl : ⇑(Embedding.inl : p ↪ p ⊕ a) = inl := funext Embedding.inl_apply
+  simpa only [Embedding.coe_trans, Equiv.coe_toEmbedding, h_inl, hk] using h
 
 end TauCeti.Fock
