@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PolynomialLaw.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Ground values and the polynomial law of a linear map
@@ -62,10 +63,7 @@ theorem PolynomialLaw.map_rid_toFun {R : Type u} [CommSemiring R] {M S S' : Type
     (f : M →ₚₗ[R] R) (φ : S →ₐ[R] S') (x : S ⊗[R] M) :
     φ (Algebra.TensorProduct.rid R R S (f.toFun S x)) =
       Algebra.TensorProduct.rid R R S' (f.toFun S' (φ.toLinearMap.rTensor M x)) := by
-  rw [← f.isCompat_apply φ x]
-  induction f.toFun S x using TensorProduct.inductionOn with
-  | tmul s a => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
+  rw [φ.apply_tensorProduct_rid, f.isCompat_apply]
 
 /-- The ground map of a composite polynomial law is the composite of the ground maps. -/
 @[simp]

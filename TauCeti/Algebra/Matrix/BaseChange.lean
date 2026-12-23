@@ -55,6 +55,9 @@ equivalence, whose target `Matrix n n S` is `Matrix n n (S ⊗[R] R)` only up to
 `Algebra.TensorProduct.rid`; and it is the first equivalence, applied to the scalar matrices, that
 makes the second one go through.
 
+A matrix splitting `C ⊗[A] R ≃ₐ[C] Matrix n n C` of an `A`-algebra `R` extends along every algebra
+map `C → T` (`AlgEquiv.exists_apply_map_eq_map_apply`).
+
 The dimension calculation `TauCeti.Algebra.finrank_eq_sq_of_algEquiv_matrix` recovers the square
 dimension of a `K`-algebra from a matrix presentation after scalar extension. The extension algebra
 may be any nontrivial commutative `K`-algebra; it need not be a field.
@@ -186,3 +189,25 @@ theorem finrank_eq_sq_of_algEquiv_matrix (K : Type*) [Field K] (A : Type*) [Ring
 end Algebra
 
 end TauCeti
+
+open scoped TensorProduct
+
+/-- A matrix splitting over `C` extends along an algebra map `φ : C →ₐ[A] T`: there is a splitting
+over `T` which, on the elements coming from `C ⊗[A] R`, applies `φ` to the matrix entries. -/
+theorem AlgEquiv.exists_apply_map_eq_map_apply {A R C T n : Type*} [CommSemiring A] [Semiring R]
+    [Algebra A R] [CommSemiring C] [Algebra A C] [CommSemiring T] [Algebra A T] [Fintype n]
+    (e : C ⊗[A] R ≃ₐ[C] Matrix n n C) (φ : C →ₐ[A] T) :
+    ∃ e' : T ⊗[A] R ≃ₐ[T] Matrix n n T, ∀ x,
+      e' (Algebra.TensorProduct.map φ (AlgHom.id A R) x) = (e x).map φ := by
+  classical
+  let := φ.toAlgebra
+  have : IsScalarTower A C T := .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
+  refine ⟨((TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A C R T).symm.trans
+    (Algebra.TensorProduct.congr (AlgEquiv.refl (R := T) (A₁ := T)) e)).trans
+      (TauCeti.Algebra.matrixBaseChangeAlgEquiv C T n), fun x ↦ ?_⟩
+  have hφ : IsScalarTower.toAlgHom A C T = φ := AlgHom.ext fun _ ↦ rfl
+  have hx := Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_rTensor A C R T x
+  rw [hφ] at hx
+  rw [AlgEquiv.trans_apply, AlgEquiv.trans_apply, hx, Algebra.TensorProduct.congr_apply,
+    Algebra.TensorProduct.map_tmul, TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul, map_one]
+  exact one_smul T _

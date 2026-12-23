@@ -10,15 +10,12 @@ public import Mathlib.RingTheory.SimpleRing.Matrix
 public import TauCeti.Algebra.CentralSimple.BaseChange
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.RingTheory.PolynomialLaw.ReducedNorm
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.IsSepClosed
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
-import TauCeti.Algebra.CentralSimple.Splitting
 import TauCeti.Algebra.Quaternion.BaseChange
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
--- Used only by the worked examples: the real numbers and the centrality of the real quaternions.
-import Mathlib.Basic.Real.Basic
+import TauCeti.RingTheory.Norm.NonZeroDivisors
+import TauCeti.RingTheory.NormTrace.BaseChange
+-- Used only by the worked examples: the centrality of the real quaternions.
 import TauCeti.Algebra.Central.Quaternion
 
 /-!
@@ -27,8 +24,9 @@ import TauCeti.Algebra.Central.Quaternion
 Let `A` be a finite-dimensional central simple algebra over a field `K`. A separable closure of `K`
 splits `A`, so `A` has a unique reduced norm law of degree `deg K A`
 (`TauCeti.Algebra.existsUnique_isReducedNormLaw_deg`). Its ground map is the **reduced norm**
-`TauCeti.Algebra.reducedNorm K A : A →* K`: for every field `L` over which `A` splits,
-`L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced norm of `a` is the determinant of the image of `1 ⊗ a`.
+`TauCeti.Algebra.reducedNorm K A : A →* K`: for every commutative `K`-algebra `L` over which `A`
+splits, `L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced norm of `a` is the determinant of the image of
+`1 ⊗ a`.
 It is the multiplicative companion of the reduced trace `TauCeti.Algebra.reducedTrace`.
 
 The determinant of left multiplication by `a` is `Nrd(a) ^ deg K A`
@@ -43,6 +41,8 @@ transposition in `M₂(𝔽₃)` has reduced norm `-1`, and left multiplication 
 * `TauCeti.Algebra.reducedNorm_matrix`, `TauCeti.Algebra.reducedNorm_quaternionAlgebra`: on a matrix
   algebra it is the determinant, and on a quaternion algebra it is the norm form `x * star x`.
 * `TauCeti.Algebra.reducedNorm_algebraMap`: `Nrd(c) = c ^ deg K A` for a scalar `c`.
+* `TauCeti.Algebra.reducedNorm_zero`, `TauCeti.Algebra.reducedNorm_self`: `Nrd(0) = 0`, and on `K`
+  itself the reduced norm is the identity.
 * `TauCeti.Algebra.reducedNorm_algEquiv`, `TauCeti.Algebra.reducedNorm_op`,
   `TauCeti.Algebra.reducedNorm_tmul`: invariance under isomorphisms and passage to the opposite
   algebra, and compatibility with extension of scalars.
@@ -72,15 +72,11 @@ section Def
 variable (K : Type u) (A : Type*) [Field K] [Ring A] [Algebra K A]
   [Algebra.IsCentral K A] [IsSimpleRing A] [FiniteDimensional K A]
 
-private theorem nonempty_sepClosureSplitting :
-    Nonempty (SeparableClosure K ⊗[K] A ≃ₐ[SeparableClosure K]
-      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K)) :=
-  (isSplittingField_of_isSepClosed K A (SeparableClosure K)).nonempty_algEquiv_matrix_deg
-
 /-- A finite-dimensional central simple algebra has exactly one reduced norm law of degree equal to
 its degree. -/
 theorem existsUnique_isReducedNormLaw_deg : ∃! N : A →ₚₗ[K] K, N.IsReducedNormLaw (deg K A) :=
-  PolynomialLaw.existsUnique_isReducedNormLaw (nonempty_sepClosureSplitting K A)
+  PolynomialLaw.existsUnique_isReducedNormLaw
+    (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A)
 
 /-- **The reduced norm law** of a finite-dimensional central simple algebra `A` over `K`: the
 reduced norm of `A` together with its values on `S ⊗[K] A` for all commutative `K`-algebras `S`. -/
@@ -97,41 +93,41 @@ theorem _root_.PolynomialLaw.IsReducedNormLaw.eq_reducedNormLaw {N : A →ₚₗ
     (hN : N.IsReducedNormLaw (deg K A)) : N = reducedNormLaw K A :=
   (existsUnique_isReducedNormLaw_deg K A).unique hN (isReducedNormLaw_reducedNormLaw K A)
 
-/-- The reduced norm law is multiplicative. -/
-theorem isMultiplicative_reducedNormLaw : (reducedNormLaw K A).IsMultiplicative :=
-  (isReducedNormLaw_reducedNormLaw K A).isMultiplicative (nonempty_sepClosureSplitting K A)
-
-/-- The reduced norm law is homogeneous of degree `deg K A`. -/
-theorem isHomogeneousOfDegree_reducedNormLaw :
-    (reducedNormLaw K A).IsHomogeneousOfDegree (deg K A) :=
-  (isReducedNormLaw_reducedNormLaw K A).isHomogeneousOfDegree (nonempty_sepClosureSplitting K A)
+/-- The reduced norm law as a determinant of dimension `deg K A`. -/
+private noncomputable def reducedNormDeterminant : Determinant K A (deg K A) :=
+  (isReducedNormLaw_reducedNormLaw K A).toDeterminant
+    (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A)
 
 /-- **The reduced norm** `Nrd : A → K` of a finite-dimensional central simple algebra `A` over a
 field `K`. -/
-noncomputable def reducedNorm : A →* K where
-  toFun := (reducedNormLaw K A).ground
-  map_one' := (isMultiplicative_reducedNormLaw K A).ground_one
-  map_mul' := (isMultiplicative_reducedNormLaw K A).ground_mul
+noncomputable def reducedNorm : A →* K :=
+  (reducedNormDeterminant K A).toMonoidHom
+
+private theorem coe_reducedNorm : ⇑(reducedNorm K A) = reducedNormDeterminant K A :=
+  Determinant.coe_toMonoidHom _
 
 variable {K A}
 
 /-- The ground map of the reduced norm law is the reduced norm. -/
 @[simp]
-theorem ground_reducedNormLaw (a : A) : (reducedNormLaw K A).ground a = reducedNorm K A a :=
-  (rfl)
+theorem ground_reducedNormLaw (a : A) : (reducedNormLaw K A).ground a = reducedNorm K A a := by
+  rw [coe_reducedNorm, reducedNormDeterminant,
+    PolynomialLaw.IsReducedNormLaw.toDeterminant_apply]
 
-/-- **The reduced norm is the determinant in any splitting.** For every field extension `L / K` and
-every `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the determinant of `e (1 ⊗ a)` is
-the reduced norm of `a`, viewed in `L`. -/
-theorem algebraMap_reducedNorm {L : Type*} [Field L] [Algebra K L] {m : Type*} [Fintype m]
+/-- **The reduced norm is the determinant in any splitting.** For every commutative `K`-algebra `L`
+and every `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the determinant of
+`e (1 ⊗ a)` is the reduced norm of `a`, viewed in `L`. -/
+theorem algebraMap_reducedNorm {L : Type*} [CommRing L] [Algebra K L] {m : Type*} [Fintype m]
     [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
     algebraMap K L (reducedNorm K A a) = (e (1 ⊗ₜ a)).det := by
+  cases subsingleton_or_nontrivial L
+  · exact Subsingleton.elim _ _
   have hm := deg_eq_of_finrank_eq_sq (finrank_eq_sq_of_algEquiv_matrix K A L
     (e.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m))))
   let r : m ≃ Fin (deg K A) := (Fintype.equivFin m).trans (finCongr hm.symm)
   rw [← ground_reducedNormLaw, (isReducedNormLaw_reducedNormLaw K A).algebraMap_ground
-    (nonempty_sepClosureSplitting K A) (e.trans (Matrix.reindexAlgEquiv L L r)),
-    AlgEquiv.trans_apply, Matrix.det_reindexAlgEquiv]
+    (IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A)
+    (e.trans (Matrix.reindexAlgEquiv L L r)), AlgEquiv.trans_apply, Matrix.det_reindexAlgEquiv]
 
 /-- Over the base field itself: if `f : A ≃ₐ[K] Matrix m m K` presents `A` as a matrix algebra, the
 reduced norm is the determinant. -/
@@ -142,13 +138,23 @@ theorem reducedNorm_eq_det {m : Type*} [Fintype m] [DecidableEq m] (f : A ≃ₐ
 /-- Scaling by `c` multiplies the reduced norm by `c ^ deg K A`. -/
 @[simp]
 theorem reducedNorm_smul (c : K) (a : A) :
-    reducedNorm K A (c • a) = c ^ deg K A * reducedNorm K A a :=
-  (isHomogeneousOfDegree_reducedNormLaw K A).ground_smul c a
+    reducedNorm K A (c • a) = c ^ deg K A * reducedNorm K A a := by
+  simp only [coe_reducedNorm, Determinant.map_smul]
 
 /-- The reduced norm of a scalar `c` is `c ^ deg K A`. -/
 @[simp]
-theorem reducedNorm_algebraMap (c : K) : reducedNorm K A (algebraMap K A c) = c ^ deg K A :=
-  (isReducedNormLaw_reducedNormLaw K A).ground_algebraMap (nonempty_sepClosureSplitting K A) c
+theorem reducedNorm_algebraMap (c : K) : reducedNorm K A (algebraMap K A c) = c ^ deg K A := by
+  rw [coe_reducedNorm, Determinant.map_algebraMap]
+
+/-- The reduced norm of `0` is `0`. -/
+@[simp]
+theorem reducedNorm_zero : reducedNorm K A 0 = 0 := by
+  simpa [zero_pow (deg_ne_zero K A)] using reducedNorm_algebraMap (A := A) (0 : K)
+
+/-- On the base field itself the reduced norm is the identity. -/
+@[simp]
+theorem reducedNorm_self (c : K) : reducedNorm K K c = c := by
+  simpa [deg_self] using reducedNorm_algebraMap (A := K) c
 
 /-- The reduced norm is invariant under `K`-algebra isomorphisms. -/
 @[simp]
@@ -178,7 +184,8 @@ theorem reducedNorm_tmul (L : Type*) [Field L] [Algebra K L] (l : L) (a : A) :
   rw [TensorProduct.tmul_eq_smul_one_tmul l a, reducedNorm_smul, deg_baseChange]
   congr 1
   let Ω := AlgebraicClosure L
-  obtain ⟨e⟩ := (isSplittingField_of_isSepClosed L (L ⊗[K] A) Ω).nonempty_algEquiv_matrix_deg
+  obtain ⟨e⟩ :=
+    IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed L Ω (L ⊗[K] A)
   apply (algebraMap L Ω).injective
   rw [algebraMap_reducedNorm e, ← IsScalarTower.algebraMap_apply,
     algebraMap_reducedNorm ((TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans e)]
@@ -188,29 +195,23 @@ theorem reducedNorm_tmul (L : Type*) [Field L] [Algebra K L] (l : L) (a : A) :
 `a` on `A` is `Nrd(a) ^ deg K A`. -/
 theorem norm_eq_reducedNorm_pow_deg (a : A) :
     _root_.Algebra.norm K a = reducedNorm K A a ^ deg K A := by
-  obtain ⟨e⟩ := nonempty_sepClosureSplitting K A
+  obtain ⟨e⟩ :=
+    IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K (SeparableClosure K) A
   apply (algebraMap K (SeparableClosure K)).injective
-  -- Mathlib defines `Algebra.lmul R B b` as `LinearMap.mulLeft R b`, and states base change for the
-  -- former and conjugation by an algebra equivalence for the latter.
-  have hL : (LinearMap.mulLeft K a).baseChange (SeparableClosure K) =
-      LinearMap.mulLeft (SeparableClosure K) (1 ⊗ₜ a) := Algebra.baseChange_lmul a
   have hdet (M : Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K)) :
-      LinearMap.det (LinearMap.mulLeft (SeparableClosure K) M) = M.det ^ deg K A := by
-    simpa using Matrix.det_mulLeft_comp_mulRight M 1
-  have hnorm : _root_.Algebra.norm K a = LinearMap.det (LinearMap.mulLeft K a) :=
-    _root_.Algebra.norm_apply K a
-  rw [map_pow, algebraMap_reducedNorm e, hnorm, ← LinearMap.det_baseChange, hL,
-    ← LinearMap.det_conj _ e.toLinearEquiv, ← hdet, ← AlgEquiv.linearEquivConj_mulLeft,
-    LinearEquiv.conj_apply, LinearMap.comp_assoc]
+      _root_.Algebra.norm (SeparableClosure K) M = M.det ^ deg K A := by
+    rw [_root_.Algebra.norm_apply]
+    exact (by simpa using Matrix.det_mulLeft_comp_mulRight M 1 :
+      LinearMap.det (LinearMap.mulLeft (SeparableClosure K) M) = M.det ^ deg K A)
+  rw [← norm_baseChange_tmul, ← _root_.Algebra.norm_eq_of_algEquiv e, hdet, map_pow,
+    algebraMap_reducedNorm e]
 
 /-- An element of a central simple algebra is a unit exactly when its reduced norm is nonzero. -/
 theorem isUnit_iff_reducedNorm_ne_zero {a : A} : IsUnit a ↔ reducedNorm K A a ≠ 0 := by
   refine ⟨fun h ↦ (h.map (reducedNorm K A)).ne_zero, fun h ↦ ?_⟩
-  -- left multiplication by `a` has nonzero determinant, so it is invertible
-  have hdet : IsUnit (LinearMap.det (Algebra.lmul K A a)) := by
-    rw [← _root_.Algebra.norm_apply, norm_eq_reducedNorm_pow_deg]
-    exact (pow_ne_zero _ h).isUnit
-  exact Algebra.lmul_isUnit_iff.mp ((LinearMap.isUnit_iff_isUnit_det _).mpr hdet)
+  apply (_root_.Algebra.isUnit_norm_iff (R := K)).mp
+  rw [norm_eq_reducedNorm_pow_deg]
+  exact (pow_ne_zero _ h).isUnit
 
 end Def
 
@@ -241,7 +242,8 @@ theorem reducedNorm_quaternionAlgebra (x : ℍ[K,c₁,c₂,c₃]) :
     reducedNorm K ℍ[K,c₁,c₂,c₃] x = QuaternionAlgebra.normForm c₁ c₂ c₃ x := by
   have hdeg : deg K ℍ[K,c₁,c₂,c₃] = 2 :=
     deg_eq_of_finrank_eq_sq (by rw [QuaternionAlgebra.finrank_eq_four]; norm_num)
-  obtain ⟨e⟩ := nonempty_sepClosureSplitting K ℍ[K,c₁,c₂,c₃]
+  obtain ⟨e⟩ := IsSimpleRing.nonempty_algEquiv_matrix_baseChange_of_isSepClosed K
+    (SeparableClosure K) ℍ[K,c₁,c₂,c₃]
   let e₂ := (e.trans (Matrix.reindexAlgEquiv _ (SeparableClosure K) (finCongr hdeg)))
   apply (algebraMap K (SeparableClosure K)).injective
   rw [algebraMap_reducedNorm e₂]

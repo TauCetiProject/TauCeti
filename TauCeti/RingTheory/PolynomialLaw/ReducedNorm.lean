@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-public import TauCeti.RingTheory.PolynomialLaw.MatrixDet
+public import TauCeti.RingTheory.PolynomialLaw.Determinant
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
-import TauCeti.LinearAlgebra.Matrix.Determinant.AlgebraEndomorphism
+import TauCeti.LinearAlgebra.Matrix.Determinant.Splitting
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -37,6 +37,8 @@ such law (`PolynomialLaw.existsUnique_isReducedNormLaw`).
 * `PolynomialLaw.IsReducedNormLaw.isMultiplicative`,
   `PolynomialLaw.IsReducedNormLaw.isHomogeneousOfDegree`: the reduced norm is multiplicative and
   homogeneous of degree `d`.
+* `PolynomialLaw.IsReducedNormLaw.toDeterminant`: the reduced norm law as a `d`-dimensional
+  determinant (`TauCeti.Determinant`).
 * `PolynomialLaw.isReducedNormLaw_det`: on a matrix algebra the reduced norm is the determinant law.
 * `PolynomialLaw.IsReducedNormLaw.comp_algEquiv`, `PolynomialLaw.IsReducedNormLaw.comp_op`:
   transport along algebra isomorphisms and to the opposite algebra.
@@ -48,10 +50,9 @@ The existence of a faithfully flat splitting is a hypothesis of the theorems. It
 on an algebra without one, every law satisfies `PolynomialLaw.IsReducedNormLaw`. For `d = 0` it says
 that `R` is zero, and the reduced norm is then the constant law `1`.
 
-Two splittings over the same ring differ by an automorphism of a matrix algebra, which preserves
-the determinant (`TauCeti.det_apply_matrix`). So the determinant read in a splitting over `D` does
-not depend on the splitting, and for `D` faithfully flat over `S` its two images in `D ⊗[S] D`
-agree, whence it comes from `S`.
+The determinant read in a splitting does not depend on the splitting, and for a splitting over a
+faithfully flat `S`-algebra it descends to `S`
+(`AlgEquiv.exists_algebraMap_eq_det_apply`).
 
 ## References
 
@@ -68,62 +69,6 @@ open TauCeti.Algebra.TensorProduct (baseChangeTowerAlgEquiv)
 universe u
 
 namespace PolynomialLaw
-
-section Splitting
-
-variable {A R : Type*} [CommRing A] [Ring R] [Algebra A R] {n : Type*} [Fintype n]
-
-/-- A matrix splitting over `C` can be extended along an algebra map `φ : C →ₐ[A] T`. -/
-private theorem exists_splitting_map {C T : Type*} [CommRing C] [Algebra A C] [CommRing T]
-    [Algebra A T] (e : C ⊗[A] R ≃ₐ[C] Matrix n n C) (φ : C →ₐ[A] T) :
-    ∃ e' : T ⊗[A] R ≃ₐ[T] Matrix n n T, ∀ x,
-      e' (Algebra.TensorProduct.map φ (AlgHom.id A R) x) = (e x).map φ := by
-  classical
-  let := φ.toAlgebra
-  have : IsScalarTower A C T := .of_algebraMap_eq fun a ↦ (φ.commutes a).symm
-  refine ⟨((baseChangeTowerAlgEquiv A C R T).symm.trans
-    (Algebra.TensorProduct.congr (AlgEquiv.refl (R := T) (A₁ := T)) e)).trans
-      (TauCeti.Algebra.matrixBaseChangeAlgEquiv C T n), fun x ↦ ?_⟩
-  have hφ : IsScalarTower.toAlgHom A C T = φ := AlgHom.ext fun _ ↦ rfl
-  have hx := Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_rTensor A C R T x
-  rw [hφ] at hx
-  rw [AlgEquiv.trans_apply, AlgEquiv.trans_apply, hx, Algebra.TensorProduct.congr_apply,
-    Algebra.TensorProduct.map_tmul, TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul, map_one]
-  exact _root_.one_smul T _
-
-variable [DecidableEq n]
-
-/-- The determinants read in two splittings correspond under any algebra map between their base
-rings. -/
-private theorem map_det_splitting {S T : Type*} [CommRing S] [Algebra A S] [CommRing T]
-    [Algebra A T] (e : S ⊗[A] R ≃ₐ[S] Matrix n n S) (e' : T ⊗[A] R ≃ₐ[T] Matrix n n T)
-    (φ : S →ₐ[A] T) (x : S ⊗[A] R) :
-    φ (e x).det = (e' (Algebra.TensorProduct.map φ (AlgHom.id A R) x)).det := by
-  obtain ⟨e₁, he₁⟩ := exists_splitting_map e φ
-  have h := TauCeti.det_apply_matrix (e₁.symm.trans e')
-    (e₁ (Algebra.TensorProduct.map φ (AlgHom.id A R) x))
-  rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply] at h
-  rw [h, he₁, AlgHom.map_det, AlgHom.mapMatrix_apply]
-
-/-- The determinant read in a splitting over a faithfully flat `S`-algebra comes from `S`. -/
-private theorem exists_algebraMap_eq_det {S D : Type*} [CommRing S] [Algebra A S] [CommRing D]
-    [Algebra S D] [Algebra A D] [IsScalarTower A S D] [Module.FaithfullyFlat S D]
-    (e : D ⊗[A] R ≃ₐ[D] Matrix n n D) (x : S ⊗[A] R) :
-    ∃ s : S, algebraMap S D s =
-      (e (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S D) (AlgHom.id A R) x)).det := by
-  let p₁ : D →ₐ[A] D ⊗[S] D := Algebra.TensorProduct.includeLeft
-  let p₂ : D →ₐ[A] D ⊗[S] D :=
-    (Algebra.TensorProduct.includeRight : D →ₐ[S] D ⊗[S] D).restrictScalars A
-  obtain ⟨e', -⟩ := exists_splitting_map e p₁
-  have hp : p₁.comp (IsScalarTower.toAlgHom A S D) = p₂.comp (IsScalarTower.toAlgHom A S D) := by
-    ext s
-    simp [p₁, p₂, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul']
-  refine ((Algebra.IsEffective.of_faithfullyFlat S D) _).mp ?_
-  rw [Algebra.TensorProduct.includeLeftSubRight_apply, sub_eq_zero]
-  refine (map_det_splitting e e' p₁ _).trans (Eq.trans ?_ (map_det_splitting e e' p₂ _).symm)
-  simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hp]
-
-end Splitting
 
 variable {A : Type u} [CommRing A] {R : Type*} [Ring R] [Algebra A R] {d : ℕ}
 
@@ -160,6 +105,31 @@ private theorem IsNormValue.map {S S' : Type u} [CommSemiring S] [Algebra A S] [
 
 variable {C : Type u} [CommRing C] [Algebra A C] [Module.FaithfullyFlat A C]
 
+/-- If `s : S` is the determinant of `x : S ⊗[A] R` in one splitting over `S ⊗[A] C`, then `s` maps
+to the determinant of `x` in every splitting over every `S`-algebra `T`. -/
+private theorem map_eq_det_of_includeLeft {S T : Type*} [CommRing S] [Algebra A S] [CommRing T]
+    [Algebra A T] {x : S ⊗[A] R} {s : S}
+    (e₁ : (S ⊗[A] C) ⊗[A] R ≃ₐ[S ⊗[A] C] Matrix (Fin d) (Fin d) (S ⊗[A] C))
+    (hs : (Algebra.TensorProduct.includeLeft : S →ₐ[A] S ⊗[A] C) s =
+      (e₁ (Algebra.TensorProduct.map (Algebra.TensorProduct.includeLeft : S →ₐ[A] S ⊗[A] C)
+        (AlgHom.id A R) x)).det)
+    (ψ : S →ₐ[A] T) (e : T ⊗[A] R ≃ₐ[T] Matrix (Fin d) (Fin d) T) :
+    ψ s = (e (Algebra.TensorProduct.map ψ (AlgHom.id A R) x)).det := by
+  -- compare the two splittings in `T ⊗[A] C`, which contains `T`
+  let ι : T →ₐ[A] T ⊗[A] C := Algebra.TensorProduct.includeLeft
+  let Θ : S ⊗[A] C →ₐ[A] T ⊗[A] C := Algebra.TensorProduct.map ψ (AlgHom.id A C)
+  have hΘ : Θ.comp Algebra.TensorProduct.includeLeft = ι.comp ψ :=
+    Algebra.TensorProduct.map_comp_includeLeft ψ (AlgHom.id A C)
+  obtain ⟨e₂, -⟩ := e.exists_apply_map_eq_map_apply ι
+  apply FaithfulSMul.algebraMap_injective T (T ⊗[A] C)
+  calc ι (ψ s) = Θ (Algebra.TensorProduct.includeLeft s) := (DFunLike.congr_fun hΘ s).symm
+    _ = (e₂ (Algebra.TensorProduct.map (ι.comp ψ) (AlgHom.id A R) x)).det := by
+      rw [hs, e₁.map_det_apply_eq_det_apply_map e₂ Θ]
+      simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hΘ, AlgHom.comp_id]
+    _ = ι (e (Algebra.TensorProduct.map ψ (AlgHom.id A R) x)).det := by
+      rw [e.map_det_apply_eq_det_apply_map e₂ ι]
+      simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id]
+
 /-- **The reduced norm is the determinant in every splitting.** Let `N` be a reduced norm law of
 degree `d` on an `A`-algebra `R` which has some faithfully flat splitting. For every commutative
 `A`-algebra `S`, not necessarily flat, and every `S`-algebra isomorphism
@@ -175,33 +145,20 @@ theorem IsReducedNormLaw.rid_toFun_eq_det {N : R →ₚₗ[A] A} (hN : N.IsReduc
   -- lift `x` to a polynomial ring `P`, and compare over `P ⊗[A] C`, faithfully flat over `A`
   obtain ⟨n, θ, p, rfl⟩ := exists_lift x
   let P := MvPolynomial (Fin n) A
-  let κ : P →ₐ[A] P ⊗[A] C := Algebra.TensorProduct.includeLeft
-  let ι : S →ₐ[A] S ⊗[A] C := Algebra.TensorProduct.includeLeft
-  let Θ : P ⊗[A] C →ₐ[A] S ⊗[A] C := Algebra.TensorProduct.map θ (AlgHom.id A C)
-  have hΘ : Θ.comp κ = ι.comp θ := by
-    ext i
-    simp [Θ, κ, ι]
-  obtain ⟨e₁, -⟩ := exists_splitting_map eC
-    (Algebra.TensorProduct.includeRight : C →ₐ[A] P ⊗[A] C)
-  obtain ⟨e₂, -⟩ := exists_splitting_map e ι
   have : Module.FaithfullyFlat A (P ⊗[A] C) := .trans A P (P ⊗[A] C)
-  have key (y : (P ⊗[A] C) ⊗[A] R) : rid A A (P ⊗[A] C) (N.toFun (P ⊗[A] C) y) = (e₁ y).det := by
-    rw [← hN _ e₁ y, toFun'_eq_toFun]
-    rfl
-  apply FaithfulSMul.algebraMap_injective S (S ⊗[A] C)
-  calc ι (rid A A S (N.toFun S (θ.toLinearMap.rTensor R p)))
-      = Θ (κ (rid A A P (N.toFun P p))) := by
-        rw [← map_rid_toFun]
-        exact (DFunLike.congr_fun hΘ _).symm
-    _ = (e₂ (Algebra.TensorProduct.map (ι.comp θ) (AlgHom.id A R) p)).det := by
-      rw [map_rid_toFun, key, map_det_splitting e₁ e₂ Θ, AlgHom.rTensor_toLinearMap_apply, ← hΘ]
-      simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id]
-    _ = ι (e (θ.toLinearMap.rTensor R p)).det := by
-      rw [map_det_splitting e e₂ ι, AlgHom.rTensor_toLinearMap_apply]
-      simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id]
+  obtain ⟨e₁, -⟩ := eC.exists_apply_map_eq_map_apply
+    (Algebra.TensorProduct.includeRight : C →ₐ[A] P ⊗[A] C)
+  have hs : (Algebra.TensorProduct.includeLeft : P →ₐ[A] P ⊗[A] C) (rid A A P (N.toFun P p)) =
+      (e₁ (Algebra.TensorProduct.map (Algebra.TensorProduct.includeLeft : P →ₐ[A] P ⊗[A] C)
+        (AlgHom.id A R) p)).det := by
+    rw [map_rid_toFun, AlgHom.rTensor_toLinearMap_apply, ← hN _ e₁, toFun'_eq_toFun,
+      Algebra.TensorProduct.coe_rid A A (P ⊗[A] C),
+      Algebra.TensorProduct.coe_rid A (P ⊗[A] C) (P ⊗[A] C)]
+  rw [AlgHom.rTensor_toLinearMap_apply, ← map_eq_det_of_includeLeft e₁ hs θ e, map_rid_toFun,
+    AlgHom.rTensor_toLinearMap_apply]
 
-/-- The reduced norm `N a` of an element `a : R` is the determinant of the image of `a` in every
-splitting of `R`. -/
+/-- If `R` has a faithfully flat splitting of degree `d`, the reduced norm `N a` of an element
+`a : R` is the determinant of the image of `a` in every splitting of `R`. -/
 theorem IsReducedNormLaw.algebraMap_ground {N : R →ₚₗ[A] A} (hN : N.IsReducedNormLaw d)
     (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) {S : Type*} [CommRing S] [Algebra A S]
     (e : S ⊗[A] R ≃ₐ[S] Matrix (Fin d) (Fin d) S) (a : R) :
@@ -214,26 +171,17 @@ private theorem existsUnique_isNormValue (e : C ⊗[A] R ≃ₐ[C] Matrix (Fin d
     (S : Type u) [CommSemiring S] [Algebra A S] (x : S ⊗[A] R) :
     ∃! s : S, IsNormValue d x s := by
   let : CommRing S := (algebraMap A S).commSemiringToCommRing
-  obtain ⟨e₁, -⟩ := exists_splitting_map e
+  obtain ⟨e₁, -⟩ := e.exists_apply_map_eq_map_apply
     (Algebra.TensorProduct.includeRight : C →ₐ[A] S ⊗[A] C)
-  obtain ⟨s, hs⟩ := exists_algebraMap_eq_det (S := S) e₁ x
-  refine ⟨s, fun T _ _ ψ e' ↦ ?_, fun t ht ↦ ?_⟩
-  · -- compare the splittings over `T` and `S ⊗[A] C` in `T ⊗[A] C`, which contains `T`
-    let ι : T →ₐ[A] T ⊗[A] C := Algebra.TensorProduct.includeLeft
-    let θ : S ⊗[A] C →ₐ[A] T ⊗[A] C := Algebra.TensorProduct.map ψ (AlgHom.id A C)
-    obtain ⟨e₂, -⟩ := exists_splitting_map e' ι
-    have hθ : θ.comp (IsScalarTower.toAlgHom A S (S ⊗[A] C)) = ι.comp ψ := by
-      ext s
-      simp [θ, ι]
-    apply FaithfulSMul.algebraMap_injective T (T ⊗[A] C)
-    calc ι (ψ s) = θ (algebraMap S (S ⊗[A] C) s) := (DFunLike.congr_fun hθ s).symm
-      _ = _ := by
-        rw [hs, map_det_splitting e₁ e₂ θ]
-        simp only [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, hθ]
-      _ = _ := (map_det_splitting e' e₂ ι _).symm
-  · apply FaithfulSMul.algebraMap_injective S (S ⊗[A] C)
-    rw [hs]
-    exact ht _ (IsScalarTower.toAlgHom A S (S ⊗[A] C)) e₁
+  obtain ⟨s, hs⟩ := e₁.exists_algebraMap_eq_det_apply (S := S) x
+  have hι : IsScalarTower.toAlgHom A S (S ⊗[A] C) = Algebra.TensorProduct.includeLeft := by
+    ext
+    simp
+  rw [← IsScalarTower.toAlgHom_apply A, hι] at hs
+  refine ⟨s, fun T _ _ ψ e' ↦ map_eq_det_of_includeLeft e₁ hs ψ e', fun t ht ↦ ?_⟩
+  apply FaithfulSMul.algebraMap_injective S (S ⊗[A] C)
+  simp only [← IsScalarTower.toAlgHom_apply A, hι, hs]
+  exact ht _ Algebra.TensorProduct.includeLeft e₁
 
 /-- **Existence and uniqueness of the reduced norm.** If the `A`-algebra `R` is split by a
 faithfully flat commutative `A`-algebra `C`, that is `C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C`, then
@@ -252,8 +200,7 @@ theorem existsUnique_isReducedNormLaw
     rw [AlgEquiv.eq_symm_apply]
     refine huniq S x _ fun T _ _ ψ e' ↦ ?_
     rw [← hN.rid_toFun_eq_det hC e', ← AlgHom.rTensor_toLinearMap_apply, ← map_rid_toFun,
-      toFun'_eq_toFun]
-    rfl
+      toFun'_eq_toFun, Algebra.TensorProduct.coe_rid A S S, Algebra.TensorProduct.coe_rid A A S]
 
 namespace IsReducedNormLaw
 
@@ -266,15 +213,23 @@ private theorem exists_algHom_det (hN : N.IsReducedNormLaw d)
     [Algebra A S] :
     ∃ f : S ⊗[A] R →ₐ[S] Matrix (Fin d) (Fin d) (S ⊗[A] C), ∀ x,
       algebraMap S (S ⊗[A] C) (rid A A S (N.toFun S x)) = (f x).det := by
-  obtain ⟨e, -⟩ := exists_splitting_map hC.some
+  obtain ⟨e, -⟩ := hC.some.exists_apply_map_eq_map_apply
     (Algebra.TensorProduct.includeRight : C →ₐ[A] S ⊗[A] C)
   refine ⟨(e.toAlgHom.restrictScalars S).comp
     (Algebra.TensorProduct.map (Algebra.ofId S (S ⊗[A] C)) (AlgHom.id A R)), fun x ↦ ?_⟩
-  have h := map_rid_toFun N (Algebra.TensorProduct.includeLeft : S →ₐ[A] S ⊗[A] C) x
-  rw [hN.rid_toFun_eq_det hC e, AlgHom.rTensor_toLinearMap_apply] at h
+  -- `Algebra.ofId` is the `S`-linear form of the map `S → S ⊗[A] C` of `A`-algebras
+  have hof : Algebra.TensorProduct.map (Algebra.ofId S (S ⊗[A] C)) (AlgHom.id A R) x =
+      Algebra.TensorProduct.map (IsScalarTower.toAlgHom A S (S ⊗[A] C)) (AlgHom.id A R) x := by
+    induction x using TensorProduct.inductionOn with
+    | tmul s r => simp [Algebra.ofId_apply]
+    | add y z hy hz => simp only [map_add, hy, hz]
+  have h := map_rid_toFun N (IsScalarTower.toAlgHom A S (S ⊗[A] C)) x
+  rw [hN.rid_toFun_eq_det hC e, AlgHom.rTensor_toLinearMap_apply, ← hof,
+    IsScalarTower.toAlgHom_apply] at h
   exact h
 
-/-- A reduced norm law is multiplicative. -/
+/-- A reduced norm law of degree `d`, on an algebra with a faithfully flat splitting of degree `d`,
+is multiplicative. -/
 theorem isMultiplicative (hN : N.IsReducedNormLaw d)
     (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) : N.IsMultiplicative where
   toFun'_one S _ _ := by
@@ -290,7 +245,8 @@ theorem isMultiplicative (hN : N.IsReducedNormLaw d)
     apply FaithfulSMul.algebraMap_injective S (S ⊗[A] C)
     rw [toFun'_eq_toFun, hf, map_mul, map_mul, map_mul, hf, hf, Matrix.det_mul]
 
-/-- A reduced norm law of degree `d` is homogeneous of degree `d`. -/
+/-- A reduced norm law of degree `d`, on an algebra with a faithfully flat splitting of degree `d`,
+is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree (hN : N.IsReducedNormLaw d)
     (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) : N.IsHomogeneousOfDegree d :=
   isHomogeneousOfDegree_iff.mpr fun S _ _ s x ↦ by
@@ -303,12 +259,27 @@ theorem isHomogeneousOfDegree (hN : N.IsReducedNormLaw d)
     rw [toFun'_eq_toFun, hf, map_smul, hs, map_mul, map_pow, hf,
       ← algebraMap_smul (S ⊗[A] C) s, Matrix.det_smul, Fintype.card_fin]
 
-/-- The reduced norm of a scalar `a` is `a ^ d`. -/
-theorem ground_algebraMap (hN : N.IsReducedNormLaw d)
-    (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) (a : A) :
-    N.ground (algebraMap A R a) = a ^ d := by
-  rw [Algebra.algebraMap_eq_smul_one, (hN.isHomogeneousOfDegree hC).ground_smul,
-    (hN.isMultiplicative hC).ground_one, smul_eq_mul, mul_one]
+/-- A reduced norm law of degree `d`, on an algebra with a faithfully flat splitting of degree `d`,
+as a `d`-dimensional determinant. -/
+def toDeterminant (hN : N.IsReducedNormLaw d)
+    (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) : TauCeti.Determinant A R d where
+  toLaw := N
+  isHomogeneousOfDegree := hN.isHomogeneousOfDegree hC
+  isMultiplicative := hN.isMultiplicative hC
+
+/-- The law underlying `PolynomialLaw.IsReducedNormLaw.toDeterminant` is the reduced norm law. -/
+@[simp]
+theorem toDeterminant_toLaw (hN : N.IsReducedNormLaw d)
+    (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) : (hN.toDeterminant hC).toLaw = N :=
+  (rfl)
+
+/-- The value of `PolynomialLaw.IsReducedNormLaw.toDeterminant` at `a : R` is the ground value of
+the reduced norm law. -/
+@[simp]
+theorem toDeterminant_apply (hN : N.IsReducedNormLaw d)
+    (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) (a : R) :
+    hN.toDeterminant hC a = N.ground a := by
+  rw [← TauCeti.Determinant.ground_toLaw, toDeterminant_toLaw]
 
 /-- The reduced norm law is transported to a reduced norm law by algebra isomorphisms. -/
 theorem comp_algEquiv (hN : N.IsReducedNormLaw d) {R' : Type*} [Ring R'] [Algebra A R']
@@ -340,9 +311,10 @@ theorem comp_op (hN : N.IsReducedNormLaw d) :
   rw [comp_toFun', Function.comp_apply, LinearMap.toPolynomialLaw_toFun', hx, hN B e', he,
     Matrix.det_transpose]
 
-/-- **The reduced norm commutes with extension of scalars.** Let `N` be a reduced norm law of
-degree `d` on `R` and `N'` one on the `A'`-algebra `A' ⊗[A] R`. For every commutative
-`A'`-algebra `S`, the values of `N'` on `S ⊗[A'] (A' ⊗[A] R)` are those of `N` on `S ⊗[A] R`. -/
+/-- **The reduced norm commutes with extension of scalars.** Let `R` have a faithfully flat
+splitting of degree `d`, let `N` be a reduced norm law of degree `d` on `R` and `N'` one on the
+`A'`-algebra `A' ⊗[A] R`. For every commutative `A'`-algebra `S`, the values of `N'` on
+`S ⊗[A'] (A' ⊗[A] R)` are those of `N` on `S ⊗[A] R`. -/
 theorem rid_toFun_baseChange (hN : N.IsReducedNormLaw d)
     (hC : Nonempty (C ⊗[A] R ≃ₐ[C] Matrix (Fin d) (Fin d) C)) {A' : Type u} [CommRing A']
     [Algebra A A'] {N' : A' ⊗[A] R →ₚₗ[A'] A'} (hN' : N'.IsReducedNormLaw d)
@@ -353,22 +325,17 @@ theorem rid_toFun_baseChange (hN : N.IsReducedNormLaw d)
   -- compare both sides over `D = S ⊗[A] C`, which contains `S` and splits both algebras
   let D := S ⊗[A] C
   let ι : S →ₐ[A'] D := Algebra.TensorProduct.includeLeft
-  have : IsScalarTower A A' D := .of_algebraMap_eq fun a ↦ by
-    rw [← ι.commutes, ← IsScalarTower.algebraMap_apply A A' S]
-    rfl
-  obtain ⟨eD, -⟩ := exists_splitting_map hC.some
+  obtain ⟨eD, -⟩ := hC.some.exists_apply_map_eq_map_apply
     (Algebra.TensorProduct.includeRight : C →ₐ[A] D)
-  obtain ⟨e', -⟩ := exists_splitting_map hC.some
+  obtain ⟨e', -⟩ := hC.some.exists_apply_map_eq_map_apply
     (Algebra.TensorProduct.includeRight : C →ₐ[A] A' ⊗[A] C)
   have htower (y : S ⊗[A'] (A' ⊗[A] R)) : baseChangeTowerAlgEquiv A A' R D
       (ι.toLinearMap.rTensor _ y) = (ι.restrictScalars A).toLinearMap.rTensor R
         (baseChangeTowerAlgEquiv A A' R S y) := by
-    induction y using TensorProduct.inductionOn with
-    | tmul s z =>
-      induction z using TensorProduct.inductionOn with
-      | tmul a r => simp
-      | add z w hz hw => simp only [TensorProduct.tmul_add, map_add, hz, hw]
-    | add y z hy hz => simp only [map_add, hy, hz]
+    simp only [← AlgEquiv.toLinearEquiv_apply,
+      TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_toLinearEquiv]
+    exact TensorProduct.AlgebraTensorModule.cancelBaseChange_rTensor (R := A) (P := R)
+      ι.toLinearMap y
   apply FaithfulSMul.algebraMap_injective S D
   calc ι (rid A' A' S (N'.toFun S x))
       = (eD (baseChangeTowerAlgEquiv A A' R D (ι.toLinearMap.rTensor _ x))).det := by
@@ -381,13 +348,12 @@ theorem rid_toFun_baseChange (hN : N.IsReducedNormLaw d)
 end IsReducedNormLaw
 
 /-- On a matrix algebra the determinant law is a reduced norm law. -/
-theorem isReducedNormLaw_det : (det (Fin d) A).IsReducedNormLaw d := by
+theorem isReducedNormLaw_det {n : Type*} [Fintype n] [DecidableEq n] :
+    (det n A).IsReducedNormLaw (Fintype.card n) := by
   intro B _ _ _ e x
-  have h := TauCeti.det_apply_matrix
-    ((TauCeti.Algebra.matrixBaseChangeAlgEquiv A B (Fin d)).symm.trans e)
-    (TauCeti.Algebra.matrixBaseChangeAlgEquiv A B (Fin d) x)
-  rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply] at h
-  rw [toFun'_eq_toFun, det_toFun, h]
-  simp
+  have h := (TauCeti.Algebra.matrixBaseChangeAlgEquiv A B n).map_det_apply_eq_det_apply_map
+    (e.trans (Matrix.reindexAlgEquiv B B (Fintype.equivFin n).symm)) (AlgHom.id A B) x
+  rw [toFun'_eq_toFun, det_toFun]
+  simpa [Algebra.TensorProduct.map_id] using h
 
 end PolynomialLaw
