@@ -23,7 +23,8 @@ Let `F` be an object of an abelian category.
   Such morphisms compose and
   satisfy two out of three, and the first map of a short exact sequence is an equivalence for `F`
   exactly when `Ext*(-, F)` vanishes on the third term
-  (`CategoryTheory.isExtEquivFor_iff_of_shortExact`).
+  (`CategoryTheory.isExtEquivFor_iff_of_shortExact`). A morphism between objects with vanishing
+  `Ext*(-, F)` is an equivalence for `F` (`CategoryTheory.isExtEquivFor_of_subsingleton`).
 * `CategoryTheory.IsExtEquivForBelow F n α`: the truncation of this notion below degree `n`, with
   the corresponding statements for composites and short exact sequences
   (`CategoryTheory.isExtEquivForBelow_iff_of_shortExact`).
@@ -110,6 +111,11 @@ lemma isExtEquivFor_of_isIso (α : X' ⟶ X) [IsIso α] : IsExtEquivFor F α := 
     ⟨(Ext.mk₀ (inv α)).precomp F (zero_add n), fun x ↦ ?_, fun x ↦ ?_⟩ <;>
   simp only [Ext.precomp, Ext.bilinearComp_apply_apply,
     Ext.mk₀_comp_mk₀_assoc, IsIso.inv_hom_id, IsIso.hom_inv_id, Ext.mk₀_id_comp]
+
+/-- A morphism between objects whose `Ext` groups into `F` all vanish is an equivalence for `F`. -/
+lemma isExtEquivFor_of_subsingleton (α : X' ⟶ X) (hX : ∀ n, Subsingleton (Ext.{t} X F n))
+    (hX' : ∀ n, Subsingleton (Ext.{t} X' F n)) : IsExtEquivFor F α :=
+  (isExtEquivFor_iff α).2 fun n ↦ ⟨fun _ _ _ ↦ (hX n).elim _ _, fun _ ↦ ⟨0, (hX' n).elim _ _⟩⟩
 
 /-- Equivalences for `F` compose. -/
 lemma IsExtEquivFor.comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : IsExtEquivFor F α')
