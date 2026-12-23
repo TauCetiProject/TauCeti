@@ -33,7 +33,7 @@ theorem hasProjectiveDimensionLT_standardQuotient_iff [LE I] (P : I → ModuleCa
     (∀ i ∈ s, HasProjectiveDimensionLT (standardQuotient P i) d) ↔
       ∀ M : ModuleCat.{v} R, (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M →
         HasProjectiveDimensionLT M d := by
-  rw [← ExactStructure.hasProjectiveDimensionLT_iff_hasFiniteFlag]
+  rw [← ExactStructure.forall_hasProjectiveDimensionLT_iff_forall_of_hasFiniteFlag]
   let Q : ObjectProperty (ModuleCat.{v} R) := fun X ↦ HasProjectiveDimensionLT X d
   have : Q.IsClosedUnderIsomorphisms :=
     ⟨fun e h ↦ @hasProjectiveDimensionLT_of_iso _ _ _ _ _ e d h⟩

@@ -49,7 +49,7 @@ theorem isLeftStronglyPrestandardlyStratified_def :
   Iff.rfl
 
 /-- Left strong prestandard stratification can be tested on all standard flags. -/
-theorem isLeftStronglyPrestandardlyStratified_iff_hasFiniteFlag :
+theorem isLeftStronglyPrestandardlyStratified_iff_hasProjectiveDimensionLE_of_hasFiniteFlag :
     IsLeftStronglyPrestandardlyStratified D ↔ IsPrestandardlyStratified D ∧
       ∀ M : ModuleCat.{v} R, (ExactStructure.abelian _).hasFiniteFlag
         (standardObjects D.P Set.univ) M → HasProjectiveDimensionLE M 1 := by

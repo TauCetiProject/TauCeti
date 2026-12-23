@@ -60,9 +60,8 @@ theorem isLeftStronglyPrestandardlyStratified_iff_exists_iso_biproduct :
     | ind i ih =>
       obtain ⟨n, j, hj, ⟨e⟩⟩ := h i
       let F := (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P (Set.Ioi i))
-      have : F.IsClosedUnderFiniteProducts := .mk'
       apply F.prop_of_iso e.symm
-      refine F.prop_of_isLimit_fan (biproduct.isLimit _) fun k ↦ ?_
+      refine F.prop_of_isColimit_cofan (biproduct.isColimit _) fun k ↦ ?_
       apply hasFiniteFlag_of_standardKernel D.P (hj k)
       exact (ExactStructure.abelian _).hasFiniteFlag_monotone
         (standardObjects_monotone D.P (Set.Ioi_subset_Ioi (hj k).le)) _ (ih _ (hj k))
@@ -102,7 +101,7 @@ variable [PartialOrder I] (D : LabelledCovers.{u, v} R I)
 /-- **Ringel’s presentation criterion** for trace standards. Besides the higher
 projective kernels, one requires strictly lower support of each standard radical.
 The support test agrees with the composition-factor test for finite-length standards. -/
-theorem isLeftStronglyQuasihereditary_iff_exists_iso_biproduct :
+theorem isLeftStronglyQuasihereditary_iff_exists_iso_biproduct_and_supportedOn_jacobson :
     IsLeftStronglyQuasihereditary D ↔
       ∀ i, (∃ (n : ℕ) (j : Fin n → I), (∀ k, i < j k) ∧
         Nonempty (ModuleCat.of R (standardKernel D.P i) ≅ ⨁ fun k ↦ D.P (j k))) ∧

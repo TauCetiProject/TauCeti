@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.End
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.ProjectiveFlag
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Restriction
-import TauCeti.Algebra.Category.FGModuleCat.Exact
 
 /-!
 # Prestandard stratification by labelled projective covers
@@ -69,11 +68,8 @@ variable {D}
 /-- Finite generation of the trace kernels follows from the higher standard flags. -/
 theorem IsPrestandardlyStratified.finite_standardKernel (h : IsPrestandardlyStratified D)
     (i : I) : Module.Finite R (standardKernel D.P i) := by
-  refine ExactStructure.hasFiniteFlag_le (isExtensionClosed_finiteModules R) ?_ _
+  exact finite_of_hasFiniteFlag_standardObjects D.P (fun _ _ ↦ inferInstance)
     ((isPrestandardlyStratified_def D).mp h i)
-  intro M hM
-  obtain ⟨j, -, ⟨e⟩⟩ := (standardObjects_iff D.P).mp hM
-  exact Module.Finite.equiv e.symm.toLinearEquiv
 
 /-- The projective at `i` has a flag by standards at labels at least `i`. -/
 theorem IsPrestandardlyStratified.hasFiniteFlag_P

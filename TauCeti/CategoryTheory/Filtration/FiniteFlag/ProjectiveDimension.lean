@@ -23,7 +23,8 @@ namespace TauCeti.ExactStructure
 
 /-- A uniform strict projective dimension bound holds on a class of objects
 if and only if it holds on all objects filtered by this class. -/
-theorem hasProjectiveDimensionLT_iff_hasFiniteFlag {C : Type*} [Category* C] [Abelian C]
+theorem forall_hasProjectiveDimensionLT_iff_forall_of_hasFiniteFlag
+    {C : Type*} [Category* C] [Abelian C]
     (P : ObjectProperty C) (d : ℕ) :
     (∀ X, P X → HasProjectiveDimensionLT X d) ↔
       ∀ X, (abelian C).hasFiniteFlag P X → HasProjectiveDimensionLT X d := by
