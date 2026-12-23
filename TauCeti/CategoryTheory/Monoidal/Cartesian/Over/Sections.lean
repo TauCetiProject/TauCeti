@@ -38,16 +38,16 @@ namespace CategoryTheory.Over
 
 attribute [local instance] Over.cartesianMonoidalCategory
 
-variable {C : Type*} [Category* C] [HasPullbacks C] {S S' : C} {f : S' ⟶ S}
+variable {C : Type*} [Category* C] {S S' : C} {f : S' ⟶ S}
   {G : Over S} {G' : Over S'} {g : G'.left ⟶ G.left}
 
-/-- A section of a base change is determined by its composite with the projection. -/
-theorem section_ext_of_isPullback (hg : IsPullback g G'.hom G.hom f) {x y : 𝟙_ (Over S') ⟶ G'}
+/-- A morphism over `S'` to a base change is determined by its composite with the projection. -/
+theorem hom_ext_of_isPullback (hg : IsPullback g G'.hom G.hom f) {T : Over S'} {x y : T ⟶ G'}
     (h : x.left ≫ g = y.left ≫ g) : x = y := by
   ext1
   exact hg.hom_ext h ((Over.w x).trans (Over.w y).symm)
 
-variable [MonObj G] [MonObj G'] (hg : IsPullback g G'.hom G.hom f)
+variable [HasPullbacks C] [MonObj G] [MonObj G'] (hg : IsPullback g G'.hom G.hom f)
   (hμ : μ[G'].left ≫ g = pullback.map _ _ _ _ g g f hg.w.symm hg.w.symm ≫ μ[G].left)
 
 include hμ in
@@ -75,9 +75,9 @@ sections is a homomorphism. -/
 noncomputable def sectionsPullback : (𝟙_ (Over S) ⟶ G) →* (𝟙_ (Over S') ⟶ G') where
   toFun x := Over.homMk (hg.lift (f ≫ x.left) (𝟙 S') (by have := Over.w x; simp_all))
     (hg.lift_snd _ _ _)
-  map_one' := section_ext_of_isPullback hg <| by
+  map_one' := hom_ext_of_isPullback hg <| by
     simp [Hom.one_def, one_left_comp_of_isPullback hg hμ]
-  map_mul' x y := section_ext_of_isPullback hg <| by
+  map_mul' x y := hom_ext_of_isPullback hg <| by
     rw [mul_left_comp_of_mul_left_comp hg.w hμ]
     simp only [Over.homMk_left, hg.lift_fst, Hom.mul_def, Over.comp_left, ← Category.assoc]
     congr 1
@@ -94,7 +94,7 @@ theorem sectionsPullback_left_comp (x : 𝟙_ (Over S) ⟶ G) :
 theorem eq_sectionsPullback_iff {x : 𝟙_ (Over S) ⟶ G} {y : 𝟙_ (Over S') ⟶ G'} :
     y = sectionsPullback hg hμ x ↔ y.left ≫ g = f ≫ x.left :=
   ⟨fun h ↦ h ▸ sectionsPullback_left_comp hg hμ x,
-    fun h ↦ section_ext_of_isPullback hg (h.trans (sectionsPullback_left_comp hg hμ x).symm)⟩
+    fun h ↦ hom_ext_of_isPullback hg (h.trans (sectionsPullback_left_comp hg hμ x).symm)⟩
 
 /-- **Base change of sections along the identity square** is the identity. -/
 @[simp]

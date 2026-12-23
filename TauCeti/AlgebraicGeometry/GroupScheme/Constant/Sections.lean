@@ -5,45 +5,46 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
-# Group schemes which are disjoint unions of sections
+# Monoid schemes which are disjoint unions of sections
 
-Let `G` be a group scheme over `S` and `φ : A →* G(S)` a homomorphism from an abstract group `A` to
-the group of sections of `G`. We say that `G` is **split by** `φ` when the sections `φ a` identify
-`G`, as a scheme over `S`, with the disjoint union of copies of `S` indexed by `A`
-(`TauCeti.GroupScheme.IsSplitBy`).
+Let `G` be a monoid scheme over `S`, for instance a group scheme, and `φ : A →* G(S)` a homomorphism
+from an abstract monoid `A` to the monoid of sections of `G`. We say that `G` is **split by** `φ`
+when the sections `φ a` identify `G`, as a scheme over `S`, with the disjoint union of copies of `S`
+indexed by `A` (`TauCeti.GroupScheme.IsSplitBy`).
 
-An unramified group scheme `G` is split by `φ` as soon as `φ` is injective on every fibre and every
-point of `G` lies on some section `φ a` (`TauCeti.GroupScheme.isSplitBy_of_unramified`): sections of
-an unramified morphism are open immersions, and two sections `φ a`, `φ b` which meet at a point of
-`S` agree over its residue field, so that `φ (a / b)` meets the identity section there.
+If `A` is a group, an unramified monoid scheme `G` is split by `φ` as soon as `φ a` meets the
+identity section only for `a = 1` and every point of `G` lies on some section `φ a`
+(`TauCeti.GroupScheme.isSplitBy_of_unramified`): sections of an unramified morphism are open
+immersions, and two sections `φ a`, `φ b` which meet at a point of `S` agree over its residue field,
+so that `φ (a / b)` meets the identity section there.
 
 When `G` is split by `φ`, a morphism from `G` to a scheme `H` over `S` is the same as a family of
 sections of `H` indexed by `A` (`TauCeti.GroupScheme.IsSplitBy.desc`, `IsSplitBy.eq_desc_iff`). If
 `H` is a monoid scheme, the homomorphisms `G ⟶ H` are the families which are homomorphisms
-`A →* H(S)` (`TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`). If `H` is an unramified monoid
-scheme, a homomorphism `G ⟶ H` is an open immersion when the resulting homomorphism `A →* H(S)` is
-injective on every fibre
+`A →* H(S)` (`TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`). If moreover `A` is a group and `H` is
+unramified, a homomorphism `G ⟶ H` is an open immersion when the resulting homomorphism
+`A →* H(S)` is injective on every fibre
 (`TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`).
 
-The group laws on sections are written multiplicatively, and `G(S)` is the group of morphisms
+The laws on sections are written multiplicatively, and `G(S)` is the monoid of morphisms
 `𝟙_ (Over S) ⟶ G`.
 
 ## Main definitions
 
-* `TauCeti.GroupScheme.IsSplitBy φ`: the group scheme `G` is the disjoint union of the sections
+* `TauCeti.GroupScheme.IsSplitBy φ`: the monoid scheme `G` is the disjoint union of the sections
   `φ a`.
-* `TauCeti.GroupScheme.IsSplitBy.desc`: the morphism out of a split group scheme with prescribed
+* `TauCeti.GroupScheme.IsSplitBy.desc`: the morphism out of a split monoid scheme with prescribed
   values on the sections `φ a`.
 
 ## Main results
 
-* `TauCeti.GroupScheme.isSplitBy_of_unramified`: the criterion for unramified group schemes.
+* `TauCeti.GroupScheme.isSplitBy_of_unramified`: the criterion for unramified monoid schemes.
 * `TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`: homomorphisms are detected on the sections `φ a`.
 * `TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`: homomorphisms to unramified
   monoid schemes which are injective on the fibres of the sections are open immersions.
@@ -66,13 +67,11 @@ variable {S : Scheme.{u}} {G H : Over S}
 
 /-! ### Disjoint sections of an unramified monoid scheme -/
 
-variable {A : Type*} [Group A]
-
 /-- **Disjoint sections of an unramified monoid scheme.** If the monoid scheme `G` is unramified
 over `S` and the homomorphism `φ : A →* G(S)` from a group `A` is injective on every fibre, that is,
 `φ a` meets the identity section only for `a = 1`, then the sections `φ a` embed the disjoint union
 of copies of `S` indexed by `A` as an open subscheme of `G`. -/
-theorem isOpenImmersion_sigmaDesc_left [Small.{u} A] [MonObj G]
+theorem isOpenImmersion_sigmaDesc_left {A : Type*} [Group A] [Small.{u} A] [MonObj G]
     [AlgebraicGeometry.Unramified G.hom] {φ : A →* (𝟙_ (Over S) ⟶ G)}
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1) :
     IsOpenImmersion (Sigma.desc fun a ↦ (φ a).left) := by
@@ -89,7 +88,13 @@ theorem isOpenImmersion_sigmaDesc_left [Small.{u} A] [MonObj G]
   rw [div_eq_mul_inv, map_mul, MonObj.comp_mul, ← ht, ← MonObj.comp_mul, ← map_mul,
     mul_inv_cancel, map_one]
 
-variable [GrpObj G] {φ : A →* (𝟙_ (Over S) ⟶ G)} [Small.{u} A]
+/-! ### Monoid schemes split by sections -/
+
+variable [MonObj G]
+
+section Monoid
+
+variable {A : Type*} [Monoid A] [Small.{u} A] {φ : A →* (𝟙_ (Over S) ⟶ G)}
 
 /-- **`G` is split by `φ : A →* G(S)`** when the sections `φ a` exhibit `G` as the disjoint union of
 copies of `S` indexed by `A`. -/
@@ -98,18 +103,6 @@ def IsSplitBy (φ : A →* (𝟙_ (Over S) ⟶ G)) : Prop :=
 
 /-- The defining condition of `IsSplitBy`. -/
 theorem isSplitBy_iff : IsSplitBy φ ↔ IsIso (Sigma.desc fun a ↦ (φ a).left) := Iff.rfl
-
-/-- **An unramified group scheme covered by its sections is split.** If `G` is unramified over `S`,
-the homomorphism `φ : A →* G(S)` is injective on every fibre and every point of `G` lies on some
-section `φ a`, then `G` is split by `φ`. -/
-theorem isSplitBy_of_unramified [AlgebraicGeometry.Unramified G.hom]
-    (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1)
-    (hs : ∀ z : G.left, ∃ (a : A) (s : S), (φ a).left s = z) : IsSplitBy φ := by
-  refine isSplitBy_iff.mpr <| (isIso_iff_isOpenImmersion_and_surjective _).2
-    ⟨isOpenImmersion_sigmaDesc_left hφ, ⟨fun z ↦ ?_⟩⟩
-  obtain ⟨a, s, rfl⟩ := hs z
-  exact ⟨Sigma.ι (fun _ : A ↦ (𝟙_ (Over S)).left) a s, by
-    rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]⟩
 
 namespace IsSplitBy
 
@@ -121,7 +114,7 @@ isomorphism. -/
 theorem isIso : IsIso (Sigma.desc fun a ↦ (φ a).left) :=
   isSplitBy_iff.mp h
 
-/-- Morphisms out of a group scheme split by `φ` agree if they agree on the sections `φ a`. -/
+/-- Morphisms out of a monoid scheme split by `φ` agree if they agree on the sections `φ a`. -/
 theorem hom_ext {f g : G ⟶ H} (hfg : ∀ a, φ a ≫ f = φ a ≫ g) : f = g := by
   have := h.isIso
   ext1
@@ -129,7 +122,7 @@ theorem hom_ext {f g : G ⟶ H} (hfg : ∀ a, φ a ≫ f = φ a ≫ g) : f = g :
   exact Sigma.hom_ext _ _ fun a ↦ by
     simpa only [Sigma.ι_comp_desc_assoc, Over.comp_left] using congrArg (·.left) (hfg a)
 
-/-- Morphisms out of the square of a group scheme split by `φ` agree if they agree on the pairs of
+/-- Morphisms out of the square of a monoid scheme split by `φ` agree if they agree on the pairs of
 sections `(φ a, φ b)`. -/
 theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
     (hfg : ∀ a b, lift (φ a) (φ b) ≫ f = lift (φ a) (φ b) ≫ g) : f = g := by
@@ -149,7 +142,7 @@ theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
   exact (Category.assoc _ _ _).trans
     ((congrArg (_ ≫ ·.left) (hfg a b)).trans (Category.assoc _ _ _).symm)
 
-/-- The morphism out of a group scheme split by `φ` which takes the value `y a` on the section
+/-- The morphism out of a monoid scheme split by `φ` which takes the value `y a` on the section
 `φ a`. -/
 noncomputable def desc (y : A → (𝟙_ (Over S) ⟶ H)) : G ⟶ H :=
   have := h.isIso
@@ -173,7 +166,7 @@ theorem eq_desc_iff {f : G ⟶ H} {y : A → (𝟙_ (Over S) ⟶ H)} :
     f = h.desc y ↔ ∀ a, φ a ≫ f = y a :=
   ⟨fun hf a ↦ by rw [hf, comp_desc], fun hf ↦ h.hom_ext fun a ↦ by rw [hf, comp_desc]⟩
 
-/-- **Homomorphisms out of a split group scheme.** A morphism `f` from a group scheme split by `φ`
+/-- **Homomorphisms out of a split monoid scheme.** A morphism `f` from a monoid scheme split by `φ`
 to a monoid scheme is a homomorphism exactly when `a ↦ φ a ≫ f` is one. -/
 theorem isMonHom_iff [MonObj H] {f : G ⟶ H} :
     IsMonHom f ↔ φ 1 ≫ f = 1 ∧ ∀ a b, φ (a * b) ≫ f = (φ a ≫ f) * (φ b ≫ f) := by
@@ -182,17 +175,38 @@ theorem isMonHom_iff [MonObj H] {f : G ⟶ H} :
   · rw [MonObj.one_eq_one, ← map_one φ, h1, MonObj.one_eq_one]
   · rw [← Category.assoc, ← Hom.mul_def, ← map_mul, hf, Hom.mul_def, lift_map_assoc]
 
-/-- The morphism out of a split group scheme given by a homomorphism `ψ : A →* H(S)` is a
+/-- The morphism out of a split monoid scheme given by a homomorphism `ψ : A →* H(S)` is a
 homomorphism. -/
 theorem isMonHom_desc [MonObj H] (ψ : A →* (𝟙_ (Over S) ⟶ H)) : IsMonHom (h.desc ψ) :=
   h.isMonHom_iff.mpr ⟨by rw [comp_desc, map_one],
     fun a b ↦ by rw [comp_desc, comp_desc, comp_desc, map_mul]⟩
 
-/-- **Homomorphisms from a split group scheme to an unramified monoid scheme.** Let `G` be split
-by `φ` and let the monoid scheme `H` be unramified over `S`. A homomorphism `f : G ⟶ H` for which
-`a ↦ φ a ≫ f` is injective on every fibre is an open immersion. -/
-theorem isOpenImmersion_left_of_unramified [MonObj H] [AlgebraicGeometry.Unramified H.hom]
-    (f : G ⟶ H) [IsMonHom f]
+end IsSplitBy
+
+end Monoid
+
+section Group
+
+variable {A : Type*} [Group A] [Small.{u} A] {φ : A →* (𝟙_ (Over S) ⟶ G)}
+
+/-- **An unramified monoid scheme covered by its sections is split.** If `G` is unramified over `S`,
+the homomorphism `φ : A →* G(S)` from a group `A` is injective on every fibre and every point of `G`
+lies on some section `φ a`, then `G` is split by `φ`. -/
+theorem isSplitBy_of_unramified [AlgebraicGeometry.Unramified G.hom]
+    (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1)
+    (hs : ∀ z : G.left, ∃ (a : A) (s : S), (φ a).left s = z) : IsSplitBy φ := by
+  refine isSplitBy_iff.mpr <| (isIso_iff_isOpenImmersion_and_surjective _).2
+    ⟨isOpenImmersion_sigmaDesc_left hφ, ⟨fun z ↦ ?_⟩⟩
+  obtain ⟨a, s, rfl⟩ := hs z
+  exact ⟨Sigma.ι (fun _ : A ↦ (𝟙_ (Over S)).left) a s, by
+    rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]⟩
+
+/-- **Homomorphisms from a split monoid scheme to an unramified monoid scheme.** Let `G` be split
+by `φ : A →* G(S)`, where `A` is a group, and let the monoid scheme `H` be unramified over `S`. A
+homomorphism `f : G ⟶ H` for which `a ↦ φ a ≫ f` is injective on every fibre is an open
+immersion. -/
+theorem IsSplitBy.isOpenImmersion_left_of_unramified (h : IsSplitBy φ) [MonObj H]
+    [AlgebraicGeometry.Unramified H.hom] (f : G ⟶ H) [IsMonHom f]
     (hf : ∀ (a : A) (s : S), (φ a ≫ f).left s = (1 : 𝟙_ (Over S) ⟶ H).left s → a = 1) :
     IsOpenImmersion f.left := by
   have := h.isIso
@@ -205,6 +219,6 @@ theorem isOpenImmersion_left_of_unramified [MonObj H] [AlgebraicGeometry.Unramif
     Sigma.hom_ext _ _ fun a ↦ by simp [ψ]
   rwa [← hd, MorphismProperty.cancel_left_of_respectsIso @IsOpenImmersion] at hψ
 
-end IsSplitBy
+end Group
 
 end TauCeti.GroupScheme

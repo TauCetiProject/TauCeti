@@ -133,7 +133,7 @@ noncomputable def pointsBaseChangeEquiv :
       (Over.mk f ⟶ Over.mk E.structureMap) where
   toFun P := Over.homMk (P.left ≫ g) (by simp [Category.assoc, hg.w])
   invFun Q := Over.homMk (hg.lift Q.left (𝟙 S') (by simpa using Over.w Q)) (by simp)
-  left_inv P := Over.section_ext_of_isPullback (G := Over.mk E.structureMap)
+  left_inv P := Over.hom_ext_of_isPullback (G := Over.mk E.structureMap)
     (G' := Over.mk E'.structureMap) hg (by simp)
   right_inv Q := by ext1; simp
   map_mul' P Q := by
