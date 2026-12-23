@@ -251,6 +251,14 @@ private lemma sum_dougallTerm_succ (n : ℕ) {a b c d f : R}
   rw [sum_range_succ]
   linear_combination htel + dougallCert_add_dougallTerm n a b c d f
 
+/-- Since `(-1) ^ m * (-1) ^ m = 1`, the rising factorial at `y - X` is `(-1) ^ m` times
+`(-1) ^ m` times itself; the inner product is monic by
+`TauCeti.isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X`. -/
+private lemma eval_C_sub_X_eq_C_mul (y : R) (m : ℕ) :
+    (ascPochhammer R[X] m).eval (C y - X) =
+      C ((-1) ^ m) * (C ((-1) ^ m) * (ascPochhammer R[X] m).eval (C y - X)) := by
+  rw [← mul_assoc, ← C_mul, neg_one_pow_mul_neg_one_pow, C_1, one_mul]
+
 /-- The coefficient of `X ^ (2n)` in the typical product of the polynomial Dougall sum with
 `d = X` and `f = g - X`, for `n = k + l`. -/
 private lemma coeff_dougall_product (x : R) (k l : ℕ) (g y z : R) :
@@ -258,12 +266,13 @@ private lemma coeff_dougall_product (x : R) (k l : ℕ) (g y z : R) :
       ((ascPochhammer R[X] l).eval (C y - X) * (ascPochhammer R[X] l).eval (X + C z)))).coeff
         (2 * (k + l)) = (-1) ^ (k + l) * x := by
   nontriviality R
-  obtain ⟨p, hp, hp'⟩ := exists_isMonicOfDegree_ascPochhammer_eval_C_sub_X g k
-  obtain ⟨q, hq, hq'⟩ := exists_isMonicOfDegree_ascPochhammer_eval_C_sub_X y l
+  have hp := isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X g k
+  have hq := isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X y l
   have hm := (((isMonicOfDegree_X R).ascPochhammer_eval one_ne_zero k).mul hp).mul
     (hq.mul ((isMonicOfDegree_X_add_one z).ascPochhammer_eval one_ne_zero l))
   rw [show 1 * k + k + (l + 1 * l) = 2 * (k + l) by ring] at hm
-  rw [hp', hq', show ∀ u v w w' : R[X], C x * (u * (C ((-1) ^ k) * v) * (C ((-1) ^ l) * w * w')) =
+  rw [eval_C_sub_X_eq_C_mul g k, eval_C_sub_X_eq_C_mul y l,
+    show ∀ u v w w' : R[X], C x * (u * (C ((-1) ^ k) * v) * (C ((-1) ^ l) * w * w')) =
     C ((-1) ^ (k + l) * x) * (u * v * (w * w')) by intros; simp only [C_mul, pow_add]; ring,
     coeff_C_mul, ((isMonicOfDegree_iff _ _).1 hm).2, mul_one]
 
@@ -272,12 +281,12 @@ private lemma coeff_dougall_value (x y z : R) (n : ℕ) :
     (C x * ((ascPochhammer R[X] n).eval (C y - X) * (ascPochhammer R[X] n).eval (C z - X))).coeff
       (2 * n) = x := by
   nontriviality R
-  obtain ⟨p, hp, hp'⟩ := exists_isMonicOfDegree_ascPochhammer_eval_C_sub_X y n
-  obtain ⟨q, hq, hq'⟩ := exists_isMonicOfDegree_ascPochhammer_eval_C_sub_X z n
-  have hpq := hp.mul hq
+  have hpq := (isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X y n).mul
+    (isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X z n)
   rw [← two_mul] at hpq
-  rw [hp', hq', mul_mul_mul_comm, ← C_mul, neg_one_pow_mul_neg_one_pow, C_1, one_mul, coeff_C_mul,
-    ((isMonicOfDegree_iff _ _).1 hpq).2, mul_one]
+  rw [eval_C_sub_X_eq_C_mul y n, eval_C_sub_X_eq_C_mul z n, mul_mul_mul_comm, ← C_mul,
+    neg_one_pow_mul_neg_one_pow, C_1, one_mul, coeff_C_mul, ((isMonicOfDegree_iff _ _).1 hpq).2,
+    mul_one]
 
 /-- The coefficient of `X ^ (2n)` in a summand of the polynomial Dougall sum with `d = X` and
 `f = g - X`, for `n = k + l`. -/
@@ -302,6 +311,29 @@ private lemma coeff_dougallTerm (k l : ℕ) (a b c g : R) :
     Nat.add_sub_cancel_left, hf, hd, hmul]
   simp only [C_mul, C_pow, C_neg, C_1, hC, C_add, C_sub, C_eq_natCast, C_ofNat]
 
+/-- Dougall's sum with cleared denominators, stated with `dougallTerm`. -/
+private lemma sum_dougallTerm (n : ℕ) {a b c d f : R} (h : 2 * a + 1 = b + c + d + f - n) :
+    ∑ k ∈ range (n + 1), dougallTerm n a b c d f k =
+      (-1) ^ n * (ascPochhammer R (2 * n + 1)).eval a * (ascPochhammer R n).eval (a - b - c + 1) *
+        (ascPochhammer R n).eval (a - b - d + 1) * (ascPochhammer R n).eval (a - c - d + 1) := by
+  induction n generalizing f with
+  | zero => simp [dougallTerm]
+  | succ n ih =>
+    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by ring⟩
+    have hg : 2 * a + 1 = b + c + d + g - n := by
+      push_cast at h
+      linear_combination h
+    rw [sum_dougallTerm_succ n hg, ih hg, show 2 * (n + 1) + 1 = 2 * n + 1 + 1 + 1 by ring,
+      ascPochhammer_succ_eval_last n (x := a - b - c + 1) (y := g - (a - d))
+        (by linear_combination hg) rfl,
+      ascPochhammer_succ_eval_last n (x := a - b - d + 1) (y := g - (a - c))
+        (by linear_combination hg) rfl,
+      ascPochhammer_succ_eval_last n (x := a - c - d + 1) (y := g - (a - b))
+        (by linear_combination hg) rfl,
+      ascPochhammer_succ_eval (2 * n + 1 + 1), ascPochhammer_succ_eval (2 * n + 1), pow_succ]
+    push_cast
+    ring
+
 /-- **Dougall's sum with cleared denominators**: in every commutative ring, if
 `2a + 1 = b + c + d + f − n`, then
 `∑_{k ≤ n} (−1)ᵏ C(n, k) (a + 2k) (a)ₖ (a + n + 1 + k)ₙ₋ₖ ∏ₓ (x)ₖ (a − x + 1 + k)ₙ₋ₖ`, with `x`
@@ -321,24 +353,7 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer_dougall (n : ℕ) {a b c d f : 
           (ascPochhammer R (n - k)).eval (a - f + 1 + k)) =
       (-1) ^ n * (ascPochhammer R (2 * n + 1)).eval a * (ascPochhammer R n).eval (a - b - c + 1) *
         (ascPochhammer R n).eval (a - b - d + 1) * (ascPochhammer R n).eval (a - c - d + 1) := by
-  change ∑ k ∈ range (n + 1), dougallTerm n a b c d f k = _
-  induction n generalizing f with
-  | zero => simp [dougallTerm]
-  | succ n ih =>
-    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by ring⟩
-    have hg : 2 * a + 1 = b + c + d + g - n := by
-      push_cast at h
-      linear_combination h
-    rw [sum_dougallTerm_succ n hg, ih hg, show 2 * (n + 1) + 1 = 2 * n + 1 + 1 + 1 by ring,
-      ascPochhammer_succ_eval_last n (x := a - b - c + 1) (y := g - (a - d))
-        (by linear_combination hg) rfl,
-      ascPochhammer_succ_eval_last n (x := a - b - d + 1) (y := g - (a - c))
-        (by linear_combination hg) rfl,
-      ascPochhammer_succ_eval_last n (x := a - c - d + 1) (y := g - (a - b))
-        (by linear_combination hg) rfl,
-      ascPochhammer_succ_eval (2 * n + 1 + 1), ascPochhammer_succ_eval (2 * n + 1), pow_succ]
-    push_cast
-    ring
+  simpa only [dougallTerm] using sum_dougallTerm n h
 
 /-- **The terminating Rogers–Dougall sum with cleared denominators**: in every commutative ring,
 `∑_{k ≤ n} (−1)ᵏ C(n, k) (a + 2k) (a)ₖ (b)ₖ (c)ₖ (a + n + 1 + k)ₙ₋ₖ (a − b + 1 + k)ₙ₋ₖ
@@ -357,11 +372,9 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer_rogersDougall (n : ℕ) (a b c 
   -- the limit `d → ∞`: in Dougall's sum over `R[X]`, with `d = X` and `f = g - X`, compare the
   -- coefficients of `X ^ (2n)`
   set g := 2 * a + 1 + n - b - c with hg
-  have h := sum_neg_one_pow_mul_choose_ascPochhammer_dougall n
-    (a := C a) (b := C b) (c := C c) (d := X) (f := C g - X) (by
+  have h := sum_dougallTerm n (a := C a) (b := C b) (c := C c) (d := X) (f := C g - X) (by
       simp only [hg, C_sub, C_add, C_mul, C_1, C_eq_natCast, C_ofNat]
       ring)
-  change ∑ k ∈ range (n + 1), dougallTerm n (C a) (C b) (C c) X (C g - X) k = _ at h
   have hval : (-1) ^ n * (ascPochhammer R[X] (2 * n + 1)).eval (C a) *
       (ascPochhammer R[X] n).eval (C a - C b - C c + 1) *
       (ascPochhammer R[X] n).eval (C a - C b - X + 1) *

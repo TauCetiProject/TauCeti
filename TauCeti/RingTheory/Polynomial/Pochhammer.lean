@@ -831,17 +831,19 @@ theorem prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul {K : Type*} [Field K] [Ne
         rw [← two_pow_mul_ascPochhammer_eval_div_two, ← two_pow_mul_ascPochhammer_eval_div_two, h4]
         ring
 
-/-- Over a nontrivial ring, the rising factorial of length `n` at `x - X` is `(-1) ^ n` times a
-monic polynomial of degree `n`. -/
-theorem exists_isMonicOfDegree_ascPochhammer_eval_C_sub_X
+/-- Over a nontrivial ring, `(-1) ^ n` times the rising factorial of length `n` at `x - X` is
+monic of degree `n`: it is the rising factorial at `X + 1 - x - n`. -/
+theorem isMonicOfDegree_C_neg_one_pow_mul_ascPochhammer_eval_C_sub_X
     [CommRing R] [Nontrivial R] (x : R) (n : ℕ) :
-    ∃ p : R[X], p.IsMonicOfDegree n ∧ (ascPochhammer R[X] n).eval (C x - X) = C ((-1) ^ n) * p := by
-  refine ⟨(ascPochhammer R[X] n).eval (X + C (1 - x - n)), ?_, ?_⟩
-  · simpa using (isMonicOfDegree_X_add_one (1 - x - n)).ascPochhammer_eval one_ne_zero n
-  · rw [C_pow, C_neg, C_1, ← ascPochhammer_eval_neg_sub_add_one]
+    (C ((-1) ^ n) * (ascPochhammer R[X] n).eval (C x - X)).IsMonicOfDegree n := by
+  have h : C ((-1) ^ n) * (ascPochhammer R[X] n).eval (C x - X) =
+      (ascPochhammer R[X] n).eval (X + C (1 - x - n)) := by
+    rw [C_pow, C_neg, C_1, ← ascPochhammer_eval_neg_sub_add_one]
     congr 1
     simp only [C_sub, C_1, C_eq_natCast]
     ring
+  rw [h]
+  simpa using (isMonicOfDegree_X_add_one (1 - x - n)).ascPochhammer_eval one_ne_zero n
 
 /-- The very-well-poised factor: `a (a/2 + 1)ₖ (a/2 + k)ₙ₋ₖ = (a/2)ₙ (a + 2k)`. -/
 theorem mul_ascPochhammer_eval_half_add_one {K : Type*} [Field K] [NeZero (2 : K)] (a : K)
