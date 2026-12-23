@@ -688,4 +688,13 @@ theorem existsUnique_dominantWeight (l : Fin n → ℤ) :
   rintro ⟨d, hd⟩ ⟨σ, rfl⟩
   exact (dominantWeightOf_coe ⟨_, hd⟩).symm.trans (dominantWeightOf_comp l σ)
 
+/-- For `n ≥ 1` every integer `m` is the sum of the entries of a dominant weight, namely of the
+dominant rearrangement of `(m, 0, …, 0)`: this is `(m, 0, …, 0)` if `m ≥ 0` and `(0, …, 0, m)`
+if `m < 0`. -/
+theorem DominantWeight.exists_sum_eq [NeZero n] (m : ℤ) :
+    ∃ l : DominantWeight n, ∑ i, l.val i = m := by
+  refine ⟨dominantWeightOf (Pi.single 0 m), ?_⟩
+  rw [coe_dominantWeightOf]
+  exact (Equiv.sum_comp (dominantSort _) (Pi.single 0 m)).trans (by simp)
+
 end TauCeti
