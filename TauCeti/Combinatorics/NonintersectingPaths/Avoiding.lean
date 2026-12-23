@@ -91,9 +91,10 @@ private theorem eq_one_of_isVertexDisjoint {σ : Equiv.Perm (Option S)}
     · exact (Option.some_ne_none y (σ.injective ((hsome y).trans hσ.symm))).elim
   · exact hsome x
 
-/-- The vertex-disjoint families from the sources `s`, `S` to the sinks `t`, `S` that join `s` to
-`t` and each point of `S` to itself have the same total weight as the paths from `s` to `t` through
-no point of `S`. -/
+/-- Suppose that there are only finitely many closed paths at each point of the finite set `S`, so
+that all of them are trivial. Then the vertex-disjoint families from the sources `s`, `S` to the
+sinks `t`, `S` that join `s` to `t` and each point of `S` to itself have the same total weight as
+the paths from `s` to `t` through no point of `S`. -/
 theorem disjointWeight_eq_finsum_avoiding [AddCommMonoid R] [CommMonoid R]
     (w : ∀ {x y : V}, (x ⟶ y) → R) (s t : V) (S : Finset V)
     [∀ x : S, Finite (Path (x : V) x)] :
@@ -125,9 +126,10 @@ section CommRing
 
 variable [CommRing R] [DecidableEq V]
 
-/-- **Paths avoiding a finite set.** The total weight of the paths from `s` to `t` through no point
-of the finite set `S` is the determinant of the path matrix with the sources `s`, `S` and the
-sinks `t`, `S`. -/
+/-- **Paths avoiding a finite set.** Let `S` be a finite set of vertices, and suppose that only
+finitely many paths join each of the sources `s`, `S` to each of the sinks `t`, `S`. Then the total
+weight of the paths from `s` to `t` through no point of `S` is the determinant of the path matrix
+with these sources and sinks. -/
 theorem finsum_weight_avoiding_eq_det (w : ∀ {x y : V}, (x ⟶ y) → R) (s t : V) (S : Finset V)
     [∀ i j : Option S, Finite (Path (i.elim s (↑)) (j.elim t (↑) : V))] :
     ∑ᶠ p : {p : Path s t // ∀ z ∈ p.vertices, z ∉ S}, p.val.weight w =
@@ -137,9 +139,10 @@ theorem finsum_weight_avoiding_eq_det (w : ∀ {x y : V}, (x ⟶ y) → R) (s t 
   rw [det_pathMatrix_eq_disjointWeight _ _ _ fun σ hσ P hP ↦ hσ (eq_one_of_isVertexDisjoint hP),
     disjointWeight_eq_finsum_avoiding]
 
-/-- **Counting paths that avoid a finite set** (Stanley). The number of paths from `s` to `t`
-through no point of the finite set `S` is the determinant of the matrix of the numbers of paths
-from the sources `s`, `S` to the sinks `t`, `S`. -/
+/-- **Counting paths that avoid a finite set** (Stanley). Let `S` be a finite set of vertices, and
+suppose that only finitely many paths join each of the sources `s`, `S` to each of the sinks `t`,
+`S`. Then the number of paths from `s` to `t` through no point of `S` is the determinant of the
+matrix of the numbers of paths from these sources to these sinks. -/
 theorem card_path_avoiding_eq_det (s t : V) (S : Finset V)
     [∀ i j : Option S, Finite (Path (i.elim s (↑)) (j.elim t (↑) : V))] :
     (Nat.card {p : Path s t // ∀ z ∈ p.vertices, z ∉ S} : R) =
