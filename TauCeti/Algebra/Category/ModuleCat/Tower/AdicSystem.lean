@@ -342,8 +342,8 @@ end Finite
 
 variable [IsPrecomplete I F.lim]
 
-/-- If the limit is precomplete, the kernel of each projection is the corresponding
-adic filtration step. Apply successive approximation with the limit itself as source. -/
+/-- The kernel of the projection `lim Mₙ → Mₙ` is `I^{n+1} lim Mₙ` when the limit is
+`I`-adically precomplete (compare EGA I, Ch. 0, 7.2.9). -/
 theorem ker_limπ (n : ℕ) : LinearMap.ker (F.limπ n) = I ^ (n + 1) • ⊤ := by
   refine le_antisymm (fun z hz ↦ ?_) (hF.pow_smul_top_le_ker _)
   obtain ⟨a, ha, he⟩ := hF.exists_mem_pow_smul_top_eq (φ := LinearMap.id)
