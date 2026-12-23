@@ -36,7 +36,7 @@ pinching conditions and deform it by `ℓ_(a,b)` to build the later cones of the
 
 ## Main results
 
-* `TauCeti.FourTensor.IsBivectorSymmetric.two_smul_sq_le_curvatureEndomorphism_reactionTensor`:
+* `TauCeti.FourTensor.IsBivectorSymmetric.two_smul_mul_self_le_curvatureEndomorphism_reactionTensor`:
   `2 R² ≤ Q(R)` for a nonnegative curvature operator `R`.
 * `TauCeti.FourTensor.IsBivectorSymmetric.isPositive_curvatureEndomorphism_reactionTensor`:
   `Q(R) ≥ 0` for `R ≥ 0`.
@@ -66,7 +66,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- **`Q(R) ≥ 2 R²` for `R ≥ 0`.** For a bivector-symmetric four-tensor `r` whose bivector operator
 `R` is positive, the bivector operator of the reaction tensor `Q(r) = 2 (R² + R#)` dominates
 `2 R²` in the Loewner order, the difference `2 R#` being positive. -/
-theorem IsBivectorSymmetric.two_smul_sq_le_curvatureEndomorphism_reactionTensor
+theorem IsBivectorSymmetric.two_smul_mul_self_le_curvatureEndomorphism_reactionTensor
     (hr : IsBivectorSymmetric r) (hR : (curvatureEndomorphism r).IsPositive) :
     (2 : ℝ) • (curvatureEndomorphism r * curvatureEndomorphism r) ≤
       curvatureEndomorphism (reactionTensor r) := by
@@ -83,7 +83,7 @@ theorem IsBivectorSymmetric.isPositive_curvatureEndomorphism_reactionTensor
       LinearMap.isPositive_adjoint_comp_self (curvatureEndomorphism r)
   rw [← LinearMap.nonneg_iff_isPositive] at hsq ⊢
   exact (smul_nonneg zero_le_two hsq).trans
-    (hr.two_smul_sq_le_curvatureEndomorphism_reactionTensor hR)
+    (hr.two_smul_mul_self_le_curvatureEndomorphism_reactionTensor hR)
 
 /-- The reaction tensor `Q(r)` of an algebraic curvature tensor `r` with nonnegative curvature
 operator has nonnegative curvature operator. -/
@@ -112,7 +112,7 @@ theorem reactionTensor_mem_interior_nonnegCurvatureOperatorCone
   -- `R ω ≠ 0` since `⟪R ω, ω⟫ > 0`, and `⟪Q(R) ω, ω⟫ - 2 ⟪R ω, R ω⟫ = 2 ⟪R# ω, ω⟫ ≥ 0`.
   have hRω : R ω ≠ 0 := fun h ↦ by simpa [h] using hpos ω hω
   have hle := (LinearMap.le_def.mp
-    (hsymm.two_smul_sq_le_curvatureEndomorphism_reactionTensor hR)).inner_nonneg_left ω
+    (hsymm.two_smul_mul_self_le_curvatureEndomorphism_reactionTensor hR)).inner_nonneg_left ω
   rw [LinearMap.sub_apply, inner_sub_left, LinearMap.smul_apply, mul_apply_eq_comp,
     real_inner_smul_left, hR.isSymmetric (R ω) ω, sub_nonneg] at hle
   exact lt_of_lt_of_le (mul_pos two_pos (real_inner_self_pos.mpr hRω)) hle
@@ -121,14 +121,8 @@ theorem reactionTensor_mem_interior_nonnegCurvatureOperatorCone
 tensors with nonnegative curvature operator is invariant under the reaction ODE `R' = Q(R)`. -/
 theorem isReactionInvariant_nonnegCurvatureOperatorCone :
     IsReactionInvariant
-      (Subtype.val '' (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) := by
-  let C := nonnegCurvatureOperatorCone V
-  let S := algebraicCurvatureSubmodule V
-  refine isReactionInvariant_of_forall_add_reactionTensor_mem
-    (by simpa only [Submodule.coe_subtype] using C.convex.linear_image S.subtype)
-    (isClosed_algebraicCurvatureSubmodule.isClosedEmbedding_subtypeVal.isClosedMap _ C.isClosed)
-    ?_
-  rintro _ ⟨s, hs, rfl⟩
-  exact ⟨_, C.add_mem hs (reactionTensor_mem_nonnegCurvatureOperatorCone hs), rfl⟩
+      (Subtype.val '' (nonnegCurvatureOperatorCone V : Set (algebraicCurvatureSubmodule V))) :=
+  isReactionInvariant_image_val_of_forall_reactionTensor_mem _ fun _ ↦
+    reactionTensor_mem_nonnegCurvatureOperatorCone
 
 end TauCeti.FourTensor
