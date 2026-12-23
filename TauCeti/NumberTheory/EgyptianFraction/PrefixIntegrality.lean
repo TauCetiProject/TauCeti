@@ -23,12 +23,10 @@ public section
 
 open scoped BigOperators
 
-namespace TauCeti
-
 /-- **Integrality of a cleared unit-fraction residual.** A finite family of positive natural
 denominators whose reciprocal sum is less than one has a positive natural residual after
 clearing denominators. -/
-theorem exists_pos_nat_eq_prod_mul_one_sub_sum_one_div {ι : Type*} (s : Finset ι)
+theorem Finset.exists_pos_nat_eq_prod_mul_one_sub_sum_one_div {ι : Type*} (s : Finset ι)
     (d : ι → ℕ) (hd : ∀ i ∈ s, 0 < d i) (hs : ∑ i ∈ s, (1 : ℚ) / d i < 1) :
     ∃ t : ℕ, 0 < t ∧
       ((∏ i ∈ s, d i : ℕ) : ℚ) * (1 - ∑ i ∈ s, (1 : ℚ) / d i) = t := by
@@ -55,6 +53,8 @@ theorem exists_pos_nat_eq_prod_mul_one_sub_sum_one_div {ι : Type*} (s : Finset 
   rw [hclear]
   exact (Nat.cast_sub hAP).symm
 
+namespace TauCeti
+
 /-- **Prefix integrality for a unit-fraction sum.** If positive natural denominators have reciprocal
 sum one, then the product of the denominators in any proper prefix times the remaining sum is a
 positive natural number. -/
@@ -64,7 +64,7 @@ theorem exists_pos_nat_eq_prod_mul_one_sub_sum_range_one_div (d : ℕ → ℕ) (
     ∃ t : ℕ, 0 < t ∧
       ((∏ i ∈ Finset.range j, d i : ℕ) : ℚ) *
         (1 - ∑ i ∈ Finset.range j, (1 : ℚ) / d i) = t := by
-  apply exists_pos_nat_eq_prod_mul_one_sub_sum_one_div (Finset.range j) d
+  apply Finset.exists_pos_nat_eq_prod_mul_one_sub_sum_one_div (Finset.range j) d
     (fun i hi ↦ hd i (Finset.mem_range.mp hi).le)
   exact (Finset.sum_lt_sum_of_subset (Finset.range_subset_range.mpr hjk.le)
     (Finset.mem_range.mpr hjk) Finset.notMem_range_self
