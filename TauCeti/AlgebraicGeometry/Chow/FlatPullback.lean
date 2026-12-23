@@ -351,6 +351,7 @@ equivalence `F` on `Y` and `f` flat of pure relative dimension `n`, the cycle of
 `f^* (i_j)_* div (r j)` by the base-change identity of
 [Stacks, Lemma 42.15.1](https://stacks.math.columbia.edu/tag/02RG)
 (`AlgebraicGeometry.AlgebraicCycle.map_height_pullback_of_isPullback`). -/
+@[simp]
 theorem cycle_flatPullback [IsLocallyNoetherian X] [IsLocallyNoetherian Y] [Flat f] (n : ℕ)
     [PureRelativeDimension n f] :
     (F.flatPullback k f n).cycle = AlgebraicCycle.pullback f F.cycle := by
@@ -418,6 +419,7 @@ lemma flatPullback_eq_restrict (j : X ⟶ Y) [IsOpenImmersion j] [j.IsOver (Spec
 
 /-- Flat pullback along the identity, of pure relative dimension zero, is the identification
 `CH_m(X) ≃ CH_{m+0}(X)`. -/
+@[simp]
 lemma flatPullback_id {m : ℤ} :
     flatPullback k (𝟙 X) 0 (m := m) =
       (AddEquiv.cast (M := ChowGroup X) (by simp)).toAddMonoidHom := by
