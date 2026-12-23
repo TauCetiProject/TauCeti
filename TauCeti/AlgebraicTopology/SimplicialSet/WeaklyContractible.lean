@@ -50,7 +50,8 @@ Kan–Quillen model structure and is not proved here.
 
 * `SSet.constMaps K Z`: the constant maps `Z ⟶ Fun(K, Z)`, and `SSet.evalAt x Z`, evaluation at a
   vertex `x`, which is a retraction of it (`SSet.constMaps_evalAt`). Evaluation commutes with
-  postcomposition (`SSet.ihom_map_evalAt`). The lemma `SSet.curry_evalAt`
+  postcomposition (`SSet.ihom_map_evalAt`), and with restriction along a map
+  (`SSet.pre_app_comp_evalAt`). The lemma `SSet.curry_evalAt`
   evaluates curried maps, `SSet.evalAt_app_ihomObj₀Equiv_symm` evaluates the vertex given by a
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
@@ -110,6 +111,15 @@ lemma ihom_map_evalAt {X Y : SSet.{u}} (x : K _⦋0⦌) (f : X ⟶ Y) :
   rw [evalAt_eq, evalAt_eq, Category.assoc, ← ihom.ev_naturality,
     lift_whiskerLeft_assoc, comp_lift_assoc]
   simp
+
+variable {K} in
+/-- Restricting along `f : K ⟶ L` and evaluating at a vertex `x` of `K` is evaluation at `f x`. -/
+@[reassoc (attr := simp)]
+lemma pre_app_comp_evalAt {L : SSet.{u}} (f : K ⟶ L) (x : K _⦋0⦌) (Z : SSet.{u}) :
+    (pre f).app Z ≫ evalAt x Z = evalAt (f.app _ x) Z := by
+  rw [evalAt_eq, evalAt_eq, comp_lift_assoc, comp_const, Category.comp_id,
+    ← const_comp, ← Category.id_comp ((pre f).app Z), ← lift_whiskerLeft_assoc,
+    id_tensor_pre_app_comp_ev, lift_whiskerRight_assoc]
 
 variable {K} in
 /-- Evaluating a curried map at a vertex `x` of `K` restricts it to `x` on the first factor. -/
