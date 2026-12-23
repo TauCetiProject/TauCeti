@@ -13,7 +13,9 @@ import TauCeti.LinearAlgebra.Pi
 /-!
 # Triangular matrix coordinates
 
-Split a square matrix into its upper triangular and strict lower entries. For an upper
+Split a square matrix into its upper triangular and strict lower entries. An upper triangular
+matrix is assembled from its upper triangular entries alone
+(`Matrix.IsUpperTriangular.schurMatrixEquiv_mk_symm_fst_zero`). For an upper
 triangular matrix, the strict lower part of its commutator depends only on the strict lower
 entries of the other matrix, and its determinant is a product of diagonal gaps.
 -/
@@ -95,6 +97,13 @@ def schurMatrixEquiv : SchurCoordinates ι R ≃ₗ[R] Matrix ι ι R :=
   · intro hx i j h
     rw [schurMatrixEquiv_apply_of_gt x (by simpa only [id_eq] using h), hx]
     rfl
+
+/-- An upper triangular matrix is assembled from its upper triangular coordinates alone. -/
+@[simp] theorem _root_.Matrix.IsUpperTriangular.schurMatrixEquiv_mk_symm_fst_zero {A : Matrix ι ι R}
+    (hA : A.IsUpperTriangular) : schurMatrixEquiv ((schurMatrixEquiv.symm A).1, 0) = A := by
+  have h2 : (schurMatrixEquiv.symm A).2 = 0 :=
+    (isUpperTriangular_schurMatrixEquiv_iff _).1 (by rwa [LinearEquiv.apply_symm_apply])
+  rw [← h2, Prod.mk.eta, LinearEquiv.apply_symm_apply]
 
 /-- A singleton in the upper coordinates assembles to a single matrix entry. -/
 @[simp] theorem schurMatrixEquiv_single_upper (ij : {ij : ι × ι // ij.1 ≤ ij.2}) (a : R) :

@@ -234,6 +234,15 @@ theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
 theorem sq_ofReal_sqrt_two : (√2 : ℂ) ^ 2 = 2 := by
   rw [sq_ofReal_sqrt zero_le_two, ofReal_ofNat]
 
+/-- Scaling by `√2` cancels the denominator in a quadratic exponent. -/
+theorem sq_ofReal_sqrt_two_mul_div_two (z : ℂ) : (√2 * z) ^ 2 / 2 = z ^ 2 := by
+  rw [mul_pow, sq_ofReal_sqrt_two, mul_div_cancel_left₀ _ two_ne_zero]
+
+/-- Scaling by `√2` halves the denominator in a quadratic exponent. -/
+theorem sq_ofReal_sqrt_two_mul_div_four (z : ℂ) : (√2 * z) ^ 2 / 4 = z ^ 2 / 2 := by
+  rw [← sq_ofReal_sqrt_two_mul_div_two z, div_div]
+  norm_num
+
 /-- `(√3)² = 3` in `ℂ`. -/
 theorem sq_ofReal_sqrt_three : (√3 : ℂ) ^ 2 = 3 := by
   rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
@@ -266,3 +275,21 @@ theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
 
 end Complex
+
+namespace Nat
+
+open Complex
+
+/-- The half-integral powers of `2`: `2^{−m/2} = √2⁻ᵐ`. -/
+theorem two_cpow_neg_natCast_div_two (m : ℕ) :
+    (2 : ℂ) ^ (-(m / 2 : ℂ)) = ((√2 : ℂ) ^ m)⁻¹ := by
+  rw [ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, ← cpow_nat_mul, ← cpow_neg]
+  congr 1
+  ring
+
+/-- The product of two copies of the `n`th power of a real square root in `ℂ`. -/
+theorem ofReal_sqrt_pow_mul_self (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    (√x : ℂ) ^ n * (√x : ℂ) ^ n = (x : ℂ) ^ n := by
+  rw [← mul_pow, mul_self_ofReal_sqrt hx]
+
+end Nat

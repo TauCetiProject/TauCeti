@@ -32,7 +32,8 @@ modified-Bessel development in
   `Complex.hasSum_besselJEntire` and `Complex.differentiable_besselJEntire`), with derivative
   `E_ν' = -E_{ν+1}/2` (`Complex.hasDerivAt_besselJEntire`) and the recurrence
   `E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)` (`Complex.besselJEntire_eq_mul_sub_mul`), and
-  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`).
+  `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`). In particular `J_ν` is
+  measurable (`Complex.measurable_besselJ`).
 * The function `t ↦ J_ν(at)` of a real variable: for every complex `a` it is `a^ν t^ν E_ν(a² t²)`
   for `t ≥ 0` (`Complex.besselJ_mul_ofReal`) and has derivative `(ν/t) J_ν(at) − a J_{ν+1}(at)`
   (`Complex.hasDerivAt_besselJ_const_mul_ofReal`), equivalently `a J_{ν−1}(at) − (ν/t) J_ν(at)`
@@ -63,7 +64,7 @@ modified-Bessel development in
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.besselJEntire_zero_right`,
   `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
-  `Complex.besselJ_eq_cpow_mul_besselJEntire`
+  `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.measurable_besselJ`
 * `Complex.besselJ_mul_ofReal`, `Complex.two_mul_div_mul_besselJ_const_mul`,
   `Complex.hasDerivAt_besselJ_const_mul_of_succ`, `Complex.hasDerivAt_besselJ_const_mul_ofReal`,
   `Complex.hasDerivAt_besselJ_const_mul_ofReal'`
@@ -178,6 +179,14 @@ theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
     rw [← ofNat_mul_cpow, mul_div_cancel₀ _ two_ne_zero]
   rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
   field_simp
+
+/-- `J_ν` is measurable on `ℂ` for every complex order `ν`, although it need not be continuous
+across the cut of `zᵛ`. -/
+@[fun_prop]
+theorem measurable_besselJ (ν : ℂ) : Measurable (besselJ ν) := by
+  rw [funext (besselJ_eq_cpow_mul_besselJEntire ν)]
+  have hE := (differentiable_besselJEntire ν).continuous.measurable
+  fun_prop
 
 /-! ### The function `t ↦ J_ν(at)` of a real variable -/
 

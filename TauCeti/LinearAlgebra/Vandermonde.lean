@@ -144,8 +144,12 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 ## Main results
 
+* `TauCeti.det_vandermonde_eq_prod_finStrictUpper`: the Vandermonde determinant as one product
+  over the pairs `i < j`.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
+* `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
+  determinant, over any lattice-ordered commutative ring.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
   the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
@@ -205,18 +209,34 @@ namespace TauCeti
 
 open Finset Matrix Polynomial
 
+/-- The Vandermonde determinant is the product of the gaps `dⱼ - dᵢ` over the pairs `i < j`, indexed
+by the strictly increasing pairs. This is `Matrix.det_vandermonde` with a single product. -/
+theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R) :
+    (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
+  rw [det_vandermonde]
+  simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
+  rw [← Fintype.prod_sigma']
+  exact (Fintype.prod_equiv (Equiv.subtypeProdEquivSigmaSubtype fun i j : Fin n ↦ i < j) _ _
+    fun _ ↦ rfl).symm
+
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
 theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {n : ℕ} (d : Fin n → R) (k : ℕ) :
     |(vandermonde d).det| ^ k = ∏ ij : FinStrictUpper n, |d ij.val.2 - d ij.val.1| ^ k := by
-  let e := Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin n ↦ i < j)
-  have h : (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
-    rw [det_vandermonde]
-    simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
-    rw [← Fintype.prod_sigma']
-    exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
-  rw [h, Finset.abs_prod, Finset.prod_pow]
+  rw [det_vandermonde_eq_prod_finStrictUpper, Finset.abs_prod, Finset.prod_pow]
+
+/-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
+it multiplies by the sign of the permutation (`Matrix.det_permute`). Only a lattice order is
+needed, whereas `Matrix.abs_det_submatrix_equiv_equiv` asks for a linearly ordered ring. -/
+theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : ℕ}
+    (v : Fin n → R) (σ : Equiv.Perm (Fin n)) :
+    |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
+  have hV : vandermonde (v ∘ σ) = (vandermonde v).submatrix σ id := by
+    ext i j
+    simp [vandermonde_apply]
+  rw [hV, det_permute]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
 /-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
 superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these

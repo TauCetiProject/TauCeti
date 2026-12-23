@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # The quotient by a subrepresentation

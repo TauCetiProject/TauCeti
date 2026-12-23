@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.IsApply
+public import Mathlib.Algebra.Module.CharacterModule
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
@@ -18,6 +19,10 @@ points, and when `M` is finite its character module is finite with as many eleme
 `M` is infinite, so is its character module:
 
 * `TauCeti.CharacterModule.eval_injective`: evaluation embeds `M` in its double character module;
+* `TauCeti.CharacterModule.evalLinearMap`: evaluation as an `A`-linear map to the double
+  character module of a module over a commutative ring `A`;
+* `TauCeti.CharacterModule.evalLinearEquiv`: for a finite module `M` over a commutative ring `A`,
+  evaluation is an isomorphism `M ≃ₗ[A] CharacterModule (CharacterModule M)`;
 * instances `Finite (CharacterModule M)` and `Finite (M →+ AddCircle (1 : ℚ))` for finite `M`;
 * `TauCeti.natCard_characterModule`: `Nat.card (CharacterModule M) = Nat.card M` for every abelian
   group `M`; when `M` is infinite both sides are `0`;
@@ -133,7 +138,81 @@ theorem natCard_characterModule (M : Type*) [AddCommGroup M] :
         (CharacterModule.eval_injective M)).false
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
+/-- Every character of the character module of a finite abelian group is evaluation
+at a unique point. -/
+theorem CharacterModule.eval_bijective (M : Type*) [AddCommGroup M] [Finite M] :
+    Function.Bijective (AddMonoidHom.eval : M →+ CharacterModule (CharacterModule M)) :=
+  (CharacterModule.eval_injective M).bijective_of_nat_card_le
+    ((natCard_characterModule (CharacterModule M)).trans
+      (natCard_characterModule M)).le
+
+/-- Evaluation `m ↦ (y ↦ y m)`, Mathlib's `AddMonoidHom.eval`, as an `A`-linear map from a module
+to its double character module. -/
+def CharacterModule.evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
+    M →ₗ[A] CharacterModule (CharacterModule M) where
+  toFun := AddMonoidHom.eval
+  map_add' := map_add AddMonoidHom.eval
+  map_smul' _ _ := rfl
+
+/-- As a function, `TauCeti.CharacterModule.evalLinearMap` is Mathlib's `AddMonoidHom.eval`. -/
+theorem CharacterModule.coe_evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M]
+    [Module A M] : ⇑(CharacterModule.evalLinearMap A M) = AddMonoidHom.eval :=
+  (rfl)
+
+/-- Evaluation `m ↦ (y ↦ y m)` from a finite module to its double character module, as an
+isomorphism of `A`-modules. -/
+noncomputable def CharacterModule.evalLinearEquiv (A M : Type*) [CommRing A] [AddCommGroup M]
+    [Module A M] [Finite M] : M ≃ₗ[A] CharacterModule (CharacterModule M) :=
+  LinearEquiv.ofBijective (CharacterModule.evalLinearMap A M) (CharacterModule.eval_bijective M)
+
+/-- The underlying linear map of `TauCeti.CharacterModule.evalLinearEquiv` is
+`TauCeti.CharacterModule.evalLinearMap`. -/
+@[simp]
+theorem CharacterModule.evalLinearEquiv_toLinearMap (A M : Type*) [CommRing A] [AddCommGroup M]
+    [Module A M] [Finite M] :
+    (CharacterModule.evalLinearEquiv A M).toLinearMap = CharacterModule.evalLinearMap A M :=
+  (rfl)
+
 end TauCeti
+
+namespace CharacterModule
+
+open TauCeti.CharacterModule
+
+/-- `TauCeti.CharacterModule.evalLinearMap` evaluates characters. -/
+@[simp]
+theorem evalLinearMap_apply_apply (A : Type*) {M : Type*} [CommRing A] [AddCommGroup M]
+    [Module A M] (m : M) (y : CharacterModule M) : evalLinearMap A M m y = y m :=
+  (rfl)
+
+/-- `TauCeti.CharacterModule.evalLinearEquiv` evaluates characters. -/
+@[simp]
+theorem evalLinearEquiv_apply_apply (A : Type*) {M : Type*} [CommRing A]
+    [AddCommGroup M] [Module A M] [Finite M] (m : M) (y : CharacterModule M) :
+    evalLinearEquiv A M m y = y m :=
+  (rfl)
+
+/-- The inverse of `e = TauCeti.CharacterModule.evalLinearEquiv` recovers the point at which a
+character `ψ` of the character module evaluates: `y (e⁻¹ ψ) = ψ y`. -/
+@[simp]
+theorem apply_evalLinearEquiv_symm (A : Type*) {M : Type*} [CommRing A]
+    [AddCommGroup M] [Module A M] [Finite M] (ψ : CharacterModule (CharacterModule M))
+    (y : CharacterModule M) : y ((evalLinearEquiv A M).symm ψ) = ψ y :=
+  (evalLinearEquiv_apply_apply A _ y).symm.trans
+    (DFunLike.congr_fun ((evalLinearEquiv A M).apply_symm_apply ψ) y)
+
+end CharacterModule
+
+/-- Pulling a character back along a homomorphism from the character module of a finite
+abelian group gives evaluation at a point of that group. -/
+theorem AddMonoidHom.exists_eval_pullback {T X : Type*}
+    [AddCommGroup T] [Finite T] [AddCommGroup X]
+    (g : CharacterModule T →+ X) (ψ : CharacterModule X) :
+    ∃ t : T, ∀ χ : CharacterModule T, χ t = ψ (g χ) := by
+  obtain ⟨t, ht⟩ := (TauCeti.CharacterModule.eval_bijective T).surjective (ψ.comp g)
+  refine ⟨t, fun χ ↦ ?_⟩
+  exact (AddMonoidHom.eval_apply_apply t χ).symm.trans
+    ((DFunLike.congr_fun ht χ).trans (AddMonoidHom.comp_apply ψ g χ))
 
 /-- An isotropic subgroup `H` of a finite abelian group has squared order at most the order of
 the group if the adjoint `p` of the pairing is injective on `H`. In particular this applies to
