@@ -186,33 +186,13 @@ theorem mem_besselCongruenceSubgroup_of_besselU_mul {𝒪 : Subring R} {g : Rˣ}
     · simp
 
 /-- An isometry with entries in `𝒪` lies in `K_𝒪(1)` when `𝒪` is stable under the involution and the
-Gram matrix is invertible: the determinant `d` of the isometry satisfies `star d * d = 1`, so the
-inverse is `star d` times the adjugate matrix. -/
+Gram matrix is invertible: its inverse is integral too
+(`Matrix.inv_mem_matrix_of_mem_unitaryGroupOf`). -/
 theorem mem_besselCongruenceSubgroup_one_of_mem_matrix {𝒪 : Subring R}
     (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) (hJ : IsUnit (splitGram ϱ T)) {γ : unitaryGroupOf (splitGram ϱ T)}
     (hγ : ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈
-      𝒪.matrix) : γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
-  refine mem_besselCongruenceSubgroup_one.2 ⟨hγ, ?_⟩
-  obtain ⟨M, hM⟩ : ∃ M : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝒪, 𝒪.subtype.mapMatrix M =
-      ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :=
-    ⟨of fun i j ↦ ⟨_, Subring.mem_matrix.1 hγ i j⟩, by ext; simp⟩
-  have h_inv : ((γ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
-      (star (𝒪.subtype M.det) • 𝒪.subtype.mapMatrix M.adjugate) = 1 := by
-    rw [RingHom.map_det, RingHom.map_adjugate, hM, mul_smul_comm, mul_adjugate, smul_smul,
-      Unitary.star_mul_self_of_mem (det_mem_unitary_of_mem_unitaryGroupOf hJ γ.property), one_smul]
-  rw [Subgroup.coe_inv, Units.inv_eq_of_mul_eq_one_right h_inv]
-  exact Subring.mem_matrix.2 fun i j ↦
-    𝒪.mul_mem (h𝒪 _ M.det.property) (M.adjugate i j).property
-
-omit [StarRing R] [Fintype κ] [DecidableEq κ] in
-/-- The matrix of hyperbolic planes and an integral middle block is integral. -/
-theorem hyperbolicGram_mem_matrix {𝒪 : Subring R} {σ μ : Type*} [Fintype σ] [DecidableEq σ]
-    [Fintype μ] [DecidableEq μ] {M : Matrix μ μ R} (hM : M ∈ 𝒪.matrix) :
-    hyperbolicGram σ M ∈ 𝒪.matrix := by
-  have h_one (a b : σ) : (1 : Matrix σ σ R) a b ∈ 𝒪 := Subring.mem_matrix.1 (one_mem _) a b
-  refine Subring.mem_matrix.2 ?_
-  rintro (i | i | i) (j | j | j)
-  all_goals simp [h_one, Subring.mem_matrix.1 hM _ _]
+      𝒪.matrix) : γ ∈ besselCongruenceSubgroup ϱ T 𝒪 1 :=
+  mem_besselCongruenceSubgroup_one.2 ⟨hγ, inv_mem_matrix_of_mem_unitaryGroupOf hJ h𝒪 γ.property hγ⟩
 
 /-- **The `H`-part of an element of `U K_𝒪(g)` is determined up to `H ∩ K_𝒪(g)`.** If `h, h' ∈ H`,
 `u, u' ∈ U` and `y ∈ G_T` satisfy `u h y ∈ K_𝒪(g)` and `u' h' y ∈ K_𝒪(g)`, then

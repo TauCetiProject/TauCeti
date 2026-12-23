@@ -12,8 +12,10 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Isometry.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # The indefinite unitary group `U(p, q)`
@@ -44,6 +46,7 @@ The basic structure of these groups is recorded here.
   preservation of the values `⟨z, z⟩` alone; that statement, with the topological facts, is in
   `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup`.)
 * For invertible `A`, the determinant of an element of `unitaryGroupOf A` is a unitary scalar.
+  So the inverse of an element with entries in a subring stable under `star` has entries in it.
   For `U(p, q)` the inverse `A⁻¹ * star g * A` of `g` is `J * star g * J`.
 * The block-diagonal matrices `diag(A, D)` with `A ∈ U(p)` and `D ∈ U(q)` form a subgroup of
   `U(p, q)` isomorphic to `U(p) × U(q)` (`TauCeti.Matrix.indefiniteUnitaryGroup.fromBlocksHom`). It
@@ -182,6 +185,21 @@ theorem det_mem_unitary_of_mem_unitaryGroupOf (hA : IsUnit A) {g : GL n R}
   rw [det_mul, det_mul, star_eq_conjTranspose, det_conjTranspose, mul_right_comm] at h
   rw [Unitary.mem_iff_star_mul_self]
   exact ((isUnit_iff_isUnit_det A).mp hA).mul_eq_right.mp h
+
+/-- **An integral isometry has an integral inverse.** For invertible `A` and a subring `𝒪` stable
+under the involution, the inverse of an element `g` of `unitaryGroupOf A` with entries in `𝒪` has
+entries in `𝒪`: it is `star (det g)` times the adjugate of `g`. -/
+theorem inv_mem_matrix_of_mem_unitaryGroupOf (hA : IsUnit A) {𝒪 : Subring R}
+    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) {g : GL n R} (hg : g ∈ unitaryGroupOf A)
+    (hg𝒪 : (g : Matrix n n R) ∈ 𝒪.matrix) : ((g⁻¹ : GL n R) : Matrix n n R) ∈ 𝒪.matrix := by
+  obtain ⟨M, hM⟩ := exists_map_subtype_val_eq (s := (𝒪 : Set R)) (Subring.mem_matrix.1 hg𝒪)
+  replace hM : 𝒪.subtype.mapMatrix M = g := hM
+  have h_inv : (g : Matrix n n R) * (star (𝒪.subtype M.det) • 𝒪.subtype.mapMatrix M.adjugate) =
+      1 := by
+    rw [RingHom.map_det, RingHom.map_adjugate, hM, mul_smul_comm, mul_adjugate, smul_smul,
+      Unitary.star_mul_self_of_mem (det_mem_unitary_of_mem_unitaryGroupOf hA hg), one_smul]
+  rw [Units.inv_eq_of_mul_eq_one_right h_inv]
+  exact Subring.mem_matrix.2 fun i j ↦ 𝒪.mul_mem (h𝒪 _ M.det.property) (M.adjugate i j).property
 
 section Congruence
 

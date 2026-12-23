@@ -40,10 +40,10 @@ for every `y` holds because the part of this set in `H` is empty or a right cose
   open when `O` is, and compact when `O` is.
 * `TauCeti.measure_setOf_mul_mem_besselU_mul_le`: for a measure carried by `H` and invariant under
   right translation by `H`, the `h` with `h y ∈ U K(g)` have at most the mass of `K(g)`.
-* `TauCeti.HyperbolicBasis.exists_isLatticeDatum`: if the Gram matrix is integral and
-  `det T` has modulus `1`, an integral hyperbolic basis for which the coordinate at the last frame
-  vector is the coefficient at the second vector of the first pair, and an integral unit fixed by
-  the involution, are the basis and the level of a lattice datum.
+* `TauCeti.HyperbolicBasis.exists_isLatticeDatum`: if the Gram matrix is integral, an integral
+  hyperbolic basis for which the coordinate at the last frame vector is the coefficient at the
+  second vector of the first pair, and an integral unit fixed by the involution, are the basis and
+  the level of a lattice datum.
 
 ## Attribution
 
@@ -200,39 +200,21 @@ variable {A : Type*} [CommRing A] [StarRing A] {ϱ : ℕ} {κ ι : Type*} [Finty
   [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
   [ContinuousStar A] [PolishSpace A] [BorelSpace A] {P : HermitianPlace A} {O : Subring A}
 
-omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
-  [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
-/-- If the middle block has a hyperbolic basis with entries in a star-stable subring `O`, the Gram
-matrix of the split form has an inverse with entries in `O`. -/
-theorem HyperbolicBasis.exists_splitGram_mul_eq_one (hO : ∀ x ∈ O, star x ∈ O)
-    (B : HyperbolicBasis T ι m) (hB : ∀ i j, B.basisMatrix i j ∈ O) :
-    ∃ V ∈ O.matrix, splitGram ϱ T * V = 1 := by
-  have hG : splitGram 1 (splitGram m (1 : Matrix ι ι A)) ∈ O.matrix :=
-    hyperbolicGram_mem_matrix (hyperbolicGram_mem_matrix (one_mem _))
-  have hN : T * (B.basisMatrix * (splitGram 1 (splitGram m (1 : Matrix ι ι A)) *
-      B.basisMatrixᴴ)) = 1 :=
-    mul_eq_one_comm.1 (by
-      simpa only [Matrix.mul_assoc] using B.basisMatrix_mul_splitGram_mul_conjTranspose_mul)
-  refine ⟨splitGram ϱ (B.basisMatrix * (splitGram 1 (splitGram m (1 : Matrix ι ι A)) *
-    B.basisMatrixᴴ)), hyperbolicGram_mem_matrix (Subring.mem_matrix.2 fun i j ↦ ?_), ?_⟩
-  · simp only [Matrix.mul_apply, conjTranspose_apply]
-    exact O.sum_mem fun k _ ↦ O.mul_mem (hB i k)
-      (O.sum_mem fun l _ ↦ O.mul_mem (Subring.mem_matrix.1 hG k l) (hO _ (hB j l)))
-  · rw [splitGram_mul_splitGram, hN]
-    simp [fromBlocks_one]
-
 /-- **Existence of lattice data.** At a finite place with ring of integers `O`, let the Gram matrix
-of the split form be integral, with `det T` of modulus `1`, let `B` be an integral
-hyperbolic basis of the middle block for which the coordinate at `z` is the coefficient at the
-second vector of the first pair, and let `g` be an integral unit of `A` fixed by the involution.
-Then some place datum with basis `B` and level `g` is the lattice datum of the integral vectors. -/
+of the split form be integral, let `B` be an integral hyperbolic basis of the middle block for
+which the coordinate at `z` is the coefficient at the second vector of the first pair, and let `g`
+be an integral unit of `A` fixed by the involution. Then some place datum with basis `B` and level
+`g` is the lattice datum of the integral vectors. The modulus of `det T` is `1`, since `det T` is a
+unit of `O`. -/
 theorem HyperbolicBasis.exists_isLatticeDatum (hP : P.IsFinitePlace O) (hT : T.IsHermitian)
     (B : HyperbolicBasis T ι m) (hB : ∀ i j, B.basisMatrix i j ∈ O)
     (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1)
-    (hdet : ∃ u : Aˣ, T.det = u ∧ distribHaarChar A u = 1)
     (hJ : splitGram ϱ T ∈ O.matrix) {g : Aˣ}
     (hg : (g : A) ∈ O) (hg_star : star (g : A) = g) :
     ∃ F : PlaceData P ϱ hT ι m, F.toHyperbolicBasis = B ∧ F.level = g ∧ F.IsLatticeDatum O := by
+  have hT_mem : T ∈ O.matrix := Subring.mem_matrix.2 fun i j ↦ by
+    simpa using Subring.mem_matrix.1 hJ (.inr (.inl i)) (.inr (.inl j))
+  obtain ⟨u, hu, hu_mem, hu_inv⟩ := B.exists_det_eq_and_mem hP.star_mem hB hT_mem
   have hK := isOpen_besselCongruenceSubgroup (ϱ := ϱ) (T := T) (g := 1) hP.isOpen
   have hKc := isCompact_besselCongruenceSubgroup (ϱ := ϱ) (T := T) (g := 1) hP.isCompact
   obtain ⟨θ, hθ_fin, hθ_mem, hθ_map, hθ_box⟩ :=
@@ -241,7 +223,7 @@ theorem HyperbolicBasis.exists_isLatticeDatum (hP : P.IsFinitePlace O) (hT : T.I
     exists_measure_map_mul_right_eq_of_isCompact (isClosed_floorFixingSubgroup T (ϱ + 1)) hK hKc
   let F : PlaceData P ϱ hT ι m :=
     { B with
-      exists_det_eq := hdet
+      exists_det_eq := ⟨u, hu, hP.distribHaarChar_eq_one hu_mem hu_inv⟩
       topFloorMeasure := θ
       sFinite_topFloorMeasure := hθ_fin
       ae_topFloorMeasure_mem_floorFixingSubgroup := hθ_mem

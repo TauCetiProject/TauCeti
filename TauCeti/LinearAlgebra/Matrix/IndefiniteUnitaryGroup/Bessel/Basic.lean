@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -56,6 +57,7 @@ products of the frame with its image under `γ`.
 * `TauCeti.card_subtype_le_splitFloor`: the number of basis vectors of floor at least `l`.
 * `TauCeti.isHermitian_hyperbolicGram`: the Gram matrix of hyperbolic planes and a hermitian `T`,
   in particular the split form, is hermitian.
+* `TauCeti.hyperbolicGram_mem_matrix`: it is integral when `T` is.
 * `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
@@ -106,6 +108,11 @@ products of the frame with its image under `γ`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
   `TauCeti.star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor`: for `a < ϱ`, the vectors
   supported on the floors above `a` are orthogonal to those supported on the floors at most `a`.
+* `TauCeti.isLeftRegular_of_anisotropic_middleGram_neg`,
+  `TauCeti.eq_zero_of_splitGram_middleGram_mulVec_eq_zero`,
+  `TauCeti.mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq`: if `diag(1_κ, N)`
+  is anisotropic, `N` is left-regular; then the split form of `diag(1_κ, -N)` is nondegenerate and
+  its isometries are injective.
 * `TauCeti.exists_eq_inl_of_splitLevel_lt`, `TauCeti.exists_besselFrame_eq_of_besselFloor_lt`: the
   basis vectors of small level, or of small floor and level, are frame vectors;
   `TauCeti.le_splitLevel_of_forall_inl`: the other basis vectors have large level.
@@ -213,6 +220,15 @@ theorem isHermitian_hyperbolicGram {R : Type*} [NonAssocSemiring R] [StarRing R]
     (hyperbolicGram κ T).IsHermitian := by
   ext (a | i | a) (b | j | b) <;>
     simp [hT.apply, (isHermitian_one (n := κ) (α := R)).apply]
+
+/-- The Gram matrix of hyperbolic planes and an integral middle block is integral. -/
+theorem hyperbolicGram_mem_matrix {R : Type*} [Ring R] {𝒪 : Subring R} {κ μ : Type*} [Fintype κ]
+    [DecidableEq κ] [Fintype μ] [DecidableEq μ] {T : Matrix μ μ R} (hT : T ∈ 𝒪.matrix) :
+    hyperbolicGram κ T ∈ 𝒪.matrix := by
+  have h_one (a b : κ) : (1 : Matrix κ κ R) a b ∈ 𝒪 := Subring.mem_matrix.1 (one_mem _) a b
+  refine Subring.mem_matrix.2 ?_
+  rintro (i | i | i) (j | j | j)
+  all_goals simp [h_one, Subring.mem_matrix.1 hT _ _]
 
 /-- The Gram matrix of `ϱ` hyperbolic planes and a middle block with Gram matrix `T`: the matrix
 `hyperbolicGram` for pairs indexed by `Fin ϱ`. -/
@@ -706,6 +722,16 @@ theorem vecMul_splitGram_apply_eStar (x : SplitIndex ϱ μ → R) (a : Fin ϱ) :
     (x ᵥ* splitGram ϱ T) (.inr (.inr a)) = x (.inl a) := by
   simp [vecMul, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- For `x` in the span of the `e_a`, the entry `j` of `x J` vanishes unless `j` is some `e*_a`, for
+the Gram matrix `J` of the split form. -/
+theorem vecMul_splitGram_apply_eq_zero_of_apply_inr_eq_zero {x : SplitIndex ϱ μ → R}
+    (hx : ∀ i, x (.inr i) = 0) {j : SplitIndex ϱ μ} (hj : ∀ a : Fin ϱ, j ≠ .inr (.inr a)) :
+    (x ᵥ* splitGram ϱ T) j = 0 := by
+  rcases j with a | k | a
+  · simp [hx]
+  · simp [vecMul, dotProduct, Fintype.sum_sum_type, hx]
+  · exact absurd rfl (hj a)
+
 variable [StarRing R] [DecidableEq μ]
 
 /-- The split form pairs `e_a` with a vector `w` to the entry `e*_a` of `w`: `h(e_a, w) = w(e*_a)`.
@@ -757,6 +783,47 @@ theorem star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor [Semiring R] [St
   · rw [hw j hj, mul_zero]
 
 end FloorOrthogonality
+
+/-! ### Anisotropy of the middle block and nondegeneracy of the split form -/
+
+section MiddleGramAnisotropy
+
+variable {K : Type*} [CommRing K] [StarRing K] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- If the form `diag(1_κ, N)` is anisotropic, then `N` is left-regular: if `N * m = 0`, the
+vector `m z⁺` is isotropic, so `m = 0`. -/
+theorem isLeftRegular_of_anisotropic_middleGram_neg {N : K}
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0) :
+    IsLeftRegular N := by
+  refine isLeftRegular_iff_right_eq_zero_of_mul.2 fun m hm ↦ ?_
+  have h := congr_fun (hpos (Pi.single (.inr ()) m) (by simp [mulVec, dotProduct,
+    Fintype.sum_sum_type, hm])) (.inr ())
+  simpa using h
+
+omit [StarRing K] in
+/-- The split form of `diag(1_κ, -N)` is nondegenerate when `N` is left-regular. -/
+theorem eq_zero_of_splitGram_middleGram_mulVec_eq_zero {N : K} (hN : IsLeftRegular N)
+    {v : BesselIndex ϱ κ → K} (hv : splitGram ϱ (middleGram N) *ᵥ v = 0) : v = 0 := by
+  ext (a | (i | ⟨⟩) | a)
+  · simpa [splitGram_mulVec_apply_eStar] using congr_fun hv (.inr (.inr a))
+  · simpa [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply] using
+      congr_fun hv (.inr (.inl (.inl i)))
+  · refine hN ?_
+    simpa [mulVec, dotProduct, Fintype.sum_sum_type] using congr_fun hv (.inr (.inl (.inr ())))
+  · simpa [splitGram_mulVec_apply_inl] using congr_fun hv (.inl a)
+
+/-- An isometry `γ` of the split form of `diag(1_κ, -N)`, `N` left-regular, is injective: if
+`γ v = 0`, then `J v = γᴴ J γ v = 0`. -/
+theorem mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq {N : K}
+    (hN : IsLeftRegular N) {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N)) :
+    Function.Injective γ.mulVec := by
+  refine (injective_iff_map_eq_zero γ.mulVecLin).2 fun v hv ↦
+    eq_zero_of_splitGram_middleGram_mulVec_eq_zero hN ?_
+  rw [mulVecLin_apply] at hv
+  rw [← hγ, ← mulVec_mulVec, hv, mulVec_zero]
+
+end MiddleGramAnisotropy
 
 end TauCeti
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import Mathlib.FieldTheory.Perfect
 
@@ -18,8 +19,9 @@ torus. These inverse maps are natural under arbitrary homomorphisms of perfect v
 No point-generation theorem, field assumption, or restriction on the weight lattice is needed.
 
 This gives the invertibility input for exceptional point isogenies: an endomorphism whose
-square is Frobenius is bijective over a perfect field. Perfection is essential; the assertion
-is not made for a general value ring of positive characteristic.
+square is Frobenius is bijective over a perfect field. On the elementary subgroup this is
+`TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`. Perfection is
+essential; the assertion is not made for a general value ring of positive characteristic.
 
 The construction lifts Mathlib's `iterateFrobeniusEquiv` through
 `GeneralLinear.IntegralPointsPresentation.mapEquiv`. Thus the inverse preserves the integral
@@ -88,6 +90,24 @@ theorem frobenius_bijective : Function.Bijective (D.frobenius p k A) := by
     funext (D.frobeniusEquiv_apply p k A)
   rw [← h]
   exact (D.frobeniusEquiv p k A).bijective
+
+variable {D p k A} in
+/-- **A square root of Frobenius is bijective on the elementary subgroup.** Over a perfect ring,
+a self-map `τ` of the elementary subgroup `E(A)` with `τ (τ g)` the `p ^ k`-power Frobenius of
+`g` is bijective: Frobenius is injective and maps `E(A)` onto itself. -/
+theorem bijective_of_apply_apply_eq_frobenius
+    {τ : D.elementarySubgroup A → D.elementarySubgroup A}
+    (h : ∀ g, (τ (τ g) : D.points A) = D.frobenius p k A g) : Function.Bijective τ := by
+  have hF := D.frobenius_bijective p k A
+  refine ⟨fun g g' hgg' => Subtype.ext (hF.1 ?_), fun g => ?_⟩
+  · rw [← h, ← h, hgg']
+  · -- Frobenius maps `E(A)` onto itself, so `g` is the Frobenius of some `g'`, and `g = τ (τ g')`.
+    have hg : (g : D.points A) ∈ (D.elementarySubgroup A).map (D.frobenius p k A) := by
+      rw [frobenius_def, D.map_elementarySubgroup_eq_of_surjective
+        (bijective_iterateFrobenius A p k).2]
+      exact g.property
+    obtain ⟨g', hg', hgg'⟩ := hg
+    exact ⟨τ ⟨g', hg'⟩, Subtype.ext ((h ⟨g', hg'⟩).trans hgg')⟩
 
 -- Cancel before the root and torus parameter formulas rewrite the inner point.
 /-- Inverse Frobenius cancels the forward automorphism on every point. -/

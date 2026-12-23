@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congrue
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 import TauCeti.Analysis.Matrix.UnitaryGroup.ScaledEichler
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.ScaledEichler
-import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric.Finite
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -34,8 +33,6 @@ with `Φ⁻¹ z = φ(t, w, a)`. The measure is the image of `dt dw dν(a)` under
 ## Main results
 
 * `TauCeti.HyperbolicBasis.exists_measure_floorFixingSubgroup`: the measure of the top floor.
-* `TauCeti.HyperbolicBasis.floorBasis_mulVec_quadricChart_mem`: integrality of the points of the
-  quadric of a floor.
 
 ## Attribution
 
@@ -57,18 +54,6 @@ variable {A : Type*} [CommRing A] [StarRing A] {ϱ : ℕ} {κ ι : Type*} [Finty
   [Fintype ι] [DecidableEq ι] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} {m : ℕ}
   [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
   [ContinuousStar A] [PolishSpace A] [BorelSpace A] {P : HermitianPlace A} {O : Subring A}
-
-omit [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
-/-- At a finite place, the point of the quadric of floor `b` with integral parameters, the first of
-them a unit of `O`, is integral, for an integral hyperbolic basis and an integral `β`. -/
-theorem HyperbolicBasis.floorBasis_mulVec_quadricChart_mem (hP : P.IsFinitePlace O)
-    (B : HyperbolicBasis T ι m) (hB : ∀ i j, B.basisMatrix i j ∈ O) (b : ℕ) {β : skewAdjoint A}
-    (hβ : (β : A) ∈ O) {p : A × (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m → A) × skewAdjoint A}
-    (ht : p.1 ∈ O) (ht' : Ring.inverse p.1 ∈ O) (hw : ∀ i, p.2.1 i ∈ O) (ha : (p.2.2 : A) ∈ O)
-    (i : BesselIndex ϱ κ) :
-    (B.floorBasis ϱ b *ᵥ P.quadricChart (hyperbolicGram _ (1 : Matrix ι ι A)) β p) i ∈ O :=
-  O.sum_mem fun j _ ↦ O.mul_mem (B.floorBasis_mem hB b i j)
-    (hP.quadricChart_mem (hyperbolicGram_mem_matrix (one_mem _)) hβ ht ht' hw ha j)
 
 section TopFloorIsometry
 
@@ -144,7 +129,7 @@ private theorem topFloorIsometry_mem_besselCongruenceSubgroup (hP : P.IsFinitePl
     rw [P.coe_frameSkew hT (Fin.last ϱ)]
     exact O.mul_mem hP.δ_mem (Subring.mem_matrix.1 hJ _ _)
   refine scaledEichler_mem_besselCongruenceSubgroup hP.star_mem hJ _ _ _ _ _ hP.τ_mem ?_ ?_
-    (B.floorBasis_mulVec_quadricChart_mem hP hB ϱ hβ (t : O).property ht_inv hw ha) ?_
+    (B.floorBasis_mulVec_quadricChart_mem ϱ ϱ hP hB hβ (t : O).property ht_inv hw ha) ?_
   · rintro (i | i | i) <;> simp [hB]
   · intro i
     rw [Pi.single_apply]

@@ -57,6 +57,9 @@ makes a place from the remaining data.
   of `t + uO` is inverse to that of the skew elements of `u⁻¹O`.
 * `TauCeti.HermitianPlace.IsFinitePlace.forall_ψ_eq_one_iff`: duality on the skew elements.
 * `TauCeti.HermitianPlace.IsFinitePlace.volume_setOf_mul_mem`: the volume of `u⁻¹O`.
+* `TauCeti.HermitianPlace.IsFinitePlace.distribHaarChar_le_one`,
+  `TauCeti.HermitianPlace.IsFinitePlace.distribHaarChar_eq_one`: the modulus of a unit in `O` is at
+  most `1`, and it is `1` if the inverse lies in `O` too.
 * `TauCeti.HermitianPlace.IsFinitePlace.integral_indicator_mul_ψ`: the indicator function of `O` is
   its own transform.
 * `TauCeti.HermitianPlace.isFinitePlace_ofIntegers`: `ofIntegers` is a finite place.
@@ -199,6 +202,21 @@ theorem volume_setOf_mul_mem (u : Aˣ) :
     volume {x : A | (u : A) * x ∈ O} = (distribHaarChar A u : ℝ≥0∞)⁻¹ := by
   have := P.isAddHaarMeasure_volume
   simpa [h.volume_eq_one] using measure_setOf_units_mul_mem volume u (O : Set A)
+
+/-- At a finite place, a unit of `A` that lies in `O` has modulus at most `1`, since `u⁻¹O`
+contains `O`. -/
+theorem distribHaarChar_le_one {u : Aˣ} (hu : (u : A) ∈ O) : distribHaarChar A u ≤ 1 := by
+  have hle : volume (O : Set A) ≤ volume {x : A | (u : A) * x ∈ O} :=
+    measure_mono fun x hx ↦ O.mul_mem hu hx
+  rw [h.volume_eq_one, h.volume_setOf_mul_mem, ENNReal.one_le_inv] at hle
+  exact_mod_cast hle
+
+/-- At a finite place, a unit of `A` that lies in `O` with its inverse has modulus `1`. -/
+theorem distribHaarChar_eq_one {u : Aˣ} (hu : (u : A) ∈ O) (hu' : (↑u⁻¹ : A) ∈ O) :
+    distribHaarChar A u = 1 := by
+  refine le_antisymm (h.distribHaarChar_le_one hu) ?_
+  have := h.distribHaarChar_le_one hu'
+  rwa [map_inv, inv_le_one₀ distribHaarChar_pos] at this
 
 /-- At a finite place, the skew elements of `u⁻¹O` have measure the inverse square root of the
 modulus of `u`, for a self-adjoint unit `u` of `A`. -/

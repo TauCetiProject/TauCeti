@@ -10,6 +10,7 @@ import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Hermitian.HyperbolicBasis
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Hyperbolic bases of the floors
@@ -60,6 +61,10 @@ here.
 * `TauCeti.HyperbolicBasis.floorBasis_mem`: if `F` is integral, so is `F.floorBasis ϱ b`.
 * `TauCeti.HyperbolicBasis.isUnit`, `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a
   hyperbolic basis is invertible and hermitian.
+* `TauCeti.HyperbolicBasis.exists_mul_eq_one`,
+  `TauCeti.HyperbolicBasis.exists_splitGram_mul_eq_one`,
+  `TauCeti.HyperbolicBasis.exists_det_eq_and_mem`: if the basis is integral, `T` and the split form
+  have integral inverses, and `det T` is a unit of the integers.
 * `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
   indices of `V_a` without repetition.
 * `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.
@@ -426,7 +431,57 @@ theorem isHermitian (F : HyperbolicBasis T ι m) : T.IsHermitian := by
   rw [← Matrix.inv_eq_right_inv h]
   exact hH.inv
 
-/-! ### Pairing with the first basis vector, and integrality -/
+/-- If `T` has a hyperbolic basis with entries in a subring `O` stable under the involution, then
+`T` has an inverse with entries in `O`: `B G Bᴴ`, for the basis matrix `B` and the Gram matrix `G`
+of the basis. -/
+theorem exists_mul_eq_one {O : Subring A} (hO : ∀ x ∈ O, star x ∈ O) (F : HyperbolicBasis T ι m)
+    (hF : ∀ i j, F.basisMatrix i j ∈ O) : ∃ N ∈ O.matrix, T * N = 1 := by
+  have hG : splitGram 1 (splitGram m (1 : Matrix ι ι A)) ∈ O.matrix :=
+    hyperbolicGram_mem_matrix (hyperbolicGram_mem_matrix (one_mem _))
+  refine ⟨F.basisMatrix * (splitGram 1 (splitGram m (1 : Matrix ι ι A)) * F.basisMatrixᴴ),
+    Subring.mem_matrix.2 (Matrix.mul_apply_mem hF (Matrix.mul_apply_mem (Subring.mem_matrix.1 hG)
+      fun k l ↦ hO _ (hF l k))), mul_eq_one_comm.1 ?_⟩
+  simpa only [Matrix.mul_assoc] using F.basisMatrix_mul_splitGram_mul_conjTranspose_mul
+
+/-- If `T` has a hyperbolic basis with entries in a subring `O` stable under the involution, then
+the split form `splitGram ϱ T` has an inverse with entries in `O`. -/
+theorem exists_splitGram_mul_eq_one {O : Subring A} (hO : ∀ x ∈ O, star x ∈ O)
+    (F : HyperbolicBasis T ι m) (hF : ∀ i j, F.basisMatrix i j ∈ O) :
+    ∃ V ∈ O.matrix, splitGram ϱ T * V = 1 := by
+  obtain ⟨N, hN, hTN⟩ := F.exists_mul_eq_one hO hF
+  refine ⟨splitGram ϱ N, hyperbolicGram_mem_matrix hN, ?_⟩
+  rw [splitGram_mul_splitGram, hTN]
+  simp [fromBlocks_one]
+
+/-- If `T` has entries in a subring `O` stable under the involution, and a hyperbolic basis with
+entries in `O`, then `det T` is a unit of `A` that lies in `O` with its inverse. -/
+theorem exists_det_eq_and_mem {O : Subring A} (hO : ∀ x ∈ O, star x ∈ O)
+    (F : HyperbolicBasis T ι m) (hF : ∀ i j, F.basisMatrix i j ∈ O) (hT : T ∈ O.matrix) :
+    ∃ u : Aˣ, T.det = u ∧ (u : A) ∈ O ∧ (↑u⁻¹ : A) ∈ O := by
+  have h_det (M : Matrix μ μ A) (hM : M ∈ O.matrix) : M.det ∈ O := by
+    obtain ⟨M', rfl⟩ :=
+      Matrix.exists_map_subtype_val_eq (s := (O : Set A)) (Subring.mem_matrix.1 hM)
+    change (O.subtype.mapMatrix M').det ∈ O
+    rw [← RingHom.map_det]
+    exact M'.det.property
+  obtain ⟨N, hN, hTN⟩ := F.exists_mul_eq_one hO hF
+  have h := congrArg det hTN
+  rw [det_mul, det_one] at h
+  exact ⟨⟨T.det, N.det, h, (mul_comm _ _).trans h⟩, rfl, h_det T hT, h_det N hN⟩
+
+/-- An integral hyperbolic basis gives integral floor bases. -/
+theorem floorBasis_mem {O : Subring A} (hF : ∀ i j, F.basisMatrix i j ∈ O) (b : ℕ) (i j) :
+    F.floorBasis ϱ b i j ∈ O := by
+  rw [floorBasis_def, submatrix_apply]
+  refine Matrix.mul_apply_mem (fun i k ↦ ?_) (fun k j ↦ ?_) _ _
+  · exact Subring.mem_matrix.1 (one_mem _) _ _
+  rcases k with k | k <;> rcases j with j | j
+  · exact hF k j
+  · exact O.zero_mem
+  · exact O.zero_mem
+  · exact Subring.mem_matrix.1 (one_mem _) _ _
+
+/-! ### Pairing with the first basis vector -/
 
 section Pairing
 
@@ -487,23 +542,6 @@ theorem middleVector_besselFrame_last
     (hz : B.basisMatrix (.inr ()) = Pi.single (.inr (.inr 0)) 1) :
     B.middleVector (ϱ := ϱ) (.inl 0) (besselFrame (Fin.last ϱ)) = 0 := by
   simpa [BesselIndex.z] using congrFun hz (.inl 0)
-
-/-- An integral hyperbolic basis gives integral floor bases. -/
-theorem floorBasis_mem {O : Subring A} (hB : ∀ i j, B.basisMatrix i j ∈ O) (b : ℕ) (i j) :
-    B.floorBasis ϱ b i j ∈ O := by
-  rw [floorBasis_def, submatrix_apply, Matrix.mul_apply]
-  refine O.sum_mem fun k _ ↦ O.mul_mem ?_ ?_
-  · rw [submatrix_apply, Matrix.one_apply]
-    split_ifs
-    exacts [O.one_mem, O.zero_mem]
-  generalize floorOrder ι m ϱ b j = j'
-  rcases k with k | k <;> rcases j' with j' | j'
-  · exact hB k j'
-  · exact O.zero_mem
-  · exact O.zero_mem
-  · rw [fromBlocks_apply₂₂, Matrix.one_apply]
-    split_ifs
-    exacts [O.one_mem, O.zero_mem]
 
 /-- Pairing with the first vector of the floor basis reads the last coordinate in this basis. -/
 theorem star_middleVector_dotProduct_floorBasis_mulVec (b : ℕ)
