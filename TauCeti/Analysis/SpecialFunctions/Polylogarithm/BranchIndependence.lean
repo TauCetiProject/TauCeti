@@ -106,7 +106,7 @@ private theorem parityProj_branchSum_periph1_smul (n : ℕ) (p : UniversalCover 
     ring
   have hdefect := ite_odd_re_im_sum_bernoulliCoeff_mul_pow_div_factorial_eq_zero n L
   dsimp only at hdefect
-  rw [key, parityProj_add, add_eq_left, parityProj_def]
+  rw [key, map_add, add_eq_left, parityProj_def]
   exact hdefect
 
 /-- The projected combination is invariant under the whole fundamental group, which `periph0` and
@@ -130,7 +130,7 @@ private theorem continuous_parityProj_branchSum (n : ℕ) :
     funext p
     simp only [branchSum, polylogBranch_zero_re]
   rw [h]
-  exact (continuous_parityProj n).comp (by fun_prop)
+  exact (parityProj n).continuous.comp (by fun_prop)
 
 /-- Off the cut, the projected combination is the principal `Lₙ`: some point of the fibre carries
 the principal values, and the fundamental group acts transitively on the fibre. -/
@@ -170,7 +170,7 @@ private theorem continuousWithinAt_singleValued_im_nonpos (n : ℕ) {z : ℂ} (h
       (continuousWithinAt_const.mul (continuousWithinAt_polylog_im_nonpos _ (Or.inl hz1))).mul
         (hlog.continuousWithinAt.pow k)
   rw [funext (singleValued_eq_parityProj n)]
-  exact (continuous_parityProj n).continuousAt.comp_continuousWithinAt hsum
+  exact (parityProj n).continuous.continuousAt.comp_continuousWithinAt hsum
 
 /-- The endpoint map `p ↦ (proj p : ℂ)` of the universal cover of `ℂ ∖ {0, 1}` is open. -/
 private theorem isOpenMap_coe_proj :
