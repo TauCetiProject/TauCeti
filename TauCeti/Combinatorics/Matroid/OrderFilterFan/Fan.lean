@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import TauCeti.Combinatorics.Matroid.OrderFilterFan.Basic
-import TauCeti.Geometry.Convex.Cone.Face.Simplicial
+import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 import TauCeti.Order.Chain
 
 /-!
@@ -16,15 +16,15 @@ import TauCeti.Order.Chain
 Two cones of an order filter meet in the cone of their common elements and common flats.
 The positive flag coefficients can be detected from strict upper level sets of a representative
 weight. This gives the intersection property in the quotient by constants, and the compatible
-pairs therefore define a finite regular fan. The additional strict rank inequality defines
-the reduced order-filter fan as a regular subfan.
+pairs therefore define a finite regular fan for a finite matroid. The additional strict rank
+inequality defines the reduced order-filter fan as a regular subfan.
 
 See Adiprasito, Huh and Katz, *Hodge theory for combinatorial geometries*, Proposition 3.3.
 -/
 
 public noncomputable section
 
-open Set Module Submodule Function TauCeti.Toric
+open Set Module Submodule Function TauCeti TauCeti.Toric
 
 namespace Matroid
 
@@ -52,25 +52,14 @@ private theorem mk_pairWeight_eq_sum [Fintype I] (a : α → ℝ) (b : C → ℝ
   simp only [← mkQ_apply, ← map_smul, ← map_sum, ← map_add]
   congr 1
   funext e
-  simp only [pairWeight, Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  have he : (∑ i : I, a i.val * (Subtype.val ⁻¹' ({i.val} : Set α) : Set M.E).indicator 1 e) =
-      a e.val := by
-    by_cases h : e.val ∈ I
-    · rw [Finset.sum_eq_single (⟨e.val, h⟩ : I)]
-      · simp
-      · intro i _ hi
-        have hn : e.val ≠ i.val := fun h' ↦ hi (Subtype.ext h'.symm)
-        simp [hn, indicator_of_notMem]
-      · simp
-    · rw [ha _ h, Finset.sum_eq_zero]
-      intro i _
-      have hn : e.val ≠ i.val := fun h' ↦ h (h' ▸ i.property)
-      simp [hn, indicator_of_notMem]
-  rw [he]
+  simp only [pairWeight, Pi.add_apply, Finset.sum_apply, Pi.smul_apply]
+  simp_rw [Set.smul_indicator_one_apply, ← Set.indicator_comp_right, Function.comp_def]
   congr 1
-  apply Finset.sum_congr rfl
-  intro F _
-  by_cases heF : e.val ∈ F.val <;> simp [heF, indicator]
+  rw [Finset.sum_set_coe (f := fun i : α ↦
+    (Subtype.val ⁻¹' ({i} : Set α) : Set M.E).indicator (fun _ ↦ a i) e) I]
+  simp only [Set.indicator_apply, Set.mem_preimage, Set.mem_singleton_iff, Finset.sum_ite_eq,
+    Set.mem_toFinset]
+  by_cases he : e.val ∈ I <;> simp [he, ha]
 
 private theorem exists_pairWeight_of_mem [Finite I] {x : QuotientByConstants ℝ M.E}
     (hx : x ∈ M.orderFilterCone I C) :
@@ -78,8 +67,7 @@ private theorem exists_pairWeight_of_mem [Finite I] {x : QuotientByConstants ℝ
       (∀ F, 0 ≤ b F) ∧ Submodule.Quotient.mk (fun e : M.E ↦ pairWeight a b e.val) = x := by
   classical
   let := Fintype.ofFinite I
-  rw [orderFilterCone_def, ← image_univ, PointedCone.mem_hull_image_iff_sum] at hx
-  obtain ⟨c, -, hc, rfl⟩ := hx
+  obtain ⟨c, hc, rfl⟩ := mem_orderFilterCone_iff.mp hx
   let a (e : α) := if he : e ∈ I then c (.inl ⟨e, he⟩) else 0
   let b (F : C) := c (.inr F)
   have ha (e : α) (he : e ∉ I) : a e = 0 := by simp [a, he]
@@ -97,47 +85,65 @@ variable (h : M.IsOrderFilterCompatible P I C) {a : α → ℝ} {b : C → ℝ}
 
 include h ha ha0 hb
 
+/-- When the first point has zero element coefficient, its weight is at most that of the
+second exactly when no positive flat indicator separates them in the opposite direction. -/
+private theorem pairWeight_le_iff {e f : α} (he : a e = 0) :
+    pairWeight a b e ≤ pairWeight a b f ↔
+      ∀ G : C, 0 < b G → e ∈ G.val → f ∈ G.val := by
+  classical
+  let S : Finset C := Finset.univ.filter (fun G ↦ 0 < b G)
+  let T := S.map (Function.Embedding.subtype (· ∈ C))
+  let c (G : Set α) := if hG : G ∈ C then b ⟨G, hG⟩ else 0
+  have hT : IsChain (· ⊆ ·) (T : Set (Set α)) := h.isChain.mono (by
+    intro G hG
+    obtain ⟨g, -, rfl⟩ := Finset.mem_map.mp hG
+    exact g.property)
+  have hc : ∀ G ∈ T, 0 < c G := by
+    intro G hG
+    obtain ⟨g, hg, rfl⟩ := Finset.mem_map.mp hG
+    simpa [c, g.property] using (Finset.mem_filter.mp hg).2
+  have hsum (x : α) : (∑ G ∈ T, G.indicator (fun _ ↦ c G)) x =
+      ∑ G : C, G.val.indicator (fun _ ↦ b G) x := by
+    simp only [Finset.sum_apply, T, Finset.sum_map, Function.Embedding.subtype_apply]
+    dsimp [c]
+    simp only [Subtype.coe_prop, dite_true, S, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro G _
+    rcases (hb G).eq_or_lt with hz | hp
+    · simp [← hz]
+    · simp [hp]
+  have hcmp : (∑ G : C, G.val.indicator (fun _ ↦ b G) e) ≤
+      ∑ G : C, G.val.indicator (fun _ ↦ b G) f ↔
+      ∀ G : C, 0 < b G → e ∈ G.val → f ∈ G.val := by
+    rw [← hsum e, ← hsum f, hT.sum_indicator_apply_le_iff hc]
+    constructor
+    · intro hle G hG heG
+      exact hle G.val (Finset.mem_map.mpr ⟨G, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hG⟩,
+        rfl⟩) heG
+    · intro hle G hG heG
+      obtain ⟨g, hg, rfl⟩ := Finset.mem_map.mp hG
+      exact hle g (Finset.mem_filter.mp hg).2 heG
+  rw [pairWeight, pairWeight, he, zero_add]
+  constructor
+  · intro hle G hG heG
+    by_contra hfG
+    have hfI : f ∉ I := fun hfI ↦ hfG (h.subset_of_mem G G.property hfI)
+    rw [ha0 _ hfI, zero_add] at hle
+    exact hfG (hcmp.mp hle G hG heG)
+  · intro hle
+    linarith [hcmp.mpr hle, ha f]
+
 /-- A positive coefficient on a flag flat strictly separates weights inside and outside it. -/
 private theorem pairWeight_lt_of_mem_notMem {F : C} (hF : 0 < b F) {e f : α}
     (he : e ∈ F.val) (hf : f ∉ F.val) : pairWeight a b f < pairWeight a b e := by
-  classical
   have hfi : f ∉ I := fun hfI ↦ hf (h.subset_of_mem F F.property hfI)
+  have hc := pairWeight_le_iff (a := fun _ ↦ 0) h (fun _ ↦ le_rfl) (fun _ _ ↦ rfl)
+    hb (e := e) (f := f) rfl
+  have hs : pairWeight (fun _ ↦ 0) b f < pairWeight (fun _ ↦ 0) b e :=
+    lt_of_not_ge (fun hle ↦ hf (hc.mp hle F hF he))
+  simp only [pairWeight, zero_add] at hs
   rw [pairWeight, pairWeight, ha0 _ hfi, zero_add]
-  have hs : (∑ G : C, G.val.indicator (fun _ ↦ b G) f) <
-      ∑ G : C, G.val.indicator (fun _ ↦ b G) e := by
-    apply Finset.sum_lt_sum _ ⟨F, Finset.mem_univ _, by simp [he, hf, hF]⟩
-    intro G _
-    by_cases hfG : f ∈ G.val
-    · have heG : e ∈ G.val := (h.isChain.total G.property F.property).elim
-        (fun hGF ↦ (hf (hGF hfG)).elim) (fun hFG ↦ hFG he)
-      simp [hfG, heG]
-    · rw [indicator_of_notMem hfG]
-      exact indicator_apply_nonneg (fun _ ↦ hb G)
   linarith [ha e]
-
-/-- When the first point is outside the element set, its weight is at most that of the second
-exactly when no positive flat indicator separates them in the opposite direction. This is the
-weighted-chain comparison with nonnegative flag coefficients and additional element weights. -/
-private theorem pairWeight_le_iff {e f : α} (he : e ∉ I) :
-    pairWeight a b e ≤ pairWeight a b f ↔
-      ∀ F : C, 0 < b F → e ∈ F.val → f ∈ F.val := by
-  constructor
-  · intro hle F hF heF
-    by_contra hfF
-    exact hle.not_gt (pairWeight_lt_of_mem_notMem h ha ha0 hb hF heF hfF)
-  · intro hle
-    rw [pairWeight, pairWeight, ha0 _ he, zero_add]
-    have hs : (∑ G : C, G.val.indicator (fun _ ↦ b G) e) ≤
-        ∑ G : C, G.val.indicator (fun _ ↦ b G) f := by
-      apply Finset.sum_le_sum
-      intro G _
-      rcases (hb G).eq_or_lt with hz | hp
-      · simp [← hz]
-      by_cases heG : e ∈ G.val
-      · simp [heG, hle G hp heG]
-      · rw [indicator_of_notMem heG]
-        exact indicator_apply_nonneg (fun _ ↦ hb G)
-    linarith [ha f]
 
 /-- A proper flat in the filter which strictly separates a representative weight must be one
 of the positive flag members. -/
@@ -158,7 +164,7 @@ private theorem exists_pos_of_strictCut (hP : M.IsOrderFilter P) [M.Finite] {F :
   have hKne : K.Nonempty := by
     obtain ⟨f, hfE, hfF⟩ := exists_of_ssubset hFproper
     have hlt := hcut e heF f ⟨hfE, hfF⟩
-    have he := (pairWeight_le_iff h ha ha0 hb (e := e) (f := f) heI).not.mp hlt.not_ge
+    have he := (pairWeight_le_iff h ha ha0 hb (e := e) (f := f) (ha0 _ heI)).not.mp hlt.not_ge
     push Not at he
     obtain ⟨g, hbg, heg, -⟩ := he
     exact ⟨g.val, g, rfl, hbg, heg⟩
@@ -169,7 +175,8 @@ private theorem exists_pos_of_strictCut (hP : M.IsOrderFilter P) [M.Finite] {F :
   · intro f hfg
     by_contra hfF
     have hle : pairWeight a b e ≤ pairWeight a b f :=
-      (pairWeight_le_iff h ha ha0 hb heI).2 (fun t ht het ↦ hleast ⟨t, rfl, ht, het⟩ hfg)
+      (pairWeight_le_iff h ha ha0 hb (ha0 _ heI)).2
+        (fun t ht het ↦ hleast ⟨t, rfl, ht, het⟩ hfg)
     exact hle.not_gt (hcut e heF f ⟨(h.ssubset_ground_of_mem g g.property).1 hfg, hfF⟩)
   · intro f hfF
     by_contra hfg
@@ -248,7 +255,7 @@ private theorem mem_of_pos_element_of_pairWeight_eq
     linarith
   by_contra heJ
   have hle : pairWeight a' b' e.val ≤ pairWeight a' b' f := by
-    refine (pairWeight_le_iff h' ha' ha0' hb' heJ).2 ?_
+    refine (pairWeight_le_iff h' ha' ha0' hb' (ha0' _ heJ)).2 ?_
     intro G hG _
     obtain ⟨F, hFG, hF⟩ :=
       exists_pos_of_pairWeight_eq hP h' h ha' ha0' hb' ha ha0 hb heq.symm hG
@@ -342,7 +349,7 @@ def orderFilterFan (M : Matroid α) [M.Finite] (P : Set (Set α)) (hP : M.IsOrde
     exact h.isFaceOf_orderFilterCone inter_subset_left inter_subset_left
 
 /-- The cones of an order-filter fan are precisely the cones of compatible pairs. -/
-theorem mem_orderFilterFan_cones_iff [M.Finite] (hP : M.IsOrderFilter P)
+@[simp] theorem mem_orderFilterFan_cones_iff [M.Finite] (hP : M.IsOrderFilter P)
     {σ : PointedCone ℝ (QuotientByConstants ℝ M.E)} :
     σ ∈ (M.orderFilterFan P hP).cones ↔ ∃ I C, M.IsOrderFilterCompatible P I C ∧
       σ = M.orderFilterCone I C := (Iff.rfl)
@@ -388,7 +395,7 @@ def reducedOrderFilterFan (M : Matroid α) [M.Finite] (P : Set (Set α)) (hP : M
       exact ⟨J, D, h.mono hP hJI hDC, rfl⟩)
 
 /-- The reduced fan consists exactly of the cones of reduced compatible pairs. -/
-theorem mem_reducedOrderFilterFan_cones_iff [M.Finite] (hP : M.IsOrderFilter P)
+@[simp] theorem mem_reducedOrderFilterFan_cones_iff [M.Finite] (hP : M.IsOrderFilter P)
     {σ : PointedCone ℝ (QuotientByConstants ℝ M.E)} :
     σ ∈ (M.reducedOrderFilterFan P hP).cones ↔
       ∃ I C, M.IsReducedOrderFilterCompatible P I C ∧ σ = M.orderFilterCone I C := (Iff.rfl)
@@ -403,9 +410,7 @@ theorem reducedOrderFilterFan_cones_subset [M.Finite] (hP : M.IsOrderFilter P) :
 /-- The reduced order-filter fan is regular. -/
 theorem isRegular_reducedOrderFilterFan [M.Finite] (hP : M.IsOrderFilter P) :
     (M.reducedOrderFilterFan P hP).IsRegular := by
-  rw [Fan.isRegular_iff]
-  intro σ hσ
-  exact (Fan.isRegular_iff.mp (M.isRegular_orderFilterFan hP)) σ
-    (M.reducedOrderFilterFan_cones_subset hP hσ)
+  unfold reducedOrderFilterFan
+  exact (M.isRegular_orderFilterFan hP).subfan _ _ _
 
 end Matroid

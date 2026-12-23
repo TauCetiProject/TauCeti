@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
+public import TauCeti.LinearAlgebra.Quotient.Pi.Constants
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 import Mathlib.LinearAlgebra.FreeModule.PID
 
@@ -23,21 +24,6 @@ open Set Submodule LinearMap
 
 namespace TauCeti.Toric
 
-/-- The module of functions on `ι` modulo the constant functions. -/
-abbrev QuotientByConstants (R ι : Type*) [CommRing R] :=
-  (ι → R) ⧸ R ∙ (1 : ι → R)
-
-/-- Two representatives of the same class modulo constants have the same coordinate
-differences. -/
-theorem sub_eq_sub_of_quotientByConstants_mk_eq {R ι : Type*} [CommRing R] {v w : ι → R}
-    (h : (Submodule.Quotient.mk v : QuotientByConstants R ι) = Submodule.Quotient.mk w)
-    (i j : ι) : v i - v j = w i - w j := by
-  obtain ⟨a, ha⟩ := mem_span_singleton.mp ((Submodule.Quotient.eq _).mp h)
-  have hi := congrFun ha i
-  have hj := congrFun ha j
-  simp only [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, Pi.sub_apply] at hi hj
-  exact sub_eq_sub_iff_sub_eq_sub.mp (hi.symm.trans hj)
-
 /-- Coordinatewise integer casting modulo constant functions. -/
 def quotientByConstantsIntCast (ι : Type*) :
     QuotientByConstants ℤ ι →+ QuotientByConstants ℝ ι :=
@@ -51,8 +37,9 @@ def quotientByConstantsIntCast (ι : Type*) :
     quotientByConstantsIntCast ι (Submodule.Quotient.mk v) =
       Submodule.Quotient.mk (fun i ↦ (v i : ℝ)) := by
   simp only [quotientByConstantsIntCast, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
-    Submodule.mapQ_apply]
-  rfl
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, Submodule.Quotient.restrictScalarsEquiv_mk]
+  exact congrArg (fun w : ι → ℝ ↦ (Submodule.Quotient.mk w : QuotientByConstants ℝ ι))
+    (funext fun i ↦ by simp [LinearMap.compLeft_apply])
 
 /-- The induced casting map is injective, including for an empty coordinate set. -/
 theorem quotientByConstantsIntCast_injective (ι : Type*) :
@@ -78,9 +65,7 @@ quotient when the coordinate set is finite. -/
 theorem isIntegralLattice_quotientByConstantsIntCast (ι : Type*) [Finite ι] :
     IsIntegralLattice (quotientByConstantsIntCast ι) := by
   let : Module.IsTorsionFree ℤ (QuotientByConstants ℝ ι) :=
-    Module.IsTorsionFree.comap (Int.castRingHom ℝ)
-      (fun r hr ↦ isRegular_iff_ne_zero.mpr (Int.cast_ne_zero.mpr (isRegular_iff_ne_zero.mp hr)))
-      (fun r v ↦ by simp [Int.cast_smul_eq_zsmul])
+    Module.IsTorsionFree.trans_faithfulSMul ℤ ℝ (QuotientByConstants ℝ ι)
   have hfree : Module.IsTorsionFree ℤ (QuotientByConstants ℤ ι) :=
     (quotientByConstantsIntCast_injective ι).moduleIsTorsionFree _ (by simp)
   refine ⟨inferInstance, inferInstance, ?_⟩
@@ -95,8 +80,10 @@ theorem isIntegralLattice_quotientByConstantsIntCast (ι : Type*) [Finite ι] :
     funext i
     simp [LinearMap.compLeft_apply]
   · ext v
-    simp
-    rfl
+    simp only [LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap, mkQ_apply,
+      quotientByConstantsIntCast_mk]
+    exact congrArg (fun w : ι → ℝ ↦ (Submodule.Quotient.mk w : QuotientByConstants ℝ ι))
+      (funext fun j ↦ by simp [LinearMap.compLeft_apply])
   · rw [LinearMap.exact_iff, ker_mkQ, range_toSpanSingleton]
   · rw [LinearMap.exact_iff, ker_mkQ, range_toSpanSingleton]
 
