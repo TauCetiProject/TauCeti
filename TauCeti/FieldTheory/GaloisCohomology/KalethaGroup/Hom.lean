@@ -23,8 +23,8 @@ level. When `Z` is split over `E` and `E` contains the `n`-th roots of unity `Γ
 `Hom(μ_n, Z)`, and the right hand side is the kernel of the norm of `Gal(E/F)` on `Hom(μ_n, Z)`, as
 it is written by Kaletha.
 
-As an example, there are exactly `m` continuous equivariant homomorphisms `u → μ_m` as soon as `m` is
-invertible in `F` and `F` has a finite Galois extension of degree divisible by `m`. For instance
+As an example, there are exactly `m` continuous equivariant homomorphisms `u → μ_m` as soon as `m`
+is invertible in `F` and `F` has a finite Galois extension of degree divisible by `m`. For instance
 there are two homomorphisms `u → μ₂` for a `p`-adic field and for the real numbers.
 
 ## Main definitions

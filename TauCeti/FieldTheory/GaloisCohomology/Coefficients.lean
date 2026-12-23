@@ -89,6 +89,7 @@ are strictly larger than `Kˣ`.
   `𝔽_ℓ` for a prime `ℓ`.
 * `TauCeti.smul_kummerCoeff_eq_self`: the action on `μₙ` is trivial when `K` contains a primitive
   `n`th root of unity.
+* `TauCeti.map_smul_kummerCoeff`: every homomorphism `μₙ → μₘ` is Galois equivariant when `n ≠ 0`.
 * `TauCeti.mem_H0_unitsCoeff_iff`: a unit of `Kˢ` fixed by `G_K` comes from `Kˣ`.
 * `TauCeti.baseRootsOfUnityEquivInvariants`: the roots of unity of `K` identify with the
   Galois invariants of the roots of unity of `Kˢ`.
@@ -286,6 +287,26 @@ theorem kummerSequence_exact : Function.Exact (kummerCoeffIncl K n) (unitsCoeffP
     exact Additive.toMul.injective <| by
       simpa only [toMul_unitsCoeffPow, toMul_kummerCoeffIncl, toMul_zero] using
         (mem_rootsOfUnity n _).1 y.toMul.property
+
+variable {K n} in
+/-- **Every homomorphism `μₙ → μₘ` is Galois equivariant** when `n ≠ 0`: a Galois automorphism acts
+on `μₙ` as a power map, and the values of the homomorphism are `n`-th roots of unity. -/
+theorem map_smul_kummerCoeff [NeZero n] {m : ℕ} (φ : KummerCoeff K n →+ KummerCoeff K m)
+    (g : AbsoluteGaloisGroup K) (x : KummerCoeff K n) : φ (g • x) = g • φ x := by
+  have : IsAddCyclic (KummerCoeff K n) :=
+    inferInstanceAs (IsAddCyclic (Additive (rootsOfUnity n (SeparableClosure K))))
+  obtain ⟨k, hk⟩ := (DistribSMul.toAddMonoidHom (KummerCoeff K n) g).map_addCyclic
+  have hk (z : KummerCoeff K n) : g • z = k • z := by
+    rw [← hk, DistribSMul.toAddMonoidHom_apply]
+  have hx : n • x = 0 := kummerCoeffIncl_injective K n <| by
+    rw [map_nsmul, ← unitsCoeffPow_eq_nsmul, (kummerSequence_exact K n).apply_apply_eq_zero,
+      map_zero]
+  -- `φ x` is an `n`-th root of unity `y`
+  obtain ⟨y, hy⟩ := (kummerSequence_exact K n (kummerCoeffIncl K m (φ x))).1 <| by
+    rw [unitsCoeffPow_eq_nsmul, ← map_nsmul, ← map_nsmul, hx, map_zero, map_zero]
+  refine kummerCoeffIncl_injective K m ?_
+  rw [hk, map_zsmul, map_zsmul, kummerCoeffIncl_equivariant, ← hy, ← kummerCoeffIncl_equivariant,
+    hk, map_zsmul]
 
 /-- **The `n`-th power map on the units of a separable closure is surjective** when `n` is
 invertible in `K`: `Xⁿ - a` is then separable, and `Kˢ` is separably closed. -/

@@ -11,17 +11,19 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.
 /-!
 # The relative trace between cokernels of units of coinduction
 
-Let `V ≤ U` be open subgroups of a topological group `G`, with `V` of finite index in `U`, and `φ : M → N` an equivariant homomorphism of
-discrete `G`-modules. The relative trace `Coind_V^G M → Coind_U^G M` multiplies the image of `M` by
-the index `[U : V]`, so together with `φ` it induces an equivariant homomorphism
+Let `V ≤ U` be open subgroups of a topological group `G`, with `V` of finite index in `U`, and
+`φ : M → N` an equivariant homomorphism of discrete `G`-modules. The relative trace
+`Coind_V^G M → Coind_U^G M` multiplies the image of `M` by the index `[U : V]`, so together with `φ`
+it induces an equivariant homomorphism
 
 ```text
 Coind_V^G M ⧸ M → Coind_U^G N ⧸ N.
 ```
 
 It sends the class of the coinduced function supported on `V * g` with value `m` at `g` to the
-class of the one supported on `U * g` with value `φ m` at `g`. These classes generate, so the
-construction is functorial in `φ` and in the pair `V ≤ U`, and it is surjective when `φ` is.
+class of the one supported on `U * g` with value `φ m` at `g`. The construction is
+functorial in `φ` and in the pair `V ≤ U`. When `U` has finite index in `G` these classes generate,
+and the map is surjective when `φ` is.
 
 For the Galois group of a field, `U` and `V` the subgroups fixing `E` and `E'` for `E ⊆ E'`, and
 `φ : μ_m → μ_n` a power map, this is the norm `Res_{E'/F} μ_m / μ_m → Res_{E/F} μ_n / μ_n` followed
@@ -56,8 +58,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [ContinuousSMul G P]
   {U V W : Subgroup G}
 
-/-- **The relative trace between cokernels of units**: for `V ≤ U`, or more generally for `U ∩ V` of
-finite index in `U`, and an equivariant homomorphism
+/-- **The relative trace between cokernels of units**: for `V ≤ U` of finite index, or more
+generally for any `U` and `V` with `U ∩ V` of finite index in `U`, and an equivariant homomorphism
 `φ : M → N` of discrete `G`-modules, the homomorphism `Coind_V^G M ⧸ M → Coind_U^G N ⧸ N` induced
 by the relative trace and `φ`. -/
 noncomputable def relativeTrace [(V.subgroupOf U).FiniteIndex] (φ : M →+[G] N) :

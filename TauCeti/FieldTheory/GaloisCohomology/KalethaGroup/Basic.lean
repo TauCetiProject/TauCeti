@@ -240,7 +240,8 @@ def KalethaGroup : Type _ := KalethaGroup.compatibleFamilies F
 
 namespace KalethaGroup
 
-@[no_expose] instance : AddCommGroup (KalethaGroup F) := inferInstanceAs (AddCommGroup (compatibleFamilies F))
+@[no_expose] instance : AddCommGroup (KalethaGroup F) :=
+  inferInstanceAs (AddCommGroup (compatibleFamilies F))
 
 @[no_expose] instance : TopologicalSpace (KalethaGroup F) :=
   inferInstanceAs (TopologicalSpace (compatibleFamilies F))
@@ -319,8 +320,8 @@ def lift (f : ∀ i : Index F, A →+[AbsoluteGaloisGroup F] Level i)
 
 @[simp]
 theorem proj_lift (f : ∀ i : Index F, A →+[AbsoluteGaloisGroup F] Level i)
-    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition (F := F) h (f j a) = f i a) (i : Index F) (a : A) :
-    proj i (lift f hf a) = f i a := (rfl)
+    (hf : ∀ ⦃i j⦄ (h : i ≤ j) (a : A), transition (F := F) h (f j a) = f i a) (i : Index F)
+    (a : A) : proj i (lift f hf a) = f i a := (rfl)
 
 /-- Equivariant homomorphisms to `u` are determined by their projections. -/
 theorem hom_ext {f g : A →+[AbsoluteGaloisGroup F] KalethaGroup F}
