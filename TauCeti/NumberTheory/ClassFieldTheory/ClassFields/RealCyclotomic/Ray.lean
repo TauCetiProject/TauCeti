@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.KroneckerWeber
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield
 import TauCeti.Algebra.GroupWithZero.Divisibility
-import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Rational ray fields without the real place

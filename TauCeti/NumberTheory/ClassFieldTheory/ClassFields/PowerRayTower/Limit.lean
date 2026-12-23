@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.UnitKernel
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Reduction.Basic
-import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The unit sequence at infinite level
@@ -137,13 +136,13 @@ theorem mulExact_rayTowerUnitInclusion_restrictNormalHom :
       ← MonoidHom.coe_range, ← Subgroup.topologicalClosure_coe, SetLike.mem_coe,
       Subgroup.mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker _
         (hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField p 𝔣)]
-    simp only [MonoidHom.map_range, MonoidHom.mem_range, MonoidHom.comp_apply]
+    simp only [forall_const, MonoidHom.map_range, MonoidHom.mem_range, MonoidHom.comp_apply]
     exact exists_restrictNormalHom_rayTowerUnitInclusion_eq_restrictNormalHom p hc h
   · rintro ⟨x, rfl⟩
     obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective x
     rw [rayTowerUnitInclusion_mk, restrictNormalHom_eq_rayClassArtinEquiv_of_dvd
       (dvd_rayTowerModulus p 𝔣 0) (rayClassField_le_rayTowerField p 𝔣 0)
       (restrictNormalHom_rayTowerUnitArtin p hc u 0), MulEquiv.map_eq_one_iff]
-    exact (mulExact_rayTowerUnitMap_classMap p hc 0).apply_apply_eq_one _
+    exact classMap_rayTowerUnitMap_eq_one p hc 0 _
 
 end TauCeti.ClassFieldTheory

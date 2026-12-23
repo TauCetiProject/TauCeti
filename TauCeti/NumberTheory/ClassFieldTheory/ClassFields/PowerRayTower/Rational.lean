@@ -8,11 +8,9 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PowerRayTower.TrivialBase
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Reduction.Rat
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Rat
-import TauCeti.Algebra.Group.Subgroup.ZPowers
-import TauCeti.Data.Nat.Totient
+public import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!
 # Rational ray towers with trivial base ray class group
@@ -32,8 +30,10 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- For `φ(n) = 2` and `p` prime to `n`, the tower over `(n)` has Galois group `ℤ_[p]ˣ`. -/
 theorem nonempty_gal_rayTowerField_spanNat_rat_equiv_padicInt_units
-    (n : ℕ) [NeZero n] (h : n.totient = 2) (hp : n.Coprime p) :
+    (n : ℕ) (h : n.totient = 2) (hp : n.Coprime p) :
+    letI : NeZero n := ⟨(zero_lt_two.trans (Nat.two_lt_of_totient_eq_two h)).ne'⟩
     Nonempty (Gal(rayTowerField p (Modulus.spanNat ℚ n)/ℚ) ≃ₜ* ℤ_[p]ˣ) := by
+  let : NeZero n := ⟨(zero_lt_two.trans (Nat.two_lt_of_totient_eq_two h)).ne'⟩
   have hc : IsCoprime (Modulus.spanNat ℚ n).finitePart (Ideal.span {(p : 𝓞 ℚ)}) := by
     rw [Modulus.spanNat_finitePart, Ideal.isCoprime_span_singleton_iff]
     exact hp.cast
@@ -74,18 +74,26 @@ theorem ratRayTowerArtin_apply (u : ℤ_[p]ˣ) :
       ((ratLocalUnitsEquiv p).symm u) := by
   simp [ratRayTowerArtin]
 
-/-- The kernel is exactly `{1, -1}`, also at two. -/
-theorem ker_ratRayTowerArtin : (ratRayTowerArtin p).ker = Subgroup.zpowers (-1) := by
+/-- The closure of the diagonal units at base one corresponds to the two signs. -/
+theorem map_topologicalClosure_diagonal_ratLocalUnitsEquiv :
+    ((unitsCongruenceSubgroup (Modulus.one ℚ)).map (diagonal ℚ p)).topologicalClosure.map
+      (ratLocalUnitsEquiv p).toMulEquiv.toMonoidHom = Subgroup.zpowers (-1) := by
   let D := (unitsCongruenceSubgroup (Modulus.one ℚ)).map (diagonal ℚ p)
   have hd : IsClosed (D : Set (LocalUnitsAt ℚ p)) := by
     have : Finite (𝓞 ℚ)ˣ :=
       Finite.of_injective _ (Units.mapEquiv Rat.ringOfIntegersEquiv.toMulEquiv).injective
     rw [Subgroup.coe_map]
     exact ((Set.toFinite _).image _).isClosed
-  rw [ratRayTowerArtin, MulEquiv.toMonoidHom_eq_coe, MonoidHom.ker_comp_mulEquiv,
-    ker_rayTowerUnitArtin, hd.subgroup_topologicalClosure_eq]
+  rw [hd.subgroup_topologicalClosure_eq]
   simp only [D, unitsCongruenceSubgroup_one_rat, MonoidHom.map_zpowers]
   exact congrArg Subgroup.zpowers (by rw [diagonal_neg_one]; exact ratLocalUnitsEquiv_neg_one p)
+
+/-- The kernel is exactly `{1, -1}`, also at two. -/
+theorem ker_ratRayTowerArtin : (ratRayTowerArtin p).ker = Subgroup.zpowers (-1) := by
+  rw [ratRayTowerArtin, MulEquiv.toMonoidHom_eq_coe, MonoidHom.ker_comp_mulEquiv,
+    ker_rayTowerUnitArtin]
+  -- The inverse of the underlying multiplicative equivalence of e.symm is e.toMulEquiv.
+  exact map_topologicalClosure_diagonal_ratLocalUnitsEquiv p
 
 @[simp] theorem ratRayTowerArtin_eq_one_iff (u : ℤ_[p]ˣ) :
     ratRayTowerArtin p u = 1 ↔ u = 1 ∨ u = -1 := by
@@ -109,11 +117,8 @@ theorem ratRayTowerArtin_surjective : Function.Surjective (ratRayTowerArtin p) :
 /-- At base one the rational Galois group is the `p`-adic units modulo signs. -/
 theorem nonempty_gal_rayTowerField_one_equiv_padicInt_units_quotient :
     Nonempty (Gal(rayTowerField p (Modulus.one ℚ)/ℚ) ≃ₜ* ℤ_[p]ˣ ⧸ Subgroup.zpowers (-1)) := by
-  refine ⟨(rayTowerUnitQuotientEquiv p (Modulus.isCoprime_one_finitePart (K := ℚ) _)
-    subsingleton_rayClassGroup_one).symm.trans ((ratLocalUnitsEquiv p).quotientCongr _ _ ?_)⟩
-  have hk := ker_ratRayTowerArtin p
-  rw [ratRayTowerArtin, MulEquiv.toMonoidHom_eq_coe, MonoidHom.ker_comp_mulEquiv,
-    ker_rayTowerUnitArtin] at hk
-  exact hk
+  exact ⟨(rayTowerUnitQuotientEquiv p (Modulus.isCoprime_one_finitePart (K := ℚ) _)
+    subsingleton_rayClassGroup_one).symm.trans ((ratLocalUnitsEquiv p).quotientCongr _ _
+      (map_topologicalClosure_diagonal_ratLocalUnitsEquiv p))⟩
 
 end TauCeti.ClassFieldTheory

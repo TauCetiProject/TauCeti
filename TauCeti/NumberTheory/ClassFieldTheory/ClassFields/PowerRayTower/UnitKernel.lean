@@ -158,6 +158,19 @@ theorem mulExact_rayTowerUnitMap_classMap (n : ℕ) :
   rw [MonoidHom.mulExact_iff, MonoidHom.range_comp_of_surjective _ _ (MulEquiv.surjective _),
     Subgroup.range_subtype]
 
+@[simp] theorem classMap_rayTowerUnitMap_eq_one (n : ℕ) (u : RayTowerUnitQuotient p 𝔣 n) :
+    classMap (dvd_rayTowerModulus p 𝔣 n) (rayTowerUnitMap p hc n u) = 1 :=
+  (mulExact_rayTowerUnitMap_classMap p hc n).apply_apply_eq_one u
+
+-- Project before the simplifier reduces `p ^ 0` to one.
+@[simp↓] theorem classMap_rayTowerUnitMap_mk (n : ℕ)
+    (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
+    classMap (spanNat_dvd_rayTowerModulus p 𝔣 n) (rayTowerUnitMap p hc n u) =
+      residueRayClass (Modulus.spanNat K (p ^ n)) u := by
+  rw [rayTowerUnitMap_mk]
+  rw! [rayTowerModulus_def]
+  rw [MulEquiv.cast_apply, cast_eq, IsCoprime.classMap_relativeResidueRayClass_left]
+
 /-- Compatibility with projection through any number of levels. -/
 @[simp↓] theorem classMap_rayTowerUnitMap {m n : ℕ} (h : m ≤ n) (u : RayTowerUnitQuotient p 𝔣 n) :
     classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 h) (rayTowerUnitMap p hc n u) =

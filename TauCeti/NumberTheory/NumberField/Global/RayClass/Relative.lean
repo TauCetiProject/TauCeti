@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Product
-public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
+public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Relative ray class kernels
@@ -77,6 +78,11 @@ theorem ker_relativeResidueRayClass :
   rw [hc.unitsResidueSignHom_mul_eq_iff hm, extendResidueUnit_apply,
     MulEquiv.apply_symm_apply, MonoidHom.mem_ker, and_comm]
   simp only [Prod.ext_iff, Prod.fst_one, Prod.snd_one, funext_iff, Pi.one_apply]
+
+@[simp] theorem classMap_relativeResidueRayClass_left (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
+    classMap (𝔮.dvd_mul_right 𝔣) (hc.relativeResidueRayClass u) = residueRayClass 𝔮 u := by
+  rw [relativeResidueRayClass_apply, classMap_residueRayClass,
+    finiteUnitsMap_extendResidueUnit_left]
 
 @[simp] theorem classMap_relativeResidueRayClass_right (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
     classMap (𝔣.dvd_mul_left 𝔮) (hc.relativeResidueRayClass u) = 1 := by

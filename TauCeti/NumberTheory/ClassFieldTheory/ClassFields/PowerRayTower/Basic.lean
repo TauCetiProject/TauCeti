@@ -135,7 +135,7 @@ theorem rayTowerModulus_exponent (𝔣 : Modulus K) (n : ℕ) (v : HeightOneSpec
 /-- `pᵐ 𝔣` divides `pⁿ 𝔣` for `m ≤ n`. -/
 theorem rayTowerModulus_dvd_rayTowerModulus (𝔣 : Modulus K) {m n : ℕ} (h : m ≤ n) :
     rayTowerModulus p 𝔣 m ∣ rayTowerModulus p 𝔣 n :=
-  Modulus.mul_dvd_mul (Modulus.spanNat_dvd_spanNat_iff.mpr (pow_dvd_pow p h))
+  Modulus.mul_dvd_mul (Modulus.spanNat_pow_dvd_spanNat_pow p h)
     (Modulus.dvd_refl 𝔣)
 
 /-- `pⁿ 𝔣` divides `pⁿ 𝔣'` for `𝔣 ∣ 𝔣'`. -/

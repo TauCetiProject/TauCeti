@@ -53,9 +53,10 @@ def rayTowerUnitQuotientEquiv :
       Gal(rayTowerField p 𝔣/K) :=
   have : T2Space Gal(rayTowerField p 𝔣/K) := krullTopology_t2
   ContinuousMulEquiv.ofBijectiveOfCompact (rayTowerUnitInclusion p hc)
-    (continuous_rayTowerUnitInclusion p hc) ⟨rayTowerUnitInclusion_injective p hc, fun σ ↦
-      (rayTowerUnitArtin_surjective p hc h σ).elim fun u hu ↦
-        ⟨u, (rayTowerUnitInclusion_mk p hc u).trans hu⟩⟩
+    (continuous_rayTowerUnitInclusion p hc) ⟨rayTowerUnitInclusion_injective p hc, by
+      apply Function.Surjective.of_comp (g := QuotientGroup.mk)
+      simpa only [Function.comp_def, rayTowerUnitInclusion_mk] using
+        rayTowerUnitArtin_surjective p hc h⟩
 
 @[simp] theorem rayTowerUnitQuotientEquiv_apply
     (x : LocalUnitsAt K p ⧸
@@ -66,21 +67,34 @@ def rayTowerUnitQuotientEquiv :
   exact congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact (rayTowerUnitInclusion p hc)
     (continuous_rayTowerUnitInclusion p hc) _) x
 
+@[simp] theorem rayTowerUnitQuotientEquiv_symm_rayTowerUnitInclusion
+    (x : LocalUnitsAt K p ⧸
+      ((unitsCongruenceSubgroup 𝔣).map (LocalUnitsAt.diagonal K p)).topologicalClosure) :
+    (rayTowerUnitQuotientEquiv p hc h).symm (rayTowerUnitInclusion p hc x) = x := by
+  rw [ContinuousMulEquiv.symm_apply_eq, rayTowerUnitQuotientEquiv_apply]
+
+@[simp] theorem rayTowerUnitQuotientEquiv_symm_rayTowerUnitArtin (u : LocalUnitsAt K p) :
+    (rayTowerUnitQuotientEquiv p hc h).symm (rayTowerUnitArtin p hc u) = ↑u := by
+  rw [← rayTowerUnitInclusion_mk, rayTowerUnitQuotientEquiv_symm_rayTowerUnitInclusion]
+
+@[simp] theorem rayTowerUnitInclusion_rayTowerUnitQuotientEquiv_symm
+    (σ : Gal(rayTowerField p 𝔣/K)) :
+    rayTowerUnitInclusion p hc ((rayTowerUnitQuotientEquiv p hc h).symm σ) = σ := by
+  rw [← rayTowerUnitQuotientEquiv_apply p hc h, ContinuousMulEquiv.apply_symm_apply]
+
 /-- With trivial base classes and diagonal image, the local units give the Galois group. -/
 def rayTowerUnitEquiv : LocalUnitsAt K p ≃ₜ* Gal(rayTowerField p 𝔣/K) :=
-  (ContinuousMulEquiv.ofBijectiveOfCompact (QuotientGroup.mk' _) QuotientGroup.continuous_mk
-    ⟨by
-      apply Function.Injective.of_comp (f := rayTowerUnitInclusion p hc)
-      simpa only [Function.comp_def, QuotientGroup.mk'_apply, rayTowerUnitInclusion_mk] using
-        rayTowerUnitArtin_injective p hc hu,
-      QuotientGroup.mk'_surjective _⟩).trans (rayTowerUnitQuotientEquiv p hc h)
+  have : T2Space Gal(rayTowerField p 𝔣/K) := krullTopology_t2
+  ContinuousMulEquiv.ofBijectiveOfCompact (rayTowerUnitArtin p hc)
+    (continuous_rayTowerUnitArtin p hc)
+    ⟨rayTowerUnitArtin_injective p hc hu, rayTowerUnitArtin_surjective p hc h⟩
 
 @[simp] theorem rayTowerUnitEquiv_apply (u : LocalUnitsAt K p) :
     rayTowerUnitEquiv p hc h hu u = rayTowerUnitArtin p hc u := by
-  rw [rayTowerUnitEquiv, ContinuousMulEquiv.trans_apply, rayTowerUnitQuotientEquiv_apply,
-    ← rayTowerUnitInclusion_mk p hc u]
-  exact congrArg (rayTowerUnitInclusion p hc)
-    (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) u)
+  have : T2Space Gal(rayTowerField p 𝔣/K) := krullTopology_t2
+  unfold rayTowerUnitEquiv
+  exact congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact (rayTowerUnitArtin p hc)
+    (continuous_rayTowerUnitArtin p hc) _) u
 
 @[simp] theorem rayTowerUnitEquiv_symm_rayTowerUnitArtin (u : LocalUnitsAt K p) :
     (rayTowerUnitEquiv p hc h hu).symm (rayTowerUnitArtin p hc u) = u := by

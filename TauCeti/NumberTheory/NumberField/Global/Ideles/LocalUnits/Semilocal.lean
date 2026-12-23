@@ -40,7 +40,9 @@ def padicIntegralAlgebraUnitsEquiv (K : Type*) [Field K] [NumberField K] (p : �
       (u w).val := by
   rw [← val_unitsSemilocalEquiv_apply]
   apply congrArg Units.val
-  refine (congrFun ((unitsSemilocalEquiv K p).apply_symm_apply _) _).trans ?_
+  -- The two index types for the semilocal factors agree after unfolding Nat.Primes.
+  erw [padicIntegralAlgebraUnitsEquiv, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.apply_symm_apply]
   refine (ContinuousMulEquiv.piCongrLeft_symm_apply _ (Places.equivLiesOver K p).symm u
     ⟨w.val, w.liesOver⟩).trans ?_
   -- The component type depends on the place.

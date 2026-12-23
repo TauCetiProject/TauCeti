@@ -106,18 +106,23 @@ def toIntegralAdeles (K : Type*) [Field K] [NumberField K] (p : ℕ) :
     LocalUnitsAt K p →* (integralAdeles (𝓞 K) K)ˣ :=
   extendByOneIntegralUnits K {v : HeightOneSpectrum (𝓞 K) | v.asIdeal ∣ Ideal.span {(p : 𝓞 K)}}
 
+/-- Extend by one from the set of prime divisors of `(p)`. -/
+theorem toIntegralAdeles_def :
+    toIntegralAdeles K p = extendByOneIntegralUnits K
+      {v : HeightOneSpectrum (𝓞 K) | v.asIdeal ∣ Ideal.span {(p : 𝓞 K)}} := (rfl)
+
 /-- At a prime dividing `p`, extension preserves the given component. -/
 @[simp] theorem toIntegralAdeles_apply_of_dvd (u : LocalUnitsAt K p) (v : HeightOneSpectrum (𝓞 K))
     (h : v.asIdeal ∣ Ideal.span {(p : 𝓞 K)}) :
     ((toIntegralAdeles K p u).val : FiniteAdeleRing (𝓞 K) K) v = (u ⟨v, h⟩).val.val := by
-  rw [toIntegralAdeles, extendByOneIntegralUnits_apply_of_mem _ h]
+  rw [toIntegralAdeles_def, extendByOneIntegralUnits_apply_of_mem _ h]
 
 /-- At any other prime the extended tuple has value one. -/
 @[simp]
 theorem toIntegralAdeles_apply_of_not_dvd (u : LocalUnitsAt K p) (v : HeightOneSpectrum (𝓞 K))
     (h : ¬ v.asIdeal ∣ Ideal.span {(p : 𝓞 K)}) :
     ((toIntegralAdeles K p u).val : FiniteAdeleRing (𝓞 K) K) v = 1 := by
-  rw [toIntegralAdeles, extendByOneIntegralUnits_apply_of_notMem _ h]
+  rw [toIntegralAdeles_def, extendByOneIntegralUnits_apply_of_notMem _ h]
 
 /-- Extend by one at every place away from `p`, including the infinite places. -/
 def toIdele (K : Type*) [Field K] [NumberField K] (p : ℕ) :
@@ -149,16 +154,14 @@ theorem toIdele_apply (u : LocalUnitsAt K p) :
 
 /-- The finite coordinates at the divisors of `p` recover the tuple. -/
 theorem toIdele_injective : Function.Injective (toIdele K p) := by
-  intro u w h
-  funext v
-  have hv := congrArg (fun x ↦ v.val.ideleFiniteCoord x) h
-  rw [ideleFiniteCoord_toIdele_of_dvd _ _ v.property,
-    ideleFiniteCoord_toIdele_of_dvd _ _ v.property] at hv
-  exact Units.map_injective (ValuationSubring.subtype_injective _) hv
+  rw [toIdele, MonoidHom.coe_comp, toIntegralAdeles_def]
+  exact integralUnitIdele_injective.comp extendByOneIntegralUnits_injective
 
 /-- Extension by one is continuous for the topology on integral adelic units. -/
-@[continuity, fun_prop] theorem continuous_toIntegralAdeles : Continuous (toIntegralAdeles K p) :=
-  continuous_extendByOneIntegralUnits
+@[continuity, fun_prop]
+theorem continuous_toIntegralAdeles : Continuous (toIntegralAdeles K p) := by
+  rw [toIntegralAdeles_def]
+  exact continuous_extendByOneIntegralUnits
 
 /-- Extension by one is continuous as a map into the integral adeles. -/
 theorem continuous_val_toIntegralAdeles :

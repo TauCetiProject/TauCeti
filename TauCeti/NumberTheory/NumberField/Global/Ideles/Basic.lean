@@ -278,6 +278,13 @@ theorem toFiniteIdele_integralUnitIdele (x : (integralAdeles R K)ˣ) :
   rw [integralUnitIdele_apply]
   exact IdeleGroup.toFiniteIdele_ofFiniteIdele R K _
 
+/-- An integral adelic unit is determined by its image in the idele group. -/
+theorem integralUnitIdele_injective : Function.Injective (integralUnitIdele R K) := by
+  intro x y h
+  have hfin := congrArg (IdeleGroup.toFiniteIdele R K) h
+  rw [toFiniteIdele_integralUnitIdele, toFiniteIdele_integralUnitIdele] at hfin
+  exact Units.map_injective Subtype.val_injective hfin
+
 end TauCeti.GlobalNumberFields
 
 namespace NumberField.IdeleClassGroup

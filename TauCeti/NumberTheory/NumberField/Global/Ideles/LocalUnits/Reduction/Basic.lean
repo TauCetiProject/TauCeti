@@ -160,7 +160,8 @@ theorem mem_topologicalClosure_map_diagonal_iff (H : Subgroup (𝓞 K)ˣ) (u : L
         H.map (Units.map (Ideal.Quotient.mk (Modulus.spanNat K (p ^ n)).finitePart)) := by
   rw [Subgroup.mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker _
     (hasBasis_nhds_one_ker_reduction K p)]
-  simp only [Subgroup.map_map, Subgroup.mem_map, MonoidHom.comp_apply, reduction_diagonal]
+  simp only [forall_const, Subgroup.map_map, Subgroup.mem_map, MonoidHom.comp_apply,
+    reduction_diagonal]
 
 omit [NeZero p] in
 /-- Extension by one reduces to one modulo every nonzero ideal prime to `(p)`. -/

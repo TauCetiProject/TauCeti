@@ -430,7 +430,7 @@ theorem unitsCongruenceSubgroup_one_rat :
   rw [unitsCongruenceSubgroup_one, eq_comm, eq_top_iff]
   intro u _
   rw [Subgroup.mem_zpowers_neg_one_iff]
-  exact Rat.RingOfIntegers.units_eq_one_or_neg_one u
+  exact u.eq_one_or_neg_one_of_rat_ringOfIntegers
 
 /-- For `n > 2`, the only rational integer unit congruent to one modulo `n` is one. -/
 theorem unitsCongruenceSubgroup_spanNat_rat (h2 : 2 < n) :
@@ -439,7 +439,7 @@ theorem unitsCongruenceSubgroup_spanNat_rat (h2 : 2 < n) :
   let : NeZero n := ⟨(zero_lt_two.trans h2).ne'⟩
   rw [Subgroup.eq_bot_iff_forall]
   intro u hu
-  rcases Rat.RingOfIntegers.units_eq_one_or_neg_one u with h | rfl
+  rcases u.eq_one_or_neg_one_of_rat_ringOfIntegers with h | rfl
   · exact h
   rw [neg_one_mem_unitsCongruenceSubgroup_iff, Modulus.spanNat_finitePart,
     Ideal.mem_span_singleton] at hu

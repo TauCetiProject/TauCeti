@@ -341,12 +341,11 @@ open scoped Pointwise Topology in
 @[to_additive /-- If the kernels form a basis at zero, their maps detect membership in the
 closure of an additive subgroup. -/]
 theorem mem_topologicalClosure_iff_forall_mem_map_of_hasBasis_ker
-    {ι : Type*} {B : ι → Type*} [∀ i, Group (B i)] {f : ∀ i, G →* B i}
-    (H : Subgroup G) (h : (𝓝 (1 : G)).HasBasis (fun _ ↦ True) fun i ↦ (f i).ker)
-    {x : G} : x ∈ H.topologicalClosure ↔ ∀ i, f i x ∈ H.map (f i) := by
+    {ι : Type*} {p : ι → Prop} {B : ι → Type*} [∀ i, Group (B i)] {f : ∀ i, G →* B i}
+    (H : Subgroup G) (h : (𝓝 (1 : G)).HasBasis p fun i ↦ (f i).ker)
+    {x : G} : x ∈ H.topologicalClosure ↔ ∀ i, p i → f i x ∈ H.map (f i) := by
   rw [← SetLike.mem_coe, topologicalClosure_coe, ← h.iInter_mul_right_eq_closure]
-  simp only [Set.mem_iInter, forall_const, ← mul_normal, ← comap_map_eq, SetLike.mem_coe,
-    mem_comap]
+  simp only [Set.mem_iInter, ← mul_normal, ← comap_map_eq, SetLike.mem_coe, mem_comap]
 
 /-- A closed subgroup is its own topological closure. -/
 @[to_additive /-- A closed additive subgroup is its own topological closure. -/]

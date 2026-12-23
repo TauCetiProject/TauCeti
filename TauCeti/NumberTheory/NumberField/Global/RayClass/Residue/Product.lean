@@ -7,14 +7,13 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Basic
-import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 
 /-!
 # Residue units at a product of moduli
 
 For coprime finite parts the Chinese remainder isomorphism splits the residue units
 of a product into two factors. Extending a unit by one in the second factor commutes
-with reduction in the first factor and admits a nonzero simultaneous lift.
+with reduction in the first factor.
 -/
 
 public noncomputable section
@@ -113,14 +112,6 @@ theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : �
     exact congrArg (fun x ↦ (x.1.val, x.2.val)) (hc.finiteUnitsMulEquiv.apply_symm_apply (u, 1))
   rw [← hc.finitePartMulEquiv.injective.eq_iff, h, Prod.ext_iff]
   simp [finitePartMulEquiv]
-
-/-- A nonzero simultaneous lift exists even for the trivial modulus. -/
-theorem exists_ne_zero_mk_eq_and_mk_eq_one (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart)
-    (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
-    ∃ a ≠ (0 : 𝓞 K), Ideal.Quotient.mk 𝔮.finitePart a = u ∧
-      Ideal.Quotient.mk 𝔣.finitePart a = 1 := by
-  exact hc.exists_ne_zero_mk_eq_and_mk_eq
-    (by rw [← Modulus.mul_finitePart]; exact (𝔮 * 𝔣).finitePart_ne_bot) u.val 1
 
 /-- Extension by one commutes with reduction of the varying factor. -/
 @[simp] theorem finiteUnitsMap_extendResidueUnit (hr : IsCoprime 𝔯.finitePart 𝔣.finitePart)

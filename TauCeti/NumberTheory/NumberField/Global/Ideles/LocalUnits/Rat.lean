@@ -44,6 +44,21 @@ instance uniqueRatPrimePlace : Unique (Places ℚ p) where
 def ratLocalUnitsEquiv : LocalUnitsAt ℚ p ≃ₜ* ℤ_[p]ˣ :=
   (padicIntegralAlgebraUnitsEquiv ℚ p).trans (ratUnitsEquiv p)
 
+/-- At the rational place over `p`, the completion equivalence is the scalar map. -/
+theorem adicCompletionIntegersEquiv_ratPrimePlace_apply (a : ℤ_[p]) :
+    letI := (ratPrimePlace p).liesOver
+    PadicInt.adicCompletionIntegersEquiv (𝓞 ℚ) (⟨p, Fact.out⟩ : Nat.Primes) a =
+      algebraMap ℤ_[p] ((ratPrimePlace p).val.adicCompletionIntegers ℚ) a := by
+  let w := ratPrimePlace p
+  have := w.liesOver
+  let E := PadicInt.adicCompletionIntegersEquiv (𝓞 ℚ) (⟨p, Fact.out⟩ : Nat.Primes)
+  simpa only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv] using
+    DFunLike.congr_fun (PadicInt.ringHom_ext_of_continuous
+      (f := E.toAlgEquiv.toRingEquiv.toRingHom)
+      (g := algebraMap ℤ_[p] (w.val.adicCompletionIntegers ℚ))
+      (map_continuous E) (continuous_algebraMap ℤ_[p] (w.val.adicCompletionIntegers ℚ))) a
+
 /-- The rational identification reads the unit at the sole place over `p`. -/
 @[simp] theorem ratLocalUnitsEquiv_apply (u : LocalUnitsAt ℚ p) :
     (ratLocalUnitsEquiv p u).val =
@@ -51,15 +66,8 @@ def ratLocalUnitsEquiv : LocalUnitsAt ℚ p ≃ₜ* ℤ_[p]ˣ :=
         (u (ratPrimePlace p)).val := by
   let w := ratPrimePlace p
   have := w.liesOver
-  let E := PadicInt.adicCompletionIntegersEquiv (𝓞 ℚ) (⟨p, Fact.out⟩ : Nat.Primes)
-  have he (a : ℤ_[p]) : E a =
-      algebraMap ℤ_[p] (w.val.adicCompletionIntegers ℚ) a :=
-    DFunLike.congr_fun (PadicInt.ringHom_ext_of_continuous
-      (f := E.toAlgEquiv.toRingEquiv.toRingHom)
-      (g := algebraMap ℤ_[p] (w.val.adicCompletionIntegers ℚ))
-      (map_continuous E) (continuous_algebraMap ℤ_[p] (w.val.adicCompletionIntegers ℚ))) a
   rw [ratLocalUnitsEquiv, ContinuousMulEquiv.trans_apply, coe_ratUnitsEquiv_apply,
-    ContinuousAlgEquiv.eq_symm_apply, he,
+    ContinuousAlgEquiv.eq_symm_apply, adicCompletionIntegersEquiv_ratPrimePlace_apply,
     ← semilocalEquiv_algebraMap_padicInt ℚ p _ ⟨w.val, w.liesOver⟩,
     ← ratAlgEquiv_symm_apply, AlgEquiv.symm_apply_apply,
     semilocalEquiv_padicIntegralAlgebraUnitsEquiv_apply]
