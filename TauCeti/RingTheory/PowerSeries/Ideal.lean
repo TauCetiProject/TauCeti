@@ -92,6 +92,10 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   after mapping along a ring homomorphism whose kernel contains `J * J`.
 * `PowerSeries.iInf_span_X_pow_eq_bot`, `PowerSeries.eq_of_forall_mk_span_X_pow_eq`: the ideals
   `(X ^ n)` intersect in `0`, so a series is determined by its images in all `R⟦X⟧ ⧸ (X ^ n)`.
+* `PowerSeries.span_X_pow_pow_le`, `PowerSeries.span_X_pow_le_comap_mapAlgHom`: the powers of
+  `(X ^ N)`, and its image under a change of coefficients, are contained in ideals `(X ^ M)`.
+* `PowerSeries.isNilpotent_map_mk_span_X_pow`: for `N ≠ 0` the ideal `(X ^ N)` is nilpotent modulo
+  every `(X ^ M)`.
 -/
 
 public section
@@ -425,6 +429,31 @@ theorem eq_of_forall_mk_span_X_pow_eq [CommRing R] {p q : R⟦X⟧}
   have hmem : p - q ∈ ⨅ n : ℕ, Ideal.span {(X : R⟦X⟧) ^ n} :=
     Ideal.mem_iInf.2 fun n => Ideal.Quotient.eq.1 (h n)
   rwa [iInf_span_X_pow_eq_bot, Submodule.mem_bot, sub_eq_zero] at hmem
+
+/-- For `N ≠ 0` the powers of the ideal `(X ^ N)` are eventually contained in every `(X ^ M)`:
+`(X ^ N) ^ M ≤ (X ^ M)`. -/
+theorem span_X_pow_pow_le [CommSemiring R] {N : ℕ} (hN : N ≠ 0) (M : ℕ) :
+    Ideal.span {(X : R⟦X⟧) ^ N} ^ M ≤ Ideal.span {(X : R⟦X⟧) ^ M} := by
+  rw [Ideal.span_singleton_pow, ← pow_mul]
+  exact Ideal.span_singleton_le_span_singleton.2
+    (pow_dvd_pow X (Nat.le_mul_of_pos_left M (Nat.pos_of_ne_zero hN)))
+
+/-- For `N ≠ 0` the image of the ideal `(X ^ N)` in `R⟦X⟧ ⧸ (X ^ M)` is nilpotent. -/
+theorem isNilpotent_map_mk_span_X_pow [CommRing R] {N : ℕ} (hN : N ≠ 0) (M : ℕ) :
+    IsNilpotent ((Ideal.span {(X : R⟦X⟧) ^ N}).map
+      (Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ M}))) :=
+  ⟨M, by
+    rw [← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+    exact span_X_pow_pow_le hN M⟩
+
+/-- For `N ≤ N'`, a change of coefficients `f : R → S` carries the ideal `(X ^ N')` of `R⟦X⟧` into
+the ideal `(X ^ N)` of `S⟦X⟧`. -/
+theorem span_X_pow_le_comap_mapAlgHom {A S : Type*} [CommSemiring A] [CommSemiring R]
+    [CommSemiring S] [Algebra A R] [Algebra A S] (f : R →ₐ[A] S) {N N' : ℕ} (h : N ≤ N') :
+    Ideal.span {(X : R⟦X⟧) ^ N'} ≤ (Ideal.span {(X : S⟦X⟧) ^ N}).comap (mapAlgHom f) := by
+  rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, map_pow, mapAlgHom_apply,
+    map_X]
+  exact Ideal.mem_span_singleton.2 (pow_dvd_pow X h)
 
 end XPow
 
