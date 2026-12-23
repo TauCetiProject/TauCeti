@@ -12,9 +12,9 @@ public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 # Quantum divided powers in braided tensor products
 
 If `x` and `y` are homogeneous of degrees `i` and `j` and `χ j i = q ^ 2`, then `x ⊗ 1` and `1 ⊗ y`
-commute up to `q ^ 2` in the braided tensor product, and the divided-power `q`-binomial theorem
-expands the divided powers of `x ⊗ 1 + 1 ⊗ y`. For a primitive element of a braided bialgebra this
-is the coproduct of its divided powers.
+commute up to `q ^ 2` in the braided tensor product. For `n` with `[n]_q! ≠ 0`, the divided-power
+`q`-binomial theorem expands the `n`-th divided power of `x ⊗ 1 + 1 ⊗ y`. For a primitive element of
+a braided bialgebra this is the coproduct of its `n`-th divided power.
 
 ## References
 
