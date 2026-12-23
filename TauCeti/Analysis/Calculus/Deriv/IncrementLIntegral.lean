@@ -68,6 +68,21 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- **An increment bounded by a multiple of a lower integral.** If `φ` has derivative `φ'`
+within `[a, b]` at every point of `[a, b]` and `‖φ' x‖ ≤ c g x` there, then
+`‖φ b - φ a‖ ≤ c ∫ₐᵇ g`. -/
+theorem eNorm_sub_le_ofReal_mul_lintegral_of_hasDerivWithinAt {φ φ' : ℝ → E} {g : ℝ → ℝ≥0∞}
+    {a b c : ℝ} (hab : a ≤ b) (hφ : ∀ x ∈ Icc a b, HasDerivWithinAt φ (φ' x) (Icc a b) x)
+    (hle : ∀ x ∈ Icc a b, ‖φ' x‖ₑ ≤ ENNReal.ofReal c * g x) :
+    ‖φ b - φ a‖ₑ ≤ ENNReal.ofReal c * ∫⁻ x in Icc a b, g x := by
+  calc ‖φ b - φ a‖ₑ ≤ ∫⁻ x in Icc a b, ‖φ' x‖ₑ :=
+        enorm_sub_le_lintegral_of_hasDerivWithinAt hab
+          (fun x hx ↦ (hφ x hx).continuousWithinAt)
+          (fun x hx ↦ ((hφ x (Ioo_subset_Icc_self hx)).hasDerivAt
+            (Icc_mem_nhds hx.1 hx.2)).hasDerivWithinAt)
+    _ ≤ ∫⁻ x in Icc a b, ENNReal.ofReal c * g x := setLIntegral_mono' measurableSet_Icc hle
+    _ = ENNReal.ofReal c * ∫⁻ x in Icc a b, g x := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+
 /-- **An increment bounded by a weighted integral.** If `R` has derivative `φ x • g x` within
 `[a, b]` at every point of `[a, b]` and `|φ| ≤ c` on `[a, b]`, then
 `‖R b - R a‖ ≤ c ∫ₐᵇ ‖g‖`. -/
@@ -75,13 +90,7 @@ theorem eNorm_sub_le_mul_lintegral_of_hasDerivWithinAt_smul {R g : ℝ → E} {�
     {a b c : ℝ} (hab : a ≤ b) (hR : ∀ x ∈ Icc a b, HasDerivWithinAt R (φ x • g x) (Icc a b) x)
     (hφ : ∀ x ∈ Icc a b, |φ x| ≤ c) :
     ‖R b - R a‖ₑ ≤ ENNReal.ofReal c * ∫⁻ x in Icc a b, ‖g x‖ₑ := by
-  have h := enorm_sub_le_lintegral_of_hasDerivWithinAt hab
-    (fun x hx ↦ (hR x hx).continuousWithinAt)
-    (fun x hx ↦ ((hR x (Ioo_subset_Icc_self hx)).hasDerivAt
-      (Icc_mem_nhds hx.1 hx.2)).hasDerivWithinAt)
-  refine h.trans ?_
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine setLIntegral_mono' measurableSet_Icc fun x hx ↦ ?_
+  refine eNorm_sub_le_ofReal_mul_lintegral_of_hasDerivWithinAt hab hR (fun x hx ↦ ?_)
   rw [eNorm_smul, Real.eNorm_eq_ofReal_abs]
   gcongr
   exact hφ x hx
@@ -151,6 +160,30 @@ private theorem eNorm_sub_taylorTwo_le {f f' f'' f''' : ℝ → E} {a b p : ℝ}
     have h2 : (p - x) ^ 2 ≤ (b - a) ^ 2 := sq_le_sq' (abs_le.1 h1).1 (abs_le.1 h1).2
     linarith
 
+/-- **The second-order Taylor remainder at the left end point.** If `f`, `f'` and `f''` have
+derivatives `f'`, `f''` and `f'''` within `[a, b]` at every point of `[a, b]`, then
+`‖f b - f a - (b - a) f'(a) - ((b - a)² / 2) f''(a)‖ ≤ ((b - a)² / 2) ∫ₐᵇ ‖f'''‖`. -/
+theorem eNorm_taylor_two_left_le_mul_lintegral {f f' f'' f''' : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (hf : ∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x)
+    (hf' : ∀ x ∈ Icc a b, HasDerivWithinAt f' (f'' x) (Icc a b) x)
+    (hf'' : ∀ x ∈ Icc a b, HasDerivWithinAt f'' (f''' x) (Icc a b) x) :
+    ‖f b - f a - (b - a) • f' a - ((b - a) ^ 2 / 2) • f'' a‖ₑ ≤
+      ENNReal.ofReal ((b - a) ^ 2 / 2) * ∫⁻ x in Icc a b, ‖f''' x‖ₑ := by
+  convert eNorm_sub_taylorTwo_le (right_mem_Icc.2 hab) hf hf' hf'' using 2
+  module
+
+/-- **The second-order Taylor remainder at the right end point.** If `f`, `f'` and `f''` have
+derivatives `f'`, `f''` and `f'''` within `[a, b]` at every point of `[a, b]`, then
+`‖f b - f a - (b - a) f'(b) + ((b - a)² / 2) f''(b)‖ ≤ ((b - a)² / 2) ∫ₐᵇ ‖f'''‖`. -/
+theorem eNorm_taylor_two_right_le_mul_lintegral {f f' f'' f''' : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (hf : ∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x)
+    (hf' : ∀ x ∈ Icc a b, HasDerivWithinAt f' (f'' x) (Icc a b) x)
+    (hf'' : ∀ x ∈ Icc a b, HasDerivWithinAt f'' (f''' x) (Icc a b) x) :
+    ‖f b - f a - (b - a) • f' b + ((b - a) ^ 2 / 2) • f'' b‖ₑ ≤
+      ENNReal.ofReal ((b - a) ^ 2 / 2) * ∫⁻ x in Icc a b, ‖f''' x‖ₑ := by
+  convert eNorm_sub_taylorTwo_le (left_mem_Icc.2 hab) hf hf' hf'' using 2
+  module
+
 /-- Derivatives within `[a, b]` restrict to the two halves of `[a, b]`. -/
 private theorem hasDerivWithinAt_Icc_halves {g g' : ℝ → E} {a b : ℝ} (hab : a ≤ b)
     (hg : ∀ x ∈ Icc a b, HasDerivWithinAt g (g' x) (Icc a b) x) :
@@ -176,8 +209,8 @@ theorem eNorm_sub_sub_smul_add_div_two_le_mul_lintegral {f f' f'' f''' : ℝ →
   obtain ⟨hf'₁, hf'₂⟩ := hasDerivWithinAt_Icc_halves hab hf'
   obtain ⟨hf''₁, hf''₂⟩ := hasDerivWithinAt_Icc_halves hab hf''
   -- Expand about `a` on `[a, m]` and about `b` on `[m, b]`, where `m = (a + b) / 2`.
-  have h1 := eNorm_sub_taylorTwo_le (left_mem_Icc.2 ham) hf₁ hf'₁ hf''₁
-  have h2 := eNorm_sub_taylorTwo_le (right_mem_Icc.2 hmb) hf₂ hf'₂ hf''₂
+  have h1 := eNorm_taylor_two_right_le_mul_lintegral ham hf₁ hf'₁ hf''₁
+  have h2 := eNorm_taylor_two_left_le_mul_lintegral hmb hf₂ hf'₂ hf''₂
   have e1 : ((a + b) / 2 - a) ^ 2 / 2 = (b - a) ^ 2 / 8 := by ring
   have e2 : (b - (a + b) / 2) ^ 2 / 2 = (b - a) ^ 2 / 8 := by ring
   rw [e1] at h1

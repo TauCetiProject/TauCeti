@@ -33,6 +33,9 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`: the quantum Serre combination.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreElements D q`: the quantum Serre elements
   `serreSum D q (FreeAlgebra.ι K) i j`, `i ≠ j`, of the free algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumFactorial_smul_serreSum`: if `[n]_(qᵢ)! ≠ 0`, then
+  `[n]_(qᵢ)!` times the quantum Serre combination has the signed quantum binomials
+  `(-1)^r [n choose r]_(qᵢ)` as coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_eq_zero_iff_of_cartan_eq_neg_one`: the quantum Serre
   relation for `aᵢⱼ = -1`, if `[2]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
@@ -153,6 +156,24 @@ theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
   simp only [quantumDividedPower_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
   congr 1
   rw [mul_comm (c j), ← mul_assoc (c i ^ _), ← pow_add, Nat.sub_add_cancel hrm]
+  ring
+
+/-- Let `m = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`. If the quantum
+factorial `[m]_(qᵢ)!` is nonzero, then `[m]_(qᵢ)!` times the quantum Serre combination is
+`∑_(r ≤ m) (-1)^r [m choose r]_(qᵢ) xᵢ^r xⱼ xᵢ^(m-r)`. -/
+theorem quantumFactorial_smul_serreSum {A : Type*} [Semiring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) {i j : ι}
+    (h : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) • serreSum D q x i j =
+      ∑ r ∈ range (D.serreLength i j + 1),
+        ((-1) ^ r * quantumBinomial (q ^ D.symmetrizer i) (D.serreLength i j) r) •
+          (x i ^ r * x j * x i ^ (D.serreLength i j - r)) := by
+  rw [serreSum_def, smul_sum]
+  refine sum_congr rfl fun r hr ↦ ?_
+  rw [quantumBinomial_eq_div h (Nat.lt_succ_iff.1 (mem_range.1 hr))]
+  simp only [quantumDividedPower_def, smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  rw [div_eq_mul_inv, mul_inv]
   ring
 
 private theorem serreSum_add_left_term {A : Type*} [Ring A] [Algebra K A]
@@ -319,16 +340,16 @@ theorem serreSum_eq_zero_iff_of_cartan_eq_neg_one {A : Type*} [Ring A]
       x i ^ 2 * x j - (q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹) • (x i * x j * x i) +
         x j * x i ^ 2 = 0 := by
   have hu := sub_inv_ne_zero_of_quantumFactorial_ne_zero two_ne_zero hfac
-  have h2 := quantumFactorial_two (sq_ne_one_of_quantumFactorial_ne_zero two_ne_zero hfac)
-  have h : quantumFactorial (q ^ D.symmetrizer i) 2 • serreSum D q x i j =
+  have hl : D.serreLength i j = 2 := by rw [D.serreLength_def, hij]; rfl
+  have h := quantumFactorial_smul_serreSum D q x (i := i) (j := j) (by rwa [hl])
+  replace h : quantumFactorial (q ^ D.symmetrizer i) 2 • serreSum D q x i j =
       x i ^ 2 * x j - (q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹) • (x i * x j * x i) +
         x j * x i ^ 2 := by
-    rw [serreSum_def, D.serreLength_def, hij, show (1 - (-1 : ℤ)).toNat = 2 by rfl,
-      sum_range_succ, sum_range_succ, sum_range_one, smul_add, smul_add]
-    simp only [quantumDividedPower_one hu, quantumDividedPower_zero, pow_zero, pow_one, one_smul,
-      neg_one_sq, one_mul, mul_one, Nat.sub_zero, Nat.sub_self, Nat.reduceSub, neg_smul]
-    rw [← mul_smul_comm, ← smul_mul_assoc (quantumFactorial (q ^ D.symmetrizer i) 2)
-      (quantumDividedPower _ _ 2), quantumFactorial_smul_quantumDividedPower hfac, h2, smul_neg]
+    rw [hl, sum_range_succ, sum_range_succ, sum_range_one] at h
+    simp only [quantumBinomial_zero_right, quantumBinomial_one_right hu, quantumBinomial_self,
+      Nat.cast_ofNat, quantumInteger_two hu, pow_zero, pow_one, neg_one_sq, one_mul, mul_one,
+      one_smul, neg_one_mul, neg_smul, Nat.sub_zero, Nat.sub_self, Nat.reduceSub] at h
+    rw [h]
     abel
   rw [← h, smul_eq_zero_iff_right hfac]
 
