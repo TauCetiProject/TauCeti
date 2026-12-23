@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
 
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
@@ -19,13 +20,11 @@ on `L`, then the nonabelian cohomology `H¹(G, V ≃ₗ[L] V)` is trivial: a coc
 on `V`, and Galois descent gives invariant bases for both actions. The space `V` can have infinite
 dimension.
 
-The conjugation action is a scoped instance in the namespace `LinearEquiv`. Mathlib already lets
-the units of a ring of scalars act on linear equivalences by `(a • e) v = a • e v`, so a global
-instance could give two different actions of one group.
+The conjugation action is the scoped instance `LinearEquiv.conjMulDistribMulAction`. The twisted
+space is defined for a semiring `L` and an additive monoid `V`.
 
 ## Main results
 
-* `LinearEquiv.conjMulDistribMulAction`: the action of `G` on `V ≃ₗ[L] V` by conjugation.
 * `TauCeti.NonabelianH1.Cocycle.Twist`: the space `V` with the action twisted by a cocycle.
 * `TauCeti.GaloisDescent.subsingleton_nonabelianH1_linearEquiv`: `H¹(G, V ≃ₗ[L] V)` is trivial.
 
@@ -36,75 +35,70 @@ instance could give two different actions of one group.
 
 public section
 
-variable {G L V : Type*} [Group G] [Field L] [MulSemiringAction G L]
-  [AddCommGroup V] [Module L V] [DistribMulAction G V] [SMulDistribClass G L V]
-
-namespace LinearEquiv
-
-/-- A group that acts semilinearly on `V` acts on the `L`-linear automorphisms of `V` by
-conjugation, `(g • e) v = g • e (g⁻¹ • v)`. -/
-scoped instance conjSMul : SMul G (V ≃ₗ[L] V) where
-  smul g e :=
-    { toFun v := g • e (g⁻¹ • v)
-      invFun v := g • e.symm (g⁻¹ • v)
-      map_add' v w := by rw [smul_add, map_add, smul_add]
-      map_smul' a v := by
-        rw [smul_distrib_smul, map_smul, smul_distrib_smul, smul_inv_smul, RingHom.id_apply]
-      left_inv v := by simp
-      right_inv v := by simp }
-
-/-- The conjugation action: `g • e` sends `v` to `g • e (g⁻¹ • v)`. -/
-@[simp]
-theorem conj_smul_apply (g : G) (e : V ≃ₗ[L] V) (v : V) : (g • e) v = g • e (g⁻¹ • v) :=
-  (rfl)
-
-/-- The action of `G` on `V ≃ₗ[L] V` by conjugation is an action by group automorphisms. -/
-scoped instance conjMulDistribMulAction : MulDistribMulAction G (V ≃ₗ[L] V) where
-  one_smul e := ext fun v ↦ by simp
-  mul_smul g h e := ext fun v ↦ by simp [mul_smul]
-  smul_mul g e e' := ext fun v ↦ by simp
-  smul_one g := ext fun v ↦ by simp
-
-end LinearEquiv
-
 open scoped LinearEquiv
 
 namespace TauCeti.NonabelianH1.Cocycle
 
-variable [TopologicalSpace G] [TopologicalSpace (V ≃ₗ[L] V)]
+section Twist
+
+variable {G L V : Type*} [Group G] [Semiring L] [MulAction G L]
+  [AddCommMonoid V] [Module L V] [DistribMulAction G V] [SMulDistribClass G L V]
+  [TopologicalSpace G] [TopologicalSpace (V ≃ₗ[L] V)]
 
 /-- The space `V` with the action of `G` twisted by a cocycle `f` with values in `V ≃ₗ[L] V`. It is
-a type synonym for `V`, so that `V` keeps its own action of `G`. -/
--- Exposed because the compiler needs the body for the instances of this file
--- (`TauCeti/RepresentationTheory/GaloisDescent/NonabelianH1.lean`).
-@[expose]
-def Twist (_f : Cocycle G (V ≃ₗ[L] V)) : Type _ := V
+a one-field structure around `V`, so that `V` keeps its own action of `G`. Use `toTwist` to pass
+between `V` and `f.Twist`. -/
+structure Twist (f : Cocycle G (V ≃ₗ[L] V)) where
+  /-- The element of `f.Twist` with underlying vector `v`. -/
+  ofVec ::
+  /-- The underlying vector of an element of `f.Twist`. -/
+  vec : V
 
 variable (f : Cocycle G (V ≃ₗ[L] V))
 
+/-- The bijection between `f.Twist` and `V`. All structure on `f.Twist` comes from it. -/
+def equivTwist : f.Twist ≃ V where
+  toFun := Twist.vec
+  invFun := Twist.ofVec
+  left_inv _ := by simp
+  right_inv _ := by simp
+
+/-- The additive monoid of `f.Twist` is that of `V`. -/
+instance : AddCommMonoid f.Twist := f.equivTwist.addCommMonoid
+
 /-- The additive group of `f.Twist` is that of `V`. -/
-instance : AddCommGroup f.Twist := inferInstanceAs (AddCommGroup V)
+instance {V : Type*} [AddCommGroup V] [Module L V] [DistribMulAction G V] [SMulDistribClass G L V]
+    [TopologicalSpace (V ≃ₗ[L] V)] (f : Cocycle G (V ≃ₗ[L] V)) : AddCommGroup f.Twist :=
+  f.equivTwist.addCommGroup
 
-/-- The `L`-vector space structure of `f.Twist` is that of `V`. -/
-instance : Module L f.Twist := inferInstanceAs (Module L V)
+/-- The `L`-module structure of `f.Twist` is that of `V`. -/
+instance : Module L f.Twist := f.equivTwist.addEquiv.module L
 
-/-- `f.Twist` is `V` again as an `L`-vector space: only the action of `G` is new. -/
-def toTwist : V ≃ₗ[L] f.Twist := LinearEquiv.refl L V
+/-- `f.Twist` is `V` again as an `L`-module: only the action of `G` is new. -/
+def toTwist : V ≃ₗ[L] f.Twist := (f.equivTwist.addEquiv.linearEquiv L).symm
+
+/-- The underlying vector of `f.toTwist v` is `v`. -/
+@[simp]
+theorem vec_toTwist (v : V) : (f.toTwist v).vec = v := (rfl)
+
+/-- The inverse of `f.toTwist` sends an element of `f.Twist` to its underlying vector. -/
+@[simp]
+theorem toTwist_symm_apply (w : f.Twist) : f.toTwist.symm w = w.vec := (rfl)
 
 /-- The twisted action: the element `g` sends `v` to `f g (g • v)`. -/
 instance : SMul G f.Twist where
-  smul g v := f.toTwist (f g (g • f.toTwist.symm v))
+  smul g w := f.toTwist (f g (g • w.vec))
 
 /-- In the twisted action, the element `g` sends `v` to `f g (g • v)`. -/
 @[simp]
 theorem smul_toTwist (g : G) (v : V) : g • f.toTwist v = f.toTwist (f g (g • v)) :=
-  congrArg (fun w ↦ f.toTwist (f g (g • w))) (f.toTwist.symm_apply_apply v)
+  congrArg (fun w ↦ f.toTwist (f g (g • w))) (f.vec_toTwist v)
 
 /-- The twisted action is an action by additive automorphisms. -/
 instance : DistribMulAction G f.Twist where
   one_smul := f.toTwist.surjective.forall.2 fun v ↦ by simp [apply_one]
   mul_smul g h := f.toTwist.surjective.forall.2 fun v ↦ by simp [apply_mul, mul_smul]
-  smul_zero g := by rw [← map_zero f.toTwist, smul_toTwist, smul_zero, map_zero]
+  smul_zero g := by rw [← map_zero f.toTwist, smul_toTwist, smul_zero, map_zero, map_zero]
   smul_add g := f.toTwist.surjective.forall₂.2 fun v w ↦ by
     rw [← map_add, smul_toTwist]
     simp
@@ -115,11 +109,16 @@ instance : SMulDistribClass G L f.Twist where
     rw [← f.toTwist.map_smul, smul_toTwist]
     simp [smul_distrib_smul]
 
+end Twist
+
 end TauCeti.NonabelianH1.Cocycle
 
 namespace TauCeti.GaloisDescent
 
 open NonabelianH1
+
+variable {G L V : Type*} [Group G] [Field L] [MulSemiringAction G L]
+  [AddCommGroup V] [Module L V] [DistribMulAction G V] [SMulDistribClass G L V]
 
 /-- **Hilbert's Theorem 90 for general linear groups.** Let a finite group `G` act faithfully on
 the field `L` and semilinearly on an `L`-vector space `V`. Then the nonabelian cohomology
@@ -132,14 +131,19 @@ instance subsingleton_nonabelianH1_linearEquiv [Finite G] [FaithfulSMul G L]
   intro f
   obtain ⟨s, e, he⟩ := exists_linearEquiv_finsupp_forall_smul G L f.Twist
   obtain ⟨s₀, e₀, he₀⟩ := exists_linearEquiv_finsupp_forall_smul G L V
-  let σ := (Module.Basis.ofRepr e).indexEquiv (Module.Basis.ofRepr e₀)
+  let σ := (Module.Basis.ofRepr (f.toTwist ≪≫ₗ e)).indexEquiv (Module.Basis.ofRepr e₀)
   let a : V ≃ₗ[L] V := f.toTwist ≪≫ₗ e ≪≫ₗ Finsupp.domLCongr σ ≪≫ₗ e₀.symm
+  -- In coordinates, `a` reads the `σ`-renamed coordinates of `f.toTwist w`.
+  have ha (w : V) (j : s₀) : e₀ (a w) j = e (f.toTwist w) (σ.symm j) := by
+    rw [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, LinearEquiv.trans_apply,
+      LinearEquiv.trans_apply, Finsupp.domLCongr_apply, Finsupp.domCongr_apply,
+      Finsupp.equivMapDomain_apply]
   refine mk_eq_one_iff.2 ⟨a, fun g ↦ LinearEquiv.ext fun v ↦ ?_⟩
   rw [mul_apply_eq_comp, LinearEquiv.conj_smul_apply, LinearEquiv.coe_inv,
     LinearEquiv.eq_symm_apply]
   refine e₀.injective (Finsupp.ext fun j ↦ ?_)
   have hj := he g (f.toTwist (g⁻¹ • v)) (σ.symm j)
   rw [Cocycle.smul_toTwist, smul_inv_smul] at hj
-  simpa [a, he₀] using hj
+  rw [ha, he₀, ha, hj]
 
 end TauCeti.GaloisDescent
