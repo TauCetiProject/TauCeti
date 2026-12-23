@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.FiniteVariation
+import TauCeti.Probability.Process.Filtration.TruncTop
 
 /-!
 # Examples: finite, locally integrable and integrable variation are different
 
 * The deterministic process `A_t = t` on `ℝ≥0` has locally integrable variation for every finite
-  measure, but it does not have integrable variation: integrable variation bounds the expected total
-  variation over the whole time set, not over each `[0, t]`.
+  measure, but it does not have integrable variation unless the measure is zero: integrable
+  variation bounds the expected total variation over the whole time set, not over each `[0, t]`.
 * An adapted process of finite variation need not have locally integrable variation. On `ℕ`, reveal
   at time `1` a random variable `ξ` with `E|ξ| = ∞`, starting from the trivial σ-algebra at time
   `0`, and let `A_0 = 0` and `A_n = ξ` for `n ≥ 1`. A stopping time is either `0` everywhere or
@@ -36,14 +37,16 @@ theorem hasFiniteVariation_time : HasFiniteVariation (fun (t : ℝ≥0) (_ : Ω)
 /-- The deterministic process `A_t = t` on `ℝ≥0` has locally integrable variation. -/
 theorem hasLocallyIntegrableVariation_time [IsFiniteMeasure P] (𝓕 : Filtration ℝ≥0 mΩ) :
     HasLocallyIntegrableVariation (fun (t : ℝ≥0) (_ : Ω) ↦ (t : ℝ)) 𝓕 P := by
-  refine hasFiniteVariation_time.hasLocallyIntegrableVariation_of_lintegral_Iic_lt_top fun t ↦ ?_
+  refine hasFiniteVariation_time
+    |>.hasLocallyIntegrableVariation_of_lintegral_eVariationOn_Iic_lt_top fun t ↦ ?_
   rw [lintegral_const]
   refine ENNReal.mul_lt_top ?_ (measure_lt_top P univ)
   rw [← Icc_bot, ← univ_inter (Icc ⊥ t),
     (NNReal.coe_mono.monotoneOn univ).eVariationOn_eq (mem_univ _) (mem_univ _)]
   exact ENNReal.ofReal_lt_top
 
-/-- The deterministic process `A_t = t` on `ℝ≥0` does not have integrable variation. -/
+/-- The deterministic process `A_t = t` on `ℝ≥0` does not have integrable variation under a nonzero
+measure. -/
 theorem not_hasIntegrableVariation_time [NeZero P] :
     ¬ HasIntegrableVariation (fun (t : ℝ≥0) (_ : Ω) ↦ (t : ℝ)) P := by
   have h : eVariationOn ((↑) : ℝ≥0 → ℝ) univ = ∞ := by
@@ -61,20 +64,14 @@ theorem exists_stronglyAdapted_hasFiniteVariation_not_hasLocallyIntegrableVariat
     (hξ : StronglyMeasurable ξ) (hint : ∫⁻ ω, ‖ξ ω‖ₑ ∂P = ∞) :
     ∃ (𝓕 : Filtration ℕ mΩ) (A : ℕ → Ω → ℝ), StronglyAdapted 𝓕 A ∧ HasFiniteVariation A ∧
       (∀ n ≠ 0, A n = ξ) ∧ ¬ HasLocallyIntegrableVariation A 𝓕 P := by
-  let 𝓕 : Filtration ℕ mΩ :=
-    { seq n := if n = 0 then ⊥ else mΩ
-      mono' m n hmn := by
-        by_cases hm : m = 0
-        · simp [hm]
-        · simp [hm, show n ≠ 0 by omega]
-      le' n := by split_ifs <;> simp }
-  have h𝓕 : 𝓕 0 = ⊥ := rfl
+  let 𝓕 : Filtration ℕ mΩ := (⊥ : Filtration ℕ mΩ).truncTop 1
+  have h𝓕 : 𝓕 0 = ⊥ := Filtration.truncTop_of_lt one_pos
   let A : ℕ → Ω → ℝ := fun n ↦ if n = 0 then 0 else ξ
   have hA : HasFiniteVariation A := hasFiniteVariation_of_locallyFiniteOrder A
   refine ⟨𝓕, A, fun n ↦ ?_, hA, fun n hn ↦ by simp [A, hn], fun hloc ↦ ?_⟩
   · rcases eq_or_ne n 0 with rfl | hn
     · exact stronglyMeasurable_zero
-    · have h : 𝓕 n = mΩ := ite_eq_right hn
+    · have h : 𝓕 n = mΩ := Filtration.truncTop_of_le (Nat.one_le_iff_ne_zero.2 hn)
       rw [h]
       simpa [A, hn] using hξ
   obtain ⟨τ, hτ, h⟩ := hasLocallyIntegrableVariation_iff.1 hloc
@@ -84,7 +81,7 @@ theorem exists_stronglyAdapted_hasFiniteVariation_not_hasLocallyIntegrableVariat
   have hpos := ((hτ.isStoppingTime n).forall_le_or_forall_not_le_of_eq_bot h𝓕).resolve_left
     fun hle ↦ (hle ω₀).not_gt hn
   have hvar := (hA.hasIntegrableVariation_stopIndicator_iff (τ n)).1 (h n)
-  refine (hint ▸ (lintegral_mono fun ω ↦ ?_).trans_lt hvar).ne rfl
+  refine ((lintegral_mono fun ω ↦ ?_).trans_lt hvar).ne hint
   have h1 : ((1 : ℕ) : WithTop ℕ) ≤ τ n ω := (WithTop.coe_covBy_coe.2 (by simp)).ge_of_gt
     (not_le.1 (hpos ω))
   have hedist := eVariationOn.edist_le (A · ω) (s := {t : ℕ | (t : WithTop ℕ) ≤ τ n ω}) h1
