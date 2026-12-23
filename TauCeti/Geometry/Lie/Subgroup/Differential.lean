@@ -28,6 +28,8 @@ independent of the choice of finite-dimensional model for the subgroup.
 * `TauCeti.Lie.range_lieMap_subgroupSubtype`: for any Lie group structure on a subgroup `K`, the
   Lie map of the inclusion has range `lieSubalgebraOfSubgroup K`.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal`: the Lie map induced by inclusion.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_eq_lieMap_subgroupSubtype`: this map is
+  the Lie map of the continuous homomorphism `K → G`.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.coe_lieExp_smul`: the subgroup exponential, coerced to an
   ambient algebra, is its Banach-algebra exponential.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.injective_lieMapSubtypeVal`: this Lie map is injective.
@@ -203,7 +205,9 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
   [FiniteDimensional ℝ R] [FiniteDimensional ℝ E']
 
 /-- Coercing the exponential of an embedded subgroup of algebra units to the ambient algebra gives
-the Banach-algebra exponential of its inclusion differential. -/
+the Banach-algebra exponential of its inclusion differential. `Subgroup.coe_lieExp` is the
+statement for an arbitrary Lie group structure on the subgroup, in a file which depends on this
+one. -/
 theorem coe_lieExp_smul
     (d : EmbeddedLieSubgroupData (modelWithCornersSelf ℝ R) K E') :
     let _ : ChartedSpace E' K := d.chartedSpace
@@ -215,17 +219,8 @@ theorem coe_lieExp_smul
   let _ : LieGroup (modelWithCornersSelf ℝ E') ∞ K := d.lieGroup
   dsimp only
   intro X t
-  have hmap : d.subtypeVal (lieExp (t • X)) =
-      lieExp (d.lieMapSubtypeVal (t • X)) := by
-    simpa only [lieMapSubtypeVal_apply] using map_lieExp d.subtypeVal (t • X)
-  calc
-    _ = ((lieExp (d.lieMapSubtypeVal (t • X)) : Rˣ) : R) := congrArg Units.val hmap
-    _ = NormedSpace.exp (unitsLieAlgebraEquiv (d.lieMapSubtypeVal (t • X))) := by
-      simpa only [TauCeti.expUnit_coe] using congrArg Units.val
-        (lieExp_eq_expUnit (d.lieMapSubtypeVal (t • X)))
-    _ = NormedSpace.exp (t • unitsLieAlgebraEquiv (d.lieMapSubtypeVal X)) := by
-      congr 2
-      rw [map_smul, map_smul]
+  rw [d.subtypeVal_apply, ← d.lieExp_lieMapSubtypeVal, lieExp_eq_expUnit]
+  simp only [expUnit_coe, map_smul]
 
 end Units
 
@@ -246,26 +241,25 @@ theorem injective_lieMapSubtypeVal (d : EmbeddedLieSubgroupData I K E') :
   rw [hderiv]
   exact d.injective_mfderiv_subtypeVal 1
 
-/-- The differential of an embedded subgroup inclusion takes values in the ambient Lie
-subalgebra associated to the subgroup. -/
-theorem lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup
-    (d : EmbeddedLieSubgroupData I K E') :
+variable (d : EmbeddedLieSubgroupData I K E')
+
+omit [T2Space G] in
+/-- The differential of an embedded subgroup inclusion is the Lie map of the continuous
+homomorphism `K → G`, for the Lie group structure on `K` given by `d`. -/
+theorem lieMapSubtypeVal_eq_lieMap_subgroupSubtype :
     let _ : ChartedSpace E' K := d.chartedSpace
     let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
-    ∀ X : LeftInvariantDerivation 𝓘(ℝ, E') K,
-      d.lieMapSubtypeVal X ∈ lieSubalgebraOfSubgroup (I := I) K := by
+    d.lieMapSubtypeVal = ContinuousMonoidHom.lieMap (ContinuousMonoidHom.subgroupSubtype K) := by
   let _ : ChartedSpace E' K := d.chartedSpace
   let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
   dsimp only
-  intro X
-  apply range_lieMap_le_lieSubalgebraOfSubgroup d.subtypeVal
-  · rintro _ ⟨k, rfl⟩
-    -- Expose the bundled morphism's underlying function so the inclusion formula applies.
-    change d.subtypeVal k ∈ K
-    simpa only [subtypeVal_apply] using k.property
-  · exact ⟨X, rfl⟩
-
-variable (d : EmbeddedLieSubgroupData I K E')
+  have h : d.subtypeVal =
+      (ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism 𝓘(ℝ, E') I := by
+    apply DFunLike.coe_injective
+    rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
+    exact funext fun k ↦ d.subtypeVal_apply k
+  ext1 X
+  rw [d.lieMapSubtypeVal_apply, ContinuousMonoidHom.lieMap_def, h]
 
 /-- The differential of an embedded subgroup inclusion has the ambient subgroup Lie algebra as
 its range, independently of the finite-dimensional model chosen for the subgroup. -/
@@ -276,16 +270,19 @@ theorem range_lieMapSubtypeVal_eq :
   let _ : ChartedSpace E' K := d.chartedSpace
   let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
   dsimp only
-  have h : d.subtypeVal =
-      (ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism 𝓘(ℝ, E') I := by
-    apply DFunLike.coe_injective
-    rw [ContinuousMonoidHom.coe_toContMDiffMonoidMorphism]
-    exact funext fun k ↦ d.subtypeVal_apply k
-  have hd : d.lieMapSubtypeVal =
-      ContinuousMonoidHom.lieMap (ContinuousMonoidHom.subgroupSubtype K) := by
-    ext1 X
-    rw [d.lieMapSubtypeVal_apply, ContinuousMonoidHom.lieMap_def, h]
-  rw [hd, range_lieMap_subgroupSubtype]
+  rw [d.lieMapSubtypeVal_eq_lieMap_subgroupSubtype, range_lieMap_subgroupSubtype]
+
+/-- The differential of an embedded subgroup inclusion takes values in the ambient Lie
+subalgebra associated to the subgroup. -/
+theorem lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
+    ∀ X : LeftInvariantDerivation 𝓘(ℝ, E') K,
+      d.lieMapSubtypeVal X ∈ lieSubalgebraOfSubgroup (I := I) K := by
+  dsimp only
+  intro X
+  rw [← d.range_lieMapSubtypeVal_eq]
+  exact d.lieMapSubtypeVal.mem_range_self X
 
 /-- **The image of the differential of an embedded subgroup inclusion.** The differential at `1`
 of the inclusion `K → G`, as a map of tangent Lie algebras, has as its range the Lie algebra

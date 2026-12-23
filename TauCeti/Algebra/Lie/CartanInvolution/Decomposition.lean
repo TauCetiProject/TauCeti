@@ -331,10 +331,8 @@ theorem posDef_twistedForm {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrde
   -- `B (k + p, k - p) = B (k, k) - B (p, p)`, since `𝔨` and `𝔭` are orthogonal
   have hkp : B k p = 0 := bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP
     (two_ne_zero.isUnit.isSMulRegular K) hBθ hk hp
-  have hpk : B p k = 0 := by
-    have h := hBθ p k
-    rw [hθp, hθk, map_neg, LinearMap.neg_apply] at h
-    exact self_eq_neg.mp h.symm
+  have hpk : B p k = 0 := bilinForm_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP (B := B.flip)
+    (two_ne_zero.isUnit.isSMulRegular K) (fun x y ↦ hBθ y x) hk hp
   rw [LinearMap.BilinMap.toQuadraticMap_apply, twistedForm_apply, map_add θ, hθk, hθp]
   simp only [map_add, map_neg, LinearMap.add_apply, hkp, hpk]
   rcases eq_or_ne k 0 with rfl | hk0
