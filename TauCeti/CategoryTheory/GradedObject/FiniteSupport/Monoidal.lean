@@ -38,7 +38,11 @@ In the namespace `CategoryTheory.GradedObject.finiteSupportMonoidalCategory`:
 * `hom_ext`, `hom_ext₃` and `hom_ext₃'`: morphisms out of `X ⊗ Y`, `X ⊗ (Y ⊗ Z)` and
   `(X ⊗ Y) ⊗ Z` are determined by their restrictions to the summands.
 * `ι_tensorHom`, `ι_associator_hom`, `ι_associator_inv`, `ι_leftUnitor_hom` and
-  `ι_rightUnitor_hom`: the structure morphisms on the summands.
+  `ι_rightUnitor_hom`: the structure morphisms on the summands. The `simp` lemmas
+  `ι_associator_hom_rfl` and `ι_associator_inv_rfl` are the forms that match `hom_ext₃'` and
+  `hom_ext₃`.
+* `leftUnitor_inv_apply` and `rightUnitor_inv_apply`: the components of the inverses of the
+  unitors.
 -/
 
 public section
@@ -201,6 +205,24 @@ theorem ι_associator_inv (i₁ i₂ i₃ i₁₂ i₂₃ n : I) (h₁₂ : i₁
   exact (Category.assoc _ _ _).symm.trans
     (Monoidal.ιTensorObj₃_associator_inv X.obj Y.obj Z.obj i₁ i₂ i₃ n h)
 
+/-- The case of `ι_associator_hom` in which the intermediate degrees are the sums `i₁ + i₂` and
+`i₂ + i₃`, as in `hom_ext₃'`. -/
+@[reassoc (attr := simp)]
+theorem ι_associator_hom_rfl (i₁ i₂ i₃ n : I) (h : i₁ + i₂ + i₃ = n) :
+    ι X Y i₁ i₂ (i₁ + i₂) rfl ▷ Z.obj i₃ ≫ ι (X ⊗ Y) Z (i₁ + i₂) i₃ n h ≫ (α_ X Y Z).hom.hom n =
+      (α_ _ _ _).hom ≫ X.obj i₁ ◁ ι Y Z i₂ i₃ (i₂ + i₃) rfl ≫
+        ι X (Y ⊗ Z) i₁ (i₂ + i₃) n (by rw [← add_assoc, h]) :=
+  ι_associator_hom X Y Z i₁ i₂ i₃ _ _ n rfl rfl h
+
+/-- The case of `ι_associator_inv` in which the intermediate degrees are the sums `i₁ + i₂` and
+`i₂ + i₃`, as in `hom_ext₃`. -/
+@[reassoc (attr := simp)]
+theorem ι_associator_inv_rfl (i₁ i₂ i₃ n : I) (h : i₁ + (i₂ + i₃) = n) :
+    X.obj i₁ ◁ ι Y Z i₂ i₃ (i₂ + i₃) rfl ≫ ι X (Y ⊗ Z) i₁ (i₂ + i₃) n h ≫ (α_ X Y Z).inv.hom n =
+      (α_ _ _ _).inv ≫ ι X Y i₁ i₂ (i₁ + i₂) rfl ▷ Z.obj i₃ ≫
+        ι (X ⊗ Y) Z (i₁ + i₂) i₃ n (by rw [add_assoc, h]) :=
+  ι_associator_inv X Y Z i₁ i₂ i₃ _ _ n rfl rfl (by rw [add_assoc, h])
+
 variable {X Y Z} in
 /-- Morphisms from a component of `X ⊗ (Y ⊗ Z)` are determined by their restrictions to the summands
 `X i₁ ⊗ (Y i₂ ⊗ Z i₃)`. -/
@@ -239,11 +261,27 @@ theorem ι_leftUnitor_hom (i : I) :
       (unitIso I C).hom ▷ X.obj i ≫ (λ_ (X.obj i)).hom :=
   Monoidal.ιTensorObj_leftUnitor_hom X.obj i
 
+/-- The inverse of the left unitor in degree `i` is the inclusion of the summand of degree
+`(0, i)`. -/
+@[reassoc]
+theorem leftUnitor_inv_apply (i : I) :
+    (λ_ X).inv.hom i =
+      (λ_ (X.obj i)).inv ≫ (unitIso I C).inv ▷ X.obj i ≫ ι (𝟙_ _) X 0 i i (zero_add i) :=
+  Monoidal.leftUnitor_inv_apply X.obj i
+
 @[reassoc (attr := simp)]
 theorem ι_rightUnitor_hom (i : I) :
     ι X (𝟙_ _) i 0 i (add_zero i) ≫ (ρ_ X).hom.hom i =
       X.obj i ◁ (unitIso I C).hom ≫ (ρ_ (X.obj i)).hom :=
   Monoidal.ιTensorObj_rightUnitor_hom X.obj i
+
+/-- The inverse of the right unitor in degree `i` is the inclusion of the summand of degree
+`(i, 0)`. -/
+@[reassoc]
+theorem rightUnitor_inv_apply (i : I) :
+    (ρ_ X).inv.hom i =
+      (ρ_ (X.obj i)).inv ≫ X.obj i ◁ (unitIso I C).inv ≫ ι X (𝟙_ _) i 0 i (add_zero i) :=
+  Monoidal.rightUnitor_inv_apply X.obj i
 
 end finiteSupportMonoidalCategory
 
