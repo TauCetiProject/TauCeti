@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
@@ -140,9 +141,8 @@ lemma image_fiberι_preimage_fiberBaseChangeMap (H : CommSq g' f' f g) (s' : S')
   ext x'
   refine ⟨?_, fun ⟨h1, h2⟩ ↦ ?_⟩
   · rintro ⟨w, hw, rfl⟩
-    refine ⟨(H.fiberι_fiberBaseChangeMap_apply s' w).symm.trans (congrArg _ hw), ?_⟩
-    rw [← f'.range_fiberι]
-    exact Set.mem_range_self w
+    exact ⟨(H.fiberι_fiberBaseChangeMap_apply s' w).symm.trans (congrArg _ hw),
+      f'.apply_fiberι s' w⟩
   · obtain ⟨w, rfl⟩ : x' ∈ Set.range (f'.fiberι s') := f'.range_fiberι s' ▸ h2
     exact ⟨w, (f.fiberι (g s')).isEmbedding.injective
       ((H.fiberι_fiberBaseChangeMap_apply s' w).trans h1), rfl⟩
