@@ -31,8 +31,12 @@ They are compatible with the exact sequence
 `H⁻¹(G, T → H) → Tᴳ → Hᴳ → H⁰(G, T → H) → H¹(G, T) → H¹(G, H) → H¹(G, T → H)`,
 
 where the maps on the nonabelian terms are the inflation `TauCeti.NonabelianH1.infl` and the
-restriction `TauCeti.NonabelianH1.res`, and inflation on the fixed points is the identification
-`(Tᴺ)^(G ⧸ N) = Tᴳ` of `FixedPoints.subgroupQuotientEquiv`. Inflation in degree `-1` is a
+restriction `TauCeti.NonabelianH1.res`. On the fixed points, inflation is the identification
+`(Tᴺ)^(G ⧸ N) = Tᴳ` of `FixedPoints.subgroupQuotientEquiv`, and restriction is the inclusion
+`Tᴳ ≤ Tˢ` (and likewise for `H`); these are stated through elements with equal coercions. For each
+of the two maps, a commuting square is proved for every map of the sequence except `Tᴳ → Hᴳ`: that
+map is the restriction of the boundary `∂`, so its square holds by definition of the maps on fixed
+points and is not stated separately. Inflation in degree `-1` is a
 bijection, an inflated class of `H¹(G, T → H)` restricts to the base point of `H¹(N, T → H)`, and
 for a symmetric braiding both maps on `H¹` are homomorphisms for the group structures of
 `TauCeti.CrossedModule.H1.commGroupOfBraiding`.
@@ -54,7 +58,8 @@ with coefficients in a crossed module, such as `[G_sc → G]` for a connected re
   `TauCeti.CrossedModule.H0.infl_ofFixedPoints`, `TauCeti.CrossedModule.H0.toH1_infl`,
   `TauCeti.CrossedModule.infl_map_continuousBoundary`, `TauCeti.CrossedModule.H1.infl_ofH1`:
   inflation commutes with the maps of the exact sequence.
-* `TauCeti.CrossedModule.H0.res_ofFixedPoints`, `TauCeti.CrossedModule.H0.toH1_res`,
+* `TauCeti.CrossedModule.hNegOneToFixedPoints_hNegOneRes`,
+  `TauCeti.CrossedModule.H0.res_ofFixedPoints`, `TauCeti.CrossedModule.H0.toH1_res`,
   `TauCeti.CrossedModule.res_map_continuousBoundary`, `TauCeti.CrossedModule.H1.res_ofH1`:
   restriction commutes with the maps of the exact sequence.
 * `TauCeti.CrossedModule.H1.res_infl`: the restriction to `N` of an inflated class is the base
@@ -92,6 +97,12 @@ def hNegOneRes : hNegOne G M →* hNegOne S M :=
 theorem coe_hNegOneRes_apply (t : hNegOne G M) : (hNegOneRes S t : T) = t := by
   simp [hNegOneRes]
 
+/-- Restriction in degree `-1` commutes with the maps `H⁻¹(G, T → H) →* Tᴳ` and
+`H⁻¹(S, T → H) →* Tˢ`, restriction on fixed points being the inclusion `Tᴳ ≤ Tˢ`. -/
+theorem hNegOneToFixedPoints_hNegOneRes (t : hNegOne G M) (t' : FixedPoints.subgroup S T)
+    (ht : (t' : T) = t) : hNegOneToFixedPoints S M (hNegOneRes S t) = t' :=
+  Subtype.ext (by simp [ht])
+
 variable [MulDistribMulAction G H] [M.IsEquivariant G]
 
 /-- **Inflation** `H⁻¹(G ⧸ N, Tᴺ → Hᴺ) →* H⁻¹(G, T → H)` from the quotient by a normal subgroup
@@ -110,7 +121,7 @@ theorem hNegOneInfl_bijective : Function.Bijective (hNegOneInfl (M := M) N) := b
   refine ⟨fun s t hst ↦ Subtype.ext <| Subtype.ext <| by simpa using congrArg Subtype.val hst,
     fun t ↦ ?_⟩
   obtain ⟨ht, hg⟩ := mem_hNegOne_iff.mp t.property
-  refine ⟨⟨⟨t, (FixedPoints.mem_subgroup N T _).mpr fun n ↦ hg n⟩,
+  refine ⟨⟨⟨t, (FixedPoints.mem_subgroup N T _).mpr fun n ↦ (Subgroup.smul_def n _).trans (hg n)⟩,
     mem_hNegOne_iff.mpr ⟨Subtype.ext (by simpa using ht), fun q ↦ ?_⟩⟩,
     Subtype.ext (by simp)⟩
   induction q using QuotientGroup.induction_on with | H g =>
@@ -118,6 +129,7 @@ theorem hNegOneInfl_bijective : Function.Bijective (hNegOneInfl (M := M) N) := b
 
 /-- Inflation in degree `-1` commutes with the maps `H⁻¹ →* Tᴳ`, the fixed points of the quotient
 action on `Tᴺ` being identified with `Tᴳ`. -/
+@[simp]
 theorem hNegOneToFixedPoints_hNegOneInfl (t : hNegOne (G ⧸ N) (fixedPoints N M)) :
     hNegOneToFixedPoints G M (hNegOneInfl N t) =
       FixedPoints.subgroupQuotientEquiv (hNegOneToFixedPoints (G ⧸ N) (fixedPoints N M) t) :=
@@ -201,6 +213,7 @@ variable [TopologicalSpace H]
 
 /-- Restriction commutes with the maps `H¹(G, T) → H¹(G, H)` and `H¹(S, T) → H¹(S, H)` given by
 the boundary. -/
+@[simp]
 theorem res_map_continuousBoundary (c : NonabelianH1 G T) :
     NonabelianH1.res S
         (NonabelianH1.map (ContinuousMonoidHom.id G) M.continuousBoundary
@@ -213,6 +226,7 @@ theorem res_map_continuousBoundary (c : NonabelianH1 G T) :
 
 /-- Inflation commutes with the maps `H¹(G ⧸ N, Tᴺ) → H¹(G ⧸ N, Hᴺ)` and `H¹(G, T) → H¹(G, H)`
 given by the boundaries. -/
+@[simp]
 theorem infl_map_continuousBoundary (c : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N T)) :
     NonabelianH1.infl N
         (NonabelianH1.map (ContinuousMonoidHom.id (G ⧸ N)) (fixedPoints N M).continuousBoundary
@@ -295,7 +309,8 @@ theorem res_infl (x : H1 (G ⧸ N) (fixedPoints N M)) : res N (infl N x) = 1 := 
   -- with `∂ u = p`; the gauge by the constant map `u⁻¹` trivializes it.
   have hn (n : N) : ((n : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff _).mpr n.property
   have hu : ∀ n : N, (n : G) • (z.defect 1 1 : T) = z.defect 1 1 := fun n ↦
-    (FixedPoints.mem_subgroup N T _).mp (z.defect 1 1).property n
+    (Subgroup.smul_def n _).symm.trans
+      ((FixedPoints.mem_subgroup N T _).mp (z.defect 1 1).property n)
   have hp : M.boundary (z.defect 1 1) = z.cochain 1 := by
     simpa using congrArg Subtype.val (z.boundary_defect 1 1)
   refine ⟨1, ContinuousMap.const _ (z.defect 1 1 : T)⁻¹, fun n ↦ ?_, fun n m ↦ ?_⟩

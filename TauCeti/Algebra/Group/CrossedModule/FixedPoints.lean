@@ -21,7 +21,8 @@ For a normal subgroup `N` of a group `G`, the quotient `G ⧸ N` acts on `Mᴺ` 
 structure, and the inclusion `Mᴺ → M` is equivariant along the projection `G → G ⧸ N` (by
 `TauCeti.quotient_smul_fixedPoints_subgroup`). This is
 the coefficient crossed module of inflation, `H^i(G ⧸ N, Tᴺ → Hᴺ) → H^i(G, T → H)`. Restriction to
-a subgroup `S` of `G` uses the restricted action of `S` on `M`, which is again compatible.
+a subgroup `S` of `G` uses the restricted action of `S` on `M`, which is again compatible
+(`TauCeti.CrossedModule.isEquivariant_subgroup`).
 
 A `G`-equivariant braiding of `M` restricts to a braiding of `Mᴳ`, symmetric when the original one
 is; for `N` normal, the restriction to `Mᴺ` is equivariant for `G ⧸ N`.
@@ -37,8 +38,6 @@ is; for `N` normal, the restriction to `Mᴺ` is equivariant for `G ⧸ N`.
 
 * `TauCeti.CrossedModule.isEquivariant_quotient_fixedPoints`: for `N` normal in `G`, the action of
   `G ⧸ N` on `Mᴺ` is compatible.
-* `TauCeti.CrossedModule.isEquivariant_subgroup`: the action of a subgroup of `G` on `M` is
-  compatible.
 
 ## References
 
@@ -127,25 +126,6 @@ instance isSymmetric_fixedPoints [B.IsSymmetric] : (B.fixedPoints G).IsSymmetric
 end Braiding
 
 end FixedPoints
-
-section Subgroup
-
-variable {G : Type*} [Group G] [MulDistribMulAction G T] [MulDistribMulAction G H]
-  (M : CrossedModule T H) [M.IsEquivariant G] (S : Subgroup G)
-
-/-- The action of a subgroup `S` of `G` on a crossed module with a compatible action of `G` is
-compatible. -/
-instance isEquivariant_subgroup : M.IsEquivariant S where
-  boundary_smul s t := by simp [Subgroup.smul_def]
-  smul_act s h t := by simp [Subgroup.smul_def]
-
-/-- The restriction to a subgroup of `G` of the action on a `G`-equivariant braiding is
-equivariant. -/
-instance Braiding.isEquivariant_subgroup {M : CrossedModule T H} (B : M.Braiding)
-    [B.IsEquivariant G] : B.IsEquivariant S where
-  smul_apply s x y := by simp [Subgroup.smul_def]
-
-end Subgroup
 
 section Quotient
 
