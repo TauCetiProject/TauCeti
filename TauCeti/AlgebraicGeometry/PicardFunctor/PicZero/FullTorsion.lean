@@ -30,8 +30,13 @@ For the Jacobian of a curve of genus `g ≥ 2` and a prime `ℓ` different from 
 of `K`, the `ℓ`-torsion is finite étale of rank `ℓ ^ (2g)` (Mumford, *Abelian Varieties*, §4, and
 Milne, *Abelian Varieties*, Theorem 8.2), which gives `Pic(X_L)[ℓ] ≅ (ℤ/ℓℤ) ^ (2g)` over an
 extension of degree at most `(2g - 2) · (ℓ ^ (2g))!`: the extension and the bound of the proof of
-the semistable reduction theorem in the Stacks Project. This file takes the finiteness, the
-étaleness and the rank of `Pic⁰_{X/K}[ℓ]` as hypotheses on the representing group scheme.
+the semistable reduction theorem in the Stacks Project. The main theorems take the finiteness, the
+étaleness and the rank of `Pic⁰_{X/K}[ℓ]` as hypotheses on the representing group scheme. The
+first two hold whenever `ℓ` is different from the characteristic of `K` and `Pic⁰_{X/K}` is
+represented by a scheme locally of finite type over `K`: such a representative is proper and
+smooth, so its `ℓ`-torsion is finite and étale (`isFinite_torsion_picardComponent_zero` and
+`etale_torsion_picardComponent_zero` in `TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Torsion`).
+Given such a representative, only the rank `ℓ ^ (2g)` remains an input.
 
 The extension is built in two steps. First `X` acquires a rational point over a finite separable
 extension `K₁ / K`, of degree at most `2g - 2` when `g ≥ 2`

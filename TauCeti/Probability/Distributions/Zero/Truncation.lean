@@ -66,8 +66,7 @@ theorem map_natCast_cond_compl_zero :
     ext k
     simp [Nat.pos_iff_ne_zero]
   rw [← hpre]
-  exact map_cond_preimage (by fun_prop) one_ne_zero ENNReal.one_ne_top
-    (fun A hA => by rw [map_apply (by fun_prop) hA, one_mul]) measurableSet_Ioi
+  exact map_cond_preimage (by fun_prop) measurableSet_Ioi.nullMeasurableSet
 
 variable [IsProbabilityMeasure ν]
 
@@ -122,7 +121,7 @@ theorem variance_id_map_natCast_cond_compl_zero
   by_cases h0 : ν {0} = 1
   · have hreal : ν.real {0} = 1 := by simp [measureReal_def, h0]
     simp [cond_compl_singleton_eq_zero_iff.2 h0, hreal]
-  have := isProbabilityMeasure_cond_compl_singleton h0
+  have := isProbabilityMeasure_cond_compl_of_ne_one h0
   have hsq : Integrable (fun x : ℝ => x ^ 2) ((ν[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)) :=
     integrable_map_natCast_cond_compl_zero_iff ν |>.2 hν
   have hmem : MemLp id 2 ((ν[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)) :=
@@ -137,13 +136,13 @@ original law with the atom at zero removed and the rest rescaled. -/
 theorem cdf_map_natCast_cond_compl_zero (h : ν {0} ≠ 1) {x : ℝ} (hx : 0 ≤ x) :
     cdf ((ν[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)) x =
       (cdf (ν.map (Nat.cast : ℕ → ℝ)) x - ν.real {0}) / (1 - ν.real {0}) := by
-  have := isProbabilityMeasure_cond_compl_singleton h
+  have := isProbabilityMeasure_cond_compl_of_ne_one h
   rw [cdf_map_natCast _ hx, cdf_map_natCast _ hx, cond_compl_zero_real_Iic]
 
 /-- Below one, the cdf of the real cast of a zero-truncated law vanishes. -/
 theorem cdf_map_natCast_cond_compl_zero_of_lt_one (h : ν {0} ≠ 1) {x : ℝ} (hx : x < 1) :
     cdf ((ν[|{0}ᶜ]).map (Nat.cast : ℕ → ℝ)) x = 0 := by
-  have := isProbabilityMeasure_cond_compl_singleton h
+  have := isProbabilityMeasure_cond_compl_of_ne_one h
   rcases lt_or_ge x 0 with hneg | hnonneg
   · exact cdf_map_natCast_of_neg _ hneg
   · rw [cdf_map_natCast _ hnonneg, Nat.floor_eq_zero.2 hx, cond_compl_zero_real_Iic,
@@ -179,7 +178,7 @@ theorem tendsto_quantile_map_natCast_cond_compl_zero_nhdsGT_zero (h₁ : ν {1} 
       (𝓝[>] 0) (𝓝 1) := by
   have h₀ : ν {0} ≠ 1 := fun h ↦
     h₁ (measure_mono_null (by simp) ((prob_compl_eq_zero_iff (measurableSet_singleton 0)).2 h))
-  have := isProbabilityMeasure_cond_compl_singleton h₀
+  have := isProbabilityMeasure_cond_compl_of_ne_one h₀
   have hmass : (ν[|{0}ᶜ]) {1} ≠ 0 := by
     rw [cond_compl_singleton_apply_singleton one_ne_zero]
     exact mul_ne_zero
