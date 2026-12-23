@@ -48,7 +48,7 @@ along them (`TauCeti.IsBoundaryDefiningFunctionOn.comp_isLocalDiffeomorph`).
   boundary defining function, `j` and `ρ` are differentiable and `dj` is surjective, `dj` maps
   `T_q∂M` onto the kernel of `dρ`. If only `j` is differentiable, `dρ` still vanishes on
   `dj dι u` for every tangent vector `u` of the boundary
-  (`TauCeti.IsBoundaryDefiningFunctionOn.mvfderiv_mfderiv_comp_mfderiv_subtypeVal_eq_zero`).
+  (`TauCeti.IsBoundaryDefiningFunctionOn.mvfderiv_mfderiv_mfderiv_subtypeVal_eq_zero_of_comp`).
 * `TauCeti.IsBoundaryDefiningFunctionOn.mvfderiv_ne_zero_of_comp`: if `ρ ∘ j` is a boundary
   defining function and `j` and `ρ` are differentiable, then `dρ` is nonzero at the image of a
   boundary point.
@@ -192,7 +192,7 @@ theorem range_mfderiv_comp_eq_ker_mvfderiv {F H' N : Type*} [NormedAddCommGroup 
 /-- If `ρ ∘ j` is a boundary defining function near `q ∈ ∂M` and `j` is differentiable at `q`, then
 `dρ_{j q}` vanishes on `dj dι u` for every tangent vector `u` of the boundary at `q`, where
 `ι : ∂M → M` is the inclusion. -/
-theorem mvfderiv_mfderiv_comp_mfderiv_subtypeVal_eq_zero {F H' N : Type*} [NormedAddCommGroup F]
+theorem mvfderiv_mfderiv_mfderiv_subtypeVal_eq_zero_of_comp {F H' N : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} [TopologicalSpace N]
     [ChartedSpace H' N] {j : M → N} {ρ : N → ℝ} (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     {q : (𝓡∂ (n + 1)).boundary M} (hqU : (q : M) ∈ U) (hj : MDifferentiableAt (𝓡∂ (n + 1)) J j q)

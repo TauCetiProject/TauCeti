@@ -134,7 +134,7 @@ theorem eventually_comp_geodesic_neg (hρU : IsBoundaryDefiningFunctionOn n (ρ 
   have hρ1 : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt two_ne_zero
   have hz : ρ (j q) = 0 := hρU.eq_zero _ hqU q.property
   simpa only [hz] using h.eventually_nhdsNE_lt_of_hessian_neg hs hρ
-    (hρU.mvfderiv_mfderiv_comp_mfderiv_subtypeVal_eq_zero hqU (hj.mdifferentiableAt q) u)
+    (hρU.mvfderiv_mfderiv_mfderiv_subtypeVal_eq_zero_of_comp hqU (hj.mdifferentiableAt q) u)
     ((hρU.hessian_eq_neg_mul hj hqU hρ).trans_lt (neg_lt_zero.2
       (mul_pos (hρU.norm_mgradient_pos_of_comp hj hqU hρ1) (isStrictlyConvexAt_iff.1 hq u hu))))
 
@@ -163,7 +163,7 @@ theorem isBigO_comp_geodesic_sub_boundarySecondFundamentalForm_of_comp
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   have hz : ρ (j q) = 0 := hρU.eq_zero _ hqU q.property
   refine (h.isBigO_comp_sub_taylor_two hs hρ).congr_left fun t ↦ ?_
-  rw [hz, hρU.mvfderiv_mfderiv_comp_mfderiv_subtypeVal_eq_zero hqU (hj.mdifferentiableAt q) u,
+  rw [hz, hρU.mvfderiv_mfderiv_mfderiv_subtypeVal_eq_zero_of_comp hqU (hj.mdifferentiableAt q) u,
     hρU.hessian_eq_neg_mul hj hqU (hρ.of_le (by norm_num))]
   ring
 
