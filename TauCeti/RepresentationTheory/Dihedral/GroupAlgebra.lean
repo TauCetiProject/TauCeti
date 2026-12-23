@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.RingTheory.FiniteType
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.MonoidAlgebra.Adjoin
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 /-!
@@ -294,14 +295,38 @@ private lemma model_word (j : J) :
     simp only [word, model, Bool.false_eq_true, ↓reduceIte, map_mul, map_one, map_pow,
       lift_letter, mul_apply_eq_comp, one_apply_eq_self, hy, shift, act_false]
 
-/-- The normal words are independent over any commutative semiring for positive q. -/
+omit [NeZero q] in
+/-- The normal words are independent over any commutative semiring.
+At zero the indexing type is empty. -/
 theorem linearIndependent_word : LinearIndependent R (word R q) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact linearIndependent_empty_type
+  let : NeZero q := ⟨hq⟩
   let f : WordAlgebra R q →ₗ[R] V := (LinearMap.applyₗ (R := R) (B (false, 0, false))).comp
     (model R q).toLinearMap
   have hf : f ∘ word R q = ⇑B := funext (model_word R q)
   exact LinearIndependent.of_comp f (hf.symm ▸ (B).linearIndependent)
 
 end Model
+
+/-- With no power relation, arbitrarily many powers of yx are independent:
+map to the presentation with a sufficiently late power relation. -/
+theorem aleph0_le_rank_wordAlgebra_zero [Nontrivial R] :
+    Cardinal.aleph0 ≤ Module.rank R (WordAlgebra R 0) := by
+  by_contra! h
+  obtain ⟨n, hn⟩ := Cardinal.lt_aleph0.mp h
+  have hle : ↑(n + 1) ≤ Module.rank R (WordAlgebra R 0) := by
+    let f : WordAlgebra R 0 →ₐ[R] WordAlgebra R (n + 1) :=
+      lift (letter R (n + 1)) (letter_mul_self R (n + 1)) (by simp)
+    let v := fun i : Fin (n + 1) => (letter R 0 true * letter R 0 false) ^ i.val
+    refine Module.le_rank_iff.mpr ⟨v, LinearIndependent.of_comp f.toLinearMap ?_⟩
+    have he : f.toLinearMap ∘ v = word R (n + 1) ∘ (fun i => (false, i, false)) := by
+      funext i
+      simp [v, f, word]
+    rw [he]
+    exact (linearIndependent_word R (n + 1)).comp _ (by intro i j h; simpa using h)
+  rw [hn] at hle
+  exact Nat.not_succ_le_self n (Nat.cast_le.mp hle)
 
 end WordAlgebra
 
@@ -315,9 +340,13 @@ theorem wordBasis_apply [NeZero q] (j : Bool × Fin q × Bool) :
   rw [wordBasis, Basis.coe_mk]
 
 /-- For positive q over a commutative semiring satisfying the strong rank condition,
-the presentation has rank 4q. -/
-theorem finrank_wordAlgebra [StrongRankCondition R] [NeZero q] :
+the presentation has rank 4q. At zero its infinite rank gives finrank zero. -/
+theorem finrank_wordAlgebra [StrongRankCondition R] :
     finrank R (WordAlgebra R q) = 4 * q := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rw [mul_zero]
+    exact Cardinal.toNat_eq_zero.mpr (.inr (WordAlgebra.aleph0_le_rank_wordAlgebra_zero (R := R)))
+  let : NeZero q := ⟨hq⟩
   rw [finrank_eq_card_basis (wordBasis R q)]
   simp [Fintype.card_prod, Nat.mul_comm]
   omega
@@ -351,16 +380,12 @@ theorem adjoin_range_reflectionDiff :
   have hM : Submonoid.closure ({sr 0, sr 1} : Set D) = ⊤ := by
     simpa [Subgroup.closure_toSubmonoid, Set.inv_insert, inv_sr] using
       congrArg Subgroup.toSubmonoid (closure_dihedralSr_add_one (0 : ZMod m))
-  have hle : ⊤ ≤ S.toSubmonoid.comap ι := by
-    rw [← hM, Submonoid.closure_le]
-    rintro _ (rfl | rfl)
-    exacts [hs false, hs true]
-  refine top_unique fun a ha ↦ ?_
-  clear ha
-  induction a using MonoidAlgebra.induction_on with
-  | of g => exact hle (Submonoid.mem_top g)
-  | add a b ha hb => exact S.add_mem ha hb
-  | smul c a ha => exact S.toSubmodule.smul_mem c ha
+  have h : Algebra.adjoin R (ι '' {sr 0, sr 1}) = ⊤ :=
+    top_unique fun f _ => MonoidAlgebra.mem_adjoin_image_of_iff.mpr (by simp [hM])
+  rw [← top_le_iff, ← h]
+  apply Algebra.adjoin_le
+  rintro _ ⟨_, (rfl | rfl), rfl⟩
+  exacts [hs false, hs true]
 
 variable [CharP R 2]
 
@@ -432,26 +457,18 @@ private theorem toGroupAlgebra_surjective : Function.Surjective (toGroupAlgebra 
   rintro _ ⟨i, rfl⟩
   exact ⟨_, toGroupAlgebra_letter R n i⟩
 
-private theorem linearIndependent_toGroupAlgebra_word :
-    LinearIndependent R ((toGroupAlgebra R n).toLinearMap ∘ word R (2 ^ n)) := by
-  have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
-  apply linearIndependent_of_top_le_span_of_card_eq_finrank
-  · rw [Set.range_comp, ← Submodule.map_span, span_range_word_eq_top, Submodule.map_top,
-      LinearMap.range_eq_top.mpr (toGroupAlgebra_surjective R n)]
-  · rw [(MonoidAlgebra.coeffLinearEquiv R (S := R) (M := D)).finrank_eq, finrank_finsupp_self,
-      DihedralGroup.card]
-    simp [Fintype.card_prod, Nat.mul_comm]
-
-private theorem toGroupAlgebra_injective : Function.Injective (toGroupAlgebra R n) := by
-  have h := Submodule.range_ker_disjoint (linearIndependent_toGroupAlgebra_word R n)
-  rw [span_range_word_eq_top, top_disjoint] at h
-  exact LinearMap.ker_eq_bot.mp h
-
 /-- Over a commutative ring of characteristic two, the algebra for `q = 2^n` is the group
 algebra of the dihedral group of order `4 * 2^n`. Letters map to reflection differences. -/
 def groupAlgebraEquiv : WordAlgebra R (2 ^ n) ≃ₐ[R] MonoidAlgebra R D :=
-  AlgEquiv.ofBijective (toGroupAlgebra R n)
-    ⟨toGroupAlgebra_injective R n, toGroupAlgebra_surjective R n⟩
+  AlgEquiv.ofBijective (toGroupAlgebra R n) (by
+    have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
+    let := Module.Free.of_basis (wordBasis R (2 ^ n))
+    let := Module.Finite.of_basis (wordBasis R (2 ^ n))
+    refine OrzechProperty.bijective_of_surjective_of_finrank_le
+      (toGroupAlgebra R n).toLinearMap (toGroupAlgebra_surjective R n) ?_
+    rw [finrank_wordAlgebra, (MonoidAlgebra.coeffLinearEquiv R (S := R) (M := D)).finrank_eq,
+      finrank_finsupp_self, DihedralGroup.card]
+    omega)
 
 @[simp]
 theorem groupAlgebraEquiv_letter (i : Bool) :
@@ -464,16 +481,13 @@ theorem groupAlgebraEquiv_symm_reflectionDiff (i : Bool) :
   (groupAlgebraEquiv R n).symm_apply_eq.mpr (groupAlgebraEquiv_letter R n i).symm
 
 /-- The inverse sends either distinguished reflection to the corresponding letter plus one. -/
-theorem groupAlgebraEquiv_symm_sr (i : Bool) :
-    (groupAlgebraEquiv R n).symm (ι (sr (if i then 1 else 0))) = letter R (2 ^ n) i + 1 := by
-  apply (groupAlgebraEquiv R n).symm_apply_eq.mpr
-  rw [map_add, map_one, groupAlgebraEquiv_letter, reflectionDiff_def, sub_add_cancel]
-
 @[simp]
 theorem groupAlgebraEquiv_symm_single_sr (i : Bool) :
     (groupAlgebraEquiv R n).symm (MonoidAlgebra.single (sr (if i then 1 else 0)) 1) =
       letter R (2 ^ n) i + 1 := by
-  simpa only [MonoidAlgebra.of_apply] using groupAlgebraEquiv_symm_sr R n i
+  apply (groupAlgebraEquiv R n).symm_apply_eq.mpr
+  rw [map_add, map_one, groupAlgebraEquiv_letter, reflectionDiff_def, sub_add_cancel,
+    MonoidAlgebra.of_apply]
 
 @[simp]
 theorem groupAlgebraEquiv_symm_single_sr_zero :
