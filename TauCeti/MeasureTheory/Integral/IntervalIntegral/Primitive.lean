@@ -98,7 +98,7 @@ used to identify weak derivatives on an interval with ordinary primitives.
   constant square-integrable velocity.
 * `TauCeti.intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral`: an integral path has its
   specified velocity as its derivative almost everywhere on the closed interval.
-* `TauCeti.intervalIntegral.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral`: a
+* `ContinuousOn.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral`: a
   continuous velocity gives an everywhere within derivative and C¹ regularity of the integral path.
 * `TauCeti.intervalIntegral.integral_deriv_smul_primitive_eq_sub_of_le`: integration by parts
   between a `C¹` scalar function `φ : ℝ → 𝕜` (`[RCLike 𝕜]`) and the primitive of an integrable `f`,
@@ -654,30 +654,17 @@ theorem ae_hasDerivAt_of_forall_eq_add_integral (hab : a ≤ b) (u : ℝ → E)
   filter_upwards [Ioo_mem_nhds htI.1 htI.2] with r hr
   exact hprimitive r (Ioo_subset_Icc_self hr)
 
-/-- A continuous interval velocity gives an everywhere within derivative and C¹ regularity of
-its integral primitive, including the endpoints. -/
-theorem hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral {a b : ℝ} (hab : a < b)
-    (u q : ℝ → E) (hq : ContinuousOn q (Icc a b))
-    (hprimitive : ∀ s ∈ Icc a b, u s = u a + ∫ r in a..s, q r) :
-    (∀ s ∈ Icc a b, HasDerivWithinAt u (q s) (Icc a b) s) ∧
-      ContDiffOn ℝ 1 u (Icc a b) := by
-  have hqint : IntervalIntegrable q volume a b := hq.intervalIntegrable_of_Icc hab.le
-  have hderiv (s : ℝ) (hs : s ∈ Icc a b) :
-      HasDerivWithinAt u (q s) (Icc a b) s := by
-    have : Fact (s ∈ Icc a b) := ⟨hs⟩
-    have hint : IntervalIntegrable q volume a s := hqint.mono_set (by
-      rw [uIcc_of_le hs.1, uIcc_of_le hab.le]
-      exact Icc_subset_Icc_right hs.2)
-    have hd := (_root_.intervalIntegral.integral_hasDerivWithinAt_right
-      (s := Icc a b) (t := Icc a b) hint
-      (hq.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc s) (hq s hs)).const_add
-        (u a)
-    exact hd.congr_of_mem hprimitive hs
-  refine ⟨hderiv, ?_⟩
-  rw [contDiffOn_one_iff_derivWithin (uniqueDiffOn_Icc hab)]
-  refine ⟨fun s hs ↦ (hderiv s hs).differentiableWithinAt, hq.congr ?_⟩
-  intro s hs
-  exact (hderiv s hs).derivWithin (uniqueDiffOn_Icc hab s hs)
+/-- A path equal to a constant plus a primitive of a continuous velocity is `C¹` and has
+that velocity as its derivative within the interval, including any endpoints. -/
+theorem _root_.ContinuousOn.hasDerivWithinAt_and_contDiffOn_of_forall_eq_add_integral
+    {s : Set ℝ} [hs : s.OrdConnected] {u q : ℝ → E} {c : E} (hq : ContinuousOn q s) (ha : a ∈ s)
+    (hprimitive : ∀ t ∈ s, u t = c + ∫ r in a..t, q r) :
+    (∀ t ∈ s, HasDerivWithinAt u (q t) s t) ∧ ContDiffOn ℝ 1 u s := by
+  refine ⟨fun t ht ↦ ((hq.hasDerivWithinAt_integral ha ht).const_add c).congr_of_mem
+    hprimitive ht, ?_⟩
+  have hreg : ContDiffOn ℝ 1 (fun t ↦ ∫ r in a..t, q r) s := by
+    simpa using (contDiffOn_zero.mpr hq).contDiffOn_primitive (n := 0) hs a
+  exact ((contDiffOn_const (c := c)).add hreg).congr hprimitive
 
 end intervalIntegral
 
