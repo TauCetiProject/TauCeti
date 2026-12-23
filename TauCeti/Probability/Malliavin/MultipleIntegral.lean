@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Malliavin.Chaos
 public import TauCeti.Probability.Malliavin.Kernel
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
-import TauCeti.Analysis.InnerProductSpace.L2.Pi
+public import TauCeti.Analysis.InnerProductSpace.L2.Pi
 
 /-!
 # Multiple Wiener–Itô integrals
@@ -119,24 +119,31 @@ private theorem memLp_prod (h : Lp ℝ 2 μ) (q : ℕ) :
   rw [kernelMeasure_def]
   exact memLp_pi_prod fun _ ↦ Lp.memLp h
 
+/-- For σ-finite `μ`, the tensor power `h^{⊗q}` is the product `L2piMul` of `q` copies of `h`
+(`kernelMeasure μ q` is `Measure.pi fun _ ↦ μ` by definition). -/
+theorem kernelTensorPow_eq_L2piMul (h : Lp ℝ 2 μ) (q : ℕ) :
+    kernelTensorPow μ h q = L2piMul (fun _ : Fin q ↦ h) := by
+  rw [kernelTensorPow_def]
+  exact Lp.ext ((memLp_prod μ h q).coeFn_toL2.trans (coeFn_L2piMul _).symm)
+
 /-- For σ-finite `μ`, the tensor power `h^{⊗q}` is represented by `t ↦ ∏ᵢ h(tᵢ)`. -/
 theorem coeFn_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) :
     kernelTensorPow μ h q =ᵐ[kernelMeasure μ q] fun t ↦ ∏ i, h (t i) := by
-  rw [kernelTensorPow_def]
-  exact (memLp_prod μ h q).coeFn_toL2
+  rw [kernelTensorPow_eq_L2piMul]
+  exact coeFn_L2piMul _
 
 /-- **Inner product of tensor powers.** `⟪h^{⊗q}, g^{⊗q}⟫ = ⟪h, g⟫^q`. -/
+@[simp]
 theorem inner_kernelTensorPow (h g : Lp ℝ 2 μ) (q : ℕ) :
     ⟪kernelTensorPow μ h q, kernelTensorPow μ g q⟫ = ⟪h, g⟫ ^ q := by
-  rw [kernelTensorPow_def, kernelTensorPow_def, (memLp_prod μ h q).inner_toL2 (memLp_prod μ g q),
-    kernelMeasure_def, L2.inner_def]
-  simp only [RCLike.inner_apply, conj_trivial, ← Finset.prod_mul_distrib]
-  rw [integral_fintype_prod_eq_pow (fun x ↦ g x * h x), Fintype.card_fin]
+  rw [kernelTensorPow_eq_L2piMul, kernelTensorPow_eq_L2piMul]
+  exact (inner_L2piMul _ _).trans (by simp)
 
 /-- The norm of a tensor power: `‖h^{⊗q}‖ = ‖h‖^q`. -/
+@[simp]
 theorem norm_kernelTensorPow (h : Lp ℝ 2 μ) (q : ℕ) : ‖kernelTensorPow μ h q‖ = ‖h‖ ^ q := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), ← real_inner_self_eq_norm_sq,
-    inner_kernelTensorPow, real_inner_self_eq_norm_sq, ← pow_mul, ← pow_mul, mul_comm]
+  rw [kernelTensorPow_eq_L2piMul]
+  exact (norm_L2piMul _).trans (by simp)
 
 end SigmaFinite
 
@@ -236,6 +243,15 @@ theorem norm_apply_sq (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W
     ‖I q f‖ ^ 2 = q ! * ‖f‖ ^ 2 := by
   rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hI.inner_apply_apply hW hf hf]
 
+/-- On symmetric kernels the integral does not decrease norms: `‖f‖ ≤ ‖I_q(f)‖`, since
+`‖I_q(f)‖² = q! ‖f‖²` and `q! ≥ 1`. -/
+theorem norm_le_norm_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
+    {q : ℕ} {f : Lp ℝ 2 (kernelMeasure μ q)} (hf : f ∈ symmetricKernels μ q) :
+    ‖f‖ ≤ ‖I q f‖ := by
+  refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) ?_
+  rw [hI.norm_apply_sq hW hf]
+  exact le_mul_of_one_le_left (sq_nonneg _) (mod_cast q.factorial_pos)
+
 /-- **The range of the multiple integral.** `I_q` maps the symmetric kernels of order `q` onto the
 Wiener chaos of order `q`. -/
 theorem map_symmetricKernels (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
@@ -246,10 +262,7 @@ theorem map_symmetricKernels (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegr
   -- On `K`, the integral scales norms by `√q! ≥ 1`, so its image is closed.
   let J : K →L[ℝ] Lp ℝ 2 P := I q ∘L K.subtypeL
   have hJ : AntilipschitzWith 1 J := J.antilipschitz_of_bound fun f ↦ by
-    rw [NNReal.coe_one, one_mul, ← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _)
-      two_ne_zero, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      hI.norm_apply_sq hW f.property, Submodule.norm_coe]
-    exact le_mul_of_one_le_left (by positivity) (mod_cast q.factorial_pos)
+    simpa [J] using hI.norm_le_norm_apply hW f.property
   have hrange : (K.map (I q).toLinearMap : Set (Lp ℝ 2 P)) = Set.range J := by
     ext x
     simp [J]
@@ -270,8 +283,10 @@ theorem IsIsonormal.existsUnique_isMultipleWienerIntegral [SigmaFinite μ] {P : 
   have hgram (q : ℕ) (h k : Lp ℝ 2 μ) : ⟪kernelTensorPow μ h q, kernelTensorPow μ k q⟫ =
       ⟪(√(q ! : ℝ))⁻¹ • toL2 P (wickPower W q h), (√(q ! : ℝ))⁻¹ • toL2 P (wickPower W q k)⟫ := by
     rw [real_inner_smul_left, real_inner_smul_right, hW.inner_toL2_wickPower, ite_eq_left rfl,
-      inner_kernelTensorPow, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _),
-      inv_mul_cancel_left₀ (mod_cast q.factorial_ne_zero)]
+      inner_kernelTensorPow]
+    have : (q ! : ℝ) ≠ 0 := mod_cast q.factorial_ne_zero
+    field_simp
+    simp
   choose L hL using fun q ↦ exists_continuousLinearMap_of_inner_eq (hgram q)
   refine ⟨fun q ↦ √(q ! : ℝ) • L q, ⟨fun q h ↦ ?_, fun q f hf ↦ ?_⟩⟩
   · rw [smul_apply, (hL q).1 h, smul_inv_smul₀
