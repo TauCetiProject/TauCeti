@@ -85,6 +85,8 @@ representing cocycle in the tensor-induced resolution.
 
 ## Main results
 
+* `TauCeti.PiTensorProduct.slotSum_commutator`: the commutator of two slot sums is
+  the slot sum of the commutators on the individual factors.
 * `TauCeti.PiTensorProduct.slotSum_comp_slotSum`: if every element of each `M i` is its own
   additive inverse, the slot sum of a family of square-zero endomorphisms `f i` squares to zero.
 * `TauCeti.PiTensorProduct.slotSum_comp_slotHomotopy_add`: if every element of each factor is its
@@ -553,7 +555,28 @@ end Semiring
 section Ring
 
 variable [CommRing R] {M : ι → Type uM} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
-  [Fintype ι] [LinearOrder ι]
+  [Fintype ι]
+
+/-- The sum of single-factor actions preserves commutators. In the double sum, terms
+at distinct slots commute. The diagonal gives the commutator on that factor. -/
+theorem slotSum_commutator [DecidableEq ι] (f g : ∀ i, Module.End R (M i)) :
+    slotSum ι (fun i ↦ f i ∘ₗ g i - g i ∘ₗ f i) =
+      slotSum ι f ∘ₗ slotSum ι g - slotSum ι g ∘ₗ slotSum ι f := by
+  ext v
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.sub_apply, LinearMap.comp_apply,
+    slotSum_tprod, map_sum]
+  conv_rhs =>
+    rhs
+    rw [Finset.sum_comm]
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_sub_distrib, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+  · simp only [update_self, update_idem, MultilinearMap.map_update_sub]
+  · intro j _ hji
+    simp only [update_of_ne hji, update_of_ne hji.symm]
+    rw [update_comm hji, sub_self]
+
+variable [LinearOrder ι]
 
 omit [Fintype ι] in
 /-- Off the diagonal, applying `d` in the slot `k` commutes with the summand of the slot homotopy
