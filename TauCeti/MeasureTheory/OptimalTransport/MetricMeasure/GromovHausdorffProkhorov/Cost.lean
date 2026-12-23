@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov
+import TauCeti.MeasureTheory.MeasurableSpace.Sum
+import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.Dirac
 
 /-!
 # The Gromov–Hausdorff–Prokhorov cost of a metric coupling
@@ -23,6 +25,8 @@ Lévy–Prokhorov edistance between the two pushed measures, both computed for t
 sum; Miermont takes the maximum, within a factor `2`. Points outside the supports of the measures
 count through the Hausdorff term.
 
+* For Dirac measures, the measure term is the cross distance of the two atoms truncated at one
+  (`TauCeti.ghpCost_dirac_dirac`).
 * Between pseudometric spaces, a coupling of finite cost has only finite cross distances
   (`TauCeti.IsMetricCoupling.ne_top_of_ghpCost_ne_top`).
 * The Hausdorff term of a composite coupling is at most the sum of those for the two couplings
@@ -94,6 +98,18 @@ theorem ghpCost_def [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpa
       hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) +
         levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
   (rfl)
+
+/-- For Dirac laws the measure term in a metric coupling is the cross distance of the two
+atoms truncated at one. -/
+theorem ghpCost_dirac_dirac [PseudoEMetricSpace X] [MeasurableSpace X] [MeasurableSingletonClass X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] [MeasurableSingletonClass Y] {f : X → Y → ℝ≥0∞}
+    (hf : IsMetricCoupling f) (x : X) (y : Y) :
+    ghpCost hf (Measure.dirac x) (Measure.dirac y) =
+      letI := hf.pseudoEMetricSpace
+      hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) + min (f x y) 1 := by
+  let := hf.pseudoEMetricSpace
+  rw [ghpCost_def, Measure.map_dirac, Measure.map_dirac, levyProkhorovEDist_dirac_dirac,
+    hf.pseudoEMetricSpace_edist_inl_inr]
 
 /-- **A coupling of finite cost has finite cross distances.** Between pseudometric spaces, a
 finite cost forces a finite Hausdorff term, hence a finite cross distance from each point of `X`,

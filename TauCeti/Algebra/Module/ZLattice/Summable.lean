@@ -50,6 +50,10 @@ the torus `(ℝ / ℤ)^d`.
   number `k` exceeding the rank, written `((1 + ‖ℓ‖) ^ k)⁻¹`.
 * `ZLattice.summable_one_add_norm_pow_mul_norm_of_decay`: a function decaying faster than every
   power of `1 + ‖x‖` is summable along `L` against every power of `1 + ‖ℓ‖`.
+* `ZLattice.exists_tsum_one_add_norm_add_smul_pow_inv_le`: the sums
+  `∑ ℓ ∈ L, (1 + ‖v + h ℓ‖) ^ (-k)` over the translates of the scaled lattice `h L` are at most
+  `C (min 1 h) ^ (-k)`, uniformly in `h > 0` and `v`; `ZLattice.exists_tsum_add_smul_le` is the
+  resulting comparison test.
 * `TauCeti.summable_pi_int_norm_rpow`: `∑ n : d → ℤ, ‖n‖ ^ r` converges for `r < -card d`.
 * `TauCeti.summable_pi_int_one_add_norm_rpow`: `∑ n : d → ℤ, (1 + ‖n‖) ^ r` converges for real
   `r < -card d`; `TauCeti.summable_pi_int_one_add_norm_pow_inv` specialises it to `r = -k` for a
@@ -75,6 +79,20 @@ theorem discreteTopology_of_summable_exp_neg_mul_norm_add_sq (γ : E) {c : ℝ}
     h.tendsto_cofinite_zero.isOpen_singleton_of_cofinite (by fun_prop) (Real.exp_pos _).ne'
 
 end Discrete
+
+/-- If `‖u‖ ≤ ‖u + y‖`, then `1 + ‖u + y‖` is at least half of `1 + ‖y‖`, and a dilation by `h`
+decreases `1 + ‖u + y‖` at most by the factor `min 1 h`. -/
+private theorem min_mul_one_add_norm_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (h : ℝ) {u y : E} (hu : ‖u‖ ≤ ‖u + y‖) :
+    min 1 h * (1 + ‖y‖) ≤ 2 * (1 + ‖h • (u + y)‖) := by
+  rcases le_or_gt h 0 with hh | hh
+  · exact (mul_nonpos_of_nonpos_of_nonneg ((min_le_right 1 h).trans hh) (by positivity)).trans
+      (by positivity)
+  have hy : ‖y‖ ≤ ‖u + y‖ + ‖u‖ := by simpa using norm_sub_le (u + y) u
+  have h₁ : min 1 h * ‖u + y‖ ≤ h * ‖u + y‖ := by gcongr; exact min_le_right _ _
+  have h₂ : min 1 h * ‖y‖ ≤ min 1 h * (2 * ‖u + y‖) := by gcongr; linarith
+  rw [norm_smul, Real.norm_of_nonneg hh.le]
+  linarith [min_le_left 1 h]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   (L : Submodule ℤ E) [DiscreteTopology L]
@@ -125,6 +143,63 @@ theorem summable_one_add_norm_pow_mul_norm_of_decay {F : Type*} [SeminormedAddCo
   have hpos : 0 < (1 + ‖(ℓ : E)‖) ^ r := by positivity
   rw [← div_eq_mul_inv, le_div_iff₀ hpos, mul_right_comm, ← pow_add]
   exact hC ℓ
+
+/-- For a natural number `k` larger than the rank of a discrete subgroup `L` and for `h > 0`, the
+series `∑ ℓ, (1 + ‖v + h ℓ‖) ^ (-k)` converges, and its sum is at most `C (min 1 h) ^ (-k)` with `C`
+independent of `h` and `v`. -/
+theorem exists_tsum_one_add_norm_add_smul_pow_inv_le {k : ℕ} (hk : Module.finrank ℤ L < k) :
+    ∃ C, ∀ h : ℝ, 0 < h → ∀ v : E,
+      Summable (fun ℓ : L ↦ ((1 + ‖v + h • (ℓ : E)‖) ^ k)⁻¹) ∧
+        min 1 h ^ k * ∑' ℓ : L, ((1 + ‖v + h • (ℓ : E)‖) ^ k)⁻¹ ≤ C := by
+  have hsum := summable_one_add_norm_pow_inv L hk
+  refine ⟨2 ^ k * ∑' ℓ : L, ((1 + ‖(ℓ : E)‖) ^ k)⁻¹, fun h hh v ↦ ?_⟩
+  -- Translate the sum by a vector `x` of `L` closest to `h⁻¹ • v`.
+  obtain ⟨x, hxL, hx⟩ := L.toAddSubgroup.isClosed_of_discreteTopology.exists_infDist_eq_dist
+    ⟨0, L.zero_mem⟩ (h⁻¹ • v)
+  have hmin (y : L) : ‖h⁻¹ • v - x‖ ≤ ‖h⁻¹ • v - x + y‖ := by
+    rw [← dist_eq_norm, ← hx, sub_add, ← dist_eq_norm]
+    exact Metric.infDist_le_dist_of_mem (L.sub_mem hxL y.property)
+  have hhk : 0 < min 1 h ^ k := pow_pos (lt_min one_pos hh) k
+  let e : L ≃ L := Equiv.addLeft ⟨x, hxL⟩
+  have hsum' := e.summable_iff.2 hsum
+  have hle (ℓ : L) : ((1 + ‖v + h • (ℓ : E)‖) ^ k)⁻¹ ≤
+      (min 1 h ^ k)⁻¹ * 2 ^ k * ((1 + ‖(e ℓ : E)‖) ^ k)⁻¹ := by
+    have hv : v + h • (ℓ : E) = h • ((h⁻¹ • v - x) + (e ℓ : E)) := by
+      rw [Equiv.coe_addLeft, Submodule.coe_add, ← add_assoc, sub_add_cancel, smul_add,
+        smul_inv_smul₀ hh.ne']
+    have := pow_le_pow_left₀ (by positivity) (min_mul_one_add_norm_le h (hmin (e ℓ))) k
+    rw [← hv, mul_pow, mul_pow] at this
+    field_simp
+    linarith
+  have hsum'' := (hsum'.mul_left ((min 1 h ^ k)⁻¹ * 2 ^ k)).of_nonneg_of_le
+    (fun ℓ ↦ by positivity) hle
+  refine ⟨hsum'', ?_⟩
+  calc _ ≤ min 1 h ^ k * ((min 1 h ^ k)⁻¹ * 2 ^ k * ∑' ℓ : L, ((1 + ‖(e ℓ : E)‖) ^ k)⁻¹) := by
+        rw [← tsum_mul_left (a := (min 1 h ^ k)⁻¹ * 2 ^ k)]
+        exact mul_le_mul_of_nonneg_left (hsum''.tsum_le_tsum hle (hsum'.mul_left _)) hhk.le
+    _ = _ := by
+        rw [e.tsum_eq fun ℓ : L ↦ ((1 + ‖(ℓ : E)‖) ^ k)⁻¹]
+        field_simp
+
+/-- If `0 ≤ g x ≤ A (min 1 h) ^ k (1 + ‖x‖) ^ (-k)` for some `k` larger than the rank of a discrete
+subgroup `L`, then the sum of `g` over `v + h L` is at most `C A`, with `C` independent of `h > 0`,
+`v`, `g` and `A`. -/
+theorem exists_tsum_add_smul_le {k : ℕ} (hk : Module.finrank ℤ L < k) :
+    ∃ C, ∀ h : ℝ, 0 < h → ∀ v : E, ∀ (g : E → ℝ) (A : ℝ), (∀ x, 0 ≤ g x) →
+      (∀ x, g x ≤ A * min 1 h ^ k * ((1 + ‖x‖) ^ k)⁻¹) →
+        ∑' ℓ : L, g (v + h • (ℓ : E)) ≤ C * A := by
+  obtain ⟨C, hC⟩ := exists_tsum_one_add_norm_add_smul_pow_inv_le L hk
+  refine ⟨C, fun h hh v g A hg₀ hg ↦ ?_⟩
+  have hA : 0 ≤ A := by
+    have hmin : 0 < min 1 h ^ k := pow_pos (lt_min one_pos hh) k
+    have h₀ := (hg₀ 0).trans (hg 0)
+    rw [norm_zero, add_zero, one_pow, inv_one, mul_one] at h₀
+    exact nonneg_of_mul_nonneg_left h₀ hmin
+  obtain ⟨hs, hle⟩ := hC h hh v
+  have hs' := (hs.mul_left (A * min 1 h ^ k)).of_nonneg_of_le (fun _ ↦ hg₀ _) fun _ ↦ hg _
+  refine (hs'.tsum_le_tsum (fun _ ↦ hg _) (hs.mul_left _)).trans ?_
+  rw [tsum_mul_left, mul_assoc, mul_comm C]
+  gcongr
 
 end ZLattice
 

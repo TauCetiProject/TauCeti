@@ -29,6 +29,8 @@ though some native results do, such as the restriction of étale charts in
   `TauCeti.CommAlgCat.pointsFunctor_faithful`: an LRS-scheme over `Spec R` is determined by its
   points functor, and natural transformations of points functors come from morphisms.
 * `TauCeti.CommAlgCat.pointsFunctor_preservesLimits`: the points functor preserves limits.
+* `TauCeti.CommAlgCat.algebraPointsFunctor`: the points functor with values in functors on
+  `CommAlgCat R` instead of its double opposite.
 * `TauCeti.CommAlgCat.pointsFunctorAlgSpecIso`: the points functor of `Spec B` is the functor
   represented by `B`, naturally in `B`; pointwise this is
   `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`.
@@ -126,6 +128,13 @@ instance pointsFunctor_full : (pointsFunctor R).Full :=
 /-- Morphisms of LRS-schemes over `Spec R` are determined by their action on points. -/
 instance pointsFunctor_faithful : (pointsFunctor R).Faithful :=
   (fullyFaithfulPointsFunctor R).faithful
+
+/-- The LRS points functor with values in functors on commutative `R`-algebras: the functor
+`pointsFunctor`, restricted along the equivalence of `CommAlgCat R` with its double opposite. The
+value at `X` and `A` is the type of morphisms `Spec A ⟶ X` over `Spec R`. -/
+noncomputable abbrev algebraPointsFunctor :
+    Over (Spec (CommRingCat.of R)) ⥤ CommAlgCat.{u} R ⥤ Type u :=
+  pointsFunctor R ⋙ (Functor.whiskeringLeft _ _ _).obj (opOp _)
 
 /-- **The points functor preserves limits.** Limits in `Over (Spec R)` are sent to pointwise
 limits of presheaves: evaluated at an `R`-algebra `A`, the points functor is the corepresentable

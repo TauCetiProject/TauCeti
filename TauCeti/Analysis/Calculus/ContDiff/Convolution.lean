@@ -39,6 +39,11 @@ The iterated derivative of `f ⋆[L, μ] g` is a convolution against the iterate
 for the bilinear map `L_n` sending `(a, B)` to the multilinear map `m ↦ L a (B m)`
 (`ContinuousLinearMap.compContinuousMultilinearMapL` composed with `L`).
 
+Without domination or compact support, the derivative can fall on a bounded `C¹` factor `g` with
+bounded derivative when the other factor `f` is integrable: then `f` itself dominates the
+difference quotients, and the measure need not be invariant. This applies to Gaussian-smoothed
+densities, which are bounded with bounded gradient but not compactly supported.
+
 For an integrable left kernel `f` with compact support, the right factor `g` can be differentiated
 under the integral whenever open sets are measurable. At each point, continuity bounds the
 derivatives of `g` on a neighbourhood of the translated support of `f`.
@@ -71,6 +76,8 @@ the kernel lie in that set.
 
 * `MeasureTheory.continuous_convolution_right_of_dominated`: continuity of `f ⋆ g`.
 * `MeasureTheory.hasFDerivAt_convolution_right_of_dominated`: `D (f ⋆ g) = f ⋆ D g`.
+* `MeasureTheory.hasFDerivAt_convolution_right_of_integrable_of_bounded`: `D (f ⋆ g) = f ⋆ D g`
+  for integrable `f` and bounded `C¹` `g` with bounded derivative.
 * `MeasureTheory.iteratedFDeriv_convolution_right_of_dominated`: `D^n (f ⋆ g) = f ⋆ D^n g`.
 * `MeasureTheory.contDiff_convolution_right_of_dominated`,
   `MeasureTheory.contDiff_convolution_left_of_dominated`: `f ⋆ g` is `C^N` when the smooth factor
@@ -401,6 +408,31 @@ theorem hasFDerivAt_convolution_right_of_dominated (hf : AEStronglyMeasurable f 
   refine norm_convolution_integrand_le (fun a B => (L.precompR G) a B) (norm_nonneg L)
     (fun a B => ?_) hgφ hx ht
   exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right (L.le_opNorm a) (norm_nonneg _))
+
+omit [MeasurableAdd G] [MeasurableNeg G] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
+/-- **The derivative of a convolution falls on a bounded `C¹` factor.** If `f` is integrable and
+`g` is `C¹` with `g` and `Dg` bounded, then `D(f ⋆[L] g) = f ⋆[L'] Dg`, where `L' a B = L a ∘ B`.
+Neither factor needs compact support, and the measure need not be invariant. -/
+theorem hasFDerivAt_convolution_right_of_integrable_of_bounded {C : ℝ} (hf : Integrable f μ)
+    (hg : ContDiff ℝ 1 g) (hgM : ∀ x, ‖g x‖ ≤ M) (hgC : ∀ x, ‖fderiv ℝ g x‖ ≤ C) (x₀ : G) :
+    HasFDerivAt (f ⋆[L, μ] g) ((f ⋆[L.precompR G, μ] fderiv ℝ g) x₀) x₀ := by
+  have hdiff (x t : G) : HasFDerivAt (fun x ↦ g (x - t)) (fderiv ℝ g (x - t)) x :=
+    ((hg.differentiable one_ne_zero) (x - t)).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const t)
+  have hmeas (x : G) : AEStronglyMeasurable (fun t ↦ L (f t) (g (x - t))) μ :=
+    L.aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
+      (hg.continuous.comp (continuous_const.sub continuous_id)).aestronglyMeasurable
+  refine hasFDerivAt_integral_of_dominated_of_fderiv_le (ball_mem_nhds x₀ one_pos)
+    (.of_forall hmeas)
+    (((hf.norm.const_mul ‖L‖).mul_const M).mono' (hmeas x₀) (.of_forall fun t ↦ ?_))
+    ((L.precompR G).aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
+      ((hg.continuous_fderiv one_ne_zero).comp
+        (continuous_const.sub continuous_id)).aestronglyMeasurable)
+    (.of_forall fun t x _ ↦ ?_) ((hf.norm.const_mul ‖L‖).mul_const C)
+    (.of_forall fun t x _ ↦ (L (f t)).hasFDerivAt.comp x (hdiff x t))
+  · exact (L.le_opNorm₂ _ _).trans (by gcongr; exact hgM _)
+  · refine ((L.precompR G).le_opNorm₂ _ _).trans ?_
+    gcongr
+    exacts [norm_precompR_le G L, hgC _]
 
 /-- **Iterated derivatives of a convolution.** Let `f` be essentially bounded and `g` be `C^N`,
 with each derivative of order at most `N` dominated, uniformly on unit translates, by an

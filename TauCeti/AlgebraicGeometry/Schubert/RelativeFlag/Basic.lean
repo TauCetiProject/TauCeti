@@ -21,8 +21,9 @@ open `U` is the flag scheme of `Γ(E, U)`
 (`AlgebraicGeometry.Scheme.Modules.isPullback_flagBundleι_fromSpec`). As for the flag scheme of a
 module, `q i` is the rank of the `i`th quotient and the kernels increase with `i`; for `E` finite
 locally free of rank `N`, the kernels have ranks `N - q i`. The construction applies to every
-quasi-coherent `E`. The universal flag over `flagBundle E q` and its universal property over
-arbitrary `X`-schemes, by which EGA I 9.9 defines the flag bundle, are not treated here.
+quasi-coherent `E`. For a fixed morphism `T ⟶ X`, the file
+`TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Classified` describes the morphisms
+`T ⟶ flagBundle E q` over `X` by nested families of quotients of the pullback of `E` to `T`.
 
 The construction is that of the relative Grassmannian
 `AlgebraicGeometry.Scheme.Modules.grassmannian`. For affine opens `V ≤ U`, restriction of sections

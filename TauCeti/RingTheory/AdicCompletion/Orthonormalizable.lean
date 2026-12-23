@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -107,10 +108,8 @@ instance of_finite_free [IsAdicComplete I R] [Module.Free R V] [Module.Finite R 
 /-- Orthonormalizability is invariant under linear equivalence. -/
 theorem of_linearEquiv [IsOrthonormalizable I V] (e : V ≃ₗ[R] W) : IsOrthonormalizable I W where
   isAdicComplete := .of_linearEquiv e
-  free_quotientSMulTop n := .of_equiv <|
-    (Submodule.Quotient.equiv _ _ e (by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).extendScalarsOfSurjective
-      Ideal.Quotient.mk_surjective
+  free_quotientSMulTop _ := .of_equiv <|
+    (e.quotientSMulTopCongr _).extendScalarsOfSurjective Ideal.Quotient.mk_surjective
 
 /-- For a finitely generated ideal `I`, the `I`-adic completion of a module all of whose
 reductions `M ⧸ Iⁿ M` are free over `R ⧸ Iⁿ`, such as a free module, is orthonormalizable: its

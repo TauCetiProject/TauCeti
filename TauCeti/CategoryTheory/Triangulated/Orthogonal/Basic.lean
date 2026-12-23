@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Triangulated.HomExact
@@ -22,6 +23,9 @@ long exact sequence of `Hom(K, -)` for objects `K` of `P`: surjectivity at `K` k
 This is how one shows that an object built as a cone is orthogonal to a class of objects
 satisfying a lifting property, as for curved modules with projective underlying graded module
 and totalizations of short exact sequences.
+
+Consequently, if only the zero objects are right orthogonal to `P`, then `P` is detecting
+(`CategoryTheory.ObjectProperty.isDetecting_of_rightOrthogonal_le_isZero`).
 
 Dually, `X₃` has no nonzero morphism to any shift of an object `M` if and only if precomposition
 with `X₁ ⟶ X₂` is a bijection `Hom(X₂, M⟦n⟧) → Hom(X₁, M⟦n⟧)` for every `n`
@@ -61,6 +65,14 @@ theorem rightOrthogonal_obj₃_of_bijective (T : Triangle C) (hT : T ∈ distTri
   obtain ⟨ψ, rfl⟩ := Triangle.coyoneda_exact₃ T hT φ hφ
   obtain ⟨χ, rfl⟩ := (H K hK).2 ψ
   rw [Category.assoc, comp_distTriang_mor_zero₁₂ T hT, comp_zero]
+
+/-- A shift-stable class `P` such that only zero objects are right orthogonal to `P` detects
+isomorphisms. -/
+theorem isDetecting_of_rightOrthogonal_le_isZero (hP : P.rightOrthogonal ≤ IsZero) :
+    P.IsDetecting := fun X Y f H ↦ by
+  obtain ⟨Z, g, h, hT⟩ := distinguished_cocone_triangle f
+  exact (Triangle.isZero₃_iff_isIso₁ _ hT).1 (hP _ (P.rightOrthogonal_obj₃_of_bijective _ hT
+    fun K hK ↦ (Function.bijective_iff_existsUnique _).2 (H K hK)))
 
 end CategoryTheory.ObjectProperty
 

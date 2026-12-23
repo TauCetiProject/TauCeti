@@ -60,8 +60,8 @@ turns `‖f‖_{L^p(dx)}` into `‖φ‖_{L^p(dx / x)}`, and the operator into t
 invariance of `dt / t` under dilations makes all its row integrals equal to
 `∫ K(t, 1) t^(1 - 1/p) dt / t = k` and all its column integrals equal to
 `∫ K(1, s) s^(1/p) ds / s`, which is `k` again by the invariance of `dt / t` under inversion. The
-bilinear form is Schur's test for bilinear forms (`TauCeti.lintegral_lintegral_mul_mul_le`) for
-the same kernel.
+bilinear form is Schur's test for bilinear forms
+(`AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm`) for the same kernel.
 
 For strictness, write the kernel against `dt / t` as `L(x, y)` and the substituted functions as
 `φ`, `ψ`. The bilinear form is `∫∫ F G` on the product with `F(x, y) = φ(x) L(x, y)^(1/p)` and
@@ -330,18 +330,11 @@ theorem lintegral_lintegral_kernel_le (hKm : Measurable (Function.uncurry K))
     ae_pos_multHaar.mono fun y hy ↦ (lintegral_schurKernel_row hK p hy).le
   have := hpq.ennrealOfReal
   rw [lintegral_lintegral_kernel_eq_multHaar hpq, hnorm hpq.pos hf, hnorm hpq.symm.pos hg]
-  refine (lintegral_lintegral_mul_mul_le (k := fun x y ↦ schurKernel K p y x)
+  exact AEMeasurable.lintegral_lintegral_mul_mul_le_mul_eLpNorm_mul_eLpNorm
+    (k := fun x y ↦ schurKernel K p y x)
     (p := ENNReal.ofReal p) (q := ENNReal.ofReal q)
     ((measurable_uncurry_schurKernel hKm p).comp measurable_swap).aemeasurable
-    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
-      hf.aestronglyMeasurable).aemeasurable
-    ((aestronglyMeasurable_volume_Ioi_iff_multHaar_rpow_mul _).1
-      hg.aestronglyMeasurable).aemeasurable
-    hk hk').trans_eq ?_
-  -- The exponents `1 - q⁻¹ = p⁻¹` and `q⁻¹` add up to `1`.
-  rw [ENNReal.toReal_ofReal hpq.symm.nonneg, hpq.symm.one_sub_inv,
-    ← ENNReal.rpow_add_of_nonneg _ _ hpq.inv_nonneg hpq.symm.inv_nonneg, hpq.inv_add_inv_eq_one,
-    ENNReal.rpow_one]
+    hk hk'
 
 /-- The constant of a kernel whose section `x ↦ K(x, 1)` is measurable and positive on `(0, ∞)` is
 positive. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Staircase
-public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic
+public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Basic
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.LowestKType

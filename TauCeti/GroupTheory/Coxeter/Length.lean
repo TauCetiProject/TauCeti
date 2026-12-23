@@ -27,7 +27,8 @@ systems, `CoxeterSystem.reindex` and `CoxeterSystem.map`: relabelling the simple
 pushing the system through a group isomorphism leaves lengths unchanged. Both follow from the
 fact that a homomorphism carrying simple reflections to simple reflections does not increase
 length. More generally, length depends only on the indexed simple reflections, even across
-different Coxeter matrices. These facts feed the Poincaré polynomial in
+different Coxeter matrices. So a group isomorphism also matches the left and right descents of the
+two systems. These facts feed the Poincaré polynomial in
 `TauCeti/GroupTheory/Coxeter/Poincare.lean`.
 
 ## Main definitions
@@ -59,6 +60,8 @@ different Coxeter matrices. These facts feed the Poincaré polynomial in
   original system.
 * `CoxeterSystem.length_reindex` and `CoxeterSystem.length_map`: the length function is unchanged
   by `CoxeterSystem.reindex` and by `CoxeterSystem.map`.
+* `CoxeterSystem.isLeftDescent_map` and `CoxeterSystem.isRightDescent_map`: the descents are
+  transported by `CoxeterSystem.map`.
 
 ## References
 
@@ -319,6 +322,20 @@ matches the simple reflections of `cs` with those of `cs.map e`, hence their len
 theorem length_map (e : W ≃* H) (w : W) : (cs.map e).length (e w) = cs.length w :=
   le_antisymm (by simpa using cs.length_apply_le_of_map_simple (cs.map e) e id (by simp) w)
     (by simpa using (cs.map e).length_apply_le_of_map_simple cs e.symm id (by simp) (e w))
+
+/-- The simple reflection `sᵢ` is a left descent of `e w` for the transported system exactly when
+it is one of `w`. -/
+@[simp]
+theorem isLeftDescent_map (e : W ≃* H) (w : W) (i : B) :
+    (cs.map e).IsLeftDescent (e w) i ↔ cs.IsLeftDescent w i := by
+  rw [IsLeftDescent, IsLeftDescent, map_simple, ← map_mul, length_map, length_map]
+
+/-- The simple reflection `sᵢ` is a right descent of `e w` for the transported system exactly when
+it is one of `w`. -/
+@[simp]
+theorem isRightDescent_map (e : W ≃* H) (w : W) (i : B) :
+    (cs.map e).IsRightDescent (e w) i ↔ cs.IsRightDescent w i := by
+  rw [IsRightDescent, IsRightDescent, map_simple, ← map_mul, length_map, length_map]
 
 end Transport
 

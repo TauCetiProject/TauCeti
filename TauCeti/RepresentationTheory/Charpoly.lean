@@ -38,6 +38,8 @@ eigenvalues of arithmetic and geometric Frobenius.
 
 * `Representation.Equiv.charpoly_apply_eq`, `Representation.Equiv.det_apply_eq`: invariance of
   the characteristic polynomial and of the determinant under isomorphism.
+* `Representation.Equiv.charpoly_asAlgebraHom_eq`: invariance under isomorphism of the
+  characteristic polynomial of an element of the monoid algebra.
 * `Representation.isUnit_det_apply`: a group element acts with a unit determinant.
 * `Representation.det_apply_eq_one`: over a ring whose only unit is `1`, such as `𝔽₂`, a group
   element acts with determinant `1`.
@@ -132,6 +134,13 @@ variable [Monoid G] {ρ : Representation R G V} {σ : Representation R G W}
 /-- Isomorphic representations have the same characteristic polynomials. -/
 theorem Equiv.charpoly_apply_eq (φ : ρ.Equiv σ) (g : G) : (ρ g).charpoly = (σ g).charpoly := by
   rw [← φ.conj_apply_self g, LinearEquiv.charpoly_conj]
+
+/-- Isomorphic representations have the same characteristic polynomials on the monoid algebra:
+every `x ∈ R[G]` acts on both with the same characteristic polynomial. -/
+theorem Equiv.charpoly_asAlgebraHom_eq (φ : ρ.Equiv σ) (x : MonoidAlgebra R G) :
+    (ρ.asAlgebraHom x).charpoly = (σ.asAlgebraHom x).charpoly := by
+  rw [← φ.conjAlgEquiv_asAlgebraHom, LinearEquiv.conjAlgEquiv_apply, ← LinearMap.comp_assoc,
+    ← LinearEquiv.conj_apply, LinearEquiv.charpoly_conj]
 
 variable (ρ) in
 /-- Cyclic invariance of the characteristic polynomial:

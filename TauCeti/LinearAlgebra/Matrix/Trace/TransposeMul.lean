@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.Vec
 import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.Algebra.BigOperators.Finset.SumComm
 
 /-!
 # The trace pairing `tr (Aᵀ * B)` of matrices
@@ -35,6 +36,8 @@ Mathlib's `Matrix.trace_transpose_mul` applied to `A` and `Bᵀ`.
 * `Matrix.sum_mul_transpose_eq_neg_of_skew`: transposition negates the pairing with a skew matrix.
 * `Matrix.sum_mul_antisymmetrize_eq_of_skew`: the pairing with a skew matrix depends only on the
   skew part of the other matrix.
+* `Matrix.sum_mul_antisymmetrize_mul_antisymmetrize_eq_of_skew`: the pairing with an array skew in
+  each pair depends only on the skew parts of both test matrices.
 * `Matrix.IsSymm.trace_transpose_mul_eq_zero`: symmetric and skew-symmetric matrices are
   orthogonal for the trace pairing.
 * `Matrix.trace_transpose_mul_self_nonneg`, `Matrix.trace_transpose_mul_self_eq_zero_iff`: over a
@@ -83,6 +86,36 @@ theorem sum_mul_antisymmetrize_eq_of_skew [Ring R] [Invertible (2 : R)]
       simp only [Finset.sum_sub_distrib, sum_mul_transpose_eq_neg_of_skew A U hA,
         sub_neg_eq_add, ← mul_two]
       rw [mul_assoc, mul_invOf_self, mul_one]
+
+/-- Contracting an array skew in both index pairs with two test matrices is unchanged by
+antisymmetrizing each test matrix. The two index types may be different. -/
+theorem sum_mul_antisymmetrize_mul_antisymmetrize_eq_of_skew [Ring R] [Invertible (2 : R)]
+    (A : m → m → n → n → R) (U : Matrix m m R) (V : Matrix n n R)
+    (hfirst : ∀ i j k l, A i j k l = -A j i k l)
+    (hlast : ∀ i j k l, A i j k l = -A i j l k) :
+    (∑ i, ∑ j, ∑ k, ∑ l,
+      A i j k l * ((U - Uᵀ) i j * ⅟(2 : R)) * ((V - Vᵀ) k l * ⅟(2 : R))) =
+      ∑ i, ∑ j, ∑ k, ∑ l, A i j k l * U i j * V k l := by
+  have hright (i j : m) :
+      (∑ k, ∑ l, A i j k l * ((U - Uᵀ) i j * ⅟(2 : R)) *
+        ((V - Vᵀ) k l * ⅟(2 : R))) =
+      ∑ k, ∑ l, A i j k l * ((U - Uᵀ) i j * ⅟(2 : R)) * V k l := by
+    let B := Matrix.of fun k l ↦ A i j k l * ((U - Uᵀ) i j * ⅟(2 : R))
+    have hB : Bᵀ = -B := Matrix.ext fun k l ↦ by
+      rw [transpose_apply, Matrix.neg_apply]
+      simp only [B, of_apply]
+      rw [hlast i j l k, neg_mul]
+    exact B.sum_mul_antisymmetrize_eq_of_skew V hB
+  have hleft (k l : n) :
+      (∑ i, ∑ j, A i j k l * ((U - Uᵀ) i j * ⅟(2 : R)) * V k l) =
+      ∑ i, ∑ j, A i j k l * U i j * V k l := by
+    simpa only [Finset.sum_mul, of_apply] using congrArg (fun z : R ↦ z * V k l)
+      ((Matrix.of fun i j ↦ A i j k l).sum_mul_antisymmetrize_eq_of_skew U
+        (Matrix.ext fun i j ↦ hfirst j i k l))
+  simp_rw [hright]
+  rw [Finset.sum_comm_pairs]
+  simp_rw [hleft]
+  exact Finset.sum_comm_pairs.symm
 
 /-- A symmetric and a skew-symmetric matrix are orthogonal for the trace pairing. -/
 theorem IsSymm.trace_transpose_mul_eq_zero [CommRing R] [NoZeroDivisors R] [CharZero R]

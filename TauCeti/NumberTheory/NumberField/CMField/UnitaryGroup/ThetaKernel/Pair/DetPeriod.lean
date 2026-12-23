@@ -173,13 +173,14 @@ If `χ` is a multiplicative character of `Ô ⧸ 𝔪 Ô` with `α(det k) = χ(d
 @[simp]
 theorem detKernel_mulChar_det_mul_right
     {χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ}
-    (hα : ∀ k : integralAdelicUnitaryGroup E n, (α.val (det E s (ofFinite E s k)) : ℂ) =
-      χ (integralAdelicUnitaryReduction E n 𝔪.finitePart k : Matrix n n _).det)
+    (hα : ∀ k : integralAdelicUnitaryGroup E n,
+      (α.val (finiteAdelicUnitaryGroup.detNormOneIdele E (k : finiteAdelicUnitaryGroup E n)) : ℂ) =
+        χ (integralAdelicUnitaryReduction E n 𝔪.finitePart k : Matrix n n _).det)
     (h : finiteAdelicUnitaryGroup E n) (k : integralAdelicUnitaryGroup E n) :
     W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ x.det) (h * k) =
       W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ x.det) h := by
   set A := integralAdelicUnitaryReduction E n 𝔪.finitePart k
-  rw [detKernel_mul_right, hα k, mul_detKernel_apply]
+  rw [detKernel_mul_right, det_ofFinite, hα k, mul_detKernel_apply]
   refine congrArg (fun Ψ ↦ W.detKernel α h₄ h₇ θ h𝔪 c Ψ h) (funext fun x ↦ ?_)
   rw [Pi.smul_apply, smul_eq_mul, ← map_mul, ← det_mul, Units.mul_inv_cancel_left]
 
@@ -292,7 +293,9 @@ theorem detPeriod_eq_finsum
           V.finiteRationalPoints) : ℚ)⁻¹ • W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ.val x.det) (r q) :=
   doubleCosetClassSum_eq_finsum
     (fun _ hγ ↦ detKernel_mul_left_of_mem_finiteRationalPoints hθ hαe he hs _ hγ)
-    (fun k hk g ↦ detKernel_mulChar_det_mul_right χ.property g ⟨k, hk⟩) r hr
+    (fun k hk g ↦ detKernel_mulChar_det_mul_right
+      (fun k ↦ det_ofFinite (s := s) (k : finiteAdelicUnitaryGroup E n) ▸ χ.property k) g ⟨k, hk⟩)
+    r hr
 
 variable {W α h₄ h₇ θ h𝔪 c V} in
 /-- **The period as a class sum of sums over `GL_n`**, at any representatives. Let `χ` satisfy

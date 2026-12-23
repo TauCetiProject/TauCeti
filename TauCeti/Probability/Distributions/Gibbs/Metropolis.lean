@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gibbs.Basic
 public import TauCeti.Probability.Kernel.Matrix.AcceptReject
+public import TauCeti.Probability.Kernel.Reversibility
 public import TauCeti.Statistics.Bayes.MetropolisHastings
 import TauCeti.Basic.ENNReal.Real
 
@@ -35,9 +36,12 @@ kernel is the Metropolis–Hastings kernel `TauCeti.metropolisHastingsKernel` of
 which is symmetric in `x` and `y`. So the kernel satisfies detailed balance with respect to the
 Gibbs law `TauCeti.gibbs U β` for every `β` (`TauCeti.isReversible_metropolis`), and the Gibbs law
 is invariant whenever the kernel is Markov (`TauCeti.invariant_metropolis`), for instance for a
-nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`. Invariance of the Gibbs law at
-each fixed `β` is the ingredient on which the convergence of simulated annealing, the chain of
-Metropolis kernels at increasing inverse temperatures, to the minimizers of `U` is built.
+nonnegative proposal whose rows sum to at most `1` and `β ≥ 0`. A Markov Metropolis kernel is
+then its own posterior under the Gibbs law, which charges every state
+(`TauCeti.posterior_metropolis`): the stationary Metropolis chain run backwards in time is the
+same chain. Invariance of the Gibbs law at each fixed `β` is the ingredient on which the
+convergence of simulated annealing, the chain of Metropolis kernels at increasing inverse
+temperatures, to the minimizers of `U` is built.
 
 ## Main definitions
 
@@ -58,6 +62,8 @@ Metropolis kernels at increasing inverse temperatures, to the minimizers of `U` 
 * `TauCeti.isReversible_metropolis`, `TauCeti.invariant_metropolis`: for a symmetric proposal,
   the kernel is reversible with respect to `TauCeti.gibbs U β`, and the Gibbs law is invariant
   when the kernel is Markov.
+* `TauCeti.posterior_metropolis`: for a symmetric proposal, a Markov Metropolis kernel is its own
+  posterior under the Gibbs law.
 
 ## References
 
@@ -237,5 +243,13 @@ whenever that kernel is Markov, for instance by `TauCeti.isMarkovKernel_metropol
 theorem invariant_metropolis {q : S → S → ℝ} (U : S → ℝ) (β : ℝ) (hqs : ∀ x y, q x y = q y x)
     [IsMarkovKernel (metropolis q U β)] : (metropolis q U β).Invariant (gibbs U β) :=
   (isReversible_metropolis U β hqs).invariant
+
+/-- **The Metropolis chain is its own time reversal.** For a symmetric proposal, a Markov
+Metropolis kernel on a nonempty set is its own posterior under the Gibbs law `π_β`: the stationary
+chain run backwards in time moves by the same kernel. -/
+theorem posterior_metropolis [Nonempty S] {q : S → S → ℝ} (U : S → ℝ) (β : ℝ)
+    (hqs : ∀ x y, q x y = q y x) [IsMarkovKernel (metropolis q U β)] :
+    (metropolis q U β)†(gibbs U β) = metropolis q U β :=
+  (isReversible_metropolis U β hqs).posterior_eq fun x ↦ (gibbs_singleton_pos U β x).ne'
 
 end TauCeti

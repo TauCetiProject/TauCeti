@@ -81,7 +81,8 @@ field, dividing the coefficients by their index does not decrease the radius
 the termwise antiderivative `∑_{n ≥ 1} cₙ zⁿ / n` has its series as power series on the same discs
 (`TauCeti.hasFPowerSeriesOnBall_tsum_div_mul_pow_succ`), with derivative `(∑ cₙ zⁿ - c₀) / z` at
 every nonzero point of the disc of convergence in characteristic zero
-(`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`).
+(`TauCeti.hasDerivAt_tsum_div_mul_pow_succ`). The sum `∑' n, cₙ zⁿ` itself can
+be differentiated termwise inside the disc of convergence (`TauCeti.hasDerivAt_tsum_mul_pow`).
 Over a densely normed field, a scalar power series that converges on an open disc about the
 origin converges absolutely at every point of that disc
 (`TauCeti.summable_norm_mul_pow_of_summable`), and its sum has the scalar series as power series on
@@ -853,6 +854,20 @@ theorem hasDerivAt_tsum_div_mul_pow_succ {𝕜 : Type*} [NontriviallyNormedField
   convert hd using 1
   rw [h2.unique h1]
   field_simp
+
+/-- **The derivative of the sum of a scalar power series.** Over a complete nontrivially normed
+field, inside the disc of convergence of `∑ cₙ zⁿ`, the sum `z ↦ ∑' n, cₙ zⁿ` has derivative
+`∑' n, cₙ (n zⁿ⁻¹)`. -/
+theorem hasDerivAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    (c : ℕ → 𝕜) {t : 𝕜} (ht : ‖t‖ₑ < (FormalMultilinearSeries.ofScalars 𝕜 c).radius) :
+    HasDerivAt (fun z ↦ ∑' n, c n * z ^ n) (∑' n, c n * (n * t ^ (n - 1))) t := by
+  have hp := hasFPowerSeriesOnBall_tsum_mul_pow c (zero_le.trans_lt ht) le_rfl
+  convert (hp.differentiableOn.differentiableAt
+    (Metric.isOpen_eball.mem_nhds (mem_eball_zero_iff.mpr ht))).hasDerivAt using 1
+  rw [← iteratedDeriv_one, hp.iteratedDeriv_eq_tsum_descFactorial_mul_pow ht 1]
+  refine tsum_congr fun n ↦ ?_
+  rw [Nat.descFactorial_one]
+  ring
 
 /-- A shifted scalar power series `z ↦ FormalMultilinearSeries.ofScalarsSum c (z - z₀)` is analytic
 on its open ball of convergence around `z₀`. -/

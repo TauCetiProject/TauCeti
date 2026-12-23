@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -27,6 +28,14 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.tmul`: the pure tensor `b ⊗ m`.
 * `TauCeti.TensorAlong.basis`: the basis `1 ⊗ b i` extending a basis `b` of `M`.
 * `TauCeti.TensorAlong.liftAddHom`: the lift of a biadditive map balanced along `f`.
+* `TauCeti.TensorAlong.includeRight`: the tautological `f`-semilinear map `m ↦ 1 ⊗ m`.
+* `TauCeti.TensorAlong.lift`, `TauCeti.TensorAlong.liftEquiv`: the `B`-linear map out of
+  `B ⊗[A, f] M` induced by an `f`-semilinear map out of `M`, and the resulting `B`-linear
+  equivalence `(M →ₛₗ[f] N) ≃ₗ[B] (B ⊗[A, f] M →ₗ[B] N)`.
+* `TauCeti.TensorAlong.map`: functoriality in `A`-linear maps.
+* `TauCeti.TensorAlong.untwistEquiv`: for bijective `f`, the additive isomorphism
+  `B ⊗[A, f] M ≃+ M` inverting `includeRight`.
+* `TauCeti.TensorAlong.rid`: the `B`-linear isomorphism `B ⊗[A, f] A ≃ B`, `b ⊗ a ↦ b * f a`.
 * `TauCeti.TensorAlong.algebraMapEquiv`: extension of scalars along `algebraMap A B` is
   `B ⊗[A] M`.
 
@@ -37,6 +46,12 @@ topology when `B` is a topological semiring.
   tensors `1 ⊗ m`.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
+* `TauCeti.TensorAlong.untwistEquiv_smul`: for bijective `f`, in the same-vector model of
+  `B ⊗[A, f] M` the scalar `b` acts on `M` as `f⁻¹ b`.
+* `TauCeti.TensorAlong.rank_eq`, `TauCeti.TensorAlong.finrank_eq`: extension of scalars along an
+  endomorphism of `A` preserves the rank of a free module. For the Frobenius `φ` of a perfect
+  field `k` of characteristic `p`, `k ⊗[k, φ] W` is the Frobenius twist `W^(p)` of a `k`-vector
+  space `W`, and it has the dimension of `W`.
 -/
 
 public section
@@ -222,6 +237,191 @@ theorem addHom_ext {φ ψ : TensorAlong f M →+ P}
   AddMonoidHom.ext fun x => inductionOn x h fun x y hx hy => by rw [map_add, map_add, hx, hy]
 
 end Lift
+
+section Semilinear
+
+variable (f M) in
+/-- The tautological `f`-semilinear map `m ↦ 1 ⊗ m` from `M` to `B ⊗[A, f] M`. -/
+def includeRight : M →ₛₗ[f] TensorAlong f M where
+  toFun m := tmul 1 m
+  map_add' := tmul_add 1
+  map_smul' a m := by rw [tmul_smul, smul_tmul']
+
+@[simp]
+theorem includeRight_apply (m : M) : includeRight f M m = tmul 1 m :=
+  (rfl)
+
+variable {N : Type*} [AddCommMonoid N] [Module B N]
+
+/-- The `B`-linear map `B ⊗[A, f] M →ₗ[B] N` induced by an `f`-semilinear map `g : M →ₛₗ[f] N`,
+sending `b ⊗ m` to `b • g m`. -/
+def lift (g : M →ₛₗ[f] N) : TensorAlong f M →ₗ[B] N where
+  toFun := liftAddHom f ((smulAddHom B N).compl₂ g.toAddMonoidHom) fun a b m ↦ by
+    simp [mul_comm (f a), mul_smul]
+  map_add' := map_add _
+  map_smul' c x := by
+    induction x using inductionOn with
+    | tmul b m => simp [mul_smul]
+    | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
+
+@[simp]
+theorem lift_tmul (g : M →ₛₗ[f] N) (b : B) (m : M) : lift g (tmul b m) = b • g m := by
+  simp [lift]
+
+theorem lift_includeRight (g : M →ₛₗ[f] N) (m : M) : lift g (includeRight f M m) = g m := by
+  simp
+
+/-- **The universal property of `B ⊗[A, f] M`.** The `f`-semilinear maps `M →ₛₗ[f] N` correspond
+to the `B`-linear maps `B ⊗[A, f] M →ₗ[B] N`, by composition with `includeRight`. -/
+def liftEquiv : (M →ₛₗ[f] N) ≃ₗ[B] (TensorAlong f M →ₗ[B] N) where
+  toFun := lift
+  map_add' g g' := ext fun m ↦ by simp
+  map_smul' c g := ext fun m ↦ by simp
+  invFun F := F.comp (includeRight f M)
+  left_inv g := LinearMap.ext fun m ↦ lift_includeRight g m
+  right_inv F := ext fun m ↦ by simp
+
+@[simp]
+theorem liftEquiv_apply (g : M →ₛₗ[f] N) : liftEquiv g = lift g :=
+  (rfl)
+
+@[simp]
+theorem liftEquiv_symm_apply (F : TensorAlong f M →ₗ[B] N) :
+    liftEquiv.symm F = F.comp (includeRight f M) :=
+  (rfl)
+
+section map
+
+variable {M' M'' : Type*} [AddCommMonoid M'] [Module A M'] [AddCommMonoid M''] [Module A M'']
+
+variable (f) in
+/-- Extension of scalars along `f` is functorial: an `A`-linear map `g : M →ₗ[A] M'` induces
+`B ⊗[A, f] M →ₗ[B] B ⊗[A, f] M'`, sending `b ⊗ m` to `b ⊗ g m`. This is Mathlib's
+`LinearMap.baseChange` for `f.toAlgebra`. -/
+def map (g : M →ₗ[A] M') : TensorAlong f M →ₗ[B] TensorAlong f M' :=
+  letI := f.toAlgebra
+  g.baseChange B
+
+/-- `map f g` is Mathlib's base change `g.baseChange B` for `f.toAlgebra`. -/
+theorem map_def (g : M →ₗ[A] M') : map f g = (letI := f.toAlgebra; g.baseChange B) :=
+  (rfl)
+
+@[simp]
+theorem map_tmul (g : M →ₗ[A] M') (b : B) (m : M) : map f g (tmul b m) = tmul b (g m) :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_tmul g b m
+
+@[simp]
+theorem map_id : map f (LinearMap.id : M →ₗ[A] M) = LinearMap.id :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_id
+
+theorem map_comp (g : M →ₗ[A] M') (g' : M' →ₗ[A] M'') :
+    map f (g' ∘ₗ g) = map f g' ∘ₗ map f g :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_comp g g'
+
+end map
+
+section Bijective
+
+/-- For bijective `f`, extension of scalars along `f` is `M` itself as an additive monoid,
+inverting `includeRight`: `b ⊗ m ↦ f⁻¹ b • m`. Under this isomorphism `b` acts on `M` as `f⁻¹ b`
+(`TauCeti.TensorAlong.untwistEquiv_smul`). -/
+noncomputable def untwistEquiv (hf : Function.Bijective f) : TensorAlong f M ≃+ M where
+  toFun := liftAddHom f
+      ((smulAddHom A M).comp (RingEquiv.ofBijective f hf).symm.toAddMonoidHom) fun a b m ↦ by
+    have ha : (RingEquiv.ofBijective f hf).symm (f a) = a :=
+      (RingEquiv.ofBijective f hf).symm_apply_apply a
+    simp [ha, mul_comm a, mul_smul]
+  invFun := includeRight f M
+  left_inv x := by
+    induction x using inductionOn with
+    | tmul b m =>
+      simp [smul_tmul', ← RingEquiv.ofBijective_apply f hf]
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+  right_inv m := by simp
+  map_add' := map_add _
+
+@[simp]
+theorem untwistEquiv_tmul (hf : Function.Bijective f) (b : B) (m : M) :
+    untwistEquiv hf (tmul b m) = (RingEquiv.ofBijective f hf).symm b • m := by
+  simp [untwistEquiv]
+
+theorem untwistEquiv_includeRight (hf : Function.Bijective f) (m : M) :
+    untwistEquiv hf (includeRight f M m) = m := by
+  simp
+
+@[simp]
+theorem untwistEquiv_symm_apply (hf : Function.Bijective f) (m : M) :
+    (untwistEquiv hf).symm m = includeRight f M m :=
+  (rfl)
+
+theorem includeRight_untwistEquiv (hf : Function.Bijective f) (x : TensorAlong f M) :
+    includeRight f M (untwistEquiv hf x) = x :=
+  (untwistEquiv hf).symm_apply_apply x
+
+/-- For bijective `f`, the tautological map `M → B ⊗[A, f] M` is bijective. -/
+theorem includeRight_bijective (hf : Function.Bijective f) :
+    Function.Bijective (includeRight f M) :=
+  Function.bijective_iff_has_inverse.2
+    ⟨untwistEquiv hf, untwistEquiv_includeRight hf, includeRight_untwistEquiv hf⟩
+
+/-- In the same-vector model of `B ⊗[A, f] M`, the scalar `b` acts on `M` as `f⁻¹ b`. -/
+@[simp]
+theorem untwistEquiv_smul (hf : Function.Bijective f) (c : B) (x : TensorAlong f M) :
+    untwistEquiv hf (c • x) = (RingEquiv.ofBijective f hf).symm c • untwistEquiv hf x := by
+  induction x using inductionOn with
+  | tmul b m => simp [mul_smul]
+  | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
+
+end Bijective
+
+end Semilinear
+
+section Rank
+
+variable {σ : A →+* A}
+
+/-- Extension of scalars along an endomorphism of the scalars preserves the rank of a free
+module. -/
+theorem rank_eq [Module.Free A M] :
+    Module.rank A (TensorAlong σ M) = Cardinal.lift (Module.rank A M) := by
+  let b := Module.Free.chooseBasis A M
+  have h := ((basis σ b).equiv b (Equiv.refl _)).lift_rank_eq
+  rwa [Cardinal.lift_id', Cardinal.lift_umax] at h
+
+/-- Extension of scalars along an endomorphism of the scalars preserves the finite rank of a free
+module. -/
+@[simp]
+theorem finrank_eq [Module.Free A M] : Module.finrank A (TensorAlong σ M) = Module.finrank A M :=
+  let b := Module.Free.chooseBasis A M
+  ((basis σ b).equiv b (Equiv.refl _)).finrank_eq
+
+end Rank
+
+section Rid
+
+variable (f) in
+/-- Extension of scalars along `f` of the regular module `A` is `B`, by `b ⊗ a ↦ b * f a`: this
+is Mathlib's `TensorProduct.AlgebraTensorModule.rid` for `f.toAlgebra`. -/
+def rid : TensorAlong f A ≃ₗ[B] B :=
+  letI := f.toAlgebra
+  TensorProduct.AlgebraTensorModule.rid A B B
+
+@[simp]
+theorem rid_tmul (b : B) (a : A) : rid f (tmul b a) = b * f a :=
+  mul_comm (f a) b
+
+@[simp]
+theorem rid_symm_apply (b : B) : (rid f).symm b = tmul b 1 :=
+  (rfl)
+
+/-- Under `rid`, the tautological map `A → B ⊗[A, f] A` is `f`. -/
+theorem rid_includeRight (a : A) : rid f (includeRight f A a) = f a := by
+  simp
+
+end Rid
 
 section AlgebraMap
 

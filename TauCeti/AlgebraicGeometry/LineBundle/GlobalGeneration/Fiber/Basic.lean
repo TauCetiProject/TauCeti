@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.AlgebraicGeometry.AffineScheme
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.Topology.Sets.OpenCover
 
 /-!
@@ -85,10 +86,7 @@ theorem mem_fiberSectionGenerationLocus_iff_iSup_nonvanishingLocus_pullbackSecti
     Opens.iSup_eq_top_iff_forall_exists_mem, Scheme.Hom.mem_preimage]
   constructor
   · intro h x
-    have hx : f (f.fiberι s x) = s := by
-      have hmem : f.fiberι s x ∈ Set.range (f.fiberι s) := ⟨x, rfl⟩
-      rwa [f.range_fiberι s] at hmem
-    exact h _ hx
+    exact h _ (f.apply_fiberι s x)
   · intro h x hx
     have hmem : x ∈ Set.range (f.fiberι s) := by
       rw [f.range_fiberι s]

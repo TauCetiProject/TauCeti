@@ -181,6 +181,12 @@ theorem neighbor_def (i : Fin M.numCells) (a : Fin (d + 1)) :
     M.neighbor i a = (M.neighborFacet i a).map Prod.fst :=
   (rfl)
 
+/-- If the facet of the cell `i` opposite `a` is the facet of the cell `j` opposite `b`, then `j`
+is the cell across that facet. -/
+theorem neighbor_eq_some_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b : Fin (d + 1)}
+    (h : M.neighborFacet i a = some (j, b)) : M.neighbor i a = some j := by
+  rw [neighbor_def, h, Option.map_some]
+
 /-- The cell across the facet of the cell `i` opposite `a` is `j` iff `j` is another cell having
 all vertices of that facet. -/
 theorem neighbor_eq_some_iff {i j : Fin M.numCells} {a : Fin (d + 1)} :

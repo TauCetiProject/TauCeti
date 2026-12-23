@@ -34,6 +34,8 @@ two readings have the same order (`Subgroup.card_subgroupOf_comm`).
 
 * `Subgroup.card_lt_card_of_ne_top`: a proper subgroup of a finite group has strictly smaller
   cardinality than the group.
+* `Subgroup.exists_ne_one_of_natCard_ne_one`, `AddSubgroup.exists_ne_zero_of_natCard_ne_one`:
+  a subgroup whose order is not `1`, such as one of prime order, has a nontrivial element.
 * `MonoidHom.finite_range_comp`: a homomorphism which factors through a finite group has finite
   range.
 -/
@@ -64,6 +66,15 @@ theorem card_lt_card_of_ne_top [Finite G] (H : Subgroup G)
   have hlt : Nat.card H < Nat.card (⊤ : Subgroup G) :=
     Subgroup.card_lt_of_lt hH.lt_top
   rwa [Subgroup.card_top] at hlt
+
+/-- A subgroup whose order is not `1` has an element other than `1`: this covers subgroups of
+prime order, and infinite subgroups, whose `Nat.card` is `0`. -/
+@[to_additive exists_ne_zero_of_natCard_ne_one /-- An additive subgroup whose order is not `1` has
+an element other than `0`: this covers additive subgroups of prime order, and infinite ones, whose
+`Nat.card` is `0`. -/]
+theorem exists_ne_one_of_natCard_ne_one {H : Subgroup G} (hH : Nat.card H ≠ 1) :
+    ∃ x ∈ H, x ≠ 1 :=
+  H.bot_or_exists_ne_one.resolve_left fun h ↦ hH (by simp [h])
 
 end Subgroup
 

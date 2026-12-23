@@ -67,6 +67,8 @@ corepresented by its algebra.
 * `TauCeti.CategoryTheory.isIso_iff_existsUnique_of_homEquiv`: the isomorphism criterion.
 * `CategoryTheory.yonedaEquiv_symm_eq_yoneda_map`: a morphism `f`, viewed as a point of a
   representable presheaf, corresponds under the Yoneda lemma to `yoneda.map f`.
+* `CategoryTheory.uliftYonedaEquiv_uliftYonedaIsoYoneda_hom_app_comp`: the Yoneda lemma for
+  `uliftYoneda.obj X` and for `yoneda.obj X` agree through Mathlib's `uliftYonedaIsoYoneda`.
 * `CategoryTheory.Functor.RepresentableBy.ofIso_homEquiv_apply`: transporting a representation
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
@@ -167,6 +169,14 @@ through the inverse equivalence. -/
 lemma yonedaEquiv_symm_eq_yoneda_map {C : Type u} [Category.{v} C] {X Y : C} (f : X ⟶ Y) :
     (yonedaEquiv (F := yoneda.obj Y)).symm f = yoneda.map f :=
   yonedaEquiv.symm_apply_eq.2 (yonedaEquiv_yoneda_map f).symm
+
+/-- When no universe lift is needed, precomposition with the isomorphism `uliftYonedaIsoYoneda`
+turns the Yoneda lemma for `yoneda.obj X` into the one for `uliftYoneda.obj X`. -/
+@[simp]
+lemma uliftYonedaEquiv_uliftYonedaIsoYoneda_hom_app_comp {C : Type u} [Category.{max w v} C]
+    {X : C} {F : Cᵒᵖ ⥤ Type (max w v)} (f : yoneda.obj X ⟶ F) :
+    uliftYonedaEquiv.{w} (uliftYonedaIsoYoneda.{w}.hom.app X ≫ f) = yonedaEquiv f := by
+  simp [uliftYonedaEquiv_apply, yonedaEquiv_apply]
 
 end CategoryTheory
 

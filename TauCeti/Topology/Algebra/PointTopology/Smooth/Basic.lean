@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Presentation
 import Mathlib.Analysis.Normed.Field.Lemmas
 import TauCeti.Algebra.MvPolynomial.Sum
 import TauCeti.Analysis.MvPolynomial.Implicit
-import TauCeti.Topology.Algebra.PointTopology.Localization
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Localization
 
 /-!
 # Smooth maps on affine point spaces are open
@@ -25,8 +25,9 @@ coordinates, so varying a base point while holding the other free coordinates fi
 locally to the source. The relative solution space is identified by
 `Algebra.Presentation.pointsHomeomorph`, and
 `TauCeti.exists_openPartialHomeomorph_zeroSet` supplies its polynomial chart.
-Mathlib's `Algebra.Smooth.exists_span_eq_top_isStandardSmooth` then gives a principal
-localization cover, whose open embeddings of point spaces extend openness to any smooth map.
+Every point of a smooth algebra comes from a standard smooth localization, whose points are openly
+embedded (`TauCeti.PointTopology.exists_isStandardSmooth_isOpenEmbedding_localization`), and this
+extends openness to any smooth map.
 
 ## References
 
@@ -200,29 +201,17 @@ theorem isOpenMap_comap_of_smooth {k K A B : Type*} [CommRing k]
   let : Algebra A B := φ.toRingHom.toAlgebra
   let : IsScalarTower k A B := .of_algebraMap_eq' φ.comp_algebraMap.symm
   have : Algebra.Smooth A B := hφ
-  obtain ⟨s, hs, hstd⟩ := Algebra.Smooth.exists_span_eq_top_isStandardSmooth A B
   refine IsOpenMap.of_nhds_le fun x ↦ ?_
-  obtain ⟨g, hg, hxg⟩ : ∃ g ∈ s, x g ≠ 0 := by
-    by_contra! h
-    have hle : Ideal.span s ≤ RingHom.ker (x : B →+* K) := Ideal.span_le.2 h
-    have h1 : (1 : B) ∈ RingHom.ker (x : B →+* K) := hle (hs ▸ Submodule.mem_top)
-    simp at h1
-  have := hstd g hg
+  obtain ⟨g, _, hj, y, rfl⟩ :=
+    TauCeti.PointTopology.exists_isStandardSmooth_isOpenEmbedding_localization (A := A) x
   let L := Localization.Away g
-  let j : (L →ₐ[k] K) → B →ₐ[k] K :=
-    fun y ↦ y.comp (IsScalarTower.toAlgHom k B L)
-  have hj : Topology.IsOpenEmbedding j :=
-    TauCeti.PointTopology.isOpenEmbedding_localization g Units.isEmbedding_val₀ <| by
-      simpa only [isUnit_iff_ne_zero] using isOpen_ne
-  obtain ⟨y, rfl⟩ : x ∈ Set.range j := by
-    rw [IsLocalization.Away.range_comp_toAlgHom g]
-    exact isUnit_iff_ne_zero.mpr hxg
   have hop : IsOpenMap (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k A L)) :=
     TauCeti.PointTopology.isOpenMap_comap_of_isStandardSmooth
-  have hcomp : (fun z : B →ₐ[k] K ↦ z.comp φ) ∘ j =
+  have hcomp : (fun z : B →ₐ[k] K ↦ z.comp φ) ∘
+      (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k B L)) =
       (fun z : L →ₐ[k] K ↦ z.comp (IsScalarTower.toAlgHom k A L)) := by
     funext z
-    simp only [Function.comp_apply, j, AlgHom.comp_assoc]
+    simp only [Function.comp_apply, AlgHom.comp_assoc]
     congr 1
   rw [← hj.map_nhds_eq y, Filter.map_map, hcomp]
   exact hop.nhds_le y

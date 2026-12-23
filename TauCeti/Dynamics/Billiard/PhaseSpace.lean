@@ -168,6 +168,12 @@ theorem PhaseSpace.continuous_mk : Continuous (PhaseSpace.mk (T := T)) :=
 theorem PhaseSpace.measurable_mk : Measurable (PhaseSpace.mk (T := T)) :=
   measurable_quotient_mk' (s := T.phaseSetoid)
 
+/-- A set of states is measurable exactly when the set of its representatives in `P × Circle` is
+measurable. -/
+theorem PhaseSpace.measurableSet_iff {s : Set T.PhaseSpace} :
+    MeasurableSet s ↔ MeasurableSet (PhaseSpace.mk ⁻¹' s) :=
+  measurableSet_quotient (s := T.phaseSetoid)
+
 theorem PhaseSpace.continuous_lift {X : Type*} [TopologicalSpace X] {f : T.carrier × Circle → X}
     {hf : ∀ p q, T.PhaseRel p q → f p = f q} (h : Continuous f) :
     Continuous (PhaseSpace.lift f hf) :=

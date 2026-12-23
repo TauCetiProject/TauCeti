@@ -45,6 +45,8 @@ sectionwise composition and sheafification then preserve the required finite lim
   finite colimits;
 * `TauCeti.SheafOfModules.shortExact_map_toSheaf`: a short exact sequence of sheaves of modules
   stays short exact after forgetting the module structures.
+* `SheafOfModules.isLocallySurjective_val_of_epi`: an epimorphism of sheaves of modules is locally
+  surjective on sections.
 * `CategoryTheory.Sheaf.mem_ker_sheafCompose_forget₂_map_iff`: a section of a sheaf of
   `R`-modules restricts to zero exactly when it does in the underlying abelian sheaf;
 * `CategoryTheory.Sheaf.preservesEpimorphisms_sheafCompose_forget₂_moduleCat` and
@@ -124,6 +126,12 @@ theorem shortExact_map_toSheaf [HasSheafify J AddCommGrpCat.{v}]
     {S : ShortComplex (_root_.SheafOfModules.{v} R)} (hS : S.ShortExact) :
     (S.map (toSheaf.{v} R)).ShortExact :=
   hS.map_of_exact _
+
+/-- An epimorphism of sheaves of modules is locally surjective on sections. -/
+instance _root_.SheafOfModules.isLocallySurjective_val_of_epi [HasSheafify J AddCommGrpCat.{v}]
+    {M N : _root_.SheafOfModules.{v} R} (φ : M ⟶ N) [Epi φ] :
+    PresheafOfModules.IsLocallySurjective J φ.val :=
+  (Sheaf.isLocallySurjective_iff_epi' (φ := (toSheaf _).map φ)).mpr inferInstance
 
 end SheafOfModules
 

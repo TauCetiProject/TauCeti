@@ -54,6 +54,7 @@ it as a hypothesis.
 * `TauCeti.groupoidMass_eq_finsum_of_orbits`: the mass of a category whose isomorphism classes
   are the orbits of groups `G i` on finite types `X i`, with the stabilizers as automorphism
   groups, is `∑_i #X i / #G i`.
+* `TauCeti.groupoidMass_eq_one`: a category whose objects are uniquely isomorphic has mass `1`.
 * `TauCeti.groupoidMass_nonneg`: masses are nonnegative.
 
 ## References
@@ -103,6 +104,17 @@ theorem groupoidMass_eq_finsum_out :
     groupoidMass C = ∑ᶠ c : _root_.Quotient (isIsomorphicSetoid C),
       ((Nat.card (Aut c.out) : ℚ))⁻¹ :=
   groupoidMass_eq_finsum Quotient.out (by convert bijective_id; exact Quotient.out_eq _)
+
+/-- A nonempty category in which any two objects are isomorphic in exactly one way, such as the
+category of zero objects of a category, has mass `1`. -/
+theorem groupoidMass_eq_one [Nonempty C] (h : ∀ x y : C, Nonempty (Unique (x ≅ y))) :
+    groupoidMass C = 1 := by
+  have (x : C) : Unique (Aut x) :=
+    have := (h x x).some
+    Aut.isoEquiv.unique
+  rw [groupoidMass_eq_finsum (fun _ : Unit ↦ Classical.arbitrary C) ⟨fun _ _ _ ↦ rfl, fun c ↦
+    Quotient.inductionOn c fun x ↦ ⟨(), Quotient.sound ⟨(h _ x).some.default⟩⟩⟩,
+    finsum_unique, Nat.card_unique, Nat.cast_one, inv_one]
 
 variable (C) in
 /-- The mass of a category is nonnegative. -/

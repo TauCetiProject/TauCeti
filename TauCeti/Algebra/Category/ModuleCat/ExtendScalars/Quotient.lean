@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
+public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -15,7 +16,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Quotient
 # Extension of scalars to the quotient by an ideal
 
 For an ideal `J` of a commutative ring `R` and an `R`-module `M`, extending scalars of `M` along
-the quotient map `R → R ⧸ J` gives `(R ⧸ J) ⊗[R] M ≃ M ⧸ J • M`, as `R ⧸ J`-modules.
+the quotient map `R → R ⧸ J` gives `(R ⧸ J) ⊗[R] M ≃ M ⧸ J • M`, as `R ⧸ J`-modules. Along an
+arbitrary algebra `S` over `R`, extension of scalars sends the quotient `R ⧸ J` to `S ⧸ J S`.
 
 ## Main declarations
 
@@ -30,6 +32,7 @@ the quotient map `R → R ⧸ J` gives `(R ⧸ J) ⊗[R] M ≃ M ⧸ J • M`, a
 * `Ideal.extendScalars_mk_map_smul_eq_zero`: for `r ∈ J`, the multiples of `r` reduce to zero.
 * `Ideal.exists_eq_smul_of_extendScalars_mk_map_eq_zero`: a morphism from a projective module that
   reduces to zero modulo `r` is a multiple of `r`.
+* `ModuleCat.extendScalarsQuotientIso J`: the `S`-linear isomorphism `S ⊗[R] R ⧸ J ≅ S ⧸ J S`.
 * `Ideal.oneTmul_mk_surjective`, `Ideal.oneTmul_mk_eq_zero_iff` and
   `Ideal.oneTmul_mk_mem_map_smul_top`: the reduction map `m ↦ 1 ⊗ m`
   (`ModuleCat.ExtendScalars.oneTmul`) along `R → R ⧸ J` is surjective, has kernel `J • M`, and
@@ -171,3 +174,45 @@ theorem exists_eq_smul_of_extendScalars_mk_map_eq_zero {r : R} {N P : ModuleCat.
   exact ⟨ModuleCat.ofHom h, ModuleCat.hom_ext hh.symm⟩
 
 end Ideal
+
+namespace ModuleCat
+
+open scoped ChangeOfRings
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] (J : Ideal R)
+
+/-- Extension of scalars sends `R ⧸ J` to `S ⧸ J S`: the `S`-linear isomorphism
+`S ⊗[R] R ⧸ J ≅ S ⧸ J S`, `s ⊗ r ↦ r s` (Mathlib's
+`Algebra.TensorProduct.quotIdealMapEquivTensorQuot`). -/
+noncomputable def extendScalarsQuotientIso :
+    (extendScalars.{u, u, u} (algebraMap R S)).obj (of R (R ⧸ J)) ≅
+      of S (S ⧸ J.map (algebraMap R S)) :=
+  extendScalarsAlgebraMapIso _ ≪≫
+    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S J).symm.toLinearEquiv.toModuleIso
+
+/-- `ModuleCat.extendScalarsQuotientIso` sends `s ⊗ r` to the class of `r s`. -/
+@[simp]
+theorem extendScalarsQuotientIso_hom_tmul (s : S) (r : R) :
+    (extendScalarsQuotientIso (S := S) J).hom
+        (s ⊗ₜ[R, algebraMap R S] Ideal.Quotient.mk J r) =
+      Ideal.Quotient.mk _ (algebraMap R S r * s) := by
+  -- The first factor sends `s ⊗ r` to `s ⊗ r` in `S ⊗[R] R ⧸ J`, and the second sends that to
+  -- the class of `r • s`.
+  refine (congrArg (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S J).symm
+    (extendScalarsAlgebraMapIso_hom_tmul (S := S) (of R (R ⧸ J)) s
+      (Ideal.Quotient.mk J r))).trans ?_
+  rw [Algebra.TensorProduct.quotIdealMapEquivTensorQuot_symm_tmul, Algebra.smul_def]
+  exact Ideal.Quotient.mk_eq_mk _
+
+/-- The inverse of `ModuleCat.extendScalarsQuotientIso` sends the class of `s` to `s ⊗ 1`. -/
+@[simp]
+theorem extendScalarsQuotientIso_inv_mk (s : S) :
+    (extendScalarsQuotientIso (S := S) J).inv (Ideal.Quotient.mk _ s) =
+      s ⊗ₜ[R, algebraMap R S] (1 : R ⧸ J) :=
+  -- The inverse of the second factor sends the class of `s` to `s ⊗ 1` in `S ⊗[R] R ⧸ J`, and the
+  -- inverse of the first sends that to `s ⊗ 1`.
+  (congrArg (extendScalarsAlgebraMapIso (S := S) (of R (R ⧸ J))).inv
+    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk S J s)).trans
+      (extendScalarsAlgebraMapIso_inv_tmul (of R (R ⧸ J)) s 1)
+
+end ModuleCat

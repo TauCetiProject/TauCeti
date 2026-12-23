@@ -103,6 +103,8 @@ scalars gives a map of presheaves of `R'`-modules `R' ⊗_R Γ(M, -) ⟶ Γ(g^* 
   through `g.appLE`, with the linear map given by pulling back sections.
   `AlgebraicGeometry.Scheme.Hom.isBaseChange_app_pullbackSectionsLE_of_isIso` transports this
   along a morphism `g^* M ⟶ N` inducing an isomorphism on sections over `V`.
+* `AlgebraicGeometry.Scheme.Hom.span_range_pullbackSectionsLE`: for affine opens `U` and
+  `V ≤ g⁻¹ U`, the pullbacks of the sections over `U` span the sections over `V` of the pullback.
 * `AlgebraicGeometry.Scheme.Hom.flat_sectionsBase_pullback`: flatness of the sections over an
   affine open survives every base change.
 * `AlgebraicGeometry.Scheme.Hom.liftBaseChange_pullbackSectionsBaseLinear_injective`: for flat
@@ -1166,6 +1168,17 @@ theorem isBaseChange_pullbackSectionsLE_appLE {U : X.Opens} (hU : IsAffineOpen U
   refine g.isBaseChange_pullbackSectionsLE M hU hV hVU (fun _ ↦ rfl) _ ?_
   intro s
   rw [LinearMap.coe_toLinearMapOfCompHom]
+
+/-- For affine opens `U` and `V ≤ g⁻¹ U`, the sections over `V` of the pullback of a quasi-coherent
+module `M` are spanned over `Γ(Y, V)` by the pullbacks of the sections of `M` over `U`. -/
+theorem span_range_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens}
+    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) :
+    Submodule.span Γ(Y, V) (Set.range (g.pullbackSectionsLE M U V hVU)) = ⊤ := by
+  let := (g.appLE U V hVU).hom.toAlgebra
+  let := Module.compHom Γ((pullback g).obj M, V) (g.appLE U V hVU).hom
+  let := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
+  have h := (g.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU).span_range_eq_top
+  rwa [LinearMap.coe_toLinearMapOfCompHom] at h
 
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/

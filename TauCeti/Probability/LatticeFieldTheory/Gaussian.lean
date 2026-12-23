@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.LatticeFieldTheory.Correlation
 
 /-!
 # Gaussian lattice fields
@@ -39,8 +40,9 @@ matrix is `μ² - Δ` with `Δ` the Dirichlet Laplacian of the box: these are th
   exactly when `2 |b| I - J⁰` is positive definite.
 * `posDef_smul_one_sub_weightMatrix_top`: this holds if `∑_{y ≠ x} |J_{xy}| < 2 |b|` for all `x`.
 * `gibbsMeasure_phi4Measure_zero_left`: its Gibbs measure is then the centred Gaussian law with
-  covariance `(2 |b| I - J⁰)⁻¹`, with mean `integral_eval_gibbsMeasure_phi4Measure_zero_left` and
-  two-point function `integral_mul_gibbsMeasure_phi4Measure_zero_left`.
+  covariance `(2 |b| I - J⁰)⁻¹`, and `integral_mul_gibbsMeasure_phi4Measure_zero_left` is its
+  two-point function. That the mean is zero, for every `b` and `J`, is the case `ρ = γ_b` of
+  `TauCeti.LatticeFieldTheory.integral_eval_gibbsMeasure`.
 
 ## References
 
@@ -155,22 +157,6 @@ theorem gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V → ℝ}
   congr with φ
   exact sum_mul_sq_sub_hamiltonian hb J φ
 
-/-- A Gaussian lattice field is centred. No stability is needed: in the unstable case, and for
-`b ≥ 0`, the Gibbs measure is zero. -/
-theorem integral_eval_gibbsMeasure_phi4Measure_zero_left (b : ℝ) (J : Sym2 V → ℝ) (x : V) :
-    ∫ φ, φ x ∂gibbsMeasure J (phi4Measure 0 b) = 0 := by
-  rcases le_or_gt 0 b with hb | hb
-  · rw [gibbsMeasure_def, Measure.pi_eq_zero_of_eq_zero (k := x)
-      (phi4Measure_eq_zero_iff.mpr (.inr ⟨rfl, hb⟩))]
-    simp
-  by_cases hJ : ((2 * |b|) • (1 : Matrix V V ℝ) - (⊤ : SimpleGraph V).weightMatrix J).PosDef
-  · rw [gibbsMeasure_phi4Measure_zero_left hb hJ, integral_map (by fun_prop)
-      (by fun_prop : Measurable fun φ : V → ℝ ↦ φ x).aestronglyMeasurable]
-    simp
-  · rw [gibbsMeasure_of_partitionFunction_eq_top
-      (not_ne_iff.mp ((partitionFunction_phi4Measure_zero_left_ne_top_iff hb).not.mpr hJ)),
-      integral_zero_measure]
-
 /-- **The two-point function of a Gaussian lattice field.** For `b < 0` and `2 |b| I - J⁰` positive
 definite, `⟨φ_x φ_y⟩` is the entry at `(x, y)` of `(2 |b| I - J⁰)⁻¹`. -/
 theorem integral_mul_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V → ℝ}
@@ -178,7 +164,7 @@ theorem integral_mul_gibbsMeasure_phi4Measure_zero_left (hb : b < 0) {J : Sym2 V
     (x y : V) :
     ∫ φ, φ x * φ y ∂gibbsMeasure J (phi4Measure 0 b) =
       ((2 * |b|) • (1 : Matrix V V ℝ) - (⊤ : SimpleGraph V).weightMatrix J)⁻¹ x y := by
-  have hx := integral_eval_gibbsMeasure_phi4Measure_zero_left b J x
+  have hx := integral_eval_gibbsMeasure (ρ := phi4Measure 0 b) J x
   have hcov := covariance_eval_multivariateGaussian (μ := 0) hJ.inv.posSemidef x y
   rw [gibbsMeasure_phi4Measure_zero_left hb hJ, integral_map (by fun_prop)
     (by fun_prop : Measurable fun φ : V → ℝ ↦ φ x).aestronglyMeasurable] at hx

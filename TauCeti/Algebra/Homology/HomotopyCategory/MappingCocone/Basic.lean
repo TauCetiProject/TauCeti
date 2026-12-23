@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCocone
 public import Mathlib.CategoryTheory.Abelian.Refinements
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
-public import TauCeti.CategoryTheory.Shift.CommShift
+public import TauCeti.CategoryTheory.Shift.CommShift.Basic
 import Mathlib.Algebra.Homology.HomotopyCategory.Plus
 
 /-!

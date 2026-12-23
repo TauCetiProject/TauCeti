@@ -97,6 +97,20 @@ lemma ω_zero_left (i₂ i₃ : I) : c.ω 0 i₂ i₃ = 1 := by
 lemma ω_zero_right (i₁ i₂ : I) : c.ω i₁ i₂ 0 = 1 := by
   simpa using c.cocycle i₁ i₂ 0 0
 
+/-- The trivial twisting cocycle, with constant value `1`. Twisting by it leaves the associator of
+graded objects unchanged (`CategoryTheory.GradedObject.Monoidal.twistedAssociator_one`), and a
+gauge from it to a cocycle `c` (`TauCeti.GradedObject.TwistingCocycle.Gauge 1 c`) is a normalized
+two-cochain trivializing `c`. -/
+instance : One (TwistingCocycle I R) where
+  one := { ω _ _ _ := 1, cocycle _ _ _ _ := by simp, ω_zero _ _ := rfl }
+
+/-- The trivial twisting cocycle has constant value `1`. It is stated unapplied, so that `simp`
+also rewrites `(1 : TwistingCocycle I R).ω` where it occurs unapplied, for instance in
+`CategoryTheory.GradedObject.Monoidal.twistedAssociator_one`. -/
+@[simp]
+lemma one_ω : (1 : TwistingCocycle I R).ω = fun _ _ _ ↦ 1 :=
+  (rfl)
+
 end TwistingCocycle
 
 namespace TwistingCocycle

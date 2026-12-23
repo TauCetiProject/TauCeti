@@ -11,6 +11,9 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.RingTheory.Idempotents.Radical
 
+-- Non-public: `linear_combination` is used only in the proof of `det_cut`.
+import Mathlib.Tactic.LinearCombination
+
 /-!
 # Cutting general linear groups along idempotents
 
@@ -24,6 +27,8 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 
 * `IsIdempotentElem.cutGL`: the endomorphism `g ↦ e • g + (1 - e) • 1` of `GL n A`.
 * `IsIdempotentElem.val_cutGL`: characterizing formula for the underlying matrix of `he.cutGL g`.
+* `IsIdempotentElem.det_cut`, `IsIdempotentElem.val_det_cutGL`: the determinant of the cut of a
+  matrix `M` along `e` is `e * det M + (1 - e)`, in particular for `he.cutGL g`.
 * `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`: the
   cut of `g` acts as `g` on the vectors `e • v` and as the identity on the vectors `(1 - e) • v`.
 * `IsIdempotentElem.continuous_cutGL`: cutting is continuous when addition and multiplication by
@@ -75,6 +80,30 @@ def cutGL (he : IsIdempotentElem e) : GL n A →* GL n A :=
 theorem val_cutGL (he : IsIdempotentElem e) (g : GL n A) :
     (he.cutGL g).val = e • g.val + (1 - e) • 1 :=
   he.cut_apply g.val
+
+/-- The determinant of the cut of a matrix `M` along `e` is `e * det M + (1 - e)`: it is `det M`
+where `e` is `1` and `1` where `e` is `0`. -/
+theorem det_cut (he : IsIdempotentElem e) (M : Matrix n n A) :
+    (he.cut M).det = e * M.det + (1 - e) := by
+  -- Matrices that agree after multiplication by an idempotent have determinants that do.
+  have key {c : A} (hc : IsIdempotentElem c) {M N : Matrix n n A} (h : c • M = c • N) :
+      c * M.det = c * N.det := by
+    cases isEmpty_or_nonempty n
+    · simp
+    · simpa only [det_smul, hc.pow_eq Fintype.card_ne_zero] using congrArg Matrix.det h
+  have h₁ : e * (he.cut M).det = e * M.det :=
+    key he (by simp [smul_smul, he.eq, he.mul_one_sub_self])
+  have h₂ : (1 - e) * (he.cut M).det = (1 - e) * (1 : Matrix n n A).det :=
+    key he.one_sub (by simp [smul_smul, he.one_sub.eq, he.one_sub_mul_self])
+  simp only [det_one, mul_one] at h₂
+  linear_combination h₁ + h₂
+
+/-- The determinant of the cut of `g` along `e` is `e * det g + (1 - e)`: it is `det g` where `e`
+is `1` and `1` where `e` is `0`. -/
+theorem val_det_cutGL (he : IsIdempotentElem e) (g : GL n A) :
+    (GeneralLinearGroup.det (he.cutGL g)).val = e * (GeneralLinearGroup.det g).val + (1 - e) := by
+  rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, val_cutGL, ← he.det_cut,
+    he.cut_apply]
 
 /-- On vectors of the form `e • v` the cut of `g` along `e` acts as `g`. -/
 @[simp↓]

@@ -55,7 +55,9 @@ to the small étale site (`AlgebraicGeometry.Scheme.aXPushforwardIsoComp`), so i
 the inverse image `AlgebraicGeometry.Scheme.piXPullback X A` followed by fppf sheafification
 (`AlgebraicGeometry.Scheme.aXPullbackIsoComp`). Since the sections of `π_X⁻¹ F` over an
 `X`-scheme `f : T ⟶ X` are `Γ(T_ét, f⁻¹ F)` (`AlgebraicGeometry.Scheme.piXPullbackObjIso`), Stacks,
-Lemma 59.100.1, `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`, reduces to `π_X⁻¹ F` being an fppf sheaf.
+Lemma 59.100.1, `a_X⁻¹ F (T) = Γ(T_ét, f⁻¹ F)`, reduces to `π_X⁻¹ F` being an fppf sheaf; it is
+`AlgebraicGeometry.Scheme.aXPullbackObjIso`, in
+`TauCeti/AlgebraicGeometry/Sites/Fppf/InverseImage.lean`.
 
 The morphism `a_X` is compatible with base change along a morphism `f : Y ⟶ X`: restricting to
 étale `X`-schemes after the big direct image along `f` (`T ↦ F(T ×_X Y)`) is the small étale

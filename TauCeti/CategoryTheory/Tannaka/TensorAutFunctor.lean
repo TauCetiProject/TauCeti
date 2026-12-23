@@ -57,7 +57,7 @@ tensor-automorphism functors are isomorphic
 
 public section
 
-universe v₁ v₂ u u₁
+universe v₁ v₂ u u₁ u₂
 
 namespace CategoryTheory.Functor
 
@@ -146,7 +146,7 @@ theorem tensorAutFunctor_map {R S : CommAlgCat.{u} K} (φ : R ⟶ S) :
 
 section Transport
 
-variable {D : Type u₁} [Category.{v₂} D] [MonoidalCategory D]
+variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 variable (e : C ≌ D) [e.functor.Monoidal]
 variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : e.functor ⋙ ω' ≅ ω)
   [NatTrans.IsMonoidal ι.hom]
@@ -189,8 +189,18 @@ theorem tensorAutEquivOfIso_tensorAutMapValue (f : R →ₐ[K] S)
     tensorAutMapValue_apply_asIso_hom_hom_app]
   exact ModuleCat.extendScalarsComp'_conj_naturality f _ _ _
 
+end Transport
+
+section TransportFunctor
+
+variable {D : Type u₁} [Category.{v₂} D] [MonoidalCategory D]
+variable (e : C ≌ D) [e.functor.Monoidal]
+variable {ω} {ω' : D ⥤ ModuleCat.{u} K} [ω'.LaxMonoidal] (ι : e.functor ⋙ ω' ≅ ω)
+  [NatTrans.IsMonoidal ι.hom]
+
 /-- The tensor-automorphism functors of fibre functors that correspond under a monoidal
-equivalence are isomorphic. -/
+equivalence are isomorphic. The two categories are in the same universe, so that the two functors
+take values in the same category of groups. -/
 noncomputable def tensorAutFunctorIsoOfIso : ω'.tensorAutFunctor ≅ ω.tensorAutFunctor :=
   NatIso.ofComponents (fun R ↦ (tensorAutEquivOfIso e ι R).toGrpIso) fun φ ↦ by
     rw [tensorAutFunctor_map, tensorAutFunctor_map]
@@ -203,6 +213,6 @@ theorem tensorAutFunctorIsoOfIso_hom_app (R : CommAlgCat.{u} K) :
     (tensorAutFunctorIsoOfIso e ι).hom.app R = (tensorAutEquivOfIso e ι R).toGrpIso.hom :=
   (rfl)
 
-end Transport
+end TransportFunctor
 
 end CategoryTheory.Functor

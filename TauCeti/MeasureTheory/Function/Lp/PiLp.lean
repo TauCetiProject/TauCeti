@@ -47,8 +47,10 @@ the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its 
 norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
 (`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
-including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`). Weighting a finite family by
-independent identically distributed scalar coefficients multiplies the `Lᵖ` seminorm of its
+including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`). The canonical linear isometry
+`PiLp.toLpCount` realizes a finite `PiLp` as counting-measure `Lp`, without completeness.
+Weighting a finite family by independent identically distributed scalar coefficients multiplies
+the `Lᵖ` seminorm of its
 `ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`).
 
 For a countable type `ι` with counting measure, every slice `x ↦ f (x, i)` of a function in
@@ -566,3 +568,34 @@ theorem coeFn_prodCountEquiv_symm (g : PiLp p (fun _ : ι ↦ Lp E p μ)) :
   (memLp_prod_count_uncurry fun i ↦ g i).coeFn_toLp
 
 end MeasureTheory.Lp
+
+namespace PiLp
+
+open MeasureTheory
+
+variable {ι : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+  (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 : Type*) [NormedRing 𝕜] (E : Type*)
+  [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+
+/-- The canonical linear isometry from finite `ℓᵖ` to counting-measure `Lᵖ`, for `1 ≤ p ≤ ∞`.
+The fibre need not be complete. -/
+def toLpCount : PiLp p (fun _ : ι ↦ E) →ₗᵢ[𝕜] Lp E p (Measure.count : Measure ι) where
+  toFun x := MemLp.of_discrete.toLp x.ofLp
+  map_add' x y := by
+    simpa only [WithLp.ofLp_add] using
+      (MemLp.toLp_add (MemLp.of_discrete (f := x.ofLp)) (MemLp.of_discrete (f := y.ofLp)))
+  map_smul' c x := by
+    simpa only [WithLp.ofLp_smul, RingHom.id_apply] using
+      (MemLp.toLp_const_smul c (MemLp.of_discrete (f := x.ofLp)))
+  norm_map' x := by
+    dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
+    rw [Lp.norm_toLp, eLpNorm_count_eq_enorm_toLp, WithLp.toLp_ofLp, toReal_eNorm]
+
+/-- The counting-measure realization of a finite `ℓᵖ` tuple evaluates to its coordinates. -/
+@[simp]
+theorem toLpCount_apply (x : PiLp p (fun _ : ι ↦ E)) (i : ι) :
+    toLpCount p 𝕜 E x i = x i := by
+  simp only [toLpCount, LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+    MemLp.toLp_count_apply]
+
+end PiLp

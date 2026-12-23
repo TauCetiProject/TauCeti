@@ -61,6 +61,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
   `Real.exists_abs_iteratedDeriv_succ_tanh_le` — every derivative of positive order of
   `Real.tanh` is `1 - tanh x ^ 2 ≤ 4 * exp (-(2 * |x|))` times a polynomial in `tanh x`, so it is
   at most a constant times `exp (-(2 * |x|))`: `Real.tanh` converges to `±1` in every `C^k` norm.
+* `Real.exp_mul_eq_cosh_add_mul_sinh` — `exp (t * s) = cosh t + s * sinh t` for a sign `s = ±1`.
 * `Real.exp_le_two_mul_cosh` — `exp x ≤ 2 * cosh x`.
 * `Real.tendsto_cosh_atTop` and `Real.tendsto_cosh_atBot` — `Real.cosh` tends to infinity at both
   ends of the line.
@@ -420,6 +421,14 @@ theorem one_sub_exp_neg_div_le_exp (l : ℝ) :
     rw [hsq] at h
     rw [div_le_iff₀ hl]
     linarith
+
+/-- For a sign `s = ±1`, `exp (t * s) = cosh t + s * sinh t`. For `|s| ≤ 1` the left side is at
+most the right side, by Mathlib's `Real.exp_mul_le_cosh_add_mul_sinh`. -/
+theorem exp_mul_eq_cosh_add_mul_sinh {s : ℝ} (hs : s = 1 ∨ s = -1) (t : ℝ) :
+    exp (t * s) = cosh t + s * sinh t := by
+  rcases hs with rfl | rfl
+  · simp
+  · simp [← sub_eq_add_neg]
 
 /-- `exp x ≤ 2 * cosh x`: the hyperbolic cosine is at least half the exponential. -/
 theorem exp_le_two_mul_cosh (x : ℝ) : exp x ≤ 2 * cosh x := by

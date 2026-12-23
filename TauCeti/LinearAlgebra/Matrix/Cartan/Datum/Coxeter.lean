@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Coxeter.Basic
+public import Mathlib.GroupTheory.Coxeter.Length
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.GroupTheory.Coxeter.Artin
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
+import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 
 /-!
 # The Weyl group of a Cartan datum is a Coxeter group
@@ -56,6 +58,9 @@ on `Y` follows by the perfect pairing.
 * `TauCeti.CartanDatum.orderOf_coreflection_mul_coreflection`: `sᵢ sⱼ` has order exactly `mᵢⱼ`,
   and infinite order when `aᵢⱼ aⱼᵢ ≥ 4`.
 * `TauCeti.CartanDatum.pairing_weightAction`: the Weyl group preserves the pairing.
+* `TauCeti.CartanDatum.coxeterHom_simple_linearCombination_root`: in a realization of the Cartan
+  matrix, simple reflections act on integral combinations of the simple roots by
+  `TauCeti.CartanDatum.rootLatticeReflection`.
 
 ## References
 
@@ -147,6 +152,22 @@ theorem pairing_weightCoxeterHom_coweightCoxeterHom (w : D.coxeterMatrix.Group) 
   | one => simp
   | mul u v hu hv => simp only [map_mul, mul_apply_eq_comp, hu, hv]
 
+/-- In a realization `R` of the Cartan matrix, the simple reflection `sᵢ` acts on the integral
+combinations of the simple roots as the simple reflection of the root lattice. -/
+theorem coxeterHom_simple_linearCombination_root {K H : Type*} [Field K] [AddCommGroup H]
+    [Module K H] (R : CartanRealization (D.cartan.map (Int.cast : ℤ → K)) H) (i : ι)
+    (c : ι →₀ ℤ) :
+    R.coxeterHom (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
+        (D.coxeterMatrix.simple i) (Finsupp.linearCombination ℤ R.root c) =
+      Finsupp.linearCombination ℤ R.root (D.rootLatticeReflection i c) := by
+  rw [rootLatticeReflection_apply]
+  simp only [CartanRealization.coxeterHom_simple, CartanRealization.simpleReflection_apply,
+    R.linearCombination_root_apply_coroot, map_sub, map_zsmul, Finsupp.linearCombination_single,
+    one_smul]
+  congr 1
+  ext y
+  simp
+
 /-- Every element of the Coxeter group acts on the simple roots of the datum and on those of a
 realization `R` of its Cartan matrix by the same integral matrix. -/
 private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Field K]
@@ -158,15 +179,10 @@ private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Fiel
           w (Finsupp.linearCombination ℤ R.root c) = Finsupp.linearCombination ℤ R.root c' := by
   induction w using D.coxeterMatrix.toCoxeterSystem.simple_induction generalizing c with
   | simple i =>
-    refine ⟨c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1, ?_, ?_⟩
-    · rw [CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
-      exact D.reflection_linearCombination_root i c
-    simp only [CoxeterMatrix.toCoxeterSystem_simple, CartanRealization.coxeterHom_simple,
-      CartanRealization.simpleReflection_apply, R.linearCombination_root_apply_coroot, map_sub,
-      map_zsmul, Finsupp.linearCombination_single, one_smul]
-    congr 1
-    ext y
-    simp
+    rw [CoxeterMatrix.toCoxeterSystem_simple]
+    refine ⟨D.rootLatticeReflection i c, ?_, D.coxeterHom_simple_linearCombination_root R i c⟩
+    rw [weightCoxeterHom_simple, rootLatticeReflection_apply]
+    exact D.reflection_linearCombination_root i c
   | one => exact ⟨c, by simp, by simp⟩
   | mul u v hu hv =>
     obtain ⟨c₁, hX₁, hR₁⟩ := hv c
@@ -236,6 +252,11 @@ theorem coe_weylCoxeterEquiv_apply (w : D.coxeterMatrix.Group) :
 noncomputable def weylCoxeterSystem : CoxeterSystem D.coxeterMatrix D.weylGroup :=
   D.coxeterMatrix.toCoxeterSystem.map D.weylCoxeterEquiv
 
+/-- The Coxeter system of the Weyl group is that of the abstract Coxeter group, transported along
+`TauCeti.CartanDatum.weylCoxeterEquiv`. -/
+theorem weylCoxeterSystem_def :
+    D.weylCoxeterSystem = D.coxeterMatrix.toCoxeterSystem.map D.weylCoxeterEquiv := (rfl)
+
 @[simp]
 theorem weylCoxeterSystem_simple (i : ι) :
     D.weylCoxeterSystem.simple i = ⟨D.coreflection i, D.coreflection_mem_weylGroup i⟩ := by
@@ -245,6 +266,19 @@ theorem weylCoxeterSystem_simple (i : ι) :
 theorem coe_weylCoxeterSystem_simple (i : ι) :
     (D.weylCoxeterSystem.simple i : Y ≃ₗ[ℤ] Y) = D.coreflection i := by
   rw [weylCoxeterSystem_simple]
+
+/-- The isomorphism from the Coxeter group to the Weyl group matches the simple generators. -/
+@[simp]
+theorem weylCoxeterEquiv_simple (i : ι) :
+    D.weylCoxeterEquiv (D.coxeterMatrix.simple i) = D.weylCoxeterSystem.simple i := by
+  rw [weylCoxeterSystem_def, CoxeterSystem.map_simple, CoxeterMatrix.toCoxeterSystem_simple]
+
+/-- The isomorphism from the Coxeter group to the Weyl group matches the right descents. -/
+@[simp]
+theorem isRightDescent_weylCoxeterEquiv (w : D.coxeterMatrix.Group) (i : ι) :
+    D.weylCoxeterSystem.IsRightDescent (D.weylCoxeterEquiv w) i ↔
+      D.coxeterMatrix.toCoxeterSystem.IsRightDescent w i := by
+  rw [weylCoxeterSystem_def, CoxeterSystem.isRightDescent_map]
 
 /-- **The order of `sᵢ sⱼ` is `mᵢⱼ`**: `2, 3, 4, 6` for a Cartan product `aᵢⱼ aⱼᵢ = 0, 1, 2, 3`,
 and infinite when it is at least `4`. -/
@@ -295,36 +329,14 @@ section Checks
 
 open TauCeti CartanDatum
 
-/-- Affine `A₁⁽¹⁾`, with `a₀₁ = a₁₀ = −2`, on `Y = ℤ³` with coroots `e₀`, `e₁` and roots
-`α₀ = 2e₀* − 2e₁* + e₂*`, `α₁ = −2e₀* + 2e₁*`: the Cartan product is `4`, so no braid relation is
-imposed between the two nodes, and `s₀ s₁` has infinite order. -/
+/-- For the datum of affine type `A₁⁽¹⁾`, with `a₀₁ = a₁₀ = −2`, the Cartan product is `4`, so no
+braid relation is imposed between the two nodes, and `s₀ s₁` has infinite order. -/
 example :
-    let D : CartanDatum (Fin 2) (Dual ℤ (Fin 3 → ℤ)) (Fin 3 → ℤ) :=
-      { pairing := .id
-        root := ![2 • LinearMap.proj 0 - 2 • LinearMap.proj 1 + LinearMap.proj 2,
-          2 • LinearMap.proj 1 - 2 • LinearMap.proj 0]
-        coroot i := Pi.single i.castSucc 1
-        linearIndependent_root := by
-          refine Fintype.linearIndependent_iff.mpr fun g hg ↦ ?_
-          have h₂ := LinearMap.congr_fun hg (Pi.single 2 1)
-          have h₀ := LinearMap.congr_fun hg (Pi.single 0 1)
-          simp [Fin.sum_univ_two] at h₀ h₂
-          intro i
-          fin_cases i <;> simp <;> omega
-        linearIndependent_coroot :=
-          (Pi.linearIndependent_single_one (Fin 3) ℤ).comp _ (Fin.castSucc_injective 2)
-        pairing_root_coroot_self i := by fin_cases i <;> simp
-        pairing_root_coroot_nonpos {i j} hij := by
-          fin_cases i <;> fin_cases j <;> simp_all
-        symmetrizer _ := 1
-        symmetrizer_pos _ := one_pos
-        symmetrizer_mul_pairing i j := by fin_cases i <;> fin_cases j <;> simp }
-    D.cartan 0 1 * D.cartan 1 0 = 4 ∧ D.coxeterMatrix 0 1 = 0 ∧
-      orderOf (D.coreflection 0 * D.coreflection 1) = 0 := by
-  intro D
-  have h : D.cartan 0 1 * D.cartan 1 0 = 4 := by simp [D, cartan_apply]
-  have hM : D.coxeterMatrix 0 1 = 0 :=
+    typeAffineA₁.cartan 0 1 * typeAffineA₁.cartan 1 0 = 4 ∧ typeAffineA₁.coxeterMatrix 0 1 = 0 ∧
+      orderOf (typeAffineA₁.coreflection 0 * typeAffineA₁.coreflection 1) = 0 := by
+  have h : typeAffineA₁.cartan 0 1 * typeAffineA₁.cartan 1 0 = 4 := by simp
+  have hM : typeAffineA₁.coxeterMatrix 0 1 = 0 :=
     coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le _ (by decide) h.ge
-  exact ⟨h, hM, hM ▸ D.orderOf_coreflection_mul_coreflection 0 1⟩
+  exact ⟨h, hM, hM ▸ typeAffineA₁.orderOf_coreflection_mul_coreflection 0 1⟩
 
 end Checks

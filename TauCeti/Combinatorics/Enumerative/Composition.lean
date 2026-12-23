@@ -344,6 +344,13 @@ theorem castSucc_mem_boundaries_ofDescentSet {D : Finset ℕ} {i k : Fin n}
   · omega
   · rwa [show (i : ℕ) = j by omega]
 
+/-- Reading `ofDescentSet m D` as a composition of an equal number `n` gives `ofDescentSet n D`. -/
+@[simp]
+theorem cast_ofDescentSet {m n : ℕ} (h : m = n) (D : Finset ℕ) :
+    (ofDescentSet m D).cast h = ofDescentSet n D := by
+  subst h
+  rw [cast_rfl]
+
 /-- **The descents of a word are at the ends of the blocks of a composition exactly when the word is
 weakly increasing on the blocks**: the boundaries of the composition of the descent set of `u` are
 boundaries of `α`, that is, `i + 1` is a partial sum of `α` for every descent `i` of `u`, if and

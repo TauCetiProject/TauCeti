@@ -55,9 +55,7 @@ theorem normalVelocity_contactScatter {ε : ℝ} {Z : Fin N → X × EuclideanSp
 /-- **The reversal negates the normal relative velocity after contact scattering.** -/
 theorem normalVelocity_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
     normalVelocity d ε (reversal d ε Z) i j = -normalVelocity d ε (contactScatter d ε Z) i j := by
-  rw [← normalVelocity_neg_snd]
-  exact congrArg (normalVelocity d ε · i j)
-    (funext fun k ↦ by rw [reversal_apply, contactScatter_fst])
+  rw [reversal_eq_negVelocities_comp, Function.comp_apply, normalVelocity_negVelocities]
 
 /-- **Contact scattering maps `∂^±(i, j)` into `∂^∓(i, j)`.** -/
 theorem mapsTo_contactScatter_signedContact (ε sign : ℝ) (i j : Fin N) :

@@ -207,15 +207,15 @@ theorem Invariant.ae_tendsto_inv_sum_smul_sum (hμ : κ.Invariant μ) (hx : κ.I
   -- Integrals against `μ` are `μ {x}` times integrals against the cycle occupation measure.
   have hintf : ∫ y, f y ∂μ = μ.real {x} • ∫ y, f y ∂κ.cycleOccupation x := by
     rw [hμ.integral_eq_measureReal_smul_integral_cycleSum hx hf,
-      hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμ0 hμt hf)]
+      hx.integral_cycleSum (hμ.integrable_cycleOccupation hμ0 hf)]
   have hintg : ∫ y, g y ∂μ = μ.real {x} • ∫ y, g y ∂κ.cycleOccupation x := by
     rw [hμ.integral_eq_measureReal_smul_integral_cycleSum hx hg,
-      hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμ0 hμt hg)]
+      hx.integral_cycleSum (hμ.integrable_cycleOccupation hμ0 hg)]
   have hc : μ.real {x} ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hμ0, hμt⟩
   have hb : ∫ y, g y ∂κ.cycleOccupation x ≠ 0 := fun h0 => hg0 (by rw [hintg, h0, smul_zero])
   filter_upwards [hx.ae_tendsto_inv_visitCount_smul_sum_range
-      (hμ.integrable_cycleOccupation hx hμ0 hμt hf) ν,
-    hx.ae_tendsto_inv_visitCount_smul_sum_range (hμ.integrable_cycleOccupation hx hμ0 hμt hg) ν,
+      (hμ.integrable_cycleOccupation hμ0 hf) ν,
+    hx.ae_tendsto_inv_visitCount_smul_sum_range (hμ.integrable_cycleOccupation hμ0 hg) ν,
     hx.ae_hittingAfter_ne_top_of_isIrreducible ν x] with w hwf hwg hH
   -- The factor `μ {x}` cancels from the limit.
   have hcancel : (μ.real {x} • ∫ y, g y ∂κ.cycleOccupation x)⁻¹ * μ.real {x} =

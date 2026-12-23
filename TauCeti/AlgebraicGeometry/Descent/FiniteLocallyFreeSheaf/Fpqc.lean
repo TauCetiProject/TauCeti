@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 import Mathlib.AlgebraicGeometry.Morphisms.Basic
 import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 import TauCeti.AlgebraicGeometry.Cover.Sigma
@@ -26,13 +27,20 @@ family. The ranks may vary across components. For a finite locally free sheaf,
 a prescribed rank can also be checked on the cover.
 
 The rank-one case recovers descent of invertibility. Invertible modules and their
-morphisms satisfy effective fpqc descent. This also descends quasi-coherent descent
-data whose components are invertible.
+morphisms satisfy effective fpqc descent.
+
+Quasi-coherent descent data on an fpqc covering family come from a finite locally free
+sheaf exactly when their components are finite locally free. The rank of a component at a
+point is the rank of that sheaf at the image point. Descent data with invertible components
+come from an invertible sheaf.
 
 ## References
 
 * The Stacks Project, Proposition 35.5.2 (023T), fpqc descent of quasi-coherent modules.
 * The Stacks Project, Lemma 35.7.6 (05B2), descent of finite locally free modules.
+* A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé VIII,
+  Théorème 1.1, Proposition 1.10 and Remarque 1.12, effective descent of finite locally free
+  modules along one faithfully flat quasi-compact morphism.
 -/
 
 public section
@@ -219,6 +227,48 @@ instance invertiblePseudofunctor_isStack_fpqcTopology :
       (invertiblePseudofunctor_isEquivalence_toDescentData _
         (by simpa only [Sieve.ofArrows_category', Sieve.generate_sieve] using hR))
 
+/-- Quasi-coherent descent data over an fpqc covering family come from a finite locally free
+sheaf, compatibly with all transition maps, if and only if every component is finite locally
+free. -/
+theorem exists_finiteLocallyFreeSheaf_nonempty_iso_iff_of_mem_fpqcTopology {ι : Type v}
+    {X : Scheme.{u}} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X)
+    (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) (D : qcohPseudofunctor.DescentData f) :
+    (∃ E : FiniteLocallyFreeSheaf X,
+      Nonempty ((qcohPseudofunctor.toDescentData f).obj
+        ((FiniteLocallyFreeSheaf.toQuasicoherent X).obj E) ≅ D)) ↔
+      ∀ i, Scheme.Modules.isFiniteLocallyFree (Y i) (D.obj i).obj := by
+  have key (M : QuasicoherentSheaf X) (e : (qcohPseudofunctor.toDescentData f).obj M ≅ D) :
+      Scheme.Modules.isFiniteLocallyFree X M.obj ↔
+        ∀ i, Scheme.Modules.isFiniteLocallyFree (Y i) (D.obj i).obj := by
+    have : M.obj.IsQuasicoherent := M.property
+    exact (Scheme.Modules.isFiniteLocallyFree_iff_forall_pullback_of_mem_fpqcTopology f hf
+      M.obj).trans <| forall_congr' fun i ↦
+        (Scheme.Modules.isFiniteLocallyFree (Y i)).prop_iff_of_iso
+          (qcohPullbackIsoOfToDescentDataIso e i)
+  -- In both directions `FiniteLocallyFreeSheaf.toQuasicoherent` only forgets local freeness, so the
+  -- underlying module of its value at `E` is `E.obj` (`toQuasicoherent_obj_obj`).
+  refine ⟨fun ⟨E, ⟨e⟩⟩ ↦ (key _ e).1 E.property, fun hD ↦ ?_⟩
+  have := qcohPseudofunctor.isEquivalence_toDescentData f hf
+  let M := (qcohPseudofunctor.toDescentData f).objPreimage D
+  let e := (qcohPseudofunctor.toDescentData f).objObjPreimageIso D
+  exact ⟨⟨M.obj, (key M e).2 hD⟩, ⟨e⟩⟩
+
+/-- If a finite locally free sheaf `E` induces the descent datum `D` along the family `f`, then
+the rank of the component `D.obj i` at `y` is the rank of `E` at `f i y`. -/
+theorem rank_mk_obj_apply_of_toDescentData_iso {ι : Type v}
+    {X : Scheme.{u}} {Y : ι → Scheme.{u}} {f : ∀ i, Y i ⟶ X}
+    {D : qcohPseudofunctor.DescentData f} {E : FiniteLocallyFreeSheaf X}
+    (e : (qcohPseudofunctor.toDescentData f).obj
+      ((FiniteLocallyFreeSheaf.toQuasicoherent X).obj E) ≅ D) (i : ι)
+    (hD : Scheme.Modules.isFiniteLocallyFree (Y i) (D.obj i).obj) (y : Y i) :
+    FiniteLocallyFreeSheaf.rank ⟨(D.obj i).obj, hD⟩ y = E.rank (f i y) := by
+  have h := Scheme.Modules.isFiniteLocallyFree_pullback (f i) E.property
+  -- The source of the comparison is the pullback of `E.obj`, by
+  -- `FiniteLocallyFreeSheaf.toQuasicoherent_obj_obj`.
+  rw [← FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply (f i) E h y,
+    FiniteLocallyFreeSheaf.rank_eq_of_iso (E := ⟨_, h⟩) (F := ⟨_, hD⟩)
+      (qcohPullbackIsoOfToDescentDataIso e i)]
+
 /-- Quasi-coherent descent data with invertible components over an fpqc covering family
 come from an invertible sheaf, compatibly with all transition maps. -/
 theorem exists_invertibleSheaf_nonempty_iso_of_mem_fpqcTopology {ι : Type v}
@@ -228,22 +278,14 @@ theorem exists_invertibleSheaf_nonempty_iso_of_mem_fpqcTopology {ι : Type v}
     ∃ L : InvertibleSheaf X,
       Nonempty ((qcohPseudofunctor.toDescentData f).obj
         ((InvertibleSheaf.toQuasicoherent X).obj L) ≅ D) := by
-  let η := Pseudofunctor.ObjectProperty.ι isInvertible.{u}
-  let M (i : ι) : invertiblePseudofunctor.obj (.mk (op (Y i))) :=
-    ⟨D.obj i, (isInvertible_prop_iff _ _).mpr (hD i)⟩
-  let e (i : ι) : (η.app (.mk (op (Y i)))).toFunctor.obj (M i) ≅ D.obj i := Iso.refl _
-  have : (isInvertible.fullsubcategory.toDescentData f).IsEquivalence :=
-    invertiblePseudofunctor.isEquivalence_toDescentData f hf
-  have hImage :
-      ((η.app (.mk (op X))).toFunctor ⋙ qcohPseudofunctor.toDescentData f).essImage D := by
-    rw [← Functor.essImage_eq_of_natIso (η.toDescentDataCompMapDescentDataIso f),
-      Functor.essImage_comp_of_essSurj]
-    exact ⟨η.liftDescentData f invertibleInclusionFullyFaithful D e,
-      ⟨η.mapDescentDataLiftDescentDataIso f invertibleInclusionFullyFaithful D e⟩⟩
-  obtain ⟨L, ⟨eL⟩⟩ := hImage
-  refine ⟨⟨L.obj.obj, (isInvertible_prop_iff _ _).mp L.property⟩, ⟨?_⟩⟩
-  -- Forgetting the line-bundle proof retains the same quasi-coherent module as the inclusion.
-  exact eL
+  obtain ⟨E, ⟨e⟩⟩ :=
+    (exists_finiteLocallyFreeSheaf_nonempty_iso_iff_of_mem_fpqcTopology f hf D).2
+      fun i ↦ (Y i).isInvertible_le_isFiniteLocallyFree _ (hD i)
+  have : E.obj.IsQuasicoherent := E.obj.isQuasicoherent_of_isFiniteLocallyFree E.property
+  -- The line bundle and `E` have the same underlying quasi-coherent module, so `e` serves for both.
+  exact ⟨⟨E.obj, (SheafOfModules.isInvertible_iff_forall_pullback_of_mem_fpqcTopology f hf
+    E.obj).2 fun i ↦ (SheafOfModules.isInvertible (Y i)).prop_of_iso
+      (qcohPullbackIsoOfToDescentDataIso e i).symm (hD i)⟩, ⟨e⟩⟩
 
 end Descent
 

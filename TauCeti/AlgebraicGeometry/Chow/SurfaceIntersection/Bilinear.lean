@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
@@ -20,7 +20,7 @@ import TauCeti.LinearAlgebra.BilinearMap.IntLinear
 /-!
 # Bilinearity of the surface intersection pairing
 
-On an integral projective scheme of dimension at most two with factorial local rings, the
+On an integral proper scheme of dimension at most two with factorial local rings, the
 intersection pairing on line-bundle classes is additive in each argument. Prime divisors
 generate the Picard group, and intersection with each prime divisor is the degree of the
 restricted line bundle on its integral curve
@@ -76,30 +76,17 @@ private def intersectionAdditiveClasses : Subgroup (LineBundleClass X) where
     simp only [inv_mul_cancel_right, inv_mul_cancel, classIntersectionNumber_one_left] at h h₁
     linarith
 
-/-- The reduced closure of a codimension-one point of a scheme of dimension at most two is a
-scheme of dimension at most one. -/
-private lemma topologicalKrullDim_subscheme_vanishingIdeal_le_one
-    (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
-    topologicalKrullDim
-      (vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)).subscheme ≤ 1 := by
-  rw [← topologicalKrullDim_range_of_isPreimmersion (vanishingIdeal _).subschemeι,
-    range_subschemeι, coe_support_vanishingIdeal]
-  refine topologicalKrullDim_closure_singleton_le_of_not_isMax (d := 1) ?_ ?_
-  · intro x
-    exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
-  · exact Order.coheight_ne_zero.mp (by simp [η.property])
-
 private lemma primeDivisorSubscheme_relativeDimensionLE
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
     RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
   (relativeDimensionLE_iff_of_field _).mpr
-    (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)
+    (topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one hdim η)
 
-variable [X.IsProjectiveOver k] [IsIntegral X]
+variable [IsProper (X ↘ Spec (.of k))] [IsIntegral X]
   [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
-/-- **Intersection with a prime divisor is the degree on it.** On an integral projective scheme
+/-- **Intersection with a prime divisor is the degree on it.** On an integral proper scheme
 of dimension at most two with factorial local rings, the surface intersection of the class of the
 prime divisor `C = closure {η}` with a line-bundle class `a` is the degree of `a` restricted to
 `C`, with its reduced structure. -/
@@ -111,7 +98,7 @@ theorem classIntersectionNumber_primeDivisorClass_left [IsLocallyNoetherian X]
   rw [LineBundleClass.primeDivisorClass_def]
   exact classIntersectionNumber_inv_mk_toInvertibleSheaf k _
     (isEffectiveCartier_vanishingIdeal_closure_singleton η.property)
-    (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η) a
+    (topologicalKrullDim_subscheme_vanishingIdeal_closure_le_one hdim η) a
 
 /-- The surface intersection of a line-bundle class `a` with the class of the prime divisor
 `C = closure {η}` is the degree of `a` restricted to `C`; see
@@ -137,27 +124,11 @@ private lemma primeClass_mem_intersectionAdditiveClasses [IsNoetherian X]
 
 private lemma intersectionAdditiveClasses_eq_top [IsNoetherian X]
     (hdim : topologicalKrullDim X ≤ 2) : intersectionAdditiveClasses k (X := X) = ⊤ := by
-  apply top_unique
-  intro a _
-  obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
-    (X := X) (Additive.ofMul a)
-  have hmem : (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul ∈
-      intersectionAdditiveClasses k (X := X) := by
-    clear hD
-    induction D using Finsupp.induction_linear with
-    | zero => simp only [map_zero, toMul_zero]; exact
-        (intersectionAdditiveClasses k (X := X)).one_mem
-    | add D E hD hE =>
-      simpa only [map_add, toMul_add] using
-        (intersectionAdditiveClasses k (X := X)).mul_mem hD hE
-    | single η n =>
-      rw [Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul,
-        ← LineBundleClass.primeDivisorClass_def]
-      exact (intersectionAdditiveClasses k (X := X)).zpow_mem
-        (primeClass_mem_intersectionAdditiveClasses k hdim η) n
-  simpa only [hD, toMul_ofMul] using hmem
+  rw [eq_top_iff, ← LineBundleClass.closure_range_primeDivisorClass, Subgroup.closure_le]
+  rintro _ ⟨η, rfl⟩
+  exact primeClass_mem_intersectionAdditiveClasses k hdim η
 
-/-- The surface intersection pairing is additive in its first line-bundle class on a projective
+/-- The surface intersection pairing is additive in its first line-bundle class on a proper
 integral scheme of dimension at most two with factorial local rings. -/
 theorem classIntersectionNumber_mul_left (hdim : topologicalKrullDim X ≤ 2)
     (a b c : LineBundleClass X) :
@@ -169,7 +140,7 @@ theorem classIntersectionNumber_mul_left (hdim : topologicalKrullDim X ≤ 2)
     trivial
   exact hb a c
 
-/-- The surface intersection pairing is additive in its second line-bundle class on a projective
+/-- The surface intersection pairing is additive in its second line-bundle class on a proper
 integral scheme of dimension at most two with factorial local rings. -/
 theorem classIntersectionNumber_mul_right (hdim : topologicalKrullDim X ≤ 2)
     (a b c : LineBundleClass X) :
@@ -178,7 +149,7 @@ theorem classIntersectionNumber_mul_right (hdim : topologicalKrullDim X ≤ 2)
   rw [classIntersectionNumber_comm, classIntersectionNumber_mul_left k hdim,
     classIntersectionNumber_comm b a, classIntersectionNumber_comm c a]
 
-/-- The integral intersection form on the Picard group of a projective integral scheme
+/-- The integral intersection form on the Picard group of a proper integral scheme
 of dimension at most two with factorial local rings. -/
 noncomputable def classIntersectionForm (hdim : topologicalKrullDim X ≤ 2) :
     LinearMap.BilinForm ℤ (Additive (LineBundleClass X)) :=
@@ -241,7 +212,7 @@ theorem classIntersectionNumber_inv_inv (hdim : topologicalKrullDim X ≤ 2)
     classIntersectionNumber k X a⁻¹ b⁻¹ = classIntersectionNumber k X a b := by
   rw [classIntersectionNumber_inv_left k hdim, classIntersectionNumber_inv_right k hdim, neg_neg]
 
-/-- **Torsion classes are numerically trivial.** On an integral projective scheme of dimension at
+/-- **Torsion classes are numerically trivial.** On an integral proper scheme of dimension at
 most two with factorial local rings, a line-bundle class of finite order, such as the canonical
 class of an Enriques surface, has intersection number zero with every class. -/
 theorem numericallyEquivalent_one_of_isOfFinOrder (hdim : topologicalKrullDim X ≤ 2)
@@ -253,7 +224,7 @@ theorem numericallyEquivalent_one_of_isOfFinOrder (hdim : topologicalKrullDim X 
   rw [zpow_natCast, hpow, classIntersectionNumber_one_left] at h
   exact (mul_eq_zero.mp h.symm).resolve_left (by exact_mod_cast hn.ne')
 
-/-- **Distinct prime divisors meet nonnegatively.** On an integral projective scheme of dimension
+/-- **Distinct prime divisors meet nonnegatively.** On an integral proper scheme of dimension
 at most two with factorial local rings, the surface intersection of the classes of two distinct
 prime divisors is nonnegative: it is the length over `k` of their scheme-theoretic intersection. -/
 theorem classIntersectionNumber_primeDivisorClass_nonneg_of_ne [IsLocallyNoetherian X]
@@ -264,7 +235,7 @@ theorem classIntersectionNumber_primeDivisorClass_nonneg_of_ne [IsLocallyNoether
   rw [classIntersectionNumber_primeDivisorClass_left k hdim, LineBundleClass.primeDivisorClass_def]
   exact LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne k hne
 
-/-- **Intersection with a Weil divisor.** On an integral projective scheme of dimension at most
+/-- **Intersection with a Weil divisor.** On an integral proper scheme of dimension at most
 two with factorial local rings, the surface intersection of the class of a Weil divisor
 `D = Σ nᵢ Cᵢ` with a line-bundle class `a` is `Σ nᵢ (Cᵢ · a)`. -/
 theorem classIntersectionNumber_weilToLineBundleClassHom_left [IsNoetherian X]
@@ -283,7 +254,7 @@ theorem classIntersectionNumber_weilToLineBundleClassHom_left [IsNoetherian X]
   rw [hf, Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul,
     ← LineBundleClass.primeDivisorClass_def, classIntersectionNumber_zpow_left k hdim]
 
-/-- **Intersection with a Weil divisor, on the right.** On an integral projective scheme of
+/-- **Intersection with a Weil divisor, on the right.** On an integral proper scheme of
 dimension at most two with factorial local rings, the surface intersection of a line-bundle class
 `a` with the class of a Weil divisor `D = Σ nᵢ Cᵢ` is `Σ nᵢ (a · Cᵢ)`. -/
 theorem classIntersectionNumber_weilToLineBundleClassHom_right [IsNoetherian X]

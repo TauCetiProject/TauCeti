@@ -8,12 +8,16 @@ module
 public import Mathlib.Topology.UniformSpace.Cauchy
 
 /-!
-# Totally bounded sets from Cauchy subsequences
+# Totally bounded sets and Cauchy nets from sequences
 
 A subset `s` of a uniform space is totally bounded as soon as every sequence in `s` has a Cauchy
 subsequence (`TauCeti.totallyBounded_of_forall_exists_cauchySeq`). In a complete space this gives a
 sequential criterion for relative compactness in which the limits of the subsequences need not lie
 in `s`; compare `IsSeqCompact.totallyBounded`, which asks for subsequences converging in `s`.
+
+A function on a nonempty directed preorder is Cauchy at infinity as soon as it is Cauchy along every
+monotone sequence (`TauCeti.cauchySeq_of_forall_monotone_seq`). The filter `atTop` need not be
+countably generated, and the sequences need not tend to infinity.
 -/
 
 public section
@@ -42,5 +46,30 @@ theorem totallyBounded_of_forall_exists_cauchySeq
   obtain ⟨N, hN⟩ : ∃ N, ∀ p q, p ≥ N → q ≥ N → (u (φ p), u (φ q)) ∈ V :=
     hcauchy.mem_entourage hV
   exact hu (φ (N + 1)) (φ N) (hφ (Nat.lt_add_one N)) (hN (N + 1) N N.le_succ le_rfl)
+
+/-- A function `f` on a nonempty directed preorder is a Cauchy net if `f ∘ u` is a Cauchy sequence
+for every monotone sequence `u`. -/
+theorem cauchySeq_of_forall_monotone_seq {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
+    {f : ι → α} (h : ∀ u : ℕ → ι, Monotone u → CauchySeq (f ∘ u)) : CauchySeq f := by
+  -- It suffices that, for every entourage `V`, the values after some index are `V`-close to the
+  -- value at that index.
+  suffices H : ∀ V ∈ uniformity α, ∃ i, ∀ j ≥ i, (f j, f i) ∈ V by
+    refine cauchy_map_iff.2 ⟨inferInstance, fun V hV ↦ ?_⟩
+    obtain ⟨W, hW, hWsymm, hWV⟩ := comp_symm_mem_uniformity_sets hV
+    obtain ⟨i, hi⟩ := H W hW
+    refine mem_map.2 ?_
+    filter_upwards [prod_mem_prod (Ici_mem_atTop i) (Ici_mem_atTop i)] with p hp
+    exact hWV ⟨f i, hi _ hp.1, hWsymm.symm _ _ (hi _ hp.2)⟩
+  by_contra! H
+  obtain ⟨V, hV, hstep⟩ := H
+  choose g hg hgV using hstep
+  -- Otherwise iterating a step out of `V` gives a monotone sequence along which `f` is not Cauchy.
+  let u : ℕ → ι := fun n ↦ g^[n] (Classical.arbitrary ι)
+  have hsucc (n : ℕ) : u (n + 1) = g (u n) := Function.iterate_succ_apply' g n _
+  have hu : Monotone u := monotone_nat_of_le_succ fun n ↦ (hg (u n)).trans_eq (hsucc n).symm
+  obtain ⟨N, hN⟩ := cauchySeq_iff.1 (h u hu) V hV
+  have hmem := hN (N + 1) N.le_succ N le_rfl
+  simp only [Function.comp_apply, hsucc] at hmem
+  exact hgV (u N) hmem
 
 end TauCeti

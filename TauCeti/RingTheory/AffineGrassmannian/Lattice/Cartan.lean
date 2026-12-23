@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.ProjectiveLattice
+public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
 import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import Mathlib.GroupTheory.GroupAction.SubMulAction
 import Mathlib.Algebra.Group.Action.End
@@ -45,6 +46,14 @@ orbits of the positive loop group by the dominant coweights. Moreover, the latti
 * `TauCeti.ProjectiveLattice.diagonal_le_diagonal_iff`: if `ξ` is not a unit of `B`, then
   `diag(ξ^a) Bⁿ ⊆ diag(ξ^b) Bⁿ` exactly when `b ≤ a`; in particular `diag(ξ^a) Bⁿ` determines
   `a` (`TauCeti.ProjectiveLattice.diagonal_inj`).
+* `TauCeti.ProjectiveLattice.coe_standardEquiv_mem_diagonal_natCast_iff`: for natural exponents `k`,
+  an integral vector `x` lies in `diag(ξ^k) Bⁿ` exactly when `ξ ^ k i` divides every `x i`.
+* `TauCeti.ProjectiveLattice.relQuotientDiagonalEquiv`: for natural exponents `k`, the quotient
+  `Bⁿ ⧸ diag(ξ^k) Bⁿ` is `∏ i, B ⧸ (ξ ^ k i)`.
+* `TauCeti.ProjectiveLattice.diagonal_const_natCast_le_iff`: `ξ^m Bⁿ ⊆ Λ` exactly when `ξ ^ m`
+  multiplies the standard lattice into `Λ`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_diagonal`: over `B[1/m]`, base change along ring
+  maps preserves the lattices `diag(m^k) Bⁿ`.
 * `TauCeti.ProjectiveLattice.map_smul_diagonal_mem_Icc_iff`: `g diag(ξ^a) Bⁿ` for `g ∈ GLₙ(B)`
   lies between `ξ^N Bⁿ` and `ξ^{-N} Bⁿ` exactly when every `|a_i| ≤ N`.
 * `TauCeti.ProjectiveLattice.existsUnique_monotone_map_smul_diagonal_eq`: over a discrete
@@ -156,6 +165,84 @@ theorem diagonal_le_diagonal_iff (hξ' : ¬IsUnit ξ) {a b : n → ℤ}
     have hlt' : a i < b i := hlt
     have hm : (b i - a i).toNat ≠ 0 := by omega
     exact hξ' ((isUnit_pow_iff hm).mp (.of_mul_eq_one _ h1))
+
+/-- For natural exponents, the diagonal lattice `diag(ξ^k) Bⁿ` lies in the standard lattice. -/
+theorem diagonal_natCast_le_standard (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ)) :
+    diagonal (fun i ↦ (k i : ℤ)) hξ ≤ standard B K n := by
+  rw [← diagonal_zero hξ]
+  exact diagonal_antitone hξ fun i ↦ Int.natCast_nonneg (k i)
+
+/-- For a constant natural exponent `m`, the diagonal lattice `ξ^m Bⁿ` lies in a lattice `Λ`
+exactly when `ξ ^ m` multiplies the standard lattice into `Λ`. -/
+theorem diagonal_const_natCast_le_iff (m : ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    {Λ : ProjectiveLattice B K (n → K)} :
+    diagonal (fun _ ↦ (m : ℤ)) hξ ≤ Λ ↔ ∀ v ∈ standard B K n, ξ ^ m • v ∈ Λ := by
+  -- `ξ^m Bⁿ` consists of the multiples `ξ ^ m • v` of vectors `v` of the standard lattice.
+  have hmem (v : n → K) : ξ ^ m • v ∈ diagonal (fun _ ↦ (m : ℤ)) hξ ↔ v ∈ standard B K n := by
+    simp_rw [← diagonal_zero hξ, ← mem_toSubmodule, toSubmodule_diagonal,
+      pow_smul_mem_diagonalLattice_iff, sub_self, Pi.zero_def]
+  have hsurj : Function.Surjective (ξ ^ m • · : (n → K) → n → K) := by
+    simpa only [← map_pow, algebraMap_smul] using
+      (IsUnit.smul_bijective (β := n → K) (hξ.pow m)).surjective
+  refine ⟨fun h v hv ↦ h ((hmem v).mpr hv), fun h w hw ↦ ?_⟩
+  obtain ⟨v, rfl⟩ := hsurj w
+  exact h v ((hmem v).mp hw)
+
+/-- For natural exponents `k`, the integral vector `x` lies in the diagonal lattice `diag(ξ^k) Bⁿ`
+exactly when `ξ ^ k i` divides its `i`-th coordinate for every `i`. -/
+theorem coe_standardEquiv_mem_diagonal_natCast_iff (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    (x : n → B) :
+    (standardEquiv B K n x : n → K) ∈ diagonal (fun i ↦ (k i : ℤ)) hξ ↔ ∀ i, ξ ^ k i ∣ x i := by
+  rw [mem_diagonal]
+  refine forall_congr' fun i ↦ exists_congr fun b ↦ ?_
+  rw [← (FaithfulSMul.algebraMap_injective B K).eq_iff]
+  simp
+
+/-- The diagonal lattice `diag(ξ^k) Bⁿ` of natural exponents `k`, as a submodule of the standard
+lattice, is spanned by the multiples `ξ ^ k i • e_i` of the standard basis vectors. -/
+private theorem comap_subtype_diagonal_natCast_eq_span (k : n → ℕ)
+    (hξ : IsUnit (algebraMap B K ξ)) :
+    (diagonal (fun i ↦ (k i : ℤ)) hξ).toSubmodule.comap (standard B K n).toSubmodule.subtype =
+      Submodule.span B (Set.range fun i ↦
+        ξ ^ k i • (Pi.basisFun B n).map (standardEquiv B K n) i) := by
+  ext x
+  obtain ⟨y, rfl⟩ := (standardEquiv B K n).surjective x
+  rw [Module.Basis.mem_span_range_smul_iff, Submodule.mem_comap, Submodule.subtype_apply,
+    mem_toSubmodule, coe_standardEquiv_mem_diagonal_natCast_iff]
+  simp
+
+/-- **The quotient by a diagonal lattice.** For natural exponents `k`, the quotient
+`Bⁿ ⧸ diag(ξ^k) Bⁿ` is the product of the cyclic modules `B ⧸ (ξ ^ k i)`. -/
+noncomputable def relQuotientDiagonalEquiv (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ)) :
+    RelQuotient (standard B K n) (diagonal (fun i ↦ (k i : ℤ)) hξ) ≃ₗ[B]
+      ∀ i, B ⧸ Ideal.span {ξ ^ k i} :=
+  (Submodule.quotEquivOfEq _ _ (comap_subtype_diagonal_natCast_eq_span k hξ)).trans
+    (((Pi.basisFun B n).map (standardEquiv B K n)).quotientSpanSMulEquiv fun i ↦ ξ ^ k i)
+
+/-- The comparison sends the class of the integral vector `x` to the classes of its
+coordinates. -/
+@[simp]
+theorem relQuotientDiagonalEquiv_mk_standardEquiv (k : n → ℕ) (hξ : IsUnit (algebraMap B K ξ))
+    (x : n → B) (i : n) :
+    relQuotientDiagonalEquiv k hξ (Submodule.Quotient.mk (standardEquiv B K n x)) i =
+      Ideal.Quotient.mk _ (x i) := by
+  rw [relQuotientDiagonalEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    Module.Basis.quotientSpanSMulEquiv_mk_apply]
+  simp
+
+/-- Base change along a ring map `f : B →+* B'` carries the lattice `diag(m^k) Bⁿ` of a natural
+number `m` to the corresponding lattice over `B'`. -/
+theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B'] {m : ℕ}
+    [FaithfulSMul B (Localization.Away (m : B))] [FaithfulSMul B' (Localization.Away (m : B'))]
+    (f : B →+* B') (k : n → ℤ) (hB : IsUnit (algebraMap B (Localization.Away (m : B)) m))
+    (hB' : IsUnit (algebraMap B' (Localization.Away (m : B')) m)) :
+    (diagonal k hB).awayNatCastBaseChange f = diagonal k hB' := by
+  have hu : Units.map (Localization.awayNatCastMap m f : _ →* _) hB.unit = hB'.unit := by
+    ext
+    simp
+  rw [← diagGL_smul_standard, awayNatCastBaseChange_GL_smul, awayNatCastBaseChange_standard,
+    ← diagGL_smul_standard, map_diagGL]
+  simp only [map_zpow, hu]
 
 /-- If `ξ` is not a unit of `B`, a diagonal lattice determines its exponent vector. -/
 @[simp]

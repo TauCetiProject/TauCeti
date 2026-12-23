@@ -35,8 +35,7 @@ determinant.
 
 * `TauCeti.finiteAdelicUnitaryGroup.detNormOne`: the determinant `G_f → U`, `g ↦ (1, det g)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofNormOne`: the finite part `U → U(1)(𝔸_f)`, `u ↦ u_f`.
-* `TauCeti.finiteAdelicUnitaryGroup.detNormOneIdele`: `detNormOne` in rank one, with values in
-  `normOneIdeles`.
+* `TauCeti.finiteAdelicUnitaryGroup.detNormOneIdele`: `detNormOne` with values in `normOneIdeles`.
 * `TauCeti.adelicUnitaryGroup.det`: the determinant `G(s) → U`, `g ↦ (det g_∞, det g_f)`.
 
 ## Main results
@@ -47,6 +46,7 @@ determinant.
   `(1, det g_f)`.
 * `TauCeti.adelicUnitaryGroup.coe_det_ofFinite`, `TauCeti.adelicUnitaryGroup.coe_det_ofInfinite`:
   on `G_f` the determinant is `detNormOne`, and on `G_∞(s)` it is `det g_∞` at the infinite places.
+* `TauCeti.adelicUnitaryGroup.det_ofFinite`: on `G_f` the determinant is `detNormOneIdele`.
 * `TauCeti.adelicUnitaryGroup.continuous_det`: the determinant of `G(s)` is continuous.
 * `TauCeti.adelicUnitaryGroup.det_negEquiv`: `g ↦ g⁻ ∈ G(-s)` keeps the determinant.
 
@@ -91,6 +91,21 @@ theorem coe_detNormOne (g : finiteAdelicUnitaryGroup E ι) :
   -- `detNormOne` is a `codRestrict` of this composite.
   (rfl)
 
+variable (E) in
+/-- The determinant `g ↦ (1, det g)` of `G_f`, as a map to `normOneIdeles`: `detNormOne`
+composed with the inclusion of the kernel of the norm into `normOneIdeles`, which is equal to it
+but not definitionally so outside its defining module. -/
+def detNormOneIdele : finiteAdelicUnitaryGroup E ι →* normOneIdeles (maximalRealSubfield E) E :=
+  (((ideleNormMap (maximalRealSubfield E) E).toMonoidHom.ker.subtype).comp
+    (detNormOne E ι)).codRestrict _ fun g ↦
+      mem_normOneIdeles_iff.2 (MonoidHom.mem_ker.1 (detNormOne E ι g).property)
+
+/-- The underlying idele of `detNormOneIdele E g` is that of `detNormOne E ι g`. -/
+@[simp]
+theorem coe_detNormOneIdele (g : finiteAdelicUnitaryGroup E ι) :
+    (detNormOneIdele E g : IdeleGroup (𝓞 E) E) = detNormOne E ι g :=
+  (rfl)
+
 /-- **Unitarity and valuations.** For `g ∈ G_f`, the valuations of the determinants of the
 components at `conj w` and at `w` are inverse to each other. -/
 theorem valued_det_proj_conjPlace_mul_valued_det_proj_eq_one (w : HeightOneSpectrum (𝓞 E))
@@ -132,21 +147,6 @@ def ofNormOne : normOneIdeles (maximalRealSubfield E) E →* finiteAdelicUnitary
 theorem coe_ofNormOne (x : normOneIdeles (maximalRealSubfield E) E) :
     (ofNormOne E x : GL Unit 𝔸ᶠ[E]) =
       GeneralLinearGroup.scalar Unit (IdeleGroup.toFiniteIdele (𝓞 E) E x.val) :=
-  (rfl)
-
-variable (E) in
-/-- The determinant `g ↦ (1, det g)` of `U(1)(𝔸_f)`, as a map to `normOneIdeles`: `detNormOne`
-composed with the inclusion of the kernel of the norm into `normOneIdeles`, which is equal to it
-but not definitionally so outside its defining module. -/
-def detNormOneIdele : finiteAdelicUnitaryGroup E Unit →* normOneIdeles (maximalRealSubfield E) E :=
-  (((ideleNormMap (maximalRealSubfield E) E).toMonoidHom.ker.subtype).comp
-    (detNormOne E Unit)).codRestrict _ fun g ↦
-      mem_normOneIdeles_iff.2 (MonoidHom.mem_ker.1 (detNormOne E Unit g).property)
-
-/-- The underlying idele of `detNormOneIdele E g` is that of `detNormOne E Unit g`. -/
-@[simp]
-theorem coe_detNormOneIdele (g : finiteAdelicUnitaryGroup E Unit) :
-    (detNormOneIdele E g : IdeleGroup (𝓞 E) E) = detNormOne E Unit g :=
   (rfl)
 
 /-- The finite part of the determinant of a point of `U(1)(𝔸_f)` is the point itself. -/
@@ -221,14 +221,21 @@ theorem toFiniteIdele_det (g : adelicUnitaryGroup E s) :
   ext1
   simp [coe_det]
 
+-- Not `@[simp]`: `simp` proves it from `det_ofFinite` and `coe_detNormOneIdele`.
 /-- On the finite adelic unitary group `G_f ⊆ G(s)`, the determinant is `detNormOne`:
 `det (1, g) = (1, det g)`. -/
-@[simp]
 theorem coe_det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
     (det E s (ofFinite E s g) : IdeleGroup (𝓞 E) E) =
       finiteAdelicUnitaryGroup.detNormOne E n g := by
   rw [finiteAdelicUnitaryGroup.coe_detNormOne]
   simp [coe_det]
+
+/-- On the finite adelic unitary group `G_f ⊆ G(s)`, the determinant is `detNormOneIdele`, as a
+norm-one idele: `det (1, g) = (1, det g)`. -/
+@[simp]
+theorem det_ofFinite (g : finiteAdelicUnitaryGroup E n) :
+    det E s (ofFinite E s g) = finiteAdelicUnitaryGroup.detNormOneIdele E g :=
+  Subtype.ext <| by rw [coe_det_ofFinite, finiteAdelicUnitaryGroup.coe_detNormOneIdele]
 
 /-- On the archimedean unitary group `G_∞(s) ⊆ G(s)`, the determinant of `(g, 1)` is the idele
 with infinite component `det g` and finite components `1`. -/

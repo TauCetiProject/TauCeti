@@ -10,7 +10,9 @@ public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Data.Nat.Dist
 import TauCeti.Combinatorics.SimpleGraph.Paths
+import TauCeti.Combinatorics.SimpleGraph.WalkFrom
 
 /-!
 # A finite tree of maximum degree two is a path graph
@@ -36,6 +38,7 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
   `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
+* `SimpleGraph.dist_pathGraph`: graph distance is the absolute difference of the vertex labels.
 * `SimpleGraph.reachable_induce_pathGraph`: two vertices of an induced subgraph of a path graph
   are reachable when the whole interval between them lies in the vertex set.
 * `SimpleGraph.IsTree.nonempty_iso_pathGraph_of_degree_le_two`: a finite tree of maximum degree two
@@ -108,6 +111,33 @@ theorem degree_pathGraph {n : ℕ} (v : Fin n) [Fintype ((pathGraph n).neighborS
       (if 0 < (v : ℕ) then 1 else 0) + (if (v : ℕ) + 1 < n then 1 else 0) := by
   rw [← card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, sum_neighborFinset_pathGraph]
   split_ifs <;> rfl
+
+/-! ## Distance in a path graph -/
+
+/-- The distance between two vertices of a path graph is the absolute difference of their
+labels. -/
+@[simp]
+theorem dist_pathGraph {n : ℕ} (i j : Fin n) : (pathGraph n).dist i j = Nat.dist i j := by
+  wlog hij : i ≤ j generalizing i j
+  · rw [dist_comm, Nat.dist_comm]
+    exact this j i (le_of_not_ge hij)
+  rw [Nat.dist_eq_sub_of_le hij]
+  apply le_antisymm
+  · -- The consecutive labels from i to j give a walk of the required length.
+    let s : Fin (j.val - i.val + 1) → Fin n := fun k ↦ ⟨i.val + k.val, by omega⟩
+    have hs : (pathGraph n).IsWalkFrom i s := by
+      refine (isWalkFrom_iff _).2 ⟨Fin.ext (by simp [s]), fun k ↦ ?_⟩
+      exact pathGraph_adj.mpr (Or.inl (by simp [s, Nat.add_assoc]))
+    obtain ⟨p, hp, -⟩ := hs.exists_walk
+    have hlast : s (Fin.last _) = j := Fin.ext (Nat.add_sub_of_le hij)
+    simpa only [hlast, hp] using dist_le p
+  · -- No walk increases the label by more than one per step.
+    obtain ⟨p, hp⟩ := (preconnected_pathGraph n i j).exists_walk_length_eq_dist
+    have hs : (pathGraph n).IsWalkFrom i (fun k : Fin (p.length + 1) ↦ p.getVert k) :=
+      (isWalkFrom_iff _).2 ⟨by simp, fun k ↦ p.adj_getVert_succ k.isLt⟩
+    rw [Nat.sub_le_iff_le_add', ← hp]
+    simpa using hs.le_add_nsmul_of_adj_le_add Fin.val 1
+      (fun u v huv ↦ by have := pathGraph_adj.mp huv; omega) (Fin.last _)
 
 /-! ## Reachability in induced subgraphs of a path graph -/
 

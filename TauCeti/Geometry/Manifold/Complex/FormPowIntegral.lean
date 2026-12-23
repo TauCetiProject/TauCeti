@@ -154,6 +154,14 @@ theorem formPowIntegral_def (κ : SmoothTwoForm 𝓘(ℝ, E) X) (g : X → ℝ) 
       (fun x ↦ g x • (SmoothForm.wedgePow κ (finrank ℂ E)).val x) :=
   (rfl)
 
+/-- The integral `∫_X g·κ^n`, with the complex dimension of `X` named `n`. -/
+theorem formPowIntegral_eq_integralTopForm_reindex (κ : SmoothTwoForm 𝓘(ℝ, E) X) (g : X → ℝ)
+    {n : ℕ} (hn : finrank ℂ E = n) :
+    formPowIntegral κ g = integralTopForm ((complexManifoldOrientation E X).reindex
+      (finCongr (congrArg (2 * ·) hn))) (fun x ↦ g x • (SmoothForm.wedgePow κ n).val x) := by
+  subst hn
+  rw [formPowIntegral_def, finCongr_refl, Manifold.Orientation.reindex_refl]
+
 /-- The integral of the zero function vanishes: `∫_X 0·κ^n = 0`. -/
 @[simp]
 theorem formPowIntegral_zero (κ : SmoothTwoForm 𝓘(ℝ, E) X) : formPowIntegral κ 0 = 0 := by

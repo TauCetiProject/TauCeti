@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Bell
+public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import TauCeti.Algebra.Module.LinearMap.Equivariant
 public import TauCeti.Data.Fin.Tuple.Setoid
 public import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.Combinatorics.Enumerative.Stirling.Bell
+import TauCeti.Combinatorics.Enumerative.Stirling.Setoid
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Matrix.Permutation
@@ -43,6 +48,12 @@ pairs with pattern `γ` and `0` elsewhere. It is equivariant, and it vanishes wh
 form the basis `TauCeti.patternBasis` of the equivariant maps (`TauCeti.coe_patternBasis`), and
 the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_repr_apply`).
 
+Counting the basis gives the dimension. Over any commutative semiring with the strong rank
+condition (every field, every nontrivial commutative ring), the equivariant maps are free of rank
+`∑_{j ≤ n} S(k + l, j)`, a truncated row sum of Stirling numbers of the second kind
+(`TauCeti.finrank_equivariantMaps`). This is the Bell number `B(k + l)` exactly when `k + l ≤ n`
+(`TauCeti.finrank_equivariantMaps_eq_bell_iff`).
+
 ## References
 
 * H. Maron, H. Ben-Hamu, N. Shamir and Y. Lipman, *Invariant and equivariant graph networks*,
@@ -50,7 +61,8 @@ the coordinates of a layer in it are its matrix entries (`TauCeti.patternBasis_r
   for arbitrary input and output orders over a commutative semiring.
 * The same paper, Proposition 2 and Theorem 1 (p. 5), for the basis of equality-pattern maps.
   They index it by all partitions of `Fin (k + l)`, which is correct only for `k + l ≤ n`; here
-  the index set is the partitions with at most `n` blocks, for every `n`.
+  the index set is the partitions with at most `n` blocks, for every `n`. Accordingly, their
+  dimension `B(k + l)` (p. 2 and Theorem 1) holds only for `k + l ≤ n`.
 * M. Zaheer, S. Kottur, S. Ravanbakhsh, B. Póczos, R. Salakhutdinov, A. Smola, *Deep sets*,
   NIPS 2017, arXiv:1703.06114v3, Lemma 3 (p. 2).
 -/
@@ -349,5 +361,36 @@ theorem patternBasis_repr_apply (T : equivariantMaps K n k l) (a : Fin k → Fin
   exact toMatrix'_patternRep_pairPattern T a b
 
 end PatternBasis
+
+section Dimension
+
+variable (K n k l)
+
+/-- The equivariant tensor layers form a free module: the pattern basis is a basis. -/
+instance : Module.Free K (equivariantMaps K n k l) :=
+  .of_basis (patternBasis K n k l)
+
+/-- The equivariant tensor layers form a finitely generated module: the pattern basis is
+finite. -/
+instance : Module.Finite K (equivariantMaps K n k l) :=
+  .of_basis (patternBasis K n k l)
+
+/-- **The dimension of the equivariant tensor layers** (Maron, Ben-Hamu, Shamir and Lipman,
+p. 2 and Theorem 1, corrected): the permutation-equivariant linear maps from order-`k` to
+order-`l` tensors over `Fin n` have dimension `∑_{j ≤ n} S(k + l, j)`, the number of set
+partitions of `Fin (k + l)` with at most `n` blocks. -/
+theorem finrank_equivariantMaps [StrongRankCondition K] :
+    Module.finrank K (equivariantMaps K n k l) =
+      ∑ j ∈ Finset.range (n + 1), Nat.stirlingSecond (k + l) j := by
+  rw [Module.finrank_eq_nat_card_basis (patternBasis K n k l),
+    Setoid.card_subtype_card_quotient_le_eq_sum_stirlingSecond, Nat.card_fin]
+
+/-- The dimension of the equivariant tensor layers is the Bell number `B(k + l)`, the value
+claimed by Maron, Ben-Hamu, Shamir and Lipman for every `n`, exactly when `k + l ≤ n`. -/
+theorem finrank_equivariantMaps_eq_bell_iff [StrongRankCondition K] :
+    Module.finrank K (equivariantMaps K n k l) = Nat.bell (k + l) ↔ k + l ≤ n := by
+  rw [finrank_equivariantMaps, Nat.sum_range_stirlingSecond_eq_bell_iff]
+
+end Dimension
 
 end TauCeti

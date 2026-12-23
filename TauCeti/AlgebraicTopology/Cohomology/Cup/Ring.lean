@@ -83,6 +83,7 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   `2 = 0` in `k`, as for coefficients in `𝔽₂`.
 * `TopCat.singularCohomologyCommRingOfTwoEqZero`: the cohomology ring as a commutative ring
   when `2 = 0` in `k`.
+* `TauCeti.ModTwoCohomology X n`: the mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type.
 * `TopCat.subsingleton_singularCohomology_of_isEmpty`: the cohomology ring of the empty space is
   trivial.
 * `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`,
@@ -782,3 +783,12 @@ theorem singularCohomologyPow_neg {m : ℕ}
 end Pow
 
 end TopCat
+
+namespace TauCeti
+
+/-- The mod `2` cohomology `Hⁿ(X; 𝔽₂)`, as a type. The direct sum of these groups is the
+commutative ring `TopCat.singularCohomologyCommRingOfTwoEqZero`. -/
+abbrev ModTwoCohomology (X : TopCat.{0}) (n : ℕ) : Type :=
+  X.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n
+
+end TauCeti

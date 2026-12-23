@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
+import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Specialization
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
@@ -102,9 +103,7 @@ theorem isClopen_setOf_fiber_eq_section
       (h : ∀ x : X.left, X.hom x = s → f.left x ∈ V) : s ∈ Z := by
     apply fiber_comp_eq_comp_section_of_range_subset f a e ha s hV
     rintro _ ⟨y, rfl⟩
-    apply h
-    rw [← Set.mem_singleton_iff, ← Set.mem_preimage, ← X.hom.range_fiberι]
-    exact ⟨y, rfl⟩
+    exact h _ (X.hom.apply_fiberι s y)
   have hZ : Z = Set.kernImage X.hom {x : X.left | f.left x = e.left (X.hom x)} := by
     ext s
     refine ⟨fun hs x hx ↦ (hpoint s hs x hx).trans (congrArg e.left hx.symm), fun h ↦ ?_⟩

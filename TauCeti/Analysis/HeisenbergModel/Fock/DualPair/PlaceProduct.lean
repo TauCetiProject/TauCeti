@@ -41,6 +41,8 @@ sends polynomial vectors to multiples of polynomial vectors.
 * `TauCeti.Fock.piPairWeil_piTensor`: it acts on external products factor by factor.
 * `TauCeti.Fock.norm_piPairHom_le`: the block diagonal element `(x_τ ↦ h_τ x_τ g_τ⁻¹)_τ` has
   operator norm at most `max_τ ‖h_τ‖ · max_τ ‖g_τ‖`.
+* `TauCeti.Fock.norm_piPairHom_pow_le`: for `k ≤ l`, its `k`-th power is at most
+  `(max_τ ‖h_τ‖ · max_τ ‖g_τ‖)^l`.
 * `TauCeti.Fock.piPairWeil_polyVector_of_signBlocks`: if no `h_τ` and no `g_τ` mixes its signs,
   the action sends the polynomial vector `v_P` to `c • v_{P′}`, for an explicit scalar `c` and an
   explicit linear substitution `P′` of `P` that keeps the places apart.
@@ -303,6 +305,18 @@ theorem norm_piPairHom_le (p : (T → unitaryGroup ε) × (T → unitaryGroup ε
   exact mul_le_mul (norm_le_pi_norm (fun τ ↦ ((p.1 τ : GL R ℂ) : Matrix R R ℂ)) τ)
     (norm_le_pi_norm (fun τ ↦ ((p.2 τ : GL C ℂ) : Matrix C C ℂ)) τ) (norm_nonneg _)
     (norm_nonneg _)
+
+/-- For `k ≤ l`, the power `‖σ‖^k` of the operator norm of the block diagonal element
+`σ = (x_τ ↦ h_τ x_τ g_τ⁻¹)_τ` is at most `(max_τ ‖h_τ‖ · max_τ ‖g_τ‖)^l`: `σ` lies in an indefinite
+unitary group, so its operator norm is at least `1`. -/
+theorem norm_piPairHom_pow_le [Nonempty (T × R × C)]
+    (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) {k l : ℕ} (hkl : k ≤ l) :
+    ‖((piPairHom ε ε' T p : GL (T × R × C) ℂ) : Matrix (T × R × C) (T × R × C) ℂ)‖ ^ k ≤
+      (‖fun τ ↦ ((p.1 τ : GL R ℂ) : Matrix R R ℂ)‖ *
+        ‖fun τ ↦ ((p.2 τ : GL C ℂ) : Matrix C C ℂ)‖) ^ l :=
+  (pow_le_pow_right₀ (one_le_norm_val_of_mem_unitaryGroupOf signMatrix_mem_unitary
+    (piPairHom ε ε' T p).property) hkl).trans
+    (pow_le_pow_left₀ (norm_nonneg _) (norm_piPairHom_le ε ε' T p) _)
 
 end Norm
 

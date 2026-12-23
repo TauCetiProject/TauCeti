@@ -29,7 +29,6 @@ most `c` and those of `A - B` norm at most `ε`, again with no factorial
 
 ## Main results
 
-* `Matrix.norm_toLp_row_le_sqrt_card_mul`: the Euclidean norm of every row is at most `√n * c`.
 * `Matrix.norm_det_le_sqrt_card_mul_pow`: `‖det A‖ ≤ (√n * c) ^ n`.
 * `Matrix.norm_det_sub_det_le_sqrt_card`: `‖det A - det B‖ ≤ n * (√n * c) ^ (n - 1) * (√n * ε)`.
 
@@ -43,19 +42,7 @@ public section
 
 namespace Matrix
 
-variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
-
-/-- **The Euclidean row bound.** If every entry of a matrix `X` with `n` columns has norm at most
-`d`, then every row of `X`, as a vector of `PiLp 2`, has norm at most `√n * d`. -/
-theorem norm_toLp_row_le_sqrt_card_mul {E : Type*} [SeminormedAddCommGroup E] {X : Matrix m n E}
-    {d : ℝ} (hX : ∀ i j, ‖X i j‖ ≤ d) (i : m) :
-    ‖WithLp.toLp 2 (X i)‖ ≤ √(Fintype.card n : ℝ) * d := by
-  rcases isEmpty_or_nonempty n with hn | ⟨⟨j⟩⟩
-  · simp [Subsingleton.elim (WithLp.toLp 2 (X i)) 0]
-  exact (PiLp.norm_le_sqrt_card_mul_norm_ofLp _).trans (mul_le_mul_of_nonneg_left
-    ((pi_norm_le_iff_of_nonneg ((norm_nonneg _).trans (hX i j))).2 (hX i)) (Real.sqrt_nonneg _))
-
-variable [DecidableEq n]
+variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **Hadamard's bound for entrywise bounded matrices.** If every entry of a square matrix `A` of
 size `n` has norm at most `c`, then `‖det A‖ ≤ (√n * c) ^ n`. -/
@@ -64,7 +51,7 @@ theorem norm_det_le_sqrt_card_mul_pow {A : Matrix n n 𝕜} {c : ℝ} (hA : ∀ 
   refine (norm_det_le_prod_norm_toLp A).trans ?_
   rw [← Finset.card_univ, ← Finset.prod_const]
   exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦
-    norm_toLp_row_le_sqrt_card_mul hA j
+    PiLp.norm_le_sqrt_card_mul_of_forall_norm_le (hA j)
 
 /-- **Hadamard's bound for the variation of the determinant.** If the entries of the square
 matrices `A` and `B` of size `n` have norm at most `c` and those of `A - B` norm at most `ε`, then
@@ -82,7 +69,8 @@ theorem norm_det_sub_det_le_sqrt_card {A B : Matrix n n 𝕜} {c ε : ℝ}
   let rows (X : Matrix n n 𝕜) : n → EuclideanSpace 𝕜 n := fun i ↦ WithLp.toLp 2 (X i)
   have hrows {X : Matrix n n 𝕜} {d : ℝ} (hd : 0 ≤ d) (hX : ∀ i j, ‖X i j‖ ≤ d) :
       ‖rows X‖ ≤ √(Fintype.card n : ℝ) * d :=
-    (pi_norm_le_iff_of_nonneg (by positivity)).2 (norm_toLp_row_le_sqrt_card_mul hX)
+    (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦
+      PiLp.norm_le_sqrt_card_mul_of_forall_norm_le (hX i)
   have hsub : rows A - rows B = rows (A - B) := by
     funext i
     simp only [rows, Pi.sub_apply, ← WithLp.toLp_sub]

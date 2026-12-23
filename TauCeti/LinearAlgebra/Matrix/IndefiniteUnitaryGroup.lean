@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The indefinite unitary group `U(p, q)`
@@ -84,6 +85,8 @@ The basic structure of these groups is recorded here.
 * `Matrix.det_mem_unitary_of_mem_unitaryGroupOf`: `star (det g) * det g = 1`.
 * `Matrix.unitaryGroupOf.scalarHom_injective`: the embedding of the unitary scalars is
   injective.
+* `Matrix.unitaryGroupOf.val_scalarHom_mul`, `Matrix.unitaryGroupOf.val_scalarHom_inv_mul`: `ζ g`
+  has the matrix `ζ • g`, and `ζ⁻¹ g` has the matrix `star ζ • g`.
 * `TauCeti.Matrix.mem_indefiniteUnitaryGroup_iff'`: membership in `U(p, q)` as the equation
   `g * J * star g = J`.
 * `TauCeti.Matrix.val_inv_of_mem_indefiniteUnitaryGroup`: the inverse of `g ∈ U(p, q)` is
@@ -108,6 +111,15 @@ The basic structure of these groups is recorded here.
   Press (1999), Chapter 3.
 * G. Baldi and E. Ullmo, *Special subvarieties of non-arithmetic ball quotients and Hodge theory*,
   Ann. of Math. 197 (2023), Section 2, for the matrix description of `U(1, n)`.
+
+## Attribution
+
+`Matrix.unitaryGroupOf.val_scalarHom_inv_mul` is adapted from `New.val_scalarIsometry_inv_mul` in
+`src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean. There `ζ`
+is a scalar with `ζ * star ζ = 1` and the isometry is a bare element; here `ζ ∈ unitary R` and the
+isometry is `scalarHom A ζ`.
 -/
 
 public section
@@ -228,6 +240,18 @@ theorem val_scalarHom (u : unitary R) :
 theorem scalarHom_injective [Nonempty n] : Function.Injective (scalarHom A) := fun u v h => by
   rw [unitaryGroupOf.ext_iff, val_scalarHom, val_scalarHom] at h
   exact Subtype.ext (scalar_inj.mp h)
+
+/-- Multiplying an isometry `g` by the unitary scalar `ζ` multiplies its matrix by `ζ`. -/
+theorem val_scalarHom_mul (ζ : unitary R) (g : unitaryGroupOf A) :
+    ((scalarHom A ζ * g : unitaryGroupOf A) : GL n R).val = (ζ : R) • (g : GL n R).val :=
+  GeneralLinearGroup.coe_scalar_mul (Unitary.toUnits ζ) (g : GL n R)
+
+/-- Multiplying an isometry `g` by the inverse of the unitary scalar `ζ` multiplies its matrix by
+`star ζ`. -/
+theorem val_scalarHom_inv_mul (ζ : unitary R) (g : unitaryGroupOf A) :
+    (((scalarHom A ζ)⁻¹ * g : unitaryGroupOf A) : GL n R).val =
+      (star ζ : R) • (g : GL n R).val := by
+  rw [← map_inv, val_scalarHom_mul, ← Unitary.star_eq_inv, Unitary.coe_star]
 
 section Congruence
 

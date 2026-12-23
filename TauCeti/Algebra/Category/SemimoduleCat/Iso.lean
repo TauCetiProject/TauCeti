@@ -6,18 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Semi
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
-# Inverses of isomorphisms of semimodules
+# Isomorphisms of semimodules
 
 An isomorphism in `SemimoduleCat R` whose forward map is a given linear equivalence has the
 inverse of that equivalence as its inverse map. This reads the inverse of an isomorphism off a
 computation of its forward map, through `CategoryTheory.Iso.toLinearEquivₛ`.
+
+The base changes of the two directions of an isomorphism in `SemimoduleCat R` cancel
+(`CategoryTheory.Iso.baseChange_inv_baseChange_hom_apply` and
+`CategoryTheory.Iso.baseChange_hom_baseChange_inv_apply`).
 -/
 
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace SemimoduleCat
 
@@ -31,3 +38,25 @@ theorem inv_hom_eq_symm_toLinearMap (e : M ≅ N) {f : M ≃ₗ[R] N}
   rfl
 
 end SemimoduleCat
+
+namespace CategoryTheory.Iso
+
+variable {R : Type*} [CommSemiring R] {M N : SemimoduleCat R} (e : M ≅ N)
+  (A : Type*) [Semiring A] [Algebra R A]
+
+/-- The base change of the inverse of an isomorphism of semimodules undoes the base change of its
+forward map. -/
+@[simp]
+theorem baseChange_inv_baseChange_hom_apply (x : A ⊗[R] M) :
+    e.inv.hom.baseChange A (e.hom.hom.baseChange A x) = x :=
+  LinearMap.baseChange_leftInverse
+    (by rw [← SemimoduleCat.hom_comp, e.hom_inv_id, SemimoduleCat.hom_id]) x
+
+/-- The base change of the forward map of an isomorphism of semimodules undoes the base change of
+its inverse. -/
+@[simp]
+theorem baseChange_hom_baseChange_inv_apply (y : A ⊗[R] N) :
+    e.hom.hom.baseChange A (e.inv.hom.baseChange A y) = y :=
+  e.symm.baseChange_inv_baseChange_hom_apply A y
+
+end CategoryTheory.Iso

@@ -727,18 +727,32 @@ theorem image_val_toOfSimpleGraphFinset (S : Finset V) :
 @[simp]
 theorem toOfSimpleGraphFinset_map_val
     (S : Finset (Graph.ofSimpleGraph G).vertexSet) :
-    G.toOfSimpleGraphFinset (S.map ⟨Subtype.val, Subtype.val_injective⟩) = S := by
+    G.toOfSimpleGraphFinset (S.map (Function.Embedding.subtype _)) = S := by
   rw [toOfSimpleGraphFinset, Finset.map_map]
   have h :
-      (⟨Subtype.val, Subtype.val_injective⟩ :
-          (Graph.ofSimpleGraph G).vertexSet ↪ V).trans
-        G.ofSimpleGraphVertexEquiv.toEmbedding =
-          Function.Embedding.refl _ := by
+      (Function.Embedding.subtype _).trans G.ofSimpleGraphVertexEquiv.toEmbedding =
+        Function.Embedding.refl _ := by
     ext x
     have hx := G.ofSimpleGraphVertexEquiv.apply_symm_apply x
     rw [G.ofSimpleGraphVertexEquiv_symm_apply] at hx
     exact congrArg Subtype.val hx
   rw [h, Finset.map_refl]
+
+/-- Including a finite vertex set in `Graph.ofSimpleGraph G` and mapping it back along the subtype
+embedding returns the original set. -/
+@[simp]
+theorem map_val_toOfSimpleGraphFinset (S : Finset V) :
+    (G.toOfSimpleGraphFinset S).map (Function.Embedding.subtype _) = S := by
+  ext x
+  simp [toOfSimpleGraphFinset_eq_map]
+
+/-- Every vertex of `G` is an actual vertex of `Graph.ofSimpleGraph G`, so quantifying over finite
+vertex sets of `Graph.ofSimpleGraph G`, read in `V` along the subtype embedding, is the same as
+quantifying over finite sets of vertices of `G`. -/
+theorem forall_finset_map_subtype_ofSimpleGraph_iff (P : Finset V → Prop) :
+    (∀ S : Finset (Graph.ofSimpleGraph G).vertexSet,
+      P (S.map (Function.Embedding.subtype _))) ↔ ∀ S, P S :=
+  ⟨fun h S ↦ G.map_val_toOfSimpleGraphFinset S ▸ h _, fun h _ ↦ h _⟩
 
 end OfSimpleGraphFinset
 

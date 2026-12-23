@@ -41,7 +41,8 @@ from the structure's laws.
   `inner_proj` between them and `proj`, the normalization `proj_univ : P(X) = 1`, and the
   multiplicativity law `proj_inter`.
 * `proj_idem`, `isSelfAdjoint_proj`, `isPositive_proj`, `proj_mul_eq_left_of_subset`,
-  `range_proj_mono`, `proj_eq_zero_iff_range_eq_bot`, `proj_union`, `proj_compl`,
+  `range_proj_mono`, `proj_eq_zero_iff_range_eq_bot`, `proj_union`,
+  `range_proj_union`, `proj_compl`,
   `norm_proj_apply_le`:
   the classical PVM laws, recovered from the structure.
 * `instCompleteSpaceRangeProj`, `starProjection_range_proj`: the range of `P(B)` is complete, and
@@ -266,6 +267,21 @@ lemma proj_union (P : ProjValMeasure X H) {B₁ B₂ : Set X}
     push_cast
     ring
   exact ContinuousLinearMap.eq_of_diagonal _ _ hdiag
+
+/-- The range of the projection of a union is the sum of the ranges. The sets need not be
+disjoint. -/
+theorem range_proj_union (P : ProjValMeasure X H) {B C : Set X} (hB : MeasurableSet B)
+    (hC : MeasurableSet C) :
+    (P.proj (B ∪ C) (hB.union hC)).range = (P.proj B hB).range ⊔ (P.proj C hC).range := by
+  refine le_antisymm ?_ (sup_le (P.range_proj_mono Set.subset_union_left hB _)
+    (P.range_proj_mono Set.subset_union_right hC _))
+  rintro _ ⟨x, rfl⟩
+  have h : P.proj (B ∪ C) (hB.union hC) = P.proj B hB + P.proj (C \ B) (hC.diff hB) := by
+    rw [← P.proj_union hB (hC.diff hB) Set.disjoint_sdiff_right]
+    exact P.proj_congr Set.union_sdiff_self.symm _ _
+  rw [h]
+  exact Submodule.add_mem_sup ⟨x, rfl⟩
+    (P.range_proj_mono Set.sdiff_subset (hC.diff hB) hC ⟨x, rfl⟩)
 
 /-- **Complementation**: the projection of a complement is the complementary
 projection. -/

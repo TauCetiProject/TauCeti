@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.BaseChange
 import TauCeti.LinearAlgebra.Projection.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # Scalar extension of smooth invariants at invertible pro-order
@@ -18,6 +19,11 @@ identifies the fixed vectors after specialization along a quotient of the coeffi
 The comparison is the base change of the inclusion of the invariant submodule, and its inverse
 is induced by `Representation.smoothAverage` with its codomain restricted to the invariants. Both
 come from `LinearMap.IsProj.baseChangeEquiv`.
+
+If the pro-order of `K` is only invertible in `B`, averaging after scalar extension still gives a
+map `Representation.coinvariantsAverage` from the coinvariants over `A` to the invariants in
+`B ⊗[A] V`. For `A = ℤ` and `B` a field of characteristic zero, its kernel is the torsion of the
+integral coinvariants (`Representation.coinvariantsAverage_eq_zero_iff`).
 -/
 
 public section
@@ -96,5 +102,69 @@ theorem invariantsBaseChangeMap_bijective_of_hasUnitProOrder :
     Function.Bijective (σ.invariantsBaseChangeMap (A := B)) := by
   rw [← σ.toLinearMap_invariantsBaseChangeEquivOfHasUnitProOrder hK, LinearEquiv.coe_toLinearMap]
   exact (σ.invariantsBaseChangeEquivOfHasUnitProOrder hK).bijective
+
+/-! ### Averaging coinvariants after scalar extension -/
+
+section Coinvariants
+
+variable (hB : TauCeti.HasUnitProOrder B K)
+
+/-- **Averaging coinvariants after extension of scalars.** If the pro-order of `K` is invertible in
+the `A`-algebra `B`, but not necessarily in `A`, the average of `1 ⊗ v` in `B ⊗[A] V` depends only
+on the class of `v` in the coinvariants `V_K`. For `A = ℤ` and `B = ℚ` this is rational averaging
+of integral coinvariants, which forgets exactly their torsion
+(`Representation.coinvariantsAverage_eq_zero_iff`). -/
+noncomputable def coinvariantsAverage : Coinvariants σ →ₗ[A] B ⊗[A] V :=
+  Coinvariants.lift σ
+    (((σ.baseChange B).smoothAverage hB).restrictScalars A ∘ₗ TensorProduct.mk A B V 1) fun k ↦
+      LinearMap.ext fun v ↦ by
+        simpa using (σ.baseChange B).smoothAverage_apply_apply hB k (1 ⊗ₜ[A] v)
+
+/-- On the class of `v`, `coinvariantsAverage` is the average of `1 ⊗ v`. -/
+@[simp]
+theorem coinvariantsAverage_mk (v : V) :
+    σ.coinvariantsAverage hB (Coinvariants.mk σ v) =
+      (σ.baseChange B).smoothAverage hB (1 ⊗ₜ[A] v) := by
+  rw [coinvariantsAverage, Coinvariants.lift_mk, LinearMap.comp_apply, TensorProduct.mk_apply,
+    LinearMap.restrictScalars_apply]
+
+/-- The averages of coinvariants are invariant. -/
+theorem coinvariantsAverage_mem_invariants (c : Coinvariants σ) :
+    σ.coinvariantsAverage hB c ∈ (σ.baseChange B).invariants := by
+  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective σ c
+  rw [coinvariantsAverage_mk]
+  exact (σ.baseChange B).smoothAverage_apply_mem_invariants hB _
+
+/-- Averaging coinvariants is natural in intertwining maps. -/
+theorem coinvariantsAverage_map {W : Type*} [AddCommGroup W] [Module A W]
+    {ρ : Representation A K W} [IsSmooth ρ] (f : σ.IntertwiningMap ρ) (c : Coinvariants σ) :
+    ρ.coinvariantsAverage hB (Coinvariants.map σ ρ f c) =
+      f.toLinearMap.baseChange B (σ.coinvariantsAverage hB c) := by
+  obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective σ c
+  simpa only [Coinvariants.map_mk, coinvariantsAverage_mk, ← IntertwiningMap.toLinearMap_baseChange,
+    IntertwiningMap.coe_toLinearMap, IntertwiningMap.baseChange_tmul] using
+    (IntertwiningMap.map_smoothAverage _ hB (f.baseChange B) (1 ⊗ₜ[A] v)).symm
+
+end Coinvariants
+
+/-- **Averaging integral coinvariants over a field of characteristic zero forgets exactly the
+torsion.** -/
+theorem coinvariantsAverage_eq_zero_iff {F K V : Type*} [Field F] [CharZero F] [Group K]
+    [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V]
+    (σ : Representation ℤ K V) [IsSmooth σ] (hF : TauCeti.HasUnitProOrder F K)
+    {c : Coinvariants σ} : σ.coinvariantsAverage hF c = 0 ↔ IsOfFinAddOrder c := by
+  rw [← TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder (A := F)]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective σ c
+    -- The class of `1 ⊗ v` does not change on averaging, since it is constant on the orbit.
+    have hmk := (σ.baseChange F).map_smoothAverage_of_forall_apply_eq hF
+      ((Coinvariants.mk σ).baseChange F) (v := 1 ⊗ₜ[ℤ] v) fun k ↦ by
+        rw [baseChange_apply, LinearMap.baseChange_tmul, LinearMap.baseChange_tmul,
+          LinearMap.baseChange_tmul, Coinvariants.mk_self_apply]
+    rwa [← coinvariantsAverage_mk, h, map_zero, LinearMap.baseChange_tmul, eq_comm] at hmk
+  · rw [← one_smul F (σ.coinvariantsAverage hF c), ← LinearMap.liftBaseChange_tmul]
+    -- `h` uses the `ℤ`-action underlying the additive group of coinvariants, which is by definition
+    -- the one descended from `V`.
+    exact (congrArg _ h).trans (map_zero _)
 
 end Representation

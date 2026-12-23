@@ -27,8 +27,10 @@ homeomorphism sending its pole to `0`. Its `0`-skeleton is `{0}`
 (`TauCeti.skeletonLT_addCircleCWComplex_one`) and its `1`-skeleton is everything
 (`TauCeti.skeletonLT_addCircleCWComplex_two`); it is finite
 (`TauCeti.finite_addCircleCWComplex`), has no cells of dimension at least `2`
-(`TauCeti.isEmpty_cell_addCircleCWComplex`), and its `0`-cell is the point `0`
-(`TauCeti.map_addCircleCWComplex_zero`). This is the form of a CW structure on a base space
+(`TauCeti.isEmpty_cell_addCircleCWComplex`) and exactly one cell in each of the dimensions `0`
+and `1` (`TauCeti.nat_card_cell_addCircleCWComplex`), its `0`-cell is the point `0`
+(`TauCeti.map_addCircleCWComplex_zero`), and its open `1`-cell is the complement of `0`
+(`TauCeti.openCell_addCircleCWComplex_one`). This is the form of a CW structure on a base space
 that Brown's twisted complexes and their Serre spectral sequences consume, with the base point
 `0` as the `0`-cell.
 
@@ -153,6 +155,46 @@ theorem isEmpty_cell_addCircleCWComplex {m : ℕ} (hm : 2 ≤ m) :
     (C' := (univ : Set (AddCircle p))) (D' := ∅)
     (image_univ_of_surjective (sphereHomeomorphAddCircle p).surjective) (image_empty _)
     m).isEmpty_congr.2 (isEmpty_cell_sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2) hm)
+
+/-- The CW structure on the additive circle has one cell in dimension `0` and one in dimension
+`1`. -/
+theorem nat_card_cell_addCircleCWComplex (m : ℕ) :
+    letI := addCircleCWComplex p
+    Nat.card (cell (univ : Set (AddCircle p)) m) =
+      (if m = 0 then 1 else 0) + if m = 1 then 1 else 0 :=
+  letI := sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2)
+  (Nat.card_congr ((sphereHomeomorphAddCircle p).isClosedEmbedding.relCWComplexCellEquiv
+    (C := (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))) (D := ∅)
+    (C' := (univ : Set (AddCircle p))) (D' := ∅)
+    (image_univ_of_surjective (sphereHomeomorphAddCircle p).surjective) (image_empty _) m)).trans
+    (nat_card_cell_sphereSpaceCWComplex (Fintype.card_fin 2) m)
+
+/-- The open `1`-cell of the CW structure on the additive circle is the complement of `0`: it is
+disjoint from the `0`-skeleton `{0}`, and it is the only cell besides the `0`-cell at `0`. -/
+theorem openCell_addCircleCWComplex_one
+    (i : letI := addCircleCWComplex p; cell (univ : Set (AddCircle p)) 1) :
+    letI := addCircleCWComplex p
+    openCell (C := (univ : Set (AddCircle p))) 1 i = {0}ᶜ := by
+  let _ := addCircleCWComplex p
+  refine subset_antisymm (fun x hx h0 ↦ ?_) fun x hx ↦ ?_
+  · refine (disjoint_skeletonLT_openCell (C := (univ : Set (AddCircle p))) (n := 1)
+      le_rfl).ne_of_mem ?_ hx rfl
+    rw [skeletonLT_addCircleCWComplex_one, h0]
+    exact mem_singleton _
+  have hx' : x ∈ ⋃ (m : ℕ) (j : cell (univ : Set (AddCircle p)) m), openCell m j := by
+    rw [CWComplex.iUnion_openCell_eq_complex]
+    exact mem_univ x
+  obtain ⟨m, j, hj⟩ := mem_iUnion₂.1 hx'
+  match m, j, hj with
+  | 0, j, hj =>
+    rw [openCell_zero_eq_singleton, map_addCircleCWComplex_zero] at hj
+    exact (hx hj).elim
+  | 1, j, hj =>
+    have : Subsingleton (cell (univ : Set (AddCircle p)) 1) :=
+      (Nat.card_eq_one_iff_unique.1 (by simp [nat_card_cell_addCircleCWComplex])).1
+    rwa [Subsingleton.elim j i] at hj
+  | m + 2, j, _ =>
+    exact ((isEmpty_cell_addCircleCWComplex p (m := m + 2) (by omega)).false j).elim
 
 /-- The `1`-skeleton of the CW structure on the additive circle, `skeletonLT 2`, is everything:
 there are no cells of dimension greater than `1`. -/

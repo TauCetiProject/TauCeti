@@ -43,6 +43,9 @@ As a consequence, `H¹(G, A) → H¹(G, A'')` is injective exactly when, for eve
   given by `i`.
 * `TauCeti.NonabelianH1.IsGroupExtension.orbitRelQuotientTwistEquiv`: the bijection from the
   quotient of `H¹(G, ₍c₎A')` by `(₍p ∘ c₎A'')ᴳ` onto the fibre over the class of `p ∘ c`.
+* `TauCeti.NonabelianH1.IsGroupExtension.equivOfRightInverse`: for a `G`-equivariant continuous
+  section `s` of `p` such that `H¹(G, ₍s ∘ c₎A')` is trivial for each cocycle `c` of `A''`, the
+  maps of `p` and `s` are inverse bijections `H¹(G, A) ≃ H¹(G, A'')`.
 
 ## Main results
 
@@ -52,6 +55,9 @@ As a consequence, `H¹(G, A) → H¹(G, A'')` is injective exactly when, for eve
   lies over the class of `p ∘ c` exactly when it comes from `H¹(G, ₍c₎A')` under the twisting
   bijection.
 * `TauCeti.NonabelianH1.IsGroupExtension.map_injective_iff`: the injectivity criterion.
+* `TauCeti.NonabelianH1.IsGroupExtension.map_injective_of_rightInverse`: for an extension with a
+  `G`-equivariant continuous section `s`, the map is injective when `H¹(G, ₍s ∘ c₎A')` is trivial
+  for each cocycle `c` of `A''`.
 
 ## References
 
@@ -211,6 +217,67 @@ theorem map_injective_iff :
     rw [map_mk, eq_comm, hE.map_eq_mk_map_iff_mem_range c] at hxx'
     obtain ⟨y, rfl⟩ := hxx'
     simp [h c y]
+
+section Split
+
+variable {s : A'' →ₜ* A} (hs : ∀ (g : G) (a : A''), s (ContinuousMonoidHom.id G g • a) = g • s a)
+
+/-- **Injectivity for a split extension**: let `s` be a `G`-equivariant continuous section of `p`.
+If `H¹(G, ₍s ∘ c₎A')` is trivial for each cocycle `c` of `A''`, then `H¹(G, A) → H¹(G, A'')` is
+injective. -/
+theorem map_injective_of_rightInverse (hps : Function.RightInverse s p)
+    (h : ∀ c : Cocycle G A'', Subsingleton (NonabelianH1 G
+      (Twist.ker (c.map (ContinuousMonoidHom.id G) s hs) p hE.compatible_right))) :
+    Function.Injective (map (ContinuousMonoidHom.id G) p hE.compatible_right) := by
+  intro x x' hxx'
+  induction x using induction_on with | mk f =>
+  -- Both classes lie in the fibre over `p ∘ f`, which is also the image of `c = s ∘ p ∘ f`.
+  set c := (f.map (ContinuousMonoidHom.id G) p hE.compatible_right).map
+    (ContinuousMonoidHom.id G) s hs
+  have := h (f.map (ContinuousMonoidHom.id G) p hE.compatible_right)
+  have hc : c.map (ContinuousMonoidHom.id G) p hE.compatible_right =
+      f.map (ContinuousMonoidHom.id G) p hE.compatible_right :=
+    Cocycle.ext fun g ↦ by simp [c, hps _]
+  have hf : map (ContinuousMonoidHom.id G) p hE.compatible_right (NonabelianH1.mk f) =
+      NonabelianH1.mk (c.map (ContinuousMonoidHom.id G) p hE.compatible_right) :=
+    (map_mk _ _ _ f).trans (congrArg NonabelianH1.mk hc.symm)
+  obtain ⟨y, hy⟩ := (hE.map_eq_mk_map_iff_mem_range c).mp hf
+  obtain ⟨y', hy'⟩ := (hE.map_eq_mk_map_iff_mem_range c).mp (hxx'.symm.trans hf)
+  rw [← hy, ← hy', Subsingleton.elim y y']
+
+/-- **`H¹` of a split extension**: let `s` be a `G`-equivariant continuous section of `p`. If
+`H¹(G, ₍s ∘ c₎A')` is trivial for each cocycle `c` of `A''`, then `p` and `s` induce inverse
+bijections between `H¹(G, A)` and `H¹(G, A'')`. -/
+def equivOfRightInverse (hps : Function.RightInverse s p)
+    (h : ∀ c : Cocycle G A'', Subsingleton (NonabelianH1 G
+      (Twist.ker (c.map (ContinuousMonoidHom.id G) s hs) p hE.compatible_right))) :
+    NonabelianH1 G A ≃ NonabelianH1 G A'' where
+  toFun := map (ContinuousMonoidHom.id G) p hE.compatible_right
+  invFun := map (ContinuousMonoidHom.id G) s hs
+  left_inv _ := hE.map_injective_of_rightInverse hs hps h
+    (map_leftInverse hs hE.compatible_right (fun _ ↦ rfl) hps _)
+  right_inv := map_leftInverse hs hE.compatible_right (fun _ ↦ rfl) hps
+
+/-- The bijection `TauCeti.NonabelianH1.IsGroupExtension.equivOfRightInverse` is the map of `p`. -/
+@[simp]
+theorem equivOfRightInverse_apply (hps : Function.RightInverse s p)
+    (h : ∀ c : Cocycle G A'', Subsingleton (NonabelianH1 G
+      (Twist.ker (c.map (ContinuousMonoidHom.id G) s hs) p hE.compatible_right)))
+    (x : NonabelianH1 G A) :
+    hE.equivOfRightInverse hs hps h x = map (ContinuousMonoidHom.id G) p hE.compatible_right x :=
+  (rfl)
+
+/-- The inverse of `TauCeti.NonabelianH1.IsGroupExtension.equivOfRightInverse` is the map of the
+section `s`. -/
+@[simp]
+theorem equivOfRightInverse_symm_apply (hps : Function.RightInverse s p)
+    (h : ∀ c : Cocycle G A'', Subsingleton (NonabelianH1 G
+      (Twist.ker (c.map (ContinuousMonoidHom.id G) s hs) p hE.compatible_right)))
+    (y : NonabelianH1 G A'') :
+    (hE.equivOfRightInverse hs hps h).symm y = map (ContinuousMonoidHom.id G) s hs y :=
+  (rfl)
+
+end Split
 
 end IsGroupExtension
 

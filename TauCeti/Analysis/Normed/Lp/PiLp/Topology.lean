@@ -21,6 +21,9 @@ Mathlib has no `ContinuousSub` instance on `Π i, β i`.
 
 All these classes are propositions, so for `1 ≤ p` and normed factors these instances form no
 diamond with the ones coming from the normed structure on `PiLp p β`.
+
+Finally, `PiLp.continuous_sumElim_ofLp` extends the coordinates of a point of `PiLp p` by a fixed
+family on a second index type continuously; for instance `w ↦ (1, w)` on Euclidean space.
 -/
 
 public section
@@ -75,5 +78,14 @@ instance instContinuousSMul {R : Type*} [TopologicalSpace R] [∀ i, SMul R (β 
     [∀ i, ContinuousSMul R (β i)] : ContinuousSMul R (PiLp p β) :=
   (PiLp.homeomorph p β).isInducing.continuousSMul continuous_id fun {c x} ↦
     WithLp.ofLp_smul p c x
+
+/-- For every exponent, extending the coordinates of a point of `PiLp p (fun _ : ι ↦ R)` by a fixed
+family `f` on a second index type `κ` gives a continuous map to `κ ⊕ ι → R`. For instance, the
+homogeneous lift `w ↦ (1, w)` of Euclidean space is continuous. -/
+theorem continuous_sumElim_ofLp {κ R : Type*} [TopologicalSpace R] (f : κ → R) :
+    Continuous fun x : PiLp p (fun _ : ι ↦ R) ↦ (Sum.elim f x.ofLp : κ ⊕ ι → R) :=
+  continuous_pi fun j ↦ by
+    rcases j with j | j
+    exacts [continuous_const, PiLp.continuous_apply p _ j]
 
 end PiLp

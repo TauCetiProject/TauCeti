@@ -36,6 +36,8 @@ essentially bounded near `x`, has derivative `f x` at `x` for its indefinite int
 ## Main results
 
 * `ContinuousAt.approximatelyContinuousAt`: continuity implies approximate continuity.
+* `ContinuousWithinAt.approximatelyContinuousAt`: so does continuity within a set whose
+  complement has density `0` at the point.
 * `ContinuousAt.comp_approximatelyContinuousAt`, `TauCeti.ApproximatelyContinuousAt.prodMk`,
   `TauCeti.ApproximatelyContinuousAt.add`, `TauCeti.ApproximatelyContinuousAt.mul`: stability
   under composition with a function continuous at `f x`, pairing and arithmetic operations.
@@ -135,16 +137,27 @@ theorem prodMk {g : α → γ} (hf : ApproximatelyContinuousAt μ f x)
 
 end ApproximatelyContinuousAt
 
-/-- A function continuous at `x` is approximately continuous at `x`. -/
-theorem _root_.ContinuousAt.approximatelyContinuousAt (hf : ContinuousAt f x) :
+/-- A function continuous at `x` within a set `s` is approximately continuous at `x` as soon as
+the complement of `s` has density `0` at `x`. -/
+theorem _root_.ContinuousWithinAt.approximatelyContinuousAt {s : Set α}
+    (hf : ContinuousWithinAt f s x) (hx : x ∈ essentialExterior μ sᶜ) :
     ApproximatelyContinuousAt μ f x := by
   rw [approximatelyContinuousAt_iff_mem_essentialExterior]
   intro ε hε
-  -- Near `x`, `f` is within `ε` of `f x`, so the set in question misses a neighbourhood of `x`.
-  obtain ⟨δ, hδ, hδf⟩ := Metric.continuousAt_iff.1 hf ε hε
-  refine compl_closure_subset_essentialExterior fun hcl => ?_
-  obtain ⟨y, hy, hyx⟩ := Metric.mem_closure_iff.1 hcl δ hδ
-  exact (not_lt.2 hy) (hδf (by rwa [dist_comm]))
+  -- Near `x`, the points of `s` are mapped within `ε` of `f x`, so near `x` the set in question
+  -- lies in the complement of `s`.
+  obtain ⟨δ, hδ, hδf⟩ := Metric.continuousWithinAt_iff.1 hf ε hε
+  have hsub : {y | ε ≤ dist (f y) (f x)} ∩ ball x δ ⊆ sᶜ := fun y hy hys =>
+    (not_lt.2 hy.1) (hδf hys hy.2)
+  refine (mem_essentialExterior_congr_of_eventuallyEq (inter_eventuallyEqSet_left.mpr ?_)).1
+    (essentialExterior_anti hsub hx)
+  filter_upwards [ball_mem_nhds x hδ] with y hy _ using hy
+
+/-- A function continuous at `x` is approximately continuous at `x`. -/
+theorem _root_.ContinuousAt.approximatelyContinuousAt (hf : ContinuousAt f x) :
+    ApproximatelyContinuousAt μ f x :=
+  hf.continuousWithinAt.approximatelyContinuousAt (s := univ)
+    (compl_closure_subset_essentialExterior (by simp))
 
 /-- A constant function is approximately continuous everywhere. -/
 theorem approximatelyContinuousAt_const {b : β} : ApproximatelyContinuousAt μ (fun _ => b) x :=

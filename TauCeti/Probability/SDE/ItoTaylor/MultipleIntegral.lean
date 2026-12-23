@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
 import TauCeti.Probability.BrownianMotion.Predictable
 import TauCeti.Probability.Process.Indistinguishable
+import TauCeti.Probability.Process.TimeIntegral
 
 /-!
 # Multiple Itô integrals
@@ -27,7 +29,12 @@ it is described by a predicate `IsMultipleItoIntegral ℱ P W g α J`. The integ
 integral has to be predictable; at each noise step the integral of `α` may be replaced by a
 predictable process that agrees with it almost everywhere on each `(0, T] × Ω`.
 
-Existence of `I_α[g]` for general `α` and `g` is not treated here.
+For a nonempty multi-index the outermost integration produces continuous paths, so every multiple
+Itô integral of a nonempty multi-index has almost surely continuous paths. If `g` is strongly
+progressive with almost surely continuous paths and the processes `W j` are pre-Brownian motions
+relative to the filtration with almost surely continuous paths, then `I_α[g]` exists for every `α`
+and may be chosen strongly progressive. Such a version is again an admissible integrand: its paths
+are locally integrable in time, and it has a predictable representative with an Itô integral.
 
 ## Main definitions
 
@@ -40,6 +47,10 @@ Existence of `I_α[g]` for general `α` and `g` is not treated here.
 * `TauCeti.Probability.isMultipleItoIntegral_unique`,
   `TauCeti.Probability.IsMultipleItoIntegral.congr`: the multiple integral is determined exactly
   up to indistinguishability.
+* `TauCeti.Probability.IsMultipleItoIntegral.ae_continuous_of_ne_nil`,
+  `TauCeti.Probability.IsMultipleItoIntegral.ae_continuous`: almost sure path continuity.
+* `TauCeti.Probability.exists_isMultipleItoIntegral`: existence of a strongly progressive multiple
+  Itô integral with almost surely continuous paths.
 * `TauCeti.Probability.isMultipleItoIntegral_one_zero_iff`: `I_(0)[1] t = t`.
 * `TauCeti.Probability.isMultipleItoIntegral_one_succ_iff`: `I_(j)[1] t = W j t`.
 * `TauCeti.Probability.isMultipleItoIntegral_repeated`:
@@ -49,6 +60,8 @@ Existence of `I_α[g]` for general `α` and `g` is not treated here.
 
 * P. E. Kloeden, E. Platen, *Numerical Solution of Stochastic Differential Equations*, Springer,
   1992, §5.2, (2.1)–(2.6), pp. 167–168, and (3.6), p. 347.
+* I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
+  Springer, 1991, §3.2.D, for the existence of the Itô integral used at each noise step.
 -/
 
 public section
@@ -205,5 +218,59 @@ theorem isMultipleItoIntegral_repeated (hW : IsFilteredPreBrownianReal ℱ (W j)
   · exact ⟨.symm, .symm⟩
   · obtain rfl : i = j := by simpa using hi
     exact hW
+
+/-! ### Path continuity and existence -/
+
+/-- A multiple Itô integral for a nonempty multi-index has almost surely continuous paths, whatever
+the integrand `g`: its outermost integration is either a time integral of a process with almost
+surely locally integrable paths or an Itô integral. -/
+theorem IsMultipleItoIntegral.ae_continuous_of_ne_nil (hJ : IsMultipleItoIntegral ℱ P W g α J)
+    (hα : α ≠ []) : ∀ᵐ ω ∂P, Continuous (J · ω) := by
+  cases hJ with
+  | nil => exact absurd rfl hα
+  | time α K J _ hint hJ =>
+    filter_upwards [hint, hJ] with ω hω hJω
+    rw [show (J · ω) = fun t ↦ ∫ s, K s ω ∂timeMeasure t from funext hJω]
+    exact continuous_integral_timeMeasure hω
+  | noise α j K H J _ _ hJ => exact hJ.ae_continuous
+
+/-- A multiple Itô integral of an integrand with almost surely continuous paths has almost surely
+continuous paths. -/
+theorem IsMultipleItoIntegral.ae_continuous (hJ : IsMultipleItoIntegral ℱ P W g α J)
+    (hg : ∀ᵐ ω ∂P, Continuous (g · ω)) : ∀ᵐ ω ∂P, Continuous (J · ω) := by
+  rcases eq_or_ne α [] with rfl | hα
+  · filter_upwards [isMultipleItoIntegral_nil_iff.1 hJ, hg] with ω hJω hgω
+    rwa [show (J · ω) = (g · ω) from funext hJω]
+  · exact hJ.ae_continuous_of_ne_nil hα
+
+/-- **Existence of multiple Itô integrals.** Let `g` be strongly progressive with almost surely
+continuous paths, and let `W j` be a pre-Brownian motion relative to the filtration with almost
+surely continuous paths for every `j` whose component `j.succ` occurs in `α`. Then `g` has a
+multiple Itô integral for `α` that is strongly progressive and has almost surely continuous
+paths. -/
+theorem exists_isMultipleItoIntegral
+    (hW : ∀ j, j.succ ∈ α → IsFilteredPreBrownianReal ℱ (W j) P)
+    (hWc : ∀ j, j.succ ∈ α → ∀ᵐ ω ∂P, Continuous (W j · ω))
+    (hg : IsStronglyProgressive ℱ g) (hgc : ∀ᵐ ω ∂P, Continuous (g · ω)) :
+    ∃ J, IsMultipleItoIntegral ℱ P W g α J ∧ IsStronglyProgressive ℱ J ∧
+      ∀ᵐ ω ∂P, Continuous (J · ω) := by
+  induction α using List.reverseRecOn with
+  | nil => exact ⟨g, .nil g .rfl, hg, hgc⟩
+  | append_singleton α k ih =>
+    obtain ⟨K, hK, hKprog, hKc⟩ := ih (fun j hj ↦ hW j (List.mem_append_left _ hj))
+      (fun j hj ↦ hWc j (List.mem_append_left _ hj))
+    induction k using Fin.cases with
+    | zero =>
+      have hJ : IsMultipleItoIntegral ℱ P W g (α ++ [0]) fun t ω ↦ ∫ s, K s ω ∂timeMeasure t :=
+        .time α K _ hK (hKc.mono fun ω hω T ↦
+          memLp_one_iff_integrable.1 (hω.memLp_timeMeasure 1 T)) .rfl
+      refine ⟨_, hJ, ?_, hJ.ae_continuous_of_ne_nil (by simp)⟩
+      simpa only [timeMeasure_eq_nnvolume_restrict] using hKprog.integral_Ioc nnvolume 0
+    | succ j =>
+      have hj : j.succ ∈ α ++ [j.succ] := List.mem_append_right _ (List.mem_singleton_self _)
+      obtain ⟨H, I, -, hH, hI, hIprog, -⟩ :=
+        (hW j hj).exists_isItoIntegral_of_isStronglyProgressive (hWc j hj) hKprog
+          (hKc.mono fun ω hω T ↦ hω.memLp_timeMeasure 2 T)
+      exact ⟨I, .noise α j K H I hK (fun T ↦ (hH T).symm) hI, hIprog, hI.ae_continuous⟩
 
 end TauCeti.Probability

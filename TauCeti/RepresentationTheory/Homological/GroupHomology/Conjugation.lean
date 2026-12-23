@@ -27,6 +27,18 @@ the identity (`Subgroup.groupHomologyConj_one`), `c_g ∘ c_h = c_{gh}`
 from `H` to `gHg⁻¹` for the inclusion of `H` and the element `g⁻¹`
 (`Subgroup.groupHomologyConj_eq_conjCores`).
 
+For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on `Hₙ(N, A)` itself:
+`TauCeti.groupHomology.conjNormalMap N A g n` is the map induced by `n ↦ g n g⁻¹` on `N` and by
+`A.ρ g` on coefficients, and `TauCeti.groupHomology.conjNormalRepresentation N A n` makes
+`Hₙ(N, A)` a representation of `G` on which `N` acts trivially
+(`TauCeti.groupHomology.conjNormalMap_eq_id_of_mem`). The action of `g` is the
+conjugation-corestriction map from `N` to itself for the element `g⁻¹`
+(`TauCeti.groupHomology.conjNormalMap_eq_conjCores`). Corestriction to `Hₙ(G, A)` is invariant
+under this action (`TauCeti.groupHomology.conjNormalMap_comp_map_subtype`), so it factors through
+the coinvariants as `TauCeti.groupHomology.coresCoinvariants`. The action commutes with the
+connecting maps of short exact sequences restricted to `N`
+(`TauCeti.groupHomology.δ_comp_conjNormalMap`).
+
 ## References
 
 * K. S. Brown, *Cohomology of Groups*, Chapter III, §8.
@@ -299,3 +311,176 @@ theorem groupHomologyConj_eq_conjCores (g : G) (n : ℕ) :
     inv_inv]
 
 end Subgroup
+
+namespace TauCeti.groupHomology
+
+open _root_.groupHomology
+
+variable {k G : Type u} [CommRing k] [Group G] (N : Subgroup G) [N.Normal] (A : Rep k G)
+
+/-- The coefficient morphism of conjugation by `g ∈ G` on the homology of the normal subgroup
+`N`: the action of `g`, from `A|_N` to the pullback of `A|_N` along `n ↦ g n g⁻¹`. -/
+def conjNormalCoeff (g : G) :
+    res N.subtype A ⟶ res (MulAut.conjNormal g).toMonoidHom (res N.subtype A) :=
+  Rep.ofHom ⟨A.ρ g, fun n ↦ by
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype,
+      MulAut.conjNormal_apply, ← Module.End.mul_eq_comp, ← map_mul]
+    congr 1
+    group⟩
+
+/-- The underlying linear map of the coefficient morphism of conjugation by `g` is `A.ρ g`. -/
+@[simp]
+theorem conjNormalCoeff_hom_toLinearMap (g : G) :
+    (conjNormalCoeff N A g).hom.toLinearMap = A.ρ g :=
+  (rfl)
+
+/-- The coefficient morphism of conjugation by `g` acts by `A.ρ g`. -/
+@[simp]
+theorem conjNormalCoeff_hom_apply (g : G) (a : A) :
+    (conjNormalCoeff N A g).hom a = A.ρ g a :=
+  (rfl)
+
+/-- The action of `g ∈ G` on `Hₙ(N, A)` for a normal subgroup `N`: the map induced by the
+conjugation `n ↦ g n g⁻¹` of `N` and the action of `g` on coefficients. -/
+noncomputable def conjNormalMap (g : G) (n : ℕ) :
+    groupHomology (res N.subtype A) n ⟶ groupHomology (res N.subtype A) n :=
+  map (MulAut.conjNormal g).toMonoidHom (conjNormalCoeff N A g) n
+
+/-- The action of `g` on `Hₙ(N, A)` is the map induced by conjugation and the coefficient
+morphism `conjNormalCoeff`. -/
+theorem conjNormalMap_def (g : G) (n : ℕ) :
+    conjNormalMap N A g n = map (MulAut.conjNormal g).toMonoidHom (conjNormalCoeff N A g) n :=
+  (rfl)
+
+/-- The action of `g` on `Hₙ(N, A)` is conjugation-corestriction from `N` to itself for the
+inclusion of `N` and the conjugating element `g⁻¹`. -/
+theorem conjNormalMap_eq_conjCores (g : G) (n : ℕ) :
+    conjNormalMap N A g n =
+      conjCores A N N.subtype g⁻¹
+        (fun b ↦ by simpa using ‹N.Normal›.conj_mem _ b.property g) n := by
+  rw [conjNormalMap_def, conjCores_def]
+  refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext (by simp [MulAut.conjNormal_apply])) ?_ n
+  rw [conjNormalCoeff_hom_toLinearMap, conjCoresCoeff_hom_toLinearMap, inv_inv]
+
+/-- In degree zero, `g` sends the class of `a` in the `N`-coinvariants to the class of `g • a`. -/
+@[simp]
+theorem conjNormalMap_H0π_apply (g : G) (a : A) :
+    conjNormalMap N A g 0 (H0π (res N.subtype A) a) = H0π (res N.subtype A) (A.ρ g a) := by
+  rw [conjNormalMap_def, H0π_comp_map_apply, conjNormalCoeff_hom_apply]
+
+/-- Conjugating by `h` and then by `g` is conjugating by `g * h`. -/
+@[reassoc]
+theorem conjNormalMap_mul (g h : G) (n : ℕ) :
+    conjNormalMap N A (g * h) n = conjNormalMap N A h n ≫ conjNormalMap N A g n := by
+  rw [conjNormalMap_def, conjNormalMap_def, conjNormalMap_def, ← map_comp]
+  refine map_congr (MonoidHom.ext fun m ↦ Subtype.ext ?_) ?_ n
+  · simp [MulAut.conjNormal_apply, mul_assoc]
+  · simp only [conjNormalCoeff_hom_toLinearMap, Rep.hom_comp_toLinearMap,
+      Rep.resMap_hom_toLinearMap, map_mul, Module.End.mul_eq_comp]
+
+/-- **Conjugation by an element of `N` is trivial on `Hₙ(N, A)`.** -/
+theorem conjNormalMap_eq_id_of_mem {g : G} (hg : g ∈ N) (n : ℕ) : conjNormalMap N A g n = 𝟙 _ := by
+  let a : N := ⟨g, hg⟩
+  let φ := (MulAut.conj a).toMonoidHom
+  have hφ : ∀ x, φ x = a⁻¹⁻¹ * x * a⁻¹ := fun x ↦ by simp [φ]
+  rw [conjNormalMap_def, map_congr (g := φ)
+    (ψ := innerConjCoeff a⁻¹ φ hφ (res N.subtype A))
+    (MonoidHom.ext fun x ↦ Subtype.ext (by simp [φ, a, MulAut.conjNormal_apply]))
+    (by rw [conjNormalCoeff_hom_toLinearMap, innerConjCoeff_hom_toLinearMap]; simp [a]) n]
+  exact map_eq_id_of_inner a⁻¹ φ hφ _ _ (innerConjCoeff_hom_apply a⁻¹ φ hφ _) n
+
+/-- Conjugation by `1` is the identity of `Hₙ(N, A)`. -/
+@[simp]
+theorem conjNormalMap_one (n : ℕ) : conjNormalMap N A 1 n = 𝟙 _ :=
+  conjNormalMap_eq_id_of_mem N A N.one_mem n
+
+/-- The action of `g` on `Hₙ(N, A)` depends only on the coset `gN`. -/
+theorem conjNormalMap_eq_of_mk_eq {g g' : G} (h : (g : G ⧸ N) = g') (n : ℕ) :
+    conjNormalMap N A g n = conjNormalMap N A g' n := by
+  rw [← mul_inv_cancel_left g g', conjNormalMap_mul,
+    conjNormalMap_eq_id_of_mem N A (QuotientGroup.eq.mp h), Category.id_comp]
+
+/-- **Conjugation does not change the image of corestriction**: the action of `g` on `Hₙ(N, A)`
+followed by the map to `Hₙ(G, A)` induced by the inclusion is that map, because conjugation by
+`g` is inner on `G`. -/
+@[reassoc (attr := simp)]
+theorem conjNormalMap_comp_map_subtype (g : G) (n : ℕ) :
+    conjNormalMap N A g n ≫ map N.subtype (𝟙 (res N.subtype A)) n =
+      map N.subtype (𝟙 (res N.subtype A)) n := by
+  let φ := (MulAut.conj g).toMonoidHom
+  have hφ : ∀ x, φ x = g⁻¹⁻¹ * x * g⁻¹ := fun x ↦ by simp [φ]
+  have hinner : map φ (innerConjCoeff g⁻¹ φ hφ A) n = 𝟙 _ :=
+    map_eq_id_of_inner g⁻¹ φ hφ _ _ (innerConjCoeff_hom_apply g⁻¹ φ hφ _) n
+  conv_rhs => rw [← Category.comp_id (map N.subtype (𝟙 (res N.subtype A)) n), ← hinner]
+  rw [conjNormalMap_def, ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun m ↦ ?_) ?_ n
+  · simp [φ, MulAut.conjNormal_apply]
+  · simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, Rep.hom_id,
+      conjNormalCoeff_hom_toLinearMap, innerConjCoeff_hom_toLinearMap, inv_inv,
+      Representation.IntertwiningMap.toLinearMap_id, LinearMap.id_comp, LinearMap.comp_id]
+
+variable {N} in
+/-- The coefficient morphisms of conjugation by `g` are natural in the representation. -/
+private theorem conjNormalCoeff_naturality {X Y : Rep k G} (f : X ⟶ Y) (g : G) :
+    conjNormalCoeff N X g ≫ (resFunctor _).map ((resFunctor N.subtype).map f) =
+      (resFunctor N.subtype).map f ≫ conjNormalCoeff N Y g := by
+  ext a
+  exact hom_comm_apply f g a
+
+/-- The coefficient morphisms of conjugation by `g`, as a morphism from the restriction of a short
+complex to `N` to its pullback along `n ↦ g n g⁻¹`. -/
+private def conjNormalCoeffShortComplex (X : ShortComplex (Rep k G)) (g : G) :
+    X.map (resFunctor N.subtype) ⟶
+      (X.map (resFunctor N.subtype)).map (resFunctor (MulAut.conjNormal g).toMonoidHom) where
+  τ₁ := conjNormalCoeff N X.X₁ g
+  τ₂ := conjNormalCoeff N X.X₂ g
+  τ₃ := conjNormalCoeff N X.X₃ g
+  comm₁₂ := conjNormalCoeff_naturality X.f g
+  comm₂₃ := conjNormalCoeff_naturality X.g g
+
+/-- **Conjugation commutes with the connecting maps.** For a short exact sequence `X` of
+`G`-representations, the action of `g` on the homology of the normal subgroup `N` intertwines the
+connecting maps of the restriction of `X` to `N`. -/
+@[reassoc]
+theorem δ_comp_conjNormalMap {X : ShortComplex (Rep k G)} (hX : X.ShortExact) (g : G)
+    (i j : ℕ) (hij : j + 1 = i) :
+    δ ((shortExact_res N.subtype).2 hX) i j hij ≫ conjNormalMap N X.X₁ g j =
+      conjNormalMap N X.X₃ g i ≫ δ ((shortExact_res N.subtype).2 hX) i j hij :=
+  δ_naturality _ _ _ (conjNormalCoeffShortComplex N X g) i j hij
+
+/-- The representation of `G` on `Hₙ(N, A)` by conjugation, for a normal subgroup `N`. Elements
+of `N` act trivially (`conjNormalMap_eq_id_of_mem`). -/
+noncomputable def conjNormalRepresentation (n : ℕ) :
+    Representation k G (groupHomology (res N.subtype A) n) where
+  toFun g := (conjNormalMap N A g n).hom
+  map_one' := by rw [conjNormalMap_one, ModuleCat.hom_id, Module.End.one_eq_id]
+  map_mul' g h := by rw [conjNormalMap_mul, ModuleCat.hom_comp, Module.End.mul_eq_comp]
+
+/-- The representation of `G` on `Hₙ(N, A)` acts by `conjNormalMap`. -/
+@[simp]
+theorem conjNormalRepresentation_apply (n : ℕ) (g : G) :
+    conjNormalRepresentation N A n g = (conjNormalMap N A g n).hom :=
+  (rfl)
+
+/-- Corestriction `Hₙ(N, A) ⟶ Hₙ(G, A)`, the map induced by the inclusion, on the coinvariants of
+the conjugation action of `G` on `Hₙ(N, A)`, through which it factors
+(`conjNormalMap_comp_map_subtype`). -/
+noncomputable def coresCoinvariants (n : ℕ) :
+    Representation.Coinvariants (conjNormalRepresentation N A n) →ₗ[k] groupHomology A n :=
+  Representation.Coinvariants.lift _ (map N.subtype (𝟙 (res N.subtype A)) n).hom fun g ↦ by
+    rw [conjNormalRepresentation_apply, ← ModuleCat.hom_comp, conjNormalMap_comp_map_subtype]
+
+/-- `coresCoinvariants` sends the class of `z` to the corestriction of `z`. -/
+@[simp]
+theorem _root_.groupHomology.coresCoinvariants_mk (n : ℕ) (z : groupHomology (res N.subtype A) n) :
+    coresCoinvariants N A n (Representation.Coinvariants.mk _ z) =
+      map N.subtype (𝟙 (res N.subtype A)) n z :=
+  Representation.Coinvariants.lift_mk _ _ _ z
+
+/-- `coresCoinvariants` has the same range as corestriction. -/
+theorem range_coresCoinvariants (n : ℕ) :
+    LinearMap.range (coresCoinvariants N A n) =
+      LinearMap.range (map N.subtype (𝟙 (res N.subtype A)) n).hom :=
+  Submodule.range_liftQ _ _ _
+
+end TauCeti.groupHomology

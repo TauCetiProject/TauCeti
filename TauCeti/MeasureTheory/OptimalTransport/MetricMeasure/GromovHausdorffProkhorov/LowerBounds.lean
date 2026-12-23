@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
+import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
+import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling.Distance
+
+/-!
+# Lower bounds for the Gromov–Hausdorff–Prokhorov distance
+
+Forgetting the measures cannot increase distance: `TauCeti.ghDist_le_ghpDist` compares the
+Gromov–Hausdorff distance of the whole carriers with the Gromov–Hausdorff–Prokhorov distance.
+In particular the diameters differ by at most twice the latter distance. Neither bound needs
+full support, nor even a relation between the two total masses.
+
+For a space carrying a single atom of mass one, `TauCeti.ghpEDist_dirac_dirac_of_subsingleton`
+computes the distance to a point. It distinguishes the cost of matching the atom from the cost
+of ignoring it and comparing just the carriers.
+
+## References
+
+* R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
+  between (locally) compact metric measure spaces*, arXiv:1202.5464v1, (15), p. 10. For the
+  diameter estimate we use the factor two required by the Hausdorff distance convention here.
+* See also random-trees-lean v1.0.1, `BGW/MetricMeasure/GHPUnderlyingGH.lean`,
+  `ghDist_le_ghpDistance`, for the comparison using an infimum over ambient spaces. Here both
+  distances are compared using `TauCeti.IsMetricCoupling`.
+-/
+
+public section
+
+open MeasureTheory Set Metric GromovHausdorff
+open scoped ENNReal
+
+namespace TauCeti
+
+variable {X Y : Type*}
+
+section Comparison
+
+variable [MetricSpace X] [CompactSpace X] [Nonempty X] [MeasurableSpace X]
+  [MetricSpace Y] [CompactSpace Y] [Nonempty Y] [MeasurableSpace Y]
+
+/-- The Gromov–Hausdorff distance of the whole carriers bounds the extended
+Gromov–Hausdorff–Prokhorov distance from below, even for infinite measures. -/
+theorem ofReal_ghDist_le_ghpEDist (μ : Measure X) (ν : Measure Y) :
+    ENNReal.ofReal (ghDist X Y) ≤ ghpEDist μ ν := by
+  refine le_ghpEDist_iff.mpr fun _ hf ↦ ?_
+  rw [ghpCost_def]
+  exact hf.ofReal_ghDist_le_hausdorffEDist.trans le_self_add
+
+/-- Ignoring both measures costs at most the larger of their masses in addition to the
+Gromov–Hausdorff distance of the carriers. -/
+theorem ghpEDist_le_ofReal_ghDist_add_max_measure_univ (μ : Measure X) (ν : Measure Y) :
+    ghpEDist μ ν ≤ ENNReal.ofReal (ghDist X Y) + max (μ univ) (ν univ) := by
+  rw [ofReal_ghDist_eq_iInf_hausdorffEDist, ENNReal.iInf₂_add]
+  refine le_iInf₂ fun _ hf ↦ (ghpEDist_le_ghpCost hf μ ν).trans ?_
+  let := hf.pseudoEMetricSpace
+  rw [ghpCost_def]
+  refine add_le_add le_rfl ?_
+  simpa only [Measure.map_apply measurable_inl .univ, Measure.map_apply measurable_inr .univ,
+    preimage_univ] using levyProkhorovEDist_le_max_measure_univ (μ.map Sum.inl) (ν.map Sum.inr)
+
+/-- Forgetting the measures cannot increase the distance between compact metric spaces
+carrying finite measures. -/
+theorem ghDist_le_ghpDist (μ : Measure X) (ν : Measure Y) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] : ghDist X Y ≤ ghpDist μ ν := by
+  have h : ghpEDist μ ν ≠ ∞ := ne_top_of_le_ne_top (by simp [measure_ne_top])
+    (ghpEDist_le_ofReal_ghDist_add_max_measure_univ μ ν)
+  rw [ghpDist_def]
+  exact (ENNReal.ofReal_le_iff_le_toReal h).mp (ofReal_ghDist_le_ghpEDist μ ν)
+
+/-- The diameters of the whole carriers differ by at most twice the
+Gromov–Hausdorff–Prokhorov distance. -/
+theorem abs_diam_sub_diam_le_two_mul_ghpDist (μ : Measure X) (ν : Measure Y) [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] :
+    |diam (univ : Set X) - diam (univ : Set Y)| ≤ 2 * ghpDist μ ν :=
+  (abs_diam_sub_diam_le_two_mul_ghDist X Y).trans
+    (mul_le_mul_of_nonneg_left (ghDist_le_ghpDist μ ν) zero_le_two)
+
+end Comparison
+
+/-- The distance from a compact space with unit mass at `x` to a one-point probability space is
+its radius about `x` capped at half its diameter plus one. The cap is the cost of comparing the
+carriers without matching their atoms. -/
+theorem ghpEDist_dirac_dirac_of_subsingleton [MetricSpace X] [CompactSpace X] [MeasurableSpace X]
+    [MeasurableSingletonClass X] [MetricSpace Y] [Subsingleton Y] [MeasurableSpace Y]
+    (x : X) (y : Y) :
+    ghpEDist (Measure.dirac x) (Measure.dirac y) =
+      min (⨆ z, edist x z) (ENNReal.ofReal (diam (univ : Set X) / 2) + 1) := by
+  have : Nonempty X := ⟨x⟩
+  have : Nonempty Y := ⟨y⟩
+  rw [← ghDist_eq_diam_div_two_of_subsingleton X Y]
+  refine le_antisymm (le_min ?_ ?_) ?_
+  · -- Glue the point at the atom.
+    refine (ghpEDist_le_ghpCost (isMetricCoupling_edist_add_edist x y) _ _).trans ?_
+    rw [ghpCost_dirac_dirac, IsMetricCoupling.hausdorffEDist_range_inl_inr]
+    simp only [ciInf_subsingleton y, ciSup_subsingleton y, edist_self, add_zero,
+      min_eq_left (zero_le_one : (0 : ℝ≥0∞) ≤ 1)]
+    exact max_le le_rfl iInf_le_iSup
+  · simpa using ghpEDist_le_ofReal_ghDist_add_max_measure_univ (Measure.dirac x) (Measure.dirac y)
+  · refine le_ghpEDist_iff.mpr fun f hf ↦ ?_
+    rw [ghpCost_dirac_dirac, ← min_add_add_left]
+    refine min_le_min ?_ (add_le_add hf.ofReal_ghDist_le_hausdorffEDist le_rfl)
+    rw [hf.hausdorffEDist_range_inl_inr, add_comm]
+    refine iSup_le fun z ↦ (hf.edist_left_le x z y).trans (add_le_add le_rfl ?_)
+    simp only [ciInf_subsingleton y]
+    exact (le_iSup (fun z ↦ f z y) z).trans (le_max_left _ _)
+
+end TauCeti

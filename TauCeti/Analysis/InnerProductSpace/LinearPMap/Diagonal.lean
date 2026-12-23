@@ -71,6 +71,7 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
 * `HilbertBasis.mem_diagonalPMap_domain_iff`, `HilbertBasis.inner_diagonalPMap_apply`,
   `HilbertBasis.mem_graph_diagonalPMap_iff`: the domain, the coordinates and the graph of a
   diagonal operator.
+* `HilbertBasis.subScalar_diagonalPMap`: a scalar shift of a diagonal operator is diagonal.
 * `HilbertBasis.default_diagonalPMap_apply`: in the standard Hilbert basis of `ℓ²(ι, 𝕜)` a
   diagonal operator multiplies the entries.
 * `HilbertBasis.mem_diagonalPMap_domain_of_hasFiniteSupport`: finitely supported vectors lie in
@@ -241,6 +242,15 @@ theorem mem_graph_diagonalPMap_iff {x y : E} :
       rw [mem_diagonalPMap_domain_iff_memℓp, hf]
       exact lp.memℓp _
     exact (mem_graph_iff _).2 ⟨⟨x, hx⟩, rfl, (b.diagonalPMap_apply_eq_iff c ⟨x, hx⟩).2 h⟩
+
+/-- **Scalar shifts of a diagonal operator.** Subtracting `z I` from `b.diagonalPMap c` subtracts
+`z` from every coefficient. -/
+@[simp]
+theorem subScalar_diagonalPMap (z : 𝕜) :
+    (b.diagonalPMap c).subScalar z = b.diagonalPMap fun i ↦ c i - z := by
+  refine eq_of_eq_graph (Submodule.ext fun ⟨x, y⟩ ↦ ?_)
+  rw [mem_graph_subScalar_iff, mem_graph_diagonalPMap_iff, mem_graph_diagonalPMap_iff]
+  simp only [inner_add_right, inner_smul_right, sub_mul, eq_sub_iff_add_eq]
 
 /-- **Basis expansion of a diagonal operator.** `b.diagonalPMap c x = ∑ᵢ (c i * ⟪b i, x⟫) • b i`. -/
 theorem hasSum_diagonalPMap_apply (x : (b.diagonalPMap c).domain) :

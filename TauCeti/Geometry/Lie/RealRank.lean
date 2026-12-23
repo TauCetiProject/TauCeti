@@ -48,8 +48,8 @@ group has real rank `0`.
   `TauCeti.Lie.groupRealRank_of_isOpen` (open subgroups) and
   `TauCeti.Lie.groupRealRank_quotient` (quotients by discrete normal subgroups).
 * `TauCeti.Lie.groupRealRank_prod`: additivity over products.
-* `TauCeti.Lie.groupRealRank_eq_zero_iff`: for a group with semisimple Lie algebra, the real rank
-  is `0` exactly when the Killing form is negative definite.
+* `TauCeti.Lie.groupRealRank_eq_zero_iff_killingForm_neg`: for a group with semisimple Lie
+  algebra, the real rank is `0` exactly when the Killing form is negative definite.
 * `TauCeti.Lie.groupRealRank_eq_zero_of_not_isSemisimple`: the real rank is `0` when the Lie algebra
   is not semisimple.
 * `TauCeti.Lie.groupRealRank_eq_zero_of_compactSpace`: a compact group has real rank `0`.
@@ -169,7 +169,8 @@ theorem groupRealRank_prod [IsSemisimple ℝ (LeftInvariantDerivation I G)]
 
 /-- A real Lie group with semisimple Lie algebra has real rank `0` exactly when the Killing form of
 its Lie algebra is negative definite. -/
-theorem groupRealRank_eq_zero_iff [IsSemisimple ℝ (LeftInvariantDerivation I G)] :
+theorem groupRealRank_eq_zero_iff_killingForm_neg
+    [IsSemisimple ℝ (LeftInvariantDerivation I G)] :
     groupRealRank I G = 0 ↔ ∀ X : LeftInvariantDerivation I G, X ≠ 0 →
       killingForm ℝ (LeftInvariantDerivation I G) X X < 0 :=
   have := I.t2Space_of_lieGroup ∞ (G := G)
@@ -177,9 +178,13 @@ theorem groupRealRank_eq_zero_iff [IsSemisimple ℝ (LeftInvariantDerivation I G
   realRank_eq_zero_iff_of_isCartanInvolution hθ
 
 variable (I G) in
-/-- A compact real Lie group has real rank `0`. -/
+omit [FiniteDimensional ℝ E] in
+/-- A compact real Lie group has real rank `0`. The model space need not be assumed
+finite-dimensional, since this follows from compactness. -/
 @[simp]
 theorem groupRealRank_eq_zero_of_compactSpace [CompactSpace G] : groupRealRank I G = 0 := by
+  have := I.t2Space_of_lieGroup ∞ (G := G)
+  have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) G I
   by_cases h : IsSemisimple ℝ (LeftInvariantDerivation I G)
   · refine realRank_eq_zero_of_killingForm_neg fun X hX ↦
       (LeftInvariantDerivation.killingForm_self_nonpos X).lt_of_ne fun h0 ↦ hX ?_

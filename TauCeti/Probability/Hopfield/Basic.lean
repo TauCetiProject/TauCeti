@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
+public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Overlap
 import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 
 /-!
@@ -29,14 +29,14 @@ namespace TauCeti.Hopfield
 
 variable {ι κ : Type*} [Fintype ι] (ξ : κ → ι → Bool)
 
-/-- The overlap with each pattern is the average product of the two spins over all sites.
-With no sites the overlap vector is zero. -/
+/-- The overlaps `spinOverlap (ξ μ) x` of the configuration with the patterns, as a Euclidean
+vector: the average product of the two spins over all sites. With no sites the overlap vector is
+zero. -/
 def overlap (x : ι → Bool) : EuclideanSpace ℝ κ :=
-  WithLp.toLp 2 fun μ ↦ (∑ i, spin (ξ μ) i * spin x i) / Fintype.card ι
+  WithLp.toLp 2 fun μ ↦ spinOverlap (ξ μ) x
 
 @[simp]
-theorem overlap_apply (x : ι → Bool) (μ : κ) :
-    overlap ξ x μ = (∑ i, spin (ξ μ) i * spin x i) / Fintype.card ι :=
+theorem overlap_apply (x : ι → Bool) (μ : κ) : overlap ξ x μ = spinOverlap (ξ μ) x :=
   (rfl)
 
 variable [Fintype κ] [DecidableEq ι]

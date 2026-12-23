@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.IndefiniteUnitary.RankOne
+import TauCeti.Algebra.Lie.IndefiniteUnitary.RealRank
 
 /-!
 # Check: the restricted roots of `𝔰𝔲(n, 1)`
@@ -14,7 +15,7 @@ For `n ≥ 2`, take
 `𝔰𝔲(1, n) = TauCeti.specialIndefiniteUnitaryLieAlgebra Unit (Option (Fin (n - 1)))`
 (isomorphic to `𝔰𝔲(n, 1)` by negating the form) with the Cartan involution `θ X = -Xᴴ`, and
 `𝔞 = ℝ(E_(0, 0') + E_(0', 0))`. Then `𝔞` is maximal abelian in `𝔭`, `Σ = {±λ, ±2λ}` (type `BC₁`),
-`m_{±λ} = 2(n - 1)` and `m_{±2λ} = 1`.
+`m_{±λ} = 2(n - 1)` and `m_{±2λ} = 1`. The real rank of `𝔰𝔲(n, 1)` is `1`.
 -/
 
 public section
@@ -63,5 +64,11 @@ example : finrank ℝ ((rankOneSuCartan (Fin (n - 1))).restrictedRootSpace
 example : finrank ℝ ((rankOneSuCartan (Fin (n - 1))).restrictedRootSpace
     (-((2 : ℝ) • rankOneSuRestrictedRoot _))) = 1 :=
   finrank_restrictedRootSpace_rankOneSuCartan_of_mul_self_eq_four (by simp; norm_num)
+
+include hn in
+/-- `𝔰𝔲(n, 1)` has real rank `1`. -/
+example : realRank (specialIndefiniteUnitaryLieAlgebra (Fin n) Unit) = 1 := by
+  rw [realRank_specialIndefiniteUnitaryLieAlgebra, Fintype.card_fin, Fintype.card_unit]
+  omega
 
 end TauCeti.Examples.RestrictedRootSuNOne

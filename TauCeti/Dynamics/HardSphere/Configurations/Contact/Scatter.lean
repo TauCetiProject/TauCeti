@@ -28,9 +28,13 @@ For every diameter `ε`, `σ_M` and `ℛ` are involutions
 when `0 < ε` and `ε` is below the injectivity radius the contact normals are unit vectors and each
 `σ_ν` is an involution; otherwise every contact normal is `0`, since the displacement at contact
 is `0` (`ε = 0`) or has no short lift (`ε` at least the injectivity radius), and `σ_0` is the
-identity. Without contacts `σ_M` is the identity and `ℛ(X, V) = (X, −V)`
-(`TauCeti.HardSphere.contactScatter_of_contactPairs_eq_empty`,
-`TauCeti.HardSphere.reversal_of_contactPairs_eq_empty`).
+identity. Hence `σ_M` commutes with the change of sign of the velocities
+(`TauCeti.HardSphere.contactScatter_negVelocities`). Without contacts `σ_M` is the identity and
+`ℛ(X, V) = (X, −V)` (`TauCeti.HardSphere.contactScatter_of_contactPairs_eq_empty`,
+`TauCeti.HardSphere.reversal_of_contactPairs_eq_empty`). A common translation of the positions
+and a common boost of the velocities change no difference of positions or of velocities, so they
+commute with `σ_M` (`TauCeti.HardSphere.contactScatter_translatePositions`,
+`TauCeti.HardSphere.contactScatter_boostVelocities`).
 
 ## References
 
@@ -223,6 +227,15 @@ theorem reversal_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin
 theorem reversal_involutive (ε : ℝ) : Involutive (reversal (N := N) (X := X) d ε) :=
   reversal_reversal ε
 
+/-- **The contact scattering commutes with the change of sign of the velocities.** -/
+theorem contactScatter_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactScatter d ε (negVelocities Z) = negVelocities (contactScatter d ε Z) := by
+  -- The reversal `ℛ = −σ_M` is an involution, so `σ_M(−σ_M W) = −W`; take `W = σ_M Z`.
+  have h := reversal_reversal (d := d) ε (contactScatter d ε Z)
+  simp only [reversal_eq_negVelocities_comp, Function.comp_apply,
+    contactScatter_contactScatter] at h
+  rw [← h, negVelocities_negVelocities]
+
 /-- **Without contacts the contact scattering is the identity.** -/
 theorem contactScatter_of_contactPairs_eq_empty {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : contactPairs ε Z = ∅) :
@@ -272,5 +285,34 @@ theorem reversal_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
     reversal d ε (Z ∘ e) = reversal d ε Z ∘ e := by
   funext i
   simp [reversal_apply, contactScatter_comp]
+
+/-- **The contact scattering commutes with common translations of the positions.** -/
+theorem contactScatter_translatePositions (ε : ℝ) (y : X)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactScatter d ε (translatePositions y Z) = translatePositions y (contactScatter d ε Z) := by
+  by_cases hM : IsContactMatching ε Z
+  · have hp := contactPartner_eq_of_contactPairs_eq (contactPairs_translatePositions ε y Z)
+    rw [contactScatter_of_isContactMatching hM,
+      contactScatter_of_isContactMatching ((isContactMatching_translatePositions y Z).2 hM)]
+    funext i
+    simp only [contactVelocity_def, matchingVelocityScatter_apply, partnerNormal_def, hp,
+      translatePositions_apply, contactNormal_add]
+  · rw [contactScatter_of_not_isContactMatching hM, contactScatter_of_not_isContactMatching
+      ((isContactMatching_translatePositions y Z).not.2 hM)]
+
+/-- **The contact scattering commutes with common boosts of the velocities.** -/
+theorem contactScatter_boostVelocities (ε : ℝ) (c : EuclideanSpace ℝ (Fin d))
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactScatter d ε (boostVelocities c Z) = boostVelocities c (contactScatter d ε Z) := by
+  by_cases hM : IsContactMatching ε Z
+  · have hpos : ∀ i, (Z i).1 = (boostVelocities c Z i).1 := fun i ↦ by rw [boostVelocities_apply]
+    rw [contactScatter_of_isContactMatching hM,
+      contactScatter_of_isContactMatching ((isContactMatching_boostVelocities c Z).2 hM),
+      contactVelocity_eq_of_fst_eq hpos]
+    funext i
+    simp only [contactVelocity_def, matchingVelocityScatter_apply, boostVelocities_apply]
+    rw [← Prod.mk_add_mk, scatter_add_diag, Prod.fst_add]
+  · rw [contactScatter_of_not_isContactMatching hM, contactScatter_of_not_isContactMatching
+      ((isContactMatching_boostVelocities c Z).not.2 hM)]
 
 end TauCeti.HardSphere

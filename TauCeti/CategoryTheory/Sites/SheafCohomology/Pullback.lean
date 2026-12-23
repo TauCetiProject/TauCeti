@@ -440,10 +440,8 @@ lemma δ_comp_pullback (G : Sheaf J AddCommGrpCat.{v}) (n₀ n₁ : ℕ) (h : n�
   -- instance transparency and `rw` and `simp` reject it.
   change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x (by lia)).mapExactFunctor pb) (zero_add n₁) =
     hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) (by lia)
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
-    ← Ext.comp_assoc _ _ _ (zero_add 1) (show 1 + n₀ = n₁ by lia) (show 0 + 1 + n₀ = n₁ by lia),
-    ← hS'.extClass_naturality (hS.map_of_exact pb) φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (show 1 + 0 + n₀ = n₁ by lia)]
+  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
+  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact pb) φ (by lia) (x.mapExactFunctor pb)
 
 /-- The pullback as a morphism from the Mayer-Vietoris sequence of `G` for `S` to the
 Mayer-Vietoris sequence of `pb G` for `S'`. -/

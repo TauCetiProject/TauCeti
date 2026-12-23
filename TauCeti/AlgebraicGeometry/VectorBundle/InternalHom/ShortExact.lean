@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Richard Eager
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+public import TauCeti.CategoryTheory.Monoidal.Closed.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Restriction
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
+
+/-!
+# Internal Hom out of a short exact sequence with finite locally free quotient
+
+Let `0 → K → E → Q → 0` be a short exact sequence of `𝒪_X`-modules on a scheme `X`, with `Q` finite
+locally free. For every `𝒪_X`-module `N` the sequence of internal Homs
+`0 → 𝓗om(Q, N) → 𝓗om(E, N) → 𝓗om(K, N) → 0` is short exact. There is no condition on `E` or `K`.
+The map `𝓗om(E, N) ⟶ 𝓗om(K, N)` is an epimorphism because the given sequence splits locally on `X`.
+
+For `N` the structure sheaf, this says that the dual sequence `0 → Q^∨ → E^∨ → K^∨ → 0` is short
+exact, where `M^∨` is the internal Hom from `M` to `𝒪_X`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Modules.shortExact_pre_app`: the sequence of internal Homs is short
+  exact.
+-/
+
+public section
+
+open CategoryTheory Limits MonoidalCategory MonoidalClosed
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+variable {X : Scheme.{u}} {S : ShortComplex X.Modules}
+
+/-- For a short exact sequence `0 → K → E → Q → 0` with `Q` finite locally free, restriction
+`𝓗om(E, N) ⟶ 𝓗om(K, N)` is an epimorphism. -/
+private theorem epi_pre_app_of_shortExact (hS : S.ShortExact) (h₃ : isFiniteLocallyFree X S.X₃)
+    (N : X.Modules) : Epi ((pre S.f).app N) := by
+  have := hS.epi_g
+  -- near each point the identity of `S.X₃` lifts through `S.g`
+  choose V j hj hxj t ht using exists_restrict_lift_of_exact h₃
+    (S := .mk S.g (0 : S.X₃ ⟶ S.X₃) comp_zero) ((ShortComplex.exact_iff_epi _ rfl).2 ‹_›) (𝟙 S.X₃)
+    comp_zero
+  have hc := jointlyFaithful_pullback_of_isOpenCover_opensRange j
+    (.mk (top_le_iff.1 fun x _ ↦ TopologicalSpace.Opens.mem_iSup.2 ⟨x, hxj x⟩))
+  suffices ∀ x, Epi ((pullback (j x)).map ((pre S.f).app N)) from
+    hc.jointlyReflectEpimorphisms.epi _
+  intro x
+  let F := pullback (j x)
+  let e := restrictFunctorIsoPullback (j x)
+  have hσ : (e.inv.app S.X₃ ≫ t x ≫ e.hom.app S.X₂) ≫ F.map S.g = 𝟙 _ := by
+    rw [Category.assoc, Category.assoc, ← e.hom.naturality, reassoc_of% ht x,
+      CategoryTheory.Functor.map_id, Category.id_comp, Iso.inv_hom_id_app]
+  have hS' := hS.map_of_exact F
+  let s : (S.map F).Splitting := .ofExactOfSection _ hS'.exact _ hσ hS'.mono_f
+  -- so `S.f` has a retraction near `x`, and restriction along `S.f` has a section
+  let r : F.obj S.X₂ ⟶ F.obj S.X₁ := s.r
+  have hr : F.map S.f ≫ r = 𝟙 _ := s.f_r
+  have : IsSplitEpi ((pre (F.map S.f)).app (F.obj N)) :=
+    ⟨⟨(pre r).app _, by rw [← NatTrans.comp_app, ← pre_map, hr, pre_id, NatTrans.id_app]⟩⟩
+  have : Epi (F.map ((pre S.f).app N) ≫ (F.ihomComparison S.X₁).app N) := by
+    rw [F.map_pre_app_comp_ihomComparison_app]
+    infer_instance
+  exact (epi_comp_iff_of_isIso _ _).1 this
+
+/-- **Internal Hom out of a short exact sequence with finite locally free quotient.** If
+`0 → K → E → Q → 0` is a short exact sequence of `𝒪_X`-modules with `Q` finite locally free, then
+`0 → 𝓗om(Q, N) → 𝓗om(E, N) → 𝓗om(K, N) → 0` is short exact for every `𝒪_X`-module `N`. For
+`N = 𝟙_ X.Modules`, the structure sheaf, this is the dual sequence `0 → Q^∨ → E^∨ → K^∨ → 0`. -/
+theorem shortExact_pre_app (hS : S.ShortExact) (h₃ : isFiniteLocallyFree X S.X₃) (N : X.Modules) :
+    (ShortComplex.mk ((pre S.g).app N) ((pre S.f).app N)
+      (TauCeti.pre_app_comp_pre_app_eq_zero S.f S.g S.zero N)).ShortExact := by
+  have := hS.epi_g
+  have h := TauCeti.isLimitKernelForkPreOfIsColimit S.f S.g S.zero hS.exact.gIsCokernel N
+  exact
+    { exact := ShortComplex.exact_of_f_is_kernel _ h
+      mono_f := mono_of_isLimit_fork h
+      epi_g := epi_pre_app_of_shortExact hS h₃ N }
+
+end AlgebraicGeometry.Scheme.Modules

@@ -47,6 +47,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
 
 * `ContinuousLinearEquiv.fourier_comp`: change of variables for the Fourier transform.
 * `ContinuousLinearEquiv.fourierInv_comp`: the corresponding inverse-transform formula.
+* `Function.IsRadial.fourier`, `Function.IsRadial.fourierInv`: the Fourier and inverse Fourier
+  transforms preserve radiality.
 * `ContinuousLinearEquiv.eLpNorm_fourierInv_comp`: composing frequency data with `A`
   multiplies the inverse Fourier `Lᵖ` seminorm by `|det A| ^ (1 / p - 1)`.
 * `TauCeti.fourier_comp_smul`, `TauCeti.fourierInv_comp_smul`: the dilation formulas.
@@ -132,6 +134,17 @@ theorem _root_.ContinuousLinearEquiv.fourierInv_comp (A : E ≃L[ℝ] E) (f : E 
     𝓕⁻ (f ∘ A) y = |A.toLinearEquiv.toLinearMap.det|⁻¹ •
       𝓕⁻ f (ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) y) := by
   simp only [Real.fourierInv_eq_fourier_neg, A.fourier_comp, map_neg]
+
+/-- The Fourier transform of a radial function is radial. -/
+theorem _root_.Function.IsRadial.fourier {f : E → F} (hf : f.IsRadial) : (𝓕 f).IsRadial :=
+  (Function.isRadial_iff_comp_linearIsometryEquiv _).mpr fun A ↦ funext fun x ↦ by
+    rw [Function.comp_apply, ← Real.fourier_comp_linearIsometry A f x,
+      (Function.isRadial_iff_comp_linearIsometryEquiv f).mp hf A]
+
+/-- The inverse Fourier transform of a radial function is radial. -/
+theorem _root_.Function.IsRadial.fourierInv {f : E → F} (hf : f.IsRadial) : (𝓕⁻ f).IsRadial := by
+  intro x y hxy
+  simpa only [Real.fourierInv_eq_fourier_neg] using hf.fourier (by simpa only [norm_neg] using hxy)
 
 /-- The inverse Fourier transform after a linear change of coordinates, as a function:
 precompose by the inverse adjoint and multiply by the inverse absolute determinant. -/

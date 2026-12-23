@@ -31,6 +31,9 @@ function of `card ι` variables.
   value by value.
 * `Finset.sum_le_of_mem_biUnion_piAntidiag`: the members of the antidiagonals of sums `≤ T` over
   `s` have sum `≤ T` over `s`.
+* `Finset.sum_filter_piAntidiag_ne_zero`, `Finset.filter_piAntidiag_ne_zero_eq_empty`: the
+  functions `ι → ℕ` of sum `n` over `s` that are positive on `s` are the shifts by the indicator
+  of `s` of the functions of sum `n - #s`, and there are none when `n < #s`.
 * `Finset.card_biUnion_range_piAntidiag_le`: there are at most `T ^ card ι` multi-indices
   `α : ι → ℕ` of total degree `< T`.
 * `Finset.sigmaPiAntidiagUnivEquiv`: the disjoint union of the antidiagonals
@@ -103,6 +106,55 @@ theorem card_biUnion_range_piAntidiag_le {ι : Type*} [Fintype ι] [DecidableEq 
         exact Fintype.mem_piFinset.2 fun i ↦ mem_range.2 <|
           (single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ i)).trans_lt (hαk.1 ▸ hk)
     _ = T ^ Fintype.card ι := by simp
+
+/-- When `#s ≤ n`, the functions `w : ι → ℕ` in `piAntidiag s n` that are positive on `s` are the
+shifts `w + 1_s` of the functions in `piAntidiag s (n - #s)`, where `1_s` is the indicator of `s`;
+so a sum over the former is a sum over the latter. -/
+theorem sum_filter_piAntidiag_ne_zero {β : Type*} [AddCommMonoid β] (s : Finset ι) {n : ℕ}
+    (hn : #s ≤ n) (f : (ι → ℕ) → β) :
+    ∑ w ∈ piAntidiag s n with ∀ e ∈ s, w e ≠ 0, f w =
+      ∑ w ∈ piAntidiag s (n - #s), f (w + (s : Set ι).indicator 1) := by
+  symm
+  -- Shift by the constant weight `1` on `s`, with inverse the truncated subtraction.
+  refine sum_nbij' (· + (s : Set ι).indicator 1) (fun w e ↦ w e - 1) (fun w hw ↦ ?_)
+    (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w hw ↦ ?_) (fun w _ ↦ rfl)
+  -- The shift maps the functions of sum `n - #s` into the positive ones of sum `n`.
+  · simp only [mem_piAntidiag, mem_filter, Pi.add_apply] at hw ⊢
+    refine ⟨⟨?_, fun e he ↦ ?_⟩, fun e he ↦ by simp [Set.indicator_of_mem (mem_coe.2 he)]⟩
+    · rw [sum_add_distrib, hw.1, sum_congr rfl fun e he ↦ Set.indicator_of_mem (mem_coe.2 he) 1]
+      simp only [Pi.one_apply, sum_const, smul_eq_mul, mul_one]
+      exact Nat.sub_add_cancel hn
+    · by_cases hes : e ∈ s
+      · exact hes
+      · exact hw.2 e (by simpa [Set.indicator_of_notMem (mt mem_coe.1 hes)] using he)
+  -- The truncated subtraction maps back.
+  · simp only [mem_piAntidiag, mem_filter] at hw ⊢
+    refine ⟨?_, fun e he ↦ hw.1.2 e (by omega)⟩
+    rw [sum_tsub_distrib s fun e he ↦ Nat.one_le_iff_ne_zero.2 (hw.2 e he), hw.1.1,
+      sum_const, smul_eq_mul, mul_one]
+  -- Subtraction undoes the shift.
+  · simp only [mem_piAntidiag] at hw
+    funext e
+    by_cases hes : e ∈ s
+    · simp [Set.indicator_of_mem (mem_coe.2 hes)]
+    · have : w e = 0 := by_contra fun h ↦ hes (hw.2 e h)
+      simp [Set.indicator_of_notMem (mt mem_coe.1 hes), this]
+  -- The shift undoes subtraction on the positive functions.
+  · simp only [mem_piAntidiag, mem_filter] at hw
+    funext e
+    by_cases hes : e ∈ s
+    · have := hw.2 e hes
+      simp only [Pi.add_apply, Set.indicator_of_mem (mem_coe.2 hes), Pi.one_apply]
+      omega
+    · have : w e = 0 := by_contra fun h ↦ hes (hw.1.2 e h)
+      simp [Set.indicator_of_notMem (mt mem_coe.1 hes), this]
+
+/-- When `n < #s`, no function `w : ι → ℕ` in `piAntidiag s n` is positive on all of `s`. -/
+theorem filter_piAntidiag_ne_zero_eq_empty (s : Finset ι) {n : ℕ} (hn : n < #s) :
+    {w ∈ piAntidiag s n | ∀ e ∈ s, w e ≠ 0} = ∅ := by
+  refine filter_eq_empty_iff.2 fun w hw hpos ↦ hn.not_ge ?_
+  rw [← (mem_piAntidiag.1 hw).1, card_eq_sum_ones]
+  exact sum_le_sum fun e he ↦ Nat.one_le_iff_ne_zero.2 (hpos e he)
 
 /-- The disjoint union `Σ n, piAntidiag univ n` of the function antidiagonals over a finite type
 `ι` is the type `ι → μ` of all functions, by forgetting the sum `n`. -/

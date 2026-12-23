@@ -63,6 +63,7 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.standard`: the image of `ι → B` in `ι → K`.
 * `TauCeti.ProjectiveLattice.mem_standard`: a vector lies in the standard lattice exactly when all
   its coordinates come from `B`.
+* `TauCeti.ProjectiveLattice.standardEquiv`: the isomorphism of `ι → B` with the standard lattice.
 * `TauCeti.ProjectiveLattice.map`: the image of a lattice under a `K`-linear equivalence, giving
   the action of `V ≃ₗ[K] V` on lattices in `V`.
 * `TauCeti.ProjectiveLattice.isFullLattice`: over a localization, a lattice is a full lattice.
@@ -73,6 +74,7 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.baseChange` and `TauCeti.ProjectiveLattice.baseChangeEquiv`: base
   change of lattices along `B → B'`, and its identification with `B' ⊗[B] Λ`.
 * `TauCeti.ProjectiveLattice.baseChange_standard`: base change preserves the standard lattice.
+* `TauCeti.ProjectiveLattice.baseChange_mono`: base change preserves inclusions of lattices.
 * `TauCeti.ProjectiveLattice.smul_mem_baseChange` and
   `TauCeti.ProjectiveLattice.IsBoundedBy.baseChange`: base change preserves bounds.
 * `TauCeti.ProjectiveLattice.baseChange_map` and `TauCeti.ProjectiveLattice.baseChange_GL_smul`:
@@ -235,6 +237,18 @@ theorem mem_standard {x : ι → K} :
     x ∈ standard B K ι ↔ ∀ i, x i ∈ Set.range (algebraMap B K) := by
   rw [← mem_toSubmodule, toSubmodule_standard, LinearMap.range_compLeft]
   simp [Submodule.mem_pi, Set.mem_range]
+
+variable (B K ι) in
+/-- The standard lattice is free: `ι → B` maps isomorphically onto it. -/
+noncomputable def standardEquiv : (ι → B) ≃ₗ[B] (standard B K ι).toSubmodule :=
+  (LinearEquiv.ofInjective ((Algebra.linearMap B K).compLeft ι)
+    fun _ _ h ↦ funext fun i ↦ FaithfulSMul.algebraMap_injective B K (congr_fun h i)).trans
+      (LinearEquiv.ofEq _ _ toSubmodule_standard.symm)
+
+@[simp]
+theorem coe_standardEquiv_apply (x : ι → B) :
+    (standardEquiv B K ι x : ι → K) = fun i ↦ algebraMap B K (x i) :=
+  (rfl)
 
 /-- The standard lattice contains the standard basis vectors. -/
 theorem single_one_mem_standard [DecidableEq ι] (i : ι) : Pi.single i (1 : K) ∈ standard B K ι :=
@@ -492,6 +506,13 @@ theorem baseChange_standard [FaithfulSMul B K] (ι : Type*) [Finite ι] :
     refine sum_mem fun i _ ↦ SMulMemClass.smul_mem _ ?_
     simpa using apply_mem_baseChange S (.finitePow ι (.linearMap K K'))
       (single_one_mem_standard (B := B) i)
+
+/-- Base change of lattices preserves inclusions. -/
+@[gcongr]
+theorem baseChange_mono {f : V →ₗ[K] V'} (hf : IsBaseChange K' f) {Λ Λ' : ProjectiveLattice B K V}
+    (h : Λ ≤ Λ') : Λ.baseChange B' S hf ≤ Λ'.baseChange B' S hf := by
+  rw [← toSubmodule_le_toSubmodule, toSubmodule_baseChange, toSubmodule_baseChange]
+  exact Submodule.span_mono (Set.image_mono h)
 
 /-- If `s` multiplies every vector of `Λ` into `Λ'`, then its image in `B'` multiplies the base
 change of `Λ` into that of `Λ'`. For `s` a power of a uniformizer this says that base change

@@ -41,6 +41,7 @@ derivatives, this gives the decomposition by
   equivalence, and `triangularPartsEquiv`, the same for the subalgebras `U⁻`, `U⁰` and `U⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.oppositeTriangularEquiv`: the opposite triangular
   decomposition as a linear equivalence.
+* `TauCeti.QuantizedEnvelopingAlgebra.halvesMul`: the multiplication map `f ⊗ f → U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativePartEquiv`, `torusPartEquiv`, `positivePartEquiv`:
   the isomorphisms of `f`, `K[Y]` and `f` with `U⁻`, `U⁰` and `U⁺`.
 
@@ -53,6 +54,8 @@ derivatives, this gives the decomposition by
   of `Eᵢ Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_injective`, `positiveHalf_injective`: `U⁻` and
   `U⁺` are copies of `f`.
+* `TauCeti.QuantizedEnvelopingAlgebra.triangular_induction`, `linearMap_ext_triangular`: induction
+  along the products `x(F) K_w z(E)`, and equality of linear maps that agree on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_k`, `torusAlgHom_injective`: the toral
   generators are linearly independent.
 
@@ -383,5 +386,41 @@ theorem triangular_induction (hq : q ≠ 0) {P : U → Prop} (zero : P 0)
       | add a b ha hb =>
         rw [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add]; exact add _ _ ha hb
       | single w c => simpa using smul c _ (mon x w z)
+
+/-- Two linear maps out of `U` agree if they agree on the products `x(F) K_w z(E)`. This holds for
+every `q`: at `q = 0` the `Eᵢ` and `Fᵢ` vanish and the `K_w` span `U`. -/
+theorem linearMap_ext_triangular {N : Type*} [AddCommMonoid N] [Module K N]
+    {f g : U →ₗ[K] N} (h : ∀ x w z, f (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
+      g (negativeHalf D q x * (k D q w * positiveHalf D q z))) : f = g := by
+  refine LinearMap.ext fun u => ?_
+  rcases eq_or_ne q 0 with rfl | hq
+  · have htop : (torusAlgHom D (0 : K)).range = ⊤ := by
+      rw [eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
+      rintro _ ⟨a, rfl⟩
+      cases a with
+      | e i => exact ⟨0, by simp⟩
+      | f i => exact ⟨0, by simp⟩
+      | k y => exact ⟨AddMonoidAlgebra.single y 1, by simp⟩
+    obtain ⟨a, rfl⟩ := (AlgHom.range_eq_top _).mp htop u
+    induction a using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add a b ha hb => simp only [map_add, ha, hb]
+    | single w c => simpa using congrArg (c • ·) (h 1 w 1)
+  · induction u using triangular_induction hq with
+    | zero => simp
+    | add a b ha hb => rw [map_add, map_add, ha, hb]
+    | smul c a ha => rw [map_smul, map_smul, ha]
+    | mon x w z => exact h x w z
+
+variable (D q) in
+/-- The multiplication map `f ⊗ f → U`, `x ⊗ z ↦ x(F) z(E)`. -/
+def halvesMul : H ⊗[K] H →ₗ[K] U :=
+  LinearMap.mul' K U ∘ₗ
+    TensorProduct.map (negativeHalf D q).toLinearMap (positiveHalf D q).toLinearMap
+
+@[simp]
+theorem halvesMul_tmul (x z : H) :
+    halvesMul D q (x ⊗ₜ z) = negativeHalf D q x * positiveHalf D q z := by
+  simp [halvesMul]
 
 end TauCeti.QuantizedEnvelopingAlgebra
