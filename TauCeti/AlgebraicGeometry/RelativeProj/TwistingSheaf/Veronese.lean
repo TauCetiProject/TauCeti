@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Localiz
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Veronese
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.Veronese
+import TauCeti.AlgebraicGeometry.Modules.Gluing.Pushforward
 -- The construction identifies the colimit and chart presentations of the relative Proj
 -- isomorphism and the glued module, including in the types of the comparison isomorphisms.
 import all TauCeti.AlgebraicGeometry.RelativeProj.Veronese
@@ -77,9 +78,42 @@ namespace CategoryTheory.CommMon
 
 universe u
 
+-- `RelativeProj.Veronese` finds the coproducts in the monoidal structure of graded modules from
+-- colimits of the given shape. With the imports of this file they would be found from biproducts,
+-- so `A.veronese d` would have different, although equal, instance arguments in the two files, and
+-- the kernel would have to unfold the gluing data of the relative `Proj` to compare them.
+attribute [-instance] Limits.hasCoproduct_of_hasBiproduct
+
 noncomputable section
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) (d : ℕ) [NeZero d]
+
+/-- Let `c : P' ≅ P` be an isomorphism of schemes with `c⁻¹ = v ≫ m`, and `E : c_* N' ≅ N` the
+isomorphism given by isomorphisms `α : N' ⟶ m_* K` and `β : K ⟶ v_* N`. On sections over `W`, `E`
+applies `α`, then `β`, then restricts to `W`. -/
+private theorem hom_app_eq_of_eq_mapIso_trans {P P' V : Scheme.{u}} {c : P' ≅ P} {v : P ⟶ V}
+    {m : V ⟶ P'} {hc : v ≫ m = c.inv} {N' : P'.Modules} {K : V.Modules} {N : P.Modules}
+    {α : N' ⟶ (Scheme.Modules.pushforward m).obj K} {_ : IsIso α}
+    {β : K ⟶ (Scheme.Modules.pushforward v).obj N} {_ : IsIso β}
+    {E : (Scheme.Modules.pushforward c.hom).obj N' ≅ N}
+    (hE : E = (Scheme.Modules.pushforward c.hom).mapIso
+        (asIso α ≪≫ (Scheme.Modules.pushforward m).mapIso (asIso β) ≪≫
+          (Scheme.Modules.pushforwardComp v m).app N ≪≫
+          (Scheme.Modules.pushforwardCongr hc).app N) ≪≫
+      (Scheme.Modules.pushforwardComp c.inv c.hom).app _ ≪≫
+      (Scheme.Modules.pushforwardCongr c.inv_hom_id).app _ ≪≫
+      (Scheme.Modules.pushforwardId _).app _)
+    {W : P.Opens} (i : W ⟶ v ⁻¹ᵁ m ⁻¹ᵁ c.hom ⁻¹ᵁ W) {s : Γ(N', c.hom ⁻¹ᵁ W)}
+    {z : Γ(K, m ⁻¹ᵁ c.hom ⁻¹ᵁ W)} (hz : α.app (c.hom ⁻¹ᵁ W) s = z)
+    {y : Γ(N, v ⁻¹ᵁ m ⁻¹ᵁ c.hom ⁻¹ᵁ W)} (hy : β.app (m ⁻¹ᵁ c.hom ⁻¹ᵁ W) z = y)
+    {x : Γ(N, W)} (hx : N.presheaf.map i.op y = x) : E.hom.app W s = x := by
+  subst hE hz hy hx
+  simp only [Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, asIso_hom,
+    Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
+    Scheme.Modules.pushforwardComp_hom_app_app, Scheme.Modules.pushforwardCongr_hom_app_app,
+    Scheme.Modules.pushforwardId_hom_app_app]
+  -- the two restrictions are along equalities of opens
+  exact (N.presheaf.map_comp_apply _ _ _).symm
 
 /-- **The twisting sheaves of the Veronese chart comparison**: for the isomorphism
 `c : Proj (⨁ k, Γ(A_{d k}, U)) ≅ Proj (⨁ n, Γ(Aₙ, U))` of the charts over `U`
@@ -124,27 +158,16 @@ theorem relativeProjVeroneseChartTwistingSheafIso_hom_app (U : X.Opens) (n : ℤ
     (A.relativeProjVeroneseChartTwistingSheafIso d U n).hom.app W s =
       Proj.twistingSheaf.comapVeronese hW
         (Proj.twistingSheaf.comap (A.veroneseSectionsGradedHom d U)
-          (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s) := by
-  simp only [relativeProjVeroneseChartTwistingSheafIso, Iso.trans_hom, Iso.app_hom,
-    Functor.mapIso_hom,
-    asIso_hom, Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
-    Scheme.Modules.pushforwardComp_hom_app_app, Scheme.Modules.pushforwardCongr_hom_app_app,
-    Scheme.Modules.pushforwardId_hom_app_app, Proj.twistingSheafMap_app,
-    Proj.veroneseTwistingSheafMap_app]
-  -- `simp` cannot remove the concrete-category coercions here: its implicit transparency
-  -- does not identify chart sections with pushforward sections. `change` only removes those
-  -- coercions after the public coherence formulas above have computed the morphisms.
-  change (Proj.twistingSheaf (A.gradedSectionsGrading U) (d * n)).presheaf.map _
-      ((Proj.twistingSheaf (A.gradedSectionsGrading U) (d * n)).presheaf.map _
-        (Proj.twistingSheaf.comapVeronese (𝒜 := A.gradedSectionsGrading U) (d := d)
-          (n := n) _
-          (Proj.twistingSheaf.comap (A.veroneseSectionsGradedHom d U)
-            (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s))) = _
-  refine Proj.twistingSheaf.ext fun x ↦ ?_
-  erw [Proj.twistingSheaf.res_apply, Proj.twistingSheaf.res_apply,
-    Proj.twistingSheaf.comapVeronese_apply, Proj.twistingSheaf.comapVeronese_apply]
-  -- An inclusion of opens leaves the underlying point unchanged.
-  rfl
+          (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s) :=
+  -- The general formula is applied to the comparison through its defining equation, so that the
+  -- kernel does not compare the comparison with its unfolding inside the map on sections.
+  hom_app_eq_of_eq_mapIso_trans (relativeProjVeroneseChartTwistingSheafIso.eq_def A d U n)
+    (homOfLE hW)
+    (ConcreteCategory.congr_hom (Proj.twistingSheafMap_app _
+      (A.irrelevant_le_map_veroneseSectionsGradedHom d U) _) s)
+    (ConcreteCategory.congr_hom (Proj.veroneseTwistingSheafMap_app
+      (𝒜 := A.gradedSectionsGrading U) (d := d) _ _) _)
+    (Proj.twistingSheaf.res_comapVeronese _ _ _)
 
 variable [∀ n, (A.X n).IsQuasicoherent]
 
@@ -268,6 +291,15 @@ theorem π_relativeProjVeroneseTwistingSheafChartIso_transition (n : ℤ)
   rw [Category.assoc, relativeProjVeroneseTwistingSheafChartIso_hom_transition, ← Category.assoc,
     ← Functor.map_comp, ModulesGlueData.π_transition]
 
+/-- The chart comparisons are compatible isomorphisms between the modules of the gluing data of
+`𝒪(n)` on `Proj_X(A^{(d)})` and of `𝒪(d n)` on `Proj_X(A)`. -/
+private theorem pushforwardCompatible_relativeProjVeroneseTwistingSheafChartIso (n : ℤ) :
+    ModulesGlueData.PushforwardCompatible ((A.veronese d).relativeProjTwistingSheafGlueData n)
+      (A.relativeProjTwistingSheafGlueData (d * n))
+      (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom
+      (A.relativeProjVeroneseTwistingSheafChartIso d n) :=
+  ⟨A.relativeProjVeroneseTwistingSheafChartIso_hom_transition d n⟩
+
 /-- **The Veronese comparison of twisting sheaves of relative `Proj`**: the morphism
 `v_* 𝒪(n) ⟶ 𝒪(d n)` on `Proj_X(A)`, for `v` the isomorphism of the colimits of the gluing diagrams
 underlying `CategoryTheory.CommMon.relativeProjVeroneseIso`, glued from the chart comparisons. -/
@@ -276,12 +308,8 @@ def relativeProjVeroneseTwistingSheafHom (n : ℤ) :
         (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom).obj
         ((A.veronese d).relativeProjTwistingSheafGlueData n).glued ⟶
       (A.relativeProjTwistingSheafGlueData (d * n)).glued :=
-  (A.relativeProjTwistingSheafGlueData (d * n)).lift
-    (fun U ↦ (Scheme.Modules.pushforward
-      (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom).map
-      (((A.veronese d).relativeProjTwistingSheafGlueData n).π U) ≫
-      (A.relativeProjVeroneseTwistingSheafChartIso d n U).hom)
-    (A.π_relativeProjVeroneseTwistingSheafChartIso_transition d n)
+  ModulesGlueData.mapPushforward
+    (A.pushforwardCompatible_relativeProjVeroneseTwistingSheafChartIso d n)
 
 /-- The Veronese comparison of twisting sheaves, followed by the projection of `𝒪(d n)` to the chart
 over `U`, is the projection of `𝒪(n)` followed by the chart comparison. -/
@@ -291,8 +319,10 @@ theorem relativeProjVeroneseTwistingSheafHom_comp_π (n : ℤ) (U : X.AffineZari
       (Scheme.Modules.pushforward
         (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom).map
         (((A.veronese d).relativeProjTwistingSheafGlueData n).π U) ≫
-        (A.relativeProjVeroneseTwistingSheafChartIso d n U).hom :=
-  ModulesGlueData.lift_π _ _ _ U
+        (A.relativeProjVeroneseTwistingSheafChartIso d n U).hom := by
+  rw [relativeProjVeroneseTwistingSheafHom]
+  exact ModulesGlueData.mapPushforward_π
+    (A.pushforwardCompatible_relativeProjVeroneseTwistingSheafChartIso d n) U
 
 /-- The Veronese comparison of twisting sheaves is an isomorphism: over an open `W` contained in the
 chart of an affine open `U`, the projections of both twisting sheaves to the charts are bijective
