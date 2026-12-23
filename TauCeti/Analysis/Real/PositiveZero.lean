@@ -28,7 +28,7 @@ positive zeros of `f` in strictly increasing order, each exactly once, and tends
 ## Main declarations
 
 * `Real.positiveZero`: the `m`th positive zero of a function, with `Real.positiveZero_def`,
-  `Real.positiveZero_zero` and `Real.positiveZero_congr`.
+  `Real.positiveZero_spec`, `Real.positiveZero_zero` and `Real.positiveZero_congr`.
 * `Real.positiveZero_add_one_eq`: a strictly increasing list of all positive zeros is
   `n ↦ positiveZero f (n + 1)`.
 * `Real.positiveZero_eq_of_ncard_eq`, `Real.exists_eq_positiveZero`: uniqueness of the `m`th
@@ -78,6 +78,15 @@ theorem positiveZero_congr (h : ∀ x, 0 < x → (f x = 0 ↔ g x = 0)) :
   funext x
   exact propext (and_congr_right fun hx => and_congr_left fun _ => h x hx)
 
+/-- If some positive zero `x` of `f` has exactly `m - 1` zeros of `f` in `(0, x)`, then
+`positiveZero f m` is such a zero. -/
+theorem positiveZero_spec {m : ℕ} {x : ℝ} (hx : 0 < x) (hfx : f x = 0)
+    (hm : {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = m - 1) :
+    0 < positiveZero f m ∧ f (positiveZero f m) = 0 ∧
+      {y | 0 < y ∧ y < positiveZero f m ∧ f y = 0}.ncard = m - 1 :=
+  Classical.epsilon_spec
+    (p := fun x => 0 < x ∧ f x = 0 ∧ {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = m - 1) ⟨x, hx, hfx, hm⟩
+
 /-- If a strictly increasing sequence `e` lists all positive zeros of `f`, then exactly `n` of
 them lie below `e n`. -/
 theorem ncard_setOf_pos_and_lt_and_eq_zero {e : ℕ → ℝ} (he : StrictMono e)
@@ -100,10 +109,7 @@ theorem positiveZero_add_one_eq {e : ℕ → ℝ} (he : StrictMono e)
     (hr : range e = {x | 0 < x ∧ f x = 0}) (n : ℕ) : positiveZero f (n + 1) = e n := by
   have hn : e n ∈ {x | 0 < x ∧ f x = 0} := hr ▸ mem_range_self n
   have hcard := ncard_setOf_pos_and_lt_and_eq_zero he hr
-  obtain ⟨h₁, h₂, h₃⟩ := Classical.epsilon_spec
-    (p := fun x => 0 < x ∧ f x = 0 ∧ {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = n + 1 - 1)
-    ⟨e n, hn.1, hn.2, hcard n⟩
-  rw [← positiveZero_def] at h₁ h₂ h₃
+  obtain ⟨h₁, h₂, h₃⟩ := positiveZero_spec (m := n + 1) hn.1 hn.2 (hcard n)
   obtain ⟨k, hk⟩ : positiveZero f (n + 1) ∈ range e := hr ▸ ⟨h₁, h₂⟩
   rw [← hk, hcard, Nat.add_sub_cancel] at h₃
   rw [← hk, h₃]
@@ -124,9 +130,7 @@ theorem positiveZero_eq_of_ncard_eq {m : ℕ} {x : ℝ} (hx : 0 < x) (hfx : f x 
     ncard_lt_ncard ⟨fun y hy => ⟨hy.1, hy.2.1.trans hst, hy.2.2⟩,
       fun h => lt_irrefl s (h ⟨hs, hst, hfs⟩).2.1⟩
       ((hfin t).subset fun y hy => ⟨hy.1, hy.2.1.le, hy.2.2⟩)
-  obtain ⟨h₁, h₂, h₃⟩ := Classical.epsilon_spec
-    (p := fun x => 0 < x ∧ f x = 0 ∧ {y | 0 < y ∧ y < x ∧ f y = 0}.ncard = m - 1) ⟨x, hx, hfx, hm⟩
-  rw [← positiveZero_def] at h₁ h₂ h₃
+  obtain ⟨h₁, h₂, h₃⟩ := positiveZero_spec hx hfx hm
   rcases lt_trichotomy (positiveZero f m) x with h | h | h
   · exact absurd (hlt h₁ h₂ h) (by omega)
   · exact h

@@ -37,7 +37,7 @@ them. This includes the orders `ν < 0`, where `J_ν` itself need not be bounded
 
 * `Complex.besselJ_add_one_ne_zero_of_eq_zero`: `J_ν` and `J_{ν+1}` have no common zero `z ≠ 0`.
 * `Complex.deriv_besselJ_ne_zero_of_eq_zero`: the zeros of `J_ν` in the slit plane are simple.
-* `Complex.finite_setOf_besselJ_eq_zero`: a disc contains finitely many zeros of `J_ν`.
+* `Complex.finite_setOf_norm_le_and_besselJ_eq_zero`: a disc contains finitely many zeros of `J_ν`.
 * `Real.exists_mem_Ioo_eq_zero_of_bessel_ode`, `Real.infinite_setOf_eq_zero_of_bessel_ode`: a zero
   in `(a, e^π a)`, and infinitely many positive zeros, for every real solution of Bessel's
   equation.
@@ -94,7 +94,7 @@ theorem deriv_besselJ_ne_zero_of_eq_zero {ν z : ℂ} (hz : z ∈ slitPlane) (h 
   exact besselJ_add_one_ne_zero_of_eq_zero (slitPlane_ne_zero hz) h
 
 /-- A disc contains only finitely many zeros of `J_ν`, for every complex order `ν`. -/
-theorem finite_setOf_besselJ_eq_zero (ν : ℂ) (R : ℝ) :
+theorem finite_setOf_norm_le_and_besselJ_eq_zero (ν : ℂ) (R : ℝ) :
     {z | ‖z‖ ≤ R ∧ besselJ ν z = 0}.Finite := by
   have hE : AnalyticOnNhd ℂ (fun z => besselJEntire ν (z ^ 2)) univ :=
     ((differentiable_besselJEntire ν).comp (differentiable_id.pow 2)).differentiableOn.analyticOnNhd
@@ -191,8 +191,10 @@ theorem infinite_setOf_besselJ_eq_zero (ν : ℝ) : {x | 0 < x ∧ besselJ ν x 
 
 /-- Only finitely many positive zeros of `J_ν` lie below a given bound, for every real order
 `ν`. -/
-theorem finite_setOf_besselJ_eq_zero (ν R : ℝ) : {x | 0 < x ∧ x ≤ R ∧ besselJ ν x = 0}.Finite :=
-  ((Complex.finite_setOf_besselJ_eq_zero ν R).preimage Complex.ofReal_injective.injOn).subset
+theorem finite_setOf_pos_and_le_and_besselJ_eq_zero (ν R : ℝ) :
+    {x | 0 < x ∧ x ≤ R ∧ besselJ ν x = 0}.Finite :=
+  ((Complex.finite_setOf_norm_le_and_besselJ_eq_zero ν R).preimage
+    Complex.ofReal_injective.injOn).subset
     fun x hx => ⟨by simpa [abs_of_pos hx.1] using hx.2.1,
       (besselJ_eq_zero_iff ν hx.1.le).1 hx.2.2⟩
 
@@ -218,12 +220,14 @@ theorem besselJZero_zero_right (ν : ℝ) : besselJZero ν 0 = besselJZero ν 1 
 
 /-- The zeros `j_{ν,m}` are positive. -/
 theorem besselJZero_pos (ν : ℝ) (m : ℕ) : 0 < besselJZero ν m :=
-  (positiveZero_mem (finite_setOf_besselJ_eq_zero ν) (infinite_setOf_besselJ_eq_zero ν) m).1
+  (positiveZero_mem (finite_setOf_pos_and_le_and_besselJ_eq_zero ν)
+    (infinite_setOf_besselJ_eq_zero ν) m).1
 
 /-- `J_ν(j_{ν,m}) = 0`. -/
 @[simp]
 theorem besselJ_besselJZero (ν : ℝ) (m : ℕ) : besselJ ν (besselJZero ν m) = 0 :=
-  (positiveZero_mem (finite_setOf_besselJ_eq_zero ν) (infinite_setOf_besselJ_eq_zero ν) m).2
+  (positiveZero_mem (finite_setOf_pos_and_le_and_besselJ_eq_zero ν)
+    (infinite_setOf_besselJ_eq_zero ν) m).2
 
 /-- `J_ν′(j_{ν,m}) ≠ 0`: the positive zeros of `J_ν` are simple. -/
 theorem deriv_besselJ_besselJZero_ne_zero (ν : ℝ) (m : ℕ) :
@@ -233,32 +237,35 @@ theorem deriv_besselJ_besselJZero_ne_zero (ν : ℝ) (m : ℕ) :
 /-- Exactly `m - 1` positive zeros of `J_ν` lie below `j_{ν,m}`. -/
 theorem ncard_setOf_lt_besselJZero (ν : ℝ) (m : ℕ) :
     {x | 0 < x ∧ x < besselJZero ν m ∧ besselJ ν x = 0}.ncard = m - 1 :=
-  ncard_setOf_lt_positiveZero (finite_setOf_besselJ_eq_zero ν) (infinite_setOf_besselJ_eq_zero ν) m
+  ncard_setOf_lt_positiveZero (finite_setOf_pos_and_le_and_besselJ_eq_zero ν)
+    (infinite_setOf_besselJ_eq_zero ν) m
 
 /-- The positive zeros `j_{ν,1}, j_{ν,2}, …` of `J_ν` are strictly increasing. -/
 theorem strictMono_besselJZero_add_one (ν : ℝ) : StrictMono fun n => besselJZero ν (n + 1) :=
-  strictMono_positiveZero_add_one (finite_setOf_besselJ_eq_zero ν)
+  strictMono_positiveZero_add_one (finite_setOf_pos_and_le_and_besselJ_eq_zero ν)
     (infinite_setOf_besselJ_eq_zero ν)
 
 /-- `j_{ν,m} < j_{ν,m+1}` for `m ≥ 1`. -/
 theorem besselJZero_lt_besselJZero_add_one (ν : ℝ) {m : ℕ} (hm : 1 ≤ m) :
     besselJZero ν m < besselJZero ν (m + 1) :=
-  positiveZero_lt_positiveZero_add_one (finite_setOf_besselJ_eq_zero ν)
+  positiveZero_lt_positiveZero_add_one (finite_setOf_pos_and_le_and_besselJ_eq_zero ν)
     (infinite_setOf_besselJ_eq_zero ν) hm
 
 /-- The `j_{ν,m}` with `m ≥ 1` are exactly the positive zeros of `J_ν`. -/
 theorem range_besselJZero_add_one (ν : ℝ) :
     (range fun n => besselJZero ν (n + 1)) = {x | 0 < x ∧ besselJ ν x = 0} :=
-  range_positiveZero_add_one (finite_setOf_besselJ_eq_zero ν) (infinite_setOf_besselJ_eq_zero ν)
+  range_positiveZero_add_one (finite_setOf_pos_and_le_and_besselJ_eq_zero ν)
+    (infinite_setOf_besselJ_eq_zero ν)
 
 /-- Every positive zero of `J_ν` is `j_{ν,m}` for some `m ≥ 1`. -/
 theorem exists_eq_besselJZero {ν x : ℝ} (hx : 0 < x) (h : besselJ ν x = 0) :
     ∃ m, 1 ≤ m ∧ x = besselJZero ν m :=
-  exists_eq_positiveZero (finite_setOf_besselJ_eq_zero ν) hx h
+  exists_eq_positiveZero (finite_setOf_pos_and_le_and_besselJ_eq_zero ν) hx h
 
 /-- `j_{ν,m} → ∞` as `m → ∞`. -/
 theorem tendsto_besselJZero_atTop (ν : ℝ) : Tendsto (besselJZero ν) atTop atTop :=
-  tendsto_positiveZero_atTop (finite_setOf_besselJ_eq_zero ν) (infinite_setOf_besselJ_eq_zero ν)
+  tendsto_positiveZero_atTop (finite_setOf_pos_and_le_and_besselJ_eq_zero ν)
+    (infinite_setOf_besselJ_eq_zero ν)
 
 /-- The positive zeros of `J_ν`, for every real `ν`, are simple, increasing in `m`, and all
 enumerated (DLMF §10.21(i)). -/
