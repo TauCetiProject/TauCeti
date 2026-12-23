@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.GroupTheory.Torsion
+public import TauCeti.GroupTheory.Torsion.DivisionHull
 
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.Basic
@@ -18,11 +18,11 @@ import Mathlib.RingTheory.Flat.Localization
 An abelian group `G` has finite rank when `ℚ ⊗[ℤ] G` is a finite-dimensional `ℚ`-vector space.
 Torsion is allowed, so a group of finite rank need not be finitely generated. This file shows
 that a subgroup has finite rank exactly when it lies in the division hull of one of its finitely
-generated subgroups, and that the usual constructions keep finite rank.
+generated subgroups, and that the usual constructions keep finite rank. The division hull
+`AddSubgroup.divisionHull` is in `TauCeti.GroupTheory.Torsion.DivisionHull`.
 
 ## Main definitions
 
-* `AddSubgroup.divisionHull`: the elements of `G` with a nonzero integer multiple in a subgroup.
 * `AddCommGroup.HasFiniteRank`: the group `G` has finite rational rank.
 
 ## Main results
@@ -32,9 +32,10 @@ generated subgroups, and that the usual constructions keep finite rank.
 * `AddSubgroup.hasFiniteRank_iff_exists_isAddFG_le_divisionHull`: a subgroup `Γ` has finite
   rank exactly when `Γ` lies in the division hull of a finitely generated subgroup of `Γ`.
 * `AddCommGroup.HasFiniteRank.of_isAddFG`, `AddCommGroup.HasFiniteRank.of_injective`,
-  `AddCommGroup.HasFiniteRank.of_surjective`, `AddCommGroup.HasFiniteRank.sup` and
-  `AddCommGroup.HasFiniteRank.divisionHull`: finitely generated groups have finite rank, and
-  subgroups, images, sums and division hulls keep it.
+  `AddCommGroup.HasFiniteRank.of_surjective`, `AddCommGroup.HasFiniteRank.of_le`,
+  `AddCommGroup.HasFiniteRank.map`, `AddCommGroup.HasFiniteRank.range`,
+  `AddCommGroup.HasFiniteRank.sup` and `AddCommGroup.HasFiniteRank.divisionHull`: finitely
+  generated groups have finite rank, and subgroups, images, sums and division hulls keep it.
 
 ## References
 
@@ -44,42 +45,6 @@ generated subgroups, and that the usual constructions keep finite rank.
 public section
 
 open scoped nonZeroDivisors TensorProduct
-
-namespace AddSubgroup
-
-variable {G : Type*} [AddCommGroup G]
-
-/-- The division hull of `Δ`: the elements of `G` with a nonzero integer multiple in `Δ`. -/
-def divisionHull (Δ : AddSubgroup G) : AddSubgroup G :=
-  (AddCommGroup.torsion (G ⧸ Δ)).comap (QuotientAddGroup.mk' Δ)
-
-/-- An element lies in the division hull of `Δ` exactly when a nonzero integer multiple of it
-lies in `Δ`. -/
-@[simp]
-theorem mem_divisionHull {Δ : AddSubgroup G} {x : G} :
-    x ∈ Δ.divisionHull ↔ ∃ n : ℤ, n ≠ 0 ∧ n • x ∈ Δ := by
-  simp [divisionHull, AddCommGroup.mem_torsion, isOfFinAddOrder_iff_zsmul_eq_zero,
-    ← QuotientAddGroup.mk_zsmul]
-
-/-- A subgroup lies in its division hull. -/
-theorem le_divisionHull (Δ : AddSubgroup G) : Δ ≤ Δ.divisionHull :=
-  fun x hx ↦ mem_divisionHull.2 ⟨1, one_ne_zero, by simpa using hx⟩
-
-/-- The division hull is monotone. -/
-theorem divisionHull_mono : Monotone (divisionHull (G := G)) := fun _ _ h _ hx ↦ by
-  obtain ⟨n, hn, hx⟩ := mem_divisionHull.1 hx
-  exact mem_divisionHull.2 ⟨n, hn, h hx⟩
-
-/-- The division hull of the division hull is the division hull. -/
-@[simp]
-theorem divisionHull_divisionHull (Δ : AddSubgroup G) :
-    Δ.divisionHull.divisionHull = Δ.divisionHull := by
-  refine le_antisymm (fun x hx ↦ ?_) (le_divisionHull _)
-  obtain ⟨n, hn, hx⟩ := mem_divisionHull.1 hx
-  obtain ⟨m, hm, hx⟩ := mem_divisionHull.1 hx
-  exact mem_divisionHull.2 ⟨m * n, mul_ne_zero hm hn, by rwa [mul_smul]⟩
-
-end AddSubgroup
 
 namespace AddCommGroup
 
@@ -150,6 +115,18 @@ theorem of_surjective (f : G →+ H) (hf : Function.Surjective f) (h : HasFinite
   rw [hasFiniteRank_iff] at *
   exact Module.Finite.of_surjective (f.toIntLinearMap.baseChange ℚ)
     (LinearMap.lTensor_surjective _ hf)
+
+/-- A subgroup of a subgroup of finite rank has finite rank. -/
+theorem of_le {Γ Γ' : AddSubgroup G} (hΓ : Γ ≤ Γ') (h : HasFiniteRank Γ') : HasFiniteRank Γ :=
+  of_injective (AddSubgroup.inclusion hΓ) (AddSubgroup.inclusion_injective hΓ) h
+
+/-- The image of a subgroup of finite rank under a homomorphism has finite rank. -/
+theorem map (f : G →+ H) {Γ : AddSubgroup G} (h : HasFiniteRank Γ) : HasFiniteRank (Γ.map f) :=
+  of_surjective (f.addSubgroupMap Γ) (f.addSubgroupMap_surjective Γ) h
+
+/-- The range of a homomorphism from a group of finite rank has finite rank. -/
+theorem range (f : G →+ H) (h : HasFiniteRank G) : HasFiniteRank f.range :=
+  of_surjective f.rangeRestrict f.rangeRestrict_surjective h
 
 /-- The sum of two subgroups of finite rank has finite rank. -/
 theorem sup {Γ₁ Γ₂ : AddSubgroup G} (h₁ : HasFiniteRank Γ₁) (h₂ : HasFiniteRank Γ₂) :

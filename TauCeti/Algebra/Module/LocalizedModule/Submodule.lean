@@ -41,8 +41,9 @@ This file proves the following facts about submodules and localized modules:
   `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
   when it is the localization of a finitely generated submodule of `N`.
-* `IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient`: a localized module is finite
-  exactly when the original module has a finitely generated submodule with torsion quotient.
+* `IsLocalizedModule.finite_iff_exists_fg_isTorsion'_quotient`: a localization of `M` at `S` is
+  finite over the localized ring exactly when `M` has a finitely generated submodule whose
+  quotient is torsion for the denominators.
 * `Submodule.isLocalizedModule_subtype_of_span_eq_top`: when `F` is the localization of `R` at
   `S`, the inclusion of an `R`-submodule spanning an `F`-module is a localization at `S`.
 * `Submodule.isBaseChange_subtype_of_span_eq_top`: the same inclusion exhibits the ambient
