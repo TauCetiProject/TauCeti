@@ -271,6 +271,7 @@ theorem map_prefixProj_infinitePi {α : Type*} [MeasurableSpace α] (p : ℕ →
 
 /-- **Prefix probabilities of a countable product.** Under `⊗ⱼ P j`, a path begins with the word
 `w` of length `n` with probability `∏ i, P i {w i}`. -/
+@[simp]
 theorem infinitePi_setOf_forall_fin_eq {α : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] (P : ℕ → Measure α) [∀ j, IsProbabilityMeasure (P j)] {n : ℕ}
     (w : Fin n → α) :

@@ -49,6 +49,8 @@ In the results on prefixes and path laws, the colour space is finite with measur
 
 * `TauCeti.Probability.polyaUrnLaw_eq_polyaUrnLaw`: the mixture does not depend on the fallback
   point `p₀`.
+* `TauCeti.Probability.polyaUrnLaw_eq_zero_of_invalid`: unless every weight is positive, the
+  mixture is the zero measure.
 
 * `TauCeti.Probability.polyaWordProb_eq_Gamma`: the word probability in terms of the Gamma
   function.
@@ -160,6 +162,13 @@ theorem polyaUrnLaw_eq_polyaUrnLaw (p₀ p₁ : StdSimplex ℝ≥0 ι) (a : ι �
     StdSimplex.ext (DFunLike.ext _ _ fun c => NNReal.coe_injective ((h₀ c).trans (h₁ c).symm))
   rw [hp]
 
+/-- Unless every weight is positive, the Dirichlet law `dirichletMeasure a` is zero, and so is the
+Dirichlet mixture. -/
+@[simp]
+theorem polyaUrnLaw_eq_zero_of_invalid (p₀ : StdSimplex ℝ≥0 ι) {a : ι → ℝ} (ha : ¬ ∀ c, 0 < a c) :
+    polyaUrnLaw p₀ a = 0 := by
+  rw [polyaUrnLaw_def, dirichletMeasure_eq_zero_of_invalid fun h => ha h.2, Measure.bind_zero_left]
+
 /-- The Dirichlet mixture with positive weights is a probability measure. -/
 theorem isProbabilityMeasure_polyaUrnLaw (p₀ : StdSimplex ℝ≥0 ι) {a : ι → ℝ}
     (ha : ∀ c, 0 < a c) : IsProbabilityMeasure (polyaUrnLaw p₀ a) := by
@@ -175,6 +184,7 @@ variable [DecidableEq ι]
 
 /-- **The prefix probabilities of the Dirichlet mixture.** Under `polyaUrnLaw p₀ a` with positive
 weights `a`, a path begins with the word `w` with probability `polyaWordProb a w`. -/
+@[simp]
 theorem polyaUrnLaw_prefix (p₀ : StdSimplex ℝ≥0 ι) {a : ι → ℝ} (ha : ∀ c, 0 < a c) {n : ℕ}
     (w : Fin n → ι) :
     polyaUrnLaw p₀ a {x | ∀ i : Fin n, x i = w i} = ENNReal.ofReal (polyaWordProb a w) := by
