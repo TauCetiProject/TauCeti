@@ -23,20 +23,23 @@ locally constant `ZMod n`-valued functions on the spectra of the rings `ι c`, `
 quotient `I.zerosCoeff LC` by the sections that die on every object where `I` is zero, and `O` for
 the locus `I.topLocus` where `I` is the unit ideal. We construct the morphism
 `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}` sending the generator to the constant function `1`, and prove
-that after restriction along any functor it is an `Ext`-equivalence for every coefficient functor
-with Zariski descent.
+that, under a hypothesis on `I` relating the objects where `I` is zero to the maximal ideals
+containing `I` (see below), after restriction along any functor it is an `Ext`-equivalence for
+every coefficient functor with Zariski descent.
 
 ## Main definitions
 
 * `CategoryTheory.oneLocallyConstant`: the morphism `ℤ[pt] ⟶ LC` sending the generator to the
   constant function `1`.
-* `CategoryTheory.IdealFamily.constToZeros`: the induced morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}`.
+* `CategoryTheory.IdealFamily.constToZeros`: the induced morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}`,
+  computed by `CategoryTheory.IdealFamily.π_π_constToZeros`.
 
 ## Main results
 
-* `CategoryTheory.IdealFamily.isExtEquivFor_whiskerLeft_constToZeros`: if every maximal ideal
-  containing `I` is met by an object where `I` is zero and the ring is nonzero, or else `I` becomes
-  the unit ideal near it, then for every functor `φ : C' ⥤ C` and every coefficient functor `F` on
+* `CategoryTheory.IdealFamily.isExtEquivFor_whiskerLeft_constToZeros`: if, for each `c` and each
+  maximal ideal `m ⊇ I.ideal c`, either some morphism from `c` to an object where `I` is zero has
+  nonzero target ring, or `I` becomes the unit ideal along every morphism inverting some `a ∉ m`,
+  then for every functor `φ : C' ⥤ C` and every coefficient functor `F` on
   `C'` with Zariski descent for the rings `ι (φ c')`, the restriction of `I.constToZeros n` along
   `φ` induces bijections on `Ext(-, F)` in every degree.
 
@@ -114,6 +117,15 @@ noncomputable def constToZeros :
       LocallyConstant.ext fun P ↦ by simp
     exact I.nsmul_zerosCoeff_eq_zero _ n c hn _
 
+/-- `I.constToZeros n` sends the class of the generator to the class of the constant function `1`:
+its composite with the two cokernel projections is `oneLocallyConstant ι n ≫ I.toZerosCoeff _`. -/
+@[reassoc (attr := simp)]
+theorem π_π_constToZeros :
+    cokernel.π (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free) ≫
+      cokernel.π (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free))) ≫
+        I.constToZeros n = oneLocallyConstant ι n ≫ I.toZerosCoeff _ := by
+  simp only [constToZeros, cokernel.π_desc]
+
 /-- The class of `k` times the generator in `(ℤ[pt] / ℤ[O]) / n` at the object `c`. -/
 private noncomputable def gen (c : C) (k : ℤ) :
     (cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι
@@ -133,8 +145,11 @@ private lemma exists_gen {c : C}
   have hz : z ∈ AddSubgroup.closure (Set.range (FreeAddCommGroup.of : PUnit.{w + 1} → _)) := by
     rw [FreeAddCommGroup.closure_range_of]
     trivial
-  rw [Set.range_unique, ← AddSubgroup.zmultiples_eq_closure] at hz
+  rw [Set.range_unique, PUnit.default_eq_unit, ← AddSubgroup.zmultiples_eq_closure] at hz
   obtain ⟨k, rfl⟩ := AddSubgroup.mem_zmultiples_iff.1 hz
+  -- the two sides differ only in how the type of `k • FreeAddCommGroup.of PUnit.unit` is written
+  -- (`FreeAddCommGroup PUnit` or `((Functor.const C).obj PUnit ⋙ AddCommGrpCat.free).obj c`),
+  -- which agree by definition
   exact ⟨k, by rw [gen, AddCommGrpCat.freeMk_eq_of]; rfl⟩
 
 /-- Pushing the class of `k` times the generator along a morphism gives the class of `k` times the
@@ -168,14 +183,14 @@ function `k`. -/
 private lemma constToZeros_app_gen (c : C) (k : ℤ) :
     (I.constToZeros n).app c (I.gen n c k) =
       (I.toZerosCoeff _).app c (LocallyConstant.const (PrimeSpectrum (ι.obj c)) (k : ZMod n)) := by
-  rw [gen, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app, constToZeros, cokernel.π_desc,
-    ← ConcreteCategory.comp_apply, ← NatTrans.comp_app, cokernel.π_desc, NatTrans.comp_app,
-    ConcreteCategory.comp_apply, map_zsmul, map_zsmul, ← map_zsmul]
+  have h := ConcreteCategory.congr_hom (NatTrans.congr_app (I.π_π_constToZeros n) c)
+    (k • AddCommGrpCat.freeMk PUnit.unit)
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
+  rw [gen, h, map_zsmul, oneLocallyConstant_app_freeMk]
   congr 1
-  rw [oneLocallyConstant_app_freeMk]
-  -- `show` spells out the pointwise value: the action of `k` on the constant function `1` is
-  -- pointwise by definition, so the value is `k • (1 : ZMod n)`
-  exact LocallyConstant.ext fun _ ↦ show k • (1 : ZMod n) = k from zsmul_one k
+  -- `simp` does not evaluate `k • f` pointwise here (no `IsSMulApply ℤ` instance is found for
+  -- `LocallyConstant _ (ZMod n)`); the action is pointwise by definition
+  exact LocallyConstant.ext fun _ ↦ zsmul_one k
 
 /-- The kernel of `I.constToZeros n` is Zariski-locally zero. A section is the class of `k` times
 the generator, and it lies in the kernel when the constant function `k` dies where `I` is zero. If
