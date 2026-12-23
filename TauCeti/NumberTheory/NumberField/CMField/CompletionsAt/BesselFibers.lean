@@ -48,9 +48,6 @@ open scoped NumberField.AdeleRing
 
 namespace NumberField.IsCMField.CompletionsAt
 
-set_option hygiene false in
-local notation "𝕄[" R "]" => Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R
-
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ϱ : ℕ} {κ : Type*} [Fintype κ]
   [DecidableEq κ] (G : CompatibleGram E κ) {V : Finset (HeightOneSpectrum (𝓞 E))} {ι : Type*}
   [DecidableEq ι] {blk : HeightOneSpectrum (𝓞 E) → ι}
@@ -69,10 +66,11 @@ theorem mem_matrix_integers_iff (hblk : ∀ w, blk w.conjPlace = blk w) {m : Typ
 
 /-- The restriction of the matrix of `x` to a fibre is the matrix of the component of `x`. -/
 theorem map_restrictTo_coe (x : G.unitary ϱ V) (i : ι) :
-    ((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) : 𝕄[CompletionsAt E V]).map
+    ((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)).map
       (restrictTo (fiber_subset V blk i)) =
       ((unitaryToFibers G V blk x i : GL (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :
-        𝕄[CompletionsAt E (fiber V blk i)]) :=
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :=
   Matrix.ext fun a b ↦ (coe_unitaryToFibers_apply G V blk x i a b).symm
 
 /-- The level `g` restricted to a fibre. -/
@@ -89,19 +87,21 @@ theorem mem_besselCongruenceSubgroup_iff_fibers (hblk : ∀ w, blk w.conjPlace =
         (G.gram (fiber V blk i))
         (integers (fiber V blk i)) (levelAt g i) := by
   have h_inv (i : ι) : (((x⁻¹ : G.unitary ϱ V) :
-      GL (BesselIndex ϱ κ) (CompletionsAt E V)) : 𝕄[CompletionsAt E V]).map
+      GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)).map
         (restrictTo (fiber_subset V blk i)) =
       ((((unitaryToFibers G V blk x i)⁻¹ : G.unitary ϱ (fiber V blk i)) :
         GL (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :
-          𝕄[CompletionsAt E (fiber V blk i)]) := by
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) := by
     rw [map_restrictTo_coe, map_inv, Pi.inv_apply]
   have h_lvl (i : ι) : ((((g⁻¹ : (CompletionsAt E V)ˣ) : CompletionsAt E V) •
-      (((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) : 𝕄[CompletionsAt E V]) - 1)).map
+      (((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)) - 1)).map
         (restrictTo (fiber_subset V blk i))) =
       (((levelAt g i)⁻¹ : (CompletionsAt E (fiber V blk i))ˣ) : CompletionsAt E (fiber V blk i)) •
         (((unitaryToFibers G V blk x i :
           GL (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) :
-            𝕄[CompletionsAt E (fiber V blk i)]) - 1) := by
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) - 1) := by
     rw [← map_restrictTo_coe]
     refine Matrix.ext fun a b ↦ ?_
     simp [Matrix.one_apply, apply_ite (restrictTo (fiber_subset V blk i))]
@@ -133,8 +133,8 @@ theorem mem_besselU_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w)
     refine (eq_iff_restrictTo hblk).2 fun i ↦ ?_
     have h' : restrictTo (fiber_subset V blk i)
         (((x : GL (BesselIndex ϱ κ) (CompletionsAt E V)) :
-          𝕄[CompletionsAt E V]) a b) =
-        (1 : 𝕄[CompletionsAt E (fiber V blk i)]) a b :=
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E V)) a b) =
+        (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) (CompletionsAt E (fiber V blk i))) a b :=
       h i a b hab
     rw [h', Matrix.one_apply, Matrix.one_apply]
     split_ifs <;> simp
