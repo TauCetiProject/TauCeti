@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexField.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Descent
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 
 /-!

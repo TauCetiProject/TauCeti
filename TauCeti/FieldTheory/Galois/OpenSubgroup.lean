@@ -37,6 +37,14 @@ the object descends to it.
   `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
   kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
   a group with exactly `p` elements killed by `p`.
+
+## Provenance
+
+`IntermediateField.finrank_fixedField_ker_of_isOpen` and
+`IntermediateField.finrank_fixedField_ker_eq_prime` generalise the private `finrank_stepField` in
+`grh/src/Lib/ClassField/Grunwald.lean` of https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), through
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 -/
 
 public section

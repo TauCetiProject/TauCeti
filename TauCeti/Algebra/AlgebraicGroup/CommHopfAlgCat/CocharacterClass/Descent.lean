@@ -49,8 +49,6 @@ of a class over `ℂ`, such as the reflex field of a Shimura datum, to be a numb
 * `TauCeti.CocharacterClass.isOpen_stabilizer_of_isAlgClosed`: for a group of finite type
   over a field of characteristic zero, the stabilizer of a class over an algebraically closed
   extension is open.
-* `TauCeti.CocharacterClass.smul_eq_self_of_span_groupLike`: automorphisms fix every cocharacter
-  class of a split group of multiplicative type.
 
 ## References
 
@@ -133,24 +131,6 @@ theorem exists_ofHom_baseChangeCocharacter_eq {H : CommHopfAlgCat.{u} k} [Algebr
     CommHopfAlgCat.ofHom_hom, hρ, hν]
 
 end IsAlgClosed
-
-/-- **Automorphisms fix the cocharacter classes of a split group of multiplicative type**, such as
-a split torus: every cocharacter over an extension `K` of the domain `k` with connected spectrum is
-the base change of a cocharacter over `k`. -/
-theorem smul_eq_self_of_span_groupLike {k K : Type u} [CommRing k] [IsDomain k] [CommRing K]
-    [ConnectedSpace (PrimeSpectrum K)] [Algebra k K] {H : CommHopfAlgCat.{u} k}
-    [Module.IsTorsionFree k H]
-    (hH : Submodule.span k (Set.range (GroupLike.val (R := k) (A := H))) = ⊤)
-    (σ : K ≃ₐ[k] K) (X : CocharacterClass (baseChange (K := K) H)) : σ • X = X := by
-  refine CocharacterClass.induction_on X fun μ ↦ ?_
-  obtain ⟨μ₀, hμ⟩ := BialgHom.exists_baseChangeCocharacter_eq hH μ.hom
-  rw [smul_ofHom]
-  refine congrArg ofHom (CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective
-    ((AlgHom.liftEquiv k K H _).symm.injective (AlgHom.ext fun x ↦ ?_))))
-  simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom]
-  rw [scalarConjCocharacter_hom_one_tmul, ← hμ, BialgHom.baseChangeCocharacter_tmul]
-  ext n
-  simp
 
 section Stabilizer
 
