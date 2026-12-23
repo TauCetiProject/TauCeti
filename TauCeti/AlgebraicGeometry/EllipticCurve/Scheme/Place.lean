@@ -397,7 +397,8 @@ theorem coe_projModelCodimensionOnePointEquivPlace_symm_ofPrime
       Spec.map_comp, Category.assoc, SpecMap_algebraMap_tautologicalPoint,
       ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, hEE, CommRingCat.ofHom_id, Spec.map_id,
       Category.id_comp]
-  obtain ⟨y, hy, hyv⟩ := CodimensionOnePoint.exists_toPlace_eq_of_lift Fact.out v _ hlK
+  obtain ⟨y, hy, hyv⟩ := CodimensionOnePoint.exists_toPlace_eq_of_lift Fact.out v _
+    (hlK.trans (_root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_def _).symm)
   have hy' : W.projModelCodimensionOnePointEquivPlace.symm
       (Place.ofPrime K W.toAffine.FunctionField 𝔭) = y := by
     rw [Equiv.symm_apply_eq, projModelCodimensionOnePointEquivPlace_apply, hyv, hv,

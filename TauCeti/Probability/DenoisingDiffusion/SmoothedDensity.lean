@@ -14,6 +14,7 @@ public import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
+import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -68,6 +69,16 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.hasGradientAt_smoothedDensity`: the gradient formula for `p`.
 * `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
   its Laplacian when the noise level stays in a window away from zero.
+* `TauCeti.Probability.exists_abs_laplacian_smoothedDensity_le` bounds `|Δp|` by a fixed
+  multiple of the density at noise level `2s₀` whenever `s₀² / 2 < s² ≤ 2s₀²`.
+* `TauCeti.Probability.exists_abs_log_smoothedDensity_le` bounds `|log p|` by a quadratic
+  function of the observation, uniformly over the same variance window.
+* `TauCeti.Probability.smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_measure_lt_norm_lt_top`:
+  the integral `p` is `0` for a `μ₀` of infinite mass whose mass outside some ball is finite.
+* `TauCeti.Probability.continuousOn_smoothedDensity`: for a finite `μ₀`, `p` is jointly continuous
+  in the signal level, the noise level and the point, on the set where the noise level is nonzero.
+  The same holds for `∫ φ_{s²}(y - c • x) • g x dμ₀(x)` with `g` integrable against `μ₀`
+  (`TauCeti.Probability.continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable`).
 * `Measurable.smoothedDensity`: `p` is jointly measurable in the signal level, the noise level
   and the observation.
 * `TauCeti.Probability.measurable_noisyScore`: the score is measurable.
@@ -144,22 +155,39 @@ theorem smoothedDensity_zero_noise
   simp only [multivariateGaussianPDFReal_smul, inv_zero, zero_pow (by decide : 2 ≠ 0),
     zero_mul, zero_div, neg_zero, Real.exp_zero, mul_one]
 
-/-- A data measure of infinite mass concentrated in a ball has zero totalized
-`smoothedDensity`. -/
-theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
-    (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (hμ : ¬ IsFiniteMeasure μ₀)
-    (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c s y = 0 := by
+/-- A data measure of infinite mass whose mass outside some ball is finite has zero totalized
+`smoothedDensity` at every signal level, noise level and point. -/
+theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_measure_lt_norm_lt_top {R : ℝ}
+    (hμ : ¬ IsFiniteMeasure μ₀) (hR : μ₀ {x | R < ‖x‖} < ∞) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c s y = 0 := by
   by_cases hs : s = 0
   · have hmass : μ₀.real Set.univ = 0 := by
       rw [Measure.real, not_isFiniteMeasure_iff.mp hμ, ENNReal.toReal_top]
     rw [hs, smoothedDensity_zero_noise, hmass, zero_mul]
   rw [smoothedDensity_apply]
-  refine integral_undef fun hi ↦ hμ ?_
-  obtain ⟨ε, hε, hle⟩ := exists_pos_le_multivariateGaussianPDFReal_of_norm_le
-    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos c R 0 y
-  apply (integrable_const_iff_isFiniteMeasure hε.ne').mp
-  exact hi.mono' aestronglyMeasurable_const
-    (hR.mono fun x hx ↦ (Real.norm_of_nonneg hε.le).symm ▸ hle x hx)
+  refine integral_undef fun hi ↦ hμ ⟨?_⟩
+  have hball := measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos hi R
+  refine (measure_mono fun x _ ↦ le_or_gt ‖x‖ R).trans_lt
+    (measure_union_lt_top hball hR)
+
+/-- A data measure of infinite mass concentrated in a ball has zero totalized
+`smoothedDensity`. -/
+theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure {R : ℝ}
+    (hR : ∀ᵐ x ∂μ₀, ‖x‖ ≤ R) (hμ : ¬ IsFiniteMeasure μ₀)
+    (y : EuclideanSpace ℝ ι) : smoothedDensity μ₀ c s y = 0 :=
+  smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_measure_lt_norm_lt_top (R := R) hμ
+    (by simpa only [not_le] using (ae_iff.1 hR).trans_lt ENNReal.zero_lt_top) y
+
+/-- A data measure of infinite mass with a finite first moment has zero totalized
+`smoothedDensity` at every signal level, noise level and point. -/
+theorem smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_lintegral_enorm_lt_top
+    (hμ : ¬ IsFiniteMeasure μ₀) (hμ₀ : ∫⁻ x, ‖x‖ₑ ∂μ₀ < ∞) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c s y = 0 := by
+  have hint : Integrable (fun x ↦ x) μ₀ := ⟨aestronglyMeasurable_id, hμ₀⟩
+  exact smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_measure_lt_norm_lt_top (R := 1) hμ
+    ((measure_mono (Set.ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)).trans_lt
+      (hint.measure_norm_ge_lt_top one_pos)) y
 
 /-- The defining formula of the score. -/
 theorem noisyScore_apply (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (y : EuclideanSpace ℝ ι) :
@@ -461,7 +489,117 @@ theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι
     simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall hpt)
   exact ⟨hp, hg, hΔ⟩
 
+/-- Near any nonzero noise level, a fixed multiple of the density with twice the noise
+dominates the absolute Laplacian. The multiple is independent of the signal level and law. -/
+theorem exists_abs_laplacian_smoothedDensity_le {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
+    ∃ B, 0 ≤ B ∧ ∀ (μ₀ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ₀] {c s : ℝ},
+      s₀ ^ 2 / 2 < s ^ 2 → s ^ 2 ≤ 2 * s₀ ^ 2 → ∀ y,
+        |Δ (smoothedDensity μ₀ c s) y| ≤ B * smoothedDensity μ₀ c (2 * s₀) y := by
+  obtain ⟨B, hB, h⟩ := exists_abs_laplacian_heatKernel_le (E := EuclideanSpace ℝ ι)
+    (by positivity : 0 < s₀ ^ 2 / 2)
+  refine ⟨B, hB, fun μ₀ _ {c s} h₁ h₂ y ↦ ?_⟩
+  have hs := sq_pos_iff.mp (lt_of_le_of_lt (by positivity) h₁)
+  have he : (2 * s₀) ^ 2 / 2 = 4 * (s₀ ^ 2 / 2) := by ring
+  rw [laplacian_smoothedDensity hs, smoothedDensity_eq_integral_heatKernel (by positivity),
+    he, ← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le
+    ((integrable_heatKernel_comp (by positivity) (by fun_prop)).const_mul _)
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_eq_abs]
+  exact h _ (by linarith) (by linarith) _
+
+/-- Compare the density at the origin at half the reference noise level with the
+density at an arbitrary point at nearby noise levels. -/
+private theorem smoothedDensity_half_zero_le_mul_exp_mul [IsFiniteMeasure μ₀] {s₀ : ℝ}
+    (h₁ : s₀ ^ 2 / 2 < s ^ 2) (h₂ : s ^ 2 ≤ 2 * s₀ ^ 2)
+    (y : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c (s₀ / 2) 0 ≤
+      (2 ^ ((Fintype.card ι : ℝ) / 2) * 4 ^ ((Fintype.card ι : ℝ) / 2)) *
+        exp (‖y‖ ^ 2 / (s₀ ^ 2 / 2)) * smoothedDensity μ₀ c s y := by
+  have hs := sq_pos_iff.mp (lt_of_le_of_lt (by positivity) h₁)
+  have hs₀ : s₀ ≠ 0 := by rintro rfl; linarith
+  let a := (s₀ / 2) ^ 2 / 2
+  have ha : 0 < a := by unfold a; positivity
+  have he : s₀ ^ 2 / 2 = 4 * a := by unfold a; ring
+  rw [smoothedDensity_eq_integral_heatKernel (by positivity),
+    smoothedDensity_eq_integral_heatKernel hs,
+    ← integral_const_mul, he]
+  refine integral_mono (integrable_heatKernel_comp (by positivity) (by fun_prop))
+    ((integrable_heatKernel_comp (by positivity) (by fun_prop)).const_mul _) fun x ↦ ?_
+  -- Translate at time `a`, then compare the resulting kernel at `2a` to the one at `s²/2`.
+  have h := heatKernel_add_le ha (y - c • x) (-y)
+  rw [norm_neg, finrank_euclideanSpace, sub_add_eq_add_sub, add_neg_cancel] at h
+  have h' := heatKernel_le_mul_heatKernel (s := 2 * a) (s' := s ^ 2 / 2)
+    (by positivity) (by linarith) (y - c • x)
+  rw [finrank_euclideanSpace] at h'
+  have hratio : s ^ 2 / 2 / (2 * a) ≤ 4 := (div_le_iff₀ (by positivity)).2 (by linarith)
+  refine h.trans ?_
+  have hpos := heatKernel_pos (by positivity : 0 < s ^ 2 / 2) (y - c • x)
+  grw [h', hratio]
+  exact le_of_eq (by ac_rfl)
+
+/-- For a finite measure, the absolute log-density grows at most quadratically in space,
+uniformly when the noise variance stays within a factor two of a fixed positive variance.
+No moment assumption on the measure is required. -/
+theorem exists_abs_log_smoothedDensity_le (μ₀ : Measure (EuclideanSpace ℝ ι))
+    [IsFiniteMeasure μ₀] (c : ℝ) {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
+    ∃ A : ℝ, ∀ {s : ℝ}, s₀ ^ 2 / 2 < s ^ 2 → s ^ 2 ≤ 2 * s₀ ^ 2 → ∀ y,
+      |log (smoothedDensity μ₀ c s y)| ≤ A + ‖y‖ ^ 2 / (s₀ ^ 2 / 2) := by
+  by_cases hμ : μ₀ = 0
+  · subst μ₀
+    exact ⟨0, fun _ _ _ ↦ by simp [div_nonneg, sq_nonneg]⟩
+  have : NeZero μ₀ := ⟨hμ⟩
+  obtain ⟨C, _, _, _, _, _, hC⟩ := exists_bound_smoothedDensity_Ioc μ₀ hs₀
+  let K : ℝ := 2 ^ ((Fintype.card ι : ℝ) / 2) * 4 ^ ((Fintype.card ι : ℝ) / 2)
+  have hK : 0 < K := by unfold K; positivity
+  refine ⟨max C (log K - log (smoothedDensity μ₀ c (s₀ / 2) 0)), fun {s} h₁ h₂ y ↦ ?_⟩
+  have hs := sq_pos_iff.mp (lt_of_le_of_lt (by positivity) h₁)
+  have hp := smoothedDensity_pos (μ₀ := μ₀) (c := c) hs y
+  have hl := Real.log_le_log (smoothedDensity_pos (by positivity) _)
+    (smoothedDensity_half_zero_le_mul_exp_mul (μ₀ := μ₀) (c := c) h₁ h₂ y)
+  rw [log_mul (mul_pos hK (exp_pos _)).ne' hp.ne', log_mul hK.ne' (exp_pos _).ne',
+    log_exp] at hl
+  refine abs_le.mpr ⟨?_, ?_⟩
+  · linarith [le_max_right C (log K - log (smoothedDensity μ₀ c (s₀ / 2) 0))]
+  · have hu := (le_abs_self _).trans (hC (s := s) (c := c) (by linarith) (by linarith) y).1
+    exact (log_le_self hp.le).trans (hu.trans (le_add_of_le_of_nonneg
+      (le_max_left _ _) (by positivity)))
+
 end Smoothness
+
+/-! ### Joint continuity -/
+
+/-- **Joint continuity of Gaussian-weighted integrals.** For `g` integrable against the data
+measure, `(c, s, y) ↦ ∫ φ_{s²}(y - c • x) • g x dμ₀(x)` is jointly continuous on `{s ≠ 0}`. -/
+theorem continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g : EuclideanSpace ℝ ι → F}
+    (hg : Integrable g μ₀) :
+    ContinuousOn (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦
+      ∫ x, multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x) • g x ∂μ₀)
+      {p | p.2.1 ≠ 0} := by
+  refine fun p₀ hp₀ ↦ ContinuousAt.continuousWithinAt ?_
+  obtain ⟨C, hC⟩ := exists_eventually_norm_multivariateGaussianPDFReal_smul_one_le (ι := ι)
+    (sq_pos_of_ne_zero hp₀) 0
+  have hs : ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ p.2.1 ^ 2) p₀ := by fun_prop
+  exact continuousAt_of_dominated
+    (.of_forall fun p ↦ ((continuous_multivariateGaussianPDFReal _ _).comp
+      (by fun_prop)).aestronglyMeasurable.smul hg.aestronglyMeasurable)
+    ((hs.eventually hC).mono fun p hp ↦ .of_forall fun x ↦ by
+      rw [norm_smul]
+      exact mul_le_mul_of_nonneg_right (hp _) (norm_nonneg _))
+    (hg.norm.const_mul C)
+    (.of_forall fun x ↦
+      (continuousAt_multivariateGaussianPDFReal_sq_smul_one_sub_smul x hp₀).smul
+        continuousAt_const)
+
+/-- **Joint continuity of the smoothed density.** For a finite data measure, the smoothed density
+`p(c, s, y) = ∫ φ_{s²}(y - c • x) dμ₀(x)` is jointly continuous in `(c, s, y)` on `{s ≠ 0}`. -/
+theorem continuousOn_smoothedDensity [IsFiniteMeasure μ₀] :
+    ContinuousOn (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ smoothedDensity μ₀ p.1 p.2.1 p.2.2)
+      {p | p.2.1 ≠ 0} := by
+  simpa only [smoothedDensity_apply, smul_eq_mul, mul_one] using
+    continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable
+      (integrable_const (μ := μ₀) (1 : ℝ))
 
 /-! ### The score -/
 

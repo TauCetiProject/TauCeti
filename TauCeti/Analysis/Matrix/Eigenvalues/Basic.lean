@@ -60,7 +60,9 @@ eigenvalues `(a, b)` from the factorisation `(X - a)(X - b)`, and
 The sorted eigenvalues sum to the real part of the trace
 (`Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace`), their `m`-th powers sum to the real part of
 `tr(Aᵐ)` (`Matrix.IsHermitian.sum_eigenvalues₀_pow_eq_re_trace_pow`), their product is the
-determinant (`Matrix.IsHermitian.det_eq_prod_eigenvalues₀`), and shifting `A` by `t • 1` shifts
+determinant (`Matrix.IsHermitian.det_eq_prod_eigenvalues₀`), for a real symmetric matrix
+the number of them at least `a` is the number of roots of the characteristic polynomial at least
+`a` (`Matrix.IsHermitian.countP_roots_charpoly_eq_card`), and shifting `A` by `t • 1` shifts
 each of them by `t` (`Matrix.IsHermitian.eigenvalues₀_add_smul_one`). In general the eigenvalue
 list of a real diagonal matrix is its diagonal sorted decreasingly
 (`Matrix.IsHermitian.eigenvalues₀_diagonal_eq_comp_sortDesc`). An orthonormal eigenbasis can be
@@ -83,7 +85,9 @@ sorted eigenvalues are positive (nonnegative), and the shift `c • 1 - A` is po
 (semidefinite) exactly when every eigenvalue of `A` is below (at most) `c`
 (`Matrix.IsHermitian.posDef_smul_one_sub_iff`, `Matrix.IsHermitian.posSemidef_smul_one_sub_iff`),
 since its sorted eigenvalues are `c - λ` in reverse order
-(`Matrix.IsHermitian.eigenvalues₀_neg_add_smul_one`).
+(`Matrix.IsHermitian.eigenvalues₀_neg_add_smul_one`). Likewise `A - c • 1` is positive
+semidefinite exactly when every eigenvalue of `A` is at least `c`
+(`Matrix.IsHermitian.posSemidef_sub_smul_one_iff`).
 Arbitrary finite index types, including empty ones, are allowed.
 
 The perturbation estimate combines the operator Weyl inequality in
@@ -351,6 +355,14 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
   rw [hA.charpoly_eq]
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
 
+/-- For a real symmetric matrix, the number of roots of the characteristic polynomial at least
+`a`, counted with multiplicity, is the number of sorted eigenvalues at least `a`. -/
+theorem IsHermitian.countP_roots_charpoly_eq_card {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
+    (a : ℝ) :
+    S.charpoly.roots.countP (a ≤ ·) = (Finset.univ.filter (a ≤ hS.eigenvalues₀ ·)).card := by
+  rw [hS.roots_charpoly_eq_eigenvalues₀, Multiset.countP_map, Finset.card_def, Finset.filter_val]
+  simp
+
 open Polynomial in
 /-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`: the
 characteristic polynomial of `S.map (algebraMap ℝ 𝕜)` is that of `S` mapped to `𝕜`. -/
@@ -602,6 +614,11 @@ theorem PosSemidef.eigenvalues₀_fromBlocks_zero₁₁_zero₁₂_zero₂₁ {m
   · exact Finset.prod_congr rfl fun j _ ↦ by simp [hg]
   · simp [hg]
 
+/-- A Hermitian matrix with a positive lower bound on its eigenvalues is positive definite. -/
+theorem IsHermitian.posDef_of_le_eigenvalues (hA : A.IsHermitian) {c : ℝ} (hc : 0 < c)
+    (hle : ∀ i, c ≤ hA.eigenvalues i) : A.PosDef :=
+  hA.posDef_iff_eigenvalues_pos.mpr fun i ↦ hc.trans_le (hle i)
+
 /-- A Hermitian matrix is positive definite exactly when all its sorted eigenvalues are
 positive. -/
 theorem IsHermitian.posDef_iff_eigenvalues₀_pos (hA : A.IsHermitian) :
@@ -644,6 +661,17 @@ theorem IsHermitian.posSemidef_smul_one_sub_iff (hA : A.IsHermitian) (c : ℝ) :
   rw [← neg_add_eq_sub, hB.posSemidef_iff_eigenvalues₀_nonneg]
   simp only [hA.eigenvalues₀_neg_add_smul_one c hB, sub_nonneg]
   exact (Fin.rev_surjective.forall (p := fun i ↦ hA.eigenvalues₀ i ≤ c)).symm
+
+/-- **Shifted positive semidefiniteness from below.** For a Hermitian matrix `A` and a real `c`,
+the matrix `A - c • 1` is positive semidefinite, that is `c • 1 ≤ A` in the Loewner order, exactly
+when every eigenvalue of `A` is at least `c`. -/
+theorem IsHermitian.posSemidef_sub_smul_one_iff (hA : A.IsHermitian) (c : ℝ) :
+    (A - c • (1 : Matrix ι ι 𝕜)).PosSemidef ↔ ∀ i, c ≤ hA.eigenvalues₀ i := by
+  have hB : (A + (-c) • (1 : Matrix ι ι 𝕜)).IsHermitian :=
+    hA.add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [sub_eq_add_neg, ← neg_smul, hB.posSemidef_iff_eigenvalues₀_nonneg,
+    hA.eigenvalues₀_add_smul_one (-c) hB]
+  simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
 
 open scoped InnerProductSpace in
 /-- **The second smallest eigenvalue bounds the quadratic form below off a kernel vector.** For a

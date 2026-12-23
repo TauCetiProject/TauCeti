@@ -13,6 +13,7 @@ import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Dynamics.Flow.TimeDependent.Diffeomorph
 import TauCeti.Dynamics.Flow.Variational
 import TauCeti.Geometry.Symplectic.Liouville.Plane
 import TauCeti.Topology.Algebra.Module.Determinant
@@ -346,14 +347,6 @@ theorem exists_stripMoserFlow_family {r : ℕ∞} (hr : 1 ≤ r) (hg : ContDiff 
   have hS := lipschitzWith_timeDependentSuspension_of_parametric hYK
   have hYs (u : ℝ) : ContDiff ℝ r fun q : ℝ × (ℝ × ℝ) ↦ Y u q.1 q.2 :=
     hY.comp ((contDiff_const (c := u)).prodMk contDiff_id)
-  let ψ (u t : ℝ) : (ℝ × ℝ) ≃ₘ^r⟮𝓘(ℝ, ℝ × ℝ), 𝓘(ℝ, ℝ × ℝ)⟯ (ℝ × ℝ) :=
-    ⟨⟨timeDependentFlow (Y u) (hS u) 0 t, timeDependentFlow (Y u) (hS u) t 0,
-      leftInverse_timeDependentFlow (Y u) (hS u) 0 t,
-      rightInverse_timeDependentFlow (Y u) (hS u) 0 t⟩,
-      (contDiff_timeDependentFlow_apply (hS u) (hYs u) 0 t).contMDiff,
-      (contDiff_timeDependentFlow_apply (hS u) (hYs u) t 0).contMDiff⟩
-  have hψ (u t : ℝ) : ⇑(ψ u t) = timeDependentFlow (Y u) (hS u) 0 t := rfl
-  have hψsymm (u t : ℝ) : ⇑(ψ u t).symm = timeDependentFlow (Y u) (hS u) t 0 := rfl
   -- Joint smoothness in the parameter: these are the flows of `(Y u t p, 0)` on `(ℝ × ℝ) × ℝ`.
   have hjoint (s t : ℝ) :
       ContDiff ℝ r fun q : ℝ × (ℝ × ℝ) ↦ timeDependentFlow (Y q.1) (hS q.1) s t q.2 := by
@@ -369,15 +362,14 @@ theorem exists_stripMoserFlow_family {r : ℕ∞} (hr : 1 ≤ r) (hg : ContDiff 
     have hswap : ContDiff ℝ r fun q : ℝ × (ℝ × ℝ) ↦ (q.2, q.1) := contDiff_snd.prodMk contDiff_fst
     rw [heq]
     exact contDiff_fst.comp (hΦ.comp hswap)
-  refine ⟨ψ, fun t ↦ ?_, fun t ↦ ?_, fun u p ↦ timeDependentFlow_self (Y u) (hS u) 0 p,
+  refine ⟨fun u t ↦ timeDependentFlowDiffeomorphOfLipschitz (hS u) (hYs u) 0 t, ?_⟩
+  simp only [coe_timeDependentFlowDiffeomorphOfLipschitz,
+    timeDependentFlowDiffeomorphOfLipschitz_symm]
+  refine ⟨hjoint 0, fun t ↦ hjoint t 0, fun u p ↦ timeDependentFlow_self (Y u) (hS u) 0 p,
     fun u hu t p ↦ ?_, fun u t p ↦ timeDependentFlow_add_const (Y u) (hS u) (hYper u) 0 t p,
     fun u t x ↦ timeDependentFlow_snd_eq_of_snd_eq (hS u) (h₀ u) 0 t rfl, fun u hu ↦ ?_⟩
-  · simpa only [hψ] using hjoint 0 t
-  · simpa only [hψsymm] using hjoint t 0
   · -- A zero field has constant orbits.
-    have h := eq_timeDependentFlow (Y u) (hS u) (y := fun _ ↦ p)
-      (fun τ ↦ by simpa only [hY0 u hu τ p] using hasDerivAt_const τ p) 0 t
-    exact h.symm
+    exact timeDependentFlow_eq_self_of_forall_eq_zero (Y u) (hS u) (fun τ ↦ hY0 u hu τ p) 0 t
   obtain ⟨h₁, hYX⟩ := hYu u hu
   obtain ⟨horbit, hbij, hdet⟩ := timeDependentFlow_of_eventuallyEq_stripMoserVectorField hr
     (hg.comp ((contDiff_const (c := u)).prodMk contDiff_id)) (hpos u hu) (hS u) (hYs u) (h₀ u) h₁

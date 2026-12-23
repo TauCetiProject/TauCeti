@@ -102,7 +102,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ω : SmoothTwoForm I M} {e : M → F}
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] in
@@ -159,9 +159,9 @@ private theorem endData_realChart_add_mul (hω : ω.IsNondegenerate) {K : ℂ �
       ((contDiff_positiveEndChart q 0).continuous.comp (by fun_prop))
   obtain ⟨κ, hκ, hκQ⟩ := hJc _ (by rintro _ ⟨t, -, rfl⟩; exact hUq _ (by simp))
     (isCompact_Icc.image hcirc)
-  have hJqper : Periodic Jq 1 := fun t ↦ funext fun x ↦ by
-    rw [← hJq (T + 1) (t + 1) x (by linarith), ← hJq (T + 1) t x (by linarith),
-      positiveEndChart_add_one]
+  have hJqper : Periodic Jq 1 :=
+    periodic_of_forall_positiveEndChart_eq q (J := fun ζ ↦ J (A ζ)) fun ζ hζ ↦
+      funext fun x ↦ hJq ζ.1 ζ.2 x hζ
   refine ⟨⟨κ, hκ, fun t x w ↦ ?_⟩, hcomp, fun z hz ↦ ?_, ?_⟩
   · rw [← hJqper.apply_fract t, ← hJq (T + 1) _ x (by linarith)]
     exact hκQ _ ⟨Int.fract t, ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, rfl⟩ x w

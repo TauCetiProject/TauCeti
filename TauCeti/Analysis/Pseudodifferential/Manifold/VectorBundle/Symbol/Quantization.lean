@@ -109,6 +109,8 @@ Neumann series.
 * `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt`: a homogeneous family of
   linear maps vanishing at the zero covector is a smooth homogeneous symbol once its cut-off chart
   readings are smooth over the support of the cutoff.
+* `TauCeti.continuousOn_chartCotangentSymbol_of_continuousAt`: the cut-off chart readings of a
+  family of linear maps are continuous once they are continuous over the support of the cutoff.
 * `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix`: the same once, near
   every point, its matrix in the preferred trivializations there is smooth.
 * `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
@@ -266,6 +268,45 @@ theorem mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
       (eventually_nhdsWithin_of_eventually_nhds
         (hc.mono fun q hq ↦ by rw [chartCotangentSymbol_apply]; simp [hq]))
       (by rw [chartCotangentSymbol_apply]; simp [image_eq_zero_of_notMem_tsupport hpg])
+
+omit [NormedSpace ℂ V] [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℂ V E] in
+/-- **Continuous readings from continuity over the cutoff support.** Let `s` be a family of linear
+maps `s(x, ξ) : E_x → F_x`, and let `t` and `t'` be trivializations of `E` and `F` with smooth
+cutoffs `ψ`, `χ` supported in their base sets. If, for every continuous real `g` supported in the
+common base set, the reading `(y, η) ↦ g(x) ℓ(t'ₓ (s(x, ξ) (tₓ⁻¹ v)))`, with `x = e⁻¹ y` and
+`ξ = ⟪η, ·⟫ ∘ de_x`, is continuous at every point over `e.target ∩ e(tsupport g)`, then the reading
+of `s` through `χ ψ` is continuous on `e.target` times all frequencies. Off the support of `χ ψ`
+the reading vanishes near the point. This is the continuity counterpart of
+`TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt`. -/
+theorem continuousOn_chartCotangentSymbol_of_continuousAt
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (t : Trivialization V (π V E)) (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hψ : tsupport ψ ⊆ t.baseSet) (v : V) (t' : Trivialization W (π W F))
+    [MemTrivializationAtlas t'] (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+    (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : W →L[ℂ] ℂ)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hcont : ∀ {g : M → ℝ}, Continuous g → tsupport g ⊆ t'.baseSet ∩ t.baseSet →
+      ∀ {p : CoordinateSpace n × CoordinateSpace n}, p.1 ∈ e.target → e.symm p.1 ∈ tsupport g →
+      ContinuousAt (fun q : CoordinateSpace n × CoordinateSpace n ↦
+        (g (e.symm q.1) : ℂ) * ℓ (t'.continuousLinearMapAt ℂ (e.symm q.1)
+          (s (e.symm q.1) ((innerSL ℝ q.2).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) v)))) p) :
+    ContinuousOn (chartCotangentSymbol (fun x ξ ↦ ((χ x * ψ x : ℝ) : ℂ) *
+        ℓ (t'.continuousLinearMapAt ℂ x (s x ξ (t.symm x v)))) e) (e.target ×ˢ univ) := by
+  have hgt : tsupport (fun y ↦ χ y * ψ y) ⊆ t'.baseSet ∩ t.baseSet := fun y hy ↦
+    ⟨hχ (tsupport_mul_subset_left hy), hψ (tsupport_mul_subset_right hy)⟩
+  intro p hp
+  by_cases hpg : e.symm p.1 ∈ tsupport (fun y ↦ χ y * ψ y)
+  · exact ((hcont (g := fun y ↦ χ y * ψ y) (χ.contMDiff.continuous.mul ψ.contMDiff.continuous)
+      hgt hp.1 hpg).congr (Filter.Eventually.of_forall fun q ↦ by
+        rw [chartCotangentSymbol_apply])).continuousWithinAt
+  · -- Off the support of `χ ψ`, the reading vanishes near `p`.
+    refine (continuousAt_const (y := (0 : ℂ)).congr ?_).continuousWithinAt
+    filter_upwards [((e.continuousAt_symm hp.1).comp continuousAt_fst).preimage_mem_nhds
+      ((isClosed_tsupport _).isOpen_compl.mem_nhds hpg)] with q hq
+    have h0 : χ (e.symm q.1) * ψ (e.symm q.1) = 0 :=
+      image_eq_zero_of_notMem_tsupport (f := fun y ↦ χ y * ψ y) hq
+    rw [chartCotangentSymbol_apply, h0, Complex.ofReal_zero, zero_mul]
 
 /-! ### Chart readings of symbols -/
 

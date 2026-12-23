@@ -51,8 +51,8 @@ symplectic form. No compatibility `∇Ω = 0` and no nondegeneracy of `Ω` or `�
 * `CovariantDerivative.mpullback_minimalCouplingForm_inv_smul`: if `σ` is invariant as well, the
   minimal coupling form is invariant.
 * `CovariantDerivative.exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_inv_smul`:
-  a smooth action of a compact Lie group preserving `Ω` admits a smooth connection whose minimal
-  coupling form is invariant under every element preserving `σ`.
+  a smooth action of a compact Lie group preserving `Ω` admits a smooth invariant connection
+  whose minimal coupling form is invariant under every element preserving `σ`.
 
 ## References
 
@@ -146,7 +146,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   {Ω : Π x : M, V x →L[ℝ] V x →L[ℝ] ℝ}
   (hΩ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) ∞
@@ -159,9 +160,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- **Invariant minimal coupling forms exist.** Let a compact Lie group `G` act smoothly on a
 smooth real vector bundle `V` of finite rank, over a σ-compact Hausdorff manifold, by fibrewise
 linear isomorphisms `Φ g y` preserving the field `Ω` of bilinear forms on the fibres. Then some
-smooth connection `∇` on `V` has, for every two-form `σ` on the base, a minimal coupling form
-`π^* σ + dλ_∇` pulled back to itself by the action `a_g : v ↦ (Φ g (π v))⁻¹ v` of every `g⁻¹`
-whose action on the base preserves `σ`. -/
+smooth connection `∇` on `V` is invariant under the action: for every `g` and every section `s`
+differentiable at `g⁻¹ • y`, `∇ (g • s) y = Φ g y ∘ ∇ s (g⁻¹ • y) ∘ d(g⁻¹ •)_y`. Moreover, for
+every two-form `σ` on the base, its minimal coupling form `π^* σ + dλ_∇` is pulled back to itself
+by the action `a_g : v ↦ (Φ g (π v))⁻¹ v` of every `g⁻¹` whose action on the base preserves `σ`. -/
 theorem exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_inv_smul
     (hΦ : ContMDiff (IG.prod (I.prod 𝓘(ℝ, F))) (I.prod 𝓘(ℝ, F)) ∞
       fun q : G × TotalSpace F V ↦
@@ -169,6 +171,10 @@ theorem exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_inv_sm
     (hΩinv : ∀ (g : G) (y : M) (u v : V (g⁻¹ • y)),
       Ω y (Φ g y u) (Φ g y v) = Ω (g⁻¹ • y) u v) :
     ∃ (cov : CovariantDerivative I F V) (_ : ContMDiffCovariantDerivative cov ∞),
+      (∀ (g : G) {s : Π x, V x} {y : M}, MDiffAt (T% s) (g⁻¹ • y) →
+        cov (fun z ↦ Φ g z (s (g⁻¹ • z))) y =
+          (Φ g y : V (g⁻¹ • y) →L[ℝ] V y) ∘L cov s (g⁻¹ • y) ∘L
+            mfderiv I I (fun z : M ↦ g⁻¹ • z) y) ∧
       ∀ (g : G) (σ : SmoothTwoForm I M) (hg : ContMDiff I I ∞ fun y : M ↦ g⁻¹ • y)
         (ha : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
           fun v : TotalSpace F V ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd)),
@@ -176,7 +182,7 @@ theorem exists_contMDiffCovariantDerivative_mpullback_minimalCouplingForm_inv_sm
           SmoothForm.mpullback _ ha (cov.minimalCouplingForm Ω hΩ σ) =
             cov.minimalCouplingForm Ω hΩ σ := by
   obtain ⟨cov, hcov, hinv⟩ := Φ.exists_contMDiffCovariantDerivative_smul_section hΦ
-  exact ⟨cov, hcov, fun g σ hg _ hσ ↦ cov.mpullback_minimalCouplingForm_inv_smul hΩ Φ
+  exact ⟨cov, hcov, hinv, fun g σ hg _ hσ ↦ cov.mpullback_minimalCouplingForm_inv_smul hΩ Φ
     (fun _ ↦ hΦ.comp (contMDiff_const.prodMk contMDiff_id)) g (hinv g) (hΩinv g) hg hσ⟩
 
 end Existence

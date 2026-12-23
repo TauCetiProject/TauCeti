@@ -49,6 +49,7 @@ polylogarithms.
 * `Polynomial.bernoulli_two`: `B₂ = X² - X + 1/6`.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
+* `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
 * `TauCeti.succ_mul_sum_range_add_pow_eq_bernoulli_sub`: Faulhaber's identity for a shifted range.
 * `TauCeti.pow_mul_bernoulli_eval_div`: `Mᵏ Bₖ(x / M) = ∑ᵢ (k choose i) Bᵢ xᵏ⁻ⁱ Mⁱ`.
   Both the primorial `Pₖ₊₁` and the factorial `(k + 1)!` clear its denominators at integer
@@ -110,6 +111,13 @@ theorem bernoulli_eval_add_eq_sum (n : ℕ) (x y : ℚ) :
       simp [coeff_taylor_bernoulli, Nat.choose_eq_zero_of_lt hj]
   rw [add_comm x, ← taylor_eval, eval_eq_sum_range' (Nat.lt_succ_of_le hd)]
   simp only [coeff_taylor_bernoulli]
+
+/-- The difference equation of the Bernoulli polynomials at a polynomial argument:
+`Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)`. At `n = 0` the last term is `0`. -/
+theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
+    (bernoulli n).comp (1 + p) = (bernoulli n).comp p + n • p ^ (n - 1) := by
+  simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
+    congrArg (·.comp p) (bernoulli_comp_one_add_X n)
 
 end Polynomial
 

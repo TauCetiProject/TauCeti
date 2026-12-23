@@ -359,11 +359,8 @@ theorem analyticAt_sum_map_filter_coeffEquiv_symm {g : ℂ → ℂ} {U : Set ℂ
   have hV : ∀ z ∈ V, ∃ w ∈ T, z ∈ ball w r := fun z hz => by simpa [V] using hz
   -- Near `c₀`, every point of the tuple lies in one of the discs.
   have hN : ∀ᶠ c in 𝓝 c₀, ∀ z ∈ (coeffEquiv ℂ n).symm c, z ∈ V := by
-    have hcont : ContinuousAt (fun c => (coeffEquiv ℂ n).symm c) c₀ := by
-      have h : (fun c => (coeffEquiv ℂ n).symm c) = (coeffHomeomorph ℂ n).symm :=
-        funext fun c => (coeffHomeomorph_symm_apply ℂ n c).symm
-      rw [h]
-      exact (coeffHomeomorph ℂ n).symm.continuous.continuousAt
+    have hcont : ContinuousAt (fun c => (coeffEquiv ℂ n).symm c) c₀ :=
+      continuous_coeffEquiv_symm.continuousAt
     refine hcont.preimage_mem_nhds ((Sym.isOpen_setOf_forall_mem (n := n) ?_).mem_nhds
       fun z hz => ?_)
     · exact isOpen_biUnion fun _ _ => isOpen_ball

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
 
@@ -64,6 +65,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 ## Main results
 
 * `Subgroup.isCosetSystem_iff`: the disjoint-union characterization.
+* `Subgroup.IsCosetSystem.iUnion_prod_smul_eq_doubleCoset_pow`: for a coset system `b` of
+  `K g K / K` and `m ≠ 0`, `⋃ c : Fin m → κ, (List.ofFn (b ∘ c)).prod • K = (K g K) ^ m`.
 * `Subgroup.isCosetSystem_iff_injective_and_range_eq`: the characterization by the classes in
   `G ⧸ K`.
 * `Subgroup.IsCosetSystem.finite_support_indicator`: a finite coset system bounds the support
@@ -81,6 +84,9 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
   of left cosets of `K` are counted by the left cosets of `K` in `HgK ∩ S`.
 * `Subgroup.isCosetSystem_inv_of_rightCosets`: inverting representatives of a decomposition of
   `HgK` into right cosets of `H` gives a coset system for `K g⁻¹ H`.
+* `Subgroup.IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul`,
+  `Subgroup.IsCosetSystem.injective_op_inv_smul`: conversely, inverting a coset system of `HgK`
+  decomposes `K g⁻¹ H` into the distinct right cosets `K (reps i)⁻¹`.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
   `Subgroup.IsCosetSystem.natCard_eq_degree` counts the members by the degree.
@@ -140,6 +146,49 @@ theorem smul_subset (h : IsCosetSystem H K g reps) (i : ι) :
 theorem iUnion_smul_eq (h : IsCosetSystem H K g reps) :
     ⋃ i, reps i • (K : Set G) = doubleCoset g H K :=
   (Set.iUnion_subset h.smul_subset).antisymm h.doubleCoset_subset_iUnion
+
+/-- For a coset system `b : κ → G` of `K g K / K` and `m ≠ 0`, the union of the left cosets
+`(b (c 0) * ⋯ * b (c (m - 1))) K` is the `m`-fold pointwise product `(K g K) ^ m`.
+
+Adapted from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
+Anthropic PBC), `Lib/Adelic/TraceFormula/LineStabiliser.lean` (`New.lineHecke_pow_mem_spanOn`). -/
+theorem iUnion_prod_smul_eq_doubleCoset_pow {κ : Type*} {b : κ → G}
+    (hb : IsCosetSystem K K g b) {m : ℕ} (hm : m ≠ 0) :
+    (⋃ c : Fin m → κ, (List.ofFn (b ∘ c)).prod • (K : Set G)) =
+      (doubleCoset g (K : Set G) K) ^ m := by
+  cases m with
+  | zero => exact (hm rfl).elim
+  | succ n =>
+    clear hm
+    induction n with
+    | zero =>
+      rw [pow_one, ← hb.iUnion_smul_eq]
+      refine Set.ext fun x ↦ ?_
+      simp only [Set.mem_iUnion, List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil,
+        mul_one, Function.comp_apply]
+      exact ⟨fun ⟨c, hc⟩ ↦ ⟨c 0, hc⟩, fun ⟨i, hi⟩ ↦ ⟨fun _ ↦ i, hi⟩⟩
+    | succ n ih =>
+      rw [pow_succ']
+      ext x
+      simp only [Set.mem_iUnion]
+      constructor
+      · rintro ⟨c, hc⟩
+        rw [List.prod_ofFn_succ, Function.comp_apply, mul_smul] at hc
+        obtain ⟨y, hy, rfl⟩ := Set.mem_smul_set.mp hc
+        exact Set.mul_mem_mul (hb.mem_doubleCoset (c 0))
+          (ih ▸ Set.mem_iUnion.mpr ⟨c ∘ Fin.succ, hy⟩)
+      · intro hx
+        obtain ⟨u, hu, y, hy, rfl⟩ := Set.mem_mul.mp hx
+        obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hb.doubleCoset_subset_iUnion hu)
+        obtain ⟨k, hk, rfl⟩ := Set.mem_smul_set.mp hi
+        have hky : k * y ∈ (doubleCoset g (K : Set G) K) ^ (n + 1) := by
+          rw [pow_succ'] at hy ⊢
+          obtain ⟨v, hv, z, hz, rfl⟩ := Set.mem_mul.mp hy
+          exact ⟨k * v, (mul_mem_doubleCoset_iff hk).mpr hv, z, hz, mul_assoc _ _ _⟩
+        obtain ⟨c', hc'⟩ := Set.mem_iUnion.mp (ih.symm ▸ hky)
+        refine ⟨Fin.cons i c', ?_⟩
+        rw [Fin.comp_cons, List.prod_ofFn_cons, mul_smul]
+        exact Set.mem_smul_set.mpr ⟨k * y, hc', (mul_assoc _ _ _).symm⟩
 
 /-- The left cosets of a coset system are pairwise disjoint. -/
 theorem pairwise_disjoint (h : IsCosetSystem H K g reps) :
@@ -262,6 +311,20 @@ theorem isCosetSystem_inv_of_rightCosets {a : ι → G}
   injective i j hij := hinj <| (rightCoset_eq_iff H).mpr <| by
     simpa using H.inv_mem (QuotientGroup.eq.mp hij)
 
+/-- **A coset system inverts to a right-coset decomposition**, the converse of
+`Subgroup.isCosetSystem_inv_of_rightCosets`: if the left cosets `reps i • K` decompose `HgK`, then
+the right cosets `K (reps i)⁻¹` cover `(HgK)⁻¹ = K g⁻¹ H`. -/
+theorem IsCosetSystem.doubleCoset_inv_eq_iUnion_op_inv_smul (h : IsCosetSystem H K g reps) :
+    doubleCoset g⁻¹ (K : Set G) H = ⋃ i, MulOpposite.op (reps i)⁻¹ • (K : Set G) := by
+  rw [← doubleCoset_inv, ← h.iUnion_smul_eq, Set.iUnion_inv]
+  simp only [Set.inv_smul_set_distrib, inv_coe_set]
+
+/-- The right cosets `K (reps i)⁻¹` of a coset system are pairwise distinct. -/
+theorem IsCosetSystem.injective_op_inv_smul (h : IsCosetSystem H K g reps) :
+    Injective fun i ↦ MulOpposite.op (reps i)⁻¹ • (K : Set G) := fun i j hij ↦
+  h.injective <| QuotientGroup.eq.mpr <| by
+    simpa using K.inv_mem ((rightCoset_eq_iff K).mp hij)
+
 namespace IsCosetSystem
 
 /-- The index type of a coset system is in bijection with the set of left cosets of `K` contained
@@ -296,6 +359,11 @@ theorem natCard_eq_relIndex (h : IsCosetSystem H K g reps) :
     Nat.card ι = (ConjAct.toConjAct g • K).relIndex H := by
   obtain ⟨e, -⟩ := h.exists_equiv (isCosetSystem_out_mul H K g)
   rw [Nat.card_congr e, relIndex, index_eq_card]
+
+/-- A coset system for `HgK` is finite whenever `[H : H ∩ gKg⁻¹]` is finite. -/
+theorem finite_of_isFiniteRelIndex [(ConjAct.toConjAct g • K).IsFiniteRelIndex H]
+    (h : IsCosetSystem H K g reps) : Finite ι :=
+  Nat.finite_of_card_ne_zero (h.natCard_eq_relIndex ▸ relIndex_ne_zero)
 
 /-- A coset system is finite exactly when `HgK` contains finitely many left cosets of `K`. -/
 theorem finite_iff (h : IsCosetSystem H K g reps) :

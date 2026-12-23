@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum
 public import TauCeti.Analysis.Matrix.DesignCol
 
+import Mathlib.Data.Finset.CastCard
+import TauCeti.Analysis.InnerProductSpace.Gram.RowSum
 import TauCeti.Analysis.InnerProductSpace.Gram.SumNormInnerSq
 
 /-!
@@ -46,12 +48,15 @@ vectors in `𝕜ᵐ` can be.
   `N ≤ m (1 + (N - 1) μ²)` for `N` unit columns in `𝕜ᵐ`, including zero or one column.
 * `Matrix.welch_bound`: `μ² ≥ (N - m) / (m (N - 1))` for `N ≥ 1` unit columns in `𝕜ᵐ`.
   For `m > 0` and `N > 1` this is a rearrangement of the undivided bound.
+* `Matrix.welch_bound_eq_iff`: for `N ≥ 2` unit columns, equality holds in the Welch bound exactly
+  when the columns form an equiangular tight frame: `|⟪a_j, a_k⟫| = μ` for `j ≠ k` and
+  `A Aᴴ = (N / m) I`.
 
 ## References
 
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Applied and
   Numerical Harmonic Analysis, Birkhäuser, 2013, Definitions 5.1 and 5.2, p. 111, (5.2), p. 112,
-  and Theorem 5.7, p. 114.
+  and Definition 5.6 and Theorem 5.7, p. 114.
 * L. R. Welch, *Lower bounds on the maximum cross correlation of signals*, IEEE Transactions on
   Information Theory 20 (1974), 397–399.
 -/
@@ -338,5 +343,80 @@ theorem welch_bound (A : Matrix m ι 𝕜) [Nonempty ι] (hcol : ∀ j, ‖A.des
     exact sq_nonneg _
   · rw [div_le_iff₀' h0]
     linarith
+
+/-- For unit columns, the squared Frobenius distance from `A Aᴴ` to `(N / m) I` plus the
+off-diagonal deficits `μ² - |⟪a_j, a_k⟫|²` is `N + N (N - 1) μ² - N² / m`. -/
+private theorem welch_defect_identity [DecidableEq m] [DecidableEq ι] (A : Matrix m ι 𝕜)
+    (hcol : ∀ j, ‖A.designCol j‖ = 1) :
+    ∑ p, ∑ q, ‖(A * Aᴴ - ((Fintype.card ι : ℝ) / Fintype.card m) •
+        (1 : Matrix m m 𝕜)) p q‖ ^ 2 +
+      ∑ j, ∑ k ∈ univ.erase j, (A.coherence ^ 2 - ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2) =
+      Fintype.card ι + Fintype.card ι * ((Fintype.card ι : ℝ) - 1) * A.coherence ^ 2 -
+        (Fintype.card ι : ℝ) ^ 2 / Fintype.card m := by
+  have hS : ∑ j, ∑ k, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 =
+      Fintype.card ι + ∑ j, ∑ k ∈ univ.erase j, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 := by
+    simp only [← fun j ↦ add_sum_erase univ (fun k ↦ ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2)
+      (mem_univ j), sum_add_distrib, TauCeti.norm_inner_self_eq_norm_sq, hcol, one_pow, sum_const,
+      card_univ, nsmul_eq_mul, mul_one]
+  rw [sum_sum_norm_mul_conjTranspose_sub_smul_one_sq, hS]
+  simp only [hcol, sum_sub_distrib, sum_const, nsmul_eq_mul, cast_card_erase_of_mem (mem_univ _),
+    card_univ]
+  -- Both sides of `(N / m) ^ 2 * m = N ^ 2 / m` vanish when `m = 0`.
+  have hc : ((Fintype.card ι : ℝ) / Fintype.card m) ^ 2 * Fintype.card m =
+      (Fintype.card ι : ℝ) ^ 2 / Fintype.card m := by
+    rcases eq_or_ne (Fintype.card m : ℝ) 0 with hm | hm
+    · simp only [hm, div_zero, mul_zero]
+    · field_simp
+  rw [hc]
+  ring
+
+/-- **Equality in the Welch bound.** For at least two unit columns in `𝕜ᵐ`, the coherence
+attains the Welch bound, `μ² = (N - m) / (m (N - 1))`, exactly when the columns form an
+equiangular tight frame: `|⟪a_j, a_k⟫| = μ` for all `j ≠ k`, and `A Aᴴ = (N / m) I`. -/
+theorem welch_bound_eq_iff [DecidableEq m] [Nontrivial ι] (A : Matrix m ι 𝕜)
+    (hcol : ∀ j, ‖A.designCol j‖ = 1) :
+    A.coherence ^ 2 =
+        ((Fintype.card ι : ℝ) - Fintype.card m) / (Fintype.card m * ((Fintype.card ι : ℝ) - 1)) ↔
+      (∀ j k, j ≠ k → ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ = A.coherence) ∧
+        A * Aᴴ = ((Fintype.card ι : ℝ) / Fintype.card m) • (1 : Matrix m m 𝕜) := by
+  classical
+  -- A unit column has at least one entry.
+  have hm : (0 : ℝ) < Fintype.card m := by
+    obtain ⟨j⟩ := (inferInstance : Nonempty ι)
+    rcases isEmpty_or_nonempty m with hm | hm
+    · simpa only [Subsingleton.elim (A.designCol j) 0, norm_zero, zero_ne_one] using hcol j
+    · exact Nat.cast_pos.mpr Fintype.card_pos
+  have hN : (1 : ℝ) < Fintype.card ι := Nat.one_lt_cast.mpr Fintype.one_lt_card
+  have hc : (0 : ℝ) < Fintype.card ι / Fintype.card m := div_pos (by linarith) hm
+  have key : (Fintype.card ι : ℝ) / Fintype.card m * (A.coherence ^ 2 * (Fintype.card m *
+      ((Fintype.card ι : ℝ) - 1)) - (Fintype.card ι - Fintype.card m)) =
+      ∑ p, ∑ q, ‖(A * Aᴴ - ((Fintype.card ι : ℝ) / Fintype.card m) •
+        (1 : Matrix m m 𝕜)) p q‖ ^ 2 +
+      ∑ j, ∑ k ∈ univ.erase j, (A.coherence ^ 2 - ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2) := by
+    rw [welch_defect_identity A hcol]
+    field_simp
+    ring
+  have hF : ∀ p, 0 ≤ ∑ q, ‖(A * Aᴴ - ((Fintype.card ι : ℝ) / Fintype.card m) •
+      (1 : Matrix m m 𝕜)) p q‖ ^ 2 := fun _ ↦ sum_nonneg fun _ _ ↦ by positivity
+  have hD : ∀ j, ∀ k ∈ univ.erase j,
+      0 ≤ A.coherence ^ 2 - ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 := fun j k hk ↦
+    sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _)
+      (A.norm_inner_designCol_le_coherence (ne_of_mem_erase hk).symm) 2)
+  rw [eq_div_iff (mul_pos hm (sub_pos.mpr hN)).ne', ← sub_eq_zero, ← mul_right_inj' hc.ne',
+    mul_zero, key, add_eq_zero_iff_of_nonneg_left (sum_nonneg fun p _ ↦ hF p)
+      (sum_nonneg fun j _ ↦ sum_nonneg (hD j)), and_comm, ← sub_eq_zero (a := A * Aᴴ),
+    ← Matrix.ext_iff]
+  refine and_congr ⟨fun h0 j k hjk ↦ ?_, fun h0 ↦ sum_eq_zero fun j _ ↦ sum_eq_zero fun k hk ↦ ?_⟩
+    ⟨fun h0 p q ↦ ?_, fun h0 ↦ sum_eq_zero fun p _ ↦ sum_eq_zero fun q _ ↦ ?_⟩
+  · have h1 := (sum_eq_zero_iff_of_nonneg (hD j)).mp
+      ((sum_eq_zero_iff_of_nonneg fun j _ ↦ sum_nonneg (hD j)).mp h0 j (mem_univ j)) k
+      (mem_erase.mpr ⟨hjk.symm, mem_univ k⟩)
+    exact (pow_left_inj₀ (norm_nonneg _) A.coherence_nonneg two_ne_zero).mp (sub_eq_zero.mp h1).symm
+  · rw [h0 j k (ne_of_mem_erase hk).symm, sub_self]
+  · have h1 := (sum_eq_zero_iff_of_nonneg fun q _ ↦ by positivity).mp
+      ((sum_eq_zero_iff_of_nonneg fun p _ ↦ hF p).mp h0 p (mem_univ p)) q (mem_univ q)
+    rw [Matrix.zero_apply]
+    exact norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp h1)
+  · rw [h0 p q, Matrix.zero_apply, norm_zero, zero_pow two_ne_zero]
 
 end Matrix

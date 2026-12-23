@@ -68,9 +68,10 @@ The members `τ ≥ 1` are treated in the same way, with the inputs of the plumb
 not depend on the intermediate Hamiltonian `G` of `(x₁ x₂) x₃`, and the constant is
 `∑ i, B i + Bout + 2 BG' + C`.
 
-The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, need a cap of
-the output glued from the caps of the inputs along a sphere with three holes, which is not
-constructed here.
+The members `0 < τ < 1`, spheres with three moving input ends that are not plumbed, have their cap
+of the output glued from the caps of the inputs in
+`TauCeti.Floer.SphericalCapClass.associativityGlue`; the energy identity of these members at that
+cap is not stated in this file.
 
 ## Main results
 
@@ -107,7 +108,7 @@ open Floer
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M]
-  [IsManifold I ⊤ M] {ω : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
   {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
 
 /-! ### The members `τ ≤ 0` -/

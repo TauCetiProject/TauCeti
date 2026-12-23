@@ -38,6 +38,10 @@ and the identification of morphisms with their tautological points in `Isogeny.H
   composition and addition.
 * `TauCeti.Isogeny.Hom.degree_map`: preservation of the degree.
 * `TauCeti.Isogeny.Hom.pointMap_map`: compatibility with the action on points.
+* `TauCeti.Isogeny.Hom.pointMap_map_algebraMap_baseChange`: evaluation on rational points
+  commutes with `Point.baseChange`.
+* `TauCeti.Isogeny.Hom.pointMap_map_of_heq_map`: a morphism of `W₁⁄M` that is the transport
+  along `σ : L →ₐ[F] M` of a morphism `h` of `W₁⁄L` sends `σ(P)` to `σ(h P)`.
 * `TauCeti.Isogeny.Hom.pointMap_map_algebraMap_map`: compatibility of the action on points of the
   base changes `W⁄L` and `W⁄M` with Mathlib's point map along an algebra homomorphism `L →ₐ[F] M`;
   for an automorphism of `L` over `F` this is Galois equivariance.
@@ -268,6 +272,15 @@ theorem pointMap_map (h : Hom W₁ W₂) (f : F →+* K) (P : W₁.Point) :
     rw [Valuation.comap_apply, _root_.map_sub, FunctionField.map_algebraMap] at h₁ h₂
     exact ⟨h₁, h₂⟩
 
+/-- Extending scalars from `F` to `K` commutes with evaluating a morphism at an `F`-point. -/
+@[simp]
+theorem pointMap_map_algebraMap_baseChange [Algebra F K] (h : Hom W₁ W₂) (P : W₁.Point) :
+    (h.map (algebraMap F K)).pointMap (Point.baseChange F K (Point.equivBaseChangeSelf W₁ P)) =
+      Point.baseChange F K (Point.equivBaseChangeSelf W₂ (h.pointMap P)) := by
+  -- `mapAlong_eq_map` identifies `W⁄F` with `W` by definition at the source of `Point.map`.
+  simpa only [Point.equivBaseChangeSelf_apply, Point.mapAlong_eq_map] using
+    h.pointMap_map (algebraMap F K) P
+
 /-- A morphism transported along equalities of its source and target curves acts on the transported
 points by transport. -/
 theorem pointMap_cast {V₁ V₁' V₂ V₂' : WeierstrassCurve K} [V₁.IsElliptic]
@@ -281,6 +294,22 @@ theorem pointMap_cast {V₁ V₁' V₂ V₂' : WeierstrassCurve K} [V₁.IsEllip
   rfl
 
 omit [DecidableEq F] in
+/-- **Transported morphisms commute with the point maps along algebra homomorphisms**: for an
+`F`-algebra homomorphism `σ : L →ₐ[F] M` of fields, let `h` be a morphism between the base changes
+`W₁⁄L` and `W₂⁄L`, and `h'` a morphism between `W₁⁄M` and `W₂⁄M` that is the transport `h.map σ`
+up to the identifications `(Wᵢ⁄L).map σ = Wᵢ⁄M`. Then `h'` sends the image under `σ` of a point
+`P` of `W₁⁄L` to the image under `σ` of `h P`. -/
+theorem pointMap_map_of_heq_map {L M : Type*} [Field L] [Field M] [Algebra F L] [Algebra F M]
+    [DecidableEq L] [DecidableEq M] (σ : L →ₐ[F] M)
+    {h : Hom (W₁⁄L).toAffine (W₂⁄L).toAffine} {h' : Hom (W₁⁄M).toAffine (W₂⁄M).toAffine}
+    (hh : HEq (h.map (σ : L →+* M)) h') (P : (W₁⁄L).toAffine.Point) :
+    h'.pointMap (Point.map σ P) = Point.map σ (h.pointMap P) := by
+  -- transport `Point.map σ` to the transport `mapAlong σ`, along `(W⁄L).map σ = W⁄M` on both sides
+  rw [Point.map_eq_cast_mapAlong σ P, Point.map_eq_cast_mapAlong σ]
+  exact (pointMap_cast (W₁.map_baseChange σ) (W₂.map_baseChange σ) hh _).trans
+    (congrArg _ (pointMap_map _ _ P))
+
+omit [DecidableEq F] in
 /-- **Base change commutes with the point maps along algebra homomorphisms**: for an
 `F`-algebra homomorphism `σ : L →ₐ[F] M` of fields, the base change of `h` to `M` sends the image
 under `σ` of a point `P` of `W₁⁄L` to the image under `σ` of the image of `P` under the base change
@@ -290,15 +319,9 @@ theorem pointMap_map_algebraMap_map {L M : Type*} [Field L] [Field M] [Algebra F
     [DecidableEq L] [DecidableEq M] (h : Hom W₁ W₂) (σ : L →ₐ[F] M)
     (P : (W₁⁄L).toAffine.Point) :
     (h.map (algebraMap F M)).pointMap (Point.map σ P) =
-      Point.map σ ((h.map (algebraMap F L)).pointMap P) := by
-  classical
-  -- transport `Point.map σ` to the transport `mapAlong σ`, along `(W⁄L).map σ = W⁄M` on both sides
-  refine (congrArg _ (Point.map_eq_cast_mapAlong σ P)).trans ?_
-  refine (pointMap_cast (W₁.map_baseChange σ) (W₂.map_baseChange σ)
-    (h := (h.map (algebraMap F L)).map (σ : L →+* M)) ?_ _).trans ?_
-  · rw [map_map]
-    exact congr_arg_heq (fun g ↦ h.map g) σ.comp_algebraMap
-  · exact (congrArg _ (pointMap_map _ _ P)).trans (Point.map_eq_cast_mapAlong σ _).symm
+      Point.map σ ((h.map (algebraMap F L)).pointMap P) :=
+  pointMap_map_of_heq_map σ ((heq_of_eq (map_map h _ _)).trans
+    (congr_arg_heq (fun g ↦ h.map g) σ.comp_algebraMap)) P
 
 end PointMap
 

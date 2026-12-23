@@ -169,7 +169,7 @@ theorem orderOf_toMonoidHom_zmodChar {C : Type*} [CommMonoid C] {n : ℕ} [NeZer
   refine orderOf_eq_orderOf_iff.mpr fun m ↦ ⟨fun h ↦ ?_, fun h ↦ MonoidHom.ext fun x ↦ ?_⟩
   · have := congr($h (Multiplicative.ofAdd 1))
     simpa [zmodChar_apply, TauCeti.pow_val_one hζ, ← pow_mul] using this
-  · simp only [MonoidHom.pow_apply, toMonoidHom_apply, zmodChar_apply, MonoidHom.one_apply]
+  · simp only [pow_apply, toMonoidHom_apply, zmodChar_apply, one_apply]
     rw [← pow_mul, pow_mul', h, one_pow]
 
 /-- Along an injective ring homomorphism `σ : A → B` whose image contains a primitive `p`-th root

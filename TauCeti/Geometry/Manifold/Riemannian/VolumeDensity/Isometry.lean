@@ -285,9 +285,8 @@ theorem riemannianVolume_map_eq_restrict_range [LindelofSpace M] [LindelofSpace 
   rcases isEmpty_or_nonempty M with hM | hM
   · simp only [Measure.eq_zero_of_isEmpty (riemannianVolume I M), Measure.map_zero,
       range_eq_empty, Measure.restrict_empty]
-  obtain ⟨e, _⟩ := hΦ.exists_linearIsometryEquiv_eq_mfderiv (Classical.choice hM)
   exact riemannianVolume_map_eq_restrict_range_of_inner_mfderiv hinj hΦ.inner_mfderiv
-    e.toLinearEquiv.finrank_eq
+    (hΦ.finrank_eq (Classical.choice hM))
 
 /-- An injective local Riemannian isometry whose image has null complement preserves
 Riemannian volume. -/

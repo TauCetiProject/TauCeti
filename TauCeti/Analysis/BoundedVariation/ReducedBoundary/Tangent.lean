@@ -116,11 +116,11 @@ private theorem tendsto_reducedBoundary_tangentWindow_div {ε : ℝ} (hε : 0 < 
     refine hl.trans_eq (liminf_congr ?_)
     filter_upwards [Ioo_mem_nhdsGT hδ] with r hr
     have hw : W x r ≤ Ω := fun y hy ↦ hδΩ ((ball_subset_ball hr.2.le) hy.1)
-    rw [perimeter_blowup_tangentWindow hr.1 (by omega), restrict_reducedBoundary_apply hn
+    rw [perimeter_blowup_tangentWindow hr.1 (by omega), restrict_reducedBoundary_apply
       (W x r).isOpen.measurableSet, variationMeasure_preimage_coe hint hfin hw, perimeter_def]
   · refine (limsup_le_limsup (Eventually.of_forall fun r ↦ ?_)).trans
         (tendsto_variationMeasure_closedBall_div hn hx).limsup_eq.le
-    rw [restrict_reducedBoundary_apply hn (W x r).isOpen.measurableSet]
+    rw [restrict_reducedBoundary_apply (W x r).isOpen.measurableSet]
     exact ENNReal.div_le_div_right
       (measure_mono (preimage_mono tangentWindow_subset_closedBall)) _
 
@@ -138,7 +138,7 @@ private theorem tendsto_reducedBoundary_outside_tangentWindow_div {ε : ℝ} (h�
     have := perimeter_ball_setOf_inner_lt (norm_outerNormal hx) (0 : E) one_pos
     simpa [ω] using this.trans_ne (by simp [measure_ball_lt_top.ne])
   have htot : Tendsto (fun r ↦ μ (closedBall x r) / ENNReal.ofReal (r ^ k)) (𝓝[>] 0) (𝓝 ω) := by
-    simpa only [μ, k, restrict_reducedBoundary_apply hn isClosed_closedBall.measurableSet] using
+    simpa only [μ, k, restrict_reducedBoundary_apply isClosed_closedBall.measurableSet] using
       tendsto_variationMeasure_closedBall_div hn hx
   have hgood : Tendsto (fun r ↦ μ (W r) / ENNReal.ofReal (r ^ k)) (𝓝[>] 0) (𝓝 ω) :=
     tendsto_reducedBoundary_tangentWindow_div hε hn hx
@@ -204,7 +204,7 @@ theorem isApproximateTangentPlane_reducedBoundary (hn : 2 ≤ finrank ℝ E)
   refine ⟨Submodule.finrank_orthogonal_span_singleton_eq_finrank_sub_one hν, ?_,
     densityZeroOutsideCones_reducedBoundary hn hx⟩
   have hd := tendsto_variationMeasure_closedBall_div_volume_closedBall hn hx
-  have heq (r : ℝ) := restrict_reducedBoundary_apply (Ω := Ω) (s := s) hn
+  have heq (r : ℝ) := restrict_reducedBoundary_apply (Ω := Ω) (s := s)
     (isClosed_closedBall (x := x) (ε := r)).measurableSet
   simp only [Measure.restrict_apply isClosed_closedBall.measurableSet] at heq
   -- Expand the density and right-neighborhood notation to use the perimeter density limit.

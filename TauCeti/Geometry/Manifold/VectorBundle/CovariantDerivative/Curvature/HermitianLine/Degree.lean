@@ -9,9 +9,14 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cutoff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Winding
+public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.Topology.Circle.FreeLoop
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+import TauCeti.Topology.Circle.Degree.Disc
+import TauCeti.Topology.Circle.Normalize
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 import TauCeti.Topology.Algebra.Support
+import TauCeti.Topology.VectorBundle.Riemannian.FrameCoord
 
 /-!
 # The curvature integral of a Hermitian line over a surface and local degrees
@@ -47,8 +52,19 @@ of a section.
   `integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree`).
   No error term appears: the frames, cutoffs and discs at the zeros are arbitrary.
 
+The local degrees are read in frame coordinates. The coordinates
+`c_a(v) = ⟪a, v⟫ + i ⟪J a, v⟫` of a vector `v` in the frame `(a, J a)` of a fibre
+(`TauCeti.frameCoord`) are the Kähler form of the orientation whose quarter turn is `J`
+(`TauCeti.exists_orientation_frameCoord_eq_kahler (hL.inner_apply_left x) (hL.apply_apply x)`),
+so a change of frame multiplies them by `conj (c_a(b)) / ‖a‖²`
+(`CovariantDerivative.IsHermitianLine.conj_frameCoord_mul_frameCoord`). Consequently the degree of
+the loop of directions of a section in a frame is the same in any two frames along a nullhomotopic
+loop (`CovariantDerivative.IsHermitianLine.degree_toBasedLoop_eq_of_nullhomotopic`), and it is
+constant along a homotopy of loops on which the section has no zero
+(`CovariantDerivative.IsHermitianLine.degree_toBasedLoop_eq_of_homotopy`).
+
 The local degree `deg d_p` is the degree of the boundary loop of `σ` in a unit frame
-(`CovariantDerivative.IsHermitianLine.exists_frameCoordinate_loop`). Its
+(`CovariantDerivative.IsHermitianLine.exists_continuousMap_frameCoord`). Its
 identification with the local index of `σ` at `p`, which would identify `∑_p deg d_p` with the
 Euler number `⟨e(V), [M]⟩ = c₁(V)[M]`, is not made here.
 
@@ -64,9 +80,123 @@ public section
 
 open Bundle FiberBundle Filter Set TauCeti
 open Metric Topology TopologicalSpace
-open scoped ContDiff Manifold Real Topology
+open scoped ContDiff Manifold Real Topology ComplexConjugate
 
 noncomputable section
+
+/-! ### Frame coordinates -/
+
+namespace CovariantDerivative.IsHermitianLine
+
+section FrameCoordinates
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
+
+/-- **Change of frame.** In a fibre of a Hermitian line, the coordinates `c_a` and `c_b` in the
+frames `(a, J a)` and `(b, J b)` satisfy `conj (c_a(b)) c_a(v) = ‖a‖² c_b(v)`. -/
+theorem conj_frameCoord_mul_frameCoord (hL : cov.IsHermitianLine J) {x : M} (a b v : V x) :
+    conj (frameCoord (J x) a b) * frameCoord (J x) a v = ‖a‖ ^ 2 * frameCoord (J x) b v :=
+  TauCeti.conj_frameCoord_mul_frameCoord (hL.inner_apply_left x) (hL.apply_apply x)
+    (hL.finrank_fiber x) a b v
+
+/-- The coordinates of `v` in the frame `(a, J a)` of a fibre of a Hermitian line have norm
+`‖a‖ ‖v‖`. -/
+theorem norm_frameCoord (hL : cov.IsHermitianLine J) {x : M} (a v : V x) :
+    ‖frameCoord (J x) a v‖ = ‖a‖ * ‖v‖ :=
+  TauCeti.norm_frameCoord (hL.inner_apply_left x) (hL.apply_apply x) (hL.finrank_fiber x) a v
+
+theorem frameCoord_ne_zero (hL : cov.IsHermitianLine J) {x : M} {a v : V x} (ha : a ≠ 0)
+    (hv : v ≠ 0) : frameCoord (J x) a v ≠ 0 :=
+  TauCeti.frameCoord_ne_zero (hL.inner_apply_left x) (hL.apply_apply x) (hL.finrank_fiber x) ha hv
+
+/-- Frame coordinates along a continuous map are continuous. -/
+theorem continuous_frameCoord (hL : cov.IsHermitianLine J) [IsContinuousRiemannianBundle F V]
+    {Y : Type*} [TopologicalSpace Y] {u : Y → M} (hu : Continuous u) {a v : Π y, V (u y)}
+    (ha : Continuous fun y ↦ TotalSpace.mk' F (E := V) (u y) (a y))
+    (hv : Continuous fun y ↦ TotalSpace.mk' F (E := V) (u y) (v y)) :
+    Continuous fun y ↦ frameCoord (J (u y)) (a y) (v y) := by
+  have hJ : Continuous fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
+      (E := fun x : M ↦ V x →L[ℝ] V x) (u y) (J (u y)) := hL.contMDiff.continuous.comp hu
+  exact ha.frameCoord_bundle (hJ.clm_bundle_apply ha) hv
+
+/-! ### Degrees of boundary loops in frames -/
+
+variable [IsContinuousRiemannianBundle F V]
+
+/-- **The degree of a boundary loop does not depend on the frame.** Let `u : X → M` be continuous,
+`a` and `b` continuous nowhere-zero sections of `V` along `u`, and `γ` a nullhomotopic loop in `X`.
+For a section `s` along `u ∘ γ`, the loops of directions of the coordinates of `s` in
+the frames `(a, J a)` and `(b, J b)` have the same degree: they differ by the direction of
+`conj (c_a(b))`, a loop which factors through the nullhomotopic `γ`. -/
+theorem degree_toBasedLoop_eq_of_nullhomotopic (hL : cov.IsHermitianLine J) {X : Type*}
+    [TopologicalSpace X] {u : X → M} (hu : Continuous u) {a b : Π x, V (u x)}
+    (ha : Continuous fun x ↦ TotalSpace.mk' F (E := V) (u x) (a x))
+    (hb : Continuous fun x ↦ TotalSpace.mk' F (E := V) (u x) (b x))
+    (ha₀ : ∀ x, a x ≠ 0) (hb₀ : ∀ x, b x ≠ 0) {γ : C(Circle, X)} (hγ : γ.Nullhomotopic)
+    {s : Π ζ, V (u (γ ζ))} {da db : C(Circle, Circle)}
+    (hda : ∀ ζ, (da ζ : ℂ) = frameCoord (J (u (γ ζ))) (a (γ ζ)) (s ζ) /
+      ‖frameCoord (J (u (γ ζ))) (a (γ ζ)) (s ζ)‖)
+    (hdb : ∀ ζ, (db ζ : ℂ) = frameCoord (J (u (γ ζ))) (b (γ ζ)) (s ζ) /
+      ‖frameCoord (J (u (γ ζ))) (b (γ ζ)) (s ζ)‖) :
+    Circle.degree da.toBasedLoop = Circle.degree db.toBasedLoop := by
+  -- The change of frame `q = conj (c_a(b))`, a nowhere-zero function on `X`.
+  let q : C(X, ℂ) := ⟨fun x ↦ conj (frameCoord (J (u x)) (a x) (b x)),
+    Complex.continuous_conj.comp (hL.continuous_frameCoord hu ha hb)⟩
+  have hq (x : X) : q x = conj (frameCoord (J (u x)) (a x) (b x)) := rfl
+  have hq₀ (x : X) : q x ≠ 0 := by
+    rw [hq]
+    exact (map_ne_zero _).2 (hL.frameCoord_ne_zero (ha₀ x) (hb₀ x))
+  let dq := (q.normalizeToCircle hq₀).comp γ
+  -- Its loop along `γ` is nullhomotopic, so it has degree zero.
+  have hdq : dq.circleDegree = 0 := by
+    obtain ⟨c, hc⟩ := hγ.comp_right (q.normalizeToCircle hq₀)
+    rw [hc.circleDegree_eq, ContinuousMap.circleDegree_const]
+  -- In the frame `b` the direction of `s` is that in the frame `a` times the direction of `q`.
+  have hmul : db = dq * da := by
+    ext ζ
+    have hpos : 0 < ‖a (γ ζ)‖ ^ 2 := by have := norm_pos_iff.2 (ha₀ (γ ζ)); positivity
+    have hcb : frameCoord (J (u (γ ζ))) (b (γ ζ)) (s ζ) =
+        (‖a (γ ζ)‖ ^ 2)⁻¹ • (q (γ ζ) * frameCoord (J (u (γ ζ))) (a (γ ζ)) (s ζ)) := by
+      rw [hq, hL.conj_frameCoord_mul_frameCoord, Complex.real_smul, ← mul_assoc]
+      push_cast
+      rw [inv_mul_cancel₀ (by exact_mod_cast hpos.ne'), one_mul]
+    have ha' : (‖a (γ ζ)‖ : ℂ) ≠ 0 := by exact_mod_cast (norm_pos_iff.2 (ha₀ (γ ζ))).ne'
+    -- Rescaling by the positive real `(‖a‖ ^ 2)⁻¹` keeps the direction, and the direction of a
+    -- product is the product of the directions.
+    rw [hdb, hcb, mul_apply, Circle.coe_mul, hda]
+    simp [dq, Complex.real_smul, mul_div_mul_left, ha', div_mul_div_comm]
+  rw [Circle.degree_toBasedLoop, Circle.degree_toBasedLoop, hmul, ContinuousMap.circleDegree_mul,
+    hdq, zero_add]
+
+/-- **The degree of a boundary loop along a homotopy.** Let `Ψ : [0, 1] × S¹ → M` be continuous,
+`w` a continuous nowhere-zero section of `V` along `Ψ`, and `s` a continuous section along `Ψ`
+with no zero. The loops of directions of the coordinates of `s` in the frame `(w, J w)` at the
+times `0` and `1` have the same degree. -/
+theorem degree_toBasedLoop_eq_of_homotopy (hL : cov.IsHermitianLine J)
+    {Ψ : unitInterval × Circle → M} (hΨ : Continuous Ψ) {w s : Π p, V (Ψ p)}
+    (hw : Continuous fun p ↦ TotalSpace.mk' F (E := V) (Ψ p) (w p))
+    (hs : Continuous fun p ↦ TotalSpace.mk' F (E := V) (Ψ p) (s p))
+    (hw₀ : ∀ p, w p ≠ 0) (hs₀ : ∀ p, s p ≠ 0) {d₀ d₁ : C(Circle, Circle)}
+    (hd₀ : ∀ ζ, (d₀ ζ : ℂ) = frameCoord (J (Ψ (0, ζ))) (w (0, ζ)) (s (0, ζ)) /
+      ‖frameCoord (J (Ψ (0, ζ))) (w (0, ζ)) (s (0, ζ))‖)
+    (hd₁ : ∀ ζ, (d₁ ζ : ℂ) = frameCoord (J (Ψ (1, ζ))) (w (1, ζ)) (s (1, ζ)) /
+      ‖frameCoord (J (Ψ (1, ζ))) (w (1, ζ)) (s (1, ζ))‖) :
+    Circle.degree d₀.toBasedLoop = Circle.degree d₁.toBasedLoop :=
+  Circle.degree_toBasedLoop_eq_of_homotopy_div_norm
+    ⟨fun p ↦ frameCoord (J (Ψ p)) (w p) (s p), hL.continuous_frameCoord hΨ hw hs⟩
+    (fun p ↦ hL.frameCoord_ne_zero (hw₀ p) (hs₀ p)) hd₀ hd₁
+
+end FrameCoordinates
+
+end CovariantDerivative.IsHermitianLine
 
 namespace CovariantDerivative.IsHermitianLine
 
@@ -81,41 +211,36 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {cov : CovariantDerivative I F V} {J : Π x : M, V x →L[ℝ] V x}
 
 omit [FiniteDimensional ℝ E] in
-/-- **The frame coordinates of a section along a loop.** Let `σ` be a smooth section of a
-Hermitian line, `u : N → M` a smooth map and `e` a smooth section of `V` along `u`. Along a loop `γ`
-in `N` on which `σ ∘ u` does not vanish and `e` has length one, the coordinates
-`⟪e, σ / ‖σ‖⟫ + i ⟪J e, σ / ‖σ‖⟫` of `σ / ‖σ‖` in the frame `(e, J e)` form a loop `d` in the unit
-circle. -/
-theorem exists_frameCoordinate_loop (hL : cov.IsHermitianLine J) {σ : Π x : M, V x}
+/-- **The frame coordinates of a section along a continuous map.** Let `σ` be a smooth section of a
+Hermitian line, `u : N → M` a smooth map and `e` a smooth section of `V` along `u`. Along a
+continuous map `γ : Y → N` on which `σ ∘ u` does not vanish and `e` has length one, the coordinates
+`⟪e, σ / ‖σ‖⟫ + i ⟪J e, σ / ‖σ‖⟫` of `σ / ‖σ‖` in the frame `(e, J e)` (`TauCeti.frameCoord`) form a
+continuous map `d` to the unit circle. For `Y` the circle, `d` is a loop; for `Y = P × S¹` it is a
+family of loops. -/
+theorem exists_continuousMap_frameCoord (hL : cov.IsHermitianLine J) {σ : Π x : M, V x}
     (hσ : CMDiff ∞ (T% σ)) {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
     [ChartedSpace H' N] {u : N → M} (hu : ContMDiff I' I ∞ u) {e : Π z : N, V (u z)}
     (he : ContMDiff I' (I.prod 𝓘(ℝ, F)) ∞ (fun z ↦ TotalSpace.mk' F (E := V) (u z) (e z)))
-    {γ : Circle → N} (hγ : Continuous γ) (hγσ : ∀ ζ, σ (u (γ ζ)) ≠ 0)
-    (he₁ : ∀ ζ, ‖e (γ ζ)‖ = 1) :
-    ∃ d : C(Circle, Circle), ∀ ζ, (d ζ : ℂ) =
-      inner ℝ (e (γ ζ)) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))) +
-        inner ℝ (J (u (γ ζ)) (e (γ ζ))) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))) * Complex.I := by
-  set c : N → ℂ := fun z ↦ inner ℝ (e z) (‖σ (u z)‖⁻¹ • σ (u z)) +
-    inner ℝ (J (u z) (e z)) (‖σ (u z)‖⁻¹ • σ (u z)) * Complex.I
-  -- Away from the zeros of `σ ∘ u`, both coordinates are continuous.
-  have hc (z : N) (hz : σ (u z) ≠ 0) : ContinuousAt c z := by
-    have hunit : ContMDiffAt I' (I.prod 𝓘(ℝ, F)) ∞
-        (fun z ↦ TotalSpace.mk' F (E := V) (u z) (‖σ (u z)‖⁻¹ • σ (u z))) z :=
-      (TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hσ hz).comp z (hu z)
-    have hJe : ContMDiff I' (I.prod 𝓘(ℝ, F)) ∞
-        (fun z ↦ TotalSpace.mk' F (E := V) (u z) (J (u z) (e z))) :=
-      (hL.contMDiff.comp hu).clm_bundle_apply he
-    exact (Complex.continuous_ofReal.continuousAt.comp ((he z).inner_bundle hunit).continuousAt).add
-      ((Complex.continuous_ofReal.continuousAt.comp
-        ((hJe z).inner_bundle hunit).continuousAt).mul continuousAt_const)
-  have hnorm (ζ : Circle) : ‖c (γ ζ)‖ = 1 := by
-    have h := hL.inner_sq_add_inner_apply_sq_eq_norm_sq (he₁ ζ) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ)))
-    have h₁ : ‖‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) (hγσ ζ)
-    rw [h₁, one_pow] at h
-    rw [Complex.norm_add_mul_I, h, Real.sqrt_one]
-  refine ⟨⟨fun ζ ↦ ⟨c (γ ζ), mem_sphere_zero_iff_norm.2 (hnorm ζ)⟩, ?_⟩, fun ζ ↦ rfl⟩
-  exact (continuous_iff_continuousAt.2 fun ζ ↦ (hc _ (hγσ ζ)).comp hγ.continuousAt).subtype_mk _
+    {Y : Type*} [TopologicalSpace Y] {γ : Y → N} (hγ : Continuous γ)
+    (hγσ : ∀ ζ, σ (u (γ ζ)) ≠ 0) (he₁ : ∀ ζ, ‖e (γ ζ)‖ = 1) :
+    ∃ d : C(Y, Circle), ∀ ζ, (d ζ : ℂ) =
+      frameCoord (J (u (γ ζ))) (e (γ ζ)) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  -- Away from the zeros of `σ ∘ u`, the direction `σ / ‖σ‖` is continuous.
+  have hunit : Continuous fun ζ ↦
+      TotalSpace.mk' F (E := V) (u (γ ζ)) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ))) :=
+    continuous_iff_continuousAt.2 fun ζ ↦
+      (((TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hσ (hγσ ζ)).comp _
+        (hu (γ ζ))).continuousAt.comp hγ.continuousAt)
+  have hnorm (ζ : Y) :
+      ‖frameCoord (J (u (γ ζ))) (e (γ ζ)) (‖σ (u (γ ζ))‖⁻¹ • σ (u (γ ζ)))‖ = 1 := by
+    rw [hL.norm_frameCoord, he₁ ζ, one_mul]
+    exact norm_smul_inv_norm (𝕜 := ℝ) (hγσ ζ)
+  refine ⟨⟨fun ζ ↦ ⟨_, mem_sphere_zero_iff_norm.2 (hnorm ζ)⟩, ?_⟩, fun ζ ↦ rfl⟩
+  exact (hL.continuous_frameCoord (hu.continuous.comp hγ) (he.continuous.comp hγ)
+    hunit).subtype_mk _
 
 variable [T2Space M] [SigmaCompactSpace M] [BoundarylessManifold I M]
   [ContMDiffCovariantDerivative cov ∞]
@@ -215,7 +340,7 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
       ∀ v : TangentSpace I (g x), η (g x) ![v] = cov.phaseForm J u (g x) v)
     (d : C(Circle, Circle))
     (hd : ∀ (ζ : Circle) (y : M), y = g (Complex.orthonormalBasisOneI.repr (r * ζ)) →
-      (d ζ : ℂ) = inner ℝ (e y) (u y) + inner ℝ (J y (e y)) (u y) * Complex.I) :
+      (d ζ : ℂ) = frameCoord (J y) (e y) (u y)) :
     integralTopForm o ((mextDeriv (RoughForm.ofFunction I ψ)).wedge η) =
       -integralTopForm o (fun x ↦ ψ x • cov.lineCurvatureForm J x) -
         2 * π * Circle.degree d.toBasedLoop := by
@@ -266,7 +391,7 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_sub_two_pi_mul_degree
     integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_smul_lineCurvatureForm o hL he hW he₁ θ hθ
       hψ hψc (hψb.trans ((image_mono ball_subset_closedBall).trans hbW)),
     integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree o hg ho hr hbU hg₂ hψ hψr
-      hψb hz₀ hz₁ hz d fun ζ ↦ hd ζ _ rfl]
+      hψb hz₀ hz₁ hz d fun ζ ↦ (hd ζ _ rfl).trans (frameCoord_def _ _ _)]
   ring
 
 omit [SigmaCompactSpace M] [BoundarylessManifold I M] in
@@ -336,8 +461,7 @@ theorem integralTopForm_lineCurvatureForm_eq_neg_two_pi_mul_sum_degree [CompactS
     (d : M → C(Circle, Circle))
     (hd : ∀ p ∈ Z, ∀ (ζ : Circle) (y : M),
       y = g p (Complex.orthonormalBasisOneI.repr (r p * ζ)) →
-        (d p ζ : ℂ) = inner ℝ (e p y) (‖σ y‖⁻¹ • σ y) +
-          inner ℝ (J y (e p y)) (‖σ y‖⁻¹ • σ y) * Complex.I) :
+        (d p ζ : ℂ) = frameCoord (J y) (e p y) (‖σ y‖⁻¹ • σ y)) :
     integralTopForm o (cov.lineCurvatureForm J) =
       -(2 * π * ∑ p ∈ Z, (Circle.degree (d p).toBasedLoop : ℝ)) := by
   classical

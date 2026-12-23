@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Rank and finrank lemmas for linear maps
@@ -25,6 +27,9 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
   every `n : N` has a nonzero `R`-multiple in `LinearMap.range f`.
 * `LinearMap.finrank_range_lcomp`: if `f` has finite-dimensional range, the range of
   precomposition `lcomp K U f` has dimension `finrank K (range f) * finrank K U`.
+* `LinearMap.finrank_range_le_card_sub_of_map_basis_eq_zero`: a linear map killing the vectors
+  `b i`, `i ∈ S`, of a finite basis `b` indexed by `ι` has range of dimension at most
+  `Fintype.card ι - #S`.
 -/
 
 public section
@@ -94,5 +99,19 @@ theorem finrank_range_lcomp {K V W : Type*} [Field K] [AddCommGroup V] [Module K
     finrank_range_of_inj (lcomp_injective_of_surjective (S := K) (N := U) _
       f.surjective_rangeRestrict),
     Module.finrank_linearMap]
+
+/-- A linear map killing the vectors `b i`, `i ∈ S`, of a finite basis `b` indexed by `ι` has range
+of dimension at most `Fintype.card ι - #S`: the range is spanned by the images of the other basis
+vectors. -/
+theorem finrank_range_le_card_sub_of_map_basis_eq_zero {R M N ι : Type*} [Semiring R]
+    [StrongRankCondition R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [Fintype ι] (b : Module.Basis ι R M) (f : M →ₗ[R] N) (S : Finset ι)
+    (hf : ∀ i ∈ S, f (b i) = 0) :
+    Module.finrank R (range f) ≤ Fintype.card ι - S.card := by
+  classical
+  rw [b.range_eq_span_comp f, Submodule.span_range_eq_span_range_comp_of_eq_zero (w := f ∘ b)
+    (Subtype.val : {i // i ∉ S} → ι) fun i hi ↦ hf i (by simpa using hi)]
+  refine (finrank_range_le_card _).trans_eq ?_
+  rw [Fintype.card_subtype_compl, Fintype.card_coe]
 
 end LinearMap

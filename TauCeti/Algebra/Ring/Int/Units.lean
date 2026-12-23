@@ -32,6 +32,7 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 
 ## Main results
 
+* `Int.not_isUnit_iff_one_lt_natAbs` detects nonunit Smith entries by their absolute values.
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
 * `Int.units_ne_iff_mul_eq_neg_one`: `u ≠ v ↔ u * v = -1` for signs `u v : ℤˣ`.
 * `Int.units_eq_one_iff_eq_one_iff_eq`: `(u = 1 ↔ v = 1) ↔ u = v` for signs `u v : ℤˣ`.
@@ -41,6 +42,8 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
 * `Int.abs_units_mul`: multiplication by a sign preserves the absolute value.
 * `Int.units_smul_eq_cast_mul`: a sign acts on a ring by multiplication by its image.
+* `Int.units_smul_eq_zero_iff`: a sign kills an element of an additive group only when the
+  element is zero.
 * `Int.unitsMap_castRingHom_eq_one_iff`: the image of a sign `u` in a ring `R` is `1` exactly when
   `u = 1` or `2 = 0` in `R`.
 * `Int.range_unitsMap_castRingHom`: the images of the signs in the units of a ring `R` form the
@@ -51,10 +54,6 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   matches the sign of `y`.
 * `Int.units_coe_mul_eq_ite`: the product of two signs, read in `ℤ`, is `1` when they agree and
   `-1` otherwise.
-* `Int.sign_eq_of_units_mul_pos`: a nonzero integer whose product with a sign is positive has
-  that sign.
-* `Int.natAbs_le_of_sign_mul_le`: an integer grows in absolute value together with its
-  value signed by its own sign.
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
 * `Int.units_mul_le_units_mul_sign_add_ite`, `Int.one_le_units_mul_sign_add_ite`: inequalities
@@ -86,6 +85,14 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 -/
 
 public section
+
+/-- A nonzero integer is a nonunit exactly when its absolute value exceeds one. -/
+theorem Int.not_isUnit_iff_one_lt_natAbs {a : ℤ} (ha : a ≠ 0) :
+    ¬ IsUnit a ↔ 1 < a.natAbs := by
+  rw [Int.isUnit_iff_natAbs_eq]
+  have := Int.natAbs_pos.mpr ha
+  omega
+
 
 namespace Int
 
@@ -142,6 +149,14 @@ theorem abs_units_mul (u : ℤˣ) (y : ℤ) : |(u : ℤ) * y| = |y| := by
 theorem units_smul_eq_cast_mul {R : Type*} [Ring R] (u : ℤˣ) (c : R) :
     u • c = ((u : ℤ) : R) * c := by
   rw [Units.smul_def, zsmul_eq_mul]
+
+/-- `smul_eq_zero_iff_eq` for a sign `s : ℤˣ` acting on an additive group, so that the action is
+found through `AddCommGroup` alone. On a module with several scalar actions, such as the
+cohomology of a DG module, the direct search for the `DistribMulAction ℤˣ` instance that
+`smul_eq_zero_iff_eq` needs can exceed the instance budget. -/
+theorem units_smul_eq_zero_iff {G : Type*} [AddCommGroup G] (s : ℤˣ) (y : G) :
+    s • y = 0 ↔ y = 0 :=
+  smul_eq_zero_iff_eq s
 
 /-- The image of a sign `u : ℤˣ` in the units of a ring `R` is `1` exactly when `u = 1` or
 `2 = 0` in `R`. -/
@@ -242,29 +257,6 @@ theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b : ℤ} (ha : 
     obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
     obtain rfl | rfl := units_eq_one_or e₂ <;>
     simp [Units.ext_iff] at ha hgap ⊢ <;> split_ifs <;> omega
-
-/-- An integer `w ≠ 0` with `0 < u * w` for a unit `u = ±1` has sign `u`. -/
-theorem sign_eq_of_units_mul_pos {u : ℤˣ} {w : ℤ}
-    (h : 0 < (u : ℤ) * w) : w.sign = (u : ℤ) := by
-  rcases Int.units_eq_one_or u with h1 | h1
-  · have hu : (u : ℤ) = 1 := by simp [h1]
-    rw [hu] at h ⊢
-    exact Int.sign_eq_one_of_pos (by simpa using h)
-  · have hu : (u : ℤ) = -1 := by simp [h1]
-    rw [hu] at h ⊢
-    exact Int.sign_eq_neg_one_of_neg (by simpa using h)
-
-/-- If `w` has sign `u` and `u * w ≤ u * w'`, then `w.natAbs ≤ w'.natAbs`. -/
-theorem natAbs_le_of_sign_mul_le {u w w' : ℤ} (hw : w.sign = u)
-    (h : u * w ≤ u * w') : w.natAbs ≤ w'.natAbs := by
-  rw [← hw] at h
-  rcases lt_trichotomy w 0 with hw0 | hw0 | hw0
-  · rw [Int.sign_eq_neg_one_of_neg hw0] at h
-    omega
-  · rw [hw0, Int.sign_zero] at h
-    omega
-  · rw [Int.sign_eq_one_of_pos hw0] at h
-    omega
 
 end Int
 

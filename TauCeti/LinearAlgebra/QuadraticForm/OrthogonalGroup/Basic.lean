@@ -68,7 +68,9 @@ fields of characteristic not two live in
 * `TauCeti.QuadraticMap.orthogonalGroupEquivIsometryEquiv`: the underlying set of the orthogonal
   group is Mathlib's type of self-isometries `Q.IsometryEquiv Q`. This is the compatibility with the
   Mathlib vocabulary; the point of `orthogonalGroup` is the group structure, which
-  `QuadraticMap.IsometryEquiv` does not carry.
+  `QuadraticMap.IsometryEquiv` does not carry. It sends products to composites and the identity to
+  the identity isometry (`QuadraticMap.orthogonalGroupEquivIsometryEquiv_mul`,
+  `QuadraticMap.orthogonalGroupEquivIsometryEquiv_one`).
 * `QuadraticMap.IsometryEquiv.orthogonalGroupCongr`: isometric quadratic maps have isomorphic
   orthogonal groups. Over an algebraically closed field this is what makes `O(Q)` of a
   nondegenerate form depend only on the rank of `Q`. The transport respects identity, composition,
@@ -433,6 +435,30 @@ theorem toLinearEquiv_orthogonalGroupEquivIsometryEquiv {R : Type*} {M : Type*} 
     (Q : QuadraticMap R M N) (f : TauCeti.QuadraticMap.orthogonalGroup Q) :
     (TauCeti.QuadraticMap.orthogonalGroupEquivIsometryEquiv Q f).toLinearEquiv = (f : M ≃ₗ[R] M) :=
   LinearEquiv.ext <| congrFun (TauCeti.QuadraticMap.coe_orthogonalGroupEquivIsometryEquiv Q f)
+
+section IsometryEquiv
+
+variable {R : Type*} {M : Type*} {N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N)
+
+open TauCeti.QuadraticMap (orthogonalGroup orthogonalGroupEquivIsometryEquiv
+  coe_orthogonalGroupEquivIsometryEquiv)
+
+/-- The self-isometry of a product of orthogonal automorphisms is the composite of their
+self-isometries. -/
+@[simp]
+theorem orthogonalGroupEquivIsometryEquiv_mul (f g : orthogonalGroup Q) :
+    orthogonalGroupEquivIsometryEquiv Q (f * g) =
+      (orthogonalGroupEquivIsometryEquiv Q g).trans (orthogonalGroupEquivIsometryEquiv Q f) :=
+  DFunLike.ext _ _ fun m ↦ by simp [coe_orthogonalGroupEquivIsometryEquiv]
+
+/-- The self-isometry of the identity is the identity isometry. -/
+@[simp]
+theorem orthogonalGroupEquivIsometryEquiv_one :
+    orthogonalGroupEquivIsometryEquiv Q 1 = IsometryEquiv.refl Q :=
+  DFunLike.ext _ _ fun m ↦ by simp [coe_orthogonalGroupEquivIsometryEquiv]
+
+end IsometryEquiv
 
 section Neg
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.ModelTheory.Algebra.Ring.Basic
+import TauCeti.Algebra.MvPolynomial.IntegerModel
 
 /-!
 # Terms of relational expansions of the ring language as polynomials
@@ -163,18 +164,14 @@ variable {L : Language} [L.IsRelational] {σ R : Type*} [CommRing R] [Ring.Compa
 theorem exists_term_realize_eq_eval (p : MvPolynomial σ R) :
     ∃ t : (Language.ring.sum L).Term (R ⊕ σ),
       ∀ v : σ → R, t.realize (Sum.elim id v) = eval v p := by
-  obtain ⟨q, hq⟩ : ∃ q : MvPolynomial (R ⊕ σ) ℤ, ∀ v : σ → R,
-      aeval (Sum.elim id v) q = eval v p := by
-    induction p using MvPolynomial.induction_on with
-    | C a => exact ⟨X (Sum.inl a), by simp⟩
-    | add p q hp hq =>
-      obtain ⟨p', hp'⟩ := hp
-      obtain ⟨q', hq'⟩ := hq
-      exact ⟨p' + q', by simp [hp', hq']⟩
-    | mul_X p i hp =>
-      obtain ⟨p', hp'⟩ := hp
-      exact ⟨p' * X (Sum.inr i), by simp [hp']⟩
-  obtain ⟨t, rfl⟩ := Term.toMvPolynomial_surjective (L := L) q
-  exact ⟨t, fun v => (t.realize_eq_aeval_toMvPolynomial _).trans (hq v)⟩
+  -- the integer model of `p` (`MvPolynomial.exists_aeval_X_C_eq`), with the coefficient
+  -- variables listed first
+  obtain ⟨p₀, rfl⟩ := p.exists_aeval_X_C_eq
+  obtain ⟨t, ht⟩ := Term.toMvPolynomial_surjective (L := L) (rename Sum.swap p₀)
+  refine ⟨t, fun v ↦ ?_⟩
+  rw [t.realize_eq_aeval_toMvPolynomial, ht, aeval_rename,
+    ← map_id (aeval (Sum.elim X C) p₀), eval_map_aeval_X_C]
+  congr 1
+  ext (i | r) <;> simp
 
 end MvPolynomial

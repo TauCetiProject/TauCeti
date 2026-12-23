@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
-
-import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
@@ -18,9 +17,8 @@ A strongly regular graph with parameters `(n, k, ℓ, μ)` has adjacency matrix 
 `A² = (ℓ - μ) A + (k - μ) I + μ J`, where `J` is the all-ones matrix. Writing `r` and `s` for the
 two roots of `x² - (ℓ - μ) x - (k - μ)`, this says `(A - r I)(A - s I) = μ J`, and since `A` is
 regular of degree `k`, `(A - k I)(A - r I)(A - s I) = 0`. So every eigenvalue of `A` is `k`, `r`
-or `s`. For a graph that is neither complete nor edgeless all three occur: if `r` (say) were not
-an eigenvalue, then `(A - k I)(A - s I) = 0`, whose entries at a nonadjacent pair and at an
-adjacent pair force `μ = 0` and then `r = k`.
+or `s`. The occurrence of all three for graphs that are neither complete nor edgeless is proved
+in `TauCeti.Combinatorics.SimpleGraph.StronglyRegular.RestrictedEigenvalues`.
 
 The roots are defined from the parameters alone, with the discriminant
 `srgDiscriminant k ℓ μ = (ℓ - μ)² + 4 (k - μ)` and `Real.sqrt` (which is `0` at negative
@@ -49,8 +47,6 @@ feasibility conditions on the parameters are read off from this spectrum.
 * `SimpleGraph.IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero`: `(A - k I)(A - r I)(A - s I) = 0`.
 * `SimpleGraph.IsSRGWith.srgEigenvalues_compl`: for a graph that is neither complete nor edgeless,
   the complement parameters from `SimpleGraph.IsSRGWith.compl` give roots `-1 - s` and `-1 - r`.
-* `SimpleGraph.IsSRGWith.spectrum_adjMatrix`: a strongly regular graph that is neither complete
-  nor edgeless has spectrum exactly `{k, r, s}`.
 * `SimpleGraph.IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR`,
   `SimpleGraph.IsSRGWith.srgEigenvalueR_lt`: `s < r`, and `r < k` when `0 < μ`, so these three
   eigenvalues are distinct.
@@ -350,67 +346,5 @@ theorem IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul {R : Type*} [Co
       hreg.adjMatrix_mul_of_one]
     module
   rwa [sub_mul, smul_mul_assoc, one_mul, sub_eq_zero] at h
-
-/-- If `G` is regular of degree `k` and neither complete nor edgeless, and `c ≠ k` is such that
-`(A - c I)(A - d I)` is a multiple of the all-ones matrix `J`, then `c` is an eigenvalue of `A`. -/
-private theorem mem_spectrum_adjMatrix_of_mul_eq_smul (hreg : G.IsRegularOfDegree k)
-    (htop : G ≠ ⊤) (hbot : G ≠ ⊥) {c d m : ℝ} (hck : c ≠ k)
-    (hcd : (G.adjMatrix ℝ - c • 1) * (G.adjMatrix ℝ - d • 1) = m • Matrix.of (fun _ _ ↦ 1)) :
-    c ∈ spectrum ℝ (G.adjMatrix ℝ) := by
-  set A := G.adjMatrix ℝ
-  set J : Matrix V V ℝ := Matrix.of fun _ _ ↦ 1
-  -- Otherwise `A - c I` is invertible and kills `(A - k I)(A - d I)`, whose entries at a
-  -- nonadjacent pair and at an adjacent pair cannot both vanish.
-  by_contra hc
-  have hu : IsUnit (A - c • 1) := by
-    rw [← IsUnit.neg_iff, neg_sub, ← Algebra.algebraMap_eq_smul_one]
-    exact spectrum.notMem_iff.1 hc
-  -- `(A - k I)(A - d I) = (c - k)(A - d I) + m J`, and `A - c I` kills it.
-  have hQ : (A - (k : ℝ) • 1) * (A - d • 1) = (c - k) • (A - d • 1) + m • J := by
-    rw [sub_smul_one_mul_sub_smul_one_eq_smul_add _ c, hcd]
-  have hkill : (A - c • 1) * ((A - (k : ℝ) • 1) * (A - d • 1)) = 0 := by
-    rw [sub_mul, smul_mul_assoc, one_mul, hreg.adjMatrix_mul_sub_smul_one_mul_eq_smul hcd,
-      sub_self]
-  rw [hu.mul_right_eq_zero, hQ] at hkill
-  obtain ⟨v, w, hne, hvw⟩ := ne_top_iff_exists_not_adj.1 htop
-  obtain ⟨x, y, hxy⟩ := ne_bot_iff_exists_adj.1 hbot
-  have hm := congr_fun₂ hkill v w
-  have hxy' := congr_fun₂ hkill x y
-  simp [A, J, hne, hvw, hxy, hxy.ne] at hm hxy'
-  exact hck (by linarith)
-
-/-- **The spectrum of a strongly regular graph.** A strongly regular graph with parameters
-`(n, k, ℓ, μ)` that is neither complete nor edgeless has exactly the eigenvalues `k`,
-`r = srgEigenvalueR k ℓ μ` and `s = srgEigenvalueS k ℓ μ`. When moreover `0 < μ`, these three
-eigenvalues are distinct: `s < r < k` (`IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR`,
-`IsSRGWith.srgEigenvalueR_lt`). -/
-theorem IsSRGWith.spectrum_adjMatrix (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) (hbot : G ≠ ⊥) :
-    spectrum ℝ (G.adjMatrix ℝ) = {(k : ℝ), srgEigenvalueR k ℓ μ, srgEigenvalueS k ℓ μ} := by
-  obtain ⟨v, -, -⟩ := ne_bot_iff_exists_adj.1 hbot
-  have : Nonempty V := ⟨v⟩
-  have hΔ := srgDiscriminant_nonneg (ℓ := ℓ) (h.le_of_ne_top htop)
-  have hk : (k : ℝ) ∈ spectrum ℝ (G.adjMatrix ℝ) := h.regular.mem_spectrum_adjMatrix (R := ℝ)
-  have hrs := h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ
-  have hsr := h.adjMatrix_sub_srgEigenvalueS_mul_sub_srgEigenvalueR hΔ
-  apply subset_antisymm
-  · -- `(A - k I)(A - r I)(A - s I) = 0`, so every eigenvalue is a root of `(x - k)(x - r)(x - s)`.
-    intro θ hθ
-    let p : ℝ[X] :=
-      (X - C (k : ℝ)) * ((X - C (srgEigenvalueR k ℓ μ)) * (X - C (srgEigenvalueS k ℓ μ)))
-    have hp : aeval (G.adjMatrix ℝ) p = 0 := by
-      simpa only [p, map_mul, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one] using
-        h.adjMatrix_sub_mul_sub_mul_sub_eq_zero hΔ
-    have := spectrum.subset_polynomial_aeval (G.adjMatrix ℝ) p ⟨θ, hθ, rfl⟩
-    rw [hp, spectrum.zero_eq, Set.mem_singleton_iff] at this
-    simp only [p, eval_mul, eval_sub, eval_X, eval_C, mul_eq_zero, sub_eq_zero] at this
-    simpa only [Set.mem_insert_iff, Set.mem_singleton_iff] using this
-  · rintro θ (rfl | rfl | rfl)
-    · exact hk
-    · by_cases hrk : srgEigenvalueR k ℓ μ = k
-      · exact hrk ▸ hk
-      · exact mem_spectrum_adjMatrix_of_mul_eq_smul h.regular htop hbot hrk hrs
-    · by_cases hsk : srgEigenvalueS k ℓ μ = k
-      · exact hsk ▸ hk
-      · exact mem_spectrum_adjMatrix_of_mul_eq_smul h.regular htop hbot hsk hsr
 
 end SimpleGraph

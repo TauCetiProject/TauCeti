@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
 public import TauCeti.Geometry.Symplectic.Manifold.Descent
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 import TauCeti.Geometry.Lie.FundamentalVectorField.Coadjoint
 import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
 # Symplectic induction: the induced form on `G ×_K N`
@@ -88,6 +90,23 @@ the action near the orbit of `p`, with moment map `[g, η, v] ↦ Ad*_g (ν + η
   (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_one`); at a class `[g, n]` with
   `Ad*_g ν = ν` it takes the value `ν` exactly when `f n = ν`
   (`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_eq_iff_apply_eq`).
+* `TauCeti.CotangentBundle.mpullback_mapRight_balancedProductInducedForm`,
+  `TauCeti.CotangentBundle.balancedProductInducedMomentMap_mapRight`: a smooth `K`-equivariant map
+  `φ : N → N'` with `f' ∘ φ = f` and `φ^* σ' = σ` induces `[g, n] ↦ [g, φ n]`, which pulls the
+  induced form of `G ×_K N'` back to that of `G ×_K N` and intertwines the momentum maps; for a
+  diffeomorphism `φ` it is a symplectomorphism, by
+  `mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm` in the namespace
+  `TauCeti.CotangentBundle`.
+* `TauCeti.CotangentBundle.isSymplecticMap_congrRightDiffeomorphRightTranslation`: so that
+  diffeomorphism is a symplectic map between the induced forms, and
+  (`isSymplecticMapOn_balancedProductInducedForm_trans_congrRightDiffeomorphRightTranslation`)
+  a symplectic chart onto `G ×_K N` with its induced form, followed by it, is a symplectic chart
+  onto `G ×_K N'` with its induced form.
+* `TauCeti.CotangentBundle.balancedProductInducedMomentMap_mk_of_isMulCommutative`,
+  `TauCeti.CotangentBundle.balancedProductInducedMomentMap_smul_of_isMulCommutative`,
+  `TauCeti.CotangentBundle.range_balancedProductInducedMomentMap_of_isMulCommutative`: for a
+  commutative group `G` the momentum map is `[g, n] ↦ f n`, it is `G`-invariant, and its image is
+  that of `f`.
 
 ## References
 
@@ -232,7 +251,7 @@ theorem isBasic_inducedForm (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f)
       (Subgroup.RightTranslation.contMDiff_prodMap_toRightTranslation_symm ∞)
       (Subgroup.RightTranslation.contMDiff_prodMap_toRightTranslation_symm ∞)
       (contMDiff_mul_right.prodMap hφ) hcomp (inducedForm I G σ hf))
-    rwa [mpullback_prodMap_mul_right_inducedForm hf (k : G)⁻¹ hφ (hfK k)
+    rwa [mpullback_prodMap_mul_right_inducedForm hf hf (k : G)⁻¹ hφ (hfK k)
       (hσK k), SmoothForm.coe_mpullback] at h
 
 variable (I G) in
@@ -493,6 +512,45 @@ theorem balancedProductInducedMomentMap_mk_eq_iff_apply_eq {ν : E →L[ℝ] ℝ
   exact (Function.LeftInverse.injective
     (Representation.inv_self_apply (Lie.coadjointRepresentation ℝ I G) g)).eq_iff
 
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The momentum map of a commutative group** is read off the fibre: if `G` is commutative, its
+coadjoint action is trivial, so the momentum map of `G ×_K N` is `[g, n] ↦ f n`. -/
+theorem balancedProductInducedMomentMap_mk_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (n : N) :
+    balancedProductInducedMomentMap G hfK (BalancedProduct.mk K (K.toRightTranslation g) n) =
+      (f n : E →ₗ[ℝ] ℝ) := by
+  rw [balancedProductInducedMomentMap_mk, Lie.coadjointRepresentation_eq_one]
+  exact one_apply_eq_self _
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The momentum map of a commutative group is invariant**: if `G` is commutative, the momentum
+map of `G ×_K N` satisfies `μ_Y (g • y) = μ_Y y`. -/
+@[simp]
+theorem balancedProductInducedMomentMap_smul_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (y : BalancedProduct K K.RightTranslation N) :
+    balancedProductInducedMomentMap G hfK (g • y) = balancedProductInducedMomentMap G hfK y := by
+  induction y using BalancedProduct.induction_on_toRightTranslation with
+  | h g' n =>
+    rw [BalancedProduct.smul_mk_toRightTranslation,
+      balancedProductInducedMomentMap_mk_of_isMulCommutative,
+      balancedProductInducedMomentMap_mk_of_isMulCommutative]
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] in
+/-- **The image of the momentum map of a commutative group** is that of `f`: if `G` is
+commutative, the momentum map of `G ×_K N` takes exactly the values of `f`, read in `𝔤*`. -/
+theorem range_balancedProductInducedMomentMap_of_isMulCommutative [IsMulCommutative G] :
+    Set.range (balancedProductInducedMomentMap G hfK) = Set.range fun n ↦ (f n : E →ₗ[ℝ] ℝ) := by
+  ext c
+  constructor
+  · rintro ⟨y, rfl⟩
+    induction y using BalancedProduct.induction_on_toRightTranslation with
+    | h g n => exact ⟨n, (balancedProductInducedMomentMap_mk_of_isMulCommutative g n).symm⟩
+  · rintro ⟨n, rfl⟩
+    exact ⟨_, balancedProductInducedMomentMap_mk_of_isMulCommutative 1 n⟩
+
 /-- **The moment map of the induced space** `G ×_K N`. For the left action `k • [g, n] = [k g, n]`
 of `G`, the map `[g, n] ↦ Ad*_g (f n)` is a coadjoint-equivariant moment map of the induced form
 on `G ×_K N`. It descends from the moment map `(g, n) ↦ Ad*_g (f n)` of `-d⟨f, θ⟩ + pr₂^* σ`
@@ -534,5 +592,174 @@ theorem isEquivariantMomentMap_balancedProductInducedForm :
       rw [BalancedProduct.smul_mk_toRightTranslation, balancedProductInducedMomentMap_mk,
         balancedProductInducedMomentMap_mk, map_mul]
       exact mul_apply_eq_comp _ _ _
+
+/-! ### Naturality in the fibre -/
+
+section Naturality
+
+variable {EN' HN' : Type*} [NormedAddCommGroup EN'] [NormedSpace ℝ EN'] [FiniteDimensional ℝ EN']
+  [TopologicalSpace HN'] {IN' : ModelWithCorners ℝ EN' HN'} [IN'.Boundaryless] {N' : Type*}
+  [TopologicalSpace N'] [ChartedSpace HN' N'] [IsManifold IN' ∞ N'] [T2Space N'] [MulAction K N']
+  [ContMDiffSMul 𝓘(ℝ, F) IN' ∞ K N'] {σ' : SmoothTwoForm IN' N'} {f' : N' → E →L[ℝ] ℝ}
+  {hf' : ContMDiff IN' 𝓘(ℝ, E →L[ℝ] ℝ) ∞ f'}
+  {hfK' : ∀ (k : K) (n : N'),
+    f' (k • n) = f' n ∘L Lie.adjointContinuousLinearMap (I := I) (k : G)⁻¹}
+  {hσK' : ∀ k : K, SmoothForm.mpullback (fun n : N' ↦ k • n)
+    (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k) σ' = σ'}
+  {hμ' : σ'.IsMomentMap (InfinitesimalAction.fundamental 𝓘(ℝ, F) K IN' N')
+    fun n ↦ (f' n : E →ₗ[ℝ] ℝ) ∘ₗ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap}
+  {φ : N → N'} (hφK : ∀ (k : K) (n : N), φ (k • n) = k • φ n)
+
+/-- **Naturality of the induced form on `G ×_K N` in the fibre.** Let `φ : N → N'` be a smooth
+`K`-equivariant map with `f' ∘ φ = f` and `φ^* σ' = σ`. Then `[g, n] ↦ [g, φ n]` pulls the induced
+form of `G ×_K N'` back to that of `G ×_K N`. For a `K`-equivariant diffeomorphism `φ`, it is a
+`G`-equivariant symplectomorphism of the induced spaces
+(`TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`), intertwining their moment maps
+(`TauCeti.CotangentBundle.balancedProductInducedMomentMap_mapRight`). -/
+theorem mpullback_mapRight_balancedProductInducedForm (hφ : ContMDiff IN IN' ∞ φ)
+    (hfφ : ∀ n, f' (φ n) = f n) (hσφ : SmoothForm.mpullback φ hφ σ' = σ) :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    letI := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+      (F := F)
+    SmoothForm.mpullback (BalancedProduct.mapRight φ hφK)
+        (BalancedProduct.contMDiff_mapRight_rightTranslation le_rfl hφK hφ)
+        (balancedProductInducedForm I G σ' hf' hfK' hσK' hμ') =
+      balancedProductInducedForm I G σ hf hfK hσK hμ := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  let _ := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+    (F := F)
+  have hπ := BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K) (Z := N) (I := I)
+    (IZ := IN) (F := F)
+  have hπ' := BalancedProduct.isSubmersion_quotientMk_rightTranslation (K := K) (Z := N')
+    (I := I) (IZ := IN') (F := F)
+  refine (eq_balancedProductInducedForm_iff _).2 ?_
+  -- On representatives, `[g, n] ↦ [g, φ n]` is `id × φ`, which commutes with the identification
+  -- of `G` with `K.RightTranslation`.
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq hπ.contMDiff
+      (BalancedProduct.contMDiff_mapRight_rightTranslation le_rfl hφK hφ)
+      (contMDiff_id.prodMap hφ) hπ'.contMDiff
+      (funext fun x ↦ BalancedProduct.mapRight_mk φ hφK x.1 x.2),
+    mpullback_quotientMk_balancedProductInducedForm,
+    SmoothForm.mpullback_mpullback_of_comp_eq (contMDiff_id.prodMap hφ)
+      (Subgroup.RightTranslation.contMDiff_prodMap_toRightTranslation_symm ∞)
+      (Subgroup.RightTranslation.contMDiff_prodMap_toRightTranslation_symm ∞)
+      (contMDiff_id.prodMap hφ) rfl,
+    mpullback_prodMap_id_inducedForm hf hf' hφ hfφ hσφ]
+
+/-- **A symplectic equivariant diffeomorphism of fibres induces a symplectomorphism of the induced
+spaces.** Let `φ : N ≃ N'` be a `K`-equivariant diffeomorphism with `f' ∘ φ = f` and `φ^* σ' = σ`.
+Then the diffeomorphism `[g, n] ↦ [g, φ n]` of `G ×_K N` onto `G ×_K N'` pulls the induced form of
+`G ×_K N'` back to that of `G ×_K N`. -/
+theorem mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm
+    (φ : N ≃ₘ⟮IN, IN'⟯ N') (hφK : ∀ (k : K) (n : N), φ (k • n) = k • φ n)
+    (hfφ : ∀ n, f' (φ n) = f n) (hσφ : SmoothForm.mpullback φ φ.contMDiff σ' = σ) :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    letI := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+      (F := F)
+    SmoothForm.mpullback (BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl φ hφK)
+        (BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl φ hφK).contMDiff
+        (balancedProductInducedForm I G σ' hf' hfK' hσK' hμ') =
+      balancedProductInducedForm I G σ hf hfK hσK hμ := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  let _ := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+    (F := F)
+  rw [SmoothForm.mpullback_congr _
+    (BalancedProduct.contMDiff_mapRight_rightTranslation le_rfl hφK φ.contMDiff)
+    (BalancedProduct.coe_congrRightDiffeomorphRightTranslation le_rfl φ hφK)]
+  exact mpullback_mapRight_balancedProductInducedForm hφK φ.contMDiff hfφ hσφ
+
+/-- **The fibre diffeomorphism of balanced products is symplectic.** Let `e : N ≃ N'` be a
+`K`-equivariant diffeomorphism with `f' ∘ e = f` and `e^* σ' = σ`. Then the diffeomorphism
+`[g, n] ↦ [g, e n]` of `G ×_K N` onto `G ×_K N'` is a symplectic map from the induced form of
+`(N, σ, f)` to that of `(N', σ', f')`. This restates
+`mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm`. -/
+theorem isSymplecticMap_congrRightDiffeomorphRightTranslation (e : N ≃ₘ⟮IN, IN'⟯ N')
+    (heK : ∀ (k : K) (n : N), e (k • n) = k • e n) (hfe : ∀ n, f' (e n) = f n)
+    (hσe : SmoothForm.mpullback e e.contMDiff σ' = σ) :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    letI := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+      (F := F)
+    (balancedProductInducedForm I G σ hf hfK hσK hμ).IsSymplecticMap
+      (balancedProductInducedForm I G σ' hf' hfK' hσK' hμ')
+      (BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl e heK) := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  let _ := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+    (F := F)
+  rw [SmoothTwoForm.isSymplecticMap_iff_mpullback_eq
+    (BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl e heK).contMDiff]
+  exact mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm e heK hfe hσe
+
+/-- **Transport of symplectic charts onto `G ×_K N` along a fibre diffeomorphism.** Let `Φ` be a
+chart from an open subset of a manifold `M` onto an open subset of `G ×_K N` which is a symplectic
+map on `s ⊆ Φ.source` from a two-form `τ` on `M` to the induced form of `(N, σ, f)`, and let
+`e : N ≃ N'` be a `K`-equivariant diffeomorphism with `f' ∘ e = f` and `e^* σ' = σ`. Then `Φ`
+followed by the diffeomorphism `[g, n] ↦ [g, e n]` of `G ×_K N` onto `G ×_K N'` is a symplectic map
+on `s` from `τ` to the induced form of `(N', σ', f')`. This composes `Φ` with the symplectic map
+`TauCeti.CotangentBundle.isSymplecticMap_congrRightDiffeomorphRightTranslation`. -/
+theorem isSymplecticMapOn_balancedProductInducedForm_trans_congrRightDiffeomorphRightTranslation
+    {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+    {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+    [IsManifold IM ∞ M] {τ : SmoothTwoForm IM M} (e : N ≃ₘ⟮IN, IN'⟯ N')
+    (heK : ∀ (k : K) (n : N), e (k • n) = k • e n) (hfe : ∀ n, f' (e n) = f n)
+    (hσe : SmoothForm.mpullback e e.contMDiff σ' = σ) :
+    letI := BalancedProduct.rightTranslationChartedSpace K N I IN F
+    letI := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+      (F := F)
+    haveI := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+      (F := F)
+    ∀ (Φ : PartialDiffeomorph IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EN)) M
+        (BalancedProduct K K.RightTranslation N) ∞) {s : Set M}, s ⊆ Φ.source →
+      τ.IsSymplecticMapOn (balancedProductInducedForm I G σ hf hfK hσK hμ) Φ s →
+      τ.IsSymplecticMapOn (balancedProductInducedForm I G σ' hf' hfK' hσK' hμ')
+        (Φ.trans (BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl e
+          heK).toPartialDiffeomorph) s := by
+  let _ := BalancedProduct.rightTranslationChartedSpace K N I IN F
+  let _ := BalancedProduct.rightTranslationChartedSpace K N' I IN' F
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N) (I := I) (IZ := IN)
+    (F := F)
+  have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := N') (I := I) (IZ := IN')
+    (F := F)
+  intro Φ s hs hΦ
+  set Ψ := BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl e heK
+  rw [PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph]
+  exact ((isSymplecticMap_congrRightDiffeomorphRightTranslation e heK hfe hσe).isSymplecticMapOn
+    _).comp hΦ (Set.mapsTo_univ _ _) (fun x _ ↦ Ψ.mdifferentiable (by simp) (Φ x))
+    fun x hx ↦ Φ.mdifferentiableAt (by simp) (hs hx)
+
+omit [TopologicalSpace N] [FiniteDimensional ℝ E] [I.Boundaryless] [IsClosed (K : Set G)]
+  [T2Space N] [TopologicalSpace N'] [FiniteDimensional ℝ EN'] [IN'.Boundaryless]
+  [IsManifold IN' ∞ N'] [T2Space N'] [ContMDiffSMul 𝓘(ℝ, F) IN' ∞ K N'] in
+/-- **Naturality of the moment map of `G ×_K N` in the fibre.** For a `K`-equivariant map
+`φ : N → N'` with `f' ∘ φ = f`, the map `[g, n] ↦ [g, φ n]` carries the moment map
+`[g, n] ↦ Ad*_g (f n)` of `G ×_K N` to that of `G ×_K N'`. -/
+theorem balancedProductInducedMomentMap_mapRight (hfφ : ∀ n, f' (φ n) = f n)
+    (y : BalancedProduct K K.RightTranslation N) :
+    balancedProductInducedMomentMap G hfK' (BalancedProduct.mapRight φ hφK y) =
+      balancedProductInducedMomentMap G hfK y := by
+  induction y using BalancedProduct.induction_on_toRightTranslation with
+  | h g n =>
+    rw [BalancedProduct.mapRight_mk, balancedProductInducedMomentMap_mk,
+      balancedProductInducedMomentMap_mk, hfφ]
+
+end Naturality
 
 end TauCeti.CotangentBundle

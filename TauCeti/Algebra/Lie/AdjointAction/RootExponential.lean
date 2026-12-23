@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Weights.Killing
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.RingTheory.MvPolynomial.Dominant
 public import TauCeti.Algebra.Lie.AdjointAction.Matrix
-public import TauCeti.RingTheory.MvPolynomial.MatrixExponential
+public import TauCeti.RingTheory.MvPolynomial.Matrix.Exponential
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin

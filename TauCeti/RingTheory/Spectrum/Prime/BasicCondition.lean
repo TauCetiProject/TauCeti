@@ -40,6 +40,10 @@ A basic condition on a commutative ring `A` is a pair `(a, s)` of an ideal `a` a
 
 * `TauCeti.BasicCondition.lift_comp_coefficientMap` and `TauCeti.BasicCondition.ringHom_ext`:
   the universal property of the coordinate ring.
+* `TauCeti.BasicCondition.mem_carrier_ker_iff`: a ring map `φ` to a domain satisfies the
+  condition, in the sense that the point `ker φ` of `Spec A` lies in the carrier, exactly when it
+  kills `a` and not `s`. For a map to a field, `mem_carrier_ker_iff_exists_comp_coefficientMap_eq`
+  says that this happens exactly when `φ` factors through the coordinate ring.
 * `TauCeti.BasicCondition.range_comap_coefficientMap`: the image of the prime spectrum of the
   coordinate ring in `Spec A` is the carrier, and `isEmbedding_comap_coefficientMap` says that
   the map is an embedding.
@@ -175,6 +179,26 @@ noncomputable def toResidueField (p : PrimeSpectrum A) (hp : p ∈ c.carrier) :
 theorem toResidueField_coefficientMap (p : PrimeSpectrum A) (hp : p ∈ c.carrier) (x : A) :
     c.toResidueField p hp (c.coefficientMap x) = algebraMap A p.asIdeal.ResidueField x := by
   rw [toResidueField, lift_coefficientMap]
+
+/-! ### Field-valued specializations -/
+
+/-- A ring map `φ` to a domain defines the point `ker φ` of `Spec A`. This point satisfies a basic
+condition exactly when `φ` kills the equations and not the inequation. -/
+theorem mem_carrier_ker_iff {K : Type*} [CommRing K] [IsDomain K] (φ : A →+* K) :
+    (⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩ : PrimeSpectrum A) ∈ c.carrier ↔
+      (∀ x ∈ c.equations, φ x = 0) ∧ φ c.inequation ≠ 0 := by
+  simp [IsMemLE.le_iff_mem_imp_mem]
+
+/-- A ring map to a field satisfies a basic condition, in the sense that the point given by its
+kernel lies in the carrier, exactly when it factors through the coordinate ring. -/
+theorem mem_carrier_ker_iff_exists_comp_coefficientMap_eq {K : Type*} [Field K] (φ : A →+* K) :
+    (⟨RingHom.ker φ, RingHom.ker_isPrime φ⟩ : PrimeSpectrum A) ∈ c.carrier ↔
+      ∃ g : c.coordinateRing →+* K, g.comp c.coefficientMap = φ := by
+  rw [mem_carrier_ker_iff]
+  refine ⟨fun ⟨hφ, hs⟩ ↦ ⟨c.lift φ hφ (isUnit_iff_ne_zero.2 hs), c.lift_comp_coefficientMap _ _ _⟩,
+    ?_⟩
+  rintro ⟨g, rfl⟩
+  exact ⟨fun x hx ↦ by simp [hx], (c.isUnit_coefficientMap_inequation.map g).ne_zero⟩
 
 /-! ### The prime spectrum of the coordinate ring -/
 

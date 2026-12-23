@@ -137,11 +137,12 @@ instance instGradedMonoid (D : CartanDatum ι X Y) (q : K) :
   inferInstanceAs (SetLike.GradedMonoid
     (TauCeti.GradedAlgebra.wordSpan K (generator D q) generatorDegree))
 
-/-- The anti-involution `reverseOpEquiv`, fixing the `Eᵢ`, `Fᵢ` and inverting the torus, preserves
-each homogeneous piece. -/
-theorem unop_reverseOpEquiv_mem_gradedPiece {c : ι →₀ ℤ} {x : QuantizedEnvelopingAlgebra D q}
-    (hx : x ∈ gradedPiece D q c) : MulOpposite.unop (reverseOpEquiv D q x) ∈ gradedPiece D q c := by
+/-- The anti-involution `reverse`, fixing the `Eᵢ`, `Fᵢ` and inverting the torus, preserves each
+homogeneous piece. -/
+theorem reverse_mem_gradedPiece {c : ι →₀ ℤ} {x : QuantizedEnvelopingAlgebra D q}
+    (hx : x ∈ gradedPiece D q c) : reverse D q x ∈ gradedPiece D q c := by
   rw [gradedPiece_def] at hx
+  rw [reverse_apply]
   refine TauCeti.GradedAlgebra.unop_map_mem_of_mem_wordSpan (reverseOpEquiv D q)
     (AddMonoidHom.id _) ?_ hx
   rintro (j | j | y)
@@ -150,11 +151,9 @@ theorem unop_reverseOpEquiv_mem_gradedPiece {c : ι →₀ ℤ} {x : QuantizedEn
   · simpa using k_mem_gradedPiece (D := D) (q := q) (-y)
 
 @[simp]
-theorem unop_reverseOpEquiv_mem_gradedPiece_iff {c : ι →₀ ℤ}
-    {x : QuantizedEnvelopingAlgebra D q} :
-    MulOpposite.unop (reverseOpEquiv D q x) ∈ gradedPiece D q c ↔ x ∈ gradedPiece D q c :=
-  ⟨fun h => by
-    simpa using unop_reverseOpEquiv_mem_gradedPiece h, unop_reverseOpEquiv_mem_gradedPiece⟩
+theorem reverse_mem_gradedPiece_iff {c : ι →₀ ℤ} {x : QuantizedEnvelopingAlgebra D q} :
+    reverse D q x ∈ gradedPiece D q c ↔ x ∈ gradedPiece D q c :=
+  ⟨fun h => by simpa using reverse_mem_gradedPiece h, reverse_mem_gradedPiece⟩
 
 /-- The normalized raising generator `eᵢ = Kᵢ⁻¹ Eᵢ` lies in degree `εᵢ := Finsupp.single i 1`. -/
 theorem normalizedE_mem_gradedPiece (i : ι) :

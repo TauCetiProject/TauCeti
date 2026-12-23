@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.GroupTheory.Index.Ratio
 -- Proof-only: right translation of an inner regular Haar measure scales by the modular character.
 import Mathlib.MeasureTheory.Group.ModularCharacter
 -- Proof-only: change of variables in set integrals along a measurable embedding.
@@ -112,6 +113,15 @@ compact.
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
   `[K : H] · μ(H) = μ(K)` for measurable `H ≤ K` of finite relative index and left-invariant `μ`.
+* `Subgroup.relIndex_mul_measure_inf_of_measurableSet`,
+  `AddSubgroup.relIndex_mul_measure_inf_of_measurableSet`: `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for
+  measurable `H` and `K` with `H ∩ K` of finite index in `K` and left-invariant `μ`.
+* `Subgroup.relIndex_mul_measure_eq`, `AddSubgroup.relIndex_mul_measure_eq`:
+  `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable `U` and `V` and
+  left-invariant `μ`.
+* `Subgroup.eq_indexRatio_of_measure_eq`, `AddSubgroup.eq_indexRatio_of_measure_eq`: if
+  `μ(W) = c · μ(U)` for measurable commensurable `U` and `W`, then `c` is the index ratio
+  `[W : W ∩ U] / [U : W ∩ U]`.
 * `Subgroup.relIndex_mul_measure_inf`, `AddSubgroup.relIndex_mul_measure_inf`,
   `Subgroup.measure_inf_eq_inv_relIndex`, `AddSubgroup.measure_inf_eq_inv_relIndex`: for `K`
   compact and `H` open in a topological group, `[K : H ∩ K] · μ(H ∩ K) = μ(K)` for a left-invariant
@@ -152,12 +162,15 @@ compact.
   weakly locally compact group, the complement of a relatively compact set, such as a bounded set
   in a proper metric group, has infinite mass for a left-invariant measure that is positive on
   open sets.
+* `Measure.measure_mul_mem_le_preimage_mul_inv` gives a uniform bound for a right invariant
+  measure on a subgroup `U`. For every `g`, the set of elements `u` of `U` with `u * g ∈ K`
+  has measure at most that of the elements of `U` in `K * K⁻¹`.
 -/
 
 public section
 
 open MeasureTheory Set
-open scoped ENNReal Pointwise
+open scoped ENNReal NNReal Pointwise
 
 namespace TauCeti
 
@@ -240,6 +253,12 @@ theorem _root_.MeasureTheory.Measure.measure_inter_addSubgroup_eq_zero_of_encard
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- Right multiplication by a product pushes a measure forward in two steps. -/
+theorem map_mul_right_mul {G : Type*} [Semigroup G] [MeasurableSpace G] [MeasurableMul G]
+    (μ : Measure G) (a b : G) : μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := by
+  rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
+  simp only [Function.comp_def, mul_assoc]
 
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
@@ -632,6 +651,58 @@ theorem Subgroup.relIndex_mul_measure_of_le {G : Type*} [Group G] [MeasurableSpa
   rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, Subgroup.coe_subtype,
     Subtype.range_coe] at h_index
 
+/-- For measurable subgroups `H` and `K` with `H ∩ K` of finite index in `K`,
+`[K : H ∩ K] · μ(H ∩ K) = μ(K)` for every left-invariant measure `μ`. -/
+@[to_additive AddSubgroup.relIndex_mul_measure_inf_of_measurableSet
+/-- For measurable additive subgroups `H` and `K` with `H ∩ K` of finite index in `K`,
+`[K : H ∩ K] · μ(H ∩ K) = μ(K)` for every additively left-invariant measure `μ`. -/]
+theorem Subgroup.relIndex_mul_measure_inf_of_measurableSet {G : Type*} [Group G]
+    [MeasurableSpace G] [MeasurableMul G] {H K : Subgroup G} (hH : MeasurableSet (H : Set G))
+    (hK : MeasurableSet (K : Set G)) [H.IsFiniteRelIndex K] (μ : Measure G)
+    [μ.IsMulLeftInvariant] : H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
+  have : (H ⊓ K).IsFiniteRelIndex K :=
+    ⟨(Subgroup.inf_relIndex_right H K).symm ▸ Subgroup.relIndex_ne_zero⟩
+  rw [← Subgroup.inf_relIndex_right H K]
+  exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK (hH.inter hK) μ
+
+/-- **The measures of two commensurable subgroups are in the ratio of their relative indices**:
+`[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable subgroups `U`, `V` and every
+left-invariant measure `μ`. Neither subgroup has to contain the other. Compact open subgroups are
+commensurable (`Subgroup.Commensurable.of_isCompact_of_isOpen`). -/
+@[to_additive AddSubgroup.relIndex_mul_measure_eq
+/-- **The measures of two commensurable additive subgroups are in the ratio of their relative
+indices**: `[V : U ∩ V] · μ(U) = [U : U ∩ V] · μ(V)` for measurable commensurable additive subgroups
+`U`, `V` and every additively left-invariant measure `μ`. Neither subgroup has to contain the other.
+Compact open additive subgroups are commensurable
+(`AddSubgroup.Commensurable.of_isCompact_of_isOpen`). -/]
+theorem Subgroup.relIndex_mul_measure_eq {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {U V : Subgroup G} (h : U.Commensurable V) (hU : MeasurableSet (U : Set G))
+    (hV : MeasurableSet (V : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] :
+    U.relIndex V * μ U = V.relIndex U * μ V := by
+  have := h.1
+  have := h.2
+  rw [← Subgroup.relIndex_mul_measure_inf_of_measurableSet hV hU μ,
+    ← Subgroup.relIndex_mul_measure_inf_of_measurableSet hU hV μ, inf_comm V U, mul_left_comm]
+
+/-- **Measure ratios of commensurable subgroups are index ratios**: if `μ(W) = c · μ(U)` for
+measurable commensurable subgroups `U` and `W` and a left-invariant measure `μ` with
+`0 < μ(U) < ∞`, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/
+@[to_additive
+/-- **Measure ratios of commensurable additive subgroups are index ratios**: if `μ(W) = c · μ(U)`
+for measurable commensurable additive subgroups `U` and `W` and an additively left-invariant measure
+`μ` with `0 < μ(U) < ∞`, then `c = [W : W ∩ U] / [U : W ∩ U]`. -/]
+theorem Subgroup.eq_indexRatio_of_measure_eq {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] {U W : Subgroup G} (hWU : W.Commensurable U) (hU : MeasurableSet (U : Set G))
+    (hW : MeasurableSet (W : Set G)) (μ : Measure G) [μ.IsMulLeftInvariant] (h0 : μ U ≠ 0)
+    (htop : μ U ≠ ∞) {c : ℝ≥0} (h : μ W = c * μ U) :
+    c = (W.indexRatio U : ℝ≥0) := by
+  have key := Subgroup.relIndex_mul_measure_eq hWU.symm hU hW μ
+  rw [h, ← mul_assoc, ENNReal.mul_left_inj h0 htop] at key
+  have hmul : (U.relIndex W : ℝ≥0) = W.relIndex U * c := by exact_mod_cast key
+  have hne : (W.relIndex U : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 hWU.1.relIndex_ne_zero
+  rw [Subgroup.indexRatio_def, NNRat.cast_div, NNRat.cast_natCast, NNRat.cast_natCast,
+    eq_div_iff hne, hmul, mul_comm]
+
 /-! ### Open subgroups of a compact subgroup
 
 The two results of this section are adapted from grh-lean (https://github.com/lsernau/grh-lean,
@@ -651,13 +722,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
 `K`. -/]
 theorem Subgroup.relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
     (μ : Measure G) [μ.IsMulLeftInvariant] :
-    H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K := by
-  have : (H ⊓ K).IsFiniteRelIndex K :=
-    ⟨(Subgroup.inf_relIndex_right H K).symm ▸
-      Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
-  rw [← Subgroup.inf_relIndex_right H K]
-  exact Subgroup.relIndex_mul_measure_of_le inf_le_right hK.isClosed.measurableSet
-    (hH.measurableSet.inter hK.isClosed.measurableSet) μ
+    H.relIndex K * μ (H ⊓ K : Subgroup G) = μ K :=
+  have : H.IsFiniteRelIndex K := ⟨Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact hH hK⟩
+  Subgroup.relIndex_mul_measure_inf_of_measurableSet hH.measurableSet hK.isClosed.measurableSet μ
 
 /-- For `K` compact with `μ(K) = 1`, `H` open and `μ` left invariant, `μ(H ∩ K) = [K : H ∩ K]⁻¹`. -/
 @[to_additive AddSubgroup.measure_inf_eq_inv_relIndex
@@ -898,3 +965,28 @@ theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMul
   exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
 
 end ComplCompact
+
+namespace MeasureTheory.Measure
+
+variable {G : Type*} [Group G] {U : Subgroup G} [MeasurableSpace U] [MeasurableMul U]
+  (m : Measure U) [m.IsMulRightInvariant]
+
+/-- For any ambient element `g`, the mass of the subgroup elements `u` with
+`u * g ∈ K` is bounded by the mass of the part of `K * K⁻¹` in the subgroup. -/
+theorem measure_mul_mem_le_preimage_mul_inv (K : Set G) (g : G) :
+    m {u : U | u.val * g ∈ K} ≤ m ((Subtype.val : U → G) ⁻¹' (K * K⁻¹)) := by
+  let A := {u : U | u.val * g ∈ K}
+  rcases A.eq_empty_or_nonempty with h | ⟨w, hw⟩
+  · unfold A at h
+    rw [h, measure_empty]
+    exact zero_le
+  rw [← measure_preimage_mul_right m w⁻¹ ((Subtype.val : U → G) ⁻¹' (K * K⁻¹))]
+  apply measure_mono
+  intro u hu
+  rw [Set.mem_preimage, Set.mem_preimage, Subgroup.coe_mul, Subgroup.coe_inv]
+  have he : u.val * w.val⁻¹ = u.val * g * (w.val * g)⁻¹ := by
+    rw [mul_inv_rev, ← mul_assoc, mul_inv_cancel_right]
+  rw [he]
+  exact mul_mem_mul hu (inv_mem_inv.mpr hw)
+
+end MeasureTheory.Measure

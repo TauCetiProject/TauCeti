@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.InternalComul
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 import TauCeti.Data.Finsupp.Antidiagonal
+import TauCeti.Algebra.BigOperators.Multiset.PowSum
 
 /-!
 # The substitution of a product of alphabets `f ↦ f[X·φ]`
@@ -53,6 +55,9 @@ the coefficient of `x^a` in `hₙ[X·φ]` is `∏ᵢ φ(h_(aᵢ))` when `a` has 
 * `TauCeti.SymmetricFunction.mulAlphabet_eval_single_of`: `f[t X] = tⁿ f` for `f` of degree `n`.
 * `TauCeti.SymmetricFunction.mulAlphabet_eval_eq_prod`: `f ↦ f[(a₀ + ⋯ + a_(d-1)) X]` is the
   convolution product of the scalings `f ↦ f[aᵢ X]`.
+* `TauCeti.SymmetricFunction.toConv_psumScale`: over a `ℚ`-algebra, the scaling
+  `TauCeti.SymmetricFunction.psumScale c` of the power sums, `pᵣ ↦ c(r) pᵣ`, is the substitution
+  `f ↦ f[X·φ]` for the specialization `φ` with `φ(pᵣ) = c(r)`.
 * `TauCeti.SymmetricFunction.map_mulAlphabet`: the substitution commutes with the change of
   coefficients.
 * `TauCeti.SymmetricFunction.plethysm_mulAlphabet_eval_of_isLine`: the comparison with plethysm.
@@ -171,10 +176,9 @@ theorem mulAlphabet_eval_single_of (t : A) {n : ℕ} (f : stableSymmetricSubmodu
   have hh (n : ℕ) : mulAlphabet (toConv (eval A ![t])) (DirectSum.of _ n (stableHsymm A n)) =
       t ^ n • DirectSum.of _ n (stableHsymm A n) := by
     have hμ (μ : n.Partition) : eval A ![t] (DirectSum.of _ n (stableHsymmPart A μ)) = t ^ n := by
-      have hpow (s : Multiset ℕ) : (s.map (t ^ ·)).prod = t ^ s.sum := by
-        induction s using Multiset.induction_on <;> simp_all [pow_add]
       rw [of_stableHsymmPart, map_multiset_prod, Multiset.map_map]
-      simp only [Function.comp_def, eval_single_of_stableHsymm, hpow, μ.parts_sum]
+      simp only [Function.comp_def, eval_single_of_stableHsymm,
+        Multiset.prod_map_pow_eq_pow_sum μ.parts fun r => r, Multiset.map_id', μ.parts_sum]
     rw [mulAlphabet_of_stableHsymm_eq_sum_stableMsymm, stableHsymm_eq_sum_stableMsymm, map_sum,
       smul_sum]
     exact sum_congr rfl fun μ _ => by rw [ofConv_toConv, hμ]
@@ -196,6 +200,12 @@ the convolution product of the scalings `f ↦ f[aᵢ X]`. -/
 theorem mulAlphabet_eval_eq_prod {d : ℕ} (a : Fin d → A) :
     mulAlphabet (toConv (eval A a)) = ∏ i, mulAlphabet (toConv (eval A ![a i])) := by
   rw [toConv_eval_eq_prod, map_prod]
+
+/-- **The scaling is a substitution of alphabets**: `psumScale c` is `f ↦ f[X·φ]` for the
+specialization `φ` of `Λ_A` with `φ(pᵣ) = c(r)` for `r ≥ 1`. -/
+theorem toConv_psumScale [Algebra ℚ A] (c : ℕ → A) :
+    toConv (psumScale c) = mulAlphabet (toConv (liftPsum A fun r => c (r + 1))) :=
+  WithConv.ext <| algHom_ext_of_stablePsum fun r => by simp
 
 /-- **The substitution commutes with the change of coefficients**: for a ring homomorphism
 `g : A → B` and specializations `φ` of `Λ_A` and `ψ` of `Λ_B` with `g(φ(hₙ)) = ψ(hₙ)` for `n ≥ 1`,

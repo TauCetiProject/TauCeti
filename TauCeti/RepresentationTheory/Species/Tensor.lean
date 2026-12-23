@@ -84,13 +84,20 @@ def tensorFunctor : FGModuleCat.{u} M.right ⥤ FGModuleCat.{u} M.left where
     refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
     exact lTensor_comp f.hom.hom g.hom.hom
 
-/-- The tensor functor acts on the source-space factor of a pure tensor. -/
+/-- The tensor functor acts by tensoring the underlying linear map on the left. -/
 @[simp]
+theorem tensorFunctor_map_hom_apply {X Y : FGModuleCat.{u} M.right} (f : X ⟶ Y)
+    (t : (M.tensorFunctor h).obj X) :
+    ((M.tensorFunctor h).map f).hom.hom t = lTensor ℤ M.carrier f.hom.hom t :=
+  rfl
+
+/-- The tensor functor acts on the source-space factor of a pure tensor. -/
+@[simp↓]
 theorem tensorFunctor_map_tmul {X Y : FGModuleCat.{u} M.right} (f : X ⟶ Y)
     (m : M.carrier) (x : X) :
     ((M.tensorFunctor h).map f).hom.hom (tmul ℤ M.right m x) =
-      tmul ℤ M.right m (f.hom.hom x) :=
-  lTensor_tmul f.hom.hom m x
+      tmul ℤ M.right m (f.hom.hom x) := by
+  rw [tensorFunctor_map_hom_apply, lTensor_tmul]
 
 /-- Tensoring along the arrow is additive on maps of source spaces. -/
 instance : (M.tensorFunctor h).Additive where

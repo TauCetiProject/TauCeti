@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
-public import Mathlib.Topology.Algebra.Group.Defs
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Continuity of crossed cocycles
@@ -15,7 +16,8 @@ public import TauCeti.GroupTheory.CrossedCocycle.Basic
 The continuous crossed cocycles are the subtype cut out by continuity of the underlying map.
 Restriction along a continuous homomorphism and continuous equivariant change of coefficients
 preserve this subtype. When every action orbit map on the coefficient group is continuous,
-the subtype is stable under gauge and inherits the gauge action.
+the subtype is stable under gauge and inherits the gauge action. If the action factors through a
+discrete group, gauge also preserves the crossed cocycles that are trivial on an open subgroup.
 -/
 
 public section
@@ -60,5 +62,22 @@ theorem mem_continuousSubMulAction (hα : ∀ h : H, Continuous fun γ ↦ α γ
   Iff.rfl
 
 end Gauge
+
+section OpenSubgroup
+
+variable {W K Q : Type*} [Group W] [TopologicalSpace W] [Group K] [Monoid Q] [TopologicalSpace Q]
+  [DiscreteTopology Q] {β : Q →* MulAut K}
+
+/-- Let `W` act on `K` through a continuous homomorphism to a discrete monoid. If a crossed cocycle
+is trivial on an open subgroup, then so is each of its gauge transforms. -/
+theorem exists_openSubgroup_smul {η : W →ₜ* Q} (h : K) {c : CrossedCocycle (β.comp η.toMonoidHom)}
+    (hc : ∃ U : OpenSubgroup W, ∀ w ∈ U, c w = 1) :
+    ∃ U : OpenSubgroup W, ∀ w ∈ U, (h • c) w = 1 := by
+  obtain ⟨U, hU⟩ := hc
+  obtain ⟨V, hV⟩ := η.exists_openSubgroup_map_eq_one
+  refine ⟨U ⊓ V, fun w hw ↦ ?_⟩
+  simp [hU w hw.1, hV w hw.2]
+
+end OpenSubgroup
 
 end TauCeti.CrossedCocycle

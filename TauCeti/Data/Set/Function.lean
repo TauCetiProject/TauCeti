@@ -41,6 +41,10 @@ import Mathlib.Data.Sym.Sym2
   outside the pair `{f b, f c}`.
 * `Function.eq_of_comp_eq_of_eqOn_compl`: two functions agreeing after precomposition with `f`
   and outside `Set.range f` are equal.
+* `Function.eq_of_fst_invFunOn_eq`: for a map `G : α × β → γ` recording the second coordinate
+  through `π : γ → β`, two points of `G '' K` with the same image under `π` whose preimages chosen
+  by `invFunOn G K` have the same first coordinate are equal, by Mathlib's
+  `Function.invFunOn_injOn_image`.
 * `Function.Injective.extend_mem_of_notMem_image`: extending `f` along an injective map `e`
   with a fallback taking values in `V` outside `Set.range e` lands in `V` off `e '' K` whenever
   `Kᶜ ⊆ f ⁻¹' V`.
@@ -120,9 +124,11 @@ theorem BijOn.insert_exchange {t : Set β} {a b : α} (h : BijOn f (Insert.inser
     · exact ⟨b, mem_insert b s, hf⟩
     · exact ⟨x, mem_insert_of_mem b hx, rfl⟩
 
-/-- Functions that agree on `s` and both vanish off `s` are equal. -/
-theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)
-    (hg : ∀ x ∉ s, g x = 0) : f = g :=
+/-- Functions that agree on `s` and are both one off `s` are equal. -/
+@[to_additive EqOn.eq_of_notMem
+  /-- Functions that agree on `s` and both vanish off `s` are equal. -/]
+theorem EqOn.eq_of_one_off [One β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 1)
+    (hg : ∀ x ∉ s, g x = 1) : f = g :=
   funext fun x ↦ by
     by_cases hx : x ∈ s
     · exact hfg hx
@@ -197,6 +203,18 @@ theorem involutive_of_forall_apply_eq_iff {α β : Type*} {f : α → β} {σ : 
 theorem eq_of_comp_eq_of_eqOn_compl {ι : Sort*} {α β : Type*} (f : ι → α) {g₁ g₂ : α → β}
     (h₁ : g₁ ∘ f = g₂ ∘ f) (h₂ : EqOn g₁ g₂ (range f)ᶜ) : g₁ = g₂ :=
   (eqOn_univ g₁ g₂).mp <| union_compl_self (range f) ▸ (eqOn_range.mpr h₁).union h₂
+
+/-- **Points of an image determined by the first coordinate of their chosen preimages.** Let
+`G : α × β → γ` record the second coordinate of its argument, `π (G s) = s.2`. Two points of
+`G '' K` with the same image under `π`, whose preimages chosen in `K` by `invFunOn G K` have the
+same first coordinate, are equal. -/
+theorem eq_of_fst_invFunOn_eq {α β γ : Type*} [Nonempty (α × β)] {G : α × β → γ} {π : γ → β}
+    (hG : ∀ s, π (G s) = s.2) {K : Set (α × β)} {e e' : γ} (he : e ∈ G '' K)
+    (he' : e' ∈ G '' K) (hfst : (invFunOn G K e).1 = (invFunOn G K e').1) (hsnd : π e = π e') :
+    e = e' :=
+  -- The chosen preimages also have the same second coordinate, `π e = π e'`.
+  invFunOn_injOn_image G K he he' <| Prod.ext hfst <| by
+    rw [← hG (invFunOn G K e), ← hG (invFunOn G K e'), invFunOn_eq he, invFunOn_eq he', hsnd]
 
 namespace Injective
 

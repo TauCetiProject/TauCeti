@@ -69,9 +69,9 @@ variable {ι : Type*} {K : AbstractSimplicialComplex ι}
 complex on a finite vertex type, `g : |K| → F` an injective map into a finite-dimensional real
 normed space, and `P` a finite geometric complex in `F`, and suppose that `g` is linear in
 barycentric coordinates on every closed simplex whose image meets `|P|`. Then there is a
-subcomplex `L` of `K`, on whose realization `g` is the injective linear extension of its vertex
-values, so that `g(|L|)` is the polyhedron of the image complex of `L`, and a finite geometric
-complex `N` in `F` such that
+subcomplex `L` of `K`, containing every face whose closed simplex is sent to meet `|P|`, on whose
+realization `g` is the injective linear extension of its vertex values, so that `g(|L|)` is the
+polyhedron of the image complex of `L`, and a finite geometric complex `N` in `F` such that
 
 * the faces of `N` are those of a subdivision of the image complex of `L` together with those of a
   subdivision of `P`, so `|N| = g(|L|) ∪ |P|`;
@@ -87,6 +87,8 @@ theorem exists_space_eq_range_linearExtension_union {F : Type*} [NormedAddCommGr
         g (faceInclusion K σ x) = ∑ a : σ.val, x.val a • g (vertex K a)) :
     ∃ (L : AbstractSimplicialComplex ι) (hL : L ≤ K)
       (hp : Injective (L.linearExtension (g ∘ vertex K))),
+      (∀ σ : Face K, (∃ x : StandardSimplex σ.val, g (faceInclusion K σ x) ∈ P.space) →
+        σ.val ∈ L) ∧
       g ∘ realizationMap hL = L.linearExtension (g ∘ vertex K) ∧
       ∃ J P' N : Geometry.SimplicialComplex ℝ F, J.IsSubdivision (L.imageComplex _ hp) ∧
         P'.IsSubdivision P ∧ N.faces = J.faces ∪ P'.faces ∧ N.faces.Finite ∧
@@ -127,7 +129,12 @@ theorem exists_space_eq_range_linearExtension_union {F : Type*} [NormedAddCommGr
       (finite_faces_imageComplex_iff.2 (toFinite L.faces) :
         (L.imageComplex _ hp).faces.Finite) hP
   rw [space_imageComplex] at hNspace
-  refine ⟨L, hL, hp, hcomp, J, P', N, hJ, hP', hN, hNfin, hNspace, ?_⟩
+  have hmeet (σ : Face K) (hσ : ∃ x : StandardSimplex σ.val, g (faceInclusion K σ x) ∈ P.space) :
+      σ.val ∈ L := by
+    obtain ⟨x, hx⟩ := hσ
+    exact TauCeti.AbstractSimplicialComplex.mem_ofGenerators_of_mem (Or.inl ⟨σ.property, x, hx⟩)
+      ((support_nonempty K _).mono ((mem_range_faceInclusion_iff K σ _).1 ⟨x, rfl⟩))
+  refine ⟨L, hL, hp, hmeet, hcomp, J, P', N, hJ, hP', hN, hNfin, hNspace, ?_⟩
   rw [hNspace, inter_union_distrib_left,
     inter_eq_right.2 (hcomp ▸ range_comp_subset_range _ _), union_eq_left]
   exact hover
@@ -149,8 +156,9 @@ injective star immersion `g` of class `min n ∞`, within `ε` of `f ∘ π` and
 every point that `f ∘ π` sends outside `U`, where `π` is the canonical map onto `|K|`, together
 with
 
-* a subcomplex `L` of the subdivision on whose realization `g` is the injective linear extension
-  of its vertex values, and
+* a subcomplex `L` of the subdivision, containing every face whose closed simplex `g` sends to
+  meet `|P|`, on whose realization `g` is the injective linear extension of its vertex values,
+  and
 * a finite geometric complex `N` whose faces are those of a subdivision of the image complex of
   `L` and of a subdivision of `P`, with `|N| = g(|L|) ∪ |P|` and `g(|K'|) ∩ |N| = g(|L|)`. -/
 theorem eventually_exists_isStarImmersion_and_space_eq_union
@@ -164,6 +172,8 @@ theorem eventually_exists_isStarImmersion_and_space_eq_union
         g x = f (edgewiseSubdivisionRealizationMap K k x)) ∧
       ∃ (L : AbstractSimplicialComplex _) (hL : L ≤ K.edgewiseSubdivision k)
         (hp : Injective (L.linearExtension (g ∘ vertex _))),
+        (∀ σ : Face (K.edgewiseSubdivision k),
+          (∃ x : StandardSimplex σ.val, g (faceInclusion _ σ x) ∈ P.space) → σ.val ∈ L) ∧
         g ∘ realizationMap hL = L.linearExtension (g ∘ vertex _) ∧
         ∃ J P' N : Geometry.SimplicialComplex ℝ E, J.IsSubdivision (L.imageComplex _ hp) ∧
           P'.IsSubdivision P ∧ N.faces = J.faces ∪ P'.faces ∧ N.faces.Finite ∧

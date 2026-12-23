@@ -126,7 +126,7 @@ instance ofNumberField : GeneralizedGlobalField K where
   exists_uniformizer {v} hv := by
     obtain ⟨v, rfl⟩ := (isFinitePlace_iff _).1 hv
     have hN : (1 : ℝ) < v.maximalIdeal.asIdeal.absNorm := mod_cast
-      HeightOneSpectrum.one_lt_absNorm v.maximalIdeal
+      Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top
     obtain ⟨π, hπ, hvπ⟩ := v.exists_ne_zero_apply_eq_absNorm_zpow (-1)
     refine ⟨π, v.pos_iff.2 hπ, ?_, fun x hx ↦ ⟨-WithZero.log (v.maximalIdeal.valuation K x), ?_⟩⟩
     · rw [FinitePlace.coe_apply] at hvπ

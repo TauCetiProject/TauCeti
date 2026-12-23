@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Block almost complex structures read in product charts
@@ -59,7 +58,7 @@ theorem snd_inChart_prodFamily_apply_mk_zero (p : P × M) {q : E × F}
   have h₁ : mfderivWithin 𝓘(ℝ, E × F) (I.prod I') (extChartAt (I.prod I') p).symm
       (range (I.prod I')) q ((w, 0) : E × F) = (Manifold.tangentSpaceProdEquiv pt).symm
         (mfderivWithin 𝓘(ℝ, E) I (extChartAt I p.1).symm (range I) q.1 w, 0) := by
-    rw [Manifold.mfderivWithin_extChartAt_prod_symm_apply hq,
+    rw [TauCeti.mfderivWithin_extChartAt_symm_prod_apply hq,
       Manifold.tangentSpaceProdEquiv_symm_apply]
     exact Prod.ext rfl (map_zero _)
   have h₂ (a : TangentSpace I pt.1) :
@@ -112,9 +111,9 @@ theorem inChart_prod_apply (p : P × M) {q : E × F} (hq : q ∈ (extChartAt (I.
       ((extChartAt I p.1).symm q.1, (extChartAt I' p.2).symm q.2) := by
     simp only [extChartAt_prod, PartialEquiv.prod_symm, PartialEquiv.prod_coe]
   rw [inChart_apply_eq_mfderiv _ _ hq, inChart_apply_eq_mfderiv _ _ hq'.1,
-    inChart_apply_eq_mfderiv _ _ hq'.2, Manifold.mfderivWithin_extChartAt_prod_symm_apply hq,
+    inChart_apply_eq_mfderiv _ _ hq'.2, TauCeti.mfderivWithin_extChartAt_symm_prod_apply hq,
     mfderiv_extChartAt_prod_apply hpt, hsymm]
-  -- After `Manifold.mfderivWithin_extChartAt_prod_symm_apply` the structure is applied to a pair
+  -- After `TauCeti.mfderivWithin_extChartAt_symm_prod_apply` the structure is applied to a pair
   -- of model vectors rather than to a tangent vector of the product, so `rw` does not match the
   -- coercions in `prod_apply` and in the identifications of product tangent spaces.
   erw [prod_apply, Manifold.tangentSpaceProdEquiv_symm_apply, Manifold.tangentSpaceProdEquiv_apply]

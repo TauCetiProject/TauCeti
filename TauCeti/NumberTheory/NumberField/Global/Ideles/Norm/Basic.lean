@@ -453,6 +453,17 @@ theorem principalSubgroup_le_ker_ideleNorm :
   rintro _ ⟨x, rfl⟩
   exact ideleNorm_unitEmbedding x
 
+/-- Left multiplication by a principal idele preserves the idele norm. -/
+@[simp]
+theorem ideleNorm_principal_mul (γ : IdeleGroup.principalSubgroup (𝓞 K) K)
+    (b : IdeleGroup (𝓞 K) K) :
+    ideleNorm ((γ : IdeleGroup (𝓞 K) K) * b) = ideleNorm b := by
+  rw [map_mul, MonoidHom.mem_ker.mp (principalSubgroup_le_ker_ideleNorm γ.property), one_mul]
+
+/-- The real-valued idele norm is strictly positive. -/
+theorem coe_ideleNorm_pos (b : IdeleGroup (𝓞 K) K) : 0 < ((ideleNorm b : ℝ≥0) : ℝ) :=
+  NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (ideleNorm b).ne_zero)
+
 /-- On an idele concentrated at one finite place `v`, the idele norm is the norm of the `v`-adic
 coordinate. -/
 @[simp]
@@ -594,6 +605,11 @@ private lemma continuous_ideleNormAux : Continuous (ideleNormAux (K := K)) := by
 theorem continuous_ideleNorm : Continuous (ideleNorm (K := K)) :=
   (MonoidHom.continuous_iff_continuous_val _).2 <|
     continuous_real_toNNReal.comp continuous_ideleNormAux
+
+/-- The real-valued idele norm `b ↦ ((ideleNorm b : ℝ≥0) : ℝ)` is continuous. -/
+theorem continuous_coe_ideleNorm :
+    Continuous (fun b : IdeleGroup (𝓞 K) K ↦ ((ideleNorm b : ℝ≥0) : ℝ)) :=
+  NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleNorm)
 
 /-- The idele norm is surjective: every positive real number is the idele norm of an idele
 concentrated at a single infinite place. -/

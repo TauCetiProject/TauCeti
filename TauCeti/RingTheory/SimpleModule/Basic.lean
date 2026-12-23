@@ -118,7 +118,7 @@ instance _root_.IsSemisimpleModule.prod [IsSemisimpleModule R M] [IsSemisimpleMo
   have hsup := IsSemisimpleModule.sup
     (IsSemisimpleModule.range (LinearMap.inl R M N))
     (IsSemisimpleModule.range (LinearMap.inr R M N))
-  rw [LinearMap.sup_range_inl_inr] at hsup
+  rw [LinearMap.range_inl, LinearMap.range_inr, Submodule.fst_sup_snd] at hsup
   exact .congr Submodule.topEquiv.symm
 
 /-- **A semisimple module has an idempotent endomorphism cutting out a complement of a kernel.**

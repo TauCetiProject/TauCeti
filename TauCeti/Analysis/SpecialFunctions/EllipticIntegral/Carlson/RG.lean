@@ -321,32 +321,6 @@ theorem integrableOn_carlsonRGIntegrand_zero_zero {z : ℂ} (hz : z ∈ slitPlan
   · exact (integrableOn_carlsonRF_integrand (Or.inl hz) hz hz).const_mul z
   · simp [mem_singleton_iff.mp hz]
 
-/-- **Full-domain convergence of `R_G`.** Unlike `R_F`, `R_D`, and `R_J`, the defining integral of
-`carlsonRG x y z` converges absolutely on `(0, ∞)` for every triple `x, y, z ∈ slitPlane ∪ {0}`,
-regardless of how many arguments vanish. -/
-theorem integrableOn_carlsonRGIntegrand_of_mem_union {x y z : ℂ} (hx : x ∈ slitPlane ∪ {0})
-    (hy : y ∈ slitPlane ∪ {0}) (hz : z ∈ slitPlane ∪ {0}) :
-    IntegrableOn (carlsonRGIntegrand x y z) (Ioi 0) := by
-  rcases hy with hy | hy
-  · rcases hz with hz | hz
-    · exact integrableOn_carlsonRGIntegrand hx (Or.inl hy) (Or.inl hz)
-    · rw [mem_singleton_iff.mp hz]
-      rcases hx with hx | hx
-      · rw [carlsonRGIntegrand_comm_right, carlsonRGIntegrand_comm_left]
-        exact integrableOn_carlsonRGIntegrand (Or.inr rfl) (Or.inl hx) (Or.inl hy)
-      · rw [mem_singleton_iff.mp hx, carlsonRGIntegrand_comm_right]
-        exact integrableOn_carlsonRGIntegrand_zero_zero (Or.inl hy)
-  · rw [mem_singleton_iff.mp hy]
-    rcases hx with hx | hx
-    · rcases hz with hz | hz
-      · rw [carlsonRGIntegrand_comm_left]
-        exact integrableOn_carlsonRGIntegrand (Or.inr rfl) (Or.inl hx) (Or.inl hz)
-      · rw [mem_singleton_iff.mp hz, carlsonRGIntegrand_comm_left,
-          carlsonRGIntegrand_comm_right]
-        exact integrableOn_carlsonRGIntegrand_zero_zero (Or.inl hx)
-    · rw [mem_singleton_iff.mp hx]
-      exact integrableOn_carlsonRGIntegrand_zero_zero hz
-
 /-- **Two-zero value of `R_G`** (DLMF 19.20.4): `R_G(0, 0, z) = z^(1/2) / 2` for
 `z ∈ slitPlane ∪ {0}`. -/
 theorem carlsonRG_zero_zero {z : ℂ} (hz : z ∈ slitPlane ∪ {0}) :

@@ -23,7 +23,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
   when each of its `n + 1` vertices satisfies `P`.
 * `SSet.le_fullEnhancedSubcategory_iff`: it is the largest subcomplex whose vertices satisfy `P`;
   `SSet.range_le_fullEnhancedSubcategory_iff` is the corresponding factorization criterion for
-  maps into `X`.
+  maps into `X`, and `SSet.range_eq_fullEnhancedSubcategory_of_lift` a criterion for such a map
+  to have it as image.
 * `SSet.fullEnhancedSubcategory.map`: a map sending the vertices satisfying `P` to vertices
   satisfying `Q` restricts to a map of full enhanced subcategories.
 * `SSet.exists_lift_of_forall_boundary`: a map whose lifting problems against boundary inclusions,
@@ -37,6 +38,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
   fibration, so the full enhanced subcategory of a quasicategory is a quasicategory.
 * `SSet.Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff`: a full enhanced subcategory
   reflects equivalences even in an arbitrary simplicial set.
+* `SSet.IsClosedUnderEquivalences`: a predicate on the vertices is closed under the equivalences
+  of `X`.
 * `CategoryTheory.ObjectProperty.nerveFullSubcategoryIso`: for the nerve of an ordinary
   category, the full enhanced subcategory is the nerve of the full subcategory.
 
@@ -130,6 +133,17 @@ sends every vertex to a vertex satisfying `P`. -/
 lemma range_le_fullEnhancedSubcategory_iff {Y : SSet.{u}} (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.fullEnhancedSubcategory P ↔ ∀ y : Y _⦋0⦌, P (f.app _ y) := by
   simp [le_fullEnhancedSubcategory_iff]
+
+/-- A map of simplicial sets sending every vertex to a vertex satisfying `P` has image the full
+enhanced subcategory on `P` if the inclusion of that subcategory lifts through it. -/
+lemma range_eq_fullEnhancedSubcategory_of_lift {Y : SSet.{u}} (f : Y ⟶ X)
+    (hf : ∀ y : Y _⦋0⦌, P (f.app _ y)) (g : (X.fullEnhancedSubcategory P : SSet) ⟶ Y)
+    (hg : g ≫ f = (X.fullEnhancedSubcategory P).ι) :
+    Subcomplex.range f = X.fullEnhancedSubcategory P := by
+  refine le_antisymm ((range_le_fullEnhancedSubcategory_iff P f).2 hf) ?_
+  have h : Subcomplex.range (g ≫ f) ≤ Subcomplex.range f := Subfunctor.range_comp_le g f
+  rw [hg] at h
+  simpa only [Subfunctor.range_ι] using h
 
 variable {P} in
 /-- The restriction of a map `f : X ⟶ Y` to the full enhanced subcategories on `P` and `Q`, when
@@ -286,6 +300,18 @@ theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ �
   have hη := (I.homInvId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₀, h₁, h₀⟩
   have hε := (I.invHomId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₁, h₀, h₁⟩
   exact e.isEquivalence_of_invStruct_map_ι I hη hε
+
+/-- A predicate `P` on the vertices of a simplicial set `X` is closed under equivalences if it
+holds at the target of every equivalence of `X` whose source satisfies it. -/
+def IsClosedUnderEquivalences : Prop :=
+  ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsEquivalence → P x → P y
+
+variable {P} in
+/-- `P` is closed under equivalences exactly when it holds at the target of every equivalence of
+`X` whose source satisfies it. -/
+lemma isClosedUnderEquivalences_iff : IsClosedUnderEquivalences P ↔
+    ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsEquivalence → P x → P y :=
+  Iff.rfl
 
 end SSet
 

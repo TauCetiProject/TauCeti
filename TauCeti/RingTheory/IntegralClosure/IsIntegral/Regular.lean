@@ -13,7 +13,9 @@ public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
+import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
@@ -44,6 +46,12 @@ becomes a unit of `V` exactly when it is regular in `A`
 finite-dimensional `K`-algebra (`Module.Finite.base_change`), of dimension the rank of `A` when
 `A` is free (`Module.finrank_baseChange`).
 
+When moreover `A` is finite over an infinite domain `D` with finite quotients, such as the power
+series ring `𝔽_q⟦T⟧` over a finite field, a finitely generated `D`-module is torsion exactly when
+it is a finite set (`Module.isTorsion_iff_finite`). Then `x` is left regular exactly when the
+cyclic module `A ⧸ A x` is finite (`TauCeti.isLeftRegular_iff_finite_quotient`), and right regular
+exactly when `A ⧸ x A` is (`TauCeti.isRightRegular_iff_finite_quotient`).
+
 This is the linear algebra behind the algebra `V(G/J) = R(Π) ⊗ Ω(G/J)` of Coates, Fukaya, Kato,
 Sujatha and Venjakob: there `D = Ω(Π) ≅ 𝔽_p⟦T⟧` is the Iwasawa algebra of a central open copy `Π`
 of `ℤ_p` in a finite-by-`ℤ_p` profinite group `G/J`, and `A = Ω(G/J)` is free of finite rank over
@@ -66,6 +74,9 @@ criteria for the canonical Ore set.
 * `IsIntegral.isUnit_includeRight_iff_isLeftRegular`,
   `IsIntegral.isUnit_includeRight_iff_isRightRegular`: a regular integral element becomes a unit
   of the generic fibre `K ⊗[D] A`, and only a regular one does.
+* `TauCeti.isLeftRegular_iff_finite_quotient`, `TauCeti.isRightRegular_iff_finite_quotient`: for
+  `A` finite and torsion-free over an infinite domain with finite quotients, `x` is left regular
+  exactly when `A ⧸ A x` is finite, and right regular exactly when `A ⧸ x A` is.
 
 ## References
 
@@ -245,3 +256,25 @@ theorem isUnit_includeRight_iff_isRightRegular (K : Type*) [Field K] [Algebra D 
   rw [hx.isUnit_includeRight_iff_isLeftRegular K, hx.isLeftRegular_iff_isRightRegular]
 
 end IsIntegral
+
+namespace TauCeti
+
+variable {A : Type*} [Ring A]
+
+/-- **Left regularity and finite cyclic quotients.** Let `A` be finite and torsion-free over an
+infinite domain `D` with finite quotients, such as `𝔽_q⟦T⟧`. An element `x` of `A` is left regular
+exactly when the cyclic left `A`-module `A ⧸ A x` is finite. -/
+theorem isLeftRegular_iff_finite_quotient (D : Type*) [CommRing D] [IsDomain D] [Infinite D]
+    [Ring.HasFiniteQuotients D] [Algebra D A] [Module.Finite D A] [Module.IsTorsionFree D A]
+    (x : A) : IsLeftRegular x ↔ Finite (A ⧸ Submodule.span A {x}) := by
+  rw [(IsIntegral.of_finite D x).isLeftRegular_iff_isTorsion_quotient, Module.isTorsion_iff_finite]
+
+/-- **Right regularity and finite cyclic quotients.** Let `A` be finite and torsion-free over an
+infinite domain `D` with finite quotients, such as `𝔽_q⟦T⟧`. An element `x` of `A` is right
+regular exactly when the cyclic right `A`-module `A ⧸ x A` is finite. -/
+theorem isRightRegular_iff_finite_quotient (D : Type*) [CommRing D] [IsDomain D] [Infinite D]
+    [Ring.HasFiniteQuotients D] [Algebra D A] [Module.Finite D A] [Module.IsTorsionFree D A]
+    (x : A) : IsRightRegular x ↔ Finite (A ⧸ Submodule.span Aᵐᵒᵖ {x}) := by
+  rw [(IsIntegral.of_finite D x).isRightRegular_iff_isTorsion_quotient, Module.isTorsion_iff_finite]
+
+end TauCeti

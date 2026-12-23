@@ -31,7 +31,8 @@ only the first sum survives. Through the PBW symbol `U_{≤ n} → Sym L`
 the differential becomes the Koszul differential of `Sym L ⊗ ⋀ L`, which is exact in positive
 degrees (`TauCeti.exact_baseChangeKoszulDifferential_symmetricAlgebra`). Exactness on graded
 pieces then gives exactness (`TauCeti.exact_of_exact_gradedPiece_map`). Freeness of `L` is used
-twice: for the PBW theorem, and to make `⋀ʲ L` flat, so that `U_{≤ n} ⊗ ⋀ʲ L` is a submodule of
+three times: for the PBW theorem, for the exactness of the Koszul complex of `Sym L`, which is the
+only step that uses finite rank, and to make `⋀ʲ L` flat, so that `U_{≤ n} ⊗ ⋀ʲ L` is a submodule of
 `U ⊗ ⋀ʲ L`.
 
 ## Main definitions
@@ -284,20 +285,15 @@ theorem exact_d [Module.Finite R L] (k : ℕ) : Function.Exact (d R L (k + 1)) (
   have h := exact_of_exact_gradedPiece_map (filtration_le_comap_d R L (k + 1))
     (filtration_le_comap_d R L k) hgf (filtration_mono R L (k + 1)) (iSup_filtration R L (k + 1))
     (p₀ := k) (filtration_eq_bot R L (by omega)) fun p ↦ by
-      refine LinearMap.exact_of_comp_of_mem_range ?_ fun z hz ↦ ?_
-      · refine LinearMap.ext fun z ↦ ?_
-        induction z using Submodule.Quotient.induction_on with
-        | _ x =>
-          rw [LinearMap.comp_apply, GradedPiece.map_mk, GradedPiece.map_mk, LinearMap.zero_apply,
-            Submodule.Subquotient.mk_eq_zero_iff]
-          simp [← LinearMap.comp_apply]
-      · induction z using Submodule.Quotient.induction_on with
-        | _ y =>
-          rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_zero_iff] at hz
-          obtain ⟨x, hx, hxy⟩ := exists_d_sub_mem_filtration k y.property hz
-          refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
-          rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
-          exact hxy
+      refine LinearMap.exact_of_comp_of_mem_range (GradedPiece.map_comp_eq_zero _ _ hgf p)
+        fun z hz ↦ ?_
+      induction z using Submodule.Quotient.induction_on with
+      | _ y =>
+        rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_zero_iff] at hz
+        obtain ⟨x, hx, hxy⟩ := exists_d_sub_mem_filtration k y.property hz
+        refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
+        rw [GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
+        exact hxy
   rwa [LinearMap.coe_restrictScalars, LinearMap.coe_restrictScalars] at h
 
 end Symbol

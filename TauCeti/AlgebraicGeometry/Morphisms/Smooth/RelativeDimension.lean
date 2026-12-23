@@ -10,9 +10,11 @@ public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.RingTheory.Smooth.KrullDimension
+import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import Mathlib.CategoryTheory.Limits.EpiMono
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Fibers.Dimension
+import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
@@ -211,6 +213,21 @@ theorem topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension {X S : Scheme.
       (IsPullback.of_hasPullback f (S.fromSpecResidueField s)) inferInstance
   apply topologicalKrullDim_eq_of_smoothOfRelativeDimension (k := S.residueField s)
     (f := f.fiberToSpecResidueField s)
+
+/-- The self-product projections of a nonempty smooth scheme of nonzero relative dimension
+are distinct. -/
+theorem pullback_fst_ne_snd_of_smoothOfRelativeDimension
+    {X S : Scheme.{u}} (f : X ⟶ S) [Nonempty X] {n : ℕ} (hn : n ≠ 0)
+    [SmoothOfRelativeDimension n f] : pullback.fst f f ≠ pullback.snd f f := by
+  intro h
+  have : Smooth f := SmoothOfRelativeDimension.smooth n f
+  have : Mono f := (mono_iff_fst_eq_snd (pullback.isLimit f f)).mpr h
+  have : IsOpenImmersion f := .of_flat_of_mono f
+  let x : X := Classical.choice ‹Nonempty X›
+  have : Nonempty (f.fiber (f x)) := ⟨f.asFiber x⟩
+  have hd := f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := n)
+  have hzero := f.topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension (f x) (n := 0)
+  exact hn (by exact_mod_cast hd.symm.trans hzero)
 
 /-- If the target of a flat surjective locally quasi-finite cover has a point, the smooth
 composite and the original morphism have equal prescribed relative dimensions. -/

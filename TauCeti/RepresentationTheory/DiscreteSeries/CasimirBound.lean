@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Unitary
-public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 
+import TauCeti.Algebra.Ring.Int.Units
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 
@@ -190,8 +190,9 @@ theorem DiscreteSeries.HasGap.sum_card_sq_add_mul_nonneg {gap : ℕ} {s : n → 
     0 ≤ ∑ a : n, ((Fintype.card n : ℤ) ^ 2 + ν a * (ν a + l a)) := by
   exact hx.sum_card_sq_add_mul_nonneg hg.injective
     (fun a ↦ by
-      rw [twoRhoOn_congr_sign
-        (fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq) l a]
+      rw [twoRhoOn_congr_rel (r := fun i j ↦ decide (s i = 1) = decide (s j = 1))
+        (r' := fun i j ↦ s i = s j) l
+        (fun _ ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq)]
       exact hg.two_mul_lowestKType a) hbound hx_ne
 
 end TauCeti

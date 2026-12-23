@@ -28,7 +28,9 @@ depend on closure properties of the set.
 The same holds for substructures of the universe of sets, such as a generic extension: each
 satisfies Foundation, a nonempty one satisfies the Empty Set Axiom, and one that is transitive, in
 that the elements of its members are members, satisfies Extensionality. Infinity is upward
-absolute: a substructure containing a transitive set satisfying Infinity satisfies it too.
+absolute: a substructure containing a transitive set satisfying Infinity satisfies it too. A
+substructure whose members are the elements of a set is isomorphic to that set, so the two satisfy
+the same sentences.
 
 A set embeds into the universe of sets as a structure. When the set is transitive, the universe is
 an end extension of it, so `Δ₀` formulas are absolute: such a formula holds in a transitive set
@@ -53,6 +55,8 @@ exactly when it holds in the universe at the same elements.
   `ZFSet.IsTransitive.exists_mem_mem_and_iff_exists_mem`: in a transitive set, equality of an
   element with a set of elements, and quantifiers bounded by an element, are determined inside the
   set.
+* `ZFSet.IsTransitive.pair_mem_sep_prod_iff`: in a transitive set, membership of a pair in a
+  relation between two of its elements, cut out of their product by quantifiers over the set.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
 * `ZFSet.IsTransitive.realize_emptySet_iff`: a transitive set satisfies the Empty Set Axiom
   exactly when it contains the empty set.
@@ -61,6 +65,8 @@ exactly when it holds in the universe at the same elements.
 * `ZFSet.realize_foundation_substructure`, `ZFSet.realize_emptySet_substructure`,
   `ZFSet.realize_extensionality_substructure`: Foundation, Empty Set and Extensionality in
   substructures of the universe of sets.
+* `ZFSet.realize_sentence_substructure_iff`: a substructure of the universe of sets whose members
+  form a set satisfies the same sentences as that set.
 * `ZFSet.IsTransitive.exists_mem_of_realize_infinity`: a transitive set satisfying Infinity has
   an element containing `∅` and closed under `y ↦ y ∪ {y}`.
 * `ZFSet.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
@@ -195,6 +201,21 @@ theorem IsTransitive.exists_mem_mem_and_iff_exists_mem {M X : ZFSet.{u}} (hM : M
     (hX : X ∈ M) {φ : ZFSet.{u} → Prop} : (∃ a ∈ X, a ∈ M ∧ φ a) ↔ ∃ a ∈ X, φ a :=
   ⟨fun ⟨a, ha, _, h⟩ ↦ ⟨a, ha, h⟩, fun ⟨a, ha, h⟩ ↦ ⟨a, ha, hM.mem_trans ha hX, h⟩⟩
 
+/-- In a transitive set `M`, a pair belongs to the subset of a product `X × Y` of elements of `M`
+cut out by a relation `p`, quantified over the elements of `M`, exactly when its entries lie in
+`X` and `Y` and are related by `p`. -/
+theorem IsTransitive.pair_mem_sep_prod_iff {M X Y x y : ZFSet.{u}} (hM : M.IsTransitive)
+    {p : ZFSet.{u} → ZFSet.{u} → Prop} (hX : X ∈ M) (hY : Y ∈ M) :
+    pair x y ∈ (prod X Y).sep (fun w ↦ ∃ x y : M, w = pair (x : ZFSet.{u}) y ∧ p x y) ↔
+      x ∈ X ∧ y ∈ Y ∧ p x y := by
+  simp only [mem_sep, pair_mem_prod, Subtype.exists, exists_prop]
+  constructor
+  · rintro ⟨⟨hx, hy⟩, x', -, y', -, he, h⟩
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 he
+    exact ⟨hx, hy, h⟩
+  · rintro ⟨hx, hy, h⟩
+    exact ⟨⟨hx, hy⟩, x, hM.mem_trans hx hX, y, hM.mem_trans hy hY, rfl, h⟩
+
 /-- A transitive set satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/
 @[simp high]
@@ -262,6 +283,17 @@ theorem realize_extensionality_substructure (hS : ∀ x : ZFSet.{u}, x ∈ S →
   refine fun x y h ↦ Subtype.ext <| ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
   · simpa using (h ⟨z, hS _ x.prop z hz⟩).1 (by simpa using hz)
   · simpa using (h ⟨z, hS _ y.prop z hz⟩).2 (by simpa using hz)
+
+/-- A substructure `S` of the universe of sets whose members are the elements of a set `E`
+satisfies the same sentences as `E` with the inherited membership: the two structures are
+isomorphic. -/
+theorem realize_sentence_substructure_iff {E : ZFSet.{u}} (h : ∀ x, x ∈ S ↔ x ∈ E)
+    (φ : Language.set.Sentence) : S ⊨ φ ↔ E ⊨ φ :=
+  StrongHomClass.realize_sentence
+    ({ toEquiv := Equiv.subtypeEquivRight h
+       map_rel' := by
+         rintro _ ⟨⟩ x
+         simp } : S ≃[Language.set] E) φ
 
 /-- A transitive set `M` satisfying Infinity has an element containing `∅` and closed under
 `y ↦ y ∪ {y}`. -/

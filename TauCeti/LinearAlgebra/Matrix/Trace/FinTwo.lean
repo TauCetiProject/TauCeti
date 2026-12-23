@@ -78,6 +78,9 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
 * `Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two`: the Cayley–Hamilton identity in size two.
 * `Matrix.pow_add_two_fin_two`, `Matrix.trace_pow_add_two_fin_two`: the Cayley–Hamilton recurrence
   for the powers of a `2 × 2` matrix and for their traces.
+* `Matrix.mul_sub_mul_eq_smul_sub_of_trace_eq_of_det_eq_fin_two`: for `2 × 2` matrices `A`, `B`
+  of equal trace and determinant, `M A - B M = (α + β tr A + δ det A) • (A - B)` for
+  `M = α • 1 + β • (A + B) + δ • (B A)`.
 * `Matrix.mul_add_mul_eq_fin_two`: the polarized Cayley–Hamilton identity, expressing the
   anticommutator `A * B + B * A` through traces; hence
   `Matrix.mul_eq_neg_mul_of_trace_eq_zero_fin_two`: traceless matrices with traceless product
@@ -94,6 +97,8 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
 * `Matrix.det_one_sub_eq_two_sub_trace_of_det_eq_one`,
   `Matrix.det_one_add_eq_two_add_trace_of_det_eq_one`: `det (1 ∓ A) = 2 ∓ trace A` for a
   determinant-one matrix `A`.
+* `Matrix.det_one_add_eq_four_of_det_one_sub_eq_zero`: `det (1 + A) = 4` for a determinant-one
+  matrix `A` with eigenvalue `1`.
 * `Matrix.det_sq_sub_smul_one_fin_two`:
   `det (A ^ 2 - s • 1) = (det A + s) ^ 2 - s * (trace A) ^ 2`; hence
   `Matrix.det_sq_sub_smul_one_fin_two_of_det_eq`: for `det A = q s` this is
@@ -127,8 +132,13 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   than `-2`, the sign of `det (1 - A ^ n)` is `(-1) ^ (n + 1)` for `n ≠ 0`.
 * `Matrix.det_one_sub_pow_ne_zero_of_two_lt_abs_trace`: for a determinant-one matrix of trace of
   absolute value greater than `2`, every nonzero power `A ^ n` has `det (1 - A ^ n) ≠ 0`.
+* `Matrix.abs_trace_le_two_of_det_one_sub_pow_eq_zero`,
+  `Matrix.det_one_add_nonneg_of_det_one_sub_pow_eq_zero`: conversely, a determinant-one matrix with
+  a nonzero power of eigenvalue `1` has trace of absolute value at most `2`, so `det (1 + A) ≥ 0`.
 * `Matrix.trace_pow_eq_two_of_trace_eq_two`: the powers of a determinant-one matrix of trace `2`
   have trace `2`.
+* `Matrix.charpoly_pow_of_sub_one_sq_eq_zero_fin_two`: if `(A - 1) ^ 2 = 0` and an off-diagonal
+  entry of `A` is regular, the powers of `A` have characteristic polynomial `(X - 1) ^ 2`.
 * `Matrix.sign_det_one_sub_pow_succ_of_det_eq_one`: for a determinant-one matrix, the signs of
   `det (1 - A ^ n)` over the nondegenerate powers follow a geometric sequence.
 * `Matrix.sign_det_one_sub_pow_of_odd`, `Matrix.sign_det_one_sub_pow_of_even`,
@@ -182,6 +192,8 @@ For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, t
   n° 3, equation (11) (the trace identities of `SL(2)` and the product relation for three
   generators).
 * G. Chenevier, arXiv:0809.0415v2, Lemma 1.9, p. 11 (the rank-two trace identity).
+* CaptainSude, *Every elliptic curve over a CM number field is modular* (v1.0.0, 2026), Lemma 3.1
+  and its proof (the Cayley–Hamilton argument for a square-zero `A - 1`, in a special case).
 -/
 
 public section
@@ -199,6 +211,26 @@ theorem sq_eq_trace_smul_sub_det_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R)
   have h := A.mul_adjugate
   rw [adjugate_fin_two_eq_trace_smul_one_sub, mul_sub, Matrix.mul_smul, mul_one] at h
   rw [sq, ← h, sub_sub_cancel]
+
+/-- Let `A`, `B` be `2 × 2` matrices of equal trace and determinant. On the matrices
+`M = α • 1 + β • (A + B) + δ • (B A)`, the map `M ↦ M A - B M` takes the value
+`(α + β tr A + δ det A) • (A - B)`. -/
+theorem mul_sub_mul_eq_smul_sub_of_trace_eq_of_det_eq_fin_two {A B : Matrix (Fin 2) (Fin 2) R}
+    (htr : B.trace = A.trace) (hdet : B.det = A.det) (α β δ : R) :
+    (α • 1 + β • (A + B) + δ • (B * A)) * A - B * (α • 1 + β • (A + B) + δ • (B * A)) =
+      (α + β * A.trace + δ * A.det) • (A - B) := by
+  -- Cayley–Hamilton: `A * A = tr A • A - det A • 1`, and the same for `B`.
+  have hA := sq_eq_trace_smul_sub_det_smul_one_fin_two A
+  have hB := sq_eq_trace_smul_sub_det_smul_one_fin_two B
+  rw [sq] at hA hB
+  rw [htr, hdet] at hB
+  have hBAA : B * (A * A) = A.trace • (B * A) - A.det • B := by
+    rw [hA, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one]
+  have hBBA : B * (B * A) = A.trace • (B * A) - A.det • A := by
+    rw [← Matrix.mul_assoc, hB, Matrix.sub_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul]
+  simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
+    Matrix.mul_one, Matrix.mul_assoc]
+  linear_combination (norm := module) β • hA - β • hB + δ • hBAA - δ • hBBA
 
 /-- **Cayley–Hamilton in size two**, as a recurrence for the powers of a `2 × 2` matrix. -/
 theorem pow_add_two_fin_two (A : Matrix (Fin 2) (Fin 2) R) (n : ℕ) :
@@ -219,6 +251,30 @@ theorem trace_pow_eq_two_of_trace_eq_two {A : Matrix (Fin 2) (Fin 2) R} (hdet : 
   | zero => norm_num [trace_one]
   | one => simpa using htr
   | more n h₀ h₁ => rw [trace_pow_add_two_fin_two, h₀, h₁, htr, hdet]; ring
+
+open Polynomial in
+/-- If `(A - 1) ^ 2 = 0` and some off-diagonal entry of the `2 × 2` matrix `A` is regular, then
+every natural power of `A` has characteristic polynomial `(X - 1) ^ 2`. -/
+theorem charpoly_pow_of_sub_one_sq_eq_zero_fin_two (A : Matrix (Fin 2) (Fin 2) R) {i j : Fin 2}
+    (hij : i ≠ j) (hreg : IsRightRegular (A i j)) (hsq : (A - 1) ^ 2 = 0) (n : ℕ) :
+    (A ^ n).charpoly = (X - 1) ^ 2 := by
+  have h := sq_eq_trace_smul_sub_det_smul_one_fin_two (A - 1)
+  rw [hsq, eq_comm, sub_eq_zero] at h
+  have ht : (A - 1).trace = 0 := by
+    apply hreg.mul_right_eq_zero_iff.mp
+    simpa [one_apply_ne hij] using congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M i j) h
+  have hd : (A - 1).det = 0 := by
+    simpa [ht] using congrArg (fun M : Matrix (Fin 2) (Fin 2) R => M 0 0) h.symm
+  have htr : A.trace = 2 := by
+    simpa [trace_sub, trace_one, sub_eq_zero] using ht
+  have hdet : A.det = 1 := by
+    have e := det_one_add_fin_two (A - 1)
+    rw [add_comm 1 (A - 1), sub_add_cancel, ht, hd, add_zero, add_zero] at e
+    exact e
+  have heq : (A ^ n).charpoly = (1 : Matrix (Fin 2) (Fin 2) R).charpoly := by
+    rw [charpoly_eq_charpoly_iff_fin_two]
+    simp [trace_pow_eq_two_of_trace_eq_two hdet htr, det_pow, hdet, trace_one]
+  simpa [charpoly_one] using heq
 
 /-- **Polarized Cayley–Hamilton in size two**: for `2 × 2` matrices `A` and `B`,
 `A * B + B * A = trace A • B + trace B • A + (trace (A * B) - trace A * trace B) • 1`. -/
@@ -318,6 +374,14 @@ theorem det_one_add_eq_two_add_trace_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R
     (hdet : A.det = 1) : (1 + A).det = 2 + A.trace := by
   rw [det_one_add_fin_two, hdet]
   ring
+
+/-- For a `2 × 2` matrix `A` of determinant one with eigenvalue `1`, that is `det (1 - A) = 0`,
+`trace A = 2` and so `det (1 + A) = 4`. -/
+theorem det_one_add_eq_four_of_det_one_sub_eq_zero {A : Matrix (Fin 2) (Fin 2) R}
+    (hdet : A.det = 1) (h : (1 - A).det = 0) : (1 + A).det = 4 := by
+  rw [det_one_sub_eq_two_sub_trace_of_det_eq_one hdet] at h
+  rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet]
+  linear_combination -h
 
 /-- For a `2 × 2` matrix `A` of determinant one, `det (1 + A ^ 2) = (trace A) ^ 2`. -/
 theorem det_one_add_sq_eq_trace_sq_of_det_eq_one {A : Matrix (Fin 2) (Fin 2) R}
@@ -609,6 +673,21 @@ theorem det_one_sub_pow_ne_zero_of_two_lt_abs_trace {A : Matrix (Fin 2) (Fin 2) 
   intro h
   have h₂ : (A ^ n).trace = 2 := by linear_combination -h
   simpa [h₂] using two_lt_abs_trace_pow hdet htr hn
+
+/-- If a `2 × 2` matrix `A` of determinant one has a nonzero power with eigenvalue `1`, that is
+`det (1 - A ^ n) = 0` for some `n ≠ 0`, then `|trace A| ≤ 2`. This is the contrapositive of
+`Matrix.det_one_sub_pow_ne_zero_of_two_lt_abs_trace`. -/
+theorem abs_trace_le_two_of_det_one_sub_pow_eq_zero {A : Matrix (Fin 2) (Fin 2) R}
+    (hdet : A.det = 1) {n : ℕ} (hn : n ≠ 0) (h : (1 - A ^ n).det = 0) : |A.trace| ≤ 2 :=
+  not_lt.1 fun htr ↦ det_one_sub_pow_ne_zero_of_two_lt_abs_trace hdet htr hn h
+
+/-- If a `2 × 2` matrix `A` of determinant one has a nonzero power with eigenvalue `1`, that is
+`det (1 - A ^ n) = 0` for some `n ≠ 0`, then `0 ≤ det (1 + A)`, since `det (1 + A) = 2 + trace A`
+and `|trace A| ≤ 2`. So `det (1 + A) > 0` unless `-1` is an eigenvalue of `A`. -/
+theorem det_one_add_nonneg_of_det_one_sub_pow_eq_zero {A : Matrix (Fin 2) (Fin 2) R}
+    (hdet : A.det = 1) {n : ℕ} (hn : n ≠ 0) (h : (1 - A ^ n).det = 0) : 0 ≤ (1 + A).det := by
+  rw [det_one_add_eq_two_add_trace_of_det_eq_one hdet]
+  linarith [(abs_le.1 (abs_trace_le_two_of_det_one_sub_pow_eq_zero hdet hn h)).1]
 
 /-- For a `2 × 2` matrix `A` of determinant one, the signs of `det (1 - A ^ n)` over the
 nondegenerate powers follow a geometric sequence: if `det (1 - A ^ (k + 1)) ≠ 0`, then

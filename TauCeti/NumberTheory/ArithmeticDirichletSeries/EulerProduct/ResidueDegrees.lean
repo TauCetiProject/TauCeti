@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Local Euler factors and Dedekind zeta coefficients from residue degrees
@@ -27,6 +27,8 @@ absolute norm (`TauCeti.dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq`).
 * `TauCeti.normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries`: the ideal count at a rational
   prime power `p ^ k` is the coefficient of the product of `ofPowerSeries (p ^ d) (1 + X + ⋯)`
   over the multiset of residue degrees `d` above `p`.
+* `TauCeti.dedekindZetaCoeff_eq_prod_primeFactors`: each coefficient factors into the product
+  of its prime-power coefficients, including the empty product at zero.
 * `TauCeti.dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq`: equal residue-degree multisets above
   every rational prime imply equal Dedekind zeta coefficients.
 -/
@@ -65,7 +67,7 @@ theorem normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries (K : Type*) [Field K
       (Ideal.absNorm v.asIdeal : 𝓞 K) ∈ Q.asIdeal → Q ∈ Finset.univ.image toSpec := by
     intro Q hQ
     have hdvd : Q.asIdeal ∣ Ideal.map (algebraMap (𝓞 ℚ) (𝓞 K)) v.asIdeal := by
-      rw [Ideal.dvd_iff_le, ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self v.asIdeal,
+      rw [Ideal.dvd_iff_le, ← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self v.asIdeal,
         Ideal.map_span, Set.image_singleton, map_natCast, Ideal.span_singleton_le_iff_mem]
       exact hQ
     exact Finset.mem_image.mpr ⟨e ⟨Q, hdvd⟩, Finset.mem_univ _, by simp [toSpec]⟩
@@ -83,6 +85,23 @@ theorem normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries (K : Type*) [Field K
   congr 1
   ext n
   simp
+
+/-- **Prime-power factorization of Dedekind zeta coefficients.** For every `m : ℕ` (including
+`m = 0`, where both sides are `1`), `dedekindZetaCoeff K m` equals the product over the prime
+factors `p` of `m` of `dedekindZetaCoeff K (p ^ m.factorization p)`. -/
+theorem dedekindZetaCoeff_eq_prod_primeFactors {K : Type*} [Field K] [NumberField K]
+    (m : ℕ) :
+    dedekindZetaCoeff K m =
+      ∏ p ∈ m.primeFactors, dedekindZetaCoeff K (p ^ m.factorization p) := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  apply Nat.cast_injective (R := ℂ)
+  have h := (IdealArithmeticFunction.isMultiplicative_one (K := K)).normCoeff
+    |>.multiplicative_factorization _ hm
+  rw [normCoeff_one_apply, ite_eq_right hm, Nat.prod_factorization_eq_prod_primeFactors] at h
+  rw [h, Nat.cast_prod]
+  refine Finset.prod_congr rfl fun p hp ↦ ?_
+  rw [normCoeff_one_apply, ite_eq_right (pow_ne_zero _ (Nat.prime_of_mem_primeFactors hp).ne_zero)]
 
 open scoped Classical in
 /-- **Equal residue-degree multisets imply equal Dedekind zeta coefficients.** If two number fields
@@ -105,7 +124,7 @@ theorem dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq
       IdealArithmeticFunction.isMultiplicative_one.normCoeff _
       IdealArithmeticFunction.isMultiplicative_one.normCoeff]
     intro p k hp
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     rw [← hv, normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries,
       normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries, h v]
   have hn_eq := congrArg (fun f : ArithmeticFunction ℂ ↦ f n) hfun

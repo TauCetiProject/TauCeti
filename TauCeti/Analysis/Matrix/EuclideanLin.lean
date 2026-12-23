@@ -60,6 +60,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
   isometry is the same form of the compression `Sᴴ * A * S`;
 * `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
+* `Matrix.inner_toEuclideanLin_eq_sum_prod` — for a real matrix,
+  `⟪v, A u⟫ = ∑_{(i, j)} vᵢ uⱼ Aᵢⱼ`;
 * `Matrix.inner_toEuclideanLin_piLpExtendByZero` — the form `y ↦ ⟪A y, y⟫` (the conjugate of the
   quadratic form `⟪y, A y⟫`) at a vector extended by zero is the same form of the principal
   submatrix at the original vector;
@@ -221,6 +223,13 @@ end applyEuclideanCLM
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- The coordinates of a rectangular matrix operator on a scalar coordinate vector. -/
+@[simp] theorem toEuclideanLin_apply_single_apply (A : Matrix κ ι 𝕜) (i : ι) (k : κ) (a : 𝕜) :
+    toEuclideanLin A (EuclideanSpace.single i a) k = A k i * a := by
+  simp [toEuclideanLin, toLpLin_apply]
+  ring
+
 /-- Pulling the quadratic form of `B` back along the linear map of `A` gives the quadratic form
 of the congruent matrix `Aᴴ * B * A`. -/
 theorem inner_toEuclideanLin_toEuclideanLin (A : Matrix κ ι 𝕜) (B : Matrix κ κ 𝕜)
@@ -263,6 +272,16 @@ theorem inner_toEuclideanLin_eq_sum (X : Matrix κ ι ℝ) (r : EuclideanSpace �
   rw [← LinearMap.adjoint_inner_left, ← conjTranspose_eq_transpose_of_trivial,
     ← toEuclideanLin_conjTranspose_eq_adjoint]
   simp [PiLp.inner_apply, mul_comm]
+
+omit [DecidableEq κ] in
+/-- The bilinear form `(u, v) ↦ ⟪v, A u⟫` of a real matrix pairs its entries with the products
+`vᵢ uⱼ`, as one sum over the index pairs. Compare `Matrix.inner_toEuclideanLin_eq_sum`, which
+sums over columns only. -/
+theorem inner_toEuclideanLin_eq_sum_prod (A : Matrix κ ι ℝ) (u : EuclideanSpace ℝ ι)
+    (v : EuclideanSpace ℝ κ) :
+    ⟪v, A.toEuclideanLin u⟫_ℝ = ∑ q : κ × ι, v q.1 * u q.2 * A q.1 q.2 := by
+  simp [PiLp.inner_apply, Matrix.mulVec, dotProduct, Fintype.sum_prod_type, Finset.mul_sum,
+    mul_comm, mul_assoc]
 
 /-- The form `y ↦ ⟪A y, y⟫`, the conjugate of the quadratic form `⟪y, A y⟫`, at a vector extended
 by zero along `f` is the same form of the principal submatrix `A.submatrix f f` at the original
@@ -496,7 +515,7 @@ theorem toEuclideanLin_single_basisFun (i : κ) (j k : ι) (c : 𝕜) :
   · subst hk
     simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single,
       single_apply, Pi.single_apply, eq_comm]
-  · simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, PiLp.ofLp_single, Ne.symm hk]
+  · simp [EuclideanSpace.basisFun_apply, EuclideanSpace.single, Ne.symm hk]
 
 /-- The continuous linear map of a square matrix unit `Matrix.single i j c` sends the standard
 orthonormal basis vector `e_k` to `c • e_i` when `k = j` and `0` otherwise. -/

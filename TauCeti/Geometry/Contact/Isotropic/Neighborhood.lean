@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Riemannian
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Contact.PrescribedDerivative.Isotropic
 import TauCeti.Geometry.Contact.Reeb
+import TauCeti.Geometry.Symplectic.Manifold.Flat.Apply
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Representative
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -204,13 +205,10 @@ variable (α) in
 private abbrev twoFormL (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
   SmoothTwoForm.flat (mextDerivₗ I 1 α) x
 
-private theorem twoFormL_apply (x : M) (v w : TangentSpace I x) :
-    twoFormL α x v w = mextDeriv α.val x ![v, w] := by
-  rw [SmoothTwoForm.flat_apply, SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
-
 private theorem twoFormL_swap (x : M) (v w : TangentSpace I x) :
     twoFormL α x v w = -twoFormL α x w v := by
-  rw [twoFormL_apply, twoFormL_apply, mextDeriv_apply_swap]
+  rw [SmoothTwoForm.flat_mextDerivₗ_apply, SmoothTwoForm.flat_mextDerivₗ_apply,
+    mextDeriv_apply_swap]
 
 section Horizontal
 
@@ -222,13 +220,13 @@ omit [FiniteDimensional ℝ E'] in
 /-- The tangent images of an isotropic map are isotropic for `dα`. -/
 private theorem twoFormL_mfderiv_mfderiv (q : Q) (t t' : TangentSpace J q) :
     twoFormL α (f q) (mfderiv J I f q t) (mfderiv J I f q t') = 0 := by
-  rw [twoFormL_apply]
+  rw [SmoothTwoForm.flat_mextDerivₗ_apply]
   exact SmoothForm.mextDeriv_mfderiv_mfderiv_of_isHorizontalMap f.contMDiff hf q t t'
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 private theorem contactFlat_mfderiv (q : Q) (v : TangentSpace I (f q)) (t : TangentSpace J q) :
     α.contactFlat (f q) v (mfderiv J I f q t) = twoFormL α (f q) v (mfderiv J I f q t) := by
-  rw [SmoothForm.contactFlat_apply, twoFormL_apply,
+  rw [SmoothForm.contactFlat_apply, SmoothTwoForm.flat_mextDerivₗ_apply,
     SmoothForm.apply_mfderiv_of_isHorizontalMap hf, mul_zero, add_zero]
 
 /-- The coefficient of a vector vanishes exactly when the vector is `dα`-orthogonal to the
@@ -277,8 +275,8 @@ private theorem twoFormL_contactLift_left (q : Q) (e : TangentSpace J q) {w : Ta
     (hw : α.val (f q) ![w] = 0) :
     twoFormL α (f q) (contactLift g f α q e) w =
       (f.inducedMetric g).inner q e (f.tangentialPart g q w) := by
-  rw [twoFormL_apply, mextDeriv_contactLift_left hα, SmoothForm.reebProj_of_apply_eq_zero hw,
-    inducedMetric_inner_tangentialPart_right]
+  rw [SmoothTwoForm.flat_mextDerivₗ_apply, mextDeriv_contactLift_left hα,
+    SmoothForm.reebProj_of_apply_eq_zero hw, inducedMetric_inner_tangentialPart_right]
 
 /-- For `w` in the contact hyperplane, `dα(w, ρ e) = -h(e, P w)`. -/
 private theorem twoFormL_contactLift_right (q : Q) (e : TangentSpace J q)
@@ -492,7 +490,7 @@ private theorem isotropicExtension_apply_of_mem {q : Q} {v : TangentSpace I (i q
     (hv : α.val (i q) ![v] = 0) (hv' : ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) :
     isotropicExtension gM gN i j α β c C q v = leviExtension gM gN i j C q v := by
   have ht : transverseCoeff gM i α q v = 0 := (transverseCoeff_eq_zero_iff hi q v).2 fun t ↦ by
-    rw [twoFormL_swap, twoFormL_apply, hv', neg_zero]
+    rw [twoFormL_swap, SmoothTwoForm.flat_mextDerivₗ_apply, hv', neg_zero]
   rw [isotropicExtension_apply, leviPart_apply]
   simp [hv, ht]
 
@@ -510,7 +508,8 @@ private theorem normalPart_mem_leviOrthogonal {q : Q} {l : TangentSpace I (i q)}
       ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, i.normalPart gM q l] = 0 := by
   refine ⟨?_, fun t ↦ ?_⟩
   · simp [normalPart_apply, hl, SmoothForm.apply_mfderiv_of_isHorizontalMap hi]
-  · rw [← twoFormL_apply, normalPart_apply, map_sub, hl', twoFormL_mfderiv_mfderiv hi, sub_zero]
+  · rw [← SmoothTwoForm.flat_mextDerivₗ_apply, normalPart_apply, map_sub, hl',
+      twoFormL_mfderiv_mfderiv hi, sub_zero]
 
 /-- Taking normal parts preserves `dα`-pairings on the Levi orthogonal. -/
 private theorem twoFormL_normalPart {q : Q} {l l' : TangentSpace I (i q)}
@@ -534,8 +533,8 @@ private theorem mem_leviOrthogonal_map_normalPart {q : Q} {l : TangentSpace I (i
   obtain ⟨hs, hs'⟩ := normalPart_mem_leviOrthogonal (gM := gM) hi hl hl'
   have hCl := hCL q _ hs hs'
   refine ⟨hCl.1, fun t ↦ ?_, fun t ↦ ?_⟩
-  · rw [twoFormL_apply, hCl.2 t]
-  · rw [twoFormL_swap, twoFormL_apply, hCl.2 t, neg_zero]
+  · rw [SmoothTwoForm.flat_mextDerivₗ_apply, hCl.2 t]
+  · rw [twoFormL_swap, SmoothTwoForm.flat_mextDerivₗ_apply, hCl.2 t, neg_zero]
 
 include hj hCω in
 /-- **The Levi block.** On the Levi orthogonal, the extension pulls `dβ` back to `c dα`. -/
@@ -551,7 +550,8 @@ private theorem twoFormL_leviExtension {q : Q} {l l' : TangentSpace I (i q)}
   have h₃ := twoFormL_mfderiv_mfderiv hj (α := β) q
   rw [← twoFormL_normalPart (gM := gM) hi hl' hm']
   simp only [leviExtension, add_apply, sub_apply, ContinuousLinearMap.comp_apply, map_add,
-    map_sub, h₁, h₂, h₃, add_zero, sub_zero, twoFormL_apply, hCω q _ _ hs hs' hn hn']
+    map_sub, h₁, h₂, h₃, add_zero, sub_zero, SmoothTwoForm.flat_mextDerivₗ_apply,
+    hCω q _ _ hs hs' hn hn']
 
 end LeviOrthogonal
 
@@ -850,7 +850,7 @@ theorem exists_ambientExtension_of_isHorizontalMap
   · exact Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
       (⟨j, j.contMDiff.continuous⟩ : C(Q, N)) (j.contMDiff q) _
       fun _ ↦ contMDiff_isotropicExtension hα hβ hc hC _
-  · rw [← twoFormL_apply, ← twoFormL_apply]
+  · rw [← SmoothTwoForm.flat_mextDerivₗ_apply, ← SmoothTwoForm.flat_mextDerivₗ_apply]
     exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
   · rw [isotropicExtension_apply_of_mem hi hv hv', leviExtension_apply]
 
@@ -914,7 +914,7 @@ private theorem exists_isInvertible_ambientExtension
       exact (mul_eq_zero.1 h.symm).resolve_left (hc₀ q).ne'
     refine (hα q).nondegenerate v (RoughForm.mem_ker.2 hv₀) fun w hw ↦ ?_
     have h := hAdβ q v w hv₀ (RoughForm.mem_ker.1 hw)
-    rw [hv, ← twoFormL_apply, map_zero, zero_apply] at h
+    rw [hv, ← SmoothTwoForm.flat_mextDerivₗ_apply, map_zero, zero_apply] at h
     exact (mul_eq_zero.1 h.symm).resolve_left (hc₀ q).ne'
   exact ⟨gM, gN, A, hA, hAinv, hAi, hAβ,
     fun q v hv w hw ↦ hAdβ q v w (RoughForm.mem_ker.1 hv) (RoughForm.mem_ker.1 hw), hAL⟩

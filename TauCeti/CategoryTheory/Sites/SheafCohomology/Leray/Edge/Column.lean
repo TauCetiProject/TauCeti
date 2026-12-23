@@ -41,6 +41,8 @@ the five-term exact sequence of the Leray spectral sequence.
 * `CategoryTheory.Sheaf.H.lerayColumnEdge_naturality`: naturality in `F`.
 * `CategoryTheory.Sheaf.H.exact_lerayEdge_lerayColumnEdge`: exactness of
   `Hⁿ(C, f_* F) ⟶ Hⁿ(D, F) ⟶ H⁰(C, Rⁿ f_* F)` under the vanishing of the terms in between.
+* `CategoryTheory.Sheaf.H.lerayColumnEdge_injective`: under the same vanishing, the edge map onto
+  the column `p = 0` is injective when `Hⁿ(C, f_* F)` vanishes.
 
 ## References
 
@@ -182,5 +184,25 @@ theorem exact_lerayEdge_lerayColumnEdge [pb.Additive] [PreservesFiniteColimits p
     ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).2 hgen)
   rwa [show ⇑(lerayEdge adj c.hom F n) = ⇑(ConcreteCategory.hom B) from
     funext (ConcreteCategory.congr_hom hB)]
+
+/-- **The edge map onto the column `p = 0` is injective when `Hⁿ(C, f_* F)` vanishes.** If
+`H^{n-q}(C, R^q f_* F)` vanishes for `0 < q < n` and `Hⁿ(C, f_* F) = 0`, then the edge map
+`Hⁿ(D, F) ⟶ H⁰(C, Rⁿ f_* F)` is injective. In degrees `n ≤ 1` only the vanishing of
+`Hⁿ(C, f_* F)` is needed. -/
+theorem lerayColumnEdge_injective (F : Sheaf K AddCommGrpCat.{v}) {n : ℕ}
+    (hF : ∀ q : ℕ, 0 < q → q < n → Subsingleton (H ((pf.rightDerived q).obj F) (n - q)))
+    (h : Subsingleton (H (pf.obj F) n)) :
+    Function.Injective (lerayColumnEdge adj c F n).hom := by
+  have := pb.additive_of_preserves_binary_products
+  have := adj.leftAdjoint_preservesColimits
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · -- in degree zero the edge map `H⁰(C, f_* F) ⟶ H⁰(D, F)` is bijective, so `H⁰(D, F) = 0`
+    have : Subsingleton ((functorH K 0).obj F) :=
+      (lerayEdge_zero_bijective adj c.hom F).2.subsingleton
+    exact Function.injective_of_subsingleton _
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    obtain ⟨y, rfl⟩ := (exact_lerayEdge_lerayColumnEdge adj c F hn hF x).1 hx
+    rw [Subsingleton.elim y 0]
+    exact map_zero _
 
 end CategoryTheory.Sheaf.H

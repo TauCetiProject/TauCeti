@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Bicategory.Adjunction.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
@@ -189,7 +190,7 @@ lemma actComp_left_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H
     (actComp actions p (𝟙 _) a a).hom.app X ≫
         (act actions p a).map ((actId actions p).hom.app X) = 𝟙 _ := by
   have := (actions p).mapComp'_hom_app_comp_map_mapId'_hom_app
-    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc (by simp) X
+    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc X
   simpa [actComp_hom_app, actId_hom_app, act] using this
 
 /-- Right unitality of the composition comparisons of the prescribed action at `p`. -/
@@ -199,7 +200,7 @@ lemma actComp_right_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star 
     (actComp actions p a (𝟙 _) a).hom.app X ≫
         (actId actions p).hom.app ((act actions p a).obj X) = 𝟙 _ := by
   have := (actions p).mapComp'_hom_app_comp_mapId'_hom_app
-    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc (by simp) X
+    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc X
   simpa [actComp_hom_app, actId_hom_app, act] using this
 
 end PrescribedAction
@@ -952,7 +953,8 @@ at `g ≫ h` is the inverse of `transportComp`, so that `E_(g ≫ h) ≅ E_g ⋙
       simp only [Iso.symm_hom]
       exact LocallyDiscrete.inv_associativity_of_hom_associativity
         (fun g h gh hgh ↦ L.transportComp g h gh hgh)
-        L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
+        f g h fg gh fgh hfg hgh hfgh X
+        (L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X))
     (fun g X ↦ by
       rw [Iso.symm_hom, ← L.transportComp_left_unitality g X, Iso.inv_hom_id_app])
     (fun g X ↦ by

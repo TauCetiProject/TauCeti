@@ -12,16 +12,22 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 Mathlib's transpose equivalence identifies a general linear group with its opposite group.
 This file records that applying the equivalence twice recovers the original invertible matrix,
-that transposition preserves the positive-determinant subgroup `Matrix.GLPos`, and that it commutes
-with applying a ring homomorphism `f` entrywise, so that it preserves the kernel of the induced map
-`GL n R → GL n S`, the matrices congruent to the identity modulo the kernel of `f`, and restricts to
-an anti-automorphism of that kernel. For `f` the reduction modulo an ideal `I`, the kernel is the
-group `GL_n(R, I)` of invertible matrices congruent to the identity modulo `I`.
+that transposition preserves the determinant and the positive-determinant subgroup `Matrix.GLPos`,
+and that it commutes with applying a ring homomorphism `f` entrywise, so that it preserves the
+kernel of the induced map `GL n R → GL n S`, the matrices congruent to the identity modulo the
+kernel of `f`, and restricts to an anti-automorphism of that kernel. For `f` the reduction modulo an
+ideal `I`, the kernel is the group `GL_n(R, I)` of invertible matrices congruent to the identity
+modulo `I`.
 
 It also records how an invertible matrix `g` acts by congruence `X ↦ g X gᵀ` on square matrices:
 congruence by `g⁻¹` undoes it, so it is injective, and it intertwines conjugation by `g`, in that
 `(g N g⁻¹) (g C gᵀ) (g N g⁻¹)ᵀ = g (N C Nᵀ) gᵀ`. When `C B = 1`, `g` preserves `C` under
 congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g = B`).
+
+Over a commutative semiring, `ᵀM P X = a P` for `M`, `P` invertible exactly when `P⁻¹` conjugates
+`X` to `a • ᵀ(M⁻¹)` (`Matrix.GeneralLinearGroup.transpose_mul_mul_eq_smul_iff`), the form in which
+an invariant pairing with invertible Gram matrix `P` conjugates a representation to a twisted
+contragredient.
 
 ## Main definitions
 
@@ -37,6 +43,8 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
   a congruate `g C gᵀ` is the congruate of `N C Nᵀ`.
 * `Matrix.GeneralLinearGroup.mul_mul_transpose_eq_iff_transpose_mul_mul_eq`: for `C B = 1`,
   `g C gᵀ = C` exactly when `gᵀ B g = B`.
+* `Matrix.GeneralLinearGroup.transpose_mul_mul_eq_smul_iff`: for `M`, `P` invertible,
+  `ᵀM P X = a P` exactly when `X P⁻¹ = P⁻¹ (a • ᵀ(M⁻¹))`.
 * `Matrix.GeneralLinearGroup.map_unop_transposeMulEquiv`: applying a ring homomorphism entrywise
   commutes with transposition.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_mem_ker_map_iff`: the transpose of `g` lies in
@@ -65,6 +73,11 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
   have h := (transposeMulEquiv (R := R) n).apply_symm_apply (MulOpposite.op g)
   rw [transposeMulEquiv_symm_apply_op] at h
   exact congrArg MulOpposite.unop h
+
+/-- Transposition preserves the determinant of an invertible matrix. -/
+@[simp] theorem det_unop_transposeMulEquiv (g : GL n R) :
+    GeneralLinearGroup.det (transposeMulEquiv n g).unop = GeneralLinearGroup.det g :=
+  Units.ext <| by simp
 
 /-- Transposition preserves `Matrix.GLPos`. -/
 theorem transposeMulEquiv_mem_glpos [LinearOrder R] [IsStrictOrderedRing R]
@@ -128,6 +141,35 @@ theorem mul_mul_transpose_eq_iff_transpose_mul_mul_eq {B C : Matrix n n R} (hCB 
   have := key (transposeMulEquiv n g).unop (mul_eq_one_comm.mp hCB)
     (by rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose])
   rwa [coe_unop_transposeMulEquiv, Matrix.transpose_transpose] at this
+
+section CommSemiring
+
+variable {ι K : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring K]
+
+/-- **An invertible Gram matrix conjugates to a twisted contragredient.** For `M`, `P ∈ GL_ι(K)`,
+a matrix `X` and a scalar `a`, `ᵀM P X = a P` exactly when `X P⁻¹ = P⁻¹ (a • ᵀ(M⁻¹))`. -/
+theorem transpose_mul_mul_eq_smul_iff (M P : GL ι K) (X : Matrix ι ι K) (a : K) :
+    (M : Matrix ι ι K)ᵀ * P * X = a • (P : Matrix ι ι K) ↔
+      X * ((P⁻¹ : GL ι K) : Matrix ι ι K) =
+        ((P⁻¹ : GL ι K) : Matrix ι ι K) * (a • ((M⁻¹ : GL ι K) : Matrix ι ι K)ᵀ) := by
+  have hQT : ((M⁻¹ : GL ι K) : Matrix ι ι K)ᵀ * (M : Matrix ι ι K)ᵀ = 1 := by
+    rw [← transpose_mul, Units.mul_inv, transpose_one]
+  have hTQ : (M : Matrix ι ι K)ᵀ * ((M⁻¹ : GL ι K) : Matrix ι ι K)ᵀ = 1 := by
+    rw [← transpose_mul, Units.inv_mul, transpose_one]
+  -- both sides say `P X = a • (ᵀ(M⁻¹) P)`
+  have key : (M : Matrix ι ι K)ᵀ * P * X = a • (P : Matrix ι ι K) ↔
+      (P : Matrix ι ι K) * X = a • (((M⁻¹ : GL ι K) : Matrix ι ι K)ᵀ * P) := by
+    constructor
+    · intro h
+      calc (P : Matrix ι ι K) * X =
+            ((M⁻¹ : GL ι K) : Matrix ι ι K)ᵀ * ((M : Matrix ι ι K)ᵀ * P * X) := by
+            rw [← mul_assoc, ← mul_assoc, hQT, one_mul]
+        _ = a • (((M⁻¹ : GL ι K) : Matrix ι ι K)ᵀ * P) := by rw [h, mul_smul_comm]
+    · intro h
+      rw [mul_assoc, h, mul_smul_comm, ← mul_assoc, hTQ, one_mul]
+  rw [key, Units.mul_inv_eq_iff_eq_mul, mul_assoc, Units.eq_inv_mul_iff_mul_eq, smul_mul_assoc]
+
+end CommSemiring
 
 section Map
 

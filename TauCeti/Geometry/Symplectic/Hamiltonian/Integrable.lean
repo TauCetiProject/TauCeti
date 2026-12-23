@@ -42,12 +42,15 @@ Hamiltonian is again a first integral
 `TauCeti.SmoothTwoForm.IsNondegenerate.isFirstIntegral_poissonBracket`); this is the Jacobi
 identity of the Poisson bracket.
 
-A **completely integrable system** on a `2n`-dimensional manifold is a smooth map
-`F : M → (ι → ℝ)` with `n` components `F_i`, pairwise in involution, `{F_i, F_j} = 0`, whose
-differentials `dF_i` are independent on a dense set of points
-(`TauCeti.SmoothTwoForm.IsIntegrableSystem`). Independence at `x` means that `dF_x : T_x M → ℝⁿ`
-is surjective, that is `x` is a regular point of `F`. The regular points form an open set, so they
-form a dense open set (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isOpen_setOf_isRegularPoint`).
+A **completely integrable system** on a `2n`-dimensional manifold is given by its **momentum
+map**, a smooth map `F : M → (ι → ℝ)` whose `n` components `F_i`, the **integrals** of the system,
+are pairwise in involution, `{F_i, F_j} = 0`, and have differentials `dF_i` independent on a dense
+set of points (`TauCeti.SmoothTwoForm.IsIntegrableSystem`). Smoothness and involution alone make
+`F` a momentum map (`TauCeti.SmoothTwoForm.IsMomentumMap`,
+`TauCeti.SmoothTwoForm.IsIntegrableSystem.isMomentumMap`). Independence at `x` means that
+`dF_x : T_x M → ℝⁿ` is surjective, that is `x` is a regular point of `F`. The regular points form
+an open set, so they form a dense open set
+(`TauCeti.SmoothTwoForm.IsIntegrableSystem.isOpen_setOf_isRegularPoint`).
 
 At a regular point `x`, the kernel of `dF_x`, the tangent space of the common level of the `F_i`,
 is Lagrangian (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isLagrangian_ker_mfderiv`). A function
@@ -75,7 +78,8 @@ single critical point (`TauCeti.isIntegrableSystem_harmonicOscillator`).
 ## Main definitions
 
 * `TauCeti.SmoothTwoForm.IsFirstIntegral σ f g`: `g` is a first integral of the Hamiltonian `f`.
-* `TauCeti.SmoothTwoForm.IsIntegrableSystem σ F`: `F` is a completely integrable system.
+* `TauCeti.SmoothTwoForm.IsIntegrableSystem σ F`: `F` is the momentum map of a completely
+  integrable system.
 
 ## References
 
@@ -83,6 +87,10 @@ single critical point (`TauCeti.isIntegrableSystem_harmonicOscillator`).
   Mathematics 60, Springer, 1989, Sections 40 and 49.
 * A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
   Springer, 2001, Section 18.
+* Á. Pelayo and S. Vu Ngoc, *Symplectic theory of completely integrable Hamiltonian systems*,
+  Bull. Amer. Math. Soc. (N.S.) 48 (2011), 409–455 (the momentum map of an integrable system).
+* A. V. Bolsinov and A. T. Fomenko, *Integrable Hamiltonian Systems: Geometry, Topology,
+  Classification*, Chapman & Hall/CRC, 2004 (the momentum mapping of an integrable system).
 -/
 
 public section
@@ -242,10 +250,15 @@ a manifold of dimension twice the number of components of `F`, when the componen
 Poisson-commute pairwise and their differentials are independent on a dense set: the regular
 points of `F`, at which `dF_x` is surjective, are dense. They then form a dense open set
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.isOpen_setOf_isRegularPoint`). The definition is
-meant for a nondegenerate form; the results about it assume nondegeneracy. -/
+meant for a nondegenerate form; the results about it assume nondegeneracy.
+
+The map `F` is the **momentum map** of the system, and its components `F_i` are its
+**integrals**. The first two conditions say that `F` is a momentum map
+(`TauCeti.SmoothTwoForm.IsMomentumMap`, `TauCeti.SmoothTwoForm.IsIntegrableSystem.isMomentumMap`).
+-/
 structure IsIntegrableSystem [FiniteDimensional ℝ E] (σ : SmoothTwoForm I M) (F : M → ι → ℝ) :
     Prop where
-  /-- The integrals of an integrable system are smooth. -/
+  /-- The momentum map of an integrable system is smooth. -/
   contMDiff : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ F
   /-- The integrals of an integrable system Poisson-commute pairwise. -/
   poissonBracket_eq_zero : ∀ i j x, σ.poissonBracket (F · i) (F · j) x = 0
@@ -258,6 +271,11 @@ namespace IsIntegrableSystem
 
 variable [FiniteDimensional ℝ E] (h : σ.IsIntegrableSystem F)
 include h
+
+/-- The map `F` of an integrable system is a momentum map: it is smooth, and its integrals
+Poisson-commute pairwise. -/
+theorem isMomentumMap : σ.IsMomentumMap F :=
+  ⟨h.contMDiff, h.poissonBracket_eq_zero⟩
 
 /-- Each integral of an integrable system is a first integral of every other. -/
 theorem isFirstIntegral (i j : ι) : σ.IsFirstIntegral (F · i) (F · j) :=
@@ -272,17 +290,9 @@ theorem isOpen_setOf_isRegularPoint : IsOpen {x | IsRegularPoint I 𝓘(ℝ, ι 
 continuous linear functionals `ℓ` and `ℓ'` on `ℝ^ι`, the functions `ℓ ∘ F` and `ℓ' ∘ F`
 Poisson-commute everywhere. -/
 theorem poissonBracket_comp_eq_zero (ℓ ℓ' : (ι → ℝ) →L[ℝ] ℝ) (x : M) :
-    σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
-  classical
-  -- Write each `ℓ ∘ F` as a dot product with the values of `ℓ` on the standard basis.
-  have hdot (ℓ : (ι → ℝ) →L[ℝ] ℝ) :
-      ℓ ∘ F = fun y ↦ (fun i ↦ ℓ fun j ↦ if i = j then 1 else 0) ⬝ᵥ F y := by
-    funext y
-    exact ((ℓ : (ι → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ (F y)).trans (dotProduct_comm _ _)
-  rw [hdot ℓ, hdot ℓ']
-  exact poissonBracket_dotProduct_eq_zero
-    (mdifferentiableAt_pi_space.1 ((h.contMDiff x).mdifferentiableAt (by simp)))
-    (h.poissonBracket_eq_zero · · x) _ _
+    σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 :=
+  SmoothTwoForm.poissonBracket_comp_eq_zero ((h.contMDiff x).mdifferentiableAt (by simp))
+    (h.poissonBracket_eq_zero · · x) ℓ.differentiableAt ℓ'.differentiableAt
 
 variable (hσ : σ.IsNondegenerate)
 include hσ
@@ -397,36 +407,19 @@ theorem comp_isLocalDiffeomorph [Nonempty M] (h : σ₂.IsIntegrableSystem G)
 
 end LocalDiffeomorph
 
-variable {κ : Type*} [Fintype κ] {ψ : (ι → ℝ) → κ → ℝ} {U : Set (ι → ℝ)}
+variable {κ : Type*} [Fintype κ] {ψ : (ι → ℝ) → κ → ℝ}
 
-/-- **Integrable systems are invariant under reparametrization.** If `ψ` is smooth on an open set
-`U` containing the values of an integrable system `F`, with surjective derivatives at these values,
-between spaces of the same dimension, then `ψ ∘ F` is an integrable system. -/
-theorem comp_left (h : σ.IsIntegrableSystem F) (hσ : σ.IsNondegenerate) (hU : IsOpen U)
-    (hFU : ∀ x, F x ∈ U) (hψ : ContDiffOn ℝ ∞ ψ U)
+/-- **Integrable systems are invariant under reparametrization.** If `ψ` is smooth at the values of
+an integrable system `F`, with surjective derivatives there, between spaces of the same dimension,
+then `ψ ∘ F` is an integrable system. -/
+theorem comp_left (h : σ.IsIntegrableSystem F) (hψ : ∀ x, ContDiffAt ℝ ∞ ψ (F x))
     (hψF : ∀ x, Surjective (fderiv ℝ ψ (F x))) (hκ : Fintype.card κ = Fintype.card ι) :
     σ.IsIntegrableSystem (ψ ∘ F) where
-  contMDiff := (contMDiffOn_iff_contDiffOn.2 hψ).comp_contMDiff h.contMDiff hFU
-  poissonBracket_eq_zero a b x := by
-    have hF : MDifferentiableAt I 𝓘(ℝ, ι → ℝ) F x := (h.contMDiff x).mdifferentiableAt (by simp)
-    have hψx : DifferentiableAt ℝ ψ (F x) :=
-      ((hψ.contDiffAt (hU.mem_nhds (hFU x))).differentiableAt (by simp))
-    -- The differential of each component `ψ_c ∘ F` factors through `dF_x`.
-    have hker (c : κ) : (mfderiv I 𝓘(ℝ, ι → ℝ) F x).ker ≤ (mvfderiv I ((ψ ∘ F) · c) x).ker := by
-      intro v hv
-      have hψc : DifferentiableAt ℝ (fun z ↦ ψ z c) (F x) :=
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ ↦ ℝ) c).differentiableAt.comp _ hψx
-      rw [LinearMap.mem_ker] at hv ⊢
-      rw [ContinuousLinearMap.coe_coe] at hv ⊢
-      refine (mvfderiv_comp_apply_of_differentiableAt hψc hF v).trans ?_
-      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hv, map_zero]
-      exact (fderiv ℝ (fun z ↦ ψ z c) (F x)).map_zero
-    exact hσ.poissonBracket_eq_zero_of_ker_le (h.poissonBracket_eq_zero · · x) (hker a)
-      (hker b)
+  contMDiff := (h.isMomentumMap.comp_left hψ).contMDiff
+  poissonBracket_eq_zero := (h.isMomentumMap.comp_left hψ).poissonBracket_eq_zero
   dense_setOf_isRegularPoint := by
     refine h.dense_setOf_isRegularPoint.mono fun x hx ↦ ?_
-    have hψx : DifferentiableAt ℝ ψ (F x) :=
-      ((hψ.contDiffAt (hU.mem_nhds (hFU x))).differentiableAt (by simp))
+    have hψx : DifferentiableAt ℝ ψ (F x) := (hψ x).differentiableAt (by simp)
     rw [Set.mem_ofPred_eq] at hx
     rw [Set.mem_ofPred_eq, isRegularPoint_iff, mfderiv_comp x hψx.mdifferentiableAt
       (h.contMDiff x |>.mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp]

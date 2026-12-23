@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.Coproduct
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Additivity.Relative
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Additivity.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Contractible
 
@@ -28,10 +30,19 @@ complex whose homology is the homology of the complex with coefficients in that 
 fibration over a CW complex and the local system of fibre homology, that homology is the second
 page of its Serre spectral sequence.
 
+The same holds for relative cohomology with values in a local system, `Hᵏ(Xⁿ, Xⁿ⁻¹; L) = 0` for
+`k ≠ n` (`TauCeti.isZero_directCohomology_skeletonPair_of_ne`), through the characteristic maps
+(`TauCeti.isIso_directCohomologyMap_characteristicPairMap`), additivity of relative cohomology
+(`TopPair.isLimitFanDirectCohomology`) and the disks
+(`TopPair.isZero_directCohomology_diskBoundaryPair_of_ne`). As the computation for the disks, it is
+stated over a commutative ring, with the space, the ring and the fibres of `L` in one universe.
+
 ## Main results
 
 * `TauCeti.isZero_twistedHomology_sigmaDiskPair_of_ne`: `Hₖ(∐ᵢ (Dⁿ, Sⁿ⁻¹); L) = 0` for `k ≠ n`.
 * `TauCeti.isZero_twistedHomology_skeletonPair_of_ne`: `Hₖ(Xⁿ, Xⁿ⁻¹; L) = 0` for `k ≠ n`.
+* `TauCeti.isZero_directCohomology_sigmaDiskPair_of_ne`: `Hᵏ(∐ᵢ (Dⁿ, Sⁿ⁻¹); L) = 0` for `k ≠ n`.
+* `TauCeti.isZero_directCohomology_skeletonPair_of_ne`: `Hᵏ(Xⁿ, Xⁿ⁻¹; L) = 0` for `k ≠ n`.
 
 ## References
 
@@ -75,5 +86,37 @@ theorem isZero_twistedHomology_skeletonPair_of_ne {n k : ℕ} (hk : k ≠ n)
     IsZero ((skeletonPair C n).twistedHomology L k) :=
   (isZero_twistedHomology_sigmaDiskPair_of_ne (cell C n) hk _).of_iso
     (asIso (TopPair.twistedHomologyMap (characteristicPairMap C n) L k)).symm
+
+section DirectCohomology
+
+variable {R : Type u} [CommRing R]
+
+/-- **The relative cohomology of a disjoint union of disk pairs with values in a local system
+vanishes outside their dimension**: `Hᵏ(∐ᵢ (Dⁿ, Sⁿ⁻¹); L) = 0` for `k ≠ n` and every local
+coefficient system `L` on `∐ᵢ Dⁿ`. -/
+theorem isZero_directCohomology_sigmaDiskPair_of_ne (ι : Type u) {n k : ℕ} (hk : k ≠ n)
+    (L : LocalCoefficientSystem.{u, u, u} R (sigmaDiskPair ι n).fst) :
+    IsZero ((sigmaDiskPair ι n).directCohomology L k) := by
+  let e := sigmaDiskBoundaryPairIso ι n
+  -- On the disjoint union of the Euclidean disk pairs, use additivity and the single disks.
+  have h : IsZero ((TopPair.sigma fun _ : ι ↦ diskBoundaryPair.{u} n).directCohomology
+      ((LocalCoefficientSystem.pullback (TopPair.Hom.fst e.hom).hom).obj L) k) :=
+    (TopPair.isLimitFanDirectCohomology.{u, u, u} _ _ k).isZero_pt
+      (Functor.isZero _ fun _ ↦ TopPair.isZero_directCohomology_diskBoundaryPair_of_ne hk _)
+  exact h.of_iso (asIso (TopPair.directCohomologyMap e.hom L k))
+
+variable {X : Type u} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X) [RelCWComplex C D]
+
+/-- **The relative cohomology of consecutive skeleta with values in a local system vanishes
+outside their dimension**: `Hᵏ(Xⁿ, Xⁿ⁻¹; L) = 0` for `k ≠ n` and every local coefficient system
+`L` on the `n`-skeleton `Xⁿ`. -/
+theorem isZero_directCohomology_skeletonPair_of_ne {n k : ℕ} (hk : k ≠ n)
+    (L : LocalCoefficientSystem.{u, u, u} R (skeletonPair C n).fst) :
+    IsZero ((skeletonPair C n).directCohomology L k) :=
+  have := isIso_directCohomologyMap_characteristicPairMap.{u, u, u} C n k L
+  (isZero_directCohomology_sigmaDiskPair_of_ne (cell C n) hk _).of_iso
+    (asIso (TopPair.directCohomologyMap (characteristicPairMap C n) L k))
+
+end DirectCohomology
 
 end TauCeti

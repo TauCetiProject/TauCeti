@@ -152,7 +152,7 @@ theorem mem_integralFormsOfLevel_iff_forall_rep {c : Classes → finiteAdelicUni
   refine ⟨fun h q ↦ (hrep q).1 (h (c q)), fun h g ↦ ?_⟩
   -- The gauge of the value is constant on the class `Γ c(q) K` of `g`.
   rw [← (X).finiteRationalEmbedding_classRationalPart_mul_rep_mul K hc g,
-    (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 φ.property).2, MonoidHom.one_apply, one_smul,
+    (((X).mem_algebraicModularFormsOfLevel_iff ρ).1 φ.property).2, one_apply, one_smul,
     mem_coindV.1 φ.val.property, coords_coefficientRep_schurWeightRep_standard,
     weylGauge_padicComponents_mul p σ _ (hKp (Subtype.property _)),
     weylGauge_padicComponents_finiteRationalEmbedding_mul]

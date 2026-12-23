@@ -313,7 +313,11 @@ theorem uncurry_bifunctor_ε :
   -- matrix embedding. Spell out that composite to use the comparison formula.
   change Functor.LaxMonoidal.ε
     (Functor.uncurry.obj (LinearTensor.bifunctor k C D) ⋙ Mat_.embedding _) = _
-  simp
+  simp only [prodMonoidal_tensorUnit, Functor.comp_obj, Functor.uncurry_obj_obj,
+    LinearTensor.bifunctor_obj_obj, Functor.LaxMonoidal.comp_ε, Mat_.embedding_ε,
+    LinearTensor.uncurry_bifunctor_ε, CategoryTheory.Functor.map_id, Mat_.embeddingUnitIso_hom]
+  -- The two presentations of the one-term unit family are semireducible aliases.
+  erw [Category.id_comp]
 
 /-- The tensor comparison sends the tensor product of one-term families to the one-term
 family on their componentwise tensor product. -/
@@ -334,7 +338,11 @@ theorem uncurry_bifunctor_η :
   -- Spell out the composite to use the inverse comparison formula for composed functors.
   change Functor.OplaxMonoidal.η
     (Functor.uncurry.obj (LinearTensor.bifunctor k C D) ⋙ Mat_.embedding _) = _
-  simp
+  simp only [prodMonoidal_tensorUnit, Functor.comp_obj, Functor.uncurry_obj_obj,
+    LinearTensor.bifunctor_obj_obj, Functor.OplaxMonoidal.comp_η, LinearTensor.uncurry_bifunctor_η,
+    CategoryTheory.Functor.map_id, Mat_.embedding_η, Mat_.embeddingUnitIso_inv]
+  -- The two presentations of the one-term unit family are semireducible aliases.
+  erw [Category.id_comp]
 
 /-- The inverse tensor comparison is the inverse of the matrix embedding's tensor comparison. -/
 @[simp]

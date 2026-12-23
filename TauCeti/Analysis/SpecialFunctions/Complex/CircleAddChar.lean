@@ -33,6 +33,9 @@ logarithmic estimate, after summing over nonzero frequencies.
 
 * `ZMod.coe_toCircle_natCast_self`: `ZMod.toCircle (n : ZMod (2n)) = -1`.
 * `ZMod.stdAddChar_natCast_self`: `ZMod.stdAddChar (n : ZMod (2n)) = -1`.
+* `ZMod.stdAddChar_natCast_sq`: `ZMod.stdAddChar (r²) = exp (2πi r²/N)` for a natural number `r`.
+* `ZMod.sum_stdAddChar_sq`, `ZMod.sum_stdAddChar_neg_sq`: the sum of `ZMod.stdAddChar (±t²)` over
+  `ZMod N` is the sum of `exp (±2πi r²/N)` over `r < N`.
 * `ZMod.prod_pow_mul_stdAddChar_eq_stdAddChar_add_ite`: absorbing a product of `{±1}` powers into
   a `ZMod (2n)` shift inside `stdAddChar`.
 * `ZMod.stdAddChar_sum_add_ite_eq_prod_pow_mul_stdAddChar`: expanding a sum of conditional `n`
@@ -47,6 +50,8 @@ logarithmic estimate, after summing over nonzero frequencies.
   a unit `d` of `ZMod N`.
 * `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
   `n x` is the standard character modulo `m` at `x`.
+* `ZMod.map_stdAddChar_one_of_dvd`: for `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N` to
+  `ζ_N^d` sends `ζ_M` to `ζ_M^d`, with `d` reduced modulo `M`.
 * `ZMod.stdAddChar_intCast_eq_mul_of_add_eq_one`: if `u n + v m = 1`, then
   `e(k / (m n)) = e(u k / m) e(v k / n)` for every integer `k`.
 * `ZMod.stdAddChar_eq_mul_of_coprime`: for coprime `c₁, c₂`, the standard character modulo
@@ -90,6 +95,29 @@ theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
 theorem stdAddChar_natCast_self (n : ℕ) [NeZero n] :
     stdAddChar ((n : ℕ) : ZMod (2 * n)) = -1 := by
   rw [stdAddChar_apply, coe_toCircle_natCast_self]
+
+/-- The standard additive character at the square of a natural number `r` is `exp (2πi r²/N)`. -/
+theorem stdAddChar_natCast_sq {N : ℕ} [NeZero N] (r : ℕ) :
+    stdAddChar ((r : ZMod N) ^ 2) = Complex.exp (2 * π * Complex.I * (r : ℂ) ^ 2 / N) := by
+  have h := stdAddChar_coe (N := N) ((r : ℤ) ^ 2)
+  push_cast at h
+  exact h
+
+/-- The quadratic Gauss sum of the standard additive character of `ZMod N`, as a sum of complex
+exponentials over the representatives `r < N`. -/
+theorem sum_stdAddChar_sq (N : ℕ) [NeZero N] :
+    ∑ t : ZMod N, stdAddChar (t ^ 2) =
+      ∑ r ∈ range N, Complex.exp (2 * π * Complex.I * (r : ℂ) ^ 2 / N) := by
+  rw [← sum_val_eq_sum_range fun r : ℕ ↦ Complex.exp (2 * π * Complex.I * (r : ℂ) ^ 2 / N)]
+  simp only [← stdAddChar_natCast_sq, natCast_zmod_val]
+
+/-- The conjugate quadratic Gauss sum of the standard additive character of `ZMod N`, as a sum of
+complex exponentials over the representatives `r < N`. -/
+theorem sum_stdAddChar_neg_sq (N : ℕ) [NeZero N] :
+    ∑ t : ZMod N, stdAddChar (-t ^ 2) =
+      ∑ r ∈ range N, Complex.exp (-(2 * π * Complex.I * (r : ℂ) ^ 2 / N)) := by
+  rw [← sum_val_eq_sum_range fun r : ℕ ↦ Complex.exp (-(2 * π * Complex.I * (r : ℂ) ^ 2 / N))]
+  simp only [Complex.exp_neg, ← stdAddChar_natCast_sq, natCast_zmod_val, AddChar.map_neg_eq_inv]
 
 /-- Multiplying `stdAddChar x` on `ZMod (2 * n)` by a product of `{±1}` powers shifts `x` by `n`
 whenever the product is `-1`. -/
@@ -203,6 +231,22 @@ theorem stdAddChar_intCast_natCast_mul {N m n : ℕ} [NeZero N] [NeZero m] (hN :
   congr 1
   push_cast
   field_simp
+
+/-- **Divisor levels.** For `M ∣ N`, a multiplicative map of `ℂ` sending `ζ_N = stdAddChar 1` to
+`ζ_N^d = stdAddChar d` sends `ζ_M = ζ_N^(N/M)` to `ζ_M^d = stdAddChar d`, with `d` reduced
+modulo `M`. -/
+theorem map_stdAddChar_one_of_dvd {F : Type*} [FunLike F ℂ ℂ] [MonoidHomClass F ℂ ℂ] {σ : F}
+    {M : ℕ} [NeZero M] (h : M ∣ N) {d : ZMod N}
+    (hσ : σ (stdAddChar (1 : ZMod N)) = stdAddChar d) :
+    σ (stdAddChar (1 : ZMod M)) = stdAddChar (castHom h (ZMod M) d) := by
+  obtain ⟨k, hk⟩ := id h
+  obtain ⟨x, rfl⟩ := intCast_surjective d
+  have h₁ := stdAddChar_intCast_natCast_mul hk 1
+  rw [Int.cast_one] at h₁
+  rw [← h₁, map_stdAddChar_of_map_stdAddChar_one hσ, map_intCast,
+    ← stdAddChar_intCast_natCast_mul hk x]
+  push_cast
+  ring_nf
 
 /-- **The standard character at an integer, for coprime moduli.** If `u n + v m = 1`, then
 `e(k / (m n)) = e(u k / m) e(v k / n)`, where `e(t) = exp (2πi t)`. In the Gauss sum of an

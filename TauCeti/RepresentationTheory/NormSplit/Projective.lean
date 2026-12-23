@@ -25,7 +25,8 @@ of conjugates (`TauCeti.exists_sumOfConjugates_eq_id_of_moduleProjective`).
 
 ## Main results
 
-* `Rep.id_mem_range_norm_linHom_of_projective`: the identity of a projective representation is a
+* `Representation.id_mem_range_norm_linHom_of_projective`,
+  `Rep.id_mem_range_norm_linHom_of_projective`: the identity of a projective representation is a
   norm.
 * `Rep.projective_iff_id_mem_range_norm_linHom`,
   `Rep.moduleProjective_iff_id_mem_range_norm_linHom`: Higman's criterion, for a representation
@@ -41,6 +42,15 @@ public section
 
 universe u v
 
+/-- **The identity of a projective representation is a norm**: if the `k[G]`-module of `ρ` is
+projective, then `id = ∑ g, ρ g ∘ α ∘ ρ g⁻¹` for some `k`-linear `α`. -/
+theorem Representation.id_mem_range_norm_linHom_of_projective {k G V : Type*} [CommRing k]
+    [Group G] [Fintype G] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+    [Module.Projective (MonoidAlgebra k G) ρ.asModule] :
+    LinearMap.id ∈ LinearMap.range (Representation.linHom ρ ρ).norm :=
+  (Representation.id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id ρ).2
+    (TauCeti.exists_sumOfConjugates_eq_id_of_moduleProjective (V := ρ.asModule))
+
 namespace Rep
 
 open CategoryTheory
@@ -54,9 +64,7 @@ for some `k`-linear `α`. -/
 theorem id_mem_range_norm_linHom_of_projective (A : Rep.{max u v} k G) [Projective A] :
     LinearMap.id ∈ LinearMap.range (Representation.linHom A.ρ A.ρ).norm := by
   have := (projective_iff_moduleProjective A).1 ‹_›
-  exact (Representation.id_mem_range_norm_linHom_iff_exists_sumOfConjugates_eq_id A.ρ).2
-    (TauCeti.exists_sumOfConjugates_eq_id_of_moduleProjective (k := k) (G := G)
-      (V := A.ρ.asModule))
+  exact A.ρ.id_mem_range_norm_linHom_of_projective
 
 end
 

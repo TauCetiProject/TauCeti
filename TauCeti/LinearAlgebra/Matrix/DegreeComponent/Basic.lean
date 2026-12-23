@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Degree components of rectangular matrices
@@ -15,6 +17,11 @@ matrix obtained by keeping just the entries that shift degree by `d`. If two sub
 are stable under projection onto the individual grades, each degree component of a matrix
 carrying one to the other also carries one to the other. The submodules can be over a smaller
 coefficient ring than the matrix entries, as in applications to integral lattices.
+
+`ofGradeBlocks` assembles a matrix from blocks at a fixed grade gap. The file also gives
+formulas for a block of a product with a block triangular matrix when the other factor
+vanishes below a grade gap. In these formulas the triangular factor contributes only a
+diagonal block.
 
 Taking degree components is multiplicative on matrices whose entries vanish below the degrees
 taken (`Matrix.degreeComponent_mul`). It commutes with the conjugate transpose, which negates
@@ -116,6 +123,99 @@ theorem degreeComponent_eq_iff [Zero A] {M B : Matrix κ ι A} {src : ι → ℤ
     by_cases hij : dst i = src j + d
     · simpa [hij] using heq i j hij
     · simpa [hij] using (hzero i j hij).symm
+
+/-- Assemble the blocks whose column grade exceeds their row grade by `d`, with zeros
+at all other entries. -/
+def ofGradeBlocks [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) : Matrix κ ι A :=
+  Matrix.of fun i j ↦
+    if h : col j - row i = d then X (row i) ⟨i, rfl⟩ ⟨j, by omega⟩ else 0
+
+/-- On the prescribed grade, the assembly recovers the corresponding block entry. -/
+@[simp]
+theorem ofGradeBlocks_apply_of_eq [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) {i : κ} {j : ι}
+    (h : col j - row i = d) :
+    ofGradeBlocks row col d X i j = X (row i) ⟨i, rfl⟩ ⟨j, by omega⟩ := by
+  simp only [ofGradeBlocks, Matrix.of_apply, dite_eq_left h]
+
+/-- Outside the prescribed grade, the assembled matrix vanishes. -/
+@[simp]
+theorem ofGradeBlocks_apply_of_ne [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) {i : κ} {j : ι}
+    (h : col j - row i ≠ d) : ofGradeBlocks row col d X i j = 0 := by
+  simp only [ofGradeBlocks, Matrix.of_apply, dite_eq_right h]
+
+/-- Restricting the assembled matrix to the prescribed pair of grades recovers that block. -/
+@[simp]
+theorem ofGradeBlocks_toBlock [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) (a : ℤ) :
+    (ofGradeBlocks row col d X).toBlock (fun i ↦ row i = a) (fun j ↦ col j = a + d) = X a := by
+  ext i j
+  rcases i with ⟨i, hi⟩
+  rcases j with ⟨j, hj⟩
+  have h : col j - row i = d := by omega
+  rw [Matrix.toBlock_apply, ofGradeBlocks_apply_of_eq row col d X h]
+  subst a
+  rfl
+
+section Mul
+
+variable {ν : Type*} [Fintype ν] [NonUnitalNonAssocSemiring A]
+
+/-- On the block at grade gap `n - m`, right multiplication of a matrix vanishing below
+that gap by a block triangular matrix uses only the latter's diagonal block at `n`. -/
+theorem BlockTriangular.toBlock_mul_of_left_support {row : κ → ℤ} {col : ν → ℤ}
+    {D : Matrix κ ν A} {B : Matrix ν ν A} (hB : B.BlockTriangular col) (m n : ℤ)
+    (hD : ∀ i j, col j - row i < n - m → D i j = 0) :
+    (D * B).toBlock (fun i ↦ row i = m) (fun j ↦ col j = n) =
+      D.toBlock (fun i ↦ row i = m) (fun j ↦ col j = n) * B.toSquareBlock col n := by
+  refine toBlock_mul_of_mul_eq_zero D B _ (fun j ↦ col j = n) _ fun i k j hi hk hj ↦ ?_
+  rcases lt_or_gt_of_ne hk with hk | hk
+  · rw [hD i k (by omega), zero_mul]
+  · rw [hB (by omega : col j < col k), mul_zero]
+
+/-- If `D i j = 0` wherever `col j - row i < n - m`, then the `(m, n)` block of
+`D.map f * B` is the mapped `(m, n)` block of `D` times `B.toSquareBlock col n`. -/
+theorem BlockTriangular.toBlock_map_mul_of_left_support {S : Type*} [Zero S]
+    {row : κ → ℤ} {col : ν → ℤ} {D : Matrix κ ν S} {B : Matrix ν ν A}
+    (hB : B.BlockTriangular col) (f : S → A) (hf : f 0 = 0) (m n : ℤ)
+    (hD : ∀ i j, col j - row i < n - m → D i j = 0) :
+    (D.map f * B).toBlock (fun i ↦ row i = m) (fun j ↦ col j = n) =
+      (D.toBlock (fun i ↦ row i = m) (fun j ↦ col j = n)).map f * B.toSquareBlock col n := by
+  have hmap (i j) (h : col j - row i < n - m) : D.map f i j = 0 := by
+    rw [Matrix.map_apply, hD i j h, hf]
+  rw [hB.toBlock_mul_of_left_support m n hmap]
+  exact congrArg (· * _) (Matrix.submatrix_map _ _ _ _)
+
+/-- On the block at grade gap `n - m`, left multiplication of a matrix vanishing below
+that gap by a block triangular matrix uses only the latter's diagonal block at `m`. -/
+theorem BlockTriangular.toBlock_mul_of_right_support {row : ν → ℤ} {col : ι → ℤ}
+    {B : Matrix ν ν A} {D : Matrix ν ι A} (hB : B.BlockTriangular row) (m n : ℤ)
+    (hD : ∀ i j, col j - row i < n - m → D i j = 0) :
+    (B * D).toBlock (fun i ↦ row i = m) (fun j ↦ col j = n) =
+      B.toSquareBlock row m * D.toBlock (fun i ↦ row i = m) (fun j ↦ col j = n) := by
+  refine toBlock_mul_of_mul_eq_zero B D _ (fun j ↦ row j = m) _ fun i k j hi hk hj ↦ ?_
+  rcases lt_or_gt_of_ne hk with hk | hk
+  · rw [hB (by omega : row k < row i), zero_mul]
+  · rw [hD k j (by omega), mul_zero]
+
+/-- If `D` vanishes where `μ j - ν i < n - m`, then the `(m, n)` block of
+`D.map ρ * A - B * D` uses only the corresponding block of `D` and the diagonal blocks
+of `A` at `n` and `B` at `m`. -/
+theorem toBlock_map_mul_sub_mul {ι κ L : Type*} [NonUnitalNonAssocSemiring L] [Sub L]
+    [Fintype ι] [Fintype κ] (ρ : L → L) (hρ : ρ 0 = 0) {μ : ι → ℤ} {ν : κ → ℤ}
+    (m n : ℤ) {A : Matrix ι ι L} {B : Matrix κ κ L} {D : Matrix κ ι L}
+    (hA : A.BlockTriangular μ) (hB : B.BlockTriangular ν)
+    (hD : ∀ i j, μ j - ν i < n - m → D i j = 0) :
+    (D.map ρ * A - B * D).toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) =
+      (D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n)).map ρ * A.toSquareBlock μ n -
+        B.toSquareBlock ν m * D.toBlock (fun i ↦ ν i = m) (fun j ↦ μ j = n) := by
+  simpa only [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply] using
+    congrArg₂ (· - ·) (hA.toBlock_map_mul_of_left_support ρ hρ m n hD)
+      (hB.toBlock_mul_of_right_support m n hD)
+
+end Mul
 
 /-- The degree `0` component of the identity matrix, for equal source and target degrees, is the
 identity matrix. -/

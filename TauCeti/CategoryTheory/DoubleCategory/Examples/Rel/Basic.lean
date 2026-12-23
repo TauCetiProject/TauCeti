@@ -33,7 +33,8 @@ Main constructions and results:
 * `TauCeti.RelDbl.graphRel`, `TauCeti.RelDbl.converseGraphRel`, their binding cells, functoriality
   on the nose (`graphRel_comp`, `converseGraphRel_comp`), the compatibility of `graphRel` with
   `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`,
-  `hasCompanions`, `hasConjoints`, `isEquipment`, kernel/cokernel formulas, characterizations of
+  `hasCompanions`, `hasConjoints`, `isEquipment`, the fact that every companion of `f` has loose
+  arrow `graphRel f` (`companion_loose_eq_graphRel`), kernel/cokernel formulas, characterizations of
   inclusions (`isInclusion_iff_injective`) and covers (`isCover_iff_surjective`).
 * Local discreteness of `TightBicat RelDbl` (`instIsLocallyDiscreteTightBicat`) and fullness
   of the unit functor (`full_unit`).
@@ -574,6 +575,11 @@ theorem isIso_graphRelAdjunction_counit_iff {X Y : RelDbl.{u}} (f : X ⟶ Y) :
 
 instance hasCompanions : HasCompanions RelDbl.{u} :=
   HasCompanions.mk fun f => ⟨graphRelCompanion f⟩
+
+/-- In `RelDbl` the loose arrow of any companion of `f` is the graph of `f`. -/
+theorem companion_loose_eq_graphRel {X Y : RelDbl.{u}} {f : X ⟶ Y} (F : Companion f) :
+    F.loose = graphRel f :=
+  eq_of_globularIso (F.uniqueUpToIso (graphRelCompanion f))
 
 instance hasConjoints : HasConjoints RelDbl.{u} :=
   HasConjoints.mk fun f => ⟨converseGraphRelConjoint f⟩

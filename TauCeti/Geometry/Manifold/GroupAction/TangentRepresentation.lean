@@ -25,7 +25,10 @@ representation `TauCeti.tangentRepresentation` of the stabilizer on the tangent 
 Moving `x` along its orbit by `h` conjugates this representation: the derivative of `h • ·` at `x`
 intertwines it with the tangent representation at `h • x`, along Mathlib's conjugation isomorphism
 `MulAction.stabilizerEquivStabilizer` of the two stabilizers. When `G` is a manifold acting by a
-`C¹` map `G × M → M`, the tangent representation is continuous in the group element.
+`C¹` map `G × M → M`, the tangent representation is continuous in the group element. When the
+action is smooth, it is smooth for every smooth structure on the stabilizer whose inclusion into
+`G` is smooth, such as the structure of an embedded Lie subgroup given by the closed-subgroup
+theorem.
 
 For a finite stabilizer acting by `C¹` maps on a manifold without boundary over `ℝ` or `ℂ`,
 Bochner linearization identifies this representation with the linear action in an equivariant
@@ -57,6 +60,9 @@ orbifold as a quotient of its frame bundle by an orthogonal group.
   `h • x` are intertwined by the derivative of `h • ·`.
 * `TauCeti.continuous_tangentRepresentation`: for a jointly `C¹` action of a manifold group, the
   tangent representation is continuous.
+* `TauCeti.contMDiff_tangentRepresentation`: for a smooth action of a Lie group, the tangent
+  representation is smooth for every smooth structure on the stabilizer whose inclusion into the
+  group is smooth.
 * `TauCeti.tangentRepresentation_eq_one_iff`, `TauCeti.ker_tangentRepresentation`: the kernel of
   the tangent representation of a finite stabilizer acting by `C¹` maps is the germ kernel.
 * `TauCeti.tangentRepresentation_eq_one_iff_forall_smul_eq`: on a connected Hausdorff manifold, an
@@ -78,7 +84,7 @@ orbifold as a quotient of its frame bundle by an orthogonal group.
 public section
 
 open MulAction TauCeti.MulAction Set Filter Topology
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -201,6 +207,19 @@ variable {𝕜 E H M F HG G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCo
   [ChartedSpace H M] [IsManifold I 1 M] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [TopologicalSpace HG] [TopologicalSpace G] [ChartedSpace HG G] [Group G] [MulAction G M] {x : M}
 
+omit [TopologicalSpace G] in
+/-- On the stabilizer of `x`, the differential of `g • ·` at `x`, read in the tangent coordinates
+around any `g₀` of the stabilizer of the base points `x` and `g • x`, is the tangent
+representation: both base points are `x`, so the coordinate changes are the identity. -/
+theorem inTangentCoordinates_comp_subtypeVal_eq_tangentRepresentation
+    (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I I (fun y : M ↦ g • y) x)
+    (g₀ : stabilizer G x) :
+    inTangentCoordinates I I (fun _ : G ↦ x) (fun g : G ↦ g • x)
+      (fun g : G ↦ mfderiv I I (fun y : M ↦ g • y) x) (g₀ : G) ∘ Subtype.val =
+        (tangentRepresentation hd : stabilizer G x → _) :=
+  funext fun g ↦ (Manifold.inTangentCoordinates_eq_self_of_eq (x₀ := (g₀ : G)) (x := g) _ _ _
+    rfl (g.property.trans g₀.property.symm)).trans (tangentRepresentation_apply hd g).symm
+
 /-- **Continuity of the tangent representation.** If a group `G`, modelled on `IG`, acts on `M`
 by a map `G × M → M` that is jointly `C¹`, then the tangent representation of the stabilizer of
 `x` is continuous for the subspace topology of the stabilizer. -/
@@ -217,16 +236,44 @@ theorem continuous_tangentRepresentation (IG : ModelWithCorners 𝕜 F HG) [IsMa
     (ContMDiffSMul.contMDiff_smul (I := IG) (I' := I) (n := 1) (G := G) (M := M)).contMDiffAt
   have h := (ContMDiffAt.mfderiv (fun (g : G) (y : M) ↦ g • y) (fun _ ↦ x) hf
     (contMDiffAt_const (n := 0)) (by simp)).continuousAt
-  -- On the stabilizer both base points are `x`, so the coordinate changes are the identity.
-  have hcomp : inTangentCoordinates I I (fun _ : G ↦ x) (fun g : G ↦ g • x)
-      (fun g : G ↦ mfderiv I I (fun y : M ↦ g • y) x) (g₀ : G) ∘ Subtype.val =
-        (tangentRepresentation hd : stabilizer G x → _) :=
-    funext fun g ↦ (Manifold.inTangentCoordinates_eq_self_of_eq (x₀ := (g₀ : G)) (x := g) _ _ _
-      rfl (g.property.trans g₀.property.symm)).trans (tangentRepresentation_apply hd g).symm
-  rw [← hcomp]
+  rw [← inTangentCoordinates_comp_subtypeVal_eq_tangentRepresentation hd g₀]
   exact h.comp continuous_subtypeVal.continuousAt
 
 end Continuity
+
+section Smoothness
+
+variable {𝕜 E H M F HG G FK HK : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [TopologicalSpace HG] [TopologicalSpace G] [ChartedSpace HG G] [Group G] [MulAction G M]
+  {IG : ModelWithCorners 𝕜 F HG} [IsManifold IG ∞ G] [ContMDiffSMul IG I ∞ G M]
+  [NormedAddCommGroup FK] [NormedSpace 𝕜 FK] [TopologicalSpace HK]
+  {J : ModelWithCorners 𝕜 FK HK} {x : M} [ChartedSpace HK (stabilizer G x)]
+
+/-- **Smoothness of the tangent representation.** If a group `G` acts smoothly on `M`, then for
+every smooth structure on the stabilizer `G_x` whose inclusion into `G` is smooth, the tangent
+representation `g ↦ dg_x` of `G_x` is a smooth map into the continuous linear endomorphisms of the
+model space `E = T_x M`. -/
+theorem contMDiff_tangentRepresentation
+    (hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I I (fun y : M ↦ g • y) x)
+    (hsub : ContMDiff J IG ∞ (Subtype.val : stabilizer G x → G)) :
+    ContMDiff J 𝓘(𝕜, E →L[𝕜] E) ∞
+      -- `show` reads the endomorphisms of the tangent space `T_x M` as those of its model `E`.
+      (fun g : stabilizer G x ↦ show E →L[𝕜] E from tangentRepresentation hd g) := by
+  intro g₀
+  -- The derivative of `g • ·` at `x`, read in the tangent coordinates of the base points `x` and
+  -- `g • x`, is smooth in `g` at `g₀`.
+  have hf : ContMDiffAt (IG.prod I) I ∞ (Function.uncurry fun (g : G) (y : M) ↦ g • y)
+      ((g₀ : G), x) :=
+    (ContMDiffSMul.contMDiff_smul (I := IG) (I' := I) (n := ∞) (G := G) (M := M)).contMDiffAt
+  have h := ContMDiffAt.mfderiv (fun (g : G) (y : M) ↦ g • y) (fun _ ↦ x) hf
+    (contMDiffAt_const (n := ∞)) (by simp)
+  -- On the stabilizer both base points are `x`, so the coordinate changes are the identity.
+  rw [← inTangentCoordinates_comp_subtypeVal_eq_tangentRepresentation hd g₀]
+  exact h.comp g₀ (hsub g₀)
+
+end Smoothness
 
 section Detection
 

@@ -12,11 +12,9 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Volume
 public import TauCeti.NumberTheory.Height.Subspace.Basic
 
 import TauCeti.Analysis.AbsoluteValue.LinearForms
-import TauCeti.Analysis.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.ExteriorPower.Hyperplane
+import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Height
 import TauCeti.NumberTheory.Height.FundamentalInequality
-import TauCeti.NumberTheory.Height.NumberField
-import TauCeti.NumberTheory.Height.Primitive
 import TauCeti.NumberTheory.Height.WedgeForms
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
@@ -32,7 +30,8 @@ At every level `Q ≥ 1`, expressing each coordinate at a place in terms of the 
 the Plücker coordinates of a domain basis of `approxSpan S₀ L c Q` at the infinite places and `S₀`,
 while integrality outside `S₀` bounds all remaining finite places by `1`. Consequently, the
 relative logarithmic height of `approxSpan S₀ L c Q` is bounded above linearly in `log Q`
-(`TauCeti.NumberField.exists_forall_relativeSubspaceLogHeight_approxSpan_le`).
+(`TauCeti.NumberField.exists_forall_relativeSubspaceLogHeight_approxSpan_le`, proved in
+`TauCeti.NumberTheory.DiophantineApproximation.Subspace.Height`).
 
 When `approxWeight S₀ c ≤ -ε / 2` (`0 < ε`) and `approxSpan S₀ L c Q` is a hyperplane
 (`finrank K (approxSpan S₀ L c Q) + 1 = Fintype.card ι`), a complementary lower bound holds outside
@@ -81,9 +80,6 @@ levels when proving the finiteness of hyperplane spans.
   `thresholdSubspace S₀ L c k ≠ ⊥`, a single proper subspace `W₀ ≠ ⊤` and a constant `C > 0`
   satisfy `x ∈ W₀` for all `Q ≥ 1` with `C ≤ -weightAt S₀ c k * Real.log Q` and all
   `x ∈ approxDomain S₀ L c Q`.
-* `TauCeti.NumberField.exists_forall_relativeSubspaceLogHeight_approxSpan_le`: upper bound on
-  `(approxSpan S₀ L c Q).relativeSubspaceLogHeight` valid at every level `Q ≥ 1`, with additive
-  constant `C₆` uniform across `c` and `Q`.
 * `TauCeti.NumberField.exists_forall_le_relativeSubspaceLogHeight_approxSpan`: lower bound on
   `(approxSpan S₀ L c Q).relativeSubspaceLogHeight` for hyperplanes when every `k` with nontrivial
   `thresholdSubspace S₀ L c k` satisfies `approxWeight S₀ c - weightAt S₀ c k ≤ -δ`, with constant
@@ -395,128 +391,6 @@ theorem exists_ne_top_forall_mem_of_thresholdSubspace_ne_bot [Finite ι]
 
 end ThresholdSubspace
 
-/-! ### Upper bound on the height of `approxSpan` -/
-
-section UpperBound
-
-variable {K : Type*} [Field K] [NumberField K] {ι : Type*} [LinearOrder ι]
-
-/-- For linearly independent points in `approxDomain S₀ L c Q`, integrality outside `S₀` bounds the
-multiplicative height of `plucker x` by the product of local Plücker sup norms over the infinite
-places and `S₀`. -/
-private theorem mulHeight_plucker_le_prod_of_mem_approxDomain [Finite ι]
-    {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    {c : AbsoluteValue K ℝ → ι → ℝ} {Q : ℝ} {p : ℕ} {x : Fin p → ι → K}
-    (hx : LinearIndependent K x) (hxr : ∀ r, x r ∈ approxDomain S₀ L c Q) :
-    mulHeight (plucker x) ≤
-      (∏ v : InfinitePlace K, (⨆ s, v (plucker x s)) ^ v.mult) *
-        ∏ v ∈ S₀, ⨆ s, v (plucker x s) :=
-  NumberField.mulHeight_le_prod_of_forall_le_one S₀ ((plucker_ne_zero_iff x).mpr hx) fun v hv s ↦
-    (v.val.plucker_le_prod_iSup v.add_le x s).trans <|
-      Finset.prod_le_one₀ (fun _ _ ↦ Real.iSup_nonneg fun _ ↦ apply_nonneg _ _) fun r _ ↦
-        Real.iSup_le (fun j ↦ (mem_approxDomain.mp (hxr r)).2.2 v hv j) zero_le_one
-
-/-- Uniform multiplicative height upper bound on the Plücker coordinates of any linearly
-independent family drawn from `approxDomain S₀ L c Q` (`Q ≥ 1`). -/
-private theorem exists_one_le_forall_mulHeight_plucker_le [Finite ι]
-    {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) :
-    ∃ C : ℝ, 1 ≤ C ∧ ∀ (c : AbsoluteValue K ℝ → ι → ℝ) ⦃Q : ℝ⦄, 1 ≤ Q →
-      ∀ {p : ℕ} {x : Fin p → ι → K},
-        LinearIndependent K x → (∀ r, x r ∈ approxDomain S₀ L c Q) →
-        mulHeight (plucker x) ≤
-          C * Q ^ ((p : ℝ) *
-            (∑ v : InfinitePlace K, (v.mult : ℝ) * (⨆ i, c v.val i) +
-              ∑ v ∈ S₀, ⨆ i, c v.val i)) := by
-  have := Fintype.ofFinite ι
-  have hspan_inf (v : InfinitePlace K) : Submodule.span K (Set.range (L v.val)) = ⊤ :=
-    (hLinf v).span_eq_top_of_card_eq_finrank' (by simp [Subspace.dual_finrank_eq])
-  have hspan_fin (v : S₀) : Submodule.span K (Set.range (L v.val.val)) = ⊤ :=
-    (hLfin v.val v.property).span_eq_top_of_card_eq_finrank' (by simp [Subspace.dual_finrank_eq])
-  choose A hA1 hA using fun v : InfinitePlace K ↦
-    v.val.exists_one_le_forall_iSup_plucker_le (hspan_inf v)
-  choose B hB1 hB using fun v : S₀ ↦
-    v.val.val.exists_one_le_forall_iSup_plucker_le (hspan_fin v)
-  refine ⟨(∏ v : InfinitePlace K, A v ^ v.mult) * ∏ v : S₀, B v,
-    one_le_mul_of_one_le_of_one_le (Finset.one_le_prod₀ fun v _ ↦ one_le_pow₀ (hA1 v))
-      (Finset.one_le_prod₀ fun v _ ↦ hB1 v),
-    fun c Q hQ p x hx hxr ↦ ?_⟩
-  have hQ0 : 0 < Q := zero_lt_one.trans_le hQ
-  have hrpow_le (e : ι → ℝ) (i : ι) : Q ^ e i ≤ Q ^ (⨆ j, e j) :=
-    have : Nonempty ι := ⟨i⟩
-    Real.rpow_le_rpow_of_exponent_le hQ (Finite.le_ciSup_of_le i le_rfl)
-  refine (mulHeight_plucker_le_prod_of_mem_approxDomain hx hxr).trans ?_
-  calc (∏ v : InfinitePlace K, (⨆ s, v (plucker x s)) ^ v.mult) *
-        ∏ v ∈ S₀, ⨆ s, v (plucker x s)
-      = (∏ v : InfinitePlace K, (⨆ s, v (plucker x s)) ^ v.mult) *
-          ∏ v : S₀, ⨆ s, v.val (plucker x s) := by
-        rw [← S₀.prod_coe_sort]
-    _ ≤ (∏ v : InfinitePlace K, (A v * (Q ^ (⨆ i, c v.val i)) ^ p) ^ v.mult) *
-          ∏ v : S₀, B v * (Q ^ (⨆ i, c v.val.val i)) ^ p := by
-        refine mul_le_mul ?_ ?_
-          (Finset.prod_nonneg fun _ _ ↦ Real.iSup_nonneg fun _ ↦ apply_nonneg _ _)
-          (Finset.prod_nonneg fun v _ ↦ pow_nonneg
-            (mul_nonneg (zero_le_one.trans (hA1 v)) (by positivity)) _)
-        · exact Finset.prod_le_prod₀
-            (fun _ _ ↦ pow_nonneg (Real.iSup_nonneg fun _ ↦ apply_nonneg _ _) _) fun v _ ↦
-            pow_le_pow_left₀ (Real.iSup_nonneg fun _ ↦ apply_nonneg _ _)
-              (hA v (by positivity) fun r i ↦
-                ((mem_approxDomain.mp (hxr r)).1 v i).trans (hrpow_le (c v.val) i)) v.mult
-        · exact Finset.prod_le_prod₀
-            (fun _ _ ↦ Real.iSup_nonneg fun _ ↦ apply_nonneg _ _) fun v _ ↦
-            hB v (by positivity) fun r i ↦
-              ((mem_approxDomain.mp (hxr r)).2.1 v.val v.property i).trans
-                (hrpow_le (c v.val.val) i)
-    _ = ((∏ v : InfinitePlace K, A v ^ v.mult) * ∏ v : S₀, B v) *
-          Q ^ ((p : ℝ) *
-            (∑ v : InfinitePlace K, (v.mult : ℝ) * (⨆ i, c v.val i) +
-              ∑ v ∈ S₀, ⨆ i, c v.val i)) := by
-        have hrpow := rpow_approxWeight (ι := Fin p) S₀ (fun v _ ↦ ⨆ i, c v i) hQ0
-        have hwt : approxWeight (ι := Fin p) S₀ (fun v _ ↦ ⨆ i, c v i) =
-            (p : ℝ) * (∑ v : InfinitePlace K, (v.mult : ℝ) * (⨆ i, c v.val i) +
-              ∑ v ∈ S₀, ⨆ i, c v.val i) := by
-          simp only [approxWeight_def, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-            nsmul_eq_mul, mul_add, Finset.mul_sum]
-          congr 1
-          exact Finset.sum_congr rfl fun v _ ↦ by ring
-        rw [hwt] at hrpow
-        simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hrpow
-        simp only [mul_pow, Finset.prod_mul_distrib, hrpow, ← S₀.prod_coe_sort]
-        ring
-
-/-- **Upper bound on the height of `approxSpan`** at every level `Q ≥ 1`: for forms `L` linearly
-independent at every infinite place and every place of `S₀`, there exists `C₆ ≥ 0` (independent of
-`c` and `Q`) such that `(approxSpan S₀ L c Q).relativeSubspaceLogHeight` is bounded by
-`finrank K (approxSpan S₀ L c Q)` times the weighted sum of local maximum exponents times `log Q`,
-plus `C₆`. -/
-theorem exists_forall_relativeSubspaceLogHeight_approxSpan_le [Finite ι]
-    {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
-    (hLinf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
-    (hLfin : ∀ v ∈ S₀, LinearIndependent K (L v.val)) :
-    ∃ C₆ : ℝ, 0 ≤ C₆ ∧ ∀ (c : AbsoluteValue K ℝ → ι → ℝ) ⦃Q : ℝ⦄, 1 ≤ Q →
-      (approxSpan S₀ L c Q).relativeSubspaceLogHeight ≤
-        (finrank K (approxSpan S₀ L c Q) : ℝ) *
-          (∑ v : InfinitePlace K, (v.mult : ℝ) * (⨆ i, c v.val i) +
-            ∑ v ∈ S₀, ⨆ i, c v.val i) * Real.log Q + C₆ := by
-  cases nonempty_fintype ι
-  obtain ⟨C, hC1, hC⟩ := exists_one_le_forall_mulHeight_plucker_le hLinf hLfin
-  refine ⟨Real.log C, Real.log_nonneg hC1, fun c Q hQ ↦ ?_⟩
-  obtain ⟨x, hxr, hx_span, hx_li⟩ :=
-    Submodule.exists_fun_fin_finrank_span_eq K (approxDomain S₀ L c Q)
-  have hV_eq : Submodule.span K (Set.range x) = approxSpan S₀ L c Q :=
-    hx_span.trans (approxSpan_eq_span S₀ L c Q).symm
-  have hmul := hC c hQ hx_li hxr
-  have hQ0 : 0 < Q := zero_lt_one.trans_le hQ
-  have hC0 : 0 < C := zero_lt_one.trans_le hC1
-  rw [← hV_eq, Submodule.relativeSubspaceLogHeight_span_range hx_li, logHeight_eq_log_mulHeight,
-    hx_span]
-  refine (Real.log_le_log (mulHeight_pos _) hmul).trans_eq ?_
-  rw [Real.log_mul hC0.ne' (Real.rpow_pos_of_pos hQ0 _).ne', Real.log_rpow hQ0]
-  ring
-
-end UpperBound
-
 /-! ### Lower bound outside the exceptional subspace -/
 
 section LowerBound
@@ -598,7 +472,7 @@ private theorem exists_one_le_forall_one_le_mul_mulHeight_plucker_pow {p : ℕ}
   calc (1 : ℝ)
       ≤ mulHeight w := one_le_mulHeight w
     _ ≤ (∏ v : InfinitePlace K, (⨆ s, v (w s)) ^ v.mult) * ∏ v ∈ S₀, ⨆ s, v (w s) :=
-        mulHeight_plucker_le_prod_of_mem_approxDomain hx_li hxr
+        hx_li.mulHeight_plucker_le_prod_of_mem_approxDomain hxr
     _ = (∏ v : InfinitePlace K, (⨆ s, v (w s)) ^ v.mult) * ∏ v : S₀, ⨆ s, v.val (w s) := by
         rw [← S₀.prod_coe_sort]
     _ ≤ (∏ v : InfinitePlace K, Ainf v * mulHeight w *

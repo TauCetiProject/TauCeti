@@ -361,12 +361,13 @@ private theorem IsWeakForm.periodic_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
     Function.Periodic (f ∘ ofComplex) ((12 * N : ℕ) : ℝ) := by
   simpa [mul_comm] using hf.periodic_level.nat_mul 12
 
+omit [NeZero N] in
 /-- The cusp function of a weak form on `Γ(N)` at period `12 N` is meromorphic at `0`. -/
 private theorem IsWeakForm.meromorphicAt_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
     _root_.MeromorphicAt (cuspFunction ((12 * N : ℕ) : ℝ) f) 0 := by
-  simpa using TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-    (Nat.cast_pos.2 (NeZero.pos N)) hf.periodic_level hf.meromorphicAt_cuspFunction_level 12
+  simpa using hf.meromorphicAt_cuspFunction_nat_mul_level 12
 
+omit [NeZero N] in
 /-- The Laurent expansion at period `12 N` of a weak form on `Γ(N)` is its expansion at period
 `N` in the variable `q ^ 12`. -/
 private theorem IsWeakForm.laurentQExpansion_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
@@ -509,6 +510,7 @@ private theorem exists_twist_twelve_mul {σ : ℂ ≃+* ℂ} {d : (ZMod N)ˣ}
       (Matrix.SpecialLinearGroup.conjDiagonal_eq_iff d).2 h]
   exact Gamma_mem'.2 (by rw [map_mul, map_inv, hγ, inv_mul_cancel])
 
+omit [NeZero N] in
 /-- Transfer the translate law from period `12 N` to period `N`, replacing a lifted partner
 by any partner with the same slash action on weak forms of level `N`. -/
 private theorem laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul {g : ℍ → ℂ}
@@ -663,8 +665,7 @@ theorem isAlgebraic_qExpansion_slash_coeff (f : ModularForm Γ k)
   mem_algebraicClosure_iff.mp (f.qExpansion_slash_coeff_mem hΓ
     (algebraicClosure ℚ ℂ).toSubfield
     (mem_algebraicClosure_iff.mpr
-      (((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (NeZero.pos N)).tower_top
-        (A := ℚ)).isAlgebraic)
+      ((ZMod.isPrimitiveRoot_stdAddChar_one N).isIntegral (A := ℚ) (NeZero.pos N)).isAlgebraic)
     (fun n ↦ mem_algebraicClosure_iff.mpr (hf n)) γ n)
 
 end CoefficientField

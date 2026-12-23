@@ -50,6 +50,8 @@ moves supported inside the support of a circuit are its integer multiples.
 * `TauCeti.IsConformal.refl`, `TauCeti.IsConformal.trans`, `TauCeti.IsConformal.antisymm`: the
   conformal order is a partial order.
 * `Matrix.graverBasis_finite`: the Graver basis of an integer matrix is finite.
+* `Matrix.exists_graverBasis_multiset_sum_eq`: every move is the sum of a multiset of Graver
+  elements, each conformal to it.
 * `Matrix.exists_eq_smul_of_mem_circuits`: a move whose support lies in the support of a circuit
   `c` is an integer multiple of `c`.
 * `Matrix.circuits_subset_graverBasis`: every circuit is a Graver element.
@@ -123,6 +125,30 @@ theorem IsConformal.support_subset (hhg : IsConformal h g) : support h ⊆ suppo
 theorem isConformal_neg : IsConformal (-h) (-g) ↔ IsConformal h g := by
   simp only [isConformal_iff, Pi.neg_apply, neg_mul_neg, abs_neg]
 
+/-- The zero vector lies below every vector in the conformal order. -/
+@[simp]
+theorem isConformal_zero_left (g : ι → ℤ) : IsConformal 0 g :=
+  isConformal_iff_toNat_le.2 fun _ => by simp
+
+/-- Only the zero vector lies below the zero vector in the conformal order. -/
+@[simp]
+theorem isConformal_zero_right : IsConformal h 0 ↔ h = 0 := by
+  simp only [isConformal_iff_toNat_le, Pi.zero_apply, neg_zero, Int.toNat_zero, nonpos_iff_eq_zero,
+    funext_iff]
+  exact forall_congr' fun j => by omega
+
+/-- If `h ⊑ g`, then also `g - h ⊑ g`. -/
+theorem IsConformal.sub_left (hhg : IsConformal h g) : IsConformal (g - h) g := by
+  rw [isConformal_iff_toNat_le] at *
+  exact fun j => by have := hhg j; simp only [Pi.sub_apply]; omega
+
+/-- If `h ⊑ g`, then the absolute values of `h` and `g - h` add up to that of `g` in every
+coordinate. -/
+theorem IsConformal.natAbs_add_natAbs_sub (hhg : IsConformal h g) (j : ι) :
+    (h j).natAbs + (g j - h j).natAbs = (g j).natAbs := by
+  have := isConformal_iff_toNat_le.1 hhg j
+  omega
+
 end TauCeti
 
 namespace Matrix
@@ -141,6 +167,22 @@ conformal to `g` equals `g`. -/
 theorem mem_graverBasis : g ∈ A.graverBasis ↔
     g ≠ 0 ∧ A *ᵥ g = 0 ∧ ∀ h, h ≠ 0 → A *ᵥ h = 0 → IsConformal h g → h = g :=
   Iff.rfl
+
+/-- Graver elements are nonzero. -/
+theorem ne_zero_of_mem_graverBasis (hg : g ∈ A.graverBasis) : g ≠ 0 := hg.1
+
+/-- Graver elements are moves of `A`. -/
+theorem mulVec_eq_zero_of_mem_graverBasis (hg : g ∈ A.graverBasis) : A *ᵥ g = 0 := hg.2.1
+
+/-- The zero vector is not a Graver element. -/
+@[simp]
+theorem zero_notMem_graverBasis : (0 : ι → ℤ) ∉ A.graverBasis :=
+  fun h0 => ne_zero_of_mem_graverBasis h0 rfl
+
+/-- Graver elements are conformally minimal: a nonzero move `h ⊑ g` of `A` equals `g`. -/
+theorem eq_of_isConformal_of_mem_graverBasis (hg : g ∈ A.graverBasis) (h0 : h ≠ 0)
+    (hA : A *ᵥ h = 0) (hhg : IsConformal h g) : h = g :=
+  hg.2.2 h h0 hA hhg
 
 /-- The Graver basis is closed under negation. -/
 @[simp]
@@ -183,6 +225,42 @@ theorem exists_mem_graverBasis_isConformal {m : ι → ℤ} (hm0 : m ≠ 0) (hm 
   -- `measure size` relates `h` and `g` exactly when `size h < size g`.
   exact hmin h ⟨h0, hA, hhg.trans hgm⟩ hlt
 
+/-- Every move `x` of `A` is the sum of a multiset of Graver elements of `A`, each conformal to
+`x`. -/
+theorem exists_graverBasis_multiset_sum_eq {x : ι → ℤ} (hx : A *ᵥ x = 0) :
+    ∃ s : Multiset (ι → ℤ), (∀ g ∈ s, g ∈ A.graverBasis ∧ IsConformal g x) ∧ s.sum = x := by
+  -- Strong induction on `∑ j, |x j|`: a move that is neither `0` nor Graver splits as
+  -- `h + (x - h)` with nonzero moves `h, x - h ⊑ x`, both of smaller size.
+  induction hn : ∑ j, (x j).natAbs using Nat.strong_induction_on generalizing x with
+  | _ n ih =>
+  by_cases hx0 : x = 0
+  · exact ⟨0, by simp, by simp [hx0]⟩
+  by_cases hG : x ∈ A.graverBasis
+  · refine ⟨{x}, fun g hg => ?_, Multiset.sum_singleton x⟩
+    obtain rfl := Multiset.mem_singleton.1 hg
+    exact ⟨hG, IsConformal.refl g⟩
+  obtain ⟨h, hh0, hhA, hhx, hne⟩ :
+      ∃ h, h ≠ 0 ∧ A *ᵥ h = 0 ∧ IsConformal h x ∧ h ≠ x := by
+    by_contra hmin
+    push Not at hmin
+    exact hG (mem_graverBasis.2 ⟨hx0, hx, hmin⟩)
+  have hsum : ∑ j, (h j).natAbs + ∑ j, ((x - h) j).natAbs = n := by
+    rw [← hn, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ => hhx.natAbs_add_natAbs_sub j
+  -- The sum of the absolute values of the entries of a nonzero vector is positive.
+  have hpos (y : ι → ℤ) (hy : y ≠ 0) : 0 < ∑ j, (y j).natAbs :=
+    Nat.pos_of_ne_zero fun h0 => hy <| funext fun j =>
+      Int.natAbs_eq_zero.1 <| Finset.sum_eq_zero_iff.1 h0 j (Finset.mem_univ j)
+  have := hpos h hh0
+  have := hpos (x - h) (sub_ne_zero.2 hne.symm)
+  obtain ⟨s, hs, hs'⟩ := ih _ (by omega) hhA rfl
+  obtain ⟨t, ht, ht'⟩ :=
+    ih _ (by omega) (show A *ᵥ (x - h) = 0 by rw [mulVec_sub, hx, hhA, sub_zero]) rfl
+  refine ⟨s + t, fun g hg => ?_, by rw [Multiset.sum_add, hs', ht', add_sub_cancel]⟩
+  rcases Multiset.mem_add.1 hg with hg | hg
+  · exact ⟨(hs g hg).1, (hs g hg).2.trans hhx⟩
+  · exact ⟨(ht g hg).1, (ht g hg).2.trans hhx.sub_left⟩
+
 /-- The *circuits* of an integer matrix `A`: the nonzero moves `c` of `A` of minimal support
 (every nonzero move of `A` whose support lies in that of `c` has the same support as `c`) whose
 entries have no common divisor other than a unit. -/
@@ -203,6 +281,28 @@ theorem mem_circuits : c ∈ A.circuits ↔ c ≠ 0 ∧ A *ᵥ c = 0 ∧
 theorem neg_mem_circuits_iff : -c ∈ A.circuits ↔ c ∈ A.circuits := by
   simp only [mem_circuits, neg_ne_zero, mulVec_neg, neg_eq_zero, support_neg, Pi.neg_apply,
     dvd_neg]
+
+/-- Circuits are nonzero. -/
+theorem ne_zero_of_mem_circuits (hc : c ∈ A.circuits) : c ≠ 0 := hc.1
+
+/-- The zero vector is not a circuit. -/
+@[simp]
+theorem zero_notMem_circuits : (0 : ι → ℤ) ∉ A.circuits :=
+  fun h0 => ne_zero_of_mem_circuits h0 rfl
+
+/-- Circuits are moves of `A`. -/
+theorem mulVec_eq_zero_of_mem_circuits (hc : c ∈ A.circuits) : A *ᵥ c = 0 := hc.2.1
+
+/-- Circuits have minimal support: a nonzero move of `A` whose support lies in that of a circuit
+`c` has the same support as `c`. -/
+theorem support_eq_of_mem_circuits (hc : c ∈ A.circuits) (h0 : h ≠ 0) (hA : A *ᵥ h = 0)
+    (hsupp : support h ⊆ support c) : support h = support c :=
+  hc.2.2.1 h h0 hA hsupp
+
+/-- Circuits are primitive: a common divisor of the entries of a circuit is a unit. -/
+theorem isUnit_of_dvd_of_mem_circuits (hc : c ∈ A.circuits) {d : ℤ} (hd : ∀ j, d ∣ c j) :
+    IsUnit d :=
+  hc.2.2.2 d hd
 
 /-- A move of `A` whose support lies in the support of a circuit `c` of `A` is an integer multiple
 of `c`. -/
@@ -241,6 +341,14 @@ theorem exists_eq_smul_of_mem_circuits (hc : c ∈ A.circuits) (hh : A *ᵥ h = 
   exact ⟨p * q, funext fun k => by
     simp only [Pi.smul_apply, smul_eq_mul]
     linear_combination p * hpk k - h k * hunit⟩
+
+/-- A move `h` of `A` whose support lies in the support of a circuit `c` is proportional to it:
+`c j * h k = h j * c k` for all `j` and `k`. -/
+theorem mul_eq_mul_of_mem_circuits (hc : c ∈ A.circuits) (hA : A *ᵥ h = 0)
+    (hsupp : support h ⊆ support c) (j k : ι) : c j * h k = h j * c k := by
+  obtain ⟨t, rfl⟩ := exists_eq_smul_of_mem_circuits hc hA hsupp
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring
 
 /-- **Circuits are Graver elements.** Every circuit of an integer matrix lies in its Graver
 basis. -/

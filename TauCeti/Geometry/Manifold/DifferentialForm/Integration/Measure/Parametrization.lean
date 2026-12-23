@@ -22,9 +22,9 @@ coefficient
 
 of `ψ` on the images of the basis vectors
 (`TauCeti.RoughForm.map_withDensity_restrict_eq_restrict_image`). In particular the mass
-`|ψ|(q(V))` is the integral of this coefficient over `V`
-(`TauCeti.RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image`). For `P = ℝᵏ` and its
-standard basis, the Haar measure is Lebesgue measure.
+`|ψ|(q(W))` of the image of a measurable subset `W ⊆ V` is the integral of this coefficient over
+`W` (`TauCeti.RoughForm.lintegral_ofReal_abs_apply_mfderiv_eq_measure_image`). For `P = ℝᵏ` and
+its standard basis, the Haar measure is Lebesgue measure.
 
 No invertibility of the differential of `q` is assumed: where it is not invertible the coefficient
 vanishes. This is the change of variables `MeasurableEmbedding.map_measure_mpullback` for `|ψ|`,
@@ -98,23 +98,26 @@ theorem map_withDensity_restrict_eq_restrict_image (ψ : RoughForm I N ℝ k) (b
   exact hf.map_measure_mpullback hfd _
 
 /-- **The mass of a parametrized set.** If `q : P → N` is differentiable and injective on an open
-set `V`, then the measure `|ψ|` of the image `q(V)` is the integral over `V`, for the Haar measure
-of a basis `b` of `P`, of the absolute value of the coefficient `ψ_(q x)(dq_x b₁, …, dq_x bₖ)`. -/
+set `V`, then the measure `|ψ|` of the image `q(W)` of a measurable subset `W ⊆ V` is the integral
+over `W`, for the Haar measure of a basis `b` of `P`, of the absolute value of the coefficient
+`ψ_(q x)(dq_x b₁, …, dq_x bₖ)`. -/
 theorem lintegral_ofReal_abs_apply_mfderiv_eq_measure_image (ψ : RoughForm I N ℝ k)
-    (b : Basis (Fin k) ℝ P) {q : P → N} {V : Set P} (hV : IsOpen V)
-    (hq : MDifferentiableOn 𝓘(ℝ, P) I q V) (hinj : InjOn q V) :
-    ∫⁻ x in V, ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)| ∂b.addHaar =
-      ψ.measure (q '' V) := by
+    (b : Basis (Fin k) ℝ P) {q : P → N} {V W : Set P} (hV : IsOpen V)
+    (hq : MDifferentiableOn 𝓘(ℝ, P) I q V) (hinj : InjOn q V) (hW : MeasurableSet W)
+    (hWV : W ⊆ V) :
+    ∫⁻ x in W, ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)| ∂b.addHaar =
+      ψ.measure (q '' W) := by
   have hΦ : AEMeasurable q ((b.addHaar.restrict V).withDensity fun x ↦
       ENNReal.ofReal |ψ (q x) fun l ↦ mfderiv 𝓘(ℝ, P) I q x (b l)|) :=
-    ((hq.continuousOn).aemeasurable hV.measurableSet).mono_ac
+    (hq.continuousOn.aemeasurable hV.measurableSet).mono_ac
       (withDensity_absolutelyContinuous _ _)
-  have h := congrArg (fun ν : Measure N ↦ ν univ)
-    (map_withDensity_restrict_eq_restrict_image ψ b hV hq hinj)
-  simp only [Measure.map_apply_of_aemeasurable hΦ MeasurableSet.univ, preimage_univ,
-    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    Measure.restrict_apply MeasurableSet.univ, univ_inter] at h
-  exact h
+  -- By the Lusin–Souslin theorem, the injective continuous image `q(W)` is measurable.
+  have hqW : MeasurableSet (q '' W) :=
+    hW.image_of_continuousOn_injOn (hq.continuousOn.mono hWV) (hinj.mono hWV)
+  have h := DFunLike.congr_fun (map_withDensity_restrict_eq_restrict_image ψ b hV hq hinj) (q '' W)
+  rwa [Measure.map_apply_of_aemeasurable hΦ hqW, withDensity_apply' _ _,
+    Measure.restrict_restrict' hV.measurableSet, hinj.preimage_image_inter hWV,
+    Measure.restrict_apply hqW, inter_eq_left.2 (image_mono hWV)] at h
 
 end RoughForm
 

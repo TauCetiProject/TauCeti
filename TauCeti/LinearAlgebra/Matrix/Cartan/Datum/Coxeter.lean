@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coxeter.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.GroupTheory.Coxeter.Artin
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
@@ -49,6 +50,7 @@ on `Y` follows by the perfect pairing.
 
 * `TauCeti.CartanDatum.coreflection_mul_coreflection_pow_coxeterMatrix`,
   `TauCeti.CartanDatum.reflection_mul_reflection_pow_coxeterMatrix`: the Coxeter relations.
+* `TauCeti.CartanDatum.isLiftable_coreflection`: the braid relations of length `mᵢⱼ` on `Y`.
 * `TauCeti.CartanDatum.weightCoxeterHom_injective`,
   `TauCeti.CartanDatum.coweightCoxeterHom_injective`: both actions are faithful.
 * `TauCeti.CartanDatum.orderOf_coreflection_mul_coreflection`: `sᵢ sⱼ` has order exactly `mᵢⱼ`,
@@ -105,6 +107,12 @@ theorem reflection_mul_reflection_pow_coxeterMatrix (i j : ι) :
   exact reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix _ hij
     (D.cartan_eq_zero_iff i j) _ _ (by rw [LinearMap.flip_apply, pairing_root_coroot, Int.cast_id])
     (by rw [LinearMap.flip_apply, pairing_root_coroot, Int.cast_id])
+
+/-- **The braid relations on `Y`**: for all `i` and `j`, the two alternating words
+`sᵢ sⱼ sᵢ ⋯` and `sⱼ sᵢ sⱼ ⋯` of length `mᵢⱼ` in the simple reflections of `Y` are equal. -/
+theorem isLiftable_coreflection : ArtinGroup.IsLiftable D.coxeterMatrix D.coreflection :=
+  (ArtinGroup.isLiftable_iff _ _).mpr
+    (D.coxeterMatrix.isLiftable_iff.mp D.coreflection_mul_coreflection_pow_coxeterMatrix).2
 
 /-! ### The actions of the Coxeter group -/
 

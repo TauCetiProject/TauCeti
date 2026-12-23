@@ -14,9 +14,11 @@ import TauCeti.Data.Finset.Jumps
 /-! # Polynomial signs between roots in a real closed field
 
 Signs are constant on root-free intervals, so a polynomial without roots has the sign of its
-leading coefficient everywhere. A polynomial without roots in `Set.Ici b` has at `b` the sign
-of its leading coefficient, and one without roots in `Set.Iic b` has at `b` the sign of
-`leadingCoeff * (-1) ^ natDegree`. Up to the next root on either side of a point,
+leading coefficient everywhere. More generally, away from the roots, the sign is determined by
+that coefficient and the parity of the number of roots strictly to the right, with multiplicity
+(`Polynomial.sign_eval_of_notMem_roots_toFinset`). A polynomial without roots in `Set.Ici b`
+has at `b` the sign of its leading coefficient, and one without roots in `Set.Iic b` has at `b`
+the sign of `leadingCoeff * (-1) ^ natDegree`. Up to the next root on either side of a point,
 a polynomial has the algebraic one-sided signs `derivSignLeft` and `derivSignRight` of that point.
 Consequently a polynomial changes sign across an isolated root exactly when the root has odd
 multiplicity, and at a simple root the signs on either side are determined by the sign of the
@@ -87,6 +89,31 @@ theorem sign_eval_eq_sign_leadingCoeff_of_forall_eval_ne_zero (p : R[X])
     (hp : ∀ x, p.eval x ≠ 0) (x : R) :
     SignType.sign (p.eval x) = SignType.sign p.leadingCoeff :=
   p.sign_eval_eq_sign_leadingCoeff_of_forall_mem_Ici fun y _ => hp y
+
+/-- Away from its roots a polynomial has the sign of its leading coefficient times `-1` for
+each root lying to the right of `t`, counted with multiplicity. For the zero
+polynomial the root set is empty and both signs are zero. -/
+theorem sign_eval_of_notMem_roots_toFinset (p : R[X]) {t : R} (ht : t ∉ p.roots.toFinset) :
+    SignType.sign (p.eval t) = SignType.sign p.leadingCoeff *
+      (-1 : SignType) ^ ∑ r ∈ p.roots.toFinset with t < r, p.rootMultiplicity r := by
+  obtain ⟨q, hprod, -, hq⟩ := p.exists_prod_multiset_X_sub_C_mul
+  have hsign : SignType.sign (q.eval t) = SignType.sign q.leadingCoeff := by
+    rcases eq_or_ne q 0 with rfl | hne
+    · simp
+    refine q.sign_eval_eq_sign_leadingCoeff_of_forall_eval_ne_zero (fun r hr ↦ ?_) t
+    simpa [hq] using (mem_roots hne).2 hr
+  have hlc := congrArg leadingCoeff hprod
+  rw [leadingCoeff_mul, (monic_multisetProd_X_sub_C _).leadingCoeff, one_mul] at hlc
+  have heval := congrArg (eval t) hprod
+  rw [prod_multiset_root_eq_finset_root, eval_mul, eval_prod] at heval
+  rw [← heval, sign_mul, hsign, hlc, mul_comm]
+  congr 1
+  rw [← signHom_apply, map_prod, ← Finset.prod_pow_eq_pow_sum, Finset.prod_filter]
+  refine Finset.prod_congr rfl fun r hr ↦ ?_
+  rw [signHom_apply, eval_pow, eval_sub, eval_X, eval_C, sign_pow]
+  rcases lt_or_gt_of_ne (ne_of_mem_of_not_mem hr ht) with h | h
+  · simp [sign_pos (sub_pos.2 h), h.not_gt]
+  · simp [sign_neg (sub_neg.2 h), h]
 
 /-- A polynomial without roots in `Set.Iic b` has at `b` the sign of
 `p.leadingCoeff * (-1) ^ p.natDegree`. -/

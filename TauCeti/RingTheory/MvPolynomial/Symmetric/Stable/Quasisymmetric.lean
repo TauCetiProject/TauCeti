@@ -29,7 +29,8 @@ since the specializations preserve degree and split along the alphabet
 Assembled over all `d`, these maps form the algebra map `Λ_R → QSym_R` of
 `AlgHom.toQuasisymmetricFunction` defined by the character `f ↦ f(1)`, and it is the inclusion
 `ι` of the symmetric functions into the quasisymmetric functions
-(`TauCeti.SymmetricFunction.toQuasisymmetricFunction_eval_one`).
+(`TauCeti.SymmetricFunction.toQuasisymmetricFunction_eval_one`), also as a morphism of bialgebras
+(`TauCeti.SymmetricFunction.toQuasisymmetricFunctionBialgHom_eval_one`).
 The inclusion `ι` also commutes with the evaluations at finite families
 (`TauCeti.SymmetricFunction.eval_toQuasisymmetricFunction`).
 
@@ -75,5 +76,14 @@ theorem toQuasisymmetricFunction_eval_one :
   AlgHom.ext fun x => QuasisymmetricFunction.ext_specialization fun d => by
     rw [AlgHom.specialization_toQuasisymmetricFunction, toQuasisymmetricPolynomial_eval_one,
       specialization_toQuasisymmetricFunction]
+
+/-- **The morphism of bialgebras `Λ_R → QSym_R` attached to the character `f ↦ f(1)` of the
+symmetric functions is the inclusion `ι`.** -/
+theorem toQuasisymmetricFunctionBialgHom_eval_one :
+    (eval R (1 : Fin 1 → R)).toQuasisymmetricFunctionBialgHom (isHomogeneous_comul R)
+      (algebraMap_summand_zero_surjective R) = toQuasisymmetricFunctionBialgHom R :=
+  BialgHom.coe_toAlgHom_injective (by
+    rw [AlgHom.toQuasisymmetricFunctionBialgHom_toAlgHom, toQuasisymmetricFunction_eval_one,
+      toQuasisymmetricFunctionBialgHom_toAlgHom])
 
 end TauCeti.SymmetricFunction

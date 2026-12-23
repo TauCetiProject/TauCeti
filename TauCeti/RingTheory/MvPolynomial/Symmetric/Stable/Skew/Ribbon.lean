@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Composition.Complement
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Ribbon
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.JacobiTrudi
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Ribbon
@@ -30,6 +31,9 @@ and the product rule `R_α R_β = R_(α · β) + R_(α ⊙ β)` of `NSym` become
 `r_α r_β = r_(α · β) + r_(α ⊙ β)` of ribbon Schur functions, for nonempty `α` and `β`, where
 `α · β` is the concatenation and `α ⊙ β` adds the last part of `α` to the first part of `β`.
 
+The involution `ω` permutes the ribbon Schur functions: `ω r_α = r_(αᵗ)`, where the conjugate
+`αᵗ = Composition.conjugate α` is the reverse of the complement `αᶜ`.
+
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.ribbonSchur R α`: the ribbon Schur function `r_α`.
@@ -46,6 +50,9 @@ and the product rule `R_α R_β = R_(α · β) + R_(α ⊙ β)` of `NSym` become
   `TauCeti.SymmetricFunction.of_ribbonSchur_apply`: `r_α` is homogeneous of degree `n`.
 * `TauCeti.SymmetricFunction.ribbonSchur_single`, `TauCeti.SymmetricFunction.ribbonSchur_ones`:
   `r_(n) = h_n` and `r_(1, …, 1) = e_n`.
+* `TauCeti.SymmetricFunction.ribbonSchur_of_composition_zero`: `r_∅ = 1`.
+* `TauCeti.SymmetricFunction.ribbonSchur_reverse`: `r_(αʳ) = r_α`.
+* `TauCeti.SymmetricFunction.omega_ribbonSchur`: `ω r_α = r_(αᵗ)`.
 * `TauCeti.SymmetricFunction.specialization_ribbonSchur`: `r_α` specializes in `N` variables to
   the ribbon Schur polynomial.
 
@@ -58,6 +65,13 @@ The comparison of `r_α` with `π(R_α)` goes through the skew Jacobi–Trudi id
 first column gives `r_(α · (b)) = r_α h_b - r_(α ⊙ (b))`, which is the case `β = (b)` of the
 product rule `TauCeti.NoncommSymmetricFunction.ribbon_mul_ribbon` of `NSym`, so `r_α = π(R_α)`
 follows by induction on the number of parts.
+
+The identity `ω r_α = r_(αᵗ)` is proved in the form `ω r_α = r_(αᶜ)`, using `r_(αʳ) = r_α`, by the
+same induction on the number of parts: `ω` turns the product rule
+`r_γ r_(b) = r_(γ · (b)) + r_(γ ⊙ (b))` into the product rule for `r_(γᶜ) r_((b)ᶜ)`, since
+`(γ · (b))ᶜ = γᶜ ⊙ (b)ᶜ` and `(γ ⊙ (b))ᶜ = γᶜ · (b)ᶜ` (`Composition.complement_append`,
+`Composition.complement_nearAppend`). The induction starts from `ω h_n = e_n`, that is,
+`ω r_(n) = r_(1, …, 1)`.
 
 ## References
 
@@ -360,6 +374,78 @@ theorem ribbonSchur_ones : ribbonSchur R (Composition.ones n) = of _ n (stableEs
     Composition.rowLen_ribbonOuter_ones_le, Matrix.det_unique, Matrix.of_apply,
     Composition.ribbonInner_ones]
   simp
+
+/-- **The ribbon Schur function of the empty composition** is `1`. -/
+@[simp]
+theorem ribbonSchur_of_composition_zero (α : Composition 0) : ribbonSchur R α = 1 := by
+  rw [← NoncommSymmetricFunction.toSymmetricFunction_ribbon,
+    NoncommSymmetricFunction.ribbon_of_composition_zero, map_one]
+
+/-- **Ribbon Schur functions are invariant under reversal**: `r_(αʳ) = r_α`, where the reverse
+`αʳ` lists the parts of `α` in the opposite order. -/
+@[simp]
+theorem ribbonSchur_reverse (α : Composition n) : ribbonSchur R α.reverse = ribbonSchur R α := by
+  -- The compositions refined by `αʳ` are the reverses of those refined by `α`, and
+  -- `h_(βʳ) = h_β` since `Λ_R` is commutative.
+  rw [ribbonSchur_eq_sum_neg_one_pow_mul_prod_of_stableHsymm,
+    ribbonSchur_eq_sum_neg_one_pow_mul_prod_of_stableHsymm]
+  refine Finset.sum_nbij' Composition.reverse Composition.reverse (fun β hβ => ?_)
+    (fun β hβ => ?_) (fun β _ => β.reverse_reverse) (fun β _ => β.reverse_reverse) fun β _ => ?_
+  · rw [Finset.mem_filter_univ] at hβ ⊢
+    rwa [← Composition.boundaries_reverse_subset_boundaries_reverse_iff, β.reverse_reverse]
+  · rw [Finset.mem_filter_univ] at hβ ⊢
+    rwa [Composition.boundaries_reverse_subset_boundaries_reverse_iff]
+  · rw [α.length_reverse]
+    congr 1
+    · rw [β.length_reverse]
+    · exact (Fintype.prod_equiv ((finCongr β.length_reverse).trans Fin.revPerm) _ _ fun i =>
+        congrArg (fun k => of _ k (stableHsymm R k)) (by simp)).symm
+
+/-- **`ω r_α = r_(αᵗ)`**: the involution `ω` sends the ribbon Schur function of a composition `α`
+to that of its conjugate `αᵗ`, the reverse of the complement `αᶜ`. -/
+@[simp]
+theorem omega_ribbonSchur (α : Composition n) :
+    omega R (ribbonSchur R α) = ribbonSchur R α.conjugate := by
+  -- Prove `ω r_α = r_(αᶜ)` by induction on the number of parts, using the product rule
+  -- `r_γ r_(b) = r_(γ · (b)) + r_(γ ⊙ (b))`, `(γ · (b))ᶜ = γᶜ ⊙ (b)ᶜ` and `(γ ⊙ (b))ᶜ = γᶜ · (b)ᶜ`.
+  rw [← Composition.reverse_complement, ribbonSchur_reverse]
+  induction hL : α.length using Nat.strong_induction_on generalizing n with
+  | _ L ih =>
+  obtain _ | _ | k := L
+  · -- The empty composition.
+    obtain rfl := α.length_eq_zero.1 hL
+    simp
+  · -- A single part: `ω h_n = e_n`.
+    have hn : 0 < n := α.length_pos_iff.1 (by omega)
+    obtain rfl := (Composition.eq_single_iff_length hn).2 hL
+    rw [ribbonSchur_single, omega_of_stableHsymm, Composition.complement_single, ribbonSchur_ones]
+  · -- Write `α = γ · (b)`, with `γ` nonempty since `α` has at least two parts.
+    induction α using Composition.recOnAppendSingle with
+    | zero => simp at hL
+    | append_single b' m γ _ =>
+    set b := b' + 1
+    have hb : b ≠ 0 := b'.succ_ne_zero
+    have hγ : γ.length = k + 1 := by
+      rw [Composition.length_append, Composition.single_length] at hL
+      omega
+    have hm : m ≠ 0 := (γ.length_pos_iff.1 (by omega)).ne'
+    have hδ : (γ.nearAppend (Composition.single b b'.succ_pos)).length = k + 1 := by
+      rw [Composition.length_nearAppend _ _ hm hb, hγ, Composition.single_length,
+        Nat.add_sub_cancel]
+    have hmul' := ribbonSchur_mul_ribbonSchur (R := R) γ.complement
+      (Composition.single b b'.succ_pos).complement hm hb
+    rw [← Composition.complement_append,
+      ← Composition.complement_nearAppend] at hmul'
+    calc omega R (ribbonSchur R (γ.append (Composition.single b b'.succ_pos)))
+        = omega R (ribbonSchur R γ * ribbonSchur R (Composition.single b b'.succ_pos) -
+            ribbonSchur R (γ.nearAppend (Composition.single b b'.succ_pos))) := by
+          rw [eq_sub_of_add_eq (ribbonSchur_mul_ribbonSchur (R := R) γ _ hm hb).symm]
+      _ = ribbonSchur R γ.complement * ribbonSchur R (Composition.single b b'.succ_pos).complement -
+            ribbonSchur R (γ.nearAppend (Composition.single b b'.succ_pos)).complement := by
+          rw [map_sub, map_mul, ih _ (by omega) γ hγ, ih _ (by omega) _ hδ,
+            ih _ (by omega) _ (Composition.single_length _)]
+      _ = ribbonSchur R (γ.append (Composition.single b b'.succ_pos)).complement := by
+          rw [hmul', add_sub_cancel_left]
 
 /-- **`r_α` specializes to the ribbon Schur polynomial** in `N` variables. -/
 @[simp]

@@ -37,10 +37,11 @@ the corresponding parametrization, including linear and curved slices.
 * `TauCeti.hasMFDerivAt_extChartAt_symm_add_of_hasFDerivAt`: without boundary, the curved slice
   `v ↦ φ⁻¹(φ x + f v)`, for `f` vanishing at `0` with derivative `L` there, has derivative `L` at
   `0`; `TauCeti.hasMFDerivAt_extChartAt_symm_add` is the linear case `f = L`.
-* `TauCeti.injOn_extChartAt_symm_add_add`: the slice `z ↦ φ⁻¹(φ x + (z + g z))` along a graph
-  over the range of a projection `Q`, with `g` valued in the kernel of `Q`, is injective where it
-  lands in the chart target; `TauCeti.apply_extChartAt_extChartAt_symm_add_add_sub`: there `Q`
-  reads the parameter back from the chart; and
+* `TauCeti.injOn_extChartAt_symm_add_add`: the slice `z ↦ φ⁻¹(c + (z + g z))` around a point `c`
+  of the model space, such as `φ x`, along a graph over the range of a projection `Q`, with `g`
+  valued in the kernel of `Q`, is injective where it lands in the chart target;
+  `TauCeti.apply_extChartAt_extChartAt_symm_add_add_sub`: for `c = φ x`, `Q` reads the parameter
+  back from the chart; and
   `TauCeti.isDiffImmersionAt_extChartAt_symm_add_add`: as a map on the range of `Q`, it is an
   immersion wherever `g` is differentiable and the slice lands in the chart target.
 -/
@@ -174,13 +175,14 @@ theorem hasMFDerivAt_extChartAt_symm_add [I.Boundaryless] (x : M) (L : E' →L[�
     HasMFDerivAt 𝓘(𝕜, E') I (fun v ↦ (extChartAt I x).symm (extChartAt I x x + L v)) 0 L :=
   hasMFDerivAt_extChartAt_symm_add_of_hasFDerivAt x (map_zero L) L.hasFDerivAt
 
-/-- The slice `z ↦ φ⁻¹(φ x + (z + g z))` through `x`, in the preferred extended chart `φ` at `x`,
-along the graph of a map `g` valued in the kernel of a projection `Q`, is injective on a set `D` of
-points of the range of `Q` on which `φ x + (z + g z)` lies in the chart target. -/
-theorem injOn_extChartAt_symm_add_add {x : M} {Q : E →L[𝕜] E} (hQ : IsIdempotentElem Q)
+/-- The slice `z ↦ φ⁻¹(c + (z + g z))` around a point `c` of the model space, such as `φ x`, in the
+preferred extended chart `φ` at `x`, along the graph of a map `g` valued in the kernel of a
+projection `Q`, is injective on a set `D` of points of the range of `Q` on which `c + (z + g z)`
+lies in the chart target. -/
+theorem injOn_extChartAt_symm_add_add {x : M} {c : E} {Q : E →L[𝕜] E} (hQ : IsIdempotentElem Q)
     {g : E → E} (hQg : ∀ z, Q (g z) = 0) {D : Set E} (hD : D ⊆ Set.range Q)
-    (hDt : ∀ z ∈ D, extChartAt I x x + (z + g z) ∈ (extChartAt I x).target) :
-    Set.InjOn (fun z ↦ (extChartAt I x).symm (extChartAt I x x + (z + g z))) D := by
+    (hDt : ∀ z ∈ D, c + (z + g z) ∈ (extChartAt I x).target) :
+    Set.InjOn (fun z ↦ (extChartAt I x).symm (c + (z + g z))) D := by
   intro z hz w hw hzw
   have h := congrArg Q (add_left_cancel ((extChartAt I x).symm.injOn (hDt z hz) (hDt w hw) hzw))
   obtain ⟨z', rfl⟩ := hD hz

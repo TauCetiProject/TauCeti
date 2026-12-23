@@ -43,8 +43,13 @@ from its principal root is `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc`.
   of `z e^{iφ}` is `arg z + φ`.
 * `TauCeti.neg_cpow_of_arg_nonpos`, `TauCeti.neg_cpow_of_arg_pos`: `(-z)^s = e^{±iπs} z^s`, with
   the upper sign for `arg z ≤ 0` and the lower sign for `0 < arg z`.
+* `TauCeti.eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I`: the principal phase of
+  `z e^{mπi}` is `arg z + mπ` only for `m = 0`, for `m = 1` with `z ≠ 0` and `arg z ≤ 0`, and for
+  `m = -1` with `0 < arg z`; in the last two cases `z e^{mπi} = -z`.
 * `Complex.norm_one_add_cpow_le_of_abs_arg_le`: on the sector `|arg u| ≤ π - δ` the power
   `(1 + u) ^ c` grows at most like `(1 + ‖u‖) ^ max 0 c.re`.
+* `Complex.tendsto_cpow_cobounded_sector`: for `r > 0`, `z ↦ z ^ r` carries infinity in the
+  closed sector `|arg z| ≤ θ` to infinity in the closed sector `|arg w| ≤ r θ`.
 -/
 
 public section
@@ -217,6 +222,34 @@ theorem neg_cpow_of_arg_pos {z : ℂ} (hz : 0 < arg z) (s : ℂ) :
   rw [neg_neg] at h
   rw [h, ← mul_assoc, ← exp_add, neg_add_cancel, exp_zero, one_mul]
 
+/-- The principal phase of `z e^{mπi}` is `arg z + mπ` only for the rotations that keep it in
+`(-π, π]`: `m = 0`; `m = 1`, for `z ≠ 0` with `arg z ≤ 0`; and `m = -1`, for `0 < arg z`. In the
+last two cases `z e^{mπi} = -z`. -/
+theorem eq_zero_or_one_or_neg_one_of_arg_mul_exp_int_mul_pi_mul_I {z : ℂ} {m : ℤ}
+    (h : arg (z * exp (m * Real.pi * I)) = arg z + m * Real.pi) :
+    m = 0 ∨ m = 1 ∧ z ≠ 0 ∧ arg z ≤ 0 ∧ z * exp (m * Real.pi * I) = -z ∨
+      m = -1 ∧ 0 < arg z ∧ z * exp (m * Real.pi * I) = -z := by
+  have h₁ := neg_pi_lt_arg (z * exp (m * Real.pi * I))
+  have h₂ := arg_le_pi (z * exp (m * Real.pi * I))
+  have h₃ := neg_pi_lt_arg z
+  have h₄ := arg_le_pi z
+  rw [h] at h₁ h₂
+  have hm₁ : m < 2 := by
+    have : (m : ℝ) < 2 := by nlinarith [Real.pi_pos]
+    exact_mod_cast this
+  have hm₂ : -2 < m := by
+    have : (-2 : ℝ) < m := by nlinarith [Real.pi_pos]
+    exact_mod_cast this
+  obtain rfl | rfl | rfl : m = -1 ∨ m = 0 ∨ m = 1 := by omega
+  · push_cast at h₁
+    exact Or.inr (Or.inr ⟨rfl, by linarith, by simp [neg_mul, exp_neg]⟩)
+  · exact Or.inl rfl
+  · push_cast at h₂ h
+    refine Or.inr (Or.inl ⟨rfl, ?_, by linarith, by simp⟩)
+    rintro rfl
+    simp only [zero_mul, arg_zero, zero_add] at h
+    linarith [Real.pi_pos]
+
 end TauCeti
 
 namespace Complex
@@ -235,6 +268,24 @@ theorem norm_one_add_cpow_le_of_abs_arg_le {u : ℂ} {δ : ℝ} (hδ : 0 < δ)
   gcongr ?_ * ?_ * _
   exact Real.rpow_le_rpow_of_nonpos (TauCeti.sin_half_pos_of_abs_arg_le hδ hu)
     (sin_half_le_cos_half_arg_of_abs_arg_le hδ.le hu) (min_le_left _ _)
+
+open Bornology Filter Topology in
+/-- For `0 < r`, the principal power `z ↦ z ^ r` carries the filter at infinity in the closed
+sector `|arg z| ≤ θ` to the filter at infinity in the closed sector `|arg w| ≤ r θ`. -/
+theorem tendsto_cpow_cobounded_sector {r : ℝ} (hr : 0 < r) (θ : ℝ) :
+    Tendsto (fun z : ℂ => z ^ (r : ℂ)) (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ})
+      (cobounded ℂ ⊓ 𝓟 {w : ℂ | |arg w| ≤ r * θ}) := by
+  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    exact (((tendsto_rpow_atTop hr).comp tendsto_norm_cobounded_atTop).mono_left
+      inf_le_left).congr fun z => (norm_cpow_real z r).symm
+  filter_upwards [mem_inf_of_right (mem_principal_self _)] with z (hz : |arg z| ≤ θ)
+  rcases lt_or_ge (r * θ) Real.pi with h | h
+  · have harg : arg z * r ∈ Set.Ioc (-Real.pi) Real.pi := ⟨by nlinarith [neg_abs_le (arg z)],
+      by nlinarith [le_abs_self (arg z)]⟩
+    simp only [TauCeti.arg_cpow_of_arg_mul_mem_Ioc harg, abs_mul, abs_of_pos hr]
+    nlinarith
+  · exact (abs_arg_le_pi _).trans h
 
 end Complex
 

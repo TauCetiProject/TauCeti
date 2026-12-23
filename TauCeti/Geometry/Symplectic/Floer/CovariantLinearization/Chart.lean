@@ -65,7 +65,14 @@ This file shows that the intrinsic Floer operator on `M`
   Indeed `ξ` is the variation field of the family `φ⁻¹ (φ ∘ u + a Ξ)`, which is `u` at `a = 0`
   (`PartialDiffeomorph.exists_family_curveVelocity_eq`),
   and the covariant linearization at `z` only depends on the germ of the field at `z`
-  (`TauCeti.SmoothTwoForm.floerLinearization_congr_of_eventuallyEq`).
+  (`TauCeti.SmoothTwoForm.floerLinearization_congr_of_eventuallyEq`). No regularity of the
+  Hamiltonian vector fields of `K_s(z, ·)` and `K_t(z, ·)` is assumed: near `u z` these
+  Hamiltonians are the `C²` functions `K'_s(z, ·) ∘ φ` and `K'_t(z, ·) ∘ φ`.
+  For a cylindrical datum `K = H_t dt`, read in the chart as `K' = H'_t dt`, only `H'_t` at the
+  single time `t = z.2` enters
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.mvfderiv_floerLinearization_eq_of_cylindrical`), and
+  `φ ∘ u` then solves the coordinate equation at `z`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.floerOperator_comp_eq_zero_of_cylindrical`).
 * **Frames.** For a frame `Φ w : F → T_(u w) M` along `u` read in the chart as `Ψ = dφ ∘ Φ`, the
   linearization of the field `Φ e` is read as `(C Ψ + ∂_s Ψ + J' ∂_t Ψ) e`, where `C` is the
   zeroth-order part `TauCeti.SymplecticForm.floerLinearizationCoeff` of the linearization of the
@@ -172,14 +179,25 @@ theorem floerLinearization_comp (hω : ω.IsNondegenerate)
     (hKs : Ks z =ᶠ[𝓝 (u q z)] Ks' z ∘ φ) (hKt : Kt z =ᶠ[𝓝 (u q z)] Kt' z ∘ φ)
     (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (u q z))
-    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (u q z))
-    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (u q z))
     (hJ' : DifferentiableAt ℝ (J' z) (φ (u q z)))
     (hKs' : ContDiffAt ℝ 2 (Ks' z) (φ (u q z))) (hKt' : ContDiffAt ℝ 2 (Kt' z) (φ (u q z)))
     (hF : ω.floerOperator J Ks Kt (u q) z = 0) :
     mvfderiv I φ (u q z)
         (ω.floerLinearization cov J Ks Kt (u q) (fun w ↦ curveVelocity I (fun a ↦ u a w) q) z) =
       ω₀.floerLinearization J' Ks' Kt' (φ ∘ u q) (fun w ↦ deriv (fun a ↦ φ (u a w)) q) z := by
+  -- Near `u q z` the Hamiltonian `K z` is the `C²` function `K' z ∘ φ`, so its Hamiltonian vector
+  -- field is differentiable at `u q z`.
+  have hX {K : ℝ × ℝ → M → ℝ} {K' : ℝ × ℝ → V → ℝ} (hK : K z =ᶠ[𝓝 (u q z)] K' z ∘ φ)
+      (hK' : ContDiffAt ℝ 2 (K' z) (φ (u q z))) :
+      MDiffAt (T% (ω.hamiltonianVectorField (K z))) (u q z) := by
+    have hKu :
+        ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (1 + 1) (uncurry fun (_ : ℝ) ↦ K z) (0, u q z) := by
+      rw [one_add_one_eq_two]
+      exact ((hK'.contMDiffAt.comp _ hφ).congr_of_eventuallyEq hK).comp (0, u q z) contMDiffAt_snd
+    exact ((hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp) hKu).comp (u q z)
+      (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt one_ne_zero
+  have hXs := hX hKs hKs'
+  have hXt := hX hKt hKt'
   have hγ : ContMDiffAt 𝓘(ℝ, ℝ) I 2 (fun a ↦ u a z) q :=
     hu.comp q (contMDiffAt_iff_contDiffAt.2 (contDiffAt_id.prodMk contDiffAt_const))
   have hγc : ContinuousAt (fun a ↦ u a z) q := hγ.continuousAt
@@ -231,8 +249,6 @@ theorem floerLinearization_comp_of_partialDiffeomorph (hω : ω.IsNondegenerate)
     (hKs : Ks z =ᶠ[𝓝 (u q z)] Ks' z ∘ φ) (hKt : Kt z =ᶠ[𝓝 (u q z)] Kt' z ∘ φ)
     (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (u q z))
-    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (u q z))
-    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (u q z))
     (hJ' : DifferentiableAt ℝ (J' z) (φ (u q z)))
     (hKs' : ContDiffAt ℝ 2 (Ks' z) (φ (u q z))) (hKt' : ContDiffAt ℝ 2 (Kt' z) (φ (u q z)))
     (hF : ω.floerOperator J Ks Kt (u q) z = 0) :
@@ -246,7 +262,7 @@ theorem floerLinearization_comp_of_partialDiffeomorph (hω : ω.IsNondegenerate)
       ∀ v, mvfderiv I φ y (J z y v) = J' z (φ y) (mvfderiv I φ y v) := by
     filter_upwards [φ.open_source.mem_nhds hsrc, hJchart] with y hy hJy
     exact ⟨(φ.bijective_mvfderiv (by simp) hy).surjective, hform y hy, hJy⟩
-  exact hω.floerLinearization_comp cov htor hu hφ hchart hKs hKt hJ hXs hXt hJ' hKs' hKt' hF
+  exact hω.floerLinearization_comp cov htor hu hφ hchart hKs hKt hJ hJ' hKs' hKt' hF
 
 /-- **The linearized Floer operator in a Darboux chart, for every vector field.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its
@@ -273,8 +289,6 @@ theorem floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq (hω : ω.
     (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z ∘ φ) (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z ∘ φ)
     (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (u z))
-    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (u z))
-    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (u z))
     (hJ' : DifferentiableAt ℝ (J' z) (φ (u z)))
     (hKs' : ContDiffAt ℝ 2 (Ks' z) (φ (u z))) (hKt' : ContDiffAt ℝ 2 (Kt' z) (φ (u z)))
     (hF : ω.floerOperator J Ks Kt u z = 0) :
@@ -285,7 +299,7 @@ theorem floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq (hω : ω.
   rw [← ω.floerLinearization_congr_of_eventuallyEq cov J Ks Kt (v 0) hcv,
     ← ω₀.floerLinearization_congr_of_eventuallyEq J' Ks' Kt' (φ ∘ v 0) hder]
   exact hω.floerLinearization_comp_of_partialDiffeomorph cov htor φ hform hv hsrc hJchart hKs hKt
-    hJ hXs hXt hJ' hKs' hKt' hF
+    hJ hJ' hKs' hKt' hF
 
 /-- **The linearized Floer operator in a frame, read in a Darboux chart.** Under the hypotheses of
 `floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq`, let `Φ w : F → T_(u w) M` be a
@@ -312,8 +326,6 @@ theorem floerLinearization_frame_comp_of_partialDiffeomorph {F : Type*} [NormedA
     (hKs : Ks z =ᶠ[𝓝 (u z)] Ks' z ∘ φ) (hKt : Kt z =ᶠ[𝓝 (u z)] Kt' z ∘ φ)
     (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
       (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (J z x)) (u z))
-    (hXs : MDiffAt (T% (ω.hamiltonianVectorField (Ks z))) (u z))
-    (hXt : MDiffAt (T% (ω.hamiltonianVectorField (Kt z))) (u z))
     (hJ' : DifferentiableAt ℝ (J' z) (φ (u z)))
     (hKs' : ContDiffAt ℝ 2 (Ks' z) (φ (u z))) (hKt' : ContDiffAt ℝ 2 (Kt' z) (φ (u z)))
     (hF : ω.floerOperator J Ks Kt u z = 0) (e : F) :
@@ -324,10 +336,77 @@ theorem floerLinearization_frame_comp_of_partialDiffeomorph {F : Type*} [NormedA
     simpa using ((hΨ.differentiableAt (by norm_num)).hasFDerivAt).clm_apply (hasFDerivAt_const e z)
   rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq cov htor φ hform hu hsrc
     (ξ := fun w ↦ Φ w e) (Ξ := fun w ↦ Ψ w e) (hΨ.clm_apply contDiffAt_const)
-    (hΦ.mono fun w hw ↦ DFunLike.congr_fun hw e) hJchart hKs hKt hJ hXs
-    hXt hJ' hKs' hKt' hF, SymplecticForm.floerLinearization_eq_add, hΨe.fderiv,
-    stdComplexLineReal_eq, stdComplexLineImag_eq]
+    (hΦ.mono fun w hw ↦ DFunLike.congr_fun hw e) hJchart hKs hKt hJ hJ' hKs' hKt' hF,
+    SymplecticForm.floerLinearization_eq_add, hΨe.fderiv, stdComplexLineReal_eq,
+    stdComplexLineImag_eq]
   simp only [ContinuousLinearMap.flip_apply, Function.comp_apply]
   abel
+
+
+section Cylindrical
+
+variable {Jt : ℝ → ∀ y : M, TangentSpace I y →L[ℝ] TangentSpace I y} {Ht : ℝ → M → ℝ}
+  {Jt' : ℝ → V → V →L[ℝ] V} {Ht' : ℝ → V → ℝ}
+
+/-- **The Floer equation for a cylindrical datum, read in a chart.** Let `φ` be a smooth partial
+diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its source, and let
+`u` solve the Floer equation at `z` for the cylindrical datum `K = H_t dt`, with `u z ∈ φ.source`.
+If near `u z` the Hamiltonian `H_t` is read in the chart as `H'_t`, differentiable at `φ (u z)`,
+and at `u z` the endomorphism `J_t` is read as `J'_t`, then the coordinate map `φ ∘ u` solves the
+coordinate Floer equation at `z` for `K' = H'_t dt` and `J'`. -/
+theorem floerOperator_comp_eq_zero_of_cylindrical (hω : ω.IsNondegenerate)
+    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
+    (hform : ∀ y ∈ φ.source, ∀ v w : TangentSpace I y,
+      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
+    {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z)
+    (hsrc : u z ∈ φ.source)
+    (hJchart : ∀ v, mvfderiv I φ (u z) (Jt z.2 (u z) v) = Jt' z.2 (φ (u z)) (mvfderiv I φ (u z) v))
+    (hH : Ht z.2 =ᶠ[𝓝 (u z)] Ht' z.2 ∘ φ) (hH' : DifferentiableAt ℝ (Ht' z.2) (φ (u z)))
+    (hF : ω.floerOperator (fun w ↦ Jt w.2) (fun _ _ ↦ 0) (fun w ↦ Ht w.2) u z = 0) :
+    ω₀.floerOperator (fun w ↦ Jt' w.2) (fun _ _ ↦ 0) (fun w ↦ Ht' w.2) (φ ∘ u) z = 0 := by
+  have hφ : MDifferentiableAt I 𝓘(ℝ, V) φ (u z) :=
+    ((φ.contMDiffOn (u z) hsrc).contMDiffAt (φ.open_source.mem_nhds hsrc)).mdifferentiableAt
+      (by simp)
+  rw [hω.floerOperator_comp (J := fun w ↦ Jt w.2) (J' := fun w ↦ Jt' w.2) (Ks := fun _ _ ↦ 0)
+    (Kt := fun w ↦ Ht w.2) (Ks' := fun _ _ ↦ 0) (Kt' := fun w ↦ Ht' w.2) hu hφ
+    (φ.bijective_mvfderiv (by simp) hsrc).surjective (hform _ hsrc)
+    (Eventually.of_forall fun _ ↦ rfl) hH (differentiableAt_const _) hH' hJchart, hF, map_zero]
+
+/-- **The linearized operator for a cylindrical datum, read in a chart.** Let `φ` be a smooth
+partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its source,
+and let `u` be `C²` at `z`, with `u z ∈ φ.source`, and solve the Floer equation at `z` for the
+cylindrical datum `K = H_t dt`. Suppose that near `u z`, at the time `t = z.2`, the Hamiltonian
+`H_t` is read in the chart as `H'_t`, `C²` at `φ (u z)`, and the endomorphisms `J_t` as `J'_t`,
+differentiable at `φ (u z)`. Then for every torsion-free connection and every vector field `ξ`
+along `u` whose reading `Ξ = dφ ξ` near `z` is `C²` at `z`, the differential of `φ` carries the
+covariant linearization `D_u ξ` to the linearization of the coordinate Floer operator for
+`K' = H'_t dt` and `J'` at `φ ∘ u`:
+
+`dφ (D_u ξ) = D'_(φ ∘ u) Ξ`.
+
+This is `floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq` for the cylindrical
+datum. -/
+theorem mvfderiv_floerLinearization_eq_of_cylindrical (hω : ω.IsNondegenerate)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
+    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
+    (hform : ∀ y ∈ φ.source, ∀ v w : TangentSpace I y,
+      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
+    {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 u z) (hsrc : u z ∈ φ.source)
+    {ξ : ∀ w, TangentSpace I (u w)} {Ξ : ℝ × ℝ → V} (hΞ : ContDiffAt ℝ 2 Ξ z)
+    (hξ : ∀ᶠ w in 𝓝 z, mvfderiv I φ (u w) (ξ w) = Ξ w)
+    (hJchart : ∀ᶠ y in 𝓝 (u z), ∀ v,
+      mvfderiv I φ y (Jt z.2 y v) = Jt' z.2 (φ y) (mvfderiv I φ y v))
+    (hH : Ht z.2 =ᶠ[𝓝 (u z)] Ht' z.2 ∘ φ)
+    (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x (Jt z.2 x)) (u z))
+    (hJ' : DifferentiableAt ℝ (Jt' z.2) (φ (u z))) (hH' : ContDiffAt ℝ 2 (Ht' z.2) (φ (u z)))
+    (hF : ω.floerOperator (fun w ↦ Jt w.2) (fun _ _ ↦ 0) (fun w ↦ Ht w.2) u z = 0) :
+    mvfderiv I φ (u z)
+        (ω.floerLinearization cov (fun w ↦ Jt w.2) (fun _ _ ↦ 0) (fun w ↦ Ht w.2) u ξ z) =
+      ω₀.floerLinearization (fun w ↦ Jt' w.2) (fun _ _ ↦ 0) (fun w ↦ Ht' w.2) (φ ∘ u) Ξ z :=
+  hω.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq cov htor φ hform hu hsrc
+    hΞ hξ hJchart (Eventually.of_forall fun _ ↦ rfl) hH hJ hJ' contDiffAt_const hH' hF
+
+end Cylindrical
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

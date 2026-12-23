@@ -23,8 +23,12 @@ import TauCeti.Probability.HasLaw
 # Joint Gaussianity of independent Gaussian processes
 
 Complements `Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence`:
-independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types),
-`IsGaussianProcess` is preserved by finite continuous linear combinations and measure completion,
+independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types), as
+are independent Gaussian random variables indexed by any type
+(`ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw`);
+`IsGaussianProcess` is preserved by finite continuous linear combinations, by taking differences
+`X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), and by measure
+completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
 `IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
 maps without requiring the source measurable space to be Borel.
@@ -83,6 +87,12 @@ variable {T Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 section Independence
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Mutually independent random variables with Gaussian laws, indexed by an arbitrary type, form a
+Gaussian process. -/
+theorem iIndepFun.isGaussianProcess_of_hasGaussianLaw {X : T → Ω → E}
+    (hX : ∀ t, HasGaussianLaw (X t) P) (hindep : iIndepFun X P) : IsGaussianProcess X P where
+  hasGaussianLaw _ := (hindep.precomp Subtype.val_injective).hasGaussianLaw fun i ↦ hX i
 
 /-- Mutually independent Gaussian processes `X t : S t → Ω → E` are jointly Gaussian. -/
 theorem iIndepFun.isGaussianProcess {S : T → Type*} {X : (t : T) → S t → Ω → E}
@@ -205,6 +215,17 @@ theorem sum_comp_left [NormedSpace ℝ E] {ι F : Type*} [NormedAddCommGroup F] 
       map_add' _ _ := by simp [sum_add_distrib], map_smul' _ _ := by simp [smul_sum]
       cont := by fun_prop }, fun ω ↦ by
     simpa [restrict_def] using (sum_attach s fun i ↦ L i t (X i t ω)).symm⟩
+
+/-- Differences `X (f s) - X (g s)` of values of a Gaussian process, such as its increments, form a
+Gaussian process. -/
+theorem sub_comp [NormedSpace ℝ E] {S : Type*} {X : T → Ω → E} (hX : IsGaussianProcess X P)
+    (f g : S → T) : IsGaussianProcess (fun s ω ↦ X (f s) ω - X (g s) ω) P := by
+  classical
+  exact hX.of_isGaussianProcess fun s ↦ ⟨{f s, g s},
+    { toFun x := x ⟨f s, by simp⟩ - x ⟨g s, by simp⟩
+      map_add' x y := by simp only [Pi.add_apply]; abel
+      map_smul' a x := by simp only [Pi.smul_apply, RingHom.id_apply, smul_sub]
+      cont := by fun_prop }, by simp⟩
 
 /-- Finite pointwise linear combinations of jointly Gaussian scalar processes are Gaussian. -/
 theorem sum_smul {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]

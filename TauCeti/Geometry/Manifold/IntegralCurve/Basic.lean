@@ -11,7 +11,9 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
+import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
@@ -48,6 +50,9 @@ the field.
 * `TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn`: in a vector space, integral curves of a
   vector field are the solutions of the autonomous differential equation it defines;
   `TauCeti.isMIntegralCurve_iff_isIntegralCurve` is its global form.
+* `IsIntegralCurve.isMIntegralCurve_symm_comp`: a solution of `c' = V(c)` in the target of a
+  chart, differentiable in both directions, whose derivative sends the vector field `X` to `V`, is
+  carried by the inverse chart to an integral curve of `X`.
 * `IsIntegralCurve.eq_of_contDiff`: two solutions of the autonomous differential equation of a
   continuously differentiable vector field on a vector space which agree at one time are equal.
 * `IsIntegralCurve.exists_ne_zero`: a solution of the autonomous differential equation of a vector
@@ -273,6 +278,29 @@ theorem isMIntegralCurve_iff_isIntegralCurve {γ : ℝ → E}
     isMIntegralCurveOn_iff_isIntegralCurveOn.trans isIntegralCurveOn_univ
 
 end TauCeti
+
+/-- **An integral curve in the target of a chart is an integral curve on the manifold.** Let `ψ`
+be a chart of `M`, differentiable in both directions, whose derivative sends a vector field `X` on
+`M` to the field `V` on its target along a curve `c` in the target. If `c` solves `c' = V(c)`, then
+`ψ⁻¹ ∘ c` is an integral curve of `X`. -/
+theorem IsIntegralCurve.isMIntegralCurve_symm_comp {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {ψ : OpenPartialHomeomorph M W} (hψ : ψ.MDifferentiable I 𝓘(ℝ, W))
+    {X : (w : M) → TangentSpace I w} {V : W → W} {c : ℝ → W}
+    (hc : IsIntegralCurve c fun _ w ↦ V w) (hct : ∀ σ, c σ ∈ ψ.target)
+    (hX : ∀ σ, mvfderiv I ψ (ψ.symm (c σ)) (X (ψ.symm (c σ))) = V (c σ)) :
+    IsMIntegralCurve (ψ.symm ∘ c) X := by
+  refine IsMIntegralCurve.of_comp_of_injective_mfderiv (I' := 𝓘(ℝ, W)) (f := ψ)
+    (W := fun w ↦ V w) (fun σ ↦ ?_) (fun σ ↦ ?_) (fun σ ↦ ?_) ?_
+  · exact (hψ.mdifferentiableAt_symm (hct σ)).comp σ (hc σ).differentiableAt.mdifferentiableAt
+  · -- The derivative of the inverse chart is a left inverse of the derivative of the chart.
+    exact Function.LeftInverse.injective fun v ↦
+      congrArg (fun L ↦ L v) (hψ.symm_comp_deriv (ψ.map_target (hct σ)))
+  · rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, comp_apply, hX,
+      NormedSpace.fromTangentSpace_symm_apply, ψ.right_inv (hct σ)]
+  · have hψc : ψ ∘ ψ.symm ∘ c = c := funext fun σ ↦ ψ.right_inv (hct σ)
+    rw [hψc]
+    exact TauCeti.isMIntegralCurve_iff_isIntegralCurve.2 hc
 
 /-- **Uniqueness of integral curves of a `C¹` autonomous field.** Two solutions of the autonomous
 differential equation `γ' = v ∘ γ` of a continuously differentiable vector field `v` on a vector

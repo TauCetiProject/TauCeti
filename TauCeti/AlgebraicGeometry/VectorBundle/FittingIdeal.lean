@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Piecewise
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant
@@ -27,6 +28,10 @@ pulls back to the zero ideal or to the unit ideal on `V`. If `j` is scheme-theor
 for instance the inclusion of a scheme-theoretically dense open, `Fitt_k(M)` is zero as soon as it
 pulls back to zero on `V`, so the rank on `V` also decides whether `Fitt_k(M)` is zero.
 
+The rank may vary. For a locally constant function `ρ` on `X`, the ideal sheaf that is `Fitt_r(M)`
+on `ρ⁻¹(r)` (`AlgebraicGeometry.Scheme.IdealSheafData.piecewise`) pulls back to the unit ideal on
+`V` exactly when the rank of `M` on `V` is at most `ρ`.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.fittingIdeal_eq_bot_iff`,
@@ -37,6 +42,9 @@ pulls back to zero on `V`, so the rank on `V` also decides whether `Fitt_k(M)` i
   `V` in terms of the rank of `M` on `V`.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_eq_bot_iff_of_isSchemeTheoreticallyDominant`: the
   vanishing of `Fitt_k(M)` on `X` in terms of the rank of `M` on `V`.
+* `AlgebraicGeometry.Scheme.Modules.comap_piecewise_fittingIdeal_eq_top_iff`,
+  `AlgebraicGeometry.Scheme.Modules.comap_fiberClopens_ι_fittingIdeal_eq_bot_iff`: the same criteria
+  for a locally constant function `ρ` in place of one rank.
 
 ## References
 
@@ -46,7 +54,7 @@ pulls back to zero on `V`, so the rank on `V` also decides whether `Fitt_k(M)` i
 
 public section
 
-open AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry
 
 universe u
 
@@ -112,5 +120,65 @@ theorem fittingIdeal_eq_bot_iff_of_isSchemeTheoreticallyDominant
     M.fittingIdeal hM k = ⊥ ↔ ∀ v, k < FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v := by
   rw [← M.comap_fittingIdeal_eq_bot_iff hM j h,
     IdealSheafData.comap_eq_bot_iff_of_isSchemeTheoreticallyDominant]
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+variable {X T : Scheme.{u}} (E : FiniteLocallyFreeSheaf X)
+  (hE : ∀ U : X.affineOpens, Module.Finite Γ(X, U) Γ(E.obj, U)) {k : ℕ} (g : T ⟶ X)
+
+/-- The `k`-th Fitting ideal of a finite locally free sheaf `E` pulls back to zero along `g` if and
+only if `E` has rank greater than `k` at every point of the image of `g`. -/
+theorem comap_fittingIdeal_eq_bot_iff :
+    (E.obj.fittingIdeal hE k).comap g = ⊥ ↔ ∀ t, k < E.rank (g t) := by
+  rw [E.obj.comap_fittingIdeal_eq_bot_iff hE g
+    (Scheme.Modules.isFiniteLocallyFree_pullback g E.property)]
+  simp only [rank_mk_pullback_obj_apply]
+
+/-- The `k`-th Fitting ideal of a finite locally free sheaf `E` pulls back to the unit ideal along
+`g` if and only if `E` has rank at most `k` at every point of the image of `g`. -/
+theorem comap_fittingIdeal_eq_top_iff :
+    (E.obj.fittingIdeal hE k).comap g = ⊤ ↔ ∀ t, E.rank (g t) ≤ k := by
+  rw [E.obj.comap_fittingIdeal_eq_top_iff hE g
+    (Scheme.Modules.isFiniteLocallyFree_pullback g E.property)]
+  simp only [rank_mk_pullback_obj_apply]
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+variable {X V : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent]
+  (hM : ∀ U : X.affineOpens, Module.Finite Γ(X, U) Γ(M, U)) (ρ : LocallyConstant X ℕ)
+  (j : V ⟶ X) (h : isFiniteLocallyFree V ((pullback j).obj M))
+
+/-- The ideal sheaf given by `Fitt_r(M)` on `ρ⁻¹(r)` pulls back to the unit ideal on `V` if and only
+if the rank of `M` on `V` is at most `ρ`. -/
+theorem comap_piecewise_fittingIdeal_eq_top_iff :
+    (IdealSheafData.piecewise ρ (M.fittingIdeal hM)).comap j = ⊤ ↔
+      ∀ v, FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v ≤ ρ (j v) := by
+  have := isFiniteType_of_finite_sections M fun U hU ↦ hM ⟨U, hU⟩
+  have key (r : ℕ) : ((M.fittingIdeal hM r).comap j).comap
+      (Scheme.Opens.ι ((ρ.comap j.base.hom).fiberClopens r).toOpens) = ⊤ ↔
+        ∀ v, ρ (j v) = r → FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v ≤ r := by
+    rw [← fittingIdeal_pullback, FiniteLocallyFreeSheaf.comap_fittingIdeal_eq_top_iff ⟨_, h⟩]
+    exact LocallyConstant.forall_fiberClopens_iff
+      (P := fun v ↦ FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v ≤ r)
+  simp only [IdealSheafData.comap_piecewise, IdealSheafData.piecewise_eq_iff,
+    IdealSheafData.comap_top, key]
+  exact ⟨fun H v ↦ H _ v rfl, fun H r v hv ↦ (H v).trans_eq hv⟩
+
+/-- Let `j : V ⟶ X` be scheme-theoretically dominant. Then `Fitt_k(M)` vanishes on `ρ⁻¹(r)` if and
+only if the rank of `M` is greater than `k` at every point of `V` over `ρ⁻¹(r)`. -/
+theorem comap_fiberClopens_ι_fittingIdeal_eq_bot_iff [IsSchemeTheoreticallyDominant j] {r k : ℕ} :
+    (M.fittingIdeal hM k).comap (Scheme.Opens.ι (ρ.fiberClopens r).toOpens) = ⊥ ↔
+      ∀ v, ρ (j v) = r → k < FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v := by
+  have := isFiniteType_of_finite_sections M fun U hU ↦ hM ⟨U, hU⟩
+  rw [IdealSheafData.comap_fiberClopens_ι_eq_bot_iff_of_isSchemeTheoreticallyDominant ρ j,
+    ← fittingIdeal_pullback, FiniteLocallyFreeSheaf.comap_fittingIdeal_eq_bot_iff ⟨_, h⟩]
+  exact LocallyConstant.forall_fiberClopens_iff
+    (P := fun v ↦ k < FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v)
 
 end AlgebraicGeometry.Scheme.Modules

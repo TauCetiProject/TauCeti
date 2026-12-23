@@ -31,9 +31,13 @@ Kostant's representatives of the Siegel parabolic it determines `w`.
 * `TauCeti.Symplectic.siegelKostantSequence_injOn`: Kostant's sequence determines Kostant's
   representative, so there are `2^m` sequences
   (`TauCeti.Symplectic.ncard_image_siegelKostantSequence`).
+* `TauCeti.Symplectic.siegelKostantSequence_weylGroup_one_apply`: the sequence `0, 1, …, m` of the
+  identity.
 * `TauCeti.Symplectic.image_siegelKostantSequence_one`,
   `TauCeti.Symplectic.image_siegelKostantSequence_two` and
-  `TauCeti.Symplectic.siegelKostantSequence_two_ne`: the sequences in genus one and two.
+  `TauCeti.Symplectic.siegelKostantSequence_two_ne`: the sequences in genus one and two, with the
+  sequence of each representative in `TauCeti.Symplectic.siegelKostantSequence_one_of_ne_one` and
+  `TauCeti.Symplectic.image_pair_siegelKostantSequence_two`.
 
 ## References
 
@@ -93,6 +97,16 @@ theorem siegelKostantSequence_succ_le (w : (diagonalRootDatum.{u} m).weylGroup) 
     siegelKostantSequence.{u} m w i.succ ≤ siegelKostantSequence.{u} m w i.castSucc + 1 := by
   rw [siegelKostantSequence_succ]
   split_ifs <;> simp
+
+/-- **Kostant's sequence of the identity** counts every index: `a_i(1) = i`. -/
+@[simp]
+theorem siegelKostantSequence_weylGroup_one_apply (i : Fin (m + 1)) :
+    siegelKostantSequence.{u} m 1 i = i := by
+  rw [siegelKostantSequence_eq_card_filter]
+  simp only [map_one, Equiv.Perm.coe_one, id_eq, Fin.val_addNat, le_add_iff_nonneg_left,
+    zero_le, and_true]
+  rw [Fin.card_filter_val_lt]
+  exact min_eq_right (Nat.lt_succ_iff.mp i.isLt)
 
 /-- The indices that `w` sends into `m, …, 2m - 1` are the images of `m, …, 2m - 1` under `w⁻¹`. -/
 private theorem range_siegelWeylPerm_inv_addNat (w : (diagonalRootDatum.{u} m).weylGroup) :
@@ -162,6 +176,17 @@ theorem image_siegelKostantSequence_one :
     rw [this, Set.ncard_coe_finset]
     exact Finset.card_le_two
 
+/-- **Genus one**: the nontrivial Weyl element has Kostant sequence `(0, 0)`. -/
+theorem siegelKostantSequence_one_of_ne_one {w : (diagonalRootDatum.{u} 1).weylGroup}
+    (hw : w ≠ 1) : siegelKostantSequence.{u} 1 w = ![0, 0] := by
+  funext i
+  fin_cases i
+  · exact siegelKostantSequence_zero w
+  · have h := siegelKostantSequence_succ w 0
+    simp only [siegelWeylPerm_one_eq_swap hw, Fin.succ_zero_eq_one, Fin.castSucc_zero,
+      siegelKostantSequence_zero, zero_add] at h
+    simpa using h
+
 /-- **Genus two**: Kostant's sequences are `(0, 0, 0)`, `(0, 0, 1)`, `(0, 1, 1)` and
 `(0, 1, 2)`. -/
 theorem image_siegelKostantSequence_two :
@@ -187,6 +212,30 @@ theorem image_siegelKostantSequence_two :
       simp
     rw [this, Set.ncard_coe_finset]
     exact Finset.card_le_four
+
+open scoped Finset in
+/-- **Genus two**: the Kostant representatives `w` with `(w⁻¹ 2, w⁻¹ 3)` equal to `(2, 3)`,
+`(2, 0)`, `(3, 1)` and `(0, 1)` have the Kostant sequences `(0, 1, 2)`, `(0, 1, 1)`, `(0, 0, 1)`
+and `(0, 0, 0)`. -/
+theorem image_pair_siegelKostantSequence_two :
+    (fun w : (diagonalRootDatum.{u} 2).weylGroup ↦
+      ((siegelWeylPerm.{u} 2 w⁻¹ 2, siegelWeylPerm.{u} 2 w⁻¹ 3), siegelKostantSequence.{u} 2 w)) ''
+        {w | (weylCoxeterSystem _ (siegelRootBase.{u} 2)).IsMinimalCosetRep
+          (siegelLeviSet 2) w⁻¹} =
+      {((2, 3), ![0, 1, 2]), ((2, 0), ![0, 1, 1]), ((3, 1), ![0, 0, 1]), ((0, 1), ![0, 0, 0])} := by
+  -- The sequence depends only on the pair `(w⁻¹ 2, w⁻¹ 3)`.
+  have hF : (fun w : (diagonalRootDatum.{u} 2).weylGroup ↦
+      ((siegelWeylPerm.{u} 2 w⁻¹ 2, siegelWeylPerm.{u} 2 w⁻¹ 3), siegelKostantSequence.{u} 2 w)) =
+        (fun q : Fin (2 + 2) × Fin (2 + 2) ↦ (q, fun i : Fin (2 + 1) ↦
+          #{j : Fin 2 | (j : ℕ) < i ∧ (j.addNat 2 = q.1 ∨ j.addNat 2 = q.2)})) ∘
+        fun w ↦ (siegelWeylPerm.{u} 2 w⁻¹ 2, siegelWeylPerm.{u} 2 w⁻¹ 3) := by
+    funext w
+    simp only [Function.comp_apply, Prod.mk.injEq, true_and]
+    funext i
+    simp only [siegelKostantSequence_eq_card_filter, two_le_siegelWeylPerm_two_iff]
+  rw [hF, Set.image_comp, image_siegelWeylPerm_two_pair_isMinimalCosetRep]
+  simp only [Set.image_insert_eq, Set.image_singleton]
+  congr <;> funext i <;> fin_cases i <;> decide
 
 /-- **Genus two**: `(0, 0, 2)` is not Kostant's sequence of any Weyl element. -/
 theorem siegelKostantSequence_two_ne (w : (diagonalRootDatum.{u} 2).weylGroup) :

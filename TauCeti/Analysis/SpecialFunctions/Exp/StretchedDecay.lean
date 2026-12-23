@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Asymptotics.Lemmas
@@ -22,7 +23,9 @@ Mellin-transform construction of completed zeta and L-functions.
 
 The estimate is obtained from Mathlib's `isLittleO_exp_neg_mul_rpow_atTop` by the
 substitution `u = t ^ α`. No regularity of the dominated function is needed, and its
-values may lie in any type carrying a norm.
+values may lie in any type carrying a norm. In particular a power times a stretched exponential
+is summable over the natural numbers, extending Mathlib's `Real.summable_pow_mul_exp_neg_nat_mul`
+from the exponent `α = 1` to every `α > 0`.
 
 In addition, for any function continuous on a ray `[a, ∞)` with `0 < a ∨ 0 ≤ α`, an eventual
 big-O or pointwise bound by `exp (-p * u ^ α)` at infinity upgrades to a uniform bound
@@ -66,6 +69,19 @@ theorem isBigO_rpow_of_isBigO_exp_neg {E : Type*} [Norm E] {f : ℝ → E} {c α
     (hf : f =O[atTop] fun t ↦ Real.exp (-c * t ^ α)) (r : ℝ) :
     f =O[atTop] fun t ↦ t ^ r :=
   (hf.trans_isLittleO (isLittleO_exp_neg_mul_rpow_rpow_atTop hc hα r)).isBigO
+
+/-- A power times a stretched exponential with positive rate `c` and exponent `α` is summable over
+the natural numbers: `∑ n ^ k exp (-c n ^ α) < ∞`. -/
+theorem summable_pow_mul_exp_neg_mul_rpow {c α : ℝ} (hc : 0 < c) (hα : 0 < α) (k : ℕ) :
+    Summable fun n : ℕ ↦ (n : ℝ) ^ k * exp (-c * (n : ℝ) ^ α) := by
+  -- `exp (-c n ^ α) = O(n ^ (-(k + 2)))`, so the terms are `O(n ^ (-2))`.
+  have h := (isLittleO_exp_neg_mul_rpow_rpow_atTop hc hα (-(k + 2))).isBigO.comp_tendsto
+    tendsto_natCast_atTop_atTop
+  refine summable_of_isBigO_nat (Real.summable_nat_rpow.2 (by norm_num : (-2 : ℝ) < -1))
+    (((isBigO_refl (fun n : ℕ ↦ (n : ℝ) ^ k) atTop).mul h).congr' .rfl ?_)
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [Function.comp_apply, ← Real.rpow_natCast, ← Real.rpow_add (Nat.cast_pos.2 hn)]
+  ring_nf
 
 /-- Dividing the argument by a positive real `N` preserves stretched-exponential asymptotic bounds,
 rescaling the coefficient `c` to `c / N ^ α`. -/

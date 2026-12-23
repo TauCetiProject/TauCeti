@@ -44,7 +44,9 @@ with `P` in principal order is elliptic exactly when `P` is
 This is how an invariant elliptic symbol is quantized to an equivariant elliptic operator, which
 has an equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex`). The product index uses
 it for the cut-off external product `A_χ` of two equivariant elliptic symbols, which is invariant
-for the product group (`TauCeti.Analysis.Pseudodifferential.ExternalProduct.Equivariant`). For
+for the product group
+(`TauCeti.prodMap_sectionExternalProductCotangentSymbol_adjoint_prodMap_prodCongrProdEuclidean`,
+and `TauCeti.Analysis.Pseudodifferential.ExternalProduct.Equivariant` in Euclidean space). For
 finite groups the existence statement, together with its converse, is
 `TauCeti.exists_isIntertwiningMap_sectionClassicalPrincipalSymbol_eq_iff`, where the average is a
 finite sum.

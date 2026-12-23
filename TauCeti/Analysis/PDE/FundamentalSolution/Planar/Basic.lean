@@ -71,6 +71,12 @@ theorem planarNewtonianKernel_def (z : ℂ) :
     planarNewtonianKernel z = -(2 * Real.pi)⁻¹ * Real.log ‖z‖ := by
   rw [planarNewtonianKernel]
 
+/-- At a real point the planar Newtonian kernel is `-(2π)⁻¹ log r`; the logarithm sees only `|r|`
+(`Real.log_abs`). -/
+theorem planarNewtonianKernel_ofReal (r : ℝ) :
+    planarNewtonianKernel r = -(2 * Real.pi)⁻¹ * Real.log r := by
+  rw [planarNewtonianKernel_def, Complex.norm_real, Real.norm_eq_abs, Real.log_abs]
+
 /-- The planar Newtonian kernel is measurable. -/
 @[fun_prop]
 theorem measurable_planarNewtonianKernel : Measurable planarNewtonianKernel := by

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Perfect.LocalRing
+import TauCeti.Algebra.Homology.ModuleCat.Perfect.Semisimple
 public import TauCeti.Examples.AlgebraicGeometry.Modules.StrictlyPerfect
 import TauCeti.AlgebraicGeometry.Modules.Unit
 
@@ -20,13 +22,17 @@ scheme, for instance the spectrum of a field, it is unbounded, so it is not stri
 perfectness, unlike strict perfectness, is invariant under quasi-isomorphism.
 
 On the empty scheme every complex and every object of the derived category is perfect.
+
+On the spectrum of a field `K`, the perfect objects are the derived tildes of the objects of
+`D(K)` with finite-dimensional total cohomology. So the countable sum of copies of `K` in degree
+zero is not perfect, as its cohomology in degree zero is infinite-dimensional.
 -/
 
 open CategoryTheory Limits ZeroObject MonoidalCategory DerivedCategory AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-universe w u
+universe w w' u
 
 noncomputable section
 
@@ -73,6 +79,35 @@ example (K : CochainComplex (∅ : Scheme.{u}).Modules ℤ) : isPerfectComplex �
 example [HasDerivedCategory.{w} (∅ : Scheme.{u}).Modules]
     (E : DerivedCategory (∅ : Scheme.{u}).Modules) : isPerfect ∅ E :=
   (isPerfect_iff E).2 fun x ↦ isEmptyElim x
+
+/-- On the spectrum of a field `K`, the perfect objects are the derived tildes of the objects of
+`D(K)` with finite-dimensional total cohomology. -/
+example {K : CommRingCat.{u}} (hK : IsField K) [HasDerivedCategory.{w} (Spec K).Modules]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} K)] (E : DerivedCategory (Spec K).Modules) :
+    isPerfect (Spec K) E ↔ ∃ M : DerivedCategory (ModuleCat.{u} K),
+      ((∀ n : ℤ, Module.Finite K ((homologyFunctor (ModuleCat.{u} K) n).obj M)) ∧
+        {n : ℤ | ¬ IsZero ((homologyFunctor (ModuleCat.{u} K) n).obj M)}.Finite) ∧
+      Nonempty ((tilde.functor K).mapDerivedCategory.obj M ≅ E) := by
+  let := hK.toField
+  simp only [isPerfect_spec_iff_exists_isPerfect_of_isLocalRing,
+    TauCeti.DerivedDeRham.isPerfect_iff_of_isSemisimpleRing]
+
+/-- On the spectrum of a field `K`, the countable sum of copies of `K` in degree zero is not
+perfect: its cohomology in degree zero is not finite-dimensional. -/
+example {K : CommRingCat.{u}} (hK : IsField K) [HasDerivedCategory.{w} (Spec K).Modules]
+    [HasDerivedCategory.{w'} (ModuleCat.{u} K)] :
+    ¬ isPerfect (Spec K) ((tilde.functor K).mapDerivedCategory.obj
+      ((singleFunctor (ModuleCat.{u} K) 0).obj (ModuleCat.of K (ℕ →₀ K)))) := by
+  let := hK.toField
+  rw [isPerfect_mapDerivedCategory_tilde_obj_iff_of_isField hK]
+  rintro ⟨hfin, -⟩
+  let e : (homologyFunctor (ModuleCat.{u} K) 0).obj
+      ((singleFunctor (ModuleCat.{u} K) 0).obj (.of K (ℕ →₀ K))) ≅ .of K (ℕ →₀ K) :=
+    (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} K) 0).app _
+  have := hfin 0
+  have : Module.Finite K (ℕ →₀ K) := Module.Finite.equiv e.toLinearEquiv
+  have := Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ℕ K (ℕ →₀ K))
+  exact not_finite ℕ
 
 end
 

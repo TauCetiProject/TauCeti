@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FaceGluin
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Boundary.Orientation
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
+import TauCeti.Data.Set.Image
 
 /-!
 # Representing chain systems of oriented fundamental classes
@@ -114,11 +115,6 @@ namespace TauCeti
 
 namespace HomologicalOrientation
 
-/-- The interior `ι(M)` is the complement of the boundary `X ∖ ι(M)`, the image of its inclusion. -/
-private lemma range_eq_compl_range_subtypeVal {X M : Type*} (ι : M → X) :
-    range ι = (range (Subtype.val : ↥(range ι)ᶜ → X))ᶜ := by
-  rw [Subtype.range_coe, compl_compl]
-
 /-- The image of the boundary `∂[X, ∂X]` of the cubical relative fundamental class in the local
 cubical homology of `∂X` at `z` is the local orientation of the boundary orientation at `z`, read
 with coefficients `ℤ` and carried to cubical homology by the cubical–singular comparison. -/
@@ -132,23 +128,23 @@ private theorem homologyMap_cubicalHomologyδ_cubicalFundamentalClassRel
     (homologyMap (cokernel.π ((normalizedCubicalChainComplex ℤ).map
         (TopPair.ofSubset ({z}ᶜ : Set ↥(range ι)ᶜ)).map)) m).hom
       (((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).cubicalHomologyδ ℤ n m hnm).hom
-        (o.cubicalFundamentalClassRel hn hι (range_eq_compl_range_subtypeVal ι) hcol)) =
+        (o.cubicalFundamentalClassRel hn hι compl_range_subtypeVal_compl.symm hcol)) =
       (TopPair.singularCubicalHomologyIso ℤ
         (TopPair.ofSubset (X := TopCat.of ↥((range ι)ᶜ : Set X)) {z}ᶜ) m).hom.hom
         ((TopPair.uliftIntSingularHomologyIso
           (TopPair.ofSubset (X := TopCat.of ↥((range ι)ᶜ : Set X)) {z}ᶜ) m).hom
-          (o.boundary hn hι (range_eq_compl_range_subtypeVal ι) hcol hnm (F := E) z).val) := by
+          (o.boundary hn hι compl_range_subtypeVal_compl.symm hcol hnm (F := E) z).val) := by
   have hδ := o.uliftIntSingularHomologyIso_hom_coe_boundary_apply hn hι
-    (range_eq_compl_range_subtypeVal ι) hcol hnm (F := E) z
+    compl_range_subtypeVal_compl.symm hcol hnm (F := E) z
   -- The cubical–singular comparison commutes with the connecting morphism and with the map to the
   -- local homology at `z`.
   have e₁ := congr(($(TopPair.homologyMap_π_comp_singularCubicalHomologyIso_inv ℤ
     (TopPair.ofSubset (X := TopCat.of ↥(range ι)ᶜ) {z}ᶜ) m)).hom
       (((TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))).cubicalHomologyδ ℤ n m hnm).hom
-        (o.cubicalFundamentalClassRel hn hι (range_eq_compl_range_subtypeVal ι) hcol)))
+        (o.cubicalFundamentalClassRel hn hι compl_range_subtypeVal_compl.symm hcol)))
   have e₂ := congr(($(TopPair.singularCubicalHomologyIso_inv_singularHomologyδ ℤ
     (TopPair.ofSubset ((range ι)ᶜ : Set (TopCat.of X))) n m hnm)).hom
-      (o.cubicalFundamentalClassRel hn hι (range_eq_compl_range_subtypeVal ι) hcol))
+      (o.cubicalFundamentalClassRel hn hι compl_range_subtypeVal_compl.symm hcol))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e₁ e₂
   rw [singularCubicalHomologyIso_inv_cubicalFundamentalClassRel] at e₂
   apply (TopPair.singularCubicalHomologyIso ℤ
@@ -222,10 +218,10 @@ private theorem singularHomologyKunnethPair_localHomologyRestriction_uliftInt_fu
         ({ι₂ r.2}ᶜ : Set (TopCat.of X₂)) (p + q)).hom
       (localHomologyRestriction (ModuleCat.of ℤ ℤ) (singleton_subset_iff.2 (mem_range_self r.1)) p
           ((TopPair.uliftIntSingularHomologyIso _ p).hom
-            (o₁.fundamentalClassRel hp hι₁ (range_eq_compl_range_subtypeVal ι₁) hcol₁)) ⊗ₜ
+            (o₁.fundamentalClassRel hp hι₁ compl_range_subtypeVal_compl.symm hcol₁)) ⊗ₜ
         localHomologyRestriction (ModuleCat.of ℤ ℤ) (singleton_subset_iff.2 (mem_range_self r.2)) q
           ((TopPair.uliftIntSingularHomologyIso _ q).hom
-            (o₂.fundamentalClassRel hq hι₂ (range_eq_compl_range_subtypeVal ι₂) hcol₂))) =
+            (o₂.fundamentalClassRel hq hι₂ compl_range_subtypeVal_compl.symm hcol₂))) =
       (TopPair.singularHomologyMap (ofSubsetMap (TopCat.ofHom ⟨ι₁, hι₁.continuous⟩ ⊗ₘ
           TopCat.ofHom ⟨ι₂, hι₂.continuous⟩) (TopCat.mapsTo_tensorHom_preimage_union _ _ hm₁ hm₂))
           (ModuleCat.of ℤ ℤ) (p + q)).hom
@@ -237,9 +233,9 @@ private theorem singularHomologyKunnethPair_localHomologyRestriction_uliftInt_fu
           ((TopPair.uliftIntSingularHomologyIso _ p).hom (o₁ r.1).val ⊗ₜ
             (TopPair.uliftIntSingularHomologyIso _ q).hom (o₂ r.2).val)) := by
   rw [o₁.localHomologyRestriction_uliftInt_fundamentalClassRel hp hι₁
-      (range_eq_compl_range_subtypeVal ι₁) hcol₁ r.1,
+      compl_range_subtypeVal_compl.symm hcol₁ r.1,
     o₂.localHomologyRestriction_uliftInt_fundamentalClassRel hq hι₂
-      (range_eq_compl_range_subtypeVal ι₂) hcol₂ r.2]
+      compl_range_subtypeVal_compl.symm hcol₂ r.2]
   -- The Künneth map is natural in the maps `ι₁` and `ι₂` of local pairs.
   have hK := GradedObject.Monoidal.ιTensorObj
       (fun p ↦ (ofSubset ({r.1}ᶜ : Set (TopCat.of N₁))).singularHomology (ModuleCat.of ℤ ℤ) p)
@@ -280,11 +276,11 @@ private theorem singularHomologyMap_singularHomologyKunnethPair_fundamentalClass
         (localHomologyRestriction (ModuleCat.of ℤ ℤ)
             (singleton_subset_iff.2 (mem_range_self r.1)) p
             ((TopPair.uliftIntSingularHomologyIso _ p).hom
-              (o₁.fundamentalClassRel hp hι₁ (range_eq_compl_range_subtypeVal ι₁) hcol₁)) ⊗ₜ
+              (o₁.fundamentalClassRel hp hι₁ compl_range_subtypeVal_compl.symm hcol₁)) ⊗ₜ
           localHomologyRestriction (ModuleCat.of ℤ ℤ)
             (singleton_subset_iff.2 (mem_range_self r.2)) q
             ((TopPair.uliftIntSingularHomologyIso _ q).hom
-              (o₂.fundamentalClassRel hq hι₂ (range_eq_compl_range_subtypeVal ι₂) hcol₂)))) =
+              (o₂.fundamentalClassRel hq hι₂ compl_range_subtypeVal_compl.symm hcol₂)))) =
       (TopPair.uliftIntSingularHomologyIso (ofSubset (X := TopCat.of Y) {g (ι₁ r.1, ι₂ r.2)}ᶜ)
         (p + q)).hom ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r
           (p + q)).hom (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
@@ -394,8 +390,8 @@ theorem face_eq_negOnePow_smul_boundary (X : Type) [TopologicalSpace X] [T2Space
   have hL :=
     singularCubicalHomologyIso_inv_homologyMap_cubicalChainComplexMap_cubicalHomologyKunnethPair
       (k := ℤ) (X₁ := TopCat.of X₁) (X₂ := TopCat.of X₂) (j₁ := ι₁) (j₂ := ι₂) rfl
-      (o₁.cubicalFundamentalClassRel hp hι₁ (range_eq_compl_range_subtypeVal ι₁) hcol₁)
-      (o₂.cubicalFundamentalClassRel hq hι₂ (range_eq_compl_range_subtypeVal ι₂) hcol₂)
+      (o₁.cubicalFundamentalClassRel hp hι₁ compl_range_subtypeVal_compl.symm hcol₁)
+      (o₂.cubicalFundamentalClassRel hq hι₂ compl_range_subtypeVal_compl.symm hcol₂)
       (f.codRestrict (range ι)ᶜ hf) hφ.injective r h
   rw [singularCubicalHomologyIso_inv_cubicalFundamentalClassRel,
     singularCubicalHomologyIso_inv_cubicalFundamentalClassRel] at hL

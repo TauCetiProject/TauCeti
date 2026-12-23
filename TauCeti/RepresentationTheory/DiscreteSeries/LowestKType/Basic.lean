@@ -31,9 +31,12 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
 * `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
   `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
   and `lowestKType` under injectivity and parity (`HasGap`).
-* `TauCeti.twoRhoOn_congr_sign`, `TauCeti.lowestKType_congr_sign`: `twoRhoOn` and the
-  lowest `K`-type depend on a signature only through its equality pattern, so they are
-  unchanged by a sign relabelling.
+* `TauCeti.DiscreteSeries.HasGap.le_abs_paramAddRho_sub`: for a parameter of gap `h`, the entries
+  of `λ + ρ` at indices of different signs are at least `h` apart.
+* `TauCeti.lowestKType_congr_sign`: the lowest `K`-type at an index `a` depends on a signature
+  only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
+* `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
+  sign vector `1`.
 
 ## Provenance
 
@@ -41,6 +44,12 @@ Adapted from `New.paramAddRho`, `New.HCParam.lowestKType`, `New.two_mul_paramAdd
 `New.two_mul_lowestKType` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
 `TauCeti.twoRhoOn` and `TauCeti.DiscreteSeries.HasGap`.
+
+`TauCeti.DiscreteSeries.HasGap.le_abs_paramAddRho_sub` is adapted from a step of
+`New.norm_dsCoeff_sq_mul_det_pow_le_one`
+(`src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean`) of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0),
+which descends from `grh-lean`.
 -/
 
 public section
@@ -98,6 +107,20 @@ theorem two_mul_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n 
       l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a := by
   rw [lowestKType_def, mul_sub, two_mul_paramAddRho hl a hpar]
 
+/-- The lowest `K`-type at `a` depends on the signs only through the set of indices that have the
+sign of `a`. -/
+theorem lowestKType_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
+    {s : n → α} {s' : n → β} (l : n → ℤ) {a : n} (h : ∀ b, s a = s b ↔ s' a = s' b) :
+    lowestKType s l a = lowestKType s' l a := by
+  rw [lowestKType_def, lowestKType_def, twoRhoOn_congr_rel (r' := fun i j ↦ s' i = s' j) l h]
+
+/-- For the sign vector `1`, for which every root is compact, the lowest `K`-type is `λ - ρ` with
+`λ + ρ = paramAddRho l`. In terms of the negated weights, `-(λ - ρ) = -(λ + ρ) + 2ρ`. -/
+theorem neg_lowestKType_one (l : n → ℤ) :
+    -lowestKType (1 : n → ℤˣ) l = -paramAddRho l + twoRhoOn l fun _ _ ↦ True := by
+  ext a
+  simp [lowestKType_def, sub_eq_neg_add, add_comm]
+
 /-- Exact doubled identity for `lowestKType s l` on any `HasGap` parameter `(s, l)`. -/
 theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}
     (hg : DiscreteSeries.HasGap gap s l) (a : n) :
@@ -105,23 +128,20 @@ theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} 
       l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a :=
   TauCeti.two_mul_lowestKType s hg.injective a (hg.parity a)
 
-/-- `twoRhoOn` depends on a predicate only through the pairs it holds on, so two signatures
-with the same equality pattern give the same `twoRhoOn`. -/
-theorem twoRhoOn_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {s : n → α} {s' : n → β} (h : ∀ i j, s i = s j ↔ s' i = s' j) (l : n → ℤ) (a : n) :
-    twoRhoOn l (fun i j ↦ s i = s j) a = twoRhoOn l (fun i j ↦ s' i = s' j) a := by
-  classical
-  rw [twoRhoOn_def, twoRhoOn_def]
-  congr 1
-  · exact_mod_cast congrArg Finset.card
-      (Finset.filter_congr (fun b _ ↦ and_congr (h a b) Iff.rfl))
-  · exact_mod_cast congrArg Finset.card
-      (Finset.filter_congr (fun b _ ↦ and_congr (h a b) Iff.rfl))
-
-/-- The lowest `K`-type depends on the signs only through their equality pattern. -/
-theorem lowestKType_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {s : n → α} {s' : n → β} (h : ∀ i j, s i = s j ↔ s' i = s' j) (l : n → ℤ) (a : n) :
-    lowestKType s l a = lowestKType s' l a := by
-  rw [lowestKType_def, lowestKType_def, twoRhoOn_congr_sign h]
+/-- For a parameter `l = 2λ` of gap `gap`, the entries of `λ + ρ` at indices of different signs are
+at least `gap` apart: `ρ` is ordered like `λ`, so adding it only widens the gaps. -/
+theorem DiscreteSeries.HasGap.le_abs_paramAddRho_sub {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}
+    (hg : DiscreteSeries.HasGap gap s l) {a b : n} (hab : s a ≠ s b) :
+    (gap : ℤ) ≤ |paramAddRho l a - paramAddRho l b| := by
+  wlog hle : l b ≤ l a generalizing a b
+  · rw [abs_sub_comm]
+    exact this hab.symm (le_of_not_ge hle)
+  have h1 := hg.gap_le a b hab
+  rw [abs_of_nonneg (sub_nonneg.2 hle)] at h1
+  -- `2ρ` at `a` exceeds `2ρ` at `b` by a sum of two cardinalities
+  have h2 := twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hle
+  have h3 := two_mul_paramAddRho hg.injective a (hg.parity a)
+  have h4 := two_mul_paramAddRho hg.injective b (hg.parity b)
+  exact le_abs.2 (.inl (by omega))
 
 end TauCeti

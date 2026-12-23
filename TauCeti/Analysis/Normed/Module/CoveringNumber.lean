@@ -27,7 +27,8 @@ subset of a ball is at most `(1 + 2 r / ε) ^ n`. The volumetric lower bounds on
 ball need a norm: for the zero seminorm every ball is covered by a single point.
 
 In particular the unit sphere of `E` has an `η`-net of at most `(1 + 2 / η) ^ n` points, for every
-`η > 0`. Nets of this size on the Euclidean sphere `Sⁿ⁻¹` drive the passage from concentration of
+`η > 0`. Adding the negatives of its points gives a net closed under negation. Nets of this size
+on the Euclidean sphere `Sⁿ⁻¹` drive the passage from concentration of
 measure at single points to uniform estimates on whole subspaces, as in the proof of Dvoretzky's
 theorem on almost Euclidean sections of finite-dimensional normed spaces.
 
@@ -326,6 +327,24 @@ theorem exists_finset_isCover_sphere {η : ℝ≥0} (hη : η ≠ 0) :
       (N.card : ℝ) ≤ (1 + 2 / η) ^ finrank ℝ E := by
   simpa using exists_finset_isCover_of_subset_closedBall (r := 1) hη
     (sphere_subset_closedBall (x := (0 : E)))
+
+/-- The unit sphere of a finite-dimensional real seminormed space `E` has a finite `η`-net, for
+`η > 0`, consisting of points of the sphere and closed under negation. Over a symmetric net,
+the maximum of a linear functional is the maximum of its absolute value. -/
+theorem exists_finset_isCover_sphere_neg_mem {η : ℝ≥0} (hη : η ≠ 0) :
+    ∃ N : Finset E, (N : Set E) ⊆ sphere 0 1 ∧ IsCover η (sphere (0 : E) 1) N ∧
+      ∀ w ∈ N, -w ∈ N := by
+  classical
+  obtain ⟨M, hMs, hM, -⟩ := exists_finset_isCover_sphere (E := E) hη
+  refine ⟨M ∪ M.image Neg.neg, fun w hw ↦ ?_, hM.mono (by simp), fun w hw ↦ ?_⟩ <;>
+    rcases Finset.mem_union.1 hw with hw | hw
+  · exact hMs hw
+  · obtain ⟨w', hw', rfl⟩ := Finset.mem_image.1 hw
+    simpa using hMs hw'
+  · exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ hw)
+  · obtain ⟨w', hw', rfl⟩ := Finset.mem_image.1 hw
+    rw [neg_neg]
+    exact Finset.mem_union_left _ hw'
 
 end Seminormed
 

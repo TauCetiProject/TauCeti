@@ -48,6 +48,22 @@ theorem intervalProjectionSymbol_apply (a b ξ : ℝ) :
       if a < ξ ∧ ξ < b then ContinuousLinearMap.id ℂ X else 0 := by
   simp only [intervalProjectionSymbol, indicator, mem_Ioo]
 
+/-- Applying the interval symbol to a function restricts it to the open interval. -/
+theorem intervalProjectionSymbol_apply_eq_indicator (a b : ℝ) (g : ℝ → X) :
+    (fun ξ ↦ intervalProjectionSymbol X a b ξ (g ξ)) = (Ioo a b).indicator g := by
+  ext ξ
+  by_cases hξ : ξ ∈ Ioo a b <;> simp [intervalProjectionSymbol, hξ]
+
+/-- Composing an operator with the interval symbol restricts the constant operator
+family to the open interval. -/
+theorem comp_intervalProjectionSymbol_eq_indicator
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    (a b : ℝ) (A : X →L[ℂ] Y) :
+    (fun ξ ↦ A.comp (intervalProjectionSymbol X a b ξ)) =
+      (Ioo a b).indicator (fun _ ↦ A) := by
+  simpa only [intervalProjectionSymbol, ContinuousLinearMap.comp_id] using
+    (comp_indicator_const (s := Ioo a b) (ContinuousLinearMap.id ℂ X) A.comp A.comp_zero)
+
 /-- The scalar interval symbol applied to one is the characteristic function of the interval. -/
 theorem intervalProjectionSymbol_apply_one (a b ξ : ℝ) :
     intervalProjectionSymbol ℂ a b ξ 1 = if a < ξ ∧ ξ < b then 1 else 0 := by
@@ -215,6 +231,33 @@ theorem FourierMultiplierBound.intervalProjection
     (fun v hv hvp ↦ eLpNorm_fourierInv_symbol_comp_smul_le
       (fun w hw hwp ↦ (h.memLp_and_eLpNorm_le hw hwp).2) hr.ne' hv hvp)
     (c - a / r) hg hgp
+
+section
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+  {a b : ℝ}
+
+/-- An interval-projection bound on the input space controls a constant operator symbol
+restricted to the same open interval. -/
+theorem FourierMultiplierBound.indicator_Ioo_const
+    (hI : FourierMultiplierBound p (intervalProjectionSymbol X a b) C) (A : X →L[ℂ] Y) :
+    FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
+  convert (A.fourierMultiplierBound_const (V := ℝ)).comp hI using 1
+  ext ξ
+  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+
+/-- An interval-projection bound on the output space controls a constant operator symbol
+restricted to the same open interval. -/
+theorem FourierMultiplierBound.indicator_Ioo_const_of_codomain
+    (hI : FourierMultiplierBound p (intervalProjectionSymbol Y a b) C) (A : X →L[ℂ] Y) :
+    FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
+  have h := hI.comp (A.fourierMultiplierBound_const (V := ℝ))
+  rw [mul_comm] at h
+  convert h using 1
+  ext ξ
+  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+
+end
 
 /-- All nondegenerate bounded interval projections have the same optimal multiplier norm. -/
 theorem fourierMultiplierNorm_intervalProjectionSymbol_eq {a b c d : ℝ}

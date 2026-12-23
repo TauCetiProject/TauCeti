@@ -130,6 +130,8 @@ This file records general-purpose facts about open subsets of schemes.
   after composition with a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
+* `AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq`: two global sections with the
+  same germ at `x` have the same restriction to some open neighbourhood of `x`.
 -/
 
 open TopologicalSpace AlgebraicGeometry
@@ -334,6 +336,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq
   refine (inf_eq_right.mpr ?_).symm
   rw [← Scheme.Hom.comp_preimage, hw, Scheme.Hom.comp_preimage]
   exact f'.preimage_mono h
+
+/-- Containment on the bases of a commutative square induces containment on inverse images. -/
+lemma _root_.CategoryTheory.CommSq.preimage_le_preimage_of_le
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U :=
+  inf_eq_right.mp (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU).symm
 
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, the two sides of the square have the
 same preimages of opens of the base `S`. -/
@@ -714,6 +723,21 @@ theorem _root_.AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_
   rw [hV, map_zero, Scheme.basicOpen_zero] at this
   simp at this
 
+/-- Two global sections with the same germ at `x` have the same restriction to some open
+neighbourhood `V` of `x`, viewed as an open subscheme. -/
+theorem _root_.AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq {x : X}
+    {a b : Γ(X, ⊤)} (h : X.presheaf.germ ⊤ x trivial a = X.presheaf.germ ⊤ x trivial b) :
+    ∃ V : X.Opens, x ∈ V ∧ V.ι.appTop a = V.ι.appTop b := by
+  obtain ⟨V, hx, j, k, h⟩ := X.presheaf.germ_eq x trivial trivial a b h
+  obtain rfl : j = k := Subsingleton.elim _ _
+  refine ⟨V, hx, ?_⟩
+  -- Restriction to the open subscheme `V` factors through the restriction map `j`.
+  have hj : (homOfLE le_top : Scheme.Opens.ι V ''ᵁ ⊤ ⟶ ⊤) =
+      homOfLE (Scheme.Opens.ι_image_top V).le ≫ j :=
+    Subsingleton.elim _ _
+  rw [Scheme.Opens.ι_appTop, hj, op_comp, Functor.map_comp]
+  exact congrArg (X.presheaf.map (homOfLE (Scheme.Opens.ι_image_top V).le).op).hom h
+
 end
 
 end
@@ -755,6 +779,26 @@ instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U 
   U.ι.isOpenEmbedding.irreducibleSpace
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- The maps on sections induced by `f` and its section `s` compose to the identity
+on any pair of opens on which both maps restrict. -/
+lemma Scheme.Hom.appLE_comp_appLE_eq_id_of_comp_eq_id {S : Scheme.{u}} (s : S ⟶ X)
+    {f : X ⟶ S} (hs : s ≫ f = 𝟙 S)
+    {W : S.Opens} {V : X.Opens} (e : V ≤ f ⁻¹ᵁ W) (hsV : W ≤ s ⁻¹ᵁ V) :
+    f.appLE W V e ≫ s.appLE V W hsV = 𝟙 _ := by
+  rw [Scheme.Hom.appLE_comp_appLE]
+  exact appLE_eq_id_of_eq_id hs _ _
+
+/-- If a function pulls back to one, its basic open pulls back to the whole inverse image of
+the open on which it is defined. -/
+lemma Scheme.Hom.preimage_basicOpen_eq_of_appLE_eq_one {S : Scheme.{u}} (s : S ⟶ X)
+    {W : S.Opens} {V : X.Opens}
+    (hsV : s ⁻¹ᵁ V = W) {r : Γ(X, V)} (hr : s.appLE V W hsV.ge r = 1) :
+    s ⁻¹ᵁ X.basicOpen r = W := by
+  have he := Scheme.basicOpen_appLE s W V hsV.ge r
+  rw [hr, S.basicOpen_of_isUnit isUnit_one] at he
+  exact le_antisymm ((s.preimage_mono (X.basicOpen_le r)).trans_eq hsV)
+    (he.le.trans inf_le_right)
 
 /-- On principal opens, the section map of `Spec.map f` sends a numerator `x` to `f x`.
 The section rings use the native structure-sheaf presentation, so their canonical localization
@@ -912,6 +956,14 @@ theorem Scheme.Hom.mem_range_preimage_ι {U : Y.Opens} {x : X} :
     x ∈ Set.range (f ⁻¹ᵁ U).ι.base ↔ f x ∈ Set.range U.ι.base := by
   simp only [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage]
 
+/-- Pullback along a restricted morphism commutes with restriction of global sections. -/
+lemma appTop_morphismRestrict_homOfLE_apply {Z S : Scheme.{u}} (q : S ⟶ Z)
+    {U V : Z.Opens} (h : U ≤ V) (x : Γ(V.toScheme, ⊤)) :
+    (q ∣_ U).appTop ((Z.homOfLE h).appTop x) =
+      (S.homOfLE (q.preimage_mono h)).appTop ((q ∣_ V).appTop x) := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    morphismRestrict_homOfLE q U V h, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+
 end AlgebraicGeometry
 
 namespace CategoryTheory
@@ -1040,5 +1092,16 @@ theorem CommSq.isPullback_app_restrict_iff (h : CommSq i j f g) (U : Z.Opens)
   · rw [image_morphismRestrict_preimage, hV]
   · rw [image_morphismRestrict_preimage, hV]
   · rw [image_morphismRestrict_preimage, image_morphismRestrict_preimage, hV]
+
+/-- A pullback on sections of an open gives a pullback on global sections of the restrictions. -/
+theorem CommSq.isPullback_appTop_restrict (h : CommSq i j f g) (U : Z.Opens)
+    (hp : IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
+    IsPullback (f ∣_ U).appTop (g ∣_ U).appTop (i ∣_ f ⁻¹ᵁ U).appTop
+      (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).appTop := by
+  have hs := (h.isPullback_app_restrict_iff U (V := ⊤) (by simp)).mpr hp
+  simp only [Scheme.Hom.preimage_top] at hs
+  convert hs using 1
+  exact (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).app_eq_appLE
 
 end CategoryTheory

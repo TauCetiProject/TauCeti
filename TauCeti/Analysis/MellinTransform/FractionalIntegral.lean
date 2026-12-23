@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Expansion of fractional integrals (DLMF 2.6.45, 2.6.47)
@@ -63,6 +64,8 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   Cauchy's formula rests on the Fubini step `TauCeti.integral_Ioi_integral_Ioi_pow_smul` of
   `TauCeti.MeasureTheory.Integral.Prod`, and the repeated integrals of `f_n` converge by
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
+* `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`; `TauCeti.fractionalIntegral_zero`:
+  `I^0 g = 0`, through Mathlib's `Γ(0)⁻¹ = 0`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
   `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.
 
@@ -455,8 +458,10 @@ theorem fractionalIntegral_sub {μ x : ℝ} {g₁ g₂ : ℝ → E}
 
 /-- The fractional integral commutes with scalar multiplication. -/
 theorem fractionalIntegral_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
-    [SMulCommClass ℝ 𝕜 E] (μ : ℝ) (c : 𝕜) (g : ℝ → E) (x : ℝ) :
+    (μ : ℝ) (c : 𝕜) (g : ℝ → E) (x : ℝ) :
     fractionalIntegral μ (fun t ↦ c • g t) x = c • fractionalIntegral μ g x := by
+  -- `c • ·` is additive and continuous, hence `ℝ`-linear
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   simp only [fractionalIntegral_def, smul_comm _ c, intervalIntegral.integral_smul]
 
 /-- The fractional integral of a scalar function times a constant vector. -/
@@ -464,6 +469,18 @@ theorem fractionalIntegral_smul_const [CompleteSpace E] (μ : ℝ) (g : ℝ → 
     fractionalIntegral μ (fun t ↦ g t • c) x = fractionalIntegral μ g x • c := by
   simp only [fractionalIntegral_def, smul_smul, smul_eq_mul]
   rw [intervalIntegral.integral_smul_const, smul_smul]
+
+/-- The fractional integral of order `1` is the integral from `0`: `I^1 g(x) = ∫₀^x g(t) dt`. -/
+@[simp]
+theorem fractionalIntegral_one (g : ℝ → E) (x : ℝ) :
+    fractionalIntegral 1 g x = ∫ t in (0 : ℝ)..x, g t := by
+  simp [fractionalIntegral_def]
+
+/-- The fractional integral of order `0` vanishes identically, because Mathlib's Gamma function
+has `Γ(0) = 0` and so `Γ(0)⁻¹ = 0`. -/
+@[simp]
+theorem fractionalIntegral_zero (g : ℝ → E) (x : ℝ) : fractionalIntegral 0 g x = 0 := by
+  simp [fractionalIntegral_def]
 
 /-- The fractional integral of a power is a Beta integral:
 `I^μ (t ↦ t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)` for `β > -1`, `μ > 0` and `x > 0`. -/

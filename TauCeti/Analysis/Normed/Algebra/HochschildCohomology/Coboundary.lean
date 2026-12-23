@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 import TauCeti.Algebra.BigOperators.AlternatingSum
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.HochschildCohomology.Coboundary
 

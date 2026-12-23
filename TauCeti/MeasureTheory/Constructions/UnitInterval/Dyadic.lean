@@ -235,6 +235,27 @@ theorem dyadicCell_eq_preimage_cellIdx {n : ℕ} (hn : 0 < n) :
   simp only [dyadicCell, dyadicNum, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
   omega
 
+/-- Away from the right endpoint, the dyadic cell numbered `2 ^ k + i`, `i < 2 ^ k`, is the
+half-open interval `[i / 2 ^ k, (i + 1) / 2 ^ k)`. -/
+theorem mem_dyadicCell_two_pow_add_iff {k i : ℕ} (hi : i < 2 ^ k) {x : I} (hx : (x : ℝ) < 1) :
+    x ∈ dyadicCell (2 ^ k + i) ↔ (i : ℝ) ≤ 2 ^ k * x ∧ 2 ^ k * (x : ℝ) < i + 1 := by
+  have hlog : Nat.log 2 (2 ^ k + i) = k := Nat.log_pow_add (by omega)
+  have hpos : (0 : ℝ) < 2 ^ k := by positivity
+  rw [mem_dyadicCell, hlog, dyadicNum_def, Nat.add_left_cancel_iff]
+  rcases Nat.lt_or_ge (i + 1) (2 ^ k) with h | h
+  · rw [cellIdx_eq_iff_of_succ_lt h]
+    push_cast
+    rw [div_le_iff₀ hpos, lt_div_iff₀ hpos, mul_comm (x : ℝ)]
+  · have hi' : i = 2 ^ k - 1 := by omega
+    have hlt : 2 ^ k * (x : ℝ) < i + 1 := by
+      have hcast : (i : ℝ) + 1 = 2 ^ k := by exact_mod_cast (by omega : i + 1 = 2 ^ k)
+      rw [hcast]
+      nlinarith
+    rw [hi', cellIdx_eq_sub_one_iff, ← hi']
+    push_cast
+    rw [div_le_iff₀ hpos, mul_comm (x : ℝ)]
+    exact ⟨fun h ↦ ⟨h, hlt⟩, And.left⟩
+
 /-- A positively numbered dyadic cell has volume `2 ^ (-k)`, where `k` is its level. -/
 theorem volume_dyadicCell {n : ℕ} (hn : 0 < n) :
     volume (dyadicCell n) = ((2 ^ Nat.log 2 n : ℕ) : ℝ≥0∞)⁻¹ := by

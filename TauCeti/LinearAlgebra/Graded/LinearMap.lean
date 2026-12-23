@@ -322,6 +322,14 @@ theorem mem_homogeneousSubmodule [Semiring S] [Module S N] [SMulCommClass R S N]
     f ∈ homogeneousSubmodule (S := S) 𝒜 ℬ q ↔ IsHomogeneous f 𝒜 ℬ q :=
   Iff.rfl
 
+/-- For an increasing target filtration, homogeneous-map submodules increase with the degree. -/
+theorem homogeneousSubmodule_mono [Semiring S] [Module S N] [SMulCommClass R S N]
+    [Preorder ι] [AddLeftMono ι]
+    (𝒜 : ι → σM) {ℬ : ι → Submodule S N} (hℬ : Monotone ℬ) :
+    Monotone (homogeneousSubmodule (R := R) (S := S) 𝒜 ℬ) := by
+  intro q r h f hf p x hx
+  exact hℬ (add_le_add_right h p) (hf hx)
+
 /-- Restricting the scalars of a homogeneous linear map preserves its degree. -/
 theorem IsHomogeneous.restrictScalars (R₀ : Type*) [Semiring R₀]
     [Module R₀ M] [Module R₀ N] [SMul R₀ R] [IsScalarTower R₀ R M] [IsScalarTower R₀ R N]
@@ -331,6 +339,23 @@ theorem IsHomogeneous.restrictScalars (R₀ : Type*) [Semiring R₀]
   hf
 
 end Scalars
+
+section Endomorphisms
+
+variable {R S M ι σ : Type*} [Semiring R] [Semiring S] [AddCommMonoid M]
+  [Module R M] [Module S M] [SMulCommClass R S M] [AddCommMonoid ι]
+  [SetLike σ M] [AddSubmonoidClass σ M] [SMulMemClass σ S M]
+
+/-- Homogeneous endomorphisms form a graded monoid under composition. -/
+instance homogeneousSubmoduleGradedMonoid (𝒜 : ι → σ) :
+    SetLike.GradedMonoid (homogeneousSubmodule (R := R) (S := S) 𝒜 𝒜) where
+  one_mem := isHomogeneous_id 𝒜
+  mul_mem := by
+    intro p q f g hf hg
+    simpa only [mem_homogeneousSubmodule, Module.End.mul_eq_comp, add_comm q p] using
+      (mem_homogeneousSubmodule.mp hf).comp (mem_homogeneousSubmodule.mp hg)
+
+end Endomorphisms
 
 section Reindex
 

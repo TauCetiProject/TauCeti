@@ -9,8 +9,8 @@ public import Mathlib.NumberTheory.GaussSum
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import TauCeti.NumberTheory.ExponentialSum.Quadratic
 public import TauCeti.NumberTheory.GaussSum.Canonical
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Basic.Complex.Basic
-import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.NumberTheory.GaussSum.HasseDavenport
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.GaussSum
@@ -195,15 +195,7 @@ theorem gauss_quadraticChar_zmod (p : ℕ) [Fact p.Prime] (hp : p ≠ 2) :
     rw [← FiniteField.stdAddChar_zmod p,
       ← quadraticExpSum_one_eq_gaussSum hZp (FiniteField.stdAddChar_ne_one (ZMod p)),
       quadraticExpSum_one]
-  have hrange : ∑ t : ZMod p, ZMod.stdAddChar (t ^ 2) =
-      ∑ r ∈ Finset.range p, Complex.exp (2 * Real.pi * Complex.I * (r : ℂ) ^ 2 / p) := by
-    rw [← (ZMod.finEquiv p).toEquiv.sum_comp, ← Fin.sum_univ_eq_sum_range]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi : (ZMod.finEquiv p).toEquiv i = ((i : ℕ) : ZMod p) := ZMod.finEquiv_apply i
-    rw [hi, ← Int.cast_natCast (i : ℕ), ← Int.cast_pow, ZMod.stdAddChar_coe]
-    push_cast
-    rfl
-  rw [hgauss, hrange, sum_range_cexp_two_pi_I_sq_div p,
+  rw [hgauss, ZMod.sum_stdAddChar_sq, sum_range_cexp_two_pi_I_sq_div p,
     Complex.one_add_I_div_two_mul_one_add_neg_I_pow_of_odd ((Fact.out : p.Prime).odd_of_ne_two hp)]
 
 /-- **The sign of the quadratic Gauss sum over a finite field.** For a finite field `F` of odd

@@ -131,6 +131,14 @@ theorem exists_least_piece_ne_bot (M : GradedModuleCat.{v} 𝒜) [Nontrivial M]
     ⟨b, fun p hp ↦ not_lt.mp fun hlt ↦ hp (hb p hlt)⟩ ⟨d, fun h ↦ hne (by simpa [h] using hm)⟩
   exact ⟨e, he, fun p hp ↦ by_contra fun h ↦ (hmin p h).not_gt hp⟩
 
+/-- If the pieces of a graded module vanish below degree `b`, a homogeneous scalar of degree `i`
+kills every homogeneous vector of degree `j` with `i + j < b`. -/
+theorem smul_eq_zero_of_add_lt {M : GradedModuleCat.{v} 𝒜} {b : ℤ}
+    (hb : ∀ p < b, M.grading.piece p = ⊥) {a : A} {i : ℤ} (ha : a ∈ 𝒜 i) {m : M} {j : ℤ}
+    (hm : m ∈ M.grading.piece j) (hij : i + j < b) : a • m = 0 := by
+  have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hm
+  rwa [vadd_eq_add, hb _ hij, Submodule.mem_bot] at h
+
 /-- A morphism of graded `𝒜`-modules: an `A`-linear map of degree zero. -/
 structure Hom (M N : GradedModuleCat.{v} 𝒜) where
   /-- The underlying `A`-linear map. -/

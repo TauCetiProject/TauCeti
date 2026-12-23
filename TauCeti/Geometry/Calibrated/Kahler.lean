@@ -113,9 +113,7 @@ theorem volumeForm_kahlerTwoForm_eq_riemannianVolumeForm {r : ℕ}
   funext x
   let _ : FiniteDimensional ℝ (TangentSpace I x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  have hJx (u w : TangentSpace I x) :
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJ x u w
+  have hJx := inner_almostComplexStructureAt_almostComplexStructureAt hJ x
   have hdim : finrank ℝ (TangentSpace I x) = 2 * r := (finrank_tangentSpace x).trans hr
   obtain ⟨b, hb, hcal⟩ :=
     AlmostComplexStructure.exists_basis_orientation_eq_and_isCalibratedFrame_kahlerPowerForm
@@ -139,9 +137,7 @@ theorem isCalibration_volumeForm_kahlerTwoForm (hω : (J.kahlerTwoForm hJ).IsClo
       (SmoothForm.isClosed_def _).1 (SmoothTwoForm.isClosed_volumeForm hω r), fun x v hv ↦ ?_⟩
   let _ : FiniteDimensional ℝ (TangentSpace I x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  have hJx (u w : TangentSpace I x) :
-      ⟪J.almostComplexStructureAt x u, J.almostComplexStructureAt x w⟫ = ⟪u, w⟫ := by
-    simpa only [almostComplexStructureAt_apply] using hJ x u w
+  have hJx := inner_almostComplexStructureAt_almostComplexStructureAt hJ x
   have hvo : Orthonormal ℝ v := orthonormal_iff_ite.2 fun i i' ↦ by
     rw [← hv i i', ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner,
       Bundle.RiemannianMetric.inner_riemannianBundle]

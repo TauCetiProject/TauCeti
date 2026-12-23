@@ -45,6 +45,22 @@ whose smooth members the quadratic form of `Δ_t` is `∫_M ⟨Δ_t α, α⟩ vo
   and none in `(ε, Λ]`
   (`TauCeti.L2Form.finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`).
 
+**Quasimodes and the low-lying eigenforms.** The same gap locates the low-lying eigenforms. The
+eigenforms with eigenvalue at most `ε` span a finite-dimensional space `E`
+(`TauCeti.L2Form.finiteDimensional_pointSpectralSubspace_wittenLaplacian_Iic`); let `Π` be the
+orthogonal projection onto it. If `Δ_t` has no eigenvalue in `(ε, Λ]`, then
+`Λ ‖u - Π u‖² ≤ ⟪Δ_t u, u⟫` on the domain of `Δ_t`
+(`TauCeti.L2Form.mul_norm_sub_starProjection_sq_le_inner_wittenLaplacian`), so a smooth form `α`
+with `∫_M ⟨Δ_t α, α⟩ vol ≤ η ∫_M |α|² vol` has `Λ ‖α - Π α‖² ≤ η ‖α‖²`
+(`TauCeti.L2Form.mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian`). For `η < Λ` the
+projection is therefore injective on a space of such forms, and when that space has the dimension
+of `E` it maps onto `E`
+(`TauCeti.L2Form.bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian`). With `Λ = t` and
+the space of test forms of the count, this gives for large `t` a space of smooth forms, of
+dimension the number of critical points of index `k`, which `Π` maps onto the small complex in
+degree `k`, each form `α` lying at `L²` distance at most `(ε / t) ^ (1 / 2) ‖α‖` from `Π α`
+(`TauCeti.L2Form.eventually_exists_bijective_orthogonalProjectionOnto_wittenLaplacian`).
+
 ## Main results
 
 * `TauCeti.L2Form.finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`: the
@@ -52,6 +68,19 @@ whose smooth members the quadratic form of `Δ_t` is `∫_M ⟨Δ_t α, α⟩ vo
 * `TauCeti.L2Form.eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`
   for large `t`, `Δ_t` has as many eigenvalues at most `ε` as `f` has critical points of Morse
   index `k`, and none in `(ε, t]`.
+* `TauCeti.L2Form.mul_norm_sub_starProjection_sq_le_inner_wittenLaplacian`,
+  `TauCeti.L2Form.mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian`: below a spectral
+  gap `(ε, Λ]` with `Λ > 0`, a form is within `(⟪Δ_t u, u⟫ / Λ) ^ (1 / 2)` of the low-lying
+  eigenforms.
+* `TauCeti.L2Form.bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian`: projecting a space
+  of quasimodes of the right dimension onto the low-lying eigenforms is bijective.
+* `TauCeti.L2Form.eventually_exists_bijective_orthogonalProjectionOnto_wittenLaplacian`:
+  for large `t`, the low-lying eigenforms are the projections of a space of smooth forms of
+  dimension the number of critical points of index `k`, each `α` within
+  `(ε / t) ^ (1 / 2) ‖α‖` of its projection.
+* `eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot_of_normalized`:
+  the same count when the metric is Euclidean in the normalized coordinates
+  `f = f x - |v⁻|² + |v⁺|²` of Morse charts, with no eigenvalue in `(ε, 2 t]`.
 
 ## References
 
@@ -116,10 +145,10 @@ private abbrev smoothFormToL2Form [CompactSpace M] :
   toL2Form 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ (ofCompactSpace _ M k).toLinearMap
 
 omit [T2Space M] in
-/-- Taking `L²` classes of smooth forms on a closed manifold is injective. -/
-private theorem smoothFormToL2Form_injective [CompactSpace M] :
-    Function.Injective (smoothFormToL2Form (n := n) (M := M) (k := k)) :=
-  toL2Form_injective.comp (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k).injective
+private theorem smoothFormToL2Form_apply [CompactSpace M]
+    (α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k) :
+    smoothFormToL2Form α = toL2Form _ M k (ofCompactSpace _ M k α) :=
+  rfl
 
 /-- **Test forms give low eigenvalues.** Let `Δ_t` be the Witten Laplacian on `L²Ωᵏ(M)` of a
 compact oriented Riemannian manifold without boundary. If `W` is a space of smooth `k`-forms on
@@ -142,7 +171,7 @@ theorem finrank_le_finrank_pointSpectralSubspace_wittenLaplacian_Iic [CompactSpa
     toL2Form_mem_domain_wittenLaplacian o f t hkl _
   rw [hA.finrank_pointSpectralSubspace_of_hilbertBasis b hb]
   refine finrank_le_of_rank_le ?_
-  rw [← rank_map_eq smoothFormToL2Form_injective W]
+  rw [← rank_map_eq toL2Form_comp_ofCompactSpace_injective W]
   refine hA.rank_le_ncard_of_hilbertBasis b hb (hfin ε) hWA ?_
   rintro _ ⟨α, hα, rfl⟩
   have h := hW α hα
@@ -169,14 +198,11 @@ theorem exists_finrank_eq_finrank_pointSpectralSubspace_wittenLaplacian_Iic [Com
   have hA : A.IsFormalAdjoint A := (isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
   -- Every eigenform is the class of a smooth form.
   have hle : A.pointSpectralSubspace (Iic Λ) ≤ LinearMap.range smoothFormToL2Form :=
-    LinearPMap.pointSpectralSubspace_le_iff.2 fun μ _ u hu ↦ by
-      have hud := LinearPMap.mem_domain_of_mem_graph hu
-      obtain ⟨β, hβ⟩ := mem_range_toL2Form_of_wittenLaplacian_eq_smul o f t hkl (u := ⟨u, hud⟩)
-        (by simpa using ((LinearPMap.image_iff hud).2 hu).symm)
-      exact ⟨β, by simpa using hβ⟩
+    (pointSpectralSubspace_wittenLaplacian_eq_map o f t hkl (Iic Λ)).le.trans
+      LinearMap.map_le_range
   refine ⟨(A.pointSpectralSubspace (Iic Λ)).comap smoothFormToL2Form, ?_, fun α hα ↦ ?_⟩
   · rw [LinearEquiv.finrank_eq
-      (Submodule.equivMapOfInjective _ smoothFormToL2Form_injective _),
+      (Submodule.equivMapOfInjective _ toL2Form_comp_ofCompactSpace_injective _),
       Submodule.map_comap_eq_of_le hle]
   rw [integralTopForm_inner_wittenLaplacian_eq,
     integralTopForm_inner_self_smul_riemannianVolumeForm_eq_norm_toL2Form_sq]
@@ -218,6 +244,88 @@ theorem finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot [Com
       (finrank_le_finrank_pointSpectralSubspace_wittenLaplacian_Iic o f t hkl hW)
       (hV ▸ finrank_le_of_rank_le (hup V hVΛ))
 
+/-- **Distance to the low-lying eigenforms.** Let `Δ_t` be the Witten Laplacian on `L²Ωᵏ(M)` of a
+compact oriented Riemannian manifold without boundary, and suppose that it has no eigenvalue in
+`(ε, Λ]`. Let `Π` be the orthogonal projection onto the span of the eigenforms with eigenvalue at
+most `ε`. Then every `u` in the domain of `Δ_t` satisfies `Λ ‖u - Π u‖² ≤ ⟪Δ_t u, u⟫`. -/
+theorem mul_norm_sub_starProjection_sq_le_inner_wittenLaplacian [CompactSpace M] (hkl : k + l = m)
+    {ε Λ : ℝ} (hgap : (wittenLaplacian o f t hkl).pointSpectralSubspace (Ioc ε Λ) = ⊥)
+    (u : (wittenLaplacian o f t hkl).domain) :
+    Λ * ‖(u : L2Form 𝓘(ℝ, CoordinateSpace n) M k) -
+        ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)).starProjection u‖ ^ 2 ≤
+      ⟪wittenLaplacian o f t hkl u, (u : L2Form 𝓘(ℝ, CoordinateSpace n) M k)⟫_ℝ := by
+  obtain ⟨s, b, lam, -, hb, hlam, -, -⟩ := exists_hilbertBasis_wittenLaplacian_eq_smul o f t hkl
+  exact (isSelfAdjoint_wittenLaplacian o f t hkl).isFormalAdjoint
+    |>.mul_norm_sub_starProjection_sq_le_re_inner_of_hilbertBasis b hb hlam hgap u
+
+/-- **Quasimodes are close to the low-lying eigenforms.** Let `Δ_t` be the Witten Laplacian on
+`L²Ωᵏ(M)` of a compact oriented Riemannian manifold without boundary, with no eigenvalue in
+`(ε, Λ]`, and let `Π` be the orthogonal projection onto the span of the eigenforms with eigenvalue
+at most `ε`. If a smooth `k`-form `α` has `∫_M ⟨Δ_t α, α⟩ vol ≤ η ∫_M |α|² vol`, then its `L²` class
+satisfies `Λ ‖α - Π α‖² ≤ η ‖α‖²`. -/
+theorem mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian [CompactSpace M]
+    (hkl : k + l = m) {ε Λ η : ℝ}
+    (hgap : (wittenLaplacian o f t hkl).pointSpectralSubspace (Ioc ε Λ) = ⊥)
+    {α : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k}
+    (hα : integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) k
+          ((TauCeti.wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) ≤
+      η * integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) k (α.val x) (α.val x) •
+          riemannianVolumeForm o x)) :
+    Λ * ‖toL2Form _ M k (ofCompactSpace _ M k α) -
+        ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)).starProjection
+          (toL2Form _ M k (ofCompactSpace _ M k α))‖ ^ 2 ≤
+      η * ‖toL2Form _ M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α)‖ ^ 2 := by
+  rw [integralTopForm_inner_wittenLaplacian_eq,
+    integralTopForm_inner_self_smul_riemannianVolumeForm_eq_norm_toL2Form_sq] at hα
+  exact (mul_norm_sub_starProjection_sq_le_inner_wittenLaplacian o f t hkl hgap
+    ⟨_, toL2Form_mem_domain_wittenLaplacian o f t hkl _⟩).trans hα
+
+/-- **The low-lying eigenforms from quasimodes.** Let `Δ_t` be the Witten Laplacian on `L²Ωᵏ(M)`
+of a compact oriented Riemannian manifold without boundary, with no eigenvalue in `(ε, Λ]`, and
+let `E` be the span of the eigenforms with eigenvalue at most `ε`. Let `W` be a space of smooth
+`k`-forms with `∫_M ⟨Δ_t α, α⟩ vol ≤ η ∫_M |α|² vol` on `W` for some `η < Λ`, of the same
+dimension as `E`. Then the orthogonal projection onto `E` maps the `L²` classes of the forms of
+`W` bijectively onto `E`. -/
+theorem bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian [CompactSpace M]
+    (hkl : k + l = m) {ε Λ η : ℝ} (hηΛ : η < Λ)
+    (hgap : (wittenLaplacian o f t hkl).pointSpectralSubspace (Ioc ε Λ) = ⊥)
+    {W : Submodule ℝ (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k)}
+    (hW : ∀ α ∈ W, integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) k
+          ((TauCeti.wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) ≤
+      η * integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) k (α.val x) (α.val x) •
+          riemannianVolumeForm o x))
+    (hdim : finrank ℝ W = finrank ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε))) :
+    Function.Bijective fun α : W ↦
+      ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)).orthogonalProjectionOnto
+        (toL2Form _ M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α)) := by
+  set E := (wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)
+  -- Work with the `L²` classes `W'` of the forms of `W`, a subspace of `L²Ωᵏ(M)`.
+  set W' := W.map smoothFormToL2Form
+  let e : W ≃ₗ[ℝ] W' := Submodule.equivMapOfInjective _ toL2Form_comp_ofCompactSpace_injective W
+  let φ : W' →ₗ[ℝ] E := E.orthogonalProjectionOnto.toLinearMap ∘ₗ W'.subtype
+  -- A class in `W'` with zero projection has `Λ ‖β‖² ≤ η ‖β‖²`, so it vanishes as `η < Λ`.
+  have hφ : Function.Injective φ := by
+    refine (injective_iff_map_eq_zero φ).2 fun β hβ ↦ ?_
+    obtain ⟨α, hα, hαβ⟩ := Submodule.mem_map.1 β.property
+    have h := mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian o f t hkl hgap (hW α hα)
+    have hβ' : E.orthogonalProjectionOnto (β : L2Form 𝓘(ℝ, CoordinateSpace n) M k) = 0 := by
+      simpa [φ] using hβ
+    rw [smoothFormToL2Form_apply] at hαβ
+    rw [hαβ, E.starProjection_apply, hβ', Submodule.coe_zero, sub_zero] at h
+    have h0 : ‖(β : L2Form 𝓘(ℝ, CoordinateSpace n) M k)‖ ^ 2 = 0 := by
+      nlinarith [sq_nonneg ‖(β : L2Form 𝓘(ℝ, CoordinateSpace n) M k)‖]
+    exact Subtype.ext (by simpa using h0)
+  have hdim' : finrank ℝ W' = finrank ℝ E := e.finrank_eq.symm.trans hdim
+  have : FiniteDimensional ℝ W' := Module.Finite.of_injective φ hφ
+  have hbij : Function.Bijective φ :=
+    ⟨hφ, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim').1 hφ⟩
+  -- The map of the statement is `φ ∘ e` by definition.
+  exact hbij.comp e.bijective
+
 end Transfer
 
 /-- **Witten's count of the low-lying eigenvalues of the Witten Laplacian.** Let `f` be a smooth
@@ -225,7 +333,8 @@ function with finitely many critical points on a compact, oriented, Hausdorff Ri
 `M` of positive dimension `n`, modelled on `ℝⁿ`. Suppose that the metric is Euclidean near the
 critical points: each critical point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`), in which
 `f = f x + ∑ᵢ wᵢ yᵢ² / 2` with `wᵢ = ±1`, whose Euclidean chart
-(`TauCeti.MorseBottChart.euclideanChart`) is a local Riemannian isometry, and the images of these
+(`TauCeti.MorseBottChart.euclideanChart`) in the coordinates
+`TauCeti.MorseBottChart.euclideanCoord` is a local Riemannian isometry, and the images of these
 charts are pairwise disjoint. Let `N` be the number of critical points of `f` of Morse index `k`
 (`TauCeti.manifoldMorseIndex`). Then for every `ε > 0` and all large `t`, the Witten Laplacian
 `Δ_t` on `L²Ωᵏ(M)` has exactly `N` eigenvalues at most `ε`, counted with multiplicity, and no
@@ -239,8 +348,9 @@ theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_
     (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-      (φ x).euclideanChart)
-    (hdisj : Pairwise fun x y ↦ Disjoint (range (φ x).euclideanChart) (range (φ y).euclideanChart))
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (range ((φ y).euclideanChart (φ y).euclideanCoord)))
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ t in atTop,
       finrank ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)) =
@@ -251,6 +361,85 @@ theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_
   filter_upwards [eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplacian o f
     hkl hfin φ hφ hdisj hε, eventually_ge_atTop ε] with t ⟨hlow, hup⟩ hεt
   exact finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot o f t hkl hεt hlow hup
+
+/-- **Witten's low-lying eigenforms are spanned by projected quasimodes.** Let `f` be a smooth
+function with finitely many critical points on a compact, oriented, Hausdorff Riemannian manifold
+`M` of positive dimension `n`, modelled on `ℝⁿ`, with a metric that is Euclidean near the critical
+points, as in
+`TauCeti.L2Form.eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot`.
+Let `N` be the number of critical points of `f` of Morse index `k`, and let `Π` be the orthogonal
+projection onto the span `E` of the eigenforms of `Δ_t` on `L²Ωᵏ(M)` with eigenvalue at most `ε`.
+Then for every `ε > 0` and all large `t` there is an `N`-dimensional space `W` of smooth
+`k`-forms such that every `α ∈ W` satisfies `t ‖α - Π α‖² ≤ ε ‖α‖²` in `L²`, and `Π` maps the
+`L²` classes of the forms of `W` bijectively onto `E`. -/
+theorem eventually_exists_bijective_orthogonalProjectionOnto_wittenLaplacian
+    [CompactSpace M] [NeZero n] {l : ℕ}
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (finrank ℝ (CoordinateSpace n))))
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hkl : k + l = finrank ℝ (CoordinateSpace n))
+    (hfin : (criticalPoints 𝓘(ℝ, CoordinateSpace n) f).Finite)
+    (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
+    (hφ : ∀ x, IsLocalRiemannianIsometry
+      𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (range ((φ y).euclideanChart (φ y).euclideanCoord)))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ t in atTop, ∃ W : Submodule ℝ (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ k),
+      finrank ℝ W =
+          {x ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f |
+            manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f x = k}.ncard ∧
+        (∀ α ∈ W, t * ‖toL2Form _ M k (ofCompactSpace _ M k α) -
+            ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)).starProjection
+              (toL2Form _ M k (ofCompactSpace _ M k α))‖ ^ 2 ≤
+          ε * ‖toL2Form _ M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α)‖ ^ 2) ∧
+        Function.Bijective fun α : W ↦
+          ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)).orthogonalProjectionOnto
+            (toL2Form _ M k (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M k α)) := by
+  have : NeZero (finrank ℝ (CoordinateSpace n)) := ⟨by simpa using NeZero.ne n⟩
+  filter_upwards [eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplacian o f
+    hkl hfin φ hφ hdisj hε,
+    eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot o f hkl hfin φ
+      hφ hdisj hε, eventually_gt_atTop ε] with t hlow hspec hεt
+  obtain ⟨⟨W, hWdim, hW⟩, -⟩ := hlow
+  obtain ⟨hE, hgap⟩ := hspec
+  -- The quasimode space of the count has the dimension of the low-lying eigenspace.
+  exact ⟨W, hWdim, fun α hα ↦
+    mul_norm_toL2Form_sub_starProjection_sq_le_wittenLaplacian o f t hkl hgap (hW α hα),
+    bijective_orthogonalProjectionOnto_toL2Form_wittenLaplacian o f t hkl hεt hgap hW
+      (hWdim.trans hE.symm)⟩
+
+/-- **Witten's count of the low-lying eigenvalues for metrics Euclidean in normalized Morse
+coordinates.** Let `f` be a smooth function with finitely many critical points on a compact,
+oriented, Hausdorff Riemannian manifold `M` of positive dimension `n`, modelled on `ℝⁿ`. Suppose
+that the metric is Euclidean in the normalized coordinates near the critical points: each critical
+point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`) in whose normalized coordinates
+`f = f x - |v⁻|² + |v⁺|²` and the metric is Euclidean
+(`TauCeti.MorseChart.IsNormalizedEuclidean`), and the sources of these charts are pairwise
+disjoint. Let `N` be the number of critical points of `f` of Morse index `k`
+(`TauCeti.manifoldMorseIndex`). Then for every `ε > 0` and all large `t`, the Witten Laplacian
+`Δ_t` on `L²Ωᵏ(M)` has exactly `N` eigenvalues at most `ε`, counted with multiplicity, and no
+eigenvalue in `(ε, 2 t]`. The gap `2 t` reflects the Hessian eigenvalues `±2` of `f` in the
+normalized coordinates. -/
+theorem eventually_finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot_of_normalized
+    [CompactSpace M] [NeZero n] {l : ℕ}
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (finrank ℝ (CoordinateSpace n))))
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hkl : k + l = finrank ℝ (CoordinateSpace n))
+    (hfin : (criticalPoints 𝓘(ℝ, CoordinateSpace n) f).Finite)
+    (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
+    (hφ : ∀ x, (φ x).IsNormalizedEuclidean)
+    (hdisj : Pairwise fun x y ↦ Disjoint (φ x).toChart.source (φ y).toChart.source)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ t in atTop,
+      finrank ℝ ((wittenLaplacian o f t hkl).pointSpectralSubspace (Iic ε)) =
+          {x ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f |
+            manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f x = k}.ncard ∧
+        (wittenLaplacian o f t hkl).pointSpectralSubspace (Ioc ε (2 * t)) = ⊥ := by
+  have : NeZero (finrank ℝ (CoordinateSpace n)) := ⟨by simpa using NeZero.ne n⟩
+  filter_upwards [
+    eventually_exists_finrank_eq_ncard_and_forall_rank_le_ncard_wittenLaplacian_of_normalized o f
+      hkl hfin φ hφ hdisj hε, eventually_ge_atTop ε] with t ⟨hlow, hup⟩ hεt
+  exact finrank_pointSpectralSubspace_wittenLaplacian_Iic_eq_and_Ioc_eq_bot o f t hkl
+    (by linarith) hlow hup
 
 end L2Form
 

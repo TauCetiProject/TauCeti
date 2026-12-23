@@ -52,6 +52,10 @@ coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
 Under a finite measure, two measurable random variables with countably many values are independent
 as soon as every cell `f ⁻¹' {a} ∩ g ⁻¹' {b}` has the product mass of `f ⁻¹' {a}` and `g ⁻¹' {b}`
 (`TauCeti.Probability.indepFun_of_measureReal_preimage_singleton_inter_eq_mul`).
+For two almost everywhere measurable functions under a finite measure with values in
+second-countable linearly ordered spaces with the order topology and Borel σ-algebra,
+it suffices to check the product formula on closed lower quadrants
+(`AEMeasurable.indepFun_of_measureReal_le_le_eq_mul`).
 
 Independence within rows also gives a union bound for row counts. For a finite array of events
 whose rows consist of independent events of measure at most `p`, the measure that some row
@@ -267,6 +271,17 @@ theorem iIndepFun.iIndepSet_preimage {Ω ι : Type*} {β : ι → Type*} [Measur
   exact iIndep_of_iIndep_of_le h.iIndep fun i ↦ MeasurableSpace.generateFrom_singleton_le <|
     MeasurableSpace.measurableSet_comap.2 ⟨s i, hs i, rfl⟩
 
+/-- The first variable of an independent sequence is independent of the sequence of the
+remaining ones. -/
+theorem _root_.ProbabilityTheory.iIndepFun.indepFun_zero_succ {Ω : Type*} {β : ℕ → Type*}
+    [MeasurableSpace Ω] [∀ n, MeasurableSpace (β n)] {P : Measure Ω} {f : ∀ n, Ω → β n}
+    (h : iIndepFun f P) (hf : ∀ n, Measurable (f n)) :
+    IndepFun (f 0) (fun ω n ↦ f (n + 1) ω) P :=
+  (h.indepFun_set {0} (Ici 1) (by simp) hf).comp
+    (by fun_prop : Measurable fun z : (i : ({0} : Set ℕ)) → β i ↦ z ⟨0, rfl⟩)
+    (by fun_prop : Measurable fun z : (i : Ici (1 : ℕ)) → β i ↦
+      fun n ↦ z ⟨n + 1, Nat.le_add_left 1 n⟩)
+
 /-- Two independent functions under a finite measure force the measure to be zero or a
 probability measure, since `μ univ = μ univ * μ univ`. -/
 theorem IndepFun.isZeroOrProbabilityMeasure {Ω γ : Type*} {mΩ : MeasurableSpace Ω}
@@ -408,3 +423,43 @@ theorem indepFun_of_measureReal_preimage_singleton_inter_eq_mul {f : Ω → α} 
     ofReal_measureReal]
 
 end TauCeti.Probability
+
+open Filter TopologicalSpace in
+/-- Under a finite measure, two almost everywhere measurable functions into second-countable
+linearly ordered spaces with the order topology and Borel σ-algebra are independent if every
+closed lower quadrant has mass equal to the product of the two marginal masses. -/
+theorem AEMeasurable.indepFun_of_measureReal_le_le_eq_mul
+    {Ω α β : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P]
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [SecondCountableTopology α]
+    [MeasurableSpace α] [BorelSpace α]
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β]
+    [MeasurableSpace β] [BorelSpace β] {X : Ω → α} {Y : Ω → β}
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    (h : ∀ x y, P.real {ω | X ω ≤ x ∧ Y ω ≤ y} =
+      P.real {ω | X ω ≤ x} * P.real {ω | Y ω ≤ y}) :
+    IndepFun X Y P := by
+  apply (indepFun_iff_map_prod_eq_prod_map_map hX hY).mpr
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · rw [Subsingleton.elim P 0]
+    simp
+  have : Nonempty α := hΩ.map X
+  have : Nonempty β := hΩ.map Y
+  -- Each cofinal sequence gives a countable cover by closed lower rays, even with a top element.
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter α)
+  obtain ⟨v, hv⟩ := exists_seq_tendsto (atTop : Filter β)
+  refine (Measure.prod_eq_generateFrom
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic α)).symm
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic β)).symm
+    isPiSystem_Iic isPiSystem_Iic
+    ⟨fun n ↦ Iic (u n), fun _ ↦ mem_range_self _, fun _ ↦ measure_lt_top _ _,
+      (monotone_Iic.iUnion_comp_tendsto_atTop hu).trans iUnion_Iic⟩
+    ⟨fun n ↦ Iic (v n), fun _ ↦ mem_range_self _, fun _ ↦ measure_lt_top _ _,
+      (monotone_Iic.iUnion_comp_tendsto_atTop hv).trans iUnion_Iic⟩ ?_).symm
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+  rw [← Measure.prod_prod, ← measureReal_eq_measureReal_iff]
+  simp only [measureReal_prod_prod,
+    map_measureReal_apply_of_aemeasurable (hX.prodMk hY)
+      (measurableSet_Iic.prod measurableSet_Iic), mk_preimage_prod,
+    map_measureReal_apply_of_aemeasurable hX measurableSet_Iic,
+    map_measureReal_apply_of_aemeasurable hY measurableSet_Iic]
+  simpa only [← Iic_def, preimage_ofPred_eq, ← ofPred_and] using h x y

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Polynomial.CrossingWord
+public import TauCeti.RepresentationTheory.KLR.Polynomial.CrossingWord.Basic
 public import Mathlib.LinearAlgebra.StdBasis
 
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace

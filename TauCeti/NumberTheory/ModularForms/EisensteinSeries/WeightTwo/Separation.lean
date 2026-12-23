@@ -82,6 +82,23 @@ theorem weightedG2_single_apply_eq_iff {a b : Fin 2 → ZMod N} (ha : a ≠ 0) (
     · rfl
     · simp
 
+/-- At every positive level other than one, some nonzero division vector has a nonzero
+Weierstrass division value. -/
+theorem exists_weightedG2_single_ne_zero (hN : N ≠ 1) (z : ℍ) :
+    ∃ a : Fin 2 → ZMod N, a ≠ 0 ∧ weightedG2 (Pi.single a (1 : ℂ)) z ≠ 0 := by
+  have : Nontrivial (ZMod N) := ZMod.nontrivial_iff.mpr hN
+  have ha : (![1, 0] : Fin 2 → ZMod N) ≠ 0 := by
+    intro h
+    simpa using congrFun h 0
+  have hb : (![0, 1] : Fin 2 → ZMod N) ≠ 0 := by
+    intro h
+    simpa using congrFun h 1
+  by_cases h : weightedG2 (Pi.single (![1, 0] : Fin 2 → ZMod N) (1 : ℂ)) z = 0
+  · refine ⟨![0, 1], hb, fun hb₀ ↦ ?_⟩
+    rcases (weightedG2_single_apply_eq_iff ha hb z).mp (h.trans hb₀.symm) with he | he
+    all_goals simpa using congrFun he 0
+  · exact ⟨![1, 0], ha, h⟩
+
 end TauCeti.EisensteinSeries
 
 namespace Matrix.GeneralLinearGroup

@@ -50,8 +50,9 @@ and the fixed-point property is invariant under homeomorphisms
   `TauCeti.brouwerFixedPoint_compactConvex_continuousOn` for a function of the ambient space that
   is continuous on a compact convex set with finite-dimensional span and maps it into itself.
 * `TauCeti.brouwerFixedPoint_closedBall`: closed balls of nonnegative radius.
-* `ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay`: a continuous field on a closed ball
-  has an interior zero if its boundary values never lie on the outward radial ray.
+* `ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay`: in a finite-dimensional real normed
+  space, a continuous field on a closed ball of nonnegative radius has an interior zero if
+  its boundary values never lie on the outward radial ray.
 
 ## References
 
@@ -172,8 +173,9 @@ theorem brouwerFixedPoint_compactConvex_continuousOn {E : Type*} [NormedAddCommG
     Submodule.subset_span hC hconv hne ⟨hfC.restrict f C C, hf.mapsToRestrict hfC⟩
   exact ⟨x, x.property, congrArg Subtype.val hx⟩
 
-/-- A field continuous on a closed ball of nonnegative radius has an interior zero if its
-value at each boundary point is not in the same ray as the radius vector. -/
+/-- In a finite-dimensional real normed space, a field continuous on a closed ball of nonnegative
+radius has an interior zero if its value at each boundary point is not in the same ray as the
+radius vector. -/
 theorem _root_.ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay {E : Type w}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {F : E → E} {c : E} {r : ℝ} (hF : ContinuousOn F (closedBall c r)) (hr : 0 ≤ r)

@@ -81,7 +81,7 @@ universe u v w x
 
 variable {R : Type u} {A : Type v} {M : Type w} {N : Type x}
 variable [CommRing R] [Ring A] [Algebra R A]
-variable [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 variable [Module.FaithfullyFlat R A]
 
 /-- Over a faithfully flat coefficient algebra, extension of scalars loses no information about a
@@ -93,14 +93,12 @@ flatness of the coefficient algebra asks nothing of `N`. -/
 theorem baseChange_injective :
     Function.Injective (baseChange A : (M →ₗ[R] N) → A ⊗[R] M →ₗ[A] A ⊗[R] N) := by
   intro f g h
-  apply sub_eq_zero.mp
-  apply (Module.FaithfullyFlat.zero_iff_lTensor_zero R A (f - g)).mpr
-  have hTensor : f.lTensor A = g.lTensor A := by
-    apply LinearMap.ext
-    intro z
-    simpa only [← baseChange_eq_lTensor] using DFunLike.congr_fun h z
-  rw [lTensor_sub, hTensor]
-  exact _root_.sub_self (g.lTensor A)
+  -- A module over a ring is an additive group, so differences in `N` are available.
+  let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
+  refine LinearMap.ext fun m ↦ ?_
+  have hm := LinearMap.congr_fun h ((1 : A) ⊗ₜ[R] m)
+  rwa [baseChange_tmul, baseChange_tmul, ← sub_eq_zero, ← TensorProduct.tmul_sub,
+    Module.FaithfullyFlat.one_tmul_eq_zero_iff, sub_eq_zero] at hm
 
 end LinearMap
 

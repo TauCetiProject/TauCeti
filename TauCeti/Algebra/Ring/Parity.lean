@@ -17,11 +17,14 @@ powers of `-1` in a monoid with a distributive negation: an even summand of the 
 dropped, two equal powers of `-1` cancel (also against a further factor, and, in a division
 monoid, for integer exponents), a power of `-1` in a division monoid is its own inverse,
 `((-1)^n)⁻¹ = (-1)^n`, `(-1)^{m + i} (-1)^m = (-1)^i`, and
-`(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, and the recursion
-`(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also records that a
-power of `-1` moves to the front of a product, that multiplying by a power of `-1`
-gives a sign `±1` exactly when the other factor is a sign, and that the signs of `(-a)^n` and
-`(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`.
+`(-1)^{m + h} = (-1)^{h - m}` for `m ≤ h`, `(-1)^{k l} = (-1)^k` when `k + l` is even, and the
+recursion `(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also
+records that a power of `-1` moves to the front of a product, that multiplying by a power of
+`-1` gives a sign `±1` exactly when the other factor is a sign, and that the signs of `(-a)^n` and
+`(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`. Two parity identities
+record the signs relating the Hodge star to the exterior derivative and the codifferential:
+`(-1)^{m (k + 2) + 1} (-1)^{(l + 1) k} = (-1)^{k + 1}` for `k + 1 + l = m`, and
+`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`.
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
@@ -78,6 +81,15 @@ theorem neg_one_pow_add_eq_sub {m h : ℕ} (hm : m ≤ h) : (-1 : α) ^ (m + h) 
   have hexp : m + h = (h - m) + 2 * m := by omega
   rw [hexp, neg_one_pow_add_two_mul]
 
+/-- When `k + l` is even, `k * l` has the parity of `k`: `(-1)^{k l} = (-1)^k`. -/
+theorem neg_one_pow_mul_eq_neg_one_pow_of_even_add {k l : ℕ} (h : Even (k + l)) :
+    (-1 : α) ^ (k * l) = (-1) ^ k := by
+  rcases Nat.even_or_odd k with hk | hk
+  · rw [(hk.mul_right l).neg_one_pow, hk.neg_one_pow]
+  · have hl : Odd l := Nat.not_even_iff_odd.1 fun hl ↦ Nat.not_even_iff_odd.2 hk
+      ((Nat.even_add.1 h).2 hl)
+    rw [(hk.mul hl).neg_one_pow, hk.neg_one_pow]
+
 /-- The sign `(-1)^{C(n, 2)}` changes by `(-1)^n` from `n` to `n + 1`, since
 `C(n + 1, 2) = n + C(n, 2)`. -/
 theorem neg_one_pow_add_one_choose_two (n : ℕ) :
@@ -105,6 +117,26 @@ theorem neg_one_pow_mul_eq_or_iff {μ : α} (n : ℕ) :
 theorem neg_pow_mul_neg_one_pow_sub_one (a : α) {n : ℕ} (hn : n ≠ 0) :
     (-a) ^ n * (-1) ^ (n - 1) = -a ^ n := by
   rw [neg_pow', mul_assoc, ← pow_add, Odd.neg_one_pow ⟨n - 1, by omega⟩, mul_neg_one]
+
+/-- For `k + 1 + l = m`, the signs `(-1)^{m (k + 2) + 1}` and `(-1)^{(l + 1) k}` combine to
+`(-1)^{k + 1}`; this is the sign relating `⋆d*` to `d⋆` for the Hodge star and codifferential. -/
+theorem neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one {k l m : ℕ} (hkl : k + 1 + l = m) :
+    (-1 : α) ^ (m * (k + 2) + 1) * (-1) ^ ((l + 1) * k) = (-1) ^ (k + 1) := by
+  subst hkl
+  rw [← pow_add]
+  refine neg_one_pow_congr ?_
+  simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
+  tauto
+
+/-- For `k + (l + 1) = m`, the signs `(-1)^{k + 1}`, `(-1)^{m (l + 2) + 1}` and `(-1)^{k (l + 1)}`
+multiply to `1`; this is the sign relating `⋆d` to `d*⋆` for the Hodge star and codifferential. -/
+theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one {k l m : ℕ} (hkl : k + (l + 1) = m) :
+    (-1 : α) ^ (k + 1) * (-1) ^ (m * (l + 2) + 1) * (-1) ^ (k * (l + 1)) = 1 := by
+  subst hkl
+  rw [← pow_add, ← pow_add]
+  refine Even.neg_one_pow ?_
+  simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
+  tauto
 
 end NegOnePow
 

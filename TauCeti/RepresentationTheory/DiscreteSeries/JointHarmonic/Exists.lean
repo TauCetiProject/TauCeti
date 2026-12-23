@@ -28,16 +28,8 @@ nonzero, termwise harmonic for the rows and for the columns, and `K`-highest for
 of the weight of the lowest `K`-type of `l` shifted by `-γ + n'/2`, and for the columns of
 the weight of the lowest `K`-type of `m` shifted by `-γ' + n/2`.
 
-
 ## Main results
 
-* `TauCeti.DiscreteSeries.IsMatching.exists_isMatchedPair_of_fockRelWeight_ne_zero`: a row of
-  nonzero relative weight is matched, and the sign of its relative weight is the product of
-  the signs of the row and of its matched column.
-* `TauCeti.DiscreteSeries.IsMatching.exists_isMatchedPair_of_outer`: a row of the same sign
-  lying further out in the order of `l`, in the direction of the sign of the relative weight,
-  is matched with a column of the same sign, and its relative weight is at least as large in
-  absolute value.
 * `TauCeti.DiscreteSeries.IsMatching.exists_isJointHarmonic_of_gap_bounds`: for a matching
   at any gap dominating both card differences, a joint harmonic exists over any field `K`
   with `2 ≠ 0`.
@@ -57,10 +49,8 @@ the weight of the lowest `K`-type of `m` shifted by `-γ' + n/2`.
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`, declarations
-`New.IsMatch.exists_isMatchedPair_of_relWeight_ne_zero`,
-`New.IsMatch.exists_isMatchedPair_of_outer`, `New.IsMatch.isLayering` and
-`New.IsMatch.exists_isJointHarmonic`. There the column action is the contragredient of the
-one here, so matched relative weights there are opposite; here they agree
+`New.IsMatch.isLayering` and `New.IsMatch.exists_isJointHarmonic`. There the column action is the
+contragredient of the one here, so matched relative weights there are opposite; here they agree
 (`TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`). The layers there are sets of
 variables of the Fock datum; here a layer is a set of rows, and the product of its minors is
 formed with `Matrix.mvPolynomialMinor`.
@@ -78,128 +68,20 @@ variable {I I' : Type*} [Fintype I] [Fintype I'] [DecidableEq I] [DecidableEq I'
 
 namespace DiscreteSeries.IsMatching
 
-omit [DecidableEq I] [DecidableEq I'] in
-/-- **A row of nonzero relative weight is matched.** Let the parameters `l` of the rows and
-`m` of the columns match, with gap at least `card I - card I'` in the sense that
-`card I - card I' ≤ gap`. If the relative weight `TauCeti.fockRelWeight s t γ l r` of a row
-`r` is nonzero, then `r` is matched with a column `c`, and the sign of its relative weight
-is the product `s r * t c` of the signs of the row and the column. -/
-theorem exists_isMatchedPair_of_fockRelWeight_ne_zero
-    (hm : IsMatching gap s t γ' γ l m) (hgap : card I - card I' ≤ gap)
-    {r : I} (h_ne : fockRelWeight s t γ l r ≠ 0) :
-    ∃ c : I', IsMatchedPair s t γ' γ l m r c ∧
-      ((s r * t c : ℤˣ) : ℤ) = (fockRelWeight s t γ l r).sign := by
-  classical
-  obtain ⟨c, h_pair⟩ | h_free := hm.left_matched_or_central r
-  · refine ⟨c, h_pair, ?_⟩
-    have h_large : (card I' : ℤ) - card I <
-        ((s r * t c : ℤˣ) : ℤ) * shiftedEntry γ (card I') l r := by
-      have h2 := (isMatchedPair_iff.1 h_pair).2
-      rw [(isMatchedPair_iff.1 h_pair).1] at h2
-      have h3 := lt_of_le_of_lt (le_abs_self ((card I' : ℤ) - card I)) h2
-      rw [Units.val_mul] at h3 ⊢
-      rwa [mul_comm ((t c : ℤˣ) : ℤ) ((s r : ℤˣ) : ℤ)] at h3
-    have h_sign : 0 ≤ ((s r * t c : ℤˣ) : ℤ) * fockRelWeight s t γ l r :=
-      hm.symm.units_mul_fockRelWeight_nonneg r (s r * t c) hgap h_large
-    have hu0 : ((s r * t c : ℤˣ) : ℤ) ≠ 0 := by
-      rcases Int.units_eq_one_or (s r * t c) with h | h <;> simp [h]
-    have h_pos : 0 < ((s r * t c : ℤˣ) : ℤ) * fockRelWeight s t γ l r :=
-      lt_of_le_of_ne h_sign (Ne.symm (mul_ne_zero hu0 h_ne))
-    exact (Int.sign_eq_of_units_mul_pos h_pos).symm
-  · -- A central row has relative weight of both signs, hence zero.
-    have h1 : (card I' : ℤ) - card I < (1 : ℤˣ) * shiftedEntry γ (card I') l r := by
-      simp only [Units.val_one, one_mul]
-      have h := abs_lt.1 h_free
-      linarith [h.1]
-    have h_nonneg : 0 ≤ fockRelWeight s t γ l r := by
-      have h := hm.symm.units_mul_fockRelWeight_nonneg r 1 hgap h1
-      simpa using h
-    have h2 : (card I' : ℤ) - card I < (-1 : ℤˣ) * shiftedEntry γ (card I') l r := by
-      simp only [Units.val_neg, Units.val_one, neg_mul, one_mul]
-      have h := abs_lt.1 h_free
-      linarith [h.2]
-    have h_nonpos : fockRelWeight s t γ l r ≤ 0 := by
-      have h := hm.symm.units_mul_fockRelWeight_nonneg r (-1) hgap h2
-      simpa using h
-    exact absurd (le_antisymm h_nonpos h_nonneg) h_ne
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- **Rows further out are matched.** Let the parameters `l` of the rows and `m` of the
-columns match, with `card I - card I' ≤ gap`. Let the row `r` be matched with the column
-`c` and have nonzero relative weight. A row `r'` of the same sign that lies further out in
-`l`, in the direction of the sign `s r * t c` of the variable `(r, c)`, is matched with a
-column of the sign of `c`, and its relative weight is at least as large in absolute value. -/
-theorem exists_isMatchedPair_of_outer
-    (hm : IsMatching gap s t γ' γ l m) (hgap : card I - card I' ≤ gap)
-    {r r' : I} {c : I'} (h_pair : IsMatchedPair s t γ' γ l m r c)
-    (h_ne : fockRelWeight s t γ l r ≠ 0) (h_row : s r' = s r)
-    (h_out : 0 < ((s r * t c : ℤˣ) : ℤ) * (l r' - l r)) :
-    ∃ c' : I', IsMatchedPair s t γ' γ l m r' c' ∧ t c' = t c ∧
-      (fockRelWeight s t γ l r).natAbs ≤ (fockRelWeight s t γ l r').natAbs := by
-  classical
-  have h_dom : ∀ a b : I, s a = s b → l b < l a →
-      fockRelWeight s t γ l b ≤ fockRelWeight s t γ l a :=
-    fun a b hab hlt ↦ hm.left.fockRelWeight_le_of_sign_eq hab hlt
-  obtain ⟨c₀, h_pair₀, h_sign₀⟩ := hm.exists_isMatchedPair_of_fockRelWeight_ne_zero hgap h_ne
-  obtain rfl : c = c₀ := (h_pair₀.right_eq_of_isMatchedPair hm.right.injective h_pair).symm
-  -- The signed relative weight moves monotonically in the direction of its sign.
-  have h_mono : ((s r * t c : ℤˣ) : ℤ) * fockRelWeight s t γ l r ≤
-      ((s r * t c : ℤˣ) : ℤ) * fockRelWeight s t γ l r' := by
-    rcases Int.units_eq_one_or (s r * t c) with h | h
-    · have hu : ((s r * t c : ℤˣ) : ℤ) = 1 := by simp [h]
-      rw [hu] at h_out ⊢
-      simp only [one_mul] at h_out ⊢
-      exact h_dom r' r h_row (by omega)
-    · have hu : ((s r * t c : ℤˣ) : ℤ) = -1 := by simp [h]
-      rw [hu] at h_out ⊢
-      simp only [neg_mul, one_mul] at h_out ⊢
-      exact neg_le_neg (h_dom r r' h_row.symm (by omega))
-  have h_pos : 0 < ((s r * t c : ℤˣ) : ℤ) * fockRelWeight s t γ l r := by
-    rw [h_sign₀, Int.sign_mul_self_eq_abs]
-    exact abs_pos.2 h_ne
-  have h_ne' : fockRelWeight s t γ l r' ≠ 0 := fun h ↦ by
-    rw [h, mul_zero] at h_mono
-    exact absurd (h_mono.trans_lt h_pos) (lt_irrefl _)
-  obtain ⟨c', h_pair', h_sign'⟩ := hm.exists_isMatchedPair_of_fockRelWeight_ne_zero hgap h_ne'
-  have h_pos' : 0 < ((s r * t c : ℤˣ) : ℤ) * fockRelWeight s t γ l r' := h_pos.trans_le h_mono
-  have h_sign_eq : (fockRelWeight s t γ l r').sign = (fockRelWeight s t γ l r).sign :=
-    (Int.sign_eq_of_units_mul_pos h_pos').trans h_sign₀
-  refine ⟨c', h_pair', ?_, ?_⟩
-  · -- Both matched columns give the same sign product, and `s r' = s r`.
-    have h_prod : ((s r' * t c' : ℤˣ) : ℤ) = ((s r * t c : ℤˣ) : ℤ) := by
-      rw [h_sign', h_sign_eq, h_sign₀]
-    have h_eq : s r' * t c' = s r * t c := Units.ext h_prod
-    rw [h_row] at h_eq
-    exact mul_left_cancel h_eq
-  · exact Int.natAbs_le_of_sign_mul_le h_sign₀.symm h_mono
-
 /-- The Boolean sign of an index: `true` for the sign `1` and `false` for the sign `-1`.
 This is the sign function of `TauCeti.IsJointHarmonic` for unit signs. -/
 private def boolSign {J : Type*} (s : J → ℤˣ) (a : J) : Bool := decide (s a = 1)
-
-/-- Unfolding lemma for `boolSign`. -/
-private theorem boolSign_apply {J : Type*} (s : J → ℤˣ) (a : J) :
-    boolSign s a = decide (s a = 1) := rfl
 
 /-- Two Boolean signs are equal exactly when the unit signs are equal. -/
 private theorem boolSign_eq_boolSign_iff {J J' : Type*} {s : J → ℤˣ} {t : J' → ℤˣ}
     {a : J} {c : J'} : boolSign s a = boolSign t c ↔ s a = t c :=
   decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq
 
-omit [DecidableEq I] [DecidableEq I'] in
-/-- The gap `500 (n + n')³` of a matching dominates the difference of the numbers of rows
-and columns. -/
-private theorem cubic_card_sub_le : card I - card I' ≤ 500 * (card I + card I') ^ 3 := by
-  rcases Nat.eq_zero_or_pos (card I + card I') with h | h
-  · have h0 : card I = 0 := (Nat.add_eq_zero_iff.1 h).1
-    simp [h0]
-  · calc card I - card I' ≤ card I + card I' := (Nat.sub_le _ _).trans (Nat.le_add_right _ _)
-      _ = (card I + card I') * 1 := (mul_one _).symm
-      _ ≤ (card I + card I') * (500 * (card I + card I') ^ 2) :=
-          Nat.mul_le_mul_left _ (by
-            have hn : 1 ≤ (card I + card I') ^ 2 := Nat.one_le_pow 2 _ h
-            omega)
-      _ = 500 * (card I + card I') ^ 3 := by ring
+/-- The product of two unit signs is `1` if the Boolean signs agree, and `-1` otherwise. -/
+private theorem units_mul_eq_ite_boolSign {J J' : Type*} (s : J → ℤˣ) (t : J' → ℤˣ)
+    (a : J) (c : J') :
+    ((s a * t c : ℤˣ) : ℤ) = if boolSign s a = boolSign t c then 1 else -1 := by
+  simp only [boolSign_eq_boolSign_iff, Units.val_mul, Int.units_coe_mul_eq_ite]
 
 attribute [local instance] Classical.propDecidable
 
@@ -237,11 +119,6 @@ private theorem layerRow_sign (hm : IsMatching gap s t γ' γ l m) {k : ℕ} {u 
   (mem_layerRows.mp x.property).left
 
 omit [DecidableEq I] [DecidableEq I'] in
-private theorem layerRow_level (hm : IsMatching gap s t γ' γ l m) {k : ℕ} {u v : Bool}
-    (x : ↥(hm.layerRows k u v)) : k < (fockRelWeight s t γ l x.val).natAbs :=
-  (mem_layerRows.mp x.property).right.right
-
-omit [DecidableEq I] [DecidableEq I'] in
 private theorem layerCol_injective (hm : IsMatching gap s t γ' γ l m) (k : ℕ) (u v : Bool) :
     Function.Injective (hm.layerCol k u v) := by
   intro x y hxy
@@ -255,136 +132,73 @@ private noncomputable def layerMinor (hm : IsMatching gap s t γ' γ l m) (k : �
     MvPolynomial (I × I') K :=
   mvPolynomialMinor K (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) (hm.layerCol k u v)
 
+omit [DecidableEq I] [DecidableEq I'] in
+/-- **The columns of a layer.** They are the rows of the layer of the swapped matching at the same
+level, with the two signs exchanged. The statements about the columns of a layer follow in this
+way from those about its rows. -/
+private theorem mem_range_layerCol (hm : IsMatching gap s t γ' γ l m) {k : ℕ} {u v : Bool}
+    {c : I'} : c ∈ Set.range (hm.layerCol k u v) ↔ c ∈ hm.symm.layerRows k v u := by
+  rw [mem_layerRows]
+  constructor
+  · rintro ⟨x, rfl⟩
+    obtain ⟨hu, -, hk⟩ := mem_layerRows.1 x.property
+    obtain ⟨h_pair, hv⟩ := hm.layerCol_spec k u v x
+    rw [hm.symm.fockRelWeight_eq h_pair.symm] at hk
+    exact ⟨hv, ⟨x, h_pair.symm, hu⟩, hk⟩
+  · rintro ⟨hv, ⟨r, h_pair, hu⟩, hk⟩
+    rw [← hm.symm.fockRelWeight_eq h_pair] at hk
+    have hr : r ∈ hm.layerRows k u v := mem_layerRows.2 ⟨hu, ⟨c, h_pair.symm, hv⟩, hk⟩
+    exact ⟨⟨r, hr⟩, (hm.layerCol_spec k u v ⟨r, hr⟩).1.right_eq_of_isMatchedPair
+      hm.right.injective h_pair.symm⟩
 
 omit [DecidableEq I] [DecidableEq I'] in
-/-- The relative weight of a layer row is nonzero. -/
-private theorem fockRelWeight_layerRow_ne_zero (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
-    (u v : Bool) (x : ↥(hm.layerRows k u v)) : fockRelWeight s t γ l (x : I) ≠ 0 :=
-  Int.natAbs_pos.1 (lt_of_le_of_lt (Nat.zero_le k) (hm.layerRow_level x))
+/-- **Membership closure for a layer.** A row of the same sign as a row of the layer is itself in
+the layer if it lies further out in `l`, which means above for a layer of equal signs `u = v` and
+below for a layer of unequal signs. -/
+private theorem layerRows_closed (hm : IsMatching gap s t γ' γ l m)
+    (hgap : card I - card I' ≤ gap) {k : ℕ} {u v : Bool} {a b : I}
+    (hab : boolSign s a = boolSign s b)
+    (h_out : 0 < (if u = v then 1 else -1 : ℤ) * (l a - l b)) (hb : b ∈ hm.layerRows k u v) :
+    a ∈ hm.layerRows k u v := by
+  obtain ⟨hu, ⟨c, h_pair, hv⟩, hk⟩ := mem_layerRows.1 hb
+  obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap h_pair
+    (boolSign_eq_boolSign_iff.1 hab)
+    (by rwa [units_mul_eq_ite_boolSign, hu, hv])
+  exact mem_layerRows.2 ⟨hab.trans hu, ⟨c', h_pair', (boolSign_eq_boolSign_iff.2 h_sign').trans hv⟩,
+    hk.trans_le h_le⟩
 
-omit [DecidableEq I] [DecidableEq I'] in
-/-- Membership closure for a layer, equal signs: a row of the same sign lying
-further out than a row of the layer is itself in the layer. -/
-private theorem layerRows_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
-    (hgap : card I - card I' ≤ gap) (k : ℕ) (u v : Bool) (huv : u = v) :
-    ∀ a b : I, boolSign s a = boolSign s b → l b < l a →
-      b ∈ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) →
-      a ∈ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) := by
-      intro a b hab hlt hb
-      obtain ⟨x, hx⟩ := hb
-      have hx' : (x : I) = b := hx
-      subst hx'
-      have hne : fockRelWeight s t γ l (x : I) ≠ 0 :=
-        hm.fockRelWeight_layerRow_ne_zero k u v x
-      have hprod : ((s (x : I) * t (hm.layerCol k u v x) : ℤˣ) : ℤ) = 1 := by
-        have hbool : boolSign s (x : I) = boolSign t (hm.layerCol k u v x) :=
-          (hm.layerRow_sign x).trans (huv.trans (hm.layerCol_spec k u v x).2.symm)
-        have heq : s (x : I) = t (hm.layerCol k u v x) :=
-          boolSign_eq_boolSign_iff.1 hbool
-        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
-        simp only [heq, ite_true]
-      obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
-        (hm.layerCol_spec k u v x).1 hne
-        (boolSign_eq_boolSign_iff.1 hab)
-        (by rw [hprod, one_mul]; exact sub_pos.2 hlt)
-      refine ⟨⟨a, ?_⟩, rfl⟩
-      rw [mem_layerRows]
-      refine ⟨hab.trans (hm.layerRow_sign x), ⟨c', h_pair', ?_⟩,
-        (hm.layerRow_level x).trans_le h_le⟩
-      rw [boolSign_apply, h_sign', ← boolSign_apply]
-      exact (hm.layerCol_spec k u v x).2
-
-omit [NeZero (2 : K)] in
-/-- Adding a signed indicator of a set `S` to a weight `w`, the sign chosen by the
-Boolean `b`, gives `w` plus `1` on `S` with that sign and `0` off `S`. -/
-private theorem add_indicator_eq {α : Type*} {S : Set α} {w : α → K} {b : Bool} :
-    w + (if b then S.indicator 1 else -S.indicator 1) =
-      w + fun a ↦ if a ∈ S then (if b then (1 : K) else -1) else 0 := by
-  funext a
-  by_cases ha : a ∈ S
-  · cases b <;> simp [ha]
-  · cases b <;> simp [ha]
-
-omit [DecidableEq I'] [NeZero (2 : K)] in
-/-- The weight of a layer minor for the rows, equal signs: the vacuum weight plus
-the indicator of the layer. -/
-private theorem layerMinor_rows_weight_of_eq (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
-    (u v : Bool) (huv : u = v) :
-(fun a ↦ ((#{c | boolSign s a = boolSign t c} : K) -
-          #{c | boolSign s a ≠ boolSign t c}) / 2) +
-          (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator 1 =
-        (fun a ↦ ((#{c | boolSign s a = boolSign t c} : K) -
-          #{c | boolSign s a ≠ boolSign t c}) / 2) +
-          fun a ↦ if a ∈ hm.layerRows k u v then (if u = v then (1 : K) else -1) else 0 := by
-      have hsign : (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) =
-          if decide (u = v) then
-            (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K)
-          else -(Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) := by
-        simp [huv]
-      rw [hsign, add_indicator_eq]
-      congr 1
+/-- **A minor with rows of one sign and columns of one sign is `K`-highest for the rows.** Let the
+rows `f x` have the sign `u` and the columns `g x` the sign `v`, and let the set of the rows `f x`
+contain with a row all rows of its sign further out in `l`: above if `u = v`, below if `u ≠ v`.
+Then the minor on these rows and columns is `K`-highest, of the weight of the vacuum plus `1` on
+its rows if `u = v`, and minus `1` on its rows if `u ≠ v`. -/
+private theorem isKHighest_fockRowHom_mvPolynomialMinor {ε : I → Bool} {ε' : I' → Bool}
+    {J : Type*} [Fintype J] [DecidableEq J] {f : J → I} {g : J → I'} {u v : Bool}
+    (hf : ∀ x, ε (f x) = u) (hg : ∀ x, ε' (g x) = v)
+    (hclosed : ∀ a b, ε a = ε b → 0 < (if u = v then 1 else -1 : ℤ) * (l a - l b) →
+      b ∈ Set.range f → a ∈ Set.range f) :
+    IsKHighest (fockRowHom K ε ε') ε l
+      ((fun a ↦ ((#{c | ε a = ε' c} : K) - #{c | ε a ≠ ε' c}) / 2) +
+        fun a ↦ if a ∈ Set.range f then (if u = v then (1 : K) else -1) else 0)
+      (mvPolynomialMinor K f g) := by
+  have h_one := isKHighest_fockRowHom_one (K := K) ε ε' l
+  by_cases huv : u = v
+  · have h := isKHighest_fockRowHom_mvPolynomialMinor_of_isEvenPair h_one
+      (fun x y ↦ isEvenPair_iff.2 ((hf x).trans (huv.trans (hg y).symm)))
+      fun a b hab hlt ↦ hclosed a b hab (by simpa [huv] using hlt)
+    have h_weight : (Set.range f).indicator (1 : I → K) =
+        fun a ↦ if a ∈ Set.range f then (if u = v then (1 : K) else -1) else 0 := by
       funext a
-      simp [huv]
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- Membership closure for a layer, unequal signs: a row of the same sign lying
-further in than a row of the layer is itself in the layer. -/
-private theorem layerRows_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
-    (hgap : card I - card I' ≤ gap) (k : ℕ) (u v : Bool) (huv : u ≠ v) :
-    ∀ a b : I, boolSign s a = boolSign s b → l b < l a →
-      a ∈ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) →
-      b ∈ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) := by
-      intro a b hab hlt ha
-      obtain ⟨x, hx⟩ := ha
-      have hx' : (x : I) = a := hx
-      subst hx'
-      have hne : fockRelWeight s t γ l (x : I) ≠ 0 :=
-        hm.fockRelWeight_layerRow_ne_zero k u v x
-      have hprod : ((s (x : I) * t (hm.layerCol k u v x) : ℤˣ) : ℤ) = -1 := by
-        have hne : s (x : I) ≠ t (hm.layerCol k u v x) := by
-          intro h
-          apply huv
-          have hbool : boolSign s (x : I) = boolSign t (hm.layerCol k u v x) := by
-            exact boolSign_eq_boolSign_iff.2 h
-          exact (hm.layerRow_sign x).symm.trans
-            (hbool.trans (hm.layerCol_spec k u v x).2)
-        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
-        split_ifs with hcon
-        · exact absurd hcon hne
-        · rfl
-      obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
-        (hm.layerCol_spec k u v x).1 hne
-        (boolSign_eq_boolSign_iff.1 hab.symm)
-        (by rw [hprod, neg_one_mul]; omega)
-      refine ⟨⟨b, ?_⟩, rfl⟩
-      rw [mem_layerRows]
-      refine ⟨hab.symm.trans (hm.layerRow_sign x), ⟨c', h_pair', ?_⟩,
-        (hm.layerRow_level x).trans_le h_le⟩
-      rw [boolSign_apply, h_sign', ← boolSign_apply]
-      exact (hm.layerCol_spec k u v x).2
-
-omit [DecidableEq I'] [NeZero (2 : K)] in
-/-- The weight of a layer minor for the rows, unequal signs: the vacuum weight plus
-the signed indicator of the layer. -/
-private theorem layerMinor_rows_weight_of_ne (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
-    (u v : Bool) (huv : u ≠ v) :
-(fun a ↦ ((#{c | boolSign s a = boolSign t c} : K) -
-          #{c | boolSign s a ≠ boolSign t c}) / 2) -
-          (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator 1 =
-        (fun a ↦ ((#{c | boolSign s a = boolSign t c} : K) -
-          #{c | boolSign s a ≠ boolSign t c}) / 2) +
-          fun a ↦ if a ∈ hm.layerRows k u v then (if u = v then (1 : K) else -1) else 0 := by
-      have hsign : -(Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) =
-          if decide (u = v) then
-            (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K)
-          else -(Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) := by
-        simp [huv]
-      rw [sub_eq_add_neg, hsign, add_indicator_eq]
-      congr 1
+      simp [Set.indicator_apply, huv]
+    rwa [h_weight] at h
+  · have h := isKHighest_fockRowHom_mvPolynomialMinor_of_not_isEvenPair h_one
+      (fun x y hxy ↦ huv ((hf x).symm.trans ((isEvenPair_iff.1 hxy).trans (hg y))))
+      fun a b hab hlt ↦ hclosed b a hab.symm (by simpa [huv] using hlt)
+    have h_weight : -(Set.range f).indicator (1 : I → K) =
+        fun a ↦ if a ∈ Set.range f then (if u = v then (1 : K) else -1) else 0 := by
       funext a
-      by_cases ha : a ∈ hm.layerRows k u v
-      · simp [ha, huv]
-      · simp [ha]
+      by_cases ha : a ∈ Set.range f <;> simp [ha, huv]
+    rwa [sub_eq_add_neg, h_weight] at h
 
 /-- **A layer minor is `K`-highest for the rows.** The minor along the layer at level `k`
 and sign pair `(u, v)` of a matching is `K`-highest for the rows in the order of `l`, of
@@ -397,211 +211,32 @@ private theorem layerMinor_isKHighest_rows
           #{c | boolSign s a ≠ boolSign t c}) / 2) +
         fun a ↦ if a ∈ hm.layerRows k u v then (if u = v then (1 : K) else -1) else 0)
       (hm.layerMinor k u v) := by
-  classical
-  by_cases huv : u = v
-  · have heven : ∀ x y : ↥(hm.layerRows k u v),
-        IsEvenPair (boolSign s) (boolSign t) ((x : I), hm.layerCol k u v y) := by
-      intro x y
-      refine isEvenPair_iff.2 ?_
-      -- The even-pair predicate on the literal pair `(↑x, layerCol y)` reduces, by
-      -- definition of the pair projections, to this equality of signs.
-      dsimp only
-      rw [hm.layerRow_sign x, (hm.layerCol_spec k u v y).2, huv]
-    have hclosed := hm.layerRows_closed_of_eq hgap k u v huv
-    have h := isKHighest_fockRowHom_mvPolynomialMinor_of_isEvenPair (K := K)
-      (isKHighest_fockRowHom_one (K := K) (boolSign s) (boolSign t) l) heven hclosed
-    rwa [hm.layerMinor_rows_weight_of_eq k u v huv] at h
-  · have hodd : ∀ x y : ↥(hm.layerRows k u v),
-        ¬ IsEvenPair (boolSign s) (boolSign t) ((x : I), hm.layerCol k u v y) := by
-      intro x y hxy
-      apply huv
-      have hxy' : boolSign s (x : I) = boolSign t (hm.layerCol k u v y) := isEvenPair_iff.1 hxy
-      rw [hm.layerRow_sign x, (hm.layerCol_spec k u v y).2] at hxy'
-      exact hxy'
-    have hclosed := hm.layerRows_closed_of_ne hgap k u v huv
-    have h := isKHighest_fockRowHom_mvPolynomialMinor_of_not_isEvenPair (K := K)
-      (isKHighest_fockRowHom_one (K := K) (boolSign s) (boolSign t) l) hodd hclosed
-    rwa [hm.layerMinor_rows_weight_of_ne k u v huv] at h
-
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- The relative weight of a layer row equals that of its matched column. -/
-private theorem fockRelWeight_layerCol (hm : IsMatching gap s t γ' γ l m) (k : ℕ) (u v : Bool)
-    (x : ↥(hm.layerRows k u v)) :
-    fockRelWeight s t γ l (x : I) = fockRelWeight t s γ' m (hm.layerCol k u v x) :=
-  hm.symm.fockRelWeight_eq (hm.layerCol_spec k u v x).1.symm
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- The relative weight of the column matched with a layer row is nonzero. -/
-private theorem fockRelWeight_layerCol_ne_zero (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
-    (u v : Bool) (x : ↥(hm.layerRows k u v)) :
-    fockRelWeight t s γ' m (hm.layerCol k u v x) ≠ 0 := by
-  rw [← hm.fockRelWeight_layerCol k u v x]
-  exact hm.fockRelWeight_layerRow_ne_zero k u v x
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- The row matched further out with a column of a layer lies in the layer itself:
-the membership-closure step for the swapped problem. -/
-private theorem layerRows_mem_of_outer_col (hm : IsMatching gap s t γ' γ l m) {k : ℕ}
-    {u v : Bool} (x : ↥(hm.layerRows k u v)) {r' : I} {a : I'}
-    (h_pair' : IsMatchedPair t s γ γ' m l a r') (h_sign' : s r' = s (x : I))
-    (hab : boolSign t a = boolSign t (hm.layerCol k u v x))
-    (h_le : (fockRelWeight t s γ' m (hm.layerCol k u v x)).natAbs ≤
-      (fockRelWeight t s γ' m a).natAbs) :
-    r' ∈ hm.layerRows k u v := by
-  rw [mem_layerRows]
-  refine ⟨?_, ⟨a, h_pair'.symm, ?_⟩, ?_⟩
-  · have h1 : boolSign s r' = boolSign s (x : I) := by
-      exact boolSign_eq_boolSign_iff.2 h_sign'
-    exact h1.trans (hm.layerRow_sign x)
-  · have hta : t a = t (hm.layerCol k u v x) :=
-      boolSign_eq_boolSign_iff.1 hab
-    rw [boolSign_apply, hta, ← boolSign_apply]
-    exact (hm.layerCol_spec k u v x).2
-  · have h1 := hm.layerRow_level x
-    rw [hm.fockRelWeight_layerCol k u v x] at h1
-    have h2 := h1.trans_le h_le
-    rwa [← hm.symm.fockRelWeight_eq h_pair'] at h2
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- Membership closure for the layer columns, equal signs. -/
-private theorem layerCols_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
-    (hgap' : card I' - card I ≤ gap) (k : ℕ) (u v : Bool) (huv : u = v) :
-    ∀ a b : I', boolSign t a = boolSign t b → m b < m a →
-      b ∈ Set.range (hm.layerCol k u v) → a ∈ Set.range (hm.layerCol k u v) := by
-      intro a b hab hlt hb
-      obtain ⟨x, hx⟩ := hb
-      subst hx
-      have hspec : boolSign t (hm.layerCol k u v x) = v := (hm.layerCol_spec k u v x).2
-      have hne : fockRelWeight t s γ' m (hm.layerCol k u v x) ≠ 0 :=
-        hm.fockRelWeight_layerCol_ne_zero k u v x
-      have hprod : ((t (hm.layerCol k u v x) * s (x : I) : ℤˣ) : ℤ) = 1 := by
-        have hbool : boolSign t (hm.layerCol k u v x) = boolSign s (x : I) :=
-          hspec.trans (huv.symm.trans (hm.layerRow_sign x).symm)
-        have heq : t (hm.layerCol k u v x) = s (x : I) :=
-          boolSign_eq_boolSign_iff.1 hbool
-        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
-        simp only [heq, ite_true]
-      obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
-        hgap' (hm.layerCol_spec k u v x).1.symm hne
-        (boolSign_eq_boolSign_iff.1 hab)
-        (by rw [hprod, one_mul]; exact sub_pos.2 hlt)
-      have hmem : r' ∈ hm.layerRows k u v :=
-        hm.layerRows_mem_of_outer_col x h_pair' h_sign' hab h_le
-      exact ⟨⟨r', hmem⟩, (hm.layerCol_spec k u v ⟨r', hmem⟩).1.right_eq_of_isMatchedPair
-        hm.right.injective h_pair'.symm⟩
-
-omit [DecidableEq I] [NeZero (2 : K)] in
-/-- The weight of a layer minor for the columns, equal signs. -/
-private theorem layerMinor_cols_weight_of_eq (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
-    (u v : Bool) (huv : u = v) :
-(fun c ↦ ((#{a | boolSign t c = boolSign s a} : K) -
-          #{a | boolSign t c ≠ boolSign s a}) / 2) +
-          (Set.range (hm.layerCol k u v)).indicator 1 =
-        (fun c ↦ ((#{a | boolSign t c = boolSign s a} : K) -
-          #{a | boolSign t c ≠ boolSign s a}) / 2) +
-          fun c ↦ if c ∈ Set.range (hm.layerCol k u v) then (if u = v then (1 : K) else -1)
-            else 0 := by
-      have hsign : (Set.range (hm.layerCol k u v)).indicator (1 : I' → K) =
-          if decide (u = v) then (Set.range (hm.layerCol k u v)).indicator (1 : I' → K)
-          else -(Set.range (hm.layerCol k u v)).indicator (1 : I' → K) := by
-        simp [huv]
-      rw [hsign, add_indicator_eq]
-      congr 1
-      funext c
-      by_cases hc : c ∈ Set.range (hm.layerCol k u v) <;> simp [hc, huv]
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- Membership closure for the layer columns, unequal signs. -/
-private theorem layerCols_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
-    (hgap' : card I' - card I ≤ gap) (k : ℕ) (u v : Bool) (huv : u ≠ v) :
-    ∀ a b : I', boolSign t a = boolSign t b → m b < m a →
-      a ∈ Set.range (hm.layerCol k u v) → b ∈ Set.range (hm.layerCol k u v) := by
-      intro a b hab hlt ha
-      obtain ⟨x, hx⟩ := ha
-      subst hx
-      have hspec : boolSign t (hm.layerCol k u v x) = v := (hm.layerCol_spec k u v x).2
-      have hne : fockRelWeight t s γ' m (hm.layerCol k u v x) ≠ 0 :=
-        hm.fockRelWeight_layerCol_ne_zero k u v x
-      have hprod : ((t (hm.layerCol k u v x) * s (x : I) : ℤˣ) : ℤ) = -1 := by
-        have hne : t (hm.layerCol k u v x) ≠ s (x : I) := by
-          intro h
-          apply huv
-          have hbool : boolSign t (hm.layerCol k u v x) = boolSign s (x : I) := by
-            exact boolSign_eq_boolSign_iff.2 h
-          exact (hm.layerRow_sign x).symm.trans (hbool.symm.trans hspec)
-        rw [Units.val_mul, Int.units_coe_mul_eq_ite]
-        split_ifs with hcon
-        · exact absurd hcon hne
-        · rfl
-      obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
-        hgap' (hm.layerCol_spec k u v x).1.symm hne
-        (boolSign_eq_boolSign_iff.1 hab.symm)
-        (by rw [hprod, neg_one_mul]; omega)
-      have hmem : r' ∈ hm.layerRows k u v :=
-        hm.layerRows_mem_of_outer_col x h_pair' h_sign' hab.symm h_le
-      exact ⟨⟨r', hmem⟩, (hm.layerCol_spec k u v ⟨r', hmem⟩).1.right_eq_of_isMatchedPair
-        hm.right.injective h_pair'.symm⟩
-
-omit [DecidableEq I] [NeZero (2 : K)] in
-/-- The weight of a layer minor for the columns, unequal signs. -/
-private theorem layerMinor_cols_weight_of_ne (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
-    (u v : Bool) (huv : u ≠ v) :
-(fun c ↦ ((#{a | boolSign t c = boolSign s a} : K) -
-          #{a | boolSign t c ≠ boolSign s a}) / 2) -
-          (Set.range (hm.layerCol k u v)).indicator 1 =
-        (fun c ↦ ((#{a | boolSign t c = boolSign s a} : K) -
-          #{a | boolSign t c ≠ boolSign s a}) / 2) +
-          fun c ↦ if c ∈ Set.range (hm.layerCol k u v) then (if u = v then (1 : K) else -1)
-            else 0 := by
-      have hsign : -(Set.range (hm.layerCol k u v)).indicator (1 : I' → K) =
-          if decide (u = v) then (Set.range (hm.layerCol k u v)).indicator (1 : I' → K)
-          else -(Set.range (hm.layerCol k u v)).indicator (1 : I' → K) := by
-        simp [huv]
-      rw [sub_eq_add_neg, hsign, add_indicator_eq]
-      congr 1
-      funext c
-      by_cases hc : c ∈ Set.range (hm.layerCol k u v) <;> simp [hc, huv]
+  have h_range (a : I) :
+      a ∈ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) ↔ a ∈ hm.layerRows k u v := by
+    simp
+  have h := isKHighest_fockRowHom_mvPolynomialMinor (K := K) (l := l) hm.layerRow_sign
+    (fun x ↦ (hm.layerCol_spec k u v x).2) fun a b hab h_out hb ↦
+      (h_range a).2 (hm.layerRows_closed hgap hab h_out ((h_range b).1 hb))
+  simpa only [layerMinor, h_range] using h
 
 /-- **A layer minor is `K`-highest for the columns, in swapped form.** The transpose of
 the minor along the layer at level `k` and sign pair `(u, v)` of a matching is `K`-highest
 for the rows of the swapped problem, of the weight of the vacuum plus `1` on the columns
-in the range of the layer if `u = v`, and minus `1` there if `u ≠ v`. -/
+of the layer if `u = v`, and minus `1` there if `u ≠ v`. The columns of the layer are written as
+the rows of the layer of the swapped matching. -/
 private theorem layerMinor_isKHighest_swap
     (hm : IsMatching gap s t γ' γ l m) (hgap' : card I' - card I ≤ gap) (k : ℕ) (u v : Bool) :
     IsKHighest (fockRowHom K (boolSign t) (boolSign s)) (boolSign t) m
       ((fun c ↦ ((#{a | boolSign t c = boolSign s a} : K) -
           #{a | boolSign t c ≠ boolSign s a}) / 2) +
-        fun c ↦ if c ∈ Set.range (hm.layerCol k u v) then (if u = v then (1 : K) else -1)
-          else 0)
+        fun c ↦ if c ∈ hm.symm.layerRows k v u then (if v = u then (1 : K) else -1) else 0)
       (mvPolynomialMinor K (hm.layerCol k u v)
         (fun x : ↥(hm.layerRows k u v) ↦ (x : I))) := by
-  classical
-  by_cases huv : u = v
-  · have heven : ∀ x y : ↥(hm.layerRows k u v),
-        IsEvenPair (boolSign t) (boolSign s) (hm.layerCol k u v x, (y : I)) := by
-      intro x y
-      refine isEvenPair_iff.2 ?_
-      -- The even-pair predicate on the literal pair `(layerCol x, ↑y)` reduces, by
-      -- definition of the pair projections, to this equality of signs.
-      dsimp only
-      rw [(hm.layerCol_spec k u v x).2, hm.layerRow_sign y, huv]
-    have hclosed := hm.layerCols_closed_of_eq hgap' k u v huv
-    have h := isKHighest_fockRowHom_mvPolynomialMinor_of_isEvenPair (K := K)
-      (isKHighest_fockRowHom_one (K := K) (boolSign t) (boolSign s) m) heven hclosed
-    rwa [hm.layerMinor_cols_weight_of_eq k u v huv] at h
-  · have hodd : ∀ x y : ↥(hm.layerRows k u v),
-        ¬ IsEvenPair (boolSign t) (boolSign s) (hm.layerCol k u v x, (y : I)) := by
-      intro x y hxy
-      apply huv
-      have hxy' : boolSign t (hm.layerCol k u v x) = boolSign s (y : I) := isEvenPair_iff.1 hxy
-      rw [(hm.layerCol_spec k u v x).2, hm.layerRow_sign y] at hxy'
-      exact hxy'.symm
-    have hclosed := hm.layerCols_closed_of_ne hgap' k u v huv
-    have h := isKHighest_fockRowHom_mvPolynomialMinor_of_not_isEvenPair (K := K)
-      (isKHighest_fockRowHom_one (K := K) (boolSign t) (boolSign s) m) hodd hclosed
-    rwa [hm.layerMinor_cols_weight_of_ne k u v huv] at h
-
+  have h := isKHighest_fockRowHom_mvPolynomialMinor (K := K) (l := m)
+    (fun x ↦ (hm.layerCol_spec k u v x).2) hm.layerRow_sign fun a b hab h_out hb ↦
+      hm.mem_range_layerCol.2 (hm.symm.layerRows_closed hgap' hab h_out
+        (hm.mem_range_layerCol.1 hb))
+  simpa only [hm.mem_range_layerCol] using h
 
 /-- The product of all layer minors of a matching, over all levels below the total
 height and all sign pairs: the joint harmonic polynomial of the matching. -/
@@ -621,199 +256,62 @@ private theorem layerRows_sum_step (hm : IsMatching gap s t γ' γ l m)
       (if a ∈ hm.layerRows k w.1 w.2 then (if w.1 = w.2 then (1 : K) else -1) else 0)) =
     if k < (fockRelWeight s t γ l a).natAbs then ((fockRelWeight s t γ l a).sign : K)
       else 0 := by
-    by_cases hk : k < (fockRelWeight s t γ l a).natAbs
-    · rw [ite_eq_left hk]
-      have hne : fockRelWeight s t γ l a ≠ 0 :=
-        Int.natAbs_pos.1 (Nat.zero_lt_of_lt hk)
-      obtain ⟨c₀, h_pair₀, h_sign₀⟩ := hm.exists_isMatchedPair_of_fockRelWeight_ne_zero
-        hgap hne
-      have hmem : ∀ u v : Bool, (a ∈ hm.layerRows k u v) ↔
-          u = boolSign s a ∧ v = boolSign t c₀ := by
-        intro u v
-        constructor
-        · intro h
-          have h1 := (mem_layerRows.1 h).1
-          obtain ⟨c, h_pair, h2⟩ := (mem_layerRows.1 h).2.1
-          have hcc : c = c₀ := h_pair.right_eq_of_isMatchedPair hm.right.injective h_pair₀
-          exact ⟨h1.symm, (hcc ▸ h2).symm⟩
-        · intro ⟨h1, h2⟩
-          rw [mem_layerRows]
-          exact ⟨h1.symm, ⟨c₀, h_pair₀, h2.symm⟩, hk⟩
-      have hval : (if boolSign s a = boolSign t c₀ then (1 : K) else -1) =
-          ((fockRelWeight s t γ l a).sign : K) := by
-        have hprod : ((s a * t c₀ : ℤˣ) : ℤ) = if s a = t c₀ then 1 else -1 := by
-          rw [Units.val_mul, Int.units_coe_mul_eq_ite]
-        have hcond : (boolSign s a = boolSign t c₀) ↔ s a = t c₀ :=
-          boolSign_eq_boolSign_iff
-        rw [← h_sign₀, hprod]
-        by_cases h : s a = t c₀ <;> simp [h, hcond]
-      rw [Finset.sum_eq_single (boolSign s a, boolSign t c₀)]
-      -- Definitional: the index pair `(boolSign s a, boolSign t c₀)` projects to its two signs.
-      · dsimp only
-        rw [ite_eq_left ((hmem _ _).2 ⟨rfl, rfl⟩)]
-        exact hval
-      · intro w _ hw
-        rw [ite_eq_right]
-        intro hmemw
-        exact hw (Prod.ext ((hmem w.1 w.2).1 hmemw).1 ((hmem w.1 w.2).1 hmemw).2)
-      · exact fun h ↦ absurd (Finset.mem_univ _) h
-    · rw [ite_eq_right hk]
-      apply Finset.sum_eq_zero
-      intro w _
-      rw [ite_eq_right]
-      intro hmemw
-      exact hk (mem_layerRows.1 hmemw).2.2
+  split_ifs with hk
+  · obtain ⟨c₀, h_pair₀, h_sign₀⟩ := hm.exists_isMatchedPair_of_fockRelWeight_ne_zero hgap
+      (Int.natAbs_pos.1 (Nat.zero_lt_of_lt hk))
+    have h_mem (w : Bool × Bool) :
+        a ∈ hm.layerRows k w.1 w.2 ↔ w = (boolSign s a, boolSign t c₀) := by
+      rw [mem_layerRows, Prod.ext_iff]
+      constructor
+      · rintro ⟨h1, ⟨c, h_pair, h2⟩, -⟩
+        obtain rfl := h_pair.right_eq_of_isMatchedPair hm.right.injective h_pair₀
+        exact ⟨h1.symm, h2.symm⟩
+      · rintro ⟨h1, h2⟩
+        exact ⟨h1.symm, ⟨c₀, h_pair₀, h2.symm⟩, hk⟩
+    simp only [h_mem, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [← h_sign₀, units_mul_eq_ite_boolSign]
+    split_ifs <;> simp
+  · exact Finset.sum_eq_zero fun w _ ↦ ite_eq_right fun h ↦ hk (mem_layerRows.1 h).2.2
 
 omit [DecidableEq I'] [NeZero (2 : K)] in
-/-- **The row layer sum.** Summing the signed layer contributions of a row `a` over all
-levels and sign pairs gives the relative weight of `a`: at each level below the height
-of `a` exactly one sign pair contributes, with the sign of the relative weight. -/
+/-- **The row layer sum.** Summing the signed layer contributions of a row `a` over all sign pairs
+and all levels below a bound `N` for the height of `a` gives the relative weight of `a`: at each
+level below the height exactly one sign pair contributes, with the sign of the relative
+weight. -/
 private theorem sum_layerRows_eq
-    (hm : IsMatching gap s t γ' γ l m) (hgap : card I - card I' ≤ gap) (a : I) :
-    ∑ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
-      (Finset.univ : Finset (Bool × Bool)),
+    (hm : IsMatching gap s t γ' γ l m) (hgap : card I - card I' ≤ gap) (a : I) {N : ℕ}
+    (hN : (fockRelWeight s t γ l a).natAbs ≤ N) :
+    ∑ x ∈ Finset.range N ×ˢ (Finset.univ : Finset (Bool × Bool)),
         (if a ∈ hm.layerRows x.1 x.2.1 x.2.2 then
           (if x.2.1 = x.2.2 then (1 : K) else -1) else 0) =
       (fockRelWeight s t γ l a : K) := by
-  classical
-  have hNH : (fockRelWeight s t γ l a).natAbs ≤ ∑ r, (fockRelWeight s t γ l r).natAbs :=
-    Finset.single_le_sum (s := Finset.univ) (f := fun r ↦ (fockRelWeight s t γ l r).natAbs)
-      (fun r _ ↦ Nat.zero_le _) (Finset.mem_univ a)
-  have hsum : ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
-        (if k < (fockRelWeight s t γ l a).natAbs then ((fockRelWeight s t γ l a).sign : K)
-          else 0) =
-      ((fockRelWeight s t γ l a).natAbs : K) * ((fockRelWeight s t γ l a).sign : K) := by
-    rw [Finset.sum_range_ite_lt _ hNH, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  trans ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
-    ∑ w : Bool × Bool, (if a ∈ hm.layerRows k w.1 w.2 then
-      (if w.1 = w.2 then (1 : K) else -1) else 0)
-  · rw [Finset.sum_product]
-  · rw [Finset.sum_congr rfl (fun k _ ↦ hm.layerRows_sum_step hgap a k), hsum,
-      ← Int.cast_natCast, ← Int.cast_mul, mul_comm, Int.sign_mul_natAbs]
-
-omit [DecidableEq I] [DecidableEq I'] in
-/-- A column is in the range of a layer exactly for the sign pair of its matched row
-and itself. -/
-private theorem layerCol_range_mem_iff (hm : IsMatching gap s t γ' γ l m) (k : ℕ) (c : I')
-    {r₀ : I} (h_pair₀ : IsMatchedPair t s γ γ' m l c r₀)
-    (hk : k < (fockRelWeight t s γ' m c).natAbs) :
-    ∀ u v : Bool, (c ∈ Set.range (hm.layerCol k u v)) ↔
-      u = boolSign s r₀ ∧ v = boolSign t c := by
-        intro u v
-        constructor
-        · rintro ⟨x, hx⟩
-          have hspec : IsMatchedPair s t γ' γ l m (x : I) c := by
-            have h := (hm.layerCol_spec k u v x).1
-            rwa [hx] at h
-          have hxr : (x : I) = r₀ :=
-            hspec.left_eq_of_isMatchedPair hm.left.injective h_pair₀.symm
-          refine ⟨?_, ?_⟩
-          · have h1 := hm.layerRow_sign x
-            rw [hxr] at h1
-            exact h1.symm
-          · have h2 := (hm.layerCol_spec k u v x).2
-            rw [hx] at h2
-            exact h2.symm
-        · intro ⟨h1, h2⟩
-          have hmem : r₀ ∈ hm.layerRows k u v := by
-            rw [mem_layerRows]
-            refine ⟨h1.symm, ⟨c, h_pair₀.symm, h2.symm⟩, ?_⟩
-            have heq : fockRelWeight s t γ l r₀ = fockRelWeight t s γ' m c :=
-              hm.symm.fockRelWeight_eq h_pair₀
-            rw [heq]
-            exact hk
-          exact ⟨⟨r₀, hmem⟩, (hm.layerCol_spec k u v ⟨r₀, hmem⟩).1.right_eq_of_isMatchedPair
-            hm.right.injective h_pair₀.symm⟩
-
-omit [DecidableEq I] [NeZero (2 : K)] in
-/-- At each level below the height of a column exactly one sign pair contributes to
-the column layer sum, with the sign of the relative weight. -/
-private theorem layerCols_sum_step (hm : IsMatching gap s t γ' γ l m)
-    (hgap' : card I' - card I ≤ gap) (c : I') (k : ℕ) :
-    (∑ w : Bool × Bool,
-      (if c ∈ Set.range (hm.layerCol k w.1 w.2) then
-        (if w.1 = w.2 then (1 : K) else -1) else 0)) =
-    if k < (fockRelWeight t s γ' m c).natAbs then ((fockRelWeight t s γ' m c).sign : K)
-      else 0 := by
-    by_cases hk : k < (fockRelWeight t s γ' m c).natAbs
-    · rw [ite_eq_left hk]
-      have hne : fockRelWeight t s γ' m c ≠ 0 :=
-        Int.natAbs_pos.1 (Nat.zero_lt_of_lt hk)
-      obtain ⟨r₀, h_pair₀, h_sign₀⟩ := hm.symm.exists_isMatchedPair_of_fockRelWeight_ne_zero
-        hgap' hne
-      have hmem : ∀ u v : Bool, (c ∈ Set.range (hm.layerCol k u v)) ↔
-          u = boolSign s r₀ ∧ v = boolSign t c :=
-        hm.layerCol_range_mem_iff k c h_pair₀ hk
-      have hval : (if boolSign s r₀ = boolSign t c then (1 : K) else -1) =
-          ((fockRelWeight t s γ' m c).sign : K) := by
-        have hprod : ((t c * s r₀ : ℤˣ) : ℤ) = if t c = s r₀ then 1 else -1 := by
-          rw [Units.val_mul, Int.units_coe_mul_eq_ite]
-        have hcond : (boolSign s r₀ = boolSign t c) ↔ s r₀ = t c :=
-          boolSign_eq_boolSign_iff
-        rw [← h_sign₀, hprod]
-        rcases eq_or_ne (s r₀) (t c) with h | h
-        · simp [h, hcond]
-        · have h' : t c ≠ s r₀ := fun hh => h hh.symm
-          simp [h, h', hcond]
-      rw [Finset.sum_eq_single (boolSign s r₀, boolSign t c)]
-      -- Definitional: the index pair `(boolSign s r₀, boolSign t c)` projects to its two signs.
-      · dsimp only
-        rw [ite_eq_left ((hmem _ _).2 ⟨rfl, rfl⟩)]
-        exact hval
-      · intro w _ hw
-        rw [ite_eq_right]
-        intro hmemw
-        exact hw (Prod.ext ((hmem w.1 w.2).1 hmemw).1 ((hmem w.1 w.2).1 hmemw).2)
-      · exact fun h ↦ absurd (Finset.mem_univ _) h
-    · rw [ite_eq_right hk]
-      apply Finset.sum_eq_zero
-      intro w _
-      rw [ite_eq_right]
-      rintro ⟨x, hx⟩
-      have hspec : IsMatchedPair s t γ' γ l m (x : I) c := by
-        have h := (hm.layerCol_spec k w.1 w.2 x).1
-        rwa [hx] at h
-      have heq : fockRelWeight s t γ l (x : I) = fockRelWeight t s γ' m c :=
-        hm.symm.fockRelWeight_eq hspec.symm
-      have h := hm.layerRow_level x
-      rw [heq] at h
-      exact hk h
+  refine (Finset.sum_product _ _ _).trans
+    ((Finset.sum_congr rfl fun k _ ↦ hm.layerRows_sum_step hgap a k).trans ?_)
+  rw [Finset.sum_range_ite_lt _ hN, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+    ← Int.cast_natCast, ← Int.cast_mul, mul_comm, Int.sign_mul_natAbs]
 
 omit [DecidableEq I] [NeZero (2 : K)] in
 /-- **The column layer sum.** Summing the signed layer contributions of a column `c`
 over all levels and sign pairs gives the relative weight of `c` for the swapped
-matching. -/
+matching. This is the row layer sum of the swapped matching. -/
 private theorem sum_layerCols_eq
     (hm : IsMatching gap s t γ' γ l m) (hgap' : card I' - card I ≤ gap) (c : I') :
     ∑ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
       (Finset.univ : Finset (Bool × Bool)),
-        (if c ∈ Set.range (hm.layerCol x.1 x.2.1 x.2.2) then
-          (if x.2.1 = x.2.2 then (1 : K) else -1) else 0) =
+        (if c ∈ hm.symm.layerRows x.1 x.2.2 x.2.1 then
+          (if x.2.2 = x.2.1 then (1 : K) else -1) else 0) =
       (fockRelWeight t s γ' m c : K) := by
-  classical
-  have hNH : (fockRelWeight t s γ' m c).natAbs ≤ ∑ r, (fockRelWeight s t γ l r).natAbs := by
+  -- The height of `c` is that of its matched row.
+  have hN : (fockRelWeight t s γ' m c).natAbs ≤ ∑ r, (fockRelWeight s t γ l r).natAbs := by
     by_cases h0 : fockRelWeight t s γ' m c = 0
     · simp [h0]
-    · obtain ⟨r₀, h_pair₀, -⟩ := hm.symm.exists_isMatchedPair_of_fockRelWeight_ne_zero
-        hgap' h0
-      have heq : fockRelWeight s t γ l r₀ = fockRelWeight t s γ' m c :=
-        hm.symm.fockRelWeight_eq h_pair₀
-      rw [← heq]
-      exact Finset.single_le_sum (s := Finset.univ)
-        (f := fun r ↦ (fockRelWeight s t γ l r).natAbs) (fun r _ ↦ Nat.zero_le _)
-        (Finset.mem_univ r₀)
-  have hsum : ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
-        (if k < (fockRelWeight t s γ' m c).natAbs then ((fockRelWeight t s γ' m c).sign : K)
-          else 0) =
-      ((fockRelWeight t s γ' m c).natAbs : K) * ((fockRelWeight t s γ' m c).sign : K) := by
-    rw [Finset.sum_range_ite_lt _ hNH, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  trans ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
-    ∑ w : Bool × Bool, (if c ∈ Set.range (hm.layerCol k w.1 w.2) then
-      (if w.1 = w.2 then (1 : K) else -1) else 0)
-  · rw [Finset.sum_product]
-  · rw [Finset.sum_congr rfl (fun k _ ↦ hm.layerCols_sum_step hgap' c k), hsum,
-      ← Int.cast_natCast, ← Int.cast_mul, mul_comm, Int.sign_mul_natAbs]
-
+    · obtain ⟨r₀, h_pair₀, -⟩ := hm.symm.exists_isMatchedPair_of_fockRelWeight_ne_zero hgap' h0
+      rw [← hm.symm.fockRelWeight_eq h_pair₀]
+      exact Finset.single_le_sum (f := fun r ↦ (fockRelWeight s t γ l r).natAbs)
+        (fun r _ ↦ Nat.zero_le _) (Finset.mem_univ r₀)
+  rw [← hm.symm.sum_layerRows_eq hgap' c hN]
+  exact Finset.sum_equiv ((Equiv.refl ℕ).prodCongr (Equiv.prodComm Bool Bool)) (by simp)
+    fun _ _ ↦ rfl
 
 /-- **The product of the layer minors is `K`-highest for the rows**, of the weight of
 the lowest `K`-type of `l`, shifted by `-γ + n' / 2`: the layer contributions of a row
@@ -841,7 +339,9 @@ private theorem jointHarmonicPoly_isKHighest_rows
       fun a ↦ (lowestKType (boolSign s) l a : K) - γ + card I' / 2 := by
     funext a
     simp only [Pi.add_apply, Finset.sum_apply]
-    rw [hm.sum_layerRows_eq hgap a]
+    rw [hm.sum_layerRows_eq hgap a (Finset.single_le_sum
+      (f := fun r ↦ (fockRelWeight s t γ l r).natAbs) (fun r _ ↦ Nat.zero_le _)
+      (Finset.mem_univ a))]
     exact (lowestKType_cast_eq_add_fockRelWeight s t γ l a).symm
   rwa [hweight] at hprod
 
@@ -849,17 +349,14 @@ omit [DecidableEq I'] [NeZero (2 : K)] in
 /-- Renaming by the swap turns the joint harmonic polynomial into the product of the
 transposed layer minors. -/
 private theorem rename_swap_jointHarmonicPoly (hm : IsMatching gap s t γ' γ l m) :
-rename Prod.swap (hm.jointHarmonicPoly) =
+    rename Prod.swap (hm.jointHarmonicPoly) =
       ∏ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
           (Finset.univ : Finset (Bool × Bool)),
         mvPolynomialMinor K (hm.layerCol x.1 x.2.1 x.2.2)
           (fun y : ↥(hm.layerRows x.1 x.2.1 x.2.2) ↦ (y : I)) := by
-    unfold jointHarmonicPoly
-    rw [map_prod]
-    apply Finset.prod_congr rfl
-    intro x _
-    unfold layerMinor
-    exact Matrix.rename_swap_mvPolynomialMinor _ _
+  unfold jointHarmonicPoly layerMinor
+  rw [map_prod]
+  exact Finset.prod_congr rfl fun x _ ↦ Matrix.rename_swap_mvPolynomialMinor _ _
 
 omit [DecidableEq I] in
 /-- The weight of the product of the layer minors for the columns is the lowest
@@ -870,8 +367,8 @@ private theorem jointHarmonicPoly_cols_weight (hm : IsMatching gap s t γ' γ l 
         #{a | boolSign t c ≠ boolSign s a}) / 2) +
         ∑ x ∈ (Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
             (Finset.univ : Finset (Bool × Bool)),
-          (fun c ↦ if c ∈ Set.range (hm.layerCol x.1 x.2.1 x.2.2) then
-            (if x.2.1 = x.2.2 then (1 : K) else -1) else 0) =
+          (fun c ↦ if c ∈ hm.symm.layerRows x.1 x.2.2 x.2.1 then
+            (if x.2.2 = x.2.1 then (1 : K) else -1) else 0) =
       fun c ↦ (lowestKType (boolSign t) m c : K) - γ' + card I / 2 := by
     funext c
     simp only [Pi.add_apply, Finset.sum_apply]
@@ -890,120 +387,56 @@ private theorem jointHarmonicPoly_isKHighest_cols
     (isKHighest_fockRowHom_one (K := K) (boolSign t) (boolSign s) m)
     ((Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs)) ×ˢ
       (Finset.univ : Finset (Bool × Bool)))
-    (μ := fun x c ↦ if c ∈ Set.range (hm.layerCol x.1 x.2.1 x.2.2) then
-      (if x.2.1 = x.2.2 then (1 : K) else -1) else 0)
+    (μ := fun x c ↦ if c ∈ hm.symm.layerRows x.1 x.2.2 x.2.1 then
+      (if x.2.2 = x.2.1 then (1 : K) else -1) else 0)
     (P := fun x ↦ mvPolynomialMinor K (hm.layerCol x.1 x.2.1 x.2.2)
       (fun y : ↥(hm.layerRows x.1 x.2.1 x.2.2) ↦ (y : I)))
     (fun x _ ↦ hm.layerMinor_isKHighest_swap hgap' x.1 x.2.1 x.2.2)
   rwa [hm.jointHarmonicPoly_cols_weight hgap'] at hprod
 
-omit [DecidableEq I'] [NeZero (2 : K)] in
-/-- The support bound for a layer minor in the rows: every variable of the minor has
-its column matched to a row of the same sign as its own row. -/
-private theorem layerMinor_mem_supported_rows
-    (hm : IsMatching gap s t γ' γ l m) (k : ℕ) (u v : Bool) :
-    hm.layerMinor k u v ∈ MvPolynomial.supported K
-      {p : I × I' | ∃ r, IsMatchedPair s t γ' γ l m r p.2 ∧ boolSign s p.1 = boolSign s r} := by
-  classical
-  refine MvPolynomial.supported_mono ?_ (Matrix.mvPolynomialMinor_mem_supported _ _)
-  rintro ⟨a, c⟩ ⟨ha, hc⟩
-  obtain ⟨y, hy⟩ := ha
-  obtain ⟨y', hy'⟩ := hc
-  refine ⟨(y' : I), ?_, ?_⟩
-  · have h := (hm.layerCol_spec k u v y').1
-    rwa [hy'] at h
-  -- The support set consists of pairs; the first projection of `(a, c)` is `a`,
-    -- by definition of the pair projections.
-  · dsimp only
-    have hy'2 : (y : I) = a := hy
-    have h1 : boolSign s a = u := by
-      rw [← hy'2]
-      exact hm.layerRow_sign y
-    rw [h1, hm.layerRow_sign y']
-
-omit [DecidableEq I'] [NeZero (2 : K)] in
-/-- The support bound for a layer minor in the columns: every variable of the minor
-has its row matched to a column of the same sign as its own column. -/
-private theorem layerMinor_mem_supported_cols
-    (hm : IsMatching gap s t γ' γ l m) (k : ℕ) (u v : Bool) :
-    hm.layerMinor k u v ∈ MvPolynomial.supported K
-      {p : I × I' | ∃ c₀, IsMatchedPair s t γ' γ l m p.1 c₀ ∧ boolSign t p.2 = boolSign t c₀} := by
-  classical
-  refine MvPolynomial.supported_mono ?_ (Matrix.mvPolynomialMinor_mem_supported _ _)
-  rintro ⟨a, c⟩ ⟨ha, hc⟩
-  obtain ⟨y, hy⟩ := ha
-  obtain ⟨y', hy'⟩ := hc
-  refine ⟨hm.layerCol k u v y, ?_, ?_⟩
-  · have hy'2 : (y : I) = a := hy
-    have h := (hm.layerCol_spec k u v y).1
-    rwa [hy'2] at h
-  -- The support set consists of pairs; the second projection of `(a, c)` is `c`,
-    -- by definition of the pair projections.
-  · dsimp only
-    have h1 : boolSign t c = v := by
-      have h := (hm.layerCol_spec k u v y').2
-      rwa [hy'] at h
-    rw [h1, (hm.layerCol_spec k u v y).2]
+/-- The variables `(a, c)` such that `c` is matched with a row of the sign of `a`, and `a` is
+matched with a column of the sign of `c`. All variables of the layer minors have this form. -/
+private def matchedVars (s : I → ℤˣ) (t : I' → ℤˣ) (γ γ' : ℤ) (l : I → ℤ) (m : I' → ℤ) :
+    Set (I × I') :=
+  {p | (∃ r, IsMatchedPair s t γ' γ l m r p.2 ∧ boolSign s p.1 = boolSign s r) ∧
+    ∃ d, IsMatchedPair s t γ' γ l m p.1 d ∧ boolSign t p.2 = boolSign t d}
 
 omit [DecidableEq I] [DecidableEq I'] in
-/-- Two rows whose variables share a column in the row support bound have the same
-sign: the partner of the column is unique. -/
-private theorem matched_signs_rows
-    (hm : IsMatching gap s t γ' γ l m) :
-    ∀ a b c, (a, c) ∈ {p : I × I' | ∃ r, IsMatchedPair s t γ' γ l m r p.2 ∧
-        boolSign s p.1 = boolSign s r} →
-      (b, c) ∈ {p : I × I' | ∃ r, IsMatchedPair s t γ' γ l m r p.2 ∧
-        boolSign s p.1 = boolSign s r} → boolSign s a = boolSign s b := by
-  intro a b c ha hb
-  obtain ⟨r₁, hp₁, hs₁⟩ := ha
-  obtain ⟨r₂, hp₂, hs₂⟩ := hb
-  have hp₁' : IsMatchedPair s t γ' γ l m r₁ c := hp₁
-  have hp₂' : IsMatchedPair s t γ' γ l m r₂ c := hp₂
-  have hs₁' : boolSign s a = boolSign s r₁ := hs₁
-  have hs₂' : boolSign s b = boolSign s r₂ := hs₂
-  have hrr : r₁ = r₂ := hp₁'.left_eq_of_isMatchedPair hm.left.injective hp₂'
-  rw [hs₁', hs₂', hrr]
+/-- Two rows with variables of `matchedVars` in one column have the same sign: all rows matched with
+this column have the same sign. -/
+private theorem boolSign_eq_of_mem_matchedVars_rows (a b : I) (c : I')
+    (ha : (a, c) ∈ matchedVars s t γ γ' l m) (hb : (b, c) ∈ matchedVars s t γ γ' l m) :
+    boolSign s a = boolSign s b := by
+  obtain ⟨⟨r, h_pair, h_sign⟩, -⟩ := ha
+  obtain ⟨⟨r', h_pair', h_sign'⟩, -⟩ := hb
+  have h : t c * s r' = t c * s r := h_pair'.mul_eq_iff_pos.2 (h_pair.mul_eq_iff_pos.1 rfl)
+  exact h_sign.trans ((boolSign_eq_boolSign_iff.2 (mul_left_cancel h).symm).trans h_sign'.symm)
 
 omit [DecidableEq I] [DecidableEq I'] in
-/-- Two columns whose variables share a row in the column support bound have the same
-sign: the partner of the row is unique. -/
-private theorem matched_signs_cols
-    (hm : IsMatching gap s t γ' γ l m) :
-    ∀ a c d, (a, c) ∈ {p : I × I' | ∃ c₀, IsMatchedPair s t γ' γ l m p.1 c₀ ∧
-        boolSign t p.2 = boolSign t c₀} →
-      (a, d) ∈ {p : I × I' | ∃ c₀, IsMatchedPair s t γ' γ l m p.1 c₀ ∧
-        boolSign t p.2 = boolSign t c₀} → boolSign t c = boolSign t d := by
-  intro a c d hc hd
-  obtain ⟨c₁, hp₁, hs₁⟩ := hc
-  obtain ⟨c₂, hp₂, hs₂⟩ := hd
-  have hp₁' : IsMatchedPair s t γ' γ l m a c₁ := hp₁
-  have hp₂' : IsMatchedPair s t γ' γ l m a c₂ := hp₂
-  have hs₁' : boolSign t c = boolSign t c₁ := hs₁
-  have hs₂' : boolSign t d = boolSign t c₂ := hs₂
-  have hcc : c₁ = c₂ := hp₁'.right_eq_of_isMatchedPair hm.right.injective hp₂'
-  rw [hs₁', hs₂', hcc]
+/-- Two columns with variables of `matchedVars` in one row have the same sign: all columns matched
+with this row have the same sign. -/
+private theorem boolSign_eq_of_mem_matchedVars_cols (a : I) (c d : I')
+    (hc : (a, c) ∈ matchedVars s t γ γ' l m) (hd : (a, d) ∈ matchedVars s t γ γ' l m) :
+    boolSign t c = boolSign t d := by
+  obtain ⟨-, r, h_pair, h_sign⟩ := hc
+  obtain ⟨-, r', h_pair', h_sign'⟩ := hd
+  have h : s a * t r' = s a * t r :=
+    h_pair'.symm.mul_eq_iff_pos.2 (h_pair.symm.mul_eq_iff_pos.1 rfl)
+  exact h_sign.trans ((boolSign_eq_boolSign_iff.2 (mul_left_cancel h).symm).trans h_sign'.symm)
 
 omit [DecidableEq I'] [NeZero (2 : K)] in
-/-- The product of the layer minors lies in the row support bound. -/
-private theorem jointHarmonicPoly_mem_supported_rows
-    (hm : IsMatching gap s t γ' γ l m) :
-    hm.jointHarmonicPoly ∈ MvPolynomial.supported K
-      {p : I × I' | ∃ r, IsMatchedPair s t γ' γ l m r p.2 ∧ boolSign s p.1 = boolSign s r} := by
+/-- The product of the layer minors is a polynomial in the variables `matchedVars`: the rows of a
+layer have one sign, its columns have one sign, and they are matched with each other. -/
+private theorem jointHarmonicPoly_mem_supported (hm : IsMatching gap s t γ' γ l m) :
+    hm.jointHarmonicPoly ∈ MvPolynomial.supported K (matchedVars s t γ γ' l m) := by
   classical
-  unfold jointHarmonicPoly
-  exact (MvPolynomial.supported K _).prod_mem
-    (fun x _ ↦ hm.layerMinor_mem_supported_rows x.1 x.2.1 x.2.2)
-
-omit [DecidableEq I'] [NeZero (2 : K)] in
-/-- The product of the layer minors lies in the column support bound. -/
-private theorem jointHarmonicPoly_mem_supported_cols
-    (hm : IsMatching gap s t γ' γ l m) :
-    hm.jointHarmonicPoly ∈ MvPolynomial.supported K
-      {p : I × I' | ∃ c₀, IsMatchedPair s t γ' γ l m p.1 c₀ ∧ boolSign t p.2 = boolSign t c₀} := by
-  classical
-  unfold jointHarmonicPoly
-  exact (MvPolynomial.supported K _).prod_mem
-    (fun x _ ↦ hm.layerMinor_mem_supported_cols x.1 x.2.1 x.2.2)
+  unfold jointHarmonicPoly layerMinor
+  refine (MvPolynomial.supported K _).prod_mem fun w _ ↦
+    MvPolynomial.supported_mono ?_ (Matrix.mvPolynomialMinor_mem_supported _ _)
+  rintro ⟨_, _⟩ ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩
+  obtain ⟨hx, hx'⟩ := hm.layerCol_spec w.1 w.2.1 w.2.2 x
+  obtain ⟨hy, hy'⟩ := hm.layerCol_spec w.1 w.2.1 w.2.2 y
+  exact ⟨⟨y, hy, (hm.layerRow_sign x).trans (hm.layerRow_sign y).symm⟩, _, hx, hy'.trans hx'.symm⟩
 
 omit [DecidableEq I'] [NeZero (2 : K)] in
 /-- The product of the layer minors is nonzero: every layer minor is a nonzero
@@ -1031,10 +464,10 @@ theorem exists_isJointHarmonic_of_gap_bounds
     ∃ Φ, IsJointHarmonic K (fun a ↦ decide (s a = 1)) (fun c ↦ decide (t c = 1)) γ γ' l m Φ := by
   classical
   exact ⟨hm.jointHarmonicPoly, hm.jointHarmonicPoly_ne_zero,
-    isRowTermwiseHarmonic_of_mem_supported hm.matched_signs_rows
-      hm.jointHarmonicPoly_mem_supported_rows,
-    isColTermwiseHarmonic_of_mem_supported hm.matched_signs_cols
-      hm.jointHarmonicPoly_mem_supported_cols,
+    isRowTermwiseHarmonic_of_mem_supported boolSign_eq_of_mem_matchedVars_rows
+      hm.jointHarmonicPoly_mem_supported,
+    isColTermwiseHarmonic_of_mem_supported boolSign_eq_of_mem_matchedVars_cols
+      hm.jointHarmonicPoly_mem_supported,
     hm.jointHarmonicPoly_isKHighest_rows hgap, hm.jointHarmonicPoly_isKHighest_cols hgap'⟩
 
 /-- **Existence of joint harmonics.** A matching between the row parameters `l` and
@@ -1045,9 +478,12 @@ and for the columns of the lowest `K`-type weight of `m` shifted by `-γ' + n/2`
 the Boolean signs recording whether the unit signs are `1`. -/
 theorem exists_isJointHarmonic
     (hm : IsMatching (500 * (card I + card I') ^ 3) s t γ' γ l m) :
-    ∃ Φ, IsJointHarmonic ℂ (fun a ↦ decide (s a = 1)) (fun c ↦ decide (t c = 1)) γ γ' l m Φ :=
-  hm.exists_isJointHarmonic_of_gap_bounds cubic_card_sub_le
-    ((cubic_card_sub_le (I := I') (I' := I)).trans_eq (by rw [add_comm]))
+    ∃ Φ, IsJointHarmonic ℂ (fun a ↦ decide (s a = 1)) (fun c ↦ decide (t c = 1)) γ γ' l m Φ := by
+  have h : card I + card I' ≤ 500 * (card I + card I') ^ 3 :=
+    (Nat.le_self_pow three_ne_zero _).trans (Nat.le_mul_of_pos_left _ (by norm_num))
+  exact hm.exists_isJointHarmonic_of_gap_bounds
+    (((Nat.sub_le _ _).trans (Nat.le_add_right _ _)).trans h)
+    (((Nat.sub_le _ _).trans (Nat.le_add_left _ _)).trans h)
 
 end DiscreteSeries.IsMatching
 

@@ -8,11 +8,13 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.HolderCoefficient
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.WholeSpace
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder
@@ -52,7 +54,11 @@ The file also records bounds for the operator itself on a set: the pointwise bou
 of the coefficients and of `φ`, `Dφ` and `D²φ`, the subtraction rule `L (u - φ) = L u - L φ`
 (`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_sub`), and the homogeneity of `L` in its
 coefficients (`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients`), which
-lets the estimates be normalized by the ellipticity constant. The docstrings of these lemmas
+lets the estimates be normalized by the ellipticity constant, and its behaviour under a dilation
+`y ↦ δ y`, which turns `a`, `b`, `c` into `a`, `δ b`, `δ² c` and multiplies `L u` by `δ²`
+(`TauCeti.PDE.sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation`,
+`TauCeti.PDE.holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation`); the latter
+reduces scaled estimates to estimates at a fixed radius. The docstrings of these lemmas
 write the operator as `𝓛`, since `L` there names the Hölder constant of `a`.
 
 ## The argument
@@ -211,6 +217,51 @@ theorem sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients (t : ℝ)
   ext z
   simp only [Pi.smul_apply, Matrix.smul_apply, map_smul, smul_eq_mul, mul_add, Finset.mul_sum,
     mul_assoc]
+
+/-- **The operator under a dilation.** Under a dilation `e y = δ y`, the operator
+`𝓛 = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ + b · ∇ + c` with constant coefficients, applied to `u ∘ e` at `y` with the
+coefficients `a`, `δ b`, `δ² c`, is `δ²` times `𝓛 u` at `e y`. -/
+theorem sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation (e : E ≃L[ℝ] E) {δ : ℝ}
+    (he : ∀ y, e y = δ • y) (a : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (b : E) (c : ℝ)
+    (u : E → ℝ) (y : E) :
+    ∑ i, ∑ j, a i j • fderiv ℝ (fderiv ℝ (u ∘ e)) y
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+      fderiv ℝ (u ∘ e) y (δ • b) + δ ^ 2 * c * (u ∘ e) y =
+      δ ^ 2 * (∑ i, ∑ j, a i j • fderiv ℝ (fderiv ℝ u) (e y)
+        (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u (e y) b +
+          c * u (e y)) := by
+  rw [e.comp_right_fderiv]
+  simp only [e.fderiv_fderiv_comp_right_apply_apply, he, map_smul, smul_apply, smul_eq_mul,
+    ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
+    Finset.mul_sum, mul_add]
+  congr 1
+  · congr 1
+    · exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+    · ring
+  · ring
+
+/-- **Hölder continuity of the operator under a dilation.** Let `e y = δ y` with `δ ≥ 0` map `s`
+into `t`. If `𝓛 u = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + b · ∇u + c u` is `α`-Hölder on `t` with constant `K`, then the
+operator with the dilated coefficients `a ∘ e`, `δ (b ∘ e)` and `δ² (c ∘ e)`, applied to `u ∘ e`,
+is `α`-Hölder on `s` with constant `δ² K δ^α`. -/
+theorem holderOnWith_sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation {e : E ≃L[ℝ] E}
+    {δ : ℝ≥0} (he : ∀ y, e y = (δ : ℝ) • y) {s t : Set E} (hst : MapsTo e s t)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : E → E} {c u : E → ℝ} {K α : ℝ≥0}
+    (hK : HolderOnWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+      (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) + fderiv ℝ u x (b x) +
+        c x * u x) t) :
+    HolderOnWith (δ ^ 2 * (K * δ ^ (α : ℝ))) α (fun y => ∑ i, ∑ j, a (e y) i j •
+      fderiv ℝ (fderiv ℝ (u ∘ e)) y (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) +
+        fderiv ℝ (u ∘ e) y ((δ : ℝ) • b (e y)) + (δ : ℝ) ^ 2 * c (e y) * (u ∘ e) y) s := by
+  refine HolderOnWith.of_dist_le fun y hy z hz => ?_
+  rw [sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation e he,
+    sum_smul_fderiv_fderiv_add_fderiv_add_mul_comp_dilation e he, Real.dist_eq, ← mul_sub,
+    abs_mul, abs_of_nonneg (by positivity), ← Real.dist_eq]
+  have h := hK.dist_le (hst hy) (hst hz)
+  rw [dist_dilation he, Real.mul_rpow δ.coe_nonneg dist_nonneg] at h
+  push_cast
+  calc (δ : ℝ) ^ 2 * dist _ _ ≤ δ ^ 2 * (K * (δ ^ (α : ℝ) * dist y z ^ (α : ℝ))) := by gcongr
+    _ = _ := by ring
 
 /-- **The interior Schauder estimate with lower-order terms.** Let `0 < α < 1`, let
 `Ω ⊆ ℝ^{n+1}` be open and `K ⊆ Ω` compact. Let `a` be a matrix-valued coefficient, `b` a

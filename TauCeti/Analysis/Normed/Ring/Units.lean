@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Tactic.Linarith
 
 /-!
 # Units of normed rings
@@ -38,8 +40,14 @@ If a perturbed unit `u + D` is a unit and `θ = ‖u⁻¹ * D‖ < 1`, then the 
 satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the same bound on the
 displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
 `NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
-near `1`). Summability of geometric series
-ensures that `u + D` is a unit under this relative smallness condition.
+near `1`). If geometric series are summable, the bound `θ < 1` ensures that `u + D` is a unit.
+
+For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles the norm
+(`Units.norm_mul_inv_le_two_mul`). If `g` and `h` are both within distance `1 / 2` of one,
+`Units.norm_commutator_sub_one_le` gives `‖⁅g, h⁆ - 1‖ ≤ 8 * ‖g - 1‖ * ‖h - 1‖`.
+If also `‖g - 1‖ < 1 / 16`, then `Units.norm_commutator_sub_one_le_half` bounds the left
+side by `‖h - 1‖ / 2`. This contraction gives small centralizing elements in discrete
+linear groups.
 
 The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
 
@@ -145,6 +153,17 @@ theorem norm_units_inv_sub_one_lt_one (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹
   rw [div_lt_one (by linarith)]
   linarith
 
+/-- Multiplication on the right by the inverse of a unit within distance
+`1 / 2` of `1` at most doubles the norm, even when `‖1‖ ≠ 1`. -/
+theorem _root_.Units.norm_mul_inv_le_two_mul (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹) (x : R) :
+    ‖x * (↑u⁻¹ : R)‖ ≤ 2 * ‖x‖ := by
+  have h := norm_units_inv_sub_one_lt_one u hu
+  rw [two_mul]
+  refine (norm_le_norm_sub_add _ x).trans (add_le_add ?_ le_rfl)
+  rw [← mul_sub_one]
+  exact (_root_.norm_mul_le x ((↑u⁻¹ : R) - 1)).trans
+    (mul_le_of_le_one_right (norm_nonneg x) h.le)
+
 end
 
 variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
@@ -241,6 +260,47 @@ theorem norm_mul_sub_one_le_of_mul_eq_one {U V P Q : R} (hUV : U * V = 1) {η : 
     _ = η * (‖U‖ + ‖V‖ + η) := by ring
 
 end NormedRing
+
+open scoped commutatorElement
+
+namespace Units
+
+variable {R : Type*} [SeminormedRing R]
+
+/-- For units `g` and `h` within distance `1 / 2` of `1`, the Zassenhaus bound is
+`‖⁅g, h⁆ - 1‖ ≤ 8 * ‖g - 1‖ * ‖h - 1‖`. -/
+theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
+    (hh : ‖(h : R) - 1‖ < 2⁻¹) :
+    ‖(↑⁅g, h⁆ : R) - 1‖ ≤ 8 * ‖(g : R) - 1‖ * ‖(h : R) - 1‖ := by
+  -- This adapts Mathlib's `norm_commutator_units_sub_one_le`. The estimate
+  -- `Units.norm_mul_inv_le_two_mul` replaces the two inverse norm factors.
+  set a := (g : R) - 1 with ha
+  set b := (h : R) - 1 with hb
+  have hc : a * b - b * a = (g : R) * (h : R) - (h : R) * (g : R) := by
+    simp only [ha, hb, sub_one_mul, mul_sub_one]
+    abel
+  have he : (↑⁅g, h⁆ : R) - 1 =
+      (a * b - b * a) * (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
+    rw [hc]
+    simp only [commutatorElement_def, Units.val_mul, sub_mul]
+    rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]
+  have hab := (norm_sub_le (a * b) (b * a)).trans
+    (add_le_add (norm_mul_le a b) (norm_mul_le b a))
+  rw [mul_comm ‖b‖ ‖a‖] at hab
+  have hg' := g.norm_mul_inv_le_two_mul hg (a * b - b * a)
+  have hh' := h.norm_mul_inv_le_two_mul hh ((a * b - b * a) * (↑g⁻¹ : R))
+  rw [he]
+  linarith only [hh', hg', hab]
+
+/-- A commutator with a first element within distance `1 / 16` of `1` contracts
+the distance of the second element to `1` by a factor of at least two. -/
+theorem norm_commutator_sub_one_le_half {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 1 / 16)
+    (hh : ‖(h : R) - 1‖ < 2⁻¹) :
+    ‖(↑⁅g, h⁆ : R) - 1‖ ≤ ‖(h : R) - 1‖ / 2 := by
+  refine (norm_commutator_sub_one_le (g := g) (h := h) (hg.trans (by norm_num)) hh).trans ?_
+  linarith only [mul_le_mul_of_nonneg_right hg.le (norm_nonneg ((h : R) - 1))]
+
+end Units
 
 namespace TauCeti
 

@@ -23,7 +23,8 @@ via `Representation.IntertwiningMap.compactInductionLift_unique`.
 The decomposition `Representation.compactInduction_eq_sum_translate_compactInductionOfSmooth`
 writes every compactly induced vector as a sum of translates of these identity-coset vectors;
 hence compact induction of a torsion module is torsion
-(`Representation.isTorsion_compactInduction`).
+(`Representation.isTorsion_compactInduction`). Compact induction of a module killed by a set of
+scalars is killed by it (`Representation.isTorsionBySet_compactInduction`).
 `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
@@ -289,6 +290,20 @@ theorem compactInductionOfSmooth_smul (hH : IsOpen (H : Set G)) {w : W}
   simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply]
   by_cases hx : x ∈ H <;> simp [hx]
 
+/-- Compact induction of an intertwining map `φ` sends the identity-coset vector of `v` to that of
+`φ v`. The representations need not be smooth. -/
+theorem compactInductionMap_compactInductionOfSmooth (hH : IsOpen (H : Set G))
+    (φ : σ.IntertwiningMap τ) {v : V} (hv : IsOpen (σ.stabilizer v : Set H))
+    (hφv : IsOpen (τ.stabilizer (φ v) : Set H)) :
+    compactInductionMap φ (compactInductionOfSmooth hH hv) = compactInductionOfSmooth hH hφv := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  rw [compactInductionMap_apply_apply, compactInductionOfSmooth_apply,
+    compactInductionOfSmooth_apply]
+  by_cases hx : x ∈ H
+  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
+  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+
 /-- The identity-coset vector of the zero vector is zero. -/
 theorem compactInductionOfSmooth_eq_zero (hH : IsOpen (H : Set G)) {w : W}
     (hw : IsOpen (τ.stabilizer w : Set H)) (h : w = 0) : compactInductionOfSmooth hH hw = 0 := by
@@ -443,6 +458,12 @@ theorem isTorsion_compactInduction (hH : IsOpen (H : Set G)) (τ : Representatio
     rw [← map_smul, compactInductionOfSmooth_smul hH _ _ hcw,
       compactInductionOfSmooth_eq_zero hH hcw ha, map_zero]
   exact fun x ↦ (Submodule.mem_torsion_iff x).1 (htop ▸ Submodule.mem_top)
+
+/-- Compact induction of a representation killed by a set `s` of scalars is killed by `s`, the
+action of scalars being pointwise. -/
+theorem isTorsionBySet_compactInduction (τ : Representation A H W) {s : Set A}
+    (hW : Module.IsTorsionBySet A W s) : Module.IsTorsionBySet A τ.compactInduction.toSubmodule s :=
+  fun v a ↦ Subtype.ext (Subtype.ext (funext fun x ↦ hW (x := v.val.val x) (a := a)))
 
 end Representation
 

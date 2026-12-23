@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -269,6 +270,12 @@ theorem eval_apply {d : ℕ} (a : Fin d → A) (x : SymmetricFunction R) :
     eval R a x = aeval a (specialization R d x) :=
   (rfl)
 
+/-- **Renaming the variables of a specialization is an evaluation**: the specialization to `k`
+variables followed by renaming along `g` is the evaluation at the family of variables `X ∘ g`. -/
+theorem rename_comp_specialization {k : ℕ} {τ : Type*} (g : Fin k → τ) :
+    (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial τ R) :=
+  AlgHom.ext fun x => by rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
+
 /-- The evaluation of a homogeneous symmetric function substitutes `a` into its component in `d`
 variables. -/
 @[simp]
@@ -353,11 +360,9 @@ theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e →
       Algebra.TensorProduct.lift (eval R a) (eval R b) fun _ _ => .all _ _ :=
     Algebra.TensorProduct.ext' fun x y => by
       simp [eval_apply, aeval_rename, Function.comp_def]
-  have happend : Sum.elim a b ∘ finSumFinEquiv.symm = Fin.append a b :=
-    funext fun i => Fin.addCases (fun i => by simp) (fun i => by simp) i
   simp only [AlgHom.convMul_apply]
   rw [← hsplit, AlgHom.comp_apply, splitSpecialization_comul]
-  simp [eval_apply, aeval_rename, happend]
+  simp [eval_apply, aeval_rename, Fin.sumElim_comp_finSumFinEquiv_symm]
 
 /-- **An evaluation is the convolution product of the evaluations at the single elements**:
 `eval_(a₀, …, a_(d-1)) = eval_(a₀) ∗ ⋯ ∗ eval_(a_(d-1))`. -/
@@ -378,15 +383,11 @@ theorem toConv_specialization_add (d e : ℕ) :
     toConv (specialization R (d + e)) =
       toConv ((rename (Fin.castAdd e)).comp (specialization R d)) *
         toConv ((rename (Fin.natAdd d)).comp (specialization R e)) := by
-  have h {k l : ℕ} (g : Fin k → Fin l) :
-      (rename g).comp (specialization R k) = eval R (X ∘ g : Fin k → MvPolynomial (Fin l) R) := by
-    refine AlgHom.ext fun x => ?_
-    rw [AlgHom.comp_apply, eval_apply, rename_eq_aeval]
-  rw [h, h, toConv_eval_mul_toConv_eval]
+  rw [rename_comp_specialization, rename_comp_specialization, toConv_eval_mul_toConv_eval]
   congr 1
   refine AlgHom.ext fun x => ?_
-  rw [eval_apply, show Fin.append (X ∘ Fin.castAdd e) (X ∘ Fin.natAdd d) = X from
-    Fin.append_castAdd_natAdd, aeval_X_left_apply]
+  rw [eval_apply, Function.comp_def, Function.comp_def, Fin.append_castAdd_natAdd,
+    aeval_X_left_apply]
 
 end Convolution
 

@@ -117,7 +117,7 @@ variable (V) in
 `isotropicExpression r f ≥ 0` on every orthonormal four-frame `f`. When `V` has no orthonormal
 four-frame the condition is vacuous. -/
 def picCone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  ⨅ (f : Fin 4 → V) (_ : Orthonormal ℝ f), (ProperCone.positive ℝ ℝ).comap (pic2ExpressionL f 1 1)
+  ⨅ (f : Fin 4 → V) (_ : Orthonormal ℝ f), (ProperCone.nonneg ℝ ℝ).comap (pic2ExpressionL f 1 1)
 
 variable (V) in
 /-- The PIC2 cone of algebraic curvature tensors: `pic2Expression r f l m ≥ 0` on every
@@ -125,7 +125,7 @@ orthonormal four-frame `f` and all `l, m ∈ [-1, 1]`. When `V` has no orthonorm
 condition is vacuous. -/
 def pic2Cone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
   ⨅ (f : Fin 4 → V) (_ : Orthonormal ℝ f) (l : Icc (-1 : ℝ) 1) (m : Icc (-1 : ℝ) 1),
-    (ProperCone.positive ℝ ℝ).comap (pic2ExpressionL f l m)
+    (ProperCone.nonneg ℝ ℝ).comap (pic2ExpressionL f l m)
 
 @[simp]
 theorem mem_picCone {r : algebraicCurvatureSubmodule V} :

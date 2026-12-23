@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.MinimallyDegenerate
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Saturation
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection
 
 /-!
-# Local convexity of the chamber map is read on the cross-section at its value
+# Local convexity and minimal degeneracy are read on the cross-section at the chamber value
 
 Let `T` be a maximal torus of a compact connected Lie group `G`, let `B` be an `Ad`-invariant form
 with trivial left radical on `𝔤`, and let `𝔤 = t + Σ F_i` be a root-plane decomposition over the
@@ -40,6 +41,13 @@ every `G`-invariant map `f` on `M`, such as `μ₊`:
   convexity chart around every point `z` of `Y_p` with `μ(z) = B p`, then `x` lies in a
   convexity chart of `f` (`exists_isConvexChart_of_forall_isConvexChart_coe_crossSection`, in the
   namespace `TauCeti.IsRootPlaneDecomposition`).
+* **Minimal degeneracy is read on the cross-section.** For `f` real-valued and `C²` at `x`, `f` is
+  minimally degenerate at `x` (`TauCeti.IsMinimallyDegenerateAt`) exactly when its restriction to
+  `Y_p` is minimally degenerate at `z`
+  (`exists_isMinimallyDegenerateAt_iff_coe_crossSection`, in the namespace
+  `TauCeti.IsRootPlaneDecomposition`). This is how Kirwan reduces the minimal degeneracy of the
+  norm square of `μ` at a critical point with noncentral value to the case of a value fixed by
+  the acting group.
 
 When `p` lies in the open chamber, `G_p = T` and `Y_p` is a Hamiltonian torus space. When `p` lies
 on a wall, `G_p` is a nonabelian compact connected group. Since `μ` vanishes on `𝔪_p` along `Y_p`,
@@ -58,9 +66,14 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
   at `x` in `M` as at such a `z` in the cross-section.
 * `exists_isConvexChart_of_forall_isConvexChart_coe_crossSection`: convexity charts of the
   restriction of an invariant map to the cross-section give a convexity chart at `x`.
+* `exists_isMinimallyDegenerateAt_iff_coe_crossSection`: an invariant function, `C²` at `x`, is
+  minimally degenerate at `x` exactly when its restriction to the cross-section is at such a
+  translate `z = g • x`.
 
 ## References
 
+* F. Kirwan, *Cohomology of Quotients in Symplectic and Algebraic Geometry*, Mathematical Notes
+  31, Princeton University Press, 1984, §10 (minimal degeneracy of the norm square).
 * V. Guillemin and S. Sternberg, *Convexity properties of the moment mapping, II*, Invent. Math.
   77 (1984), 533–546 (the symplectic cross-section).
 * E. Lerman, E. Meinrenken, S. Tolman and C. Woodward, *Nonabelian convexity by symplectic cuts*,
@@ -165,5 +178,47 @@ theorem exists_isConvexChart_of_forall_isConvexChart_coe_crossSection
   obtain ⟨W, hzW, hW⟩ := hloc ⟨g • x, hmem⟩ hg
   exact ⟨_, mem_univ_smul_iff.mpr ⟨g, mem_image_of_mem Subtype.val hzW⟩,
     h.isConvexChart_univ_smul_image_coe_crossSection_range_ad hσ hB hsep _ hf hW⟩
+
+omit [T2Space M] in
+include hD hT hB hsep hF ht hX hσ in
+/-- **Minimal degeneracy is read on the cross-section at the chamber value.** Let `f` be a
+`G`-invariant function on `M` and `x ∈ M` a point at which `f` is `C²`. There is a translate
+`z = g • x` lying in the symplectic cross-section `Y_{μ₊ x}` along the image of `ad (μ₊ x)`, with
+`μ(z) = B (μ₊ x)`, such that `f` is minimally degenerate at `x` exactly when its restriction to
+`Y_{μ₊ x}` is minimally degenerate at `z`. -/
+theorem exists_isMinimallyDegenerateAt_iff_coe_crossSection {f : M → ℝ}
+    (x : M) (hf : ContMDiffAt I' 𝓘(ℝ) 2 f x) (hfG : ∀ (g : G) y, f (g • y) = f y) {n : ℕ}
+    (hn : finrank ℝ E' - finrank ℝ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
+      (hD.chamberMap hT hB hsep hF ht hX μ x : t))) = n) :
+    letI := h.crossSectionChartedSpace
+      (h.forall_surjective_dualRestrict_comp_differential_kirillovOpens hσ) hn
+    ∃ z : {y : M //
+        y ∈ h.kirillovOpens (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
+          (hD.chamberMap hT hB hsep hF ht hX μ x : t))) ∧
+        μ y ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
+          (hD.chamberMap hT hB hsep hF ht hX μ x : t))).dualAnnihilator},
+      (∃ g : G, (z : M) = g • x) ∧ μ z = B (hD.chamberMap hT hB hsep hF ht hX μ x : t) ∧
+        (IsMinimallyDegenerateAt I' f x ↔
+          IsMinimallyDegenerateAt 𝓘(ℝ, Fin n → ℝ) (f ∘ Subtype.val) z) := by
+  let _ := h.crossSectionChartedSpace
+    (h.forall_surjective_dualRestrict_comp_differential_kirillovOpens hσ) hn
+  obtain ⟨g, hg, hmem⟩ :=
+    hD.exists_smul_mem_crossSection_range_ad_chamberMap hT hB hsep hF ht hX h x
+  refine ⟨⟨g • x, hmem⟩, ⟨g, rfl⟩, hg, ?_⟩
+  -- Translating by `g` carries `x` to the point `g • x` of the cross-section and preserves `f`.
+  have : ContMDiffConstSMul I' ∞ G M := ⟨fun g ↦ ContMDiffSMul.contMDiff_const_smul (I := I) g⟩
+  -- Since `f` is invariant, `f = f ∘ (g⁻¹ • ·)` is `C²` at `g • x`.
+  have hfgx : ContMDiffAt I' 𝓘(ℝ) 2 f (g • x) := by
+    have := (inv_smul_smul g x ▸ hf).comp (g • x)
+      ((ContMDiffConstSMul.contMDiff_const_smul (I := I') (n := ∞) g⁻¹).of_le
+        (by simp)).contMDiffAt
+    simpa [Function.comp_def, hfG] using this
+  have hx : IsMinimallyDegenerateAt I' f x ↔ IsMinimallyDegenerateAt I' f (g • x) := by
+    have hfg : f ∘ Diffeomorph.constSmul I' ∞ g = f := funext fun y ↦ by simp [hfG]
+    have := (Diffeomorph.constSmul I' ∞ g).isMinimallyDegenerateAt_comp_iff (x := x)
+      (by simpa using hfgx)
+    rwa [hfg, Diffeomorph.constSmul_apply] at this
+  exact hx.trans (h.isMinimallyDegenerateAt_coe_crossSection_iff hσ _ hn ⟨g • x, hmem⟩
+    ((SmoothTwoForm.IsMomentMap.mem_kirillovOpens _).1 hmem.1) hfG hfgx).symm
 
 end TauCeti.IsRootPlaneDecomposition

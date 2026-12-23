@@ -18,7 +18,9 @@ diameter. These are the closed-hull counterparts of `isBounded_convexHull` and `
 A norm bound `‖T x‖ ≤ r` for a continuous linear map on a set extends to its closed real convex
 hull (`ContinuousLinearMap.norm_le_of_mem_closure_convexHull`).
 If a point `p` is within `δ` of a point `q` of a set `s`, the segment from `p` to `q` lies in the
-closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`).
+closed `δ`-thickening of `s` (`TauCeti.add_smul_sub_mem_cthickening`). For `|ρ| ≤ 1` the norm of
+`x + ρ • y` is at most the convex combination `(1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖`
+(`TauCeti.norm_add_smul_le_of_abs_le`).
 
 The image of a subset of a ball under a homothety centred in the same ball has a radius bound
 in terms of the original radius and the ratio (`AffineMap.image_homothety_subset_ball`).
@@ -83,6 +85,17 @@ theorem add_smul_sub_mem_cthickening {s : Set E} {p q : E} {δ c : ℝ} (hq : q 
   have : p + c • (q - p) - q = (1 - c) • (p - q) := by module
   rw [dist_eq_norm, this, norm_smul, Real.norm_of_nonneg (by linarith)]
   nlinarith [norm_nonneg (p - q)]
+
+/-- For `|ρ| ≤ 1` the vector `x + ρ • y` is the convex combination of `x + y` and `x - y` with
+weights `(1 + ρ) / 2` and `(1 - ρ) / 2`, so its norm is at most the same convex combination of
+their norms. Applied to `-ρ`, it bounds `‖x - ρ • y‖`. -/
+theorem norm_add_smul_le_of_abs_le {ρ : ℝ} (hρ : |ρ| ≤ 1) (x y : E) :
+    ‖x + ρ • y‖ ≤ (1 + ρ) / 2 * ‖x + y‖ + (1 - ρ) / 2 * ‖x - y‖ := by
+  obtain ⟨hρ₁, hρ₂⟩ := abs_le.1 hρ
+  have h : x + ρ • y = ((1 + ρ) / 2) • (x + y) + ((1 - ρ) / 2) • (x - y) := by module
+  rw [h]
+  exact convexOn_univ_norm.2 (Set.mem_univ _) (Set.mem_univ _) (by linarith) (by linarith)
+    (by ring)
 
 /-- If `s` is star-convex with respect to every point of `ball x r`, then for every
 `y ∈ closure s` and `0 ≤ t ≤ 1` the ball of radius `(1 - t) * r` about `x + t • (y - x)` lies in

@@ -56,7 +56,8 @@ neck lengths `L > 4` (`TauCeti.Floer.contDiff_uncurry_cappedCylinderComponent`),
 `t` (`TauCeti.Floer.periodic_cappedCylinderComponent`) and cylindrical for `s ≤ -3`
 (`TauCeti.Floer.eventually_cappedCylinderComponent_eq`). The bounds in the target point
 on `J` and on the derivatives of `J` and of the zeroth-order term of the capped data are
-hypotheses, as for the general theorems. The surjectivity of the gluing map, the input end of the
+hypotheses, as for the general theorems. The surjectivity of the gluing map is
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Surjectivity`. The input end of the
 cylinder and the transfer to a closed symplectic manifold are not treated here.
 
 ## References

@@ -16,6 +16,7 @@ import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Order.Filter.AtTopBot.Parity
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
@@ -358,14 +359,7 @@ theorem Filter.Tendsto.prod_range_of_even_mul_odd {M : Type*} [CommMonoid M] [To
     simpa only [Finset.prod_range_two_mul, Finset.prod_mul_distrib] using h
   have h1 : Tendsto (fun n ↦ ∏ k ∈ Finset.range (2 * n + 1), f k) atTop (𝓝 a) := by
     simpa only [Finset.prod_range_succ, mul_one] using h0.mul hf
-  rw [tendsto_atTop'] at h0 h1 ⊢
-  intro s hs
-  obtain ⟨N₀, hN₀⟩ := h0 s hs
-  obtain ⟨N₁, hN₁⟩ := h1 s hs
-  refine ⟨2 * (N₀ + N₁), fun n hn ↦ ?_⟩
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · exact hN₀ k (by omega)
-  · exact hN₁ k (by omega)
+  exact TauCeti.tendsto_of_tendsto_two_mul_of_tendsto_two_mul_add_one h0 h1
 
 end PairedPartialSums
 
