@@ -18,7 +18,7 @@ connection `∇`. For a function `u` which is `C²` at `x`, the bilinear form
 
 `∇_{grad u} (grad u) = ½ grad (g(grad u, grad u))`,
 
-where `g(grad u, grad u) = g⁻¹(du, du)`. In particular the gradient of a function with
+where `g(grad u, grad u) = g⁻¹(du, du)`. In particular the gradient of a `C²` function with
 `g⁻¹(du, du)` locally constant is a geodesic vector field.
 
 ## Main results
@@ -50,8 +50,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {k : ℕ∞ω} {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)} {u : M → ℝ} {x : M}
 
-/-- For a connection compatible with `g`, the covariant derivative of `grad u` is the second
-derivative of `u`: `g(∇_v (grad u), W) = v (W u) - (∇_v W) u`. -/
+/-- For a connection compatible with `g` and a function `u` which is `C²` at `x`, the covariant
+derivative of `grad u` at `x` is the second derivative of `u`:
+`g(∇_v (grad u), W) = v (W u) - (∇_v W) u` for a vector field `W` differentiable at `x`. -/
 theorem IsMetricCompatible.apply_gradient_eq_mvfderiv_sub (h : g.IsMetricCompatible cov)
     (hk : 1 ≤ k) (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) {W : Π y : M, TangentSpace I y}
     (hW : MDiffAt (T% W) x) (v : TangentSpace I x) :
@@ -82,8 +83,8 @@ theorem IsLeviCivitaConnection.apply_gradient_comm (h : g.IsLeviCivitaConnection
   rw [← hVx, ← hWx]
   linarith
 
-/-- **The gradient differentiated along itself** is half the gradient of its square:
-`∇_{grad u} (grad u) = ½ grad (g(grad u, grad u))`. -/
+/-- **The gradient differentiated along itself** is half the gradient of its square, for a function
+`u` which is `C²` at the point: `∇_{grad u} (grad u) = ½ grad (g(grad u, grad u))`. -/
 theorem IsLeviCivitaConnection.cov_gradient_gradient (h : g.IsLeviCivitaConnection cov)
     (hk : 1 ≤ k) (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
     cov (g.gradient u) x (g.gradient u x) =
@@ -96,8 +97,8 @@ theorem IsLeviCivitaConnection.cov_gradient_gradient (h : g.IsLeviCivitaConnecti
   rw [mvfderiv_const_smul, smul_apply, hw, h.apply_gradient_comm hk hu, smul_eq_mul]
   ring
 
-/-- If `g⁻¹(du, du) = g(grad u, grad u)` is constant near `x`, then `∇_{grad u} (grad u) = 0` at
-`x`. -/
+/-- If `u` is `C²` at `x` and `g⁻¹(du, du) = g(grad u, grad u)` is constant near `x`, then
+`∇_{grad u} (grad u) = 0` at `x`. -/
 theorem IsLeviCivitaConnection.cov_gradient_gradient_eq_zero (h : g.IsLeviCivitaConnection cov)
     (hk : 1 ≤ k) (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) {c : ℝ}
     (hc : ∀ᶠ y in 𝓝 x, g y (g.gradient u y) (g.gradient u y) = c) :

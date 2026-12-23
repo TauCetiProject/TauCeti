@@ -19,10 +19,10 @@ Let `g` be a nondegenerate metric on `M`, of any signature and of class `C^k` wi
 the product rule `v (g(V, W)) = g(∇_v V, W) + g(V, ∇_v W)` for tangent fields `V`, `W` along `f`
 and `v ∈ T_x N`.
 
-If `∇` is a Levi-Civita connection of `g` and `X` is a vector field on `N` whose image `df X` is
-orthogonal to the tangent image of `f` near `x`, then `∇_X (df X)` is orthogonal to the tangent
-image at `x`. Indeed for a vector field `W` on `N`, metric compatibility and the torsion identity
-`∇_X (df W) - ∇_W (df X) = df [X, W]` give
+If `∇` is a Levi-Civita connection of `g`, `f` is `C²` at `x`, and `X` is a vector field on `N`,
+differentiable at `x`, whose image `df X` is orthogonal to the tangent image of `f` near `x`, then
+`∇_X (df X)` is orthogonal to the tangent image at `x`. Indeed for a vector field `W` on `N`, metric
+compatibility and the torsion identity `∇_X (df W) - ∇_W (df X) = df [X, W]` give
 
 `g(∇_X (df X), df W) = X g(df X, df W) - g(df X, df [X, W]) - ½ W g(df X, df X) = 0`.
 
@@ -77,8 +77,9 @@ theorem IsMetricCompatible.mvfderiv_apply_alongMap (h : g.IsMetricCompatible cov
     (fun _ _ hY hZ ↦ g.mdifferentiableAt_apply hk hY hZ)
     (fun _ _ hY hZ v ↦ h.mvfderiv_eq hY hZ v) hf hV hW v
 
-/-- Let `X` be a vector field on the source of a map `f` which is `C²` at `x`, such that near `x`
-the field `df X` along `f` is orthogonal to the tangent image of `f`. Then, for a Levi-Civita
+/-- Let `f` be a map which is `C²` at `x`, and let `X` be a vector field on its source,
+differentiable at `x`, such that near `x` the field `df X` along `f` is orthogonal to the tangent
+image of `f`. Then, for a Levi-Civita
 connection, `∇_X (df X)` is orthogonal to the tangent image of `f` at `x`. -/
 theorem IsLeviCivitaConnection.apply_alongMap_mfderiv_eq_zero [CompleteSpace F] [IsManifold J 2 N]
     (h : g.IsLeviCivitaConnection cov) (hk : k ≠ 0) (hf : ContMDiffAt J I 2 f x)

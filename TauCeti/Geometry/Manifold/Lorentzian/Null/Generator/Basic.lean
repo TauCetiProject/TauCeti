@@ -153,7 +153,8 @@ variable {σ : ℝ → S} {s : Set ℝ}
 `C²` null hypersurface `F` of a `C¹` nondegenerate metric, and let `dF X = L`. The image in `M` of
 an integral curve of `X` in `U` is a pregeodesic of the Levi-Civita connection. It lies in the
 hypersurface, and its velocity is the null vector `L`, see
-`TauCeti.Manifold.curveVelocityWithin_comp_of_isMIntegralCurveOn` and `isNull`. -/
+`TauCeti.Manifold.curveVelocityWithin_comp_of_isMIntegralCurveOn` and `isNull`. The parameter set of
+the integral curve has unique derivatives, as an interval with nonempty interior does. -/
 theorem isPregeodesicOn_comp [IsManifold J 2 S] (hL : g.IsNormalOn J F L U)
     (hF : g.IsNullHypersurface J F) (hcov : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k)
     (hU : IsOpen U) (hF2 : ContMDiffOn J I 2 F U)
@@ -247,8 +248,9 @@ theorem cov_neg_gradient_eq_zero (hu : g.IsOpticalFunctionOn u U)
     funext (g.gradient_neg u)] at h
 
 /-- **The null normal of the levels of an optical function is geodesic.** Let `u` be an optical
-function of class `C²`, and `F` a map into its domain with `dF X = -grad u` at `y`, for instance
-the tangent field of the null normal `-grad u` of a level. Then `∇_L L = 0` for `L = -grad u`,
+function of class `C²` for a `C¹` nondegenerate metric, and `F` a map, differentiable at `y`, with
+`F y` in the domain of `u` and `dF X = -grad u` at `y`, for instance for `F` a level and `X` the
+tangent field of the null normal `-grad u` of a level. Then `∇_L L = 0` for `L = -grad u`,
 differentiated along `F`. -/
 theorem alongMap_neg_gradient_eq_zero (hu : g.IsOpticalFunctionOn u U)
     (hcov : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hu2 : ContMDiffOn I 𝓘(ℝ) 2 u U)
@@ -264,8 +266,9 @@ theorem alongMap_neg_gradient_eq_zero (hu : g.IsOpticalFunctionOn u U)
 
 variable {γ : ℝ → M} {s : Set ℝ}
 
-/-- **Null generators of the levels of an optical function.** The integral curves of `-grad u` in
-the domain of an optical function `u` of class `C²` are geodesics. -/
+/-- **Null generators of the levels of an optical function.** For an optical function `u` of class
+`C²` for a `C¹` nondegenerate metric, the integral curves of `-grad u` in the domain of `u`, on
+parameter sets with unique derivatives, are geodesics. -/
 theorem isGeodesicOn_of_isMIntegralCurveOn (hu : g.IsOpticalFunctionOn u U)
     (hcov : g.IsLeviCivitaConnection cov) (hk : 1 ≤ k) (hu2 : ContMDiffOn I 𝓘(ℝ) 2 u U)
     (hγ : IsMIntegralCurveOn γ (fun x ↦ -g.gradient u x) s) (hs : UniqueDiffOn ℝ s)
@@ -278,8 +281,8 @@ theorem isGeodesicOn_of_isMIntegralCurveOn (hu : g.IsOpticalFunctionOn u U)
     exact (hu2.contMDiffAt (hu.isOpen.mem_nhds (hγU ht))).neg
   simpa only [gradient_neg] using g.contMDiffAt_gradient hk h2
 
-/-- An optical function is constant along the integral curves of `-grad u`, so these stay in a
-level. -/
+/-- An optical function is constant along the integral curves of `-grad u` in its domain with
+preconnected parameter set, so these stay in a level. -/
 theorem eq_of_isMIntegralCurveOn (hu : g.IsOpticalFunctionOn u U)
     (hγ : IsMIntegralCurveOn γ (fun x ↦ -g.gradient u x) s) (hs : IsPreconnected s)
     (hγU : MapsTo γ s U) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) : u (γ a) = u (γ b) := by

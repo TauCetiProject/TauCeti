@@ -14,9 +14,9 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 # The Levi-Civita connection of a constant metric on a normed space
 
 A nondegenerate metric on a normed space whose value at every point is one bilinear form, of any
-signature, is flat: a torsion-free connection compatible with it is the Fréchet derivative. The
-space may be infinite dimensional and the metric weak. This applies to the Minkowski metric. For
-the positive-definite standard metric the statement is
+signature, is flat: a torsion-free connection compatible with it is the Fréchet derivative on
+differentiable vector fields. The space may be infinite dimensional and the metric weak. This
+applies to the Minkowski metric. For the positive-definite standard metric the statement is
 `TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space`.
 
 ## Main results
@@ -24,7 +24,7 @@ the positive-definite standard metric the statement is
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
 * `IsMetricCompatible.eq_fderiv_of_forall_apply_eq`: a torsion-free connection compatible with a
-  constant metric is the Fréchet derivative.
+  constant metric is the Fréchet derivative on differentiable vector fields.
 
 ## References
 

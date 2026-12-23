@@ -161,8 +161,8 @@ theorem leviCivita_minkowskiMetric_one_add_sq_smul_eq_smul
     simp
   exact (leviCivita_minkowskiMetric_eq_fderiv hcov hW.differentiableAt _).trans key
 
-/-- The field `(1 + t²) (1, e)` is a normal of every continuous map into the null planes, that is,
-along which `t - ⟪e, x⟫` is locally constant. -/
+/-- For a unit vector `e` the field `(1 + t²) (1, e)` is a normal of every continuous map into the
+null planes, that is, along which `t - ⟪e, x⟫` is locally constant. -/
 theorem isNormalOn_one_add_sq_smul {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
     {F : S → ℝ × E} (hF : Continuous F) {e : E} (he : ‖e‖ = 1)

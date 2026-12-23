@@ -23,8 +23,10 @@ within-set ODE regularity theorem then gives `C^(n + 1)` regularity. Applied to 
 spray, this removes the separate regularity assumption on the projected curve in the spray
 characterization of geodesics.
 
-The image of an integral curve of `X` under a map `f` has velocity `df X`. If `df X` is a `C¹`
-tangent field along `f`, the image is `C²`, also where the curve meets the boundary.
+Let `σ` be an integral curve of `X` on a parameter set with unique derivatives. Its image under a
+map `f` differentiable at the points of `σ` has velocity `df X`. If moreover `X` is continuous and
+`df X` is, along `σ`, a tangent field along `f` which is `C¹` at the points of `σ`, then the image
+is `C²`, also where the curve meets the boundary.
 
 ## Main results
 
@@ -187,15 +189,17 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
   {f : N → M} {X : Π y : N, TangentSpace J y} {σ : ℝ → N} {s : Set ℝ}
 
-/-- The image of an integral curve of `X` under `f` has velocity `df X`. -/
+/-- Let `σ` be an integral curve of `X` on `s`. If `f` is differentiable at `σ t` and `s` has unique
+derivatives at `t ∈ s`, then `f ∘ σ` has velocity `df X` at `t`. -/
 theorem curveVelocityWithin_comp_of_isMIntegralCurveOn (hσ : IsMIntegralCurveOn σ X s)
     {t : ℝ} (hs : UniqueDiffWithinAt ℝ s t) (ht : t ∈ s) (hf : MDifferentiableAt J I f (σ t)) :
     curveVelocityWithin I (f ∘ σ) s t = mfderiv J I f (σ t) (X (σ t)) := by
   rw [curveVelocityWithin_map hf hs (hσ t ht).mdifferentiableWithinAt,
     curveVelocityWithin_eq_of_hasMFDerivWithinAt (hσ t ht) hs]
 
-/-- Let `σ` be an integral curve of a continuous vector field `X`, and let `df X = V` along `σ` for
-a tangent field `V` along `f` which is `C¹` at the points of `σ`. Then `f ∘ σ` is `C²`. -/
+/-- Let `σ` be an integral curve, on a set with unique derivatives, of a vector field `X` which is
+continuous at the points of `σ`, and let `df X = V` along `σ` for a tangent field `V` along `f`
+which is `C¹` at the points of `σ`. Then `f ∘ σ` is `C²`. -/
 theorem contMDiffOn_comp_of_isMIntegralCurveOn [IsManifold I 2 M] [IsManifold J 1 N]
     {V : ∀ y, TangentSpace I (f y)}
     (hσ : IsMIntegralCurveOn σ X s) (hs : UniqueDiffOn ℝ s)

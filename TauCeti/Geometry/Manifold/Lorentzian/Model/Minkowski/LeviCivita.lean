@@ -16,7 +16,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Non
 # The Levi-Civita connection of Minkowski space
 
 Minkowski space `ℝ × E`, with the constant metric `-dt² + ⟪dx, dx⟫`, is flat: its Levi-Civita
-connection is the Fréchet derivative. So its affine lines are geodesics.
+connection is the Fréchet derivative on differentiable vector fields. So its affine lines are
+geodesics.
 
 ## Main results
 

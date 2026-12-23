@@ -421,9 +421,9 @@ theorem finiteDimensional_tangentSpace (hf : IsImmersion I J n f) (x : M) (hn : 
     [FiniteDimensional 𝕜 F] : FiniteDimensional 𝕜 (TangentSpace I x) :=
   .of_injective (mfderiv I J f x).toLinearMap (hf.mfderiv_injective hn x)
 
-/-- The model space of the source of a positive-regularity immersion into a manifold with
-finite-dimensional model space is complete, being finite-dimensional. The point `x` witnesses that
-the source is nonempty. -/
+/-- Over a complete field, the model space of the source of a positive-regularity immersion into a
+manifold with finite-dimensional model space is complete, being finite-dimensional. The point `x`
+witnesses that the source is nonempty. -/
 theorem completeSpace [CompleteSpace 𝕜] (hf : IsImmersion I J n f) (x : M) (hn : n ≠ 0)
     [FiniteDimensional 𝕜 F] : CompleteSpace E :=
   -- The tangent space `TangentSpace I x` is `E` by definition.

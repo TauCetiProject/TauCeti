@@ -14,13 +14,15 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 # Images of integral curves as geodesics and pregeodesics
 
 Let `f : N → M` be a map, `X` a vector field on `N` and `V` a tangent field along `f` with
-`df X = V`. If `σ` is an integral curve of `X`, then `f ∘ σ` has velocity `V ∘ σ` and covariant
+`df X = V`. If `σ` is an integral curve of `X`, on a parameter set with unique derivatives, and `f`
+and `V` are differentiable at the points of `σ`, then `f ∘ σ` has velocity `V ∘ σ` and covariant
 acceleration `(∇_X V) ∘ σ`, for `∇` differentiation along `f` (`CovariantDerivative.alongMap`).
-Therefore `f ∘ σ` is a geodesic when `∇_X V = 0` along `σ`, and a pregeodesic when
-`∇_X V = κ V` along `σ` with `κ ∘ σ` continuous and `V` without zeros on `σ`. For `f = id` this is
-the statement that the integral curves of a vector field `X` on `M` with `∇_X X = 0` are geodesics.
+Therefore, for `X` continuous and `V` of class `C¹`, the curve `f ∘ σ` is a geodesic when
+`∇_X V = 0` along `σ`, and a pregeodesic when `∇_X V = κ V` along `σ` with `κ ∘ σ` continuous and
+`V` without zeros on `σ`. For `f = id` this is the statement that the integral curves of a `C¹`
+vector field `X` on `M` with `∇_X X = 0` are geodesics.
 
-The curves may meet the boundary of `N` or of `M`, and `V` need only be `C¹`, `X` continuous.
+The curves may meet the boundary of `N` or of `M`.
 
 ## Main results
 
@@ -54,8 +56,10 @@ namespace CovariantDerivative
 
 variable [FiniteDimensional ℝ E]
 
-/-- The image under `f` of an integral curve `σ` of `X` with `df X = V` along `σ` has covariant
-acceleration `∇_X V`, the covariant derivative of `V` along `f`. -/
+/-- Let `σ` be an integral curve of `X`, on a set with unique derivatives, let `f` be differentiable
+at the points of `σ`, and let `df X = V` along `σ`. Where the tangent field `V` along `f` is
+differentiable, `f ∘ σ` has covariant acceleration `∇_X V`, the covariant derivative of `V` along
+`f`. -/
 theorem accelerationWithin_comp_of_isMIntegralCurveOn [IsManifold I 1 M]
     [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
     {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
@@ -127,7 +131,8 @@ section Ambient
 
 variable {X : Π x : M, TangentSpace I x} {γ : ℝ → M}
 
-/-- An integral curve `γ` of a vector field `X` on `M` has covariant acceleration `∇_X X`. -/
+/-- An integral curve `γ` of a vector field `X` on `M`, on a set with unique derivatives, has
+covariant acceleration `∇_X X` where `X` is differentiable. -/
 theorem accelerationWithin_of_isMIntegralCurveOn [IsManifold I 1 M]
     [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
     {cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
