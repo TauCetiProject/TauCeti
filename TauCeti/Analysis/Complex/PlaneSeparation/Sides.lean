@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 public import TauCeti.Topology.JordanCurve.Sides
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
 # The plane has Jordan separation
@@ -24,6 +25,8 @@ to all their open subsets (`IsOpen.hasJordanSeparation`).
 
 * `TauCeti.IsJordanCurve.isSidePair_filledHull`: the inside and the outside of a Jordan curve in
   `ℂ` are a pair of sides.
+* `TauCeti.IsJordanCurve.natCard_connectedComponents_compl_eq_two`: **the Jordan curve theorem**,
+  the complement of a Jordan curve in the plane has exactly two connected components.
 * `TauCeti.instHasJordanSeparationComplex`: `ℂ` has Jordan separation.
 * `TauCeti.hasJordanSeparation_of_finrank_eq_two`: every two-dimensional real normed space has
   Jordan separation.
@@ -56,6 +59,14 @@ theorem IsJordanCurve.isSidePair_filledHull {C : Set ℂ} (hC : IsJordanCurve C)
   subset_closure_right := by
     rw [hC.closure_compl_filledHull]
     exact fun _ hx hx' ↦ hx'.2 hx
+
+/-- **The Jordan curve theorem.** The complement of a Jordan curve in the plane has exactly two
+connected components: by `TauCeti.IsJordanCurve.connectedComponentIn_eq_filledHull_sdiff_or_compl`
+they are its inside `filledHull C \ C` and its unbounded outside `(filledHull C)ᶜ`. -/
+theorem IsJordanCurve.natCard_connectedComponents_compl_eq_two {C : Set ℂ}
+    (hC : IsJordanCurve C) : Nat.card (ConnectedComponents ↥Cᶜ) = 2 :=
+  hC.isSidePair_filledHull.natCard_connectedComponents_compl_eq_two hC.isConnected_filledHull_sdiff
+    (isConnected_compl_filledHull Complex.one_lt_rank_real_complex hC.isCompact.isBounded)
 
 /-- **The plane `ℂ` has Jordan separation**, the sides of a Jordan curve being its inside and its
 outside. -/

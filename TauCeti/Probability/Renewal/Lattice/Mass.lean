@@ -60,7 +60,7 @@ theorem IsLatticeSpan.renewalMeasure_apply_mul_eq_countdownKernel_pow [IsProbabi
     (ha : μ.IsLatticeSpan a) (hμ : μ {0} < 1) (n : ℕ) :
     μ.renewalMeasure {(n : ℝ≥0) * a} = (1 - μ {0})⁻¹ *
       (((μ[|{0}ᶜ].map (fun x ↦ ⌊x / a⌋₊)).map Nat.pred).countdownKernel ^ n) 0 {0} := by
-  have := isProbabilityMeasure_cond_compl_singleton hμ.ne
+  have := isProbabilityMeasure_cond_compl_of_ne_one hμ.ne
   have hzero : (μ[|{0}ᶜ].map (fun x ↦ ⌊x / a⌋₊)) {0} = 0 := by
     simp [ha.map_floor_div_cond_compl_zero_apply_singleton]
   rw [renewalMeasure_eq_inv_smul_cond_compl_zero hμ, smul_apply, smul_eq_mul,

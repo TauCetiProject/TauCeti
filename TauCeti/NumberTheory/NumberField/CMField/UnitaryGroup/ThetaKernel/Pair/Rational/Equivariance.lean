@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
-import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Rational equivariance of the kernel modulo an ideal
@@ -148,25 +147,9 @@ theorem modKernel_ofFinite_finitePart_mul_of_mem_rationalPoints_of_forall_eq
                 Matrix n n ℂ) c.2.2 d.2.2
             else 0) P)
         (ofFinite E s k, ofFinite E s' k') := by
-  -- No component mixes the signs, so `ω_∞` substitutes in `P`.
   rw [W.modKernel_ofFinite_finitePart_mul_of_mem_rationalPoints h𝔪 hθ ha hb Ψ P hγ hγ',
-    realPairWeil_polyVector_of_signBlocks Φ s s' e e' _ _
-      (fun _ i j h ↦ absurd ((hs i).trans (hs j).symm) h)
-      (fun _ i j h ↦ absurd ((hs' i).trans (hs' j).symm) h),
-    modDatum_smul_right, pairTheta_smul, modKernel_apply]
-  congr 1
-  · -- Only the block of the sign `ε` is nonempty, and it is the whole matrix.
-    refine Finset.prod_congr rfl fun w _ ↦ ?_
-    rw [Fintype.prod_eq_single ε fun σ hσ ↦ by
-      simp only [det_toSquareBlock_of_forall_eq _ hs, det_toSquareBlock_of_forall_eq _ hs', hσ,
-        ↓reduceIte, _root_.one_zpow, one_mul]]
-    simp only [det_toSquareBlock_of_forall_eq _ hs, det_toSquareBlock_of_forall_eq _ hs',
-      ↓reduceIte, (Fintype.card_eq_zero_iff (α := {i // s i = -ε})).2
-        ⟨fun i ↦ units_ne_neg_self ε ((hs i).symm.trans i.property)⟩,
-      (Fintype.card_eq_zero_iff (α := {i // s' i = -ε})).2
-        ⟨fun i ↦ units_ne_neg_self ε ((hs' i).symm.trans i.property)⟩,
-      Nat.cast_zero, sub_zero, zero_sub]
-  · simp [hs, hs']
+    realPairWeil_polyVector_of_forall_eq Φ s s' e e' hs hs', modDatum_smul_right, pairTheta_smul,
+    modKernel_apply]
 
 end WeilData
 
