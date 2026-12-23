@@ -75,16 +75,21 @@ private def circleLoop :
   (StableComponentGroup.idempotentLoopHom B 1).comp
     (GrothendieckAddGroup.congr (ProjectionMonoid.idempotentMonoidEquiv B)).toAddMonoidHom
 
+private theorem circleLoop_apply (x : ProjectionKZero B) :
+    circleLoop B x = StableComponentGroup.idempotentLoopHom B 1
+      (GrothendieckAddGroup.congr (ProjectionMonoid.idempotentMonoidEquiv B) x) := by
+  rw [circleLoop, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+
 variable (B) in
-private theorem circleLoop_injective : Function.Injective (circleLoop B) :=
-  (StableComponentGroup.idempotentLoopHom_injective B 1).comp (AddEquiv.injective _)
+private theorem circleLoop_injective : Function.Injective (circleLoop B) := fun x y h ↦ by
+  rw [circleLoop_apply, circleLoop_apply] at h
+  exact AddEquiv.injective _ (StableComponentGroup.idempotentLoopHom_injective B 1 h)
 
 private theorem circleLoop_of (x : ProjectionMonoid B) :
     circleLoop B (GrothendieckAddGroup.of x) =
       StableComponentGroup.idempotentLoopHom B 1
         (GrothendieckAddGroup.of (ProjectionMonoid.toIdempotentMonoid x)) := by
-  rw [circleLoop, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
-    GrothendieckAddGroup.congr_of, ProjectionMonoid.idempotentMonoidEquiv_apply]
+  rw [circleLoop_apply, GrothendieckAddGroup.congr_of, ProjectionMonoid.idempotentMonoidEquiv_apply]
 
 private theorem circleLoop_of_mk {k : ℕ} {e : Matrix (Fin k) (Fin k) B} (he : IsStarProjection e)
     {u : GL (Fin k) C(UnitAddCircle, B)} (hu : u.val = linearLoop 1 e) :
@@ -103,9 +108,14 @@ private theorem map_circleLoop (φ : B →⋆ₐ[ℂ] C) (hφ : Continuous (φ :
         (GrothendieckAddGroup.congr (ProjectionMonoid.idempotentMonoidEquiv B)).toAddMonoidHom =
       (GrothendieckAddGroup.congr (ProjectionMonoid.idempotentMonoidEquiv C)).toAddMonoidHom.comp
         (ProjectionKZero.map (NonUnitalStarRingHom.ofClass φ)) by
-    exact (StableComponentGroup.map_idempotentLoopHom (φ : B →ₐ[ℂ] C) hφ _).trans
-      (congrArg (fun z ↦ (StableComponentGroup.idempotentLoopHom C 1 z).toMul)
-        (DFunLike.congr_fun h x))
+    have hx := DFunLike.congr_fun h x
+    simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom] at hx
+    -- The two ways to view `φ` as a ring homomorphism agree at every point.
+    have hring : ((φ : B →ₐ[ℂ] C) : B →+* C) = (φ : B →+* C) := RingHom.ext fun _ ↦ rfl
+    have key := StableComponentGroup.map_idempotentLoopHom (T := 1) (φ : B →ₐ[ℂ] C)
+      (hring ▸ hφ) (GrothendieckAddGroup.congr (ProjectionMonoid.idempotentMonoidEquiv B) x)
+    rw [hx] at key
+    simpa only [circleLoop_apply, hring] using key
   -- The two ways to view `φ` as a nonunital ring homomorphism agree at every point.
   have hcoe : ((φ : B →ₐ[ℂ] C) : B →+* C).toNonUnitalRingHom =
       (NonUnitalStarRingHom.ofClass φ).toNonUnitalRingHom :=
@@ -117,8 +127,8 @@ private theorem map_circleLoop (φ : B →⋆ₐ[ℂ] C) (hφ : Continuous (φ :
 
 private theorem map_evalRingHom_circleLoop (x : ProjectionKZero B) :
     StableComponentGroup.map (FunLike.evalRingHom C(UnitAddCircle, B) 0)
-      (ContinuousMap.continuous_evalRingHom 0) (circleLoop B x).toMul = 1 :=
-  StableComponentGroup.map_evalRingHom_idempotentLoopHom _
+      (ContinuousMap.continuous_evalRingHom 0) (circleLoop B x).toMul = 1 := by
+  rw [circleLoop_apply, StableComponentGroup.map_evalRingHom_idempotentLoopHom]
 
 private theorem exists_eq_map_constRingHom_mul_circleLoop
     (x : StableComponentGroup C(UnitAddCircle, B)) :
@@ -127,7 +137,7 @@ private theorem exists_eq_map_constRingHom_mul_circleLoop
         ContinuousMap.continuous_constRingHom c * (circleLoop B k).toMul := by
   obtain ⟨c, k, rfl⟩ := StableComponentGroup.exists_eq_map_constRingHom_mul_idempotentLoopHom x
   exact ⟨c, (GrothendieckAddGroup.congr (ProjectionMonoid.idempotentMonoidEquiv B)).symm k,
-    by simp [circleLoop]⟩
+    by simp [circleLoop_apply]⟩
 
 end CircleLoop
 
@@ -182,9 +192,11 @@ private theorem exists_mapGL_toLoop_eq {g : GL n C(UnitAddCircle, Unitization �
         rw [hh]
       simpa [Unitization.algebraMap_eq_inl] using h1
     choose V hV using hij
-    exact ⟨Matrix.of V, by ext1 i j; exact hV i j⟩
-  exact exists_units_map_eq_of_mem_range (f := (toLoop A).mapMatrix (m := n))
-    (Matrix.map_injective CStarSuspension.unitizationToCircleMap_injective) (key hg)
+    exact ⟨Matrix.of V, by ext1 i j; simpa using hV i j⟩
+  have hinj : Function.Injective ((toLoop A).mapMatrix (m := n)) := fun M N h ↦ by
+    simp only [RingHom.mapMatrix_apply, RingHom.coe_coe] at h
+    exact Matrix.map_injective CStarSuspension.unitizationToCircleMap_injective h
+  exact exists_units_map_eq_of_mem_range hinj (key hg)
     (key (h := g⁻¹) (by rw [map_inv, map_inv, hg]))
 
 /-- The retraction of the invertible matrices of loops onto those with value `1` at `0` and scalar
@@ -364,13 +376,14 @@ private theorem mapLoop_bott (x : ProjectionKZero (Unitization ℂ A)) :
       (GrothendieckAddGroup.of (ProjectionMonoid.mk e he))) =
         Additive.ofMul
           (StableComponentGroup.mk _ k (hs.isIdempotentElem.isUnit_linearLoop 1).unit) := by
-    rw [ProjectionKZero.map_of_mk]
+    simp only [ProjectionKZero.map_of_mk, NonUnitalStarRingHom.coe_ofClass]
     exact circleLoop_of_mk hs hv
   rw [hp, ProjectionKZero.bott_of_mk, circleLoop_of_mk he hu]
   simp only [toMul_ofMul, StableComponentGroup.map_mk, ← map_mul]
   refine congrArg _ (Units.ext ?_)
   rw [Units.val_mul, hu, hv]
-  exact suspensionBottLoop_map_toLoop_mul he
+  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    RingHom.mapMatrix_apply, Unitary.val_toUnits_apply] using suspensionBottLoop_map_toLoop_mul he
 
 end Suspension
 

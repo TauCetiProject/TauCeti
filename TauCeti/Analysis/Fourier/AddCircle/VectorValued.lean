@@ -23,8 +23,9 @@ A trigonometric polynomial becomes an ordinary polynomial in `z = fourier 1` aft
 by a power of `z`. In this form, density says that the loops `f` for which some `zᴺ • f` is a
 polynomial `∑ zᵏ • aₖ` with coefficients in `E` are dense
 (`AddCircle.dense_setOf_fourier_smul_eq_sum`). Applied to the Banach algebra of paths in a Banach
-algebra, this deforms a homotopy of invertible loops, with fixed ends, to one which is polynomial in
-`z` and `z⁻¹` up to an affine correction (`AddCircle.exists_fourier_smul_eq_sum_and_isUnit`).
+algebra, this gives, for a homotopy of invertible loops, another homotopy of invertible loops with
+the same ends which is polynomial in `z` and `z⁻¹` up to an affine correction
+(`AddCircle.exists_fourier_smul_eq_sum_and_isUnit`).
 
 ## Main statements
 
@@ -134,7 +135,7 @@ theorem dense_setOf_fourier_smul_eq_sum :
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℂ R] [CompleteSpace R]
 
-/-- **Laurent approximation of a homotopy with fixed ends.** For a homotopy `w` of loops of
+/-- **Laurent polynomial homotopies with prescribed ends.** For a homotopy `w` of loops of
 invertible elements of a complex Banach algebra there is a homotopy `G` whose values are Laurent
 polynomials in `z = fourier 1`, with coefficients depending continuously on the parameter `s`, such
 that the correction of `G` by the affine homotopy which gives it the ends of `w` has invertible
