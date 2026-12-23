@@ -129,7 +129,7 @@ def gkModule : GKModule (orthogonalAd (Fin n)) (hρ.GKSpace s) where
 
 /-- `g ∈ O(n)` acts by `ρ(g)`. -/
 @[simp]
-theorem gkSpaceEquiv_gkModule_ρ (g : orthogonalGroup (Fin n) ℝ) (v : hρ.GKSpace s) :
+theorem gkSpaceEquiv_gkModule_ρ_apply (g : orthogonalGroup (Fin n) ℝ) (v : hρ.GKSpace s) :
     hρ.gkSpaceEquiv s ((hρ.gkModule s).ρ g v) =
       ρ (Unitary.toUnits (orthogonalComplexMatrix g)) (hρ.gkSpaceEquiv s v) := by
   simp [gkModule]
@@ -156,7 +156,7 @@ theorem isCompatible_gkModule : (hρ.gkModule s).IsCompatible (orthogonalLieIncl
     obtain ⟨F, hF, hFd, hF1⟩ := hρ.exists_forall_eq_and_contDiffAt_and_fderiv_eq
       (f ∘ₗ (hρ.gkSpaceEquiv s).symm.toLinearMap) (hρ.gkSpaceEquiv s v)
     refine ⟨F, funext fun g ↦ ?_, fun g ↦ hFd (Unitary.toUnits (orthogonalComplexMatrix g)), hF1⟩
-    rw [Function.comp_apply, ← Unitary.val_toUnits_apply, hF, ← gkSpaceEquiv_gkModule_ρ,
+    rw [Function.comp_apply, ← Unitary.val_toUnits_apply, hF, ← gkSpaceEquiv_gkModule_ρ_apply,
       LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   refine ⟨fun f v ↦ ?_, fun f v X ↦ ?_⟩
   · obtain ⟨F, hF, hFd, -⟩ := key f v
