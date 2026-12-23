@@ -54,21 +54,20 @@ namespace MeasureTheory.Lp
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
   {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
 
-/-- The resolvent formula of a real multiplication operator: at `z` with `0 < im z`,
+omit [CompleteSpace E] in
+/-- The resolvent formula of a real multiplication operator: at `z` in the resolvent set,
 `⟪g, R(z) g⟫` is the integral of `(z - s)⁻¹` against the image under `h` of `‖g‖² ν`. -/
 private theorem inner_resolvent_maximalMultiplication_self {h : α → ℝ} (hh : Measurable h)
-    (hA : IsSelfAdjoint (maximalMultiplication (E := E) 2 ν fun x ↦ (h x : ℂ)))
-    {z : ℂ} (hz : 0 < z.im) (g : Lp E 2 ν) :
+    {z : ℂ}
+    (hz : z ∈ (maximalMultiplication (E := E) 2 ν fun x ↦ (h x : ℂ)).continuousResolventSet)
+    (g : Lp E 2 ν) :
     ⟪g, (maximalMultiplication (E := E) 2 ν fun x ↦ (h x : ℂ)).resolvent z g⟫_ℂ =
       ∫ s : ℝ, (z - s)⁻¹ ∂(Measure.map h (ν.withDensity fun x ↦ ‖g x‖ₑ ^ 2)) := by
-  have hR := resolvent_maximalMultiplication_ae
-    (hA.mem_continuousResolventSet_of_im_ne_zero hz.ne') g
-  have hcont : Continuous fun s : ℝ ↦ (z - s)⁻¹ :=
-    (continuous_const.sub Complex.continuous_ofReal).inv₀ fun s hs ↦ by
-      simpa [sub_eq_zero.1 hs] using hz.ne'
+  have hR := resolvent_maximalMultiplication_ae hz g
+  have hmeas : Measurable fun s : ℝ ↦ (z - s)⁻¹ := by fun_prop
   have hdens : AEMeasurable (fun x ↦ ‖g x‖ₑ ^ 2) ν :=
     (Lp.aestronglyMeasurable g).eNorm.pow_const 2
-  rw [integral_map hh.aemeasurable hcont.aestronglyMeasurable,
+  rw [integral_map hh.aemeasurable hmeas.aestronglyMeasurable,
     integral_withDensity_eq_integral_toReal_smul₀ hdens
       (.of_forall fun _ ↦ ENNReal.pow_lt_top eNorm_lt_top),
     L2.inner_def]
@@ -80,13 +79,15 @@ private theorem inner_resolvent_maximalMultiplication_self {h : α → ℝ} (hh 
 /-- **The spectral measure of a real multiplication operator.** For a measurable `h : α → ℝ`, the
 spectral measure of multiplication by `h` on `L²(ν; E)` is `B ↦ M_{1_{h⁻¹(B)}}`, the pushforward
 along `h` of the indicator-multiplication measure. -/
+@[simp]
 theorem spectralPVM_maximalMultiplication {h : α → ℝ} (hh : Measurable h)
     (hA : IsSelfAdjoint (maximalMultiplication (E := E) 2 ν fun x ↦ (h x : ℂ))) :
     (maximalMultiplication (E := E) 2 ν fun x ↦ (h x : ℂ)).spectralPVM hA =
       (TauCeti.ProjValMeasure.indicatorMultiplication ν E).map h hh :=
   ((hA.eq_spectralPVM_iff _).2 fun _ hz g ↦ by
     rw [TauCeti.ProjValMeasure.map_diag, TauCeti.ProjValMeasure.indicatorMultiplication_diag]
-    exact inner_resolvent_maximalMultiplication_self hh hA hz g).symm
+    exact inner_resolvent_maximalMultiplication_self hh
+      (hA.mem_continuousResolventSet_of_im_ne_zero hz.ne') g).symm
 
 /-- The spectral projections of multiplication by a measurable `h : α → ℝ` on `L²(ν; E)` are the
 multiplications by the indicators of the preimages under `h`: `P(B) = M_{1_{h⁻¹(B)}}`. -/

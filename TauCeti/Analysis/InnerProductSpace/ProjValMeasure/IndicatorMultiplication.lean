@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # The projection-valued measure of indicator multiplication on `L²`
@@ -66,25 +68,18 @@ private theorem inner_indicatorMultiplication_self {B : Set α} (hB : Measurable
     by_cases hxB : x ∈ B
     · simp [hxB, inner_self_eq_norm_sq_to_K]
     · simp [hxB]
-  have hm : AEStronglyMeasurable (fun x ↦ ‖g x‖ ^ 2) (ν.restrict B) :=
-    ((Lp.aestronglyMeasurable g).norm.pow 2).restrict
   rw [L2.inner_def, integral_congr_ae hpt, integral_indicator hB, integral_complex_ofReal,
     withDensity_apply _ hB,
-    integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ by positivity) hm]
-  congr 3
-  ext x
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+    integral_norm_sq_eq_toReal_lintegral_enorm (Lp.aestronglyMeasurable g).restrict]
 
 /-- **The projection-valued measure of indicator multiplication.** On `L²(ν; E)`, the measurable
 set `B ⊆ α` is sent to multiplication by its indicator, and the diagonal measure at `g` is the
 measure with density `x ↦ ‖g x‖ₑ ^ 2` with respect to `ν`. -/
 def indicatorMultiplication : ProjValMeasure α (Lp E 2 ν) where
-  proj B hB := Lp.indicatorMultiplication ℂ 2 hB
+  proj _ hB := Lp.indicatorMultiplication ℂ 2 hB
   diag g := ν.withDensity fun x ↦ ‖g x‖ₑ ^ 2
-  diag_finite g := by
-    refine isFiniteMeasure_withDensity (ne_of_lt ?_)
-    have hfin := ((Lp.memLp g).integrable_norm_pow two_ne_zero).hasFiniteIntegral
-    simpa only [HasFiniteIntegral, eNorm_pow, eNorm_norm] using hfin
+  diag_finite g := isFiniteMeasure_withDensity
+    ((Lp.aestronglyMeasurable g).memLp_two_iff_lintegral_enorm_sq_lt_top.1 (Lp.memLp g)).ne
   inner_proj _ hB g := inner_indicatorMultiplication_self hB g
   proj_univ := Lp.indicatorMultiplication_univ
   proj_inter _ _ hB₁ hB₂ := Lp.indicatorMultiplication_comp_indicatorMultiplication hB₁ hB₂
