@@ -239,19 +239,14 @@ theorem hasDerivAt_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       (cexp (-z / 2) * z ^ (μ - 1 / 2) *
         ((1 / 2 + μ - z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z -
           (1 / 2 + μ - κ) * z * kummerU (1 / 2 + μ - κ + 1) (1 + 2 * μ + 1) z)) z := by
-  have he : HasDerivAt (fun w : ℂ => cexp (-w / 2)) (cexp (-z / 2) * (-1 / 2)) z :=
-    ((hasDerivAt_neg z).div_const 2).cexp
-  have hp : HasDerivAt (fun w : ℂ => w ^ (1 / 2 + μ)) ((1 / 2 + μ) * z ^ (μ - 1 / 2)) z := by
-    have h := (hasDerivAt_id z).cpow_const (c := 1 / 2 + μ) hz
-    rw [show 1 / 2 + μ - 1 = μ - 1 / 2 by ring, mul_one] at h
-    exact h
-  -- `z^{½+μ} = z · z^{μ−½}`
-  have hpow : z ^ (1 / 2 + μ) = z * z ^ (μ - 1 / 2) := by
-    rw [show 1 / 2 + μ = 1 + (μ - 1 / 2) by ring, cpow_add _ _ (slitPlane_ne_zero hz), cpow_one]
-  rw [funext (whittakerW_def κ μ)]
-  refine ((he.fun_mul hp).fun_mul (hasDerivAt_kummerU _ _ hz)).congr_deriv ?_
-  rw [hpow]
-  ring
+  have hz₀ := slitPlane_ne_zero hz
+  convert hasDerivAt_exp_mul_cpow_mul (p := 1 / 2 + μ) (hasDerivAt_kummerU _ _ hz) hz using 1
+  · funext w
+    rw [whittakerW_def, neg_div]
+  · -- `z^{½+μ} = z · z^{μ−½}`
+    rw [show 1 / 2 + μ = 1 + (μ - 1 / 2) by ring, cpow_add _ _ hz₀, cpow_one, neg_div]
+    field_simp
+    ring
 
 /-- **The leading term of the derivative of Whittaker's `W` at the origin** for `0 < Re μ`:
 `z^{μ+½} W'_{κ,μ}(z) → (½ − μ) Γ(2μ) / Γ(½ + μ − κ)` as `z → 0` in the slit plane, where `W_{κ,μ}`
