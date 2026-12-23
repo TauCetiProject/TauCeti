@@ -198,14 +198,37 @@ variable {𝕜 E F : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [AddCommGroup F] [Module 𝕜 F] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (𝔖 : Set (Set F))
 
 /-- The seminorms `x ↦ ⨆ y ∈ S, ‖B x y‖` for `S ∈ 𝔖`, the supremum of the seminorms
-`x ↦ ‖B x y‖` for `y ∈ S`. The formula holds when `S` is weakly bounded
-(`LinearMap.polarSeminormFamily_apply`); otherwise the supremum of seminorms is `0`. When every
+`x ↦ ‖B x y‖` for `y ∈ S` (`LinearMap.polarSeminormFamily_def`). The formula holds when `S` is
+weakly bounded (`LinearMap.polarSeminormFamily_apply`); otherwise the supremum of seminorms is `0`
+(`LinearMap.polarSeminormFamily_of_not_bddAbove`). When every
 member of `𝔖` is weakly bounded these seminorms define the polar topology
 (`LinearMap.withSeminorms_polarSeminormFamily`). -/
 noncomputable def polarSeminormFamily : SeminormFamily 𝕜 E 𝔖 :=
   fun S ↦ ⨆ y : (S : Set F), B.toSeminormFamily y
 
+/-- The defining property of `LinearMap.polarSeminormFamily`. -/
+theorem polarSeminormFamily_def (S : 𝔖) :
+    B.polarSeminormFamily 𝔖 S = ⨆ y : (S : Set F), B.toSeminormFamily y :=
+  (rfl)
+
 variable {B 𝔖}
+
+/-- At a member of `𝔖` that is not weakly bounded, `LinearMap.polarSeminormFamily` is zero. -/
+theorem polarSeminormFamily_of_not_bddAbove {S : 𝔖}
+    (hS : ¬∀ x, BddAbove ((fun y ↦ ‖B x y‖) '' S)) : B.polarSeminormFamily 𝔖 S = 0 := by
+  have hS' : ¬BddAbove (Set.range fun y : (S : Set F) ↦ B.toSeminormFamily y) := by
+    rw [Seminorm.bddAbove_range_iff]
+    simpa [image_eq_range, toSeminormFamily_apply] using hS
+  exact dite_eq_right (mt Seminorm.bddAbove_iff.2 hS')
+
+/-- For `y` in a weakly bounded `S ∈ 𝔖`, the seminorm `x ↦ ‖B x y‖` is at most
+`LinearMap.polarSeminormFamily B 𝔖 S`. -/
+theorem toSeminormFamily_le_polarSeminormFamily {S : 𝔖}
+    (hS : ∀ x, BddAbove ((fun y ↦ ‖B x y‖) '' S)) {y : F} (hy : y ∈ (S : Set F)) :
+    B.toSeminormFamily y ≤ B.polarSeminormFamily 𝔖 S := by
+  refine le_ciSup (f := fun y : (S : Set F) ↦ B.toSeminormFamily y)
+    (Seminorm.bddAbove_range_iff.2 fun x ↦ ?_) ⟨y, hy⟩
+  simpa [image_eq_range, toSeminormFamily_apply] using hS x
 
 /-- The value of `LinearMap.polarSeminormFamily` at a weakly bounded member of `𝔖`. -/
 theorem polarSeminormFamily_apply {S : 𝔖} (hS : ∀ x, BddAbove ((fun y ↦ ‖B x y‖) '' S)) (x : E) :
@@ -252,8 +275,12 @@ end Seminorms
 
 section NontriviallyNormedField
 
-variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
-  [AddCommMonoid F] [Module 𝕜 F] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (𝔖 : Set (Set F))
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+
+section AddCommGroup
+
+variable [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
+  (𝔖 : Set (Set F))
 
 /-- A polar topology makes `E` a topological vector space if and only if every member of `𝔖` is
 weakly bounded: each `x ↦ ‖B x y‖` is bounded on it. -/
@@ -270,6 +297,13 @@ theorem continuousSMul_polarTopology_iff :
   refine ⟨‖t‖⁻¹, forall_mem_image.2 fun y hy ↦ ?_⟩
   have h1 : ‖t‖ * ‖B x y‖ ≤ 1 := by simpa [norm_mul] using htS y hy
   exact ((le_inv_mul_iff₀ (norm_pos_iff.2 ht0)).2 (by simpa using h1)).trans_eq (mul_one _)
+
+end AddCommGroup
+
+section AddCommMonoid
+
+variable [AddCommMonoid E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
+  (𝔖 : Set (Set F))
 
 /-- The polars `B.flip.polar (c • ⋃₀ T)`, for `c : 𝕜` and a finite subfamily `T ⊆ 𝔖`, form a basis
 of neighbourhoods of zero for the polar topology. No boundedness of the members of `𝔖` is
@@ -309,6 +343,8 @@ theorem hasBasis_nhds_zero_polarTopology :
     rintro x hx y ⟨S, hS, hy⟩
     calc ‖c‖ * ‖B x y‖ ≤ ‖c‖ * (‖c‖ + 1)⁻¹ := by gcongr; exact mem_iInter₂.1 hx S hS y hy
       _ ≤ 1 := by rw [← div_eq_mul_inv, div_le_one (by positivity)]; linarith
+
+end AddCommMonoid
 
 end NontriviallyNormedField
 
