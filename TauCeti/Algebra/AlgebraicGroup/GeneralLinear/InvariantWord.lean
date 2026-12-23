@@ -13,27 +13,32 @@ public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Charpoly
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.PointMaps
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Semisimplification
 
 /-!
 # Invariant functions determine a representation up to semisimplification
 
 Let `O` be a commutative ring, let `K` be a field over `O` of any characteristic, and let `Γ` be a
-group. A homomorphism `ρ : Γ → GL_n(K)` evaluates the functions on tuples in `GL_n` over `O` that
-are invariant under simultaneous conjugation, at all tuples in `Γ`. These values form a
-homomorphism from the invariant word algebra of `GL_n` to `K`. This file proves that two
-homomorphisms have the same values if and only if their semisimplifications are equivalent. In
+group with a homomorphism `q : Γ → Q` to a group `Q`. Let `Q` act trivially on `GL_n`. The invariant
+word algebra of `GL_n` over `O` is given by the functions on tuples in `GL_n ⋊ Q` that are invariant
+under simultaneous conjugation by `GL_n`; these functions can depend on the components in `Q`. A
+homomorphism `ρ : Γ → GL_n(K)` evaluates them at the tuples `(ρ (γ i), q (γ i))`, for all tuples `γ`
+in `Γ`. These values form a homomorphism from the invariant word algebra to `K`.
+
+The homomorphism `q` is fixed in all comparisons. This file proves that two homomorphisms to
+`GL_n(K)` have the same values if and only if their semisimplifications are equivalent. In
 particular, two semisimple homomorphisms have the same values if and only if they are conjugate by
 a point of `GL_n(K)`.
 
 The coefficients of the characteristic polynomial of a linear combination of the entries of a tuple
-are invariant functions. So the values determine the characteristic polynomial of each element of
-the group algebra `O[Γ]`, and the Brauer–Nesbitt theorem gives one direction. For the other
-direction, a homomorphism and its limit along a cocharacter have the same values.
+in `GL_n` are invariant functions. So the values determine the characteristic polynomial of each
+element of the group algebra `O[Γ]`, and the Brauer–Nesbitt theorem gives one direction. For the
+other direction, a homomorphism and its limit along a cocharacter have the same values.
 
 ## Main definitions
 
+* `TauCeti.GeneralLinear.toPoints`: a homomorphism to `GL_n(A)`, read as a homomorphism to the
+  points of the coordinate Hopf algebra.
 * `TauCeti.GeneralLinear.evalInvariantWord`: the evaluation at a homomorphism to `GL_n`.
 * `TauCeti.GeneralLinear.linearCombinationCharpolyCoeff`: a coefficient of the characteristic
   polynomial of a linear combination of the entries of a tuple, as an invariant function.
@@ -55,6 +60,8 @@ direction, a homomorphism and its limit along a cocharacter have the same values
   J. Amer. Math. Soc. 31 (2018), Section 11.
 * J. Quast, *Deformations of G-valued pseudocharacters*,
   <https://www.julianquast.de/files/Deformations_of_G-valued_Pseudocharacters.pdf>, Theorem 3.7.
+* K. Emerson, S. Morel, *Comparison of different definitions of pseudocharacters*,
+  <https://arxiv.org/abs/2310.03869>, Theorem 4.1.
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
   Propositions VIII.3.2 and VIII.3.8](https://arxiv.org/abs/2102.13459)
 -/
@@ -76,128 +83,153 @@ section Ring
 
 variable {A B : Type a} [CommRing A] [Algebra O A] [CommRing B] [Algebra O B]
 
-variable (O n) in
-/-- The trivial action on the points of `GL_n` is natural in the coefficient algebra. -/
-theorem pointsFunctor_map_one_apply ⦃R T : CommAlgCat.{a} O⦄ (f : R ⟶ T) (s : Q)
-    (x : (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj R) :
-    (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).map f ((1 : Q →* MulAut _) s x) =
-      (1 : Q →* MulAut _) s ((pointsFunctor (H := coordinateHopfAlgebra O n)).map f x) := by
-  simp
-
-/-- A homomorphism to `GL_n(A)`, read as a homomorphism to the points of the coordinate algebra. -/
-private def toPoints (ρ : Γ →* GL (Fin n) A) :
+variable (O) in
+/-- A homomorphism to `GL_n(A)`, read as a homomorphism to the `A`-points of the coordinate Hopf
+algebra over `O`. -/
+def toPoints (ρ : Γ →* GL (Fin n) A) :
     Γ →* (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj (.of O A) :=
   (pointsMulEquiv n).symm.toMonoidHom.comp ρ
 
-/-- The functor of points acts on the matrices of the points by the map on the entries. -/
-private theorem pointsFunctor_map_pointsMulEquiv_symm (f : A →ₐ[O] B) (g : GL (Fin n) A) :
-    (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).map (CommAlgCat.ofHom f)
-        ((pointsMulEquiv n).symm g) =
-      (pointsMulEquiv n).symm (Matrix.GeneralLinearGroup.map (f : A →+* B) g) := by
-  refine (pointsFunctor_map_eq_mapValue (CommAlgCat.ofHom f) _).trans ?_
-  refine (pointsMulEquiv (R := O) (A := B) n).injective ?_
-  rw [MulEquiv.apply_symm_apply]
-  exact (pointsMulEquiv_mapValue n f _).trans (by rw [MulEquiv.apply_symm_apply])
+/-- The value of `toPoints O ρ` at `γ` is the point of the matrix `ρ γ`. -/
+@[simp]
+theorem toPoints_apply (ρ : Γ →* GL (Fin n) A) (γ : Γ) :
+    toPoints O ρ γ = (pointsMulEquiv n).symm (ρ γ) :=
+  (rfl)
+
+/-- `toPoints` commutes with the conjugation by a point of `GL_n(A)`. -/
+theorem toPoints_conj_comp (g : GL (Fin n) A) (ρ : Γ →* GL (Fin n) A) :
+    toPoints O ((MulAut.conj g : GL (Fin n) A →* GL (Fin n) A).comp ρ) =
+      (MulAut.conj (toPoints O (.id _) g)).toMonoidHom.comp (toPoints O ρ) := by
+  let T : GL (Fin n) A →* (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj (.of O A) :=
+    toPoints O (.id _)
+  have h (x : GL (Fin n) A) : T (g * x * g⁻¹) = T g * T x * (T g)⁻¹ := by
+    rw [map_mul, map_mul, map_inv]
+  exact MonoidHom.ext fun γ ↦ (congrArg T (MulAut.conj_apply g (ρ γ))).trans <|
+    (h (ρ γ)).trans (MulAut.conj_apply (T g) (T (ρ γ))).symm
+
+/-- `toPoints` is natural in the coefficient algebra. -/
+theorem toPoints_map_comp (f : A →ₐ[O] B) (ρ : Γ →* GL (Fin n) A) :
+    toPoints O ((Matrix.GeneralLinearGroup.map (f : A →+* B)).comp ρ) =
+      ((pointsFunctor (H := coordinateHopfAlgebra O n)).map (CommAlgCat.ofHom f)).hom.comp
+        (toPoints O ρ) :=
+  MonoidHom.ext fun γ ↦
+    (pointsFunctor_map_pointsMulEquiv_symm n (CommAlgCat.ofHom f) (ρ γ)).symm
 
 variable (O) in
 /-- The evaluation of the invariant word algebra of `GL_n` over `O` at a homomorphism
-`ρ : Γ →* GL_n(A)`. The group `Q` acts trivially on `GL_n`. -/
+`ρ : Γ →* GL_n(A)`: an invariant function on tuples in `GL_n ⋊ Q`, for the trivial action of `Q`, is
+evaluated at the elements `(ρ (γ i), q (γ i))`. -/
 def evalInvariantWord (q : Γ →* Q) (ρ : Γ →* GL (Fin n) A) :
     InvariantWordAlgebra (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n) :
-      CommAlgCat.{a} O ⥤ _) (fun _ ↦ 1) (pointsFunctor_map_one_apply O n) q →ₐ[O] A :=
-  evalHom (toPoints ρ)
+      CommAlgCat.{a} O ⥤ _) (fun _ ↦ 1) (map_one_apply _) q →ₐ[O] A :=
+  evalOfMonoidHom (toPoints O ρ)
+
+/-- The evaluation at `ρ` is the general evaluation at the homomorphism to the points of `GL_n`. -/
+theorem evalInvariantWord_eq_evalOfMonoidHom (q : Γ →* Q) (ρ : Γ →* GL (Fin n) A) :
+    evalInvariantWord O q ρ = evalOfMonoidHom (toPoints O ρ) :=
+  (rfl)
 
 /-- The evaluation of a generator class. -/
 @[simp]
 theorem evalInvariantWord_ι (q : Γ →* Q) (ρ : Γ →* GL (Fin n) A) (γ : Fin m → Γ)
     (f : invariants (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n) :
-      CommAlgCat.{a} O ⥤ _) (fun _ ↦ (1 : Q →* _)) (pointsFunctor_map_one_apply O n) m) :
+      CommAlgCat.{a} O ⥤ _) (fun _ ↦ (1 : Q →* _)) (map_one_apply _) m) :
     evalInvariantWord O q ρ (ι _ _ _ q γ f) =
       f.val (.of O A) fun i ↦ ⟨(pointsMulEquiv n).symm (ρ (γ i)), q (γ i)⟩ :=
-  evalHom_ι (toPoints ρ) γ f
+  evalOfMonoidHom_ι (toPoints O ρ) γ f
 
 /-- Conjugate homomorphisms give the same evaluation. -/
 @[simp]
 theorem evalInvariantWord_conj (q : Γ →* Q) (g : GL (Fin n) A) (ρ : Γ →* GL (Fin n) A) :
     evalInvariantWord O q ((MulAut.conj g : GL (Fin n) A →* GL (Fin n) A).comp ρ) =
       evalInvariantWord O q ρ := by
-  have h : toPoints (O := O) ((MulAut.conj g : GL (Fin n) A →* GL (Fin n) A).comp ρ) =
-      (MulAut.conj ((pointsMulEquiv (R := O) n).symm g)).toMonoidHom.comp (toPoints ρ) :=
-    MonoidHom.ext fun γ ↦
-      (congrArg (pointsMulEquiv (R := O) n).symm (MulAut.conj_apply g (ρ γ))).trans <|
-        (map_mul _ _ _).trans (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _))
-  exact (congrArg (evalHom (hφ := pointsFunctor_map_one_apply O n) (q := q)) h).trans
-    (evalHom_conj _ _)
+  rw [evalInvariantWord_eq_evalOfMonoidHom, evalInvariantWord_eq_evalOfMonoidHom,
+    toPoints_conj_comp]
+  exact evalOfMonoidHom_conj _ _
 
 /-- The evaluation is natural in the coefficient algebra. -/
 @[simp]
 theorem evalInvariantWord_map (q : Γ →* Q) (f : A →ₐ[O] B) (ρ : Γ →* GL (Fin n) A) :
     evalInvariantWord O q ((Matrix.GeneralLinearGroup.map (f : A →+* B)).comp ρ) =
       f.comp (evalInvariantWord O q ρ) := by
-  have h : toPoints (O := O) ((Matrix.GeneralLinearGroup.map (f : A →+* B)).comp ρ) =
-      ((pointsFunctor (H := coordinateHopfAlgebra O n)).map (CommAlgCat.ofHom f)).hom.comp
-        (toPoints ρ) :=
-    MonoidHom.ext fun γ ↦ (pointsFunctor_map_pointsMulEquiv_symm f (ρ γ)).symm
-  exact (congrArg (evalHom (hφ := pointsFunctor_map_one_apply O n) (q := q)) h).trans
-    (evalHom_map _ _)
+  rw [evalInvariantWord_eq_evalOfMonoidHom, evalInvariantWord_eq_evalOfMonoidHom,
+    toPoints_map_comp]
+  exact evalOfMonoidHom_map (CommAlgCat.ofHom f) _
 
 /-- The evaluation is natural in the group. -/
 @[simp]
 theorem evalInvariantWord_comp_map {Γ' : Type*} [Group Γ'] {q : Γ →* Q} {q' : Γ' →* Q}
     (g : Γ →* Γ') (hg : q'.comp g = q) (ρ : Γ' →* GL (Fin n) A) :
     (evalInvariantWord O q' ρ).comp (map _ _ _ g hg) = evalInvariantWord O q (ρ.comp g) :=
-  evalHom_comp_map g hg (toPoints ρ)
+  evalOfMonoidHom_comp_map g hg (toPoints O ρ)
+
+/-- The naturality of the evaluation in the group, on elements. -/
+@[simp]
+theorem evalInvariantWord_comp_map_apply {Γ' : Type*} [Group Γ'] {q : Γ →* Q} {q' : Γ' →* Q}
+    (g : Γ →* Γ') (hg : q'.comp g = q) (ρ : Γ' →* GL (Fin n) A)
+    (x : InvariantWordAlgebra (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n) :
+      CommAlgCat.{a} O ⥤ _) (fun _ ↦ 1) (map_one_apply _) q) :
+    evalInvariantWord O q' ρ (map _ _ _ g hg x) = evalInvariantWord O q (ρ.comp g) x :=
+  AlgHom.congr_fun (evalInvariantWord_comp_map g hg ρ) x
 
 /-! ### Characteristic polynomials as invariant functions -/
 
-private theorem map_coeff_charpoly_sum_smul (f : A →ₐ[O] B) (c : Fin m → O) (i : ℕ)
-    (M : Fin m → Matrix (Fin n) (Fin n) A) :
-    f ((∑ j, c j • M j).charpoly.coeff i) =
-      (∑ j, c j • f.mapMatrix (M j)).charpoly.coeff i := by
-  have h := congrArg (·.coeff i) (Matrix.charpoly_map (∑ j, c j • M j) (f : A →+* B))
-  rw [Polynomial.coeff_map] at h
-  simp only [← map_smul, ← map_sum]
-  exact h.symm
+/-- The coefficients of the characteristic polynomial of a linear combination are natural in the
+coefficient algebra. -/
+private theorem coeff_charpoly_sum_smul_map (f : A →ₐ[O] B) (c : Fin m → O)
+    (M : Fin m → GL (Fin n) A) (i : ℕ) :
+    (∑ j, c j • (Matrix.GeneralLinearGroup.map (f : A →+* B) (M j)).val).charpoly.coeff i =
+      f ((∑ j, c j • (M j).val).charpoly.coeff i) := by
+  have h : ∑ j, c j • (Matrix.GeneralLinearGroup.map (f : A →+* B) (M j)).val =
+      (∑ j, c j • (M j).val).map (f : A →+* B) := by
+    ext a b
+    simp [Matrix.sum_apply]
+  rw [h, Matrix.charpoly_map, Polynomial.coeff_map, AlgHom.coe_toRingHom]
 
+/-- The characteristic polynomial of a linear combination does not change if one element conjugates
+all entries. -/
 private theorem charpoly_sum_smul_conj (g : GL (Fin n) A) (c : Fin m → O)
-    (M : Fin m → Matrix (Fin n) (Fin n) A) :
-    (∑ j, c j • (g.val * M j * g⁻¹.val)).charpoly = (∑ j, c j • M j).charpoly := by
-  have h : ∑ j, c j • (g.val * M j * g⁻¹.val) = g.val * (∑ j, c j • M j) * g⁻¹.val := by
-    simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul]
-  rw [h, Matrix.coe_units_inv, Matrix.charpoly_units_conj]
+    (M : Fin m → GL (Fin n) A) :
+    (∑ j, c j • (g * M j * g⁻¹).val).charpoly = (∑ j, c j • (M j).val).charpoly := by
+  rw [← Matrix.charpoly_units_conj g (∑ j, c j • (M j).val), Finset.mul_sum, Finset.sum_mul]
+  simp only [Units.val_mul, Matrix.coe_units_inv, Matrix.mul_smul, Matrix.smul_mul]
 
-/-- For the trivial action, conjugation by a point of `N` acts on the first component. -/
-private theorem left_conj_inl {N : Type*} [Group N] (g : N)
-    (x : N ⋊[(1 : Q →* MulAut N)] Q) :
-    (MulAut.conj (SemidirectProduct.inl g) x).left = g * x.left * g⁻¹ := by
-  simp
+variable (O) in
+private theorem linearCombinationCharpolyCoeff_mem (c : Fin m → O) (i : ℕ) :
+    (fun (R : CommAlgCat.{a} O)
+        (x : Fin m → (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj R
+          ⋊[(1 : Q →* MulAut _)] Q) ↦
+      (∑ j, c j • (pointsMulEquiv (R := O) (A := R) n (x j).left).val).charpoly.coeff i) ∈
+    invariants (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n) :
+      CommAlgCat.{a} O ⥤ _) (fun _ ↦ (1 : Q →* _)) (map_one_apply _) m := by
+  refine mem_invariants.mpr ⟨fun {R S} f x ↦ ?_, fun R g x ↦ ?_⟩
+  · have hx (j : Fin m) :
+        pointsMulEquiv n ((InvariantWordAlgebra.points _ (fun _ ↦ 1) _).map f (x j)).left =
+          Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv n (x j).left) := by
+      have hl : ((InvariantWordAlgebra.points _ (fun _ ↦ 1) _).map f (x j)).left =
+          (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).map f (x j).left :=
+        congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)
+      exact (congrArg (pointsMulEquiv n) hl).trans
+        (pointsMulEquiv_pointsFunctor_map n f (x j).left)
+    exact ((congrArg (fun M : Fin m → GL (Fin n) S ↦ (∑ j, c j • (M j).val).charpoly.coeff i)
+      (funext hx)).trans (coeff_charpoly_sum_smul_map f.hom c _ i)).symm
+  · have hx (j : Fin m) : pointsMulEquiv n (MulAut.conj (SemidirectProduct.inl g) (x j)).left =
+        pointsMulEquiv n g * pointsMulEquiv n (x j).left * (pointsMulEquiv n g)⁻¹ := by
+      have hl : (MulAut.conj (SemidirectProduct.inl g) (x j)).left = g * (x j).left * g⁻¹ := by simp
+      rw [hl]
+      exact ((pointsMulEquiv n).map_mul _ _).trans
+        (congrArg₂ (· * ·) ((pointsMulEquiv n).map_mul _ _) (map_inv (pointsMulEquiv n) _))
+    exact (congrArg (fun M : Fin m → GL (Fin n) R ↦ (∑ j, c j • (M j).val).charpoly.coeff i)
+      (funext hx)).trans
+        (congrArg (fun p : Polynomial R ↦ p.coeff i) (charpoly_sum_smul_conj _ c _))
 
 variable (O n Q) in
 /-- The coefficient of degree `i` of the characteristic polynomial of the linear combination
 `∑ j, c j • g j` of the entries of an `m`-tuple in `GL_n`, as an invariant function. -/
 def linearCombinationCharpolyCoeff (c : Fin m → O) (i : ℕ) :
     invariants (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n) :
-      CommAlgCat.{a} O ⥤ _) (fun _ ↦ (1 : Q →* _)) (pointsFunctor_map_one_apply O n) m :=
-  ⟨fun R x ↦ (∑ j, c j • (pointsMulEquiv (R := O) (A := R) n (x j).left).val).charpoly.coeff i, by
-    refine mem_invariants.mpr ⟨fun {R S} f x ↦ ?_, fun R g x ↦ ?_⟩
-    · refine (map_coeff_charpoly_sum_smul f.hom c i _).trans ?_
-      refine congrArg (fun M : Fin m → Matrix (Fin n) (Fin n) S ↦
-        (∑ j, c j • M j).charpoly.coeff i) (funext fun j ↦ ?_)
-      refine Eq.trans ?_ (congrArg
-        (fun y : (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj S
-          ⋊[(1 : Q →* MulAut _)] Q ↦ (pointsMulEquiv (R := O) (A := S) n y.left).val)
-        (GrpCat.semidirectProductFunctor_map_apply ..)).symm
-      exact (congrArg Units.val <| (congrArg (pointsMulEquiv (R := O) (A := S) n)
-        (pointsFunctor_map_eq_mapValue f (x j).left)).trans
-          (pointsMulEquiv_mapValue n f.hom (x j).left)).symm
-    · refine Eq.trans ?_ (congrArg (·.coeff i)
-        (charpoly_sum_smul_conj (pointsMulEquiv (R := O) (A := R) n g) c _))
-      refine congrArg (fun M : Fin m → Matrix (Fin n) (Fin n) R ↦
-        (∑ j, c j • M j).charpoly.coeff i) (funext fun j ↦ ?_)
-      refine (congrArg (fun y ↦ (pointsMulEquiv (R := O) (A := R) n y).val)
-        (left_conj_inl g (x j))).trans ?_
-      exact congrArg Units.val ((map_mul _ _ _).trans
-        (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _)))⟩
+      CommAlgCat.{a} O ⥤ _) (fun _ ↦ (1 : Q →* _)) (map_one_apply _) m :=
+  ⟨_, linearCombinationCharpolyCoeff_mem O c i⟩
 
 /-- The value of the invariant function at a tuple. -/
 @[simp]
@@ -214,8 +246,7 @@ theorem evalInvariantWord_ι_linearCombinationCharpolyCoeff (q : Γ →* Q) (ρ 
       (∑ j, c j • (ρ (γ j)).val).charpoly.coeff i := by
   refine (evalInvariantWord_ι q ρ γ _).trans
     ((linearCombinationCharpolyCoeff_apply c i _ _).trans ?_)
-  exact congrArg (fun M : Fin m → Matrix (Fin n) (Fin n) A ↦ (∑ j, c j • M j).charpoly.coeff i)
-    (funext fun j ↦ congrArg Units.val (MulEquiv.apply_symm_apply _ (ρ (γ j))))
+  simp only [MulEquiv.apply_symm_apply]
 
 /-- **The values of the invariant functions determine the characteristic polynomials on the group
 algebra.** If two homomorphisms from `Γ` to `GL_n(A)` have the same evaluation, then each element of
@@ -246,41 +277,33 @@ theorem evalInvariantWord_eq_of_limit (q : Γ →* Q) {ρ σ : Γ →* GL (Fin n
   let C : A →ₐ[O] Polynomial A := Polynomial.CAlgHom
   let j : Polynomial A →ₐ[O] LaurentPolynomial A := Polynomial.toLaurentAlg.restrictScalars O
   let e : Polynomial A →ₐ[O] A := (Polynomial.aeval (0 : A)).restrictScalars O
+  have hj : (j : Polynomial A →+* LaurentPolynomial A) = Polynomial.toLaurent :=
+    RingHom.ext fun _ ↦ Polynomial.toLaurentAlg_apply _
+  have hC : (j.comp C : A →+* LaurentPolynomial A) = LaurentPolynomial.C :=
+    RingHom.ext fun _ ↦ Polynomial.toLaurent_C _
+  have he : (e : Polynomial A →+* A) = Polynomial.evalRingHom 0 :=
+    RingHom.ext fun p ↦ congrArg (· p) (Polynomial.coe_aeval_eq_eval (0 : A))
   -- The extension of the conjugates of `ρ` over the affine line.
   let P : Γ →* GL (Fin n) (Polynomial A) := (pointsMulEquiv n).toMonoidHom.comp
     ((extend A l).comp (((pointsMulEquiv n).symm.toMonoidHom.comp ρ).codRestrict _ hl))
   -- `P` is a composite of homomorphisms, so its value is the composite of the values.
   have hP (γ : Γ) : P γ = pointsMulEquiv n (extend A l ⟨(pointsMulEquiv n).symm (ρ γ), hl γ⟩) := rfl
-  have hσ : (Matrix.GeneralLinearGroup.map (e : Polynomial A →+* A)).comp P = σ := by
-    refine MonoidHom.ext fun γ ↦ ?_
-    have h1 := congrArg (pointsMulEquiv n) (h γ)
-    rw [limit_apply, Dynamic.pointsMulEquiv_evalZeroPoint, MulEquiv.apply_symm_apply, ← hP] at h1
-    exact h1
-  have hconj (γ : Γ) : pointsMulEquiv n (genericPoint A l) *
-      Matrix.GeneralLinearGroup.map (j.comp C : A →+* LaurentPolynomial A) (ρ γ) *
-        (pointsMulEquiv n (genericPoint A l))⁻¹ =
-      Matrix.GeneralLinearGroup.map (j : Polynomial A →+* LaurentPolynomial A) (P γ) := by
-    have h2 := congrArg (pointsMulEquiv n)
-      (ofPolyPoint_extend (A := A) (l := l) ⟨(pointsMulEquiv n).symm (ρ γ), hl γ⟩)
-    rw [Dynamic.pointsMulEquiv_ofPolyPoint, conjugate_apply, constPoint_apply,
-      ← AlgHom.mapValue_apply, ← hP] at h2
-    simp only [map_mul, map_inv, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply] at h2
-    refine Eq.trans ?_ h2.symm
-    congr 3
-    ext x
-    simp [j, C, LaurentPolynomial.algebraMap_apply]
+  have hσ : (Matrix.GeneralLinearGroup.map (e : Polynomial A →+* A)).comp P = σ :=
+    MonoidHom.ext fun γ ↦ by
+      rw [MonoidHom.comp_apply, he, hP, ← pointsMulEquiv_limit, h, MulEquiv.apply_symm_apply]
   have hcurve : evalInvariantWord O q P = C.comp (evalInvariantWord O q ρ) := by
-    let G : WithConv (coordinateHopfAlgebra O n →ₐ[O] LaurentPolynomial A) :=
-      (pointsMulEquiv n).symm (pointsMulEquiv n (genericPoint A l))
-    refine evalHom_eq_comp_of_conj_eq (f := CommAlgCat.ofHom C) (j := CommAlgCat.ofHom j)
-      (ρ := toPoints ρ) (P := toPoints P) (g := G)
+    let T : GL (Fin n) (LaurentPolynomial A) →*
+        (pointsFunctor (R := O) (H := coordinateHopfAlgebra O n)).obj (.of O _) :=
+      toPoints O (MonoidHom.id _)
+    refine evalOfMonoidHom_eq_comp_of_conj_eq (f := CommAlgCat.ofHom C) (j := CommAlgCat.ofHom j)
+      (ρ := toPoints O ρ) (P := toPoints O P) (g := T (pointsMulEquiv n (genericPoint A l)))
       Polynomial.toLaurent_injective fun γ ↦ ?_
-    have h1 := congrArg (pointsMulEquiv (R := O) n).symm (hconj γ)
-    rw [map_mul, map_mul, map_inv] at h1
-    refine Eq.trans ?_ (h1.trans (pointsFunctor_map_pointsMulEquiv_symm j (P γ)).symm)
-    exact congrArg (fun y : WithConv (coordinateHopfAlgebra O n →ₐ[O] LaurentPolynomial A) ↦
-      G * y * G⁻¹)
-      (pointsFunctor_map_pointsMulEquiv_symm (j.comp C) (ρ γ))
+    have h1 := congrArg T
+      (map_toLaurent_pointsMulEquiv_extend l ⟨(pointsMulEquiv n).symm (ρ γ), hl γ⟩)
+    rw [← hP, MulEquiv.apply_symm_apply, ← hj, ← hC, map_mul, map_mul, map_inv] at h1
+    exact (congrArg (fun y ↦ T _ * y * (T _)⁻¹)
+      (DFunLike.congr_fun (toPoints_map_comp (j.comp C) ρ) γ).symm).trans <|
+        h1.symm.trans (DFunLike.congr_fun (toPoints_map_comp j P) γ)
   rw [← hσ, evalInvariantWord_map, hcurve]
   ext x
   simp [e, C]
@@ -303,16 +326,15 @@ theorem evalInvariantWord_eq_iff_charpoly_eq :
   obtain ⟨l, hl, ρ', hρ, hsρ⟩ := ρ.exists_isSemisimpleRepresentation_limit
   obtain ⟨l', hl', σ', hσ, hsσ⟩ := σ.exists_isSemisimpleRepresentation_limit
   -- The two semisimple limits have the same characteristic polynomials, so they are conjugate.
-  obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_of_limit hl hρ
-  obtain ⟨e₂⟩ := nonempty_equiv_semisimplification_of_limit hl' hσ
-  obtain ⟨e₃⟩ := (Representation.nonempty_equiv_semisimplification_iff _).mpr hsρ
-  obtain ⟨e₄⟩ := (Representation.nonempty_equiv_semisimplification_iff _).mpr hsσ
-  obtain ⟨e⟩ := (Representation.nonempty_equiv_semisimplification_iff_charpoly_eq
-    (.ofGL ρ) (.ofGL σ)).mpr fun γ ↦ by
-      simpa only [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin]
-        using h γ
-  obtain ⟨p, hp⟩ :=
-    ((((e₃.symm.trans e₁.symm).trans e).trans e₂).trans e₄).exists_conj_ofGL
+  have h₁ (γ : Γ) : (ρ' γ).val.charpoly = (ρ γ).val.charpoly := by
+    simpa only [hρ, MulEquiv.apply_symm_apply] using l.charpoly_limit _ (hl γ)
+  have h₂ (γ : Γ) : (σ' γ).val.charpoly = (σ γ).val.charpoly := by
+    simpa only [hσ, MulEquiv.apply_symm_apply] using l'.charpoly_limit _ (hl' γ)
+  obtain ⟨e⟩ := Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation
+    (.ofGL ρ') (.ofGL σ') fun γ ↦ by
+      simpa only [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin,
+        h₁, h₂] using h γ
+  obtain ⟨p, hp⟩ := e.exists_conj_ofGL
   have hρσ : ρ' = (MulAut.conj p : GL (Fin n) K →* GL (Fin n) K).comp σ' :=
     MonoidHom.ext fun γ ↦ by simpa using hp γ
   rw [← evalInvariantWord_eq_of_limit q hl hρ, hρσ, evalInvariantWord_conj,
