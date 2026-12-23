@@ -36,7 +36,8 @@ For the sesquilinear form `Matrix.toLinearMapₛₗ₂'` of `splitGram ϱ T`:
   when its last block vanishes.
 * `TauCeti.splitClass T`: the class in `A^⊥ / A` of a vector orthogonal to `A`, its block of middle
   coordinates; it is onto with kernel `A` (`TauCeti.splitClass_surjective`,
-  `TauCeti.ker_splitClass`).
+  `TauCeti.ker_splitClass`); on `A^⊥` the split form is the form of `T` on the classes
+  (`TauCeti.toLinearMapₛₗ₂'_splitGram_eq_splitClass`).
 * `TauCeti.separatingLeft_toLinearMapₛₗ₂'_splitGram`: the split form of an invertible `T` is
   separating.
 
@@ -231,6 +232,20 @@ theorem ker_splitClass (T : Matrix μ μ R) :
   · rintro h (i | a)
     exacts [h i, ht' a]
   · exact fun h i ↦ h _
+
+/-- On `A^⊥`, the split form is the form of the middle block `T` on the classes. -/
+theorem toLinearMapₛₗ₂'_splitGram_eq_splitClass (T : Matrix μ μ R)
+    (x y : (splitIsotropicFrameSpan R ϱ μ).orthogonalBilin
+      (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T))) :
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T) (x : SplitIndex ϱ μ → R) y =
+      toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (splitClass T x) (splitClass T y) := by
+  have hx := mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property
+  have hy := mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 y.property
+  simp only [toLinearMapₛₗ₂'_apply', dotProduct, Function.comp_apply, mulVec,
+    Fintype.sum_sum_type, hx, hy, mul_zero, zero_mul, Finset.sum_const_zero, add_zero, zero_add,
+    hyperbolicGram_inl_inl, hyperbolicGram_inl_middle, hyperbolicGram_middle_inl,
+    hyperbolicGram_middle_middle, hyperbolicGram_eStar_inl, hyperbolicGram_eStar_middle,
+    star_zero, splitClass_apply, starRingEnd_apply]
 
 /-- For an invertible middle block `T`, the split form of `T` is separating on the left. -/
 theorem separatingLeft_toLinearMapₛₗ₂'_splitGram {T : Matrix μ μ R} (hT : IsUnit T) :
