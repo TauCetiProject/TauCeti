@@ -25,7 +25,7 @@ one.
 
 * `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_decay`: `𝒜(V, e, K)` is
   finite-dimensional when its forms decay uniformly in the cusp.
-* `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_definite`: `𝒜(V, e, K)`
+* `TauCeti.FramedHermitianSpace.finiteDimensional_formsOfTypeOfLevel_of_forall_eq`: `𝒜(V, e, K)`
   is finite-dimensional for a definite space, one of signs `(1, …, 1)` or `(-1, …, -1)`.
 
 ## Attribution
@@ -101,7 +101,7 @@ end Decay
 space whose signs are all equal, that is `(1, …, 1)` or `(-1, …, -1)`, an integrable `e` and an
 open subgroup `K` of `G_f`, the forms of type `e` and level `K` make up a finite-dimensional
 space. -/
-theorem finiteDimensional_formsOfTypeOfLevel_of_definite {s : ι → ℤˣ}
+theorem finiteDimensional_formsOfTypeOfLevel_of_forall_eq {s : ι → ℤˣ}
     [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] [BorelSpace (infiniteAdelicUnitaryGroup E s)]
     {μ : Measure (infiniteAdelicUnitaryGroup E s)} [μ.IsMulLeftInvariant]
     [IsLocallyFiniteMeasure μ] {e : infiniteAdelicUnitaryGroup E s → ℂ}
