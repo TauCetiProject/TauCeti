@@ -31,9 +31,10 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
   on `x :: l`.
 * `TauCeti.KashiwaraCrystal.length_of_list_e_eq_some`,
   `TauCeti.KashiwaraCrystal.length_of_list_f_eq_some`: the root operators preserve the length.
-* `TauCeti.KashiwaraCrystal.list_φ_singleton`, `TauCeti.KashiwaraCrystal.list_ε_singleton`,
-  `TauCeti.KashiwaraCrystal.list_e_singleton`: `φᵢ`, `εᵢ` and `eᵢ` on the list `[x]` are given by
-  their values on `x` if `0 ≤ φᵢ x`.
+* `TauCeti.KashiwaraCrystal.list_φ_singleton`, `TauCeti.KashiwaraCrystal.list_ε_singleton`: `φᵢ`
+  and `εᵢ` on the list `[x]` are given by their values on `x` if `0 ≤ φᵢ x`.
+* `TauCeti.KashiwaraCrystal.list_e_singleton`: the same for `eᵢ` if `φᵢ x` is nonnegative or `eᵢ x`
+  is undefined.
 * `TauCeti.KashiwaraCrystal.list_f_singleton`: the same for `fᵢ` if `φᵢ x` is positive or `fᵢ x` is
   undefined.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.list_ε_singleton`,
@@ -228,10 +229,16 @@ theorem list_ε_singleton (h : 0 ≤ c.φ i x) : c.list.ε i [x] = c.ε i x := b
   rw [c.list.φ_eq_ε_add, c.φ_eq_ε_add, list_wt_cons, list_wt_nil, add_zero] at h
   exact WithBot.add_right_cancel WithBot.coe_ne_bot h
 
-/-- If `φᵢ x` is nonnegative, then `eᵢ` acts on the list `[x]` by its action on `x`. -/
-theorem list_e_singleton (h : 0 ≤ c.φ i x) : c.list.e i [x] = (c.e i x).map fun y => [y] := by
-  rw [list_e_cons, tensor_e_of_le (by simpa using h), Option.map_map]
-  rfl
+/-- If `φᵢ x` is nonnegative or `eᵢ x` is undefined, then `eᵢ` acts on the list `[x]` by its action
+on `x`. -/
+theorem list_e_singleton (h : c.e i x ≠ none → 0 ≤ c.φ i x) :
+    c.list.e i [x] = (c.e i x).map fun y => [y] := by
+  by_cases hx : c.e i x = none
+  · rcases lt_or_ge (c.φ i x) (c.list.ε i []) with hφ | hφ
+    · simp [list_e_cons, tensor_e_of_lt hφ, hx]
+    · simp [list_e_cons, tensor_e_of_le hφ, hx]
+  · rw [list_e_cons, tensor_e_of_le (by simpa using h hx), Option.map_map]
+    rfl
 
 /-- If `φᵢ x` is positive or `fᵢ x` is undefined, then `fᵢ` acts on the list `[x]` by its action on
 `x`. -/
@@ -258,7 +265,7 @@ theorem IsSeminormal.list_ε_singleton : c.list.ε i [x] = c.ε i x :=
 /-- In a seminormal crystal, `eᵢ` acts on a list with one entry by its action on the entry. -/
 @[simp]
 theorem IsSeminormal.list_e_singleton : c.list.e i [x] = (c.e i x).map fun y => [y] :=
-  KashiwaraCrystal.list_e_singleton (hc.zero_le_φ i x)
+  KashiwaraCrystal.list_e_singleton fun _ => hc.zero_le_φ i x
 
 /-- In a seminormal crystal, `fᵢ` acts on a list with one entry by its action on the entry. -/
 @[simp]
