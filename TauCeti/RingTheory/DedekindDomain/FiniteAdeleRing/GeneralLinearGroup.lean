@@ -13,6 +13,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Matrices over the finite adeles, place by place
@@ -378,18 +380,11 @@ theorem map_proj_extendByOneGL_of_notMem (g : GL ι (∀ v : S, v.val.adicComple
 
 /-- `extendByOneGL hS` is continuous. -/
 @[fun_prop]
-theorem continuous_extendByOneGL : Continuous (extendByOneGL (K := K) (ι := ι) hS) := by
-  -- The entries of `extendByOneGL hS g` (`extendByOneGL_apply`) and of its inverse
-  -- `extendByOneGL hS g⁻¹` are `awayEquiv` read at the entries of `g` and of `g⁻¹`, next to the
-  -- entries of the identity matrix.
-  have h (f : GL ι (∀ v : S, v.val.adicCompletion K) → Matrix ι ι (∀ v : S, v.val.adicCompletion K))
-      (hf : Continuous f) : Continuous fun g ↦ Matrix.of fun i j ↦
-        (awayEquiv R K hS).symm (f g i j, (1 : Matrix ι ι (Away R K S)) i j) :=
-    continuous_pi fun i ↦ continuous_pi fun j ↦ (awayEquiv R K hS).symm.continuous.comp
-      (((continuous_apply j).comp ((continuous_apply i).comp hf)).prodMk continuous_const)
-  refine Units.continuous_iff.2 ⟨h _ Units.continuous_val, ?_⟩
-  simp_rw [← map_inv]
-  exact h _ Units.continuous_coe_inv
+theorem continuous_extendByOneGL : Continuous (extendByOneGL (K := K) (ι := ι) hS) :=
+  -- `g ↦ (g, 1)`, then `GL_n(K_S × 𝔸ᶠ^S) ≃* GL_n(K_S) × GL_n(𝔸ᶠ^S)` backwards, then `awayEquiv`.
+  ((awayEquiv R K hS).symm.continuous.generalLinearGroup_map
+      (f := (awayEquiv R K hS).symm.toAlgEquiv.toRingHom)).comp
+    (GeneralLinearGroup.continuous_prodEquiv_symm.comp (continuous_id.prodMk continuous_const))
 
 /-- The determinant of `extendByOneGL hS g` is the finite idele `extendByOneUnits hS (det g)` with
 components `det g` at `S` and `1` elsewhere. -/

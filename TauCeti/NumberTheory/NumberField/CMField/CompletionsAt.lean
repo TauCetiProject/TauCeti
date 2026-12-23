@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Data.Set.Image
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -491,7 +492,7 @@ theorem continuous_extendGL : Continuous (extendGL (E := E) S ι) := by
   rw [extendGL, MonoidHom.coe_comp]
   exact (FiniteAdeleRing.continuous_extendByOneGL (K := E) (ι := ι) (finite_conjClosure S)).comp
     (f := GeneralLinearGroup.map (equivPi S).toRingHom)
-    (Units.continuous_map (continuous_id.matrix_map (continuous_equivPi S)))
+    ((continuous_equivPi S).generalLinearGroup_map (f := (equivPi S).toRingHom))
 
 /-- **Restricting and extending is cutting**: restricting `g ∈ GL_n(𝔸_f)` to the places of `T`
 and extending by the identity matrix is cutting `g` along the idempotent `e_T` with component `1`
