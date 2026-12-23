@@ -46,6 +46,8 @@ of a presheaf ask only for an étale atlas, which an algebraic space has by
   to morphisms of algebraic spaces.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_forall_square`: the property may be tested on any
   square, and then holds on all of them.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_of_etaleAtlas`: the property may be tested on a
+  single square whose left side is an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.yoneda_map_iff`: on morphisms of schemes it is `P`.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.comp` and the instance
   `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.isStableUnderComposition`: stability under
@@ -171,6 +173,25 @@ theorem iff_forall_square (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), E
   obtain ⟨V, b, hb⟩ := hG
   obtain ⟨U, p, h, hp, w⟩ := ha.exists_commSq hb f
   exact ⟨U, V, _, b, h, hp, hb.etale, w, hf _ _ _ hp.etale hb.etale w⟩
+
+/-- **Étale-local properties may be tested on a single square whose left side is an étale atlas.**
+For `P` étale local on the source and on the target and stable under postcomposition with open
+immersions, and a square `a ≫ f = h ≫ b` with `a` an étale atlas and `b` étale, the morphism `f` has
+`P` étale locally exactly when `h` has `P`. For instance, a morphism `f` to a scheme has `P` étale
+locally exactly when its composite with an étale atlas has `P`. -/
+theorem iff_of_etaleAtlas {f : F ⟶ G} {U V : Scheme.{u}} {a : yoneda.obj U ⟶ F}
+    {b : yoneda.obj V ⟶ G} {h : U ⟶ V} (ha : EtaleAtlas a)
+    (hb : MorphismProperty.presheaf @Etale b) (w : a ≫ f = yoneda.map h ≫ b) :
+    EtaleLocal P f ↔ P h :=
+  ⟨fun hf ↦ hf.prop ha.etale hb w, fun hh ↦ ⟨U, V, a, b, h, ha, hb, w, hh⟩⟩
+
+/-- A morphism has `Q ⊓ P` étale locally exactly when it has both `Q` and `P` étale locally, for `P`
+étale local on the source and on the target and stable under postcomposition with open immersions:
+a square on which `Q` holds may also be used to test `P`. -/
+theorem inf_iff {f : F ⟶ G} : EtaleLocal (Q ⊓ P) f ↔ EtaleLocal Q f ∧ EtaleLocal P f :=
+  ⟨fun hf ↦ ⟨mono inf_le_left _ hf, mono inf_le_right _ hf⟩,
+    fun ⟨⟨U, V, a, b, h, ha, hb, w, hh⟩, hP⟩ ↦
+      ⟨U, V, a, b, h, ha, hb, w, hh, hP.prop ha.etale hb w⟩⟩
 
 /-- **Agreement with schemes.** For `P` étale local on the source and on the target and stable under
 postcomposition with open immersions, a morphism of schemes has `P` étale locally, as a morphism of
