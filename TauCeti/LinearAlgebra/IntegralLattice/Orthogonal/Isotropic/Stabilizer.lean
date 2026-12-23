@@ -246,8 +246,8 @@ theorem isotropicQuotientAction_surjective :
   Function.RightInverse.surjective (isotropicQuotientAction_isotropicQuotientSection h0 he)
 
 include h0 he in
-/-- With a chosen partner, every isometry fixing the isotropic vector is a transvection
-followed in the product by the lift of its action on the quotient. -/
+/-- With a chosen partner, every isometry fixing the isotropic vector acts first by the
+lift of its quotient action and then by an Eichler transvection along `δ`. -/
 theorem exists_eichlerTransvection_mul_isotropicQuotientLift (g : vectorStabilizer δ) :
     ∃ w : L.evenOrthogonal δ,
       g.val = eichlerTransvection (show L.integralNorm δ = 0 by rwa [integralNorm_apply]) w *
