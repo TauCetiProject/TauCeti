@@ -11,7 +11,9 @@ public import TauCeti.Analysis.Sobolev.Circle.Rotation
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Uniqueness
+import TauCeti.Analysis.Sobolev.Circle.Multiplier
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.Circle.AddCircle
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.L2Space
 
@@ -89,7 +91,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped Real
+open scoped ContDiff Real
 
 namespace TauCeti
 
@@ -196,7 +198,25 @@ theorem toContinuousMap_eq_iff (hs : 1 / 2 < s) (a : CircleSobolev s E) (F : C(A
     rw [fourierCoeff_toContinuousMap, h]
   exact ContinuousMap.ext (congrFun ((map_continuous _).ae_eq_iff_eq _ F.continuous |>.1 hae))
 
+/-- Two Sobolev elements with continuous representatives equal on all real angles are equal. -/
+theorem toContinuousMap_ext_of_coe (hs : 1 / 2 < s) {a b : CircleSobolev s E}
+    (h : ∀ t : ℝ, toContinuousMap T hs a t = toContinuousMap T hs b t) : a = b := by
+  apply toContinuousMap_injective T hs
+  ext x
+  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective x
+  exact h t
+
 end ContinuousRepresentative
+
+/-- A smooth complex-valued loop is the continuous representative of a circle Sobolev element
+of any order `s > 1/2`. -/
+theorem exists_toContinuousMap_eq_of_contDiff (hs : 1 / 2 < s) (F : C(AddCircle T, ℂ))
+    (hF : ContDiff ℝ ∞ fun t : ℝ ↦ F t) :
+    ∃ a : CircleSobolev s ℂ, toContinuousMap T hs a = F := by
+  refine ⟨mulFourierSeries (AddCircle.fourierCoeff F) (single 0 1), ContinuousMap.ext fun x ↦ ?_⟩
+  rw [toContinuousMap_mulFourierSeries_fourierCoeff_of_contDiff hs hF, toContinuousMap_single]
+  simp [smul_eq_mul]
+
 
 section FiniteDimensional
 
@@ -263,16 +283,16 @@ theorem hasDerivAt_toContinuousMap_of_derivative_eq (a : CircleSobolev 1 E)
     simp only [G]
     rw [← intervalIntegral.integral_add_adjacent_intervals (hgc.intervalIntegrable 0 y)
       (hgc.intervalIntegrable y (y + T)), hgp.intervalIntegral_add_eq y 0, hmean, add_zero]
-  set Gc : C(AddCircle T, E) := ⟨hper.lift,
-    continuous_coinduced_dom.2 <| continuous_iff_continuousAt.2 fun y ↦ (hG y).continuousAt⟩
-  have hGc (y : ℝ) : Gc y = G y := hper.lift_coe y
+  set Gc := hper.liftContinuousMap (continuous_iff_continuousAt.2 fun y ↦ (hG y).continuousAt)
+  have hGc (y : ℝ) : Gc y = G y := Function.Periodic.liftContinuousMap_apply _ _ y
   -- Away from frequency zero, `G` has the Fourier coefficients of `a`.
   have hGcoeff (n : ℤ) (hn : n ≠ 0) : AddCircle.fourierCoeff Gc n = a.coeff n := by
     have hl : (2 * π * I * n / T : ℂ) ≠ 0 := by
       simp [hn, Real.pi_ne_zero, I_ne_zero, hT0]
     refine smul_right_injective E hl ?_
     simp only [← hcoeff]
-    exact (fourierCoeff_of_hasDerivAt (f := Gc) hG g.continuous n).symm
+    exact (fourierCoeff_of_hasDerivAt (f := Gc) (fun y ↦ by
+      simpa only [hGc] using hG y) g.continuous n).symm
   set c := a.coeff 0 - AddCircle.fourierCoeff Gc 0
   have heq : toContinuousMap T (by norm_num) a = Gc + ContinuousMap.const _ c := by
     refine (toContinuousMap_eq_iff T _ a _).2 fun n ↦ ?_
@@ -301,6 +321,20 @@ theorem exists_toContinuousMap_eq_and_derivative_eq (F g : C(AddCircle T, E))
     CircleSobolev.ext (funext fun n ↦ ?_)⟩
   · rw [← coeff_ofContinuousMap, ← hc, coeff_inclusion]
   · rw [← hdc, coeff_derivative, coeff_derivative]
+
+/-- If the continuous representative of an `H²` element has successive continuous classical
+derivatives `g` and `k`, its second weak derivative is the `H⁰` class of `k`. -/
+theorem ofContinuousMap_eq_derivative_derivative (a : CircleSobolev 2 E)
+    (g k : C(AddCircle T, E))
+    (hg : ∀ t : ℝ, HasDerivAt
+      (fun x : ℝ ↦ toContinuousMap T (by norm_num : (1 / 2 : ℝ) < 2) a x) (g t) t)
+    (hk : ∀ t : ℝ, HasDerivAt (fun x : ℝ ↦ g x) (k t) t) :
+    ofContinuousMap T k = derivative T (le_refl ((0 : ℝ) + 1))
+      (derivative T (by norm_num : (0 : ℝ) + 1 + 1 ≤ 2) a) := by
+  refine CircleSobolev.ext (funext fun n ↦ ?_)
+  rw [coeff_ofContinuousMap, fourierCoeff_of_hasDerivAt hk k.continuous,
+    fourierCoeff_of_hasDerivAt hg g.continuous, fourierCoeff_toContinuousMap,
+    coeff_derivative, coeff_derivative]
 
 end FiniteDimensional
 

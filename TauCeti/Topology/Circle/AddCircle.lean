@@ -472,6 +472,21 @@ theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠
 
 end AddCircle
 
+namespace Function.Periodic
+
+/-- A continuous periodic real-variable function descends to a continuous map on the
+additive circle with the same period. -/
+def liftContinuousMap {T : ℝ} {M : Type*} [TopologicalSpace M] {f : ℝ → M}
+    (hper : Function.Periodic f T) (hf : Continuous f) : C(AddCircle T, M) :=
+  ⟨hper.lift, continuous_coinduced_dom.2 hf⟩
+
+/-- The descended map takes the original value at any representative of a circle point. -/
+@[simp] theorem liftContinuousMap_apply {T : ℝ} {M : Type*} [TopologicalSpace M] {f : ℝ → M}
+    (hper : Function.Periodic f T) (hf : Continuous f) (t : ℝ) :
+    hper.liftContinuousMap hf t = f t := hper.lift_coe t
+
+end Function.Periodic
+
 namespace unitInterval
 
 open Set Topology
