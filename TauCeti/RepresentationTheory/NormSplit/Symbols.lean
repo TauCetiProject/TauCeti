@@ -28,10 +28,8 @@ translates have zero symbols, then every equivariant map arises in this way.
 * `TauCeti.symbolsToEquivariantHomsProdInt_surjective`: every equivariant map is given by symbols.
 * `TauCeti.mem_ker_symbolsToEquivariantHomsProdInt_iff`: the kernel consists of the `(a, 0)` with
   `∑ (i, δ), b (δ • y) i • δ⁻¹ • a i = 0` for all `y`.
-* `TauCeti.apply_eq_zero_of_map_smul_of_smul_sub_nsmul_eq`,
-  `TauCeti.apply_eq_zero_of_map_smul_of_smul_eq_nsmul`: when `z - n` is injective on `V`, an
-  equivariant map `E → V` kills the `y` with `z • y - n • y ∈ ℓ • E`, in particular those on which
-  `z` acts as a natural number congruent to `n` modulo `ℓ`.
+* `TauCeti.apply_eq_zero_of_map_smul_of_smul_sub_nsmul_eq`: when `z - n` is injective on `V`, a
+  map `E → V` commuting with `z` kills the `y` with `z • y - n • y ∈ ℓ • E`.
 * `TauCeti.natCard_equivariantHomsProdInt_torsion_le_ker_eq_natCard_equivariant`: for a
   Higman-projective `V`, when `E × ℤ` has rank at most `#Z` and carries independent forms permuted
   like a finite `Δ`-set `Z`, the equivariant maps killing torsion are as many as the equivariant
@@ -42,7 +40,7 @@ translates have zero symbols, then every equivariant map arises in this way.
 The symbol map and its surjectivity follow `symbolIntertwiningMap` and
 `mem_range_symbolIntertwiningMap` in `src/Lib/ClassField/GreenbergWiles/CocycleCounts.lean`,
 folder `grh` of leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0, descended from
-https://github.com/lsernau/grh-lean). `apply_eq_zero_of_map_smul_of_smul_eq_nsmul` follows
+https://github.com/lsernau/grh-lean). `apply_eq_zero_of_map_smul_of_smul_sub_nsmul_eq` follows
 `torsion_le_ker_of_map_act_eq` in the same file.
 -/
 
@@ -202,28 +200,15 @@ theorem comp_inl_smul_of_mem_equivariantHomsProdInt {x : E × ℤ →+ V}
 
 omit [Fintype Δ] [Fintype ι] in
 /-- **Elements killed by an eigenvalue condition.** Let `ℓ` kill `V` and let `a ↦ z • a - n • a` be
-injective on `V`. Then every equivariant `x : E →+ V` kills each `y` with
+injective on `V`. Then every `x : E →+ V` commuting with `z` kills each `y` with
 `z • y - n • y ∈ ℓ • E`. -/
 theorem apply_eq_zero_of_map_smul_of_smul_sub_nsmul_eq {z : Δ} {n : ℕ}
     (hinj : ∀ a : V, z • a - n • a = 0 → a = 0)
-    {x : E →+ V} (hx : ∀ (δ : Δ) (y : E), x (δ • y) = δ • x y) {y c : E}
+    {x : E →+ V} (hx : ∀ y : E, x (z • y) = z • x y) {y c : E}
     (h : z • y - n • y = ℓ • c) : x y = 0 := by
   refine hinj _ ?_
   rw [← hx, ← map_nsmul, ← map_sub, h, map_nsmul]
   exact ZModModule.char_nsmul_eq_zero ℓ _
-
-omit [Fintype Δ] [Fintype ι] in
-/-- **Eigenvectors killed by an eigenvalue condition.** Let `ℓ` kill `V` and let
-`a ↦ z • a - n • a` be injective on `V`. Then every equivariant `x : E →+ V` kills each `y` on
-which `z` acts as a natural number congruent to `n` modulo `ℓ`. -/
-theorem apply_eq_zero_of_map_smul_of_smul_eq_nsmul {z : Δ} {n : ℕ}
-    (hinj : ∀ a : V, z • a - n • a = 0 → a = 0)
-    {x : E →+ V} (hx : ∀ (δ : Δ) (y : E), x (δ • y) = δ • x y) {y : E}
-    (h : ∃ m : ℕ, (m : ZMod ℓ) = n ∧ z • y = m • y) : x y = 0 := by
-  obtain ⟨m, hm, hzy⟩ := h
-  obtain ⟨k, hk⟩ := (ZMod.intCast_eq_intCast_iff_dvd_sub (n : ℤ) m ℓ).1 (by simpa using hm.symm)
-  refine apply_eq_zero_of_map_smul_of_smul_sub_nsmul_eq (ℓ := ℓ) (c := k • y) hinj hx ?_
-  rw [hzy, ← natCast_zsmul, ← natCast_zsmul, ← natCast_zsmul, ← sub_smul, hk, mul_zsmul]
 
 open scoped MonoidAlgebra in
 /-- **Equivariant maps killing torsion, by Dirichlet-type data.** Let `V` be a finite
@@ -254,14 +239,9 @@ theorem natCard_equivariantHomsProdInt_torsion_le_ker_eq_natCard_equivariant
     Nat.card_congr (Equiv.subtypeEquivRight fun f ↦ by simp only [hR])
   rw [hZ, ← hV.natCard_equivariant_addMonoidHom_torsion_le_ker_eq_natCard_equivariant hℓ hE Λ hΛ
     fun δ z p ↦ by rw [hsmul]; exact hΛg δ z p.1 p.2]
-  refine Nat.card_congr
-    { toFun x := ⟨x.val.val, fun δ p ↦ by
-        rw [hsmul, hR]
-        exact mem_equivariantHomsProdInt_iff.1 x.val.property δ p.1 p.2, x.property⟩
-      invFun f := ⟨⟨f.val, mem_equivariantHomsProdInt_iff.2 fun δ y k ↦ by
-        rw [← hR, ← f.property.1 δ (y, k), hsmul]⟩, f.property.2⟩
-      -- both maps keep the underlying additive map
-      left_inv x := rfl
-      right_inv f := rfl }
+  refine Nat.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter
+    (· ∈ equivariantHomsProdInt Δ E V) fun x ↦ ∀ p, IsOfFinAddOrder p → x p = 0).trans
+      (Equiv.subtypeEquivRight fun x ↦ ?_))
+  simp only [mem_equivariantHomsProdInt_iff, Prod.forall, hsmul, hR]
 
 end TauCeti

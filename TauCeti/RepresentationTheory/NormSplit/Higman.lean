@@ -125,8 +125,9 @@ theorem smul_sum_smul_trace_eq_add [DistribMulAction Δ P] {X : Type*} [MulActio
   -- each term is moved to the term at `g * δ`, plus the term of the average of `c` at `g * δ`
   have h_shift (δ : Δ) : g • δ • τ (δ⁻¹ • F (δ • x₀)) =
       (g * δ) • τ ((g * δ)⁻¹ • F ((g * δ) • x₀)) + (g * δ) • τ ((g * δ)⁻¹ • c) := by
-    rw [← smul_add, ← map_add, ← smul_add, mul_smul g δ x₀, ← hF, mul_inv_rev, mul_smul g δ,
-      mul_smul δ⁻¹ g⁻¹, inv_smul_smul]
+    -- gather the right side into one translate, then cancel `g` using `hF`
+    rw [← smul_add, ← map_add, ← smul_add]
+    simp only [mul_smul, mul_inv_rev, ← hF, inv_smul_smul]
   rw [Finset.smul_sum, Fintype.sum_equiv (Equiv.mulLeft g) _
     (fun δ ↦ δ • τ (δ⁻¹ • F (δ • x₀)) + δ • τ (δ⁻¹ • c)) h_shift, Finset.sum_add_distrib, hτ c]
 

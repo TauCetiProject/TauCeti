@@ -122,7 +122,7 @@ theorem Function.Exact.compHom'_of_baer {n : ℕ} {X Y Z W : Type*} [AddZeroClas
 /-- **Factoring through a map with a smaller kernel**: if `f : A →+ V` vanishes wherever
 `β : A →+ B` does, `B` and `V` being vector spaces over `𝔽_p`, then `f = v ∘ β` for an
 `𝔽_p`-linear `v`. -/
-theorem AddMonoidHom.exists_linearMap_comp_eq_of_ker_le {V : Type*} [AddCommGroup V]
+theorem AddMonoidHom.exists_linearMap_comp_eq_of_ker_le {A V : Type*} [AddGroup A] [AddCommGroup V]
     [Module (ZMod p) B] [Module (ZMod p) V]
     (β : A →+ B) (f : A →+ V) (h : ∀ y, β y = 0 → f y = 0) :
     ∃ v : B →ₗ[ZMod p] V, ∀ y, v (β y) = f y := by
