@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Modulus
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
@@ -16,7 +15,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteRestriction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 
 /-!
-# Matrix coefficients, vacuum coefficients, and sharp data for unitary dual pairs
+# Matrix coefficients and sharp data for unitary dual pairs
 
 Let `E` be a CM field with CM type `Φ` and Weil data `W`, containing a primitive fourth and a
 primitive seventh root of unity, let `s`, `s′` be sign vectors on finite index types `n`, `n′`,
@@ -25,10 +24,9 @@ and let `b` be an automorphic character of `U(1)`
 
 For data `f, f′ ∈ 𝒮(Hom(S, T))` and `g ∈ G(s)`, the **matrix coefficient** of the pair Weil
 representation `ω_{1,b}` is `c_b(f, f′; g) = ⟨f′, ω_{1,b}(g, 1) f⟩`
-(`TauCeti.WeilData.weilMatrixCoeff`). For a finite point `γ ∈ G_f(n)` and a rank `M : ℕ`, the
-**vacuum coefficient** is `mc_{M,b}(γ) = (b(det γ) · Δ_f(γ)^M)⁻¹`
-(`TauCeti.WeilData.vacuumCoeff`), whose modulus is the `vacuumCoeffNorm`
-`[Ôⁿ : Ôⁿ ∩ γ⁻¹ Ôⁿ]^{-M/2}` (`TauCeti.WeilData.norm_vacuumCoeff`).
+(`TauCeti.WeilData.weilMatrixCoeff`). It is compared with the vacuum coefficient
+`mc_{M,b}(γ) = (b(det γ) · Δ_f(γ)^M)⁻¹` of a finite point `γ ∈ G_f(n)`
+(`TauCeti.WeilData.vacuumCoeff`, in `UnitaryGroup/Vacuum/Coefficient.lean`).
 
 When `f, f′` are fixed by the vacuum projection `P^A` above a set `A` of finite places,
 `γ ∈ G_f(n)` is supported on `A ∪ conj A`, and `g ∈ G(s)` has finite part integral on `A`, the
@@ -51,14 +49,12 @@ all signs of `s` agree and `b ∘ det` is trivial on `K₀` (`isSharp_dataVacuum
 
 ## Main definitions
 
-* `TauCeti.WeilData.vacuumCoeff`: the vacuum coefficient `(b(det γ) · Δ_f(γ)^M)⁻¹`.
 * `TauCeti.WeilData.weilMatrixCoeff`: the matrix coefficient `⟨f′, ω_{1,b}(g, 1) f⟩`.
 * `TauCeti.WeilData.IsClean`: cleanness of a datum on `Hom(S, T)`.
 * `TauCeti.WeilData.IsSharp`: sharpness of a finite datum for a subgroup `J` off `S₀` with mass `c`.
 
 ## Main results
 
-* `TauCeti.WeilData.norm_vacuumCoeff`: `‖mc_{M,b}(γ)‖ = [Ôⁿ : Ôⁿ ∩ γ⁻¹ Ôⁿ]^{-M/2}`.
 * `TauCeti.WeilData.projOn_pairWeilRep_mk_ofFinite_one`: `P^A ω_{1,b}(γ, 1) f = mc_{|n′|,b}(γ) • f`.
 * `TauCeti.WeilData.weilMatrixCoeff_ofFinite_mul`:
   `c_b(f, f′; γ g) = mc_{|n′|,b}(γ) · c_b(f, f′; g)`.
@@ -78,12 +74,9 @@ Adapted from `New.SiegelWeil.weilMatrixCoeff`, `New.SiegelWeil.IsClean`, `New.Si
 `New.SiegelWeil.weilMatrixCoeff_mul` in `grh/src/Lib/SiegelWeil/RallisInner/Doubling.lean` and
 `New.SiegelWeil.IsSharp.inf_supportedOn_le`, `New.SiegelWeil.IsSharp.isUnramifiedOn`,
 `New.SiegelWeil.IsSharp.weilMatrixCoeff_integrated_mul` in
-`grh/src/Lib/SiegelWeil/RallisInner/SharpData.lean`, and from `New.SiegelWeil.vacuumCoeff`,
-`New.SiegelWeil.norm_vacuumCoeff` and `New.SiegelWeil.vacuumCoeff_eq_one_of_mem` in
-`grh/src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean`, of
+`grh/src/Lib/SiegelWeil/RallisInner/SharpData.lean`, of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC). The last of these is `vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup` here,
-which gives the value `b(det γ)⁻¹` without assuming that `b ∘ det` is trivial.
+Anthropic, PBC).
 
 ## References
 
@@ -105,56 +98,6 @@ namespace TauCeti.WeilData
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-
-/-! ### Vacuum coefficients -/
-
-/-- The **vacuum coefficient** `mc_{M,b}(γ) = (b(det γ) · Δ_f(γ)^M)⁻¹` of a finite unitary
-element `γ ∈ G_f(n)` for exponent `M : ℕ` and automorphic character `b` of `U(1)`. -/
-def vacuumCoeff (M : ℕ) (b : normOneAutomorphicCharacters E) (γ : finiteAdelicUnitaryGroup E n) :
-    ℂ :=
-  ((b.val (finiteAdelicUnitaryGroup.detNormOneIdele E γ) : ℂ) *
-    W.finMultiplier (γ : GL n 𝔸ᶠ[E]) ^ M)⁻¹
-
-/-- The defining formula of `vacuumCoeff`. -/
-theorem vacuumCoeff_def (M : ℕ) (b : normOneAutomorphicCharacters E)
-    (γ : finiteAdelicUnitaryGroup E n) :
-    W.vacuumCoeff M b γ =
-      ((b.val (finiteAdelicUnitaryGroup.detNormOneIdele E γ) : ℂ) *
-        W.finMultiplier (γ : GL n 𝔸ᶠ[E]) ^ M)⁻¹ :=
-  (rfl)
-
-/-- The vacuum coefficient at the identity is `1`. -/
-@[simp]
-theorem vacuumCoeff_one (M : ℕ) (b : normOneAutomorphicCharacters E) :
-    W.vacuumCoeff M b (1 : finiteAdelicUnitaryGroup E n) = 1 := by
-  rw [vacuumCoeff_def, map_one, map_one, Units.val_one, OneMemClass.coe_one, finMultiplier_one,
-    one_pow, mul_one, inv_one]
-
-/-- The vacuum coefficient never vanishes. -/
-theorem vacuumCoeff_ne_zero (M : ℕ) (b : normOneAutomorphicCharacters E)
-    (γ : finiteAdelicUnitaryGroup E n) : W.vacuumCoeff M b γ ≠ 0 := by
-  rw [vacuumCoeff_def]
-  exact inv_ne_zero (mul_ne_zero (Units.ne_zero _) (pow_ne_zero M (W.finMultiplier_ne_zero _)))
-
-/-- The modulus of `vacuumCoeff` equals `finiteAdelicUnitaryGroup.vacuumCoeffNorm`. -/
-theorem norm_vacuumCoeff (M : ℕ) (b : normOneAutomorphicCharacters E)
-    (γ : finiteAdelicUnitaryGroup E n) :
-    ‖W.vacuumCoeff M b γ‖ = finiteAdelicUnitaryGroup.vacuumCoeffNorm M γ := by
-  rw [vacuumCoeff_def, norm_inv, norm_mul, norm_val_apply_normOneAutomorphicCharacters, one_mul,
-    norm_pow, finiteAdelicUnitaryGroup.vacuumCoeffNorm_def,
-    ← W.norm_finMultiplier_sq_eq_relIndexLattice γ]
-  have hpos : 0 < ‖W.finMultiplier (γ : GL n 𝔸ᶠ[E])‖ := norm_pos_iff.2 (W.finMultiplier_ne_zero _)
-  rw [← Real.rpow_natCast ‖W.finMultiplier (γ : GL n 𝔸ᶠ[E])‖ 2,
-    ← Real.rpow_mul hpos.le, neg_div, mul_neg, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero,
-    Real.rpow_neg hpos.le, Real.rpow_natCast]
-
-/-- On the integral subgroup `K₀`, the vacuum coefficient reduces to `b(det γ)⁻¹`. -/
-theorem vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup (M : ℕ)
-    (b : normOneAutomorphicCharacters E) {γ : finiteAdelicUnitaryGroup E n}
-    (hγ : γ ∈ integralAdelicUnitaryGroup E n) :
-    W.vacuumCoeff M b γ =
-      (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E γ) : ℂ)⁻¹ := by
-  rw [vacuumCoeff_def, W.finMultiplier_eq_one_of_mem hγ, one_pow, mul_one]
 
 /-! ### Matrix coefficients and vacuum-projection laws -/
 
