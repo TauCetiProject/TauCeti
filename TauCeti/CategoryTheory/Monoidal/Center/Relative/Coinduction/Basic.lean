@@ -32,8 +32,8 @@ induction functor `CategoryTheory.Functor.RelativeCenter.induction`, the right a
 right duals `Sᘁ` instead, with mates through right pairings. The central comonad
 of `F` is the forgetful functor followed by coinduction, and comparing coinduction with induction
 is what makes every object of `Z(F)` projective relative to that comonad when the global dimension
-of `C` is nonzero. This file constructs the functor; the adjunction is
-`CategoryTheory.Functor.RelativeCenter.coinductionForgetAdjunction`.
+of `C` is nonzero. This file constructs the functor; when the tensor unit of `C` is simple, the
+adjunction is `CategoryTheory.Functor.RelativeCenter.coinductionForgetAdjunction`.
 
 The natural formula for the half-braiding of a coend runs in the inverse direction,
 `F U ⊗ L_F V ⟶ L_F V ⊗ F U`. Its component from the summand of `T` to that of `S` is, up to
