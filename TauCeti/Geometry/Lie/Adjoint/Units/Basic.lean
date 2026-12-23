@@ -194,7 +194,6 @@ theorem groupLieAlgebraUnitsLieEquiv_symm_apply (x : R) :
 
 /-- Forgetting the bracket, `groupLieAlgebraUnitsLieEquiv` is the identification of the tangent
 space at the identity with the model space. -/
-@[simp]
 theorem groupLieAlgebraUnitsLieEquiv_toLinearEquiv :
     (groupLieAlgebraUnitsLieEquiv (R := R)).toLinearEquiv =
       groupLieAlgebraEquivModelVectorSpace (I := 𝓘(ℝ, R)) (G := Rˣ) :=
@@ -206,8 +205,8 @@ theorem groupLieAlgebraUnitsLieEquiv_tangentAd (g : Rˣ) (X : GroupLieAlgebra �
     groupLieAlgebraUnitsLieEquiv (tangentAd (I := 𝓘(ℝ, R)) g X) =
       (g : R) * groupLieAlgebraUnitsLieEquiv X * ((g⁻¹ : Rˣ) : R) := by
   obtain ⟨x, rfl⟩ := groupLieAlgebraUnitsLieEquiv.symm.surjective X
-  rw [LieEquiv.apply_symm_apply, groupLieAlgebraUnitsLieEquiv_symm_apply,
-    groupLieAlgebraUnitsLieEquiv_apply, tangentAd_units]
+  rw [LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply, groupLieAlgebraUnitsLieEquiv_symm_apply]
+  exact (groupLieAlgebraUnitsLieEquiv_apply _).trans (tangentAd_units g x)
 
 /-- The canonical identification of the Lie algebra of `Rˣ` with `R`, equipped with its associative
 commutator bracket: the identification with the tangent Lie algebra, followed by
