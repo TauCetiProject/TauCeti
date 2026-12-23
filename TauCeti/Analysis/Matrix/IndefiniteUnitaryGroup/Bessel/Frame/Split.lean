@@ -13,16 +13,17 @@ import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 /-!
 # The moved Bessel frame of the split form
 
-For an isometry `y` of the split form `splitGram ϱ T` over `𝕜 = ℝ` or `ℂ`, the moved frame
-consists of the vectors `y⁻¹ f_b`, `b = 0, …, ϱ`, where `f_b = besselFrame b` runs through the
-frame `e₀, …, e_{ϱ-1}, z`. They are the frame columns of `y⁻¹`
+For an isometry `y` of the split form `splitGram ϱ T` over a commutative star ring `𝕜`, the
+moved frame consists of the vectors `y⁻¹ f_b`, `b = 0, …, ϱ`, where `f_b = besselFrame b` runs
+through the frame `e₀, …, e_{ϱ-1}, z`. They are the frame columns of `y⁻¹`
 (`Matrix.GeneralLinearGroup.invCol besselFrame y`), and the points `TauCeti.frameOrbitPoint b y`
 viewed in Euclidean space.
 
 They are linearly independent and depend continuously on `y`, and left multiplication of `y` by an
-isometry fixing the frame does not change them. Their Euclidean Gram–Schmidt residuals and the
-coefficients of the frame in these residuals (`InnerProductSpace.gramSchmidtCoeffs`) are
-therefore continuous and invariant under the frame-fixing subgroup.
+isometry fixing the frame does not change them. Over `𝕜 = ℝ` or `ℂ`, their Euclidean Gram–Schmidt
+residuals and the coefficients of the frame in these residuals
+(`InnerProductSpace.gramSchmidtCoeffs`) are therefore continuous and invariant under the
+frame-fixing subgroup.
 
 ## Main definitions
 
@@ -52,7 +53,9 @@ open Matrix InnerProductSpace
 
 namespace TauCeti
 
-variable {𝕜 : Type*} [RCLike 𝕜] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+section Frame
+
+variable {𝕜 : Type*} [CommRing 𝕜] [StarRing 𝕜] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝕜}
 
 local notation "G" => unitaryGroupOf (splitGram ϱ T)
@@ -83,7 +86,7 @@ theorem linearIndependent_besselFrameVector (y : G) :
   GeneralLinearGroup.linearIndependent_invCol besselFrame_injective _
 
 /-- Each moved frame vector is continuous in the isometry. -/
-theorem continuous_besselFrameVector (b : Fin (ϱ + 1)) :
+theorem continuous_besselFrameVector [TopologicalSpace 𝕜] (b : Fin (ϱ + 1)) :
     Continuous fun y : G ↦ besselFrameVector y b :=
   (GeneralLinearGroup.continuous_invCol besselFrame b).comp continuous_subtypeVal
 
@@ -95,6 +98,15 @@ theorem besselFrameVector_mul_of_mem_frameFixingSubgroup {s : G}
   funext b
   rw [besselFrameVector_eq_toLp_frameOrbitPoint, besselFrameVector_eq_toLp_frameOrbitPoint,
     frameOrbitPoint_mul_of_mem_frameFixingSubgroup b hs]
+
+end Frame
+
+section GramSchmidt
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) 𝕜}
+
+local notation "G" => unitaryGroupOf (splitGram ϱ T)
 
 /-- The Gram–Schmidt residuals of the moved frame depend continuously on the isometry. -/
 theorem continuous_gramSchmidt_besselFrameVector (b : Fin (ϱ + 1)) :
@@ -108,5 +120,7 @@ theorem continuous_gramSchmidtCoeffs_besselFrameVector :
     Continuous fun y : G ↦ gramSchmidtCoeffs (𝕜 := 𝕜) (besselFrameVector y) :=
   Continuous.gramSchmidtCoeffs (continuous_pi continuous_besselFrameVector)
     linearIndependent_besselFrameVector
+
+end GramSchmidt
 
 end TauCeti

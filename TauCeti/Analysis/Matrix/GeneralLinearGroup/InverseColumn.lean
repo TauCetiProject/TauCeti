@@ -49,10 +49,10 @@ theorem invCol_apply (e : α → n) (g : GL n 𝕜) (a : α) (i : n) :
   rw [invCol_eq_toLp_col, PiLp.toLp_apply, Matrix.col_apply]
 
 /-- Columns of `g⁻¹` at distinct indices are linearly independent. -/
-theorem linearIndependent_invCol [IsArtinianRing 𝕜] {e : α → n} (he : Function.Injective e)
-    (g : GL n 𝕜) : LinearIndependent 𝕜 (invCol e g) := by
+theorem linearIndependent_invCol {e : α → n} (he : Function.Injective e) (g : GL n 𝕜) :
+    LinearIndependent 𝕜 (invCol e g) := by
   have hA : LinearIndependent 𝕜 ((g⁻¹ : GL n 𝕜) : Matrix n n 𝕜).col :=
-    Matrix.linearIndependent_col_iff_isUnit.mpr (g⁻¹ : GL n 𝕜).isUnit
+    Matrix.linearIndependent_cols_of_isUnit (g⁻¹ : GL n 𝕜).isUnit
   let f := (WithLp.linearEquiv 2 𝕜 (n → 𝕜)).symm
   exact (hA.map' f.toLinearMap (LinearMap.ker_eq_bot.mpr f.injective)).comp _ he
 
