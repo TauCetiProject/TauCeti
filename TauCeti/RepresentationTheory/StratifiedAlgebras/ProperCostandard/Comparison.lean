@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
 
 /-!
 # Comparing proper and ordinary costandards
 
-The comparison is an isomorphism precisely when every map from the ordinary
+The inclusion into the ordinary costandard gives weak lower support for the proper
+costandard. The comparison is an isomorphism precisely when every map from the ordinary
 costandard to an excluded envelope that kills the marked image is zero. It suffices to
 test maps to ordinary costandards within the stratum.
 
@@ -25,6 +27,8 @@ open CategoryTheory
 namespace TauCeti.StratifiedAlgebras
 
 universe u v w
+
+section Comparison
 
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
   {ι : ∀ j, L j ⟶ E j} {i : I}
@@ -49,6 +53,27 @@ theorem properCostandardSocle_toCostandard :
       costandardLift E i (ι i) h := by
   apply (cancel_mono (costandardι E i)).mp
   simp
+
+end Comparison
+
+section
+
+variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
+  {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i}
+
+/-- A proper costandard is supported on the weak lower set of its label. -/
+theorem supportedOn_properCostandard [Preorder I] [∀ k, Injective (E k)]
+    (hι : ∀ k, IsEssentialMono (ι k)) (j : I) :
+    D.supportedOn {k | k ≤ j} (properCostandard ι j) :=
+  (D.supportedOn _).prop_of_mono
+    (properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι j))
+    (supportedOn_costandard hι j)
+
+end
+
+variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
+  {ι : ∀ j, L j ⟶ E j} {i : I}
+  (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
 
 /-- The comparison is invertible if every ambient test for the proper costandard
 vanishes on the ordinary costandard. This direction needs no injectivity. -/

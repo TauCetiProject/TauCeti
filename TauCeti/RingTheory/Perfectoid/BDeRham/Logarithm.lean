@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.Ideal.AdicLogarithm
 
@@ -17,8 +17,9 @@ For a tilt element `ε` with `ε.untilt = 1`, this file constructs `t = log[ε]`
 logarithm at `[ε] - 1`. For a primitive compatible system of roots of unity over a complete
 perfectoid field of characteristic zero, it proves that `t` is associated to the image of the
 cyclotomic kernel generator `ξ`, generates the Fontaine kernel, is nonzero, and becomes a unit in
-`BDeRham`. These statements supply the de Rham logarithmic period with which crystalline
-logarithmic periods can be compared.
+`BDeRham`. The logarithm is natural for the maps of de Rham rings induced by ring
+homomorphisms (`PreTilt.bDeRhamPlusMap_bDeRhamLogarithm`). These statements supply the de Rham
+logarithmic period with which crystalline logarithmic periods can be compared.
 
 Evaluation uses the algebraic completeness of the defining Fontaine-kernel filtration.
 No topology on either native period carrier is selected here.
@@ -122,7 +123,48 @@ theorem bDeRhamLogarithm_sub_mu_mem_sq :
   simpa only [bDeRhamLogarithm_eq_adicLogOneAdd, Perfectoid.mu_eq, map_sub, map_one]
     using (J).adicLogOneAdd_sub_mem_sq ⟨_, toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε⟩
 
+/-- **Naturality of the de Rham logarithm.** The map `B_dR⁺(R) → B_dR⁺(S)` induced by a ring
+homomorphism `f : R →+* S` sends `log [ε]` to `log [f ε]`. -/
+@[simp]
+theorem bDeRhamPlusMap_bDeRhamLogarithm {S : Type*} [CommRing S] [Fact ¬IsUnit (p : S)]
+    [IsAdicComplete (span {(p : S)}) S]
+    [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus S p)) (BDeRhamPlus S p)]
+    (f : R →+* S) :
+    bDeRhamPlusMap p f (bDeRhamLogarithm ε hε) =
+      bDeRhamLogarithm (PreTilt.map p f ε) (by rw [PreTilt.untilt_natural, hε, map_one]) := by
+  have hmem : bDeRhamPlusMap p f (toBDeRhamPlus R p (teichmuller p ε) - 1) ∈
+      RingHom.ker (fontaineThetaBDeRhamPlus S p) := by
+    rw [RingHom.mem_ker, fontaineThetaBDeRhamPlus_bDeRhamPlusMap,
+      RingHom.mem_ker.mp (toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε), map_zero]
+  rw [bDeRhamLogarithm_eq_adicLogOneAdd, bDeRhamLogarithm_eq_adicLogOneAdd,
+    Ideal.map_adicLogOneAdd _ _ _ _ hmem]
+  congr 1
+  apply Subtype.ext
+  simp [_root_.WittVector.map_teichmuller]
+
 end General
+
+section LocalRing
+
+variable {R : Type*} [CommRing R] [IsDomain R] {p : ℕ} [Fact p.Prime]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R] [IsLocalRing (BDeRhamPlus R p)]
+
+/-- Let `R` be a domain with `p ≠ 0`, and let `B_dR⁺` be a local ring whose maximal ideal is the
+kernel of `θ`. If the sharp of `ε ^ (1 / p)` is not `1`, then the image of `φ⁻¹([ε] - 1)` is a unit
+of `B_dR⁺`. -/
+theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu (ε : PreTilt R p) (hp : (p : R) ≠ 0)
+    (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus R p) =
+      RingHom.ker (fontaineThetaBDeRhamPlus R p))
+    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt R p) p).symm ε) ≠ 1) :
+    IsUnit (toBDeRhamPlus R p
+      ((_root_.WittVector.frobeniusEquiv p (PreTilt R p)).symm (Perfectoid.mu p ε))) := by
+  rw [isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero _ _ hmax, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
+  have hinj := IsLocalization.injective (Localization.Away (p : R))
+    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp))
+  exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
+    (hinj (by simpa only [map_zero] using h))
+
+end LocalRing
 
 section PerfectoidField
 
@@ -139,19 +181,6 @@ local notation "μ" => Perfectoid.mu p ε
 local notation "ξ" => Perfectoid.xi p ε
 
 variable [CharZero C]
-/-- The image of `φ⁻¹([ε] - 1)` is a unit of the native de Rham plus ring. -/
-theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu
-    (hζ : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε) ≠ 1) :
-    IsUnit (toBDeRhamPlus (𝒪[C]) p
-      ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
-  rw [isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero _ _ maximalIdeal_bDeRhamPlus_integer,
-    fontaineThetaBDeRhamPlus_toBDeRhamPlus]
-  have hp0 : (p : 𝒪[C]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have hinj := IsLocalization.injective (Localization.Away (p : 𝒪[C]))
-    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp0))
-  exact fun h ↦ PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hζ
-    (hinj (by simpa only [map_zero] using h))
-
 /-- The logarithmic period is associated to the cyclotomic Fontaine-kernel generator. -/
 theorem associated_bDeRhamLogarithm_xi :
     Associated (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε))
@@ -160,6 +189,7 @@ theorem associated_bDeRhamLogarithm_xi :
   rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
   exact (associated_mul_unit_right _ _
     (isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) maximalIdeal_bDeRhamPlus_integer
       (hε.ne_one (Fact.out : p.Prime).one_lt))).symm
 
 /-- The logarithmic period generates Fontaine's kernel on the native plus ring. -/

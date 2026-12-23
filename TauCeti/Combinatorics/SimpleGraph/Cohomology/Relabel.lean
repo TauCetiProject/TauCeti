@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Module
 public import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
@@ -14,36 +15,13 @@ public import TauCeti.Combinatorics.SimpleGraph.Maps
 A graph isomorphism transports one-cochains by evaluating at inverse-image darts. This
 transport sends vertex coboundaries to vertex coboundaries and therefore induces an
 isomorphism on first cohomology. The construction is useful when graph-indexed algebraic
-parameters are classified by their cohomology classes.
+parameters are classified by their cohomology classes. For additive coefficients, relabelling
+commutes with the linear class map `SimpleGraph.FirstCohomology.mkLinear`.
 -/
 
 public section
 
-namespace TauCeti
-
-open SimpleGraph
-
-private theorem mapDart_iso_symm {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) (d : G.Dart) :
-    e.symm.toHom.mapDart (e.toHom.mapDart d) = d := by
-  rw [← Hom.mapDart_comp, e.symm_toHom_comp_toHom]
-  exact Hom.mapDart_id d
-
-private theorem mapDart_iso_comp {V W X : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {I : SimpleGraph X} (e : G ≃g H) (f : H ≃g I) (d : I.Dart) :
-    (f.comp e).symm.toHom.mapDart d =
-      e.symm.toHom.mapDart (f.symm.toHom.mapDart d) := by
-  have h : (f.comp e).symm.toHom = e.symm.toHom.comp f.symm.toHom := by
-    ext v
-    simp
-  rw [h]
-  exact Hom.mapDart_comp _ _ d
-
-end TauCeti
-
 namespace SimpleGraph
-
-open TauCeti
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
   (A : Type*) [CommGroup A]
@@ -64,12 +42,12 @@ def oneCochainsRelabel (e : G ≃g H) : G.oneCochains A ≃* H.oneCochains A whe
     ext d
     dsimp
     apply congrArg (σ : G.Dart → A)
-    exact mapDart_iso_symm e d
+    exact e.symm_mapDart_mapDart d
   right_inv σ := by
     ext d
     dsimp
     apply congrArg (σ : H.Dart → A)
-    exact mapDart_iso_symm e.symm d
+    exact e.symm.symm_mapDart_mapDart d
   map_mul' σ τ := by
     ext d
     rfl
@@ -98,7 +76,7 @@ theorem oneCochainsRelabel_comp {X : Type*} {I : SimpleGraph X}
   ext σ d
   simp only [oneCochainsRelabel_apply, MulEquiv.trans_apply]
   apply congrArg (σ : G.Dart → A)
-  exact mapDart_iso_comp e f d
+  exact Iso.comp_symm_mapDart e f d
 
 /-- Relabelling carries the coboundary of a vertex function to the coboundary of its
 inverse-image relabelling. -/
@@ -150,5 +128,17 @@ theorem firstCohomologyRelabel_comp {X : Type*} {I : SimpleGraph X}
   simp only [firstCohomologyRelabel_mk, MulEquiv.trans_apply]
   rw [oneCochainsRelabel_comp]
   rfl
+
+/-- For additive coefficients, relabelling the class of a cochain gives the class of its
+relabelling, the class being taken by the linear class map. -/
+@[simp]
+theorem firstCohomologyRelabel_mkLinear {R B : Type*} [Semiring R] [AddCommGroup B] [Module R B]
+    (e : G ≃g H) (σ : Additive (G.oneCochains (Multiplicative B))) :
+    Additive.ofMul (firstCohomologyRelabel (Multiplicative B) e
+        (FirstCohomology.mkLinear G R B σ).toMul) =
+      FirstCohomology.mkLinear H R B
+        (.ofMul (oneCochainsRelabel (Multiplicative B) e σ.toMul)) := by
+  rw [FirstCohomology.mkLinear_apply, FirstCohomology.mkLinear_apply, toMul_ofMul, toMul_ofMul,
+    firstCohomologyRelabel_mk]
 
 end SimpleGraph
