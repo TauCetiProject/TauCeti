@@ -205,6 +205,7 @@ theorem coeff_derivationMulEquivLoopTangentKer_apply_ofConv
 
 /-- **The infinitesimal part of `1 + ε x`** is `x`: the series of infinitesimal parts of the
 coefficients of its value at `h` is `x h`. -/
+@[simp]
 theorem map_sndHom_derivationMulEquivLoopTangentKer_apply_ofConv
     (x : Multiplicative (Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩))) (h : H) :
     ((derivationMulEquivLoopTangentKer k H R x : WithConv (H →ₐ[k] R[ε]⸨X⸩)).ofConv h).map

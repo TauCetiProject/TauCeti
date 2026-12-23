@@ -49,6 +49,7 @@ theorem dualNumberMap_inl (f : A →ₐ[R] B) (a : A) :
   ext <;> simp
 
 /-- On constants, `f.dualNumberMap` is `f`. -/
+@[simp]
 theorem dualNumberMap_comp_inlAlgHom (f : A →ₐ[R] B) :
     f.dualNumberMap.comp (inlAlgHom R A A) = (inlAlgHom R B B).comp f :=
   AlgHom.ext (dualNumberMap_inl f)

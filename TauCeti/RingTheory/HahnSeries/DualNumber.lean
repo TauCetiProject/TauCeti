@@ -120,6 +120,7 @@ theorem dualNumberEquiv_symm_eps :
   ext g <;> by_cases hg : g = 0 <;> simp [hg, coeff_one]
 
 /-- The inverse isomorphism carries a series over `A` to the same series over `A[ε]`. -/
+@[simp]
 theorem dualNumberEquiv_symm_comp_inlAlgHom :
     (dualNumberEquiv (Γ := Γ) (A := A) R).symm.toAlgHom.comp (inlAlgHom R A⟦Γ⟧ A⟦Γ⟧) =
       mapAlgHom (Γ := Γ) (inlAlgHom R A A) := by

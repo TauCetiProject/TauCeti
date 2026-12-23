@@ -199,6 +199,7 @@ theorem epsMulEpsAlgHom_inl (b : B) : epsMulEpsAlgHom R B (inl b) = inl (inl b) 
   DualNumber.lift_apply_inl _ b
 
 /-- The homomorphism `epsMulEpsAlgHom` restricts to the inclusion of the constants. -/
+@[simp]
 theorem epsMulEpsAlgHom_comp_inlAlgHom :
     (epsMulEpsAlgHom R B).comp (inlAlgHom R B B) =
       (inlAlgHom R B[ε] B[ε]).comp (inlAlgHom R B B) :=

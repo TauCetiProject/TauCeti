@@ -134,6 +134,7 @@ lemma mapValue_apply (phi : B →ₐ[R] C)
 
 /-- Postcomposition is semilinear in the coefficients: scaling a tangent vector by `b` and then
 applying `phi` scales its image by `phi b`. -/
+@[simp]
 theorem mapValue_smul (phi : B →ₐ[R] C) (b : B)
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     mapValue phi (b • d) = phi b • mapValue phi d := by
