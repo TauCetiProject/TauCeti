@@ -23,13 +23,14 @@ by `IsSelfAdjoint.existsUnique_semiboundedForm`.
 
 ## Main results
 
-* `TauCeti.mem_domain_sqrtPosPart_freeHamiltonian_iff`: the domain of `H₀ ^ (1/2)` is `H¹(E; F)`.
+* `TauCeti.mem_domain_sqrtPosPart_freeHamiltonian_iff_memSobolev`: the domain of `H₀ ^ (1/2)` is
+  `H¹(E; F)`.
 * `TauCeti.norm_sq_sqrtPosPart_freeHamiltonian`,
   `TauCeti.norm_sq_sqrtPosPart_freeHamiltonian_eq_sum`: the value of `‖H₀ ^ (1/2) u‖²` on the
   Fourier side and in terms of the first derivatives.
-* `TauCeti.mem_domain_iff_of_operator_eq_freeHamiltonian`,
+* `TauCeti.mem_domain_iff_memSobolev_of_operator_eq_freeHamiltonian`,
   `TauCeti.re_form_self_of_operator_eq_freeHamiltonian`,
-  `TauCeti.re_form_self_of_operator_eq_freeHamiltonian_eq_sum`: the domain and the values of the
+  `TauCeti.re_form_self_eq_sum_of_operator_eq_freeHamiltonian`: the domain and the values of the
   closed form of `H₀`.
 
 ## References
@@ -52,7 +53,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [CompleteSpace F] {m : ℝ}
 
 /-- The first moment of the diagonal measure of `H₀` at `u` is `(2m)⁻¹ |u|²_{\dot H^1}`. -/
-private theorem lintegral_spectralPVM_freeHamiltonian_diag (hm : 0 < m)
+private theorem lintegral_spectralPVM_freeHamiltonian_diag (hm : 0 ≤ m)
     (u : Lp F 2 (volume : Measure E)) :
     ∫⁻ t, ENNReal.ofReal (max t 0)
         ∂((freeHamiltonian F m).spectralPVM (isSelfAdjoint_freeHamiltonian m)).diag u =
@@ -72,15 +73,15 @@ private theorem lintegral_spectralPVM_freeHamiltonian_diag (hm : 0 < m)
 /-! ### The square root -/
 
 /-- **The domain of the square root of the free Hamiltonian is the Sobolev space `H¹`.** -/
-theorem mem_domain_sqrtPosPart_freeHamiltonian_iff (hm : 0 < m) {u : Lp F 2 (volume : Measure E)} :
+theorem mem_domain_sqrtPosPart_freeHamiltonian_iff_memSobolev (hm : 0 < m)
+    {u : Lp F 2 (volume : Measure E)} :
     u ∈ ((freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)).domain ↔
       MemSobolev 1 2 (u : 𝓢'(E, F)) := by
-  rw [IsSelfAdjoint.mem_sqrtPosPart_domain_iff, lintegral_spectralPVM_freeHamiltonian_diag hm,
-    ← Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev zero_le_one, lt_top_iff_ne_top, ne_eq,
-    ne_eq, not_iff_not, ENNReal.mul_eq_top]
-  simp [hm]
+  rw [IsSelfAdjoint.mem_sqrtPosPart_domain_iff, lintegral_spectralPVM_freeHamiltonian_diag hm.le,
+    ← Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev zero_le_one]
+  simp [lt_top_iff_ne_top, ENNReal.mul_eq_top, hm]
 
-private theorem norm_sq_sqrtPosPart_freeHamiltonian_eq_toReal (hm : 0 < m)
+private theorem norm_sq_sqrtPosPart_freeHamiltonian_eq_toReal (hm : 0 ≤ m)
     (u : ((freeHamiltonian (E := E) F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)).domain) :
     ‖(freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m) u‖ ^ 2 =
       (2 * m)⁻¹ * (Lp.eHomogeneousSobolevNorm (u : Lp F 2 (volume : Measure E)) 1 ^ 2).toReal := by
@@ -88,8 +89,8 @@ private theorem norm_sq_sqrtPosPart_freeHamiltonian_eq_toReal (hm : 0 < m)
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)]
 
 /-- **The square root of the free Hamiltonian on the Fourier side**:
-`‖H₀ ^ (1/2) u‖² = ∫ 4π² ‖ξ‖² / (2m) ‖𝓕 u ξ‖² dξ` for `u ∈ H¹`. -/
-theorem norm_sq_sqrtPosPart_freeHamiltonian (hm : 0 < m)
+`‖H₀ ^ (1/2) u‖² = ∫ 4π² ‖ξ‖² / (2m) ‖𝓕 u ξ‖² dξ` for `u` in the domain. -/
+theorem norm_sq_sqrtPosPart_freeHamiltonian (hm : 0 ≤ m)
     (u : ((freeHamiltonian (E := E) F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)).domain) :
     ‖(freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m) u‖ ^ 2 =
       ∫ ξ, 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) *
@@ -115,7 +116,7 @@ theorem norm_sq_sqrtPosPart_freeHamiltonian (hm : 0 < m)
 /-- **The square root of the free Hamiltonian and the gradient**:
 `‖H₀ ^ (1/2) u‖² = (2m)⁻¹ ∑ᵢ ‖∂ᵢ u‖²`, where the `∂ᵢ u ∈ L²` are the distributional derivatives of
 `u` along an orthonormal basis. -/
-theorem norm_sq_sqrtPosPart_freeHamiltonian_eq_sum (hm : 0 < m) {ι : Type*} [Fintype ι]
+theorem norm_sq_sqrtPosPart_freeHamiltonian_eq_sum (hm : 0 ≤ m) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E)
     (u : ((freeHamiltonian (E := E) F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)).domain)
     {d : ι → Lp F 2 (volume : Measure E)}
@@ -142,7 +143,7 @@ theorem isLowerBound_zero_of_operator_eq_freeHamiltonian (hm : 0 ≤ m) : q.IsLo
   simpa using re_inner_freeHamiltonian_self_nonneg hm x
 
 include hq h in
-private theorem exists_form_eq (hm : 0 < m) :
+private theorem exists_form_eq (hm : 0 ≤ m) :
     q.domain = ((freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)).domain ∧
       ∀ (u : q.domain)
         (hu : (u : Lp F 2 (volume : Measure E)) ∈
@@ -150,7 +151,7 @@ private theorem exists_form_eq (hm : 0 < m) :
         (q.form u u).re =
           ‖(freeHamiltonian F m).sqrtPosPart (isSelfAdjoint_freeHamiltonian m)
             ⟨(u : Lp F 2 (volume : Measure E)), hu⟩‖ ^ 2 := by
-  have h₀ := isLowerBound_zero_of_operator_eq_freeHamiltonian hq hd h hm.le
+  have h₀ := isLowerBound_zero_of_operator_eq_freeHamiltonian hq hd h hm
   have key {A : Lp F 2 (volume : Measure E) →ₗ.[ℂ] Lp F 2 (volume : Measure E)}
       (hA : IsSelfAdjoint A) (hqA : q.operator hd = A) : q.domain = (A.sqrtPosPart hA).domain ∧
         ∀ (u : q.domain) (hu : (u : Lp F 2 (volume : Measure E)) ∈ (A.sqrtPosPart hA).domain),
@@ -164,14 +165,14 @@ private theorem exists_form_eq (hm : 0 < m) :
 include hq h in
 /-- **The form domain of the free Hamiltonian is the Sobolev space `H¹`**: a closed form that
 represents `H₀` has domain `H¹(E; F)`. -/
-theorem mem_domain_iff_of_operator_eq_freeHamiltonian (hm : 0 < m)
+theorem mem_domain_iff_memSobolev_of_operator_eq_freeHamiltonian (hm : 0 < m)
     {u : Lp F 2 (volume : Measure E)} : u ∈ q.domain ↔ MemSobolev 1 2 (u : 𝓢'(E, F)) := by
-  rw [(exists_form_eq hq hd h hm).1, mem_domain_sqrtPosPart_freeHamiltonian_iff hm]
+  rw [(exists_form_eq hq hd h hm.le).1, mem_domain_sqrtPosPart_freeHamiltonian_iff_memSobolev hm]
 
 include hq h in
 /-- **The closed form of the free Hamiltonian on the Fourier side**:
-`q u u = ∫ 4π² ‖ξ‖² / (2m) ‖𝓕 u ξ‖² dξ` for `u ∈ H¹`. -/
-theorem re_form_self_of_operator_eq_freeHamiltonian (hm : 0 < m) (u : q.domain) :
+`q u u = ∫ 4π² ‖ξ‖² / (2m) ‖𝓕 u ξ‖² dξ` for `u` in the domain of `q`. -/
+theorem re_form_self_of_operator_eq_freeHamiltonian (hm : 0 ≤ m) (u : q.domain) :
     (q.form u u).re = ∫ ξ, 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) *
       ‖(𝓕 (u : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E)) ξ‖ ^ 2 := by
   obtain ⟨hdom, hform⟩ := exists_form_eq hq hd h hm
@@ -179,8 +180,8 @@ theorem re_form_self_of_operator_eq_freeHamiltonian (hm : 0 < m) (u : q.domain) 
 
 include hq h in
 /-- **The closed form of the free Hamiltonian is the Dirichlet form**:
-`q u u = (2m)⁻¹ ∑ᵢ ‖∂ᵢ u‖²` for `u ∈ H¹`. -/
-theorem re_form_self_of_operator_eq_freeHamiltonian_eq_sum (hm : 0 < m) {ι : Type*} [Fintype ι]
+`q u u = (2m)⁻¹ ∑ᵢ ‖∂ᵢ u‖²` for `u` in the domain of `q` with derivatives `∂ᵢ u ∈ L²`. -/
+theorem re_form_self_eq_sum_of_operator_eq_freeHamiltonian (hm : 0 ≤ m) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (u : q.domain) {d : ι → Lp F 2 (volume : Measure E)}
     (hd' : ∀ i, ∂_{b i} ((u : Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) = d i) :
     (q.form u u).re = (2 * m)⁻¹ * ∑ i, ‖d i‖ ^ 2 := by

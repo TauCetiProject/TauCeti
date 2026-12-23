@@ -39,16 +39,18 @@ theorem gaussian_mem_domain : gaussian.toLp 2 volume ∈
 theorem norm_sq_sqrtPosPart_gaussian :
     ‖(freeHamiltonian ℂ (1 / 2)).sqrtPosPart (isSelfAdjoint_freeHamiltonian (E := ℝ) _)
       ⟨gaussian.toLp 2 volume, gaussian_mem_domain⟩‖ ^ 2 = Real.pi / √2 := by
-  rw [norm_sq_sqrtPosPart_freeHamiltonian_eq_sum one_half_pos (OrthonormalBasis.singleton (Fin 1) ℝ)
-      ⟨gaussian.toLp 2 volume, gaussian_mem_domain⟩
-      (d := fun _ ↦ (∂_{(1 : ℝ)} gaussian : 𝓢(ℝ, ℂ)).toLp 2 volume)
-      fun i ↦ by
-        dsimp only
-        rw [OrthonormalBasis.singleton_apply, Lp.toTemperedDistribution_toLp_eq,
-          Lp.toTemperedDistribution_toLp_eq, lineDerivOp_toTemperedDistributionCLM_eq],
-    Fintype.sum_unique, gaussian, norm_toLp_lineDerivOp_one_gaussian_sq, Complex.ofReal_re,
-    Complex.norm_real, Real.norm_eq_abs, sq_abs, div_mul_cancel_right₀ Real.pi_ne_zero,
-    Real.sqrt_inv]
+  have hd : ∀ i : Fin 1, ∂_{OrthonormalBasis.singleton (Fin 1) ℝ i}
+      ((gaussian.toLp 2 volume : Lp ℂ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) =
+        ((∂_{(1 : ℝ)} gaussian : 𝓢(ℝ, ℂ)).toLp 2 volume : Lp ℂ 2 (volume : Measure ℝ)) := by
+    intro i
+    rw [OrthonormalBasis.singleton_apply, Lp.toTemperedDistribution_toLp_eq,
+      Lp.toTemperedDistribution_toLp_eq, lineDerivOp_toTemperedDistributionCLM_eq]
+  rw [norm_sq_sqrtPosPart_freeHamiltonian_eq_sum one_half_pos.le
+      (OrthonormalBasis.singleton (Fin 1) ℝ) ⟨gaussian.toLp 2 volume, gaussian_mem_domain⟩
+      (d := fun _ ↦ (∂_{(1 : ℝ)} gaussian : 𝓢(ℝ, ℂ)).toLp 2 volume) hd,
+    gaussian, norm_toLp_lineDerivOp_one_gaussian_sq]
+  simp
   field_simp
+  simp
 
 end TauCeti.Examples.FreeHamiltonian
