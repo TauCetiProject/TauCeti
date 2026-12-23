@@ -37,6 +37,10 @@ the restricted adjunction on `AdicCompleteAlg` (`CommAlgCat.AdicCompleteAlg.comp
 `I = Ideal.span {a}` and `S` is flat over `R`, completed base change preserves `IsSMulRegular _ a`
 (`CommAlgCat.isSMulRegular_completedExtendScalars_obj`).
 
+For `F : R →+* R` with `I.map F = I`, a natural transformation between the underlying ring
+functors of `Θ, Θ' : C ⥤ CommAlgCat R` lying over `F` extends to the `I`-adic completions
+(`CommAlgCat.adicCompletionTwist`), sending the class of `x` to the class of its image.
+
 ## Provenance
 
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
@@ -44,6 +48,9 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 `src/Lib/PadicComparison/Completion.lean` (`New.Variety.algCompletion`,
 `New.Variety.algCompletion.of`) and `src/Lib/PadicComparison/Crystalline/ComparisonMap.lean`
 (`New.Variety.crysBaseChange`, `New.Variety.toCrysBaseChange`, `New.Variety.crysBaseChangeAdj`).
+`CommAlgCat.adicCompletionTwist` generalizes the completion step of
+`New.Variety.exists_period_twist` in `src/Lib/PadicComparison/CrystallineFrobenius.lean` of the
+same repository.
 -/
 
 public section
@@ -51,7 +58,7 @@ public section
 open CategoryTheory
 open scoped TensorProduct
 
-universe u v w
+universe u v w u₁ v₁
 
 namespace CommAlgCat
 
@@ -449,5 +456,106 @@ theorem isSMulRegular_completedExtendScalars_obj [Module.Flat R S] (a : R)
   exact hgoal
 
 end CompletedBaseChange
+
+section AdicCompletionTwist
+
+variable {R : Type u} [CommRing R] (I : Ideal R) (hI : I.FG) (F : R →+* R) (hIF : I.map F = I)
+
+include hIF in
+/-- A ring map `g : X → T` of `R`-algebras lying over `F` carries `I X` into `I T`. -/
+theorem map_le_comap_of_comp_algebraMap {X T : Type*} [CommRing X] [CommRing T] [Algebra R X]
+    [Algebra R T] (g : X →+* T) (hg : g.comp (algebraMap R X) = (algebraMap R T).comp F) :
+    I.map (algebraMap R X) ≤ (I.map (algebraMap R T)).comap g := by
+  rw [← Ideal.map_le_iff_le_comap, Ideal.map_map, hg, ← Ideal.map_map, hIF]
+
+variable {C : Type u₁} [Category.{v₁} C] {Θ Θ' : C ⥤ CommAlgCat.{w} R}
+  (s : Θ ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w} ⟶
+    Θ' ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w})
+  (hs : ∀ c, ((s.app c).hom : Θ.obj c →+* Θ'.obj c).comp (algebraMap R (Θ.obj c)) =
+    (algebraMap R (Θ'.obj c)).comp F)
+
+variable (A A' : CommAlgCat.{w} R) (f : A →+* A')
+  (hf : f.comp (algebraMap R A) = (algebraMap R A').comp F)
+
+include hI hIF hf in
+/-- A ring map `f : A → A'` of `R`-algebras lying over `F`, extended to the `I`-adic completions. -/
+noncomputable def adicCompletionTwistMap :
+    (adicCompletion R I).obj A →+* (adicCompletion R I).obj A' :=
+  haveI := isAdicComplete_adicCompletion R I hI A'
+  AdicCompletion.liftOfComplete (J := I.map (algebraMap R ((adicCompletion R I).obj A')))
+    ((algebraMap A' ((adicCompletion R I).obj A')).comp f)
+    (by
+      have h : ((algebraMap A' ((adicCompletion R I).obj A')).comp f).comp (algebraMap R A) =
+          (algebraMap R ((adicCompletion R I).obj A')).comp F := RingHom.ext fun r ↦
+        (congrArg (algebraMap A' ((adicCompletion R I).obj A')) (RingHom.congr_fun hf r)).trans
+          (IsScalarTower.algebraMap_apply R A' ((adicCompletion R I).obj A') (F r)).symm
+      rw [Ideal.map_map, h, ← Ideal.map_map, hIF])
+
+/-- `adicCompletionTwistMap` sends the class of `x` to the class of `f x`. -/
+theorem adicCompletionTwistMap_of (x : A) :
+    adicCompletionTwistMap I hI F hIF A A' f hf
+        (AdicCompletion.of (I.map (algebraMap R A)) A x) =
+      AdicCompletion.of (I.map (algebraMap R A')) A' (f x) :=
+  haveI := isAdicComplete_adicCompletion R I hI A'
+  AdicCompletion.liftOfComplete_of _ _ x
+
+/-- `adicCompletionTwistMap` on the image of `A`. -/
+theorem adicCompletionTwistMap_algebraMap (x : A) :
+    adicCompletionTwistMap I hI F hIF A A' f hf (algebraMap A ((adicCompletion R I).obj A) x) =
+      algebraMap A' ((adicCompletion R I).obj A') (f x) :=
+  haveI := isAdicComplete_adicCompletion R I hI A'
+  AdicCompletion.liftOfComplete_algebraMap _ _ x
+
+/-- `adicCompletionTwistMap` lies over `F`. -/
+theorem adicCompletionTwistMap_comp_algebraMap :
+    (adicCompletionTwistMap I hI F hIF A A' f hf).comp
+        (algebraMap R ((adicCompletion R I).obj A)) =
+      (algebraMap R ((adicCompletion R I).obj A')).comp F := by
+  refine RingHom.ext fun r ↦ ?_
+  simp only [RingHom.comp_apply]
+  rw [IsScalarTower.algebraMap_apply R A ((adicCompletion R I).obj A) r,
+    adicCompletionTwistMap_algebraMap,
+    IsScalarTower.algebraMap_apply R A' ((adicCompletion R I).obj A') (F r)]
+  exact congrArg _ (RingHom.congr_fun hf r)
+
+/-- **Twists of adic completions.** A natural transformation `s` between the underlying ring
+functors of `Θ` and `Θ'` lying over `F : R →+* R` with `I.map F = I` extends to the `I`-adic
+completions, sending the class of `x` to the class of `s x` (`adicCompletionTwist_app_of`). -/
+noncomputable def adicCompletionTwist :
+    (Θ ⋙ adicCompletion R I) ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w} ⟶
+      (Θ' ⋙ adicCompletion R I) ⋙ forget₂ (CommAlgCat.{w} R) CommRingCat.{w} where
+  app c := CommRingCat.ofHom
+    (adicCompletionTwistMap I hI F hIF (Θ.obj c) (Θ'.obj c) (s.app c).hom (hs c))
+  naturality c d f := by
+    have := isAdicComplete_adicCompletion R I hI (Θ'.obj d)
+    apply CommRingCat.hom_ext
+    refine AdicCompletion.ringHom_ext (J := I.map (algebraMap R ((adicCompletion R I).obj
+      (Θ'.obj d)))) (hI.map _) ?_ ?_ ?_
+    · rw [Ideal.map_algebraMap_map_algebraMap]
+      refine map_le_comap_of_comp_algebraMap I F hIF _ (RingHom.ext fun r ↦ ?_)
+      exact (congrArg _ (((adicCompletion R I).map (Θ.map f)).hom.commutes r)).trans
+        (RingHom.congr_fun (adicCompletionTwistMap_comp_algebraMap I hI F hIF _ _ _ (hs d)) r)
+    · rw [Ideal.map_algebraMap_map_algebraMap]
+      refine map_le_comap_of_comp_algebraMap I F hIF _ (RingHom.ext fun r ↦ ?_)
+      exact (congrArg _ (RingHom.congr_fun
+        (adicCompletionTwistMap_comp_algebraMap I hI F hIF _ _ _ (hs c)) r)).trans
+        (((adicCompletion R I).map (Θ'.map f)).hom.commutes (F r))
+    · refine RingHom.ext fun x ↦ ?_
+      change adicCompletionTwistMap I hI F hIF _ _ _ (hs d)
+          (((adicCompletion R I).map (Θ.map f)).hom (AdicCompletion.of _ _ x)) =
+        ((adicCompletion R I).map (Θ'.map f)).hom
+          (adicCompletionTwistMap I hI F hIF _ _ _ (hs c) (AdicCompletion.of _ _ x))
+      rw [adicCompletion_map_hom, adicCompletion_map_hom, AdicCompletion.mapₐ_of,
+        adicCompletionTwistMap_of, adicCompletionTwistMap_of, AdicCompletion.mapₐ_of]
+      exact congrArg _ (ConcreteCategory.congr_hom (s.naturality f) x)
+
+/-- `adicCompletionTwist` sends the class of `x` to the class of `s x`. -/
+theorem adicCompletionTwist_app_of (c : C) (x : Θ.obj c) :
+    ((adicCompletionTwist I hI F hIF s hs).app c).hom
+        (AdicCompletion.of (I.map (algebraMap R (Θ.obj c))) _ x) =
+      AdicCompletion.of (I.map (algebraMap R (Θ'.obj c))) (Θ'.obj c) ((s.app c).hom x) :=
+  adicCompletionTwistMap_of I hI F hIF _ _ _ (hs c) x
+
+end AdicCompletionTwist
 
 end CommAlgCat
