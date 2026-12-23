@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 
 /-!
@@ -42,6 +43,9 @@ spectrum of a field, which is flat and surjective, so it is an epimorphism of sc
 (`AlgebraicGeometry.Scheme.Hom.epi_of_codomain_Spec_field`). In particular this covers the
 spectrum of a homomorphism of fields.
 
+Conversely, every epimorphism of schemes is injective on global functions, because a global
+function on `Y` is a morphism from `Y` to the affine line.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.epi_of_surjective_of_stalkMap_injective`: a surjective morphism
@@ -57,6 +61,8 @@ spectrum of a homomorphism of fields.
 * `AlgebraicGeometry.Scheme.Hom.epi_of_codomain_Spec_field`: every morphism from the spectrum of
   a nonzero ring to the spectrum of a field, for instance the spectrum of a homomorphism of fields,
   is an epimorphism of schemes.
+* `AlgebraicGeometry.Scheme.Hom.appTop_injective_of_epi`: an epimorphism of schemes is injective on
+  global functions.
 
 ## References
 
@@ -158,5 +164,13 @@ instance epi_of_codomain_Spec_field {K : Type u} [Field K] {R : CommRingCat.{u}}
     rw [HasRingHomProperty.Spec_iff (P := @Flat)]
     exact .of_isField (Field.toIsField _) _
   exact Flat.epi_of_flat_of_surjective _
+
+/-- Pullback of global functions along an epimorphism of schemes is injective. -/
+theorem appTop_injective_of_epi (f : X ⟶ Y) [Epi f] : Function.Injective f.appTop := by
+  -- `Γ` is a right adjoint functor on `Schemeᵒᵖ`, so it sends the monomorphism `f.op` to a
+  -- monomorphism, which is an injective ring homomorphism.
+  have h := ConcreteCategory.injective_of_mono_of_preservesPullback (Scheme.Γ.map f.op)
+  rw [Scheme.Γ_map_op] at h
+  exact h
 
 end AlgebraicGeometry.Scheme.Hom
