@@ -27,11 +27,13 @@ is the leg of a cone (`SSet.Edge.exists_slice_leg_edge_eq_of_vertex`), and an ed
 points of two cones lifts to an edge between the cones as soon as some `2`-simplex exhibits it as
 compatible with the legs (`SSet.Edge.exists_slice_edge_map_π_eq_of_vertex`). So for a quasicategory
 every object over `p k` in the homotopy category is the leg of a cone
-(`SSet.slice.exists_eq_over_mk`), and every morphism over `p k` between legs comes from the homotopy
-category of the slice (`SSet.slice.exists_map_π_eq_left`). Dually for cocones
+(`CategoryTheory.Over.exists_eq_mk_homMk_slice_leg`), and every morphism over `p k` between legs
+comes from the homotopy category of the slice
+(`CategoryTheory.Over.Hom.exists_map_slice_π_eq_left`). Dually for cocones
 (`SSet.Edge.exists_coslice_leg_edge_eq_of_vertex`,
-`SSet.Edge.exists_coslice_edge_map_π_eq_of_vertex`, `SSet.coslice.exists_eq_under_mk`,
-`SSet.coslice.exists_map_π_eq_right`).
+`SSet.Edge.exists_coslice_edge_map_π_eq_of_vertex`,
+`CategoryTheory.Under.exists_eq_mk_homMk_coslice_leg`,
+`CategoryTheory.Under.Hom.exists_map_coslice_π_eq_right`).
 
 ## References
 
@@ -154,17 +156,19 @@ lemma _root_.SSet.Edge.exists_slice_edge_map_π_eq_of_vertex {x x' : (slice p) _
 
 /-- An object over the class of `p k` in the homotopy category is given by the leg of a cone over
 the diagram `p` on a point. -/
-lemma exists_eq_over_mk [Quasicategory C] (X : Over (HomotopyCategory.mk (p.app _ k))) :
+lemma _root_.CategoryTheory.Over.exists_eq_mk_homMk_slice_leg [Quasicategory C]
+    (X : Over (HomotopyCategory.mk (p.app _ k))) :
     ∃ x : (slice p) _⦋0⦌, X = Over.mk (homMk (leg x k)) := by
-  obtain ⟨W, ⟨⟨⟩⟩, b⟩ := X
+  obtain ⟨W, b, rfl⟩ := Over.mk_surjective X
   induction W with | mk w
   obtain ⟨f, rfl⟩ := homMk_surjective (x := w) (y := p.app _ k) b
   obtain ⟨x, rfl, hx⟩ := f.exists_slice_leg_edge_eq_of_vertex
-  exact ⟨x, by rw [Edge.ext hx]; rfl⟩
+  exact ⟨x, by rw [Edge.ext hx]⟩
 
 /-- A morphism over the class of `p k` in the homotopy category is the image of a morphism of the
 homotopy category of the slice over `p`. -/
-lemma exists_map_π_eq_left [Quasicategory C] {x x' : (slice p) _⦋0⦌}
+lemma _root_.CategoryTheory.Over.Hom.exists_map_slice_π_eq_left [Quasicategory C]
+    {x x' : (slice p) _⦋0⦌}
     (a : Over.mk (homMk (leg x k)) ⟶ Over.mk (homMk (leg x' k))) :
     ∃ φ : HomotopyCategory.mk x ⟶ HomotopyCategory.mk x',
       (mapHomotopyCategory (π p)).map φ = a.left := by
@@ -172,7 +176,7 @@ lemma exists_map_π_eq_left [Quasicategory C] {x x' : (slice p) _⦋0⦌}
   obtain ⟨t⟩ := (homMk_comp_homMk_eq_iff α (leg x' k) (leg x k)).1
     ((congrArg (· ≫ _) hα).trans (Over.w a))
   obtain ⟨η, rfl⟩ := α.exists_slice_edge_map_π_eq_of_vertex t
-  exact ⟨homMk η, hα⟩
+  exact ⟨homMk η, (mapHomotopyCategory_map_homMk _ _).trans hα⟩
 
 end Vertex
 
@@ -280,17 +284,19 @@ lemma _root_.SSet.Edge.exists_coslice_edge_map_π_eq_of_vertex {x x' : (coslice 
 
 /-- An object under the class of `p k` in the homotopy category is given by the leg of a cocone
 under the diagram `p` on a point. -/
-lemma exists_eq_under_mk [Quasicategory C] (X : Under (HomotopyCategory.mk (p.app _ k))) :
+lemma _root_.CategoryTheory.Under.exists_eq_mk_homMk_coslice_leg [Quasicategory C]
+    (X : Under (HomotopyCategory.mk (p.app _ k))) :
     ∃ x : (coslice p) _⦋0⦌, X = Under.mk (homMk (leg x k)) := by
-  obtain ⟨⟨⟨⟩⟩, W, b⟩ := X
+  obtain ⟨W, b, rfl⟩ := Under.mk_surjective X
   induction W with | mk w
   obtain ⟨f, rfl⟩ := homMk_surjective (x := p.app _ k) (y := w) b
   obtain ⟨x, rfl, hx⟩ := f.exists_coslice_leg_edge_eq_of_vertex
-  exact ⟨x, by rw [Edge.ext hx]; rfl⟩
+  exact ⟨x, by rw [Edge.ext hx]⟩
 
 /-- A morphism under the class of `p k` in the homotopy category is the image of a morphism of the
 homotopy category of the coslice under `p`. -/
-lemma exists_map_π_eq_right [Quasicategory C] {x x' : (coslice p) _⦋0⦌}
+lemma _root_.CategoryTheory.Under.Hom.exists_map_coslice_π_eq_right [Quasicategory C]
+    {x x' : (coslice p) _⦋0⦌}
     (a : Under.mk (homMk (leg x k)) ⟶ Under.mk (homMk (leg x' k))) :
     ∃ φ : HomotopyCategory.mk x ⟶ HomotopyCategory.mk x',
       (mapHomotopyCategory (π p)).map φ = a.right := by
@@ -299,7 +305,7 @@ lemma exists_map_π_eq_right [Quasicategory C] {x x' : (coslice p) _⦋0⦌}
   obtain ⟨t⟩ := (homMk_comp_homMk_eq_iff (leg x k) α (leg x' k)).1
     ((congrArg (homMk _ ≫ ·) hα).trans (Under.w a))
   obtain ⟨η, rfl⟩ := α.exists_coslice_edge_map_π_eq_of_vertex t
-  exact ⟨homMk η, hα⟩
+  exact ⟨homMk η, (mapHomotopyCategory_map_homMk _ _).trans hα⟩
 
 end Vertex
 

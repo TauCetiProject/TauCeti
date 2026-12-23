@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.RightFibration
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
@@ -71,7 +70,9 @@ private lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b) :
     obtain rfl : q.app _ w = x := by rw [← (e'.map q).src_eq, he', e.src_eq]
     obtain rfl : e'.map q = e := Edge.ext he'
     -- Both `eqToHom`s are identities, their sources and targets being equal by definition.
-    exact ⟨.mk w, rfl, homMk e', ((Category.id_comp _).trans (Category.comp_id _)).symm⟩
+    refine ⟨.mk w, rfl, homMk e', ?_⟩
+    rw [mapHomotopyCategory_map_homMk]
+    exact ((Category.id_comp _).trans (Category.comp_id _)).symm
   | comp f g hf hg =>
     intro T hT
     obtain ⟨V, rfl, g', hg'⟩ := hg T hT
@@ -107,7 +108,9 @@ private lemma exists_map_eq {a b : C.HomotopyCategory} (f : a ⟶ b) :
     obtain rfl : q.app _ w = y := by rw [← (e'.map q).tgt_eq, he', e.tgt_eq]
     obtain rfl : e'.map q = e := Edge.ext he'
     -- Both `eqToHom`s are identities, their sources and targets being equal by definition.
-    exact ⟨.mk w, rfl, homMk e', ((Category.id_comp _).trans (Category.comp_id _)).symm⟩
+    refine ⟨.mk w, rfl, homMk e', ?_⟩
+    rw [mapHomotopyCategory_map_homMk]
+    exact ((Category.id_comp _).trans (Category.comp_id _)).symm
   | comp f g hf hg =>
     intro T hT
     obtain ⟨V, rfl, f', hf'⟩ := hf T hT
@@ -161,8 +164,8 @@ theorem full_overForget_comp_mapHomotopyCategory {e : D _⦋0⦌}
   map_surjective {X Y} g := by
     have := quasicategory_of_innerFibration q
     obtain ⟨p, k, rfl⟩ := exists_app_eq e
-    obtain ⟨x, rfl⟩ := slice.exists_eq_over_mk X
-    obtain ⟨x', rfl⟩ := slice.exists_eq_over_mk Y
+    obtain ⟨x, rfl⟩ := X.exists_eq_mk_homMk_slice_leg
+    obtain ⟨x', rfl⟩ := Y.exists_eq_mk_homMk_slice_leg
     have := isEquivalence_mapHomotopyCategory_π_comp he
     obtain ⟨φ, hφ⟩ := (mapHomotopyCategory (slice.π p ≫ q)).map_surjective
       (X := HomotopyCategory.mk x) (Y := HomotopyCategory.mk x') g
@@ -178,10 +181,10 @@ theorem faithful_overForget_comp_mapHomotopyCategory {e : D _⦋0⦌}
   map_injective {X Y} a a' h := by
     have := quasicategory_of_innerFibration q
     obtain ⟨p, k, rfl⟩ := exists_app_eq e
-    obtain ⟨x, rfl⟩ := slice.exists_eq_over_mk X
-    obtain ⟨x', rfl⟩ := slice.exists_eq_over_mk Y
-    obtain ⟨φ, hφ⟩ := slice.exists_map_π_eq_left a
-    obtain ⟨φ', hφ'⟩ := slice.exists_map_π_eq_left a'
+    obtain ⟨x, rfl⟩ := X.exists_eq_mk_homMk_slice_leg
+    obtain ⟨x', rfl⟩ := Y.exists_eq_mk_homMk_slice_leg
+    obtain ⟨φ, hφ⟩ := a.exists_map_slice_π_eq_left
+    obtain ⟨φ', hφ'⟩ := a'.exists_map_slice_π_eq_left
     have := isEquivalence_mapHomotopyCategory_π_comp he
     have key : φ = φ' := (mapHomotopyCategory (slice.π p ≫ q)).map_injective <| by
       rw [mapHomotopyCategory_comp_map, mapHomotopyCategory_comp_map, hφ, hφ']
@@ -218,8 +221,8 @@ theorem full_underForget_comp_mapHomotopyCategory {e : D _⦋0⦌}
   map_surjective {X Y} g := by
     have := quasicategory_of_innerFibration q
     obtain ⟨p, k, rfl⟩ := exists_app_eq e
-    obtain ⟨x, rfl⟩ := coslice.exists_eq_under_mk X
-    obtain ⟨x', rfl⟩ := coslice.exists_eq_under_mk Y
+    obtain ⟨x, rfl⟩ := X.exists_eq_mk_homMk_coslice_leg
+    obtain ⟨x', rfl⟩ := Y.exists_eq_mk_homMk_coslice_leg
     have := isEquivalence_mapHomotopyCategory_π_comp he
     obtain ⟨φ, hφ⟩ := (mapHomotopyCategory (coslice.π p ≫ q)).map_surjective
       (X := HomotopyCategory.mk x) (Y := HomotopyCategory.mk x') g
@@ -235,10 +238,10 @@ theorem faithful_underForget_comp_mapHomotopyCategory {e : D _⦋0⦌}
   map_injective {X Y} a a' h := by
     have := quasicategory_of_innerFibration q
     obtain ⟨p, k, rfl⟩ := exists_app_eq e
-    obtain ⟨x, rfl⟩ := coslice.exists_eq_under_mk X
-    obtain ⟨x', rfl⟩ := coslice.exists_eq_under_mk Y
-    obtain ⟨φ, hφ⟩ := coslice.exists_map_π_eq_right a
-    obtain ⟨φ', hφ'⟩ := coslice.exists_map_π_eq_right a'
+    obtain ⟨x, rfl⟩ := X.exists_eq_mk_homMk_coslice_leg
+    obtain ⟨x', rfl⟩ := Y.exists_eq_mk_homMk_coslice_leg
+    obtain ⟨φ, hφ⟩ := a.exists_map_coslice_π_eq_right
+    obtain ⟨φ', hφ'⟩ := a'.exists_map_coslice_π_eq_right
     have := isEquivalence_mapHomotopyCategory_π_comp he
     have key : φ = φ' := (mapHomotopyCategory (coslice.π p ≫ q)).map_injective <| by
       rw [mapHomotopyCategory_comp_map, mapHomotopyCategory_comp_map, hφ, hφ']

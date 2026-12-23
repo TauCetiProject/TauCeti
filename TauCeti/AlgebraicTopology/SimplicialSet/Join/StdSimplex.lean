@@ -1301,19 +1301,16 @@ lemma Edge.CompStruct.exists_join_map_left (h : Edge.CompStruct e f g) :
       join.map (stdSimplex.δ 0) (𝟙 _) ≫ F =
         (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm f.edge := by
   have hδ (j : Fin 2) : join.map (stdSimplex.δ j) (𝟙 Δ[0]) ≫ (join.stdSimplexIso 1 0).hom ≫
-      yonedaEquiv.symm h.simplex =
-        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (C.δ j.castSucc h.simplex) := by
-    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← Iso.inv_comp_eq,
-      ← join.δ_castSucc_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id_assoc]
-  have h₀ := (hδ 0).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₀)
+      yonedaEquiv.symm h.simplex = (join.stdSimplexIso 0 0).hom ≫
+        stdSimplex.δ j.castSucc ≫ yonedaEquiv.symm h.simplex := by
+    rw [← Iso.inv_comp_eq, ← join.δ_castSucc_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id_assoc]
+  have h₀ := (hδ 0).trans (congrArg (_ ≫ ·) h.δ_zero_yonedaEquiv_symm)
   refine ⟨(join.stdSimplexIso 1 0).hom ≫ yonedaEquiv.symm h.simplex, ?_, ?_,
-    (hδ 1).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₁), h₀⟩
-  · rw [← join.δ_last_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id_assoc,
-      stdSimplex.δ_comp_yonedaEquiv_symm]
-    exact congrArg _ h.d₂
+    (hδ 1).trans (congrArg (_ ≫ ·) h.δ_one_yonedaEquiv_symm), h₀⟩
+  · rw [← join.δ_last_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id_assoc]
+    exact h.δ_two_yonedaEquiv_symm
   · rw [← Category.id_comp (join.inr _ _), ← join.inr_map (stdSimplex.δ 0), Category.assoc, h₀,
-      join.inr_comp_stdSimplexIso_zero_zero_hom_assoc, stdSimplex.δ_comp_yonedaEquiv_symm,
-      f.tgt_eq]
+      join.inr_comp_stdSimplexIso_zero_zero_hom_assoc, Edge.δ_zero_yonedaEquiv_symm]
 
 /-- A `2`-simplex with edges `e`, `f` and `g ∼ e ≫ f` is a map `Δ[0] ⋆ Δ[1] ⟶ C` which is `f` on
 `Δ[1]`, and whose restrictions to the cones on the two vertices of `Δ[1]` are `e` and `g`. -/
@@ -1325,18 +1322,16 @@ lemma Edge.CompStruct.exists_join_map_right (h : Edge.CompStruct e f g) :
       join.map (𝟙 _) (stdSimplex.δ 0) ≫ F =
         (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm g.edge := by
   have hδ (j : Fin 2) : join.map (𝟙 Δ[0]) (stdSimplex.δ j) ≫ (join.coneIso 1).hom ≫
-      yonedaEquiv.symm h.simplex =
-        (join.stdSimplexIso 0 0).hom ≫ yonedaEquiv.symm (C.δ j.succ h.simplex) := by
-    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← join.coneIso_zero, ← Iso.inv_comp_eq,
-      ← join.δ_succ_comp_coneIso_inv_assoc, Iso.inv_hom_id_assoc]
-  have h₁ := (hδ 1).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₂)
+      yonedaEquiv.symm h.simplex = (join.stdSimplexIso 0 0).hom ≫
+        stdSimplex.δ j.succ ≫ yonedaEquiv.symm h.simplex := by
+    rw [← join.coneIso_zero, ← Iso.inv_comp_eq, ← join.δ_succ_comp_coneIso_inv_assoc,
+      Iso.inv_hom_id_assoc]
+  have h₁ := (hδ 1).trans (congrArg (_ ≫ ·) h.δ_two_yonedaEquiv_symm)
   refine ⟨(join.coneIso 1).hom ≫ yonedaEquiv.symm h.simplex, ?_, ?_, h₁,
-    (hδ 0).trans (congrArg (_ ≫ yonedaEquiv.symm ·) h.d₁)⟩
-  · rw [join.inr_comp_coneIso_hom_assoc, stdSimplex.δ_comp_yonedaEquiv_symm]
-    exact congrArg _ h.d₀
+    (hδ 0).trans (congrArg (_ ≫ ·) h.δ_one_yonedaEquiv_symm)⟩
+  · rw [join.inr_comp_coneIso_hom_assoc, h.δ_zero_yonedaEquiv_symm]
   · rw [← Category.id_comp (join.inl _ _), ← join.inl_map _ (stdSimplex.δ 1), Category.assoc, h₁,
-      join.inl_comp_stdSimplexIso_zero_zero_hom_assoc, stdSimplex.δ_comp_yonedaEquiv_symm,
-      e.src_eq]
+      join.inl_comp_stdSimplexIso_zero_zero_hom_assoc, Edge.δ_one_yonedaEquiv_symm]
 
 end Triangle
 

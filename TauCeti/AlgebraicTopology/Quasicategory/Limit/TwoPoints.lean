@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Leg
 public import TauCeti.AlgebraicTopology.Quasicategory.ZeroVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Pushout
-public import TauCeti.AlgebraicTopology.SimplicialSet.PairOfVertices
 
 /-!
 # Cones over two points and cocones under two points
