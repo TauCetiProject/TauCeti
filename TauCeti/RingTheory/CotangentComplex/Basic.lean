@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Square
-public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
+public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.RestrictScalars
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.CotangentComplex.Model
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
@@ -400,10 +400,11 @@ lemma map_def : map a b h = DerivedCategory.Q.map (modelMap a b h) ≫
 lemma map_id (h : (RingHom.id B).comp (algebraMap A B) =
       (algebraMap A B).comp (RingHom.id A)) :
     map (RingHom.id A) (RingHom.id B) h ≫
-      (NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsId B).hom).app _ ≫
-        (Functor.mapDerivedCategoryIdIso _).hom.app _ = 𝟙 (CotangentComplex A B) :=
-  Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
-    (modelMap_id h)
+      (TauCeti.restrictScalarsIdMapDerivedCategoryIso B).hom.app _ = 𝟙 (CotangentComplex A B) := by
+  simpa only [map_def, TauCeti.restrictScalarsIdMapDerivedCategoryIso_def,
+    NatIso.mapDerivedCategoryToId_hom, NatTrans.comp_app, CotangentComplex] using
+    Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
+      (modelMap_id h)
 
 /-- A composite of commutative squares induces the composite of the morphisms of cotangent
 complexes. -/
