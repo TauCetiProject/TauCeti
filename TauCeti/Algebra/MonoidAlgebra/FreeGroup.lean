@@ -9,6 +9,8 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.GroupTheory.FreeGroup.Sphere
+import Mathlib.Logic.Equiv.Bool
+import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
 # The group algebra of a free group
@@ -44,7 +46,8 @@ and of its images in other groups, are computed.
   `FreeGroup.sphereSum_one_mul_sphereSum_add_two`: the sphere recursion.
 * `FreeGroup.coeff_sphereSum_one_mul`: left multiplication by `A₁` is the adjacency operator of
   the Cayley tree.
-* `FreeGroup.mul_mk_sphereSum_eq_one_sub_X_sq`: the generating series of the sphere sums.
+* `FreeGroup.mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq`: the generating series of the sphere
+  sums.
 
 ## References
 
@@ -98,8 +101,7 @@ theorem sphereSum_zero : sphereSum R 0 = (1 : MonoidAlgebra R (FreeGroup α)) :=
 
 /-- The sphere sum of radius one is the sum of the `2 |α|` letters `mk [x]`. -/
 theorem sphereSum_one : sphereSum R 1 = ∑ x : α × Bool, single (mk [x]) (1 : R) := by
-  rw [sphereSum, sphere_one, sum_map]
-  rfl
+  simp only [sphereSum, sphere_one, sum_map, Function.Embedding.coeFn_mk]
 
 /-- The sphere sum of radius one is the sum of the free generators and their inverses. -/
 theorem sphereSum_one_eq_sum_of :
@@ -119,9 +121,9 @@ operator of the tree. -/
 theorem coeff_sphereSum_one_mul (x : MonoidAlgebra R (FreeGroup α)) (g : FreeGroup α) :
     (sphereSum R 1 * x).coeff g = ∑ y : α × Bool, x.coeff (mk [y] * g) := by
   rw [sphereSum_one, Finset.sum_mul, coeff_sum, sum_apply]
-  simp_rw [coeff_single_mul_apply, one_mul, inv_mk, invRev, List.map_singleton,
-    List.reverse_singleton]
-  exact Fintype.sum_equiv (.prodCongr (.refl α) (Bool.involutive_not.toPerm _)) _ _ fun _ ↦ rfl
+  simp_rw [coeff_single_mul_apply, one_mul, inv_mk_singleton]
+  exact Fintype.sum_equiv (.prodCongr (.refl α) Equiv.boolNot) _ _ fun _ ↦ by
+    simp [Prod.map_apply', Equiv.boolNot_apply]
 
 /-- The coefficient of `A₁ * A_m` at `g`: of the `2 |α|` letters, the one cancelling the first
 letter of `g` (if `g ≠ 1`) carries `g` to word length `norm g - 1`, the others to `norm g + 1`. -/
@@ -181,7 +183,7 @@ variable {R : Type*} [Ring R] {α : Type*} [DecidableEq α] [Fintype α]
 open PowerSeries in
 /-- **The generating series of the sphere sums.** Over a ring, `S = ∑ₘ A_m zᵐ` satisfies
 `(1 + (2 |α| - 1) z² - z A₁) S = 1 - z²` in `R[FreeGroup α]⟦z⟧`. -/
-theorem mul_mk_sphereSum_eq_one_sub_X_sq :
+theorem mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq :
     (1 + (2 * Fintype.card α - 1 : (MonoidAlgebra R (FreeGroup α))⟦X⟧) * X ^ 2 -
         X * C (sphereSum R 1)) *
         PowerSeries.mk (sphereSum (α := α) R) = 1 - X ^ 2 := by
@@ -192,16 +194,13 @@ theorem mul_mk_sphereSum_eq_one_sub_X_sq :
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul]
   · simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul,
       sphereSum_one_mul_sphereSum_one]
-  · simp only [PowerSeries.coeff_ofNat_mul, PowerSeries.coeff_natCast_mul, coeff_succ_X_mul,
-      coeff_C_mul, coeff_mk, coeff_one, Nat.add_eq_zero_iff, one_ne_zero, and_false, and_self,
-      ↓reduceIte, coeff_X_pow, Nat.reduceEqDiff, sub_self, coeff_X_pow_mul',
-      show 2 ≤ m + 1 + 1 + 1 by omega, show m + 1 + 1 + 1 - 2 = m + 1 by omega]
-    rw [sphereSum_one_mul_sphereSum_add_two, show m + 1 + 1 + 1 = m + 3 by omega]
-    rcases isEmpty_or_nonempty α with hα | hα
-    · simp [sphereSum_succ_of_isEmpty]
-    · rw [nsmul_eq_mul, Nat.cast_sub (by have := Fintype.card_pos (α := α); omega)]
-      rw [sub_mul, Nat.cast_mul, Nat.cast_one, one_mul, Nat.cast_ofNat, mul_assoc]
-      abel
+  · rcases isEmpty_or_nonempty α with hα | hα
+    · simp [coeff_X_pow_mul', coeff_X_pow, coeff_one, sphereSum_succ_of_isEmpty]
+    · have hd : 1 ≤ 2 * Fintype.card α := by
+        have := Fintype.card_pos (α := α)
+        omega
+      simp [coeff_succ_X_mul, coeff_X_pow_mul', coeff_X_pow, coeff_C_mul, coeff_one,
+        sphereSum_one_mul_sphereSum_add_two, Nat.cast_sub hd, sub_mul, mul_assoc]
 
 end Ring
 

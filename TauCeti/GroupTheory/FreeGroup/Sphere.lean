@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Vector
-public import Mathlib.GroupTheory.FreeGroup.Reduce
+public import TauCeti.GroupTheory.FreeGroup.Reduce
+import TauCeti.GroupTheory.FreeGroup.StartsWith
 
 /-!
 # Spheres in a free group
@@ -32,7 +33,6 @@ gives the three-term recursion of the sphere sums in the group algebra of the fr
 
 * `FreeGroup.mem_sphere`: `g ∈ sphere m ↔ norm g = m`.
 * `FreeGroup.sphere_one`: the sphere of radius one consists of the `2 |α|` letters `mk [x]`.
-* `FreeGroup.norm_mk_singleton_mul`: the word length of `mk [x] * g`.
 * `FreeGroup.card_filter_toWord_head?_eq`: the number of letters whose inverse starts `g`.
 
 ## References
@@ -49,26 +49,6 @@ namespace FreeGroup
 
 variable {α : Type*} [DecidableEq α]
 
-/-- **Word length after a letter.** Left multiplication by the letter `x` shortens `g` by one when
-the reduced word of `g` starts with the inverse letter `(x.1, !x.2)`, and lengthens it by one
-otherwise. -/
-theorem norm_mk_singleton_mul (x : α × Bool) (g : FreeGroup α) :
-    norm (mk [x] * g) =
-      if g.toWord.head? = some (x.1, !x.2) then norm g - 1 else norm g + 1 := by
-  obtain ⟨a, b⟩ := x
-  rw [norm, toWord_mk_mul_eq]
-  split_ifs <;> simp [norm]
-
-/-- The letter `mk [x]` has the reduced word `[x]`. -/
-@[simp]
-theorem toWord_mk_singleton (x : α × Bool) : (mk [x]).toWord = [x] := by
-  rw [toWord_mk, IsReduced.singleton.reduce_eq]
-
-omit [DecidableEq α] in
-/-- Distinct letters are distinct elements of the free group. -/
-theorem mk_singleton_injective : Function.Injective fun x : α × Bool ↦ mk [x] := fun x y h ↦ by
-  classical simpa using congrArg toWord h
-
 /-- **Exactly one letter cancels.** The reduced word of a nontrivial `g` starts with the inverse
 `(x.1, !x.2)` of exactly one letter `x`, and that of `1` with none. -/
 theorem card_filter_toWord_head?_eq [Fintype α] (g : FreeGroup α) :
@@ -76,17 +56,13 @@ theorem card_filter_toWord_head?_eq [Fintype α] (g : FreeGroup α) :
   split_ifs with hg
   · subst hg
     simp
-  · obtain ⟨w, l, hl⟩ := List.exists_cons_of_ne_nil (mt toWord_eq_nil_iff.1 hg)
+  · obtain ⟨w, hw⟩ := exists_mem_startsWith_of_ne_one hg
     refine card_eq_one.2 ⟨(w.1, !w.2), ?_⟩
-    ext ⟨a, b⟩
-    obtain ⟨c, d⟩ := w
-    simp only [hl, mem_filter, mem_univ, true_and, mem_singleton, List.head?_cons,
-      Option.some.injEq, Prod.mk.injEq]
-    constructor
-    · rintro ⟨rfl, rfl⟩
-      simp
-    · rintro ⟨rfl, rfl⟩
-      simp
+    ext x
+    simp only [mem_filter, mem_univ, true_and, mem_singleton, ← mem_startsWith_iff_head?_eq]
+    refine ⟨fun hx ↦ ?_, fun hx ↦ by simpa [hx] using hw⟩
+    have h := not_imp_comm.1 startsWith.disjoint_iff_ne.2 (Set.not_disjoint_iff.2 ⟨g, hx, hw⟩)
+    simp [← h]
 
 variable [Fintype α]
 

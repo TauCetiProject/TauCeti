@@ -20,8 +20,8 @@ sum `A₁ = FreeGroup.sphereSum ℝ 1` of radius one, so its convolution powers 
 where `c_n`, the coefficient of `A₁ⁿ` at `1`, counts the closed walks of length `n` from `1` in
 the tree (`TauCeti.returnProb_freeGroupStep`). The sphere recursion and the generating series of
 the sphere sums (`FreeGroup.sphereSum_one_mul_sphereSum_add_two`,
-`FreeGroup.mul_mk_sphereSum_eq_one_sub_X_sq`) relate these coefficients to those of the sphere
-sums, whose coefficient at `1` vanishes off radius zero.
+`FreeGroup.mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq`) relate these coefficients to those of the
+sphere sums, whose coefficient at `1` vanishes off radius zero.
 
 ## Main definitions
 
@@ -87,7 +87,7 @@ theorem isSymmetricStep_freeGroupStep [Nonempty α] :
       (s := sphere 1)
       fun g hg ↦ by simp [mt mem_sphere.2 hg]
     have hc : ∀ g ∈ sphere 1, (freeGroupStep α).coeff g = (2 * Fintype.card α : ℝ)⁻¹ :=
-      fun g hg ↦ by rw [coeff_freeGroupStep, ite_eq_left_iff.2 fun h ↦ (h (mem_sphere.1 hg)).elim]
+      fun g hg ↦ by simp [mem_sphere.1 hg]
     rwa [sum_congr rfl hc, sum_const, card_sphere_one, nsmul_eq_mul, Nat.cast_mul,
       Nat.cast_ofNat, mul_inv_cancel₀ hd] at h
 
