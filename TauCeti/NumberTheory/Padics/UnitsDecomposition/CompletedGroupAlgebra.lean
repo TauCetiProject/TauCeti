@@ -141,10 +141,8 @@ theorem padicUnitsCoordinate_map_binomialSeries (u : ℤ_[p]) :
     padicUnitsCoordinate p
         (PowerSeries.map MonoidAlgebra.singleOneRingHom (binomialSeries ℤ_[p] u)) =
       of ℤ_[p] ℤ_[p]ˣ ((unitsPrincipalLogEquiv p).symm (.ofAdd u)) := by
-  -- This is the case `δ = 1`, where the group element `1` of `ℤ_p[Δ]` is the unit.
-  have h := padicUnitsCoordinate_C_single_mul_map_binomialSeries p 1 u
-  simp only [← MonoidAlgebra.one_def, map_one, one_mul] at h
-  exact h
+  rw [padicUnitsCoordinate_def, prodPadicIntCoordinate_map_binomialSeries,
+    padicIntUnitsEquivZModUnitsProd_symm_apply, map_one, one_mul]
 
 /-- **The group element of a unit in the coordinate.** For `x ∈ ℤ_pˣ` with residue
 `r(x) = x mod q` and `s(x) = log (x / ω(r(x))) / q`, the group element `[x]` is the group element

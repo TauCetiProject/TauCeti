@@ -148,6 +148,16 @@ theorem prodPadicIntCoordinate_C_single_mul_map_binomialSeries (c : C) (u : ℤ_
   simp [prodPadicIntCoordinate, prodPowerSeriesCoordinate_C_single_mul_map_binomialSeries,
     -map_mul]
 
+/-- **`p`-adic powers of the generator.** The coordinate sends the binomial series `(1 + X) ^ u`,
+with coefficients in `ℤ_p`, to the group element `e.symm (1, u)`. -/
+@[simp]
+theorem prodPadicIntCoordinate_map_binomialSeries (u : ℤ_[p]) :
+    prodPadicIntCoordinate e
+        (PowerSeries.map MonoidAlgebra.singleOneRingHom (binomialSeries ℤ_[p] u)) =
+      of ℤ_[p] Γ (e.symm (1, Multiplicative.ofAdd u)) := by
+  simpa [← MonoidAlgebra.one_def] using
+    prodPadicIntCoordinate_C_single_mul_map_binomialSeries e 1 u
+
 /-- **The group element of `x : Γ` in the coordinate.** For `e x = (c, u)`, the inverse coordinate
 sends the group element `x` to the product of the group element `c` of `ℤ_p[C]` with the binomial
 series `(1 + X) ^ u`. -/
