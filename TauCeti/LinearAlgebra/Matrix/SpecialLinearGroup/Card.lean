@@ -15,6 +15,7 @@ import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -178,14 +179,8 @@ theorem natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
 theorem not_sq_dvd_natCard_SL_fin_two_zmod (p : ℕ) [Fact p.Prime] :
     ¬ p ^ 2 ∣ Nat.card SL(2, ZMod p) := by
   have hp : p.Prime := Fact.out
-  rw [natCard_SL_fin_two_zmod]
-  intro h
-  have h1 : p ∣ p ^ 2 - 1 := Nat.dvd_of_mul_dvd_mul_left hp.pos (by rwa [← pow_two])
-  have h2 : p ∣ p ^ 2 := dvd_pow_self p two_ne_zero
-  have : p ∣ 1 := by
-    have := Nat.dvd_sub h2 h1
-    rwa [Nat.sub_sub_self (Nat.one_le_pow _ _ hp.pos)] at this
-  exact hp.one_lt.ne' (Nat.dvd_one.1 this)
+  rw [natCard_SL_fin_two_zmod, pow_two p, Nat.mul_dvd_mul_iff_left hp.pos, ← pow_two]
+  exact hp.coprime_iff_not_dvd.1 (Nat.coprime_pow_sub_one hp.ne_zero two_ne_zero)
 
 /-- **The order of `SL₂(ℤ/p^kℤ)`** for a prime `p` and `1 ≤ k` is `p ^ (3 * k - 2) * (p ^ 2 - 1)`.
 -/

@@ -23,8 +23,8 @@ closure of `k`. Then:
 
 * `Matrix.SpecialLinearGroup.exists_innerAut_map_eq_of_range_eq_mapGL`: every matrix of
   `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`.
-* `Matrix.SpecialLinearGroup.natCard_range_eq_of_range_eq_mapGL`: if `R → S` and `f` are
-  injective, the image of `ρ` has the order of `SL(n, R)`.
+* `TauCeti.natCard_range_eq_of_range_eq_mapGL`: if `R → S` and `f` are injective, the image of
+  `ρ` has the order of `SL(n, R)`.
 -/
 
 public section
@@ -39,13 +39,10 @@ theorem mapGL_map_algebraMap (g : SpecialLinearGroup n R) :
   ext i j
   simp [mapGL_coe_matrix]
 
-section RangeEqMapGL
-
-variable {k G : Type*} [CommRing k] [Group G] {ρ : G →* GL n k} {f : k →+* S} {Q : GL n S}
-
 /-- If the image of `ρ`, after `f` and conjugation by `Q`, is that of `SL(n, R)`, then every
 matrix of `SL(n, R)` is of the form `Q f(ρ g) Q⁻¹` over `S`. -/
-theorem exists_innerAut_map_eq_of_range_eq_mapGL
+theorem exists_innerAut_map_eq_of_range_eq_mapGL {k G : Type*} [CommRing k] [Group G]
+    {ρ : G →* GL n k} {f : k →+* S} {Q : GL n S}
     (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
       (mapGL S : SpecialLinearGroup n R →* GL n S).range) (s : SpecialLinearGroup n R) :
     ∃ g, GeneralLinearGroup.innerAut Q ((ρ g : Matrix n n k).map f) =
@@ -56,10 +53,18 @@ theorem exists_innerAut_map_eq_of_range_eq_mapGL
   refine ⟨g, Eq.trans ?_ ((congrArg Units.val hg).trans (mapGL_coe_matrix s))⟩
   simp [GeneralLinearGroup.innerAut_apply]
 
+end Matrix.SpecialLinearGroup
+
+namespace TauCeti
+
+open Matrix SpecialLinearGroup
+
 /-- **An image conjugate to `SL(n, R)` has its order.** If `R → S` and `f : k →+* S` are injective
 and the image of `ρ`, after `f` and conjugation by `Q`, is that of `SL(n, R)`, then the image of
 `ρ` has `|SL(n, R)|` elements. -/
-theorem natCard_range_eq_of_range_eq_mapGL [FaithfulSMul R S] (hf : Function.Injective f)
+theorem natCard_range_eq_of_range_eq_mapGL {n R S k G : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [CommRing S] [Algebra R S] [FaithfulSMul R S] [CommRing k] [Group G]
+    {ρ : G →* GL n k} {f : k →+* S} {Q : GL n S} (hf : Function.Injective f)
     (hρ : ((MulAut.conj Q).toMonoidHom.comp ((GeneralLinearGroup.map f).comp ρ)).range =
       (mapGL S : SpecialLinearGroup n R →* GL n S).range) :
     Nat.card ρ.range = Nat.card (SpecialLinearGroup n R) := by
@@ -68,6 +73,4 @@ theorem natCard_range_eq_of_range_eq_mapGL [FaithfulSMul R S] (hf : Function.Inj
   rw [← Subgroup.card_map_of_injective hφ, ← MonoidHom.range_comp, MonoidHom.comp_assoc, hρ,
     ← Nat.card_congr (MonoidHom.ofInjective mapGL_injective).toEquiv]
 
-end RangeEqMapGL
-
-end Matrix.SpecialLinearGroup
+end TauCeti
