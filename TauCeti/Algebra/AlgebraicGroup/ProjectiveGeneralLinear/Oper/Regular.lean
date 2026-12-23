@@ -31,13 +31,14 @@ first connection to the second. So an oper is not determined by its connection.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.matrixGauge_operMatrix_zero_eq_operMatrix_one_iff`: `g` is the only gauge
-  transformation of matrices from `[[0, 0], [1, 0]]` to `[[0, 1], [1, 0]]` that is `1` at `X = 0`.
+* `TauCeti.ProjectiveGeneralLinear.matrixGauge_operMatrix_zero_eq_operMatrix_one_iff`: `g` is the
+  only gauge transformation of matrices from `[[0, 0], [1, 0]]` to `[[0, 1], [1, 0]]` that is `1` at
+  `X = 0`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operGaugeZeroOne`: the image of `g` in `PGL₂` is an
   isomorphism between the two connections. Without a formula for `g`, any two `PGL₂`-connections on
   the disc are isomorphic by `TauCeti.ProjectiveGeneralLinear.isIsomorphic_objEquiv_powerSeries`.
-* `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_zero_ne_operTangent_one`: they are not isomorphic as
-  opers.
+* `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_zero_ne_operTangent_one`: they are not
+  isomorphic as opers.
 -/
 
 public section

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.Derivation.Schwarzian
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Opers for `PGL₂` and their canonical form
@@ -290,7 +291,7 @@ theorem pointGauge_smul_operMatrix (v : Bˣ) (q : B) :
     tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff]
   refine ⟨by simp, by simp, ?_⟩
   have h2 : D ⅟(2 : B) = 0 := by
-    rw [D.leibniz_invOf, show D 2 = 0 from mod_cast D.map_natCast 2, smul_zero]
+    rw [D.leibniz_invOf, D.map_ofNat, smul_zero]
   rw [D.schwarzian_def, D.leibniz, h2]
   simp only [Matrix.smul_apply, operMatrix_apply_zero_one, smul_eq_mul]
   ring

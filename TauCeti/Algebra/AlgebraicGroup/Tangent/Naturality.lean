@@ -169,8 +169,8 @@ theorem mapValue_comp {D : Type*} [Semiring D] [Algebra R D]
 
 /-- Postcomposition with a homomorphism of coefficient algebras commutes with precomposition along a
 bialgebra morphism: the differential of a group homomorphism is natural in the coefficients. -/
-theorem mapValue_derivationComp {A' B C : Type*} [CommSemiring A'] [Bialgebra R A']
-    [CommSemiring B] [Algebra R B] [CommSemiring C] [Algebra R C] (ψ : B →ₐ[R] C)
+@[simp]
+theorem mapValue_derivationComp {A' : Type*} [CommSemiring A'] [Bialgebra R A'] (ψ : B →ₐ[R] C)
     (φ : A' →ₐc[R] A) (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     mapValue ψ (derivationComp (B := B) φ d) = derivationComp (B := C) φ (mapValue ψ d) := by
   ext x
