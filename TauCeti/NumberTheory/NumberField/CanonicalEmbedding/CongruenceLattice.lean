@@ -75,13 +75,20 @@ noncomputable def congruenceMixedLattice : Submodule ℤ (Option ι → mixedSpa
   ((v.congruenceLattice a).map
     (LinearMap.compLeft (Algebra.linearMap (𝓞 K) K) (Option ι))).mixedImage
 
+/-- The congruence lattice in the mixed space is the `Submodule.mixedImage` of the congruence
+lattice, viewed in `Option ι → K`. -/
+theorem congruenceMixedLattice_eq_mixedImage :
+    v.congruenceMixedLattice a = ((v.congruenceLattice a).map
+      (LinearMap.compLeft (Algebra.linearMap (𝓞 K) K) (Option ι))).mixedImage :=
+  (rfl)
+
 variable {v a}
 
 @[simp]
 theorem mem_congruenceMixedLattice {y : Option ι → mixedSpace K} :
     y ∈ v.congruenceMixedLattice a ↔
       ∃ x ∈ v.congruenceLattice a, (fun i ↦ mixedEmbedding K (x i)) = y := by
-  simp [congruenceMixedLattice, Submodule.mem_mixedImage, LinearMap.compLeft_apply]
+  simp [congruenceMixedLattice_eq_mixedImage, Submodule.mem_mixedImage, LinearMap.compLeft_apply]
 
 /-- For `v ≠ ⊥` the congruence lattice spans `Option ι → K` over `K`: it contains `c` times every
 standard basis vector, for any nonzero `c ∈ v`. -/
@@ -175,7 +182,7 @@ theorem covolume_congruenceMixedLattice [Fintype ι] (hv : v ≠ ⊥) :
           Algebra.linearMap_apply]
         push_cast
         linear_combination hzj - (b j : K) * hx
-  rw [congruenceMixedLattice, Submodule.covolume_mixedImage_of_pseudoBasis B hJ hΛ]
+  rw [congruenceMixedLattice_eq_mixedImage, Submodule.covolume_mixedImage_of_pseudoBasis B hJ hΛ]
   simp [hdet, covolume_integerLattice, Fintype.prod_option, J]
 
 end Ideal
