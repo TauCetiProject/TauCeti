@@ -249,6 +249,12 @@ theorem ord_zpow_eq_zero {P : Place k F} {f : Fˣ} (hf : P.ord (f : F) = 0) (n :
   rw [← P.ordAddMonoidHom_apply] at hf ⊢
   rw [ofMul_zpow, map_zsmul, hf, smul_zero]
 
+/-- A finite product of order-zero units has order zero. -/
+theorem ord_prod_eq_zero {ι : Type*} {P : Place k F} {s : Finset ι} {f : ι → Fˣ}
+    (h : ∀ i ∈ s, P.ord (f i) = 0) : P.ord ((∏ i ∈ s, f i : Fˣ) : F) = 0 := by
+  rw [Units.coe_prod, ord_prod _ _ (fun i _ ↦ (f i).ne_zero)]
+  exact Finset.sum_eq_zero h
+
 /-- **A quotient of order-zero units has order zero.** -/
 theorem ord_div_eq_zero {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0)
     (hg : P.ord (g : F) = 0) : P.ord ((f / g : Fˣ) : F) = 0 := by
