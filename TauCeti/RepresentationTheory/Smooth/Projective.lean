@@ -11,8 +11,7 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
-import TauCeti.RepresentationTheory.Induction.Permutation
-import TauCeti.RepresentationTheory.Smooth.CompactInduction.AlgebraicInduction
+import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
 
 /-!
@@ -91,7 +90,7 @@ representation **if and only if** the functor `V ↦ V^U` preserves epimorphisms
 theorem projective_ofMulAction_quotient_iff :
     Projective (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G)))) ↔
       (invariantsFunctor.{max u v} A (U : Subgroup G)).PreservesEpimorphisms := by
-  rw [← Functor.PreservesEpimorphisms.iso_iff (linearCoyonedaOfMulActionQuotientIso A U),
+  rw [← Functor.PreservesEpimorphisms.iso_iff (linearCoyonedaObjIsoInvariantsFunctor A U),
     Projective.projective_iff_preservesEpimorphisms_coyoneda_obj]
   -- The type-valued functor of morphisms is `linearCoyoneda` followed by the forgetful functor
   -- (`whiskering_linearCoyoneda`), which preserves and reflects epimorphisms.
@@ -111,23 +110,12 @@ theorem projective_ofMulAction_quotient (hU : HasUnitProOrder A U) :
 
 /-- For a compact open subgroup `U` of invertible pro-order in `A`, the compact induction
 `c-Ind_U^G A` of the trivial representation of `U` on `A` is a projective smooth representation.
-It is isomorphic to `A[G ⧸ U]`. The copy `ULift A` of `A` places the module in the universe of the
-smooth representations of `G`. -/
+It is isomorphic to `A[G ⧸ U]` by `TauCeti.SmoothRep.cIndTrivialIso`. The copy `ULift A` of `A`
+places the module in the universe of the smooth representations of `G`. -/
 theorem projective_cIndFunctor_trivial (hU : HasUnitProOrder A U) :
     Projective ((cIndFunctor.{u, v, max u v} A (U : Subgroup G)).obj
       (SmoothRep.of (trivial A (U : Subgroup G) (ULift.{v} A)))) :=
-  let e : (trivial A (U : Subgroup G) (ULift.{v} A)).Equiv (trivial A (U : Subgroup G) A) :=
-    .mk ULift.moduleEquiv fun _ ↦ rfl
-  let E := Representation.Equiv.mk (LinearEquiv.ofLinearMap
-      (compactInductionMap (G := G) e.toIntertwiningMap).toLinearMap
-      (compactInductionMap (G := G) e.symm.toIntertwiningMap).toLinearMap
-      (LinearMap.ext fun f ↦ Subtype.ext <| Subtype.ext <| funext fun g ↦ by simp)
-      (LinearMap.ext fun f ↦ Subtype.ext <| Subtype.ext <| funext fun g ↦ by simp))
-    (compactInductionMap (G := G) e.toIntertwiningMap).isIntertwining'
-  let E' := E.trans <|
-    (compactInductionEquivInd (σ := trivial A (U : Subgroup G) A) U.isOpen).trans
-      (indTrivialEquiv A (U : Subgroup G))
-  .of_iso (mkIso E'.toLinearEquiv E'.isIntertwining').symm (projective_ofMulAction_quotient U hU)
+  .of_iso (cIndTrivialIso A U).symm (projective_ofMulAction_quotient U hU)
 
 end Permutation
 

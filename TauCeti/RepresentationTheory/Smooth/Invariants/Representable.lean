@@ -20,7 +20,7 @@ coset `U`, which can be any vector of `V^U`.
 
 ## Main definitions
 
-* `TauCeti.SmoothRep.linearCoyonedaOfMulActionQuotientIso A U`: the natural `A`-linear isomorphism
+* `TauCeti.SmoothRep.linearCoyonedaObjIsoInvariantsFunctor A U`: the natural `A`-linear isomorphism
   `Hom_G(A[G ⧸ U], V) ≅ V^U`, evaluation at the coset `U`.
 
 ## References
@@ -44,7 +44,7 @@ variable (A) in
 /-- **The permutation representation `A[G ⧸ U]` represents `U`-invariants**: for an open subgroup
 `U`, evaluation at the coset `U` is an `A`-linear isomorphism `Hom_G(A[G ⧸ U], V) ≅ V^U`, natural in
 the smooth representation `V`. Its inverse sends `v` to the morphism `g U ↦ ρ g v`. -/
-noncomputable def linearCoyonedaOfMulActionQuotientIso :
+noncomputable def linearCoyonedaObjIsoInvariantsFunctor :
     (linearCoyoneda A (SmoothRep.{max u v} A G)).obj
       (op (SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))))) ≅
       invariantsFunctor A (U : Subgroup G) :=
@@ -61,18 +61,18 @@ noncomputable def linearCoyonedaOfMulActionQuotientIso :
 
 /-- The isomorphism `Hom_G(A[G ⧸ U], V) ≅ V^U` evaluates a morphism at the coset `U`. Not a simp
 lemma: `simp` unfolds the abbreviation `invariantsFunctor` in the type of the left side first. -/
-theorem coe_linearCoyonedaOfMulActionQuotientIso_hom_app_apply (V : SmoothRep.{max u v} A G)
+theorem coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply (V : SmoothRep.{max u v} A G)
     (f : SmoothRep.of (ofMulAction A G (G ⧸ (U : Subgroup G))) ⟶ V) :
-    Subtype.val (((linearCoyonedaOfMulActionQuotientIso A U).hom.app V).hom f) =
+    Subtype.val (((linearCoyonedaObjIsoInvariantsFunctor A U).hom.app V).hom f) =
       f.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1) :=
   coe_quotientHomEquivInvariants_apply A (U : Subgroup G) V.obj f.hom
 
 /-- The inverse of `Hom_G(A[G ⧸ U], V) ≅ V^U` sends a `U`-invariant vector `v` to the morphism
 `g U ↦ ρ g v` given by `Representation.cosetLift`. Not a simp lemma, for the same reason as
-`coe_linearCoyonedaOfMulActionQuotientIso_hom_app_apply`. -/
-theorem linearCoyonedaOfMulActionQuotientIso_inv_app_apply (V : SmoothRep.{max u v} A G)
+`coe_linearCoyonedaObjIsoInvariantsFunctor_hom_app_apply`. -/
+theorem linearCoyonedaObjIsoInvariantsFunctor_inv_app_apply (V : SmoothRep.{max u v} A G)
     (v : invariants (V.obj.ρ.comp (U : Subgroup G).subtype)) :
-    ((linearCoyonedaOfMulActionQuotientIso A U).inv.app V).hom v =
+    ((linearCoyonedaObjIsoInvariantsFunctor A U).inv.app V).hom v =
       ObjectProperty.homMk (Rep.ofHom
         (V.obj.ρ.cosetLift (U : Subgroup G) v fun u hu ↦ v.property ⟨u, hu⟩)) := by
   refine ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ofMulAction_quotient_ext ?_))
