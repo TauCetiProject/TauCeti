@@ -1,0 +1,177 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.Topology.Algebra.GroupAction.PrincipalPoints
+
+import Mathlib.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Normed.Module.CompactGroupAction
+import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.Topology.Connected.Basic
+
+/-!
+# Linear actions of compact groups: fixed vectors and principal orbits
+
+Let a compact group `K` act continuously and linearly on a finite-dimensional real vector space
+`V`, and let `F` be the subspace of vectors fixed by `K`, the invariants of
+`Representation.ofDistribMulAction ℝ K V`. This file collects the facts about `F` and the orbit
+space of `V` behind the slice induction of the principal orbit type theorem.
+
+* **Non-fixed vectors of a ball.** The orbits of the vectors of an open ball about `0`
+  which are not fixed form a preconnected subset of the orbit space
+  (`TauCeti.isPreconnected_image_ball_sdiff_invariants`): in codimension at least two the ball with
+  `F` removed is connected (`Submodule.isPathConnected_ball_zero_sdiff_of_one_lt_codim`), and in
+  codimension one its two halves are exchanged by an element of `K` negating a linear form with
+  kernel `F` (`TauCeti.exists_forall_apply_smul_eq_neg`).
+* **Principal vectors.** If `F ≠ V`, no principal point of the action is fixed
+  (`TauCeti.notMem_invariants_of_mem_principalPoints`), so the principal orbits through a ball are
+  preconnected as soon as they are so locally near every non-fixed vector
+  (`TauCeti.isPreconnected_image_ball_inter_principalPoints`).
+
+## Main results
+
+* `TauCeti.isPreconnected_image_ball_sdiff_invariants`: for a linear action of a compact group, the
+  orbits of the vectors of a ball that are not fixed form a preconnected set.
+* `TauCeti.notMem_invariants_of_mem_principalPoints`: principal vectors are not fixed, unless every
+  vector is.
+
+## References
+
+* G. E. Bredon, *Introduction to Compact Transformation Groups*, Academic Press, 1972,
+  Chapter IV, § 3 (the principal orbit theorem, by induction through slices).
+-/
+
+public section
+
+open Filter Metric Set Topology MulAction TauCeti.MulAction
+
+namespace TauCeti
+
+/-! ### Linear actions of compact groups -/
+
+section Linear
+
+variable {K V : Type*} [Group K] [TopologicalSpace K] [CompactSpace K]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [DistribMulAction K V] [SMulCommClass K ℝ V] [ContinuousSMul K V]
+
+/-- **The non-fixed vectors of a ball have preconnected orbit space.** Let a compact group `K` act
+continuously and linearly on a finite-dimensional real vector space `V`.
+Then the orbits of the vectors of an open ball about `0` which are not fixed by `K`
+form a preconnected subset of the orbit space. When the fixed vectors have codimension at least two,
+the ball with them removed is already connected; in codimension one it has two halves, and some
+element of `K` negates a linear form with kernel the fixed vectors
+(`TauCeti.exists_forall_apply_smul_eq_neg`), and so exchanges them. -/
+theorem isPreconnected_image_ball_sdiff_invariants (ε : ℝ) :
+    IsPreconnected (Quotient.mk (orbitRel K V) ''
+      (ball (0 : V) ε \ (Representation.ofDistribMulAction ℝ K V).invariants)) := by
+  set F := (Representation.ofDistribMulAction ℝ K V).invariants
+  rcases eq_or_ne F ⊤ with hF | hF
+  · simp [hF, isPreconnected_empty]
+  rcases le_or_gt ε 0 with hε | hε
+  · simp [ball_eq_empty.2 hε, isPreconnected_empty]
+  rcases Nat.lt_or_ge 1 (Module.finrank ℝ (V ⧸ F)) with h | h
+  · refine (F.isPathConnected_ball_zero_sdiff_of_one_lt_codim ?_ hε).isConnected.isPreconnected
+      |>.image _ continuous_quot_mk.continuousOn
+    rw [← Module.finrank_eq_rank]
+    exact_mod_cast h
+  -- In codimension one, `F` is the kernel of a linear form `f`.
+  have : Nontrivial (V ⧸ F) := Submodule.Quotient.nontrivial_iff.2 hF
+  have h1 : Module.finrank ℝ (V ⧸ F) = 1 := le_antisymm h Module.finrank_pos
+  let e : (V ⧸ F) ≃ₗ[ℝ] ℝ := LinearEquiv.ofFinrankEq _ _ (by simp [h1])
+  set f : V →ₗ[ℝ] ℝ := e.toLinearMap ∘ₗ F.mkQ
+  have hker : LinearMap.ker f = F := by
+    rw [LinearMap.ker_comp, e.ker, Submodule.comap_bot, Submodule.ker_mkQ]
+  obtain ⟨w, hw⟩ := F.mkQ_surjective (e.symm 1)
+  have hfw : f w = 1 := by simp [f, hw]
+  obtain ⟨k, hk⟩ := exists_forall_apply_smul_eq_neg f fun v ↦ by
+    rw [← LinearMap.mem_ker, hker, Representation.mem_invariants_ofDistribMulAction_iff]
+  -- The ball without `F` is the union of its two convex halves `0 < f` and `f < 0`.
+  have hsplit : ball (0 : V) ε \ F =
+      (ball 0 ε ∩ {v | 0 < f v}) ∪ (ball 0 ε ∩ {v | f v < 0}) := by
+    ext v
+    have hv : v ∈ F ↔ f v = 0 := by rw [← hker, LinearMap.mem_ker]
+    simp only [Set.mem_sdiff, SetLike.mem_coe, hv, mem_union, mem_inter_iff, Set.mem_ofPred_eq,
+      ← and_or_left, ← ne_iff_gt_or_lt]
+  -- A small multiple `t • w` lies in the first half, and `k • t • w` in the second.
+  set t := ε / (‖w‖ + ‖k • w‖ + 1)
+  have ht : 0 < t := by positivity
+  have hball (u : V) (hu : ‖u‖ < ‖w‖ + ‖k • w‖ + 1) : t • u ∈ ball (0 : V) ε := by
+    rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht.le, div_mul_eq_mul_div,
+      div_lt_iff₀ (by positivity)]
+    exact mul_lt_mul_of_pos_left hu hε
+  rw [hsplit, image_union]
+  refine IsPreconnected.union (Quotient.mk (orbitRel K V) (t • w))
+    ⟨t • w, ⟨hball w (by linarith [norm_nonneg (k • w)]), by simp [hfw, ht]⟩, rfl⟩
+    ⟨k • t • w, ⟨?_, ?_⟩, Quotient.sound (mem_orbit _ k)⟩
+    (((convex_ball 0 ε).inter (convex_halfSpace_gt f.isLinear 0)).isPreconnected.image _
+      continuous_quot_mk.continuousOn)
+    (((convex_ball 0 ε).inter (convex_halfSpace_lt f.isLinear 0)).isPreconnected.image _
+      continuous_quot_mk.continuousOn)
+  · rw [smul_comm]
+    exact hball _ (by linarith [norm_nonneg w])
+  · simp only [Set.mem_ofPred_eq, smul_comm k t w, map_smul, smul_eq_mul]
+    exact mul_neg_of_pos_of_neg ht (by rw [hk, hfw]; norm_num)
+
+omit [TopologicalSpace K] [CompactSpace K] [FiniteDimensional ℝ V] [ContinuousSMul K V] in
+/-- **Principal vectors are not fixed.** If not every vector of `V` is fixed by `K`, then no
+principal point of the linear action is fixed: near a fixed principal point every vector would have
+a translate fixed by all of `K`, so the fixed vectors would contain an open set. -/
+theorem notMem_invariants_of_mem_principalPoints
+    (hF : (Representation.ofDistribMulAction ℝ K V).invariants ≠ ⊤) {v : V}
+    (hv : v ∈ principalPoints K V) : v ∉ (Representation.ofDistribMulAction ℝ K V).invariants := by
+  intro hvF
+  refine hF (Submodule.eq_top_of_nonempty_interior' _ ⟨v, mem_interior_iff_mem_nhds.2 ?_⟩)
+  filter_upwards [mem_principalPoints.1 hv] with y ⟨k, hk⟩
+  rw [Representation.stabilizer_eq_top_iff_mem_invariants_ofDistribMulAction.2 hvF] at hk
+  refine Representation.mem_invariants_ofDistribMulAction_iff.2 fun g ↦ ?_
+  have hg : (k * g * k⁻¹) • k • y = k • y := mem_stabilizer_iff.1 (hk ▸ Subgroup.mem_top _)
+  rw [mul_smul, mul_smul, inv_smul_smul] at hg
+  exact smul_left_cancel k hg
+
+/-- **The inductive step for a linear action.** Let a compact group `K` act continuously and
+linearly on `V`, with dense principal points, and let `B` be an open ball about `0`. Suppose that
+each vector `b ∈ B` that is not fixed by `K` has a neighbourhood `U` of its orbit, consisting of
+orbits through `B`, in which the principal orbits form a preconnected set. Then the principal
+orbits through `B` form a preconnected set. -/
+theorem isPreconnected_image_ball_inter_principalPoints
+    (hdense : Dense (principalPoints K V)) (ε : ℝ)
+    (hloc : ∀ b ∈ ball (0 : V) ε, b ∉ (Representation.ofDistribMulAction ℝ K V).invariants →
+      ∃ U ∈ 𝓝 (Quotient.mk (orbitRel K V) b), U ⊆ Quotient.mk (orbitRel K V) '' ball 0 ε ∧
+        IsPreconnected (U ∩ Quotient.mk (orbitRel K V) '' principalPoints K V)) :
+    IsPreconnected (Quotient.mk (orbitRel K V) '' (ball (0 : V) ε ∩ principalPoints K V)) := by
+  set F := (Representation.ofDistribMulAction ℝ K V).invariants
+  by_cases hF : F = ⊤
+  · -- If `K` fixes every vector, every vector is principal.
+    have hfix (g : K) (v : V) : g • v = v :=
+      Representation.mem_invariants_ofDistribMulAction_iff.1 (hF ▸ Submodule.mem_top : v ∈ F) g
+    have hall : ball (0 : V) ε ∩ principalPoints K V = ball 0 ε :=
+      inter_eq_left.2 fun v _ ↦ mem_principalPoints.2 <| Eventually.of_forall fun y ↦
+        ⟨1, by ext g; simp [mem_stabilizer_iff, hfix]⟩
+    rw [hall]
+    exact (convex_ball 0 ε).isPreconnected.image _ continuous_quot_mk.continuousOn
+  refine (isPreconnected_image_ball_sdiff_invariants ε).of_subset_closure_of_isPreconnected_inter
+    (image_mono fun v hv ↦ ⟨hv.1, notMem_invariants_of_mem_principalPoints hF hv.2⟩) ?_ ?_
+  · rintro _ ⟨v, hv, rfl⟩
+    exact image_closure_subset_closure_image continuous_quot_mk
+      ⟨v, hdense.open_subset_closure_inter isOpen_ball hv.1, rfl⟩
+  · rintro _ ⟨⟨b, hb, rfl⟩, -⟩
+    obtain ⟨U, hU, hUB, hUc⟩ := hloc b hb.1 hb.2
+    refine ⟨U, hU, ?_⟩
+    -- Inside the orbits through the ball, the principal orbits are those through the ball.
+    convert hUc using 1
+    refine Subset.antisymm (inter_subset_inter_right _ (image_mono inter_subset_right)) ?_
+    rintro q ⟨hqU, v, hv, rfl⟩
+    obtain ⟨w, hw, hwv⟩ := hUB hqU
+    obtain ⟨k, rfl⟩ := orbitRel_apply.1 (Quotient.exact hwv)
+    exact ⟨hqU, k • v, ⟨hw, (smul_mem_principalPoints_iff k).2 hv⟩, hwv⟩
+
+end Linear
+
+end TauCeti

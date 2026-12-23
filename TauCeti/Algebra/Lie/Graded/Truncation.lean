@@ -291,6 +291,10 @@ theorem sum_homogeneousComponent_cutoff (k : ℕ) (z : d.truncatedLie ℒ k) :
 def truncationMap {k l : ℕ} (h : k ≤ l) : d.truncatedLie ℒ l →ₗ⁅R⁆ d.truncatedLie ℒ k :=
   LieIdeal.factor (d.degreeIdeal_antitone ℒ h)
 
+/-- The transition map is the canonical factor map of the decreasing degree ideals. -/
+theorem truncationMap_eq_factor {k l : ℕ} (h : k ≤ l) :
+    d.truncationMap ℒ h = LieIdeal.factor (d.degreeIdeal_antitone ℒ h) := (rfl)
+
 /-- A truncation transition sends the class of a representative to the class of the same
 representative. -/
 @[simp]
