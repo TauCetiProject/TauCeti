@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
+public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.Pi
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Domain actions on function semirings
@@ -19,7 +21,8 @@ on functions on a monoid. The action is opt-in, to avoid ambiguity with the poin
 on the codomain.
 
 The domain action of a group on functions on a finite type permutes the arguments, so it does not
-change the product of the values (`DomMulAct.prod_smul_apply`).
+change the product of the values (`DomMulAct.prod_smul_apply`). So the product of the values may be
+computed on any function in an orbit (`TauCeti.DomMulAct.prod_quotient_out_eq`).
 -/
 
 public section
@@ -43,6 +46,16 @@ theorem prod_smul_apply {G α β M : Type*} [Group G] [MulAction G α] [Fintype 
 end DomMulAct
 
 namespace TauCeti
+
+/-- **A product over the arguments depends only on the orbit of the function**: the representative
+`Quotient.out` of an orbit of the domain action has the same product of values as any function `f`
+in the orbit. -/
+theorem DomMulAct.prod_quotient_out_eq {G α β M : Type*} [Group G] [MulAction G α] [Fintype α]
+    [CommMonoid M] {f : α → β} {ω : MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → β)}
+    (h : Quotient.mk (MulAction.orbitRel Gᵈᵐᵃ (α → β)) f = ω) (φ : β → M) :
+    ∏ a, φ (ω.out a) = ∏ a, φ (f a) := by
+  obtain ⟨c, rfl⟩ := MulAction.exists_smul_out_eq h
+  exact (_root_.DomMulAct.prod_smul_apply c ω.out φ).symm
 
 /-- Right translation on functions: `(h • f) g = f (g * h)`.
 

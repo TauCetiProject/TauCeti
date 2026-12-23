@@ -26,7 +26,7 @@ Appendix A.3):
   `B ⧸ bB`. The norm need not lie in `A`, since `A` need not be integrally closed, so its order is
   Mathlib's `Ring.ordFrac A` on `K`. This is Fulton's determinant lemma (Appendix A.2)
   (`LinearMap.ordFrac_det_eq_coe_of_length_eq`) for multiplication by `b` on the lattice `B ⊆ L`,
-  which spans `L` over `K` because `B` is integral over `A`
+  which spans `L` over `K` because `L` is algebraic over `K`
   (`TauCeti.span_range_algebraMap_eq_top`).
 * `TauCeti.length_quotient_span_singleton_eq_finsum_ord`: for `A` local, that length is
   `Σ_m ord_{B_m}(b) [κ(B_m) : κ(A)]` over the maximal ideals `m` of `B`.
@@ -71,10 +71,10 @@ theorem ordFrac_norm_eq_coe_of_length_eq {b : B} (hb : b ≠ 0) {n : ℕ}
   let f : B →ₗ[A] L := (IsScalarTower.toAlgHom A B L).toLinearMap
   have hf : Function.Injective f := by simpa [f] using IsFractionRing.injective B L
   let M : Submodule A L := LinearMap.range f
-  have hspan : Submodule.span K (M : Set L) = ⊤ := by
-    rw [← span_range_algebraMap_eq_top K (A := A) (B := B), LinearMap.coe_range,
-      AlgHom.coe_toLinearMap, IsScalarTower.coe_toAlgHom']
   have : Module.Finite K L := IsFractionRing.finiteDimensional_of_finite A B K L
+  have hspan : Submodule.span K (M : Set L) = ⊤ := by
+    rw [← span_range_algebraMap_eq_top K (B := B), LinearMap.coe_range,
+      AlgHom.coe_toLinearMap, IsScalarTower.coe_toAlgHom']
   -- Multiplication by `b` on `L` preserves the lattice.
   let φ : L →ₗ[K] L := Algebra.lmul K L (algebraMap B L b)
   have hφM : ∀ x ∈ M, φ x ∈ M := by
