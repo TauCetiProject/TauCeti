@@ -251,6 +251,21 @@ theorem mem_groupAlgebraTwistedInvariants_iff_coeff
 
 end CommSemiring
 
+section Field
+
+variable [CommSemiring k] [Field L] [Algebra k L] [AddCommGroup M]
+variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
+
+/-- `L[Multiplicative M]` is finite as a module over the twisted invariants when the
+automorphism group of `L/k` is finite. -/
+instance instModuleFiniteGroupAlgebraTwistedInvariantsMonoidAlgebra [Finite (L ≃ₐ[k] L)]
+    (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
+    Module.Finite (groupAlgebraTwistedInvariants c) (MonoidAlgebra L (Multiplicative M)) :=
+  MonoidHom.moduleFinite_fixedSubalgebra _ (groupAlgebraTwistedAction_smul c) _
+    (mem_groupAlgebraTwistedInvariants_iff c)
+
+end Field
+
 section CommRing
 
 variable [CommRing k] [Field L] [Algebra k L] [AddCommGroup M]
@@ -264,15 +279,7 @@ theorem liftEquiv_groupAlgebraTwistedInvariants_surjective [Finite (L ≃ₐ[k] 
       (AlgHom.liftEquiv k L (groupAlgebraTwistedInvariants c)
         (MonoidAlgebra L (Multiplicative M)) (groupAlgebraTwistedInvariants c).val) :=
   MonoidHom.liftEquiv_fixedSubalgebra_surjective _ (groupAlgebraTwistedAction_smul c) _
-    (mem_groupAlgebraTwistedInvariants_iff c)
-
-/-- `L[Multiplicative M]` is finite as a module over the twisted invariants when the
-automorphism group of `L/k` is finite. -/
-instance instModuleFiniteGroupAlgebraTwistedInvariantsMonoidAlgebra [Finite (L ≃ₐ[k] L)]
-    (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
-    Module.Finite (groupAlgebraTwistedInvariants c) (MonoidAlgebra L (Multiplicative M)) :=
-  MonoidHom.moduleFinite_fixedSubalgebra _ (groupAlgebraTwistedAction_smul c) _
-    (mem_groupAlgebraTwistedInvariants_iff c)
+    fun x ↦ (mem_groupAlgebraTwistedInvariants_iff c x).mpr
 
 end CommRing
 
@@ -306,7 +313,7 @@ theorem liftEquiv_groupAlgebraTwistedInvariants_injective [IsGalois k L]
       (AlgHom.liftEquiv k L (groupAlgebraTwistedInvariants c)
         (MonoidAlgebra L (Multiplicative M)) (groupAlgebraTwistedInvariants c).val) :=
   MonoidHom.liftEquiv_fixedSubalgebra_injective _ (groupAlgebraTwistedAction_smul c) _
-    (mem_groupAlgebraTwistedInvariants_iff c)
+    fun x ↦ (mem_groupAlgebraTwistedInvariants_iff c x).mp
 
 variable [FiniteDimensional k L] [IsGalois k L]
 

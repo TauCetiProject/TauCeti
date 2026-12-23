@@ -23,7 +23,7 @@ representation of `G` on `A`.
 * `MonoidHom.toRepresentation_apply`: `act.toRepresentation σ x = act σ x`.
 -/
 
-@[expose] public section
+public section
 
 namespace MonoidHom
 
@@ -38,6 +38,6 @@ noncomputable def toRepresentation (act : G →* (A ≃ₐ[k] A)) : Representati
 @[simp]
 theorem toRepresentation_apply (act : G →* (A ≃ₐ[k] A)) (σ : G) (x : A) :
     act.toRepresentation σ x = act σ x :=
-  rfl
+  (rfl)
 
 end MonoidHom

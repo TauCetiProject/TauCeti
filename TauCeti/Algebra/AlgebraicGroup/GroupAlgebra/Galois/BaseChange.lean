@@ -49,7 +49,7 @@ theorem liftEquiv_groupAlgebraInvariants_surjective
       (AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
         (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) :=
   MonoidHom.liftEquiv_fixedSubalgebra_surjective _ (groupAlgebraAction_smul rho) _
-    (mem_groupAlgebraInvariants_iff rho)
+    fun x ↦ (mem_groupAlgebraInvariants_iff rho x).mpr
 
 variable [IsGalois k L]
 
@@ -61,7 +61,7 @@ theorem liftEquiv_groupAlgebraInvariants_injective
       (AlgHom.liftEquiv k L (groupAlgebraInvariants rho)
         (MonoidAlgebra L (Multiplicative M)) (groupAlgebraInvariants rho).val) :=
   MonoidHom.liftEquiv_fixedSubalgebra_injective _ (groupAlgebraAction_smul rho) _
-    (mem_groupAlgebraInvariants_iff rho)
+    fun x ↦ (mem_groupAlgebraInvariants_iff rho x).mp
 
 variable [FiniteDimensional k L]
 

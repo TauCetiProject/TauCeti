@@ -13,9 +13,9 @@ import TauCeti.RingTheory.Invariant.FiniteType
 /-!
 # Finiteness for the fixed subalgebra of a semilinear action
 
-Let `k` be a commutative ring, let `L` be a field that is a `k`-algebra, let `A` be a commutative
-`L`-algebra, and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra automorphisms. Let
-`S` be its fixed `k`-subalgebra.
+Let `k` be a commutative semiring, let `L` be a field that is a `k`-algebra, let `A` be a
+commutative `L`-algebra, and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra
+automorphisms. Let `S` be its fixed `k`-subalgebra.
 
 When the automorphism group of `L/k` is finite and `act` is semilinear over `L`, the group acts
 freely on the spectrum of `A`: the displacements of the faithful action on `L` generate the unit
@@ -42,9 +42,9 @@ public section
 
 namespace MonoidHom
 
-section CommRing
+section CommSemiring
 
-variable {k L A : Type*} [CommRing k] [Field L] [Algebra k L]
+variable {k L A : Type*} [CommSemiring k] [Field L] [Algebra k L]
 variable [CommRing A] [Algebra k A] [Algebra L A]
 
 /-- Let `A` be an `L`-algebra and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra
@@ -57,18 +57,17 @@ theorem moduleFinite_fixedSubalgebra [Finite (L ≃ₐ[k] L)]
     Module.Finite S A := by
   let _ := MulSemiringAction.compHom A act
   have := SMul.comp.smulCommClass (α := A) (β := k) act
+  have : SMulDistribClass (L ≃ₐ[k] L) L A := ⟨hact⟩
   obtain rfl : S = FixedPoints.subalgebra k A (L ≃ₐ[k] L) := Subalgebra.ext hS
-  have halg (σ : L ≃ₐ[k] L) (b : L) : act σ (algebraMap L A b) = algebraMap L A (σ b) := by
-    simp only [Algebra.algebraMap_eq_smul_one, hact, map_one]
   -- The action is free on the spectrum: `algebraMap L A` is equivariant and the displacements
   -- of the faithful action on the field `L` generate the unit ideal.
   refine TauCeti.MulSemiringAction.moduleFinite (G := L ≃ₐ[k] L) fun σ hσ ↦
     Ideal.span_smul_sub_eq_top_of_isUnit_map (r := 1) (algebraMap L A)
-      (fun τ b ↦ (halg τ b).symm) ?_ (by rw [map_one]; exact isUnit_one)
+      (fun τ b ↦ algebraMap.smul' τ b A) ?_ (by rw [map_one]; exact isUnit_one)
   rw [TauCeti.MulSemiringAction.span_range_smul_sub_eq_top_of_faithfulSMul hσ]
   exact Submodule.mem_top
 
-end CommRing
+end CommSemiring
 
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
 variable [CommRing A] [Algebra k A] [Algebra L A] [IsScalarTower k L A]
