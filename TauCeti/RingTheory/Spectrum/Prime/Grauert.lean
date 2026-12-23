@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.Reduced.Basic
-import TauCeti.RingTheory.Flat.Reduced.ConstantRank
 import TauCeti.RingTheory.Spectrum.Prime.Semicontinuity
 
 /-!
@@ -89,7 +88,7 @@ private theorem projective_range (hfg : g ∘ₗ f = 0)
         (range (f.baseChange p.asIdeal.ResidueField)).mkQ)) :
     Module.Projective R (range g) ∧ Module.FinitePresentation R (range g) := by
   have := Module.finitePresentation_of_projective R M₃
-  have := g.projective_quotient_range_of_isLocallyConstant
+  have := projective_of_isLocallyConstant_finrank_fiber _
     (isLocallyConstant_finrank_fiber_quotient_range hfg h).2
   have : Module.FinitePresentation R (range g) :=
     Module.finitePresentation_of_projective_of_exact _ _ (Submodule.injective_subtype _)
@@ -131,7 +130,7 @@ theorem homologyBaseChange_bijective_of_isLocallyConstant_finrank_fiber_homology
       ((ker (g.baseChange p.asIdeal.ResidueField)).map
         (range (f.baseChange p.asIdeal.ResidueField)).mkQ)) :
     Function.Bijective (homologyBaseChange S f g) :=
-  have := g.projective_quotient_range_of_isLocallyConstant
+  have := projective_of_isLocallyConstant_finrank_fiber _
     (isLocallyConstant_finrank_fiber_quotient_range hfg h).2
   homologyBaseChange_bijective S hfg
 
