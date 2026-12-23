@@ -183,7 +183,6 @@ private theorem exists_tendsto_logSlope_apply_eq_csInf {z : ι → ℝ≥0 → �
     (hg : StrictMono g) (F : Finset ℝ≥0) :
     ∃ m : ι → ℝ≥0 ≃o ℝ≥0, Tendsto (fun i ↦ (m i).logSlope) l (𝓝 0) ∧
       ∀ᶠ i in l, ∀ u ∈ F, u ≠ 0 → m i u = sInf {s | g u ≤ z i s} := by
-  classical
   let f (i : ι) (u : ℝ≥0) : ℝ≥0 := if u = 0 then 0 else sInf {s | g u ≤ z i s}
   have hf (u : ℝ≥0) : Tendsto (fun i ↦ f i u) l (𝓝 u) := by
     rcases eq_or_ne u 0 with rfl | hu
@@ -193,26 +192,10 @@ private theorem exists_tendsto_logSlope_apply_eq_csInf {z : ι → ℝ≥0 → �
       (fun s hs ↦ hg hs) ?_
     filter_upwards [(hzg (u + 1)).eventually_const_lt (hg (lt_add_one u))] with i hi
     exact ⟨u + 1, hi.le⟩
-  let good (i : ι) : Prop := StrictMonoOn (f i) (insert 0 (F : Set ℝ≥0))
-  have hgood : ∀ᶠ i in l, good i := by
-    have hfin := F.finite_toSet.insert 0
-    filter_upwards [(eventually_all_finite hfin).2 fun a _ ↦
-      (eventually_all_finite hfin).2 fun b _ ↦ eventually_imp_distrib_left.2 fun hab : a < b ↦
-        (hf a).eventually_lt (hf b) hab] with i hi
-    exact fun a ha b hb hab ↦ hi a ha b hb hab
-  -- Interpolation needs increasing targets at every index: use the identity at the other indices.
-  obtain ⟨m, hm, he⟩ := F.exists_tendsto_logSlope_eqOn_of_strictMonoOn
-    (f := fun i u ↦ if good i then f i u else u) (l := l)
-    (fun i ↦ by
-      by_cases h : good i
-      · simpa only [ite_eq_left h] using h
-      · simp only [ite_eq_right h]
-        exact strictMono_id.strictMonoOn _)
-    (fun i ↦ by simp [f])
-    fun t _ ↦ (hf t).congr' (hgood.mono fun i hi ↦ by simp only [hi, ite_true])
-  refine ⟨m, hm, hgood.mono fun i hi u hu hu0 ↦ ?_⟩
-  rw [he i hu]
-  simp only [hi, f, hu0, ite_true, ite_false]
+  obtain ⟨m, hm, he⟩ := F.exists_tendsto_logSlope_eventually_eqOn (f := f) (l := l)
+    (.of_forall fun i ↦ by simp [f]) fun u _ ↦ hf u
+  refine ⟨m, hm, he.mono fun i hi u hu hu0 ↦ ?_⟩
+  simpa only [f, hu0, ite_false] using hi hu
 
 /-- Let `x₀ ∘ g` vary by less than `ε` on `[a, b)`, and let the time change `m` send `a` and `b` to
 the times at which `z` reaches `g a` and `g b`. Then on `[a, b)` the values `z (m t)` and `g t` lie
