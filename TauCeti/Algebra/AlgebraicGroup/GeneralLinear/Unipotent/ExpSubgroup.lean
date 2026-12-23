@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.OneParameter
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The one-parameter subgroup `𝔾ₐ → GLₙ` of a nilpotent matrix
@@ -46,6 +47,8 @@ nilpotent matrices, such as the group scheme of inner automorphisms of a Lie alg
   morphism is the homomorphism on points.
 * `TauCeti.GeneralLinear.equivPolynomial_nilpotentExpCoordinateMap`: under `O(𝔾ₐ) ≃ R[X]`, the
   coordinate morphism is the polynomial curve `nilpotentOneParameterCoordinateMap`.
+* `TauCeti.GeneralLinear.toIdeal_le_ker_nilpotentExpCoordinateMap_iff`: a closed subgroup scheme
+  of `GLₙ` contains the one-parameter subgroup exactly when it contains the point `exp X`.
 
 ## References
 
@@ -95,7 +98,10 @@ theorem nilpotentExpPoints_apply (hX : IsNilpotent X)
           (nilpotentOneParameterCoordinateMap n hX)) :=
   (rfl)
 
-/-- **On `ℚ`-algebra-valued points, the one-parameter subgroup is `t ↦ exp (t X)`.** -/
+/-- **On `ℚ`-algebra-valued points, the one-parameter subgroup is `t ↦ exp (t X)`.** It is a
+pre-`simp` lemma, so that it fires before `TauCeti.GeneralLinear.pointsMulEquiv_apply` unfolds the
+left-hand side. -/
+@[simp↓]
 theorem pointsMulEquiv_nilpotentExpPoints [Algebra ℚ A] (hX : IsNilpotent X)
     (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     pointsMulEquiv n (nilpotentExpPoints hX F) =
@@ -109,8 +115,7 @@ theorem pointsMulEquiv_nilpotentExpPoints_self (hX : IsNilpotent X)
     (F : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] R)) :
     pointsMulEquiv n (nilpotentExpPoints hX F) =
       expSMulHom R hX (AdditiveGroup.gaPointsMulEquiv (R := R) (A := R) F) := by
-  rw [pointsMulEquiv_nilpotentExpPoints]
-  simp only [Algebra.algebraMap_self, RingHom.mapMatrix_id]
+  simp
 
 /-- The one-parameter subgroup is natural in the value algebra. -/
 theorem mapValue_nilpotentExpPoints (φ : A →ₐ[R] B) (hX : IsNilpotent X)
@@ -213,6 +218,29 @@ theorem nilpotentExpCoordinateMap_apply_X (hX : IsNilpotent X) (i j : Fin n) :
       Polynomial.aeval (SymmetricAlgebra.ι R R 1)
         (IsNilpotent.exp ((Polynomial.X : R[X]) • Polynomial.C.mapMatrix X) i j) := by
   rw [nilpotentExpCoordinateMap_apply, nilpotentOneParameterCoordinateMap_apply_X]
+
+/-- **The kernel of the coordinate morphism.** A Hopf ideal `I` of `O(GLₙ)` is killed by the
+coordinate morphism of `t ↦ exp (t X)`, that is, the closed subgroup scheme cut out by `I` contains
+the one-parameter subgroup, exactly when `exp X` is an `R`-point of `I`. -/
+theorem toIdeal_le_ker_nilpotentExpCoordinateMap_iff (hX : IsNilpotent X)
+    (I : HopfIdeal R (coordinateHopfAlgebra R n)) :
+    I.toIdeal ≤ RingHom.ker (nilpotentExpCoordinateMap hX).hom.toAlgHom.toRingHom ↔
+      nilpotentExpUnit hX ∈ hopfIdealPointsSubgroup n I R := by
+  refine ⟨fun h ↦ ?_, fun h a ha ↦ ?_⟩
+  · rw [mem_hopfIdealPointsSubgroup_iff, ← expSMulHom_ofAdd_one R hX]
+    intro a ha
+    rw [pointsMulEquiv_symm_apply, ← aeval_comp_nilpotentOneParameterCoordinateMap,
+      AlgHom.comp_apply, ← equivPolynomial_nilpotentExpCoordinateMap,
+      BialgHom.mem_ker_toAlgHom_toRingHom.mp (h (HopfIdeal.mem_toIdeal.mpr ha)), map_zero,
+      map_zero]
+  · -- The whole polynomial curve `t ↦ exp (t X)` lies in the subgroup scheme cut out by `I`.
+    have hcurve := expSMulHom_ofAdd_X_mem_hopfIdealPointsSubgroup n I hX h
+    rw [mem_hopfIdealPointsSubgroup_iff, pointsMulEquiv_symm_apply,
+      ← toConv_nilpotentOneParameterCoordinateMap n hX, ofConv_toConv] at hcurve
+    rw [BialgHom.mem_ker_toAlgHom_toRingHom,
+      ← map_eq_zero_iff _ SymmetricAlgebra.equivPolynomial.injective,
+      equivPolynomial_nilpotentExpCoordinateMap]
+    exact hcurve a (HopfIdeal.mem_toIdeal.mp ha)
 
 end Scheme
 

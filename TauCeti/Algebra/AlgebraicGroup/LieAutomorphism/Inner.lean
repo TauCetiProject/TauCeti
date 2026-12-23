@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.ExpSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Tangent
 public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.AdjointAction.Matrix
-import TauCeti.Algebra.Bialgebra.Hom.Basic
 
 /-!
 # The group scheme of inner automorphisms of a Lie algebra
@@ -141,19 +140,9 @@ theorem le_innerHopfIdeal_iff (I : HopfIdeal k (GeneralLinear.coordinateHopfAlge
     I ≤ innerHopfIdeal b ↔ ∀ (x : L) (hx : IsNilpotent (ad k L x)),
       nilpotentExpUnit (b.isNilpotent_toMatrixAlgEquiv_ad hx) ∈
         GeneralLinear.hopfIdealPointsSubgroup n I k := by
-  refine ⟨fun h x hx ↦ GeneralLinear.hopfIdealPointsSubgroup_le_of_le n h k
-    (nilpotentExpUnit_mem_hopfIdealPointsSubgroup_innerHopfIdeal b hx), fun h ↦ ?_⟩
-  rw [innerHopfIdeal_def, CommHopfAlgCat.le_commonKernelHopfIdeal_iff]
-  rintro ⟨x, hx⟩ a ha
-  -- The whole polynomial curve `t ↦ exp (t ad x)` lies in the subgroup scheme cut out by `I`.
-  have hM := b.isNilpotent_toMatrixAlgEquiv_ad hx
-  have hcurve := GeneralLinear.expSMulHom_ofAdd_X_mem_hopfIdealPointsSubgroup n I hM (h x hx)
-  rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff, GeneralLinear.pointsMulEquiv_symm_apply,
-    ← GeneralLinear.toConv_nilpotentOneParameterCoordinateMap n hM, ofConv_toConv] at hcurve
-  rw [BialgHom.mem_ker_toAlgHom_toRingHom, expAdCoordinateMap_def,
-    ← map_eq_zero_iff _ SymmetricAlgebra.equivPolynomial.injective,
-    GeneralLinear.equivPolynomial_nilpotentExpCoordinateMap]
-  exact hcurve a (HopfIdeal.mem_toIdeal.mp ha)
+  rw [innerHopfIdeal_def, CommHopfAlgCat.le_commonKernelHopfIdeal_iff, Subtype.forall]
+  refine forall₂_congr fun x hx ↦ ?_
+  rw [expAdCoordinateMap_def, GeneralLinear.toIdeal_le_ker_nilpotentExpCoordinateMap_iff]
 
 /-- **The Lie algebra of the inner automorphism group scheme contains `ad x`** for every `x ∈ L`
 with `ad x` nilpotent: the matrix of `ad x` in the basis `b` lies in the Lie algebra of the
