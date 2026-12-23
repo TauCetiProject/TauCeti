@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
+-- Read the defining transport of the Hom comodule when applying its transport morphism.
+import all TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Dual
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.TensorProduct
@@ -49,15 +51,11 @@ weight of `Hom_R(W, V)` is less than `d`. -/
 theorem weightFiltration_linearHom_eq_bot {c d : ℤ} (hW : l.weightFiltration W c = ⊤)
     (hV : l.weightFiltration V (c + d) = ⊥) : l.weightFiltration (W →ₗ[R] V) d = ⊥ := by
   let f : Hom R H (Module.Dual R W ⊗[R] V) (W →ₗ[R] V) :=
-    { toLinearMap := dualTensorHom R W V
-      map_coact := LinearMap.ext fun x ↦ by
-        obtain ⟨g, rfl⟩ := (dualTensorHomEquiv R W V).symm.surjective x
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, ← toLinearMap_dualTensorHomEquiv,
-          LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, linearHom_coact,
-          toLinearMap_dualTensorHomEquiv] }
-  have hf : Function.Surjective f := fun g ↦
-    ⟨(dualTensorHomEquiv R W V).symm g, (LinearMap.congr_fun
-      toLinearMap_dualTensorHomEquiv.symm _).trans (LinearEquiv.apply_symm_apply _ g)⟩
+    transportToHom (C := H) (dualTensorHomEquiv R W V)
+  have hf : Function.Surjective f := by
+    intro g
+    obtain ⟨x, hx⟩ := (dualTensorHomEquiv R W V).surjective g
+    exact ⟨x, (transportToHom_apply _ _).trans hx⟩
   rw [l.weightFiltration_eq_map_of_surjective f hf, weightFiltration_tensor_eq_iSup,
     ← le_bot_iff, ← Submodule.map_bot f.toLinearMap]
   refine Submodule.map_mono (iSup_le fun i ↦ Submodule.map₂_le.mpr fun φ hφ v hv ↦ ?_)

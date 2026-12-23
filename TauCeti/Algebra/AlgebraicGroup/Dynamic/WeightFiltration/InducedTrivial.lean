@@ -32,8 +32,6 @@ dynamic Levi, that is, for a subgroup of `G` which contains `Z(λ)`.
 
 ## Main results
 
-* `BialgHom.conjugationCoeff_of_mem_cocharacterWeightSpace_self`: conjugation by `λ` on a function
-  which has weight `n` under right translation and is invariant under left translation by `λ`.
 * `BialgHom.weightFiltration_inducedTrivial_eq_bot`: `O(G/Z(λ))` has no positive weights.
 * `BialgHom.weightFiltration_inducedTrivial_zero`: the functions of nonnegative weight on
   `G/Z(λ)` are the constants.
@@ -54,62 +52,6 @@ open scoped TensorProduct
 universe u v w
 
 namespace BialgHom
-
-section Conjugation
-
-variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
-  (l : H →ₐc[R] LaurentPolynomial R)
-
-/-- The counit of the weight-`n` component of a function `h` is the coefficient of `Tⁿ` in the
-restriction of `h` to the cocharacter. -/
-private theorem counit_comp_cocharacterWeightProj_self (n : ℤ) :
-    Coalgebra.counit ∘ₗ l.cocharacterWeightProj H n =
-      (FunLike.evalLinearMap R (ℤ →₀ R) n ∘ₗ
-        (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap) ∘ₗ l.toLinearMap := by
-  ext h
-  rw [LinearMap.comp_apply, cocharacterWeightProj_apply, LinearMap.tensorComponent_map,
-    LinearMap.id_apply, ← coactComponent_apply, ← LinearMap.apply_matrixCoefficient,
-    matrixCoefficient_counit_self]
-
-/-- Let `h` be a function which has weight `n` under right translation and is invariant under left
-translation by the cocharacter. Conjugation by the cocharacter multiplies `h` by `t⁻ⁿ`, so the only
-nonzero coefficient of the conjugation family of `h` is the one of degree `-n`, which is `h`. -/
-theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self {n : ℤ} {h : H}
-    (hh : h ∈ l.cocharacterWeightSpace H n)
-    (hinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h) (j : ℤ) :
-    conjugationCoeff l j h = if n + j = 0 then h else 0 := by
-  have key := l.conjugationCoeff_matrixCoefficient_of_mem_cocharacterWeightSpace
-    (Coalgebra.counit (R := R) (A := H)) hh j
-  rw [matrixCoefficient_counit_self] at key
-  rw [key, matrixCoefficient_def, counit_comp_cocharacterWeightProj_self, instSelf_coact,
-    ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
-  simp only [LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    TensorProduct.lid_tmul]
-  rw [AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.one_def,
-    AddMonoidAlgebra.coeff_single, FunLike.evalLinearMap_apply, Finsupp.single_apply]
-  split_ifs <;> simp_all
-
-variable [Module.Flat R H] {D : Type w} [Semiring D] [Bialgebra R D] (f : H →ₐc[R] D)
-
-/-- A function which is invariant under left translation by a closed subgroup is invariant under
-left translation by every cocharacter of that subgroup. -/
-private theorem rTensor_comul_eq_one_tmul (hf : ∀ h, f h = 0 → l h = 0) {h : H}
-    (hh : (f.toCoalgHom : H →ₗ[R] D).rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h) :
-    l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h := by
-  let : AddCommGroup D := Module.addCommMonoidToAddCommGroup R
-  let g : H →ₗ[R] D := f.toCoalgHom
-  have hex := Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map g)
-  obtain ⟨y, hy⟩ := (hex (Coalgebra.comul h - 1 ⊗ₜ[R] h)).mp (by
-    rw [map_sub, hh, LinearMap.rTensor_tmul, sub_eq_zero]
-    simp [g])
-  have h0 : l.toLinearMap ∘ₗ (LinearMap.ker g).subtype = 0 :=
-    LinearMap.ext fun x ↦ hf x (LinearMap.mem_ker.mp x.property)
-  have := congrArg (l.toLinearMap.rTensor H) hy
-  rw [← LinearMap.rTensor_comp_apply, h0, map_sub, LinearMap.rTensor_zero,
-    LinearMap.zero_apply, LinearMap.rTensor_tmul, eq_comm, sub_eq_zero] at this
-  simpa using this
-
-end Conjugation
 
 section InducedTrivial
 
@@ -132,14 +74,20 @@ private theorem eq_of_mem_cocharacterWeightSpace_inducedTrivial
   have hl : ∀ h, f h = 0 → l h = 0 := fun h hh ↦
     l.leviDefiningHopfIdeal_le_ker (HopfIdeal.mem_toIdeal.mpr (hf h hh))
   have hc := l.conjugationCoeff_of_mem_cocharacterWeightSpace_self hw
-    (l.rTensor_comul_eq_one_tmul f hl hinv) (-n)
+    (by
+      have hker : LinearMap.ker f.toLinearMap ≤ LinearMap.ker l.toLinearMap := hl
+      have hmem := LinearMap.leftSemiInvariants_le_of_ker_le
+        f.toLinearMap l.toLinearMap hker (c₀ := (1 : H))
+        (by simpa using hinv)
+      simpa using (LinearMap.mem_leftSemiInvariants.mp hmem)) (-n)
   rw [add_neg_cancel, ite_eq_left rfl] at hc
   have hth : (t : R ⊗[R] H) = 1 ⊗ₜ[R] h := by
     rw [← coe_inducedGroupLikeInv_apply, inducedGroupLikeInv_inducedGroupLikeHom]
   have hbot : ∀ x ∈ parabolicDefiningHopfIdeal l, x = 0 := fun x hx ↦ by
     rwa [hP, HopfIdeal.mem_bot] at hx
   rcases hn.eq_or_lt with rfl | hn
-  · have h1 : f h = f (algebraMap R H (Coalgebra.counit h)) := by
+  · rw [neg_zero] at hc
+    have h1 : f h = f (algebraMap R H (Coalgebra.counit h)) := by
       have := GroupLike.apply_eq_counit_smul_of_mem_leftWeightSubcomodule (e t).property
       rw [AlgHomClass.commutes, Algebra.algebraMap_eq_smul_one]
       simpa using this
@@ -148,15 +96,14 @@ private theorem eq_of_mem_cocharacterWeightSpace_inducedTrivial
       exact (map_sub (f.toCoalgHom : H →ₗ[R] D) _ _).trans (sub_eq_zero.mpr h1)
     have h3 := hbot _ (coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l (hf _ h2))
     rw [map_sub, AlgHom.commutes, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero,
-      ← conjugationCoeff_apply, ← neg_zero, hc] at h3
+      ← conjugationCoeff_apply, hc] at h3
     refine ⟨fun h ↦ (lt_irrefl _ h).elim, Coalgebra.counit h, Subtype.ext ?_⟩
     rw [coe_trivialToInducedTrivial_apply, hth, h3]
     simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul']
   · have : t = 0 := Subtype.ext (by
       rw [hth, ← hc, conjugationCoeff_apply, hbot _
         (coeff_conjugationAlgHom_mem_parabolicDefiningHopfIdeal l h (neg_lt_zero.mpr hn)),
-        TensorProduct.tmul_zero]
-      rfl)
+        TensorProduct.tmul_zero, ZeroMemClass.coe_zero])
     exact ⟨fun _ ↦ this, 0, by rw [map_zero, this]⟩
 
 /-- **The functions on `P(λ)/Z(λ)` have no positive weights.** If `P(λ)` is the whole group and the
@@ -206,9 +153,8 @@ theorem weightFiltration_tensor_inducedTrivial_le_range (hP : parabolicDefiningH
     rw [l.weightFiltration_inducedTrivial_zero f hP hf] at ht'
     obtain ⟨r, rfl⟩ := ht'
     refine ⟨r • m, ?_⟩
-    rw [Hom.coe_toLinearMap, tensorInducedTrivialLift_id_apply, TensorProduct.smul_tmul, ← map_smul,
-      smul_eq_mul, mul_one]
-    rfl
+    rw [TensorProduct.mk_apply, Hom.coe_toLinearMap, tensorInducedTrivialLift_id_apply,
+      TensorProduct.smul_tmul, ← map_smul, smul_eq_mul, mul_one, Hom.coe_toLinearMap]
   · have hm' := l.weightFiltration_antitone _ (Int.add_one_le_iff.mpr hi) hm
     rw [hM, Submodule.mem_bot] at hm'
     rw [hm', map_zero, LinearMap.zero_apply]

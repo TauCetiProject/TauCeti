@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.DiagonalTorus
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Parabolic.Basic
-import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
 
 /-!
 # Cohomology of the upper triangular subgroup of `GLₙ`
@@ -24,8 +23,6 @@ Borel subgroup defined by `w`. For the standard decreasing weights this Borel su
 
 ## Main results
 
-* `TauCeti.GeneralLinear.isLinearlyReductive_leviDefiningHopfIdeal_weightCocharacter`: the
-  centralizer of the cocharacter of an injective weight vector is linearly reductive.
 * `TauCeti.GeneralLinear.UpperTriangular.isZero_cohomology_succ_trivial`: the trivial module
   of `Bₙ` has no cohomology in positive degree.
 
@@ -43,19 +40,6 @@ namespace TauCeti.GeneralLinear
 universe u
 
 variable (k : Type u) [Field k]
-
-/-- The dynamic Levi subgroup of `GLₙ` defined by an injective weight vector is the diagonal torus,
-so it is linearly reductive in every characteristic. -/
-theorem isLinearlyReductive_leviDefiningHopfIdeal_weightCocharacter {n : ℕ}
-    {w : Fin n → ℤ} (hw : Function.Injective w) :
-    Coalgebra.IsLinearlyReductive.{u, u, u} k
-      (coordinateHopfAlgebra k n ⧸
-        (leviDefiningHopfIdeal (weightCocharacter (R := k) w)).toIdeal) := by
-  rw [Dynamic.leviDefiningHopfIdeal_weightCocharacter]
-  exact (linearlyReductiveCommHopfAlgProperty_iff k (weightLeviCoordinateHopfAlgebra k w)).mp
-    ((linearlyReductiveCommHopfAlgProperty.{u, u} k).prop_of_iso
-      (weightLeviDiagonalCoordinateIso k w hw).symm
-      (linearlyReductiveCommHopfAlgProperty_monoidAlgebra k _))
 
 /-- **The trivial module of the upper triangular Borel subgroup of `GLₙ` has no cohomology in
 positive degree**: `Hⁱ⁺¹(Bₙ, k) = 0` over every field `k`. -/

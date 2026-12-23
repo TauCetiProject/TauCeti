@@ -25,7 +25,7 @@ arbitrary. In characteristic zero, `Z(λ)` may be any reductive group.
 This file bounds the cohomology of `P(λ)` by weights: if every weight of `λ` on a representation `M`
 is less than `n`, then `Hⁿ(P(λ), M) = 0`. In particular, a representation without positive weights,
 such as the trivial one, has no cohomology in positive degree. Consequently an extension of `W` by
-`V` splits if every weight of `V` is at most every weight of `W`.
+`V` splits, with `W` finite-dimensional, if every weight of `V` is at most every weight of `W`.
 
 ## Proof
 
@@ -44,9 +44,9 @@ degree zero, a fixed vector has weight zero.
   the dynamic parabolic subgroup of an affine group.
 * `BialgHom.isZero_cohomology_succ_parabolic_trivial`: `Hⁿ(P(λ), k) = 0` for `n > 0`.
 * `BialgHom.isZero_cohomology_succ_parabolic_linearHom`: `Hⁿ(P(λ), Hom_k(W, V)) = 0` for `n > 0` if
-  every weight of `V` is at most every weight of `W`.
+  `W` is finite-dimensional and every weight of `V` is at most every weight of `W`.
 * `BialgHom.nonempty_splitting_of_weightFiltration_parabolic`: under the same condition, each
-  extension of `W` by `V` splits.
+  extension of a finite-dimensional `W` by `V` splits.
 
 ## References
 
@@ -68,19 +68,6 @@ attribute [local instance] Comodule.tensor
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   (l : H →ₐc[k] LaurentPolynomial k)
-
-/-- If the subgroup defined by `f` is linearly reductive, then the tensor product of any comodule
-with the functions on the quotient by that subgroup is injective. By the tensor identity it is
-induced from the subgroup. -/
-theorem injective_tensor_inducedTrivial {D : Type v} [Semiring D] [Bialgebra k D]
-    (f : H →ₐc[k] D) (hD : Coalgebra.IsLinearlyReductive.{u, v, u} k D)
-    (M : ComoduleCat.{u, u, max u w} k H) :
-    Injective (ComoduleCat.of k H (M ⊗[k] inducedTrivial f)) := by
-  let : Comodule k D k := trivial
-  let : Comodule k D M := Corestrict f.toCoalgHom
-  have := f.toCoalgHom.injective_inducedFunctor_obj_of_isLinearlyReductive.{u, u, v, w} hD
-    (ComoduleCat.of k D (M ⊗[k] k))
-  exact Injective.of_iso (tensorInducedIso f M k).symm this
 
 /-- **Vanishing of cohomology by weights.** Let `G` be an affine group which is equal to the dynamic
 parabolic `P(λ)` of a cocharacter `λ`. Suppose that the subgroup defined by `f` is linearly
@@ -112,7 +99,8 @@ theorem isZero_cohomology_of_weightFiltration_eq_bot
       injective_tensor_inducedTrivial.{u, v, w} f hD M
     have hδ := epi_δ_of_isZero.{u, u, w} hS n
       (isZero_cohomology_succ_of_injective.{u, u, w} k H _ n)
-    refine @IsZero.of_epi _ _ _ _ _ _ hδ (ih _ ?_)
+    apply IsZero.of_epi (δ.{u, u, w} hS n (n + 1) rfl)
+    apply ih
     rw [l.weightFiltration_eq_map_of_surjective _ hS.comoduleCat_surjective_g, eq_bot_iff,
       Submodule.map_le_iff_le_comap]
     refine (l.weightFiltration_tensor_inducedTrivial_le_range f hP hf M hM).trans ?_
@@ -156,7 +144,8 @@ theorem isZero_cohomology_succ_parabolic_trivial (n : ℕ) :
   exact AddCommGroup.ext rfl
 
 /-- Suppose that `Z(λ)` is linearly reductive, that every weight of `λ` on `W` is at least `c`, and
-that every weight on `V` is at most `c`. Then `Hⁿ(P(λ), Hom_k(W, V)) = 0` for every `n > 0`. -/
+that every weight on `V` is at most `c`, with `W` finite-dimensional. Then
+`Hⁿ(P(λ), Hom_k(W, V)) = 0` for every `n > 0`. -/
 theorem isZero_cohomology_succ_parabolic_linearHom
     (W V : ComoduleCat.{u, u, max u w} k (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal))
     [Module.Finite k W] {c : ℤ} (hW : l.parabolicCocharacter.weightFiltration W c = ⊤)
@@ -167,8 +156,8 @@ theorem isZero_cohomology_succ_parabolic_linearHom
     (l.parabolicCocharacter.weightFiltration_linearHom_eq_bot W V hW hV) n
 
 /-- Suppose that `Z(λ)` is linearly reductive. An extension `0 → V → E → W → 0` of representations
-of `P(λ)` splits if every weight of `λ` on `W` is at least `c` and every weight on `V` is at most
-`c`. -/
+of `P(λ)` splits, with `W` finite-dimensional, if every weight of `λ` on `W` is at least `c` and
+every weight on `V` is at most `c`. -/
 theorem nonempty_splitting_of_weightFiltration_parabolic
     {S : ShortComplex
       (ComoduleCat.{u, u, max u w} k (H ⧸ (parabolicDefiningHopfIdeal l).toIdeal))}

@@ -110,8 +110,8 @@ theorem comapOfSurjective_unipotentDefiningHopfIdeal
       (l.comp φ).unipotentDefiningHopfIdeal ⊔ HopfIdeal.kerOfSurjective φ hφ := by
   rw [unipotentDefiningHopfIdeal_eq_map_of_surjective φ hφ l, HopfIdeal.comapOfSurjective_map]
 
-/-- The dynamic parabolic of a cocharacter `λ`, regarded as a cocharacter of its dynamic parabolic
-`P(λ)`, is the whole of `P(λ)`. -/
+/-- Regard `λ` as a cocharacter of its dynamic parabolic `P(λ)`. Its dynamic parabolic is then
+the whole of `P(λ)`. -/
 @[simp]
 theorem parabolicDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
     parabolicDefiningHopfIdeal l.parabolicCocharacter = ⊥ := by
