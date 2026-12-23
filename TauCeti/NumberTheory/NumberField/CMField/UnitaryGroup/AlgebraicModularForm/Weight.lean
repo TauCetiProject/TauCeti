@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Weight representations of the infinite unitary group
@@ -43,6 +44,9 @@ with a rational Gram matrix and integral structure.
   conjugates of its components on the Weyl modules.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
+* `TauCeti.CMType.isIrreducible_schurWeightRep` and
+  `TauCeti.CMType.continuous_schurWeightRep_apply`: `schurWeightRep` is irreducible if the diagrams
+  have at most `n` rows, and it is strongly continuous.
 * `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
   coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
 
@@ -141,6 +145,59 @@ theorem coords_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlac
         GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ
           ξ.coords := by
   simp [schurWeightRep, Representation.transport_apply, smul_mulVec]
+
+/-- The representation `TauCeti.CMType.schurWeightRep` of weight `(μ, e)` is irreducible if every
+diagram `μ τ` has at most `n` rows. -/
+theorem isIrreducible_schurWeightRep (Φ : CMType E) {n : ℕ} {μ : InfinitePlace E → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (hμ : ∀ τ, (μ τ).colLen 0 ≤ n)
+    (e : InfinitePlace E → ℤ) : (Φ.schurWeightRep n μ e).IsIrreducible := by
+  -- A family of unitary matrices is the family of components of a point of `U(n)^Φ`.
+  have hu (u : unitaryGroup (Fin n) ℂ) : Unitary.toUnits u ∈
+      unitaryGroupOf (diagonal fun i ↦ (((1 : Fin n → ℤˣ) i : ℤ) : ℂ)) := by
+    simp [unitaryGroupOf_one]
+  let f : (∀ _ : InfinitePlace E, unitaryGroup (Fin n) ℂ) →*
+      infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ) :=
+    (Φ.placeEquiv 1).symm.toMulEquiv.toMonoidHom.comp
+      (MonoidHom.pi fun τ ↦ (Unitary.toUnits.codRestrict _ hu).comp (Pi.evalMonoidHom _ τ))
+  have hf (u : ∀ _ : InfinitePlace E, unitaryGroup (Fin n) ℂ) (τ : InfinitePlace E) :
+      (Φ.unitaryAt τ 1 (f u) : GL (Fin n) ℂ) = Unitary.toUnits (u τ) := by
+    simp [f]
+  -- Along this map the representation is `kroneckerPiConjSchurRep`, in coordinates.
+  have : Representation.IsIrreducible ((Φ.schurWeightRep n μ e).comp f) :=
+    Representation.isIrreducible_of_linearEquiv (DualWeylModule.WeylCoord.toCoords _ μ).symm
+      (fun u v ↦ DualWeylModule.WeylCoord.ext <| by
+        rw [MonoidHom.comp_apply, coords_schurWeightRep_apply,
+          DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
+        simp only [hf, DualWeylModule.kroneckerPiConjSchurRep_apply,
+          DualWeylModule.WeylCoord.toCoords_symm_apply])
+      (DualWeylModule.isIrreducible_kroneckerPiConjSchurRep (N := fun _ ↦ n) hμ e)
+  exact Representation.IsIrreducible.of_comp f
+
+/-- The representation `TauCeti.CMType.schurWeightRep` is strongly continuous. -/
+theorem continuous_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] (e : InfinitePlace E → ℤ)
+    (v : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
+    Continuous fun z ↦ Φ.schurWeightRep n μ e z v := by
+  -- It is enough to consider the coordinates, which are polynomial in the entries of the
+  -- components and in the inverses of their determinants.
+  have h (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) : Φ.schurWeightRep n μ e z v =
+      (DualWeylModule.WeylCoord.toCoords _ μ).symm.toLinearMap ((kroneckerPi fun τ ↦
+        (DualWeylModule.schurRep (μ τ) (e τ) (GeneralLinearGroup.map (starRingEnd ℂ)
+          (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ))).val) *ᵥ v.coords) :=
+    DualWeylModule.WeylCoord.ext <| by
+      rw [coords_schurWeightRep_apply, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi,
+        LinearEquiv.coe_toLinearMap, DualWeylModule.WeylCoord.toCoords_symm_apply]
+  simp only [h]
+  refine (LinearMap.continuous_of_finiteDimensional _).comp ?_
+  refine continuous_pi fun p ↦ ?_
+  simp only [mulVec, dotProduct, kroneckerPi_apply]
+  have hentry (q : ∀ τ, BoundedSSYT n (μ τ)) (τ : InfinitePlace E) :=
+    (DualWeylModule.continuous_coe_schurRep_comp (μ := μ τ) (e τ)
+      (g := fun z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ) ↦
+        GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ))
+      ((Units.continuous_val.comp (continuous_subtypeVal.comp
+        (Φ.continuous_unitaryAt τ 1))).matrix_map Complex.continuous_conj)).matrix_elem (p τ) (q τ)
+  fun_prop
 
 /-- **Spanning translates of a nonzero vector.** Let `z ∈ U(n)^Φ` act on coordinate vectors by
 `ρ_{μ,e}(z)`, its components being read through the embeddings of the CM type and not conjugated.
