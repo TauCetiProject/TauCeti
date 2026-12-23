@@ -36,17 +36,12 @@ variable {A : Type*} [CommSemiring A] {S : Type*} [CommSemiring S] [Algebra A S]
 
 attribute [local instance low] module
 
-/-- If `m` generates `M`, then `x ↦ x • m` is surjective as an `A`-linear map. -/
-private theorem restrictScalars_toSpanSingleton_surjective (hm : ∀ w : M, ∃ x : Λ, x • m = w) :
-    Function.Surjective ((LinearMap.toSpanSingleton Λ M m).restrictScalars A) := fun w => by
-  obtain ⟨x, hx⟩ := hm w
-  exact ⟨x, by rw [LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply, hx]⟩
-
 /-- If `m` generates `M` over `Λ`, then `1 ⊗ m` generates `S ⊗[A] M` over `S ⊗[A] Λ`. -/
 theorem exists_smul_one_tmul_eq (hm : ∀ w : M, ∃ x : Λ, x • m = w) (w : S ⊗[A] M) :
     ∃ u : S ⊗[A] Λ, u • ((1 : S) ⊗ₜ[A] m) = w := by
+  -- `hm` says that the `A`-linear map `x ↦ x • m` is surjective.
   obtain ⟨u, hu⟩ :=
-    LinearMap.lTensor_surjective S (restrictScalars_toSpanSingleton_surjective (A := A) hm) w
+    LinearMap.lTensor_surjective S (g := (LinearMap.toSpanSingleton Λ M m).restrictScalars A) hm w
   exact ⟨u, (smul_one_tmul_eq_lTensor u m).trans hu⟩
 
 end Semiring
@@ -73,9 +68,9 @@ theorem smul_one_tmul_eq_zero_iff (hm : ∀ w : M, ∃ x : Λ, x • m = w) {s :
       (Ideal.span s).map (Algebra.TensorProduct.includeRightRingHom : Λ →+* S ⊗[A] Λ) := by
     simp only [Ideal.map_span, Ideal.submodule_span_eq,
       Algebra.TensorProduct.includeRightRingHom_apply]
+  -- `hm` says that the `A`-linear map `x ↦ x • m` is surjective.
   have hexact := lTensor_exact S
-    ((LinearMap.toSpanSingleton Λ M m).restrictScalars A).exact_subtype_ker_map
-    (restrictScalars_toSpanSingleton_surjective hm)
+    ((LinearMap.toSpanSingleton Λ M m).restrictScalars A).exact_subtype_ker_map hm
   rw [smul_one_tmul_eq_lTensor, ← LinearMap.mem_ker, hexact.linearMap_ker_eq,
     LinearMap.ker_restrictScalars, ← Ideal.map_includeRight_eq,
     Submodule.restrictScalars_mem, hker, hspan]
