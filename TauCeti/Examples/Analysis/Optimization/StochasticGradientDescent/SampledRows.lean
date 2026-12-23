@@ -233,13 +233,8 @@ theorem natCast_mul_eq_sum {x : ℕ → ℝ} {J : ℕ → ι} (b : ι → ℝ)
     field_simp
     ring
 
-/-- **The mean square error of the running mean.** Let the row index `I n` be uniform on the data
-`b`, revealed at time `n + 1` and independent of the past `ℱ n`. Stochastic gradient descent with
-steps `1 / (n + 1)` for fitting a constant to `b`, started at a square integrable point known at
-time `0`, is after `n + 1` steps at mean square distance `V / (n + 1)` from the mean `c` of the
-data, the minimizer of the loss, where the mean `V` of `(b i - c) ^ 2` is the variance of the data.
-The start is forgotten after the first step, of length `1`. -/
-theorem integral_sub_mean_sq [IsProbabilityMeasure P] {x : ℕ → Ω → ℝ} {b : ι → ℝ}
+/-- The mean square error of the running mean, for a square integrable start known at time `0`. -/
+private theorem integral_sub_mean_sq_of_memLp [IsProbabilityMeasure P] {x : ℕ → Ω → ℝ} {b : ι → ℝ}
     (hx₀ : StronglyMeasurable[ℱ 0] (x 0)) (hx : MemLp (x 0) 2 P)
     (hstep : ∀ n ω, x (n + 1) ω =
       x n ω - (n + 1 : ℝ)⁻¹ • rowGradient (fun _ ↦ (1 : ℝ)) b (I n ω) (x n ω))
@@ -282,5 +277,26 @@ theorem integral_sub_mean_sq [IsProbabilityMeasure P] {x : ℕ → Ω → ℝ} {
     push_cast
     field_simp
     ring
+
+/-- **The mean square error of the running mean.** Let the row index `I n` be uniform on the data
+`b`, revealed at time `n + 1` and independent of the past `ℱ n`. Stochastic gradient descent with
+steps `1 / (n + 1)` for fitting a constant to `b` is after `n + 1` steps at mean square distance
+`V / (n + 1)` from the mean `c` of the data, the minimizer of the loss, where the mean `V` of
+`(b i - c) ^ 2` is the variance of the data. Nothing is assumed of the start, which the first step,
+of length `1`, forgets. -/
+theorem integral_sub_mean_sq [IsProbabilityMeasure P] {x : ℕ → Ω → ℝ} {b : ι → ℝ}
+    (hstep : ∀ n ω, x (n + 1) ω =
+      x n ω - (n + 1 : ℝ)⁻¹ • rowGradient (fun _ ↦ (1 : ℝ)) b (I n ω) (x n ω))
+    (hI : ∀ n, Measurable[ℱ (n + 1)] (I n))
+    (hind : ∀ n, Indep (MeasurableSpace.comap (I n) inferInstance) (ℱ n) P)
+    (hlaw : ∀ n i, P.real (I n ⁻¹' {i}) = (Fintype.card ι : ℝ)⁻¹) (n : ℕ) :
+    ∫ ω, (x (n + 1) ω - finiteMean ℝ b) ^ 2 ∂P =
+      finiteMean ℝ (fun i ↦ (b i - finiteMean ℝ b) ^ 2) / (n + 1) := by
+  -- Restart from `0`: the iterates after the first step do not change.
+  refine integral_sub_mean_sq_of_memLp (x := fun k ↦ if k = 0 then 0 else x k)
+    (by simpa using stronglyMeasurable_zero) (by simp) ?_ hI hind hlaw n
+  rintro (_ | k) ω
+  · simpa [rowGradient_one] using hstep 0 ω
+  · simpa using hstep (k + 1) ω
 
 end TauCeti.Examples.SampledRows

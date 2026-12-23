@@ -161,6 +161,14 @@ theorem integral_norm_sub_sq_eq [IsProbabilityMeasure P] {η : ℝ} {c : E}
     rw [← mul_sum]
     ring
 
+/-- On an isotropic quadratic with `μ ≠ 0` every iterate is in `L²`, whatever the start: it is
+recovered from the gradient there, `x n = μ⁻¹ • ∇ f (x n) + c`, and the gradients are in `L²`. -/
+private theorem memLp_iterate_of_gradient_eq [IsFiniteMeasure P] {η : ℕ → ℝ} {c : E}
+    (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c)) (hμ : μ ≠ 0) (n : ℕ) :
+    MemLp (x n) 2 P :=
+  (((h.memLp_gradient n).const_smul μ⁻¹).add (memLp_const c)).ae_eq <| .of_forall fun ω ↦ by
+    simp [hgrad, smul_smul, inv_mul_cancel₀ hμ]
+
 /-- **The noise floor is attained.** On an isotropic quadratic of centre `c` with exact conditional
 variance `σ ^ 2`, a step `η n = 1 / μ` lands the next iterate at mean square distance
 `E[‖x (n + 1) - c‖ ^ 2] = η n ^ 2 * σ ^ 2 = η n * σ ^ 2 / μ` from `c`, whatever the distribution of
@@ -169,20 +177,21 @@ variance `σ ^ 2`, a step `η n = 1 / μ` lands the next iterate at mean square 
 theorem integral_norm_succ_sub_sq_of_mul_eq_one [IsProbabilityMeasure P] {η : ℕ → ℝ} {c : E}
     (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c))
     {n : ℕ} (hvar : P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
-    (hx : MemLp (x 0) 2 P) (hημ : η n * μ = 1) :
+    (hημ : η n * μ = 1) :
     ∫ ω, ‖x (n + 1) ω - c‖ ^ 2 ∂P = η n ^ 2 * σ ^ 2 := by
-  rw [integral_norm_succ_sub_sq h hgrad hvar hx, hημ]
+  have hμ : μ ≠ 0 := right_ne_zero_of_mul (hημ.symm ▸ one_ne_zero)
+  rw [integral_norm_succ_sub_sq h hgrad hvar (memLp_iterate_of_gradient_eq h hgrad hμ 0), hημ]
   ring
 
 /-- **A constant step leaves a positive floor.** On an isotropic quadratic of centre `c` with exact
 conditional variance `σ ^ 2` and a constant step `η` with `0 < η * μ < 2`, the mean square distances
-to `c` of stochastic gradient descent started in `L²` tend to `η * σ ^ 2 / (μ * (2 - η * μ))`,
-whatever the start. When `σ ≠ 0` this limit is positive, so the iterates do not converge in mean
+to `c` of stochastic gradient descent tend to `η * σ ^ 2 / (μ * (2 - η * μ))`, whatever the
+start. When `σ ≠ 0` this limit is positive, so the iterates do not converge in mean
 square to `c`, which is the minimizer of `f` when `f` is moreover differentiable and `0 < μ`. -/
 theorem tendsto_integral_norm_sub_sq [IsProbabilityMeasure P] {η : ℝ} {c : E}
     (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hgrad : ∀ y, ∇ f y = μ • (y - c))
     (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
-    (hx : MemLp (x 0) 2 P) (hημ₀ : 0 < η * μ) (hημ₂ : η * μ < 2) :
+    (hημ₀ : 0 < η * μ) (hημ₂ : η * μ < 2) :
     Tendsto (fun n ↦ ∫ ω, ‖x n ω - c‖ ^ 2 ∂P) atTop (𝓝 (η * σ ^ 2 / (μ * (2 - η * μ)))) := by
   set r := (1 - η * μ) ^ 2 with hr
   have hr₀ : 0 ≤ r := sq_nonneg _
@@ -194,15 +203,16 @@ theorem tendsto_integral_norm_sub_sq [IsProbabilityMeasure P] {η : ℝ} {c : E}
       (𝓝 (0 * (∫ ω, ‖x 0 ω - c‖ ^ 2 ∂P) + η ^ 2 * σ ^ 2 * (1 - r)⁻¹)) :=
     ((tendsto_pow_atTop_nhds_zero_of_lt_one hr₀ hr₁).mul_const _).add
       (((hasSum_geometric_of_lt_one hr₀ hr₁).tendsto_sum_nat).const_mul _)
+  have hμ : μ ≠ 0 := by rintro rfl; simp at hημ₀
   have hval : 0 * (∫ ω, ‖x 0 ω - c‖ ^ 2 ∂P) + η ^ 2 * σ ^ 2 * (1 - r)⁻¹ =
       η * σ ^ 2 / (μ * (2 - η * μ)) := by
-    have hμ : μ ≠ 0 := by rintro rfl; simp at hημ₀
     have h2 : 2 - η * μ ≠ 0 := by linarith
     rw [hr, show 1 - (1 - η * μ) ^ 2 = η * μ * (2 - η * μ) by ring]
     field_simp
     ring
   rw [hval] at hlim
-  exact hlim.congr fun n ↦ (integral_norm_sub_sq_eq h hgrad hvar hx n).symm
+  exact hlim.congr fun n ↦
+    (integral_norm_sub_sq_eq h hgrad hvar (memLp_iterate_of_gradient_eq h hgrad hμ 0) n).symm
 
 
 /-! ### Rademacher noise on the real line -/
