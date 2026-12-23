@@ -13,6 +13,7 @@ public import TauCeti.Combinatorics.Matroid.GradedMoebiusAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.LinearAlgebra.Graded.LinearMap
 
 /-!
 # The augmented Chow ring of a matroid
@@ -533,17 +534,16 @@ private theorem constr_yFlat_y (F : M.Flat) :
   rw [← basis_apply]
   exact (basis M R).constr_basis R yFlat F
 
-private theorem constr_yFlat_mem [Finite M.Flat] {k : ℕ} {f : M.GradedMoebiusAlgebra R}
-    (hf : f ∈ M.gradedMoebiusGrading R k) :
-    (basis M R).constr R yFlat f ∈ M.augmentedChowGrading R k := by
-  rw [gradedMoebiusGrading_def] at hf
-  refine Submodule.mem_comap.1 (Submodule.span_le (p := (M.augmentedChowGrading R k).comap
-    ((basis M R).constr R yFlat)).2 ?_ hf)
-  rintro _ ⟨F, rfl, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, constr_yFlat_y]
-  exact yFlat_mem_augmentedChowGrading F
-
 variable [Finite M.Flat]
+
+private theorem isHomogeneous_constr_yFlat :
+    ((basis M R).constr R yFlat).IsHomogeneous
+      (M.gradedMoebiusGrading R) (M.augmentedChowGrading R) 0 := by
+  rw [show M.gradedMoebiusGrading R = _ from funext gradedMoebiusGrading_def,
+    LinearMap.isHomogeneous_span_iff]
+  rintro _ _ ⟨F, rfl, rfl⟩
+  rw [constr_yFlat_y, add_zero]
+  exact yFlat_mem_augmentedChowGrading F
 
 private theorem constr_yFlat_mul (f g : M.GradedMoebiusAlgebra R) :
     (basis M R).constr R yFlat (f * g) =
@@ -563,7 +563,7 @@ noncomputable def toAugmentedChowRing :
     M.gradedMoebiusGrading R →ₐᵍ[R] M.augmentedChowGrading R where
   toAlgHom := AlgHom.ofLinearMap ((basis M R).constr R yFlat)
     (by rw [← y_bot, constr_yFlat_y, yFlat_bot]) constr_yFlat_mul
-  map_mem := constr_yFlat_mem
+  map_mem := isHomogeneous_constr_yFlat.map_mem
 
 @[simp]
 theorem toAugmentedChowRing_y (F : M.Flat) :

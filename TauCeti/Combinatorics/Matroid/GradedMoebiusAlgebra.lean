@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.LinearAlgebra.Basis.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
@@ -57,6 +56,8 @@ not proved here.
 ## Main results
 
 * `Matroid.GradedMoebiusAlgebra.y_mul_y`: the product formula.
+* `Matroid.GradedMoebiusAlgebra.linearMap_ext`, `Matroid.GradedMoebiusAlgebra.algHom_ext`: linear
+  maps and algebra maps out of the graded Möbius algebra are determined by the basis vectors.
 * `Matroid.GradedMoebiusAlgebra.map_mul_of_map_y_mul_y`: a linear map out of the graded Möbius
   algebra is multiplicative once it is multiplicative on pairs of basis vectors.
 * `Matroid.GradedMoebiusAlgebra.isInternal_gradedMoebiusGrading`: the graded pieces form a direct
@@ -161,6 +162,13 @@ theorem induction_linear {p : M.GradedMoebiusAlgebra R → Prop} (f : M.GradedMo
   | add g h hg hh => simpa only [map_add] using add _ _ hg hh
   | single F a => simpa only [Basis.repr_symm_single, basis_apply] using smul_y a F
 
+/-- Two (semi)linear maps out of the graded Möbius algebra agree as soon as they agree on the
+basis vectors `y F`. -/
+@[ext]
+theorem linearMap_ext {S N : Type*} [Semiring S] {σ : R →+* S} [AddCommMonoid N] [Module S N]
+    {f g : M.GradedMoebiusAlgebra R →ₛₗ[σ] N} (h : ∀ F, f (y F) = g (y F)) : f = g :=
+  (basis M R).ext fun F ↦ by rw [basis_apply, h]
+
 /-! ### The product -/
 
 variable (M R) in
@@ -185,13 +193,13 @@ protected theorem mul_comm (f g : M.GradedMoebiusAlgebra R) : mul M R f g = mul 
   classical
   suffices h : (mul M R).flip = mul M R by
     rw [← LinearMap.flip_apply (mul M R) g f, h]
-  refine LinearMap.ext_basis (basis M R) (basis M R) fun F G ↦ ?_
-  simp only [LinearMap.flip_apply, basis_apply, mul_y_y, add_comm (M.eRk G), sup_comm G]
+  ext F G : 2
+  simp only [LinearMap.flip_apply, mul_y_y, add_comm (M.eRk G), sup_comm G]
 
 /-- The basis vector `y ⊥` of the flat of loops is a left unit for the product. -/
 protected theorem one_mul (f : M.GradedMoebiusAlgebra R) : mul M R (y ⊥) f = f := by
   suffices mul M R (y ⊥) = LinearMap.id from LinearMap.congr_fun this f
-  refine (basis M R).ext fun G ↦ ?_
+  ext G : 1
   classical
   simp [mul_y_y]
 
@@ -212,13 +220,13 @@ protected theorem mul_assoc [M.RankFinite] (f g h : M.GradedMoebiusAlgebra R) :
   -- For fixed `h`, both sides are bilinear in `f` and `g`, so it suffices to compare them on
   -- pairs of basis vectors; there both sides are linear in `h`, so on basis triples.
   have key (F G : M.Flat) : mul M R (mul M R (y F) (y G)) = mul M R (y F) ∘ₗ mul M R (y G) :=
-    (basis M R).ext fun K ↦ by rw [basis_apply, LinearMap.comp_apply, y_mul_y_mul_y]
+    linearMap_ext fun K ↦ by rw [LinearMap.comp_apply, y_mul_y_mul_y]
   suffices H : (mul M R).compr₂ ((mul M R).flip h) = (mul M R).compl₂ ((mul M R).flip h) by
     simpa only [LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.flip_apply] using
       LinearMap.congr_fun₂ H f g
-  refine LinearMap.ext_basis (basis M R) (basis M R) fun F G ↦ ?_
+  ext F G : 2
   rw [LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.flip_apply, LinearMap.flip_apply,
-    basis_apply, basis_apply, key, LinearMap.comp_apply]
+    key, LinearMap.comp_apply]
 
 /-! ### The algebra structure -/
 
@@ -265,6 +273,13 @@ noncomputable instance [M.RankFinite] : CommSemiring (M.GradedMoebiusAlgebra R) 
 noncomputable instance [M.RankFinite] : Algebra R (M.GradedMoebiusAlgebra R) :=
   Algebra.ofModule (fun a f g ↦ LinearMap.map_smul₂ (mul M R) a f g)
     fun a f g ↦ map_smul (mul M R f) a g
+
+/-- Two algebra maps out of the graded Möbius algebra agree as soon as they agree on the basis
+vectors `y F`. -/
+@[ext]
+theorem algHom_ext [M.RankFinite] {A : Type*} [Semiring A] [Algebra R A]
+    {f g : M.GradedMoebiusAlgebra R →ₐ[R] A} (h : ∀ F, f (y F) = g (y F)) : f = g :=
+  AlgHom.toLinearMap_injective (linearMap_ext h)
 
 noncomputable instance {R : Type*} [CommRing R] [M.RankFinite] :
     CommRing (M.GradedMoebiusAlgebra R) where
@@ -382,9 +397,8 @@ theorem map_mul_of_map_y_mul_y {A : Type*} [NonUnitalNonAssocSemiring A] [Module
   -- Both sides are bilinear in `f` and `g`, so it suffices to compare them on basis vectors.
   suffices H : (mul M R).compr₂ φ = (LinearMap.mul R A).compl₁₂ φ φ from
     LinearMap.congr_fun₂ H f g
-  refine LinearMap.ext_basis (basis M R) (basis M R) fun F G ↦ ?_
-  simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply', mul_apply,
-    basis_apply]
+  ext F G : 2
+  simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply', mul_apply]
   exact h F G
 
 private theorem coord_bot_mul (f g : M.GradedMoebiusAlgebra R) :
