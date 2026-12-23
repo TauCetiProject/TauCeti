@@ -46,7 +46,7 @@ variable {n : ℕ} {μ : ℂ}
 theorem inducedEval_one_gl2DiscreteSeries_rotation (θ : ℝ) (f : gl2DiscreteSeriesSpace n) :
     inducedEval (gl2PosDiscreteSeries n) 1 (gl2DiscreteSeries n μ (mapGL ℝ (rotation θ)) f) =
       holomorphicDiscreteSeries n (rotation θ) (inducedEval (gl2PosDiscreteSeries n) 1 f) := by
-  rw [gl2DiscreteSeries_mapGL, inducedEval_one_induced, gl2PosDiscreteSeries_coe]
+  rw [gl2DiscreteSeries_mapGL, inducedEval_one_induced, gl2PosDiscreteSeries_toGLPos]
 
 /-- The value at `J = diag(-1, 1)` of `D_n(μ)(r_θ) f`. -/
 theorem inducedEval_J_gl2DiscreteSeries_rotation (θ : ℝ) (f : gl2DiscreteSeriesSpace n) :
@@ -55,7 +55,7 @@ theorem inducedEval_J_gl2DiscreteSeries_rotation (θ : ℝ) (f : gl2DiscreteSeri
   have h : UpperHalfPlane.J⁻¹ * ((toGLPos (rotation θ) : GL(2, ℝ)⁺) : GL (Fin 2) ℝ) *
       UpperHalfPlane.J = (toGLPos (rotation (-θ)) : GL(2, ℝ)⁺) := by
     simpa only [SpecialLinearGroup.coe_toGLPos] using inv_J_mul_rotation_mul_J θ
-  rw [gl2DiscreteSeries_mapGL, inducedEval_induced_of_conj_eq _ h, gl2PosDiscreteSeries_coe]
+  rw [gl2DiscreteSeries_mapGL, inducedEval_induced_of_conj_eq _ h, gl2PosDiscreteSeries_toGLPos]
 
 /-- A vector of `D_n(μ)` has weight `ℓ` exactly when its values at `1` and `J = diag(-1, 1)` have
 weights `ℓ` and `-ℓ` in the holomorphic discrete series. -/

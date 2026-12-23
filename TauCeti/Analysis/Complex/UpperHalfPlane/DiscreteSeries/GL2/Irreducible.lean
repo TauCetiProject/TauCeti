@@ -49,7 +49,7 @@ theorem isTopologicallyIrreducible_gl2PosDiscreteSeries (hn : 2 ≤ n) :
     (isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation hn)
   refine (isTopologicallyIrreducible_iff_forall_closed_invariant _).2 ⟨h.1, fun W hW hinv ↦
     h.2 W hW fun g v hv ↦ ?_⟩
-  rw [holomorphicDiscreteSeriesContRepresentation_apply, ← gl2PosDiscreteSeries_coe]
+  rw [holomorphicDiscreteSeriesContRepresentation_apply, ← gl2PosDiscreteSeries_toGLPos]
   exact hinv _ v hv
 
 /-- The extension of the holomorphic discrete series to `GL(2, ℝ)⁺` has no nonzero intertwining map
@@ -80,12 +80,12 @@ private theorem eq_zero_of_intertwines_conj (hn : 2 ≤ n) {g : GL (Fin 2) ℝ} 
     calc holomorphicDiscreteSeriesContRepresentation n (rotation θ)
           (gl2PosDiscreteSeries n h (S e))
         = gl2PosDiscreteSeries n (toGLPos (rotation θ) * h) (S e) := by
-          rw [holomorphicDiscreteSeriesContRepresentation_apply, ← gl2PosDiscreteSeries_coe,
+          rw [holomorphicDiscreteSeriesContRepresentation_apply, ← gl2PosDiscreteSeries_toGLPos,
             map_mul, mul_apply_eq_comp]
       _ = gl2PosDiscreteSeries n h (S (gl2PosDiscreteSeries n (toGLPos (rotation (-θ))) e)) := by
           rw [← hconj, map_mul, mul_apply_eq_comp, hS]
       _ = gl2PosDiscreteSeries n h (S (Complex.exp (n * θ * Complex.I) • e)) := by
-          rw [gl2PosDiscreteSeries_coe,
+          rw [gl2PosDiscreteSeries_toGLPos,
             holomorphicDiscreteSeries_rotation_discreteSeriesWeightVector]
           congr 4
           push_cast

@@ -79,7 +79,7 @@ theorem gl2PosDiscreteSeries_apply (g : GL(2, ℝ)⁺) (u : discreteSeriesSpace 
   holomorphicDiscreteSeriesContRepresentation_apply _ _
 
 /-- On `SL(2, ℝ)` the extension is `π_n`. -/
-theorem gl2PosDiscreteSeries_coe (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
+theorem gl2PosDiscreteSeries_toGLPos (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
     gl2PosDiscreteSeries n (SpecialLinearGroup.toGLPos g) u = holomorphicDiscreteSeries n g u := by
   rw [gl2PosDiscreteSeries_apply, SpecialLinearGroup.toSL_toGLPos]
 
