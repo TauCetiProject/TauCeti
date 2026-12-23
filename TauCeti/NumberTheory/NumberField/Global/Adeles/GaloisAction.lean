@@ -43,7 +43,9 @@ with the diagonal embedding of units
 (`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitEmbedding`), and transports single-place
 finite ideles and finite adeles via `adicCompletionCongr`
 (`TauCeti.GlobalNumberFields.unitsMap_finiteAdeleEquiv_unitsOfAdicCompletion`,
-`TauCeti.GlobalNumberFields.finiteAdeleEquiv_single`).
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_single`). At a place `u` fixed by an automorphism
+`σ` of `L`, the component at `u` of the transport along `σ ^ i` is the `i`-th power of the action
+of `σ` on `L_u` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_pow_apply_of_valuation_eq`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
@@ -447,6 +449,19 @@ theorem finiteAdeleEquiv_single (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
       (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).injective.ne hne
     rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v'),
       FiniteAdeleRing.single_apply_of_ne hne, FiniteAdeleRing.single_apply_of_ne hne', map_zero]
+
+variable {L} in
+/-- At a place `u` fixed by `σ`, the component at `u` of the transport of a finite adele along
+`σ ^ i` is the `i`-th power of the local action of `σ` on `L_u` applied to the component at `u`.
+Adapted from `New.iterate_adeleMap_apply` in `src/Lib/GaloisRep/BaseChange/IwahoriEigenforms.lean`
+of `riemann-hypothesis` (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem finiteAdeleEquiv_pow_apply_of_valuation_eq {u : HeightOneSpectrum (𝓞 L)} {σ : L ≃+* L}
+    (hσ : ∀ x, u.valuation L (σ x) = u.valuation L x) (i : ℕ) (a : FiniteAdeleRing (𝓞 L) L) :
+    finiteAdeleEquiv L L (σ ^ i) a u =
+      (HeightOneSpectrum.adicCompletionCongr u u σ hσ ^ i) (a u) := by
+  rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr _
+    (HeightOneSpectrum.valuation_pow_apply hσ i), HeightOneSpectrum.adicCompletionCongr_pow]
 
 /-- The ring equivalence of full adele rings induced by a field isomorphism. -/
 noncomputable def adeleEquiv (e : K ≃+* L) : AdeleRing (𝓞 K) K ≃+* AdeleRing (𝓞 L) L :=

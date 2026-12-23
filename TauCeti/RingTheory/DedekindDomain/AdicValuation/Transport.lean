@@ -280,6 +280,7 @@ theorem valuation_pow_apply {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ x) 
 omit [IsFractionRing R' K'] in
 /-- The `i`-th power of the action on `K_v` of an automorphism `τ` of `K` preserving the `v`-adic
 valuation is the action of `τ ^ i`. -/
+@[simp]
 theorem adicCompletionCongr_pow {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ x) = v.valuation K x)
     (i : ℕ) :
     adicCompletionCongr v v τ hτ ^ i =
@@ -290,7 +291,10 @@ theorem adicCompletionCongr_pow {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ
     rw [pow_succ, ih]
     refine RingEquiv.ext fun x ↦ ?_
     rw [RingAut.mul_apply, ← RingEquiv.trans_apply, adicCompletionCongr_trans]
-    rfl
+    -- in `RingAut K`, `τ ^ (i + 1) = τ ^ i * τ` is the composite `τ.trans (τ ^ i)`
+    have h : τ.trans (τ ^ i) = τ ^ (i + 1) :=
+      RingEquiv.ext fun _ ↦ by rw [pow_succ, RingAut.mul_apply, RingEquiv.trans_apply]
+    simp only [h]
 
 end Completion
 
