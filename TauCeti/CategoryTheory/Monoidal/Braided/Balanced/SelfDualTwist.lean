@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
 import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
-import TauCeti.CategoryTheory.Monoidal.Rigid.EpiMono
+import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 
 /-!
 # Objects with self-dual twist
@@ -153,14 +153,9 @@ theorem hasSelfDualTwist_of_forall_comp {X : C}
     _ = (twist.hom.app (Xᘁ : C) ≫ aᘁ) ▷ G ≫ ε_ G Gᘁ := by
       rw [← rightAdjointMate_comp_evaluation]
       simp only [Functor.id_obj, comp_whiskerRight, Category.assoc]
-    _ = aᘁ ▷ G ≫ (Gᘁ : C) ◁ twist.hom.app G ≫ ε_ G Gᘁ := by
-      rw [twist_hom_app_comp, comp_whiskerRight, Category.assoc,
-        (hasSelfDualTwist_iff_evaluation (Gᘁ : C)).mp hG]
-    _ = (Xᘁ : C) ◁ twist.hom.app G ≫ aᘁ ▷ G ≫ ε_ G Gᘁ := by
-      simpa only [Functor.id_obj] using (whisker_exchange_assoc _ _ _).symm
     _ = (Xᘁ : C) ◁ (twist.hom.app G ≫ a) ≫ ε_ X Xᘁ := by
-      rw [rightAdjointMate_comp_evaluation]
-      simp only [Functor.id_obj, whiskerLeft_comp, Category.assoc]
+      rw [twist_hom_app_comp, hasSelfDualTwist_iff.mp hG, ← comp_rightAdjointMate]
+      simpa only [Functor.id_obj] using rightAdjointMate_comp_evaluation (twist.hom.app G ≫ a)
     _ = _ := by
       rw [twist_hom_app_comp]
       simp only [Functor.id_obj, whiskerLeft_comp, Category.assoc]
@@ -173,8 +168,8 @@ theorem hasSelfDualTwist_of_epi {X Y : C} (p : X ⟶ Y) [Epi p] (hX : hasSelfDua
 /-- A subobject of an object with self-dual twist has self-dual twist. -/
 theorem hasSelfDualTwist_of_mono {X Y : C} (i : X ⟶ Y) [Mono i] (hY : hasSelfDualTwist C Y) :
     hasSelfDualTwist C X := by
-  -- A braided right rigid category is rigid, so the mate of a monomorphism is an epimorphism.
-  let : RigidCategory C := rigidCategoryOfRightRigidCategory
+  -- A braided right rigid category is left rigid, so the mate of a monomorphism is an epimorphism.
+  let : LeftRigidCategory C := leftRigidCategoryOfRightRigidCategory
   have : Epi (iᘁ) := epi_rightAdjointMate i
   exact hasSelfDualTwist_rightDual_iff.mp
     (hasSelfDualTwist_of_epi (iᘁ) (hasSelfDualTwist_rightDual_iff.mpr hY))
@@ -208,7 +203,7 @@ theorem ribbonCategory_iff_forall_hasSelfDualTwist :
 theorem ribbonCategory_of_isSeparating {P : ObjectProperty C} (hP : P.IsSeparating)
     (h : P ≤ hasSelfDualTwist C) : RibbonCategory C :=
   ribbonCategory_iff_forall_hasSelfDualTwist.mpr fun _ =>
-    hasSelfDualTwist_of_forall_comp fun _ f g hfg => hP f g fun G hG a => hfg G (h G hG) a
+    hasSelfDualTwist_of_forall_comp fun _ f g => hP.of_le h f g
 
 /-- **A balanced rigid category is ribbon if and only if the objects with self-dual twist are
 separating.** No semisimplicity or linearity is assumed. -/
