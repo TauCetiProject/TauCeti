@@ -20,7 +20,8 @@ abelian functors to be bijective in every degree:
 
 * `CategoryTheory.Functor.bijectiveUpTo_extComparison_free_of_witnessed`: Čech descent for
   `extComparison` along a relation with everywhere-existent witnesses, via
-  `CategoryTheory.Witnessed`.
+  `CategoryTheory.Witnessed`. In degree `0` the comparison of witnessed chains is the comparison
+  along `v` (`CategoryTheory.Functor.whiskerRight_functorZeroIso_inv_comp_freeComparisonMap`).
 * `CategoryTheory.Functor.isExtComparisonBijective_of_fibers`: if `v : E' ⟶ φ ⋙ E` is the
   pullback of `u : Y' ⟶ φ ⋙ Y` along `t : E ⟶ Y` and the comparison is bijective along the fibre
   projection of `u` over `t(x)` for every point `x` of `E`, then the comparison is bijective along
@@ -77,6 +78,23 @@ lemma witnessedComparison_reindex (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : 
     (funext fun i ↦ by
       rw [witnessedComparison_app_val_snd, Witnessed.reindex_app_snd,
         Witnessed.reindex_app_snd, witnessedComparison_app_val_snd]))
+
+/-- In degree `0`, the free-functor comparison on witnessed chains is the comparison along `v`,
+transported along `Witnessed.functorZeroIso`. -/
+@[reassoc]
+lemma whiskerRight_functorZeroIso_inv_comp_freeComparisonMap (φ : C' ⥤ C) {E L : C ⥤ Type w}
+    {E' L' : C' ⥤ Type w} (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D)) :
+    Functor.whiskerRight (Witnessed.functorZeroIso R').inv AddCommGrpCat.free ≫
+        freeComparisonMap φ (witnessedComparison φ R R' v v₁ hrel 0) =
+      freeComparisonMap φ v ≫
+        φ.whiskerLeft (Functor.whiskerRight (Witnessed.functorZeroIso R).inv AddCommGrpCat.free) :=
+  whiskerRight_comp_freeComparisonMap_of_app φ fun _ _ ↦ Subtype.ext (Prod.ext
+    (by rw [witnessedComparison_app_val_fst, Witnessed.functorZeroIso_inv_app_fst,
+      Witnessed.functorZeroIso_inv_app_fst])
+    (funext fun i : Fin 0 ↦ i.elim0))
 
 /-- **Witnessed Čech descent for `extComparison`.** Given relations `R ⊆ E ⊗ L` and `R' ⊆ E' ⊗ L'`
 with everywhere-existent witnesses and maps `(v, v₁)` preserving the relation, if the comparison on
