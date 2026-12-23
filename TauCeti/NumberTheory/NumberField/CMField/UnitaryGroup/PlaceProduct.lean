@@ -423,10 +423,9 @@ theorem one_le_size [Nonempty ι] (x : infiniteAdelicUnitaryGroup E s) : 1 ≤ s
 most the size of `x`, as the other factors are at least `1`. -/
 theorem norm_proj_le_size [Nonempty ι] (w : InfinitePlace E) (x : infiniteAdelicUnitaryGroup E s) :
     ‖((proj s w x : GL ι ℂ) : Matrix ι ι ℂ)‖ ≤ size x := by
-  classical
-  rw [size_def, ← Finset.mul_prod_erase _ _ (Finset.mem_univ w)]
-  exact le_mul_of_one_le_right (norm_nonneg _)
-    (Finset.one_le_prod₀ fun u _ ↦ one_le_norm_proj u x)
+  rw [size_def]
+  exact Multiset.mem_le_prod_of_one_le (f := fun u ↦ ‖((proj s u x : GL ι ℂ) : Matrix ι ι ℂ)‖)
+    (fun u ↦ one_le_norm_proj u x) (Finset.mem_univ w)
 
 /-- For `ι` nonempty, the identity of `G_∞(s)` has size `1`. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrbitalIntegral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Charpoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Selberg
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
@@ -165,8 +166,7 @@ private theorem exists_height {γ : unitaryGroupOf V.gram}
   obtain ⟨v, hv, hvγ, hv_comm⟩ := Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one
     (A := ((proj s w (V.infiniteRationalEmbedding γ) : GL ι ℂ) : Matrix ι ι ℂ)) (r := r) <| by
     rw [V.charpoly_proj_infiniteRationalEmbedding]
-    exact le_antisymm (Polynomial.rootMultiplicity_le_one_of_separable h_sep r)
-      ((Polynomial.rootMultiplicity_pos h_sep.ne_zero).2 hr)
+    exact h_sep.rootMultiplicity_eq_one hr
   obtain ⟨hr0, hHγ⟩ := rowHeight_mul_of_vecMul_eq hv hvγ
   refine ⟨hr0, rowHeight v w, measurable_rowHeight v w, abs_rowHeight_mul_sub_le hv w,
     fun t ht ↦ ?_, hHγ⟩

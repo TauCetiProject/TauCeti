@@ -75,12 +75,14 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [DecidableEq ι]
 
 /-- **The finite factor of an orbital integral does not depend on the signs.** Let `V'` be a space
-such that `G_∞(s')` is compact, `y` a rational point of `V'`, and `φ` a measurable function on
-`G_f`. There is a number `c` with the following property. Let `V` be a space of any signs `s`, and
-`γ` a rational point of `V` with the class of `(u x'_f, y)`, for the finite frame `x'_f` of `V'` and
-some `u ∈ GL_n(𝔸_f)` commuting with the centraliser of `y`, and let `t ∈ G_∞(s)` be conjugate to the
-archimedean component of `γ`. Then, for Haar measures `μ = ν × νf` and every measurable `k`, the
-orbital integral of `k ⊗ φ` at `γ` is the integral of `k (h⁻¹ t h)` over `G_∞(s)`, times `c`. -/
+such that `G_∞(s')` is compact, `y` a rational point of `V'`, `νf` an s-finite measure on `G_f`, and
+`φ` a measurable function on `G_f`. There is a number `c`, depending only on these data, with the
+following property. Let `V` be a space of any signs `s`, and `γ` a rational point of `V` with the
+class of `(u x'_f, y)`, for the finite frame `x'_f` of `V'` and some `u ∈ GL_n(𝔸_f)` commuting with
+the centraliser of `y`, and let `t ∈ G_∞(s)` be conjugate to the archimedean component of `γ`.
+Then, for a Haar measure `μ` on `G(s)` that `prodEquiv` carries to `ν × νf` and every measurable
+`k`, the orbital integral of `k ⊗ φ` at `γ` is the integral of `k (h⁻¹ t h)` over `G_∞(s)`,
+times `c`. -/
 theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
     [BorelSpace (finiteAdelicUnitaryGroup E ι)] {s' : ι → ℤˣ}
     [CompactSpace (infiniteAdelicUnitaryGroup E s')] (V' : FramedHermitianSpace E s')
@@ -122,7 +124,8 @@ theorem exists_orbitalIntegral_eq_integral_mul [MeasurableSpace (finiteAdelicUni
 /-- Let `E` contain primitive fourth and seventh roots of unity and have an even number of infinite
 places, and let `Φ` be a CM type. The orbital integrals `O` at the classes with characteristic
 polynomial `P` and the signs of `V` in the order `σ`, read through `Φ`, sum to the integral of
-`k (h⁻¹ t h)` over `G_∞(s)` times a number that is the same for all spaces and all signs. Here `t`
+`k (h⁻¹ t h)` over `G_∞(s)` times a number that depends on the s-finite measure `νf` on `G_f`, but
+is the same for all spaces and all signs. Here `t`
 is the element whose component at each `w`, read through `Φ_w`, is the diagonal matrix of the
 numbered roots of `P` in the order `σ_w`. -/
 private theorem exists_tsum_signedClasses_eq [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
@@ -248,15 +251,16 @@ open scoped Classical in
 /-- **The geometric side for one elliptic polynomial.** Let the CM field `E` contain primitive
 fourth and seventh roots of unity and have an even number of infinite places, and let `Φ` be a CM
 type of `E`. Let `P` be irreducible over `E` with all complex roots on the unit circle, and let `φ`
-be measurable and bounded with compact support. There is a number `c`, depending on `Φ`, with the
-following property. Let `V` be a space of any signs
-`s`, and `k` measurable with `|k(z)| ‖z‖ ^ B` bounded for the size `‖z‖ = ∏_w ‖z_w‖` and some `B`,
-where `B > 4 n³ + 4 n²` unless `n = 0`. For each family `σ` of permutations let `t σ ∈ G_∞(s)` be
-the element whose component at each infinite place `w`, read through `Φ_w`, is the diagonal matrix
-of the numbered roots of `P` in the order `σ_w`. For Haar measures `μ = ν × νf`,
-the integral over `Γ_V \ G(s)` of the kernel terms of `k ⊗ φ` at the rational points with
-characteristic polynomial `P`, multiplied by the number of families of permutations that fix `s`, is
-the sum over `σ` of the integrals of `k (h⁻¹ (t σ) h)` over `G_∞(s)`, times `c`. -/
+be measurable and bounded with compact support, and let `νf` be an s-finite measure on `G_f`. There
+is a number `c`, depending only on `Φ`, `P`, `φ` and `νf`, with the following property. Let `V` be a
+space of any signs `s`, and `k` measurable with `|k(z)| ‖z‖ ^ B` bounded for the size
+`‖z‖ = ∏_w ‖z_w‖` and some `B`, where `B > 4 n³ + 4 n²` unless `n = 0`. For each family `σ` of
+permutations let `t σ ∈ G_∞(s)` be the element whose component at each infinite place
+`w`, read through `Φ_w`, is the diagonal matrix of the numbered roots of `P` in the order `σ_w`. For
+a Haar measure `μ` on `G(s)` that `prodEquiv` carries to `ν × νf`, the integral over
+`Γ_V \ G(s)` of the kernel terms of `k ⊗ φ` at the rational points with characteristic polynomial
+`P`, multiplied by the number of families of permutations that fix `s`, is the sum over `σ` of the
+integrals of `k (h⁻¹ (t σ) h)` over `G_∞(s)`, times `c`. -/
 theorem exists_card_mul_integral_partialKernel_eq
     [MeasurableSpace (finiteAdelicUnitaryGroup E ι)] [BorelSpace (finiteAdelicUnitaryGroup E ι)]
     {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
