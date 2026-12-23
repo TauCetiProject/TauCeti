@@ -64,7 +64,8 @@ theorem projectionClass_eq_of_star_mul_self_eq (hp : IsStarProjection p) (hq : I
 /-- The projection `0` has class zero. -/
 @[simp]
 theorem projectionClass_zero : projectionClass R (.zero K) = 0 := by
-  rw [projectionClass_def, (ProjectionMonoid.mk_eq_zero_iff _).2 diagonal_zero, map_zero, map_zero]
+  rw [projectionClass_def, (ProjectionMonoid.mk_eq_zero_iff _).2 diagonal_zero, _root_.map_zero,
+    _root_.map_zero]
 
 /-- The class of the unit is the class of the `1 × 1` identity matrix. -/
 theorem projectionClass_one {A : Type*} [Ring A] [StarRing A] [Algebra R A] [StarModule R A] :
@@ -72,7 +73,6 @@ theorem projectionClass_one {A : Type*} [Ring A] [StarRing A] [Algebra R A] [Sta
       (ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) A) (.one _))) := by
   rw [projectionClass_def]
   congr 3
-  exact diagonal_one
 
 /-- Star homomorphisms send classes of projections to classes of projections. -/
 @[simp]
