@@ -36,6 +36,8 @@ restriction to `E`.
 
 * `TauCeti.GaloisRep.ringOfIntegersToIntegralClosure_smul`: the inclusion intertwines the actions of
   `G_F` on `𝓞 E` (through restriction to `E`) and on `O`.
+* `TauCeti.GaloisRep.restrictNormalHom_smul_comap`: the restriction of an element of the
+  decomposition group `D_Q` to a normal subextension `E` fixes `Q ∩ 𝓞 E`.
 * `TauCeti.GaloisRep.inertiaGroup_le_fixingSubgroup`: `I_Q` fixes every finite normal
   subextension in which the place below `Q` is unramified.
 * `TauCeti.GaloisRep.eventually_inertiaGroup_le_of_isOpen`,
@@ -104,6 +106,28 @@ theorem ringOfIntegersToIntegralClosure_smul (E : IntermediateField F (Algebraic
       AlgEquiv.smul_def]
     -- `G_F` is defined as `Gal(F^alg/F)`, so `σ` is an argument of `restrictNormalHom_apply`
     exact AlgEquiv.restrictNormalHom_apply E σ _
+
+open scoped Pointwise in
+/-- **Restriction of a decomposition group.** If `σ ∈ G_F` lies in the decomposition group of an
+ideal `Q` of `O`, its restriction to a normal subextension `E` of `F^alg / F` fixes the ideal
+`Q ∩ 𝓞 E`. -/
+theorem restrictNormalHom_smul_comap (E : IntermediateField F (AlgebraicClosure F)) [Normal F E]
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} {σ : Field.absoluteGaloisGroup F}
+    (hσ : σ ∈ decompositionGroup F Q) :
+    AlgEquiv.restrictNormalHom E σ • Q.comap (ringOfIntegersToIntegralClosure E :
+        𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F)) =
+      Q.comap (ringOfIntegersToIntegralClosure E :
+        𝓞 E →+* integralClosure (𝓞 F) (AlgebraicClosure F)) := by
+  ext y
+  have hsmul : ringOfIntegersToIntegralClosure E ((AlgEquiv.restrictNormalHom E σ)⁻¹ • y) =
+      σ⁻¹ • ringOfIntegersToIntegralClosure E y := by
+    rw [← ringOfIntegersToIntegralClosure_smul]
+    -- `G_F` is defined as `Gal(F^alg/F)`, so `σ` is an argument of `restrictNormalHom E`
+    exact congrArg (fun τ ↦ ringOfIntegersToIntegralClosure E (τ • y))
+      (map_inv (AlgEquiv.restrictNormalHom E) _).symm
+  rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, Ideal.mem_comap, Ideal.mem_comap,
+    RingHom.coe_coe, hsmul, ← Ideal.mem_pointwise_smul_iff_inv_smul_mem,
+    MulAction.mem_stabilizer_iff.mp hσ]
 
 /-- **Restriction of a Frobenius lift.** If `σ ∈ G_F` is an arithmetic Frobenius at an ideal `Q`
 of `O`, its restriction to a normal subextension `E` of `F^alg / F` is an arithmetic Frobenius

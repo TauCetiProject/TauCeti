@@ -88,6 +88,10 @@ infinite adeles only needs `E` to be an algebraic CM field.
   the conjugate of that of `a`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_star_eq_one_iff`: the corresponding criterion
   for a conjugate finite idele to have component `1` at a place, via `coe_unitsProj_apply`.
+* `IsDedekindDomain.FiniteAdeleRing.star_unitsOfAdicCompletion_eq`,
+  `IsDedekindDomain.FiniteAdeleRing.valued_unitsProj_star_unitsOfAdicCompletion`: the conjugate of
+  the finite idele concentrated at `v` with component `x` is concentrated at `conj v`, and its
+  component there has the valuation of `x`.
 * `IsDedekindDomain.FiniteAdeleRing.unitsProj_unitsOfAdicCompletion_div_star_of_ne`,
   `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_sIntegralUnits`,
   `IsDedekindDomain.FiniteAdeleRing.unitsOfAdicCompletion_div_star_mem_integralUnits`: for
@@ -430,6 +434,24 @@ theorem unitsProj_star_eq_one_iff
   have hv := h v.conjPlace
   rw [HeightOneSpectrum.conjPlace_conjPlace] at hv
   exact hv
+
+/-- The conjugate of a finite idele concentrated at `v` is concentrated at `conj v`. -/
+theorem star_unitsOfAdicCompletion_eq (v : HeightOneSpectrum (𝓞 E)) (x : (v.adicCompletion E)ˣ) :
+    star (unitsOfAdicCompletion E v x) = unitsOfAdicCompletion E v.conjPlace
+      (unitsProj E v.conjPlace (star (unitsOfAdicCompletion E v x))) := by
+  refine (eq_unitsOfAdicCompletion_iff _ _).mpr fun w hw ↦ ?_
+  refine unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne ?_ x)
+  rintro rfl
+  exact hw (HeightOneSpectrum.conjPlace_conjPlace _).symm
+
+/-- The component at `conj v` of the conjugate of the finite idele concentrated at `v` with
+component `x` has the valuation of `x`. -/
+theorem valued_unitsProj_star_unitsOfAdicCompletion (v : HeightOneSpectrum (𝓞 E))
+    (x : (v.adicCompletion E)ˣ) :
+    Valued.v (unitsProj E v.conjPlace (star (unitsOfAdicCompletion E v x)) :
+      v.conjPlace.adicCompletion E) = Valued.v (x : v.adicCompletion E) := by
+  rw [coe_unitsProj_apply, Units.coe_star, valued_star_apply,
+    HeightOneSpectrum.conjPlace_conjPlace, ← coe_unitsProj_apply, unitsProj_unitsOfAdicCompletion]
 
 /-- The finite idele `ι_v(x) / star ι_v(x)` has component `1` at every place other than `v` and
 `conj v`. -/

@@ -13,15 +13,16 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Embeddin
 # Inertia and decomposition groups through the global Artin map
 
 Let `E` be a number field, `v` a finite place of `E` and `Q` a prime of the integral closure of
-`𝓞 E` in `Eᵃˡᵍ` above `v`. Through the global Artin map `Art_E` on the finite ideles concentrated
-at `v`, the local units of `E_v` describe the inertia group of `Q` and the units of `E_v`
-land in the decomposition group of `Q`.
+`𝓞 E` in `Eᵃˡᵍ` above `v`. Consider the global Artin map `Art_E` on the finite ideles concentrated
+at `v`. A character of `G_E` that is trivial at the Artin symbols of the local units at `v` is
+trivial on the inertia group of `Q`, and every Artin symbol of such an idele is the class of an
+element of the decomposition group of `Q`.
 
 ## Main statements
 
 * `TauCeti.GaloisRep.inertiaGroup_le_ker_of_finiteIdeleArtinMap`: a character of `G_E` that is
   trivial at the Artin symbols of the local units at `v` is trivial on the inertia group of `Q`.
-* `TauCeti.GaloisRep.exists_mem_decompositionGroup_finiteIdeleArtinMap_eq`: the Artin symbol of a
+* `TauCeti.GaloisRep.exists_mem_decompositionGroup_mk_eq_finiteIdeleArtinMap`: the Artin symbol of a
   finite idele concentrated at `v` is the class of an element of the decomposition group of `Q`.
 -/
 
@@ -58,24 +59,21 @@ theorem inertiaGroup_le_ker_of_finiteIdeleArtinMap {M : Type*} [Monoid M]
   subst hP
   intro τ hτ
   -- `I_Q` is the image of the inertia subgroup of the place of `Eᵃˡᵍ` given by `e`
-  have hI := (Ideal.isCenteredAt_valuationSubringAtPrime (L := AlgebraicClosure E)
-    (P := Q)).map_inertiaSubgroup_eq (K := E)
-  rw [← he] at hI
-  have hτ' : (τ : Gal(AlgebraicClosure E/E)) ∈ Ideal.inertia Gal(AlgebraicClosure E/E) Q := hτ
-  rw [← hI] at hτ'
-  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.mp hτ'
+  rw [inertiaGroup_eq_map_inertiaSubgroup, ← he] at hτ
+  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.mp hτ
   -- `g` is the local Artin symbol of a unit, which is the global symbol of its idele
   obtain ⟨u, hu, hArt⟩ := PadicAlgCl.exists_valuation_eq_one_and_geometricArtinMapAt_eq E e hg
   refine h u ((ValuativeRel.isEquiv (ValuativeRel.valuation _) Valued.v).eq_one_iff_eq_one.mp hu)
     _ ?_
   rw [PadicAlgCl.finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq E e
     AlgEquiv.refl hArt, AlgEquiv.autCongr_refl, MulEquiv.refl_apply]
+  -- both sides are the class of `g`: the inclusion of the decomposition subgroup is the coercion
   rfl
 
 /-- **Artin symbols at a place lie in the decomposition group.** For a prime `Q` of the integral
 closure of `𝓞 E` in `Eᵃˡᵍ` above the finite place `v`, the global Artin symbol of a finite idele
 concentrated at `v` is the class of an element of the decomposition group of `Q`. -/
-theorem exists_mem_decompositionGroup_finiteIdeleArtinMap_eq {v : HeightOneSpectrum (𝓞 E)}
+theorem exists_mem_decompositionGroup_mk_eq_finiteIdeleArtinMap {v : HeightOneSpectrum (𝓞 E)}
     (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) [Q.IsPrime]
     [Q.LiesOver v.asIdeal] (x : (v.adicCompletion E)ˣ) :
     ∃ g ∈ decompositionGroup E Q, (g : Field.absoluteGaloisGroupAbelianization E) =
@@ -89,18 +87,8 @@ theorem exists_mem_decompositionGroup_finiteIdeleArtinMap_eq {v : HeightOneSpect
   subst hP
   obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (PadicAlgCl.geometricArtinMapAt E e x)
   refine ⟨(g : Gal(AlgebraicClosure E/E)), ?_, ?_⟩
-  · -- the decomposition group of the place is the stabilizer of `Q`
-    have hst := (Ideal.isCenteredAt_valuationSubringAtPrime (L := AlgebraicClosure E)
-      (P := Q)).stabilizer_eq (G := Gal(AlgebraicClosure E/E))
-    have key : ∀ A : ValuationSubring (AlgebraicClosure E),
-        A = Q.valuationSubringAtPrime (AlgebraicClosure E) → ∀ h : Gal(AlgebraicClosure E/E),
-        h ∈ A.decompositionSubgroup E → h ∈ decompositionGroup E Q := by
-      rintro A rfl h hh
-      have h2 : h ∈ MulAction.stabilizer Gal(AlgebraicClosure E/E) Q := by
-        rw [← hst]
-        exact hh
-      exact h2
-    exact key _ he _ g.property
+  · rw [decompositionGroup_eq_decompositionSubgroup, ← he]
+    exact g.property
   · rw [PadicAlgCl.finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq E e
       AlgEquiv.refl hg.symm, AlgEquiv.autCongr_refl, MulEquiv.refl_apply]
 

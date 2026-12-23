@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Conjugation
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.Step
+public import TauCeti.NumberTheory.NumberField.CMField.Step.Basic
+import TauCeti.FieldTheory.Galois.Abelian.Maximal
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.TotallyPositiveNorm
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Image
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
@@ -21,8 +23,8 @@ group `C`. Write `χ = μ ∘ (G_E → G_E^ab)` and `χ^{sym}(g) = χ(g) χ(g^c)
 (`TauCeti.NumberField.symmetrize`). The *step field* `E_μ` is the subfield of `Ω` fixed by the
 kernel of `χ^{sym}` (`TauCeti.NumberField.IsCMField.stepField`). It does not depend on `c`.
 
-When `μ` has open kernel, `E_μ / E` is a finite Galois extension with group `G_E / ker χ^{sym}`,
-which embeds into `C` and so is abelian. Through the global Artin map `Art_E` on finite ideles,
+`E_μ / E` is an abelian Galois extension. When `μ` has open kernel, it is finite, with group
+`G_E / ker χ^{sym}`. Through the global Artin map `Art_E` on finite ideles,
 `μ(Art_E(z · star z)) = χ^{sym}(Art_E(z))`, and global class field theory (the kernel of the
 Artin symbol of `E_μ / E` is `Eˣ · N(𝔸_{E_μ,f}ˣ)`, every element of the totally complex field
 `E` being totally positive) gives the norm condition of a step: `μ(Art_E(z · star z)) = 1`
@@ -41,12 +43,15 @@ from the surjectivity of the integral trace when no prime above `p` ramifies.
 ## Main results
 
 * `TauCeti.NumberField.IsCMField.stepField_eq_stepField`: `E_μ` does not depend on `c`.
-* `TauCeti.NumberField.IsCMField.fixingSubgroup_stepField`: `G_{E_μ} = ker χ^{sym}`.
+* `TauCeti.NumberField.IsCMField.ker_symmetrize_le_fixingSubgroup_stepField`:
+  `ker χ^{sym} ≤ G_{E_μ}`, and `TauCeti.NumberField.IsCMField.fixingSubgroup_stepField`:
+  `G_{E_μ} = ker χ^{sym}` when `μ` has open kernel.
+* `TauCeti.NumberField.IsCMField.restrictNormalHom_stepField_eq_one_iff`: `g ∈ G_E` restricts to
+  the identity of `E_μ` exactly when `χ^{sym}(g) = 1`, for `μ` with open kernel.
 * `TauCeti.NumberField.IsCMField.isGalois_stepField`,
-  `TauCeti.NumberField.IsCMField.finiteDimensional_stepField`,
-  `TauCeti.NumberField.IsCMField.numberField_stepField`,
-  `TauCeti.NumberField.IsCMField.isMulCommutative_stepField`: `E_μ / E` is Galois, finite and
-  abelian.
+  `TauCeti.NumberField.IsCMField.isMulCommutative_stepField`: `E_μ / E` is Galois and abelian.
+* `TauCeti.NumberField.IsCMField.finiteDimensional_stepField`,
+  `TauCeti.NumberField.IsCMField.numberField_stepField`: it is finite when `μ` has open kernel.
 * `TauCeti.NumberField.IsCMField.isCMField_stepField`: `E_μ` is a CM field.
 * `TauCeti.NumberField.IsCMField.finrank_stepField`: it has degree `p` under the hypotheses above.
 * `TauCeti.NumberField.IsCMField.apply_finiteIdeleArtinMap_mul_star_eq_one_iff`: the norm
@@ -110,27 +115,39 @@ private theorem isOpen_ker_symmetrize_comp {μ : Field.absoluteGaloisGroupAbelia
         Set Gal(AlgebraicClosure E/E)) :=
   isOpen_ker_symmetrize hc (hμ.preimage QuotientGroup.continuous_mk)
 
+/-- The kernel of the symmetrisation of `μ ∘ (G_E → G_E^ab)` fixes `E_μ`, for every `μ`. -/
+theorem ker_symmetrize_le_fixingSubgroup_stepField :
+    (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))).ker ≤
+      (stepField hc μ).fixingSubgroup :=
+  (le_fixedField_iff_le_fixingSubgroup _ _).mp (stepField_def hc μ).le
+
 /-- **The Galois group of the step field.** For `μ` with open kernel, the subgroup of `G_E` fixing
 `E_μ` is the kernel of the symmetrisation of `μ ∘ (G_E → G_E^ab)`. -/
 theorem fixingSubgroup_stepField {μ : Field.absoluteGaloisGroupAbelianization E →* C}
     (hμ : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E))) :
     (stepField hc μ).fixingSubgroup =
       (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))).ker :=
-  InfiniteGalois.fixingSubgroup_fixedField
-    ⟨_, Subgroup.isClosed_of_isOpen _ (isOpen_ker_symmetrize_comp hc hμ)⟩
+  IntermediateField.fixingSubgroup_fixedField_of_isOpen (isOpen_ker_symmetrize_comp hc hμ)
 
-/-- **The step field is Galois**: it is fixed by the kernel of a homomorphism, a normal
-subgroup. -/
-theorem isGalois_stepField : IsGalois E (stepField hc μ) :=
+/-- **The step field is Galois** over `E`. -/
+instance isGalois_stepField : IsGalois E (stepField hc μ) :=
   IsGalois.of_fixedField_normal_subgroup _
+
+/-- An element `g` of `G_E` restricts to the identity of `E_μ` exactly when the symmetrisation of
+`μ ∘ (G_E → G_E^ab)` is trivial at `g`, for `μ` with open kernel. -/
+theorem restrictNormalHom_stepField_eq_one_iff {μ : Field.absoluteGaloisGroupAbelianization E →* C}
+    (hμ : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E)))
+    (g : Gal(AlgebraicClosure E/E)) :
+    AlgEquiv.restrictNormalHom (stepField hc μ) g = 1 ↔
+      symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) g = 1 := by
+  rw [← MonoidHom.mem_ker, IntermediateField.restrictNormalHom_ker,
+    fixingSubgroup_stepField hc hμ, MonoidHom.mem_ker]
 
 /-- **The step field is finite** over `E` when `μ` has open kernel. -/
 theorem finiteDimensional_stepField {μ : Field.absoluteGaloisGroupAbelianization E →* C}
     (hμ : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E))) :
     FiniteDimensional E (stepField hc μ) :=
-  (InfiniteGalois.isOpen_iff_finite (stepField hc μ)).mp <| by
-    rw [fixingSubgroup_stepField hc hμ]
-    exact isOpen_ker_symmetrize_comp hc hμ
+  IntermediateField.finiteDimensional_fixedField_of_isOpen (isOpen_ker_symmetrize_comp hc hμ)
 
 /-- **The step field is a number field** when `μ` has open kernel. -/
 theorem numberField_stepField {μ : Field.absoluteGaloisGroupAbelianization E →* C}
@@ -146,22 +163,10 @@ instance isCMField_stepField : _root_.NumberField.IsCMField (stepField hc μ) :=
       splits' := fun _ ↦ IsAlgClosed.splits _ }
   exact isCMField_fixedField_ker_symmetrize hc _
 
-/-- **The step field is abelian** over `E` when `μ` has open kernel: commutators lie in the kernel
-of the symmetrised character, which fixes `E_μ`. -/
-theorem isMulCommutative_stepField {μ : Field.absoluteGaloisGroupAbelianization E →* C}
-    (hμ : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E))) :
-    IsMulCommutative Gal(stepField hc μ/E) := by
-  have := isGalois_stepField hc μ
-  refine ⟨⟨fun σ τ ↦ ?_⟩⟩
-  obtain ⟨g, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := E) (AlgebraicClosure E) σ
-  obtain ⟨h, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := E) (AlgebraicClosure E) τ
-  -- `g h (h g)⁻¹` lies in the kernel of the symmetrised character, which fixes `E_μ`
-  have hker : g * h * (h * g)⁻¹ ∈ (stepField hc μ).fixingSubgroup := by
-    rw [fixingSubgroup_stepField hc hμ, MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_mul,
-      mul_comm (symmetrize hc _ h), mul_inv_cancel]
-  rw [← (stepField hc μ).restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv,
-    mul_inv_eq_one] at hker
-  rwa [← map_mul, ← map_mul]
+/-- **The step field is abelian** over `E`. -/
+theorem isMulCommutative_stepField : IsMulCommutative Gal(stepField hc μ/E) :=
+  (IntermediateField.isAbelianGalois_fixedField_ker (symmetrize hc
+    (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)))).toIsMulCommutative
 
 variable {μ}
 
@@ -174,6 +179,7 @@ private theorem apply_finiteIdeleArtinMap_mul_star {g : Field.absoluteGaloisGrou
       symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) g := by
   rw [symmetrize_comp_apply_of_mk_eq hc μ hg, map_mul, map_mul]
 
+open scoped IsMulCommutative in
 /-- **The norm condition of the step field.** For `μ` with open kernel and a finite idele `z` of
 `E`, `μ(Art_E(z · star z)) = 1` exactly when `z = x · N(y)` with `x ∈ Eˣ` and `y` a finite idele of
 `E_μ`. -/
@@ -182,8 +188,7 @@ theorem apply_finiteIdeleArtinMap_mul_star_eq_one_iff [NumberField (stepField hc
     μ (finiteIdeleArtinMap E (z * star z)) = 1 ↔ ∃ (x : Eˣ) (y : (𝔸ᶠ[stepField hc μ])ˣ),
       z = FiniteAdeleRing.unitEmbedding (𝓞 E) E x *
         Units.map (finiteAdeleNorm E (stepField hc μ)) y := by
-  have := isGalois_stepField hc μ
-  have hcomm := isMulCommutative_stepField hc hμ
+  have := isMulCommutative_stepField hc μ
   obtain ⟨g, hg⟩ : ∃ g : Gal(AlgebraicClosure E/E),
       (QuotientGroup.mk g : Field.absoluteGaloisGroupAbelianization E) = finiteIdeleArtinMap E z :=
     QuotientGroup.mk_surjective _
@@ -198,11 +203,8 @@ theorem apply_finiteIdeleArtinMap_mul_star_eq_one_iff [NumberField (stepField hc
   have hfix : μ (finiteIdeleArtinMap E (z * star z)) = 1 ↔
       AlgEquiv.restrictNormalHom (stepField hc μ) g = 1 := by
     rw [apply_finiteIdeleArtinMap_mul_star hc hg]
-    exact SetLike.ext_iff.mp ((fixingSubgroup_stepField hc hμ).symm.trans
-      (stepField hc μ).restrictNormalHom_ker.symm) g
+    exact (restrictNormalHom_stepField_eq_one_iff hc hμ g).symm
   -- `Gal(E_μ/E)` is abelian, so a class in its abelianization is trivial only for `1`
-  let _ : CommGroup Gal(stepField hc μ/E) :=
-    { (inferInstance : Group Gal(stepField hc μ/E)) with mul_comm := hcomm.is_comm.comm }
   have hof (σ : Gal(stepField hc μ/E)) : Group.Abelianization.of σ = 1 ↔ σ = 1 :=
     map_eq_one_iff (Group.Abelianization.equivOfComm (H := Gal(stepField hc μ/E)))
       (MulEquiv.injective _)
@@ -225,29 +227,26 @@ theorem finrank_stepField {p : ℕ} (hp : p.Prime) (hC : Nat.card (powMonoidHom 
   finrank_fixedField_ker_symmetrize_eq_prime hc hp hC (hμ.preimage QuotientGroup.continuous_mk)
     (fun _ ↦ hμp _) hsym
 
-/-- **Unramified where the symmetrised character kills inertia.** Let `μ` have open kernel and let
-the symmetrisation of `μ ∘ (G_E → G_E^ab)` kill the inertia group of every maximal ideal of the
+/-- **Unramified where the symmetrised character kills inertia.** Let `E_μ` be a number field and
+let the symmetrisation of `μ ∘ (G_E → G_E^ab)` kill the inertia group of every maximal ideal of the
 integral closure of `𝓞 E` in `Eᵃˡᵍ` above a finite place `v` of `E`. Then no prime of `E_μ` above
 `v` divides the relative different of `E_μ / E`. -/
 theorem not_dvd_differentIdeal_stepField [NumberField (stepField hc μ)]
-    (hμ : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E)))
     {v : HeightOneSpectrum (𝓞 E)}
     (hv : ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →
       Q.under (𝓞 E) = v.asIdeal → GaloisRep.inertiaGroup E Q ≤
         (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))).ker)
     (P : Ideal (𝓞 (stepField hc μ))) [P.IsPrime] [P.LiesOver v.asIdeal] :
     ¬ P ∣ differentIdeal (𝓞 E) (𝓞 (stepField hc μ)) := by
-  have := isGalois_stepField hc μ
   -- the inertia groups above `v` fix `E_μ`, so `v` is unramified in `E_μ`
   have hv' : v ∉ Chebotarev.ramifiedPrimes E (stepField hc μ) :=
-    (GaloisRep.forall_inertiaGroup_le_fixingSubgroup_iff (stepField hc μ) v).mp fun Q hQ hQv ↦ by
-      rw [fixingSubgroup_stepField hc hμ]
-      exact hv Q hQ hQv
+    (GaloisRep.forall_inertiaGroup_le_fixingSubgroup_iff (stepField hc μ) v).mp fun Q hQ hQv ↦
+      (hv Q hQ hQv).trans (ker_symmetrize_le_fixingSubgroup_stepField hc μ)
   rw [Chebotarev.mem_ramifiedPrimes_iff, not_not] at hv'
   exact not_dvd_differentIdeal_iff.mpr (hv' P)
 
 attribute [local instance] FractionRing.liftAlgebra FractionRing.isScalarTower_liftAlgebra in
-/-- **The step field is a step** (Idelic 6.2 (a)). Let `E` be a CM field containing a primitive
+/-- **The step field is a step**. Let `E` be a CM field containing a primitive
 `5040`-th root of unity, `p` a prime, `C` a commutative group with exactly `p` elements killed by
 `p` (such as `ℂˣ`), and `μ` a character of `G_E^ab` with open kernel and `μ ^ p = 1`. Suppose that
 the symmetrisation `χ^{sym}` of `μ ∘ (G_E → G_E^ab)` is nontrivial and kills the inertia groups
@@ -285,7 +284,7 @@ theorem isStep_stepField [HasEnoughRootsOfUnity E 5040] [NumberField (stepField 
           exact hp.ne_zero hpP
         let v : HeightOneSpectrum (𝓞 E) := ⟨P.under (𝓞 E), inferInstance, hne⟩
         have : P.LiesOver v.asIdeal := ⟨rfl⟩
-        exact not_dvd_differentIdeal_stepField hc hμ (hram v hpP) P
+        exact not_dvd_differentIdeal_stepField hc (hram v hpP) P
     obtain ⟨β, hβ⟩ := hsurj 1
     exact ⟨β, by rw [← Algebra.algebraMap_intTrace (A := 𝓞 E), hβ, map_one]⟩
 

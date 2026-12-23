@@ -5,23 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.StepField
+public import TauCeti.NumberTheory.NumberField.CMField.Step.Field.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.BaseChange
 import TauCeti.Analysis.Normed.Field.Powers
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Grunwald
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalInertia
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Steps of prime degree with a prescribed local character
 
-Let `E` be a CM field with enough roots of unity and Weil data for a CM type `Φ`, `w` a split
-finite place of `E` (`conj w ≠ w`), `p` a prime and `λ ≠ 1` a character of `E_wˣ` killed by `p`
-that kills the `(q - 1)`-th powers of units, `q` the absolute norm of `w`. Grunwald's theorem
-gives a character `μ` of `G_E^ab` with `μ ^ p = 1` that is trivial on the Artin symbols of the
-ideles concentrated at `w`, is `λ` on those of their conjugates, and kills the local units at the
-places fixed by conjugation and at those above `p`. The field `E_μ = stepField hc μ` cut out by
+Let `E` be a CM field containing a primitive `5040`-th root of unity, with Weil data for a CM type
+`Φ`, `w` a split finite place of `E` (`conj w ≠ w`), `p` a prime and `λ ≠ 1` a character of `E_wˣ`
+killed by `p` that kills the `(q - 1)`-th powers of units, `q` the absolute norm of `w`. Grunwald's
+theorem gives a character `μ` of `G_E^ab` with `μ ^ p = 1` that is trivial on the Artin symbols of
+the ideles concentrated at `w`, is `λ` on those of their conjugates, and kills the local units at
+the places fixed by conjugation and at those above `p`. The field `E_μ = stepField hc μ` cut out by
 the symmetrised character is then a step of degree `p` over `E` with Weil data for the induced CM
 type, and only one prime of `𝓞 E_μ` lies above `w`.
 
@@ -32,7 +34,13 @@ type, and only one prime of `𝓞 E_μ` lies above `w`.
 
 ## Main statements
 
-* `TauCeti.NumberField.IsCMField.exists_isStepOfLocalChar`: such a `μ` exists (Idelic 6.2 (c)).
+* `TauCeti.NumberField.IsCMField.nonempty_weilData_stepField`: `E_μ` has Weil data for the induced
+  CM type when the symmetrised character is unramified at the places fixed by conjugation.
+* `TauCeti.NumberField.IsCMField.eq_of_liesOver_stepField`: when `E_μ / E` has prime degree, at most
+  one prime of `𝓞 E_μ` lies above a finite place at which the symmetrised character is not trivial.
+* `TauCeti.NumberField.IsCMField.IsStepOfLocalChar.symmetrize_apply`: the symmetrised character is
+  `λ` at `w`.
+* `TauCeti.NumberField.IsCMField.exists_isStepOfLocalChar`: such a `μ` exists.
 
 ## Provenance
 
@@ -53,23 +61,10 @@ open IsDedekindDomain NumberField IntermediateField TauCeti.ClassFieldTheory
   TauCeti.GlobalNumberFields FiniteAdeleRing
 open scoped NumberField.AdeleRing Pointwise
 
-
 namespace TauCeti.NumberField.IsCMField
 
 variable {E : Type} [Field E] [NumberField E] [_root_.NumberField.IsCMField E]
   {C : Type*} [CommGroup C]
-
-omit [_root_.NumberField.IsCMField E] in
-/-- A rational prime `p` in a prime `w` of `𝓞 E` divides the absolute norm of `w`. -/
-private theorem dvd_absNorm_of_natCast_mem {w : HeightOneSpectrum (𝓞 E)} {p : ℕ}
-    (hp : p.Prime) (h : (p : 𝓞 E) ∈ w.asIdeal) : p ∣ Ideal.absNorm w.asIdeal := by
-  by_contra hnd
-  obtain ⟨a, b, hab⟩ : IsCoprime (p : 𝓞 E) (Ideal.absNorm w.asIdeal : 𝓞 E) := by
-    simpa using (Nat.isCoprime_iff_coprime.mpr ((hp.coprime_iff_not_dvd).mpr hnd)).intCast
-      (R := 𝓞 E)
-  refine w.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr ?_)
-  rw [← hab]
-  exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ h) (Ideal.mul_mem_left _ _ (Ideal.absNorm_mem _))
 
 omit [_root_.NumberField.IsCMField E] in
 /-- A character `λ` of `E_wˣ` killed by the prime `p` that kills the `(q - 1)`-th powers of units,
@@ -81,31 +76,17 @@ private theorem apply_eq_one_of_natCast_mem_asIdeal {w : HeightOneSpectrum (𝓞
     (hpw : (p : 𝓞 E) ∈ w.asIdeal) (x : (w.adicCompletion E)ˣ)
     (hx : Valued.v (x : w.adicCompletion E) = 1) : lam x = 1 := by
   have hcop : p.Coprime (Ideal.absNorm w.asIdeal - 1) := by
-    refine Nat.Coprime.of_dvd_left (dvd_absNorm_of_natCast_mem hp hpw) ?_
+    have hdvd : p ∣ Ideal.absNorm w.asIdeal := by
+      by_contra hnd
+      exact Ideal.natCast_notMem_of_coprime_absNorm w.isPrime.ne_top
+        (hp.coprime_iff_not_dvd.mpr hnd) hpw
+    refine Nat.Coprime.of_dvd_left hdvd ?_
     have h0 : Ideal.absNorm w.asIdeal ≠ 0 := by
       rw [Ne, Ideal.absNorm_eq_zero_iff]
       exact w.ne_bot
     simpa using (Nat.coprime_self_sub_right (Nat.one_le_iff_ne_zero.mpr h0)).mpr
       (Nat.coprime_one_right _)
   exact (pow_eq_one_iff_of_coprime hcop).mp ⟨hlamp x, by rw [← map_pow, htame x hx]⟩
-
-/-- The conjugate of the finite idele concentrated at `u` is concentrated at `conj u`. -/
-private theorem star_unitsOfAdicCompletion_eq (u : HeightOneSpectrum (𝓞 E))
-    (x : (u.adicCompletion E)ˣ) :
-    star (unitsOfAdicCompletion E u x) = unitsOfAdicCompletion E u.conjPlace
-      (unitsProj E u.conjPlace (star (unitsOfAdicCompletion E u x))) := by
-  refine (eq_unitsOfAdicCompletion_iff _ _).mpr fun w' hw' ↦ ?_
-  refine unitsProj_star_eq_one_iff.mpr (unitsProj_unitsOfAdicCompletion_of_ne ?_ x)
-  rintro rfl
-  exact hw' (HeightOneSpectrum.conjPlace_conjPlace _).symm
-
-/-- The component of the conjugate idele at `conj u` has the valuation of `x`. -/
-private theorem valued_unitsProj_star_unitsOfAdicCompletion (u : HeightOneSpectrum (𝓞 E))
-    (x : (u.adicCompletion E)ˣ) :
-    Valued.v (unitsProj E u.conjPlace (star (unitsOfAdicCompletion E u x)) :
-      u.conjPlace.adicCompletion E) = Valued.v (x : u.adicCompletion E) := by
-  rw [coe_unitsProj_apply, Units.coe_star, valued_star_apply,
-    HeightOneSpectrum.conjPlace_conjPlace, ← coe_unitsProj_apply, unitsProj_unitsOfAdicCompletion]
 
 /-- The local behaviour of the character `μ` of `G_E^ab` that Grunwald's theorem gives in the proof
 of `exists_isStepOfLocalChar`, for a character `λ` of `E_wˣ` and a number `p`: `μ` has open
@@ -116,11 +97,12 @@ private structure IsGrunwaldChar (w : HeightOneSpectrum (𝓞 E)) (lam : (w.adic
     (p : ℕ) (μ : Field.absoluteGaloisGroupAbelianization E →* C) : Prop where
   isOpen_ker : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E))
   pow_eq_one (g : Field.absoluteGaloisGroupAbelianization E) : μ g ^ p = 1
-  apply_artin (x : (w.adicCompletion E)ˣ) :
+  apply_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one (x : (w.adicCompletion E)ˣ) :
     μ (finiteIdeleArtinMap E (unitsOfAdicCompletion E w x)) = 1
-  apply_artin_star (x : (w.adicCompletion E)ˣ) :
+  apply_finiteIdeleArtinMap_star_unitsOfAdicCompletion (x : (w.adicCompletion E)ˣ) :
     μ (finiteIdeleArtinMap E (star (unitsOfAdicCompletion E w x))) = lam x
-  apply_artin_of_unit (u : HeightOneSpectrum (𝓞 E)) (x : (u.adicCompletion E)ˣ)
+  apply_finiteIdeleArtinMap_eq_one_of_valued_eq_one (u : HeightOneSpectrum (𝓞 E))
+    (x : (u.adicCompletion E)ˣ)
     (hu : u.conjPlace = u ∨ (p : 𝓞 E) ∈ u.asIdeal) (hx : Valued.v (x : u.adicCompletion E) = 1) :
     μ (finiteIdeleArtinMap E (unitsOfAdicCompletion E u x)) = 1
 
@@ -184,8 +166,9 @@ variable {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
 /-- **Steps with a prescribed local character.** For a CM type `Φ` of `E`, a finite place `w`
 of `E`, a character `λ` of `E_wˣ`, a number `p` and a character `μ` of `G_E^ab`, the field
 `E_μ = stepField hc μ` is a step over `E` of degree `p` for the idele character `μ ∘ Art_E`,
-it carries Weil data for the CM type induced by `Φ`, and under the Artin map `μ` is trivial on
-the ideles concentrated at `w` while `μ ∘ star` is `λ` there. -/
+it carries Weil data for the CM type induced by `Φ`, under the Artin map `μ` is trivial on
+the ideles concentrated at `w` while `μ ∘ star` is `λ` there, and at most one prime of `𝓞 E_μ` lies
+above `w`. -/
 structure IsStepOfLocalChar (Φ : CMType E) (w : HeightOneSpectrum (𝓞 E))
     (lam : (w.adicCompletion E)ˣ →* C) (p : ℕ) (μ : Field.absoluteGaloisGroupAbelianization E →* C)
     [NumberField (stepField hc μ)] : Prop where
@@ -196,32 +179,44 @@ structure IsStepOfLocalChar (Φ : CMType E) (w : HeightOneSpectrum (𝓞 E))
   /-- `E_μ` has Weil data for the CM type induced by `Φ`. -/
   nonempty_weilData : Nonempty (WeilData (Φ.induced (algebraMap E (stepField hc μ))))
   /-- `μ ∘ Art_E` is trivial on the ideles concentrated at `w`. -/
-  apply_artin (x : (w.adicCompletion E)ˣ) :
+  apply_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one (x : (w.adicCompletion E)ˣ) :
     μ (finiteIdeleArtinMap E (unitsOfAdicCompletion E w x)) = 1
   /-- `μ ∘ Art_E ∘ star` is `λ` on the ideles concentrated at `w`. -/
-  apply_artin_star (x : (w.adicCompletion E)ˣ) :
+  apply_finiteIdeleArtinMap_star_unitsOfAdicCompletion (x : (w.adicCompletion E)ˣ) :
     μ (finiteIdeleArtinMap E (star (unitsOfAdicCompletion E w x))) = lam x
   /-- At most one prime of `𝓞 E_μ` lies above `w`. -/
   eq_of_liesOver (P P' : Ideal (𝓞 (stepField hc μ))) [P.IsPrime] [P'.IsPrime]
     [P.LiesOver w.asIdeal] [P'.LiesOver w.asIdeal] : P = P'
 
-/-- **Weil data for `E_μ`.** If the symmetrised character is unramified at every finite place of
-`E` fixed by complex conjugation, the relative different of `E_μ / E` is prime to every place of
-`E_μ` fixed by conjugation, so Weil data of `E` for `Φ` give Weil data of `E_μ` for the induced CM
-type. -/
+/-- **The symmetrised character at `w`.** For a step with local character `λ` at `w`, the
+symmetrisation of `μ ∘ (G_E → G_E^ab)` takes the value `λ(x)` at every representative `g` of the
+Artin symbol of the idele concentrated at `w` with component `x`. -/
+theorem IsStepOfLocalChar.symmetrize_apply {Φ : CMType E} {w : HeightOneSpectrum (𝓞 E)}
+    {lam : (w.adicCompletion E)ˣ →* C} {p : ℕ} [NumberField (stepField hc μ)]
+    (h : IsStepOfLocalChar hc Φ w lam p μ) {g : Field.absoluteGaloisGroup E}
+    {x : (w.adicCompletion E)ˣ} (hg : (g : Field.absoluteGaloisGroupAbelianization E) =
+      finiteIdeleArtinMap E (unitsOfAdicCompletion E w x)) :
+    symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) g =
+      lam x := by
+  rw [symmetrize_comp_apply_of_mk_eq hc μ hg,
+    h.apply_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one,
+    h.apply_finiteIdeleArtinMap_star_unitsOfAdicCompletion, one_mul]
+
+/-- **Weil data for `E_μ`.** Let `E` have Weil data for a CM type `Φ`, let `E_μ` be a number field,
+and let the symmetrised character kill the inertia groups above every finite place of `E` fixed by
+complex conjugation. Then `E_μ` has Weil data for the CM type induced by `Φ`. -/
 theorem nonempty_weilData_stepField [NumberField (stepField hc μ)] {Φ : CMType E} (W : WeilData Φ)
-    (hμ : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E)))
     (hunram : ∀ v : HeightOneSpectrum (𝓞 E), v.conjPlace = v →
       ∀ Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E)), Q.IsMaximal →
         Q.under (𝓞 E) = v.asIdeal → GaloisRep.inertiaGroup E Q ≤
           (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))).ker) :
     Nonempty (WeilData (Φ.induced (algebraMap E (stepField hc μ)))) := by
+  -- the relative different of `E_μ / E` is prime to every place of `E_μ` fixed by conjugation
   refine W.nonempty_induced fun u hu ↦ ?_
   have hv : (u.under (𝓞 E)).conjPlace = u.under (𝓞 E) := by
     rw [← HeightOneSpectrum.under_conjPlace_eq_conjPlace_under, hu]
   have : u.asIdeal.LiesOver (u.under (𝓞 E)).asIdeal := ⟨rfl⟩
-  have hnd := not_dvd_differentIdeal_stepField hc hμ
-    (hunram _ hv) u.asIdeal
+  have hnd := not_dvd_differentIdeal_stepField hc (hunram _ hv) u.asIdeal
   have hne : differentIdeal (𝓞 E) (𝓞 (stepField hc μ)) ≠ 0 := differentIdeal_ne_bot
   rw [FractionalIdeal.count_coeIdeal (stepField hc μ) u hne]
   have h0 : (Associates.mk u.asIdeal).count
@@ -231,11 +226,9 @@ theorem nonempty_weilData_stepField [NumberField (stepField hc μ)] {Φ : CMType
   rw [h0, Nat.cast_zero]
   exact Even.zero
 
-
-/-- **One prime above `w`.** Let `E_μ / E` have prime degree. If for some `x₀ ∈ E_wˣ` the
-symmetrised character is not trivial at the Artin symbol of the idele concentrated at `w` with
-component `x₀`, then at most one prime of `𝓞 E_μ` lies above `w`: the decomposition group of a
-prime of `Eᵃˡᵍ` above `w` maps onto `Gal(E_μ/E)`. -/
+/-- **One prime above `w`.** Let `μ` have open kernel and let `E_μ / E` have prime degree. If for
+some `x₀ ∈ E_wˣ` the symmetrised character is not trivial at the Artin symbol of the idele
+concentrated at `w` with component `x₀`, then at most one prime of `𝓞 E_μ` lies above `w`. -/
 theorem eq_of_liesOver_stepField [NumberField (stepField hc μ)]
     (hμ : IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization E)))
     (hp : (Module.finrank E (stepField hc μ)).Prime) {w : HeightOneSpectrum (𝓞 E)}
@@ -248,43 +241,25 @@ theorem eq_of_liesOver_stepField [NumberField (stepField hc μ)]
   obtain ⟨Q, hQm, _⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
     (S := integralClosure (𝓞 E) (AlgebraicClosure E)) w.asIdeal
   have : Q.IsPrime := hQm.isPrime
-  obtain ⟨g₀, hg₀D, hg₀⟩ := GaloisRep.exists_mem_decompositionGroup_finiteIdeleArtinMap_eq Q x₀
+  obtain ⟨g₀, hg₀D, hg₀⟩ := GaloisRep.exists_mem_decompositionGroup_mk_eq_finiteIdeleArtinMap Q x₀
   have hχg₀ : symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))
-      g₀ ≠ 1 := by
-    exact (symmetrize_comp_apply_of_mk_eq hc μ hg₀).trans_ne hx₀
-  have := isGalois_stepField hc μ
-  have := finiteDimensional_stepField hc hμ
-  let σ₀ := AlgEquiv.restrictNormalHom (stepField hc μ) g₀
-  have hσ₀ : σ₀ ≠ 1 := fun h ↦ hχg₀ <| (SetLike.ext_iff.mp
-    ((fixingSubgroup_stepField hc hμ).symm.trans
-      (stepField hc μ).restrictNormalHom_ker.symm) g₀).mpr h
-  have : Fact (Module.finrank E (stepField hc μ)).Prime := ⟨hp⟩
-  have htop : Subgroup.zpowers σ₀ = ⊤ :=
-    zpowers_eq_top_of_prime_card (IsGalois.card_aut_eq_finrank _ _) hσ₀
+      g₀ ≠ 1 :=
+    (symmetrize_comp_apply_of_mk_eq hc μ hg₀).trans_ne hx₀
+  -- `g₀` fixes `Q`, so its restriction to `E_μ` is a nontrivial element fixing `Q ∩ 𝓞 E_μ`
   let ι := GaloisRep.ringOfIntegersToIntegralClosure (stepField hc μ)
   let P₀ := Q.comap (ι : 𝓞 (stepField hc μ) →+* _)
   have : P₀.IsPrime := Ideal.comap_isPrime _ _
-  have : P₀.LiesOver w.asIdeal := by
-    refine ⟨?_⟩
-    rw [Ideal.under, Ideal.comap_comap, ι.comp_algebraMap, ← Ideal.under,
-      ← Ideal.over_def Q w.asIdeal]
-  have hσ₀P₀ : σ₀ • P₀ = P₀ := by
-    have hinv : σ₀⁻¹ = AlgEquiv.restrictNormalHom (stepField hc μ) g₀⁻¹ := (map_inv _ _).symm
-    ext y
-    rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, Ideal.mem_comap, Ideal.mem_comap]
-    change ι (σ₀⁻¹ • y) ∈ Q ↔ ι y ∈ Q
-    rw [hinv, show ι (AlgEquiv.restrictNormalHom (stepField hc μ) g₀⁻¹ • y) = g₀⁻¹ • ι y from
-      GaloisRep.ringOfIntegersToIntegralClosure_smul _ _ _]
-    conv_rhs => rw [← MulAction.mem_stabilizer_iff.mp hg₀D]
-    rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem]
-  have hfix (σ : Gal(stepField hc μ/E)) : σ • P₀ = P₀ := by
-    have hσ : σ ∈ Subgroup.zpowers σ₀ := htop ▸ Subgroup.mem_top σ
-    have hle : Subgroup.zpowers σ₀ ≤ MulAction.stabilizer _ P₀ :=
-      (Subgroup.zpowers_le).mpr hσ₀P₀
-    exact hle hσ
-  obtain ⟨σ, hσ⟩ := Ideal.exists_smul_eq_of_isGaloisGroup w.asIdeal P₀ P Gal(stepField hc μ/E)
-  obtain ⟨σ', hσ'⟩ := Ideal.exists_smul_eq_of_isGaloisGroup w.asIdeal P₀ P' Gal(stepField hc μ/E)
-  rw [← hσ, ← hσ', hfix, hfix]
+  have : P₀.LiesOver w.asIdeal := Ideal.comap_liesOver Q w.asIdeal ι
+  have hσ₀ : AlgEquiv.restrictNormalHom (stepField hc μ) g₀ ≠ 1 :=
+    (restrictNormalHom_stepField_eq_one_iff hc hμ g₀).not.mpr hχg₀
+  have hP₀ : w.asIdeal.primesOver (𝓞 (stepField hc μ)) = {P₀} :=
+    P₀.primesOver_eq_singleton_of_smul_eq_of_prime_card
+      (by rwa [IsGalois.card_aut_eq_finrank]) hσ₀
+      (GaloisRep.restrictNormalHom_smul_comap (stepField hc μ) hg₀D) w.asIdeal
+  have hP : P ∈ w.asIdeal.primesOver (𝓞 (stepField hc μ)) := ⟨inferInstance, inferInstance⟩
+  have hP' : P' ∈ w.asIdeal.primesOver (𝓞 (stepField hc μ)) := ⟨inferInstance, inferInstance⟩
+  rw [hP₀, Set.mem_singleton_iff] at hP hP'
+  exact hP.trans hP'.symm
 
 /-- The symmetrised Grunwald character is unramified at the places fixed by conjugation and at
 those above `p`. -/
@@ -302,15 +277,17 @@ private theorem IsGrunwaldChar.inertiaGroup_le_ker {w : HeightOneSpectrum (𝓞 
       fun h ↦ (HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff u p).mpr h
   refine GaloisRep.inertiaGroup_le_ker_of_finiteIdeleArtinMap (v := u) _ (fun x hx g hg ↦ ?_) Q
   refine (symmetrize_comp_apply_of_mk_eq hc μ hg).trans ?_
-  rw [hG.apply_artin_of_unit u x hu hx, star_unitsOfAdicCompletion_eq,
-    hG.apply_artin_of_unit _ _ hu'
+  rw [hG.apply_finiteIdeleArtinMap_eq_one_of_valued_eq_one u x hu hx, star_unitsOfAdicCompletion_eq,
+    hG.apply_finiteIdeleArtinMap_eq_one_of_valued_eq_one _ _ hu'
       ((valued_unitsProj_star_unitsOfAdicCompletion u x).trans hx), one_mul]
-/-- **Grunwald's theorem for CM steps of prime degree** (Idelic 6.2 (c)). Let `E` be a CM field
-with enough roots of unity and Weil data for a CM type `Φ`, let `w` be a split finite place of `E`,
-`p` a prime, `C` a divisible commutative group with exactly `p` elements killed by `p`, and
-`λ ≠ 1` a character of `E_wˣ` killed by `p` that kills the `(q - 1)`-th powers of units, `q` the
-absolute norm of `w`. Then some character `μ` of `G_E^ab` gives a step `stepField hc μ` of degree
-`p` with Weil data and local character `λ` at `w`. -/
+
+/-- **Grunwald's theorem for CM steps of prime degree.** Let `E` be a CM field containing a
+primitive `5040`-th root of unity, with Weil data for a CM type `Φ`, let `w` be a finite place of
+`E` with `conj w ≠ w`, `p` a prime, `C` a divisible commutative group with exactly `p` elements
+killed by `p`, and `λ ≠ 1` a character of `E_wˣ` killed by `p` that kills the `(q - 1)`-th powers of
+units, `q` the absolute norm of `w`. Then some character `μ` of `G_E^ab` gives a step
+`E_μ = stepField hc μ` of degree `p` with Weil data for the CM type induced by `Φ` and local
+character `λ` at `w`, and at most one prime of `𝓞 E_μ` lies above `w`. -/
 theorem exists_isStepOfLocalChar [IsRootableBy C ℕ] [HasEnoughRootsOfUnity E 5040]
     {Φ : CMType E} (W : WeilData Φ) {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
     {p : ℕ} (hp : p.Prime) (hC : Nat.card (powMonoidHom p : C →* C).ker = p)
@@ -324,7 +301,8 @@ theorem exists_isStepOfLocalChar [IsRootableBy C ℕ] [HasEnoughRootsOfUnity E 5
   obtain ⟨x₀, hx₀⟩ : ∃ x₀, lam x₀ ≠ 1 := DFunLike.ne_iff.mp hlam
   have hx₀' : μ (finiteIdeleArtinMap E (unitsOfAdicCompletion E w x₀)) *
       μ (finiteIdeleArtinMap E (star (unitsOfAdicCompletion E w x₀))) ≠ 1 := by
-    rwa [hG.apply_artin, hG.apply_artin_star, one_mul]
+    rwa [hG.apply_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one,
+      hG.apply_finiteIdeleArtinMap_star_unitsOfAdicCompletion, one_mul]
   -- the symmetrised character is not trivial: at `w` it is `λ`
   have hsym :
       symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) ≠ 1 := by
@@ -337,8 +315,9 @@ theorem exists_isStepOfLocalChar [IsRootableBy C ℕ] [HasEnoughRootsOfUnity E 5
   have hdeg := finrank_stepField hc μ hp hC hG.isOpen_ker hG.pow_eq_one hsym
   exact ⟨μ, hnf, isStep_stepField hc hp hC hG.isOpen_ker hG.pow_eq_one hsym
     (fun v hv ↦ hG.inertiaGroup_le_ker hc v (.inr hv)), hdeg,
-    nonempty_weilData_stepField hc W hG.isOpen_ker fun v hv ↦ hG.inertiaGroup_le_ker hc v (.inl hv),
-    hG.apply_artin, hG.apply_artin_star,
+    nonempty_weilData_stepField hc W fun v hv ↦ hG.inertiaGroup_le_ker hc v (.inl hv),
+    hG.apply_finiteIdeleArtinMap_unitsOfAdicCompletion_eq_one,
+    hG.apply_finiteIdeleArtinMap_star_unitsOfAdicCompletion,
     fun P P' _ _ _ _ ↦ eq_of_liesOver_stepField hc hG.isOpen_ker (hdeg ▸ hp) hx₀' P P'⟩
 
 end TauCeti.NumberField.IsCMField
