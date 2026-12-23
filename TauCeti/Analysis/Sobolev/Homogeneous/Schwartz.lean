@@ -33,8 +33,8 @@ the study of the Yang–Mills heat flow.
 * `TauCeti.HomogeneousSobolevSpace.ofSchwartz`: the linear map `𝓢(E, F) → \dot W^{s,∞}`, `s > -n`,
   that sends a Schwartz function to itself, as a distribution
   (`TauCeti.HomogeneousSobolevSpace.toDistr_ofSchwartz`).
-* `TauCeti.HomogeneousSobolevSpace.rieszDeriv_ofSchwartz`: the Riesz derivative of
-  `ofSchwartz φ hs f` is `SchwartzMap.rieszDeriv f s`.
+* `TauCeti.HomogeneousSobolevSpace.coeFn_rieszDeriv_ofSchwartz`: the Riesz derivative of
+  `ofSchwartz φ hs f` is `SchwartzMap.rieszDeriv f s` almost everywhere.
 
 ## References
 
@@ -88,7 +88,7 @@ variable [Nontrivial E]
 /-- **Schwartz functions lie in `\dot W^{s,∞}` for `s > -n`**, where `n ≥ 1` is the dimension of
 `E`: the linear map that sends a Schwartz function `f` to itself, as an element of `\dot W^{s,∞}`.
 Its Riesz derivative of order `s` is `SchwartzMap.rieszDeriv f s = 𝓕⁻ ((2π‖ξ‖)^s 𝓕 f)`
-(`TauCeti.HomogeneousSobolevSpace.rieszDeriv_ofSchwartz`), which is uniformly continuous
+(`TauCeti.HomogeneousSobolevSpace.coeFn_rieszDeriv_ofSchwartz`), which is uniformly continuous
 (`SchwartzMap.uniformContinuous_rieszDeriv`). -/
 def ofSchwartz (φ : ContDiffBump (0 : E)) (hs : -(finrank ℝ E : ℝ) < s) :
     𝓢(E, F) →ₗ[ℂ] HomogeneousSobolevSpace F φ s ∞ where
@@ -113,9 +113,9 @@ def ofSchwartz (φ : ContDiffBump (0 : E)) (hs : -(finrank ℝ E : ℝ) < s) :
 theorem toDistr_ofSchwartz (φ : ContDiffBump (0 : E)) (hs : -(finrank ℝ E : ℝ) < s) (f : 𝓢(E, F)) :
     (ofSchwartz φ hs f).toDistr = f.toTemperedDistributionCLM E F volume := (rfl)
 
-/-- The Riesz derivative of `ofSchwartz φ hs f` is the Riesz derivative `SchwartzMap.rieszDeriv f s`
-of the Schwartz function `f`. -/
-theorem rieszDeriv_ofSchwartz (φ : ContDiffBump (0 : E)) (hs : -(finrank ℝ E : ℝ) < s)
+/-- The Riesz derivative of `ofSchwartz φ hs f` agrees almost everywhere with the Riesz derivative
+`SchwartzMap.rieszDeriv f s` of the Schwartz function `f`. -/
+theorem coeFn_rieszDeriv_ofSchwartz (φ : ContDiffBump (0 : E)) (hs : -(finrank ℝ E : ℝ) < s)
     (f : 𝓢(E, F)) : (ofSchwartz φ hs f).rieszDeriv =ᵐ[volume] f.rieszDeriv s :=
   (f.memLp_top_rieszDeriv s).coeFn_toLp
 
