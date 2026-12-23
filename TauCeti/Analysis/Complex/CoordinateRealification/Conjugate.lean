@@ -54,12 +54,29 @@ theorem splitCoords_realConjCoords (n : ℕ) (w : Fin (n + n) → ℝ) :
   rw [realConjCoords_realCoords, splitCoords_realCoords, splitCoords_realCoords]
   ext i <;> simp
 
+/-- The first `n` coordinates of `realConjCoords n w`, the real parts, are those of `w`. -/
+@[simp] theorem realConjCoords_apply_castAdd (n : ℕ) (w : Fin (n + n) → ℝ) (i : Fin n) :
+    realConjCoords n w (Fin.castAdd n i) = w (Fin.castAdd n i) := by
+  obtain ⟨v, rfl⟩ := (realCoords n).surjective w
+  simp
+
+/-- The last `n` coordinates of `realConjCoords n w`, the imaginary parts, are the negatives of
+those of `w`. -/
+@[simp] theorem realConjCoords_apply_addNat (n : ℕ) (w : Fin (n + n) → ℝ) (i : Fin n) :
+    realConjCoords n w (i.addNat n) = -w (i.addNat n) := by
+  obtain ⟨v, rfl⟩ := (realCoords n).surjective w
+  simp
+
 /-- Conjugation in real coordinates is an involution. -/
+@[simp] theorem realConjCoords_realConjCoords (n : ℕ) (w : Fin (n + n) → ℝ) :
+    realConjCoords n (realConjCoords n w) = w := by
+  obtain ⟨v, rfl⟩ := (realCoords n).surjective w
+  simp
+
+/-- Conjugation in real coordinates is its own inverse. -/
 @[simp] theorem realConjCoords_symm (n : ℕ) : (realConjCoords n).symm = realConjCoords n := by
   ext w : 2
-  obtain ⟨v, rfl⟩ := (realCoords n).surjective w
-  rw [ContinuousLinearEquiv.symm_apply_eq]
-  simp
+  rw [ContinuousLinearEquiv.symm_apply_eq, realConjCoords_realConjCoords]
 
 /-- The splitting `(a, b) ↦ (a + I b, a - I b)` of `Fin (n + n) → ℂ`, the complexification of the
 real coordinates of `Fin n → ℂ`, into `Fin n → ℂ` and its conjugate. The complexification of the

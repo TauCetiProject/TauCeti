@@ -97,7 +97,7 @@ theorem conjugate_of (A : FiniteRankAtlas ℂ X) :
 /-- Conjugation on `K⁰` is its own inverse. -/
 @[simp]
 theorem conjugate_symm : (conjugate X).symm = conjugate X :=
-  (rfl)
+  RingEquiv.ofRingHom_symm _ _ _ _
 
 /-- Conjugation on `K⁰` is an involution. -/
 @[simp]
