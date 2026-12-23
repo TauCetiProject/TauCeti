@@ -21,8 +21,11 @@ and when a power of
 `I` lies in `J` they assemble into an `R`-algebra homomorphism `AdicCompletion I R →ₐ[R]
 AdicCompletion J R` (`AdicCompletion.ofPowLe`), giving an isomorphism `AdicCompletion.equivOfPowLe`
 whenever `I` and `J` have mutually cofinal powers (for instance when they share a finitely
-generated radical). The limit-cone and completion-comparison results require neither finite
-generation nor completeness of the original ring.
+generated radical). Similarly, for any `R`-module `M`, mutually cofinal ideals yield canonical
+`R`-linear maps (`AdicCompletion.linearOfPowLe`) and equivalences
+(`AdicCompletion.linearEquivOfPowLe`) between `AdicCompletion I M` and `AdicCompletion J M`. The
+limit-cone and completion-comparison results require neither finite generation nor completeness of
+the original ring.
 
 Reference: Grothendieck–Dieudonné, EGA I, Ch. 0, §7.2 and 7.7.1.
 -/
@@ -256,5 +259,106 @@ theorem mapₐ_id_bijective_of_pow_le {A : Type*} [CommRing A] [Algebra A R] {J 
   exact hcoe ▸ (equivOfPowLe hIJ hJI).bijective
 
 end PowLe
+
+section ModulePowLe
+
+open Pointwise
+
+variable {M : Type*} [AddCommGroup M] [Module R M] {I J L : Ideal R}
+
+/-- If `I ^ k ≤ J`, the level-`n` projection `AdicCompletion I M →ₗ[R] M ⧸ J ^ n M`. -/
+private noncomputable def evalPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (n : ℕ) :
+    AdicCompletion I M →ₗ[R] M ⧸ (J ^ n • ⊤ : Submodule R M) :=
+  Submodule.factor (Submodule.smul_mono_left (Ideal.exists_pow_le_pow hIJ n).choose_spec) ∘ₗ
+    eval I M (Ideal.exists_pow_le_pow hIJ n).choose
+
+private lemma evalPowLe_eq (hIJ : ∃ k : ℕ, I ^ k ≤ J) (n : ℕ) {m : ℕ} (hm : I ^ m ≤ J ^ n)
+    (x : AdicCompletion I M) :
+    evalPowLe hIJ n x = Submodule.factor (Submodule.smul_mono_left hm) (x.val m) := by
+  let k := (Ideal.exists_pow_le_pow hIJ n).choose
+  have hk : I ^ k ≤ J ^ n := (Ideal.exists_pow_le_pow hIJ n).choose_spec
+  change Submodule.factor (Submodule.smul_mono_left hk) (x.val k) =
+    Submodule.factor (Submodule.smul_mono_left hm) (x.val m)
+  rw [← x.property (le_max_left k m), ← x.property (le_max_right k m)]
+  obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (x.val (max k m))
+  rw [← ha]
+  rfl
+
+/-- Functorial linear map between module adic completions when a power of `I` lies in `J`. -/
+noncomputable def linearOfPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) :
+    AdicCompletion I M →ₗ[R] AdicCompletion J M :=
+  lift J (evalPowLe hIJ) fun {m n} hmn ↦ LinearMap.ext fun x ↦ by
+    obtain ⟨k, hk⟩ := Ideal.exists_pow_le_pow hIJ n
+    have hkm : I ^ k ≤ J ^ m := hk.trans (Ideal.pow_le_pow_right hmn)
+    simp only [LinearMap.comp_apply, evalPowLe_eq hIJ n hk, evalPowLe_eq hIJ m hkm]
+    obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (x.val k)
+    rw [← ha]
+    rfl
+
+/-- The `n`-th coordinate of `linearOfPowLe hIJ x` agrees with `Submodule.factor` from any
+sufficiently deep coordinate of `x`. -/
+theorem linearOfPowLe_val (hIJ : ∃ k : ℕ, I ^ k ≤ J) {m n : ℕ} (hm : I ^ m ≤ J ^ n)
+    (x : AdicCompletion I M) :
+    (linearOfPowLe hIJ x).val n = Submodule.factor (Submodule.smul_mono_left hm) (x.val m) :=
+  evalPowLe_eq hIJ n hm x
+
+/-- `linearOfPowLe` commutes with `AdicCompletion.of`. -/
+@[simp]
+theorem linearOfPowLe_of (hIJ : ∃ k : ℕ, I ^ k ≤ J) (m : M) :
+    linearOfPowLe hIJ (of I M m) = of J M m := by
+  ext n
+  obtain ⟨k, hk⟩ := Ideal.exists_pow_le_pow hIJ n
+  rw [linearOfPowLe_val hIJ hk, of_apply, of_apply, Submodule.factor_mk]
+
+/-- `linearOfPowLe` composes functorially across chains of cofinal ideals. -/
+theorem linearOfPowLe_comp (hJL : ∃ k : ℕ, J ^ k ≤ L) (hIJ : ∃ k : ℕ, I ^ k ≤ J) :
+    (linearOfPowLe hJL : AdicCompletion J M →ₗ[R] AdicCompletion L M).comp
+      (linearOfPowLe hIJ) = linearOfPowLe (Ideal.exists_pow_le_trans hIJ hJL) := by
+  refine LinearMap.ext fun x ↦ ext fun n ↦ ?_
+  obtain ⟨k₁, hk₁⟩ := Ideal.exists_pow_le_pow hJL n
+  obtain ⟨k₂, hk₂⟩ := Ideal.exists_pow_le_pow hIJ k₁
+  rw [LinearMap.comp_apply, linearOfPowLe_val hJL hk₁, linearOfPowLe_val hIJ hk₂,
+    linearOfPowLe_val _ (hk₂.trans hk₁)]
+  obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (x.val k₂)
+  rw [← ha]
+  rfl
+
+/-- On a single ideal, `linearOfPowLe` is the identity linear map. -/
+@[simp]
+theorem linearOfPowLe_id (hII : ∃ k : ℕ, I ^ k ≤ I) :
+    (linearOfPowLe hII : AdicCompletion I M →ₗ[R] AdicCompletion I M) = LinearMap.id := by
+  refine LinearMap.ext fun x ↦ ext fun n ↦ ?_
+  rw [linearOfPowLe_val hII (le_refl (I ^ n))]
+  obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (x.val n)
+  rw [LinearMap.id_apply, ← ha]
+  rfl
+
+/-- Two ideals with mutually cofinal powers have canonically `R`-linearly isomorphic adic
+completions on every `R`-module `M`. -/
+noncomputable def linearEquivOfPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k : ℕ, J ^ k ≤ I) :
+    AdicCompletion I M ≃ₗ[R] AdicCompletion J M :=
+  LinearEquiv.ofLinearMap (linearOfPowLe hIJ) (linearOfPowLe hJI)
+    ((linearOfPowLe_comp hIJ hJI).trans (linearOfPowLe_id _))
+    ((linearOfPowLe_comp hJI hIJ).trans (linearOfPowLe_id _))
+
+/-- Applying `linearEquivOfPowLe` agrees with `linearOfPowLe`. -/
+@[simp]
+theorem linearEquivOfPowLe_apply (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k : ℕ, J ^ k ≤ I)
+    (x : AdicCompletion I M) :
+    linearEquivOfPowLe hIJ hJI x = linearOfPowLe hIJ x :=
+  (rfl)
+
+/-- Swapping the cofinality bounds gives the inverse of `linearEquivOfPowLe`. -/
+@[simp]
+theorem linearEquivOfPowLe_symm (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k : ℕ, J ^ k ≤ I) :
+    (linearEquivOfPowLe (M := M) hIJ hJI).symm = linearEquivOfPowLe hJI hIJ :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+/-- `linearEquivOfPowLe` commutes with `AdicCompletion.of`. -/
+theorem linearEquivOfPowLe_of (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k : ℕ, J ^ k ≤ I) (m : M) :
+    linearEquivOfPowLe hIJ hJI (of I M m) = of J M m :=
+  linearOfPowLe_of hIJ m
+
+end ModulePowLe
 
 end AdicCompletion
