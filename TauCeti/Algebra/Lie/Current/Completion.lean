@@ -106,6 +106,8 @@ completion of `U(ĝ_κ₀) / (K - k)`.
 * `TauCeti.CurrentAlgebra.topologicalClosure_adjoin_range_envelopingι`: the images of the currents
   topologically generate `Û`.
 * `TauCeti.CurrentAlgebra.eq_completedEnvelopingMap`: uniqueness of continuous extensions.
+* `TauCeti.CurrentAlgebra.eq_completedEnvelopingAutHom`: the action of a group element on the
+  completion is the continuous algebra endomorphism with its values on the currents.
 * `TauCeti.CurrentAlgebra.levelCompletedEnvelopingEquiv_mem_completedOrderLeftIdeal_iff`: the
   completed level comparison matches the kernels of the projections to `U / I_n`.
 
@@ -678,6 +680,33 @@ theorem completedEnvelopingAutHom_toLimQuotients (g : G) (x : UΦ) :
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) (ρ g x) :=
   completedEnvelopingEquiv_toLimQuotients (ρ g) (hρ g)
     (exists_forall_symm_envelopingι_mem ρ hρ g) x
+
+/-- The coordinates of the action of `g` on the completion: if `g` carries the currents of order `m`
+into `I_n`, the `n`-th coordinate of `g · x` is the class of `g · y` for any representative `y` of
+the `m`-th coordinate of `x`. -/
+theorem limπ_completedEnvelopingAutHom (g : G) {n m : ℕ}
+    (hm : ∀ u ∈ orderSubmodule R L m, ρ g (envelopingι cΦ a u) ∈ orderLeftIdeal Φ hΦ hΦs a n)
+    {x : CompletedEnveloping Φ hΦ hΦs a} {y : UΦ}
+    (hy : ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) m y =
+      (orderQuotientTower Φ hΦ hΦs a).limπ m x) :
+    (orderQuotientTower Φ hΦ hΦs a).limπ n (completedEnvelopingAutHom ρ hρ g x) =
+      ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n (ρ g y) :=
+  (congrArg _ (AlgHom.congr_fun (completedEnvelopingAutHom_toAlgHom ρ hρ g (hρ g)) x)).trans
+    (limπ_completedEnvelopingMap (ρ g : UΦ →ₐ[R] UΦ) (hρ g) hm hy)
+
+/-- **Uniqueness of the action on the completion.** A continuous algebra endomorphism of the
+completion which agrees with the action of `g` on the image of every current is the action of `g`.
+-/
+theorem eq_completedEnvelopingAutHom {g : G}
+    {φ : CompletedEnveloping Φ hΦ hΦs a →ₐ[R] CompletedEnveloping Φ hΦ hΦs a} (hφ : Continuous φ)
+    (h : ∀ u : currentAlgebra R L, φ (toCompletedEnveloping Φ hΦ hΦs a (envelopingι cΦ a u)) =
+      toCompletedEnveloping Φ hΦ hΦs a (ρ g (envelopingι cΦ a u))) :
+    φ = (completedEnvelopingAutHom ρ hρ g : _ →ₐ[R] _) := by
+  have hU := LieAlgebra.ofTwoCocycle.algHom_ext_envelopingι cΦ a
+    (g₁ := φ.comp (toCompletedEnveloping Φ hΦ hΦs a))
+    (g₂ := (toCompletedEnveloping Φ hΦ hΦs a).comp (ρ g : UΦ →ₐ[R] UΦ)) h
+  rw [completedEnvelopingAutHom_toAlgHom ρ hρ g (hρ g)]
+  exact eq_completedEnvelopingMap _ _ hφ (AlgHom.congr_fun hU)
 
 /-- Each group element acts continuously on the completion. -/
 theorem continuous_completedEnvelopingAutHom (g : G) :

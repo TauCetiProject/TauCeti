@@ -137,7 +137,7 @@ theorem residuePairing_zero : residuePairing R L 0 = 0 := by
 theorem residuePairing_smul (r : R) : residuePairing R L (r • Φ) = r • residuePairing R L Φ := by
   simp [residuePairing, LinearMap.BilinForm.tmul]
 
-/-- The residue product pairing is linear in the form: rescaling the form rescales the pairing. -/
+/-- Rescaling the form rescales the residue product pairing. -/
 @[simp]
 theorem residueProductPairing_smul (r : R) :
     residueProductPairing R L (r • Φ) = r • residueProductPairing R L Φ := by

@@ -61,7 +61,7 @@ noncomputable section
 
 open scoped LaurentSeries
 open PowerSeries TauCeti.UniversalEnvelopingAlgebra
-open LieAlgebra.ofTwoCocycle (centralElement envelopingι algHom_ext_envelopingι)
+open LieAlgebra.ofTwoCocycle (centralElement envelopingι)
 
 namespace TauCeti.CurrentAlgebra
 
@@ -137,13 +137,8 @@ theorem limπ_coordinateCompletedEnvelopingAut (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧
     (orderQuotientTower Φ hΦ hΦs a).limπ n (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ x) =
       ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n
         (coordinateEnvelopingAut Φ hΦ hΦs a σ y) :=
-  have hg : ∀ m : ℕ, ∃ m' : ℕ, ∀ u ∈ orderSubmodule K L m',
-      (coordinateEnvelopingAut Φ hΦ hΦs a σ : UK →ₐ[K] UK) (envelopingι c a u) ∈
-        orderLeftIdeal Φ hΦ hΦs a m :=
-    fun m ↦ ⟨m, coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ m⟩
-  -- The lift of `σ` is by definition the extension `completedEnvelopingMap` of its lift to `U`.
-  (congrArg _ (AlgHom.congr_fun (completedEnvelopingAutHom_toAlgHom _ _ σ hg) x)).trans
-    (limπ_completedEnvelopingMap _ hg (coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ n) hy)
+  limπ_completedEnvelopingAutHom _ _ σ
+    (coordinateEnvelopingAut_envelopingι_mem Φ hΦ hΦs a σ n) hy
 
 theorem continuous_coordinateCompletedEnvelopingAut (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
     Continuous (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ) :=
@@ -183,16 +178,8 @@ theorem eq_coordinateCompletedEnvelopingAut {σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧}
       φ (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a u)) =
         toCompletedEnveloping Φ hΦ hΦs a
           (envelopingι c a (substLieEquiv (FormalCoordinate.ofAlgEquiv σ) u))) :
-    φ = (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ : _ →ₐ[K] _) := by
-  -- The two algebra maps `U → Û` obtained by composing with `U → Û` agree on the generators.
-  have hU := algHom_ext_envelopingι c a
-    (g₁ := φ.comp (toCompletedEnveloping Φ hΦ hΦs a))
-    (g₂ := (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ : _ →ₐ[K] _).comp
-      (toCompletedEnveloping Φ hΦ hΦs a)) fun u ↦ by simpa using h u
-  exact AlgHom.ext <| congrFun <|
-    (ModuleTower.denseRange_toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)).equalizer
-      hφ (continuous_coordinateCompletedEnvelopingAut σ)
-      (funext fun x ↦ by simpa using AlgHom.congr_fun hU x)
+    φ = (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ : _ →ₐ[K] _) :=
+  eq_completedEnvelopingAutHom _ _ hφ fun u ↦ by rw [h, coordinateEnvelopingAut_envelopingι]
 
 end Aut
 

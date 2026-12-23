@@ -372,19 +372,12 @@ theorem loopLift_centralElement (g : loopFormStabilizer R H Φ) :
 
 /-- The affine action of a loop on the residue central extension is continuous. -/
 theorem continuous_loopLift (g : loopFormStabilizer R H Φ) : Continuous (loopLift hΦ hΦs g) := by
-  have hv (v : EΦ) : (ofProd _).symm (loopLift hΦ hΦs g v) =
-      (loopAdjoint R H g ((ofProd _).symm v).1, ((ofProd _).symm v).2 +
-        (TrivialLieModule.equiv R C R).symm (-residueProductPairing R 𝔤 Φ (loopLogDeriv R H g)
-          (loopAdjoint R H g ((ofProd _).symm v).1))) := by
-    obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd _).surjective v
-    rw [loopLift_ofProd, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
   have hu : Continuous fun v : EΦ ↦ loopAdjoint R H g ((ofProd _).symm v).1 :=
     (continuous_loopAdjoint _).comp (ofTwoCocycle.continuous_ofProd_symm_fst _)
-  refine ofTwoCocycle.continuous_iff.mpr ⟨by simpa only [hv] using hu, ?_⟩
-  simp only [hv]
-  exact (ofTwoCocycle.isLocallyConstant_snd _).add <|
+  simp only [ofTwoCocycle.continuous_iff, loopLift_apply, ofProd_symm_maurerCartanLiftEquiv]
+  exact ⟨hu, (ofTwoCocycle.isLocallyConstant_snd _).add <|
     ((isLocallyConstant_residueProductPairing R 𝔤 Φ _).comp_continuous hu).comp
-      fun r ↦ (TrivialLieModule.equiv R C R).symm (-r)
+      fun r ↦ (TrivialLieModule.equiv R C R).symm (-r)⟩
 
 /-- **Spectral flow.** For a commutative group the affine action of a loop fixes the currents up
 to the central shift `u + a K ↦ u + (a - Res Φ(dlog g, u)) K`. -/

@@ -51,7 +51,7 @@ nonreduced ones included.
 ## Main results
 
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
-* `Derivation.pointRightLogDeriv_smul`: linearity in the derivation.
+* `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
 * `Derivation.mapValue_pointRightLogDeriv`, `Derivation.mapValue_pointGauge`: naturality in
   the coefficient algebra.
@@ -163,7 +163,7 @@ theorem toConv_algEquivSelf_comp_adDerivation (g : WithConv (H →ₐ[R] B))
     LinearMap.algHom_comp_convMul_distrib, ofConv_toConv, toConv_ofConv]
   simp only [AlgEquiv.toAlgHom_toLinearMap, WithConv.algEquivSelf_comp_pointsMulEquiv_symm]
 
-/-- The right logarithmic derivative is linear in the derivation. -/
+/-- Rescaling the derivation rescales the right logarithmic derivative. -/
 theorem pointRightLogDeriv_smul (b : B) (g : WithConv (H →ₐ[R] B)) :
     (b • D).pointRightLogDeriv g = b • D.pointRightLogDeriv g := by
   ext a

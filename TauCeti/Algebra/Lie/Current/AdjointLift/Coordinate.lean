@@ -42,7 +42,10 @@ transforms as a differential form, `dlog (φ • g) = (φ⁻¹)' · σ(dlog g)`
 (`TauCeti.CurrentAlgebra.loopLogDeriv_smul`), so the central term `Res Φ(dlog g, Ad g u)` is
 unchanged by invariance of the residue.
 
-No assumption on the characteristic is made.
+The transformation laws of the adjoint action and of the logarithmic derivative, and the action of
+formal coordinates on the loops preserving `Φ`, are proved over every commutative ring, for `G` with
+finite projective cotangent space. The statements on `ĝ` and its enveloping algebras are over a
+field, of any characteristic.
 
 ## Main definitions
 
@@ -67,44 +70,47 @@ open TauCeti.UniversalEnvelopingAlgebra WithConv
 open LieAlgebra.ofTwoCocycle (centralElement)
 
 -- The coefficientwise algebra structure matches the module used by the tensor product, and is the
--- `K`-algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
+-- algebra structure on loops of `TauCeti.HopfAlgebra.loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
-variable {K H : Type*} [Field K] [CommRing H] [HopfAlgebra K H]
-  [Module.Finite K (Bialgebra.CotangentSpace K H)]
+section Ring
 
-local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K H)
-local notation "e" => Derivation.tangentScalarExtensionEquiv (R := K) (A := H) (B := K⸨X⸩)
+variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)]
+
+local notation "𝔤" => Module.Dual R (Bialgebra.CotangentSpace R H)
+local notation "e" => Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩)
 
 /-! ### The adjoint action and the logarithmic derivative -/
 
 /-- **The adjoint action commutes with coordinate changes**: `Ad (φ • g) (σ u) = σ (Ad g u)`, where
 `σ` substitutes the inverse coordinate `φ⁻¹`. -/
-theorem loopAdjoint_smul_substLieEquiv (φ : FormalCoordinate K) (g : WithConv (H →ₐ[K] K⸨X⸩))
-    (u : currentAlgebra K 𝔤) :
-    loopAdjoint K H (φ • g) (substLieEquiv φ⁻¹ u) = substLieEquiv φ⁻¹ (loopAdjoint K H g u) := by
+theorem loopAdjoint_smul_substLieEquiv (φ : FormalCoordinate R) (g : WithConv (H →ₐ[R] R⸨X⸩))
+    (u : currentAlgebra R 𝔤) :
+    loopAdjoint R H (φ • g) (substLieEquiv φ⁻¹ u) = substLieEquiv φ⁻¹ (loopAdjoint R H g u) := by
   rw [loopAdjoint_apply, loopAdjoint_apply, Derivation.adjointLieEquiv_apply,
     Derivation.adjointLieEquiv_apply, substLieEquiv_apply, substLieEquiv_apply,
     LaurentSeries.smul_def]
-  -- Naturality of the adjoint action in the coefficient algebra, along `σ : K⸨X⸩ → K⸨X⸩`.
-  exact (Derivation.rTensor_adjointActionHom (A := CommAlgCat.of K K⸨X⸩)
-    (B := CommAlgCat.of K K⸨X⸩) _ g u).symm
+  -- Naturality of the adjoint action in the coefficient algebra, along `σ : R⸨X⸩ → R⸨X⸩`.
+  exact (Derivation.rTensor_adjointActionHom (A := CommAlgCat.of R R⸨X⸩)
+    (B := CommAlgCat.of R R⸨X⸩) _ g u).symm
 
 /-- **The logarithmic derivative of a loop transforms as a differential form** under a coordinate
 change: `dlog (φ • g) = (φ⁻¹)' · σ(dlog g)`, where `σ` substitutes the inverse coordinate `φ⁻¹`. -/
-theorem loopLogDeriv_smul (φ : FormalCoordinate K) (g : WithConv (H →ₐ[K] K⸨X⸩)) :
-    loopLogDeriv K H (φ • g) =
-      _root_.LaurentSeries.derivative K (φ⁻¹.toPowerSeries : K⸨X⸩) •
-        substLieEquiv φ⁻¹ (loopLogDeriv K H g) := by
+theorem loopLogDeriv_smul (φ : FormalCoordinate R) (g : WithConv (H →ₐ[R] R⸨X⸩)) :
+    loopLogDeriv R H (φ • g) =
+      _root_.LaurentSeries.derivative R (φ⁻¹.toPowerSeries : R⸨X⸩) •
+        substLieEquiv φ⁻¹ (loopLogDeriv R H g) := by
   -- `σ_(φ⁻¹)` intertwines `d/dt` with the derivation `D' = ((φ⁻¹)')⁻¹ d/dt`.
-  let D := relativeLaurentSeriesDerivation K K
-  let D' : Derivation K K⸨X⸩ K⸨X⸩ := ((φ⁻¹.derivativeUnit⁻¹ : K⸨X⸩ˣ) : K⸨X⸩) • D
-  have hD : D = _root_.LaurentSeries.derivative K (φ⁻¹.toPowerSeries : K⸨X⸩) • D' := by
+  let D := relativeLaurentSeriesDerivation R R
+  let D' : Derivation R R⸨X⸩ R⸨X⸩ := ((φ⁻¹.derivativeUnit⁻¹ : R⸨X⸩ˣ) : R⸨X⸩) • D
+  have hD : D = _root_.LaurentSeries.derivative R (φ⁻¹.toPowerSeries : R⸨X⸩) • D' := by
     rw [smul_smul, ← FormalCoordinate.val_derivativeUnit, Units.mul_inv, one_smul]
-  have hσ (f : K⸨X⸩) : D' ((LaurentSeries.substAlgEquivRestrictScalars K φ⁻¹).toAlgHom f) =
-      (LaurentSeries.substAlgEquivRestrictScalars K φ⁻¹).toAlgHom (D f) := by
+  have hσ (f : R⸨X⸩) : D' ((LaurentSeries.substAlgEquivRestrictScalars R φ⁻¹).toAlgHom f) =
+      (LaurentSeries.substAlgEquivRestrictScalars R φ⁻¹).toAlgHom (D f) := by
     simp only [D', D, smul_apply, relativeLaurentSeriesDerivation_apply,
       AlgEquiv.coe_toAlgHom, LaurentSeries.substAlgEquivRestrictScalars_apply,
       LaurentSeries.derivative_substAlgEquiv, ← FormalCoordinate.val_derivativeUnit, smul_eq_mul]
@@ -118,11 +124,11 @@ theorem loopLogDeriv_smul (φ : FormalCoordinate K) (g : WithConv (H →ₐ[K] K
 /-! ### Coordinate changes on the loops preserving a form -/
 
 -- The local notation `𝔤` does not elaborate in a `variable` binder, so the type is spelled out.
-variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
+variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
 
 /-- Coordinate changes carry loops preserving `Φ` to loops preserving `Φ`. -/
-theorem smul_mem_loopFormStabilizer (φ : FormalCoordinate K) {g : WithConv (H →ₐ[K] K⸨X⸩)}
-    (hg : g ∈ loopFormStabilizer K H Φ) : φ • g ∈ loopFormStabilizer K H Φ := by
+theorem smul_mem_loopFormStabilizer (φ : FormalCoordinate R) {g : WithConv (H →ₐ[R] R⸨X⸩)}
+    (hg : g ∈ loopFormStabilizer R H Φ) : φ • g ∈ loopFormStabilizer R H Φ := by
   rw [mem_loopFormStabilizer_iff] at hg ⊢
   intro u v
   obtain ⟨u, rfl⟩ := (substLieEquiv φ⁻¹).surjective u
@@ -131,28 +137,39 @@ theorem smul_mem_loopFormStabilizer (φ : FormalCoordinate K) {g : WithConv (H �
     baseChange_substLieEquiv, baseChange_substLieEquiv, hg u v]
 
 /-- A coordinate change of a loop preserves `Φ` exactly when the loop does. -/
-theorem smul_mem_loopFormStabilizer_iff (φ : FormalCoordinate K)
-    {g : WithConv (H →ₐ[K] K⸨X⸩)} :
-    φ • g ∈ loopFormStabilizer K H Φ ↔ g ∈ loopFormStabilizer K H Φ :=
+theorem smul_mem_loopFormStabilizer_iff (φ : FormalCoordinate R)
+    {g : WithConv (H →ₐ[R] R⸨X⸩)} :
+    φ • g ∈ loopFormStabilizer R H Φ ↔ g ∈ loopFormStabilizer R H Φ :=
   ⟨fun hg ↦ by simpa using smul_mem_loopFormStabilizer φ⁻¹ hg, smul_mem_loopFormStabilizer φ⟩
 
 /-- Formal coordinates act by group automorphisms on the loops preserving `Φ`, by the restriction of
 their action on all loops. -/
 instance instMulDistribMulActionLoopFormStabilizer :
-    MulDistribMulAction (FormalCoordinate K) (loopFormStabilizer K H Φ) where
-  smul φ g := ⟨φ • (g : WithConv (H →ₐ[K] K⸨X⸩)), smul_mem_loopFormStabilizer φ g.property⟩
+    MulDistribMulAction (FormalCoordinate R) (loopFormStabilizer R H Φ) where
+  smul φ g := ⟨φ • (g : WithConv (H →ₐ[R] R⸨X⸩)), smul_mem_loopFormStabilizer φ g.property⟩
   one_smul _ := Subtype.ext (one_smul _ _)
-  mul_smul φ ψ g := Subtype.ext (mul_smul φ ψ (g : WithConv (H →ₐ[K] K⸨X⸩)))
-  smul_mul φ g h := Subtype.ext (smul_mul' φ (g : WithConv (H →ₐ[K] K⸨X⸩)) h)
+  mul_smul φ ψ g := Subtype.ext (mul_smul φ ψ (g : WithConv (H →ₐ[R] R⸨X⸩)))
+  smul_mul φ g h := Subtype.ext (smul_mul' φ (g : WithConv (H →ₐ[R] R⸨X⸩)) h)
   smul_one φ := Subtype.ext (smul_one φ)
 
 /-- The action on the loops preserving `Φ` is the action on loops. -/
 @[simp]
-theorem coe_smul_loopFormStabilizer (φ : FormalCoordinate K) (g : loopFormStabilizer K H Φ) :
-    ((φ • g : loopFormStabilizer K H Φ) : WithConv (H →ₐ[K] K⸨X⸩)) = φ • (g : WithConv _) :=
+theorem coe_smul_loopFormStabilizer (φ : FormalCoordinate R) (g : loopFormStabilizer R H Φ) :
+    ((φ • g : loopFormStabilizer R H Φ) : WithConv (H →ₐ[R] R⸨X⸩)) = φ • (g : WithConv _) :=
   (rfl)
 
-variable (hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))) (hΦs : Φ.IsSymm)
+end Ring
+
+section Field
+
+variable {K H : Type*} [Field K] [CommRing H] [HopfAlgebra K H]
+  [Module.Finite K (Bialgebra.CotangentSpace K H)]
+
+local notation "𝔤" => Module.Dual K (Bialgebra.CotangentSpace K H)
+
+-- The local notation `𝔤` does not elaborate in a `variable` binder, so the type is spelled out.
+variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K H))}
+  (hΦ : Φ.lieInvariant (Module.Dual K (Bialgebra.CotangentSpace K H))) (hΦs : Φ.IsSymm)
 
 /-! ### The semidirect conjugacy -/
 
@@ -255,5 +272,7 @@ theorem continuous_loopSemidirectCompletedEnvelopingAut_symm
     Continuous (loopSemidirectCompletedEnvelopingAut hΦ hΦs a p).symm := by
   rw [← AlgEquiv.aut_inv, ← map_inv]
   exact continuous_loopSemidirectCompletedEnvelopingAut p⁻¹
+
+end Field
 
 end TauCeti.CurrentAlgebra

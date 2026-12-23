@@ -190,10 +190,7 @@ theorem limπ_loopCompletedEnvelopingAut (g : loopFormStabilizer R H Φ) {n m : 
     (orderQuotientTower Φ hΦ hΦs a).limπ n (loopCompletedEnvelopingAut hΦ hΦs a g x) =
       ModuleTower.quotientsπ _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) n
         (loopEnvelopingAut hΦ hΦs a g y) :=
-  -- The action of `g` is by definition the extension `completedEnvelopingMap` of its action on `U`.
-  (congrArg _ (AlgHom.congr_fun (completedEnvelopingAutHom_toAlgHom _ _ g _) x)).trans
-    (limπ_completedEnvelopingMap (loopEnvelopingAut hΦ hΦs a g : UK →ₐ[R] UK)
-      (exists_nat_forall_loopEnvelopingAut_envelopingι_mem hΦ hΦs a g) hm hy)
+  limπ_completedEnvelopingAutHom _ _ g hm hy
 
 /-- Each loop acts continuously on the completed enveloping algebra. -/
 theorem continuous_loopCompletedEnvelopingAut (g : loopFormStabilizer R H Φ) :
@@ -219,16 +216,8 @@ theorem eq_loopCompletedEnvelopingAut {g : loopFormStabilizer R H Φ}
         toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a (loopAdjoint R H g u) -
           algebraMap R UK
             (a * residueProductPairing R 𝔤 Φ (loopLogDeriv R H g) (loopAdjoint R H g u)))) :
-    φ = (loopCompletedEnvelopingAut hΦ hΦs a g : _ →ₐ[R] _) := by
-  have hU := algHom_ext_envelopingι c a
-    (g₁ := φ.comp (toCompletedEnveloping Φ hΦ hΦs a))
-    (g₂ := (toCompletedEnveloping Φ hΦ hΦs a).comp
-      (loopEnvelopingAut hΦ hΦs a g : UK →ₐ[R] UK)) fun u ↦ by
-        rw [AlgHom.comp_apply, h, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-          loopEnvelopingAut_envelopingι]
-  rw [eq_completedEnvelopingMap (loopEnvelopingAut hΦ hΦs a g : UK →ₐ[R] UK)
-    (exists_nat_forall_loopEnvelopingAut_envelopingι_mem hΦ hΦs a g) hφ (AlgHom.congr_fun hU)]
-  exact (completedEnvelopingAutHom_toAlgHom _ _ g _).symm
+    φ = (loopCompletedEnvelopingAut hΦ hΦs a g : _ →ₐ[R] _) :=
+  eq_completedEnvelopingAutHom _ _ hφ fun u ↦ by rw [h, loopEnvelopingAut_envelopingι]
 
 end Aut
 

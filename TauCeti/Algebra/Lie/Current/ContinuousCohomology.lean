@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.Loop.Cocycle
 public import Mathlib.Topology.LocallyConstant.Basic
 -- Non-public: used only inside proofs.
 import TauCeti.Algebra.Lie.Killing.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Continuous cochains on formal currents
@@ -121,9 +122,9 @@ theorem isLocallyConstant_residueProductPairing (R V : Type*) [CommRing R] [AddC
     [Module R V] (Φ : LinearMap.BilinForm R V) (u : currentAlgebra R V) :
     IsLocallyConstant (residueProductPairing R V Φ u) := by
   obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R V u
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun v ↦ ?_
-  filter_upwards [(hasBasis_nhds R V v).mem_of_mem (i := -M) trivial] with w hw
-  rw [← sub_eq_zero, ← map_sub]
+  refine (residueProductPairing R V Φ u).toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
+    (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
+  filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with w hw
   exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hM hw (by omega)
 
 variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
