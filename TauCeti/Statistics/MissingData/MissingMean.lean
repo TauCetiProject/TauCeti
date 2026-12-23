@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Statistics.MissingData.MissingAtRandom
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Kernel.CondDistrib.Integral
 
 /-!
 # Identification of the mean of a response missing at random
@@ -62,12 +63,15 @@ theorem marMean_def (P : Measure (Bool × X × ℝ)) :
       (P[|{o | o.1 = true}]) o.2.1)) ∂P :=
   (rfl)
 
+private theorem measurableSet_fst_eq_true :
+    MeasurableSet {w : Bool × X × ℝ | w.1 = true} :=
+  measurable_fst (measurableSet_singleton true)
+
 /-- The observed law conditioned on `R = 1` is the full-data law conditioned on `R = 1`: on that
 event `observe` is the identity. -/
 private theorem cond_map_observe (Q : Measure (Bool × X × ℝ)) :
     (Q.map observe)[|{o | o.1 = true}] = Q[|{w : Bool × X × ℝ | w.1 = true}] := by
-  have hS : MeasurableSet {w : Bool × X × ℝ | w.1 = true} :=
-    measurable_fst (measurableSet_singleton true)
+  have hS := measurableSet_fst_eq_true (X := X)
   have hpre : observe ⁻¹' {o : Bool × X × ℝ | o.1 = true} = {w | w.1 = true} := by
     ext w
     simp [observe_def]
@@ -81,79 +85,6 @@ private theorem cond_map_observe (Q : Measure (Bool × X × ℝ)) :
   rw [ProbabilityTheory.cond, ProbabilityTheory.cond, Measure.map_apply measurable_observe hS, hpre,
     Measure.restrict_map measurable_observe hS, hpre, hres]
 
-/-- An integral under `Q[| R = 1]` is `Q(R = 1)⁻¹ E[1{R = 1} F]`. -/
-private theorem integral_cond_eq (Q : Measure (Bool × X × ℝ)) (F : Bool × X × ℝ → ℝ) :
-    ∫ w, F w ∂Q[|{w : Bool × X × ℝ | w.1 = true}] =
-      (Q.real {w | w.1 = true})⁻¹ * ∫ w, (if w.1 then F w else 0) ∂Q := by
-  have hS : MeasurableSet {w : Bool × X × ℝ | w.1 = true} :=
-    measurable_fst (measurableSet_singleton true)
-  rw [ProbabilityTheory.cond, integral_smul_measure, ← integral_indicator hS, smul_eq_mul,
-    ENNReal.toReal_inv, measureReal_def]
-  congr 2 with w
-  simp [indicator_apply]
-
-/-- A function integrable under `Q[| R = 1]`, with `Q(R = 1) ≠ 0`, gives an integrable
-`1{R = 1} F` under `Q`. -/
-private theorem integrable_ite_of_integrable_cond (Q : Measure (Bool × X × ℝ))
-    [IsFiniteMeasure Q] (hQS : Q {w | w.1 = true} ≠ 0) {F : Bool × X × ℝ → ℝ}
-    (hF : Integrable F (Q[|{w : Bool × X × ℝ | w.1 = true}])) :
-    Integrable (fun w ↦ if w.1 then F w else 0) Q := by
-  have hS : MeasurableSet {w : Bool × X × ℝ | w.1 = true} :=
-    measurable_fst (measurableSet_singleton true)
-  have hres : Q {w | w.1 = true} • Q[|{w : Bool × X × ℝ | w.1 = true}] =
-      Q.restrict {w | w.1 = true} := by
-    rw [ProbabilityTheory.cond, smul_smul, ENNReal.mul_inv_cancel hQS (measure_ne_top _ _),
-      one_smul]
-  have := (integrable_indicator_iff hS).2 (hres ▸ hF.smul_measure (measure_ne_top _ _))
-  refine this.congr (ae_of_all _ fun w ↦ ?_)
-  simp [indicator_apply]
-
-/-- A nonzero finite law, missing at random with propensity `π₀ ≥ δ > 0`, observes the response
-with positive probability: `Q(R = 1) = E π₀(X) ≥ δ Q(univ) > 0`. -/
-private theorem measureReal_true_ne_zero {Q : Measure (Bool × X × ℝ)} [IsFiniteMeasure Q]
-    (hQ0 : Q ≠ 0) {π₀ : X → ℝ} (hmar : IsMissingAtRandom Q π₀) {δ : ℝ} (hδ : 0 < δ)
-    (hπ₀ : ∀ x, δ ≤ π₀ x) : Q.real {w | w.1 = true} ≠ 0 := by
-  have hπi : Integrable (fun w : Bool × X × ℝ ↦ π₀ w.2.1) Q :=
-    .of_mem_Icc 0 1 (hmar.measurable.comp (by fun_prop)).aemeasurable
-      (ae_of_all _ fun w ↦ ⟨hmar.nonneg _, hmar.le_one _⟩)
-  have h1 := hmar.measureReal_eq MeasurableSet.univ
-  simp only [mem_univ, and_true, ofPred_true, setIntegral_univ] at h1
-  have h2 : ∫ _ : Bool × X × ℝ, δ ∂Q ≤ ∫ w, π₀ w.2.1 ∂Q :=
-    integral_mono (integrable_const δ) hπi fun w ↦ hπ₀ w.2.1
-  have h3 : 0 < Q.real univ :=
-    ENNReal.toReal_pos (Measure.measure_univ_ne_zero.2 hQ0) (measure_ne_top _ _)
-  rw [integral_const, smul_eq_mul] at h2
-  rw [h1]
-  exact ((mul_pos h3 hδ).trans_le h2).ne'
-
-/-- Under a finite law `μ` with `Y` integrable, the regression
-`m(x) = ∫ y d(condDistrib Y X μ)(x)` satisfies `E[Y h(X)] = E[m(X) h(X)]` for every bounded
-measurable `h`, and `m(X)` is integrable: `m(X)` is a version of `E[Y | X]`. -/
-private theorem integral_mul_eq_integral_condDistrib_mul (μ : Measure (Bool × X × ℝ))
-    [IsFiniteMeasure μ] (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) μ) {h : X → ℝ}
-    (hh : Measurable h) {C : ℝ} (hC : ∀ x, ‖h x‖ ≤ C) :
-    Integrable (fun w : Bool × X × ℝ ↦
-        ∫ y, y ∂condDistrib (fun o : Bool × X × ℝ ↦ o.2.2) (fun o ↦ o.2.1) μ w.2.1) μ ∧
-      ∫ w, w.2.2 * h w.2.1 ∂μ = ∫ w, (∫ y, y ∂condDistrib (fun o : Bool × X × ℝ ↦ o.2.2)
-        (fun o ↦ o.2.1) μ w.2.1) * h w.2.1 ∂μ := by
-  have hle : MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance ≤
-      (inferInstance : MeasurableSpace (Bool × X × ℝ)) :=
-    (measurable_fst.comp measurable_snd).comap_le
-  have hce := condExp_ae_eq_integral_condDistrib' (μ := μ)
-    (X := fun w : Bool × X × ℝ ↦ w.2.1) (measurable_fst.comp measurable_snd) hY
-  refine ⟨integrable_condExp.congr hce, ?_⟩
-  have hpull := condExp_mul_of_stronglyMeasurable_left (μ := μ)
-    (m := MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2.1) inferInstance)
-    (f := fun w : Bool × X × ℝ ↦ h w.2.1) (g := fun w ↦ w.2.2)
-    (hh.comp (comap_measurable (fun w : Bool × X × ℝ ↦ w.2.1))).stronglyMeasurable
-    (hY.bdd_mul (hh.comp (by fun_prop)).aestronglyMeasurable (ae_of_all _ fun w ↦ hC _)) hY
-  rw [show (fun w : Bool × X × ℝ ↦ w.2.2 * h w.2.1) = fun w ↦ h w.2.1 * w.2.2 from
-    funext fun _ ↦ mul_comm _ _, ← integral_condExp (μ := μ) hle]
-  refine integral_congr_ae ?_
-  filter_upwards [hpull, hce] with w h1 h2
-  simp only [Pi.mul_def] at h1
-  rw [h1, h2, mul_comm]
-
 /-- **Identification of a missing mean.** If the full-data law `Q` is missing at random with a
 propensity `π₀ ≥ δ > 0` and the response is integrable, the identified mean of the observed law
 `Q.map observe` is the full-data mean `E Y`. -/
@@ -162,16 +93,14 @@ theorem marMean_map_observe (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (δ : ℝ) (hδ : 0 < δ) (hπ₀ : ∀ x, δ ≤ π₀ x)
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q) :
     marMean (Q.map observe) = ∫ w, w.2.2 ∂Q := by
-  rcases eq_or_ne Q 0 with rfl | hQ0
-  · simp [marMean_def]
   set S : Set (Bool × X × ℝ) := {w | w.1 = true}
-  have hQSr : Q.real S ≠ 0 := measureReal_true_ne_zero hQ0 hmar hδ hπ₀
-  have hQS : Q S ≠ 0 := fun h ↦ hQSr (by simp [measureReal_def, h])
+  have hS : MeasurableSet S := measurableSet_fst_eq_true
   set μ := Q[|S]
   set m : X → ℝ := fun x ↦ ∫ y, y ∂condDistrib (fun o : Bool × X × ℝ ↦ o.2.2) (fun o ↦ o.2.1) μ x
   have hm : Measurable m := (stronglyMeasurable_id.integral_kernel).measurable
   have hmarm : marMean (Q.map observe) = ∫ w, m w.2.1 ∂Q := by
     simp only [marMean_def, cond_map_observe]
+    -- Fold the regression under Q[|S] back into m so integral_map uses hm.
     change ∫ o, m o.2.1 ∂(Q.map observe) = _
     rw [integral_map (f := fun o : Bool × X × ℝ ↦ m o.2.1) measurable_observe.aemeasurable
       (hm.comp (measurable_fst.comp measurable_snd)).aestronglyMeasurable]
@@ -182,24 +111,33 @@ theorem marMean_map_observe (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     rw [norm_inv, Real.norm_of_nonneg (hδ.le.trans (hπ₀ x))]
     exact inv_anti₀ hδ (hπ₀ x)
   have hYμ : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) μ :=
-    hY.restrict.smul_measure (ENNReal.inv_ne_top.2 hQS)
-  obtain ⟨hmμ, hkey⟩ := integral_mul_eq_integral_condDistrib_mul μ hYμ hh hhb
+    (integrable_cond_iff (measure_ne_top Q S)).2 hY.integrableOn
+  have hX : Measurable (fun w : Bool × X × ℝ ↦ w.2.1) := measurable_fst.comp measurable_snd
+  have hmμ : Integrable (fun w ↦ m w.2.1) μ :=
+    integrable_condExp.congr (condExp_ae_eq_integral_condDistrib' hX hYμ)
   have hYh := hYμ.mul_bdd (hh.comp (by fun_prop)).aestronglyMeasurable
     (ae_of_all _ fun w ↦ hhb w.2.1)
   have hmh := hmμ.mul_bdd (hh.comp (by fun_prop)).aestronglyMeasurable
     (ae_of_all _ fun w ↦ hhb w.2.1)
-  have hcond (F : Bool × X × ℝ → ℝ) :
-      ∫ w, (if w.1 then F w else 0) ∂Q = Q.real S * ∫ w, F w ∂μ := by
-    rw [integral_cond_eq, mul_inv_cancel_left₀ hQSr]
-  have hYe := hmar.integral_ite_eq (g := fun z ↦ z.2 * h z.1)
-    (measurable_snd.mul (hh.comp measurable_fst)) (integrable_ite_of_integrable_cond Q hQS hYh)
-  have hme := hmar.integral_ite_eq (g := fun z ↦ m z.1 * h z.1)
-    ((hm.comp measurable_fst).mul (hh.comp measurable_fst))
-    (integrable_ite_of_integrable_cond Q hQS hmh)
+  have hkey : ∫ w, m w.2.1 * h w.2.1 ∂μ = ∫ w, w.2.2 * h w.2.1 ∂μ :=
+    integral_condDistrib_smul hX hYμ hh.stronglyMeasurable hYh
+  have transfer (g : X × ℝ → ℝ) (hg : Measurable g) (hi : Integrable (fun w ↦ g w.2) μ) :
+      (Q S).toNNReal • ∫ w, g w.2 ∂μ = ∫ w, π₀ w.2.1 * g w.2 ∂Q := by
+    rw [Q.toNNReal_smul_integral_cond_eq_setIntegral S _ (measure_ne_top Q S),
+      ← integral_indicator hS]
+    have hi' := (integrable_indicator_iff hS).2 ((integrable_cond_iff (measure_ne_top Q S)).1 hi)
+    have hind : S.indicator (fun w ↦ g w.2) = fun w ↦ if w.1 then g w.2 else 0 := by
+      ext w
+      simp [S, indicator_apply]
+    rw [hind] at hi' ⊢
+    exact hmar.integral_ite_eq hg hi'
+  have hYe := transfer (fun z ↦ z.2 * h z.1) (measurable_snd.mul (hh.comp measurable_fst)) hYh
+  have hme := transfer (fun z ↦ m z.1 * h z.1)
+    ((hm.comp measurable_fst).mul (hh.comp measurable_fst)) hmh
   have hinv (x : X) (a : ℝ) : π₀ x * (a * h x) = a := by
     simp only [h]
     field_simp [(hδ.trans_le (hπ₀ x)).ne']
   simp only [hinv] at hYe hme
-  rw [hmarm, ← hYe, ← hme, hcond, hcond, hkey]
+  rw [hmarm, ← hYe, ← hme, hkey]
 
 end TauCeti
