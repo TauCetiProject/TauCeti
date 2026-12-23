@@ -39,6 +39,9 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   `MeasureTheory.Measure.conv_real_Icc_le_of_forall_measureReal_Icc_le`: the mass of an interval
   under `μ ∗ ρ` against the masses under `μ` of the interval shortened or lengthened by `r`, up to
   the mass of `ρ` outside `[-r, r]`; the second needs the uniform bound for `μ`.
+* `MeasureTheory.Measure.abs_measureReal_Icc_sub_mul_le_of_conv`: if the masses under `μ ∗ ρ` of the
+  intervals near `[y, y + d]` are close to `γ` times their lengths, so is the mass of `[y, y + d]`
+  under `μ`.
 * `MeasureTheory.integral_map_coe_conv`: integrating `f` against `μ ∗ ν` is integrating
   `z ↦ ∫ f (x + z) dμ(x)` against `ν`.
 * `MeasureTheory.tendsto_integral_integral_comp_add`: convergence of the integrals of compactly
@@ -124,6 +127,50 @@ theorem conv_real_Icc_le_of_forall_measureReal_Icc_le {μ ρ : Measure ℝ} [IsL
   rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal hC]
   simp only [measureReal_def]
+
+/-- **Removing the smoothing.** Let `ρ` be a probability law with mass at most `τ` outside
+`[-r, r]`, and let `C` bound the `μ`-masses of the intervals of length `d`. If every subinterval
+`[u, v]` of `[y - r, y + d + r]` has mass within `κ (v - u)` of `(v - u) γ` under `μ ∗ ρ`, then
+`[y, y + d]` has mass within `C τ + 2 r γ + κ (d + 2 r)` of `d γ` under `μ`. -/
+theorem abs_measureReal_Icc_sub_mul_le_of_conv {μ ρ : Measure ℝ} [IsFiniteMeasure μ]
+    [IsProbabilityMeasure ρ] {r τ C κ γ d y : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
+    (hρ : ρ.real (Icc (-r) r)ᶜ ≤ τ) (hC : ∀ c, μ.real (Icc c (c + d)) ≤ C)
+    (hconv : ∀ u v, u ≤ v → y - r ≤ u → v ≤ y + d + r →
+      |(μ ∗ ρ).real (Icc u v) - (v - u) * γ| ≤ κ * (v - u)) :
+    |μ.real (Icc y (y + d)) - d * γ| ≤ C * τ + 2 * r * γ + κ * (d + 2 * r) := by
+  have hC₀ : 0 ≤ C := measureReal_nonneg.trans (hC 0)
+  have hτ : C * ρ.real (Icc (-r) r)ᶜ ≤ C * τ := by gcongr
+  have hτ₀ : 0 ≤ C * τ := (mul_nonneg hC₀ measureReal_nonneg).trans hτ
+  have hp := probReal_add_probReal_compl (μ := ρ) (measurableSet_Icc (a := -r) (b := r))
+  set M := μ.real (Icc y (y + d))
+  have hM₀ : 0 ≤ M := measureReal_nonneg
+  have hwide := abs_le.1 (hconv (y - r) (y + d + r) (by linarith) le_rfl le_rfl)
+  have hκ : 0 ≤ κ * (d + 2 * r) := by linarith [hwide.1.trans hwide.2]
+  refine abs_le.2 ⟨?_, ?_⟩
+  · -- Lower bound: shorten the interval by `r` on both sides, if it is long enough.
+    rcases lt_or_ge d (2 * r) with hdr | hdr
+    · have hnonneg : 0 ≤ (d + 2 * r) * (γ + κ) := by
+        linarith [hwide.2, measureReal_nonneg (μ := μ ∗ ρ) (s := Icc (y - r) (y + d + r))]
+      rcases le_total 0 γ with hγ | hγ
+      · linarith [mul_le_mul_of_nonneg_right hdr.le hγ]
+      · linarith [mul_nonneg hd (neg_nonneg.2 hγ)]
+    have h₁ := conv_real_Icc_le_of_forall_measureReal_Icc_le (μ := μ) (ρ := ρ)
+      (a := y + r) (b := y + d - r) (C := C)
+      (fun c ↦ (measureReal_mono (Icc_subset_Icc le_rfl (by linarith))).trans (hC (c + (y + r)))) r
+    rw [add_sub_cancel_right, sub_add_cancel] at h₁
+    have h₂ := (abs_le.1 (hconv (y + r) (y + d - r) (by linarith) (by linarith) (by linarith))).1
+    have h₃ : M * ρ.real (Icc (-r) r) ≤ M := mul_le_of_le_one_right hM₀ measureReal_le_one
+    have h₄ : 0 ≤ κ * r := by
+      rcases hr.eq_or_lt with rfl | hr
+      · simp
+      · exact mul_nonneg (nonneg_of_mul_nonneg_left hκ (by linarith)) hr.le
+    linarith
+  · -- Upper bound: lengthen the interval by `r` on both sides.
+    have h₁ := measureReal_Icc_mul_le_conv_real_Icc μ ρ y (y + d) r
+    have h₃ : M * ρ.real (Icc (-r) r)ᶜ ≤ C * ρ.real (Icc (-r) r)ᶜ := by gcongr; exact hC y
+    have h₄ : M = M * ρ.real (Icc (-r) r) + M * ρ.real (Icc (-r) r)ᶜ := by
+      rw [← mul_add, hp, mul_one]
+    linarith [hwide.2]
 
 end Measure
 

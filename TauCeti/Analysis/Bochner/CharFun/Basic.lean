@@ -21,9 +21,9 @@ it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
 the characteristic functions. The characteristic function of a convolution `μ ∗ ν` is the product
-of the characteristic functions as soon as `ν` is finite
-(`TauCeti.charFun_conv_of_isFiniteMeasure_right`). On a real inner product space whose open sets
-are measurable (`[OpensMeasurableSpace E]`), the characteristic function of every measure is
+of the characteristic functions, for arbitrary measures `μ` and `ν`
+(`MeasureTheory.Measure.charFun_conv`). On a real inner product space whose open sets are
+measurable (`[OpensMeasurableSpace E]`), the characteristic function of every measure is
 continuous (`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one
 characteristic function with the conjugate of another, and the squared distance between two
 characteristic functions, are integrable against every finite measure
@@ -115,20 +115,31 @@ end Inner
 section InnerProductSpace
 
 /-- The characteristic function of a convolution is the product of the characteristic functions,
-for any measure on the left and a finite measure on the right. Mathlib's
-`MeasureTheory.charFun_conv` asks for two finite measures. -/
-theorem charFun_conv_of_isFiniteMeasure_right {E : Type*} [NormedAddCommGroup E]
+for arbitrary measures. Mathlib's `MeasureTheory.charFun_conv` asks for two finite measures; if one
+of the measures is not finite, both sides are zero. -/
+protected theorem _root_.MeasureTheory.Measure.charFun_conv {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
-    (μ ν : Measure E) [IsFiniteMeasure ν] (t : E) :
-    charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by
-  by_cases hμ : IsFiniteMeasure μ
-  · exact charFun_conv t
-  rcases eq_or_ne ν 0 with rfl | hν
+    (μ ν : Measure E) (t : E) : charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by
+  by_cases hν : SFinite ν
+  swap
+  · have hν' : ¬ IsFiniteMeasure ν := fun _ ↦ hν inferInstance
+    simp [Measure.conv_eq_zero_of_not_sfinite_right μ hν, charFun_of_not_isFiniteMeasure hν']
+  by_cases hfin : IsFiniteMeasure μ ∧ IsFiniteMeasure ν
+  · obtain ⟨_, _⟩ := hfin
+    exact MeasureTheory.charFun_conv t
+  rcases eq_or_ne μ 0 with rfl | hμ₀
   · simp
+  rcases eq_or_ne ν 0 with rfl | hν₀
+  · simp
+  -- Both measures are nonzero and one of them is infinite, so the convolution is infinite.
   have hconv : ¬ IsFiniteMeasure (μ ∗ ν) := by
-    rw [not_isFiniteMeasure_iff] at hμ ⊢
-    rw [Measure.conv_apply_univ, hμ, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hν)]
-  simp [charFun_of_not_isFiniteMeasure hμ, charFun_of_not_isFiniteMeasure hconv]
+    rw [not_and_or, not_isFiniteMeasure_iff, not_isFiniteMeasure_iff] at hfin
+    rw [not_isFiniteMeasure_iff, Measure.conv_apply_univ]
+    rcases hfin with h | h
+    · rw [h, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hν₀)]
+    · rw [h, ENNReal.mul_top (Measure.measure_univ_ne_zero.2 hμ₀)]
+  rw [charFun_of_not_isFiniteMeasure hconv]
+  rcases not_and_or.1 hfin with h | h <;> simp [charFun_of_not_isFiniteMeasure h]
 
 /-- The conjugate of the plane wave `x ↦ exp(i⟪x, t⟫)` is the plane wave with frequency `-t`. -/
 theorem conj_exp_inner_mul_I {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]

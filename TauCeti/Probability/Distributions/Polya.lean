@@ -146,7 +146,7 @@ theorem integrable_charFun_polyaMeasure (L : ℝ) : Integrable (charFun (polyaMe
 measure is infinite, this function is zero. -/
 theorem integrable_charFun_conv_polyaMeasure (μ : Measure ℝ) (L : ℝ) :
     Integrable (charFun (μ ∗ polyaMeasure L)) := by
-  rw [funext fun t ↦ TauCeti.charFun_conv_of_isFiniteMeasure_right μ (polyaMeasure L) t]
+  rw [funext fun t ↦ Measure.charFun_conv μ (polyaMeasure L) t]
   exact (integrable_charFun_polyaMeasure L).bdd_mul (c := μ.real univ)
     TauCeti.continuous_charFun_of_opensMeasurableSpace.aestronglyMeasurable
     (.of_forall norm_charFun_le)

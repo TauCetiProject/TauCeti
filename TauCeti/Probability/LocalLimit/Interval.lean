@@ -99,7 +99,7 @@ private theorem integral_norm_charFun_conv_polyaMeasure_sub_le (μ : Measure ℝ
   -- With `w = (1 - |t| / L)⁺`, the smoothed function is `w` times the one cut off at `L`.
   have hcut : charFun (μ ∗ polyaMeasure L) t =
       (max 0 (1 - |t| / L) : ℝ) * (Ioc (-L) L).indicator (charFun μ) t := by
-    rw [TauCeti.charFun_conv_of_isFiniteMeasure_right, ← charFun_polyaMeasure hL, mul_comm]
+    rw [Measure.charFun_conv, ← charFun_polyaMeasure hL, mul_comm]
     by_cases ht : t ∈ Ioc (-L) L
     · rw [indicator_of_mem ht]
     · have hLt : L ≤ |t| := by
@@ -201,50 +201,6 @@ private theorem exists_eventually_mul_measureReal_Icc_le {ψ : ℝ → ℂ} (ha 
         exact (measureReal_mono hball).trans (hE.trans (by gcongr))
     _ = (24 / 23) ^ 2 * T⁻¹ * (1 + ∫ t, ‖ψ t‖) := by field_simp
 
-/-- **Removing the smoothing.** Let `ρ` be a probability law with mass at most `τ` outside
-`[-r, r]`, and let `C` bound the `μ`-masses of the intervals of length `d`. If every subinterval
-`[u, v]` of `[y - r, y + d + r]` has mass within `κ (v - u)` of `(v - u) γ` under `μ ∗ ρ`, then
-`[y, y + d]` has mass within `C τ + 2 r γ + κ (d + 2 r)` of `d γ` under `μ`. -/
-private theorem abs_measureReal_Icc_sub_mul_le_of_conv {μ ρ : Measure ℝ} [IsFiniteMeasure μ]
-    [IsProbabilityMeasure ρ] {r τ C κ γ d y : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
-    (hρ : ρ.real (Icc (-r) r)ᶜ ≤ τ) (hC : ∀ c, μ.real (Icc c (c + d)) ≤ C)
-    (hconv : ∀ u v, u ≤ v → y - r ≤ u → v ≤ y + d + r →
-      |(μ ∗ ρ).real (Icc u v) - (v - u) * γ| ≤ κ * (v - u)) :
-    |μ.real (Icc y (y + d)) - d * γ| ≤ C * τ + 2 * r * γ + κ * (d + 2 * r) := by
-  have hC₀ : 0 ≤ C := measureReal_nonneg.trans (hC 0)
-  have hτ : C * ρ.real (Icc (-r) r)ᶜ ≤ C * τ := by gcongr
-  have hτ₀ : 0 ≤ C * τ := (mul_nonneg hC₀ measureReal_nonneg).trans hτ
-  have hp := probReal_add_probReal_compl (μ := ρ) (measurableSet_Icc (a := -r) (b := r))
-  set M := μ.real (Icc y (y + d))
-  have hM₀ : 0 ≤ M := measureReal_nonneg
-  have hwide := abs_le.1 (hconv (y - r) (y + d + r) (by linarith) le_rfl le_rfl)
-  have hκ : 0 ≤ κ * (d + 2 * r) := by linarith [hwide.1.trans hwide.2]
-  refine abs_le.2 ⟨?_, ?_⟩
-  · -- Lower bound: shorten the interval by `r` on both sides, if it is long enough.
-    rcases lt_or_ge d (2 * r) with hdr | hdr
-    · have hnonneg : 0 ≤ (d + 2 * r) * (γ + κ) := by
-        linarith [hwide.2, measureReal_nonneg (μ := μ ∗ ρ) (s := Icc (y - r) (y + d + r))]
-      rcases le_total 0 γ with hγ | hγ
-      · linarith [mul_le_mul_of_nonneg_right hdr.le hγ]
-      · linarith [mul_nonneg hd (neg_nonneg.2 hγ)]
-    have h₁ := Measure.conv_real_Icc_le_of_forall_measureReal_Icc_le (μ := μ) (ρ := ρ)
-      (a := y + r) (b := y + d - r) (C := C)
-      (fun c ↦ (measureReal_mono (Icc_subset_Icc le_rfl (by linarith))).trans (hC (c + (y + r)))) r
-    rw [add_sub_cancel_right, sub_add_cancel] at h₁
-    have h₂ := (abs_le.1 (hconv (y + r) (y + d - r) (by linarith) (by linarith) (by linarith))).1
-    have h₃ : M * ρ.real (Icc (-r) r) ≤ M := mul_le_of_le_one_right hM₀ measureReal_le_one
-    have h₄ : 0 ≤ κ * r := by
-      rcases hr.eq_or_lt with rfl | hr
-      · simp
-      · exact mul_nonneg (nonneg_of_mul_nonneg_left hκ (by linarith)) hr.le
-    linarith
-  · -- Upper bound: lengthen the interval by `r` on both sides.
-    have h₁ := Measure.measureReal_Icc_mul_le_conv_real_Icc μ ρ y (y + d) r
-    have h₃ : M * ρ.real (Icc (-r) r)ᶜ ≤ C * ρ.real (Icc (-r) r)ᶜ := by gcongr; exact hC y
-    have h₄ : M = M * ρ.real (Icc (-r) r) + M * ρ.real (Icc (-r) r)ᶜ := by
-      rw [← mul_add, hp, mul_one]
-    linarith [hwide.2]
-
 /-- The error of the local approximation at the scale `A`: if the characteristic function of
 `μ` smoothed by the Pólya law of parameter `T A` is within `2 π κ` of that of `ν` in `L¹`, the
 density of `ν` is at most `G` and oscillates by at most `κ` over distances `(H + s) / A`, and the
@@ -265,7 +221,7 @@ private theorem abs_mul_measureReal_Icc_sub_le (μ : Measure ℝ) [IsFiniteMeasu
   -- The smoothing law gives mass at most `4 / (π T s)` to the complement of `[-s / A, s / A]`.
   have hρ : (polyaMeasure (T * A)).real (Icc (-(s / A)) (s / A))ᶜ ≤ 4 / (π * T * s) :=
     (measureReal_polyaMeasure_compl_Icc_le (mul_pos hT hA).le hr).trans_eq (by field_simp)
-  have key := abs_measureReal_Icc_sub_mul_le_of_conv (μ := μ) (ρ := polyaMeasure (T * A))
+  have key := Measure.abs_measureReal_Icc_sub_mul_le_of_conv (μ := μ) (ρ := polyaMeasure (T * A))
     (C := C / A) (κ := κ + κ) (γ := ν.charFunDensity y) (y := y) hr.le (d := h / A)
     (by positivity) hρ
     (fun c ↦ by
