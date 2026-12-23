@@ -14,8 +14,8 @@ public import TauCeti.MeasureTheory.Measure.AddContent.Compact
 # Measures on partitions of `ℕ` from consistent finite weights
 
 Let `a n p ∈ [0, ∞]` be a weight on each partition `p` of the initial segment `Fin n`. The family
-is *consistent* when every weight is the sum of the weights of the partitions of `Fin (n + 1)`
-that restrict to it on deleting the last label:
+is *consistent* (`Setoid.IsConsistent`) when every weight is the sum of the weights of the
+partitions of `Fin (n + 1)` that restrict to it on deleting the last label:
 `a n p = ∑' q : comap Fin.castSucc ⁻¹' {p}, a (n + 1) q`.
 
 For such a family, `Setoid.extensionMeasure a ha` is a measure on partitions of `ℕ` giving each
@@ -24,7 +24,7 @@ the mass `a n p` (`Setoid.extensionMeasure_preimage_comap_val_singleton`). Its t
 weight `a 0 ⊤` of the unique partition of `Fin 0` (`Setoid.extensionMeasure_univ`). When this is
 finite there is no other measure with these cylinder masses (`Setoid.existsUnique_extension`).
 Conversely the cylinder masses of any measure form a consistent family
-(`Setoid.measure_preimage_comap_val_singleton_eq_tsum`, in
+(`Setoid.isConsistent_measure_preimage_comap_val_singleton`, in
 `TauCeti.MeasureTheory.Constructions.Setoid`), and a finite measure is the extension of its own
 cylinder masses (`Setoid.extensionMeasure_measure_preimage_comap_val_singleton`). No symmetry of
 the weights is assumed.
@@ -97,8 +97,7 @@ private theorem generateFrom_levelSets :
 
 /-! ### The content of consistent weights -/
 
-variable {a : ∀ n, Setoid (Fin n) → ℝ≥0∞}
-  (ha : ∀ n (p : Setoid (Fin n)), a n p = ∑' q : comap Fin.castSucc ⁻¹' {p}, a (n + 1) q)
+variable {a : ∀ n, Setoid (Fin n) → ℝ≥0∞} (ha : IsConsistent a)
 include ha
 
 /-- Under consistency, the total weight of a set of partitions of `Fin n` equals the total weight
@@ -108,7 +107,7 @@ private theorem tsum_preimage_comap_castSucc {n : ℕ} (S : Set (Setoid (Fin n))
   rw [tsum_subtype, tsum_subtype, ← tsum_fiberwise _ (comap Fin.castSucc)]
   refine tsum_congr fun p => ?_
   by_cases hp : p ∈ S
-  · rw [indicator_of_mem hp, ha n p]
+  · rw [indicator_of_mem hp, ha.eq_tsum p]
     refine tsum_congr fun q => (indicator_of_mem ?_ _).symm
     rw [mem_preimage, (mem_singleton_iff.1 q.prop : comap Fin.castSucc q.val = p)]
     exact hp
@@ -199,16 +198,15 @@ theorem extensionMeasure_preimage_comap_val {n : ℕ} (S : Set (Setoid (Fin n)))
   rw [extensionMeasure, AddContent.measure_eq _ _ generateFrom_levelSets.symm _ ⟨n, S, rfl⟩]
   exact levelWeight_preimage_comap_val ha S
 
--- Not `@[simp]`: the `simpNF` linter simplifies the left-hand side with the hypothesis `ha` as a
--- rewrite rule, which unfolds `a n p` into weights at ever longer segments without end.
 /-- The cylinder of partitions of `ℕ` restricting to `p` on the first `n` labels has mass
 `a n p`. -/
+@[simp]
 theorem extensionMeasure_preimage_comap_val_singleton {n : ℕ} (p : Setoid (Fin n)) :
     extensionMeasure a ha (comap Fin.val ⁻¹' {p}) = a n p := by
   rw [extensionMeasure_preimage_comap_val, tsum_singleton]
 
--- Not `@[simp]`, for the same reason.
 /-- The total mass of the extension is the weight of the unique partition of `Fin 0`. -/
+@[simp]
 theorem extensionMeasure_univ : extensionMeasure a ha univ = a 0 ⊤ := by
   rw [← extensionMeasure_preimage_comap_val_singleton ha (⊤ : Setoid (Fin 0))]
   congr 1
@@ -251,7 +249,7 @@ omit ha
 theorem extensionMeasure_measure_preimage_comap_val_singleton (μ : Measure (Setoid ℕ))
     [IsFiniteMeasure μ] :
     extensionMeasure (fun _ p => μ (comap Fin.val ⁻¹' {p}))
-      (fun _ p => measure_preimage_comap_val_singleton_eq_tsum μ p) = μ :=
+      (isConsistent_measure_preimage_comap_val_singleton μ) = μ :=
   ((eq_extensionMeasure_iff _ (measure_ne_top μ _)).2 fun _ _ => rfl).symm
 
 end Setoid
