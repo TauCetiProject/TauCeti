@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Basic
-public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.CategoryTheory.Center.Linear
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.ModuleEmbedding.GabrielPopescu
@@ -30,10 +28,9 @@ faithfully projective object.
 
 * `CategoryTheory.IsSeparator.catCenter_ext`: central endomorphisms that agree on a separator are
   equal.
-* `CategoryTheory.CatCenter.appCenterAlgHom`: evaluation at an object `X`, as a homomorphism of
-  algebras from the centre of the category to the centre of `End X`.
-* `CategoryTheory.IsSeparator.bijective_appCenterAlgHom`: evaluation at a separator `P` is
-  bijective if `preadditiveCoyonedaObj P` is full.
+* `CategoryTheory.IsSeparator.bijective_appCenterAlgHom`: evaluation at a separator `P`, as the
+  homomorphism `CategoryTheory.CatCenter.appCenterAlgHom` to the centre of `End P`, is bijective if
+  `preadditiveCoyonedaObj P` is full.
 * `CategoryTheory.IsGrothendieckAbelian.catCenterAlgEquiv`,
   `CategoryTheory.IsGrothendieckAbelian.catCenterRingEquiv`: the centre of a Grothendieck abelian
   category is the centre of the endomorphism ring of any separator.
@@ -73,28 +70,6 @@ section Preadditive
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-namespace CatCenter
-
-variable (R : Type w) [CommSemiring R] [Linear R C]
-
-/-- A central endomorphism acts on every object `X` by a central element of `End X`. -/
-theorem appAlgHom_mem_center (X : C) (z : CatCenter C) :
-    appAlgHom R X z ∈ Subalgebra.center R (End X) :=
-  Subalgebra.mem_center_iff.2 fun f ↦ End.ext <| by
-    simpa using (z.naturality f.asHom).symm
-
-/-- **Evaluation at an object `X`**, as a homomorphism of algebras from the centre of a linear
-category to the centre of the endomorphism algebra of `X`. -/
-def appCenterAlgHom (X : C) : CatCenter C →ₐ[R] Subalgebra.center R (End X) :=
-  (appAlgHom R X).codRestrict _ (appAlgHom_mem_center R X)
-
-@[simp]
-theorem coe_appCenterAlgHom_apply (X : C) (z : CatCenter C) :
-    (appCenterAlgHom R X z : End X) = appAlgHom R X z :=
-  (rfl)
-
-end CatCenter
-
 namespace IsSeparator
 
 variable {P : C}
@@ -107,7 +82,13 @@ theorem exists_catCenter_app_eq (hP : IsSeparator P) [(preadditiveCoyonedaObj P)
   have h (X : C) : ∃ a : X ⟶ X, ∀ f : P ⟶ X, f ≫ a = c.asHom ≫ f := by
     obtain ⟨a, ha⟩ := (preadditiveCoyonedaObj P).map_surjective (X := X) (Y := X)
       (ModuleCat.ofHom (Module.End.smulLeft (.op c) (MulOpposite.op_mem_center_iff.2 hc)))
-    exact ⟨a, fun f ↦ congr($ha f)⟩
+    refine ⟨a, fun f ↦ ?_⟩
+    -- By definition, `(preadditiveCoyonedaObj P).obj X` is `P ⟶ X`, and `a` is sent to
+    -- postcomposition with `a`.
+    have hl : ((preadditiveCoyonedaObj P).map a).hom f = f ≫ a := rfl
+    have hr : Module.End.smulLeft (MulOpposite.op c) (MulOpposite.op_mem_center_iff.2 hc) f =
+        c.asHom ≫ f := by simp [End.smul_left]
+    exact hl.symm.trans (congr(($ha).hom f).trans hr)
   choose a ha using h
   refine ⟨.of { app := a, naturality := fun X Y g ↦ hP.def _ _ fun f ↦ ?_ }, ?_⟩
   · simp only [Functor.id_obj, Functor.id_map]
@@ -145,8 +126,8 @@ noncomputable def catCenterAlgEquiv (hP : IsSeparator P) :
 
 @[simp]
 theorem coe_catCenterAlgEquiv_apply (hP : IsSeparator P) (z : CatCenter C) :
-    (catCenterAlgEquiv R hP z : End P) = CatCenter.appAlgHom R P z :=
-  (rfl)
+    (catCenterAlgEquiv R hP z : End P) = CatCenter.appAlgHom R P z := by
+  rw [catCenterAlgEquiv, AlgEquiv.ofBijective_apply, CatCenter.coe_appCenterAlgHom_apply]
 
 /-- The central endomorphism given by `c` acts on the separator by `c`. -/
 @[simp]
@@ -175,8 +156,9 @@ noncomputable def catCenterRingEquiv (hP : IsSeparator P) :
 
 @[simp]
 theorem coe_catCenterRingEquiv_apply_asHom (hP : IsSeparator P) (z : CatCenter C) :
-    (catCenterRingEquiv hP z : End P).asHom = z.app P :=
-  CatCenter.appAlgHom_asHom (R := ℤ) P z
+    (catCenterRingEquiv hP z : End P).asHom = z.app P := by
+  rw [catCenterRingEquiv, RingEquiv.trans_apply, RingEquiv.coe_subringCongr_apply,
+    AlgEquiv.coe_toRingEquiv, coe_catCenterAlgEquiv_apply, CatCenter.appAlgHom_asHom]
 
 /-- The central endomorphism given by `c` acts on the separator by `c`. -/
 @[simp]
