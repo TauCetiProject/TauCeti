@@ -18,9 +18,9 @@ p. 64). Factorials of non-integral arguments do not exist over a general field, 
 given here by its data, and it is studied through its *shift ratios*
 `ρ(s, t) = F(n + s, k + t) / F(n, k)`, which are rational functions of `n` and `k`: each factorial
 contributes the factorial ratio `(ℓ + a s + b t)! / ℓ!` with `ℓ = a n + b k + c`. These are the
-objects on which Sister Celine's and Zeilberger's theorems operate. A function `F : ℕ → ℤ → K`
-realizes the data when it has the shift quotients `ρ(1, 0)` and `ρ(0, 1)`
-(`TauCeti.HasShiftQuotients`).
+objects on which Sister Celine's and Zeilberger's theorems operate. For a function
+`F : ℕ → ℤ → K`, `ρ(1, 0)` and `ρ(0, 1)` are the intended shift quotients `u` and `v` in the
+hypothesis `TauCeti.HasShiftQuotients F u v`.
 
 ## Main definitions
 
@@ -172,11 +172,6 @@ theorem factorialShiftRatio_ne_zero [CharZero K] (abc : ℤ × ℤ × K) (s t : 
   · exact factorialRatio_ne_zero _ (algebraMap_linearForm_add_intCast_ne_zero
       ((not_and_or.1 hab).imp Int.cast_ne_zero.2 Int.cast_ne_zero.2)) _
 
-/-- The exponent of the two-step ratio of a factorial is the sum of the two steps. -/
-private theorem factorialShiftRatio_add_aux (a b : ℤ) (s t s' t' : ℕ) :
-    a * ((s + s' : ℕ) : ℤ) + b * ((t + t' : ℕ) : ℤ) = (a * s + b * t) + (a * s' + b * t') := by
-  push_cast; ring
-
 /-- The cocycle identity for one factorial: in characteristic zero,
 `ℓ(n + s + s', k + t + t')! / ℓ! = (ℓ(n + s + s', k + t + t')! / ℓ(n + s, k + t)!) ·
 (ℓ(n + s, k + t)! / ℓ!)`. -/
@@ -186,7 +181,8 @@ theorem factorialShiftRatio_add [CharZero K] (abc : ℤ × ℤ × K) (s t s' t' 
   have h := factorialShiftRatio_ne_zero abc s t
   rw [factorialShiftRatio] at h
   rw [shift_factorialShiftRatio, factorialShiftRatio, factorialShiftRatio,
-    factorialShiftRatio_add_aux, factorialRatio_add_of_ne_zero h, mul_comm]
+    Nat.cast_add, Nat.cast_add, mul_add, mul_add, add_add_add_comm,
+    factorialRatio_add_of_ne_zero h, mul_comm]
 
 /-- The cocycle identity for one factorial holds in every characteristic when the two steps
 `a s + b t` and `a s' + b t'` have the same sign. -/
@@ -195,7 +191,8 @@ theorem factorialShiftRatio_add_of_mul_nonneg {abc : ℤ × ℤ × K} {s t s' t'
     factorialShiftRatio abc (s + s') (t + t') =
       RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t := by
   rw [shift_factorialShiftRatio, factorialShiftRatio, factorialShiftRatio,
-    factorialShiftRatio_add_aux, factorialRatio_add_of_mul_nonneg _ h, mul_comm]
+    Nat.cast_add, Nat.cast_add, mul_add, mul_add, add_add_add_comm,
+    factorialRatio_add_of_mul_nonneg _ h, mul_comm]
 
 /-- The shift quotients of one factorial are compatible, in every characteristic:
 `ℓ(n + 1, k + 1)! / ℓ(n, k + 1)! · ℓ(n, k + 1)! / ℓ! = ℓ(n + 1, k + 1)! / ℓ(n + 1, k)! ·
@@ -236,7 +233,7 @@ theorem shiftRatio_def (F : ProperHypergeometricTerm K) (s t : ℕ) :
 /-- The two steps `F(n, k) → F(n + s, k + t) → F(n + s + s', k + t + t')`: the product
 `ρ(s', t')(n + s, k + t) · ρ(s, t)` is the shift ratio formula for `(s + s', t + t')` in which
 each factorial contributes the product of its own two steps. -/
-theorem shift_shiftRatio_mul_shiftRatio (F : ProperHypergeometricTerm K) (s t s' t' : ℕ) :
+private theorem shift_shiftRatio_mul_shiftRatio (F : ProperHypergeometricTerm K) (s t s' t' : ℕ) :
     RatFunc₂.shift s t (F.shiftRatio s' t') * F.shiftRatio s t =
       algebraMap _ (RatFunc₂ K) (RatFunc₂.polyShift ↑(s + s') ↑(t + t') F.poly) /
           algebraMap _ _ F.poly *
