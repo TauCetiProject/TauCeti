@@ -11,6 +11,7 @@ public import Mathlib.Data.Finset.Basic
 public import Mathlib.Order.Preorder.Finite
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
+import Mathlib.Order.Bounds.Basic
 
 /-!
 # Extrema, injectivity and weights on finite chains
@@ -79,6 +80,15 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+/-- The supremum of a finite chain is bottom or belongs to the chain. -/
+theorem IsChain.sSup_eq_bot_or_mem {α : Type*} [PartialOrder α] [OrderBot α] [OrderSupSet α]
+    {S : Set α} (hS : IsChain (· ≤ ·) S) (hfin : S.Finite) : sSup S = ⊥ ∨ sSup S ∈ S := by
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · exact Or.inl sSup_empty
+  obtain ⟨a, ha⟩ := hS.exists_isGreatest hfin hne
+  rw [ha.isLUB.sSup_eq]
+  exact Or.inr ha.1
 
 open Set Function in
 /-- Choose distinct representatives outside `I` for a finite chain strictly above `I`.

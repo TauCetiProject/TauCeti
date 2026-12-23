@@ -54,8 +54,12 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.gaugeCovariantDeriv_val_eq_mextDeriv`: `d_A ξ = dξ` for a function `ξ` whose
   brackets all vanish, such as a function into the centre of `𝔨`.
 * `TauCeti.gaugeCurvature_add_smul`: the curvature along a line of connections.
+* `TauCeti.gaugeCovariantDeriv_add_of_apply_eq_zero`, `TauCeti.gaugeCurvature_add_of_apply_eq_zero`:
+  adding a one-form `a` whose brackets all vanish leaves `d_A` on functions unchanged and adds
+  `da` to the curvature.
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
+* `TauCeti.gaugeCurvature_mpullback_eq_zero`: pullbacks of flat forms are flat.
 * `TauCeti.mpullback_gaugeCurvature_apply_pair`: the same under pullback along a map which is
   only `C²` at a point.
 * `TauCeti.mapCoeff_gaugeCovariantDeriv`, `TauCeti.mpullback_gaugeCovariantDeriv`: naturality of
@@ -214,6 +218,16 @@ theorem gaugeCovariantExtDeriv_zero :
   LinearMap.ext fun α ↦ by
     rw [gaugeCovariantExtDeriv_def, map_zero, LinearMap.zero_apply, map_zero, add_zero]
 
+/-- **Adding a central one-form does not change the covariant derivative.** If every bracket
+`[a(v), z]` vanishes, for instance when `a` takes values in the centre of `𝔨`, then
+`d_(A + a) ξ = d_A ξ` for every `𝔨`-valued function `ξ`. -/
+theorem gaugeCovariantDeriv_add_of_apply_eq_zero {A a : SmoothForm I M 𝔨 1}
+    (ha : ∀ x v z, β (a.val x v) z = 0) :
+    gaugeCovariantDeriv β (A + a) = gaugeCovariantDeriv β A :=
+  LinearMap.ext fun ξ ↦ Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+    rw [gaugeCovariantDeriv_val, gaugeCovariantDeriv_val, Submodule.coe_add, Pi.add_apply,
+      _root_.add_apply, map_add, _root_.add_apply, ha, add_zero]
+
 /-- The trivial connection `d` is flat: `F_0 = 0`. -/
 @[simp]
 theorem gaugeCurvature_zero : gaugeCurvature β (0 : SmoothForm I M 𝔨 1) = 0 := by
@@ -275,6 +289,19 @@ theorem gaugeCovariantExtDeriv_eq_mextDerivₗ (A : SmoothForm I M 𝔨 1) {b : 
     simp only [SmoothBundleForm.eval₂_apply, gaugeCovariantExtDeriv_val, hb, sub_zero, add_zero,
       mextDerivₗ_apply]
 
+/-- **The curvature after adding a central one-form.** For a skew-symmetric bracket, if every
+bracket `[a(v), z]` vanishes, for instance when `a` takes values in the centre of `𝔨`, then
+`F_(A + a) = F_A + da`: the bracket terms `[A ∧ a]` and `½ [a ∧ a]` vanish. -/
+theorem gaugeCurvature_add_of_apply_eq_zero (hβ : ∀ a b, β a b = -β b a)
+    {A a : SmoothForm I M 𝔨 1} (ha : ∀ x v z, β (a.val x v) z = 0) :
+    gaugeCurvature β (A + a) = gaugeCurvature β A + mextDerivₗ I 1 a := by
+  have haa : SmoothForm.wedgeWith β a a = 0 := SmoothBundleForm.ext_eval₂ fun x v w ↦ by
+    simp only [SmoothBundleForm.eval₂_apply, SmoothForm.wedgeWith_apply_one_one, ha, sub_zero,
+      Submodule.coe_zero, Pi.zero_apply, _root_.zero_apply]
+  rw [← one_smul ℝ a, gaugeCurvature_add_smul β hβ, one_smul, one_smul,
+    gaugeCovariantExtDeriv_eq_mextDerivₗ β A fun x v z ↦ by rw [hβ, ha, neg_zero], haa, smul_zero,
+    add_zero]
+
 /-- **A coefficient map killing all brackets turns the covariant exterior derivative into the
 exterior derivative**: if `L` vanishes on every bracket `[a, b]`, then `L ∘ d_A b = d(L ∘ b)`. -/
 theorem mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ {F : Type*} [NormedAddCommGroup F]
@@ -297,6 +324,16 @@ theorem mpullback_gaugeCurvature {E' H' M' : Type*} [NormedAddCommGroup E'] [Nor
     SmoothForm.mextDerivₗ_mpullback]
   -- The wedge has degree `1 + 1`, which `SmoothForm.mpullback_wedgeWith` states explicitly.
   exact congrArg (_ + (2 : ℝ)⁻¹ • ·) (SmoothForm.mpullback_wedgeWith β f hf A A)
+
+variable {β} in
+/-- **Pullbacks of flat forms are flat.** For a smooth map `f`, if `F_A = 0` then
+`F_(f^* A) = 0`. -/
+theorem gaugeCurvature_mpullback_eq_zero {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] {f : M' → M} (hf : ContMDiff I' I ∞ f)
+    {A : SmoothForm I M 𝔨 1} (hA : gaugeCurvature β A = 0) :
+    gaugeCurvature β (SmoothForm.mpullback f hf A) = 0 := by
+  rw [← mpullback_gaugeCurvature, hA, map_zero]
 
 /-- **The covariant derivative is natural in the coefficients.** If a coefficient map `L : 𝔨 → 𝔩`
 intertwines the brackets, it carries `d_A ξ` to `d_(L ∘ A) (L ∘ ξ)`. -/

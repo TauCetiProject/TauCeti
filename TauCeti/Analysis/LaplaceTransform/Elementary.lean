@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -13,8 +14,8 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 # Elementary one-sided Laplace transforms
 
 This file evaluates the one-sided Laplace transform `TauCeti.HasLaplace` on elementary functions
-(constants, step functions, exponentials, monomials, and exponentially damped monomials) and
-records non-convergence of exponential functions on `Re s ≤ Re c`.
+(constants, step functions, exponentials, powers, monomials, and exponentially damped monomials)
+and records non-convergence of exponential functions on `Re s ≤ Re c`.
 
 ## Main results
 
@@ -30,6 +31,8 @@ records non-convergence of exponential functions on `Re s ≤ Re c`.
   `t ↦ exp (w * t)` has Laplace transform `(s - w)⁻¹` if and only if `w.re < s.re`, and
   `t ↦ exp (w * t) • a` has Laplace transform `z` if and only if
   `(a = 0 ∨ w.re < s.re) ∧ z = (s - w)⁻¹ • a`.
+* `TauCeti.hasLaplace_cpow_sub_one`: for `0 < w.re` and `0 < s.re`, the power `t ^ (w - 1)` has
+  Laplace transform `Γ(w) * s ^ (-w)`.
 * `TauCeti.hasLaplace_pow`, `TauCeti.hasLaplace_cexp_mul_pow`, and `TauCeti.hasLaplace_exp_mul_pow`:
   monomials and damped monomials have Laplace transform `k! / (s - w) ^ (k + 1)`.
 
@@ -122,20 +125,25 @@ theorem hasLaplace_cexp_mul_iff {c s z : ℂ} :
   simpa only [smul_eq_mul, mul_one, one_ne_zero, false_or] using
     hasLaplace_cexp_mul_smul_const_iff (a := (1 : ℂ)) (c := c) (s := s) (z := z)
 
+/-- For `0 < w.re` and `0 < s.re`, the power `t ↦ (t : ℂ) ^ (w - 1)` has Laplace transform
+`Γ(w) * s ^ (-w)`. -/
+theorem hasLaplace_cpow_sub_one {w s : ℂ} (hw : 0 < w.re) (hs : 0 < s.re) :
+    HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ (w - 1)) s (Complex.Gamma w * s ^ (-w)) := by
+  have hfun : (fun t : ℝ ↦ Complex.exp (-s * t) • (t : ℂ) ^ (w - 1)) =
+      fun t : ℝ ↦ (t : ℂ) ^ (w - 1) * Complex.exp (-(s * t)) := by
+    ext t
+    rw [smul_eq_mul, mul_comm, neg_mul]
+  refine HasLaplace.intro ?_ ?_ <;> rw [hfun]
+  · exact Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi hw hs
+  · exact Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hw hs
+
 /-- For `0 < s.re` and `k : ℕ`, `t ↦ (t : ℂ) ^ k` has Laplace transform `k! / s ^ (k + 1)`. -/
 theorem hasLaplace_pow (k : ℕ) {s : ℂ} (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ k) s ((k.factorial : ℂ) / s ^ (k + 1)) := by
   have hk : 0 < (((k + 1 : ℕ) : ℂ)).re := by rw [Complex.natCast_re]; positivity
-  have hfun : (fun t : ℝ ↦ Complex.exp (-s * t) • (t : ℂ) ^ k) =
-      fun t : ℝ ↦ (t : ℂ) ^ (((k + 1 : ℕ) : ℂ) - 1) * Complex.exp (-(s * t)) := by
-    ext t
-    simp [mul_comm]
-  refine HasLaplace.intro ?_ ?_
-  · rw [hfun]
-    exact Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi hk hs
-  · rw [hfun, Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hk hs, Complex.cpow_neg,
-      Complex.cpow_natCast]
-    simp [Complex.Gamma_nat_eq_factorial, div_eq_mul_inv]
+  have h := hasLaplace_cpow_sub_one hk hs
+  rw [Complex.cpow_neg, Complex.cpow_natCast] at h
+  simpa [Complex.Gamma_nat_eq_factorial, div_eq_mul_inv] using h
 
 /-- For `w.re < s.re` and `k : ℕ`, `t ↦ exp (w * t) * (t : ℂ) ^ k` has Laplace transform
 `k! / (s - w) ^ (k + 1)`. -/

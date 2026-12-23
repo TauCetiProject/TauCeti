@@ -18,6 +18,7 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Prod.Extension
 import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
@@ -49,8 +50,20 @@ Projecting a measurable restriction of a product weights the first factor by the
 its vertical sections (`map_fst_restrict_prod_eq_withDensity`). Rectangle bounds also give
 finite masses of rectangles with sides of finite measure
 (`MeasureTheory.Measure.prod_prod_ne_top`), finite interval-selection masses and a
-local-finiteness criterion for projected restrictions away from an initial endpoint. A product of
-counting measures gives mass one to every point (`MeasureTheory.Measure.count_prod_count_singleton`,
+local-finiteness criterion for projected restrictions away from an initial endpoint.
+
+For any measure `μ` and a countable `ι`, the product `μ ⊗ count` with counting measure is the
+sum of the images of `μ` under the slices `x ↦ (x, i)`
+(`MeasureTheory.Measure.prod_count_eq_sum_map`), and, when singletons of `ι` are measurable,
+its restriction to `univ ×ˢ {i}` is the image under the `i`-th slice
+(`MeasureTheory.Measure.restrict_prod_count_univ_prod_singleton`).
+Hence each slice is quasi-measure-preserving
+(`MeasureTheory.quasiMeasurePreserving_prodMk_right_count`), a property holds
+`μ ⊗ count`-almost everywhere exactly when it holds on almost every point of every slice
+(`MeasureTheory.ae_prod_count_iff`), and the integral of an almost everywhere measurable
+nonnegative function is the sum of the integrals of its slices
+(`MeasureTheory.lintegral_prod_count`). A product of counting measures gives mass one to every
+point (`MeasureTheory.Measure.count_prod_count_singleton`,
 `MeasureTheory.Measure.count_prod_count_real_singleton`).
 Partitioning an arbitrary measure on `X × ι` into countable singleton slices `univ ×ˢ {i}` and
 projecting onto `X` sums back to `μ.map Prod.fst`
@@ -319,6 +332,40 @@ theorem count_prod_count_real_singleton {α β : Type*} [MeasurableSpace α]
     [MeasurableSingletonClass α] [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β]
     (z : α × β) : ((count : Measure α).prod (count : Measure β)).real {z} = 1 := by
   rw [measureReal_def, count_prod_count_singleton, ENNReal.toReal_one]
+
+/-- **Slices of a product with counting measure.** For any measure `μ` and a countable `ι`,
+`μ ⊗ count` is the sum over `i` of the images of `μ` under the slices `x ↦ (x, i)`. -/
+theorem prod_count_eq_sum_map {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] [Countable ι]
+    (μ : Measure α) :
+    μ.prod (count : Measure ι) = sum fun i ↦ μ.map fun x ↦ (x, i) := by
+  rw [count, prod_sum_right]
+  simp_rw [prod_dirac_eq_map]
+
+/-- The image of `μ` under the slice `x ↦ (x, i)` is dominated by `μ ⊗ count`. -/
+theorem map_prodMk_right_le_prod_count {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι]
+    [Countable ι] (μ : Measure α) (i : ι) :
+    μ.map (fun x ↦ (x, i)) ≤ μ.prod (count : Measure ι) := by
+  rw [prod_count_eq_sum_map]
+  exact le_sum (fun i ↦ μ.map fun x ↦ (x, i)) i
+
+/-- Restricting `μ ⊗ count` to the slice `univ ×ˢ {i}` gives the image of `μ` under
+`x ↦ (x, i)`. -/
+theorem restrict_prod_count_univ_prod_singleton {α ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] (μ : Measure α) (i : ι) :
+    (μ.prod (count : Measure ι)).restrict (Set.univ ×ˢ {i}) = μ.map fun x ↦ (x, i) := by
+  have hs : MeasurableSet (Set.univ ×ˢ {i} : Set (α × ι)) :=
+    MeasurableSet.univ.prod (measurableSet_singleton i)
+  ext t ht
+  rw [restrict_apply ht, prod_count_eq_sum_map, Measure.sum_apply _ (ht.inter hs),
+    tsum_eq_single i fun j hj ↦ ?_, map_apply measurable_prodMk_right (ht.inter hs),
+    map_apply measurable_prodMk_right ht]
+  · congr 1
+    ext x
+    simp
+  · rw [map_apply measurable_prodMk_right (ht.inter hs)]
+    convert measure_empty (μ := μ)
+    ext x
+    simp [hj]
 
 /-- A bounded right-closed interval paired with a finite-mass selection has finite product
 mass when the first measure is locally finite. The second measure need not be s-finite. -/
@@ -741,6 +788,33 @@ theorem Measure.quasiMeasurePreserving_prodMap_fst_fst {α β γ δ : Type*} [Me
   ⟨(measurable_fst.prodMap measurable_fst).aemeasurable, by
     rw [Measure.map_prodMap_fst_fst]
     exact Measure.smul_absolutelyContinuous⟩
+
+/-- The slice `x ↦ (x, i)` is quasi-measure-preserving from `μ` to `μ ⊗ count`. -/
+theorem quasiMeasurePreserving_prodMk_right_count {α ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace ι] [Countable ι] (μ : Measure α) (i : ι) :
+    QuasiMeasurePreserving (fun x ↦ (x, i)) μ (μ.prod (Measure.count : Measure ι)) :=
+  ⟨measurable_prodMk_right.aemeasurable,
+    Measure.absolutelyContinuous_of_le (Measure.map_prodMk_right_le_prod_count μ i)⟩
+
+/-- A property holds `μ ⊗ count`-almost everywhere exactly when it holds `μ`-almost everywhere on
+every slice. -/
+theorem ae_prod_count_iff {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] [Countable ι]
+    {μ : Measure α} {P : α × ι → Prop} :
+    (∀ᵐ z ∂μ.prod (Measure.count : Measure ι), P z) ↔ ∀ i, ∀ᵐ x ∂μ, P (x, i) :=
+  ⟨fun h i ↦ (quasiMeasurePreserving_prodMk_right_count μ i).ae h, fun h ↦
+    (Measure.quasiMeasurePreserving_fst.ae (ae_all_iff.2 h)).mono fun z hz ↦ hz z.2⟩
+
+/-- **Tonelli for a countable counting measure.** The integral over `μ ⊗ count` of an almost
+everywhere measurable function `f : α × ι → ℝ≥0∞` is the sum over `i` of the integrals of its
+slices. -/
+theorem lintegral_prod_count {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] [Countable ι]
+    {μ : Measure α} {f : α × ι → ℝ≥0∞}
+    (hf : AEMeasurable f (μ.prod (Measure.count : Measure ι))) :
+    ∫⁻ z, f z ∂μ.prod (Measure.count : Measure ι) = ∑' i, ∫⁻ x, f (x, i) ∂μ := by
+  rw [Measure.prod_count_eq_sum_map, lintegral_sum_measure]
+  exact tsum_congr fun i ↦ lintegral_map'
+    (hf.mono_measure (Measure.map_prodMk_right_le_prod_count μ i))
+    measurable_prodMk_right.aemeasurable
 
 /-- Exchanging the first two factors of a triple product `(a, (b, c)) ↦ (b, (a, c))` carries
 `μ.prod (ν.prod ξ)` to `ν.prod (μ.prod ξ)`. Only the two exchanged measures need to be s-finite. -/

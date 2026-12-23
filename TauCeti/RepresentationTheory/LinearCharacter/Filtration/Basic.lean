@@ -304,7 +304,7 @@ theorem charFiltration_eq_bot_of_isUnit_sub (hρ : ∀ g u, ρ g u = (χ g : R) 
     intro u hu
     obtain ⟨g, hg⟩ := hχ i le_rfl hi
     have hu' := mem_charStep_bot.1 hu g
-    rw [hρ, MonoidHom.pow_apply, Units.val_pow_eq_pow_val] at hu'
+    rw [hρ, pow_apply, Units.val_pow_eq_pow_val] at hu'
     rw [Submodule.mem_bot, ← hg.smul_left_cancel, smul_zero, sub_smul, ← hu', sub_self]
 
 /-- If `G` acts on `U` through the scalar character `χ ^ j` with `j < n`, and `χ ^ k - χ ^ j`

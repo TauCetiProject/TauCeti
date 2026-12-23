@@ -84,7 +84,7 @@ private theorem threeFourOne_local_nonneg {χ : UnitaryIdealWeight K}
         (hbad (MultiplicativeIdealWeight.mem_badPrimes.mpr hP))
     simp [hP, hχ]
   · have h1 : χ₀ P.asIdeal = 1 := h₀.apply_eq_one ((χ₀.apply_ne_zero_iff_isGood _).mp hP)
-    have hN1 : 1 < Ideal.absNorm P.asIdeal := NumberField.HeightOneSpectrum.one_lt_absNorm P
+    have hN1 : 1 < Ideal.absNorm P.asIdeal := Ideal.one_lt_absNorm P.ne_bot P.isPrime.ne_top
     have hN : (0 : ℝ) < Ideal.absNorm P.asIdeal := by positivity
     have hNc : (Ideal.absNorm P.asIdeal : ℂ) ≠ 0 := by exact_mod_cast hN.ne'
     set a : ℝ := (Ideal.absNorm P.asIdeal : ℝ) ^ (-σ) with ha

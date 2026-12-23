@@ -23,9 +23,13 @@ functions given by multivariate polynomials of total degree at most `t`
 (`OrthonormalBasis.polynomialsOfDegreeLE_eq_map`): a power of a linear form expands into monomials
 of the same degree, and conversely, by polarization
 (`TauCeti.MvPolynomial.span_sum_smul_X_pow_eq_homogeneousSubmodule`), the powers of linear
-forms span all homogeneous polynomials of their degree. Polarization in two variables also shows,
-without any finiteness assumption on `E`, that the product of members of these spans for `s` and
-`t` lies in the span for `s + t` (`TauCeti.mul_mem_polynomialsOfDegreeLE`).
+forms span all homogeneous polynomials of their degree. The same duality decides which single
+power `⟪c, ·⟫ ^ m` is a combination of the powers `⟪a, ·⟫ ^ m` with `a` in a prescribed set `Ω`
+of directions (`OrthonormalBasis.pow_inner_mem_span_pow_inner_iff`): it is exactly when every
+homogeneous polynomial of degree `m` in the coordinates that vanishes on `Ω` vanishes at `c`.
+Polarization in two variables also shows, without any finiteness assumption on `E`, that the
+product of members of these spans for `s` and `t` lies in the span for `s + t`
+(`TauCeti.mul_mem_polynomialsOfDegreeLE`).
 
 ## Main definitions
 
@@ -39,6 +43,9 @@ without any finiteness assumption on `E`, that the product of members of these s
 * `OrthonormalBasis.polynomialsOfDegreeLE_eq_map`: in the coordinates of an orthonormal basis
   indexed by `ι`, `polynomialsOfDegreeLE E t` is the image of `polynomialsDegLE ι t`.
 * `TauCeti.polynomialsOfDegreeLE_euclideanSpace`: on `EuclideanSpace ℝ ι` the two spaces agree.
+* `OrthonormalBasis.pow_inner_mem_span_pow_inner_iff`: the power `⟪c, ·⟫ ^ m` lies in the span of
+  the powers `⟪a, ·⟫ ^ m` with `a ∈ Ω` exactly when every homogeneous polynomial of degree `m`
+  in the coordinates of an orthonormal basis that vanishes on `Ω` vanishes at `c`.
 * `TauCeti.eval_inner_mem_polynomialsOfDegreeLE`: a homogeneous polynomial of degree `d`
   evaluated at linear forms `⟪a i, ·⟫` has degree at most `d`.
 * `TauCeti.mul_mem_polynomialsOfDegreeLE`, `Finset.prod_mem_polynomialsOfDegreeLE`: products add
@@ -50,6 +57,8 @@ without any finiteness assumption on `E`, that the product of members of these s
 
 * P. Delsarte, J. M. Goethals and J. J. Seidel, *Spherical codes and designs*, Geom. Dedicata 6
   (1977), 363–388, §2 (polynomial functions on the sphere).
+* Allan Pinkus, *Ridge Functions*, Cambridge Tracts in Mathematics 205, Cambridge University
+  Press, 2015: Corollary 5.2, p. 38 (powers of linear forms with prescribed directions).
 -/
 
 public section
@@ -232,6 +241,35 @@ theorem _root_.OrthonormalBasis.polynomialsOfDegreeLE_eq_map (b : OrthonormalBas
       (eval_inner_mem_polynomialsOfDegreeLE (homogeneousComponent_mem d p) b) using 1
     ext x
     simp [LinearMap.funLeft_apply, polynomialEvalₗ_apply, b.repr_apply_apply]
+
+/-- **Powers of an inner product and vanishing homogeneous polynomials.** Let `u` be an orthonormal
+basis of `E`, and read a polynomial `q` in the variables indexed by `ι` as the function
+`x ↦ q (⟪u i, x⟫)ᵢ` on `E`. The power `x ↦ ⟪c, x⟫ ^ m` lies in the span of the powers
+`x ↦ ⟪a, x⟫ ^ m` with `a ∈ Ω` if and only if every homogeneous polynomial of degree `m` that
+vanishes on `Ω` vanishes at `c`. -/
+theorem _root_.OrthonormalBasis.pow_inner_mem_span_pow_inner_iff (u : OrthonormalBasis ι ℝ E)
+    (Ω : Set E) (c : E) (m : ℕ) :
+    (fun x ↦ ⟪c, x⟫_ℝ ^ m) ∈ Submodule.span ℝ ((fun a x ↦ ⟪a, x⟫_ℝ ^ m) '' Ω) ↔
+      ∀ q : MvPolynomial ι ℝ, q.IsHomogeneous m →
+        (∀ a ∈ Ω, eval (fun i ↦ ⟪u i, a⟫_ℝ) q = 0) → eval (fun i ↦ ⟪u i, c⟫_ℝ) q = 0 := by
+  -- evaluation in the coordinates of `u` is injective, and sends powers of linear forms to
+  -- powers of inner products
+  let ev : MvPolynomial ι ℝ →ₗ[ℝ] (E → ℝ) :=
+    (LinearMap.funLeft ℝ ℝ u.repr).comp (polynomialEvalₗ ι)
+  have hev : Function.Injective ev :=
+    (LinearMap.funLeft_injective_of_surjective ℝ ℝ _ u.repr.surjective).comp
+      (polynomialEvalₗ_injective ι)
+  have hpow (a : E) :
+      ev ((∑ i, ⟪u i, a⟫_ℝ • X i : MvPolynomial ι ℝ) ^ m) = fun x ↦ ⟪a, x⟫_ℝ ^ m := by
+    ext x
+    simp [ev, LinearMap.funLeft_apply, u.repr_apply_apply, ← u.sum_inner_mul_inner a x,
+      real_inner_comm a]
+  have himage : (fun a x ↦ ⟪a, x⟫_ℝ ^ m) '' Ω = ev ''
+      ((fun y ↦ (∑ i, y i • X i : MvPolynomial ι ℝ) ^ m) '' ((fun a i ↦ ⟪u i, a⟫_ℝ) '' Ω)) := by
+    simp only [Set.image_image, hpow]
+  rw [← hpow c, himage, ← Submodule.map_span, ← SetLike.mem_coe, Submodule.map_coe,
+    hev.mem_set_image, SetLike.mem_coe, TauCeti.MvPolynomial.sum_smul_X_pow_mem_span_iff]
+  simp only [Set.forall_mem_image]
 
 /-- On `EuclideanSpace ℝ ι`, the polynomial functions of degree at most `t` are those given by
 polynomials of total degree at most `t` in the coordinates. -/

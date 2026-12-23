@@ -37,7 +37,7 @@ turns it into the vanishing of every `gelfandRadius (b * a)`, the limit of
 * Dales, *Banach Algebras and Automatic Continuity*, §§1.3–1.5.
 * We use Mathlib's `WithLp.unitizationAlgEquiv` and
   `Module.comap_jacobson_of_bijective`, and Gelfand's formula
-  `spectrum.spectralRadius_eq_gelfandRadius`.
+  `spectralRadius_eq_gelfandRadius`.
 -/
 
 public section
@@ -123,7 +123,7 @@ theorem mem_jacobson_iff_forall_gelfandRadius_mul_eq_zero {B : Type*} [NormedRin
     [NormedAlgebra ℂ B] [CompleteSpace B] {a : B} :
     a ∈ Ring.jacobson B ↔ ∀ b : B, gelfandRadius (b * a) = 0 := by
   simp_rw [mem_jacobson_iff_forall_spectralRadius_mul_eq_zero (𝕜 := ℂ),
-    spectrum.spectralRadius_eq_gelfandRadius, ENNReal.ofReal_eq_zero]
+    spectralRadius_eq_gelfandRadius, ENNReal.ofReal_eq_zero]
   exact forall_congr' fun b => (gelfandRadius_nonneg (b * a)).ge_iff_eq'
 
 end Ring

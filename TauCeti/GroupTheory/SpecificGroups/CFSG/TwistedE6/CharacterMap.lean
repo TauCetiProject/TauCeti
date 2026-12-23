@@ -43,7 +43,7 @@ theorem frobenius_weightTorus (s : Fin d.val.rank → d.val.Closureˣ) :
   rw [frobenius_def, weightTorus_apply,
     isCharacterMap_iff.mp (E6DoubledMinuscule.isCharacterMap_frobenius
       d.val.characteristic d.val.fieldExponent d.val.Closure),
-    torusPointMap_nsmul, torusPointMap_one, MonoidHom.pow_apply, MonoidHom.id_apply,
+    torusPointMap_nsmul, torusPointMap_one, pow_apply, MonoidHom.id_apply,
     weightTorus_apply, d.val.fieldOrder_eq_characteristic_pow]
   -- Reindexing by `finCongr` commutes definitionally with pointwise powers.
   rfl
@@ -68,7 +68,7 @@ theorem isCharacterMap_frobenius :
     IsCharacterMap d.weightTorus d.frobenius ((d.val.fieldOrder : ℕ) • 1) := by
   refine isCharacterMap_iff.mpr fun s => ?_
   rw [frobenius_weightTorus, torusPointMap_nsmul, torusPointMap_one,
-    MonoidHom.pow_apply, MonoidHom.id_apply]
+    pow_apply, MonoidHom.id_apply]
 
 /-- The graph factor has the inverse native datum graph action as character pullback. -/
 theorem isCharacterMap_graphAut :

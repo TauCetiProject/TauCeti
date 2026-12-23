@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Functoriality
+import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # Root normalization and transport of Kostant integral forms
@@ -13,8 +14,8 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Form
 Changing the sign of a Chevalley root vector changes its divided powers by integral units,
 so it does not change the Kostant integral form. Cartan sign changes also preserve the form,
 as do repetitions and reorderings of either family. These facts allow a rational Lie equivalence
-with signed, renumbered root and Cartan images to restrict to an equivalence of the specified
-integral forms.
+with signed, renumbered root and Cartan images to restrict to a bialgebra equivalence of the
+specified integral forms (`kostantFormBialgEquivOfRootUnits`).
 
 The containment theorem also allows nonunit integer root scalings. Unit scalings give equality;
 a rational change of root normalization need not preserve the integral form. No commutativity,
@@ -100,42 +101,42 @@ theorem map_kostantForm_of_root_units (f : L →ₗ⁅ℚ⁆ M)
   rw [kostantForm_units_smul]
   exact kostantForm_comp e' h' σ τ hσ hτ
 
-/-- Transport between specified Kostant forms along a Lie equivalence whose root and Cartan
-images differ by integral units and surjective renumbering. -/
-noncomputable def kostantFormEquivOfRootUnits (f : L ≃ₗ⁅ℚ⁆ M)
+/-- Integral bialgebra transport between specified Kostant forms along a Lie equivalence whose root
+and Cartan images differ by integral units and surjective renumbering. -/
+noncomputable def kostantFormBialgEquivOfRootUnits (f : L ≃ₗ⁅ℚ⁆ M)
     (e : ι → L) (h : κ → L) (e' : ι' → M) (h' : κ' → M)
     (σ : ι → ι') (τ : κ → κ') (u : ι → ℤˣ) (v : κ → ℤˣ)
     (hσ : Function.Surjective σ) (hτ : Function.Surjective τ)
     (he : ∀ i, f (e i) = (u i : ℤ) • e' (σ i))
     (hh : ∀ i, f (h i) = (v i : ℤ) • h' (τ i)) :
-    kostantForm e h ≃+* kostantForm e' h' :=
-  (kostantFormEquiv f e h).trans (RingEquiv.subringCongr (by
-    have hmap := map_kostantForm_of_root_units f.toLieHom e h e' h' σ τ u v hσ hτ he hh
-    rw [map_kostantForm] at hmap
-    exact hmap))
+    kostantForm e h ≃ₐc[ℤ] kostantForm e' h' :=
+  (kostantFormBialgEquiv f e h).trans <| kostantFormBialgEquivOfEq _ _ <|
+    (map_kostantForm f.toLieHom e h).symm.trans <|
+      map_kostantForm_of_root_units f.toLieHom e h e' h' σ τ u v hσ hτ he hh
 
 /-- The integral transport is the induced enveloping-algebra map on underlying elements. -/
 @[simp]
-theorem coe_kostantFormEquivOfRootUnits_apply (f : L ≃ₗ⁅ℚ⁆ M)
+theorem coe_kostantFormBialgEquivOfRootUnits_apply (f : L ≃ₗ⁅ℚ⁆ M)
     (e : ι → L) (h : κ → L) (e' : ι' → M) (h' : κ' → M)
     (σ : ι → ι') (τ : κ → κ') (u : ι → ℤˣ) (v : κ → ℤˣ)
     (hσ : Function.Surjective σ) (hτ : Function.Surjective τ)
     (he : ∀ i, f (e i) = (u i : ℤ) • e' (σ i))
     (hh : ∀ i, f (h i) = (v i : ℤ) • h' (τ i)) (x : kostantForm e h) :
-    (kostantFormEquivOfRootUnits f e h e' h' σ τ u v hσ hτ he hh x :
+    (kostantFormBialgEquivOfRootUnits f e h e' h' σ τ u v hσ hτ he hh x :
       _root_.UniversalEnvelopingAlgebra ℚ M) = map ℚ f.toLieHom x := by
-  simp [kostantFormEquivOfRootUnits]
+  simp [kostantFormBialgEquivOfRootUnits]
 
 /-- The inverse integral transport is induced by the inverse Lie equivalence. -/
 @[simp]
-theorem coe_kostantFormEquivOfRootUnits_symm_apply (f : L ≃ₗ⁅ℚ⁆ M)
+theorem coe_kostantFormBialgEquivOfRootUnits_symm_apply (f : L ≃ₗ⁅ℚ⁆ M)
     (e : ι → L) (h : κ → L) (e' : ι' → M) (h' : κ' → M)
     (σ : ι → ι') (τ : κ → κ') (u : ι → ℤˣ) (v : κ → ℤˣ)
     (hσ : Function.Surjective σ) (hτ : Function.Surjective τ)
     (he : ∀ i, f (e i) = (u i : ℤ) • e' (σ i))
     (hh : ∀ i, f (h i) = (v i : ℤ) • h' (τ i)) (x : kostantForm e' h') :
-    ((kostantFormEquivOfRootUnits f e h e' h' σ τ u v hσ hτ he hh).symm x :
+    ((kostantFormBialgEquivOfRootUnits f e h e' h' σ τ u v hσ hτ he hh).symm x :
       _root_.UniversalEnvelopingAlgebra ℚ L) = map ℚ f.symm.toLieHom x := by
-  simp [kostantFormEquivOfRootUnits]
+  rw [kostantFormBialgEquivOfRootUnits, BialgEquiv.symm_trans_apply,
+    coe_kostantFormBialgEquiv_symm_apply, coe_kostantFormBialgEquivOfEq_symm_apply]
 
 end TauCeti.UniversalEnvelopingAlgebra

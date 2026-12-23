@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Invariant.Defs
+public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
@@ -63,6 +65,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   dominating it.
 * `ValuationSubring.coe_mem_iff_of_le`: a nonzero element lies in a coarsening `S` of `A` exactly
   when it lies in `A` or is a unit of `S`.
+* `Valuation.le_one_of_isLocalization` and `ValuationSubring.algebraMap_mem_of_isLocalization`: if
+  `R` maps into `{v ≤ 1}` (resp. a valuation subring `A`) and a submonoid `M` of `R` maps into
+  `{1 ≤ v}`, then the localization `S` of `R` at `M` also maps into `{v ≤ 1}` (resp. `A`).
 * `ValuationSubring.valuation_eq_one_of_le`, `ValuationSubring.valuation_eq_one_of_mem_of_notMem`:
   units of `A` are units of every coarsening `B`, and so are the elements of `B` outside `A`.
 * `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
@@ -649,6 +654,13 @@ theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuat
     (w.comap f).valuationSubring = w.valuationSubring.comap f :=
   rfl
 
+/-- The extension of valuation rings inside a field extension is torsion-free. -/
+instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
+    (v : Valuation K Γ₀) (w : Valuation L Δ) [v.HasExtension w] :
+    Module.IsTorsionFree v.valuationSubring w.valuationSubring :=
+  inferInstanceAs (Module.IsTorsionFree v.integer w.integer)
+
 /-- Two elements of the valuation subring of `v` have the same reduction in its residue field
 exactly when their difference has valuation `< 1`. -/
 theorem residue_eq_residue_iff_sub_lt_one (v : Valuation K Γ₀) {x y : v.valuationSubring} :
@@ -873,7 +885,49 @@ theorem mulArchimedean_valueGroup_units_valuationSubring {K Γ₀ : Type*} [Fiel
   rw [Units.val_pow_eq_pow_val, ← ha, ← hb, ← map_pow]
   exact heqv.le_iff_le.mp (by simpa [← Units.val_le_val, map_pow] using hn)
 
+/-- If `S` is the localization of `R` at a submonoid `M`, a valuation `v` on a `S`-algebra `K` is
+at most `1` on the image of `R`, and at least `1` on the image of `M`, then `v` is at most `1` on
+the image of `S`.
+
+Adapted from `New.Variety.algebraMap_mem_of_isLocalization` in `grh/src/Lib/Shimura/Eigenspace.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem le_one_of_isLocalization {R S K Γ₀ : Type*} [CommSemiring R] [CommSemiring S]
+    [Ring K] [Algebra R S] [Algebra R K] [Algebra S K] [IsScalarTower R S K]
+    [LinearOrderedCommMonoidWithZero Γ₀] (M : Submonoid R) [IsLocalization M S]
+    (v : Valuation K Γ₀) (hR : ∀ r : R, v (algebraMap R K r) ≤ 1)
+    (hM : ∀ m ∈ M, 1 ≤ v (algebraMap R K m)) (x : S) :
+    v (algebraMap S K x) ≤ 1 := by
+  obtain ⟨⟨c, m⟩, hx⟩ := IsLocalization.surj M x
+  calc
+    v (algebraMap S K x) = v (algebraMap S K x) * 1 := (mul_one _).symm
+    _ ≤ v (algebraMap S K x) * v (algebraMap R K m) := mul_le_mul' le_rfl (hM m.val m.property)
+    _ = v (algebraMap R K c) := by
+      rw [← map_mul, IsScalarTower.algebraMap_apply R S K, ← map_mul, hx,
+        ← IsScalarTower.algebraMap_apply R S K]
+    _ ≤ 1 := hR c
+
 end Valuation
+
+namespace ValuationSubring
+
+/-- If `S` is the localization of `R` at a submonoid `M`, `R` maps into a valuation subring `A` of
+`K`, and every element of `M` has valuation at least `1` in `A`, then `S` maps into `A`.
+
+Adapted from `New.Variety.algebraMap_mem_of_isLocalization` in `grh/src/Lib/Shimura/Eigenspace.lean`
+of [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem algebraMap_mem_of_isLocalization {R S K : Type*} [CommSemiring R] [CommSemiring S]
+    [Field K] [Algebra R S] [Algebra R K] [Algebra S K] [IsScalarTower R S K]
+    (M : Submonoid R) [IsLocalization M S] (A : ValuationSubring K)
+    (hR : ∀ r : R, algebraMap R K r ∈ A)
+    (hM : ∀ m ∈ M, 1 ≤ A.valuation (algebraMap R K m)) (x : S) :
+    algebraMap S K x ∈ A :=
+  (A.valuation_le_one_iff _).mp <|
+    Valuation.le_one_of_isLocalization M A.valuation
+      (fun r ↦ (A.valuation_le_one_iff _).mpr (hR r)) hM x
+
+end ValuationSubring
 
 namespace RingHom
 

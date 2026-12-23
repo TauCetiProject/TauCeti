@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DividedPowers.Associative
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Formal coefficients of a product of exponentials
@@ -17,6 +19,13 @@ term vanishes and the linear coefficient is `x + y`. In each positive degree the
 is a sum of products of divided powers (`TauCeti.Associative.dividedPower`), with the power
 of `x` always on the left. If `x` and `y` commute, these coefficients are the divided powers
 of `x + y`. In particular, if either input is zero, they are the divided powers of the other.
+
+Write `u = exp(t x) * exp(t y) - 1`. In the expansion of `log(1 + u)`,
+`TauCeti.BCH.expProductSubOneSuccPowCoeff x y j n` gives the degree-`n` coefficient of
+`u ^ (j + 1)` before multiplication by the logarithm weight. Each successive power convolves
+the previous coefficients with those of `u` on the right
+(`TauCeti.BCH.expProductSubOneSuccPowCoeff_succ`). Only indices `j < n` can contribute in
+degree `n` (`TauCeti.BCH.expProductSubOneSuccPowCoeff_eq_zero_of_le`).
 -/
 
 public section
@@ -77,5 +86,44 @@ theorem expProductSubOneCoeff_zero_right (x : R) {n : ℕ} (hn : n ≠ 0) :
 @[simp]
 theorem expProductSubOneCoeff_zero_zero (n : ℕ) : expProductSubOneCoeff (0 : R) 0 n = 0 := by
   by_cases hn : n = 0 <;> simp [hn]
+
+open PowerSeries
+
+/-- The coefficient of `t ^ n` in `(exp(t x) * exp(t y) - 1) ^ (j + 1)`. -/
+def expProductSubOneSuccPowCoeff (x y : R) (j n : ℕ) : R :=
+  coeff n (PowerSeries.mk (expProductSubOneCoeff x y) ^ (j + 1))
+
+/-- The formal power defining the coefficients in the logarithm expansion. -/
+theorem expProductSubOneSuccPowCoeff_def (x y : R) (j n : ℕ) :
+    expProductSubOneSuccPowCoeff x y j n =
+      coeff n (PowerSeries.mk (expProductSubOneCoeff x y) ^ (j + 1)) := (rfl)
+
+/-- Index zero gives the coefficients of the product minus one. -/
+@[simp]
+theorem expProductSubOneSuccPowCoeff_zero (x y : R) (n : ℕ) :
+    expProductSubOneSuccPowCoeff x y 0 n = expProductSubOneCoeff x y n := by
+  simp [expProductSubOneSuccPowCoeff_def]
+
+/-- Each successive power is a convolution with the product minus one on the right.
+Its zero constant coefficient removes the term with `k = n`. -/
+theorem expProductSubOneSuccPowCoeff_succ (x y : R) (j n : ℕ) :
+    expProductSubOneSuccPowCoeff x y (j + 1) n =
+      ∑ k ∈ range n, expProductSubOneSuccPowCoeff x y j k * expProductSubOneCoeff x y (n - k) := by
+  rw [expProductSubOneSuccPowCoeff_def, pow_succ, coeff_mul_of_constantCoeff_eq_zero_right]
+  · simp only [coeff_mk, expProductSubOneSuccPowCoeff_def]
+  · simp
+
+/-- At the origin every coefficient of every positive power vanishes. -/
+@[simp]
+theorem expProductSubOneSuccPowCoeff_zero_zero (j n : ℕ) :
+    expProductSubOneSuccPowCoeff (0 : R) 0 j n = 0 := by
+  cases j <;> simp [expProductSubOneSuccPowCoeff_succ]
+
+/-- A positive power has no terms below its exponent. -/
+@[simp]
+theorem expProductSubOneSuccPowCoeff_eq_zero_of_le (x y : R) {j n : ℕ} (h : n ≤ j) :
+    expProductSubOneSuccPowCoeff x y j n = 0 := by
+  rw [expProductSubOneSuccPowCoeff_def]
+  exact coeff_pow_eq_zero_of_lt (by simp) (Nat.lt_succ_of_le h)
 
 end TauCeti.BCH

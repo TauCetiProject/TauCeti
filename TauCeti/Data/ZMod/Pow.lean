@@ -13,12 +13,15 @@ public import Mathlib.Data.ZMod.Basic
 If `x ^ n = 1` in a monoid, then the power `x ^ a.val` of `x` at the canonical representative of
 a residue `a : ZMod n` is multiplicative in `a`. At `n = 2` and `x = -1` this is the sign
 `(-1) ^ a.val` of a residue modulo two. A product of residues gives the iterated power. The residue
-of a natural number `c` gives the power `x ^ c`, and negating a residue inverts the power.
+of a natural number `c` gives the power `x ^ c`, and when `x` has order exactly `n ≠ 0`,
+distinct residues give distinct powers. Negating a residue inverts the power.
 
 ## Main results
 
 * `TauCeti.pow_val_add`: `x ^ (a + b).val = x ^ a.val * x ^ b.val` when `x ^ n = 1`.
 * `TauCeti.pow_val_mul`: `x ^ (a * b).val = (x ^ a.val) ^ b.val` when `x ^ n = 1`.
+* `TauCeti.pow_val_injective`: `a ↦ x ^ a.val` is injective on `ZMod n` when `x` has order
+  `n ≠ 0`.
 * `TauCeti.pow_val_natCast`: `x ^ (c : ZMod n).val = x ^ c` when `x ^ n = 1`.
 * `TauCeti.pow_val_neg`: `x ^ (-a).val = (x ^ a.val)⁻¹` when `x ^ n = 1` and `n ≠ 0`.
 * `TauCeti.pow_val_neg_eq_pow_val_pow`: `x ^ (-a).val = (x ^ a.val) ^ k` when `x ^ n = 1` and
@@ -42,6 +45,13 @@ theorem pow_val_add {M : Type*} [Monoid M] {n : ℕ} [NeZero n] {x : M} (hx : x 
 theorem pow_val_mul {M : Type*} [Monoid M] {n : ℕ} {x : M} (hx : x ^ n = 1)
     (a b : ZMod n) : x ^ (a * b).val = (x ^ a.val) ^ b.val := by
   rw [ZMod.val_mul, ← pow_eq_pow_mod _ hx, pow_mul]
+
+/-- If `x` has order `n ≠ 0`, then distinct residues `a : ZMod n` give distinct powers
+`x ^ a.val`. -/
+theorem pow_val_injective {M : Type*} [Monoid M] {n : ℕ} [NeZero n] {x : M}
+    (hx : orderOf x = n) : Function.Injective fun a : ZMod n => x ^ a.val :=
+  fun a b h => ZMod.val_injective _ <|
+    pow_injOn_Iio_orderOf (hx ▸ ZMod.val_lt a) (hx ▸ ZMod.val_lt b) h
 
 /-- If `x ^ n = 1`, then the power of `x` at the residue of a natural number `c` is `x ^ c`. -/
 theorem pow_val_natCast {M : Type*} [Monoid M] {n : ℕ} {x : M} (hx : x ^ n = 1) (c : ℕ) :
