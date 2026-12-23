@@ -12,12 +12,18 @@ import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 /-!
 # Bounded densities of dominated vector measures
 
-Let `X` be a real normed space with the Radon–Nikodým property and `ν` an `X`-valued vector measure
-dominated by a multiple of a positive measure `μ`, `‖ν s‖ ≤ C * μ s` for every measurable `s`. If
-the variation of `ν` is finite, for instance if `μ` is finite, then `ν` has a density with respect
-to `μ`. This file shows that the density can be chosen strongly measurable and bounded by `C` at
-every point, not only almost everywhere. In particular a vector measure dominated by a finite
-measure `μ` has a density with values in the unit ball.
+Let `μ` be a positive measure, `X` a real normed space with the Radon–Nikodým property with respect
+to `μ`, and `ν` an `X`-valued vector measure of finite variation dominated by a multiple of `μ`,
+`‖ν s‖ ≤ C * μ s` for every measurable `s`. Then `ν` has a density with respect to `μ`. This file
+shows that the density can be chosen strongly measurable and bounded by `C` at every point, not only
+almost everywhere.
+
+If `μ` is finite, then the variation of `ν` is automatically finite, and the intrinsic
+Radon–Nikodým property of `X` implies the property with respect to `μ`. In particular, if `X` has
+the Radon–Nikodým property and `‖ν s‖ ≤ μ s` for every measurable `s`, with `μ` finite, then `ν` has
+a density with values in the closed unit ball. For an arbitrary `μ` the intrinsic property is not
+enough: if `μ` gives infinite mass to a single point `a`, then the Dirac measure at `a` is dominated
+by `μ`, but every `μ`-integrable function vanishes at `a`.
 
 The σ-algebra is arbitrary. For the predictable σ-algebra on `time × Ω`, a density of this kind is a
 predictable process bounded by `1`; such densities represent a process of finite variation as an
