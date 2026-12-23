@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 Identities for matrices of the form `Matrix.blockDiagonal u ⊗ₖ A`, mapping vectors from
 `(m' × o) × n'` to `(m × o) × n` by applying `u k` on the `m'`-factor at each block `k : o` and
-`A` on the `n'`-factor.
+`A` on the `n'`-factor, and for the opposite nesting `Matrix.blockDiagonal' fun e ↦ A e ⊗ₖ B e`,
+a block-diagonal matrix of Kronecker blocks on the index type `Σ e, m e × n e`.
 
 ## Main results
 
@@ -27,6 +28,9 @@ Identities for matrices of the form `Matrix.blockDiagonal u ⊗ₖ A`, mapping v
   of `(P * (blockDiagonal u ⊗ₖ A)) * ((blockDiagonal u' ⊗ₖ A') * S)` cancels `u` and `u'` and
   reduces to the blockwise pairing
   `∑ x : m × o, (fun l ↦ P i (x, l)) ⬝ᵥ ((A * A') *ᵥ fun l ↦ S (x, l) j)`.
+* `Matrix.sum_blockDiagonal'_kronecker_smul`: the block-diagonal matrix of Kronecker blocks
+  `blockDiagonal' fun e ↦ A e ⊗ₖ B e`, applied to a family of vectors indexed by
+  `Σ e, m e × n e`, only involves the block of the row's label `e`.
 
 ## Provenance
 
@@ -36,7 +40,8 @@ Copyright 2026 Anthropic, PBC),
 `edgewise_mul`, `edgewise_mulVec`, `pairingMap_mul_nearInverse_apply`), generalized from
 `CommRing` and `GL H O` to `[NonUnitalCommSemiring R]` / `[CommSemiring R]`, rectangular block
 matrices, arbitrary one-sided inverse pairs `∀ k, u k * u' k = 1`, and distinct outer index types
-`E`, `E'`.
+`E`, `E'`. `Matrix.sum_blockDiagonal'_kronecker_smul` is original to Tau Ceti and is not adapted
+from `grh-lean`.
 -/
 
 public section
@@ -94,6 +99,22 @@ theorem mul_blockDiagonal_kronecker_mul_apply {m m' n n' n'' E E' : Type*} [Fint
   rw [hprod, Matrix.mul_apply]
   simpa [Matrix.mul_apply, mulVec, dotProduct] using
     dotProduct_one_kronecker_mulVec (A * A') (fun y ↦ P i y) (fun y ↦ S y j)
+
+/-- The block-diagonal matrix of Kronecker blocks `blockDiagonal' fun e ↦ A e ⊗ₖ B e`, applied to
+a family of vectors indexed by `Σ e, m e × n e`, only involves the block of the row's label `e`:
+its row `⟨e, i, j⟩` combines the vectors `v ⟨e, i', j'⟩` with coefficients
+`B e j j' * A e i i'`. -/
+theorem sum_blockDiagonal'_kronecker_smul [Fintype o] {M : Type*} [AddCommMonoid M]
+    [Module R M] {m n : o → Type*} [∀ e, Fintype (m e)] [∀ e, Fintype (n e)]
+    (A : ∀ e, Matrix (m e) (m e) R) (B : ∀ e, Matrix (n e) (n e) R)
+    (v : (Σ e, m e × n e) → M) (e : o) (i : m e) (j : n e) :
+    ∑ x, blockDiagonal' (fun e ↦ A e ⊗ₖ B e) ⟨e, i, j⟩ x • v x =
+      ∑ j', ∑ i', (B e j j' * A e i i') • v ⟨e, i', j'⟩ := by
+  rw [Fintype.sum_sigma, Fintype.sum_eq_single e fun e' he' ↦ Finset.sum_eq_zero fun _ _ ↦ by
+    rw [blockDiagonal'_apply_ne _ _ _ he'.symm, zero_smul]]
+  simp only [blockDiagonal'_apply_eq, kroneckerMap_apply, Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
 
 end CommSemiring
 

@@ -64,7 +64,7 @@ diagram, whose boundary is `Z_L # Z_R`, that avoid both basepoints have gradings
 * `TauCeti.StrandGradingGroup.castAdd_mem_gPrime_iff`,
   `TauCeti.StrandGradingGroup.natAdd_mem_gPrime_iff`: the extensions preserve and reflect `G'`.
 * `TauCeti.StrandGradingGroup.ker_append`: the kernel of `G'(l) × G'(r) → G'(l + r)` is generated
-  by `(λ, λ⁻¹)`.
+  by `(λ, λ⁻¹)` (`TauCeti.StrandGradingGroup.mk_lambdaGPrime_inv_mem_ker_append`).
 * `TauCeti.StrandGradingGroup.mem_range_append_iff`: its range is the subgroup of `G'(l + r)` of
   the elements whose boundary has total sum zero over the first `l` points.
 
@@ -303,7 +303,7 @@ theorem append_mem_gPrime
 two grading groups is glued along their central elements `λ`. -/
 theorem ker_append :
     (append l r).ker =
-      Subgroup.zpowers (⟨lambda, lambda_mem_gPrime⟩, ⟨lambda, lambda_mem_gPrime⟩⁻¹) := by
+      Subgroup.zpowers (lambdaGPrime, lambdaGPrime⁻¹) := by
   ext ⟨g, h⟩
   rw [MonoidHom.mem_ker, Subgroup.mem_zpowers_iff]
   constructor
@@ -328,6 +328,12 @@ theorem ker_append :
   · rintro ⟨k, hk⟩
     rw [← hk]
     simp [append_apply, map_zpow, zpow_neg]
+
+/-- The pair `(λ, λ⁻¹)` lies in the kernel of `G'(l) × G'(r) → G'(l + r)`. -/
+theorem mk_lambdaGPrime_inv_mem_ker_append :
+    (lambdaGPrime, lambdaGPrime⁻¹) ∈ (append l r).ker := by
+  rw [ker_append]
+  exact Subgroup.mem_zpowers _
 
 /-- **The range of `G'(l) × G'(r) → G'(l + r)`** consists of the elements of `G'(l + r)` whose
 boundary has total sum zero over the first `l` points, and hence over the last `r` points. -/

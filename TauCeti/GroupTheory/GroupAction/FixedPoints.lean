@@ -52,9 +52,11 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
 * `TauCeti.smul_mem_fixedPoints_map_conj_iff`: `a • x` is fixed by the conjugate subgroup
   `a K a⁻¹` exactly when `x` is fixed by `K`.
-* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
-  points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
-  componentwise action on a product are the pairs of fixed points.
+* `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq`,
+  `TauCeti.fixedPoints_eq_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`: points
+  fixed by a monoid are fixed by any monoid acting through it, with equality when it acts through
+  a surjection, and the fixed points of a componentwise action on a product are the pairs of fixed
+  points.
 * `TauCeti.distribMulActionFixedPointsAddSubmonoid`: the distributive `G`-action on the fixed
   points of a normal `H`, with its `AddSubgroup` form; the coercion lemmas
   `TauCeti.coe_smul_fixedPoints_addSubgroup` and `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`
@@ -95,6 +97,9 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
   quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
+* `FixedPoints.apply_mem_subgroup_iff` and `FixedPoints.map_subgroup`: an isomorphism of groups
+  intertwining two actions along a surjection of the acting monoids identifies their fixed
+  subgroups.
 * `MonoidHom.map_fixedPointsSubgroup_of_commute`: an automorphism commuting with an action
   `ρ : E →* MulAut Γ` maps its fixed subgroup onto itself.
 * `MonoidHom.fixedSecondSubgroup`, `MonoidHom.firstFactorActionOnFixed`, and
@@ -152,6 +157,14 @@ theorem mem_fixedPoints_quotient_iff {y : fixedPoints H α} :
     exact Subtype.ext <| by
       simpa only [coe_quotient_smul_fixedPoints, coe_smul_fixedPoints_of_normal] using hy g
 
+variable {G α} {H : Subgroup G} [H.Normal] in
+/-- Translation by an ambient group element preserves membership in the fixed points of a
+normal subgroup. -/
+@[simp high]
+theorem smul_mem_fixedPoints_iff_of_normal (g : G) (x : α) :
+    g • x ∈ fixedPoints H α ↔ x ∈ fixedPoints H α :=
+  (fixedPointsSubMulOfNormal (H := H) (α := α)).smul_mem_iff' g
+
 variable {G α} {K : Subgroup G} {ι : Type*} {f : ι → G} {S : Set ι} in
 /-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
 exponentials of the elements of a subspace of a Lie algebra, exactly when it is fixed by `f a` for
@@ -197,6 +210,15 @@ by `G` is fixed by `K`. This applies to a subgroup, or a group acting through a 
 theorem fixedPoints_subset_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] (f : K → G)
     (h : ∀ (k : K) (a : α), k • a = f k • a) : fixedPoints G α ⊆ fixedPoints K α :=
   fun a ha k ↦ (h k a).trans (ha (f k))
+
+/-- If `K` acts on `α` through a surjective map `f : K → G`, that is `k • a = f k • a`, then `G`
+and `K` have the same fixed points. -/
+theorem fixedPoints_eq_fixedPoints_of_smul_eq [MulAction G α] [MulAction K α] {f : K → G}
+    (hf : Function.Surjective f) (h : ∀ (k : K) (a : α), k • a = f k • a) :
+    fixedPoints G α = fixedPoints K α := by
+  refine (fixedPoints_subset_fixedPoints_of_smul_eq f h).antisymm fun a ha g ↦ ?_
+  obtain ⟨k, rfl⟩ := hf g
+  exact (h k a).symm.trans (ha k)
 
 /-- **Fixed points of a product action.** If `G × K` acts on `α × β` componentwise,
 `(g, k) • (a, b) = (g • a, k • b)`, then its fixed points are the pairs of fixed points. -/
@@ -403,6 +425,12 @@ section Group
 variable {G : Type*} [Group G] {α : Type*} [Group α] [MulDistribMulAction G α]
 variable {H : Subgroup G} [H.Normal]
 
+/-- Translation by an ambient group element preserves membership in the fixed subgroup of a
+normal subgroup. The high priority precedes unfolding with `FixedPoints.mem_subgroup`. -/
+@[simp high] theorem _root_.FixedPoints.smul_mem_subgroup_iff_of_normal (g : G) (a : α) :
+    g • a ∈ FixedPoints.subgroup H α ↔ a ∈ FixedPoints.subgroup H α :=
+  smul_mem_fixedPoints_iff_of_normal g a
+
 /-- The ambient group acts by automorphisms on the fixed subgroup of a normal subgroup. -/
 instance mulDistribMulActionFixedPointsSubgroup :
     MulDistribMulAction G (FixedPoints.subgroup H α) where
@@ -530,6 +558,29 @@ theorem _root_.FixedPoints.subgroup_subgroupOf {U T : Subgroup G} (h : U ≤ T) 
   exact ⟨fun ha u hu ↦ ha u (h hu) hu, fun ha u _ hu ↦ ha u hu⟩
 
 end Group
+
+section MulEquiv
+
+variable {S S' Γ Γ' : Type*} [Monoid S] [Monoid S'] [Group Γ] [Group Γ']
+  [MulDistribMulAction S Γ] [MulDistribMulAction S' Γ'] {f : Γ ≃* Γ'} {φ : S →* S'}
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = φ s • f g` for a surjection `φ : S →* S'`, then `f g`
+is fixed by `S'` exactly when `g` is fixed by `S`. -/
+theorem _root_.FixedPoints.apply_mem_subgroup_iff (hφ : Function.Surjective φ)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = φ s • f g) (g : Γ) :
+    f g ∈ FixedPoints.subgroup S' Γ' ↔ g ∈ FixedPoints.subgroup S Γ := by
+  simp only [FixedPoints.mem_subgroup, hφ.forall, ← hf, f.injective.eq_iff]
+
+/-- If `f : Γ ≃* Γ'` satisfies `f (s • g) = φ s • f g` for a surjection `φ : S →* S'`, then `f` maps
+the fixed subgroup of `S` onto the fixed subgroup of `S'`. -/
+theorem _root_.FixedPoints.map_subgroup (hφ : Function.Surjective φ)
+    (hf : ∀ (s : S) (g : Γ), f (s • g) = φ s • f g) :
+    (FixedPoints.subgroup S Γ).map (f : Γ →* Γ') = FixedPoints.subgroup S' Γ' := by
+  ext g'
+  obtain ⟨g, rfl⟩ := f.surjective g'
+  simpa using (FixedPoints.apply_mem_subgroup_iff hφ hf g).symm
+
+end MulEquiv
 
 section Functoriality
 

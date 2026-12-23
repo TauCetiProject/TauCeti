@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
 public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.FiberVanishing
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Affine
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Rank
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
@@ -30,7 +34,13 @@ for the pullback of `M` to it.
 * **Grauert's theorem.** If `S` is reduced and `s ↦ dim_{κ(s)} Hⁿ(X_s, M_s)` is locally constant,
   the higher direct image `Rⁿ f_* M` is finite locally free. This is
   `isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomologyFinrank`, in the
-  namespace `AlgebraicGeometry.Scheme.Hom`.
+  namespace `AlgebraicGeometry.Scheme.Hom`. Moreover `Rⁿ f_* M` then commutes with every base change
+  `S' ⟶ S` (`isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_fiberCohomologyFinrank`),
+  as does `Rⁿ⁻¹ f_* M`
+  (`isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_fiberCohomologyFinrank_succ`). For
+  the inclusion of a point `s` this says that `Rⁿ f_* M ⊗ κ(s) ⟶ Hⁿ(X_s, M_s)` is an isomorphism, so
+  the rank of `Rⁿ f_* M` at `s` is `dim_{κ(s)} Hⁿ(X_s, M_s)`
+  (`rank_higherDirectImage_eq_of_isLocallyConstant_fiberCohomologyFinrank`).
 * **Direct images.** If `S` is reduced and `s ↦ dim_{κ(s)} H¹(X_s, M_s)` is locally constant,
   then the direct image `f_* M` is finite locally free. Over an arbitrary, possibly nonreduced,
   locally Noetherian base the same holds as soon as `H¹(X_s, M_s) = 0` for every `s`; for a
@@ -109,6 +119,69 @@ theorem isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomolo
       M hU hM
   exact ⟨hfin n, projective_cohomology_of_isLocallyConstant_finrank_cohomology_fiber _ hN hfin
     (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h)⟩
+
+section BaseChange
+
+variable [IsReduced S] (n : ℕ) {S' X' : Scheme.{u}} {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X}
+
+include hM in
+/-- Base change for `Rⁿ f_* M` when the fibre cohomology in degree `n` or in degree `n + 1` has
+locally constant dimension; the two cases are the next two theorems. -/
+private lemma isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_or
+    (h : IsLocallyConstant (fiberCohomologyFinrank M f n) ∨
+      IsLocallyConstant (fiberCohomologyFinrank M f (n + 1))) (H : IsPullback g' f' f g) :
+    IsIso ((higherDirectImageBaseChange H.w n).app M) := by
+  refine H.isIso_higherDirectImageBaseChange_app_of_forall_affineOpens n M
+    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
+    (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) fun ⟨U, hU⟩ V hV hVU ↦ ?_
+  let := (g.appLE U V hVU).hom.toAlgebra
+  let := f.preimageOverAffineOpen hU
+  let := f'.preimageOverAffineOpen hV
+  have H₀ := H.isPullback_resLE_preimage hU hV hVU
+  obtain ⟨_, _, _, hN, hfin⟩ :=
+    f.isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
+      M hU hM
+  exact h.elim
+    (fun h ↦ bijective_cohomologyBaseChange_of_isLocallyConstant _ hN hfin
+      (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU n h) H₀)
+    (fun h ↦ bijective_cohomologyBaseChange_of_isLocallyConstant_succ _ hN hfin
+      (isLocallyConstant_finrank_cohomology_fiber_restrict f M hU (n + 1) h) H₀)
+
+include hM in
+/-- **Grauert's theorem: base change.** Let `f : X ⟶ S` be a proper morphism to a reduced locally
+Noetherian scheme and `M` a coherent sheaf on `X` that is flat over `S`. If
+`s ↦ dim_{κ(s)} Hⁿ(X_s, M_s)` is locally constant on `S`, then the base change map
+`g^* Rⁿ f_* M ⟶ Rⁿ f'_* g'^* M` is an isomorphism for every morphism `g : S' ⟶ S`, where
+`f' : X' ⟶ S'` is the base change of `f` and `g' : X' ⟶ X` the projection. -/
+theorem isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_fiberCohomologyFinrank
+    (h : IsLocallyConstant (fiberCohomologyFinrank M f n)) (H : IsPullback g' f' f g) :
+    IsIso ((higherDirectImageBaseChange H.w n).app M) :=
+  f.isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_or M hM n (.inl h) H
+
+include hM in
+/-- **Grauert's theorem: base change in the previous degree.** Let `f : X ⟶ S` be a proper morphism
+to a reduced locally Noetherian scheme and `M` a coherent sheaf on `X` that is flat over `S`. If
+`s ↦ dim_{κ(s)} Hⁿ⁺¹(X_s, M_s)` is locally constant on `S`, then `Rⁿ f_* M` commutes with every base
+change `g : S' ⟶ S`. -/
+theorem isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_fiberCohomologyFinrank_succ
+    (h : IsLocallyConstant (fiberCohomologyFinrank M f (n + 1))) (H : IsPullback g' f' f g) :
+    IsIso ((higherDirectImageBaseChange H.w n).app M) :=
+  f.isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_or M hM n (.inr h) H
+
+include hM in
+/-- **Grauert's theorem: the rank.** Under the hypotheses of
+`isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomologyFinrank`, the rank of the
+finite locally free sheaf `Rⁿ f_* M` at `s` is `dim_{κ(s)} Hⁿ(X_s, M_s)`. -/
+theorem rank_higherDirectImage_eq_of_isLocallyConstant_fiberCohomologyFinrank
+    (h : IsLocallyConstant (fiberCohomologyFinrank M f n)) (s : S) :
+    FiniteLocallyFreeSheaf.rank ⟨(f.higherDirectImage n).obj M,
+      f.isFiniteLocallyFree_higherDirectImage_of_isLocallyConstant_fiberCohomologyFinrank
+        M hM n h⟩ s = fiberCohomologyFinrank M f n s :=
+  f.rank_higherDirectImage_eq_fiberCohomologyFinrank M n s _
+    (f.isIso_higherDirectImageBaseChange_app_of_isLocallyConstant_fiberCohomologyFinrank M hM n h
+      (IsPullback.of_hasPullback f (S.fromSpecResidueField s)))
+
+end BaseChange
 
 include hM in
 /-- **Direct images over a reduced locally Noetherian base.** Let `f : X ⟶ S` be a proper morphism

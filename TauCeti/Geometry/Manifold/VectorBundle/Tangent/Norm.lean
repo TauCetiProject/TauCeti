@@ -25,6 +25,7 @@ evaluation on the tangent bundle) applies.
 
 * `TauCeti.isContinuousTangentNorm_modelSpace`: the norm of `E`, on `E` viewed as a manifold
   modelled on itself.
+* `TauCeti.isContinuousTangentNorm_const`: any seminorm on `E` comparable with the norm.
 * `TauCeti.isContinuousTangentNorm_norm`: the norms of a continuous Riemannian metric.
 -/
 
@@ -44,26 +45,30 @@ spaces forming a continuous fibre norm on the tangent bundle. -/
 abbrev IsContinuousTangentNorm (ν : ∀ x : M, Seminorm ℝ (TangentSpace I x)) : Prop :=
   IsContinuousFiberNorm E (TangentSpace I : M → Type _) ν
 
+/-- On a real normed space viewed as a manifold modelled on itself, every seminorm comparable with
+the norm of the space is a compatible continuous tangent norm, constant in the base point. It need
+not come from an inner product. -/
+theorem isContinuousTangentNorm_const {ν₀ : Seminorm ℝ E} {c C : ℝ} (hc : 0 < c)
+    (h : ∀ v, c * ‖v‖ ≤ ν₀ v ∧ ν₀ v ≤ C * ‖v‖) :
+    IsContinuousTangentNorm 𝓘(ℝ, E) E fun _ ↦ ν₀ where
+  exists_bounds _ := ⟨c, hc, C, fun v ↦ by
+    rw [TangentBundle.symmL_model_space]
+    -- The identity `1` acts on the tangent space `TangentSpace 𝓘(ℝ, E) x`, a type synonym for `E`
+    -- through which the simp lemmas for `1` do not apply; by definition the goal is one about `E`.
+    exact h v⟩
+  eventually_abs_sub_le b₀ ε hε := Filter.Eventually.of_forall fun b v ↦ by
+    rw [TangentBundle.symmL_model_space, TangentBundle.symmL_model_space]
+    -- As above, on the tangent spaces at `b` and `b₀`, both type synonyms for `E`.
+    change |ν₀ v - ν₀ v| ≤ ε * ‖v‖
+    rw [sub_self, abs_zero]
+    positivity
+
 variable (E) in
 /-- On a real normed space viewed as a manifold modelled on itself, the norm of the space is a
 compatible continuous tangent norm. -/
 theorem isContinuousTangentNorm_modelSpace :
-    IsContinuousTangentNorm 𝓘(ℝ, E) E fun _ ↦ normSeminorm ℝ E where
-  exists_bounds _ := ⟨1, one_pos, 1, fun v ↦ by
-    rw [TangentBundle.symmL_model_space]
-    -- The seminorm and the identity `1` act on the tangent space `TangentSpace 𝓘(ℝ, E) x`, a type
-    -- synonym for `E` through which `coe_normSeminorm` and the simp lemmas for `1` do not apply;
-    -- by definition the goal is the following one about `E`.
-    change 1 * ‖v‖ ≤ ‖v‖ ∧ ‖v‖ ≤ 1 * ‖v‖
-    rw [one_mul]
-    exact ⟨le_rfl, le_rfl⟩⟩
-  eventually_abs_sub_le b₀ ε hε := Filter.Eventually.of_forall fun b v ↦ by
-    rw [TangentBundle.symmL_model_space, TangentBundle.symmL_model_space]
-    -- As above, on the tangent spaces at `b` and `b₀`, both type synonyms for `E`, the goal is by
-    -- definition the following one about `E`.
-    change |‖v‖ - ‖v‖| ≤ ε * ‖v‖
-    rw [sub_self, abs_zero]
-    positivity
+    IsContinuousTangentNorm 𝓘(ℝ, E) E fun _ ↦ normSeminorm ℝ E :=
+  isContinuousTangentNorm_const one_pos (C := 1) fun v ↦ by simp
 
 /-- The norms of a continuous Riemannian metric on a `C¹` manifold are compatible continuous
 tangent norms. -/

@@ -269,46 +269,33 @@ variable {R : Type u} [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
 variable (R) in
 /-- **Pullback of the canonical line.** Along a morphism `f : X ⟶ Y` over `Spec R` whose cotangent
 map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` is an isomorphism, such as an open immersion, the canonical line
-pulls back to the canonical line: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`. It is the pullback comparison of
-determinants `FiniteLocallyFreeSheaf.pullbackDetIso` followed by the determinant of the cotangent
-map. -/
+pulls back to the canonical line: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`, the determinant
+(`FiniteLocallyFreeSheaf.pullbackDetIsoOfIso`) of the cotangent map. -/
 def pullbackDetRelativeDifferentialsIso (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     [IsIso (cotangentMap R f)] :
     (InvertibleSheaf.pullback f).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det ≅
       (FiniteLocallyFreeSheaf.relativeDifferentials R X).det :=
-  FiniteLocallyFreeSheaf.pullbackDetIso f _ ≪≫
-    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
-    (FiniteLocallyFreeSheaf.determinantCore X).mapIso
-      (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj
-          (FiniteLocallyFreeSheaf.relativeDifferentials R Y)⟩)
-        (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R X⟩)
+  FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f
+    (ObjectProperty.isoMk _
+      (eqToIso (by
+          rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+            FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+        asIso (cotangentMap R f) ≪≫
+        eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))
+
+variable (R) in
+/-- `pullbackDetRelativeDifferentialsIso` is the determinant of the cotangent map, regarded as an
+isomorphism of finite locally free sheaves. -/
+lemma pullbackDetRelativeDifferentialsIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [IsIso (cotangentMap R f)] :
+    pullbackDetRelativeDifferentialsIso R f =
+      FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f
         (ObjectProperty.isoMk _
           (eqToIso (by
               rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
                 FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
             asIso (cotangentMap R f) ≪≫
-            eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))) ≪≫
-    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _)
-
-variable (R) in
-/-- `pullbackDetRelativeDifferentialsIso` is the pullback comparison of determinants followed by
-the determinant of the cotangent map, regarded as an isomorphism of finite locally free sheaves. -/
-lemma pullbackDetRelativeDifferentialsIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
-    [IsIso (cotangentMap R f)] :
-    pullbackDetRelativeDifferentialsIso R f =
-      FiniteLocallyFreeSheaf.pullbackDetIso f _ ≪≫
-        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
-        (FiniteLocallyFreeSheaf.determinantCore X).mapIso
-          (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj
-              (FiniteLocallyFreeSheaf.relativeDifferentials R Y)⟩)
-            (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R X⟩)
-            (ObjectProperty.isoMk _
-              (eqToIso (by
-                  rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
-                    FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
-                asIso (cotangentMap R f) ≪≫
-                eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))) ≪≫
-        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _) :=
+            eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm)) :=
   (rfl)
 
 end CanonicalLine

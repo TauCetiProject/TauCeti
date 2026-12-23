@@ -96,6 +96,13 @@ theorem cotangentSpaceMap_injective_of_injective (f : H ⟶ K) (hf : Function.In
   exact Ideal.map_mem_pow_of_le_comap j.hom.toAlgHom.toRingHom
     j.hom.comap_augmentationIdeal.ge hbase
 
+/-- Over a field of characteristic zero, a schematically dominant homomorphism of affine groups
+induces a surjection on Lie algebras written as duals of cotangent spaces. -/
+theorem dualCotangentMap_surjective_of_injective (f : H ⟶ K) (hf : Function.Injective f.hom) :
+    Function.Surjective (Derivation.dualCotangentMap f.hom) := by
+  rw [Derivation.dualCotangentMap_eq_dualMap]
+  exact LinearMap.dualMap_surjective_of_injective (cotangentSpaceMap_injective_of_injective f hf)
+
 /-- Over a field of characteristic zero, the cotangent map at the identity is injective exactly
 when the coordinate kernel lies in the square of the augmentation ideal. -/
 theorem cotangentSpaceMap_injective_iff_ker_le_sq (f : H ⟶ K) :
