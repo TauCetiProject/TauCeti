@@ -94,9 +94,9 @@ private theorem hankelTransform_decay_base (ν : ℂ) (hf : ContinuousOn f (tsup
   simpa only [ofReal_mul, Real.norm_of_nonneg (Real.rpow_nonneg (mul_pos hk (hs hr)).le _)]
     using hX (k * r) hkr
 
-/-- Each pair of continuous derivatives on the positive half-line gives two additional
-powers of decay at infinity. In particular smooth test functions have rapidly decreasing
-Hankel transforms for every complex order. -/
+/-- For functions compactly supported in `(0, ∞)`, each pair of continuous derivatives there
+gives two additional powers of decay at infinity. In particular, smooth functions compactly
+supported in `(0, ∞)` have rapidly decreasing Hankel transforms for every complex order. -/
 theorem isBigO_hankelTransform_atTop (ν : ℂ) (j : ℕ)
     (hf : ContDiffOn ℝ (↑(2 * j : ℕ)) f (Ioi 0))
     (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
@@ -112,19 +112,21 @@ theorem isBigO_hankelTransform_atTop (ν : ℂ) (j : ℕ)
     have hsg := hsub.trans hs
     have hg : ContDiffOn ℝ (2 * j) g (Ioi 0) :=
       contDiffOn_besselOperator ν isOpen_Ioi (lt_irrefl 0) hf
-    -- Transfer the inductive bound back to f by cancelling the spectral factor.
-    obtain ⟨C, hC⟩ := (ih (by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hg) hcg hsg).bound
-    refine IsBigO.of_bound C ?_
-    filter_upwards [hC, eventually_gt_atTop 0] with k hk hk'
-    have he : hankelTransform ν g k = -(k : ℂ) ^ 2 * hankelTransform ν f k :=
-      hankelTransform_besselOperator_of_hasCompactSupport ν hk'.le (hf.of_le le_add_self) hc hs
-    rw [he, norm_mul, norm_neg, norm_pow, norm_real, Real.norm_of_nonneg hk'.le,
-      Real.norm_of_nonneg (Real.rpow_nonneg hk'.le _)] at hk
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg hk'.le _), Nat.cast_succ]
-    apply le_of_mul_le_mul_left _ (pow_pos hk' 2)
-    rw [mul_left_comm, ← Real.rpow_natCast, ← Real.rpow_add hk']
-    rw [show (↑(2 : ℕ) : ℝ) + (-(1 / 2) - 2 * (↑j + 1)) = -(1 / 2) - 2 * j by
-      push_cast; ring]
-    simpa only [Real.rpow_natCast] using hk
+    have hdecay := ih (by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hg) hcg hsg
+    have hfactor : (fun k : ℝ ↦ (-(k : ℂ) ^ 2)⁻¹) =O[atTop] fun k ↦ k ^ (-2 : ℝ) := by
+      apply IsBigO.of_norm_left
+      refine (isBigO_refl _ _).congr' ?_ EventuallyEq.rfl
+      filter_upwards [eventually_gt_atTop 0] with k hk
+      simp [Real.rpow_neg hk.le, Real.norm_of_nonneg hk.le]
+    refine (hfactor.mul hdecay).congr' ?_ ?_
+    · filter_upwards [eventually_gt_atTop 0] with k hk
+      have he : hankelTransform ν g k = -(k : ℂ) ^ 2 * hankelTransform ν f k :=
+        hankelTransform_besselOperator_of_hasCompactSupport ν hk.le (hf.of_le le_add_self) hc hs
+      have hk' : -(k : ℂ) ^ 2 ≠ 0 := neg_ne_zero.mpr (pow_ne_zero _ (ofReal_ne_zero.mpr hk.ne'))
+      rw [he, inv_mul_cancel_left₀ hk']
+    · filter_upwards [eventually_gt_atTop 0] with k hk
+      rw [← Real.rpow_add hk, Nat.cast_succ]
+      congr 1
+      ring
 
 end Complex

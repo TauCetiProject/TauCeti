@@ -236,7 +236,8 @@ namespace Complex
 
 variable {f : ℝ → ℂ}
 
-/-- The integrability needed to apply the operational rule at arbitrary order. -/
+/-- If `f` is continuous on its compact support inside `(0, ∞)`, then
+`r ↦ f r * J_ν(k r) * r` is integrable on `(0, ∞)` for every complex order `ν` and real `k`. -/
 theorem integrableOn_hankelIntegrand_of_hasCompactSupport (ν : ℂ) (k : ℝ)
     (hf : ContinuousOn f (tsupport f)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
     IntegrableOn (fun r : ℝ ↦ f r * besselJ ν (k * r) * r) (Ioi 0) := by
@@ -275,8 +276,8 @@ theorem contDiffOn_besselOperator (ν : ℂ) {n : ℕ∞ω} {s : Set ℝ}
     ((contDiffOn_const.mul ((hcoe.pow 2).inv (fun r h ↦ pow_ne_zero _ (hr r h)))).mul
       (hf.of_le le_self_add))
 
-/-- For twice continuously differentiable data compactly supported in the positive half-line,
-both Hankel integrals converge absolutely and the boundary terms vanish. -/
+/-- For `f` twice continuously differentiable on `(0, ∞)` with compact support there and `k ≥ 0`,
+the Hankel transform satisfies `H_ν(f'' + r⁻¹ f' − ν² r⁻² f)(k) = −k² H_ν f(k)`. -/
 theorem hankelTransform_besselOperator_of_hasCompactSupport (ν : ℂ) {k : ℝ} (hk : 0 ≤ k)
     (hf : ContDiffOn ℝ 2 f (Ioi 0)) (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
     hankelTransform ν (fun r ↦
