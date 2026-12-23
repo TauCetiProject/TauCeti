@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Abel
+import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -74,6 +76,8 @@ these natural numbers is zero.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
+* `Polynomial.factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer`: Newton’s formula with
+  denominators cleared by a factorial.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
 -/
@@ -428,5 +432,43 @@ theorem eq_zero_of_eval_natCast_eq_zero {R : Type*} [CommRing R] [HasUniqueDiv R
   simp only [Pi.smul_apply, Pi.natCast_apply, smul_eq_mul, ← nsmul_eq_mul'] at hd
   exact leadingCoeff_eq_zero.mp
     ((nsmul_eq_zero_iff_right (Nat.factorial_ne_zero _)).mp hd.symm)
+
+open Finset
+open scoped Nat
+
+/-- **Newton's forward-difference formula**, with cleared denominators: if `f` has degree at most
+`m`, then `m! f = ∑_{k ≤ m} (m! / k!) (Δᵏ f)(0) X (X - 1) ⋯ (X - k + 1)`, over any ring. -/
+theorem factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer {R : Type*} [Ring R] {f : R[X]}
+    {m : ℕ} (hf : f.natDegree ≤ m) :
+    m ! • f = ∑ k ∈ range (m + 1),
+      (m ! / k !) • (Δ_[1]^[k] (fun x ↦ f.eval x) 0 • descPochhammer R k) := by
+  -- Both sides are linear in `f`. The `k`-th difference of `X ^ i` at `0` is `k! S(i, k)`, where
+  -- `S(i, k)` is the coordinate of `X ^ i` in the basis of falling factorials.
+  refine induction_with_natDegree_le (fun f ↦ m ! • f = ∑ k ∈ range (m + 1),
+    (m ! / k !) • (Δ_[1]^[k] (fun x ↦ f.eval x) 0 • descPochhammer R k)) m ?_ ?_ ?_ f hf
+  · simp [fwdDiff_iter_eq_sum_shift]
+  · intro i r _ hi
+    have hD (k : ℕ) : Δ_[1]^[k] (fun x ↦ (C r * X ^ i : R[X]).eval x) 0 =
+        r * (k ! * i.stirlingSecond k) := by
+      have hr : (fun x ↦ (C r * X ^ i : R[X]).eval x) = r • fun x : R ↦ x ^ i := by
+        ext x
+        rw [C_mul_X_pow_eq_monomial, eval_monomial, Pi.smul_apply, smul_eq_mul]
+      rw [hr, fwdDiff_iter_const_smul, Pi.smul_apply, smul_eq_mul,
+        TauCeti.fwdDiff_iter_pow_apply_zero]
+    simp only [hD]
+    rw [TauCeti.X_pow_eq_sum_stirlingSecond_mul_descPochhammer, mul_sum, smul_sum]
+    refine sum_subset_zero_on_sdiff (range_mono (by omega)) (fun k hk ↦ ?_) fun k hk ↦ ?_
+    · rw [Nat.stirlingSecond_eq_zero_of_lt (by simp only [mem_sdiff, mem_range] at hk; omega)]
+      simp
+    · obtain ⟨a, ha⟩ := Nat.factorial_dvd_factorial (by rw [mem_range] at hk; omega : k ≤ m)
+      rw [ha, Nat.mul_div_cancel_left _ k.factorial_pos]
+      simp only [smul_eq_C_mul, map_mul, map_natCast, nsmul_eq_mul, Nat.cast_mul, mul_assoc]
+      rw [(Nat.cast_commute (k !) (a : R[X])).left_comm,
+        (Nat.cast_commute (k !) (C r)).left_comm]
+  · intro f g _ _ hf hg
+    have hD (k : ℕ) : Δ_[1]^[k] (fun x ↦ (f + g).eval x) 0 =
+        Δ_[1]^[k] (fun x ↦ f.eval x) 0 + Δ_[1]^[k] (fun x ↦ g.eval x) 0 := by
+      simp [fwdDiff_iter_eq_sum_shift, sum_add_distrib]
+    simp only [hD, add_smul, smul_add, sum_add_distrib, hf, hg]
 
 end Polynomial
