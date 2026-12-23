@@ -9,7 +9,7 @@ public import Mathlib.Data.Fin.Tuple.Take
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.Append
-import TauCeti.MeasureTheory.Measure.Prod.WithDensity
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Independence.ConvolutionPower
 
 /-!
@@ -96,7 +96,7 @@ theorem map_take_cond_pi_sum_mem (μ : Measure α) [IsFiniteMeasure μ] {f : α 
       (Fin.take k hk) = (Measure.pi fun _ : Fin k ↦ μ).withDensity fun y ↦
         (μ.map f).convolutionPower m {z | ∑ i, f (y i) + z ∈ A} := by
     rw [← happ.map_eq, restrict_map happ.measurable hE, map_map htake happ.measurable, hcomp,
-      ← Measure.fst, fst_restrict_prod (happ.measurable hE)]
+      map_fst_restrict_prod_eq_withDensity _ _ (happ.measurable hE)]
     simp only [hsec]
   rw [ProbabilityTheory.cond, Measure.map_smul _ htake.aemeasurable, hmass, hfst,
     Nat.add_sub_cancel_left, ← withDensity_smul _ hsecm]

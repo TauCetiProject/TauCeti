@@ -20,7 +20,6 @@ sections of `f` into conditional densities. Only the second reference measure mu
   integrates `f` over the vertical section of `W`.
 * `MeasureTheory.Measure.withDensity_prod_apply`, `MeasureTheory.Measure.fst_withDensity_prod`,
   `MeasureTheory.Measure.fst_withDensity_restrict_prod`,
-  `MeasureTheory.Measure.fst_restrict_prod`,
   `MeasureTheory.Measure.aemeasurable_setLIntegral_prodMk_preimage`
 -/
 
@@ -70,12 +69,6 @@ theorem fst_withDensity_restrict_prod {W : Set (α × β)} (hW : MeasurableSet W
   rw [← withDensity_indicator hW,
     fst_withDensity_prod ((aemeasurable_indicator_iff hW).2 hf)]
   exact congrArg _ (funext fun x ↦ lintegral_indicator_prodMk hW x)
-
-/-- The first marginal of a product measure restricted to a measurable set `W` has density
-`x ↦ ν (Prod.mk x ⁻¹' W)`, the mass of the vertical section of `W`. -/
-theorem fst_restrict_prod {W : Set (α × β)} (hW : MeasurableSet W) :
-    ((μ.prod ν).restrict W).fst = μ.withDensity fun x ↦ ν (Prod.mk x ⁻¹' W) := by
-  simpa using fst_withDensity_restrict_prod (μ := μ) (ν := ν) (f := 1) hW aemeasurable_one
 
 /-- Integrating a joint density restricted to a measurable set `W` over the vertical sections of
 `W` gives an a.e.-measurable function of the first variable. -/
