@@ -92,12 +92,14 @@ theorem StrictConvexOn.countable_not_existsUnique_isMinOn_hopfLax
 variable {K : ℝ≥0} {f : ℝ → ℝ}
 
 /-- The Lax–Oleinik derivative formula for any selection of minimizers.
-At each positive time the formula holds almost everywhere in space. -/
+At each positive time the formula holds almost everywhere in space for any measure
+that vanishes on singletons. -/
 theorem LipschitzWith.ae_hasDerivAt_hopfLax_legendreTransformToReal
+    {μ : Measure ℝ} [NullSingletonClass μ]
     (hg : LipschitzWith K g) (hf : StrictConvexOn ℝ univ f)
     (hs : Tendsto (fun p ↦ f p / ‖p‖) (cocompact ℝ) atTop)
     (hd : Differentiable ℝ f) (ht : 0 < t) :
-    ∀ᵐ x ∂volume, ∀ y, IsMinOn (fun a ↦ g a + t * legendreTransformToReal f (t⁻¹ • (x - a)))
+    ∀ᵐ x ∂μ, ∀ y, IsMinOn (fun a ↦ g a + t * legendreTransformToReal f (t⁻¹ • (x - a)))
       univ y → HasDerivAt (hopfLax (legendreTransformToReal f) g t)
         (Function.invFun (deriv f) ((x - y) / t)) x := by
   have hL := hd.strictConvexOn_legendreTransformToReal_of_superlinear hs
@@ -109,7 +111,7 @@ theorem LipschitzWith.ae_hasDerivAt_hopfLax_legendreTransformToReal
       (continuous_legendreTransformToReal hfin).lowerSemicontinuous hLs ht x
     exact ⟨y, hy⟩
   rw [ae_iff]
-  refine measure_mono_null ?_ (hcount.measure_zero volume)
+  refine measure_mono_null ?_ (hcount.measure_zero μ)
   intro x hx hu
   apply hx
   intro y hy
