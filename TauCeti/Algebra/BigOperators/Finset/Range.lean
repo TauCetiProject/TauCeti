@@ -949,10 +949,8 @@ theorem sum_range_succ_sum_range {M : Type*} [AddCommMonoid M] (c : ℕ → ℕ 
     ∑ i ∈ range (p + 1), ∑ k ∈ range p, c i k =
       ∑ i ∈ range p, (∑ k ∈ range i, c (i + 1) k + c (i + 1) i + c i i +
         ∑ t ∈ range (p - 1 - i), c i (i + 1 + t)) := by
-  have hsplit : ∀ i ∈ range (p + 1), ∑ k ∈ range p, c i k =
-      ∑ k ∈ range i, c i k + ∑ t ∈ range (p - i), c i (i + t) := fun i hi ↦ by
-    rw [← sum_range_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hi))]
-  rw [sum_congr rfl hsplit, sum_add_distrib, sum_range_succ' (fun i ↦ ∑ k ∈ range i, c i k),
+  rw [sum_congr rfl fun i hi ↦ sum_range_eq_sum_add_sum_sub (c i) (mem_range_succ_iff.1 hi),
+    sum_add_distrib, sum_range_succ' (fun i ↦ ∑ k ∈ range i, c i k),
     sum_range_succ (fun i ↦ ∑ t ∈ range (p - i), c i (i + t))]
   simp only [range_zero, sum_empty, add_zero, Nat.sub_self, ← sum_add_distrib]
   refine sum_congr rfl fun i hi ↦ ?_

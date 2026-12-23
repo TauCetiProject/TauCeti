@@ -19,7 +19,7 @@ Two cases of Gerstenhaber's homotopy formula, with the signs made explicit.
   `f ∪ g + g ∪ f = -δ(f ∘ g)` (`TauCeti.hochschildCupProduct_one_one_add`). For the partial
   derivatives `∂₀` and `∂₁` of `R[x₀, x₁]` the cup products `∂₀ ∪ ∂₁` and `-(∂₁ ∪ ∂₀)` have the
   same class. The values of `∂₀ ∪ ∂₁` at `(x₀, x₁)` and `(x₁, x₀)`, which show that these are
-  different cochains, are computed in
+  different cochains when `R` is nontrivial, are computed in
   `TauCeti.Examples.RingTheory.HochschildCohomology.HKR`.
 * For a cochain `x` of degree zero and a cochain `g` of degree one, `g ∪ x - x ∪ g = δx ∘ g`. For
   `x = E₁₁` in the `2 × 2` integer matrices and `g = id`, both sides are `-E₁₂` at `E₁₂`.
@@ -50,28 +50,32 @@ section Matrix
 
 open Matrix
 
-/-- The matrix unit `E₁₁` as a Hochschild cochain of degree zero. -/
-def unitCochain : (Fin 0 → Matrix (Fin 2) (Fin 2) ℤ) →ₘₗ[ℤ] Matrix (Fin 2) (Fin 2) ℤ :=
-  MultilinearMap.constOfIsEmpty (RingHom.id ℤ) _ (single 0 0 1)
-
-/-- The identity as a Hochschild cochain of degree one. -/
-def idCochain : (Fin 1 → Matrix (Fin 2) (Fin 2) ℤ) →ₘₗ[ℤ] Matrix (Fin 2) (Fin 2) ℤ :=
-  MultilinearMap.ofSubsingleton (RingHom.id ℤ) _ _ 0 LinearMap.id
-
-/-- The left side of the homotopy formula is `-E₁₂` at `E₁₂`. -/
-theorem hochschildCupProduct_idCochain_unitCochain_sub_apply :
-    (hochschildCupProduct ℤ _ 1 0 1 rfl idCochain unitCochain -
-        hochschildCupProduct ℤ _ 0 1 1 rfl unitCochain idCochain) (fun _ ↦ single 0 1 1) =
+/-- The left side of the homotopy formula, for the matrix unit `x = E₁₁` as a cochain of degree zero
+and the identity `g` as a cochain of degree one, is `-E₁₂` at `E₁₂`. -/
+theorem hochschildCupProduct_id_single_sub_apply :
+    (hochschildCupProduct ℤ (Matrix (Fin 2) (Fin 2) ℤ) 1 0 1 rfl
+          (MultilinearMap.ofSubsingleton (RingHom.id ℤ) _ _ 0 LinearMap.id)
+          (MultilinearMap.constOfIsEmpty (RingHom.id ℤ) _ (single 0 0 1)) -
+        hochschildCupProduct ℤ (Matrix (Fin 2) (Fin 2) ℤ) 0 1 1 rfl
+          (MultilinearMap.constOfIsEmpty (RingHom.id ℤ) _ (single 0 0 1))
+          (MultilinearMap.ofSubsingleton (RingHom.id ℤ) _ _ 0 LinearMap.id))
+        (fun _ ↦ single 0 1 1) =
       -single 0 1 1 := by
-  simp [idCochain, unitCochain]
+  simp
 
 /-- The right side of the homotopy formula, `δx ∘ g`, is therefore `-E₁₂` at `E₁₂`. -/
-example : (hochschildBimoduleCoboundary ℤ _ _ 0 unitCochain).gerstenhaberComp idCochain rfl
-    (fun _ ↦ single 0 1 1) = -single 0 1 1 := by
-  have h := hochschildCupProduct_sub_smul_hochschildCupProduct (n := 0) unitCochain idCochain rfl
+theorem hochschildBimoduleCoboundary_single_gerstenhaberComp_id_apply :
+    (hochschildBimoduleCoboundary ℤ (Matrix (Fin 2) (Fin 2) ℤ) (Matrix (Fin 2) (Fin 2) ℤ) 0
+        (MultilinearMap.constOfIsEmpty (RingHom.id ℤ) _ (single 0 0 1))).gerstenhaberComp
+        (MultilinearMap.ofSubsingleton (RingHom.id ℤ) _ _ 0 LinearMap.id) rfl
+        (fun _ ↦ single 0 1 1) =
+      -single 0 1 1 := by
+  have h := hochschildCupProduct_sub_smul_hochschildCupProduct (n := 0)
+    (MultilinearMap.constOfIsEmpty (RingHom.id ℤ) _ (single (0 : Fin 2) (0 : Fin 2) (1 : ℤ)))
+    (MultilinearMap.ofSubsingleton (RingHom.id ℤ) _ _ 0 LinearMap.id) rfl
   simp only [zero_mul, pow_zero, one_smul, MultilinearMap.gerstenhaberComp_of_arity_zero,
     map_zero, sub_zero, smul_zero, add_zero] at h
-  rw [← h, hochschildCupProduct_idCochain_unitCochain_sub_apply]
+  rw [← h, hochschildCupProduct_id_single_sub_apply]
 
 end Matrix
 

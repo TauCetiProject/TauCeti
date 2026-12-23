@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.BilinearMap
-public import TauCeti.LinearAlgebra.Graded.Insertion
+public import TauCeti.Data.Nat.SeqBlock
 public import TauCeti.LinearAlgebra.Multilinear.Curry
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 public import TauCeti.RingTheory.Derivation.Bimodule

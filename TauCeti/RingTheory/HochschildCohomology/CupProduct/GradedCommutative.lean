@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Multilinear.Gerstenhaber
+public import TauCeti.LinearAlgebra.Multilinear.Comp.Gerstenhaber
 public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -39,7 +39,7 @@ same product in `f ∘ δg`, and one outside them against the same product in `�
 of the value of `g` with one of its neighbours in `δf ∘ g` cancel against the outer terms of `δg`
 in `f ∘ δg`, and the outer terms of `δf ∘ g` against those of `δ(f ∘ g)`. Only the first outer
 term of `δf ∘ g` for which `g` fills the first argument, and the last for which it fills the last,
-remain; they are `g ∪ f` and `f ∪ g`.
+remain; they are `g ∪ f` and `-(-1)^{pq} f ∪ g`.
 
 Each of these cancellations is a separate lemma, and the homotopy formula is their sum.
 
@@ -82,7 +82,7 @@ natural numbers. Inserting the value of `g` replaces a block of entries of `s` b
 neighbouring arguments contracts them, `TauCeti.seqContract`
 (`TauCeti.hochschildBimoduleCoboundary_apply_seq`). A contraction is the replacement of a block of
 two entries (`TauCeti.seqContract_eq_replaceBlock`), and the lemmas of
-`TauCeti/LinearAlgebra/Graded/Insertion.lean` commute these replacements. -/
+`TauCeti/Data/Nat/SeqBlock.lean` commute these replacements. -/
 
 /-- `f ∘ δg` on an initial segment of a sequence, split along the three groups of terms of `δg`:
 the first outer terms, the products of two neighbouring arguments of `g`, and the last outer

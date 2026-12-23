@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
-public import TauCeti.LinearAlgebra.Multilinear.Gerstenhaber
+public import TauCeti.LinearAlgebra.Multilinear.Comp.Gerstenhaber
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Order.Monotone.Splice

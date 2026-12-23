@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import TauCeti.Data.Nat.SeqBlock
 public import TauCeti.LinearAlgebra.Graded.Insertion
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
@@ -38,7 +39,7 @@ has the same parity and makes sense for `q = 0`.
 * `MultilinearMap.compAt`: the partial composition `f ∘ᵢ g`.
 * `MultilinearMap.gerstenhaberComp`: Gerstenhaber's composition `f ∘ g`.
 * `MultilinearMap.compAtₗ`, `MultilinearMap.gerstenhaberCompₗ`: the same as bilinear maps in `f`
-  and `g`.
+  and `g`, over a commutative semiring.
 
 ## References
 
@@ -104,6 +105,49 @@ theorem compAt_apply_seq (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g : (Fi
   refine congrArg f (funext fun j ↦ ?_)
   simp only [TauCeti.replaceBlock_apply, dite_eq_ite]
 
+/-- The partial composition is `f` evaluated at a tuple independent of `g`, updated at `i` by the
+value of `g`. So it is linear in `g`. -/
+private theorem exists_compAt_apply_eq_update (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p)
+    (h : p + q = n + 1) (a : Fin n → M) :
+    ∃ b : Fin p → M, ∀ g : (Fin q → M) →ₘₗ[R] M,
+      f.compAt i g h a = f (update b i (g fun l ↦ a ⟨i + l, by omega⟩)) := by
+  obtain ⟨s, rfl⟩ := Fin.val_injective.surjective_comp_right a
+  exact ⟨fun j ↦ TauCeti.replaceBlock s i q 0 j, fun g ↦ (compAt_apply_seq f i g h s).trans
+    (congrArg f (TauCeti.replaceBlock_val_eq_update s i.isLt q 0 _))⟩
+
+section
+
+variable (f f' : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g g' : (Fin q → M) →ₘₗ[R] M)
+  (h : p + q = n + 1)
+
+/-- The partial composition vanishes when its first argument does. -/
+@[simp]
+theorem compAt_zero_left : (0 : (Fin p → M) →ₘₗ[R] N).compAt i g h = 0 := by
+  ext a
+  simp [compAt_apply]
+
+/-- The partial composition vanishes when its second argument does. -/
+@[simp]
+theorem compAt_zero_right : f.compAt i (0 : (Fin q → M) →ₘₗ[R] M) h = 0 := by
+  ext a
+  obtain ⟨b, hb⟩ := exists_compAt_apply_eq_update (q := q) f i h a
+  simp [hb]
+
+/-- The partial composition is additive in its first argument. -/
+@[simp]
+theorem compAt_add_left : (f + f').compAt i g h = f.compAt i g h + f'.compAt i g h := by
+  ext a
+  simp [compAt_apply]
+
+/-- The partial composition is additive in its second argument. -/
+@[simp]
+theorem compAt_add_right : f.compAt i (g + g') h = f.compAt i g h + f.compAt i g' h := by
+  ext a
+  obtain ⟨b, hb⟩ := exists_compAt_apply_eq_update (q := q) f i h a
+  simp [hb]
+
+end
+
 end CompAt
 
 section Bilinear
@@ -111,31 +155,30 @@ section Bilinear
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] {p q n : ℕ}
 
-/-- The partial composition is `f` evaluated at a tuple independent of `g`, updated at `i` by the
-value of `g`. So it is linear in `g`, which `MultilinearMap.compAtₗ` uses. -/
-private theorem compAt_apply_eq_update (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p)
-    (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) (a : Fin n → M) :
-    f.compAt i g h a = f (update (fun j ↦
-      if hj : (j : ℕ) < i then a ⟨j, by omega⟩
-      else if hj' : (j : ℕ) = i then 0
-      else a ⟨j + q - 1, by omega⟩) i (g fun l ↦ a ⟨i + l, by omega⟩)) := by
-  rw [compAt_apply]
-  congr 1
-  funext j
-  rcases eq_or_ne j i with rfl | hj
-  · simp
-  · rw [update_of_ne hj]
-    simp [Fin.val_ne_of_ne hj]
+/-- The partial composition is `R`-linear in its first argument. -/
+@[simp]
+theorem compAt_smul_left (c : R) (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p)
+    (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) :
+    (c • f).compAt i g h = c • f.compAt i g h := by
+  ext a
+  simp [compAt_apply]
+
+/-- The partial composition is `R`-linear in its second argument. -/
+@[simp]
+theorem compAt_smul_right (c : R) (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p)
+    (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) :
+    f.compAt i (c • g) h = c • f.compAt i g h := by
+  ext a
+  obtain ⟨b, hb⟩ := exists_compAt_apply_eq_update (q := q) f i h a
+  simp [hb]
 
 variable (R M N) in
 /-- The partial composition `f ∘ᵢ g` as a bilinear map in `f` and `g`. -/
 def compAtₗ (i : Fin p) (h : p + q = n + 1) :
     ((Fin p → M) →ₘₗ[R] N) →ₗ[R] ((Fin q → M) →ₘₗ[R] M) →ₗ[R] ((Fin n → M) →ₘₗ[R] N) :=
   LinearMap.mk₂ R (fun f g ↦ f.compAt i g h)
-    (fun _ _ _ ↦ by ext; simp [compAt_apply])
-    (fun _ _ _ ↦ by ext; simp [compAt_apply])
-    (fun _ _ _ ↦ by ext; simp [compAt_apply_eq_update])
-    (fun _ _ _ ↦ by ext; simp [compAt_apply_eq_update])
+    (fun f f' g ↦ compAt_add_left f f' i g h) (fun c f g ↦ compAt_smul_left c f i g h)
+    (fun f g g' ↦ compAt_add_right f i g g' h) (fun c f g ↦ compAt_smul_right c f i g h)
 
 @[simp]
 theorem compAtₗ_apply (i : Fin p) (h : p + q = n + 1) (f : (Fin p → M) →ₘₗ[R] N)
@@ -146,33 +189,22 @@ end Bilinear
 
 section Gerstenhaber
 
-variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommGroup N]
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommGroup N]
   [Module R N] {p q n : ℕ}
-
-variable (R M N) in
-/-- Gerstenhaber's composition `f ∘ g` as a bilinear map in `f` and `g`. -/
-def gerstenhaberCompₗ (h : p + q = n + 1) :
-    ((Fin p → M) →ₘₗ[R] N) →ₗ[R] ((Fin q → M) →ₘₗ[R] M) →ₗ[R] ((Fin n → M) →ₘₗ[R] N) :=
-  ∑ i : Fin p, (-1 : ℤ) ^ ((i : ℕ) * (q + 1)) • compAtₗ R M N i h
 
 /-- **Gerstenhaber's composition** `f ∘ g = ∑_{i < p} (-1)^{i (q - 1)} f ∘ᵢ g` of a multilinear map
 `f` in `p` arguments and a multilinear map `g` in `q` arguments, a multilinear map in
 `n = p + q - 1` arguments. -/
 def gerstenhaberComp (f : (Fin p → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) :
     (Fin n → M) →ₘₗ[R] N :=
-  gerstenhaberCompₗ R M N h f g
-
-@[simp]
-theorem gerstenhaberCompₗ_apply (h : p + q = n + 1) (f : (Fin p → M) →ₘₗ[R] N)
-    (g : (Fin q → M) →ₘₗ[R] M) : gerstenhaberCompₗ R M N h f g = f.gerstenhaberComp g h :=
-  (rfl)
+  ∑ i : Fin p, (-1 : ℤ) ^ ((i : ℕ) * (q + 1)) • f.compAt i g h
 
 /-- Gerstenhaber's composition is the signed sum of the partial compositions. -/
 theorem gerstenhaberComp_eq_sum (f : (Fin p → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M)
     (h : p + q = n + 1) :
     f.gerstenhaberComp g h =
-      ∑ i : Fin p, (-1 : ℤ) ^ ((i : ℕ) * (q + 1)) • f.compAt i g h := by
-  simp [gerstenhaberComp, gerstenhaberCompₗ, LinearMap.sum_apply]
+      ∑ i : Fin p, (-1 : ℤ) ^ ((i : ℕ) * (q + 1)) • f.compAt i g h :=
+  (rfl)
 
 /-- Gerstenhaber's composition is evaluated as the signed sum of the partial compositions. -/
 theorem gerstenhaberComp_apply (f : (Fin p → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M)
@@ -198,17 +230,17 @@ theorem gerstenhaberComp_of_arity_zero (f : (Fin 0 → M) →ₘₗ[R] N) (g : (
     (h : 0 + q = n + 1) : f.gerstenhaberComp g h = 0 := by
   simp [gerstenhaberComp_eq_sum]
 
-/-- For maps in one argument, Gerstenhaber's composition is the composition. -/
+/-- For `f` in one argument, Gerstenhaber's composition with `g` is the composition. -/
 @[simp]
-theorem gerstenhaberComp_one_one_apply (f : (Fin 1 → M) →ₘₗ[R] N) (g : (Fin 1 → M) →ₘₗ[R] M)
-    (a : Fin 1 → M) : f.gerstenhaberComp g rfl a = f fun _ ↦ g a := by
+theorem gerstenhaberComp_one_apply (f : (Fin 1 → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M)
+    (a : Fin q → M) : f.gerstenhaberComp g (Nat.add_comm 1 q) a = f fun _ ↦ g a := by
   simp only [gerstenhaberComp_apply, Finset.univ_unique, Fin.default_eq_zero,
     Finset.sum_singleton, compAt_apply, Fin.val_zero, zero_mul,
     pow_zero, one_smul]
   refine congrArg f (funext fun j ↦ ?_)
   obtain rfl := Subsingleton.elim j 0
   simp only [Fin.val_zero, lt_irrefl, dite_false, dite_true]
-  exact congrArg g (funext fun l ↦ congrArg a (Subsingleton.elim _ _))
+  exact congrArg g (funext fun l ↦ congrArg a (Fin.ext (Nat.zero_add l)))
 
 /-- For maps in two arguments, `(f ∘ g)(a, b, c) = f(g(a, b), c) - f(a, g(b, c))`. -/
 @[simp]
@@ -234,42 +266,68 @@ theorem gerstenhaberComp_two_two_apply (f : (Fin 2 → M) →ₘₗ[R] N) (g : (
   rw [gerstenhaberComp_apply, Fin.sum_univ_two, h₀, h₁]
   simp [sub_eq_add_neg, pow_succ]
 
+section
+
 variable (f f' : (Fin p → M) →ₘₗ[R] N) (g g' : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1)
 
 /-- Gerstenhaber's composition vanishes when its first argument does. -/
 @[simp]
-theorem gerstenhaberComp_zero_left : (0 : (Fin p → M) →ₘₗ[R] N).gerstenhaberComp g h = 0 :=
-  LinearMap.map_zero₂ (gerstenhaberCompₗ R M N h) g
+theorem gerstenhaberComp_zero_left : (0 : (Fin p → M) →ₘₗ[R] N).gerstenhaberComp g h = 0 := by
+  simp [gerstenhaberComp_eq_sum]
 
 /-- Gerstenhaber's composition vanishes when its second argument does. -/
 @[simp]
-theorem gerstenhaberComp_zero_right : f.gerstenhaberComp (0 : (Fin q → M) →ₘₗ[R] M) h = 0 :=
-  _root_.map_zero (gerstenhaberCompₗ R M N h f)
+theorem gerstenhaberComp_zero_right : f.gerstenhaberComp (0 : (Fin q → M) →ₘₗ[R] M) h = 0 := by
+  simp [gerstenhaberComp_eq_sum]
 
 /-- Gerstenhaber's composition is additive in its first argument. -/
 @[simp]
 theorem gerstenhaberComp_add_left :
-    (f + f').gerstenhaberComp g h = f.gerstenhaberComp g h + f'.gerstenhaberComp g h :=
-  LinearMap.map_add₂ (gerstenhaberCompₗ R M N h) f f' g
+    (f + f').gerstenhaberComp g h = f.gerstenhaberComp g h + f'.gerstenhaberComp g h := by
+  simp [gerstenhaberComp_eq_sum, Finset.sum_add_distrib]
 
 /-- Gerstenhaber's composition is additive in its second argument. -/
 @[simp]
 theorem gerstenhaberComp_add_right :
-    f.gerstenhaberComp (g + g') h = f.gerstenhaberComp g h + f.gerstenhaberComp g' h :=
-  map_add (gerstenhaberCompₗ R M N h f) g g'
+    f.gerstenhaberComp (g + g') h = f.gerstenhaberComp g h + f.gerstenhaberComp g' h := by
+  simp [gerstenhaberComp_eq_sum, Finset.sum_add_distrib]
+
+end
+
+end Gerstenhaber
+
+section GerstenhaberBilinear
+
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommGroup N]
+  [Module R N] {p q n : ℕ}
 
 /-- Gerstenhaber's composition is `R`-linear in its first argument. -/
 @[simp]
-theorem gerstenhaberComp_smul_left (c : R) :
-    (c • f).gerstenhaberComp g h = c • f.gerstenhaberComp g h :=
-  LinearMap.map_smul₂ (gerstenhaberCompₗ R M N h) c f g
+theorem gerstenhaberComp_smul_left (c : R) (f : (Fin p → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M)
+    (h : p + q = n + 1) : (c • f).gerstenhaberComp g h = c • f.gerstenhaberComp g h := by
+  simp [gerstenhaberComp_eq_sum, Finset.smul_sum, smul_comm c]
 
 /-- Gerstenhaber's composition is `R`-linear in its second argument. -/
 @[simp]
-theorem gerstenhaberComp_smul_right (c : R) :
-    f.gerstenhaberComp (c • g) h = c • f.gerstenhaberComp g h :=
-  map_smul (gerstenhaberCompₗ R M N h f) c g
+theorem gerstenhaberComp_smul_right (c : R) (f : (Fin p → M) →ₘₗ[R] N) (g : (Fin q → M) →ₘₗ[R] M)
+    (h : p + q = n + 1) : f.gerstenhaberComp (c • g) h = c • f.gerstenhaberComp g h := by
+  simp [gerstenhaberComp_eq_sum, Finset.smul_sum, smul_comm c]
 
-end Gerstenhaber
+variable (R M N) in
+/-- Gerstenhaber's composition `f ∘ g` as a bilinear map in `f` and `g`. -/
+def gerstenhaberCompₗ (h : p + q = n + 1) :
+    ((Fin p → M) →ₘₗ[R] N) →ₗ[R] ((Fin q → M) →ₘₗ[R] M) →ₗ[R] ((Fin n → M) →ₘₗ[R] N) :=
+  LinearMap.mk₂ R (fun f g ↦ f.gerstenhaberComp g h)
+    (fun f f' g ↦ gerstenhaberComp_add_left f f' g h)
+    (fun c f g ↦ gerstenhaberComp_smul_left c f g h)
+    (fun f g g' ↦ gerstenhaberComp_add_right f g g' h)
+    (fun c f g ↦ gerstenhaberComp_smul_right c f g h)
+
+@[simp]
+theorem gerstenhaberCompₗ_apply (h : p + q = n + 1) (f : (Fin p → M) →ₘₗ[R] N)
+    (g : (Fin q → M) →ₘₗ[R] M) : gerstenhaberCompₗ R M N h f g = f.gerstenhaberComp g h :=
+  (rfl)
+
+end GerstenhaberBilinear
 
 end MultilinearMap
