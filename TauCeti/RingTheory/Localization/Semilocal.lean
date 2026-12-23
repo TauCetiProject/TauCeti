@@ -5,6 +5,8 @@ Authors: GromovWitten Contributors, Codex
 -/
 module
 
+import TauCeti.RingTheory.Localization.Ideal
+
 public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.Ideal.Operations
 
@@ -39,6 +41,12 @@ theorem under_map_sInfPrimeCompl {p : Ideal R} (hp : p ∈ P) :
   under_map_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A (hP p hp)
     (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
 
+/-- Each member of the family extends to a prime ideal of the localization. -/
+theorem isPrime_map_sInfPrimeCompl {p : Ideal R} (hp : p ∈ P) :
+    (p.map (algebraMap R A)).IsPrime :=
+  isPrime_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A p (hP p hp)
+    (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
+
 end
 
 variable {R A : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
@@ -61,18 +69,17 @@ theorem exists_eq_map_of_isMaximal_sInfPrimeCompl (hfin : P.Finite)
       fun p hp hp' ↦ hn (Set.mem_iUnion₂.mpr ⟨p, hp, hp'⟩)) hx
   obtain ⟨p, hp, hle⟩ := (Ideal.subset_union_prime_finite hfin (⊥ : Ideal R) ⊥
     (fun k hk _ _ ↦ hP k hk)).mp hsub
-  have hprime := isPrime_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A p (hP p hp)
-    (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
-  refine ⟨p, hp, hm.eq_of_le hprime.ne_top ?_⟩
-  simpa only [map_under (Ideal.sInfPrimeCompl P hP) A m] using
-    Ideal.map_mono (f := algebraMap R A) hle
+  have := hP p hp
+  have heq : m.under R = p := hle.eq_of_not_lt fun h ↦
+    not_disjoint_of_under_lt (Ideal.sInfPrimeCompl P hP) h
+      (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
+  exact ⟨p, hp, by rw [← heq, map_under (Ideal.sInfPrimeCompl P hP) A m]⟩
 
 /-- A prime in a finite family which is maximal under inclusion within that family extends to
 a maximal ideal after localizing at the complement of their union. -/
 theorem isMaximal_map_sInfPrimeCompl (hfin : P.Finite) {p : Ideal R} (hp : p ∈ P)
     (hmax : ∀ q ∈ P, p ≤ q → p = q) : (p.map (algebraMap R A)).IsMaximal := by
-  have hprime := isPrime_of_isPrime_disjoint (Ideal.sInfPrimeCompl P hP) A p (hP p hp)
-    (Set.disjoint_left.mpr fun _ hx ↦ (Ideal.mem_sInfPrimeCompl_iff P hP).mp hx p hp)
+  have hprime := isPrime_map_sInfPrimeCompl (A := A) P hP hp
   obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hprime.ne_top
   obtain ⟨q, hq, heq⟩ := exists_eq_map_of_isMaximal_sInfPrimeCompl P hP hfin hm
   have hpq : p ≤ q := by
