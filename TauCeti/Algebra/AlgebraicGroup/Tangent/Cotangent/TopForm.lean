@@ -39,9 +39,11 @@ This file proves the three basic properties of this line, for a finite free cota
 * its formation commutes with every extension of scalars `R → S` through the canonical map
   `c ⊗ (dh₁ ∧ ⋯ ∧ dh_d) ↦ c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_d))`, where `dh` is the class of
   `h - ε h` in `ω` (`TauCeti.Bialgebra.topFormLineBaseChangeEquiv` and
-  `TauCeti.Bialgebra.topFormLineBaseChangeEquiv_tmul_ιMulti`); in rank zero it
-  sends the empty wedge to `1`
-  (`TauCeti.Bialgebra.detLineEquivOfFinrankEqZero_topFormLineBaseChangeEquiv_tmul`);
+  `TauCeti.Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`); this is the base
+  change of determinant lines `LinearEquiv.detLineBaseChange` along the base change of cotangent
+  spaces, so on generators `v₁ ∧ ⋯ ∧ v_d` it is `LinearEquiv.detLineBaseChange_tmul_ιMulti`, and in
+  rank zero it sends the empty wedge to `1`
+  (`LinearEquiv.detLineEquivOfFinrankEqZero_detLineBaseChange_tmul`);
 * a rational point `g` acts on it, through the inner automorphism `x ↦ g x g⁻¹`, by the
   determinant of the adjoint representation `Ad g` on the Lie algebra
   (`TauCeti.HopfAlgebra.detLineCongr_cotangentSpaceEquiv_pointConjugationBialgEquiv_apply`).
@@ -105,12 +107,13 @@ variable [StrongRankCondition R] [StrongRankCondition S]
 identity is finite free, for instance finite-dimensional over a field, and `S` is a commutative
 `R`-algebra, the isomorphism `S ⊗[R] ω_{Spec A} ≃ ω_{Spec (S ⊗[R] A)}` sending
 `c ⊗ (dh₁ ∧ ⋯ ∧ dh_d)` to `c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_d))`, where `dh` is the class of
-`h - ε h` (`TauCeti.Bialgebra.topFormLineBaseChangeEquiv_tmul_ιMulti`). It is the
-base change of determinant lines followed by the map of determinant lines induced by the base
-change of cotangent spaces `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`. -/
-def topFormLineBaseChangeEquiv : S ⊗[R] TopFormLine R A ≃ₗ[S] TopFormLine S (S ⊗[R] A) :=
-  (detLineBaseChangeEquiv S (CotangentSpace R A)).trans
-    (cotangentSpaceBaseChangeEquiv R S A).detLineCongr
+`h - ε h` (`TauCeti.Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`). It is the
+base change of determinant lines `LinearEquiv.detLineBaseChange` along the base change of
+cotangent spaces `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`, so its value on generators
+`c ⊗ (v₁ ∧ ⋯ ∧ v_d)` is `LinearEquiv.detLineBaseChange_tmul_ιMulti` and its value in rank zero is
+`LinearEquiv.detLineEquivOfFinrankEqZero_detLineBaseChange_tmul`. -/
+abbrev topFormLineBaseChangeEquiv : S ⊗[R] TopFormLine R A ≃ₗ[S] TopFormLine S (S ⊗[R] A) :=
+  (cotangentSpaceBaseChangeEquiv R S A).detLineBaseChange
 
 variable {R A S}
 
@@ -125,44 +128,11 @@ theorem coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti (c : S) {x : TopFo
     (topFormLineBaseChangeEquiv R A S (c ⊗ₜ x) :
         ExteriorAlgebra S (CotangentSpace S (S ⊗[R] A))) =
       c • ExteriorAlgebra.ιMulti S n fun i => cotangentMap S (S ⊗[R] A) ((1 : S) ⊗ₜ[R] h i) := by
-  rw [topFormLineBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_detLineCongr,
-    coe_detLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti c hx, map_smul,
-    ExteriorAlgebra.map_apply_ιMulti]
+  rw [LinearEquiv.coe_detLineBaseChange_tmul_of_coe_eq_ιMulti _ c hx]
   congr 2
   funext i
-  simpa only [Function.comp_apply, LinearEquiv.coe_toLinearMap, one_smul] using
+  simpa only [Function.comp_apply, one_smul] using
     cotangentSpaceBaseChangeEquiv_tmul_cotangentMap R S A (1 : S) (h i)
-
-/-- `TauCeti.Bialgebra.topFormLineBaseChangeEquiv` sends `c ⊗ (v₁ ∧ ⋯ ∧ v_d)` to
-`c • (e (1 ⊗ v₁) ∧ ⋯ ∧ e (1 ⊗ v_d))`, where `e` is the base change of cotangent spaces
-`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`, with the family reindexed along
-`dim_S ω_{Spec (S ⊗[R] A)} = dim_R ω_{Spec A}`. -/
-@[simp]
-theorem topFormLineBaseChangeEquiv_tmul_ιMulti (c : S)
-    (v : Fin (finrank R (CotangentSpace R A)) → CotangentSpace R A) :
-    topFormLineBaseChangeEquiv R A S (c ⊗ₜ exteriorPower.ιMulti R _ v) =
-      c • exteriorPower.ιMulti S _ fun i => cotangentSpaceBaseChangeEquiv R S A
-        ((1 : S) ⊗ₜ[R] v (Fin.cast
-          ((cotangentSpaceBaseChangeEquiv R S A).finrank_eq.symm.trans finrank_baseChange) i)) := by
-  rw [topFormLineBaseChangeEquiv, LinearEquiv.trans_apply, detLineBaseChangeEquiv_tmul_ιMulti,
-    map_smul, LinearEquiv.detLineCongr_ιMulti]
-  rfl
-
-/-- **Extension of scalars preserves the empty generator**: when the cotangent space has rank zero,
-so that both top-form lines are identified with the scalars by
-`TauCeti.detLineEquivOfFinrankEqZero`, `TauCeti.Bialgebra.topFormLineBaseChangeEquiv` is
-`c ⊗ r ↦ c * r`; in particular it sends the empty wedge to the empty wedge. -/
-theorem detLineEquivOfFinrankEqZero_topFormLineBaseChangeEquiv_tmul
-    (h : finrank R (CotangentSpace R A) = 0) (h' : finrank S (CotangentSpace S (S ⊗[R] A)) = 0)
-    (c : S) (x : TopFormLine R A) :
-    detLineEquivOfFinrankEqZero h' (topFormLineBaseChangeEquiv R A S (c ⊗ₜ x)) =
-      c * algebraMap R S (detLineEquivOfFinrankEqZero h x) := by
-  have hS : finrank S (S ⊗[R] CotangentSpace R A) = 0 := by
-    rw [finrank_baseChange, h]
-  rw [topFormLineBaseChangeEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.coe_detLineCongr_eq_detLineMap,
-    LinearMap.detLineEquivOfFinrankEqZero_detLineMap _ _ hS h',
-    detLineEquivOfFinrankEqZero_detLineBaseChangeEquiv_tmul h hS]
 
 end BaseChange
 
