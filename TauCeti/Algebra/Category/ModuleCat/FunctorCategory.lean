@@ -8,16 +8,27 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
+public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import Mathlib.Algebra.Category.ModuleCat.Limits
 import Mathlib.Algebra.Category.ModuleCat.Products
+import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
+import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.Algebra.DirectSum.FiniteSupport
+import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
-# Testing composites through coproducts of module-valued functors
+# Maps into coproducts of module-valued functors
 
 A vector in an evaluated coproduct is fixed by a finite sum of the projections back onto
 summands. Consequently a composite through such a coproduct vanishes if it vanishes through
 each summand separately. This allows matrix calculations with infinite coproducts without
 requiring a natural transformation into the coproduct to have finite support.
+
+Pointwise finite support suffices to assemble a family of maps into a single map to the
+coproduct. In particular, pairwise orthogonal retracts of a pointwise Noetherian functor
+split off simultaneously, even when there are infinitely many retracts.
 -/
 
 public section
@@ -74,5 +85,38 @@ theorem hom_ext_of_π {X : C ⥤ ModuleCat.{max v w} R} (f g : X ⟶ ∐ F)
   rw [← sub_eq_zero, ← Category.comp_id (_ - _)]
   refine comp_eq_zero_of_components F _ _ fun i ↦ ?_
   rw [← Category.assoc, Preadditive.sub_comp, h, sub_self, zero_comp]
+
+/-- Pairwise orthogonal retracts of a pointwise Noetherian module-valued functor form a
+simultaneous retract: the coproduct inclusion has a left inverse with the given components. -/
+theorem exists_retraction_of_orthogonal {X : C ⥤ ModuleCat.{max v w} R}
+    (hX : ∀ c, IsNoetherian R (X.obj c))
+    (r : ∀ i, Retract (F i) X) (h : Pairwise fun i j ↦ (r i).i ≫ (r j).r = 0) :
+    ∃ q : X ⟶ ∐ F, Sigma.desc (fun i ↦ (r i).i) ≫ q = 𝟙 _ ∧ ∀ i, q ≫ Sigma.π F i = (r i).r := by
+  classical
+  let a := Sigma.desc fun i ↦ (r i).i
+  have comp (i : ι) : a ≫ (r i).r = Sigma.π F i := by
+    refine Sigma.hom_ext _ _ fun j ↦ ?_
+    by_cases hj : j = i
+    · subst j; simp [a]
+    · simp [a, h hj, Sigma.ι_π_of_ne F hj]
+  have hmono : Mono a := by
+    constructor
+    intro Y f g hfg
+    refine hom_ext_of_π F _ _ fun i ↦ ?_
+    rw [← comp, ← Category.assoc, ← Category.assoc, hfg]
+  have fin (c : C) : {i | (r i).r.app c ≠ 0}.Finite := by
+    have := hX c
+    have hfin := Module.Finite.of_injective (a.app c).hom
+      ((ModuleCat.mono_iff_injective _).mp ((NatTrans.mono_iff_mono_app a).mp hmono c))
+    let M (i : ι) := (F i).obj c
+    let e := sigmaObjIso F c ≪≫ ModuleCat.coprodIsoDirectSum M
+    refine (TauCeti.DirectSum.finite_setOf_nontrivial_of_finite (fun i ↦ ↥(M i))
+      (hfin.equiv e.toLinearEquiv)).subset fun i hi ↦ ?_
+    exact not_subsingleton_iff_nontrivial.mp fun hs ↦ hi
+      (ModuleCat.isZero_iff_subsingleton.mpr hs |>.eq_of_tgt _ _)
+  obtain ⟨q, hq⟩ := exists_lift_of_finite_support F (fun i ↦ (r i).r) fin
+  refine ⟨q, hom_ext_of_π F _ _ fun i ↦ ?_, hq⟩
+  rw [Category.assoc, hq, Category.id_comp]
+  exact comp i
 
 end CategoryTheory.Limits.Sigma
