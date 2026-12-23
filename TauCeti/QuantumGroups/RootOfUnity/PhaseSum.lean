@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PhaseSum.Orthogonality
 public import TauCeti.QuantumGroups.RootOfUnity.DotOrbit
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 
 /-!
@@ -31,9 +32,6 @@ For an arbitrary symmetrizer this set can differ from the alcove `C_ℓ`, and no
 * Every `d_β` divides `ℓ`, `d_θ` is the lacing number for the highest root `θ`, and `M_ℓ` is the
   phase radical (`RootPairing.Base.det_weylPhaseSum_levelAlcove_ne_zero_of_dvd`).
 
-In these cases the matrix is, up to the factor `B(ρ, ρ)`, the one that the Kac–Peterson formula
-gives for the `S`-matrix.
-
 Let the form be normalized by `(β, x) = d_β ⟨x, β^∨⟩`, and let `e((x, y)) = 1` exactly when
 `(x, y) ∈ ℓ ℤ`, for `x, y ∈ Λ`. Then the condition on the radical holds when every `d_β` divides `ℓ`
 (`RootPairing.Base.phaseRadical_eq_of_dvd`), and for every `ℓ` when `Λ` is the root lattice, as in
@@ -41,7 +39,8 @@ types `E₈`, `F₄` and `G₂` (`RootPairing.Base.phaseRadical_eq_of_le_rootSpa
 
 For the quantum group let `(x, y) ∈ L⁻¹ ℤ` for `x, y ∈ Λ`, and `e(t) = s^{2 L t}` for `t ∈ L⁻¹ ℤ`,
 with `s` a primitive `l L`-th root of unity. The condition on `e` holds when `l = 2 ℓ`, and also
-when `l = ℓ` and `l` and `L` are odd.
+when `l = ℓ` and `l` and `L` are odd. For this form and character, the matrix is, up to the factor
+`B(ρ, ρ)`, the one that the Kac–Peterson formula gives for the `S`-matrix.
 
 ## References
 
@@ -102,14 +101,12 @@ private theorem phaseRadical_eq_of_forall_repr [CharZero K] [P.IsRootSystem] (b 
     -- the roots of `P.flip` are the coroots of `P`, by definition
     obtain ⟨n, hn⟩ : ∃ n : ℤ, P.coroot' i y = n := P.flip.mem_coweightLattice.mp hy i
     -- `ℓ_i d_i` is a multiple of `ℓ`
-    obtain ⟨k, hk⟩ := Nat.gcd_dvd_right ℓ (d i)
-    have hlev : (rootLevel d ℓ i : K) * d i = ℓ * k := by
-      have h : rootLevel d ℓ i * d i = ℓ * k := by
-        conv_lhs => rw [hk, ← mul_assoc, rootLevel_mul_gcd]
-      exact_mod_cast h
-    refine ⟨n * k, ?_⟩
-    rw [map_smul, LinearMap.smul_apply, hB, hn, smul_eq_mul, ← mul_assoc, hlev]
-    push_cast
+    have hlev : (rootLevel d ℓ i : K) * d i = ℓ * (d i / ℓ.gcd (d i) : ℕ) := by
+      rw [rootLevel_def]
+      exact_mod_cast (Nat.mul_div_gcd_eq_div_gcd_mul ℓ (d i)).symm
+    refine ⟨n * (d i / ℓ.gcd (d i) : ℕ), ?_⟩
+    rw [map_smul, LinearMap.smul_apply, hB, hn, smul_eq_mul, ← mul_assoc, hlev, Int.cast_mul,
+      Int.cast_natCast]
     ring
 
 omit [Fintype ι] [Nonempty ι] [P.IsIrreducible] [LinearOrder K] [IsStrictOrderedRing K]
@@ -151,16 +148,12 @@ theorem phaseRadical_eq_of_le_rootSpan [CharZero K] [P.IsRootSystem] (b : P.Base
     simpa [Finsupp.single_apply] using hs.symm
   rw [hc] at hn ⊢
   have hn : c * d j = n * ℓ := by exact_mod_cast hn
-  have hdvd : ℓ ∣ c.natAbs * d j := by
+  have hdvd : ℓ ∣ d j * c.natAbs := by
     have h := Int.natAbs_dvd_natAbs.mpr (Dvd.intro_left n hn.symm)
-    simpa [Int.natAbs_mul] using h
-  have hg : 0 < ℓ.gcd (d j) := Nat.gcd_pos_of_pos_left _ (NeZero.pos ℓ)
+    simpa [Int.natAbs_mul, mul_comm] using h
   have hlev : rootLevel d ℓ j ∣ c.natAbs := by
     rw [rootLevel_def]
-    refine (Nat.coprime_div_gcd_div_gcd hg).dvd_of_dvd_mul_right
-      (Nat.dvd_of_mul_dvd_mul_right hg ?_)
-    rwa [mul_assoc, Nat.div_mul_cancel (Nat.gcd_dvd_left _ _),
-      Nat.div_mul_cancel (Nat.gcd_dvd_right _ _)]
+    exact (Nat.dvd_mul_left_iff_div_gcd_dvd (NeZero.ne ℓ)).mp hdvd
   obtain ⟨m, hm⟩ := Int.natCast_dvd.mpr hlev
   exact ⟨m, by rw [hm]; push_cast; ring⟩
 
@@ -190,7 +183,7 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
       P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦ by
         obtain ⟨n, hn⟩ := hx i hi
         exact ⟨n + 1, by rw [coroot'_add_weylVector P b hi, hn, Int.cast_add, Int.cast_one]⟩
-  refine det_weylPhaseSum_ne_zero b (σ := fun x : C ↦ (x : M) + ρ) hΛ hfin
+  refine b.det_weylPhaseSum_ne_zero (σ := fun x : C ↦ (x : M) + ρ) hΛ hfin
     (fun x ↦ hint fun i hi ↦ ?_) (fun w w' x y h ↦ ?_) fun y hy ↦ ?_
   · obtain ⟨n, hn⟩ := ((hC x).mp x.property).1 i hi
     exact ⟨n, by rw [hn, Int.cast_natCast]⟩
@@ -221,7 +214,7 @@ theorem det_weylPhaseSum_ne_zero_of_phaseRadical_eq [Finite ι] [Fintype P.weylG
       right
       push Not at hreg
       obtain ⟨j, n, hn⟩ := hreg
-      refine fun x hx ↦ weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical b hΛ (i := j) hx ?_
+      refine fun x hx ↦ b.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical hΛ (i := j) hx ?_
       have h : y - weylGroup.ofIdx P j • y = n • ((rootLevel d ℓ j : K) • P.root j) := by
         have hs : weylGroup.ofIdx P j • y = P.reflection j y := by simp
         rw [hs, reflection_apply, hn, sub_sub_cancel, mul_smul, Int.cast_smul_eq_zsmul]

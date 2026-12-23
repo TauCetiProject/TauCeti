@@ -30,12 +30,12 @@ the classes of the `w σ(s)` are pairwise distinct and every `y ∈ Λ` in none 
 
 `∑_{s ∈ S} B_e(σ(a), σ(s)) B_{e⁻¹}(σ(s), σ(c)) = |Λ/T| δ_{a c}`
 
-(`RootPairing.sum_weylPhaseSum_mul_weylPhaseSum_inv`), and `|Λ/T|` is not zero in `A`
-(`RootPairing.InvariantForm.relIndex_phaseRadical_cast_ne_zero`), so the matrix
-`(B_e(σ(a), σ(c)))` is nonsingular (`RootPairing.det_weylPhaseSum_ne_zero`).
+(`RootPairing.Base.sum_weylPhaseSum_mul_weylPhaseSum_inv`), and `|Λ/T|` is not zero in `A`
+(`RootPairing.InvariantForm.natCast_relIndex_phaseRadical_ne_zero`), so the matrix
+`(B_e(σ(a), σ(c)))` is nonsingular (`RootPairing.Base.det_weylPhaseSum_ne_zero`).
 
 The vanishing hypothesis holds for `y` as soon as `y - s_α y ∈ T` for some root `α`
-(`RootPairing.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical`).
+(`RootPairing.Base.weylPhaseSum_eq_zero_of_sub_smul_mem_phaseRadical`).
 
 For the quantum group at a root of unity, `Λ` is the weight lattice and the `σ(s)` are the weights
 `λ + ρ`, for `λ` dominant integral, in the fundamental alcove of the level-`ℓ` affine Weyl group.
@@ -105,12 +105,13 @@ theorem apply_form_eq_of_sub_mem_phaseRadical {x y z : M} (hx : x ∈ Λ)
   have hs : B.form x (y - z) = B.form (y - z) x := by simpa using B.symm.eq x (y - z)
   rw [← sub_add_cancel y z, map_add, AddChar.map_add_eq_mul, hs, h.2 x hx, one_mul]
 
-/-- **The index of the phase radical is not zero in the coefficient ring.** If the domain `A` had
-characteristic `p` dividing `|Λ/T|`, an element of order `p` of `Λ/T` would have all its phases
-`p`-th roots of unity in characteristic `p`, hence equal to `1`. -/
-theorem relIndex_phaseRadical_cast_ne_zero [IsDomain A]
+/-- **The index of the phase radical is not zero in the coefficient ring**: if the phase radical `T`
+has finite index in `Λ`, then `|Λ/T|` is not zero in the domain `A`. -/
+theorem natCast_relIndex_phaseRadical_ne_zero [IsDomain A]
     (hfin : (B.phaseRadical e Λ).relIndex Λ ≠ 0) :
     ((B.phaseRadical e Λ).relIndex Λ : A) ≠ 0 := by
+  -- If `A` had characteristic `p` dividing `|Λ/T|`, all phases of an element of order `p` of `Λ/T`
+  -- would be `p`-th roots of unity in characteristic `p`, hence equal to `1`.
   intro h0
   set T := (B.phaseRadical e Λ).addSubgroupOf Λ
   have : Finite (Λ ⧸ T) := @AddSubgroup.finite_quotient_of_finiteIndex _ _ T ⟨hfin⟩
@@ -134,6 +135,8 @@ theorem relIndex_phaseRadical_cast_ne_zero [IsDomain A]
   exact hp.one_lt.ne hc
 
 end InvariantForm
+
+namespace Base
 
 variable [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] [Finite ι] (b : P.Base)
   [Fintype P.weylGroup] {B : P.InvariantForm} {e : AddChar R A} {Λ : AddSubgroup M}
@@ -239,7 +242,7 @@ theorem sum_weylPhaseSum_mul_weylPhaseSum_inv [DecidableEq S]
     refine Finset.sum_congr rfl fun w _ ↦ ?_
     simp only [G, weylPhaseSum_smul_right, smul_mul_assoc, mul_smul_comm]
   rw [← Finset.sum_congr rfl fun s _ ↦ hleft s, Finset.sum_comm, ← Fintype.sum_prod_type', hsum,
-    sum_quotient b hΛ (hσ a) (hσ c), Finset.sum_eq_single 1]
+    b.sum_quotient hΛ (hσ a) (hσ c), Finset.sum_eq_single 1]
   · have h : a = c ↔ (1 : P.weylGroup)⁻¹ • σ a - σ c ∈ B.phaseRadical e Λ :=
       ⟨by rintro rfl; simp, fun h ↦ (hinj 1 1 a c (by simpa using h)).2⟩
     simp only [map_one, Units.val_one, one_smul]
@@ -250,7 +253,7 @@ theorem sum_weylPhaseSum_mul_weylPhaseSum_inv [DecidableEq S]
 
 /-- **The matrix of Weyl phase sums is nonsingular** on representatives of the free `W`-orbits
 of `Λ` modulo its phase radical, under the hypotheses of
-`RootPairing.sum_weylPhaseSum_mul_weylPhaseSum_inv`. -/
+`RootPairing.Base.sum_weylPhaseSum_mul_weylPhaseSum_inv`. -/
 theorem det_weylPhaseSum_ne_zero [DecidableEq S] (hΛ : ∀ (w : P.weylGroup), ∀ x ∈ Λ, w • x ∈ Λ)
     (hfin : (B.phaseRadical e Λ).relIndex Λ ≠ 0) (hσ : ∀ s, σ s ∈ Λ)
     (hinj : ∀ (w w' : P.weylGroup) (s s' : S),
@@ -264,9 +267,11 @@ theorem det_weylPhaseSum_ne_zero [DecidableEq S] (hΛ : ∀ (w : P.weylGroup), �
         Matrix.diagonal fun _ ↦ ((B.phaseRadical e Λ).relIndex Λ : A) := by
     ext a c
     simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.diagonal_apply,
-      sum_weylPhaseSum_mul_weylPhaseSum_inv b hΛ hfin hσ hinj hsing]
+      b.sum_weylPhaseSum_mul_weylPhaseSum_inv hΛ hfin hσ hinj hsing]
   have h1 := congrArg Matrix.det h
   rw [Matrix.det_mul, h0, zero_mul, Matrix.det_diagonal, Finset.prod_const] at h1
-  exact pow_ne_zero _ (InvariantForm.relIndex_phaseRadical_cast_ne_zero hfin) h1.symm
+  exact pow_ne_zero _ (InvariantForm.natCast_relIndex_phaseRadical_ne_zero hfin) h1.symm
+
+end Base
 
 end RootPairing
