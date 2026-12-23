@@ -121,6 +121,14 @@ theorem isPerfectMatching_α : IsPerfectMatching M.α :=
 @[simp]
 theorem α_α (d : D) : M.α (M.α d) = d := M.α_involutive d
 
+/-- The edge involution is its own inverse. -/
+@[simp]
+theorem α_symm : M.α.symm = M.α := M.α_involutive.symm_eq_self_of_involutive
+
+/-- The edge involution is its own inverse in the group of permutations of the darts. -/
+@[simp]
+theorem α_inv : M.α⁻¹ = M.α := by rw [Perm.inv_def, α_symm]
+
 /-! ### Faces and cells -/
 
 /-- The face permutation `φ = σ * α`: from `d`, cross the edge of `d`, then turn around the

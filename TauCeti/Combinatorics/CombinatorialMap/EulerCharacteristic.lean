@@ -90,6 +90,13 @@ def cartographicGroup : Subgroup (Perm D) :=
 theorem closure_pair_eq_cartographicGroup :
     Subgroup.closure {M.σ, M.α} = M.cartographicGroup := (rfl)
 
+/-- The cartographic group is contained in a subgroup iff the rotation and the edge involution
+lie in it. -/
+theorem cartographicGroup_le_iff {H : Subgroup (Perm D)} :
+    M.cartographicGroup ≤ H ↔ M.σ ∈ H ∧ M.α ∈ H := by
+  rw [← closure_pair_eq_cartographicGroup, Subgroup.closure_le, Set.pair_subset_iff,
+    SetLike.mem_coe, SetLike.mem_coe]
+
 /-- The rotation lies in the cartographic group. -/
 @[simp]
 theorem σ_mem_cartographicGroup : M.σ ∈ M.cartographicGroup :=
@@ -159,6 +166,14 @@ theorem card_monodromyOrbits_toPermutationTriple :
       Nat.card M.ConnectedComponent := by
   rw [M.monodromyGroup_toPermutationTriple e, ← MulEquiv.toMonoidHom_eq_coe]
   exact e.card_orbitRelQuotient_map_permCongrHom M.cartographicGroup
+
+/-- The cycle counts of the triple of a map are its numbers of vertices, edges and faces. -/
+@[simp]
+theorem cycleCounts_toPermutationTriple :
+    (M.toPermutationTriple e).cycleCounts = (M.vertexCount, M.edgeCount, M.faceCount) := by
+  ext <;> simp only [PermutationTriple.cycleCounts_σ0, PermutationTriple.cycleCounts_σ1,
+    PermutationTriple.cycleCounts_σinf, orbitCount_toPermutationTriple_σ0,
+    orbitCount_toPermutationTriple_σ1, orbitCount_toPermutationTriple_σinf]
 
 /-- For every numbering, the Euler characteristic of the triple of a map is `V − E + F`. -/
 private theorem eulerChar_toPermutationTriple_eq :

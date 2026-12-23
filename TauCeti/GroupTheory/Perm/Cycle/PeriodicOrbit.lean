@@ -32,6 +32,8 @@ by the iterates of `a` below its minimal period.
 * `Equiv.Perm.exists_minimalPeriod_eq_succ`,
   `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
   type every point has positive minimal period, and does not return to itself before it.
+* `Equiv.Perm.minimalPeriod_symm`: a permutation and its inverse give a point the same minimal
+  period, on any type.
 -/
 
 public section
@@ -51,6 +53,15 @@ theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α}
     {j : ℕ} (hj : j ≠ 0) (hjp : j < minimalPeriod σ i) : (σ ^ j) i ≠ i := fun h ↦
   not_isPeriodicPt_of_pos_of_lt_minimalPeriod hj hjp <| by
     rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
+
+/-- A point has the same minimal period under a permutation and under its inverse. Both are `0`
+when its cycle is infinite. -/
+@[simp]
+theorem minimalPeriod_symm {α : Type*} (σ : Perm α) (x : α) :
+    minimalPeriod σ.symm x = minimalPeriod σ x :=
+  minimalPeriod_eq_minimalPeriod_iff.2 fun n ↦ by
+    rw [IsPeriodicPt, IsPeriodicPt, IsFixedPt, IsFixedPt, ← coe_inv, iterate_eq_pow,
+      iterate_eq_pow, inv_pow, inv_eq_iff_eq, eq_comm]
 
 variable {α : Type*} [Finite α] {σ : Perm α} {a x : α}
 
