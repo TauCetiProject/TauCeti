@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Algebra.Group.Hom.SurjectionCount
-public import TauCeti.Algebra.Module.CharacterModule
 public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
+public import TauCeti.GroupTheory.FiniteAbelian.SelfDuality
 
-import TauCeti.Algebra.Module.CharacterModule.Torsion
-import TauCeti.Algebra.Module.Torsion.EulerQuotient
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.GroupTheory.FiniteAbelian.AutCount
 
@@ -45,38 +43,32 @@ namespace TauCeti
 
 open Function
 
-/-- A finite abelian group is noncanonically isomorphic to its group of `ℚ/ℤ`-characters. -/
-theorem AddCommGroup.nonempty_addEquiv_characterModule (A : Type*) [AddCommGroup A] [Finite A] :
-    Nonempty (A ≃+ CharacterModule A) := by
-  apply nonempty_addEquiv_iff_card_torsionBy_eq.mpr
-  intro m
-  -- The characters killed by m are the characters on A/mA.
-  have h := Nat.card_congr
-    (CharacterModule.quotientSMulTopDualEquiv A (Ideal.span {(m : ℤ)})).toEquiv
-  -- Resolve the two integral module structures before rewriting the torsion submodule.
-  rw [Subsingleton.elim (_root_.CharacterModule.instModule ℤ A)
-    (AddCommGroup.toIntModule (CharacterModule A))] at h
-  rw [natCard_characterModule, Submodule.ideal_span_singleton_smul,
-    Submodule.torsionBySet_ideal_span_singleton_eq] at h
-  -- AddSubgroup.torsionBy is the underlying subgroup of the integral torsion submodule.
-  exact (natCard_quotSMulTop_eq_natCard_torsionBy (m : ℤ) (M := A)).symm.trans h
-
 /-- Surjections onto a finite character group count injections into the dual of the source.
 The source need not be finite. -/
 theorem surjCard_characterModule (X A : Type*) [AddCommGroup X] [AddCommGroup A] [Finite A] :
     surjCard X (CharacterModule A) =
       Nat.card {f : A →+ CharacterModule X // Injective f} := by
+  -- CharacterModule M unfolds to M →+ AddCircle (1 : ℚ). There is no double-flip
+  -- lemma for the wrapper, but flipping twice restores both arguments definitionally.
   let e : (X →+ CharacterModule A) ≃ (A →+ CharacterModule X) :=
     ⟨AddMonoidHom.flip, AddMonoidHom.flip, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [surjCard_def]
   refine Nat.card_congr (e.subtypeEquiv fun f ↦ ?_)
+  have he (a : A) (x : X) : e f a x = f x a := AddMonoidHom.flip_apply f x a
   let d := _root_.CharacterModule.dual f.toIntLinearMap
+  have hd (φ : CharacterModule (CharacterModule A)) (x : X) : d φ x = φ (f x) := by
+    dsimp only [d]
+    rw [_root_.CharacterModule.dual_apply]
+    -- The character coercion hides comp from rw. Apply comp_apply directly, since
+    -- f.toIntLinearMap.toAddMonoidHom is definitionally f.
+    exact AddMonoidHom.comp_apply φ f x
   have h : ⇑(e f) = d ∘ CharacterModule.evalLinearEquiv ℤ A := by
     funext a
     ext x
-    exact (_root_.CharacterModule.evalLinearEquiv_apply_apply ℤ a (f x)).symm
+    rw [he, Function.comp_apply, hd, _root_.CharacterModule.evalLinearEquiv_apply_apply]
   rw [h, EquivLike.injective_comp]
-  exact (_root_.CharacterModule.dual_injective_iff_surjective (f := f.toIntLinearMap)).symm
+  simpa only [AddMonoidHom.coe_toIntLinearMap] using
+    (_root_.CharacterModule.dual_injective_iff_surjective (f := f.toIntLinearMap)).symm
 
 /-- For finite abelian groups, surjections in one direction and injections in the other
 direction are equinumerous. -/
