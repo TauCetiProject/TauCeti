@@ -697,7 +697,8 @@ theorem exists_ae_ae_value_le_mul_value_lowerOrder [Nonempty ι] (σ : ℝ) :
   have hx₀ : x₀ ∈ (Omega : Set (EuclideanSpace ℝ ι)) := hball (mem_ball_self (by positivity))
   have hβ0 : 0 ≤ beta := (norm_nonneg _).trans (hb_bound x₀ hx₀)
   have hγ0 : 0 ≤ gamma := (norm_nonneg _).trans (hc_bound x₀ hx₀)
-  refine ae_ae_le_pow_mul_of_forall_mem_closedBall hC₀.le hρ ?_ fun z hz => ?_
+  refine ae_ae_le_pow_mul_of_forall_mem_closedBall
+    (ρ := r / (8 * √(Fintype.card ι : ℝ))) hC₀.le ?_ fun z hz => ?_
   · -- `r < m ρ` since `m > 8 √n`.
     have h8 : 8 * √(Fintype.card ι : ℝ) < m :=
       (Nat.le_ceil _).trans_lt (by simp only [m]; push_cast; linarith)
