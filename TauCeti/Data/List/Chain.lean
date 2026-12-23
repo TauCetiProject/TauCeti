@@ -21,6 +21,10 @@ invariant under rotating the list, and it can be assembled from two chains, one 
 nonempty block to another and one leading back.
 
 The chain relation also holds on every member of the list of consecutive pairs.
+
+A list of labels and multiplicities `(a, k)` spells the list in which every label `a` is repeated
+`k` times. Merging neighbouring entries with the same label gives a list which is not longer, spells
+the same list, and in which consecutive labels are different.
 -/
 
 public section
@@ -86,5 +90,21 @@ theorem IsChain.append_self_of_overlap {l₁ l₂ l₃ l₄ : List α} (h : (l�
   have g : (l₁ ++ l₂ ++ l₃ ++ l₄ ++ l₁).IsChain R := by
     simpa using h.append_overlap (by simpa using h') h₃
   simpa using g.append_overlap (l₃ := l₂ ++ l₃ ++ l₄) (g.prefix ⟨l₁, by simp⟩) h₁
+
+/-- Every list of labels and multiplicities spells the same list of labels as one which is not
+longer and in which consecutive labels are different: adjacent blocks with the same label merge. -/
+theorem exists_isChain_ne_flatMap_replicate_eq (w : List (α × ℕ)) : ∃ w' : List (α × ℕ),
+    w'.length ≤ w.length ∧ (w'.map Prod.fst).IsChain (· ≠ ·) ∧
+      (w.flatMap fun x ↦ replicate x.2 x.1) = w'.flatMap fun x ↦ replicate x.2 x.1 := by
+  induction w with
+  | nil => exact ⟨[], le_rfl, by simp, rfl⟩
+  | cons x w ih =>
+    obtain ⟨w', hlen, hchain, heq⟩ := ih
+    rcases w' with _ | ⟨y, v⟩
+    · exact ⟨[x], by simp, by simp, by simp [heq]⟩
+    by_cases hxy : x.1 = y.1
+    · exact ⟨(y.1, x.2 + y.2) :: v, by simpa using hlen.trans (Nat.le_succ _),
+        by simpa using hchain, by simp [heq, hxy, ← append_assoc]⟩
+    · exact ⟨x :: y :: v, by simpa using hlen, by simpa [hxy] using hchain, by simp [heq]⟩
 
 end List

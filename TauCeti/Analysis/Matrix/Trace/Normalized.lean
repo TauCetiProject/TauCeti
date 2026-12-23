@@ -60,8 +60,8 @@ theorem trace_sub_normalizedTraceCLM_smul_one [DecidableEq n] (M : Matrix n n �
     (M - normalizedTraceCLM M • 1).trace = 0 := by
   cases isEmpty_or_nonempty n
   · exact trace_eq_zero_of_isEmpty _
-  · rw [trace_sub, trace_smul, trace_one, normalizedTraceCLM_apply, smul_eq_mul, mul_right_comm,
-      inv_mul_cancel₀ (by simp), one_mul, sub_self]
+  · simp only [trace_sub, trace_smul, trace_one, normalizedTraceCLM_apply, smul_eq_mul, sub_eq_zero]
+    field_simp
 
 /-- Subtracting its normalized trace, times the identity, from a matrix at most doubles its
 Euclidean operator norm. -/

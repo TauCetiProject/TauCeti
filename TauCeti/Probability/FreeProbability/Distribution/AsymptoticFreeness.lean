@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.FreeProbability.Distribution.Convergence
 public import TauCeti.Probability.FreeProbability.Variables
 import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Data.List.Chain
 
 /-!
 # A criterion for asymptotic freeness
@@ -59,22 +60,6 @@ private theorem powerWord_eq_prod_map_flatMap {A : Type*} [Monoid A] (a : ι →
   induction w with
   | nil => rfl
   | cons x w ih => simpa [powerWord] using congr(a x.1 ^ x.2 * $ih)
-
-/-- Adjacent powers with the same label merge, so that every word of powers spells the same word of
-labels as an alternating one which is not longer. -/
-private theorem exists_isChain_flatMap_replicate_eq (w : List (ι × ℕ)) : ∃ w' : List (ι × ℕ),
-    w'.length ≤ w.length ∧ (w'.map Prod.fst).IsChain (· ≠ ·) ∧
-      (w.flatMap fun x ↦ List.replicate x.2 x.1) = w'.flatMap fun x ↦ List.replicate x.2 x.1 := by
-  induction w with
-  | nil => exact ⟨[], le_rfl, by simp, rfl⟩
-  | cons x w ih =>
-    obtain ⟨w', hlen, hchain, heq⟩ := ih
-    rcases w' with _ | ⟨y, v⟩
-    · exact ⟨[x], by simp, by simp, by simp [heq]⟩
-    by_cases hxy : x.1 = y.1
-    · exact ⟨(y.1, x.2 + y.2) :: v, by simpa using hlen.trans (Nat.le_succ _),
-        by simpa using hchain, by simp [heq, hxy, ← List.append_assoc]⟩
-    · exact ⟨x :: y :: v, by simpa using hlen, by simpa [hxy] using hchain, by simp [heq]⟩
 
 variable {A : T → Type*} {B : Type*} [∀ t, Ring (A t)] [∀ t, Algebra R (A t)] [Ring B] [Algebra R B]
   {φ : (t : T) → A t →ₗ[R] R} {a : (t : T) → ι → A t} {l : Filter T}
@@ -149,7 +134,7 @@ private theorem tendsto_powerWord (hb : IsFreelyIndependentElements ψ b) (hψ :
     simpa [List.length_eq_zero_iff.1 (Nat.le_zero.1 hw), powerWord, hψ] using hφ
   | succ m ih =>
     intro w hw
-    obtain ⟨w', hlen, hchain, heq⟩ := exists_isChain_flatMap_replicate_eq w
+    obtain ⟨w', hlen, hchain, heq⟩ := w.exists_isChain_ne_flatMap_replicate_eq
     simp only [powerWord_eq_prod_map_flatMap, heq]
     simp only [← powerWord_eq_prod_map_flatMap]
     by_cases hm : w'.length ≤ m

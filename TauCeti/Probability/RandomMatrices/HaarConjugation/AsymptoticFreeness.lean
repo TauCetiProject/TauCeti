@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.Matrix.Trace.Normalized
+import TauCeti.Analysis.Matrix.UnitaryGroup.Trace
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Haar.InfinitePi
 import TauCeti.Probability.FreeProbability.Distribution.AsymptoticFreeness
@@ -34,6 +35,11 @@ moments converge as `N → ∞`, and let `U N i` be independent Haar distributed
 almost surely the matrices `U N i * B N i * star (U N i)` converge in moments, under the normalized
 traces, to a freely independent family. The same holds for a pair `(A N, U N * B N * star (U N))`
 in which the first matrix is not conjugated.
+
+Convergence in moments (`TauCeti.TendstoInMoments`) concerns words in the matrices themselves, not
+in their adjoints; for Hermitian matrices these are all the star-moments. The matrices need not be
+Hermitian, but without that assumption the results do not give convergence of the star-moments, and
+hence not asymptotic freeness of the star-algebras which the matrices generate.
 
 The sizes `card (n N)` are arbitrary as long as `∑ (card (n N))⁻²` is finite; this includes
 `n N = Fin (N + 1)`. The coupling of the unitaries for different `N` is arbitrary.
@@ -103,8 +109,7 @@ private theorem normalizedTrace_conj_pow (U : unitaryGroup n ℂ) (B : Matrix n 
         (((U : Matrix n n ℂ) * B * star (U : Matrix n n ℂ)) ^ k) =
       (Fintype.card n : ℂ)⁻¹ * (B ^ k).trace := by
   rw [← Unitary.conjStarAlgAut_apply (S := ℂ) U B, ← map_pow, LinearMap.smul_apply,
-    traceLinearMap_apply, Unitary.conjStarAlgAut_apply, smul_eq_mul]
-  exact congrArg _ (trace_units_conj (Unitary.toUnits U) _)
+    traceLinearMap_apply, trace_conjStarAlgAut, smul_eq_mul]
 
 /-- The value of a word of centred letters is the product of the centred powers of the
 conjugates. -/
@@ -180,9 +185,11 @@ independent Haar distributed unitary matrices of size `card (n N)`, where `ι` i
 `∑ (card (n N))⁻²` is finite, and let `B N i` be deterministic matrices, bounded in operator norm
 uniformly in `N`. If the normalized trace moments of each `B N i` converge to the moments of `s i`,
 for a freely independent family `s`, then almost surely the conjugates
-`U N i * B N i * star (U N i)` converge in moments to `s` under the normalized traces. The matrices
-need not be Hermitian, and nothing is assumed about the joint law of the unitaries for different
-`N`. -/
+`U N i * B N i * star (U N i)` converge in moments to `s` under the normalized traces. Nothing is
+assumed about the joint law of the unitaries for different `N`.
+
+The matrices need not be Hermitian. Without that assumption only the moments without adjoints are
+shown to converge, not the star-moments, so this is weaker than asymptotic star-freeness. -/
 theorem ae_tendstoInMoments_haar_conj_of_iIndepFun
     (hdim : Summable fun N ↦ ((Fintype.card (n N) : ℝ) ^ 2)⁻¹)
     {μ : ∀ N, ι → Measure (unitaryGroup (n N) ℂ)} [∀ N i, IsProbabilityMeasure (μ N i)]
@@ -231,8 +238,11 @@ be Haar distributed unitary matrices of size `card (n N)`, where `∑ (card (n N
 let `A N`, `B N` be deterministic matrices of uniformly bounded operator norm. If the normalized
 trace moments of `A N` and of `B N` converge to the moments of `s 0` and `s 1`, for a freely
 independent pair `s`, then almost surely the pair `(A N, U N * B N * star (U N))` converges in
-moments to `s` under the normalized traces. The matrices need not be Hermitian, and nothing is
-assumed about the joint law of the unitaries for different `N`. -/
+moments to `s` under the normalized traces. Nothing is assumed about the joint law of the unitaries
+for different `N`.
+
+The matrices need not be Hermitian. Without that assumption only the moments without adjoints are
+shown to converge, not the star-moments, so this is weaker than asymptotic star-freeness. -/
 theorem ae_tendstoInMoments_haar_conj
     (hdim : Summable fun N ↦ ((Fintype.card (n N) : ℝ) ^ 2)⁻¹)
     {μ : ∀ N, Measure (unitaryGroup (n N) ℂ)} [∀ N, IsProbabilityMeasure (μ N)]

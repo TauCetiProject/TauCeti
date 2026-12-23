@@ -110,10 +110,20 @@ private theorem hasDerivAt_conjWord (i : ι) (H : selfAdjoint (Matrix n n ℂ))
           Unitary.conjStarAlgAut ℂ _ (U x.1) x.2 * (Complex.I • (H : Matrix n n ℂ)) else 0) 0 := by
       by_cases h : x.1 = i
       · subst h
-        have := HasDerivAt.fun_mul
-          (HasDerivAt.mul_const hexp (Unitary.conjStarAlgAut ℂ _ (U x.1) x.2)) hstar
-        simpa [Unitary.conjStarAlgAut_apply, mul_assoc, H.property.star_eq, sub_eq_add_neg]
-          using this
+        set Y := Unitary.conjStarAlgAut ℂ _ (U x.1) x.2
+        have hconj : (fun t : ℝ ↦ Unitary.conjStarAlgAut ℂ _
+            ((Pi.mulSingle x.1 (selfAdjoint.expUnitary (t • H)) * U : ι → unitaryGroup n ℂ) x.1)
+              x.2) = fun t ↦ (selfAdjoint.expUnitary (t • H) : Matrix n n ℂ) * Y *
+            star (selfAdjoint.expUnitary (t • H) : Matrix n n ℂ) := by
+          funext t
+          rw [Pi.mul_apply, Pi.mulSingle_eq_same, Unitary.conjStarAlgAut_mul_apply,
+            Unitary.conjStarAlgAut_apply]
+        have hskew : star (Complex.I • (H : Matrix n n ℂ)) = -(Complex.I • (H : Matrix n n ℂ)) := by
+          rw [star_smul, selfAdjoint.star_val_eq, Complex.star_def, Complex.conj_I, neg_smul]
+        have h := (hexp.mul_const Y).fun_mul hstar
+        simp only [zero_smul, selfAdjoint.expUnitary_zero, OneMemClass.coe_one, one_mul, star_one,
+          mul_one, hskew, mul_neg, ← sub_eq_add_neg] at h
+        rwa [hconj, ite_eq_left rfl]
       · simpa [h] using hasDerivAt_const (0 : ℝ) (Unitary.conjStarAlgAut ℂ _ (U x.1) x.2)
     simpa only [zero_smul, selfAdjoint.expUnitary_zero, Pi.mulSingle_one, one_mul] using
       HasDerivAt.fun_mul hx ih

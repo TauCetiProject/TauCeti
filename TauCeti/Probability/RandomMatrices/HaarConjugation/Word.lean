@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Analysis.Matrix.UnitaryGroup.Trace
 
 /-!
 # Words in unitary conjugates of matrices
@@ -87,8 +88,7 @@ theorem conjWord_mul_left (g : unitaryGroup n ℂ) (U : ι → unitaryGroup n �
 theorem trace_conjWord_mul_left (g : unitaryGroup n ℂ) (U : ι → unitaryGroup n ℂ)
     (w : List (ι × Matrix n n ℂ)) :
     (conjWord (fun i ↦ g * U i) w).trace = (conjWord U w).trace := by
-  rw [conjWord_mul_left, Unitary.conjStarAlgAut_apply]
-  exact trace_units_conj (Unitary.toUnits g) _
+  rw [conjWord_mul_left, trace_conjStarAlgAut]
 
 /-- The value of a word depends continuously on the unitaries. -/
 theorem continuous_conjWord (w : List (ι × Matrix n n ℂ)) :

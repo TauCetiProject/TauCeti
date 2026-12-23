@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomMatrices.HaarConjugation.SchwingerDyson
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Trace.Normalized
+import TauCeti.Analysis.Matrix.UnitaryGroup.Trace
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -73,8 +74,7 @@ private theorem conj_wordTrace (U : ι → unitaryGroup n ℂ) (w : List (ι × 
 /-- The normalized trace of a word whose single letter has trace zero vanishes. -/
 private theorem wordTrace_singleton_of_trace_eq_zero (U : ι → unitaryGroup n ℂ)
     {x : ι × Matrix n n ℂ} (hx : x.2.trace = 0) : wordTrace U [x] = 0 := by
-  rw [wordTrace, conjWord_singleton, Unitary.conjStarAlgAut_apply]
-  exact mul_eq_zero_of_right _ ((trace_units_conj (Unitary.toUnits (U x.1)) x.2).trans hx)
+  rw [wordTrace, conjWord_singleton, trace_conjStarAlgAut, hx, mul_zero]
 
 private theorem wordTrace_nil [Nonempty n] (U : ι → unitaryGroup n ℂ) :
     wordTrace U ([] : List (ι × Matrix n n ℂ)) = 1 := by
@@ -88,8 +88,8 @@ private theorem wordTrace_cons_append_singleton (U : ι → unitaryGroup n ℂ)
       wordTrace U ((x.1, y.2 * x.2 - s • 1) :: v) + s * wordTrace U v := by
   simp only [wordTrace, conjWord_cons, conjWord_append, conjWord_nil, map_sub, map_mul, map_smul,
     map_one, mul_one, ← hxy]
-  rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, sub_mul, trace_sub, smul_mul,
-    Matrix.one_mul, trace_smul, smul_eq_mul]
+  rw [trace_mul_cycle' _ (conjWord U v), ← Matrix.mul_assoc]
+  simp only [sub_mul, trace_sub, smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul]
   ring
 
 /-- The hypotheses on a centred alternating word of length at most `m` with letters of norm at most
@@ -108,6 +108,11 @@ private theorem IsCentredWord.of_infix {m : ℕ} {D : ℝ} {w w' : List (ι × M
   isChain := hw.isChain.infix (h.map _)
   trace_eq_zero x hx := hw.trace_eq_zero x (h.subset hx)
   norm_le x hx := hw.norm_le x (h.subset hx)
+
+private theorem IsCentredWord.mono_norm {m : ℕ} {D D' : ℝ} {w : List (ι × Matrix n n ℂ)}
+    (hw : IsCentredWord m D w) (h : D ≤ D') : IsCentredWord m D' w where
+  __ := hw
+  norm_le x hx := (hw.norm_le x hx).trans h
 
 section
 
@@ -138,9 +143,7 @@ private theorem integral_norm_sq_wordTrace_cons_append_le {m : ℕ} {D K : ℝ} 
   have hlen : v.length + 1 ≤ m := by simpa using hw.length_le
   have hinfix : v <:+: x :: (v ++ [y]) := ⟨[x], [y], by simp⟩
   have hv' : IsCentredWord m (2 * D ^ 2) v :=
-    ⟨hv, by omega, hw.isChain.infix (hinfix.map _),
-      fun z hz ↦ hw.trace_eq_zero z (hinfix.subset hz),
-      fun z hz ↦ (hw.norm_le z (hinfix.subset hz)).trans hD2⟩
+    { (hw.of_infix hinfix hv).mono_norm hD2 with length_le := by omega }
   have hz' : IsCentredWord m (2 * D ^ 2) ((x.1, y.2 * x.2 - s • 1) :: v) := by
     refine ⟨List.cons_ne_nil _ _, hlen, ?_, ?_, ?_⟩
     · exact hw.isChain.infix (l₁ := x.1 :: v.map Prod.fst) ⟨[], [y.1], by simp⟩
@@ -450,8 +453,7 @@ private theorem integral_norm_sq_wordTrace_le_succ [Countable ι] [Nonempty n]
       { hw.of_infix (List.prefix_append _ _).isInfix (List.cons_ne_nil _ _) with
         length_le := hlen }
     refine (integral_norm_sq_wordTrace_append_le hD hy hw.norm_le).trans ((add_le_add_left
-      (integral_splitBound_sq_le hD (fun w hw ↦ hK w ⟨hw.ne_nil, hw.length_le, hw.isChain,
-        hw.trace_eq_zero, fun z hz ↦ (hw.norm_le z hz).trans (by nlinarith)⟩) hu
+      (integral_splitBound_sq_le hD (fun w hw ↦ hK w (hw.mono_norm (by nlinarith))) hu
         (by simpa using hxy)) _).trans ?_)
     rw [← mul_div_assoc, ← add_div]
     refine div_le_div_of_nonneg_right

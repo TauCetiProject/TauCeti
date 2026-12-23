@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Analysis.Matrix.MeasurableSpace
+public import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Law.MultiplicativeConvolution
-public import TauCeti.Probability.RandomMatrix.SpectralMeasure.Moments
 import TauCeti.Probability.RandomMatrices.HaarConjugation.AsymptoticFreeness
+import TauCeti.Probability.RandomMatrix.SpectralMeasure.Moments
 
 /-!
 # Free convolutions as spectral limits of Haar conjugated matrices
@@ -112,7 +113,8 @@ theorem ae_tendsto_spectralMeasure_add_haar_conj
   · rw [hfree.law_add hφ (by decide) (hs 0) (hs 1), h0, h1, ProbabilityMeasure.coe_mk]
   · have hk := hω.tendsto_jointDistribution ((FreeAlgebra.ι ℂ 0 + FreeAlgebra.ι ℂ 1) ^ k)
     simp only [jointDistribution_apply, map_pow, map_add, FreeAlgebra.lift_ι_apply] at hk
-    simpa using hk
+    simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, LinearMap.smul_apply,
+      traceLinearMap_apply, smul_eq_mul, PositiveLinearMap.coe_toLinearMap] using hk
 
 /-- **The free multiplicative convolution as a spectral limit** (Anderson–Guionnet–Zeitouni,
 Corollary 5.4.11 (iii)). Let `B N` be deterministic Hermitian matrices and `C N` deterministic
@@ -148,9 +150,10 @@ theorem ae_tendsto_spectralMeasure_mul_haar_conj_mul_conjTranspose
     (Measure.isCompact_support_freeMulConv α β) Measure.measure_compl_support fun k ↦ ?_
   rw [ProbabilityMeasure.coe_mk, ← h0, ← h1, RCLike.ofReal_eq_complex_ofReal,
     hfree.ofReal_integral_pow_freeMulConv_law hφ (by decide) hpos (hs 1)]
-  simp only [Matrix.trace_mul_pow_comm _ (C _)ᴴ, ← Matrix.mul_assoc]
+  simp only [Matrix.trace_mul_pow_comm _ (C _)ᴴ]
   have hk := hω.tendsto_jointDistribution ((FreeAlgebra.ι ℂ 0 * FreeAlgebra.ι ℂ 1) ^ k)
   simp only [jointDistribution_apply, map_pow, map_mul, FreeAlgebra.lift_ι_apply] at hk
-  simpa [Matrix.mul_assoc] using hk
+  simpa only [Matrix.cons_val_zero, Matrix.cons_val_one, LinearMap.smul_apply,
+    traceLinearMap_apply, smul_eq_mul, PositiveLinearMap.coe_toLinearMap, Matrix.mul_assoc] using hk
 
 end TauCeti
