@@ -35,10 +35,14 @@ turns it into a series for `ψ(1 + z)` alone. The sums below run over `k : ℕ` 
 
 ## Main results
 
-* `TauCeti.hasSum_logGamma_two_add`: the series of `logGamma (2 + z)` for `‖z‖ < 2`;
+* `TauCeti.hasSum_logGamma_two_add_sub_one_sub_eulerMascheroniConstant_mul`: the series of
+  `logGamma (2 + z) − (1 − γ) z` for `‖z‖ < 2`;
 * `Complex.Gamma_one_add_eq_exp`: the exponential form of `Γ(1 + z)` for `‖z‖ < 2` (DLMF 5.7.3);
-* `Complex.hasSum_digamma_two_add`: the series of `ψ(2 + z)` for `‖z‖ < 2`;
-* `Complex.hasSum_digamma_two_add_add_digamma_two_sub`: its even part, with the odd zeta values;
+* `Complex.hasSum_digamma_two_add_sub_one_sub_eulerMascheroniConstant`: the series of
+  `ψ(2 + z) − (1 − γ)` for `‖z‖ < 2`;
+* `Complex.hasSum_one_sub_eulerMascheroniConstant_sub_digamma_two_add_add_digamma_two_sub_div_two`:
+  the series of `1 − γ − (ψ(2 + z) + ψ(2 − z)) / 2`, the negated even part of the previous one,
+  in the odd zeta values;
 * `Complex.digamma_one_add_eq_tsum_odd`: the series of `ψ(1 + z)` in the odd zeta values for
   `‖z‖ < 2` and `z ≠ ±1` (DLMF 5.7.5).
 
@@ -66,7 +70,8 @@ namespace TauCeti
 
 /-- For `‖z‖ < 2`,
 `logGamma (2 + z) − (1 − γ) z = ∑_{k ≥ 0} (−1)ᵏ (ζ(k + 2) − 1) z^{k+2} / (k + 2)`. -/
-theorem hasSum_logGamma_two_add {z : ℂ} (hz : ‖z‖ < 2) :
+theorem hasSum_logGamma_two_add_sub_one_sub_eulerMascheroniConstant_mul {z : ℂ}
+    (hz : ‖z‖ < 2) :
     HasSum (fun k : ℕ ↦ (-1) ^ k * (riemannZeta (k + 2) - 1) * z ^ (k + 2) / (k + 2))
       (logGamma (2 + z) - (1 - Real.eulerMascheroniConstant) * z) := by
   have hd : DifferentiableOn ℂ
@@ -102,14 +107,14 @@ theorem Gamma_one_add_eq_exp {z : ℂ} (hz : ‖z‖ < 2) :
       ∑' k : ℕ, (-1) ^ k * (riemannZeta (k + 2) - 1) * z ^ (k + 2) / (k + 2)) := by
   rcases eq_or_ne (1 + z) 0 with h0 | h0
   · simp [h0]
-  rw [(TauCeti.hasSum_logGamma_two_add hz).tsum_eq,
+  rw [(TauCeti.hasSum_logGamma_two_add_sub_one_sub_eulerMascheroniConstant_mul hz).tsum_eq,
     show z * (1 - Real.eulerMascheroniConstant) + (TauCeti.logGamma (2 + z) -
       (1 - Real.eulerMascheroniConstant) * z) = TauCeti.logGamma (2 + z) by ring,
     TauCeti.exp_logGamma (mem_slitPlane_iff.2 (.inl (re_two_add_pos hz))),
     show (2 : ℂ) + z = 1 + z + 1 by ring, Gamma_add_one _ h0, inv_mul_cancel_left₀ h0]
 
 /-- For `‖z‖ < 2`, `ψ(2 + z) − (1 − γ) = ∑_{k ≥ 0} (−1)ᵏ (ζ(k + 2) − 1) z^{k+1}`. -/
-theorem hasSum_digamma_two_add {z : ℂ} (hz : ‖z‖ < 2) :
+theorem hasSum_digamma_two_add_sub_one_sub_eulerMascheroniConstant {z : ℂ} (hz : ‖z‖ < 2) :
     HasSum (fun k : ℕ ↦ (-1) ^ k * (riemannZeta (k + 2) - 1) * z ^ (k + 1))
       (digamma (2 + z) - (1 - Real.eulerMascheroniConstant)) := by
   have hd : DifferentiableOn ℂ
@@ -135,11 +140,13 @@ theorem hasSum_digamma_two_add {z : ℂ} (hz : ‖z‖ < 2) :
 
 /-- The even part of the series of `ψ(2 + z)`, in which only the odd zeta values occur: for
 `‖z‖ < 2`, `1 − γ − (ψ(2 + z) + ψ(2 − z)) / 2 = ∑_{k ≥ 0} (ζ(2k + 3) − 1) z^{2k+2}`. -/
-theorem hasSum_digamma_two_add_add_digamma_two_sub {z : ℂ} (hz : ‖z‖ < 2) :
+theorem hasSum_one_sub_eulerMascheroniConstant_sub_digamma_two_add_add_digamma_two_sub_div_two
+    {z : ℂ} (hz : ‖z‖ < 2) :
     HasSum (fun k : ℕ ↦ (riemannZeta (2 * k + 3) - 1) * z ^ (2 * k + 2))
       (1 - Real.eulerMascheroniConstant - (digamma (2 + z) + digamma (2 - z)) / 2) := by
-  have h := ((hasSum_digamma_two_add hz).add
-    (hasSum_digamma_two_add (z := -z) (by rwa [norm_neg]))).mul_left (-1 / 2)
+  have h := ((hasSum_digamma_two_add_sub_one_sub_eulerMascheroniConstant hz).add
+    (hasSum_digamma_two_add_sub_one_sub_eulerMascheroniConstant (z := -z)
+      (by rwa [norm_neg]))).mul_left (-1 / 2)
   rw [← sub_eq_add_neg 2 z] at h
   -- the terms of even index `k` cancel, so the sum runs over `k = 2j + 1`
   have hinj : Function.Injective fun j : ℕ ↦ 2 * j + 1 := fun a b h ↦ by simpa using h
@@ -178,7 +185,8 @@ theorem digamma_one_add_eq_tsum_odd {z : ℂ} (hz : ‖z‖ < 2) (hz₁ : z ≠ 
   have h₂ (m : ℕ) : 1 - z ≠ -m := fun h ↦ hint (m + 1) (by push_cast; linear_combination -h)
   have hp : 1 + z ≠ 0 := by simpa using h₁ 0
   have hm : 1 - z ≠ 0 := by simpa using h₂ 0
-  rw [(hasSum_digamma_two_add_add_digamma_two_sub hz).tsum_eq,
+  rw [(hasSum_one_sub_eulerMascheroniConstant_sub_digamma_two_add_add_digamma_two_sub_div_two
+      hz).tsum_eq,
     show (2 : ℂ) + z = 1 + z + 1 by ring, show (2 : ℂ) - z = 1 - z + 1 by ring,
     digamma_apply_add_one _ h₁, digamma_apply_add_one _ h₂, digamma_one_sub hint, add_comm 1 z,
     digamma_apply_add_one _ hnat]
