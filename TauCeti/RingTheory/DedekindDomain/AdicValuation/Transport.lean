@@ -50,6 +50,8 @@ how an automorphism permuting the places above a given place acts on their compl
   its identity, composition, and inverse laws, `valued_adicCompletionCongr` (it preserves the
   valuations) and `adicCompletionCongr_mem_adicCompletionIntegers_iff` (so it carries the local
   integers onto the local integers).
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersCongr`: its restriction
+  `𝒪_v ≃+* 𝒪'_w` to the local integers.
 
 The ideal-level input this rests on — that `Ideal.map e` preserves divisibility and
 factorisation multiplicities, and that Mathlib's `equivOfRingEquiv` is `Ideal.map e` on
@@ -266,6 +268,38 @@ theorem adicCompletionCongr_mem_adicCompletionIntegers_iff {x : v.adicCompletion
   rw [mem_adicCompletionIntegers, mem_adicCompletionIntegers, valued_adicCompletionCongr]
 
 end Completion
+
+section CompletionIntegers
+
+variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
+  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
+  [IsFractionRing R' K'] (v : HeightOneSpectrum R) (w : HeightOneSpectrum R')
+
+/-- The isomorphism of local integers `𝒪_v ≃+* 𝒪'_w`: the restriction of
+`adicCompletionCongr`. -/
+noncomputable def adicCompletionIntegersCongr (σ : K ≃+* K')
+    (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) :
+    v.adicCompletionIntegers K ≃+* w.adicCompletionIntegers K' where
+  toFun x := ⟨adicCompletionCongr v w σ hσ x,
+    (adicCompletionCongr_mem_adicCompletionIntegers_iff hσ).2 x.property⟩
+  invFun y := ⟨(adicCompletionCongr v w σ hσ).symm y,
+    (adicCompletionCongr_mem_adicCompletionIntegers_iff hσ).1 (by
+      rw [RingEquiv.apply_symm_apply]; exact y.property)⟩
+  left_inv x := Subtype.ext <| (adicCompletionCongr v w σ hσ).symm_apply_apply x
+  right_inv y := Subtype.ext <| (adicCompletionCongr v w σ hσ).apply_symm_apply y
+  map_mul' x y := Subtype.ext <| map_mul _ (x : v.adicCompletion K) y
+  map_add' x y := Subtype.ext <| map_add _ (x : v.adicCompletion K) y
+
+variable {v w} in
+/-- `adicCompletionIntegersCongr` is `adicCompletionCongr` on the local integers. -/
+@[simp]
+theorem coe_adicCompletionIntegersCongr_apply {σ : K ≃+* K'}
+    (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) (x : v.adicCompletionIntegers K) :
+    (adicCompletionIntegersCongr v w σ hσ x : w.adicCompletion K') =
+      adicCompletionCongr v w σ hσ x :=
+  (rfl)
+
+end CompletionIntegers
 
 end IsDedekindDomain.HeightOneSpectrum
 
