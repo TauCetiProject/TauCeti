@@ -81,16 +81,6 @@ theorem Algebra.TensorProduct.comm_smul_left {R A B : Type*} [CommSemiring R] [S
 
 namespace Algebra.TensorProduct
 
-/-- A central element of the right algebra gives a central pure tensor `1 ⊗ q`. -/
-theorem commute_one_tmul_of_forall {R A B : Type*} [CommSemiring R] [NonAssocSemiring A]
-    [NonUnitalNonAssocSemiring B] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
-    [Module R B] [SMulCommClass R B B] [IsScalarTower R B B]
-    (q : B) (hq : ∀ b, Commute q b)
-    (c : A ⊗[R] B) : Commute ((1 : A) ⊗ₜ[R] q) c := by
-  induction c using TensorProduct.inductionOn with
-  | tmul a b => exact (Commute.one_left a).tmul (hq b)
-  | add c c' hc hc' => exact hc.add_right hc'
-
 section Idempotents
 
 variable {R A B T U : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]

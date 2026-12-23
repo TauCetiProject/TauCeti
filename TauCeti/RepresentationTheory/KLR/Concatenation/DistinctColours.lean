@@ -80,45 +80,6 @@ section Crossing
 
 variable {n : ℕ}
 
-/-- **A dot on strand `n` passes through the cut crossing.** For distinct colours `i ≠ j`,
-`yₙ ψₙ (e(n, i) ⊗ e(j)) = ψₙ (e(n, i) ⊗ e(j)) yₙ₊₁`. -/
-private theorem y_mul_psi_mul_concat {i j : I} (hij : i ≠ j) :
-    y (P := P) ⟨n, by omega⟩ * (psi ⟨n, by omega⟩ *
-        concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j)) =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
-          concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) *
-        y ⟨n + 1, by omega⟩ := by
-  refine eq_of_forall_mul_e_eq fun s ↦ ?_
-  simp only [mul_assoc, (commute_y_e (⟨n + 1, by omega⟩ : Fin (n + 1 + 1)) s).eq]
-  rw [← mul_assoc (concat P (n + 1) 1 _) (e s), concat_lastColorIdempotent_tmul_e_mul_e]
-  split_ifs with hs
-  · have hne : s ⟨n, by omega⟩ ≠ s ⟨n + 1, by omega⟩ := by rw [hs.1, hs.2]; exact hij
-    rw [← (commute_y_e (⟨n + 1, by omega⟩ : Fin (n + 1 + 1)) s).eq, ← mul_assoc, ← mul_assoc]
-    exact (psi_mul_y_mul_e_of_ne (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ s hne).symm
-  · simp
-
-/-- **One strand of colour `j` passes through the crossing from a strand of colour `i ≠ j`.**
-Placing `p ∈ R₁` on strand `n` before the cut crossing `ψₙ (e(n, i) ⊗ e(j))` is placing it on
-strand `n + 1` after it. -/
-theorem blockMap_mul_psi_mul_concat_lastColorIdempotent_tmul_e {i j : I} (hij : i ≠ j)
-    (p : QuiverHeckeAlgebra P 1) :
-    blockMap P n 1 (n + 1 + 1) (by omega) p * (psi ⟨n, by omega⟩ *
-        concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j)) =
-      psi (P := P) (n := n + 1 + 1) ⟨n, by omega⟩ *
-          concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j) *
-        blockMap P (n + 1) 1 (n + 1 + 1) (by omega) p := by
-  refine map_mul_eq_mul_map_of_generators _ _ _ (fun l ↦ ?_) (fun r ↦ ?_) (fun r ↦ r.elim0) p
-  · have hc : Commute (concat P (n + 1) 1 (lastColorIdempotent P n i ⊗ₜ[k] e fun _ ↦ j))
-        (blockMap P (n + 1) 1 (n + 1 + 1) (by omega) (e l)) := by
-      rw [concat_lastColorIdempotent_tmul_e]
-      refine Commute.mul_left (commute_blockMap _ _ (by omega) _ _) ?_
-      rw [commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand _ _).eq]
-    rw [← mul_assoc,
-      blockMap_e_mul_psi_of_swap ⟨n, by omega⟩ (by omega) (by omega) (Equiv.swap_apply_right _ _),
-      mul_assoc, ← hc.eq, mul_assoc]
-  · rw [Fin.fin_one_eq_zero r, blockMap_y, blockMap_y]
-    exact y_mul_psi_mul_concat hij
-
 /-- Moving a one-strand element and an element of the first `n + 1` strands across the cut
 crossing assembles them into the image of concatenation. -/
 private theorem blockMap_mul_psi_mul_concat_mul_blockMap {i j : I} (hij : i ≠ j)
@@ -274,7 +235,7 @@ private theorem lastColorIdempotent_mul_psi_prod_lastLetterShuffleWord {u : Perm
       (commute_blockMap_lastColorIdempotent (n := n + 1) _ i).symm.left_comm]
     rw [lastColorIdempotent_def,
       blockMap_e_mul_psi_of_swap ⟨n, by omega⟩ (by omega) (by omega) (Equiv.swap_apply_left _ _)]
-  · rw [lastLetterShuffleWord_of_not_isLastLetterCrossingShuffle n hu h]
+  · rw [lastLetterShuffleWord_eq_nil_of_isMinimalCosetRep_of_not_isLastLetterCrossingShuffle n hu h]
     simp only [List.map_nil, List.prod_nil, one_mul, mul_one, concat_tmul, map_one,
       lastColorIdempotent_def]
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.OneStrand
 public import TauCeti.RepresentationTheory.KLR.Symmetries.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
-public import TauCeti.RingTheory.TensorProduct.Basic
+public import Mathlib.Algebra.Central.TensorProduct
 
 /-!
 # Concatenation of quiver Hecke algebras
@@ -581,7 +581,8 @@ theorem commute_blockMap_last_of_mem_range_concat {n : ℕ} (b : QuiverHeckeAlge
 theorem commute_one_tmul {n : ℕ} (q : QuiverHeckeAlgebra P 1)
     (c : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P 1) :
     Commute ((1 : QuiverHeckeAlgebra P n) ⊗ₜ[k] q) c := by
-  exact Algebra.TensorProduct.commute_one_tmul_of_forall q (commute_oneStrand q) c
+  exact (Subalgebra.mem_center_iff.mp (Algebra.TensorProduct.includeRight_map_center_le k _ _
+    ⟨q, Subalgebra.mem_center_iff.mpr (fun b ↦ commute_oneStrand b q), rfl⟩) c).symm
 
 end Concat
 

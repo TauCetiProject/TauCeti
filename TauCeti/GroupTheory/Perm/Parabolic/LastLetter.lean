@@ -234,7 +234,8 @@ theorem wordProd_lastLetterShuffleWord (u : Perm (Fin (n + 1 + 1))) :
   · exact (permCoxeterSystem _).wordProd_reducedWord u
 
 /-- A shuffle without a last crossing has the empty word. -/
-theorem lastLetterShuffleWord_of_not_isLastLetterCrossingShuffle {u : Perm (Fin (n + 1 + 1))}
+theorem lastLetterShuffleWord_eq_nil_of_isMinimalCosetRep_of_not_isLastLetterCrossingShuffle
+    {u : Perm (Fin (n + 1 + 1))}
     (hu : (permCoxeterSystem (n + 1 + 1)).IsMinimalCosetRep (blockParabolicSet (n + 1) 1) u)
     (h : ¬ IsLastLetterCrossingShuffle n u) : lastLetterShuffleWord n u = [] := by
   have hu1 : u = 1 := by
