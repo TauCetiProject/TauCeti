@@ -7,8 +7,13 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Address
 import Mathlib.Algebra.BigOperators.Ring.List
+import Mathlib.Algebra.Order.Group.Abs
+import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Algebra.Ring.Nat
+import TauCeti.Data.List.AppendCons
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Data.List.Chain
+public import Mathlib.Data.List.GetD
 
 /-!
 # The discrete contour of a plane tree or forest
@@ -21,7 +26,10 @@ the traversal. The root-only tree has contour `[0]`, and a tree with `n` vertice
 so each vertex accounts for two ticks.
 
 The main results give the defining equations, the two zero endpoints and unit steps, and identify
-the maximum contour height with `PlaneTree.height`. This file contains only the discrete sequence,
+the maximum contour height with `PlaneTree.height`. Read with `List.getD` and the default `0`, two
+successive heights differ by at most one, also past the end
+(`PlaneTree.abs_contour_getD_succ_sub_le_one`). The contour determines an unlabelled plane tree
+(`PlaneTree.contour_injective`). This file contains only the discrete sequence,
 not interpolation, address-valued walks, first visits, mirrors or the Dyck bijection.
 
 ## References
@@ -141,6 +149,30 @@ theorem isChain_contour (t : PlaneTree α) :
       exact ⟨ih s hs, head?_contour s, getLast?_contour s⟩
     simpa only [List.flatMap_map, Function.comp_def] using isChain_contour_blocks _ hcs
 
+/-- From its last step `2 * (n - 1)` on, the contour of a tree with `n` vertices is at height zero;
+past the end the heights are read as zero. -/
+theorem contour_getD_of_le {t : PlaneTree α} {k : ℕ} (hk : 2 * (t.size - 1) ≤ k) :
+    t.contour.getD k 0 = 0 := by
+  have ht := t.size_pos
+  rcases hk.eq_or_lt with rfl | hk
+  · have h := t.getLast?_contour
+    rw [List.getLast?_eq_getElem?, length_contour,
+      show 2 * t.size - 1 - 1 = 2 * (t.size - 1) by omega] at h
+    simp [List.getD_eq_getElem?_getD, h]
+  · exact List.getD_eq_default _ _ (by rw [length_contour]; omega)
+
+/-- Two successive contour heights differ by at most one. Past the end of the contour, which is at
+height zero, the heights are read as zero. -/
+theorem abs_contour_getD_succ_sub_le_one (t : PlaneTree α) (k : ℕ) :
+    |(t.contour.getD (k + 1) 0 : ℤ) - t.contour.getD k 0| ≤ 1 := by
+  rcases lt_or_ge (k + 1) t.contour.length with hk | hk
+  · have := List.isChain_iff_getElem.1 t.isChain_contour k hk
+    rw [List.getD_eq_getElem _ _ hk, List.getD_eq_getElem _ _ (Nat.lt_of_succ_lt hk), abs_le]
+    omega
+  · rw [length_contour] at hk
+    rw [contour_getD_of_le (by omega), contour_getD_of_le (by omega)]
+    simp
+
 private theorem le_height_of_contour_mem (t : PlaneTree α) {n : ℕ}
     (hn : n ∈ t.contour) : n ≤ t.height := by
   induction t generalizing n with
@@ -178,6 +210,19 @@ private theorem vertex_depth_mem_contour (t : PlaneTree α) {u : List ℕ}
   exact le_antisymm
     (List.max_le_of_forall_le t.contour t.height fun _ hn ↦ le_height_of_contour_mem t hn)
     (List.le_max_of_le (vertex_depth_mem_contour t hu) hlen.ge)
+
+/-- **The contour determines an unlabelled plane tree**, that is, a plane tree whose labels are in a
+type with at most one element. -/
+theorem contour_injective [Subsingleton α] :
+    Function.Injective (contour : PlaneTree α → List ℕ) := by
+  intro t
+  induction t with
+  | step a ts ih =>
+    rintro ⟨b, ts'⟩ h
+    rw [contour_node, contour_node, List.cons_inj_right] at h
+    have hts : ts = ts' := List.eq_of_flatMap_append_singleton_eq (by simp)
+      (fun t ht t' _ h' ↦ ih t ht (List.map_injective_iff.2 Nat.succ_injective h')) h
+    rw [hts, Subsingleton.elim a b]
 
 end PlaneTree
 
