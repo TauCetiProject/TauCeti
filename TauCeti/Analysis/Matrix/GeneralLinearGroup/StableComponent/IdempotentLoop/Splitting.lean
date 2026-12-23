@@ -73,6 +73,8 @@ private theorem exists_nsmul_add_mk_eq_of_joined {n : ℕ} {e f : Matrix (Fin n)
     have hij : Continuous fun q : AddCircle T × I ↦ (γ q.2).val i j :=
       ((Units.continuous_val.comp γ.continuous).comp continuous_snd).matrix_elem i j
     exact hij.eval continuous_fst
+  -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`), so
+  -- `hγ` applies as is.
   open scoped Matrix.Norms.Operator in
   exact he.exists_nsmul_add_mk_eq_of_homotopy hf hγ
     (fun x s ↦ by

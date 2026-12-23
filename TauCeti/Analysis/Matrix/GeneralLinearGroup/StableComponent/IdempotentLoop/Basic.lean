@@ -372,17 +372,17 @@ theorem map_evalRingHom_idempotentLoopHom (x : GrothendieckAddGroup (IdempotentM
   refine congrArg _ (congrArg _ (Units.ext ?_))
   simp
 
-/-- The class of the scalar loop `zᴺ` of size `m` is the image of `N • [1ₘ]` under the loop
+/-- The class of the scalar loop `zᴺ` of size `m`, for an integer `N`, is the image of `N • [1ₘ]` under the loop
 homomorphism. -/
-theorem mk_scalar_fourierUnit (m N : ℕ) :
+theorem mk_scalar_fourierUnit (m : ℕ) (N : ℤ) :
     mk _ m (GeneralLinearGroup.scalar (Fin m) (AddCircle.fourierUnit B N)) =
       (idempotentLoopHom B T (N • GrothendieckAddGroup.of
         (IdempotentMonoid.mk (1 : Matrix (Fin m) (Fin m) B) .one))).toMul := by
   have h1 : (GeneralLinearGroup.scalar (Fin m) (AddCircle.fourierUnit B 1)).val =
       linearLoop T 1 := by
     rw [linearLoop_one, GeneralLinearGroup.coe_scalar, scalar_apply]
-  rw [map_nsmul, idempotentLoopHom_of_mk .one h1]
-  simp only [toMul_nsmul, toMul_ofMul, ← map_pow, AddCircle.fourierUnit_one_pow]
+  rw [map_zsmul, idempotentLoopHom_of_mk .one h1]
+  simp only [toMul_zsmul, toMul_ofMul, ← map_zpow, AddCircle.fourierUnit_one_zpow]
 
 /-- A matrix of loops joined to the loop of an idempotent `e` has the image of `[e]` as its
 class. -/
@@ -447,7 +447,7 @@ theorem exists_eq_map_constRingHom_mul_idempotentLoopHom
     ⟨_, mk_eq_map_constRingHom_mul_idempotentLoopHom hP'⟩
   refine ⟨mk B n c, k - N • GrothendieckAddGroup.of
     (IdempotentMonoid.mk (1 : Matrix (Fin m) (Fin m) B) .one), ?_⟩
-  rw [map_sub, toMul_sub, ← mk_scalar_fourierUnit, ← mul_div_assoc, eq_div_iff_mul_eq', mul_comm x,
+  rw [map_sub, toMul_sub, ← natCast_zsmul, ← mk_scalar_fourierUnit, ← mul_div_assoc, eq_div_iff_mul_eq', mul_comm x,
     hPx, hk]
 
 end Banach

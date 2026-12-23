@@ -168,6 +168,7 @@ private theorem IsLoop.pencilIdempotent_map {S : Type*} [NormedRing S] [NormedAl
     rw [pencilSlope, pencilSlope, ← h1, ← hS]
     simp only [← AlgHom.mapMatrix_apply]
     rw [map_mul, hp.isUnit_companionPencil_one.map_ringInverse]
+  -- The operator-norm topology is the entrywise one by `rfl` (`linftyOpTopologicalSpace_eq`).
   have hφ' : Continuous (φ.mapMatrix (m := Fin (d + 1))) :=
     (continuous_id.matrix_map hφ).congr fun M ↦ (AlgHom.mapMatrix_apply φ M).symm
   rw [pencilIdempotent, pencilIdempotent, ← hy, ← AlgHom.mapMatrix_apply,
@@ -178,6 +179,8 @@ private theorem mk_pencilIdempotent_eq {p : I → R[X]} (hp : ∀ s, IsLoop d (p
     (hc : ∀ k, Continuous fun s ↦ (p s).coeff k) :
     IdempotentMonoid.mk _ (isIdempotentElem_pencilIdempotent d (p 0)) =
       IdempotentMonoid.mk _ (isIdempotentElem_pencilIdempotent d (p 1)) := by
+  -- Entrywise continuity suffices: the operator-norm topology is the entrywise one by `rfl`
+  -- (`linftyOpTopologicalSpace_eq`).
   have hP : Continuous fun s ↦ companionPencil d (p s) (1 : R) := by
     refine continuous_matrix fun i j ↦ ?_
     induction i using Fin.lastCases with
@@ -233,7 +236,7 @@ private theorem mk_pencilIdempotent_X_pow {k : ℕ} (hk : k ≤ d) :
     ext; simp
   -- The loop of `m • [1]` is the scalar loop `z ^ m`.
   rw [Subsingleton.elim (StableComponentGroup.mk ℂ _ c) 1, map_one, one_mul, hm, map_nsmul,
-    ← StableComponentGroup.mk_scalar_fourierUnit] at hu'
+    ← natCast_zsmul, ← StableComponentGroup.mk_scalar_fourierUnit] at hu'
   have key := congrArg (StableComponentGroup.windingNumber 1) hu'
   simp only [StableComponentGroup.windingNumber_mk] at key
   rw [ContinuousMap.windingNumberHom_of_coe_eq_fourier hdet,
