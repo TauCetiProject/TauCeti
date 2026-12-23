@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.TwoSided
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
@@ -16,6 +17,7 @@ import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten.Sphere
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.TangentBundle
 
 /-!
 # Products of two spheres in a sphere
@@ -45,6 +47,9 @@ installed locally in each statement.
 * `TauCeti.Manifold.inner_mfderiv_sphereProdMap`: the product of the round metrics of radii `|a|`
   and `|b|` is the metric induced by the embedding.
 * `TauCeti.Manifold.finrank_orthogonalNormalSpace_sphereProdMap`: it is a hypersurface.
+* `TauCeti.Manifold.contMDiff_sphereProdNormal`,
+  `TauCeti.Manifold.isTwoSidedHypersurface_sphereProdMap`: the unit normal field is smooth, so the
+  hypersurface is two-sided.
 * `TauCeti.Manifold.immersionShapeOperatorAt_sphereProdMap`: the shape operator.
 * `TauCeti.Manifold.immersionSecondFundamentalFormNormSq_sphereProdMap`: the formula for `|A|²`.
 * `TauCeti.Manifold.isMinimalImmersion_sphereProdMap_iff`: minimality is `p b² = q a²`.
@@ -279,6 +284,20 @@ theorem sphereProdNormal_mem_orthogonalNormalSpace (hab : a ^ 2 + b ^ 2 = 1) (z 
     ← mvfderiv_comp z (hi.mdifferentiable one_ne_zero _)
       ((contMDiff_sphereProdMap hab).mdifferentiable one_ne_zero z)]
   exact inner_mvfderiv_sphereProdMap_normal hab z u
+
+/-- The unit normal field `ν(x, y) = (b x, -a y)` along `(x, y) ↦ (a x, b y)` is smooth. -/
+theorem contMDiff_sphereProdNormal {k : ℕ∞ω} (hab : a ^ 2 + b ^ 2 = 1) :
+    ContMDiff Ipq (𝓡 n).tangent k
+      (fun z : SE × SF ↦ (⟨sphereProdMap hab z, sphereProdNormal hab z⟩ :
+        TangentBundle (𝓡 n) SW)) :=
+  contMDiff_sphereTangentProj (contMDiff_sphereProdMap hab) (contMDiff_toLp_smul_prod b (-a))
+
+/-- A product of spheres in the unit sphere is two-sided: `TauCeti.Manifold.sphereProdNormal` is a
+smooth unit normal field. -/
+theorem isTwoSidedHypersurface_sphereProdMap {k : ℕ∞ω} (hab : a ^ 2 + b ^ 2 = 1) :
+    IsTwoSidedHypersurface Ipq (𝓡 n) k (sphereProdMap (E := E) (F := F) hab) :=
+  isTwoSidedHypersurface_iff.2 ⟨sphereProdNormal hab, contMDiff_sphereProdNormal hab, fun z ↦
+    ⟨norm_sphereProdNormal hab z, sphereProdNormal_mem_orthogonalNormalSpace hab z⟩⟩
 
 /-- **A product of spheres is a hypersurface of the unit sphere**: its normal space has
 dimension `1`. -/
