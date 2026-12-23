@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
-import Mathlib.Data.Finset.Finsupp
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Data.Finsupp.Interval
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -139,21 +139,6 @@ instance moduleFree_quotient_span_range_X_pow :
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) :=
   .of_basis (basisQuotientSpanRangeXPow n)
 
-omit [CommRing R] [Nontrivial R] in
-variable {n} in
-/-- If `n i = 1` outside a finite set `s`, the exponents `c` with `c i < n i` for every `i` are the
-members of a finite box over `s`. -/
-private theorem forall_lt_iff_mem_finsupp {s : Finset σ} (hs : ∀ i ∉ s, n i = 1) (c : σ →₀ ℕ) :
-    (∀ i, c i < n i) ↔ c ∈ s.finsupp fun i ↦ Finset.range (n i) := by
-  simp only [Finset.mem_finsupp_iff, Finset.mem_range]
-  refine ⟨fun hc ↦ ⟨fun i hi ↦ ?_, fun i _ ↦ hc i⟩, fun ⟨hsupp, hc⟩ i ↦ ?_⟩
-  · by_contra his
-    exact Finsupp.mem_support_iff.mp hi (by simpa [hs i his] using hc i)
-  · by_cases his : i ∈ s
-    · exact hc i his
-    · rw [hs i his, Finsupp.notMem_support_iff.mp fun hi ↦ his (hsupp hi)]
-      exact Nat.one_pos
-
 variable {n} in
 /-- The standard monomial basis of the quotient by pure powers, indexed by a finite box, when
 `n i = 1` outside a finite set `s`. -/
@@ -161,7 +146,7 @@ private noncomputable def basisQuotientSpanRangeXPowOfEqOne {s : Finset σ}
     (hs : ∀ i ∉ s, n i = 1) :
     Module.Basis (s.finsupp fun i ↦ Finset.range (n i)) R
       (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i ↦ (X i ^ n i : MvPolynomial σ R))) :=
-  (basisQuotientSpanRangeXPow n).reindex (Equiv.subtypeEquivRight (forall_lt_iff_mem_finsupp hs))
+  (basisQuotientSpanRangeXPow n).reindex (Equiv.subtypeEquivRight (Finsupp.forall_lt_iff_mem_finsupp_range hs))
 
 omit [Nontrivial R] in
 variable {n} in

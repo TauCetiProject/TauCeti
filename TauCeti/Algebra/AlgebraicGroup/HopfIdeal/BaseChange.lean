@@ -792,8 +792,8 @@ theorem baseChangeMap_comp_baseChangeMapOfLeQuotient {A : _root_.CommHopfAlgCat.
   simp only [eqToHom_refl, Category.comp_id] at hf hf'
   subst hf hf'
   simp only [baseChangeMapOfLeQuotient, eqToHom_refl, Category.id_comp, Category.comp_id]
-  rw [← Category.assoc, baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom]
-  simp [Category.assoc]
+  rw [← Category.assoc, baseChangeMap_mkQuotient_comp_quotientBaseChangeIsoOfMapEq_hom,
+    Category.assoc, mkQuotient_comp_quotientMapOfLe]
 
 variable (A : CommAlgCat.{x} K)
 

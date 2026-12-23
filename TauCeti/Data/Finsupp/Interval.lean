@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Data.Finset.Finsupp
 public import Mathlib.Data.Finsupp.Antidiagonal
 public import Mathlib.Data.Finsupp.Interval
 public import Mathlib.Data.Pi.Interval
@@ -32,6 +33,8 @@ translates Cauchy products of formal power series into multi-index sums over box
   `Iic ⇑m` of the corresponding pairs of functions.
 * `Finsupp.boundedEquivPiFin`: in finitely many variables, the multi-indices `c` with `cᵢ < nᵢ`
   for every `i` correspond to the tuples in `∀ i, Fin (n i)`.
+* `Finsupp.forall_lt_iff_mem_finsupp_range`: when `nᵢ = 1` outside a finite set `s`, the
+  multi-indices `c` with `cᵢ < nᵢ` for every `i` are the members of a finite box over `s`.
 -/
 
 public section
@@ -101,5 +104,19 @@ theorem boundedEquivPiFin_apply (n : σ → ℕ) (c : {c : σ →₀ ℕ // ∀ 
 theorem boundedEquivPiFin_symm_apply_coe (n : σ → ℕ) (x : ∀ i, Fin (n i)) (i : σ) :
     ((boundedEquivPiFin n).symm x : σ →₀ ℕ) i = x i := by
   rfl
+
+end Finsupp
+
+namespace Finsupp
+
+open scoped Pointwise in
+/-- If `n i = 1` outside a finite set `s`, the multi-indices `c` with `c i < n i` for every `i` are
+the members of a finite box over `s`. -/
+theorem forall_lt_iff_mem_finsupp_range {σ : Type*} {n : σ → ℕ} {s : Finset σ}
+    (hs : ∀ i ∉ s, n i = 1) (c : σ →₀ ℕ) :
+    (∀ i, c i < n i) ↔ c ∈ s.finsupp fun i ↦ range (n i) := by
+  classical
+  simpa using (mem_finsupp_iff_of_support_subset (f := c) (support_onFinset_subset (s := s)
+    (f := fun i ↦ range (n i)) (hf := fun i ↦ by contrapose; intro hi; rw [hs i hi, range_one, singleton_zero]))).symm
 
 end Finsupp
