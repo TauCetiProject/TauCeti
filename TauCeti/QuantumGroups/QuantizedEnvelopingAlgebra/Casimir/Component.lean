@@ -130,15 +130,9 @@ private theorem place_mul_f (i : ι) (y : Y) (t : H ⊗[K] H) :
 
 /-! ### The canonical element in `U` -/
 
-omit [DecidableEq ι] in
-include hq hq2 in
-private theorem isUnit_norm (i : ι) : IsUnit (𝔠 i) := by
-  have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  exact (inv_ne_zero (sub_ne_zero.mpr fun h =>
-    hq2 i (by rw [sq]; exact (mul_eq_one_iff_eq_inv₀ hqi).mpr h))).isUnit
-
 local notation "Θ" => halfCanonicalElement (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
-  (fun i => (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹) (isUnit_norm hq hq2)
+  (fun i => (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹)
+  (isUnit_inv_pow_symmetrizer_sub_inv hq hq2)
 
 /-- `⟨γ, y⟩` for a degree `γ`. -/
 private noncomputable abbrev dp (D : CartanDatum ι X Y) (γ : ι →₀ ℕ) (y : Y) : ℤ :=
@@ -199,19 +193,18 @@ theorem casimirComponent_zero : casimirComponent hq hq2 (0 : ι →₀ ℕ) = (1
   simp [casimirComponent, place_tmul]
 
 /-- `Ω_γ` is computed by every basis `b` of the degree-`γ` component of the half algebra, with the
-dual basis `b*` for Lusztig's form. The generator norms of the form are units by `hq2`, so `hc`
-always holds. -/
+dual basis `b*` for Lusztig's form. -/
 theorem casimirComponent_eq_sum
-    (hc : ∀ i, IsUnit (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹)
     {γ : ι →₀ ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
     (b : Basis κ K (halfGradedPiece (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹) γ)) :
     casimirComponent hq hq2 γ = q ^ (2 * D.kashiwaraExponent γ) •
       ∑ j, negativeHalfInv D hq
           (((halfPairingWithNorms (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹) 𝔠).restrict
             (halfGradedPiece _ _ γ)).dualBasis
-              (halfPairingWithNorms_restrict_nondegenerate _ _ _ hc γ) b j) *
+              (halfPairingWithNorms_restrict_nondegenerate _ _ _
+                (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) γ) b j) *
         k D q (D.degreeTorus γ) * positiveHalfInv D hq (b j) := by
-  rw [casimirComponent, halfCanonicalElement_eq_sum hc b, map_sum]
+  rw [casimirComponent, halfCanonicalElement_eq_sum _ b, map_sum]
   simp only [place_tmul]
 
 /-- Membership of `(g ⊗ h) Θ_γ`, placed in `U`, in a submodule. -/
@@ -262,21 +255,39 @@ private theorem place_add (γ : ι →₀ ℕ) (y z : Y) :
   rw [LinearMap.rTensor_id, LinearMap.id_apply] at h
   rw [h, smul_smul, ← zpow_add₀ hq, add_neg_cancel, zpow_zero, one_smul]
 
+omit [DecidableEq ι] in
+/-- `2 c(γ + αᵢ) = 2 c(γ) - 2 (αᵢ, γ)`. -/
+private theorem exponent_add_single (i : ι) (γ : ι →₀ ℕ) :
+    2 * D.kashiwaraExponent (γ + Finsupp.single i 1) =
+      2 * D.kashiwaraExponent γ - 2 * dp D γ (𝔥 i) := by
+  rw [add_comm γ, D.kashiwaraExponent_single_add, ← D.pairing_linearCombination_root_simpleTorus,
+    mul_sub]
+
+omit [DecidableEq ι] in
+/-- `2 c(γ + αᵢ) + 2 (αᵢ, γ) = 2 c(γ)`, the exponent of `Ω_γ`. -/
+private theorem exponent_add_two_mul (i : ι) (γ : ι →₀ ℕ) :
+    2 * D.kashiwaraExponent (γ + Finsupp.single i 1) + 2 * dp D γ (𝔥 i) =
+      2 * D.kashiwaraExponent γ := by
+  rw [exponent_add_single, sub_add_cancel]
+
+omit [DecidableEq ι] in
+/-- `2 c(γ + αᵢ) + (αᵢ, γ) = 2 c(γ) - (αᵢ, γ)`, the exponent of `T_γ` and `T'_γ`. -/
+private theorem exponent_add (i : ι) (γ : ι →₀ ℕ) :
+    2 * D.kashiwaraExponent (γ + Finsupp.single i 1) + dp D γ (𝔥 i) =
+      2 * D.kashiwaraExponent γ - dp D γ (𝔥 i) := by
+  rw [exponent_add_single]
+  ring
+
 /-- **`Eᵢ Ω_(γ + αᵢ) = T_(γ + αᵢ) - T_γ + Ω_γ Kᵢ² Eᵢ`.** -/
 theorem e_mul_casimirComponent (i : ι) (γ : ι →₀ ℕ) :
     e D q i * casimirComponent hq hq2 (γ + Finsupp.single i 1) =
       casimirRaise hq hq2 i (γ + Finsupp.single i 1) - casimirRaise hq hq2 i γ +
         casimirComponent hq hq2 γ * k D q (2 • 𝔥 i) * e D q i := by
-  -- `2 c(γ + αᵢ) = 2 c(γ) - 2 (αᵢ, γ)`
-  have he : 2 * D.kashiwaraExponent (γ + Finsupp.single i 1) =
-      2 * D.kashiwaraExponent γ - 2 * dp D γ (𝔥 i) := by
-    rw [add_comm γ, D.kashiwaraExponent_single_add, ← D.pairing_linearCombination_root_simpleTorus,
-      mul_sub]
   have hs := (D.pairing_linearCombination_root_simpleTorus (γ + Finsupp.single i 1) i).symm
   have hR := rTensor_halfRemoveRight_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
-    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_norm hq hq2) γ i
+    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) γ i
   have hL := rTensor_halfRemove_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
-    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_norm hq hq2) γ i
+    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) γ i
   have hy : 𝔥 i + 𝔨 (γ + Finsupp.single i 1) = 𝔨 γ + 2 • 𝔥 i := by
     rw [D.degreeTorus_add, D.degreeTorus_single]; module
   have hy' : -𝔥 i + 𝔨 (γ + Finsupp.single i 1) = 𝔨 γ := by
@@ -285,13 +296,11 @@ theorem e_mul_casimirComponent (i : ι) (γ : ι →₀ ℕ) :
   rw [casimirComponent, mul_smul_comm, e_mul_place, hR, hL]
   -- collect the torus elements
   rw [k_mul_place hq hq2, place_mulRight, hy, hy', place_add hq hq2]
-  rw [casimirRaise, casimirRaise, casimirComponent, hs, he]
+  rw [casimirRaise, casimirRaise, casimirComponent, hs]
   simp only [smul_add, smul_sub, smul_smul, smul_mul_assoc, ← zpow_add₀ hq, map_neg, neg_neg,
     map_nsmul, nsmul_eq_mul]
-  -- `2 (αᵢ, γ)` cancels in the power of `q` before `Ω_γ`, and `(αᵢ, γ)` in the one before `T_γ`
-  have h₁ (a b : ℤ) : a - 2 * b + 2 * b = a := by ring
-  have h₂ (a b : ℤ) : a - 2 * b + b = a - b := by ring
-  simp only [Nat.cast_ofNat, h₁, h₂, ← sub_eq_add_neg]
+  -- the powers of `q` before `Ω_γ` and `T_γ`
+  simp only [Nat.cast_ofNat, exponent_add_two_mul, exponent_add, ← sub_eq_add_neg]
   module
 
 /-- **`Ω_(γ + αᵢ) Fᵢ = T'_(γ + αᵢ) - T'_γ + Fᵢ Ω_γ Kᵢ²`.** -/
@@ -299,16 +308,11 @@ theorem casimirComponent_mul_f (i : ι) (γ : ι →₀ ℕ) :
     casimirComponent hq hq2 (γ + Finsupp.single i 1) * f D q i =
       casimirLower hq hq2 i (γ + Finsupp.single i 1) - casimirLower hq hq2 i γ +
         f D q i * casimirComponent hq hq2 γ * k D q (2 • 𝔥 i) := by
-  -- `2 c(γ + αᵢ) = 2 c(γ) - 2 (αᵢ, γ)`
-  have he : 2 * D.kashiwaraExponent (γ + Finsupp.single i 1) =
-      2 * D.kashiwaraExponent γ - 2 * dp D γ (𝔥 i) := by
-    rw [add_comm γ, D.kashiwaraExponent_single_add, ← D.pairing_linearCombination_root_simpleTorus,
-      mul_sub]
   have hs := (D.pairing_linearCombination_root_simpleTorus (γ + Finsupp.single i 1) i).symm
   have hR := lTensor_halfRemoveRight_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
-    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_norm hq hq2) γ i
+    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) γ i
   have hL := lTensor_halfRemove_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
-    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_norm hq hq2) γ i
+    (hχ := cartanBraiding_symm D q⁻¹) (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) γ i
   have hy : 𝔥 i + 𝔨 (γ + Finsupp.single i 1) = 𝔨 γ + 2 • 𝔥 i := by
     rw [D.degreeTorus_add, D.degreeTorus_single]; module
   have hy' : 𝔨 (γ + Finsupp.single i 1) + -𝔥 i = 𝔨 γ := by
@@ -317,21 +321,20 @@ theorem casimirComponent_mul_f (i : ι) (γ : ι →₀ ℕ) :
   rw [casimirComponent, smul_mul_assoc, place_mul_f, hL, hR]
   -- collect the torus elements
   rw [place_mul_k hq hq2, place_mulLeft, hy, hy', place_add hq hq2]
-  rw [casimirLower, casimirLower, casimirComponent, hs, he]
+  rw [casimirLower, casimirLower, casimirComponent, hs]
   simp only [smul_add, smul_sub, smul_smul, smul_mul_assoc, mul_smul_comm, mul_assoc,
     ← zpow_add₀ hq, map_neg, neg_neg, map_nsmul, nsmul_eq_mul]
-  -- `2 (αᵢ, γ)` cancels in the power of `q` before `Ω_γ`, and `(αᵢ, γ)` in the one before `T'_γ`
-  have h₁ (a b : ℤ) : a - 2 * b + 2 * b = a := by ring
-  have h₂ (a b : ℤ) : a - 2 * b + b = a - b := by ring
-  simp only [Nat.cast_ofNat, h₁, h₂, ← sub_eq_add_neg]
+  -- the powers of `q` before `Ω_γ` and `T'_γ`
+  simp only [Nat.cast_ofNat, exponent_add_two_mul, exponent_add, ← sub_eq_add_neg]
   module
 
 /-- `Eᵢ Ω_γ = T_γ` when `αᵢ` does not occur in `γ`. -/
 theorem e_mul_casimirComponent_of_eq_zero {i : ι} {γ : ι →₀ ℕ} (hγ : γ i = 0) :
     e D q i * casimirComponent hq hq2 γ = casimirRaise hq hq2 i γ := by
   rw [casimirComponent, mul_smul_comm, e_mul_place,
-    rTensor_halfRemoveRight_halfCanonicalElement_eq_zero (isUnit_norm hq hq2) hγ,
-    rTensor_halfRemove_halfCanonicalElement_eq_zero (isUnit_norm hq hq2) hγ,
+    rTensor_halfRemoveRight_halfCanonicalElement_eq_zero
+      (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
+    rTensor_halfRemove_halfCanonicalElement_eq_zero (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
     ← D.pairing_linearCombination_root_simpleTorus,
     casimirRaise]
   simp [dp, smul_smul, zpow_sub₀ hq, div_eq_mul_inv]
@@ -340,8 +343,9 @@ theorem e_mul_casimirComponent_of_eq_zero {i : ι} {γ : ι →₀ ℕ} (hγ : �
 theorem casimirComponent_mul_f_of_eq_zero {i : ι} {γ : ι →₀ ℕ} (hγ : γ i = 0) :
     casimirComponent hq hq2 γ * f D q i = casimirLower hq hq2 i γ := by
   rw [casimirComponent, smul_mul_assoc, place_mul_f,
-    lTensor_halfRemoveRight_halfCanonicalElement_eq_zero (isUnit_norm hq hq2) hγ,
-    lTensor_halfRemove_halfCanonicalElement_eq_zero (isUnit_norm hq hq2) hγ,
+    lTensor_halfRemoveRight_halfCanonicalElement_eq_zero
+      (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
+    lTensor_halfRemove_halfCanonicalElement_eq_zero (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
     ← D.pairing_linearCombination_root_simpleTorus,
     casimirLower]
   simp [dp, smul_smul, zpow_sub₀ hq, div_eq_mul_inv]
@@ -349,11 +353,8 @@ theorem casimirComponent_mul_f_of_eq_zero {i : ι} {γ : ι →₀ ℕ} (hγ : �
 /-- `Ω_γ` commutes with the torus. -/
 theorem commute_k_casimirComponent (y : Y) (γ : ι →₀ ℕ) :
     Commute (k D q y) (casimirComponent hq hq2 γ) := by
-  have h₁ := k_mul_place hq hq2 (𝔨 γ) y γ LinearMap.id
-  have h₂ := place_mul_k hq hq2 (𝔨 γ) y γ LinearMap.id
-  rw [LinearMap.lTensor_id, LinearMap.id_apply] at h₁
-  rw [LinearMap.rTensor_id, LinearMap.id_apply] at h₂
-  rw [commute_iff_eq, casimirComponent, mul_smul_comm, smul_mul_assoc, h₁, h₂, add_comm y]
+  simpa [commute_iff_eq] using
+    k_mul_of_mem_gradedPiece y (casimirComponent_mem_gradedPiece hq hq2 γ)
 
 /-! ### Vanishing on vectors killed by a component of the positive half -/
 
@@ -364,18 +365,16 @@ variable {M : Type*} [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M
 private theorem place_smul_eq_zero (y : Y) (γ : ι →₀ ℕ) (g h : H →ₗ[K] H) {m : M}
     (hm : ∀ b ∈ ℋ γ, P hq (h b) • m = 0) :
     place hq y (TensorProduct.map g h (Θ γ)) • m = 0 := by
-  classical
-  rw [halfCanonicalElement_eq_sum _ (Module.finBasis K (ℋ γ))]
-  simp only [map_sum, Finset.sum_smul, TensorProduct.map_tmul, place_tmul]
-  exact Finset.sum_eq_zero fun j _ => by rw [mul_smul, hm _ (Subtype.property _), smul_zero]
+  have h := place_map_mem hq hq2 y (γ := γ) (g := g) (h := h)
+    (S := (LinearMap.ker (LinearMap.toSpanSingleton U M m)).restrictScalars K) fun a _ b hb => by
+      simp [mul_smul, hm b hb]
+  simpa using h
 
 private theorem P_smul_eq_zero {γ : ι →₀ ℕ} {m : M}
     (hm : ∀ x ∈ halfGradedPiece _ (cartanBraiding_symm D q) γ, positiveHalf D q x • m = 0)
     {x : H} (hx : x ∈ ℋ γ) : P hq x • m = 0 := by
   rw [positiveHalfInv_apply]
   exact hm _ (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hx)
-
-variable [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- `Ω_γ` kills every vector killed by the degree-`γ` component of the positive half. -/
 theorem casimirComponent_smul_eq_zero {γ : ι →₀ ℕ} {m : M}
@@ -384,7 +383,7 @@ theorem casimirComponent_smul_eq_zero {γ : ι →₀ ℕ} {m : M}
   have h := place_smul_eq_zero hq hq2 (𝔨 γ) γ LinearMap.id LinearMap.id
     fun b hb => P_smul_eq_zero hq hm hb
   rw [TensorProduct.map_id, LinearMap.id_apply] at h
-  rw [casimirComponent, smul_assoc, h, smul_zero]
+  rw [casimirComponent, Algebra.smul_def, mul_smul, h, smul_zero]
 
 /-- `T_γ` kills every vector killed by the degree-`(γ + αᵢ)` component of the positive half. -/
 theorem casimirRaise_smul_eq_zero {i : ι} {γ : ι →₀ ℕ} {m : M}
@@ -395,7 +394,7 @@ theorem casimirRaise_smul_eq_zero {i : ι} {γ : ι →₀ ℕ} {m : M}
     (m := m) fun b hb => P_smul_eq_zero hq hm <| by
       rw [LinearMap.mulLeft_apply, add_comm γ]
       exact SetLike.mul_mem_graded (halfGenerator_mem_halfGradedPiece _ _ i) hb
-  rw [casimirRaise, smul_assoc, LinearMap.lTensor_def, h, smul_zero]
+  rw [casimirRaise, Algebra.smul_def, mul_smul, LinearMap.lTensor_def, h, smul_zero]
 
 /-- `T'_γ` kills every vector killed by the degree-`γ` component of the positive half. -/
 theorem casimirLower_smul_eq_zero {i : ι} {γ : ι →₀ ℕ} {m : M}
@@ -403,7 +402,7 @@ theorem casimirLower_smul_eq_zero {i : ι} {γ : ι →₀ ℕ} {m : M}
     casimirLower hq hq2 i γ • m = 0 := by
   have h := place_smul_eq_zero hq hq2 (𝔨 γ) γ (LinearMap.mulRight K (θ i)) LinearMap.id
     fun b hb => P_smul_eq_zero hq hm hb
-  rw [casimirLower, smul_assoc, LinearMap.rTensor_def, h, smul_zero]
+  rw [casimirLower, Algebra.smul_def, mul_smul, LinearMap.rTensor_def, h, smul_zero]
 
 end Vanishing
 
