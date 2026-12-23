@@ -429,9 +429,10 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
   · rw [hw, pullback_one]
 
 open scoped CategoryTheory.MonObj in
+-- Rewrite before `Over.tensorObj_left` unfolds the triple product in the type of `cubeClass`.
 /-- **The cube class of a line bundle is trivial** on every proper geometrically integral monoid
 scheme over a field, in particular on every abelian variety. -/
-@[simp]
+@[simp↓]
 theorem cubeClass_eq_one {G : Over (Spec (.of K))} [MonObj G] [IsProper G.hom]
     [GeometricallyIntegral G.hom] (c : LineBundleClass G.left) : cubeClass c = 1 := by
   have : IsIntegral G.left := GeometricallyIntegral.isIntegral_of_subsingleton G.hom
