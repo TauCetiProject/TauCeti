@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Sheaves.KSheaf
 public import Mathlib.Topology.Sheaves.Sheaf
+public import Mathlib.Topology.Sheaves.Stalks
 public import Mathlib.Topology.Sets.BaseChangeNhds
 public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 import Mathlib.CategoryTheory.Limits.Types.Filtered
@@ -34,6 +35,9 @@ near `K`, and its restriction maps restrict germs. The construction is functoria
 an open `U ⊇ K` as `P.kGerm K U h`, the colimit insertion `TopCat.Presheaf.ιToKPresheafObj` with
 the neighbourhood unbundled, and shows that the construction commutes with every functor
 preserving filtered colimits (`TopCat.Presheaf.toKPresheafCompIso`).
+The stalk of `P` at a point `x` is the value of `P.toKPresheaf` on `{x}`
+(`TopCat.Presheaf.stalkIsoToKPresheafObj`), so it vanishes when that value does
+(`TopCat.Presheaf.isZero_stalk_of_isZero_toKPresheaf_obj`).
 
 The main theorem is that on a locally compact Hausdorff space the K-presheaf of a sheaf is a
 K-sheaf (`TopCat.Presheaf.IsSheaf.isKSheaf_toKPresheaf`), for sheaves of types and more generally
@@ -139,6 +143,63 @@ noncomputable def isTerminalToKPresheafObjBot {P : Presheaf C X} (hP : P.IsSheaf
   (Sheaf.isTerminalOfEmpty ⟨P, hP⟩).ofIso <|
     ((P.isColimitToKPresheafObjCocone ⊥).coconePointUniqueUpToIso
       (colimitOfDiagramTerminal Compacts.isInitialBotOpensOpenNhdsBot.op _)).symm
+
+section Stalk
+
+variable {C : Type u} [Category.{w} C] [HasColimitsOfSize.{w, w} C]
+
+/-- **The stalk of a presheaf is its value along a point.** The open neighbourhoods of `x` are the
+open neighbourhoods of the compact set `{x}`, so the stalk of `P` at `x` is the value of
+`P.toKPresheaf` on `{x}`: germs at `x` are germs along `{x}`. -/
+noncomputable def stalkIsoToKPresheafObj (P : Presheaf C X) (x : X) :
+    P.stalk x ≅ P.toKPresheaf.obj (op {x}) :=
+  let hom : P.stalk x ⟶ P.toKPresheaf.obj (op {x}) := colimit.desc ((OpenNhds.inclusion x).op ⋙ P)
+    { pt := P.toKPresheaf.obj (op {x})
+      ι :=
+        { app U := P.kGerm {x} U.unop.val (singleton_subset_iff.2 U.unop.property)
+          naturality _ _ i := (P.kGerm_res _ i.unop _).trans (Category.comp_id _).symm } }
+  let inv : P.toKPresheaf.obj (op {x}) ⟶ P.stalk x := (P.isColimitToKPresheafObjCocone {x}).desc
+    { pt := P.stalk x
+      ι :=
+        { app U := P.germ U.unop.val x (singleton_subset_iff.1 U.unop.property)
+          naturality _ _ i :=
+            (P.germ_res' i.unop.le.hom.op _ _).trans (Category.comp_id _).symm } }
+  -- the germ at `x` of a section is sent to its germ along `{x}`, and back
+  have hom_germ (U : Opens X) (hU : x ∈ U) :
+      P.germ U x hU ≫ hom = P.kGerm {x} U (singleton_subset_iff.2 hU) :=
+    colimit.ι_desc (F := (OpenNhds.inclusion x).op ⋙ P) _ (op (⟨U, hU⟩ : OpenNhds x))
+  have inv_kGerm (U : Opens X) (hU : ({x} : Set X) ⊆ U) :
+      P.kGerm {x} U hU ≫ inv = P.germ U x (singleton_subset_iff.1 hU) :=
+    (P.isColimitToKPresheafObjCocone {x}).fac _ (op (⟨U, hU⟩ : ↥(Compacts.openNhds {x})))
+  { hom, inv
+    hom_inv_id := P.stalk_hom_ext fun U hU ↦ by
+      rw [Category.comp_id, reassoc_of% hom_germ, inv_kGerm]
+    inv_hom_id := P.toKPresheaf_hom_ext fun U hU ↦ by
+      rw [Category.comp_id, reassoc_of% inv_kGerm, hom_germ] }
+
+/-- The isomorphism `TopCat.Presheaf.stalkIsoToKPresheafObj` sends the germ of a section at `x`
+to its germ along `{x}`. -/
+@[reassoc (attr := simp)]
+theorem germ_stalkIsoToKPresheafObj_hom (P : Presheaf C X) (U : Opens X) (x : X) (hx : x ∈ U) :
+    P.germ U x hx ≫ (P.stalkIsoToKPresheafObj x).hom =
+      P.kGerm {x} U (singleton_subset_iff.2 hx) :=
+  colimit.ι_desc (F := (OpenNhds.inclusion x).op ⋙ P) _ (op (⟨U, hx⟩ : OpenNhds x))
+
+/-- The inverse of `TopCat.Presheaf.stalkIsoToKPresheafObj` sends the germ of a section along `{x}`
+to its germ at `x`. -/
+@[reassoc (attr := simp)]
+theorem kGerm_stalkIsoToKPresheafObj_inv (P : Presheaf C X) (U : Opens X) (x : X)
+    (hx : ({x} : Set X) ⊆ U) :
+    P.kGerm {x} U hx ≫ (P.stalkIsoToKPresheafObj x).inv =
+      P.germ U x (singleton_subset_iff.1 hx) :=
+  (P.isColimitToKPresheafObjCocone {x}).fac _ (op (⟨U, hx⟩ : ↥(Compacts.openNhds {x})))
+
+/-- **A presheaf with no germs along a point has zero stalk there.** -/
+theorem isZero_stalk_of_isZero_toKPresheaf_obj (P : Presheaf C X) {x : X}
+    (h : IsZero (P.toKPresheaf.obj (op {x}))) : IsZero (P.stalk x) :=
+  h.of_iso (P.stalkIsoToKPresheafObj x)
+
+end Stalk
 
 section Types
 

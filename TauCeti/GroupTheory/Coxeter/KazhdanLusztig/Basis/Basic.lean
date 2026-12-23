@@ -58,6 +58,8 @@ basis of `H` (`CoxeterSystem.kazhdanLusztigBasis`). For example `C_1 = 1` and
   satisfying them is a basis element.
 * `CoxeterSystem.kazhdanLusztigBasis_one` and `CoxeterSystem.kazhdanLusztigBasis_simple`: the
   basis elements of the identity and of the simple reflections.
+* `CoxeterSystem.basisTw_repr_mul_kazhdanLusztigBasis_simple`: the coordinates of a product
+  `x C_s`.
 
 ## References
 
@@ -430,5 +432,19 @@ theorem kazhdanLusztigBasis_simple (i : B) :
       rw [Finsupp.single_eq_same, T_apply, ite_eq_right_iff]
       exact fun h ↦ by omega
     · simp [Finsupp.single_eq_of_ne hx1]
+
+
+open scoped Classical in
+/-- The coordinates of a product `x C_s` with `C_s = T_s + v⁻¹`: the coordinate at `T_u` is
+`v` or `v⁻¹` times that of `x` at `T_u`, according as `s` is or is not a right descent of `u`,
+plus the coordinate of `x` at `T_(us)`. -/
+theorem basisTw_repr_mul_kazhdanLusztigBasis_simple
+    (x : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) (i : B) (u : W) :
+    (𝒯 cs).repr (x * cs.kazhdanLusztigBasis (cs.simple i)) u =
+      (if cs.IsRightDescent u i then T 1 else T (-1)) * (𝒯 cs).repr x u +
+        (𝒯 cs).repr x (u * cs.simple i) := by
+  rw [kazhdanLusztigBasis_simple, mul_add, ← Algebra.commutes, ← Algebra.smul_def, map_add,
+    add_apply, basisTw_repr_mul_T, map_smul, smul_apply, smul_eq_mul]
+  split_ifs <;> ring
 
 end CoxeterSystem

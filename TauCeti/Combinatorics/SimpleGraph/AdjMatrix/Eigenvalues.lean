@@ -576,6 +576,17 @@ theorem isRamanujan_def (q : ℕ) : G.IsRamanujan q ↔ ∀ v,
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≠ q + 1 →
       |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ 2 * √q := (Iff.rfl)
 
+/-- The Ramanujan property read on the sorted adjacency spectrum: every entry `θᵢ` with
+`|θᵢ| ≠ q + 1` satisfies `|θᵢ| ≤ 2 √q`. -/
+theorem isRamanujan_iff_adjEigenvalues (q : ℕ) : G.IsRamanujan q ↔ ∀ i,
+    |G.adjEigenvalues i| ≠ q + 1 → |G.adjEigenvalues i| ≤ 2 * √q := by
+  rw [isRamanujan_def, adjEigenvalues_def]
+  refine ⟨fun h i ↦ ?_, fun h v ↦ ?_⟩
+  · rw [← (G.isHermitian_adjMatrix ℝ).eigenvalues_apply_equivOfCardEq]
+    exact h _
+  · rw [← (G.isHermitian_adjMatrix ℝ).eigenvalues₀_equivOfCardEq_symm]
+    exact h _
+
 variable {G} in
 /-- A `1`-regular graph is Ramanujan for the parameter `0`. -/
 theorem isRamanujan_zero_of_isRegularOfDegree_one (hG : G.IsRegularOfDegree 1) :

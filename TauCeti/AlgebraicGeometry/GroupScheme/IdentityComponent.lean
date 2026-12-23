@@ -7,13 +7,19 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Normal
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
+import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # The identity component of a group scheme
@@ -23,9 +29,30 @@ the identity is an open and closed subgroup scheme. Its identity gives a rationa
 the component is geometrically connected. It inherits smoothness and properness from the
 ambient group scheme.
 
+Over a field, the image of a homomorphism that is an open immersion is also closed. Hence an
+open subgroup scheme with connected underlying space is the identity component, and the
+identity component is characterised among open subgroup schemes. Two consequences follow: the
+identity component is a normal subgroup scheme, and its formation commutes with extension of
+the base field.
+
+## Main declarations
+
+* `CategoryTheory.Grp.identityComponent`: the identity component, with its inclusion
+  `CategoryTheory.Grp.identityComponentι`.
+* `CategoryTheory.Grp.isClosed_range_of_isOpenImmersion`: an open subgroup scheme of a group
+  scheme over a field is closed.
+* `CategoryTheory.Grp.range_eq_connectedComponent_of_isOpenImmersion`: an open subgroup scheme
+  with connected underlying space has image the connected component of the identity.
+* `CategoryTheory.Grp.isIso_identityComponentLift`: such a subgroup scheme is isomorphic to the
+  identity component.
+* `CategoryTheory.Grp.normal_identityComponentι`: the identity component is normal.
+* `CategoryTheory.Grp.identityComponentBaseChangeIso`: the base change of the identity component
+  to an extension field is the identity component of the base change.
+
 ## References
 
 * The Stacks Project, Proposition 39.7.11, Tag [0B7R](https://stacks.math.columbia.edu/tag/0B7R).
+* M. Demazure and A. Grothendieck, *Schémas en groupes I* (SGA 3), Exposé VI_A, 2.1.1 and 2.3.1.
 -/
 
 public section
@@ -38,6 +65,92 @@ namespace CategoryTheory.Grp
 universe u
 
 noncomputable section
+
+section OpenSubgroup
+
+variable {k : Type u} [Field k] {G H : Grp (Over (Spec (.of k)))}
+
+/-- If two morphisms into `G` land in the image of an open subgroup scheme `f : H ⟶ G`, so does
+their quotient. -/
+private theorem range_mul_inv_subset (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left]
+    {X : Over (Spec (.of k))} {u v : X ⟶ G.X} (hu : Set.range u.left ⊆ Set.range f.hom.hom.left)
+    (hv : Set.range v.left ⊆ Set.range f.hom.hom.left) :
+    Set.range (u * v⁻¹).left ⊆ Set.range f.hom.hom.left := by
+  let e := TauCeti.AlgebraicGeometry.overHomEquivOfIsOpenImmersion (T := X) f.hom.hom
+  have : u * v⁻¹ = (e.symm ⟨u, hu⟩ * (e.symm ⟨v, hv⟩)⁻¹) ≫ f.hom.hom := by
+    rw [MonObj.mul_comp, GrpObj.inv_comp]
+    simp [e]
+  rw [this, Over.comp_left]
+  exact Scheme.Hom.range_comp_subset_range _ _
+
+/-- Over a field, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map
+`G × T ⟶ G`: it is the first projection after the automorphism `TauCeti.leftTranslationProd σ`. -/
+private theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
+    IsOpenMap ((snd G.X T ≫ σ) * fst G.X T).left := by
+  have : UniversallyOpen (fst G.X T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
+    rw [← Over.forget_map]
+    infer_instance
+  rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
+  exact Scheme.Hom.isOpenMap _
+
+/-- Over a field, the image of a homomorphism of group schemes that is an open immersion is
+closed: an open subgroup scheme is also closed. -/
+theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left] :
+    IsClosed (Set.range f.hom.hom.left) := by
+  refine closure_subset_iff_isClosed.mp fun x hx ↦ ?_
+  -- Translate by the point `σ` of `G` with values in the residue field of `x`.
+  let T : Over (Spec (.of k)) := Over.mk (G.X.left.fromSpecResidueField x ≫ G.X.hom)
+  let σ : T ⟶ G.X := Over.homMk (G.X.left.fromSpecResidueField x)
+  have hσ (y : T.left) : σ.left y = x := Scheme.fromSpecResidueField_apply x y
+  let l : G.X ⊗ T ⟶ G.X := (snd G.X T ≫ σ) * fst G.X T
+  -- The point `(1, t)` of `G ⊗ T` is sent to `x` by `l` and to the identity by `fst`.
+  let t : T.left := IsLocalRing.closedPoint (G.X.left.residueField x)
+  let p : (G.X ⊗ T).left := (lift (toUnit T ≫ η[H.X] ≫ f.hom.hom) (𝟙 T)).left t
+  have hlift : lift (toUnit T ≫ η[H.X] ≫ f.hom.hom) (𝟙 T) ≫ l = σ := by
+    simp [l, MonObj.comp_mul, ← Hom.one_def]
+  have hlp : l.left p = x := by
+    rw [← hσ t, ← hlift, Over.comp_left, Scheme.Hom.comp_apply]
+  have hsp : (fst G.X T).left p ∈ Set.range f.hom.hom.left := by
+    refine ⟨(toUnit T ≫ η[H.X]).left t, ?_⟩
+    rw [← Scheme.Hom.comp_apply, ← Over.comp_left, Category.assoc, ← Scheme.Hom.comp_apply,
+      ← Over.comp_left, lift_fst]
+  have hopen := f.hom.hom.left.isOpenEmbedding.isOpen_range
+  have hp : p ∈ closure (l.left ⁻¹' Set.range f.hom.hom.left) :=
+    (isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
+      (by rwa [Set.mem_preimage, hlp])
+  obtain ⟨w, hw⟩ := mem_closure_iff.mp hp _
+    ((fst G.X T).left.continuous.isOpen_preimage _ hopen) hsp
+  -- On the open set `W` where both `l` and `fst` land in the image of `f`, so does the quotient
+  -- `snd ≫ σ = l * fst⁻¹`, and `W` is nonempty.
+  let W : (G.X ⊗ T).left.Opens := ⟨l.left ⁻¹' Set.range f.hom.hom.left ∩
+      (fst G.X T).left ⁻¹' Set.range f.hom.hom.left,
+    (l.left.continuous.isOpen_preimage _ hopen).inter
+      ((fst G.X T).left.continuous.isOpen_preimage _ hopen)⟩
+  let j : Over.mk (W.ι ≫ (G.X ⊗ T).hom) ⟶ G.X ⊗ T := Over.homMk W.ι
+  have key : j ≫ snd G.X T ≫ σ = (j ≫ l) * (j ≫ fst G.X T)⁻¹ := by
+    simp [l, MonObj.comp_mul]
+  have hrange := range_mul_inv_subset f (u := j ≫ l) (v := j ≫ fst G.X T)
+    (by rintro _ ⟨y, rfl⟩; exact y.property.1) (by rintro _ ⟨y, rfl⟩; exact y.property.2)
+  rw [← key] at hrange
+  let w' : W.toScheme := ⟨w, hw.2, hw.1⟩
+  refine hrange ⟨w', ?_⟩
+  rw [Over.comp_left, Over.comp_left, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hσ]
+
+/-- An open subgroup scheme with preconnected underlying space has image the connected component
+of the identity. -/
+theorem range_eq_connectedComponent_of_isOpenImmersion [PreconnectedSpace H.X.left] (f : H ⟶ G)
+    [IsOpenImmersion f.hom.hom.left] :
+    Set.range f.hom.hom.left = connectedComponent (Over.pointValue η[G.X]) := by
+  have he : Over.pointValue η[G.X] ∈ Set.range f.hom.hom.left :=
+    ⟨Over.pointValue η[H.X], by rw [← Over.pointValue_comp, IsMonHom.one_hom]⟩
+  exact ((isPreconnected_range f.hom.hom.left.continuous).subset_connectedComponent he).antisymm
+    (IsClopen.connectedComponent_subset
+      ⟨isClosed_range_of_isOpenImmersion f, f.hom.hom.left.isOpenEmbedding.isOpen_range⟩ he)
+
+end OpenSubgroup
 
 section LocallyOfFiniteType
 
@@ -227,6 +340,99 @@ instance locallyOfFiniteType_identityComponent : LocallyOfFiniteType G.identityC
   inferInstanceAs (LocallyOfFiniteType (G.identityComponentι.hom.hom.left ≫ G.X.hom))
 
 end LocallyOfFiniteType
+
+section Characterization
+
+variable {k : Type u} [Field k] (G : Grp (Over (Spec (.of k)))) [LocallyOfFiniteType G.X.hom]
+
+/-- An open subgroup scheme with preconnected underlying space is the identity component: the
+factorization of its inclusion through the identity component is an isomorphism. -/
+instance isIso_identityComponentLift {H : Grp (Over (Spec (.of k)))} [PreconnectedSpace H.X.left]
+    (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left] : IsIso (G.identityComponentLift f) := by
+  have hc : (G.identityComponentLift f).hom.hom.left ≫ G.identityComponentι.hom.hom.left =
+      f.hom.hom.left := by
+    rw [← Over.comp_left, ← Grp.comp_hom_hom, identityComponentLift_identityComponentι]
+  have : IsOpenImmersion (G.identityComponentLift f).hom.hom.left := by
+    have : IsOpenImmersion
+        ((G.identityComponentLift f).hom.hom.left ≫ G.identityComponentι.hom.hom.left) := by
+      rw [hc]
+      infer_instance
+    exact .of_comp _ G.identityComponentι.hom.hom.left
+  have : Surjective (G.identityComponentLift f).hom.hom.left := by
+    refine ⟨fun y ↦ ?_⟩
+    obtain ⟨z, hz⟩ : G.identityComponentι.hom.hom.left y ∈ Set.range f.hom.hom.left := by
+      rw [range_eq_connectedComponent_of_isOpenImmersion, ← range_identityComponentι]
+      exact Set.mem_range_self y
+    refine ⟨z, G.identityComponentι.hom.hom.left.isOpenEmbedding.injective ?_⟩
+    rw [← hz, ← Scheme.Hom.comp_apply, hc]
+  have : IsIso (G.identityComponentLift f).hom.hom.left :=
+    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
+  -- The forgetful functor `Grp ⥤ Mon ⥤ Over ⥤ Scheme` reflects isomorphisms.
+  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map
+      (G.identityComponentLift f)) :=
+    inferInstanceAs (IsIso (G.identityComponentLift f).hom.hom.left)
+  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
+
+/-- The identity component is a normal subgroup scheme: conjugation `(g, h) ↦ g * h * g⁻¹` maps
+`G × G⁰` into `G⁰`. -/
+instance normal_identityComponentι : IsMonHom.Normal G.identityComponentι.hom.hom := by
+  have : Mono G.identityComponentι.hom.hom := Over.mono_of_mono_left _
+  let c := G.X ◁ G.identityComponentι.hom.hom ≫ GrpObj.conj G.X
+  have : GeometricallyConnected (fst G.X G.identityComponent.X).left := by
+    rw [Over.fst_left]
+    infer_instance
+  -- The fibre of the first projection through a point `z` is connected, and it contains the
+  -- point `(g, 1)`, which conjugation sends to the identity.
+  have hc : Set.range c.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
+    rintro _ ⟨z, rfl⟩
+    let g := (fst G.X G.identityComponent.X).left z
+    let σ : G.X ⟶ G.X ⊗ G.identityComponent.X := lift (𝟙 _) (toUnit _ ≫ η)
+    have hfst : (fst G.X G.identityComponent.X).left (σ.left g) = g := by
+      rw [← Scheme.Hom.comp_apply, ← Over.comp_left, lift_fst]
+      simp
+    have hσ : c.left (σ.left g) = Over.pointValue η[G.X] := by
+      have : σ ≫ c = toUnit _ ≫ η[G.X] := by
+        simp [σ, c, ← Hom.one_def]
+      rw [← Scheme.Hom.comp_apply, ← Over.comp_left, this, Over.comp_left,
+        Scheme.Hom.comp_apply]
+      exact congrArg η[G.X].left (Subsingleton.elim _ _)
+    rw [← hσ]
+    exact (((fst G.X G.identityComponent.X).left.isConnected_preimage_singleton
+      g).isPreconnected.image _ c.left.continuous.continuousOn).subset_connectedComponent
+      ⟨_, hfst, rfl⟩ ⟨z, rfl, rfl⟩
+  rw [IsMonHom.isNormalHom_iff]
+  exact ⟨G.identityComponentLiftOfRange c hc, by simp [c]⟩
+
+variable {K : Type u} [Field K] (φ : Spec (.of K) ⟶ Spec (.of k))
+
+private instance : ConnectedSpace ((Over.pullback φ).mapGrp.obj G.identityComponent).X.left :=
+  inferInstanceAs (ConnectedSpace ↥(Limits.pullback G.identityComponent.X.hom φ))
+
+/-- The formation of the identity component commutes with extension of the base field: the base
+change of `G⁰` along `Spec K ⟶ Spec k` is the identity component of the base change of `G`. -/
+def identityComponentBaseChangeIso :
+    (Over.pullback φ).mapGrp.obj G.identityComponent ≅
+      ((Over.pullback φ).mapGrp.obj G).identityComponent :=
+  asIso (identityComponentLift _ ((Over.pullback φ).mapGrp.map G.identityComponentι))
+
+/-- The isomorphism `identityComponentBaseChangeIso` identifies the two inclusions into the base
+change of `G`. -/
+@[reassoc (attr := simp)]
+theorem identityComponentBaseChangeIso_hom_identityComponentι :
+    (G.identityComponentBaseChangeIso φ).hom ≫
+        ((Over.pullback φ).mapGrp.obj G).identityComponentι =
+      (Over.pullback φ).mapGrp.map G.identityComponentι :=
+  identityComponentLift_identityComponentι ..
+
+/-- The inverse of `identityComponentBaseChangeIso`, followed by the base change of the inclusion
+of `G⁰`, is the inclusion of the identity component of the base change of `G`. -/
+@[reassoc (attr := simp)]
+theorem identityComponentBaseChangeIso_inv_map_identityComponentι :
+    (G.identityComponentBaseChangeIso φ).inv ≫ (Over.pullback φ).mapGrp.map G.identityComponentι =
+      ((Over.pullback φ).mapGrp.obj G).identityComponentι := by
+  rw [Iso.inv_comp_eq, identityComponentBaseChangeIso_hom_identityComponentι]
+
+end Characterization
 
 variable {k : Type u} [Field k] (G : Grp (Over (Spec (.of k))))
 

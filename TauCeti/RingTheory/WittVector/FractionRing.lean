@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 public import Mathlib.RingTheory.WittVector.Isocrystal
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -128,6 +129,10 @@ section Valuation
 open IsDedekindDomain.HeightOneSpectrum
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [Field k] [CharP k p] [PerfectRing k p]
+
+/-- Over a perfect field, inverting `p` gives the fraction field of the Witt vectors. -/
+instance isLocalizationAway_p : IsLocalization.Away (p : WittVector p k) K(p, k) :=
+  (WittVector.irreducible p).isLocalizationAway_fractionRing
 
 /-- For a perfect field `k`, the Frobenius `φ(p, k)` preserves the valuation of `K(p, k)` attached
 to the discrete valuation ring `W(k)`. -/
