@@ -127,8 +127,7 @@ instance _root_.PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt :
   let e : (NormedField.valuation (K := ℂ_[p])).integer ≃+* 𝓞_ℂ_[p] :=
     (PadicComplexInt.integerEquiv p).symm
   have : Fact ¬IsUnit (p : (NormedField.valuation (K := ℂ_[p])).integer) :=
-    ⟨fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p]))
-      (by simpa only [map_natCast] using h.map e.toRingHom)⟩
+    Valued.integer.fact_not_isUnit_natCast (p := p) (K := ℂ_[p])
   have : TauCeti.IsAbsolutelyIntegrallyClosed
       (PreTilt (NormedField.valuation (K := ℂ_[p])).integer p) :=
     PreTilt.instIsAbsolutelyIntegrallyClosed (C := ℂ_[p]) (p := p)

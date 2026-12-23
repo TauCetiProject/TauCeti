@@ -15,7 +15,6 @@ public import TauCeti.RingTheory.WittVector.PadicInt
 public import TauCeti.Topology.Algebra.Valued.NormedValued
 
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
-import TauCeti.NumberTheory.Padics.Complex.ThetaConst
 import TauCeti.RingTheory.Huber.ValuedField
 import TauCeti.RingTheory.Perfectoid.Chart.AdicBasis
 import TauCeti.RingTheory.Perfectoid.Chart.ShiftedTheta
@@ -31,7 +30,7 @@ with the `p`-adic constants and `θ` is surjective. The subrings `j(θ_n(S))` of
 `n`, consist of elements algebraic over `ℚ_p` (`θ_n(s)` is a polynomial in `θ_n(z)` over the
 constants, and `θ_n(z)` is a root of a monic polynomial over the constants), and are saturated for
 nonzero `p`-adic integers on the closed unit ball. The Ax–Sen–Tate approximation
-`TauCeti.PadicComplex.eventually_exists_norm_sub_lt_of_forall_fixed` then applies to `θ_N([y])` for
+`PadicComplex.eventually_exists_norm_sub_lt_of_forall_fixed` then applies to `θ_N([y])` for
 any `y ∈ A♭` fixed by the Galois elements fixing `S`, and reading off modulo `p` gives:
 
 * `TauCeti.Perfectoid.Chart.eventually_exists_coeff_eq_of_fixed`: if `y ∈ A♭` is fixed by every
@@ -43,7 +42,8 @@ any `y ∈ A♭` fixed by the Galois elements fixing `S`, and reading off modulo
   `TauCeti.NumberTheory.Padics.Complex.GaloisAction`.
 
 Along the way, the values of `θ_n` on `S` are algebraic over `ℚ_p`
-(`TauCeti.Perfectoid.Chart.isIntegral_fontaineThetaShifted`).
+(`TauCeti.Perfectoid.Chart.isIntegral_fontaineThetaShifted`), as they are integral over `ℤ_p` in
+`A` (`TauCeti.Perfectoid.Chart.isIntegralElem_fontaineThetaShifted`).
 
 This is the approximation input to a frame theorem for period matrices over a chart: the matrix of
 a period basis has determinant prime to `p`. It is related to Kisin's construction of the
@@ -77,17 +77,6 @@ section Approximation
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A] {f : ℕ} (c : Chart p A f)
 
-/-- The `p`-adic integers have preimages in the chart ring under each `θ_n`. -/
-private theorem exists_fontaineThetaShifted_eq_padicInt (n : ℕ) (a : ℤ_[p]) :
-    ∃ α : c.S, TauCeti.WittVector.fontaineThetaShifted A p n α =
-      _root_.WittVector.fontaineTheta A p (TauCeti.WittVector.padicIntHom p (PreTilt A p) a) := by
-  have hmem : TauCeti.WittVector.padicIntHom p (PreTilt A p) a ∈ c.S := by
-    rw [← TauCeti.WittVector.map_padicIntHom p (frobeniusFixedSubring (PreTilt A p) p f).subtype,
-      ← c.seriesMap_C]
-    exact c.seriesMap_mem_S _
-  refine ⟨c.frobenius^[n] ⟨_, hmem⟩, ?_⟩
-  rw [coe_frobenius_iterate_apply, TauCeti.WittVector.fontaineThetaShifted_iterate_frobenius]
-
 variable (j : A →+* ℂ_[p])
   (hj0 : ∀ x : ℤ_[p], j (_root_.WittVector.fontaineTheta A p
     (TauCeti.WittVector.padicIntHom p (PreTilt A p) x)) =
@@ -98,36 +87,12 @@ include hj0
 theorem isIntegral_fontaineThetaShifted [IsDomain (PreTilt A p)] (n : ℕ) (s : c.S) :
     IsIntegral ℚ_[p] (j (TauCeti.WittVector.fontaineThetaShifted A p n s)) := by
   have := j.charZero
-  have hpA : (p : A) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  let T := integralClosure ℚ_[p] ℂ_[p]
-  have hC (a : _root_.WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
-      j (TauCeti.WittVector.fontaineThetaShifted A p n (c.seriesMap (PowerSeries.C a))) ∈ T := by
-    obtain ⟨b, hb⟩ := c.exists_fontaineThetaShifted_seriesMap_C_eq n a
-    obtain ⟨y, hy⟩ := exists_algebraMap_eq_thetaConst c.f_ne_zero j hj0 b
-    rw [hb, ← hy]
-    exact (Algebra.IsIntegral.isIntegral (R := ℚ_[p]) y).map
-      (IsScalarTower.toAlgHom ℚ_[p] (PadicAlgCl p) ℂ_[p])
-  have hz : j (TauCeti.WittVector.fontaineThetaShifted A p n c.z) ∈ T := by
-    obtain ⟨w, hw⟩ := c.exists_fontaineThetaShifted_eq_sum hpA n (⟨c.z, c.z_mem_S⟩ ^ (p ^ n * c.e))
-    set x := j (TauCeti.WittVector.fontaineThetaShifted A p n c.z)
-    let P : T[X] := X ^ (p ^ n * c.e) -
-      ∑ i : Fin (p ^ n * c.e), Polynomial.C (⟨_, hC (w i)⟩ : T) * X ^ (i : ℕ)
-    have hx : IsIntegral T x := ⟨P, Polynomial.monic_X_pow_sub (Polynomial.degree_sum_fin_lt _),
-      by
-        have h := congrArg j hw
-        simp only [Subring.coe_pow, map_pow, map_sum, map_mul] at h
-        rw [← Polynomial.aeval_def]
-        simp only [P, map_sub, map_sum, map_mul, map_pow, Polynomial.aeval_X, Polynomial.aeval_C,
-          sub_eq_zero]
-        exact h⟩
-    exact isIntegral_trans x hx
-  obtain ⟨w, hw⟩ := c.exists_fontaineThetaShifted_eq_sum hpA n s
-  have : j (TauCeti.WittVector.fontaineThetaShifted A p n s) ∈ T := by
-    rw [hw, map_sum]
-    exact Subalgebra.sum_mem _ fun i _ ↦ by
-      rw [map_mul, map_pow]
-      exact Subalgebra.mul_mem _ (hC (w i)) (Subalgebra.pow_mem _ hz _)
-  exact this
+  let _ : Algebra ℤ_[p] A :=
+    ((_root_.WittVector.fontaineTheta A p).comp
+      (TauCeti.WittVector.padicIntHom p (PreTilt A p))).toAlgebra
+  have h : IsIntegral ℤ_[p] (TauCeti.WittVector.fontaineThetaShifted A p n s) :=
+    c.isIntegralElem_fontaineThetaShifted (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) n s
+  exact h.map_of_comp_eq (algebraMap ℤ_[p] ℚ_[p]) j (RingHom.ext fun x ↦ (hj0 x).symm)
 
 /-- The subrings `j(θ_n(S))` of `ℂ_p` are saturated for nonzero `p`-adic integers on the closed
 unit ball. -/
@@ -253,8 +218,8 @@ theorem eventually_exists_coeff_eq_of_fixed (hj : Function.Injective j)
     have h := _root_.WittVector.theta_natural (p := p) (e : A →+* 𝓞_ℂ_[p])
       (TauCeti.WittVector.padicIntHom p (PreTilt A p) x)
     rw [TauCeti.WittVector.map_padicIntHom,
-      PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap] at h
-    rw [← he, show e _ = _ from h.symm]
+      PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap, RingHom.coe_coe] at h
+    rw [← he, ← h]
     exact PadicComplex.integralCoefficientMap_coe p x
   -- `θ` is surjective for `𝒪[ℂ_p]`, which is integral perfectoid, and so for `A`.
   have hθ : Function.Surjective (_root_.WittVector.fontaineTheta A p) := by
@@ -263,8 +228,7 @@ theorem eventually_exists_coeff_eq_of_fixed (hj : Function.Injective j)
     intro a
     obtain ⟨w, hw⟩ := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := 𝒪[ℂ_[p]]) (e' a)
     refine ⟨_root_.WittVector.map (PreTilt.map p (e'.symm : 𝒪[ℂ_[p]] →+* A)) w, ?_⟩
-    rw [_root_.WittVector.theta_natural, hw]
-    exact e'.symm_apply_apply a
+    rw [_root_.WittVector.theta_natural, hw, RingHom.coe_coe, RingEquiv.symm_apply_apply]
   exact c.eventually_exists_coeff_eq_of_fixed_aux j hj0 hj hθ hjn hjs τ hτ hy N
 
 end Approximation
