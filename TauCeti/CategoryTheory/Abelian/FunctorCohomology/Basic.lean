@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Image
+public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 public import TauCeti.CategoryTheory.Yoneda
 
 import Mathlib.Algebra.Category.Grp.Zero
@@ -38,7 +39,10 @@ of `U` vanish in `ℤ[V] / ℤ[U]` (`CategoryTheory.Subfunctor.cokernel_π_free_
 the class of a point `y` is annihilated by every map moving `y` into `U`
 (`CategoryTheory.Subfunctor.preimage_le_annihilatorSubfunctor_cokernel`), and `ℤ[V] / ℤ[U]` is zero
 at an object over which `U` contains every point of `V`
-(`CategoryTheory.Subfunctor.subsingleton_cokernel_free_obj`). Whether a functor out of
+(`CategoryTheory.Subfunctor.subsingleton_cokernel_free_obj`). Restricting `ℤ[V] / ℤ[U]` along a
+functor `G` gives the relative chains of the restricted pair
+(`CategoryTheory.Subfunctor.whiskerLeftCokernelFreeIso`), compatibly with maps of pairs
+(`CategoryTheory.Subfunctor.whiskerLeft_relativeFreeMap`). Whether a functor out of
 `C ⥤ Type w` sends a monomorphism to an equivalence for `F` depends only on its range
 (`CategoryTheory.isExtEquivFor_map_iff_of_range_eq`). When `C` is essentially small these Ext groups
 exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
@@ -207,6 +211,23 @@ lemma Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom {D : Typ
     cokernelEpiComp]
   exact (PreservesCokernel.π_iso_hom_assoc (G := (Functor.whiskeringLeft _ _ _).obj G) ..).trans
     (by simp)
+
+/-- Restricting `relativeFreeMap` along a functor `G` is `relativeFreeMap` of the restricted
+subfunctors, up to `Subfunctor.whiskerLeftCokernelFreeIso`. -/
+lemma Subfunctor.whiskerLeft_relativeFreeMap {D : Type*} [Category* D] (G : D ⥤ C)
+    {V' V : C ⥤ Type w} (U' : Subfunctor V') (U : Subfunctor V)
+    (f : V' ⟶ V) (h : U' ≤ U.preimage f) :
+    (U'.whiskerLeftCokernelFreeIso G).inv ≫ Functor.whiskerLeft G (U'.relativeFreeMap U f h) ≫
+      (U.whiskerLeftCokernelFreeIso G).hom =
+    (U'.whiskerLeft G).relativeFreeMap (U.whiskerLeft G) (Functor.whiskerLeft G f)
+      (whiskerLeft_le_preimage G h) := by
+  refine (cancel_epi (cokernel.π (Functor.whiskerRight (U'.whiskerLeft G).ι
+    AddCommGrpCat.free))).1 ?_
+  rw [← whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom_assoc, Iso.hom_inv_id_assoc,
+    ← Functor.whiskerLeft_comp_assoc, π_comp_relativeFreeMap, Functor.whiskerLeft_comp_assoc,
+    whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom, π_comp_relativeFreeMap]
+  -- both sides are `ℤ[f]` restricted along `G`, followed by the projection
+  rfl
 
 /-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
 `y` into `U`. -/

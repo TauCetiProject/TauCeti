@@ -192,6 +192,8 @@ private noncomputable def exteriorModuleUliftIso (e : R.CorepresentableBy c) :
     (AddEquiv.refl (ULift.{w} (ExteriorAlgebra p.obj.baseAlg (p.obj.Index → p.obj.baseAlg)))))
     fun f ↦ by
       ext x
+      -- By definition of `uliftCoeff`, `ModuleCat.uliftFunctor`, `restrictScalars` and
+      -- `moduleCoeff`, both sides are `ULift.up` of the unraised maps of `x.down`.
       exact congrArg ULift.up (exteriorAddCommGrp_map_apply f.hom x.down)
 
 /-- `exists_universal_arrow` for `exteriorModuleUlift`. -/
@@ -238,11 +240,6 @@ theorem subsingleton_ext_uliftCoeff_exteriorAddCommGrp_of_span_eq_top
 
 end Ulift
 
-/-- Raising the exterior algebra coefficients to their own universe does not change them. -/
-private noncomputable def uliftCoeffExteriorAddCommGrpIso :
-    (Functor.uliftCoeff.{0} _).obj (exteriorAddCommGrp (k := k)) ≅ exteriorAddCommGrp :=
-  NatIso.ofComponents fun _ ↦ AddEquiv.ulift.toAddCommGrpIso
-
 /-- Let `R` be corepresented by the pair `c = (A, A^ι)`, and let `s ⊆ A` generate the unit ideal.
 If a subfunctor `U` of `R` contains every point whose ring map `A → B` sends some element of `s` to
 a unit, then the cohomology of `R` relative to `U` with exterior algebra coefficients is zero in
@@ -256,7 +253,8 @@ theorem subsingleton_ext_exteriorAddCommGrp_of_span_eq_top
     Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free))
       exteriorAddCommGrp n) :=
   have := subsingleton_ext_uliftCoeff_exteriorAddCommGrp_of_span_eq_top.{t, 0} e U hs hU n
-  (extAddEquivOfIso (Iso.refl _) uliftCoeffExteriorAddCommGrpIso n).symm.injective.subsingleton
+  (extAddEquivOfIso (Iso.refl _) (Functor.uliftCoeffZeroIso exteriorAddCommGrp) n).symm.injective
+    |>.subsingleton
 
 /-- **Zariski descent for the exterior algebra coefficients.** If a subfunctor `U` of a functor `Y`
 on Hodge pairs contains every point of `Y` Zariski-locally on the square-zero extensions

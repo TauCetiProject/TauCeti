@@ -24,8 +24,6 @@ dense subfunctors, its long exact `Ext` sequence gives two comparison results.
 * `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap` (**excision**): if `u` is
   injective off `u⁻¹ U` (e.g. a monomorphism) and `range u ⊔ U` is dense in `V` for `F`, then
   `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`.
-* `CategoryTheory.Subfunctor.whiskerLeft_relativeFreeMap`: restricting `relativeFreeMap` along a
-  functor gives `relativeFreeMap` of the restricted subfunctors.
 
 ## References
 
@@ -50,23 +48,6 @@ theorem CategoryTheory.Subfunctor.relativeFreeMap_preimage_eq_relFreeMap {C : Ty
     [Category.{v} C] {V' V : C ⥤ Type w} (U : Subfunctor V) (u : V' ⟶ V) :
     (U.preimage u).relativeFreeMap U u le_rfl = relFreeMap u U :=
   (cancel_epi (cokernel.π _)).1 (by simp)
-
-/-- Restricting `relativeFreeMap` along a functor `G` is `relativeFreeMap` of the restricted
-subfunctors, up to `Subfunctor.whiskerLeftCokernelFreeIso`. -/
-lemma CategoryTheory.Subfunctor.whiskerLeft_relativeFreeMap {C D : Type*} [Category* C]
-    [Category* D] (G : D ⥤ C) {V' V : C ⥤ Type w} (U' : Subfunctor V') (U : Subfunctor V)
-    (f : V' ⟶ V) (h : U' ≤ U.preimage f) :
-    (U'.whiskerLeftCokernelFreeIso G).inv ≫ Functor.whiskerLeft G (U'.relativeFreeMap U f h) ≫
-      (U.whiskerLeftCokernelFreeIso G).hom =
-    (U'.whiskerLeft G).relativeFreeMap (U.whiskerLeft G) (Functor.whiskerLeft G f)
-      (whiskerLeft_le_preimage G h) := by
-  refine (cancel_epi (cokernel.π (Functor.whiskerRight (U'.whiskerLeft G).ι
-    AddCommGrpCat.free))).1 ?_
-  rw [← whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom_assoc, Iso.hom_inv_id_assoc,
-    ← Functor.whiskerLeft_comp_assoc, π_comp_relativeFreeMap, Functor.whiskerLeft_comp_assoc,
-    whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom, π_comp_relativeFreeMap]
-  -- both sides are `ℤ[f]` restricted along `G`, followed by the projection
-  rfl
 
 namespace CategoryTheory.Subfunctor.IsDenseFor
 

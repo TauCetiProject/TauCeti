@@ -145,8 +145,8 @@ lemma IsZariskiLocallyTop.whiskerLeft {C' : Type u'} [Category.{v'} C'] (φ : C'
 
 /-- Raising the universe preserves being Zariski-locally everything. -/
 lemma IsZariskiLocallyTop.ulift {U : Subfunctor Y} (hU : U.IsZariskiLocallyTop ι) :
-    U.ulift.{r}.IsZariskiLocallyTop ι := fun A y m hm ↦ by
-  obtain ⟨a, ha, hU⟩ := hU A y.down m hm
+    U.ulift.{r}.IsZariskiLocallyTop ι := (isZariskiLocallyTop_iff _ _).2 fun A y m hm ↦ by
+  obtain ⟨a, ha, hU⟩ := (isZariskiLocallyTop_iff _ _).1 hU A y.down m hm
   exact ⟨a, ha, fun B f hf ↦ (U.mem_ulift_obj_iff _).2 (hU B f hf)⟩
 
 /-- The preimage of a Zariski-locally everything subfunctor under `y : R ⟶ Y` is Zariski-locally

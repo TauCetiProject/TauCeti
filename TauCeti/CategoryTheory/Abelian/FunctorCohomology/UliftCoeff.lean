@@ -27,7 +27,8 @@ Excision (`CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap`,
 index category `C` (Hodge pairs, test rings) the natural objects live one universe too low. This
 file raises them.
 
-Whiskering by `AddCommGrpCat.uliftFunctor` is exact and fully faithful, so Mathlib's
+Whiskering by `AddCommGrpCat.uliftFunctor` is exact, and fully faithful by Mathlib's
+`Functor.FullyFaithful.whiskeringRight`, so Mathlib's
 `Abelian.Ext.mapExactFunctor` carries `Ext` classes along it, compatibly with Yoneda products
 (`Ext.mapExactFunctor_comp`), classes of degree `0` (`Ext.mapExactFunctor_mk₀`) and connecting
 classes (`Ext.mapExactFunctor_extClass`), and bijectively in degree `0`. Raising commutes with
@@ -37,13 +38,14 @@ with `relativeFreeMap`, so excision at the large universe applies to raised clas
 ## Main definitions
 
 * `CategoryTheory.Functor.uliftCoeff C`: whiskering by `AddCommGrpCat.uliftFunctor`.
+* `CategoryTheory.Functor.uliftCoeffZeroIso`: raising to the universe of the coefficients changes
+  nothing.
 * `CategoryTheory.Functor.uliftCoeffFreeIso`: the raised `ℤ[V]` is `ℤ[V ⋙ uliftFunctor]`.
 * `CategoryTheory.Subfunctor.uliftCoeffRelFreeIso`: the raised `ℤ[V] / ℤ[U]` is
   `ℤ[V ⋙ uliftFunctor] / ℤ[U.ulift]`.
 
 ## Main results
 
-* `CategoryTheory.Functor.fullyFaithfulUliftCoeff`: raising coefficients is fully faithful.
 * `CategoryTheory.Subfunctor.uliftCoeff_map_relativeFreeMap`,
   `CategoryTheory.Subfunctor.isExtEquivFor_uliftCoeff_map_relativeFreeMap_iff`: compatibility with
   `relativeFreeMap`, and the resulting transfer of `IsExtEquivFor`.
@@ -83,11 +85,21 @@ instance (priority := high) : PreservesFiniteColimits (uliftCoeff.{w, s} C) wher
       (F := AddCommGrpCat.uliftFunctor.{w, s}) J
     infer_instance
 
-/-- Whiskering by `AddCommGrpCat.uliftFunctor` is fully faithful. -/
-noncomputable def fullyFaithfulUliftCoeff : (uliftCoeff.{w, s} C).FullyFaithful :=
-  AddCommGrpCat.uliftFunctorFullyFaithful.whiskeringRight C
-
 variable {C}
+
+/-- Raising coefficients to their own universe changes nothing: `(uliftCoeff.{0} C).obj F ≅ F`. -/
+noncomputable def uliftCoeffZeroIso (F : C ⥤ AddCommGrpCat.{s}) : (uliftCoeff.{0} C).obj F ≅ F :=
+  NatIso.ofComponents fun _ ↦ AddEquiv.ulift.toAddCommGrpIso
+
+/-- `uliftCoeffZeroIso` sends a raised element to the element itself. -/
+lemma uliftCoeffZeroIso_hom_app_apply (F : C ⥤ AddCommGrpCat.{s}) {c : C}
+    (x : ULift.{0} (F.obj c)) : (uliftCoeffZeroIso F).hom.app c x = x.down :=
+  (rfl)
+
+/-- The inverse of `uliftCoeffZeroIso` raises an element. -/
+lemma uliftCoeffZeroIso_inv_app_apply (F : C ⥤ AddCommGrpCat.{s}) {c : C} (x : F.obj c) :
+    (uliftCoeffZeroIso F).inv.app c x = ULift.up x :=
+  (rfl)
 
 /-- Raising the coefficients of `ℤ[V]` gives `ℤ[V ⋙ uliftFunctor]`. -/
 noncomputable def uliftCoeffFreeIso (V : C ⥤ Type s) :
@@ -203,8 +215,6 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{s})]
 lemma mapExactFunctor_uliftCoeff_bijective_zero (M N : C ⥤ AddCommGrpCat.{s}) :
     Function.Bijective
       (Ext.mapExactFunctor.{t, t'} (Functor.uliftCoeff.{w} C) (X := M) (Y := N) (n := 0)) :=
-  have := (Functor.fullyFaithfulUliftCoeff.{w, s} C).full
-  have := (Functor.fullyFaithfulUliftCoeff.{w, s} C).faithful
   mapExactFunctor_bijective_zero _ M N
 
 end Abelian.Ext

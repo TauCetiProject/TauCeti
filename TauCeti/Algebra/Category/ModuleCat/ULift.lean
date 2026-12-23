@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
-public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.Algebra.Module.LocalizedModule.Map
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 import Mathlib.CategoryTheory.Adjunction.Limits
@@ -132,18 +132,15 @@ lemma isLocalizedModule_restrictScalars_uliftFunctor_map {R : Type v} [CommRing 
     IsLocalizedModule (S.map (ULift.ringEquiv.{v, u} (R := R)).symm)
       ((restrictScalars (ULift.ringEquiv.{v, u} (R := R)).toRingHom).map
         ((uliftFunctor.{w'} R).map g)).hom := by
-  -- By definition of `restrictScalars` and `uliftFunctor`, the action of `ULift.up r` and the
-  -- raised map are the action of `r` and the map `g`, conjugated by `ULift.up` and `ULift.down`.
-  -- The `exact`s below use these definitional equalities.
-  refine ⟨fun x ↦ ?_, fun y ↦ ?_, fun {x₁ x₂} hx ↦ ?_⟩
-  · obtain ⟨_, r, hr, rfl⟩ := x
-    rw [Module.End.isUnit_iff]
-    have := (Module.End.isUnit_iff _).1 (h.map_units ⟨r, hr⟩)
-    exact ULift.up_bijective.comp (this.comp ULift.down_bijective)
-  · obtain ⟨⟨m, r, hr⟩, hm⟩ := IsLocalizedModule.surj S g.hom y.down
-    exact ⟨⟨ULift.up m, ⟨_, r, hr, rfl⟩⟩, congrArg ULift.up hm⟩
-  · obtain ⟨⟨r, hr⟩, hc⟩ := h.exists_of_eq (congrArg ULift.down hx)
-    exact ⟨⟨_, r, hr, rfl⟩, congrArg ULift.up hc⟩
+  -- `ULift.up` is semilinear along `ULift.up : R → ULift R`, and the raised map is `g` conjugated
+  -- by `ULift.up`, by definition of `restrictScalars` and `uliftFunctor`.
+  let σ : R →+* ULift.{u} R := (ULift.ringEquiv.{v, u} (R := R)).symm.toRingHom
+  let eX : X →ₛₗ[σ] (restrictScalars (ULift.ringEquiv.{v, u} (R := R)).toRingHom).obj
+      ((uliftFunctor.{w'} R).obj X) := ⟨⟨ULift.up, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  let eY : Y →ₛₗ[σ] (restrictScalars (ULift.ringEquiv.{v, u} (R := R)).toRingHom).obj
+      ((uliftFunctor.{w'} R).obj Y) := ⟨⟨ULift.up, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  exact (IsLocalizedModule.iff_of_bijective_semilinearMap S g.hom _ eX eY ULift.up_bijective
+    ULift.up_bijective fun _ ↦ rfl).1 h
 
 end ModuleCat
 

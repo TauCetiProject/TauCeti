@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.ZariskiDescent
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Excision
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 
@@ -17,8 +16,10 @@ Hodge cohomology of functors on commutative `k`-algebras is computed on the cate
 `(A, A^ι)`, through the square-zero extensions `A ⊕ A^ι`, with coefficients in the exterior
 algebras `⋀_A A^ι`. The category of Hodge pairs lives one universe above the algebras, and the
 excision theorem `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop` needs
-coefficients in that universe. This file raises the coefficients along `Functor.uliftCoeff` and
-proves excision there.
+coefficients in that universe. This file applies its raised form
+`CategoryTheory.isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap` to the exterior algebra
+coefficients, which have Zariski descent at the raised universe
+(`TauCeti.CommAlgCat.HodgePair.hasZariskiDescent_uliftCoeff_exteriorAddCommGrp`).
 
 ## Main results
 
@@ -60,40 +61,10 @@ theorem isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap
       (forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})) :
     IsExtEquivFor.{t} ((Functor.uliftCoeff.{u + 1} _).obj exteriorAddCommGrp)
       ((Functor.uliftCoeff.{u + 1} _).map (Functor.whiskerLeft sqZeroExt
-        ((U.preimage u).relativeFreeMap U u le_rfl))) := by
-  let G := sqZeroExt (k := k)
-  let L := Functor.uliftCoeff.{u + 1} (HodgePair.{u} k)
-  let F := L.obj exteriorAddCommGrp
-  have hw := Subfunctor.whiskerLeft_relativeFreeMap G (U.preimage u) U u le_rfl
-  rw [Iso.inv_comp_eq, ← Iso.eq_comp_inv] at hw
-  change IsExtEquivFor.{t} F (L.map (Functor.whiskerLeft G _))
-  rw [hw, L.map_comp, L.map_comp,
-    (isExtEquivFor_of_isIso (F := F) (L.map (U.whiskerLeftCokernelFreeIso G).inv)).comp_iff_left,
-    (isExtEquivFor_of_isIso (F := F) (L.map ((U.preimage u).whiskerLeftCokernelFreeIso G).hom)
-      ).comp_iff_right,
-    Subfunctor.isExtEquivFor_uliftCoeff_map_relativeFreeMap_iff]
-  -- the raised pair is `(uu⁻¹ UU, UU)` for `uu` the raise of `u`
-  let uu := Functor.whiskerRight (Functor.whiskerLeft G u) uliftFunctor.{u + 1}
-  let UU := (U.whiskerLeft G).ulift.{u + 1}
-  have : ∀ X, Mono ((Functor.whiskerLeft G u).app X) := fun X ↦
-    (inferInstance : Mono (u.app (G.obj X)))
-  have : Mono (Functor.whiskerLeft G u) := NatTrans.mono_of_mono_app _
-  have key := isExtEquivFor_relFreeMap_of_isZariskiLocallyTop.{t, 0, u, u, u + 1}
-    (G ⋙ forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})
-    (hasZariskiDescent_uliftCoeff_exteriorAddCommGrp.{t, u + 1}) uu UU
-    (by
-      have h := (hZ.whiskerLeft G).ulift.{u + 1}
-      rwa [Subfunctor.whiskerLeft_sup, Subfunctor.whiskerLeft_range, Subfunctor.ulift_sup,
-        Subfunctor.ulift_range] at h)
+        ((U.preimage u).relativeFreeMap U u le_rfl))) :=
+  CategoryTheory.isExtEquivFor_uliftCoeff_whiskerLeft_relativeFreeMap sqZeroExt _
+    hasZariskiDescent_uliftCoeff_exteriorAddCommGrp u U hZ
     (by rw [Subfunctor.sameClassLocus_eq_top_of_mono]; exact Subfunctor.isZariskiLocallyTop_top)
-  rw [← Subfunctor.relativeFreeMap_preimage_eq_relFreeMap] at key
-  have e : ((U.preimage u).whiskerLeft G).ulift.{u + 1} = UU.preimage uu := by
-    rw [Subfunctor.whiskerLeft_preimage, Subfunctor.ulift_preimage]
-  have key' : ∀ (U₁ : Subfunctor (G ⋙ V' ⋙ uliftFunctor.{u + 1})) (_ : U₁ = UU.preimage uu)
-      (h₁ : U₁ ≤ UU.preimage uu), IsExtEquivFor.{t} F (U₁.relativeFreeMap UU uu h₁) := by
-    rintro _ rfl _
-    exact key
-  exact key' _ e _
 
 open TauCeti.FunctorOfPoints in
 /-- **Hodge excision at the raised universe**, for functors of points. Let `X` be a functor of

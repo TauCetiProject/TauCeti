@@ -162,20 +162,14 @@ theorem sum_zsmul_whiskerRight_free_app_freeMk {C : Type v} [Category.{w} C]
 `ULift (ℤ[X]) ≅ ℤ[ULift X]`, naturally in `X`. -/
 noncomputable def freeCompUliftFunctorIso :
     free.{u} ⋙ uliftFunctor.{w, u} ≅ CategoryTheory.uliftFunctor.{w, u} ⋙ free.{max u w} :=
-  NatIso.ofComponents
-    (fun X ↦
-      (AddEquiv.ulift.trans (FreeAddCommGroup.equivOfEquiv Equiv.ulift.symm)).toAddCommGrpIso)
-    fun {X Y} f ↦ by
-      ext ⟨x⟩
-      induction x using FreeAddCommGroup.induction_on with
-      | zero => exact (map_zero _).trans (map_zero _).symm
-      | of a => rfl
-      | neg a h =>
-        exact ((map_neg _ (ULift.up (FreeAddCommGroup.of a))).trans (congrArg _ h)).trans
-          (map_neg _ _).symm
-      | add a b ha hb =>
-        exact ((map_add _ (ULift.up a) (ULift.up b)).trans (congrArg₂ _ ha hb)).trans
-          (map_add _ _ _).symm
+  (NatIso.ofComponents (F := CategoryTheory.uliftFunctor.{w, u} ⋙ free.{max u w})
+    (G := free.{u} ⋙ uliftFunctor.{w, u}) (fun _ ↦
+      ((FreeAddCommGroup.equivOfEquiv Equiv.ulift).trans AddEquiv.ulift.symm).toAddCommGrpIso)
+    fun _ ↦ free_hom_ext fun _ ↦ by
+      -- On the generator of a raised point, both sides are the generator of its raised image:
+      -- `FreeAddCommGroup.map` sends generators to generators by `rfl` (`map_of_apply`).
+      rw [freeMk_eq_of]
+      rfl).symm
 
 /-- `freeCompUliftFunctorIso` sends the raised generator of `x` to the generator of the raised
 `x`. Not `@[simp]`: `simp` first unfolds the types of the elements by `free_obj_coe`. -/

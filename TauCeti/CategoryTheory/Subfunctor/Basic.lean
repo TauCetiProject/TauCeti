@@ -113,7 +113,9 @@ lemma whiskerLeft_le_preimage {C' : Type*} [Category* C'] (φ : C' ⥤ C) {U : S
     {F' : C ⥤ Type _} {U' : Subfunctor F'} {u : F' ⟶ F} (h : U' ≤ U.preimage u) :
     U'.whiskerLeft φ ≤ (U.whiskerLeft φ).preimage (Functor.whiskerLeft φ u) := by
   rw [← whiskerLeft_preimage]
-  exact fun A ↦ h (φ.obj A)
+  intro A x hx
+  rw [mem_whiskerLeft_obj_iff] at hx ⊢
+  exact h _ hx
 
 /-- Restricting `U.toFunctor` along `φ` is naturally isomorphic to `(U.whiskerLeft φ).toFunctor`.
 Use this to transport between the two functors in modules where they are not definitionally
