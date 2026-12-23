@@ -9,10 +9,7 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import Mathlib.Probability.Distributions.Geometric
-import TauCeti.Combinatorics.Tree.Plane.Weight
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.LocalLimit.RealLattice
@@ -48,8 +45,6 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
   `n^(3/2) P(|T| = n) → d / √(2πσ²)` along `n ≡ 1 (mod d)`.
 * `MeasureTheory.Measure.isEquivalent_bgwLaw_vertexCount`: the same limit as an asymptotic
   equivalence, when the variance is finite.
-* `MeasureTheory.Measure.bgwLaw_geometricMeasure_vertexCount`: with geometric offspring of
-  parameter `p`, `P(|T| = n) = catalan (n - 1) (1 - p)^(n - 1) p^n` for `n ≥ 1`.
 
 ## References
 
@@ -95,21 +90,6 @@ theorem hasMaximalSpan_map_natCast_offspringSpan (h0 : ν {0} ≠ 0) (hd : ν.of
     refine hh.not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero hd) (dvd_offspringSpan_iff.2 fun k hk ↦ ?_))
     exact Int.natCast_dvd_natCast.1 ((dvd_sub_left hb).1 (H k ((hatom k).trans_ne hk)))
 
-/-- The real sum of the first `n` terms of an independent sequence of law `ν` on `ℕ` equals `m` with
-the probability that the `n`-fold convolution power of `ν` gives to `m`. -/
-private theorem measureReal_infinitePi_sum_range_eq (ν : Measure ℕ) [IsProbabilityMeasure ν]
-    (n m : ℕ) : (infinitePi fun _ : ℕ ↦ ν).real {ω | ∑ i ∈ Finset.range n, (ω i : ℝ) = (m : ℕ)} =
-      (ν.convolutionPower n).real {m} := by
-  have hS := (iIndepFun_infinitePi (P := fun _ : ℕ ↦ ν) (X := fun _ ↦ (id : ℕ → ℕ))
-    fun _ ↦ measurable_id).hasLaw_finset_sum_convolutionPower
-      (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).hasLaw) (Finset.range n)
-  rw [Finset.card_range] at hS
-  rw [← Set.ofPred_eq_eq_singleton, ← hS.measureReal_eq .of_discrete]
-  congr 1
-  ext ω
-  simp only [Set.mem_ofPred_eq, Finset.sum_apply, id_eq]
-  norm_cast
-
 /-- **The local limit theorem for sums of offspring numbers.** Let `ν` be a law on `ℕ` charging
 `0`, of span `d`, mean `m` and variance `σ²`. Then, uniformly in `k`, the probability that `n`
 independent numbers of law `ν` add up to `d k` satisfies
@@ -129,39 +109,31 @@ theorem localLimit_convolutionPower_offspringSpan (ν : Measure ℕ) [IsProbabil
       simpa using offspringSpan_eq_zero_iff.1 hd k hk
     exact Eventually.of_forall fun n k ↦ by simp [hd, variance_congr hae, hε.le]
   set d := ν.offspringSpan
-  -- The offspring numbers are `ξ i = d * Y i`, with integers `Y i` of maximal span one.
   let P : Measure (ℕ → ℕ) := infinitePi fun _ ↦ ν
-  let Y : ℕ → (ℕ → ℕ) → ℤ := fun i ω ↦ ((ω i : ℤ) - 0) / (d : ℤ)
-  have hξ : iIndepFun (fun i (ω : ℕ → ℕ) ↦ ω i) P :=
-    iIndepFun_infinitePi (X := fun _ ↦ (id : ℕ → ℕ)) fun _ ↦ measurable_id
   have hlaw (i : ℕ) : HasLaw (fun ω : ℕ → ℕ ↦ ω i) ν P :=
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) i).hasLaw
-  have hident (i : ℕ) : IdentDistrib (Y i) (Y 0) P P :=
-    ((hlaw i).identDistrib (hlaw 0)).comp (u := fun k : ℕ ↦ ((k : ℤ) - 0) / (d : ℤ)) .of_discrete
-  have hspan : (P.map (Y 0)).HasMaximalSpanOne := by
-    have := (hasMaximalSpan_map_natCast_offspringSpan h0 hd).hasMaximalSpanOne_map_sub_ediv
-    rwa [map_map .of_discrete .of_discrete,
-      ← ((hasLaw_map .of_discrete).fun_comp (hlaw 0)).map_eq] at this
-  have hXY (i : ℕ) : (fun ω : ℕ → ℕ ↦ (ω i : ℝ)) =ᵐ[P] fun ω ↦ 0 + (d : ℝ) * Y i ω := by
-    have hdvd : ∀ᵐ k ∂ν, d ∣ k := ae_iff_of_countable.2 fun k hk ↦ offspringSpan_dvd hk
-    filter_upwards [(hlaw i).ae_iff (p := fun k ↦ d ∣ k) .of_discrete |>.2 hdvd] with ω hω
-    obtain ⟨m, hm⟩ := hω
-    simp [Y, hm, hd]
-  have hlim := localLimit_lattice Y
-    (hξ.comp (fun _ k ↦ ((k : ℤ) - 0) / (d : ℤ)) fun _ ↦ .of_discrete) hident hspan
-    (d * ε) (by positivity)
-  filter_upwards [hlim] with n hn k
-  have hsum := measureReal_infinitePi_sum_range_eq ν n (d * k)
-  have key := abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq (P := P) (b := 0)
-    (Nat.cast_nonneg d) (hident 0).aemeasurable_fst hXY n k
+  have hident (i : ℕ) : IdentDistrib (fun ω : ℕ → ℕ ↦ (ω i : ℤ)) (fun ω ↦ (ω 0 : ℤ)) P P :=
+    ((hlaw i).identDistrib (hlaw 0)).comp (u := (Nat.cast : ℕ → ℤ)) .of_discrete
+  have hspan : (P.map fun ω : ℕ → ℕ ↦ (ω 0 : ℤ)).HasMaximalSpan 0 d := by
+    rw [((hasLaw_map .of_discrete).fun_comp (hlaw 0)).map_eq]
+    exact hasMaximalSpan_map_natCast_offspringSpan h0 hd
+  filter_upwards [localLimit_lattice_of_hasMaximalSpan (P := P) (fun i ω ↦ (ω i : ℤ))
+    (iIndepFun_infinitePi (X := fun _ ↦ (Nat.cast : ℕ → ℤ)) fun _ ↦ .of_discrete) hident hspan
+    ε hε] with n hn k
+  have hsum : P.real {ω | ∑ i ∈ Finset.range n, (ω i : ℤ) = d * (k : ℤ)} =
+      (ν.convolutionPower n).real {d * k} := by
+    have hS := ν.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
+    rw [Finset.card_range] at hS
+    rw [← Set.ofPred_eq_eq_singleton, ← hS.measureReal_eq .of_discrete]
+    congr 1
+    ext ω
+    simp only [Set.mem_ofPred_eq]
+    norm_cast
   have hvar : Var[fun ω : ℕ → ℕ ↦ (ω 0 : ℝ); P] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
     (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp .of_discrete
   have hmean : ∫ ω, (ω 0 : ℝ) ∂P = ∫ k, (k : ℝ) ∂ν :=
     (hlaw 0).integral_comp (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
-  rw [mul_zero, zero_add, Int.cast_natCast, ← Nat.cast_mul, hsum, hvar, hmean, Nat.cast_mul] at key
-  rw [key]
-  calc (d : ℝ)⁻¹ * _ ≤ (d : ℝ)⁻¹ * (d * ε) := by gcongr; exact_mod_cast hn k
-    _ = ε := by field_simp
+  simpa only [hsum, Int.cast_natCast, hvar, hmean, Int.cast_zero, mul_zero, zero_add] using hn k
 
 /-! ### Critical laws -/
 
@@ -267,21 +239,5 @@ theorem isEquivalent_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure
       (.of_forall fun j ↦ ?_)
   rw [Pi.mul_apply, mul_right_comm, ← Real.rpow_add (by positivity)]
   simp
-
-/-- **Geometric offspring.** With the geometric offspring law `ν {k} = (1 - p)^k p`, `p ≠ 0`, the
-BGW tree has `n ≥ 1` vertices with probability `catalan (n - 1) (1 - p)^(n - 1) p^n`: each of the
-`catalan (n - 1)` plane trees with `n` vertices has probability `(1 - p)^(n - 1) p^n`. -/
-theorem bgwLaw_geometricMeasure_vertexCount {p : unitInterval} (hp : p ≠ 0) {n : ℕ} (hn : 1 ≤ n) :
-    bgwLaw (geometricMeasure p) {T : LocallyFiniteTree | T.vertexCount = n} =
-      catalan (n - 1) * ENNReal.ofReal (1 - p) ^ (n - 1) * ENNReal.ofReal p ^ n := by
-  have hw : (fun k ↦ geometricMeasure p {k}) =
-      fun k ↦ ENNReal.ofReal p * ENNReal.ofReal (1 - p) ^ k * 1 := by
-    funext k
-    have hq : (0 : ℝ) ≤ 1 - p := sub_nonneg.2 p.property.2
-    rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k),
-      ENNReal.ofReal_pow hq, mul_one, mul_comm]
-  rw [bgwLaw_vertexCount, hw, PlaneTree.partitionFunction_tilt (fun _ ↦ 1),
-    PlaneTree.partitionFunction_one hn]
-  ring
 
 end MeasureTheory.Measure

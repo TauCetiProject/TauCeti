@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.LocalLimit
+public import TauCeti.Probability.GaltonWatson.VertexCount
 public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Topology.UnitInterval.Half
@@ -33,14 +34,12 @@ Worked cases of `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount`, which gives 
 public section
 
 open MeasureTheory Measure ProbabilityTheory Filter TauCeti TauCeti.Probability
-open unitInterval (half)
+open unitInterval (half half_ne_zero)
 open scoped Topology
 
 namespace TauCeti.Examples.GaltonWatsonLocalLimit
 
 /-! ### Geometric offspring -/
-
-theorem half_ne_zero : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
 
 theorem offspringMean_geometricMeasure_half : (geometricMeasure half).offspringMean = 1 := by
   rw [offspringMean_def, lintegral_cast_geometricMeasure]
