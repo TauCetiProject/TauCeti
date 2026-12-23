@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Polynomial.Filtered
-public import TauCeti.RepresentationTheory.KLR.Polynomial.Grading
+public import TauCeti.RepresentationTheory.KLR.Polynomial.Filtration
 
 /-!
 # Top components of coloured polynomial crossings
@@ -17,6 +16,10 @@ same-colour crossings and their negative degree. The identity holds even for par
 that are not filtered: homogeneity of the input isolates exactly the required component
 of the crossing factor. For filtered parameters this computes the generator symbols used
 in the comparison of the degree-associated graded polynomial actions.
+
+For filtered parameters, the same comparison holds on arbitrary filtered inputs: only
+their top component contributes to the prescribed output component. This form composes
+along crossing words.
 
 The polynomial weights and the summand shifts are those of `polynomialGrade`. Coefficients
 may lie in any commutative ring, including rings with zero divisors.
@@ -88,5 +91,29 @@ theorem coe_decompose_polynomialGrade_polynomialCrossing_of_mem
         -2 * (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) else 0) hrename
     simp only [coe_decompose_weightedHomogeneousSubmodule] at hmul
     rw [hmul, crossingFactor_rename_component]
+
+/-- On any filtered input, the top component of a crossing is the homogeneous-parameter
+crossing applied to the top input component. Lower input terms do not contribute, even
+when the crossing has negative degree. -/
+theorem IsFiltered.coe_decompose_polynomialGrade_polynomialCrossing
+    {P : Parameters A k} (hP : P.IsFiltered)
+    (c : σ → I) {a b : σ} (hab : a ⋖ b) {d : ℤ} {f : MvPolynomial σ k}
+    (hf : f ∈ polynomialFiltration A c d) :
+    (DirectSum.decompose (polynomialGrade A (c ∘ Equiv.swap a b))
+      (polynomialCrossing P.crossingFactor (c a) (c b) hab.ne f)
+      (d - (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b)) : MvPolynomial σ k) =
+      polynomialCrossing P.homogeneousPart.crossingFactor (c a) (c b) hab.ne
+        (DirectSum.decompose (polynomialGrade A c) f d : MvPolynomial σ k) := by
+  let g : MvPolynomial σ k := DirectSum.decompose (polynomialGrade A c) f d
+  have hg : g ∈ polynomialGrade A c d := (DirectSum.decompose (polynomialGrade A c) f d).property
+  have hlower := hP.polynomialCrossing_mem_polynomialFiltration c hab
+    (sub_decompose_mem_polynomialFiltration A c hf)
+  have hz := coe_decompose_polynomialGrade_eq_zero_of_mem_polynomialFiltration A
+    (c ∘ Equiv.swap a b) hlower (by omega :
+      d - 1 - (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b) <
+        d - (A.symmetrizer (c a) : ℤ) * A.cartan (c a) (c b))
+  rw [map_sub, DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub,
+    sub_eq_zero] at hz
+  exact hz.trans (P.coe_decompose_polynomialGrade_polynomialCrossing_of_mem c hab hg)
 
 end TauCeti.KLR.Parameters

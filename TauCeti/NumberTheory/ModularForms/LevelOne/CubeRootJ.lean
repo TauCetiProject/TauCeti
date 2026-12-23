@@ -86,7 +86,7 @@ def cubeRootJCharacter : SL(2, ℤ) →* ℂˣ := etaMultiplierSqHom ^ (-4 : ℤ
 @[simp]
 theorem coe_cubeRootJCharacter (γ : SL(2, ℤ)) :
     (cubeRootJCharacter γ : ℂ) = (etaMultiplier γ ^ 8)⁻¹ := by
-  rw [cubeRootJCharacter, MonoidHom.zpow_apply, Units.val_zpow_eq_zpow_val,
+  rw [cubeRootJCharacter, pow_apply, Units.val_zpow_eq_zpow_val,
     coe_etaMultiplierSqHom, zpow_neg, zpow_ofNat, ← pow_mul]
 
 /-- `E₄ / η⁸` is holomorphic on the upper half-plane. -/
@@ -181,7 +181,7 @@ theorem cubeRootJCharacter_T_ne_one : cubeRootJCharacter T ≠ 1 := by
 /-- The cubic character has exact order three. -/
 theorem orderOf_cubeRootJCharacter : orderOf cubeRootJCharacter = 3 := by
   refine orderOf_eq_prime (MonoidHom.ext fun γ ↦ ?_) fun h ↦ ?_
-  · rw [MonoidHom.pow_apply, cubeRootJCharacter_pow_three, MonoidHom.one_apply]
+  · rw [pow_apply, cubeRootJCharacter_pow_three, one_apply]
   · exact cubeRootJCharacter_T_ne_one (by simpa using DFunLike.congr_fun h T)
 
 /-! ### Weak-form structure and the cusps -/

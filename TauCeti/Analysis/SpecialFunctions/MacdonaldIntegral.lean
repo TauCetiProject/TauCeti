@@ -109,6 +109,8 @@ The Laplace integral on the right is holomorphic in `ζ` on the slit plane: ther
 * `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_Ioi_one` and
   `Complex.integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add`: the Laplace form of `Q_a`
   over `(1, ∞)`, and after the substitution `r = 1 + t/ζ`.
+* `Complex.integral_two_add_div_cpow`: the factor `2` of the kernel `(2 + t/z)^α` comes out of
+  the Laplace integral as `2^α`, leaving the kernel `(1 + t/(2z))^α`.
 * `Complex.analyticOnNhd_integral_exp_neg_mul_cpow_mul_two_add_div_cpow_Ioi`: the Laplace integral
   `ζ ↦ ∫₀^∞ e^{-t} t^{a - 1/2} (2 + t/ζ)^{a - 1/2} dt` is holomorphic on the slit plane.
 
@@ -671,6 +673,20 @@ theorem integral_cpow_mul_exp_neg_add_div_Ioi_eq_integral_two_add {a : ℂ}
     integral_Ioi_one_eq_integral_two_add hζ, two_cpow_one_sub]
   linear_combination (2 * √π / Gamma (a + 1 / 2) * Real.exp (-ζ) * ∫ t in Ioi (0 : ℝ),
     (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1 / 2) * (2 + (t : ℂ) / ζ) ^ (a - 1 / 2)) * h
+
+/-- The factor `2` in the kernel: `∫ e^{-t} t^α (2 + t/z)^α dt = 2^α ∫ e^{-t} t^α (1 + t/(2z))^α dt`
+over `(0, ∞)`. -/
+theorem integral_two_add_div_cpow (α z : ℂ) :
+    ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) * (t : ℂ) ^ α * (2 + (t : ℂ) / z) ^ α =
+      2 ^ α * ∫ t in Ioi (0 : ℝ),
+        (Real.exp (-t) : ℂ) * (t : ℂ) ^ α * (1 + (t : ℂ) / (2 * z)) ^ α := by
+  rw [← integral_const_mul]
+  congr 1 with t
+  have h : 2 + (t : ℂ) / z = ((2 : ℝ) : ℂ) * (1 + (t : ℂ) / (2 * z)) := by
+    push_cast
+    rw [mul_add, mul_one, ← mul_div_assoc, mul_div_mul_left _ _ two_ne_zero]
+  rw [h, ofReal_mul_cpow zero_le_two, ofReal_ofNat]
+  ring
 
 
 /-- On `[m, 2 + t/r]` with `m > 0`, `x^p` is at most `m^p + (2 + r⁻¹)^{p⁺} (1 + t^{p⁺})`, where

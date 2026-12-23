@@ -169,6 +169,13 @@ theorem coact_smul_eq_tensorSMul (a : A) (n : N) :
         (Comodule.coact (R := R) (C := H) n) := by
   rw [coact_smul, Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul]
 
+/-- On pure tensors the action multiplies the second factors. -/
+theorem tensorSMul_tmul_tmul {R H A N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [Semiring A] [Algebra R A] [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+    (a : A) (h : H) (n : N) (h' : H) :
+    tensorSMul R H A N (a ⊗ₜ h) (n ⊗ₜ h') = (a • n) ⊗ₜ (h * h') := by
+  simp
+
 /-- The coaction of a relative Hopf module is linear over the coinvariants of `A`. -/
 theorem coact_smul_of_mem_coinvariants {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A)
     (n : N) :

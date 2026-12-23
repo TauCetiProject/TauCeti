@@ -75,7 +75,7 @@ theorem iso_id_hom_app (X : F.obj (.mk i)) :
   have h₁ : (c.app i).map ((F.map (𝟙 i).toLoc).toFunctor.map (F.idIso X).hom) ≫
       (c.iso (𝟙 i)).hom.app X = (c.iso (𝟙 i)).hom.app _ ≫ (c.app i).map (F.idIso X).hom :=
     (c.iso (𝟙 i)).hom.naturality (F.idIso X).hom
-  rw [F.compIso_id_comp_hom (𝟙 i) (Category.comp_id _)] at h
+  rw [F.compIso_id_comp_hom (𝟙 i)] at h
   rw [← cancel_epi ((c.iso (𝟙 i)).hom.app ((F.map (𝟙 i).toLoc).toFunctor.obj X)), ← h₁]
   exact ((Iso.eq_inv_comp ((c.app i).mapIso
     ((F.map (𝟙 i).toLoc).toFunctor.mapIso (F.idIso X)))).1 h).symm

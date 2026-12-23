@@ -58,6 +58,10 @@ neither the new generators nor that cancellation are treated here.
   `TauCeti.HeegaardRegionSystem.hatCoefficient_leftFingerMove_of_forall` and
   `TauCeti.HeegaardRegionSystem.hatCoefficient_leftFingerMove_of_mem_range_basepoint`: the same
   for the finger move across a `β`-arc having the finger on its left.
+* `TauCeti.HeegaardRegionSystem.hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv` and
+  `TauCeti.HeegaardRegionSystem.hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv`: the
+  hat differential of the finger move across a `β`-arc having the finger on its left, between any
+  two of its generators, is that of the finger move of the diagram with the `β`-curves reversed.
 
 ## References
 
@@ -164,6 +168,30 @@ section Left
 
 variable [DecidableEq Point] [Fintype Point] [DecidableEq Region] [Fintype Region]
   {P : FingerPath Point} (hP : H.reverseBeta.IsFingerPath P)
+
+/-- The domains counted by the hat differential of the new diagram between any two of its
+generators are those counted in the finger move of the reversed diagram. -/
+@[simp]
+theorem hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv (χ' : Region ⊕ Fin 2 → ℤ)
+    (x y : (H.reverseBeta.fingerMove hP).Generator) :
+    (H.leftFingerMove hP).hatDomains χ' (H.leftFingerMoveGeneratorEquiv hP x)
+        (H.leftFingerMoveGeneratorEquiv hP y) =
+      (H.reverseBeta.fingerMove hP).hatDomains χ' x y := by
+  ext D
+  simp only [mem_hatDomains_iff, isDomainBetween_leftFingerMove_leftFingerMoveGeneratorEquiv,
+    maslovIndex_leftFingerMove_leftFingerMoveGeneratorEquiv, leftFingerMove_basepoint,
+    fingerMove_basepoint, reverseBeta_basepoint]
+
+/-- The coefficients of the hat differential of the new diagram between any two of its generators
+are those of the finger move of the reversed diagram. -/
+@[simp]
+theorem hatCoefficient_leftFingerMove_leftFingerMoveGeneratorEquiv (χ' : Region ⊕ Fin 2 → ℤ)
+    (x y : (H.reverseBeta.fingerMove hP).Generator) :
+    (H.leftFingerMove hP).hatCoefficient χ' (H.leftFingerMoveGeneratorEquiv hP x)
+        (H.leftFingerMoveGeneratorEquiv hP y) =
+      (H.reverseBeta.fingerMove hP).hatCoefficient χ' x y := by
+  rw [hatCoefficient_def, hatCoefficient_def,
+    hatDomains_leftFingerMove_leftFingerMoveGeneratorEquiv]
 
 /-- **The counted domains after a finger move across a `β`-arc having the finger on its left.** The
 domains counted by the hat differential of the new diagram between two old generators are the

@@ -239,6 +239,12 @@ def ofSubsetHomotopy {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g₁.hom)
       map_zero_left x := Subtype.ext (F.apply_zero x.val)
       map_one_left x := Subtype.ext (F.apply_one x.val) }
 
+/-- The homotopy of ambient spaces of `ofSubsetHomotopy F hF` is `F`. -/
+@[simp]
+lemma ofSubsetHomotopy_fst_apply {g₀ g₁ : X ⟶ Y} (F : g₀.hom.Homotopy g₁.hom)
+    (hF : ∀ (τ : unitInterval) (x : X), x ∈ B → F (τ, x) ∈ B')
+    (q : unitInterval × (ofSubset B).fst) : (ofSubsetHomotopy F hF).fst q = F q := (rfl)
+
 section ofInclusion
 
 variable {X Y Z : TopCat.{u}} {s t : Set X} {s' t' : Set Y} {s'' t'' : Set Z}

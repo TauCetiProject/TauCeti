@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.IsotropicReduction
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.LinearAlgebra.Submodule.Basic
 import TauCeti.LinearAlgebra.Submodule.CardFinrank
 import TauCeti.LinearAlgebra.Submodule.Compl
@@ -22,6 +23,15 @@ Poonen and Rains' random model for Selmer groups, in which a maximal isotropic s
 uniformly at random. Dividing by it, the dimension of `Z ∩ W` for a uniformly random `Z` is
 distributed as a sum of independent Bernoulli variables with parameters `1 / (q ^ j + 1)`,
 `j < n`.
+
+Comparing coefficients with the reversed form of Cauchy's `q`-binomial theorem
+(`TauCeti.prod_add_pow_eq_sum_gaussianBinomial`) counts the maximal isotropic subspaces `Z` with
+`dim (Z ∩ W) = d`: there are `q ^ ((n - d)(n - d - 1) / 2) [n d]_q` of them. Dividing by the
+total count gives Poonen and Rains' closed form of the law of `dim (Z ∩ W)`:
+`a_{d,n} = ∏_{j < n} (1 + q^{-j})⁻¹ · ∏_{j=1}^{d} q / (q ^ j - 1) · ∏_{j < d} (1 - q^{j-n})`. This
+is the form in which the law is compared with the Poonen–Rains distribution: the middle factor is
+the finite product in the Poonen–Rains weight `TauCeti.Probability.poonenRainsWeight`, the first
+is a partial product of its constant, and the last tends to `1` as `n → ∞`.
 
 The proof inducts on `n` through isotropic reduction by an isotropic line `X ≤ W`. Each
 fibre of the reduction map `Z ↦ ((Z ∩ Xᗮ) + X) / X` onto the maximal isotropic subspaces of
@@ -51,11 +61,15 @@ lift in each fibre and `0` for the other `q ^ (n - 1)` members.
 * `QuadraticMap.IsWeaklyMetabolic.finsum_pow_finrank_inf_div_ncard_eq_prod`: the normalized
   generating function, the probability generating function `∏_{j < n} (z + q ^ j) / (q ^ j + 1)`
   of `dim (Z ∩ W)` for a uniformly random `Z`.
+* `QuadraticMap.IsWeaklyMetabolic.natCard_finrank_inf_eq_pow_mul_gaussianBinomial`: there are
+  `q ^ ((n - d)(n - d - 1) / 2) [n d]_q` maximal isotropic subspaces `Z` with `dim (Z ∩ W) = d`.
+* `QuadraticMap.IsWeaklyMetabolic.natCard_finrank_inf_div_ncard_eq_prod`: the closed form of the
+  probability that `dim (Z ∩ W) = d` for a uniformly random `Z`.
 
 ## References
 
 * B. Poonen and E. Rains, *Random maximal isotropic subspaces and Selmer groups*,
-  J. Amer. Math. Soc. 25 (2012), §2.1, Proposition 2.6(a)–(d) and Remark 2.7.
+  J. Amer. Math. Soc. 25 (2012), §2.1, Proposition 2.6(a)–(e) and Remark 2.7.
 -/
 
 public section
@@ -310,5 +324,135 @@ theorem IsWeaklyMetabolic.finsum_pow_finrank_inf_div_ncard_eq_prod [Finite K] {R
   rw [hQ.finsum_pow_finrank_inf_eq_prod hV hW, hQ.ncard_maxIsotropicSubspaces hV, Nat.cast_prod,
     ← Finset.prod_div_distrib]
   simp only [Nat.cast_add, Nat.cast_pow, Nat.cast_one]
+
+/-- **The number of maximal isotropic subspaces with given intersection dimension.** Let `(V, Q)`
+be weakly metabolic of dimension `2n` over a finite field with `q` elements and `W` a maximal
+isotropic subspace. Then exactly `q ^ ((n - d)(n - d - 1) / 2) [n d]_q` maximal isotropic
+subspaces `Z` satisfy `dim (Z ∩ W) = d`, where `[n d]_q` is the Gaussian binomial coefficient. For
+`d > n` both sides vanish. -/
+theorem IsWeaklyMetabolic.natCard_finrank_inf_eq_pow_mul_gaussianBinomial [Finite K]
+    (hQ : Q.IsWeaklyMetabolic) {n : ℕ} (hV : finrank K V = 2 * n) {W : Submodule K V}
+    (hW : Q.IsMaxIsotropic W) (d : ℕ) :
+    Nat.card {Z : Q.maxIsotropicSubspaces // finrank K ↥((Z : Submodule K V) ⊓ W) = d} =
+      Nat.card K ^ (n - d).choose 2 * TauCeti.gaussianBinomial (Nat.card K) n d := by
+  classical
+  open Polynomial in
+  have := Fintype.ofFinite Q.maxIsotropicSubspaces
+  -- compare the coefficients of `X ^ d` in the generating function over `ℕ[X]`
+  have h := congrArg (fun p : ℕ[X] ↦ p.coeff d)
+    (hQ.finsum_pow_finrank_inf_eq_prod hV hW (X : ℕ[X]))
+  -- each summand of the reversed `q`-binomial theorem is a constant times `X ^ k`
+  have hC (k : ℕ) : (Nat.card K : ℕ[X]) ^ (n - k).choose 2 *
+        TauCeti.gaussianBinomial (Nat.card K : ℕ[X]) n k * X ^ k =
+      C (Nat.card K ^ (n - k).choose 2 * TauCeti.gaussianBinomial (Nat.card K) n k) * X ^ k := by
+    rw [map_mul, map_pow, TauCeti.map_gaussianBinomial, eq_natCast C]
+  rw [TauCeti.prod_add_pow_eq_sum_gaussianBinomial, Finset.sum_congr rfl fun k _ ↦ hC k] at h
+  simp only [finsum_eq_sum_of_fintype, finsetSum_coeff, coeff_X_pow, coeff_C_mul_X_pow,
+    Finset.sum_ite_eq, Finset.sum_boole, Finset.mem_range] at h
+  -- orient the counted condition as `finrank K ↥(Z ⊓ W) = d`
+  simp only [Nat.cast_id, eq_comm (a := d)] at h
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, h]
+  split_ifs with hd
+  · rfl
+  · rw [TauCeti.gaussianBinomial_eq_zero_of_lt _ (by omega), mul_zero]
+
+/-- The exponent identity `(n - e)(n - e - 1) / 2 + ∑_{j < e} (n - j) = n(n - 1) / 2 + e` for
+`e ≤ n`. -/
+private theorem choose_two_sub_add_sum_range_sub {n e : ℕ} (h : e ≤ n) :
+    (n - e).choose 2 + ∑ j ∈ Finset.range e, (n - j) = n.choose 2 + e := by
+  induction e with
+  | zero => simp
+  | succ e ih =>
+    have h1 : (n - e).choose 2 = (n - (e + 1)).choose 2 + (n - (e + 1)) := by
+      rw [show n - e = n - (e + 1) + 1 by omega, Nat.choose_succ_succ, Nat.choose_one_right,
+        add_comm]
+    have := ih (by omega)
+    rw [Finset.sum_range_succ]
+    omega
+
+/-- The algebra behind `IsWeaklyMetabolic.natCard_finrank_inf_div_ncard_eq_prod`: in a field in
+which `q` and every `q ^ j - 1` with `j ≠ 0` are nonzero,
+`q ^ ((n - d)(n - d - 1) / 2) [n d]_q / ∏_{j < n} (q ^ j + 1)` is the product of
+`∏_{j < n} (1 + q^{-j})⁻¹`, `∏_{j < d} q / (q ^ (j + 1) - 1)` and `∏_{j < d} (1 - q^{j-n})`. -/
+private theorem pow_mul_gaussianBinomial_div_prod_eq {R : Type*} [Field R] {q : R}
+    (hq0 : q ≠ 0) (hsub : ∀ j ≠ 0, q ^ j - 1 ≠ 0) (n d : ℕ) :
+    q ^ (n - d).choose 2 * TauCeti.gaussianBinomial q n d / ∏ j ∈ Finset.range n, (q ^ j + 1) =
+      (∏ j ∈ Finset.range n, (1 + q⁻¹ ^ j)⁻¹) *
+        (∏ j ∈ Finset.range d, q / (q ^ (j + 1) - 1)) *
+          ∏ j ∈ Finset.range d, (1 - q⁻¹ ^ (n - j)) := by
+  open Finset in
+  rcases lt_or_ge n d with hnd | hdn
+  · -- both sides vanish: `[n d]_q = 0`, and the factor `1 - q^{n-n}` is `0`
+    rw [TauCeti.gaussianBinomial_eq_zero_of_lt _ hnd, mul_zero, zero_div,
+      prod_eq_zero (f := fun j ↦ 1 - q⁻¹ ^ (n - j)) (mem_range.mpr hnd) (by simp), mul_zero]
+  by_cases h2 : (2 : R) = 0 ∧ n ≠ 0
+  · -- in characteristic two both sides vanish: the `j = 0` factors are `1 + 1 = 0`
+    have h0 : 0 ∈ range n := mem_range.mpr (Nat.pos_of_ne_zero h2.2)
+    rw [prod_eq_zero h0 (by rw [pow_zero, one_add_one_eq_two, h2.1]), div_zero,
+      prod_eq_zero (f := fun j ↦ (1 + q⁻¹ ^ j)⁻¹) h0 (by simp [one_add_one_eq_two, h2.1]),
+      zero_mul, zero_mul]
+  -- otherwise `q ^ j + 1 ≠ 0` for `j < n`: `q ^ j = -1` with `j ≠ 0` would give `q ^ (2 * j) = 1`
+  have hadd (j : ℕ) (hj : j ∈ range n) : q ^ j + 1 ≠ 0 := by
+    intro h
+    rcases eq_or_ne j 0 with rfl | hj0
+    · exact h2 ⟨by rwa [pow_zero, one_add_one_eq_two] at h, (mem_range.mp hj).ne_bot⟩
+    · exact hsub (2 * j) (by omega) (by rw [pow_mul', eq_neg_of_add_eq_zero_left h]; norm_num)
+  -- the three products as quotients by powers of `q` and by `∏_{j < d} (q ^ (j + 1) - 1)`
+  have hA : ∏ j ∈ range n, (1 + q⁻¹ ^ j)⁻¹ = q ^ n.choose 2 / ∏ j ∈ range n, (q ^ j + 1) := by
+    rw [eq_div_iff (prod_ne_zero_iff.mpr hadd), ← prod_mul_distrib,
+      prod_congr rfl fun j hj ↦ ?_, prod_pow_eq_pow_sum, sum_range_id, Nat.choose_two_right]
+    rw [inv_pow]
+    field_simp [pow_ne_zero j hq0, hadd j hj]
+  have hC : ∏ j ∈ range d, q / (q ^ (j + 1) - 1) = q ^ d / ∏ j ∈ range d, (q ^ (j + 1) - 1) := by
+    rw [prod_div_distrib, prod_const, card_range]
+  have hB : ∏ j ∈ range d, (1 - q⁻¹ ^ (n - j)) =
+      (∏ j ∈ range d, (q ^ (n - j) - 1)) / q ^ ∑ j ∈ range d, (n - j) := by
+    rw [← prod_pow_eq_pow_sum, ← prod_div_distrib]
+    refine prod_congr rfl fun j _ ↦ ?_
+    rw [inv_pow]
+    field_simp [pow_ne_zero (n - j) hq0]
+  -- `[n d]_q ∏_{j < d} (q ^ (j + 1) - 1) = ∏_{j < d} (q ^ (n - j) - 1)`
+  have hg : TauCeti.gaussianBinomial q n d * ∏ j ∈ range d, (q ^ (j + 1) - 1) =
+      ∏ j ∈ range d, (q ^ (n - j) - 1) := by
+    have h := TauCeti.gaussianBinomial_mul_qPochhammer q n d
+    rw [TauCeti.qPochhammer_self] at h
+    simp only [← neg_sub (1 : R), prod_neg, card_range]
+    rw [← h]
+    ring
+  have hD : ∏ j ∈ range d, (q ^ (j + 1) - 1) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun j _ ↦ hsub (j + 1) j.succ_ne_zero
+  have hP : ∏ j ∈ range n, (q ^ j + 1) ≠ 0 := prod_ne_zero_iff.mpr hadd
+  rw [hA, hC, hB, ← hg]
+  field_simp
+  -- the exponents of `q` agree: `(n - d)(n - d - 1) / 2 + ∑_{j < d} (n - j) = n(n - 1) / 2 + d`
+  rw [mul_right_comm, ← pow_add, choose_two_sub_add_sum_range_sub hdn, pow_add]
+  ring
+
+/-- **The closed form of the intersection-dimension law.** Let `(V, Q)` be weakly metabolic of
+dimension `2n` over a finite field with `q` elements and `W` a maximal isotropic subspace. For a
+uniformly random maximal isotropic subspace `Z`, the probability that `dim (Z ∩ W) = d` is
+`∏_{j < n} (1 + q^{-j})⁻¹ · ∏_{j=1}^{d} q / (q ^ j - 1) · ∏_{j < d} (1 - q^{j-n})`, computed in
+any field of characteristic zero. For `d > n` both sides vanish: the last product then contains
+the factor `1 - q^{n-n} = 0`. -/
+theorem IsWeaklyMetabolic.natCard_finrank_inf_div_ncard_eq_prod [Finite K] {R : Type*}
+    [Field R] [CharZero R] (hQ : Q.IsWeaklyMetabolic) {n : ℕ} (hV : finrank K V = 2 * n)
+    {W : Submodule K V} (hW : Q.IsMaxIsotropic W) (d : ℕ) :
+    (Nat.card {Z : Q.maxIsotropicSubspaces // finrank K ↥((Z : Submodule K V) ⊓ W) = d} : R) /
+        Q.maxIsotropicSubspaces.ncard =
+      (∏ j ∈ Finset.range n, (1 + (Nat.card K : R)⁻¹ ^ j)⁻¹) *
+        (∏ j ∈ Finset.range d, (Nat.card K : R) / ((Nat.card K : R) ^ (j + 1) - 1)) *
+          ∏ j ∈ Finset.range d, (1 - (Nat.card K : R)⁻¹ ^ (n - j)) := by
+  have hq1 : 1 < Nat.card K := Finite.one_lt_card
+  have hg : ((TauCeti.gaussianBinomial (Nat.card K) n d : ℕ) : R) =
+      TauCeti.gaussianBinomial (Nat.card K : R) n d :=
+    TauCeti.map_gaussianBinomial (Nat.castRingHom R) (Nat.card K) n d
+  rw [hQ.natCard_finrank_inf_eq_pow_mul_gaussianBinomial hV hW,
+    hQ.ncard_maxIsotropicSubspaces hV]
+  push_cast
+  rw [hg]
+  refine pow_mul_gaussianBinomial_div_prod_eq (by exact_mod_cast (by omega : Nat.card K ≠ 0))
+    (fun j hj ↦ ?_) n d
+  rw [sub_ne_zero]
+  exact_mod_cast (Nat.one_lt_pow hj hq1).ne'
 
 end QuadraticMap

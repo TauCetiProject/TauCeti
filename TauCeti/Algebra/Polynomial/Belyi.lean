@@ -251,8 +251,8 @@ private theorem exists_card_image_lt (S : Finset ℚ) (hS : 2 < S.card) :
   set b := S.max' hne
   obtain ⟨c, hcS, hca, hcb⟩ : ∃ c ∈ S, c ≠ a ∧ c ≠ b := by
     have : 0 < ((S.erase a).erase b).card := by
-      have h₁ := Finset.pred_card_le_card_erase (s := S) (a := a)
-      have h₂ := Finset.pred_card_le_card_erase (s := S.erase a) (a := b)
+      have h₁ := Finset.card_sub_one_le_card_erase (s := S) (a := a)
+      have h₂ := Finset.card_sub_one_le_card_erase (s := S.erase a) (a := b)
       omega
     obtain ⟨c, hc⟩ := Finset.card_pos.mp this
     simp only [Finset.mem_erase] at hc

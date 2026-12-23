@@ -10,6 +10,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Probability.BorelCantelli
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Probability.BrownianMotion.Reflection
+import TauCeti.Probability.BrownianMotion.TimeInversion
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Independence.Basic
@@ -36,11 +37,19 @@ affect these limits.
 * `ProbabilityTheory.IsBrownianReal.ae_limsup_div_sqrt_mul_log_log_eq_one` and
   `ProbabilityTheory.IsBrownianReal.ae_liminf_div_sqrt_mul_log_log_eq_neg_one`: the law of the
   iterated logarithm at infinity.
+* `ProbabilityTheory.IsBrownianReal.ae_limsup_sub_div_sqrt_mul_log_log_one_div_eq_one` and
+  `ProbabilityTheory.IsBrownianReal.ae_liminf_sub_div_sqrt_mul_log_log_one_div_eq_neg_one`: the
+  local law of the iterated logarithm. For each fixed time `t`, almost surely the limsup and
+  liminf of `(B (t + h) - B t) / √(2 h log (log (1 / h)))` as `h ↓ 0` are `1` and `-1`. The
+  increment process `h ↦ B (t + h) - B t` is a Brownian motion, and its time inversion
+  `s ↦ s (B (t + 1 / s) - B t)` carries the local ratio at `h` to the ratio at infinity at
+  `s = 1 / h`. The exceptional null set depends on `t`: these statements say nothing about all
+  times simultaneously.
 
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
-  Springer, 1991, Theorem 2.9.23.
+  Springer, 1991, Theorem 2.9.23 and Remark 2.9.24.
 * P. Mörters and Y. Peres, *Brownian Motion*, Cambridge University Press, 2010, Theorem 5.1.
 -/
 
@@ -393,5 +402,44 @@ theorem ae_liminf_div_sqrt_mul_log_log_eq_neg_one (hB : IsBrownianReal B P) :
       (isBoundedUnder_of_eventually_ge (hge (-2) (by norm_num))))
     (le_of_forall_lt_imp_le_of_dense fun b hb ↦
       le_liminf_of_le (IsCoboundedUnder.of_frequently_le (hle 0 (by norm_num))) (hge b hb))
+
+/-! ### The local law of the iterated logarithm -/
+
+/-- Near `0` from the right, the local ratio `x h / √(2 h log (log (1 / h)))` of a path `x` is the
+ratio at infinity `s x (1 / s) / √(2 s log (log s))` of its time inversion, read at `s = 1 / h`.
+Both sides vanish when `log (log (1 / h)) ≤ 0`. -/
+private theorem eventuallyEq_div_sqrt_mul_log_log_inv (x : ℝ≥0 → ℝ) :
+    (fun h : ℝ≥0 ↦ x h / √(2 * h * log (log (1 / h)))) =ᶠ[𝓝[>] 0]
+      (fun s : ℝ≥0 ↦ s * x (1 / s) / √(2 * s * log (log s))) ∘ (·⁻¹) := by
+  filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
+  have hh' : (0 : ℝ) < h := NNReal.coe_pos.2 hh
+  have hsq : 2 * (h : ℝ)⁻¹ * log (log (h : ℝ)⁻¹) =
+      (h : ℝ)⁻¹ ^ 2 * (2 * h * log (log (h : ℝ)⁻¹)) := by
+    field_simp
+  simp only [Function.comp_apply, one_div, inv_inv, NNReal.coe_inv]
+  rw [hsq, sqrt_mul (sq_nonneg _), sqrt_sq (inv_nonneg.2 hh'.le),
+    mul_div_mul_left _ _ (inv_ne_zero hh'.ne')]
+
+/-- **The local law of the iterated logarithm, upper limit.** For a fixed time `t`, almost surely
+`limsup_{h ↓ 0} (B (t + h) - B t) / √(2 h log (log (1 / h))) = 1`. The exceptional null set
+depends on `t`. -/
+theorem ae_limsup_sub_div_sqrt_mul_log_log_one_div_eq_one (hB : IsBrownianReal B P)
+    (t : ℝ≥0) :
+    ∀ᵐ ω ∂P, limsup (fun h : ℝ≥0 ↦ (B (t + h) ω - B t ω) / √(2 * h * log (log (1 / h))))
+      (𝓝[>] 0) = 1 := by
+  filter_upwards [(hB.shift t).inv.ae_limsup_div_sqrt_mul_log_log_eq_one] with ω hω
+  rw [limsup_congr (eventuallyEq_div_sqrt_mul_log_log_inv (fun h ↦ B (t + h) ω - B t ω)),
+    limsup_comp, Filter.map_inv, inv_nhdsGT_zero, hω]
+
+/-- **The local law of the iterated logarithm, lower limit.** For a fixed time `t`, almost surely
+`liminf_{h ↓ 0} (B (t + h) - B t) / √(2 h log (log (1 / h))) = -1`. The exceptional null set
+depends on `t`. -/
+theorem ae_liminf_sub_div_sqrt_mul_log_log_one_div_eq_neg_one (hB : IsBrownianReal B P)
+    (t : ℝ≥0) :
+    ∀ᵐ ω ∂P, liminf (fun h : ℝ≥0 ↦ (B (t + h) ω - B t ω) / √(2 * h * log (log (1 / h))))
+      (𝓝[>] 0) = -1 := by
+  filter_upwards [(hB.shift t).inv.ae_liminf_div_sqrt_mul_log_log_eq_neg_one] with ω hω
+  rw [liminf_congr (eventuallyEq_div_sqrt_mul_log_log_inv (fun h ↦ B (t + h) ω - B t ω)),
+    liminf_comp, Filter.map_inv, inv_nhdsGT_zero, hω]
 
 end ProbabilityTheory.IsBrownianReal

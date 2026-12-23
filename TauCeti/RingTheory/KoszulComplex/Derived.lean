@@ -159,7 +159,7 @@ theorem isZero_extendScalars_of_isUnit (f : Fin r → A) (i : Fin r)
   obtain ⟨v, hv⟩ := hi
   have (n : ℤ) : IsIso (gB.f n) := by
     simp only [gB, Functor.mapHomologicalComplex_map_f, g, smul_f_apply, id_f, F,
-      ModuleCat.extendScalars_map_smul_id]
+      ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id]
     apply Linear.isIso_of_smul_eq_id (c := (↑v⁻¹ : B))
     simp only [smul_smul, ← hv, Units.inv_mul, one_smul, Functor.mapHomologicalComplex_obj_X]
   have : IsIso gB := Hom.isIso_of_components _

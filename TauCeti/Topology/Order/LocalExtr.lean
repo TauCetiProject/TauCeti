@@ -13,12 +13,12 @@ public import Mathlib.Topology.Order.LocalExtr
 
 For a function into a total preorder, `x` lies in the closure of `{y | u x < u y}` exactly when
 `u` has no local maximum at `x` (`TauCeti.mem_closure_setOfPred_lt_iff_not_isLocalMax`). For a
-linearly ordered target this gives criteria for the closure and frontier of a strict superlevel
-set (`TauCeti.closure_setOfPred_lt_eq_iff` and `TauCeti.frontier_setOfPred_lt_eq_iff`).
-
-The corresponding criteria for strict sublevel sets use local minima
-(`TauCeti.mem_closure_setOfPred_gt_iff_not_isLocalMin`, `TauCeti.closure_setOfPred_gt_eq_iff` and
-`TauCeti.frontier_setOfPred_gt_eq_iff`).
+linearly ordered target this gives criteria for the closure and frontier of strict superlevel and
+sublevel sets (`TauCeti.closure_setOfPred_lt_eq_iff`, `TauCeti.frontier_setOfPred_lt_eq_iff`,
+`TauCeti.closure_setOfPred_gt_eq_iff`, `TauCeti.frontier_setOfPred_gt_eq_iff`), and by taking
+complements, for the interior and frontier of non-strict superlevel and sublevel sets
+(`TauCeti.interior_setOfPred_le_eq_iff`, `TauCeti.frontier_setOfPred_le_eq_iff`,
+`TauCeti.interior_setOfPred_ge_eq_iff`, `TauCeti.frontier_setOfPred_ge_eq_iff`).
 
 If `(x, s)` minimizes `q` over `K × S` and `x` lies in the interior of `K`, then `x` is a local
 minimum of `y ↦ q y (γ y)` for every local section `γ` of `S` through `s`
@@ -109,6 +109,31 @@ theorem frontier_setOfPred_lt_eq_iff :
     rw [hopen.frontier_eq, hcl]
     ext x
     simp [le_antisymm_iff, and_comm]
+
+/-- The interior of the superlevel set `{x | t ≤ u x}` is `{x | t < u x}` if and only if
+`{x | t < u x}` is open and no point of the level `{x | u x = t}` is a local minimum of `u`. -/
+@[to_dual interior_setOfPred_ge_eq_iff
+/-- The interior of the sublevel set `{x | u x ≤ t}` is `{x | u x < t}` if and only if
+`{x | u x < t}` is open and no point of the level `{x | u x = t}` is a local maximum of `u`. -/]
+theorem interior_setOfPred_le_eq_iff :
+    interior {x | t ≤ u x} = {x | t < u x} ↔
+      IsOpen {x | t < u x} ∧ ∀ x, u x = t → ¬ IsLocalMin u x := by
+  rw [← compl_inj_iff, ← closure_compl, ← isClosed_compl_iff]
+  simp only [compl_ofPred, not_le, not_lt, closure_setOfPred_gt_eq_iff]
+
+/-- The frontier of the superlevel set `{x | t ≤ u x}` is `{x | u x = t}` if and only if
+`{x | t ≤ u x}` is closed, `{x | t < u x}` is open, and no point of the level `{x | u x = t}` is a
+local minimum of `u`. -/
+@[to_dual frontier_setOfPred_ge_eq_iff
+/-- The frontier of the sublevel set `{x | u x ≤ t}` is `{x | u x = t}` if and only if
+`{x | u x ≤ t}` is closed, `{x | u x < t}` is open, and no point of the level `{x | u x = t}` is a
+local maximum of `u`. -/]
+theorem frontier_setOfPred_le_eq_iff :
+    frontier {x | t ≤ u x} = {x | u x = t} ↔
+      IsClosed {x | t ≤ u x} ∧ IsOpen {x | t < u x} ∧ ∀ x, u x = t → ¬ IsLocalMin u x := by
+  rw [← frontier_compl, ← isOpen_compl_iff (s := {x | t ≤ u x}),
+    ← isClosed_compl_iff (s := {x | t < u x})]
+  simp only [compl_ofPred, not_le, not_lt, frontier_setOfPred_gt_eq_iff]
 
 end LevelSets
 

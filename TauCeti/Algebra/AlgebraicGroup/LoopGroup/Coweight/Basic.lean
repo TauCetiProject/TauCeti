@@ -250,7 +250,7 @@ theorem loopPoint_mul_eq_loopPoint_mul_iff [Nontrivial R] {ψ ψ' : M →* Multi
     (n := pairing m ψ - pairing m ψ')
     (v := pointsMulEquiv p' m / pointsMulEquiv p m)).1 <| by
       have hm := DFunLike.congr_fun (congrArg pointsMulEquiv h) m
-      simp only [map_mul, MonoidHom.mul_apply, pointsMulEquiv_loopPoint,
+      simp only [map_mul, mul_apply, pointsMulEquiv_loopPoint,
         pointsMulEquiv_mapValue_ofPowerSeriesAlg] at hm
       rw [zpow_sub, map_div, ← div_eq_mul_inv, div_eq_div_iff_mul_eq_mul]
       exact hm.trans (mul_comm _ _)

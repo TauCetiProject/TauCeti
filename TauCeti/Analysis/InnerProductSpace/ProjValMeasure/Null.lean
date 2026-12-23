@@ -51,6 +51,21 @@ theorem proj_compl_eq_id_of_proj_eq_zero (P : ProjValMeasure X H)
     P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H := by
   rw [P.proj_compl B hB, hzero, sub_zero]
 
+/-- The spectral projection of the whole space vanishes exactly when the Hilbert space is
+trivial, because that projection is the identity. -/
+theorem proj_univ_eq_zero_iff (P : ProjValMeasure X H) :
+    P.proj Set.univ MeasurableSet.univ = 0 ↔ Subsingleton H := by
+  constructor
+  · intro hzero
+    have hid : (ContinuousLinearMap.id ℂ H) = 0 := by
+      simpa only [P.proj_univ] using hzero
+    have hall : ∀ x : H, x = 0 := fun x => by
+      simpa using congrArg (fun C : H →L[ℂ] H => C x) hid
+    exact ⟨fun a b => by rw [hall a, hall b]⟩
+  · intro _
+    ext x
+    exact Subsingleton.elim _ _
+
 /-- The filter of sets conull for every diagonal measure of the PVM. -/
 noncomputable def ae (P : ProjValMeasure X H) : Filter X :=
   ⨆ ξ : H, MeasureTheory.ae (P.diag ξ)
@@ -229,6 +244,13 @@ theorem proj_apply_eq_self_iff (P : ProjValMeasure X H) {B : Set X} (hB : Measur
   rw [P.diag_apply_eq_zero_iff hB.compl, P.proj_compl, sub_apply, ContinuousLinearMap.id_apply,
     sub_eq_zero, eq_comm]
 
+/-- A vector lies in the range of the spectral projection of `B` exactly when its diagonal measure
+does not charge the complement of `B`. -/
+theorem mem_range_proj_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B) (ξ : H) :
+    ξ ∈ (P.proj B hB).range ↔ P.diag ξ Bᶜ = 0 := by
+  rw [← P.proj_apply_eq_self_iff hB]
+  exact ⟨fun ⟨η, hη⟩ ↦ by rw [← hη]; exact P.proj_apply_proj B hB η, fun h ↦ ⟨ξ, h⟩⟩
+
 /-- If the spectral projection of a measurable set `B` is nonzero, then `B` is charged by the
 diagonal measure of a vector carried by `B`. -/
 theorem exists_diag_compl_eq_zero_and_ne_zero (P : ProjValMeasure X H) {B : Set X}
@@ -261,6 +283,11 @@ theorem inner_proj_eq_zero_of_mutuallySingular (P : ProjValMeasure X H) {ξ η :
         (disjoint_compl_left.mono_right Set.inter_subset_right :
           Disjoint h.nullSetᶜ (B ∩ h.nullSet)),
         zero_apply, inner_zero_right]
+
+/-- Vectors with mutually singular diagonal measures are orthogonal. -/
+theorem inner_eq_zero_of_mutuallySingular (P : ProjValMeasure X H) {ξ η : H}
+    (h : P.diag ξ ⟂ₘ P.diag η) : ⟪ξ, η⟫_ℂ = 0 := by
+  simpa using P.inner_proj_eq_zero_of_mutuallySingular h Set.univ .univ
 
 /-- **Spectral orthogonality of mutually singular vectors.** If the diagonal measures of `ξ` and
 `η` are mutually singular, the diagonal measure of `ξ + η` is their sum. -/

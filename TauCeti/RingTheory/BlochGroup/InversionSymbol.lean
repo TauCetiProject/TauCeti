@@ -54,6 +54,8 @@ The cardinality hypothesis cannot be dropped: over `𝔽₃` the pre-Bloch group
 * `TauCeti.preBlochInvSymbol_mem_blochGroup_iff`: `⟨u⟩ ∈ B(F)` exactly when `u ∧ (-u) = 0`.
 * `TauCeti.blochC_eq`: `c = [x] + [1 - x]` for every `x ∉ {0, 1}`, and
   `TauCeti.blochC_eq_zero_of_forall`: `c = 0` over `𝔽₂`.
+* `TauCeti.preBloch.reducedMk_preBlochReducedOneSub`: the reflection `[x] ↦ [1 - x]` sends the
+  class of `α` to `deg(α) • c` minus the class of `α`.
 * `TauCeti.blochC_mem_blochGroup`, `TauCeti.preBloch.map_blochC`: `c ∈ B(F)`, and field
   homomorphisms preserve `c` when the source has at least three elements.
 * `TauCeti.three_nsmul_blochC` and `TauCeti.six_nsmul_blochC`: for `|F| ≥ 4`, `3 • c = ⟨-1⟩`
@@ -301,6 +303,28 @@ theorem blochC_eq {x : F} (hx0 : x ≠ 0) (hx1 : x ≠ 1) :
   · rw [hzx]
   · exact preBlochSymbol_add_preBlochSymbol_one_sub
       (isFiveTermAdmissible_iff_ne.2 ⟨hz0, hz1, hx0, hx1, hzx⟩)
+
+/-- Over a field, `[x] + [1 - x]` is the universal torsion class `c` for every `x ∉ {0, 1}`, so
+the class of `σα` is `deg(α) • c` minus the class of `α`, where `σ` is the reflection
+`[x] ↦ [1 - x]` and `deg(α)` is the sum of the coefficients of `α`. -/
+theorem preBloch.reducedMk_preBlochReducedOneSub (α : FreeAddCommGroup (exceptionalUnits F)) :
+    preBloch.reducedMk F (preBlochReducedOneSub F α) =
+      FreeAddCommGroup.lift (fun _ => (1 : ℤ)) α • blochC F - preBloch.reducedMk F α := by
+  induction α using FreeAddCommGroup.induction_on with
+  | zero => simp
+  | of w =>
+    obtain ⟨x, hx⟩ := w
+    obtain ⟨hx0, hx1⟩ := mem_exceptionalUnits_iff_ne.1 hx
+    rw [preBlochReducedOneSub_of, FreeAddCommGroup.lift_apply_of, one_zsmul, blochC_eq hx0 hx1,
+      ← preBlochReducedRawSymbol_coe, ← preBlochReducedRawSymbol_coe,
+      preBloch.reducedMk_preBlochReducedRawSymbol, preBloch.reducedMk_preBlochReducedRawSymbol,
+      add_sub_cancel_left]
+  | neg w ih =>
+    rw [map_neg, map_neg, ih, map_neg, map_neg, neg_smul]
+    abel
+  | add α β hα hβ =>
+    rw [map_add, map_add, hα, hβ, map_add, map_add, add_smul]
+    abel
 
 /-- The universal torsion class of `𝔽₂`, a field with no element outside `{0, 1}`, is zero. -/
 theorem blochC_eq_zero_of_forall (h : ∀ x : F, x = 0 ∨ x = 1) : blochC F = 0 := by

@@ -9,10 +9,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Logic.Relation
 import Mathlib.Combinatorics.Quiver.Arborescence
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Combinatorics.Quiver.Reachable
 import TauCeti.Dynamics.ForwardOrbit
 
@@ -53,6 +55,8 @@ directed matrix-tree theorem.
   every vertex to the root.
 * `TauCeti.isArborescence_iff_iterate_card_sub_one`: the converse, which makes
   `IsArborescence r` decidable.
+* `TauCeti.card_sigma_isArborescence`: weighting by arrow multiplicities counts arborescences
+  with a choice of one arrow to the parent at each nonroot vertex.
 * `TauCeti.map_arborescenceSum`: a ring homomorphism maps the arborescence sum of `w` to the
   arborescence sum of the image weights.
 * `TauCeti.arborescenceSum_of_forall_eq_const`: if the star at `r` is the only arborescence
@@ -208,6 +212,15 @@ def arborescenceSum (w : V → V → R) (r : V) : R :=
 theorem arborescenceSum_def (w : V → V → R) (r : V) :
     arborescenceSum w r = ∑ p ∈ univ.filter (IsArborescence r), ∏ v ∈ univ.erase r, w v (p v) :=
   (rfl)
+
+/-- For a multidigraph, the arborescence sum with weights given by arrow multiplicities
+counts spanning arborescences with their actual arrows. Parallel arrows give distinct choices
+at each vertex other than the root. -/
+theorem card_sigma_isArborescence (Q : V → V → Type*) [∀ u v, Fintype (Q u v)] (r : V) :
+    Fintype.card (Σ p : {p : V → V // IsArborescence r p}, ∀ x : {x // x ≠ r}, Q x (p.val x)) =
+      arborescenceSum (fun u v ↦ Fintype.card (Q u v)) r := by
+  simp [arborescenceSum_def, ← sum_subtype_eq_sum_filter,
+    prod_subtype (univ.erase r) (p := (· ≠ r)) (by simp)]
 
 /-- A ring homomorphism `f` maps the arborescence sum of `w` at `r` to the arborescence sum of
 the weights `f (w u v)` at `r`. -/

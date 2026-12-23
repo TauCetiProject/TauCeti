@@ -17,8 +17,9 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 Let `h : TauCeti.Fock.MixedModel q ε' ε` be a mixed Schrödinger–Fock model from `𝓕(ε')` to
 `𝓕(ε)`, `emb : (Φ → ℂ) → (q → ℂ)` an embedding of a finite family of complex places into the
-slice parameter space, measurable and with `‖a‖ₑ ≤ ‖emb a‖ₑ`, and `K` a compact space acting on
-`𝓕(ε')` through a continuous map `u : K → U(ε')` and a continuous scalar factor `χ : K → ℂ`. For a
+slice parameter space, measurable and with `‖a‖ₑ ≤ c ‖emb a‖ₑ` for a constant `c`, and `K` a
+compact space acting on `𝓕(ε')` through a continuous map `u : K → U(ε')` and a continuous
+scalar factor `χ : K → ℂ`. For a
 weight `μ : Φ → ℤ`, a real exponent `z` and a vector `v ∈ 𝓕(ε')`, the **cone integrand** at
 `(k, a) ∈ K × (Φ → ℂˣ)` is
 
@@ -84,6 +85,7 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 public noncomputable section
 
 open MeasureTheory Measure Complex
+open scoped NNReal ENNReal
 
 namespace TauCeti.Fock
 
@@ -241,12 +243,13 @@ theorem continuous_coneIntegrand [TopologicalSpace K] {χ : K → ℂ} {u : K �
     h.continuous_slice.comp ((hemb.comp h_val).prodMk h_vec)
 
 /-- For `z > 0`, a compact space `K` with a finite measure `ν`, continuous `χ : K → ℂ` and
-`u : K → U(ε')`, a slice embedding `emb` with `‖a‖ₑ ≤ ‖emb a‖ₑ`, and a Fock vector `v` with finite
-moments, there is a real-valued function `φ` integrable against `ν × ∏_w μ_ℂˣ` that dominates the
-`N`-th moment of the cone integrand pointwise. -/
+`u : K → U(ε')`, a slice embedding `emb` with `‖a‖ₑ ≤ c ‖emb a‖ₑ`, and a Fock vector `v` with
+finite moments, there is a real-valued function `φ` integrable against `ν × ∏_w μ_ℂˣ` that
+dominates the `N`-th moment of the cone integrand pointwise. -/
 theorem exists_integrable_moment_coneIntegrand_le [TopologicalSpace K] [CompactSpace K]
     [MeasurableSpace K] (ν : Measure K) [IsFiniteMeasure ν]
-    {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ)
+    {χ : K → ℂ} {u : K → unitaryGroup ε'} {c : ℝ≥0}
+    (hemb : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ c * ‖emb a‖ₑ)
     (hχ : Continuous χ) (hu : Continuous u) (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z)
     {v : FockSpace ε'} (hv : HasFiniteMoments v) (N : ℕ) :
     ∃ φ : K × (Φ → ℂˣ) → ℝ,
@@ -254,13 +257,25 @@ theorem exists_integrable_moment_coneIntegrand_le [TopologicalSpace K] [CompactS
       ∀ p : K × (Φ → ℂˣ), moment N (h.coneIntegrand emb χ u μ z v p) ≤ ‖φ p‖ₑ := by
   let M : ℕ := (⌈2 * z⌉₊ + 2) * Fintype.card Φ
   obtain ⟨C, hC, h_decay⟩ := h.exists_moment_slice_le N M
-  obtain ⟨B, hB, h_act⟩ := exists_moment_smul_weilRep_le hχ hu hv (N + M)
+  -- The compact factor raises the moments of `v` by a bounded amount.
+  obtain ⟨Cω, hCω, h_ω⟩ := exists_moment_weilRep_le_of_isCompact (isCompact_range hu) (N + M)
+  obtain ⟨b, hb⟩ := isCompact_univ.exists_bound_of_continuousOn hχ.continuousOn
+  let B : ℝ≥0∞ := ENNReal.ofReal b * (Cω * moment (N + M) v)
+  have hB : B ≠ ⊤ :=
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top hCω (hv.moment_ne_top _))
+  have h_act (k : K) : moment (N + M) (χ k • weilRep ε' (u k) v) ≤ B := by
+    rw [moment_smul]
+    refine mul_le_mul' ?_ (h_ω _ (Set.mem_range_self k) v)
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal (hb k (Set.mem_univ k))
   let L (a : Φ → ℂˣ) : ℝ :=
     (1 + z⁻¹ ^ 2) ^ Fintype.card Φ * ∏ w : Φ, (1 + Real.log ‖(a w : ℂ)‖ ^ 2)⁻¹
   have hL : Integrable L (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar) :=
     integrable_prod_inv_one_add_log_sq_units.const_mul _
-  refine ⟨fun p ↦ (C * B).toReal * L p.2, (integrable_const (C * B).toReal).mul_prod hL,
-    fun ⟨k, a⟩ ↦ ?_⟩
+  let D : ℝ≥0∞ := max 1 (c : ℝ≥0∞) ^ M * (C * B)
+  have hD : D ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.pow_ne_top (max_ne_top ENNReal.one_ne_top
+    ENNReal.coe_ne_top)) (ENNReal.mul_ne_top hC hB)
+  refine ⟨fun p ↦ D.toReal * L p.2, (integrable_const D.toReal).mul_prod hL, fun ⟨k, a⟩ ↦ ?_⟩
   let a' : Φ → ℂ := fun w ↦ (a w : ℂ)
   let v' : FockSpace ε' := χ k • weilRep ε' (u k) v
   -- The slice decay absorbs the polynomial growth of the character, leaving the weight `L`.
@@ -269,13 +284,21 @@ theorem exists_integrable_moment_coneIntegrand_le [TopologicalSpace K] [CompactS
         rw [coneIntegrand_def, moment_smul, eNorm_coe_coneCharacter_apply]
     _ ≤ (1 + ‖a'‖ₑ) ^ M * ‖L a‖ₑ * moment N (h.slice (emb a') v') := by
         gcongr
-        exact eNorm_prod_norm_sq_rpow_le hz a'
-    _ ≤ (1 + ‖emb a'‖ₑ) ^ M * ‖L a‖ₑ * moment N (h.slice (emb a') v') := by grw [hemb a']
-    _ = (1 + ‖emb a'‖ₑ) ^ M * moment N (h.slice (emb a') v') * ‖L a‖ₑ := by ring
-    _ ≤ C * B * ‖L a‖ₑ := by grw [h_decay, h_act k]
-    _ = ‖(C * B).toReal * L a‖ₑ := by
-        rw [eNorm_mul (C * B).toReal (L a), Real.eNorm_eq_ofReal ENNReal.toReal_nonneg,
-          ENNReal.ofReal_toReal (ENNReal.mul_ne_top hC hB)]
+        exact eNorm_prod_norm_sq_rpow_le_one_add_eNorm_pow_mul_eNorm_prod_inv_one_add_log_sq hz a'
+    _ ≤ (max 1 (c : ℝ≥0∞) * (1 + ‖emb a'‖ₑ)) ^ M * ‖L a‖ₑ * moment N (h.slice (emb a') v') := by
+        gcongr
+        calc 1 + ‖a'‖ₑ ≤ 1 + c * ‖emb a'‖ₑ := by grw [hemb a']
+          _ ≤ max 1 (c : ℝ≥0∞) * 1 + max 1 (c : ℝ≥0∞) * ‖emb a'‖ₑ := by
+              gcongr
+              · simp
+              · exact le_max_right _ _
+          _ = max 1 (c : ℝ≥0∞) * (1 + ‖emb a'‖ₑ) := by ring
+    _ = max 1 (c : ℝ≥0∞) ^ M * ((1 + ‖emb a'‖ₑ) ^ M * moment N (h.slice (emb a') v')) *
+          ‖L a‖ₑ := by rw [mul_pow]; ring
+    _ ≤ D * ‖L a‖ₑ := by grw [h_decay, h_act k]
+    _ = ‖D.toReal * L a‖ₑ := by
+        rw [eNorm_mul D.toReal (L a), Real.eNorm_eq_ofReal ENNReal.toReal_nonneg,
+          ENNReal.ofReal_toReal hD]
 
 /-- The cone integrand is strongly measurable for every real exponent `z`, whenever `emb` is
 measurable and `χ` and `u` are strongly measurable. -/
@@ -297,8 +320,8 @@ theorem stronglyMeasurable_coneIntegrand [MeasurableSpace K] {χ : K → ℂ}
 finiteness of the integrals of all moments of the cone integrand. -/
 private theorem integrable_and_hasFiniteMoments_coneIntegral [TopologicalSpace K] [CompactSpace K]
     [MeasurableSpace K] [OpensMeasurableSpace K] (ν : Measure K)
-    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb)
-    (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
+    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb) {c : ℝ≥0}
+    (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ c * ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
     Integrable (h.coneIntegrand emb χ u μ z v)
         (ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)) ∧
@@ -313,11 +336,11 @@ private theorem integrable_and_hasFiniteMoments_coneIntegral [TopologicalSpace K
 /-- The cone integrand is Bochner integrable against `ν × ∏_w μ_ℂˣ` for `z > 0`, a Fock vector `v`
 with finite moments, a finite measure `ν` on a compact space `K` whose open sets are measurable,
 continuous `χ : K → ℂ` and `u : K → U(ε')`, and a measurable slice embedding `emb` with
-`‖a‖ₑ ≤ ‖emb a‖ₑ`. -/
+`‖a‖ₑ ≤ c ‖emb a‖ₑ`. -/
 theorem integrable_coneIntegrand [TopologicalSpace K] [CompactSpace K]
     [MeasurableSpace K] [OpensMeasurableSpace K] (ν : Measure K) [IsFiniteMeasure ν]
-    {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb)
-    (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
+    {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb) {c : ℝ≥0}
+    (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ c * ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
     Integrable (h.coneIntegrand emb χ u μ z v)
       (ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)) :=
@@ -325,11 +348,11 @@ theorem integrable_coneIntegrand [TopologicalSpace K] [CompactSpace K]
 
 /-- The cone integral has finite moments for `z > 0`, a Fock vector `v` with finite moments, a
 finite measure `ν` on a compact space `K` whose open sets are measurable, continuous `χ : K → ℂ`
-and `u : K → U(ε')`, and a measurable slice embedding `emb` with `‖a‖ₑ ≤ ‖emb a‖ₑ`. -/
+and `u : K → U(ε')`, and a measurable slice embedding `emb` with `‖a‖ₑ ≤ c ‖emb a‖ₑ`. -/
 theorem hasFiniteMoments_coneIntegral [TopologicalSpace K] [CompactSpace K]
     [MeasurableSpace K] [OpensMeasurableSpace K] (ν : Measure K)
-    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb)
-    (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
+    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb) {c : ℝ≥0}
+    (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ c * ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
     HasFiniteMoments (h.coneIntegral emb ν χ u μ z v) :=
   (h.integrable_and_hasFiniteMoments_coneIntegral emb ν hemb hemb_norm hχ hu μ hz hv).2

@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Complex
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -30,9 +31,8 @@ At real order the operator is `TauCeti.weylFractionalIntegral`
 (`TauCeti.weylIntegral_ofReal_eq_weylFractionalIntegral`, for every `f`), so the calculus developed
 there for continuous data vanishing near `+∞` (differentiation, injectivity, surjectivity onto
 smooth functions) applies to it. This file treats general data: absolute convergence almost
-everywhere under the weighted integrability `∫_a^∞ ‖f(y)‖ y^(Re α - 1) dy < ∞`, and the semigroup
-law at every point where the integral of order `Re α + Re β` of `‖f‖` converges. The semigroup
-law reduces, by Fubini's theorem, to Euler's beta integral
+everywhere and the semigroup law under the hypotheses below. The semigroup law reduces,
+by Fubini's theorem, to Euler's beta integral
 `∫_0^t s^(α - 1) (t - s)^(β - 1) ds = B(α, β) t^(α + β - 1)`, and the power pair is the beta
 integral `∫_0^∞ t^(α - 1) (x + t)^(-μ) dt = Γ(α) Γ(μ - α) / Γ(μ) x^(α - μ)` of
 `Complex.integral_cpow_mul_add_cpow`.
@@ -47,11 +47,16 @@ integral `∫_0^∞ t^(α - 1) (x + t)^(-μ) dt = Γ(α) Γ(μ - α) / Γ(μ) x^
 * `TauCeti.weylIntegral_comp_add_left`: the Weyl integral commutes with translations.
 * `TauCeti.weylIntegral_ofReal_eq_weylFractionalIntegral`: at real order the operator is
   `TauCeti.weylFractionalIntegral`.
-* `TauCeti.ae_integrableOn_weylIntegrand`: if `∫_a^∞ ‖f(y)‖ y^(Re α - 1) dy < ∞` with `a ≥ 0`,
-  the integral defining `I^α_- f(x)` converges absolutely for almost every `x > a`.
-* `TauCeti.weylIntegral_weylIntegral`: the semigroup law `I^α_- I^β_- f = I^(α + β)_- f`.
+* `TauCeti.ae_integrableOn_weylIntegrand`: for `Re α > 0` and `a ≥ 0`, if `y ↦ y^(Re α - 1) • f y`
+  is integrable on `(a, ∞)`, the integral defining `I^α_- f(x)` converges absolutely for
+  almost every `x > a`.
+* `TauCeti.weylIntegral_weylIntegral`: for `Re α, Re β > 0`, the semigroup law
+  `I^α_- I^β_- f(x) = I^(α + β)_- f(x)` holds when `f` is a.e. strongly measurable on
+  `(x, ∞)` and `t ↦ t^(Re α + Re β - 1) ‖f(x + t)‖` is integrable on `(0, ∞)`.
 * `TauCeti.weylIntegral_cpow_neg`: the power pair `I^α_- y^(-μ) = Γ(μ - α) / Γ(μ) x^(α - μ)` for
   `0 < Re α < Re μ`.
+* `TauCeti.weylIntegral_cexp_neg_mul`: the exponential pair `I^α_- e^(-a y) = a^(-α) e^(-a x)`
+  for `Re α, Re a > 0`.
 
 ## References
 
@@ -59,9 +64,12 @@ integral `∫_0^∞ t^(α - 1) (x + t)^(-μ) dt = Γ(α) Γ(μ - α) / Γ(μ) x^
   analysis*, Cambridge University Press, 2015, §2.2, (2.2.2), (2.2.5), Lemma 2.12 and
   (2.2.7)–(2.2.8).
 * L. Debnath and D. Bhatta, *Integral transforms and their applications*, 3rd ed., CRC Press,
-  2014, Definition 8.5.1, (8.5.7)–(8.5.8) and (8.5.29).
+  2014, Definition 8.5.1, (8.5.3)–(8.5.4), (8.5.7)–(8.5.8) and (8.5.29).
 * S. G. Samko, A. A. Kilbas and O. I. Marichev, *Fractional integrals and derivatives: theory
   and applications*, Gordon and Breach, 1993, §5.1.
+* I. N. Sneddon, *The Use of Integral Transforms*, McGraw-Hill, 1972, (4-2-24), p. 271.
+* The exponential pair is adapted from B. Braams, [lean-SFIT](https://github.com/bjbraams/lean-SFIT),
+  `SFIT/FractionalIntegral/Weyl.lean` (`weylIntegral_exp`).
 -/
 
 public section
@@ -114,6 +122,11 @@ theorem weylIntegral_congr {f g : ℝ → E} {x : ℝ} (h : EqOn f g (Ioi x)) (�
   rw [weylIntegral_eq_integral_Ioi, weylIntegral_eq_integral_Ioi]
   congr 1
   exact setIntegral_congr_fun measurableSet_Ioi fun y hy ↦ by simp only [h hy]
+
+/-- The Weyl integral of order `0` is `0`, because `Complex.Gamma 0 = 0`. -/
+@[simp]
+theorem weylIntegral_zero_left (f : ℝ → E) (x : ℝ) : weylIntegral 0 f x = 0 := by
+  simp [weylIntegral_def]
 
 /-- `I^α_-` maps the zero function to zero. -/
 @[simp]
@@ -466,6 +479,19 @@ theorem weylIntegral_cpow_neg {α μ : ℂ} (hα : 0 < α.re) (hαμ : α.re < �
   rw [add_sub_cancel, neg_sub] at h
   rw [weylIntegral_def, smul_eq_mul]
   simp only [smul_eq_mul, h]
+  field_simp [Gamma_ne_zero_of_re_pos hα]
+
+/-- **The exponential pair**: for `0 < Re α`, `0 < Re a` and every `x`,
+`I^α_- e^(-a y) = a^(-α) e^(-a x)`, with the principal branch of `a^(-α)`. -/
+theorem weylIntegral_cexp_neg_mul {α a : ℂ} (hα : 0 < α.re) (ha : 0 < a.re) (x : ℝ) :
+    weylIntegral α (fun y ↦ cexp (-(a * y))) x = a ^ (-α) * cexp (-(a * x)) := by
+  have h : ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (α - 1) • cexp (-(a * ((x + t : ℝ) : ℂ))) =
+      cexp (-(a * x)) * ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (α - 1) * cexp (-(a * t)) := by
+    rw [← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    rw [smul_eq_mul, ofReal_add, mul_add, neg_add, Complex.exp_add]
+    ring
+  rw [weylIntegral_def, smul_eq_mul, h, integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hα ha]
   field_simp [Gamma_ne_zero_of_re_pos hα]
 
 end TauCeti

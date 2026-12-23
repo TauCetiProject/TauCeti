@@ -60,7 +60,7 @@ private theorem coeff_cyclotomic_prod_mem {s : Finset ℕ} (hs : ∀ p ∈ s, p.
     have hp := hs p (Finset.mem_singleton_self p)
     -- `Φ_{p²}(x) = Φ_p(x^p)`, so the coefficients of `Φ_p` are among those of `Φ_{p²}`.
     rw [Finset.prod_singleton, ← coeff_expand_mul hp.pos,
-      cyclotomic_expand_eq_cyclotomic hp dvd_rfl]
+      expand_cyclotomic_of_dvd (m := p) (n := p) dvd_rfl]
     exact coeff_cyclotomic_mul_mem hp hp _
   · obtain ⟨p, q, hpq, rfl⟩ := Finset.card_eq_two.mp hc
     rw [Finset.prod_pair hpq]
@@ -101,7 +101,7 @@ theorem coeff_cyclotomic_mem_of_card_odd_primeFactors_le_two {n : ℕ}
     push Not at hsq
     obtain ⟨p, hp, m, hm⟩ := hsq
     -- `Φ_{p²m}(x) = Φ_{pm}(x^p)` spreads out the coefficients of `Φ_{pm}`.
-    rw [hm, show p * p * m = p * m * p by ring, ← cyclotomic_expand_eq_cyclotomic hp
+    rw [hm, show p * p * m = p * m * p by ring, ← expand_cyclotomic_of_dvd
       (dvd_mul_right p m), coeff_expand hp.pos]
     split_ifs
     · exact ih (p * m) (by rw [hm] at hn0 ⊢; nlinarith [hp.two_le])

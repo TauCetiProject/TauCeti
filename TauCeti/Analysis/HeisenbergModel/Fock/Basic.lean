@@ -77,12 +77,15 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
   columns between index sets of the same size preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
+* `TauCeti.Fock.heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq`: the values
+  `exp (x* y - (|x|² + |y|²) / 2)` of the translate of the vacuum by a vector `y` with `ε y = y`.
 * `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.cocycle_multiplier`: the cocycle of `Δ_∞` is trivial, so `Δ_∞` does not vanish
   (`TauCeti.Fock.multiplier_ne_zero`).
 * `TauCeti.Fock.norm_multiplier_le`, `TauCeti.Fock.norm_weilRep_le`,
   `TauCeti.Fock.continuous_weilRep`: the bounds `|Δ_∞(u)| ≤ ‖u‖^{|ι|}` and
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
+* `TauCeti.Fock.weilRep_eq_integral`: the Weil operator of `g` as an integral of coherent states.
 * `TauCeti.Fock.weilRep_vacuum_apply_zero`: the overlap of `ω_ε(u) e` with the vacuum is
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
 * `TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_exists_fromBlocks`: the block diagonal matrices
@@ -110,10 +113,18 @@ formula in place of the source's accretive Gaussian integral.
 `src/Lib/Weil/MixedModel/RealTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`weilRep_eq_integral` is adapted from a step of `New.Fock.fockMoment_realWeil_le` in
+`src/Lib/Weil/Fock/WeightedNorms.lean` of the same repository and commit.
 The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` below follow
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
 (grh-lean at 72fead1), and `mem_blockDiagonalSubalgebra_iff_exists_fromBlocks` follows
 `New.exists_eq_signBlocks` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` there.
+`holomorphicCoord_neg_left` is adapted from the step `h_coord` of `New.map_negSource_modDatum` in
+`src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
+`det_negBlock_transpose` is adapted from the step `Δ_transpose` of `New.flipCoords_map_omega` in
+`src/Lib/Weil/DualPair/Flip.lean` (grh-lean at 72fead1).
+`diagonal_ite_eq_smul_signMatrix` is ported from `New.diagonal_sign_eq` in
+`src/Lib/SiegelWeil/Tower/TestVector.lean` of the community repository at the commit above.
 
 ## References
 
@@ -166,6 +177,24 @@ theorem signMatrix_eq_diagonal : signMatrix ε = diagonal fun i ↦ ((ε i : ℤ
 theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
   simp [signMatrix_eq_diagonal]
 
+/-- Negating the signs negates the sign matrix. -/
+@[simp]
+theorem signMatrix_neg : signMatrix (-ε) = -signMatrix ε := by
+  simp only [signMatrix_eq_diagonal, Pi.neg_apply, Units.val_neg, Int.cast_neg, diagonal_neg]
+
+/-- The projection on the coordinates of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of the
+signs. -/
+theorem diagonal_ite_eq_smul_signMatrix (σ : ℤˣ) :
+    diagonal (fun i ↦ if ε i = σ then (1 : ℂ) else 0) =
+      (2⁻¹ : ℂ) • (1 + ((σ : ℤ) : ℂ) • signMatrix ε) := by
+  ext i j
+  rw [signMatrix_eq_diagonal]
+  by_cases hij : i = j
+  · subst hij
+    obtain rfl | rfl := Int.units_eq_one_or σ <;> obtain h | h := Int.units_eq_one_or (ε i) <;>
+      simp [h] <;> norm_num
+  · simp [hij]
+
 variable {ε}
 
 @[simp]
@@ -191,6 +220,15 @@ theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) :=
 
 theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
   inv_eq_left_inv signMatrix_mul_signMatrix
+
+/-- A vector supported on the coordinates of positive sign is fixed by the matrix of the signs. -/
+theorem signMatrix_mulVec_eq_of_forall_eq_zero {y : ι → ℂ} (hy : ∀ i ∉ {i | ε i = 1}, y i = 0) :
+    signMatrix ε *ᵥ y = y := by
+  ext i
+  rw [signMatrix_eq_diagonal, mulVec_diagonal]
+  by_cases hi : ε i = 1
+  · simp [hi]
+  · simp [hy i hi]
 
 /-! ### The unitary group, block diagonal matrices and the diagonal torus -/
 
@@ -494,6 +532,13 @@ theorem heisenbergDatum_apply (x y : ι → ℂ) :
     heisenbergDatum ε x y =
       cexp ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) := (rfl)
 
+/-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
+theorem conj_heisenbergDatum (x y : ι → ℂ) :
+    conj (heisenbergDatum ε x y) = heisenbergDatum (-ε) x y := by
+  -- Conjugation swaps the arguments, and negating `ε` swaps the two terms of the exponent back.
+  rw [HeisenbergDatum.conj_apply, heisenbergDatum_apply, heisenbergDatum_apply, signMatrix_neg]
+  simp only [neg_mulVec, dotProduct_neg, neg_sub_neg]
+
 end HeisenbergDatum
 
 /-! ### The Gaussian and the normalized measure -/
@@ -619,6 +664,12 @@ theorem holomorphicCoord_sub (x y : ι → ℂ) :
 theorem norm_holomorphicCoord_apply (x : ι → ℂ) (i : ι) : ‖holomorphicCoord ε x i‖ = ‖x i‖ := by
   simp only [holomorphicCoord]
   split_ifs <;> simp
+
+/-- Negating the signs conjugates the holomorphic coordinates: `ζ_{-ε}(x) = conj ∘ ζ_ε(x)`. -/
+theorem holomorphicCoord_neg_left (x : ι → ℂ) :
+    holomorphicCoord (-ε) x = conj ∘ holomorphicCoord ε x := by
+  funext i
+  rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
 
 @[simp]
 theorem holomorphicCoord_holomorphicCoord (x : ι → ℂ) :
@@ -824,6 +875,10 @@ theorem det_negBlock_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ] (e : �
     ext i j
     simp
   rw [h_block, det_submatrix_equiv_self]
+
+/-- The block on the indices of sign `-1` of `uᵀ` has the determinant of that of `u`. -/
+theorem det_negBlock_transpose (u : Matrix ι ι ℂ) : (negBlock ε uᵀ).det = (negBlock ε u).det := by
+  rw [negBlock, negBlock, ← transpose_submatrix, det_transpose]
 
 /-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
 concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/
@@ -1121,6 +1176,20 @@ variable (ε) in
 convolution with the Gaussian, with the `L¹` norm for `π^{-|ι|} dx`. -/
 abbrev FockSpace : Type _ := ReproducingModel (heisenbergDatum ε) (measure ι) (gaussian ι)
 
+/-- If `ε y = y`, the translate `ϱ(y) e` of the vacuum has the value
+`exp (x* y - (|x|² + |y|²) / 2)` at `x`. -/
+theorem heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq {y : ι → ℂ}
+    (hy : signMatrix ε *ᵥ y = y) (x : ι → ℂ) :
+    (ReproducingModel.heisenbergRep y ReproducingModel.vacuum : FockSpace ε) x =
+      cexp (star x ⬝ᵥ y - (star x ⬝ᵥ x + star y ⬝ᵥ y) / 2) := by
+  have h : star y ⬝ᵥ signMatrix ε *ᵥ x = star y ⬝ᵥ x := by
+    rw [dotProduct_mulVec, ← conjTranspose_signMatrix, ← star_mulVec, hy]
+  rw [ReproducingModel.heisenbergRep_apply, ReproducingModel.vacuum_apply,
+    gaussian_eq_exp_star_dotProduct, heisenbergDatum_apply, hy, h, ← Complex.exp_add]
+  congr 1
+  simp only [star_sub, sub_dotProduct, dotProduct_sub]
+  ring
+
 variable (ε) in
 /-- The *Weil representation* `ω_ε` of `U(ε)` on the Fock space, the Weil representation of the
 multiplier `Δ_∞`, whose cocycle is trivial. It preserves `⟨·, ·⟩`
@@ -1141,6 +1210,14 @@ theorem norm_weilRep_le (g : unitaryGroup ε) :
 theorem continuous_weilRep :
     Continuous fun p : unitaryGroup ε × FockSpace ε ↦ weilRep ε p.1 p.2 :=
   ReproducingModel.continuous_weilRep _ _
+
+/-- The Weil operator as an integral: `ω(g) v = Δ_∞(g) ∫ v(y) ϱ(g y) e dμ(y)`. -/
+theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
+    weilRep ε g v = multiplier ε g • ∫ y, v y •
+      ReproducingModel.heisenbergRep (g • y) ReproducingModel.vacuum ∂measure ι := by
+  rw [ReproducingModel.weilRep_apply_eq, ReproducingModel.weilOp_apply_eq,
+    HeisenbergDatum.Representation.integrated_apply]
+  simp only [HeisenbergDatum.Representation.twist_apply]
 
 /-- The overlap of `ω_ε(u) e` with the vacuum is the inverse of the determinant of the block
 `u₋₋` of `u` on the coordinates of sign `-1`. -/

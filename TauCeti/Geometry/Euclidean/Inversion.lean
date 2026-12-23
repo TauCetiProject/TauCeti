@@ -50,6 +50,9 @@ of one orientation class give an oriented atlas.
 * `TauCeti.inversion_eq_conj_reciprocal`: inversion in an `RCLike` field is
   `z ↦ c + R ^ 2 / conj (z - c)`.
 * `EuclideanGeometry.contDiffAt_inversion`: inversion is analytic away from its centre.
+* `EuclideanGeometry.eNorm_inversion_sub_inversion` and
+  `EuclideanGeometry.eNorm_inversion_sub_center`: distances involving inverted points, as extended
+  nonnegative norms.
 * `TauCeti.snd_inversion`: the last coordinate of inversion about a centre in `E × {0}`.
 * `AffineIsometry.map_inversion`: an affine isometry carries inversion in the sphere of centre `c`
   and radius `R` to inversion in the sphere of centre `f c` and radius `R`.
@@ -139,6 +142,27 @@ theorem norm_inversion_zero {V : Type*} [NormedAddCommGroup V] [InnerProductSpac
 theorem norm_inversion_zero_one {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     (x : V) : ‖inversion (0 : V) 1 x‖ = ‖x‖⁻¹ := by
   rw [norm_inversion_zero, one_pow, one_div]
+
+/-- The distance between two inverted points, as an extended nonnegative norm. -/
+theorem eNorm_inversion_sub_inversion {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] {c x y : V} (hx : x ≠ c) (hy : y ≠ c) (R : ℝ) :
+    ‖inversion c R x - inversion c R y‖ₑ =
+      ENNReal.ofReal (R ^ 2) * ‖x - y‖ₑ / (‖x - c‖ₑ * ‖y - c‖ₑ) := by
+  have hdist := dist_inversion_inversion hx hy R
+  simp only [dist_eq_norm] at hdist
+  rw [← ofReal_norm, hdist, div_mul_eq_mul_div,
+    ENNReal.ofReal_div_of_pos (mul_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hx))
+      (norm_pos_iff.mpr (sub_ne_zero.mpr hy))), ENNReal.ofReal_mul (sq_nonneg R),
+    ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, ofReal_norm, ofReal_norm]
+
+/-- The distance from an inverted point to the centre, as an extended nonnegative norm. -/
+theorem eNorm_inversion_sub_center {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] {c x : V} (hx : x ≠ c) (R : ℝ) :
+    ‖inversion c R x - c‖ₑ = ENNReal.ofReal (R ^ 2) / ‖x - c‖ₑ := by
+  have ha : 0 < ‖x - c‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hx)
+  simp only [← ofReal_norm]
+  rw [← dist_eq_norm (inversion c R x) c, dist_inversion_center, dist_eq_norm,
+    ENNReal.ofReal_div_of_pos ha]
 
 /-- The inversion about the origin in the unit sphere carries the region `‖v‖ < r` onto
 `r⁻¹ < ‖w‖`. -/

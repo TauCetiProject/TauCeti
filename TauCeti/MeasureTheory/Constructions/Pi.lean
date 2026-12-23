@@ -196,6 +196,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_finsetSum` — a product of finite sums of measures is the sum of the
   products of the summands;
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
+* `MeasureTheory.Measure.pi_dirac` — a finite product of Dirac measures is the Dirac measure at
+  the tuple of points;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
 * `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
@@ -953,6 +955,16 @@ theorem pi_smul {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
     Measure.pi (fun i ↦ c i • μ i) = (∏ i, c i) • Measure.pi μ := by
   refine pi_eq fun s _ ↦ ?_
   simp only [pi_pi, coe_nnreal_smul_apply, Finset.prod_mul_distrib, ENNReal.ofNNReal_finsetProd]
+
+/-- The finite product of Dirac measures at `a i` is the Dirac measure at `a`. -/
+@[simp]
+theorem pi_dirac {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (a : ∀ i, α i) :
+    (Measure.pi fun i ↦ Measure.dirac (a i)) = Measure.dirac a := by
+  refine pi_eq fun s hs ↦ ?_
+  classical
+  simp [dirac_apply' _ (.univ_pi hs), fun i ↦ dirac_apply' (a i) (hs i), Set.indicator,
+    Finset.prod_boole]
 
 /-- **Monotonicity of a product measure in its factors.** If `μ i ≤ ν i` for every `i`, then
 `Measure.pi μ ≤ Measure.pi ν`, for arbitrary factors: both sides come from Mathlib's outer

@@ -7,10 +7,8 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import TauCeti.Algebra.Module.ProjectiveCover.Basic
-public import TauCeti.RingTheory.CompositionSeries.Additivity
-import TauCeti.Algebra.Module.Projective.LinearMap
-import TauCeti.RingTheory.Noetherian.LinearMap
+public import TauCeti.Algebra.Module.ProjectiveCover.Length
+import TauCeti.RingTheory.Length.Free
 import TauCeti.RingTheory.Semisimple.Schur
 
 /-!
@@ -21,26 +19,15 @@ cover of `S`. This file proves the multiplicity formula
 
 `dim_k Hom_A(P, M) = [M : S] · dim_k End_A(S)`,
 
-for every `A`-module `M` that is finite-dimensional over `k`, where `[M : S]` is the
-Jordan--Hölder multiplicity `TauCeti.jordanHolderMultiplicity`. The covering module `P` need not
-be finite-dimensional over `k`: it is finitely generated over `A`, which makes its hom spaces into
-finite-dimensional modules finite-dimensional. It is the integral pairing between
-projectives and modules made explicit: reading `dim_k Hom_A(P, -)` off a finite-dimensional module
-returns its `S`-multiplicity, scaled by the dimension of the division algebra `D = End_A(S)`. Over
-a splitting field `D` is `k` and the scale disappears, so the hom dimension *is* the multiplicity;
-over a general field the scale is genuinely there, which is why the raw hom dimension is not the
-multiplicity coordinate.
+for every `A`-module `M` of finite length over `A`, where `[M : S]` is the Jordan–Hölder
+multiplicity `TauCeti.jordanHolderMultiplicity`. The formula uses `Module.finrank`, which
+returns zero for infinite-dimensional spaces. It follows by applying `ENat.toNat` to the
+length formula in `TauCeti/Algebra/Module/ProjectiveCover/Length.lean`. The latter also
+records infinite lengths.
 
-Two facts drive the proof. Since `P` is projective, `Hom_A(P, -)` is exact, so `dim_k Hom_A(P, -)`
-is additive in short exact sequences. Since the kernel of a projective cover is superfluous, it
-lies in the radical of `P`, which every map into a simple module annihilates; precomposition with
-`f` therefore identifies `Hom_A(S, T)` with `Hom_A(P, T)` for every simple `T`, and Schur's lemma
-evaluates the latter. Induction along a composition series of `M` adds up the factors.
-
-The identification is `TauCeti.IsProjectiveCover.homEquivOfIsSemisimpleModule` in
-`TauCeti/Algebra/Module/ProjectiveCover/Basic.lean`, and the additivity is
-`TauCeti.finrank_linearMap_quotient_add_finrank_linearMap` in
-`TauCeti/Algebra/Module/Projective/LinearMap.lean`.
+When `End_A(S)` has dimension one over `k`, the dimension of `Hom_A(P, M)` gives the
+multiplicity directly. This holds in particular when `k` is algebraically closed and `S`
+is finite-dimensional over `k`.
 
 ## Main results
 
@@ -93,19 +80,6 @@ theorem IsProjectiveCover.finrank_linearMap_eq_zero [IsSimpleModule A S] [IsSimp
   rw [← (hf.homEquivOfIsSemisimpleModule k (T := T)).finrank_eq]
   exact finrank_linearMap_eq_zero_of_isEmpty_linearEquiv ⟨fun e => he.elim e.symm⟩
 
-/-- The simple case of the multiplicity formula, the step of the induction on a composition
-series. -/
-private theorem finrank_linearMap_simple_eq [Module k S] [IsScalarTower k A S]
-    [IsSimpleModule A S] [IsSimpleModule A T] {f : P →ₗ[A] S} (hf : IsProjectiveCover f) :
-    Module.finrank k (P →ₗ[A] T)
-      = jordanHolderMultiplicity A T S * Module.finrank k (Module.End A S) := by
-  by_cases h : Nonempty (T ≃ₗ[A] S)
-  · rw [hf.finrank_linearMap_eq_finrank_end h.some,
-      jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv S h.some, one_mul]
-  · rw [hf.finrank_linearMap_eq_zero (not_nonempty_iff.mp h),
-      jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule S
-        (not_nonempty_iff.mp h), zero_mul]
-
 end Pairing
 
 section Formula
@@ -114,49 +88,24 @@ variable {k A P S : Type*} [Field k] [Ring A] [Algebra k A]
   [AddCommGroup P] [Module A P]
   [AddCommGroup S] [Module k S] [Module A S] [IsScalarTower k A S] [IsSimpleModule A S]
 
-/-- **The multiplicity formula.** For a projective cover `f : P →ₗ[A] S` of a simple module `S`
-and an `A`-module `M` that is finite-dimensional over `k`, the dimension of `Hom_A(P, M)` is the
-Jordan--Hölder multiplicity of `S` in `M`, scaled by the dimension of the division algebra
-`End_A(S)`.
-
-No scalar structure or finite-dimensionality assumption on `P` is needed.
-
-The Noetherian and Artinian hypotheses on `M` follow from `FiniteDimensional k M`, but are binders
-here because `TauCeti.jordanHolderMultiplicity A M S` does not elaborate without them, so a caller
-holds them already in order to state the conclusion. -/
+/-- **The multiplicity formula.** For an `A`-module `M` of finite length and a projective
+cover of a simple module `S`, the finrank of `Hom_A(P, M)` equals the multiplicity of `S`
+in `M` times the finrank of `End_A(S)`. An infinite-dimensional space has finrank zero. -/
 theorem IsProjectiveCover.finrank_linearMap_eq_jordanHolderMultiplicity_mul_finrank_end
     {f : P →ₗ[A] S} (hf : IsProjectiveCover f) (M : Type w) [AddCommGroup M] [Module k M]
-    [Module A M] [IsScalarTower k A M] [FiniteDimensional k M] [IsNoetherian A M]
-    [IsArtinian A M] :
+    [Module A M] [IsScalarTower k A M] [IsNoetherian A M] [IsArtinian A M] :
     Module.finrank k (P →ₗ[A] M)
       = jordanHolderMultiplicity A M S * Module.finrank k (Module.End A S) := by
-  have hP : Module.Projective A P := hf.projective
-  have : Module.Finite A P := hf.finite
-  have hlen : IsFiniteLength A M :=
-    isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
-  refine IsFiniteLength.rec (motive := fun (M : Type w) _ _ _ ↦
-    ∀ [Module k M] [IsScalarTower k A M] [FiniteDimensional k M] [IsNoetherian A M]
-      [IsArtinian A M], Module.finrank k (P →ₗ[A] M)
-        = jordanHolderMultiplicity A M S * Module.finrank k (Module.End A S)) ?_ ?_ hlen
-  · intro M _ _ _ _ _ _ _ _
-    rw [jordanHolderMultiplicity_eq_zero_of_subsingleton S, zero_mul]
-    have : Subsingleton (P →ₗ[A] M) := ⟨fun _ _ => LinearMap.ext fun _ => Subsingleton.elim _ _⟩
-    exact Module.finrank_zero_of_subsingleton
-  · intro M _ _ N _ _ ih _ _ _ _ _
-    have : FiniteDimensional k N :=
-      Module.Finite.of_injective ((N.subtype).restrictScalars k) N.injective_subtype
-    have : FiniteDimensional k (M ⧸ N) :=
-      Module.Finite.of_surjective ((N.mkQ).restrictScalars k) N.mkQ_surjective
-    rw [← finrank_linearMap_quotient_add_finrank_linearMap k P N, ih,
-      finrank_linearMap_simple_eq hf, jordanHolderMultiplicity_eq_submodule_add_quotient (S := S) N]
-    ring
+  rw [← Module.toNat_length_eq_finrank,
+    hf.length_linearMap_eq_jordanHolderMultiplicity_mul_length_end,
+    ENat.toNat_mul, ENat.toNat_natCast, Module.toNat_length_eq_finrank]
 
 /-- **The split form of the multiplicity formula.** When the simple module `S` is absolutely
 simple -- its endomorphism algebra is one-dimensional -- the dimension of `Hom_A(P, M)` is the
 Jordan--Hölder multiplicity of `S` in `M` on the nose. -/
 theorem IsProjectiveCover.finrank_linearMap_eq_jordanHolderMultiplicity {f : P →ₗ[A] S}
     (hf : IsProjectiveCover f) (hend : Module.finrank k (Module.End A S) = 1) (M : Type w)
-    [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M] [FiniteDimensional k M]
+    [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
     [IsNoetherian A M] [IsArtinian A M] :
     Module.finrank k (P →ₗ[A] M) = jordanHolderMultiplicity A M S := by
   rw [hf.finrank_linearMap_eq_jordanHolderMultiplicity_mul_finrank_end M, hend, mul_one]
@@ -166,7 +115,7 @@ the dimension of `Hom_A(P, M)` is the Jordan--Hölder multiplicity of `S` in `M`
 theorem IsProjectiveCover.finrank_linearMap_eq_jordanHolderMultiplicity_of_isAlgClosed
     [IsAlgClosed k] [FiniteDimensional k S] {f : P →ₗ[A] S} (hf : IsProjectiveCover f)
     (M : Type w) [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
-    [FiniteDimensional k M] [IsNoetherian A M] [IsArtinian A M] :
+    [IsNoetherian A M] [IsArtinian A M] :
     Module.finrank k (P →ₗ[A] M) = jordanHolderMultiplicity A M S :=
   hf.finrank_linearMap_eq_jordanHolderMultiplicity
     (by rw [(endAlgEquivSelfOfIsSimpleModule (k := k) (A := A) (S := S)).toLinearEquiv.finrank_eq,

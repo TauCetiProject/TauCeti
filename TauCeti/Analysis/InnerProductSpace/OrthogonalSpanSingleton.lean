@@ -57,6 +57,7 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
 * `TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection`: the pairing of two
   projections onto a line, multiplied by the squared norm of its spanning vector, equals the
   product of the two pairings with that vector.
+* `TauCeti.starProjection_singleton_self`: the projection onto the line `𝕜 ∙ x` fixes `x`.
 * `TauCeti.inner_starProjection_orthogonal_singleton_eq_zero`,
   `TauCeti.inner_starProjection_orthogonal_singleton_smul_eq_zero`: the projection onto
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
@@ -222,6 +223,12 @@ theorem inner_mul_inner_eq_inner_self_mul_inner_starProjection (v x y : E) :
     map_div₀, RCLike.conj_ofReal, inner_conj_symm, inner_self_eq_norm_sq_to_K]
   push_cast
   field_simp
+
+/-- The orthogonal projection onto the line `𝕜 ∙ x` fixes `x`. With `map_smul` it fixes every
+multiple `r • x`. -/
+@[simp]
+theorem starProjection_singleton_self (x : E) : (𝕜 ∙ x).starProjection x = x :=
+  Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
 
 variable (𝕜)
 

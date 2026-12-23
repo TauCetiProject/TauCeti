@@ -85,14 +85,6 @@ variable {𝕜 E F G : Type*} [RCLike 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
   [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
 
-
-private theorem orthogonalProjectionOnto_apply_apply (A : E →L[𝕜] G)
-    [A.range.topologicalClosure.HasOrthogonalProjection] (x : E) :
-    A.range.topologicalClosure.orthogonalProjectionOnto (A x) =
-      (A : E →ₗ[𝕜] G).toRangeClosure x := by
-  simpa using Submodule.orthogonalProjectionOnto_mem_subspace_eq_self
-    ((A : E →ₗ[𝕜] G).toRangeClosure x)
-
 /-- The canonical factor of `T` through `A`. On the closure of the range of `A` it is the
 continuous extension of the rule `A x ↦ T x`, and it vanishes on the orthogonal complement of
 that range. It satisfies `T.factorThru A ∘L A = T` whenever `‖T x‖ ≤ C * ‖A x‖` for some `C`
@@ -114,7 +106,12 @@ private theorem factorThru_apply_eq (y : G) :
 @[simp]
 theorem factorThru_apply_apply (h : ∃ C, ∀ x, ‖T x‖ ≤ C * ‖A x‖) (x : E) :
     T.factorThru A (A x) = T x := by
-  rw [factorThru_apply_eq, orthogonalProjectionOnto_apply_apply]
+  -- `A.range` is by definition the range `LinearMap.range (A : E →ₗ[𝕜] G)` of the underlying
+  -- linear map, so the closure of the range of `A` is `(A : E →ₗ[𝕜] G).rangeClosure`.
+  have hP : A.range.topologicalClosure.orthogonalProjectionOnto (A x) =
+      (A : E →ₗ[𝕜] G).toRangeClosure x :=
+    (A : E →ₗ[𝕜] G).orthogonalProjectionOnto_rangeClosure_apply x
+  rw [factorThru_apply_eq, hP]
   exact LinearMap.extendOfNorm_eq ((A : E →ₗ[𝕜] G).denseRange_toRangeClosure)
     (by simpa only [LinearMap.norm_toRangeClosure, coe_coe] using h) x
 

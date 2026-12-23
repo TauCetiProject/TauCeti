@@ -57,13 +57,11 @@ private theorem exists_laurentSeries_contract_mk {f : 𝕜 → 𝕜} (hf : Analy
   obtain ⟨p, hp⟩ := hf
   let c (n : ℕ) := p.coeff ((d : ℕ) * n + (r : ℕ))
   let s := FormalMultilinearSeries.ofScalars 𝕜 c
-  obtain ⟨ρ, hρpos, hρ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hp.radius_pos
-  have hρ' : 0 < ρ := by exact_mod_cast hρpos
-  have hs : ((ρ ^ (d : ℕ) : ℝ≥0) : ℝ≥0∞) ≤ s.radius :=
-    p.le_radius_ofScalars_comp_mul_add d r hρ' hρ
-  have hpos : (0 : ℝ≥0∞) < ((ρ ^ (d : ℕ) : ℝ≥0) : ℝ≥0∞) := by
-    exact_mod_cast pow_pos hρ' (d : ℕ)
-  have hg := (s.hasFPowerSeriesOnBall (hpos.trans_le hs)).hasFPowerSeriesAt
+  have hs : p.radius ^ (d : ℕ) ≤ s.radius := by
+    rw [← FormalMultilinearSeries.ofScalars_coeff p]
+    exact FormalMultilinearSeries.radius_pow_le_radius_ofScalars_comp_mul_add p.coeff d r
+  have hg :=
+    (s.hasFPowerSeriesOnBall ((ENNReal.pow_pos hp.radius_pos _).trans_le hs)).hasFPowerSeriesAt
   refine ⟨mk s.sum hg.analyticAt.meromorphicAt, ?_⟩
   ext k
   rw [laurentSeries_mk_of_analyticAt hg.analyticAt, LaurentSeries.coeff_contract,

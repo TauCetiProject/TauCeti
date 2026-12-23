@@ -42,6 +42,8 @@ dimension `2`.
 
 ## Main results
 
+* `Ideal.height_comap_sub_height_le_of_surjective`: the height difference decreases weakly along
+  inclusions of primes when the source is Cohen–Macaulay at the larger prime's preimage.
 * `Ideal.exists_isMaximal_height_add_height_map_quotientMk_eq`: in a Cohen–Macaulay ring, a proper
   ideal `I` lies in a maximal ideal `m` with `ht I + ht (m / I) = ht m`.
 * `Ideal.iInf_isMaximal_height_sub_height_map_quotientMk`: in a Cohen–Macaulay ring, the infimum
@@ -68,6 +70,21 @@ namespace Ideal
 open TauCeti
 
 variable {R : Type u} [CommRing R]
+
+/-- For a surjection from a noetherian ring, the height difference between a prime's
+preimage and the prime itself cannot increase under specialization if the source is
+Cohen–Macaulay at the preimage of the specialization. -/
+theorem height_comap_sub_height_le_of_surjective [IsNoetherianRing R]
+    {S : Type*} [CommRing S] {f : R →+* S} (hf : Function.Surjective f)
+    {p q : Ideal S} [p.IsPrime] [q.IsPrime] (hpq : p ≤ q)
+    (hcm : Module.IsCohenMacaulay (Localization.AtPrime (q.comap f))
+      (Localization.AtPrime (q.comap f))) :
+    (q.comap f).height - q.height ≤ (p.comap f).height - p.height := by
+  -- Heights add upstairs, whereas downstairs concatenation gives an inequality.
+  have h := hcm.height_add_height_map_quotientMk (comap_mono (f := f) hpq)
+  rw [height_comap_map_quotientMk_of_surjective hf] at h
+  exact (tsub_le_tsub h.ge (height_add_height_map_quotientMk_le hpq)).trans
+    add_tsub_add_le_tsub_right
 
 /-- **The codimension of `V(I)` is attained at a closed point.** In a Cohen–Macaulay ring, a proper
 ideal `I` lies in a maximal ideal `m` at which `ht I + ht (m / I) = ht m`, where `m / I` is the

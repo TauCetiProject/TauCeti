@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupExtension.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
+public import TauCeti.GroupTheory.GroupExtension.Pullback
 import TauCeti.Algebra.GroupAction.Trivial
 
 /-!
@@ -74,6 +75,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   product built from `α`, using its canonical section, returns `α`.
 * `TauCeti.GroupExtension.isMulCoboundary₂_div`: two normalized sections give factor sets that
   differ by a multiplicative `2`-coboundary.
+* `GroupExtension.factorSetFun_pullbackSectionComap`: the factor set of the section that a pullback
+  gets along a homomorphism `f` is the original factor set, read along `f`.
 * `GroupExtension.Section.map_inl_factorSetFun_of_le_center`: a map of extensions into a central
   extension carries the factor set of a section to that of a target section, up to a coboundary.
 
@@ -599,3 +602,30 @@ theorem _root_.GroupExtension.evalFactorSet_single (σ : S.Section) (g h : G) (n
 end EvalFactorSet
 
 end TauCeti.GroupExtension
+
+namespace GroupExtension
+
+open TauCeti.GroupExtension
+
+section SectionComap
+
+variable {M E Q G G' : Type*} [Group M] [Group E] [Group Q] [Group G] [Group G']
+  (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
+
+/-- The factor set of `GroupExtension.pullbackSectionComap` is the factor set of the original
+section, read along `f`. -/
+@[simp]
+theorem factorSetFun_pullbackSectionComap (σ : (S.pullback q).Section) (p : G' × G') :
+    factorSetFun (S.pullbackSectionComap q f σ) p = factorSetFun σ (f p.1, f p.2) := by
+  obtain ⟨a, b⟩ := p
+  have h₁ := congrArg (S.pullbackSnd (q.comp f))
+    (inl_factorSetFun (S.pullbackSectionComap q f σ) a b)
+  have h₂ := congrArg (S.pullbackSnd q) (inl_factorSetFun σ (f a) (f b))
+  rw [← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [map_mul, map_inv, pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+end SectionComap
+
+end GroupExtension

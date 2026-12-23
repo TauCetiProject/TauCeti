@@ -3,9 +3,12 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import Mathlib.Algebra.Vertex.VertexOperator
+public import TauCeti.RingTheory.LaurentSeries.Lattice
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Module
 
@@ -32,12 +35,22 @@ fields of a vertex algebra and of its modules. Locality of order `N` implies loc
 larger order (`VertexOperator.IsLocalOfOrder.mono`), and it is symmetric in `A` and `B`
 (`VertexOperator.IsLocalOfOrder.symm`).
 
+Conjugating fields by a linear equivalence sends every mode to `e ∘ A[[n]] ∘ e⁻¹`
+and preserves the supplied locality order. The field map respects identity, composition
+and both inverse laws.
+
 ## Main definitions
 
+* `LinearEquiv.conjVertexOperator`: conjugation of all fields along a linear equivalence.
 * `VertexOperator.IsLocalOfOrder`: mutual locality of order at most `N`.
 * `VertexOperator.idField`: the identity field, with `id₍₋₁₎ = 1` and all other modes zero.
 
 ## Main results
+
+* `LinearEquiv.ncoeff_conjVertexOperator`: the mode dictionary for conjugation.
+* `LinearEquiv.conjVertexOperator_refl`, `LinearEquiv.conjVertexOperator_trans`: identity
+  and composition of the field map.
+* `VertexOperator.IsLocalOfOrder.conjVertexOperator`: conjugation preserves locality order.
 
 * `VertexOperator.ext_ncoeff`: vertex operators with the same normalized coefficients are equal.
 * `VertexOperator.IsLocalOfOrder.mono`, `VertexOperator.IsLocalOfOrder.symm`: locality is
@@ -305,6 +318,80 @@ theorem eq_of_ncoeff_apply_vacuum_eq
   have e := hl.ncoeff_apply_ncoeff_apply_eq_zero hz n (-1)
   rw [hc] at e
   simpa only [map_sub, Pi.sub_apply, LinearMap.sub_apply, sub_eq_zero] using e
+end VertexOperator
 
+namespace LinearEquiv
+
+open VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+variable {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- Conjugation of fields by a linear equivalence, with every mode sent to
+`e ∘ A[[n]] ∘ e⁻¹`. -/
+def conjVertexOperator (e : V ≃ₗ[R] W) : VertexOperator R V →ₗ[R] VertexOperator R W :=
+  LinearMap.compRight R e.toLinearMap.hahnModuleMap.toLinearMap ∘ₗ
+    LinearMap.lcomp R (HahnModule ℤ R V) e.symm.toLinearMap
+
+/-- Every normalized coefficient is the conjugate endomorphism. -/
+@[simp] theorem ncoeff_conjVertexOperator (e : V ≃ₗ[R] W) (A : VertexOperator R V) (n : ℤ) :
+    (conjVertexOperator e A)[[n]] = e.conjAlgEquiv R (A[[n]]) := by
+  apply LinearMap.ext
+  intro w
+  simp only [ncoeff_apply, HVertexOperator.coeff_apply_apply, conjVertexOperator,
+    LinearMap.comp_apply, LinearMap.compRight_apply, LinearMap.lcomp_apply,
+    LinearEquiv.conjAlgEquiv_apply, LinearEquiv.coe_toLinearMap]
+  exact LinearMap.coeff_hahnModuleMap e.toLinearMap (A (e.symm w)) (-n - 1)
+
+/-- Conjugation by the identity equivalence is the identity map on all fields. -/
+@[simp] theorem conjVertexOperator_refl :
+    (LinearEquiv.refl R V).conjVertexOperator = LinearMap.id := by
+  apply LinearMap.ext
+  intro A
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro v
+  simp [ncoeff_conjVertexOperator, LinearEquiv.conjAlgEquiv_apply]
+
+/-- Conjugation respects composition of linear equivalences on the entire field space. -/
+theorem conjVertexOperator_trans {X : Type*} [AddCommGroup X] [Module R X]
+    (e : V ≃ₗ[R] W) (f : W ≃ₗ[R] X) :
+    (e.trans f).conjVertexOperator = f.conjVertexOperator ∘ₗ e.conjVertexOperator := by
+  apply LinearMap.ext
+  intro A
+  apply VertexOperator.ext_ncoeff
+  intro n
+  apply LinearMap.ext
+  intro x
+  simp [LinearMap.comp_apply, ncoeff_conjVertexOperator, LinearEquiv.conjAlgEquiv_apply]
+
+/-- Conjugation by an equivalence followed by its inverse is the identity on all fields. -/
+@[simp] theorem conjVertexOperator_symm_conjVertexOperator (e : V ≃ₗ[R] W) :
+    e.symm.conjVertexOperator ∘ₗ e.conjVertexOperator = LinearMap.id := by
+  rw [← conjVertexOperator_trans, LinearEquiv.self_trans_symm, conjVertexOperator_refl]
+
+/-- Conjugation by the inverse followed by the equivalence is the identity on all fields. -/
+@[simp] theorem conjVertexOperator_conjVertexOperator_symm (e : V ≃ₗ[R] W) :
+    e.conjVertexOperator ∘ₗ e.symm.conjVertexOperator = LinearMap.id := by
+  simpa only [LinearEquiv.symm_symm] using conjVertexOperator_symm_conjVertexOperator e.symm
+
+end LinearEquiv
+
+namespace VertexOperator
+
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W]
+
+/-- Conjugation preserves any supplied locality bound `N`. -/
+theorem IsLocalOfOrder.conjVertexOperator {A B : VertexOperator R V} {N : ℕ}
+    (h : A.IsLocalOfOrder B N) (e : V ≃ₗ[R] W) :
+    (e.conjVertexOperator A).IsLocalOfOrder (e.conjVertexOperator B) N := by
+  rw [VertexOperator.isLocalOfOrder_iff]
+  intro m n
+  have hmap := congrArg (e.conjAlgEquiv R) ((VertexOperator.isLocalOfOrder_iff.mp h) m n)
+  simpa only [LinearEquiv.ncoeff_conjVertexOperator, map_sum, map_nsmul, map_zsmul, map_sub,
+    map_mul, map_zero] using hmap
 
 end VertexOperator

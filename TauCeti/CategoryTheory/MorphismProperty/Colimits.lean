@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.MorphismProperty.IsInvertedBy
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
@@ -15,6 +16,10 @@ Stability under colimits of a fixed shape is preserved by intersections and by
 inverse image along a functor preserving those colimits. Intersections also preserve
 stability under filtered colimits and under coproducts. These rules allow closure
 properties of quasi-isomorphisms to be deduced from those of isomorphisms.
+
+For a property stable under coproducts, `sigmaMap_mem` gives closure under coproduct maps
+and `IsInvertedBy.isIso_map_sigmaMap` shows that any functor inverting the property also
+inverts these maps.
 -/
 
 public section
@@ -24,6 +29,22 @@ namespace CategoryTheory.MorphismProperty
 open Limits
 
 universe w w'
+
+/-- A coproduct of morphisms of `W` belongs to `W`, if `W` is stable under these coproducts. -/
+theorem sigmaMap_mem {C : Type*} [Category* C] (W : MorphismProperty C) {J : Type*}
+    [W.IsStableUnderCoproductsOfShape J] {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) : W (Limits.Sigma.map f) :=
+  MorphismProperty.colimMap _ fun j ↦ hf j.as
+
+/-- A functor inverting `W` also inverts coproducts of morphisms of `W`. -/
+theorem IsInvertedBy.isIso_map_sigmaMap {C D : Type*} [Category* C] [Category* D]
+    {W : MorphismProperty C} {L : C ⥤ D} {J : Type*} [W.IsStableUnderCoproductsOfShape J]
+    (hL : W.IsInvertedBy L) {X Y : J → C}
+    [HasCoproduct X] [HasCoproduct Y]
+    {f : ∀ j, X j ⟶ Y j} (hf : ∀ j, W (f j)) :
+    IsIso (L.map (Limits.Sigma.map f)) :=
+  hL _ (W.sigmaMap_mem hf)
 
 variable {C D : Type*} [Category* C] [Category* D] {J : Type*} [Category* J]
 

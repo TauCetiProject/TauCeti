@@ -34,6 +34,7 @@ the Möbius function `μ(0̂, 1̂)` of the lattice of noncrossing partitions.
 ## Main results
 
 * `Nat.catalan_le_four_pow` — the exponential bound `Cₙ ≤ 4ⁿ`.
+* `Nat.catalan_mul_factorial_mul_factorial` — the factorial form `Cₙ (n + 1)! n! = (2n)!`.
 * `Nat.add_two_mul_catalan_succ` — the first-order recurrence `(n + 2) Cₙ₊₁ = 2 (2n + 1) Cₙ`.
 * `Nat.catalan_pos`, `Nat.catalan_lt_catalan_succ`, `Nat.catalan_succ_lt_four_mul`,
   `Nat.monotone_catalan`, `Nat.self_le_catalan` — growth of the Catalan numbers read off from
@@ -56,6 +57,14 @@ theorem catalan_le_four_pow (n : ℕ) : catalan n ≤ 4 ^ n := by
       rw [catalan_eq_centralBinom_div]
       exact Nat.div_le_self _ _
     _ ≤ 4 ^ n := centralBinom_le_four_pow n
+
+/-- The Catalan numbers as a quotient of factorials, `Cₙ = (2n)! / ((n + 1)! n!)`, stated without
+the division. -/
+theorem catalan_mul_factorial_mul_factorial (n : ℕ) :
+    catalan n * (n + 1).factorial * n.factorial = (2 * n).factorial := by
+  rw [two_mul, ← add_choose_mul_factorial_mul_factorial n n, ← two_mul,
+    ← centralBinom_eq_two_mul_choose, ← succ_mul_catalan_eq_centralBinom, factorial_succ]
+  ring
 
 /-- The first-order recurrence `(n + 2) Cₙ₊₁ = 2 (2n + 1) Cₙ` of the Catalan numbers. -/
 theorem add_two_mul_catalan_succ (n : ℕ) :
