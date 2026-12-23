@@ -34,7 +34,7 @@ of a block-diagonal matrix.
   `‖-x‖ = ‖x‖`, in the simp normal form of `ofMatrix`.
 * `CStarMatrix.norm_map_le`, `CStarMatrix.norm_map_of_injective`: a star homomorphism
   applied entrywise does not increase norms, and preserves them when it is injective.
-* `CStarMatrix.norm_ofMatrix_fromBlocks_zero_zero`: `‖x ⊕ y‖ = max ‖x‖ ‖y‖`.
+* `CStarMatrix.norm_ofMatrix_fromBlocks_zero₁₂_zero₂₁`: `‖x ⊕ y‖ = max ‖x‖ ‖y‖`.
 * `CStarMatrix.norm_ofMatrix_scalarMulMul_le`: `‖α x β‖ ≤ ‖α‖ ‖x‖ ‖β‖` for scalar matrices `α`
   and `β`. The algebra need not have a unit: the products are formed over its unitization.
 * `CStarMatrix.norm_map_toSpanSingleton_le`: the entrywise image of a scalar matrix `x` under
@@ -179,7 +179,7 @@ section Blocks
 /-- The norm of a block-diagonal matrix over a C⋆-algebra, with rectangular blocks, is the
 maximum of the norms of the blocks: `‖x ⊕ y‖ = max ‖x‖ ‖y‖`. -/
 @[simp]
-theorem norm_ofMatrix_fromBlocks_zero_zero (x : Matrix m n A) (y : Matrix p l A) :
+theorem norm_ofMatrix_fromBlocks_zero₁₂_zero₂₁ (x : Matrix m n A) (y : Matrix p l A) :
     ‖ofMatrix (fromBlocks x 0 0 y)‖ = max ‖ofMatrix x‖ ‖ofMatrix y‖ := by
   -- `φ` is the block-diagonal embedding of pairs of square matrices, read on `CStarMatrix`.
   let φ : CStarMatrix n n A × CStarMatrix l l A →⋆ₙₐ[ℂ] CStarMatrix (n ⊕ l) (n ⊕ l) A :=

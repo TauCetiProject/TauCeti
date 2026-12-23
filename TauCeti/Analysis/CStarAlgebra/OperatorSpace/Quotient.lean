@@ -97,7 +97,8 @@ private theorem liftNorm_scalarMulMul_le (α : Matrix p m ℂ) (x : Matrix m n (
   rw [← map_scalarMulMul]
   exact (liftNorm_map_le _).trans (matrixNorm_scalarMulMul_le _ _ _)
 
-private theorem liftNorm_fromBlocks_zero_zero (x : Matrix m n (E ⧸ V)) (y : Matrix p q (E ⧸ V)) :
+private theorem liftNorm_fromBlocks_zero₁₂_zero₂₁ (x : Matrix m n (E ⧸ V))
+    (y : Matrix p q (E ⧸ V)) :
     liftNorm (fromBlocks x 0 0 y) = max (liftNorm x) (liftNorm y) := by
   refine le_antisymm (le_of_forall_gt fun c hc ↦ ?_) (le_ciInf ?_)
   · obtain ⟨x', rfl, hx⟩ := exists_lift_lt ((le_max_left _ _).trans_lt hc)
@@ -146,8 +147,8 @@ noncomputable instance instQuotient : OperatorSpace (E ⧸ V) where
     · rintro ⟨y, rfl⟩
       rw [matrixNorm_of_unique]
       exact Submodule.Quotient.norm_mk_le V (y 0 0)
-  finMatrixNorm_fromBlocks_zero_zero x y := by
-    exact (liftNorm_submatrix_equiv _ _ _).trans (liftNorm_fromBlocks_zero_zero x y)
+  finMatrixNorm_fromBlocks_zero₁₂_zero₂₁ x y := by
+    exact (liftNorm_submatrix_equiv _ _ _).trans (liftNorm_fromBlocks_zero₁₂_zero₂₁ x y)
   finMatrixNorm_scalarMulMul_le α x β := by exact liftNorm_scalarMulMul_le α x β
 
 variable {m n : Type*} [Fintype m] [Fintype n]

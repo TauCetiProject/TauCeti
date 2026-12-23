@@ -78,8 +78,8 @@ noncomputable instance instCStarAlgebra : OperatorSpace A where
   finMatrixNorm_nonneg _ := norm_nonneg _
   finMatrixNorm_one_one x := by
     rw [norm_ofMatrix_of_unique, Fin.default_eq_zero]
-  finMatrixNorm_fromBlocks_zero_zero x y := by
-    rw [norm_ofMatrix_submatrix_equiv, norm_ofMatrix_fromBlocks_zero_zero]
+  finMatrixNorm_fromBlocks_zero₁₂_zero₂₁ x y := by
+    rw [norm_ofMatrix_submatrix_equiv, norm_ofMatrix_fromBlocks_zero₁₂_zero₂₁]
   finMatrixNorm_scalarMulMul_le α x β := by exact norm_ofMatrix_scalarMulMul_le α x β
 
 /-- The matrix norms of a C⋆-algebra are the operator norms of `CStarMatrix m n A`. -/
@@ -109,8 +109,8 @@ noncomputable def induced (u : E →ₗᵢ[ℂ] F) : OperatorSpace E where
   finMatrixNorm m n x := finMatrixNorm m n (x.map u)
   finMatrixNorm_nonneg _ := finMatrixNorm_nonneg _
   finMatrixNorm_one_one x := by simp [finMatrixNorm_one_one]
-  finMatrixNorm_fromBlocks_zero_zero x y := by
-    rw [← finMatrixNorm_fromBlocks_zero_zero, ← submatrix_map, fromBlocks_map,
+  finMatrixNorm_fromBlocks_zero₁₂_zero₂₁ x y := by
+    rw [← finMatrixNorm_fromBlocks_zero₁₂_zero₂₁, ← submatrix_map, fromBlocks_map,
       Matrix.map_zero _ (map_zero u), Matrix.map_zero _ (map_zero u)]
   finMatrixNorm_scalarMulMul_le α x β := by
     have h := map_scalarMulMul u.toLinearMap α x β

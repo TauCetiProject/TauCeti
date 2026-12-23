@@ -29,8 +29,9 @@ properties.
 * `CStarMatrix.norm_sum_smul_le`: compressing `x ∈ M_{m,n}(A)` by scalar vectors `v`, `w` gives
   `‖∑ i j, (vᵢ wⱼ*) xᵢⱼ‖ ≤ ‖v‖ ‖x‖ ‖w‖`.
 * `CStarMatrix.compress`, `CStarMatrix.norm_compress_le`: compressing `x ∈ M_{m,n}(A)` by pairwise
-  orthogonal scalar vectors of norm at most `1` does not increase norms. The compression is the
-  two-sided product `e x f⋆` of `Matrix.scalarMulMul`.
+  orthogonal scalar vectors of norm at most `1` does not increase norms.
+* `CStarMatrix.compress_eq_scalarMulMul`: the compression is the two-sided product `e x f⋆` of
+  `Matrix.scalarMulMul`.
 * `CStarMatrix.compress_self_nonneg`: compressing a positive matrix by the same scalar vectors on
   both sides gives a positive matrix, `0 ≤ e x e⋆`.
 * `CStarMatrix.star_compress_one_mul_self`, `CStarMatrix.compress_one_mul_star_self`: for
@@ -109,10 +110,17 @@ def compress {ι ι' : Type*} (e : ι → m → ℂ) (f : ι' → n → ℂ) (x 
   ofMatrix (scalarMulMul (Matrix.of e) (ofMatrix.symm x) (Matrix.of f)ᴴ)
 
 omit [PartialOrder A] [StarOrderedRing A] in
+/-- Compression is the two-sided product `e x f⋆` of `Matrix.scalarMulMul`. -/
+theorem compress_eq_scalarMulMul {ι ι' : Type*} (e : ι → m → ℂ) (f : ι' → n → ℂ)
+    (x : CStarMatrix m n A) :
+    compress e f x = ofMatrix (scalarMulMul (Matrix.of e) (ofMatrix.symm x) (Matrix.of f)ᴴ) :=
+  (rfl)
+
+omit [PartialOrder A] [StarOrderedRing A] in
 @[simp]
 theorem compress_apply {ι ι' : Type*} (e : ι → m → ℂ) (f : ι' → n → ℂ) (x : CStarMatrix m n A)
     (t : ι) (t' : ι') : compress e f x t t' = ∑ k, ∑ l, (e t k * star (f t' l)) • x k l := by
-  simp [compress]
+  simp [compress_eq_scalarMulMul]
 
 omit [PartialOrder A] [StarOrderedRing A] in
 /-- Compressing by the standard basis on the left multiplies by `f⋆` on the right:
@@ -175,7 +183,7 @@ theorem norm_compress_le {ι ι' : Type*} [Fintype ι] [Fintype ι'] {e : ι →
     (he₁ : ∀ t, ∑ k, ‖e t k‖ ^ 2 ≤ 1) (hf : ∀ t t', t ≠ t' → ∑ l, f t l * star (f t' l) = 0)
     (hf₁ : ∀ t, ∑ l, ‖f t l‖ ^ 2 ≤ 1) (x : CStarMatrix m n A) : ‖compress e f x‖ ≤ ‖x‖ := by
   have h := norm_ofMatrix_scalarMulMul_le (Matrix.of e) (ofMatrix.symm x) (Matrix.of f)ᴴ
-  rw [Equiv.apply_symm_apply] at h
+  rw [← compress_eq_scalarMulMul, Equiv.apply_symm_apply] at h
   have he' : ‖ofMatrix (Matrix.of e)‖ ≤ 1 := (sq_le_one_iff₀ (norm_nonneg _)).1 <|
     norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_one he he₁
   have hf' : ‖ofMatrix (Matrix.of f)ᴴ‖ ≤ 1 := by
