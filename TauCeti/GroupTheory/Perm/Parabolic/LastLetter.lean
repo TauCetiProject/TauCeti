@@ -208,6 +208,12 @@ theorem lastLetterShuffleWord_of_isLastLetterCrossingShuffle {u : Perm (Fin (n +
       (fun r : Fin (n + 1 - 1) ↦ (⟨r, by omega⟩ : Fin (n + 1 + 1 - 1))) ++ [⟨n, by omega⟩] := by
   rw [lastLetterShuffleWord, dite_eq_left h]
 
+/-- Outside the crossing shuffles, use the chosen reduced word of the permutation. -/
+theorem lastLetterShuffleWord_eq_reducedWord_of_not_isLastLetterCrossingShuffle
+    {u : Perm (Fin (n + 1 + 1))} (h : ¬ IsLastLetterCrossingShuffle n u) :
+    lastLetterShuffleWord n u = (permCoxeterSystem (n + 1 + 1)).reducedWord u := by
+  rw [lastLetterShuffleWord, dite_eq_right h]
+
 /-- The chosen last-letter shuffle word is reduced. -/
 theorem isReduced_lastLetterShuffleWord (u : Perm (Fin (n + 1 + 1))) :
     (permCoxeterSystem (n + 1 + 1)).IsReduced (lastLetterShuffleWord n u) := by

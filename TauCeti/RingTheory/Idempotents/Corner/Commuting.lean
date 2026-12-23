@@ -22,7 +22,7 @@ namespace IsIdempotentElem
 
 section NonUnital
 
-variable {A B F : Type*} [NonUnitalSemiring A] [NonUnitalSemiring B]
+variable {A B F : Type*} [NonUnitalNonAssocSemiring A] [NonUnitalSemiring B]
   [FunLike F A B] [NonUnitalRingHomClass F A B] {q : B}
   (hq : IsIdempotentElem q) (f : F) (hc : ∀ a, Commute (f a) q)
 

@@ -246,6 +246,14 @@ theorem lastColorIdempotent_smul_colorRestrictionInclusion
   -- The carrier of `e(n, i)M` is the piece `e(n, i) • M`.
   (isIdempotentElem_lastColorIdempotent P n i).smul_eq_self_of_mem_smul_top x.property
 
+/-- Projecting the inclusion of a last-colour vector returns that vector. -/
+@[simp]
+theorem colorRestrictionProj_colorRestrictionInclusion
+    (x : (colorRestrictionFunctor P n i).obj M) :
+    colorRestrictionProj (colorRestrictionInclusion P n i M x) = x := by
+  apply colorRestriction_ext
+  simp
+
 /-- `Rₙ` acts on `e(n, i)M` through its placement on the first `n` strands. -/
 @[simp]
 theorem colorRestrictionInclusion_smul (a : QuiverHeckeAlgebra P n)
