@@ -137,6 +137,13 @@ theorem realCoordLin_mul (P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ) :
 theorem realCoordLin_one : realCoordLin (1 : Matrix (n ⊕ n) (n ⊕ n) ℝ) = LinearMap.id :=
   toLin_one _
 
+/-- A real-linear map of `ℂⁿ` has only one matrix in real coordinates: `Matrix.realCoordLin` is
+injective. -/
+@[simp]
+theorem realCoordLin_inj {P Q : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
+    realCoordLin P = realCoordLin Q ↔ P = Q :=
+  (toLin _ _).injective.eq_iff
+
 /-- On the realification of a complex matrix `W`, `Matrix.realCoordLin` is multiplication by
 `W`. -/
 @[simp]
