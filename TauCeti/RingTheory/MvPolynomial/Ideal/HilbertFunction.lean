@@ -847,13 +847,10 @@ theorem natDegree_multiWeightHilbertPolynomial_iInf (hw₁ : ∀ k i, w k i ≤ 
     simp_rw [← h]
     positivity
   · -- `∑ i, H(J i; T) ≤ #ι H(⨅ i, J i; T)`.
-    filter_upwards [hJi, eventually_multiWeightHilbertFunction_nsmul_eq hw₁ hw (⨅ i, J i) D]
-      with t h₁ h₂
-    rw [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C, ← h₂]
-    simp_rw [← h₁]
-    simpa using Finset.sum_le_card_nsmul Finset.univ
-      (fun i ↦ (multiWeightHilbertFunction w (J i) (t • D) : ℚ)) _ fun i _ ↦ by
-        exact_mod_cast multiWeightHilbertFunction_le_of_le hpos (iInf_le J i) (t • D)
+    filter_upwards [Filter.eventually_all.2 fun i ↦
+      eventually_eval_multiWeightHilbertPolynomial_le_of_le hw₁ hw hpos (iInf_le J i) D] with t h
+    rw [Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C]
+    simpa using Finset.sum_le_card_nsmul Finset.univ _ _ fun i _ ↦ h i
 
 /-- **Leading coefficient of the Hilbert–Samuel polynomial of an intersection of comaximal
 ideals.** Suppose `σ` and `κ` are finite, the weights are block weights in which every variable has
