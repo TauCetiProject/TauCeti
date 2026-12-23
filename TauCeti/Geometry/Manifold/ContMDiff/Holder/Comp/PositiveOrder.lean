@@ -121,6 +121,14 @@ theorem ContMDiffHolderAt.comp_contMDiffAt (hα : α ≤ 1)
     exact hg.comp_of_order_zero_of_contMDiffAt_right hf
   · exact hg.comp hk hα (hf.contMDiffHolderAt_one.of_exponent_le hα)
 
+/-- Precomposition with a map that is `C^{k+1}` on an open set `s` preserves `C^{k,α}` regularity on
+sets, for `α ≤ 1`. -/
+theorem ContMDiffHolderOn.comp_contMDiffOn {s : Set M} {t : Set N} (hα : α ≤ 1)
+    (hg : ContMDiffHolderOn J K k α g t) (hf : ContMDiffOn I J (k + 1 : ℕ) f s) (hs : IsOpen s)
+    (hst : MapsTo f s t) : ContMDiffHolderOn I K k α (g ∘ f) s :=
+  contMDiffHolderOn_iff.2 fun x hx ↦ (contMDiffHolderOn_iff.1 hg (f x) (hst hx)).comp_contMDiffAt hα
+    (hf.contMDiffAt (hs.mem_nhds hx))
+
 /-- Postcomposition with a `C^{k+1}` map preserves `C^{k,α}` for `α ≤ 1`. -/
 theorem _root_.ContMDiff.comp_contMDiffHolder (hα : α ≤ 1)
     (hg : ContMDiff J K (k + 1 : ℕ) g) (hf : ContMDiffHolder I J k α f) :

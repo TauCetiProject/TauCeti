@@ -136,9 +136,9 @@ theorem contMDiffOn_chartInvMap [IsManifold I ∞ M] (p : M)
   (contMDiffOn_extChartAt_symm p).comp
     (finBasis ℝ E).euclideanEquivL.symm.contDiff.contMDiff.contMDiffOn hs
 
-/-- A `Cᵏ` function of the coordinates on `Ω`, `k ≤ ∞`, read on `M` through the chart at `p`, is
-`Cᵏ` on `chartSet p Ω`. -/
-theorem contMDiffOn_comp_euclideanEquivL_extChartAt {k : ℕ∞} [IsManifold I k M] (p : M)
+/-- A `Cᵏ` function of the coordinates on `Ω`, read on `M` through the chart at `p`, is `Cᵏ` on
+`chartSet p Ω`. -/
+theorem contMDiffOn_comp_euclideanEquivL_extChartAt {k : ℕ∞ω} [IsManifold I k M] (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     {G : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ} (hG : ContDiffOn ℝ k G Ω) :
     ContMDiffOn I 𝓘(ℝ) k (fun x ↦ G ((finBasis ℝ E).euclideanEquivL (extChartAt I p x)))

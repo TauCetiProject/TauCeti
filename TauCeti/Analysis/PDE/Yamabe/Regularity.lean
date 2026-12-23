@@ -103,6 +103,31 @@ private theorem memLp_yamabePotential (hn : 2 < finrank ℝ E) (μ₀ : ℝ) {u 
   have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
   exact ((h1.const_mul μ₀).sub (hS.memLp_of_hasCompactSupport (.of_compactSpace _))).const_mul _
 
+omit [I.Boundaryless] in
+/-- The Yamabe energy equation solved for the Dirichlet form: if `E_g(w, v) = μ ∫ F dV` for an
+integrable `F`, then `D(w, v) = ∫ aₙ⁻¹ (μ F - Scal_g w v) dV`. -/
+private theorem dirichletForm_eq_integral_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀ : ℝ}
+    {w v : SobolevH1 I M} {F : M → ℝ} (hF : Integrable F (riemannianVolume I M))
+    (h : energyForm I w v = μ₀ * ∫ x, F x ∂riemannianVolume I M) :
+    SobolevH1.dirichletForm w v =
+      ∫ x, (conformalCoefficient (finrank ℝ E))⁻¹ * (μ₀ * F x -
+        (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
+          SobolevH1.toLp w x * SobolevH1.toLp v x) ∂riemannianVolume I M := by
+  have ha := (conformalCoefficient_pos hn).ne'
+  have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hS.continuousOn
+  have hSwv : Integrable (fun x ↦
+      (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
+        SobolevH1.toLp w x * SobolevH1.toLp v x) (riemannianVolume I M) := by
+    simpa only [mul_assoc, Pi.mul_apply] using
+      ((Lp.memLp (SobolevH1.toLp w)).integrable_mul (Lp.memLp (SobolevH1.toLp v))).bdd_mul
+        hS.aestronglyMeasurable
+        (.of_forall fun x ↦ hC x (Set.mem_univ x))
+  rw [energyForm_apply] at h
+  rw [integral_const_mul, integral_sub (hF.const_mul _) hSwv, integral_const_mul, ← h]
+  field_simp
+  ring
+
 /-- A weak solution of the Yamabe equation `L_g w = μ |w| ^ (pₙ - 2) w` weakly solves
 `Δ⁺ w = V w` for the Yamabe potential `V = aₙ⁻¹ (μ |w| ^ (pₙ - 2) - Scal_g)`. -/
 private theorem dirichletForm_eq_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀ : ℝ}
@@ -117,32 +142,13 @@ private theorem dirichletForm_eq_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ�
           (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x) *
         SobolevH1.toLp w x * SobolevH1.toLp v x ∂riemannianVolume I M := by
   have hP := two_lt_criticalExponent hn
-  have ha := (conformalCoefficient_pos hn).ne'
   have hq : ENNReal.ofReal (criticalExponent (finrank ℝ E)) ≤
       ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
     ENNReal.ofReal_le_ofReal (criticalExponent_def _).le
-  have h1 := (SobolevH1.memLp_toLp hn hq w).integrable_abs_rpow_sub_two_mul_mul
-    (SobolevH1.memLp_toLp hn hq v) (by linarith)
-  have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hS.continuousOn
-  have h2 : Integrable (fun x ↦ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
-      SobolevH1.toLp w x * SobolevH1.toLp v x) (riemannianVolume I M) := by
-    simpa only [mul_assoc, Pi.mul_apply] using
-      ((Lp.memLp (SobolevH1.toLp w)).integrable_mul (Lp.memLp (SobolevH1.toLp v))).bdd_mul
-        hS.aestronglyMeasurable
-        (.of_forall fun x ↦ hC x (Set.mem_univ x))
-  have h := hw v
-  rw [energyForm_apply] at h
-  calc SobolevH1.dirichletForm w v
-      = (conformalCoefficient (finrank ℝ E))⁻¹ *
-          (μ₀ * ∫ x, |SobolevH1.toLp w x| ^ (criticalExponent (finrank ℝ E) - 2) *
-            SobolevH1.toLp w x * SobolevH1.toLp v x ∂riemannianVolume I M -
-          ∫ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
-            SobolevH1.toLp w x * SobolevH1.toLp v x ∂riemannianVolume I M) := by
-        rw [← h]; field_simp; ring
-    _ = _ := by
-        rw [← integral_const_mul, ← integral_sub (h1.const_mul _) h2, ← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun x ↦ by dsimp only; ring)
+  rw [dirichletForm_eq_integral_of_energyForm_eq hn
+    ((SobolevH1.memLp_toLp hn hq w).integrable_abs_rpow_sub_two_mul_mul
+      (SobolevH1.memLp_toLp hn hq v) (by linarith)) (hw v)]
+  exact integral_congr_ae (.of_forall fun x ↦ by dsimp only; ring)
 
 /-- **Integrability improvement for the Yamabe equation.** On a closed manifold of dimension
 `n > 2` with a smooth Riemannian metric, every weak solution `w ∈ H¹(M)` of the Yamabe equation
@@ -243,32 +249,17 @@ private theorem dirichletForm_ofSmooth_eq_of_energyForm_eq (hn : 2 < finrank ℝ
       ∫ x, (conformalCoefficient (finrank ℝ E))⁻¹ * (μ₀ * u x ^ (q - 1) -
         (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x * u x) * φ x
         ∂riemannianVolume I M := by
-  have ha := (conformalCoefficient_pos hn).ne'
-  have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
-  have hφ := SobolevH1.toLp_ofSmooth_ae_eq (I := I) φ
-  have h1 : Integrable (fun x ↦ u x ^ (q - 1) * φ x) (riemannianVolume I M) :=
+  have hF : (fun x ↦ SobolevH1.toLp w x ^ (q - 1) * SobolevH1.toLp (SobolevH1.ofSmooth φ) x)
+      =ᵐ[riemannianVolume I M] fun x ↦ u x ^ (q - 1) * φ x := by
+    filter_upwards [hwu, SobolevH1.toLp_ofSmooth_ae_eq (I := I) φ] with x h₁ h₂
+    rw [h₁, h₂]
+  have hint : Integrable (fun x ↦ u x ^ (q - 1) * φ x) (riemannianVolume I M) :=
     ((hu.rpow_const fun _ ↦ .inr (by linarith)).mul (map_continuous φ)).integrable_of_compactSpace
-  have h2 : Integrable (fun x ↦ (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
-      u x * φ x) (riemannianVolume I M) :=
-    ((hS.mul hu).mul (map_continuous φ)).integrable_of_compactSpace
-  have hI1 : ∫ x, SobolevH1.toLp w x ^ (q - 1) * SobolevH1.toLp (SobolevH1.ofSmooth φ) x
-      ∂riemannianVolume I M = ∫ x, u x ^ (q - 1) * φ x ∂riemannianVolume I M :=
-    integral_congr_ae (by filter_upwards [hwu, hφ] with x h₁ h₂; rw [h₁, h₂])
-  have hI2 : ∫ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
-      SobolevH1.toLp w x * SobolevH1.toLp (SobolevH1.ofSmooth φ) x ∂riemannianVolume I M =
-      ∫ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x * u x * φ x
-        ∂riemannianVolume I M :=
-    integral_congr_ae (by filter_upwards [hwu, hφ] with x h₁ h₂; rw [h₁, h₂])
-  have h := hw (SobolevH1.ofSmooth φ)
-  rw [energyForm_apply, hI1, hI2] at h
-  calc SobolevH1.dirichletForm w (SobolevH1.ofSmooth φ)
-      = (conformalCoefficient (finrank ℝ E))⁻¹ * (μ₀ * ∫ x, u x ^ (q - 1) * φ x
-          ∂riemannianVolume I M - ∫ x, (CovariantDerivative.leviCivitaConnection
-            I M).scalarCurvature x * u x * φ x ∂riemannianVolume I M) := by
-        rw [← h]; field_simp; ring
-    _ = _ := by
-        rw [← integral_const_mul, ← integral_sub (h1.const_mul _) h2, ← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun x ↦ by dsimp only; ring)
+  rw [dirichletForm_eq_integral_of_energyForm_eq hn (hint.congr hF.symm) (hw _)]
+  refine integral_congr_ae ?_
+  filter_upwards [hwu, SobolevH1.toLp_ofSmooth_ae_eq (I := I) φ] with x h₁ h₂
+  rw [h₁, h₂]
+  ring
 
 omit [I.Boundaryless] [MeasurableSpace M] [BorelSpace M] [CompactSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in

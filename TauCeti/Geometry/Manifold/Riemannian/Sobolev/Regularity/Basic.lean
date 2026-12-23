@@ -267,23 +267,21 @@ theorem exists_contMDiff_succ_ae_eq_of_dirichletForm_eq {k : ℕ} {f : M → ℝ
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
     ∃ u : M → ℝ, ContMDiff I 𝓘(ℝ) (k + 1) u ∧ toLp w =ᵐ[riemannianVolume I M] u := by
-  have : IsManifold I (((k + 1 : ℕ) : ℕ∞) : ℕ∞ω) M :=
-    IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
+  have : IsManifold I (k + 1) M := IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
   -- Glue the `C^{k+1}` representatives found in charts.
   refine exists_contMDiff_ae_eq_of_locally (I' := 𝓘(ℝ)) fun p ↦ ?_
   obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
   obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
   -- In coordinates `w` solves a divergence-form equation with the `Cᵏ` datum `ρ (f ∘ ψ)`.
   obtain ⟨g, hg, hwg⟩ := hell.exists_contDiffOn_succ_ae_eq (k := k)
-    (contDiffOn_chartMatrix p d.mapsTo_target)
+    (fun i j ↦ (contDiffOn_chartMatrix p d.mapsTo_target i j).of_le (by exact_mod_cast le_top))
     (contDiffOn_chartWeighted (k := k) p d.mapsTo_target hf.contMDiffOn) fun φ ↦ by
       obtain ⟨Φ, hD, hI⟩ := d.exists_contMDiff_testFunction φ
       exact (hD w).symm.trans ((hw Φ).trans (hI f))
   refine ⟨_, (isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain),
     fun x ↦ g ((finBasis ℝ E).euclideanEquivL (extChartAt I p x)), ?_,
     (ae_eq_restrict_chartSet_iff p d.mapsTo_target).2 ?_⟩
-  · exact_mod_cast contMDiffOn_comp_euclideanEquivL_extChartAt (k := (k + 1 : ℕ)) p
-      (by exact_mod_cast hg)
+  · exact contMDiffOn_comp_euclideanEquivL_extChartAt p hg
   · filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet, (d.value_ae_eq w).symm, hwg]
       with y hy h₁ h₂
     rw [h₁, h₂, euclideanEquivL_extChartAt_chartInvMap (d.mapsTo_target hy)]
