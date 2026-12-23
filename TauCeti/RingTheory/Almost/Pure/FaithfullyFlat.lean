@@ -40,11 +40,11 @@ variable {V : Type u} [CommRing V] {S : BasicSetup V} {A : Type u} [CommRing A] 
 /-- **An almost faithfully flat algebra is almost pure.** If the almostification of the `V`-algebra
 `A` is faithfully flat, then the structure map `V → A` is almost pure. -/
 theorem FaithfullyFlat.isAlmostPure_linearMap
-    (h : FaithfullyFlat ((toAlmost S).obj (ModuleCat.of V A))) :
+    [FaithfullyFlat ((toAlmost S).obj (ModuleCat.of V A))] :
     S.IsAlmostPure (Algebra.linearMap V A) := by
   rw [BasicSetup.isAlmostPure_iff]
   intro P _ _
-  obtain ⟨hflat, hzero⟩ := (faithfullyFlat_toAlmost_obj_iff _).mp h
+  obtain ⟨hflat, hzero⟩ := (faithfullyFlat_toAlmost_obj_iff (S := S) (ModuleCat.of V A)).mp ‹_›
   let K := LinearMap.ker ((Algebra.linearMap V A).lTensor P)
   have hK := (flat_toAlmost_obj_iff _).mp hflat (ModuleCat.ofHom K.subtype) K.injective_subtype
   -- The map `A ⊗ K → A ⊗ (P ⊗ V)` is zero, because `p ⊗ 1 = 0` in `P ⊗ A` for `p ∈ K`.
@@ -58,6 +58,8 @@ theorem FaithfullyFlat.isAlmostPure_linearMap
     simpa using congrArg
       ((LinearMap.mulLeft V a).rTensor P ∘ₗ (TensorProduct.comm V P A).toLinearMap) hk
   rw [ModuleCat.hom_ofHom, hmap, LinearMap.ker_zero, Submodule.topEquiv.isAlmostZero_iff S] at hK
-  exact hzero (ModuleCat.of V K) hK
+  -- The tensor product of `ModuleCat V` is by definition the module `A ⊗[V] K`.
+  have hzeroK : S.IsAlmostZero (A ⊗[V] K) → S.IsAlmostZero K := hzero (ModuleCat.of V K)
+  exact hzeroK hK
 
 end TauCeti.Almost.Module

@@ -41,6 +41,8 @@ ideal is `m R`. By `TauCeti.Almost.BasicSetup.isAlmostPure_baseChange_iff` it me
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.comp`,
   `TauCeti.Almost.BasicSetup.IsAlmostPure.of_comp`: almost pure maps are closed under composition,
   and if `g ∘ f` is almost pure, then so is `f`.
+* `TauCeti.Almost.BasicSetup.isAlmostPure_of_forall_exists_comp_eq_smul_id`: a map with a
+  retraction up to `ε`, for every `ε ∈ m`, is almost pure.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.baseChange`: almost purity is stable under base change.
 
 ## References
@@ -151,6 +153,15 @@ theorem IsAlmostPure.of_comp {g : N →ₗ[V] Q} {f : M →ₗ[V] N} (h : S.IsAl
   rw [LinearMap.lTensor_comp] at h
   exact h.of_comp
 
+/-- If for every `ε ∈ m` there is a map `p` with `p ∘ f = ε • id`, then `f` is almost pure. -/
+theorem isAlmostPure_of_forall_exists_comp_eq_smul_id
+    (h : ∀ ε ∈ S.ideal, ∃ p : N →ₗ[V] M, p ∘ₗ f = ε • LinearMap.id) : S.IsAlmostPure f := by
+  refine isAlmostPure_iff.mpr fun P _ _ ↦ isAlmostZero_iff.mpr fun ε hε ⟨x, hx⟩ ↦ Subtype.ext ?_
+  obtain ⟨p, hp⟩ := h ε hε
+  have hpx := congrArg (p.lTensor P) (LinearMap.mem_ker.mp hx)
+  rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hp] at hpx
+  simpa [LinearMap.lTensor_smul] using hpx
+
 /-! ### Modules over an algebra -/
 
 section BaseChange
@@ -176,16 +187,13 @@ theorem IsAlmostPure.baseChange {f : M →ₗ[V] N} (hf : S.IsAlmostPure f) :
   have : IsScalarTower V R P := .of_algebraMap_smul fun _ _ ↦ rfl
   -- `P ⊗[R] (R ⊗[V] -)` is identified with `P ⊗[V] -` by `cancelBaseChange`.
   let eM := AlgebraTensorModule.cancelBaseChange V R R P M
-  let eN := AlgebraTensorModule.cancelBaseChange V R R P N
-  have key : eN.toLinearMap ∘ₗ (f.baseChange R).lTensor P =
-      AlgebraTensorModule.lTensor R P f ∘ₗ eM.toLinearMap := by
-    ext
-    simp [eM, eN]
+  -- By definition, `f.baseChange R` is `AlgebraTensorModule.lTensor R R f`.
+  have hx' : AlgebraTensorModule.lTensor R P (AlgebraTensorModule.lTensor R R f) x = 0 := hx
   have hker : f.lTensor P (eM x) = 0 := by
-    have h := LinearMap.congr_fun key x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    have h := LinearMap.congr_fun
+      (AlgebraTensorModule.lTensor_comp_cancelBaseChange V R R (M := P) f) x
+    rwa [LinearMap.comp_apply, LinearMap.comp_apply, hx', map_zero,
       AlgebraTensorModule.coe_lTensor] at h
-    rw [← h, hx, map_zero]
   have h := congrArg Subtype.val
     ((hf.isAlmostZero_ker_lTensor P).smul_eq_zero hε ⟨eM x, LinearMap.mem_ker.mpr hker⟩)
   apply eM.injective

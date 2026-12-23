@@ -35,8 +35,6 @@ the extension in `Ext¹(Q, M)` is killed by `m`.
   presented module, up to `ε ∈ m`.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.isAlmostZero_quotient_range_compRight`: the map
   `Hom(P, N) → Hom(P, Q)` is almost surjective for finitely presented `P`.
-* `TauCeti.Almost.BasicSetup.isAlmostPure_of_forall_exists_comp_eq_smul_id`: a map with a
-  retraction up to `ε`, for every `ε ∈ m`, is almost pure.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_iff_forall_exists_retraction`,
   `TauCeti.Almost.BasicSetup.isAlmostPure_iff_forall_exists_section`: for a finitely presented
   cokernel, almost purity in terms of almost retractions and almost sections.
@@ -133,15 +131,6 @@ theorem IsAlmostPure.isAlmostZero_quotient_range_compRight (hf : S.IsAlmostPure 
     fun φ _ hε ↦ hf.exists_comp_eq_smul hfg hg φ hε
 
 end Lift
-
-/-- If for every `ε ∈ m` there is a map `p` with `p ∘ f = ε • id`, then `f` is almost pure. -/
-theorem isAlmostPure_of_forall_exists_comp_eq_smul_id
-    (h : ∀ ε ∈ S.ideal, ∃ p : N →ₗ[V] M, p ∘ₗ f = ε • LinearMap.id) : S.IsAlmostPure f := by
-  refine isAlmostPure_iff.mpr fun P _ _ ↦ isAlmostZero_iff.mpr fun ε hε ⟨x, hx⟩ ↦ Subtype.ext ?_
-  obtain ⟨p, hp⟩ := h ε hε
-  have hpx := congrArg (p.lTensor P) (LinearMap.mem_ker.mp hx)
-  rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hp] at hpx
-  simpa [LinearMap.lTensor_smul] using hpx
 
 section Splitting
 
