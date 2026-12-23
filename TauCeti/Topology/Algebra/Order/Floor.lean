@@ -146,29 +146,27 @@ namespace Nat
 open Filter Topology
 
 variable {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R] [TopologicalSpace R]
-  [OrderClosedTopology R]
 
 /-- Just to the left of `x`, the integer part is `⌈x⌉₊ - 1`. -/
-theorem eventually_floor_eq_ceil_sub_one_nhdsLT (x : R) :
+theorem eventually_floor_eq_ceil_sub_one_nhdsLT [ClosedIicTopology R] (x : R) :
     ∀ᶠ y in 𝓝[<] x, ⌊y⌋₊ = ⌈x⌉₊ - 1 := by
   rcases le_or_gt x 0 with hx | hx
   · filter_upwards [self_mem_nhdsWithin] with y hy
     rw [Nat.floor_of_nonpos ((Set.mem_Iio.mp hy).le.trans hx), Nat.ceil_eq_zero.mpr hx]
-  · have h1 : ⌈x⌉₊ - 1 + 1 = ⌈x⌉₊ := Nat.sub_add_cancel (Nat.ceil_pos.mpr hx)
-    have hm : ((⌈x⌉₊ - 1 : ℕ) : R) < x := Nat.lt_ceil.1 (by omega)
+  · have hm : ((⌈x⌉₊ - 1 : ℕ) : R) < x := ((Nat.ceil_eq_iff (Nat.ceil_pos.mpr hx).ne').1 rfl).1
     filter_upwards [Ioo_mem_nhdsLT hm] with y ⟨hy1, hy2⟩
-    refine (Nat.lt_add_one_iff.1 ?_).antisymm (Nat.le_floor hy1.le)
-    rw [h1, Nat.floor_lt' (Nat.ceil_pos.mpr hx).ne']
-    exact hy2.trans_le (Nat.le_ceil x)
+    exact (Nat.le_sub_one_of_lt (Nat.floor_lt_ceil_of_lt_of_pos hy2 hx)).antisymm
+      (Nat.le_floor hy1.le)
 
 /-- At `x` and just to the right of `x`, the integer part is that of `x`. -/
-theorem eventually_floor_eq_nhdsGE (x : R) : ∀ᶠ y in 𝓝[≥] x, ⌊y⌋₊ = ⌊x⌋₊ := by
+theorem eventually_floor_eq_nhdsGE [ClosedIciTopology R] (x : R) :
+    ∀ᶠ y in 𝓝[≥] x, ⌊y⌋₊ = ⌊x⌋₊ := by
   filter_upwards [Ico_mem_nhdsGE (Nat.lt_floor_add_one x)] with y ⟨hy1, hy2⟩
   refine (Nat.lt_add_one_iff.1 ?_).antisymm (Nat.floor_mono hy1)
   exact (Nat.floor_lt' (Nat.succ_ne_zero _)).2 (by exact_mod_cast hy2)
 
 /-- The integer part `x ↦ ⌊x⌋₊` is right-continuous and has left limits. -/
-theorem isCadlag_floor : IsCadlag (Nat.floor : R → ℕ) where
+theorem isCadlag_floor [OrderClosedTopology R] : IsCadlag (Nat.floor : R → ℕ) where
   isRightContinuous x := tendsto_nhds_of_eventually_eq <|
     (eventually_floor_eq_nhdsGE x).filter_mono (nhdsWithin_mono x Set.Ioi_subset_Ici_self)
   tendsto_nhdsLT x :=

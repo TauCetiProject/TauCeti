@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Basic.NNReal.Basic
 
 /-!

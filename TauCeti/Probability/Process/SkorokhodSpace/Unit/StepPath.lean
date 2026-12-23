@@ -164,7 +164,7 @@ theorem dist_unitStepPath_ofContinuous_interpolate_le {n : ℕ} {w : ℕ → ℝ
 
 /-- The step path of speed `n` can be read off from the polygonal path: both have the values
 `w j` at the times `j / n`, `j ≤ n`. -/
-theorem unitStepPath_interpolate (n : ℕ) (w : ℕ → ℝ) :
+@[simp] theorem unitStepPath_interpolate (n : ℕ) (w : ℕ → ℝ) :
     unitStepPath n (fun j ↦ interpolate n w (projIcc 0 1 zero_le_one ((j : ℝ) / n))) =
       unitStepPath n w :=
   unitStepPath_congr fun _ hj ↦

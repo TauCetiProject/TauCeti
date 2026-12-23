@@ -124,7 +124,8 @@ index `⌊c t⌋`. These indices differ only if `c t` is a positive integer. -/
 
 variable {c}
 
-/-- At time `(j + 1) / c`, the step path jumps from the term of index `j` to the next one. -/
+/-- At time `(j + 1) / c`, the jump size of the step path is the distance between the terms of index
+`j` and `j + 1`. It vanishes if they are at distance `0`. -/
 theorem jumpSize_stepPath_natCast_add_one_div (hc : c ≠ 0) (j : ℕ) :
     (stepPath c s).jumpSize ((j + 1) / c) = dist (s j) (s (j + 1)) := by
   have h : c * ((j + 1) / c) = ((j + 1 : ℕ) : ℝ≥0) := by
@@ -135,18 +136,18 @@ end Jumps
 
 section Sequence
 
-variable {ι : Type*} [PseudoEMetricSpace E]
-
 /-- If the sequences `s i` converge to `s₀` term by term, their step paths converge uniformly on
 every bounded time interval, where only finitely many terms matter. -/
-theorem tendstoUniformlyOn_stepPath {l : Filter ι} {s : ι → ℕ → E} {s₀ : ℕ → E}
-    (hs : Tendsto s l (𝓝 s₀)) (c T : ℝ≥0) :
+theorem tendstoUniformlyOn_stepPath [UniformSpace E] {ι : Type*} {l : Filter ι}
+    {s : ι → ℕ → E} {s₀ : ℕ → E} (hs : Tendsto s l (𝓝 s₀)) (c T : ℝ≥0) :
     TendstoUniformlyOn (fun i ↦ ⇑(stepPath c (s i))) (stepPath c s₀) l (Iic T) := by
   have h : TendstoUniformlyOn s s₀ l (Iic ⌊c * T⌋₊) :=
     (finite_Iic _).tendstoUniformlyOn_iff.2 fun j _ ↦ tendsto_pi_nhds.1 hs j
   have hcoe (s : ℕ → E) : ⇑(stepPath c s) = s ∘ fun t ↦ ⌊c * t⌋₊ := funext (stepPath_apply c s)
   simp only [hcoe]
   exact (h.comp _).mono fun t ht ↦ Nat.floor_mono (mul_right_mono ht)
+
+variable [PseudoEMetricSpace E]
 
 /-- The step path is a continuous function of the sequence, for the product topology on sequences
 and the J1 topology on paths. -/
