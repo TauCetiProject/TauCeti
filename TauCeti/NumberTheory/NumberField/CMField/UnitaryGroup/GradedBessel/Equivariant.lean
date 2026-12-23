@@ -44,6 +44,8 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 * `TauCeti.FramedHermitianSpace.besselUnipotentChar`: the unipotent character `ψ_U`.
 * `TauCeti.FramedHermitianSpace.IsBesselEquivariant`: equivariant functions on `R(𝔸)`.
 * `TauCeti.FramedHermitianSpace.besselSourceFn`: the function `𝒲_F`.
+* `TauCeti.FramedHermitianSpace.besselSourceFnLinear`: `F ↦ 𝒲_F` as a linear map, for a linear
+  family of functions `F`.
 
 ## Main results
 
@@ -424,5 +426,27 @@ theorem isBesselEquivariant_besselSourceFn_adelicFunction {A W : Type*} [CommSem
   V.isBesselEquivariant_besselSourceFn Y ψ hm hN hψc hψ
     (Representation.continuous_adelicFunction ρ L hL hφc)
     fun _ hγ a ↦ Representation.adelicFunction_rationalPoint_mul ρ L hφ hγ a
+
+/-! ### Linearity in the source function -/
+
+/-- `𝒲_F` is linear in `F`: for a linear family `F` of functions on `U(X)(𝔸)` with values in a
+commutative semiring `A`, the map `f ↦ 𝒲_{F f}`, since `𝒲_F(r)` is `F(p(r))` times a factor that
+does not depend on `F`. -/
+def besselSourceFnLinear {A S : Type*} [CommSemiring A] [AddCommMonoid S] [Module A S]
+    (ψ : AddChar 𝔸[E] A) (F : S →ₗ[A] (adelicUnitaryGroup E (1 : X → ℤˣ) → A)) :
+    S →ₗ[A] (V.besselGroup Y → A) where
+  toFun f := V.besselSourceFn Y ψ (F f)
+  map_add' f f' := funext fun r ↦ by
+    simp only [besselSourceFn_apply, map_add, Pi.add_apply]
+    exact mul_add _ _ _
+  map_smul' a f := funext fun r ↦ by
+    simp only [besselSourceFn_apply, map_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    exact mul_left_comm _ _ _
+
+@[simp]
+theorem besselSourceFnLinear_apply {A S : Type*} [CommSemiring A] [AddCommMonoid S] [Module A S]
+    (ψ : AddChar 𝔸[E] A) (F : S →ₗ[A] (adelicUnitaryGroup E (1 : X → ℤˣ) → A)) (f : S) :
+    V.besselSourceFnLinear Y ψ F f = V.besselSourceFn Y ψ (F f) :=
+  (rfl)
 
 end TauCeti.FramedHermitianSpace
