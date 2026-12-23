@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.Basic
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Analysis.AbsoluteValue.Extension.Tower
 import TauCeti.FieldTheory.Separable.GeometricallyReduced
 import TauCeti.NumberTheory.Height.GeneralizedGlobalField.BaseChange
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
