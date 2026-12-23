@@ -15,8 +15,8 @@ import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
 # The Hilbert symbol `(-1, 3 - x²)` on Iskovskikh's surface
 
 Iskovskikh's surface is the smooth proper model of the affine surface
-`y² + z² = (3 - x²)(x² - 2)` over `ℚ`. Its points have local points everywhere but no rational
-point. This file computes the local values of the Hilbert symbol `(-1, 3 - x²)` at the solutions
+`y² + z² = (3 - x²)(x² - 2)` over `ℚ`. The surface has points over `ℝ` and every `ℚ_p` but no rational point;
+this file treats only the affine equation. This file computes the local values of the Hilbert symbol `(-1, 3 - x²)` at the solutions
 of the affine equation with `3 - x² ≠ 0`: the value is `1` over `ℝ` and over `ℚ_p` for odd `p`,
 and `-1` over `ℚ_2`. Hilbert's product formula then shows that the equation has no solution in
 `ℚ`.
