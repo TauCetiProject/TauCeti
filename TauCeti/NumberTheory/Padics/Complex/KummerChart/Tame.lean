@@ -233,23 +233,17 @@ private theorem exists_chart_z_eq_teichmuller {f e : ℕ} (hf : f ≠ 0) (he : e
       ((u.untilt : 𝓞_ℂ_[p]) : ℂ_[p]) = (ϖ : ℂ_[p]) ∧ ϖ ^ e = p := by
   obtain ⟨w, hw⟩ := TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq (p : 𝓞_ℂ_[p])
     (Nat.pos_of_ne_zero he)
-  obtain ⟨u, hu⟩ := PreTilt.untilt_surjective
-    (fun y : 𝓞_ℂ_[p] ↦ TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq y hp.out.pos) w
-  have hue : u.untilt ^ e = (p : 𝓞_ℂ_[p]) := by rw [hu, hw]
-  have hpow : u.untilt ^ e * ((-1 : (𝓞_ℂ_[p])ˣ) : 𝓞_ℂ_[p]) = -(p : 𝓞_ℂ_[p]) := by
-    rw [hue]
-    simp
-  have : IsAdicComplete (Ideal.span {u}) (PreTilt 𝓞_ℂ_[p] p) :=
-    PreTilt.isAdicComplete_span_singleton_of_dvd_untilt_pow (n := e) (by rw [hue])
-  let c := TauCeti.Perfectoid.Chart.ofUntiltPowMulEqNeg hf hpow (-1) (by simp)
-  have hθ : fontaineTheta 𝓞_ℂ_[p] p c.z = u.untilt := by
-    rw [c.fontaineTheta_z, TauCeti.Perfectoid.Chart.ofUntiltPowMulEqNeg_uniformizer]
+  obtain ⟨ev, -, hev⟩ := TauCeti.Perfectoid.Chart.exists_of_pow_mul_eq_neg hf
+    (PreTilt.untilt_surjective
+      (fun y : 𝓞_ℂ_[p] ↦ TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq y hp.out.pos) w)
+    (e := e) (v := -1) (by simp [hw])
+  obtain ⟨c, -, hcw, hce, -⟩ := hev (-1) (by simp)
+  have hue : c.uniformizer.untilt ^ e = (p : 𝓞_ℂ_[p]) := by rw [hcw, hw]
   obtain ⟨ϖ, hϖ, hϖc⟩ := PadicComplex.exists_coe_eq_of_pow_eq_coe he
-    (a := (p : PadicAlgCl p)) (y := ((u.untilt : 𝓞_ℂ_[p]) : ℂ_[p])) (by
+    (a := (p : PadicAlgCl p)) (y := ((c.uniformizer.untilt : 𝓞_ℂ_[p]) : ℂ_[p])) (by
       rw [← SubmonoidClass.coe_pow, hue]
       simp)
-  exact ⟨u, c, ϖ, hue, TauCeti.Perfectoid.Chart.ofUntiltPowMulEqNeg_e _ _ _ _,
-    TauCeti.Perfectoid.Chart.ofUntiltPowMulEqNeg_z _ _ _ _, hθ, hϖc.symm, hϖ⟩
+  exact ⟨c.uniformizer, c, ϖ, hue, hce, c.z_def, c.fontaineTheta_z, hϖc.symm, hϖ⟩
 
 /-- **Existence of tame charts.** Let `j : Γ →* Gal(PadicAlgCl p / ℚ_[p])` be surjective, let
 `f` be prime to `p`, and let `e` divide `p ^ f - 1`. Then there is a tame chart with residue

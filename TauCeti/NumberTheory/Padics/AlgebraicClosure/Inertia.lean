@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
-import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Inertia on the roots of a uniformizer and on roots of unity
@@ -86,14 +85,8 @@ theorem apply_eq_self_of_mem_inertiaGroup_of_pow_eq_one [Algebra K (PadicAlgCl p
     (hσ : σ ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))
     {n : ℕ} (hn : ¬p ∣ n) {ζ : PadicAlgCl p} (hζ : ζ ^ n = 1) : σ ζ = ζ := by
-  -- the residue field has characteristic `p`, so `n` has valuation `1`
-  have : CharP (IsLocalRing.ResidueField (PadicAlgCl.integerValuationSubring p)) p := by
-    rw [_root_.PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring]
-    exact _root_.PadicAlgCl.instCharPResidueField (p := p)
-  have hN : (PadicAlgCl.integerValuationSubring p).valuation n = 1 := by
-    rw [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
-    exact hn
   exact ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one
-    (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PadicAlgCl.integerValuationSubring p) hσ hN hζ
+    (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PadicAlgCl.integerValuationSubring p) hσ
+    (valuation_natCast_eq_one_of_not_dvd hn) hζ
 
 end TauCeti.PadicAlgCl
