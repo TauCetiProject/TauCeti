@@ -59,6 +59,8 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   is upper triangular for the lexicographic order.
 * `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
   triangular matrices is upper triangular for the lexicographic order.
+* `TauCeti.pairSigns_comp_sumProdDistrib`, `TauCeti.pairSigns_comp_prodSumDistrib`: splitting the
+  rows or the columns splits the product signs `(r, c) ↦ ε r * ε' c`.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -329,6 +331,26 @@ theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
 theorem pairSigns_comp_prodMap {R' C' : Type*} (ε : R → ℤˣ) (ε' : C → ℤˣ) (f : R' → R)
     (g : C' → C) : pairSigns ε ε' ∘ Prod.map f g = pairSigns (ε ∘ f) (ε' ∘ g) :=
   (rfl)
+
+/-- **Splitting the rows splits the pair signs**: if `e : R₁ ⊕ R₂ ≃ R` carries the signs `ε` to
+`ε₁` followed by `ε₂`, the induced splitting `(R₁ × C) ⊕ (R₂ × C) ≃ R × C` carries the pair signs
+of `ε` and `ε'` to those of `ε₁` and `ε'` followed by those of `ε₂` and `ε'`. -/
+theorem pairSigns_comp_sumProdDistrib {R₁ R₂ : Type*} {ε : R → ℤˣ} {ε₁ : R₁ → ℤˣ}
+    {ε₂ : R₂ → ℤˣ} {e : R₁ ⊕ R₂ ≃ R} (h : ε ∘ e = Sum.elim ε₁ ε₂) (ε' : C → ℤˣ) :
+    pairSigns ε ε' ∘ (Equiv.sumProdDistrib R₁ R₂ C).symm.trans (e.prodCongr (.refl C)) =
+      Sum.elim (pairSigns ε₁ ε') (pairSigns ε₂ ε') := by
+  have h' (i : R₁ ⊕ R₂) : ε (e i) = Sum.elim ε₁ ε₂ i := congrFun h i
+  ext (⟨i, j⟩ | ⟨i, j⟩) : 1 <;> simp [h']
+
+/-- **Splitting the columns splits the pair signs**: if `e : C₁ ⊕ C₂ ≃ C` carries the signs `ε'` to
+`ε₁` followed by `ε₂`, the induced splitting `(R × C₁) ⊕ (R × C₂) ≃ R × C` carries the pair signs
+of `ε` and `ε'` to those of `ε` and `ε₁` followed by those of `ε` and `ε₂`. -/
+theorem pairSigns_comp_prodSumDistrib {C₁ C₂ : Type*} (ε : R → ℤˣ) {ε' : C → ℤˣ}
+    {ε₁ : C₁ → ℤˣ} {ε₂ : C₂ → ℤˣ} {e : C₁ ⊕ C₂ ≃ C} (h : ε' ∘ e = Sum.elim ε₁ ε₂) :
+    pairSigns ε ε' ∘ (Equiv.prodSumDistrib R C₁ C₂).symm.trans ((Equiv.refl R).prodCongr e) =
+      Sum.elim (pairSigns ε ε₁) (pairSigns ε ε₂) := by
+  have h' (i : C₁ ⊕ C₂) : ε' (e i) = Sum.elim ε₁ ε₂ i := congrFun h i
+  ext (⟨i, j⟩ | ⟨i, j⟩) : 1 <;> simp [h']
 
 /-- Transposing the indices exchanges the two sign vectors. -/
 @[simp]

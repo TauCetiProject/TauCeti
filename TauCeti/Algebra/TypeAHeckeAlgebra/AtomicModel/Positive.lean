@@ -10,6 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 import TauCeti.Algebra.Order.Star.Basic
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
@@ -118,8 +119,7 @@ theorem signedChecked_star_single_apply (x : TypeAHeckeAlgebra R q n) (w u : Fin
   induction hx using Algebra.adjoin_induction generalizing w u with
   | mem y hy =>
     obtain ⟨i, rfl⟩ := hy
-    have hinv : IsSelfAdjoint ((q⁻¹ : Rˣ) : R) := by
-      simpa only [Ring.inverse_unit] using hq.out.ringInverse
+    have hinv : IsSelfAdjoint ((q⁻¹ : Rˣ) : R) := Units.isSelfAdjoint_coe_inv hq.out
     simp only [star_T, signedChecked_T, LinearMap.smul_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, star_mul', hinv.star_eq, Units.mul_right_inj]
     rw [(isSelfAdjoint_signedCheckedR_single_apply pos hq.out _ _ _ _).star_eq,
