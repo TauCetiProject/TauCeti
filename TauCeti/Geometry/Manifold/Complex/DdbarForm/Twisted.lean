@@ -104,10 +104,8 @@ theorem ddbarForm_eq_mextDeriv_twistedDifferential
     have hnear : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) u y :=
       ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hu).mono
         fun y hy ↦ hy.mdifferentiableAt (by simp)
-    have hcont : Tendsto (chartAt E x).symm (𝓝 z₀) (𝓝 x) := by
-      rw [← hz₀]
-      simpa [ContinuousAt, (chartAt E x).left_inv (mem_chart_source E x)] using
-        (chartAt E x).continuousAt_symm (mem_chart_target E x)
+    have hcont : Tendsto (chartAt E x).symm (𝓝 z₀) (𝓝 x) :=
+      hz₀ ▸ (chartAt E x).tendsto_symm (mem_chart_source E x)
     filter_upwards [hcont.eventually hnear,
       hz₀ ▸ (chartAt E x).open_target.mem_nhds (mem_chart_target E x)] with z hz hz'
     exact inChartAt_twistedDifferential hz' hz
