@@ -31,6 +31,9 @@ form a basis of the quotient by any submodule.
 
 ## Main results
 
+* `LinearMap.quotEquivRangeOfKerEq`: when `p = ker f`, the quotient by `p` is linearly equivalent
+  to the range of `f`.
+
 * `Submodule.quotientAddSubgroupEquiv`: the quotient by the underlying additive subgroup is
   additively equivalent to the submodule quotient.
 * `Submodule.multiplicativeQuotientEquiv`: the multiplicative tag of a quotient module

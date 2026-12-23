@@ -15,9 +15,10 @@ public import TauCeti.Topology.Covering.AssociatedBundle
 /-!
 # Component continuation on quotient coverings
 
-A quotient covering gives local scalar components and germs, a lifted-path description
-of their gluing, and an observable local system with explicit coordinate transitions and
-loop formulas. For the left action upstairs, loop concatenation corresponds to
+A local homeomorphism gives scalar components and germs in its inverse charts. A covering
+map gives a lifted-path description of their gluing. For quotient coverings, the observable
+bundle core has explicit coordinate transitions and loop formulas. For the left action upstairs,
+loop concatenation corresponds to
 multiplication in the opposite deck group. We specialize the differentiability statements
 to free, properly discontinuous Fuchsian actions. The effective level-two subgroup gives
 such an action via `TauCeti.UpperHalfPlane.isCancelSMul_gammaTwoPSL`.
@@ -39,52 +40,48 @@ open Filter Function Topology unitInterval
 open MulAction UpperHalfPlane
 open scoped MatrixGroups Manifold
 
-namespace IsQuotientCoveringMap
-
-open Representation
+open Representation TauCeti
 
 local notation "liftPath(" hp ", " γ ", " τ ")" =>
-  (IsCoveringMap.liftPath (IsQuotientCoveringMap.isCoveringMap _ _ hp)
-    (Path.toContinuousMap γ) (Subtype.val τ)
+  (IsCoveringMap.liftPath hp (Path.toContinuousMap γ) (Subtype.val τ)
     (Eq.trans (Path.source γ) (Eq.symm (Subtype.property τ))))
 
-/-! ### Actual local component germs on the quotient -/
+namespace IsLocalHomeomorph
 
-section QuotientCovering
-
-variable {E B G : Type*} [TopologicalSpace E] [TopologicalSpace B] [Group G] [MulAction G E]
-  {p : E → B} (hp : IsQuotientCoveringMap p G)
-
-private theorem project_liftPath
-    {x y : B} (γ : Path x y) (τ : p ⁻¹' {x}) (t : I) :
-    p (liftPath(hp, γ, τ) t) = γ t :=
-  congrFun (hp.isCoveringMap.liftPath_lifts
-    γ.toContinuousMap τ (γ.source.trans τ.property.symm)) t
+variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
+  {p : E → B} (hp : IsLocalHomeomorph p)
 
 /-- The scalar branch in the quotient neighbourhood selected by the lift `τ₀`.  Outside the
 domain of that local inverse its value is irrelevant. Under neighborhood holomorphy
 upstairs, its germ at the orbit of `τ₀` is the actual local holomorphic component germ. -/
 noncomputable def localComponent {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (τ₀ : E) (ell : Module.Dual k V) (F : E → V) : B → k :=
-  fun y ↦ ell (F (hp.isLocalHomeomorph.localInverseAt τ₀ y))
+  fun y ↦ ell (F (hp.localInverseAt τ₀ y))
 
 /-- Evaluate the scalar chart representative at a point of the base. -/
 @[simp]
 theorem localComponent_apply {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (τ₀ : E) (ell : Module.Dual k V) (F : E → V) (y : B) :
     localComponent hp τ₀ ell F y =
-      ell (F (hp.isLocalHomeomorph.localInverseAt τ₀ y)) :=
+      ell (F (hp.localInverseAt τ₀ y)) :=
   (rfl)
+
+/-- The scalar component is evaluation after the chosen local inverse. -/
+theorem localComponent_def {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    (τ₀ : E) (ell : Module.Dual k V) (F : E → V) :
+    localComponent hp τ₀ ell F = fun y ↦ ell (F (hp.localInverseAt τ₀ y)) :=
+  funext (localComponent_apply hp τ₀ ell F)
 
 /-- The fixed chart selected by `τ₀` recovers the scalar component near every point of its
 upstairs domain, rather than selecting a new chart at that point. -/
 theorem localComponent_comp_projection_eventuallyEq_of_mem_target
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (τ₀ : E) (ell : Module.Dual k V) (F : E → V) {τ : E}
-    (hτ : τ ∈ (hp.isLocalHomeomorph.localInverseAt τ₀).target) :
+    (hτ : τ ∈ (hp.localInverseAt τ₀).target) :
     localComponent hp τ₀ ell F ∘ p =ᶠ[𝓝 τ]
       fun z ↦ ell (F z) := by
-  filter_upwards [localInverseAt_comp_projection_eventuallyEq hp hτ] with z hz
+  filter_upwards [hp.localInverseAt_comp_eventuallyEq continuousAt_id hτ
+    (Eventually.of_forall fun _ ↦ rfl)] with z hz
   rw [Function.comp_apply, localComponent_apply]
   exact congrArg (fun w ↦ ell (F w)) hz
 
@@ -96,7 +93,7 @@ theorem localComponent_comp_projection_eventuallyEq
     localComponent hp τ₀ ell F ∘ p =ᶠ[𝓝 τ₀]
       fun τ ↦ ell (F τ) :=
   localComponent_comp_projection_eventuallyEq_of_mem_target hp τ₀ ell F
-    hp.isLocalHomeomorph.self_mem_localInverseAt_target
+    hp.self_mem_localInverseAt_target
 
 /-- The scalar quotient germ is independent of the local quotient chart.  Any continuous local
 section through the chosen lift that is a right inverse to the quotient projection gives the
@@ -108,24 +105,55 @@ theorem eventuallyEq_localComponent_of_localSection
     (hsection : p ∘ s =ᶠ[𝓝 y] id)
     (ell : Module.Dual k V) (F : E → V) :
     (fun z ↦ ell (F (s z))) =ᶠ[𝓝 y] localComponent hp τ ell F := by
-  have hleft : ∀ᶠ z in 𝓝 τ, hp.isLocalHomeomorph.localInverseAt τ (p z) = z := by
+  have hleft : ∀ᶠ z in 𝓝 τ, hp.localInverseAt τ (p z) = z := by
     simpa only [Filter.EventuallyEq, Function.comp_apply, id_eq] using
-      hp.localInverseAt_comp_projection_eventuallyEq (e := τ)
-        hp.isLocalHomeomorph.self_mem_localInverseAt_target
+      hp.localInverseAt_comp_eventuallyEq (e := τ) continuousAt_id
+        hp.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl)
   have htendsto : Tendsto s (𝓝 y) (𝓝 τ) := hsy ▸ hs
+  rw [localComponent_def]
   exact (Filter.eventuallyEq_of_left_inv_of_right_inv hleft hsection htendsto).symm.fun_comp
     (fun w ↦ ell (F w))
+
+/-- The scalar germ at a base point determined by a lift and a dual vector. -/
+noncomputable def localGerm {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {y : B} (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (F : E → V) :
+    Filter.Germ (𝓝 y) k :=
+  localComponent hp τ ell F
+
+/-- The local germ is represented by the scalar component in the chosen chart. -/
+theorem localGerm_def
+    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {y : B} (τ : p ⁻¹' {y})
+    (ell : Module.Dual k V) (F : E → V) :
+    localGerm hp τ ell F = (localComponent hp τ ell F : Filter.Germ (𝓝 y) k) :=
+  (rfl)
+
+/-- Pulling the chart germ back along the local homeomorphism recovers the original component. -/
+theorem localGerm_compTendsto {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {y : B} (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (F : E → V) :
+    (localGerm hp τ ell F).compTendsto p (hp.continuous.tendsto' _ _ τ.property) =
+      componentGermMap (τ : E) F ell := by
+  rw [localGerm_def, Filter.Germ.coe_compTendsto, componentGermMap_apply]
+  exact Filter.Germ.coe_eq.mpr (hp.localComponent_comp_projection_eventuallyEq τ ell F)
+
+end IsLocalHomeomorph
+
+namespace IsCoveringMap
+
+variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
+  {p : E → B} (hp : IsCoveringMap p)
+
+open IsLocalHomeomorph
 
 /-- The endpoint chart representative selected by lifting `γ` from `τ`.
 For arbitrary `F` this is a representative identity; neighborhood holomorphy and the
 local gluing theorem below give the analytic-continuation interpretation. The chart is selected
-by the endpoint of the uniquely lifted
-path, rather than an independently postulated transport. -/
+by the endpoint of the uniquely lifted path. -/
 noncomputable def endpointComponent {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     {x y : B} (γ : Path.Homotopic.Quotient x y)
     (τ : p ⁻¹' {x})
     (ell : Module.Dual k V) (F : E → V) : B → k :=
-  localComponent hp (hp.isCoveringMap.monodromy γ τ) ell F
+  localComponent hp.isLocalHomeomorph (hp.monodromy γ τ) ell F
 
 /-- The endpoint component uses the chart of the lift selected by monodromy. -/
 theorem endpointComponent_def
@@ -133,7 +161,7 @@ theorem endpointComponent_def
     {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x})
     (ell : Module.Dual k V) (F : E → V) :
     endpointComponent hp γ τ ell F =
-      localComponent hp (hp.isCoveringMap.monodromy γ τ) ell F :=
+      localComponent hp.isLocalHomeomorph (hp.monodromy γ τ) ell F :=
   (rfl)
 
 /-- The germ of the endpoint-chart component at the endpoint of the original path. -/
@@ -151,19 +179,33 @@ theorem endpointGerm_def
       (endpointComponent hp γ τ ell F : Filter.Germ (𝓝 y) k) :=
   (rfl)
 
-/-- The scalar germ at a base point determined by a lift and a dual vector. -/
-noncomputable def localGerm {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
-    {y : B} (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (F : E → V) :
-    Filter.Germ (𝓝 y) k :=
-  localComponent hp τ ell F
+/-- Continuation along the constant path uses the initial chart. -/
+@[simp]
+theorem endpointComponent_refl {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {x : B} (τ : p ⁻¹' {x}) (ell : Module.Dual k V) (F : E → V) :
+    endpointComponent hp (.refl x) τ ell F = localComponent hp.isLocalHomeomorph τ ell F := by
+  rw [endpointComponent_def, hp.monodromy_refl, id_eq]
 
-/-- The local germ is represented by the scalar component in the chosen chart. -/
-theorem localGerm_def
-    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
-    {y : B} (τ : p ⁻¹' {y})
-    (ell : Module.Dual k V) (F : E → V) :
-    localGerm hp τ ell F = (localComponent hp τ ell F : Filter.Germ (𝓝 y) k) :=
-  (rfl)
+/-- Continuation along a concatenation starts the second leg at the first lifted endpoint. -/
+theorem endpointComponent_trans {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {x y z : B} (γ : Path.Homotopic.Quotient x y) (δ : Path.Homotopic.Quotient y z)
+    (τ : p ⁻¹' {x}) (ell : Module.Dual k V) (F : E → V) :
+    endpointComponent hp (γ.trans δ) τ ell F = endpointComponent hp δ (hp.monodromy γ τ) ell F := by
+  rw [endpointComponent_def, endpointComponent_def, hp.monodromy_trans_apply]
+
+/-- The endpoint germ of the constant path is the initial chart germ. -/
+@[simp]
+theorem endpointGerm_refl {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {x : B} (τ : p ⁻¹' {x}) (ell : Module.Dual k V) (F : E → V) :
+    endpointGerm hp (.refl x) τ ell F = localGerm hp.isLocalHomeomorph τ ell F := by
+  rw [endpointGerm_def, localGerm_def, endpointComponent_refl]
+
+/-- The endpoint germ of a concatenation uses the first lifted endpoint on the second leg. -/
+theorem endpointGerm_trans {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {x y z : B} (γ : Path.Homotopic.Quotient x y) (δ : Path.Homotopic.Quotient y z)
+    (τ : p ⁻¹' {x}) (ell : Module.Dual k V) (F : E → V) :
+    endpointGerm hp (γ.trans δ) τ ell F = endpointGerm hp δ (hp.monodromy γ τ) ell F := by
+  rw [endpointGerm_def, endpointGerm_def, endpointComponent_trans]
 
 /-- Homotopic paths relative to their endpoints give exactly the same endpoint
 representative. Under neighborhood holomorphy along the lift this represents a continued germ. -/
@@ -183,7 +225,7 @@ noncomputable def pathLocalComponent
     {x y : B} (γ : Path x y)
     (τ : p ⁻¹' {x})
     (ell : Module.Dual k V) (F : E → V) (t : I) : B → k :=
-  localComponent hp (liftPath(hp, γ, τ) t) ell F
+  localComponent hp.isLocalHomeomorph (liftPath(hp, γ, τ) t) ell F
 
 /-- The component at a path parameter is evaluated in the chart of the lifted point. -/
 theorem pathLocalComponent_def
@@ -191,8 +233,16 @@ theorem pathLocalComponent_def
     {x y : B} (γ : Path x y) (τ : p ⁻¹' {x})
     (ell : Module.Dual k V) (F : E → V) (t : I) :
     pathLocalComponent hp γ τ ell F t =
-      localComponent hp (liftPath(hp, γ, τ) t) ell F :=
+      localComponent hp.isLocalHomeomorph (liftPath(hp, γ, τ) t) ell F :=
   (rfl)
+
+/-- The lifted-path family starts in the chart of the initial lift. -/
+@[simp]
+theorem pathLocalComponent_zero {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    {x y : B} (γ : Path x y) (τ : p ⁻¹' {x})
+    (ell : Module.Dual k V) (F : E → V) :
+    pathLocalComponent hp γ τ ell F 0 = localComponent hp.isLocalHomeomorph τ ell F := by
+  rw [pathLocalComponent_def, hp.liftPath_zero]
 
 /-- The scalar component germ at a point of the path, in the chart of its actual lift. -/
 noncomputable def pathLocalGerm
@@ -212,8 +262,7 @@ theorem pathLocalGerm_def
   (rfl)
 
 /-- Near any fixed parameter, its fixed representative and the representative selected
-at a nearby parameter agree as germs at that nearby base-path point. This is a germ
-comparison, rather than only an equality of inverse-chart values along the lift. -/
+at a nearby parameter agree as germs at that nearby base-path point. -/
 theorem eventually_coe_pathLocalComponent_eq_pathLocalGerm
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     {x y : B} (γ : Path x y)
@@ -224,7 +273,7 @@ theorem eventually_coe_pathLocalComponent_eq_pathLocalGerm
         pathLocalGerm hp γ τ ell F u := by
   let e := hp.isLocalHomeomorph.localInverseAt
     (liftPath(hp, γ, τ) t)
-  have hpoint := project_liftPath hp γ τ t
+  have hpoint := hp.project_liftPath γ τ t
   have ht : γ t ∈ e.source := by
     rw [← hpoint]
     exact hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
@@ -234,14 +283,14 @@ theorem eventually_coe_pathLocalComponent_eq_pathLocalGerm
     with u hu hvalue
   rw [pathLocalGerm_def]
   apply Filter.Germ.coe_eq.mpr
-  -- The fixed representative is the scalar component composed with the chart inverse.
-  change (fun z ↦ ell (F (e z))) =ᶠ[𝓝 (γ u)] pathLocalComponent hp γ τ ell F u
-  apply eventuallyEq_localComponent_of_localSection hp e (e.continuousAt hu) hvalue
+  rw [pathLocalComponent_def, localComponent_def]
+  apply eventuallyEq_localComponent_of_localSection hp.isLocalHomeomorph e
+    (e.continuousAt hu) hvalue
   filter_upwards [e.open_source.mem_nhds hu] with z hz
   exact hp.isLocalHomeomorph.apply_localInverseAt_of_mem hz
 
-/-- The terminal member of the overlap-compatible lifted-path germ family is the continuation
-assigned to the original representative path. -/
+/-- At parameter `1`, the path-local component is the endpoint component. -/
+@[simp]
 theorem pathLocalComponent_one
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     {x y : B} (γ : Path x y)
@@ -250,18 +299,29 @@ theorem pathLocalComponent_one
     pathLocalComponent hp γ τ ell F 1 =
       endpointComponent hp (.mk γ) τ ell F := by
   unfold pathLocalComponent endpointComponent
-  rw [hp.isCoveringMap.coe_monodromy_mk γ τ]
+  rw [hp.coe_monodromy_mk γ τ]
+
+end IsCoveringMap
+
+namespace IsQuotientCoveringMap
+
+open IsLocalHomeomorph IsCoveringMap
+
+section QuotientCovering
+
+variable {E B G : Type*} [TopologicalSpace E] [TopologicalSpace B] [Group G] [MulAction G E]
+  {p : E → B} (hp : IsQuotientCoveringMap p G)
 
 /-- Changing the chosen lift by `g` changes the quotient-chart scalar germ by the
 contragredient action of `g⁻¹`. This is an equivariant representative identity; neighborhood
 holomorphy supplies its analytic interpretation. -/
-theorem localComponent_change_lift_eventuallyEq
+theorem localComponent_smul_eventuallyEq
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z))
     (τ₀ : E) (ell : Module.Dual k V) (g : G) :
-    localComponent hp (g • τ₀) ell F =ᶠ[𝓝 (p τ₀)]
-      localComponent hp τ₀ (rho.dual g⁻¹ ell) F := by
+    localComponent hp.isLocalHomeomorph (g • τ₀) ell F =ᶠ[𝓝 (p τ₀)]
+      localComponent hp.isLocalHomeomorph τ₀ (rho.dual g⁻¹ ell) F := by
   have hτ : p τ₀ ∈
       (hp.isLocalHomeomorph.localInverseAt τ₀).source :=
     hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
@@ -284,16 +344,16 @@ theorem localComponent_change_lift_eventuallyEq
 /-- Changing the initial lift commutes with continuation along every path.  The native covering
 monodromy changes the endpoint lift by the same deck element. The germ for `ell` at the
 translated lift equals the germ for `rho.dual g⁻¹ ell` at the original lift. -/
-theorem endpointComponent_change_lift_eventuallyEq
+theorem endpointComponent_toPermFiber_eventuallyEq
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g z, F (g • z) = rho g (F z))
     {x y : B} (γ : Path.Homotopic.Quotient x y)
     (τ : p ⁻¹' {x})
     (ell : Module.Dual k V) (g : G) :
-    endpointComponent hp γ
+    endpointComponent hp.isCoveringMap γ
         (hp.toPermFiber x g τ) ell F =ᶠ[𝓝 y]
-      endpointComponent hp γ τ (rho.dual g⁻¹ ell) F := by
+      endpointComponent hp.isCoveringMap γ τ (rho.dual g⁻¹ ell) F := by
   have hend :
       (hp.isCoveringMap.monodromy γ
           (hp.toPermFiber x g τ) : E) =
@@ -305,154 +365,103 @@ theorem endpointComponent_change_lift_eventuallyEq
   have hpoint : p (hp.isCoveringMap.monodromy γ τ : E) = y :=
     (hp.isCoveringMap.monodromy γ τ).property
   simpa only [hpoint] using
-    localComponent_change_lift_eventuallyEq hp rho F hF
+    localComponent_smul_eventuallyEq hp rho F hF
       (hp.isCoveringMap.monodromy γ τ : E) ell g
 
 /-- Changing the initial lift transforms the endpoint germ by the contragredient action. -/
-theorem endpointGerm_change_lift
+theorem endpointGerm_toPermFiber
     {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g x, F (g • x) = rho g (F x))
     {x y : B} (γ : Path.Homotopic.Quotient x y)
     (τ : p ⁻¹' {x}) (ell : Module.Dual k V) (g : G) :
-    endpointGerm hp γ (hp.toPermFiber x g τ) ell F =
-      endpointGerm hp γ τ (rho.dual g⁻¹ ell) F :=
-  Filter.Germ.coe_eq.mpr (endpointComponent_change_lift_eventuallyEq hp rho F hF γ τ ell g)
+    endpointGerm hp.isCoveringMap γ (hp.toPermFiber x g τ) ell F =
+      endpointGerm hp.isCoveringMap γ τ (rho.dual g⁻¹ ell) F :=
+  Filter.Germ.coe_eq.mpr (endpointComponent_toPermFiber_eventuallyEq hp rho F hF γ τ ell g)
+
+section ObservableCore
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
 /-- The associated bundle core of the observable quotient in coordinates. Its chart transitions
 are the coordinate representation of the deck transformations. -/
-noncomputable def observableLocalSystem
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
+noncomputable def observableCore
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V)
     (F : E → V)
-    [FiniteDimensional ℂ (ObservableQuotient rho ell F)]
+    [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z)) :
-    VectorBundleCore ℂ B
-      (Fin (Module.finrank ℂ
-        (ObservableQuotient rho ell F)) → ℂ) E :=
+    VectorBundleCore 𝕜 B
+      (Fin (Module.finrank 𝕜
+        (ObservableQuotient rho ell F)) → 𝕜) E :=
   let coordinates := observableQuotientCoordinateRepresentation rho ell F hF
   hp.associatedCore coordinates.toContRepresentation.toMonoidHom.toHomUnits
 
 /-- The observable quotient bundle is the associated core of its coordinate representation. -/
-theorem observableLocalSystem_eq_associatedCore
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (rho : Representation ℂ G V) (ell : Module.Dual ℂ V) (F : E → V)
-    [FiniteDimensional ℂ (ObservableQuotient rho ell F)]
+theorem observableCore_eq_associatedCore
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V) (F : E → V)
+    [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z)) :
-    observableLocalSystem hp rho ell F hF =
+    observableCore hp rho ell F hF =
       hp.associatedCore (observableQuotientCoordinateRepresentation rho ell F hF
         ).toContRepresentation.toMonoidHom.toHomUnits :=
   (rfl)
 
 /-- The observable quotient chart has the domain of the underlying quotient chart. -/
 @[simp]
-theorem observableLocalSystem_baseSet
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (rho : Representation ℂ G V) (ell : Module.Dual ℂ V) (F : E → V)
-    [FiniteDimensional ℂ (ObservableQuotient rho ell F)]
+theorem observableCore_baseSet
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V) (F : E → V)
+    [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z)) (e : E) :
-    (observableLocalSystem hp rho ell F hF).baseSet e =
+    (observableCore hp rho ell F hF).baseSet e =
       (hp.isLocalHomeomorph.localInverseAt e).source := by
-  rw [observableLocalSystem_eq_associatedCore, hp.associatedCore_baseSet]
-
-section AssociatedLocalSystems
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-  [FiniteDimensional ℂ V]
-
-/-- The rank-`dim V` local system on the base associated with the ambient representation.  Its
-carrier is independent of the component chosen for `observableLocalSystem`. -/
-noncomputable def ambientLocalSystem (rho : Representation ℂ G V) :
-    VectorBundleCore ℂ B V E :=
-  hp.associatedCore
-    rho.toContRepresentation.toMonoidHom.toHomUnits
-
-/-- The ambient bundle is the associated core of the ambient representation. -/
-theorem ambientLocalSystem_eq_associatedCore (rho : Representation ℂ G V) :
-    ambientLocalSystem hp rho =
-      hp.associatedCore rho.toContRepresentation.toMonoidHom.toHomUnits :=
-  (rfl)
-
-/-- The ambient bundle chart has the domain of the underlying quotient chart. -/
-@[simp]
-theorem ambientLocalSystem_baseSet (rho : Representation ℂ G V) (e : E) :
-    (ambientLocalSystem hp rho).baseSet e =
-      (hp.isLocalHomeomorph.localInverseAt e).source := by
-  rw [ambientLocalSystem_eq_associatedCore, hp.associatedCore_baseSet]
-
-/-- The transition of the ambient local system is the original representation evaluated on the
-deck change between the two quotient charts. -/
-@[simp]
-theorem ambientLocalSystem_coordChange_apply
-    (rho : Representation ℂ G V) (e e' : E) (x : B) (v : V) :
-    (ambientLocalSystem hp rho).coordChange e e' x v =
-      rho (hp.deckChange e e' x) v := by
-  rw [ambientLocalSystem,
-    hp.associatedCore_coordChange,
-    MonoidHom.coe_toHomUnits, ContRepresentation.toMonoidHom_apply,
-    Representation.toContRepresentation_apply]
-
-section Product
-
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
-  [FiniteDimensional ℂ W]
-
-/-- The ambient local system of a product representation has coordinatewise transition maps.
-This is an ambient direct-sum statement only; it does not assert additivity of detected branch
-ranks for an observable of the product. -/
-theorem ambientLocalSystem_prod_coordChange_apply
-    (rho : Representation ℂ G V) (sigma : Representation ℂ G W)
-    (e e' : E) (x : B) (v : V) (w : W) :
-    (ambientLocalSystem hp (rho.prod sigma)).coordChange e e' x (v, w) =
-      ((ambientLocalSystem hp rho).coordChange e e' x v,
-        (ambientLocalSystem hp sigma).coordChange e e' x w) := by
-  simp [Representation.prod_apply]
-
-end Product
-
-end AssociatedLocalSystems
+  rw [observableCore_eq_associatedCore, hp.associatedCore_baseSet]
 
 /-- The transition of the observable quotient bundle applies the coordinate representation
 to the deck change. -/
 @[simp]
-theorem observableLocalSystem_coordChange_apply
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
+theorem observableCore_coordChange_apply
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V)
     (F : E → V)
-    [FiniteDimensional ℂ (ObservableQuotient rho ell F)]
+    [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z))
     (e e' : E) (x : B)
-    (v : Fin (Module.finrank ℂ
-      (ObservableQuotient rho ell F)) → ℂ) :
-    (observableLocalSystem hp rho ell F hF).coordChange e e' x v =
+    (v : Fin (Module.finrank 𝕜
+      (ObservableQuotient rho ell F)) → 𝕜) :
+    (observableCore hp rho ell F hF).coordChange e e' x v =
       observableQuotientCoordinateRepresentation rho ell F hF
         (hp.deckChange e e' x) v := by
-  rw [observableLocalSystem,
+  rw [observableCore,
     hp.associatedCore_coordChange,
     MonoidHom.coe_toHomUnits, ContRepresentation.toMonoidHom_apply,
     Representation.toContRepresentation_apply]
 
 /-- Every coordinate transition of the observable quotient equals the coordinate action
 of the inverse deck element detected by some based loop. -/
-theorem exists_observableLocalSystem_coordChange_eq_loopAction [PathConnectedSpace E]
-    {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (rho : Representation ℂ G V) (ell : Module.Dual ℂ V)
+theorem exists_observableCore_coordChange_eq_coordinateRepresentation [PathConnectedSpace E]
+    {V : Type*} [AddCommGroup V] [Module 𝕜 V]
+    (rho : Representation 𝕜 G V) (ell : Module.Dual 𝕜 V)
     (F : E → V)
-    [FiniteDimensional ℂ (ObservableQuotient rho ell F)]
+    [FiniteDimensional 𝕜 (ObservableQuotient rho ell F)]
     (hF : ∀ g z, F (g • z) = rho g (F z))
     (e e' : E) (x : B)
     (τ : p ⁻¹' {x}) :
     ∃ γ : FundamentalGroup B x,
-      ∀ v : Fin (Module.finrank ℂ
-        (ObservableQuotient rho ell F)) → ℂ,
-      (observableLocalSystem hp rho ell F hF).coordChange e e' x v =
+      ∀ v : Fin (Module.finrank 𝕜
+        (ObservableQuotient rho ell F)) → 𝕜,
+      (observableCore hp rho ell F hF).coordChange e e' x v =
         observableQuotientCoordinateRepresentation rho ell F hF
           ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ v := by
   obtain ⟨γ, hγ⟩ := hp.fundamentalGroupToMulOpposite_surjective
     τ (MulOpposite.op (hp.deckChange e e' x)⁻¹)
   have hγ' := congrArg MulOpposite.unop hγ
   refine ⟨γ, fun v ↦ ?_⟩
-  rw [observableLocalSystem_coordChange_apply, hγ', MulOpposite.unop_op, inv_inv]
+  rw [observableCore_coordChange_apply, hγ', MulOpposite.unop_op, inv_inv]
+
+end ObservableCore
 
 /-- The endpoint representative around a loop is the germ indexed
 by the contragredient action of the inverse detected deck element.  This fixes both the
@@ -464,8 +473,8 @@ theorem endpointComponent_loop_eventuallyEq
     {y : B}
     (τ : p ⁻¹' {y})
     (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
-    endpointComponent hp γ.asHom τ ell F =ᶠ[𝓝 y]
-      localComponent hp τ (rho.dual
+    endpointComponent hp.isCoveringMap γ.asHom τ ell F =ᶠ[𝓝 y]
+      localComponent hp.isLocalHomeomorph τ (rho.dual
         ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F := by
   have hend : (hp.isCoveringMap.monodromy γ.asHom τ : E) =
       (hp.fundamentalGroupToMulOpposite τ γ).unop • (τ : E) := by
@@ -474,7 +483,7 @@ theorem endpointComponent_loop_eventuallyEq
   rw [hend]
   have hpoint : p (τ : E) = y := τ.property
   simpa only [hpoint] using
-    localComponent_change_lift_eventuallyEq hp rho F hF (τ : E) ell
+    localComponent_smul_eventuallyEq hp rho F hF (τ : E) ell
       ((hp.fundamentalGroupToMulOpposite τ γ).unop)
 
 /-- After a based loop, the endpoint germ is the initial-chart germ of the dual translate. -/
@@ -483,8 +492,8 @@ theorem endpointGerm_loop
     (rho : Representation k G V) (F : E → V)
     (hF : ∀ g x, F (g • x) = rho g (F x))
     {y : B} (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
-    endpointGerm hp γ.asHom τ ell F =
-      localGerm hp τ
+    endpointGerm hp.isCoveringMap γ.asHom τ ell F =
+      localGerm hp.isLocalHomeomorph τ
         (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F :=
   Filter.Germ.coe_eq.mpr (endpointComponent_loop_eventuallyEq hp rho F hF τ ell γ)
 
@@ -498,7 +507,7 @@ theorem endpointComponent_loop_comp_projection_eventuallyEq
     {y : B}
     (τ : p ⁻¹' {y})
     (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
-    endpointComponent hp γ.asHom τ ell F ∘
+    endpointComponent hp.isCoveringMap γ.asHom τ ell F ∘
         p =ᶠ[𝓝 (τ : E)]
       fun z ↦ (rho.dual
         ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) (F z) := by
@@ -506,8 +515,35 @@ theorem endpointComponent_loop_comp_projection_eventuallyEq
       (𝓝 (τ : E)) (𝓝 y) :=
     hp.continuous.tendsto' _ _ (τ.property)
   exact ((endpointComponent_loop_eventuallyEq hp rho F hF τ ell γ).comp_tendsto hcont).trans
-    (localComponent_comp_projection_eventuallyEq hp (τ : E)
+    (localComponent_comp_projection_eventuallyEq hp.isLocalHomeomorph (τ : E)
       (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) F)
+
+/-- The germ of a loop endpoint pulls back to the component germ of the dual translate. -/
+theorem endpointGerm_loop_compTendsto
+    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    (rho : Representation k G V) (F : E → V)
+    (hF : ∀ g z, F (g • z) = rho g (F z)) {y : B}
+    (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
+    (endpointGerm hp.isCoveringMap γ.asHom τ ell F).compTendsto p
+      (hp.continuous.tendsto' _ _ τ.property) =
+      componentGermMap (τ : E) F
+        (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) := by
+  rw [endpointGerm_loop hp rho F hF τ ell γ, localGerm_compTendsto]
+
+/-- Pulling back the endpoint germ of a based loop gives an element of the cyclic germ range. -/
+theorem endpointGerm_loop_compTendsto_mem_cyclicGermRange
+    {k V : Type*} [CommRing k] [AddCommGroup V] [Module k V]
+    (rho : Representation k G V) (F : E → V)
+    (hF : ∀ g z, F (g • z) = rho g (F z)) {y : B}
+    (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
+    (endpointGerm hp.isCoveringMap γ.asHom τ ell F).compTendsto p
+      (hp.continuous.tendsto' _ _ τ.property) ∈ cyclicGermRange rho ell (τ : E) F := by
+  rw [endpointGerm_loop_compTendsto hp rho F hF τ ell γ]
+  let g := ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹
+  have hg : rho.dual g ell ∈ rho.dual.cyclicSubrepresentation ell :=
+    Representation.mem_cyclicSubrepresentation_iff.mpr (Submodule.subset_span ⟨g, rfl⟩)
+  simpa only [cyclicGermMap_apply] using
+    cyclicGermMap_mem_range rho ell (τ : E) F ⟨rho.dual g ell, hg⟩
 
 end QuotientCovering
 
@@ -527,7 +563,7 @@ theorem eventually_mdifferentiableAt_localComponent
     (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V)
     (hF : ∀ᶠ τ in 𝓝 τ₀, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ ell (F z)) τ) :
     ∀ᶠ y in 𝓝 (Quotient.mk (orbitRel Γ ℍ) τ₀),
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (localComponent orbitCover τ₀ ell F) y := by
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (localComponent (orbitCover).isLocalHomeomorph τ₀ ell F) y := by
   let e := (orbitCover).isLocalHomeomorph.localInverseAt τ₀
   have hy : Quotient.mk (orbitRel Γ ℍ) τ₀ ∈ e.source :=
     (orbitCover).isLocalHomeomorph.apply_self_mem_localInverseAt_source
@@ -541,11 +577,11 @@ theorem eventually_mdifferentiableAt_localComponent
   rw [← hproj]
   apply Subgroup.mdifferentiableAt_of_comp_quotientMk (IsCancelSMul.stabilizer_eq_bot (e y))
   exact hFy.congr_of_eventuallyEq
-    (localComponent_comp_projection_eventuallyEq_of_mem_target orbitCover τ₀ ell F
-      (e.map_source hy))
+    (localComponent_comp_projection_eventuallyEq_of_mem_target (orbitCover).isLocalHomeomorph
+      τ₀ ell F (e.map_source hy))
 
-/-- The fixed endpoint representative of analytic continuation is holomorphic on a
-neighborhood of the endpoint; the representative does not vary with the nearby base point. -/
+/-- If the scalar component is holomorphic near the lifted endpoint, the endpoint chart
+representative is holomorphic near the endpoint downstairs. -/
 theorem eventually_mdifferentiableAt_endpointComponent
     {V : Type*} [AddCommGroup V] [Module ℂ V]
     {x y : orbitRel.Quotient Γ ℍ} (γ : Path.Homotopic.Quotient x y)
@@ -554,7 +590,7 @@ theorem eventually_mdifferentiableAt_endpointComponent
     (hF : ∀ᶠ z in 𝓝 ((orbitCover).isCoveringMap.monodromy γ τ : ℍ),
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w ↦ ell (F w)) z) :
     ∀ᶠ z in 𝓝 y,
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (endpointComponent orbitCover γ τ ell F) z := by
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (endpointComponent (orbitCover).isCoveringMap γ τ ell F) z := by
   have hend : Quotient.mk (orbitRel Γ ℍ) ((orbitCover).isCoveringMap.monodromy γ τ : ℍ) = y :=
     ((orbitCover).isCoveringMap.monodromy γ τ).property
   simpa only [endpointComponent, hend] using
@@ -569,14 +605,15 @@ theorem eventually_mdifferentiableAt_pathLocalComponent
     (τ : (Quotient.mk (orbitRel Γ ℍ)) ⁻¹' {x})
     (ell : Module.Dual ℂ V) (F : ℍ → V)
     (t : I)
-    (hF : ∀ᶠ z in 𝓝 (liftPath(orbitCover, γ, τ) t),
+    (hF : ∀ᶠ z in 𝓝 (liftPath((orbitCover).isCoveringMap, γ, τ) t),
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun w ↦ ell (F w)) z) :
     ∀ᶠ z in 𝓝 (γ t),
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (pathLocalComponent orbitCover γ τ ell F t) z := by
-  have hpoint := project_liftPath (orbitCover) γ τ t
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
+        (pathLocalComponent (orbitCover).isCoveringMap γ τ ell F t) z := by
+  have hpoint := (orbitCover).isCoveringMap.project_liftPath γ τ t
   simpa only [pathLocalComponent, hpoint] using
     eventually_mdifferentiableAt_localComponent (Γ := Γ)
-      (liftPath(orbitCover, γ, τ) t) ell F hF
+      (liftPath((orbitCover).isCoveringMap, γ, τ) t) ell F hF
 
 end Fuchsian
 

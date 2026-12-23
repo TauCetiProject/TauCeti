@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
 public import TauCeti.Analysis.Complex.Fuchsian.ProperAction
-public import Mathlib.Topology.Covering.Quotient
 
 /-!
 # The elliptic points of `Γ(N)`
@@ -23,6 +22,9 @@ the counts `ε₂` and `ε₃` of the dimension formulas for `Γ(N)`.
 
 * `card_orderTwoElliptic_Gamma`, `card_orderThreeElliptic_Gamma`: the counts `ε₂(Γ(N))` and
   `ε₃(Γ(N))` are `1` at level `1` and `0` at every other level.
+
+* `stabilizer_Gamma_map_eq_bot`, `isCancelSMul_Gamma_map`: away from level one, the
+  effective principal level action is free and its orbit projection is a covering.
 
 ## References
 
@@ -82,12 +84,5 @@ theorem stabilizer_Gamma_map_eq_bot (hN : N ≠ 1) (z : ℍ) :
 /-- The effective principal level action is free away from level one. -/
 theorem isCancelSMul_Gamma_map (hN : N ≠ 1) : IsCancelSMul ((Gamma N).map sl2zToPSL2R) ℍ :=
   isCancelSMul_iff_stabilizer_eq_bot.mpr (stabilizer_Gamma_map_eq_bot hN)
-
-/-- Away from level one the effective principal level orbit projection is a quotient covering. -/
-theorem isQuotientCoveringMap_quotientMk_Gamma_map (hN : N ≠ 1) :
-    IsQuotientCoveringMap (Quotient.mk (orbitRel ((Gamma N).map sl2zToPSL2R) ℍ))
-      ((Gamma N).map sl2zToPSL2R) := by
-  let := isCancelSMul_Gamma_map hN
-  exact isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul
 
 end CongruenceSubgroup
