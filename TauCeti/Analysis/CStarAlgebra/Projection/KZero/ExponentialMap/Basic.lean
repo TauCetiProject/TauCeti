@@ -89,12 +89,9 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 private theorem map_exp_smul (φ : A →⋆ₙₐ[ℂ] Q) (x : Matrix n n (Unitization ℂ A)) :
     (exp ((2 * Real.pi * Complex.I) • x)).map (Unitization.starMap φ) =
       exp ((2 * Real.pi * Complex.I) • x.map (Unitization.starMap φ)) := by
-  rw [← Matrix.map_smul _ _ fun a ↦ map_smul (Unitization.starMap φ) _ a]
-  open scoped Matrix.Norms.Operator in
-  let +nondep : NormedAlgebra ℚ (Matrix n n (Unitization ℂ A)) := .restrictScalars ℚ ℂ _
-  let +nondep : NormedAlgebra ℚ (Matrix n n (Unitization ℂ Q)) := .restrictScalars ℚ ℂ _
-  exact map_exp (Unitization.starMap φ : Unitization ℂ A →+* Unitization ℂ Q).mapMatrix
-    (continuous_id.matrix_map (Unitization.continuous_starMap φ)) _
+  let +nondep : NormedAlgebra ℚ (Unitization ℂ A) := .restrictScalars ℚ ℂ _
+  rw [← Matrix.map_smul _ _ fun a ↦ map_smul (Unitization.starMap φ) _ a,
+    Matrix.exp_map (Unitization.starMap φ) (Unitization.continuous_starMap φ)]
 
 /-- If `π⁺(x)` is idempotent, then `exp (2πi x)` lifts the identity matrix. -/
 private theorem map_exp_eq_one {x : Matrix n n (Unitization ℂ A)}
