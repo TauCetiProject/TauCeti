@@ -51,6 +51,9 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
   of `NÔ` has `v`-adic valuation at most `exp (-k)`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le`: these local
   valuation bounds characterize membership in `NÔ`, including when `N = ⊥`.
+* `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_iff_forall_mul_mem`: for `N ≠ ⊥`, an
+  element `c` of `Ô` lies in `NÔ` exactly when `c y` is integral for every finite adele `y` with
+  `N y` integral.
 * `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_completedIdeal`: the ideals `NÔ`, `N ≠ ⊥`,
   form a basis of neighbourhoods of `0` in `Ô`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_span_natCast` and
@@ -410,6 +413,64 @@ theorem mem_completedIdeal_iff_forall_valued_le {N : Ideal R} {x : integralAdele
       valuation_of_algebraMap, intValuation_le_pow_iff_mem] at ha'
     exact ha'
   simpa only [sub_add_cancel] using add_mem ha (algebraMap_mem_completedIdeal (K := K) haN)
+
+/-! ### Multipliers -/
+
+/-- An element `c ∈ NÔ` times an adele `y` with `N y` integral is integral. -/
+theorem mul_mem_integralAdeles_of_mem_completedIdeal {N : Ideal R} {c : integralAdeles R K}
+    (hc : c ∈ completedIdeal K N) {y : 𝔸ᶠ[R, K]}
+    (hy : ∀ b ∈ N, algebraMap R 𝔸ᶠ[R, K] b * y ∈ integralAdeles R K) :
+    (c : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K := by
+  rw [completedIdeal_def, Ideal.map, Ideal.span] at hc
+  induction hc using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨b, hb, rfl⟩ := hx
+    simpa using hy b hb
+  | zero => simp
+  | add x x' _ _ hx hx' =>
+    rw [Subalgebra.coe_add, add_mul]
+    exact add_mem hx hx'
+  | smul o x _ hx =>
+    rw [smul_eq_mul, Subalgebra.coe_mul, mul_assoc]
+    exact mul_mem o.prop hx
+
+/-- **Completed ideals by multipliers.** For `N ≠ ⊥`, an element `c` of `Ô` lies in `NÔ` exactly
+when `c y` is integral for every adele `y` with `N y` integral. -/
+theorem mem_completedIdeal_iff_forall_mul_mem {N : Ideal R} (hN : N ≠ ⊥)
+    {c : integralAdeles R K} :
+    c ∈ completedIdeal K N ↔ ∀ y : 𝔸ᶠ[R, K],
+      (∀ b ∈ N, algebraMap R 𝔸ᶠ[R, K] b * y ∈ integralAdeles R K) →
+        (c : 𝔸ᶠ[R, K]) * y ∈ integralAdeles R K := by
+  refine ⟨fun hc y hy ↦ mul_mem_integralAdeles_of_mem_completedIdeal hc hy, fun hc ↦ ?_⟩
+  have hN' : (N : FractionalIdeal R⁰ K) ≠ 0 := FractionalIdeal.coeIdeal_ne_zero.2 hN
+  -- every `z ∈ N N⁻¹` has `z c ∈ NÔ`, and `1 ∈ N N⁻¹` as `N` is invertible
+  suffices ∀ z ∈ (N : FractionalIdeal R⁰ K) * (N : FractionalIdeal R⁰ K)⁻¹,
+      ∃ d ∈ completedIdeal K N, (d : 𝔸ᶠ[R, K]) = algebraMap K 𝔸ᶠ[R, K] z * c by
+    obtain ⟨d, hd, hdc⟩ := this 1 (by
+      rw [mul_inv_cancel₀ hN']
+      exact FractionalIdeal.one_mem_one _)
+    rw [map_one, one_mul] at hdc
+    rwa [← Subtype.ext hdc]
+  intro z hz
+  refine FractionalIdeal.mul_induction_on
+    (C := fun z ↦ ∃ d ∈ completedIdeal K N, (d : 𝔸ᶠ[R, K]) = algebraMap K 𝔸ᶠ[R, K] z * c) hz
+    (fun b hb x hx ↦ ?_)
+    fun z z' ⟨d, hd, e⟩ ⟨d', hd', e'⟩ ↦
+      ⟨d + d', add_mem hd hd', by rw [Subalgebra.coe_add, e, e', map_add, add_mul]⟩
+  obtain ⟨b, hbN, rfl⟩ := (FractionalIdeal.mem_coeIdeal _).1 hb
+  rw [FractionalIdeal.inv_eq, FractionalIdeal.mem_div_iff_of_ne_zero hN'] at hx
+  have hxy : (c : 𝔸ᶠ[R, K]) * algebraMap K 𝔸ᶠ[R, K] x ∈ integralAdeles R K := by
+    refine hc _ fun b' hb' ↦ ?_
+    obtain ⟨r, hr⟩ := (FractionalIdeal.mem_one_iff _).1
+      (hx _ (FractionalIdeal.mem_coeIdeal_of_mem (P := K) _ hb'))
+    rw [IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], ← map_mul, mul_comm, ← hr,
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem _ r
+  refine ⟨algebraMap R (integralAdeles R K) b * ⟨_, hxy⟩,
+    Ideal.mul_mem_right _ _ (algebraMap_mem_completedIdeal hbN), ?_⟩
+  rw [Subalgebra.coe_mul, Subalgebra.coe_algebraMap, map_mul,
+    ← IsScalarTower.algebraMap_apply]
+  ring
 
 /-! ### Neighbourhoods of zero -/
 
