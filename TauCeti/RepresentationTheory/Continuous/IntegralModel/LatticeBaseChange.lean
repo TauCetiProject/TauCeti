@@ -135,6 +135,6 @@ theorem latticeBaseChangeIntegralModelIso_symm_tmul [CompactSpace M] (ρ : Conti
       Submodule.Quotient.mk m := by
   let _ := latticeTopology S (TensorProduct.mk R K M 1)
   rw [← Iso.symm_apply_apply (latticeBaseChangeIntegralModelIso ρ hV) (Submodule.Quotient.mk m)]
-  rfl
+  exact congrArg _ (Subtype.ext (coe_latticeBaseChangeIntegralModelIso_mk ρ hV m).symm)
 
 end TauCeti.ContinuousRep

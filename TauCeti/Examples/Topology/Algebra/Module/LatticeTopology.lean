@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.LatticeTopology
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.LatticeBaseChange
 public import TauCeti.Topology.Algebra.Module.LatticeTopology.Finite
-public import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Checks: the lattice topology on `ℚ_p ⊗[ℤ_p] M`

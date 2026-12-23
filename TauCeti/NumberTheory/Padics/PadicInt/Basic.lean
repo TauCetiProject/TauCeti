@@ -60,7 +60,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   is not discrete, as a ring or as the group `Multiplicative ℤ_[p]`.
 * `PadicInt.perfectSpace`: more strongly, `ℤ_p` has no isolated point, being an open subset of the
   nontrivially normed field `ℚ_p`.
-* `PadicInt.isOpen_span_pow`: the ideals `pⁿ ℤ_p` are open, being closed balls.
+* `PadicInt.isOpen_span_pow`: the ideals `pⁿ ℤ_p` are open, being powers of the maximal
+  ideal.
 * `PadicInt.p_mem_jacobson`: `p` lies in the Jacobson radical of the local ring `ℤ_p`.
 * `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
@@ -223,14 +224,11 @@ instance perfectSpace : PerfectSpace ℤ_[p] :=
   (isOpenEmbedding_coe (p := p)).isEmbedding.preperfect_range.1
     isOpenEmbedding_coe.isOpen_range.preperfect
 
-/-- The ideal `pⁿ ℤ_p` is open: it is the closed ball of radius `p ^ (-n)`, and closed balls are
-open in an ultrametric space. -/
+/-- The ideal `pⁿ ℤ_p` is open: it is the `n`-th power of the maximal ideal `p ℤ_p`, which is
+open by Mathlib's `IsLocalRing.isOpen_maximalIdeal_pow`. -/
 theorem isOpen_span_pow (n : ℕ) : IsOpen (Ideal.span {(p : ℤ_[p]) ^ n} : Set ℤ_[p]) := by
-  have : (Ideal.span {(p : ℤ_[p]) ^ n} : Set ℤ_[p]) = Metric.closedBall 0 ((p : ℝ) ^ (-n : ℤ)) := by
-    ext x
-    rw [SetLike.mem_coe, mem_closedBall_zero_iff, norm_le_pow_iff_mem_span_pow]
-  rw [this]
-  exact IsUltrametricDist.isOpen_closedBall _ (zpow_ne_zero _ (Nat.cast_ne_zero.2 (NeZero.ne p)))
+  rw [← Ideal.span_singleton_pow, ← maximalIdeal_eq_span_p]
+  exact IsLocalRing.isOpen_maximalIdeal_pow ℤ_[p] n
 
 /-- `p` is a nonunit of the local ring `ℤ_p`, so it lies in its Jacobson radical. -/
 theorem p_mem_jacobson : (p : ℤ_[p]) ∈ Ring.jacobson ℤ_[p] := by
