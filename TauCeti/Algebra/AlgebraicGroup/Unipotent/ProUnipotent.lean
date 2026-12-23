@@ -112,9 +112,9 @@ theorem unipotentCommHopfAlgProperty_of_directed {ι : Type*} [Nonempty ι]
     exact Set.subset_univ _
   obtain ⟨i, hi⟩ := Directed.exists_mem_subset_of_finset_subset_biUnion
     (f := fun i ↦ (A i : Set H)) hdir hcover
-  let := (hA i).hopfAlgebra
-  exact ⟨_, (hA i).valBialgHom.toCoalgHom, Subtype.val_injective, map_one (hA i).valBialgHom,
-    hU i, fun x hx ↦ ⟨⟨x, hi hx⟩, (hA i).valBialgHom_apply _⟩⟩
+  let ι := CommHopfAlgCat.hopfSubalgebraι (H := _root_.CommHopfAlgCat.of k H) (hA i)
+  exact ⟨_, ι.hom.toCoalgHom, CommHopfAlgCat.hopfSubalgebraι_injective (hA i), map_one ι.hom,
+    hU i, fun x hx ↦ ⟨⟨x, hi hx⟩, CommHopfAlgCat.hopfSubalgebraι_apply (hA i) _⟩⟩
 
 end General
 
