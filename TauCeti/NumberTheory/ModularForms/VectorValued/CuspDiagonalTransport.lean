@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Germ
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
@@ -33,7 +34,12 @@ their agreement with the germs is local near the puncture.
 
 ## Main results
 
+* `monodromy_eq_monodromy_iff` and `integerShift_eq_iff`: the characteristic integer-shift
+  descriptions of equal monodromies and the canonical shift at a nonzero matrix entry.
+* `intertwines_iff_mul_eq`: the direct bridge from entrywise rectangular intertwiners to the
+  corresponding diagonal matrix equation.
 * `transportSeries_coeff`: the Laurent coefficients of the transported germ's formal series.
+* `gauge_add_intCast`: the change in the analytic gauge under an integer exponent lift.
 * `gauge_mulVec`: the pointwise formula for the gauged matrix image of the Laurent sums.
 * `gauge_mulVec_eventuallyEq_transportGerm_tsum`: for `0 < w`, the gauged matrix image agrees
   with the transported Laurent sum sufficiently high in the upper half-plane.
@@ -55,6 +61,15 @@ def monodromy (r : ℂ) : ℂ := Complex.exp (2 * Real.pi * Complex.I * r)
 theorem monodromy_def (r : ℂ) :
     monodromy r = Complex.exp (2 * Real.pi * Complex.I * r) := (rfl)
 
+/-- Two exponents have the same monodromy exactly when they differ by an integer. -/
+theorem monodromy_eq_monodromy_iff {r s : ℂ} :
+    monodromy r = monodromy s ↔ ∃ d : ℤ, r = s + d := by
+  exact Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff
+
+/-- Adding an integer to an exponent does not change its monodromy. -/
+@[simp] theorem monodromy_add_intCast (r : ℂ) (d : ℤ) : monodromy (r + d) = monodromy r :=
+  monodromy_eq_monodromy_iff.mpr ⟨d, rfl⟩
+
 /-- A rectangular matrix intertwines two diagonal monodromies entrywise. -/
 def Intertwines {J L : Type*} (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) : Prop :=
   ∀ l j, P l j * monodromy (r j) = monodromy (s l) * P l j
@@ -71,27 +86,17 @@ def diagonalMonodromy {J : Type*} [DecidableEq J] (r : J → ℂ) : Matrix J J �
     (i j : J) : diagonalMonodromy r i j = if i = j then monodromy (r i) else 0 := by
   simp [diagonalMonodromy, Matrix.diagonal_apply]
 
-/-- The matrix equation expressing a rectangular diagonal intertwiner. -/
-def MatrixIntertwines {J L : Type*} [Fintype J] [DecidableEq J]
-    [Fintype L] [DecidableEq L] (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) : Prop :=
-  P * diagonalMonodromy r = diagonalMonodromy s * P
-
-theorem matrixIntertwines_iff_mul_eq {J L : Type*} [Fintype J] [DecidableEq J]
-    [Fintype L] [DecidableEq L] (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) :
-    MatrixIntertwines P r s ↔ P * diagonalMonodromy r = diagonalMonodromy s * P := Iff.rfl
-
 /-- The rectangular matrix equation is exactly its entrywise form. -/
-theorem matrixIntertwines_iff {J L : Type*} [Fintype J] [DecidableEq J]
+theorem intertwines_iff_mul_eq {J L : Type*} [Fintype J] [DecidableEq J]
     [Fintype L] [DecidableEq L] (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ) :
-    MatrixIntertwines P r s ↔ Intertwines P r s := by
+    Intertwines P r s ↔ P * diagonalMonodromy r = diagonalMonodromy s * P := by
   constructor
-  · intro h l j
-    have hij := congrArg (fun M : Matrix L J ℂ => M l j) h
-    simpa [MatrixIntertwines, diagonalMonodromy, Matrix.mul_diagonal,
-      Matrix.diagonal_mul] using hij
   · intro h
     ext l j
     simpa [diagonalMonodromy, Matrix.mul_diagonal, Matrix.diagonal_mul] using h l j
+  · intro h l j
+    have hij := congrArg (fun M : Matrix L J ℂ => M l j) h
+    simpa [diagonalMonodromy, Matrix.mul_diagonal, Matrix.diagonal_mul] using hij
 
 /-- An intertwiner entry between unequal diagonal eigenvalues vanishes. -/
 theorem entry_eq_zero_of_monodromy_ne {J L : Type*} {P : Matrix L J ℂ}
@@ -109,14 +114,7 @@ theorem exists_integer_shift_of_entry_ne_zero {J L : Type*} {P : Matrix L J ℂ}
   have hexp : monodromy (r j) = monodromy (s l) := by
     by_contra hne
     exact h (entry_eq_zero_of_monodromy_ne hP hne)
-  obtain ⟨d, hd⟩ := Complex.exp_eq_exp_iff_exists_int.mp hexp
-  refine ⟨d, ?_⟩
-  apply mul_left_cancel₀ Complex.two_pi_I_ne_zero
-  calc
-    (2 * Real.pi * Complex.I) * r j =
-        (2 * Real.pi * Complex.I) * s l + d * (2 * Real.pi * Complex.I) := by
-          simpa [monodromy, mul_assoc] using hd
-    _ = (2 * Real.pi * Complex.I) * (s l + d) := by ring
+  exact monodromy_eq_monodromy_iff.mp hexp
 
 /-- The canonical integer shift at an entry; it is zero at a zero entry. -/
 def integerShift {J L : Type*} (P : Matrix L J ℂ) (r : J → ℂ) (s : L → ℂ)
@@ -129,6 +127,19 @@ theorem integerShift_spec {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s 
     r j = s l + integerShift P r s hP l j := by
   simp only [integerShift, h, ↓reduceDIte]
   exact Classical.choose_spec (exists_integer_shift_of_entry_ne_zero hP h)
+
+/-- At a nonzero entry, the canonical shift is the unique integer witnessing exponent equality. -/
+theorem integerShift_eq_iff {J L : Type*} {P : Matrix L J ℂ} {r : J → ℂ} {s : L → ℂ}
+    (hP : Intertwines P r s) {l : L} {j : J} (h : P l j ≠ 0) (d : ℤ) :
+    integerShift P r s hP l j = d ↔ r j = s l + d := by
+  constructor
+  · intro hd
+    simpa [hd] using integerShift_spec hP h
+  · intro hd
+    have hcast : (integerShift P r s hP l j : ℂ) = d := by
+      apply add_left_cancel (a := s l)
+      exact (integerShift_spec hP h).symm.trans hd
+    exact_mod_cast hcast
 
 @[simp] theorem integerShift_of_eq_zero {J L : Type*} {P : Matrix L J ℂ}
     {r : J → ℂ} {s : L → ℂ} (hP : Intertwines P r s) {l : L} {j : J}
@@ -316,15 +327,15 @@ theorem actualExponent_add_intCast (r : ℂ) (m n : ℤ) :
   ring
 
 /-- The analytic gauge changes by `q_w⁻ᵐ` under an integer exponent lift. -/
-theorem exp_neg_mul_add_intCast_eq_qParam_zpow_mul (w : ℝ) (r : ℂ) (m : ℤ)
-    (F : ℍ → ℂ) (τ : ℍ) :
-    Complex.exp (-2 * Real.pi * Complex.I * (r + m) * (τ : ℂ) / w) * F τ =
-      Function.Periodic.qParam w τ ^ (-m) *
-        (Complex.exp (-2 * Real.pi * Complex.I * r * (τ : ℂ) / w) * F τ) := by
+theorem gauge_add_intCast {L : Type*} (w : ℝ) (s : L → ℂ) (m : L → ℤ)
+    (G : L → ℍ → ℂ) (l : L) (τ : ℍ) :
+    gauge w (fun i => s i + m i) G l τ =
+      Function.Periodic.qParam w τ ^ (-m l) * gauge w s G l τ := by
+  simp only [gauge]
   have hexp :
-      Complex.exp (-2 * Real.pi * Complex.I * (r + m) * (τ : ℂ) / w) =
-        Function.Periodic.qParam w τ ^ (-m) *
-          Complex.exp (-2 * Real.pi * Complex.I * r * (τ : ℂ) / w) := by
+      Complex.exp (-2 * Real.pi * Complex.I * (s l + m l) * (τ : ℂ) / w) =
+        Function.Periodic.qParam w τ ^ (-m l) *
+          Complex.exp (-2 * Real.pi * Complex.I * s l * (τ : ℂ) / w) := by
     rw [TauCeti.Periodic.qParam_zpow, ← Complex.exp_add]
     congr 1
     push_cast
