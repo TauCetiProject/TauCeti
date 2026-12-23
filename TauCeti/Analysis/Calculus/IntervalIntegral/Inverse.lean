@@ -12,7 +12,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.Analysis.ODE.Regularity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -26,7 +28,9 @@ used in arc-length reparametrization.
 
 On an open interval, a positive continuous weight also gives a strictly increasing primitive
 with open interval image. Its inverse on that image has derivative given by the reciprocal
-weight. For a `C^n` weight, the primitive and its inverse gain one derivative.
+weight. For a `C^n` weight, the primitive and its inverse gain one derivative. On a closed
+interval, the primitive of a `C^n` weight is `C^(n + 1)`, and for a positive weight so is its
+inverse.
 
 ## Main results
 
@@ -34,6 +38,9 @@ weight. For a `C^n` weight, the primitive and its inverse gain one derivative.
   with both inverse identities and its derivative.
 * `TauCeti.intervalIntegral.contDiffOn_invFunOn_primitive`: smoothness of the inverse
   on the image of an open interval.
+* `TauCeti.intervalIntegral.contDiffOn_primitive_Icc` and
+  `TauCeti.exists_contDiffOn_inverse_intervalIntegral`: smoothness of the primitive and of its
+  inverse on closed intervals.
 
 ## References
 
@@ -122,6 +129,15 @@ theorem contDiffOn_invFunOn_primitive {n : ℕ∞} (hw : ContDiffOn ℝ n w s) (
     (hpos b hb).ne'
   exact ⟨_, hd.fderiv.symm⟩
 
+/-- On a closed interval, the primitive of a `C^n` function is `C^(n + 1)`. -/
+theorem contDiffOn_primitive_Icc {n : ℕ∞} {b : ℝ} (hab : a < b) (hw : ContDiffOn ℝ n w (Icc a b)) :
+    ContDiffOn ℝ (n + 1) (fun u ↦ ∫ r in a..u, w r) (Icc a b) := by
+  have hd (t : ℝ) (ht : t ∈ Icc a b) :=
+    hasDerivWithinAt_integral hw.continuousOn (left_mem_Icc.2 hab.le) ht
+  exact (contDiffOn_succ_iff_derivWithin (uniqueDiffOn_Icc hab)).2
+    ⟨fun t ht ↦ (hd t ht).differentiableWithinAt, by simp,
+      hw.congr fun t ht ↦ (hd t ht).derivWithin (uniqueDiffOn_Icc hab t ht)⟩
+
 end intervalIntegral
 
 /-- The accumulated integral of a continuous function bounded below by a positive constant `m` is
@@ -186,5 +202,26 @@ theorem exists_contDiff_inverse_intervalIntegral {v : ℝ → ℝ} {a b : ℝ} (
       hψφ, hψφ] at h
   refine ⟨hψs, by rw [← hφeq _ hψs, hφψ], ?_⟩
   simpa only [w, hcid _ hψs] using hψd s
+
+/-- For a function `v` positive and `C^n` on `[a, b]`, the accumulated integral
+`A(t) = ∫ r in a..t, v r` maps `[a, b]` into `[0, A(b)]`, and it has an inverse `ψ` on
+`[0, A(b)]` which maps into `[a, b]` and is `C^(n + 1)` there. -/
+theorem exists_contDiffOn_inverse_intervalIntegral {n : ℕ∞} {v : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hv : ContDiffOn ℝ n v (Icc a b)) (hpos : ∀ t ∈ Icc a b, 0 < v t) :
+    ∃ ψ : ℝ → ℝ, MapsTo (fun t ↦ ∫ r in a..t, v r) (Icc a b) (Icc 0 (∫ r in a..b, v r)) ∧
+      MapsTo ψ (Icc 0 (∫ r in a..b, v r)) (Icc a b) ∧
+      InvOn ψ (fun t ↦ ∫ r in a..t, v r) (Icc a b) (Icc 0 (∫ r in a..b, v r)) ∧
+      ContDiffOn ℝ (n + 1) ψ (Icc 0 (∫ r in a..b, v r)) := by
+  obtain ⟨ψ, hmono, -, hψ, hψ'⟩ :=
+    exists_contDiff_inverse_intervalIntegral hab hv.continuousOn hpos
+  have ha : ψ 0 = a := by simpa using hψ a (left_mem_Icc.2 hab)
+  refine ⟨ψ, fun t ht ↦ ⟨?_, ?_⟩, fun s hs ↦ (hψ' s hs).1, ⟨hψ, fun s hs ↦ (hψ' s hs).2.1⟩, ?_⟩
+  · rw [← hmono.le_iff_le, ha, hψ t ht]
+    exact ht.1
+  · rw [← hmono.le_iff_le, hψ t ht, hψ b (right_mem_Icc.2 hab)]
+    exact ht.2
+  · exact (contDiffOn_succ_of_hasDerivWithinAt_comp (v := fun t ↦ (v t)⁻¹)
+      (hv.inv fun t ht ↦ (hpos t ht).ne') (fun s hs ↦ (hψ' s hs).1)
+      fun s hs ↦ (hψ' s hs).2.2.hasDerivWithinAt)
 
 end TauCeti

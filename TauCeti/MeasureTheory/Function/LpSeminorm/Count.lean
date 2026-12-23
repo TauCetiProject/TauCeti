@@ -222,4 +222,11 @@ theorem eLpNorm_count [Fact (1 ≤ p)] (f : lp (fun _ : α ↦ E) p) :
     ENNReal.ofReal_tsum_of_nonneg (fun i ↦ by positivity) hsum]
   simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp'.le]
 
+/-- For a dependent ℓᵖ family, the counting-measure seminorm of the coordinate norms
+is the norm of the family. This includes the supremum endpoint. -/
+theorem eLpNorm_count_norm {F : α → Type*} [∀ i, NormedAddCommGroup (F i)]
+    [Fact (1 ≤ p)] (f : lp F p) : eLpNorm (fun i ↦ ‖f i‖) p count = ‖f‖ₑ := by
+  exact (eLpNorm_count (lp.toNorm f)).trans
+    (by rw [← ofReal_norm, lp.norm_toNorm, ofReal_norm])
+
 end lp

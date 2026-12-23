@@ -422,6 +422,12 @@ def wedge (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
 theorem wedge_def (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) :
     φ.wedge ψ = φ.wedgeWith (ContinuousLinearMap.mul ℝ ℝ) ψ := (rfl)
 
+/-- The real wedge `φ ∧ ψ` has compact support when `ψ` does. -/
+theorem isCompact_tsupport_wedge_of_right (φ : RoughForm I M ℝ k) {ψ : RoughForm I M ℝ l}
+    (hψ : IsCompact (_root_.tsupport (α := E [⋀^Fin l]→L[ℝ] ℝ) ψ)) :
+    IsCompact (_root_.tsupport (α := E [⋀^Fin (k + l)]→L[ℝ] ℝ) (φ.wedge ψ)) :=
+  hψ.of_isClosed_subset (isClosed_tsupport _) (tsupport_wedgeWith_subset_right _ φ ψ)
+
 /-- Evaluation of the real-valued rough-form wedge in every degree. -/
 theorem wedge_apply (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l)
     (x : M) (v : Fin (k + l) → TangentSpace I x) :
