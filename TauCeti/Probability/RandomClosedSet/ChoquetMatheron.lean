@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomClosedSet.Capacity
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 import TauCeti.MeasureTheory.Constructions.Pi.InclusionExclusion
+import TauCeti.MeasureTheory.Measure.AESubset
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -35,9 +36,9 @@ under which the probability that the tests `U i`, `i ∈ A`, are all missed (the
 `FullShift.cylinder A (fun _ ↦ true)`) is `1 - T(⋃_{i ∈ A} U i)`. These laws are projective,
 so the Kolmogorov extension theorem gives a law `P` on `ℕ → Bool`. The closed set reconstructed
 from `b : ℕ → Bool` is the complement of the union of the interiors of the missed tests. Along a
-decreasing sequence of tests shrinking to a compact set `C` (`IsCompact.exists_antitone_iInter_eq`),
-upper semicontinuity of `T` shows that
-the reconstructed set misses `C` with probability `1 - T(C)`. Uniqueness is
+decreasing sequence of tests shrinking to a compact set `C`
+(`Filter.HasBasis.exists_antitone_iInter_eq`), upper semicontinuity of `T` shows that the
+reconstructed set misses `C` with probability `1 - T(C)`. Uniqueness is
 `TauCeti.RandomClosedSet.map_eq_of_capacity_eq`.
 
 ## References
@@ -95,18 +96,11 @@ private theorem atom_nonneg [TopologicalSpace E] {T : Set E → ℝ}
     (fun U ↦ (U \ B).subtype (· ∉ B)) (by simp) (by simp) (fun J _ ↦ ?_) (fun U hU ↦ ?_)
     fun J _ ↦ ?_)
   · ext i
-    simp only [Finset.mem_subtype, Finset.mem_sdiff, Finset.mem_union, Finset.mem_map,
-      Function.Embedding.coe_subtype]
-    refine ⟨fun h ↦ ?_, fun h ↦ ⟨.inr ⟨i, h, rfl⟩, i.property⟩⟩
-    obtain ⟨j, hj, hji⟩ := h.1.resolve_left h.2
-    rwa [← Subtype.ext hji]
-  · have hBU : B ⊆ U := (Finset.mem_filter.1 hU).2
-    rw [Finset.subtype_map, Finset.filter_true_of_mem fun i hi ↦ (Finset.mem_sdiff.1 hi).2,
-      Finset.union_sdiff_of_subset hBU]
+    simp [i.property]
+  · rw [Finset.subtype_map_of_mem fun i hi ↦ (Finset.mem_sdiff.1 hi).2,
+      Finset.union_sdiff_of_subset (Finset.mem_filter.1 hU).2]
   · have hd : Disjoint B (J.map (.subtype _)) :=
-      Finset.disjoint_left.2 fun i hiB hiJ ↦ by
-        obtain ⟨j, -, rfl⟩ := Finset.mem_map.1 hiJ
-        exact j.property hiB
+      Finset.disjoint_left.2 fun i hiB hiJ ↦ J.property_of_mem_map_subtype hiJ hiB
     rw [Finset.union_sdiff_left, Finset.sdiff_eq_self_of_disjoint hd.symm, Finset.card_map]
     simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Finset.set_biUnion_union,
       Finset.map_eq_image, Finset.set_biUnion_finset_image, Function.Embedding.coe_subtype]
@@ -131,15 +125,15 @@ private theorem exists_law_allTrue [TopologicalSpace E] {T : Set E → ℝ} (hT0
     ⟨by simpa [FullShift.cylinder, hT0] using hp I ∅⟩
   have hproj : IsProjectiveMeasureFamily (α := fun _ : ℕ ↦ Bool) p := by
     intro I J hJI
-    let e : J ↪ I := ⟨fun i ↦ ⟨i, hJI i.property⟩, fun i j he ↦
-      Subtype.ext (congrArg (fun x : I ↦ x.val) he)⟩
+    let e : J ↪ I := (Function.Embedding.refl ℕ).subtypeMap hJI
     refine (measure_ext_of_cylinder_true fun A ↦ ?_).symm
     have hpre : Finset.restrict₂ (π := fun _ : ℕ ↦ Bool) hJI ⁻¹'
         FullShift.cylinder A (fun _ ↦ true) =
         FullShift.cylinder (A.map e) (fun _ ↦ true) := by
       ext b
-      simp only [mem_preimage, FullShift.mem_cylinder, Finset.mem_map]
-      refine ⟨fun h i ⟨j, hj, hji⟩ ↦ hji ▸ h j hj, fun h j hj ↦ h (e j) ⟨j, hj, rfl⟩⟩
+      simp only [mem_preimage, FullShift.mem_cylinder, Finset.forall_mem_map]
+      -- Both sides read `b j = true` for `j ∈ A`: `restrict₂` and `e` keep the index `j`.
+      rfl
     rw [Measure.map_apply (μ := p I) (Finset.measurable_restrict₂ (X := fun _ : ℕ ↦ Bool) hJI)
       (FullShift.measurableSet_cylinder _ _), hpre,
       hp, hp, Finset.map_eq_image, Finset.set_biUnion_finset_image]
@@ -173,17 +167,11 @@ private theorem ae_allTrue_imp {T : Set E → ℝ} {K : ℕ → Set E} {P : Meas
           P (FullShift.cylinder J (fun _ ↦ true)) := by
       rw [← FullShift.cylinder_union, hP, hP, Finset.set_biUnion_union,
         Finset.set_biUnion_singleton, union_eq_left.2 hsub]
-    have hnull :
-        P (FullShift.cylinder J (fun _ ↦ true) \ FullShift.cylinder {i} (fun _ ↦ true)) = 0 := by
-      rw [← sdiff_inter_self_eq_sdiff, inter_comm, measure_sdiff inter_subset_left
-        ((FullShift.measurableSet_cylinder _ _).inter
-          (FullShift.measurableSet_cylinder _ _)).nullMeasurableSet
-        (ne_top_of_le_ne_top (hP J ▸ ENNReal.ofReal_ne_top) (measure_mono inter_subset_left)),
-        heq, tsub_self]
-    rw [ae_iff]
-    refine measure_mono_null (fun b hb ↦ ?_) hnull
-    simp only [mem_ofPred_eq, Classical.not_imp] at hb
-    exact ⟨hb.2.1, by simpa [FullShift.mem_cylinder] using hb.2.2⟩
+    have hae := (ae_subset_iff_measure_inter_eq
+      (FullShift.measurableSet_cylinder _ _).nullMeasurableSet
+      (by rw [hP]; exact ENNReal.ofReal_ne_top)).2 heq
+    filter_upwards [hae] with b hb _ hbJ
+    simpa [FullShift.mem_cylinder] using hb hbJ
   · exact ae_of_all _ fun _ h ↦ absurd h hsub
 
 /-! ### Reconstruction of a closed set -/
@@ -235,7 +223,10 @@ private theorem measure_closedOfMissed_inter_eq_empty [T2Space E] {T : Set E →
         ENNReal.ofReal (1 - T (⋃ i ∈ A, K i)))
     {C : Set E} (hC : IsCompact C) :
     P {b | (closedOfMissed K b : Set E) ∩ C = ∅} = ENNReal.ofReal (1 - T C) := by
-  obtain ⟨D, hD, hCD, hDC⟩ := hC.exists_antitone_iInter_eq hB
+  have hbasis : (𝓝ˢ C).HasBasis (fun n ↦ C ⊆ interior (K n)) K :=
+    (hasBasis_nhdsSet C).to_hasBasis' (fun W hW ↦ hB C W hC hW.1 hW.2)
+      fun n hn ↦ subset_interior_iff_mem_nhdsSet.1 hn
+  obtain ⟨D, hD, hCD, hDC⟩ := hbasis.exists_antitone_iInter_eq
   let A (n : ℕ) : Set (ℕ → Bool) := FullShift.cylinder {D n} (fun _ ↦ true)
   have himp := ae_allTrue_imp hP
   -- Up to a null set, missing `C` is missing one of the tests `K (D n)`.

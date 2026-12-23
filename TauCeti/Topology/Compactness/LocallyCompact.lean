@@ -14,6 +14,7 @@ public import TauCeti.Topology.Constructions.SumProd
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Topology.Separation.AlexandrovDiscrete
 import Mathlib.Topology.Separation.Hausdorff
 
 /-!
@@ -34,9 +35,9 @@ every compact set `C` and every open set `W ⊇ C` have a member `K` of the fami
 `C ⊆ interior K` and `K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's
 single-set `exists_compact_between`). This is what makes hyperspace topologies defined through
 compact sets, such as the Fell topology on the closed sets, second countable. No separation axiom
-is needed. In a `T₁` space, every compact set `C` is then the intersection of a decreasing
-sequence of members of such a family, each with `C` in its interior
-(`IsCompact.exists_antitone_iInter_eq`).
+is needed. In a `T₁` space, every set `C` whose neighbourhoods have a basis of members of a
+countable family is the intersection of a decreasing sequence of these members, each with `C` in
+its interior (`Filter.HasBasis.exists_antitone_iInter_eq`).
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -306,39 +307,17 @@ instance Subtype.instLocallyCompactSpaceNe {X : Type*} [TopologicalSpace X] [Loc
     [T1Space X] {x₀ : X} : LocallyCompactSpace {x : X // x ≠ x₀} :=
   isClosed_singleton.isOpen_compl.locallyCompactSpace
 
-/-- In a `T₁` space, let `K n` be sets such that every compact set `C` inside an open set `W` has
-some `K n` with `C ⊆ interior (K n)` and `K n ⊆ W`. Then every compact set `C` is the intersection
-of a decreasing sequence of members `K (D n)` of the family, each with `C` in its interior. -/
-theorem IsCompact.exists_antitone_iInter_eq {E : Type*} [TopologicalSpace E] [T1Space E]
-    {C : Set E} (hC : IsCompact C) {K : ℕ → Set E}
-    (hB : ∀ C W, IsCompact C → IsOpen W → C ⊆ W → ∃ n, C ⊆ interior (K n) ∧ K n ⊆ W) :
+/-- In a `T₁` space, let `K n` be sets such that those with `C` in their interior form a basis of
+the neighbourhoods of a set `C`. Then `C` is the intersection of a decreasing sequence of members
+`K (D n)` of the family, each with `C` in its interior. -/
+theorem Filter.HasBasis.exists_antitone_iInter_eq {E : Type*} [TopologicalSpace E] [T1Space E]
+    {C : Set E} {K : ℕ → Set E} (hB : (𝓝ˢ C).HasBasis (fun n ↦ C ⊆ interior (K n)) K) :
     ∃ D : ℕ → ℕ, Antitone (K ∘ D) ∧ (∀ n, C ⊆ interior (K (D n))) ∧ ⋂ n, K (D n) = C := by
-  classical
-  -- The open sets `V m` containing `C` have intersection `C`.
-  let V (m : ℕ) : Set E := if C ⊆ interior (K m) then interior (K m) else univ
-  have hVo (m : ℕ) : IsOpen (V m) := by
-    by_cases h : C ⊆ interior (K m) <;> simp [V, h]
-  have hVC (m : ℕ) : C ⊆ V m := by
-    by_cases h : C ⊆ interior (K m) <;> simp [V, h]
-  choose f hf₁ hf₂ using fun W (hW : IsOpen W) (hCW : C ⊆ W) ↦ hB C W hC hW hCW
-  let S := {n : ℕ // C ⊆ interior (K n)}
-  let next (m : ℕ) (n : S) : S :=
-    ⟨f _ ((hVo m).inter isOpen_interior) (subset_inter (hVC m) n.property), hf₁ _ _ _⟩
-  let D : ℕ → S := fun m ↦ Nat.rec ⟨f _ (hVo 0) (hVC 0), hf₁ _ _ _⟩ (fun m n ↦ next (m + 1) n) m
-  have hDV (m : ℕ) : K (D m).val ⊆ V m := by
-    cases m with
-    | zero => exact hf₂ _ _ _
-    | succ m => exact (hf₂ _ _ _).trans inter_subset_left
-  refine ⟨fun m ↦ (D m).val, antitone_nat_of_succ_le fun m ↦
-    (hf₂ _ _ _).trans (inter_subset_right.trans interior_subset), fun m ↦ (D m).property,
-    Subset.antisymm (fun x hx ↦ ?_) (subset_iInter fun m ↦ (D m).property.trans interior_subset)⟩
-  by_contra hxC
-  -- Some member of the family contains `C` in its interior and omits `x`.
-  obtain ⟨m, hCm, hmx⟩ := hB C {x}ᶜ hC isOpen_compl_singleton (subset_compl_singleton_iff.2 hxC)
-  have hV : V m = interior (K m) := ite_eq_left hCm
-  have hxV := hDV m (mem_iInter.1 hx m)
-  rw [hV] at hxV
-  exact hmx (interior_subset hxV) rfl
+  have := hB.isCountablyGenerated
+  obtain ⟨D, hD, hanti⟩ := hB.exists_antitone_subbasis
+  refine ⟨D, hanti.antitone, hD, ?_⟩
+  -- In a `T₁` space the kernel `nhdsKer C` of the neighbourhood filter of `C` is `C`.
+  simpa only [iInter_true] using hanti.ker.symm.trans (nhdsKer_eq_of_t1Space C)
 
 section Tendsto
 
