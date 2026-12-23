@@ -53,13 +53,13 @@ variable {Q : Type u} [Quiver.{v} Q] {i j : Q}
 
 /-- Reversing a positive letter gives the corresponding negative letter. -/
 @[simp]
-theorem toPos_toPath_reverse (e : i ⟶ j) : e.toPos.toPath.reverse = e.toNeg.toPath :=
+theorem reverse_toPos_toPath (e : i ⟶ j) : e.toPos.toPath.reverse = e.toNeg.toPath :=
   (Path.reverse_toPath e.toPos).trans
     (congrArg (fun f ↦ f.toPath) (symmetrify_reverse e.toPos))
 
 /-- Reversing a negative letter gives the corresponding positive letter. -/
 @[simp]
-theorem toNeg_toPath_reverse (e : i ⟶ j) : e.toNeg.toPath.reverse = e.toPos.toPath :=
+theorem reverse_toNeg_toPath (e : i ⟶ j) : e.toNeg.toPath.reverse = e.toPos.toPath :=
   (Path.reverse_toPath e.toNeg).trans
     (congrArg (fun f ↦ f.toPath) (symmetrify_reverse e.toNeg))
 

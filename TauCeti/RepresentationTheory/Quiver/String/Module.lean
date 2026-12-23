@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Quiver.String.Reversal
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.RepresentationTheory.Quiver.String.Directed
 
 /-!
 # Finite string modules
@@ -93,9 +94,11 @@ end StringModule
 omit [I.IsTwoSided] in
 /-- The total dimension counts positions, even at repeated vertices. -/
 @[simp]
-theorem finrank_stringModule [Nontrivial k] :
-    Module.finrank k (StringModule hm hle hw) = w.length + 1 :=
-  (Module.finrank_eq_nat_card_basis (StringModule.basis hm hle hw)).trans (Position.card w)
+theorem finrank_stringModule :
+    Module.finrank k (StringModule hm hle hw) = w.length + 1 := by
+  rcases subsingleton_or_nontrivial k with h | h
+  · rw [Module.finrank_subsingleton, hw.length_eq_zero_of_subsingleton]
+  exact (Module.finrank_eq_nat_card_basis (StringModule.basis hm hle hw)).trans (Position.card w)
 
 namespace StringModule
 
@@ -115,7 +118,7 @@ theorem vertexIdempotent_smul_basis (i : Q) (x : Position w) :
       if x.vertex = i then basis hm hle hw x else 0 := by
   apply (basis hm hle hw).repr.injective
   rw [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    Position.action_vertexIdempotent, apply_ite (basis hm hle hw).repr,
+    Position.action_vertexIdempotent_single, apply_ite (basis hm hle hw).repr,
     Module.Basis.repr_self, map_zero]
 
 variable {i j : Q} {e : i ⟶ j} {x y : Position w}
@@ -125,7 +128,7 @@ theorem ofPath_smul_basis {p : Path i j} (h : Position.Walk p x y) :
     Ideal.Quotient.mk I (ofPath ⟨i, j, p⟩) • basis hm hle hw x = basis hm hle hw y := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    h.action_eq k hw.hasUniqueSteps]
+    h.action_ofPath_single k hw.hasUniqueSteps]
 
 /-- A path with no walk starting at a position kills its basis vector. -/
 theorem ofPath_smul_basis_eq_zero {p : Path i j} (h : ¬ ∃ y, Position.Walk p x y) :
@@ -141,14 +144,14 @@ theorem ofArrow_smul_basis (h : Position.Step e x y) :
     Ideal.Quotient.mk I (ofArrow e) • basis hm hle hw x = basis hm hle hw y := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    Position.action_ofArrow k hw.hasUniqueSteps h]
+    Position.action_ofArrow_single_of_step k hw.hasUniqueSteps h]
 
 /-- An arrow with no step from `x` kills the basis vector at `x`. -/
 theorem ofArrow_smul_basis_eq_zero (h : ¬ ∃ y, Position.Step e x y) :
     Ideal.Quotient.mk I (ofArrow e) • basis hm hle hw x = 0 := by
   apply (basis hm hle hw).repr.injective
   simp only [repr_smul, IsString.quotientAction_mk, Module.Basis.repr_self,
-    Position.action_ofArrow_eq_zero k h, map_zero]
+    Position.action_ofArrow_single_eq_zero k h, map_zero]
 
 private theorem smul_eq_of_basis (r : pathAlgebra k Q ⧸ I)
     (f : Module.End k (StringModule hm hle hw))

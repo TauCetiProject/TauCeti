@@ -34,19 +34,21 @@ variable {k : Type t} [CommSemiring k] {I : Ideal (pathAlgebra k Q)}
 variable {w : Path a b} {i j : Q} {p : Path i j} {x y : Position w}
 
 /-- Following a walk gives the basis vector at its last position. -/
-theorem Walk.action_eq (k : Type t) [CommSemiring k] (h : Walk p x y) (hw : HasUniqueSteps w) :
+theorem Walk.action_ofPath_single (k : Type t) [CommSemiring k] (h : Walk p x y)
+    (hw : HasUniqueSteps w) :
     action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1) = Finsupp.single y 1 := by
   induction h with
-  | nil he => rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent, ite_eq_left he]
+  | nil he => rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent_single, ite_eq_left he]
   | cons _ he ih =>
-    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp, ih, action_ofArrow k hw he]
+    rw [← ofArrow_mul_ofPath, map_mul, mul_apply_eq_comp, ih,
+      action_ofArrow_single_of_step k hw he]
 
 private theorem apply_action_eq_zero_of_walk (f : Module.End k (Position w →₀ k))
     (h : ∀ y, Walk p x y → f (Finsupp.single y 1) = 0) :
     f (action k w (ofPath ⟨i, j, p⟩) (Finsupp.single x 1)) = 0 := by
   induction p generalizing f with
   | nil =>
-    rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent]
+    rw [← vertexIdempotent_eq_ofPath, action_vertexIdempotent_single]
     split
     · exact h x (.nil ‹_›)
     · exact map_zero _

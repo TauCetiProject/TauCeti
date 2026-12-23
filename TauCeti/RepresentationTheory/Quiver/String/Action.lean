@@ -118,7 +118,7 @@ variable {w} {e : i ⟶ j} {x y : Position w}
 open Classical in
 /-- Project onto all positions over the given vertex. -/
 @[simp]
-theorem action_vertexIdempotent (i : Q) (x : Position w) :
+theorem action_vertexIdempotent_single (i : Q) (x : Position w) :
     action k w (vertexIdempotent k i) (Finsupp.single x 1) =
       if x.vertex = i then Finsupp.single x 1 else 0 := by
   simp only [action, liftAlgHomOfArrows_vertexIdempotent, project_single]
@@ -130,13 +130,13 @@ theorem action_ofArrow_single (e : i ⟶ j) (x : Position w) :
   simp only [action, ofArrow_eq_ofPath, liftAlgHomOfArrows_ofPath_toPath, move_single]
 
 /-- An arrow with no outgoing step at this position kills its basis vector. -/
-theorem action_ofArrow_eq_zero (h : ¬ ∃ y, Step e x y) :
+theorem action_ofArrow_single_eq_zero (h : ¬ ∃ y, Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = 0 := by
   rw [action_ofArrow_single]
   exact Finset.sum_eq_zero fun y hy => (h ⟨y, mem_destinations.mp hy⟩).elim
 
 /-- On a string an arrow sends the basis vector to the one at its unique destination. -/
-theorem action_ofArrow (hw : HasUniqueSteps w) (h : Step e x y) :
+theorem action_ofArrow_single_of_step (hw : HasUniqueSteps w) (h : Step e x y) :
     action k w (ofArrow e) (Finsupp.single x 1) = Finsupp.single y 1 := by
   rw [action_ofArrow_single, Finset.sum_eq_single_of_mem y (mem_destinations.mpr h)]
   exact fun z hz hne => (hne (hw.eq (mem_destinations.mp hz) h)).elim

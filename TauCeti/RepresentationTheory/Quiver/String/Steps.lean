@@ -78,19 +78,19 @@ theorem Step.target (h : Step e x y) : y.vertex = j :=
 theorem Step.reverse (h : Step e x y) : Step e x.reverse y.reverse := by
   rcases h with h | h
   · right
-    rw [← Hom.toPos_toPath_reverse]
+    rw [← Hom.reverse_toPos_toPath]
     exact h.reverse
   · left
-    rw [← Hom.toNeg_toPath_reverse]
+    rw [← Hom.reverse_toNeg_toPath]
     exact h.reverse
 
 @[simp]
 theorem step_reverse_iff : Step e x.reverse y.reverse ↔ Step e x y := by
   refine ⟨fun h ↦ ?_, Step.reverse⟩
   rcases h with h | h
-  · rw [← Hom.toNeg_toPath_reverse] at h
+  · rw [← Hom.reverse_toNeg_toPath] at h
     exact Or.inr (Segment.of_reverse h)
-  · rw [← Hom.toPos_toPath_reverse] at h
+  · rw [← Hom.reverse_toPos_toPath] at h
     exact Or.inl (Segment.of_reverse h)
 
 /-- At each position an arrow has at most one destination. This condition

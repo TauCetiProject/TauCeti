@@ -59,7 +59,7 @@ theorem reverseLinearEquiv_conj (k : Type t) [CommSemiring k] (w : Path a b) :
   apply algHom_ext_vertexIdempotent_ofArrow
   · intro i
     refine conj_action_of_basis _ fun x => ?_
-    rw [action_vertexIdempotent, action_vertexIdempotent, reverse_vertex,
+    rw [action_vertexIdempotent_single, action_vertexIdempotent_single, reverse_vertex,
       apply_ite (reverseLinearEquiv k w), reverseLinearEquiv_single, map_zero]
   · intro i j e
     refine conj_action_of_basis _ fun x => ?_

@@ -90,7 +90,7 @@ theorem nonempty_linearEquiv [I.IsTwoSided] (p : OrientedString I) :
 
 /-- The dimension depends only on the length of the class. -/
 @[simp]
-theorem finrank_stringModule [Nontrivial k] (s : StringClass I) :
+theorem finrank_stringModule (s : StringClass I) :
     Module.finrank k (s.StringModule hm hle) = s.length + 1 := by
   refine (PathAlgebra.finrank_stringModule hm hle (mk_surjective s).choose.property).trans ?_
   rw [← length_mk, (mk_surjective s).choose_spec]
