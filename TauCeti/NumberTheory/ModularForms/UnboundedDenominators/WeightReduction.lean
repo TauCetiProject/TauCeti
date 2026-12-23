@@ -157,12 +157,6 @@ theorem coeff_one_weightReductionSeries :
   simp [coe_weightReductionSeries, coeff_one_mul, coeff_one_pow,
     Nat.Partition.coeff_partCountGenFun]
 
-/-- A weak form on `Γ(24)` has period `24` and is meromorphic at `i∞`. -/
-private theorem periodic_and_meromorphicAt_of_isWeakForm_Gamma {k : ℤ} {f : ℍ → ℂ}
-    (hf : IsWeakForm (Gamma 24) k f) :
-    Function.Periodic (f ∘ ofComplex) (24 : ℝ) ∧ MeromorphicAt (cuspFunction 24 f) 0 := by
-  exact ⟨by exact_mod_cast hf.periodic_level, by exact_mod_cast hf.meromorphicAt_cuspFunction_level⟩
-
 /-- The series of `∏ (1 - q ^ n)²` in the variable of period `24` is nonzero. -/
 private theorem expand_pentagonalSeries_sq_ne_zero :
     LaurentSeries.expand ℂ 12 ((pentagonalSeries ℂ ^ 2 : ℂ⟦X⟧) : ℂ⸨X⸩) ≠ 0 := by
@@ -185,10 +179,10 @@ private theorem laurentQExpansion_weightReductionForm_base :
       div_mul_cancel₀ _ (smul_eta_div_two_sq_ne_zero τ)]
   have h := congrArg (TauCeti.UpperHalfPlane.laurentQExpansion 24) hprod
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul
-      (periodic_and_meromorphicAt_of_isWeakForm_Gamma isWeakForm_weightReductionForm).2
-      (periodic_and_meromorphicAt_of_isWeakForm_Gamma (hη.smul 16)).2,
+      (mod_cast isWeakForm_weightReductionForm.meromorphicAt_cuspFunction_level)
+      (mod_cast (hη.smul 16).meromorphicAt_cuspFunction_level),
     TauCeti.UpperHalfPlane.laurentQExpansion_smul
-      (periodic_and_meromorphicAt_of_isWeakForm_Gamma hη).2, laurentQExpansion_eta_div_two_sq, hlam,
+      (mod_cast hη.meromorphicAt_cuspFunction_level), laurentQExpansion_eta_div_two_sq, hlam,
     ← X_mul_weightReductionSeries_mul_pentagonalSeries_sq, ← HahnSeries.C_mul_eq_smul,
     map_ofNat] at h
   have h16 : (16 : ℂ⸨X⸩) ≠ 0 := by
@@ -212,8 +206,7 @@ theorem laurentQExpansion_weightReductionForm_zpow (N : ℕ+) (k : ℤ) :
     TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) (weightReductionForm ^ k) =
       HahnSeries.single (11 * N * k) 1 * LaurentSeries.expand ℂ (N * 12)
         (((weightReductionSeries ^ k : ℤ⟦X⟧ˣ) : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) := by
-  have hk := periodic_and_meromorphicAt_of_isWeakForm_Gamma
-    (isWeakForm_weightReductionForm_zpow k)
+  have hk := isWeakForm_weightReductionForm_zpow k
   have hu : (((weightReductionSeries ^ k : ℤ⟦X⟧ˣ) : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) =
       ((weightReductionSeries : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) ^ k := by
     have h := congrArg Units.val <| map_zpow (Units.map
@@ -224,9 +217,10 @@ theorem laurentQExpansion_weightReductionForm_zpow (N : ℕ+) (k : ℤ) :
   have hsingle (a b : ℤ) :
       (HahnSeries.single (a * b) (1 : ℂ) : ℂ⸨X⸩) = HahnSeries.single a 1 ^ b := by
     rw [RatFunc.single_zpow, RatFunc.single_zpow a, zpow_mul]
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul hk.1 hk.2,
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_pnat_mul
+      (mod_cast hk.periodic_level) (mod_cast hk.meromorphicAt_cuspFunction_level),
     TauCeti.UpperHalfPlane.laurentQExpansion_zpow
-      (periodic_and_meromorphicAt_of_isWeakForm_Gamma isWeakForm_weightReductionForm).2,
+      (mod_cast isWeakForm_weightReductionForm.meromorphicAt_cuspFunction_level),
     laurentQExpansion_weightReductionForm_base, hu, map_zpow₀, map_zpow₀, map_mul,
     LaurentSeries.expand_single, LaurentSeries.expand_expand, mul_zpow]
   congr 1
@@ -329,13 +323,8 @@ theorem _root_.TauCeti.IsWeakForm.isBoundedDenominatorGenerator_mul_weightReduct
       rw [hM]
       push_cast
       ring
-    have hm : MeromorphicAt (cuspFunction (2 * (N : ℕ)) f) 0 := by
-      refine hf.meromorphicAt_cuspFunction ?_
-      obtain ⟨c, hc⟩ := hΓ
-      have := (periodic_slash_comp_ofComplex hf.slash_eq 1).nat_mul c
-      rw [SlashAction.slash_one] at this
-      convert this using 1
-      exact_mod_cast hc.trans (mul_comm _ _)
+    have hm : MeromorphicAt (cuspFunction (2 * (N : ℕ)) f) 0 :=
+      hf.meromorphicAt_cuspFunction (mod_cast hf.periodic_of_strictLevel_dvd hΓ)
     rw [hper] at hfd hm ⊢
     exact (hasBoundedDenominators_laurentQExpansion_mul_weightReductionForm_zpow_iff hm k).mpr hfd
 

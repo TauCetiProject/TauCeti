@@ -116,11 +116,9 @@ variable {N : ℕ} {f g : ℍ → ℂ}
 /-- A generator of `R₂N` is `2 N`-periodic. -/
 theorem periodic (hf : IsBoundedDenominatorGenerator N f) :
     Function.Periodic (f ∘ ofComplex) (2 * N : ℝ) := by
-  obtain ⟨H, _, hH, ⟨k, hk⟩, hfH, -⟩ := hf
-  have hper := periodic_slash_comp_ofComplex hfH.slash_eq 1
-  rw [SlashAction.slash_one, ← Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hper
-  rw [show ((2 * N : ℝ) : ℂ) = k * H.geometricLevel by exact_mod_cast hk.trans (mul_comm _ _)]
-  exact hper.nat_mul k
+  obtain ⟨H, _, hH, hHN, hfH, -⟩ := hf
+  rw [Subgroup.geometricLevel_eq_strictLevel_of_neg_one_mem hH] at hHN
+  exact_mod_cast hfH.periodic_of_strictLevel_dvd hHN
 
 /-- The cusp function of a generator of `R₂N` at period `2 N` is meromorphic at `0`. -/
 theorem meromorphicAt_cuspFunction (hf : IsBoundedDenominatorGenerator N f) :

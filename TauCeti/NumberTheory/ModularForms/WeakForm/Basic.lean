@@ -62,6 +62,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   weak forms bounded at every cusp.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction`: a weak form is meromorphic at `i∞`, at every
   period.
+* `TauCeti.IsWeakForm.periodic_of_strictLevel_dvd`: every multiple of the strict level of `Γ` is a
+  period.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash`,
   `TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction`: weak forms are the holomorphic invariant
   functions with meromorphic cusp germs;
@@ -283,11 +285,18 @@ theorem meromorphicAt_cuspFunction_slash (hf : IsWeakForm Γ k f) (g : SL(2, ℤ
     MeromorphicAt (cuspFunction Γ.strictLevel (f ∣[k] g)) 0 :=
   (hf.slash g).meromorphicAt_cuspFunction (periodic_slash_comp_ofComplex hf.slash_eq g)
 
+/-- A weak form on `Γ` has every multiple of the strict level of `Γ` as a period. -/
+theorem periodic_of_strictLevel_dvd (hf : IsWeakForm Γ k f) {n : ℕ} (hn : Γ.strictLevel ∣ n) :
+    Periodic (f ∘ ofComplex) n := by
+  obtain ⟨c, rfl⟩ := hn
+  rw [mul_comm, Nat.cast_mul]
+  simpa only [SlashAction.slash_one] using
+    (periodic_slash_comp_ofComplex hf.slash_eq 1).nat_mul c
+
 /-- A weak form on `Γ(N)` has period `N`. -/
 theorem periodic_level {N : ℕ} (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
-    Function.Periodic (f ∘ ofComplex) N := by
-  simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
-    periodic_slash_comp_ofComplex hf.slash_eq 1
+    Function.Periodic (f ∘ ofComplex) N :=
+  hf.periodic_of_strictLevel_dvd (CongruenceSubgroup.strictLevel_Gamma N).dvd
 
 /-- The cusp function of a weak form on `Γ(N)` at period `N` is meromorphic at `0`. At the
 degenerate period `N = 0` this holds for every function
