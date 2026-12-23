@@ -49,6 +49,7 @@ restriction to the Cartan subalgebra.
 * `TauCeti.inv_ofLinearEquiv_expAd`: the inverse of the generator `exp (ad x)` is
   `exp (ad (-x))`.
 * `TauCeti.intLieAlgebra_le_iff`: the universal property of `TauCeti.intLieAlgebra`.
+* `TauCeti.intLieAlgebra_induction`: induction on the elements of `Int L`.
 * `TauCeti.map_lie_of_mem_intLieAlgebra`: elements of `Int L` preserve the bracket.
 * `IsSl2Triple.smul_of_mem_intLieAlgebra`: elements of `Int L` carry `sl₂` triples to `sl₂`
   triples.
@@ -114,6 +115,24 @@ theorem intLieAlgebra_le_iff {G : Subgroup (LinearMap.GeneralLinearGroup K L)} :
   refine (Subgroup.closure_le _).trans ⟨fun hG x hx => hG ⟨x, hx, rfl⟩, ?_⟩
   rintro hG _ ⟨x, hx, rfl⟩
   exact hG x hx
+
+/-- **Induction on elements of `Int L`**: a property that holds for every generator `exp (ad x)` and
+is preserved by products and inverses holds on `Int L`. -/
+@[elab_as_elim]
+theorem intLieAlgebra_induction {p : ∀ g, g ∈ intLieAlgebra K L → Prop}
+    (expAd : ∀ x (hx : IsNilpotent (ad K L x)),
+      p _ (ofLinearEquiv_expAd_mem_intLieAlgebra x hx))
+    (one : p 1 (one_mem _))
+    (mul : ∀ g h hg hh, p g hg → p h hh → p (g * h) (mul_mem hg hh))
+    (inv : ∀ g hg, p g hg → p g⁻¹ (inv_mem hg)) {g : LinearMap.GeneralLinearGroup K L}
+    (hg : g ∈ intLieAlgebra K L) : p g hg := by
+  induction hg using Subgroup.closure_induction with
+  | mem _ h =>
+    obtain ⟨x, hx, rfl⟩ := h
+    exact expAd x hx
+  | one => exact one
+  | mul g h hg hh ihg ihh => exact mul g h hg hh ihg ihh
+  | inv g hg ih => exact inv g hg ih
 
 /-! ### Elements of `Int L` are Lie automorphisms -/
 
