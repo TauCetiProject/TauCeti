@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import Mathlib.FieldTheory.SplittingField.IsSplittingField
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.FieldTheory.Galois.FixedField

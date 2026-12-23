@@ -167,13 +167,13 @@ private theorem exists_short_isotropic_prefix {n : ℕ} (b : Module.Basis (Fin (
 `(ℓ (b 0) * ∏ j, ℓ (b j)) ^ 2 < δ ^ (n + 3)` with `0 ≤ δ ≤ 1`, there is a
 nonzero totally isotropic subspace `A`.
 Both `A` and its orthogonal complement are spanned by lattice vectors, with length bounds
-whose product is strictly less than `δ`. -/
+`r ≤ R` whose product is strictly less than `δ`. -/
 theorem exists_short_isotropic_subspace {n : ℕ} (b : Module.Basis (Fin (n + 2)) E (ι → E))
     (hb : ∀ i, b i ∈ V.lattice) (hs : Monotone (V.vectorLength ∘ b))
     {δ : ℝ} (hδ : 0 ≤ δ) (hδ₁ : δ ≤ 1)
     (hsmall : (V.vectorLength (b 0) * ∏ j, V.vectorLength (b j)) ^ 2 < δ ^ (n + 3)) :
     ∃ (A : Submodule E (ι → E)) (r R : ℝ), A ≠ ⊥ ∧ A ≤ A.orthogonalBilin V.gramForm ∧
-      r * R < δ ∧
+      r ≤ R ∧ r * R < δ ∧
       Submodule.span E {x ∈ A | x ∈ V.lattice ∧ V.vectorLength x ≤ r} = A ∧
       Submodule.span E {x ∈ A.orthogonalBilin V.gramForm | x ∈ V.lattice ∧ V.vectorLength x ≤ R} =
         A.orthogonalBilin V.gramForm := by
@@ -185,7 +185,7 @@ theorem exists_short_isotropic_subspace {n : ℕ} (b : Module.Basis (Fin (n + 2)
     refine le_antisymm (Submodule.span_le.mpr fun _ h ↦ h.1) (Submodule.span_mono ?_)
     rintro _ ⟨k, hk, rfl⟩
     exact ⟨Submodule.subset_span ⟨k, hk, rfl⟩, hb k, hs hk⟩
-  refine ⟨A i, _, _, ?_, ?_, hshort, hspan i, ?_⟩
+  refine ⟨A i, _, _, ?_, ?_, hs (Fin.castSucc_le_castSucc_iff.mpr hi), hshort, hspan i, ?_⟩
   · intro hn
     have hmem : b 0 ∈ A i := Submodule.subset_span ⟨0, Fin.zero_le _, rfl⟩
     rw [hn] at hmem
