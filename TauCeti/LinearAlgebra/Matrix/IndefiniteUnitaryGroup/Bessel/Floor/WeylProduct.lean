@@ -56,37 +56,6 @@ end SplitWeyl
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
 
-/-- An element of `Q_{a+1} ∩ H_a` fixes `e_a`: its column `e_a` is that of `1`. -/
-theorem apply_inl_of_mem_partialUnitriangularSubgroup_succ {a : Fin ϱ}
-    {g : unitaryGroupOf (splitGram ϱ T)} (hgQ : g ∈ partialUnitriangularSubgroup ϱ T (a + 1))
-    (hgH : g ∈ floorFixingSubgroup ϱ T a) (i : BesselIndex ϱ κ) :
-    ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
-  by_cases hi : besselFloor i < a
-  · exact apply_row_of_mem_floorFixingSubgroup a.isLt.le hgH hi _
-  · refine mem_partialUnitriangularSubgroup.1 hgQ i _ ?_ (Or.inl ?_)
-    · have ha := a.isLt
-      rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> omega
-    · simp
-
-/-- For an isometry `x` of the split form `S`, `S x = (x⁻¹)ᴴ S`. -/
-theorem splitGram_mul_eq_star_inv_mul (x : unitaryGroupOf (splitGram ϱ T)) :
-    splitGram ϱ T * ((x : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      star (((x⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * splitGram ϱ T := by
-  have h : star ((x : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
-      splitGram ϱ T * ((x : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) = splitGram ϱ T :=
-    mem_unitaryGroupOf_iff.1 x.property
-  calc _ = star (((x⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
-        (star ((x : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
-          splitGram ϱ T * ((x : GL (BesselIndex ϱ κ) R) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) := by
-        rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, ← star_mul, Subgroup.coe_inv, Units.mul_inv,
-          star_one, Matrix.one_mul]
-    _ = _ := by rw [h]
-
 /-- Left multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`
 of the frame Gram matrix. -/
 theorem frameGram_mul_left_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
@@ -98,8 +67,10 @@ theorem frameGram_mul_left_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram 
         a.castSucc a.castSucc := by
   have h (i : BesselIndex ϱ κ) :=
     apply_inl_of_mem_partialUnitriangularSubgroup_succ (inv_mem hQ) (inv_mem hH) i
+  simp only [Subgroup.coe_inv] at h
   simp only [frameGram_apply, besselFrame_castSucc, Subgroup.coe_mul, Units.val_mul]
-  rw [← Matrix.mul_assoc, splitGram_mul_eq_star_inv_mul, Matrix.mul_assoc, Matrix.mul_apply]
+  rw [← Matrix.mul_assoc, mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf x.property,
+    Matrix.mul_assoc, Matrix.mul_apply]
   simp only [Matrix.star_apply, h]
   simp [Matrix.one_apply]
 

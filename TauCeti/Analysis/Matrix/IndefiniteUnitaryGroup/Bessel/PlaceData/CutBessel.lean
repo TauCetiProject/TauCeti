@@ -39,7 +39,6 @@ of the pairing, and the active points and deep vectors at a position.
 
 ## Main results
 
-* `TauCeti.besselU_le_unipotentBelow`: the Bessel unipotent group lies in `𝒩_{<ϱ}`.
 * `TauCeti.PlaceData.headDensity_succ_update`: replacing the entry `a` of both heads by `c`
   multiplies the head density up to `a + 1` by `|c|^{d_a}`.
 * `TauCeti.PlaceData.Gauge.mem_matsOfSize_of_ne_zero`: the integrands of the orbital integrals at
@@ -62,9 +61,7 @@ Adapted from leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apa
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean): the
 definitions, `New.Floors.Gauge.hasMatrixSize_of_ne_zero` and
 `New.Floors.Gauge.inner_besselOrbitalIntegral` from `src/New/Spanning/Frames/Densities.lean`,
-`quotientMeasureFrom_isNear_le` from `src/New/Spanning/Frames/Correlations.lean`, and
-`New.Floors.FloorGroups.unipotentBelow_eq_besselU` from
-`src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`.
+and `quotientMeasureFrom_isNear_le` from `src/New/Spanning/Frames/Correlations.lean`.
 -/
 
 @[expose] public section
@@ -73,25 +70,6 @@ open MeasureTheory Measure Matrix Set ComplexConjugate
 open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
-
-section Level
-
-variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
-
-/-- The unipotent Bessel group lies in `𝒩_{<ϱ}`. -/
-theorem besselU_le_unipotentBelow : besselU ϱ T ≤ unipotentBelow ϱ T ϱ := by
-  have h_level (i : BesselIndex ϱ κ) :
-      (if besselFloor i < ϱ then splitLevel i else ϱ) = splitLevel i := by
-    split_ifs with h
-    · rfl
-    · exact (splitLevel_eq_of_le_besselFloor (not_lt.1 h)).symm
-  intro u hu
-  refine mem_unipotentBelow.2 fun i j hij ↦ ?_
-  rw [h_level, h_level] at hij
-  exact (blockUnitriangular_iff_forall_le.1 ((mem_besselU ϱ T).1 hu)) i j hij
-
-end Level
 
 /-- The correlation `⟪W x, W (d * y)⟫` of two points, the second translated by `d`. -/
 noncomputable def frameCorrelation {G I : Type*} [Mul G] [Fintype I] (W : G → EuclideanSpace ℂ I)
@@ -247,7 +225,7 @@ theorem Gauge.mem_matsOfSize_of_ne_zero (Γ : F.Gauge)
     mul_mem (besselU_le_partialUnitriangularSubgroup ϱ hu')
       (floorFixingSubgroup_le_partialUnitriangularSubgroup ϱ (inv_mem hx))
   refine (hp.mem_matsOfSize_of_splitWeylElement Γ.toGramSize hT F.isUnit_gram le_rfl hη ?_
-    (besselU_le_unipotentBelow hu) (Γ.mem_matsOfSize_of_mem_box hu_box)).1
+    ((unipotentBelow_eq_besselU le_rfl).ge hu) (Γ.mem_matsOfSize_of_mem_box hu_box)).1
   have h := Γ.mem_matsOfSize_of_mem_box hu'_box
   rwa [_root_.mul_inv_rev, ← mul_assoc, ← mul_assoc] at h
 
@@ -313,7 +291,7 @@ theorem quotientMeasureFrom_setOf_isFloorNear_le {V : ℝ≥0∞} (hV : ∀ a : 
     calc F.quotientMeasureFrom l {g | IsFloorNear F.box (ϱ + 2) (g * c)}
         = ∫⁻ σ, F.quotientMeasureFrom (l + 1) {x | IsFloorNear F.box (ϱ + 2) (x * σ * c)}
             ∂F.floorMeasure l := by
-          rw [F.quotientMeasureFrom_eq_mconv (by omega), mconv_apply_eq_lintegral (h_near _ c)]
+          rw [F.quotientMeasureFrom_eq_mconv l, mconv_apply_eq_lintegral (h_near _ c)]
           rfl
       _ ≤ ∫⁻ σ, N.indicator (fun _ ↦ V ^ i) σ ∂F.floorMeasure l := lintegral_mono h_mass
       _ = V ^ i * F.floorMeasure l N := lintegral_indicator_const (h_near _ c) _

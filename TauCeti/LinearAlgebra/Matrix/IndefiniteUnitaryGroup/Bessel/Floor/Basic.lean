@@ -66,7 +66,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `H_{ϱ+1}`; `TauCeti.inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z`: if `s, g ∈ H_ϱ` agree
   on `z`, then `g⁻¹ s ∈ H_{ϱ+1}`; `TauCeti.eq_one_of_mem_besselU_of_forall_apply_eStar`: an
   element of `U` fixing every `e*_b` is `1`.
-* `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `𝒩_a` fixes `e_a`.
+* `TauCeti.apply_inl_of_mem_partialUnitriangularSubgroup_succ`,
+  `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `Q_{a+1} ∩ H_a`, in particular of `𝒩_a`,
+  fixes `e_a`.
 * `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
@@ -468,19 +470,29 @@ theorem inv_mul_mem_floorFixingSubgroup_succ_of_mulVec_z {s g : unitaryGroupOf (
   rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Subgroup.coe_inv,
     Units.inv_mul, one_mulVec]
 
+/-- An element of `Q_{a+1} ∩ H_a` fixes `e_a`: its column `e_a` is that of `1`. -/
+theorem apply_inl_of_mem_partialUnitriangularSubgroup_succ {a : Fin ϱ}
+    {g : unitaryGroupOf (splitGram ϱ T)} (hgQ : g ∈ partialUnitriangularSubgroup ϱ T (a + 1))
+    (hgH : g ∈ floorFixingSubgroup ϱ T a) (i : BesselIndex ϱ κ) :
+    ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
+  by_cases hi : besselFloor i < a
+  · -- the rows of floor below `a` are those of `1`
+    exact apply_row_of_mem_floorFixingSubgroup a.isLt.le hgH hi _
+  · -- in the other rows the level is at least that of `e_a`, and `g` is unitriangular
+    refine mem_partialUnitriangularSubgroup.1 hgQ i _ ?_ (Or.inl ?_)
+    · have ha := a.isLt
+      rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> omega
+    · simp
+
 /-- An element of `𝒩_a` fixes `e_a`: its column `e_a` is that of `1`. -/
 theorem apply_inl_of_mem_floorUnipotent {a : Fin ϱ} {g : unitaryGroupOf (splitGram ϱ T)}
     (hg : g ∈ floorUnipotent ϱ T a) (i : BesselIndex ϱ κ) :
     ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) =
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inl a) := by
   obtain ⟨h_floor, h_unip⟩ := mem_floorUnipotent.1 hg
-  by_cases hi : besselFloor i < a
-  · -- the rows of floor below `a` are those of `1`
-    exact apply_row_of_mem_floorFixingSubgroup a.isLt.le h_floor hi _
-  · -- in the other rows the level is at least that of `e_a`, and `g` is unitriangular
-    refine mem_unipotentBelow.1 h_unip i _ ?_
-    have ha := a.isLt
-    rcases i with c | (k | u) | c <;> simp at hi ⊢ <;> split_ifs <;> omega
+  exact apply_inl_of_mem_partialUnitriangularSubgroup_succ
+    (unipotentBelow_le_partialUnitriangularSubgroup _ _ h_unip) h_floor i
 
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}

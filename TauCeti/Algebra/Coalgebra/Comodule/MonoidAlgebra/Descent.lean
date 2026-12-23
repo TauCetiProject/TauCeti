@@ -133,9 +133,9 @@ theorem weightSpace_monoidAlgebraBaseChange {k K V : Type*} [CommRing k] [CommRi
     rw [DiagonalizableGroup.mem_weightSpace, mem_weightSpace,
       CoalgHom.toLinearMap_eq_ofClass, CoalgHom.id_toLinearMap, TensorProduct.map_id,
       LinearMap.id_apply]
-  rw [← hid, ← DiagonalizableGroup.weightSpace_baseChange V _ πK (fun c ↦ ?_) g]
+  rw [← hid, ← DiagonalizableGroup.weightSpace_baseChange V _ πK (fun c x ↦ ?_) g]
   · exact (DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace (K ⊗[k] V) πK g).symm
-  · exact (MonoidAlgebra.scalarTensorBialgEquiv_tmul k K 1 c).trans (one_smul K _)
+  · simp [πK, MonoidAlgebra.scalarTensorBialgEquiv_tmul, Algebra.ofId_apply]
 
 end MonoidAlgebra
 
