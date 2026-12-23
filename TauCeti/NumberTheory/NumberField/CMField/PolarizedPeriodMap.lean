@@ -515,6 +515,13 @@ def scalarAction : E →+* V →L[ℂ] V :=
   haveI := x.finiteDimensional
   (Module.End.toContinuousLinearMap V).toRingHom.comp x.isPeriodMap.scalarAction
 
+variable (x) in
+/-- Multiplication by `c ∈ E` on `V`, as a linear map, is that of the period map of `x`
+(`TauCeti.CMType.IsPeriodMap.scalarAction`). -/
+theorem coe_scalarAction (c : E) :
+    (x.scalarAction c : V →ₗ[ℂ] V) = x.isPeriodMap.scalarAction c :=
+  (rfl)
+
 /-- The actions of two elements of `E` on `V` commute. -/
 theorem scalarAction_comm (c c' : E) (v : V) :
     x.scalarAction c (x.scalarAction c' v) = x.scalarAction c' (x.scalarAction c v) := by

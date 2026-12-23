@@ -25,8 +25,14 @@ constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), an
 `k` steps by `(max (1 - η * μ) 0) ^ k` times the initial distance. For `0 < μ ≤ K` and
 `η = 2 / (μ + K)`, the factor per step is `(K - μ) / (K + μ)`.
 
+For a `μ`-strongly convex, `K`-smooth `f` with `0 ≤ η` and `η * K ≤ 1`, a gradient step from `x`
+to `y` satisfies the descent inequality
+`2 * η * (f y - f u) ≤ (1 - η * μ) * ‖x - u‖ ^ 2 - ‖y - u‖ ^ 2` for every `u`
+(`StrongConvexOn.mul_apply_gradientStep_sub_le`). It drives the linear rate of Nesterov's
+constant-momentum scheme.
+
 For `0 ≤ μ` and `K`-smooth `f`, `TauCeti.gradientDescent_strongConvex_rate` bounds the
-squared distance to a minimizer under the same step restriction. Its factor per step is
+squared distance to a minimizer for `0 ≤ η` and `η * (μ + K) ≤ 2`. Its factor per step is
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
 and equals one if any of them vanishes.
 

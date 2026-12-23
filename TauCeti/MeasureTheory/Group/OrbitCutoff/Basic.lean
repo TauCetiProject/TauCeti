@@ -52,6 +52,8 @@ values along every orbit sum to one (`MeasureTheory.isOrbitCutoff_count_iff`).
 
 ## Main results
 
+* `MeasureTheory.IsOrbitCutoff.comp_monoidHom`: a cutoff for the image of a subgroup under a
+  homomorphism that is injective on it pulls back to a cutoff for the subgroup.
 * `MeasureTheory.IsOrbitCutoff.measurePreserving_smul`: unfolding, `(β μ) × ν ↦ μ`.
 * `MeasureTheory.IsOrbitCutoff.lintegral_lintegral_smul_mul`,
   `MeasureTheory.IsOrbitCutoff.integral_integral_smul`: unfolding for nonnegative and for integrable
@@ -207,6 +209,25 @@ theorem isOrbitCutoff_count_iff [SMul H X] [MeasurableSingletonClass H] {β : X 
     IsOrbitCutoff (count : Measure H) β ↔ Measurable β ∧ ∀ x : X, ∑' h : H, β (h • x) = 1 := by
   simp only [← lintegral_count]
   exact ⟨fun h ↦ ⟨h.measurable, h.lintegral_smul⟩, fun ⟨hm, h⟩ ↦ ⟨hm, h⟩⟩
+
+/-- **Pullback of an orbit cutoff along a homomorphism.** Let `f : G → G'` be a measurable
+homomorphism that is injective on the subgroup `Γ`. If `β` is an orbit cutoff on `G'` for the
+counting measure of the image `f(Γ)`, then `β ∘ f` is an orbit cutoff on `G` for the counting
+measure of `Γ`. -/
+@[to_additive
+  /-- **Pullback of an additive orbit cutoff along a homomorphism.** Let `f : G → G'` be a
+measurable homomorphism that is injective on the subgroup `Γ`. If `β` is an additive orbit cutoff on
+`G'` for the counting measure of the image `f(Γ)`, then `β ∘ f` is an additive orbit cutoff on `G`
+for the counting measure of `Γ`. -/]
+theorem IsOrbitCutoff.comp_monoidHom {G G' : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] [Group G'] [MeasurableSpace G'] [MeasurableSingletonClass G']
+    {f : G →* G'} (hf : Measurable f) {Γ : Subgroup G} (hΓ : Set.InjOn f Γ) {β : G' → ℝ≥0∞}
+    (hβ : IsOrbitCutoff (count : Measure (Γ.map f)) β) :
+    IsOrbitCutoff (count : Measure Γ) (β ∘ f) := by
+  refine isOrbitCutoff_count_iff.2 ⟨hβ.measurable.comp hf, fun x ↦ ?_⟩
+  rw [← (isOrbitCutoff_count_iff.1 hβ).2 (f x)]
+  simp only [Function.comp_apply, Subgroup.smul_def, smul_eq_mul, map_mul]
+  exact (tsum_image (fun t ↦ β (t * f x)) hΓ).symm
 
 /-- A counting orbit cutoff is pointwise bounded by one, since the identity term occurs in
 its normalized orbit sum. -/
