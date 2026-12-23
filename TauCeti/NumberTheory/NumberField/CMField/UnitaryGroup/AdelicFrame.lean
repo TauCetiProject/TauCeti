@@ -115,6 +115,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
   `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
   u* J v` whenever `P* J P = D`.
+* `TauCeti.FramedHermitianSpace.gram_eq_of_frame_snd_eq`,
+  `TauCeti.FramedHermitianSpace.signs_eq_of_frame_eq`: the finite frame determines `J`, and the
+  frame determines the signs.
 * `TauCeti.FramedHermitianSpace.gramForm_eq_sum`: the Gram pairing as a double sum.
 * `TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_forall_apply_eq_zero`,
   `TauCeti.FramedHermitianSpace.forall_gramForm_eq_zero_iff_of_support`: orthogonality for the Gram
@@ -197,28 +200,17 @@ namespace FramedHermitianSpace
 
 variable {E} {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-- **The Gram matrix of a space with an adelic frame is hermitian**: by the finite frame equation
-`x* J x = 1_n`, its image over the finite adeles is self-adjoint. -/
-theorem isHermitian_gram : V.gram.IsHermitian := by
-  have h : IsSelfAdjoint
-      (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) * V.frame.2) := by
-    rw [V.star_mul_gram_mul_snd]
-    exact .one _
-  exact (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
-    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))).1
-    (V.frame.2.isUnit.isSelfAdjoint_conjugate_iff'.1 h)
+/-- **The Gram matrix of a space with an adelic frame is hermitian**: by the archimedean frame
+equation `x* J x = diag(s)`, its image over the infinite adeles is self-adjoint. -/
+theorem isHermitian_gram : V.gram.IsHermitian :=
+  isHermitian_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E))
+    (fun x ↦ algebraMap_star_comm x) s V.star_mul_gram_mul_fst
 
-/-- **The Gram matrix of a space with an adelic frame is invertible**: the frame pulls its image
-over the finite adeles back to `1_n`. -/
-theorem isUnit_gram : IsUnit V.gram := by
-  have h : IsUnit
-      (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) * V.frame.2) := by
-    rw [V.star_mul_gram_mul_snd]
-    exact isUnit_one
-  -- `𝔸_f` is nontrivial, so `algebraMap E 𝔸_f` is a local homomorphism.
-  have := (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)).nontrivial
-  exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
-    (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
+/-- **The Gram matrix of a space with an adelic frame is invertible**: the archimedean frame pulls
+its image over the infinite adeles back to the invertible `diag(s)`. -/
+theorem isUnit_gram : IsUnit V.gram :=
+  isUnit_of_star_mul_map_mul_eq_diagonal (algebraMap E (InfiniteAdeleRing E)) s
+    V.star_mul_gram_mul_fst
 
 /-- The matrix `J x_∞` is invertible. -/
 theorem isUnit_gram_map_mul_frame_fst :
@@ -242,6 +234,28 @@ theorem star_inv_frame_snd :
     star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
       V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
+
+/-- **The finite frame determines the Gram matrix**: spaces with the same finite frame, of any
+signs, have the same Gram matrix, since `x_f* J x_f = 1`. -/
+theorem gram_eq_of_frame_snd_eq {s' : ι → ℤˣ} {V : FramedHermitianSpace E s}
+    {V' : FramedHermitianSpace E s'} (h : V.frame.2 = V'.frame.2) : V.gram = V'.gram := by
+  have hJ := V.star_inv_frame_snd
+  rw [h, V'.star_inv_frame_snd] at hJ
+  exact Matrix.map_injective
+    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E))
+    (V'.frame.2.isUnit.mul_right_cancel hJ).symm
+
+/-- **The frame determines the signs**: spaces with the same frame have the same signs, since the
+finite frame determines the Gram matrix `J` and `x_∞* J x_∞ = diag(s)`. -/
+theorem signs_eq_of_frame_eq {s' : ι → ℤˣ} {V : FramedHermitianSpace E s}
+    {V' : FramedHermitianSpace E s'} (h : V.frame = V'.frame) : s = s' := by
+  have hd := V.star_mul_gram_mul_fst
+  rw [h, gram_eq_of_frame_snd_eq (congrArg Prod.snd h), V'.star_mul_gram_mul_fst] at hd
+  funext i
+  have hi : algebraMap E (InfiniteAdeleRing E) ((s' i : ℤ) : E) =
+      algebraMap E (InfiniteAdeleRing E) ((s i : ℤ) : E) := by
+    simpa only [map_intCast] using congrFun (diagonal_injective hd) i
+  exact (Units.ext (Int.cast_injective ((algebraMap E (InfiniteAdeleRing E)).injective hi))).symm
 
 /-- At the infinite places, `x⁻¹ J⁻¹ (x*)⁻¹ = diag(s)`: the inverse of the frame equation
 `x* J x = diag(s)`. -/
