@@ -63,9 +63,15 @@ variable (R) in
 theorem lineal_le (H : AddSubgroup M) : (H.lineal R).toAddSubgroup ≤ H :=
   gc_toAddSubgroup_lineal.l_u_le H
 
+end AddSubgroup
+
+namespace Submodule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
 /-- The largest submodule contained in a submodule is the submodule itself. -/
 @[simp]
 theorem lineal_toAddSubgroup (W : Submodule R M) : W.toAddSubgroup.lineal R = W :=
-  le_antisymm (fun _ hx ↦ lineal_le R _ hx) (le_lineal_iff.2 le_rfl)
+  le_antisymm (fun _ hx ↦ AddSubgroup.lineal_le R _ hx) (AddSubgroup.le_lineal_iff.2 le_rfl)
 
-end AddSubgroup
+end Submodule

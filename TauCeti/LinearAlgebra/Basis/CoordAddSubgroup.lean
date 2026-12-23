@@ -103,6 +103,7 @@ theorem coordAddSubgroup_eq_sup (hst : Disjoint s t) : v.coordAddSubgroup s t =
     exact v.apply_mem_coordAddSubgroup (.inr hi)
 
 /-- The span of `v.coordAddSubgroup s t` is the coordinate subspace of `s ∪ t`. -/
+@[simp]
 theorem span_coordAddSubgroup (s t : Set ι) :
     span R (v.coordAddSubgroup s t : Set M) = span R (v '' (s ∪ t)) := by
   refine le_antisymm (span_le.2 fun x hx ↦ ?_) (span_mono ?_)
@@ -111,6 +112,7 @@ theorem span_coordAddSubgroup (s t : Set ι) :
     exact v.apply_mem_coordAddSubgroup hi
 
 /-- The span of `v.coordAddSubgroup s t` has dimension the number of indices in `s ∪ t`. -/
+@[simp↓]
 theorem finrank_span_coordAddSubgroup [StrongRankCondition R] (s t : Set ι) :
     finrank R (span R (v.coordAddSubgroup s t : Set M)) = (s ∪ t).ncard := by
   rw [span_coordAddSubgroup, finrank_span_set_eq_ncard
@@ -124,6 +126,7 @@ variable [Field R] [CharZero R] [AddCommGroup M] [Module R M] (v : Basis ι R M)
 
 /-- For disjoint `s` and `t`, the largest linear subspace contained in `v.coordAddSubgroup s t` is
 the coordinate subspace of `s`. -/
+@[simp]
 theorem lineal_coordAddSubgroup (hst : Disjoint s t) :
     (v.coordAddSubgroup s t).lineal R = span R (v '' s) := by
   refine le_antisymm (fun x hx ↦ ?_) (AddSubgroup.le_lineal_iff.2 ?_)
@@ -141,6 +144,7 @@ theorem lineal_coordAddSubgroup (hst : Disjoint s t) :
 
 /-- For disjoint `s` and `t`, the largest linear subspace contained in `v.coordAddSubgroup s t` has
 dimension the number of indices in `s`. -/
+@[simp↓]
 theorem finrank_lineal_coordAddSubgroup (hst : Disjoint s t) :
     finrank R ((v.coordAddSubgroup s t).lineal R) = s.ncard := by
   rw [v.lineal_coordAddSubgroup hst, finrank_span_set_eq_ncard

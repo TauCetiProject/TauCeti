@@ -16,9 +16,6 @@ the inverse coordinate map to the ambient space. We use Mathlib's
 `Module.Basis.ofZLatticeBasis`, its coordinate formula
 `Module.Basis.ofZLatticeBasis_repr_apply` and
 `LinearMap.exists_leftInverse_of_injective` for this construction.
-
-Equivalently, a discrete subgroup is the integer span of a finite family that is linearly
-independent over `ℝ` (`Submodule.exists_linearIndependent_span_int_eq`).
 -/
 
 public section
@@ -55,25 +52,5 @@ theorem exists_integral_coordinates :
     obtain ⟨y, rfl⟩ := b.equivFun.surjective v
     rw [hb]
     exact (ZLattice.mem_comap ℝ L W.subtype).mp y.property
-
-/-- A discrete `ℤ`-submodule of a finite-dimensional real normed space is the `ℤ`-span of a finite
-family that is linearly independent over `ℝ`. -/
-theorem exists_linearIndependent_span_int_eq :
-    ∃ (k : ℕ) (w : Fin k → E), LinearIndependent ℝ w ∧ span ℤ (Set.range w) = L := by
-  obtain ⟨k, B, D, hDB, hL⟩ := L.exists_integral_coordinates
-  refine ⟨k, B ∘ Pi.basisFun ℝ (Fin k), ?_, le_antisymm (span_le.2 ?_) fun x hx ↦ ?_⟩
-  · exact (Pi.basisFun ℝ (Fin k)).linearIndependent.map' B
-      (LinearMap.ker_eq_bot_of_inverse hDB)
-  · rintro _ ⟨i, rfl⟩
-    exact (hL _).2 ⟨Pi.single i 1, by congr 1; ext j; simp [Pi.single_apply]⟩
-  · obtain ⟨n, rfl⟩ := (hL x).1 hx
-    rw [B.pi_apply_eq_sum_univ]
-    refine sum_mem fun i _ ↦ ?_
-    have hi : B (Pi.basisFun ℝ (Fin k) i) ∈
-        span ℤ (Set.range (B ∘ Pi.basisFun ℝ (Fin k))) := subset_span ⟨i, rfl⟩
-    rw [Int.cast_smul_eq_zsmul]
-    convert zsmul_mem hi (n i) using 3
-    ext j
-    simp [Pi.single_apply, eq_comm]
 
 end Submodule
