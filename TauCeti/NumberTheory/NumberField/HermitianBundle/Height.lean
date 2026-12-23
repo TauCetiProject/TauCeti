@@ -39,8 +39,8 @@ states the height in this form.
 
 * `TauCeti.HermitianMetric.height_smul`: `h(a φ) = h(φ)` for `φ ≠ 0` and `a ∈ K`, `a ≠ 0`.
 * `TauCeti.HermitianMetric.height_comp_le`: `h(ψ ∘ φ) ≤ h(ψ) + h(φ)` when `ψ ∘ φ ≠ 0`.
-* `TauCeti.HermitianMetric.height_le_sum_log_opNorm`: the height of a nonzero map that sends `E`
-  into `F` is at most its archimedean part.
+* `TauCeti.HermitianMetric.height_le_sum_log_opNorm_div_finrank`: the height of a nonzero map that
+  sends `E` into `F` is at most its archimedean part.
 * `TauCeti.HermitianMetric.height_comp_baseChange_comap_le`: restriction along an injective map
   `f : G → E`, for the pullback metric on `G`, does not increase the height when the restriction is
   nonzero.
@@ -150,7 +150,7 @@ theorem height_comp_le {ψ : K ⊗[𝓞 K] F →ₗ[K] K ⊗[𝓞 K] G} {φ : K 
 
 /-- The height of a nonzero map that sends the image of `E` into the image of `F` is at most its
 archimedean part `(∑_σ log ‖φ‖_σ) / [K : ℚ]`. -/
-theorem height_le_sum_log_opNorm {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} (hφ : φ ≠ 0)
+theorem height_le_sum_log_opNorm_div_finrank {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} (hφ : φ ≠ 0)
     (hint : ∀ x : E, ∃ y : F, φ (1 ⊗ₜ x) = 1 ⊗ₜ[𝓞 K] y) :
     h.height h' φ ≤ (∑ σ : K →+* ℂ, Real.log (h.opNorm h' σ φ)) / Module.finrank ℚ K := by
   have hle : absNorm (ofLinearMap φ hφ) ≤ 1 := by
@@ -169,7 +169,7 @@ theorem height_id [Nontrivial (K ⊗[𝓞 K] E)] :
     exact one_ne_zero
   refine le_antisymm ?_ ?_
   · simpa using
-      h.height_le_sum_log_opNorm h hid fun x ↦ ⟨x, LinearMap.id_apply _⟩
+      h.height_le_sum_log_opNorm_div_finrank h hid fun x ↦ ⟨x, LinearMap.id_apply _⟩
   · have hle := h.height_comp_le h h (ψ := LinearMap.id) (φ := LinearMap.id)
       (by rwa [LinearMap.id_comp])
     rwa [LinearMap.id_comp, le_add_iff_nonneg_left] at hle
@@ -182,7 +182,7 @@ theorem height_comp_baseChange_comap_le {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[�
     (h.comap f hf).height h' (φ ∘ₗ f.baseChange K) ≤ h.height h' φ := by
   have hf0 : f.baseChange K ≠ 0 := fun h0 ↦ hφ (by rw [h0, LinearMap.comp_zero])
   refine ((h.comap f hf).height_comp_le h h' hφ).trans (add_le_of_nonpos_right ?_)
-  refine ((h.comap f hf).height_le_sum_log_opNorm h hf0 fun x ↦
+  refine ((h.comap f hf).height_le_sum_log_opNorm_div_finrank h hf0 fun x ↦
     ⟨f x, LinearMap.baseChange_tmul _ _ _⟩).trans ?_
   exact div_nonpos_of_nonpos_of_nonneg
     (Finset.sum_nonpos fun σ _ ↦ Real.log_nonpos ((h.comap f hf).opNorm_nonneg h σ _)
