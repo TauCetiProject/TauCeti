@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Automorphism.HigherGenus
-public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Automorphism
-public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
+public import TauCeti.FieldTheory.FunctionField.GeometricDegree
+public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
+import TauCeti.FieldTheory.FunctionField.Automorphism.HigherGenus
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Automorphism
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
 
 /-!
 # Finiteness of automorphism groups in characteristic zero and in large characteristic
