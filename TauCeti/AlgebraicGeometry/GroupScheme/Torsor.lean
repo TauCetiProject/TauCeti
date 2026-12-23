@@ -14,6 +14,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 public import TauCeti.CategoryTheory.Monoidal.Mod.Faithful
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
 # Torsors under a group scheme
@@ -53,7 +55,8 @@ and no flatness of `G` is needed.
 * `CategoryTheory.MorphismProperty.of_isTorsor`: a property of the structure morphism of `G`
   which is stable under base change and descends along fppf coverings passes to every `G`-torsor;
   in particular `flat_of_isTorsor`, `surjective_of_isTorsor`,
-  `locallyOfFinitePresentation_of_isTorsor`, `isProper_of_isTorsor` and `smooth_of_isTorsor`.
+  `locallyOfFinitePresentation_of_isTorsor`, `isProper_of_isTorsor`, `smooth_of_isTorsor` and
+  `smoothOfRelativeDimension_of_isTorsor`.
 * `TauCeti.GroupScheme.isTorsor_iff`: for `G` flat and locally of finite presentation, the
   torsors are the flat, surjective pseudo-torsors locally of finite presentation over `S`.
 * `TauCeti.GroupScheme.isTorsor_pullback_obj`: the base change of a torsor is a torsor under the
@@ -232,6 +235,14 @@ theorem smooth_of_isTorsor [Smooth G.X.hom] (h : (Scheme.fppfTopology.over S).Is
   have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
     @Smooth.{u}
   exact MorphismProperty.of_isTorsor @Smooth ‹_› h
+
+/-- A torsor under a group scheme smooth of relative dimension `n` is smooth of relative dimension
+`n` over the base. -/
+theorem smoothOfRelativeDimension_of_isTorsor {n : ℕ} [SmoothOfRelativeDimension n G.X.hom]
+    (h : (Scheme.fppfTopology.over S).IsTorsor G X) : SmoothOfRelativeDimension n X.hom := by
+  have := MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    (@SmoothOfRelativeDimension.{u} n)
+  exact MorphismProperty.of_isTorsor (@SmoothOfRelativeDimension n) ‹_› h
 
 /-- For a group scheme `G` flat and locally of finite presentation over `S`, a scheme `X` over `S`
 with an action of `G` is a `G`-torsor for the fppf topology if and only if
