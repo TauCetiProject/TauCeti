@@ -186,8 +186,8 @@ theorem LiesOnCone.aeval_eq_zero_of_transcendental {k ι A B L : Type*} [CommSem
 
 section Forms
 
-variable {k κ ι A B : Type*} [CommRing k] [Fintype ι] [CommRing A] [Algebra k A] [CommRing B]
-  [Algebra k B]
+variable {k κ ι A B : Type*} [CommSemiring k] [Fintype ι] [CommSemiring A] [Algebra k A]
+  [CommSemiring B] [Algebra k B]
 
 /-- The values `∑ i, Λ j i • v i` of the linear forms `Λ` at a tuple `v`. -/
 def evalForms (Λ : κ → ι → k) (v : ι → A) : κ → A := fun j ↦ ∑ i, Λ j i • v i
