@@ -46,10 +46,7 @@ theorem exists_mem_inner_eq_one_of_not_nsmul (w : dual L)
     obtain ⟨g, hg⟩ := TauCeti.isPrimitive_def.mp hx
     refine ⟨_, (g 1 • x : L).property, ?_⟩
     have hg' : dualPairing L w (g 1 • x) = 1 := by
-      calc
-        _ = dualPairing L w x • g 1 := by rw [map_smul, smul_eq_mul, mul_comm, smul_eq_mul]
-        _ = g (dualPairing L w x) := by rw [← map_smul, smul_eq_mul, mul_one]
-        _ = 1 := hg
+      rw [map_smul, smul_eq_mul, Dual.apply_one_mul_eq, hg]
     rw [← dualPairing_cast, hg', Int.cast_one]
   refine (dualPairing L w).exists_isPrimitive_apply_iff.mpr fun p hp ↦ ?_
   by_contra! hdiv
