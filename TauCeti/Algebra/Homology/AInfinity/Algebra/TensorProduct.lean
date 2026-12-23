@@ -738,13 +738,6 @@ theorem tensorDGAlgebra_m_apply (hB : IsDGAlgebra ℬ dB) {n : ℕ} (hn : n ≠ 
 
 end TensorDGAlgebra
 
-private theorem singletonTuple {V : Type*} (f : Fin 1 → V) : ![f 0] = f :=
-  funext (Fin.forall_fin_one.mpr rfl)
-
-private theorem extendFin_apply {V : Type*} [Zero V] {n : ℕ} (f : Fin n → V) (i : Fin n) :
-    Function.extend Fin.val f 0 i.val = f i :=
-  Fin.val_injective.extend_apply f 0 i
-
 private theorem tensorDGAlgebra_trivial_m_of_mem (𝒜 : AInfinityAlgebra R A) {n : ℕ}
     (x : Fin n → A) (b : Fin n → B) (p : Fin n → ℤ)
     (hp : ∀ i, x i ∈ 𝒜.grading.piece (p i)) :
@@ -755,17 +748,22 @@ private theorem tensorDGAlgebra_trivial_m_of_mem (𝒜 : AInfinityAlgebra R A) {
     rw [List.ofFn_succ, List.ofFn_zero, List.prod_cons, List.prod_nil, mul_one]
     have h := 𝒜.tensorDGAlgebra_m_one_apply
       (isDGAlgebra_zero (trivialGrading R B)) (hp 0) (b 0)
-    rw [singletonTuple (fun i ↦ x i ⊗ₜ[R] b i), singletonTuple x] at h
+    have hx : ![x 0] = x := FinVec.etaExpand_eq x
+    have hxb : ![x 0 ⊗ₜ[R] b 0] = fun i ↦ x i ⊗ₜ[R] b i :=
+      FinVec.etaExpand_eq (fun i : Fin 1 ↦ x i ⊗ₜ[R] b i)
+    rw [hxb, hx] at h
     simpa only [LinearMap.zero_apply, TensorProduct.tmul_zero, smul_zero, add_zero] using h
   -- The general formula takes sequences on ℕ but only reads their first n values.
   have h := 𝒜.tensorDGAlgebra_m_apply (isDGAlgebra_zero (trivialGrading R B)) hn
     (Function.extend Fin.val x 0) (Function.extend Fin.val b 0)
     (Function.extend Fin.val p 0) (fun _ ↦ 0)
-    (fun i hi ↦ by rw [extendFin_apply x ⟨i, hi⟩, extendFin_apply p ⟨i, hi⟩]; exact hp _) (by simp)
+    (fun i hi ↦ by
+      rw [Fin.val_injective.extend_apply x 0 ⟨i, hi⟩, Fin.val_injective.extend_apply p 0 ⟨i, hi⟩]
+      exact hp _) (by simp)
   have hs : AInfinity.shuffleExp n (Function.extend Fin.val p 0) (fun _ ↦ 0) = 0 := by
     simp [AInfinity.shuffleExp_def]
   rw [hs] at h
-  simpa only [extendFin_apply, negOnePowCast_zero, one_smul] using h
+  simpa only [Fin.val_injective.extend_apply, negOnePowCast_zero, one_smul] using h
 
 /-- Tensoring with an ordinary algebra in degree zero acts on pure tensors by multiplying
 the second factors in input order. No homogeneity assumption on the first factors is needed. -/
