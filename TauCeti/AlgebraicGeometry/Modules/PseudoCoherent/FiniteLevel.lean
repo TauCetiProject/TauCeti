@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Perfect.Basic
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Complex
-import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
-import TauCeti.Algebra.Homology.Embedding.StupidTrunc
-import TauCeti.CategoryTheory.Triangulated.FiveLemma
+import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 
 /-!
 # `m`-pseudo-coherent objects on a scheme
@@ -19,9 +18,10 @@ Let `X` be a scheme and `m` an integer. An object `E` of the derived category `D
 of `X` has an open neighbourhood `U` carrying a strictly perfect complex `P`
 (`AlgebraicGeometry.Scheme.Modules.isStrictlyPerfect`) and a morphism `f : P ⟶ E|_U` in `D(𝒪_U)`
 which induces isomorphisms `Hⁱ(P) ≅ Hⁱ(E|_U)` for `i > m` and an epimorphism in degree `m`
-(Stacks, Definition 20.47.1, Tag 08CB). The condition only concerns the cohomology of `E` in
-degrees `≥ m`, and it becomes weaker as `m` grows. It is the finite-level refinement of
-pseudo-coherence: a pseudo-coherent object
+(Stacks, Definition 20.47.1, Tag 08CB), that is, which lies in
+`DerivedCategory.homologyEpiIsoAbove`. The cohomological requirements on the approximating
+morphism only involve degrees `≥ m`, and the condition becomes weaker as `m` grows. It is the
+finite-level refinement of pseudo-coherence: a pseudo-coherent object
 (`TauCeti.AlgebraicGeometry.PseudoCoherence.IsPseudoCoherentComplex`), locally represented by a
 bounded above complex of finite free modules, is `m`-pseudo-coherent for every `m`, by the brutal
 truncation of that complex in degrees `≥ m`.
@@ -30,12 +30,17 @@ Stacks phrases the definition with chain maps out of `P`; by the local lifting l
 perfect complexes (Stacks, Tag 08C9) a morphism of `D(𝒪_U)` out of `P` is represented by a chain
 map near each point, so using morphisms of the derived category gives the same notion. As for
 perfect objects, the local derived categories `D(𝒪_U)` are Mathlib's standard model
-`HasDerivedCategory.standard`, and `D(𝒪_X)` is any model.
+`HasDerivedCategory.standard`, and `D(𝒪_X)` is any model. The proofs that the condition may be
+tested on open immersions, is preserved by restriction and is local, and the common-neighbourhood
+step of the triangle rule, are adapted from those for perfect objects in
+`TauCeti.AlgebraicGeometry.Modules.Perfect.Basic`.
 
 ## Main results
 
 * `isPseudoCoherentGE_iff_exists_isOpenImmersion`: the condition may be tested on open immersions
   into `X`.
+* `isPseudoCoherentGE_iff_exists_isStrictlyGE`: the local strictly perfect complexes may be taken
+  to be concentrated in degrees `≥ m`, by `exists_isStrictlyGE_of_homologyEpiIsoAbove`.
 * `isPseudoCoherentGE_derivedRestrict`, `isPseudoCoherentGE_iff_of_isOpenCover`:
   `m`-pseudo-coherence is preserved by restriction to opens and is local on `X`.
 * `isPseudoCoherentGE_mono`: an `m`-pseudo-coherent object is `n`-pseudo-coherent for `m ≤ n`.
@@ -66,138 +71,44 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 universe w w' w'' u
 
-section Conditions
-
-/-- Derived restriction along an open immersion preserves the cohomological conditions defining
-`m`-pseudo-coherence: restriction of module sheaves is exact, so it commutes with cohomology. -/
-private theorem homology_conditions_derivedRestrict {X Y : Scheme.{u}}
-    [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Y.Modules] (φ : Y ⟶ X)
-    [IsOpenImmersion φ] {A B : DerivedCategory X.Modules} (f : A ⟶ B) {m : ℤ}
-    (hf : Epi ((homologyFunctor _ m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f)) :
-    Epi ((homologyFunctor _ m).map (φ.derivedRestrict.map f)) ∧
-      ∀ i, m < i → IsIso ((homologyFunctor _ i).map (φ.derivedRestrict.map f)) := by
-  have key (i : ℤ) : (homologyFunctor _ i).map (φ.derivedRestrict.map f) =
-      ((restrictFunctor φ).mapDerivedCategoryCompHomologyFunctorIso i).hom.app A ≫
-        (restrictFunctor φ).map ((homologyFunctor _ i).map f) ≫
-          ((restrictFunctor φ).mapDerivedCategoryCompHomologyFunctorIso i).inv.app B :=
-    (NatIso.naturality_2 ((restrictFunctor φ).mapDerivedCategoryCompHomologyFunctorIso i) f).symm
-  obtain ⟨h₁, h₂⟩ := hf
-  refine ⟨by rw [key]; infer_instance, fun i hi ↦ ?_⟩
-  have := h₂ i hi
-  rw [key]
-  infer_instance
-
-/-- The cohomological conditions defining `m`-pseudo-coherence are stable under composition. -/
-private theorem homology_conditions_comp_of {C : Type*} [Category* C] [Abelian C]
-    [HasDerivedCategory.{w} C] {A B B' : DerivedCategory C} (g : A ⟶ B) (f : B ⟶ B') {m : ℤ}
-    (hg : Epi ((homologyFunctor C m).map g) ∧ ∀ i, m < i → IsIso ((homologyFunctor C i).map g))
-    (hf : Epi ((homologyFunctor C m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor C i).map f)) :
-    Epi ((homologyFunctor C m).map (g ≫ f)) ∧
-      ∀ i, m < i → IsIso ((homologyFunctor C i).map (g ≫ f)) := by
-  obtain ⟨hg₁, hg₂⟩ := hg
-  obtain ⟨hf₁, hf₂⟩ := hf
-  refine ⟨by rw [Functor.map_comp]; infer_instance, fun i hi ↦ ?_⟩
-  have := hg₂ i hi
-  have := hf₂ i hi
-  rw [Functor.map_comp]
-  infer_instance
-
-/-- The cohomological conditions defining `m`-pseudo-coherence imply those defining
-`n`-pseudo-coherence for `m ≤ n`. -/
-private theorem homology_conditions_mono {C : Type*} [Category* C] [Abelian C]
-    [HasDerivedCategory.{w} C] {A B : DerivedCategory C} {f : A ⟶ B} {m n : ℤ} (h : m ≤ n)
-    (hf : Epi ((homologyFunctor C m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor C i).map f)) :
-    Epi ((homologyFunctor C n).map f) ∧ ∀ i, n < i → IsIso ((homologyFunctor C i).map f) := by
-  obtain ⟨hf₁, hf₂⟩ := hf
-  refine ⟨?_, fun i hi ↦ hf₂ i (by omega)⟩
-  rcases h.eq_or_lt with rfl | hlt
-  · exact hf₁
-  · have := hf₂ n hlt
-    infer_instance
-
-/-- The inclusion `σ^{≥ n + 1} K ⟶ K` of a brutal truncation satisfies the cohomological
-conditions defining `(n + 1)`-pseudo-coherence. -/
-private theorem homology_conditions_Q_map_ιStupidTrunc {C : Type*} [Category* C] [Abelian C]
-    [HasDerivedCategory.{w} C] (K : CochainComplex C ℤ) (n : ℤ) :
-    Epi ((homologyFunctor C (n + 1)).map
-      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))) ∧
-      ∀ i, n + 1 < i → IsIso ((homologyFunctor C i).map
-        (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))) := by
-  -- Cohomology of `Q.map ι` is the cohomology of the chain map `ι`.
-  have key (i : ℤ) : (homologyFunctor C i).map
-      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1)))) =
-      (homologyFunctorFactors C i).hom.app _ ≫
-        HomologicalComplex.homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i ≫
-          (homologyFunctorFactors C i).inv.app _ :=
-    (NatIso.naturality_2 (homologyFunctorFactors C i) _).symm
-  refine ⟨?_, fun i hi ↦ ?_⟩
-  · have := K.epi_homologyMap_ιStupidTruncGE n (n + 1) (by omega)
-    rw [key]
-    infer_instance
-  · have := K.isIso_homologyMap_ιStupidTruncGE n i hi
-    rw [key]
-    infer_instance
-
-/-- An isomorphism satisfies the cohomological conditions defining `m`-pseudo-coherence. -/
-private theorem homology_conditions_of_isIso {C : Type*} [Category* C] [Abelian C]
-    [HasDerivedCategory.{w} C] {A B : DerivedCategory C} (f : A ⟶ B) [IsIso f] (m : ℤ) :
-    Epi ((homologyFunctor C m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor C i).map f) :=
-  ⟨inferInstance, fun _ _ ↦ inferInstance⟩
-
-/-- Composing with isomorphisms on both sides preserves the cohomological conditions defining
-`m`-pseudo-coherence. -/
-private theorem homology_conditions_comp {C : Type*} [Category* C] [Abelian C]
-    [HasDerivedCategory.{w} C] {A A' B B' : DerivedCategory C} (a : A' ⟶ A) [IsIso a]
-    (f : A ⟶ B) (b : B ⟶ B') [IsIso b] {m : ℤ}
-    (hf : Epi ((homologyFunctor C m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor C i).map f)) :
-    Epi ((homologyFunctor C m).map (a ≫ f ≫ b)) ∧
-      ∀ i, m < i → IsIso ((homologyFunctor C i).map (a ≫ f ≫ b)) :=
-  homology_conditions_comp_of _ _ (homology_conditions_of_isIso a m)
-    (homology_conditions_comp_of _ _ hf (homology_conditions_of_isIso b m))
-
-end Conditions
-
 variable {X Y : Scheme.{u}} [HasDerivedCategory.{w} X.Modules]
 
 /-- An object `E` of `D(𝒪_X)` is **`m`-pseudo-coherent** if every point of `X` has an open
 neighbourhood `U` with a strictly perfect complex `P` on `U` and a morphism `f : P ⟶ E|_U` in
 `D(𝒪_U)` inducing isomorphisms `Hⁱ(P) ≅ Hⁱ(E|_U)` for `i > m` and an epimorphism
-`Hᵐ(P) ⟶ Hᵐ(E|_U)` (Stacks, Definition 20.47.1, Tag 08CB; TT90, Definition 2.2.8). Here `D(𝒪_U)`
-is Mathlib's standard model `HasDerivedCategory.standard`. -/
+`Hᵐ(P) ⟶ Hᵐ(E|_U)`, that is, lying in `DerivedCategory.homologyEpiIsoAbove` (Stacks,
+Definition 20.47.1, Tag 08CB; TT90, Definition 2.2.8). Here `D(𝒪_U)` is Mathlib's standard model
+`HasDerivedCategory.standard`. -/
 def isPseudoCoherentGE (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] (m : ℤ) :
     ObjectProperty (DerivedCategory X.Modules) :=
   fun E ↦ ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ ∃ P : CochainComplex U.toScheme.Modules ℤ,
     isStrictlyPerfect U P ∧
       letI := HasDerivedCategory.standard U.toScheme.Modules
-      ∃ f : Q.obj P ⟶ U.ι.derivedRestrict.obj E,
-        Epi ((homologyFunctor _ m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f)
+      ∃ f : Q.obj P ⟶ U.ι.derivedRestrict.obj E, homologyEpiIsoAbove _ m f
 
 /-- Unfolding of `isPseudoCoherentGE`. -/
 theorem isPseudoCoherentGE_iff (m : ℤ) (E : DerivedCategory X.Modules) :
     isPseudoCoherentGE X m E ↔ ∀ x : X, ∃ U : X.Opens, x ∈ U ∧
       ∃ P : CochainComplex U.toScheme.Modules ℤ, isStrictlyPerfect U P ∧
         letI := HasDerivedCategory.standard U.toScheme.Modules
-        ∃ f : Q.obj P ⟶ U.ι.derivedRestrict.obj E,
-          Epi ((homologyFunctor _ m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f) :=
+        ∃ f : Q.obj P ⟶ U.ι.derivedRestrict.obj E, homologyEpiIsoAbove _ m f :=
   Iff.rfl
 
 /-- A strictly perfect complex `P` on `V` with a morphism to the restriction of `E` along an open
-immersion `g : V ⟶ X` satisfying the cohomological conditions of `m`-pseudo-coherence restricts,
-along an open immersion `φ : W ⟶ V`, to such data on `W` for the restriction of `E` along
-`φ ≫ g`. -/
+immersion `g : V ⟶ X` lying in `DerivedCategory.homologyEpiIsoAbove _ m` restricts, along an open
+immersion `φ : W ⟶ V`, to such data on `W` for the restriction of `E` along `φ ≫ g`. -/
 private theorem exists_restrict_restrict {V W : Scheme.{u}} [HasDerivedCategory.{w'} V.Modules]
     [HasDerivedCategory.{w''} W.Modules] (g : V ⟶ X) [IsOpenImmersion g] (φ : W ⟶ V)
     [IsOpenImmersion φ] (k : W ⟶ X) [IsOpenImmersion k] (hk : φ ≫ g = k)
     {E : DerivedCategory X.Modules} {m : ℤ} {P : CochainComplex V.Modules ℤ}
     (hP : isStrictlyPerfect V P) (f : Q.obj P ⟶ g.derivedRestrict.obj E)
-    (hf : Epi ((homologyFunctor _ m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f)) :
+    (hf : homologyEpiIsoAbove _ m f) :
     ∃ P' : CochainComplex W.Modules ℤ, isStrictlyPerfect W P' ∧
-      ∃ f' : Q.obj P' ⟶ k.derivedRestrict.obj E,
-        Epi ((homologyFunctor _ m).map f') ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f') :=
-  ⟨_, isStrictlyPerfect_restrict φ hP, _,
-    homology_conditions_comp ((restrictFunctor φ).mapDerivedCategoryFactors.app P).inv
-      (φ.derivedRestrict.map f) ((Scheme.Hom.derivedRestrictComp φ g k hk).hom.app E)
-      (homology_conditions_derivedRestrict φ f hf)⟩
+      ∃ f' : Q.obj P' ⟶ k.derivedRestrict.obj E, homologyEpiIsoAbove _ m f' :=
+  ⟨_, isStrictlyPerfect_restrict φ hP, _, MorphismProperty.RespectsIso.precomp _
+    ((restrictFunctor φ).mapDerivedCategoryFactors.app P).inv _
+    (MorphismProperty.RespectsIso.postcomp _ ((Scheme.Hom.derivedRestrictComp φ g k hk).hom.app E)
+      _ ((restrictFunctor φ).homologyEpiIsoAbove_mapDerivedCategory_map hf))⟩
 
 /-- The `m`-pseudo-coherence of an object of `D(𝒪_X)` may be tested on open immersions into
 `X`. -/
@@ -205,8 +116,7 @@ theorem isPseudoCoherentGE_iff_exists_isOpenImmersion (m : ℤ) (E : DerivedCate
     isPseudoCoherentGE X m E ↔ ∀ x : X, ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j),
       x ∈ j.opensRange ∧ ∃ P : CochainComplex V.Modules ℤ, isStrictlyPerfect V P ∧
         letI := HasDerivedCategory.standard V.Modules
-        ∃ f : Q.obj P ⟶ j.derivedRestrict.obj E,
-          Epi ((homologyFunctor _ m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f) := by
+        ∃ f : Q.obj P ⟶ j.derivedRestrict.obj E, homologyEpiIsoAbove _ m f := by
   refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
   · obtain ⟨U, hx, P, hP, hf⟩ := h x
     exact ⟨U, U.ι, inferInstance, by rwa [Scheme.Opens.opensRange_ι], P, hP, hf⟩
@@ -223,7 +133,7 @@ instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] (m : ℤ) :
     obtain ⟨U, hx, P, hP, f, hf⟩ := h x
     let := HasDerivedCategory.standard U.toScheme.Modules
     exact ⟨U, hx, P, hP, _,
-      homology_conditions_comp (𝟙 _) f (U.ι.derivedRestrict.map e.hom) hf⟩
+      MorphismProperty.RespectsIso.postcomp _ (U.ι.derivedRestrict.map e.hom) f hf⟩
 
 /-- `m`-pseudo-coherence is preserved by derived restriction along an open immersion. -/
 theorem isPseudoCoherentGE_derivedRestrict [HasDerivedCategory.{w'} Y.Modules] (f : Y ⟶ X)
@@ -236,8 +146,8 @@ theorem isPseudoCoherentGE_derivedRestrict [HasDerivedCategory.{w'} Y.Modules] (
   -- Both restrictions of `E` to `f ⁻¹ᵁ U` factor through `U`, along `f ∣_ U`.
   obtain ⟨P', hP', g', hg'⟩ := exists_restrict_restrict U.ι (f ∣_ U) _ (morphismRestrict_ι f U)
     hP g hg
-  exact ⟨f ⁻¹ᵁ U, hy, P', hP', _, homology_conditions_comp (𝟙 _) g'
-    ((Scheme.Hom.derivedRestrictComp (f ⁻¹ᵁ U).ι f _ rfl).inv.app E) hg'⟩
+  exact ⟨f ⁻¹ᵁ U, hy, P', hP', _, MorphismProperty.RespectsIso.postcomp _
+    ((Scheme.Hom.derivedRestrictComp (f ⁻¹ᵁ U).ι f _ rfl).inv.app E) g' hg'⟩
 
 /-- `m`-pseudo-coherence is local: for an open cover `U` of `X`, an object of `D(𝒪_X)` is
 `m`-pseudo-coherent exactly when its derived restriction to every `U i` is. -/
@@ -252,8 +162,8 @@ theorem isPseudoCoherentGE_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
   obtain ⟨V, hV, P, hP, f, hf⟩ := h i ⟨x, hi⟩
   let := HasDerivedCategory.standard V.toScheme.Modules
   exact ⟨V, V.ι ≫ (U i).ι, inferInstance, ⟨⟨⟨x, hi⟩, hV⟩, rfl⟩, P, hP, _,
-    homology_conditions_comp (𝟙 _) f
-      ((Scheme.Hom.derivedRestrictComp V.ι (U i).ι _ rfl).hom.app E) hf⟩
+    MorphismProperty.RespectsIso.postcomp _
+      ((Scheme.Hom.derivedRestrictComp V.ι (U i).ι _ rfl).hom.app E) f hf⟩
 
 /-- An `m`-pseudo-coherent object is `n`-pseudo-coherent for every `n ≥ m`. -/
 theorem isPseudoCoherentGE_mono {m n : ℤ} (h : m ≤ n) :
@@ -261,7 +171,7 @@ theorem isPseudoCoherentGE_mono {m n : ℤ} (h : m ≤ n) :
   intro E hE x
   obtain ⟨U, hx, P, hP, f, hf⟩ := hE x
   let := HasDerivedCategory.standard U.toScheme.Modules
-  exact ⟨U, hx, P, hP, f, homology_conditions_mono h hf⟩
+  exact ⟨U, hx, P, hP, f, homologyEpiIsoAbove_monotone h _ hf⟩
 
 /-- If `E` is `m`-pseudo-coherent, then its shift `E[k]` is `n`-pseudo-coherent for
 `n + k = m`. -/
@@ -269,16 +179,18 @@ theorem isPseudoCoherentGE_shift {m : ℤ} {E : DerivedCategory X.Modules}
     (hE : isPseudoCoherentGE X m E) (k n : ℤ) (h : n + k = m) :
     isPseudoCoherentGE X n (E⟦k⟧) := by
   intro x
-  obtain ⟨U, hx, P, hP, f, hf₁, hf₂⟩ := hE x
+  obtain ⟨U, hx, P, hP, f, hf⟩ := hE x
   let := HasDerivedCategory.standard U.toScheme.Modules
+  obtain ⟨hf₁, hf₂⟩ := (homologyEpiIsoAbove_iff f).1 hf
   -- Cohomology of the shifted morphism in degree `a` is cohomology of `f` in degree `k + a`.
   have key (a a' : ℤ) (ha : k + a = a') : (homologyFunctor _ a).map (f⟦k⟧') =
       ((homologyFunctor _ 0).shiftIso k a a' ha).hom.app _ ≫ (homologyFunctor _ a').map f ≫
         ((homologyFunctor _ 0).shiftIso k a a' ha).inv.app _ :=
     (NatIso.naturality_2 ((homologyFunctor _ 0).shiftIso k a a' ha) f).symm
   refine ⟨U, hx, P⟦k⟧, (isStrictlyPerfect U).le_shift k P hP, _,
-    homology_conditions_comp ((Q.commShiftIso k).app P).hom (f⟦k⟧')
-      ((U.ι.derivedRestrict.commShiftIso k).app E).inv ⟨?_, fun i hi ↦ ?_⟩⟩
+    MorphismProperty.RespectsIso.precomp _ ((Q.commShiftIso k).app P).hom _
+      (MorphismProperty.RespectsIso.postcomp _ ((U.ι.derivedRestrict.commShiftIso k).app E).inv
+        (f⟦k⟧') ((homologyEpiIsoAbove_iff _).2 ⟨?_, fun i hi ↦ ?_⟩))⟩
   · rw [key n m (by omega)]
     infer_instance
   · have := hf₂ (k + i) (by omega)
@@ -301,8 +213,7 @@ theorem isPseudoCoherentGE_of_isZero_homology {m : ℤ} {E : DerivedCategory X.M
   let := HasDerivedCategory.standard (⊤ : X.Opens).toScheme.Modules
   have hz (i : ℤ) (hi : m ≤ i) :
       IsZero ((homologyFunctor _ i).obj ((⊤ : X.Opens).ι.derivedRestrict.obj E)) :=
-    (((restrictFunctor _).mapDerivedCategoryCompHomologyFunctorIso i).app E).isZero_iff.2
-      ((restrictFunctor _).map_isZero (hE i hi))
+    (restrictFunctor (⊤ : X.Opens).ι).isZero_homologyFunctor_obj_mapDerivedCategory_obj (hE i hi)
   have h0 (i : ℤ) : IsZero ((homologyFunctor _ i).obj
       (Q.obj (0 : CochainComplex (⊤ : X.Opens).toScheme.Modules ℤ))) :=
     Functor.map_isZero _ (Q.map_isZero (isZero_zero _))
@@ -311,8 +222,8 @@ theorem isPseudoCoherentGE_of_isZero_homology {m : ℤ} {E : DerivedCategory X.M
         (⊤ : X.Opens).ι.derivedRestrict.obj E) : IsIso ((homologyFunctor _ i).map f) :=
     isIso_of_source_target_iso_zero _ (h0 i).isoZero (hz i hi).isoZero
   have := hiso m le_rfl 0
-  exact ⟨⊤, trivial, 0, isStrictlyPerfect_zero _, 0, inferInstance,
-    fun i hi ↦ hiso i hi.le 0⟩
+  exact ⟨⊤, trivial, 0, isStrictlyPerfect_zero _, 0,
+    (homologyEpiIsoAbove_iff _).2 ⟨inferInstance, fun i hi ↦ hiso i hi.le 0⟩⟩
 
 /-- The `m`-pseudo-coherent objects of `D(𝒪_X)` contain the zero object. -/
 instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] (m : ℤ) :
@@ -325,56 +236,43 @@ theorem isPerfect_le_isPseudoCoherentGE (m : ℤ) : isPerfect X ≤ isPseudoCohe
   intro E hE x
   obtain ⟨U, hx, P, hP, ⟨e⟩⟩ := (isPerfect_iff E).1 hE x
   let := HasDerivedCategory.standard U.toScheme.Modules
-  exact ⟨U, hx, P, hP, e.hom, inferInstance, fun _ _ ↦ inferInstance⟩
+  exact ⟨U, hx, P, hP, e.hom, MorphismProperty.of_isIso _ e.hom⟩
+
+/-- A strictly perfect complex `P` with a morphism `f : P ⟶ E` lying in
+`DerivedCategory.homologyEpiIsoAbove _ m` may be replaced by one concentrated in degrees `≥ a`, for
+any `a ≤ m`: precompose `f` with the inclusion of the brutal truncation of `P` in degrees `≥ a`. -/
+theorem exists_isStrictlyGE_of_homologyEpiIsoAbove {U : Scheme.{u}}
+    [HasDerivedCategory.{w'} U.Modules] {P : CochainComplex U.Modules ℤ}
+    (hP : isStrictlyPerfect U P) {E : DerivedCategory U.Modules} (f : Q.obj P ⟶ E) {m : ℤ}
+    (hf : homologyEpiIsoAbove _ m f) (a : ℤ) (ha : a ≤ m) :
+    ∃ P' : CochainComplex U.Modules ℤ, isStrictlyPerfect U P' ∧ P'.IsStrictlyGE a ∧
+      ∃ f' : Q.obj P' ⟶ E, homologyEpiIsoAbove _ m f' := by
+  obtain ⟨n, rfl⟩ : ∃ n, a = n + 1 := ⟨a - 1, by omega⟩
+  obtain ⟨hb, hfl⟩ := (isStrictlyPerfect_iff P).1 hP
+  obtain ⟨_, b, _, _⟩ := (CochainComplex.bounded_iff _ P).1 hb
+  exact ⟨_, isStrictlyPerfect_stupidTrunc_embeddingUpIntGE b (n + 1) fun i _ ↦ hfl i,
+    inferInstance, _, (homologyEpiIsoAbove _ m).comp_mem _ f
+      (homologyEpiIsoAbove_monotone ha _ (homologyEpiIsoAbove_Q_map_ιStupidTrunc P n)) hf⟩
+
+/-- The strictly perfect complexes witnessing `m`-pseudo-coherence may be taken to be concentrated
+in degrees `≥ m`. -/
+theorem isPseudoCoherentGE_iff_exists_isStrictlyGE (m : ℤ) (E : DerivedCategory X.Modules) :
+    isPseudoCoherentGE X m E ↔ ∀ x : X, ∃ U : X.Opens, x ∈ U ∧
+      ∃ P : CochainComplex U.toScheme.Modules ℤ, isStrictlyPerfect U P ∧ P.IsStrictlyGE m ∧
+        letI := HasDerivedCategory.standard U.toScheme.Modules
+        ∃ f : Q.obj P ⟶ U.ι.derivedRestrict.obj E, homologyEpiIsoAbove _ m f := by
+  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
+  · obtain ⟨U, hx, P, hP, f, hf⟩ := h x
+    let := HasDerivedCategory.standard U.toScheme.Modules
+    obtain ⟨P', hP', hP'm, f', hf'⟩ :=
+      exists_isStrictlyGE_of_homologyEpiIsoAbove hP f hf m le_rfl
+    exact ⟨U, hx, P', hP', hP'm, f', hf'⟩
+  · obtain ⟨U, hx, P, hP, -, hf⟩ := h x
+    exact ⟨U, hx, P, hP, hf⟩
 
 section Triangle
 
 open Pretriangulated
-
-/-- The strictly perfect complex in the cohomological conditions of `m`-pseudo-coherence may be
-replaced by one concentrated in degrees `≥ a`, for any `a ≤ m`: precompose with the inclusion of
-its brutal truncation in degrees `≥ a`. -/
-private theorem exists_isStrictlyGE {U : Scheme.{u}} [HasDerivedCategory.{w'} U.Modules]
-    {P : CochainComplex U.Modules ℤ} (hP : isStrictlyPerfect U P) {E : DerivedCategory U.Modules}
-    (f : Q.obj P ⟶ E) {m : ℤ}
-    (hf : Epi ((homologyFunctor _ m).map f) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f))
-    (a : ℤ) (ha : a ≤ m) :
-    ∃ P' : CochainComplex U.Modules ℤ, isStrictlyPerfect U P' ∧ P'.IsStrictlyGE a ∧
-      ∃ f' : Q.obj P' ⟶ E,
-        Epi ((homologyFunctor _ m).map f') ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f') := by
-  obtain ⟨n, rfl⟩ : ∃ n, a = n + 1 := ⟨a - 1, by omega⟩
-  obtain ⟨hb, hfl⟩ := (isStrictlyPerfect_iff P).1 hP
-  obtain ⟨_, b, _, _⟩ := (CochainComplex.bounded_iff _ P).1 hb
-  exact ⟨_, isStrictlyPerfect_stupidTrunc_embeddingUpIntGE b hfl (n + 1), inferInstance, _,
-    homology_conditions_comp_of _ f
-      (homology_conditions_mono ha (homology_conditions_Q_map_ιStupidTrunc P n)) hf⟩
-
-/-- The cone step of the triangle rule: if a chain map `c : P₁ ⟶ P₂` covers the first morphism of
-a distinguished triangle `K ⟶ L ⟶ M ⟶ K[1]` through morphisms `P₁ ⟶ K` and `P₂ ⟶ L` satisfying
-the conditions of `(m + 1)`- and `m`-pseudo-coherence, then the mapping cone of `c` maps to `M`
-satisfying the conditions of `m`-pseudo-coherence. -/
-private theorem exists_mappingCone {V : Scheme.{u}} [HasDerivedCategory.{w'} V.Modules]
-    (T : Triangle (DerivedCategory V.Modules)) (hT : T ∈ distTriang _) {m : ℤ}
-    {P₁ P₂ : CochainComplex V.Modules ℤ} (f₁ : Q.obj P₁ ⟶ T.obj₁)
-    (hf₁ : Epi ((homologyFunctor _ (m + 1)).map f₁) ∧
-      ∀ i, m + 1 < i → IsIso ((homologyFunctor _ i).map f₁))
-    (f₂ : Q.obj P₂ ⟶ T.obj₂)
-    (hf₂ : Epi ((homologyFunctor _ m).map f₂) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f₂))
-    (c : P₁ ⟶ P₂) (hc : Q.map c ≫ f₂ = f₁ ≫ T.mor₁) :
-    ∃ f₃ : Q.obj (CochainComplex.mappingCone c) ⟶ T.obj₃,
-      Epi ((homologyFunctor _ m).map f₃) ∧ ∀ i, m < i → IsIso ((homologyFunctor _ i).map f₃) := by
-  have hc' := mappingCone_triangle_distinguished c
-  obtain ⟨f₃, h₂, h₃⟩ := complete_distinguished_triangle_morphism _ T hc' hT f₁ f₂ hc
-  let φ := Triangle.homMk _ T f₁ f₂ f₃ hc h₂ h₃
-  let H := homologyFunctor V.Modules 0
-  have hmono (i : ℤ) (hi : m < i) : Mono ((H.shift i).map φ.hom₂) := by
-    have := hf₂.2 i hi
-    exact (inferInstance : Mono ((homologyFunctor V.Modules i).map f₂))
-  -- Compare the long exact cohomology sequences of the two triangles.
-  refine ⟨f₃, H.epi_shift_map_hom₃ hc' hT φ m (m + 1) rfl hf₂.1 hf₁.1 (hmono _ (by omega)),
-    fun i hi ↦ H.isIso_shift_map_hom₃ hc' hT φ i (i + 1) rfl
-      (homology_conditions_mono (show m + 1 ≤ i by omega) hf₁).1 (hf₂.2 i hi)
-      (hf₁.2 (i + 1) (by omega)) (hmono _ (by omega))⟩
 
 /-- An `(m + 1)`-pseudo-coherent `K` and an `m`-pseudo-coherent `L` have data on a common open
 neighbourhood `U` of each point, the strictly perfect complex for `K` concentrated in degrees
@@ -384,12 +282,8 @@ private theorem exists_common {K L : DerivedCategory X.Modules} {m : ℤ}
     ∃ U : X.Opens, x ∈ U ∧ ∃ P₁ P₂ : CochainComplex U.toScheme.Modules ℤ,
       isStrictlyPerfect U P₁ ∧ P₁.IsStrictlyGE m ∧ isStrictlyPerfect U P₂ ∧
         letI := HasDerivedCategory.standard U.toScheme.Modules
-        ∃ f₁ : Q.obj P₁ ⟶ U.ι.derivedRestrict.obj K,
-          (Epi ((homologyFunctor _ (m + 1)).map f₁) ∧
-            ∀ i, m + 1 < i → IsIso ((homologyFunctor _ i).map f₁)) ∧
-          ∃ f₂ : Q.obj P₂ ⟶ U.ι.derivedRestrict.obj L,
-            Epi ((homologyFunctor _ m).map f₂) ∧
-              ∀ i, m < i → IsIso ((homologyFunctor _ i).map f₂) := by
+        ∃ f₁ : Q.obj P₁ ⟶ U.ι.derivedRestrict.obj K, homologyEpiIsoAbove _ (m + 1) f₁ ∧
+          ∃ f₂ : Q.obj P₂ ⟶ U.ι.derivedRestrict.obj L, homologyEpiIsoAbove _ m f₂ := by
   obtain ⟨U₁, hx₁, P₁, hP₁, f₁, hf₁⟩ := h₁ x
   obtain ⟨U₂, hx₂, P₂, hP₂, f₂, hf₂⟩ := h₂ x
   let U := U₁ ⊓ U₂
@@ -400,7 +294,8 @@ private theorem exists_common {K L : DerivedCategory X.Modules} {m : ℤ}
     (X.homOfLE (inf_le_left : U ≤ U₁)) U.ι (X.homOfLE_ι _) hP₁ f₁ hf₁
   obtain ⟨Q₂, hQ₂, g₂, hg₂⟩ := exists_restrict_restrict U₂.ι
     (X.homOfLE (inf_le_right : U ≤ U₂)) U.ι (X.homOfLE_ι _) hP₂ f₂ hf₂
-  obtain ⟨R, hR, hRm, k, hk⟩ := exists_isStrictlyGE hQ₁ g₁ hg₁ m (by omega)
+  obtain ⟨R, hR, hRm, k, hk⟩ :=
+    exists_isStrictlyGE_of_homologyEpiIsoAbove hQ₁ g₁ hg₁ m (by omega)
   exact ⟨U, ⟨hx₁, hx₂⟩, R, Q₂, hR, hRm, hQ₂, k, hk, g₂, hg₂⟩
 
 /-- **Triangles of `m`-pseudo-coherent objects** (Stacks, Section 20.47). In a
@@ -414,7 +309,8 @@ theorem isPseudoCoherentGE_obj₃ {T : Triangle (DerivedCategory X.Modules)}
   let := HasDerivedCategory.standard U.toScheme.Modules
   obtain ⟨hRb, hRfl⟩ := (isStrictlyPerfect_iff R).1 hR
   -- Lift `R ⟶ K|_U ⟶ L|_U` through `Q₂ ⟶ L|_U` near `x`.
-  obtain ⟨V, j, _, hxV, hlift⟩ := exists_restrict_derivedRestrict_lift hRb hRfl m g₂ hg₂.1 hg₂.2
+  obtain ⟨hg₂₁, hg₂₂⟩ := (homologyEpiIsoAbove_iff g₂).1 hg₂
+  obtain ⟨V, j, _, hxV, hlift⟩ := exists_restrict_derivedRestrict_lift hRb hRfl m g₂ hg₂₁ hg₂₂
     (k ≫ U.ι.derivedRestrict.map T.mor₁) (⟨x, hx⟩ : U)
   obtain ⟨y, hy⟩ := Scheme.Hom.mem_opensRange.mp hxV
   let := HasDerivedCategory.standard V.Modules
@@ -439,18 +335,20 @@ theorem isPseudoCoherentGE_obj₃ {T : Triangle (DerivedCategory X.Modules)}
       rw [hc, Iso.inv_hom_id_app_assoc]
     simp only [hQc, u₁, u₂, G, Functor.mapTriangle_obj, Triangle.mk_mor₁, Functor.comp_map,
       Category.assoc, Iso.hom_inv_id_app_assoc, ← Functor.map_comp, hh]
-  obtain ⟨f₃, hf₃⟩ := exists_mappingCone _ (G.map_distinguished T hT) u₁
-    (homology_conditions_comp_of _ _ (homology_conditions_of_isIso _ _)
-      (homology_conditions_derivedRestrict j' _ (homology_conditions_derivedRestrict j k hk)))
-    u₂ (homology_conditions_comp_of _ _ (homology_conditions_of_isIso _ _)
-      (homology_conditions_derivedRestrict j' _ (homology_conditions_derivedRestrict j g₂ hg₂)))
+  obtain ⟨f₃, hf₃⟩ := exists_homologyEpiIsoAbove_mappingCone _ (G.map_distinguished T hT) u₁
+    (MorphismProperty.RespectsIso.precomp _ _ _
+      ((restrictFunctor j').homologyEpiIsoAbove_mapDerivedCategory_map
+        ((restrictFunctor j).homologyEpiIsoAbove_mapDerivedCategory_map hk)))
+    u₂ (MorphismProperty.RespectsIso.precomp _ _ _
+      ((restrictFunctor j').homologyEpiIsoAbove_mapDerivedCategory_map
+        ((restrictFunctor j).homologyEpiIsoAbove_mapDerivedCategory_map hg₂)))
     c hu
   refine ⟨W, j' ≫ j ≫ U.ι, inferInstance, Scheme.Hom.mem_opensRange.mpr ⟨w, by simp [hw, hy]⟩,
     _, isStrictlyPerfect_mappingCone c (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j
       hR)) (isStrictlyPerfect_restrict j' (isStrictlyPerfect_restrict j hQ₂)), _,
-    homology_conditions_comp (𝟙 _) f₃ (j'.derivedRestrict.map
+    MorphismProperty.RespectsIso.postcomp _ (j'.derivedRestrict.map
       ((Scheme.Hom.derivedRestrictComp j U.ι _ rfl).hom.app T.obj₃) ≫
-        (Scheme.Hom.derivedRestrictComp j' (j ≫ U.ι) _ rfl).hom.app T.obj₃) hf₃⟩
+        (Scheme.Hom.derivedRestrictComp j' (j ≫ U.ι) _ rfl).hom.app T.obj₃) f₃ hf₃⟩
 
 /-- **Triangles of `m`-pseudo-coherent objects** (Stacks, Section 20.47). In a
 distinguished triangle `K ⟶ L ⟶ M ⟶ K[1]` of `D(𝒪_X)`, if `K` and `M` are `m`-pseudo-coherent,
@@ -489,9 +387,8 @@ theorem IsPseudoCoherentComplex.isPseudoCoherentGE {E : DerivedCategory X.Module
   obtain ⟨U, hx, P, ⟨b, hb⟩, hfree, ⟨e⟩⟩ := isPseudoCoherentComplex_iff.1 h x
   let := HasDerivedCategory.standard U.toScheme.Modules
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  refine ⟨U, hx, _, isStrictlyPerfect_stupidTrunc_embeddingUpIntGE b (fun i ↦ ?_) (n + 1), _,
-    homology_conditions_comp_of _ e.inv (homology_conditions_Q_map_ιStupidTrunc P n)
-      (homology_conditions_of_isIso e.inv _)⟩
+  refine ⟨U, hx, _, isStrictlyPerfect_stupidTrunc_embeddingUpIntGE b (n + 1) (fun i _ ↦ ?_), _,
+    MorphismProperty.RespectsIso.postcomp _ e.inv _ (homologyEpiIsoAbove_Q_map_ιStupidTrunc P n)⟩
   obtain ⟨I, _, ⟨e'⟩⟩ := hfree i
   exact (isFiniteLocallyFree U).prop_of_iso e'.symm (isFiniteLocallyFree_free U I)
 

@@ -7,12 +7,10 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
-public import Mathlib.Algebra.Homology.HomologySequence
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import TauCeti.Algebra.Homology.Embedding.Extend
-import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
@@ -59,11 +57,11 @@ projection onto `σ^{≤ n} K` form the short complex `CochainComplex.stupidTrun
 
 which is split in each degree (`CochainComplex.stupidTruncShortComplexSplitting`). For a complex of
 complexes, a double complex, it splits off the columns `> n`, which is how the total complex of a
-double complex is filtered by its columns. Over an abelian category it is therefore short exact
-(`CochainComplex.stupidTruncShortComplex_shortExact`), and its long exact cohomology sequence
-shows that the inclusion `σ^{≥ n + 1} K ⟶ K` is an epimorphism on cohomology in degrees `> n`
-(`CochainComplex.epi_homologyMap_ιStupidTruncGE`) and an isomorphism in degrees `> n + 1`
-(`CochainComplex.isIso_homologyMap_ιStupidTruncGE`).
+double complex is filtered by its columns. The inclusion `σ^{≥ n} K ⟶ K` is an
+isomorphism in every degree `≥ n` (`CochainComplex.isIso_ιStupidTrunc_embeddingUpIntGE_f`), so
+over any category with homology the inclusion `σ^{≥ n + 1} K ⟶ K` is an epimorphism on cohomology
+in degrees `> n` (`CochainComplex.epi_homologyMap_ιStupidTruncGE`) and an isomorphism in degrees
+`> n + 1` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`).
 For a diagram `G` of cochain complexes, these short complexes form a short complex of diagrams
 `CategoryTheory.Functor.stupidTruncShortComplex G n`, whose maps are Mathlib's natural
 transformations `ComplexShape.Embedding.ιStupidTruncNatTrans` and
@@ -511,34 +509,41 @@ noncomputable def topShortComplexSplitting (i : ℤ) :
 
 end Preadditive
 
-section Abelian
+section Homology
 
-variable [Abelian C] (K : CochainComplex C ℤ) (n : ℤ)
+variable [HasZeroMorphisms C] [HasZeroObject C] (K : CochainComplex C ℤ) (n : ℤ)
 
-/-- The degreewise split short complex `σ^{≥ n + 1} K ⟶ K ⟶ σ^{≤ n} K` is short exact. -/
-lemma stupidTruncShortComplex_shortExact : (K.stupidTruncShortComplex n).ShortExact :=
-  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun i ↦
-    (K.stupidTruncShortComplexSplitting n i).shortExact
+/-- The inclusion `σ^{≥ n} K ⟶ K` of the brutal truncation in degrees `≥ n` is an isomorphism in
+every degree `≥ n`. -/
+lemma isIso_ιStupidTrunc_embeddingUpIntGE_f (i : ℤ) (hi : n ≤ i) :
+    IsIso ((K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)).f i) := by
+  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ i - n by omega)
+  exact K.isIso_ιStupidTrunc_f _ (i := k) (by dsimp; omega)
+
+variable [CategoryWithHomology C]
 
 /-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
-epimorphism on cohomology in every degree `> n`. -/
+epimorphism on cohomology in every degree `> n`: it is an isomorphism on cycles there. -/
 lemma epi_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n < i) :
-    Epi (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) :=
-  ((K.stupidTruncShortComplex_shortExact n).homology_exact₂ i).epi_f
-    ((isZero_of_isLE (K.stupidTrunc (ComplexShape.embeddingUpIntLE n)) n i hi).eq_of_tgt _ _)
+    Epi (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) := by
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) i (by omega)
+  have := ShortComplex.isIso_cyclesMap_of_isIso_of_mono'
+    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))
+    (by dsimp; infer_instance) (by dsimp; infer_instance)
+  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ inferInstance
 
 /-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
 isomorphism on cohomology in every degree `> n + 1`. -/
 lemma isIso_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n + 1 < i) :
     IsIso (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) := by
-  have := K.epi_homologyMap_ιStupidTruncGE n i (by omega)
-  have : Mono (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) :=
-    ((K.stupidTruncShortComplex_shortExact n).homology_exact₁ (i - 1) i (by simp)).mono_g
-      ((isZero_of_isLE (K.stupidTrunc (ComplexShape.embeddingUpIntLE n)) n (i - 1)
-        (by omega)).eq_of_src _ _)
-  exact isIso_of_mono_of_epi _
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) (i - 1) (by omega)
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) i (by omega)
+  exact ShortComplex.isIso_homologyMap_of_epi_of_isIso_of_mono'
+    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))
+    (by dsimp; rw [CochainComplex.prev]; infer_instance) (by dsimp; infer_instance)
+    (by dsimp; infer_instance)
 
-end Abelian
+end Homology
 
 end CochainComplex
 

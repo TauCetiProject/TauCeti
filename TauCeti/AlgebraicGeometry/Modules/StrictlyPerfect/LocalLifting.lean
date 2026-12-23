@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.Fractions
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 
@@ -244,37 +245,25 @@ theorem exists_restrict_derivedRestrict_map_eq_zero (hb : bounded X.Modules P)
     (u : Q.obj P ⟶ C) (x : X) :
     ∃ (V : Scheme.{u}) (j : V ⟶ X) (_ : IsOpenImmersion j), x ∈ j.opensRange ∧
       ∀ [HasDerivedCategory.{v'} V.Modules], j.derivedRestrict.map u = 0 := by
-  obtain ⟨_, b, _, _⟩ := (bounded_iff _ P).mp hb
-  -- Represent `C` by a complex `C'`, which is exact in degrees `≥ a`.
-  let e := Q.objObjPreimageIso C
-  have hC' (i : ℤ) (hi : a ≤ i) : (Q.objPreimage C).ExactAt i := by
-    rw [HomologicalComplex.exactAt_iff_isZero_homology]
-    exact ((homologyFunctorFactors X.Modules i).app _).isZero_iff.1
-      (((DerivedCategory.homologyFunctor X.Modules i).mapIso e).isZero_iff.2 (hC i hi))
-  obtain ⟨V, j, _, hx, k, hk⟩ := exists_restrict_mapDerivedCategory_eq hb hP (u ≫ e.inv) x
-  obtain ⟨y, rfl⟩ := Scheme.Hom.mem_opensRange.mp hx
-  let R := (restrictFunctor j).mapHomologicalComplex (.up ℤ)
-  -- The chain representative `k` is locally nullhomotopic.
-  obtain ⟨W, j', _, hy, ⟨H⟩⟩ := exists_restrict_homotopy_zero (P := R.obj P)
-    (K := R.obj (Q.objPreimage C)) a b (fun i ↦ isFiniteLocallyFree_restrict j (hP i))
-    (fun i hi ↦ (hC' i hi).map (restrictFunctor j)) k y
-  obtain ⟨w, rfl⟩ := Scheme.Hom.mem_opensRange.mp hy
-  refine ⟨W, j' ≫ j, inferInstance, Scheme.Hom.mem_opensRange.mpr ⟨w, rfl⟩, ?_⟩
+  -- Represent `C` by a complex `K` concentrated in degrees `< a`.
+  have : DerivedCategory.IsLE C (a - 1) :=
+    (DerivedCategory.isLE_iff C (a - 1)).2 fun i hi ↦ hC i (by omega)
+  obtain ⟨K, _, ⟨e⟩⟩ := DerivedCategory.exists_iso_Q_obj_of_isLE C (a - 1)
+  obtain ⟨V, j, _, hx, k, hk⟩ := exists_restrict_mapDerivedCategory_eq hb hP (u ≫ e.hom) x
+  refine ⟨V, j, inferInstance, hx, ?_⟩
   intro _
-  let := HasDerivedCategory.standard V.Modules
-  let F := (restrictFunctor j').mapDerivedCategoryFactors
-  have hk' : j'.derivedRestrict.map (Q.map k) = 0 := by
-    rw [← cancel_mono (F.hom.app _), zero_comp]
-    exact (F.hom.naturality k).trans (by
-      simp [Q_map_eq_of_homotopy W.Modules H])
-  have h0 : j'.derivedRestrict.map (j.derivedRestrict.map (u ≫ e.inv)) = 0 := by
-    rw [← cancel_mono (j'.derivedRestrict.map
-      ((restrictFunctor j).mapDerivedCategoryFactors.hom.app _)), ← Functor.map_comp, hk,
-      Functor.map_comp, hk', comp_zero, zero_comp]
-  have h1 : (j' ≫ j).derivedRestrict.map (u ≫ e.inv) = 0 := by
-    rw [← NatIso.naturality_1 (Scheme.Hom.derivedRestrictComp j' j _ rfl) (u ≫ e.inv),
-      Functor.comp_map, h0, zero_comp, comp_zero]
-  rw [← cancel_mono ((j' ≫ j).derivedRestrict.map e.inv), ← Functor.map_comp, h1, zero_comp]
+  let R := (restrictFunctor j).mapHomologicalComplex (.up ℤ)
+  have : CochainComplex.IsStrictlyGE (R.obj P) a := (isStrictlyGE_iff _ a).2 fun i hi ↦
+    (restrictFunctor j).map_isZero (P.isZero_of_isStrictlyGE a i hi)
+  have : CochainComplex.IsStrictlyLE (R.obj K) (a - 1) :=
+    (isStrictlyLE_iff _ (a - 1)).2 fun i hi ↦
+      (restrictFunctor j).map_isZero (K.isZero_of_isStrictlyLE (a - 1) i hi)
+  -- The chain representative `k` vanishes, its source and target having disjoint supports.
+  have hk0 : k = 0 :=
+    (ComplexShape.Embedding.embeddingUpInt_areComplementary (a - 1) a (by omega)).symm.hom_ext k
+  rw [← cancel_mono (j.derivedRestrict.map e.hom ≫
+    (restrictFunctor j).mapDerivedCategoryFactors.hom.app K), zero_comp, ← Category.assoc,
+    ← Functor.map_comp, hk, hk0, Functor.map_zero, comp_zero]
 
 /-- **Local lifting in the derived category** (Stacks, Tag 08C8, in derived form). If
 `f : A ⟶ B` in `D(𝒪_X)` induces an epimorphism on `Hᵃ` and isomorphisms on `Hⁱ` for `i > a`, a

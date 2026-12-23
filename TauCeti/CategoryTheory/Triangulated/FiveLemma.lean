@@ -13,10 +13,10 @@ public import Mathlib.CategoryTheory.Triangulated.HomologicalFunctor
 
 Let `F` be a homological functor with a shift sequence from a pretriangulated category to an
 abelian category, and let `φ : T ⟶ T'` be a morphism of distinguished triangles. Then `φ` induces
-a morphism between the long exact sequences
-`F^{n₀}(T₁) ⟶ F^{n₀}(T₂) ⟶ F^{n₀}(T₃) ⟶ F^{n₁}(T₁) ⟶ F^{n₁}(T₂)` of `T` and `T'`, for
-`n₀ + 1 = n₁`. The four and five lemmas then control the map on the third vertex in degree `n₀`
-by the maps on the first two vertices in degrees `n₀` and `n₁`:
+a morphism `CategoryTheory.Functor.homologySequenceComposableArrows₅Map` between the long exact
+sequences `F^{n₀}(T₁) ⟶ F^{n₀}(T₂) ⟶ F^{n₀}(T₃) ⟶ F^{n₁}(T₁) ⟶ F^{n₁}(T₂) ⟶ F^{n₁}(T₃)` of `T`
+and `T'`, for `n₀ + 1 = n₁`. The four and five lemmas then control the map on the third vertex in
+degree `n₀` by the maps on the first two vertices in degrees `n₀` and `n₁`:
 
 * `CategoryTheory.Functor.isIso_shift_map_hom₃`: `F^{n₀}(φ₃)` is an isomorphism if `F^{n₀}(φ₂)`
   and `F^{n₁}(φ₁)` are isomorphisms, `F^{n₀}(φ₁)` is an epimorphism and `F^{n₁}(φ₂)` is a
@@ -34,15 +34,17 @@ open CategoryTheory Limits Pretriangulated ComposableArrows
 
 namespace CategoryTheory.Functor
 
-variable {C A : Type*} [Category* C] [Category* A] [HasZeroObject C] [HasShift C ℤ]
-  [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] [Abelian A]
-  (F : C ⥤ A) [F.IsHomological] [F.ShiftSequence ℤ]
-  {T T' : Triangle C} (hT : T ∈ distTriang C) (hT' : T' ∈ distTriang C) (φ : T ⟶ T')
-  (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁)
+variable {C A : Type*} [Category* C] [Category* A] [HasShift C ℤ] (F : C ⥤ A) [F.ShiftSequence ℤ]
+  {T T' : Triangle C}
+
+section
+
+variable (φ : T ⟶ T') (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁)
 
 /-- The morphism between the six-term long exact sequences of two triangles induced by a
+morphism of triangles. Its components are `F^{n₀}` and `F^{n₁}` applied to the components of the
 morphism of triangles. -/
-private noncomputable def homologySequenceComposableArrows₅Map :
+noncomputable def homologySequenceComposableArrows₅Map :
     F.homologySequenceComposableArrows₅ T n₀ n₁ h ⟶
       F.homologySequenceComposableArrows₅ T' n₀ n₁ h :=
   homMk₅ ((F.shift n₀).map φ.hom₁) ((F.shift n₀).map φ.hom₂) ((F.shift n₀).map φ.hom₃)
@@ -50,6 +52,42 @@ private noncomputable def homologySequenceComposableArrows₅Map :
     (by simp [← Functor.map_comp, φ.comm₁]) (by simp [← Functor.map_comp, φ.comm₂])
     (by simp [F.homologySequenceδ_naturality φ n₀ n₁ h])
     (by simp [← Functor.map_comp, φ.comm₁]) (by simp [← Functor.map_comp, φ.comm₂])
+
+@[simp]
+lemma homologySequenceComposableArrows₅Map_app_zero :
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 0 = (F.shift n₀).map φ.hom₁ := by
+  rw [homologySequenceComposableArrows₅Map]; rfl
+
+@[simp]
+lemma homologySequenceComposableArrows₅Map_app_one :
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 1 = (F.shift n₀).map φ.hom₂ := by
+  rw [homologySequenceComposableArrows₅Map]; rfl
+
+@[simp]
+lemma homologySequenceComposableArrows₅Map_app_two :
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 2 = (F.shift n₀).map φ.hom₃ := by
+  rw [homologySequenceComposableArrows₅Map]; rfl
+
+@[simp]
+lemma homologySequenceComposableArrows₅Map_app_three :
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 3 = (F.shift n₁).map φ.hom₁ := by
+  rw [homologySequenceComposableArrows₅Map]; rfl
+
+@[simp]
+lemma homologySequenceComposableArrows₅Map_app_four :
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 4 = (F.shift n₁).map φ.hom₂ := by
+  rw [homologySequenceComposableArrows₅Map]; rfl
+
+@[simp]
+lemma homologySequenceComposableArrows₅Map_app_five :
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h).app 5 = (F.shift n₁).map φ.hom₃ := by
+  rw [homologySequenceComposableArrows₅Map]; rfl
+
+end
+
+variable [HasZeroObject C] [Preadditive C] [∀ n : ℤ, (shiftFunctor C n).Additive]
+  [Pretriangulated C] [Abelian A] [F.IsHomological] (hT : T ∈ distTriang C)
+  (hT' : T' ∈ distTriang C) (φ : T ⟶ T') (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁)
 
 include hT hT' h
 
@@ -62,7 +100,7 @@ theorem isIso_shift_map_hom₃ (h₀ : Epi ((F.shift n₀).map φ.hom₁))
   Abelian.isIso_of_epi_of_isIso_of_isIso_of_mono' (k := 0) (by lia)
     (F.homologySequenceComposableArrows₅_exact T hT n₀ n₁ h)
     (F.homologySequenceComposableArrows₅_exact T' hT' n₀ n₁ h)
-    (homologySequenceComposableArrows₅Map F φ n₀ n₁ h) 0 1 2 3 4 rfl rfl rfl rfl rfl h₀ h₁ h₃ h₄
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h) 0 1 2 3 4 rfl rfl rfl rfl rfl h₀ h₁ h₃ h₄
 
 /-- **Four lemma for a homological functor.** For a morphism `φ` of distinguished triangles,
 `F^{n₀}(φ₃)` is an epimorphism if `F^{n₀}(φ₂)` and `F^{n₁}(φ₁)` are epimorphisms and
@@ -73,6 +111,6 @@ theorem epi_shift_map_hom₃ (h₁ : Epi ((F.shift n₀).map φ.hom₂))
   Abelian.epi_of_epi_of_epi_of_mono'' (k := 1) (by lia)
     (F.homologySequenceComposableArrows₅_exact T hT n₀ n₁ h)
     (F.homologySequenceComposableArrows₅_exact T' hT' n₀ n₁ h)
-    (homologySequenceComposableArrows₅Map F φ n₀ n₁ h) 1 2 3 4 rfl rfl rfl rfl h₁ h₃ h₄
+    (F.homologySequenceComposableArrows₅Map φ n₀ n₁ h) 1 2 3 4 rfl rfl rfl rfl h₁ h₃ h₄
 
 end CategoryTheory.Functor
