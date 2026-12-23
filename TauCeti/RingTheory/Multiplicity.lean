@@ -24,8 +24,8 @@ that detects divisibility by `b` through a prime `p` dividing the image of `b`.
 * `Prime.emultiplicity_map_eq_mul`: along a monoid map `f` for which `p ∣ f x` forces `b ∣ x`,
   with `p ∣ f b`, the multiplicity of `p` in `f c` is the multiplicity of `p` in `f b` times
   that of `b` in `c`.
-* `Prime.emultiplicity_prod_pow`: if `f i` is prime and divides no other `f j` with `j ∈ s`, the
-  multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i`.
+* `Prime.emultiplicity_prod_pow`: if `i ∈ s`, `f i` is prime and divides no other `f j` with
+  `j ∈ s`, the multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i`.
 * `TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd`: in any monoid, if not every power
   `z ^ n` divides both `x` and `y`, then `(x, y)` factors as `(z ^ n * γ₀, z ^ n * γ₁)` with
   `γ₀` and `γ₁` not both divisible by `z`.
