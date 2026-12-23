@@ -104,7 +104,7 @@ theorem conjugation_basis (j : ι) : e.conjugation (e j) = e j := by
   simp [conjugation_apply, orthonormal_iff_ite.mp e.orthonormal, apply_ite]
 
 /-- Conjugation reverses the inner product: it is conjugate-linear and isometric. -/
-@[simp]
+-- Not a simp lemma: `LinearIsometryEquiv.inner_map_map_eq_flip` already applies.
 theorem inner_conjugation_conjugation (x y : V) :
     ⟪e.conjugation x, e.conjugation y⟫_𝕜 = (starRingEnd 𝕜) ⟪x, y⟫_𝕜 := by
   rw [← e.sum_inner_mul_inner, ← e.sum_inner_mul_inner, map_sum]

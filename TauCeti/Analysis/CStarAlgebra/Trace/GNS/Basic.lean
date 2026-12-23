@@ -416,10 +416,10 @@ theorem gnsConj_gnsConj (hτ : IsTrace τ) (ξ : hτ.GNS) : hτ.gnsConj (hτ.gns
   simpa only [gnsConj_symm] using hτ.gnsConj.apply_symm_apply ξ
 
 /-- The conjugation is antiunitary: `⟪J_τ ξ, J_τ η⟫ = ⟪η, ξ⟫`. -/
-@[simp]
+-- Not a simp lemma: `LinearIsometryEquiv.inner_map_map_eq_flip` already applies.
 theorem inner_gnsConj_gnsConj (hτ : IsTrace τ) (ξ η : hτ.GNS) :
     ⟪hτ.gnsConj ξ, hτ.gnsConj η⟫_ℂ = ⟪η, ξ⟫_ℂ :=
-  (hτ.gnsConj.toLinearIsometry.inner_map_map_eq_conj ξ η).trans (inner_conj_symm η ξ)
+  hτ.gnsConj.inner_map_map_eq_flip ξ η
 
 /-- The conjugation exchanges the two representations: `J_τ π_τ(a) J_τ = π_τᵒᵖ((a⋆)ᵒᵖ)`. -/
 theorem gnsConj_gnsNonUnitalStarAlgHom_gnsConj (hτ : IsTrace τ) (a : B) (ξ : hτ.GNS) :

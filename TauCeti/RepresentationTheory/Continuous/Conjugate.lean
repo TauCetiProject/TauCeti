@@ -92,6 +92,6 @@ theorem star_matrixCoeff_eq_matrixCoeff_conjugate (hπ : Continuous π) (v w : V
       matrixCoeff (conjugate e π) (continuous_conjugate e π hπ)
         (e.conjugation v) (e.conjugation w) := by
   ext g
-  simp [inner_conjugation_conjugation, RCLike.star_def]
+  simp [RCLike.star_def]
 
 end OrthonormalBasis

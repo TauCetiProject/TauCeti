@@ -102,10 +102,10 @@ theorem gnsConj_gnsConj (x : f.GNS) : gnsConj f hf (gnsConj f hf x) = x := by
   simpa only [gnsConj_symm] using (gnsConj f hf).apply_symm_apply x
 
 /-- The modular conjugation is antiunitary: `⟪J x, J y⟫ = ⟪y, x⟫`. -/
-@[simp]
+-- Not a simp lemma: `LinearIsometryEquiv.inner_map_map_eq_flip` already applies.
 theorem inner_gnsConj_gnsConj (x y : f.GNS) :
     inner ℂ (gnsConj f hf x) (gnsConj f hf y) = inner ℂ y x :=
-  ((gnsConj f hf).toLinearIsometry.inner_map_map_eq_conj x y).trans (inner_conj_symm y x)
+  (gnsConj f hf).inner_map_map_eq_flip x y
 
 /-- Conjugating the GNS representation by the modular conjugation gives right multiplication by
 the adjoint: `J π(a) J [b] = [b a⋆]`. -/
