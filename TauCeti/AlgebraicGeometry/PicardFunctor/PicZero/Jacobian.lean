@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.PicardScheme
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
-import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero
+import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero.Basic
 
 /-!
 # The Jacobian of a curve over a field
