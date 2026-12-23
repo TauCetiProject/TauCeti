@@ -40,6 +40,9 @@ deformation used by Hatcher to show that the collar has no homology relative to 
   collar of positive depth is compact, read in an embedded complement of the boundary.
 * `TauCeti.IsCollar.exists_disjoint_collarPart`: a compact set missing the boundary misses the
   collar of some positive depth.
+* `TauCeti.IsCollar.existsUnique_forall_eq_of_compl_collarPart`: data prescribed at each point
+  outside the boundary and glued along the complement of every collar of positive depth comes from
+  exactly one element, when the restrictions to these complements are bijective.
 
 ## References
 
@@ -125,6 +128,45 @@ lemma exists_notMem_collarPart {x : M} (hx : x ∉ range f) : ∃ t, 0 < t ∧ x
     exact ⟨q.2, hq, (lt_irrefl (q.2 : ℝ)) ∘
       (apply_mem_collarPart_iff hc.isOpenEmbedding.injective).1⟩
   · exact ⟨1, one_pos, fun ⟨p, _, hp⟩ ↦ hxc ⟨p, hp⟩⟩
+
+/-- **Gluing local data along the complements of a collar.** Let `ι : M' → M` have range the
+complement of the boundary `f(N)`, and write `Kₜ = M ∖ Cₜ` for the complement of the collar of
+depth less than `t`. Suppose given a set `A` with maps `π x : A → P x` for `x : M'`, and for each
+`0 < t` a bijection `r t : A → B t` and maps `ρ t x : B t → P x` for `ι x ∈ Kₜ` with
+`ρ t x ∘ r t = π x`. If the elements of each `B t` are determined by their images under `ρ t x`,
+and for each `0 < t` some element of `B t` has image `a x` at every `x` with `ι x ∈ Kₜ`, then
+exactly one element of `A` has image `a x` under `π x` for every `x : M'`.
+
+This is the gluing step of Hatcher's construction of the fundamental class relative to a collared
+boundary, where `A` is the homology `Hₙ(M, ∂M)` and `B t` the local homology along `Kₜ`. -/
+lemma existsUnique_forall_eq_of_compl_collarPart {M' : Type*} {ι : M' → M}
+    (hιf : range ι = (range f)ᶜ) {A : Type*} {B : ℝ → Type*} {P : M' → Type*}
+    (π : ∀ x, A → P x) (r : ∀ t, 0 < t → A → B t)
+    (ρ : ∀ t x, ι x ∈ (collarPart c t)ᶜ → B t → P x)
+    (hρ : ∀ t ht x hx γ, ρ t x hx (r t ht γ) = π x γ) (hr : ∀ t ht, Function.Bijective (r t ht))
+    (hext : ∀ t, 0 < t → ∀ β β' : B t, (∀ x hx, ρ t x hx β = ρ t x hx β') → β = β')
+    (a : ∀ x, P x) (hglue : ∀ t, 0 < t → ∃ β : B t, ∀ x hx, ρ t x hx β = a x) :
+    ∃! γ : A, ∀ x, π x γ = a x := by
+  -- Two elements whose images agree with `a` along `K₁` are equal, since `r 1` is injective.
+  have huniq {γ γ' : A} (hγ : ∀ x, ι x ∈ (collarPart c 1)ᶜ → π x γ = a x)
+      (hγ' : ∀ x, ι x ∈ (collarPart c 1)ᶜ → π x γ' = a x) : γ = γ' :=
+    (hr 1 one_pos).1 <| hext 1 one_pos _ _ fun x hx ↦ by rw [hρ, hρ, hγ x hx, hγ' x hx]
+  -- Each `B t` gives an element of `A` with the images of `a` along `Kₜ`.
+  have hlift (t : ℝ) (ht : 0 < t) : ∃ γ : A, ∀ x, ι x ∈ (collarPart c t)ᶜ → π x γ = a x := by
+    obtain ⟨β, hβ⟩ := hglue t ht
+    obtain ⟨γ, rfl⟩ := (hr t ht).2 β
+    exact ⟨γ, fun x hx ↦ by rw [← hρ t ht x hx, hβ]⟩
+  obtain ⟨γ, hγ⟩ := hlift 1 one_pos
+  refine ⟨γ, fun x ↦ ?_, fun γ' hγ' ↦ huniq (fun x _ ↦ hγ' x) hγ⟩
+  -- The point `ι x` lies in `Kₛ` for some `0 < s ≤ 1`, and `Kₛ` contains `K₁`.
+  obtain ⟨t, ht, hxt⟩ := hc.exists_notMem_collarPart (x := ι x)
+    (by rw [← mem_compl_iff, ← hιf]; exact mem_range_self x)
+  have hs : 0 < min t 1 := lt_min ht one_pos
+  have hK : (collarPart c 1)ᶜ ⊆ (collarPart c (min t 1))ᶜ :=
+    compl_subset_compl.2 (collarPart_mono (min_le_right _ _))
+  obtain ⟨γ', hγ'⟩ := hlift _ hs
+  rw [huniq hγ fun y hy ↦ hγ' y (hK hy)]
+  exact hγ' x fun h ↦ hxt (collarPart_mono (min_le_left _ _) h)
 
 /-- A collar of a compact base admits a uniformly positive initial depth whose
 image is contained in any given open neighborhood of its zero section. -/

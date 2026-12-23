@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Bidual
-import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
@@ -152,7 +153,6 @@ theorem IsGrothendieck.of_surjective {𝕂 X Y : Type*}
     IsGrothendieck 𝕂 Y :=
   hX.of_surjective_bidual T (T.surjective_precomp_precomp_of_isOpenMap_separationQuotient (by
     let A := (SeparationQuotient.mkCLM 𝕂 Y).comp T
-    exact A.toLinearMap.isOpenMap_of_isTate A.continuous
-      (SeparationQuotient.surjective_mk.comp hT)))
+    exact A.isOpenMap_of_hasZeroSequenceOfUnits (SeparationQuotient.surjective_mk.comp hT)))
 
 end TauCeti

@@ -109,8 +109,7 @@ private theorem exists_sub_mem_pow_two_and_aeval_notMem [IsDedekindDomain C] [p.
   refine ⟨x, by simpa using hx Q (hs.mpr ⟨inferInstance, hpQ⟩), fun P hP hle hPQ hxP ↦ hc ?_⟩
   have hxc : x - algebraMap A C c ∈ P := by simpa [hPQ] using hx P (hs.mpr ⟨hP, hle⟩)
   have hcomap : P.comap (algebraMap A C) = p :=
-    (‹p.IsMaximal›.eq_of_le (Ideal.comap_ne_top _ hP.ne_top)
-      (Ideal.map_le_iff_le_comap.mp hle)).symm
+    (Ideal.mem_primesOver_of_map_le (hP := hP) hle).2.over.symm
   have := Ideal.mem_of_dvd _ (sub_dvd_eval_sub x (algebraMap A C c) (g.map (algebraMap A C))) hxc
   rw [eval_map_algebraMap, eval_map_algebraMap, aeval_algebraMap_apply] at this
   exact hcomap ▸ Ideal.mem_comap.mpr (by simpa using P.sub_mem hxP this)

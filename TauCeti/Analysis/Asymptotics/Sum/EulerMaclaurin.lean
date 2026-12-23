@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Integral.MeanValue
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
+import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.NumberTheory.ZetaValues
 
 /-!
@@ -28,6 +30,11 @@ complex-valued `f` is included.
 For the first-order formula, the endpoints may instead be real `0 ≤ a ≤ b`. The sum runs over
 natural indices in `(⌊a⌋₊, ⌊b⌋₊]`, with endpoint terms
 `B₁({a}) • f a - B₁({b}) • f b`, where `B₁({x}) = bernoulliFun 1 (Int.fract x)`.
+
+The shifted formula samples `f` at the points `a + j + θ`, `0 ≤ j < M`, for real `a` and an offset
+`θ ∈ [0, 1]`, or at `a + h (j + θ)` for a mesh `h > 0`. Its coefficients are the values `Bₛ(θ)` of
+the Bernoulli polynomials, and its remainder is bounded uniformly in `θ`. The integer-endpoint
+formula is the case `θ = 0`.
 
 It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`, such as those of
 `∑ j^α`, `∑ 1/j` and `∑ j log j`: the remainder integral is controlled by `f^{(k)}` alone.
@@ -47,6 +54,20 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
 * `TauCeti.intervalIntegrable_bernoulliFun_fract`: `Bₖ({x})` is interval integrable.
 * `TauCeti.integral_bernoulliFun_fract_add_intCast_eq_zero`: for `k ≠ 0`, the periodic Bernoulli
   function `Bₖ({x})` has integral zero over every interval of integer length.
+* `TauCeti.sum_range_add_eq_eulerMaclaurin_of_hasDerivAt`: the shifted formula of any order
+  `k ≥ 1`, for a family `g` with `g 0 = f`, each `g i` with `i < k` being continuous on
+  `[a, a + M]` with derivative `g (i + 1)` on `(a, a + M)`, and `g k` interval integrable:
+  `∑_{j<M} f(a + j + θ) = ∫_a^{a+M} f + ∑_{s=1}^k Bₛ(θ)/s! (g_{s-1}(a + M) - g_{s-1}(a))
+    + (-1)^(k+1)/k! ∫_a^{a+M} Bₖ({x - (a + θ)}) g_k(x) dx`.
+  `TauCeti.sum_range_add_eq_eulerMaclaurin` is the version for `f` of class `C^k` on `[a, a + M]`.
+* `TauCeti.sum_range_add_mul_eq_eulerMaclaurin_of_hasDerivAt` and
+  `TauCeti.sum_range_add_mul_eq_eulerMaclaurin`: the same two versions with mesh `h`.
+* `TauCeti.norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt` and
+  `TauCeti.norm_sum_range_add_sub_eulerMaclaurin_le`: the remainder is at most
+  `(sup_{[0, 1]} |Bₖ|)/k! ∫ ‖g_k‖`.
+* `TauCeti.norm_sum_range_add_mul_sub_eulerMaclaurin_le_of_hasDerivAt` and
+  `TauCeti.norm_sum_range_add_mul_sub_eulerMaclaurin_le`: the same bound for mesh `h`, with an
+  additional factor `h^(k-1)`.
 * `TauCeti.sum_Icc_eq_eulerMaclaurin_of_hasDerivAt`: the formula of any order `k ≥ 1`, for a
   family `g` with `g 0 = f` continuous on `[a, n]` up to order `k - 1`, each `g i` having
   derivative `g (i + 1)` on `(a, n)`, and `g k` interval integrable:
@@ -61,12 +82,12 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
   `B_{2k} N/(2k)!`, so the integral against a continuous `g` is `B_{2k}/(2k)! N g(z)` for some
   `z ∈ (0, N)`.
 
-The integer-endpoint proof integrates by parts on each unit interval `[j, j + 1]`, on whose
-interior `(j, j + 1)` we have `Bₖ({x}) = Bₖ(x - j)` (the endpoints do not affect the integral),
-using `Bₖ' = k Bₖ₋₁`
-(`hasDerivAt_bernoulliFun`), `Bₖ(1) = Bₖ(0) = Bₖ` for `k ≠ 1`
-(`bernoulliFun_endpoints_eq_of_ne_one`) and the vanishing of the odd Bernoulli numbers beyond
-`B₁` (`bernoulli_eq_zero_of_odd`).
+The proof of the shifted formula integrates by parts against `Bₖ({x - (a + θ)})` on each unit
+interval `[a + j, a + j + 1]`, split at the sample point `a + j + θ`, using `Bₖ' = k Bₖ₋₁`
+(`hasDerivAt_bernoulliFun`). The kernel `B₁({x - (a + θ)})` jumps by `-1` at the sample point, which
+produces the sample `f(a + j + θ)`; for `k ≠ 1` the kernel is continuous there, as `Bₖ(1) = Bₖ(0)`.
+The endpoint values are `Bₖ(1 - θ) = (-1)^k Bₖ(θ)` (`bernoulliFun_eval_one_sub`). The even-order
+form also uses the vanishing of the odd Bernoulli numbers beyond `B₁` (`bernoulli_eq_zero_of_odd`).
 
 The first-order real-endpoint proof rearranges Abel summation; continuous real duals lift the
 scalar identity to Banach-valued functions.
@@ -78,6 +99,8 @@ scalar identity to Banach-valued functions.
   for the Abel-summation rearrangement.
 * NIST *Digital Library of Mathematical Functions*, §2.10(i), formula 2.10.1.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Chapter 8, §1.
+* S. Garoufalidis and D. Zagier, *Asymptotics of Nahm sums at roots of unity*, arXiv:1812.07690,
+  §4.1, for the use of the shifted formula.
 -/
 
 public section
@@ -96,17 +119,27 @@ theorem TauCeti.exists_norm_bernoulliFun_fract_le (k : ℕ) :
   exact ⟨M, fun x => hM _ ⟨Int.fract_nonneg x, (Int.fract_lt_one x).le⟩⟩
 
 omit [CompleteSpace E] in
+/-- The product of an interval integrable function with a translate `Bₖ({x - s})` of the periodic
+Bernoulli function, where `{x} = x - ⌊x⌋`, is interval integrable, so the remainder integrals of
+the shifted Euler–Maclaurin formula exist. -/
+theorem IntervalIntegrable.bernoulliFun_fract_sub_smul {u : ℝ → E} {a b : ℝ}
+    (hu : IntervalIntegrable u volume a b) (k : ℕ) (s : ℝ) :
+    IntervalIntegrable (fun x => bernoulliFun k (Int.fract (x - s)) • u x) volume a b := by
+  obtain ⟨C, hC⟩ := TauCeti.exists_norm_bernoulliFun_fract_le k
+  rw [intervalIntegrable_iff] at hu ⊢
+  exact hu.bdd_smul C
+    ((continuous_bernoulliFun k).measurable.comp
+      (measurable_fract.comp (measurable_id.sub_const s))).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun x => hC (x - s))
+
+omit [CompleteSpace E] in
 /-- The product of an interval integrable function with the periodic Bernoulli function
 `Bₖ({x})`, where `{x} = x - ⌊x⌋`, is interval integrable, so the remainder integrals of the
 Euler–Maclaurin formula exist. -/
 theorem IntervalIntegrable.bernoulliFun_fract_smul {u : ℝ → E} {a b : ℝ}
     (hu : IntervalIntegrable u volume a b) (k : ℕ) :
     IntervalIntegrable (fun x => bernoulliFun k (Int.fract x) • u x) volume a b := by
-  obtain ⟨C, hC⟩ := TauCeti.exists_norm_bernoulliFun_fract_le k
-  rw [intervalIntegrable_iff] at hu ⊢
-  exact hu.bdd_smul C
-    ((continuous_bernoulliFun k).measurable.comp measurable_fract).aestronglyMeasurable
-    (Filter.Eventually.of_forall hC)
+  simpa only [sub_zero] using hu.bernoulliFun_fract_sub_smul k 0
 
 namespace TauCeti
 
@@ -150,68 +183,352 @@ theorem isBigO_bernoulliFun_one_fract (l : Filter ℝ) :
   Asymptotics.IsBigO.of_bound (1 / 2) (Filter.Eventually.of_forall fun x ↦ by
     simpa only [Real.norm_eq_abs, norm_one, mul_one] using abs_bernoulliFun_one_fract_le x)
 
-/-- One integration by parts against a shifted Bernoulli polynomial on `[t, t + 1]`. -/
-private theorem integral_bernoulliFun_sub_smul {u u' : ℝ → E} {t : ℝ} (k : ℕ)
-    (hu : ContinuousOn u (Set.Icc t (t + 1)))
-    (hderiv : ∀ x ∈ Set.Ioo t (t + 1), HasDerivAt u (u' x) x)
-    (hint : IntervalIntegrable u' volume t (t + 1)) :
-    ∫ x in t..t + 1, bernoulliFun k (x - t) • u x =
-      ((k + 1 : ℝ)⁻¹ * bernoulliFun (k + 1) 1) • u (t + 1) -
-        ((k + 1 : ℝ)⁻¹ * bernoulliFun (k + 1) 0) • u t -
-        (k + 1 : ℝ)⁻¹ • ∫ x in t..t + 1, bernoulliFun (k + 1) (x - t) • u' x := by
-  have ht : t ≤ t + 1 := by linarith
+/-- The periodic Bernoulli function is bounded by the supremum of `|Bₖ|` over `[0, 1]`:
+`|Bₖ({x})| ≤ sup_{v ∈ [0, 1]} |Bₖ(v)|`. -/
+theorem abs_bernoulliFun_fract_le_iSup (k : ℕ) (x : ℝ) :
+    |bernoulliFun k (Int.fract x)| ≤ ⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v| :=
+  le_ciSup (f := fun v : Set.Icc (0 : ℝ) 1 ↦ |bernoulliFun k v|)
+    (isCompact_range (by fun_prop)).bddAbove
+    ⟨Int.fract x, Int.fract_nonneg x, (Int.fract_lt_one x).le⟩
+
+/-- One integration by parts against a shifted Bernoulli polynomial on `[c, d]`. -/
+private theorem integral_bernoulliFun_sub_smul {u u' : ℝ → E} {c d : ℝ} (hcd : c ≤ d) (t : ℝ)
+    (k : ℕ) (hu : ContinuousOn u (Set.Icc c d))
+    (hderiv : ∀ x ∈ Set.Ioo c d, HasDerivAt u (u' x) x)
+    (hint : IntervalIntegrable u' volume c d) :
+    ∫ x in c..d, bernoulliFun k (x - t) • u x =
+      (k + 1 : ℝ)⁻¹ • (bernoulliFun (k + 1) (d - t) • u d - bernoulliFun (k + 1) (c - t) • u c -
+        ∫ x in c..d, bernoulliFun (k + 1) (x - t) • u' x) := by
   have hB : ∀ x, HasDerivAt (fun x => (k + 1 : ℝ)⁻¹ * bernoulliFun (k + 1) (x - t))
       (bernoulliFun k (x - t)) x := fun x => by
     simpa [div_eq_inv_mul] using (antideriv_bernoulliFun k (x - t)).comp_sub_const x t
   have h := integral_smul_deriv_eq_deriv_smul_of_hasDerivAt (by fun_prop)
-    (by rwa [Set.uIcc_of_le ht]) (fun x _ => hB x)
-    (fun x hx => hderiv x (by rwa [min_eq_left ht, max_eq_right ht] at hx))
+    (by rwa [Set.uIcc_of_le hcd]) (fun x _ => hB x)
+    (fun x hx => hderiv x (by rwa [min_eq_left hcd, max_eq_right hcd] at hx))
     ((by fun_prop : Continuous _).intervalIntegrable _ _) hint
-  simp only [add_sub_cancel_left, sub_self, mul_smul, intervalIntegral.integral_smul] at h
-  rw [mul_smul, mul_smul, h]
+  simp only [mul_smul, intervalIntegral.integral_smul] at h
+  rw [smul_sub, smul_sub, h]
   abel
 
-/-- The Euler–Maclaurin formula of order `k ≥ 1` on one unit interval `[t, t + 1]`, with the
-remainder written against the shifted Bernoulli polynomial `Bₖ(x - t)`. -/
-private theorem inv_two_smul_add_eq_eulerMaclaurin {g : ℕ → ℝ → E} {t : ℝ} {k : ℕ}
-    (hk : 1 ≤ k) (hcont : ∀ i < k, ContinuousOn (g i) (Set.Icc t (t + 1)))
+omit [CompleteSpace E] in
+/-- Between consecutive points of `s + ℤ` the periodic Bernoulli function `Bₖ({x - s})` is a
+shifted Bernoulli polynomial. -/
+private theorem integral_bernoulliFun_fract_smul_eq {u : ℝ → E} {c d t : ℝ} (hcd : c ≤ d) (s : ℝ)
+    (k : ℕ) (n : ℤ) (hn : t = s + n) (hc : t ≤ c) (hd : d ≤ t + 1) :
+    ∫ x in c..d, bernoulliFun k (Int.fract (x - s)) • u x =
+      ∫ x in c..d, bernoulliFun k (x - t) • u x := by
+  refine integral_congr_uIoo fun x hx => ?_
+  rw [Set.uIoo_of_le hcd] at hx
+  have : Int.fract (x - s) = x - t :=
+    Int.fract_eq_iff.2 ⟨by linarith [hx.1], by linarith [hx.2], n, by rw [hn]; ring⟩
+  simp only [this]
+
+/-- One integration by parts against the periodic kernel `Bₖ({x - (t + θ)})` on `[t, t + 1]`. The
+kernel `B₁({x - (t + θ)})` jumps by `-1` at `t + θ`, which contributes the sample `u (t + θ)`; the
+kernels of higher order are continuous. -/
+private theorem integral_bernoulliFun_fract_sub_smul {u u' : ℝ → E} {t θ : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (k : ℕ) (hu : ContinuousOn u (Set.Icc t (t + 1)))
+    (hderiv : ∀ x ∈ Set.Ioo t (t + 1), HasDerivAt u (u' x) x)
+    (hint : IntervalIntegrable u' volume t (t + 1)) :
+    ∫ x in t..t + 1, bernoulliFun k (Int.fract (x - (t + θ))) • u x =
+      (k + 1 : ℝ)⁻¹ • ((if k = 0 then u (t + θ) else 0) +
+        ((-1) ^ (k + 1) * bernoulliFun (k + 1) θ) • (u (t + 1) - u t) -
+        ∫ x in t..t + 1, bernoulliFun (k + 1) (Int.fract (x - (t + θ))) • u' x) := by
+  obtain ⟨h0, h1⟩ := hθ
+  have hl : t ≤ t + θ := by linarith
+  have hr : t + θ ≤ t + 1 := by linarith
+  have hsl : Set.Icc t (t + θ) ⊆ Set.Icc t (t + 1) := Set.Icc_subset_Icc_right hr
+  have hsr : Set.Icc (t + θ) (t + 1) ⊆ Set.Icc t (t + 1) := Set.Icc_subset_Icc_left hl
+  have huil : IntervalIntegrable u volume t (t + θ) := (hu.mono hsl).intervalIntegrable_of_Icc hl
+  have huir : IntervalIntegrable u volume (t + θ) (t + 1) :=
+    (hu.mono hsr).intervalIntegrable_of_Icc hr
+  have hil : IntervalIntegrable u' volume t (t + θ) := hint.mono_set (by
+    rwa [Set.uIcc_of_le hl, Set.uIcc_of_le (hl.trans hr)])
+  have hir : IntervalIntegrable u' volume (t + θ) (t + 1) := hint.mono_set (by
+    rwa [Set.uIcc_of_le hr, Set.uIcc_of_le (hl.trans hr)])
+  -- Split at the sample point, where the fractional part jumps.
+  have hsplit (j : ℕ) {v : ℝ → E} (hvl : IntervalIntegrable v volume t (t + θ))
+      (hvr : IntervalIntegrable v volume (t + θ) (t + 1)) :
+      ∫ x in t..t + 1, bernoulliFun j (Int.fract (x - (t + θ))) • v x =
+        (∫ x in t..t + θ, bernoulliFun j (x - (t + θ - 1)) • v x) +
+          ∫ x in t + θ..t + 1, bernoulliFun j (x - (t + θ)) • v x := by
+    rw [← integral_bernoulliFun_fract_smul_eq hl (t + θ) j (-1) (by push_cast; ring)
+        (by linarith) (by linarith),
+      ← integral_bernoulliFun_fract_smul_eq hr (t + θ) j 0 (by simp) le_rfl (by linarith)]
+    exact (integral_add_adjacent_intervals (hvl.bernoulliFun_fract_sub_smul j _)
+      (hvr.bernoulliFun_fract_sub_smul j _)).symm
+  have hl' := integral_bernoulliFun_sub_smul hl (t + θ - 1) k (hu.mono hsl)
+    (fun x hx => hderiv x ⟨hx.1, hx.2.trans_le hr⟩) hil
+  have hr' := integral_bernoulliFun_sub_smul hr (t + θ) k (hu.mono hsr)
+    (fun x hx => hderiv x ⟨hl.trans_lt hx.1, hx.2⟩) hir
+  -- The kernels at the outer endpoints `t` and `t + 1` are both `Bₖ₊₁(1 - θ) = (-1)^(k+1) Bₖ₊₁(θ)`;
+  -- at the sample point they are `Bₖ₊₁(1)` from the left and `Bₖ₊₁(0)` from the right.
+  have hreflect : bernoulliFun (k + 1) (1 - θ) = (-1) ^ (k + 1) * bernoulliFun (k + 1) θ :=
+    bernoulliFun_eval_one_sub
+  simp only [show t + θ - (t + θ - 1) = 1 by ring, show t - (t + θ - 1) = 1 - θ by ring,
+    hreflect, bernoulliFun_eval_one] at hl'
+  simp only [show t + 1 - (t + θ) = 1 - θ by ring, sub_self, hreflect] at hr'
+  rw [hsplit k huil huir, hsplit (k + 1) hil hir, hl', hr']
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp only [zero_add, ite_true]
+    module
+  · simp only [hk, Nat.add_eq_right, ite_false]
+    module
+
+/-- The shifted Euler–Maclaurin formula of order `k ≥ 1` on one unit interval `[t, t + 1]`. -/
+private theorem apply_add_eq_eulerMaclaurin {g : ℕ → ℝ → E} {t θ : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {k : ℕ} (hk : 1 ≤ k)
+    (hcont : ∀ i < k, ContinuousOn (g i) (Set.Icc t (t + 1)))
     (hderiv : ∀ i < k, ∀ x ∈ Set.Ioo t (t + 1), HasDerivAt (g i) (g (i + 1) x) x)
     (hint : IntervalIntegrable (g k) volume t (t + 1)) :
-    (2 : ℝ)⁻¹ • (g 0 t + g 0 (t + 1)) = (∫ x in t..t + 1, g 0 x) +
-      ∑ s ∈ Icc 2 k, (bernoulli s / s ! : ℝ) • (g (s - 1) (t + 1) - g (s - 1) t) -
-      ((-1) ^ k / k ! : ℝ) • ∫ x in t..t + 1, bernoulliFun k (x - t) • g k x := by
+    g 0 (t + θ) = (∫ x in t..t + 1, g 0 x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s !) • (g (s - 1) (t + 1) - g (s - 1) t) +
+      ((-1) ^ (k + 1) / k ! : ℝ) •
+        ∫ x in t..t + 1, bernoulliFun k (Int.fract (x - (t + θ))) • g k x := by
   induction k, hk using Nat.le_induction with
   | base =>
-    have h := integral_bernoulliFun_sub_smul 0 (hcont 0 one_pos) (hderiv 0 one_pos) hint
-    simp only [bernoulliFun_zero, one_smul, zero_add, Nat.cast_zero, inv_one, one_mul,
-      bernoulliFun_eval_one, bernoulliFun_eval_zero, bernoulli_one] at h
-    rw [Icc_eq_empty (by norm_num), sum_empty, h]
-    norm_num
+    have h := integral_bernoulliFun_fract_sub_smul hθ 0 (hcont 0 one_pos) (hderiv 0 one_pos) hint
+    simp only [bernoulliFun_zero, one_smul, zero_add, Nat.cast_zero, inv_one, ite_true] at h
+    rw [h]
+    simp only [Icc_self, sum_singleton, Nat.factorial_one, Nat.cast_one, Nat.sub_self,
+      pow_one, one_add_one_eq_two, even_two, Even.neg_pow, one_pow]
     module
   | succ k hk ih =>
     have hgk : IntervalIntegrable (g k) volume t (t + 1) :=
-      ((hcont k (by omega)).mono (Set.uIcc_of_le (by linarith)).subset).intervalIntegrable
-    have h := integral_bernoulliFun_sub_smul k (hcont k (by omega)) (hderiv k (by omega)) hint
-    rw [bernoulliFun_endpoints_eq_of_ne_one (by omega), bernoulliFun_eval_zero] at h
-    -- `(-1)^k Bₖ₊₁ = -Bₖ₊₁`: either `k` is odd, or `k + 1 ≥ 3` is odd and `Bₖ₊₁ = 0`.
-    have hB : (-1 : ℝ) ^ k * bernoulli (k + 1) = -bernoulli (k + 1) := by
-      rcases Nat.even_or_odd k with he | ho
-      · simp [bernoulli_eq_zero_of_odd he.add_one (by omega)]
-      · rw [ho.neg_one_pow, neg_one_mul]
+      (hcont k (by omega)).intervalIntegrable_of_Icc (by linarith)
+    have h := integral_bernoulliFun_fract_sub_smul hθ k (hcont k (by omega)) (hderiv k (by omega))
+      hint
+    rw [ite_eq_right (by omega), zero_add] at h
     rw [ih (fun i hi => hcont i (by omega)) (fun i hi => hderiv i (by omega)) hgk, h,
       sum_Icc_succ_top (by omega), Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul]
-    simp only [div_eq_mul_inv, mul_inv]
+    -- The remainder sign `(-1)^(k+1)` of order `k` meets the factor `(-1)^(k+1)` from
+    -- `Bₖ₊₁(1 - θ) = (-1)^(k+1) Bₖ₊₁(θ)`; the two cancel, leaving the endpoint term `+Bₖ₊₁(θ)`.
+    have hsq : ((-1 : ℝ) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by
+      rw [← mul_pow]; simp
+    simp only [div_eq_mul_inv, mul_inv, pow_succ _ (k + 1)]
     push_cast
     linear_combination (norm := module)
-      (-(k ! : ℝ)⁻¹ * (k + 1 : ℝ)⁻¹ * hB) • (g k (t + 1) - g k t)
+      ((k ! : ℝ)⁻¹ * (k + 1 : ℝ)⁻¹ * bernoulliFun (k + 1) θ * hsq) • (g k (t + 1) - g k t)
 
-/-- On `(n, n + 1)` the periodic Bernoulli function is the shifted Bernoulli polynomial. -/
-private theorem eqOn_bernoulliFun_fract (k : ℕ) (n : ℤ) :
-    Set.EqOn (fun x => bernoulliFun k (Int.fract x)) (fun x => bernoulliFun k (x - n))
-      (Set.uIoo (n : ℝ) (n + 1)) := by
-  intro x hx
-  rw [Set.uIoo_of_le (by linarith)] at hx
-  simp only [Int.fract, Int.floor_eq_iff.2 ⟨hx.1.le, hx.2⟩]
+/-- **Shifted Euler–Maclaurin formula** of order `k ≥ 1`, for the samples `a + j + θ` with
+`0 ≤ j < M` and an offset `θ ∈ [0, 1]`. Let `g 0 = f` and suppose that, on `[a, a + M]` for real
+`a`, each `g i` with `i < k` is continuous and has derivative `g (i + 1)` at every interior point,
+and that `g k` is interval integrable. Then
+`∑_{j<M} f(a + j + θ) = ∫_a^{a+M} f + ∑_{s=1}^k Bₛ(θ)/s! (g_{s-1}(a + M) - g_{s-1}(a))
+  + (-1)^(k+1)/k! ∫_a^{a+M} Bₖ({x - (a + θ)}) g_k(x) dx`.
+The offsets `θ = 0` and `θ = 1` sample at left and at right endpoints. -/
+theorem sum_range_add_eq_eulerMaclaurin_of_hasDerivAt {g : ℕ → ℝ → E} {a θ : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {M k : ℕ} (hk : 1 ≤ k)
+    (hcont : ∀ i < k, ContinuousOn (g i) (Set.Icc a (a + M)))
+    (hderiv : ∀ i < k, ∀ x ∈ Set.Ioo a (a + M), HasDerivAt (g i) (g (i + 1) x) x)
+    (hint : IntervalIntegrable (g k) volume a (a + M)) :
+    ∑ j ∈ range M, g 0 (a + j + θ) = (∫ x in a..a + M, g 0 x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s !) • (g (s - 1) (a + M) - g (s - 1) a) +
+      ((-1) ^ (k + 1) / k ! : ℝ) •
+        ∫ x in a..a + M, bernoulliFun k (Int.fract (x - (a + θ))) • g k x := by
+  have hM : a ≤ a + M := by simp
+  have hle (j : ℕ) : a + j ≤ a + (j + 1 : ℕ) := by push_cast; linarith
+  have hsub {j : ℕ} (hj : j < M) : Set.Icc (a + j) (a + (j + 1 : ℕ)) ⊆ Set.Icc a (a + M) :=
+    Set.Icc_subset_Icc (by simp) (by gcongr; omega)
+  have hmono {v : ℝ → E} (hv : IntervalIntegrable v volume a (a + M)) (j : ℕ) (hj : j < M) :
+      IntervalIntegrable v volume (a + j) (a + (j + 1 : ℕ)) :=
+    hv.mono_set (by rw [Set.uIcc_of_le (hle j), Set.uIcc_of_le hM]; exact hsub hj)
+  have hunit (j : ℕ) (hj : j ∈ range M) := apply_add_eq_eulerMaclaurin (g := g) (t := a + j) hθ hk
+    (fun i hi => (hcont i hi).mono (by simpa [add_assoc] using hsub (mem_range.1 hj)))
+    (fun i hi x hx => hderiv i hi x (by
+      have hj' : (j + 1 : ℝ) ≤ M := by exact_mod_cast mem_range.1 hj
+      exact ⟨(by simp : a ≤ a + j).trans_lt hx.1, hx.2.trans_le (by linarith)⟩))
+    (by simpa [add_assoc] using hmono hint j (mem_range.1 hj))
+  -- The kernel does not depend on the unit interval.
+  have hfract (j : ℕ) (x : ℝ) : Int.fract (x - (a + j + θ)) = Int.fract (x - (a + θ)) := by
+    rw [show x - (a + j + θ) = x - (a + θ) - j by ring, Int.fract_sub_natCast]
+  rw [sum_congr rfl hunit]
+  simp only [hfract, sum_add_distrib, ← smul_sum]
+  rw [sum_comm]
+  simp only [← smul_sum, add_assoc a, ← Nat.cast_add_one]
+  have htel (s : ℕ) := sum_range_sub (fun j : ℕ => g (s - 1) (a + j)) M
+  have hadj {v : ℝ → E} (hv : IntervalIntegrable v volume a (a + M)) :=
+    sum_integral_adjacent_intervals (a := fun j : ℕ => a + j) (hmono hv)
+  simp only [Nat.cast_zero, add_zero] at htel hadj
+  simp only [htel]
+  rw [hadj ((hcont 0 hk).intervalIntegrable_of_Icc hM),
+    hadj (hint.bernoulliFun_fract_sub_smul k _)]
+
+/-- **Shifted Euler–Maclaurin formula with mesh `h > 0`**, for the samples `a + h (j + θ)` with
+`0 ≤ j < M` and an offset `θ ∈ [0, 1]`. Under the hypotheses of
+`TauCeti.sum_range_add_eq_eulerMaclaurin_of_hasDerivAt` on `[a, a + h M]`,
+`∑_{j<M} f(a + h (j + θ)) = h⁻¹ ∫_a^{a+hM} f
+  + ∑_{s=1}^k Bₛ(θ)/s! h^(s-1) (g_{s-1}(a + h M) - g_{s-1}(a))
+  + (-1)^(k+1)/k! h^(k-1) ∫_a^{a+hM} Bₖ({(x - a)/h - θ}) g_k(x) dx`. -/
+theorem sum_range_add_mul_eq_eulerMaclaurin_of_hasDerivAt {g : ℕ → ℝ → E} {a h θ : ℝ}
+    (hh : 0 < h) (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {M k : ℕ} (hk : 1 ≤ k)
+    (hcont : ∀ i < k, ContinuousOn (g i) (Set.Icc a (a + h * M)))
+    (hderiv : ∀ i < k, ∀ x ∈ Set.Ioo a (a + h * M), HasDerivAt (g i) (g (i + 1) x) x)
+    (hint : IntervalIntegrable (g k) volume a (a + h * M)) :
+    ∑ j ∈ range M, g 0 (a + h * (j + θ)) = h⁻¹ • (∫ x in a..a + h * M, g 0 x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s ! * h ^ (s - 1)) •
+        (g (s - 1) (a + h * M) - g (s - 1) a) +
+      ((-1) ^ (k + 1) / k ! * h ^ (k - 1)) •
+        ∫ x in a..a + h * M, bernoulliFun k (Int.fract ((x - a) / h - θ)) • g k x := by
+  have hmaps : Set.MapsTo (fun y => a + h * y) (Set.Icc 0 (0 + (M : ℝ))) (Set.Icc a (a + h * M)) :=
+    fun y hy => ⟨by nlinarith [hy.1], by nlinarith [hy.2]⟩
+  have hG := sum_range_add_eq_eulerMaclaurin_of_hasDerivAt (E := E) (a := 0) (M := M)
+    (g := fun i y => h ^ i • g i (a + h * y)) hθ hk
+    (fun i hi => ((hcont i hi).comp (by fun_prop) hmaps).const_smul _)
+    (fun i hi y hy => by
+      have hy' : a + h * y ∈ Set.Ioo a (a + h * M) :=
+        ⟨by nlinarith [hy.1], by nlinarith [hy.2]⟩
+      have hline : HasDerivAt (fun y => a + h * y) h y := by
+        simpa using ((hasDerivAt_id y).const_mul h).const_add a
+      have := ((hderiv i hi _ hy').scomp y hline).const_smul (h ^ i)
+      rwa [smul_smul, ← pow_succ] at this)
+    (by
+      have := (hint.comp_add_left a).comp_mul_left (c := h)
+      simpa [hh.ne'] using this.smul (h ^ k))
+  have hcv (v : ℝ → E) : ∫ y in (0 : ℝ)..M, v (a + h * y) = h⁻¹ • ∫ x in a..a + h * M, v x := by
+    simpa using integral_comp_add_mul (a := 0) (b := (M : ℝ)) v hh.ne' a
+  have hker : ∫ y in (0 : ℝ)..M, bernoulliFun k (Int.fract (y - θ)) • h ^ k • g k (a + h * y) =
+      h ^ (k - 1) • ∫ x in a..a + h * M, bernoulliFun k (Int.fract ((x - a) / h - θ)) • g k x := by
+    have := hcv fun x => bernoulliFun k (Int.fract ((x - a) / h - θ)) • g k x
+    simp only [add_sub_cancel_left, mul_div_cancel_left₀ _ hh.ne'] at this
+    simp only [smul_comm _ (h ^ k)]
+    rw [intervalIntegral.integral_smul, this, smul_smul, ← div_eq_mul_inv, ← pow_sub_one_mul
+      (by omega : k ≠ 0) h, mul_div_cancel_right₀ _ hh.ne']
+  simp only [zero_add, pow_zero, one_smul, mul_zero, add_zero, hcv (g 0), hker] at hG
+  rw [hG, smul_smul]
+  simp only [← smul_sub, smul_smul]
+
+/-- **Remainder bound for the shifted Euler–Maclaurin formula with mesh `h > 0`.** The error of
+order `k ≥ 1` in `TauCeti.sum_range_add_mul_eq_eulerMaclaurin_of_hasDerivAt` has norm at most
+`(sup_{v ∈ [0, 1]} |Bₖ(v)|) / k! h^(k-1) ∫_a^{a+hM} ‖g_k‖`, uniformly in the offset `θ ∈ [0, 1]`. -/
+theorem norm_sum_range_add_mul_sub_eulerMaclaurin_le_of_hasDerivAt {g : ℕ → ℝ → E} {a h θ : ℝ}
+    (hh : 0 < h) (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {M k : ℕ} (hk : 1 ≤ k)
+    (hcont : ∀ i < k, ContinuousOn (g i) (Set.Icc a (a + h * M)))
+    (hderiv : ∀ i < k, ∀ x ∈ Set.Ioo a (a + h * M), HasDerivAt (g i) (g (i + 1) x) x)
+    (hint : IntervalIntegrable (g k) volume a (a + h * M)) :
+    ‖∑ j ∈ range M, g 0 (a + h * (j + θ)) - (h⁻¹ • (∫ x in a..a + h * M, g 0 x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s ! * h ^ (s - 1)) •
+        (g (s - 1) (a + h * M) - g (s - 1) a))‖ ≤
+      (⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v|) / k ! * h ^ (k - 1) *
+        ∫ x in a..a + h * M, ‖g k x‖ := by
+  have hM : a ≤ a + h * M := le_add_of_nonneg_right (by positivity)
+  rw [sum_range_add_mul_eq_eulerMaclaurin_of_hasDerivAt hh hθ hk hcont hderiv hint,
+    add_sub_cancel_left, norm_smul]
+  have hbound : ‖∫ x in a..a + h * M, bernoulliFun k (Int.fract ((x - a) / h - θ)) • g k x‖ ≤
+      (⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v|) * ∫ x in a..a + h * M, ‖g k x‖ := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine norm_integral_le_of_norm_le hM (Filter.Eventually.of_forall fun x _ => ?_)
+      (hint.norm.const_mul _)
+    rw [norm_smul, Real.norm_eq_abs]
+    gcongr
+    exact abs_bernoulliFun_fract_le_iSup k _
+  have hc : ‖(-1 : ℝ) ^ (k + 1) / k ! * h ^ (k - 1)‖ = h ^ (k - 1) / k ! := by
+    simp [abs_of_pos hh, div_mul_eq_mul_div]
+  rw [hc]
+  refine (mul_le_mul_of_nonneg_left hbound (by positivity)).trans_eq ?_
+  ring
+
+/-- **Remainder bound for the shifted Euler–Maclaurin formula**, for a family of successive
+derivatives. The error of order `k ≥ 1` in
+`TauCeti.sum_range_add_eq_eulerMaclaurin_of_hasDerivAt` has norm at most
+`(sup_{v ∈ [0, 1]} |Bₖ(v)|) / k! ∫_a^{a+M} ‖g_k‖`, uniformly in the offset `θ ∈ [0, 1]`. -/
+theorem norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt {g : ℕ → ℝ → E} {a θ : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {M k : ℕ} (hk : 1 ≤ k)
+    (hcont : ∀ i < k, ContinuousOn (g i) (Set.Icc a (a + M)))
+    (hderiv : ∀ i < k, ∀ x ∈ Set.Ioo a (a + M), HasDerivAt (g i) (g (i + 1) x) x)
+    (hint : IntervalIntegrable (g k) volume a (a + M)) :
+    ‖∑ j ∈ range M, g 0 (a + j + θ) - ((∫ x in a..a + M, g 0 x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s !) • (g (s - 1) (a + M) - g (s - 1) a))‖ ≤
+      (⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v|) / k ! * ∫ x in a..a + M, ‖g k x‖ := by
+  rw [← one_mul (M : ℝ)] at hcont hderiv hint
+  simpa only [one_mul, inv_one, one_smul, one_pow, mul_one, add_assoc] using
+    norm_sum_range_add_mul_sub_eulerMaclaurin_le_of_hasDerivAt one_pos hθ hk hcont hderiv hint
+
+/-- **Shifted Euler–Maclaurin formula** for a function `f` of class `C^k` on `[a, a + M]`, `k ≥ 1`,
+with derivatives `f^{(i)}` taken within `[a, a + M]`: for every offset `θ ∈ [0, 1]`,
+`∑_{j<M} f(a + j + θ) = ∫_a^{a+M} f + ∑_{s=1}^k Bₛ(θ)/s! (f^{(s-1)}(a + M) - f^{(s-1)}(a))
+  + (-1)^(k+1)/k! ∫_a^{a+M} Bₖ({x - (a + θ)}) f^{(k)}(x) dx`. -/
+theorem sum_range_add_eq_eulerMaclaurin {f : ℝ → E} {a θ : ℝ} (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    {M k : ℕ} (hk : 1 ≤ k) (hf : ContDiffOn ℝ k f (Set.Icc a (a + M))) :
+    ∑ j ∈ range M, f (a + j + θ) = (∫ x in a..a + M, f x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s !) •
+        (iteratedDerivWithin (s - 1) f (Set.Icc a (a + M)) (a + M) -
+          iteratedDerivWithin (s - 1) f (Set.Icc a (a + M)) a) +
+      ((-1) ^ (k + 1) / k ! : ℝ) • ∫ x in a..a + M,
+        bernoulliFun k (Int.fract (x - (a + θ))) •
+          iteratedDerivWithin k f (Set.Icc a (a + M)) x := by
+  simpa only [iteratedDerivWithin_zero] using
+    sum_range_add_eq_eulerMaclaurin_of_hasDerivAt hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl (le_add_of_nonneg_right M.cast_nonneg))
+
+/-- **Remainder bound for the shifted Euler–Maclaurin formula.** For `f` of class `C^k` on
+`[a, a + M]`, `k ≥ 1`, the error of order `k` in `TauCeti.sum_range_add_eq_eulerMaclaurin` has norm
+at most `(sup_{v ∈ [0, 1]} |Bₖ(v)|) / k! ∫_a^{a+M} ‖f^{(k)}‖`, uniformly in the offset
+`θ ∈ [0, 1]`. -/
+theorem norm_sum_range_add_sub_eulerMaclaurin_le {f : ℝ → E} {a θ : ℝ}
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {M k : ℕ} (hk : 1 ≤ k)
+    (hf : ContDiffOn ℝ k f (Set.Icc a (a + M))) :
+    ‖∑ j ∈ range M, f (a + j + θ) - ((∫ x in a..a + M, f x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s !) •
+        (iteratedDerivWithin (s - 1) f (Set.Icc a (a + M)) (a + M) -
+          iteratedDerivWithin (s - 1) f (Set.Icc a (a + M)) a))‖ ≤
+      (⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v|) / k ! *
+        ∫ x in a..a + M, ‖iteratedDerivWithin k f (Set.Icc a (a + M)) x‖ := by
+  simpa only [iteratedDerivWithin_zero] using
+    norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl (le_add_of_nonneg_right M.cast_nonneg))
+
+/-- **Shifted Euler–Maclaurin formula with mesh `h > 0`** for a function `f` of class `C^k` on
+`[a, a + h M]`, `k ≥ 1`, with derivatives `f^{(i)}` taken within `[a, a + h M]`: for every offset
+`θ ∈ [0, 1]`,
+`∑_{j<M} f(a + h (j + θ)) = h⁻¹ ∫_a^{a+hM} f
+  + ∑_{s=1}^k Bₛ(θ)/s! h^(s-1) (f^{(s-1)}(a + h M) - f^{(s-1)}(a))
+  + (-1)^(k+1)/k! h^(k-1) ∫_a^{a+hM} Bₖ({(x - a)/h - θ}) f^{(k)}(x) dx`. -/
+theorem sum_range_add_mul_eq_eulerMaclaurin {f : ℝ → E} {a h θ : ℝ} (hh : 0 < h)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {M k : ℕ} (hk : 1 ≤ k)
+    (hf : ContDiffOn ℝ k f (Set.Icc a (a + h * M))) :
+    ∑ j ∈ range M, f (a + h * (j + θ)) = h⁻¹ • (∫ x in a..a + h * M, f x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s ! * h ^ (s - 1)) •
+        (iteratedDerivWithin (s - 1) f (Set.Icc a (a + h * M)) (a + h * M) -
+          iteratedDerivWithin (s - 1) f (Set.Icc a (a + h * M)) a) +
+      ((-1) ^ (k + 1) / k ! * h ^ (k - 1)) • ∫ x in a..a + h * M,
+        bernoulliFun k (Int.fract ((x - a) / h - θ)) •
+          iteratedDerivWithin k f (Set.Icc a (a + h * M)) x := by
+  simpa only [iteratedDerivWithin_zero] using
+    sum_range_add_mul_eq_eulerMaclaurin_of_hasDerivAt hh hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + h * M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl
+        (le_add_of_nonneg_right (by positivity)))
+
+/-- **Remainder bound for the shifted Euler–Maclaurin formula with mesh `h > 0`**, for `f` of class
+`C^k` on `[a, a + h M]`, `k ≥ 1`. The error of order `k` in
+`TauCeti.sum_range_add_mul_eq_eulerMaclaurin` has norm at most
+`(sup_{v ∈ [0, 1]} |Bₖ(v)|) / k! h^(k-1) ∫_a^{a+hM} ‖f^{(k)}‖`, uniformly in the offset
+`θ ∈ [0, 1]`. -/
+theorem norm_sum_range_add_mul_sub_eulerMaclaurin_le {f : ℝ → E} {a h θ : ℝ} (hh : 0 < h)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1) {M k : ℕ} (hk : 1 ≤ k)
+    (hf : ContDiffOn ℝ k f (Set.Icc a (a + h * M))) :
+    ‖∑ j ∈ range M, f (a + h * (j + θ)) - (h⁻¹ • (∫ x in a..a + h * M, f x) +
+      ∑ s ∈ Icc 1 k, (bernoulliFun s θ / s ! * h ^ (s - 1)) •
+        (iteratedDerivWithin (s - 1) f (Set.Icc a (a + h * M)) (a + h * M) -
+          iteratedDerivWithin (s - 1) f (Set.Icc a (a + h * M)) a))‖ ≤
+      (⨆ v : Set.Icc (0 : ℝ) 1, |bernoulliFun k v|) / k ! * h ^ (k - 1) *
+        ∫ x in a..a + h * M, ‖iteratedDerivWithin k f (Set.Icc a (a + h * M)) x‖ := by
+  simpa only [iteratedDerivWithin_zero] using
+    norm_sum_range_add_mul_sub_eulerMaclaurin_le_of_hasDerivAt hh hθ hk
+      (g := fun i => iteratedDerivWithin i f (Set.Icc a (a + h * M)))
+      (fun i hi => hf.continuousOn_iteratedDerivWithin_Icc (mod_cast hi.le))
+      (fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (mod_cast hi) (Icc_mem_nhds hx.1 hx.2))
+      (hf.intervalIntegrable_iteratedDerivWithin_Icc le_rfl
+        (le_add_of_nonneg_right (by positivity)))
 
 /-- **Euler–Maclaurin formula** of order `k ≥ 1`. Let `g 0 = f` and suppose that, on `[a, n]`
 for integers `a ≤ n`, each `g i` with `i < k` is continuous and has derivative `g (i + 1)` at
@@ -228,48 +545,19 @@ theorem sum_Icc_eq_eulerMaclaurin_of_hasDerivAt {g : ℕ → ℝ → E} {a n : �
       ∑ s ∈ Icc 2 k, (bernoulli s / s ! : ℝ) • (g (s - 1) n - g (s - 1) a) -
       ((-1) ^ k / k ! : ℝ) • ∫ x in a..n, bernoulliFun k (Int.fract x) • g k x := by
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = a + m := ⟨(n - a).toNat, by omega⟩
-  clear han
-  induction m with
-  | zero => simp [← two_smul ℝ (g 0 a), smul_smul]
-  | succ m ih =>
-    -- Split `[a, a + m + 1]` as `[a, a + m] ∪ [a + m, a + m + 1]`.
-    set t : ℝ := a + m with ht
-    have hcast : (((a + (m + 1 : ℕ) : ℤ)) : ℝ) = t + 1 := by push_cast; ring
-    have hcast' : (((a + m : ℤ)) : ℝ) = t := by push_cast; ring
-    rw [hcast] at hcont hderiv hint ⊢
-    rw [hcast'] at ih
-    have ha : (a : ℝ) ≤ t := by rw [ht]; linarith [(m.cast_nonneg : (0 : ℝ) ≤ m)]
-    have h₁ : Set.uIcc (a : ℝ) t ⊆ Set.Icc (a : ℝ) (t + 1) := by
-      rw [Set.uIcc_of_le ha]; exact Set.Icc_subset_Icc_right (by linarith)
-    have h₂ : Set.uIcc t (t + 1) ⊆ Set.Icc (a : ℝ) (t + 1) := by
-      rw [Set.uIcc_of_le (by linarith)]; exact Set.Icc_subset_Icc_left ha
-    have hab : Set.uIcc (a : ℝ) (t + 1) = Set.Icc (a : ℝ) (t + 1) := Set.uIcc_of_le (by linarith)
-    have hint₁ : IntervalIntegrable (g k) volume a t := hint.mono_set (hab ▸ h₁)
-    have hint₂ : IntervalIntegrable (g k) volume t (t + 1) := hint.mono_set (hab ▸ h₂)
-    have hg₁ : IntervalIntegrable (g 0) volume a t :=
-      ((hcont 0 hk).mono h₁).intervalIntegrable
-    have hg₂ : IntervalIntegrable (g 0) volume t (t + 1) :=
-      ((hcont 0 hk).mono h₂).intervalIntegrable
-    have hunit := inv_two_smul_add_eq_eulerMaclaurin (t := t) hk
-      (fun i hi => (hcont i hi).mono (Set.uIcc_of_le (by linarith : t ≤ t + 1) ▸ h₂))
-      (fun i hi x hx => hderiv i hi x ⟨ha.trans_lt hx.1, hx.2⟩) hint₂
-    rw [← integral_congr_uIoo fun x hx => congrArg (· • g k x) (by
-      simpa [ht] using eqOn_bernoulliFun_fract k (a + m) (by simpa [ht] using hx))] at hunit
-    have hsum : Icc a (a + (m + 1 : ℕ)) = insert (a + m + 1) (Icc a (a + m)) := by
-      ext j; simp only [mem_Icc, mem_insert]; omega
-    rw [hsum, sum_insert (by simp), ih (fun i hi => (hcont i hi).mono (Set.uIcc_of_le ha ▸ h₁))
-      (fun i hi x hx => hderiv i hi x ⟨hx.1, hx.2.trans (by linarith)⟩) hint₁,
-      ← integral_add_adjacent_intervals hg₁ hg₂,
-      ← integral_add_adjacent_intervals (hint₁.bernoulliFun_fract_smul k)
-        (hint₂.bernoulliFun_fract_smul k)]
-    have hlast : ((a + m + 1 : ℤ) : ℝ) = t + 1 := by push_cast; ring
-    have hΔ : ∑ s ∈ Icc 2 k, (bernoulli s / s ! : ℝ) • (g (s - 1) (t + 1) - g (s - 1) a) =
-        ∑ s ∈ Icc 2 k, (bernoulli s / s ! : ℝ) • (g (s - 1) t - g (s - 1) a) +
-          ∑ s ∈ Icc 2 k, (bernoulli s / s ! : ℝ) • (g (s - 1) (t + 1) - g (s - 1) t) := by
-      rw [← sum_add_distrib]
-      exact sum_congr rfl fun s _ => by module
-    rw [hlast, hΔ]
-    linear_combination (norm := module) hunit
+  push_cast at hcont hderiv hint ⊢
+  -- The samples at offset `θ = 0` are all the summands but the last.
+  have h := sum_range_add_eq_eulerMaclaurin_of_hasDerivAt (Set.left_mem_Icc.2 zero_le_one) hk
+    hcont hderiv hint
+  have hsum : ∑ j ∈ Icc a (a + m), g 0 j = ∑ j ∈ range m, g 0 (a + j + 0) + g 0 (a + m) := by
+    rw [Int.Icc_eq_finset_map, sum_map, show (a + m + 1 - a).toNat = m + 1 by omega,
+      sum_range_succ]
+    simp
+  rw [hsum, h, ← add_sum_Ioc_eq_sum_Icc hk, ← Icc_add_one_left_eq_Ioc, one_add_one_eq_two]
+  simp only [add_zero, Int.fract_sub_intCast, bernoulliFun_eval_zero]
+  simp only [bernoulli_one, Nat.factorial_one, pow_succ]
+  push_cast
+  module
 
 /-- Reindex an Euler–Maclaurin Bernoulli sum over `s ∈ Icc 2 (2 * m)` to even indices
 `j ∈ Icc 1 m`, discarding the odd-index terms via `bernoulli_eq_zero_of_odd`. -/
@@ -316,25 +604,16 @@ theorem sum_Icc_eq_eulerMaclaurin {f : ℝ → E} {a n : ℤ} (han : a ≤ n) {m
           iteratedDerivWithin (2 * s - 1) f (Set.Icc a n) a) +
       ∫ x in a..n, ((bernoulli (2 * m) - bernoulliFun (2 * m) (Int.fract x)) / (2 * m)!) •
         iteratedDerivWithin (2 * m) f (Set.Icc a n) x := by
-  rcases han.lt_or_eq with han | rfl
-  swap
-  · simp [← add_smul]
-    norm_num
   set g : ℕ → ℝ → E := fun i => iteratedDerivWithin i f (Set.Icc a n) with hg
-  have han' : (a : ℝ) ≤ n := by exact_mod_cast han.le
-  have hU : UniqueDiffOn ℝ (Set.Icc (a : ℝ) n) := uniqueDiffOn_Icc (by exact_mod_cast han)
+  have han' : (a : ℝ) ≤ n := by exact_mod_cast han
   have hcont : ∀ i ≤ 2 * m, ContinuousOn (g i) (Set.Icc (a : ℝ) n) := fun i hi =>
-    hf.continuousOn_iteratedDerivWithin (by exact_mod_cast hi) hU
-  have hderiv : ∀ i < 2 * m, ∀ x ∈ Set.Ioo (a : ℝ) n, HasDerivAt (g i) (g (i + 1) x) x := by
-    intro i hi x hx
-    have hx' : Set.Icc (a : ℝ) n ∈ nhds x := Icc_mem_nhds hx.1 hx.2
-    have hd := hf.differentiableOn_iteratedDerivWithin (m := i) (by exact_mod_cast hi) hU x
-      (Set.Ioo_subset_Icc_self hx)
-    simp only [hg, iteratedDerivWithin_succ, derivWithin_of_mem_nhds hx']
-    exact (hd.differentiableAt hx').hasDerivAt
+    hf.continuousOn_iteratedDerivWithin_Icc (by exact_mod_cast hi)
+  have hderiv : ∀ i < 2 * m, ∀ x ∈ Set.Ioo (a : ℝ) n, HasDerivAt (g i) (g (i + 1) x) x :=
+    fun i hi x hx => hf.hasDerivAt_iteratedDerivWithin (by exact_mod_cast hi)
+      (Icc_mem_nhds hx.1 hx.2)
   have hint : ∀ i ≤ 2 * m, IntervalIntegrable (g i) volume a n := fun i hi =>
-    (hcont i hi).intervalIntegrable_of_Icc han'
-  have hEM := sum_Icc_eq_eulerMaclaurin_of_hasDerivAt (g := g) han.le (k := 2 * m) (by omega)
+    hf.intervalIntegrable_iteratedDerivWithin_Icc (by exact_mod_cast hi) han'
+  have hEM := sum_Icc_eq_eulerMaclaurin_of_hasDerivAt (g := g) han (k := 2 * m) (by omega)
     (fun i hi => hcont i hi.le) hderiv (hint _ le_rfl)
   -- The `s = m` term is absorbed into the remainder by
   -- `∫_a^n f^{(2m)} = f^{(2m-1)}(n) - f^{(2m-1)}(a)`.
