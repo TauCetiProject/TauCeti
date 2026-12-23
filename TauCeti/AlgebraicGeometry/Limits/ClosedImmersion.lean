@@ -17,10 +17,10 @@ import TauCeti.AlgebraicGeometry.Pullback.Over
 
 Let `f₀` be a quasi-compact morphism locally of finite type with quasi-compact target.
 Suppose the transitions into its starting stage are affine. If `f₀` becomes a closed immersion
-over the cofiltered limit, then it becomes a closed immersion at a finite stage. Once the
-morphism becomes a monomorphism, it is quasi-separated and finiteness descends by
-`IsLimit.exists_isFinite_baseChange`. A finite monomorphism is a closed immersion
-(Stacks Project, Tag 01ZP).
+over the cofiltered limit, then it becomes a closed immersion at a finite stage
+(Stacks Project, Tag 01ZP). Once the morphism becomes a monomorphism, it is quasi-separated
+and finiteness descends by `IsLimit.exists_isFinite_baseChange`. A finite monomorphism is a
+closed immersion by `IsClosedImmersion.iff_isFinite_and_mono`.
 
 `IsLimit.exists_isClosedImmersion_overPullback_map_comp_eq` descends a prescribed closed
 immersion between pullbacks of two stage models. Its comparison equation recovers that immersion.
@@ -43,6 +43,9 @@ statements through which scheme-theoretic conditions, such as level structures, 
 
 * `CategoryTheory.Limits.IsLimit.exists_isClosedImmersion_baseChange`: closed immersions over the
   limit are closed immersions at a finite stage.
+* `CategoryTheory.Limits.IsLimit.exists_isClosedImmersion_overPullback_map_comp_eq` descends
+  a prescribed closed immersion between the limit pullbacks of two models to a finite stage.
+  The comparison equation recovers the given immersion over the limit.
 * `CategoryTheory.Limits.IsLimit.exists_comap_le_comap`: inclusions of finitely presented closed
   subschemes spread out.
 * `CategoryTheory.Limits.IsLimit.exists_comap_eq_comap`: equalities of finitely presented closed
