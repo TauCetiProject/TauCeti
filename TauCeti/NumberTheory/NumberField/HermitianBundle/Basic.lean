@@ -215,16 +215,16 @@ private abbrev normedAddCommGroup (σ : K →+* ℂ) : NormedAddCommGroup (Codom
   letI := h.toCore σ
   InnerProductSpace.Core.toNormedAddCommGroup (𝕜 := ℂ)
 
-/-- The norm at `σ` is the norm of `h.normedAddCommGroup σ`. This holds by definition: Mathlib
-builds `InnerProductSpace.Core.toNormedAddCommGroup` from the same square root `√(re ⟪u, u⟫)` that
-defines `InnerProductSpace.Core.toNorm`. The norm axioms below are read off through this bridge. -/
-private theorem norm_eq_normedAddCommGroup (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
-    h.norm σ u = (h.normedAddCommGroup σ).norm u :=
-  rfl
+/-- The norm at `σ` is the norm of the normed group given by the core `h.toCore σ`. This holds by
+definition: Mathlib builds `InnerProductSpace.Core.toNormedAddCommGroup` from the same square root
+`√(re ⟪u, u⟫)` that defines `InnerProductSpace.Core.toNorm`. -/
+theorem norm_eq_norm_toNormedAddCommGroup (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
+    h.norm σ u = (h.toCore σ).toNormedAddCommGroup.norm u :=
+  (rfl)
 
 theorem norm_nonneg (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) : 0 ≤ h.norm σ u := by
   let := h.normedAddCommGroup σ
-  rw [norm_eq_normedAddCommGroup]
+  rw [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_nonneg u
 
 theorem form_self_eq_norm_sq (σ : K →+* ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
@@ -252,7 +252,7 @@ theorem norm_add_sq_eq_norm_sq_add_norm_sq_of_form_eq_zero {σ : K →+* ℂ}
 @[simp]
 theorem norm_eq_zero_iff {σ : K →+* ℂ} {u : Codomain σ ⊗[𝓞 K] E} : h.norm σ u = 0 ↔ u = 0 := by
   let := h.normedAddCommGroup σ
-  rw [norm_eq_normedAddCommGroup]
+  rw [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_eq_zero_iff u
 
 theorem norm_pos {σ : K →+* ℂ} {u : Codomain σ ⊗[𝓞 K] E} (hu : u ≠ 0) : 0 < h.norm σ u :=
@@ -264,14 +264,14 @@ theorem norm_zero (σ : K →+* ℂ) : h.norm σ 0 = 0 := by simp
 theorem norm_smul (σ : K →+* ℂ) (c : ℂ) (u : Codomain σ ⊗[𝓞 K] E) :
     h.norm σ (c • u) = ‖c‖ * h.norm σ u := by
   let := h.normedAddCommGroup σ
-  rw [norm_eq_normedAddCommGroup, norm_eq_normedAddCommGroup]
+  rw [norm_eq_norm_toNormedAddCommGroup, norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_smul c u
 
 /-- The triangle inequality for the norm at `σ`. -/
 theorem norm_add_le (σ : K →+* ℂ) (u v : Codomain σ ⊗[𝓞 K] E) :
     h.norm σ (u + v) ≤ h.norm σ u + h.norm σ v := by
   let := h.normedAddCommGroup σ
-  simp only [norm_eq_normedAddCommGroup]
+  simp only [norm_eq_norm_toNormedAddCommGroup]
   exact (h.toCore σ).toNormedSpaceCore.norm_triangle u v
 
 /-- The Cauchy–Schwarz inequality for the form at `σ`. -/
