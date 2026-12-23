@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 
-import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -85,6 +84,7 @@ theorem forall_toZMod_choose_pow_eq_iff {x y : ℤ_[p]} :
 private theorem aeval_choose_X (x : ℤ_[p]) (n : ℕ) :
     aeval (x : ℚ_[p]) (Ring.choose (X : ℚ[X]) n) = (Ring.choose x n : ℤ_[p]) := by
   rw [Ring.map_choose, aeval_X]
+  -- `Coe.ringHom` is the coercion from `ℤ_[p]` to `ℚ_[p]`.
   exact (Ring.map_choose Coe.ringHom x n).symm
 
 /-- **Evaluation at a `p`-adic integer `x`**, as a ring homomorphism to `ℤ_[p]` from the subring of
@@ -119,7 +119,7 @@ theorem toZMod_comp_evalChooseRing_injective :
     Function.Injective fun x : ℤ_[p] ↦ (toZMod (p := p)).comp (evalChooseRing x) := by
   intro x y h
   refine forall_toZMod_choose_pow_eq_iff.1 fun k ↦ ?_
-  rw [← evalChooseRing_choose, ← evalChooseRing_choose]
+  rw [← evalChooseRing_choose, ← evalChooseRing_choose, ← RingHom.comp_apply, ← RingHom.comp_apply]
   exact RingHom.congr_fun h _
 
 end PadicInt
