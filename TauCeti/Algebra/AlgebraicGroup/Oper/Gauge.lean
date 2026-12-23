@@ -30,8 +30,8 @@ This file computes the effect of such a gauge transformation on the symbol `ψ` 
 The last condition holds when every nontrivial adjoint weight is a root, and also when the roots
 span the character lattice of `T`, because then `2ρ^∨` pairs evenly with all adjoint weights or with
 all characters respectively
-(`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
-`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`). Without it `N` can
+(`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one` and
+`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one`). Without it `N` can
 move the `fᵢ`, of weight `-2`, into weight `-1`, which does not belong to `𝔟`.
 
 The logarithmic derivative occurring in the gauge action does not contribute, because it lies in
@@ -46,7 +46,7 @@ coefficient algebra needs to be reduced, and the torus need not be a closed subg
 * `Derivation.HasOperSymbol.pointGauge_mapDomain`: the action of the torus on symbols.
 * `Derivation.HasOperSymbol.pointGauge_of_mem_unipotent`: the unipotent part acts trivially on
   symbols.
-* `Derivation.isOper_pointGauge_iff_of_mem`: the oper condition is gauge invariant.
+* `Derivation.isOper_pointGauge_iff_of_mem_operGaugeGroup`: the oper condition is gauge invariant.
 
 ## References
 
@@ -198,8 +198,8 @@ include hodd
 
 /-- **A gauge transformation by a point of the unipotent subgroup `U_G(2ρ^∨)` does not change the
 symbol**, when no adjoint weight pairs to `-1` with `2ρ^∨`. For that hypothesis see
-`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
-`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`. -/
+`BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one` and
+`BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one`. -/
 theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : HasOperSymbol e A ψ)
     {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b))) :
@@ -239,7 +239,7 @@ theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : Ha
 
 /-- The gauge group `T(B) N(B)` preserves the oper condition, when no adjoint weight pairs to `-1`
 with `2ρ^∨`. -/
-theorem IsOper.pointGauge_of_mem (h : IsOper e A) {g : WithConv (H →ₐ[R] B)}
+theorem IsOper.pointGauge_of_mem_operGaugeGroup (h : IsOper e A) {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ π.operGaugeGroup b B) :
     IsOper e (D.pointGauge g A) := by
   obtain ⟨t, u, hu, rfl⟩ := BialgHom.mem_operGaugeGroup_iff.mp hg
@@ -251,11 +251,11 @@ theorem IsOper.pointGauge_of_mem (h : IsOper e A) {g : WithConv (H →ₐ[R] B)}
 
 /-- **The oper condition is invariant under the gauge group `T(B) N(B)`**, when no adjoint weight
 pairs to `-1` with `2ρ^∨`. -/
-theorem isOper_pointGauge_iff_of_mem {g : WithConv (H →ₐ[R] B)}
+theorem isOper_pointGauge_iff_of_mem_operGaugeGroup {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ π.operGaugeGroup b B) :
     IsOper e (D.pointGauge g A) ↔ IsOper e A :=
-  ⟨fun h ↦ by simpa using h.pointGauge_of_mem D hodd (inv_mem hg),
-    fun h ↦ h.pointGauge_of_mem D hodd hg⟩
+  ⟨fun h ↦ by simpa using h.pointGauge_of_mem_operGaugeGroup D hodd (inv_mem hg),
+    fun h ↦ h.pointGauge_of_mem_operGaugeGroup D hodd hg⟩
 
 end Unipotent
 

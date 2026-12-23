@@ -50,7 +50,7 @@ Borel subgroup is made here. None of them needs a field, smoothness or reductivi
 * `BialgHom.adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing` and
   `BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`: odd weights
   of `2ρ^∨` do not occur when all nontrivial adjoint weights are roots, nor when the roots span the
-  character lattice.
+  character lattice. The variants ending in `of_pairing_eq_neg_one` are for the weight `-1`.
 
 ## References
 
@@ -177,6 +177,17 @@ theorem adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pair
     rw [P.pairing_ofAdd_root_twoWeylCocharacter] at hχ
     exact Int.not_odd_iff_even.mpr (even_two_mul _) hχ
 
+variable {π b} in
+/-- If every nontrivial adjoint weight is a root, then no adjoint weight pairs to `-1` with
+`2ρ^∨`. -/
+theorem adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_pairing_eq_neg_one
+    (hroots : Derivation.nontrivialAdjointWeights π ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) (χ : Multiplicative M)
+    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
+    Derivation.adjointWeightSpace π χ = ⊥ :=
+  adjointWeightSpace_eq_bot_of_nontrivialAdjointWeights_subset_of_odd_pairing hroots
+    (hχ ▸ odd_neg_one)
+
 variable {b} in
 /-- If the roots span the character lattice, then the weight space of a character whose pairing
 with `2ρ^∨` is odd vanishes: there is no such character, because `2ρ^∨` pairs evenly with the root
@@ -189,6 +200,14 @@ theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing
     (hspan ▸ Submodule.mem_top (x := χ.toAdd))
   rw [ofAdd_toAdd] at h
   exact absurd h (Int.not_even_iff_odd.mpr hχ)
+
+variable {b} in
+/-- If the roots span the character lattice, then no adjoint weight pairs to `-1` with `2ρ^∨`. -/
+theorem adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one
+    (hspan : P.rootSpan ℤ = ⊤) (χ : Multiplicative M)
+    (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
+    Derivation.adjointWeightSpace π χ = ⊥ :=
+  π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing hspan (hχ ▸ odd_neg_one)
 
 end OddWeight
 

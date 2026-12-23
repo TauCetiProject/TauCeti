@@ -114,11 +114,7 @@ theorem HasOperSymbol.hasOperSymbol_one_pointGauge_iff_mem_unipotent (hspan : P.
     (hg : g ∈ π.operGaugeGroup b B) :
     HasOperSymbol e (D.pointGauge g A) 1 ↔
       g ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) := by
-  have hodd (χ : Multiplicative M)
-      (hχ : DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1) :
-      Derivation.adjointWeightSpace π χ = ⊥ :=
-    π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing hspan
-      (by rw [hχ]; decide)
+  have hodd := π.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_pairing_eq_neg_one (b := b) hspan
   refine ⟨fun h1 ↦ ?_, h.pointGauge_of_mem_unipotent D hodd⟩
   obtain ⟨t, u, hu, rfl⟩ := BialgHom.mem_operGaugeGroup_iff.mp hg
   have hA := h.pointGauge_of_mem_unipotent D hodd hu

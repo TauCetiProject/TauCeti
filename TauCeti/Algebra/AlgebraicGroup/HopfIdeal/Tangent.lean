@@ -271,10 +271,7 @@ theorem adDerivation_mem_lieSubalgebra (I : HopfIdeal R H)
     Derivation.adDerivation B g d ∈ I.lieSubalgebra (B := B) := by
   rw [lieSubalgebra_eq_range, LieHom.mem_range] at hd ⊢
   obtain ⟨d', rfl⟩ := hd
-  obtain ⟨g', rfl⟩ : g ∈ Set.range (BialgHom.mapDomain (A := Bialgebra.CounitAlgebra R H B)
-      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
-    rw [← CommHopfAlgCat.hom_mkQuotient (.of R H) I, CommHopfAlgCat.range_mapDomain_mkQuotient]
-    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr hg
+  obtain ⟨g', rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.mpr hg
   -- The point `g'` has values in the counit algebra of `H`, and `quotientLieHom_adDerivation` takes
   -- one with values in that of `H ⧸ I`. Both are `B` with the same `R`-algebra structure.
   exact ⟨Derivation.adDerivation B (A := H ⧸ I.toIdeal) g' d', quotientLieHom_adDerivation I g' d'⟩

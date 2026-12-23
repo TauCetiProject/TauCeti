@@ -189,10 +189,8 @@ theorem tangentScalarExtensionEquiv_coeff_conjugationAlgHom (l : H →ₐc[R] La
       have hc := cotangentLinearEquiv_coeff_conjugationAlgHom_of_mem_adjointWeightSpace l
         (l.adjointWeightSpace_eq_cocharacterWeightSpace m ▸ hv) h n
       apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-      rw [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_tmul,
-        Derivation.tangentScalarExtensionEquiv_tmul, TauCeti.algEquivSelf_derivation_smul_apply,
-        TauCeti.algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply,
-        Derivation.mapValue_apply, hc]
+      simp only [LinearMap.baseChange_tmul, Derivation.tangentScalarExtensionEquiv_tmul,
+        TauCeti.algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply, hc]
       split_ifs with hnm
       · rw [hnm, l.cocharacterWeightProj_of_mem hv]
       · rw [l.cocharacterWeightProj_of_mem_of_ne hnm hv, map_zero, _root_.zero_apply]

@@ -304,10 +304,7 @@ theorem pointRightLogDeriv_mem_lieSubalgebra {I : HopfIdeal R H} {g : WithConv (
     D.pointRightLogDeriv g ∈ I.lieSubalgebra (B := B) := by
   -- The point `g` is the image of a point `g'` of the subgroup, whose coordinate ring is `H ⧸ I`,
   -- so `dlog g` is the image of `dlog g'`.
-  obtain ⟨g', rfl⟩ : g ∈ Set.range (BialgHom.mapDomain (A := B)
-      (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
-    rw [← CommHopfAlgCat.hom_mkQuotient (.of R H) I, CommHopfAlgCat.range_mapDomain_mkQuotient]
-    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr hg
+  obtain ⟨g', rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.mpr hg
   rw [HopfIdeal.lieSubalgebra_eq_range, LieHom.mem_range]
   exact ⟨D.pointRightLogDeriv g', by
     rw [HopfIdeal.quotientLieHom_apply, derivationComp_pointRightLogDeriv]⟩

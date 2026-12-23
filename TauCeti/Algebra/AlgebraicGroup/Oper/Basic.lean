@@ -133,17 +133,18 @@ private theorem exists_dual_frame (i : b.support) :
   have hα : Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i))) =
       DiagonalizableGroup.weightSpace V π.toCoalgHom α⁻¹ := by
     rw [Derivation.adjointWeightSpace_eq_weightSpace, ofAdd_neg]
+  let E := (e i).trans (LinearEquiv.ofEq _ _ hα)
   obtain ⟨φ, hφ⟩ := (DiagonalizableGroup.weightSpaceDualEquiv (V := V) π α).surjective
-    ((e i).symm.toLinearMap ∘ₗ (LinearEquiv.ofEq _ _ hα.symm).toLinearMap)
+    E.symm.toLinearMap
   have hne {χ : Multiplicative M} (hχ : χ ≠ α⁻¹) {v : V}
       (hv : v ∈ Derivation.adjointWeightSpace π χ) : (φ : Module.Dual R V) v = 0 :=
     (DiagonalizableGroup.mem_weightSpace_dual_iff π).mp φ.property χ hχ v
       ((Derivation.adjointWeightSpace_eq_weightSpace π χ).le hv)
   refine ⟨φ, ?_, fun j hj ↦ hne (fun h ↦ hj ?_) (e j 1).property, fun v hv ↦ ?_⟩
-  · have h := LinearMap.congr_fun hφ (LinearEquiv.ofEq _ _ hα (e i 1))
-    rwa [DiagonalizableGroup.weightSpaceDualEquiv_apply, LinearEquiv.coe_ofEq_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-      ← LinearEquiv.ofEq_symm hα, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply] at h
+  · have h : (φ : Module.Dual R V) (E 1) = 1 := by
+      rw [← DiagonalizableGroup.weightSpaceDualEquiv_apply, hφ]
+      exact E.symm_apply_apply 1
+    simpa [E] using h
   · rw [← ofAdd_neg] at h
     exact Subtype.ext (P.root.injective (neg_injective (Multiplicative.ofAdd.injective h)))
   · refine (?_ : _ ≤ LinearMap.ker (φ : Module.Dual R V)) hv
@@ -283,8 +284,11 @@ theorem HasOperSymbol.change_frame {e' : ∀ i : b.support,
   convert h using 2
   rw [negSimpleTangent_apply, negSimpleTangent_apply]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
-  rw [mul_comm, ← Algebra.smul_def, TensorProduct.smul_tmul, ← Submodule.coe_smul,
-    ← _root_.map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
+  -- The generator `e i 1` is the multiple of `e' i 1` by its coefficient `(e' i).symm (e i 1)`.
+  have he : (e i 1 : Module.Dual R (Bialgebra.CotangentSpace R H)) =
+      (e' i).symm (e i 1) • (e' i 1 : Module.Dual R (Bialgebra.CotangentSpace R H)) := by
+    rw [← Submodule.coe_smul, ← _root_.map_smul, smul_eq_mul, mul_one, LinearEquiv.apply_symm_apply]
+  conv_rhs => rw [he, ← TensorProduct.smul_tmul, Algebra.smul_def, mul_comm]
 
 variable (e) in
 /-- **The oper condition does not depend on the choice of the generators `fᵢ`** of the weight spaces
