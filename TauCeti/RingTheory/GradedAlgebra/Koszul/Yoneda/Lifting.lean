@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Syzygy
-import TauCeti.Algebra.Category.GradedModuleCat.Free
 import TauCeti.Algebra.Homology.Ext.Realization
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Lifting first-letter maps for the second Yoneda boundary
@@ -40,8 +38,7 @@ local notation "C" => GradedModuleCat G.opposite.piece
 /-- Extensions of the first-letter module by a module vanishing in degree one split. -/
 theorem firstLetterModule_ext_one_eq_zero [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
     (Y : C) (hY : Y.grading.piece 1 = ⊥) (e : Ext.{w} G.firstLetterModule Y 1) : e = 0 := by
-  have hP := Projective.kernelShortComplex_shortExact G.firstLetterModule
-  obtain ⟨E, i, p, hip, hT, rfl⟩ := hP.exists_extClass_eq Y e
+  obtain ⟨E, i, p, hip, hT, rfl⟩ := e.exists_extClass_eq
   exact hT.extClass_eq_zero_iff_exists_section.2 (G.firstLetterModule_lift hT hY (𝟙 _))
 
 /-- Every two-extension with target vanishing in degree one has a second-syzygy representative. -/

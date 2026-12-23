@@ -10,9 +10,8 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.Geometry.Manifold.Instances.Icc
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Parametric
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Boundary.Collar.DepthMotion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
@@ -57,6 +56,9 @@ allows replacing a collar by a thinner one.
 * `TauCeti.EuclideanHalfSpace.exists_diffeotopy_final_apply_eq_normalIioOpensScale`: a diffeotopy
   of `B × [0, 1)` along the depth segments whose final map multiplies the depth by `ε` up to
   depth `1 / 2`, fixing the zero slice and the depths from `3 / 4` on.
+* `TauCeti.SmoothCollar.exists_diffeotopy_extend`: for a Hausdorff manifold `M` with compact
+  boundary, a diffeotopy of `∂M × [0, 1)` fixing the zero slice and the points of depth at least
+  some `a < 1` extends along a collar to a diffeotopy of `M` fixing the boundary.
 * `TauCeti.SmoothCollar.exists_diffeotopy_final_apply_eq_shrink`: a collar and its shrinking are
   diffeotopic relative to the boundary.
 
@@ -105,6 +107,12 @@ theorem normalCoord_normalIioOpensScale (t : normalIioOpens 1) :
       ε * (t : EuclideanHalfSpace 1).val 0 := by
   rw [coe_normalIioOpensScale_apply, PiLp.smul_apply, smul_eq_mul]
 
+/-- The rescaled depth is less than `ε`. -/
+theorem normalCoord_normalIioOpensScale_lt (t : normalIioOpens 1) :
+    (normalIioOpensScale hε hε1 t : EuclideanHalfSpace 1).val 0 < ε := by
+  rw [normalCoord_normalIioOpensScale]
+  exact mul_lt_of_lt_one_right hε (mem_normalIioOpens.1 t.property)
+
 variable (k) in
 /-- Read in the ambient half-space, the depth rescaling is the `C^k` scaling diffeomorphism, for
 every `k`. -/
@@ -146,8 +154,7 @@ theorem range_normalIioOpensScale :
   ext t
   refine ⟨?_, fun ht ↦ ?_⟩
   · rintro ⟨s, rfl⟩
-    rw [mem_ofPred_eq, coe_normalIioOpensScale_apply, PiLp.smul_apply, smul_eq_mul]
-    exact mul_lt_of_lt_one_right hε (mem_normalIioOpens.1 s.property)
+    exact normalCoord_normalIioOpensScale_lt hε hε1 s
   · let s := (smulDiffeomorph 1 ⊤ hε).symm t
     have hs : s ∈ normalIioOpens 1 := by
       rw [mem_normalIioOpens, coe_smulDiffeomorph_symm_apply, PiLp.smul_apply, smul_eq_mul,
@@ -374,75 +381,6 @@ section ShrinkDiffeotopy
 variable {E H B : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace B] [ChartedSpace H B] {k : WithTop ℕ∞}
 
-/-- The level-preserving map `(τ, x, t) ↦ (τ, x, f (τ, t))` of `[0, 1] × (B × [0, 1)`), for a
-real family `f` whose slices map `[0, 1)` into itself. -/
-private def depthMotion (f : ℝ × ℝ → ℝ)
-    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
-    (p : unitInterval × (B × normalIioOpens 1)) : unitInterval × (B × normalIioOpens 1) :=
-  (p.1, p.2.1, ⟨normalRay (f (p.1, (p.2.2 : EuclideanHalfSpace 1).val 0)), by
-    have h := hf p.1 _ (p.2.2 : EuclideanHalfSpace 1).property (mem_normalIioOpens.1 p.2.2.property)
-    rw [mem_normalIioOpens, normalRay_coe_apply_of_nonneg h.1]
-    exact h.2⟩)
-
-omit [TopologicalSpace B] in
-private theorem depthMotion_fst (f : ℝ × ℝ → ℝ)
-    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
-    (p : unitInterval × (B × normalIioOpens 1)) : (depthMotion f hf p).1 = p.1 :=
-  (rfl)
-
-omit [TopologicalSpace B] in
-private theorem depthMotion_snd_fst (f : ℝ × ℝ → ℝ)
-    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
-    (p : unitInterval × (B × normalIioOpens 1)) : (depthMotion f hf p).2.1 = p.2.1 :=
-  (rfl)
-
-omit [TopologicalSpace B] in
-private theorem val_depthMotion_snd_snd (f : ℝ × ℝ → ℝ)
-    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
-    (p : unitInterval × (B × normalIioOpens 1)) :
-    ((depthMotion f hf p).2.2 : EuclideanHalfSpace 1) =
-      normalRay (f (p.1, (p.2.2 : EuclideanHalfSpace 1).val 0)) :=
-  (rfl)
-
-omit [TopologicalSpace B] in
-private theorem coe_depthMotion_snd_snd (f : ℝ × ℝ → ℝ)
-    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
-    (p : unitInterval × (B × normalIioOpens 1)) :
-    ((depthMotion f hf p).2.2 : EuclideanHalfSpace 1).val 0 =
-      f (p.1, (p.2.2 : EuclideanHalfSpace 1).val 0) := by
-  rw [val_depthMotion_snd_snd]
-  exact normalRay_coe_apply_of_nonneg
-    (hf _ _ (p.2.2 : EuclideanHalfSpace 1).property (mem_normalIioOpens.1 p.2.2.property)).1
-
-private theorem contMDiff_depthMotion {f : ℝ × ℝ → ℝ} (hfd : ContDiff ℝ ∞ f)
-    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1) :
-    ContMDiff ((𝓡∂ 1).prod (I.prod (𝓡∂ 1))) ((𝓡∂ 1).prod (I.prod (𝓡∂ 1))) ∞
-      (depthMotion (B := B) f hf) := by
-  have htime : ContMDiff ((𝓡∂ 1).prod (I.prod (𝓡∂ 1))) 𝓘(ℝ) ∞
-      fun p : unitInterval × (B × normalIioOpens 1) ↦ (p.1 : ℝ) :=
-    contMDiff_subtypeVal_Icc.comp contMDiff_fst
-  have hdepth : ContMDiff ((𝓡∂ 1).prod (I.prod (𝓡∂ 1))) 𝓘(ℝ) ∞
-      fun p : unitInterval × (B × normalIioOpens 1) ↦ (p.2.2 : EuclideanHalfSpace 1).val 0 :=
-    ((EuclideanSpace.proj (0 : Fin 1)).contDiff.contMDiff.comp (𝓡∂ 1).contMDiff).comp
-      (contMDiff_subtypeVal.comp contMDiff_snd.snd)
-  have hray : ContMDiff ((𝓡∂ 1).prod (I.prod (𝓡∂ 1))) (𝓡∂ 1) ∞
-      fun p : unitInterval × (B × normalIioOpens 1) ↦
-        normalRay (f (p.1, (p.2.2 : EuclideanHalfSpace 1).val 0)) :=
-    (hfd.contMDiff.comp (htime.prodMk_space hdepth)).normalRay fun p ↦
-      (hf _ _ (p.2.2 : EuclideanHalfSpace 1).property (mem_normalIioOpens.1 p.2.2.property)).1
-  exact contMDiff_fst.prodMk (contMDiff_snd.fst.prodMk
-    ((ContMDiff.subtypeVal_comp_iff (normalIioOpens 1) _).1 hray))
-
-omit [TopologicalSpace B] in
-private theorem depthMotion_depthMotion {f g : ℝ × ℝ → ℝ}
-    (hf : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ f (s, t) ∧ f (s, t) < 1)
-    (hg : ∀ s t : ℝ, 0 ≤ t → t < 1 → 0 ≤ g (s, t) ∧ g (s, t) < 1)
-    (hfg : ∀ s t, f (s, g (s, t)) = t) (p : unitInterval × (B × normalIioOpens 1)) :
-    depthMotion f hf (depthMotion g hg p) = p := by
-  refine Prod.ext (rfl) (Prod.ext (rfl) (Subtype.ext ?_))
-  rw [val_depthMotion_snd_snd, coe_depthMotion_snd_snd, depthMotion_fst, hfg,
-    normalRay_normalCoord]
-
 variable {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
 
 /-- **Shrinking the depth by a diffeotopy.** For `0 < ε ≤ 1` there is a diffeotopy of
@@ -455,39 +393,26 @@ theorem exists_diffeotopy_final_apply_eq_normalIioOpensScale (hk : k ≤ ∞) :
       (∀ t p, 3 / 4 ≤ (p.2 : EuclideanHalfSpace 1).val 0 → Λ (t, p) = p) ∧
       ∀ p, (p.2 : EuclideanHalfSpace 1).val 0 < 1 / 2 →
         Λ.final p = (p.1, normalIioOpensScale hε hε1 p.2) := by
-  have hL := fun s t (ht0 : (0 : ℝ) ≤ t) (ht1 : t < 1) ↦ shrinkFamily_mem (s := s) hε hε1 ht0 ht1
-  have hL' := fun s y (hy0 : (0 : ℝ) ≤ y) (hy1 : y < 1) ↦
-    shrinkFamilyInv_mem (s := s) hε hε1 hy0 hy1
-  let Ψ : (unitInterval × (B × normalIioOpens 1)) ≃ₘ^k⟮(𝓡∂ 1).prod (I.prod (𝓡∂ 1)),
-      (𝓡∂ 1).prod (I.prod (𝓡∂ 1))⟯ unitInterval × (B × normalIioOpens 1) :=
-    { toFun := depthMotion (shrinkFamily ε) hL
-      invFun := depthMotion (shrinkFamilyInv ε) hL'
-      left_inv := depthMotion_depthMotion _ _ (shrinkFamilyInv_shrinkFamily hε hε1)
-      right_inv := depthMotion_depthMotion _ _ (shrinkFamily_shrinkFamilyInv hε hε1)
-      contMDiff_toFun := (contMDiff_depthMotion contDiff_shrinkFamily hL).of_le hk
-      contMDiff_invFun := (contMDiff_depthMotion (contDiff_shrinkFamilyInv hε hε1) hL').of_le hk }
-  have hΨ (q : unitInterval × (B × normalIioOpens 1)) :
-      Ψ q = depthMotion (shrinkFamily ε) hL q := (rfl)
-  -- At time `τ` the motion replaces the depth `t` by `shrinkFamily ε (τ, t)`, and keeps `(x, t)`
-  -- whenever this does not change the depth.
-  have hfix (t : unitInterval) (p : B × normalIioOpens 1)
-      (hr : shrinkFamily ε (t, (p.2 : EuclideanHalfSpace 1).val 0) =
-        (p.2 : EuclideanHalfSpace 1).val 0) : (Ψ (t, p)).2 = p :=
-    Prod.ext (rfl) (Subtype.ext (by
-      rw [hΨ, val_depthMotion_snd_snd, hr, normalRay_normalCoord]))
-  let Λ : Diffeotopy (I.prod (𝓡∂ 1)) k (B × normalIioOpens 1) :=
-    ⟨Ψ, fun q ↦ by rw [hΨ, depthMotion_fst],
-      fun p ↦ hfix 0 p (shrinkFamily_of_nonpos le_rfl _)⟩
-  have hΛ (t : unitInterval) (p : B × normalIioOpens 1) : Λ (t, p) = (Ψ (t, p)).2 := (rfl)
-  refine ⟨Λ, fun t p ↦ by rw [hΛ, hΨ, depthMotion_snd_fst], fun t x ↦ ?_, fun t p hp ↦ ?_,
-    fun p hp ↦ ?_⟩
-  · rw [hΛ, hfix]
+  obtain ⟨Λ, hΛ⟩ := exists_diffeotopy_depth (B := B) (I := I) (k := k)
+    (f := fun q ↦ shrinkFamily ε (q.1.1, q.2)) (g := fun q ↦ shrinkFamilyInv ε (q.1.1, q.2))
+    ((contDiff_shrinkFamily.of_le hk).contMDiff.comp
+      (contMDiff_fst.fst.prodMk_space contMDiff_snd))
+    (((contDiff_shrinkFamilyInv hε hε1).of_le hk).contMDiff.comp
+      (contMDiff_fst.fst.prodMk_space contMDiff_snd))
+    (fun _ _ _ ht ↦ shrinkFamily_mem hε hε1 ht.1 ht.2)
+    (fun _ _ _ ht ↦ shrinkFamilyInv_mem hε hε1 ht.1 ht.2)
+    (fun s _ ↦ ⟨fun t _ ↦ shrinkFamilyInv_shrinkFamily hε hε1 s t,
+      fun t _ ↦ shrinkFamily_shrinkFamilyInv hε hε1 s t⟩)
+    (fun _ t _ ↦ shrinkFamily_of_nonpos le_rfl t)
+  refine ⟨Λ, fun t p ↦ (hΛ t p).1, fun t x ↦ Prod.ext (hΛ t _).1 (normalIioOpens_ext ?_),
+    fun t p hp ↦ Prod.ext (hΛ t p).1 (normalIioOpens_ext ?_),
+    fun p hp ↦ Prod.ext ((congrArg Prod.fst (Λ.final_apply p)).trans (hΛ 1 p).1)
+      (normalIioOpens_ext ?_)⟩
+  · rw [(hΛ t _).2]
     simp [shrinkFamily_zero_right]
-  · rw [hΛ, hfix t p (shrinkFamily_of_ge _ hp)]
-  · rw [Diffeotopy.final_apply, hΛ]
-    refine Prod.ext (by rw [hΨ, depthMotion_snd_fst]) (Subtype.ext ?_)
-    rw [hΨ, val_depthMotion_snd_snd, Set.Icc.coe_one, shrinkFamily_of_one_le le_rfl hp.le,
-      ← normalCoord_normalIioOpensScale hε hε1, normalRay_normalCoord]
+  · rw [(hΛ t p).2, shrinkFamily_of_ge _ hp]
+  · rw [Diffeotopy.final_apply, (hΛ 1 p).2, Set.Icc.coe_one, shrinkFamily_of_one_le le_rfl hp.le,
+      normalCoord_normalIioOpensScale]
 
 end ShrinkDiffeotopy
 
@@ -498,6 +423,29 @@ namespace SmoothCollar
 variable {n : ℕ} {k : WithTop ℕ∞} {M : Type*} [TopologicalSpace M]
   [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
   (c : SmoothCollar n k M) {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1)
+
+/-- **Extending a motion of the cylinder along a collar.** Let `M` be a Hausdorff manifold with
+compact boundary. A diffeotopy of `∂M × [0, 1)` which fixes the zero slice and the points of depth
+at least some `a < 1` extends along a collar to a diffeotopy of `M` fixing the boundary and every
+point outside the part of the collar of depth at most `a`. -/
+theorem exists_diffeotopy_extend [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
+    (Λ : Diffeotopy ((𝓡 n).prod (𝓡∂ 1)) k (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1))
+    (hΛ₀ : ∀ t x, Λ (t, (x, normalIioOpensZero one_pos)) = (x, normalIioOpensZero one_pos))
+    {a : ℝ} (ha : a < 1)
+    (hΛ : ∀ t p, a ≤ (p.2 : EuclideanHalfSpace 1).val 0 → Λ (t, p) = p) :
+    ∃ Φ : Diffeotopy (𝓡∂ (n + 1)) k M, (∀ t p, Φ (t, c p) = c (Λ (t, p))) ∧
+      (∀ t, ∀ x ∈ (𝓡∂ (n + 1)).boundary M, Φ (t, x) = x) ∧
+      ∀ t, ∀ y ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ a}, Φ (t, y) = y := by
+  have hK : IsCompact {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
+      (p.2 : EuclideanHalfSpace 1).val 0 ≤ a} := by
+    convert (isCompact_univ (X := ↥((𝓡∂ (n + 1)).boundary M))).prod
+      (isCompact_setOf_normalCoord_le ha) using 1
+    ext p
+    simp
+  obtain ⟨Φ, hΦc, hΦK⟩ := Diffeotopy.exists_extend_of_isCompact c.isLocalDiffeomorph
+    c.isOpenEmbedding Λ hK fun t p hp ↦ hΛ t p (not_le.1 hp).le
+  refine ⟨Φ, hΦc, fun t x hx ↦ ?_, hΦK⟩
+  simpa only [hΛ₀, c.apply_zero] using hΦc t (⟨x, hx⟩, normalIioOpensZero one_pos)
 
 /-- **A collar and its shrinking are diffeotopic relative to the boundary.** Let `c` be a `C^k`
 collar, `k ≤ ∞`, of a Hausdorff manifold with compact boundary, and `0 < ε ≤ 1`. There is a `C^k`
@@ -516,17 +464,9 @@ theorem exists_diffeotopy_final_apply_eq_shrink [T2Space M]
   obtain ⟨Λ, hΛ₁, hΛ₀, hΛfix, hΛfinal⟩ :=
     exists_diffeotopy_final_apply_eq_normalIioOpensScale (B := ↥((𝓡∂ (n + 1)).boundary M))
       (I := 𝓡 n) hε hε1 hk
-  have hK : IsCompact {p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1 |
-      (p.2 : EuclideanHalfSpace 1).val 0 ≤ 3 / 4} := by
-    convert (isCompact_univ (X := ↥((𝓡∂ (n + 1)).boundary M))).prod
-      (isCompact_setOf_normalCoord_le (t := 3 / 4) (by norm_num)) using 1
-    ext p
-    simp
-  obtain ⟨Φ, hΦc, hΦK⟩ := Diffeotopy.exists_extend_of_isCompact c.isLocalDiffeomorph
-    c.isOpenEmbedding Λ hK fun t p hp ↦ hΛfix t p (not_le.1 hp).le
-  refine ⟨Φ, fun t p ↦ ⟨(Λ (t, p)).2, ?_⟩, fun t x hx ↦ ?_, hΦK, fun p hp ↦ ?_⟩
+  obtain ⟨Φ, hΦc, hΦb, hΦK⟩ := c.exists_diffeotopy_extend Λ hΛ₀ (by norm_num) hΛfix
+  refine ⟨Φ, fun t p ↦ ⟨(Λ (t, p)).2, ?_⟩, hΦb, hΦK, fun p hp ↦ ?_⟩
   · rw [hΦc, ← hΛ₁ t p]
-  · simpa only [hΛ₀, c.apply_zero] using hΦc t (⟨x, hx⟩, normalIioOpensZero one_pos)
   · rw [Diffeotopy.final_apply, hΦc, ← Diffeotopy.final_apply, hΛfinal p hp, shrink_apply]
 
 end SmoothCollar
