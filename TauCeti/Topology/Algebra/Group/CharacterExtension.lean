@@ -157,17 +157,13 @@ theorem exists_domRestrict_eq_and_isOpen_ker_iff [IsRootableBy A ℕ] (χ : H �
     rw [ker_domRestrict, Subgroup.coe_subgroupOf]
     exact hψ.preimage continuous_subtypeVal
   -- An open subgroup `U` of `G` with `U ⊓ H` inside the kernel of `χ`.
-  obtain ⟨t, ht, hkt⟩ := isOpen_induced_iff.mp hχ
-  have hmem {x : H} (hx : (x : G) ∈ t) : χ x = 1 := by
-    rw [← mem_ker, ← SetLike.mem_coe, ← hkt, Set.mem_preimage]
-    exact hx
-  obtain ⟨U, hU⟩ := NonarchimedeanGroup.is_nonarchimedean t
-    (ht.mem_nhds (by simpa using (hkt ▸ χ.ker.one_mem : (1 : H) ∈ Subtype.val ⁻¹' t)))
+  obtain ⟨t, ht, hmem⟩ := (mem_nhds_subtype _ _ _).mp (hχ.mem_nhds χ.ker.one_mem)
+  obtain ⟨U, hU⟩ := NonarchimedeanGroup.is_nonarchimedean t ht
   -- Extend `χ` to `G`, then change it off `H` so that it becomes trivial on `U`.
   obtain ⟨ψ₀, hψ₀⟩ := exists_comp_eq_of_injective_of_isRootableBy H.subtype_injective χ
   obtain ⟨ψ, hUψ, hψ⟩ := exists_le_ker_and_eqOn_of_inf_le_ker (R := U) (U := H) ψ₀
     fun x hx ↦ by
-      have h := hmem (x := ⟨x, hx.2⟩) (hU hx.1)
+      have h := mem_ker.mp (hmem (show (⟨x, hx.2⟩ : H) ∈ Subtype.val ⁻¹' t from hU hx.1))
       rwa [← hψ₀, comp_apply, Subgroup.coe_subtype, Subgroup.coe_mk, ← mem_ker] at h
   refine ⟨ψ, ext fun x ↦ ?_, Subgroup.isOpen_mono hUψ U.isOpen⟩
   rw [domRestrict_apply, hψ x.property, ← H.coe_subtype, ← comp_apply, hψ₀]
