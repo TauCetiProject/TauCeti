@@ -213,15 +213,6 @@ lemma Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom {D : Typ
   exact (PreservesCokernel.π_iso_hom_assoc (G := (Functor.whiskeringLeft _ _ _).obj G) ..).trans
     (by simp)
 
-/-- The projection `ℤ[Y] ⟶ ℤ[Y] / ℤ[U]` restricted along `G` is an epimorphism: its components
-are components of the cokernel projection, which are epimorphisms. -/
-instance {D : Type*} [Category* D] (G : D ⥤ C) {Y : C ⥤ Type w} (U : Subfunctor Y) :
-    Epi (Functor.whiskerLeft G (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))) :=
-  have (X : D) : Epi ((Functor.whiskerLeft G
-      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).app X) :=
-    inferInstanceAs (Epi ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app (G.obj X)))
-  NatTrans.epi_of_epi_app _
-
 /-- `Subfunctor.whiskerLeftCokernelFreeIso` sends the class of a point to the class of the same
 point. -/
 lemma Subfunctor.whiskerLeftCokernelFreeIso_hom_app_freeMk {D : Type*} [Category* D] (G : D ⥤ C)
@@ -234,16 +225,26 @@ lemma Subfunctor.whiskerLeftCokernelFreeIso_hom_app_freeMk {D : Type*} [Category
   (NatTrans.comp_app_apply _ _ Z _).symm.trans (ConcreteCategory.congr_hom
     (NatTrans.congr_app (Subfunctor.whiskerLeft_cokernel_π_whiskerLeftCokernelFreeIso_hom G U) Z) _)
 
+/-- Restriction along `G` preserves an inclusion `U' ≤ U.preimage u` into a preimage. -/
+lemma Subfunctor.whiskerLeft_le_preimage_whiskerLeft {D : Type*} [Category* D] (G : D ⥤ C)
+    {V' V : C ⥤ Type w} {U' : Subfunctor V'} {U : Subfunctor V} {u : V' ⟶ V}
+    (h : U' ≤ U.preimage u) :
+    U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G u) :=
+  fun X _ hx ↦ (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2
+    (h (G.obj X) ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 hx))
+
 /-- `Subfunctor.whiskerLeftCokernelFreeIso` is natural in maps of pairs: restricting
 `U'.relativeFreeMap U u h` along `G` is the relative map of the restricted pairs. -/
 @[reassoc]
 lemma Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom {D : Type*}
     [Category* D] (G : D ⥤ C) {V' V : C ⥤ Type w}
-    (U' : Subfunctor V') (U : Subfunctor V) (u : V' ⟶ V) (h : U' ≤ U.preimage u)
-    (h' : U'.whiskerLeft G ≤ (U.whiskerLeft G).preimage (Functor.whiskerLeft G u)) :
+    (U' : Subfunctor V') (U : Subfunctor V) (u : V' ⟶ V) (h : U' ≤ U.preimage u) :
     Functor.whiskerLeft G (U'.relativeFreeMap U u h) ≫ (U.whiskerLeftCokernelFreeIso G).hom =
-      (U'.whiskerLeftCokernelFreeIso G).hom ≫
-        (U'.whiskerLeft G).relativeFreeMap (U.whiskerLeft G) (Functor.whiskerLeft G u) h' := by
+      (U'.whiskerLeftCokernelFreeIso G).hom ≫ (U'.whiskerLeft G).relativeFreeMap (U.whiskerLeft G)
+        (Functor.whiskerLeft G u) (Subfunctor.whiskerLeft_le_preimage_whiskerLeft G h) := by
+  -- Restricting the cokernel projection along `G` is an epimorphism.
+  have : Epi (Functor.whiskerLeft G (cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free))) :=
+    ((Functor.whiskeringLeft D C AddCommGrpCat).obj G).map_epi _
   rw [← cancel_epi (Functor.whiskerLeft G
       (cokernel.π (Functor.whiskerRight U'.ι AddCommGrpCat.free))),
     ← Functor.whiskerLeft_comp_assoc, π_comp_relativeFreeMap, Functor.whiskerLeft_comp_assoc,

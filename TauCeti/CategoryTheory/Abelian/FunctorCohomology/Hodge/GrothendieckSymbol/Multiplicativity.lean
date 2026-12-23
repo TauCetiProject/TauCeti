@@ -23,11 +23,13 @@ is the pull-back of `[dT/T]` in dimension `d + 1` along `(v, x) ↦ (v, x)`.
 The proof writes `[dT/T]` in dimension `1` as the image `δ(ω)` of `ω = dT/T` under a connecting
 map (`TauCeti.CommAlgCat.HodgePair.exists_toExt_symbolClass_one`) and moves `δ` past the class in
 dimension `d`, at the cost of the sign `(-1)^d`. The witnesses `snocRel d` for the pairs `(v, x)`
-are the vectors `l` of length `d + 1` with `l(v, x) = 1` such that `x` is a unit or the last entry
-of `l` is `0`. On them, `[dT/T] ⊗ [x]` lifts to the cochain `det(init l) · dT_v ⊗ [x]`, whose
-boundary is computed by the Laplace expansion of `det l` along its last column. After `ω` and the
-wedge product, the boundary is `(-1)^d` times the cocycle `det(l) · dT_(v, x)` of `[dT/T]` in
-dimension `d + 1`, and the signs cancel.
+are the vectors `l` of length `d + 1` in `A ⊕ A^ι` whose components in `A` satisfy `l(v, x) = 1`,
+such that `x` is unimodular or the component in `A` of the last entry of `l` is `0`. Throughout,
+dot products and determinants are taken on the components in `A`. On the witnesses,
+`[dT/T] ⊗ [x]` lifts to the cochain `det(init l) · dT_v ⊗ [x]`, whose boundary is computed by the
+Laplace expansion of `det l` along its last column. After `ω` and the wedge product, the boundary
+is `(-1)^d` times the cocycle `det(l) · dT_(v, x)` of `[dT/T]` in dimension `d + 1`, and the signs
+cancel.
 
 ## Main statements
 
@@ -64,36 +66,26 @@ local notation "𝔸ₕ" d:max =>
 /-- Affine `d`-space on commutative `K`-algebras. -/
 local notation "𝔸" K:max d:max => opOp (_root_.CommAlgCat K) ⋙ affineSpaceFunctor K (Fin d)
 
-/-- The witness relation for points `(v, x)` of `𝔸^d × 𝔸^1`: a witness is a `(d + 1)`-tuple `l`
-in `A ⊕ A^ι` whose components in `A` satisfy `l(v, x) = 1`, and whose last component in `A` is
-`0` unless `x` is unimodular. -/
-private def snocRel (d : ℕ) :
+/-- The condition on witnesses `l` of points `(v, x)` of `𝔸^d × 𝔸^1`: `x` is unimodular or the
+last component of `l` has component `0` in `A`. -/
+private def snocUnitOrZero (d : ℕ) :
     Subfunctor ((sqZeroExt ⋙ ((𝔸 k d) ⊗ (𝔸 k 1))) ⊗ (𝔸ₕ(d + 1)) : HodgePair.{u} k ⥤ Type u) where
-  obj X := {p | (fun j ↦ (p.2 j).fst) ⬝ᵥ (fun j ↦ (Fin.snoc (α := fun _ ↦
-      TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) p.1.1 (p.1.2 0) j).fst) = 1 ∧
-    (p.1.2 ∈ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).obj X ∨ (p.2 (Fin.last d)).fst = 0)}
-  map {X Y} f p hp := by
-    let g := (sqZeroExt.map f).hom
-    have hfst (z : TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) : (g z).fst = f.alg.hom z.fst :=
-      AlgHom.fst_trivSqZeroExtMapAlgHom f.alg.hom f.mod z
-    have key (v : Fin d → sqZeroExt.obj X) (a : sqZeroExt.obj X) (l : Fin (d + 1) → sqZeroExt.obj X)
-        (h : (fun j ↦ fst (l j)) ⬝ᵥ (fun j ↦ fst (Fin.snoc (α := fun _ ↦ sqZeroExt.obj X) v a j)) =
-          1) :
-        (fun j ↦ fst (g (l j))) ⬝ᵥ
-          (fun j ↦ fst (Fin.snoc (α := fun _ ↦ sqZeroExt.obj Y) (g ∘ v) (g a) j)) = 1 :=
-      calc _ = (fun j ↦ f.alg.hom (fst (l j))) ⬝ᵥ
-            (fun j ↦ f.alg.hom (fst (Fin.snoc (α := fun _ ↦ sqZeroExt.obj X) v a j))) :=
-          congrArg₂ _ (funext fun j ↦ hfst _) (funext fun j ↦
-            (congrArg fst (congrFun (Fin.comp_snoc g v a) j)).symm.trans (hfst _))
-        _ = f.alg.hom ((fun j ↦ fst (l j)) ⬝ᵥ
-            (fun j ↦ fst (Fin.snoc (α := fun _ ↦ sqZeroExt.obj X) v a j))) := by
-          simp only [dotProduct, map_sum, map_mul]
-        _ = 1 := by rw [h, map_one]
-    -- `(… ⊗ …).map f` is `g` on each coordinate by definition, but the tensor of type-valued
-    -- functors and `affineSpaceFunctor` expose no lemma rewriting to it.
-    exact ⟨key p.1.1 (p.1.2 0) p.2 hp.1,
-      hp.2.imp (fun h ↦ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).map f h)
-        fun h ↦ (hfst _).trans ((congrArg f.alg.hom h).trans (map_zero _))⟩
+  obj X := {p | p.1.2 ∈ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).obj X ∨
+    (p.2 (Fin.last d)).fst = 0}
+  map f _ hp :=
+    -- `(… ⊗ …).map f` is `(sqZeroExt.map f).hom` on each coordinate by definition.
+    hp.imp (fun h ↦ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).map f h)
+      fun h ↦ (fst_sqZeroExt_map_hom_apply f _).trans ((congrArg (fun z ↦ f.alg z) h).trans
+        (map_zero _))
+
+/-- The witness relation for points `(v, x)` of `𝔸^d × 𝔸^1`: a witness is a `(d + 1)`-tuple `l`
+in `A ⊕ A^ι` that is a witness of `(v, x)` for `symbolRel (d + 1)`, that is, whose components in
+`A` satisfy `l(v, x) = 1`, and whose last component has component `0` in `A` unless `x` is
+unimodular. -/
+private def snocRel (d : ℕ) :
+    Subfunctor ((sqZeroExt ⋙ ((𝔸 k d) ⊗ (𝔸 k 1))) ⊗ (𝔸ₕ(d + 1)) : HodgePair.{u} k ⥤ Type u) :=
+  (symbolRel (d + 1)).preimage (Functor.whiskerLeft sqZeroExt (affineSpaceSnoc k d) ⊗ₘ 𝟙 _) ⊓
+    snocUnitOrZero d
 
 /-- Membership in `snocRel d`. -/
 @[simp]
@@ -102,22 +94,19 @@ private lemma mem_snocRel_iff {d : ℕ} {X : HodgePair.{u} k}
     p ∈ (snocRel d).obj X ↔ (fun j ↦ (p.2 j).fst) ⬝ᵥ (fun j ↦ (Fin.snoc (α := fun _ ↦
       TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) p.1.1 (p.1.2 0) j).fst) = 1 ∧
       (p.1.2 ∈ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).obj X ∨
-        (p.2 (Fin.last d)).fst = 0) :=
-  Iff.rfl
+        (p.2 (Fin.last d)).fst = 0) := by
+  change ((affineSpaceSnoc k d).app (sqZeroExt.obj X) p.1, p.2) ∈ (symbolRel (d + 1)).obj X ∧
+    p ∈ (snocUnitOrZero d).obj X ↔ _
+  rw [mem_symbolRel_iff]
+  refine and_congr (Iff.of_eq ?_) Iff.rfl
+  exact congrArg (fun w : Fin (d + 1) → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg) ↦
+      (fun j ↦ (p.2 j).fst) ⬝ᵥ (fun j ↦ (w j).fst) = 1)
+    (affineSpaceSnoc_app_apply k d (sqZeroExt.obj X) p.1)
 
 /-- The pairs `(v, x)` of `𝔸^d × 𝔸^1` over `K` with `v` or `x` unimodular. -/
 local notation "𝕌" K:max d:max => Subfunctor.preimage (unimodular K (Fin d))
     (CartesianMonoidalCategory.fst (𝔸 K d) (𝔸 K 1)) ⊔
   Subfunctor.preimage (unimodular K (Fin 1)) (CartesianMonoidalCategory.snd (𝔸 K d) (𝔸 K 1))
-
-/-- The product of the components in `R` of `l` and `(v, x)` splits off the last entry. -/
-private lemma fst_dotProduct_fst_snoc {R M : Type*} [CommRing R] {d : ℕ}
-    (l : Fin (d + 1) → TrivSqZeroExt R M) (v : Fin d → TrivSqZeroExt R M)
-    (x : TrivSqZeroExt R M) :
-    (fun j ↦ (l j).fst) ⬝ᵥ
-        (fun j ↦ (Fin.snoc (α := fun _ ↦ TrivSqZeroExt R M) v x j).fst) =
-      (fun j ↦ (Fin.init l j).fst) ⬝ᵥ (fun j ↦ (v j).fst) + (l (Fin.last d)).fst * x.fst :=
-  (congrArg _ (Fin.comp_snoc fst v x)).trans (Matrix.dotProduct_snoc _ _ _)
 
 /-- Every point `(v, x)` of `𝔸^d × 𝔸^1` with `v` or `x` unimodular has a witness for
 `snocRel d`: a witness of `v` followed by `0` if `v` is unimodular, and a witness of the
@@ -132,8 +121,9 @@ private lemma exists_snocRel (d : ℕ) (X : HodgePair.{u} k)
     let l' := Fin.snoc (α := fun _ ↦ TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) l 0
     have h_last : l' (Fin.last d) = 0 :=
       Fin.snoc_last (α := fun _ ↦ TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) (p := l) _
-    refine ⟨l', (fst_dotProduct_fst_snoc l' p.1 (p.2 0)).trans ?_,
-      Or.inr ((congrArg fst h_last).trans fst_zero)⟩
+    refine ⟨l', mem_snocRel_iff.2
+      ⟨(Matrix.comp_dotProduct_comp_snoc fst fst l' p.1 (p.2 0)).trans ?_,
+        Or.inr ((congrArg fst h_last).trans fst_zero)⟩⟩
     have h_init : Fin.init l' = l :=
       Fin.init_snoc (α := fun _ ↦ TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) _ _
     rw [h_last, fst_zero, zero_mul, add_zero, h_init]
@@ -149,19 +139,20 @@ private lemma exists_snocRel (d : ℕ) (X : HodgePair.{u} k)
         (affineSpaceSnoc_app_apply k d (sqZeroExt.obj X) p)).mp hu
     obtain ⟨l, hl⟩ := exists_symbolRel (d + 1) X _
       ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).mpr hu')
-    exact ⟨l, mem_symbolRel_iff.1 hl, Or.inl hx'⟩
+    exact ⟨l, mem_snocRel_iff.2 ⟨mem_symbolRel_iff.1 hl, Or.inl hx'⟩⟩
 
 variable {d m : ℕ} {X : HodgePair.{u} k}
 
 /-- A point `(v, x)` with `m` witnesses for `snocRel d` and `x` not unimodular: the last component
-of every witness vanishes, and dropping it gives `m` witnesses of `v` for `symbolRel d`. -/
+of every witness has component `0` in `A`, and dropping it gives `m` witnesses of `v` for
+`symbolRel d`. -/
 private def snocRelDropLast (t : (Witnessed.functor (snocRel (k := k) d) m).obj X)
     (hx : t.val.1.2 ∉ ((unimodular k (Fin 1)).whiskerLeft sqZeroExt).obj X) :
     (Witnessed.functor (symbolRel (k := k) d) m).obj X :=
   ⟨(t.val.1.1, fun i ↦ Fin.init (t.val.2 i)), fun i ↦ by
-    have h := (fst_dotProduct_fst_snoc (t.val.2 i) t.val.1.1
-      (t.val.1.2 0)).symm.trans (t.property i).1
-    rw [(t.property i).2.resolve_left hx, zero_mul, add_zero] at h
+    have h := (Matrix.comp_dotProduct_comp_snoc fst fst (t.val.2 i) t.val.1.1
+      (t.val.1.2 0)).symm.trans (mem_snocRel_iff.1 (t.property i)).1
+    rw [(mem_snocRel_iff.1 (t.property i)).2.resolve_left hx, zero_mul, add_zero] at h
     exact mem_symbolRel_iff.2 h⟩
 
 /-- `snocRelDropLast` keeps the point `v`. -/
@@ -286,10 +277,7 @@ private noncomputable def splitRelative :
   Subfunctor.relFreeToTensor (𝕌ₕ k d) (𝕌₁ k)
     (Functor.whiskerLeft sqZeroExt (CartesianMonoidalCategory.fst (𝔸 k d) (𝔸 k 1)))
     (Functor.whiskerLeft sqZeroExt (CartesianMonoidalCategory.snd (𝔸 k d) (𝔸 k 1)))
-    fun X p hp ↦ by
-      simp only [Subfunctor.whiskerLeft_obj, Subfunctor.max_obj, Subfunctor.preimage_obj,
-        Set.mem_union, Set.mem_preimage, Functor.whiskerLeft_app] at hp ⊢
-      exact hp
+    (Subfunctor.whiskerLeft_le_preimage_sup_preimage sqZeroExt le_rfl)
 
 variable (d) in
 /-- On generators, `splitRelative d` sends `[(v, x)]` to `[v] ⊗ [x]`. -/
@@ -305,7 +293,8 @@ private lemma splitRelative_app_freeMk (p : (sqZeroExt ⋙ ((𝔸 k d) ⊗ (𝔸
   Subfunctor.relFreeToTensor_app_freeMk _ _ _ _ _ X p
 
 variable (d) in
-/-- On points without witnesses, `snocSplit d 0` is `splitRelative d`. -/
+/-- `snocSplit d 0` on points without witnesses agrees with `splitRelative d` after the quotient
+projections and `Witnessed.fromRelative`. -/
 private lemma cokernel_π_splitRelative_comp_fromRelative :
     cokernel.π (Functor.whiskerRight (𝕌' k d).ι AddCommGrpCat.free) ≫ splitRelative d ≫
         ((objectwiseTensor _).flip.obj (𝒩₁ k)).map (Witnessed.fromRelative (exists_symbolRel d)) =
@@ -345,8 +334,8 @@ private noncomputable def snocLiftFun (d : ℕ) (X : HodgePair.{u} k)
 variable (d) in
 /-- The cochain on points `(v, x)` of `𝔸^d × 𝔸^1` with `d` witnesses `l` for `snocRel d` sending
 `((v, x), l)` to `det(init l) · (v_1)_ι ∧ ⋯ ∧ (v_d)_ι ⊗ [x]`, where `init l` drops the last
-component of each witness. It lifts the cocycle of `[dT/T] ⊗ [x]` along
-`⋀ ⊗ ℤ[𝔸^1] ⟶ ⋀ ⊗ (ℤ[𝔸^1] / ℤ[𝔸^1 ∖ 0])`. -/
+component of each witness and the determinant is taken on the components in `A`. It lifts the
+cocycle of `[dT/T] ⊗ [x]` along `⋀ ⊗ ℤ[𝔸^1] ⟶ ⋀ ⊗ (ℤ[𝔸^1] / ℤ[𝔸^1 ∖ 0])`. -/
 private noncomputable def snocLift :
     Witnessed.functor (snocRel (k := k) d) d ⋙ AddCommGrpCat.free ⟶
       ((objectwiseTensor _).obj exteriorAddCommGrp).obj ((𝔸ₕ 1) ⋙ AddCommGrpCat.free) where
@@ -359,13 +348,9 @@ private noncomputable def snocLift :
       -- The second factor maps `x` along `f`, as the map of witnessed points does.
       refine congrArg₂ (· ⊗ₜ[ℤ] ·) ?_
         (by rw [Functor.comp_map, AddCommGrpCat.free_map_apply]; rfl)
-      rw [exteriorAddCommGrp_map_apply, ExteriorAlgebra.semilinearMap_smul,
-        ExteriorAlgebra.semilinearMap_ιMulti]
-      refine congrArg₂ (· • ·) ((congrArg Matrix.det ?_).trans (AlgHom.map_det _ _).symm)
-        (congrArg _ (funext fun j ↦ ?_))
-      · ext i j
-        exact AlgHom.fst_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
-      · exact AlgHom.snd_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
+      -- `(Witnessed.functor (snocRel d) d).map f` is `(sqZeroExt.map f).hom` on each coordinate.
+      exact (exteriorAddCommGrp_map_det_smul_ιMulti f (fun i j ↦ Fin.init (t.val.2 i) j)
+        t.val.1.1).symm
 
 /-- The value of `snocLift d` on a generator. -/
 private lemma snocLift_app_freeMk (t : (Witnessed.functor (snocRel (k := k) d) d).obj X) :
@@ -377,8 +362,9 @@ private lemma snocLift_app_freeMk (t : (Witnessed.functor (snocRel (k := k) d) d
   AddCommGrpCat.freeDesc_apply _ t
 
 /-- The boundary of `snocLift d` at a point `((v, x), l)` with `d + 1` witnesses is
-`(-1)^d x_A det(l) · (v_1)_ι ∧ ⋯ ∧ (v_d)_ι ⊗ [x]`: expanding `det(l)` along its last column, whose
-cofactors are the determinants of `init l` without one row, and using `l(v, x) = 1`. -/
+`(-1)^d x_A det(l) · (v_1)_ι ∧ ⋯ ∧ (v_d)_ι ⊗ [x]`, with `det(l)` and `l(v, x)` taken on the
+components in `A`: expand `det(l)` along its last column, whose cofactor in row `j` is
+`(-1)^(j + d)` times the minor of `init l` without row `j`, and use `l(v, x) = 1`. -/
 private lemma boundary_comp_snocLift_app_freeMk
     (t : (Witnessed.functor (snocRel (k := k) d) (d + 1)).obj X) :
     (Witnessed.boundary (snocRel d) d ≫ snocLift d).app X (AddCommGrpCat.freeMk t) =
@@ -391,7 +377,7 @@ private lemma boundary_comp_snocLift_app_freeMk
   let f : Fin (d + 1) → X.baseAlg := fun j ↦ (Fin.snoc (α := fun _ ↦
     TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) t.val.1.1 (t.val.1.2 0) j).fst
   have hlap := Matrix.sum_neg_one_pow_mul_det_submatrix_succAbove_of_dotProduct_eq_one L f
-    (Fin.last d) fun j ↦ (t.property j).1
+    (Fin.last d) fun j ↦ (mem_snocRel_iff.1 (t.property j)).1
   have hf : f (Fin.last d) = (t.val.1.2 0).fst :=
     congrArg fst (Fin.snoc_last (α := fun _ ↦ TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) _ _)
   have hs : ∑ j : Fin (d + 1), (-1 : ℤ) ^ (j : ℕ) • (L.submatrix j.succAbove Fin.castSucc).det =
@@ -475,12 +461,11 @@ private noncomputable def snocCocycle :
       ((objectwiseTensor _).obj exteriorAddCommGrp).obj ((𝕌₁ k).toFunctor ⋙ AddCommGrpCat.free) :=
   have hS := shortExact_exterior_tensor_free (k := k)
   have := hS.mono_f
-  have h₁ : (Witnessed.boundary (snocRel (k := k) d) d ≫ snocLift d) ≫
+  have h₁ : (Witnessed.boundaryFromCoker (snocRel (k := k) d) d ≫ snocLift d) ≫
       ((objectwiseTensor _).obj exteriorAddCommGrp).map (π₁ k) = 0 := by
-    rw [Category.assoc, ← cokernel_π_snocSplitCocycle, cokernel.condition_assoc, zero_comp]
-  cokernel.desc _ (hS.exact.lift _ h₁) <| hS.mono_f.right_cancellation _ _ <| by
-    rw [Category.assoc, hS.exact.lift_f, ← Category.assoc, Witnessed.boundary_comp_boundary,
-      zero_comp, zero_comp]
+    rw [Category.assoc, ← cokernel_π_snocSplitCocycle,
+      Witnessed.boundaryFromCoker_comp_cokernel_π_assoc, zero_comp]
+  hS.exact.lift _ h₁
 
 variable (d) in
 /-- `snocCocycle d` followed by `⋀ ⊗ ℤ[𝔸^1 ∖ 0] ⟶ ⋀ ⊗ ℤ[𝔸^1]` is induced by the boundary of
@@ -490,13 +475,15 @@ private lemma cokernel_π_snocCocycle_comp_map_whiskerRight_ι :
         ((objectwiseTensor _).obj exteriorAddCommGrp).map
           (Functor.whiskerRight (Subfunctor.ι (𝕌₁ k)) AddCommGrpCat.free) =
       Witnessed.boundary (snocRel d) d ≫ snocLift d := by
-  have := (shortExact_exterior_tensor_free (k := k)).mono_f
-  rw [snocCocycle, cokernel.π_desc_assoc]
-  exact (shortExact_exterior_tensor_free (k := k)).exact.lift_f _ _
+  have hS := shortExact_exterior_tensor_free (k := k)
+  have := hS.mono_f
+  exact (cokernel.π _ ≫= hS.exact.lift_f _ _).trans
+    (Witnessed.cokernel_π_boundaryFromCoker_assoc _ _ _)
 
 /-- Let `ω : ℤ[𝔸^1 ∖ 0] ⟶ ⋀` send each unit `a + m` to some `w` with `a w = m`. Then
 `snocCocycle d`, followed by `ω` on the second factor and the wedge product, sends a point
-`((v, x), l)` with `d + 1` witnesses to `(-1)^d det(l) · ((v, x)_1)_ι ∧ ⋯ ∧ ((v, x)_{d+1})_ι`. -/
+`((v, x), l)` with `d + 1` witnesses to `(-1)^d det(l) · ((v, x)_1)_ι ∧ ⋯ ∧ ((v, x)_{d+1})_ι`,
+with `det(l)` taken on the components in `A`. -/
 private lemma cokernel_π_snocCocycle_comp_exteriorMulPairing_app_freeMk
     {ω : (𝕌₁ k).toFunctor ⋙ AddCommGrpCat.free ⟶ exteriorAddCommGrp}
     (hω : ∀ (X : HodgePair.{u} k) (v : (𝕌₁ k).toFunctor.obj X),
@@ -551,9 +538,10 @@ private lemma cokernel_π_snocCocycle_comp_exteriorMulPairing_app_freeMk
     congr 1
     push_cast
     ring
-  · -- The last column of `l` vanishes, and with it `det l` and both sides.
+  · -- The last column of `l` has components `0` in `A`, hence so do `det l` and both sides.
     have hdet : Matrix.det (fun i j ↦ (t.val.2 i j).fst) = 0 :=
-      Matrix.det_eq_zero_of_column_eq_zero (Fin.last d) fun i ↦ (t.property i).2.resolve_left hx
+      Matrix.det_eq_zero_of_column_eq_zero (Fin.last d) fun i ↦
+        (mem_snocRel_iff.1 (t.property i)).2.resolve_left hx
     have hs0 : s = 0 := hinj (hs.trans (by
       rw [hdet, mul_zero, mul_zero, zero_smul, TensorProduct.zero_tmul, map_zero]
       -- The two zeros differ only in how their types are written.
@@ -568,11 +556,8 @@ point `(v, x)` of `𝔸^(d + 1)`. -/
 private lemma snoc_mem_symbolRel (X : HodgePair.{u} k) (e : (sqZeroExt ⋙ (𝔸 k d ⊗ 𝔸 k 1)).obj X)
     (l : (𝔸ₕ(d + 1)).obj X) (h : (e, l) ∈ (snocRel d).obj X) :
     ((Functor.whiskerLeft sqZeroExt (affineSpaceSnoc k d)).app X e,
-      (𝟙 (𝔸ₕ(d + 1)) : _ ⟶ _).app X l) ∈ (symbolRel (d + 1)).obj X := by
-  refine mem_symbolRel_iff.2 (Eq.trans ?_ (mem_snocRel_iff.1 h).1)
-  exact congrArg (fun w : Fin (d + 1) → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg) ↦
-      (fun j ↦ (l j).fst) ⬝ᵥ fun j ↦ (w j).fst)
-    (affineSpaceSnoc_app_apply k d (sqZeroExt.obj X) e)
+      (𝟙 (𝔸ₕ(d + 1)) : _ ⟶ _).app X l) ∈ (symbolRel (d + 1)).obj X :=
+  h.1
 
 variable (d) in
 /-- The comparison of witnessed points from `snocRel d` to `symbolRel (d + 1)`: a point `(v, x)`
@@ -600,9 +585,8 @@ variable (d) in
 /-- The pairs with `v` or `x` unimodular map to unimodular points of `𝔸^(d + 1)`. -/
 private lemma le_preimage_whiskerLeft_affineSpaceSnoc :
     𝕌' k d ≤ (𝕌ₕ k (d + 1)).preimage (Functor.whiskerLeft sqZeroExt (affineSpaceSnoc k d)) :=
-  fun X _ hp ↦ (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2
-    (unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc k d (sqZeroExt.obj X)
-      ((Subfunctor.mem_whiskerLeft_obj_iff _ _ _).1 hp))
+  Subfunctor.whiskerLeft_le_preimage_whiskerLeft sqZeroExt
+    (unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc k d)
 
 variable (d) in
 /-- Let `ω : ℤ[𝔸^1 ∖ 0] ⟶ ⋀` send each unit `a + m` to some `w` with `a w = m`. After applying `ω`
@@ -731,15 +715,14 @@ theorem hodgeCohomologyPullback_hodgeCohomologyCross_symbolClass :
     ← Ext.mk₀_comp_externalProduct (γ := ((𝕌 k d).whiskerLeftCokernelFreeIso sqZeroExt).hom ≫
       splitRelative d) _ _ _ _ _ _ ((Category.assoc _ _ _).trans
         (Subfunctor.whiskerLeft_relFreeToTensor_comp_whiskerLeftCokernelFreeIso_hom
-          sqZeroExt _ _ _ _ _ _)),
+          sqZeroExt _ _ _ _ _)),
     ← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_first_deg_zero]
   -- Apply the statement on square-zero extensions.
   rw [splitRelative_comp_externalProduct_cocycleClass d hω]
   -- Both sides pull back the same class along the same map of relative chains.
   rw [← Ext.comp_assoc_of_first_deg_zero, ← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀,
     Ext.mk₀_comp_mk₀,
-    Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom sqZeroExt _ _ _ _
-      (le_preimage_whiskerLeft_affineSpaceSnoc d)]
+    Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom sqZeroExt _ _ _ _]
 
 end Ext
 

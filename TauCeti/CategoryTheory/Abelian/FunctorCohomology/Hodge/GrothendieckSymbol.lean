@@ -157,6 +157,25 @@ lemma exists_symbolRel (d : ℕ) (X : HodgePair.{u} k) (v : (𝔸ₕ d).obj X)
   obtain ⟨c, hc⟩ := Ideal.mem_span_range_iff_exists_fun.mp (h_top.ge Submodule.mem_top)
   exact ⟨fun j ↦ inl (c j), mem_symbolRel_iff.mpr (by simp only [dotProduct, fst_inl]; exact hc)⟩
 
+/-- A map `f` of Hodge pairs carries `det(l) · (v_1)_ι ∧ ⋯ ∧ (v_d)_ι`, the determinant taken on
+the components in `A` of the matrix `l` and the exterior product on the components in `A^ι` of the
+tuple `v`, to the same expression in the images of `l` and `v` under `f`. -/
+lemma exteriorAddCommGrp_map_det_smul_ιMulti {X Y : HodgePair.{u} k} (f : X ⟶ Y) {d : ℕ}
+    (l : Fin d → Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg))
+    (v : Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
+    exteriorAddCommGrp.map f (Matrix.det (fun i j ↦ (l i j).fst) •
+        ExteriorAlgebra.ιMulti X.baseAlg d (fun j ↦ (v j).snd) :
+          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) =
+      (Matrix.det (fun i j ↦ ((sqZeroExt.map f).hom (l i j)).fst) •
+        ExteriorAlgebra.ιMulti Y.baseAlg d (fun j ↦ ((sqZeroExt.map f).hom (v j)).snd) :
+          ExteriorAlgebra Y.baseAlg (Y.Index → Y.baseAlg)) := by
+  rw [exteriorAddCommGrp_map_apply, ExteriorAlgebra.semilinearMap_smul,
+    ExteriorAlgebra.semilinearMap_ιMulti]
+  refine congrArg₂ (· • ·) ((AlgHom.map_det _ _).trans (congrArg Matrix.det ?_))
+    (congrArg _ (funext fun j ↦ (snd_sqZeroExt_map_hom_apply f _).symm))
+  ext i j
+  exact (fst_sqZeroExt_map_hom_apply f _).symm
+
 /-- The value of the cochain of Grothendieck's symbol on a generator `(v, l_1, …, l_d)`. -/
 private noncomputable def symbolCochainFun (d : ℕ) (X : HodgePair.{u} k)
     (t : (Witnessed.functor (symbolRel (k := k) d) d).obj X) :
@@ -170,16 +189,10 @@ private noncomputable def symbolCochainFun (d : ℕ) (X : HodgePair.{u} k)
 noncomputable def symbolCochain (d : ℕ) :
     Witnessed.functor (symbolRel (k := k) d) d ⋙ AddCommGrpCat.free ⟶ exteriorAddCommGrp where
   app X := AddCommGrpCat.freeDesc (symbolCochainFun d X)
-  naturality X Y f := AddCommGrpCat.freeDesc_naturality
+  naturality _ _ f := AddCommGrpCat.freeDesc_naturality
     (F := Witnessed.functor (symbolRel d) d) (H := exteriorAddCommGrp) (symbolCochainFun d) f
-    fun t ↦ by
-    rw [symbolCochainFun, symbolCochainFun, exteriorAddCommGrp_map_apply,
-      ExteriorAlgebra.semilinearMap_smul, ExteriorAlgebra.semilinearMap_ιMulti]
-    refine congrArg₂ (· • ·) ((congrArg Matrix.det ?_).trans (AlgHom.map_det _ _).symm)
-      (congrArg _ (funext fun j ↦ ?_))
-    · ext i j
-      exact AlgHom.fst_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
-    · exact AlgHom.snd_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
+    -- `(Witnessed.functor (symbolRel d) d).map f` is `(sqZeroExt.map f).hom` on each coordinate.
+    fun _ ↦ (exteriorAddCommGrp_map_det_smul_ιMulti f _ _).symm
 
 /-- The value of `symbolCochain d` on a generator. -/
 lemma symbolCochain_app_freeMk (d : ℕ) {X : HodgePair.{u} k}
