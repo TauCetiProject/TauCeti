@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Restrict
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Pulling a measure back along an open partial homeomorphism
@@ -54,10 +55,8 @@ theorem aemeasurable_restrict_source (m : Measure M) : AEMeasurable e (m.restric
 
 /-- An open partial homeomorphism maps measurable subsets of its source to measurable sets. -/
 theorem measurableSet_image_of_subset_source {s : Set M} (hs : MeasurableSet s)
-    (hse : s ⊆ e.source) : MeasurableSet (e '' s) := by
-  have := e.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
-    (hs.preimage measurable_subtypeVal)
-  rwa [domRestrict_eq, image_comp, Subtype.image_preimage_coe, inter_eq_right.2 hse] at this
+    (hse : s ⊆ e.source) : MeasurableSet (e '' s) :=
+  e.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image_of_domRestrict hs hse
 
 /-- The inverse of an open partial homeomorphism is almost everywhere measurable on its target. -/
 theorem aemeasurable_symm_restrict_target : AEMeasurable e.symm (μ.restrict e.target) :=

@@ -32,6 +32,8 @@ condition that the set of cone points is null.
 
 * `TauCeti.TranslationSurface.existsUnique_area`: the flat area is the unique finite measure that is
   zero on the set of cone points and that every translation chart carries to Lebesgue measure.
+* `TauCeti.TranslationSurface.area_apply_of_subset`: the flat area of a measurable subset of the
+  source of a translation chart is the Lebesgue measure of its image.
 * `TauCeti.TranslationSurface.area_restrict_source_of_isConeChart`: in a cone chart `φ` of
   multiplicity `k` the flat area is `|w| ^ (2 * (k - 1))` times Lebesgue measure in the coordinate
   `w = φ`.
@@ -112,6 +114,18 @@ theorem map_restrict_area {e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ}
     letI φ := e.liftOpenEmbedding T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal
     (T.area.restrict φ.source).map φ = volume.restrict φ.target :=
   (OpenPartialHomeomorph.restrict_source_eq_comapMeasure_iff _).1 (T.area_restrict_source he)
+
+/-- The flat area of a measurable subset of the source of a translation chart is the Lebesgue
+measure of its image. -/
+theorem area_apply_of_subset {e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ}
+    (he : e ∈ (translationGroupoid ℂ).maximalAtlas ↥T.conePointsᶜ) {s : Set X}
+    (hs : MeasurableSet s)
+    (hse : s ⊆
+      (e.liftOpenEmbedding T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal).source) :
+    T.area s =
+      volume (e.liftOpenEmbedding T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal '' s) := by
+  rw [← Measure.restrict_eq_self _ hse, T.area_restrict_source he,
+    OpenPartialHomeomorph.comapMeasure_apply_of_subset _ _ hs hse]
 
 variable {T} in
 /-- **Uniqueness of the flat area**: a measure that is zero on the set of cone points and that the
@@ -271,6 +285,7 @@ theorem measurePreserving_area {Y : Type*} [TopologicalSpace Y] [CompactSpace Y]
   have hmem (x : X) : x ∈ T.conePointsᶜ ↔ h x ∈ T'.conePointsᶜ := by
     rw [← hS, mem_compl_iff, mem_compl_iff, h.injective.mem_set_image]
   let h₀ : ↥T.conePointsᶜ ≃ₜ ↥T'.conePointsᶜ := h.subtype hmem
+  have hcoe (x : ↥T.conePointsᶜ) : (h₀ x : Y) = h x := h.subtype_apply_coe hmem x
   have key : MeasurePreserving h₀
       (smulGroupoidMeasure (Multiplicative ℂ) (volume : Measure ℂ) ↥T.conePointsᶜ)
       (smulGroupoidMeasure (Multiplicative ℂ) (volume : Measure ℂ) ↥T'.conePointsᶜ) := by
@@ -279,13 +294,14 @@ theorem measurePreserving_area {Y : Type*} [TopologicalSpace Y] [CompactSpace Y]
     refine ⟨.ofAdd c, ?_⟩
     filter_upwards [continuous_subtypeVal.continuousAt.eventually hc] with y hy
     rw [T.chartAt_of_notMem x.property, T'.chartAt_of_notMem ((hmem x).1 x.property),
+      OpenPartialHomeomorph.liftOpenEmbedding_apply, ← hcoe y,
       OpenPartialHomeomorph.liftOpenEmbedding_apply] at hy
-    exact ((OpenPartialHomeomorph.liftOpenEmbedding_apply _
-      T'.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal (x := h₀ y)).symm.trans hy)
-  have hcomp : Subtype.val ∘ h₀ = h ∘ Subtype.val := funext (h.subtype_apply_coe hmem)
+    rw [ofAdd_smul, vadd_eq_add]
+    exact hy
   refine ⟨h.measurable, ?_⟩
   rw [area_def, area_def, Measure.map_map h.measurable measurable_subtypeVal, ← key.map_eq,
-    Measure.map_map measurable_subtypeVal h₀.measurable, hcomp]
+    Measure.map_map measurable_subtypeVal h₀.measurable,
+    show Subtype.val ∘ h₀ = h ∘ Subtype.val from funext hcoe]
 
 /-- **Marked points do not change the flat area**: on a space `X` with a translation atlas, the flat
 area of `ofMarkedPoints S hS` is the measure of the translation manifold `X`. -/

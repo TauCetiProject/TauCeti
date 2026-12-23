@@ -308,7 +308,11 @@ theorem localInverseAt_mem_maximalAtlas_translationGroupoid [AddCommGroup E]
       (translationGroupoid E).maximalAtlas (AddAction.orbitRel.Quotient L E) := by
   refine hf.localInverseAt_mem_maximalAtlas_smulGroupoid Quotient.out_eq (fun z w hzw ↦ ?_) z
   obtain ⟨l, hl⟩ := AddAction.mem_orbit_iff.1 (AddAction.orbitRel_apply.1 (Quotient.exact hzw.symm))
-  refine ⟨.ofAdd (l : E), hl, .of_forall fun y ↦ Quotient.sound ?_⟩
+  have hsmul (x : E) : Multiplicative.ofAdd (l : E) • x = l +ᵥ x := by
+    rw [ofAdd_smul, Submodule.vadd_def]
+  refine ⟨.ofAdd (l : E), (hsmul z).trans hl, .of_forall fun y ↦ Quotient.sound ?_⟩
+  beta_reduce
+  rw [hsmul]
   exact AddAction.orbitRel_apply.2 (AddAction.mem_orbit y l)
 
 end Subgroup

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Geometry.Manifold.SMulGroupoid.Basic
 public import TauCeti.MeasureTheory.Measure.Glue
 public import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The measure of a (G, X)-manifold
@@ -186,10 +187,7 @@ theorem smulGroupoidMeasure_image_eq [HereditarilyLindelofSpace X] {f : X → M}
     obtain ⟨e, he, hxe, hfe⟩ := hf x hx
     refine ⟨_, inter_mem (e.open_target.mem_nhds hxe) hfe, fun u hu hus hue ↦ ?_⟩
     have hfu : EqOn f e.symm u := fun y hy ↦ (hue hy).2
-    have hmeas : MeasurableSet (f '' u) := by
-      have := hfs.measurableSet_image' (hu.preimage measurable_subtypeVal)
-      rwa [domRestrict_eq, image_comp, Subtype.image_preimage_coe, inter_eq_right.2 hus] at this
-    rw [smulGroupoidMeasure_apply_of_subset G he hmeas
+    rw [smulGroupoidMeasure_apply_of_subset G he (hfs.measurableSet_image_of_domRestrict hu hus)
         (image_subset_iff.2 fun y hy ↦ mem_preimage.2 (hfu hy ▸ e.map_target (hue hy).1)),
       image_image, image_congr fun y hy ↦ (congrArg e (hfu hy)).trans (e.right_inv (hue hy).1),
       image_id']
