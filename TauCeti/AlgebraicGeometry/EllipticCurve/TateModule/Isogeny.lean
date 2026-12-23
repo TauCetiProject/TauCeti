@@ -10,12 +10,15 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.PotentialGoodReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Frobenius
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
 -- Proof-only: the dual isogeny, with `φ̂ ∘ φ = [deg φ]` on points.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 -- Proof-only: a nonzero morphism is onto on points over an algebraically closed field.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 -- Proof-only: an isogeny compares quadratic relations of a field endomorphism at `P` and `φ P`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.QuadraticRelation
+-- Proof-only: the source of an isogeny into an elliptic curve is elliptic.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
 -- Proof-only: isogenous curves have isogenous minimal equations.
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Isogeny
 -- Proof-only: torsion over unramified extensions and the uniform component-index bound.
@@ -88,6 +91,8 @@ singular point contributes to the Frobenius trace but is omitted from the point 
   reduction together.
 * `TauCeti.Isogeny.hasGoodReduction_minimal_iff`: the same for the chosen minimal equations of
   isogenous curves.
+* `TauCeti.Isogeny.hasGoodReductionAt_iff`: isogenous elliptic curves over `ℚ` have good
+  reduction at the same primes.
 * `TauCeti.Isogeny.hasPotentialGoodReduction_iff`: isogenous curves over a local field have
   potential good reduction together.
 * `TauCeti.Isogeny.frobeniusTrace_reduction_eq`: isogenous minimal equations have reductions
@@ -289,6 +294,21 @@ theorem localPolynomial_eq_of_hasPotentialGoodReduction (φ : Isogeny W₁.toAff
       (φ.hasPotentialGoodReduction_iff.1 h) (φ.hasGoodReduction_minimal_iff.not.1 hb)]
 
 end LocalField
+
+section Rational
+
+variable {E₁ E₂ : WeierstrassCurve ℚ} [E₂.IsElliptic]
+
+/-- **Isogenous elliptic curves over `ℚ` have good reduction at the same primes** (Silverman AEC
+VII.7.2): `hasGoodReduction_minimal_iff` for the base change of the isogeny to `ℚ_[p]`. The source
+of an isogeny into an elliptic curve is elliptic (`TauCeti.Isogeny.isElliptic`). -/
+theorem hasGoodReductionAt_iff (φ : Isogeny E₁.toAffine E₂.toAffine) {p : Nat.Primes} :
+    E₁.HasGoodReductionAt p ↔ E₂.HasGoodReductionAt p := by
+  have : E₁.IsElliptic := φ.isElliptic
+  rw [hasGoodReductionAt_iff_integerRing, hasGoodReductionAt_iff_integerRing]
+  exact (φ.baseChange ℚ_[p]).hasGoodReduction_minimal_iff
+
+end Rational
 
 section FiniteExtension
 

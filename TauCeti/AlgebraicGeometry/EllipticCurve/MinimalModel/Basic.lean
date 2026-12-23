@@ -85,6 +85,9 @@ have the same `c₄` valuation too.
 * `WeierstrassCurve.hasMultiplicativeReduction_iff_not_isUnit_integralModel_Δ_and_isUnit_c₄`: it
   has multiplicative reduction exactly when its integral discriminant is not a unit and its
   integral `c₄` is.
+* `WeierstrassCurve.hasGoodReduction_congr` and `WeierstrassCurve.hasGoodReduction_minimal_congr`:
+  good reduction is unchanged when the valuation ring is replaced by an isomorphic one with the
+  same image in `K`, such as `ℤ_[p]` and `𝒪[ℚ_[p]]`.
 * `WeierstrassCurve.HasGoodReduction.baseChange` and `WeierstrassCurve.reduction_baseChange`:
   good reduction is preserved by base change along a map of discrete valuation rings, and the
   reduction of the base change is the base change of the reduction.
@@ -631,6 +634,51 @@ theorem reduction_baseChange [IsLocalHom (algebraMap R S)]
   exact congrArg _ (RingHom.ext fun x ↦ (IsLocalRing.ResidueField.algebraMap_residue x).symm)
 
 end BaseChange
+
+section Congr
+
+variable {R' : Type*} [CommRing R'] [IsDomain R'] [IsDiscreteValuationRing R'] [Algebra R' K]
+  [IsFractionRing R' K]
+
+/-- One direction of `hasGoodReduction_congr`: `HasGoodReduction.baseChange` from `R` to `R'`
+along `e`, with `L = K`. -/
+private theorem HasGoodReduction.of_ringEquiv (e : R ≃+* R')
+    (he : ∀ x, algebraMap R' K (e x) = algebraMap R K x) {W : WeierstrassCurve K}
+    (h : W.HasGoodReduction R) : W.HasGoodReduction R' := by
+  let : Algebra R R' := e.toRingHom.toAlgebra
+  simpa [WeierstrassCurve.baseChange, Algebra.algebraMap_self, map_id] using
+    HasGoodReduction.baseChange (K := K) (L := K) R R' (RingHom.ext he) h
+
+/-- **Good reduction depends only on the image of the valuation ring in `K`**: if two discrete
+valuation rings `R` and `R'` with fraction field `K` are identified by a ring isomorphism `e`
+compatible with their maps to `K`, then an equation over `K` has good reduction over `R` exactly
+when it has good reduction over `R'`. For instance `ℤ_[p]` and the valuation ring `𝒪[ℚ_[p]]` of
+`ℚ_[p]` give the same notion of good reduction over `ℚ_[p]`. -/
+theorem hasGoodReduction_congr (e : R ≃+* R')
+    (he : ∀ x, algebraMap R' K (e x) = algebraMap R K x) {W : WeierstrassCurve K} :
+    W.HasGoodReduction R ↔ W.HasGoodReduction R' :=
+  ⟨HasGoodReduction.of_ringEquiv R e he,
+    HasGoodReduction.of_ringEquiv R' e.symm fun y ↦ by rw [← he, e.apply_symm_apply]⟩
+
+/-- **The chosen minimal equations over two presentations of the same valuation ring have good
+reduction together**: `hasGoodReduction_congr` for `W.minimal R` and `W.minimal R'`, which are
+two minimal equations related by a change of variables. -/
+theorem hasGoodReduction_minimal_congr (e : R ≃+* R')
+    (he : ∀ x, algebraMap R' K (e x) = algebraMap R K x) (W : WeierstrassCurve K) :
+    (W.minimal R).HasGoodReduction R ↔ (W.minimal R').HasGoodReduction R' := by
+  obtain ⟨C, hC⟩ := W.exists_smul_eq_minimal R
+  obtain ⟨C', hC'⟩ := W.exists_smul_eq_minimal R'
+  constructor
+  · intro h
+    rw [← hC, hasGoodReduction_congr R e he] at h
+    rw [← hasGoodReduction_minimal_smul_iff R' C]
+    exact HasGoodReduction.hasGoodReduction_minimal _ h
+  · intro h
+    rw [← hC', ← hasGoodReduction_congr R e he] at h
+    rw [← hasGoodReduction_minimal_smul_iff R C']
+    exact HasGoodReduction.hasGoodReduction_minimal _ h
+
+end Congr
 
 /-- **Multiplicative reduction is an isomorphism invariant of minimal models.** If two minimal
 Weierstrass models of an elliptic curve over `K` are related by a change of variables
