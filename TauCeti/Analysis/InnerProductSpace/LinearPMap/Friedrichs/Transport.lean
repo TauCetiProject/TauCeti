@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Friedrichs.Basic
-public import TauCeti.LinearAlgebra.LinearPMap.Conj
 import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.RCLike.Basic
@@ -18,16 +17,12 @@ Let `S` be a densely defined symmetric operator with a lower bound on a Hilbert 
 `S_F` its Friedrichs extension (`LinearPMap.friedrichsExtension`). This file shows that `S_F` is
 carried along with `S` by isometric equivalences.
 
-* Let `V : E ≃ E'` be a semilinear isometric equivalence, for instance a unitary map or a complex
-  conjugation, which maps the graph of `S` onto that of an operator `S'` on `E'`. Then `V` maps the
-  graph of `S_F` onto that of `S'_F` (`LinearPMap.mem_graph_friedrichsExtension_map_iff`). In
-  particular `S_F` commutes with every unitary or antiunitary symmetry of `S`.
-* For a linear isometric equivalence `U`, the Friedrichs extension of `U S U⁻¹` is `U S_F U⁻¹`
-  (`LinearPMap.friedrichsExtension_conj`).
-* The lower bound used to form the Friedrichs extension does not matter
-  (`LinearPMap.friedrichsExtension_eq_of_isSymmetricBoundedBelow`).
+Let `V : E ≃ E'` be a semilinear isometric equivalence, for instance a unitary map or a complex
+conjugation, which maps the graph of `S` onto that of an operator `S'` on `E'`. Then `V` maps the
+graph of `S_F` onto that of `S'_F` (`LinearPMap.map_mem_graph_friedrichsExtension_iff`). In
+particular `S_F` commutes with every unitary or antiunitary symmetry of `S`.
 
-All three rest on a criterion for membership in the form domain, the range of
+This rests on a criterion for membership in the form domain, the range of
 `LinearPMap.friedrichsInclusion` (`LinearPMap.apply_mem_range_friedrichsInclusion`): if a map `G`
 from a normed group `X` is continuous into `E`, and on a dense subgroup of `X` it takes values in
 the domain of `S` with form norm bounded by the norm of `X`, then `G` takes all its values in the
@@ -36,10 +31,8 @@ form domain.
 ## Main results
 
 * `LinearPMap.apply_mem_range_friedrichsInclusion`: a criterion for the form domain.
-* `LinearPMap.mem_graph_friedrichsExtension_map_iff`: transport along a semilinear isometric
+* `LinearPMap.map_mem_graph_friedrichsExtension_iff`: transport along a semilinear isometric
   equivalence.
-* `LinearPMap.friedrichsExtension_conj`: transport along a linear isometric equivalence.
-* `LinearPMap.friedrichsExtension_eq_of_isSymmetricBoundedBelow`: independence of the lower bound.
 
 ## References
 
@@ -124,8 +117,8 @@ private theorem map_friedrichsInclusion_mem_range (hS : S.IsSymmetricBoundedBelo
     (V.continuous.comp (friedrichsInclusion hS).continuous)
     (fun a ↦ congrArg V (friedrichsInclusion_toFriedrichsSpace hS a)) u
 
-/-- One inclusion of `LinearPMap.mem_graph_friedrichsExtension_map_iff`. -/
-private theorem mem_graph_friedrichsExtension_map (hS : S.IsSymmetricBoundedBelow γ)
+/-- One inclusion of `LinearPMap.map_mem_graph_friedrichsExtension_iff`. -/
+private theorem map_mem_graph_friedrichsExtension (hS : S.IsSymmetricBoundedBelow γ)
     (hdense : Dense (S.domain : Set E)) (hS' : S'.IsSymmetricBoundedBelow γ')
     (hdense' : Dense (S'.domain : Set E')) (V : E ≃ₛₗᵢ[σ] E')
     (hV : ∀ x y, (V x, V y) ∈ S'.graph ↔ (x, y) ∈ S.graph) {x y : E}
@@ -158,42 +151,17 @@ private theorem mem_graph_friedrichsExtension_map (hS : S.IsSymmetricBoundedBelo
 a unitary map or a complex conjugation, maps the graph of `S` onto the graph of `S'`, then it maps
 the graph of the Friedrichs extension of `S` onto that of the Friedrichs extension of `S'`. The
 lower bounds from which the two extensions are formed need not agree. -/
-theorem mem_graph_friedrichsExtension_map_iff (hS : S.IsSymmetricBoundedBelow γ)
+theorem map_mem_graph_friedrichsExtension_iff (hS : S.IsSymmetricBoundedBelow γ)
     (hdense : Dense (S.domain : Set E)) (hS' : S'.IsSymmetricBoundedBelow γ')
     (hdense' : Dense (S'.domain : Set E')) (V : E ≃ₛₗᵢ[σ] E')
     (hV : ∀ x y, (V x, V y) ∈ S'.graph ↔ (x, y) ∈ S.graph) {x y : E} :
     (V x, V y) ∈ (friedrichsExtension hS' hdense').graph ↔
       (x, y) ∈ (friedrichsExtension hS hdense).graph := by
-  refine ⟨fun h ↦ ?_, mem_graph_friedrichsExtension_map hS hdense hS' hdense' V hV⟩
+  refine ⟨fun h ↦ ?_, map_mem_graph_friedrichsExtension hS hdense hS' hdense' V hV⟩
   simpa only [V.symm_apply_apply] using
-    mem_graph_friedrichsExtension_map hS' hdense' hS hdense V.symm
+    map_mem_graph_friedrichsExtension hS' hdense' hS hdense V.symm
       (fun x y ↦ by rw [← hV, V.apply_symm_apply, V.apply_symm_apply]) h
 
 end Transport
-
-/-- **Unitary transport of the Friedrichs extension**: the Friedrichs extension of `U S U⁻¹` is
-`U S_F U⁻¹`. -/
-theorem friedrichsExtension_conj {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
-    [CompleteSpace E'] (hS : S.IsSymmetricBoundedBelow γ) (hdense : Dense (S.domain : Set E))
-    (U : E ≃ₗᵢ[𝕜] E') {γ' : ℝ}
-    (hS' : (S.conj ((U : E ≃L[𝕜] E') : E ≃ₗ[𝕜] E')).IsSymmetricBoundedBelow γ')
-    (hdense' : Dense ((S.conj ((U : E ≃L[𝕜] E') : E ≃ₗ[𝕜] E')).domain : Set E')) :
-    friedrichsExtension hS' hdense' =
-      (friedrichsExtension hS hdense).conj ((U : E ≃L[𝕜] E') : E ≃ₗ[𝕜] E') := by
-  refine eq_of_eq_graph (SetLike.ext fun ⟨x, y⟩ ↦ ?_)
-  obtain ⟨x, rfl⟩ := U.surjective x
-  obtain ⟨y, rfl⟩ := U.surjective y
-  rw [mem_graph_friedrichsExtension_map_iff hS hdense hS' hdense' U fun x y ↦ ?_]
-  all_goals
-    rw [mem_graph_conj_iff]
-    simp
-
-/-- **The Friedrichs extension does not depend on the lower bound** from which it is formed. -/
-theorem friedrichsExtension_eq_of_isSymmetricBoundedBelow (hS : S.IsSymmetricBoundedBelow γ)
-    {γ' : ℝ} (hS' : S.IsSymmetricBoundedBelow γ') (hdense : Dense (S.domain : Set E)) :
-    friedrichsExtension hS hdense = friedrichsExtension hS' hdense :=
-  eq_of_eq_graph <| SetLike.ext fun _ ↦
-    mem_graph_friedrichsExtension_map_iff hS' hdense hS hdense (LinearIsometryEquiv.refl 𝕜 E)
-      fun _ _ ↦ Iff.rfl
 
 end LinearPMap

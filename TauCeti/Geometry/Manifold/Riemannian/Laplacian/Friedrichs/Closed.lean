@@ -106,17 +106,22 @@ private theorem norm_toFriedrichsSpace_ofRealTestFunction (u : C^∞⟮I, M; ℝ
       (initialNegLaplacian I M).domain) :
     ‖LinearPMap.toFriedrichsSpace isSymmetricBoundedBelow_initialNegLaplacian
       (⟨_, hu⟩ : (initialNegLaplacian I M).domain)‖ = ‖SobolevH1.ofSmooth u‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), LinearPMap.norm_toFriedrichsSpace_sq,
-    SobolevH1.norm_ofSmooth_sq, inner_re_symm, inner_initialNegLaplacian_self, sub_zero, one_mul,
-    ← Lp.integral_norm_sq_eq_norm_sq, add_comm]
-  congr 1
-  · refine integral_congr_ae ?_
+  have hL2 : ‖LieTestFunction.toL2 (riemannianVolume I M) (ofRealTestFunction u)‖ ^ 2 =
+      ∫ x, u x ^ 2 ∂riemannianVolume I M := by
+    rw [← Lp.integral_norm_sq_eq_norm_sq]
+    refine integral_congr_ae ?_
     filter_upwards [LieTestFunction.coeFn_toL2 (riemannianVolume I M) (ofRealTestFunction u)]
       with x hx
-    rw [hx, ofRealTestFunction_apply, Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  · simp only [gradientPairing_self, ofRealTestFunction_apply, Complex.ofReal_re,
-      Complex.ofReal_im, mgradient_const, integral_complex_ofReal, RCLike.re_to_complex]
-    simp
+    simp [hx, ofRealTestFunction_apply]
+  have hgrad : RCLike.re ⟪LieTestFunction.toL2 (riemannianVolume I M) (ofRealTestFunction u),
+      initialNegLaplacian I M ⟨_, hu⟩⟫_ℂ =
+        ∫ x, ‖mgradient I (u : M → ℝ) x‖ ^ 2 ∂riemannianVolume I M := by
+    rw [inner_initialNegLaplacian_self]
+    simp [gradientPairing_self, ofRealTestFunction_apply, mgradient_const, -Complex.ofReal_pow,
+      integral_complex_ofReal]
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [LinearPMap.norm_toFriedrichsSpace_sq, inner_re_symm, hgrad, hL2, SobolevH1.norm_ofSmooth_sq]
+  ring
 
 /-- The value of an element of `H¹(M)`, read as a complex function, lies in the form domain of the
 initial Laplacian. -/
@@ -202,9 +207,13 @@ theorem friedrichsNegLaplacian_eq_complexifyL2_conj :
       Lp ℂ 2 (riemannianVolume I M) :=
     ⟨(Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv,
       Lp.norm_complexificationEquiv_two⟩
+  -- `U` was built from this linear equivalence, so its coercion unfolds to it.
+  have hU : U.toContinuousLinearEquiv.toLinearEquiv =
+      (Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv := rfl
   have hself : IsSelfAdjoint ((SobolevH1.negLaplacian I M).complexifyL2.conj
       (Lp.complexificationEquiv 2 (riemannianVolume I M)).toLinearEquiv) :=
-    ((LinearPMap.isSelfAdjoint_complexifyL2_iff _).2 SobolevH1.isSelfAdjoint_negLaplacian).conj U
+    hU ▸ ((LinearPMap.isSelfAdjoint_complexifyL2_iff _).2
+      SobolevH1.isSelfAdjoint_negLaplacian).conj U
   rw [friedrichsNegLaplacian_eq_friedrichsExtension]
   refine (LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint
     isSymmetricBoundedBelow_initialNegLaplacian dense_domain_initialNegLaplacian hself

@@ -154,7 +154,7 @@ theorem star_mem_graph_friedrichsNegLaplacian_iff {f g : Lp ℂ 2 (riemannianVol
       (star f, star g) ∈ (initialNegLaplacian I M).graph := by
     obtain ⟨x, rfl, rfl⟩ := (initialNegLaplacian I M).mem_graph_iff.1 h
     exact (initialNegLaplacian I M).mem_graph_iff.2 ⟨_, rfl, initialNegLaplacian_star x⟩
-  exact LinearPMap.mem_graph_friedrichsExtension_map_iff
+  exact LinearPMap.map_mem_graph_friedrichsExtension_iff
     isSymmetricBoundedBelow_initialNegLaplacian dense_domain_initialNegLaplacian
     isSymmetricBoundedBelow_initialNegLaplacian dense_domain_initialNegLaplacian
     (starₗᵢ ℂ : Lp ℂ 2 (riemannianVolume I M) ≃ₗᵢ⋆[ℂ] Lp ℂ 2 (riemannianVolume I M))
