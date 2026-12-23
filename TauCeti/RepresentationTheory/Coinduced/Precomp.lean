@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.GroupTheory.Coset.SubgroupOf
+public import TauCeti.RepresentationTheory.Coinduced
 
 /-!
 # Precomposing coinduced functions with a homomorphism
@@ -37,6 +39,11 @@ The representation of `L` is any `τ` that acts through `σ`, rather than the co
   to `τ.coind ψ`.
 * `Representation.coindResOfLE`: for subgroups `K ≤ H` of `G`, restriction to `H` of functions
   coinduced from `K` to `G`.
+
+## Main results
+
+* `Representation.coindSupport_coindResOfLE`: the support of the restriction to `H` of a function
+  `f` is the preimage of the support of `f` along `H ⧸ K.subgroupOf H → G ⧸ K`.
 -/
 
 public section
@@ -96,6 +103,20 @@ theorem coindResOfLE_apply (hKH : K ≤ H)
     (f : coindV K.subtype (σ.comp (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom)) (x : H) :
     (coindResOfLE hKH f).val x = f.val x :=
   coindPrecomp_apply _ _ f x
+
+-- This is not a simp lemma, for the same reason as `coindResOfLE_apply`.
+/-- The support modulo `K` of the restriction of a coinduced function `f` to `H` is the preimage of
+the support of `f` along the map `H ⧸ K.subgroupOf H → G ⧸ K`. -/
+theorem coindSupport_coindResOfLE (hKH : K ≤ H)
+    (f : coindV K.subtype (σ.comp (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom)) :
+    coindSupport (coindResOfLE hKH f) =
+      Subgroup.quotientSubgroupOfToQuotient K H ⁻¹' coindSupport f := by
+  ext q
+  induction q using QuotientGroup.induction_on with | _ x
+  obtain ⟨y, rfl⟩ := inv_surjective x
+  rw [coindSupport_mk_inv_mem_iff, Set.mem_preimage,
+    Subgroup.quotientSubgroupOfToQuotient_apply_mk, Subgroup.coe_inv, coindSupport_mk_inv_mem_iff,
+    coindResOfLE_apply]
 
 end Subgroup
 

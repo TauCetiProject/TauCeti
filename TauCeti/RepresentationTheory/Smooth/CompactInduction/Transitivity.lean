@@ -79,17 +79,6 @@ section RestrictSupport
 
 variable [IsTopologicalGroup G] {σ : Representation A (K.subgroupOf H) V} (hKH : K ≤ H)
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-private theorem coindSupport_coindResOfLE
-    (f : coindV K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)) :
-    coindSupport (coindResOfLE hKH f) =
-      quotientSubgroupOfToQuotient K H ⁻¹' coindSupport f := by
-  ext q
-  induction q using QuotientGroup.induction_on with | _ x
-  obtain ⟨y, rfl⟩ := inv_surjective x
-  rw [coindSupport_mk_inv_mem_iff, mem_preimage, Subgroup.quotientSubgroupOfToQuotient_apply_mk,
-    Subgroup.coe_inv, coindSupport_mk_inv_mem_iff, coindResOfLE_apply]
-
 private theorem coindResOfLE_mem_compactInduction (hH : IsClosed (H : Set G))
     {f : coindV K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)}
     (hf : f ∈ compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)) :
