@@ -124,6 +124,16 @@ variable (A : Type u) [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {P Q : Subgroup G} {M : Type v'} [Group M] [TopologicalSpace M]
   [SeparatelyContinuousMul M] {R : Subgroup M} {L : Type*} [Group L] [TopologicalSpace L]
 
+omit [SeparatelyContinuousMul G] [SeparatelyContinuousMul M] in
+/-- If `π : Q →ₜ* R` is the restriction of `φ : P →ₜ* M`, then so is its composite with the
+identification of `Q.subgroupOf P` with `Q`. -/
+private theorem coe_comp_subgroupOfContinuousMulEquivOfLe_apply (h : Q ≤ P) {φ : P →ₜ* M}
+    {π : Q →ₜ* R} (hπ : ∀ q, (π q : M) = φ (Subgroup.inclusion h q)) (s : Q.subgroupOf P) :
+    (π.comp (Subgroup.subgroupOfContinuousMulEquivOfLe h).toContinuousMonoidHom s : M) = φ s :=
+  -- The identification keeps the underlying element of `G`, so its composite with
+  -- `Subgroup.inclusion h` sends `s` to `(s : P)` by definition.
+  hπ (Subgroup.subgroupOfContinuousMulEquivOfLe h s)
+
 /-- **Transitivity of unnormalised parabolic induction**, over a commutative coefficient ring. Let
 `φ : P →ₜ* M` be a quotient map, `R` a subgroup of `M` and `Q ≤ P` its preimage, with `π : Q →ₜ* R`
 the restriction of `φ`. For `ψ : R →ₜ* L`, parabolic induction from `L` to `M` through `R`, followed
@@ -138,7 +148,8 @@ noncomputable def parabolicIndCompIso (h : Q ≤ P) (φ : P →ₜ* M) (hφ : Is
   let θ : Q.subgroupOf P →ₜ* R := π.comp e.toContinuousMonoidHom
   -- Inflation from `M` to `P` commutes with induction from `R` to `M`.
   Functor.isoWhiskerLeft (resFunctor A ψ) (Functor.isoWhiskerRight
-      (indCompResIso.{u, v, v', w} A φ hφ θ (fun s ↦ hπ (e s)) hQ)
+      (indCompResIso.{u, v, v', w} A φ hφ θ (coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+        (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp)))
       (indFunctor.{u, v, max v' w} A P)) ≪≫
     -- Induction in stages from `Q` to `P` to `G`.
     Functor.isoWhiskerLeft (resFunctor A ψ ⋙ resFunctor A θ)
@@ -160,24 +171,34 @@ theorem parabolicIndCompIso_hom_app_hom_hom_apply_val_val (h : Q ≤ P) (φ : P 
   let e := Subgroup.subgroupOfContinuousMulEquivOfLe h
   let θ : Q.subgroupOf P →ₜ* R := π.comp e.toContinuousMonoidHom
   let X := (resFunctor.{max v v' w} A ψ).obj W
-  let α := (indCompResIso.{u, v, v', w} A φ hφ θ (fun s ↦ hπ (e s)) hQ).hom.app X
+  let α := (indCompResIso.{u, v, v', w} A φ hφ θ
+    (coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+    (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp))).hom.app X
   let F' := ((indFunctor.{u, v, max v' w} A P).map α).hom.hom F
+  let Y := ((indCompIndIso.{u, v, max v' w} A h).hom.app ((resFunctor A θ).obj X)).hom.hom F'
   -- The last factor of the isomorphism is induced by `γ`, which is the identity on the module `W`.
   let γ := (resFunctorCompSymmIso A π e).hom.app X ≫ (resFunctorCompIso A ψ π).hom.app W
   have hγ (x : W.obj.V) : γ.hom.hom x = x :=
     (resFunctorCompIso_hom_app_hom_hom_apply A ψ π W _).trans
       (resFunctorCompSymmIso_hom_app_hom_hom_apply A π e X x)
-  have h₀ := (indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w} γ
-    (((indCompIndIso.{u, v, max v' w} A h).hom.app ((resFunctor A θ).obj X)).hom.hom F') g).trans
-      (hγ _)
+  -- This unfolds `parabolicIndCompIso`, a composite of three isomorphisms, at `W` and `F`. The
+  -- whiskerings give the maps `α` and `γ` under the induction functors.
+  have h₀ : ((parabolicIndCompIso.{u, v, v', w} A h φ hφ π hπ hQ ψ).hom.app W).hom.hom F =
+      ((indFunctor.{u, v, max v' w} A Q).map γ).hom.hom Y :=
+    rfl
+  -- The types of the two sides of each step below agree only after the composite functors and the
+  -- restrictions are unfolded, so `rw` does not apply. The steps are joined with `Eq.trans`.
+  have hY := (congrArg (fun x ↦ x.val.val g) h₀).trans
+    ((indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w} γ Y g).trans (hγ (Y.val.val g)))
   -- The value at `g` is the value at `1` of the image of `F(g)` under `indCompResIso`.
   have h₁ := indCompIndIso_hom_app_hom_hom_apply_val_val.{u, v, max v' w} A h
     ((resFunctor A θ).obj X) F' g
   have h₂ := congrArg (fun x ↦ x.val.val 1)
     (indFunctor_map_hom_hom_apply_val_val.{u, v, max v' w} α F g)
   have h₃ := indCompResIso_hom_app_hom_hom_apply_val_val.{u, v, v', w} A φ hφ θ
-    (fun s ↦ hπ (e s)) hQ X (F.val.val g) 1
-  exact ((h₀.trans h₁).trans h₂).trans (h₃.trans (congrArg (F.val.val g).val.val (map_one φ)))
+    (coe_comp_subgroupOfContinuousMulEquivOfLe_apply h hπ)
+    (fun p hp ↦ Subgroup.mem_subgroupOf.2 (hQ p hp)) X (F.val.val g) 1
+  exact ((hY.trans h₁).trans h₂).trans (h₃.trans (congrArg (F.val.val g).val.val (map_one φ)))
 
 /-- The inverse of `parabolicIndCompIso` sends `f` to the function whose value at `g` is
 `φ p ↦ f (p * g)`. -/
@@ -190,6 +211,8 @@ theorem parabolicIndCompIso_inv_app_hom_hom_apply_val_val_val_val (h : Q ≤ P) 
   let I := parabolicIndCompIso.{u, v, v', w} A h φ hφ π hπ hQ ψ
   let F : ((parabolicInd.{u, v, v', max v' w} A P φ).obj
     ((parabolicInd.{u, v', _, max v w} A R ψ).obj W)).obj := (I.inv.app W).hom.hom f
+  -- The composite functors and the action on a restriction are unfolded in the types of the steps
+  -- below, so `rw` does not apply. The steps are joined with `Eq.trans`.
   -- By covariance, the value of `F(g)` at `φ p` is the value of `F(p * g)` at `1`.
   have h₁ : (F.val.val (p * g)).val.val 1 = (F.val.val g).val.val (φ p) := by
     have h₂ := congrArg (fun x ↦ x.val.val 1)

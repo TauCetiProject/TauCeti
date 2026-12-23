@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.AllDegrees
+import TauCeti.RepresentationTheory.Coinduced.Precomp
 
 /-!
 # Shapiro's lemma for inflated induced representations
@@ -121,26 +122,29 @@ variable {R : Type v} [CommRing R] [TopologicalSpace R] [DiscreteTopology R]
   {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {V : OpenNormalSubgroup G} {C : Subgroup (G ⧸ V.toSubgroup)} (B : Rep.{w} R C)
 
-/-- A function coinduced to `G` from the inflation of `B` is invariant under right translation by
-`V`: `V` is normal, contained in the preimage of `C`, and acts trivially on `B`. -/
-private theorem apply_mul_of_mem (F : DiscreteCoind G (C.comap (QuotientGroup.mk' V.toSubgroup))
-      ((ofSmoothDiscrete R _).obj (comapInflation V C B)).V) (g : G) {x : G}
-    (hx : x ∈ V.toSubgroup) : F (g * x) = F g := by
-  have h1 : QuotientGroup.mk' V.toSubgroup (g * x * g⁻¹) = 1 :=
-    (QuotientGroup.eq_one_iff _).2 (Subgroup.Normal.conj_mem x hx g)
-  have hgx : g * x * g⁻¹ ∈ C.comap (QuotientGroup.mk' V.toSubgroup) := by
-    rw [Subgroup.mem_comap, h1]
-    exact one_mem C
-  have h := DiscreteCoind.apply_mul F ⟨_, hgx⟩ g
-  rw [inv_mul_cancel_right] at h
-  have h2 : (QuotientGroup.mk' V.toSubgroup).subgroupComap C ⟨_, hgx⟩ = 1 := Subtype.ext h1
-  rw [h, ofSmoothDiscrete_obj_smul]
-  apply (comapInflationLinearEquiv B).injective
-  exact (comapInflationLinearEquiv_ρ_apply B _ (F g)).trans (by rw [h2, map_one]; rfl)
+/-- **Coinduction from `C` and from its preimage.** Composition with the quotient map `G → G ⧸ V`,
+as an isomorphism of coinduced representations without topology. -/
+private noncomputable def coindMkEquiv :
+    Representation.Equiv ((B.ρ.coind C.subtype).comp (QuotientGroup.mk' V.toSubgroup))
+      (Representation.coind (C.comap (QuotientGroup.mk' V.toSubgroup)).subtype
+        (B.ρ.comp ((QuotientGroup.mk' V.toSubgroup).subgroupComap C))) :=
+  Representation.coindPrecompEquiv (MonoidHom.ext fun _ ↦ rfl) (fun _ ↦ rfl)
+    (fun q ↦ (QuotientGroup.mk'_surjective _ q).elim fun g hg ↦
+      ⟨1, g, by rw [map_one, one_mul, hg]⟩)
+    fun g c hgc ↦ ⟨⟨g, Subgroup.mem_comap.2 (hgc ▸ c.property)⟩, rfl, Subtype.ext hgc⟩
+
+omit [TopologicalSpace R] [DiscreteTopology R] [IsTopologicalGroup G] in
+/-- The inverse of `coindMkEquiv` sends `F` to the function with the value `F g` at the class
+of `g`. -/
+private theorem coindMkEquiv_symm_apply_mk
+    (F : Representation.coindV (C.comap (QuotientGroup.mk' V.toSubgroup)).subtype
+      (B.ρ.comp ((QuotientGroup.mk' V.toSubgroup).subgroupComap C))) (g : G) :
+    ((coindMkEquiv B).symm F).val (QuotientGroup.mk' V.toSubgroup g) = F.val g :=
+  Representation.coindPrecompEquiv_symm_apply _ _ _ _ F g
 
 /-- Inflation commutes with coinduction: precomposition with the quotient map `G → G ⧸ V`
 identifies `Coind_C^{G ⧸ V} B` with the locally constant functions `G → B` equivariant for the
-preimage of `C`. -/
+preimage of `C`. Without topology, this is a case of `Representation.coindPrecompEquiv`. -/
 noncomputable def coindInflationEquiv :
     (discreteTopRep R (G ⧸ V.toSubgroup) (Rep.coind C.subtype B)).V ≃ₗ[R]
       DiscreteCoind G (C.comap (QuotientGroup.mk' V.toSubgroup))
@@ -150,20 +154,14 @@ noncomputable def coindInflationEquiv :
   toFun f := DiscreteCoind.mk _ _ _ (fun g ↦ (comapInflationLinearEquiv B).symm (f.val g))
     ((IsLocallyConstant.of_discrete f.val).comp_continuous QuotientGroup.continuous_mk)
     fun u g ↦ f.property ((QuotientGroup.mk' V.toSubgroup).subgroupComap C u) g
-  invFun F := ⟨fun q ↦ Quotient.liftOn' q (fun g ↦ comapInflationLinearEquiv B (F g))
-      fun a b hab ↦ by
-        rw [← mul_inv_cancel_left a b]
-        exact congrArg _ (apply_mul_of_mem B F a (QuotientGroup.leftRel_apply.1 hab)).symm, by
-    rintro ⟨c, hc⟩ q
-    induction c using QuotientGroup.induction_on
-    induction q using QuotientGroup.induction_on
-    exact DiscreteCoind.apply_mul F ⟨_, hc⟩ _⟩
-  left_inv f := by
-    apply Subtype.ext
-    funext q
-    induction q using QuotientGroup.induction_on
-    rfl
-  right_inv F := DiscreteCoind.ext fun _ ↦ rfl
+  invFun F := (coindMkEquiv B).symm
+    ⟨fun g ↦ comapInflationLinearEquiv B (F g), fun u g ↦ DiscreteCoind.apply_mul F u g⟩
+  left_inv f := Subtype.ext <| funext fun q ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective V.toSubgroup q
+    exact (coindMkEquiv_symm_apply_mk B _ g).trans
+      ((comapInflationLinearEquiv B).apply_symm_apply (f.val g))
+  right_inv F := DiscreteCoind.ext fun g ↦
+    congrArg (comapInflationLinearEquiv B).symm (coindMkEquiv_symm_apply_mk B _ g)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
@@ -180,7 +178,7 @@ theorem coindInflationEquiv_symm_apply_mk
     (F : DiscreteCoind G (C.comap (QuotientGroup.mk' V.toSubgroup))
       ((ofSmoothDiscrete R _).obj (comapInflation V C B)).V)
     (g : G) : ((coindInflationEquiv B).symm F).val g = comapInflationLinearEquiv B (F g) :=
-  (rfl)
+  coindMkEquiv_symm_apply_mk B _ g
 
 variable [CompactSpace G]
 

@@ -63,6 +63,8 @@ case.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
 * `Representation.mem_smoothVectors_comp_subtype_iff`: for an open subgroup `K`, a vector is smooth
   for `G` exactly when it is smooth for `K`.
+* `Representation.mem_smoothVectors_comp_iff`: for a homomorphism `φ : H →* G` that is a quotient
+  map, a vector is smooth for `G` exactly when it is smooth for `H`.
 * `Representation.smoothVectors_eq_top_iff`: `V^∞ = V` exactly when the representation is smooth.
 * `Representation.isSmooth_of_iSup_range_eq_top`: a representation spanned by the images of
   intertwining maps out of smooth representations is smooth.
@@ -355,6 +357,14 @@ theorem mem_smoothVectors_comp_subtype_iff {K : Subgroup G} (hK : IsOpen (K : Se
   convert hK.isOpenMap_subtypeVal _ h using 1
   ext g
   exact ⟨fun hg ↦ ⟨⟨g, hg.2⟩, hg.1, rfl⟩, by rintro ⟨k, hk, rfl⟩; exact ⟨hk, k.property⟩⟩
+
+/-- For a homomorphism `φ : H →* G` that is a topological quotient map, a vector is smooth for `G`
+exactly when it is smooth for the restriction of the representation along `φ`. -/
+theorem mem_smoothVectors_comp_iff {H : Type*} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] {φ : H →* G} (hφ : Topology.IsQuotientMap φ) {v : V} :
+    v ∈ smoothVectors (ρ.comp φ) ↔ v ∈ ρ.smoothVectors := by
+  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, stabilizer_comp, Subgroup.coe_comap,
+    hφ.isOpen_preimage]
 
 /-- Translates of smooth vectors are smooth. -/
 theorem apply_mem_smoothVectors {v : V} (hv : v ∈ ρ.smoothVectors) (g : G) :
