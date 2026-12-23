@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
+
+import TauCeti.NumberTheory.LocalField.Anabelian.Slim
+
+/-!
+# The centre of the local Weil group is trivial
+
+Let `K` be a nonarchimedean local field, `G_K` its absolute Galois group and `W_K ≤ G_K` the local
+Weil group. The centralizer of `W_K` in `G_K` is trivial: as `W_K` is dense in `G_K`, an element
+commuting with `W_K` is central in `G_K`, and `G_K` has trivial centre
+(`TauCeti.center_absoluteGaloisGroup_eq_bot`). In particular the centre of `W_K` is trivial.
+
+This supplies the hypothesis `Subgroup.center W = ⊥` of
+`TauCeti.WildInertialParameter.map_center_twistedCentralizer`, which computes the centre of the
+twisted centralizer of a wild inertial parameter, for `W = W_K`.
+
+## Main results
+
+* `TauCeti.ClassFieldTheory.centralizer_localWeilGroup_eq_bot`: the centralizer of `W_K` in `G_K`
+  is trivial.
+* `TauCeti.ClassFieldTheory.center_weilGroup_eq_bot`: the centre of `W_K` is trivial.
+
+## References
+
+* R. Kurinczuk, D. Skodlerack, S. Stevens, *Endo-parameters for p-adic classical groups*,
+  Invent. Math. 223 (2021), §1.21, where the triviality of the centre of the Weil group is used.
+-/
+
+public section
+
+universe u
+
+namespace TauCeti.ClassFieldTheory
+
+variable (K : Type u) [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K]
+
+/-- The centralizer of the local Weil group in the absolute Galois group is trivial. -/
+theorem centralizer_localWeilGroup_eq_bot :
+    Subgroup.centralizer (localWeilGroup K : Set (Field.absoluteGaloisGroup K)) = ⊥ := by
+  rw [eq_bot_iff, ← center_absoluteGaloisGroup_eq_bot K]
+  intro σ hσ
+  -- `σ` commutes with the dense subgroup `W_K`, hence with all of `G_K`.
+  exact Subgroup.mem_center_iff.2 <| congrFun <|
+    Continuous.ext_on (dense_localWeilGroup K) (by fun_prop) (by fun_prop) hσ
+
+/-- **The centre of the local Weil group is trivial.** -/
+theorem center_weilGroup_eq_bot : Subgroup.center (WeilGroup K) = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).2 fun w hw ↦ injective_weilToAbsolute K ?_
+  rw [map_one, ← Subgroup.mem_bot, ← centralizer_localWeilGroup_eq_bot K, ← range_weilToAbsolute]
+  rintro _ ⟨v, rfl⟩
+  rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 hw v]
+
+end TauCeti.ClassFieldTheory
