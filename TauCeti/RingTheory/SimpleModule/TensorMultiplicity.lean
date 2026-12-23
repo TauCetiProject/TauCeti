@@ -35,12 +35,12 @@ under every `cₙ`.
 ## Main definitions
 
 * `Submodule.multiplicitySubspace`: the submodule of all `v` with `s ⊗ v ∈ P` for every `s`.
-* `TauCeti.tensorSubmodule`: the `A`-submodule `S ⊗ W` of `S ⊗ V`.
+* `Submodule.tensorSubmodule`: the `A`-submodule `S ⊗ W` of `S ⊗ V`.
 * `TauCeti.tensorSubmoduleOrderIso`: the isomorphism of lattices.
 
 ## Main results
 
-* `TauCeti.tensorSubmodule_multiplicitySubspace`: if `S` is simple with scalar endomorphisms,
+* `Submodule.tensorSubmodule_multiplicitySubspace`: if `S` is simple with scalar endomorphisms,
   every `A`-submodule of `S ⊗ V` is `S ⊗ W`.
 * `TauCeti.apply_mem_multiplicitySubspace_of_sum_map_mem`: stability of `W` under a family of
   operators, from the stability of `S ⊗ W` under a triangular family.
@@ -74,38 +74,38 @@ theorem _root_.Submodule.mem_multiplicitySubspace {P : Submodule A (S ⊗[k] V)}
 variable (A S) in
 /-- The `A`-submodule `S ⊗ W` of `S ⊗ V`, for a submodule `W` of `V`: the image of the map
 `S ⊗ W → S ⊗ V` induced by the inclusion. -/
-def tensorSubmodule (W : Submodule k V) : Submodule A (S ⊗[k] V) :=
+def _root_.Submodule.tensorSubmodule (W : Submodule k V) : Submodule A (S ⊗[k] V) :=
   LinearMap.range (AlgebraTensorModule.lTensor A S W.subtype)
 
-theorem mem_tensorSubmodule_iff {W : Submodule k V} {x : S ⊗[k] V} :
-    x ∈ tensorSubmodule A S W ↔
+theorem _root_.Submodule.mem_tensorSubmodule_iff {W : Submodule k V} {x : S ⊗[k] V} :
+    x ∈ W.tensorSubmodule A S ↔
       ∃ y : S ⊗[k] W, AlgebraTensorModule.lTensor A S W.subtype y = x :=
   Iff.rfl
 
-theorem tmul_mem_tensorSubmodule {W : Submodule k V} {v : V} (hv : v ∈ W) (s : S) :
-    s ⊗ₜ[k] v ∈ tensorSubmodule A S W :=
+theorem _root_.Submodule.tmul_mem_tensorSubmodule {W : Submodule k V} {v : V} (hv : v ∈ W) (s : S) :
+    s ⊗ₜ[k] v ∈ W.tensorSubmodule A S :=
   ⟨s ⊗ₜ ⟨v, hv⟩, by simp⟩
 
 /-- `S ⊗ W` is contained in `P` exactly when `W` is contained in the multiplicity subspace. -/
-theorem tensorSubmodule_le_iff {W : Submodule k V} {P : Submodule A (S ⊗[k] V)} :
-    tensorSubmodule A S W ≤ P ↔ W ≤ P.multiplicitySubspace := by
-  refine ⟨fun h v hv s => h (tmul_mem_tensorSubmodule hv s), ?_⟩
+theorem _root_.Submodule.tensorSubmodule_le_iff {W : Submodule k V} {P : Submodule A (S ⊗[k] V)} :
+    W.tensorSubmodule A S ≤ P ↔ W ≤ P.multiplicitySubspace := by
+  refine ⟨fun h v hv s => h (Submodule.tmul_mem_tensorSubmodule hv s), ?_⟩
   rintro h _ ⟨x, rfl⟩
   induction x with
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
   | tmul s w => simpa using h w.property s
 
 @[simp]
-theorem tensorSubmodule_bot : tensorSubmodule A S (⊥ : Submodule k V) = ⊥ :=
-  le_bot_iff.1 (tensorSubmodule_le_iff.2 bot_le)
+theorem _root_.Submodule.tensorSubmodule_bot : (⊥ : Submodule k V).tensorSubmodule A S = ⊥ :=
+  le_bot_iff.1 (Submodule.tensorSubmodule_le_iff.2 bot_le)
 
 @[simp]
-theorem tensorSubmodule_top : tensorSubmodule A S (⊤ : Submodule k V) = ⊤ := by
+theorem _root_.Submodule.tensorSubmodule_top : (⊤ : Submodule k V).tensorSubmodule A S = ⊤ := by
   rw [eq_top_iff]
   rintro x -
   induction x with
   | add x y hx hy => exact add_mem hx hy
-  | tmul s v => exact tmul_mem_tensorSubmodule trivial s
+  | tmul s v => exact Submodule.tmul_mem_tensorSubmodule trivial s
 
 end Semiring
 
@@ -125,11 +125,11 @@ theorem _root_.Submodule.mem_multiplicitySubspace_of_tmul_mem {P : Submodule A (
 /-- **Every `A`-submodule of `S ⊗ V` is `S ⊗ W`**, if `S` is simple and its endomorphisms are
 scalars. -/
 @[simp]
-theorem tensorSubmodule_multiplicitySubspace
+theorem _root_.Submodule.tensorSubmodule_multiplicitySubspace
     (hEnd : Function.Surjective (algebraMap k (Module.End A S))) (P : Submodule A (S ⊗[k] V)) :
-    tensorSubmodule A S P.multiplicitySubspace = P := by
+    P.multiplicitySubspace.tensorSubmodule A S = P := by
   classical
-  refine le_antisymm (tensorSubmodule_le_iff.2 le_rfl) fun x hx => ?_
+  refine le_antisymm (Submodule.tensorSubmodule_le_iff.2 le_rfl) fun x hx => ?_
   -- The endomorphisms of `S` are a division ring, and they are scalars. So every tensor is a sum
   -- of tensors `b i ⊗ v i`, for a basis `b` of `S` over its endomorphisms.
   let b := Basis.ofVectorSpace (Module.End A S) S
@@ -149,7 +149,7 @@ theorem tensorSubmodule_multiplicitySubspace
     | add x y hx hy => exact add_mem hx hy
     | tmul s v => exact hT s v
   rw [Finsupp.lsum_apply, Finsupp.sum] at hx ⊢
-  refine sum_mem fun i hi => tmul_mem_tensorSubmodule ?_ _
+  refine sum_mem fun i hi => Submodule.tmul_mem_tensorSubmodule ?_ _
   -- By density some `a : A` maps `b i` to itself and kills the other basis vectors that occur.
   let f : Module.End (Module.End A S) S := (b.coord i).smulRight (b i)
   obtain ⟨a, ha⟩ := jacobson_density f (v.support.image b)
@@ -192,10 +192,11 @@ theorem eq_bot_or_eq_top_of_sum_map_mem {I : Type*}
     (hP : ∀ i n, ∀ x ∈ P,
       ∑ j ∈ Finset.range (n + 1), TensorProduct.map (a i n j) (c i j) x ∈ P) :
     P = ⊥ ∨ P = ⊤ := by
-  rw [← tensorSubmodule_multiplicitySubspace hEnd P]
+  rw [← Submodule.tensorSubmodule_multiplicitySubspace hEnd P]
   refine (hV P.multiplicitySubspace fun i n v hv =>
     apply_mem_multiplicitySubspace_of_sum_map_mem (ha i) (hP i) n hv).imp
-      (fun h => by rw [h, tensorSubmodule_bot]) fun h => by rw [h, tensorSubmodule_top]
+      (fun h => by rw [h, Submodule.tensorSubmodule_bot])
+      fun h => by rw [h, Submodule.tensorSubmodule_top]
 
 end Simple
 
@@ -206,12 +207,13 @@ variable {k A S V : Type*} [Field k] [Ring A] [Algebra k A] [AddCommGroup S] [Mo
 
 /-- For `s ≠ 0`, the pure tensor `s ⊗ v` lies in `S ⊗ W` exactly when `v` lies in `W`. -/
 @[simp]
-theorem tmul_mem_tensorSubmodule_iff {W : Submodule k V} {s : S} (hs : s ≠ 0) {v : V} :
-    s ⊗ₜ[k] v ∈ tensorSubmodule A S W ↔ v ∈ W := by
-  refine ⟨fun hv => ?_, fun hv => tmul_mem_tensorSubmodule hv s⟩
+theorem _root_.Submodule.tmul_mem_tensorSubmodule_iff {W : Submodule k V} {s : S} (hs : s ≠ 0)
+    {v : V} :
+    s ⊗ₜ[k] v ∈ W.tensorSubmodule A S ↔ v ∈ W := by
+  refine ⟨fun hv => ?_, fun hv => Submodule.tmul_mem_tensorSubmodule hv s⟩
   obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one k hs
   -- Contracting with a functional `f` such that `f s = 1` maps `S ⊗ W` to `W` and `s ⊗ v` to `v`.
-  obtain ⟨y, hy⟩ := mem_tensorSubmodule_iff.1 hv
+  obtain ⟨y, hy⟩ := Submodule.mem_tensorSubmodule_iff.1 hv
   rw [AlgebraTensorModule.coe_lTensor] at hy
   have key : TensorProduct.lid k V (f.rTensor V (W.subtype.lTensor S y)) ∈ W := by
     rw [← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply]
@@ -221,10 +223,10 @@ theorem tmul_mem_tensorSubmodule_iff {W : Submodule k V} {s : S} (hs : s ≠ 0) 
 /-- The multiplicity subspace of `S ⊗ W` is `W`, for `S` nonzero. -/
 @[simp]
 theorem _root_.Submodule.multiplicitySubspace_tensorSubmodule [Nontrivial S] (W : Submodule k V) :
-    (tensorSubmodule A S W).multiplicitySubspace = W := by
+    (W.tensorSubmodule A S).multiplicitySubspace = W := by
   obtain ⟨s, hs⟩ := exists_ne (0 : S)
-  exact le_antisymm (fun _ hv => (tmul_mem_tensorSubmodule_iff hs).1 (hv s))
-    (tensorSubmodule_le_iff.1 le_rfl)
+  exact le_antisymm (fun _ hv => (Submodule.tmul_mem_tensorSubmodule_iff hs).1 (hv s))
+    (Submodule.tensorSubmodule_le_iff.1 le_rfl)
 
 variable [IsSimpleModule A S]
 
@@ -232,21 +234,21 @@ variable [IsSimpleModule A S]
 and its endomorphisms are scalars. -/
 def tensorSubmoduleOrderIso (hEnd : Function.Surjective (algebraMap k (Module.End A S))) :
     Submodule k V ≃o Submodule A (S ⊗[k] V) where
-  toFun := tensorSubmodule A S
+  toFun := Submodule.tensorSubmodule A S
   invFun := Submodule.multiplicitySubspace
   left_inv W := by
     have := IsSimpleModule.nontrivial A S
     exact W.multiplicitySubspace_tensorSubmodule
-  right_inv := tensorSubmodule_multiplicitySubspace hEnd
+  right_inv := Submodule.tensorSubmodule_multiplicitySubspace hEnd
   map_rel_iff' {W W'} := by
     have := IsSimpleModule.nontrivial A S
-    exact tensorSubmodule_le_iff.trans
+    exact Submodule.tensorSubmodule_le_iff.trans
       (iff_of_eq (congrArg (W ≤ ·) W'.multiplicitySubspace_tensorSubmodule))
 
 @[simp]
 theorem tensorSubmoduleOrderIso_apply
     (hEnd : Function.Surjective (algebraMap k (Module.End A S))) (W : Submodule k V) :
-    tensorSubmoduleOrderIso hEnd W = tensorSubmodule A S W :=
+    tensorSubmoduleOrderIso hEnd W = W.tensorSubmodule A S :=
   (rfl)
 
 @[simp]
