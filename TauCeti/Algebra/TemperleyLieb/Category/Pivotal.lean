@@ -167,6 +167,7 @@ theorem pivotalIsoApp_inv (X : TLCat R δ) : (pivotalIsoApp X).inv = 𝟙 X := b
 
 /-- The coevaluation of the pivotal pairing of `TLCat R δ` is the coevaluation of the
 self-duality. -/
+@[simp]
 theorem pivotalExactPairing_coevaluation_eq (X : TLCat R δ) :
     @ExactPairing.coevaluation _ _ _ Xᘁ X (pivotalExactPairing X) = η_ X X := by
   rw [pivotalExactPairing_coevaluation, pivotalIsoApp_inv]
