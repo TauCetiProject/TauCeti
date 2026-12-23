@@ -14,7 +14,8 @@ import TauCeti.ModelTheory.RelationalConfiguration.BinRel
 
 The action of `S∞ = Equiv.Perm ℕ` on binary relations on `ℕ` is jointly continuous, and the
 linear orders form a compact invariant subset, on which every subgroup of `S∞` acts jointly
-continuously. The orbit closure of the order of `ℕ` under the full
+continuously. The orbit closure of a relation under a subgroup is compact, and the subgroup acts on
+it jointly continuously. The orbit closure of the order of `ℕ` under the full
 permutation group is the space of all linear orders: a finite set with a given linear order embeds
 in `ℕ` as an order, and a permutation of `ℕ` extends the embedding. A transposition moves
 every linear order of `ℕ`, so the full permutation group fixes none of them.
@@ -32,6 +33,13 @@ example : ContinuousSMul (Equiv.Perm ℕ) (BinRel ℕ) := inferInstance
 example : CompactSpace (linearOrders ℕ) := inferInstance
 
 example (H : Subgroup (Equiv.Perm ℕ)) : ContinuousSMul H (linearOrders ℕ) := inferInstance
+
+-- So is the orbit closure of a relation under a subgroup, for that subgroup.
+example (H : Subgroup (Equiv.Perm ℕ)) (r : BinRel ℕ) : CompactSpace (orbitClosure H r) :=
+  inferInstance
+
+example (H : Subgroup (Equiv.Perm ℕ)) (r : BinRel ℕ) : ContinuousSMul H (orbitClosure H r) :=
+  inferInstance
 
 -- Under the full permutation group, the orbit closure of the order of `ℕ` is the space of all
 -- linear orders.

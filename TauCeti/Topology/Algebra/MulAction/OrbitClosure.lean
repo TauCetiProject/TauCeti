@@ -23,7 +23,7 @@ subgroup.
 
 ## Main results
 
-* `TauCeti.isClosed_orbitClosure`: orbit closures are closed.
+* `TauCeti.isClosed_orbitClosure`: orbit closures are closed. In a compact space they are compact.
 * `TauCeti.orbitClosure_le_iff`: a closed invariant subset contains the orbit closure of `x` exactly
   when it contains `x`.
 -/
@@ -66,6 +66,10 @@ theorem mem_orbitClosure {x y : X} : y ∈ orbitClosure G x ↔ y ∈ closure (M
 /-- Orbit closures are closed. -/
 theorem isClosed_orbitClosure (x : X) : IsClosed (orbitClosure G x : Set X) :=
   isClosed_closure
+
+/-- Orbit closures in a compact space are compact. -/
+instance [CompactSpace X] (x : X) : CompactSpace (orbitClosure G x) :=
+  isCompact_iff_compactSpace.1 (isClosed_orbitClosure G x).isCompact
 
 /-- A point lies in its orbit closure. -/
 theorem self_mem_orbitClosure (x : X) : x ∈ orbitClosure G x :=

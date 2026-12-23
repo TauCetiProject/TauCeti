@@ -40,6 +40,9 @@ made here.
 
 ## Main results
 
+* `TauCeti.BinRel.continuous_eval`, `TauCeti.BinRel.continuous_iff`: evaluation at a pair is
+  continuous, and a map into `TauCeti.BinRel M` is continuous exactly when its values at all pairs
+  are.
 * `TauCeti.BinRel.homeomorphConfiguration_smul`: the homeomorphism intertwines the logic action
   with the relabelling action on configurations.
 * `TauCeti.BinRel.instContinuousSMulPerm`: on a discrete `M`, the action of `Equiv.Perm M` is
@@ -76,6 +79,16 @@ instance : TopologicalSpace (BinRel M) := inferInstanceAs (TopologicalSpace (M �
 instance : CompactSpace (BinRel M) := inferInstanceAs (CompactSpace (M → M → Bool))
 
 instance : T2Space (BinRel M) := inferInstanceAs (T2Space (M → M → Bool))
+
+/-- Evaluation of a binary relation at a pair is continuous. -/
+theorem continuous_eval (x y : M) : Continuous fun r : BinRel M => r x y :=
+  continuous_apply_apply (ρ := fun _ _ : M => Bool) x y
+
+/-- **A map into binary relations is continuous exactly when its value at each pair is.** -/
+theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → BinRel M} :
+    Continuous f ↔ ∀ x y, Continuous fun a => f a x y :=
+  ⟨fun hf x y => (continuous_eval x y).comp hf,
+    fun h => continuous_pi fun x => continuous_pi fun y => h x y⟩
 
 /-- Two binary relations are equal when they agree on every pair. -/
 @[ext]
@@ -134,9 +147,9 @@ theorem equivConfiguration_smul (g : Equiv.Perm M) (r : BinRel M) :
 noncomputable def homeomorphConfiguration (M : Type w) :
     BinRel M ≃ₜ RelationalConfiguration Language.order M :=
   have h : Continuous (equivConfiguration M).symm :=
-    continuous_pi fun x => continuous_pi fun y => by
+    continuous_iff.2 fun x y => by
       simp only [equivConfiguration, codeRel_iff, Bool.decide_eq_true]
-      exact continuous_eval _
+      exact RelationalConfiguration.continuous_eval _
   h.homeoOfEquivCompactToT2.symm
 
 /-- The homeomorphism with configurations is the coding `TauCeti.BinRel.equivConfiguration`. -/
@@ -200,22 +213,20 @@ theorem mem_linearOrders_iff_forall {r : BinRel M} :
 /-- **The linear orders form a closed subset**: each defining condition constrains finitely many
 coordinates. -/
 theorem isClosed_linearOrders : IsClosed (linearOrders M : Set (BinRel M)) := by
-  have continuous_eval_eval (x y : M) : Continuous fun r : BinRel M => r x y :=
-    continuous_apply_apply (ρ := fun _ _ : M => Bool) x y
   have h₁ : IsClosed {r : BinRel M | ∀ x, r x x = false} := by
     simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun x => isClosed_eq (continuous_eval_eval x x) continuous_const
+    exact isClosed_iInter fun x => isClosed_eq (continuous_eval x x) continuous_const
   have h₂ : IsClosed {r : BinRel M | ∀ x y z, r x y = true → r y z = true → r x z = true} := by
     simp only [Set.ofPred_forall]
     refine isClosed_iInter fun x => isClosed_iInter fun y => isClosed_iInter fun z => ?_
     exact (isClosed_discrete {b : Bool × Bool × Bool | b.1 = true → b.2.1 = true → b.2.2 = true}
-      ).preimage ((continuous_eval_eval x y).prodMk
-        ((continuous_eval_eval y z).prodMk (continuous_eval_eval x z)))
+      ).preimage ((continuous_eval x y).prodMk
+        ((continuous_eval y z).prodMk (continuous_eval x z)))
   have h₃ : IsClosed {r : BinRel M | ∀ x y, x ≠ y → r x y = true ∨ r y x = true} := by
     simp only [Set.ofPred_forall]
     refine isClosed_iInter fun x => isClosed_iInter fun y => isClosed_iInter fun _ => ?_
     exact (isClosed_discrete {b : Bool × Bool | b.1 = true ∨ b.2 = true}).preimage
-      ((continuous_eval_eval x y).prodMk (continuous_eval_eval y x))
+      ((continuous_eval x y).prodMk (continuous_eval y x))
   convert h₁.inter (h₂.inter h₃) using 1
   exact Set.ext fun _ => mem_linearOrders_iff_forall
 
