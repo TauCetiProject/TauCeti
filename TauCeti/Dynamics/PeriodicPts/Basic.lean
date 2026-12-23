@@ -16,6 +16,9 @@ period `1` (`Function.minimalPeriod_eq_one_iff_isFixedPt`). So a fixed point of 
 the orbit of a point of least period greater than `1`. Likewise, the orbit of a periodic point `y`
 meets another orbit only if that orbit passes through `y`.
 
+A map which intertwines two self-maps carries periodic points to periodic points, and the minimal
+period of the image divides that of the point.
+
 ## Main results
 
 * `Function.nodup_map_iterate_range_minimalPeriod`: the iterates before the first return are
@@ -28,6 +31,10 @@ meets another orbit only if that orbit passes through `y`.
   `p` and one orbit of least period `m`.
 * `Function.iterate_apply_ne_iterate_apply_of_mem_periodicPts`: the orbit of a periodic point `y`
   is disjoint from every orbit that does not pass through `y`.
+* `Function.Semiconj.minimalPeriod_dvd`: if `f` intertwines `fa` with `fb`, the minimal period of
+  `f x` divides the minimal period of `x`.
+* `Function.Semiconj.minimalPeriod_eq_of_injective`: the two minimal periods agree if `f` is
+  injective.
 -/
 
 public section
@@ -99,5 +106,24 @@ theorem iterate_apply_ne_iterate_apply_of_mem_periodicPts {y : α} (hy : y ∈ p
   rw [← iterate_mod_minimalPeriod_eq (x := y)] at h
   refine hxy (n - j % n + i) ?_
   rw [iterate_add_apply, h, ← iterate_add_apply, Nat.sub_add_cancel hj, iterate_minimalPeriod]
+
+namespace Semiconj
+
+variable {β : Type*} {f : α → β} {fa : α → α} {fb : β → β}
+
+/-- If `f` intertwines `fa` with `fb`, the minimal period of `f x` under `fb` divides the
+minimal period of `x` under `fa`. When `x` is not periodic the right side is `0`. -/
+theorem minimalPeriod_dvd (h : Semiconj f fa fb) (x : α) :
+    minimalPeriod fb (f x) ∣ minimalPeriod fa x :=
+  ((isPeriodicPt_minimalPeriod fa x).map h).minimalPeriod_dvd
+
+/-- If an injective map `f` intertwines `fa` with `fb`, the minimal period of `f x` under `fb` is
+the minimal period of `x` under `fa`. -/
+theorem minimalPeriod_eq_of_injective (h : Semiconj f fa fb) (hf : Injective f) (x : α) :
+    minimalPeriod fb (f x) = minimalPeriod fa x :=
+  minimalPeriod_eq_minimalPeriod_iff.2 fun n ↦ by
+    rw [IsPeriodicPt, IsFixedPt, ← h.iterate_right n x, hf.eq_iff, IsPeriodicPt, IsFixedPt]
+
+end Semiconj
 
 end Function

@@ -121,19 +121,6 @@ structure IsNewtonVector (ν : Fin n → ℚ) : Prop where
   /-- A slope `λ` of multiplicity `m` has `m λ ∈ ℤ`. -/
   exists_int_card_mul_eq : ∀ i, ∃ z : ℤ, (#{j | ν j = ν i} : ℚ) * ν i = z
 
-/-- In a finite tuple `s` of rationals, every entry `λ`, occurring with multiplicity `m`, satisfies
-`m λ ∈ ℤ` exactly when the denominator of every rational number divides its multiplicity in `s`. -/
-theorem forall_exists_int_card_mul_eq_iff_forall_den_dvd {ι : Type*} [Fintype ι] {s : ι → ℚ} :
-    (∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) ↔ ∀ q : ℚ, q.den ∣ #{i | s i = q} := by
-  have key (q : ℚ) : q.den ∣ #{i | s i = q} ↔ ∃ z : ℤ, (#{i | s i = q} : ℚ) * q = z := by
-    rw [← Int.natCast_dvd_natCast, Rat.den_dvd_iff_exists_mul_intCast_eq]
-    simp [mul_comm]
-  refine ⟨fun h q ↦ ?_, fun h i ↦ (key _).1 (h _)⟩
-  by_cases hq : ∃ i, s i = q
-  · obtain ⟨i, rfl⟩ := hq
-    exact (key _).2 (h i)
-  · simp [filter_false_of_mem fun i _ hi ↦ hq ⟨i, hi⟩]
-
 /-- A Newton vector is a decreasing tuple of rationals in which the denominator of every rational
 number divides its multiplicity. -/
 theorem isNewtonVector_iff_antitone_and_forall_den_dvd {ν : Fin n → ℚ} :

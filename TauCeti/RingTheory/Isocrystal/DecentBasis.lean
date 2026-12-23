@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
+import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!

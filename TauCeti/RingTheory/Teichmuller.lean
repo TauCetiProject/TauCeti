@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Teichmuller
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Ring.Frobenius.Lift
-import TauCeti.GroupTheory.Perm.Semiconj
+import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 
@@ -119,16 +119,13 @@ theorem TauCeti.IsLocalRing.exists_minimalPeriod_eq {O : Type*} [CommRing O] [Is
     simpa [hξ, IsPeriodicPt, IsFixedPt, pow_iterate, ← pow_mul] using
       isPeriodicPt_minimalPeriod (· ^ p ^ f) ξ
   have hmap : Perfection.map p (Ideal.quotientMap (maximalIdeal O) (φ ^ n) h𝔪) x = x := by
-    refine Perfection.ext fun m ↦ (bijective_iterateFrobenius (O ⧸ maximalIdeal O) p m).injective ?_
-    obtain ⟨w, hw⟩ := Ideal.Quotient.mk_surjective (Perfection.coeff _ p m x)
-    have hw' : Ideal.quotientMap (maximalIdeal O) (φ ^ n) h𝔪 (Perfection.coeff _ p m x) =
-        Perfection.coeff _ p m x ^ p ^ (f * n) := by
-      rw [← hw, Ideal.quotientMap_mk]
-      exact hφn w
-    rw [iterateFrobenius_def, iterateFrobenius_def, Perfection.coeff_map, hw', pow_right_comm,
-      ← Perfection.coeffMonoidHom_eq_coeff, Perfection.coeffMonoidHom_pow_p_pow_self,
-      Perfection.coeffMonoidHom_eq_coeff, hx]
-    exact hξ'
+    -- an element of the perfection of a perfect ring is determined by its coefficient of index `0`
+    have hid := PerfectionMap.id p (O ⧸ maximalIdeal O)
+    have hcoeff (z) : hid.equiv.symm z = Perfection.coeff _ p 0 z := hid.comp_symm_equiv z
+    refine hid.equiv.symm.injective ?_
+    obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective ξ
+    rw [hcoeff, hcoeff, Perfection.coeff_map, hx, Ideal.quotientMap_mk]
+    exact (hφn w).trans hξ'
   have hper := Perfection.teichmuller₀_map (φ ^ n) h𝔪 x
   rw [hmap, RingHom.coe_pow] at hper
   refine ⟨_, Nat.dvd_antisymm (IsPeriodicPt.minimalPeriod_dvd hper.symm) ?_⟩

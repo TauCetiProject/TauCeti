@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.Algebra.Polynomial.Module.AEval
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Operations
@@ -151,23 +151,23 @@ theorem surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [CommRing R] [
   have : IsScalarTower ℤ[X] S N := .of_compHom ..
   have ha : algebraMap ℤ[X] R X = a := by simp [RingHom.algebraMap_toAlgebra]
   have hb : algebraMap ℤ[X] S X = b := by simp [RingHom.algebraMap_toAlgebra]
-  have hX (x : M) : f ((X : ℤ[X]) • x) = (X : ℤ[X]) • f x := by
-    rw [← algebraMap_smul R X x, ← algebraMap_smul S X (f x), ha, hb, hf]
-  have hq (q : ℤ[X]) (x : M) : f (q • x) = q • f x := by
-    induction q using Polynomial.induction_on generalizing x with
-    | C n => simp only [eq_intCast, Int.cast_smul_eq_zsmul, map_zsmul]
-    | add q r hq hr => simp only [add_smul, map_add, hq, hr]
-    | monomial n c h => rw [pow_succ, ← mul_assoc, mul_smul, h, hX, ← mul_smul]
-  let F : M →ₗ[ℤ[X]] N := { f with map_smul' := hq }
+  -- both maps below are out of `Module.AEval ℤ M a`, which is `M` with `X` acting as `a`
+  let e : Module.AEval ℤ M a ≃ₗ[ℤ[X]] M := .ofAEval a (.refl ℤ M) fun x ↦ by
+    rw [← algebraMap_smul R X, ha, LinearEquiv.refl_apply, LinearEquiv.refl_apply]
+  let F : M →ₗ[ℤ[X]] N := .comp (.ofAEval a f.toIntLinearMap fun x ↦ by
+    rw [← algebraMap_smul S X, hb]
+    exact hf x) e.symm.toLinearMap
+  have hF (x : M) : F x = f x := by simp [F, e, LinearEquiv.ofAEval, LinearMap.ofAEval]
   have : IsPrecomplete (Ideal.span {(X : ℤ[X])}) M :=
     IsPrecomplete.map_algebraMap_iff (S := R).1 (by simpa [Ideal.map_span, ha])
   have : IsHausdorff (Ideal.span {(X : ℤ[X])}) N :=
     IsHausdorff.map_algebraMap_iff (S := S).1 (by simpa [Ideal.map_span, hb])
-  refine surjective_of_mkQ_comp_surjective (I := Ideal.span {(X : ℤ[X])}) (f := F) fun y ↦ ?_
+  suffices Function.Surjective F from (funext hF : ⇑F = f) ▸ this
+  refine surjective_of_mkQ_comp_surjective (I := Ideal.span {(X : ℤ[X])}) fun y ↦ ?_
   obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
   obtain ⟨x, z, hz⟩ := h y
   refine ⟨x, (Submodule.Quotient.eq _).2 ?_⟩
-  rw [← neg_mem_iff, neg_sub]
+  rw [← neg_mem_iff, neg_sub, hF]
   refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨z, ?_⟩
   rw [← algebraMap_smul S, hb]
   exact hz.symm

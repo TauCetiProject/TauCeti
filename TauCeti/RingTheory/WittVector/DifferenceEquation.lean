@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.WittVector.Isocrystal
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
+import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.ResidueField
@@ -20,8 +21,9 @@ Let `k` be an algebraically closed field of characteristic `p`. A *difference po
 `x ↦ ∑ᵢ aᵢ φ^{f i}(x)` in a positive power `φ^f` of the Witt vector Frobenius is surjective on
 `W(k)` as soon as some `aᵢ` is a unit, and on the fraction field `K(p, k) = W(k)[1/p]` as soon as
 some `aᵢ` is nonzero. These are the cases `O = W(k)` and `π = p` of the results of
-`TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation` for a complete discrete valuation ring
-with a lift of a power of Frobenius.
+`TauCeti.RingTheory.LocalRing.DifferenceEquation` for a complete local ring with a lift of a power
+of Frobenius, and of `TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation` for the fraction
+field of a complete discrete valuation ring.
 
 This is the mixed-characteristic counterpart of the surjectivity of difference polynomials in
 coefficient Frobenius on Laurent series, and it is the coefficient input for splitting
