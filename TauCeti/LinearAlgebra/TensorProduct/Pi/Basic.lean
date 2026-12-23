@@ -76,6 +76,11 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piRight_comp_baseChange_ofBlocks`: under `TensorProduct.piRight`, the base change
   of a map between finite products assembled from blocks (`LinearMap.ofBlocks`) is assembled from
   the base-changed blocks.
+* `TensorProduct.piRight_baseChange_single_comp_proj`,
+  `TensorProduct.piRight_comp_baseChange_single`,
+  `TensorProduct.map_piRight_baseChange_range_single`: under `TensorProduct.piRight`, the base
+  changes of the coordinate idempotents, of the inclusions of the axes and of the axes themselves
+  are the corresponding maps and submodules of the product of the tensor products.
 
 ## References
 
@@ -332,6 +337,50 @@ theorem piRight_comp_baseChange_ofBlocks (f : ∀ i j, M i →ₗ[R] N j) :
   simp [LinearMap.ofBlocks_apply, tmul_sum]
 
 end OfBlocks
+
+section Single
+
+variable (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] [Fintype ι] [DecidableEq ι]
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+
+variable {A} in
+/-- Tensor distributivity `TensorProduct.piRight` carries the base change of the coordinate
+idempotent `single i ∘ proj i` to the coordinate idempotent at `i` of the product of the tensor
+products. -/
+theorem piRight_baseChange_single_comp_proj (i : ι) (x : A ⊗[R] (∀ i, M i)) :
+    piRight R A A M ((LinearMap.single R M i ∘ₗ LinearMap.proj i).baseChange A x) =
+      Pi.single i (piRight R A A M x i) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    ext j
+    rcases eq_or_ne j i with rfl | h
+    · simp
+    · simp [h]
+  | add x y hx hy => simp only [map_add, hx, hy, Pi.add_apply, Pi.single_add]
+
+/-- Tensor distributivity `TensorProduct.piRight` carries the base change of the inclusion of the
+axis `i` to the inclusion of the axis `i` of the product of the tensor products. This is the
+linear-map form of Mathlib's `TensorProduct.piRight_symm_single`. -/
+theorem piRight_comp_baseChange_single (i : ι) :
+    (piRight R A A M).toLinearMap ∘ₗ (LinearMap.single R M i).baseChange A =
+      LinearMap.single A (fun i ↦ A ⊗[R] M i) i := by
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    rw [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearMap.coe_single,
+      LinearMap.coe_single, ← piRight_symm_single R A A M, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- Tensor distributivity `TensorProduct.piRight` carries the base change of the axis `i` of
+`∀ i, M i` to the axis `i` of the product of the tensor products. -/
+theorem map_piRight_baseChange_range_single (i : ι) :
+    ((LinearMap.range (LinearMap.single R M i)).baseChange A).map
+        (piRight R A A M).toLinearMap =
+      LinearMap.range (LinearMap.single A (fun i ↦ A ⊗[R] M i) i) := by
+  rw [← LinearMap.range_baseChange, ← LinearMap.range_comp, piRight_comp_baseChange_single]
+
+end Single
 
 section CommRing
 
