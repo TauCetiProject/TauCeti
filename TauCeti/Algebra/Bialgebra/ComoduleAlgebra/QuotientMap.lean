@@ -121,11 +121,13 @@ theorem exists_subset_basicOpen_subset (hH : Coalgebra.IsLinearlyReductive.{u, v
   -- Write `1 = g + f` with invariants `g` and `f` that vanish on `Z` and on the complement of `U`.
   obtain ⟨g, hg, f, hf, hgf⟩ := Submodule.mem_sup.1
     (h1.le (Submodule.mem_top : (1 : coinvariants k H A) ∈ _))
-  refine ⟨f, fun p hp hfp ↦ p.isPrime.one_notMem ?_, fun p hp ↦ ?_⟩
-  · have h := p.asIdeal.add_mem (hI.symm.subset hp (Ideal.mem_comap.1 hg)) hfp
+  refine ⟨f, fun p hp ↦ (mem_basicOpen _ _).2 fun hfp ↦ p.isPrime.one_notMem ?_, fun p hp ↦ ?_⟩
+  · have h := p.asIdeal.add_mem
+      ((mem_zeroLocus _ _).1 (hI.symm.subset hp) (Ideal.mem_comap.1 hg)) hfp
     rwa [Subalgebra.algebraMap_apply, ← Subalgebra.coe_add, hgf] at h
   · by_contra hpU
-    exact hp (hJ.symm.subset hpU (Ideal.mem_comap.1 hf))
+    exact (mem_basicOpen _ _).1 hp
+      ((mem_zeroLocus _ _).1 (hJ.symm.subset hpU) (Ideal.mem_comap.1 hf))
 
 /-- **Invariant neighbourhoods of a closed orbit.** Let `x` be a point of `Spec A` whose orbit, the
 image of `{x} × G` under the action, is closed. For every invariant open subset `U` that contains
@@ -144,6 +146,6 @@ theorem exists_notMem_asIdeal_basicOpen_subset
     hU hUG.subset (by
       rw [zeroLocus_stableCore_asIdeal, hx.closure_eq, Set.image_subset_iff, hUG]
       exact Set.preimage_mono (Set.singleton_subset_iff.2 hxU))
-  exact ⟨f, hf (stableCore_le x.asIdeal), hfU⟩
+  exact ⟨f, hf ((mem_zeroLocus _ _).2 (stableCore_le x.asIdeal)), hfU⟩
 
 end TauCeti.ComoduleAlgebra

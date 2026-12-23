@@ -74,11 +74,12 @@ private theorem bijective_codRestrict_algebraMap
     { toFun a := ⟨hH.reynolds A a, hH.reynolds_mem_coinvariants a⟩
       map_add' a b := Subtype.ext (map_add _ a b)
       map_smul' a b := Subtype.ext (hH.reynolds_mul_of_mem_coinvariants a.property b) }
+  have hrA (a : A) : (r a : A) = hH.reynolds A a := rfl
   let ρ : B ⊗[coinvariants k H A] A →ₗ[coinvariants k H A] B :=
     (TensorProduct.rid _ B).toLinearMap ∘ₗ r.lTensor B
   have hρ (b : B) (a : A) : ρ (b ⊗ₜ a) = r a • b := by
     simp [ρ]
-  have hr : r 1 = 1 := Subtype.ext hH.reynolds_one
+  have hr : r 1 = 1 := Subtype.ext ((hrA 1).trans hH.reynolds_one)
   have hal (b : B) : algebraMap B (B ⊗[coinvariants k H A] A) b = b ⊗ₜ 1 := by
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
   -- The Reynolds operator of `B ⊗ A` is `ρ`.
@@ -86,7 +87,8 @@ private theorem bijective_codRestrict_algebraMap
       hH.reynolds (B ⊗[coinvariants k H A] A) z = algebraMap B _ (ρ z) := by
     induction z with
     | tmul b a =>
-      have ha : hH.reynolds A a = r a • (1 : A) := (mul_one _).symm
+      have ha : hH.reynolds A a = r a • (1 : A) := by
+        rw [Subalgebra.smul_def, smul_eq_mul, mul_one, hrA]
       rw [hH.reynolds_baseChange_tmul hB, ha, ← TensorProduct.smul_tmul, hρ, hal]
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
   refine ⟨fun b c hbc ↦ ?_, fun z ↦ ⟨ρ z, Subtype.ext ((hR z).symm.trans
