@@ -575,6 +575,8 @@ theorem exists_isCyclicSubgroup_comap_baseChangeMap_eq [CompactSpace (D.obj i)]
   have := h.locallyOfFinitePresentation
   have : LocallyOfFinitePresentation J.subschemeι :=
     locallyOfFinitePresentation_of_comp J.subschemeι (E.baseChange (c.π.app i)).structureMap
+  have : CompactSpace E.carrier := QuasiCompact.compactSpace_of_compactSpace E.structureMap
+  have : QuasiSeparatedSpace E.carrier := quasiSeparatedSpace_of_quasiSeparated E.structureMap
   obtain ⟨j₁, g₁, K₀, _, hK₀⟩ :=
     hc.exists_comap_mapSnd_eq E.structureMap (J.comap (E.baseChangeIso (c.π.app i)).inv)
   let K₁ := K₀.comap (E.baseChangeIso (D.map g₁)).hom

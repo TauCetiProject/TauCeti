@@ -41,8 +41,8 @@ limit `S` whose closed subscheme `V(J) ⟶ S` is locally of finite presentation,
 presentation over some `Dₖ` (`IsLimit.exists_isPullback_of_finitePresentation`, Stacks 01ZM), the
 morphism `Y ⟶ Dₖ` becomes a closed immersion over some later `Dₗ`, and `J` is the inverse image of
 the ideal sheaf of `Y ×_{Dₖ} Dₗ ⟶ Dₗ` (`IsLimit.exists_comap_π_app_eq`). Applied to the diagram
-`j ↦ Dⱼ ×_{Dᵢ} X`, this gives the same statement for ideal sheaves on `X ×_{Dᵢ} S`, for `X`
-quasi-compact and quasi-separated over `Dᵢ` (`IsLimit.exists_comap_mapSnd_eq`).
+`j ↦ Dⱼ ×_{Dᵢ} X`, this gives the same statement for ideal sheaves on `X ×_{Dᵢ} S`, for `X` a
+quasi-compact quasi-separated scheme over `Dᵢ` (`IsLimit.exists_comap_mapSnd_eq`).
 
 ## Main results
 
@@ -273,22 +273,20 @@ theorem exists_comap_π_app_eq [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffi
 
 include hc in
 /-- **Closed subschemes of finite presentation spread out**, relative to a member. Let `S = lim Dⱼ`
-be a cofiltered limit of schemes with affine transition maps, `Dᵢ` a quasi-compact quasi-separated
-member, and `X` a scheme quasi-compact and quasi-separated over `Dᵢ`. Every ideal sheaf `J` on
-`X ×_{Dᵢ} S` whose closed subscheme `V(J) ⟶ X ×_{Dᵢ} S` is locally of finite presentation is the
-inverse image, along `X ×_{Dᵢ} S ⟶ X ×_{Dᵢ} Dⱼ`, of an ideal sheaf `K` on `X ×_{Dᵢ} Dⱼ` for some
-`j ⟶ i`, whose closed subscheme `V(K) ⟶ X ×_{Dᵢ} Dⱼ` is locally of finite presentation. -/
+be a cofiltered limit of schemes with affine transition maps, `Dᵢ` a member, and `X` a
+quasi-compact quasi-separated scheme over `Dᵢ`. Every ideal sheaf `J` on `X ×_{Dᵢ} S` whose closed
+subscheme `V(J) ⟶ X ×_{Dᵢ} S` is locally of finite presentation is the inverse image, along
+`X ×_{Dᵢ} S ⟶ X ×_{Dᵢ} Dⱼ`, of an ideal sheaf `K` on `X ×_{Dᵢ} Dⱼ` for some `j ⟶ i`, whose closed
+subscheme `V(K) ⟶ X ×_{Dᵢ} Dⱼ` is locally of finite presentation. -/
 theorem exists_comap_mapSnd_eq [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
-    [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)] [QuasiCompact p] [QuasiSeparated p]
-    (J : (pullback p (c.π.app i)).IdealSheafData) [LocallyOfFinitePresentation J.subschemeι] :
+    [CompactSpace X] [QuasiSeparatedSpace X] (J : (pullback p (c.π.app i)).IdealSheafData)
+    [LocallyOfFinitePresentation J.subschemeι] :
     ∃ (j : I) (g : j ⟶ i) (K : (pullback p (D.map g)).IdealSheafData),
       LocallyOfFinitePresentation K.subschemeι ∧
         K.comap (pullback.mapSnd p (D.map g) (c.π.app i) (c.π.app j) (c.w g)) = J := by
   -- Apply the absolute statement to the diagram `j ↦ Dⱼ ×_{Dᵢ} X` over `i`, with limit
   -- `S ×_{Dᵢ} X`.
   let e₀ : Over i := Over.mk (𝟙 i)
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace p
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated p
   have : CompactSpace ((D.pullbackOver p).obj e₀) :=
     QuasiCompact.compactSpace_of_compactSpace (pullback.snd (D.map e₀.hom) p)
   have : QuasiSeparatedSpace ((D.pullbackOver p).obj e₀) :=
