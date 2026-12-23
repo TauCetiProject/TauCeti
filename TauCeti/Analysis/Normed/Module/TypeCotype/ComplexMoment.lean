@@ -19,9 +19,11 @@ moment. Quantitatively, changing from moment `r` to moment `s` costs at most
 The type estimate moves in the direction of the random norm comparison; the cotype estimate
 moves in the reverse direction. Both estimates hold at each length and uniformly.
 
-Consequently, on a nonzero complex normed space, type above two and cotype with sequence exponent
-`1 ≤ q < 2` are impossible at every positive finite random moment. This extends the second-moment
-repetition obstruction to moments on either side of two. No completeness of the space is needed.
+Consequently, on a nonzero complex normed space, type above two is impossible at every positive
+finite random moment, and cotype with sequence exponent `0 < q < 2` is impossible at every
+finite random moment, including zero. These specialize the law-independent moment-multiplier
+obstructions in `TauCeti.Analysis.Normed.Module.TypeCotype.Exponent.Two`.
+No completeness of the space is needed.
 
 The complex comparisons and finiteness equivalences adapt the real-sign formalization in
 `TauCeti.Analysis.Normed.Module.TypeCotype.Moment`.
@@ -127,26 +129,21 @@ theorem tau_eq_top_of_two_lt_of_isUnitLaw_or_isStandardGaussianLaw [Nontrivial E
     · exact h.eLpNorm_id two_ne_zero
     · rw [hm.eLpNorm_two_eq_ofReal_sqrt_integral]
       simp only [id_eq, h.integral_norm_sq, Real.sqrt_one, ENNReal.ofReal_one]
-  by_contra ht
-  have h := (tau_lt_top_iff_of_isUnitLaw_or_isStandardGaussianLaw hν hs two_pos).mp
-    (lt_top_iff_ne_top.mpr ht)
-  norm_num only [ENNReal.ofReal_ofNat] at h
-  rw [tau_eq_top_of_two_lt hm hmean (by simp [hnorm]) hp le_rfl] at h
-  exact lt_irrefl _ h
+  apply tau_eq_top_of_two_lt_of_momentBound hm hmean (by simp [hnorm]) hp
+  simpa only [ENNReal.ofReal_ofNat] using
+    momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν hs (q := 2) (s := 1) le_rfl
 
 /-- On a nonzero complex normed space, phase and circular Gaussian cotype constants are
-infinite for sequence exponents `1 ≤ q < 2` at every positive finite random moment. -/
+infinite for sequence exponents `0 < q < 2` at every finite random moment, including zero. -/
 theorem cot_eq_top_of_lt_two_of_isUnitLaw_or_isStandardGaussianLaw [Nontrivial E]
-    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hq : 1 ≤ q) (hq₂ : q < 2) (hs : 0 < s) :
+    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hq : q ≠ 0) (hq₂ : q < 2) :
     cot E ν q (.ofReal s) = ∞ := by
   have hm : MemLp id 2 ν := hν.elim (fun h ↦ h.memLp_id 2)
     (fun h ↦ h.memLp_id ENNReal.ofNat_ne_top)
   have hmean : ∫ z, z ∂ν = 0 := hν.elim (fun h ↦ h.integral_id) (fun h ↦ h.integral_id)
-  by_contra ht
-  have h := (cot_lt_top_iff_of_isUnitLaw_or_isStandardGaussianLaw hν hs two_pos).mp
-    (lt_top_iff_ne_top.mpr ht)
-  norm_num only [ENNReal.ofReal_ofNat] at h
-  rw [cot_eq_top_of_lt_two hm hmean hq hq₂ le_rfl] at h
-  exact lt_irrefl _ h
+  apply cot_eq_top_of_lt_two_of_momentBound hm hmean hq hq₂
+  simpa only [ENNReal.ofReal_ofNat] using
+    momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := E) hν (p := 2) (q := s)
+      two_pos (s := 1) le_rfl
 
 end TauCeti.TypeCotype

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+public import TauCeti.Probability.RandomSums.MomentBound.Basic
 public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 
 /-!
@@ -31,6 +32,10 @@ optimal constants of `TauCeti.TypeCotype.typeAt` and `TauCeti.TypeCotype.cotypeA
   (`TauCeti.TypeCotype.tau_eq_top_of_two_lt`, `TauCeti.TypeCotype.cot_eq_top_of_lt_two`). The
   case `p = ∞` is included, with `1 / ∞ = 0`.
 
+A finite moment multiplier extends these obstructions to any random moment `s`: type above
+two is impossible under `TauCeti.MomentBound ν E 2 s K`, and cotype at `0 < q < 2` is
+impossible under `TauCeti.MomentBound ν E s 2 K`. Both results hold over either scalar field.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -40,7 +45,7 @@ optimal constants of `TauCeti.TypeCotype.typeAt` and `TauCeti.TypeCotype.cotypeA
 public noncomputable section
 
 open MeasureTheory MeasureTheory.Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
 
@@ -134,6 +139,34 @@ theorem cot_eq_top_of_lt_two [Nontrivial E] (hν : MemLp id 2 ν) (h0 : ∫ z, z
     (ENNReal.inv_ne_zero.2 hν.eLpNorm_ne_top) fun n hn ↦
     ((mul_comm _ _).trans_le (rpow_mul_inv_eLpNorm_le_cotypeAt hν h0 hq hs hn)).trans
       (cotypeAt_le_cot n)
+
+/-- A finite multiplier from moment `s` to two rules out type above two on a nonzero normed
+space for every nonzero centered coefficient law with finite second moment. -/
+theorem tau_eq_top_of_two_lt_of_momentBound [Nontrivial E] (hν : MemLp id 2 ν)
+    (h0 : ∫ z, z ∂ν = 0) (hν₀ : eLpNorm id 2 ν ≠ 0) (hp : 2 < p) {K : ℝ≥0}
+    (hK : MomentBound ν E 2 s K) : tau E ν p s = ∞ := by
+  by_contra ht
+  have h := (tau_le_mul_of_lawNorm_le (p := p) fun n x ↦ by
+    simpa only [lawNorm_def] using momentBound_iff.mp hK n x).trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top (lt_top_iff_ne_top.mpr ht))
+  rw [tau_eq_top_of_two_lt hν h0 hν₀ hp le_rfl] at h
+  exact lt_irrefl _ h
+
+/-- A finite multiplier from moment two to `s` rules out cotype at every sequence exponent
+`0 < q < 2` on a nonzero normed space for every centered law with finite second moment. -/
+theorem cot_eq_top_of_lt_two_of_momentBound [Nontrivial E] (hν : MemLp id 2 ν)
+    (h0 : ∫ z, z ∂ν = 0) (hq : q ≠ 0) (hq₂ : q < 2) {K : ℝ≥0}
+    (hK : MomentBound ν E s 2 K) : cot E ν q s = ∞ := by
+  by_contra ht
+  have hfinite := (cot_anti_sequence_exponent (E := E) (ν := ν) (s := s)
+    hq (le_max_left q 1)).trans_lt (lt_top_iff_ne_top.mpr ht)
+  have h := (cot_le_mul_of_lawNorm_le (q := max q 1) (C := (K + 1 : ℝ≥0))
+    (by positivity) ENNReal.coe_ne_top fun n x ↦ by
+      simpa only [lawNorm_def] using
+        momentBound_iff.mp (hK.mono (le_add_of_nonneg_right zero_le_one)) n x).trans_lt
+          (ENNReal.mul_lt_top ENNReal.coe_lt_top hfinite)
+  rw [cot_eq_top_of_lt_two hν h0 (le_max_right q 1) (max_lt hq₂ (by norm_num)) le_rfl] at h
+  exact lt_irrefl _ h
 
 end Repeated
 
