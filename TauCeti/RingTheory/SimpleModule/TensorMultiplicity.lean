@@ -46,6 +46,18 @@ under every `cₙ`.
   operators, from the stability of `S ⊗ W` under a triangular family.
 * `TauCeti.eq_bot_or_eq_top_of_sum_map_mem`: the resulting criterion for `S ⊗ V` to have no
   proper nonzero stable submodule.
+
+## References
+
+* C. W. Curtis and I. Reiner, *Representation Theory of Finite Groups and Associative Algebras*,
+  §25, for semisimple modules.
+* N. Jacobson, *Basic Algebra II*, 2nd ed., §4.3, the density theorem, from which the description of
+  the submodules of `S ⊗ V` is deduced here.
+* H. H. Andersen and K. Wen, *Representations of quantum algebras. The mixed case*, J. reine angew.
+  Math. 427 (1992), 35–50, §1.10 (proof, pp. 40–41): the tensor product theorem for quantum groups
+  at a root of unity.
+* G. Lusztig, *Modular representations and quantum groups*, Contemp. Math. 82 (1989), 59–77,
+  Theorem 7.4: the tensor product theorem in characteristic zero.
 -/
 
 public section
