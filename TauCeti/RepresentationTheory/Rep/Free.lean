@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
 # Free representations: retracts and group-algebra bases
@@ -29,7 +30,8 @@ over the group algebra.
 The free representation on every type is projective (`Rep.projective_free`). A morphism out of the
 left regular representation is determined by the image of `1`
 (`Rep.leftRegularHom_hom_single_one`, `Rep.leftRegularHomEquiv_leftRegularHom`), and
-`Rep.leftRegularHom_comp` computes a composite with it.
+`Rep.leftRegularHom_comp` computes a composite with it. The coordinates of such a morphism to a free
+representation are right multiplications (`Rep.leftRegularHom_free_hom_apply`).
 -/
 
 public section
@@ -39,6 +41,26 @@ universe u v w
 namespace Rep
 
 open CategoryTheory
+
+section Ring
+
+variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
+
+/-- The morphism `k[G] ⟶ A` with `1 ↦ x` sends the basis vector at `1` to `x`. -/
+theorem leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A) :
+    (leftRegularHom A x).hom (.single 1 1) = x := by
+  rw [leftRegularHom_hom_single, one_smul, map_one, one_apply_eq_self]
+
+/-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
+with `1 ↦ f x`. This is not a simp lemma: `Rep.augmentation` unfolds to a `leftRegularHom`, so the
+rule would rewrite the left side of `Rep.augmentationι_comp_augmentation`. -/
+@[reassoc]
+theorem leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
+    leftRegularHom A x ≫ f = leftRegularHom B (f.hom x) := by
+  ext g
+  simp [hom_comm_apply]
+
+end Ring
 
 variable {k : Type u} {G : Type v} [CommRing k] [Monoid G]
 
@@ -62,17 +84,12 @@ theorem retractFree_r (A : Rep.{max u v} k G) [Projective A] :
   rw [retractFree]
 
 /-- The free representation on `α` is projective. Mathlib's `Rep.free_projective` has `α` in a
-universe that contains the universes of `k` and `G`. -/
+universe that contains the universe of `k`. -/
 instance projective_free (α : Type w) : Projective (free k G α) where
   factors {E X} f p _ := by
     choose s hs using (epi_iff_surjective p).1 inferInstance
     exact ⟨freeLift k G _ fun i ↦ s (f.hom (.single i (.single 1 1))),
       free_ext k G _ _ _ fun i ↦ by simp [hs]⟩
-
-/-- The morphism `k[G] ⟶ A` with `1 ↦ x` sends the basis vector at `1` to `x`. -/
-theorem leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A) :
-    (leftRegularHom A x).hom (.single 1 1) = x := by
-  rw [leftRegularHom_hom_single, one_smul, map_one, one_apply_eq_self]
 
 /-- `Rep.leftRegularHomEquiv` sends the morphism with `1 ↦ x` to `x`. -/
 theorem leftRegularHomEquiv_leftRegularHom {A : Rep.{max u v} k G} (x : A) :
@@ -81,13 +98,19 @@ theorem leftRegularHomEquiv_leftRegularHom {A : Rep.{max u v} k G} (x : A) :
     simp [homEquiv]
   rw [h, leftRegularHom_hom_single_one]
 
-/-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
-with `1 ↦ f x`. -/
-@[simp, reassoc]
-theorem leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
-    leftRegularHom A x ≫ f = leftRegularHom B (f.hom x) := by
-  ext g
-  simp [hom_comm_apply]
+/-- The coordinates of a morphism from the left regular representation to a free representation are
+the right multiplications by the coordinates of the image of `1`. The universe of `k` contains that
+of the index type, so that both representations have the same universe. -/
+theorem leftRegularHom_free_hom_apply {k : Type (max u w)} {G : Type v} [CommRing k] [Monoid G]
+    {α : Type w} (y : free k G α) (x : MonoidAlgebra k G) (i : α) :
+    ((leftRegularHom (free k G α) y).hom x : α →₀ MonoidAlgebra k G) i =
+      x * (y : α →₀ MonoidAlgebra k G) i := by
+  have h := congrArg (Representation.free k G α).asModuleEquiv
+    ((Representation.finsuppLEquivFreeAsModule k G α).map_smul x y)
+  rw [Representation.asModuleEquiv_map_smul] at h
+  rw [leftRegularHom_hom_apply]
+  -- `finsuppLEquivFreeAsModule` is the identity on the vectors, by definition.
+  exact (DFunLike.congr_fun h i).symm
 
 section Basis
 

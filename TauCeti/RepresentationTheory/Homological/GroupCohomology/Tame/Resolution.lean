@@ -11,11 +11,10 @@ public import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 public import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Tame.Group
 import TauCeti.Algebra.Homology.LinearYoneda
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 import TauCeti.Algebra.MonoidAlgebra.Eigenvector
-import TauCeti.RepresentationTheory.Finsupp
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Augmentation
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
-import TauCeti.RepresentationTheory.OfMulAction
 import TauCeti.RepresentationTheory.Rep.Free
 
 /-!
@@ -94,8 +93,7 @@ of the pair of the values of `f` at the two basis vectors. -/
 theorem hom_relationElement {A : Rep.{u} k Γ} (f : free k Γ Bool ⟶ A) :
     f.hom (relationElement k e) = d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))
       (f.hom (.single false (.single 1 1)), f.hom (.single true (.single 1 1))) :=
-  map_d₁ q f.hom.toLinearMap (LinearMap.ext fun x ↦ Rep.hom_comm_apply f _ x)
-    (LinearMap.ext fun x ↦ Rep.hom_comm_apply f _ x) _
+  map_d₁ q f.hom.toLinearMap (f.hom.isIntertwining' _) (f.hom.isIntertwining' _) _
 
 /-- The Fox derivative with respect to `F` is `1 - τ ^ q`. -/
 @[simp]
@@ -120,6 +118,8 @@ and `F - 1`. -/
 abbrev generatorHom : free k Γ Bool ⟶ augmentationIdeal k Γ :=
   freeLift k Γ (augmentationIdeal k Γ) fun b ↦ singleSub k Γ 1 (e (.of b))
 
+/-- The composite of the two maps `k[Γ] ⟶ k[Γ]² ⟶ I` is zero. -/
+@[reassoc (attr := simp)]
 theorem relationHom_comp_generatorHom : relationHom k e ≫ generatorHom k e = 0 := by
   -- The elements `g - 1` are the values of a cocycle, the one of the identity morphism.
   have h := mk_apply_mem_ker_d₁ (augmentationIdeal k Γ) (of_true_mul_of_false e)
@@ -146,26 +146,11 @@ private theorem epi_generatorHom : Epi (generatorHom k e) where
       simpa using congrArg (fun φ ↦ φ.hom (.single b (.single 1 1))) h
     rintro _ (rfl | rfl) <;> simp [hb]
 
-/-- The coordinates of `relationHom` are right multiplications by the Fox derivatives. -/
-private theorem relationHom_hom_apply (x : MonoidAlgebra k Γ) (b : Bool) :
-    ((relationHom k e).hom x : Bool →₀ MonoidAlgebra k Γ) b =
-      x * (relationElement k e : Bool →₀ MonoidAlgebra k Γ) b := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [map_add, add_mul, ← hx, ← hy]
-    exact add_apply ..
-  | single g a =>
-    have ha : MonoidAlgebra.single g a = a • MonoidAlgebra.single g (1 : k) := by simp
-    rw [leftRegularHom_hom_single, ha, smul_mul_assoc,
-      ← Representation.leftRegular_apply_eq_single_mul, ← Representation.finsupp_apply_apply]
-    exact smul_apply ..
-
 private theorem mono_relationHom : Mono (relationHom k e) := by
   refine (Rep.mono_iff_injective _).2 ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_)
   have hb (b : Bool) : (x : MonoidAlgebra k Γ) *
       (relationElement k e : Bool →₀ MonoidAlgebra k Γ) b = 0 := by
-    rw [← relationHom_hom_apply, hx]
+    rw [← leftRegularHom_free_hom_apply, hx]
     exact zero_apply ..
   obtain rfl | hq := eq_or_ne q 0
   · -- For `q = 0` the Fox derivative with respect to `τ` is the unit `F`.
@@ -208,14 +193,6 @@ instance : Projective (shortComplex k e).X₁ := inferInstanceAs (Projective (le
 
 instance : Projective (shortComplex k e).X₂ := inferInstanceAs (Projective (free k Γ Bool))
 
-instance : Projective (augmentationSES k Γ).X₂ := inferInstanceAs (Projective (leftRegular k Γ))
-
-private theorem augmentationSES_f : (augmentationSES k Γ).f = augmentationι k Γ :=
-  eq_of_heq (congr_arg_heq ShortComplex.f (augmentationSES_def k Γ))
-
-private theorem augmentationSES_g : (augmentationSES k Γ).g = augmentation k Γ :=
-  eq_of_heq (congr_arg_heq ShortComplex.g (augmentationSES_def k Γ))
-
 /-- **The free resolution of the trivial representation of the tame group**,
 `0 → k[Γ] → k[Γ]² → k[Γ] → k → 0`. -/
 -- The body is exposed so that the terms of the complex are `k[Γ]` and `k[Γ]²` by definition, as the
@@ -229,14 +206,14 @@ def projectiveResolution : ProjectiveResolution (trivial k Γ k) :=
 @[simp]
 theorem projectiveResolution_π_f_zero :
     (projectiveResolution k e).π.f 0 = augmentation k Γ :=
-  (ProjectiveResolution.ofShortExact_π_f_zero _ _).trans (augmentationSES_g k)
+  (ProjectiveResolution.ofShortExact_π_f_zero _ _).trans (augmentationSES_g k Γ)
 
 /-- The first differential of the resolution sends the two basis vectors to `τ - 1` and `F - 1`. -/
 @[simp]
 theorem projectiveResolution_complex_d_one_zero :
     (projectiveResolution k e).complex.d 1 0 = generatorHom k e ≫ augmentationι k Γ :=
   (ProjectiveResolution.ofShortExact_complex_d_one_zero _ _).trans
-    (congrArg₂ (· ≫ ·) (shortComplex k e).resolutionπ_f_zero (augmentationSES_f k))
+    (congrArg₂ (· ≫ ·) (shortComplex k e).resolutionπ_f_zero (augmentationSES_f k Γ))
 
 /-- The second differential of the resolution sends `1` to the vector of the Fox derivatives. -/
 @[simp]
@@ -266,61 +243,60 @@ theorem isZero_groupCohomology_add_three (n : ℕ) : IsZero (groupCohomology A (
         (isZero_projectiveResolution_complex_X_add_three k e n).op))
     (groupCohomologyIso A (n + 3) (projectiveResolution k e))
 
-/-- The cochain complex `Hom(P, A)` of the resolution `P`. -/
-private abbrev cochains : CochainComplex (ModuleCat k) ℕ :=
-  (projectiveResolution k e).complex.linearYonedaObj k A
-
-/-- The map `Hom(k[Γ], A) ⟶ A / range d₁` that sends `f` to the class of `f 1`. -/
-private def toCokernel : (cochains e A).X 2 ⟶
-    ModuleCat.of k (A ⧸ LinearMap.range (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false))))) :=
-  ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ (leftRegularHomEquiv A).toLinearMap)
-
-/-- The differential of `Hom(P, A)` in degree one is the second differential of the tame complex. -/
-private theorem leftRegularHomEquiv_d (g : free k Γ Bool ⟶ A) :
-    leftRegularHomEquiv A ((cochains e A).d 1 2 g) =
+/-- The differential in degree one of the complex `Hom(P, A)`, for the resolution `P`, is the second
+differential of the tame complex. A morphism from `k[Γ]²` is given by its values at the two basis
+vectors, and a morphism from `k[Γ]` by its value at `1`. -/
+theorem leftRegularHomEquiv_d (g : free k Γ Bool ⟶ A) :
+    leftRegularHomEquiv A (((projectiveResolution k e).complex.linearYonedaObj k A).d 1 2 g) =
       d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))
         (g.hom (.single false (.single 1 1)), g.hom (.single true (.single 1 1))) := by
-  have h : (cochains e A).d 1 2 g = relationHom k e ≫ g :=
+  have h : ((projectiveResolution k e).complex.linearYonedaObj k A).d 1 2 g = relationHom k e ≫ g :=
     (TauCeti.ChainComplex.linearYonedaObj_d_apply ..).trans
       (congrArg (· ≫ g) (projectiveResolution_complex_d_two_one k e))
   rw [h, leftRegularHom_comp, leftRegularHomEquiv_leftRegularHom, hom_relationElement]
 
-private theorem d_comp_toCokernel : (cochains e A).d 1 2 ≫ toCokernel e A = 0 := by
-  ext g
-  exact (Submodule.Quotient.mk_eq_zero _).2 ⟨_, (leftRegularHomEquiv_d e A g).symm⟩
-
-private instance : Epi (toCokernel e A) := (ModuleCat.epi_iff_surjective _).2
-  ((Submodule.mkQ_surjective _).comp (leftRegularHomEquiv A).surjective)
-
-private theorem exact_toCokernel : (ShortComplex.mk _ _ (d_comp_toCokernel e A)).Exact := by
-  rw [ShortComplex.moduleCat_exact_iff]
-  intro f hf
-  obtain ⟨⟨a, b⟩, h⟩ := (Submodule.Quotient.mk_eq_zero _).1 hf
-  refine ⟨freeLift k Γ A fun i ↦ cond i b a, (leftRegularHomEquiv A).injective ?_⟩
-  refine (leftRegularHomEquiv_d e A _).trans (Eq.trans ?_ h)
-  simp
-
-private def opcyclesIso : (cochains e A).opcycles 2 ≅
-    ModuleCat.of k (A ⧸ LinearMap.range (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false))))) :=
-  ((cochains e A).opcyclesIsCokernel 1 2 (by simp)).coconePointUniqueUpToIso
-    (exact_toCokernel e A).gIsCokernel
-
-@[reassoc]
-private theorem pOpcycles_comp_opcyclesIso_hom :
-    (cochains e A).pOpcycles 2 ≫ (opcyclesIso e A).hom = toCokernel e A :=
-  IsColimit.comp_coconePointUniqueUpToIso_hom ((cochains e A).opcyclesIsCokernel 1 2 (by simp))
-    (exact_toCokernel e A).gIsCokernel WalkingParallelPair.one
+/-- The cochain complex `Hom(P, A)` of the resolution `P`. -/
+private abbrev cochains : CochainComplex (ModuleCat k) ℕ :=
+  (projectiveResolution k e).complex.linearYonedaObj k A
 
 private theorem cochains_d_two_three : (cochains e A).d 2 3 = 0 :=
   (((linearYoneda k (Rep k Γ)).obj A).map_isZero
     (isZero_projectiveResolution_complex_X_add_three k e 0).op).eq_of_tgt _ _
 
+/-- The value at `1` of a morphism from `k[Γ]`, on the term of degree two of `Hom(P, A)`. -/
+private def evalIso : (cochains e A).X 2 ≅ ModuleCat.of k A :=
+  (leftRegularHomEquiv A).toModuleIso
+
+private theorem map_range_cochains_d :
+    (LinearMap.range ((cochains e A).d 1 2).hom).map
+        ((evalIso e A).toLinearEquiv : (cochains e A).X 2 →ₗ[k] A) =
+      LinearMap.range (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))) := by
+  apply le_antisymm
+  · rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
+    exact ⟨_, (leftRegularHomEquiv_d e A g).symm⟩
+  · rintro _ ⟨⟨a, b⟩, rfl⟩
+    refine ⟨_, ⟨freeLift k Γ A fun i ↦ cond i b a, rfl⟩, (leftRegularHomEquiv_d e A _).trans ?_⟩
+    simp
+
+/-- The second cohomology of `Hom(P, A)`, as a quotient of `A`. -/
+private def homologyIso₂ : (cochains e A).homology 2 ≅
+    ModuleCat.of k (A ⧸ LinearMap.range (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false))))) :=
+  ((cochains e A).homologyEquivQuotOfOutgoingDEqZero (i := 1) (k := 3) (by simp) (by simp)
+    (evalIso e A).toLinearEquiv (cochains_d_two_three e A) (map_range_cochains_d e A)).toModuleIso
+
+@[reassoc]
+private theorem homologyπ_comp_homologyIso₂_hom :
+    (cochains e A).homologyπ 2 ≫ (homologyIso₂ e A).hom = (cochains e A).iCycles 2 ≫
+      ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ (leftRegularHomEquiv A).toLinearMap) :=
+  ModuleCat.hom_ext (LinearMap.ext fun z ↦
+    (cochains e A).homologyEquivQuotOfOutgoingDEqZero_homologyπ (i := 1) (k := 3) (by simp)
+      (by simp) (evalIso e A).toLinearEquiv (cochains_d_two_three e A) (map_range_cochains_d e A) z)
+
 /-- **The second cohomology of the tame group** is the cokernel of the second differential
 `(a, b) ↦ F a - (1 + τ + ⋯ + τ ^ (q - 1)) a + b - τ ^ q b` of the tame complex. -/
 def groupCohomologyIso₂ : groupCohomology A 2 ≅
     ModuleCat.of k (A ⧸ LinearMap.range (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false))))) :=
-  groupCohomologyIso A 2 (projectiveResolution k e) ≪≫
-    (cochains e A).isoHomologyι 2 3 (by simp) (cochains_d_two_three e A) ≪≫ opcyclesIso e A
+  groupCohomologyIso A 2 (projectiveResolution k e) ≪≫ homologyIso₂ e A
 
 /-- The isomorphism `groupCohomologyIso₂` sends the class of a cocycle `f : k[Γ] ⟶ A` of the
 resolution to the class of `f 1`. -/
@@ -330,9 +306,7 @@ theorem homologyπ_comp_groupCohomologyIso_inv_comp_groupCohomologyIso₂_hom :
         (groupCohomologyIso A 2 (projectiveResolution k e)).inv ≫ (groupCohomologyIso₂ e A).hom =
       ((projectiveResolution k e).complex.linearYonedaObj k A).iCycles 2 ≫
         ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ (leftRegularHomEquiv A).toLinearMap) := by
-  simp only [groupCohomologyIso₂, Iso.trans_hom, Iso.inv_hom_id_assoc,
-    HomologicalComplex.isoHomologyι_hom, HomologicalComplex.homology_π_ι_assoc,
-    pOpcycles_comp_opcyclesIso_hom, toCokernel]
+  rw [groupCohomologyIso₂, Iso.trans_hom, Iso.inv_hom_id_assoc, homologyπ_comp_homologyIso₂_hom]
 
 variable {A} in
 /-- The isomorphism `groupCohomologyIso₂` is natural in the representation. -/
@@ -341,17 +315,17 @@ theorem groupCohomologyIso₂_hom_naturality {B : Rep.{u} k Γ} (φ : A ⟶ B) :
     groupCohomology.map (MonoidHom.id Γ) φ 2 ≫ (groupCohomologyIso₂ e B).hom =
       (groupCohomologyIso₂ e A).hom ≫
         ModuleCat.ofHom (Submodule.mapQ _ _ φ.hom.toLinearMap (range_d₁_le_comap φ _ _)) := by
-  simp only [groupCohomologyIso₂, Iso.trans_hom, HomologicalComplex.isoHomologyι_hom,
-    Category.assoc]
-  rw [TauCeti.Rep.groupCohomologyIso_hom_naturality_assoc,
-    HomologicalComplex.homologyι_naturality_assoc]
-  congr 2
-  rw [← cancel_epi ((cochains e A).pOpcycles 2), HomologicalComplex.p_opcyclesMap_assoc,
-    pOpcycles_comp_opcyclesIso_hom, pOpcycles_comp_opcyclesIso_hom_assoc]
+  simp only [groupCohomologyIso₂, Iso.trans_hom, Category.assoc]
+  rw [TauCeti.Rep.groupCohomologyIso_hom_naturality_assoc]
+  congr 1
+  rw [← cancel_epi ((cochains e A).homologyπ 2), HomologicalComplex.homologyπ_naturality_assoc,
+    homologyπ_comp_homologyIso₂_hom, homologyπ_comp_homologyIso₂_hom_assoc,
+    HomologicalComplex.cyclesMap_i_assoc]
+  congr 1
   -- The left side sends `f : k[Γ] ⟶ A` to the class of `(f ≫ φ) 1`, which is `φ (f 1)` by
   -- definition.
   refine ModuleCat.hom_ext (LinearMap.ext fun f ↦ ?_)
-  exact congrArg (fun x ↦ (toCokernel e B).hom x)
+  exact congrArg (fun x ↦ Submodule.Quotient.mk (leftRegularHomEquiv B x))
     ((projectiveResolution k e).complex.linearYonedaObjMap_f_hom_apply k φ 2 f)
 
 end Cohomology

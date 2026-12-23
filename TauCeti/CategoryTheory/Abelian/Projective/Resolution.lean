@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.Algebra.Homology.Augment
+import TauCeti.Algebra.Homology.ShortComplex.Exact
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
 
 /-!
@@ -123,24 +124,22 @@ def ofShortExact : ProjectiveResolution S.X₃ :=
   have w : (R.π.f 0 ≫ S.f) ≫ S.g = 0 := by
     rw [Category.assoc, S.zero]
     exact Limits.comp_zero
+  have hw : (ShortComplex.mk (R.π.f 0 ≫ S.f) S.g w).Exact := by
+    rw [ShortComplex.exact_mk_epi_comp_iff _ _ _ _ S.zero]
+    exact hS.exact
   @ChainComplex.toProjectiveResolution _ _ _ _
     (ChainComplex.augment R.complex (R.π.f 0 ≫ S.f)
       (by rw [R.complex_d_comp_π_f_zero_assoc, Limits.zero_comp]))
     S.g w
     (fun n ↦ by cases n <;> dsimp <;> infer_instance) hS.epi_g
-    ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono
-      ({ τ₁ := R.π.f 0, τ₂ := 𝟙 _, τ₃ := 𝟙 _ } :
-        ShortComplex.mk (R.π.f 0 ≫ S.f) S.g w ⟶ S)).2 hS.exact)
+    hw
     (fun n ↦ by
       cases n with
       | zero =>
         have : Mono S.f := hS.mono_f
         exact (ChainComplex.augment_exactAt_one_iff _ _ _).2
-          ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono
-            ({ τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := S.f } :
-              ShortComplex.mk (R.complex.d 1 0) (R.π.f 0) R.complex_d_comp_π_f_zero ⟶
-                ShortComplex.mk (R.complex.d 1 0) (R.π.f 0 ≫ S.f)
-                  (by rw [R.complex_d_comp_π_f_zero_assoc, Limits.zero_comp]))).1 R.exact₀)
+          ((ShortComplex.exact_mk_comp_mono_iff (R.complex.d 1 0) (R.π.f 0) S.f _
+            R.complex_d_comp_π_f_zero).2 R.exact₀)
       | succ n =>
         exact (ChainComplex.augment_exactAt_add_two_iff _ _ _ n).2 (R.complex_exactAt_succ n))
 

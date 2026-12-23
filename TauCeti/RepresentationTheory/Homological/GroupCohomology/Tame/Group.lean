@@ -102,6 +102,13 @@ theorem map_d₁ {N : Type*} [AddCommGroup N] [Module k N] (q : ℕ) {F τ : End
   have hF' (m : M) : f (F m) = F' (f m) := LinearMap.congr_fun hF m
   simp [hpow, hF', LinearMap.sum_apply]
 
+/-- A morphism of representations respects the ranges of the second differentials. -/
+theorem range_d₁_le_comap {Γ : Type*} [Monoid Γ] {q : ℕ} {A B : Rep.{w} k Γ} (φ : A ⟶ B)
+    (F τ : Γ) : LinearMap.range (d₁ q (A.ρ F) (A.ρ τ)) ≤
+      (LinearMap.range (d₁ q (B.ρ F) (B.ρ τ))).comap φ.hom.toLinearMap := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨_, (map_d₁ q φ.hom.toLinearMap (φ.hom.isIntertwining' F) (φ.hom.isIntertwining' τ) x).symm⟩
+
 /-- The composite of the two differentials is zero when `F` and `τ` satisfy the tame relation
 `F * τ = τ ^ q * F`. -/
 theorem d₁_comp_d₀ {q : ℕ} {F τ : End k M} (h : F * τ = τ ^ q * F) : d₁ q F τ ∘ₗ d₀ F τ = 0 := by
@@ -157,15 +164,6 @@ private theorem apply_eq_d₁ {G V : Type*} [Group G] [AddCommGroup V] [Module k
   abel
 
 variable (A : Rep.{w} k Γ)
-
-variable {A} in
-/-- A morphism of representations respects the ranges of the second differentials. -/
-theorem range_d₁_le_comap {B : Rep.{w} k Γ} (φ : A ⟶ B) (F τ : Γ) :
-    LinearMap.range (d₁ q (A.ρ F) (A.ρ τ)) ≤
-      (LinearMap.range (d₁ q (B.ρ F) (B.ρ τ))).comap φ.hom.toLinearMap := by
-  rintro _ ⟨x, rfl⟩
-  exact ⟨_, (map_d₁ q φ.hom.toLinearMap (LinearMap.ext fun x ↦ Rep.hom_comm_apply φ _ x)
-    (LinearMap.ext fun x ↦ Rep.hom_comm_apply φ _ x) x).symm⟩
 
 /-- If `F` and `τ` satisfy the tame relation `F * τ = τ ^ q * F` in a group, then the pair
 `(c τ, c F)` of the values of a one-cocycle `c` lies in the kernel of the second differential. -/
