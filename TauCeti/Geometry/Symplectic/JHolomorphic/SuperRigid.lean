@@ -32,10 +32,11 @@ Super-rigidity is invariant under biholomorphisms of the source, since the multi
 complex structures, since those identify the kernels of the normal operators.
 
 In real dimension four `N_(u ∘ φ)` is a complex line bundle, with first Chern number `deg φ` times
-that of `N_u`, which is `c₁(u) - χ(S)` for an immersed `u`. For an immersed simple sphere with
-`c₁(u) = 1`, for example an embedded sphere of self-intersection `-1`, the first Chern number of
-`N_(u ∘ φ)` is therefore `-deg φ < 0`, so by the zero count for
-solutions of a real Cauchy–Riemann equation on a line bundle the kernel vanishes
+that of `N_u`, which is `c₁(u) - χ(S)` for an immersed `u`
+(`evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar`). For an
+immersed simple sphere with `c₁(u) = 1`, for example an embedded sphere of self-intersection `-1`,
+the first Chern number of `N_(u ∘ φ)` is therefore `-deg φ < 0`, so by the zero count for solutions
+of a real Cauchy–Riemann equation on a line bundle the kernel vanishes
 (`TauCeti.generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg`), and `u` is super-rigid
 for every `J` for which it is pseudoholomorphic.
 
@@ -254,14 +255,10 @@ theorem isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one (hE : finrank �
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
   have hne := hinj.exists_apply_ne
   refine generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg hE hJu hne ?_ φ hJφ hφne
-  -- The first Chern number of `N_u` is `c₁(u) - χ(S) = -1`.
-  have h :=
-evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_generalizedNormal
-      hJu hne ℂ G
-  rw [← curveChernNumber_def, hc, (totalCriticalPointOrder_eq_zero_iff u.contMDiff hJu hne).2 himm,
-    eulerChar_eq_two_sub_two_mul_genus S, hg] at h
-  push_cast at h
-  linarith
+  -- The first Chern number of `N_u` is `c₁(u) - χ(S) = 1 - 2 = -1`.
+  rw [evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar
+      hJu hne ℂ G himm, hc, eulerChar_eq_two_sub_two_mul_genus S, hg]
+  norm_num
 
 /-- **Spheres of normal degree `-1` are super-rigid.** A simple immersed pseudoholomorphic sphere
 in an almost complex four-manifold whose generalized normal bundle has first Chern number `-1`,
@@ -283,11 +280,9 @@ isSuperRigid_of_genus_eq_zero_of_evalFundamentalClass_firstChernClass_generalize
     IsSuperRigid G J u := by
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
   refine isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one G hE hJu hinj himm hg ?_
-  rw [curveChernNumber_def,
-evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_generalizedNormal
-      hJu hinj.exists_apply_ne ℂ G, hc,
-    (totalCriticalPointOrder_eq_zero_iff u.contMDiff hJu hinj.exists_apply_ne).2 himm,
-    eulerChar_eq_two_sub_two_mul_genus S, hg]
-  norm_num
+  rw [evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar
+      hJu hinj.exists_apply_ne ℂ G himm, eulerChar_eq_two_sub_two_mul_genus S, hg] at hc
+  push_cast at hc
+  linarith
 
 end TauCeti
