@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.GradedAlgebra.BaseChange
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.GradedFunLike
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Base change of braided tensor products
@@ -74,12 +76,10 @@ include hχ in
 private theorem baseChangeLinearEquiv_mul (x y : S ⊗[R] BraidedTensorProduct R 𝒜 ℬ χ) :
     baseChangeLinearEquiv 𝒜 ℬ χ χ' (x * y) =
       baseChangeLinearEquiv 𝒜 ℬ χ χ' x * baseChangeLinearEquiv 𝒜 ℬ χ χ' y := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']
-  | tmul s x =>
-  induction y using TensorProduct.inductionOn with
-  | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
-  | tmul t y =>
+  refine (LinearMap.map_mul_iff (baseChangeLinearEquiv 𝒜 ℬ χ χ').toLinearMap).mpr
+    (LinearMap.ext_one_tmul₂ fun x y ↦ ?_) x y
+  simp only [LinearMap.compr₂_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
+    LinearMap.mul_apply', LinearEquiv.coe_toLinearMap]
   induction x using BraidedTensorProduct.inductionOn with
   | add x x' hx hx' => simp only [TensorProduct.tmul_add, add_mul, map_add, hx, hx']
   | tmul a b =>
@@ -98,8 +98,8 @@ private theorem baseChangeLinearEquiv_mul (x y : S ⊗[R] BraidedTensorProduct R
   | @homogeneous i c =>
   have hmul := tmul_mul_tmul_of_mem 𝒜 ℬ χ a b.property c.property d
   have hmul' := tmul_mul_tmul_of_mem (fun i ↦ (𝒜 i).baseChange S) (fun j ↦ (ℬ j).baseChange S) χ'
-    (s ⊗ₜ a) (Submodule.tmul_mem_baseChange_of_mem 1 b.property)
-    (Submodule.tmul_mem_baseChange_of_mem t c.property) (1 ⊗ₜ d)
+    (1 ⊗ₜ a) (Submodule.tmul_mem_baseChange_of_mem 1 b.property)
+    (Submodule.tmul_mem_baseChange_of_mem 1 c.property) (1 ⊗ₜ d)
   have hsmul (z : S ⊗[R] BraidedTensorProduct R 𝒜 ℬ χ) :
       baseChangeLinearEquiv 𝒜 ℬ χ χ' (χ j i • z) = χ' j i • baseChangeLinearEquiv 𝒜 ℬ χ χ' z := by
     rw [hχ, ← map_smul, algebraMap_smul]
@@ -121,8 +121,8 @@ theorem baseChangeEquiv_tmul (s : S) (a : A) (b : B) :
 theorem baseChangeEquiv_symm_tmul (s t : S) (a : A) (b : B) :
     (baseChangeEquiv 𝒜 ℬ hχ).symm (tmul _ _ χ' (s ⊗ₜ a) (t ⊗ₜ b)) =
       (s * t) ⊗ₜ tmul 𝒜 ℬ χ a b := by
-  change (baseChangeLinearEquiv 𝒜 ℬ χ χ').symm _ = _
-  simp [baseChangeLinearEquiv, TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul]
+  simp [baseChangeEquiv, baseChangeLinearEquiv,
+    TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul]
 
 /-- Base change commutes with the functoriality of braided tensor products. -/
 theorem mapBigraded_baseChangeEquiv {A' B' : Type*} [Semiring A'] [Algebra R A'] [Semiring B']
@@ -137,13 +137,11 @@ theorem mapBigraded_baseChangeEquiv {A' B' : Type*} [Semiring A'] [Algebra R A']
 
 end Equiv
 
-section Hom
+section Grading
 
-variable {R S G A B C : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-  [AddCommMonoid G] [DecidableEq G] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-  [Semiring C] [Algebra R C]
+variable {R S G A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddMonoid G] [DecidableEq G] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
-  {𝒞 : G → Submodule R C} [GradedAlgebra 𝒞]
   {χ : AddChar G (AddChar G R)} {χ' : AddChar G (AddChar G S)}
   (hχ : ∀ j i, χ' j i = algebraMap R S (χ j i))
 
@@ -158,6 +156,18 @@ theorem baseChangeEquiv_mem_grading {k : G} {x : BraidedTensorProduct R 𝒜 ℬ
       (Submodule.tmul_mem_baseChange_of_mem 1 hb)
   · rw [TensorProduct.tmul_add, map_add]
     exact add_mem hy hz
+
+end Grading
+
+section Hom
+
+variable {R S G A B C : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [AddCommMonoid G] [DecidableEq G] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+  [Semiring C] [Algebra R C]
+  {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
+  {𝒞 : G → Submodule R C} [GradedAlgebra 𝒞]
+  {χ : AddChar G (AddChar G R)} {χ' : AddChar G (AddChar G S)}
+  (hχ : ∀ j i, χ' j i = algebraMap R S (χ j i))
 
 /-- The base change `S ⊗ C → (S ⊗ A) ⊗_χ' (S ⊗ B)` of a graded homomorphism `C → A ⊗_χ B`. -/
 def baseChangeHom (Δ : 𝒞 →ₐᵍ[R] grading 𝒜 ℬ χ) :
@@ -188,10 +198,8 @@ theorem mapGraded_baseChangeEquiv {A' B' : Type*} [Semiring A'] [Algebra R A'] [
     (x : BraidedTensorProduct R 𝒜 ℬ χ) :
     mapGraded χ' (f.baseChange S) (g.baseChange S) (baseChangeEquiv 𝒜 ℬ hχ (s ⊗ₜ x)) =
       baseChangeEquiv 𝒜' ℬ' hχ (s ⊗ₜ mapGraded χ f g x) := by
-  have h := mapBigraded_baseChangeEquiv 𝒜 ℬ hχ f g s x
-  rwa [← GradedAlgHom.coe_toAlgHom, ← GradedAlgHom.coe_toAlgHom, mapBigraded_toAlgHom,
-    mapBigraded_toAlgHom, ← mapGraded_toAlgHom, ← mapGraded_toAlgHom, GradedAlgHom.coe_toAlgHom,
-    GradedAlgHom.coe_toAlgHom] at h
+  simpa only [← GradedAlgHom.coe_toAlgHom, mapBigraded_toAlgHom, mapGraded_toAlgHom] using
+    mapBigraded_baseChangeEquiv 𝒜 ℬ hχ f g s x
 
 /-- **Descent of a coproduct.** Suppose that `A ⊗_χ B → S ⊗ (A ⊗_χ B)` is injective, and let `Δ` be
 a graded homomorphism from `S ⊗ C` to the braided tensor product of `S ⊗ A` and `S ⊗ B`. If `C` is
@@ -217,16 +225,11 @@ theorem exists_baseChangeHom_eq_of_injective
     (baseChangeEquiv 𝒜 ℬ hχ).apply_symm_apply _
   have hfx (i : κ) : f (x i) = j (y i) :=
     (baseChangeEquiv 𝒜 ℬ hχ).injective ((hf _).trans (h i))
-  have hrange (c : C) : f c ∈ j.range := by
-    have : (⊤ : Subalgebra R C) ≤ j.range.comap f := by
-      rw [← hx, Algebra.adjoin_le_iff]
-      rintro _ ⟨i, rfl⟩
-      exact ⟨y i, (hfx i).symm⟩
-    exact this Algebra.mem_top
-  let g : C →ₐ[R] BraidedTensorProduct R 𝒜 ℬ χ :=
-    (AlgEquiv.ofInjective j hj).symm.toAlgHom.comp (f.codRestrict j.range hrange)
-  have hg (c : C) : j (g c) = f c :=
-    congrArg Subtype.val ((AlgEquiv.ofInjective j hj).apply_symm_apply (f.codRestrict _ hrange c))
+  have hf_mem : f ∈ Set.range fun g : C →ₐ[R] BraidedTensorProduct R 𝒜 ℬ χ ↦ j.comp g := by
+    rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top j hj hx]
+    exact fun i ↦ ⟨y i, (hfx i).symm⟩
+  obtain ⟨g, hgf⟩ := hf_mem
+  have hg (c : C) : j (g c) = f c := DFunLike.congr_fun hgf c
   have hgx (i : κ) : g (x i) = y i := hj ((hg _).trans (hfx i))
   -- `g` preserves degrees, since the injective graded map `e` reflects them
   let e := (baseChangeEquiv 𝒜 ℬ hχ).toRingEquiv.toRingHom.comp j.toRingHom
@@ -238,13 +241,9 @@ theorem exists_baseChangeHom_eq_of_injective
     have he : e (g c) = Δ (1 ⊗ₜ c) := (congrArg (baseChangeEquiv 𝒜 ℬ hχ) (hg c)).trans (hf c)
     exact he ▸ Δ.map_mem (Submodule.tmul_mem_baseChange_of_mem 1 hc)
   refine ⟨{ toAlgHom := g, map_mem := hmem }, ?_, hgx⟩
-  refine GradedAlgHom.ext fun z ↦ ?_
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw => rw [map_add, map_add, hz, hw]
-  | tmul s c =>
-    have hc : (s ⊗ₜ[R] c : S ⊗[R] C) = s • 1 ⊗ₜ c := by simp [TensorProduct.smul_tmul']
-    rw [hc, map_smul, map_smul, baseChangeHom_tmul, ← hf]
-    exact congrArg (fun t ↦ s • baseChangeEquiv 𝒜 ℬ hχ t) (hg c)
+  refine GradedAlgHom.coe_linearMap_injective (LinearMap.ext_one_tmul fun c ↦ ?_)
+  exact (baseChangeHom_tmul hχ _ 1 c).trans
+    ((congrArg (baseChangeEquiv 𝒜 ℬ hχ) (hg c)).trans (hf c))
 
 /-- `exists_baseChangeHom_eq_of_injective` when `R → S` is injective and `A ⊗ B` is flat over
 `R`. -/
