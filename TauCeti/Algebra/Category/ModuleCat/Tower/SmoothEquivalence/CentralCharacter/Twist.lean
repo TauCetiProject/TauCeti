@@ -110,8 +110,10 @@ theorem smoothCentralCharacterModules_restrictScalars {M : ModuleCat.{w} A}
   refine (smoothCentralCharacterModules_iff hIr _).2 ⟨hM', fun z m ↦ ?_⟩
   refine (limSmul_restrictScalars (f := α.symm.toRingHom) hβ
     (algEquiv_symm_toLimQuotients hJr hIr α β hαβ) hM hM' z m).trans ?_
-  rw [ModuleCat.restrictScalars.smul_def]
-  simpa using! hz (Subalgebra.centerCongr β.symm z) m
+  -- `β⁻¹ z` is central in `Â`, so it acts on `M` by `χ (β⁻¹ z)`, and `α⁻¹` is `R`-linear.
+  rw [ModuleCat.restrictScalars.smul_def, AlgHom.comp_apply]
+  exact (hz (Subalgebra.centerCongr β.symm z) m).trans
+    (congrArg (· • (show M from m)) (α.symm.commutes _).symm)
 
 /-- **The twist of smooth modules with a central character.** For compatible algebra isomorphisms
 `α : A ≃ B` and `β : Â ≃ B̂` with `β⁻¹` continuous, restriction of scalars along `α⁻¹` carries the

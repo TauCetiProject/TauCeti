@@ -75,13 +75,16 @@ private theorem extendedLimπ_mul (x y : Û') (n : ℕ) : (eTower).limπ n (x * 
 instance : Algebra R Û' :=
   ModuleTower.limAlgebra (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) R
 
-instance : IsScalarTower R UK' Û' := .of_algebraMap_smul fun _ _ ↦ rfl
+instance : IsScalarTower R UK' Û' :=
+  ModuleTower.isScalarTower_limAlgebra
+    (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 /-- **The canonical algebra map** `U' →ₐ[R] Û'` into the completed extended enveloping algebra. -/
 def toExtendedCompletedEnveloping : UK' →ₐ[R] Û' :=
   { ModuleTower.toLimRingHom
       (exists_forall_mul_mem_extendedOrderLeftIdeal_natCast Φ hΦ hΦs a) with
-    commutes' r := congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK' r) }
+    commutes' r := (congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK' r)).trans
+      (ModuleTower.limAlgebra_algebraMap_apply _ r).symm }
 
 local notation "ι'" => toExtendedCompletedEnveloping Φ hΦ hΦs a
 

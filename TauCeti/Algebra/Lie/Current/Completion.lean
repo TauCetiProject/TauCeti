@@ -212,13 +212,15 @@ instance : Algebra R (CompletedEnveloping Φ hΦ hΦs a) :=
   ModuleTower.limAlgebra (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 instance : IsScalarTower R UK (CompletedEnveloping Φ hΦ hΦs a) :=
-  .of_algebraMap_smul fun _ _ ↦ rfl
+  ModuleTower.isScalarTower_limAlgebra
+    (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) R
 
 /-- **The canonical algebra map** `U → Û` from the enveloping algebra at a fixed level to its
 completion, sending an element to the family of its classes modulo the left ideals `I_n`. -/
 def toCompletedEnveloping : UK →ₐ[R] CompletedEnveloping Φ hΦ hΦs a :=
   { ModuleTower.toLimRingHom (exists_forall_mul_mem_orderLeftIdeal_natCast Φ hΦ hΦs a) with
-    commutes' r := congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK r) }
+    commutes' r := (congrFun (ModuleTower.coe_toLimRingHom _) (algebraMap R UK r)).trans
+      (ModuleTower.limAlgebra_algebraMap_apply _ r).symm }
 
 @[simp]
 theorem coe_toCompletedEnveloping :

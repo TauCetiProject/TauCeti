@@ -417,13 +417,39 @@ def limAlgebra :
     smul_def' r x := smul_eq_limMul hJr _ x }
 
 variable {R} in
+/-- The structure map of the completion sends a scalar of `R` to the canonical image of its image
+in `A`. -/
+theorem limAlgebra_algebraMap_apply (r : R) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    algebraMap R (quotients J hJ).lim r = toLimQuotients J hJ (algebraMap R A r) :=
+  (rfl)
+
+variable {R} in
+/-- A scalar of `R` acts on the completion as its image in `A` does. -/
+theorem limAlgebra_smul_def (r : R) (x : (quotients J hJ).lim) :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    r • x = algebraMap R A r • x :=
+  (rfl)
+
+/-- The actions of `R` and of `A` on the completion are compatible. -/
+theorem isScalarTower_limAlgebra :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    IsScalarTower R A (quotients J hJ).lim :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  .of_algebraMap_smul fun r x ↦ (limAlgebra_smul_def hJr r x).symm
+
+variable {R} in
 /-- On a smooth module, a scalar of `R` acts through the completion as it does through `A`. -/
 @[simp]
 theorem limSmul_algebraMap {M : ModuleCat.{w} A} (hM : smoothModules J M) (r : R) (m : M) :
     letI := limRing (hJ := hJ) hJr
     letI := limAlgebra (hJ := hJ) hJr R
-    limSmul hM (algebraMap R (quotients J hJ).lim r) m = algebraMap R A r • m :=
-  limSmul_toLimQuotients hM _ m
+    limSmul hM (algebraMap R (quotients J hJ).lim r) m = algebraMap R A r • m := by
+  rw [limAlgebra_algebraMap_apply, limSmul_toLimQuotients]
 
 end Algebra
 
