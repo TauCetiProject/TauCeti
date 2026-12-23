@@ -188,7 +188,7 @@ theorem explicitCoeff1_torsionCoeffIncl_kerCoeffToTorsionCoeff
 /-- **`H¹(G_K, E₁[deg φ]) → H¹(G_K, E₂[φ̂]) → H¹(G_K, E₂)` is the map induced by `φ` on
 `H¹(G_K, E₁)`**, after the map induced by the inclusion `E₁(Kˢ)[deg φ] → E₁(Kˢ)`. -/
 @[simp]
-theorem explicitCoeff1_kerCoeffIncl_torsionCoeffToDualKerCoeff
+theorem explicitCoeff1_kerSubtype_torsionCoeffToDualKerCoeff
     (c : H1 (AbsoluteGaloisGroup K) (W₁.TorsionCoeff φ.degree)) :
     explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype continuous_of_discreteTopology
         (explicitCoeff1 _ _ φ.torsionCoeffToDualKerCoeff continuous_of_discreteTopology c) =

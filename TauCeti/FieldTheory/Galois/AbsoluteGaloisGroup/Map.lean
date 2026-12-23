@@ -183,10 +183,9 @@ section Tower
 variable {M : Type*} [Field M] [Algebra K M] [Algebra L M] [IsScalarTower K L M]
   (τ' : SeparableClosure L →ₐ[L] SeparableClosure M)
 
-variable (K L M) in
 /-- For a tower `K → L → M` of fields, a separable closure of `M` lies in the tower
 `K → L → Mˢ`. -/
-theorem isScalarTower_separableClosure : IsScalarTower K L (SeparableClosure M) :=
+instance isScalarTower_separableClosure : IsScalarTower K L (SeparableClosure M) :=
   .of_algebraMap_eq fun c ↦ by
     rw [IsScalarTower.algebraMap_apply K M (SeparableClosure M),
       IsScalarTower.algebraMap_apply K L M, ← IsScalarTower.algebraMap_apply L M]
@@ -194,7 +193,6 @@ theorem isScalarTower_separableClosure : IsScalarTower K L (SeparableClosure M) 
 /-- **The composite embedding `Kˢ → Lˢ → Mˢ`** of separable closures in a tower `K → L → M`:
 `τ' : Lˢ →ₐ[L] Mˢ` is in particular `K`-linear, so it composes with `τ : Kˢ →ₐ[K] Lˢ`. -/
 def compSeparableClosure : SeparableClosure K →ₐ[K] SeparableClosure M :=
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
   (τ'.restrictScalars K).comp τ
 
 /-- `compSeparableClosure τ τ'` applies `τ` and then `τ'`. -/

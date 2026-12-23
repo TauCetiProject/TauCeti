@@ -74,6 +74,7 @@ theorem sha_eq_tateShafarevich :
   (rfl)
 
 /-- **A class lies in `Sha(A/K)` exactly when it is trivial at every place of `K`.** -/
+@[simp]
 theorem mem_sha_iff {x : continuousCohomology 1 A.pointRep} :
     x ∈ A.sha ↔ ∀ v : Place K, (ContinuousCohomology.resMap
       (Field.absoluteGaloisGroup.map (algebraMap K v.Completion)) (𝟙 _) 1).hom x = 0 :=

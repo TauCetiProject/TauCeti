@@ -277,27 +277,24 @@ variable (A) in
 /-- **The map `A(Lˢ) → A(Mˢ)`** along an embedding `τ : Lˢ →ₐ[L] Mˢ` of separable closures, for a
 tower `K → L → M`. -/
 def pointCoeffBaseChange : A.PointCoeff L →+ A.PointCoeff M :=
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
   (A.pointCoeffEquiv M).toAddMonoidHom.comp
     ((Points.map (τ.restrictScalars K)).comp (A.pointCoeffEquiv L).symm.toAddMonoidHom)
 
 /-- `pointCoeffBaseChange τ` is extension of scalars along `τ`, regarded as a homomorphism over
 `K`. -/
-theorem pointCoeffBaseChange_pointCoeffEquiv (f : SeparableClosure L →ₐ[K] SeparableClosure M)
-    (hf : ∀ x, f x = τ x) (P : A.Points (SeparableClosure L)) :
-    A.pointCoeffBaseChange τ (A.pointCoeffEquiv L P) = A.pointCoeffEquiv M (Points.map f P) := by
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
-  obtain rfl : f = τ.restrictScalars K := AlgHom.ext hf
-  rfl
+@[simp]
+theorem pointCoeffBaseChange_pointCoeffEquiv (P : A.Points (SeparableClosure L)) :
+    A.pointCoeffBaseChange τ (A.pointCoeffEquiv L P) =
+      A.pointCoeffEquiv M (Points.map (τ.restrictScalars K) P) :=
+  (rfl)
 
 /-- On underlying morphisms of schemes, `pointCoeffBaseChange τ` is precomposition with
 `Spec τ`. -/
 @[simp]
 theorem pointCoeffEquiv_symm_pointCoeffBaseChange_left (P : A.PointCoeff L) :
     ((A.pointCoeffEquiv M).symm (A.pointCoeffBaseChange τ P)).toMul.left =
-      Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ ((A.pointCoeffEquiv L).symm P).toMul.left := by
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
-  exact Points.toMul_map_left (τ.restrictScalars K) _
+      Spec.map (CommRingCat.ofHom τ.toRingHom) ≫ ((A.pointCoeffEquiv L).symm P).toMul.left :=
+  Points.toMul_map_left (τ.restrictScalars K) _
 
 /-- **`A(Lˢ) → A(Mˢ)` is equivariant** along the map `G_M → G_L` attached to `τ`. -/
 @[simp]
@@ -346,10 +343,8 @@ theorem pointCoeffBaseChange_pointCoeffMap (φ : A ⟶ B) (P : A.PointCoeff L) :
 theorem pointCoeffBaseChange_basePointCoeff (P : A.Points L) :
     A.pointCoeffBaseChange τ (A.basePointCoeff L P) =
       A.basePointCoeff M (Points.map (IsScalarTower.toAlgHom K L M) P) := by
-  have : IsScalarTower K L (SeparableClosure M) := isScalarTower_separableClosure K L M
   rw [basePointCoeff_apply, basePointCoeff_apply,
-    pointCoeffBaseChange_pointCoeffEquiv τ (τ.restrictScalars K) fun _ ↦ rfl, Points.map_map,
-    Points.map_map]
+    pointCoeffBaseChange_pointCoeffEquiv, Points.map_map, Points.map_map]
   refine congrArg _ (Points.map_congr (fun x ↦ ?_) P)
   exact (τ.commutes x).trans (IsScalarTower.algebraMap_apply L M (SeparableClosure M) x)
 

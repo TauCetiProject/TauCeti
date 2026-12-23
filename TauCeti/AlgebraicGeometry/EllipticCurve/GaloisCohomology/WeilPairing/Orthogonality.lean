@@ -178,8 +178,8 @@ theorem kerWeilBrauerPairing_kerRes_dualKerRes_eq_zero
     (φ.baseChange L).kerWeilBrauerPairing hnL (φ.kerRes τ a) (φ.dualKerRes τ b) = 0 := by
   refine ((φ.baseChange L).kerWeilBrauerPairing_eq_zero_iff hnL _ _).2
     ((φ.baseChange L).kerH1WeilPairing_eq_zero_of_mem_localKummerCondition hnL ?_ ?_)
-  · rw [mem_localKummerCondition_iff, ← pointRes_kerCoeffIncl, ha]
-  · rw [mem_localKummerCondition_iff, ← pointRes_dualKerCoeffIncl, hb]
+  · rw [mem_localKummerCondition_iff, ← pointRes_kerSubtype, ha]
+  · rw [mem_localKummerCondition_iff, ← pointRes_dualKerSubtype, hb]
 
 end Restriction
 

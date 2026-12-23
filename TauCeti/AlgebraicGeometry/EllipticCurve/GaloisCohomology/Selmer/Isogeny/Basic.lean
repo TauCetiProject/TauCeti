@@ -170,7 +170,7 @@ theorem mem_selmerGroup_iff {c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCo
         W₁.shafarevichTateGroup τ := by
   simp only [selmerGroup, SelmerStructure.mem_selmerGroup_iff, selmerStructure_localization,
     selmerStructure_localCondition, mem_localKummerCondition_iff,
-    mem_shafarevichTateGroup_iff, pointRes_kerCoeffIncl]
+    mem_shafarevichTateGroup_iff, pointRes_kerSubtype]
 
 /-- A class in `H¹(G_K, E₁(Kˢ)[φ])` is `φ`-Selmer exactly when its restriction to every `L i`
 satisfies the local Kummer condition of the base change of `φ` to `L i`. -/
@@ -188,7 +188,7 @@ theorem dualKerRes_mem_localKummerCondition_iff (i : ι)
     φ.dualKerRes (τ i) d ∈ (φ.baseChange (L i)).dual.localKummerCondition ↔
       φ.dual.kerRes (τ i) d ∈ (φ.dual.baseChange (L i)).localKummerCondition := by
   rw [mem_localKummerCondition_iff, mem_localKummerCondition_iff,
-    explicitCoeff1_kerCoeffIncl_dualKerRes]
+    explicitCoeff1_kerSubtype_dualKerRes]
 
 /-- A `φ̂`-Selmer class, restricted to `L i` into the kernel of the dual of the base change of `φ`
 (`TauCeti.Isogeny.dualKerRes`), satisfies the local Kummer condition of that dual. This is the
@@ -351,7 +351,7 @@ lift is `φ`-Selmer. -/
 theorem selmerShaMap_surjective : Function.Surjective (φ.selmerShaMap τ) := by
   rintro ⟨⟨c, hc⟩, hcφ⟩
   rw [mem_shafarevichTateGroupKer_iff] at hcφ
-  obtain ⟨d, hd⟩ := (range_explicitCoeff1_kerCoeffIncl φ).ge (AddMonoidHom.mem_ker.2 hcφ)
+  obtain ⟨d, hd⟩ := (range_explicitCoeff1_kerSubtype φ).ge (AddMonoidHom.mem_ker.2 hcφ)
   refine ⟨⟨d, (φ.mem_selmerGroup_iff τ).2 (hd ▸ hc)⟩, ?_⟩
   ext
   rw [coe_selmerShaMap]
@@ -382,7 +382,7 @@ def selmerGroupTorsionToDual : W₁.selmerGroup τ φ.degree →+ φ.dual.selmer
   ((explicitCoeff1 _ _ φ.torsionCoeffToDualKerCoeff continuous_of_discreteTopology).comp
     (W₁.selmerGroup τ φ.degree).subtype).codRestrict _ fun c ↦ by
     rw [AddMonoidHom.comp_apply, AddSubgroup.coe_subtype, mem_selmerGroup_iff,
-      explicitCoeff1_kerCoeffIncl_torsionCoeffToDualKerCoeff]
+      explicitCoeff1_kerSubtype_torsionCoeffToDualKerCoeff]
     exact (ofIsogeny φ).pointH1Map_mem_shafarevichTateGroup τ
       ((W₁.mem_selmerGroup_iff τ φ.degree).1 c.property)
 

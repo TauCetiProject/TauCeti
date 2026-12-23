@@ -41,12 +41,12 @@ the image of a local Kummer map of `φ` serve as the local condition of the `φ`
 
 * `TauCeti.Isogeny.pointCoeffMap_baseChange_pointCoeffBaseChange`: the action of an isogeny over
   `K` on the points over the separable closures commutes with restriction along `τ`.
-* `TauCeti.Isogeny.pointRes_kerCoeffIncl`, `TauCeti.Isogeny.pointRes_dualKerCoeffIncl`:
+* `TauCeti.Isogeny.pointRes_kerSubtype`, `TauCeti.Isogeny.pointRes_dualKerSubtype`:
   restriction commutes with `H¹(G, E₁[φ]) → H¹(G, E₁)` and `H¹(G, E₂[φ̂]) → H¹(G, E₂)`.
 * `TauCeti.Isogeny.dualKerRes_eq_explicitMap1`: `dualKerRes` is the pullback along `τ` and
   `dualKerCoeffBaseChange`.
 * `TauCeti.Isogeny.kerRes_kummerMap`: restriction commutes with the Kummer maps of `φ`.
-* `TauCeti.Isogeny.explicitCoeff1_kerCoeffIncl_dualKerRes`: `dualKerRes` and the restriction
+* `TauCeti.Isogeny.explicitCoeff1_kerSubtype_dualKerRes`: `dualKerRes` and the restriction
   `TauCeti.Isogeny.kerRes` of `φ̂` agree after inclusion into `H¹(G_L, E₂)`.
 * `TauCeti.Isogeny.dualKerRes_eq_zero_iff`: `dualKerRes` and the restriction of `φ̂` have the
   same kernel.
@@ -131,7 +131,7 @@ theorem kerRes_eq_explicitMap1 :
 /-- **Restriction commutes with `H¹(G, E₁[φ]) → H¹(G, E₁)`**, the map induced by the inclusion
 `E₁[φ] → E₁`. -/
 @[simp]
-theorem pointRes_kerCoeffIncl (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
+theorem pointRes_kerSubtype (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ).KerCoeff) :
     W₁.pointRes τ
         (explicitCoeff1 _ _ (ofIsogeny φ).pointCoeffMap.kerSubtype
           continuous_of_discreteTopology c) =
@@ -213,28 +213,28 @@ restriction `kerRes τ c` of `φ̂` into `E₂(Lˢ)[φ̂_L]` have the same image
 `dualKerRes τ` carries a class satisfying the local condition of the `φ̂`-Selmer structure at `L`
 to a class that is trivial in `H¹(G_L, E₂)`. -/
 @[simp]
-theorem explicitCoeff1_kerCoeffIncl_dualKerRes
+theorem explicitCoeff1_kerSubtype_dualKerRes
     (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
     explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L).dual).pointCoeffMap.kerSubtype
         continuous_of_discreteTopology (φ.dualKerRes τ c) =
       explicitCoeff1 _ _ (ofIsogeny (φ.dual.baseChange L)).pointCoeffMap.kerSubtype
         continuous_of_discreteTopology (φ.dual.kerRes τ c) := by
-  rw [← pointRes_kerCoeffIncl, explicitCoeff1_eq_explicitMap1, explicitCoeff1_eq_explicitMap1,
+  rw [← pointRes_kerSubtype, explicitCoeff1_eq_explicitMap1, explicitCoeff1_eq_explicitMap1,
     pointRes_eq_explicitMap1, dualKerRes_eq_explicitMap1]
   exact explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (by ext; rfl) (by ext; simp) c
 
 /-- **Restriction of the dual kernel commutes with `H¹(G, E₂[φ̂]) → H¹(G, E₂)`**, by
-`pointRes_kerCoeffIncl` for `φ̂`. This identifies the local Selmer conditions of `φ̂` with the
-kernel conditions of the dual of the base change of `φ`. Not `@[simp]`: `pointRes_kerCoeffIncl`
+`pointRes_kerSubtype` for `φ̂`. This identifies the local Selmer conditions of `φ̂` with the
+kernel conditions of the dual of the base change of `φ`. Not `@[simp]`: `pointRes_kerSubtype`
 already rewrites its left-hand side, into the kernel of the base change of `φ̂`. -/
-theorem pointRes_dualKerCoeffIncl (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
+theorem pointRes_dualKerSubtype (c : H1 (AbsoluteGaloisGroup K) (ofIsogeny φ.dual).KerCoeff) :
     W₂.pointRes τ
         (explicitCoeff1 _ _ (ofIsogeny φ.dual).pointCoeffMap.kerSubtype
           continuous_of_discreteTopology c) =
       explicitCoeff1 _ _ (ofIsogeny (φ.baseChange L).dual).pointCoeffMap.kerSubtype
         continuous_of_discreteTopology (φ.dualKerRes τ c) := by
-  rw [pointRes_kerCoeffIncl, explicitCoeff1_kerCoeffIncl_dualKerRes]
+  rw [pointRes_kerSubtype, explicitCoeff1_kerSubtype_dualKerRes]
 
 /-- **`dualKerRes τ` and the restriction of `φ̂` have the same kernel.** The kernels
 `E₂(Lˢ)[φ̂_L]` and `E₂(Lˢ)[(φ_L)^]` are the same subgroup of `E₂(Lˢ)`, and `dualKerRes τ` is the

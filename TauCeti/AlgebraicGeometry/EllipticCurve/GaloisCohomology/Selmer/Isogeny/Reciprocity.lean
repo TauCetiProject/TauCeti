@@ -90,7 +90,7 @@ theorem mem_selmerGroup_relaxedAt_iff
           continuous_of_discreteTopology a) = 0) := by
   rw [SelmerStructure.mem_selmerGroup_relaxedAt_iff]
   simp only [selmerStructure_localization, selmerStructure_localCondition,
-    mem_localKummerCondition_iff, pointRes_kerCoeffIncl]
+    mem_localKummerCondition_iff, pointRes_kerSubtype]
   refine ⟨fun h ↦ ⟨fun v hv ↦ h (.inl v) (by simpa using hv), fun w ↦ h (.inr w) (by simp)⟩, ?_⟩
   rintro ⟨hv, hw⟩ (v | w) hp
   · exact hv v (by simpa using hp)
