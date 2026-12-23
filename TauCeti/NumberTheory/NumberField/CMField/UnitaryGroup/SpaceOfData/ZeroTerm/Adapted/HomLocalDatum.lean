@@ -51,8 +51,6 @@ the adapted frame read through `π`.
   `K`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
   datum standard in the adapted frame.
-* `TauCeti.IsotropicSplitting.sliceDatum_zero_apply_eq_of_integral`: the slice at `0` of a
-  function that is constant on the integral frame variable and zero off it.
 * `TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`: the slice at `0` of the induced
   splitting of maps into a split space, on a function supported on the integral coordinates along
   the frame `K` of the adapted frame.
@@ -193,33 +191,6 @@ theorem adaptedFrame_dualL_eq_transpose :
   rw [← conjTranspose_apply]
 
 end AdaptedFrame
-
-/-! ### The zero slice of a function constant on the integral frame variable -/
-
-open scoped Classical in
-/-- **The zero slice of a function constant on the integral frame variable.** Let `π` read `A`.
-If a function `Ψ` on `𝔸_fⁿ` takes at the finite frame vector `F_f(0, w, y)` of `D`, seen from `g`
-and scaled by `t`, the value `c` when `π ∘ w` is integral and `0` otherwise, then the slice of `Ψ`
-at `0` takes the value `c` at `y`. -/
-theorem sliceDatum_zero_apply_eq_of_integral {Φ : CMType E} (W : WeilData Φ)
-    {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
-    (h : ReadsAt O A π) {Ψ : (n → 𝔸ᶠ[E]) → ℂ} {y : n₀ → 𝔸ᶠ[E]} {c : ℂ}
-    (hΨ : ∀ w, Ψ (D.finFrameVector g t 0 y w) = if ∀ i, π (w i) ∈ O then c else 0) :
-    D.sliceDatum g t W A Ψ 0 y = c := by
-  have := h.isTopologicalRing
-  have := h.secondCountableTopology
-  borelize F
-  -- Integrate against an additive Haar measure giving `O` mass one.
-  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
-  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
-  set B : Set (p → F) := Set.univ.pi fun _ ↦ (O : Set F)
-  have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet
-  rw [sliceDatum_apply_eq_integral_of_comp W μ h hμ (G := B.indicator fun _ ↦ c)
-    (measurable_const.indicator hB) 0 y fun w ↦ by simp [hΨ, Set.indicator_apply, B]]
-  simp only [Pi.zero_apply, star_zero, map_zero, zero_mul, AddChar.map_zero_eq_one,
-    Circle.coe_one, Finset.prod_const_one, one_mul]
-  rw [integral_indicator hB, setIntegral_const, measureReal_def, Measure.pi_pi]
-  simp [hμ]
 
 /-! ### The zero slice of maps into a split space -/
 

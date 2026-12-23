@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.LineTerm
+public import TauCeti.NumberTheory.GaussSum.Local
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.HomLocalDatum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealLine
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.IntegralFrame
+import TauCeti.MeasureTheory.Integral.AddChar
 
 /-!
 # The dual term along a line on the plane datum
@@ -17,16 +21,17 @@ of a finite quotient `R = O / ϖ O`. This file evaluates the dual term `λ₋(α
 `X` (`TauCeti.IsotropicSplitting.dualLineTerm`) on the plane datum of a Fock vector `v` and an
 integral `b × n` matrix `y` (`TauCeti.WeilData.planeDatum`).
 
-The dual term is the zero slice of the splitting of `Hom(S′, T)` induced by `D` after the slice
-at `z = κ⁻¹ α_f lCoord_D` of the splitting of `Hom(S′, T′)` induced by `X`
+The dual term is the zero slice of the splitting of `Hom(S′, T)` induced by `D` after the slice at
+`z = κ⁻¹ α_f lCoord_D x_{S′}` of the splitting of `Hom(S′, T′)` induced by `X`
 (`TauCeti.IsotropicSplitting.dualLineTerm_realIntegrated_schrodingerOp_dataVacuum`). In the frame
 variable of the first slice, written in the transposed dual adapted frame of `D`, the plane row
 datum factors over the coordinates
 (`TauCeti.IsotropicSplitting.exists_planeRowDatum_homTarget_toGL_eq`): the character pairs
-`a lCoord_D` only with the coordinate of the first line, where the integral is a tame Gauss sum
-`γ χ(ϖ π(ā))` (`TauCeti.ReadsAt.exists_inv_mul_setIntegral_invExtend_mul_addChar_eq`, as for
-`λ₊`), and the other coordinates contribute `1`. The second slice then reads the standard row
-datum of `y` (`TauCeti.IsotropicSplitting.sliceDatum_homSource_zero_apply`).
+`a lCoord_D x_{S′}` only with the coordinate of the first line, where the integral is a tame Gauss
+sum `γ χ(ϖ π(ā))` (`TauCeti.exists_inv_mul_setIntegral_inv_mulChar_subring_mul_addChar_eq`, as for
+`λ₊`), and the other coordinates contribute `1`. The second slice then reads the standard row datum
+of `y` (`TauCeti.IsotropicSplitting.sliceDatum_homSource_zero_apply`). Here `lCoord_D x_{S′}` is the
+finite adelic coordinate `D.finiteSplitting.lCoord`, for the finite adelic frame `x_{S′}` of `S′`.
 
 ## Main results
 
@@ -81,8 +86,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [CommRin
   {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₂ : W.spaceOfData (pairSigns t s') →L[ℂ] ℂ}
   {θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
 
-/-- The point `a lCoord_D` of the first slice of `λ₋` pairs, through `π`, with the column `j` of
-the transpose `V ∈ GL_{1 × n′}(O)` of the dual frame of the adapted frame of `D` to `π(ā)` if `e`
+/-- The point `a lCoord_D x_{S′}` of the first slice of `λ₋` pairs, through `π`, with the column `j`
+of the transpose `V ∈ GL_{1 × n′}(O)` of the dual frame of the adapted frame of `D` to `π(ā)` if `e`
 sends `j` to the first line, and to `0` otherwise. -/
 theorem sum_star_finiteSplitting_lCoord_mul_toGL (e : Unit × n' ≃ Unit ⊕ (n ⊕ Unit))
     (a : 𝔸ᶠ[E]) (j : Unit × n') :
@@ -110,14 +115,14 @@ theorem sum_star_finiteSplitting_lCoord_mul_toGL (e : Unit × n' ≃ Unit ⊕ (n
 open scoped Classical in
 include hX in
 /-- **The first slice of the dual term along a line on the plane row datum, as an integral.** Let
-`D` split `S′` over `S` and `X` split `T′` over `T` along lines, both base-adapted, and let `μ` be
-a left invariant measure on `F` with `μ O = 1`. There is a unit `u` of `O` such that, for every
+`D` split `S′` over `S` and `X` split `T′` over `T` along lines, both base-adapted, and let `μ` be a
+left invariant measure on `F` with `μ O = 1`. There is a unit `u` of `O` such that, for every
 integral `b × n` matrix `y`, every finite adele `a` and every `y′` read through `π` as
-`Y I^∨ + v L^∨` in the dual adapted frame of `D`, the slice at `a lCoord_D` of the splitting of
-`Hom(S′, T′)` induced by `X` sends the plane row datum of `y` (read through `π`) at `y′` to
-`χ(u)⁻¹ χ⁻¹(π a) ∫_O χ⁻¹(w) ψ_F(π(ā) w) dμ(w)` times the standard row datum of `y` at `Y` (both
-read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `v` is integral, and to `0` otherwise. Here
-`χ⁻¹` is extended by zero off `O` and `ψ_F` is the character of `F` induced by `π`. -/
+`Y I^∨ + v L^∨` in the dual adapted frame of `D`, the slice at `a lCoord_D x_{S′}` of the splitting
+of `Hom(S′, T′)` induced by `X` sends the plane row datum of `y` (read through `π`) at `y′` to
+`χ(u)⁻¹ χ⁻¹(π a) ∫_O χ⁻¹(w) ψ_F(π(ā) w) dμ(w)` times the standard row datum of `y` at `Y` (both read
+in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `v` is integral, and to `0` otherwise. Here `χ⁻¹` is
+extended by zero off `O` and `ψ_F` is the character of `F` induced by `π`. -/
 theorem exists_sliceDatum_homTarget_planeRowDatum_eq_setIntegral [MeasurableSpace F]
     [BorelSpace F] (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O = 1) (σX : b ⊕ m ≃ n) :
     ∃ u : Oˣ, ∀ (y : Matrix b n O) (a : 𝔸ᶠ[E]) (Y : Matrix m n F) (v : m → F)
@@ -158,9 +163,9 @@ theorem exists_sliceDatum_homTarget_planeRowDatum_eq_setIntegral [MeasurableSpac
     rw [h_x, hy', hu]
   rw [sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec W μ h hμ
     (planeRowDatum hD h σ y χ hχ).val.continuous.measurable _ f _ y' c h_prod]
-  -- The character pairs `a lCoord_D` with the frame variable only along the first line.
+  -- The character pairs `a lCoord_D x_{S′}` with the frame variable only along the first line.
   have hj (j : Unit × n') : e j = .inl () ↔ j = e.symm (.inl ()) := e.eq_symm_apply.symm
-  rw [h.prod_setIntegral_addChar_mul_eq_of_ne W.selfDualAddChar hμ (e.symm (.inl ()))
+  rw [AddChar.prod_setIntegral_mul_eq_of_ne hμ (h.addChar W.selfDualAddChar) (e.symm (.inl ()))
     (fun j hj' ↦ by rw [sum_star_finiteSplitting_lCoord_mul_toGL hD h e a j]; simp [hj, hj'])
     (fun j hj' ↦ funext fun w ↦ by simp [f, hj, hj']), sum_star_finiteSplitting_lCoord_mul_toGL]
   simp only [f, c, Equiv.apply_symm_apply, ↓reduceIte, ReadsAt.addChar_apply]
@@ -173,7 +178,7 @@ over `S` and `X` split `T′` over `T` along lines, both base-adapted, and let `
 inflated on the units of `O` from a primitive character `η` of a finite quotient `R = O / ϖ O`.
 There is `γ` with `‖γ‖² = 1 / #R`, independent of `y`, such that, for every integral `b × n`
 matrix `y`, every finite adele `a` and every `y′` read through `π` as `Y I^∨ + v L^∨` in the dual
-adapted frame of `D`, the slice at `a lCoord_D` of the
+adapted frame of `D`, the slice at `a lCoord_D x_{S′}` of the
 splitting of `Hom(S′, T′)` induced by `X` sends the plane row datum of `y` (read through `π`) to
 `χ⁻¹(π a) γ χ(ϖ π(ā))` times the standard row datum of `y` at `Y` (both read in coordinates
 `σ_X : b ⊕ m ≃ n` of `S`) at `y′` when `v` is integral and `ϖ π(ā) ∈ O`, and to `0` otherwise.
@@ -200,28 +205,29 @@ theorem exists_sliceDatum_homTarget_planeRowDatum_eq {R : Type*} [CommRing R] [F
   obtain ⟨u, hu⟩ :=
     exists_sliceDatum_homTarget_planeRowDatum_eq_setIntegral hD hX h σ χ hχ W μ hμ σX
   -- The integral is a tame Gauss sum on the coordinate of the first line.
-  obtain ⟨γ, hγ, h_gauss⟩ := h.exists_inv_mul_setIntegral_invExtend_mul_addChar_eq
-    W.forall_selfDualAddChar_mul_eq_one_iff μ hμ χ hϖ hπR hker hη hχη u
+  obtain ⟨γ, hγ, h_gauss⟩ := exists_inv_mul_setIntegral_inv_mulChar_subring_mul_addChar_eq
+    (μ := μ) h.isOpen hμ hϖ hπR hker hη hχη
+    (h.forall_addChar_mul_eq_one_iff W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff) u
   refine ⟨γ, hγ, fun y a Y v y' hy' ↦ ?_⟩
   rw [hu y a Y v y' hy']
   linear_combination ((if ∀ i, v i ∈ O then 1 else 0) * O.invExtend χ (π a) *
     O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j))) *
-      h_gauss (π (star a))
+      h_gauss (O.invExtend χ) (O.invExtend_coe χ) (π (star a))
 
 open scoped Classical in
 include hD hX in
 /-- **The dual term along a line on the plane datum.** Let `D` split `S′` over `S` and `X` split
-`T′` over `T` along lines, both base-adapted, and let the slices of the splittings of
-`Hom(S′, T′)` and `Hom(S′, T)` induced by `X` and `D` have the mixed law, be nonzero at `0`, and
-send the vacuum to `c₁ vac` and `c₂ vac` at `0`. Let `π` read a set `P` of finite places disjoint
-from its conjugate, and let `χ` be tame: `χ⁻¹` is inflated on the units of `O` from a primitive
-character of a finite quotient `R = O / ϖ O`. There is `γ` with `‖γ‖² = 1 / #R`, independent of
-`y`, such that for every integral `b × n` matrix `y`, `λ₋(α)` sends the plane datum of `v` and
-`y` to `c_z c₂ χ⁻¹(π a) γ χ(ϖ π(ā))` times the local
-datum of `λ^ℝ₋(α_∞) v` and the standard row datum of `y` (read in coordinates `σ_X : b ⊕ m ≃ n`
-of `S`) when `ϖ π(ā) ∈ O`, and to `0` otherwise. Here `a = κ⁻¹ α_f` with `κ` the scaling idele
-of `W`, `χ⁻¹` is extended by zero off `O`, and `c_z = c₁` if `z = κ⁻¹ α_f lCoord_D` is integral
-at every place outside `P ∪ conj P` and `0` otherwise. -/
+`T′` over `T` along lines, both base-adapted, and let the slices of the splittings of `Hom(S′, T′)`
+and `Hom(S′, T)` induced by `X` and `D` have the mixed law, be nonzero at `0`, and send the vacuum
+to `c₁ vac` and `c₂ vac` at `0`. Let `π` read a set `P` of finite places disjoint from its
+conjugate, and let `χ` be tame: `χ⁻¹` is inflated on the units of `O` from a primitive character of
+a finite quotient `R = O / ϖ O`. There is `γ` with `‖γ‖² = 1 / #R`, independent of `y`, such that
+for every integral `b × n` matrix `y`, `λ₋(α)` sends the plane datum of `v` and `y` to
+`c_z c₂ χ⁻¹(π a) γ χ(ϖ π(ā))` times the local datum of `λ^ℝ₋(α_∞) v` and the standard row datum of
+`y` (read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `ϖ π(ā) ∈ O`, and to `0` otherwise. Here
+`a = κ⁻¹ α_f` with `κ` the scaling idele of `W`, `χ⁻¹` is extended by zero off `O`, and `c_z = c₁`
+if `z = κ⁻¹ α_f lCoord_D x_{S′}` is integral at every place outside `P ∪ conj P` and `0`
+otherwise. -/
 theorem exists_dualLineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : Type*}
     [CommRing R] [Fintype R] {ϖ : Fˣ} (hϖ : (ϖ : F) ∈ O) {πR : O →+* R}
     [IsLocalHom πR] (hπR : Function.Surjective πR)
@@ -260,7 +266,7 @@ theorem exists_dualLineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : T
     (LocallyConstant.mem_compactlySupported.1 Ψ.property)
   have hΨ₀ := h.isSchwartzBruhatAbove_comp (Φ := Ψ₀.val) Ψ₀.val.isLocallyConstant
     (LocallyConstant.mem_compactlySupported.1 Ψ₀.property)
-  -- The slice index of the first slice is `a lCoord_D`.
+  -- The slice index of the first slice is `a lCoord_D x_{S′}`.
   have h_z : W.α⁻¹ • vec (α.2 * D.finiteSplitting.lCoord)ᵀ =
       fun q ↦ a * D.finiteSplitting.lCoord () q.2 := by
     ext ⟨⟨⟩, j⟩
