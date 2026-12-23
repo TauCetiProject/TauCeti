@@ -22,8 +22,8 @@ equips `RingCat.sectionsSubring F` with its subspace topology inherited from `�
   `TauCeti.SectionsSubring.completeSpace`: when transition maps are continuous and coordinate rings
   are Hausdorff, `RingCat.sectionsSubring F` is closed; it is compact when the coordinate rings are
   also compact, and complete when they are complete uniform spaces.
-* `TauCeti.SectionsSubring.denseRange_of_forall_surjective_eval`: over a cofiltered diagram, any
-  map into `RingCat.sectionsSubring F` that surjects onto every coordinate has dense range.
+* `TauCeti.SectionsSubring.denseRange_of_forall_eval_comp_surjective`: over a cofiltered diagram,
+  any map into `RingCat.sectionsSubring F` that surjects onto every coordinate has dense range.
 * `TauCeti.SectionsSubring.restrictHomeomorph`: restriction to an initial subdiagram `G : K ⥤ J`
   is a homeomorphism preserving all retained coordinate evaluations.
 
@@ -103,7 +103,7 @@ variable {J : Type u} [Category.{w} J] (F : J ⥤ RingCat.{v}) [IsCofiltered J]
 
 /-- Over a cofiltered diagram, any map into `RingCat.sectionsSubring F` whose composition with
 every coordinate projection is surjective has dense range. -/
-theorem denseRange_of_forall_surjective_eval {H : Type*}
+theorem denseRange_of_forall_eval_comp_surjective {H : Type*}
     [∀ j, TopologicalSpace (F.obj j)] (φ : H → RingCat.sectionsSubring F)
     (hφ : ∀ j, Function.Surjective (eval F j ∘ φ)) : DenseRange φ := by
   rw [DenseRange, dense_iff_inter_open]

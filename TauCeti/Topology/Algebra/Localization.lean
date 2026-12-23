@@ -22,14 +22,16 @@ its universal property (`Localization.ringTopology_le_iff`), and deduces that an
 
 The subspace topology on `IsIdempotentElem.Corner` is provided by
 `TauCeti.Topology.Algebra.Ring.Corner`.
-When `R` carries an orthogonal family of idempotents `e : MaximalSpectrum R → R` with
-`e m ∉ m.asIdeal`, the algebraic equivalence between `(he.idem m).Corner` and
-`Localization.AtPrime m.asIdeal` is a homeomorphism
-(`OrthogonalIdempotents.cornerHomeomorphLocalizationAtPrime`). When `MaximalSpectrum R` is
-finite and `e` is complete, `CompleteOrthogonalIdempotents.toPiLocalizationHomeomorph` upgrades
-the product decomposition `R ≃ₐ[R] MaximalSpectrum.PiLocalization R` to a homeomorphism; in
-particular, compactness and Hausdorffness pass from `R` to each localization
-`Localization.AtPrime m.asIdeal`.
+When an idempotent `e` satisfies `e ∉ m.asIdeal` and `e ∈ n.asIdeal` for every maximal ideal
+`n ≠ m`, the algebraic equivalence between `he.Corner` and `Localization.AtPrime m.asIdeal` is a
+homeomorphism (`IsIdempotentElem.cornerHomeomorphLocalizationAtPrime`), transferring compactness and
+Hausdorffness to `Localization.AtPrime m.asIdeal`. When `R` carries an orthogonal family of
+idempotents `e : MaximalSpectrum R → R` with `e m ∉ m.asIdeal`, these specialize to
+`OrthogonalIdempotents.cornerHomeomorphLocalizationAtPrime`,
+`OrthogonalIdempotents.compactSpace_localizationAtPrime`, and
+`OrthogonalIdempotents.t2Space_localizationAtPrime`. When `MaximalSpectrum R` is finite and `e` is
+complete, `CompleteOrthogonalIdempotents.toPiLocalizationHomeomorph` upgrades the product
+decomposition `R ≃ₐ[R] MaximalSpectrum.PiLocalization R` to a homeomorphism.
 -/
 
 public section
@@ -78,6 +80,89 @@ theorem continuous_of_continuous_comp_algebraMap {R B : Type*} [CommRing R] [Top
 
 end Localization
 
+namespace IsIdempotentElem
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  {e : R} (he : IsIdempotentElem e)
+
+omit [IsTopologicalRing R] in
+/-- The equivalence between the corner `he.Corner` and `Localization.AtPrime m.asIdeal` is
+continuous. -/
+theorem continuous_cornerAlgEquivLocalizationAtPrime (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) :
+    Continuous (he.cornerAlgEquivLocalizationAtPrime m hm hn) := by
+  have hfun : (he.cornerAlgEquivLocalizationAtPrime m hm hn : he.Corner →
+      Localization.AtPrime m.asIdeal) =
+      (algebraMap R (Localization.AtPrime m.asIdeal)) ∘ (fun y : he.Corner ↦ y.val) :=
+    funext fun y ↦ he.cornerAlgEquivLocalizationAtPrime_apply m hm hn y
+  rw [hfun]
+  exact (Localization.continuous_algebraMap m.asIdeal.primeCompl).comp
+    (Corner.continuous_val he)
+
+/-- The inverse map from `Localization.AtPrime m.asIdeal` (with `Localization.ringTopology`) to the
+corner `he.Corner` is continuous. -/
+theorem continuous_cornerAlgEquivLocalizationAtPrime_symm (m : MaximalSpectrum R)
+    (hm : e ∉ m.asIdeal) (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) :
+    Continuous (he.cornerAlgEquivLocalizationAtPrime m hm hn).symm := by
+  refine Localization.continuous_of_continuous_comp_algebraMap
+    (he.cornerAlgEquivLocalizationAtPrime m hm hn).symm.toRingHom ?_
+  have heq :
+      ((he.cornerAlgEquivLocalizationAtPrime m hm hn).symm.toRingHom ∘
+        algebraMap R (Localization.AtPrime m.asIdeal)) =
+        fun x : R ↦ algebraMap R he.Corner x :=
+    funext fun x ↦ he.cornerAlgEquivLocalizationAtPrime_symm_algebraMap m hm hn x
+  rw [heq]
+  refine (Corner.continuous_iff he).mpr ?_
+  simp only [Corner.val_algebraMap, smul_eq_mul]
+  exact continuous_id.mul continuous_const
+
+/-- The canonical homeomorphism between the corner `he.Corner` and
+`Localization.AtPrime m.asIdeal` equipped with `Localization.ringTopology`. -/
+noncomputable def cornerHomeomorphLocalizationAtPrime (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) :
+    he.Corner ≃ₜ Localization.AtPrime m.asIdeal where
+  toEquiv := (he.cornerAlgEquivLocalizationAtPrime m hm hn).toEquiv
+  continuous_toFun := he.continuous_cornerAlgEquivLocalizationAtPrime m hm hn
+  continuous_invFun := he.continuous_cornerAlgEquivLocalizationAtPrime_symm m hm hn
+
+@[simp]
+theorem cornerHomeomorphLocalizationAtPrime_apply (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) (y : he.Corner) :
+    he.cornerHomeomorphLocalizationAtPrime m hm hn y =
+      he.cornerAlgEquivLocalizationAtPrime m hm hn y := by
+  rw [cornerHomeomorphLocalizationAtPrime]
+  rfl
+
+@[simp]
+theorem cornerHomeomorphLocalizationAtPrime_symm_apply (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) (z : Localization.AtPrime m.asIdeal) :
+    (he.cornerHomeomorphLocalizationAtPrime m hm hn).symm z =
+      (he.cornerAlgEquivLocalizationAtPrime m hm hn).symm z := by
+  rw [cornerHomeomorphLocalizationAtPrime]
+  rfl
+
+omit [IsTopologicalRing R] in
+include he in
+/-- When `R` is compact, `Localization.AtPrime m.asIdeal` is compact for
+`Localization.ringTopology`. -/
+theorem compactSpace_localizationAtPrime [CompactSpace R] (m : MaximalSpectrum R)
+    (hm : e ∉ m.asIdeal) (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) :
+    CompactSpace (Localization.AtPrime m.asIdeal) := by
+  have hsurj : Function.Surjective (algebraMap R (Localization.AtPrime m.asIdeal)) := fun z ↦
+    ⟨((he.cornerAlgEquivLocalizationAtPrime m hm hn).symm z).val, by
+      rw [← he.cornerAlgEquivLocalizationAtPrime_apply m hm hn, AlgEquiv.apply_symm_apply]⟩
+  exact ⟨hsurj.range_eq ▸ isCompact_range (Localization.continuous_algebraMap m.asIdeal.primeCompl)⟩
+
+include he in
+/-- When `R` is Hausdorff, `Localization.AtPrime m.asIdeal` is Hausdorff for
+`Localization.ringTopology`. -/
+theorem t2Space_localizationAtPrime [T2Space R] (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) :
+    T2Space (Localization.AtPrime m.asIdeal) :=
+  (he.cornerHomeomorphLocalizationAtPrime m hm hn).t2Space
+
+end IsIdempotentElem
+
 namespace OrthogonalIdempotents
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
@@ -88,71 +173,59 @@ omit [IsTopologicalRing R] in
 is continuous. -/
 theorem continuous_cornerAlgEquivLocalizationAtPrime (m : MaximalSpectrum R) :
     Continuous (he.cornerAlgEquivLocalizationAtPrime hmem m) := by
-  have hfun : (he.cornerAlgEquivLocalizationAtPrime hmem m : (he.idem m).Corner →
-      Localization.AtPrime m.asIdeal) =
-      (algebraMap R (Localization.AtPrime m.asIdeal)) ∘ (fun y : (he.idem m).Corner ↦ y.val) :=
-    funext fun y ↦ he.cornerAlgEquivLocalizationAtPrime_apply hmem m y
-  rw [hfun]
-  exact (Localization.continuous_algebraMap m.asIdeal.primeCompl).comp
-    (IsIdempotentElem.Corner.continuous_val (he.idem m))
+  rw [cornerAlgEquivLocalizationAtPrime_eq]
+  exact (he.idem m).continuous_cornerAlgEquivLocalizationAtPrime m (hmem m)
+    fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm
 
 /-- The inverse map from `Localization.AtPrime m.asIdeal` (with `Localization.ringTopology`) to the
 corner `(he.idem m).Corner` is continuous. -/
 theorem continuous_cornerAlgEquivLocalizationAtPrime_symm (m : MaximalSpectrum R) :
     Continuous (he.cornerAlgEquivLocalizationAtPrime hmem m).symm := by
-  refine Localization.continuous_of_continuous_comp_algebraMap
-    (he.cornerAlgEquivLocalizationAtPrime hmem m).symm.toRingHom ?_
-  have heq :
-      ((he.cornerAlgEquivLocalizationAtPrime hmem m).symm.toRingHom ∘
-        algebraMap R (Localization.AtPrime m.asIdeal)) =
-        fun x : R ↦ algebraMap R (he.idem m).Corner x :=
-    funext fun x ↦ he.cornerAlgEquivLocalizationAtPrime_symm_algebraMap hmem m x
-  rw [heq]
-  refine (IsIdempotentElem.Corner.continuous_iff (he.idem m)).mpr ?_
-  simp only [IsIdempotentElem.Corner.val_algebraMap, smul_eq_mul]
-  exact continuous_id.mul continuous_const
+  rw [cornerAlgEquivLocalizationAtPrime_eq]
+  exact (he.idem m).continuous_cornerAlgEquivLocalizationAtPrime_symm m (hmem m)
+    fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm
 
 /-- The canonical homeomorphism between the corner `(he.idem m).Corner` and
 `Localization.AtPrime m.asIdeal` equipped with `Localization.ringTopology`. -/
 noncomputable def cornerHomeomorphLocalizationAtPrime (m : MaximalSpectrum R) :
-    (he.idem m).Corner ≃ₜ Localization.AtPrime m.asIdeal where
-  toEquiv := (he.cornerAlgEquivLocalizationAtPrime hmem m).toEquiv
-  continuous_toFun := he.continuous_cornerAlgEquivLocalizationAtPrime hmem m
-  continuous_invFun := he.continuous_cornerAlgEquivLocalizationAtPrime_symm hmem m
+    (he.idem m).Corner ≃ₜ Localization.AtPrime m.asIdeal :=
+  (he.idem m).cornerHomeomorphLocalizationAtPrime m (hmem m)
+    fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm
 
 @[simp]
 theorem cornerHomeomorphLocalizationAtPrime_apply (m : MaximalSpectrum R)
     (y : (he.idem m).Corner) :
     he.cornerHomeomorphLocalizationAtPrime hmem m y =
       he.cornerAlgEquivLocalizationAtPrime hmem m y := by
-  rw [cornerHomeomorphLocalizationAtPrime]
-  rfl
+  rw [cornerAlgEquivLocalizationAtPrime_eq]
+  exact (he.idem m).cornerHomeomorphLocalizationAtPrime_apply m (hmem m)
+    (fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm) y
 
 @[simp]
 theorem cornerHomeomorphLocalizationAtPrime_symm_apply (m : MaximalSpectrum R)
     (z : Localization.AtPrime m.asIdeal) :
     (he.cornerHomeomorphLocalizationAtPrime hmem m).symm z =
       (he.cornerAlgEquivLocalizationAtPrime hmem m).symm z := by
-  rw [cornerHomeomorphLocalizationAtPrime]
-  rfl
+  rw [cornerAlgEquivLocalizationAtPrime_eq]
+  exact (he.idem m).cornerHomeomorphLocalizationAtPrime_symm_apply m (hmem m)
+    (fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm) z
 
 omit [IsTopologicalRing R] in
 include he hmem in
 /-- When `R` is compact, each localization `Localization.AtPrime m.asIdeal` is compact for
 `Localization.ringTopology`. -/
 theorem compactSpace_localizationAtPrime [CompactSpace R] (m : MaximalSpectrum R) :
-    CompactSpace (Localization.AtPrime m.asIdeal) := by
-  have hsurj : Function.Surjective (algebraMap R (Localization.AtPrime m.asIdeal)) := fun z ↦
-    ⟨((he.cornerAlgEquivLocalizationAtPrime hmem m).symm z).val, by
-      rw [← he.cornerAlgEquivLocalizationAtPrime_apply hmem m, AlgEquiv.apply_symm_apply]⟩
-  exact ⟨hsurj.range_eq ▸ isCompact_range (Localization.continuous_algebraMap m.asIdeal.primeCompl)⟩
+    CompactSpace (Localization.AtPrime m.asIdeal) :=
+  (he.idem m).compactSpace_localizationAtPrime m (hmem m)
+    fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm
 
 include he hmem in
 /-- When `R` is Hausdorff, each localization `Localization.AtPrime m.asIdeal` is Hausdorff for
 `Localization.ringTopology`. -/
 theorem t2Space_localizationAtPrime [T2Space R] (m : MaximalSpectrum R) :
     T2Space (Localization.AtPrime m.asIdeal) :=
-  (he.cornerHomeomorphLocalizationAtPrime hmem m).t2Space
+  (he.idem m).t2Space_localizationAtPrime m (hmem m)
+    fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm
 
 end OrthogonalIdempotents
 
@@ -169,7 +242,7 @@ theorem continuous_toPiLocalizationEquiv : Continuous (he.toPiLocalizationEquiv 
   refine continuous_pi fun m ↦ ?_
   have hfun : (fun x : R ↦ he.toPiLocalizationEquiv hmem x m) =
       algebraMap R (Localization.AtPrime m.asIdeal) :=
-    funext fun x ↦ he.toPiLocalizationEquiv_apply hmem x m
+    funext fun x ↦ he.toPiLocalizationEquiv_apply_apply hmem x m
   rw [hfun]
   exact Localization.continuous_algebraMap m.asIdeal.primeCompl
 

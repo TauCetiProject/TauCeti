@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.Ring.SectionsSubring.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Localization
 public import TauCeti.RingTheory.Spectrum.Maximal.Comap
 public import TauCeti.RingTheory.Spectrum.Maximal.Localization
+public import TauCeti.RingTheory.Spectrum.Prime.Finite
 
 /-!
 # Algebraic semilocal decomposition of cofiltered limits of finite rings
@@ -17,7 +18,7 @@ public import TauCeti.RingTheory.Spectrum.Maximal.Localization
 Let `F : J ⥤ CommRingCat.{v}` be a cofiltered diagram of finite commutative rings with surjective
 transitions, equipped with a compatible family of homomorphisms `q : F ⟶ const J A₀` into a base
 ring `A₀` that is surjective at a base index `j₀` (hence at every index,
-`TauCeti.SectionsSubring.surjective_app_of_surjective_app`) and whose kernels lie in the Jacobson
+`TauCeti.SectionsSubring.app_surjective_of_app_surjective`) and whose kernels lie in the Jacobson
 radicals of the coordinate rings `F.obj j`. Writing
 `T := TauCeti.SectionsSubring.commSectionsSubring F`, this file proves the algebraic semilocal
 decomposition of `T`:
@@ -36,9 +37,10 @@ decomposition of `T`:
   `TauCeti.SectionsSubring.finite_quotient_asIdeal`: `T` is semilocal and every quotient by a
   maximal ideal is finite.
 * `TauCeti.SectionsSubring.residualIdempotent` and `TauCeti.SectionsSubring.limitLocalIdempotent`:
-  the compatible tuple of local idempotents in `T` indexed by `MaximalSpectrum A₀` (and its
-  `j₀`-independent reindexing by `MaximalSpectrum T`), forming a complete orthogonal family of
-  idempotents (`TauCeti.SectionsSubring.completeOrthogonalIdempotents_residualIdempotent`,
+  the compatible tuple of local idempotents in `T` indexed by `MaximalSpectrum A₀` (recovering the
+  local idempotents of `A₀` under `baseMap`, `TauCeti.SectionsSubring.baseMap_residualIdempotent`),
+  and its `j₀`-independent reindexing by `MaximalSpectrum T`, forming a complete orthogonal family
+  of idempotents (`TauCeti.SectionsSubring.completeOrthogonalIdempotents_residualIdempotent`,
   `TauCeti.SectionsSubring.completeOrthogonalIdempotents_limitLocalIdempotent`).
 * `TauCeti.SectionsSubring.toPiLocalizationEquiv`: the canonical ring isomorphism
   `T ≃+* MaximalSpectrum.PiLocalization T`.
@@ -52,7 +54,7 @@ The topological counterparts live in `TauCeti.Topology.Algebra.Ring.SectionsSubr
 
 * T. Gee and J. Newton, *Patching and the completed homology of locally symmetric spaces*,
   Definition 2.1.11 and Lemma 2.1.14, pp. 10–11. The product decomposition is proved directly
-  without asserting the source's stronger `J`-adic conclusion.
+  without asserting the source's stronger Jacobson-radical-adic conclusion.
 -/
 
 public section
@@ -98,7 +100,7 @@ theorem baseMap_eq (j₀ j : J) : baseMap F q j₀ = baseMap F q j := by
 
 /-- In a cofiltered diagram with surjective transitions, if `q.app j₀` is surjective then
 `q.app j` is surjective for every index `j`. -/
-theorem surjective_app_of_surjective_app
+theorem app_surjective_of_app_surjective
     (hs : ∀ {i j} (g : i ⟶ j), Function.Surjective (F.map g).hom) {j₀ : J}
     (hq₀ : Function.Surjective (q.app j₀).hom) (j : J) :
     Function.Surjective (q.app j).hom := by
@@ -222,23 +224,19 @@ variable {J : Type u} [Category.{w} J] (F : J ⥤ CommRingCat.{v}) {A₀ : CommR
   (hq : ∀ j, Function.Surjective (q.app j).hom)
 
 private noncomputable def residualIdempotentCoord (m : MaximalSpectrum A₀) (j : J) : F.obj j :=
-  MaximalSpectrum.localIdempotent
-    ⟨m.asIdeal.comap (q.app j).hom, Ideal.comap_isMaximal_of_surjective _ (hq j)⟩
+  MaximalSpectrum.localIdempotent ((q.app j).hom.maximalSpectrumComap (hq j) m)
 
 include hs in
 private theorem map_residualIdempotentCoord {i j : J} (g : i ⟶ j) (m : MaximalSpectrum A₀) :
     (F.map g).hom (residualIdempotentCoord F q hq m i) = residualIdempotentCoord F q hq m j := by
-  have hcomap : (m.asIdeal.comap (q.app j).hom).comap (F.map g).hom =
-      m.asIdeal.comap (q.app i).hom := by
-    rw [Ideal.comap_comap, app_comp_map F q g]
+  have hm : (F.map g).hom.maximalSpectrumComap (hs g)
+      ((q.app j).hom.maximalSpectrumComap (hq j) m) =
+      (q.app i).hom.maximalSpectrumComap (hq i) m :=
+    MaximalSpectrum.ext <| by
+      simp only [RingHom.maximalSpectrumComap_asIdeal, Ideal.comap_comap, app_comp_map F q g]
   have hres := RingHom.map_localIdempotent_comap (F.map g).hom (hs g)
-    ⟨m.asIdeal.comap (q.app j).hom, Ideal.comap_isMaximal_of_surjective _ (hq j)⟩
-  have hm : (⟨(m.asIdeal.comap (q.app j).hom).comap (F.map g).hom,
-      Ideal.comap_isMaximal_of_surjective _ (hs g)⟩ : MaximalSpectrum (F.obj i)) =
-      ⟨m.asIdeal.comap (q.app i).hom, Ideal.comap_isMaximal_of_surjective _ (hq i)⟩ :=
-    MaximalSpectrum.ext hcomap
-  rw [residualIdempotentCoord, residualIdempotentCoord]
-  rw [← hm, hres]
+    ((q.app j).hom.maximalSpectrumComap (hq j) m)
+  rw [residualIdempotentCoord, residualIdempotentCoord, ← hm, hres]
 
 /-- The compatible tuple of local idempotents in the inverse-limit ring corresponding to a
 maximal ideal `m` of the finite base `A₀`. -/
@@ -251,26 +249,13 @@ maximal ideal. -/
 @[simp]
 theorem val_residualIdempotent (m : MaximalSpectrum A₀) (j : J) :
     (residualIdempotent F q hs hq m).val j =
-      MaximalSpectrum.localIdempotent
-        ⟨m.asIdeal.comap (q.app j).hom, Ideal.comap_isMaximal_of_surjective _ (hq j)⟩ := by
+      MaximalSpectrum.localIdempotent ((q.app j).hom.maximalSpectrumComap (hq j) m) := by
   simp only [residualIdempotent, residualIdempotentCoord]
 
 theorem eval_residualIdempotent (m : MaximalSpectrum A₀) (j : J) :
     eval (F ⋙ forget₂ CommRingCat RingCat) j (residualIdempotent F q hs hq m) =
-      MaximalSpectrum.localIdempotent
-        ⟨m.asIdeal.comap (q.app j).hom, Ideal.comap_isMaximal_of_surjective _ (hq j)⟩ := by
+      MaximalSpectrum.localIdempotent ((q.app j).hom.maximalSpectrumComap (hq j) m) := by
   rw [eval_apply, val_residualIdempotent]
-
-/-- Any element of the inverse-limit ring whose evaluations agree with those of
-`residualIdempotent` equals `residualIdempotent`. -/
-theorem eq_residualIdempotent_of_eval {m : MaximalSpectrum A₀} {x : commSectionsSubring F}
-    (hx : ∀ j,
-      eval (F ⋙ forget₂ CommRingCat RingCat) j x =
-        MaximalSpectrum.localIdempotent
-          ⟨m.asIdeal.comap (q.app j).hom, Ideal.comap_isMaximal_of_surjective _ (hq j)⟩) :
-    x = residualIdempotent F q hs hq m :=
-  (ext_iff (F ⋙ forget₂ CommRingCat RingCat)).mpr fun j ↦ by
-    rw [hx j, eval_residualIdempotent]
 
 /-- Each `residualIdempotent` is an idempotent of the inverse-limit ring. -/
 theorem isIdempotentElem_residualIdempotent (m : MaximalSpectrum A₀) :
@@ -287,12 +272,8 @@ theorem residualIdempotent_mul_of_ne {m n : MaximalSpectrum A₀} (h : m ≠ n) 
   funext j
   simp only [Subring.coe_mul, ZeroMemClass.coe_zero, Pi.mul_apply, Pi.zero_apply,
     val_residualIdempotent]
-  have hne : (⟨m.asIdeal.comap (q.app j).hom, Ideal.comap_isMaximal_of_surjective _ (hq j)⟩ :
-      MaximalSpectrum (F.obj j)) ≠
-      ⟨n.asIdeal.comap (q.app j).hom, Ideal.comap_isMaximal_of_surjective _ (hq j)⟩ :=
-    fun heq ↦ h <| MaximalSpectrum.ext <|
-      (Ideal.comap_injective_of_surjective _ (hq j)) (congrArg MaximalSpectrum.asIdeal heq)
-  exact MaximalSpectrum.localIdempotent_mul_of_ne hne
+  exact MaximalSpectrum.localIdempotent_mul_of_ne
+    (((q.app j).hom.maximalSpectrumComap_injective (hq j)).ne h)
 
 include hs hq in
 /-- The `residualIdempotent`s indexed by `MaximalSpectrum A₀` sum to `1`. -/
@@ -310,9 +291,10 @@ theorem sum_residualIdempotent [Fintype (MaximalSpectrum A₀)]
   let e : MaximalSpectrum A₀ ≃ MaximalSpectrum (F.obj j) :=
     (q.app j).hom.maximalSpectrumComapEquiv (hq j) (hr j)
   refine (Fintype.sum_equiv e _ (fun n ↦ MaximalSpectrum.localIdempotent n) fun m ↦ ?_).trans
-    MaximalSpectrum.sum_localIdempotent
+    (MaximalSpectrum.completeOrthogonalIdempotents_localIdempotent (R := F.obj j)).complete
   refine congrArg MaximalSpectrum.localIdempotent (MaximalSpectrum.ext ?_)
-  exact (RingHom.maximalSpectrumComapEquiv_apply_asIdeal (q.app j).hom (hq j) (hr j) m).symm
+  simp only [e, RingHom.maximalSpectrumComap_asIdeal,
+    RingHom.maximalSpectrumComapEquiv_apply_asIdeal]
 
 /-- The `residualIdempotent`s form a complete orthogonal family of idempotents in the
 inverse-limit ring. -/
@@ -323,6 +305,14 @@ theorem completeOrthogonalIdempotents_residualIdempotent [Fintype (MaximalSpectr
   ortho _ _ h := residualIdempotent_mul_of_ne F q hs hq h
   complete := sum_residualIdempotent F q hs hq hr
 
+/-- Applying `baseMap F q j₀` to `residualIdempotent F q hs hq m` recovers the local idempotent
+of `A₀` at `m`. -/
+theorem baseMap_residualIdempotent (j₀ : J) [DiscreteTopology (PrimeSpectrum A₀)]
+    (m : MaximalSpectrum A₀) :
+    baseMap F q j₀ (residualIdempotent F q hs hq m) = MaximalSpectrum.localIdempotent m := by
+  rw [baseMap_apply, val_residualIdempotent]
+  exact RingHom.map_localIdempotent_comap (R := F.obj j₀) (S := A₀) (q.app j₀).hom (hq j₀) m
+
 include hs hq in
 /-- The residual idempotent at `m` does not lie in the pullback maximal ideal
 `maximalSpectrumEquiv ... m`. -/
@@ -331,15 +321,27 @@ theorem residualIdempotent_notMem [IsCofilteredOrEmpty J] (j₀ : J)
     (m : MaximalSpectrum A₀) :
     residualIdempotent F q hs hq m ∉ (maximalSpectrumEquiv F q j₀ hs (hq j₀) hr m).asIdeal := by
   have : Finite A₀ := Finite.of_surjective _ (hq j₀)
-  let q₀ : F.obj j₀ →+* A₀ := (q.app j₀).hom
-  have hmap : q₀ (MaximalSpectrum.localIdempotent
-      ⟨m.asIdeal.comap q₀, Ideal.comap_isMaximal_of_surjective _ (hq j₀)⟩) =
-      MaximalSpectrum.localIdempotent m :=
-    RingHom.map_localIdempotent_comap q₀ (hq j₀) m
-  dsimp only [q₀] at hmap
-  rw [maximalSpectrumEquiv_apply_asIdeal, Ideal.mem_comap, baseMap, RingHom.comp_apply,
-    eval_residualIdempotent, hmap]
+  rw [maximalSpectrumEquiv_apply_asIdeal, Ideal.mem_comap, baseMap_residualIdempotent]
   exact MaximalSpectrum.localIdempotent_notMem m
+
+include hs hq in
+private theorem residualIdempotent_mem_of_ne [IsCofilteredOrEmpty J] (j₀ : J)
+    (hr : ∀ j, RingHom.ker (q.app j).hom ≤ Ideal.jacobson (⊥ : Ideal (F.obj j)))
+    (m : MaximalSpectrum A₀) {N : MaximalSpectrum (commSectionsSubring F)}
+    (hN : N ≠ maximalSpectrumEquiv F q j₀ hs (hq j₀) hr m) :
+    residualIdempotent F q hs hq m ∈ N.asIdeal := by
+  let e := maximalSpectrumEquiv F q j₀ hs (hq j₀) hr
+  let n := e.symm N
+  have hmn : m ≠ n := fun h ↦ hN (by
+    change N = e m
+    rw [h, e.apply_symm_apply])
+  have h0 : residualIdempotent F q hs hq m * residualIdempotent F q hs hq n ∈ N.asIdeal := by
+    rw [residualIdempotent_mul_of_ne F q hs hq hmn]
+    exact Ideal.zero_mem _
+  have hn : residualIdempotent F q hs hq n ∉ N.asIdeal := by
+    have h := residualIdempotent_notMem F q hs hq j₀ hr n
+    simpa only [n, e, Equiv.apply_symm_apply] using h
+  exact (N.isMaximal.isPrime.mem_or_mem h0).resolve_right hn
 
 end ResidualIdempotent
 
@@ -355,7 +357,7 @@ variable {J : Type u} [Category.{w} J] (F : J ⥤ CommRingCat.{v}) {A₀ : CommR
 `MaximalSpectrum (commSectionsSubring F)`. -/
 noncomputable def limitLocalIdempotent
     (M : MaximalSpectrum (commSectionsSubring F)) : commSectionsSubring F :=
-  residualIdempotent F q hs (surjective_app_of_surjective_app F q hs hq₀)
+  residualIdempotent F q hs (app_surjective_of_app_surjective F q hs hq₀)
     ((maximalSpectrumEquiv F q j₀ hs hq₀ hr).symm M)
 
 /-- At `maximalSpectrumEquiv F q j₀ hs hq₀ hr m`, `limitLocalIdempotent` agrees with
@@ -363,9 +365,9 @@ noncomputable def limitLocalIdempotent
 @[simp]
 theorem limitLocalIdempotent_maximalSpectrumEquiv (m : MaximalSpectrum A₀) :
     limitLocalIdempotent F q j₀ hs hq₀ hr (maximalSpectrumEquiv F q j₀ hs hq₀ hr m) =
-      residualIdempotent F q hs (surjective_app_of_surjective_app F q hs hq₀) m := by
+      residualIdempotent F q hs (app_surjective_of_app_surjective F q hs hq₀) m := by
   dsimp only [limitLocalIdempotent]
-  exact congrArg (residualIdempotent F q hs (surjective_app_of_surjective_app F q hs hq₀))
+  exact congrArg (residualIdempotent F q hs (app_surjective_of_app_surjective F q hs hq₀))
     ((maximalSpectrumEquiv F q j₀ hs hq₀ hr).symm_apply_apply m)
 
 /-- `limitLocalIdempotent` does not depend on the choice of base index `j₀`. -/
@@ -385,61 +387,56 @@ theorem completeOrthogonalIdempotents_limitLocalIdempotent
   let e := maximalSpectrumEquiv F q j₀ hs hq₀ hr
   exact (CompleteOrthogonalIdempotents.equiv e.symm).mpr
     (completeOrthogonalIdempotents_residualIdempotent F q hs
-      (surjective_app_of_surjective_app F q hs hq₀) hr)
+      (app_surjective_of_app_surjective F q hs hq₀) hr)
 
 /-- The idempotent `limitLocalIdempotent ... M` does not lie in `M.asIdeal`. -/
 theorem limitLocalIdempotent_notMem (M : MaximalSpectrum (commSectionsSubring F)) :
     limitLocalIdempotent F q j₀ hs hq₀ hr M ∉ M.asIdeal := by
   let e := maximalSpectrumEquiv F q j₀ hs hq₀ hr
-  have h := residualIdempotent_notMem F q hs (surjective_app_of_surjective_app F q hs hq₀)
+  have h := residualIdempotent_notMem F q hs (app_surjective_of_app_surjective F q hs hq₀)
     j₀ hr (e.symm M)
   simpa [limitLocalIdempotent, e] using h
 
 /-- The canonical ring isomorphism between the inverse-limit ring and the product of its
 localizations at all maximal ideals. -/
-@[expose] noncomputable def toPiLocalizationEquiv :
+noncomputable def toPiLocalizationEquiv :
     commSectionsSubring F ≃+* MaximalSpectrum.PiLocalization (commSectionsSubring F) :=
   letI := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
   ((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr).toPiLocalizationEquiv
     (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)).toRingEquiv
 
 @[simp]
-theorem toPiLocalizationEquiv_apply (x : commSectionsSubring F)
+theorem toPiLocalizationEquiv_apply_apply (x : commSectionsSubring F)
     (m : MaximalSpectrum (commSectionsSubring F)) :
     toPiLocalizationEquiv F q j₀ hs hq₀ hr x m =
       algebraMap (commSectionsSubring F) (Localization.AtPrime m.asIdeal) x := by
   let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
   rw [toPiLocalizationEquiv, AlgEquiv.coe_toRingEquiv]
-  exact CompleteOrthogonalIdempotents.toPiLocalizationEquiv_apply _ _ x m
+  exact CompleteOrthogonalIdempotents.toPiLocalizationEquiv_apply_apply _ _ x m
 
 /-- Multiplication by the residual idempotent `residualIdempotent F q hs hq m` identifies the
 corner ring `(isIdempotentElem_residualIdempotent F q hs hq m).Corner` with the localization
 factor at `maximalSpectrumEquiv F q j₀ hs hq₀ hr m`. -/
-@[expose] noncomputable def residualCornerEquivLocalizationAtPrime (m : MaximalSpectrum A₀) :
+noncomputable def residualCornerEquivLocalizationAtPrime (m : MaximalSpectrum A₀) :
     (isIdempotentElem_residualIdempotent F q hs
-        (surjective_app_of_surjective_app F q hs hq₀) m).Corner ≃+*
+        (app_surjective_of_app_surjective F q hs hq₀) m).Corner ≃+*
       Localization.AtPrime (maximalSpectrumEquiv F q j₀ hs hq₀ hr m).asIdeal :=
-  letI := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
-  let e := maximalSpectrumEquiv F q j₀ hs hq₀ hr
-  have hc := completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr
   ((isIdempotentElem_residualIdempotent F q hs
-        (surjective_app_of_surjective_app F q hs hq₀) m).cornerEquiv (hc.idem (e m))
-      (RingEquiv.refl (commSectionsSubring F))
-      ((RingEquiv.refl_apply (commSectionsSubring F) _).trans
-        (limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m).symm)).trans
-    (hc.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime
-      (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr) (e m)).toRingEquiv
+      (app_surjective_of_app_surjective F q hs hq₀) m).cornerAlgEquivLocalizationAtPrime
+    (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)
+    (residualIdempotent_notMem F q hs (app_surjective_of_app_surjective F q hs hq₀) j₀ hr m)
+    (fun _ hN ↦ residualIdempotent_mem_of_ne F q hs
+      (app_surjective_of_app_surjective F q hs hq₀) j₀ hr m hN)).toRingEquiv
 
 @[simp]
 theorem residualCornerEquivLocalizationAtPrime_apply (m : MaximalSpectrum A₀)
     (y : (isIdempotentElem_residualIdempotent F q hs
-        (surjective_app_of_surjective_app F q hs hq₀) m).Corner) :
+        (app_surjective_of_app_surjective F q hs hq₀) m).Corner) :
     residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m y =
       algebraMap (commSectionsSubring F)
         (Localization.AtPrime (maximalSpectrumEquiv F q j₀ hs hq₀ hr m).asIdeal) y.val := by
-  rw [residualCornerEquivLocalizationAtPrime, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
-    OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_apply,
-    IsIdempotentElem.val_cornerEquiv_apply, RingEquiv.refl_apply]
+  rw [residualCornerEquivLocalizationAtPrime, AlgEquiv.coe_toRingEquiv,
+    IsIdempotentElem.cornerAlgEquivLocalizationAtPrime_apply]
 
 @[simp]
 theorem residualCornerEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpectrum A₀)
@@ -449,10 +446,9 @@ theorem residualCornerEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpect
           (Localization.AtPrime (maximalSpectrumEquiv F q j₀ hs hq₀ hr m).asIdeal) x) =
       algebraMap (commSectionsSubring F)
         (isIdempotentElem_residualIdempotent F q hs
-          (surjective_app_of_surjective_app F q hs hq₀) m).Corner x := by
-  let := fintypeMaximalSpectrum F q j₀ hs hq₀ hr
-  apply Subtype.ext
-  simp [residualCornerEquivLocalizationAtPrime]
+          (app_surjective_of_app_surjective F q hs hq₀) m).Corner x := by
+  rw [residualCornerEquivLocalizationAtPrime, AlgEquiv.toRingEquiv_symm, AlgEquiv.coe_toRingEquiv]
+  exact IsIdempotentElem.cornerAlgEquivLocalizationAtPrime_symm_algebraMap _ _ _ _ x
 
 /-- The inverse of `toPiLocalizationEquiv` sums the lifted residual corner components over
 `MaximalSpectrum A₀`. -/
@@ -471,7 +467,23 @@ theorem toPiLocalizationEquiv_symm_apply [Fintype (MaximalSpectrum A₀)]
     (((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
       hr).toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime
       (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr) M).symm (y M)).val) fun m ↦ ?_
-  simp [residualCornerEquivLocalizationAtPrime, e]
+  let v := ((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
+    hr).toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime
+    (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr) (e m)).symm (y (e m))
+  let w : (isIdempotentElem_residualIdempotent F q hs
+      (app_surjective_of_app_surjective F q hs hq₀) m).Corner :=
+    ⟨v.val, by
+      rw [← limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs hq₀ hr m]
+      exact v.property⟩
+  have heq : (residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m).symm (y (e m)) = w := by
+    apply (residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m).injective
+    rw [RingEquiv.apply_symm_apply, residualCornerEquivLocalizationAtPrime_apply]
+    have hv := ((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀
+      hr).toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime
+      (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr) (e m)).apply_symm_apply (y (e m))
+    rw [OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime_apply] at hv
+    exact hv.symm
+  exact congrArg Subtype.val heq
 
 end Decomposition
 

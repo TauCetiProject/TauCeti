@@ -37,7 +37,7 @@ section Semigroup
 variable {R : Type*} [Semigroup R] {e : R} (he : IsIdempotentElem e)
 
 instance instTopologicalSpace [TopologicalSpace R] : TopologicalSpace he.Corner :=
-  TopologicalSpace.induced (fun y : he.Corner ↦ y.val) inferInstance
+  inferInstanceAs <| TopologicalSpace (Subsemigroup.corner e)
 
 /-- The inclusion `he.Corner → R` is a topological inducing map. -/
 theorem isInducing_val [TopologicalSpace R] :
@@ -70,12 +70,8 @@ section NonUnitalRing
 variable {R : Type*} [NonUnitalRing R] {e : R} (he : IsIdempotentElem e)
 
 instance instIsTopologicalRing [TopologicalSpace R] [IsTopologicalRing R] :
-    IsTopologicalRing he.Corner where
-  continuous_add := (continuous_iff he).mpr
-    ((continuous_val he).fst'.add (continuous_val he).snd')
-  continuous_mul := (continuous_iff he).mpr
-    ((continuous_val he).fst'.mul (continuous_val he).snd')
-  continuous_neg := (continuous_iff he).mpr (continuous_val he).neg
+    IsTopologicalRing he.Corner :=
+  inferInstanceAs <| IsTopologicalRing (NonUnitalRing.corner e)
 
 end NonUnitalRing
 

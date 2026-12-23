@@ -5,19 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Spectrum.Maximal.Localization
-public import Mathlib.Tactic.LinearCombination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import TauCeti.RingTheory.Idempotents.Localization
 
 /-!
-# Localization at maximal ideals via complete orthogonal idempotents
+# Localization at maximal ideals via orthogonal idempotents
 
-When a commutative ring `R` carries an orthogonal family of idempotents `e : MaximalSpectrum R → R`
-such that `e m ∉ m.asIdeal` for every maximal ideal `m`, each idempotent `e m` vanishes in every
-maximal ideal `n ≠ m` (`OrthogonalIdempotents.mem_asIdeal_of_ne`), and the corner ring `e_m R`
-(`(he.idem m).Corner`) is canonically a localization of `R` at `m.asIdeal`
-(`OrthogonalIdempotents.isLocalization_corner`,
+For a single idempotent `e` of a commutative ring `R` and a maximal ideal `m` such that
+`e ∉ m.asIdeal` and `e ∈ n.asIdeal` for every maximal ideal `n ≠ m`, the corner ring `eRe`
+(`he.Corner`) is canonically a localization of `R` at `m.asIdeal`
+(`IsIdempotentElem.isLocalization_corner`,
+`IsIdempotentElem.cornerAlgEquivLocalizationAtPrime`), derived from
+`IsIdempotentElem.isLocalizedModule_smulTopRetraction`.
+
+When `R` carries an orthogonal family of idempotents `e : MaximalSpectrum R → R` such that
+`e m ∉ m.asIdeal` for every maximal ideal `m`, each idempotent `e m` vanishes in every maximal
+ideal `n ≠ m` (`OrthogonalIdempotents.mem_asIdeal_of_ne`), specializing the single-idempotent
+results (`OrthogonalIdempotents.isLocalization_corner`,
 `OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime`). When `MaximalSpectrum R` is finite and
 `e` is complete (`CompleteOrthogonalIdempotents e`), composing Mathlib's corner-product
 decomposition (`CompleteOrthogonalIdempotents.ringEquivOfIsMulCentral`, wrapped as
@@ -31,6 +38,66 @@ The companion local idempotent construction for rings with discrete prime spectr
 -/
 
 public section
+
+open scoped Pointwise
+
+namespace IsIdempotentElem
+
+variable {R : Type*} [CommRing R] {e : R} (he : IsIdempotentElem e)
+
+/-- If an idempotent `e` of a commutative ring `R` satisfies `e ∉ m.asIdeal` and `e ∈ n.asIdeal`
+for every maximal ideal `n ≠ m`, then the corner `he.Corner` is a localization of `R` at
+`m.asIdeal`. -/
+theorem isLocalization_corner (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) :
+    IsLocalization.AtPrime he.Corner m.asIdeal := by
+  have hmod := he.isLocalizedModule_smulTopRetraction (M := R) m.asIdeal hm
+    fun 𝔫 h𝔫 he𝔫 hne ↦
+      absurd (hn ⟨𝔫, h𝔫⟩ fun h ↦ hne (congrArg MaximalSpectrum.asIdeal h)) he𝔫
+  have hsub : e • (⊤ : Submodule R R) = TauCeti.cornerSubmodule R e e := by
+    ext x
+    rw [he.mem_smul_top_iff_smul_eq_self, TauCeti.mem_cornerSubmodule_iff R he he, smul_eq_mul]
+    exact ⟨fun h ↦ by rw [h, mul_comm, h], fun h ↦ by
+      conv_lhs => rw [← h]
+      rw [← mul_assoc, ← mul_assoc, he.eq, h]⟩
+  let eLin : ↥(e • (⊤ : Submodule R R)) ≃ₗ[R] he.Corner :=
+    (LinearEquiv.ofEq _ _ hsub).trans (he.cornerLinearEquivCornerSubmodule (R := R)).symm
+  have hcomp : eLin.toLinearMap ∘ₗ TauCeti.smulTopRetraction (S := R) e =
+      Algebra.linearMap R he.Corner :=
+    LinearMap.ext fun r ↦ Subtype.ext <| by
+      simp [eLin, TauCeti.coe_smulTopRetraction_apply, smul_eq_mul, mul_comm]
+  have hloc : IsLocalizedModule m.asIdeal.primeCompl (Algebra.linearMap R he.Corner) :=
+    hcomp ▸ IsLocalizedModule.of_linearEquiv m.asIdeal.primeCompl
+      (TauCeti.smulTopRetraction (S := R) e) eLin
+  exact (isLocalizedModule_iff_isLocalization' m.asIdeal.primeCompl he.Corner).mp hloc
+
+/-- The canonical `R`-algebra equivalence between the corner `he.Corner` and
+`Localization.AtPrime m.asIdeal` when `e ∉ m.asIdeal` and `e ∈ n.asIdeal` for all maximal
+`n ≠ m`. -/
+noncomputable def cornerAlgEquivLocalizationAtPrime (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) :
+    he.Corner ≃ₐ[R] Localization.AtPrime m.asIdeal :=
+  letI := he.isLocalization_corner m hm hn
+  IsLocalization.algEquiv m.asIdeal.primeCompl he.Corner (Localization.AtPrime m.asIdeal)
+
+@[simp]
+theorem cornerAlgEquivLocalizationAtPrime_apply (m : MaximalSpectrum R) (hm : e ∉ m.asIdeal)
+    (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) (y : he.Corner) :
+    he.cornerAlgEquivLocalizationAtPrime m hm hn y =
+      algebraMap R (Localization.AtPrime m.asIdeal) y.val := by
+  have hy : algebraMap R he.Corner y.val = y := Subtype.ext <| by
+    simp only [Corner.val_algebraMap, smul_eq_mul, he.corner_val_mul]
+  conv_lhs => rw [← hy]
+  exact (he.cornerAlgEquivLocalizationAtPrime m hm hn).commutes y.val
+
+theorem cornerAlgEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpectrum R)
+    (hm : e ∉ m.asIdeal) (hn : ∀ n : MaximalSpectrum R, n ≠ m → e ∈ n.asIdeal) (x : R) :
+    (he.cornerAlgEquivLocalizationAtPrime m hm hn).symm
+        (algebraMap R (Localization.AtPrime m.asIdeal) x) =
+      algebraMap R he.Corner x :=
+  (he.cornerAlgEquivLocalizationAtPrime m hm hn).symm.commutes x
+
+end IsIdempotentElem
 
 namespace OrthogonalIdempotents
 
@@ -47,60 +114,37 @@ theorem mem_asIdeal_of_ne {m n : MaximalSpectrum R} (hmn : m ≠ n) : e m ∈ n.
 /-- When an orthogonal family of idempotents `e : MaximalSpectrum R → R` satisfies
 `e m ∉ m.asIdeal`, the corner `(he.idem m).Corner` is a localization of `R` at `m.asIdeal`. -/
 theorem isLocalization_corner (m : MaximalSpectrum R) :
-    IsLocalization.AtPrime (he.idem m).Corner m.asIdeal where
-  map_units s := by
-    -- The ideal generated by `s` and `1 - e m` lies in no maximal ideal, hence is `⊤`.
-    have htop : Ideal.span {(s : R), 1 - e m} = ⊤ := by
-      by_contra hne
-      obtain ⟨P, hP, hle⟩ := Ideal.exists_le_maximal _ hne
-      have hsP : (s : R) ∈ P := hle (Ideal.subset_span (by simp))
-      have h1e : 1 - e m ∈ P := hle (Ideal.subset_span (by simp))
-      have heP : e m ∉ P := fun h ↦
-        hP.ne_top ((Ideal.eq_top_iff_one _).mpr (by simpa using add_mem h1e h))
-      have hPm : (⟨P, hP⟩ : MaximalSpectrum R) = m := by
-        by_contra hne'
-        exact heP (he.mem_asIdeal_of_ne hmem (Ne.symm hne'))
-      exact s.property (hPm ▸ hsP)
-    rw [Ideal.eq_top_iff_one, Ideal.mem_span_pair] at htop
-    obtain ⟨a, b, hab⟩ := htop
-    refine isUnit_iff_exists_inv.mpr ⟨algebraMap R (he.idem m).Corner a, Subtype.ext ?_⟩
-    simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_algebraMap,
-      smul_eq_mul, IsIdempotentElem.Corner.val_one]
-    linear_combination (a * (s : R) + b) * (he.idem m).eq + e m * hab
-  surj y := ⟨⟨y.val, 1⟩, Subtype.ext <| by
-    simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.Corner.val_algebraMap,
-      Submonoid.coe_one, smul_eq_mul, one_mul, (he.idem m).corner_val_mul]⟩
-  exists_of_eq {x₁ x₂} h := ⟨⟨e m, hmem m⟩, by
-    simpa only [Submonoid.smul_def, smul_eq_mul, IsIdempotentElem.Corner.val_algebraMap,
-      mul_comm (e m)] using congrArg Subtype.val h⟩
+    IsLocalization.AtPrime (he.idem m).Corner m.asIdeal :=
+  (he.idem m).isLocalization_corner m (hmem m) fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm
 
 /-- The canonical `R`-algebra equivalence between the corner `(he.idem m).Corner` and
 `Localization.AtPrime m.asIdeal`. -/
 noncomputable def cornerAlgEquivLocalizationAtPrime (m : MaximalSpectrum R) :
     (he.idem m).Corner ≃ₐ[R] Localization.AtPrime m.asIdeal :=
-  letI := he.isLocalization_corner hmem m
-  IsLocalization.algEquiv m.asIdeal.primeCompl (he.idem m).Corner (Localization.AtPrime m.asIdeal)
+  (he.idem m).cornerAlgEquivLocalizationAtPrime m (hmem m)
+    fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm
 
-theorem cornerAlgEquivLocalizationAtPrime_algebraMap (m : MaximalSpectrum R) (x : R) :
-    he.cornerAlgEquivLocalizationAtPrime hmem m (algebraMap R (he.idem m).Corner x) =
-      algebraMap R (Localization.AtPrime m.asIdeal) x :=
-  (he.cornerAlgEquivLocalizationAtPrime hmem m).commutes x
+/-- `OrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime` is the single-idempotent corner
+equivalence applied to `he.idem m`. -/
+theorem cornerAlgEquivLocalizationAtPrime_eq (m : MaximalSpectrum R) :
+    he.cornerAlgEquivLocalizationAtPrime hmem m =
+      (he.idem m).cornerAlgEquivLocalizationAtPrime m (hmem m)
+        fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm := (rfl)
 
 @[simp]
 theorem cornerAlgEquivLocalizationAtPrime_apply (m : MaximalSpectrum R)
     (y : (he.idem m).Corner) :
     he.cornerAlgEquivLocalizationAtPrime hmem m y =
-      algebraMap R (Localization.AtPrime m.asIdeal) y.val := by
-  have hy : algebraMap R (he.idem m).Corner y.val = y := Subtype.ext <| by
-    simp only [IsIdempotentElem.Corner.val_algebraMap, smul_eq_mul, (he.idem m).corner_val_mul]
-  conv_lhs => rw [← hy]
-  exact he.cornerAlgEquivLocalizationAtPrime_algebraMap hmem m y.val
+      algebraMap R (Localization.AtPrime m.asIdeal) y.val :=
+  (he.idem m).cornerAlgEquivLocalizationAtPrime_apply m (hmem m)
+    (fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm) y
 
 theorem cornerAlgEquivLocalizationAtPrime_symm_algebraMap (m : MaximalSpectrum R) (x : R) :
     (he.cornerAlgEquivLocalizationAtPrime hmem m).symm
         (algebraMap R (Localization.AtPrime m.asIdeal) x) =
       algebraMap R (he.idem m).Corner x :=
-  (he.cornerAlgEquivLocalizationAtPrime hmem m).symm.commutes x
+  (he.idem m).cornerAlgEquivLocalizationAtPrime_symm_algebraMap m (hmem m)
+    (fun _ hnm ↦ he.mem_asIdeal_of_ne hmem hnm.symm) x
 
 end OrthogonalIdempotents
 
@@ -120,7 +164,7 @@ noncomputable def toPiLocalizationEquiv : R ≃ₐ[R] MaximalSpectrum.PiLocaliza
       he.toOrthogonalIdempotents.cornerAlgEquivLocalizationAtPrime hmem m)
 
 @[simp]
-theorem toPiLocalizationEquiv_apply (x : R) (m : MaximalSpectrum R) :
+theorem toPiLocalizationEquiv_apply_apply (x : R) (m : MaximalSpectrum R) :
     he.toPiLocalizationEquiv hmem x m = algebraMap R (Localization.AtPrime m.asIdeal) x := by
   simpa only [Algebra.algebraMap_self, RingHom.id_apply, Pi.algebraMap_apply] using
     congr_fun ((he.toPiLocalizationEquiv hmem).commutes x) m

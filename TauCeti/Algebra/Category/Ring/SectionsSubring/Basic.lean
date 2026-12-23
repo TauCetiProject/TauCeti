@@ -135,19 +135,15 @@ theorem isUnit_iff {x : RingCat.sectionsSubring F} :
   choose u hu using hx
   have hinv : (fun j ↦ (↑(u j)⁻¹ : F.obj j)) ∈ RingCat.sectionsSubring F := by
     intro i j g
-    have hmap : (F.map g).hom (u i : F.obj i) = (u j : F.obj j) := by
-      rw [hu i, hu j]
-      exact map_eval F g x
-    calc (F.map g).hom ↑(u i)⁻¹ = (F.map g).hom ↑(u i)⁻¹ * ((u j : F.obj j) * ↑(u j)⁻¹) := by
-          simp
-      _ = ((F.map g).hom ↑(u i)⁻¹ * (F.map g).hom (u i : F.obj i)) * ↑(u j)⁻¹ := by
-          rw [hmap, mul_assoc]
-      _ = ↑(u j)⁻¹ := by
-          rw [← map_mul, Units.inv_mul, map_one, one_mul]
-  refine isUnit_iff_exists.mpr ⟨⟨_, hinv⟩, Subtype.ext (funext fun j ↦ ?_),
-    Subtype.ext (funext fun j ↦ ?_)⟩
-  · simp [← eval_apply F j x, ← hu j]
-  · simp [← eval_apply F j x, ← hu j]
+    have hmap : Units.map (F.map g).hom.toMonoidHom (u i) = u j :=
+      Units.ext <| by
+        rw [Units.coe_map, hu i, hu j]
+        exact map_eval F g x
+    dsimp only
+    rw [← hmap, Units.coe_map_inv]
+    rfl
+  refine isUnit_iff_exists.mpr ⟨⟨_, hinv⟩, ?_, ?_⟩ <;>
+    exact Subtype.ext (funext fun j ↦ by simp [← eval_apply F j x, ← hu j])
 
 /-- `RingCat.sectionsSubring F` has carrier `(F ⋙ forget RingCat).sections` by definition in
 Mathlib; this equivalence makes the identification explicit. -/
