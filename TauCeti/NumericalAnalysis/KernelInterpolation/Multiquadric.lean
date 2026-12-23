@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.NumericalAnalysis.KernelInterpolation.Micchelli
 
@@ -123,35 +124,6 @@ theorem isCondPosDef_power {β : ℝ} (hβ : 0 < β) (hβn : ∀ n : ℕ, β ≠
   push_cast
   ring
 
-/-- The derivative of order `k + 1` of `t ^ k log t` is `k! / t`, also at `t = 0`, where both sides
-are `0` by convention. -/
-private theorem iteratedDeriv_succ_pow_mul_log (k : ℕ) (t : ℝ) :
-    iteratedDeriv (k + 1) (fun t ↦ t ^ k * Real.log t) t = k.factorial / t := by
-  obtain rfl | ht := eq_or_ne t 0
-  · -- At `0`, the derivative of odd order of an even function, or of even order of an odd one.
-    have hneg : (fun t : ℝ ↦ (-t) ^ k * Real.log (-t)) =
-        fun t ↦ (-1) ^ k * (t ^ k * Real.log t) := by
-      ext t
-      rw [neg_pow, Real.log_neg_eq_log, mul_assoc]
-    have h := iteratedDeriv_comp_neg (k + 1) (fun t : ℝ ↦ t ^ k * Real.log t) 0
-    rw [hneg, iteratedDeriv_const_mul_field, pow_succ, neg_zero, smul_eq_mul] at h
-    obtain h1 | h1 := neg_one_pow_eq_or ℝ k <;> rw [h1] at h <;> rw [div_zero] <;> linarith
-  induction k generalizing t with
-  | zero => simp
-  | succ k ih =>
-    have hev : deriv (fun t ↦ t ^ (k + 1) * Real.log t) =ᶠ[𝓝 t]
-        fun t ↦ (k + 1) * (t ^ k * Real.log t) + t ^ k := by
-      filter_upwards [isOpen_ne.mem_nhds ht] with s hs
-      rw [((hasDerivAt_pow (k + 1) s).fun_mul (Real.hasDerivAt_log hs)).deriv]
-      field_simp
-      simp
-      ring
-    rw [iteratedDeriv_succ', hev.iteratedDeriv_eq, iteratedDeriv_fun_add,
-      iteratedDeriv_const_mul_field, ih _ ht]
-    · simp [iteratedDeriv_pow, Nat.descFactorial_succ, Nat.factorial_succ, mul_div_assoc]
-    · exact contDiffAt_const.mul ((contDiffAt_id.pow k).mul (Real.contDiffAt_log.2 ht))
-    · exact contDiffAt_id.pow k
-
 /-- **Thin-plate splines.** For `k ≥ 1`, the kernel `(-1) ^ (k + 1) ‖x - y‖ ^ (2k) log ‖x - y‖` is
 conditionally positive definite of order `k + 1` on every `ℝᵈ`. The diagonal value is `0`, since
 `Real.log 0 = 0`. -/
@@ -172,7 +144,7 @@ theorem isCondPosDef_thinPlate {k : ℕ} (hk : 1 ≤ k) :
     simpa only [pow_succ, mul_assoc] using (continuous_pow k).fun_mul Real.continuous_mul_log
   · exact fun t ht ↦ (contDiffAt_const.mul ((contDiffAt_id.pow k).mul
       (Real.contDiffAt_log.2 (mem_Ioi.1 ht).ne'))).contDiffWithinAt
-  · rw [iteratedDeriv_const_mul_field, iteratedDeriv_succ_pow_mul_log, Real.rpow_neg_one]
+  · rw [iteratedDeriv_const_mul_field, Real.iteratedDeriv_succ_pow_mul_log, Real.rpow_neg_one]
     have : ((-1 : ℝ) ^ (k + 1)) * (-1) ^ (k + 1) = 1 := by rw [← mul_pow]; simp
     linear_combination (k.factorial / t / 2) * this
   · have := k.factorial_pos
