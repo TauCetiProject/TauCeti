@@ -173,9 +173,9 @@ private theorem eLpNormWkp_tangential_rhs_le {p q : ℝ≥0∞} (hq1 : 1 ≤ q) 
 
 /-- **The bound for the tangential derivative.** In the induction step, with `W₂ ⋐ W₁ ⋐ W ⊆ Ω`,
 the estimate `hCb` of order `k` on `W₁` applies to the tangential step of
-`TauCeti.IsWeakCRSolution.crReflection_partial_one_of_memWkpLoc`: its zeroth-order coefficient `S + (∂_s J) J` and its right side are
-bounded on `W₁⁺` through the product bounds `hCM` and `hCp`, so `∂_s ξ` is bounded in
-`W^{k+1,q}(W₂⁺)` by a multiple of `A`. -/
+`TauCeti.IsWeakCRSolution.crReflection_partial_one_of_memWkpLoc`: its zeroth-order coefficient
+`S + (∂_s J) J` and its right side are bounded on `W₁⁺` through the product bounds `hCM` and `hCp`,
+so `∂_s ξ` is bounded in `W^{k+1,q}(W₂⁺)` by a multiple of `A`. -/
 private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp1 : (1 : ℝ≥0∞) ≤ p) (hq1 : (1 : ℝ≥0∞) ≤ q)
     {k : ℕ}
     {Ω W W₁ W₂ : Opens ℂ} (hWΩ : W ≤ Ω) (hW₁le : W₁ ≤ W) {M CM Cp Cb Ca cσ : ℝ≥0} {A : ℝ≥0∞}
