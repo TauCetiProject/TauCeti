@@ -1,0 +1,371 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
+public import TauCeti.MeasureTheory.Group.Lattice
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic.RealPoints
+import TauCeti.MeasureTheory.Group.Lattice.Commensurable
+import TauCeti.MeasureTheory.Group.Lattice.Map
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup.Map
+import TauCeti.Topology.Algebra.Group.Strict
+import TauCeti.Topology.Algebra.PointTopology.Separation
+
+/-!
+# Arithmetic lattices in real Lie groups
+
+Let `G` be a real Lie group with finitely many connected components, with identity component `G⁰`.
+A lattice `Γ` in `G` is *arithmetic* when there are a connected semisimple group `𝐇` over `ℚ`, a
+continuous surjective homomorphism `p : 𝐇(ℝ)⁰ → G⁰` with compact kernel, and an arithmetic subgroup
+`Λ` of `𝐇(ℚ)` such that `p(Λ ∩ 𝐇(ℝ)⁰)` is commensurable with `Γ ∩ G⁰`. The kernel of `p` cannot be
+required to be trivial: compact factors of `𝐇(ℝ)` are needed for the arithmetic lattices defined
+over number fields larger than `ℚ`.
+
+The pair `(𝐇, p)` is `TauCeti.RationalSemisimpleCover G`, and `p(Λ ∩ 𝐇(ℝ)⁰)` is
+`TauCeti.RationalSemisimpleCover.image`. The definition only uses the topological group structure
+of `G`, so it is stated for topological groups. Arithmetic subgroups of `𝐇(ℚ)` are the
+`∅`-arithmetic subgroups of `TauCeti.AdelicPoints.IsSArithmetic` for the Dedekind domain `ℤ`.
+
+The condition does not depend on the choice of `Λ`, and depends only on the commensurability class
+of `Γ`; it is preserved by isomorphisms of topological groups, in particular by automorphisms of
+`G`. When `G` has finitely many components it can be tested in `G` instead of `G⁰`.
+
+The group `p(Λ ∩ 𝐇(ℝ)⁰)` is always discrete in `G⁰`. By the theorem of Borel and Harish-Chandra it
+is a lattice there. That theorem is not available, so finite covolume of `Γ` is part of the
+definition here, as in the usual formulation, and is not derived from the other conditions.
+
+## Main definitions
+
+* `TauCeti.RationalSemisimpleCover G`: a connected semisimple group `𝐇` over `ℚ` with a continuous
+  surjection `𝐇(ℝ)⁰ → G⁰` with compact kernel.
+* `TauCeti.RationalSemisimpleCover.image`: the subgroup `p(Λ ∩ 𝐇(ℝ)⁰)` of `G⁰`.
+* `Subgroup.IsArithmeticLattice Γ μ`: `Γ` is an arithmetic lattice for the Haar measure `μ`.
+
+## Main results
+
+* `TauCeti.RationalSemisimpleCover.discreteTopology_image`: `p(Λ ∩ 𝐇(ℝ)⁰)` is discrete.
+* `Subgroup.isArithmeticLattice_iff_forall`: independence of the arithmetic subgroup `Λ`.
+* `Subgroup.Commensurable.isArithmeticLattice_iff`: arithmeticity depends only on the
+  commensurability class of the lattice.
+* `ContinuousMulEquiv.isArithmeticLattice_map_iff`: invariance under isomorphisms, in particular
+  under automorphisms of `G`.
+* `Subgroup.isArithmeticLattice_iff_commensurable_map_subtype`: for `G` with finitely many
+  components, `Γ` is commensurable in `G` with `p(Λ ∩ 𝐇(ℝ)⁰)`.
+
+## References
+
+* J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, §3, pp. 33–35.
+* A. Borel, *Some finiteness properties of adele groups over number fields*, Publ. Math. IHÉS 16
+  (1963), §8, pp. 26–30.
+-/
+
+public section
+
+open IsDedekindDomain MeasureTheory
+open Subgroup (connectedComponentOfOne)
+open TauCeti.AdelicPoints
+
+namespace TauCeti
+
+variable {G G' : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G']
+
+variable (G) in
+/-- A **rational semisimple cover** of a topological group `G`: a connected semisimple group `𝐇`
+over `ℚ` with a continuous surjective homomorphism `𝐇(ℝ)⁰ → G⁰` with compact kernel, where `⁰`
+denotes the identity component. -/
+structure RationalSemisimpleCover where
+  /-- The coordinate Hopf algebra of the group `𝐇`. -/
+  coord : FiniteTypeCommHopfAlgCat.{0, 0} ℚ
+  /-- The group `𝐇` is semisimple; this includes that it is connected. -/
+  semisimple : semisimpleCommHopfAlgProperty ℚ coord
+  /-- The homomorphism `𝐇(ℝ)⁰ → G⁰`. -/
+  hom : connectedComponentOfOne (WithConv (coord →ₐ[ℚ] ℝ)) →ₜ* connectedComponentOfOne G
+  /-- The homomorphism `𝐇(ℝ)⁰ → G⁰` is surjective. -/
+  surjective_hom : Function.Surjective hom
+  /-- The kernel of `𝐇(ℝ)⁰ → G⁰` is compact. -/
+  isCompact_ker_hom : IsCompact
+    (hom.toMonoidHom.ker : Set (connectedComponentOfOne (WithConv (coord →ₐ[ℚ] ℝ))))
+
+namespace RationalSemisimpleCover
+
+variable (C : RationalSemisimpleCover G) {Λ Λ' : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))}
+
+/-- The subgroup `p(Λ ∩ 𝐇(ℝ)⁰)` of `G⁰` attached to a subgroup `Λ` of `𝐇(ℚ)`. -/
+noncomputable def image (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
+    Subgroup (connectedComponentOfOne G) :=
+  ((Λ.map (rationalToReal ℚ C.coord)).subgroupOf (connectedComponentOfOne _)).map
+    C.hom.toMonoidHom
+
+/-- The definition of `RationalSemisimpleCover.image`. -/
+theorem image_def (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
+    C.image Λ = ((Λ.map (rationalToReal ℚ C.coord)).subgroupOf
+      (connectedComponentOfOne _)).map C.hom.toMonoidHom :=
+  (rfl)
+
+/-- An element of `G⁰` lies in `p(Λ ∩ 𝐇(ℝ)⁰)` exactly when it is the image of an element of
+`𝐇(ℝ)⁰` that comes from `Λ`. -/
+theorem mem_image_iff {g : connectedComponentOfOne G} :
+    g ∈ C.image Λ ↔ ∃ x : connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ)),
+      (∃ γ ∈ Λ, rationalToReal ℚ C.coord γ = x) ∧ C.hom x = g := by
+  simp [image_def, Subgroup.mem_map, Subgroup.mem_subgroupOf]
+
+/-- A larger subgroup of `𝐇(ℚ)` has a larger image. -/
+theorem image_mono (h : Λ ≤ Λ') : C.image Λ ≤ C.image Λ' :=
+  Subgroup.map_mono (Subgroup.comap_mono (Subgroup.map_mono h))
+
+/-- Only the elements of `Λ` lying in `𝐇(ℝ)⁰` contribute to the image. -/
+theorem image_inf_comap_connectedComponentOfOne (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
+    C.image (Λ ⊓ (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))).comap
+      (rationalToReal ℚ C.coord)) = C.image Λ := by
+  refine le_antisymm (C.image_mono inf_le_left) fun g hg ↦ ?_
+  obtain ⟨x, ⟨γ, hγ, hx⟩, hg⟩ := C.mem_image_iff.1 hg
+  exact C.mem_image_iff.2 ⟨x, ⟨γ, ⟨hγ, Subgroup.mem_comap.2 (hx ▸ x.property)⟩, hx⟩, hg⟩
+
+/-- Commensurable subgroups of `𝐇(ℚ)` have commensurable images. -/
+theorem commensurable_image (h : Λ.Commensurable Λ') :
+    (C.image Λ).Commensurable (C.image Λ') :=
+  ((h.map _).comap _).map _
+
+/-- **Independence of the arithmetic subgroup**: any two arithmetic subgroups of `𝐇(ℚ)` have
+commensurable images. -/
+theorem _root_.TauCeti.AdelicPoints.IsSArithmetic.commensurable_image
+    (h : IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ)
+    (h' : IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ') :
+    (C.image Λ).Commensurable (C.image Λ') :=
+  C.commensurable_image (h.commensurable h')
+
+/-- The group of a rational semisimple cover has an arithmetic subgroup. -/
+theorem exists_isSArithmetic :
+    ∃ Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ)),
+      IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ :=
+  let ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := ℤ) (K := ℚ) (H := C.coord) ∅
+  ⟨_, M.isSArithmetic_globalPoints subset_rfl⟩
+
+/-- The homomorphism `𝐇(ℝ)⁰ → G⁰` of a rational semisimple cover of a locally compact Hausdorff
+group is proper: it is open by the open mapping theorem, and its kernel is compact. -/
+theorem isProperMap_hom [T2Space G] [LocallyCompactSpace G] : IsProperMap C.hom := by
+  have : LocallyCompactSpace (connectedComponentOfOne G) :=
+    Subgroup.isClosed_connectedComponentOfOne.locallyCompactSpace
+  have : LocallyCompactSpace (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :=
+    Subgroup.isClosed_connectedComponentOfOne.locallyCompactSpace
+  have : SecondCountableTopology (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :=
+    Topology.IsEmbedding.subtypeVal.secondCountableTopology
+  have : SigmaCompactSpace (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))) :=
+    sigmaCompactSpace_of_locallyCompact_secondCountable
+  have h : Topology.IsStrictMap C.hom.toMonoidHom :=
+    MonoidHom.isStrictMap_of_sigmaCompact_of_isClosed_range C.hom.continuous
+      (by simp [C.surjective_hom.range_eq])
+  exact MonoidHom.isProperMap_iff_isStrictMap_and_isCompact_ker.2 ⟨h, C.isCompact_ker_hom⟩
+
+/-- **The image of an arithmetic subgroup is discrete.** -/
+theorem discreteTopology_image [T2Space G] [LocallyCompactSpace G]
+    (h : IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ) : DiscreteTopology (C.image Λ) := by
+  have := h.discreteTopology_map_rationalToReal
+  exact Subgroup.discreteTopology_map_of_isClosedMap C.isProperMap_hom.isClosedMap
+
+/-- A continuous surjective homomorphism `f : 𝐇(ℝ) → G` with compact kernel, for a connected
+semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, is a rational semisimple cover of `G`. -/
+@[expose] noncomputable def ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
+    (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
+    (f : WithConv (H →ₐ[ℚ] ℝ) →ₜ* G) (hf : Function.Surjective f)
+    (hk : IsCompact (f.toMonoidHom.ker : Set (WithConv (H →ₐ[ℚ] ℝ)))) :
+    RationalSemisimpleCover G where
+  coord := H
+  semisimple := hH
+  hom :=
+    { toMonoidHom := (f.toMonoidHom.comp (Subgroup.subtype _)).codRestrict _
+        fun x ↦ f.mem_connectedComponentOfOne x
+      continuous_toFun := (f.continuous.comp continuous_subtypeVal).subtype_mk _ }
+  surjective_hom g := by
+    obtain ⟨x, hx⟩ := hf g
+    exact ⟨⟨x, by simp⟩, Subtype.ext hx⟩
+  isCompact_ker_hom := by
+    convert Subgroup.isClosed_connectedComponentOfOne.isClosedEmbedding_subtypeVal
+      |>.isCompact_preimage hk using 1
+    ext x
+    simp
+
+/-- The coordinate Hopf algebra of the cover given by a surjection from the real points. -/
+@[simp]
+theorem ofSurjective_coord (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
+    (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
+    (f : WithConv (H →ₐ[ℚ] ℝ) →ₜ* G) (hf : Function.Surjective f)
+    (hk : IsCompact (f.toMonoidHom.ker : Set (WithConv (H →ₐ[ℚ] ℝ)))) :
+    (ofSurjective H hH f hf hk).coord = H :=
+  (rfl)
+
+/-- In the cover given by `f : 𝐇(ℝ) → G`, the image of `Λ` is `f(Λ)`. -/
+theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
+    (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
+    (f : WithConv (H →ₐ[ℚ] ℝ) →ₜ* G) (hf : Function.Surjective f)
+    (hk : IsCompact (f.toMonoidHom.ker : Set (WithConv (H →ₐ[ℚ] ℝ))))
+    (Λ : Subgroup (WithConv (H →ₐ[ℚ] ℚ))) :
+    ((ofSurjective H hH f hf hk).image Λ).map (connectedComponentOfOne G).subtype =
+      (Λ.map (rationalToReal ℚ H)).map f.toMonoidHom := by
+  ext g
+  constructor
+  · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+    exact ⟨x.val, hx, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    have hx' : x ∈ connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ)) := by simp
+    exact ⟨_, ⟨⟨x, hx'⟩, hx, rfl⟩, rfl⟩
+
+/-- Transport of a rational semisimple cover along an isomorphism of topological groups. -/
+@[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimpleCover G' where
+  coord := C.coord
+  semisimple := C.semisimple
+  hom := (ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp C.hom
+  surjective_hom := e.connectedComponentOfOneCongr.surjective.comp C.surjective_hom
+  isCompact_ker_hom := by
+    convert C.isCompact_ker_hom using 1
+    ext x
+    simp
+
+/-- The coordinate Hopf algebra of a transported cover is unchanged. -/
+@[simp]
+theorem map_coord (e : G ≃ₜ* G') : (C.map e).coord = C.coord :=
+  (rfl)
+
+/-- Images in a transported cover are the transported images. -/
+theorem image_map (e : G ≃ₜ* G') (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
+    (C.map e).image Λ =
+      (C.image Λ).map (e.connectedComponentOfOneCongr : _ →* connectedComponentOfOne G') :=
+  (Subgroup.map_map _ _ _).symm
+
+end RationalSemisimpleCover
+
+end TauCeti
+
+open TauCeti
+
+namespace Subgroup
+
+variable {G G' : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
+  [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G'] [MeasurableSpace G']
+  {Γ Γ' : Subgroup G} {μ : Measure G}
+
+/-- A subgroup `Γ` of `G` is an **arithmetic lattice**, with respect to the Haar measure `μ`, if it
+is a lattice and there are a connected semisimple group `𝐇` over `ℚ`, a continuous surjective
+homomorphism `p : 𝐇(ℝ)⁰ → G⁰` with compact kernel, and an arithmetic subgroup `Λ` of `𝐇(ℚ)` such
+that `p(Λ ∩ 𝐇(ℝ)⁰)` is commensurable with `Γ ∩ G⁰`. The intended setting is a real Lie group `G`
+with finitely many connected components.
+
+Any arithmetic subgroup `Λ` of `𝐇(ℚ)` may be used (`Subgroup.isArithmeticLattice_iff_forall`), and
+the choice of Haar measure does not matter (`Subgroup.IsArithmeticLattice.of_isHaarMeasure`). -/
+structure IsArithmeticLattice (Γ : Subgroup G) (μ : Measure G) : Prop extends Γ.IsLattice μ where
+  /-- The lattice comes from an arithmetic subgroup of a semisimple group over `ℚ`. -/
+  exists_commensurable_image : ∃ (C : RationalSemisimpleCover G)
+    (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))),
+      IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ ∧
+        (C.image Λ).Commensurable (Γ.subgroupOf (connectedComponentOfOne G))
+
+/-- **Independence of the arithmetic subgroup.** A lattice `Γ` is arithmetic exactly when there is
+a rational semisimple cover `(𝐇, p)` of `G` such that, for every arithmetic subgroup `Λ` of
+`𝐇(ℚ)`, the group `p(Λ ∩ 𝐇(ℝ)⁰)` is commensurable with `Γ ∩ G⁰`. -/
+theorem isArithmeticLattice_iff_forall :
+    Γ.IsArithmeticLattice μ ↔ Γ.IsLattice μ ∧ ∃ C : RationalSemisimpleCover G,
+      ∀ Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ)),
+        IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ →
+          (C.image Λ).Commensurable (Γ.subgroupOf (connectedComponentOfOne G)) :=
+  ⟨fun ⟨h, C, _, hΛ, hC⟩ ↦ ⟨h, C, fun _ hΛ' ↦ (hΛ'.commensurable_image C hΛ).trans hC⟩,
+    fun ⟨h, C, hC⟩ ↦ let ⟨Λ, hΛ⟩ := C.exists_isSArithmetic; ⟨h, C, Λ, hΛ, hC Λ hΛ⟩⟩
+
+/-- Being an arithmetic lattice does not depend on the choice of Haar measure. -/
+theorem IsArithmeticLattice.of_isHaarMeasure [BorelSpace G] [LocallyCompactSpace G]
+    [SecondCountableTopology G] {ν : Measure G} [ν.IsHaarMeasure] (h : Γ.IsArithmeticLattice μ) :
+    Γ.IsArithmeticLattice ν :=
+  ⟨h.toIsLattice.of_isHaarMeasure, h.exists_commensurable_image⟩
+
+section Commensurable
+
+variable [BorelSpace G] [T2Space G] [LocallyCompactSpace G] [SecondCountableTopology G]
+
+/-- A subgroup commensurable with an arithmetic lattice is an arithmetic lattice. -/
+theorem IsArithmeticLattice.of_commensurable (h : Γ.IsArithmeticLattice μ)
+    (hc : Γ.Commensurable Γ') : Γ'.IsArithmeticLattice μ :=
+  let ⟨C, Λ, hΛ, hC⟩ := h.exists_commensurable_image
+  ⟨hc.isLattice_iff.1 h.toIsLattice, C, Λ, hΛ, hC.trans (hc.comap _)⟩
+
+/-- **Arithmeticity depends only on the commensurability class of the lattice.** -/
+theorem Commensurable.isArithmeticLattice_iff (hc : Γ.Commensurable Γ') :
+    Γ.IsArithmeticLattice μ ↔ Γ'.IsArithmeticLattice μ :=
+  ⟨fun h ↦ h.of_commensurable hc, fun h ↦ h.of_commensurable hc.symm⟩
+
+/-- A subgroup of finite index in an arithmetic lattice is an arithmetic lattice. -/
+theorem IsArithmeticLattice.of_le (h : Γ.IsArithmeticLattice μ) (hle : Γ' ≤ Γ)
+    [Γ'.IsFiniteRelIndex Γ] : Γ'.IsArithmeticLattice μ :=
+  h.of_commensurable ⟨isFiniteRelIndex_of_le_left _ hle, inferInstance⟩
+
+end Commensurable
+
+/-- **Arithmeticity tested in the whole group.** If `G` has finitely many connected components, a
+lattice `Γ` is arithmetic exactly when it is commensurable, as a subgroup of `G`, with
+`p(Λ ∩ 𝐇(ℝ)⁰)` for some rational semisimple cover `(𝐇, p)` and some arithmetic subgroup `Λ`. -/
+theorem isArithmeticLattice_iff_commensurable_map_subtype [Finite (ConnectedComponents G)] :
+    Γ.IsArithmeticLattice μ ↔ Γ.IsLattice μ ∧ ∃ (C : RationalSemisimpleCover G)
+      (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))),
+        IsSArithmetic (∅ : Set (HeightOneSpectrum ℤ)) Λ ∧
+          ((C.image Λ).map (connectedComponentOfOne G).subtype).Commensurable Γ := by
+  have hΓ : ((Γ.subgroupOf (connectedComponentOfOne G)).map
+      (connectedComponentOfOne G).subtype).Commensurable Γ := by
+    rw [subgroupOf_map_subtype]
+    refine ⟨⟨?_⟩, isFiniteRelIndex_of_le_left (H := Γ ⊓ connectedComponentOfOne G) _ inf_le_left⟩
+    rw [inf_relIndex_left]
+    exact isFiniteRelIndex_of_finiteIndex.relIndex_ne_zero
+  have key (Δ : Subgroup (connectedComponentOfOne G)) :
+      Δ.Commensurable (Γ.subgroupOf (connectedComponentOfOne G)) ↔
+        (Δ.map (connectedComponentOfOne G).subtype).Commensurable Γ := by
+    rw [← Commensurable.map_injective_iff (connectedComponentOfOne G).subtype_injective]
+    exact ⟨fun h ↦ h.trans hΓ, fun h ↦ h.trans hΓ.symm⟩
+  simp only [← key]
+  exact ⟨fun h ↦ ⟨h.toIsLattice, h.exists_commensurable_image⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+section Map
+
+variable [BorelSpace G] [BorelSpace G']
+
+/-- **An isomorphism of topological groups carries arithmetic lattices to arithmetic lattices**,
+for the image of the Haar measure. -/
+theorem IsArithmeticLattice.map (h : Γ.IsArithmeticLattice μ) (e : G ≃ₜ* G') :
+    (Γ.map (e : G →* G')).IsArithmeticLattice (μ.map e) := by
+  obtain ⟨C, Λ, hΛ, hC⟩ := h.exists_commensurable_image
+  refine ⟨h.toIsLattice.map e, C.map e, Λ, hΛ, ?_⟩
+  rw [C.image_map, ← e.map_connectedComponentOfOneCongr_subgroupOf]
+  exact hC.map _
+
+variable [LocallyCompactSpace G] [SecondCountableTopology G] [LocallyCompactSpace G']
+  [SecondCountableTopology G']
+
+/-- **An isomorphism of topological groups preserves and reflects arithmetic lattices.** The Haar
+measures on the two groups are arbitrary, so for `G' = G` this says that arithmetic lattices are
+stable under the automorphisms of `G`. -/
+theorem _root_.ContinuousMulEquiv.isArithmeticLattice_map_iff (e : G ≃ₜ* G') [μ.IsHaarMeasure]
+    {ν : Measure G'} [ν.IsHaarMeasure] :
+    (Γ.map (e : G →* G')).IsArithmeticLattice ν ↔ Γ.IsArithmeticLattice μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (h.map e).of_isHaarMeasure⟩
+  have h' := (h.map e.symm).of_isHaarMeasure (ν := μ)
+  rw [map_map] at h'
+  convert h'
+  ext g
+  simp
+
+/-- A conjugate of an arithmetic lattice is an arithmetic lattice. -/
+theorem IsArithmeticLattice.map_conj (h : Γ.IsArithmeticLattice μ) (g : G) :
+    (Γ.map (MulAut.conj g : G →* G)).IsArithmeticLattice μ := by
+  have := h.isHaarMeasure
+  have hg : (MulAut.conj g : G →* G) = (ContinuousAut.conj g : G →* G) :=
+    MonoidHom.ext fun x ↦ (ContinuousAut.conj_apply g x).symm
+  rw [hg]
+  exact (ContinuousAut.conj g).isArithmeticLattice_map_iff (μ := μ) (ν := μ) |>.2 h
+
+end Map
+
+end Subgroup
