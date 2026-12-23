@@ -79,6 +79,10 @@ theorem signsW_eq_neg_one_iff {j : ℕ} {c : Fin (3 ^ D.e')} :
 `t = 5 r`. -/
 def nStar : ℕ := Fintype.card (InfinitePlace E) * (2 * (5 * 3 ^ D.e') ^ 3)
 
+/-- The defining formula of `nStar`. -/
+theorem nStar_def : D.nStar = Fintype.card (InfinitePlace E) * (2 * (5 * 3 ^ D.e') ^ 3) :=
+  (rfl)
+
 /-- `300 n_* + t ≤ r ^ 8`: the host field has at most `x ^ 12 ≤ r ^ 3` infinite places. -/
 theorem mul_nStar_add_le : 300 * D.nStar + 5 * 3 ^ D.e' ≤ (3 ^ D.e') ^ 8 := by
   have hf : Fintype.card (InfinitePlace E) ≤ x ^ 12 := by exact_mod_cast D.host_place_count_le
@@ -112,11 +116,16 @@ sign `-1`. Positive vectors come first, each sign block in decreasing number. -/
 def orderW (j : ℕ) (c : Fin (3 ^ D.e')) : ℤ :=
   if D.signsW j c = 1 then -1 - (c : ℕ) else (3 ^ D.e' : ℕ) - 1 - (c : ℕ)
 
+/-- The defining formula of `orderW`. -/
+theorem orderW_def (j : ℕ) (c : Fin (3 ^ D.e')) :
+    D.orderW j c =
+      if D.signsW j c = 1 then -1 - ((c : ℕ) : ℤ) else ((3 ^ D.e' : ℕ) : ℤ) - 1 - ((c : ℕ) : ℤ) :=
+  (rfl)
+
 /-- Within one sign, `orderW` reverses the numbering of the basis. -/
 theorem orderW_lt_iff {j : ℕ} {a b : Fin (3 ^ D.e')} (h : D.signsW j a = D.signsW j b) :
     D.orderW j a < D.orderW j b ↔ (b : ℕ) < a := by
-  unfold orderW
-  rw [h]
+  rw [orderW_def, orderW_def, h]
   split_ifs <;> omega
 
 /-- The order `orderW j` is injective and puts every vector of sign `1` before every vector of
@@ -126,10 +135,10 @@ theorem isPosFirstOrder_orderW (j : ℕ) : IsPosFirstOrder (D.signsW j) (D.order
   refine isPosFirstOrder_iff.2 ⟨fun a b h ↦ ?_, fun a b ha hb ↦ ?_⟩
   · have := a.isLt
     have := b.isLt
-    unfold orderW at h
+    rw [orderW_def, orderW_def] at h
     split_ifs at h <;> exact Fin.ext (by omega)
   · have := b.isLt
-    simp only [orderW, ha, hb, hne, ↓reduceIte]
+    simp only [orderW_def, ha, hb, hne, ↓reduceIte]
     omega
 
 /-! ### The parameter along the order -/
@@ -146,6 +155,11 @@ theorem paramW_lt_of_orderW_lt (τ : InfinitePlace E) {j : ℕ} {a b : Fin (3 ^ 
 parameter `-D.paramW τ` with the signs of `W_j`. -/
 def conjHolomorphicWeight (j : ℕ) (τ : InfinitePlace E) : Fin (3 ^ D.e') → ℤ :=
   lowestKType (D.signsW j) (-D.paramW τ)
+
+/-- The defining formula of `conjHolomorphicWeight`. -/
+theorem conjHolomorphicWeight_def (j : ℕ) (τ : InfinitePlace E) :
+    D.conjHolomorphicWeight j τ = lowestKType (D.signsW j) (-D.paramW τ) :=
+  (rfl)
 
 /-- The weight `conjHolomorphicWeight j τ` is `K`-dominant for `orderW j`. -/
 theorem isKDominant_conjHolomorphicWeight (j : ℕ) (τ : InfinitePlace E) :
@@ -192,7 +206,7 @@ theorem abs_conjHolomorphicWeight_le (j : ℕ) (τ : InfinitePlace E) (c : Fin (
     rw [D.liftWeight_eq_cutoffWeight_add, D.liftWeight_eq_cutoffWeight_add]
     nlinarith
   have hc : |D.conjHolomorphicWeight j τ c| ≤ 5 * D.b := by
-    unfold conjHolomorphicWeight
+    rw [conjHolomorphicWeight_def]
     omega
   exact_mod_cast hc
 
@@ -207,6 +221,22 @@ def kernelWeight (j : ℕ) (τ : InfinitePlace E) (c : Fin (3 ^ D.e')) : ℤ :=
     ∑ y ∈ Ioo (3 ^ D.e' - 1 - (c : ℕ)) (5 * 3 ^ D.e' - 9 * 2 ^ D.e - 1),
       (D.colsMinusAt j τ y : ℤ)
 
+/-- At a vector of sign `1`, `kernelWeight j τ` is the shift `j - ⌊m / 2⌋`. -/
+theorem kernelWeight_of_eq_one {j : ℕ} {τ : InfinitePlace E} {c : Fin (3 ^ D.e')}
+    (hc : D.signsW j c = 1) : D.kernelWeight j τ c = (j : ℤ) - (2 ^ D.e / 2 : ℕ) := by
+  simp only [kernelWeight, hc, ↓reduceIte]
+
+/-- At a vector `c` of sign `-1`, `kernelWeight j τ` is the shift `j - ⌊m / 2⌋` plus
+`t - 9 m - 1` plus the number of columns of `μ⁻` of height strictly between `r - 1 - c` and
+`t - 9 m - 1`. -/
+theorem kernelWeight_of_eq_neg_one {j : ℕ} {τ : InfinitePlace E} {c : Fin (3 ^ D.e')}
+    (hc : D.signsW j c = -1) :
+    D.kernelWeight j τ c = (j : ℤ) - (2 ^ D.e / 2 : ℕ) + (5 * 3 ^ D.e' - 9 * 2 ^ D.e - 1 : ℕ) +
+      ∑ y ∈ Ioo (3 ^ D.e' - 1 - (c : ℕ)) (5 * 3 ^ D.e' - 9 * 2 ^ D.e - 1),
+        (D.colsMinusAt j τ y : ℤ) := by
+  have hc' : ¬D.signsW j c = 1 := by rw [hc]; decide
+  simp only [kernelWeight, hc', ↓reduceIte]
+
 /-- The weight `kernelWeight j τ` is `K`-dominant for `orderW j`. -/
 theorem isKDominant_kernelWeight (j : ℕ) (τ : InfinitePlace E) :
     IsKDominant (D.signsW j) (D.orderW j) (D.kernelWeight j τ) := by
@@ -214,9 +244,9 @@ theorem isKDominant_kernelWeight (j : ℕ) (τ : InfinitePlace E) :
   have hlt := (D.orderW_lt_iff hs).1 ho
   by_cases hb : D.signsW j b = 1
   · have ha : D.signsW j a = 1 := hs.trans hb
-    simp only [kernelWeight, ha, hb, ↓reduceIte, le_refl]
-  · have ha : ¬D.signsW j a = 1 := fun h ↦ hb (hs.symm.trans h)
-    simp only [kernelWeight, ha, hb, ↓reduceIte]
+    simp only [D.kernelWeight_of_eq_one ha, D.kernelWeight_of_eq_one hb, le_refl]
+  · have hb' : D.signsW j b = -1 := (Int.units_eq_one_or _).resolve_left hb
+    rw [D.kernelWeight_of_eq_neg_one (hs.trans hb'), D.kernelWeight_of_eq_neg_one hb']
     have hsub : Ioo (3 ^ D.e' - 1 - (b : ℕ)) (5 * 3 ^ D.e' - 9 * 2 ^ D.e - 1) ⊆
         Ioo (3 ^ D.e' - 1 - (a : ℕ)) (5 * 3 ^ D.e' - 9 * 2 ^ D.e - 1) :=
       Ioo_subset_Ioo_left (by omega)
@@ -278,7 +308,6 @@ sign `1` by at least `300 n_*`. -/
 theorem hasHolGap_kernelWeight (j : ℕ) (τ : InfinitePlace E) :
     HasHolGap (D.signsW j) (D.kernelWeight j τ) (300 * D.nStar) := by
   refine hasHolGap_iff.2 fun a b ha hb ↦ ?_
-  have hbn : ¬D.signsW j b = 1 := by rw [hb]; decide
   have hb' := D.signsW_eq_neg_one_iff.1 hb
   have hmr := D.hundred_mul_chainLength_le_rank
   have hj : j ≤ 2 ^ D.e := by have := b.isLt; omega
@@ -289,7 +318,7 @@ theorem hasHolGap_kernelWeight (j : ℕ) (τ : InfinitePlace E) :
     omega
   have hle := single_le_sum (f := fun y ↦ (D.colsMinusAt j τ y : ℤ)) (fun _ _ ↦ by positivity)
     hmem
-  simp only [kernelWeight, ha, hbn, ↓reduceIte]
+  rw [D.kernelWeight_of_eq_one ha, D.kernelWeight_of_eq_neg_one hb]
   omega
 
 /-- The order `orderW j` puts the signs `1` first; `conjHolomorphicWeight j τ` and
