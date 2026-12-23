@@ -81,10 +81,10 @@ theorem strictComplexes_iff {E : CochainComplex X.Modules ℤ} :
 instance : 𝒥.strictComplexes.IsClosedUnderIsomorphisms := by
   unfold strictComplexes; infer_instance
 
-instance : 𝒥.strictComplexes.ContainsZero where
-  exists_zero := ⟨_, Limits.isZero_zero _, ObjectProperty.prop_of_isZero _ (Limits.isZero_zero _),
-    ObjectProperty.prop_of_isZero _ (Limits.isZero_zero _),
-    ObjectProperty.prop_of_isZero _ (Limits.isZero_zero _)⟩
+instance : 𝒥.strictComplexes.ContainsZero := by
+  -- instance search does not find the instance for the whole intersection without this step
+  have : (CochainComplex.bounded X.Modules).ContainsZero := inferInstance
+  unfold strictComplexes; infer_instance
 
 instance : 𝒥.strictComplexes.IsStableUnderShift ℤ := by
   unfold strictComplexes; infer_instance
