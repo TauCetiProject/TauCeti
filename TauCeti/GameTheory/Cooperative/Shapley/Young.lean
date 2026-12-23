@@ -26,7 +26,7 @@ assumed.
 
 The Shapley value has the three properties, by `TauCeti.sum_shapleyValue`,
 `TauCeti.shapleyValue_eq_shapleyValue_of_forall_insert_eq` and
-`TauCeti.shapleyValue_le_shapleyValue_of_forall_sub_le`.
+`TauCeti.shapleyValue_eq_shapleyValue_of_forall_sub_eq`.
 
 ## References
 
@@ -116,8 +116,7 @@ theorem eq_shapleyValue_of_efficient_of_symmetric_of_marginal
     (fun v w hv hw i h ↦ ?_) v hv)
   · simp [eff v hv, hv]
   · simp only [Pi.sub_apply, symm v hv i j h, shapleyValue_eq_shapleyValue_of_forall_insert_eq h]
-  · simp only [Pi.sub_apply, marg v w hv hw i h]
-    rw [le_antisymm (shapleyValue_le_shapleyValue_of_forall_sub_le fun S _ ↦ (h S).le)
-      (shapleyValue_le_shapleyValue_of_forall_sub_le fun S _ ↦ (h S).ge)]
+  · simp only [Pi.sub_apply, marg v w hv hw i h,
+      shapleyValue_eq_shapleyValue_of_forall_sub_eq fun S _ ↦ h S]
 
 end TauCeti
