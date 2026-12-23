@@ -134,12 +134,6 @@ theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeTensors
     mem_hodgeTensors_iff]
   exact stabilizerHopfIdeal_le_mumfordTateHopfIdeal_iff_mem_hodgeClasses
 
-/-- `GL_d` over `ℚ` is linearly reductive, in terms of comodules over its coordinate ring. -/
-private theorem isLinearlyReductive_coordinateHopfAlgebra (d : ℕ) :
-    Coalgebra.IsLinearlyReductive.{0, 0, 0} ℚ (coordinateHopfAlgebra ℚ d) :=
-  (linearlyReductiveCommHopfAlgProperty_iff ℚ _).mp
-    (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra ℚ d)
-
 variable (hpol : IsPolarizable hℂ hs)
 
 include hpol
@@ -164,7 +158,7 @@ theorem exists_hodgeTensors_iSup_stabilizerHopfIdeal_eq :
   -- `hs.hodgeTensors hℚ b` is the subalgebra of Hodge tensors of `h_V` by definition
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom]
   exact exists_hodgeTensors_iSup_stabilizerHopfIdeal_eq_mumfordTateHopfIdeal
-    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra ℚ d)
     (hs.deligneHom hℚ b) (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol)
 
 /-- **The Mumford–Tate group of a polarizable Hodge structure is the fixer of its Hodge tensors**,
@@ -176,7 +170,7 @@ theorem iSup_stabilizerHopfIdeal_hodgeTensors_eq :
   -- `hs.hodgeTensors hℚ b` is the subalgebra of Hodge tensors of `h_V` by definition
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom]
   exact iSup_stabilizerHopfIdeal_hodgeTensors_eq_mumfordTateHopfIdeal
-    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra ℚ d)
     (hs.deligneHom hℚ b) (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol)
 
 /-- **`MT(V)` on points, by finitely many Hodge tensors.** For a polarizable rational Hodge
@@ -192,7 +186,7 @@ theorem exists_hodgeTensors_mem_quotientPointsSubgroup_iff :
   -- `hs.hodgeTensors hℚ b` is the subalgebra of Hodge tensors of `h_V` by definition
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom]
   exact DeligneTorus.exists_hodgeTensors_mem_quotientPointsSubgroup_iff
-    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra ℚ d)
     (hs.deligneHom hℚ b) (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol)
 
 /-- **`MT(V)` on points, by all Hodge tensors.** For a polarizable rational Hodge structure `V`, a
@@ -207,7 +201,7 @@ theorem mem_quotientPointsSubgroup_mumfordTateHopfIdeal_iff {A : Type*} [CommRin
           (1 ⊗ₜ[ℚ] t) = 1 ⊗ₜ[ℚ] t := by
   simp only [mumfordTateHopfIdeal_eq_mumfordTateHopfIdeal_deligneHom, hodgeTensors_def]
   exact DeligneTorus.mem_quotientPointsSubgroup_mumfordTateHopfIdeal_iff
-    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra d)
+    (isFaithful_standardComodule ℚ d) (isLinearlyReductive_coordinateHopfAlgebra ℚ d)
     (hs.deligneHom hℚ b)
     (hs.isLinearlyReductive_quotient_mumfordTateHopfIdeal_deligneHom hℚ b hpol) g
 

@@ -61,11 +61,9 @@ theorem gradedMonoid_hodgeComponent (h : IsRightComoduleAlgebra ρ) :
     | tmul c x => simp [φ]
     | add x y hx hy => simp only [map_add, hx, hy]
   refine { one_mem := ?_, mul_mem := fun pq pq' x y hx hy ↦ ?_ }
-  · rw [mem_hodgeComponent_iff, hφ, map_one, h.endOfPoint_one, Prod.fst_zero, Prod.snd_zero,
-      neg_zero, Prod.mk_zero_zero, ofAdd_zero, ← MonoidAlgebra.one_def, one_smul]
+  · simp [mem_hodgeComponent_iff, hφ, h.endOfPoint_one, Prod.mk_zero_zero, ← MonoidAlgebra.one_def]
   · rw [mem_hodgeComponent_iff, hφ] at hx hy ⊢
-    rw [map_mul, h.endOfPoint_mul, hx, hy, smul_mul_smul_comm, MonoidAlgebra.single_mul_single,
-      mul_one, ← ofAdd_add, Prod.mk_add_mk, ← neg_add, ← neg_add, Prod.fst_add, Prod.snd_add]
+    simp [h.endOfPoint_mul, hx, hy, smul_smul, ← ofAdd_add, add_comm]
 
 end Algebra
 

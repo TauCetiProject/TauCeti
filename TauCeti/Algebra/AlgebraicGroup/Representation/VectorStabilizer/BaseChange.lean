@@ -98,8 +98,11 @@ theorem stabilizerHopfIdeal_baseChange_le_ker_iff (v : M) {A : Type*} [CommRing 
       (stabilizerHopfIdeal k H v).toIdeal ≤
         RingHom.ker ((f.restrictScalars k).comp Algebra.TensorProduct.includeRight : H →+* A) := by
   let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
-  set f' : H →ₐ[k] A := (f.restrictScalars k).comp Algebra.TensorProduct.includeRight
+  let f' : H →ₐ[k] A := (AlgHom.liftEquiv k K H A).symm f
   have hf : AlgHom.liftEquiv k K H A f' = f := (AlgHom.liftEquiv k K H A).apply_symm_apply f
+  have hf' : (f.restrictScalars k).comp Algebra.TensorProduct.includeRight = f' := by
+    ext x
+    simp [f']
   have h₂ := stabilizerHopfIdeal_le_ker_iff (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] v)
     (WithConv.toConv f)
   have h₁ := stabilizerHopfIdeal_le_ker_iff (H := H) v (WithConv.toConv f')
@@ -107,7 +110,7 @@ theorem stabilizerHopfIdeal_baseChange_le_ker_iff (v : M) {A : Type*} [CommRing 
   have h := cancelBaseChange_endOfPoint_liftEquiv (K := K) (R := A) f'
     ((1 : A) ⊗ₜ[K] ((1 : K) ⊗ₜ[k] v))
   rw [hf, TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul] at h
-  rw [h₂, h₁, ← h,
+  rw [hf', h₂, h₁, ← h,
     ← (TensorProduct.AlgebraTensorModule.cancelBaseChange k K A A M).injective.eq_iff,
     TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, one_smul]
 

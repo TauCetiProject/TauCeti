@@ -216,8 +216,7 @@ theorem mem_hodgeClasses_tensorAlgebra_iff {t : TensorAlgebra ℚ M} :
   let _ : Algebra ℚ S := Algebra.compHom S (algebraMap ℚ ℝ)
   have _ : IsScalarTower ℚ ℝ S := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   -- the point of `G` with values in `O(S)` defined by `h`; `t` is a Hodge class when it fixes `t`
-  let δ : H →ₐ[ℚ] S :=
-    ((h.hom : ℝ ⊗[ℚ] H →ₐ[ℝ] S).restrictScalars ℚ).comp Algebra.TensorProduct.includeRight
+  let δ : H →ₐ[ℚ] S := (AlgHom.liftEquiv ℚ ℝ H S).symm h.hom
   have hδ : (Comodule.stabilizerHopfIdeal ℚ H t).toIdeal ≤ rationalCoordinateKernel h ↔
       Comodule.endOfPoint (TensorAlgebra ℚ M) δ (1 ⊗ₜ[ℚ] t) = 1 ⊗ₜ[ℚ] t := by
     rw [← Comodule.stabilizerHopfIdeal_le_ker_iff t (WithConv.toConv δ)]
@@ -228,9 +227,7 @@ theorem mem_hodgeClasses_tensorAlgebra_iff {t : TensorAlgebra ℚ M} :
       Comodule.endOfPoint (ℝ ⊗[ℚ] M) (AlgHom.id ℝ S) =
       letI := Comodule.baseChange (R := ℚ) (H := H) (M := M) ℝ
       Comodule.endOfPoint (ℝ ⊗[ℚ] M) (AlgHom.liftEquiv ℚ ℝ H S δ) := by
-    rw [show AlgHom.liftEquiv ℚ ℝ H S δ = (AlgHom.id ℝ S).comp (h.hom : ℝ ⊗[ℚ] H →ₐ[ℝ] S) from
-      (AlgHom.liftEquiv ℚ ℝ H S).apply_symm_apply _,
-      realComodule_def]
+    rw [Equiv.apply_symm_apply, ← AlgHom.id_comp (h.hom : ℝ ⊗[ℚ] H →ₐ[ℝ] S), realComodule_def]
     let _ := Comodule.baseChange (R := ℚ) (H := H) (M := M) ℝ
     exact Comodule.endOfPoint_corestrict (V := ℝ ⊗[ℚ] M) h.hom (AlgHom.id ℝ S)
   let _ := realComodule M h
