@@ -107,6 +107,7 @@ variable [IsTopologicalGroup G]
 
 /-- **The convolution of the distribution of `z` is central convolution by `z`**:
 `toDistribution z * f = z * f`. -/
+@[simp]
 theorem convolution_toDistribution (z : SmoothCenter.{max u v} A G)
     (f : compactlySupported A G A) :
     (toDistribution z).convolution f = ⇑(convolution z f : LocallyConstant G A) :=
@@ -155,6 +156,7 @@ theorem ofDistribution_app_apply (V : SmoothRep.{max u v} A G) {K : OpenSubgroup
 
 /-- **The element of the centre attached to `D` convolves by `D`**: `ofDistribution D * f = D * f`.
 -/
+@[simp]
 theorem convolution_ofDistribution (f : compactlySupported A G A) :
     ⇑(convolution (ofDistribution hconj hD) f : LocallyConstant G A) = D.convolution f := by
   obtain ⟨K, hK, hf⟩ := mem_smoothVectors_iff_exists_isCompact_openSubgroup.1

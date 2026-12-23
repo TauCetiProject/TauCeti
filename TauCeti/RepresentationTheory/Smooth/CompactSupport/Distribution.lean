@@ -99,6 +99,18 @@ theorem convolution_apply_of_forall_eq (D : LocallyConstantDistribution A G M)
   congr 1
   exact compactlySupported.ext fun g ↦ by simp [hk]
 
+/-- The zero distribution convolves every test function to zero: `0 * f = 0`. -/
+@[simp]
+theorem zero_convolution (f : compactlySupported A G A) :
+    (0 : LocallyConstantDistribution A G M).convolution f = 0 :=
+  (rfl)
+
+/-- Every distribution convolves the zero test function to zero: `D * 0 = 0`. -/
+@[simp]
+theorem convolution_zero (D : LocallyConstantDistribution A G M) :
+    D.convolution 0 = 0 :=
+  funext fun x ↦ by simp only [convolution_apply, map_zero, Pi.zero_apply]
+
 /-- Convolution is linear in the distribution: `(D + D') * f = D * f + D' * f`. -/
 @[simp]
 theorem add_convolution (D D' : LocallyConstantDistribution A G M)
