@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Marking
-import Mathlib.RingTheory.Finiteness.Small
+public import TauCeti.Geometry.Manifold.ModelWithCorners.Small
 import Mathlib.Topology.Instances.Shrink
-import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
@@ -16,18 +15,18 @@ import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 When the reference surface is small in the requested universe, the marking gives smallness of the
 target. A Lindelöf reference surface, in particular a compact one, is small in every universe by
-its countable chart cover. Pulling back the target's holomorphic atlas along the inverse shrink
-homeomorphism gives a biholomorphism to a target in the specified universe. Composing the marking
-with this biholomorphism preserves orientation and transports witnesses of marked equivalence.
+`ModelWithCorners.small_of_lindelof`. Pulling back the target's holomorphic atlas along the inverse
+shrink homeomorphism gives a biholomorphism to a target in the specified universe. Composing the
+marking with this biholomorphism preserves orientation and transports marked equivalence.
 
 ## Main declarations
 
-* `TauCeti.MarkedRiemannSurface.small_reference_of_lindelof` supplies local smallness for
-  retargeting with a Lindelöf reference surface.
 * `TauCeti.MarkedRiemannSurface.retargetUniverse`: the same marked surface in a specified target
   universe.
 * `TauCeti.MarkedRiemannSurface.retargetUniverseDiffeomorph`: the biholomorphism carrying the
   original marking to the transported one.
+* `TauCeti.MarkedRiemannSurface.retargetUniverseDiffeomorph_symm_marking` says that the inverse
+  biholomorphism recovers the original marking pointwise.
 * `TauCeti.MarkedRiemannSurface.retargetUniverse_equivalent_iff`: retargeting preserves and
   reflects marked equivalence.
 * `TauCeti.MarkedRiemannSurface.retargetUniverseQuotientEquiv` gives the equivalence of the marked
@@ -52,14 +51,6 @@ universe v w uE uH uS
 variable {E : Type uE} {H : Type uH}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H]
-
-/-- A Lindelöf reference surface modeled on a finite-dimensional real vector space is small
-in any universe. This supplies the local smallness instances for retargeting compact surfaces. -/
-theorem small_reference_of_lindelof (I : ModelWithCorners ℝ E H) (S : Type uS)
-    [TopologicalSpace S] [ChartedSpace H S] [LindelofSpace S] : Small.{w} S := by
-  have : Small.{w} E := Module.Finite.small.{w} ℝ E
-  have : Small.{w} H := small_of_injective I.injective
-  exact ChartedSpace.small_of_lindelof H S
 
 variable {I : ModelWithCorners ℝ E H} {S : Type uS}
   [TopologicalSpace S] [ChartedSpace H S] [IsManifold I 1 S]
@@ -114,6 +105,13 @@ theorem retargetUniverseDiffeomorph_marking (X : MarkedRiemannSurface.{v} o) (x 
   change _ = (X.marking.trans (X.retargetUniverseDiffeomorph.{v, w}.restrictScalars ℝ)) x
   simp only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_restrictScalars]
 
+/-- The inverse target biholomorphism recovers the original marking pointwise. -/
+@[simp]
+theorem retargetUniverseDiffeomorph_symm_marking (X : MarkedRiemannSurface.{v} o) (x : S) :
+    X.retargetUniverseDiffeomorph.{v, w}.symm ((X.retargetUniverse.{v, w}).marking x) =
+      X.marking x := by
+  rw [← retargetUniverseDiffeomorph_marking, Diffeomorph.symm_apply_apply]
+
 /-- Changing both target universes preserves and reflects smooth marked equivalence. -/
 @[simp]
 theorem retargetUniverse_equivalent_iff (X Y : MarkedRiemannSurface.{v} o) :
@@ -122,13 +120,10 @@ theorem retargetUniverse_equivalent_iff (X Y : MarkedRiemannSurface.{v} o) :
   · intro h
     exact h.of_marking_intertwining X.retargetUniverseDiffeomorph
       Y.retargetUniverseDiffeomorph.symm X.retargetUniverseDiffeomorph_marking
-      (fun x ↦ by
-        simp only [← retargetUniverseDiffeomorph_marking, Diffeomorph.symm_apply_apply])
+      Y.retargetUniverseDiffeomorph_symm_marking
   · intro h
     exact h.of_marking_intertwining X.retargetUniverseDiffeomorph.symm
-      Y.retargetUniverseDiffeomorph
-      (fun x ↦ by
-        simp only [← retargetUniverseDiffeomorph_marking, Diffeomorph.symm_apply_apply])
+      Y.retargetUniverseDiffeomorph X.retargetUniverseDiffeomorph_symm_marking
       Y.retargetUniverseDiffeomorph_marking
 
 end Retarget
