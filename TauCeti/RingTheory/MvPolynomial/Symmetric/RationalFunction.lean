@@ -30,6 +30,10 @@ its symmetric subalgebra. An invariant fraction then has symmetric numerator as 
 
 * S. Lang, *Algebra*, revised third edition, Chapter VI, §2, Example 4.
 * J. S. Milne, *Fields and Galois Theory*, Theorem 5.38 and Corollary 5.39.
+* B. J. Braams, [lean-POLY](https://github.com/bjbraams/lean-POLY), commit `ee86ee8`,
+  `POLY/Galois/GeneralPolynomial.lean`. We use the main declaration names of this earlier
+  formalization for `Fin n`. Its fixed-field proof compares degrees; ours clears denominators
+  using the Artin basis.
 -/
 
 public section
