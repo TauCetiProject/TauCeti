@@ -144,6 +144,8 @@ lemma isZero_leftQuotientChains_X_of_surjective (hf : Function.Surjective f)
 
 /-! ### The short exact sequence -/
 
+-- The body is exposed because the statement of `leftQuotientδ_eq` identifies the terms of this
+-- short complex with the three chain complexes.
 /-- The short complex `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` of left-action chains. -/
 @[expose, simps]
 def leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
@@ -153,11 +155,34 @@ def leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) whe
 
 /-- The comparison isomorphisms with Mathlib's inverse-action convention form an isomorphism of the
 short complexes of chains of a pair. -/
-@[expose, simps!]
 def leftQuotientShortComplexIso : leftQuotientShortComplex f φ ≅ quotientShortComplex f φ :=
   ShortComplex.isoMk (leftInhomogeneousChainsIso A) (leftInhomogeneousChainsIso B)
     (leftQuotientChainsIso f φ) (leftChainsMap_comp_leftInhomogeneousChainsIso_hom f φ).symm
     (leftQuotientπ_comp_leftQuotientChainsIso_hom f φ).symm
+
+@[simp]
+lemma leftQuotientShortComplexIso_hom_τ₁ :
+    (leftQuotientShortComplexIso f φ).hom.τ₁ = (leftInhomogeneousChainsIso A).hom := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexIso_hom_τ₂ :
+    (leftQuotientShortComplexIso f φ).hom.τ₂ = (leftInhomogeneousChainsIso B).hom := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexIso_hom_τ₃ :
+    (leftQuotientShortComplexIso f φ).hom.τ₃ = (leftQuotientChainsIso f φ).hom := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexIso_inv_τ₁ :
+    (leftQuotientShortComplexIso f φ).inv.τ₁ = (leftInhomogeneousChainsIso A).inv := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexIso_inv_τ₂ :
+    (leftQuotientShortComplexIso f φ).inv.τ₂ = (leftInhomogeneousChainsIso B).inv := (rfl)
+
+@[simp]
+lemma leftQuotientShortComplexIso_inv_τ₃ :
+    (leftQuotientShortComplexIso f φ).inv.τ₃ = (leftQuotientChainsIso f φ).inv := (rfl)
 
 variable {f} in
 theorem leftQuotientShortComplex_shortExact (hf : Function.Injective f) [Mono φ] :

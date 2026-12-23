@@ -84,6 +84,8 @@ def quotientπIsCokernel :
     IsColimit (CokernelCofork.ofπ (quotientπ f φ) (chainsMap_comp_quotientπ f φ)) :=
   cokernelIsCokernel _
 
+-- The body is exposed because the statement of `quotientδ_eq` identifies the terms of this short
+-- complex with the three chain complexes.
 /-- The short complex `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)`. -/
 @[expose, simps]
 def quotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where

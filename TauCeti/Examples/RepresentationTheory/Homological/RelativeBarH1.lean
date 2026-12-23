@@ -187,14 +187,15 @@ theorem d_two : (leftInhomogeneousChains.d unitsRep 0).hom (single ![two] (1 : Z
 theorem inhomogeneousChains_d_two :
     (_root_.groupHomology.inhomogeneousChains.d unitsRep 0).hom (single ![two] (1 : ZMod 7)) =
       single ![] (3 : ZMod 7) := by
-  refine (_root_.groupHomology.inhomogeneousChains.d_single (A := unitsRep) 0 ![two]
-    (1 : ZMod 7)).trans ?_
-  rw [Fin.sum_univ_one, Subsingleton.elim (Fin.contractNth _ _ _) ![],
-    Subsingleton.elim (fun i : Fin 0 ↦ ![two] i.succ) ![]]
-  rw [Matrix.cons_val_zero, unitsRep_ρ_apply]
-  -- The coefficients `unitsRep` are `ZMod 7` by definition, so the two terms are added in `ZMod 7`.
-  refine (congrArg _ (smul_single _ _ _)).trans ((single_add _ _ _).symm.trans ?_)
-  exact congrArg (single ![])
-    (by decide : ((two⁻¹ : (ZMod 7)ˣ) : ZMod 7) * 1 + (-1 : ZMod 7) ^ (0 + 1) • 1 = 3)
+  -- The boundary is computed for a general representation `A`, where the chains have coefficients
+  -- in `A` itself; the carrier of `unitsRep` is `ZMod 7` only after unfolding.
+  have h (A : Rep (ZMod 7) (ZMod 7)ˣ) (g : (ZMod 7)ˣ) (a : A) :
+      (_root_.groupHomology.inhomogeneousChains.d A 0).hom (single ![g] a) =
+        single ![] (A.ρ g⁻¹ a - a) := by
+    refine (_root_.groupHomology.inhomogeneousChains.d_single 0 ![g] a).trans ?_
+    simp [Subsingleton.elim _ (![] : Fin 0 → (ZMod 7)ˣ), sub_eq_add_neg]
+  refine (h unitsRep two (1 : ZMod 7)).trans ?_
+  rw [unitsRep_ρ_apply]
+  exact congrArg (single ![]) (by decide : ((two⁻¹ : (ZMod 7)ˣ) : ZMod 7) * 1 - 1 = 3)
 
 end TauCeti.Examples.RelativeBarH1
