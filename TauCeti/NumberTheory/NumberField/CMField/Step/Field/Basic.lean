@@ -42,14 +42,15 @@ from the surjectivity of the integral trace when no prime above `p` ramifies.
 
 ## Main results
 
+* `TauCeti.NumberField.IsCMField.mem_stepField_iff`: `x ∈ E_μ` exactly when `x` is fixed by the
+  kernel of `χ^{sym}`.
 * `TauCeti.NumberField.IsCMField.stepField_eq_stepField`: `E_μ` does not depend on `c`.
 * `TauCeti.NumberField.IsCMField.ker_symmetrize_le_fixingSubgroup_stepField`:
   `ker χ^{sym} ≤ G_{E_μ}`, and `TauCeti.NumberField.IsCMField.fixingSubgroup_stepField`:
   `G_{E_μ} = ker χ^{sym}` when `μ` has open kernel.
 * `TauCeti.NumberField.IsCMField.restrictNormalHom_stepField_eq_one_iff`: `g ∈ G_E` restricts to
   the identity of `E_μ` exactly when `χ^{sym}(g) = 1`, for `μ` with open kernel.
-* `TauCeti.NumberField.IsCMField.isGalois_stepField`,
-  `TauCeti.NumberField.IsCMField.isMulCommutative_stepField`: `E_μ / E` is Galois and abelian.
+* `TauCeti.NumberField.IsCMField.isAbelianGalois_stepField`: `E_μ / E` is abelian Galois.
 * `TauCeti.NumberField.IsCMField.finiteDimensional_stepField`,
   `TauCeti.NumberField.IsCMField.numberField_stepField`: it is finite when `μ` has open kernel.
 * `TauCeti.NumberField.IsCMField.isCMField_stepField`: `E_μ` is a CM field.
@@ -100,6 +101,15 @@ theorem stepField_def : stepField hc μ =
       (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))).ker :=
   (rfl)
 
+/-- An element of `Eᵃˡᵍ` lies in `E_μ` exactly when every `g` in the kernel of the symmetrisation of
+`μ ∘ (G_E → G_E^ab)` fixes it. -/
+theorem mem_stepField_iff {x : AlgebraicClosure E} : x ∈ stepField hc μ ↔
+    ∀ g : Gal(AlgebraicClosure E/E),
+      symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)) g = 1 →
+        g x = x := by
+  rw [stepField_def, IntermediateField.mem_fixedField_iff]
+  exact forall_congr' fun g ↦ by rw [MonoidHom.mem_ker]
+
 /-- **The step field does not depend on the conjugation.** -/
 theorem stepField_eq_stepField {c' : AlgebraicClosure E ≃+* AlgebraicClosure E}
     (hc' : ∀ x : E, c' (algebraMap E (AlgebraicClosure E) x) =
@@ -129,9 +139,10 @@ theorem fixingSubgroup_stepField {μ : Field.absoluteGaloisGroupAbelianization E
       (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))).ker :=
   IntermediateField.fixingSubgroup_fixedField_of_isOpen (isOpen_ker_symmetrize_comp hc hμ)
 
-/-- **The step field is Galois** over `E`. -/
-instance isGalois_stepField : IsGalois E (stepField hc μ) :=
-  IsGalois.of_fixedField_normal_subgroup _
+/-- **The step field is abelian Galois** over `E`. -/
+instance isAbelianGalois_stepField : IsAbelianGalois E (stepField hc μ) :=
+  IntermediateField.isAbelianGalois_fixedField_ker
+    (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)))
 
 /-- An element `g` of `G_E` restricts to the identity of `E_μ` exactly when the symmetrisation of
 `μ ∘ (G_E → G_E^ab)` is trivial at `g`, for `μ` with open kernel. -/
@@ -158,15 +169,10 @@ theorem numberField_stepField {μ : Field.absoluteGaloisGroupAbelianization E �
 
 /-- **The step field is a CM field.** -/
 instance isCMField_stepField : _root_.NumberField.IsCMField (stepField hc μ) := by
-  have : Normal ℚ (AlgebraicClosure E) :=
-    { isAlgebraic := (Algebra.IsAlgebraic.trans ℚ E (AlgebraicClosure E)).isAlgebraic
-      splits' := fun _ ↦ IsAlgClosed.splits _ }
+  -- `Eᵃˡᵍ` is an algebraic closure of `ℚ`, hence normal over `ℚ`
+  have : IsAlgClosure ℚ (AlgebraicClosure E) :=
+    ⟨inferInstance, Algebra.IsAlgebraic.trans ℚ E (AlgebraicClosure E)⟩
   exact isCMField_fixedField_ker_symmetrize hc _
-
-/-- **The step field is abelian** over `E`. -/
-theorem isMulCommutative_stepField : IsMulCommutative Gal(stepField hc μ/E) :=
-  (IntermediateField.isAbelianGalois_fixedField_ker (symmetrize hc
-    (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _)))).toIsMulCommutative
 
 variable {μ}
 
@@ -188,7 +194,6 @@ theorem apply_finiteIdeleArtinMap_mul_star_eq_one_iff [NumberField (stepField hc
     μ (finiteIdeleArtinMap E (z * star z)) = 1 ↔ ∃ (x : Eˣ) (y : (𝔸ᶠ[stepField hc μ])ˣ),
       z = FiniteAdeleRing.unitEmbedding (𝓞 E) E x *
         Units.map (finiteAdeleNorm E (stepField hc μ)) y := by
-  have := isMulCommutative_stepField hc μ
   obtain ⟨g, hg⟩ : ∃ g : Gal(AlgebraicClosure E/E),
       (QuotientGroup.mk g : Field.absoluteGaloisGroupAbelianization E) = finiteIdeleArtinMap E z :=
     QuotientGroup.mk_surjective _
@@ -212,7 +217,7 @@ theorem apply_finiteIdeleArtinMap_mul_star_eq_one_iff [NumberField (stepField hc
     mem_finiteIdeleNormGroupWithTotallyPositiveUnits_iff]
   -- every element of the totally complex field `E` is totally positive
   have hpos (x : E) : IsTotallyPositive x := isTotallyPositive_iff.mpr fun w hw ↦
-    absurd hw (InfinitePlace.not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w))
+    absurd hw (not_isReal_of_isTotallyComplex w)
   exact ⟨fun ⟨x, _, y, hxy⟩ ↦ ⟨x, y, hxy.symm⟩, fun ⟨x, y, hxy⟩ ↦ ⟨x, hpos x, y, hxy.symm⟩⟩
 
 variable (μ) in
@@ -262,12 +267,12 @@ theorem isStep_stepField [HasEnoughRootsOfUnity E 5040] [NumberField (stepField 
         Q.under (𝓞 E) = v.asIdeal → GaloisRep.inertiaGroup E Q ≤
           (symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))).ker) :
     IsStep E (stepField hc μ) (μ.comp (finiteIdeleArtinMap E)) where
-  toIsGalois := isGalois_stepField hc μ
+  toIsGalois := inferInstance
   toFact := ⟨finrank_stepField hc μ hp hC hμ hμp hsym ▸ hp⟩
   isOpen_ker := hμ.preimage (continuous_finiteIdeleArtinMap E)
   -- `E` has no real places, so the Artin map kills the principal ideles
   apply_unitEmbedding_eq_one := map_finiteIdeleArtinMap_unitEmbedding_eq_one μ fun w hw ↦
-    absurd hw (InfinitePlace.not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w))
+    absurd hw (not_isReal_of_isTotallyComplex w)
   apply_mul_star_eq_one_iff := apply_finiteIdeleArtinMap_mul_star_eq_one_iff hc hμ
   exists_trace_eq_one := by
     -- the integral trace is onto, since no prime above `p = [E_μ : E]` ramifies

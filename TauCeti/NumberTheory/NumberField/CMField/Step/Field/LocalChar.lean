@@ -13,7 +13,6 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.GlobalIn
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Steps of prime degree with a prescribed local character
@@ -65,28 +64,6 @@ namespace TauCeti.NumberField.IsCMField
 
 variable {E : Type} [Field E] [NumberField E] [_root_.NumberField.IsCMField E]
   {C : Type*} [CommGroup C]
-
-omit [_root_.NumberField.IsCMField E] in
-/-- A character `λ` of `E_wˣ` killed by the prime `p` that kills the `(q - 1)`-th powers of units,
-`q` the absolute norm of `w`, kills the units of `E_w` when `w` lies above `p`. -/
-private theorem apply_eq_one_of_natCast_mem_asIdeal {w : HeightOneSpectrum (𝓞 E)} {p : ℕ}
-    (hp : p.Prime) (lam : (w.adicCompletion E)ˣ →* C) (hlamp : ∀ x, lam x ^ p = 1)
-    (htame : ∀ x : (w.adicCompletion E)ˣ, Valued.v (x : w.adicCompletion E) = 1 →
-      lam (x ^ (Ideal.absNorm w.asIdeal - 1)) = 1)
-    (hpw : (p : 𝓞 E) ∈ w.asIdeal) (x : (w.adicCompletion E)ˣ)
-    (hx : Valued.v (x : w.adicCompletion E) = 1) : lam x = 1 := by
-  have hcop : p.Coprime (Ideal.absNorm w.asIdeal - 1) := by
-    have hdvd : p ∣ Ideal.absNorm w.asIdeal := by
-      by_contra hnd
-      exact Ideal.natCast_notMem_of_coprime_absNorm w.isPrime.ne_top
-        (hp.coprime_iff_not_dvd.mpr hnd) hpw
-    refine Nat.Coprime.of_dvd_left hdvd ?_
-    have h0 : Ideal.absNorm w.asIdeal ≠ 0 := by
-      rw [Ne, Ideal.absNorm_eq_zero_iff]
-      exact w.ne_bot
-    simpa using (Nat.coprime_self_sub_right (Nat.one_le_iff_ne_zero.mpr h0)).mpr
-      (Nat.coprime_one_right _)
-  exact (pow_eq_one_iff_of_coprime hcop).mp ⟨hlamp x, by rw [← map_pow, htame x hx]⟩
 
 /-- The local behaviour of the character `μ` of `G_E^ab` that Grunwald's theorem gives in the proof
 of `exists_isStepOfLocalChar`, for a character `λ` of `E_wˣ` and a number `p`: `μ` has open
@@ -153,9 +130,12 @@ private theorem exists_isGrunwaldChar [IsRootableBy C ℕ] {w : HeightOneSpectru
     · subst hwu
       rw [unitsProj_unitsOfAdicCompletion]
       have hpu : (p : 𝓞 E) ∈ u.asIdeal := hu.resolve_left fun hfix ↦ hw (by rw [hfix, hfix])
-      exact apply_eq_one_of_natCast_mem_asIdeal hp lam hlamp htame
-        ((HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff u p).mpr hpu) _
-        ((valued_unitsProj_star_unitsOfAdicCompletion u x).trans hx)
+      -- `p` lies in `conj u`, so `p` is prime to `N(conj u) - 1`, which kills `λ` on the units
+      have hcop := u.conjPlace.coprime_absNorm_sub_one_of_natCast_mem hp
+        ((HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff u p).mpr hpu)
+      refine (pow_eq_one_iff_of_coprime hcop).mp ⟨hlamp _, ?_⟩
+      rw [← map_pow, htame _ ((HeightOneSpectrum.valued_adicCompletionCongr
+        (HeightOneSpectrum.valuation_conjPlace u) (x : u.adicCompletion E)).trans hx)]
     · rw [unitsProj_unitsOfAdicCompletion_of_ne hwu, map_one]
 
 variable {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
@@ -218,12 +198,7 @@ theorem nonempty_weilData_stepField [NumberField (stepField hc μ)] {Φ : CMType
   have : u.asIdeal.LiesOver (u.under (𝓞 E)).asIdeal := ⟨rfl⟩
   have hnd := not_dvd_differentIdeal_stepField hc (hunram _ hv) u.asIdeal
   have hne : differentIdeal (𝓞 E) (𝓞 (stepField hc μ)) ≠ 0 := differentIdeal_ne_bot
-  rw [FractionalIdeal.count_coeIdeal (stepField hc μ) u hne]
-  have h0 : (Associates.mk u.asIdeal).count
-      (Associates.mk (differentIdeal (𝓞 E) (𝓞 (stepField hc μ)))).factors = 0 := by
-    by_contra h
-    exact hnd ((Associates.count_ne_zero_iff_dvd hne u.irreducible).mp h)
-  rw [h0, Nat.cast_zero]
+  rw [(FractionalIdeal.count_coeIdeal_eq_zero_iff hne).mpr hnd]
   exact Even.zero
 
 /-- **One prime above `w`.** Let `μ` have open kernel and let `E_μ / E` have prime degree. If for
@@ -245,17 +220,9 @@ theorem eq_of_liesOver_stepField [NumberField (stepField hc μ)]
   have hχg₀ : symmetrize hc (μ.comp (QuotientGroup.mk' _ : Field.absoluteGaloisGroup E →* _))
       g₀ ≠ 1 :=
     (symmetrize_comp_apply_of_mk_eq hc μ hg₀).trans_ne hx₀
-  -- `g₀` fixes `Q`, so its restriction to `E_μ` is a nontrivial element fixing `Q ∩ 𝓞 E_μ`
-  let ι := GaloisRep.ringOfIntegersToIntegralClosure (stepField hc μ)
-  let P₀ := Q.comap (ι : 𝓞 (stepField hc μ) →+* _)
-  have : P₀.IsPrime := Ideal.comap_isPrime _ _
-  have : P₀.LiesOver w.asIdeal := Ideal.comap_liesOver Q w.asIdeal ι
-  have hσ₀ : AlgEquiv.restrictNormalHom (stepField hc μ) g₀ ≠ 1 :=
-    (restrictNormalHom_stepField_eq_one_iff hc hμ g₀).not.mpr hχg₀
-  have hP₀ : w.asIdeal.primesOver (𝓞 (stepField hc μ)) = {P₀} :=
-    P₀.primesOver_eq_singleton_of_smul_eq_of_prime_card
-      (by rwa [IsGalois.card_aut_eq_finrank]) hσ₀
-      (GaloisRep.restrictNormalHom_smul_comap (stepField hc μ) hg₀D) w.asIdeal
+  -- `g₀` fixes `Q` and restricts to a nontrivial element of `Gal(E_μ/E)`
+  have hP₀ := GaloisRep.primesOver_eq_singleton_of_prime_finrank (stepField hc μ) hp w.asIdeal
+    hg₀D ((restrictNormalHom_stepField_eq_one_iff hc hμ g₀).not.mpr hχg₀)
   have hP : P ∈ w.asIdeal.primesOver (𝓞 (stepField hc μ)) := ⟨inferInstance, inferInstance⟩
   have hP' : P' ∈ w.asIdeal.primesOver (𝓞 (stepField hc μ)) := ⟨inferInstance, inferInstance⟩
   rw [hP₀, Set.mem_singleton_iff] at hP hP'
@@ -279,7 +246,8 @@ private theorem IsGrunwaldChar.inertiaGroup_le_ker {w : HeightOneSpectrum (𝓞 
   refine (symmetrize_comp_apply_of_mk_eq hc μ hg).trans ?_
   rw [hG.apply_finiteIdeleArtinMap_eq_one_of_valued_eq_one u x hu hx, star_unitsOfAdicCompletion_eq,
     hG.apply_finiteIdeleArtinMap_eq_one_of_valued_eq_one _ _ hu'
-      ((valued_unitsProj_star_unitsOfAdicCompletion u x).trans hx), one_mul]
+      ((HeightOneSpectrum.valued_adicCompletionCongr (HeightOneSpectrum.valuation_conjPlace u)
+        (x : u.adicCompletion E)).trans hx), one_mul]
 
 /-- **Grunwald's theorem for CM steps of prime degree.** Let `E` be a CM field containing a
 primitive `5040`-th root of unity, with Weil data for a CM type `Φ`, let `w` be a finite place of
@@ -311,7 +279,7 @@ theorem exists_isStepOfLocalChar [IsRootableBy C ℕ] [HasEnoughRootsOfUnity E 5
     intro h
     apply hx₀'
     rw [← symmetrize_comp_apply_of_mk_eq hc μ hg₀, h]
-    rfl
+    exact _root_.one_apply _
   have hdeg := finrank_stepField hc μ hp hC hG.isOpen_ker hG.pow_eq_one hsym
   exact ⟨μ, hnf, isStep_stepField hc hp hC hG.isOpen_ker hG.pow_eq_one hsym
     (fun v hv ↦ hG.inertiaGroup_le_ker hc v (.inr hv)), hdeg,

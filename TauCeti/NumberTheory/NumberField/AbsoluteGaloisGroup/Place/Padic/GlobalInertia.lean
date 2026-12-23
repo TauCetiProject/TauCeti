@@ -37,6 +37,16 @@ namespace TauCeti.GaloisRep
 
 variable {E : Type} [Field E] [NumberField E]
 
+/-- `ValuationSubring.exists_padicEmbedding_of_liesOver` with the residue characteristic `p`
+abstracted, so that `v` can be substituted by the place that the embedding induces. -/
+private theorem exists_padicEmbedding_padicPrime_eq (v : HeightOneSpectrum (𝓞 E))
+    (Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
+    ∃ (p : ℕ) (_ : Fact p.Prime) (e : AlgebraicClosure E →+* PadicAlgCl p),
+      (PadicAlgCl.integerValuationSubring p).comap e =
+        Q.valuationSubringAtPrime (AlgebraicClosure E) ∧
+        (e.comp (algebraMap E (AlgebraicClosure E))).padicPrime p = v :=
+  ⟨_, ⟨CharP.prime_ringChar _⟩, ValuationSubring.exists_padicEmbedding_of_liesOver v Q⟩
+
 /-- **Inertia from local units.** Let `χ` be a character of `G_E` that is trivial at every
 representative of the global Artin symbol of a finite idele concentrated at the finite place `v`
 with component a unit of the valuation ring of `E_v`. Then `χ` is trivial on the inertia group of
@@ -50,13 +60,7 @@ theorem inertiaGroup_le_ker_of_finiteIdeleArtinMap {M : Type*} [Monoid M]
     [Q.LiesOver v.asIdeal] :
     inertiaGroup E Q ≤ χ.ker := by
   -- a `p`-adic embedding `e` inducing `Q`, with `v` replaced by the place induced by `e`
-  obtain ⟨p, _, e, he, hP⟩ : ∃ (p : ℕ) (_ : Fact p.Prime)
-      (e : AlgebraicClosure E →+* PadicAlgCl p),
-      (PadicAlgCl.integerValuationSubring p).comap e =
-        Q.valuationSubringAtPrime (AlgebraicClosure E) ∧
-        (e.comp (algebraMap E (AlgebraicClosure E))).padicPrime p = v :=
-    ⟨_, ⟨CharP.prime_ringChar _⟩, ValuationSubring.exists_padicEmbedding_of_liesOver v Q⟩
-  subst hP
+  obtain ⟨p, _, e, he, rfl⟩ := exists_padicEmbedding_padicPrime_eq v Q
   intro τ hτ
   -- `I_Q` is the image of the inertia subgroup of the place of `Eᵃˡᵍ` given by `e`
   rw [inertiaGroup_eq_map_inertiaSubgroup, ← he] at hτ
@@ -78,13 +82,7 @@ theorem exists_mem_decompositionGroup_mk_eq_finiteIdeleArtinMap {v : HeightOneSp
     [Q.LiesOver v.asIdeal] (x : (v.adicCompletion E)ˣ) :
     ∃ g ∈ decompositionGroup E Q, (g : Field.absoluteGaloisGroupAbelianization E) =
       finiteIdeleArtinMap E (unitsOfAdicCompletion E v x) := by
-  obtain ⟨p, _, e, he, hP⟩ : ∃ (p : ℕ) (_ : Fact p.Prime)
-      (e : AlgebraicClosure E →+* PadicAlgCl p),
-      (PadicAlgCl.integerValuationSubring p).comap e =
-        Q.valuationSubringAtPrime (AlgebraicClosure E) ∧
-        (e.comp (algebraMap E (AlgebraicClosure E))).padicPrime p = v :=
-    ⟨_, ⟨CharP.prime_ringChar _⟩, ValuationSubring.exists_padicEmbedding_of_liesOver v Q⟩
-  subst hP
+  obtain ⟨p, _, e, he, rfl⟩ := exists_padicEmbedding_padicPrime_eq v Q
   obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (PadicAlgCl.geometricArtinMapAt E e x)
   refine ⟨(g : Gal(AlgebraicClosure E/E)), ?_, ?_⟩
   · rw [decompositionGroup_eq_decompositionSubgroup, ← he]
