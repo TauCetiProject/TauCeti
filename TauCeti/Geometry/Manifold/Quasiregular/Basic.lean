@@ -136,6 +136,19 @@ theorem IsKQuasiregularMap.exists_hasWeakMFDerivMap (hf : IsKQuasiregularMap oM 
       HasWeakMFDerivMap I J f Df :=
   hf.2.2.imp fun _ h ↦ h.1
 
+theorem IsQuasiregularMap.isSobolevMap (hf : IsQuasiregularMap oM oN f) :
+    IsSobolevMap I J n f :=
+  let ⟨_, h⟩ := hf
+  h.isSobolevMap
+
+theorem IsQuasiregularMap.continuous (hf : IsQuasiregularMap oM oN f) : Continuous f :=
+  hf.isSobolevMap.continuous
+
+theorem IsQuasiregularMap.exists_hasWeakMFDerivMap (hf : IsQuasiregularMap oM oN f) :
+    ∃ Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x), HasWeakMFDerivMap I J f Df :=
+  let ⟨_, h⟩ := hf
+  h.exists_hasWeakMFDerivMap
+
 /-- Increasing the distortion bound preserves quasiregularity. -/
 theorem IsKQuasiregularMap.weaken (hf : IsKQuasiregularMap oM oN K f) (hKK' : K ≤ K') :
     IsKQuasiregularMap oM oN K' f := by
@@ -205,6 +218,20 @@ theorem IsKQuasiregularMap.ae_orientedJacobian_nonneg (hf : IsKQuasiregularMap o
   filter_upwards [hf.ae_norm_pow_le_mul_orientedJacobian hDf] with x hx
   exact nonneg_of_mul_nonneg_right ((pow_nonneg (Df x).opNorm_nonneg n).trans hx)
     (zero_lt_one.trans_le hf.one_le)
+
+/-- The Jacobian of a quasiregular map is, almost everywhere, the unsigned volume factor of its
+weak differential. -/
+theorem IsKQuasiregularMap.ae_orientedJacobian_eq_normDet (hf : IsKQuasiregularMap oM oN K f)
+    (hDf : HasWeakMFDerivMap I J f Df) :
+    ∀ᶠ x in Manifold.ae I M,
+      letI := oM.fact_finrank_tangentSpace x
+      letI := oN.fact_finrank_tangentSpace (f x)
+      (oM.orientationAt x).orientedJacobian (oN.orientationAt (f x)) (Df x).toLinearMap =
+        (Df x).toLinearMap.normDet := by
+  filter_upwards [hf.ae_orientedJacobian_nonneg hDf] with x hx
+  let := oM.fact_finrank_tangentSpace x
+  let := oN.fact_finrank_tangentSpace (f x)
+  exact Orientation.orientedJacobian_eq_normDet_of_nonneg _ _ hx
 
 /-- The weak differential vanishes almost everywhere on the zero set of the Jacobian. -/
 theorem IsKQuasiregularMap.ae_eq_zero_of_orientedJacobian_eq_zero

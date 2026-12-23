@@ -49,8 +49,9 @@ schemes over `k` and their convolution groups of points are set up.
   `TauCeti.PointTopology.continuous_eval_ofConv`.
 * `TauCeti.PointTopology.instFiniteConnectedComponentsWithConvPoints`: component finiteness
   transfers from the point space to its convolution type.
-* `TauCeti.PointTopology.isEmbedding_coeFn`, `TauCeti.PointTopology.continuous_eval` and
-  `TauCeti.PointTopology.continuous_iff`: the characterization by evaluations.
+* `TauCeti.PointTopology.isEmbedding_coeFn`, `TauCeti.PointTopology.continuous_eval`,
+  `TauCeti.PointTopology.continuous_iff` and `TauCeti.PointTopology.continuousAt_iff`: the
+  characterization by evaluations.
 * `TauCeti.PointTopology.polynomialHomeomorph` and
   `TauCeti.PointTopology.mvPolynomialHomeomorph`: the points of the affine line are `R`, and those
   of the affine space with coordinates indexed by `σ` are `σ → R`.
@@ -109,6 +110,12 @@ theorem continuous_eval (a : A) : Continuous fun x : A →ₐ[k] R ↦ x a :=
 theorem continuous_iff {X : Type*} [TopologicalSpace X] {g : X → A →ₐ[k] R} :
     Continuous g ↔ ∀ a, Continuous fun y ↦ g y a :=
   isEmbedding_coeFn.isInducing.continuous_iff.trans continuous_pi_iff
+
+/-- A map into the points is continuous at `z` exactly when its composite with every evaluation
+is. -/
+theorem continuousAt_iff {X : Type*} [TopologicalSpace X] {g : X → A →ₐ[k] R} {z : X} :
+    ContinuousAt g z ↔ ∀ a, ContinuousAt (fun y ↦ g y a) z :=
+  isEmbedding_coeFn.isInducing.continuousAt_iff.trans continuousAt_pi
 
 /-- The point topology on the convolution type `WithConv (A →ₐ[k] R)`, which carries the group of
 points of an affine group scheme: the topology transported from `A →ₐ[k] R` along

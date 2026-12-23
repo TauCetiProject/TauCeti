@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
 /-!
@@ -45,6 +46,9 @@ change takes the values `ν(x)` at `y` and `ν(x)⁻¹` at `conj y`, which have 
   automorphic characters of `U(1)` are unitary, so conjugation inverts their values.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.shift_ofNormOne`: the base change of an automorphic
   character of `U(1)` is unitary (`shift = 0`).
+* `TauCeti.GlobalNumberFields.HeckeCharacter.ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson`:
+  under Poisson's formula `|x| ∑_{ξ ∈ Eˣ} F(ξ x) = ∑_{ξ ∈ Eˣ} G(ξ (conj x)⁻¹)`, the integrand
+  `ν_E(x) |x|^(1 - s) ∑_{ξ ∈ Eˣ} F(ξ x)` of Tate's integral is that of `G` at `s` and `(conj x)⁻¹`.
 
 ## Provenance
 
@@ -57,6 +61,9 @@ automorphic characters of `U(1)`, built into the circle-valued characters of
 is proved here for `ℂˣ`-valued characters. `circleNormOneAutomorphicCharacter` reads such a
 circle-valued character as a `ℂˣ`-valued one, as `New.Exchange.finTateIntegrand` does in
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of the same repository and commit.
+`ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson` is adapted from the computation in
+`New.Exchange.zetaIntegrand_eq_tsum` in `src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the
+same repository and commit.
 
 ## References
 
@@ -218,6 +225,33 @@ theorem shift_ofNormOne {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* �
   rw [ofNormOne_apply_mk]
   exact norm_val_apply_normOneAutomorphicCharacters
     ⟨χ, mem_normOneAutomorphicCharacters_iff.mpr hχ⟩ (ideleDivConj y)
+
+open scoped NNReal in
+/-- **Poisson's formula in Tate's integrand.** If `|x| ∑_{ξ ∈ Eˣ} F(ξ x) = ∑_{ξ ∈ Eˣ} G(ξ x')` at
+an idele `x`, where `x' = (conj x)⁻¹`, then `ν_E(x) |x|^(1 - s) ∑_{ξ ∈ Eˣ} F(ξ x)` is
+`ν_E(x') |x'|^s ∑_{ξ ∈ Eˣ} G(ξ x')`, for the base change `ν_E` of an automorphic character `ν`
+of `U(1)`. -/
+theorem ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson (ν : normOneAutomorphicCharacters E)
+    {F G : IdeleGroup (𝓞 E) E → ℂ} {x : IdeleGroup (𝓞 E) E}
+    (hFG : (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) *
+        ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
+      ∑' ξ : Eˣ, G (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹))
+    (s : ℂ) :
+    (ofNormOneHom ν (QuotientGroup.mk x) : ℂ) * (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ (1 - s) *
+        ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * x) =
+      (ofNormOneHom ν (QuotientGroup.mk (complexConj E • x)⁻¹) : ℂ) *
+        (((ideleNorm (complexConj E • x)⁻¹ : ℝ≥0) : ℝ) : ℂ) ^ s *
+        ∑' ξ : Eˣ, G (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹) := by
+  have hx := coe_ideleNorm_pos x
+  have h_arg : (((ideleNorm x : ℝ≥0) : ℝ) : ℂ).arg ≠ Real.pi := by
+    rw [Complex.arg_ofReal_of_nonneg hx.le]
+    exact Real.pi_ne_zero.symm
+  rw [← hFG]
+  simp only [ofNormOneHom_apply_mk, map_inv, IdeleGroup.ideleDivConj_complexConj_smul,
+    inv_inv, ideleNorm_smul, Units.val_inv_eq_inv_val, NNReal.coe_inv, Complex.ofReal_inv,
+    Complex.inv_cpow _ _ h_arg, Complex.cpow_sub _ _ (Complex.ofReal_ne_zero.2 hx.ne'),
+    Complex.cpow_one]
+  ring
 
 end HeckeCharacter
 
