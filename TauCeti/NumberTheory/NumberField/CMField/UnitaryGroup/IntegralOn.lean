@@ -54,7 +54,7 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_mem_smul_projectPlaces_eq_of_mem_integralOn`: `g ∈ K_S`
-  acts on the vectors above `S ∪ conj S` as an element of `K₀`, its cut along `S ∪ conj S`.
+  acts on the vectors above `S ∪ conj S` as an element of `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
   the preimage of `GL_n(𝒪_w)` under `proj E ι w`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_cosetRep`: `cosetRep q` represents `q`.
@@ -236,7 +236,8 @@ open IsDedekindDomain.FiniteAdeleRing in
 open scoped NumberField.AdeleRing in
 /-- **Integrality at `S` through a cut.** If `g ∈ G_f` has `g_w ∈ GL_n(𝒪_w)` at every place
 `w ∈ S`, there is `k ∈ K₀` with `g · e_T y = e_T (k y)` for every vector `y`, where `e_T` is the
-projection onto the places of `T = S ∪ conj S`: `k` is the cut of `g` along `T`. -/
+projection onto the places of `T = S ∪ conj S`. (The proof takes for `k` the cut of `g` along
+`T`.) -/
 theorem exists_mem_smul_projectPlaces_eq_of_mem_integralOn {S : Set (HeightOneSpectrum (𝓞 E))}
     {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralOn E ι S) :
     ∃ k ∈ integralAdelicUnitaryGroup E ι, ∀ y : ι → 𝔸ᶠ[E],

@@ -32,7 +32,7 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws`.
 
 * `TauCeti.WeilData.pairWeilRep_schrodingerOp_of_mem_integralOn`:
   `ω_{a,b}(g, h)(Ψ·f) = (Ψ ∘ u⁻¹)·ω_{a,b}(g, h) f` for `g_f`, `h_f` integral at the places of `S`.
-* `TauCeti.WeilData.pairWeilRep_schrodingerOp_of_mem_integralOn_mul_mul`: the same with the new
+* `TauCeti.WeilData.pairWeilRep_schrodingerOp_inv_mul_mul_of_mem_integralOn`: the same with the new
   name written on matrices as `X ↦ Ψ(h_f⁻¹ X g_f)`.
 
 ## Attribution
@@ -83,7 +83,7 @@ theorem pairWeilRep_schrodingerOp_of_mem_integralOn
 Schwartz–Bruhat above `S`, and `g ∈ G(s)`, `h ∈ G(s′)` with `(g_f)_w ∈ GL_n(𝒪_w)` and
 `(h_f)_w ∈ GL_{n′}(𝒪_w)` at every place `w ∈ S`. Reading a vector on `n′ × n` as a matrix `X`,
 `ω_{a,b}(g, h)(Ψ·f) = (X ↦ Ψ(h_f⁻¹ X g_f))·ω_{a,b}(g, h) f`. -/
-theorem pairWeilRep_schrodingerOp_of_mem_integralOn_mul_mul
+theorem pairWeilRep_schrodingerOp_inv_mul_mul_of_mem_integralOn
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) {g : adelicUnitaryGroup E s}
     {h : adelicUnitaryGroup E s'}
@@ -97,11 +97,11 @@ theorem pairWeilRep_schrodingerOp_of_mem_integralOn_mul_mul
             Matrix n' n' 𝔸ᶠ[E]) * Matrix.of (Function.curry x) *
               ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E]))),
           W.mem_range_schrodingerCombination hc ((congrArg (IsSchwartzBruhatAbove S)
-            (funext fun x ↦ congrArg Ψ (adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry
-              (g, h) (Matrix.of (Function.curry x))))).mp (hΨ.comp_smul _))⟩
+            (funext fun x ↦ congrArg Ψ (adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry
+              (g, h) x))).mp (hΨ.comp_smul _))⟩
         (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   rw [W.pairWeilRep_schrodingerOp_of_mem_integralOn a b h₄ h₇ hc hΨ hg hh]
   exact congrArg (W.schrodingerOp _ hc · _) (Subtype.ext (funext fun x ↦ congrArg Ψ
-    (adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry (g, h) (Matrix.of (Function.curry x)))))
+    (adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry (g, h) x)))
 
 end TauCeti.WeilData

@@ -72,10 +72,12 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   Kronecker product in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
-* `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom`: the finite part of `x ↦ h x g⁻¹` is the
-  Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` in the general linear group.
+* `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_eq_kroneckerHom`: the finite part of
+  `x ↦ h x g⁻¹` is the Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_uncurry`: the inverse of the finite part of
-  `x ↦ h x g⁻¹` acts as `X ↦ h_f⁻¹ X g_f`.
+  `x ↦ h x g⁻¹` acts as `X ↦ h_f⁻¹ X g_f`, and
+  `TauCeti.adelicUnitaryGroup.finitePart_onHom_inv_smul_eq_uncurry`: the same for a vector `x`
+  on `n′ × n`, read as the matrix `Matrix.of (Function.curry x)`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
   `TauCeti.FramedHermitianSpace.onHom_mem_rationalPoints_hom`: for rational points `g ∈ Γ_S`
   and `h ∈ Γ_T`, the action `x ↦ h x g⁻¹` is a rational point of `Hom(S, T)`.
@@ -479,7 +481,8 @@ theorem coe_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
 
 /-- The finite part of `onHom (g, h)` is the Kronecker product `h_f ⊗ (g_f⁻¹)ᵀ` of invertible
 matrices. -/
-theorem coe_finitePart_onHom (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+theorem coe_finitePart_onHom_eq_kroneckerHom
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
     (finitePart E (pairSigns s' s) (onHom E s s' p) : GL (n' × n) 𝔸ᶠ[E]) =
       GeneralLinearGroup.kroneckerHom ((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2,
         GeneralLinearGroup.inverseTranspose (p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2) :=
@@ -493,7 +496,7 @@ theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGr
         GL (n' × n) 𝔸ᶠ[E]) =
       GeneralLinearGroup.kroneckerHom
         ((k' : GL n' 𝔸ᶠ[E]), GeneralLinearGroup.inverseTranspose (k : GL n 𝔸ᶠ[E])) := by
-  simp only [coe_finitePart_onHom, coe_ofFinite]
+  simp only [coe_finitePart_onHom_eq_kroneckerHom, coe_ofFinite]
 
 /-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
 integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/
@@ -518,6 +521,18 @@ theorem finitePart_onHom_inv_smul_uncurry (p : adelicUnitaryGroup E s × adelicU
   simp only [← map_inv, Subgroup.smul_def, Units.smul_def]
   rw [coe_finitePart, coe_onHom_snd, Matrix.smul_eq_mulVec, kronecker_mulVec_uncurry]
   simp only [Prod.fst_inv, Prod.snd_inv, InvMemClass.coe_inv, inv_inv, transpose_transpose]
+
+/-- The inverse of the finite part of `x ↦ h x g⁻¹` acts on a vector `x` on `n′ × n`, read as the
+matrix `X = Matrix.of (Function.curry x)`, by `X ↦ h_f⁻¹ X g_f`. -/
+theorem finitePart_onHom_inv_smul_eq_uncurry
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') (x : n' × n → 𝔸ᶠ[E]) :
+    (finitePart E (pairSigns s' s) (onHom E s s' p))⁻¹ • x = Function.uncurry
+      ((((p.2 : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' 𝔸ᶠ[E]) :
+          Matrix n' n' 𝔸ᶠ[E]) * Matrix.of (Function.curry x) *
+            ((p.1 : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E])) := by
+  have hx : Function.uncurry (Matrix.of (Function.curry x)) = x :=
+    funext fun ij ↦ Matrix.of_apply (Function.curry x) ij.1 ij.2
+  rw [← finitePart_onHom_inv_smul_uncurry, hx]
 
 /-- `x ↦ h x g⁻¹` for real points `g = (x, 1)`, `h = (y, 1)` has finite part `1`. -/
 @[simp]
