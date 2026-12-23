@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.LimitAtBot
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
