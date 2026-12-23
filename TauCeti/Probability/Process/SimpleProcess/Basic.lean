@@ -291,7 +291,8 @@ theorem apply_of_ne_bot (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥) (ω
   rw [coe_apply, Set.indicator_of_notMem ht, zero_add]
 
 /-- Away from `⊥`, the value of a simple process at `ω` only depends on the heights at `ω`. -/
-theorem apply_congr_of_ne_bot {V W : SimpleProcess E 𝓕} {t : ι} {ω : Ω} (ht : t ≠ ⊥)
+theorem apply_congr_of_ne_bot {𝓖 : Filtration ι mΩ} {V : SimpleProcess E 𝓕}
+    {W : SimpleProcess E 𝓖} {t : ι} {ω : Ω} (ht : t ≠ ⊥)
     (h : ∀ p, V.value p ω = W.value p ω) : V t ω = W t ω := by
   classical
   rw [apply_of_ne_bot _ ht, apply_of_ne_bot _ ht]

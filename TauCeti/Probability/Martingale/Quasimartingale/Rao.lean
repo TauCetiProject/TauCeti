@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Quasimartingale.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.EssentialSupremum
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
@@ -106,9 +107,10 @@ private theorem add_mem_gainsAfter {f : Ω → ℝ} (hf : f ∈ gainsAfter 𝓕 
     by_cases hu : u ∈ Set.Ioc s t
     · -- `V` vanishes on `(s, t]`
       have hV0 : V u ω = 0 := by
-        rw [SimpleProcess.apply_of_ne_bot _ (bot_le.trans_lt hu.1).ne']
-        refine Finset.sum_eq_zero fun p hp ↦ Set.indicator_of_notMem (fun h ↦ ?_) _
-        exact (hu.2.trans (hVt p hp)).not_gt (Set.mem_Ioc.1 h).1
+        refine congrFun (V.apply_eq_zero_of_forall_ge (bot_le.trans_lt hu.1).ne' fun e he ↦ ?_) ω
+        obtain ⟨p, hp, rfl | rfl⟩ := SimpleProcess.mem_endpoints.1 he
+        · exact hu.2.trans (hVt p hp)
+        · exact (hu.2.trans (hVt p hp)).trans (V.le_of_mem_support_value p hp)
       simpa [hV0, S, hu] using hφ
     · simpa [S, hu] using hV u ω
   · ext ω
@@ -131,11 +133,9 @@ private theorem exists_isLUB_gainsAfter [SigmaFiniteFiltration P 𝓕]
     (fun f hf g hg S hS ↦ paste_mem_gainsAfter (X := X) hf hg hS)
     ⟨C, by rintro _ ⟨_, ⟨V, -, hV, rfl⟩, rfl⟩; exact hC V hV⟩
   -- `U` is nonnegative almost everywhere, since `0` is a possible gain
-  have hU0 : 0 ≤ᵐ[P] U := by
-    refine ae_le_of_ae_le_trim (hm := 𝓕.le t) (ae_nonneg_of_forall_setIntegral_nonneg
-      (hU_int.trim (𝓕.le t) hU) fun S hS _ ↦ ?_)
-    rw [← setIntegral_trim (𝓕.le t) hU hS]
-    exact (hU_lub S hS).1 ⟨0, zero_mem_gainsAfter, by simp⟩
+  have hU0 : 0 ≤ᵐ[P] U :=
+    ae_nonneg_of_forall_setIntegral_nonneg_of_aestronglyMeasurable (𝓕.le t) hU_int
+      hU.aestronglyMeasurable fun S hS _ ↦ (hU_lub S hS).1 ⟨0, zero_mem_gainsAfter, by simp⟩
   have hU_eq : (fun ω ↦ max (U ω) 0) =ᵐ[P] U := hU0.mono fun ω hω ↦ max_eq_left hω
   refine ⟨fun ω ↦ max (U ω) 0, (hU.measurable.max measurable_const).stronglyMeasurable,
     hU_int.congr hU_eq.symm, fun ω ↦ le_max_right _ _, fun S hS ↦ ?_⟩

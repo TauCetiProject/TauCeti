@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
+public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Order
 
 /-!
@@ -36,20 +36,6 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {Ω : Type*} {m m0 : MeasurableSpace Ω} {μ : Measure Ω}
-
-/-- The conditional expectation of a function pasted from `f` and `g` along an `m`-measurable set
-is pasted from the conditional expectations of `f` and `g`. -/
-theorem condExp_piecewise {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {f g : Ω → E} {S : Set Ω} [∀ ω, Decidable (ω ∈ S)] (hf : Integrable f μ)
-    (hg : Integrable g μ) (hS : MeasurableSet[m] S) :
-    μ[S.piecewise f g | m] =ᵐ[μ] S.piecewise (μ[f | m]) (μ[g | m]) := by
-  by_cases hm : m ≤ m0
-  swap
-  · simp only [condExp_of_not_le hm]
-    exact ae_of_all _ fun ω ↦ by simp [Set.piecewise]
-  simp only [← Set.indicator_add_compl_eq_piecewise]
-  exact (condExp_add (hf.indicator (hm _ hS)) (hg.indicator (hm _ hS.compl)) m).trans
-    ((condExp_indicator hf hS).add (condExp_indicator hg hS.compl))
 
 section EssentialSupremum
 
