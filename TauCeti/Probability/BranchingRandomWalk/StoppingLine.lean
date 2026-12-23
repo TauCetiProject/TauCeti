@@ -263,7 +263,7 @@ private theorem measurable_fillHidden : Measurable fillHidden :=
     (Option.measurable_elim _ measurable_id).comp (measurable_pi_apply v)
 
 /-- Whether the coordinate at a fixed address is hidden is known from the observation. -/
-theorem measurableSet_stoppedObservation_eq_none (v : Address) :
+theorem measurableSet_stoppedObservation_eq_none_stoppedMeasurableSpace (v : Address) :
     MeasurableSet[stoppedMeasurableSpace B] {ω | stoppedObservation B ω v = none} :=
   ((measurable_pi_apply v).comp (measurable_stoppedObservation_stoppedMeasurableSpace B))
     Option.measurableSet_none
@@ -272,9 +272,9 @@ theorem measurableSet_stoppedObservation_eq_none (v : Address) :
 theorem measurableSet_mem_stoppingLine_stoppedMeasurableSpace (u : Address) :
     MeasurableSet[stoppedMeasurableSpace B] {ω | u ∈ stoppingLine B ω} := by
   simp only [mem_stoppingLine_iff_stoppedObservation, ofPred_and, ofPred_forall]
-  exact (measurableSet_stoppedObservation_eq_none B u).inter
+  exact (measurableSet_stoppedObservation_eq_none_stoppedMeasurableSpace B u).inter
     (MeasurableSet.iInter fun k ↦ MeasurableSet.iInter fun _ ↦
-      (measurableSet_stoppedObservation_eq_none B _).compl)
+      (measurableSet_stoppedObservation_eq_none_stoppedMeasurableSpace B _).compl)
 
 /-- The line is known from the observation. -/
 theorem measurable_stoppingLine_stoppedMeasurableSpace :
@@ -419,7 +419,8 @@ theorem stoppedMeasurableSpace_anti (hCB : ∀ n, C.test n ⊆ B.test n) :
   let _ : MeasurableSpace Environment := stoppedMeasurableSpace C
   refine measurable_pi_iff.2 fun v ↦ ?_
   rw [show (fun ω ↦ stoppedObservation B ω v) = _ from funext fun ω ↦ hobs ω v]
-  exact Measurable.ite (measurableSet_stoppedObservation_eq_none C v) measurable_const
+  exact Measurable.ite (measurableSet_stoppedObservation_eq_none_stoppedMeasurableSpace C v)
+    measurable_const
     (((measurable_pi_apply v).comp (measurable_stoppedObservation B)).comp
       (measurable_fillHidden.comp (measurable_stoppedObservation_stoppedMeasurableSpace C)))
 
@@ -451,7 +452,7 @@ theorem iSup_stoppedMeasurableSpace {B : ℕ → FirstEntryRule ℝ}
         (measurable_stoppedObservation_stoppedMeasurableSpace (B k))).mono
           (le_iSup (fun k ↦ stoppedMeasurableSpace (B k)) k) le_rfl)
       (fun k ↦ le_iSup (fun k ↦ stoppedMeasurableSpace (B k)) k _
-        (measurableSet_stoppedObservation_eq_none (B k) v).compl) (hvis · v)
+        (measurableSet_stoppedObservation_eq_none_stoppedMeasurableSpace (B k) v).compl) (hvis · v)
     convert hm using 1
     funext ω
     have key (k : ℕ) (hk : stoppedObservation (B k) ω v ≠ none) :
