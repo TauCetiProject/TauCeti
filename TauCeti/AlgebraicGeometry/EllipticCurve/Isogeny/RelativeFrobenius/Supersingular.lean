@@ -256,9 +256,9 @@ theorem torsionBy_eq_zmultiples {Q : W.toAffine.Point} (hQ : p • Q = 0) (hQ₀
 
 open scoped Classical in
 /-- **A curve has fewer than `n²` points of order dividing `n`** when the nonzero integer `n`
-vanishes in the field, although `[n]` has degree `n²`. This is the input that detects the failure of the
-`n`-torsion of `W` to be étale where the characteristic divides `n`: over a separably closed field,
-a finite étale `n`-torsion of rank `n²` would have exactly `n²` points. -/
+vanishes in the field, although `[n]` has degree `n²`. This is the input that detects the failure of
+the `n`-torsion of `W` to be étale where the characteristic divides `n`: over a separably closed
+field, a finite étale `n`-torsion of rank `n²` would have exactly `n²` points. -/
 theorem natCard_torsionBy_lt {n : ℤ} (hn : n ≠ 0) (hnK : (n : K) = 0) :
     Nat.card (AddSubgroup.torsionBy W.toAffine.Point n) < n.natAbs ^ 2 := by
   -- the characteristic `p` of `K` is a prime dividing `n`
