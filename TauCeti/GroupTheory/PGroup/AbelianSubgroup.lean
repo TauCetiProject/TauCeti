@@ -35,10 +35,10 @@ not cyclic.
 
 * `IsPGroup.exists_mem_center_forall_pow_eq_one_mem_zpowers`: if `P` is nontrivial and its abelian
   subgroups are cyclic, a central element `z` of order `p` generates the only subgroup of order `p`.
-* `TauCeti.conj_eq_inv_of_pow_mem_zpowers`: let `s` normalize, but not centralize, a cyclic
-  `p`-group `⟨r⟩` that contains `s ^ p`, and let no element of the coset `⟨r⟩ s` have trivial
-  `p`-th power. Then `p = 2`, and `r` and `s` satisfy the relations of a generalized quaternion
-  group.
+* `TauCeti.eq_two_and_conj_eq_inv_of_forall_zpow_mul_pow_ne_one`: let `s` normalize, but not
+  centralize, a cyclic `p`-group `⟨r⟩` that contains `s ^ p`, and let no element of the coset
+  `⟨r⟩ s` have trivial `p`-th power. Then `p = 2`, and `r` and `s` satisfy the relations of a
+  generalized quaternion group.
 * `IsPGroup.isCyclic_or_nonempty_mulEquiv_quaternionGroup`: the classification.
 * `IsPGroup.forall_isCyclic_of_isMulCommutative_iff_isCyclic`: the criterion for odd `p`.
 * `IsPGroup.forall_isCyclic_of_isMulCommutative_iff`: the criterion for `p = 2`.
@@ -133,8 +133,9 @@ private theorem eq_two_and_dvd_of_forall_not_dvd [Fact p.Prime] {m : ℕ} {k l :
 prime. Let `s` normalize `⟨r⟩`, not commute with `r`, and satisfy `s ^ p ∈ ⟨r⟩`. If no element
 `r ^ i * s` has trivial `p`-th power, then `p = 2`, `s` inverts `r`, and `s ^ 2` is the element of
 order two of `⟨r⟩`. -/
-theorem conj_eq_inv_of_pow_mem_zpowers [Fact p.Prime] {m : ℕ} {r s : G} (hr : orderOf r = p ^ m)
-    (hsp : s ^ p ∈ zpowers r) (hconj : s * r * s⁻¹ ∈ zpowers r) (hsr : ¬ Commute s r)
+theorem eq_two_and_conj_eq_inv_of_forall_zpow_mul_pow_ne_one [Fact p.Prime] {m : ℕ}
+    {r s : G} (hr : orderOf r = p ^ m) (hsp : s ^ p ∈ zpowers r)
+    (hconj : s * r * s⁻¹ ∈ zpowers r) (hsr : ¬ Commute s r)
     (hcoset : ∀ i : ℤ, (r ^ i * s) ^ p ≠ 1) :
     p = 2 ∧ s * r * s⁻¹ = r⁻¹ ∧ ∃ n, orderOf r = 2 * n ∧ s ^ 2 = r ^ n := by
   obtain ⟨k, hk⟩ := mem_zpowers_iff.mp hconj
@@ -186,7 +187,8 @@ private theorem nonempty_mulEquiv_quaternionGroup [Fact p.Prime] (hP : IsPGroup 
     p = 2 ∧ ∃ k, 1 ≤ k ∧ Nonempty (P ≃* QuaternionGroup (2 ^ k)) := by
   obtain ⟨m, hm⟩ := IsPGroup.iff_orderOf.mp hP r
   have key (s : P) (hs : s ∉ zpowers r) (hsp : s ^ p ∈ zpowers r) :=
-    conj_eq_inv_of_pow_mem_zpowers hm hsp (hN.conj_mem r (mem_zpowers r) s) (mt (hC s) hs)
+    eq_two_and_conj_eq_inv_of_forall_zpow_mul_pow_ne_one hm hsp
+      (hN.conj_mem r (mem_zpowers r) s) (mt (hC s) hs)
       fun i hi ↦ hs ((mul_mem_cancel_left (zpow_mem (mem_zpowers r) i)).mp (htorsion _ hi))
   obtain ⟨x₀, hx₀⟩ : ∃ x, x ∉ zpowers r := by
     by_contra! H
