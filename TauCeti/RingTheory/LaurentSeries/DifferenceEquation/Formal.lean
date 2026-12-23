@@ -33,7 +33,7 @@ open scoped LaurentSeries Kronecker
 
 namespace TauCeti.LaurentSeries
 
-variable {K ι : Type*} [CommRing K] [Finite ι]
+variable {K ι : Type*} [Ring K] [Finite ι]
 
 private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
     (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
@@ -41,7 +41,7 @@ private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι �
     Function.Bijective ⇑(T - 1) := by
   have hs (a : ℤ) (x : ι → K⸨X⸩) :
       x ∈ weightedLattice ℤ (fun _ ↦ (0 : ℤ)) a ↔ ∀ i, x i ∈ lattice K K a := by
-    simp [mem_weightedLattice_iff, mem_lattice_iff]
+    simp [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff]
   have h := T.bijOn_one_sub_weightedLattice_of_pos (w := fun _ ↦ (0 : ℤ))
     (fun a x hx ↦ (hs _ _).mpr (hT a x ((hs a x).mp hx))) (show (0 : ℤ) < 1 by decide)
   have hb : Function.Bijective (fun x ↦ x - T x) :=

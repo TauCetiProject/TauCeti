@@ -270,26 +270,39 @@ namespace TauCeti.IsCompleteFiltration
 
 variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = ⊤)
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
-include hF hF0 hT
+include hF hT
 
+/-- Subtracting a filtration-raising operator from the identity gives a bijection on
+the initial submodule, even when the filtration does not start at the whole space. -/
+theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
+  have hle (n : ℕ) : (F n).map (1 - T) ≤ F n := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact (F n).sub_mem hx (hF.antitone n.le_succ (hT n ⟨_, hx, rfl⟩))
+  refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hF.surjOn hF.eq_zero_of_forall_mem (1 - T) hle ?_⟩
+  · intro x hx y hy he
+    have hh : T (x - y) = x - y := by
+      rw [map_sub, eq_comm, sub_eq_sub_iff_add_eq_add, add_comm (T x)]
+      exact sub_eq_sub_iff_add_eq_add.mp he
+    apply sub_eq_zero.mp
+    apply hF.eq_zero_of_forall_mem
+    intro n
+    induction n with
+    | zero => exact (F 0).sub_mem hx hy
+    | succ n ih => exact hT n ⟨_, ih, hh⟩
+  · intro n z hz
+    refine ⟨z, hz, ?_⟩
+    simpa using hT n ⟨z, hz, rfl⟩
+
+include hF0
 /-- **Inverting `1 + T` on a complete filtered module.**  If `T` raises a complete separated
 filtration with `F 0 = ⊤`, then `1 + T` is invertible, its inverse being the convergent geometric
 series `∑ₖ (-T)ᵏ` (`Module.End.ringInverse_one_add_apply_sub_sum_mem`). -/
 theorem isUnit_one_add : IsUnit (1 + T) := by
-  rw [Module.End.isUnit_iff]
-  refine ⟨(injective_iff_map_eq_zero (1 + T)).2 fun u hu ↦ ?_, fun y ↦ ?_⟩
-  · exact hF.eq_zero_of_forall_mem u fun n ↦
-      Module.End.mem_of_one_add_apply_mem hF.antitone hF0 hT (hu ▸ zero_mem (F n))
-  · -- Successive approximation correcting `z ∈ F n` by `z` itself, as `z - (1 + T) z = -T z`;
-    -- the corrections are the terms `(-T) ^ k y` of the geometric series.
-    have hle (n : ℕ) {z : M} (hz : z ∈ F n) : T z ∈ F (n + 1) := hT n ⟨z, hz, rfl⟩
-    have hsurj := hF.surjOn hF.eq_zero_of_forall_mem (1 + T)
-      (fun n ↦ Submodule.map_le_iff_le_comap.2 fun z hz ↦ by
-        rw [Submodule.mem_comap, LinearMap.add_apply, one_apply_eq_self]
-        exact add_mem hz (hF.antitone n.le_succ (hle n hz)))
-      fun n z hz ↦ ⟨z, hz, by simpa using hle n hz⟩
-    obtain ⟨L, -, hL⟩ := hsurj (by simp [hF0] : y ∈ F 0)
-    exact ⟨L, hL⟩
+  have hneg (n : ℕ) : (F n).map (-T) ≤ F (n + 1) := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact (F (n + 1)).neg_mem (hT n ⟨_, hx, rfl⟩)
+  simpa only [hF0, Submodule.top_coe, sub_neg_eq_add, Set.bijOn_univ, Module.End.isUnit_iff]
+    using hF.bijOn_one_sub hneg
 
 end TauCeti.IsCompleteFiltration
 

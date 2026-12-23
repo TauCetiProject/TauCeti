@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
-import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.Data.Fintype.Order
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import Mathlib.Algebra.Order.Floor.Ring
@@ -45,11 +44,17 @@ variable [AddCommMonoid V] [Module S V] (w : ι → Γ) (c : Γ)
 def weightedLattice : Submodule S (ι → HahnSeries ℤ V) :=
   Submodule.pi Set.univ (fun i ↦ lattice S V ⌈c - w i⌉)
 
+omit [IsStrictOrderedRing Γ] in
+/-- Each component belongs to the ordinary lattice at its shifted cutoff. -/
+theorem mem_weightedLattice_iff_forall_mem_lattice (x : ι → HahnSeries ℤ V) :
+    x ∈ weightedLattice S w c ↔ ∀ i, x i ∈ lattice S V ⌈c - w i⌉ := by
+  simp only [weightedLattice, Submodule.mem_pi, Set.mem_univ, forall_true_left]
+
 /-- The weighted lattice is cut out by vanishing of the coefficients below the cutoff. -/
 theorem mem_weightedLattice_iff (x : ι → HahnSeries ℤ V) :
     x ∈ weightedLattice S w c ↔ ∀ i (k : ℤ), (k : Γ) + w i < c → (x i).coeff k = 0 := by
-  simp only [weightedLattice, Submodule.mem_pi, Set.mem_univ, forall_true_left,
-    mem_lattice_iff, Int.lt_ceil, lt_sub_iff_add_lt]
+  simp only [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff, Int.lt_ceil,
+    lt_sub_iff_add_lt]
 
 variable {S c w}
 /-- Raising the cutoff shrinks the weighted lattice. -/
@@ -128,51 +133,48 @@ theorem sub_mem_weightedLattice {x y : ι → HahnSeries ℤ V}
 
 variable [Archimedean Γ]
 
-/-- When successive differences gain a fixed positive weight, the coefficients stabilize.
-The limit agrees with the `n`-th approximation below weight `c + n * d`. -/
-theorem exists_weightedLattice_limit (hd : 0 < d) (x : ℕ → ι → HahnSeries ℤ V)
-    (hx : ∀ n : ℕ, x (n + 1) - x n ∈ weightedLattice S w (c + n * d)) :
-    ∃ y, ∀ n : ℕ, y - x n ∈ weightedLattice S w (c + n * d) := by
-  have hs (i : ι) (k : ℤ) (n m : ℕ) (hn : (k : Γ) + w i < c + n * d) (hm : n ≤ m) :
-      (x m i).coeff k = (x n i).coeff k := by
-    induction m, hm using Nat.le_induction with
-    | base => rfl
-    | succ m hm ih =>
-      have h := (mem_weightedLattice_iff S _ _ _).mp (hx m) i k (hn.trans_le
-        (add_le_add_right (mul_le_mul_of_nonneg_right (by exact_mod_cast hm) hd.le) _))
-      rw [Pi.sub_apply, coeff_sub, sub_eq_zero] at h
-      exact h.trans ih
-  choose N hN using fun (i : ι) (k : ℤ) ↦ TauCeti.exists_lt_add_natCast_mul hd c ((k : Γ) + w i)
-  let f (i : ι) (k : ℤ) := (x (N i k) i).coeff k
-  have he (i : ι) (k : ℤ) (n : ℕ) (hn : (k : Γ) + w i < c + n * d) :
-      f i k = (x n i).coeff k := by
-    rcases le_total (N i k) n with h|h
-    · exact (hs i k _ _ (hN i k) h).symm
-    · exact hs i k _ _ hn h
-  have hb (i : ι) : BddBelow (Function.support (f i)) := by
-    refine ⟨min (x 0 i).order ⌈c - w i⌉, fun k hk ↦ ?_⟩
-    by_cases h : k < ⌈c - w i⌉
-    · apply min_le_of_left_le
-      apply order_le_of_coeff_ne_zero
-      rw [← he i k 0 (by simpa using
-        (lt_sub_iff_add_lt.mp (Int.lt_ceil.mp h)))]
-      exact hk
-    · exact min_le_of_right_le (le_of_not_gt h)
-  refine ⟨fun i ↦ HahnSeries.ofSuppBddBelow (f i) (hb i), fun n ↦ ?_⟩
-  rw [mem_weightedLattice_iff]
-  intro i k hk
-  rw [Pi.sub_apply, coeff_sub, coeff_ofSuppBddBelow, he i k n hk, sub_self]
-
 /-- Any positive arithmetic progression of cutoffs gives a complete filtration. -/
 theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
     (hd : 0 < d) (w : ι → Γ) (c : Γ) :
-    TauCeti.IsCompleteFiltration (fun n : ℕ ↦ weightedLattice A (V := V) w (c + n * d)) where
-  antitone := by
-    intro i j h
-    apply weightedLattice_antitone
-    exact add_le_add_right (mul_le_mul_of_nonneg_right (by exact_mod_cast h) hd.le) _
-  eq_zero_of_forall_mem _ := eq_zero_of_mem_weightedLattice hd
-  exists_limit := exists_weightedLattice_limit hd
+    TauCeti.IsCompleteFiltration (fun n : ℕ ↦ weightedLattice A (V := V) w (c + n * d)) := by
+  unfold weightedLattice
+  apply TauCeti.IsCompleteFiltration.pi
+  intro i
+  let L (k : ℤ) (n : ℕ) : Submodule A V := if (k : Γ) + w i < c + n * d then ⊥ else ⊤
+  have hL (k : ℤ) : TauCeti.IsCompleteFiltration (L k) := by
+    obtain ⟨n, hn⟩ := TauCeti.exists_lt_add_natCast_mul hd c ((k : Γ) + w i)
+    refine TauCeti.IsCompleteFiltration.of_eq_bot ?_ (N := n) (ite_eq_left hn)
+    intro a b hab
+    have h : c + a * d ≤ c + b * d :=
+      add_le_add_right (mul_le_mul_of_nonneg_right (by exact_mod_cast hab) hd.le) _
+    by_cases ha : (k : Γ) + w i < c + a * d
+    · simp [L, ha, ha.trans_le h]
+    · simp [L, ha]
+  let f : HahnSeries ℤ V →ₗ[A] (ℤ → V) := LinearMap.pi fun k ↦ coeff.linearMap k
+  have hf : Function.Injective f := fun _ _ he ↦ HahnSeries.ext he
+  have hr : Submodule.pi Set.univ (fun k ↦ L k 0) ≤ LinearMap.range f := by
+    intro g hg
+    have hb : BddBelow (Function.support g) := by
+      refine ⟨⌈c - w i⌉, fun k hk ↦ le_of_not_gt fun h ↦ hk ?_⟩
+      have hh := Submodule.mem_pi.mp hg k trivial
+      simpa [L, lt_sub_iff_add_lt.mp (Int.lt_ceil.mp h)] using hh
+    exact ⟨HahnSeries.ofSuppBddBelow g hb, coeff_ofSuppBddBelow (hf := hb)⟩
+  convert (TauCeti.IsCompleteFiltration.pi hL).comap f hf hr using 1
+  funext n
+  ext x
+  simp only [mem_lattice_iff, Int.lt_ceil, lt_sub_iff_add_lt, mem_comap, mem_pi, Set.mem_univ,
+    forall_const, L, f, LinearMap.pi_apply, coeff.linearMap_apply]
+  exact forall_congr' fun k ↦ by split <;> simp [*]
+
+/-- When successive differences gain a positive weight, there is a limit with
+the given approximation bounds, also for semiring scalars. -/
+theorem exists_weightedLattice_limit (hd : 0 < d) (x : ℕ → ι → HahnSeries ℤ V)
+    (hx : ∀ n : ℕ, x (n + 1) - x n ∈ weightedLattice S w (c + n * d)) :
+    ∃ y, ∀ n : ℕ, y - x n ∈ weightedLattice S w (c + n * d) := by
+  have h := isCompleteFiltration_weightedLattice (A := ℤ) (V := V) hd w c
+  simp only [mem_weightedLattice_iff] at hx ⊢
+  simpa only [mem_weightedLattice_iff] using h.exists_limit x (by
+    simpa only [mem_weightedLattice_iff] using hx)
 
 variable (T : Module.End S (ι → HahnSeries ℤ V))
     (hT : ∀ a : Γ, ∀ x ∈ weightedLattice S w a, T x ∈ weightedLattice S w (a + d))
@@ -185,33 +187,23 @@ theorem _root_.Module.End.bijOn_one_sub_weightedLattice_of_pos (hd : 0 < d) (c :
       (weightedLattice S (V := V) w c) := by
   let L := fun n : ℕ ↦ weightedLattice ℤ (V := V) w (c + n * d)
   let A := T.toAddMonoidHom.toIntLinearMap
+  have he : ⇑A = ⇑T := by
+    rw [show A = T.toAddMonoidHom.toIntLinearMap from rfl, AddMonoidHom.coe_toIntLinearMap,
+      LinearMap.toAddMonoidHom_coe]
   have hL : TauCeti.IsCompleteFiltration L := isCompleteFiltration_weightedLattice hd w c
   have hA (n : ℕ) : (L n).map A ≤ L (n + 1) := by
     rintro _ ⟨x, hx, rfl⟩
-    simp only [L, Nat.cast_succ, add_mul, one_mul, ← add_assoc]
+    simp only [he, L, Nat.cast_succ, add_mul, one_mul, ← add_assoc]
     have hh := hT (c + n * d) x
     simp only [L, SetLike.mem_coe, mem_weightedLattice_iff] at hh hx ⊢
     exact hh hx
-  have hle (n : ℕ) : (L n).map (1 - A) ≤ L n := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact (L n).sub_mem hx (hL.antitone (Nat.le_succ n) (hA n ⟨_, hx, rfl⟩))
   have hzero : (L 0 : Set (ι → HahnSeries ℤ V)) =
       (weightedLattice S (V := V) w c : Set (ι → HahnSeries ℤ V)) := by
     simp [L, Set.ext_iff, mem_weightedLattice_iff]
   rw [← hzero]
-  refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hL.surjOn hL.eq_zero_of_forall_mem (1 - A) hle ?_⟩
-  · intro x hx y hy he
-    have hh : A (x - y) = x - y := by
-      rw [map_sub, eq_comm, sub_eq_sub_iff_add_eq_add, add_comm (A x)]
-      exact sub_eq_sub_iff_add_eq_add.mp he
-    apply sub_eq_zero.mp
-    apply hL.eq_zero_of_forall_mem
-    intro n
-    have hn := Module.End.pow_apply_mem_of_map_le hA ((L 0).sub_mem hx hy) n
-    simpa [pow_apply_eq_iterate, Function.iterate_fixed hh] using hn
-  · intro n z hz
-    refine ⟨z, hz, ?_⟩
-    simpa using hA n ⟨z, hz, rfl⟩
+  have hh := hL.bijOn_one_sub hA
+  rw [← he]
+  exact hh
 
 /-- For an invertible negative shift, the difference maps each lattice bijectively to
 the shifted lattice. -/

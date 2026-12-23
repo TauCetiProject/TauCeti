@@ -104,7 +104,7 @@ theorem cyclicMonomialMatrix_apply (a : ℤ) (u : ZMod m → Rˣ) (i j : ZMod m)
   rw [cyclicMonomialMatrix, toMatrix'_monomialEquiv, Equiv.coe_addRight]
   simp [eq_comm, val_unitX_zpow, C_apply, single_mul_single]
 
-/-- The nonzero entry in column `j` is the weighted monomial at the translated row. -/
+/-- The entry in column `j` at the translated row is the weighted monomial. -/
 @[simp] theorem cyclicMonomialMatrix_apply_add (a : ℤ) (u : ZMod m → Rˣ) (j : ZMod m) :
     cyclicMonomialMatrix a u (j + a) j =
       single ((a + j.val) / (m : ℤ)) (u j : R) := by
@@ -125,19 +125,11 @@ theorem of_curry_cyclicBlockShift_mul_cyclicMonomialMatrix
       cyclicMonomialMatrix a u * (Matrix.of (Function.curry x)).map (rescale q) := by
   ext i j : 1
   obtain ⟨i, rfl⟩ := (Equiv.addRight (a : ZMod m)).surjective i
-  rw [Matrix.mul_apply, Matrix.mul_apply, Finset.sum_eq_single (Equiv.addRight (b : ZMod n) j),
-    Finset.sum_eq_single i]
-  · simp only [cyclicMonomialMatrix_apply, Equiv.coe_addRight, ↓reduceIte,
-      of_apply, Function.curry_apply, Matrix.map_apply]
-    rw [cyclicBlockShift_apply a b _ _ x i j, mul_right_comm, single_mul_single]
-    simp [mul_assoc]
-  · intro l _ hl
-    simp [hl.symm]
-  · simp
-  · intro l _ hl
-    rw [Equiv.coe_addRight] at hl
-    simp [hl]
-  · simp
+  simp only [Matrix.mul_apply, cyclicMonomialMatrix_apply, Equiv.coe_addRight, mul_ite_zero,
+    ite_zero_mul, add_left_inj, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ,
+    ↓reduceIte, of_apply, Function.curry_apply, Matrix.map_apply]
+  rw [cyclicBlockShift_apply a b _ _ x i j, mul_right_comm, single_mul_single]
+  simp [mul_assoc]
 
 /-- A cyclic monomial matrix is invertible over Laurent series over any commutative semiring. -/
 theorem isUnit_cyclicMonomialMatrix (a : ℤ) (u : ZMod m → Rˣ) :
@@ -166,7 +158,7 @@ variable (S : Type*) [Semiring S] {V : Type*} [AddCommMonoid V] [Module S V]
 def cyclicMatrixLattice (m n : ℕ) (s c : ℚ) :
     Submodule S (Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :=
   (weightedLattice S (V := V) (cyclicWeight m n s) c).comap
-    (arrayEquiv S (ZMod m) (ZMod n)).symm.toLinearMap
+    (matrixArrayEquiv S (ZMod m) (ZMod n)).symm.toLinearMap
 
 omit [NeZero m] [NeZero n] in
 /-- Uncurrying identifies the matrix filtration with the weighted array filtration. -/
@@ -174,7 +166,8 @@ theorem mem_cyclicMatrixLattice_iff_uncurry (s c : ℚ)
     (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
     X ∈ cyclicMatrixLattice S m n s c ↔
       Function.uncurry X ∈ weightedLattice S (cyclicWeight m n s) c := by
-  rw [cyclicMatrixLattice, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, arrayEquiv_symm_apply]
+  rw [cyclicMatrixLattice, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+    matrixArrayEquiv_symm_apply]
 
 omit [NeZero m] [NeZero n] in
 /-- Entrywise support criterion for the cyclic matrix lattice. -/
@@ -194,7 +187,7 @@ theorem exists_mem_cyclicMatrixLattice (s : ℚ) (X : Matrix (ZMod m) (ZMod n) (
 end Lattice
 
 private theorem transport_shift (a b : ℤ) (u : ZMod m → Rˣ) (v : ZMod n → Rˣ) (q : Rˣ) :
-    let e := arrayEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
+    let e := matrixArrayEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
     e ∘ ((fun x ↦ x - cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹)
         (fun _ ↦ q) x) ∘ e.symm) =
       fun X ↦ X - cyclicMonomialMatrix a u * X.map (rescale q) *
@@ -203,8 +196,8 @@ private theorem transport_shift (a b : ℤ) (u : ZMod m → Rˣ) (v : ZMod n →
   funext X
   rw [Function.comp_apply, Function.comp_apply, map_sub, LinearEquiv.apply_symm_apply]
   have h := e.apply_symm_apply X
-  simp only [e, arrayEquiv_apply] at h
-  simp only [e, arrayEquiv_apply, of_curry_cyclicBlockShift, h]
+  simp only [e, matrixArrayEquiv_apply] at h
+  simp only [e, matrixArrayEquiv_apply, of_curry_cyclicBlockShift, h]
 
 /-- For unequal slopes the difference from twisted conjugation maps a matrix lattice
 bijectively onto the lattice shifted by the minimum of zero and the slope difference. -/
@@ -214,20 +207,14 @@ theorem bijOn_sub_cyclicMonomialMatrix (a b : ℤ) (u : ZMod m → Rˣ) (v : ZMo
         X.map (rescale q) *
       (cyclicMonomialMatrix b v)⁻¹) (cyclicMatrixLattice R (V := R) m n s c)
         (cyclicMatrixLattice R (V := R) m n s (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) := by
-  let e := arrayEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
-  have he (z : ℚ) : Set.BijOn e.toEquiv (weightedLattice R (V := R) (cyclicWeight m n s) z)
-      (cyclicMatrixLattice R (V := R) m n s z) := by
-    apply e.toEquiv.bijOn
-    intro x
-    simp only [cyclicMatrixLattice, SetLike.mem_coe, Submodule.mem_comap, e,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toEquiv, LinearEquiv.symm_apply_apply]
-  have hi : Set.BijOn e.symm (cyclicMatrixLattice R (V := R) m n s c)
-      (weightedLattice R (V := R) (cyclicWeight m n s) c) :=
-    (he c).equiv_symm
+  let e := matrixArrayEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
+  have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R (V := R) m n s z)
+      (weightedLattice R (V := R) (cyclicWeight m n s) z) :=
+    e.symm.bijective.bijOn_preimage
   have ht := bijOn_one_sub_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹)
     (fun _ ↦ q) hne s c
   rw [← transport_shift a b u v q]
-  exact (he _).comp (ht.comp hi)
+  exact (he _).equiv_symm.comp (ht.comp (he c))
 
 /-- Formal kernel and cokernel vanish for the difference between unequal-slope cyclic blocks. -/
 theorem sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv_bijective
@@ -235,7 +222,7 @@ theorem sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv_bijective
     (q : Rˣ) (hne : (a : ℚ) / m ≠ (b : ℚ) / n) :
     Function.Bijective (fun X : Matrix (ZMod m) (ZMod n) R⸨X⸩ ↦
       X - cyclicMonomialMatrix a u * X.map (rescale q) * (cyclicMonomialMatrix b v)⁻¹) := by
-  let e := arrayEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
+  let e := matrixArrayEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
   have ht := LinearEquiv.one_sub_bijective_of_weightedLattice_shift _ (sub_ne_zero.mpr hne)
     (bijOn_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹) (fun _ ↦ q) 0)
   rw [← transport_shift a b u v q]
