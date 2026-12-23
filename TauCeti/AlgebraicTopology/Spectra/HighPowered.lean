@@ -30,7 +30,7 @@ file records only the arithmetic; it attaches no spectrum to `m`.
   one prime power at a time.
 * `Nat.HighPowered.mul` and `Nat.HighPowered.pow`: high-powered integers are closed under products
   and powers.
-* `Nat.highPowered_pow`: `d ^ k` is high-powered for every positive `d` as soon as `k` is even and
+* `Even.highPowered_pow`: `d ^ k` is high-powered for every positive `d` as soon as `k` is even and
   at least four.
 * `Nat.exists_dvd_highPowered`: every positive integer divides a high-powered one (namely its
   fourth power), so the high-powered integers are cofinal under divisibility.
@@ -188,7 +188,7 @@ public theorem Coprime.highPowered_mul_iff {m n : ℕ} (hmn : m.Coprime n) :
 
 /-- For every positive `d`, the power `d ^ k` is high-powered when `k` is even and at least four:
 every nonzero prime exponent of `d ^ k` is a positive multiple of `k`. -/
-public theorem highPowered_pow {d k : ℕ} (hd : 0 < d) (hk : Even k) (hk4 : 4 ≤ k) :
+public theorem _root_.Even.highPowered_pow {d k : ℕ} (hk : Even k) (hk4 : 4 ≤ k) (hd : 0 < d) :
     (d ^ k).HighPowered := by
   have hk0 : k ≠ 0 := by omega
   refine ⟨Nat.pow_pos hd, fun p hp ↦ ?_⟩
@@ -201,6 +201,6 @@ public theorem highPowered_pow {d k : ℕ} (hd : 0 < d) (hk : Even k) (hk4 : 4 �
 /-- Every positive integer `d` divides a high-powered integer, namely `d ^ 4`. Hence the
 high-powered integers are cofinal in the positive integers ordered by divisibility. -/
 public theorem exists_dvd_highPowered {d : ℕ} (hd : 0 < d) : ∃ m, d ∣ m ∧ m.HighPowered :=
-  ⟨d ^ 4, dvd_pow_self d four_ne_zero, highPowered_pow hd (by decide) le_rfl⟩
+  ⟨d ^ 4, dvd_pow_self d four_ne_zero, Even.highPowered_pow (by decide) le_rfl hd⟩
 
 end Nat

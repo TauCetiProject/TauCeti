@@ -63,7 +63,7 @@ example : E1QuotientExponent 3 2 ∧ ¬ (4 : ℕ).HighPowered := by
 
 -- `6` divides the high-powered integer `6 ^ 4`, but `6 ^ 2` is not high-powered.
 example : 6 ∣ 6 ^ 4 ∧ (6 ^ 4 : ℕ).HighPowered ∧ ¬ (6 ^ 2 : ℕ).HighPowered := by
-  refine ⟨dvd_pow_self 6 four_ne_zero, highPowered_pow (by decide) (by decide) le_rfl, ?_⟩
+  refine ⟨dvd_pow_self 6 four_ne_zero, Even.highPowered_pow (by decide) le_rfl (by decide), ?_⟩
   rw [show (6 ^ 2 : ℕ) = 4 * 9 by rfl, (by decide : Nat.Coprime 4 9).highPowered_mul_iff,
     show (4 : ℕ) = 2 ^ 2 by rfl, prime_two.highPowered_pow_iff two_ne_zero]
   simp
