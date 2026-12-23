@@ -92,7 +92,11 @@ end HasFiniteDimensionalSpecialFiberComponentTrivialCohomologyOne
 section Multidegree
 
 variable {R : Type u} [CommRing R] [IsLocalRing R]
-  {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
+  {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+
+section WeightedMatrix
+
+variable [IsIntegral X] [IsNoetherian X]
 
 /-- The **weighted intersection matrix** `a'_{ij} = a_{ij} / w_j` of the special fibre of a regular
 model, defined by integer division of the Euler-characteristic degree `a_{ij}` of
@@ -116,7 +120,12 @@ theorem specialFiberWeightedIntersectionMatrix_apply [TauCeti.AlgebraicGeometry.
         (toBase.specialFiberWeight ((mem_toFinset _).mp j.property) : ℤ) :=
   (rfl)
 
-variable [IsProper toBase] (hX : ∀ x : X, coheight x ≤ 2)
+end WeightedMatrix
+
+section IrreducibleNoetherianSpace
+
+variable [IrreducibleSpace X] [TopologicalSpace.NoetherianSpace X]
+  [IsProper toBase] (hX : ∀ x : X, coheight x ≤ 2)
   (hη : toBase (genericPoint X) ≠ closedPoint R)
   (h₁ : toBase.SpecialFiberCohomologyFiniteDimensional 1)
 
@@ -380,9 +389,14 @@ theorem specialFiberMultidegree_eq_zero_iff (a : LineBundleClass X) :
           (vanishingIdeal ⟨closure {(i.val : X)}, isClosed_closure⟩).subschemeι a = 0 :=
   toBase.componentMultidegreeHom_eq_zero_iff hX hη h₁ a
 
+end IrreducibleNoetherianSpace
+
 section RegularMatrix
 
-variable [TauCeti.AlgebraicGeometry.IsRegular X]
+variable [IsIntegral X] [IsNoetherian X] [IsProper toBase] (hX : ∀ x : X, coheight x ≤ 2)
+  (hη : toBase (genericPoint X) ≠ closedPoint R)
+  (h₁ : toBase.SpecialFiberCohomologyFiniteDimensional 1)
+  [TauCeti.AlgebraicGeometry.IsRegular X]
 
 include hX h₁ in
 /-- The weight `w_j` of `C_j` divides every entry `a_{ij}` in column `j` of the intersection

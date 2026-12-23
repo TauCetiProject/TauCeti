@@ -12,15 +12,16 @@ public import TauCeti.AlgebraicGeometry.SpecialFiber.Vertical
 /-!
 # Vertical cycles and the special-fibre intersection matrix
 
-Let an integral Noetherian scheme over a local ring have generic
-point outside the special fibre. Its special-fibre components are indexed by codimension-one
-points of the total space. When their reduced closures have dimension one, they also define
-one-cycles on the special fibre.
+Let an irreducible scheme with Noetherian underlying space over a local ring have generic
+point outside the special fibre. Then only finitely many codimension-one points lie over the
+closed point. When their reduced closures have dimension one, they define one-cycles on the
+special fibre.
 `AlgebraicGeometry.Scheme.Hom.specialFiberComponentCycleLinear` sends an integer coefficient
 vector to this cycle, including negative coefficients.
 
-The vertical-cycle pairing with the line bundle of another vertical divisor is computed by
-the special-fibre intersection matrix. The total space need not be a scheme over the residue field.
+On an integral Noetherian regular scheme, the vertical-cycle pairing with the line bundle of
+another vertical divisor is computed by the special-fibre intersection matrix. The total space
+need not be a scheme over the residue field.
 On a proper regular model this makes the pairing of vertical divisors with vertical one-cycles a
 symmetric bilinear form, whose self-intersections `D²` are nonpositive when the base ring has
 dimension at most one and principal maximal ideal and the model is flat. When the special fibre is
@@ -60,7 +61,11 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {R : Type u} [CommRing R] [IsLocalRing R]
-  {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsIntegral X] [IsNoetherian X]
+  {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+
+section IrreducibleNoetherianSpace
+
+variable [IrreducibleSpace X] [TopologicalSpace.NoetherianSpace X]
   (hη : toBase (genericPoint X) ≠ closedPoint R)
 
 /-- The prime one-cycle on the special fibre associated to a one-dimensional component,
@@ -216,7 +221,19 @@ theorem verticalCycleIntersectionNumber_specialFiberComponentCycle (a : LineBund
   rw [hximage] at h
   exact h hI
 
-variable [TauCeti.AlgebraicGeometry.IsRegular X]
+end ProperSpecialFiber
+
+end IrreducibleNoetherianSpace
+
+variable [IsIntegral X] [IsNoetherian X] (hη : toBase (genericPoint X) ≠ closedPoint R)
+variable (hdim : ∀ i : (toBase.finite_setOf_base_eq_closedPoint hη).toFinset,
+  topologicalKrullDim (vanishingIdeal
+    ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subscheme = 1)
+
+section ProperSpecialFiber
+
+variable [IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
+  [TauCeti.AlgebraicGeometry.IsRegular X]
 
 /-- The matrix computes the pairing of any two integer combinations of vertical components:
 the first vector specifies the cycle, and the second specifies the divisor's line bundle. -/
