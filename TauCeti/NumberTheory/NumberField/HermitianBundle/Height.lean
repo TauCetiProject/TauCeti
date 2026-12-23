@@ -168,7 +168,7 @@ theorem height_id [Nontrivial (K ⊗[𝓞 K] E)] :
     rw [← Module.End.one_eq_id]
     exact one_ne_zero
   refine le_antisymm ?_ ?_
-  · simpa [opNorm_id] using
+  · simpa using
       h.height_le_sum_log_opNorm h hid fun x ↦ ⟨x, LinearMap.id_apply _⟩
   · have hle := h.height_comp_le h h (ψ := LinearMap.id) (φ := LinearMap.id)
       (by rwa [LinearMap.id_comp])

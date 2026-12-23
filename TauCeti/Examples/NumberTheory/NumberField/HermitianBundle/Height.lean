@@ -34,7 +34,6 @@ example : (HermitianMetric.trivial ℚ).height (HermitianMetric.trivial ℚ)
 example (σ : ℚ →+* ℂ) : (HermitianMetric.trivial ℚ).opNorm (HermitianMetric.trivial ℚ) σ
     ((2 : ℚ) • LinearMap.id) = 2 := by
   have : Nontrivial (ℚ ⊗[𝓞 ℚ] 𝓞 ℚ) := (TensorProduct.rid (𝓞 ℚ) ℚ).toEquiv.nontrivial
-  rw [HermitianMetric.opNorm_smul, HermitianMetric.opNorm_id]
   simp
 
 end TauCeti.HermitianBundleHeightExamples

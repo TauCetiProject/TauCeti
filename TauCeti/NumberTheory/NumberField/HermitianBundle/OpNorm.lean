@@ -67,6 +67,8 @@ def fiberMap (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
     φ.baseChange (Codomain σ) ∘ₗ
       (cancelBaseChange (𝓞 K) K (Codomain σ) (Codomain σ) E).symm.toLinearMap).restrictScalars ℂ
 
+/-- The complex fibre of `φ` is `id ⊗ φ` on `ℂ ⊗_{K,σ} (K ⊗ E)`, read through
+`TensorProduct.AlgebraTensorModule.cancelBaseChange` on both sides. -/
 theorem fiberMap_def (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
     fiberMap σ φ =
       ((cancelBaseChange (𝓞 K) K (Codomain σ) (Codomain σ) F).toLinearMap ∘ₗ
@@ -132,7 +134,7 @@ theorem fiberMap_smul (a : K) (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
   | add u v hu hv => rw [map_add, hu, hv, map_add]
   | tmul c x =>
     simp only [LinearMap.smul_apply, fiberMap_tmul, hσ]
-    exact ((cancelBaseChange (𝓞 K) K (Codomain σ) (Codomain σ) F).restrictScalars ℂ).map_smul _ _
+    exact LinearMapClass.map_smul_of_tower _ _ _
 
 /-- The complex fibre of `φ` vanishes only for `φ = 0`. -/
 @[simp]
@@ -149,19 +151,6 @@ end FiberMap
 
 section OpNorm
 
-/-- The normed group structure on the complex fibre at `σ` whose norm is `h.norm σ`; used only to
-define the operator norm. -/
-private abbrev fiberNormedGroup (h : HermitianMetric K E) (σ : K →+* ℂ) :
-    NormedAddCommGroup (Codomain σ ⊗[𝓞 K] E) :=
-  (h.toCore σ).toNormedAddCommGroup
-
-/-- The normed space structure on the complex fibre at `σ` whose norm is `h.norm σ`. -/
-private abbrev fiberNormedSpace (h : HermitianMetric K E) (σ : K →+* ℂ) :
-    letI := h.fiberNormedGroup σ
-    NormedSpace ℂ (Codomain σ ⊗[𝓞 K] E) :=
-  letI := h.toCore σ
-  InnerProductSpace.Core.toNormedSpace
-
 variable [Module.Finite (𝓞 K) E]
 
 /-- The **operator norm** `‖φ‖_σ` at a complex embedding `σ` of a `K`-linear map `φ` between the
@@ -170,9 +159,9 @@ hermitian metrics `h` on `E` and `h'` on `F`. The module `E` is finitely generat
 continuous. -/
 def opNorm (h : HermitianMetric K E) (h' : HermitianMetric K F) (σ : K →+* ℂ)
     (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) : ℝ :=
-  letI := h.fiberNormedGroup σ
+  letI := h.fiberNormedAddCommGroup σ
   letI := h.fiberNormedSpace σ
-  letI := h'.fiberNormedGroup σ
+  letI := h'.fiberNormedAddCommGroup σ
   letI := h'.fiberNormedSpace σ
   haveI : FiniteDimensional ℂ (Codomain σ ⊗[𝓞 K] E) := Module.Finite.trans (Codomain σ) _
   ‖LinearMap.toContinuousLinearMap (fiberMap σ φ)‖
@@ -185,14 +174,15 @@ complex fibre of `E` at `σ`. -/
 theorem isLeast_opNorm (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
     IsLeast {C : ℝ | 0 ≤ C ∧ ∀ u, h'.norm σ (fiberMap σ φ u) ≤ C * h.norm σ u}
       (h.opNorm h' σ φ) := by
-  let := h.fiberNormedGroup σ
+  let := h.fiberNormedAddCommGroup σ
   let := h.fiberNormedSpace σ
-  let := h'.fiberNormedGroup σ
+  let := h'.fiberNormedAddCommGroup σ
   let := h'.fiberNormedSpace σ
   have : FiniteDimensional ℂ (Codomain σ ⊗[𝓞 K] E) := Module.Finite.trans (Codomain σ) _
   -- The norms `h.norm σ` and `h'.norm σ` are the norms of these two normed groups.
-  simp only [norm_eq_norm_toNormedAddCommGroup]
-  exact ContinuousLinearMap.isLeast_opNorm (LinearMap.toContinuousLinearMap (fiberMap σ φ))
+  rw [opNorm]
+  simpa only [norm_eq_norm_toNormedAddCommGroup, LinearMap.coe_toContinuousLinearMap'] using
+    ContinuousLinearMap.isLeast_opNorm (LinearMap.toContinuousLinearMap (fiberMap σ φ))
 
 /-- The operator norm as an infimum of bounds. -/
 theorem opNorm_def (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
@@ -210,7 +200,7 @@ theorem norm_fiberMap_le (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) (u : C
   (h.isLeast_opNorm h' σ φ).1.2 u
 
 /-- A bound `C ≥ 0` of `φ_σ` on every vector is a bound of the operator norm `‖φ‖_σ`. -/
-theorem opNorm_le_of_forall {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} {C : ℝ} (hC : 0 ≤ C)
+theorem opNorm_le_bound {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} {C : ℝ} (hC : 0 ≤ C)
     (hφ : ∀ u, h'.norm σ (fiberMap σ φ u) ≤ C * h.norm σ u) : h.opNorm h' σ φ ≤ C :=
   (h.isLeast_opNorm h' σ φ).2 ⟨hC, hφ⟩
 
@@ -230,7 +220,7 @@ theorem opNorm_eq_zero_iff {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} : h.
     exact ((h.norm_fiberMap_le h' σ φ u).trans_eq (by rw [h0, zero_mul])).antisymm
       (h'.norm_nonneg σ _)
   · rintro rfl
-    exact (h.opNorm_le_of_forall h' σ le_rfl fun u ↦ by simp).antisymm (h.opNorm_nonneg h' σ 0)
+    exact (h.opNorm_le_bound h' σ le_rfl fun u ↦ by simp).antisymm (h.opNorm_nonneg h' σ 0)
 
 /-- The zero map has operator norm `0`. -/
 @[simp]
@@ -245,19 +235,18 @@ theorem opNorm_pos {φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F} (hφ : φ �
 @[simp]
 theorem opNorm_smul (a : K) (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
     h.opNorm h' σ (a • φ) = ‖σ a‖ * h.opNorm h' σ φ := by
-  let := h.fiberNormedGroup σ
+  let := h.fiberNormedAddCommGroup σ
   let := h.fiberNormedSpace σ
-  let := h'.fiberNormedGroup σ
+  let := h'.fiberNormedAddCommGroup σ
   let := h'.fiberNormedSpace σ
   have : FiniteDimensional ℂ (Codomain σ ⊗[𝓞 K] E) := Module.Finite.trans (Codomain σ) _
-  rw [opNorm, fiberMap_smul, map_smul]
-  exact _root_.norm_smul _ _
+  rw [opNorm, opNorm, fiberMap_smul, map_smul, _root_.norm_smul]
 
 /-- The operator norm is submultiplicative. -/
 theorem opNorm_comp_le [Module.Finite (𝓞 K) F] (ψ : K ⊗[𝓞 K] F →ₗ[K] K ⊗[𝓞 K] G)
     (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
     h.opNorm h'' σ (ψ ∘ₗ φ) ≤ h'.opNorm h'' σ ψ * h.opNorm h' σ φ := by
-  refine h.opNorm_le_of_forall h'' σ
+  refine h.opNorm_le_bound h'' σ
     (mul_nonneg (h'.opNorm_nonneg h'' σ ψ) (h.opNorm_nonneg h' σ φ)) fun u ↦ ?_
   rw [fiberMap_comp, LinearMap.comp_apply, mul_assoc]
   exact (h'.norm_fiberMap_le h'' σ ψ _).trans
@@ -266,7 +255,7 @@ theorem opNorm_comp_le [Module.Finite (𝓞 K) F] (ψ : K ⊗[𝓞 K] F →ₗ[K
 /-- One inequality of `opNorm_rescale`, which gives the other one for the inverse rescaling. -/
 private theorem opNorm_rescale_le (c c' : ℝ) (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] F) :
     (h.rescale c).opNorm (h'.rescale c') σ φ ≤ Real.exp (c - c') * h.opNorm h' σ φ := by
-  refine (h.rescale c).opNorm_le_of_forall (h'.rescale c') σ
+  refine (h.rescale c).opNorm_le_bound (h'.rescale c') σ
     (mul_nonneg (Real.exp_nonneg _) (h.opNorm_nonneg h' σ φ)) fun u ↦ ?_
   have hexp : Real.exp (c - c') * Real.exp (-c) = Real.exp (-c') := by
     rw [← Real.exp_add]
@@ -286,9 +275,10 @@ theorem opNorm_rescale (c c' : ℝ) (φ : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K
   rwa [← neg_sub', Real.exp_neg, le_inv_mul_iff₀ (Real.exp_pos _)] at hle
 
 /-- The operator norm of the identity is `1` when the generic fibre is nonzero. -/
+@[simp]
 theorem opNorm_id [Nontrivial (K ⊗[𝓞 K] E)] :
     h.opNorm h σ (LinearMap.id : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] E) = 1 := by
-  refine (h.opNorm_le_of_forall h σ zero_le_one fun u ↦ by simp).antisymm ?_
+  refine (h.opNorm_le_bound h σ zero_le_one fun u ↦ by simp).antisymm ?_
   have hid : (LinearMap.id : K ⊗[𝓞 K] E →ₗ[K] K ⊗[𝓞 K] E) ≠ 0 := by
     rw [← Module.End.one_eq_id]
     exact one_ne_zero
@@ -299,7 +289,7 @@ theorem opNorm_id [Nontrivial (K ⊗[𝓞 K] E)] :
 on `E`, as its complex fibres are isometric embeddings. -/
 theorem opNorm_comap_baseChange_le_one [NumberField K] (f : E →ₗ[𝓞 K] F)
     (hf : Function.Injective f) : (h'.comap f hf).opNorm h' σ (f.baseChange K) ≤ 1 :=
-  (h'.comap f hf).opNorm_le_of_forall h' σ zero_le_one fun u ↦ by simp
+  (h'.comap f hf).opNorm_le_bound h' σ zero_le_one fun u ↦ by simp
 
 end OpNorm
 

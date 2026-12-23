@@ -51,6 +51,15 @@ open _root_.FractionalIdeal
 variable {R K M N P : Type*} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup P] [Module R P]
 
+omit [IsFractionRing R K] in
+/-- For a nonzero vector `t` of a vector space `V` over `K`, the map `K ⊗ R → V` that sends `1 ⊗ 1`
+to `t` is nonzero. -/
+theorem toSpanSingleton_comp_rid_ne_zero {V : Type*} [AddCommGroup V] [Module K V] {t : V}
+    (ht : t ≠ 0) :
+    LinearMap.toSpanSingleton K V t ∘ₗ (TensorProduct.AlgebraTensorModule.rid R K K).toLinearMap ≠
+      0 :=
+  fun h ↦ ht (by simpa using LinearMap.congr_fun h (1 ⊗ₜ 1))
+
 section Target
 
 variable [Module.Finite R N]
@@ -116,10 +125,8 @@ theorem one_le_ofLinearMap_iff {φ : K ⊗[R] M →ₗ[K] K ⊗[R] N} (hφ : φ 
 /-- The fractional ideal of the map `K ⊗ R → K ⊗ N` that sends `1 ⊗ 1` to a nonzero section `t` of
 a rank-one generic fibre is the fractional ideal of `t`. -/
 theorem ofLinearMap_toSpanSingleton_comp_rid (hN : Module.finrank K (K ⊗[R] N) = 1)
-    {t : K ⊗[R] N} (ht : t ≠ 0)
-    (hφ : LinearMap.toSpanSingleton K (K ⊗[R] N) t ∘ₗ
-      (TensorProduct.AlgebraTensorModule.rid R K K).toLinearMap ≠ 0) :
-    ofLinearMap _ hφ = ofSection hN ht := by
+    {t : K ⊗[R] N} (ht : t ≠ 0) :
+    ofLinearMap (R := R) _ (toSpanSingleton_comp_rid_ne_zero ht) = ofSection hN ht := by
   ext a
   rw [mem_ofLinearMap_iff, mem_ofSection_iff]
   refine ⟨fun h ↦ by simpa using h 1, fun ⟨y, hy⟩ r ↦ ⟨r • y, ?_⟩⟩
