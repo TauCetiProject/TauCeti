@@ -86,6 +86,7 @@ noncomputable section
 public section
 
 open Complex Polynomial UpperHalfPlane
+open _root_.ModularForm
 
 namespace TauCeti.ModularForm.PositiveWeightPolynomialContinuation
 
@@ -367,6 +368,12 @@ theorem mdifferentiable_continuationFunction {h : ℍ → ℂ} (hh : MDiff h) (i
   rw [hfun]
   exact (UpperHalfPlane.mdifferentiable_coe.pow i).mul hh
 
+end TauCeti.ModularForm.PositiveWeightPolynomialContinuation
+
+namespace ModularForm
+
+open TauCeti.ModularForm.PositiveWeightPolynomialContinuation
+
 /-- The component `τ ^ i h(τ)` is `τ ^ i` times the `q`-expansion of `h`. -/
 theorem hasSum_continuationFunction_qExpansion {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
     (h : _root_.ModularForm Γ k) (width : ℝ) (hwidth : 0 < width)
@@ -439,6 +446,12 @@ theorem summable_norm_continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k :
   · simpa only [poly, ContinuousMap.coe_mk, norm_pow] using poly.norm_coe_le_norm τ
   · simpa only [q, ContinuousMap.coe_mk] using q.norm_coe_le_norm τ
 
+end ModularForm
+
+namespace TauCeti.ModularForm.PositiveWeightPolynomialContinuation
+
+open _root_.ModularForm
+
 /-- For a nonzero holomorphic function `h` on the upper half-plane, the functions `τ ^ i h(τ)`,
 `i ∈ ℕ`, are linearly independent over `ℂ`. -/
 theorem linearIndependent_continuationFunction {h : ℍ → ℂ} (hh : MDiff h) (h0 : h ≠ 0) :
@@ -509,6 +522,12 @@ space. -/
 theorem slash_mem_automorphyTranslateSpace {Γ : Subgroup SL(2, ℤ)} (h : ℍ → ℂ) {γ : SL(2, ℤ)}
     (hγ : γ ∈ Γ) : h ∣[(0 : ℤ)] γ ∈ automorphyTranslateSpace Γ h :=
   Submodule.subset_span ⟨⟨γ, hγ⟩, rfl⟩
+
+end TauCeti.ModularForm.PositiveWeightPolynomialContinuation
+
+namespace ModularForm
+
+open TauCeti.ModularForm.PositiveWeightPolynomialContinuation
 
 /-- For a modular form `h` of weight `k` on `Γ` and `γ ∈ Γ`, the components satisfy
 `τ ^ i h(τ) ∘ γ = ∑ⱼ M(γ)ᵢⱼ τ ^ j h(τ)`, where `M(γ)` is the continuation matrix. -/
@@ -635,6 +654,12 @@ theorem automorphyTranslateSpace_eq_continuationSpace {Γ : Subgroup SL(2, ℤ)}
     Submodule.eq_of_le_of_finrank_eq hW_le (hfinW.trans (finrank_continuationSpace k
       (ModularFormClass.holo h) (fun h0 ↦ hh (DFunLike.ext _ _ (congrFun h0)))).symm)
   exact hW_eq ▸ hW_le_translate
+
+end ModularForm
+
+namespace TauCeti.ModularForm.PositiveWeightPolynomialContinuation
+
+open _root_.ModularForm
 
 /-! ### The differential equation -/
 

@@ -16,12 +16,12 @@ back on the upper half-plane, converge to `f` locally uniformly.
 
 ## Main definitions
 
-* `TauCeti.ModularForm.qExpansionPartialSum h f N τ`: the `N`-th partial sum of the `q`-expansion
+* `ModularForm.qExpansionPartialSum h f N τ`: the `N`-th partial sum of the `q`-expansion
   of `f` at the cusp `∞` with width `h`, evaluated at `q_h(τ)`.
 
 ## Main results
 
-* `TauCeti.ModularForm.tendstoLocallyUniformly_qExpansionPartialSum`: the partial sums converge
+* `ModularForm.tendstoLocallyUniformly_qExpansionPartialSum`: the partial sums converge
   to `f` locally uniformly on the upper half-plane.
 -/
 
@@ -31,7 +31,7 @@ noncomputable section
 
 public section
 
-namespace TauCeti.ModularForm
+namespace ModularForm
 
 open UpperHalfPlane
 
@@ -78,4 +78,4 @@ theorem tendstoLocallyUniformly_qExpansionPartialSum {Γ : Subgroup SL(2, ℤ)} 
   rw [hpartial]
   exact hcomp.congr_right hcusp
 
-end TauCeti.ModularForm
+end ModularForm
