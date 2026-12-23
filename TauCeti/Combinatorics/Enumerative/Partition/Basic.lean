@@ -32,10 +32,15 @@ have the same parts exactly when their positive-part counts agree
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
 partitioning zero (`Nat.Partition.parts_eq_zero_iff`), it has at most one part only when it is the
 coarsest partition (`Nat.Partition.card_parts_le_one_iff`), and every part equals one only when it
-is the finest partition (`Nat.Partition.eq_ones_iff`). Finally, `Nat.Partition.sum_sort_parts` and
-`Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
-sum to `n` and determine the partition, and `Nat.Partition.map_add_map_sub_parts` says that
-lowering every part by `c` and raising it back recovers the parts when every part is at least `c`.
+is the finest partition (`Nat.Partition.eq_ones_iff`). Unless a partition of `n` is the single
+part `(n)`, all of its parts are smaller than `n` (`Nat.Partition.lt_of_mem_parts`). Finally,
+`Nat.Partition.sum_sort_parts` and `Nat.Partition.sort_parts_injective` say that the decreasingly
+sorted parts of a partition of `n` sum to `n` and determine the partition,
+`Nat.Partition.partsEquiv` identifies the partitions of `n` with the multisets of positive
+integers summing to `n`, of which there are therefore only finitely many
+(`Nat.Partition.finite_setOf_forall_pos_sum_eq`), and `Nat.Partition.map_add_map_sub_parts` says
+that lowering every part by `c` and raising it back recovers the parts when every part is at least
+`c`.
 Lowering every part by `c` thus identifies the partitions of `n + c k` into `k` parts larger than
 `l + c` with the partitions of `n` into `k` parts larger than `l`, also when a shift-invariant
 condition is imposed on the parts
@@ -304,6 +309,48 @@ theorem sum_pow_parts_add_two_eq_iff {k : ℕ} (hk : k ≠ 1) :
     omega
 
 end PowerSums
+
+/-- A partition of `n` is the same as a multiset of positive integers summing to `n`: the
+equivalence sends a partition to its parts, and its inverse is the structure constructor. -/
+def partsEquiv (n : ℕ) : n.Partition ≃ {s : Multiset ℕ // (∀ i ∈ s, 0 < i) ∧ s.sum = n} where
+  toFun μ := ⟨μ.parts, fun _ => μ.parts_pos, μ.parts_sum⟩
+  invFun s := ⟨s.val, fun hi => s.property.1 _ hi, s.property.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The image of a partition under `Nat.Partition.partsEquiv` is its multiset of parts. -/
+@[simp]
+theorem coe_partsEquiv_apply {n : ℕ} (μ : n.Partition) :
+    (partsEquiv n μ : Multiset ℕ) = μ.parts := (rfl)
+
+/-- The partition with a given multiset of positive parts has these parts. -/
+@[simp]
+theorem parts_partsEquiv_symm_apply {n : ℕ}
+    (s : {s : Multiset ℕ // (∀ i ∈ s, 0 < i) ∧ s.sum = n}) :
+    ((partsEquiv n).symm s).parts = s := (rfl)
+
+/-- There are only finitely many multisets of positive integers with a given sum. -/
+theorem finite_setOf_forall_pos_sum_eq (n : ℕ) :
+    {s : Multiset ℕ | (∀ i ∈ s, 0 < i) ∧ s.sum = n}.Finite :=
+  Set.finite_coe_iff.mp (Finite.of_equiv _ (partsEquiv n))
+
+/-- Every part of a partition of `n` is smaller than `n`, unless the partition is the single
+part `(n)`. -/
+theorem lt_of_mem_parts {n i : ℕ} {μ : n.Partition} (hμ : μ.parts ≠ {n}) (hi : i ∈ μ.parts) :
+    i < n := by
+  refine (le_of_mem_parts hi).lt_of_ne fun hin => hμ ?_
+  subst hin
+  -- The other parts are positive and add up to `0`, so there are none.
+  obtain ⟨u, hu⟩ := Multiset.exists_cons_of_mem hi
+  have hsum : u.sum = 0 := by
+    have := μ.parts_sum
+    rw [hu, Multiset.sum_cons] at this
+    omega
+  have hu0 : u = 0 := Multiset.eq_zero_of_forall_notMem fun j hj => by
+    have := μ.parts_pos (hu ▸ Multiset.mem_cons_of_mem hj)
+    have := hsum ▸ Multiset.le_sum_of_mem hj
+    omega
+  rw [hu, hu0, Multiset.cons_zero]
 
 /-- The decreasingly sorted parts of a partition of `n` sum to `n`. -/
 @[simp]
