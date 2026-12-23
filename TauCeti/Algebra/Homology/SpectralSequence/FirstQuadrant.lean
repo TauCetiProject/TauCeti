@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Filtration.Concentrated
 
 /-!
-# The five-term exact sequence of a first-quadrant spectral sequence
+# Edge morphisms of a first-quadrant spectral sequence
 
 Let `E` be a cohomological spectral sequence starting on the page `2` whose page `2` vanishes
 unless `p ≥ 0` and `q ≥ 0`. If `E` converges weakly in degree `n` to a filtered object `H n`, with
