@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.LinearAlgebra.Dimension.DirectSum
+public import TauCeti.LinearAlgebra.Pi.Decomposition
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
@@ -70,6 +71,9 @@ hypothesis in the intended applications.
 
 ## Main results
 
+* `CompleteOrthogonalIdempotents.isPiDecomposition_smulTopRetraction`: for a finite complete
+  orthogonal family, the inclusions of the pieces `eᵢ • M` and the retractions onto them form a
+  `LinearMap.IsPiDecomposition`.
 * `IsIdempotentElem.mem_smul_top_iff_smul_eq_self`: for an idempotent `e`, membership in
   `e • M` is the fixed-point condition `e • x = x`. The scalar `e` needs only a distributive
   monoid action on `M`.
@@ -456,71 +460,6 @@ end Indecomposable
 
 end TauCeti
 
-/-! ### Product coordinates for the Peirce decomposition -/
-
-namespace CompleteOrthogonalIdempotents
-
-open TauCeti
-
-variable {S M R ι : Type*} [Semiring S] [Semiring R]
-  [AddCommMonoid M] [Module S M] [Module R M] [SMulCommClass R S M]
-  [Fintype ι] {e : ι → R} (he : CompleteOrthogonalIdempotents e)
-
-open scoped Classical in
-/-- A complete orthogonal family decomposes an `R`-module into the product of its images,
-linearly over any semiring `S` whose action commutes with that of `R`. -/
-noncomputable def smulTopPiEquiv : M ≃ₗ[S] ∀ i, ↥(e i • (⊤ : Submodule S M)) :=
-  -- Internal directness gives bijectivity of the underlying map of `coeLinearMap`.
-  (LinearEquiv.ofBijective (DirectSum.coeLinearMap fun i ↦ e i • (⊤ : Submodule S M))
-    (isInternal_smul_top he)).symm.trans (DirectSum.linearEquivFunOnFintype S _ _)
-
-/-- The coordinate at `i` is multiplication by the idempotent `e i`. -/
-@[simp]
-theorem coe_smulTopPiEquiv_apply (x : M) (i : ι) :
-    (he.smulTopPiEquiv (S := S) x i : M) = e i • x := by
-  classical
-  rw [smulTopPiEquiv, LinearEquiv.trans_apply, DirectSum.linearEquivFunOnFintype_apply]
-  exact coe_ofBijective_coeLinearMap_symm_apply_smul_top he x i
-
--- Reduce the outer projection before an inner coordinate expands to a scalar action.
-/-- The projection at `i` fixes vectors in the image of `e i`. -/
-@[simp↓]
-theorem smulTopPiEquiv_apply_coe {i : ι} (x : ↥(e i • (⊤ : Submodule S M))) :
-    he.smulTopPiEquiv (S := S) (x : M) i = x := by
-  apply Subtype.ext
-  rw [he.coe_smulTopPiEquiv_apply]
-  exact (he.idem i).smul_eq_self_of_mem_smul_top x.property
-
-/-- The projection at `j` kills vectors in the image of a different idempotent `e i`. -/
-@[simp↓]
-theorem smulTopPiEquiv_apply_coe_of_ne {i j : ι} (h : i ≠ j)
-    (x : ↥(e i • (⊤ : Submodule S M))) :
-    he.smulTopPiEquiv (S := S) (x : M) j = 0 := by
-  apply Subtype.ext
-  rw [he.coe_smulTopPiEquiv_apply, ZeroMemClass.coe_zero]
-  exact smul_eq_zero_of_ne_of_mem_smul_top he.toOrthogonalIdempotents h.symm x.property
-
-/-- A tuple supported at a single index maps back to the given vector in that piece. -/
-@[simp]
-theorem smulTopPiEquiv_symm_single [DecidableEq ι] {i : ι}
-    (x : ↥(e i • (⊤ : Submodule S M))) :
-    (he.smulTopPiEquiv (S := S)).symm (Pi.single i x) = (x : M) := by
-  rw [LinearEquiv.symm_apply_eq]
-  funext j
-  rcases eq_or_ne i j with rfl | h
-  · rw [Pi.single_eq_same, he.smulTopPiEquiv_apply_coe]
-  · rw [Pi.single_eq_of_ne h.symm, he.smulTopPiEquiv_apply_coe_of_ne h]
-
--- Keep the sum explicit so that `LinearEquiv.apply_symm_apply` can simplify round trips.
-/-- The inverse Peirce decomposition adds the coordinates in the ambient module. -/
-theorem smulTopPiEquiv_symm_apply (x : ∀ i, ↥(e i • (⊤ : Submodule S M))) :
-    (he.smulTopPiEquiv (S := S)).symm x = ∑ i, (x i : M) := by
-  obtain ⟨m, rfl⟩ := (he.smulTopPiEquiv (S := S)).surjective x
-  simp only [LinearEquiv.symm_apply_apply, coe_smulTopPiEquiv_apply]
-  exact (sum_smul_eq_self_of_sum_eq_one he.complete m).symm
-
-end CompleteOrthogonalIdempotents
-
 /-! ### The pieces as modules over the corner ring -/
 
 namespace IsIdempotentElem
@@ -814,3 +753,73 @@ theorem smulTopProdEquiv_symm_apply (he : IsIdempotentElem e) {f : A} (hsum : e 
 end ProdEquiv
 
 end IsIdempotentElem
+
+/-! ### Product coordinates for the Peirce decomposition -/
+
+namespace CompleteOrthogonalIdempotents
+
+open TauCeti
+
+variable {S M R ι : Type*} [Semiring S] [Semiring R]
+  [AddCommMonoid M] [Module S M] [Module R M] [SMulCommClass R S M]
+  [Fintype ι] {e : ι → R} (he : CompleteOrthogonalIdempotents e)
+
+include he in
+/-- **A complete orthogonal family gives a finite product decomposition.** The inclusions of the
+images `e i • M` and the retractions `x ↦ e i • x` onto them satisfy
+`LinearMap.IsPiDecomposition`, linearly over any semiring `S` whose action commutes with that
+of `R`. -/
+theorem isPiDecomposition_smulTopRetraction :
+    LinearMap.IsPiDecomposition (fun i ↦ (e i • (⊤ : Submodule S M)).subtype)
+      (fun i ↦ smulTopRetraction (e i)) where
+  comp_self i := (he.idem i).smulTopRetraction_comp_subtype
+  comp_of_ne _ _ h := LinearMap.ext fun x ↦ Subtype.ext
+    (smul_eq_zero_of_ne_of_mem_smul_top he.toOrthogonalIdempotents h x.property)
+  sum_comp := LinearMap.ext fun x ↦ by
+    simpa [LinearMap.sum_apply] using sum_smul_eq_self_of_sum_eq_one he.complete x
+
+/-- A complete orthogonal family decomposes an `R`-module into the product of its images,
+linearly over any semiring `S` whose action commutes with that of `R`. -/
+def smulTopPiEquiv : M ≃ₗ[S] ∀ i, ↥(e i • (⊤ : Submodule S M)) :=
+  LinearEquiv.ofPiDecomposition he.isPiDecomposition_smulTopRetraction
+
+/-- The coordinate at `i` is multiplication by the idempotent `e i`. -/
+@[simp]
+theorem coe_smulTopPiEquiv_apply (x : M) (i : ι) :
+    (he.smulTopPiEquiv (S := S) x i : M) = e i • x := by
+  rw [smulTopPiEquiv, LinearEquiv.ofPiDecomposition_apply, coe_smulTopRetraction_apply]
+
+-- Reduce the outer projection before an inner coordinate expands to a scalar action.
+/-- The projection at `i` fixes vectors in the image of `e i`. -/
+@[simp↓]
+theorem smulTopPiEquiv_apply_coe {i : ι} (x : ↥(e i • (⊤ : Submodule S M))) :
+    he.smulTopPiEquiv (S := S) (x : M) i = x := by
+  rw [smulTopPiEquiv, LinearEquiv.ofPiDecomposition_apply]
+  exact LinearMap.congr_fun (he.isPiDecomposition_smulTopRetraction.comp_self i) x
+
+/-- The projection at `j` kills vectors in the image of a different idempotent `e i`. -/
+@[simp↓]
+theorem smulTopPiEquiv_apply_coe_of_ne {i j : ι} (h : i ≠ j)
+    (x : ↥(e i • (⊤ : Submodule S M))) :
+    he.smulTopPiEquiv (S := S) (x : M) j = 0 := by
+  rw [smulTopPiEquiv, LinearEquiv.ofPiDecomposition_apply]
+  exact LinearMap.congr_fun (he.isPiDecomposition_smulTopRetraction.comp_of_ne j i h.symm) x
+
+/-- A tuple supported at a single index maps back to the given vector in that piece. -/
+@[simp]
+theorem smulTopPiEquiv_symm_single [DecidableEq ι] {i : ι}
+    (x : ↥(e i • (⊤ : Submodule S M))) :
+    (he.smulTopPiEquiv (S := S)).symm (Pi.single i x) = (x : M) := by
+  rw [LinearEquiv.symm_apply_eq]
+  funext j
+  rcases eq_or_ne i j with rfl | h
+  · rw [Pi.single_eq_same, he.smulTopPiEquiv_apply_coe]
+  · rw [Pi.single_eq_of_ne h.symm, he.smulTopPiEquiv_apply_coe_of_ne h]
+
+-- Keep the sum explicit so that `LinearEquiv.apply_symm_apply` can simplify round trips.
+/-- The inverse Peirce decomposition adds the coordinates in the ambient module. -/
+theorem smulTopPiEquiv_symm_apply (x : ∀ i, ↥(e i • (⊤ : Submodule S M))) :
+    (he.smulTopPiEquiv (S := S)).symm x = ∑ i, (x i : M) :=
+  LinearEquiv.ofPiDecomposition_symm_apply x
+
+end CompleteOrthogonalIdempotents

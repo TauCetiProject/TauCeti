@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentEval
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
@@ -18,8 +19,8 @@ The image in `A[H]` of the idempotent of an `O`-valued character cuts out an `S`
 
 Now suppose `M` is an `A[H]`-module whose action commutes with that of `S`. When restriction
 of scalars to `S` is available, `A[H]`-linear maps preserve the components and surjections
-map them onto the corresponding components. If `A` is commutative, `M` has a compatible
-`A`-action and `#H` is a unit in `O`, each component is the simultaneous eigenspace.
+map them onto the corresponding components. If `M` has a compatible `A`-action and
+`#H` is a unit in `O`, each component is the simultaneous eigenspace for its character.
 
 If `H` is abelian and `O` is a domain with enough roots of unity and invertible group order,
 `TauCeti.MonoidAlgebra.isotypicDecomposition` identifies `M` with the product of these
@@ -55,10 +56,7 @@ section Group
 variable [Group H] [Fintype H]
 
 section
-variable [DistribMulAction (MonoidAlgebra A H) M]
-
-section
-variable [comm : SMulCommClass (MonoidAlgebra A H) S M]
+variable [DistribMulAction (MonoidAlgebra A H) M] [comm : SMulCommClass (MonoidAlgebra A H) S M]
 
 /-- The `S`-submodule cut out by the image of the character idempotent over `O`. -/
 noncomputable def isotypicComponent (χ : H →* Oˣ) : Submodule S M :=
@@ -67,7 +65,7 @@ noncomputable def isotypicComponent (χ : H →* Oˣ) : Submodule S M :=
 variable {A S M}
 
 /-- The character component is the image of the entire module under the extended projector. -/
-theorem _root_.MonoidHom.isotypicComponent_eq_smul_top (χ : H →* Oˣ) :
+theorem _root_.MonoidHom.monoidAlgebraIsotypicComponent_eq_smul_top (χ : H →* Oˣ) :
     isotypicComponent A S M χ =
       mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) • (⊤ : Submodule S M) := (rfl)
 
@@ -76,7 +74,7 @@ theorem _root_.MonoidHom.isotypicComponent_eq_smul_top (χ : H →* Oˣ) :
 theorem mem_isotypicComponent_iff_smul_eq {χ : H →* Oˣ} {m : M} :
     m ∈ isotypicComponent A S M χ ↔
       mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) • m = m := by
-  rw [χ.isotypicComponent_eq_smul_top]
+  rw [χ.monoidAlgebraIsotypicComponent_eq_smul_top]
   exact ((isIdempotentElem_charIdempotent χ).map
     (mapAlgHom H (Algebra.ofId O A))).mem_smul_top_iff_smul_eq_self
 
@@ -88,27 +86,17 @@ theorem _root_.Module.IsTorsion.monoidAlgebraIsotypicComponent (hM : Module.IsTo
 
 end
 
-variable {A S M}
-
-/-- Every character component of the zero module is zero. -/
-@[simp]
-theorem _root_.MonoidHom.isotypicComponent_of_subsingleton [Subsingleton M] (χ : H →* Oˣ) :
-    isotypicComponent A S M χ (comm := ⟨fun _ _ _ ↦ Subsingleton.elim _ _⟩) = ⊥ :=
-  Subsingleton.elim _ _
-
-end
-
 variable {A S M} [Module (MonoidAlgebra A H) M]
   {N : Type*} [AddCommMonoid N] [Module S N] [Module (MonoidAlgebra A H) N]
   [SMulCommClass (MonoidAlgebra A H) S M] [LinearMap.CompatibleSMul M N S (MonoidAlgebra A H)]
 
 /-- When restriction of scalars to `S` is available, an `A[H]`-linear map sends each character
 component into the corresponding component of the target. -/
-theorem _root_.LinearMap.monoidAlgebraIsotypicComponent_le_comap
+theorem _root_.LinearMap.le_comap_monoidAlgebraIsotypicComponent
     [SMulCommClass (MonoidAlgebra A H) S N]
     (f : M →ₗ[MonoidAlgebra A H] N) (χ : H →* Oˣ) :
     isotypicComponent A S M χ ≤ (isotypicComponent A S N χ).comap (f.restrictScalars S) := by
-  simp only [MonoidHom.isotypicComponent_eq_smul_top]
+  simp only [MonoidHom.monoidAlgebraIsotypicComponent_eq_smul_top]
   exact smul_top_le_comap_smul_top S _ f
 
 /-- Suppose every `A[H]`-linear map from `M` to `N` respects the `S`-actions. Then every
@@ -118,7 +106,7 @@ theorem _root_.LinearMap.map_monoidAlgebraIsotypicComponent_of_surjective
     (isotypicComponent A S M χ).map (f.restrictScalars S) =
       isotypicComponent A S N χ (comm :=
         hf.smulCommClass (map_smul f) (map_smul (f.restrictScalars S))) := by
-  simp only [MonoidHom.isotypicComponent_eq_smul_top]
+  simp only [MonoidHom.monoidAlgebraIsotypicComponent_eq_smul_top]
   exact map_smul_top_of_surjective S _ f hf
 
 /-- Under compatibility of scalar restriction, an `A[H]`-linear equivalence transports
@@ -189,19 +177,27 @@ variable {A M : Type*} [AddCommMonoid M]
 section
 
 variable {S : Type*} [Semiring S] [Module S M]
-  [CommSemiring A] [Algebra O A] [Module A M] [Group H] [Fintype H]
+  [Semiring A] [Algebra O A] [Module A M] [Group H] [Fintype H]
   [Module (MonoidAlgebra A H) M] [SMulCommClass (MonoidAlgebra A H) S M]
 
 /-- When the group order is a unit in `O` and the actions agree on `A`, the component consists
 of the vectors on which every group element acts by its character value in `A`. -/
-theorem _root_.IsUnit.mem_isotypicComponent_iff [IsScalarTower A (MonoidAlgebra A H) M]
+theorem _root_.IsUnit.mem_monoidAlgebraIsotypicComponent_iff [IsScalarTower A (MonoidAlgebra A H) M]
     (hH : IsUnit (Nat.card H : O)) {χ : H →* Oˣ} {m : M} :
     m ∈ isotypicComponent A S M χ ↔
       ∀ h : H, single h (1 : A) • m = algebraMap O A (χ h) • m := by
-  let : CommRing A := (algebraMap O A).commSemiringToCommRing
-  rw [χ.isotypicComponent_eq_smul_top, mapAlgHom_charIdempotent A hH,
-    mem_charIdempotent_smul_top_iff (by simpa only [map_natCast] using hH.map (algebraMap O A))]
-  simp
+  let φ := mapAlgHom H (Algebra.ofId O A)
+  let := Module.compHom M (algebraMap O A)
+  let := Module.compHom M φ.toRingHom
+  have := IsScalarTower.of_compHom O A M
+  have := IsScalarTower.to₁₃₄ O A (MonoidAlgebra A H) M
+  have := φ.isScalarTower_compHom (M := M)
+  have : SMulCommClass (MonoidAlgebra O H) S M := SMul.comp.smulCommClass φ
+  rw [mem_isotypicComponent_iff_smul_eq]
+  simpa only [(isIdempotentElem_charIdempotent χ).mem_smul_top_iff_smul_eq_self,
+    MulAction.compHom_smul_def, RingHom.coe_toMonoidHom, AlgHom.toRingHom_eq_coe,
+    AlgHom.coe_toRingHom, φ, mapAlgHom_single, map_one] using
+    mem_charIdempotent_smul_top_iff (S := S) (m := m) hH χ
 
 end
 

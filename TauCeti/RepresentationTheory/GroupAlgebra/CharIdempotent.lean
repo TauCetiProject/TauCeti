@@ -56,8 +56,6 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 
 ## Main results
 
-* `TauCeti.MonoidAlgebra.mapAlgHom_charIdempotent`: when `#H` is a unit in `O`, extending
-  coefficients to a commutative `O`-algebra gives the idempotent of the extended character.
 * `TauCeti.single_mul_charIdempotent`, `TauCeti.charIdempotent_mul_single`: a group element `h`
   acts on `e_χ` by the scalar `χ(h)` from either side.
 * `TauCeti.mul_charIdempotent`, `TauCeti.charIdempotent_mul_eq_smul`: every `x` acts on `e_χ`
@@ -145,15 +143,6 @@ theorem coeff_charIdempotent (χ : H →* Oˣ) (a : H) :
     (charIdempotent χ).coeff a = Ring.inverse (Nat.card H : O) * (((χ a)⁻¹ : Oˣ) : O) := by
   classical
   simp [charIdempotent]
-
-/-- If the group order is a unit in `O`, extending coefficients to a commutative `O`-algebra
-`A` carries the character idempotent to the idempotent of the extended character. -/
-theorem MonoidAlgebra.mapAlgHom_charIdempotent (A : Type*) [CommRing A] [Algebra O A]
-    (hH : IsUnit (Nat.card H : O)) (χ : H →* Oˣ) :
-    mapAlgHom H (Algebra.ofId O A) (charIdempotent χ) =
-      charIdempotent ((Units.map (algebraMap O A : O →* A)).comp χ) := by
-  ext h
-  simp [coeff_charIdempotent, hH.map_ringInverse, -Nat.card_eq_fintype_card]
 
 /-- **Left translation scales a character idempotent by the character**: `h e_χ = χ(h) e_χ`. -/
 @[simp]
