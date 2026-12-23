@@ -52,14 +52,17 @@ theorem mdifferentiable_qParam_mul (h : ℝ) (r : ℂ) : MDiff fun τ : ℍ ↦ 
     (hasDerivAt_qParam_mul_comp_ofComplex h r hz).differentiableAt.differentiableWithinAt
 
 /-- The normalized derivative of `τ ↦ qParam h (r τ)` is `(r / h) qParam h (r τ)`. -/
-theorem normalizedDerivOfComplex_qParam_mul {h : ℝ} (hh : h ≠ 0) (r : ℂ) :
+theorem normalizedDerivOfComplex_qParam_mul (h : ℝ) (r : ℂ) :
     Derivative.normalizedDerivOfComplex (fun τ : ℍ ↦ qParam h (r * τ)) =
       fun τ : ℍ ↦ r / h * qParam h (r * τ) := by
-  have hh' : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh
   funext τ
   rw [Derivative.normalizedDerivOfComplex,
     (hasDerivAt_qParam_mul_comp_ofComplex h r τ.im_pos).deriv]
-  field_simp [Complex.two_pi_I_ne_zero]
+  -- Both sides are `(r / h) qParam h (r τ)`; for `h = 0` both vanish, since `r / 0 = 0`.
+  rw [← mul_assoc, ← mul_assoc, div_eq_mul_inv, div_eq_mul_inv]
+  have : (2 * π * I : ℂ)⁻¹ * (2 * π * I * (h : ℂ)⁻¹) = (h : ℂ)⁻¹ := by
+    field_simp [Complex.two_pi_I_ne_zero]
+  rw [this, mul_comm (h : ℂ)⁻¹ r]
 
 /-- A shifted `q`-series `τ ↦ exp (2πi r τ) ∑ cₙ qⁿ` whose coefficient series converges at every
 point of `ℍ` is holomorphic. -/
@@ -111,7 +114,7 @@ theorem serreDerivative_qParam_mul_tsum (r : ℂ) (w : ℤ) (P : PowerSeries ℂ
   funext τ
   rw [hfun, Derivative.serreDerivative_apply,
     Derivative.normalizedDerivOfComplex_mul _ _ (mdifferentiable_qParam_mul 1 r) hgM,
-    normalizedDerivOfComplex_qParam_mul one_ne_zero, (hstep τ).tsum_eq]
+    normalizedDerivOfComplex_qParam_mul 1, (hstep τ).tsum_eq]
   simp only [Pi.add_apply, Pi.mul_apply, Complex.ofReal_one, div_one]
   ring
 

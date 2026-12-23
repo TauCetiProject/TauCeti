@@ -61,7 +61,9 @@ Compare the lower weight bound in Gannon, §3.4, Lemma 3.2(c), equation (42), wh
 
 * `TauCeti.ModularForm.SemisimpleCuspExpansion.serreIter_eq`: the cusp expansions of the Serre
   iterates.
-* `TauCeti.ModularForm.det_apply_T_eq_exp`: `det ρ(T) = exp (2πi ∑ rᵢ)`.
+* `TauCeti.ModularForm.det_apply_T_eq_exp` and
+  `TauCeti.ModularForm.exists_intCast_eq_twelve_mul_sum_shift`: `det ρ(T) = exp (2πi ∑ rᵢ)`, so
+  `12 ∑ rᵢ` is an integer.
 * `TauCeti.ModularForm.mason_cusp_weight_inequality`: the inequality above.
 
 ## References
@@ -497,6 +499,21 @@ theorem det_apply_T_eq_exp (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → 
     E.shift_serreJets] at hslash
   exact (mul_right_cancel₀ hτ hslash).symm
 
+/-- If the modular Wronskian of `F` is not identically zero, then `12 ∑ rᵢ` is an integer, where
+the `rᵢ` are the cusp shifts. -/
+theorem exists_intCast_eq_twelve_mul_sum_shift (ρ : SL(2, ℤ) →* GL (Fin s) ℂ)
+    {F : Fin s → ℍ → ℂ}
+    (hρ : ∀ (γ : SL(2, ℤ)) i, F i ∣[k] γ = ∑ l, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i l • F l)
+    (E : SemisimpleCuspExpansion F) (hW : modularWronskian k F ≠ 0) :
+    ∃ m : ℤ, (m : ℂ) = 12 * ∑ i, E.shift i := by
+  have h := ModularGroup.det_apply_pow_twelve_eq_one ρ ModularGroup.T
+  rw [det_apply_T_eq_exp ρ hρ E hW, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at h
+  obtain ⟨m, hm⟩ := h
+  refine ⟨m, mul_right_cancel₀ Complex.two_pi_I_ne_zero ?_⟩
+  rw [← hm]
+  push_cast
+  ring
+
 /-- **A Mason-type cusp-weight inequality.** Let `F : Fin s → ℍ → ℂ` transform in weight `k`
 under a representation `ρ : SL(2, ℤ) →* GL (Fin s) ℂ`, and have a semisimple cusp expansion `E`
 with complex shifts `rᵢ`. If the components are linearly independent, then
@@ -509,15 +526,7 @@ theorem mason_cusp_weight_inequality (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : 
   set K : ℤ := (s : ℤ) * (k + s - 1) with hKdef
   have hW : modularWronskian k F ≠ 0 := modularWronskian_ne_zero E.mdifferentiable hli k
   obtain ⟨τ₀, hτ₀⟩ : ∃ τ, modularWronskian k F τ ≠ 0 := Function.ne_iff.mp hW
-  -- `12 ∑ rᵢ` is an integer `m`, since `det ρ(T) ^ 12 = 1`.
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, (m : ℂ) = 12 * ∑ i, E.shift i := by
-    have h := ModularGroup.det_apply_pow_twelve_eq_one ρ ModularGroup.T
-    rw [det_apply_T_eq_exp ρ hρ E hW, ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff] at h
-    obtain ⟨m, hm⟩ := h
-    refine ⟨m, mul_right_cancel₀ Complex.two_pi_I_ne_zero ?_⟩
-    rw [← hm]
-    push_cast
-    ring
+  obtain ⟨m, hm⟩ := exists_intCast_eq_twelve_mul_sum_shift ρ hρ E hW
   have hre : 12 * ∑ i, (E.shift i).re = m := by
     have h := congrArg Complex.re hm
     simp only [Complex.intCast_re, Complex.re_sum, Complex.mul_re, Complex.re_ofNat,
