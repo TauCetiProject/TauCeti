@@ -24,7 +24,7 @@ that detects divisibility by `b` through a prime `p` dividing the image of `b`.
 * `Prime.emultiplicity_map_eq_mul`: along a monoid map `f` for which `p ∣ f x` forces `b ∣ x`,
   with `p ∣ f b`, the multiplicity of `p` in `f c` is the multiplicity of `p` in `f b` times
   that of `b` in `c`.
-* `Finset.emultiplicity_prod_pow_of_pairwise_not_dvd`: for primes, none dividing another, the
+* `Prime.emultiplicity_prod_pow`: if `f i` is prime and divides no other `f j` with `j ∈ s`, the
   multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i`.
 * `TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd`: in any monoid, if not every power
   `z ^ n` divides both `x` and `y`, then `(x, y)` factors as `(z ^ n * γ₀, z ^ n * γ₁)` with
@@ -63,18 +63,16 @@ theorem Prime.emultiplicity_map_eq_mul {β : Type*} [Monoid β] {p : α} (hp : P
     exact fun n ↦ (pow_dvd_pow_of_dvd hpb n).trans
       (map_pow f b n ▸ map_dvd f (FiniteMultiplicity.not_iff_forall.mp hbc n))
 
-/-- Let `f` be a family of primes on `s`, none of which divides another. Then the multiplicity
-of `f i` in `∏ j ∈ s, f j ^ e j` is `e i` for each `i ∈ s`. So the exponents of such a product
-are determined by the product. -/
-theorem Finset.emultiplicity_prod_pow_of_pairwise_not_dvd {ι : Type*} {s : Finset ι}
-    {f : ι → α} (hprime : ∀ i ∈ s, Prime (f i))
-    (hndvd : (s : Set ι).Pairwise fun i j ↦ ¬ f i ∣ f j) (e : ι → ℕ) {i : ι} (hi : i ∈ s) :
+/-- Let `i ∈ s` with `f i` prime, and let `f i` divide no `f j` with `j ∈ s` and `j ≠ i`. Then
+the multiplicity of `f i` in `∏ j ∈ s, f j ^ e j` is `e i`. So, for a family of primes none of
+which divides another, the exponents of such a product are determined by the product. -/
+theorem Prime.emultiplicity_prod_pow {ι : Type*} {s : Finset ι} {f : ι → α} {i : ι}
+    (hp : Prime (f i)) (hi : i ∈ s) (h : ∀ j ∈ s, j ≠ i → ¬ f i ∣ f j) (e : ι → ℕ) :
     emultiplicity (f i) (∏ j ∈ s, f j ^ e j) = e i := by
-  rw [Finset.emultiplicity_prod (hprime i hi), Finset.sum_eq_single_of_mem i hi,
-    emultiplicity_pow_self_of_prime (hprime i hi)]
+  rw [Finset.emultiplicity_prod hp, Finset.sum_eq_single_of_mem i hi,
+    emultiplicity_pow_self_of_prime hp]
   intro j hj hji
-  rw [emultiplicity_pow (hprime i hi), emultiplicity_eq_zero.mpr (hndvd hi hj hji.symm),
-    mul_zero]
+  rw [emultiplicity_pow hp, emultiplicity_eq_zero.mpr (h j hj hji), mul_zero]
 
 end Prime
 
