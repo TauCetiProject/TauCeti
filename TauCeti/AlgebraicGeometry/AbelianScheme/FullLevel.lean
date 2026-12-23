@@ -33,8 +33,9 @@ with composition of base changes.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.FullLevel`: full level-`N` structures on `A`.
 * `FullLevel.changeBasis`: precomposition by a matrix, a right action of `GL_{2g}(ℤ/Nℤ)`.
 * `FullLevel.pointHom` and `FullLevel.torsionBasis`: the `S`-points of `A` given by `α`, and the
-  basis points `α(e_i)`, which are killed by `N` (`torsionBasis_pow`) and transform under a
-  change of basis by the columns of the matrix (`torsionBasis_changeBasis`).
+  basis points `α(e_i)`, which determine `α` (`ext_torsionBasis`), are killed by `N`
+  (`torsionBasis_pow`) and transform under a change of basis by the columns of the matrix
+  (`torsionBasis_changeBasis`).
 * `FullLevel.transport`: the level structure `e ∘ α` on `B` given by an isomorphism `e : A ≅ B` of
   abelian schemes, whose basis points are the images under `e` of those of `α`
   (`torsionBasis_transport`).
@@ -223,6 +224,27 @@ theorem pointHom_ofAdd (α : FullLevel A N g) (w : Fin (2 * g) → ZMod N) :
   rw [levelGroup_eq_prod, map_prod]
   simp only [map_pow, torsionBasis]
 
+/-- Two level structures agree when their composites with the inclusion `A[N] ⟶ A` agree. -/
+private theorem ext_of_hom_comp_torsionι {α β : FullLevel A N g}
+    (h : α.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N =
+      β.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N) : α = β := by
+  ext1
+  ext1
+  ext1
+  exact (cancel_mono _).1 h
+
+/-- A level structure is determined by its points. -/
+theorem ext_pointHom {α β : FullLevel A N g} (h : α.pointHom = β.pointHom) : α = β :=
+  ext_of_hom_comp_torsionι (constant_hom_ext fun v ↦ DFunLike.congr_fun h v)
+
+/-- A level structure is determined by its basis points: two level structures with the same basis
+points `α(e_i)` are equal. -/
+theorem ext_torsionBasis {α β : FullLevel A N g} (h : ∀ i, α.torsionBasis i = β.torsionBasis i) :
+    α = β :=
+  ext_pointHom <| MonoidHom.ext fun ⟨w⟩ ↦ by
+    rw [← ofAdd_toAdd w, pointHom_ofAdd, pointHom_ofAdd]
+    simp only [h]
+
 /-- The `j`-th basis point of `α.changeBasis M` is the combination of the basis points of `α`
 given by the `j`-th column of `M`. -/
 theorem torsionBasis_changeBasis (α : FullLevel A N g) (M : GL (Fin (2 * g)) (ZMod N))
@@ -239,15 +261,6 @@ theorem torsionBasis_changeBasis (α : FullLevel A N g) (M : GL (Fin (2 * g)) (Z
 section Transport
 
 variable {B C : AbelianScheme S} [IsCommMonObj B.toOver] [IsCommMonObj C.toOver]
-
-/-- Two level structures agree when their composites with the inclusion `A[N] ⟶ A` agree. -/
-private theorem ext_of_hom_comp_torsionι {α β : FullLevel A N g}
-    (h : α.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N =
-      β.iso.hom.hom.hom ≫ torsionι (CommGrp.mk A.toOver) N) : α = β := by
-  ext1
-  ext1
-  ext1
-  exact (cancel_mono _).1 h
 
 /-- The transport of a level structure along an isomorphism `e : A ≅ B` of abelian schemes: the
 level structure `e ∘ α` on `B`, whose basis points are the images under `e` of those of `α`

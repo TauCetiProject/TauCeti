@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
+public import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Basic
@@ -20,7 +21,9 @@ element of `G` (`TauCeti.GroupScheme.constantSection`). Every point of `G_S` ove
 locally on `T` one of these sections (`TauCeti.GroupScheme.exists_sieve_constantSection`), and the
 sections at two different elements agree only over the empty scheme
 (`TauCeti.GroupScheme.isEmpty_of_toUnit_comp_constantSection_eq`). In other words, a point of `G_S`
-over `T` is a decomposition of `T` into open and closed subschemes indexed by `G`.
+over `T` is a decomposition of `T` into open and closed subschemes indexed by `G`. Consequently a
+morphism out of `G_S` is determined by its values on the sections
+(`TauCeti.GroupScheme.constant_hom_ext`).
 
 The section at `g` is characterized by its projection to `Spec (G → ℤ)`
 (`TauCeti.GroupScheme.baseChangeSectionMulEquiv_constantSection`), is natural in `G`
@@ -81,19 +84,38 @@ theorem constantPoint_injective {T : Over S} :
   rw [← cancel_mono (eqToHom (groupScheme_X_left _ G))]
   exact (Category.assoc _ _ _).trans (h.trans (Category.assoc _ _ _).symm)
 
+/-- The section `g_S` followed by the projection `G_S ⟶ Spec (G → ℤ)` is the evaluation point at
+`g` over `Spec ℤ`, restricted to `S`. -/
+@[simp]
+theorem constantSection_left_fst (g : G) :
+    (constantSection S G g).left ≫ pullback.fst (groupScheme (ULift.{u} ℤ) G).X.hom
+        (specULiftZIsTerminal.from S) =
+      specULiftZIsTerminal.from S ≫ (groupSchemePointMulEquiv (ULift.{u} ℤ) G
+        (ULift.{u} ℤ) (toPoints (ULift.{u} ℤ) G g)).left := by
+  -- The source of `pullback.fst` is `(constant S G).X.left` on the left but the base change of
+  -- `Spec (G → ℤ)` in `constantSection_apply`; these agree only up to unfolding, so `rw` cannot
+  -- rewrite, and the typed lambda retypes the section as a morphism into the base change.
+  refine (congrArg (fun s : 𝟙_ (Over S) ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
+      (groupScheme (ULift.{u} ℤ) G).X ↦ s.left ≫ pullback.fst _ _)
+        (constantSection_apply S G g)).trans
+    ((Over.baseChange_section_left_fst _ _).trans (congrArg (_ ≫ ·) ?_))
+  -- Both are the spectrum of evaluation at `g`.
+  refine (cancel_mono (eqToHom (groupScheme_X_left _ G))).mp
+    ((groupSchemeSection_left _ G g).trans (.symm ?_))
+  refine (congrArg (· ≫ eqToHom (groupScheme_X_left _ G))
+    (groupSchemePointMulEquiv_apply_left _ G _ _)).trans ?_
+  simp only [toPoints_apply]
+  exact (Category.assoc _ _ _).trans (by rw [eqToHom_trans, eqToHom_refl]; exact Category.comp_id _)
+
 /-- The morphism underlying the section at `g` is evaluation at `g`. -/
 theorem constantPoint_toUnit_comp_constantSection (T : Over S) (g : G) :
     constantPoint (toUnit T ≫ constantSection S G g) = specULiftZIsTerminal.from T.left ≫
       Spec.map (CommRingCat.ofHom (eval (ULift.{u} ℤ) G g).toRingHom) := by
-  -- The projection of the section to `Spec (G → ℤ)`, computed in the base change of `Spec (G → ℤ)`.
   have h : (constantSection S G g).left ≫ pullback.fst _ _ ≫ eqToHom (groupScheme_X_left _ G) =
       specULiftZIsTerminal.from S ≫
         Spec.map (CommRingCat.ofHom (eval (ULift.{u} ℤ) G g).toRingHom) :=
-    (congrArg (fun s : 𝟙_ (Over S) ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
-      (groupScheme (ULift.{u} ℤ) G).X ↦ s.left ≫ pullback.fst _ _ ≫
-        eqToHom (groupScheme_X_left _ G)) (constantSection_apply S G g)).trans
-      ((Over.baseChange_section_left_fst_assoc _ _ _).trans
-        (congrArg (_ ≫ ·) (groupSchemeSection_left _ G g)))
+    (Category.assoc _ _ _).symm.trans <| (constantSection_left_fst g =≫ _).trans <| by
+      simp [groupSchemePointMulEquiv_apply_left]
   rw [constantPoint, Over.comp_left, Category.assoc, h, ← Category.assoc]
   congr 1
   exact specULiftZIsTerminal.hom_ext _ _
@@ -136,25 +158,17 @@ theorem exists_sieve_constantSection {T : Over S} (p : T ⟶ (constant S G).X) :
     (Scheme.Hom.comp_preimage _ _ _).trans (U g).ι_preimage_self
   rw [this, Scheme.Hom.preimage_top]
 
-/-- The section `g_S` followed by the projection `G_S ⟶ Spec (G → ℤ)` is the evaluation point at
-`g` over `Spec ℤ`, restricted to `S`. -/
-@[simp]
-theorem constantSection_left_fst (g : G) :
-    (constantSection S G g).left ≫ pullback.fst (groupScheme (ULift.{u} ℤ) G).X.hom
-        (specULiftZIsTerminal.from S) =
-      specULiftZIsTerminal.from S ≫ (groupSchemePointMulEquiv (ULift.{u} ℤ) G
-        (ULift.{u} ℤ) (toPoints (ULift.{u} ℤ) G g)).left := by
-  refine (congrArg (fun s : 𝟙_ (Over S) ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
-      (groupScheme (ULift.{u} ℤ) G).X ↦ s.left ≫ pullback.fst _ _)
-        (constantSection_apply S G g)).trans
-    ((Over.baseChange_section_left_fst _ _).trans (congrArg (_ ≫ ·) ?_))
-  -- Both are the spectrum of evaluation at `g`.
-  refine (cancel_mono (eqToHom (groupScheme_X_left _ G))).mp
-    ((groupSchemeSection_left _ G g).trans (.symm ?_))
-  refine (congrArg (· ≫ eqToHom (groupScheme_X_left _ G))
-    (groupSchemePointMulEquiv_apply_left _ G _ _)).trans ?_
-  simp only [toPoints_apply]
-  exact (Category.assoc _ _ _).trans (by rw [eqToHom_trans, eqToHom_refl]; exact Category.comp_id _)
+/-- Two morphisms out of `G_S` are equal once they agree on every section `g_S`: each point of
+`G_S` is Zariski locally a section, and the Zariski topology is subcanonical. -/
+theorem constant_hom_ext {Y : Over S} {f₁ f₂ : (constant S G).X ⟶ Y}
+    (h : ∀ g, constantSection S G g ≫ f₁ = constantSection S G g ≫ f₂) : f₁ = f₂ := by
+  obtain ⟨R, hR, hk⟩ := exists_sieve_constantSection (𝟙 (constant S G).X)
+  refine ((GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable (yoneda.obj Y)) R
+    hR).isSeparatedFor.ext fun V k hkR ↦ ?_
+  obtain ⟨g, hg⟩ := hk k hkR
+  rw [Category.comp_id] at hg
+  change k ≫ f₁ = k ≫ f₂
+  rw [hg, Category.assoc, Category.assoc, h]
 
 /-- The section `g_S` corresponds, under the identification `baseChangeSectionMulEquiv` of sections
 of `G_S` with points of `Spec (G → ℤ)` over `S`, to the evaluation point at `g` over `Spec ℤ`
