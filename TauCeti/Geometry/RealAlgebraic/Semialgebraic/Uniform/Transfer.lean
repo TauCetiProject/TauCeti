@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.FieldTheory.IsRealClosed.Basic
+public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Uniform.Basic
 import Mathlib.Algebra.MvPolynomial.Rename
+import Mathlib.Algebra.MvPolynomial.Variables
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.IntegerModel
 import TauCeti.Algebra.MvPolynomial.ULift
@@ -44,6 +46,8 @@ carried to a real closure of `R'` (`TauCeti.RealClosure.exists_realClosure`).
 
 ## Main results
 
+* `TauCeti.isUniformlySemialgebraic_exists_sign_aeval_sumElim`: the solvability of an integer
+  system with parameters is a uniformly semialgebraic property of the parameters.
 * `TauCeti.exists_sign_aeval_sumElim_comp_iff`: transfer of an integer system with parameters
   along a ring homomorphism from an ordered real closed field to an ordered field.
 * `TauCeti.exists_sign_eval_map_iff`: **transfer of polynomial systems** along a ring
@@ -72,7 +76,7 @@ universe u v
 
 /-- The solvability in the unknowns `κ` of a sign condition on integer polynomials in the
 unknowns and the parameters `σ` is a uniformly semialgebraic property of the parameters. -/
-private theorem isUniformlySemialgebraic_exists_sign_aeval_sumElim {σ κ ι : Type*} [Finite κ]
+theorem isUniformlySemialgebraic_exists_sign_aeval_sumElim {σ κ ι : Type*} [Finite κ]
     [Finite ι] (p : ι → MvPolynomial (κ ⊕ σ) ℤ) (Φ : (ι → SignType) → Prop) :
     IsUniformlySemialgebraic.{u} fun K _ _ _ _ (c : σ → K) =>
       ∃ y : κ → K, Φ fun i => sign (aeval (Sum.elim y c) (p i)) :=
@@ -124,18 +128,30 @@ theorem exists_sign_aeval_sumElim_comp_iff {σ κ ι : Type*} [Finite κ] [Finit
 /-- **Transfer of polynomial systems** (Bochnak–Coste–Roy, Proposition 4.1.1; the case of
 existential formulas of Basu–Pollack–Roy, Theorem 2.80). For a ring homomorphism `f : R →+* R'`
 from an ordered real closed field to an ordered field, possibly of different universes, a sign
-condition `Φ` on finitely many polynomials with coefficients in `R` in finitely many unknowns is
-solvable in `R'`, with the coefficients mapped by `f`, if and only if it is solvable in `R`. -/
-theorem exists_sign_eval_map_iff {κ ι : Type*} [Finite κ] [Finite ι] (f : R →+* R')
+condition `Φ` on finitely many polynomials with coefficients in `R` is solvable in `R'`, with the
+coefficients mapped by `f`, if and only if it is solvable in `R`. The unknowns `κ` may be
+infinite in number: the polynomials involve only finitely many of them. -/
+theorem exists_sign_eval_map_iff {κ ι : Type*} [Finite ι] (f : R →+* R')
     (p : ι → MvPolynomial κ R) (Φ : (ι → SignType) → Prop) :
     (∃ y : κ → R', Φ fun i => sign (eval y ((p i).map f))) ↔
       ∃ y : κ → R, Φ fun i => sign (eval y (p i)) := by
-  choose p₀ hp₀ using fun i ↦ (p i).exists_aeval_X_C_eq
-  -- The values of `p i` and of its image under `f` are values of its integer model `p₀ i`.
-  have hval (y : κ → R) (i : ι) : eval y (p i) = aeval (Sum.elim y (RingHom.id R)) (p₀ i) := by
+  classical
+  have := Fintype.ofFinite ι
+  -- The system involves only the finitely many unknowns in the finite set `F`.
+  let F : Finset κ := Finset.univ.biUnion fun i ↦ (p i).vars
+  choose q hq using fun i ↦ (p i).exists_rename_eq_of_vars_subset_range ((↑) : F → κ)
+    Subtype.val_injective fun j hj ↦ ⟨⟨j, Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i, hj⟩⟩, rfl⟩
+  choose p₀ hp₀ using fun i ↦ (q i).exists_aeval_X_C_eq
+  -- The values of `q i` and of its image under `f` are values of its integer model `p₀ i`.
+  have hval (y : F → R) (i : ι) : eval y (q i) = aeval (Sum.elim y (RingHom.id R)) (p₀ i) := by
     rw [← eval_map_aeval_X_C, hp₀, map_id]
-  have hval' (y : κ → R') (i : ι) : eval y ((p i).map f) = aeval (Sum.elim y f) (p₀ i) := by
+  have hval' (y : F → R') (i : ι) : eval y ((q i).map f) = aeval (Sum.elim y f) (p₀ i) := by
     rw [← eval_map_aeval_X_C, hp₀]
+  simp only [← hq, map_rename, eval_rename]
+  rw [← (Subtype.val_injective.surjective_comp_right (γ := R')).exists (p := fun y : F → R' ↦
+      Φ fun i ↦ sign (eval y ((q i).map f))),
+    ← (Subtype.val_injective.surjective_comp_right (γ := R)).exists (p := fun y : F → R ↦
+      Φ fun i ↦ sign (eval y (q i)))]
   simp only [hval, hval']
   exact exists_sign_aeval_sumElim_comp_iff f p₀ Φ (RingHom.id R)
 
