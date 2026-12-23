@@ -10,8 +10,12 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
+import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
 # Embeddings of number fields into `ℚ_[p]`
@@ -24,6 +28,10 @@ surjection `𝓞 K → 𝔽_p`, whose kernel is the prime `φ.padicPrime p` of `
 at `p`: at a prime unramified in a Galois closure, a residue-degree-one prime is the same as a
 Frobenius element fixing the corresponding coset.
 
+The prime is also unramified over `p` (`RingHom.ramificationIdx_padicPrime`), and `v_p ∘ φ` is
+its normalized valuation (`RingHom.valuation_padicPrime`): for `x ≠ 0`, the valuation of `x` at
+`φ.padicPrime p` is `exp (-v_p(φ x))` (`RingHom.valuation_padicPrime_eq_exp_neg_valuation`).
+
 The converse, for a prime of ramification index and residue degree one, whose completion is
 `ℚ_[p]`, is not proved here. Residue degree one alone does not suffice: `2` is totally ramified in
 `ℚ(∛2)`, so the prime above it has residue degree one, but `ℚ(∛2)` does not embed in `ℚ_[2]`.
@@ -32,6 +40,11 @@ The converse, for a prime of ramification index and residue degree one, whose co
 
 * `RingHom.inertiaDeg_padicPrime`: the prime of an embedding of a number field into `ℚ_[p]` has
   residue degree one over the prime of `𝓞 ℚ` above `p`.
+* `RingHom.valuation_padicPrime`, `RingHom.valuation_padicPrime_eq_exp_neg_valuation`: its adic
+  valuation is `v_p ∘ φ`, that is `Padic.mulValuation` pulled back along `φ`; at `x ≠ 0` it is
+  `exp (-v_p(φ x))`.
+* `RingHom.ramificationIdx_padicPrime`: it has ramification index one over the prime of `𝓞 ℚ`
+  above `p`.
 -/
 
 public section
@@ -69,3 +82,44 @@ theorem RingHom.inertiaDeg_padicPrime {K : Type*} [Field K] [NumberField K] {p :
   rwa [hcard, Rat.HeightOneSpectrum.absNorm_asIdeal,
     Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, hp.out⟩,
     Nat.pow_eq_self_iff hp.out.one_lt] at h
+
+/-- **The valuation of an embedding into `ℚ_[p]` is that of its prime.** If a number field `K`
+embeds into `ℚ_[p]` by `φ`, then the adic valuation of the prime `φ.padicPrime p` is the `p`-adic
+valuation `v_p ∘ φ`, read multiplicatively: it is `Padic.mulValuation` pulled back along `φ`. -/
+theorem RingHom.valuation_padicPrime {K : Type*} [Field K] [NumberField K] {p : ℕ}
+    [hp : Fact p.Prime] (φ : K →+* ℚ_[p]) :
+    (φ.padicPrime p).valuation K = Padic.mulValuation.comap φ := by
+  -- `v_p ∘ φ` takes the value `exp (-1)` at `p`, so it is normalized, and its value is below `1`
+  -- on an integer `r` exactly when `‖φ r‖ < 1`, that is when `r` lies in the prime.
+  refine Valuation.eq_valuation_of_forall_mem_asIdeal_iff
+    (Valuation.surjective_of_map_eq_exp_neg_one _ (t := (p : K)) ?_) fun r ↦ ?_
+  · simp [hp.out.ne_zero]
+  · rw [RingHom.mem_padicPrime_iff, Valuation.comap_apply,
+      ← (Padic.mulValuation (p := p)).map_one, ← Padic.norm_lt_norm_iff_mulValuation_lt, norm_one,
+      RingOfIntegers.coe_eq_algebraMap]
+
+open WithZero in
+/-- For `x ≠ 0`, the valuation of `x` at the prime `φ.padicPrime p` of an embedding
+`φ : K →+* ℚ_[p]` is `exp (-v_p(φ x))` (`RingHom.valuation_padicPrime`). -/
+theorem RingHom.valuation_padicPrime_eq_exp_neg_valuation {K : Type*} [Field K] [NumberField K]
+    {p : ℕ} [Fact p.Prime] (φ : K →+* ℚ_[p]) {x : K} (hx : x ≠ 0) :
+    (φ.padicPrime p).valuation K x = exp (-(φ x).valuation) := by
+  simp [φ.valuation_padicPrime, (_root_.map_ne_zero φ).mpr hx]
+
+open WithZero in
+/-- **An embedding into `ℚ_[p]` gives an unramified prime.** If a number field `K` embeds into
+`ℚ_[p]` by `φ`, then the prime `φ.padicPrime p` of `𝓞 K` has ramification index one over the prime
+of `𝓞 ℚ` above `p`. -/
+theorem RingHom.ramificationIdx_padicPrime {K : Type*} [Field K] [NumberField K] {p : ℕ}
+    [hp : Fact p.Prime] (φ : K →+* ℚ_[p]) :
+    (φ.padicPrime p).asIdeal.ramificationIdx (𝓞 ℚ) = 1 := by
+  have hp0 : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
+  -- The valuation of `p` at the prime is `exp (-e)`, and also `exp (-v_p(p)) = exp (-1)`.
+  have h := (φ.padicPrime p).intValuation_natCast_eq_exp_neg_ramificationIdx
+    (Nat.cast_ne_zero.mpr hp.out.ne_zero : (p : 𝓞 K) ≠ 0)
+  have hval : (φ.padicPrime p).valuation K (algebraMap (𝓞 K) K p) = exp (-1) := by
+    rw [map_natCast, φ.valuation_padicPrime_eq_exp_neg_valuation hp0, map_natCast,
+      Padic.valuation_p]
+  rw [← HeightOneSpectrum.valuation_of_algebraMap (K := K), hval, exp_inj, neg_inj] at h
+  rw [Ideal.ramificationIdx_ringOfIntegers_rat_eq_int]
+  omega
