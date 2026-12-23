@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Retraction
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Within
 import TauCeti.Analysis.Calculus.TangentCone.Basic
@@ -31,12 +32,12 @@ Surjectivity of `D` on the whole space does not give this transversality: on the
 the linear form `z₀ + z₁` is surjective, but its kernel meets the quadrant in the corner only.
 
 The change of coordinates is `z ↦ z + P (f z - f x - D (z - x))`, for a right inverse `P` of `D`
-with values in the tangent space of the stratum. Its derivative at `x` is the identity, so the
-inverse function theorem on a convex set with a Lipschitz retraction applies to it.
+with values in the tangent space of the stratum. Its derivative at `x` is the identity
+(`HasFDerivWithinAt.id_add_comp_remainder`), so the inverse function theorem on a convex set with a
+Lipschitz retraction applies to it.
 
 ## Main results
 
-* `HasFDerivWithinAt.id_add_comp_remainder`: the derivative of the change of coordinates.
 * `OpenPartialHomeomorph.exists_isImage_restrOpen_orthant`: a homeomorphism that fixes the
   coordinates vanishing at `x` preserves the orthant near `x`.
 * `ContDiffOn.exists_openPartialHomeomorph_orthant`: the normal form.
@@ -46,20 +47,6 @@ public section
 
 open Function Set Topology
 open scoped ContDiff
-
-/-- If `f` has derivative `D` within `s` at `x`, then `z ↦ z + P (f z - f x - D (z - x))` has the
-identity as derivative there, for every continuous linear map `P`. -/
-theorem HasFDerivWithinAt.id_add_comp_remainder {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F}
-    {D : E →L[𝕜] F} {s : Set E} {x : E} (hf : HasFDerivWithinAt f D s x) (P : F →L[𝕜] E) :
-    HasFDerivWithinAt (fun z => z + P (f z - f x - D (z - x))) (.id 𝕜 E) s x := by
-  have hlin : HasFDerivWithinAt (fun z => D (z - x)) D s x :=
-    (D.hasFDerivAt.comp_hasFDerivWithinAt x
-      ((hasFDerivWithinAt_id x s).sub_const x)).congr_fderiv D.comp_id
-  refine ((hasFDerivWithinAt_id x s).add (P.hasFDerivAt.comp_hasFDerivWithinAt x
-    ((hf.sub_const (f x)).sub hlin))).congr_fderiv ?_
-  ext v : 1
-  simp
 
 /-- Let `e` be a homeomorphism between open subsets of `ℝ^ι` that fixes a point `x` of the orthant
 and the coordinates that vanish at `x`. On some neighbourhood of `x` it preserves the orthant: the
