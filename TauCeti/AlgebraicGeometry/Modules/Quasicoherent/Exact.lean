@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Exact
 
 Over an affine open of an arbitrary scheme, taking sections carries a complex
 `M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the category of all module
-sheaves to an exact sequence of modules. Sections are left exact, the kernel of `M₂ ⟶ M₃` is
+sheaves to an exact sequence of modules. Sections are left exact
+(`AlgebraicGeometry.Scheme.Modules.exists_kernel_ι_app_eq`), the kernel of `M₂ ⟶ M₃` is
 quasicoherent, and an epimorphism between quasicoherent modules is surjective on sections over
 an affine open (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`);
 applied to the map from `M₁` onto that kernel, this gives exactness in the middle. In particular
@@ -34,9 +35,9 @@ In the other direction, exactness can be checked on sections over one affine ope
 `M₁ ⟶ M₂ ⟶ M₃` of module sheaves is exact if the kernel of `M₂ ⟶ M₃` is quasicoherent, for
 instance if `M₂` and `M₃` are, and the sections over each member of the cover are exact
 (`AlgebraicGeometry.Scheme.Modules.exact_of_forall_exact_app`). The case `M₃ = 0` is
-`AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_surjective_app`. Likewise a morphism `M ⟶ N` of
-quasicoherent modules factors through a quasicoherent submodule of `N` if its values on the sections
-over each member of the cover lie in that submodule
+`AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_surjective_app`. Likewise a morphism `M ⟶ N`
+with `M` quasicoherent factors through a submodule of `N` if its values on the sections over each
+member of the cover lie in that submodule
 (`AlgebraicGeometry.Scheme.Modules.exists_comp_eq_of_forall_range_app_subset`).
 
 ## References
@@ -54,30 +55,30 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
+/-- Sections are left exact: a section of `M` over an open `U` killed by `φ : M ⟶ N` comes from the
+kernel of `φ`. No quasicoherence hypothesis is required. -/
+theorem exists_kernel_ι_app_eq {M N : X.Modules} (φ : M ⟶ N) {U : X.Opens} {s : Γ(M, U)}
+    (hs : φ.app U s = 0) : ∃ t, (kernel.ι φ).app U t = s := by
+  have hK := (ShortComplex.exact_kernel φ).map_of_mono_of_preservesKernel (sectionsFunctor U)
+    (inferInstanceAs (Mono (kernel.ι φ))) inferInstance
+  obtain ⟨t, ht⟩ := (ShortComplex.moduleCat_exact_iff _).1 hK s
+    ((sectionsFunctor_map_hom_apply U φ s).trans hs)
+  exact ⟨t, (sectionsFunctor_map_hom_apply U (kernel.ι φ) t).symm.trans ht⟩
+
 /-- Sections over an affine open are exact on quasicoherent modules: a complex
 `M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the ambient category of module
 sheaves gives an exact sequence of sections over every affine open. -/
 theorem exact_app_of_isAffineOpen {S : ShortComplex X.Modules} (hS : S.Exact)
     [S.X₁.IsQuasicoherent] [S.X₂.IsQuasicoherent] [S.X₃.IsQuasicoherent] (U : X.Opens)
     (hU : IsAffineOpen U) : Function.Exact (S.f.app U) (S.g.app U) := by
-  -- Sections are left exact: a section killed by `S.g` comes from the kernel of `S.g`.
-  let T : X.Modules ⥤ _ := SheafOfModules.evaluation X.ringCatSheaf (Opposite.op U)
-  have : PreservesFiniteLimits T :=
-    inferInstanceAs (PreservesFiniteLimits (SheafOfModules.evaluation X.ringCatSheaf _))
-  have : T.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_preserves_terminal_object
-  let K : ShortComplex X.Modules := ShortComplex.mk (kernel.ι S.g) S.g (kernel.condition S.g)
-  have hK : (K.map T).Exact :=
-    (ShortComplex.exact_of_f_is_kernel K (kernelIsKernel S.g)).map_of_mono_of_preservesKernel T
-      (inferInstanceAs (Mono (kernel.ι S.g))) inferInstance
   -- The map from `S.X₁` to the quasicoherent kernel is an epimorphism, hence surjective on `U`.
   have : Epi (kernel.lift S.g S.f S.zero) := hS.epi_kernelLift
   refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
-  · obtain ⟨z, rfl⟩ := (ShortComplex.moduleCat_exact_iff _).mp hK y hy
+  · obtain ⟨z, rfl⟩ := exists_kernel_ι_app_eq S.g hy
     obtain ⟨x, rfl⟩ := (kernel.lift S.g S.f S.zero).app_surjective_of_epi_of_isAffineOpen U hU z
     have h := ConcreteCategory.congr_hom
       (congrArg (Hom.app · U) (kernel.lift_ι S.g S.f S.zero)) x
     rw [Hom.comp_app, ConcreteCategory.comp_apply] at h
-    -- `(K.map T).f` is the component of `kernel.ι S.g` at `U`, as a map of modules.
     exact ⟨x, h.symm⟩
   · rintro ⟨x, rfl⟩
     rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, S.zero, Hom.zero_app]
@@ -107,19 +108,17 @@ theorem exact_of_forall_exact_app {S : ShortComplex X.Modules} [(kernel S.g).IsQ
   exact (ModuleCat.epi_iff_surjective _).1 hepi
 
 /-- **Factoring through a submodule is detected on an affine open cover.** Let `f : L ⟶ N` be a
-monomorphism and `g : M ⟶ N` a morphism of quasicoherent modules. If over each member of an affine
-open cover the values of `g` on sections are values of `f`, then `g` factors through `f`. -/
-theorem exists_comp_eq_of_forall_range_app_subset {L M N : X.Modules} [L.IsQuasicoherent]
-    [M.IsQuasicoherent] [N.IsQuasicoherent] (f : L ⟶ N) [Mono f] (g : M ⟶ N) {ι : Type*}
-    {V : ι → X.Opens} (hV : ∀ i, IsAffineOpen (V i)) (hcov : ⨆ i, V i = ⊤)
+monomorphism and `g : M ⟶ N` a morphism of modules with `M` quasicoherent. If over each member of an
+affine open cover the values of `g` on sections are values of `f`, then `g` factors through `f`. -/
+theorem exists_comp_eq_of_forall_range_app_subset {L M N : X.Modules} [M.IsQuasicoherent]
+    (f : L ⟶ N) [Mono f] (g : M ⟶ N) {ι : Type*} {V : ι → X.Opens}
+    (hV : ∀ i, IsAffineOpen (V i)) (hcov : ⨆ i, V i = ⊤)
     (h : ∀ i, Set.range (g.app (V i)) ⊆ Set.range (f.app (V i))) : ∃ l : M ⟶ L, l ≫ f = g := by
   -- It suffices that the composite of `g` with the cokernel of `f` is zero, that is, that its
-  -- quasicoherent kernel is all of `M`. This is checked on sections over the cover.
+  -- kernel is all of `M`. This is checked on sections over the cover.
   let q := g ≫ cokernel.π f
   have : Epi (kernel.ι q) := Hom.epi_of_forall_surjective_app _ hV hcov fun i s ↦ by
-    have hK : (ShortComplex.mk (kernel.ι q) q (kernel.condition q)).Exact :=
-      ShortComplex.exact_kernel q
-    refine (exact_app_of_isAffineOpen hK (V i) (hV i) s).1 ?_
+    refine exists_kernel_ι_app_eq q ?_
     obtain ⟨t, ht⟩ := h i ⟨s, rfl⟩
     rw [Hom.comp_app, ConcreteCategory.comp_apply, ← ht, ← ConcreteCategory.comp_apply,
       ← Hom.comp_app, cokernel.condition, Hom.zero_app]
