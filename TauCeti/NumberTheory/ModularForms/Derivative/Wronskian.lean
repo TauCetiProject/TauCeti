@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
+public import TauCeti.NumberTheory.ModularForms.SlashAction.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
@@ -58,6 +59,17 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℤ}
 
+/-- The sum of the changing Serre weights in columns `0, …, n - 1`. -/
+theorem sum_fin_serreWeights (n : ℕ) (k : ℤ) :
+    ∑ j : Fin n, (k + 2 * (j.val : ℤ)) = (n : ℤ) * (k + (n : ℤ) - 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.val_castSucc, Fin.val_last, ih]
+      push_cast
+      ring
+
 /-- The slash law of a square determinant of iterated Serre derivatives. Let `F i ∣[k] γ` be the
 linear combination `∑ₗ A i l • F l` of the holomorphic family `F`, and put the `c t`-th iterate
 `∂_k^[c t] (F i)` in row `i` and column `t`. Then the determinant transforms under `γ` with the
@@ -66,27 +78,22 @@ theorem det_serreIter_slash {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {
     {A : Matrix ι ι ℂ} (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) (c : ι → ℕ) :
     (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) ∣[∑ t, (k + 2 * c t)] γ =
       fun τ ↦ A.det * (of fun i t ↦ serreIter k (c t) (F i) τ).det := by
-  ext τ
-  have hd : denom γ τ ≠ 0 := denom_ne_zero γ τ
-  set M : Matrix ι ι ℂ := of fun i t ↦ serreIter k (c t) (F i) τ with hM
-  -- Column `t` of the matrix at `γ • τ` is `denom γ τ ^ (k + 2 c t)` times column `t` of `A * M`.
-  have hcol : (of fun i t ↦ serreIter k (c t) (F i) (γ • τ)) =
-      of fun i t ↦ denom γ τ ^ (k + 2 * c t) * (A * M) i t := by
+  change (fun τ ↦ Matrix.det
+    ((fun i t ↦ serreIter k (c t) (F i) τ) : Matrix ι ι ℂ)) ∣[∑ t, (k + 2 * c t)] γ =
+      fun τ ↦ A.det * Matrix.det
+        ((fun i t ↦ serreIter k (c t) (F i) τ) : Matrix ι ι ℂ)
+  rw [ModularForm.det_slash_columns (fun t ↦ k + 2 * c t)
+    (fun i t ↦ serreIter k (c t) (F i)) γ]
+  funext τ
+  change (of fun i t ↦ (serreIter k (c t) (F i) ∣[k + 2 * c t] γ) τ).det =
+    A.det * (of fun i t ↦ serreIter k (c t) (F i) τ).det
+  have hmatrix :
+      (of fun i t ↦ (serreIter k (c t) (F i) ∣[k + 2 * c t] γ) τ) =
+        A * of fun i t ↦ serreIter k (c t) (F i) τ := by
     ext i t
     have h := congrFun (serreIter_slash_eq_sum hF hA (c t) i) τ
-    rw [ModularForm.SL_slash_apply, _root_.zpow_neg] at h
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h
-    simp only [of_apply, Matrix.mul_apply, hM]
-    rw [← h]
-    field_simp
-  have hprod : ∀ s : Finset ι,
-      ∏ t ∈ s, denom γ τ ^ (k + 2 * c t) = denom γ τ ^ ∑ t ∈ s, (k + 2 * c t) := by
-    intro s
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons a s ha ih => rw [Finset.prod_cons, Finset.sum_cons, ih, ← zpow_add₀ hd]
-  rw [ModularForm.SL_slash_apply, hcol, det_mul_row, det_mul, hprod, _root_.zpow_neg]
-  field_simp
+    simpa only [of_apply, Matrix.mul_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using h
+  rw [hmatrix, det_mul]
 
 /-- The modular Wronskian of `F : Fin s → ℍ → ℂ` in weight `k`: the determinant of the matrix
 whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j] (F i)`. -/
@@ -140,18 +147,9 @@ modular form with representation `ρ`, take `A = ρ γ`. -/
 theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
     {γ : SL(2, ℤ)} {A : Matrix (Fin s) (Fin s) ℂ} (hA : ∀ i, F i ∣[k] γ = ∑ l, A i l • F l) :
     modularWronskian k F ∣[s * (k + s - 1)] γ = fun τ ↦ A.det * modularWronskian k F τ := by
-  have hw : ∀ n : ℕ, ∑ j : Fin n, (k + 2 * ((j : ℕ) : ℤ)) = n * (k + n - 1) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Fin.sum_univ_castSucc]
-      simp only [Fin.val_castSucc, Fin.val_last, ih]
-      push_cast
-      ring
   have hW : modularWronskian k F = fun τ ↦ (of fun i j : Fin s ↦ serreIter k j (F i) τ).det :=
     funext (modularWronskian_apply k F)
-  rw [hW, ← hw s]
+  rw [hW, ← sum_fin_serreWeights s k]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
 
 end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.Identities
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ResToImagAxis
-public import TauCeti.NumberTheory.ModularForms.SlashActionRat
+public import TauCeti.NumberTheory.ModularForms.SlashAction.Rat
 import Mathlib.NumberTheory.ModularForms.NormTrace
 import Mathlib.NumberTheory.ModularForms.QExpansion
 

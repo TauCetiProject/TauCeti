@@ -22,7 +22,7 @@ open scoped BigOperators
 
 namespace Derivation
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 /-- Iteration of a derivation with a varying zeroth-order coefficient. -/
 public def monicDifferentialIter (δ : Derivation R A A) (a : ℕ → A) : ℕ → A → A
   | 0, x => x

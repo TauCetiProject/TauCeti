@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GL2.CosetDecomposition
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.Sum
-public import TauCeti.NumberTheory.ModularForms.SlashActionRat
+public import TauCeti.NumberTheory.ModularForms.SlashAction.Rat
 public import TauCeti.Order.Filter.ZeroAndBoundedAtFilter
 
 /-!
@@ -16,7 +16,7 @@ public import TauCeti.Order.Filter.ZeroAndBoundedAtFilter
 Mathlib's `UpperHalfPlane.IsBoundedAtImInfty.slash` and `IsZeroAtImInfty.slash` carry the
 hypothesis `g 1 0 = 0`, so they apply when `g` is upper triangular. (The hypothesis is sufficient,
 not necessary — the zero function stays bounded and vanishing after slashing by any matrix.)
-`SlashActionRat.lean` states their rational forms; this file discharges the hypothesis for this
+`SlashAction/Rat.lean` states their rational forms; this file discharges the hypothesis for this
 repository's coset representatives `upperTriRep` and assembles the operator-level statement for
 `heckeSlashUpperTri`.
 

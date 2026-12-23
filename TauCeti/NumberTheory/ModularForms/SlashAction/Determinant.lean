@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.Derivative
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.NumberTheory.ModularForms.SlashActions
 
 /-!
 # Slash covariance of determinants
@@ -21,13 +22,15 @@ open scoped BigOperators MatrixGroups ModularForm
 
 namespace ModularForm
 
-/-- A slash action on a determinant acts columnwise with the sum of column weights. -/
-theorem det_slash_columns {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → ℤ)
-    (A : ι → ι → ℍ → ℂ) (g : SL(2, ℤ)) :
+/-- A general-linear slash action on a determinant acts columnwise with the sum of column weights.
+The extra determinant factor is the one contributed by a product of `|ι|` functions. -/
+theorem det_slash_columns_GL {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → ℤ)
+    (A : ι → ι → ℍ → ℂ) (g : GL (Fin 2) ℝ) :
     (fun z => Matrix.det ((fun i j => A i j z) : Matrix ι ι ℂ))
         ∣[∑ j, w j] g =
-      fun z => Matrix.det
-        ((fun i j => (A i j ∣[w j] g) z) : Matrix ι ι ℂ) := by
+      |g.det.val| ^ (Fintype.card ι - 1 : ℤ) •
+        fun z => Matrix.det
+          ((fun i j => (A i j ∣[w j] g) z) : Matrix ι ι ℂ) := by
   classical
   have hleft :
       (fun z => Matrix.det ((fun i j => A i j z) : Matrix ι ι ℂ)) =
@@ -47,16 +50,28 @@ theorem det_slash_columns {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι →
       (Matrix.det_apply'
         ((fun i j => (A i j ∣[w j] g) z) : Matrix ι ι ℂ))
   rw [hleft, hright, SlashAction.sum_slash]
+  rw [Finset.smul_sum]
   apply Finset.sum_congr rfl
   intro σ _
-  rw [ModularForm.SL_smul_slash]
-  congr 1
+  rw [ModularForm.smul_slash]
   rw [show (fun z => ∏ i, A (σ i) i z) = ∏ i, A (σ i) i by
     funext z
     simp]
+  rw [ModularForm.prod_slash_sum_weights]
+  ext z
+  simp only [Pi.smul_apply, smul_eq_mul, map_intCast, Complex.real_smul,
+    Finset.card_univ]
+  ring
+
+/-- A special-linear slash action on a determinant acts columnwise with the sum of column
+weights. -/
+theorem det_slash_columns {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → ℤ)
+    (A : ι → ι → ℍ → ℂ) (g : SL(2, ℤ)) :
+    (fun z => Matrix.det ((fun i j => A i j z) : Matrix ι ι ℂ))
+        ∣[∑ j, w j] g =
+      fun z => Matrix.det
+        ((fun i j => (A i j ∣[w j] g) z) : Matrix ι ι ℂ) := by
   simpa [ModularForm.SL_slash] using
-    (ModularForm.prod_slash_sum_weights
-      (k := w) (f := fun j => A (σ j) j) (s := Finset.univ)
-      (g := (g : GL (Fin 2) ℝ)))
+      det_slash_columns_GL w A (g : GL (Fin 2) ℝ)
 
 end ModularForm

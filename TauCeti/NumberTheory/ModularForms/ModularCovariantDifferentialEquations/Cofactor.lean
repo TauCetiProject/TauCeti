@@ -5,26 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Monic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
-public import TauCeti.NumberTheory.ModularForms.SlashAction.Determinant
 
 /-!
 # Modular covariant differential equations
 
-Changing-weight Serre iterates define modular Wronskians and their cofactor differential
-operators.  The Wronskian transforms by the determinant character and is not identically zero
-for a linearly independent analytic family.
-
-The cofactor construction gives a modular linear differential operator whose solution space
-contains the components of a vector-valued modular form, and whose leading coefficient is the
-modular Wronskian.
+This file defines the cofactor differential operator attached to a holomorphic family. Its
+Laplace expansion has coefficients given by signed minors, it annihilates every component of the
+family, and its leading coefficient is the modular Wronskian. Each cofactor coefficient satisfies
+a slash law of the retained-column weight with the determinant multiplier of the component
+transformation matrix.
 
 ## References
 
 T. Gannon, _The theory of vector-valued modular forms for the modular group_, arXiv:1310.4458,
-Lemma 2.2(a)--(b) and equation (16). The original-text comparison, including the relative
-cofactor sign convention, remains unverified; the identities below are proved independently.
+Lemma 2.2(a)--(b) and equation (16). Here `cofactorCoeff k F j` is `(-1)^(s+j)` times the
+minor omitting column `j`, so the coefficient of the order-`s` term is
+`+modularWronskian k F`.
 -/
 
 public section
@@ -33,7 +30,6 @@ noncomputable section
 open scoped BigOperators
 open UpperHalfPlane Derivative
 open scoped MatrixGroups Manifold ModularForm
-open Derivation
 
 namespace TauCeti.ModularCovariantDifferentialEquations
 
@@ -64,11 +60,11 @@ public def cofactorCoeff {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     cofactorMatrix k F y τ r.castSucc j = serreIter k j.val (F r) τ := by
   simp [cofactorMatrix]
 
-@[simp] theorem cofactorOperator_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
+theorem cofactorOperator_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (y : ℍ → ℂ) (τ : ℍ) :
     cofactorOperator k F y τ = Matrix.det (cofactorMatrix k F y τ) := (rfl)
 
-@[simp] theorem cofactorCoeff_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
+theorem cofactorCoeff_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (j : Fin (s + 1)) (τ : ℍ) :
     cofactorCoeff k F j τ = (-1 : ℂ) ^ (s + j.val) *
       Matrix.det (Matrix.of fun i t : Fin s => serreIter k (Fin.succAbove j t).val (F i) τ) := (rfl)
@@ -92,7 +88,7 @@ theorem cofactorOperator_eq_sum {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
   ring
 
 /-- The last cofactor is exactly the modular Wronskian. -/
-theorem cofactorCoeff_last {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) :
+@[simp] theorem cofactorCoeff_last {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) :
     cofactorCoeff k F (Fin.last s) = modularWronskian k F := by
   funext τ
   simp only [cofactorCoeff, Fin.val_last, Fin.succAbove_last, Fin.val_castSucc,
@@ -101,7 +97,7 @@ theorem cofactorCoeff_last {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) :
   norm_num
 
 /-- Every component row is annihilated by its cofactor operator. -/
-theorem cofactorOperator_component {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
+@[simp] theorem cofactorOperator_component {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (i : Fin s) : cofactorOperator k F (F i) = 0 := by
   funext τ
   unfold cofactorOperator
@@ -112,16 +108,6 @@ theorem cofactorOperator_component {s : ℕ} (k : ℤ) (F : Fin s → ℍ → �
 private lemma sum_succAbove_column_weights (s : ℕ) (k : ℤ) (l : Fin (s + 1)) :
     (∑ t : Fin s, (k + 2 * ((Fin.succAbove l t).val : ℤ))) =
       (s : ℤ) * (k + (s : ℤ) + 1) - 2 * (l.val : ℤ) := by
-  have hall : ∀ n : ℕ, (∑ j : Fin n, (k + 2 * (j.val : ℤ))) =
-      (n : ℤ) * (k + (n : ℤ) - 1) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-        rw [Fin.sum_univ_castSucc]
-        simp only [Fin.val_castSucc, Fin.val_last, ih]
-        push_cast
-        ring
   have hsplit :
       (∑ j : Fin (s + 1), (k + 2 * (j.val : ℤ))) =
         (k + 2 * (l.val : ℤ)) +
@@ -133,22 +119,16 @@ private lemma sum_succAbove_column_weights (s : ℕ) (k : ℤ) (l : Fin (s + 1))
         (∑ j : Fin (s + 1), (k + 2 * (j.val : ℤ))) -
           (k + 2 * (l.val : ℤ)) := by omega
     _ = (s : ℤ) * (k + (s : ℤ) + 1) - 2 * (l.val : ℤ) := by
-      rw [hall (s + 1)]
+      rw [sum_fin_serreWeights (s + 1) k]
       push_cast
       ring
 
 /-- A cofactor coefficient transforms with the weight of its retained columns. -/
-theorem cofactorCoeff_slash {s : ℕ} (k : ℤ) (Γ : Subgroup SL(2, ℤ))
-    (ρ : Γ →* GL (Fin s) ℂ) (F : Fin s → ℍ → ℂ)
-    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i))
-    (hρ : ∀ (γ : Γ) i,
-      (F i) ∣[k] (γ : SL(2, ℤ)) =
-        fun τ => ∑ j, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i j * F j τ)
-    (l : Fin (s + 1)) (γ : Γ) :
+theorem cofactorCoeff_slash {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
+    {γ : SL(2, ℤ)} {A : Matrix (Fin s) (Fin s) ℂ} (hF : ∀ i, MDiff (F i))
+    (hA : ∀ i, F i ∣[k] γ = ∑ j, A i j • F j) (l : Fin (s + 1)) :
     (cofactorCoeff k F l) ∣[(s : ℤ) * (k + (s : ℤ) + 1) - 2 * (l.val : ℤ)]
-      (γ : SL(2, ℤ)) =
-      fun τ => Matrix.det (ρ γ : Matrix (Fin s) (Fin s) ℂ) *
-        cofactorCoeff k F l τ := by
+      γ = fun τ => A.det * cofactorCoeff k F l τ := by
   unfold cofactorCoeff
   rw [show (fun z => (-1 : ℂ) ^ (s + l.val) *
       Matrix.det ((Matrix.of fun (i t : Fin s) =>
@@ -161,15 +141,25 @@ theorem cofactorCoeff_slash {s : ℕ} (k : ℤ) (Γ : Subgroup SL(2, ℤ))
     simp only [Pi.smul_apply, smul_eq_mul]]
   rw [← sum_succAbove_column_weights s k l]
   rw [ModularForm.SL_smul_slash]
-  have hmatrix : ∀ i, F i ∣[k] (γ : SL(2, ℤ)) =
-      ∑ j, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i j • F j := by
-    intro i
-    rw [hρ]
-    ext τ
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [TauCeti.det_serreIter_slash hF hmatrix (fun t : Fin s => (Fin.succAbove l t).val)]
+  rw [TauCeti.det_serreIter_slash hF hA (fun t : Fin s => (Fin.succAbove l t).val)]
   funext τ
   simp only [Pi.smul_apply, smul_eq_mul]
   ring
+
+/-- Every cofactor coefficient of a holomorphic family is holomorphic. -/
+theorem mdifferentiable_cofactorCoeff {s : ℕ} {F : Fin s → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) (k : ℤ) (j : Fin (s + 1)) :
+    MDiff (cofactorCoeff k F j) := by
+  unfold cofactorCoeff
+  apply mdifferentiable_const.mul
+  rw [show (fun τ ↦ Matrix.det
+      (Matrix.of fun i t : Fin s ↦ serreIter k (Fin.succAbove j t).val (F i) τ)) =
+      ∑ σ : Equiv.Perm (Fin s), (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) *
+        ∏ t : Fin s, serreIter k (Fin.succAbove j t).val (F (σ t)) by
+    funext τ
+    simp [Matrix.det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]]
+  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
+    (MDifferentiable.prod fun t _ ↦
+      mdifferentiable_serreIter (hF _) k (Fin.succAbove j t).val)
 
 end TauCeti.ModularCovariantDifferentialEquations

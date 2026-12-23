@@ -13,7 +13,17 @@ public import TauCeti.RingTheory.Derivation.Wronskian.Monic
 # Serre iterates as monic differential iterates
 
 The changing-weight Serre iterates of the existing modular derivative API are the monic
-perturbations of the normalized derivation on modular differentiable functions.
+perturbations of the normalized derivation on holomorphic (`MDiff`) functions on the upper
+half-plane.
+
+## Main results
+
+* `TauCeti.serreIter_eq_monicDifferentialIter` identifies changing-weight Serre iterates with
+  generic monic differential iterates.
+* `TauCeti.monicDifferentialCoeff_normalizedDerivation_val` identifies their coefficient
+  recurrences.
+* `TauCeti.serreIterCoeff_eq_zero_of_lt` and `TauCeti.serreIterCoeff_self` give triangularity.
+* `TauCeti.serreIter_eq_sum` derives the concrete Serre expansion from the generic monic API.
 -/
 
 public noncomputable section
@@ -36,7 +46,8 @@ public def serreStepCoeff (k : ℤ) (n : ℕ) : mdiffFunctions :=
 @[simp] theorem serreStepCoeff_val (k : ℤ) (n : ℕ) :
     (serreStepCoeff k n).val =
       fun τ => -(((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹) * EisensteinSeries.E2 τ := by
-  rfl
+  ext τ
+  simp [serreStepCoeff, Pi.algebraMap_apply]
 
 /-- Changing-weight Serre iterates are monic iterates of the normalized derivation. -/
 theorem serreIter_eq_monicDifferentialIter (k : ℤ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
@@ -63,8 +74,12 @@ theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℤ) (n i : ℕ) :
   induction n generalizing i with
   | zero =>
       cases i with
-      | zero => simp
-      | succ i => simp [monicDifferentialCoeff_zero_succ, serreIterCoeff_zero_succ]
+      | zero =>
+          funext τ
+          simp [serreIterCoeff_zero_zero]
+      | succ i =>
+          funext τ
+          simp [monicDifferentialCoeff_zero_succ, serreIterCoeff_zero_succ]
   | succ n ih =>
       cases i with
       | zero =>
@@ -81,5 +96,30 @@ theorem monicDifferentialCoeff_normalizedDerivation_val (k : ℤ) (n i : ℕ) :
           funext τ
           simp only [Pi.add_apply, Pi.mul_apply, Derivative.serreDerivative_apply]
           ring
+
+/-- The coefficient of `D^[t]` in `∂_k^[j]` vanishes above the diagonal `t = j`. -/
+theorem serreIterCoeff_eq_zero_of_lt (k : ℤ) {j t : ℕ} (h : j < t) :
+    serreIterCoeff k j t = 0 := by
+  rw [← monicDifferentialCoeff_normalizedDerivation_val]
+  exact congrArg Subtype.val
+    (monicDifferentialCoeff_of_lt normalizedDerivation (serreStepCoeff k) h)
+
+/-- The leading coefficient of `∂_k^[j]` in terms of `D^[j]` is one. -/
+@[simp] theorem serreIterCoeff_self (k : ℤ) (j : ℕ) : serreIterCoeff k j j = 1 := by
+  rw [← monicDifferentialCoeff_normalizedDerivation_val]
+  exact congrArg Subtype.val
+    (monicDifferentialCoeff_diag normalizedDerivation (serreStepCoeff k) j)
+
+/-- **Triangular form of the iterated Serre derivative.** For holomorphic `f`,
+`∂_k^[j] f = D^[j] f + ∑_{t < j} c_{j,t} D^[t] f`, where the holomorphic coefficients
+`c_{j,t} = serreIterCoeff k j t` do not depend on `f`. -/
+theorem serreIter_eq_sum {f : ℍ → ℂ} (hf : MDiff f) (k : ℤ) (j : ℕ) :
+    serreIter k j f = ∑ t ∈ Finset.range (j + 1), serreIterCoeff k j t * D^[t] f := by
+  have h := congrArg Subtype.val (serreIter_eq_monicDifferentialIter k j hf)
+  rw [monicDifferentialIter_eq_sum] at h
+  funext τ
+  have ht := congrFun h τ
+  simpa [monicDifferentialCoeff_normalizedDerivation_val,
+    normalizedDerivation_iterate_val] using ht
 
 end TauCeti
