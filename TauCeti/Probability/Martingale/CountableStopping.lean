@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.StoppedValue
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 
 /-!
 # Countable-range stopping on raw filtrations
@@ -84,10 +85,8 @@ theorem Martingale.condExp_stoppedValue_stopping_time_ae_eq_restrict_le_of_count
   have hm := hX.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range hτ hc
   have hA := hτ.measurableSet_le_stopping_time hσ
   have hB := hτ.measurableSet_stopping_time_le hσ
-  rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
-  refine (condExp_indicator hint hB).symm.trans ?_
-  refine condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
-    (hint.indicator (hτ.measurableSpace_le _ hA)) |>.eventuallyEq
+  refine condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator hσ.measurableSpace_le hint hB
+    (StronglyMeasurable.aestronglyMeasurable ?_)
   refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
     (fun t ht ↦ ?_) (hm.indicator hA) (fun ω hω ↦ Set.indicator_of_notMem hω _)
   rw [Set.inter_comm, hτ.measurableSet_inter_le_iff hσ,

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -325,7 +326,10 @@ theorem Submartingale.stoppedProcess_of_countable_range_of_integrable
   have h := hX.stoppedProcess_ae_le_condExp_of_countable_range ((isStoppingTime_const ℱ j).min hτ)
     (((countable_singleton (j : WithTop ι)).mono range_const_subset).range_comp₂ hc min)
     (fun _ ↦ min_le_left _ _) (by simpa only [stoppedProcess_eq_stoppedValue] using hint j) i
-  exact (EventuallyEq.of_eq (stoppedProcess_min_eq_stoppedProcess X τ hij).symm).trans_le h
+  have hj : stoppedProcess X τ j = stoppedValue X fun ω ↦ min (j : WithTop ι) (τ ω) := by
+    rw [stoppedProcess_eq_stoppedValue]
+  rw [hj, ← stoppedProcess_min_eq_stoppedProcess X τ hij]
+  exact h
 
 section OrderBot
 
@@ -403,8 +407,8 @@ theorem Submartingale.setLIntegral_ofReal_stoppedValue_le_of_countable_range
           (hm := hτ.measurableSpace_le)).setLIntegral_eNorm_le hA
             (hX.pos.integrable T).integrableOn.sigmaIntegrable
     _ = ∫⁻ ω in A, ENNReal.ofReal (X T ω) ∂μ := by
-        simp only [Pi.posPart_apply, Real.eNorm_of_nonneg (posPart_nonneg _)]
-        simp only [posPart_def, ENNReal.ofReal_max, ENNReal.ofReal_zero, max_zero]
+        simp only [Pi.posPart_apply, Real.eNorm_of_nonneg (posPart_nonneg _),
+          ENNReal.ofReal_posPart]
 
 /-- For a real submartingale `X` and a countable-range stopping time `τ` almost surely bounded by
 `T`, `E[X_τ⁺] ≤ E[X_T⁺]`. -/
@@ -512,7 +516,8 @@ theorem Submartingale.uniformIntegrable_stoppedValue_of_countable_range {κ : Ty
     · exact ae_of_all _ fun ω h ↦ absurd h hv
   filter_upwards [hlow, hb k, hX.stoppedValue_ae_le_condExp_of_le_const_of_countable_range (hτ k)
     (hc k) (hb k)] with ω h₁ h₂ h₃
-  have h₁ : Z ω ≤ stoppedValue X (τ k) ω := h₁ _ (mem_range_self ω) h₂
+  have h₁ : Z ω ≤ stoppedValue X (τ k) ω := by
+    simpa only [stoppedValue] using h₁ _ (mem_range_self ω) h₂
   rw [eNorm_le_iff_norm_le, Real.norm_of_nonneg (by positivity : 0 ≤ ‖Z ω‖ + _),
     Real.norm_eq_abs (stoppedValue X (τ k) ω)]
   refine abs_le.2 ⟨?_, ?_⟩
@@ -545,9 +550,10 @@ theorem Supermartingale.stoppedProcess_of_countable_range (hX : Supermartingale 
   simpa only [stoppedProcess_neg, neg_neg] using
     (hX.neg.stoppedProcess_of_countable_range hτ hc).neg
 
-/-- The indicator-stopped form appearing in `ProbabilityTheory.IsStable` and
-`ProbabilityTheory.Locally`, for a real submartingale and a countable-range stopping time. On paths
-stopped at the bottom time the whole process is zero. -/
+/-- On an index with a least element, a real submartingale stopped at a countable-range stopping
+time `τ` and multiplied by the indicator of `{⊥ < τ}` (`MeasureTheory.stopIndicator`, the form used
+by `ProbabilityTheory.IsStable` and `ProbabilityTheory.Locally`) is a submartingale. On `{τ = ⊥}`
+the process is zero. -/
 theorem Submartingale.stopIndicator_of_countable_range (hX : Submartingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
     Submartingale (stopIndicator τ X) ℱ μ := by

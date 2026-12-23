@@ -332,7 +332,8 @@ theorem IsStoppingTime.sigmaFinite_stopping_time_of_countable_range [PartialOrde
     cases v with
     | coe i =>
       exact (hτ.measurableSet_inter_eq_iff _ i).2
-        (h.inter (hτ.measurableSet_eq_of_countable_range hc i))
+        ((ℱ.mono (WithTop.untopD_coe _ i).le _ h).inter
+          (hτ.measurableSet_eq_of_countable_range hc i))
     | top =>
       refine (hτ.measurableSet _).2
         ⟨(le_iSup ℱ _ _ h).inter (hτ.measurableSpace_le' _ hv), fun i ↦ ?_⟩
