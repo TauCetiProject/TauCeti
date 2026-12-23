@@ -75,6 +75,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   `IsBaseChange.toDualBaseChange` on two pure tensors, in simp normal form.
 * `Module.Basis.baseChange_dualBasis`: the canonical dual comparison transports the
   scalar extension of the dual basis to the dual of the scalar-extended basis.
+* `LinearEquiv.dualMapSymmOfBaseChange`: the inverse dual of an equivalence of scalar
+  extensions, transported to the scalar extensions of the coefficient duals.
 
 ## References
 
@@ -508,3 +510,26 @@ theorem baseChange_dualBasis (b : Basis ι R M) :
   simp [Algebra.algebraMap_eq_smul_one]
 
 end Module.Basis
+
+namespace LinearEquiv
+
+variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+  [AddCommMonoid N] [Module R N] [Module.Free R N] [Module.Finite R N]
+
+/-- The inverse dual of an equivalence of scalar-extended finite free modules, transported
+to the scalar extensions of the coefficient duals by the canonical dual comparisons. -/
+noncomputable def dualMapSymmOfBaseChange (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
+    A ⊗[R] Module.Dual R M ≃ₗ[A] A ⊗[R] Module.Dual R N :=
+  (((TensorProduct.isBaseChange R M A).toDualBaseChange.trans e.symm.dualMap).trans
+    (TensorProduct.isBaseChange R N A).toDualBaseChange.symm)
+
+/-- Under the canonical dual comparison, the transported inverse dual acts by precomposition
+with the inverse equivalence. -/
+theorem dualMapSymmOfBaseChange_apply (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N)
+    (φ : A ⊗[R] Module.Dual R M) (x : A ⊗[R] N) :
+    (TensorProduct.isBaseChange R N A).toDualBaseChange (e.dualMapSymmOfBaseChange φ) x =
+      (TensorProduct.isBaseChange R M A).toDualBaseChange φ (e.symm x) := by
+  simp [dualMapSymmOfBaseChange]
+
+end LinearEquiv
