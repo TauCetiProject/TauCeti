@@ -24,6 +24,7 @@ at `1` of the inclusion of `O(n)` in the complex matrices. It is the differentia
 
 * `TauCeti.orthogonalLieInclusion n`: the inclusion `Lie O(n) → 𝔤𝔩ₙ(ℂ)`.
 * `TauCeti.orthogonalLieInclusion_lie`: it preserves brackets.
+* `TauCeti.trace_orthogonalLieInclusion`: its image consists of matrices of trace zero.
 * `TauCeti.mfderiv_orthogonalComplexMatrix_one_apply`: it is the differential at `1` of
   `g ↦ TauCeti.orthogonalComplexMatrix g`.
 -/
@@ -71,6 +72,19 @@ theorem orthogonalLieInclusion_lie
       ⁅orthogonalLieInclusion n ξ, orthogonalLieInclusion n η⁆ := by
   simp only [orthogonalLieInclusion_apply, LieEquiv.map_lie, LieSubalgebra.coe_bracket]
   exact (Complex.ofRealAm.mapMatrix (m := n)).toLieHom.map_lie _ _
+
+/-- The matrices in the image of `Lie O(n) → 𝔤𝔩ₙ(ℂ)` have trace zero, since they are
+skew-symmetric. -/
+theorem trace_orthogonalLieInclusion
+    (ξ : GroupLieAlgebra (Unitary.model (Matrix n n ℝ)) (orthogonalGroup n ℝ)) :
+    (orthogonalLieInclusion n ξ).trace = 0 := by
+  have h := congrArg Matrix.trace <| skewAdjoint.mem_iff.1 <| skewAdjoint.mem_lieSubalgebra.1
+    (Unitary.lieAlgebraEquiv (Matrix n n ℝ) ξ).property
+  rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, trace_transpose, trace_neg,
+    self_eq_neg] at h
+  rw [orthogonalLieInclusion_apply]
+  simp only [trace, diag_apply, map_apply] at h ⊢
+  exact_mod_cast h
 
 /-- **`TauCeti.orthogonalLieInclusion` is the differentiated inclusion**: it is the differential at
 `1` of the map `O(n) → 𝔤𝔩ₙ(ℂ)` taking `g` to its complex matrix. -/
