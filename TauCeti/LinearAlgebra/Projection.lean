@@ -9,6 +9,7 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Order.SupIndep
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
@@ -77,6 +78,9 @@ remains injective.
 The decomposition is spelled as `iSupIndep Q` together with `⨆ i, Q i = ⊤` rather than as
 `DirectSum.IsInternal`, which carries a `DecidableEq` hypothesis on the index type that nothing
 here needs; `DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top` converts between the two.
+
+Over a division ring, `Submodule.exists_retraction_preserving` gives a projection
+onto one subspace that preserves a second subspace.
 -/
 
 public section
@@ -365,3 +369,22 @@ theorem apply_linearProjOfIsCompl {q : Submodule R V} (i : F →ₗ[R] V) (hi : 
   congrArg Subtype.val ((LinearEquiv.ofInjective i hi).apply_symm_apply _)
 
 end LinearMap
+
+/-- A subspace `D` has a linear retraction that preserves a given subspace `Z`.
+Choose the kernel to contain a complement of `D ⊓ Z` in `Z`. -/
+theorem Submodule.exists_retraction_preserving {K E : Type*} [DivisionRing K]
+    [AddCommGroup E] [Module K E] (D Z : Submodule K E) :
+    ∃ π : E →ₗ[K] D, π.comp D.subtype = LinearMap.id ∧ ∀ x ∈ Z, (π x).val ∈ Z := by
+  obtain ⟨Q, hQ⟩ := (D ⊓ Z).exists_isCompl
+  have hd : Disjoint (Z ⊓ Q) D := by
+    apply Submodule.disjoint_def.mpr
+    exact fun x hx hx' ↦ Submodule.disjoint_def.mp hQ.disjoint x ⟨hx', hx.1⟩ hx.2
+  obtain ⟨L, hl, hc⟩ := hd.exists_isCompl
+  refine ⟨D.projectionOnto L hc.symm, Submodule.projectionOnto_comp_subtype hc.symm, ?_⟩
+  intro x hx
+  obtain ⟨v, hv, w, hw, rfl⟩ := Submodule.mem_sup.mp
+    (show x ∈ (D ⊓ Z) ⊔ Q by rw [hQ.sup_eq_top]; exact Submodule.mem_top)
+  have hw' : w ∈ L := hl (show w ∈ Z ⊓ Q from ⟨by simpa using Z.sub_mem hx hv.2, hw⟩)
+  rw [map_add, Submodule.projectionOnto_apply_of_mem_right hc.symm hw', add_zero,
+    Submodule.projectionOnto_apply_of_mem_left hc.symm hv.1]
+  exact hv.2
