@@ -571,21 +571,15 @@ theorem IsOrderUnitNorm.of_closedBall_eq_Icc
     (he : closedBall (0 : E) 1 = Icc (-e) e) (he₀ : e ≠ 0) : IsOrderUnitNorm e := by
   have hnorm {x : E} {r : ℝ} (hr : 0 ≤ r) :
       ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := norm_le_iff_of_closedBall_eq_Icc he hr
-  have hnegnonpos : 0 ≤ e := ((hnorm (x := 0) zero_le_one).1 (by simp)).2.trans_eq (one_smul ℝ e)
+  have hu : IsOrderUnit e :=
+    ⟨fun a ↦ ⟨‖a‖ + 1, by positivity, (hnorm (by positivity)).1 (by linarith)⟩⟩
   have heLe : ‖e‖ ≤ 1 := (hnorm zero_le_one).2 (by
     rw [one_smul]
-    exact ⟨(neg_nonpos.2 hnegnonpos).trans hnegnonpos, le_rfl⟩)
-  have hscaled : e ≤ ‖e‖ • e := ((hnorm (norm_nonneg e)).1 le_rfl).2
-  have heOne : ‖e‖ = 1 := le_antisymm heLe (by
-    by_contra! h
-    have hc : 0 < 1 - ‖e‖ := sub_pos.2 h
-    have hnonpos : (1 - ‖e‖) • e ≤ 0 := by
-      rw [sub_smul, one_smul, sub_nonpos]
-      exact hscaled
-    have h := smul_le_smul_of_nonneg_left hnonpos (inv_nonneg.2 hc.le)
-    rw [smul_zero, inv_smul_smul₀ hc.ne'] at h
-    exact he₀ (le_antisymm h hnegnonpos))
-  exact ⟨heOne, hnorm⟩
+    exact ⟨(neg_nonpos.2 hu.nonneg).trans hu.nonneg, le_rfl⟩)
+  have h := (hnorm (norm_nonneg e)).1 le_rfl
+  have heGe := (hu.orderUnitSeminorm_self he₀).symm.trans_le
+    (hu.orderUnitSeminorm_le (norm_nonneg e) h.1 h.2)
+  exact ⟨le_antisymm heLe heGe, hnorm⟩
 
 
 end TauCeti
