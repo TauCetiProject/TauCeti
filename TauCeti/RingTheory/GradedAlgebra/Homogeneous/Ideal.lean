@@ -129,10 +129,12 @@ variable {𝒜} in
 /-- **Containment of a homogeneous ideal can be tested on homogeneous elements.** -/
 theorem IsHomogeneous.le_iff_forall_homogeneous (hI : I.IsHomogeneous 𝒜) {J : Ideal A} :
     I ≤ J ↔ ∀ x, SetLike.IsHomogeneousElem 𝒜 x → x ∈ I → x ∈ J := by
-  refine ⟨fun h x _ hx ↦ h hx, fun h x hx ↦ ?_⟩
-  classical
-  rw [← sum_support_decompose 𝒜 x]
-  exact J.sum_mem fun i _ ↦ h _ ⟨i, SetLike.coe_mem _⟩ (hI i hx)
+  refine ⟨fun h x _ hx ↦ h hx, fun h ↦ ?_⟩
+  rw [← hI.toIdeal_homogeneousCore_eq_self]
+  -- The homogeneous core of `I` is by definition the span of the homogeneous elements of `I`.
+  refine Ideal.span_le.2 ?_
+  rintro _ ⟨⟨x, hx⟩, hxI, rfl⟩
+  exact h x hx hxI
 
 /-- **Contraction of an extended piece.** Let `i` be an add-right-regular degree, and `P` an additive
 submonoid of the piece `𝒜 i` closed under left multiplication by elements of degree zero. The
