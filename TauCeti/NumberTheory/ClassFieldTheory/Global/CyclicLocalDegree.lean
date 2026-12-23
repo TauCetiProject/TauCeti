@@ -15,7 +15,6 @@ import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.FullLocalDegree
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
-import TauCeti.RingTheory.Valuation.Discrete.Order
 
 /-!
 # Cyclic extensions of prime degree with full local degrees at prescribed places
@@ -115,10 +114,11 @@ private theorem exists_isGalois_forall_finrank_adicCompletion_eq (K : Type) [Fie
     refine ⟨x, ?_⟩
     rw [hμ v x (.inl (Finset.mem_coe.2 hv))]
     exact hψ v hv x hx
-  obtain ⟨L, _, _, _, _, hL⟩ := exists_ker_decompositionRestrict_eq ⟨μ.ker, hμ_open⟩
+  obtain ⟨L, _, _, _, _, hL⟩ :=
+    OpenSubgroup.exists_ker_decompositionRestrict_eq ⟨μ.ker, hμ_open⟩
   obtain ⟨x₀, hx₀⟩ := hμS v₀ (Finset.mem_insert_self _ _)
   have hdeg : Module.finrank K L = p :=
-    (finrank_eq_natCard_range_of_ker_eq_decompositionRestrict μ hL.symm).trans
+    (μ.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict hL.symm).trans
       (MonoidHom.natCard_range_eq_of_forall_pow_eq_one hμ_pow hx₀)
   refine ⟨L, inferInstance, inferInstance, inferInstance, inferInstance, hdeg, fun v hv w _ ↦ ?_⟩
   obtain ⟨x, hx⟩ := hμS v (Finset.mem_insert_of_mem hv)

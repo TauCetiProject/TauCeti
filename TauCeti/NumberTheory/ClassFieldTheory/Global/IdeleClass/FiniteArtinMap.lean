@@ -44,10 +44,11 @@ absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`), hence has dens
 `𝔸_{K,f}^×` and `Art_K` kills `K_+^×`, `Art_K` already maps a compact subset of `𝔸_{K,f}^×` onto
 `G_K^ab` (`exists_isCompact_surjOn_finiteIdeleArtinMap`) and is in particular surjective
 (`surjective_finiteIdeleArtinMap`). So every open subgroup of `G_K^ab` is the kernel of the
-restriction to a finite abelian extension of `K` (`exists_ker_decompositionRestrict_eq`). The
-restriction of `Art_K` to a finite normal extension `L/K` is onto
-`Gal(L/K)^ab` (`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any
-topology on `Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
+restriction to a finite abelian extension of `K`
+(`OpenSubgroup.exists_ker_decompositionRestrict_eq`). The restriction of `Art_K` to a finite
+normal extension `L/K` is onto `Gal(L/K)^ab`
+(`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`) and continuous for any topology on
+`Gal(L/K)^ab` (`continuous_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
 ## Provenance
 
@@ -252,7 +253,7 @@ theorem surjective_finiteIdeleArtinMap : Function.Surjective (finiteIdeleArtinMa
 
 /-- **Open subgroups of `G_K^ab` are kernels of restrictions.** An open subgroup of `G_K^ab` is the
 kernel of the restriction to a finite abelian extension of `K`, namely to its class field. -/
-theorem exists_ker_decompositionRestrict_eq
+theorem _root_.OpenSubgroup.exists_ker_decompositionRestrict_eq
     (U : OpenSubgroup (Field.absoluteGaloisGroupAbelianization K)) :
     ∃ (L : Type) (_ : Field L) (_ : NumberField L) (_ : Algebra K L) (_ : IsAbelianGalois K L),
       (decompositionRestrict K K L).ker = U.toSubgroup := by
