@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 
 /-!
@@ -16,7 +17,7 @@ A homomorphism from the Deligne torus to a real affine algebraic group acts on t
 Lie algebra through the adjoint representation. We form the Hodge components of this action.
 Conjugating the homomorphism transports each component by the adjoint action of the
 conjugating point. The differential of a homomorphism of target groups maps components into
-components, and onto them when it is surjective.
+components, and onto them when it is surjective. The Lie bracket adds Hodge types.
 -/
 
 public section
@@ -77,6 +78,29 @@ theorem mem_adjointHodgeComponent_iff (h : H ⟶ CommHopfAlgCat.of ℝ S)
   let A := CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
   rw [Derivation.adjointComodule_endOfPoint_corestrict_eq_adjointActionHom h.hom A]
+
+/-- Scalars come out of both arguments of the bracket of an extension of scalars. A general Lie
+algebra `L` lets instance search find the scalar action, which it does not on the cotangent dual. -/
+private theorem smul_lie_smul_extendScalars {A L : Type*} [CommRing A] [Algebra ℝ A] [LieRing L]
+    [LieAlgebra ℝ L] (a b : A) (x y : A ⊗[ℝ] L) : ⁅a • x, b • y⁆ = (a * b) • ⁅x, y⁆ := by
+  rw [smul_lie, lie_smul, smul_smul]
+
+/-- **The bracket adds adjoint Hodge types**: the bracket of vectors of types `(p,q)` and `(r,s)`
+has type `(p + r, q + s)`. -/
+theorem lie_mem_adjointHodgeComponent {h : H ⟶ CommHopfAlgCat.of ℝ S} {p q r s : ℤ}
+    {v w : ℂ ⊗[ℝ] 𝔤} (hv : v ∈ adjointHodgeComponent h p q)
+    (hw : w ∈ adjointHodgeComponent h r s) :
+    ⁅v, w⁆ ∈ adjointHodgeComponent h (p + r) (q + s) := by
+  rw [mem_adjointHodgeComponent_iff] at hv hw ⊢
+  let φ := IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+  -- Extension of scalars along `ℂ → ℂ[ℤ²]` is a homomorphism of Lie rings.
+  have hφ (x y : ℂ ⊗[ℝ] 𝔤) : LinearMap.rTensor 𝔤 φ.toLinearMap ⁅x, y⁆ =
+      ⁅LinearMap.rTensor 𝔤 φ.toLinearMap x, LinearMap.rTensor 𝔤 φ.toLinearMap y⁆ :=
+    LieHom.map_lie (LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤)) x y
+  rw [hφ]
+  refine (Derivation.adjointActionHom_bracket _ _ _ _).trans
+    ((congrArg₂ Bracket.bracket hv hw).trans ((smul_lie_smul_extendScalars _ _ _ _).trans ?_))
+  rw [MonoidAlgebra.single_mul_single, one_mul, ← ofAdd_add, Prod.mk_add_mk, neg_add, neg_add]
 
 /-- A Deligne torus point acts on an adjoint Hodge vector by the split character
 `(-p,-q)`, after extending scalars to the point's value algebra. -/
