@@ -156,7 +156,7 @@ private theorem exists_laurentLattice_le_map [CharZero k] [Module.Finite k⸨X�
     ∃ (e : Basis (Fin (finrank k⸨X⸩ V)) k⸨X⸩ V) (a : Fin (finrank k⸨X⸩ V) → ℤ),
       (e.laurentLattice fun i ↦ -1 + a i).restrictScalars k ≤
         ((e.laurentLattice a).restrictScalars k).map D := by
-  have : CharZero k⸨X⸩ := charZero_of_injective_algebraMap (algebraMap k k⸨X⸩).injective
+  have : CharZero k⸨X⸩ := HahnSeries.charZero
   obtain ⟨v, hv⟩ := exists_cyclicVector k⸨X⸩ deriv_ne_zero _ hD
   set n := finrank k⸨X⸩ V
   let e : Basis (Fin n) k⸨X⸩ V :=
@@ -223,11 +223,8 @@ private theorem exists_lattice_le_comap_le_range [CharZero k] [Module.Finite k�
   · have hx := Module.Basis.mem_laurentLattice.1 hx
     refine Module.Basis.mem_laurentLattice.2 fun i ↦ ?_
     rw [← b.sum_repr x, hDb, b.repr_sum_self]
-    refine mem_lattice_iff.2 fun n hn ↦ ?_
-    rw [← deriv_eq_derivative, coeff_deriv]
-    obtain rfl | hn' := eq_or_ne n (-1)
-    · simp
-    · rw [coeff_eq_zero_of_mem_lattice (hx i) (by simp at hn ⊢; lia), smul_zero]
+    exact mem_lattice_iff_le_orderTop.2
+      (zero_le_orderTop_derivative (mem_lattice_iff_le_orderTop.1 (hx i)))
 
 /-- One lattice `N` in the image of `D` satisfies the estimate. -/
 private theorem exists_lattice_le_range [CharZero k] [Module.Finite k⸨X⸩ V]

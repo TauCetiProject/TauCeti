@@ -119,9 +119,10 @@ theorem derivative_single (n : ℤ) (v : V) :
 theorem derivative_mem_lattice {a : ℤ} {x : HahnModule ℤ R V}
     (hx : x ∈ TauCeti.HahnModule.lattice R V a) :
     derivative R x ∈ TauCeti.HahnModule.lattice R V (a - 1) := by
-  rw [TauCeti.HahnModule.mem_lattice_iff] at hx ⊢
-  intro n hn
-  rw [coeff_derivative, hx (n + 1) (by omega), smul_zero]
+  obtain ⟨f, rfl⟩ := (of R).surjective x
+  rw [TauCeti.HahnModule.of_mem_lattice_iff] at hx
+  rw [derivative_of, TauCeti.HahnModule.of_mem_lattice_iff]
+  exact TauCeti.LaurentSeries.iterate_derivative_mem_lattice hx 1
 
 /-- The derivative commutes with applying a linear map to the coefficients. -/
 theorem derivative_map {W : Type*} [AddCommGroup W] [Module R W] (g : V →ₗ[R] W)
