@@ -117,15 +117,6 @@ theorem contactVelocity_symm (t : unitInterval) (x : N) :
     F.symm.contactVelocity α t x = -F.contactVelocity α (unitInterval.symm t) x := by
   let σ : unitInterval ≃ₘ^1⟮𝓡∂ 1, 𝓡∂ 1⟯ unitInterval :=
     ⟨unitInterval.symmHomeomorph.toEquiv, unitInterval.contMDiff_symm, unitInterval.contMDiff_symm⟩
-  -- Time reversal is `r ↦ 1 - r` on `[0, 1]`, with derivative `-1` also at the endpoints.
-  have hderiv : derivWithin
-      (fun r ↦ (unitInterval.symm (Set.projIcc 0 1 zero_le_one r) : ℝ)) (Set.Icc 0 1) t = -1 := by
-    have heq : Set.EqOn (fun r ↦ (unitInterval.symm (Set.projIcc 0 1 zero_le_one r) : ℝ))
-        (fun r ↦ 1 - r) (Set.Icc 0 1) := fun r hr ↦ by
-      simp only [unitInterval.coe_symm_eq, Set.projIcc_of_mem zero_le_one hr]
-    rw [derivWithin_congr heq (heq t.property)]
-    exact ((hasDerivAt_id (t : ℝ)).const_sub 1).hasDerivWithinAt.derivWithin
-      (uniqueDiffOn_Icc zero_lt_one t t.property)
   have hcurve : (fun s : unitInterval ↦ F.symm (s, x)) =
       (fun s : unitInterval ↦ F (s, x)) ∘ unitInterval.symm :=
     funext fun s ↦ F.symm_apply (s, x)
@@ -135,7 +126,8 @@ theorem contactVelocity_symm (t : unitInterval) (x : N) :
         (mfderiv (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t) :=
     (σ.isLocalDiffeomorph t).mfderiv_comp one_ne_zero _
   have hσ : MDifferentiableAt (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t := σ.mdifferentiable one_ne_zero t
-  rw [contactVelocity, contactVelocity, hcurve, symm_apply, ← neg_one_mul, ← hderiv]
+  rw [contactVelocity, contactVelocity, hcurve, symm_apply, ← neg_one_mul,
+    ← unitInterval.derivWithin_symm_projIcc t]
   exact apply_mfderiv_comp_one α hσ hchain
 
 end Velocity
@@ -243,13 +235,6 @@ theorem _root_.ContMDiffMap.isNonpositiveLegendrian_smoothIsotopyRefl_iff
     (f.smoothIsotopyRefl hf).IsNonpositiveLegendrian α ↔
       IsLegendrianEmbedding J α.kerDistribution f := by
   simp [isNonpositiveLegendrian_iff]
-
-/-- A monotone change of time has nonnegative derivative. -/
-private theorem derivWithin_projIcc_nonneg {ρ : unitInterval → unitInterval} (hρ : Monotone ρ)
-    (t : unitInterval) :
-    0 ≤ derivWithin (fun r ↦ (ρ (Set.projIcc 0 1 zero_le_one r) : ℝ)) (Set.Icc 0 1) t :=
-  (((Subtype.val_monotone _).comp (hρ.comp (Set.monotone_projIcc _))).monotoneOn
-    _).derivWithin_nonneg
 
 /-- A monotone change of time preserves nonnegative Legendrian isotopies. -/
 theorem IsNonnegativeLegendrian.reparam {F : SmoothIsotopy f g} {α : SmoothForm I M ℝ 1}
