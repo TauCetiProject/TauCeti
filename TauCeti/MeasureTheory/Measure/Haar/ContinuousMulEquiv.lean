@@ -31,7 +31,8 @@ invariant product are right invariant.
   unimodular group are unimodular. The additive version is
   `ContinuousAddEquiv.isAddRightInvariant_of_prod`.
 * `MulEquiv.map_subgroupCongr_haar`: the identification `H ≃* K` of equal subgroups carries the
-  Haar measure of `H` to that of `K`.
+  Haar measure of `H` to that of `K`. The additive version is
+  `AddEquiv.map_addSubgroupCongr_addHaar`.
 
 ## Attribution
 
@@ -96,6 +97,8 @@ namespace MulEquiv
 
 /-- The Haar measure of a subgroup is carried to the Haar measure of an equal subgroup by
 `MulEquiv.subgroupCongr`. -/
+@[to_additive (attr := simp) /-- The additive Haar measure of an additive subgroup is carried to
+the additive Haar measure of an equal additive subgroup by `AddEquiv.addSubgroupCongr`. -/]
 theorem map_subgroupCongr_haar {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [MeasurableSpace G] [BorelSpace G] {H K : Subgroup G}
     [LocallyCompactSpace H] [LocallyCompactSpace K] (h : H = K) :
