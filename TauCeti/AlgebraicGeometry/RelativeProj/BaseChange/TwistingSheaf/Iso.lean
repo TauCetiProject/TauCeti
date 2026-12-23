@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.TwistingSheaf
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Restriction
 
 /-!
 # The twisting sheaves of a relative `Proj` commute with base change

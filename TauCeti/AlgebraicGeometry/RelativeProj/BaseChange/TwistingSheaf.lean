@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Pushforward
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Restriction
 
 /-!
 # The twisting sheaves of the relative `Proj` of a pulled-back graded algebra

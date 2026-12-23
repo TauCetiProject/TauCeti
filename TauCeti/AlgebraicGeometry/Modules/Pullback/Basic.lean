@@ -834,6 +834,36 @@ lemma pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app 
   subst e
   simp [pullbackCongr]
 
+/-- Transposes along `f^* ⊣ f_*` of equal morphisms with equal data are equal. -/
+theorem pullbackPushforwardAdjunction_homEquiv_symm_heq {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y}
+    {f' : X' ⟶ Y'} {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
+    {x : M ⟶ (pushforward f).obj N} {x' : M' ⟶ (pushforward f').obj N'}
+    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
+    ((pullbackPushforwardAdjunction f).homEquiv M N).symm x ≍
+      ((pullbackPushforwardAdjunction f').homEquiv M' N').symm x' := by
+  subst hX hY
+  cases hf
+  cases hM
+  cases hN
+  cases hx
+  rfl
+
+/-- A transpose along `f^* ⊣ f_*` is an isomorphism if a transpose of an equal morphism with equal
+data is. This transports invertibility between different categories of modules, which the equality
+of transposes alone does not do. -/
+theorem isIso_pullbackPushforwardAdjunction_homEquiv_symm_congr {X Y X' Y' : Scheme.{u}}
+    {f : X ⟶ Y} {f' : X' ⟶ Y'} {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
+    {x : M ⟶ (pushforward f).obj N} {x' : M' ⟶ (pushforward f').obj N'}
+    (h : IsIso (((pullbackPushforwardAdjunction f).homEquiv M N).symm x))
+    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
+    IsIso (((pullbackPushforwardAdjunction f').homEquiv M' N').symm x') := by
+  subst hX hY
+  cases hf
+  cases hM
+  cases hN
+  cases hx
+  exact h
+
 variable {W : Scheme.{u}} in
 /-- **Transposing across a commutative square.** Let `t ≫ r = l ≫ b`. A morphism
 `M ⟶ r_* t_* N` assembled from `x : M ⟶ b_* M'` and `y : M' ⟶ l_* N` through

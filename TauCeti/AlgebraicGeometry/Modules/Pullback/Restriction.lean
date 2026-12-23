@@ -12,8 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
 The restriction adjunction transports a section through its pushforward description.
 The structure sheaf map transposes to the canonical restriction unit isomorphism.
-The comparison of restriction with pullback identifies transposes along the two adjunctions, and
-transposes along `f^* ⊣ f_*` are compared through equalities of their data.
+The comparison of restriction with pullback identifies transposes along the two adjunctions.
 -/
 
 public section
@@ -34,36 +33,6 @@ theorem restrictFunctorIsoPullback_symm_app_trans_hom {X Y : Scheme.{u}} (j : X 
       ((pullbackPushforwardAdjunction j).homEquiv M N).symm x := by
   rw [Iso.trans_hom, he, ← restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm]
   exact ((restrictFunctorIsoPullback j).app M).inv_hom_id_assoc _
-
-/-- Transposes along `f^* ⊣ f_*` of equal morphisms with equal data are equal. -/
-theorem pullbackPushforwardAdjunction_homEquiv_symm_heq {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y}
-    {f' : X' ⟶ Y'} {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
-    {x : M ⟶ (pushforward f).obj N} {x' : M' ⟶ (pushforward f').obj N'}
-    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
-    ((pullbackPushforwardAdjunction f).homEquiv M N).symm x ≍
-      ((pullbackPushforwardAdjunction f').homEquiv M' N').symm x' := by
-  subst hX hY
-  cases hf
-  cases hM
-  cases hN
-  cases hx
-  rfl
-
-/-- A transpose along `f^* ⊣ f_*` is an isomorphism if a transpose of an equal morphism with equal
-data is. This transports invertibility between different categories of modules, which the equality
-of transposes alone does not do. -/
-theorem isIso_pullbackPushforwardAdjunction_homEquiv_symm_congr {X Y X' Y' : Scheme.{u}}
-    {f : X ⟶ Y} {f' : X' ⟶ Y'} {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
-    {x : M ⟶ (pushforward f).obj N} {x' : M' ⟶ (pushforward f').obj N'}
-    (h : IsIso (((pullbackPushforwardAdjunction f).homEquiv M N).symm x))
-    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
-    IsIso (((pullbackPushforwardAdjunction f').homEquiv M' N').symm x') := by
-  subst hX hY
-  cases hf
-  cases hM
-  cases hN
-  cases hx
-  exact h
 
 /-- The transpose of the structure sheaf map is the restriction unit isomorphism. -/
 @[simp] theorem restrictAdjunction_homEquiv_symm_unitToPushforwardObjUnit

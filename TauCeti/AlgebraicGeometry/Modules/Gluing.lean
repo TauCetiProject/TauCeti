@@ -152,6 +152,24 @@ theorem transition_app_apply {i j : J} (f : i ⟶ j) (U : (colimit F).Opens)
         rw [← colimit.w F f]; rfl)).op ((D.map f).app (colimit.ι F j ⁻¹ᵁ U) s) :=
   (rfl)
 
+/-- On sections over `U`, the morphism induced by a transition morphism sends `x` to the restriction
+of `t x` along `ιᵢ⁻¹ U = g⁻¹ ιⱼ⁻¹ U`, for any presentations `M`, `N`, `g` and `t` of `Mⱼ`, `Mᵢ`,
+`F f` and the transition morphism `Mⱼ ⟶ (F f)_* Mᵢ`. -/
+theorem transition_app_heq {i j : J} (f : i ⟶ j) (U : (colimit F).Opens)
+    {M : (F.obj j).Modules} {N : (F.obj i).Modules} {g : F.obj i ⟶ F.obj j}
+    {t : M ⟶ (Scheme.Modules.pushforward g).obj N}
+    {x : Γ((Scheme.Modules.pushforward (colimit.ι F j)).obj (D.obj j), U)}
+    {x' : Γ(M, colimit.ι F j ⁻¹ᵁ U)} {z : Γ(N, g ⁻¹ᵁ colimit.ι F j ⁻¹ᵁ U)}
+    {y : Γ(N, colimit.ι F i ⁻¹ᵁ U)} (hM : D.obj j = M) (hN : D.obj i = N) (hg : F.map f = g)
+    (ht : D.map f ≍ t) (hx : x ≍ x') (hz : t.app (colimit.ι F j ⁻¹ᵁ U) x' = z)
+    (h : colimit.ι F i ⁻¹ᵁ U = g ⁻¹ᵁ colimit.ι F j ⁻¹ᵁ U)
+    (hy : N.presheaf.map (eqToHom h).op z = y) :
+    (D.transition f).app U x ≍ y := by
+  subst hM hN hg hz hy
+  cases ht
+  cases hx
+  exact heq_of_eq (D.transition_app_apply f U _)
+
 /-- The diagram of the pushforwards `(ιⱼ)_* Mⱼ` to `colimit F` of the modules of a gluing
 datum, with the transition morphisms induced by those of the datum. -/
 def diagram : Jᵒᵖ ⥤ (colimit F).Modules where
