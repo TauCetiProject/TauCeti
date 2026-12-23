@@ -18,7 +18,8 @@ average of `f`, it replaces the size of `f` by its oscillation.
 No integrability of the product `ψ • f` is assumed. Since `ψ • c` is integrable, the integrands
 `ψ • (f - c)` and `ψ • f` are both integrable or both not, and in the second case both integrals
 are `0` by convention. The measure is arbitrary, so `μ.restrict s` gives the statements for
-integrals over a set `s`.
+integrals over a set `s`. The space in which `ψ` takes its values is assumed complete in the
+`•` form and in the form for a continuous linear map; without this the statements can fail.
 
 ## Main results
 
