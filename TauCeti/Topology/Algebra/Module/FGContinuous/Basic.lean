@@ -491,7 +491,7 @@ theorem fgContinuousCompLeft_comp {A B C : Type*} [Ring A] [Algebra R A] [Ring B
       (fgContinuousCompLeft R S ψ).comp (fgContinuousCompLeft R S φ) := (rfl)
 
 /-- Changing the source and changing the target commute. -/
-theorem fgContinuousCompLeft_comp_comap {A B : Type*} [Ring A] [Algebra R A] [Ring B]
+theorem fgContinuousCompLeft_comp_fgContinuousComap {A B : Type*} [Ring A] [Algebra R A] [Ring B]
     [Algebra R B] (φ : A →ₐ[R] B) {S T : Type*} [TopologicalSpace S] [TopologicalSpace T]
     (π : C(T, S)) :
     (fgContinuousCompLeft R T φ).comp (fgContinuousComap R A π) =
@@ -525,28 +525,30 @@ theorem ofContinuousMapFGContinuous_apply (c : C(S, R)) (s : S) :
 
 /-- Restriction of constant functions along a continuous map. -/
 @[simp]
-theorem fgContinuousComap_comp_const {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
+theorem fgContinuousComap_comp_constFGContinuous {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
     (fgContinuousComap R A π).comp (constFGContinuous R S A) =
       constFGContinuous R T A := by
   ext; simp
 
 /-- Composition of constant functions with an algebra homomorphism. -/
 @[simp]
-theorem fgContinuousCompLeft_comp_const {B : Type*} [Ring B] [Algebra R B] (φ : A →ₐ[R] B) :
+theorem fgContinuousCompLeft_comp_constFGContinuous {B : Type*} [Ring B] [Algebra R B]
+    (φ : A →ₐ[R] B) :
     (fgContinuousCompLeft R S φ).comp (constFGContinuous R S A) =
       (constFGContinuous R S B).comp φ := by
   ext; simp
 
 /-- Restriction of the continuous functions to `R` along a continuous map. -/
 @[simp]
-theorem fgContinuousComap_comp_ofContinuousMap {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
+theorem fgContinuousComap_comp_ofContinuousMapFGContinuous {T : Type*} [TopologicalSpace T]
+    (π : C(T, S)) :
     (fgContinuousComap R A π).comp (ofContinuousMapFGContinuous R S A) =
       (ofContinuousMapFGContinuous R T A).comp (π.compRightAlgHom R R) := by
   ext; simp
 
 /-- Composition of the continuous functions to `R` with an algebra homomorphism. -/
 @[simp]
-theorem fgContinuousCompLeft_comp_ofContinuousMap {B : Type*} [Ring B] [Algebra R B]
+theorem fgContinuousCompLeft_comp_ofContinuousMapFGContinuous {B : Type*} [Ring B] [Algebra R B]
     (φ : A →ₐ[R] B) :
     (fgContinuousCompLeft R S φ).comp (ofContinuousMapFGContinuous R S A) =
       ofContinuousMapFGContinuous R S B := by

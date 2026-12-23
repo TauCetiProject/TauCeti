@@ -125,7 +125,7 @@ noncomputable def relativelyDiscrete :
   map {A B} φ := ⟨{
     app S := CommAlgCat.ofHom (fgContinuousCompLeft R S.unop φ.hom)
     naturality _ _ π := congrArg CommAlgCat.ofHom
-      (fgContinuousCompLeft_comp_comap R φ.hom π.unop.hom.hom) }⟩
+      (fgContinuousCompLeft_comp_fgContinuousComap R φ.hom π.unop.hom.hom) }⟩
   map_id A := by
     apply Sheaf.hom_ext
     ext S : 2
@@ -169,7 +169,7 @@ private noncomputable def constPresheafHom :
     (Functor.const CompHaus.{u}ᵒᵖ).obj A ⟶ ((relativelyDiscrete R).obj A).obj where
   app S := CommAlgCat.ofHom (constFGContinuous R S.unop A)
   naturality _ _ π := (Category.id_comp _).trans
-    (congrArg CommAlgCat.ofHom (fgContinuousComap_comp_const π.unop.hom.hom).symm)
+    (congrArg CommAlgCat.ofHom (fgContinuousComap_comp_constFGContinuous π.unop.hom.hom).symm)
 
 /-- The inclusion of the discrete condensed algebra on `A`, as the constant functions. -/
 noncomputable def discreteToRelativelyDiscrete :
@@ -226,7 +226,7 @@ theorem discreteToRelativelyDiscrete_naturality :
   have h : (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafHom B =
       constPresheafHom A ≫ ((relativelyDiscrete R).map φ).hom := by
     ext S : 2
-    exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_const φ.hom).symm
+    exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_constFGContinuous φ.hom).symm
   -- `Condensed.discrete` is by definition the constant sheaf functor.
   refine (toSheafify_comp_constantSheaf_map_hom_assoc _ φ
     (discreteToRelativelyDiscrete B).hom).trans ?_
