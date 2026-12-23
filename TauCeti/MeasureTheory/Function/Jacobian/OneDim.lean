@@ -21,8 +21,9 @@ import TauCeti.Topology.Order.Interval.Basic
 
 Mathlib's one-dimensional change of variables formula
 `MeasureTheory.integral_image_eq_integral_abs_deriv_smul` asks for `f` to be injective on the set
-of integration. On the interior of a convex subset `s` of `ℝ`, a nonvanishing derivative
-already forces this by Darboux's theorem. The endpoints and their images are negligible.
+of integration. If the derivative never vanishes in the interior of a convex subset `s` of
+`ℝ`, Darboux's theorem and the mean value theorem give injectivity on the interior.
+The endpoints and their images are negligible, so endpoint values can be arbitrary.
 Hence the integral of `g` over `f '' s` is the integral of `|f'| • g ∘ f` over `s`
 (`MeasureTheory.integral_image_eq_integral_abs_deriv_smul_of_ne_zero`). No continuity of the
 derivative is needed.
@@ -34,9 +35,10 @@ differentiable almost everywhere and maps the null set where it is not to a null
 Lipschitz surjections satisfy this, with `∫ g = ∫ f' · g ∘ f`
 (`MeasureTheory.lintegral_eq_lintegral_deriv_mul_of_monotone`).
 
-If moreover `f` runs on `[t₁, t₂]` from one of `a`, `b` to the other while staying strictly
-between them, then `f` maps `(t₁, t₂)` onto `(a, b)`, and the integral of `g` from `a` to `b` is
-the integral of `|f'| • g ∘ f` over `(t₁, t₂)`
+For `t₁ ≤ t₂`, suppose `f` is continuous on `[t₁, t₂]` with nonvanishing derivative `f'`
+on `(t₁, t₂)`. If its endpoint values are `a` and `b` in either order and its interior
+values lie in `(a, b)`, then `f` maps `(t₁, t₂)` onto `(a, b)`. The integral of `g` from
+`a` to `b` is the integral of `|f'| • g ∘ f` over `(t₁, t₂)`
 (`intervalIntegral.integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero`). This is the step
 `dt = dx / |x'|` of the time quadratures of one-dimensional motions.
 
@@ -172,10 +174,10 @@ open MeasureTheory
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f f' : ℝ → ℝ} {a b t₁ t₂ : ℝ}
 
-/-- **Change of variables along a monotone passage.** Let `f` be continuous on `[t₁, t₂]` with a
-nonvanishing derivative `f'` on `(t₁, t₂)`, run from one of `a`, `b` to the other on `[t₁, t₂]` and
-stay strictly between them on `(t₁, t₂)`. Then the integral of `g` from `a` to `b` is the integral
-of `|f'| • g ∘ f` over `(t₁, t₂)`. -/
+/-- **Change of variables along a monotone passage.** Let `t₁ ≤ t₂` and let `f` be continuous
+on `[t₁, t₂]` with nonvanishing derivative `f'` on `(t₁, t₂)`. If `f` takes the endpoint values
+`a` and `b` in either order and maps `(t₁, t₂)` into `(a, b)`, then the integral of `g` from `a` to
+`b` is the integral of `|f'| • g ∘ f` over `(t₁, t₂)`. -/
 theorem integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero (ht : t₁ ≤ t₂)
     (hf : ContinuousOn f (Icc t₁ t₂))
     (hf' : ∀ t ∈ Ioo t₁ t₂, HasDerivWithinAt f (f' t) (Ioo t₁ t₂) t)
