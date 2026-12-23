@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Ext.FilteredColimit
+public import TauCeti.CategoryTheory.ObjectProperty.Resolved
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
-public import TauCeti.CategoryTheory.Sites.Hypercover.Zero
+public import TauCeti.CategoryTheory.Sites.Hypercover.One
 public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
+import TauCeti.Algebra.Homology.ShortComplex.Abelian
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
-public import Mathlib.GroupTheory.FreeAbelianGroup
-public import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Group.Subgroup.Finite
-import Mathlib.Tactic.Abel
+public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+import TauCeti.AlgebraicTopology.ExtraDegeneracy
 
 /-!
 # The free resolution of a covering family
@@ -25,8 +24,11 @@ constructs the complex of abelian sheaves
 
 No fibre products need to exist for the construction. The term of degree `n` is the free abelian
 sheaf on the presheaf of sets `cechPresheaf E n`, whose sections over `W` are the morphisms `W ⟶ U`
-together with `n` lifts to members of `E`. It is exact in positive degrees already as a complex of
-presheaves, by the contracting homotopy which prepends a chosen lift. When the fibre products of
+together with `n` lifts to members of `E`. For `n ≥ 1` these presheaves form a simplicial object, by
+omitting and repeating lifts, and the differentials are those of its alternating face map complex.
+The complex is exact in positive degrees already as a complex of presheaves: over `W`, prepending a
+chosen lift is an extra degeneracy, once the augmentation is restricted to the morphisms `W ⟶ U`
+which have a lift. When the fibre products of
 `n` members of `E` over `U` exist, `cechPresheaf E n` is the coproduct of the presheaves which they
 represent, so for finite `E` the term of degree `n` is a finite biproduct of free abelian sheaves
 on objects of `C`.
@@ -38,13 +40,15 @@ of `E`, and only where they are used.
 ## Main definitions
 
 * `TauCeti.CategoryTheory.cechPresheaf`: the presheaf of morphisms to `U` with `n` lifts.
-* `TauCeti.CategoryTheory.cechFreeD`: the differential of the complex of free abelian presheaves.
+* `TauCeti.CategoryTheory.cechFreeD`, `TauCeti.CategoryTheory.cechFreeπ`: the differential of the
+  complex of free abelian presheaves and its augmentation to the free abelian presheaf on `U`.
 * `TauCeti.CategoryTheory.cechFreeSheaf`, `TauCeti.CategoryTheory.cechFreeSheafπ`: the terms of the
   complex of sheaves and its augmentation to the free abelian sheaf on `U`.
 
 ## Main results
 
-* `TauCeti.CategoryTheory.exact_cechFreeD`: the complex of presheaves is exact in positive degrees.
+* `TauCeti.CategoryTheory.exact_cechFreeD`, `TauCeti.CategoryTheory.exact_cechFreeD_cechFreeπ`: the
+  complex of presheaves is exact, except at the free abelian presheaf on `U`.
 * `TauCeti.CategoryTheory.isColimitCechCofan`: `cechPresheaf E n` as a coproduct of representable
   presheaves.
 * `TauCeti.CategoryTheory.isBilimitCechFreeSheafBicone`: the terms as finite biproducts.
@@ -62,144 +66,50 @@ noncomputable section
 
 universe v u
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite AlgebraicTopology
+open scoped Simplicial
 
 namespace TauCeti.CategoryTheory
 
-/-! ### The free complex of a map of sets -/
+/-! ### The simplicial set of tuples in the fibres of a family of sets -/
 
 section Types
 
-universe w w'
+variable {B : Type v} (E : B → Type v)
 
-variable {B : Type w} {E : B → Type w'}
+/-- For a family of sets `E b`, the simplicial set of nonempty tuples of elements of one `E b`,
+augmented over the set of those `b` for which `E b` is nonempty. -/
+private def fiberTuples : SimplicialObject.Augmented (Type v) where
+  left :=
+    { obj n := Σ b, Fin (n.unop.len + 1) → E b
+      map φ := TypeCat.ofHom fun x ↦ ⟨x.1, x.2 ∘ φ.unop.toOrderHom⟩ }
+  right := { b // Nonempty (E b) }
+  hom := { app n := TypeCat.ofHom fun x ↦ ⟨x.1, ⟨x.2 0⟩⟩ }
 
-/-- The `j`-th face map, forgetting the `j`-th entry of a tuple in a fibre. -/
-@[expose]
-def fibreFace (n : ℕ) (j : Fin (n + 1)) (x : Σ b, Fin (n + 1) → E b) : Σ b, Fin n → E b :=
-  ⟨x.1, fun k ↦ x.2 (j.succAbove k)⟩
+/-- Prepending a chosen element of `E b` to the tuples in `E b` is an extra degeneracy. -/
+private def fiberTuplesExtraDegeneracy : (fiberTuples E).ExtraDegeneracy where
+  s' := TypeCat.ofHom fun b ↦ ⟨b.val, fun _ ↦ b.property.some⟩
+  s n := TypeCat.ofHom fun x ↦
+    ⟨x.1, Fin.cons (Nonempty.some ⟨x.2 0⟩) x.2⟩
+  s'_comp_ε := rfl
+  s₀_comp_δ₁ := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ congrArg (Sigma.mk x.1) (funext fun k ↦ ?_)
+    exact Fin.cases rfl (fun k ↦ k.elim0) k
+  s_comp_δ₀ n := rfl
+  s_comp_δ n i := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ congrArg (Sigma.mk x.1) (funext fun k ↦ ?_)
+    cases k using Fin.cases with
+    | zero => rfl
+    | succ k => exact congrArg (Fin.cons _ x.2 : Fin (n + 3) → E x.1) (Fin.succ_succAbove_succ i k)
+  s_comp_σ n i := by
+    refine ConcreteCategory.hom_ext _ _ fun x ↦ congrArg (Sigma.mk x.1) (funext fun k ↦ ?_)
+    cases k using Fin.cases with
+    | zero => rfl
+    | succ k => exact congrArg (Fin.cons _ x.2 : Fin (n + 2) → E x.1) (Fin.succ_predAbove_succ i k)
 
-/-- The alternating sum of the face maps. -/
-@[expose]
-def fibreD (n : ℕ) :
-    FreeAddCommGroup (Σ b, Fin (n + 1) → E b) →+ FreeAddCommGroup (Σ b, Fin n → E b) :=
-  FreeAddCommGroup.lift fun x ↦
-    ∑ j : Fin (n + 1), (-1 : ℤ) ^ (j : ℕ) • FreeAddCommGroup.of (fibreFace n j x)
-
-lemma fibreD_of (n : ℕ) (x : Σ b, Fin (n + 1) → E b) :
-    fibreD n (.of x) =
-      ∑ j : Fin (n + 1), (-1 : ℤ) ^ (j : ℕ) • FreeAddCommGroup.of (fibreFace n j x) :=
-  FreeAddCommGroup.lift_apply_of _ _
-
-/-- The differentials are natural for maps of sets over a map of bases. -/
-lemma map_fibreD {B' : Type*} {E' : B' → Type*} (φ : B → B') (ψ : ∀ b, E b → E' (φ b)) (n : ℕ)
-    (z : FreeAddCommGroup (Σ b, Fin (n + 1) → E b)) :
-    FreeAddCommGroup.map (fun x ↦ ⟨φ x.1, fun k ↦ ψ x.1 (x.2 k)⟩) (fibreD n z) =
-      fibreD n (FreeAddCommGroup.map (fun x ↦ ⟨φ x.1, fun k ↦ ψ x.1 (x.2 k)⟩) z) := by
-  induction z using FreeAddCommGroup.induction_on with
-  | zero => simp
-  | of x =>
-    rw [fibreD_of, map_sum]
-    refine Eq.trans ?_ (fibreD_of n _).symm
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_zsmul]
-    -- Both sides are the generator of the `j`-th face, as `ψ` is applied entrywise.
-    rfl
-  | neg x h => rw [map_neg, map_neg, h, map_neg, map_neg]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
-
-/-- The map prepending an entry `e b` to the tuples in the fibre over `b`, when there is one. -/
-def fibreH (e : ∀ b, Option (E b)) (n : ℕ) :
-    FreeAddCommGroup (Σ b, Fin n → E b) →+ FreeAddCommGroup (Σ b, Fin (n + 1) → E b) :=
-  FreeAddCommGroup.lift fun x ↦
-    (e x.1).elim 0 fun y ↦ .of ⟨x.1, Fin.cons y x.2⟩
-
-lemma fibreH_of (e : ∀ b, Option (E b)) (n : ℕ) {b : B} {y : E b} (hy : e b = some y)
-    (x : Fin n → E b) :
-    fibreH e n (.of ⟨b, x⟩) = .of ⟨b, Fin.cons y x⟩ := by
-  simp [fibreH, hy]
-
-lemma fibreD_cons (n : ℕ) {b : B} (y : E b) (x : Fin (n + 1) → E b) :
-    fibreD (n + 1) (.of ⟨b, Fin.cons y x⟩) = .of ⟨b, x⟩ -
-      ∑ j : Fin (n + 1), (-1 : ℤ) ^ (j : ℕ) •
-        FreeAddCommGroup.of
-          (⟨b, Fin.cons y fun k ↦ x (j.succAbove k)⟩ : Σ b, Fin (n + 1) → E b) := by
-  rw [fibreD_of, Fin.sum_univ_succ, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have h : (fun k ↦ (Fin.cons y x : Fin (n + 2) → E b) (j.succ.succAbove k)) =
-      Fin.cons y fun k ↦ x (j.succAbove k) := by
-    ext k
-    cases k using Fin.cases <;> simp
-  rw [Fin.val_succ, pow_succ, mul_neg_one, neg_smul]
-  exact congrArg (fun t ↦ -((-1 : ℤ) ^ (j : ℕ) • FreeAddCommGroup.of (⟨b, t⟩ : Σ b, _ → E b))) h
-
-/-- Prepending an entry is a contracting homotopy on the fibres where it is defined. -/
-lemma fibreD_fibreH_of (e : ∀ b, Option (E b)) (n : ℕ) {b : B} {y : E b} (hy : e b = some y)
-    (x : Fin (n + 1) → E b) :
-    fibreD (n + 1) (fibreH e (n + 1) (.of ⟨b, x⟩)) =
-      .of ⟨b, x⟩ - fibreH e n (fibreD n (.of ⟨b, x⟩)) := by
-  rw [fibreH_of e _ hy, fibreD_cons, fibreD_of, map_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_zsmul, fibreFace, fibreH_of e n hy]
-
-lemma fibreD_fibreD (n : ℕ) (z : FreeAddCommGroup (Σ b, Fin (n + 2) → E b)) :
-    fibreD n (fibreD (n + 1) z) = 0 := by
-  classical
-  induction n with
-  | zero =>
-    induction z using FreeAddCommGroup.induction_on with
-    | zero => simp
-    | of x =>
-      have h (f : Fin 0 → E x.1) : f = Fin.elim0 := Subsingleton.elim _ _
-      simp only [fibreD_of, map_sum, map_zsmul, fibreFace, h]
-      simp [Fin.sum_univ_succ]
-    | neg x h => rw [map_neg, map_neg, h, neg_zero]
-    | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
-  | succ n ih =>
-    induction z using FreeAddCommGroup.induction_on with
-    | zero => simp
-    | of x =>
-      obtain ⟨b, x⟩ := x
-      -- Use the homotopy prepending the first entry of `x` in the fibre over `b`.
-      let e : ∀ b', Option (E b') := fun b' ↦ if h : b = b' then some (h ▸ x 0) else none
-      have he : e b = some (x 0) := by simp [e]
-      -- The identity `d h = 1 - h d` extends to sums of generators over `b`.
-      have key := fibreD_fibreH_of e (n + 1) he (Fin.tail x)
-      rw [fibreH_of e _ he, Fin.cons_self_tail] at key
-      rw [key, map_sub, sub_eq_zero]
-      have h (w : FreeAddCommGroup (Σ b, Fin (n + 1) → E b)) (hw : w ∈ AddSubgroup.closure
-          (Set.range fun t : Fin (n + 1) → E b ↦ FreeAddCommGroup.of (⟨b, t⟩ : Σ b, _ → E b))) :
-          fibreD (n + 1) (fibreH e (n + 1) w) = w - fibreH e n (fibreD n w) := by
-        induction hw using AddSubgroup.closure_induction with
-        | mem w hw => obtain ⟨t, rfl⟩ := hw; exact fibreD_fibreH_of e n he t
-        | zero => simp
-        | add w w' _ _ hw hw' => simp only [map_add, hw, hw']; abel
-        | neg w _ hw => simp only [map_neg, hw]; abel
-      rw [h, ih, map_zero, sub_zero]
-      rw [fibreD_of]
-      exact sum_mem fun j _ ↦ zsmul_mem (AddSubgroup.subset_closure (Set.mem_range_self _)) _
-    | neg x h => rw [map_neg, map_neg, h, neg_zero]
-    | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
-
-/-- The free complex of a map of sets is exact in positive degrees: a cycle is a boundary. -/
-lemma exists_fibreD_eq (n : ℕ) (z : FreeAddCommGroup (Σ b, Fin (n + 1) → E b))
-    (hz : fibreD n z = 0) : ∃ y, fibreD (n + 1) y = z := by
-  classical
-  let e : ∀ b, Option (E b) := fun b ↦ if h : Nonempty (E b) then some h.some else none
-  refine ⟨fibreH e (n + 1) z, ?_⟩
-  suffices h : fibreD (n + 1) (fibreH e (n + 1) z) = z - fibreH e n (fibreD n z) by
-    rw [h, hz, map_zero, sub_zero]
-  clear hz
-  induction z using FreeAddCommGroup.induction_on with
-  | zero => simp
-  | of x =>
-    obtain ⟨b, x⟩ := x
-    have hb : Nonempty (E b) := ⟨x 0⟩
-    exact fibreD_fibreH_of e n (y := hb.some) (by simp [e, hb]) x
-  | neg x h => simp only [map_neg, h]; abel
-  | add x y hx hy => simp only [map_add, hx, hy]; abel
+/-- The free simplicial abelian group on the tuples in the fibres of a family of sets. -/
+private abbrev freeFiberTuples : SimplicialObject.Augmented AddCommGrpCat.{v} :=
+  ((SimplicialObject.Augmented.whiskering _ _).obj AddCommGrpCat.free).obj (fiberTuples E)
 
 end Types
 
@@ -214,8 +124,9 @@ abbrev CechLift {W : C} (g : W ⟶ U) : Type v :=
   Σ i : E.I₀, { s : W ⟶ E.X i // s ≫ E.f i = g }
 
 variable {E} in
-/-- Restriction of a lift along a morphism. -/
-@[expose]
+/-- Restriction of a lift along a morphism. The body is exposed because the type of the lift depends
+on the member of the family. -/
+@[expose, simps]
 def CechLift.restrict {W W' : C} (r : W' ⟶ W) {g : W ⟶ U} (x : CechLift E g) :
     CechLift E (r ≫ g) :=
   ⟨x.1, r ≫ x.2.val, by rw [Category.assoc, x.2.property]⟩
@@ -239,15 +150,16 @@ lemma CechLift.ext' {W : C} {n : ℕ} {x y : Σ g : W ⟶ U, Fin n → CechLift 
   exact congrArg _ (funext fun k ↦ CechLift.ext (h₁ k) (h₂ k))
 
 variable {E} in
-/-- Restriction of a morphism to `U` with `n` lifts along a morphism. -/
-@[expose]
+/-- Restriction of a morphism to `U` with `n` lifts along a morphism. The body is exposed because
+the type of the lifts depends on the restricted morphism. -/
+@[expose, simps]
 def cechRestrict {W W' : C} (r : W' ⟶ W) {n : ℕ} (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
     Σ g : W' ⟶ U, Fin n → CechLift E g :=
   ⟨r ≫ x.1, fun k ↦ (x.2 k).restrict r⟩
 
 /-- The presheaf whose sections over `W` are the morphisms `W ⟶ U` with `n` lifts to members of
-the family `E`. For `n = 0` this is the presheaf represented by `U`, and for `n + 1` it is the
-coproduct of the presheaves represented by the fibre products of `n + 1` members. -/
+the family `E`. It is the coproduct of the presheaves represented by the fibre products over `U` of
+`n` members of `E`, when these fibre products exist (`isColimitCechCofan`). -/
 @[expose, simps]
 def cechPresheaf (n : ℕ) : Cᵒᵖ ⥤ Type v where
   obj W := Σ g : W.unop ⟶ U, Fin n → CechLift E g
@@ -264,56 +176,110 @@ def cechPresheaf (n : ℕ) : Cᵒᵖ ⥤ Type v where
 /-- The free abelian presheaf on `cechPresheaf E n`. -/
 abbrev cechFree (n : ℕ) : Cᵒᵖ ⥤ AddCommGrpCat.{v} := cechPresheaf E n ⋙ AddCommGrpCat.free
 
-/-- The differential of the free complex of the family `E`. -/
-@[expose]
-def cechFreeD (n : ℕ) : cechFree E (n + 1) ⟶ cechFree E n where
-  app W := AddCommGrpCat.ofHom (fibreD n)
-  naturality W W' r := by
-    ext z
-    exact (map_fibreD (fun g ↦ r.unop ≫ g) (fun _ x ↦ x.restrict r.unop) n z).symm
+/-- The simplicial presheaf which in degree `n` is `cechPresheaf E (n + 1)`, with faces and
+degeneracies omitting and repeating lifts, augmented over the presheaf represented by `U`. -/
+private def cechAugmented : SimplicialObject.Augmented (Cᵒᵖ ⥤ Type v) where
+  left :=
+    { obj n := cechPresheaf E (n.unop.len + 1)
+      map φ := { app W := TypeCat.ofHom fun x ↦ ⟨x.1, x.2 ∘ φ.unop.toOrderHom⟩ } }
+  right := yoneda.obj U
+  hom := { app n := { app W := TypeCat.ofHom Sigma.fst } }
 
-lemma cechFreeD_app_apply (n : ℕ) (W : Cᵒᵖ) (z : (cechFree E (n + 1)).obj W) :
-    (cechFreeD E n).app W z = fibreD n z :=
-  rfl
+/-- The augmented simplicial abelian presheaf which is free on `cechAugmented E`. -/
+private abbrev cechFreeAugmented : SimplicialObject.Augmented (Cᵒᵖ ⥤ AddCommGrpCat.{v}) :=
+  ((SimplicialObject.Augmented.whiskering _ _).obj
+    ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free)).obj (cechAugmented E)
 
-@[reassoc]
-lemma cechFreeD_comp_cechFreeD (n : ℕ) : cechFreeD E (n + 1) ≫ cechFreeD E n = 0 := by
-  ext W z
-  exact fibreD_fibreD n _
+/-- The free complex of the family `E`, with term `cechFree E (n + 1)` in degree `n`. -/
+private abbrev cechFreeComplex : ChainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{v}) ℕ :=
+  (alternatingFaceMapComplex _).obj (cechFreeAugmented E).left
+
+/-- The free complex of `E`, evaluated at `W`, is the free complex of the family of the sets of
+lifts of the morphisms `W ⟶ U`. -/
+private def evaluationCechFreeComplexIso (W : Cᵒᵖ) :
+    (((evaluation Cᵒᵖ AddCommGrpCat.{v}).obj W).mapHomologicalComplex _).obj (cechFreeComplex E) ≅
+      (alternatingFaceMapComplex AddCommGrpCat.{v}).obj
+        (freeFiberTuples fun g : W.unop ⟶ U ↦ CechLift E g).left :=
+  (alternatingFaceMapComplexCompMapHomologicalComplexIso
+    ((evaluation Cᵒᵖ AddCommGrpCat.{v}).obj W)).app (cechFreeAugmented E).left
+
+/-- The differential of the free complex of the family `E`: the alternating sum of the maps omitting
+one of the lifts. It is a differential of Mathlib's alternating face map complex. -/
+def cechFreeD (n : ℕ) : cechFree E (n + 2) ⟶ cechFree E (n + 1) :=
+  (cechFreeComplex E).d (n + 1) n
+
+/-- The augmentation of the free complex of the family `E`, onto the free abelian presheaf on `U`.
+It forgets the lift. -/
+def cechFreeπ : cechFree E 1 ⟶ yoneda.obj U ⋙ AddCommGrpCat.free :=
+  (cechFreeAugmented E).hom.app (op ⦋0⦌)
+
+/-- On generators, `cechFreeD E n` is the alternating sum of the sections omitting one lift. -/
+lemma cechFreeD_app_of (n : ℕ) {W : C} (g : W ⟶ U) (x : Fin (n + 2) → CechLift E g) :
+    (cechFreeD E n).app (op W) (FreeAddCommGroup.of ⟨g, x⟩) =
+      ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) •
+        (FreeAddCommGroup.of ⟨g, fun k ↦ x (j.succAbove k)⟩ : (cechFree E (n + 1)).obj (op W)) := by
+  have h : cechFreeD E n = ∑ j : Fin (n + 2), (-1 : ℤ) ^ (j : ℕ) • (cechFreeAugmented E).left.δ j :=
+    alternatingFaceMapComplex_obj_d _ _
+  -- Evaluation at a section is additive in the morphism.
+  let ev : (cechFree E (n + 2) ⟶ cechFree E (n + 1)) →+ (cechFree E (n + 1)).obj (op W) :=
+    { toFun f := f.app (op W) (FreeAddCommGroup.of ⟨g, x⟩)
+      map_zero' := rfl
+      map_add' _ _ := rfl }
+  exact (congrArg ev h).trans ((map_sum ev _ _).trans (Finset.sum_congr rfl fun j _ ↦
+    (map_zsmul ev _ _).trans (congrArg _ (FreeAddCommGroup.map_of_apply _))))
+
+/-- On generators, `cechFreeπ E` forgets the lift. -/
+lemma cechFreeπ_app_of {W : C} (g : W ⟶ U) (x : Fin 1 → CechLift E g) :
+    (cechFreeπ E).app (op W) (FreeAddCommGroup.of ⟨g, x⟩) =
+      (FreeAddCommGroup.of g : (yoneda.obj U ⋙ AddCommGrpCat.free).obj (op W)) :=
+  FreeAddCommGroup.map_of_apply _
+
+@[reassoc (attr := simp)]
+lemma cechFreeD_comp_cechFreeD (n : ℕ) : cechFreeD E (n + 1) ≫ cechFreeD E n = 0 :=
+  (cechFreeComplex E).d_comp_d _ _ _
+
+@[reassoc (attr := simp)]
+lemma cechFreeD_comp_cechFreeπ : cechFreeD E 0 ≫ cechFreeπ E = 0 :=
+  AlternatingFaceMapComplex.d_comp_hom_app_zero (cechFreeAugmented E)
 
 /-- The free complex of the family `E` is exact in positive degrees, as a complex of presheaves. -/
 lemma exact_cechFreeD (n : ℕ) :
     (ShortComplex.mk _ _ (cechFreeD_comp_cechFreeD E n)).Exact := by
-  rw [ShortComplex.exact_iff_forall_function_exact]
-  refine fun W z ↦ ⟨exists_fibreD_eq n z, ?_⟩
-  rintro ⟨y, rfl⟩
-  exact fibreD_fibreD n y
+  refine (HomologicalComplex.exactAt_iff' (cechFreeComplex E) (n + 2) (n + 1) n (by simp)
+    (by simp)).1 ?_
+  rw [HomologicalComplex.exactAt_iff, ShortComplex.exact_iff_evaluation]
+  exact fun W ↦ (exactAt_iff_of_quasiIsoAt (evaluationCechFreeComplexIso E W).hom (n + 1)).2
+    (((fiberTuplesExtraDegeneracy _).map AddCommGrpCat.free).exactAt_succ n)
 
-/-- The syzygies of the free complex: short exact sequences of presheaves. -/
-lemma shortExact_cechFree_kernel (n : ℕ) :
-    (ShortComplex.mk (kernel.ι (cechFreeD E (n + 1)))
-      (kernel.lift (cechFreeD E n) _ (cechFreeD_comp_cechFreeD E n))
-      (by rw [← cancel_mono (kernel.ι _), Category.assoc, kernel.lift_ι, kernel.condition,
-        zero_comp])).ShortExact where
-  exact := by
-    refine ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ _ fun k hk ↦
-      ⟨kernel.lift _ k ?_, kernel.lift_ι _ _ _⟩)
-    rw [← kernel.lift_ι (cechFreeD E n) _ (cechFreeD_comp_cechFreeD E n), reassoc_of% hk, zero_comp]
-  mono_f := inferInstance
-  epi_g := (ShortComplex.exact_iff_epi_kernel_lift _).1 (exact_cechFreeD E n)
-
-/-- The degree zero term of the free complex is the free abelian presheaf on `U`. -/
-@[expose]
-def cechPresheafZeroIso : cechPresheaf E 0 ≅ yoneda.obj U :=
-  NatIso.ofComponents (fun W ↦ (Equiv.toIso
-    { toFun := fun x ↦ x.1
-      invFun := fun g ↦ ⟨g, Fin.elim0⟩
-      left_inv := fun x ↦ CechLift.ext' rfl (fun k ↦ k.elim0) (fun k ↦ k.elim0)
-      right_inv := fun _ ↦ rfl })) (by intros; rfl)
+/-- The free complex of the family `E` is exact in degree zero, at the kernel of the
+augmentation. -/
+lemma exact_cechFreeD_cechFreeπ :
+    (ShortComplex.mk _ _ (cechFreeD_comp_cechFreeπ E)).Exact := by
+  rw [ShortComplex.exact_iff_evaluation]
+  intro W
+  let e := evaluationCechFreeComplexIso E W
+  -- The augmentation of the free complex of the sets of lifts lands in the free group on those
+  -- morphisms to `U` which have a lift, a subgroup of the free group on all of them.
+  let i : { g : W.unop ⟶ U // Nonempty (CechLift E g) } ⟶ (W.unop ⟶ U) := TypeCat.ofHom Subtype.val
+  have : Mono i := (mono_iff_injective i).2 Subtype.val_injective
+  let φ : ShortComplex.mk _ _ (AlternatingFaceMapComplex.d_comp_hom_app_zero
+      (freeFiberTuples fun g : W.unop ⟶ U ↦ CechLift E g)) ⟶
+      (ShortComplex.mk _ _ (cechFreeD_comp_cechFreeπ E)).map ((evaluation _ _).obj W) :=
+    { τ₁ := e.inv.f 1
+      τ₂ := e.inv.f 0
+      τ₃ := AddCommGrpCat.free.map i
+      comm₁₂ := e.inv.comm 1 0
+      comm₂₃ := (Category.id_comp _).trans
+        (AddCommGrpCat.free.map_comp ((fiberTuples _).hom.app (op ⦋0⦌)) i) }
+  have : Epi φ.τ₁ := inferInstanceAs (Epi (e.inv.f 1))
+  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (e.inv.f 0))
+  have : Mono φ.τ₃ := inferInstanceAs (Mono (AddCommGrpCat.free.map i))
+  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1 
+    ((fiberTuplesExtraDegeneracy _).map AddCommGrpCat.free).exact_d_hom_app_zero
 
 variable {E} in
-/-- The wide pullback of `E.X (a 0), …, E.X (a n)` over `U`. -/
-abbrev cechProd {n : ℕ} (a : Fin n → E.I₀)
+/-- The wide pullback over `U` of the `n` members `E.X (a 0), …, E.X (a (n - 1))` of the family. -/
+abbrev cechWidePullback {n : ℕ} (a : Fin n → E.I₀)
     [HasWidePullback U (fun k ↦ E.X (a k)) fun k ↦ E.f (a k)] : C :=
   widePullback U (fun k ↦ E.X (a k)) fun k ↦ E.f (a k)
 
@@ -321,52 +287,60 @@ section
 
 variable {n : ℕ} [∀ a : Fin n → E.I₀, HasWidePullback U (fun k ↦ E.X (a k)) fun k ↦ E.f (a k)]
 
-/-- The cofan exhibiting `cechPresheaf E n` as the coproduct of the presheaves represented by the
-fibre products of `n` members of the family. -/
-@[expose]
-def cechCofan : Cofan fun a : Fin n → E.I₀ ↦ yoneda.obj (cechProd a) :=
-  Cofan.mk (cechPresheaf E n) fun a ↦
-    { app := fun W ↦ TypeCat.ofHom fun t ↦ ⟨t ≫ WidePullback.base _, fun k ↦
-        ⟨a k, t ≫ WidePullback.π _ k, by rw [Category.assoc, WidePullback.π_arrow]⟩⟩
-      naturality := fun W W' r ↦ by
-        refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
-        exact CechLift.ext' (Category.assoc _ _ _) (fun _ ↦ rfl) fun _ ↦
-          (Category.comp_id _).trans (Category.assoc _ _ _) }
+/-- The morphism from the presheaf represented by a fibre product of `n` members of the family to
+`cechPresheaf E n`, given by the structure morphism to `U` and the projections. -/
+def cechι (a : Fin n → E.I₀) : yoneda.obj (cechWidePullback a) ⟶ cechPresheaf E n where
+  app W := TypeCat.ofHom fun t ↦ ⟨t ≫ WidePullback.base _, fun k ↦
+    ⟨a k, t ≫ WidePullback.π _ k, by rw [Category.assoc, WidePullback.π_arrow]⟩⟩
+  naturality W W' r := by
+    refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
+    exact CechLift.ext' (Category.assoc _ _ _) (fun _ ↦ rfl) fun _ ↦
+      (Category.comp_id _).trans (Category.assoc _ _ _)
+
+@[simp]
+lemma cechι_app_apply (a : Fin n → E.I₀) {W : C} (t : W ⟶ cechWidePullback a) :
+    (cechι E a).app (op W) t = ⟨t ≫ WidePullback.base _, fun k ↦
+      ⟨a k, t ≫ WidePullback.π _ k, by rw [Category.assoc, WidePullback.π_arrow]⟩⟩ :=
+  (rfl)
 
 /-- The morphism to a fibre product of `n` members given by a section of `cechPresheaf E n`. -/
-abbrev cechToProd {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
-    W ⟶ cechProd fun k ↦ (x.2 k).1 :=
+abbrev cechToWidePullback {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
+    W ⟶ cechWidePullback fun k ↦ (x.2 k).1 :=
   WidePullback.lift x.1 (fun k ↦ (x.2 k).2.val) fun k ↦ (x.2 k).2.property
 
 variable {E} in
-lemma cechToProd_π {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) (j : Fin n) :
-    cechToProd E x ≫ WidePullback.π (fun k ↦ E.f (x.2 k).1) j = (x.2 j).2.val :=
+@[reassoc]
+lemma cechToWidePullback_π {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) (j : Fin n) :
+    cechToWidePullback E x ≫ WidePullback.π (fun k ↦ E.f (x.2 k).1) j = (x.2 j).2.val :=
   WidePullback.lift_π _ _ _ _ _
 
 variable {E} in
-lemma cechToProd_base {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
-    cechToProd E x ≫ WidePullback.base (fun k ↦ E.f (x.2 k).1) = x.1 :=
+@[reassoc]
+lemma cechToWidePullback_base {W : C} (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
+    cechToWidePullback E x ≫ WidePullback.base (fun k ↦ E.f (x.2 k).1) = x.1 :=
   WidePullback.lift_base _ _ _ _
 
 variable {E} in
-lemma comp_cechToProd {W W' : C} (r : W' ⟶ W) (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
-    r ≫ cechToProd E x = cechToProd E (cechRestrict r x) := by
+lemma comp_cechToWidePullback {W W' : C} (r : W' ⟶ W) (x : Σ g : W ⟶ U, Fin n → CechLift E g) :
+    r ≫ cechToWidePullback E x = cechToWidePullback E (cechRestrict r x) := by
   refine WidePullback.hom_ext _ _ _ (fun j ↦ ?_) ?_
-  · rw [Category.assoc, cechToProd_π]
-    exact (cechToProd_π (cechRestrict r x) j).symm
-  · rw [Category.assoc, cechToProd_base]
-    exact (cechToProd_base (cechRestrict r x)).symm
+  · rw [Category.assoc, cechToWidePullback_π]
+    exact (cechToWidePullback_π (cechRestrict r x) j).symm
+  · rw [Category.assoc, cechToWidePullback_base]
+    exact (cechToWidePullback_base (cechRestrict r x)).symm
 
 /-- `cechPresheaf E n` is the coproduct of the presheaves represented by the fibre products of `n`
 members of the family. -/
-def isColimitCechCofan : IsColimit (cechCofan E (n := n)) :=
+def isColimitCechCofan : IsColimit (Cofan.mk (cechPresheaf E n) (cechι E)) :=
   Cofan.IsColimit.mk _
     (fun t ↦
-      { app := fun W ↦ TypeCat.ofHom fun x ↦ (t.inj fun k ↦ (x.2 k).1).app W (cechToProd E x)
+      { app := fun W ↦ TypeCat.ofHom fun x ↦
+          (t.inj fun k ↦ (x.2 k).1).app W (cechToWidePullback E x)
         naturality := fun W W' r ↦ by
           refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
           refine Eq.trans ?_ (ConcreteCategory.congr_hom ((t.inj fun k ↦ (x.2 k).1).naturality r) _)
-          exact congrArg ((t.inj fun k ↦ (x.2 k).1).app W') (comp_cechToProd r.unop x).symm })
+          exact congrArg ((t.inj fun k ↦ (x.2 k).1).app W')
+            (comp_cechToWidePullback r.unop x).symm })
     (fun t a ↦ by
       ext W : 2
       refine ConcreteCategory.hom_ext _ _ fun s ↦ ?_
@@ -376,9 +350,10 @@ def isColimitCechCofan : IsColimit (cechCofan E (n := n)) :=
       ext W : 2
       refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
       refine Eq.trans ?_ (ConcreteCategory.congr_hom (NatTrans.congr_app
-        (hm fun k ↦ (x.2 k).1) W) (cechToProd E x))
-      refine congrArg (m.app W) (CechLift.ext' (cechToProd_base x).symm (fun _ ↦ rfl) fun k ↦ ?_)
-      exact (Category.comp_id _).trans (cechToProd_π x k).symm)
+        (hm fun k ↦ (x.2 k).1) W) (cechToWidePullback E x))
+      refine congrArg (m.app W)
+        (CechLift.ext' (cechToWidePullback_base x).symm (fun _ ↦ rfl) fun k ↦ ?_)
+      exact (Category.comp_id _).trans (cechToWidePullback_π x k).symm)
 
 end
 
@@ -397,10 +372,8 @@ abbrev cechFreeSheaf (n : ℕ) : Sheaf J AddCommGrpCat.{v} :=
 
 /-- The augmentation of the free complex of sheaves of the family `E`, onto the free abelian sheaf
 on `U`. -/
-@[expose]
 def cechFreeSheafπ : cechFreeSheaf E J 1 ⟶ (freeYonedaSheafFunctor J).obj U :=
-  (presheafToSheaf J AddCommGrpCat.{v}).map
-    (cechFreeD E 0 ≫ Functor.whiskerRight (cechPresheafZeroIso E).hom AddCommGrpCat.free)
+  (presheafToSheaf J AddCommGrpCat.{v}).map (cechFreeπ E)
 
 section
 
@@ -408,22 +381,28 @@ variable {n : ℕ} [∀ a : Fin n → E.I₀, HasWidePullback U (fun k ↦ E.X (
 
 /-- The terms of the free complex of sheaves, as a colimit cofan on the free abelian sheaves on the
 fibre products of `n` members of the family. -/
-@[expose]
 def isColimitCechFreeSheafCofan :
     IsColimit (Cofan.mk (cechFreeSheaf E J n) fun a : Fin n → E.I₀ ↦
       ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free.{v} ⋙
-        presheafToSheaf J AddCommGrpCat.{v}).map (Y := cechPresheaf E n) ((cechCofan E).inj a)) :=
+        presheafToSheaf J AddCommGrpCat.{v}).map (cechι E a)) :=
   isColimitMapCoconeCofanMkEquiv ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free.{v} ⋙
     presheafToSheaf J AddCommGrpCat.{v}) _ _ (isColimitOfPreserves
     ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free.{v} ⋙
       presheafToSheaf J AddCommGrpCat.{v}) (isColimitCechCofan E))
 
 /-- The terms of the free complex of sheaves of `E`, as a bicone on the free abelian sheaves on the
-fibre products of `n` members of the family. -/
+fibre products of `n` members of the family.
+
+The body is exposed so that the inclusions `(cechFreeSheafBicone E J).ι a` compose with morphisms
+out of `cechFreeSheaf E J n`. -/
 @[expose]
 def cechFreeSheafBicone :
-    Bicone fun a : Fin n → E.I₀ ↦ (freeYonedaSheafFunctor J).obj (cechProd a) :=
+    Bicone fun a : Fin n → E.I₀ ↦ (freeYonedaSheafFunctor J).obj (cechWidePullback a) :=
   Bicone.ofColimitCocone (isColimitCechFreeSheafCofan E J)
+
+@[simp]
+lemma cechFreeSheafBicone_pt : (cechFreeSheafBicone E J (n := n)).pt = cechFreeSheaf E J n :=
+  rfl
 
 /-- For a finite family, the terms of the free complex of sheaves are the biproducts of the free
 abelian sheaves on the fibre products of members of the family. -/
@@ -435,6 +414,7 @@ end
 
 /-- On the summand of a member of the family, the augmentation is the map induced by the structure
 morphism to `U`. -/
+@[reassoc]
 lemma cechFreeSheafBicone_ι_comp_cechFreeSheafπ
     [∀ a : Fin 1 → E.I₀, HasWidePullback U (fun k ↦ E.X (a k)) fun k ↦ E.f (a k)]
     (a : Fin 1 → E.I₀) :
@@ -444,11 +424,9 @@ lemma cechFreeSheafBicone_ι_comp_cechFreeSheafπ
     (congrArg (presheafToSheaf J AddCommGrpCat.{v}).map ?_)
   ext W : 2
   refine AddCommGrpCat.hom_ext (FreeAddCommGroup.lift_ext _ _ fun s ↦ ?_)
-  refine (congrArg (FreeAddCommGroup.map ((cechPresheafZeroIso E).hom.app W))
-    (fibreD_of 0 (((cechCofan E).inj a).app W s))).trans ?_
-  rw [Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul]
-  -- Forgetting the only lift of `s` leaves the composite of `s` with the structure morphism to `U`.
-  rfl
+  refine (congrArg ((cechFreeπ E).app W) (FreeAddCommGroup.map_of_apply s)).trans ?_
+  exact (cechFreeπ_app_of E _ _).trans
+    (FreeAddCommGroup.map_of_apply (f := (yoneda.map (WidePullback.base _)).app W) s).symm
 
 /-- The augmentation of the free complex of sheaves of a covering family is an epimorphism. -/
 lemma epi_cechFreeSheafπ
@@ -459,7 +437,7 @@ lemma epi_cechFreeSheafπ
   apply (freeYonedaSheafSectionsEquiv J U F).injective
   rw [map_zero]
   refine E.ext_of_sieve₀_mem F hE fun i ↦ ?_
-  let l : E.X i ⟶ cechProd fun _ : Fin 1 ↦ i :=
+  let l : E.X i ⟶ cechWidePullback fun _ : Fin 1 ↦ i :=
     WidePullback.lift (E.f i) (fun _ ↦ 𝟙 _) fun _ ↦ Category.id_comp _
   have hl : l ≫ WidePullback.base _ = E.f i := WidePullback.lift_base _ _ _ _
   have h₀ : F.obj.map (WidePullback.base fun _ : Fin 1 ↦ E.f i).op
@@ -482,23 +460,15 @@ theorem exists_shortExact_cechFreeSheafπ
       (w : f ≫ cechFreeSheafπ E J = 0),
         P.IsResolved N ∧ (ShortComplex.mk f (cechFreeSheafπ E J) w).ShortExact := by
   let a := presheafToSheaf J AddCommGrpCat.{v}
-  let d := cechFreeD E 0 ≫ Functor.whiskerRight (cechPresheafZeroIso E).hom AddCommGrpCat.free
-  have hd : kernel.ι (cechFreeD E 0) ≫ d = 0 := by
-    rw [← Category.assoc, kernel.condition, zero_comp]
-  have hS : (ShortComplex.mk _ _ hd).Exact :=
-    ShortComplex.exact_of_f_is_kernel _ (KernelFork.IsLimit.ofι' _ _ fun k hk ↦
-      ⟨kernel.lift _ k (by
-        rw [← cancel_mono (Functor.whiskerRight (cechPresheafZeroIso E).hom AddCommGrpCat.free),
-          Category.assoc, zero_comp]
-        exact hk), kernel.lift_ι _ _ _⟩)
   have := epi_cechFreeSheafπ E J hE
-  refine ⟨a.obj (kernel (cechFreeD E 0)), a.map (kernel.ι _), ?_, ?_, ?_⟩
-  · exact (a.map_comp _ _).symm.trans ((congrArg a.map hd).trans (a.map_zero _ _))
-  · have hK (n : ℕ) := (shortExact_cechFree_kernel E n).map_of_exact a
-    exact ⟨fun n ↦ a.obj (kernel (cechFreeD E n)), rfl, fun n ↦
-      ⟨cechFreeSheaf E J (n + 2), _, _, (ShortComplex.map _ a).zero, hP (n + 1), hK n⟩⟩
-  · exact { exact := hS.map a
-            mono_f := inferInstanceAs (Mono (a.map _))
+  have hπ := (exact_cechFreeD_cechFreeπ E).map a
+  refine ⟨kernel (cechFreeSheafπ E J), kernel.ι _, kernel.condition _, ?_, ?_⟩
+  · refine .of_shortExact hπ.shortExact_kernelι_kernelLift ?_ (hP 1)
+    exact .of_forall_shortExact (fun n ↦ kernel (a.map (cechFreeD E n))) fun n ↦
+      ⟨cechFreeSheaf E J (n + 3), _, _, _, hP (n + 2),
+        ((exact_cechFreeD E n).map a).shortExact_kernelι_kernelLift⟩
+  · exact { exact := ShortComplex.exact_kernel _
+            mono_f := inferInstance
             epi_g := this }
 
 end Sheaf

@@ -43,13 +43,17 @@ namespace TauCeti.Topology
 
 variable (X : TopCat.{u})
 
-/-- The finite coverings of a quasi-compact open set by quasi-compact open sets. -/
-@[expose]
+/-- The finite coverings of an open set by quasi-compact open sets. -/
 def finiteCompactCoverings (U : Opens X) : Set (PreZeroHypercover.{u} U) :=
-  {E | IsCompact (U : Set X) ∧ Finite E.I₀ ∧ (∀ i, IsCompact (E.X i : Set X)) ∧
-    ∀ x ∈ U, ∃ i, x ∈ E.X i}
+  {E | Finite E.I₀ ∧ (∀ i, IsCompact (E.X i : Set X)) ∧ ∀ x ∈ U, ∃ i, x ∈ E.X i}
 
 variable {X}
+
+@[simp]
+lemma mem_finiteCompactCoverings_iff {U : Opens X} {E : PreZeroHypercover.{u} U} :
+    E ∈ finiteCompactCoverings X U ↔
+      Finite E.I₀ ∧ (∀ i, IsCompact (E.X i : Set X)) ∧ ∀ x ∈ U, ∃ i, x ∈ E.X i :=
+  Iff.rfl
 
 /-- In the category of open sets, the fibre product of a nonempty finite family is its
 intersection. -/
@@ -59,24 +63,23 @@ private lemma widePullback_eq_iInf {U : Opens X} {n : ℕ} (V : Fin (n + 1) → 
     (leOfHom (WidePullback.lift (homOfLE ((iInf_le V 0).trans (leOfHom (f 0))))
       (fun k ↦ homOfLE (iInf_le V k)) fun _ ↦ Subsingleton.elim _ _))
 
-/-- On a quasi-separated space with a basis of quasi-compact open sets, the finite coverings of
-quasi-compact open sets by quasi-compact open sets satisfy the conditions of `IsFiniteCechBasis`. -/
+/-- On a quasi-separated space with a basis of quasi-compact open sets, the quasi-compact open sets
+and the finite coverings by quasi-compact open sets satisfy the conditions of
+`IsFiniteCechBasis`. -/
 theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSeparatedSpace X] :
     IsFiniteCechBasis (Opens.grothendieckTopology X) (fun U ↦ IsCompact (U : Set X))
       (finiteCompactCoverings X) where
-  finite hE := hE.2.1
+  finite hE := (mem_finiteCompactCoverings_iff.1 hE).1
   sieve₀_mem {U E} hE x hx := by
-    obtain ⟨i, hi⟩ := hE.2.2.2 x hx
+    obtain ⟨i, hi⟩ := (mem_finiteCompactCoverings_iff.1 hE).2.2 x hx
     exact ⟨E.X i, E.f i, E.sieve₀_f i, hi⟩
-  target_mem hE := hE.1
-  X_mem hE := hE.2.2.1
   hasWidePullback _ _ _ := inferInstance
   widePullback_mem {_ E} hE n a _ := by
     rw [widePullback_eq_iInf]
     rw [Opens.coe_iInf, ← Set.sInter_range]
     exact QuasiSeparatedSpace.isCompact_sInter_of_nonempty (Set.finite_range _)
       (Set.range_nonempty _) (Set.forall_mem_range.2 fun k ↦ .inl (E.X (a k)).isOpen)
-      (Set.forall_mem_range.2 fun k ↦ hE.2.2.1 _)
+      (Set.forall_mem_range.2 fun k ↦ (mem_finiteCompactCoverings_iff.1 hE).2.1 _)
   exists_sieve₀_le {U} hU S hS := by
     -- Choose a quasi-compact open neighbourhood in the sieve for each point, then finitely many.
     have h (x : X) (hx : x ∈ U) : ∃ V : Opens X, IsCompact (V : Set X) ∧ x ∈ V ∧
@@ -93,8 +96,8 @@ theorem isFiniteCechBasis_finiteCompactCoverings [PrespectralSpace X] [QuasiSepa
       { I₀ := t
         X := fun x ↦ V x
         f := fun x ↦ (f x (htU x x.property)) }
-    refine ⟨E, ⟨hU, inferInstanceAs (Finite t), fun x ↦ hVc _ (htU _ x.property),
-      fun x hx ↦ ?_⟩, ?_⟩
+    refine ⟨E, mem_finiteCompactCoverings_iff.2 ⟨inferInstanceAs (Finite t),
+      fun x ↦ hVc _ (htU _ x.property), fun x hx ↦ ?_⟩, ?_⟩
     · obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.1 (ht hx)
       exact ⟨⟨y, hy⟩, hxy⟩
     · refine (Sieve.generate_le_iff _ _).2 ?_

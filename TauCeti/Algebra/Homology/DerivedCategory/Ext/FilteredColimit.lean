@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.Algebra.Category.Grp.FilteredColimits
+public import TauCeti.CategoryTheory.ObjectProperty.Resolved
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.Ext.Biproduct
 
 /-!
 # `Ext` and filtered colimits in the second variable
@@ -28,8 +30,6 @@ projective objects.
 
 ## Main definitions
 
-* `CategoryTheory.ObjectProperty.IsResolved`: the objects `M` with an infinite resolution
-  `⋯ ⟶ X₁ ⟶ X₀ ⟶ M ⟶ 0` by objects of `P`, given by its syzygies.
 * `CategoryTheory.Abelian.Ext.IsColimitOn`: the elementwise form of `Extⁿ(M, c.pt)` being the
   filtered colimit of the groups `Extⁿ(M, K_i)`.
 
@@ -50,38 +50,6 @@ namespace CategoryTheory
 open Limits Abelian
 
 variable {A : Type u} [Category.{v} A] [Abelian A]
-
-namespace ObjectProperty
-
-/-- An object `M` is resolved by a class `P` of objects if there are short exact sequences
-`0 ⟶ Z (n + 1) ⟶ X n ⟶ Z n ⟶ 0` for all `n`, with `X n` in `P` and `Z 0 = M`. Splicing them gives
-a resolution `⋯ ⟶ X 1 ⟶ X 0 ⟶ M ⟶ 0` by objects of `P`. -/
-@[expose]
-def IsResolved (P : ObjectProperty A) : ObjectProperty A := fun M ↦
-  ∃ Z : ℕ → A, Z 0 = M ∧ ∀ n, ∃ (X : A) (f : Z (n + 1) ⟶ X) (g : X ⟶ Z n) (w : f ≫ g = 0),
-    P X ∧ (ShortComplex.mk f g w).ShortExact
-
-variable {P : ObjectProperty A}
-
-/-- A resolved object is a quotient of an object of `P` by a resolved object. -/
-lemma IsResolved.exists_shortExact {M : A} (hM : P.IsResolved M) :
-    ∃ (N X : A) (f : N ⟶ X) (g : X ⟶ M) (w : f ≫ g = 0),
-      P.IsResolved N ∧ P X ∧ (ShortComplex.mk f g w).ShortExact := by
-  obtain ⟨Z, rfl, hZ⟩ := hM
-  obtain ⟨X, f, g, w, hX, hS⟩ := hZ 0
-  exact ⟨Z 1, X, f, g, w, ⟨fun n ↦ Z (n + 1), rfl, fun n ↦ hZ (n + 1)⟩, hX, hS⟩
-
-/-- The quotient of an object of `P` by a resolved object is resolved. -/
-lemma IsResolved.of_shortExact {N X M : A} {f : N ⟶ X} {g : X ⟶ M} {w : f ≫ g = 0}
-    (hS : (ShortComplex.mk f g w).ShortExact) (hN : P.IsResolved N) (hX : P X) :
-    P.IsResolved M := by
-  obtain ⟨Z, rfl, hZ⟩ := hN
-  refine ⟨fun n ↦ Nat.casesOn n M Z, rfl, fun n ↦ ?_⟩
-  cases n with
-  | zero => exact ⟨X, f, g, w, hX, hS⟩
-  | succ n => exact hZ n
-
-end ObjectProperty
 
 namespace Abelian.Ext
 
@@ -132,27 +100,18 @@ lemma of_isBilimit [IsFiltered I] {J : Type*} [Finite J] {X : J → A} {b : Bico
     obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image i)
     let φ (j : J) : i j ⟶ k := (hk (Finset.mem_image_of_mem i (Finset.mem_univ j))).some
     refine ⟨k, (biproductAddEquiv hb (K.obj k) n).symm fun j ↦
-      (y j).comp (mk₀ (K.map (φ j))) (add_zero n), (biproductAddEquiv hb c.pt n).injective ?_⟩
-    ext j
-    have h₀ := congrFun ((biproductAddEquiv hb (K.obj k) n).apply_symm_apply fun j ↦
-      (y j).comp (mk₀ (K.map (φ j))) (add_zero n)) j
-    refine (comp_assoc_of_third_deg_zero _ _ _ (zero_add n)).symm.trans ?_
-    exact (congrArg (fun z ↦ z.comp (mk₀ (c.ι.app k)) (add_zero n)) h₀).trans
-      ((comp_mk₀_map_comp_mk₀_ι (y j) (φ j)).trans (hy j))
+      (y j).comp (mk₀ (K.map (φ j))) (add_zero n), ext_of_isBilimit hb fun j ↦ ?_⟩
+    rw [← comp_assoc_of_third_deg_zero, ← biproductAddEquiv_apply hb,
+      AddEquiv.apply_symm_apply, comp_mk₀_map_comp_mk₀_ι, hy]
   · choose k φ hφ using fun j ↦ (h j).inj i ((mk₀ (b.ι j)).comp y (zero_add n)) (by
       rw [comp_assoc_of_third_deg_zero, hy, comp_zero])
     obtain ⟨m, ψ, hψ⟩ : ∃ (m : I) (ψ : i ⟶ m), ∀ j, ∃ θ : k j ⟶ m, φ j ≫ θ = ψ := by
       obtain ⟨m, α, β, hβ⟩ := IsFiltered.wideSpan (fun j ↦ φ j)
       exact ⟨m, α, fun j ↦ ⟨β j, hβ j⟩⟩
-    refine ⟨m, ψ, (biproductAddEquiv hb (K.obj m) n).injective ?_⟩
-    rw [map_zero]
-    ext j
+    refine ⟨m, ψ, ext_of_isBilimit hb fun j ↦ ?_⟩
     obtain ⟨θ, hθ⟩ := hψ j
-    -- `biproductAddEquiv` has no computation lemma. By definition its component at `j` is
-    -- precomposition with `b.ι j`.
-    change (mk₀ (b.ι j)).comp (y.comp (mk₀ (K.map ψ)) (add_zero n)) (zero_add n) = 0
     rw [← comp_assoc_of_third_deg_zero, ← hθ, K.map_comp, ← mk₀_comp_mk₀,
-      ← comp_assoc_of_third_deg_zero, hφ, zero_comp]
+      ← comp_assoc_of_third_deg_zero, hφ, zero_comp, comp_zero]
 
 end IsColimitOn
 
