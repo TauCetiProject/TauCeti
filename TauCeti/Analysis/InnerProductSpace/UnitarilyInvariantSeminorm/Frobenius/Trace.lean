@@ -29,9 +29,8 @@ linear maps.
   `‖tr (A† B)‖ ≤ ‖A‖_F ‖B‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection`: the orthogonal projection onto
   `U` has `‖pr_U‖_F² = dim U`.
-* `TauCeti.UnitarilyInvariantSeminorm.frobenius_id`,
-  `TauCeti.UnitarilyInvariantSeminorm.frobenius_one` and
-  `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_one`: the identity of `E` has `‖1‖_F² = dim E`.
+* `TauCeti.UnitarilyInvariantSeminorm.frobenius_id` and
+  `TauCeti.UnitarilyInvariantSeminorm.frobenius_one`: the identity of `E` has `‖1‖_F = √(dim E)`.
 * `Submodule.norm_trace_starProjection_comp_le`: `‖tr (pr_U Q)‖ ≤ √(dim U) ‖Q‖_F`.
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_comp_starProjection` and
   `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_starProjection_comp`: `‖A pr_U‖_F²` and
@@ -138,11 +137,6 @@ variable (𝕜 E) in
 @[simp high]
 theorem frobenius_one : frobenius 𝕜 E E 1 = √(finrank 𝕜 E : ℝ) := by
   rw [Module.End.one_eq_id, frobenius_id]
-
-variable (𝕜 E) in
-/-- The squared Frobenius seminorm of the identity of `E` is `dim E`. -/
-theorem sq_frobenius_one : frobenius 𝕜 E E 1 ^ 2 = finrank 𝕜 E := by
-  rw [frobenius_one, Real.sq_sqrt (Nat.cast_nonneg _)]
 
 /-- The trace pairing with the orthogonal projection onto `U` has norm at most
 `√(dim U)` times the Frobenius seminorm of the paired operator. -/
