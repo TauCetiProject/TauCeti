@@ -19,6 +19,7 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.DeltaRing.RankOne
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Unramified.AdicCompletion
 import TauCeti.RingTheory.Unramified.Field
@@ -271,12 +272,7 @@ theorem completedEtaleFrobenius_bijective (hp : IsRegular (p : R))
     (quotEquivOfEq (by rw [pow_one, map_span_natCast])).trans <|
       (AdicCompletion.quotientMapPowAlgEquiv
         (Submodule.fg_span_singleton (p : R)) 1).toRingEquiv.trans (quotEquivOfEq (pow_one _))
-  have key : Bijective fun x : AdicCompletion (span {(p : R)}) R ⧸
-      span {(p : AdicCompletion (span {(p : R)}) R)} ↦ x ^ p := by
-    convert e.symm.bijective.comp ((PerfectRing.bijective_frobenius
-      (R := R ⧸ span {(p : R)}) (p := p)).comp e.bijective) using 1
-    ext x
-    simp
+  have key := (e.symm.toMulEquiv.perfectRing p).bijective_frobenius
   have hφ := hψ.isFrobeniusLift_completedEtaleFrobenius R
   refine ⟨hφ.injective ?_ key.injective, hφ.surjective key.surjective⟩
   simpa using hp.adicCompletion
