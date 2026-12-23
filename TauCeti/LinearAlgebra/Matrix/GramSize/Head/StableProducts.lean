@@ -29,6 +29,9 @@ first `j` hyperbolic pairs with parameters `p`, and let `Q_j` be the group
 * `TauCeti.GramSize.IsHead.exists_unit_mem_stableProducts_of_isFloorNear`: if moreover for every
   `i` some unit `c` with `c⁻¹` of size `i + 2` maps pairs of vectors of size `i` into `C`, then
   for `a < j` the set `𝔡_a(x, y)` contains a unit whose inverse has size `10n`, `n = ϱ + 1`.
+* `TauCeti.GramSize.stableProducts_subset_of_isFloorNear`: if the elements of `K` and the first
+  vectors of the close pairs have entries in a subring `O`, and `x` is near at `a + 1`, then
+  `𝔡_a(x, y) ⊆ O`.
 
 ## Provenance
 
@@ -39,6 +42,14 @@ These statements follow the Lean project grh-lean
 and the scaling of close pairs come from a gauge of a place datum, the last under the hypothesis
 that the inverse of the level has size `1`; here `K` is an arbitrary set of isometries of size
 `1`, and the scaling of close pairs is a hypothesis.
+
+`stableProducts_subset_of_isFloorNear` is adapted from
+`New.Floors.IntegralPlace.IsLargeLatticeData.stableProducts_subset` in
+`src/New/Spanning/Frames/FiniteDepth.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean. There
+`K` is the group of integral points of a large lattice datum and the close pairs are the
+congruent pairs; here both are arbitrary, with entries in a subring.
 -/
 
 public section
@@ -94,5 +105,41 @@ theorem IsHead.exists_unit_mem_stableProducts_of_isFloorNear (hT : IsUnit T)
   obtain ⟨c, hc, hcC⟩ := hC (8 * ϱ + 7)
   exact ⟨c, hp.mem_stableProducts_of_isFloorNear hT hK hq hx hxy hxp hxyq ha hcC,
     S.mem_of_le hc (by omega)⟩
+
+/-- **Near points have integral stable products.** Let `O` be a subring of `A`, let the elements
+of `K` have entries in `O`, and let the first vector of every close pair have entries in `O`. If
+`x` is near at `a + 1` for `K`, then `𝔡_a(x, y) ⊆ O` for every `y`. -/
+theorem stableProducts_subset_of_isFloorNear {O : Subring A} (hK : ∀ k ∈ K, ∀ i l, ⟪k⟫ i l ∈ O)
+    {C : Set ((BesselIndex ϱ κ → A) × (BesselIndex ϱ κ → A))} (hC : ∀ v ∈ C, ∀ i, v.1 i ∈ O)
+    {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)} (hx : IsFloorNear K (a + 1) x)
+    (y : GL (BesselIndex ϱ κ) A) :
+    stableProducts (splitGram ϱ T) (splitFrameVec A ϱ κ) C a x y ⊆ O := by
+  intro c hc
+  obtain ⟨ω, hω_st, rfl⟩ := mem_stableProducts_iff.1 hc
+  obtain ⟨h_orth, ω', -, hω⟩ := isStableBelow_iff.1 hω_st
+  obtain ⟨ξ, hξ, hξx⟩ := isFloorNear_iff.1 hx
+  -- `ξ ω = (ξ x) (x⁻¹ ω)` has entries in `O`, and its coordinate at `e*_a` is `⟨e_a, ω⟩`.
+  have h_int : ∀ i, (⟪ξ⟫ *ᵥ ω) i ∈ O := by
+    intro i
+    have h_eq : ⟪ξ⟫ *ᵥ ω = ⟪ξ * x⟫ *ᵥ (((x : GL (BesselIndex ϱ κ) A)⁻¹ :
+        GL (BesselIndex ϱ κ) A) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) A) *ᵥ ω := by
+      simp [Matrix.mulVec_mulVec, mul_assoc]
+    rw [h_eq, mulVec, dotProduct]
+    exact Subring.sum_mem _ fun l _ ↦ Subring.mul_mem _ (hK _ hξx i l) (hC _ hω l)
+  have h_zero (b : Fin ϱ) (hb : (b : ℕ) < a) : ω (.inr (.inr b)) = 0 := by
+    have h := star_splitFrameVec_dotProduct_splitGram_mulVec (T := T) b.isLt ω
+    rw [h_orth b hb] at h
+    exact h.symm
+  have h_coord : (⟪ξ⟫ *ᵥ ω) (.inr (.inr a)) = ω (.inr (.inr a)) := by
+    conv_rhs => rw [← Matrix.one_mulVec ω, mulVec, dotProduct]
+    rw [mulVec, dotProduct]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    by_cases hk : ∀ b : Fin ϱ, (b : ℕ) < a → k ≠ .inr (.inr b)
+    · rw [apply_eStar_of_mem_partialUnitriangularSubgroup hξ (by omega) hk]
+    · push Not at hk
+      obtain ⟨b, hb, rfl⟩ := hk
+      simp [h_zero b hb]
+  rw [star_splitFrameVec_dotProduct_splitGram_mulVec a.isLt, ← h_coord]
+  exact h_int _
 
 end TauCeti.GramSize
