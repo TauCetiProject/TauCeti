@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseChange
+import TauCeti.Algebra.Group.End
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -25,6 +26,10 @@ action on finite adelic unitary groups.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.coe_iterate_standardGaloisAction`: the iterates of the action of
+  `σ` are the actions of the powers of `σ`, on matrix entries.
+* `TauCeti.FramedHermitianSpace.standardGaloisAction_standardMap_algebraMap`: `Gal(L/K)` fixes the
+  base changes of rational points over `K`.
 * `TauCeti.FramedHermitianSpace.finiteRationalEmbedding_standardMap_algebraMap`,
   `TauCeti.FramedHermitianSpace.finiteRationalEmbedding_standardGaloisAction`: compatibility with
   the finite rational embedding.
@@ -53,17 +58,15 @@ variable (ι) in
 a homomorphism `f` of CM fields. -/
 def standardMap (f : K →+* L) :
     unitaryGroupOf (standard K ι).gram →* unitaryGroupOf (standard L ι).gram :=
-  ((GeneralLinearGroup.map f).comp (unitaryGroupOf (standard K ι).gram).subtype).codRestrict _
-    fun g ↦ by
-      let : Algebra K L := f.toAlgebra
-      have hf (x : K) : f (star x) = star (f x) := (complexConj_algebraMap K L x).symm
-      simpa using map_mem_unitaryGroupOf hf g.property
+  (MulEquiv.subgroupCongr (by rw [gram_standard, gram_standard, Matrix.map_one _ (map_zero f)
+    (map_one f)])).toMonoidHom.comp
+    (unitaryGroupOf.map fun x ↦ by rw [star_eq_complexConj, star_eq_complexConj, map_complexConj])
 
 /-- The matrix of `standardMap ι f γ` is that of `γ` with `f` applied to the entries. -/
 @[simp]
 theorem coe_standardMap (f : K →+* L) (γ : unitaryGroupOf (standard K ι).gram) :
     (standardMap ι f γ : GL ι L) = GeneralLinearGroup.map f (γ : GL ι K) :=
-  (rfl)
+  unitaryGroupOf.coe_map _ γ
 
 /-- `standardMap` of the identity is the identity. -/
 @[simp]
@@ -104,6 +107,39 @@ omit [NumberField K] [IsCMField K] in
 theorem standardGaloisAction_apply (σ : Gal(L/K)) (γ : unitaryGroupOf (standard L ι).gram) :
     standardGaloisAction K ι σ γ = standardMap ι (σ : L →+* L) γ :=
   (rfl)
+
+omit [NumberField K] [IsCMField K] in
+/-- Iterating the action of `σ` is the action of a power of `σ`. -/
+theorem iterate_standardGaloisAction_apply (σ : Gal(L/K)) (t : ℕ)
+    (δ : unitaryGroupOf (standard L ι).gram) :
+    (standardGaloisAction K ι σ)^[t] δ = standardGaloisAction K ι (σ ^ t) δ := by
+  rw [← pow_apply_eq_iterate, ← map_pow]
+
+omit [NumberField K] [IsCMField K] in
+/-- The matrix of the `t`-th iterate of the action of `σ` on `δ` is `δ` with `σ ^ t` applied to
+the entries. -/
+theorem coe_iterate_standardGaloisAction (σ : Gal(L/K)) (t : ℕ)
+    (δ : unitaryGroupOf (standard L ι).gram) :
+    ((standardGaloisAction K ι σ)^[t] δ : GL ι L) =
+      GeneralLinearGroup.map ((σ ^ t : Gal(L/K)) : L →+* L) (δ : GL ι L) := by
+  rw [iterate_standardGaloisAction_apply, standardGaloisAction_apply, coe_standardMap]
+
+/-- `Gal(L/K)` fixes the base changes of the rational points over `K`. -/
+@[simp]
+theorem standardMap_algEquiv_standardMap_algebraMap (σ : Gal(L/K))
+    (γ : unitaryGroupOf (standard K ι).gram) :
+    standardMap ι (σ : L →+* L) (standardMap ι (algebraMap K L) γ) =
+      standardMap ι (algebraMap K L) γ := by
+  rw [← MonoidHom.comp_apply, ← standardMap_comp]
+  congr 2
+  exact RingHom.ext σ.commutes
+
+/-- `Gal(L/K)` fixes the base changes of the rational points over `K`. -/
+theorem standardGaloisAction_standardMap_algebraMap (σ : Gal(L/K))
+    (γ : unitaryGroupOf (standard K ι).gram) :
+    standardGaloisAction K ι σ (standardMap ι (algebraMap K L) γ) =
+      standardMap ι (algebraMap K L) γ := by
+  simp
 
 /-- The finite rational embedding turns `standardMap` along `K → L` into the base change of finite
 adelic unitary groups. -/

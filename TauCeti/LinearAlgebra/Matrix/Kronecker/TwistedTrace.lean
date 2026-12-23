@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Twisted traces of Kronecker products of iterates
@@ -69,13 +70,6 @@ private theorem kroneckerPi_eq_submatrix [Fintype I] [Fintype J] {k : ℕ} (p : 
 
 variable [Monoid H] [Fintype J] [DecidableEq J] [∀ v, Fintype (X v)] [∀ v, DecidableEq (X v)]
 
-/-- The Kronecker product of finitely many matrix representations of a monoid. -/
-private def kroneckerPiHom (G : ∀ v, H →* Matrix (X v) (X v) R) :
-    H →* Matrix (∀ v, X v) (∀ v, X v) R where
-  toFun δ := kroneckerPi fun v ↦ G v δ
-  map_one' := by simp [kroneckerPi_one]
-  map_mul' δ ε := by simp only [map_mul, kroneckerPi_mul]
-
 /-- **The twisted trace of a Kronecker product of iterates.** Let `G v` be matrix representations of
 a monoid `H` and `ω` an endomorphism of `H`, and let `u ↦ (i u, p u)` be a bijection from `I` to
 `Fin k × J`. Let `ρ δ` be the Kronecker product over `u : I` of the matrices
@@ -94,15 +88,16 @@ theorem exists_mul_kroneckerPi_iterate [Fintype I] [DecidableEq I] {k : ℕ} [Ne
   -- After reindexing, `S` is the cyclic shift of the `k` factors `⊗ G v`.
   let A := piEquivTuple (X := X) p i h
   have hρ (δ : H) : kroneckerPi (fun u ↦ G (p u) (ω^[i u] δ)) =
-      (kroneckerPi fun t : Fin k ↦ kroneckerPiHom G (ω^[t] δ)).submatrix A A :=
-    kroneckerPi_eq_submatrix p i h fun t v ↦ G v (ω^[t] δ)
+      (kroneckerPi fun t : Fin k ↦ kroneckerPiHom G (ω^[t] δ)).submatrix A A := by
+    simp only [kroneckerPiHom_apply]
+    exact kroneckerPi_eq_submatrix p i h fun t v ↦ G v (ω^[t] δ)
   refine ⟨(permMatrixHom (Equiv.piCongrLeft' (fun _ ↦ ∀ v, X v) (finRotate k).symm)).submatrix A A,
     fun δ hδ ↦ ?_, fun δ ↦ ?_⟩
   · rw [hρ, hρ, submatrix_mul_equiv, submatrix_mul_equiv,
       permMatrixHom_finRotate_mul_kroneckerPi_iterate ω (kroneckerPiHom G) hδ]
-  · -- Reindexing does not change the trace, and `kroneckerPiHom G` is the character on the right.
-    rw [hρ, submatrix_mul_equiv]
-    exact (A.sum_comp fun x ↦ diag _ x).trans
-      (trace_permMatrixHom_finRotate_mul_kroneckerPi_iterate ω (kroneckerPiHom G) δ)
+  · -- Reindexing does not change the trace.
+    rw [hρ, submatrix_mul_equiv, ← A.symm_symm, ← reindex_apply, trace_reindex_self,
+      trace_permMatrixHom_finRotate_mul_kroneckerPi_iterate ω (kroneckerPiHom G) δ,
+      kroneckerPiHom_apply]
 
 end Matrix

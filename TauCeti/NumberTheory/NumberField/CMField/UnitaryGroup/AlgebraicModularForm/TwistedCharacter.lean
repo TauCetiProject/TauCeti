@@ -9,8 +9,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.StandardMap
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
+import TauCeti.Algebra.Group.End
 import TauCeti.LinearAlgebra.Matrix.Kronecker.TwistedTrace
-import TauCeti.NumberTheory.NumberField.CMType.InducedCyclic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
+import TauCeti.NumberTheory.NumberField.CMType.Induced.Cyclic
 
 /-!
 # Twisted characters of base changed weights
@@ -32,7 +34,7 @@ is the cyclic shift of the factors.
 
 * `TauCeti.CMType.coefficientRep_schurWeightRep_standard`: the matrix of a rational point in the
   coefficients of a weight.
-* `TauCeti.CMType.exists_trace_mul_coefficientRep_schurWeightRep_eq`: the twisted character.
+* `TauCeti.CMType.exists_trace_comp_coefficientRep_schurWeightRep_eq`: the twisted character.
 
 ## References
 
@@ -56,50 +58,31 @@ namespace TauCeti.CMType
 
 /-- **The matrix of a rational point in a weight.** On coordinates, a rational point `γ` of the
 standard definite space acts in the coefficients of the weight `(Φ, μ, e)` by the Kronecker product
-over the infinite places `v` of the Schur matrices of `conj (Φ_v γ)`. -/
+over the infinite places `v` of the matrices `schurRep (μ v) (e v)` of `conj (Φ_v γ)`, that is, its
+Schur matrices for `μ v` multiplied by the `e v`-th power of its determinant. -/
 theorem coefficientRep_schurWeightRep_standard {E : Type*} [Field E] [NumberField E] [IsCMField E]
     [DecidableEq (InfinitePlace E)] (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
     (e : InfinitePlace E → ℤ) [∀ v, DecidableEq (BoundedSSYT n (μ v))]
     (γ : unitaryGroupOf (standard E (Fin n)).gram) :
     (standard E (Fin n)).coefficientRep (Φ.schurWeightRep n μ e) γ =
       (WeylCoord.toCoords (fun _ : InfinitePlace E ↦ n) μ).symm.conj
-        (kroneckerPi fun v ↦ (schurRep (μ v) (e v)
-          (GeneralLinearGroup.map ((starRingEnd ℂ).comp (Φ.embedding v)) (γ : GL (Fin n) E)) :
+        (kroneckerPi fun v ↦ (schurRep (μ v) (e v) (GeneralLinearGroup.map
+          (ComplexEmbedding.conjugate (Φ.embedding v)) (γ : GL (Fin n) E)) :
             Matrix _ _ ℂ)).mulVecLin := by
-  -- The component of `γ` at `v`, read through the embedding `Φ_v`, is `Φ_v γ`.
-  have hcomp (v : InfinitePlace E) : GeneralLinearGroup.map (starRingEnd ℂ)
-      (Φ.unitaryAt v 1 ((standard E (Fin n)).infiniteRationalEmbedding γ) : GL (Fin n) ℂ) =
-        GeneralLinearGroup.map ((starRingEnd ℂ).comp (Φ.embedding v)) (γ : GL (Fin n) E) := by
-    ext i j
-    simp
   refine LinearMap.ext fun ξ ↦ WeylCoord.ext ?_
-  rw [coefficientRep_apply, coords_schurWeightRep_apply, coe_prodSchurRep_eq_kroneckerPi]
-  simp only [hcomp, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, mulVecLin_apply,
+  rw [coords_coefficientRep_schurWeightRep_standard, coe_prodSchurRep_eq_kroneckerPi]
+  simp only [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, mulVecLin_apply,
     WeylCoord.toCoords_apply, WeylCoord.toCoords_symm_apply]
 
 variable {K L : Type*} [Field K] [NumberField K] [IsCMField K] [Field L] [NumberField L]
   [IsCMField L] [Algebra K L] {n : ℕ}
-
-omit [NumberField K] [IsCMField K] in
-/-- The matrix of the `t`-th iterate of the Galois action of `σ` on a rational point `δ` is `δ` with
-`σ ^ t` applied to the entries. -/
-private theorem coe_iterate_standardGaloisAction (σ : Gal(L/K)) (t : ℕ)
-    (δ : unitaryGroupOf (standard L (Fin n)).gram) :
-    (((standardGaloisAction K (Fin n) σ)^[t] δ :
-      unitaryGroupOf (standard L (Fin n)).gram) : GL (Fin n) L) =
-      GeneralLinearGroup.map ((σ ^ t : Gal(L/K)) : L →+* L) (δ : GL (Fin n) L) := by
-  have h : (standardGaloisAction K (Fin n) σ)^[t] δ = standardGaloisAction K (Fin n) (σ ^ t) δ := by
-    induction t with
-    | zero => simp
-    | succ t ih => rw [Function.iterate_succ_apply', ih, pow_succ', map_mul, MulAut.mul_apply]
-  rw [h, standardGaloisAction_apply, coe_standardMap]
 
 /-- **Twisted characters of a base changed weight.** Let `L / K` be a cyclic extension of CM fields,
 `σ` a generator of `Gal(L/K)`, and `(Φ, μ, e)` a weight over `K`. Let `ρ_L` be the representation of
 the rational points over `L` on the coefficients of the base changed weight. Some `s` satisfies
 `s ∘ ρ_L δ = ρ_L (σ δ) ∘ s`, and the trace of `s ∘ ρ_L δ` is the character of `(Φ, μ, e)` at `γ`
 whenever the twisted norm `δ * σ δ * ⋯ * σ^([L : K] - 1) δ` is the image of `γ`. -/
-theorem exists_trace_mul_coefficientRep_schurWeightRep_eq [IsGalois K L]
+theorem exists_trace_comp_coefficientRep_schurWeightRep_eq [IsGalois K L]
     [DecidableEq (InfinitePlace K)] [DecidableEq (InfinitePlace L)] (Φ : CMType K)
     (μ : InfinitePlace K → YoungDiagram) (e : InfinitePlace K → ℤ)
     [∀ v, DecidableEq (BoundedSSYT n (μ v))] {σ : Gal(L/K)} (hσ : Subgroup.zpowers σ = ⊤) :
@@ -117,15 +100,15 @@ theorem exists_trace_mul_coefficientRep_schurWeightRep_eq [IsGalois K L]
   let φ (v : InfinitePlace K) : L →+* ℂ := ComplexEmbedding.lift L (Φ.embedding v)
   have hφ (v : InfinitePlace K) : (φ v).comp (algebraMap K L) = Φ.embedding v :=
     ComplexEmbedding.lift_comp_algebraMap L _
-  obtain ⟨i, hbij, hi⟩ := Φ.exists_bijective_embedding_induced hσ hφ
+  obtain ⟨i, hbij, hi⟩ := Φ.exists_bijective_embedding_induced_of_zpowers_eq_top hσ hφ
   let ω := (standardGaloisAction K (Fin n) σ).toMonoidHom
   -- `G v` is the representation of the weight at `v`, read through `φ v`.
   let G (v : InfinitePlace K) : unitaryGroupOf (standard L (Fin n)).gram →*
       Matrix (BoundedSSYT n (μ v)) (BoundedSSYT n (μ v)) ℂ :=
     (Units.coeHom _).comp ((schurRep (μ v) (e v)).comp
-      ((GeneralLinearGroup.map ((starRingEnd ℂ).comp (φ v))).comp (Subgroup.subtype _)))
+      ((GeneralLinearGroup.map (ComplexEmbedding.conjugate (φ v))).comp (Subgroup.subtype _)))
   have hG (v : InfinitePlace K) (δ : unitaryGroupOf (standard L (Fin n)).gram) :
-      G v δ = (schurRep (μ v) (e v) (GeneralLinearGroup.map ((starRingEnd ℂ).comp (φ v))
+      G v δ = (schurRep (μ v) (e v) (GeneralLinearGroup.map (ComplexEmbedding.conjugate (φ v))
         (δ : GL (Fin n) L)) : Matrix _ _ ℂ) := rfl
   obtain ⟨S, hS, hS_trace⟩ := exists_mul_kroneckerPi_iterate _ i hbij G ω
   have hω_coe (t : ℕ) (δ : unitaryGroupOf (standard L (Fin n)).gram) :
@@ -138,13 +121,12 @@ theorem exists_trace_mul_coefficientRep_schurWeightRep_eq [IsGalois K L]
       c.conj (kroneckerPi fun u ↦ G (u.comap (algebraMap K L)) (ω^[i u] δ)).mulVecLin := by
     refine (coefficientRep_schurWeightRep_standard _ n _ _ δ).trans ?_
     refine congrArg (fun A ↦ c.conj (kroneckerPi A).mulVecLin) (funext fun u ↦ ?_)
-    rw [hG, hi u, hω_coe, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
-      RingHom.comp_assoc]
+    rw [hG, hi u, hω_coe, ← GeneralLinearGroup.map_comp_apply,
+      ← GeneralLinearGroup.map_comp, ComplexEmbedding.conjugate_comp]
   have hω (δ : unitaryGroupOf (standard L (Fin n)).gram) : ω^[finrank K L] δ = δ := by
-    refine Subtype.ext ((hω_coe _ δ).trans ?_)
-    rw [← IsGalois.card_aut_eq_finrank, pow_card_eq_one']
-    ext a b
-    simp
+    rw [← (orderOf_eq_card_of_zpowers_eq_top hσ).trans (IsGalois.card_aut_eq_finrank K L)]
+    simpa only [ω, MulEquiv.coe_toMonoidHom] using
+      (standardGaloisAction K (Fin n)).iterate_mulAut_orderOf_apply σ δ
   refine ⟨c.conj S.mulVecLin, fun δ ↦ ?_, fun δ γ h ↦ ?_⟩
   · rw [hρ, hρ, ← LinearEquiv.conj_comp, ← LinearEquiv.conj_comp, ← mulVecLin_mul, ← mulVecLin_mul,
       hS δ (hω δ)]
@@ -154,6 +136,7 @@ theorem exists_trace_mul_coefficientRep_schurWeightRep_eq [IsGalois K L]
       hS_trace, coefficientRep_schurWeightRep_standard, LinearMap.trace_conj', trace_mulVecLin_eq]
     refine congrArg (fun A ↦ (kroneckerPi A).trace) (funext fun v ↦ ?_)
     rw [hG, show ω.twistedNorm (finrank K L) δ = _ from h, coe_standardMap,
-      ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, RingHom.comp_assoc, hφ]
+      ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
+      ComplexEmbedding.conjugate_comp, hφ]
 
 end TauCeti.CMType
