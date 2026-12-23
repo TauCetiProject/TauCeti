@@ -176,7 +176,7 @@ theorem constantTerm_pairWeilRep_rationalEmbedding_mul {γ : unitaryGroupOf S.gr
           γ.val.val.map (algebraMap E 𝔸[E])) r.1 r.2)
         (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
   -- `k = δ ⊗ (γ⁻¹)ᵀ` is the rational isometry `x ↦ δ x γ⁻¹` of `Hom(S, T)`.
-  set k := S.homIsometry T γ δ
+  set k := S.homIsometry T (γ, δ)
   have hk : k.val.val = δ.val.val ⊗ₖ (γ⁻¹.val.val)ᵀ := by
     simp only [k, coe_homIsometry, GeneralLinearGroup.coe_kroneckerHom,
       GeneralLinearGroup.coe_inverseTranspose, InvMemClass.coe_inv]
@@ -185,7 +185,7 @@ theorem constantTerm_pairWeilRep_rationalEmbedding_mul {γ : unitaryGroupOf S.gr
       GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose, inv_inv]
   have hγ' : RaisesDegree e 0 γ⁻¹.val.val := by simpa using hγ.inv
   rw [pairWeilRep_mul_of_mem_rationalPoints W a b h₄ h₇ (S.rationalEmbedding_mem_rationalPoints γ)
-      (T.rationalEmbedding_mem_rationalPoints δ), ← rationalEmbedding_homIsometry,
+      (T.rationalEmbedding_mem_rationalPoints δ), ← S.rationalEmbedding_homIsometry T (γ, δ),
     (S.hom T).constantTerm_dataWeilRep_rationalEmbedding W h₄ h₇ hdeg hθ ν (γ := k)]
   · have hw : k⁻¹.val.val.map (algebraMap E 𝔸[E]) *ᵥ (fun r : n' × n ↦ w r.1 r.2) = fun r ↦
         (δ⁻¹.val.val.map (algebraMap E 𝔸[E]) * w * γ.val.val.map (algebraMap E 𝔸[E])) r.1 r.2 := by

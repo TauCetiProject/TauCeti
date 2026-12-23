@@ -44,7 +44,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
 /-- The splitting of `Hom(V, T)` induced by the splitting moved by a rational isometry `γ` of `V`
 is the induced splitting moved by the rational isometry `x ↦ x γ⁻¹` of `Hom(V, T)`, that is
 `1 ⊗ (γ⁻¹)ᵀ`. -/
-theorem homSource_smul : (γ • D).homSource T = V.homIsometry T γ 1 • D.homSource T := by
+theorem homSource_smul : (γ • D).homSource T = V.homIsometry T (γ, 1) • D.homSource T := by
   refine IsotropicSplitting.ext ?_ ?_ ?_ <;>
     simp [GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_inverseTranspose,
       transpose_mul, ← mul_kronecker_mul]
