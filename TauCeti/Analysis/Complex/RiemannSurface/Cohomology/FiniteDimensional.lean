@@ -81,12 +81,10 @@ it embeds in `H¹(X, 𝒪(V))`. -/
 theorem finite_homology_one_cechComplex_holomorphicSectionSheaf [CompactSpace X] [T2Space X]
     {ι : Type} {U : ι → Opens (TopCat.of X)} (hU : IsOpenCover U) :
     Module.Finite ℂ (((cechComplexFunctor U).obj
-      (holomorphicSectionSheaf 𝓘(ℂ) F V).obj).homology 1) := by
-  refine Module.Finite.of_injective ((toCechCohomology (ModuleCat.{0} ℂ) 1 U hU).app
-    (holomorphicSectionSheaf 𝓘(ℂ) F V).obj).hom ((injective_iff_map_eq_zero _).2 fun x hx ↦ ?_)
-  obtain ⟨c, rfl⟩ := CechOne.toHomology_surjective _ U x
-  exact (CechOne.toHomology_eq_zero_iff _ U c).2
-    ((CechOne.toCechCohomology_toHomology_eq_zero_iff _ hU c).1 hx)
+      (holomorphicSectionSheaf 𝓘(ℂ) F V).obj).homology 1) :=
+  Module.Finite.of_injective ((toCechCohomology (ModuleCat.{0} ℂ) 1 U hU).app
+    (holomorphicSectionSheaf 𝓘(ℂ) F V).obj).hom
+      (CechOne.toCechCohomology_app_injective (holomorphicSectionSheaf 𝓘(ℂ) F V) hU)
 
 /-- **Finiteness of `H¹(X, 𝒪)`** (Forster 14.9). On a compact Hausdorff Riemann surface the first
 Čech cohomology of the holomorphic structure sheaf is a finite-dimensional complex vector space:

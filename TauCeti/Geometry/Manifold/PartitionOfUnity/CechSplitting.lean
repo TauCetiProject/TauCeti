@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.PartitionOfUnity.CechSplitting
 
 /-!
@@ -90,12 +91,9 @@ theorem contMDiffOn_finsum_smul_section (hρ : ρ.IsSubordinate U) (hUo : ∀ i,
 `contMDiffOn_finsum_smul_section` for the trivial bundle. -/
 theorem contMDiffOn_finsum_smul (hρ : ρ.IsSubordinate U) (hUo : ∀ i, IsOpen (U i))
     {W : Set M} {g : ι → M → F} (hg : ∀ i, ContMDiffOn I 𝓘(ℝ, F) n (g i) (U i ∩ W)) :
-    ContMDiffOn I 𝓘(ℝ, F) n (fun x ↦ ∑ᶠ i, ρ i x • g i x) W := by
-  have htriv {W : Set M} {f : M → F} : CMDiff[W] n (T% (f : Π x, Trivial M F x)) ↔
-      ContMDiffOn I 𝓘(ℝ, F) n f W := forall₂_congr fun x _ ↦ by
-    rw [Bundle.contMDiffWithinAt_section_iff]
-    simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply]
-  exact htriv.1 (hρ.contMDiffOn_finsum_smul_section hUo fun i ↦ htriv.2 (hg i))
+    ContMDiffOn I 𝓘(ℝ, F) n (fun x ↦ ∑ᶠ i, ρ i x • g i x) W :=
+  Trivial.contMDiffOn_section_iff.1 (hρ.contMDiffOn_finsum_smul_section hUo fun i ↦
+    Trivial.contMDiffOn_section_iff.2 (hg i))
 
 end SmoothPartitionOfUnity.IsSubordinate
 
