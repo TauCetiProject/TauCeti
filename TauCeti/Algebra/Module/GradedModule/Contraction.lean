@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.DirectSum.Supported
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -205,27 +206,21 @@ theorem piece_le_comap_contractSubmodule {φ : M →ₗ[R] N} (hφ : ∀ i, G.pi
     (f : κ → ι) (j : κ) : G.piece (f j) ≤ (H.contractSubmodule f).comap φ := fun _ hx =>
   H.piece_le_contractSubmodule f j (hφ _ hx)
 
-/-- A vector of the contraction of `N` in the image of a degree-preserving map `φ` is the image of a
-vector of the contraction of `M`. -/
-private theorem exists_mem_contractSubmodule {φ : M →ₗ[R] N}
-    (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ) (f : κ → ι) (x : M)
-    (hx : φ x ∈ H.contractSubmodule f) : ∃ y ∈ G.contractSubmodule f, φ y = φ x := by
-  have hG : G.contractSubmodule f = ⨆ i : Set.range f, G.piece i := (iSup_range' _ f).symm
-  have hH : H.contractSubmodule f = ⨆ i : Set.range f, H.piece i := (iSup_range' _ f).symm
-  refine ⟨DirectSum.supportedProj G.piece (Set.range f) x,
-    hG ▸ DirectSum.supportedProj_mem_iSup _ _ _, ?_⟩
-  rw [hH] at hx
-  rw [DirectSum.map_supportedProj φ (e := id) (fun i x hx => hφ i hx) (fun _ => Iff.rfl) x]
-  exact DirectSum.supportedProj_eq_self hx
+/-- A degree-preserving map `φ` carries the contraction of `M` onto the part of the contraction of
+`N` in the range of `φ`. -/
+private theorem map_contractSubmodule {φ : M →ₗ[R] N}
+    (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ) (f : κ → ι) :
+    (G.contractSubmodule f).map φ = LinearMap.range φ ⊓ H.contractSubmodule f := by
+  simpa [contractSubmodule, iSup_range'] using LinearMap.isStrict_iff.1
+    (φ.isStrict_iSup_preimage (e := id) G.isInternal.submodule_iSup_eq_top
+      fun i _ hx => hφ i hx) (Set.range f)
 
 /-- The contraction of a surjective degree-preserving map is surjective. -/
 theorem contractMap_surjective {φ : M →ₗ[R] N} (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ)
     (h : Function.Surjective φ) (f : κ → ι) :
-    Function.Surjective (φ.contractMap (piece_le_comap_contractSubmodule hφ f)) := by
-  rintro ⟨y, hy⟩
-  obtain ⟨x, rfl⟩ := h y
-  obtain ⟨z, hz, hzx⟩ := exists_mem_contractSubmodule hφ f x hy
-  exact ⟨⟨z, hz⟩, Subtype.ext hzx⟩
+    Function.Surjective (φ.contractMap (piece_le_comap_contractSubmodule hφ f)) :=
+  (LinearMap.surjective_restrict_iff _).2 <| by
+    rw [map_contractSubmodule hφ, LinearMap.range_eq_top.2 h, top_inf_eq]
 
 /-- **Contraction is exact**: if the pair `φ`, `ψ` is exact, `φ` preserves degrees and `ψ` carries
 every `N_(f j)` into a contraction of `P`, then the pair of induced maps is exact. -/
@@ -233,14 +228,9 @@ theorem exact_contractMap {κ' ι' : Type*} [DecidableEq ι'] {K : InternalGradi
     {f : κ → ι} {f' : κ' → ι'} {φ : M →ₗ[R] N} {ψ : N →ₗ[R] P}
     (hφ : ∀ i, G.piece i ≤ (H.piece i).comap φ)
     (hψ : ∀ j, H.piece (f j) ≤ (K.contractSubmodule f').comap ψ) (h : Function.Exact φ ψ) :
-    Function.Exact (φ.contractMap (piece_le_comap_contractSubmodule hφ f)) (ψ.contractMap hψ) := by
-  rintro ⟨y, hy⟩
-  refine ⟨fun h0 => ?_, ?_⟩
-  · obtain ⟨x, rfl⟩ := (h y).1 (congrArg Subtype.val h0)
-    obtain ⟨z, hz, hzx⟩ := exists_mem_contractSubmodule hφ f x hy
-    exact ⟨⟨z, hz⟩, Subtype.ext hzx⟩
-  · rintro ⟨x, hx⟩
-    exact Subtype.ext ((h y).2 ⟨x, congrArg Subtype.val hx⟩)
+    Function.Exact (φ.contractMap (piece_le_comap_contractSubmodule hφ f)) (ψ.contractMap hψ) :=
+  (LinearMap.exact_restrict_iff _ _).2 <| by
+    rw [map_contractSubmodule hφ, LinearMap.exact_iff.1 h, inf_comm]
 
 end Homogeneous
 
