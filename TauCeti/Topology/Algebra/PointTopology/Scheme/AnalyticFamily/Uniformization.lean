@@ -454,27 +454,43 @@ theorem continuous_of_complex {e : V →+ Additive (Points (R := ℂ) A.hom)}
     obtain ⟨-, -, -, hz, -⟩ := isUniformization_complex_iff.1 h
     exact (hz z).isAnalyticFamilyAt.continuousAt
 
+/-- The quotient of the source of a uniformisation of the complex points by its kernel is
+compact. -/
+theorem compactSpace_quotient_ker [FiniteDimensional ℂ V]
+    {e : V →+ Additive (Points (R := ℂ) A.hom)} (h : IsUniformization e) :
+    CompactSpace (V ⧸ e.ker) :=
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
+  inferInstance
+
+/-- The bijection `V / ker e ≃ A(ℂ)` induced by a uniformisation of the complex points is
+continuous. -/
+theorem continuous_quotientKerEquivOfSurjective {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) :
+    Continuous (QuotientAddGroup.quotientKerEquivOfSurjective e h.surjective) :=
+  h.continuous_of_complex.quotient_lift _
+
 /-- **The complex points as a torus.** A uniformisation `e` of the complex points of a group
 scheme `A`, by a finite-dimensional space `V`, induces an isomorphism of topological groups
 `V / ker e ≃ A(ℂ)`. -/
 noncomputable def quotientKerEquiv [FiniteDimensional ℂ V]
     {e : V →+ Additive (Points (R := ℂ) A.hom)} (h : IsUniformization e) :
     V ⧸ e.ker ≃ₜ+ Additive (Points (R := ℂ) A.hom) :=
-  have := h.discreteTopology_ker
-  have := h.isZLattice_toIntSubmodule_ker
-  have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
+  have := h.compactSpace_quotient_ker
   -- The points are a Kolmogorov topological group, hence Hausdorff.
   have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
     inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
-  let E := QuotientAddGroup.quotientKerEquivOfSurjective e h.surjective
-  .ofBijectiveOfCompact E (h.continuous_of_complex.quotient_lift _) E.bijective
+  .ofBijectiveOfCompact _ h.continuous_quotientKerEquivOfSurjective (AddEquiv.bijective _)
 
 /-- The isomorphism `V / ker e ≃ A(ℂ)` sends the class of `v` to `e v`. -/
 @[simp]
 theorem quotientKerEquiv_mk [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
     (h : IsUniformization e) (v : V) : h.quotientKerEquiv (QuotientAddGroup.mk v) = e v := by
-  rw [quotientKerEquiv, ContinuousAddEquiv.coe_ofBijectiveOfCompact]
-  exact QuotientAddGroup.kerLift_mk e v
+  have := h.compactSpace_quotient_ker
+  have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
+    inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
+  simp [quotientKerEquiv]
 
 /-- **The torsion count of a uniformised group.** If `e` uniformises a commutative group scheme
 `A` by a finite-dimensional space `V`, then for every integer `m` the `Nat.card` of the points of
