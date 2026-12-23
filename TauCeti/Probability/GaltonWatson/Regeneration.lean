@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Regeneration
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Independence.DrawShift
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Regeneration of the forest height process
@@ -50,21 +51,20 @@ theorem forestWalkFiltration_def :
     forestWalkFiltration = Filtration.natural (fun n x ↦ forestWalk x n)
       (fun n ↦ ((measurable_pi_apply n).comp measurable_forestWalk).stronglyMeasurable) := (rfl)
 
-/-- At time `n` the walk reveals exactly the offspring numbers at indices below `n`. -/
-@[simp]
-theorem forestWalkFiltration_apply (n : ℕ) :
-    forestWalkFiltration n = drawFiltration (fun i (x : ℕ → ℕ) ↦ x i) measurable_pi_apply n := by
-  rw [forestWalkFiltration_def, Filtration.natural, drawFiltration_apply]
+/-- The walk history is the filtration of past offspring draws. -/
+theorem forestWalkFiltration_eq_drawFiltration :
+    forestWalkFiltration = drawFiltration (fun i (x : ℕ → ℕ) ↦ x i) measurable_pi_apply := by
   apply le_antisymm
-  · exact iSup_le fun k ↦ iSup_le fun hk ↦ measurable_iff_comap_le.mp
-      ((dependsOn_forestWalk hk).measurable_cylinderEvents (finite_Iio n))
-  · refine iSup_le fun j ↦ iSup_le fun hj ↦ measurable_iff_comap_le.mp ?_
-    have hw (k : ℕ) (hk : k ≤ n) :
-        Measurable[forestWalkFiltration n] (fun x ↦ forestWalk x k) := by
+  · rw [forestWalkFiltration_def]
+    apply (Filtration.natural_le_iff _ _ _).mpr
+    intro n
+    rw [drawFiltration_apply]
+    exact (dependsOn_forestWalk le_rfl).measurable_cylinderEvents (finite_Iio n)
+  · apply (drawFiltration_le_iff _).mpr
+    intro j
+    have hw : Adapted forestWalkFiltration (fun n x ↦ forestWalk x n) := by
       rw [forestWalkFiltration_def]
-      exact (Filtration.stronglyAdapted_natural (u := fun n x ↦ forestWalk x n)
-        (fun i ↦ ((measurable_pi_apply i).comp measurable_forestWalk).stronglyMeasurable))
-        |>.adapted.measurable_le hk
+      exact (Filtration.stronglyAdapted_natural _).adapted
     have he : (fun x : ℕ → ℕ ↦ x j) =
         fun x ↦ (forestWalk x (j + 1) - forestWalk x j + 1).toNat := by
       funext x
@@ -72,12 +72,13 @@ theorem forestWalkFiltration_apply (n : ℕ) :
       omega
     rw [he]
     exact (measurable_of_countable Int.toNat).comp
-      (((hw (j + 1) hj).sub (hw j (le_of_lt hj))).add_const 1)
+      (((hw (j + 1)).sub (hw.measurable_le (Nat.le_succ j))).add_const 1)
 
-/-- The walk history is the filtration of past offspring draws. -/
-theorem forestWalkFiltration_eq_drawFiltration :
-    forestWalkFiltration = drawFiltration (fun i (x : ℕ → ℕ) ↦ x i) measurable_pi_apply :=
-  Filtration.ext (funext forestWalkFiltration_apply)
+/-- At time `n` the walk reveals exactly the offspring numbers at indices below `n`. -/
+@[simp]
+theorem forestWalkFiltration_apply (n : ℕ) :
+    forestWalkFiltration n = drawFiltration (fun i (x : ℕ → ℕ) ↦ x i) measurable_pi_apply n := by
+  rw [forestWalkFiltration_eq_drawFiltration]
 
 /-- Height at each vertex is measurable with respect to the walk history at that vertex. -/
 theorem adapted_forestHeight : Adapted forestWalkFiltration (fun n x ↦ forestHeight x n) := by

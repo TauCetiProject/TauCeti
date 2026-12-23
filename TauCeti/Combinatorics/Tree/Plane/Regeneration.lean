@@ -28,14 +28,13 @@ open Finset
 
 /-- The minimum height between two times counts exactly the ancestors of the second
 vertex strictly before the first time. -/
-theorem inf'_forestHeight_eq_card_filter (x : ℕ → ℕ) {i n : ℕ} (hin : i ≤ n) :
+theorem inf'_forestHeight_eq_card_ancestorsBefore (x : ℕ → ℕ) {i n : ℕ} (hin : i ≤ n) :
     (Icc i n).inf' (nonempty_Icc.mpr hin) (forestHeight x) =
-      ((range i).filter fun j ↦ ∀ l ∈ Icc j n, forestWalk x j ≤ forestWalk x l).card := by
+      (ancestorsBefore x i n).card := by
   -- At the first minimum of the walk no vertex since the cut is a strict ancestor.
   obtain ⟨t, ht, hmin⟩ :=
     exists_lexMin (Icc i n) (nonempty_Icc.mpr hin) (forestWalk x) id
   obtain ⟨hit, htn⟩ := mem_Icc.mp ht
-  rw [← ancestorsBefore_def]
   apply le_antisymm
   · refine (inf'_le _ ht).trans ?_
     rw [forestHeight_eq_card_ancestorsBefore]
@@ -68,8 +67,9 @@ theorem restartedForestHeight_eq (x : ℕ → ℕ) (i : ℕ) :
     restartedForestHeight x i = forestHeight (fun j ↦ x (i + j)) := by
   funext k
   rw [restartedForestHeight_def]
-  rw [inf'_forestHeight_eq_card_filter x (Nat.le_add_right i k)]
-  simp only [forestHeight_def, card_filter, sum_range_add, Nat.add_sub_cancel_left]
+  rw [inf'_forestHeight_eq_card_ancestorsBefore x (Nat.le_add_right i k)]
+  simp only [ancestorsBefore_def, forestHeight_def, card_filter, sum_range_add,
+    Nat.add_sub_cancel_left]
   refine sum_congr rfl fun j _ ↦ ?_
   have h : (∀ l ∈ Icc (i + j) (i + k), forestWalk x (i + j) ≤ forestWalk x l) ↔
       ∀ l ∈ Icc j k, forestWalk (fun a ↦ x (i + a)) j ≤ forestWalk (fun a ↦ x (i + a)) l := by
