@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.Dual.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.LinearAlgebra.Coevaluation
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
@@ -71,6 +73,12 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   a set of functionals separating points separate points.
 * `Module.Dual.ker_baseChange`: over a flat coefficient algebra, the kernel of a base-changed
   functional is the base change of its kernel.
+* `TauCeti.Module.Dual.distribBaseChange_symm_lTensor_coevaluationTensor`: for a finite
+  projective module, the coevaluation tensor of the scalar extension is the scalar extension
+  `1 ⊗ coevaluationTensor R M` of the coevaluation tensor.
+* `TauCeti.Module.Dual.baseChange_contractLeft_tmulBaseChange`: the scalar extension of the
+  contraction `φ ⊗ m ↦ φ m` evaluates a product of scalar-extended vectors by
+  `baseChangeEvaluation`.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
   `IsBaseChange.toDualBaseChange` on two pure tensors, in simp normal form.
 
@@ -293,7 +301,57 @@ theorem baseChangeEvaluationEquiv_toLinearMap :
       baseChangeEvaluation (R := R) (M := M) (A := A) :=
   LinearMap.ext baseChangeEvaluationEquiv_apply
 
+/-- **The coevaluation tensor commutes with scalar extension.** For a finite projective
+`R`-module `M`, the coevaluation tensor of `A ⊗[R] M` over `A` (the tensor corresponding to the
+identity), read in `A ⊗[R] (M ⊗[R] Module.Dual R M)` through `baseChangeEvaluationEquiv` and
+`distribBaseChange`, is `1 ⊗ coevaluationTensor R M`. When `M` has a basis `eᵢ`, this is
+`1 ⊗ ∑ eᵢ ⊗ eᵢ^∨` (`Module.Basis.coevaluationTensor_eq_sum`). -/
+theorem distribBaseChange_symm_lTensor_coevaluationTensor :
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R A M (Module.Dual R M)).symm
+        ((baseChangeEvaluationEquiv (R := R) (A := A) (M := M)).symm.toLinearMap.lTensor
+          (A ⊗[R] M) (coevaluationTensor A (A ⊗[R] M))) =
+      1 ⊗ₜ[R] coevaluationTensor R M := by
+  let e := baseChangeEvaluationEquiv (R := R) (A := A) (M := M)
+  -- On `1 ⊗ m`, contracting the image of `1 ⊗ t` under `e` gives the scalar extension of the
+  -- contraction of `t`; for the coevaluation tensor both contractions are the identity.
+  have key (t : M ⊗[R] Module.Dual R M) (m : M) :
+      dualTensorHom A (A ⊗[R] M) (A ⊗[R] M) (TensorProduct.comm A _ _
+        (e.toLinearMap.lTensor (A ⊗[R] M)
+          (TensorProduct.AlgebraTensorModule.distribBaseChange R A M (Module.Dual R M)
+            (1 ⊗ₜ[R] t)))) (1 ⊗ₜ[R] m) =
+        1 ⊗ₜ[R] dualTensorHom R M M (TensorProduct.comm R _ _ t) m := by
+    induction t using TensorProduct.inductionOn with
+    | tmul n φ =>
+      simp [e, baseChangeEvaluation_tmul, Algebra.smul_def, TensorProduct.smul_tmul']
+    | add t t' ht ht' => simp only [TensorProduct.tmul_add, map_add, LinearMap.add_apply, ht, ht']
+  have hA : coevaluationTensor A (A ⊗[R] M) = e.toLinearMap.lTensor (A ⊗[R] M)
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R A M (Module.Dual R M)
+        (1 ⊗ₜ[R] coevaluationTensor R M)) := by
+    apply (TensorProduct.comm A (A ⊗[R] M) (Module.Dual A (A ⊗[R] M))).injective
+    apply dualTensorHom_bijective.1
+    rw [dualTensorHom_comm_coevaluationTensor]
+    ext m
+    simp [key]
+  rw [hA, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp, LinearEquiv.symm_comp,
+    LinearMap.lTensor_id, LinearMap.id_apply, LinearEquiv.symm_apply_apply]
+
 end FiniteProjective
+
+/-- Scalar extension of the contraction `φ ⊗ m ↦ φ m` evaluates the product
+`TensorProduct.AlgebraTensorModule.tmulBaseChange` of `y : A ⊗[R] Module.Dual R M` and
+`x : A ⊗[R] M` by the scalar-extended pairing: the result is `⟨y, x⟩ ⊗ 1`. -/
+theorem baseChange_contractLeft_tmulBaseChange (y : A ⊗[R] Module.Dual R M) (x : A ⊗[R] M) :
+    (contractLeft R M).baseChange A
+        (TensorProduct.AlgebraTensorModule.tmulBaseChange R A (Module.Dual R M) M y x) =
+      baseChangeEvaluation y x ⊗ₜ[R] (1 : R) := by
+  induction y using TensorProduct.inductionOn with
+  | add y y' hy hy' => simp only [map_add, LinearMap.add_apply, hy, hy', TensorProduct.add_tmul]
+  | tmul a φ =>
+    induction x using TensorProduct.inductionOn with
+    | add x x' hx hx' => simp only [map_add, hx, hx', TensorProduct.add_tmul]
+    | tmul b m =>
+      simp [baseChangeEvaluation_tmul, mul_comm _ (algebraMap R A _), ← Algebra.smul_def,
+        TensorProduct.smul_tmul]
 
 /-- Scalar extension of the dual of a finite projective `ℤ`-module identifies it with the
 additive characters valued in the coefficient ring. -/
