@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.Optimization.ProximalMap.Basic
+import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
@@ -27,17 +28,18 @@ extrapolated primal point (`TauCeti.pdhgStep`):
 
 Each step is a proximal-point step for the monotone operator of the saddle problem, in the metric
 of the quadratic form `‖a‖² / τ + ‖b‖² / σ - 2 ⟪b, K a⟫` on `X × Y` (`TauCeti.pdhgNormSq`),
-which is nonnegative when `τ σ ‖K‖² ≤ 1`. Concretely, for every `(x, y)` with `g x` and `f⋆ y`
-finite, one step from `z` to `z⁺` satisfies
+which is nonnegative when `τ σ ‖K‖² ≤ 1`. Concretely, for every `(x, y)` with `g x ≠ ⊤` and
+`f⋆ y ≠ ⊤`, one step from `z` to `z⁺` satisfies
 `L(x⁺, y) + (‖z⁺ - (x, y)‖² + ‖z⁺ - z‖²) / 2 ≤ L(x, y⁺) + ‖z - (x, y)‖² / 2` in this metric
 (`TauCeti.saddleLagrangian_pdhgStep_add_le`). Summing it along the run and using convexity of
 `g` and `f⋆` gives the *ergodic gap bound* (`TauCeti.pdhg_gap_le`): if `τ σ ‖K‖² ≤ 1`, the
 averages `Xₖ`, `Yₖ` of the iterates `1, …, k` satisfy
 `L(Xₖ, y) ≤ L(x, Yₖ) + (‖x - x⁰‖² / τ + ‖y - y⁰‖² / σ) / k`.
 
-Only the conjugate `f⋆` enters the method, so `f` is only asked to be finite somewhere; together
-with the finiteness of `f⋆ y` this makes `f⋆` closed proper convex
-(`TauCeti.closedProperConvex_fenchelConjugate_innerₗ`).
+Only the conjugate `f⋆` enters the method, so `f` is arbitrary. If `f` is finite somewhere and
+`f⋆ y ≠ ⊤`, then `f⋆` is closed proper convex
+(`TauCeti.closedProperConvex_fenchelConjugate_innerₗ`); if `f ≡ ⊤`, then `f⋆ ≡ ⊥`, the right-hand
+sides of both inequalities are `⊤`, and they hold trivially.
 
 ## Main definitions
 
@@ -48,6 +50,7 @@ with the finiteness of `f⋆ y` this makes `f⋆` closed proper convex
 
 ## Main results
 
+* `TauCeti.saddleLagrangian_eq_coe`: the saddle function is real where `g` and `f⋆` are finite.
 * `TauCeti.pdhgNormSq_nonneg`: the quadratic form is nonnegative when `τ σ ‖K‖² ≤ 1`.
 * `TauCeti.saddleLagrangian_pdhgStep_add_le`: the one-step inequality.
 * `TauCeti.pdhg_gap_le`: the ergodic gap bound.
@@ -84,6 +87,23 @@ noncomputable def saddleLagrangian (K : X →L[ℝ] Y) (f : Y → EReal) (g : X 
 theorem saddleLagrangian_def (K : X →L[ℝ] Y) (f : Y → EReal) (g : X → EReal) (x : X) (y : Y) :
     saddleLagrangian K f g x y =
       ((⟪y, K x⟫ : ℝ) : EReal) + g x + -fenchelConjugate (innerₗ Y) f y := (rfl)
+
+/-- Where `g x` and `f⋆ y` are finite, the saddle function `L(x, y)` is the real number
+`⟪y, K x⟫ + g x - f⋆ y`. -/
+theorem saddleLagrangian_eq_coe (K : X →L[ℝ] Y) {f : Y → EReal} {g : X → EReal} {x : X} {y : Y}
+    (hx : g x ≠ ⊤) (hx' : g x ≠ ⊥) (hy : fenchelConjugate (innerₗ Y) f y ≠ ⊤)
+    (hy' : fenchelConjugate (innerₗ Y) f y ≠ ⊥) :
+    saddleLagrangian K f g x y =
+      ((⟪y, K x⟫ + (g x).toReal - (fenchelConjugate (innerₗ Y) f y).toReal : ℝ) : EReal) := by
+  rw [saddleLagrangian_def, sub_eq_add_neg, EReal.coe_add, EReal.coe_add, EReal.coe_neg,
+    EReal.coe_toReal hx hx', EReal.coe_toReal hy hy']
+
+/-- If `f` is identically `⊤`, then `f⋆` is identically `⊥`, so the saddle function is `⊤`
+wherever `g` is not `⊥`. -/
+private theorem saddleLagrangian_eq_top (K : X →L[ℝ] Y) {f : Y → EReal} {g : X → EReal}
+    (hf : ∀ v, f v = ⊤) {x : X} (hx : g x ≠ ⊥) (y : Y) : saddleLagrangian K f g x y = ⊤ := by
+  rw [saddleLagrangian_def, (fenchelConjugate_eq_bot_iff (innerₗ Y)).2 hf, EReal.neg_bot]
+  exact EReal.add_top_of_ne_bot (EReal.add_ne_bot_iff.2 ⟨EReal.coe_ne_bot _, hx⟩)
 
 /-- The quadratic form `‖a‖² / τ + ‖b‖² / σ - 2 ⟪b, K a⟫` of `z = (a, b)`: the squared norm of
 the metric in which the primal–dual hybrid gradient method is a proximal-point method
@@ -184,7 +204,8 @@ private theorem pdhgStep_toReal_le (hg : ClosedProperConvex g)
   obtain ⟨x₀, y₀⟩ := z
   set x₁ := prox g τ (x₀ - τ • ContinuousLinearMap.adjoint K y₀) with hx₁
   set y₁ := prox h σ (y₀ + σ • K ((2 : ℝ) • x₁ - x₀)) with hy₁
-  have hz : pdhgStep K f g τ σ (x₀, y₀) = (x₁, y₁) := Prod.ext (pdhgStep_fst _) (pdhgStep_snd _)
+  have hz : pdhgStep K f g τ σ (x₀, y₀) = (x₁, y₁) :=
+    Prod.ext (pdhgStep_fst _) (by rw [pdhgStep_snd, pdhgStep_fst])
   -- The proximal inequalities of the primal and of the dual step.
   have hA := toReal_apply_prox_add_smul_add_le hg hτ x₀ (-ContinuousLinearMap.adjoint K y₀) hx
   rw [smul_neg, ← sub_eq_add_neg, ← hx₁] at hA
@@ -200,28 +221,30 @@ private theorem pdhgStep_toReal_le (hg : ClosedProperConvex g)
   linear_combination hA + hB
 
 /-- **The one-step inequality of the primal–dual hybrid gradient method.** Let `g` be closed
-proper convex, `f` finite somewhere, `τ, σ > 0`, and `(x, y)` with `g x` and `f⋆ y` finite. One
-step from `z` to `z⁺ = pdhgStep K f g τ σ z` satisfies, with `‖·‖²_M` the quadratic form
+proper convex, `f` arbitrary, `τ, σ > 0`, and `(x, y)` with `g x ≠ ⊤` and `f⋆ y ≠ ⊤`. One step
+from `z` to `z⁺ = pdhgStep K f g τ σ z` satisfies, with `‖·‖²_M` the quadratic form
 `TauCeti.pdhgNormSq K τ σ`,
 `L(x⁺, y) + (‖z⁺ - (x, y)‖²_M + ‖z⁺ - z‖²_M) / 2 ≤ L(x, y⁺) + ‖z - (x, y)‖²_M / 2`.
 This is the proximal-point inequality of the method in the primal–dual metric
 (Chambolle–Pock, proof of Theorem 5.1). -/
-theorem saddleLagrangian_pdhgStep_add_le (hg : ClosedProperConvex g) {v : Y} (hf : f v ≠ ⊤)
-    (hτ : 0 < τ) (hσ : 0 < σ) (z : X × Y) {x : X} (hx : g x ≠ ⊤) {y : Y}
-    (hy : fenchelConjugate (innerₗ Y) f y ≠ ⊤) :
+theorem saddleLagrangian_pdhgStep_add_le (hg : ClosedProperConvex g) (hτ : 0 < τ) (hσ : 0 < σ)
+    (z : X × Y) {x : X} (hx : g x ≠ ⊤) {y : Y} (hy : fenchelConjugate (innerₗ Y) f y ≠ ⊤) :
     saddleLagrangian K f g (pdhgStep K f g τ σ z).1 y +
         (((pdhgNormSq K τ σ (pdhgStep K f g τ σ z - (x, y)) +
           pdhgNormSq K τ σ (pdhgStep K f g τ σ z - z)) / 2 : ℝ) : EReal) ≤
       saddleLagrangian K f g x (pdhgStep K f g τ σ z).2 +
         ((pdhgNormSq K τ σ (z - (x, y)) / 2 : ℝ) : EReal) := by
-  have hf' := closedProperConvex_fenchelConjugate_innerₗ hf hy
+  by_cases hf : ∀ v, f v = ⊤
+  · rw [saddleLagrangian_eq_top K hf (hg.ne_bot x), EReal.top_add_coe]
+    exact le_top
+  obtain ⟨v, hv⟩ := not_forall.1 hf
+  have hf' := closedProperConvex_fenchelConjugate_innerₗ hv hy
   have h := pdhgStep_toReal_le (K := K) hg hf' hτ hσ z hx hy
   have h₁ : g (pdhgStep K f g τ σ z).1 ≠ ⊤ := pdhgStep_fst z ▸ apply_prox_ne_top hg hτ _
   have h₂ : fenchelConjugate (innerₗ Y) f (pdhgStep K f g τ σ z).2 ≠ ⊤ :=
     pdhgStep_snd z ▸ apply_prox_ne_top hf' hσ _
-  rw [saddleLagrangian_def, saddleLagrangian_def, ← EReal.coe_toReal h₁ (hg.ne_bot _),
-    ← EReal.coe_toReal hx (hg.ne_bot x), ← EReal.coe_toReal hy (hf'.ne_bot y),
-    ← EReal.coe_toReal h₂ (hf'.ne_bot _)]
+  rw [saddleLagrangian_eq_coe K h₁ (hg.ne_bot _) hy (hf'.ne_bot y),
+    saddleLagrangian_eq_coe K hx (hg.ne_bot x) h₂ (hf'.ne_bot _)]
   norm_cast
   linarith
 
@@ -257,20 +280,23 @@ private theorem sum_pdhgSeq_toReal_le (hg : ClosedProperConvex g)
   linarith [hsum k]
 
 /-- **The ergodic gap bound of the primal–dual hybrid gradient method** (Chambolle–Pock,
-Theorem 5.1, (5.10), with `h = 0`). Let `g` be closed proper convex, `f` finite somewhere,
-`τ, σ > 0` with `τ σ ‖K‖² ≤ 1`, and `k ≥ 1`. For every `(x, y)` with `g x` and `f⋆ y` finite, the
+Theorem 5.1, (5.10), with `h = 0`). Let `g` be closed proper convex, `f` arbitrary,
+`τ, σ > 0` with `τ σ ‖K‖² ≤ 1`, and `k ≥ 1`. For every `(x, y)` with `g x ≠ ⊤` and `f⋆ y ≠ ⊤`, the
 averages `Xₖ`, `Yₖ` of the iterates `1, …, k` from `z₀ = (x⁰, y⁰)` satisfy
-`L(Xₖ, y) ≤ L(x, Yₖ) + (‖x - x⁰‖² / τ + ‖y - y⁰‖² / σ) / k`.
-A closed proper convex `f` is finite somewhere by `TauCeti.ClosedProperConvex.exists_ne_top`. -/
-theorem pdhg_gap_le (hg : ClosedProperConvex g) {v : Y} (hf : f v ≠ ⊤) (hτ : 0 < τ)
-    (hσ : 0 < σ) (hK : τ * σ * ‖K‖ ^ 2 ≤ 1) (z₀ : X × Y) {k : ℕ} (hk : 0 < k) {x : X}
-    (hx : g x ≠ ⊤) {y : Y} (hy : fenchelConjugate (innerₗ Y) f y ≠ ⊤) :
+`L(Xₖ, y) ≤ L(x, Yₖ) + (‖x - x⁰‖² / τ + ‖y - y⁰‖² / σ) / k`. -/
+theorem pdhg_gap_le (hg : ClosedProperConvex g) (hτ : 0 < τ) (hσ : 0 < σ)
+    (hK : τ * σ * ‖K‖ ^ 2 ≤ 1) (z₀ : X × Y) {k : ℕ} (hk : 0 < k) {x : X} (hx : g x ≠ ⊤) {y : Y}
+    (hy : fenchelConjugate (innerₗ Y) f y ≠ ⊤) :
     saddleLagrangian K f g ((k : ℝ)⁻¹ • ∑ i ∈ Icc 1 k, (pdhgSeq K f g τ σ z₀ i).1) y ≤
       saddleLagrangian K f g x ((k : ℝ)⁻¹ • ∑ i ∈ Icc 1 k, (pdhgSeq K f g τ σ z₀ i).2) +
         (((‖x - z₀.1‖ ^ 2 / τ + ‖y - z₀.2‖ ^ 2 / σ) / k : ℝ) : EReal) := by
-  have hf' := closedProperConvex_fenchelConjugate_innerₗ hf hy
+  by_cases hf : ∀ v, f v = ⊤
+  · rw [saddleLagrangian_eq_top K hf (hg.ne_bot x), EReal.top_add_coe]
+    exact le_top
+  obtain ⟨v, hv⟩ := not_forall.1 hf
+  have hf' := closedProperConvex_fenchelConjugate_innerₗ hv hy
   have hbound := sum_pdhgSeq_toReal_le (K := K) hg hf' hτ hσ hK z₀ k hx hy
-  rw [saddleLagrangian_def, saddleLagrangian_def, smul_sum, smul_sum]
+  rw [smul_sum, smul_sum]
   set h := fenchelConjugate (innerₗ Y) f
   set z := pdhgSeq K f g τ σ z₀
   -- The iterates `i ≥ 1` are proximal points, where `g` and `f⋆` are finite.
@@ -285,12 +311,14 @@ theorem pdhg_gap_le (hg : ClosedProperConvex g) {v : Y} (hf : f v ≠ ⊤) (hτ 
   have hw₀ : ∀ i ∈ Icc 1 k, (0 : ℝ) ≤ (k : ℝ)⁻¹ := fun _ _ ↦ by positivity
   have hw₁ : ∑ _i ∈ Icc 1 k, (k : ℝ)⁻¹ = 1 := by
     rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul, mul_inv_cancel₀ hk'.ne']
-  have hgX := apply_sum_smul_ne_top hg.convex_epigraph hw₀ hw₁ hgi
-  have hgXle := toReal_apply_sum_smul_le hg.convex_epigraph hg.ne_bot hw₀ hw₁ hgi
-  have hhY := apply_sum_smul_ne_top hf'.convex_epigraph hw₀ hw₁ hhi
-  have hhYle := toReal_apply_sum_smul_le hf'.convex_epigraph hf'.ne_bot hw₀ hw₁ hhi
-  rw [← EReal.coe_toReal hgX (hg.ne_bot _), ← EReal.coe_toReal hx (hg.ne_bot x),
-    ← EReal.coe_toReal hy (hf'.ne_bot y), ← EReal.coe_toReal hhY (hf'.ne_bot _)]
+  have hgX : g (∑ i ∈ Icc 1 k, (k : ℝ)⁻¹ • (z i).1) ≠ ⊤ :=
+    (convex_setOf_ne_top hg.convex_epigraph).sum_mem hw₀ hw₁ hgi
+  have hgXle := (convexOn_toReal hg.convex_epigraph hg.ne_bot).map_sum_le hw₀ hw₁ hgi
+  have hhY : h (∑ i ∈ Icc 1 k, (k : ℝ)⁻¹ • (z i).2) ≠ ⊤ :=
+    (convex_setOf_ne_top hf'.convex_epigraph).sum_mem hw₀ hw₁ hhi
+  have hhYle := (convexOn_toReal hf'.convex_epigraph hf'.ne_bot).map_sum_le hw₀ hw₁ hhi
+  rw [saddleLagrangian_eq_coe K hgX (hg.ne_bot _) hy (hf'.ne_bot y),
+    saddleLagrangian_eq_coe K hx (hg.ne_bot x) hhY (hf'.ne_bot _)]
   norm_cast
   -- Average the real gaps; the pairings with `K` are linear in the averaged variable.
   have havg : (k : ℝ)⁻¹ * _ ≤ _ / k := (inv_mul_eq_div _ _).trans_le
@@ -298,7 +326,7 @@ theorem pdhg_gap_le (hg : ClosedProperConvex g) {v : Y} (hf : f v ≠ ⊤) (hτ 
   simp only [sum_sub_distrib, sum_add_distrib, sum_const, Nat.card_Icc, Nat.add_sub_cancel,
     nsmul_eq_mul, mul_sub, mul_add, ← mul_assoc, inv_mul_cancel₀ hk'.ne', one_mul] at havg
   simp only [map_smul, map_sum, real_inner_smul_left, real_inner_smul_right, sum_inner,
-    inner_sum, mul_sum] at havg hgXle hhYle ⊢
+    inner_sum, mul_sum, smul_eq_mul] at havg hgXle hhYle ⊢
   linarith
 
 end Hilbert
