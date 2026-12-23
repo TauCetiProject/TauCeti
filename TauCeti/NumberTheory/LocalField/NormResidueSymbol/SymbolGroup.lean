@@ -10,8 +10,10 @@ public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 public import TauCeti.RingTheory.RootsOfUnity.Torsion
+import TauCeti.FieldTheory.MilnorK.AlgebraicIndependent
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Functoriality
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Nondegeneracy
+import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # The norm-residue map on `K₂` of a local field
@@ -35,7 +37,8 @@ For the order `w = #μ(K)` of `μ(K) = μ_w(K)`, the map `h_K = normResidueHom K
 norm-residue map `K₂(K) → μ(K)`, through which every degree-`n` map factors. Its kernel is the
 **norm-residue kernel** `U(K)`, which contains `w • K₂(K)`. The exact sequence
 `0 → U(K) → K₂(K) → μ(K) → 0` splits: for a generator `ζ` of `μ(K)` and `x` with
-`(ζ, x)_{K, w} = ζ`, the map `η ↦ {η, x}` is a section of `h_K`.
+`(ζ, x)_{K, w} = ζ`, the map `η ↦ {η, x}` is a section of `h_K`. As `K` is uncountable, so is
+`K₂(K)` (`TauCeti.MilnorK.uncountable_degree`), and hence so is its finite-index subgroup `U(K)`.
 
 ## Main definitions
 
@@ -56,6 +59,8 @@ norm-residue map `K₂(K) → μ(K)`, through which every degree-`n` map factors
   kernel of the norm-residue map of every degree, and `U(K) = K₂(K)` exactly when `w = 1`.
 * `TauCeti.SymbolGroup.exists_normResidueHom_comp_eq_id`: the section `η ↦ {η, x}` of the full
   norm-residue map.
+* `TauCeti.SymbolGroup.uncountable_normResidueKernel`: `U(K)` is uncountable, being of finite index
+  in the uncountable group `K₂(K)`.
 
 ## References
 
@@ -194,6 +199,19 @@ theorem exists_normResidueHom_comp_eq_id :
   · rw [toMul_add, Subgroup.coe_mul, symbol_mul_left]
   · ext η
     simp [hxη]
+
+/-- **The norm-residue kernel is uncountable.** The group `K₂(K)` is uncountable, because `K` is
+(`TauCeti.SymbolGroup.instUncountable`), and `U(K)` has finite index in it, the quotient embedding
+into the finite group `μ(K)`. -/
+instance uncountable_normResidueKernel : Uncountable (normResidueKernel K) := by
+  have : Finite (SymbolGroup K ⧸ normResidueKernel K) :=
+    .of_injective _ (QuotientAddGroup.kerLift_injective
+      (normResidueHom K (Nat.card (CommGroup.torsion Kˣ))))
+  by_contra h
+  have : Countable (normResidueKernel K) := not_uncountable_iff.1 h
+  exact not_countable (α := SymbolGroup K)
+    (AddSubgroup.addGroupEquivQuotientProdAddSubgroup
+      (s := normResidueKernel K)).injective.countable
 
 end SymbolGroup
 
