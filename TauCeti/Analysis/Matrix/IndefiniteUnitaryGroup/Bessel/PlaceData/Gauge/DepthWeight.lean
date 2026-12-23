@@ -112,7 +112,7 @@ variable (a : Fin ϱ)
 If a translate of `n y` by `𝒩_{<a}` is close to `g`, for `n` in the Heisenberg group of floor `a`,
 then modulo the `e_b` with `b < a` the vector `n⁻¹ e*_a - e*_a` is the level times a vector of size
 `14`. -/
-private theorem exists_sub_mem_span_of_mem_closeBelow (hg : g ∈ F.box)
+theorem exists_sub_mem_span_of_mem_closeBelow (hg : g ∈ F.box)
     (hy : g⁻¹ * y ∈ Γ.closePositions) (hn : n ∈ floorUnipotent ϱ T a)
     (h : n * y ∈ Γ.closeBelow a g) :
     ∃ w : BesselIndex ϱ κ → A, floorSectionPoint a 1 n - Pi.single (.inr (.inr a)) 1 - w ∈
@@ -233,6 +233,7 @@ private theorem inv_depth_le {φ : (FreeIndex ι m → A) → ℝ≥0∞}
   have h_dual : star (GramSize.splitFrameVec A ϱ κ a) ⬝ᵥ splitGram ϱ T *ᵥ ζ =
       ζ (.inr (.inr a)) := GramSize.star_splitFrameVec_dotProduct_splitGram_mulVec a.is_lt ζ
   rw [h_dual, h_prod, ← h₃, ← h₁, ← h₂]
+  -- both sides are now the same expression up to unfolding `n`, `ω` and `o`
   rfl
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
