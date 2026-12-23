@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Excision
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.GrothendieckSymbol
 public import TauCeti.Algebra.Category.CommAlgCat.CutsOutLocus
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.UnivPoint
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
