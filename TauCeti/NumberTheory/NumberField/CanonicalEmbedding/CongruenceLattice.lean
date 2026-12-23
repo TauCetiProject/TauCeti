@@ -132,11 +132,14 @@ theorem covolume_congruenceMixedLattice [Fintype ι] (hv : v ≠ ⊥) :
   -- Lifts `ã` of the residues, extended by `0` at `none`, and the transvection they define.
   choose b hb using fun j ↦ Quotient.mk_surjective (a j)
   let c : Option ι → K := fun o ↦ o.elim 0 fun j ↦ (b j : K)
-  let T : (Option ι → K) ≃ₗ[K] Option ι → K :=
-    LinearEquiv.transvection (f := LinearMap.proj none) (v := c) rfl
+  have hc : (LinearMap.proj none : Dual K (Option ι → K)) c = 0 := rfl
+  let T : (Option ι → K) ≃ₗ[K] Option ι → K := LinearEquiv.transvection hc
   let B := (Pi.basisFun K (Option ι)).map T
   have hrepr (x : Option ι → K) (i : Option ι) : B.repr x i = x i - x none * c i := by
-    simp [B, T, LinearEquiv.transvection, LinearMap.transvection, c, sub_eq_add_neg]
+    rw [Basis.map_repr, LinearEquiv.trans_apply,
+      LinearEquiv.transvection.symm_eq hc (by rw [map_neg, hc, neg_zero]),
+      LinearEquiv.transvection.apply]
+    simp [c, sub_eq_add_neg]
   have hT : LinearMap.det (T : (Option ι → K) →ₗ[K] Option ι → K) = 1 := by
     rw [← LinearEquiv.coe_det, show LinearEquiv.det T = 1 from
       LinearEquiv.transvection.det_eq_one _, Units.val_one]
@@ -165,7 +168,7 @@ theorem covolume_congruenceMixedLattice [Fintype ι] (hv : v ≠ ⊥) :
       choose z hzv hz using hz
       refine ⟨fun o ↦ o.elim y₀ fun j ↦ z j + b j * y₀, fun j ↦ by simpa using hzv j, hy₀,
         fun j ↦ ?_⟩
-      simp [hz j, ← hy₀]
+      simp only [Option.elim_some, map_add, map_mul, hz j, ← hy₀]
       ring
   rw [congruenceMixedLattice, Submodule.covolume_mixedImage_of_pseudoBasis B hJ hΛ, hdet,
     map_one, Rat.cast_one, abs_one, one_mul, covolume_integerLattice, Fintype.prod_option,

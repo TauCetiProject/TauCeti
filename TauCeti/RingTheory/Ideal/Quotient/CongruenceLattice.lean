@@ -40,9 +40,9 @@ coordinate of such a tuple is nonzero.
 * `Ideal.mem_congruenceLattice`: membership is the family of congruences above.
 * `Ideal.cardQuot_congruenceLattice`: for finite `ι` the index of the congruence lattice is
   `#(R ⧸ I) ^ #ι`.
-* `Ideal.apply_mem_of_mem_congruenceLattice`,
-  `Ideal.apply_none_mem_of_mem_congruenceLattice`: one coordinate in `I` forces every coordinate
-  into `I`, through the denominator, when the residues are units.
+* `Ideal.apply_mem_of_mem_congruenceLattice_of_apply_none_mem`,
+  `Ideal.apply_none_mem_of_mem_congruenceLattice_of_apply_mem`: one coordinate in `I` forces every
+  coordinate into `I`, through the denominator, when the residues are units.
 * `Ideal.apply_ne_zero_of_mem_congruenceLattice`: over a Dedekind domain that is finite free over
   `ℤ`, a nonzero tuple of the congruence lattice with unit residues whose coordinates all have
   norm below `N(I)` has no zero coordinate.
@@ -130,8 +130,8 @@ variable {I a}
 
 /-- If the denominator coordinate of a tuple of the congruence lattice lies in `I`, then so does
 every coordinate. -/
-theorem apply_mem_of_mem_congruenceLattice {x : Option ι → R} (hx : x ∈ I.congruenceLattice a)
-    (h : x none ∈ I) (i : Option ι) : x i ∈ I := by
+theorem apply_mem_of_mem_congruenceLattice_of_apply_none_mem {x : Option ι → R}
+    (hx : x ∈ I.congruenceLattice a) (h : x none ∈ I) (i : Option ι) : x i ∈ I := by
   cases i with
   | none => exact h
   | some j =>
@@ -140,7 +140,7 @@ theorem apply_mem_of_mem_congruenceLattice {x : Option ι → R} (hx : x ∈ I.c
 
 /-- If the coordinate `j` of a tuple of the congruence lattice lies in `I` and the residue `a j` is
 a unit, then the denominator coordinate lies in `I`. -/
-theorem apply_none_mem_of_mem_congruenceLattice {x : Option ι → R}
+theorem apply_none_mem_of_mem_congruenceLattice_of_apply_mem {x : Option ι → R}
     (hx : x ∈ I.congruenceLattice a) {j : ι} (ha : IsUnit (a j)) (h : x (some j) ∈ I) :
     x none ∈ I := by
   rw [← Quotient.eq_zero_iff_mem] at h ⊢
@@ -159,10 +159,11 @@ theorem apply_ne_zero_of_mem_congruenceLattice {S : Type*} [CommRing S] [IsDedek
   have hnone : x none ∈ I := by
     cases i with
     | none => exact hi ▸ I.zero_mem
-    | some j => exact apply_none_mem_of_mem_congruenceLattice hx (ha j) (hi ▸ I.zero_mem)
+    | some j =>
+      exact apply_none_mem_of_mem_congruenceLattice_of_apply_mem hx (ha j) (hi ▸ I.zero_mem)
   refine hx0 (funext fun k ↦ ?_)
   have hdvd := Int.natCast_dvd.mp (absNorm_dvd_norm_of_mem
-    (apply_mem_of_mem_congruenceLattice hx hnone k))
+    (apply_mem_of_mem_congruenceLattice_of_apply_none_mem hx hnone k))
   rw [Pi.zero_apply, ← Algebra.norm_eq_zero_iff (R := ℤ), ← Int.natAbs_eq_zero]
   exact Nat.eq_zero_of_dvd_of_lt hdvd (hN k)
 
