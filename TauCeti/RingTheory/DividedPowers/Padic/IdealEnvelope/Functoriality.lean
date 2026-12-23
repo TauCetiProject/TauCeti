@@ -271,7 +271,7 @@ end Frobenius
 
 /-- For a principal ideal of a Witt ring, the extension of Witt Frobenius is the
 existing Frobenius on every completed principal presentation. -/
-theorem presentation_wittFrobenius {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p]
+theorem presentation_wittFrobenius {S : Type*} [CommRing S]
     [Algebra ℤ_[p] (_root_.WittVector p S)] {L : Ideal (_root_.WittVector p S)}
     {ξ : _root_.WittVector p S} (hL : L = span {ξ}) :
     (presentation p hL).toRingHom.comp (frobeniusLift p L _root_.WittVector.frobenius
