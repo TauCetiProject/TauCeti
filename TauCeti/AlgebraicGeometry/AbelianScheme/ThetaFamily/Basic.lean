@@ -1,0 +1,256 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Section
+public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
+public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw.PELData.BaseChange
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SeparatesPoints
+public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
+public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
+
+/-!
+# Theta families
+
+Let `D` be PEL data over a CM field `E`. A *theta family* for `D` over a scheme `S` over
+`Spec 𝓞_E` (AS 6.1) is a commutative abelian scheme `A` over `S` with an action of `𝓞_E`, a line
+bundle `L` on `A` with coordinates indexed by `D.dualTorsion`, and `𝓞_E`-linear level points
+indexed by `D.levelTorsion`, such that
+* the coordinates separate the points of `A` over `S`;
+* over every local ring, the coordinates form a theta structure for the Lagrangian of `D`;
+* the class of `L` has the class laws of `D`;
+* `A` has relative dimension `|n| · |Φ|` and satisfies the signature condition on Lie charts;
+* points of `S` are determined by the homogeneous coordinates of their level points.
+
+An *object* of a theta family over a scheme `T` is a `T`-point `x` of `S`; its theta data is the
+pull-back of the data of the family along `x`. The coordinates of an object separate points, its
+class has the class laws of `D`, and over a local ring its coordinates form a theta structure.
+
+## Main definitions
+
+* `TauCeti.PELData.ThetaDatum`: the data of a theta family, without its laws.
+* `TauCeti.PELData.ThetaDatum.baseChange`: base change of theta data.
+* `TauCeti.PELData.ThetaDatum.IsThetaFamily`: the laws of a theta family.
+* `TauCeti.PELData.ThetaFamily`: theta families.
+* `TauCeti.PELData.ThetaFamily.Object`, `TauCeti.PELData.ThetaFamily.Object.datum`: objects of a
+  theta family and their theta data.
+
+## Main results
+
+* `TauCeti.PELData.ThetaFamily.Object.hasClassLaws`,
+  `TauCeti.PELData.ThetaFamily.Object.separatesPointsOver`,
+  `TauCeti.PELData.ThetaFamily.Object.exists_isThetaStructure`: the laws of a family pass to its
+  objects.
+
+## Implementation notes
+
+The level points are an additive map to the sections with a separate law for the action of
+`𝓞_E`, rather than a semilinear map, so that the structure does not depend on a module structure
+on the sections. The universe of the index type `n` is that of the schemes, as the coordinates
+define a projective map.
+
+## References
+
+* Adapted from `New.ThetaFamily` and `New.ThetaObject` in
+  `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+  (Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory AlgebraicGeometry NumberField TauCeti.AlgebraicGeometry
+
+open scoped CategoryTheory.MonObj CategoryTheory.Obj
+
+universe u
+
+namespace TauCeti.PELData
+
+variable {E : Type u} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
+  {n : Type u} [Fintype n] (D : PELData E Φ φ₀ n)
+
+/-- **Theta data.** The data of a theta family for the PEL data `D` over a scheme `S`, without its
+laws: a commutative abelian scheme `A` over `S` with an action of `𝓞_E`, a line bundle on `A`
+with coordinates indexed by `D.dualTorsion`, and an `𝓞_E`-linear map from the classes killed by
+the level to the sections of `A` (the *level points*). -/
+structure ThetaDatum (S : Scheme.{u}) where
+  /-- The abelian scheme. -/
+  toAbelianScheme : AbelianScheme S
+  /-- The abelian scheme is commutative. -/
+  [isCommMonObj : IsCommMonObj toAbelianScheme.toOver]
+  /-- The action of `𝓞_E`. -/
+  action : 𝓞 E →+* End (CommGrp.mk toAbelianScheme.toOver)
+  /-- The line bundle. -/
+  lineBundle : InvertibleSheaf toAbelianScheme.toOver.left
+  /-- The coordinates, indexed by `D.dualTorsion`. -/
+  coordinate : D.dualTorsion → Γ(lineBundle.obj, ⊤)
+  /-- The level points. -/
+  levelPoint : D.levelTorsion →+ Additive (𝟙_ (Over S) ⟶ toAbelianScheme.toOver)
+  /-- The level points are `𝓞_E`-linear through `action`. -/
+  levelPoint_smul (a : 𝓞 E) (l : D.levelTorsion) :
+    (levelPoint (a • l)).toMul = (levelPoint l).toMul ≫ (action a).asHom.hom.hom.hom
+
+attribute [instance] ThetaDatum.isCommMonObj
+
+namespace ThetaDatum
+
+variable {D} {S T : Scheme.{u}}
+
+/-- The group scheme of theta data, as an object over the base. -/
+abbrev toOver (X : D.ThetaDatum S) : Over S := X.toAbelianScheme.toOver
+
+/-- **Base change of theta data** along `t : T ⟶ S`: the abelian scheme, its action, the
+pull-back of the line bundle with the pulled-back coordinates, and the pulled-back level
+points. -/
+@[expose] noncomputable def baseChange (X : D.ThetaDatum S) (t : T ⟶ S) : D.ThetaDatum T where
+  toAbelianScheme := X.toAbelianScheme.baseChange t
+  isCommMonObj := inferInstance
+  action := (X.toAbelianScheme.endBaseChange t).comp X.action
+  lineBundle := (InvertibleSheaf.pullback (Limits.pullback.fst X.toOver.hom t)).obj X.lineBundle
+  coordinate s := (Limits.pullback.fst X.toOver.hom t).pullbackSectionsLE
+    X.lineBundle.obj ⊤ ⊤ (Scheme.Hom.preimage_top _).ge (X.coordinate s)
+  levelPoint := (AddMonoidHom.toMultiplicativeLeft.symm
+    ((GroupScheme.baseChangeSectionHom t X.toOver).comp
+      (AddMonoidHom.toMultiplicativeLeft X.levelPoint)))
+  levelPoint_smul a l := by
+    simp only [RingHom.comp_apply, AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom]
+    exact (congrArg _ (X.levelPoint_smul a l)).trans (GroupScheme.baseChangeSectionHom_comp t _ _)
+
+/-- The level points of theta data, restricted to `D.dualTorsion`, as a homomorphism from the
+multiplicative group of `D.dualTorsion` to the sections. -/
+noncomputable def dualLevelPoint (X : D.ThetaDatum S) :
+    Multiplicative D.dualTorsion →* (𝟙_ (Over S) ⟶ X.toOver) :=
+  AddMonoidHom.toMultiplicativeLeft
+    (X.levelPoint.comp (AddSubgroup.inclusion D.dualTorsion_le_levelTorsion))
+
+theorem dualLevelPoint_apply (X : D.ThetaDatum S) (s : Multiplicative D.dualTorsion) :
+    X.dualLevelPoint s =
+      (X.levelPoint.comp (AddSubgroup.inclusion D.dualTorsion_le_levelTorsion) s.toAdd).toMul :=
+  (rfl)
+
+/-- A point `x` of `A` and a family `v` of functions are *the coordinates of a level point* when
+`v` is a vector of homogeneous coordinates of `x` for the coordinates of `X`. -/
+abbrev IsLevelCoordinates (X : D.ThetaDatum S) {B : CommRingCat.{u}} (t : Spec B ⟶ S)
+    (l : D.levelTorsion) (v : D.dualTorsion → Γ(Spec B, ⊤)) : Prop :=
+  (t ≫ (X.levelPoint l).toMul.left).IsHomogeneousCoordinates X.lineBundle.obj X.coordinate v
+
+/-- **The laws of a theta family** (AS 6.1 (i)-(iv)), for theta data `X` over a scheme `S` over
+`Spec 𝓞_E`:
+* the coordinates separate the points of `A` over `S`;
+* after base change to any local ring, the coordinates form a theta structure for the Lagrangian
+  of `D` and the level points at `D.dualTorsion`;
+* the class of the line bundle has the class laws of `D`;
+* `A` is smooth of relative dimension `|n| · |Φ|`, and over every local ring, for every integer
+  `b`, there is a Lie chart whose matrices satisfy the signature condition at `1 - β - b`, `β - b`;
+* two points of `S` with values in a ring, over the same point of `Spec 𝓞_E`, at which the level
+  points have common homogeneous coordinates, are equal. -/
+structure IsThetaFamily (X : D.ThetaDatum S) (τ : S ⟶ Spec (.of (𝓞 E))) : Prop where
+  /-- The coordinates separate the points of the abelian scheme over the base. -/
+  separatesPointsOver : X.lineBundle.SeparatesPointsOver X.coordinate X.toOver.hom
+  /-- The theta law over local rings. -/
+  isThetaStructure {B : Type u} [CommRing B] [IsLocalRing B] (t : Spec (.of B) ⟶ S) :
+    ∃ c : D.dualTorsion → AddChar D.dualTorsion B,
+      IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion) (X.baseChange t).dualLevelPoint
+        (X.baseChange t).lineBundle (X.baseChange t).coordinate c
+  /-- The class of the line bundle has the class laws of `D`. -/
+  hasClassLaws : D.HasClassLaws X.action (LineBundleClass.mk X.lineBundle)
+  /-- The abelian scheme has relative dimension `|n| · |Φ|`. -/
+  smoothOfRelativeDimension : SmoothOfRelativeDimension (Nat.card n * Nat.card Φ) X.toOver.hom
+  /-- The signature condition on Lie charts over local rings. -/
+  exists_isLieChart_hasSignature (b : ℤ) {B : CommRingCat.{u}} [IsLocalRing B]
+      (t : Spec B ⟶ S) :
+    ∃ (U : X.toOver.left.Opens)
+      (z : ULift.{u} (Fin (Nat.card n * Nat.card Φ)) → Γ(X.toOver.left, U))
+      (m : 𝓞 E → Matrix (ULift.{u} (Fin (Nat.card n * Nat.card Φ)))
+        (ULift.{u} (Fin (Nat.card n * Nat.card Φ))) B),
+      GroupScheme.IsLieChart X.toOver X.action t U z m ∧
+        HasSignature (Spec.preimage (t ≫ τ)).hom m (1 - D.beta - b)
+          (D.beta - b)
+  /-- Points of the base are determined by the coordinates of their level points. -/
+  eq_of_isLevelCoordinates {B : CommRingCat.{u}} (t t' : Spec B ⟶ S) (hτ : t ≫ τ = t' ≫ τ)
+      (h : ∀ l, ∃ v, X.IsLevelCoordinates t l v ∧ X.IsLevelCoordinates t' l v) : t = t'
+
+end ThetaDatum
+
+/-- **Theta families** (AS 6.1). A theta family for the PEL data `D` over a scheme `S` over
+`Spec 𝓞_E` is theta data over `S` with the laws `PELData.ThetaDatum.IsThetaFamily`. -/
+structure ThetaFamily (S : Scheme.{u}) (τ : S ⟶ Spec (.of (𝓞 E))) where
+  /-- The data of the family. -/
+  toThetaDatum : D.ThetaDatum S
+  /-- The laws of a theta family. -/
+  isThetaFamily : toThetaDatum.IsThetaFamily τ
+
+namespace ThetaFamily
+
+variable {D} {S T : Scheme.{u}} {τ : S ⟶ Spec (.of (𝓞 E))}
+
+/-- An *object* of a theta family over a scheme `T` is a `T`-point of its base. -/
+abbrev Object (_ : D.ThetaFamily S τ) (T : Scheme.{u}) : Type u := T ⟶ S
+
+/-- The theta data of an object: the pull-back of the theta data of the family. -/
+noncomputable abbrev Object.datum {X : D.ThetaFamily S τ} (x : X.Object T) : D.ThetaDatum T :=
+  X.toThetaDatum.baseChange x
+
+namespace Object
+
+variable {X : D.ThetaFamily S τ}
+
+/-- The class of the line bundle of an object has the class laws of `D`. -/
+theorem hasClassLaws (x : X.Object T) :
+    D.HasClassLaws x.datum.action (LineBundleClass.mk x.datum.lineBundle) := by
+  have h := X.isThetaFamily.hasClassLaws.baseChange x
+  rw [LineBundleClass.pullback_mk] at h
+  exact h
+
+/-- The coordinates of an object separate the points of its abelian scheme over `T`. -/
+theorem separatesPointsOver (x : X.Object T) :
+    x.datum.lineBundle.SeparatesPointsOver x.datum.coordinate x.datum.toOver.hom :=
+  X.isThetaFamily.separatesPointsOver.of_isPullback
+    (IsPullback.of_hasPullback X.toThetaDatum.toOver.hom x)
+    (Scheme.Hom.isSectionLift_of_iso _ (Iso.refl _))
+
+/-- Over a local ring the coordinates of an object form a theta structure. -/
+theorem exists_isThetaStructure {B : Type u} [CommRing B] [IsLocalRing B]
+    (x : X.Object (Spec (.of B))) :
+    ∃ c : D.dualTorsion → AddChar D.dualTorsion B,
+      IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion) x.datum.dualLevelPoint
+        x.datum.lineBundle x.datum.coordinate c :=
+  X.isThetaFamily.isThetaStructure x
+
+/-- The level point of an object, as a point of the abelian scheme of the family, is the object
+followed by the level point of the family. -/
+theorem levelPoint_left_fst (x : X.Object T) (l : D.levelTorsion) :
+    (x.datum.levelPoint l).toMul.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
+      x ≫ (X.toThetaDatum.levelPoint l).toMul.left :=
+  GroupScheme.baseChangeSectionHom_left_fst x _
+
+/-- Pull-back along the projection of an object to the family is a lift from the line bundle of
+the family to that of the object, sending the coordinates to the coordinates. -/
+theorem isSectionLift_fst (x : X.Object T) :
+    (Limits.pullback.fst X.toThetaDatum.toOver.hom x).IsSectionLift X.toThetaDatum.lineBundle.obj
+      x.datum.lineBundle.obj fun s ↦
+        (Limits.pullback.fst X.toThetaDatum.toOver.hom x).pullbackSectionsLE
+          X.toThetaDatum.lineBundle.obj ⊤ ⊤ (Scheme.Hom.preimage_top _).ge s :=
+  Scheme.Hom.isSectionLift_of_iso _ (Iso.refl _)
+
+/-- Homogeneous coordinates of a level point of an object, for its own coordinates, are
+homogeneous coordinates of the corresponding point of the family. -/
+theorem isLevelCoordinates_of_isHomogeneousCoordinates {B : CommRingCat.{u}}
+    (x : X.Object (Spec B)) (l : D.levelTorsion) {v : D.dualTorsion → Γ(Spec B, ⊤)}
+    (hv : (x.datum.levelPoint l).toMul.left.IsHomogeneousCoordinates x.datum.lineBundle.obj
+      x.datum.coordinate v) :
+    X.toThetaDatum.IsLevelCoordinates x l v := by
+  rw [ThetaDatum.IsLevelCoordinates, ← levelPoint_left_fst]
+  exact Scheme.Hom.IsHomogeneousCoordinates.of_isSectionLift x.isSectionLift_fst hv
+
+end Object
+
+end ThetaFamily
+
+end TauCeti.PELData
