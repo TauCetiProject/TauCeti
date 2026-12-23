@@ -212,8 +212,8 @@ theorem mem_completedIdeal_of_forall_integralProj_eq_zero {R K : Type*} [CommRin
   · rw [hx v hv]
     exact dvd_zero _
   refine IsUnit.dvd (not_not.mp fun hu ↦ hv ?_)
-  rw [← comap_completedIdeal (K := K) hN, ← comap_completedIdeal (K := K) v.ne_bot,
-    completedIdeal_eq_span_singleton hN ht]
+  rw [← comap_completedIdeal (K := K) (.inl hN),
+    ← comap_completedIdeal (K := K) (.inl v.ne_bot), completedIdeal_eq_span_singleton hN ht]
   refine Ideal.comap_mono ((Ideal.span_singleton_le_iff_mem _).2 ?_)
   exact (v.residue_integralProj_eq_zero_iff _).1 ((IsLocalRing.residue_eq_zero_iff _).2
     ((IsLocalRing.mem_maximalIdeal _).2 (mem_nonunits_iff.2 hu)))

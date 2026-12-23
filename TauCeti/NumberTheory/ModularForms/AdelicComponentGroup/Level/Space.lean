@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # The adelic quotient for `GL₂` over `ℚ` as a union of quotients of the upper half-plane
@@ -30,9 +34,13 @@ If moreover `det U` contains the everywhere-integral units, there is one compone
 * `TauCeti.AdelicExamples.GL2.componentHomeomorph`: the homeomorphism `⊔_c Γ_{g_c,U}\ℍ ≃ X_U`.
 * `TauCeti.AdelicExamples.GL2.levelSpaceHomeomorph`: the homeomorphism `Γ_{g,U}\ℍ ≃ X_U` when
   `det U` contains the everywhere-integral units.
+* `TauCeti.AdelicExamples.GL2.quotientComponentHomeomorph`: the homeomorphism `Γ\ℍ ≃ Γ_{g,U}\ℍ`
+  when `Γ_{g,U}` is the image of a subgroup `Γ` of `SL₂(ℤ)`.
 
 ## Main results
 
+* `TauCeti.AdelicExamples.GL2.isOpenQuotientMap_mk_levelSetoid`: the projection
+  `ℍ × GL₂(𝔸_f) → X_U` is an open quotient map.
 * `TauCeti.AdelicExamples.GL2.isOpenEmbedding_componentMap`: each component is an open subspace.
 * `TauCeti.AdelicExamples.GL2.exists_componentHomeomorph`: the homeomorphism `⊔_c Γ_{g_c,U}\ℍ ≃ X_U`
   in existential form, with the groups `Γ_{g_c,U}` given up to equality.
@@ -81,6 +89,36 @@ theorem levelSetoid_def {x y : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} :
 /-- **The level space** `X_U = GL₂(ℚ)^+\(ℍ × GL₂(𝔸_f)/U)` with the quotient topology, a model of
 `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U`. -/
 abbrev LevelSpace : Type := Quotient (levelSetoid U)
+
+/-- The class of `(z, a u)` is that of `(z, a)` for `u ∈ U`. -/
+theorem mk_mul_right_of_mem (z : ℍ) (a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ))
+    {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) :
+    Quotient.mk (levelSetoid U) (z, a * u) = Quotient.mk (levelSetoid U) (z, a) :=
+  (Quotient.sound ((levelSetoid_def U).2 ⟨1, one_mem _, u, hu, by simp, by simp⟩)).symm
+
+/-- The projection `ℍ × GL₂(𝔸_f) → X_U` is an open quotient map: its fibres are the orbits of
+`GL₂(ℚ)^+ × U`, which acts by homeomorphisms. -/
+theorem isOpenQuotientMap_mk_levelSetoid :
+    IsOpenQuotientMap (Quotient.mk (levelSetoid U)) := by
+  refine ⟨Quotient.mk_surjective, continuous_quotient_mk', fun W hW ↦
+    isQuotientMap_quotient_mk'.isOpen_preimage.1 ?_⟩
+  let φ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ ℝ)
+  let ψ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
+  have key : @Quotient.mk' _ (levelSetoid U) ⁻¹' (Quotient.mk (levelSetoid U) '' W) =
+      ⋃ q ∈ GLPos (Fin 2) ℚ, ⋃ u ∈ U, (fun x : ℍ × GL (Fin 2) (FiniteAdeleRing ℤ ℚ) ↦
+        (φ q • x.1, ψ q * x.2 * u)) ⁻¹' W := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, exists_prop]
+    constructor
+    · rintro ⟨y, hy, hyx⟩
+      obtain ⟨q, hq, u, hu, h₁, h₂⟩ := (levelSetoid_def U).1 (Quotient.exact hyx.symm)
+      exact ⟨q, hq, u, hu, by rwa [← h₁, ← h₂]⟩
+    · rintro ⟨q, hq, u, hu, hx⟩
+      exact ⟨_, hx, (Quotient.sound ((levelSetoid_def U).2 ⟨q, hq, u, hu, rfl, rfl⟩)).symm⟩
+  rw [key]
+  exact isOpen_biUnion fun q _ ↦ isOpen_biUnion fun u _ ↦ hW.preimage <|
+    ((continuous_const_smul _).comp continuous_fst).prodMk
+      ((continuous_const.mul continuous_snd).mul continuous_const)
 
 /-- The map `Γ_{g,U}\ℍ → X_U` sending the orbit of `z` to the class of `(z, g)`. -/
 def componentMap (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
@@ -140,38 +178,23 @@ theorem mk_mem_range_componentMap {g a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
 
 variable {U}
 
-/-- For open `U`, `componentMap U g` is an open map: the pairs equivalent to `(z, g)` for some `z`
-in an open set `V` form the open set `⋃_q qV × q g U`. -/
+/-- For open `U`, `componentMap U g` is an open map: the image of `W` is the image in `X_U` of the
+open set `V × gU`, where `V` is the preimage of `W` in `ℍ`. -/
 theorem isOpenMap_componentMap (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) : IsOpenMap (componentMap U g) := by
   intro W hW
-  let V : Set ℍ := Quotient.mk _ ⁻¹' W
-  have hV : IsOpen V := hW.preimage continuous_quotient_mk'
-  let φ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ ℝ)
-  let ψ := GeneralLinearGroup.map (n := Fin 2) (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
-  have key : @Quotient.mk' _ (levelSetoid U) ⁻¹' (componentMap U g '' W) =
-      ⋃ q ∈ GLPos (Fin 2) ℚ, ((fun w : ℍ ↦ (φ q)⁻¹ • w) ⁻¹' V) ×ˢ
-        ((fun a ↦ (ψ q * g)⁻¹ * a) ⁻¹' (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) := by
-    ext ⟨w, a⟩
-    simp only [Set.mem_preimage, Set.mem_image, Set.mem_iUnion, Set.mem_prod, SetLike.mem_coe,
-      exists_prop]
+  have key : componentMap U g '' W = Quotient.mk (levelSetoid U) ''
+      ((Quotient.mk _ ⁻¹' W) ×ˢ ((g * ·) '' (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))) := by
+    ext x
     constructor
-    · rintro ⟨x, hx, hxw⟩
-      induction x using Quotient.inductionOn with | _ z
-      obtain ⟨q, hq, u, hu, h₁, h₂⟩ := (levelSetoid_def U).1 (Quotient.exact hxw)
-      dsimp only at h₁ h₂
-      refine ⟨q, hq, ?_, ?_⟩
-      · rw [h₁, inv_smul_smul]
-        exact hx
-      · rwa [h₂, inv_mul_cancel_left]
-    · rintro ⟨q, hq, hw, ha⟩
-      refine ⟨_, hw, Quotient.sound ((levelSetoid_def U).2 ⟨q, hq, _, ha, ?_, ?_⟩)⟩
-      · exact (smul_inv_smul (φ q) w).symm
-      · exact (mul_inv_cancel_left (ψ q * g) a).symm
-  refine isQuotientMap_quotient_mk'.isOpen_preimage.1 ?_
+    · rintro ⟨y, hy, rfl⟩
+      induction y using Quotient.inductionOn with | _ z
+      exact ⟨(z, g * 1), ⟨hy, 1, one_mem U, rfl⟩, mk_mul_right_of_mem U z g (one_mem U)⟩
+    · rintro ⟨⟨z, _⟩, ⟨hz, u, hu, rfl⟩, rfl⟩
+      exact ⟨Quotient.mk _ z, hz, (mk_mul_right_of_mem U z g hu).symm⟩
   rw [key]
-  exact isOpen_biUnion fun q _ ↦ (hV.preimage (continuous_const_smul _)).prod
-    (hU.preimage (continuous_const_mul _))
+  exact (isOpenQuotientMap_mk_levelSetoid U).isOpenMap _
+    ((hW.preimage continuous_quotient_mk').prod (isOpenMap_mul_left g _ hU))
 
 /-- **Each component is an open subspace of the level space**: for open `U`, `[z] ↦ [(z, g)]` is an
 open embedding `Γ_{g,U}\ℍ → X_U`. -/
@@ -245,6 +268,30 @@ theorem levelSpaceHomeomorph_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRi
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (z : ℍ) :
     levelSpaceHomeomorph hU hdet g (Quotient.mk _ z) = Quotient.mk (levelSetoid U) (z, g) :=
   (rfl)
+
+/-- `levelSpaceHomeomorph` is the component map. -/
+theorem levelSpaceHomeomorph_apply (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
+    (hdet : integralUnits ℤ ℚ ≤ U.map GeneralLinearGroup.det)
+    (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) (x : orbitRel.Quotient (componentGroupReal U g) ℍ) :
+    levelSpaceHomeomorph hU hdet g x = componentMap U g x :=
+  (rfl)
+
+/-- If the component group `Γ_{g,U}` is the image of the subgroup `Γ` of `SL₂(ℤ)`, then `Γ\ℍ` is
+the component `Γ_{g,U}\ℍ`. -/
+def quotientComponentHomeomorph {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ)) :
+    orbitRel.Quotient Γ ℍ ≃ₜ orbitRel.Quotient (componentGroupReal U g) ℍ :=
+  (Γ.orbitRelQuotientHomeomorphMap SpecialLinearGroup.mapGL_smul).trans <|
+    Homeomorph.Quotient.congrRight fun _ _ ↦ by rw [h]
+
+/-- `quotientComponentHomeomorph` sends the orbit of `z` to the orbit of `z`. -/
+@[simp]
+theorem quotientComponentHomeomorph_mk {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
+    {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ))
+    (z : ℍ) : quotientComponentHomeomorph h (Quotient.mk _ z) = Quotient.mk _ z := by
+  rw [quotientComponentHomeomorph, Homeomorph.trans_apply,
+    Subgroup.orbitRelQuotientHomeomorphMap_mk, Homeomorph.Quotient.congrRight_mk]
 
 /-- For compact open `U`, the level space is Hausdorff. -/
 theorem t2Space_levelSpace (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
