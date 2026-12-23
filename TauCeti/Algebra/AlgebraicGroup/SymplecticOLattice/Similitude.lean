@@ -40,10 +40,11 @@ algebras (`SymplecticOLattice.coordinateIso`).
 * `SymplecticOLattice.isometryCoordinate` and `SymplecticOLattice.isometryCoordinatePoints`: the
   kernel of the multiplier, representing the `O`-linear isometries, naturally in the ring
   (`isometryCoordinatePoints_mapValue`).
-* `SymplecticOLattice.coordinateIso`: independence of the basis.
-* `SymplecticOLattice.definingHopfIdeal_eq_symplecticSimilitude`: for `O = ℤ` and a lattice with
-  standard Gram matrix, the similitude group scheme is `GSp₂ₘ`, as a closed subgroup scheme of
-  `GL₂ₘ × 𝔾_m`. Its isometry group scheme is then `Sp₂ₘ`
+* `SymplecticOLattice.coordinateIso` and `SymplecticOLattice.isometryCoordinateIso`: independence of
+  the basis, compatibly with the multiplier and with the inclusion of the isometries.
+* `SymplecticOLattice.definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal`: for `O = ℤ` and
+  a lattice with standard Gram matrix, the similitude group scheme is `GSp₂ₘ`, as a closed subgroup
+  scheme of `GL₂ₘ × 𝔾_m`. Its isometry group scheme is then `Sp₂ₘ`
   (`SymplecticOLattice.isometryCoordinateIsoSymplectic`).
 
 ## References
@@ -269,7 +270,7 @@ variable (b' : Module.Basis (Fin n) ℤ L.lattice)
 those of two bases, inducing the identity on similitudes
 (`coordinatePoints_coordinateIso`). -/
 def coordinateIso : L.coordinate b' ≅ L.coordinate b :=
-  EquivariantSimilitude.coordinateIso ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b)
+  EquivariantSimilitude.coordinateHopfAlgebraCongr ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b)
     (L.transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL b b')
     (L.mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem b b')
 
@@ -282,7 +283,8 @@ theorem coordinatePoints_coordinateIso {R : Type} [CommRing R]
       L.coordinatePoints b R f := by
   apply (L.similitudePointsEquivMatrix b').injective
   refine (L.similitudePointsEquivMatrix_coordinatePoints b' _).trans
-    ((EquivariantSimilitude.pointsMulEquiv_mapPointsFunctor_coordinateIso_hom _ _ _ _ f).trans ?_)
+    ((EquivariantSimilitude.pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr
+      _ _ _ _ f).trans ?_)
   rw [← similitudePointsEquivMatrix_coordinatePoints]
   apply Subtype.ext
   rw [EquivariantSimilitude.coe_pointsSubgroupCongr, coe_similitudePointsEquivMatrix,
@@ -300,15 +302,60 @@ theorem coordinatePoints_coordinateIso {R : Type} [CommRing R]
   rw [Units.val_mul, Units.val_mul, hP, Module.Basis.coe_toGL, Module.Basis.coe_toGL,
     linearMap_toMatrix_mul_basis_toMatrix, basis_toMatrix_mul_linearMap_toMatrix]
 
+/-- **The multiplier character does not depend on the basis.** -/
+@[reassoc (attr := simp)]
+theorem similitudeMultiplierCoordinateMap_comp_coordinateIso_hom :
+    L.similitudeMultiplierCoordinateMap b' ≫ (L.coordinateIso b b').hom =
+      L.similitudeMultiplierCoordinateMap b :=
+  EquivariantSimilitude.multiplierCoordinateMap_comp_coordinateHopfAlgebraCongr_hom ..
+
+/-- **The coordinate Hopf algebra of the isometry group scheme does not depend on the basis**: the
+canonical isomorphism between those of two bases, induced by `coordinateIso` and inducing the
+identity on isometries (`isometryCoordinatePoints_isometryCoordinateIso`). -/
+def isometryCoordinateIso : L.isometryCoordinate b' ≅ L.isometryCoordinate b :=
+  EquivariantSimilitude.multiplierKernelCoordinateHopfAlgebraCongr
+    ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b)
+    (L.transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL b b')
+    (L.mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem b b')
+
+/-- The changes of basis for isometries and for similitudes commute with the quotient maps, the
+inclusions of the isometry group schemes in the similitude group schemes. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_isometryCoordinateIso_hom :
+    CommHopfAlgCat.mkQuotient (L.coordinate b') (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n
+          (L.gramMatrix b') (L.actionMatrices b')) ≫ (L.isometryCoordinateIso b b').hom =
+      (L.coordinateIso b b').hom ≫ CommHopfAlgCat.mkQuotient (L.coordinate b)
+        (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n (L.gramMatrix b)
+          (L.actionMatrices b)) :=
+  EquivariantSimilitude.mkQuotient_comp_multiplierKernelCoordinateHopfAlgebraCongr_hom ..
+
+open EquivariantSimilitude in
+/-- Change of basis induces the identity on isometries. -/
+@[simp]
+theorem isometryCoordinatePoints_isometryCoordinateIso {R : Type} [CommRing R]
+    (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
+    L.isometryCoordinatePoints b' R ((CommHopfAlgCat.Hom.mapPointsFunctor
+        (L.isometryCoordinateIso b b').hom).app (CommAlgCat.of ℤ R) f) =
+      L.isometryCoordinatePoints b R f := by
+  -- Compare the underlying similitudes, on which `coordinateIso` induces the identity.
+  have h := (congrArg (L.coordinatePoints b' R)
+    (quotientPointsHom_mapPointsFunctor_multiplierKernelCoordinateHopfAlgebraCongr _
+      (L.transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL b b')
+      (L.mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem b b') (CommAlgCat.of ℤ R) f)).trans
+    (L.coordinatePoints_coordinateIso b b' _)
+  have h' := (L.coe_coordinatePoints_quotientPointsHom b' _).symm.trans
+    ((congrArg Subtype.val h).trans (L.coe_coordinatePoints_quotientPointsHom b f))
+  exact Subtype.ext (congrArg Prod.fst h')
+
 end Basis
 
 /-! ### Comparison with `GSp` and `Sp` -/
 
 /-- **For a symplectic `ℤ`-lattice with standard Gram matrix the similitude group scheme is
 `GSp₂ₘ`**, as a closed subgroup scheme of `GL₂ₘ × 𝔾_m`. -/
-theorem definingHopfIdeal_eq_symplecticSimilitude {V : Type*} [AddCommGroup V] [Module ℚ V]
-    (L : SymplecticOLattice ℤ V) {m : ℕ} (b : Module.Basis (Fin (m + m)) ℤ L.lattice)
-    (hb : L.gramMatrix b = JFin m ℤ) :
+theorem definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal {V : Type*}
+    [AddCommGroup V] [Module ℚ V] (L : SymplecticOLattice ℤ V) {m : ℕ}
+    (b : Module.Basis (Fin (m + m)) ℤ L.lattice) (hb : L.gramMatrix b = JFin m ℤ) :
     EquivariantSimilitude.definingHopfIdeal ℤ (m + m) (L.gramMatrix b) (L.actionMatrices b) =
       SymplecticSimilitude.definingHopfIdeal ℤ m := by
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun g ↦ ?_
@@ -333,7 +380,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : SymplecticOLattice ℤ
 def isometryCoordinateIsoSymplectic :
     L.isometryCoordinate b ≅ Symplectic.coordinateHopfAlgebra ℤ m :=
   eqToIso (ConstantFormSimilitude.quotient_eq_quotient_of_eq_quotientMultiplierKernelHopfIdeal
-      (L.definingHopfIdeal_eq_symplecticSimilitude b hb)
+      (L.definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal b hb)
       (EquivariantSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..)
       (ConstantFormSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal
         ..)) ≪≫
@@ -342,7 +389,7 @@ def isometryCoordinateIsoSymplectic :
 /-- The identification of the isometry group scheme with `Sp₂ₘ` is compatible with the closed
 immersions into `GL₂ₘ × 𝔾_m`, where that of `Sp₂ₘ` is `h ↦ (h, 1)`. As these are surjective on
 coordinate algebras, this determines the identification. -/
-theorem coordinateMap_isometryCoordinateIsoSymplectic_hom :
+theorem coordinateMap_comp_mkQuotient_comp_isometryCoordinateIsoSymplectic_hom :
     EquivariantSimilitude.coordinateMap ℤ (m + m) (L.gramMatrix b) (L.actionMatrices b) ≫
         CommHopfAlgCat.mkQuotient _ (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ (m + m)
           (L.gramMatrix b) (L.actionMatrices b)) ≫
@@ -353,7 +400,7 @@ theorem coordinateMap_isometryCoordinateIsoSymplectic_hom :
     ConstantFormSimilitude.coordinateMap_def, EquivariantSimilitude.coordinateMap_def,
     isometryCoordinateIsoSymplectic, Iso.trans_hom, eqToIso.hom, Iso.symm_hom]
   exact ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom_assoc
-    (L.definingHopfIdeal_eq_symplecticSimilitude b hb)
+    (L.definingHopfIdeal_eq_symplecticSimilitude_definingHopfIdeal b hb)
     (EquivariantSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..)
     (ConstantFormSimilitude.multiplierKernelHopfIdeal_eq_quotientMultiplierKernelHopfIdeal ..) _
 

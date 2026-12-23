@@ -17,9 +17,12 @@ Let `P` be an invertible matrix over `R`, put `C' = Pᵀ C P`, and let `S'` be t
 `(C, S)` with those of `(C', S')` over every commutative `R`-algebra
 (`TauCeti.EquivariantSimilitude.pointsSubgroupCongr`). These bijections are natural, so they come
 from an isomorphism of coordinate Hopf algebras
-(`TauCeti.EquivariantSimilitude.coordinateIso`), which preserves the multiplier. Consequently the
-group scheme attached to a bilinear form and a family of operators on a finite free module does
-not depend on the basis used to write them as matrices.
+(`TauCeti.EquivariantSimilitude.coordinateHopfAlgebraCongr`). It preserves the multiplier
+(`TauCeti.EquivariantSimilitude.multiplierCoordinateMap_comp_coordinateHopfAlgebraCongr_hom`), so it
+induces an isomorphism of the kernels of the multiplier
+(`TauCeti.EquivariantSimilitude.multiplierKernelCoordinateHopfAlgebraCongr`). Consequently the
+similitude and isometry group schemes attached to a bilinear form and a family of operators on a
+finite free module do not depend on the basis used to write them as matrices.
 -/
 
 public section
@@ -112,7 +115,7 @@ theorem pointsSubgroupCongr_pointsSubgroupMap {B : Type*} [CommRing B] [Algebra 
 
 end Points
 
-/-- The identification of functors of points underlying `coordinateIso`. -/
+/-- The identification of functors of points underlying `coordinateHopfAlgebraCongr`. -/
 private noncomputable def pointsIso (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
     (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
     HopfAlgebra.pointsFunctor.{u, u, u} (R := R) (H := coordinateHopfAlgebra R n C S) ≅
@@ -134,27 +137,121 @@ private noncomputable def pointsIso (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C 
 /-- **Change of basis for the equivariant similitude group scheme**: if `C' = Pᵀ C P` and `S'`
 consists of the matrices `P⁻¹ s P` for `s ∈ S`, the coordinate Hopf algebras of the two group
 schemes are isomorphic. On points the isomorphism is `(g, r) ↦ (P⁻¹ g P, r)`
-(`pointsMulEquiv_mapPointsFunctor_coordinateIso_hom`). -/
-noncomputable def coordinateIso (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+(`pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr`). -/
+noncomputable def coordinateHopfAlgebraCongr (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
     (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
     coordinateHopfAlgebra R n C' S' ≅ coordinateHopfAlgebra R n C S :=
   (CommHopfAlgCat.pointsFunctor.preimageIso (pointsIso P hC hS)).unop
 
 /-- **On points the change of basis is `(g, r) ↦ (P⁻¹ g P, r)`.** -/
-theorem pointsMulEquiv_mapPointsFunctor_coordinateIso_hom
+theorem pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr
     (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
     (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S)
     (A : CommAlgCat.{u} R)
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) A) :
     pointsMulEquiv R n C' S' (A := A)
-        ((CommHopfAlgCat.Hom.mapPointsFunctor (coordinateIso P hC hS).hom).app A f) =
+        ((CommHopfAlgCat.Hom.mapPointsFunctor (coordinateHopfAlgebraCongr P hC hS).hom).app A f) =
       pointsSubgroupCongr P A hC hS (pointsMulEquiv R n C S (A := A) f) := by
-  have h : CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} (coordinateIso P hC hS).hom =
+  have h : CommHopfAlgCat.Hom.mapPointsFunctor.{u, u, u} (coordinateHopfAlgebraCongr P hC hS).hom =
       (pointsIso P hC hS).hom :=
     -- `mapPointsFunctor` of a coordinate morphism is the map of the functor of points on its
     -- opposite, so this is `map_preimage` for that fully faithful functor.
     CommHopfAlgCat.pointsFunctor.map_preimage (pointsIso P hC hS).hom
   rw [h]
   exact MulEquiv.apply_symm_apply _ _
+
+/-- **Change of basis preserves the multiplier.** -/
+@[reassoc (attr := simp)]
+theorem multiplierCoordinateMap_comp_coordinateHopfAlgebraCongr_hom
+    (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
+    multiplierCoordinateMap R n C' S' ≫ (coordinateHopfAlgebraCongr P hC hS).hom =
+      multiplierCoordinateMap R n C S := by
+  -- Compare the multipliers of the universal point of the similitude group scheme of `(C, S)`.
+  let u : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S)
+    (CommAlgCat.of R (coordinateHopfAlgebra R n C S)) := toConv (AlgHom.id R _)
+  have h₁ := congrArg (fun p : pointsSubgroup R n C' S' (coordinateHopfAlgebra R n C S) ↦
+      ((p : GL (Fin n) (coordinateHopfAlgebra R n C S) × (coordinateHopfAlgebra R n C S)ˣ).2 :
+        coordinateHopfAlgebra R n C S))
+    (pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr P hC hS _ u)
+  simp only [coe_pointsSubgroupCongr] at h₁
+  have h₂ := (pointsMulEquiv_snd R n C' S' _).symm.trans (h₁.trans (pointsMulEquiv_snd R n C S u))
+  have h : (coordinateHopfAlgebraCongr P hC hS).hom.hom
+      ((multiplierCoordinateMap R n C' S').hom (LaurentPolynomial.T 1)) =
+        (multiplierCoordinateMap R n C S).hom (LaurentPolynomial.T 1) :=
+    (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply _ _ u _).symm.trans h₂
+  refine CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective (LaurentPolynomial.algHom_ext ?_))
+  simpa using h
+
+/-! ### The kernel of the multiplier -/
+
+private theorem comapOfSurjective_multiplierKernelHopfIdeal
+    (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
+    (multiplierKernelHopfIdeal R n C S).comapOfSurjective
+        (coordinateHopfAlgebraCongr P hC hS).hom.hom
+        (ConcreteCategory.bijective_of_isIso (coordinateHopfAlgebraCongr P hC hS).hom).2 =
+      multiplierKernelHopfIdeal R n C' S' := by
+  rw [multiplierKernelHopfIdeal_def, multiplierKernelHopfIdeal_def,
+    ← multiplierCoordinateMap_comp_coordinateHopfAlgebraCongr_hom P hC hS,
+    CommHopfAlgCat.kernelHopfIdeal_comp, HopfIdeal.comapOfSurjective_map_of_bijective _ _
+      (ConcreteCategory.bijective_of_isIso (coordinateHopfAlgebraCongr P hC hS).hom)]
+
+/-- **Change of basis for the equivariant isometry group scheme**: the isomorphism between the
+coordinate Hopf algebras of the kernels of the multiplier induced by `coordinateHopfAlgebraCongr`.
+On points it is `(g, 1) ↦ (P⁻¹ g P, 1)`
+(`multiplierKernelPointsMulEquiv_mapPointsFunctor_multiplierKernelCoordinateHopfAlgebraCongr`). -/
+noncomputable def multiplierKernelCoordinateHopfAlgebraCongr
+    (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
+    multiplierKernelCoordinateHopfAlgebra R n C' S' ≅
+      multiplierKernelCoordinateHopfAlgebra R n C S :=
+  CommHopfAlgCat.quotientIsoOfComapEq (coordinateHopfAlgebraCongr P hC hS) _
+    (comapOfSurjective_multiplierKernelHopfIdeal P hC hS)
+
+/-- The changes of basis for isometries and for similitudes commute with the quotient maps. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_multiplierKernelCoordinateHopfAlgebraCongr_hom
+    (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
+    CommHopfAlgCat.mkQuotient _ (multiplierKernelHopfIdeal R n C' S') ≫
+        (multiplierKernelCoordinateHopfAlgebraCongr P hC hS).hom =
+      (coordinateHopfAlgebraCongr P hC hS).hom ≫
+        CommHopfAlgCat.mkQuotient _ (multiplierKernelHopfIdeal R n C S) :=
+  CommHopfAlgCat.mkQuotient_comp_quotientIsoOfComapEq_hom ..
+
+/-- On points, the changes of basis for isometries and for similitudes commute with the inclusion of
+the isometries in the similitudes. -/
+theorem quotientPointsHom_mapPointsFunctor_multiplierKernelCoordinateHopfAlgebraCongr
+    (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S)
+    (A : CommAlgCat.{w} R)
+    (f : HopfAlgebra.points (R := R) (H := multiplierKernelCoordinateHopfAlgebra R n C S) A) :
+    CommHopfAlgCat.quotientPointsHom _ (multiplierKernelHopfIdeal R n C' S') A
+        ((CommHopfAlgCat.Hom.mapPointsFunctor
+          (multiplierKernelCoordinateHopfAlgebraCongr P hC hS).hom).app A f) =
+      (CommHopfAlgCat.Hom.mapPointsFunctor (coordinateHopfAlgebraCongr P hC hS).hom).app A
+        (CommHopfAlgCat.quotientPointsHom _ (multiplierKernelHopfIdeal R n C S) A f) :=
+  (CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp _ _ _
+    (mkQuotient_comp_multiplierKernelCoordinateHopfAlgebraCongr_hom P hC hS) A f).symm.trans
+    (CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply _ _ A f)
+
+/-- **On points the change of basis for isometries is that for similitudes.** -/
+theorem multiplierKernelPointsMulEquiv_mapPointsFunctor_multiplierKernelCoordinateHopfAlgebraCongr
+    (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S)
+    (A : CommAlgCat.{u} R)
+    (f : HopfAlgebra.points (R := R) (H := multiplierKernelCoordinateHopfAlgebra R n C S) A) :
+    (multiplierKernelPointsMulEquiv R n C' S' (A := A)
+        ((CommHopfAlgCat.Hom.mapPointsFunctor
+          (multiplierKernelCoordinateHopfAlgebraCongr P hC hS).hom).app A f) :
+      pointsSubgroup R n C' S' A) =
+      pointsSubgroupCongr P A hC hS (multiplierKernelPointsMulEquiv R n C S (A := A) f) :=
+  (coe_multiplierKernelPointsMulEquiv R n C' S' _).trans <|
+    (congrArg (pointsMulEquiv R n C' S' (A := A))
+      (quotientPointsHom_mapPointsFunctor_multiplierKernelCoordinateHopfAlgebraCongr
+        P hC hS A f)).trans <|
+    (pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr P hC hS A _).trans <|
+      congrArg (pointsSubgroupCongr P A hC hS) (coe_multiplierKernelPointsMulEquiv R n C S f).symm
 
 end TauCeti.EquivariantSimilitude

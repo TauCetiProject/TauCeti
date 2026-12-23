@@ -23,7 +23,7 @@ The similitude groups of a constant form (`TauCeti.ConstantFormSimilitude`), of 
 
 * `TauCeti.ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal`: the Hopf ideal of `ker ν` in
   the coordinate Hopf algebra of `G`, and
-  `TauCeti.ConstantFormSimilitude.quotientMultiplierKernel`, its quotient.
+  `TauCeti.ConstantFormSimilitude.quotientMultiplierKernelCoordinateHopfAlgebra`, its quotient.
 * `TauCeti.ConstantFormSimilitude.mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff`:
   a point of `G` lies in `ker ν` exactly when its unit is `1`.
 * `TauCeti.ConstantFormSimilitude.quotientMultiplierKernelPointsMulEquiv`: the points of `ker ν`,
@@ -58,7 +58,7 @@ theorem quotientMultiplierKernelHopfIdeal_def : quotientMultiplierKernelHopfIdea
 
 /-- The coordinate Hopf algebra of the kernel of the character `(g, r) ↦ r` of the closed subgroup
 scheme of `GLₙ × 𝔾_m` defined by `I`. -/
-noncomputable abbrev quotientMultiplierKernel : _root_.CommHopfAlgCat.{u} R :=
+noncomputable abbrev quotientMultiplierKernelCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
   CommHopfAlgCat.quotient (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
     (quotientMultiplierKernelHopfIdeal R n I)
 
@@ -116,7 +116,8 @@ subgroup scheme of `GLₙ × 𝔾_m` defined by `I`, those of the kernel of `(g,
 noncomputable def quotientMultiplierKernelPointsMulEquiv (S : Subgroup (GL (Fin n) A × Aˣ))
     (hS : ∀ g, g ∈ CommHopfAlgCat.quotientPointsSubgroup (ambientHopfAlgebra R n) I
         (CommAlgCat.of R A) ↔ ambientPointsMulEquiv R n A g ∈ S) :
-    HopfAlgebra.points (R := R) (H := quotientMultiplierKernel R n I) (CommAlgCat.of R A) ≃*
+    HopfAlgebra.points (R := R) (H := quotientMultiplierKernelCoordinateHopfAlgebra R n I)
+        (CommAlgCat.of R A) ≃*
       ((MonoidHom.snd (GL (Fin n) A) Aˣ).comp S.subtype).ker :=
   ((CommHopfAlgCat.quotientPointsSubgroupNatIso (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
       (quotientMultiplierKernelHopfIdeal R n I)).app (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
@@ -132,7 +133,8 @@ subgroup scheme defined by `I`. -/
 theorem coe_quotientMultiplierKernelPointsMulEquiv (S : Subgroup (GL (Fin n) A × Aˣ))
     (hS : ∀ g, g ∈ CommHopfAlgCat.quotientPointsSubgroup (ambientHopfAlgebra R n) I
         (CommAlgCat.of R A) ↔ ambientPointsMulEquiv R n A g ∈ S)
-    (f : HopfAlgebra.points (R := R) (H := quotientMultiplierKernel R n I) (CommAlgCat.of R A)) :
+    (f : HopfAlgebra.points (R := R) (H := quotientMultiplierKernelCoordinateHopfAlgebra R n I)
+      (CommAlgCat.of R A)) :
     (quotientMultiplierKernelPointsMulEquiv R n I S hS f : S) =
       quotientPointsMulEquiv R n I S hS (CommHopfAlgCat.quotientPointsHom
         (CommHopfAlgCat.quotient (ambientHopfAlgebra R n) I)
@@ -151,9 +153,11 @@ theorem quotientMultiplierKernelPointsMulEquiv_mapValue (φ : A →ₐ[R] B)
     (S' : Subgroup (GL (Fin n) B × Bˣ))
     (hS' : ∀ g, g ∈ CommHopfAlgCat.quotientPointsSubgroup (ambientHopfAlgebra R n) I
         (CommAlgCat.of R B) ↔ ambientPointsMulEquiv R n B g ∈ S')
-    (f : HopfAlgebra.points (R := R) (H := quotientMultiplierKernel R n I) (CommAlgCat.of R A)) :
+    (f : HopfAlgebra.points (R := R) (H := quotientMultiplierKernelCoordinateHopfAlgebra R n I)
+      (CommAlgCat.of R A)) :
     ((quotientMultiplierKernelPointsMulEquiv R n I S' hS'
-        (AlgHom.mapValue (H := quotientMultiplierKernel R n I) φ f) : S') : GL (Fin n) B × Bˣ) =
+        (AlgHom.mapValue (H := quotientMultiplierKernelCoordinateHopfAlgebra R n I) φ f) : S') :
+          GL (Fin n) B × Bˣ) =
       Prod.map (GeneralLinearGroup.map (φ : A →+* B)) (Units.map (φ : A →* B))
         (quotientMultiplierKernelPointsMulEquiv R n I S hS f : S) := by
   rw [coe_quotientMultiplierKernelPointsMulEquiv, coe_quotientMultiplierKernelPointsMulEquiv,

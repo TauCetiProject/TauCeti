@@ -49,7 +49,8 @@ their solutions form a group in every value algebra.
 * `TauCeti.EquivariantSimilitude.multiplierKernelCoordinateHopfAlgebra`: the coordinate Hopf
   algebra of the kernel of the multiplier, with points `multiplierKernelPointsMulEquiv`, naturally
   in the value algebra (`multiplierKernelPointsMulEquiv_mapValue`). It is the instance at
-  `definingHopfIdeal` of `TauCeti.ConstantFormSimilitude.quotientMultiplierKernel`.
+  `definingHopfIdeal` of
+  `TauCeti.ConstantFormSimilitude.quotientMultiplierKernelCoordinateHopfAlgebra`.
 
 ## References
 

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.RingTheory.Flat.TorsionFree
+public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Tower.Automorphism
 import TauCeti.Algebra.Group.Submonoid.Units
 
 /-!
@@ -37,7 +37,7 @@ vanish modulo a prime.
 * `SymplecticOLattice.isometryPoints`: the `O`-linear isometries of `R ⊗ L`, identified with the
   kernel of the multiplier by `isometryPointsEquivKer`.
 * `SymplecticOLattice.similitudeMap` and `SymplecticOLattice.isometryMap`: change of rings, by
-  linear extension of the automorphism (`TauCeti.baseChangeAutMap`), functorial in the ring;
+  linear extension of the automorphism (`Module.End.mapValueAut`), functorial in the ring;
   `eq_similitudeMap_iff` characterizes the extended similitude.
 * `SymplecticOLattice.similitudeMultiplier_unique_of_isSMulRegular` and
   `SymplecticOLattice.similitudeMultiplier_unique`: uniqueness of the multiplier.
@@ -237,8 +237,8 @@ variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
 /-- The linear extension of a similitude along a ring homomorphism, with the image of its
 multiplier, is a similitude. -/
-private theorem baseChangeAutMap_mem (φ : R →+* S) (p : L.similitudePoints R) :
-    ((baseChangeAutMap L.lattice φ.toIntAlgHom).prodMap (Units.map (φ : R →* S))) p ∈
+private theorem mapValueAut_mem (φ : R →+* S) (p : L.similitudePoints R) :
+    ((Module.End.mapValueAut φ.toIntAlgHom).prodMap (Units.map (φ : R →* S))) p ∈
       L.similitudePoints S := by
   obtain ⟨hO, hform⟩ := L.mem_similitudePoints_iff.mp p.property
   simp only [baseChangeToModuleEnd_apply] at hO
@@ -246,21 +246,19 @@ private theorem baseChangeAutMap_mem (φ : R →+* S) (p : L.similitudePoints R)
   have h1 (x : L.lattice) :
       (1 : S) ⊗ₜ[ℤ] x = φ.toIntAlgHom.toLinearMap.rTensor L.lattice (1 ⊗ₜ[ℤ] x) := by simp
   refine L.mem_similitudePoints_iff.mpr ⟨fun a ↦ ?_, ?_⟩
-  · refine LinearMap.congr_fun (LinearMap.ext_one_tmul
-      (g₁ := (baseChangeAutMap L.lattice φ.toIntAlgHom p.val.1).toLinearMap ∘ₗ
-        baseChangeToModuleEnd ℤ S O L.lattice a)
-      (g₂ := baseChangeToModuleEnd ℤ S O L.lattice a ∘ₗ
-        (baseChangeAutMap L.lattice φ.toIntAlgHom p.val.1).toLinearMap) fun x ↦ ?_)
-    rw [h1]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, baseChangeAutMap_rTensor,
-      baseChangeToModuleEnd_apply, ← LinearMap.rTensor_baseChange, hO]
+  · have hcomm := Module.End.baseChange_comp_mapValue φ.toIntAlgHom
+      (DistribSMul.toLinearMap ℤ L.lattice a) p.val.1.toLinearMap p.val.1.toLinearMap
+      (LinearMap.ext fun x ↦ (hO a x).symm)
+    rw [← Module.End.coe_mapValueAut] at hcomm
+    rw [baseChangeToModuleEnd_apply]
+    exact fun x ↦ (LinearMap.congr_fun hcomm x).symm
   · refine LinearMap.congr_fun₂ (LinearMap.ext_one_tmul₂
       (g₁ := (L.baseChange S).compl₁₂
-        (baseChangeAutMap L.lattice φ.toIntAlgHom p.val.1).toLinearMap
-        (baseChangeAutMap L.lattice φ.toIntAlgHom p.val.1).toLinearMap)
+        (Module.End.mapValueAut φ.toIntAlgHom p.val.1).toLinearMap
+        (Module.End.mapValueAut φ.toIntAlgHom p.val.1).toLinearMap)
       (g₂ := φ p.val.2 • L.baseChange S) fun x y ↦ ?_)
     rw [h1, h1]
-    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, baseChangeAutMap_rTensor,
+    simp only [LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, Module.End.mapValueAut_rTensor,
       LinearMap.smul_apply, smul_eq_mul, baseChange_def,
       LinearMap.BilinForm.baseChange_rTensor_rTensor]
     simpa [baseChange_def] using congrArg φ (hform (1 ⊗ₜ x) (1 ⊗ₜ y))
@@ -268,13 +266,13 @@ private theorem baseChangeAutMap_mem (φ : R →+* S) (p : L.similitudePoints R)
 /-- **Change of rings on similitudes.** A ring homomorphism `R → S` sends `(g, r)` to the
 `S`-linear extension of `g` and the image of `r`. -/
 def similitudeMap (φ : R →+* S) : L.similitudePoints R →* L.similitudePoints S :=
-  (((baseChangeAutMap L.lattice φ.toIntAlgHom).prodMap (Units.map (φ : R →* S))).comp
-    (L.similitudePoints R).subtype).codRestrict _ (L.baseChangeAutMap_mem φ)
+  (((Module.End.mapValueAut φ.toIntAlgHom).prodMap (Units.map (φ : R →* S))).comp
+    (L.similitudePoints R).subtype).codRestrict _ (L.mapValueAut_mem φ)
 
 @[simp]
 theorem coe_similitudeMap (φ : R →+* S) (p : L.similitudePoints R) :
     (L.similitudeMap φ p : (S ⊗[ℤ] L.lattice ≃ₗ[S] S ⊗[ℤ] L.lattice) × Sˣ) =
-      (baseChangeAutMap L.lattice φ.toIntAlgHom
+      (Module.End.mapValueAut φ.toIntAlgHom
           (p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).1,
         Units.map (φ : R →* S) (p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).2) :=
   (rfl)
@@ -306,14 +304,14 @@ theorem eq_similitudeMap_iff (φ : R →+* S) (p : L.similitudePoints R)
         φ.toIntAlgHom.toLinearMap.rTensor L.lattice
           ((p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).1 x)) ∧
       L.similitudeMultiplier S q = Units.map (φ : R →* S) (L.similitudeMultiplier R p) := by
-  rw [Subtype.ext_iff, Prod.ext_iff, coe_similitudeMap, eq_baseChangeAutMap_iff,
+  rw [Subtype.ext_iff, Prod.ext_iff, coe_similitudeMap, Module.End.eq_mapValueAut_iff,
     similitudeMultiplier_apply, similitudeMultiplier_apply]
 
 @[simp]
 theorem similitudeMap_id : L.similitudeMap (RingHom.id R) = MonoidHom.id _ := by
   have h : (RingHom.id R).toIntAlgHom = AlgHom.id ℤ R := AlgHom.ext fun _ ↦ by simp
   refine MonoidHom.ext fun p ↦ Subtype.ext (Prod.ext ?_ (Units.ext ?_))
-  · rw [coe_similitudeMap, h, baseChangeAutMap_id, MonoidHom.id_apply, MonoidHom.id_apply]
+  · rw [coe_similitudeMap, h, Module.End.mapValueAut_id, MonoidHom.id_apply, MonoidHom.id_apply]
   · simp
 
 theorem similitudeMap_comp (ψ : S →+* T) (φ : R →+* S) :
@@ -322,21 +320,21 @@ theorem similitudeMap_comp (ψ : S →+* T) (φ : R →+* S) :
     AlgHom.ext fun _ ↦ by simp
   refine MonoidHom.ext fun p ↦ Subtype.ext (Prod.ext ?_ (Units.ext ?_))
   · rw [MonoidHom.comp_apply, coe_similitudeMap, coe_similitudeMap, coe_similitudeMap, h,
-      baseChangeAutMap_comp, MonoidHom.comp_apply]
+      Module.End.mapValueAut_comp, MonoidHom.comp_apply]
   · simp
 
 /-- **Change of rings on isometries**: a ring homomorphism `R → S` sends an isometry to its
 `S`-linear extension. -/
 def isometryMap (φ : R →+* S) : L.isometryPoints R →* L.isometryPoints S :=
-  ((baseChangeAutMap L.lattice φ.toIntAlgHom).comp (L.isometryPoints R).subtype).codRestrict _
+  ((Module.End.mapValueAut φ.toIntAlgHom).comp (L.isometryPoints R).subtype).codRestrict _
     fun g ↦ by
-      simpa using L.baseChangeAutMap_mem φ
+      simpa using L.mapValueAut_mem φ
         ⟨(g.val, 1), L.mk_one_mem_similitudePoints_iff.mpr g.property⟩
 
 @[simp]
 theorem coe_isometryMap (φ : R →+* S) (g : L.isometryPoints R) :
     (L.isometryMap φ g : S ⊗[ℤ] L.lattice ≃ₗ[S] S ⊗[ℤ] L.lattice) =
-      baseChangeAutMap L.lattice φ.toIntAlgHom
+      Module.End.mapValueAut φ.toIntAlgHom
         (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) :=
   (rfl)
 
@@ -381,6 +379,12 @@ def similitudePointsEquivUnits : L.similitudePoints R ≃* Rˣ :=
 @[simp]
 theorem similitudePointsEquivUnits_apply (p : L.similitudePoints R) :
     L.similitudePointsEquivUnits R p = L.similitudeMultiplier R p :=
+  (rfl)
+
+@[simp]
+theorem coe_similitudePointsEquivUnits_symm (r : Rˣ) :
+    ((L.similitudePointsEquivUnits R).symm r :
+      (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) = (1, r) :=
   (rfl)
 
 end Zero
