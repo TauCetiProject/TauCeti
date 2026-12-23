@@ -300,13 +300,8 @@ def complexifyEquiv :
 theorem complexifyEquiv_tmul (g : S) (v : antiperiodicSections ℝ) (t : ℝ) :
     (complexifyEquiv (BalancedExtension.tmul ι g v)).val t = g t * ↑(v.val t) := by
   have h := congrArg (fun f : S ↦ f t) star_mobiusComplexFrame_dotProduct_self
-  simp only [dotProduct, Pi.star_apply, Fin.sum_univ_two, add_apply, mul_apply,
-    ContinuousMap.star_apply, mobiusComplexFrame_apply_mk, Complex.ofReal_mul,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, star_mul',
-    RCLike.star_def, Complex.conj_ofReal, one_apply, complexifyEquiv, LinearEquiv.trans_apply,
-    BalancedExtension.congr_tmul, mobiusSectionsComplexTrivializationEquiv_tmul,
-    LinearIsometryEquiv.coe_toLinearEquiv, map_add, Submodule.coe_add, complexEquiv_apply,
-    RingHom.compLeftContinuous_apply_apply, mobiusEquiv_apply, Complex.coe_algebraMap] at h ⊢
+  simp [complexifyEquiv, mobiusSectionsComplexTrivializationEquiv_tmul,
+    mobiusComplexFrame_apply_mk, dotProduct, Fin.sum_univ_two] at h ⊢
   linear_combination g (t : 𝕋) * ↑(v.val t) * h
 
 /-- The inverse returns to the real projection coordinates after removing the phase. -/
