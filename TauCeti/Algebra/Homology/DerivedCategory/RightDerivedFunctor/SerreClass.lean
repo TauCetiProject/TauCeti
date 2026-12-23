@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Homology.ShortComplex.SerreClass
 public import TauCeti.CategoryTheory.Abelian.SerreClass.BoundedTorsion
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Abelian.Images
 
 /-!
 # Right derived functors modulo Serre classes
@@ -139,16 +138,12 @@ theorem isoModSerre_rightDerived_map_of_kernel_cokernel {X Y : C} {φ : X ⟶ Y}
     (hk : ∀ n, Q ((F.rightDerived n).obj (Limits.kernel φ)))
     (hc : ∀ n, Q ((F.rightDerived n).obj (Limits.cokernel φ))) (n : ℕ) :
     Q.isoModSerre ((F.rightDerived n).map φ) := by
-  let ek := TauCeti.Abelian.kernelFactorThruImage φ
-  let ec : Limits.cokernel (Abelian.image.ι φ) ≅ Limits.cokernel φ :=
-    (cokernelEpiComp _ (Abelian.factorThruImage φ)).symm ≪≫
-      cokernelIsoOfEq (Abelian.image.fac φ)
-  rw [← Abelian.image.fac φ, Functor.map_comp]
+  rw [← image.fac φ, Functor.map_comp]
   exact Q.isoModSerre.comp_mem _ _
     (F.isoModSerre_rightDerived_map_of_epi _
-      (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso ek).symm (hk m)) n)
+      (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (kernelFactorThruImage φ)).symm (hk m)) n)
     (F.isoModSerre_rightDerived_map_of_mono _
-      (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso ec).symm (hc m)) n)
+      (fun m ↦ Q.prop_of_iso ((F.rightDerived m).mapIso (cokernelImageι φ)).symm (hc m)) n)
 
 section
 
