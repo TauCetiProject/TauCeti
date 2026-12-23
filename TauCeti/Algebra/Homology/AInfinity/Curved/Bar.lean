@@ -594,11 +594,7 @@ Koszul twist of parameter `n - 1 - i`; in arity zero that word is the empty word
 theorem m_apply_eq_taylor_of_tprod_koszulTwist {n : ℕ} (x : Fin n → A) :
     𝒜.m n x = 𝒜.taylor (of R A n
       (PiTensorProduct.tprod R fun i ↦ 𝒜.grading.koszulTwist ((n : ℤ) - 1 - i) (x i))) := by
-  rw [taylor_of_tprod 𝒜]
-  congr 1
-  funext i
-  rw [← LinearMap.comp_apply (𝒜.grading.koszulTwist _), InternalGrading.koszulTwist_comp_self,
-    LinearMap.id_apply]
+  simp only [taylor_of_tprod 𝒜, InternalGrading.koszulTwist_koszulTwist]
 
 /-- The letter component of the bar coderivation is the Taylor map. -/
 theorem letter_reducedProjection_barDifferential_eq_taylor (w : TensorWords R A) :

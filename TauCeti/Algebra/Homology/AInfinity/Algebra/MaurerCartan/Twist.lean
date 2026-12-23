@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.CoaugmentedBar
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.MaurerCartan
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Insertion
+import TauCeti.Algebra.Module.LinearMap.BigOperators
 
 /-!
 # Twisting an `A∞` algebra by a Maurer--Cartan element
@@ -242,7 +243,7 @@ theorem twistTaylor_comp_gradedCoderiv_twistTaylor {α : A} (hα : 𝒜.IsMaurer
     extendReduced_reducedInclusion] at hz
   have hs : 𝒜.twistTaylor α T = (∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v) ∘ₗ
       reducedInclusion R A :=
-    LinearMap.ext fun w ↦ by rw [twistTaylor_apply, LinearMap.comp_apply, LinearMap.sum_apply]
+    (LinearMap.finsetSum_comp _ _ _).symm
   rwa [LinearMap.comp_apply, LinearMap.zero_apply, hs]
 
 /-! ### The twisted algebra -/
