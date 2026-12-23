@@ -51,6 +51,8 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   the mass vanishes exactly on the zero objects.
 * `TauCeti.PreStabilityCondition.mass_congr`, `TauCeti.PreStabilityCondition.mass_shift`: the mass
   is invariant under isomorphisms and shifts.
+* `TauCeti.PreStabilityCondition.Z_comp_eq_iff_mass_eq`: two pre-stability conditions with the same
+  slicing have the same central charges `Z(v[E])` exactly when they have the same masses.
 * `TauCeti.PreStabilityCondition.isEmpty_zero_of_not_isZero`: a category with a nonzero object has
   no pre-stability condition with respect to the zero class map.
 
@@ -221,6 +223,25 @@ theorem mass_shift (E : C) (n : ℤ) : σ.mass (E⟦n⟧) = σ.mass E := by
   obtain ⟨e⟩ := σ.slicing.nonempty_iso_hnFactor_shift n (i := finCongr hn i) (j := i) (by simp)
   rw [TriangulatedK0.of_congr e, σ.Z.map_map_triangulatedK0_of_shift, ← Units.smul_def,
     norm_units_zsmul]
+
+/-- Two pre-stability conditions with the same slicing have the same central charge at the class of
+every object exactly when every object has the same mass for both: the slices give the directions of
+the central charges of their objects, and the masses give the lengths. -/
+theorem Z_comp_eq_iff_mass_eq {τ : PreStabilityCondition v} (h : σ.slicing = τ.slicing) :
+    σ.Z.comp v = τ.Z.comp v ↔ ∀ E : C, σ.mass E = τ.mass E := by
+  refine ⟨fun hZ E ↦ ?_, fun hm ↦ TriangulatedK0.hom_ext fun E ↦ ?_⟩
+  · obtain ⟨s, Z, _⟩ := σ
+    obtain ⟨t, W, _⟩ := τ
+    obtain rfl : s = t := h
+    simp only [mass_def]
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg norm (DFunLike.congr_fun hZ _)
+  · let F := σ.slicing.hnFiltration E
+    simp only [AddMonoidHom.comp_apply, F.map_map_of_eq_sum_factor _ v]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have hσ := F.mem_factor i
+    have hτ : τ.slicing.P (F.phase i) (F.factor i) := by rwa [← h]
+    rw [σ.Z_eq_norm_mul_exp_of_mem hσ, τ.Z_eq_norm_mul_exp_of_mem hτ,
+      ← σ.mass_eq_norm_Z_of_mem hσ, ← τ.mass_eq_norm_Z_of_mem hτ, hm]
 
 end PreStabilityCondition
 
