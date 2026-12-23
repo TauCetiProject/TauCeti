@@ -15,6 +15,7 @@ import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.TensorProduct.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
+import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
 # Functions that are continuous into a finitely generated submodule
@@ -24,25 +25,25 @@ submodule `N` of `M` has a natural topology, its `R`-module topology; for `R = �
 `ℓ`-adic topology. A function `f` from a topological space `S` to `M` is *finite-type continuous*
 if it takes values in some finitely generated submodule `N` and is continuous as a function to `N`.
 
-This is the continuity condition of Fargues and Scholze for `ℓ`-adic coefficients: over a
-`ℤ_ℓ`-algebra `A`, the finite-type continuous functions are the sections of the condensed algebra
-`A_disc ⊗_{ℤ_ℓ,disc} ℤ_ℓ`. It uses neither a topology on `A` nor the discrete topology alone: if
-`A` is killed by `ℓ`, it gives the locally constant functions, and for `A = ℚ_ℓ` it gives, on a
-compact space, all continuous functions.
+This is the continuity condition of Fargues and Scholze for `ℓ`-adic coefficients. For a
+`ℤ_ℓ`-algebra `A`, the finite-type continuous functions `S → A` form the tensor product
+`A ⊗[ℤ_ℓ] C(S, ℤ_ℓ)` (`TauCeti.tensorAlgEquivFiniteTypeContinuous`). The condition uses neither a
+topology on `A` nor the discrete topology alone: on a compact space, it gives the locally constant
+functions if `A` is killed by `ℓ`, and all continuous functions if `A = ℚ_ℓ`.
 
 ## Main definitions
 
 * `TauCeti.FiniteTypeContinuous R f`: the function `f` is finite-type continuous over `R`.
 * `TauCeti.finiteTypeContinuousSubmodule`, `TauCeti.finiteTypeContinuousSubalgebra`: the module of
   finite-type continuous functions to a module, and the algebra of those to an algebra.
-* `TauCeti.finiteTypeContinuousComap`, `TauCeti.finiteTypeContinuousMap`: functoriality in the
+* `TauCeti.finiteTypeContinuousComap`, `TauCeti.finiteTypeContinuousCompLeft`: functoriality in the
   space and in the algebra.
 
 ## Main results
 
 * `TauCeti.FiniteTypeContinuous.of_continuous`: a linear map applied to a continuous function into
   a finitely generated module is finite-type continuous.
-* `TauCeti.finiteTypeContinuous_comp_iff`, `TauCeti.finiteTypeContinuous_sigma_iff`,
+* `Topology.IsQuotientMap.finiteTypeContinuous_iff`, `TauCeti.finiteTypeContinuous_sigma_iff`,
   `TauCeti.FiniteTypeContinuous.of_forall_comp`: finite-type continuity can be tested along
   quotient maps, on finite disjoint unions, and on finite jointly surjective families of compact
   spaces.
@@ -123,17 +124,13 @@ theorem comp (hf : FiniteTypeContinuous R f) {π : T → S} (hπ : Continuous π
   let _ : TopologicalSpace N := moduleTopology R N
   exact ⟨N, fun t ↦ h (π t), hN, hf.comp hπ⟩
 
-/-- Finite-type continuity descends along quotient maps. -/
-theorem of_comp {π : T → S} (hπ : IsQuotientMap π)
-    (hf : FiniteTypeContinuous R fun t ↦ f (π t)) : FiniteTypeContinuous R f := by
-  obtain ⟨N, h, hN, hf⟩ := hf
+/-- Finite-type continuity can be tested after composition with a quotient map. -/
+theorem _root_.Topology.IsQuotientMap.finiteTypeContinuous_iff {π : T → S}
+    (hπ : IsQuotientMap π) :
+    FiniteTypeContinuous R f ↔ FiniteTypeContinuous R fun t ↦ f (π t) := by
+  refine ⟨fun hf ↦ hf.comp hπ.continuous, fun ⟨N, h, hN, hf⟩ ↦ ?_⟩
   let _ : TopologicalSpace N := moduleTopology R N
   exact ⟨N, hπ.surjective.forall.2 h, hN, hπ.continuous_iff.2 hf⟩
-
-/-- Finite-type continuity can be tested after composition with a quotient map. -/
-theorem _root_.TauCeti.finiteTypeContinuous_comp_iff {π : T → S} (hπ : IsQuotientMap π) :
-    FiniteTypeContinuous R (fun t ↦ f (π t)) ↔ FiniteTypeContinuous R f :=
-  ⟨of_comp hπ, fun hf ↦ hf.comp hπ.continuous⟩
 
 /-- Constant functions are finite-type continuous. -/
 theorem const (m : M) : FiniteTypeContinuous R fun _ : S ↦ m :=
@@ -174,10 +171,9 @@ theorem of_forall_comp {ι : Type*} [Finite ι] {X : ι → Type*}
     [∀ i, TopologicalSpace (X i)] [∀ i, CompactSpace (X i)] [T2Space S] {π : ∀ i, X i → S}
     (hπ : ∀ i, Continuous (π i)) (hsurj : ∀ s, ∃ i x, π i x = s)
     (hf : ∀ i, FiniteTypeContinuous R fun x ↦ f (π i x)) : FiniteTypeContinuous R f :=
-  of_comp (π := fun x : Σ i, X i ↦ π x.1 x.2)
-    (.of_surjective_continuous (fun s ↦ let ⟨i, x, h⟩ := hsurj s; ⟨⟨i, x⟩, h⟩)
-      (continuous_sigma hπ))
-    (finiteTypeContinuous_sigma_iff.2 hf)
+  have hq : IsQuotientMap fun x : Σ i, X i ↦ π x.1 x.2 :=
+    .of_surjective_continuous (fun s ↦ let ⟨i, x, h⟩ := hsurj s; ⟨⟨i, x⟩, h⟩) (continuous_sigma hπ)
+  hq.finiteTypeContinuous_iff.2 (finiteTypeContinuous_sigma_iff.2 hf)
 
 /-- A locally constant function on a compact space is finite-type continuous. -/
 theorem of_isLocallyConstant [CompactSpace S] (hf : IsLocallyConstant f) :
@@ -211,7 +207,6 @@ theorem _root_.TauCeti.finiteTypeContinuous_iff_continuous_and_exists_fg [Compac
   · obtain ⟨N, h, hN, -⟩ := hf
     exact ⟨N, hN, h⟩
   · have : Module.Finite R N := .of_fg hN
-    have : ContinuousAdd N := inferInstanceAs (ContinuousAdd N.toAddSubmonoid)
     have := isModuleTopology_of_finite_of_compactSpace (R := R) (M := N)
     exact of_continuous (hf.subtype_mk hfN) N.subtype
 
@@ -224,17 +219,18 @@ theorem _root_.TauCeti.finiteTypeContinuous_iff_isLocallyConstant [CompactSpace 
 
 end Semiring
 
-section Ring
+section AddCommGroup
 
-variable {R S M : Type*} [Ring R] [TopologicalSpace R] [TopologicalSpace S] [CompactSpace S]
-  [AddCommGroup M] [Module R M] {f : S → M}
+variable {R S M : Type*} [TopologicalSpace R] [TopologicalSpace S] [CompactSpace S]
+  [AddCommGroup M] {f : S → M}
 
-/-- Let `M` be a Hausdorff topological module over a compact ring `R` that has a finitely generated
-open submodule. On a compact space, the finite-type continuous functions to `M` are the
+/-- Let `M` be a Hausdorff topological module over a compact semiring `R` that has a finitely
+generated open submodule. On a compact space, the finite-type continuous functions to `M` are the
 continuous ones. -/
-theorem _root_.TauCeti.finiteTypeContinuous_iff_continuous_of_isOpen [CompactSpace R]
-    [TopologicalSpace M] [T2Space M] [ContinuousAdd M] [ContinuousSMul R M] {N : Submodule R M}
-    (hN : N.FG) (hNo : IsOpen (N : Set M)) : FiniteTypeContinuous R f ↔ Continuous f := by
+theorem _root_.TauCeti.finiteTypeContinuous_iff_continuous_of_isOpen [Semiring R] [CompactSpace R]
+    [Module R M] [TopologicalSpace M] [T2Space M] [ContinuousAdd M] [ContinuousSMul R M]
+    {N : Submodule R M} (hN : N.FG) (hNo : IsOpen (N : Set M)) :
+    FiniteTypeContinuous R f ↔ Continuous f := by
   refine ⟨fun hf ↦ hf.continuous,
     fun hf ↦ finiteTypeContinuous_iff_continuous_and_exists_fg.2 ⟨hf, ?_⟩⟩
   -- Finitely many translates `m + N` cover the image of `f`, so it lies in the submodule generated
@@ -247,7 +243,20 @@ theorem _root_.TauCeti.finiteTypeContinuous_iff_continuous_of_isOpen [CompactSpa
   exact hs ▸ add_mem (Submodule.mem_sup_right (Submodule.subset_span hm))
     (Submodule.mem_sup_left hn)
 
-end Ring
+/-- If an open ideal of `R` annihilates `M`, for instance if `R = ℤ_ℓ` and `M` is an
+`𝔽_ℓ`-vector space, then the finite-type continuous functions from a compact space to `M` are the
+locally constant ones. -/
+theorem _root_.TauCeti.finiteTypeContinuous_iff_isLocallyConstant_of_smul_eq_zero [Ring R]
+    [ContinuousAdd R] [Module R M] {I : Ideal R} (hI : IsOpen (I : Set R))
+    (h : ∀ r ∈ I, ∀ m : M, r • m = 0) : FiniteTypeContinuous R f ↔ IsLocallyConstant f := by
+  let _ : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  have : ContinuousSMul R M := ⟨continuous_prod_of_discrete_right.2 fun m ↦
+    AddMonoidHom.continuous_of_isOpen_ker (LinearMap.toSpanSingleton R M m).toAddMonoidHom
+      (AddSubgroup.isOpen_mono (H₁ := I.toAddSubgroup) (fun r hr ↦ h r hr m) hI)⟩
+  exact finiteTypeContinuous_iff_isLocallyConstant
+
+end AddCommGroup
 
 section CommRing
 
@@ -275,20 +284,6 @@ theorem map₂ {M M' P : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] 
 theorem mul {A : Type*} [Ring A] [Algebra R A] {f f' : S → A} (hf : FiniteTypeContinuous R f)
     (hf' : FiniteTypeContinuous R f') : FiniteTypeContinuous R fun s ↦ f s * f' s :=
   hf.map₂ hf' (LinearMap.mul R A)
-
-/-- If an open ideal of `R` annihilates `M`, for instance if `R = ℤ_ℓ` and `M` is an
-`𝔽_ℓ`-vector space, then the finite-type continuous functions from a compact space to `M` are the
-locally constant ones. -/
-theorem _root_.TauCeti.finiteTypeContinuous_iff_isLocallyConstant_of_smul_eq_zero {M : Type*}
-    [AddCommGroup M] [Module R M] [CompactSpace S] {f : S → M} {I : Ideal R}
-    (hI : IsOpen (I : Set R)) (h : ∀ r ∈ I, ∀ m : M, r • m = 0) :
-    FiniteTypeContinuous R f ↔ IsLocallyConstant f := by
-  let _ : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
-  have : ContinuousSMul R M := ⟨continuous_prod_of_discrete_right.2 fun m ↦
-    AddMonoidHom.continuous_of_isOpen_ker (LinearMap.toSpanSingleton R M m).toAddMonoidHom
-      (AddSubgroup.isOpen_mono (H₁ := I.toAddSubgroup) (fun r hr ↦ h r hr m) hI)⟩
-  exact finiteTypeContinuous_iff_isLocallyConstant
 
 end CommRing
 
@@ -354,32 +349,32 @@ theorem finiteTypeContinuousComap_comp (A : Type*) [Ring A] [Algebra R A] {S T U
 
 /-- Composition with an algebra homomorphism `φ : A → B`, as an algebra homomorphism from the
 finite-type continuous functions to `A` to those to `B`. -/
-def finiteTypeContinuousMap {A B : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+def finiteTypeContinuousCompLeft {A B : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
     (φ : A →ₐ[R] B) :
     finiteTypeContinuousSubalgebra R S A →ₐ[R] finiteTypeContinuousSubalgebra R S B :=
   ((φ.compLeft S).comp (finiteTypeContinuousSubalgebra R S A).val).codRestrict _ fun f ↦
     (mem_finiteTypeContinuousSubalgebra.1 f.property).map φ.toLinearMap
 
 @[simp]
-theorem finiteTypeContinuousMap_apply {A B : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
-    (φ : A →ₐ[R] B) (f : finiteTypeContinuousSubalgebra R S A) (s : S) :
-    (finiteTypeContinuousMap R S φ f : S → B) s = φ ((f : S → A) s) := (rfl)
+theorem finiteTypeContinuousCompLeft_apply {A B : Type*} [Ring A] [Algebra R A] [Ring B]
+    [Algebra R B] (φ : A →ₐ[R] B) (f : finiteTypeContinuousSubalgebra R S A) (s : S) :
+    (finiteTypeContinuousCompLeft R S φ f : S → B) s = φ ((f : S → A) s) := (rfl)
 
 @[simp]
-theorem finiteTypeContinuousMap_id (A : Type*) [Ring A] [Algebra R A] :
-    finiteTypeContinuousMap R S (.id R A) = .id R _ := (rfl)
+theorem finiteTypeContinuousCompLeft_id (A : Type*) [Ring A] [Algebra R A] :
+    finiteTypeContinuousCompLeft R S (.id R A) = .id R _ := (rfl)
 
-theorem finiteTypeContinuousMap_comp {A B C : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
-    [Ring C] [Algebra R C] (φ : A →ₐ[R] B) (ψ : B →ₐ[R] C) :
-    finiteTypeContinuousMap R S (ψ.comp φ) =
-      (finiteTypeContinuousMap R S ψ).comp (finiteTypeContinuousMap R S φ) := (rfl)
+theorem finiteTypeContinuousCompLeft_comp {A B C : Type*} [Ring A] [Algebra R A] [Ring B]
+    [Algebra R B] [Ring C] [Algebra R C] (φ : A →ₐ[R] B) (ψ : B →ₐ[R] C) :
+    finiteTypeContinuousCompLeft R S (ψ.comp φ) =
+      (finiteTypeContinuousCompLeft R S ψ).comp (finiteTypeContinuousCompLeft R S φ) := (rfl)
 
 /-- Changing the source and changing the target commute. -/
-theorem finiteTypeContinuousMap_comp_comap {A B : Type*} [Ring A] [Algebra R A] [Ring B]
+theorem finiteTypeContinuousCompLeft_comp_comap {A B : Type*} [Ring A] [Algebra R A] [Ring B]
     [Algebra R B] (φ : A →ₐ[R] B) {S T : Type*} [TopologicalSpace S] [TopologicalSpace T]
     (π : C(T, S)) :
-    (finiteTypeContinuousMap R T φ).comp (finiteTypeContinuousComap R A π) =
-      (finiteTypeContinuousComap R B π).comp (finiteTypeContinuousMap R S φ) := (rfl)
+    (finiteTypeContinuousCompLeft R T φ).comp (finiteTypeContinuousComap R A π) =
+      (finiteTypeContinuousComap R B π).comp (finiteTypeContinuousCompLeft R S φ) := (rfl)
 
 end Subalgebra
 

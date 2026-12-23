@@ -24,14 +24,16 @@ relatively discrete condensed `R`-algebra of `A` has as its sections over a comp
 (`TauCeti.FiniteTypeContinuous`). No sheafification is needed, because this condition is local for
 finite jointly surjective families of compact Hausdorff spaces.
 
-For a noetherian profinite ring `R` this is the condensed algebra `A_disc ⊗_{R_disc} R` that Fargues
-and Scholze use as the coefficients of an L-parameter with values in a group over `ℤ_ℓ`. The file
-proves this in the form of the universal property of the tensor product of algebras: the relatively
-discrete algebra of `A` is the coproduct, in condensed `R`-algebras, of the discrete condensed
-algebra on `A` and the condensed algebra of continuous functions to `R`. The discrete condensed
-algebra on `R` is the initial condensed `R`-algebra, so this coproduct is the pushout over
-`R_disc`. Over each `S`, the sections are the tensor product `A ⊗[R] C(S, R)`
-(`TauCeti.tensorAlgEquivFiniteTypeContinuous`).
+For a noetherian profinite ring `R`, the sections over each `S` are the tensor product
+`A ⊗[R] C(S, R)` (`TauCeti.tensorAlgEquivFiniteTypeContinuous`). If moreover `R` lies in
+`Type (u + 1)`, the universe of the condensed algebras, the relatively discrete algebra of `A` is
+the condensed algebra `A_disc ⊗_{R_disc} R` that Fargues and Scholze use as the coefficients of an
+L-parameter with values in a group over `ℤ_ℓ`. The ring `ℤ_ℓ` itself lies in `Type`, so this
+statement applies to `ULift ℤ_ℓ`. The file proves it in the form of the universal property of the
+tensor product of algebras: the relatively discrete algebra of `A` is the coproduct, in condensed
+`R`-algebras, of the discrete condensed algebra on `A` and the condensed algebra of continuous
+functions to `R`. The discrete condensed algebra on `R` is the initial condensed `R`-algebra, so
+this coproduct is the pushout over `R_disc`.
 
 The points of an affine `R`-scheme with values in this condensed algebra are given by
 `TauCeti.condensedPoints`.
@@ -42,7 +44,8 @@ The points of an affine `R`-scheme with values in this condensed algebra are giv
   commutative `R`-algebras.
 * `TauCeti.relativelyDiscreteSectionsEquiv`: its sections are the finite-type continuous functions.
 * `TauCeti.isColimitRelativelyDiscreteCofan`: the relatively discrete algebra of `A` is the
-  coproduct of the discrete algebra on `A` and the condensed algebra of `R`.
+  coproduct of the discrete algebra on `A` and the condensed algebra of `R`, for `R` in
+  `Type (u + 1)`.
 
 ## References
 
@@ -110,17 +113,17 @@ noncomputable def relativelyDiscrete :
     CommAlgCat.{u + 1} R ⥤ Condensed.{u} (CommAlgCat.{u + 1} R) where
   obj A := ⟨relativelyDiscretePresheaf R A, isSheaf_relativelyDiscretePresheaf R A⟩
   map {A B} φ := ⟨{
-    app S := CommAlgCat.ofHom (finiteTypeContinuousMap R S.unop φ.hom)
+    app S := CommAlgCat.ofHom (finiteTypeContinuousCompLeft R S.unop φ.hom)
     naturality _ _ π := congrArg CommAlgCat.ofHom
-      (finiteTypeContinuousMap_comp_comap R φ.hom π.unop.hom.hom) }⟩
+      (finiteTypeContinuousCompLeft_comp_comap R φ.hom π.unop.hom.hom) }⟩
   map_id A := by
     apply Sheaf.hom_ext
     ext S : 2
-    exact congrArg CommAlgCat.ofHom (finiteTypeContinuousMap_id R S.unop A)
+    exact congrArg CommAlgCat.ofHom (finiteTypeContinuousCompLeft_id R S.unop A)
   map_comp φ ψ := by
     apply Sheaf.hom_ext
     ext S : 2
-    exact congrArg CommAlgCat.ofHom (finiteTypeContinuousMap_comp R S.unop φ.hom ψ.hom)
+    exact congrArg CommAlgCat.ofHom (finiteTypeContinuousCompLeft_comp R S.unop φ.hom ψ.hom)
 
 variable {R}
 
@@ -142,7 +145,7 @@ theorem relativelyDiscreteSectionsEquiv_map {A : CommAlgCat.{u + 1} R} {S T : Co
 theorem relativelyDiscreteSectionsEquiv_map_app {A B : CommAlgCat.{u + 1} R} (φ : A ⟶ B)
     {S : CompHaus.{u}} (x : ((relativelyDiscrete R).obj A).obj.obj (op S)) :
     relativelyDiscreteSectionsEquiv B S ((((relativelyDiscrete R).map φ).hom.app (op S)).hom x) =
-      finiteTypeContinuousMap R S φ.hom (relativelyDiscreteSectionsEquiv A S x) := (rfl)
+      finiteTypeContinuousCompLeft R S φ.hom (relativelyDiscreteSectionsEquiv A S x) := (rfl)
 
 end Definition
 
@@ -171,10 +174,13 @@ noncomputable def scalarsToRelativelyDiscrete :
 
 /-- The inclusion of the discrete condensed algebra sends an element of `A` to the constant
 function with this value. -/
+-- The source of the morphism of algebras is given as `A`, the simp normal form of the value of the
+-- constant presheaf.
+@[simp]
 theorem discreteToRelativelyDiscrete_app_toSheafify (S : CompHaus.{u}) (a : A) :
     relativelyDiscreteSectionsEquiv A S (((discreteToRelativelyDiscrete A).hom.app (op S)).hom
-      (((toSheafify (coherentTopology CompHaus.{u})
-        ((Functor.const CompHaus.{u}ᵒᵖ).obj A)).app (op S)).hom a)) =
+      (CommAlgCat.Hom.hom (A := A) ((toSheafify (coherentTopology CompHaus.{u})
+        ((Functor.const CompHaus.{u}ᵒᵖ).obj A)).app (op S)) a)) =
       constFiniteTypeContinuous R S A a :=
   congr($(toSheafify_sheafifyLift _ (constPresheafHom A)
     ((relativelyDiscrete R).obj A).property).app (op S) |>.hom a)
@@ -185,7 +191,7 @@ theorem discreteToRelativelyDiscrete_app_toSheafify (S : CompHaus.{u}) (a : A) :
 theorem scalarsToRelativelyDiscrete_app (S : CompHaus.{u})
     (x : ((relativelyDiscrete R).obj (.of R R)).obj.obj (op S)) :
     relativelyDiscreteSectionsEquiv A S (((scalarsToRelativelyDiscrete A).hom.app (op S)).hom x) =
-      finiteTypeContinuousMap R S (Algebra.ofId R A) (relativelyDiscreteSectionsEquiv _ S x) :=
+      finiteTypeContinuousCompLeft R S (Algebra.ofId R A) (relativelyDiscreteSectionsEquiv _ S x) :=
   relativelyDiscreteSectionsEquiv_map_app _ x
 
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
@@ -194,7 +200,7 @@ variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
 coproduct of `A` and the continuous functions to `R`. -/
 private noncomputable def isColimitSectionsCofan (S : CompHaus.{u}) :
     IsColimit (BinaryCofan.mk (CommAlgCat.ofHom (constFiniteTypeContinuous R S A))
-      (CommAlgCat.ofHom (finiteTypeContinuousMap R S (Algebra.ofId R A)))) :=
+      (CommAlgCat.ofHom (finiteTypeContinuousCompLeft R S (Algebra.ofId R A)))) :=
   -- Transport the coproduct `A ⊗[R] C(S, R)` along the isomorphisms of its second summand and of
   -- its apex with algebras of finite-type continuous functions.
   (BinaryCofan.isColimitCompRightIso _
@@ -221,9 +227,10 @@ private noncomputable def isColimitPresheafCofan :
       (isColimitSectionsCofan A S.unop)
 
 /-- **The relatively discrete condensed algebra is a tensor product.** Over a noetherian profinite
-ring `R`, the relatively discrete condensed algebra of `A` is the coproduct, in condensed
-commutative `R`-algebras, of the discrete condensed algebra on `A` and the condensed algebra whose
-sections are the continuous functions to `R`. -/
+ring `R` in `Type (u + 1)`, the relatively discrete condensed algebra of `A` is the coproduct, in
+condensed commutative `R`-algebras, of the discrete condensed algebra on `A` and the condensed
+algebra whose sections are the continuous functions to `R`. For `ℤ_ℓ`, which lies in `Type`, this
+applies to `ULift ℤ_ℓ`. -/
 noncomputable def isColimitRelativelyDiscreteCofan :
     IsColimit (BinaryCofan.mk (discreteToRelativelyDiscrete A) (scalarsToRelativelyDiscrete A)) :=
   let hP := isColimitPresheafCofan A

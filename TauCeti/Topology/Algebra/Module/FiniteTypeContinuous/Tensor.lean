@@ -10,8 +10,10 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.Topology.Algebra.Module.FiniteTypeContinuous.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
+import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!
 # Finite-type continuous functions as a tensor product
@@ -58,18 +60,20 @@ variable (M : Type*) [AddCommGroup M] [Module R M]
 the finite-type continuous functions. -/
 noncomputable def tensorToFiniteTypeContinuous :
     M ⊗[R] C(S, R) →ₗ[R] finiteTypeContinuousSubmodule R S M :=
-  TensorProduct.lift <| LinearMap.mk₂ R
-    (fun m c ↦ ⟨fun s ↦ c s • m,
-      mem_finiteTypeContinuousSubmodule.2 (.of_continuous c.continuous (.toSpanSingleton R M m))⟩)
-    (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp [smul_comm (_ : R) (_ : R)])
-    (fun _ _ _ ↦ by ext; simp [add_smul]) (fun _ _ _ ↦ by ext; simp [mul_smul])
+  (TensorProduct.piScalarRightHom R R M S ∘ₗ
+    (FunLike.coeLinearMap R C(S, R)).lTensor M).codRestrict _ fun x ↦ by
+      induction x with
+      | add x y hx hy => simpa only [map_add] using add_mem hx hy
+      | tmul m c =>
+        simpa using FiniteTypeContinuous.of_continuous c.continuous (.toSpanSingleton R M m)
 
 variable {R S M}
 
 /-- The function defined by a pure tensor. -/
 @[simp]
 theorem tensorToFiniteTypeContinuous_tmul_apply (m : M) (c : C(S, R)) (s : S) :
-    (tensorToFiniteTypeContinuous R S M (m ⊗ₜ c) : S → M) s = c s • m := (rfl)
+    (tensorToFiniteTypeContinuous R S M (m ⊗ₜ c) : S → M) s = c s • m := by
+  simp [tensorToFiniteTypeContinuous]
 
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
 
@@ -83,7 +87,6 @@ theorem tensorToFiniteTypeContinuous_injective :
   rw [← Finset.sum_coe_sort] at hx ⊢
   -- The coefficients define a continuous function to the module `K` of relations between the `m i`.
   let K := LinearMap.ker (Fintype.linearCombination R fun i : t ↦ i.val.1)
-  have : ContinuousAdd K := inferInstanceAs (ContinuousAdd K.toAddSubmonoid)
   have hc (s : S) : (fun i : t ↦ i.val.2 s) ∈ K := by
     simpa [K, Fintype.linearCombination_apply] using congr_fun (congrArg Subtype.val hx) s
   obtain ⟨k, v, hv⟩ := Module.Finite.exists_fin (R := R) (M := K)
