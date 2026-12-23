@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
+import TauCeti.CategoryTheory.Functor.InverseSystem
 
 /-!
 # Successor transitions of sequence functors
@@ -51,14 +52,9 @@ namespace CategoryTheory.MorphismProperty
 for all transitions of its sequence functor. -/
 theorem ofSequence_map {C : Type*} [Category* C] {X : ℕ → C} (W : MorphismProperty C)
     [W.IsMultiplicative] {f : ∀ n, X n ⟶ X (n + 1)} (hf : ∀ n, W (f n)) {i j : ℕ} (φ : i ⟶ j) :
-    W ((Functor.ofSequence f).map φ) := by
-  suffices ∀ (j : ℕ) (h : i ≤ j), W ((Functor.ofSequence f).map (homOfLE h)) from
-    this j (leOfHom φ)
-  intro j h
-  induction j, h using Nat.le_induction with
-  | base => simpa using W.id_mem _
-  | succ j h ih =>
-    rw [Functor.ofSequence_map_homOfLE_le_succ _ h]
-    exact W.comp_mem _ _ ih (hf j)
+    W ((Functor.ofSequence f).map φ) :=
+  Functor.map_homOfLE_op_mem (F := (Functor.ofSequence f).op) W.op (leOfHom φ) fun m _ _ ↦ by
+    simpa only [MorphismProperty.op, Functor.op_map, Quiver.Hom.unop_op,
+      Functor.ofSequence_map_homOfLE_succ] using hf m
 
 end CategoryTheory.MorphismProperty
