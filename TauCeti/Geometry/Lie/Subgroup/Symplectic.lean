@@ -25,9 +25,8 @@ real Lie algebra.
 
 Two inputs meet here: the matrix-level characterization of the exponential lines that stay inside
 the symplectic group, `Matrix.forall_exp_smul_mem_symplecticGroup_iff_mem_sp`, and the
-algebra-coordinate form of the Lie algebra of a closed subgroup of units,
-`TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`, whose closedness
-hypothesis is supplied by `TauCeti.isClosed_GLSymplectic`.
+algebra-coordinate form of the Lie algebra of a subgroup of units,
+`TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`.
 
 The exponential of an element `X` of `sp l 𝕜` is symplectic, so it is an element
 `TauCeti.GLSymplectic.expOfMemSp X` of the symplectic subgroup, and its one-parameter subgroup
@@ -97,7 +96,7 @@ theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff_mem_sp
     (unitsLieAlgebraLieEquiv (R := Matrix (l ⊕ l) (l ⊕ l) 𝕜)).symm A ∈
         lieSubalgebraOfSubgroup (GLSymplectic l 𝕜 : Subgroup (Matrix (l ⊕ l) (l ⊕ l) 𝕜)ˣ) ↔
       A ∈ LieAlgebra.Symplectic.sp l 𝕜 := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff (isClosed_GLSymplectic l 𝕜),
+  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff,
     ← Matrix.forall_exp_smul_mem_symplecticGroup_iff_mem_sp]
   simp only [GLSymplectic.mem_iff_mem_symplecticGroup, TauCeti.expUnit_coe]
   -- Both sides are now the same condition; only the `GL (l ⊕ l) 𝕜` abbreviation for the matrix
