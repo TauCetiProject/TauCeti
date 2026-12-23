@@ -50,9 +50,6 @@ Chevalley--Demazure construction.
   `TauCeti.Sl2Std.dividedPower_lower_apply`: the integral coordinate formulas for the root
   divided powers.
 * `TauCeti.Sl2Std.dividedPower_lower_basis_zero`: `f⁽ᵏ⁾ v₀ = (n choose k) vₖ` for `k ≤ n`.
-* `TauCeti.Sl2Std.dividedPower_raise_eq_zero_of_lt` and
-  `TauCeti.Sl2Std.dividedPower_lower_eq_zero_of_lt`: the root divided powers of
-  order `k > n` vanish.
 * `TauCeti.Sl2Std.ringChoose_diag_apply`: the coordinate formula for Cartan binomials.
 * `TauCeti.Sl2Std.kostantForm_apply_mem_integralLattice`: the rank-one Kostant form preserves
   the lattice.
@@ -164,34 +161,6 @@ the general statement does not rewrite them. -/
 theorem dividedPower_lower_basis_zero_rat (k : Fin (n + 1)) :
     Associative.dividedPower (k : ℕ) (lower ℚ n) (basis ℚ n 0) = (n.choose k : ℚ) • basis ℚ n k :=
   dividedPower_lower_basis_zero k
-
-/-- The divided powers `e⁽ᵏ⁾`, `k > n`, of the raising operator vanish on `V(n)`. -/
-@[simp]
-theorem dividedPower_raise_eq_zero_of_lt [Algebra ℚ K] {k : ℕ} (hk : n < k) :
-    Associative.dividedPower k (raise K n) = 0 :=
-  LinearMap.ext fun v => funext fun i =>
-    (dividedPower_raise_apply k v i).trans (dite_eq_right (by omega))
-
-/-- `dividedPower_raise_eq_zero_of_lt` for `K = ℚ`, with the `ℚ`-module structure of `V(n)`
-itself. -/
-@[simp]
-theorem dividedPower_raise_eq_zero_of_lt_rat {k : ℕ} (hk : n < k) :
-    Associative.dividedPower k (raise ℚ n) = 0 :=
-  dividedPower_raise_eq_zero_of_lt hk
-
-/-- The divided powers `f⁽ᵏ⁾`, `k > n`, of the lowering operator vanish on `V(n)`. -/
-@[simp]
-theorem dividedPower_lower_eq_zero_of_lt [Algebra ℚ K] {k : ℕ} (hk : n < k) :
-    Associative.dividedPower k (lower K n) = 0 :=
-  LinearMap.ext fun v => funext fun i =>
-    (dividedPower_lower_apply k v i).trans (dite_eq_right (by omega))
-
-/-- `dividedPower_lower_eq_zero_of_lt` for `K = ℚ`, with the `ℚ`-module structure of `V(n)`
-itself. -/
-@[simp]
-theorem dividedPower_lower_eq_zero_of_lt_rat {k : ℕ} (hk : n < k) :
-    Associative.dividedPower k (lower ℚ n) = 0 :=
-  dividedPower_lower_eq_zero_of_lt hk
 
 private theorem zsmul_end_apply
     (z : ℤ) (f : Module.End K (Sl2Std K n))

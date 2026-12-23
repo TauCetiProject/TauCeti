@@ -30,6 +30,8 @@ all integral binary quadratic forms.
 * `TauCeti.Sl2Std.mem_highestWeightLattice_iff`: its description by coordinates.
 * `TauCeti.Sl2Std.highestWeightLatticeBasis`: its basis `f⁽ᵏ⁾ v₀`, `0 ≤ k ≤ n`.
 * `TauCeti.Sl2Std.finrank_highestWeightLattice`: its rank `n + 1`.
+* `TauCeti.Sl2Std.span_highestWeightLattice_eq_top`: it spans `V(n)` over `ℚ`; it is a full lattice
+  (instance).
 * `TauCeti.Sl2Std.relIndex_highestWeightLattice`: its index in the coordinate lattice.
 * `TauCeti.Sl2Std.highestWeightLattice_eq_integralLattice_iff`: the two lattices agree exactly for
   `n ≤ 1`.
