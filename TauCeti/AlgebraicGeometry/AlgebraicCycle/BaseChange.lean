@@ -48,8 +48,11 @@ formula.
 * `AlgebraicCycle.pullbackMultiplicity_fiberι_of_isPullback`: multiplicities
   under base change.
 * `AlgebraicCycle.finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback`:
-  the sum over the points `x'` over `x` and `y'` of `m_{f'}(x') [κ(x') : κ(x)]` is
-  `m_f(x) [κ(y') : κ(g y')]`.
+  if `κ(y')` is finite over `κ(g y')`, the sum over the points `x'` over `x` and `y'` of
+  `m_{f'}(x') [κ(x') : κ(x)]` is `m_f(x) [κ(y') : κ(g y')]`.
+* `AlgebraicCycle.finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimension`:
+  the same identity without the finiteness condition, for schemes locally of finite type over a
+  field and `f` of pure relative dimension.
 * `AlgebraicCycle.map_height_pullback_of_isPullback`: pushforward commutes with
   pullback in cartesian squares.
 -/
@@ -102,7 +105,7 @@ theorem pullbackMultiplicity_fiberι_of_isPullback {X' Y' : Scheme.{u}}
     MorphismProperty.of_isPullback H'.flip (inferInstance : Flat s)
   have h := pullbackMultiplicity_comp (H.toCommSq.fiberBaseChangeMap y')
     (f.fiberToSpecResidueField (g y')) w
-  rw [H'.w, pullbackMultiplicity_comp, pullbackMultiplicity_SpecMap_of_field
+  rw [H'.w, pullbackMultiplicity_comp, pullbackMultiplicity_SpecMap_eq_one
     (K := Y.residueField (g y')) (L := Y'.residueField y'), one_mul] at h
   rw [← pullbackMultiplicity_fiberToSpecResidueField, h,
     pullbackMultiplicity_fiberToSpecResidueField]

@@ -99,7 +99,8 @@ lemma pullbackMultiplicity_of_field {K : Type u} [Field K] (p : X ⟶ Spec (.of 
     (Submodule.quotEquivOfEqBot _ rfl).length_eq]
 
 /-- A morphism between spectra of fields has multiplicity one. -/
-lemma pullbackMultiplicity_SpecMap_of_field {K L : Type u} [Field K] [Field L]
+@[simp]
+lemma pullbackMultiplicity_SpecMap_eq_one {K L : Type u} [Field K] [Field L]
     (φ : CommRingCat.of K ⟶ .of L) (t : Spec (.of L)) :
     pullbackMultiplicity (Spec.map φ) t = 1 := by
   rw [pullbackMultiplicity_of_field _ ((Spec.map φ).isFiberGenericPoint_of_injective
