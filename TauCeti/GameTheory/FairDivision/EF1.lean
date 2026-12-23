@@ -20,12 +20,11 @@ goods mapped to `i`. An allocation is envy-free up to one good (`TauCeti.FairDiv
 whenever player `i` prefers player `j`'s bundle to its own, removing some single good from `j`'s
 bundle removes the envy.
 
-For any nonempty type of players `ι`, finite type of goods `α`, linearly ordered value type `R`,
-and monotone valuations `u : ι → Finset α → R`, an EF1 allocation exists
-(`TauCeti.FairDivision.exists_isEF1_of_monotone`). When `ι` is finite, the proof inducts on a
-subset `S : Finset α`, maximizes the value vector among EF1 allocations on `S`, uses
-`Set.MapsTo.exists_isCycle` to rule out every player being envied, and gives the next good to an
-unenvied player; when `ι` is infinite, any injective allocation gives each player at most one good.
+For any nonempty `ι`, finite `α`, linear order `R`, and monotone valuations `u : ι → Finset α → R`,
+an EF1 allocation exists (`TauCeti.FairDivision.exists_isEF1_of_monotone`). For finite `ι`, we
+induct on `S : Finset α`, maximize the value vector among EF1 allocations on `S`, rule out every
+player being envied via `Set.MapsTo.exists_isCycle`, and give the next good to an unenvied player;
+for infinite `ι`, an injective allocation gives each player at most one good.
 
 ## Main definitions and results
 
@@ -80,9 +79,7 @@ theorem exists_isEF1_of_monotone {ι α R : Type*} [DecidableEq ι] [Nonempty ι
     suffices ∀ S : Finset α, ∃ a : α → ι, IsEF1On u S a from this Finset.univ
     intro S
     induction S using Finset.induction_on with
-    | empty =>
-      obtain ⟨i₀⟩ := ‹Nonempty ι›
-      exact ⟨fun _ => i₀, fun _ _ => Or.inl le_rfl⟩
+    | empty => exact ⟨fun _ => Classical.arbitrary ι, fun _ _ => Or.inl le_rfl⟩
     | @insert g₀ S hg₀ ih =>
       obtain ⟨a, ha_ef1, ha_max⟩ :=
         Set.Finite.exists_maximalFor (fun b i => u i (S.filter (b · = i)))
