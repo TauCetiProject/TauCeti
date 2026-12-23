@@ -640,7 +640,8 @@ theorem ChangingSerreOperator.concomitant_apply_eq_jetPairing {s : ℕ}
 @[expose]
 def ChangingSerreOperator.concomitantJetMatrix {s : ℕ}
     (L : (Fin (s + 1) → ℍ → ℂ)) (k : ℂ) (x : ℍ) : Matrix (Fin s) (Fin s) ℂ :=
-  fun i j ↦ ChangingSerreOperator.concomitantJetPairingBilinForm L k x (Pi.single i 1) (Pi.single j.rev 1)
+  fun i j ↦
+    ChangingSerreOperator.concomitantJetPairingBilinForm L k x (Pi.single i 1) (Pi.single j.rev 1)
 
 private def concomitantMatrixSummand {s : ℕ} (L : Fin (s + 1) → ℍ → ℂ) (x : ℍ)
     (i j l : Fin s) (q : Fin ((l : ℕ) + 1)) : ℂ :=

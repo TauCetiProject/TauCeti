@@ -75,7 +75,8 @@ theorem serreJet_analyticAt_local (a : ℂ) (r : ℕ) {f : ℍ → ℂ} {x : ℍ
     AnalyticAt ℂ (𝒟 a r f ∘ ofComplex) (x : ℂ) := by
   induction r with
   | zero => exact hf
-  | succ r ih => exact TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex _ x.im_pos ih
+  | succ r ih =>
+    exact TauCeti.SerreDerivative.analyticAt_serreDerivative_comp_ofComplex _ x.im_pos ih
 
 /-- The Serre derivative depends only on the germ of its input. -/
 theorem serreDerivative_congr_germ (a : ℂ) {f g : ℍ → ℂ} {x : ℍ}
