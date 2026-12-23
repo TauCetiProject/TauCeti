@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Modular.StandardOrbit
 public import TauCeti.Analysis.InnerProductSpace.ConjOperator
-import TauCeti.Analysis.VonNeumannAlgebra.Basic
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The commutant equality from the transported inclusion
 
+Let `M` be a concrete von Neumann algebra and `N` a complex star subalgebra of bounded
+operators on a possibly different Hilbert space. No topological closure of `N` is assumed.
 Let an antiunitary `J` take the closed self-adjoint orbit of `Ω` for `M` into the
 symplectic complement of the corresponding orbit of `J Ω` for `N`. If `Ω` separates
 `M`, then the inclusion `J M′ J⁻¹ ⊆ N` is an equality. Symplectic orthogonality
@@ -32,37 +34,44 @@ are the transported inclusion at times zero, `t` and `-t`. Neither result requir
 open StarSubalgebra
 open scoped ComplexStarModule InnerProductSpace
 
-namespace VonNeumannAlgebra
-
 variable {H K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
-  {M : VonNeumannAlgebra H} {N : VonNeumannAlgebra K} {Ω : H} {J : H ≃ₗᵢ⋆[ℂ] K}
+  {N : StarSubalgebra ℂ (K →L[ℂ] K)} {Ω : H} {J : H ≃ₗᵢ⋆[ℂ] K}
 
-private theorem inner_conjOperator_apply_comm (M : VonNeumannAlgebra H)
+namespace StarSubalgebra
+
+private theorem inner_conjOperator_apply_comm (M : StarSubalgebra ℂ (H →L[ℂ] H))
     (geo : ∀ v ∈ M.selfAdjointOrbitClosure Ω, J v ∈ (N.selfAdjointOrbitClosure (J Ω)).symplComp)
-    {x : H →L[ℂ] H} {y : K →L[ℂ] K} (hx : x ∈ M) (hy : y ∈ N) :
-    ⟪J Ω, J.conjOperator x (y (J Ω))⟫_ℂ = ⟪J Ω, y (J.conjOperator x (J Ω))⟫_ℂ := by
-  have sa (a : H →L[ℂ] H) (ha : a ∈ M) (sa : IsSelfAdjoint a)
-      (b : K →L[ℂ] K) (hb : b ∈ N) (sb : IsSelfAdjoint b) :
-      ⟪J Ω, J.conjOperator a (b (J Ω))⟫_ℂ = ⟪J Ω, b (J.conjOperator a (J Ω))⟫_ℂ := by
+    (x : M) (y : N) :
+    ⟪J Ω, J.conjOperator (M.subtype x) (N.subtype y (J Ω))⟫_ℂ =
+      ⟪J Ω, N.subtype y (J.conjOperator (M.subtype x) (J Ω))⟫_ℂ := by
+  have sa (a : selfAdjoint M) (b : selfAdjoint N) :
+      ⟪J Ω, J.conjOperator (M.subtype a) (N.subtype b (J Ω))⟫_ℂ =
+        ⟪J Ω, N.subtype b (J.conjOperator (M.subtype a) (J Ω))⟫_ℂ := by
+    have ha := a.property.map M.subtype
+    have hb := b.property.map N.subtype
     have h := mem_symplComp_selfAdjointOrbitClosure_iff.mp
-      (geo _ (mem_selfAdjointOrbitClosure (M := M.toStarSubalgebra) ha sa)) b hb sb
-    have s : IsSelfAdjoint (J.conjOperator a) := by
-      rw [isSelfAdjoint_iff, ← J.conjOperator_star, sa.star_eq]
-    rw [← (J.conjOperator a).adjoint_inner_left, s.adjoint_eq]
-    conv_rhs => rw [← b.adjoint_inner_left, sb.adjoint_eq]
+      (geo _ (mem_selfAdjointOrbitClosure (Subtype.property _) ha)) _ (Subtype.property _) hb
+    have s : IsSelfAdjoint (J.conjOperator (M.subtype a)) := by
+      rw [isSelfAdjoint_iff, ← J.conjOperator_star, ha.star_eq]
+    rw [← s.isSymmetric.apply_clm (J Ω), ← hb.isSymmetric.apply_clm (J Ω)]
     rw [J.conjOperator_apply, J.symm_apply_apply]
     exact (inner_conj_symm _ _).symm.trans (Complex.conj_eq_iff_im.mpr h)
-  have one (a : H →L[ℂ] H) (ha : a ∈ M) (s : IsSelfAdjoint a) :
-      ⟪J Ω, J.conjOperator a (y (J Ω))⟫_ℂ = ⟪J Ω, y (J.conjOperator a (J Ω))⟫_ℂ := by
+  have one (a : selfAdjoint M) :
+      ⟪J Ω, J.conjOperator (M.subtype a) (N.subtype y (J Ω))⟫_ℂ =
+        ⟪J Ω, N.subtype y (J.conjOperator (M.subtype a) (J Ω))⟫_ℂ := by
     rw [← realPart_add_I_smul_imaginaryPart y]
-    simp only [add_apply, smul_apply, map_add, map_smul, inner_add_right, inner_smul_right,
-      sa a ha s _ (realPart_mem hy) (ℜ y).property,
-      sa a ha s _ (imaginaryPart_mem hy) (ℑ y).property]
+    simp only [map_add, map_smul, add_apply, smul_apply, inner_add_right, inner_smul_right,
+      sa a (ℜ y), sa a (ℑ y)]
   rw [← realPart_add_I_smul_imaginaryPart x]
   simp only [map_add, map_smulₛₗ, add_apply, smul_apply, RingHom.id_apply, inner_add_right,
-    inner_smul_right, one _ (realPart_mem hx) (ℜ x).property,
-    one _ (imaginaryPart_mem hx) (ℑ x).property]
+    inner_smul_right, one (ℜ x), one (ℑ x)]
+
+end StarSubalgebra
+
+namespace VonNeumannAlgebra
+
+variable {M : VonNeumannAlgebra H}
 
 /-- If `J` takes the closed self-adjoint orbit into the symplectic complement of the
 target orbit, then `J M′ J⁻¹ ⊆ N` forces equality. Only the source vector must separate
@@ -80,21 +89,20 @@ public theorem IsSeparating.conjOperator_mem_iff (hs : M.IsSeparating Ω)
   have comm (c : H →L[ℂ] H) (hc : c ∈ M.commutant) (v : K) :
       J.conjOperator x (J.conjOperator c v) = J.conjOperator c (J.conjOperator x v) := by
     have h : Commute x c := mem_commutant_iff.mp hc x hx
-    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, (J.commute_conjOperator_iff.mpr h).eq]
-  apply J.conjOperator.injective
-  rw [J.conjOperator_mul, J.conjOperator_mul]
+    exact (J.commute_conjOperator_iff.mpr h).apply_apply v
+  rw [← commute_iff_eq, ← J.commute_conjOperator_iff, commute_iff_eq]
   refine ContinuousLinearMap.ext (congrFun (dense.equalizer (by fun_prop) (by fun_prop) ?_))
   funext d
   apply dense.eq_of_inner_right ℂ
   intro c
   -- Insert the two test operators into the coefficient before exchanging the factors.
-  have h := inner_conjOperator_apply_comm M geo hx
-    (mul_mem (mul_mem (star_mem (incl _ c.property)) hy) (incl _ d.property))
+  have h := inner_conjOperator_apply_comm M.toStarSubalgebra geo ⟨x, hx⟩
+    ⟨_, mul_mem (mul_mem (star_mem (incl _ c.property)) hy) (incl _ d.property)⟩
   have hc' := comm _ (star_mem c.property)
   rw [J.conjOperator_star] at hc'
   simp only [Function.comp_apply, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
     ← ContinuousLinearMap.star_eq_adjoint, comm _ d.property]
-  simp only [mul_apply_eq_comp, hc'] at h
+  simp only [StarSubalgebra.subtype_apply, mul_apply_eq_comp, hc'] at h
   exact h
 
 /-- Under the orbit and inclusion hypotheses of `IsSeparating.conjOperator_mem_iff`,
