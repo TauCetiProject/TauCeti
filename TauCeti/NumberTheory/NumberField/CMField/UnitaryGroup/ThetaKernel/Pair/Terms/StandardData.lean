@@ -366,6 +366,7 @@ variable {n' : Type*} [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ} (T : Fra
   {w : InfinitePlace E → ℤ} {S : Finset (HeightOneSpectrum (𝓞 E))}
   {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
   {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+  {q : Type*} [Fintype q] [DecidableEq q]
 
 variable (D) in
 /-- **The terms of the standard row datum are invariant under `K₀`.** Let `ν` be a character of the
@@ -373,12 +374,13 @@ norm-one ideles, trivial on the principal ones, with a weight and a tame part on
 that contains no place together with its conjugate. For the characters `ν⁻¹ υ_1^k` and `b`, with any
 `k` and `b`, the terms of the local datum of a Fock vector `v` and of the standard row datum of `ν`
 at a matrix `z` over `∏_{v ∈ S} 𝒪_v` do not change when `h` is multiplied on the right by an
-integral finite point `u ∈ K₀`. No hypothesis on `D`, `θ` or `θ₀` is needed. -/
+integral finite point `u ∈ K₀`. The number of rows of `z` is the rank of `V` minus that of `T`, and
+need not be the size of the block `p` of `D`. No hypothesis on `D`, `θ` or `θ₀` is needed. -/
 theorem thetaTerm_standardRowDatum_mul_ofFinite (hν : Φ.HasWeightTamePart w ψ ν)
     (hS : ∀ v ∈ S, v.conjPlace ∉ S)
     (hν₁ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
-    (k : ℕ) (σ : p ⊕ n' ≃ n) (z : Matrix p n (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))))
+    (k : ℕ) (σ : q ⊕ n' ≃ n) (z : Matrix q n (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))))
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
     (g : adelicUnitaryGroup E s) (ξ : Matrix n' p E) (h : adelicUnitaryGroup E s')
     {u : finiteAdelicUnitaryGroup E n'} (hu : u ∈ integralAdelicUnitaryGroup E n') :
