@@ -225,6 +225,48 @@ theorem nontangentialSmoothMaximalFunction_neg (μ : Measure E) (α : ℝ) (φ :
       μ.nontangentialSmoothMaximalFunction α φ f x := by
   simp [nontangentialSmoothMaximalFunction_def, convolution_def, integral_neg]
 
+/-- Scalar multiplication pulls out of `nontangentialSmoothMaximalFunction` as `‖c‖ₑ`. -/
+@[simp]
+theorem nontangentialSmoothMaximalFunction_const_smul (μ : Measure E) (α : ℝ) (φ : E → 𝕜)
+    (c : 𝕜) (f : E → F) (x : E) :
+    μ.nontangentialSmoothMaximalFunction α φ (c • f) x =
+      ‖c‖ₑ * μ.nontangentialSmoothMaximalFunction α φ f x := by
+  have : SMulCommClass ℝ 𝕜 F := (ContinuousConstSMul.smulCommClass_real 𝕜 F).symm
+  simp only [nontangentialSmoothMaximalFunction_def, ENNReal.mul_iSup]
+  refine iSup_congr fun t => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ => ?_
+  simpa [eNorm_smul] using congrArg (‖· y‖ₑ) (convolution_smul (L := lsmul 𝕜 𝕜) (μ := μ)
+    (f := fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) (g := f) (y := c))
+
+/-- The nontangential smooth maximal function is subadditive whenever the dilated convolutions of
+`f` and `g` exist at every `(t, y)` with `0 < t` and `dist y x < α * t`. -/
+theorem nontangentialSmoothMaximalFunction_add_le {μ : Measure E} {α : ℝ} {φ : E → 𝕜}
+    {f g : E → F} {x : E}
+    (hf : ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
+      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) f y (lsmul 𝕜 𝕜) μ)
+    (hg : ∀ t : ℝ, 0 < t → ∀ y : E, dist y x < α * t →
+      ConvolutionExistsAt (fun z => (t ^ finrank ℝ E)⁻¹ • φ (t⁻¹ • z)) g y (lsmul 𝕜 𝕜) μ) :
+    μ.nontangentialSmoothMaximalFunction α φ (f + g) x ≤
+      μ.nontangentialSmoothMaximalFunction α φ f x +
+        μ.nontangentialSmoothMaximalFunction α φ g x :=
+  nontangentialSmoothMaximalFunction_le_iff.2 fun t ht y hy => by
+    rw [(hf t ht y hy).distrib_add (hg t ht y hy)]
+    exact (eNorm_add_le _ _).trans <| add_le_add
+      (μ.eNorm_convolution_le_nontangentialSmoothMaximalFunction φ f ht hy)
+      (μ.eNorm_convolution_le_nontangentialSmoothMaximalFunction φ g ht hy)
+
+/-- A.e.-equal functions have equal nontangential smooth maximal functions under left- and
+neg-invariant `μ`. -/
+theorem nontangentialSmoothMaximalFunction_congr_ae {μ : Measure E} [MeasurableAdd E]
+    [MeasurableNeg E] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {α : ℝ} {φ : E → 𝕜}
+    {f g : E → F} (h : f =ᵐ[μ] g) (x : E) :
+    μ.nontangentialSmoothMaximalFunction α φ f x =
+      μ.nontangentialSmoothMaximalFunction α φ g x := by
+  simp only [nontangentialSmoothMaximalFunction_def, convolution_def]
+  refine iSup_congr fun t => iSup_congr fun _ => iSup_congr fun y => iSup_congr fun _ =>
+    congrArg (‖·‖ₑ) (integral_congr_ae ?_)
+  exact ((measurePreserving_sub_left μ y).quasiMeasurePreserving.ae h).mono fun z hz => by
+    dsimp only; rw [hz]
+
 end Nontangential
 
 end MeasureTheory.Measure
