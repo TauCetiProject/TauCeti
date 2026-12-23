@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.LocalIndex
-public import Mathlib.RingTheory.Derivation.MapCoeffs
+import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # Polynomials in a formal logarithm over Laurent series
@@ -24,8 +24,8 @@ The germs `f + a L` with at most one logarithmic term, represented by pairs `(f,
 `TauCeti.logLaurentToPolynomial`. The embedding is injective, its image consists of the
 polynomials of degree at most one whose `L`-coefficient is a constant, and it intertwines the
 differential of pairs `TauCeti.logLaurentDerivative` with the differential of polynomials. Thus
-`L` maps to the polynomial variable, which a map keeping only Laurent parts would lose, and `L²`
-lies in the polynomial ring but not in the image.
+`L` maps to the polynomial variable, which a map keeping only Laurent parts would lose, and, for
+`R` nontrivial, `L²` lies in the polynomial ring but not in the image.
 
 Over a ring without additive torsion, for instance a field of characteristic zero, the kernel of
 the differential is the constants: a coefficient of top degree `n ≥ 1` of an element of the
@@ -38,9 +38,10 @@ differential, with no logarithmic terms, exactly when its primitives have at mos
 term, a constant multiple of `L`. Both the kernel statement and the last one need coefficients
 without additive torsion: over `ZMod 2`, `d(L²) = 2 L X⁻¹ = 0`.
 
-The differential commutes with extension of coefficients along a ring homomorphism. The ring
-contains the primitives of products of germs with one logarithmic term, such as `L² / 2`, a
-primitive of `L dX / X`; primitives of this kind are the auxiliary data of local triple indices.
+The differential commutes with extension of coefficients along a ring homomorphism. Over a
+`ℚ`-algebra the ring contains primitives of the differentials `F dG` for germs `F` and `G` with at
+most one logarithmic term: for `F = G = L`, the differential `L dX / X` has primitive `L² / 2`.
+Primitives of this kind are the auxiliary data of local triple indices.
 
 ## Main definitions
 
@@ -59,8 +60,8 @@ primitive of `L dX / X`; primitives of this kind are the auxiliary data of local
   differential is the constants.
 * `TauCeti.logLaurentDerivation_surjective`: over a `ℚ`-algebra every differential has a
   primitive, unique up to a constant (`TauCeti.logLaurentDerivation_eq_logLaurentDerivation_iff`).
-* `TauCeti.logLaurentDerivation_mem_range_C_iff`: the primitives of Laurent differentials are
-  exactly the germs with at most one logarithmic term.
+* `TauCeti.logLaurentDerivation_mem_range_C_iff`: without additive torsion, the primitives of
+  Laurent differentials are exactly the germs with at most one logarithmic term.
 * `TauCeti.logLaurentDerivation_map`: compatibility with coefficient extension.
 
 ## References
@@ -77,108 +78,20 @@ open scoped LaurentSeries
 
 namespace TauCeti
 
-section Ring
+section Embedding
 
-variable {R : Type*} [CommRing R]
-
-/-- The coefficient formula for the differential of `R⸨X⸩[L]`, stated for its defining
-expression. -/
-private theorem coeff_logLaurentDerivation_aux (p : R⸨X⸩[X]) (n : ℕ) :
-    (PolynomialModule.equivPolynomialSelf ((laurentSeriesDerivation R).mapCoeffs p) +
-        C (single (-1) 1) * derivative p).coeff n =
-      LaurentSeries.derivative R (p.coeff n) + single (-1) ((n : R) + 1) * p.coeff (n + 1) := by
-  rw [Polynomial.coeff_add, coeff_C_mul, coeff_derivative, ← single_zero_natCast,
-    ← single_zero_one, ← single_add, mul_comm (p.coeff _), ← mul_assoc, single_mul_single,
-    add_zero, one_mul, ← laurentSeriesDerivation_apply, ← Derivation.mapCoeffs_apply]
-  -- `equivPolynomialSelf` reads the coefficients of a polynomial module as a polynomial.
-  rfl
-
-variable (R) in
-/-- **The differential of polynomials in a formal logarithm.** On `R⸨X⸩[L]`, with the polynomial
-variable `L` standing for a logarithm of the Laurent parameter, this derivation differentiates
-coefficients as Laurent series and sends `L` to `X⁻¹`, so that `dL = dX / X`. The value is the
-coefficient of `dX`. -/
-noncomputable def logLaurentDerivation : Derivation R R⸨X⸩[X] R⸨X⸩[X] where
-  toFun p := PolynomialModule.equivPolynomialSelf ((laurentSeriesDerivation R).mapCoeffs p) +
-    C (single (-1) 1) * derivative p
-  map_add' p q := by
-    simp only [map_add]
-    ring
-  map_smul' r p := by
-    refine AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_)
-    rw [RingHom.id_apply, Algebra.smul_def, Polynomial.algebraMap_apply]
-    simp only [AddMonoidAlgebra.coeff_smul_apply]
-    rw [coeff_logLaurentDerivation_aux, coeff_logLaurentDerivation_aux, coeff_C_mul, coeff_C_mul,
-      laurentSeries_algebraMap_mul_eq_smul, laurentSeries_algebraMap_mul_eq_smul, map_smul,
-      mul_smul_comm, smul_add]
-  map_one_eq_zero' := by simp
-  leibniz' p q := by
-    dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-    rw [Derivation.leibniz, map_add, map_smul, map_smul, derivative_mul]
-    simp only [smul_eq_mul]
-    ring
-
-/-- **The coefficient formula.** The coefficient of `Lⁿ` in `dp` is `pₙ' + (n + 1) X⁻¹ pₙ₊₁`. -/
-@[simp]
-theorem coeff_logLaurentDerivation (p : R⸨X⸩[X]) (n : ℕ) :
-    (logLaurentDerivation R p).coeff n =
-      LaurentSeries.derivative R (p.coeff n) + single (-1) ((n : R) + 1) * p.coeff (n + 1) :=
-  coeff_logLaurentDerivation_aux p n
-
-/-- A Laurent series is differentiated as a Laurent series. -/
-@[simp]
-theorem logLaurentDerivation_C (f : R⸨X⸩) :
-    logLaurentDerivation R (C f) = C (LaurentSeries.derivative R f) := by
-  simp [logLaurentDerivation]
-
-/-- The logarithm `L` has differential `X⁻¹ dX`. -/
-@[simp]
-theorem logLaurentDerivation_X : logLaurentDerivation R X = C (single (-1) 1) := by
-  simp [logLaurentDerivation]
-
-/-- The differential of a monomial `f Lⁿ` is `f' Lⁿ + n X⁻¹ f Lⁿ⁻¹`. -/
-theorem logLaurentDerivation_monomial (n : ℕ) (f : R⸨X⸩) :
-    logLaurentDerivation R (monomial n f) =
-      monomial n (LaurentSeries.derivative R f) + monomial (n - 1) (single (-1) (n : R) * f) := by
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun m ↦ ?_)
-  simp only [coeff_logLaurentDerivation, Polynomial.coeff_add, coeff_monomial,
-    Finsupp.single_apply]
-  rcases n with _ | n
-  · split_ifs <;> simp_all
-  · by_cases hm : m = n
-    · subst hm
-      simp
-    · have h₁ : n + 1 ≠ m + 1 := by omega
-      split_ifs <;> simp_all
-
-/-- **Coefficient extension.** Differentiation commutes with mapping the coefficients along a ring
-homomorphism. -/
-theorem logLaurentDerivation_map {S : Type*} [CommRing S] (φ : R →+* S) (p : R⸨X⸩[X]) :
-    logLaurentDerivation S (p.map (HahnSeries.mapRingHom φ)) =
-      (logLaurentDerivation R p).map (HahnSeries.mapRingHom φ) := by
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_)
-  rw [coeff_logLaurentDerivation, coeff_map, coeff_map, coeff_map, coeff_logLaurentDerivation,
-    RingHom.map_add, RingHom.map_mul, LaurentSeries.derivative_mapRingHom, mapRingHom_single]
-  simp
+variable {R : Type*} [Semiring R]
 
 variable (R) in
 /-- The germ `f + a L` with at most one logarithmic term, as a polynomial in the logarithm `L`. -/
-noncomputable def logLaurentToPolynomial : R⸨X⸩ × R →ₗ[R] R⸨X⸩[X] where
-  toFun F := C F.1 + C (single 0 F.2) * X
-  map_add' F G := by
-    simp only [Prod.fst_add, Prod.snd_add, map_add, single_add, add_mul]
-    ring
-  map_smul' c F := by
-    refine AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_)
-    simp only [AddMonoidAlgebra.coeff_smul_apply]
-    rw [Polynomial.coeff_add, Polynomial.coeff_add, coeff_C_mul_X, coeff_C_mul_X, coeff_C,
-      coeff_C, Prod.smul_fst, Prod.smul_snd, RingHom.id_apply, smul_add]
-    congr 1
-    · split_ifs <;> simp
-    · split_ifs <;> simp [← HahnSeries.single_zero_mul_eq_smul, single_mul_single]
+noncomputable def logLaurentToPolynomial : R⸨X⸩ × R →ₗ[R] R⸨X⸩[X] :=
+  (AddMonoidAlgebra.lsingle 0).coprod
+    ((AddMonoidAlgebra.lsingle 1).comp (HahnSeries.single.linearMap 0))
 
 theorem logLaurentToPolynomial_apply (F : R⸨X⸩ × R) :
-    logLaurentToPolynomial R F = C F.1 + C (single 0 F.2) * X := (rfl)
+    logLaurentToPolynomial R F = C F.1 + C (single 0 F.2) * X := by
+  rw [C_mul_X_eq_monomial, ← monomial_zero_left]
+  rfl
 
 /-- The constant coefficient of `f + a L` is `f`. -/
 @[simp]
@@ -226,29 +139,122 @@ theorem mem_range_logLaurentToPolynomial_iff {p : R⸨X⸩[X]} :
   refine ⟨?_, fun ⟨hp, a, ha⟩ ↦ ⟨(p.coeff 0, a), ?_⟩⟩
   · rintro ⟨F, rfl⟩
     exact ⟨natDegree_logLaurentToPolynomial_le F, F.2, coeff_one_logLaurentToPolynomial F⟩
-  · rw [logLaurentToPolynomial_apply, ← ha, eq_X_add_C_of_natDegree_le_one hp]
-    refine AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_)
-    simp only [Polynomial.coeff_add, coeff_C, coeff_C_mul, coeff_X]
-    rcases n with _ | _ | n <;> simp
+  · rw [logLaurentToPolynomial_apply, ← ha, add_comm]
+    exact (eq_X_add_C_of_natDegree_le_one hp).symm
+
+/-- **Coefficient extension of the embedding.** Mapping the coefficients of `f + a L` along a ring
+homomorphism maps `f` and `a`. -/
+theorem map_logLaurentToPolynomial {S : Type*} [Semiring S] (φ : R →+* S) (F : R⸨X⸩ × R) :
+    (logLaurentToPolynomial R F).map (HahnSeries.mapRingHom φ) =
+      logLaurentToPolynomial S (Prod.map (HahnSeries.mapRingHom φ) φ F) := by
+  simp [logLaurentToPolynomial_apply]
+
+end Embedding
+
+section Ring
+
+variable {R : Type*} [CommRing R]
+
+/-- The coefficientwise `R`-module structure on `R⸨X⸩[L]`, the one found by instance search,
+coincides with `Algebra.toModule`. -/
+private theorem laurentPolynomial_module_eq_algebraModule :
+    AddMonoidAlgebra.instModule = (Algebra.toModule : Module R R⸨X⸩[X]) :=
+  Module.ext <| funext fun r ↦ funext fun p ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦
+    (laurentSeries_algebraMap_mul_eq_smul r (p.coeff n)).symm
+
+variable (R) in
+/-- The differential of `R⸨X⸩[L]` for the algebra action of `R` on the codomain: the coefficientwise
+derivative plus `X⁻¹` times the derivative in `L`. -/
+private noncomputable def logLaurentAlgebraDerivation :
+    @Derivation R R⸨X⸩[X] R⸨X⸩[X] _ _ _ _ _ Algebra.toModule :=
+  letI : Module R R⸨X⸩[X] := Algebra.toModule
+  haveI : LinearMap.CompatibleSMul R⸨X⸩[X] R⸨X⸩[X] R R⸨X⸩ :=
+    -- The scalar tower through `R⸨X⸩` also uses the algebra action of `R` on `R⸨X⸩`.
+    @LinearMap.IsScalarTower.compatibleSMul _ _ _ _ R R⸨X⸩ _ _ _ _ _ Algebra.toSMul
+      (IsScalarTower.of_algebraMap_eq fun _ ↦ rfl) (IsScalarTower.of_algebraMap_eq fun _ ↦ rfl)
+  (laurentSeriesAlgebraDerivation R).mapCoeffsToPolynomial +
+    (Polynomial.C (single (-1) 1) : R⸨X⸩[X]) •
+      (Polynomial.derivative' : Derivation R⸨X⸩ R⸨X⸩[X] R⸨X⸩[X]).restrictScalars R
+
+variable (R) in
+/-- **The differential of polynomials in a formal logarithm.** On `R⸨X⸩[L]`, with the polynomial
+variable `L` standing for a logarithm of the Laurent parameter, this derivation differentiates
+coefficients as Laurent series and sends `L` to `X⁻¹`, so that `dL = dX / X`. The value is the
+coefficient of `dX`. -/
+noncomputable def logLaurentDerivation : Derivation R R⸨X⸩[X] R⸨X⸩[X] where
+  toFun p := logLaurentAlgebraDerivation R p
+  map_add' :=
+    letI : Module R R⸨X⸩[X] := Algebra.toModule
+    (logLaurentAlgebraDerivation R).map_add
+  map_smul' r p :=
+    (letI : Module R R⸨X⸩[X] := Algebra.toModule
+     (logLaurentAlgebraDerivation R).map_smul r p).trans
+      -- The two actions of `R` on the codomain agree.
+      (congrArg (fun m : Module R R⸨X⸩[X] ↦ m.toSMul.smul r (logLaurentAlgebraDerivation R p))
+        laurentPolynomial_module_eq_algebraModule.symm)
+  map_one_eq_zero' :=
+    letI : Module R R⸨X⸩[X] := Algebra.toModule
+    (logLaurentAlgebraDerivation R).map_one_eq_zero
+  leibniz' :=
+    letI : Module R R⸨X⸩[X] := Algebra.toModule
+    (logLaurentAlgebraDerivation R).leibniz
+
+/-- The differential is the coefficientwise derivative plus `X⁻¹` times the derivative in `L`. -/
+private theorem logLaurentDerivation_eq_add (p : R⸨X⸩[X]) :
+    logLaurentDerivation R p =
+      (laurentSeriesAlgebraDerivation R).mapCoeffsToPolynomial p +
+        C (single (-1) 1) * derivative p :=
+  (rfl)
+
+/-- An integer multiple of `X⁻¹ f`, with the integer moved into the coefficient of `X⁻¹`. -/
+private theorem single_neg_one_one_mul_mul_natCast (f : R⸨X⸩) (n : ℕ) :
+    single (-1) 1 * (f * (n : R⸨X⸩)) = single (-1) (n : R) * f := by
+  rw [mul_comm f, ← mul_assoc, ← single_zero_natCast, single_mul_single, add_zero, one_mul]
+
+/-- **The coefficient formula.** The coefficient of `Lⁿ` in `dp` is `pₙ' + (n + 1) X⁻¹ pₙ₊₁`. -/
+@[simp]
+theorem coeff_logLaurentDerivation (p : R⸨X⸩[X]) (n : ℕ) :
+    (logLaurentDerivation R p).coeff n =
+      LaurentSeries.derivative R (p.coeff n) + single (-1) ((n : R) + 1) * p.coeff (n + 1) := by
+  simp only [logLaurentDerivation_eq_add, Polynomial.coeff_add, coeff_C_mul, coeff_derivative,
+    Derivation.coeff_mapCoeffsToPolynomial, laurentSeriesAlgebraDerivation_apply, ← Nat.cast_succ,
+    single_neg_one_one_mul_mul_natCast]
+
+/-- A Laurent series is differentiated as a Laurent series. -/
+@[simp]
+theorem logLaurentDerivation_C (f : R⸨X⸩) :
+    logLaurentDerivation R (C f) = C (LaurentSeries.derivative R f) := by
+  simp [logLaurentDerivation_eq_add]
+
+/-- The logarithm `L` has differential `X⁻¹ dX`. -/
+@[simp]
+theorem logLaurentDerivation_X : logLaurentDerivation R X = C (single (-1) 1) := by
+  simp [logLaurentDerivation_eq_add]
+
+/-- The differential of a monomial `f Lⁿ` is `f' Lⁿ + n X⁻¹ f Lⁿ⁻¹`. -/
+theorem logLaurentDerivation_monomial (n : ℕ) (f : R⸨X⸩) :
+    logLaurentDerivation R (monomial n f) =
+      monomial n (LaurentSeries.derivative R f) + monomial (n - 1) (single (-1) (n : R) * f) := by
+  simp only [logLaurentDerivation_eq_add, Derivation.mapCoeffsToPolynomial_monomial,
+    laurentSeriesAlgebraDerivation_apply, derivative_monomial, C_mul_monomial,
+    single_neg_one_one_mul_mul_natCast]
+
+/-- **Coefficient extension.** Differentiation commutes with mapping the coefficients along a ring
+homomorphism. -/
+theorem logLaurentDerivation_map {S : Type*} [CommRing S] (φ : R →+* S) (p : R⸨X⸩[X]) :
+    logLaurentDerivation S (p.map (HahnSeries.mapRingHom φ)) =
+      (logLaurentDerivation R p).map (HahnSeries.mapRingHom φ) := by
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_)
+  simp only [coeff_logLaurentDerivation, coeff_map, map_add, map_mul, map_natCast, map_one,
+    LaurentSeries.derivative_mapRingHom, mapRingHom_single]
 
 /-- **The embedding intertwines the differentials**: the differential of `f + a L` as a
 polynomial is the Laurent differential `f' + a X⁻¹` of the pair. -/
 @[simp]
 theorem logLaurentDerivation_logLaurentToPolynomial (F : R⸨X⸩ × R) :
     logLaurentDerivation R (logLaurentToPolynomial R F) = C (logLaurentDerivative R F) := by
-  refine AddMonoidAlgebra.ext (Finsupp.ext fun n ↦ ?_)
-  rw [coeff_logLaurentDerivation, coeff_C, logLaurentDerivative_apply]
-  rcases n with _ | _ | n
-  · simp [single_mul_single]
-  · simp [logLaurentToPolynomial_apply]
-  · simp [logLaurentToPolynomial_apply]
-
-/-- **Coefficient extension of the embedding.** Mapping the coefficients of `f + a L` along a ring
-homomorphism maps `f` and `a`. -/
-theorem logLaurentToPolynomial_map {S : Type*} [CommRing S] (φ : R →+* S) (F : R⸨X⸩ × R) :
-    (logLaurentToPolynomial R F).map (HahnSeries.mapRingHom φ) =
-      logLaurentToPolynomial S (Prod.map (HahnSeries.mapRingHom φ) φ F) := by
-  simp [logLaurentToPolynomial_apply]
+  simp [logLaurentToPolynomial_apply, logLaurentDerivative_apply, Derivation.leibniz, ← C_mul,
+    single_mul_single]
 
 /-- **Descent from the top degree.** Without additive torsion, if the differential of `p` has no
 terms of degree at least `m` in `L`, then neither has `p` in degrees above `m`. If `pₖ₊₂ = 0`
@@ -279,33 +285,6 @@ private theorem coeff_succ_eq_zero_of_coeff_logLaurentDerivation_eq_zero [IsAddT
       ← nsmul_eq_mul, nsmul_eq_zero_iff_right k.succ_ne_zero] at hres
     rw [hconst, hres, single_eq_zero]
 
-/-- **The kernel of the differential.** Without additive torsion, for instance over a field of
-characteristic zero, the polynomials in the logarithm with zero differential are exactly the
-constants. -/
-theorem logLaurentDerivation_eq_zero_iff [IsAddTorsionFree R] {p : R⸨X⸩[X]} :
-    logLaurentDerivation R p = 0 ↔ ∃ c : R, p = C (single 0 c) := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have hp (k : ℕ) : p.coeff (k + 1) = 0 :=
-      coeff_succ_eq_zero_of_coeff_logLaurentDerivation_eq_zero (m := 0) (by simp [h]) k.zero_le
-    have hdeg : p.natDegree = 0 := by
-      refine Nat.le_zero.mp (natDegree_le_iff_coeff_eq_zero.mpr fun N hN ↦ ?_)
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hN
-      simpa using hp k
-    have h₀ : LaurentSeries.derivative R (p.coeff 0) = 0 := by
-      simpa [hp 0] using congrArg (fun p : R⸨X⸩[X] ↦ p.coeff 0) h
-    refine ⟨(p.coeff 0).coeff 0, ?_⟩
-    rw [← (LaurentSeries.derivative_eq_zero_iff_eq_single (R := R)).mp h₀]
-    exact eq_C_of_natDegree_eq_zero hdeg
-  · rintro ⟨c, rfl⟩
-    simp
-
-/-- Without additive torsion, two polynomials in the logarithm have the same differential exactly
-when they differ by a constant. -/
-theorem logLaurentDerivation_eq_logLaurentDerivation_iff [IsAddTorsionFree R] {p q : R⸨X⸩[X]} :
-    logLaurentDerivation R p = logLaurentDerivation R q ↔ ∃ c : R, p = q + C (single 0 c) := by
-  rw [← sub_eq_zero, ← map_sub, logLaurentDerivation_eq_zero_iff]
-  simp only [sub_eq_iff_eq_add']
-
 /-- **The primitives of Laurent differentials.** Without additive torsion, the differential of a
 polynomial in the logarithm is a Laurent series, with no logarithmic terms, exactly when the
 polynomial is a germ `f + a L` with at most one logarithmic term. -/
@@ -324,6 +303,28 @@ theorem logLaurentDerivation_mem_range_C_iff [IsAddTorsionFree R] {p : R⸨X⸩[
     rw [coeff_logLaurentDerivation, hp le_rfl, mul_zero, add_zero] at h₁
     exact (LaurentSeries.derivative_eq_zero_iff_eq_single (R := R)).mp h₁
 
+/-- **The kernel of the differential.** Without additive torsion, for instance over a field of
+characteristic zero, the polynomials in the logarithm with zero differential are exactly the
+constants. -/
+theorem logLaurentDerivation_eq_zero_iff [IsAddTorsionFree R] {p : R⸨X⸩[X]} :
+    logLaurentDerivation R p = 0 ↔ ∃ c : R, p = C (single 0 c) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · -- A polynomial with differential zero is a germ `f + a L`, whose kernel is known.
+    obtain ⟨F, rfl⟩ := logLaurentDerivation_mem_range_C_iff.mp ⟨0, by rw [h, C_0]⟩
+    rw [logLaurentDerivation_logLaurentToPolynomial, C_eq_zero,
+      logLaurentDerivative_eq_zero_iff] at h
+    obtain ⟨c, rfl⟩ := h
+    exact ⟨c, logLaurentToPolynomial_mk_zero _⟩
+  · rintro ⟨c, rfl⟩
+    simp
+
+/-- Without additive torsion, two polynomials in the logarithm have the same differential exactly
+when they differ by a constant. -/
+theorem logLaurentDerivation_eq_logLaurentDerivation_iff [IsAddTorsionFree R] {p q : R⸨X⸩[X]} :
+    logLaurentDerivation R p = logLaurentDerivation R q ↔ ∃ c : R, p = q + C (single 0 c) := by
+  rw [← sub_eq_zero, ← map_sub, logLaurentDerivation_eq_zero_iff]
+  simp only [sub_eq_iff_eq_add']
+
 variable [Module ℚ R]
 
 /-- **Integration by parts in the logarithm.** With `F` the termwise integral of `f` and `a` the
@@ -334,15 +335,15 @@ private theorem logLaurentDerivation_monomial_primitive (n : ℕ) (f : R⸨X⸩)
         monomial (n + 1) (single 0 (((n : ℚ) + 1)⁻¹ • f.coeff (-1)))) =
       monomial n f + monomial (n - 1) (single (-1) (n : R) * laurentSeriesPrimitive R f) := by
   have hn : ((n : ℚ) + 1) ≠ 0 := by positivity
+  have hconst : LaurentSeries.derivative R (single 0 (((n : ℚ) + 1)⁻¹ • f.coeff (-1))) = 0 := by
+    simp
   -- The residue term: `(n + 1) X⁻¹ · (a / (n + 1)) = a X⁻¹`.
   have hres : single (-1) (((n + 1 : ℕ) : R)) * single 0 (((n : ℚ) + 1)⁻¹ • f.coeff (-1)) =
       single (-1) (f.coeff (-1)) := by
     rw [single_mul_single, add_zero, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
       Nat.cast_succ, mul_inv_cancel₀ hn, one_smul]
-  rw [map_add, logLaurentDerivation_monomial, logLaurentDerivation_monomial,
-    derivative_laurentSeriesPrimitive, Nat.add_sub_cancel, hres,
-    show LaurentSeries.derivative R (single 0 (((n : ℚ) + 1)⁻¹ • f.coeff (-1))) = 0 by simp,
-    monomial_zero_right, zero_add, map_sub]
+  simp only [map_add, logLaurentDerivation_monomial, derivative_laurentSeriesPrimitive,
+    Nat.add_sub_cancel, hres, hconst, map_zero, map_sub]
   abel
 
 /-- **Every differential has a primitive.** Over a `ℚ`-algebra, the differential of polynomials in
