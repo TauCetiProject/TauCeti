@@ -10,8 +10,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Convolution
 public import TauCeti.Analysis.Convolution.Jensen
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Translation
-import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
-import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Mollification of weakly differentiable functions
@@ -29,8 +27,8 @@ derivative identity outside the domain is required.
 
 The derivative identities hold for functions with values in an arbitrary real Banach space and
 for any s-finite, left-invariant measure on a real normed space, such as an additive Haar measure.
-The Jensen corollary below needs only left invariance: its probability kernel makes the space
-finite-dimensional and the measure an additive Haar measure.
+The Jensen corollary below also assumes that the measure is negation-invariant and that the space
+is second countable, as holds for an additive Haar measure on a finite-dimensional space.
 
 This identity applies successively to the derivative fields of a Sobolev function, and is the
 analytic input to local smooth approximation and Meyers--Serrin density. Combined with Jensen's
@@ -53,10 +51,11 @@ pass to mollifications.
 * `TauCeti.HasWeakFDerivOn.fderiv_convolution_left`: the Fréchet equation with the kernel on the
   left, `D (rho ⋆ u) = rho ⋆ U`, and `TauCeti.HasWeakFDerivOn.fderiv_convolution_left_sub`, which
   compares the mollification of another function `f` with it:
-  `D (rho ⋆ (f - u)) = D (rho ⋆ f) - rho ⋆ U`.
+  `D (rho ⋆ (f - u)) = D (rho ⋆ f) - rho ⋆ U`. Both need a negation-invariant measure.
 * `TauCeti.HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le`: for a whole-space
   weak derivative and a smooth compactly supported probability kernel `rho`, Jensen's bound
-  `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`.
+  `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`, for a
+  negation-invariant measure on a second-countable space.
 
 ## References
 
@@ -109,16 +108,13 @@ theorem HasWeakLineDerivOn.lineDeriv_convolution_right {u u' : E → F} {v : E}
 `U` be locally integrable, let `y ↦ L (U y)` have weak derivative `U'` on `Omega`, and let `rho` be
 a smooth compactly supported kernel with `x - tsupport rho ⊆ Omega`. Then the mollification
 `g = rho ⋆ U` satisfies `(rho ⋆ U') x = L (∂_v g x)`. -/
-theorem HasWeakLineDerivOn.convolution_eq_apply_fderiv_convolution [CompleteSpace F]
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+theorem HasWeakLineDerivOn.convolution_eq_apply_fderiv_convolution [mu.IsNegInvariant]
+    [CompleteSpace F] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
     {L : F →L[ℝ] G} {U : E → F} {U' : E → G} {v : E}
     (hind : HasWeakLineDerivOn mu Omega (fun y ↦ L (U y)) U' v) (hU : LocallyIntegrable U mu)
     {rho : E → ℝ} (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) {x : E}
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     (rho ⋆[lsmul ℝ ℝ, mu] U') x = L (fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] U) x v) := by
-  rcases hrho_cpt.eq_zero_or_isNegInvariant hrho.continuous mu with rfl | _
-  · simp
-  have := hind.completeSpace
   set g := rho ⋆[lsmul ℝ ℝ, mu] U with hg_def
   have hgd : HasFDerivAt g (fderiv ℝ g x) x :=
     ((hrho_cpt.contDiff_convolution_left _ (hrho.of_le (by simp)) hU :
@@ -167,14 +163,12 @@ theorem HasWeakFDerivOn.fderiv_convolution_right {u : E → F} {U : E → E →L
 
 /-- **The derivative of a mollification, with the kernel on the left.** This is
 `TauCeti.HasWeakFDerivOn.fderiv_convolution_right` for `rho ⋆ u` instead of `u ⋆ rho`. -/
-theorem HasWeakFDerivOn.fderiv_convolution_left {u : E → F}
+theorem HasWeakFDerivOn.fderiv_convolution_left [mu.IsNegInvariant] {u : E → F}
     {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn mu Omega u U) (hu : LocallyIntegrable u mu)
     (hU : LocallyIntegrable U mu) (rho : E → ℝ)
     (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (x : E)
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] u) x = (rho ⋆[lsmul ℝ ℝ, mu] U) x := by
-  rcases hrho_cpt.eq_zero_or_isNegInvariant hrho.continuous mu with rfl | _
-  · simp
   rw [← convolution_flip, h.fderiv_convolution_right hu hU rho hrho hrho_cpt x hx,
     convolution_flip]
 
@@ -183,15 +177,13 @@ theorem HasWeakFDerivOn.fderiv_convolution_left {u : E → F}
 translated kernel support `x - tsupport rho` lies in `Omega`. The function `f` is only locally
 integrable. So a bound on the derivative of `rho ⋆ (f - u)` compares the derivative of `rho ⋆ f`
 with the mollified weak derivative of `u`. -/
-theorem HasWeakFDerivOn.fderiv_convolution_left_sub {u f : E → F}
+theorem HasWeakFDerivOn.fderiv_convolution_left_sub [mu.IsNegInvariant] {u f : E → F}
     {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn mu Omega u U) (hu : LocallyIntegrable u mu)
     (hU : LocallyIntegrable U mu) (hf : LocallyIntegrable f mu) (rho : E → ℝ)
     (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (x : E)
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] (f - u)) x =
       fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] f) x - (rho ⋆[lsmul ℝ ℝ, mu] U) x := by
-  rcases hrho_cpt.eq_zero_or_isNegInvariant hrho.continuous mu with rfl | _
-  · simp
   have hd {g : E → F} (hg : LocallyIntegrable g mu) :
       DifferentiableAt ℝ (rho ⋆[lsmul ℝ ℝ, mu] g) x :=
     (hrho_cpt.hasFDerivAt_convolution_left _ (hrho.of_le (by simp)) hg x).differentiableAt
@@ -199,28 +191,19 @@ theorem HasWeakFDerivOn.fderiv_convolution_left_sub {u f : E → F}
     (hrho_cpt.convolutionExists_left _ hrho.continuous hu), fderiv_sub (hd hf) (hd hu),
     h.fderiv_convolution_left hu hU rho hrho hrho_cpt x hx]
 
-omit [SFinite mu] in
 /-- **Jensen's bound for the gradient of a mollification.** If `U` is a weak derivative field of
 `u` on the whole space and `rho` is a smooth compactly supported probability kernel, then
 `∫ Φ(‖D(u ⋆ rho)‖) ≤ ∫ Φ(‖U‖)` for every `Φ` convex and monotone on `[0, ∞)`, in extended
-nonnegative form. The existence of `rho` makes `E` finite-dimensional and `mu` a Haar measure, so
-neither is assumed. -/
+nonnegative form. -/
 theorem HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le
-    {u : E → F} {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn mu ⊤ u U) {Φ : ℝ → ℝ}
+    [SecondCountableTopology E] [mu.IsNegInvariant] {u : E → F} {U : E → E →L[ℝ] F}
+    (h : HasWeakFDerivOn mu ⊤ u U)
+    (hu : LocallyIntegrable u mu) (hU : LocallyIntegrable U mu) {Φ : ℝ → ℝ}
     (hΦ : ConvexOn ℝ (Set.Ici 0) Φ) (hΦm : MonotoneOn Φ (Set.Ici 0)) {rho : E → ℝ}
     (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (hrho0 : 0 ≤ᵐ[mu] rho)
     (hrho1 : ∫ x, rho x ∂mu = 1) :
     ∫⁻ x, ENNReal.ofReal (Φ ‖fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) x‖) ∂mu ≤
       ∫⁻ x, ENNReal.ofReal (Φ ‖U x‖) ∂mu := by
-  have hrho_int : ∫ x, rho x ∂mu ≠ 0 := hrho1 ▸ one_ne_zero
-  have := (hrho_cpt.eq_zero_or_finiteDimensional ℝ hrho.continuous).resolve_left
-    fun h0 ↦ hrho_int (by simp [h0])
-  have := Measure.isAddHaarMeasure_of_integral_ne_zero hrho.continuous
-    hrho_cpt.isCompact.isLindelof hrho_int
-  have hu : LocallyIntegrable u mu :=
-    locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn)
-  have hU : LocallyIntegrable U mu :=
-    locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn_deriv)
   have hfderiv : fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) = rho ⋆[lsmul ℝ ℝ, mu] U := by
     ext1 x
     rw [convolution_flip, h.fderiv_convolution_left hu hU rho hrho hrho_cpt x fun _ _ => trivial]
