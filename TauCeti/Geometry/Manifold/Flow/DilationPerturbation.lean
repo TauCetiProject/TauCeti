@@ -447,9 +447,9 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hv1 : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) := hv.of_le (by simp)
   have hn : ((⊤ : ℕ∞) : ℕ∞ω) ≠ 0 := by simp
-  -- In the chart `φ` the orbit runs along the axis `[0, σ] • u` with constant velocity `u`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
-    exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp) hv.contMDiffOn univ_mem
+    exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp)
+      BoundarylessManifold.isInteriorPoint hv.contMDiffOn univ_mem
       (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   obtain ⟨hvσ, hvσ_eq⟩ := hv_axis σ ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
@@ -479,7 +479,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
     (contMDiff_vectorSpace_iff_contDiff.2 contDiff_const) (fun _ _ ↦ rfl)
   have hw : CMDiff 1 (T% (v + a • W)) := (hv.add_section hW.const_smul_section).of_le (by simp)
   obtain ⟨hw_axis, hw_deriv⟩ := flowOf_eq_symm_smul_of_axis hn φ hpφ hφp (w := v + a • W)
-    hF (fun y hy ↦ by
+    hF.contMDiffOn (fun y hy ↦ by
       rw [Pi.add_apply, Pi.smul_apply, map_add, map_smul, hφv y hy, hWφ y hy]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (σ := σ) (by rw [uIcc_of_le hσ.le]; exact fun t ht ↦ (hrO (hball t ht)).1)

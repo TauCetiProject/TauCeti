@@ -148,7 +148,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
   have hn : n ≠ 0 := ne_bot_of_le_ne_bot (by simp) hmn
   obtain ⟨hdom, heq⟩ := φ.flowOf_eq_symm_flowOf hn (X := fun x ↦ v x + W x w)
-    hF (fun x hx ↦ by
+    hF.contMDiffOn (fun x hx ↦ by
       rw [map_add, hφv x hx, hWφ x hx w]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
@@ -260,7 +260,8 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   have hv1 : CMDiff 1 (T% v) := hv.of_le (by simp)
   -- Straighten the trajectory up to time `σ` in a chart centred at `p`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, -⟩ :=
-    exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp) hv.contMDiffOn univ_mem
+    exists_partialDiffeomorph_axis (m := ⊤) (n := ∞) le_top (by simp)
+      BoundarylessManifold.isInteriorPoint hv.contMDiffOn univ_mem
       (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   -- Localize the shift to the ball and away from the rest of the trajectory.
   obtain ⟨V, hV, hσV, hVR⟩ := exists_isOpen_forall_flowOf_ne_symm hv1 hP hmin φ hσ.le

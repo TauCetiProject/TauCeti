@@ -21,6 +21,10 @@ containing the trajectory of `x` from time `0` to time `t`, the same holds for a
 and times near `(t, x)`, because the trajectories of nearby points stay in `U` for nearby times
 (`TauCeti.eventually_flowOf_eq_of_eqOn`).
 
+When the selected flow stays in an open set where the field is `C¹`, all integral curves with
+the same initial value stay there over the same time segment
+(`IsMIntegralCurveOn.mapsTo_of_mapsTo_flowOf`).
+
 A differentiable map can also transfer uniqueness from a field that is `C¹` along the image
 of the trajectory, even for a discontinuous source field. Local injectivity along the segment
 suffices. Only the source needs to be Hausdorff.
@@ -77,6 +81,50 @@ open TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {x : M} {t : ℝ}
+
+/-- If the selected flow stays in an open set on which the field is C¹, every integral
+curve through the same initial point stays there for the same times. At a first exit, uniqueness
+before the exit and continuity at the endpoint would put the exit point back in the set. -/
+theorem IsMIntegralCurveOn.mapsTo_of_mapsTo_flowOf [T2Space M] [IsManifold I 1 M]
+    {Y : (x : M) → TangentSpace I x} {η : ℝ → M} {V : Set M}
+    (hη : IsMIntegralCurveOn η Y (uIcc 0 t)) (hη0 : η 0 = x)
+    (hV : IsOpen V) (hY : ContMDiffOn I I.tangent 1 (T% Y) V) (ht : (t, x) ∈ flowDomain Y)
+    (htarget : MapsTo (fun s ↦ flowOf Y s x) (uIcc 0 t) V) : MapsTo η (uIcc 0 t) V := by
+  have hx : x ∈ V := by simpa using htarget left_mem_uIcc
+  -- Minimize the absolute time outside `V` to cover either direction of travel.
+  intro r hr
+  by_contra hbad
+  have hC : IsCompact (uIcc 0 t ∩ η ⁻¹' Vᶜ) :=
+    isCompact_uIcc.of_isClosed_subset (hη.continuousOn.preimage_isClosed_of_isClosed
+      isClosed_uIcc hV.isClosed_compl) inter_subset_left
+  obtain ⟨s, ⟨hs, hsV⟩, hmin⟩ := hC.exists_isMinOn ⟨r, hr, hbad⟩ continuous_abs.continuousOn
+  have hs0 : s ≠ 0 := fun h ↦ hsV (by rw [h, hη0]; exact hx)
+  set J := uIcc 0 s \ {s} with hJdef
+  have hJ : IsPreconnected J ∧ closure J = uIcc 0 s := by
+    rcases lt_or_gt_of_ne hs0 with h | h
+    · rw [hJdef, uIcc_of_ge h.le, Icc_sdiff_left, closure_Ioc h.ne]
+      exact ⟨isPreconnected_Ioc, rfl⟩
+    · rw [hJdef, uIcc_of_le h.le, Icc_sdiff_right, closure_Ico h.ne]
+      exact ⟨isPreconnected_Ico, rfl⟩
+  have hηV : MapsTo η J V := by
+    intro w hw
+    by_contra hn
+    have hle : |s| ≤ |w| := hmin ⟨uIcc_subset_uIcc_left hs hw.1, hn⟩
+    simp only [J, Set.mem_sdiff, mem_uIcc, mem_singleton_iff] at hw
+    grind [abs_eq_max_neg]
+  obtain ⟨δ, c, d, hδ, hδ0, hc, hd, hval⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq
+      (mem_flowDomain.mp (uIcc_subset_setOf_mem_flowDomain ht hs))
+  have hη' := hη.mono (uIcc_subset_uIcc_left hs)
+  have hδ' := hδ.mono (ordConnected_Ioo.uIcc_subset hc hd)
+  have heq : EqOn η δ J := (hη'.mono sdiff_subset).eqOn_of_isPreconnected
+    (hδ'.mono sdiff_subset) hJ.1 ⟨left_mem_uIcc, Ne.symm hs0⟩
+    (fun _ hw ↦ hY.contMDiffAt (hV.mem_nhds (hηV hw))) (hη0.trans hδ0.symm)
+  have hclosed := isClosed_uIcc.isClosed_eq hη'.continuousOn hδ'.continuousOn
+  have hend : closure J ⊆ {w ∈ uIcc 0 s | η w = δ w} :=
+    closure_minimal (fun _ hw ↦ ⟨hw.1, heq hw⟩) hclosed
+  rw [hJ.2] at hend
+  exact hsV (by rw [(hend right_mem_uIcc).2, ← hval, ← flowOf_apply]; exact htarget hs)
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
