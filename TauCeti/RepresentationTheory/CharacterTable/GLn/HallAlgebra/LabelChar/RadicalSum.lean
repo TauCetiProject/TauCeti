@@ -85,9 +85,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Radical sums of a tuple idempotent.** If the member `c x` of a tuple of polynomials is
-irreducible and `T x` is injective on the relevant roots of unity, then the coefficients of
-`tupleIdempotent T n c` at `s * (y * u * t)`, with `u` in the radical of a proper coordinate
-parabolic placed at the factor `x`, sum to zero. -/
+irreducible and `T x` is injective on the relevant roots of unity, then for every tuple `s` and
+every `t : GL n (k x)` the coefficients of `tupleIdempotent T n c` at `s * Pi.mulSingle x (u * t)`
+sum to zero as `u` runs over the unipotent radical of a proper coordinate parabolic of `GL n (k x)`
+(each element counted once per matrix `Z`). -/
 theorem sum_tupleIdempotent_coeff_mul_mulSingle_radicalHom_eq_zero (T : ∀ w, MulChar (K w) ℂ)
     {c : ∀ w, (k w)[X]} {x : ι} [Fintype (k x)] [IsAlgClosed (K x)] (hirr : Irreducible (c x))
     (hT : ∀ P : (k x)[X], Irreducible P → P ∣ c x →
