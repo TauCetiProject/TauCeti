@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Projection
 public import TauCeti.Analysis.InnerProductSpace.Polar.Antilinear
 public import TauCeti.Analysis.InnerProductSpace.ConjOperator
-public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Conjugation
+public import TauCeti.Analysis.InnerProductSpace.StandardSubspace.Uniqueness
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 
 /-!
