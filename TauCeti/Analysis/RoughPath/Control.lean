@@ -58,9 +58,10 @@ The structure `ControlOn` and the power `ControlOn.rpow` follow the shape of Mat
   `p`-th power of the `p`-variation of a continuous path of finite `p`-variation on `[a, b]`,
   `0 < p`, is a control (Friz–Victoir, Proposition 5.8, p. 80).
 
-The controls of this file follow Friz–Victoir, Exercise 1.9, p. 22: powers with exponent `≥ 1`,
-sums, products `ω₁ ^ a * ω₂ ^ b` with `a + b ≥ 1`, and the length `(s, t) ↦ t - s`. The product
-is superadditive by Hölder's inequality for two terms.
+The powers with exponent `≥ 1`, the sums, the products `ω₁ ^ a * ω₂ ^ b` with `a + b ≥ 1` and the
+length `(s, t) ↦ t - s` follow Friz–Victoir, Exercise 1.9, p. 22; the product is superadditive by
+Hölder's inequality for two terms. The variation control `ControlOn.rEVariationOn` is
+Friz–Victoir, Proposition 5.8, p. 80.
 -/
 
 public section

@@ -50,8 +50,8 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
 * `TauCeti.rEVariationOn_le_iff`: for `0 < r < ∞`, the `r`-variation is at most `C` if and only
   if every such powered sum along a monotone sequence in `s` is at most `C`.
 * `TauCeti.rEVariationOn_rpow_eq_iSup`, `TauCeti.rEVariationOn.sum_rpow_le`,
-  `TauCeti.rEVariationOn_rpow_le_iff`: the `r`-th power of the `r`-variation as the supremum of
-  increment `r`-th power sums.
+  `TauCeti.rEVariationOn_rpow_le_iff`: for `0 < r < ∞`, the `r`-th power of the `r`-variation as
+  the supremum of increment `r`-th power sums.
 * `TauCeti.rEVariationOn.mono`, `TauCeti.rEVariationOn.eq_of_eqOn`, `TauCeti.rEVariationOn.empty`,
   `TauCeti.rEVariationOn.subsingleton`: monotonicity in the set, congruence, and vanishing on the
   empty set and on subsingletons.
@@ -64,11 +64,11 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
 * `TauCeti.rEVariationOn_anti`: the `r`-variation is antitone in `r ∈ (0, ∞)`; this
   generalizes Lyons–Caruana–Lévy, Lemma 1.6(2), pp. 4–5, stated there for `1 ≤ r` and paths on
   an interval.
-* `TauCeti.rEVariationOn.rpow_add_le_union`, `TauCeti.rEVariationOn.rpow_Icc_add_Icc_le`:
-  superadditivity of the `r`-th power of the `r`-variation.
+* `TauCeti.rEVariationOn.rpow_add_le_union`, `TauCeti.rEVariationOn.rpow_Icc_add_Icc_le`: for
+  `0 < r < ∞`, superadditivity of the `r`-th power of the `r`-variation.
 * `TauCeti.rEVariationOn.comp_eq_of_monotoneOn`, `TauCeti.rEVariationOn.comp_eq_of_antitoneOn`,
   `TauCeti.rEVariationOn.comp_ofDual`: invariance of the `r`-variation under monotone and antitone
-  reparametrizations.
+  reparametrizations: the `r`-variation of `f ∘ φ` on `t` is the `r`-variation of `f` on `φ '' t`.
 * `TauCeti.rEVariationOn_le_eVariationOn`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`
   and every `1 ≤ r`, including the oscillation case `r = ∞`, the `r`-variation is at most the
   total variation.
@@ -319,7 +319,8 @@ theorem rEVariationOn.rpow_add_le_union {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r
     (rEVariationOn.sum_rpow_le hr hr' f (n + 1 + m) hw hws)
   simp only [Finset.mem_union, Finset.mem_range, Finset.mem_Ico] at hi ⊢; omega
 
-/-- Superadditivity of the `r`-th power of the `r`-variation on adjacent closed intervals. -/
+/-- Superadditivity of the `r`-th power of the `r`-variation on adjacent closed intervals, for
+`0 < r < ∞`. -/
 theorem rEVariationOn.rpow_Icc_add_Icc_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
     {s u t : α} (hsu : s ≤ u) (hut : u ≤ t) :
     rEVariationOn r f (Set.Icc s u) ^ r.toReal + rEVariationOn r f (Set.Icc u t) ^ r.toReal ≤
@@ -342,8 +343,9 @@ theorem rEVariationOn.comp_le_of_monotoneOn {β : Type*} [LinearOrder β] (r : �
       fun i j hij ↦ hφ (p.2.property.2 i) (p.2.property.2 j) (p.2.property.1 hij),
       fun i ↦ φst (p.2.property.2 i)⟩) le_rfl
 
-/-- **Reparametrization invariance**: precomposing with a monotone map preserves the `r`-variation
-(Lyons–Caruana–Lévy, Lemma 1.6, pp. 4–5). -/
+/-- **Reparametrization invariance**: if `φ` is monotone on `t`, the `r`-variation of `f ∘ φ` on
+`t` equals the `r`-variation of `f` on the image `φ '' t` (Lyons–Caruana–Lévy, Lemma 1.6,
+pp. 4–5). -/
 theorem rEVariationOn.comp_eq_of_monotoneOn {β : Type*} [LinearOrder β] (r : ℝ≥0∞) (f : α → E)
     {t : Set β} (φ : β → α) (hφ : MonotoneOn φ t) :
     rEVariationOn r (f ∘ φ) t = rEVariationOn r f (φ '' t) := by
@@ -490,7 +492,8 @@ theorem rEVariationOn.comp_le_of_antitoneOn {β : Type*} [LinearOrder β] (r : �
     have e2 : n - i = n - 1 - i + 1 := by omega
     simp only [v, e1, e2, Function.comp_apply, edist_comm]
 
-/-- Precomposing with an antitone map preserves the `r`-variation. -/
+/-- If `φ` is antitone on `t`, the `r`-variation of `f ∘ φ` on `t` equals the `r`-variation of `f`
+on the image `φ '' t`. -/
 theorem rEVariationOn.comp_eq_of_antitoneOn {β : Type*} [LinearOrder β] (r : ℝ≥0∞) (f : α → E)
     {t : Set β} (φ : β → α) (hφ : AntitoneOn φ t) :
     rEVariationOn r (f ∘ φ) t = rEVariationOn r f (φ '' t) := by
