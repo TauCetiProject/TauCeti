@@ -1068,6 +1068,19 @@ theorem mem_span_range_iff_ι_mul_ιMulti_eq_zero {n : ℕ} {v : Fin n → V}
     _root_.exteriorPower.ιMulti_apply_coe]
   simp [Matrix.vecTail, Function.comp_def]
 
+/-- Proportional nonzero exterior products give the same span of the two families. -/
+theorem span_range_eq_of_ιMulti_eq_smul {n : ℕ} {v w : Fin n → V} {c : K}
+    (hv : LinearIndependent K v)
+    (he : _root_.exteriorPower.ιMulti K n v = c • _root_.exteriorPower.ιMulti K n w) :
+    Submodule.span K (Set.range v) = Submodule.span K (Set.range w) := by
+  have hne := (_root_.exteriorPower.ιMulti_ne_zero_iff _).mpr hv
+  rw [he] at hne
+  have hc : c ≠ 0 := left_ne_zero_of_smul hne
+  have hw := (_root_.exteriorPower.ιMulti_ne_zero_iff _).mp (right_ne_zero_of_smul hne)
+  ext x
+  rw [mem_span_range_iff_ι_mul_ιMulti_eq_zero hv, mem_span_range_iff_ι_mul_ιMulti_eq_zero hw,
+    he, Submodule.coe_smul_of_tower, mul_smul_comm, smul_eq_zero, or_iff_right hc]
+
 /-- If `v₁, …, vₙ` span `M`, then the wedge `v₁ ∧ ⋯ ∧ vₙ` spans `⋀ⁿ M`. -/
 theorem span_singleton_ιMulti_eq_top_of_span_eq_top [CommRing R] [AddCommGroup M] [Module R M]
     {n : ℕ} {v : Fin n → M}

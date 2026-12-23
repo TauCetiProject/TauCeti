@@ -1,0 +1,150 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Determinant
+public import TauCeti.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.Pi
+
+/-!
+# Exterior products of frames
+
+The exterior product of the columns of an injective frame determines its range.
+A change of basis multiplies this product by the determinant. In finite dimension
+the coordinates of the product in the exterior basis are the Plücker coordinates
+of the columns in the original basis.
+
+## References
+
+* N. A. Shah, *Unipotent flows on homogeneous spaces*, Ph.D. thesis,
+  Tata Institute of Fundamental Research, 1994, Notations 2.15 and 2.17,
+  pp. 22–23, and Proposition 2.24, pp. 25–26.
+-/
+
+public section
+
+open Set Module Matrix
+
+open TauCeti
+
+section
+variable {𝕜 R : Type*} [CommRing 𝕜] [AddCommGroup R] [Module 𝕜 R] {k : ℕ}
+
+namespace LinearMap
+
+/-- The exterior product of the columns of the frame. -/
+noncomputable def frameWedge (B : (Fin k → 𝕜) →ₗ[𝕜] R) : ⋀[𝕜]^k R :=
+  exteriorPower.ιMulti 𝕜 k (fun j ↦ B (Pi.single j 1))
+
+/-- Express the frame wedge in terms of the columns. -/
+theorem frameWedge_def (B : (Fin k → 𝕜) →ₗ[𝕜] R) :
+    frameWedge B = exteriorPower.ιMulti 𝕜 k (fun j ↦ B (Pi.single j 1)) := (rfl)
+
+/-- The exterior power of a map sends the wedge of a frame to the wedge of its image. -/
+theorem frameWedge_comp {S : Type*} [AddCommGroup S] [Module 𝕜 S]
+    (L : R →ₗ[𝕜] S) (B : (Fin k → 𝕜) →ₗ[𝕜] R) :
+    frameWedge (L.comp B) = exteriorPower.map k L (frameWedge B) := by
+  simp only [frameWedge_def, exteriorPower.map_apply_ιMulti, comp_apply,
+    Function.comp_def]
+
+/-- A coordinate change scales the exterior product by its determinant. -/
+theorem frameWedge_comp_eq_smul (B : (Fin k → 𝕜) →ₗ[𝕜] R)
+    (D : (Fin k → 𝕜) →ₗ[𝕜] (Fin k → 𝕜)) :
+    frameWedge (B.comp D) = D.det • frameWedge B := by
+  have h := (Pi.basisFun 𝕜 (Fin k)).map_ιMulti_eq_det_smul_of_comp_eq
+    LinearMap.id (B.comp D) B D
+    (LinearMap.id_comp _)
+  simpa only [exteriorPower.map_apply_ιMulti, LinearMap.id_apply, Function.comp_def,
+    Pi.basisFun_apply, frameWedge_def] using h
+
+end LinearMap
+
+end
+
+section
+
+variable {𝕜 R : Type*} [Field 𝕜] [AddCommGroup R] [Module 𝕜 R] {k : ℕ}
+  {B : (Fin k → 𝕜) →ₗ[𝕜] R}
+
+namespace LinearMap
+
+/-- A frame wedge is nonzero exactly when the frame is injective. -/
+theorem frameWedge_ne_zero_iff : frameWedge B ≠ 0 ↔ Function.Injective B := by
+  rw [frameWedge_def, exteriorPower.ιMulti_ne_zero_iff]
+  exact B.injective_iff_linearIndependent_single.symm
+
+end LinearMap
+
+open LinearMap (frameWedge frameWedge_def frameWedge_ne_zero_iff)
+
+/-- For an injective frame, a vector is in the range if and only if its exterior product
+with the frame wedge vanishes. -/
+theorem Function.Injective.mem_range_iff_ι_mul_frameWedge_eq_zero
+    (hb : Function.Injective B) (v : R) :
+    v ∈ LinearMap.range B ↔
+      ExteriorAlgebra.ι 𝕜 v * (frameWedge B : ExteriorAlgebra 𝕜 R) = 0 := by
+  have hi := B.injective_iff_linearIndependent_single.mp hb
+  conv_lhs => rw [B.eq_fintypeLinearCombination_single, Fintype.range_linearCombination]
+  rw [TauCeti.exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hi, frameWedge_def]
+
+/-- Two proportional frame wedges give the same range if the first frame is injective. -/
+theorem Function.Injective.range_eq_of_frameWedge_eq_smul {D : (Fin k → 𝕜) →ₗ[𝕜] R} {c : 𝕜}
+    (hb : Function.Injective B) (he : frameWedge B = c • frameWedge D) :
+    LinearMap.range B = LinearMap.range D := by
+  have hi := B.injective_iff_linearIndependent_single.mp hb
+  rw [B.eq_fintypeLinearCombination_single, D.eq_fintypeLinearCombination_single,
+    Fintype.range_linearCombination, Fintype.range_linearCombination]
+  exact TauCeti.exteriorPower.span_range_eq_of_ιMulti_eq_smul hi he
+
+/-- An exterior product of independent columns determines their span. -/
+theorem Function.Injective.range_eq_of_frameWedge_eq {D : (Fin k → 𝕜) →ₗ[𝕜] R}
+    (hb : Function.Injective B) (he : frameWedge B = frameWedge D) :
+    LinearMap.range B = LinearMap.range D :=
+  hb.range_eq_of_frameWedge_eq_smul (c := 1) (by rwa [one_smul])
+
+variable [FiniteDimensional 𝕜 R]
+
+namespace LinearMap
+
+/-- The exterior basis reads the Plücker coordinates of the columns of a frame. -/
+theorem equivFun_frameWedge (B : (Fin k → 𝕜) →ₗ[𝕜] R) :
+    ((finBasis 𝕜 R).exteriorPower k).equivFun (frameWedge B) =
+      plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B (Pi.single i 1))) := by
+  funext s
+  rw [Module.Basis.equivFun_apply, frameWedge_def, exteriorPower.basis_repr_apply,
+    exteriorPower.ιMultiDual_apply_ιMulti, plucker_apply]
+  rfl
+
+/-- The Plücker coordinates of the columns detect injectivity of a frame. -/
+theorem plucker_ne_zero_iff :
+    plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B (Pi.single i 1))) ≠ 0 ↔
+      Function.Injective B := by
+  rw [TauCeti.plucker_ne_zero_iff, B.injective_iff_linearIndependent_single]
+  exact (finBasis 𝕜 R).equivFun.toLinearMap.linearIndependent_iff
+    (v := fun i ↦ B (Pi.single i 1)) (LinearEquiv.ker _)
+
+/-- Precomposition scales the Plücker coordinates by the determinant. -/
+theorem plucker_comp_eq_smul (B : (Fin k → 𝕜) →ₗ[𝕜] R)
+    (D : (Fin k → 𝕜) →ₗ[𝕜] (Fin k → 𝕜)) :
+    plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B.comp D (Pi.single i 1))) =
+      D.det • plucker (fun i ↦ (finBasis 𝕜 R).equivFun (B (Pi.single i 1))) := by
+  have h : (fun i ↦ (finBasis 𝕜 R).equivFun (B.comp D (Pi.single i 1))) =
+      fun i ↦ ∑ j, (LinearMap.toMatrix' D)ᵀ i j •
+        (finBasis 𝕜 R).equivFun (B (Pi.single j 1)) := by
+    funext i
+    rw [comp_apply, ← (Pi.basisFun 𝕜 (Fin k)).sum_repr (D (Pi.single i 1))]
+    simp only [map_sum, map_smul, Pi.basisFun_repr, Pi.basisFun_apply, Matrix.transpose_apply,
+      LinearMap.toMatrix'_apply]
+  funext s
+  rw [h, plucker_sum_smul, Matrix.det_transpose, LinearMap.det_toMatrix', Pi.smul_apply,
+    smul_eq_mul]
+
+end LinearMap
+
+end

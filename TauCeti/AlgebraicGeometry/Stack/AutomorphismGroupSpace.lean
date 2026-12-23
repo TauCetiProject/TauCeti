@@ -309,7 +309,7 @@ theorem isFiberwiseEquiv_toTwoFiberProduct :
 spaces. -/
 theorem isAlgebraicSpace (h : IsRepresentableBySpaces (diagonal X)) :
     Spaces.IsAlgebraicSpace (automorphismGroupSpace x).obj := by
-  rw [← isRepresentableBySpace_ofSheaf_iff]
+  rw [← isRepresentableBySpace_ofPresheaf_iff, ← ofSheaf_toSchPseudofunctor]
   have (U : LocallyDiscrete Scheme.{u}ᵒᵖ) :
       ((toTwoFiberProduct x).app U).toFunctor.IsEquivalence := { }
   exact (isRepresentableBySpace_iff_of_isEquivalence (toTwoFiberProduct x)).2

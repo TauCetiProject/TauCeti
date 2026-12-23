@@ -167,7 +167,7 @@ theorem normalizedConvolution_toNormalizedFunction_apply (hG : (Fintype.card G :
 /-- Normalized coordinates preserve scalar multiplication. -/
 @[simp] theorem toNormalizedFunction_smul (a : A) (f : K.HeckeFunctionAlgebra A) :
     (a • f).toNormalizedFunction = a • f.toNormalizedFunction := by
-  simp only [toNormalizedFunction_eq_card_div_smul, coe_smul, smul_comm a]
+  simp only [toNormalizedFunction_eq_card_div_smul, FunLike.coe_smul, smul_comm a]
 
 /-- The normalized function is bi-invariant. -/
 theorem isHeckeFunction_toNormalizedFunction (f : K.HeckeFunctionAlgebra A) :

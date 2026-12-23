@@ -26,8 +26,9 @@ A linear map `f` with a left inverse up to multiplication by a nonzerodivisor `a
 `g ∘ f = a • id`, reflects torsion: if `f x` is torsion then so is `x`. So does an injective
 linear map; if moreover its range contains every torsion element of `N`, it restricts to an
 isomorphism of torsion submodules, which computes the torsion of a module from a submodule that
-contains all of it. The quotient of a commutative ring by an ideal containing a nonzerodivisor is
-a torsion module.
+contains all of it. An injective linear map also reflects `a`-torsion and `s`-torsion, so whether
+the `a`-torsion and the `s`-torsion of a module coincide is invariant under linear equivalence.
+The quotient of a commutative ring by an ideal containing a nonzerodivisor is a torsion module.
 
 If `N ≤ P` and `M ⧸ P` is torsion-free, the torsion of `M ⧸ N` is computed inside `P ⧸ N`.
 
@@ -458,6 +459,30 @@ theorem comap_torsion_of_injective (hf : Function.Injective f) :
   obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff _).mp (Submodule.mem_comap.mp hx)
   exact (Submodule.mem_torsion_iff x).mpr
     ⟨a, hf (by rw [LinearMap.map_smul_of_tower, ha, map_zero])⟩
+
+/-- An injective linear map reflects `s`-torsion: `x` is killed by every element of `s` exactly
+when `f x` is. -/
+theorem comap_torsionBySet_of_injective (hf : Function.Injective f) (s : Set R) :
+    (Submodule.torsionBySet R N s).comap f = Submodule.torsionBySet R M s := by
+  ext x
+  simp only [Submodule.mem_comap, Submodule.mem_torsionBySet_iff, ← map_smul,
+    map_eq_zero_iff f hf]
+
+/-- An injective linear map reflects `a`-torsion: `a • x = 0` exactly when `a • f x = 0`. -/
+theorem comap_torsionBy_of_injective (hf : Function.Injective f) (a : R) :
+    (Submodule.torsionBy R N a).comap f = Submodule.torsionBy R M a := by
+  simpa only [Submodule.torsionBySet_singleton_eq] using comap_torsionBySet_of_injective hf {a}
+
+/-- Whether the `a`-torsion and the `s`-torsion of a module coincide is invariant under linear
+equivalence. -/
+theorem _root_.LinearEquiv.torsionBy_eq_torsionBySet_iff (e : M ≃ₗ[R] N) (a : R) (s : Set R) :
+    Submodule.torsionBy R M a = Submodule.torsionBySet R M s ↔
+      Submodule.torsionBy R N a = Submodule.torsionBySet R N s := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← comap_torsionBy_of_injective (f := e.symm.toLinearMap) e.symm.injective,
+      ← comap_torsionBySet_of_injective (f := e.symm.toLinearMap) e.symm.injective, h]
+  · rw [← comap_torsionBy_of_injective (f := e.toLinearMap) e.injective,
+      ← comap_torsionBySet_of_injective (f := e.toLinearMap) e.injective, h]
 
 /-- An injective linear map whose range contains every torsion element of `N` maps the torsion
 submodule of `M` onto the torsion submodule of `N`. -/
