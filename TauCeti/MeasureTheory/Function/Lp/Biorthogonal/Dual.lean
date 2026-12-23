@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.Atom
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
 # The dual norm of a finite coefficient space
@@ -278,14 +279,7 @@ theorem eLpNorm_synthesisLp_eq_eLpNorm_prod [Fact (1 ≤ p)] [SFinite μ] {α : 
   have hjoint : AEStronglyMeasurable (fun z : α × Ω ↦ ∑ i, a i z.2 • u i z.1) (ν.prod μ) :=
     Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
       (ha i).aestronglyMeasurable.comp_snd.smul (hu i).comp_fst
-  have hpi : AEStronglyMeasurable (fun x i ↦ u i x) ν := by
-    classical
-    have heq : (fun x i ↦ u i x) = ∑ i, fun x ↦ Pi.single i (u i x) := by
-      ext x j
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [heq]
-    exact Finset.aestronglyMeasurable_sum _ fun i _ ↦
-      (continuous_single i).comp_aestronglyMeasurable (hu i)
+  have hpi : AEStronglyMeasurable (fun x i ↦ u i x) ν := .of_eval hu
   rw [eLpNorm_prod_eq_eLpNorm_eLpNorm hjoint,
     ← eLpNorm_eNorm _ ((continuous_synthesisLp ha).comp_aestronglyMeasurable hpi)]
   congr 1

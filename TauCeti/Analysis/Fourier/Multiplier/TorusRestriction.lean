@@ -162,16 +162,6 @@ estimate is a Fourier multiplier bound for the single symbol `ξ ↦ ∑ⱼ rⱼ
 
 variable {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}
 
-omit [CompleteSpace Y] in
-/-- Summing the elementary tensors `rⱼ ⊗ vⱼ` of `Lᵖ(P; Y)` gives the coefficient sum
-`TauCeti.synthesisLp hr v`. -/
-private theorem sum_flip_compLpL₂_apply [Fact (1 ≤ p)] {r : ι → Ω → ℂ}
-    (hr : ∀ j, MemLp (r j) p P) (v : ι → Y) :
-    ∑ j, ((ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] Y →L[ℂ] Y).flip.compLpL₂ p P).flip
-      ((hr j).toLp (r j)) (v j) = synthesisLp hr v := by
-  simp only [synthesisLp_eq_sum_compLp, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.compLpL₂_apply_apply, ContinuousLinearMap.lsmul_flip_apply]
-
 omit [CompleteSpace X] [CompleteSpace Y] in
 /-- At a common Lebesgue point of finitely many essentially bounded symbols, tested on one
 vector, the images under finitely many continuous linear maps have a Lebesgue point there. -/
@@ -227,7 +217,9 @@ private theorem fourierMultiplierBound_sum_comp_flip_compLpL₂ [Fact (1 ≤ p)]
     simp only [sum_apply, ContinuousLinearMap.comp_apply]
     rw [← Finset.sum_fn, Real.fourierInv_finsetSum _ fun j _ ↦ (L j).integrable_comp (hint j)]
     funext x
-    simp only [Finset.sum_apply, (L _).fourierInv_comp (hint _), L, sum_flip_compLpL₂_apply]
+    simp only [Finset.sum_apply, (L _).fourierInv_comp (hint _)]
+    simp only [L, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
+      ContinuousLinearMap.lsmul_flip_apply, ← synthesisLp_eq_sum_compLp]
   rw [heq, eLpNorm_synthesisLp_eq_eLpNorm_prod hr
     fun j ↦ (hint j).continuous_fourierInv.aestronglyMeasurable]
   exact h a ha hap
@@ -269,8 +261,9 @@ theorem eLpNorm_randomized_sum_mFourier_smul_symbol_affine_latticePoint_le [SFin
     (continuous_finsetSum _ fun k _ ↦ by fun_prop).aestronglyMeasurable
   rw [← eLpNorm_synthesisLp_eq_eLpNorm_prod hr hpoly]
   refine le_of_eq_of_le (congrArg (eLpNorm · p volume) (funext fun t ↦ ?_)) hres
-  simp only [sum_apply, ContinuousLinearMap.comp_apply, sum_flip_compLpL₂_apply, ← map_smul,
-    ← map_sum]
+  simp only [sum_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compLpL₂_apply_apply, ContinuousLinearMap.lsmul_flip_apply]
+  simp only [← synthesisLp_eq_sum_compLp, ← map_smul, ← map_sum]
   congr 1
   ext j
   simp only [Finset.sum_apply, Pi.smul_apply, map_smul]
