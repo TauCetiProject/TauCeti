@@ -477,6 +477,7 @@ instance locallyOfFiniteType_algSpec_obj_hom (R : Type u) [CommRing R] (A : Comm
     [Algebra.FiniteType R A] :
     LocallyOfFiniteType ((algSpec (CommRingCat.of R)).obj (op A)).hom := by
   rw [algSpec_obj_hom]
+  -- The structure morphism is by definition `Spec.algebraMap R A`, which has this instance.
   exact inferInstanceAs (LocallyOfFiniteType (Spec.algebraMap R A))
 
 /-- `Spec A` is quasi-compact. The functor `algSpec` hides the spectrum from instance search. -/

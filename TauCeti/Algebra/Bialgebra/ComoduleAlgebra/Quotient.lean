@@ -105,7 +105,7 @@ theorem coact_mem_map_includeLeft_ker (f : A →ₐ[R] B)
     rw [Comodule.Hom.ker_toSubmodule]
     ext b
     simp [g]
-  have h := (Comodule.Hom.ker g).coact_mem' (m := a) (Comodule.Hom.mem_ker.2 ha)
+  have h := (Comodule.Hom.ker g).coact_mem (Comodule.Hom.mem_ker.2 ha)
   have h' := Ideal.map_includeLeft_eq (R := R) (B := H) (RingHom.ker (f : A →+* B))
   rw [← hg] at h'
   exact h'.ge h

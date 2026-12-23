@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 
@@ -383,6 +384,7 @@ theorem smul_left_projection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ �
   exact congrArg Over.Hom.left (smul_overProjection g x)
 
 /-- A point of `T` has the same image in `X // G` under the translate `g • x` and under `x`. -/
+@[simp]
 theorem projection_smul_left_apply {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ 𝐆[R, H])
     (x : T ⟶ 𝐗[R, A]) (t : T.left) :
     projection R H A ((g • x).left t) = projection R H A (x.left t) :=
@@ -399,8 +401,8 @@ theorem isClosed_singleton_projection {k H A : Type u} [Field k] [CommRing H] [B
     (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A])
     (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left) :
     IsClosed {projection k H A (x.left a)} := by
-  obtain rfl : a = IsLocalRing.closedPoint k :=
-    Subsingleton.elim (α := Spec (CommRingCat.of k)) _ _
+  -- The unit object of `Over (Spec k)` is `Spec k` by definition (`Over.tensorUnit_left`).
+  obtain rfl : a = IsLocalRing.closedPoint k := Subsingleton.elim _ _
   have h : (x ≫ overProjection k H A).left (IsLocalRing.closedPoint k) =
       projection k H A (x.left (IsLocalRing.closedPoint k)) :=
     (Over.Hom.point_comp_apply _ x).trans

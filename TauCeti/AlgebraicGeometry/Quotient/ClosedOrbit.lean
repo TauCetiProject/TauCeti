@@ -14,6 +14,7 @@ import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -94,8 +95,7 @@ theorem orbitClosure_subset_preimage_projection
     rw [← comp_orbitMap, Category.id_comp]
   have hg : projection k H A ((orbitMap 𝐆[k, H] x).left g) = projection k H A (x.left a) := by
     rw [h, projection_smul_left_apply, Over.comp_left, Scheme.Hom.comp_apply]
-    exact congrArg (fun b ↦ projection k H A (x.left b))
-      (Subsingleton.elim (α := Spec (CommRingCat.of k)) _ _)
+    exact congrArg (fun b ↦ projection k H A (x.left b)) (Subsingleton.elim _ _)
   exact hg
 
 /-- **Points of the affine quotient and orbit closures.** For a linearly reductive group over a
@@ -171,7 +171,9 @@ theorem existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyRedu
       exact hq'.trans hq
   refine ⟨_, ⟨hx, hxp, x, rfl⟩, ?_⟩
   rintro _ ⟨hy, hyp, y, rfl⟩
-  let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left := IsLocalRing.closedPoint k
+  obtain ⟨a⟩ : Nonempty (𝟙_ (Over (Spec (CommRingCat.of k)))).left := by
+    rw [Over.tensorUnit_left]
+    infer_instance
   exact orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq hH hy hx a
     ((hyp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] y a)).trans
       (hxp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] x a)).symm)

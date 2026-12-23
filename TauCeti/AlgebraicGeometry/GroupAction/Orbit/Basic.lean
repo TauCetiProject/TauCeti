@@ -414,17 +414,16 @@ theorem orbit_eq_orbit_of_nonempty_inter (x y : 𝟙_ (Over (Spec (.of k))) ⟶ 
   let T : Over (Spec (.of k)) := Over.mk (j ≫ pullback.fst _ _ ≫ G.hom)
   let g₁ : T ⟶ G := Over.homMk (j ≫ pullback.fst _ _) (Category.assoc _ _ _)
   let g₂ : T ⟶ G := Over.homMk (j ≫ pullback.snd _ _) (by
-    change (j ≫ pullback.snd (orbitMap G x).left (orbitMap G y).left) ≫ G.hom =
-      j ≫ pullback.fst (orbitMap G x).left (orbitMap G y).left ≫ G.hom
-    rw [Category.assoc, ← congrArg (pullback.snd _ _ ≫ ·) (Over.w (orbitMap G y)),
+    simp only [T, Over.mk_hom, Category.assoc]
+    rw [← congrArg (pullback.snd _ _ ≫ ·) (Over.w (orbitMap G y)),
       ← pullback.condition_assoc, Over.w (orbitMap G x)])
   have hg : g₁ ≫ orbitMap G x = g₂ ≫ orbitMap G y := by
     apply Over.OverMorphism.ext
-    change (j ≫ pullback.fst _ _) ≫ (orbitMap G x).left =
-      (j ≫ pullback.snd _ _) ≫ (orbitMap G y).left
-    rw [Category.assoc, Category.assoc, pullback.condition]
+    simp only [g₁, g₂, Over.comp_left, Over.homMk_left, Category.assoc, pullback.condition]
   rw [comp_orbitMap, comp_orbitMap] at hg
-  have : Nonempty T.left := inferInstanceAs (Nonempty (Spec (P.residueField t)))
+  have : Nonempty T.left := by
+    simp only [T, Over.mk_left]
+    infer_instance
   exact Set.Subset.antisymm (orbit_subset_orbit_of_smul_eq_smul G g₂ g₁ y x hg.symm)
     (orbit_subset_orbit_of_smul_eq_smul G g₁ g₂ x y hg)
 
