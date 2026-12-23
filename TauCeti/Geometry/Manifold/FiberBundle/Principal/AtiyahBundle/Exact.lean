@@ -44,7 +44,8 @@ In the preferred charts, with model fibres `𝔤`, `EB × 𝔤` and `EB`, the ma
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
-  Theorem 10.18(1)–(2), pp. 98–99.
+  Theorem 10.18(1)–(2), pp. 98–99 (the tangent and vertical bundles of a principal bundle, from
+  which the Atiyah sequence is obtained by passing to the quotient by `G`).
 -/
 
 public section
@@ -79,16 +80,24 @@ def anchor (b : B) : AtiyahBundle IB IG G P b →L[ℝ] TangentSpace IB b :=
     ((trivializationAt EB (TangentSpace IB) b).symmL ℝ b).comp
       (ContinuousLinearMap.fst ℝ EB (AdjointModule IG G))
 
+/-- The value of the anchor on a vector `(u, X)` of the model fibre is the tangent vector with
+coordinates `u` in the preferred chart. -/
+private theorem anchor_def (b : B) (c : EB × AdjointModule IG G) :
+    anchor b (show AtiyahBundle IB IG G P b from c) =
+      (trivializationAt EB (TangentSpace IB) b).symmL ℝ b c.1 :=
+  -- The fibre is a type synonym of the model fibre `EB × 𝔤`, so this unfolds `anchor`.
+  rfl
+
 /-- The anchor sends the class of a tangent vector `v` to `dπ v`. -/
 @[simp]
 theorem anchor_mk (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
     anchor (proj G P x) (mk IB IG x v) = mfderiv (IB.prod IG) IB (proj G P) x v := by
   rw [mk_def, invariantCoord_apply]
-  exact Trivialization.symmL_continuousLinearMapAt _
-    (mem_baseSet_trivializationAt EB (TangentSpace IB) (proj G P x)) _
+  exact (anchor_def _ _).trans (Trivialization.symmL_continuousLinearMapAt _
+    (mem_baseSet_trivializationAt EB (TangentSpace IB) (proj G P x)) _)
 
 /-- In the preferred charts at `a` the anchor is the first projection `EB × 𝔤 → EB`. -/
-theorem trivializationAt_anchor {a b : B}
+theorem trivializationAt_anchor_snd {a b : B}
     (hb : b ∈ (trivializationAt G P a).baseSet) (hb' : b ∈ (chartAt HB a).source)
     (w : AtiyahBundle IB IG G P b) :
     (trivializationAt EB (TangentSpace IB) a ⟨b, anchor b w⟩).2 =
@@ -107,7 +116,7 @@ theorem contMDiff_anchor :
   contMDiff_bundleMap_of_constant_coordinates (fun b ↦ anchor b)
     (ContinuousLinearMap.fst ℝ EB (AdjointModule IG G)) fun a b hb w ↦ by
       rw [baseSet_trivializationAt] at hb
-      exact trivializationAt_anchor hb.1.1 hb.1.2 w
+      exact trivializationAt_anchor_snd hb.1.1 hb.1.2 w
 
 /-- The anchor is surjective on every fibre. -/
 theorem anchor_surjective (b : B) :
@@ -115,8 +124,8 @@ theorem anchor_surjective (b : B) :
   intro u
   refine ⟨((trivializationAt EB (TangentSpace IB) b).continuousLinearMapAt ℝ b u,
     (0 : AdjointModule IG G)), ?_⟩
-  exact Trivialization.symmL_continuousLinearMapAt _
-    (mem_baseSet_trivializationAt EB (TangentSpace IB) b) _
+  exact (anchor_def _ _).trans (Trivialization.symmL_continuousLinearMapAt _
+    (mem_baseSet_trivializationAt EB (TangentSpace IB) b) _)
 
 /-! ### The inclusion of the adjoint bundle -/
 
@@ -141,7 +150,7 @@ theorem adjointInclusion_mk (x : ManifoldTotalSpace G P) (X : GroupLieAlgebra IG
 
 /-- In the preferred charts at `a` the inclusion of the adjoint bundle is the map `X ↦ (0, -X)` from
 `𝔤` to `EB × 𝔤`. -/
-theorem trivializationAt_adjointInclusion {a b : B}
+theorem trivializationAt_adjointInclusion_snd {a b : B}
     (hb : b ∈ (trivializationAt G P a).baseSet) (w : AdjointBundle IG G P b) :
     (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) a
         ⟨b, adjointInclusion b w⟩).2 =
@@ -173,7 +182,7 @@ theorem contMDiff_adjointInclusion :
     (-ContinuousLinearMap.inr ℝ EB (AdjointModule IG G)) fun a b hb w ↦ by
       have hb' := hb.2
       rw [baseSet_trivializationAt (IB := IB) (IG := IG)] at hb'
-      rw [trivializationAt_adjointInclusion hb'.1 w]
+      rw [trivializationAt_adjointInclusion_snd hb'.1 w]
       simp
 
 /-! ### Exactness -/

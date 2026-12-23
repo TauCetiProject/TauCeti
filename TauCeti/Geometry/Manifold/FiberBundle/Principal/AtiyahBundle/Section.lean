@@ -32,7 +32,8 @@ section `s` of `X` is determined by `s (π x) = [X x]`.
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
-  Theorem 10.18(1)–(2), pp. 98–99.
+  Theorem 10.18(1)–(2), pp. 98–99 (the tangent and vertical bundles of a principal bundle, from
+  which the Atiyah sequence is obtained by passing to the quotient by `G`).
 -/
 
 public section
@@ -147,21 +148,14 @@ theorem contMDiff_mk_symm {s : ∀ b, AtiyahBundle IB IG G P b}
 at `b` is the class of the value of the field at the point of the preferred section over `b`. For
 an invariant field `X` it satisfies `[X x] = s (π x)` at every point `x`
 (`TauCeti.AtiyahBundle.sectionOfField_proj`). -/
-def sectionOfField (X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x) (b : B) :
+private def sectionOfField (X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x) (b : B) :
     AtiyahBundle IB IG G P b :=
   -- The fibre is a type synonym of the model fibre of the preferred chart at `b`.
   invariantCoord IB IG b (preferredSection G P b b) (X (preferredSection G P b b))
 
-/-- The value at `b` of the section of a vector field `X`: the invariant coordinates at `b` of the
-value of `X` at the point of the preferred section over `b`. -/
-theorem sectionOfField_apply (X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x)
-    (b : B) :
-    sectionOfField X b =
-      invariantCoord IB IG b (preferredSection G P b b) (X (preferredSection G P b b)) :=
-  (rfl)
-
 /-- The section of an invariant vector field `X` takes the value `[X x]` at `π x`. -/
-theorem sectionOfField_proj {X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x}
+private theorem sectionOfField_proj
+    {X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x}
     (hX : ∀ (g : G) (x : ManifoldTotalSpace G P),
       mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x (X x) = X (op g • x))
     (x : ManifoldTotalSpace G P) :
@@ -177,7 +171,8 @@ theorem sectionOfField_proj {X : ∀ x : ManifoldTotalSpace G P, TangentSpace (I
   rw [← hX, invariantCoord_mfderiv_op_smul hs, sectionOfField]
 
 /-- The section of a smooth invariant vector field is smooth. -/
-theorem contMDiff_sectionOfField {X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x}
+private theorem contMDiff_sectionOfField
+    {X : ∀ x : ManifoldTotalSpace G P, TangentSpace (IB.prod IG) x}
     (hX : ∀ (g : G) (x : ManifoldTotalSpace G P),
       mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x (X x) = X (op g • x))
     (hXs : ContMDiff (IB.prod IG) (IB.prod IG).tangent ∞
@@ -200,8 +195,16 @@ def invariantVectorFieldsEquiv :
   toFun X := ⟨sectionOfField X.val, contMDiff_sectionOfField X.property X.val.contMDiff⟩
   invFun s := ⟨⟨fun x ↦ (mk IB IG x).symm (s (proj G P x)), contMDiff_mk_symm s.contMDiff⟩,
     mfderiv_op_smul_mk_symm s⟩
-  map_add' X Y := ContMDiffSection.ext fun b ↦ map_add (invariantCoord IB IG b _) _ _
-  map_smul' c X := ContMDiffSection.ext fun b ↦ map_smul (invariantCoord IB IG b _) _ _
+  map_add' X Y := ContMDiffSection.ext fun b ↦ by
+    obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
+    refine (sectionOfField_proj (X + Y).property x).trans ?_
+    simp only [Submodule.coe_add, ContMDiffSection.coe_add, ContMDiffSection.coeFn_mk,
+      Pi.add_apply, map_add, sectionOfField_proj X.property, sectionOfField_proj Y.property]
+  map_smul' c X := ContMDiffSection.ext fun b ↦ by
+    obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
+    refine (sectionOfField_proj (c • X).property x).trans ?_
+    simp only [Submodule.coe_smul, ContMDiffSection.coe_smul, ContMDiffSection.coeFn_mk,
+      Pi.smul_apply, map_smul, sectionOfField_proj X.property, RingHom.id_apply]
   left_inv X := Subtype.ext (ContMDiffSection.ext fun x ↦
     (mk IB IG x).symm_apply_eq.2 (sectionOfField_proj X.property x))
   right_inv s := ContMDiffSection.ext fun b ↦ by

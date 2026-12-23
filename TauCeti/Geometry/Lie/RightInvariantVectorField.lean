@@ -45,6 +45,8 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mulRightInvariantVectorField_modelSpace`: jointly `C^m` in the generator and group
   point when multiplication is `C^n` and `m + 1 ≤ n`.
 * `contMDiff_mulRightInvariantVectorField_infty`: a right-invariant field is smooth.
+* `TauCeti.contMDiff_mulRightInvariantVectorFieldEquiv_symm`: translation back to the identity is a
+  `C^m` function on the tangent bundle when the group is `C^n` and `m + 1 ≤ n`.
 * `contMDiff_mulRightInvariantVectorField_comp`: along a `C^m` curve `a` of generators, the
   time-dependent field `(t, g) ↦ (a t)^R g` is jointly `C^m`.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
@@ -325,6 +327,45 @@ theorem contMDiff_mulRightInvariantVectorField_infty
   have h := contMDiff_mulRightInvariantVectorField_modelSpace
     (I := I) (G := G) (m := ∞) (n := ∞) (by simp)
   exact h.comp (contMDiff_const.prodMk contMDiff_id)
+
+namespace TauCeti
+
+/-- **Right translation to the identity is a `C^m` function on the tangent bundle** of a `C^n` Lie
+group, for `m + 1 ≤ n`: it sends a tangent vector `v` at `g` to its image in the Lie algebra under
+the derivative of right translation by `g⁻¹`. -/
+theorem contMDiff_mulRightInvariantVectorFieldEquiv_symm {m n : ℕ∞ω} [LieGroup I n G]
+    (hmn : m + 1 ≤ n) :
+    let _ : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := n) (le_add_self.trans hmn)
+    ContMDiff I.tangent 𝓘(𝕜, E) m
+      -- `GroupLieAlgebra I G` is the model space `E` by definition.
+      (fun v : TangentBundle I G ↦
+        show E from (mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd) := by
+  intro _ v₀
+  -- The translate of `v` is the image of `(v, 0)`, at the point `(g, g⁻¹)`, under the derivative of
+  -- multiplication. This is a tangent vector at `g * g⁻¹ = 1`.
+  have hinv : ContMDiff I.tangent I.tangent m
+      (fun v : TangentBundle I G ↦ (⟨v.proj⁻¹, 0⟩ : TangentBundle I G)) :=
+    contMDiff_tangentBundle_mk_zero (((contMDiff_inv I n).of_le (le_self_add.trans hmn)).comp
+      (contMDiff_proj (TangentSpace I)))
+  have hF : ContMDiff I.tangent I.tangent m (fun v : TangentBundle I G ↦
+      (⟨1, (mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd⟩ : TangentBundle I G)) := by
+    refine (contMDiff_tangentMap_mul_prod_comp hmn id
+      (fun v : TangentBundle I G ↦ ⟨v.proj⁻¹, 0⟩) contMDiff_id hinv).congr fun v ↦ ?_
+    rw [tangentMap_mul_prod_apply]
+    simp only [id_eq, map_zero, add_zero, mulRightInvariantVectorFieldEquiv_symm_apply]
+    rw [mul_inv_cancel]
+    -- Both sides are the same vector of the model space `E`, over the base point `1`.
+    rfl
+  refine (contMDiffAt_totalSpace_iff.1 (hF v₀)).2.congr_of_eventuallyEq (.of_forall fun v ↦ ?_)
+  -- In the trivialization at `1`, the fibre coordinate of a vector over `1` is the vector itself.
+  have h := Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
+    (trivializationAt E (TangentSpace I) (1 : G)) (mem_baseSet_trivializationAt E _ (1 : G))
+    ((mulRightInvariantVectorFieldEquiv I v.proj).symm v.snd)
+  rw [TangentBundle.continuousLinearMapAt_trivializationAt_eq_core
+    (mem_chart_source H (1 : G))] at h
+  exact ((tangentBundleCore I G).coordChange_self _ _ (mem_chart_source H (1 : G)) _).symm.trans h
+
+end TauCeti
 
 /-- For a `C^m` curve `a` in the Lie algebra and multiplication of class `C^n`, `m + 1 ≤ n`, the
 time-dependent vector field `(t, g) ↦ (a t)^R g` is jointly `C^m`. -/

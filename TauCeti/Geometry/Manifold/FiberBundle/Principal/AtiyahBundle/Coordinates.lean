@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.FundamentalVectorField
-import TauCeti.Geometry.Lie.MaurerCartan.Right
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
@@ -50,7 +49,8 @@ coordinate is `1`: the vector at `s y` with coordinates `(u, X)` is `ds u + X♯
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
-  Theorem 10.18(1)–(2), pp. 98–99.
+  Theorem 10.18(1)–(2), pp. 98–99 (the tangent and vertical bundles of a principal bundle, from
+  which the Atiyah sequence is obtained by passing to the quotient by `G`).
 -/
 
 public section
@@ -218,6 +218,7 @@ theorem contMDiffAt_invariantCoord {b : B} {v : TangentBundle (IB.prod IG) (Mani
       (fun w : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
         invariantCoord IB IG b w.proj w.snd) v := by
   rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod]
+  simp only [invariantCoord_apply]
   refine ContMDiffAt.prodMk ?_ ?_
   · have h₁ := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).contMDiff_tangentMap (m := ∞)
       (by simp)
@@ -226,14 +227,14 @@ theorem contMDiffAt_invariantCoord {b : B} {v : TangentBundle (IB.prod IG) (Mani
       (fun w ↦ mfderiv (IB.prod IG) IB (proj G P) w.proj w.snd) (h₁ v)
       (by simpa using hv')).congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
     rw [TauCeti.Manifold.sectionCoord_apply]
-    exact ContinuousLinearMap.comp_apply _ _ _
   · have h₁ : ContMDiffAt (IB.prod IG).tangent IG.tangent ∞
         (tangentMap (IB.prod IG) IG (fiberCoord G P b)) v :=
       (contMDiffAt_fiberCoord (n := ∞) hv).contMDiffAt_tangentMap (by simp)
     -- The Lie algebra is the model space `EG` by definition.
     exact (show EG →L[ℝ] AdjointModule IG G from
       (AdjointModule.of (I := IG) (G := G)).toContinuousLinearMap).contMDiff.contMDiffAt.comp v
-      ((contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := IG) (G := G)).contMDiffAt.comp v h₁)
+      ((contMDiff_mulRightInvariantVectorFieldEquiv_symm (I := IG) (G := G) (m := ∞) (n := ∞)
+        (by simp)).contMDiffAt.comp v h₁)
 
 /-- The tangent vector with given invariant coordinates depends smoothly on the base point and on
 the coordinates. -/

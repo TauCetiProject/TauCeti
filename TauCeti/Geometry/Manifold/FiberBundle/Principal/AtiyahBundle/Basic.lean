@@ -51,7 +51,8 @@ and through every tangent vector `v` it has a local section which is smooth at t
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
-  Theorem 10.18(1)–(2), pp. 98–99.
+  Theorem 10.18(1)–(2), pp. 98–99 (the tangent and vertical bundles of a principal bundle, from
+  which the Atiyah sequence is obtained by passing to the quotient by `G`).
 * The construction follows the formal model of associated bundles in
   `TauCeti.Topology.FiberBundle.Associated.Basic`: a bundle glued from the charts of `P`, the class
   map `TauCeti.AssociatedBundle.mk` into it, and the comparison
@@ -144,6 +145,7 @@ theorem contMDiffOn_invariantCoordChange [FiniteDimensional ℝ EB] [FiniteDimen
   rintro y ⟨⟨hy, hy'⟩, hz, hz'⟩
   have hs : proj G P (preferredSection G P b y) = y := proj_preferredSection hy
   refine (contMDiffAt_clm_apply.2 fun c ↦ ?_).contMDiffWithinAt
+  simp only [invariantCoordChange_apply]
   exact (contMDiffAt_invariantCoord (IB := IB) (IG := IG) (b := b')
     (v := ⟨preferredSection G P b y, invariantLift IB IG G P b y c⟩)
       (by rwa [hs]) (by rwa [hs])).comp y ((contMDiffAt_invariantLift hy hy' c).comp y
@@ -166,14 +168,15 @@ def atiyahBundleCore : VectorBundleCore ℝ B (EB × AdjointModule IG G) B where
   indexAt := id
   mem_baseSet_at b := ⟨mem_baseSet_trivializationAt G P b, mem_chart_source HB b⟩
   coordChange := invariantCoordChange IB IG G P
-  coordChange_self b y hy c := invariantCoord_invariantLift hy.1 hy.2 c
+  coordChange_self b y hy c :=
+    (invariantCoordChange_apply b b y c).trans (invariantCoord_invariantLift hy.1 hy.2 c)
   continuousOn_coordChange b b' := (contMDiffOn_invariantCoordChange b b').continuousOn
   coordChange_comp b b' b'' y hy c := by
     have hs : proj G P (preferredSection G P b y) = y := proj_preferredSection hy.1.1.1
     have h := invariantCoordChange_invariantCoord (IB := IB) (IG := IG) (b := b') (b' := b'')
       (x := preferredSection G P b y) (by rw [hs]; exact hy.1.2) (by rw [hs]; exact hy.2.1)
         (invariantLift IB IG G P b y c)
-    rwa [hs] at h
+    rwa [hs, ← invariantCoordChange_apply, ← invariantCoordChange_apply] at h
 
 /-- The transitions of `TauCeti.atiyahBundleCore` are those between invariant coordinates. -/
 @[simp]
@@ -194,7 +197,7 @@ theorem atiyahBundleCore_indexAt (b : B) : (atiyahBundleCore IB IG G P).indexAt 
   (rfl)
 
 /-- The transitions of the Atiyah bundle are smooth. -/
-instance atiyahBundleCore_isContMDiff : (atiyahBundleCore IB IG G P).IsContMDiff IB ∞ where
+instance isContMDiff_atiyahBundleCore : (atiyahBundleCore IB IG G P).IsContMDiff IB ∞ where
   contMDiffOn_coordChange := contMDiffOn_invariantCoordChange
 
 variable (IB IG G P) in
@@ -436,6 +439,20 @@ def quotientHomeomorph :
 theorem quotientHomeomorph_mk (v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) :
     quotientHomeomorph IB IG G P (Quotient.mk _ v) = quotientMk IB IG G P v :=
   Topology.IsQuotientMap.orbitRelQuotientHomeomorph_mk _ _ v
+
+/-- The inverse homeomorphism sends the class of a tangent vector to its orbit. -/
+@[simp]
+theorem quotientHomeomorph_symm_quotientMk
+    (v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P)) :
+    (quotientHomeomorph IB IG G P).symm (quotientMk IB IG G P v) = Quotient.mk _ v := by
+  rw [← quotientHomeomorph_mk, Homeomorph.symm_apply_apply]
+
+/-- The inverse homeomorphism sends the class of a tangent vector at `x` to its orbit. This is the
+`simp` form for an explicit tangent vector, whose class `quotientMk_mk` rewrites. -/
+@[simp]
+theorem quotientHomeomorph_symm_mk (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
+    (quotientHomeomorph IB IG G P).symm ⟨proj G P x, mk IB IG x v⟩ = Quotient.mk _ ⟨x, v⟩ :=
+  quotientHomeomorph_symm_quotientMk ⟨x, v⟩
 
 /-- **Smooth descent.** A map out of the Atiyah bundle is smooth exactly when its composite with
 the quotient map from the tangent bundle is. -/

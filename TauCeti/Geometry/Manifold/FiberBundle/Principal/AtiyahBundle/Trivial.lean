@@ -32,7 +32,8 @@ class of the derivative of the unit section along `u`
 ## References
 
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
-  Theorem 10.18(1)–(2), pp. 98–99 (the Atiyah bundle of a general principal bundle).
+  Theorem 10.18(1)–(2), pp. 98–99 (the tangent and vertical bundles of a principal bundle, from
+  which the Atiyah sequence is obtained by passing to the quotient by `G`).
 -/
 
 public section
@@ -68,21 +69,30 @@ def trivialEquiv (b : B) : AtiyahBundle IB IG G (Bundle.Trivial B G) b ≃L[ℝ]
       (mem_baseSet_trivializationAt EB (TangentSpace IB) b)).symm.prodCongr
         (ContinuousLinearEquiv.refl ℝ (AdjointModule IG G))
 
+/-- On a vector `(u, X)` of the model fibre, `trivialEquiv` inverts the tangent chart at `b` in the
+first component and is the identity in the second. -/
+private theorem trivialEquiv_def (b : B) (c : EB × AdjointModule IG G) :
+    trivialEquiv IB IG G b (show AtiyahBundle IB IG G (Bundle.Trivial B G) b from c) =
+      ((trivializationAt EB (TangentSpace IB) b).symmL ℝ b c.1, c.2) :=
+  -- The fibre is a type synonym of the model fibre `EB × 𝔤`, so the components of `trivialEquiv`
+  -- are, by unfolding it, the inverse of the tangent chart and the identity.
+  Prod.ext (congrArg (· c.1) (Trivialization.symm_continuousLinearEquivAt_eq _
+    (mem_baseSet_trivializationAt EB (TangentSpace IB) b))) rfl
+
 /-- The first component of `TauCeti.AtiyahBundle.trivialEquiv` is the anchor. -/
 @[simp]
 theorem trivialEquiv_apply_fst (b : B) (w : AtiyahBundle IB IG G (Bundle.Trivial B G) b) :
     (trivialEquiv IB IG G b w).1 = anchor b w := by
   induction w using induction_on with | h x v => ?_
   rw [anchor_mk, mk_def, invariantCoord_apply]
-  have hx := mem_baseSet_trivializationAt EB (TangentSpace IB) (proj G (Bundle.Trivial B G) x)
-  -- The first component of `trivialEquiv` inverts the tangent chart at the base point.
-  exact (congrArg ((trivializationAt EB (TangentSpace IB) _).continuousLinearEquivAt ℝ _ hx).symm
-    (Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ hx _)).trans
-      (ContinuousLinearEquiv.symm_apply_apply _ _)
+  exact (congrArg Prod.fst (trivialEquiv_def _ _)).trans
+    (Trivialization.symmL_continuousLinearMapAt _
+      (mem_baseSet_trivializationAt EB (TangentSpace IB) (proj G (Bundle.Trivial B G) x)) _)
 
 /-- **The Atiyah bundle of a trivial bundle.** The class of a tangent vector `v` corresponds to its
 component along `B`, and to its component along `G` moved to the identity by a right
 translation. -/
+@[simp]
 theorem trivialEquiv_mk (x : ManifoldTotalSpace G (Bundle.Trivial B G))
     (v : TangentSpace (IB.prod IG) x) :
     trivialEquiv IB IG G (proj G (Bundle.Trivial B G) x) (mk IB IG x v) =
@@ -91,11 +101,12 @@ theorem trivialEquiv_mk (x : ManifoldTotalSpace G (Bundle.Trivial B G))
           (mfderiv (IB.prod IG) IG (trivialFiberCoord B G) x v))) := by
   refine Prod.ext (by rw [trivialEquiv_apply_fst, anchor_mk]) ?_
   rw [mk_def, invariantCoord_apply, ManifoldTotalSpace.fiberCoord_trivial]
-  rfl
+  dsimp only
+  exact congrArg Prod.snd (trivialEquiv_def _ _)
 
 /-- In every preferred chart of the Atiyah bundle of a trivial bundle, the component along `𝔤` is
 the second component of `TauCeti.AtiyahBundle.trivialEquiv`. -/
-theorem trivializationAt_snd_eq_trivialEquiv (a b : B)
+theorem trivializationAt_snd_snd_eq_trivialEquiv_snd (a b : B)
     (w : AtiyahBundle IB IG G (Bundle.Trivial B G) b) :
     (trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G (Bundle.Trivial B G)) a
       ⟨b, w⟩).2.2 = (trivialEquiv IB IG G b w).2 := by
@@ -105,7 +116,7 @@ theorem trivializationAt_snd_eq_trivialEquiv (a b : B)
 
 /-- The preferred charts at `a` of the Atiyah bundle of a trivial bundle and of `TB ⊕ (B × 𝔤)`
 correspond under `TauCeti.AtiyahBundle.trivialEquiv`. -/
-theorem trivializationAt_trivialEquiv {a b : B} (hb : b ∈ (chartAt HB a).source)
+theorem trivializationAt_trivialEquiv_snd {a b : B} (hb : b ∈ (chartAt HB a).source)
     (w : AtiyahBundle IB IG G (Bundle.Trivial B G) b) :
     (trivializationAt (EB × AdjointModule IG G)
         (fun b : B ↦ TangentSpace IB b × Bundle.Trivial B (AdjointModule IG G) b) a
@@ -120,8 +131,8 @@ theorem trivializationAt_trivialEquiv {a b : B} (hb : b ∈ (chartAt HB a).sourc
     Trivialization.continuousLinearEquivAt_apply, Trivialization.continuousLinearEquivAt_apply]
   dsimp only
   refine Prod.ext ?_ ?_
-  · rw [trivialEquiv_apply_fst, trivializationAt_anchor (mem_univ b) hb w]
-  · rw [he, Bundle.Trivial.trivialization_apply, trivializationAt_snd_eq_trivialEquiv]
+  · rw [trivialEquiv_apply_fst, trivializationAt_anchor_snd (mem_univ b) hb w]
+  · rw [he, Bundle.Trivial.trivialization_apply, trivializationAt_snd_snd_eq_trivialEquiv_snd]
 
 variable (IB IG G B) in
 /-- The isomorphism from the Atiyah bundle of the trivial bundle `B × G` to `TB ⊕ (B × 𝔤)` is
@@ -137,7 +148,7 @@ theorem contMDiff_trivialEquiv :
     (ContinuousLinearMap.id ℝ (EB × AdjointModule IG G)) fun a b hb w ↦ by
       have hb' := hb.1
       rw [baseSet_trivializationAt (IB := IB) (IG := IG)] at hb'
-      exact trivializationAt_trivialEquiv hb'.2 w
+      exact trivializationAt_trivialEquiv_snd hb'.2 w
 
 variable (IB IG G B) in
 /-- The inverse isomorphism from `TB ⊕ (B × 𝔤)` to the Atiyah bundle of the trivial bundle `B × G`
@@ -165,7 +176,7 @@ theorem trivialEquiv_adjointInclusion_mk (x : ManifoldTotalSpace G (Bundle.Trivi
   · have : ContMDiffFiberBundle 1 G (Bundle.Trivial B G) IB IG := .of_le (n := ∞) (by simp)
     rw [trivialEquiv_apply_fst, anchor_mk, map_neg, mfderiv_proj_rightFundamentalVectorField,
       neg_zero]
-  · rw [← trivializationAt_snd_eq_trivialEquiv (proj G (Bundle.Trivial B G) x),
+  · rw [← trivializationAt_snd_snd_eq_trivialEquiv_snd (proj G (Bundle.Trivial B G) x),
       trivializationAt_mk hx, map_neg, invariantCoord_rightFundamentalVectorField hx,
       ManifoldTotalSpace.fiberCoord_trivial, Prod.neg_mk]
 
