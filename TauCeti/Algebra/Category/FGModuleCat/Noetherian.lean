@@ -9,15 +9,15 @@ public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.ModuleCat.Noetherian
-import TauCeti.CategoryTheory.Subobject.Equivalence
 import TauCeti.CategoryTheory.Subobject.FullSubcategory
 
 /-!
-# Finitely generated modules over a Noetherian ring are Noetherian objects
+# Noetherian modules are Noetherian objects of the category of finitely generated modules
 
-Over a left Noetherian ring `R`, every object of `FGModuleCat R` is Noetherian
-(`FGModuleCat.isNoetherianObject`): the subobjects of a finitely generated module `M` in
-`FGModuleCat R` are its submodules, which satisfy the ascending chain condition.
+A Noetherian module `M` is a Noetherian object of `FGModuleCat R`
+(`FGModuleCat.isNoetherianObject_of_isNoetherian`): the subobjects of `M` in `FGModuleCat R` embed
+into those in `ModuleCat R`, which are the submodules of `M` and satisfy the ascending chain
+condition. In particular, over a left Noetherian ring every object of `FGModuleCat R` is Noetherian.
 -/
 
 public section
@@ -30,11 +30,12 @@ universe u v
 
 variable {R : Type v} [Ring R]
 
-/-- **Over a left Noetherian ring, every finitely generated module is a Noetherian object of
-`FGModuleCat R`.** -/
-instance isNoetherianObject [IsNoetherianRing R] (M : FGModuleCat.{u} R) :
+/-- **A Noetherian module is a Noetherian object of `FGModuleCat R`.** Over a left Noetherian ring,
+this applies to every object of `FGModuleCat R`. -/
+instance isNoetherianObject_of_isNoetherian (M : FGModuleCat.{u} R) [IsNoetherian R M] :
     IsNoetherianObject M :=
-  (isNoetherianObject_iff_of_orderIso (ObjectProperty.subobjectOrderIso _ M)).2
-    ((ModuleCat.isNoetherianObject_iff_finite M.obj).2 ((ModuleCat.isFG_iff M.obj).1 M.property))
+  have : IsNoetherianObject M.obj := ModuleCat.isNoetherianObject_of_isNoetherian M.obj
+  (isNoetherianObject.is_iff M).2
+    ((ModuleCat.isFG R).subobjectOrderEmbedding M).strictMono.wellFoundedGT
 
 end FGModuleCat

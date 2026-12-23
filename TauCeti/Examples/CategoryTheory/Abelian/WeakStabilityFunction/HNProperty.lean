@@ -136,11 +136,6 @@ abbrev quotientπ (p : k[X]) : polynomialModule k ⟶ quotientModule k p :=
 instance (p : k[X]) : Epi (quotientπ k p) :=
   ConcreteCategory.epi_of_surjective _ (Submodule.mkQ_surjective _)
 
-/-- The quotient map `k[x] → k[x]/(p)` kills exactly the multiples of `p`. -/
-theorem quotientπ_eq_zero_iff {p q : k[X]} : (quotientπ k p).hom.hom q = 0 ↔ p ∣ q := by
-  rw [FGModuleCat.hom_hom_ofHom, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
-    Ideal.mem_span_singleton]
-
 /-- `Z = i·rank` on the opposite of the category of finitely generated `k[x]`-modules. -/
 abbrev rankOp : WeakStabilityFunction.{u} (FGModuleCat.{u} k[X])ᵒᵖ :=
   (rank k).op
@@ -218,6 +213,6 @@ theorem isEmpty_hnFiltration_rankOp_polynomialModule :
       (quotientπ k (X * p)).op ((rankOp k).factors_chain_one_of_slope_eq_top F
         (slope_rankOp_quotientModule k (mul_ne_zero X_ne_zero hp₀)) _), unop_comp]
     simp [hpv']
-  exact not_isUnit_X ((mul_dvd_right_iff_isUnit hp₀).1 ((quotientπ_eq_zero_iff k).1 h))
+  exact not_isUnit_X ((mul_dvd_right_iff_isUnit hp₀).1 ((Ideal.Quotient.eq_zero_iff_dvd (X * p) p).1 h))
 
 end TauCeti.Examples.WeakStabilityFunction

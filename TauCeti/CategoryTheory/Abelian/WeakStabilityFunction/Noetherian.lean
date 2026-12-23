@@ -8,7 +8,9 @@ module
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
+import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 import TauCeti.CategoryTheory.ObjectProperty.Subobject
+import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 import Mathlib.Algebra.Homology.ShortComplex.Pullback
 
 /-!
@@ -133,24 +135,6 @@ private lemma slope_lt_slope_kernel {X Q : C} (p : X ⟶ Q) [Epi p] (h : W.slope
 /-! ### Maximal destabilising subobjects -/
 
 variable {W} {E : C}
-
-/-- If the imaginary parts of the central charges of the subobjects of `E` form a well-founded set,
-so do those of the subobjects of a quotient of `E`. -/
-private lemma isWF_range_im_of_epi {Z : AbelianK0 C →+ ℂ} {X : C} (p : E ⟶ X) [Epi p]
-    (hZ : (Set.range fun A : Subobject E ↦ (Z (AbelianK0.of (A : C))).im).IsWF) :
-    (Set.range fun A : Subobject X ↦ (Z (AbelianK0.of (A : C))).im).IsWF := by
-  -- This is `ShortComplex.kernelSequence`, unfolded to show its objects.
-  have hS : (ShortComplex.mk _ _ (kernel.condition p)).ShortExact := kernelSequence_shortExact p
-  -- The preimage in `E` of `A` is an extension of `A` by the kernel of `p`.
-  have key (A : Subobject X) : (Z (AbelianK0.of (Subobject.mk (pullback.snd A.arrow p) : C))).im =
-      (Z (AbelianK0.of (kernel p))).im + (Z (AbelianK0.of (A : C))).im := by
-    rw [AbelianK0.of_congr (Subobject.underlyingIso _)]
-    simpa using congrArg Complex.im (AbelianK0.map_of_shortExact Z (hS.pull A.arrow))
-  rw [Set.isWF_iff_no_descending_seq] at hZ ⊢
-  intro f hf hmem
-  choose A hA using hmem
-  exact hZ _ (hf.const_add (Z (AbelianK0.of (kernel p))).im) fun n ↦
-    ⟨Subobject.mk (pullback.snd (A n).arrow p), (key (A n)).trans (congrArg _ (hA n))⟩
 
 /-- If `E` has a nonzero subobject of slope at least `ν`, it has one all of whose quotients have
 slope at least `ν`. -/
@@ -279,7 +263,10 @@ theorem nonempty_hnFiltration_of_isNoetherianObject_of_isWF (E : C) [IsNoetheria
   · exact ⟨.ofIsZero hX⟩
   obtain ⟨M, hM, hmax⟩ := exists_isSemistable_forall_mk_le hW hX
   obtain ⟨G⟩ := ih (cokernel.π M.arrow) (fun _ ↦ hM.not_isZero (.of_mono_eq_zero M.arrow
-    (eq_zero_of_mono_cokernel _))) (isWF_range_im_of_epi (cokernel.π M.arrow) hW)
+    (eq_zero_of_mono_cokernel _))) (by
+      simpa using AbelianK0.isWF_range_of_subquotientPresentation
+        (Complex.imAddGroupHom.comp W.centralCharge) (.ofEpiTop (cokernel.π M.arrow))
+        (by simpa using hW))
   -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
   have hS : (ShortComplex.mk _ _ (cokernel.condition M.arrow)).ShortExact :=
     cokernelSequence_shortExact _
@@ -302,23 +289,20 @@ form a well-founded set. -/
 theorem isWF_range_im_of_discreteTopology
     (h : DiscreteTopology (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im)) :
     (Set.range fun X : C ↦ (W.centralCharge (AbelianK0.of X)).im).IsWF := by
-  rw [← isDiscrete_iff_discreteTopology] at h
-  -- The image of `Im Z` is a discrete subgroup of `ℝ`, so it is closed.
-  have hcl : IsClosed (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im) := by
-    have hrange : (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im) =
-        (Complex.imAddGroupHom.comp W.centralCharge).range := by
-      ext
-      simp
-    rw [hrange] at h ⊢
-    exact AddSubgroup.isClosed_of_isDiscrete _ h
+  -- The image of `Im Z` is a discrete subgroup `H` of `ℝ`.
+  let H := (Complex.imAddGroupHom.comp W.centralCharge).range
+  have hH : (Set.range fun x : AbelianK0 C ↦ (W.centralCharge x).im) = H := by
+    ext
+    simp [H]
+  rw [hH] at h
   rw [Set.isWF_iff_no_descending_seq]
   intro f hf hmem
-  -- A strictly decreasing sequence of imaginary parts would be an infinite subset of the
-  -- intersection of the image with `[0, f 0]`.
+  -- A strictly decreasing sequence of imaginary parts would be an infinite subset of `H ∩ [0, f 0]`.
   refine Set.infinite_range_of_injective hf.injective
-    ((Metric.finite_isBounded_inter_isClosed h (Metric.isBounded_Icc 0 (f 0)) hcl).subset ?_)
+    ((H.finite_inter (Metric.isBounded_Icc 0 (f 0))).subset ?_)
   rintro _ ⟨n, rfl⟩
   obtain ⟨X, hX⟩ := hmem n
+  rw [← hH]
   refine ⟨⟨?_, hf.antitone (Nat.zero_le n)⟩, AbelianK0.of X, hX⟩
   rw [← hX]
   exact W.im_centralCharge_nonneg X
