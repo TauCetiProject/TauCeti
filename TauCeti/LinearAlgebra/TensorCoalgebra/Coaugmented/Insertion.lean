@@ -64,9 +64,10 @@ coderivation with zero Taylor map, hence zero by
   graded coderivation.
 * `TauCeti.TensorWords.IsGradedCoderivation.comp_insertions`: graded coderivations pass through
   the insertions.
-* `TauCeti.TensorWords.IsGradedCoderivation.sum_insertions_comp_gradedCoderiv_eq_zero`: inserting
-  a letter into the Taylor map of a coderivation it annihilates gives a Taylor map that its own
-  graded coderivation annihilates, when only finitely many insertions survive.
+* `TauCeti.TensorWords.IsGradedCoderivation.sum_insertions_comp_gradedCoderiv_eq_zero`: if the
+  Taylor map of a graded coderivation vanishes after that coderivation, then summing the
+  insertions of a letter fixed by the Koszul twist into it gives a Taylor map that vanishes after
+  its own graded coderivation, provided only finitely many insertion counts survive.
 * `TauCeti.TensorWords.twistedInsert_of_tprod`: the twisted insertion into a pure tensor word.
 * `TauCeti.TensorWords.isGradedCoderivation_gradedCoderiv` and
   `TauCeti.TensorWords.letter_reducedProjection_gradedCoderiv`: the graded coderivation with a

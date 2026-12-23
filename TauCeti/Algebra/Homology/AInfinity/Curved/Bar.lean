@@ -82,6 +82,8 @@ are the curved desuspension of `F` (`TauCeti.AInfinity.curvedDesuspension`) and 
 * `TauCeti.CurvedAInfinityAlgebra.barDifferential_eq_gradedCoderiv` and
   `TauCeti.CurvedAInfinityAlgebra.taylor_barDifferential`: the bar coderivation is the graded
   coderivation with Taylor map `TauCeti.CurvedAInfinityAlgebra.taylor`, which vanishes after it.
+* `TauCeti.CurvedAInfinityAlgebra.taylor_of_tprod_const`: on the word `b ⋯ b` of length `n` in an
+  element of degree one, the Taylor map is `(-1)^{n(n-1)/2} mₙ(b, …, b)`.
 * `TauCeti.CurvedAInfinityAlgebra.ext_of_taylor`: a curved `A∞` algebra is determined by its grading
   and its Taylor map.
 * `TauCeti.AInfinityAlgebra.taylor_toCurvedAInfinityAlgebra`: for an uncurved `A∞` algebra the
@@ -539,6 +541,23 @@ theorem taylor_of_tprod {n : ℕ} (x : Fin n → A) :
     exact funext fun i ↦ i.elim0
   rw [taylor_apply, reducedProjection_of_of_pos R A hn, AInfinity.suspensionTaylor_of_tprod,
     counit_of_of_ne_zero R A hn.ne', zero_smul, add_zero]
+
+/-- On `n` copies of an element of degree one, the Taylor map is the operation of arity `n` with
+the Maurer--Cartan sign `(-1)^{n(n-1)/2}`, the Koszul sign of `s^{⊗n}` on letters of degree one;
+for `n = 0` it is the curvature. -/
+theorem taylor_of_tprod_const {b : A} (hb : b ∈ 𝒜.grading.piece 1) (n : ℕ) :
+    𝒜.taylor (of R A n (PiTensorProduct.tprod R fun _ ↦ b)) =
+      negOnePowCast R (n.choose 2) • 𝒜.m n fun _ ↦ b := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [← cons_pow_apply_one_eq_of, pow_zero, one_apply_eq_self, taylor_one, m_zero_apply,
+      Nat.choose_zero_succ, Nat.cast_zero, negOnePowCast_zero, one_smul]
+  have h := (AInfinity.isSuspension_def _ _ _).1
+    (AInfinity.isSuspension_suspensionTaylor 𝒜.grading 𝒜.m) n hn (fun _ ↦ 1) (fun _ ↦ b)
+    (fun _ _ ↦ hb)
+  rw [MultilinearMap.evalNat_suspend, MultilinearMap.suspExp_const, mul_one,
+    MultilinearMap.evalNat_def] at h
+  rw [taylor_apply, reducedProjection_of_of_pos R A hn, counit_of_of_ne_zero R A hn.ne',
+    zero_smul, add_zero, h]
 
 /-- On a one-letter word the Taylor map is the unary operation. -/
 @[simp]
