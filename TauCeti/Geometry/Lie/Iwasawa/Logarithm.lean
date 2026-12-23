@@ -30,20 +30,22 @@ Lie algebra `𝔫` (`TauCeti.Lie.CartanInvolution.expSubgroup`).
 
 ## Main definitions
 
-* `TauCeti.iwasawaDiagonalLog`: the logarithm of the positive diagonal factor, a real matrix.
-* `TauCeti.iwasawaUnitriangularLog`: the logarithm of the unitriangular factor.
+* `Matrix.GeneralLinearGroup.iwasawaDiagonalLog`: the logarithm of the positive diagonal factor, a
+  real matrix.
+* `Matrix.GeneralLinearGroup.iwasawaUnitriangularLog`: the logarithm of the unitriangular factor.
 
 ## Main results
 
-* `TauCeti.isDiag_iwasawaDiagonalLog`, `TauCeti.strictBlockTriangular_iwasawaUnitriangularLog` and
-  `TauCeti.exists_eq_mul_exp_iwasawaDiagonalLog_mul_exp_iwasawaUnitriangularLog`: the first
-  logarithm is diagonal, the second is strictly upper triangular, and `g = k * exp X * exp Y` for
-  them and some unitary `k`.
-* `TauCeti.iwasawaDiagonalLog_eq` and `TauCeti.iwasawaUnitriangularLog_eq`: if
-  `g = k * exp X * exp Y` with `k` unitary, `X` real diagonal and `Y` strictly upper triangular,
-  the logarithms are `X` and `Y`.
-* `TauCeti.contMDiff_iwasawaDiagonalLog_comp` and `TauCeti.contMDiff_iwasawaUnitriangularLog_comp`:
-  smoothness along a continuous homomorphism.
+In the namespace `Matrix.GeneralLinearGroup`:
+
+* `isDiag_iwasawaDiagonalLog`, `strictBlockTriangular_iwasawaUnitriangularLog` and
+  `exists_eq_mul_exp_iwasawaDiagonalLog_mul_exp_iwasawaUnitriangularLog`: the first logarithm is
+  diagonal, the second is strictly upper triangular, and `g = k * exp X * exp Y` for them and some
+  unitary `k`.
+* `iwasawaDiagonalLog_eq` and `iwasawaUnitriangularLog_eq`: if `g = k * exp X * exp Y` with `k`
+  unitary, `X` real diagonal and `Y` strictly upper triangular, the logarithms are `X` and `Y`.
+* `contMDiff_iwasawaDiagonalLog_comp` and `contMDiff_iwasawaUnitriangularLog_comp`: smoothness along
+  a continuous homomorphism.
 
 ## References
 
@@ -52,10 +54,10 @@ Lie algebra `𝔫` (`TauCeti.Lie.CartanInvolution.expSubgroup`).
 
 public noncomputable section
 
-open Matrix NormedSpace
+open NormedSpace TauCeti
 open scoped ContDiff Manifold
 
-namespace TauCeti
+namespace Matrix.GeneralLinearGroup
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
@@ -227,4 +229,4 @@ theorem contMDiff_iwasawaUnitriangularLog_comp (hφ : Continuous φ)
 
 end Comp
 
-end TauCeti
+end Matrix.GeneralLinearGroup

@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Algebra.Lie.Subalgebra
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
-import Mathlib.Algebra.Lie.Engel
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Algebra.Lie.Engel
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 
@@ -24,7 +24,8 @@ operators of `𝔫` strictly upper triangular
 (`LieSubalgebra.exists_orthonormalBasis_apply_eq_smul_and_inner_apply_eq_zero`).
 
 Let `F₀ = 0` and `F_{k+1} = {v | x v ∈ F_k for all x ∈ 𝔫}` be the upper
-central series of the `𝔫`-module `V`, which reaches `V` by Engel's theorem. The `T i` preserve each
+central series of the `𝔫`-module `V`, which reaches `V` by Engel's theorem
+(`LieSubalgebra.exists_filtration_of_forall_isNilpotent`). The `T i` preserve each
 `F_k`, so they commute with the orthogonal projections onto the `F_k`, which commute with each
 other. An orthonormal basis of joint eigenvectors of all these operators consists of vectors each
 lying in `F_k` or orthogonal to it, for every `k`; ordering them by the first `k` with `v ∈ F_k`
@@ -48,31 +49,6 @@ variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpac
 namespace LieSubalgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- **Engel's filtration.** For a Lie algebra `𝔫` of nilpotent operators on `V`, the submodules
-`F 0 = 0` and `F (k + 1) = {v | ∀ x ∈ 𝔫, x v ∈ F k}` increase to `V`. -/
-private theorem exists_filtration_of_forall_isNilpotent (𝔫 : LieSubalgebra 𝕜 (End 𝕜 V))
-    (hnil : ∀ x ∈ 𝔫, IsNilpotent x) :
-    ∃ F : ℕ → Submodule 𝕜 V, F 0 = ⊥ ∧ (∀ {k v}, v ∈ F (k + 1) ↔ ∀ x ∈ 𝔫, x v ∈ F k) ∧
-      Monotone F ∧ ∃ m, F m = ⊤ := by
-  have hbr (x : 𝔫) (v : V) : ⁅x, v⁆ = (x : End 𝕜 V) v := by
-    rw [LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply]
-  -- the upper central series of the `𝔫`-module `V`
-  let F : ℕ → Submodule 𝕜 V := fun k ↦ ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).toSubmodule
-  have hFs {k : ℕ} {v : V} : v ∈ F (k + 1) ↔ ∀ x ∈ 𝔫, x v ∈ F k := by
-    simp only [F, LieSubmodule.mem_toSubmodule, LieSubmodule.ucs_succ, LieSubmodule.mem_normalizer,
-      hbr, Subtype.forall]
-  have hFmono : Monotone F := monotone_nat_of_le_succ fun k ↦ by
-    intro v hv
-    refine hFs.2 fun x hx ↦ ?_
-    have h := ((⊥ : LieSubmodule 𝕜 𝔫 V).ucs k).lie_mem (x := ⟨x, hx⟩) hv
-    rwa [hbr] at h
-  have : LieModule.IsNilpotent 𝔫 V :=
-    (LieModule.isNilpotent_iff_forall' (R := 𝕜)).2 fun x ↦ by
-      rw [LieSubalgebra.toEnd_eq, LieModule.toEnd_module_end, LieHom.id_apply]
-      exact hnil x x.property
-  obtain ⟨m, hm⟩ := (LieModule.isNilpotent_iff_exists_ucs_eq_top 𝕜).1 this
-  exact ⟨F, rfl, hFs, hFmono, m, congrArg LieSubmodule.toSubmodule hm⟩
 
 /-- **Orthonormal triangularization.** Let `𝔫` be a Lie algebra of nilpotent operators on `V` and
 `T i` commuting symmetric operators with `[T i, 𝔫] ⊆ 𝔫`. Then `V` has an orthonormal basis of joint

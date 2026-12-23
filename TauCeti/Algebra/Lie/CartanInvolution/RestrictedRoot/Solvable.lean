@@ -20,7 +20,8 @@ Let `𝔞` be an abelian subspace of a finite-dimensional Lie algebra `L` over a
 characteristic zero whose restricted root spaces span `L`, and let `𝔫` be a Lie subalgebra of `L`
 normalized by `𝔞` which meets the centralizer `𝔤_0` of `𝔞` trivially. Then
 
-* some `H ∈ 𝔞` acts injectively on `𝔫`, and `𝔫` is a nilpotent Lie algebra
+* some `H ∈ 𝔞` acts injectively on `𝔫` (`Submodule.exists_mem_forall_lie_eq_zero_imp`), and `𝔫` is
+  a nilpotent Lie algebra
   (`LieSubalgebra.isNilpotent_of_disjoint_restrictedRootSpace_zero`);
 * `𝔞 + 𝔫` is a solvable Lie subalgebra
   (`LieSubalgebra.isSolvable_supOfLieMem_of_disjoint_restrictedRootSpace_zero`);
@@ -45,6 +46,17 @@ public section
 
 open LieAlgebra Module
 
+/-- Over an infinite field, if the restricted root spaces of `𝔞` span `L` and the subspace `𝔫` meets
+the centralizer of `𝔞` trivially, some element of `𝔞` acts injectively on `𝔫`. -/
+theorem Submodule.exists_mem_forall_lie_eq_zero_imp {K L : Type*} [Field K] [Infinite K]
+    [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {𝔞 𝔫 : Submodule K L}
+    (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
+    (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫) : ∃ H ∈ 𝔞, ∀ y ∈ 𝔫, ⁅H, y⁆ = 0 → y = 0 := by
+  -- any element on which no restricted root vanishes will do
+  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+  refine ⟨H, H.property, fun y hy hHy ↦ Submodule.disjoint_def.1 h0 y ?_ hy⟩
+  rwa [← Submodule.ker_ad_eq_restrictedRootSpace_zero hspan hH, LinearMap.mem_ker, ad_apply]
+
 namespace LieSubalgebra
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
@@ -52,23 +64,13 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [FiniteDimensional
   (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
   (h : ∀ x ∈ 𝔞, ∀ y ∈ 𝔫, ⁅x, y⁆ ∈ 𝔫) (h0 : Disjoint (𝔞.restrictedRootSpace 0) 𝔫.toSubmodule)
 
-include hspan h0 in
-/-- Over an infinite field, if the restricted root spaces of `𝔞` span `L` and `𝔫` meets the
-centralizer of `𝔞` trivially, some element of `𝔞` acts injectively on `𝔫`. -/
-theorem exists_mem_forall_lie_eq_zero_imp [Infinite K] :
-    ∃ H ∈ 𝔞, ∀ y ∈ 𝔫, ⁅H, y⁆ = 0 → y = 0 := by
-  -- any element on which no restricted root vanishes will do
-  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
-  refine ⟨H, H.property, fun y hy hHy ↦ Submodule.disjoint_def.1 h0 y ?_ hy⟩
-  rwa [← Submodule.ker_ad_eq_restrictedRootSpace_zero hspan hH, LinearMap.mem_ker, ad_apply]
-
 include hspan h h0 in
 /-- Over an infinite field, if the restricted root spaces of `𝔞` span `L` and `𝔫` is normalized by
 `𝔞` and meets the centralizer of `𝔞` trivially, some `ad H` with `H ∈ 𝔞` restricts to an injective
 endomorphism `f` of `𝔫`. -/
 private theorem exists_mem_injective_restrict_ad [Infinite K] :
     ∃ H ∈ 𝔞, ∃ f : 𝔫 →ₗ[K] 𝔫, Function.Injective f ∧ ∀ x : 𝔫, (f x : L) = ⁅H, (x : L)⁆ := by
-  obtain ⟨H, hH, hinj⟩ := exists_mem_forall_lie_eq_zero_imp hspan h0
+  obtain ⟨H, hH, hinj⟩ := Submodule.exists_mem_forall_lie_eq_zero_imp hspan h0
   let f : 𝔫 →ₗ[K] 𝔫 := (ad K L H).restrict (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule) (h H hH)
   have hf (x : 𝔫) : (f x : L) = ⁅H, (x : L)⁆ :=
     (LinearMap.coe_restrict_apply (h H hH) x).trans (ad_apply K L H (x : L))

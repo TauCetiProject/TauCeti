@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Solvable
 import TauCeti.Analysis.InnerProductSpace.Spectral.Triangularization
@@ -82,9 +83,7 @@ private theorem exists_starAlgEquiv_isDiag_strictBlockTriangular [T2Space G]
       (f : LeftInvariantDerivation I G →ₗ⁅ℝ⁆ End ℝ V) {Y} (hY : Y ∈ 𝔫) : IsNilpotent (f Y) := by
     let _ := LieRingModule.compLieHom V f
     have _ := LieModule.compLieHom V f
-    have h : LieModule.toEnd ℝ (LeftInvariantDerivation I G) V Y = f Y := LinearMap.ext fun v ↦ by
-      rw [LieModule.toEnd_apply_apply, LieRingModule.compLieHom_apply, Module.End.lie_apply]
-    rw [← h]
+    rw [← LieHom.congr_fun (LieModule.toEnd_compLieHom_moduleEnd f) Y]
     exact LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
       (θ.iSup_restrictedRootSpace_eq_top h𝔞 hab) h𝔫 h0 hab V hY
   let M := θ.model

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.Analysis.Matrix.SpecialLinearGroup.PathConnected
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.SpecialLinear.Basic
+public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
 public import TauCeti.Geometry.Lie.Subgroup.SpecialLinear
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Geometry.Lie.Exponential.Classification
@@ -63,15 +63,12 @@ that `(specialLinear n).N` is `n` for instance search and coercions. -/
 @[expose, reducible]
 def FiniteCartanMatrixModel.specialLinear (n : ℕ) :
     FiniteCartanMatrixModel (SpecialLinearGroup (Fin n) ℝ) :=
-  have := SpecialLinearGroup.pathConnectedSpace_real (Fin n)
-  let e := ContinuousMonoidHom.equivRangeOfIsEmbedding
-    ⟨(SpecialLinearGroup.toGL : SpecialLinearGroup (Fin n) ℝ →* GL (Fin n) ℝ), continuous_toGL⟩
-    isEmbedding_toGL
-  ofContinuousMulEquiv e Lie.isClosed_range_toGL
-    (by
-      rintro _ ⟨g, rfl⟩
-      exact ⟨g.transpose, Units.ext (by simp [star_eq_conjTranspose])⟩)
-    (Finite.of_surjective _ <| e.continuous.connectedComponentsMap_surjective e.surjective)
+  have h := Subgroup.isSelfAdjointLinearGroup_range_toGL (Fin n)
+  ofContinuousMulEquiv
+    (ContinuousMonoidHom.equivRangeOfIsEmbedding
+      ⟨(SpecialLinearGroup.toGL : SpecialLinearGroup (Fin n) ℝ →* GL (Fin n) ℝ), continuous_toGL⟩
+      isEmbedding_toGL)
+    h.isClosed h.star_mem h.finite_connectedComponents
 
 /-- The covering homomorphism of the model of `SL(n, ℝ)` is the inclusion into `GL(n, ℝ)`. -/
 theorem FiniteCartanMatrixModel.coe_specialLinear_π (n : ℕ) (g : SpecialLinearGroup (Fin n) ℝ) :
@@ -106,9 +103,10 @@ matrices of determinant one which are orthogonal. -/
 theorem mem_fixedSubgroup_specialLinear {g : SpecialLinearGroup (Fin n) ℝ} :
     g ∈ (specialLinear I n).fixedSubgroup ↔
       (g : Matrix (Fin n) (Fin n) ℝ) ∈ orthogonalGroup (Fin n) ℝ := by
-  rw [mem_fixedSubgroup, specialLinear_θ_apply, inv_eq_iff_mul_eq_one, mem_orthogonalGroup_iff',
-    SpecialLinearGroup.ext_iff, ← Matrix.ext_iff]
-  simp
+  rw [mem_fixedSubgroup, specialLinear_θ_apply, inv_eq_iff_mul_eq_one, mem_orthogonalGroup_iff']
+  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext ?_⟩
+  · simpa using congrArg (fun x : SpecialLinearGroup (Fin n) ℝ ↦ (x : Matrix (Fin n) (Fin n) ℝ)) h
+  · simpa using h
 
 end CartanInvolution
 
@@ -177,9 +175,9 @@ variable {n}
 /-- The exponential of `SL(n, ℝ)` is the matrix exponential. -/
 theorem exp_specialLinearLieEquiv
     (X : LeftInvariantDerivation I (SpecialLinearGroup (Fin n) ℝ)) :
-    NormedSpace.exp (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ) = lieExp X :=
-  ((FiniteCartanMatrixModel.specialLinear n).exp_lieHom X).trans
-    (congrArg Units.val (FiniteCartanMatrixModel.coe_specialLinear_π n (lieExp X)))
+    NormedSpace.exp (specialLinearLieEquiv I n X : Matrix (Fin n) (Fin n) ℝ) = lieExp X := by
+  rw [coe_specialLinearLieEquiv, FiniteCartanMatrixModel.exp_lieHom,
+    FiniteCartanMatrixModel.coe_specialLinear_π, coe_GL_coe_matrix]
 
 /-- The matrix of `exp X` in `SL(n, ℝ)`, for a trace-zero matrix `X`. -/
 @[simp]

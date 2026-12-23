@@ -228,9 +228,9 @@ def chamber : PointedCone ℝ (LeftInvariantDerivation I G) :=
     D.𝔞.subtype
 
 theorem mem_chamber {X : LeftInvariantDerivation I G} :
-    X ∈ D.chamber ↔ ∃ hX : X ∈ D.𝔞, ∀ μ ∈ D.positiveRestrictedRoots, 0 ≤ μ ⟨X, hX⟩ :=
-  ⟨fun ⟨Y, hY, hYX⟩ ↦ hYX ▸ ⟨Y.property, fun _ hμ ↦ hY hμ⟩,
-    fun ⟨hX, h⟩ ↦ ⟨⟨X, hX⟩, fun μ hμ ↦ h μ hμ, rfl⟩⟩
+    X ∈ D.chamber ↔ ∃ hX : X ∈ D.𝔞, ∀ μ ∈ D.positiveRestrictedRoots, 0 ≤ μ ⟨X, hX⟩ := by
+  simp only [chamber, PointedCone.mem_map, PointedCone.mem_dual, LinearMap.id_apply,
+    Submodule.subtype_apply, Subtype.exists, exists_and_right, exists_eq_right]
 
 @[simp]
 theorem coe_mem_chamber {X : D.𝔞} :
@@ -248,12 +248,16 @@ theorem span_chamber :
   have h := ((LieEquiv.exists_eq_setOf_restrictedRoots_pos_iff D.isMaximalAbelianInP.le_cartanP
     D.positiveRestrictedRoots_subset).1 D.exists_regular).2
   rw [chamber, PointedCone.coe_map, Submodule.span_image]
-  exact (congrArg _ h).trans D.𝔞.map_subtype_top
+  have hset : (PointedCone.dual (LinearMap.id : Dual ℝ D.𝔞 →ₗ[ℝ] Dual ℝ D.𝔞)
+      D.positiveRestrictedRoots : Set D.𝔞) = {X | ∀ μ ∈ D.positiveRestrictedRoots, 0 ≤ μ X} :=
+    Set.ext fun _ ↦ PointedCone.mem_dual
+  rw [hset, h, D.𝔞.map_subtype_top]
 
 /-- The closed positive chamber is closed. -/
 theorem isClosed_chamber : IsClosed (D.chamber : Set (LeftInvariantDerivation I G)) := by
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
+  rw [chamber, PointedCone.coe_map]
   exact D.𝔞.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isClosedMap _ <|
     PointedCone.isClosed_dual fun μ ↦ μ.continuous_of_finiteDimensional
 

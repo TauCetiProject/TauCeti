@@ -39,6 +39,8 @@ torsion-free Lie algebra over a linearly ordered commutative ring.
 * `LieEquiv.IsReductiveCartanInvolution.isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace`:
   the Iwasawa decomposition `𝔤₀ = 𝔨 ⊕ (𝔞 ⊕ 𝔫)`; the sum `𝔞 + 𝔫` is direct by
   `Submodule.disjoint_positiveRestrictedRootSpace`.
+* `isCompl_fixedSubalgebra_sup_positiveRestrictedRootSubalgebra`, in the namespace
+  `LieEquiv.IsReductiveCartanInvolution`: the same decomposition as `𝔤₀ = (𝔨 ⊕ 𝔞) ⊕ 𝔫`.
 
 Both decompositions are stated for reductive Cartan involutions. They apply to a Cartan involution
 `hθ : θ.IsCartanInvolution` through `hθ.isReductiveCartanInvolution`.
@@ -138,6 +140,21 @@ theorem isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace
     have hk : y + θ y ∈ θ.toLieHom.fixedSubalgebra.toSubmodule :=
       add_apply_mem_fixedSubalgebra hθ.involutive y
     exact mem_sup.mpr ⟨y + θ y, hk, -θ y, mem_sup_right (neg_mem hθy), by abel⟩
+
+/-- **The Iwasawa decomposition `𝔤₀ = (𝔨 ⊕ 𝔞) ⊕ 𝔫`**, in which `𝔫` is the Lie subalgebra
+`𝔞.positiveRestrictedRootSubalgebra H₀`: the form of
+`LieEquiv.IsReductiveCartanInvolution.isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace` that
+says that `𝔫` is a complement of `𝔨 + 𝔞`. -/
+theorem isCompl_fixedSubalgebra_sup_positiveRestrictedRootSubalgebra
+    (hθ : θ.IsReductiveCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
+    (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) :
+    IsCompl (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞)
+      (𝔞.positiveRestrictedRootSubalgebra H₀).toSubmodule := by
+  have h := hθ.isCompl_fixedSubalgebra_sup_positiveRestrictedRootSpace h𝔞 hH₀
+  rw [toSubmodule_positiveRestrictedRootSubalgebra]
+  exact ⟨(disjoint_positiveRestrictedRootSpace
+      fun _ hX _ hY ↦ h𝔞.lie_eq_zero hX hY).disjoint_sup_left_of_disjoint_sup_right h.disjoint,
+    codisjoint_iff.2 (by rw [sup_assoc]; exact h.sup_eq_top)⟩
 
 end IsReductiveCartanInvolution
 

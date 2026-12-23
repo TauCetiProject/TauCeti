@@ -77,13 +77,14 @@ private theorem exists_log :
     LinearMap.ker_eq_bot.2 (hf.comp Subtype.val_injective)
   obtain ⟨L, hL⟩ := LinearMap.exists_leftInverse_of_injective _ hinj
   have hφ : Continuous (φ : G →* GL (Fin n) ℝ) := map_continuous φ
-  let u : G → 𝔫.toSubmodule := fun g ↦ L (iwasawaUnitriangularLog (φ g))
-  have huc : Continuous u := (contMDiff_iwasawaUnitriangularLog_comp (I := I) hφ L).continuous
+  let u : G → 𝔫.toSubmodule := fun g ↦ L (φ g).iwasawaUnitriangularLog
+  have huc : Continuous u :=
+    (Matrix.GeneralLinearGroup.contMDiff_iwasawaUnitriangularLog_comp (I := I) hφ L).continuous
   -- if the matrix of `g` is `exp (f Y)`, then `u g = Y`
   have hu {g : G} {Y : LeftInvariantDerivation I G} (hY : Y ∈ 𝔫)
       (hg : (φ g : Matrix (Fin n) (Fin n) ℝ) = NormedSpace.exp (f Y)) : u g = ⟨Y, hY⟩ := by
-    have h := iwasawaUnitriangularLog_eq (g := φ g) (k := 1) (X := 0) (one_mem _)
-      Matrix.isDiag_zero (hup Y hY) (by simp [hg])
+    have h := Matrix.GeneralLinearGroup.iwasawaUnitriangularLog_eq (g := φ g) (k := 1)
+      (X := 0) (one_mem _) Matrix.isDiag_zero (hup Y hY) (by simp [hg])
     exact (congrArg L h).trans (LinearMap.congr_fun hL ⟨Y, hY⟩)
   refine ⟨fun g ↦ u g, continuous_subtypeVal.comp huc, fun g ↦ (u g).property,
     fun Y hY ↦ congrArg Subtype.val (hu hY (hexp Y).symm), fun X hX Y hY ↦ ?_⟩
