@@ -107,6 +107,11 @@ namespace IsMaximalTorus
 variable {k : Type u} [Field k]
 variable {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k K.obj}
 
+/-- A maximal torus is a torus. -/
+theorem torus (hI : IsMaximalTorus k K.obj I) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K I) :=
+  ((isMaximalTorus_iff _ _ _).mp hI).1
+
 /-- Pulling a maximal torus back across an ambient Hopf-algebra isomorphism gives a maximal
 torus in the source. -/
 theorem comapOfIso (hI : IsMaximalTorus k K.obj I) (e : H ≅ K) :

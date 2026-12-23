@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 
 /-!
@@ -24,6 +25,9 @@ over `k`.
   becomes a split torus over an algebraic extension is a torus.
 * `TauCeti.torusCommHopfAlgProperty.of_baseChange_iso_coordinateRing`: the corresponding
   coordinate-ring criterion.
+* `TauCeti.torusCommHopfAlgProperty.of_torus_baseChange` and
+  `TauCeti.torusCommHopfAlgProperty.of_quotient_baseChangeHopfIdeal`: being a torus, for a group or
+  for a closed subgroup, may be checked after an algebraic extension.
 
 ## References
 
@@ -73,6 +77,30 @@ theorem of_baseChange_iso_coordinateRing
   of_baseChange k L H <|
     (splitTorusCommHopfAlgProperty L).prop_of_iso i.symm
       (splitTorusCommHopfAlgProperty_coordinateRing L G)
+
+/-- **Being a torus descends along an algebraic extension**: a finite-type commutative Hopf algebra
+that becomes a torus, not necessarily split, over an algebraic extension is a torus. -/
+theorem of_torus_baseChange
+    (k L : Type u) [Field k] [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
+    (H : FiniteTypeCommHopfAlgCat.{u, u} k)
+    (hH : torusCommHopfAlgProperty L (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)) :
+    torusCommHopfAlgProperty k H := by
+  rw [torusCommHopfAlgProperty_iff, ← splitTorusCommHopfAlgProperty_iff] at hH
+  have : Algebra.IsAlgebraic k (AlgebraicClosure L) := .trans k L _
+  exact of_baseChange k (AlgebraicClosure L) H <|
+    (splitTorusCommHopfAlgProperty (AlgebraicClosure L)).prop_of_iso
+      (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := L) k (AlgebraicClosure L) H) hH
+
+/-- A closed subgroup that becomes a torus over an algebraic extension is a torus. -/
+theorem of_quotient_baseChangeHopfIdeal
+    {k L : Type u} [Field k] [Field L] [Algebra k L] [Algebra.IsAlgebraic k L]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H.obj}
+    (hI : torusCommHopfAlgProperty L
+      (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.baseChange (K := L) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I))) :
+    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I) :=
+  of_torus_baseChange k L _ <| (torusCommHopfAlgProperty L).prop_of_iso
+    (ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := L) I)) hI
 
 end torusCommHopfAlgProperty
 
