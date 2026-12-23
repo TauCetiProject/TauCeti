@@ -68,11 +68,19 @@ private theorem sum_sum_Ioi_add_eq_sub_one_mul (f : Fin N → R) :
     push_cast
     ring
 
-/-- `p₁² = p₂ + 2 e₂`. -/
-private theorem psum_one_sq :
-    psum (Fin N) R 1 ^ 2 = psum (Fin N) R 2 + 2 * esymm (Fin N) R 2 := by
-  rw [psum_two_eq_esymm, esymm_one, psum_one]
-  ring
+/-- `D(α) f` from the values `d i` of its second Hasse derivatives and the divided differences
+`g i j` of its pairs `i < j`. -/
+private theorem laplaceBeltrami_eq_of_hasseDeriv_of_demazure (α : R) {f : MvPolynomial (Fin N) R}
+    {d : Fin N → MvPolynomial (Fin N) R} {g : Fin N → Fin N → MvPolynomial (Fin N) R}
+    (hd : ∀ i, hasseDeriv (Finsupp.single i 2) f = d i)
+    (hg : ∀ i j (h : i ≠ j), demazure R h (X i ^ 2 * pderiv i f) = g i j) :
+    laplaceBeltrami α f = α • ∑ i, X i ^ 2 * d i + ∑ i, ∑ j ∈ Ioi i, g i j := by
+  rw [laplaceBeltrami_apply]
+  simp_rw [hd]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j hj ↦ ?_
+  have hij := (mem_Ioi.1 hj).ne
+  exact (dite_eq_right hij).trans (hg i j hij)
 
 private theorem hasseDeriv_single_two_psum_two (i : Fin N) :
     hasseDeriv (Finsupp.single i 2) (psum (Fin N) R 2) = 1 := by
@@ -113,11 +121,9 @@ private theorem laplaceBeltrami_psum_two_eq_add_psum_one_sq (α : R) :
     simp_rw [filter_lt_eq_Ioi, mul_sum, sq]
     congr 1
     exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
-  rw [laplaceBeltrami_apply]
-  simp_rw [hasseDeriv_single_two_psum_two, mul_one]
-  rw [sum_congr rfl fun i _ ↦ sum_congr rfl fun j hj ↦
-      (dite_eq_right (mem_Ioi.1 hj).ne).trans (hpair i j (mem_Ioi.1 hj).ne),
-    show ∑ i : Fin N, ∑ j ∈ Ioi i, (2 * (X i ^ 2 + X j ^ 2) + 2 * (X i * X j)) =
+  rw [laplaceBeltrami_eq_of_hasseDeriv_of_demazure α hasseDeriv_single_two_psum_two hpair]
+  simp_rw [mul_one]
+  rw [show ∑ i : Fin N, ∑ j ∈ Ioi i, (2 * (X i ^ 2 + X j ^ 2) + 2 * (X i * X j)) =
       2 * ∑ i : Fin N, ∑ j ∈ Ioi i, (X i ^ 2 + X j ^ 2) +
         2 * ∑ i : Fin N, ∑ j ∈ Ioi i, (X i * X j : MvPolynomial (Fin N) R) by
       simp only [mul_add, mul_sum, sum_add_distrib],
@@ -137,11 +143,8 @@ private theorem laplaceBeltrami_psum_one_sq (α : R) :
         simp only [pderiv_pow, pderiv_psum]; push_cast; ring,
       demazure_mul_of_rename_eq h (psum_isSymmetric (Fin N) R 1 _), map_add, demazure_X_left_sq]
     ring
-  rw [laplaceBeltrami_apply]
-  simp_rw [hasseDeriv_single_two_psum_one_sq, mul_one]
-  rw [sum_congr rfl fun i _ ↦ sum_congr rfl fun j hj ↦
-    (dite_eq_right (mem_Ioi.1 hj).ne).trans (hpair i j (mem_Ioi.1 hj).ne)]
-  simp_rw [← mul_sum]
+  rw [laplaceBeltrami_eq_of_hasseDeriv_of_demazure α hasseDeriv_single_two_psum_one_sq hpair]
+  simp_rw [mul_one, ← mul_sum]
   rw [sum_sum_Ioi_add_eq_sub_one_mul]
   simp only [psum, pow_one, smul_eq_C_mul, map_sub, map_mul, map_natCast, map_ofNat, map_one]
   ring
@@ -169,10 +172,12 @@ theorem laplaceBeltrami_esymm_two (α : R) :
   -- Over `ℤ[X]`, where `2` is cancellable, `e₂` is half of `J_(1,1)^(X) = 2 e₂`.
   have key : laplaceBeltrami (Polynomial.X : Polynomial ℤ) (esymm (Fin N) (Polynomial ℤ) 2) =
       (2 * ((N : Polynomial ℤ) - 1) - 1) • esymm (Fin N) (Polynomial ℤ) 2 := by
+    have hJ : psum (Fin N) (Polynomial ℤ) 1 ^ 2 - psum (Fin N) (Polynomial ℤ) 2 =
+        (2 : Polynomial ℤ) • esymm (Fin N) (Polynomial ℤ) 2 := by
+      rw [psum_one_sq, add_sub_cancel_left, smul_eq_C_mul, map_ofNat]
     have h := laplaceBeltrami_psum_one_sq_sub_psum_two (N := N) (Polynomial.X : Polynomial ℤ)
-    rw [psum_one_sq, add_sub_cancel_left, two_mul, map_add, smul_add, ← two_mul,
-      ← two_mul] at h
-    exact mul_left_cancel₀ two_ne_zero h
+    rw [hJ, map_smul, smul_comm] at h
+    exact smul_right_injective _ (two_ne_zero (α := Polynomial ℤ)) h
   -- Specialise along `ℤ[X] → R`, `X ↦ α`.
   have h := congrArg (map (Polynomial.eval₂RingHom (Int.castRingHom R) α)) key
   rw [← laplaceBeltrami_map, map_esymm, smul_eq_C_mul, map_mul, map_C, map_esymm] at h
@@ -223,7 +228,7 @@ private theorem coeff_single_esymm_two (n : ℕ) :
   rw [coeff_monomial, ite_eq_right_iff]
   intro h
   have h₀ := DFunLike.congr_fun h 0
-  simp [Finsupp.single_apply] at h₀
+  simp only [sum_apply, Finsupp.single_apply, ↓reduceIte, sum_ite_eq] at h₀
   split_ifs at h₀
   omega
 
