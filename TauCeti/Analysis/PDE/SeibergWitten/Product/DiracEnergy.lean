@@ -22,9 +22,10 @@ Let `M` be an oriented Riemannian four-manifold without boundary with a parallel
 `T`, completed to an orthonormal frame by smooth fields `e₁, e₂, e₃` commuting with `T`; on a
 product `S¹ × Y` with the product metric these are `T = ∂ₛ` and a frame of `Y`. Let `V` be a
 Clifford module bundle over `M` with a metric connection `∇` compatible with Clifford
-multiplication `c` and with the Levi-Civita connection, and let `J` be a parallel field of
+multiplication `c` and with the Levi-Civita connection, and let `J` be a smooth field of
 skew-adjoint endomorphisms commuting with `c`, such as multiplication by `i` on the spinor bundle
-of a `Spinᶜ` structure. For a smooth real one-form `θ`, the connection `∇' = ∇ + θ ⊗ J` has the
+of a `Spinᶜ` structure; the energy identities below need `J` to be parallel only along the section
+`σ` that they concern. For a smooth real one-form `θ`, the connection `∇' = ∇ + θ ⊗ J` has the
 Dirac operator `D'` and the transverse Dirac operator `B'_T`, with `D' = c(T) ∇'_T + B'_T`.
 
 On the spinor bundle of a `Spinᶜ` structure, if `∇` is the spin connection of a reference
@@ -176,14 +177,13 @@ variable [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G V I]
     (fun x ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun y ↦ V y →L[ℝ] V y) x (J x)))
   (hJskew : ∀ x (s t : V x), ⟪J x s, t⟫ = -⟪s, J x t⟫)
   (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
-  (hJpar : ∀ τ : Π y : M, V y, CMDiff ∞ (T% τ) →
-    ∀ x v, cov (fun y ↦ J y (τ y)) x v = J x (cov τ x v))
+  {σ : Π y : M, V y} (hJpar : ∀ x v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v))
   (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
   {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
   (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
     b none = T x ∧ ∀ i, b (some i) = e i x)
   (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-  {σ : Π y : M, V y} (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
+  (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
   (hR : ∀ i x, curvatureOperator cov T (e i) σ x = 0)
   (o : Manifold.Orientation I M (Fin (2 + 2))) {F : SmoothForm I M ℝ 2}
   (hF : F ∈ compactlySupportedForms I M 2)
