@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -52,10 +53,7 @@ without a holomorphy assumption. -/
 theorem componentwiseSerreDerivative_smul (k c : ℂ) (F : UpperHalfPlane → ι → ℂ) :
     componentwiseSerreDerivative k (c • F) = c • componentwiseSerreDerivative k F := by
   ext z i
-  simp only [componentwiseSerreDerivative_apply, Derivative.serreDerivative_apply,
-    Derivative.normalizedDerivOfComplex, Pi.smul_apply, smul_eq_mul, Function.comp_def]
-  rw [deriv_const_mul_field]
-  ring
+  exact congrFun (TauCeti.serreDerivative_smul' k c (fun τ ↦ F τ i)) z
 
 /-- The scalar-vector product obeys the Serre Leibniz rule with additive weights. -/
 theorem componentwiseSerreDerivative_mul (k₁ k₂ : ℂ) (f : UpperHalfPlane → ℂ)
@@ -72,16 +70,12 @@ theorem componentwiseSerreDerivative_mdifferentiable (k : ℂ) (F : UpperHalfPla
     ∀ i, MDiff fun z ↦ componentwiseSerreDerivative k F z i :=
   fun i ↦ Derivative.serreDerivative_mdifferentiable k (hF i)
 
-private theorem abs_im_sub_le_one {z : UpperHalfPlane} {y : ℂ}
-    (hy : y ∈ Metric.closedBall (z : ℂ) 1) : |y.im - z.im| ≤ 1 := by
-  have h := (abs_im_le_norm (y - (z : ℂ))).trans
-    (by simpa [Complex.dist_eq] using Metric.mem_closedBall.mp hy)
-  simpa using h
-
 private theorem closedBall_one_subset_upperHalfPlane {z : UpperHalfPlane} (hz : 1 < z.im) :
     Metric.closedBall (z : ℂ) 1 ⊆ upperHalfPlaneSet := by
   intro y hy
-  have habs := abs_le.mp (abs_im_sub_le_one hy)
+  have hdelta : |y.im - z.im| ≤ 1 := by
+    simpa using RCLike.abs_im_sub_le_of_mem_closedBall hy
+  have habs := abs_le.mp hdelta
   rw [Set.mem_ofPred_eq]
   linarith [habs.1]
 
@@ -91,7 +85,8 @@ private theorem norm_le_exp_of_dist_le_one {f : UpperHalfPlane → ℂ} {B C : �
     ‖f y‖ ≤ B * Real.exp (C * z.im + |C|) := by
   have hB : 0 ≤ B := nonneg_of_mul_nonneg_left
     ((norm_nonneg _).trans hA) (Real.exp_pos _)
-  have hdelta := abs_im_sub_le_one (Metric.mem_closedBall.mpr hy)
+  have hdelta : |y.im - z.im| ≤ 1 := by
+    simpa using RCLike.abs_im_sub_le_of_mem_closedBall (Metric.mem_closedBall.mpr hy)
   have hCd : C * (y.im - z.im) ≤ |C| := calc
     _ ≤ |C * (y.im - z.im)| := le_abs_self _
     _ = |C| * |y.im - z.im| := abs_mul _ _
@@ -127,7 +122,9 @@ theorem isBigO_exp_normalizedDerivOfComplex {f : UpperHalfPlane → ℂ} (hf : M
     have hyball := Metric.sphere_subset_closedBall hy
     have hypos : 0 < y.im := by
       simpa only [Set.mem_ofPred_eq] using hsubset hyball
-    have hdelta := abs_le.mp (abs_im_sub_le_one hyball)
+    have hdeltaBound : |y.im - z.im| ≤ 1 := by
+      simpa using RCLike.abs_im_sub_le_of_mem_closedBall hyball
+    have hdelta := abs_le.mp hdeltaBound
     have hyA : r ≤ y.im := by linarith [hdelta.1]
     let Y : UpperHalfPlane := ⟨y, hypos⟩
     have hAy : ‖f Y‖ ≤ B * Real.exp (C * Y.im) := by
@@ -170,7 +167,7 @@ theorem componentwiseSerreDerivative_mulVec [Fintype ι] {ο : Type*} (k : ℂ)
   apply Finset.sum_congr rfl
   intro j _
   simpa [smul_eq_mul] using
-    congrFun (Derivative.serreDerivative_smul (k : ℂ) (M i j) (hF j)) z
+    congrFun (TauCeti.serreDerivative_smul' k (M i j) (fun y ↦ F y j)) z
 
 /-- Native slash covariance, coordinatewise, preserves a constant matrix representation.
 
@@ -183,15 +180,19 @@ theorem componentwiseSerreDerivative_slash_equivariant [Fintype ι] (k : ℤ)
     (hslash : ∀ i, (fun z ↦ F z i) ∣[k] γ = fun z ↦ (ρ.mulVec (F z)) i) :
     ∀ i, (fun z ↦ componentwiseSerreDerivative k F z i) ∣[k + 2] γ =
       fun z ↦ (ρ.mulVec (componentwiseSerreDerivative k F z)) i := by
+  have hA : ∀ i, (fun z ↦ F z i) ∣[k] γ = ∑ l, ρ i l • (fun z ↦ F z l) := by
+    intro i
+    rw [hslash i]
+    ext z
+    simp [Matrix.mulVec_apply_eq_sum, smul_eq_mul]
   intro i
   calc
-    (fun z ↦ componentwiseSerreDerivative k F z i) ∣[k + 2] γ =
-        Derivative.serreDerivative k ((fun z ↦ F z i) ∣[k] γ) :=
-      Derivative.serreDerivative_slash_equivariant (hF i)
-    _ = Derivative.serreDerivative k (fun z ↦ (ρ.mulVec (F z)) i) := by rw [hslash i]
-    _ = fun z ↦ (ρ.mulVec (componentwiseSerreDerivative k F z)) i := by
-      exact congrArg (fun G : UpperHalfPlane → ι → ℂ ↦ fun z ↦ G z i)
-        (componentwiseSerreDerivative_mulVec k ρ F hF)
+    _ = ∑ l, ρ i l • (fun z ↦ componentwiseSerreDerivative k F z l) := by
+      simpa [serreIter_one, componentwiseSerreDerivative] using
+        (serreIter_slash_eq_sum (F := fun i z ↦ F z i) hF hA 1 i)
+    _ = _ := by
+      ext z
+      simp [Matrix.mulVec_apply_eq_sum, smul_eq_mul]
 
 /-- The scalar Serre derivative preserves every supplied real exponential growth rate.
 

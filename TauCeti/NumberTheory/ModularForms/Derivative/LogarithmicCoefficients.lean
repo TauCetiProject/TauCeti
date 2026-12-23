@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Summable
+public import TauCeti.Analysis.Calculus.Deriv.Matrix
+public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.NumberTheory.ModularForms.Derivative.Componentwise
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.Analysis.Matrix.Normed
@@ -25,7 +28,7 @@ are imported from `TauCeti.NumberTheory.ModularForms.Derivative.Componentwise`.
 
 The analytic endpoints assume independently supplied normal convergence and a
 finite negative part. They construct neither an automorphic carrier nor an expansion.
-The diagonal specialization advances MCDE §1.3.
+For diagonal A with entries rᵢ, the normalized mode derivative has coordinate shift (n + rᵢ)/w.
 
 ## References
 
@@ -110,12 +113,11 @@ theorem hasDerivAt_logarithmicMode (w : ℕ) (A : Matrix ι ι ℂ)
     (n : ℤ) (v : Coeff ι) (z : ℂ) :
     HasDerivAt (logarithmicMode w A n v)
       ((NormedSpace.exp (z • modeExponent w A n) * modeExponent w A n).mulVec v) z := by
-  have hM := hasDerivAt_exp_smul_const (modeExponent w A n) z
-  rw [hasDerivAt_pi]
-  intro i
-  simp only [logarithmicMode, Matrix.mulVec_apply_eq_sum]
-  exact HasDerivAt.fun_sum fun j _ ↦
-    ((hasDerivAt_pi.mp (hasDerivAt_pi.mp hM i) j).mul_const (v j))
+  unfold logarithmicMode
+  simpa using
+    Matrix.hasDerivAt_mulVec_of_entries
+      (fun i j ↦ Matrix.hasDerivAt_exp_smul_apply (modeExponent w A n) i j z)
+      (hasDerivAt_const z v)
 
 /-- The native normalized derivative of one mode retains the same matrix-exponential gauge.
 
@@ -295,7 +297,7 @@ def diagonalStep (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n : ℤ) :
     Matrix ι ι ℂ :=
   (((n : ℂ) / (w : ℂ) - (k : ℂ) / 12) • 1) + ((w : ℂ)⁻¹ • A)
 
-/-- The diagonal step is the normalized mode derivative followed by the constant `E₂` term. -/
+/-- The Serre factor combines the normalized mode derivative with the constant `E₂` term. -/
 theorem diagonalStep_mulVec (w : ℕ) (A : Matrix ι ι ℂ)
     (k : ℂ) (n : ℤ) (v : Coeff ι) :
     (diagonalStep w A k n).mulVec v =
@@ -305,7 +307,7 @@ theorem diagonalStep_mulVec (w : ℕ) (A : Matrix ι ι ℂ)
   ring
 
 omit [Fintype ι] in
-/-- The diagonal step visibly retains the nilpotent term when `A = r I + N`. -/
+/-- The Serre factor retains the nilpotent term when `A = r I + N`. -/
 theorem diagonalStep_smul_one_add (w : ℕ) (N : Matrix ι ι ℂ)
     (r : ℂ) (k : ℂ) (n : ℤ) :
     diagonalStep w (r • 1 + N) k n =
@@ -316,7 +318,7 @@ theorem diagonalStep_smul_one_add (w : ℕ) (N : Matrix ι ι ℂ)
 
 omit [Fintype ι] in
 /-- Moving an integer scalar from the coefficient index into the matrix exponent does not change
-the diagonal step. -/
+the Serre factor. -/
 theorem diagonalStep_integerGauge (w : ℕ) (A : Matrix ι ι ℂ)
     (s : ℤ) (k : ℂ) (n : ℤ) :
     diagonalStep w (A + (s : ℂ) • 1) k n = diagonalStep w A k (n + s) := by
@@ -439,26 +441,14 @@ theorem iterateCoefficients_succ (w : ℕ) (A : Matrix ι ι ℂ)
   unfold serreCoefficient e2Convolution
   rfl
 
-/-- The lower-cutoff vector obtained by the ordered product of diagonal Serre steps. -/
-def leadingVector (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ)
-    (v : Coeff ι) : ℕ → Coeff ι
-  | 0 => v
-  | j + 1 => (diagonalStep w A (k + 2 * j) n₀).mulVec (leadingVector w A k n₀ v j)
+/-- The ordered product of the first `j` Serre factors at weights `k`, `k + 2`, and so on.
 
-/-- The ordered product of the diagonal matrices in the first `j` Serre steps. -/
+Each factor is `(A + n₀ I)/w − (k + 2r) I/12`; later factors multiply on the left.
+The matrix `A` need not be diagonal. -/
 def leadingOperator (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ) :
     ℕ → Matrix ι ι ℂ
   | 0 => 1
   | j + 1 => diagonalStep w A (k + 2 * j) n₀ * leadingOperator w A k n₀ j
-
-/-- The recursive leading vector is the ordered matrix product applied to the initial vector. -/
-theorem leadingVector_eq_mulVec (w : ℕ) (A : Matrix ι ι ℂ)
-    (k : ℂ) (n₀ : ℤ) (v : Coeff ι) (j : ℕ) :
-    leadingVector w A k n₀ v j = (leadingOperator w A k n₀ j).mulVec v := by
-  induction j with
-  | zero => simp [leadingVector, leadingOperator]
-  | succ j ih =>
-      rw [leadingVector, leadingOperator, ih, Matrix.mulVec_mulVec]
 
 /-- Every changing-weight iterate retains the original lower cutoff. -/
 theorem iterateCoefficients_eq_zero_of_lt (w : ℕ) (A : Matrix ι ι ℂ)
@@ -470,26 +460,18 @@ theorem iterateCoefficients_eq_zero_of_lt (w : ℕ) (A : Matrix ι ι ℂ)
       exact serreCoefficient_eq_zero_of_lt w A (k + 2 * j) n₀ n
         (iterateCoefficients w A k n₀ a j) (fun m hm ↦ ih hm) hn
 
-/-- The exact leading-vector recursion for every changing-weight iterate.
-
-No nonvanishing conclusion is made: one of the displayed matrices may kill the current leading
-vector. -/
-theorem iterateCoefficients_at_lower (w : ℕ) (A : Matrix ι ι ℂ)
-    (k : ℂ) (n₀ : ℤ) (a : ℤ → Coeff ι) (j : ℕ) :
-    iterateCoefficients w A k n₀ a j n₀ = leadingVector w A k n₀ (a n₀) j := by
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-      simp only [iterateCoefficients, serreCoefficient_at_lower, leadingVector, ih]
-
-/-- The leading coefficient is the ordered product of all preceding diagonal steps.
+/-- The leading coefficient is the ordered product of all preceding Serre factors.
 
 This theorem deliberately has no nonzero conclusion. -/
 theorem iterateCoefficients_at_lower_eq_mulVec (w : ℕ)
     (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ) (a : ℤ → Coeff ι) (j : ℕ) :
     iterateCoefficients w A k n₀ a j n₀ =
       (leadingOperator w A k n₀ j).mulVec (a n₀) := by
-  rw [iterateCoefficients_at_lower, leadingVector_eq_mulVec]
+  induction j with
+  | zero => simp [iterateCoefficients, leadingOperator]
+  | succ j ih =>
+      simp only [iterateCoefficients, serreCoefficient_at_lower, leadingOperator, ih,
+        Matrix.mulVec_mulVec]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Terms outside the finite shifted-index support vanish below the Laurent cutoff. -/
@@ -564,19 +546,18 @@ private theorem hasSum_E2_shiftedFiber (w : ℕ) (A : Matrix ι ι ℂ) (n₀ n 
         (if p.val.1 = 0 then 1 else -24 * sigma 1 p.val.1 : ℂ) •
           logarithmicMode w A n (a p.val.2) z)
       (logarithmicMode w A n (e2ProductCoefficient w n₀ n a) z) := by
-  let L : Coeff ι →L[ℂ] Coeff ι :=
-    ContinuousLinearMap.mk (Matrix.mulVecLin (NormedSpace.exp (z • modeExponent w A n)))
-      (Matrix.mulVecLin
-        (NormedSpace.exp (z • modeExponent w A n))).continuous_of_finiteDimensional
+  unfold logarithmicMode
+  let L := (NormedSpace.exp (z • modeExponent w A n)).mulVecCLM
   have hmapped := (hasSum_e2ProductCoefficient w n₀ n a hw ha).map L L.continuous
+  simp only [L, Matrix.mulVecCLM_apply] at hmapped
   apply (shiftedIndexFiberEquiv w n).hasSum_iff.mp
   refine HasSum.congr_fun hmapped fun m ↦ ?_
   by_cases hm : m = 0
-  · simp [hm, shiftedIndexFiberEquiv, L, logarithmicMode]
+  · simp [hm, shiftedIndexFiberEquiv]
   · simp only [shiftedIndexFiberEquiv, Equiv.coe_fn_mk, hm, ite_false,
       Int.natCast_mul, neg_mul, ite_smul, one_smul, _root_.neg_smul,
-      Function.comp_apply, Nat.cast_mul, L, ContinuousLinearMap.coe_mk', Matrix.mulVecLin_apply,
-      logarithmicMode, Matrix.mulVec_neg, Matrix.mulVec_smul]
+      Function.comp_apply, Nat.cast_mul, Matrix.mulVecCLM_apply,
+      Matrix.mulVec_neg, Matrix.mulVec_smul]
 
 private def e2CoefficientMode (w : ℕ) (A : Matrix ι ι ℂ)
     (n₀ : ℤ) (a : ℤ → Coeff ι) (z : ℂ) (n : ℤ) : Coeff ι :=
@@ -657,7 +638,7 @@ theorem mem_convolutionIndices (w : ℕ) (n₀ n : ℤ) (m : ℕ) :
   simp only [convolutionIndices, Finset.mem_filter, Finset.mem_Icc, and_assoc]
 
 omit [Fintype ι] in
-/-- The Serre diagonal step includes the whole exponent matrix. -/
+/-- The Serre factor includes the whole exponent matrix. -/
 theorem diagonalStep_def (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n : ℤ) :
     diagonalStep w A k n = (((n : ℂ) / (w : ℂ) - k / 12) • 1) + ((w : ℂ)⁻¹ • A) := (rfl)
 
@@ -673,13 +654,14 @@ theorem e2ProductCoefficient_def (w : ℕ) (n₀ n : ℤ) (a : ℤ → Coeff ι)
     e2ProductCoefficient w n₀ n a = a n + ∑ m ∈ convolutionIndices w n₀ n,
       (-24 * (σ 1 m : ℂ)) • a (n - (w * m : ℕ)) := (rfl)
 
-/-- A Serre coefficient is the diagonal step plus the finite E₂ convolution. -/
+/-- A Serre coefficient is the matrix factor applied to its coefficient plus the finite E₂ convolution. -/
 theorem serreCoefficient_def (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ n : ℤ)
     (a : ℤ → Coeff ι) :
     serreCoefficient w A k n₀ n a = (diagonalStep w A k n).mulVec (a n) +
       e2Convolution w k n₀ n a := (rfl)
 
-/-- The diagonal specialization is MCDE §1.3's shifted coordinate coefficient rule. -/
+/-- For diagonal `A`, each coordinate has multiplier `(n + rᵢ)/w − k/12`,
+plus the finite σ₁ convolution with prefactor `2k`. -/
 theorem serreCoefficient_diagonal_apply (w : ℕ) (r : ι → ℂ) (k : ℂ) (n₀ n : ℤ)
     (a : ℤ → Coeff ι) (i : ι) :
     serreCoefficient w (Matrix.diagonal r) k n₀ n a i =
@@ -693,15 +675,6 @@ theorem serreCoefficient_diagonal_apply (w : ℕ) (r : ι → ℂ) (k : ℂ) (n�
 /-- The zeroth formal coefficient iterate is the original coefficient family. -/
 @[simp] theorem iterateCoefficients_zero (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ)
     (a : ℤ → Coeff ι) : iterateCoefficients w A k n₀ a 0 = a := (rfl)
-
-/-- The zeroth leading vector is the initial vector. -/
-@[simp] theorem leadingVector_zero (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ)
-    (v : Coeff ι) : leadingVector w A k n₀ v 0 = v := (rfl)
-
-/-- Each leading vector is obtained by applying the next changing-weight step. -/
-theorem leadingVector_succ (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ)
-    (v : Coeff ι) (j : ℕ) : leadingVector w A k n₀ v (j + 1) =
-      (diagonalStep w A (k + 2 * (j : ℂ)) n₀).mulVec (leadingVector w A k n₀ v j) := (rfl)
 
 /-- The zeroth leading operator is the identity matrix. -/
 @[simp] theorem leadingOperator_zero (w : ℕ) (A : Matrix ι ι ℂ) (k : ℂ) (n₀ : ℤ) :
