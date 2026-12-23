@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Datum
 public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
 
+import TauCeti.LinearAlgebra.Matrix.Module
 import TauCeti.LinearAlgebra.Matrix.Spanning
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -217,13 +218,6 @@ theorem apply_conj_of_mem_sahGroup {z : (Ω ≃ₐ[E] Ω) → n → V}
 
 end Cocycles
 
-omit [IsDomain O] [IsDiscreteValuationRing O] in
-/-- For an `O`-algebra `S`, a matrix `A` over `O` acts on `Sⁿ` by its image over `S`. -/
-private theorem smul_eq_toLin'_map {S : Type*} [CommRing S] [Algebra O S] (A : Matrix n n O)
-    (m : n → S) : A • m = Matrix.toLin' (A.map (algebraMap O S)) m := by
-  ext i
-  simp [Matrix.mulVec_apply_eq_sum, Algebra.smul_def]
-
 /-- **Values on `H_T` span `(O ⧸ a)ⁿ`.** Let `z : G_E → (O ⧸ a)ⁿ` be a cocycle for `ρ` vanishing at
 `γ_*` with a value having a unit coordinate. Then the values of `z` on `H_T` span `(O ⧸ a)ⁿ`. -/
 theorem span_image_sahGroup_eq_top {a : O} {z : (Ω ≃ₐ[E] Ω) → n → O ⧸ Ideal.span {a}}
@@ -234,7 +228,7 @@ theorem span_image_sahGroup_eq_top {a : O} {z : (Ω ≃ₐ[E] Ω) → n → O �
   let := DistribMulAction.compHom (n → O ⧸ Ideal.span {a}) T.ρ
   have smul_eq (g : Ω ≃ₐ[E] Ω) (m : n → O ⧸ Ideal.span {a}) :
       g • m = Matrix.toLin' ((T.ρ g).map π) m := by
-    rw [MulAction.compHom_smul_def, smul_eq_toLin'_map]
+    rw [MulAction.compHom_smul_def, Matrix.Module.smul_eq_toLin'_map]
   have : SMulCommClass (Ω ≃ₐ[E] Ω) (O ⧸ Ideal.span {a}) (n → O ⧸ Ideal.span {a}) :=
     ⟨fun g r m ↦ by rw [smul_eq, smul_eq, map_smul]⟩
   have hc : groupCohomology.IsCocycle₁ z := fun g h ↦ (hz g h).trans (add_comm _ _)
