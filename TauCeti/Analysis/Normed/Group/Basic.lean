@@ -93,6 +93,8 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
   indexed without a maximum, are nonzero.
 * `TauCeti.nonneg_of_forall_norm_lt` -- a constant bound on `‖f x‖` over a ball of positive radius
   is nonnegative.
+* `TauCeti.subsingleton_or_nonneg_of_norm_le` -- a bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has
+  `0 ≤ ε`, unless the domain is a subsingleton.
 * `TauCeti.setOf_exists_norm_sub_le_eq_preimage` -- `{t | ∃ s ∈ S, ‖f t - s‖ ≤ ε}` is the
   preimage under `f` of the union of the closed `ε`-balls about the points of `S`.
 * `Set.Finite.eventually_not_exists_norm_sub_le` -- a point `z` off a finite set `S` satisfies
@@ -322,6 +324,14 @@ theorem nonneg_of_forall_norm_lt {E F : Type*} [SeminormedAddGroup E] [Seminorme
     {f : E → F} {δ B : ℝ} (hδ : 0 < δ) (hf : ∀ x : E, ‖x‖ < δ → ‖f x‖ ≤ B) :
     0 ≤ B :=
   (norm_nonneg _).trans <| hf 0 (by simpa using hδ)
+
+/-- A bound `‖g v‖ ≤ ε * ‖v‖` for every `v` has `0 ≤ ε`, unless the domain is a subsingleton. -/
+theorem subsingleton_or_nonneg_of_norm_le {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {g : E → F} {ε : ℝ} (hε : ∀ v, ‖g v‖ ≤ ε * ‖v‖) : Subsingleton E ∨ 0 ≤ ε := by
+  rcases subsingleton_or_nontrivial E with h | h
+  · exact .inl h
+  · obtain ⟨v, hv⟩ := exists_ne (0 : E)
+    exact .inr (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hε v)) (norm_pos_iff.2 hv))
 
 /-- The set of points at which `f` comes within `ε` of some point of `S` is the preimage under `f`
 of the union of the closed `ε`-balls about the points of `S`. -/

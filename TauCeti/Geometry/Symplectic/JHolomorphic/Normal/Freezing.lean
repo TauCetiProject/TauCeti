@@ -277,10 +277,10 @@ theorem exists_eventually_norm_sub_le_mul_add_of_normalDilation
 variable [FiniteDimensional ℝ V] [MeasurableSpace X] {μ : Measure X}
 
 open AlmostComplexStructure in
-/-- **The cone defect for the normal linearization through that for frozen structures.** Under
-the hypotheses of `TauCeti.exists_eventually_norm_sub_le_mul_of_normalLinearization`, let
-two-vectors `Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with
-`‖Ω x‖ ≤ B`. Then there is a constant `C` such that eventually, for every field `ξ` of
+/-- **The cone defect for the normal linearization through that for frozen structures.** Under the
+hypotheses of `TauCeti.exists_eventually_norm_sub_le_mul_of_normalLinearization`, let two-vectors
+`Ω x` tame `J_N x` with constant `c₀ > 0`, `Ω x (v, J_N x v) ≥ c₀ ‖v‖²`, with `‖Ω x‖ ≤ B`, both
+almost everywhere. Then there is a constant `C` such that eventually, for every field `ξ` of
 two-vectors,
 
 `∫ dist(ξ, cone(J_N)) ≤ (1 + C σ i) ∫ dist(ξ, cone(J_fr i)) + C σ i ∫ ‖ξ‖`. -/
@@ -291,7 +291,8 @@ theorem exists_eventually_integral_infDist_complexLineCone_le_of_normalLineariza
     (hJ_fr : ∀ᶠ i in l, ∀ x v,
       e (J_fr i x v) = normalLinearization J (z₀ i x, (φ x).2) (e v))
     {Ω : X → ⋀[ℝ]^2 V} {c₀ B : ℝ} (hc₀ : 0 < c₀)
-    (hΩ : ∀ x v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫) (hB : ∀ x, ‖Ω x‖ ≤ B) :
+    (hΩ : ∀ᵐ x ∂μ, ∀ v, c₀ * ‖v‖ ^ 2 ≤ ⟪Ω x, ιMulti ℝ 2 ![v, J_N x v]⟫)
+    (hB : ∀ᵐ x ∂μ, ‖Ω x‖ ≤ B) :
     ∃ C, ∀ᶠ i in l, ∀ ξ : X → ⋀[ℝ]^2 V,
       Integrable (fun x ↦ infDist (ξ x) ((J_fr i x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
       Integrable (fun x ↦ ‖ξ x‖) μ →
@@ -303,7 +304,7 @@ theorem exists_eventually_integral_infDist_complexLineCone_le_of_normalLineariza
   refine ⟨2 * B / c₀ * C, ?_⟩
   simpa only [mul_assoc] using
     eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm (μ := μ) hc₀ hΩ hB
-      (by simpa using hσ.const_mul C) hC
+      (by simpa using hσ.const_mul C) (hC.mono fun _ h ↦ .of_forall h)
 
 end Identification
 

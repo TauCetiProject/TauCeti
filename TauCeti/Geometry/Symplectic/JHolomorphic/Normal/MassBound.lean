@@ -180,7 +180,6 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normal
         ((normalCouplingForm (K • ω) A (φ x)).compContinuousLinearMap (e : V →L[ℝ] E × ℂ)),
           ξ x⟫) μ →
       Integrable (fun x ↦ infDist (ξ x) ((Jₐ a x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
-      Integrable (fun x ↦ infDist (ξ x) ((J_N x).complexLineCone : Set (⋀[ℝ]^2 V))) μ →
       c₀ / 2 * ∫ x, ‖ξ x‖ ∂μ ≤ K₁ * ∫ x, ⟪(alternatingFormEquiv V 2).symm
           ((normalCouplingForm (K • ω) A (φ x)).compContinuousLinearMap (e : V →L[ℝ] E × ℂ)),
             ξ x⟫ ∂μ +
@@ -193,7 +192,7 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normal
   obtain ⟨K₁, C, hK₁, h⟩ :=
     exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist
       (μ := μ) hU hJ hJ₀ (hB.prod (isCompact_closedBall (0 : ℂ) R)) (fun p hp ↦ hBU p.1 hp.1) hφ
-      hJₐ hJ_N hc₀ (fun x ↦ (hΩ x).1) fun x ↦ (hΩ x).2
+      hJₐ hJ_N hc₀ (.of_forall fun x ↦ (hΩ x).1) (.of_forall fun x ↦ (hΩ x).2)
   exact ⟨c₀, K₁, C, hc₀, hK₁, h⟩
 
 end TauCeti
