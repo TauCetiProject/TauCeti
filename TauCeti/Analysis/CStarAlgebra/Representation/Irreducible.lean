@@ -195,15 +195,23 @@ theorem IsIrreducible.dense_range_apply (hπ : π.IsIrreducible) {ξ : H} (hξ :
   -- The orbit `{π a ξ}` is a subspace, and its closure is invariant.
   let K : Submodule ℂ H := LinearMap.range
     ((ContinuousLinearMap.apply ℂ H ξ : (H →L[ℂ] H) →ₗ[ℂ] H) ∘ₗ (π : D →ₗ[ℂ] H →L[ℂ] H))
-  have hK : ∀ a, ∀ η ∈ K.topologicalClosure, π a η ∈ K.topologicalClosure := fun a =>
-    Set.MapsTo.closure (by rintro _ ⟨b, rfl⟩; exact ⟨a * b, by simp⟩) (π a).continuous
-  rcases hπ.eq_bot_or_eq_top _ K.isClosed_topologicalClosure hK with h | h
+  have hK : (K : Set H) = Set.range fun a => π a ξ := by ext; simp [K]
+  have hmem (a : D) : π a ξ ∈ K := by
+    rw [← SetLike.mem_coe, hK]
+    exact Set.mem_range_self a
+  have hmaps (a : D) : Set.MapsTo (π a) K K := by
+    rw [hK]
+    rintro _ ⟨b, rfl⟩
+    exact ⟨a * b, by simp⟩
+  rcases hπ.eq_bot_or_eq_top _ K.isClosed_topologicalClosure
+    fun a => (hmaps a).closure (π a).continuous with h | h
   · -- Here `π a ξ = 0` for all `a`, but no nonzero vector is annihilated by the whole range.
     refine (hξ (NonUnitalStarSubalgebra.essentialSubspace_eq_top_iff.1
       hπ.essentialSubspace_range_eq_top ξ ?_)).elim
     rintro _ ⟨a, rfl⟩
-    exact (Submodule.eq_bot_iff _).1 h _ (K.le_topologicalClosure ⟨a, rfl⟩)
-  · exact Submodule.dense_iff_topologicalClosure_eq_top.2 h
+    exact (Submodule.eq_bot_iff _).1 h _ (K.le_topologicalClosure (hmem a))
+  · rw [← hK]
+    exact Submodule.dense_iff_topologicalClosure_eq_top.2 h
 
 /-- A nonzero star representation is irreducible exactly when every nonzero vector is cyclic. -/
 theorem isIrreducible_iff_forall_dense_range_apply :
