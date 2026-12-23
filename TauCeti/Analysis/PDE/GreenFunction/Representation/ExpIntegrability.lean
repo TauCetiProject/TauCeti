@@ -101,18 +101,18 @@ private theorem setLIntegral_ofReal_le_of_forall_le {r R' K : ℝ} (hr : 0 ≤ r
     ∫⁻ t in ball c r, ENNReal.ofReal (F t) ≤ ENNReal.ofReal (8 * π * R' ^ 2 * K) := by
   refine (setLIntegral_mono' measurableSet_ball fun t ht ↦ ENNReal.ofReal_le_ofReal
     (hF t ht)).trans ?_
-  rw [setLIntegral_const, Complex.volume_ball, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
-    ← ENNReal.ofReal_pow hr, ← ENNReal.ofReal_mul (by positivity),
+  rw [setLIntegral_const, ← ofReal_measureReal, Complex.volume_real_ball c hr,
     ← ENNReal.ofReal_mul hK]
   have hr2 : r ^ 2 ≤ R' ^ 2 := pow_le_pow_left₀ hr hrR' 2
   exact ENNReal.ofReal_le_ofReal (by nlinarith [mul_nonneg hK Real.pi_pos.le, sq_nonneg R'])
 
 /-- **The harmonic part.** On the intermediate disc write `v = h - q`, with `h` harmonic and `q` the
-Green potential of `Δv`. If `v ≤ 0` on the circle `sphere c R'` and `v(c) ≥ -A`, Harnack's
-inequality for `-h ≥ 0` gives, at every point `t` of the inner disc `ball c r`,
-`-α v(t) ≤ C_H L + α q(t)` with `C_H = (R' + r) / (R' - r)`, whenever `0 ≤ α` and `α A ≤ L`. -/
+Green potential of `Δv`. If `v` is subharmonic on the disc, `v ≤ 0` on the circle `sphere c R'`
+and `v(c) ≥ -A`, Harnack's inequality for `-h ≥ 0` gives, at every point `t` of the inner disc
+`ball c r`, `-α v(t) ≤ C_H L + α q(t)` with `C_H = (R' + r) / (R' - r)`, whenever `0 ≤ α` and
+`α A ≤ L`. -/
 private theorem neg_mul_le_mul_add_mul_setIntegral {r R' A α L : ℝ} (hrR' : r < R')
-    (hv : ∀ x ∈ closedBall c R', ContDiffAt ℝ 2 v x) (hΔ : ∀ x ∈ ball c R', 0 ≤ Δ v x)
+    (hv : ∀ x ∈ closedBall c R', ContDiffAt ℝ 2 v x) (hsub : SubharmonicOn v (ball c R'))
     (hv0 : ∀ x ∈ sphere c R', v x ≤ 0) (hA : -A ≤ v c) (hα : 0 ≤ α) (hαA : α * A ≤ L)
     {t : ℂ} (ht : t ∈ ball c r) :
     -α * v t ≤ (R' + r) / (R' - r) * L +
@@ -124,16 +124,11 @@ private theorem neg_mul_le_mul_add_mul_setIntegral {r R' A α L : ℝ} (hrR' : r
   obtain ⟨h, hh, hhc, hhv⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere
     (c := c) (r := R') (g := v) fun y hy ↦
       (hv y (sphere_subset_closedBall hy)).continuousAt.continuousWithinAt
-  have hrep := fun a (ha : a ∈ closedBall c R') ↦
-    eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian hv hh hhc hhv ha
-  -- The Green potential of `Δv ≥ 0` is nonnegative, so `h(c) ≥ v(c) ≥ -A`.
-  have hq : 0 ≤ ∫ w in ball c R', planarGreenKernelDisk c R' w c * Δ v w := by
-    refine setIntegral_nonneg_of_ae_restrict ?_
-    filter_upwards [ae_restrict_mem measurableSet_ball,
-      ae_restrict_of_ae (volume.ae_ne c)] with w hw hwc
-    exact mul_nonneg (planarGreenKernelDisk_nonneg (mem_ball_iff_norm.1 hw).le
-      (by simpa using hR'.le) (Ne.symm hwc)) (hΔ w hw)
-  have hhA : -h c ≤ A := by linarith [hrep c (mem_closedBall_self hR'.le)]
+  -- By the comparison principle `v ≤ h`, so `-h(c) ≤ -v(c) ≤ A`.
+  have hvh : v c ≤ h c :=
+    hsub.le_of_le_sphere (fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt) hh hhc
+      (fun x hx ↦ (hhv hx).ge) c (mem_closedBall_self hR'.le)
+  have hhA : -h c ≤ A := by linarith
   -- Harnack's inequality for the nonnegative harmonic function `-h`.
   have hcl : HarmonicContOnCl (-h) (ball c R') :=
     ⟨hh.neg, by rw [closure_ball c hR'.ne']; exact hhc.neg⟩
@@ -153,7 +148,8 @@ private theorem neg_mul_le_mul_add_mul_setIntegral {r R' A α L : ℝ} (hrR' : r
     calc α * -h t ≤ α * ((R' + r) / (R' - r) * A) := mul_le_mul_of_nonneg_left h1 hα
       _ = (R' + r) / (R' - r) * (α * A) := by ring
       _ ≤ (R' + r) / (R' - r) * L := mul_le_mul_of_nonneg_left hαA hCH
-  rw [hrep t (ball_subset_closedBall hht)]
+  rw [eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian hv hh hhc hhv
+    (ball_subset_closedBall hht)]
   linarith
 
 /-- **The Green potential.** For a density `g ≥ 0` on `ball c R'`, continuous on the closed disc,
@@ -322,10 +318,10 @@ theorem setLIntegral_exp_neg_mul_le_of_laplacian_nonneg {r R' R A α : ℝ} (hrR
   have hRR' : 1 < R / R' := (one_lt_div hR').2 hR'R
   have hK1 : 1 ≤ K := Real.one_le_rpow hRR'.le (div_nonneg (by linarith) (by linarith))
   -- By the maximum principle `v ≤ 0` on the closed disc.
+  have hsub : SubharmonicOn v (ball c R) := ContDiffOn.subharmonicOn_of_laplacian_nonneg
+    (fun x hx ↦ (hv x (ball_subset_closedBall hx)).contDiffWithinAt) isOpen_ball hΔ
   have hle : ∀ x ∈ closedBall c R, v x ≤ 0 :=
-    (ContDiffOn.subharmonicOn_of_laplacian_nonneg
-      (fun x hx ↦ (hv x (ball_subset_closedBall hx)).contDiffWithinAt) isOpen_ball
-      hΔ).le_of_le_sphere (fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt)
+    hsub.le_of_le_sphere (fun x hx ↦ (hv x hx).continuousAt.continuousWithinAt)
       (harmonicOnNhd_const 0) continuousOn_const hv0
   rcases le_or_gt α 0 with hα | hα
   · -- For `α ≤ 0` the integrand is at most `1`.
@@ -345,7 +341,7 @@ theorem setLIntegral_exp_neg_mul_le_of_laplacian_nonneg {r R' R A α : ℝ} (hrR
   have hpt : ∀ t ∈ ball c r, Real.exp (-α * v t) ≤
       K * Real.exp (α * ∫ w in ball c R', planarGreenKernelDisk c R' w t * Δ v w) := by
     intro t ht
-    have := neg_mul_le_mul_add_mul_setIntegral hrR' hvR' hΔR'
+    have := neg_mul_le_mul_add_mul_setIntegral hrR' hvR' (hsub.mono (ball_subset_ball hR'R.le))
       (fun x hx ↦ hle x (closedBall_subset_closedBall hR'R.le (sphere_subset_closedBall hx)))
       hA hα.le hαA ht
     rw [hK, Real.rpow_def_of_pos (by linarith), ← Real.exp_add]
