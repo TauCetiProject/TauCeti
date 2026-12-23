@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.MeasureTheory.Function.Lp.Precomposition
+public import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -112,6 +113,31 @@ theorem eLpNorm_comp_inv_smul (u : E → G) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥
     eLpNorm (fun x => u (r⁻¹ • x)) p μ =
       ENNReal.ofReal (|r| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm u p μ := by
   simpa [Set.smul_set_univ₀ hr] using eLpNorm_comp_inv_smul_restrict_smul μ u hr p Set.univ
+
+/-- Composing with `x ↦ a + r • x`, for `r ≠ 0`, scales the `Lᵖ` seminorm against an
+additive Haar measure by `|r⁻¹| ^ (n / p.toReal)`, where `n` is the domain's dimension.
+No measurability assumption on the function is needed, and the factor is `1` at
+`p = 0` and `p = ∞`. -/
+theorem eLpNorm_comp_add_smul (f : E → G) (a : E) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥0∞) :
+    eLpNorm (fun x ↦ f (a + r • x)) p μ =
+      ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm f p μ := by
+  calc
+    _ = ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) *
+        eLpNorm (fun x ↦ f (x + a)) p μ := by
+      simpa only [inv_inv, add_comm] using
+        eLpNorm_comp_inv_smul μ (fun x ↦ f (x + a)) (inv_ne_zero hr) p
+    _ = _ := by rw [eLpNorm_comp_add_right]
+
+/-- An affine change of variables with nonzero scalar slope preserves an `Lᵖ` inequality
+against an additive Haar measure with exactly the same constant, including infinite
+seminorms and exponents `0` and `∞`. The two functions may have different codomains. -/
+theorem eLpNorm_comp_add_smul_le_iff {H : Type*} [TopologicalSpace H] [ContinuousENorm H]
+    (F : E → G) (g : E → H) (a : E) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
+    eLpNorm (fun x ↦ F (a + r • x)) p μ ≤
+        C * eLpNorm (fun x ↦ g (a + r • x)) p μ ↔
+      eLpNorm F p μ ≤ C * eLpNorm g p μ := by
+  rw [eLpNorm_comp_add_smul μ F a hr, eLpNorm_comp_add_smul μ g a hr, mul_left_comm C]
+  exact ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)
 
 /-- **Linear change of variables in the `Lᵖ` seminorm on a set:** composing with a linear
 automorphism `e` multiplies the `Lᵖ` seminorm on `e ⁻¹' s`, against an additive Haar measure, by

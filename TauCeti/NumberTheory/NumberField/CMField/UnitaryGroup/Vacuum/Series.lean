@@ -18,6 +18,12 @@ For a set `A` of finite places, coefficients `c` on `G_f` and a function `y` on 
 `tendstoUniformly_rallisSeries`), is bounded by the sum of the moduli times `sup |y|`
 (`norm_rallisSeries_le`) and is continuous for continuous `y` (`continuous_rallisSeries`); it
 commutes with left translations (`rallisSeries_comp_mul_left`).
+Let `A₂` be disjoint from `A₁ ∪ conj A₁`. On the elements supported on `A₁ ∪ A₂` and its conjugate,
+let `c` be right invariant under `K₀` and multiplicative for disjoint supports. If the moduli of `c`
+are summable at `A₁ ∪ A₂`, and `y` is bounded and fixed by the elements of `K₀` supported on
+`A₁ ∪ A₂` and its conjugate, then the series of `y` at `A₁ ∪ A₂` is the series at `A₁` of its series
+at `A₂` (`rallisSeries_union`). On constant functions the series is multiplication by the sum of the
+coefficients (`rallisSeries_const`).
 The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, `2n < M` and
 `|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
@@ -34,6 +40,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean, commit
 `New.SiegelWeil.rallisSeries`, `New.SiegelWeil.tendstoUniformly_rallisSeries`,
 `New.SiegelWeil.norm_rallisSeries_le`, `New.SiegelWeil.continuous_rallisSeries` and
 `New.SiegelWeil.rallisSeries_comp_mul_left` of `src/Lib/SiegelWeil/UnramifiedSeries/`.
+`rallisSeries_union` and `rallisSeries_const` are adapted from
+leanprover-community/riemann-hypothesis at bc0e48a9c6,
+`src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean` (`New.SiegelWeil.rallisSeries_union`,
+`New.SiegelWeil.rallisSeries_const`), which descends from the same source.
 -/
 
 public section
@@ -60,6 +70,24 @@ theorem rallisSeries_def (c : finiteAdelicUnitaryGroup E ι → ℂ)
     (g : adelicUnitaryGroup E s) :
     rallisSeries c A y g = ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A,
       c (cosetRep q) * y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q)) := (rfl)
+
+/-- The series of translates at `g` is the sum of `u ↦ c(u) y(g (1, u))` over the cosets of
+`K_A`. -/
+theorem rallisSeries_eq_cosetSum (c : finiteAdelicUnitaryGroup E ι → ℂ)
+    (A : Set (HeightOneSpectrum (𝓞 E))) (y : adelicUnitaryGroup E s → ℂ)
+    (g : adelicUnitaryGroup E s) :
+    rallisSeries c A y g =
+      cosetSum (fun u ↦ c u * y (g * adelicUnitaryGroup.ofFinite E s u)) A := by
+  rw [rallisSeries_def, cosetSum_def]
+
+/-- The series of translates of the constant function `a` is the constant
+`(∑_q c(r(q))) · a`. -/
+@[simp]
+theorem rallisSeries_const (c : finiteAdelicUnitaryGroup E ι → ℂ)
+    (A : Set (HeightOneSpectrum (𝓞 E))) (a : ℂ) :
+    rallisSeries c A (fun _ : adelicUnitaryGroup E s ↦ a) = fun _ ↦ cosetSum c A * a := by
+  funext g
+  rw [rallisSeries_def, cosetSum_def, tsum_mul_right]
 
 /-- The series of translates commutes with left translations: applied to `g' ↦ y (x * g')` and
 evaluated at `g`, it is the series of `y` at `x * g`. -/
@@ -119,5 +147,36 @@ theorem norm_rallisSeries_le (g : adelicUnitaryGroup E s) :
 continuous. -/
 theorem continuous_rallisSeries (hy_cont : Continuous y) : Continuous (rallisSeries c A y) :=
   (tendstoUniformly_rallisSeries hc hy).continuous (.of_forall fun _ ↦ by fun_prop)
+
+omit hc hy in
+/-- **Multiplicativity of the series of translates over the places.** Let `A₂` be disjoint from
+`A₁ ∪ conj A₁`, and let `∑_q ‖c(r(q))‖ < ∞` over the cosets of the level at `A₁ ∪ A₂`. On the
+elements supported on `A₁ ∪ A₂` and its conjugate, let `c` be right invariant under `K₀`, and let
+`c(u v) = c(u) c(v)` for `u` supported on `A₁ ∪ conj A₁` and `v` on `A₂ ∪ conj A₂`. If `y` is
+bounded and fixed by the elements of `K₀` supported on `A₁ ∪ A₂` and its conjugate, its series at
+`A₁ ∪ A₂` is the series at `A₁` of its series at `A₂`. -/
+theorem rallisSeries_union {A₁ A₂ : Set (HeightOneSpectrum (𝓞 E))}
+    (h : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂)
+    (hc : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A₁ ∪ A₂) ↦
+      ‖c (cosetRep q)‖)
+    (hc_right : ∀ u ∈ supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)),
+      ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓
+        supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)), c (u * k) = c u)
+    (hc_mul : ∀ u ∈ supportedOn E ι (A₁ ∪ conjPlace ⁻¹' A₁),
+      ∀ v ∈ supportedOn E ι (A₂ ∪ conjPlace ⁻¹' A₂), c (u * v) = c u * c v)
+    (hy : ∀ g, ‖y g‖ ≤ C)
+    (hy_fix : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓
+      supportedOn E ι ((A₁ ∪ A₂) ∪ conjPlace ⁻¹' (A₁ ∪ A₂)),
+        ∀ g, y (g * adelicUnitaryGroup.ofFinite E s k) = y g) :
+    rallisSeries c (A₁ ∪ A₂) y = rallisSeries c A₁ (rallisSeries c A₂ y) := by
+  funext g
+  rw [rallisSeries_eq_cosetSum, cosetSum_union h
+    (fun u hu k hk ↦ by rw [hc_right u hu k hk, map_mul, ← mul_assoc, hy_fix k hk])
+    (summable_norm_rallisSeries_term hc hy g).of_norm, rallisSeries_def]
+  refine tsum_congr fun q₁ ↦ ?_
+  rw [rallisSeries_def, ← tsum_mul_left]
+  refine tsum_congr fun q₂ ↦ ?_
+  rw [hc_mul _ (cosetRep_mem_supportedOn q₁) _ (cosetRep_mem_supportedOn q₂), map_mul, mul_assoc,
+    mul_assoc g]
 
 end TauCeti.finiteAdelicUnitaryGroup

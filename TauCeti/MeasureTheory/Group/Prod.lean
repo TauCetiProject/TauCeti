@@ -50,6 +50,10 @@ product measures without `MeasurableMul₂ G`.
 * `TauCeti.measurePreserving_skew_mul_right`: for right invariant s-finite measures,
   `(x, y) ↦ (x * a, y * g x)` preserves the product measure for measurable `g`; its additive form
   is `TauCeti.measurePreserving_skew_add_right`.
+* `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`: for s-finite measures invariant
+  under inversion, `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves the product measure when `φ` is jointly
+  measurable and every `φ h` preserves the first measure; its additive form is
+  `MeasureTheory.Measure.measurePreserving_prod_apply_neg_neg`.
 * `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_swap_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_mul_prod`, and
@@ -60,6 +64,12 @@ product measures without `MeasurableMul₂ G`.
 
 * D. H. Fremlin, *Measure Theory*, Vol. 4, Torres Fremlin (2003), §443M.
 * G. B. Folland, *A Course in Abstract Harmonic Analysis*, 2nd ed., CRC Press (2016), §2.5.
+* `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` is generalised from the inversion of
+  the measure `du dh` on the fixer `U⁰ ι(U(κ))` of the Bessel frame in the proof of
+  `New.RealPlace.lintegral_lintegral_gramSection_le` in `src/New/Spanning/Bessel/SobolevBound.lean`
+  of leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+  (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026
+  Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -185,3 +195,28 @@ theorem measurePreserving_skew_mul_right {G H : Type*} [MeasurableSpace G] [Mul 
     (Filter.Eventually.of_forall fun x ↦ (measurePreserving_mul_right ν (g x)).map_eq)
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- **Inversion twisted by measure-preserving fibre maps preserves product measures.** Let `ν` on
+`U` and `μ` on `H` be s-finite and invariant under inversion, and let `φ : H → U → U` be jointly
+measurable with every `φ h` preserving `ν`. Then `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves `ν.prod μ`. -/
+@[to_additive measurePreserving_prod_apply_neg_neg
+/-- **Negation twisted by measure-preserving fibre maps preserves product measures.** Let `ν` on
+`U` and `μ` on `H` be s-finite and invariant under negation, and let `φ : H → U → U` be jointly
+measurable with every `φ h` preserving `ν`. Then `(u, h) ↦ (φ h (-u), -h)` preserves `ν.prod μ`. -/]
+theorem measurePreserving_prod_apply_inv_inv {U H : Type*} [MeasurableSpace U]
+    [MeasurableSpace H] [InvolutiveInv U] [MeasurableInv U] [InvolutiveInv H] [MeasurableInv H]
+    {ν : Measure U} {μ : Measure H} [SFinite ν] [SFinite μ] [ν.IsInvInvariant] [μ.IsInvInvariant]
+    {φ : H → U → U} (hmeas : Measurable (Function.uncurry φ))
+    (hν : ∀ h, MeasurePreserving (φ h) ν ν) :
+    MeasurePreserving (fun q : U × H ↦ (φ q.2 q.1⁻¹, q.2⁻¹)) (ν.prod μ) (ν.prod μ) := by
+  have hg : Measurable (Function.uncurry fun (h : H) (u : U) ↦ φ h u⁻¹) :=
+    hmeas.comp (measurable_fst.prodMk (measurable_inv.comp measurable_snd))
+  -- Over `h ↦ h⁻¹`, each fibre is moved by `u ↦ φ h u⁻¹`, which preserves `ν`.
+  have hskew := (measurePreserving_inv μ).skew_product (μc := ν) (μd := ν) hg
+    (.of_forall fun h ↦ ((hν h).comp (measurePreserving_inv ν)).map_eq)
+  convert measurePreserving_swap.comp (hskew.comp measurePreserving_swap) using 1
+  ext q <;> simp
+
+end MeasureTheory.Measure

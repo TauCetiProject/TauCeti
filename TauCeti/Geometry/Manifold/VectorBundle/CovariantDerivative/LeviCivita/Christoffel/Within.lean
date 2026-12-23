@@ -150,9 +150,9 @@ theorem _root_.ContDiffWithinAt.christoffelSecondKindWithin [CompleteSpace E] {s
 
 section Holder
 
--- Use the canonical bilinear-space instances cached for jet regularity: synthesizing the metric on
--- the next operator-space layer, where the derivative of the metric lives, fails otherwise.
-attribute [local instance] christoffelBilinearNormedAddCommGroup christoffelBilinearNormedSpace
+-- Use the cached canonical bilinear-space instances: synthesizing the metric on the next
+-- operator-space layer, where the derivative of the metric lives, fails otherwise.
+attribute [local instance] bilinearFormNormedAddCommGroup bilinearFormNormedSpace
 
 /-- **Hölder continuity of the Christoffel symbols of a `C^{1,α}` metric.** On a Banach space, let
 `s` be convex, and let a field of bilinear forms `g` be `C¹` within `s` at a point `x ∈ s` where

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
 public import TauCeti.Geometry.RicciFlow.Scalar.QuadraticScalarCurvatureDecay
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 import TauCeti.Topology.MetricSpace.ProperSpace
 
 /-!
