@@ -23,34 +23,46 @@ open CategoryTheory CategoryTheory.Limits
 namespace TauCeti.ExactStructure
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
-  {E : ExactStructure C} {I : Type*} {F : I → C} {s : Set I} {X : C}
+  {E : ExactStructure C} {P : ObjectProperty C} {I : Type*} {F : I → C} {s : Set I} {X : C}
 
 /-- A nonzero filtered object surjects onto an allowed factor. -/
-theorem hasFiniteFlag.exists_epi_ofObjOn (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X)
-    (hx : ¬ IsZero X) : ∃ i ∈ s, ∃ f : X ⟶ F i, Epi f := by
+theorem hasFiniteFlag.exists_epi (h : E.hasFiniteFlag P X)
+    (hx : ¬ IsZero X) : ∃ Y, P Y ∧ ∃ f : X ⟶ Y, Epi f := by
   revert hx
-  refine h.induction_on (motive := fun X ↦ ¬ IsZero X → ∃ i ∈ s, ∃ f : X ⟶ F i, Epi f)
+  refine h.induction_on (motive := fun X ↦ ¬ IsZero X → ∃ Y, P Y ∧ ∃ f : X ⟶ Y, Epi f)
     (fun hz hn ↦ (hn hz).elim) ?_
   · intro S hS _ hY _
-    obtain ⟨i, hi, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff F).mp hY
     have := (E.isKernelCokernelPair S hS).epi_g
-    exact ⟨i, hi, S.g ≫ e.hom, inferInstance⟩
+    exact ⟨S.X₃, hY, S.g, inferInstance⟩
 
 /-- A nonzero filtered object contains an allowed factor as a subobject. -/
-theorem hasFiniteFlag.exists_mono_ofObjOn (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X)
-    (hx : ¬ IsZero X) : ∃ i ∈ s, ∃ f : F i ⟶ X, Mono f := by
+theorem hasFiniteFlag.exists_mono (h : E.hasFiniteFlag P X)
+    (hx : ¬ IsZero X) : ∃ Y, P Y ∧ ∃ f : Y ⟶ X, Mono f := by
   revert hx
-  refine h.induction_on (motive := fun X ↦ ¬ IsZero X → ∃ i ∈ s, ∃ f : F i ⟶ X, Mono f)
+  refine h.induction_on (motive := fun X ↦ ¬ IsZero X → ∃ Y, P Y ∧ ∃ f : Y ⟶ X, Mono f)
     (fun hz hn ↦ (hn hz).elim) ?_
   · intro S hS ih hY _
     have hp := E.isKernelCokernelPair S hS
     by_cases hz : IsZero S.X₁
     · have : IsIso S.g :=
         CokernelCofork.IsColimit.isIso_π _ hp.gIsCokernel (hz.eq_of_src _ _)
-      obtain ⟨i, hi, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff F).mp hY
-      exact ⟨i, hi, e.inv ≫ inv S.g, inferInstance⟩
-    · obtain ⟨i, hi, f, hf⟩ := ih hz
+      exact ⟨S.X₃, hY, inv S.g, inferInstance⟩
+    · obtain ⟨Y, hY, f, hf⟩ := ih hz
       have := hp.mono_f
-      exact ⟨i, hi, f ≫ S.f, inferInstance⟩
+      exact ⟨Y, hY, f ≫ S.f, inferInstance⟩
+
+/-- A nonzero filtered object surjects onto an allowed factor. -/
+theorem hasFiniteFlag.exists_epi_ofObjOn (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X)
+    (hx : ¬ IsZero X) : ∃ i ∈ s, ∃ f : X ⟶ F i, Epi f := by
+  obtain ⟨Y, hY, f, hf⟩ := h.exists_epi hx
+  obtain ⟨i, hi, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff F).mp hY
+  exact ⟨i, hi, f ≫ e.hom, inferInstance⟩
+
+/-- A nonzero filtered object contains an allowed factor as a subobject. -/
+theorem hasFiniteFlag.exists_mono_ofObjOn (h : E.hasFiniteFlag (ObjectProperty.ofObjOn F s) X)
+    (hx : ¬ IsZero X) : ∃ i ∈ s, ∃ f : F i ⟶ X, Mono f := by
+  obtain ⟨Y, hY, f, hf⟩ := h.exists_mono hx
+  obtain ⟨i, hi, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff F).mp hY
+  exact ⟨i, hi, e.inv ≫ f, inferInstance⟩
 
 end TauCeti.ExactStructure
