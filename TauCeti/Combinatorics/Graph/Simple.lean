@@ -727,13 +727,11 @@ theorem image_val_toOfSimpleGraphFinset (S : Finset V) :
 @[simp]
 theorem toOfSimpleGraphFinset_map_val
     (S : Finset (Graph.ofSimpleGraph G).vertexSet) :
-    G.toOfSimpleGraphFinset (S.map ⟨Subtype.val, Subtype.val_injective⟩) = S := by
+    G.toOfSimpleGraphFinset (S.map (Function.Embedding.subtype _)) = S := by
   rw [toOfSimpleGraphFinset, Finset.map_map]
   have h :
-      (⟨Subtype.val, Subtype.val_injective⟩ :
-          (Graph.ofSimpleGraph G).vertexSet ↪ V).trans
-        G.ofSimpleGraphVertexEquiv.toEmbedding =
-          Function.Embedding.refl _ := by
+      (Function.Embedding.subtype _).trans G.ofSimpleGraphVertexEquiv.toEmbedding =
+        Function.Embedding.refl _ := by
     ext x
     have hx := G.ofSimpleGraphVertexEquiv.apply_symm_apply x
     rw [G.ofSimpleGraphVertexEquiv_symm_apply] at hx
