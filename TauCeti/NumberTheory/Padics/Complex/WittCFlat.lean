@@ -77,10 +77,6 @@ scoped instance : IsScalarTower ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))
   IsScalarTower.of_algebraMap_eq fun x ↦
     (TauCeti.WittVector.map_padicIntHom p (algebraMap _ (CFlat p)) x).symm
 
-scoped instance : SMulCommClass ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))
-    (WittVector p (CFlat p)) :=
-  ⟨fun a r x ↦ by simp only [Algebra.smul_def]; ring⟩
-
 /-- `B_dR` is an `A_inf`-algebra, through `A_inf → B_dR⁺ → B_dR`. -/
 scoped instance bDeRhamAlgebraAinf :
     Algebra (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (BDeRham 𝓞_ℂ_[p] p) :=
