@@ -23,6 +23,7 @@ planes are removed from the exchange identity of Determinants 3.6.
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.hasFiniteMoments_realZeroTerm`: it keeps finite moments.
 * `TauCeti.IsotropicSplitting.realZeroTerm_eq_of_ι_eq`: the real zero term depends only on the core
   embedding and the span of the isotropic frame `k`, not on the measure used for the slices.
 * `TauCeti.IsotropicSplitting.realZeroTerm_reindex`: reindexing the frames does not change it.
@@ -102,6 +103,15 @@ theorem realZeroTerm_def :
           exact (D.homSource T).zeroTerm_ne_zero W μ hθ.isLatticeInvariant h₄ h₇ hθ₀
             hθ.ne_zero)).slice 0 :=
   (rfl)
+
+/-- **The real zero term keeps finite moments**: the real zero term of a Fock vector with finite
+moments has finite moments. -/
+theorem hasFiniteMoments_realZeroTerm
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
+    (hv : Fock.HasFiniteMoments v) :
+    Fock.HasFiniteMoments (realZeroTerm W h₄ h₇ hD T μ hθ hθ₀ v) := by
+  rw [realZeroTerm_def]
+  exact Fock.MixedModel.hasFiniteMoments_slice _ 0 hv
 
 /-- **The real zero term depends only on `ι` and the span of `k`**: if a base-adapted splitting
 `D'` of `V` over `V₀` has the core embedding of `D` and `k'ᴴ J k = 0`, it has the real zero term of
