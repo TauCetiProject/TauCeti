@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
-import Mathlib.AlgebraicTopology.ModelCategory.Instances
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.BaseChange
 import TauCeti.AlgebraicTopology.SimplicialSet.Fiber.HomotopyEquivalence
 

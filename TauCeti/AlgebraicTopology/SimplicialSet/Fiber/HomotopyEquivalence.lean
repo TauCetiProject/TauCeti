@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
-import Mathlib.AlgebraicTopology.ModelCategory.Instances
 import TauCeti.AlgebraicTopology.SimplicialSet.GraphFactorization
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Constructions
 
@@ -123,11 +122,11 @@ theorem isHomotopyEquivalenceOver_of_isWeakHomotopyEquivalence [KanComplex X] [K
     IsHomotopyEquivalenceOver p q f := by
   -- Factor the graph of `f` as an anodyne extension followed by a Kan fibration, as in
   -- `RightFibration/Whitehead.lean`. Both projections are trivial fibrations.
-  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := exists_graph_factorization_of_wfs
-    anodyneExtensions (fibrations SSet.{u}) (mem_fibrations p) (mem_fibrations q) hf
-    fun a ha i hi hia ↦ by
-      have : Fibration a := ⟨ha⟩
-      exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia
+  obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := hasGraphFactorization_iff.1
+    (exists_graph_factorization_of_wfs anodyneExtensions (fibrations SSet.{u})
+      (mem_fibrations p) (mem_fibrations q) hf fun a ha i hi hia ↦ by
+        have : Fibration a := ⟨ha⟩
+        exact rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hia)
   have : Fibration b := ⟨hb⟩
   exact isHomotopyEquivalenceOver_of_section i a b hia hib w ha
     (rlp_monomorphisms_of_isWeakHomotopyEquivalence_comp hi.isWeakHomotopyEquivalence hib)

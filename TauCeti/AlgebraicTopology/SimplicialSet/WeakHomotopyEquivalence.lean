@@ -323,33 +323,11 @@ lemma isWeaklyContractible_iff_isWeakHomotopyEquivalence {K : SSet.{u}} (p : K �
       have H' := H.precomp (const x : Δ[0] ⟶ K)
       rw [← Category.assoc, ← Category.assoc, hx, Category.id_comp, Category.id_comp] at H'
       exact ⟨H'⟩
-  · obtain ⟨x⟩ := IsWeakHomotopyEquivalence.nonempty p
-    refine ⟨evalAt x Z, ⟨.ofEq (congrArg _ (constMaps_evalAt K x Z))⟩, ?_⟩
-    -- Write `M = Fun(K, Z)`. Both `evalAt x Z ≫ constMaps K Z` and `𝟙 M` are adjoint to maps
-    -- `K ⟶ Fun(M, Z)`: the evaluation map `E` and its precomposite with the constant map at `x`.
-    let M := (ihom K).obj Z
-    let E : K ⟶ (ihom M).obj Z := curry ((β_ M K).hom ≫ (ihom.ev K).app Z)
-    -- Since `p` is a weak homotopy equivalence, `E` is homotopic to a map through `Δ[0]`, which
-    -- is unchanged by precomposition with the constant map at `x`.
-    obtain ⟨H⟩ : Nonempty (Homotopy (const x ≫ E) E) := by
-      obtain ⟨h, ⟨H⟩⟩ := IsWeakHomotopyEquivalence.exists_homotopy p E
-      have hc : (const x : K ⟶ K) ≫ p = p := stdSimplex.isTerminalObj₀.hom_ext _ _
-      have H' := H.precomp (const x : K ⟶ K)
-      rw [← Category.assoc, hc] at H'
-      obtain ⟨H'⟩ := H'.nonempty_symm
-      exact H'.nonempty_trans H
-    -- Transposing this homotopy across the braiding `K ⊗ M ≅ M ⊗ K` gives the required homotopy.
-    have H' := H.ihomSwap
-    have h₁ : ihomSwapEquiv M K Z E = 𝟙 M := by
-      rw [ihomSwapEquiv_apply, uncurry_curry,
-        SymmetricCategory.symmetry_assoc, ← uncurry_id_eq_ev, curry_uncurry]
-    have h₂ : ihomSwapEquiv M K Z (const x ≫ E) = evalAt x Z ≫ constMaps K Z := by
-      have hs : (β_ K M).hom ≫ M ◁ const x ≫ (β_ M K).hom = snd K M ≫ lift (const x) (𝟙 M) := by
-        ext : 1 <;> simp
-      rw [ihomSwapEquiv_apply, evalAt_constMaps, uncurry_natural_left, uncurry_curry, evalAt_eq,
-        reassoc_of% hs]
-    rw [h₁, h₂] at H'
-    exact ⟨H'⟩
+  · -- The constant maps out of `K` are those out of `Δ[0]`, restricted along `p`.
+    obtain ⟨g, ⟨H₁⟩, ⟨H₂⟩⟩ := IsWeaklyContractible.exists_homotopyInverse (K := Δ[0]) Z
+    have := IsWeakHomotopyEquivalence.of_homotopy _ H₁ H₂
+    rw [← isWeakHomotopyEquivalence_iff_exists_homotopy_inverse, ← constMaps_pre K p Z]
+    infer_instance
 
 /-- The map from a weakly contractible simplicial set to `Δ[0]` is a weak homotopy equivalence. -/
 instance {K : SSet.{u}} [IsWeaklyContractible K] (p : K ⟶ Δ[0]) :

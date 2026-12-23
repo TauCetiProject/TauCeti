@@ -23,7 +23,7 @@ This is used for the right and the left anodyne extensions in
 extensions in `TauCeti/AlgebraicTopology/SimplicialSet/Fiber/HomotopyEquivalence.lean`.
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -40,6 +40,14 @@ def HasGraphFactorization (W F : MorphismProperty SSet.{u})
     (p : X ⟶ S) (q : Y ⟶ S) (f : X ⟶ Y) : Prop :=
   ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
     i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧ W i ∧ F b
+
+/-- A graph factorization consists of a simplicial set `T` with maps `i`, `a` and `b` as described
+in `SSet.HasGraphFactorization`. -/
+lemma hasGraphFactorization_iff {W F : MorphismProperty SSet.{u}} :
+    HasGraphFactorization W F p q f ↔
+      ∃ (T : SSet.{u}) (i : X ⟶ T) (a : T ⟶ X) (b : T ⟶ Y),
+        i ≫ a = 𝟙 X ∧ i ≫ b = f ∧ b ≫ q = a ≫ p ∧ (monomorphisms SSet.{u}).rlp a ∧ W i ∧ F b :=
+  Iff.rfl
 
 /-- Suppose that every map factors as a map in `W` followed by one in `F`, as for a weak
 factorization system, and that `F` is stable under base change and composition. Then a map `f` over

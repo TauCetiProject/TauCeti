@@ -72,6 +72,7 @@ noncomputable def ihomSwap (H : Homotopy f g) :
     (by rw [ihomSwapEquiv_apply, Homotopy.h₀]) (by rw [ihomSwapEquiv_apply, Homotopy.h₁])
 
 /-- The exchanged homotopy is obtained by uncurrying, braiding and currying. -/
+@[simp]
 lemma ihomSwap_h (H : Homotopy f g) :
     H.ihomSwap.h = (H.uncurry.precomp (β_ K X).hom).curry.h :=
   (rfl)

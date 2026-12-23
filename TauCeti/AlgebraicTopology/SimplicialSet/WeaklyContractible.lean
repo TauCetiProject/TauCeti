@@ -17,7 +17,6 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Monoidal.Closed.Cartesian
 public import TauCeti.CategoryTheory.Monoidal.Closed.Swap
-import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 
 /-!
 # Weakly contractible simplicial sets
