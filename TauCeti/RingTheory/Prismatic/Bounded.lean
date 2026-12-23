@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.ProjectiveIdeal
 import TauCeti.RingTheory.Ideal.Dual
-import TauCeti.RingTheory.Ideal.Quotient.Regular
 
 /-!
 # Classical completeness of bounded prisms
@@ -24,8 +23,6 @@ take the place of division by a local generator, so no localization is needed.
 ## Main results
 
 * `TauCeti.Prism.isAdicComplete_ideal`: every prism is classically `J`-adically complete.
-* `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_ideal_pow`: for a transversal prism,
-  `B ⧸ J ^ n` has no `p`-torsion.
 * `TauCeti.Prism.IsBounded.exists_forall_pow_mul_mem_pow`: for a bounded prism, a power of `p` kills
   the `p`-power torsion of `B ⧸ J ^ n`.
 * `TauCeti.Prism.IsBounded.isAdicComplete_quotient_ideal_pow`: for a bounded prism, `B ⧸ J ^ n` is
@@ -60,21 +57,13 @@ theorem isBounded_iff_exists_forall_pow_mul_mem :
   simp only [P.isBounded_iff, Ideal.Quotient.mk_surjective.forall, forall_exists_index, h]
   exact exists_congr fun _ ↦ forall_comm
 
-/-- For a transversal prism `(B, J)`, `p` is a nonzerodivisor on every quotient `B ⧸ J ^ n`. -/
-theorem IsTransversal.isLeftRegular_natCast_quotient_ideal_pow {P : Prism p B}
-    (h : P.IsTransversal) (n : ℕ) : IsLeftRegular (p : B ⧸ P.ideal ^ n) := by
-  have hp := P.isTransversal_iff.1 h
-  rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.isLeftRegular_mk_iff] at hp ⊢
-  intro x hx
-  simpa using P.ideal.pow_mul_mem_pow_of_forall_mul_mem (c := 1) (by simpa using hp) n hx
-
 namespace IsBounded
 
 variable {P}
 
 /-- **Bounded torsion modulo `J ^ n`** (Bhatt and Scholze, Lemma 3.7(2) for `M = B`). For a bounded
-prism `(B, J)` and every `n`, the `p`-power torsion of `B ⧸ J ^ n` is killed by a power of `p`; if
-`p ^ k` works for `n = 1`, then `p ^ (k * n)` works for `n`. -/
+prism `(B, J)` there is a `k` such that `p ^ (k * n)` kills the `p`-power torsion of `B ⧸ J ^ n` for
+every `n`. -/
 theorem exists_forall_pow_mul_mem_pow (h : P.IsBounded) :
     ∃ k : ℕ, ∀ n m x, (p : B) ^ m * x ∈ P.ideal ^ n → (p : B) ^ (k * n) * x ∈ P.ideal ^ n := by
   obtain ⟨k, hk⟩ := P.isBounded_iff_exists_forall_pow_mul_mem.1 h

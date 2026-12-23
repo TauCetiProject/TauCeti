@@ -12,6 +12,7 @@ import TauCeti.RingTheory.PowerSeries.QInteger
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.Prismatic.Bounded
 import TauCeti.RingTheory.Prismatic.QDeRham
+import TauCeti.RingTheory.Prismatic.Transversal
 
 /-!
 # Checks for the ideal of the `q`-de Rham prism
