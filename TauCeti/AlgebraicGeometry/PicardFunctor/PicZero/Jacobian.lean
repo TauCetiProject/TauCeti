@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.ComponentBase
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
-import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero
+import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero.Basic
 
 /-!
 # The Jacobian of a curve over a field
