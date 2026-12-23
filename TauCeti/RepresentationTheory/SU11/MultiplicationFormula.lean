@@ -10,22 +10,27 @@ public import TauCeti.RepresentationTheory.SU11.MatrixElement
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CoshLaw
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
-import TauCeti.RepresentationTheory.SU11.AdditionTheorem
 
 /-!
 # The multiplication formulas for the matrix elements of `SU(1,1)`
 
-At the weights `0`, the Legendre addition theorem
-(`TauCeti.SU11.hasSum_boostMatrixElement_zero_zero_addition`) expands
-`φ ↦ 𝔓^τ_{00}(arcosh x(φ))`, with `x(φ) = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`, as a Fourier
-series in `φ` whose coefficients are the products `𝔓^τ_{0k}(cosh t₁) 𝔓^τ_{k0}(cosh t₂)`. Reading
-off a Fourier coefficient gives the multiplication formula; changing the variable from `φ` to the
-boost parameter `s` of the product, `cosh s = x(φ)`, gives the product formula of the Legendre
-functions `P_τ(cosh t) = 𝔓^τ_{00}(cosh t)` with the triangle kernel.
+The matrix of `T(b_{t₁} g(φ, t₂, 0))`, for the principal series `T = principalSeries τ e`, is the
+product of the matrices of `T(b_{t₁})` and `T(g(φ, t₂, 0))`
+(`ContRepresentation.hasSum_matrixElement_mul`), so `e^{ieφ/2} D_{m'm}(b_{t₁} g(φ, t₂, 0))` is a
+Fourier series in `φ` whose coefficients are the products
+`𝔓^τ_{m',k-e/2}(cosh t₁) 𝔓^τ_{k-e/2,m}(cosh t₂)`. Reading off a Fourier coefficient gives the
+multiplication formula. At the weights `0` the matrix element is `𝔓^τ_{00}(arcosh x(φ))`, with
+`x(φ) = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ` (`TauCeti.SU11.cosh_of_boost_mul_euler`);
+changing the variable from `φ` to the boost parameter `s` of the product, `cosh s = x(φ)`, gives
+the product formula of the Legendre functions `P_τ(cosh t) = 𝔓^τ_{00}(cosh t)` with the triangle
+kernel.
 
 ## Main results
 
-* `TauCeti.SU11.boostMatrixElement_mul_boostMatrixElement`: the multiplication formula
+* `TauCeti.SU11.boostMatrixElement_mul_boostMatrixElement_eq_integral_matrixElement`: the
+  multiplication formula for all weights, `𝔓^τ_{m',k-e/2}(cosh t₁) 𝔓^τ_{k-e/2,m}(cosh t₂)` as a
+  Fourier coefficient of `φ ↦ D_{m'm}(b_{t₁} g(φ, t₂, 0))`.
+* `TauCeti.SU11.boostMatrixElement_mul_boostMatrixElement`: at the weights `0`,
   `𝔓^τ_{0k}(cosh t₁) 𝔓^τ_{k0}(cosh t₂) = (2π)⁻¹ ∫₀^{2π} e^{-ikφ} 𝔓^τ_{00}(x(φ)) dφ`, the argument
   written as `cosh` of the boost parameter `arcosh x(φ)`.
 * `TauCeti.SU11.boostMatrixElement_zero_zero_mul_boostMatrixElement_zero_zero`: at `k = 0`, the
@@ -47,7 +52,7 @@ The statements and proofs are adapted from B. Braams, `lean-SFVK`
 
 public noncomputable section
 
-open Complex MeasureTheory Set
+open Complex ContRepresentation MeasureTheory Set
 open scoped Real
 
 namespace TauCeti.SU11
@@ -57,7 +62,55 @@ local notation "𝕋" => AddCircle (2 * π)
 
 local instance multiplicationTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
-/-- **Multiplication formula** (Vilenkin–Klimyk, Vol. 1, §6.6.3 (1)–(8)):
+/-- **Multiplication formula** (Vilenkin–Klimyk, Vol. 1, §6.6.3 (1)–(8)): for every degree
+`τ ∈ ℂ`, the weights `m' = n' - e/2`, `m = n - e/2`, `k - e/2` and all real `t₁`, `t₂`,
+`𝔓^τ_{m',k-e/2}(cosh t₁) 𝔓^τ_{k-e/2,m}(cosh t₂)` is the Fourier coefficient
+`(2π)⁻¹ ∫₀^{2π} e^{-i(k - e/2)φ} D_{m'm}(b_{t₁} g(φ, t₂, 0)) dφ` of the matrix element
+`D_{m'm}` of the principal series `T = TauCeti.SU11.principalSeries τ e`. -/
+theorem boostMatrixElement_mul_boostMatrixElement_eq_integral_matrixElement (τ : ℂ) (e : Fin 2)
+    (n' n k : ℤ) (t₁ t₂ : ℝ) :
+    boostMatrixElement τ (n' - (e : ℕ) / 2) (k - (e : ℕ) / 2) t₁ *
+        boostMatrixElement τ (k - (e : ℕ) / 2) (n - (e : ℕ) / 2) t₂ =
+      ((2 * π : ℝ) : ℂ)⁻¹ * ∫ φ in (0 : ℝ)..2 * π,
+        exp (-((((k - (e : ℕ) / 2 : ℝ) * φ : ℝ) : ℂ) * I)) *
+          matrixElement (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π)) n' n
+            (boost t₁ * euler φ t₂ 0) := by
+  set c : ℤ → ℂ := fun j ↦ boostMatrixElement τ (n' - (e : ℕ) / 2) (j - (e : ℕ) / 2) t₁ *
+    boostMatrixElement τ (j - (e : ℕ) / 2) (n - (e : ℕ) / 2) t₂
+  set D : ℝ → ℂ := fun φ ↦ matrixElement (principalSeries τ e)
+    (AddCircle.fourierBasis (T := 2 * π)) n' n (boost t₁ * euler φ t₂ 0)
+  -- the matrix of `T(b_{t₁} g(φ, t₂, 0))` is the product of those of `T(b_{t₁})` and
+  -- `T(g(φ, t₂, 0))`; the phase `e^{ieφ/2}` makes it a `2π`-periodic Fourier series in `φ`
+  have hD (φ : ℝ) : HasSum (fun j : ℤ ↦ AddCircle.fourier j (φ : 𝕋) • c j)
+      (exp (((((e : ℕ) / 2 : ℝ) * φ : ℝ) : ℂ) * I) * D φ) := by
+    refine ((hasSum_matrixElement_mul (principalSeries τ e) (AddCircle.fourierBasis (T := 2 * π))
+      n' n (boost t₁) (euler φ t₂ 0)).mul_left _).congr_fun fun j ↦ ?_
+    have hexp : exp ((j : ℂ) * (φ : ℂ) * I) = exp (((((e : ℕ) / 2 : ℝ) * φ : ℝ) : ℂ) * I) *
+        exp ((((j - (e : ℕ) / 2 : ℝ) * φ : ℝ) : ℂ) * I) := by
+      rw [← exp_add]
+      congr 1
+      push_cast
+      ring
+    rw [AddCircle.fourier_coe_two_pi, smul_eq_mul, principalSeries_matrixElement_boost,
+      principalSeries_matrixElement_euler_eq, mul_zero, add_zero, hexp]
+    ring
+  let f : 𝕋 → ℂ := fun x ↦ ∑' j : ℤ, AddCircle.fourier j x • c j
+  have hf (x : 𝕋) : HasSum (fun j : ℤ ↦ AddCircle.fourier j x • c j) (f x) := by
+    obtain ⟨φ, rfl⟩ := QuotientAddGroup.mk_surjective x
+    exact (hD φ).summable.hasSum
+  -- the Fourier coefficients of `f` are the products `c j`, unfolded at `j = k`
+  refine (congrFun (AddCircle.fourierCoeff_eq_of_hasSum hf) k).symm.trans ?_
+  rw [AddCircle.fourierCoeff_eq_intervalIntegral f k 0, zero_add, real_smul, ofReal_div, ofReal_one,
+    one_div]
+  congr 1
+  refine intervalIntegral.integral_congr fun φ _ ↦ ?_
+  simp only [f]
+  rw [(hD φ).tsum_eq, AddCircle.fourier_coe_two_pi, smul_eq_mul, ← mul_assoc, ← exp_add]
+  congr 2
+  push_cast
+  ring
+
+/-- **Multiplication formula at the weights `0`** (Vilenkin–Klimyk, Vol. 1, §6.6.3 (1)–(8)):
 `𝔓^τ_{0k}(cosh t₁) 𝔓^τ_{k0}(cosh t₂) = (2π)⁻¹ ∫₀^{2π} e^{-ikφ} 𝔓^τ_{00}(x(φ)) dφ` with
 `x(φ) = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ ≥ 1`, written as `cosh` of the boost parameter
 `arcosh x(φ)`, for every degree `τ ∈ ℂ` and all real `t₁`, `t₂`. -/
@@ -68,35 +121,19 @@ theorem boostMatrixElement_mul_boostMatrixElement (τ : ℂ) (k : ℤ) (t₁ t�
           boostMatrixElement τ 0 0
             (Real.arcosh (Real.cosh t₁ * Real.cosh t₂ +
               Real.sinh t₁ * Real.sinh t₂ * Real.cos φ)) := by
-  let f : 𝕋 → ℂ := fun φ => boostMatrixElement τ 0 0
-    (Real.arcosh (Real.cosh t₁ * Real.cosh t₂ +
-      Real.sinh t₁ * Real.sinh t₂ * (AddCircle.fourier 1 φ).re))
-  let c : ℤ → ℂ := fun j => boostMatrixElement τ 0 j t₁ * boostMatrixElement τ j 0 t₂
-  have hf (φ : 𝕋) : HasSum (fun j : ℤ => AddCircle.fourier j φ • c j) (f φ) := by
-    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective φ
-    have hv : f (x : 𝕋) = boostMatrixElement τ 0 0 (Real.arcosh
-        (Real.cosh t₁ * Real.cosh t₂ + Real.sinh t₁ * Real.sinh t₂ * Real.cos x)) := by
-      simp only [f]
-      rw [AddCircle.fourier_coe_two_pi, Int.cast_one, one_mul, exp_ofReal_mul_I_re]
-    rw [hv]
-    refine (hasSum_boostMatrixElement_zero_zero_addition τ t₁ t₂ x).congr_fun fun j => ?_
-    rw [AddCircle.fourier_coe_two_pi, smul_eq_mul, ofReal_mul, ofReal_intCast]
-    simp only [c]
-    ring
-  -- the Fourier coefficients of `f` are the products `c j`, unfolded at `j = k`
-  have hc : AddCircle.fourierCoeff f k =
-      boostMatrixElement τ 0 k t₁ * boostMatrixElement τ k 0 t₂ :=
-    congrFun (AddCircle.fourierCoeff_eq_of_hasSum hf) k
-  rw [← hc,
-    AddCircle.fourierCoeff_eq_intervalIntegral f k 0, zero_add, real_smul, ofReal_div, ofReal_one,
-    one_div]
+  have h := boostMatrixElement_mul_boostMatrixElement_eq_integral_matrixElement τ 0 0 0 k t₁ t₂
+  -- at `e = 0` and `n' = n = 0` the weights are `0` and `k`
+  simp only [Int.cast_zero, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod, CharP.cast_eq_zero,
+    zero_div, sub_zero] at h
+  rw [h]
   congr 1
-  refine intervalIntegral.integral_congr fun x _ => ?_
-  simp only [f, AddCircle.fourier_coe_two_pi, Int.cast_one, one_mul, exp_ofReal_mul_I_re,
-    Int.cast_neg]
-  push_cast
-  congr 1
-  ring_nf
+  refine intervalIntegral.integral_congr fun φ _ ↦ ?_
+  -- the matrix element at `b_{t₁} g(φ, t₂, 0) = g(α, t, γ)` is `𝔓^τ_{00}(cosh t)`
+  obtain ⟨α, t, γ, -, ht, -, hg⟩ := exists_euler_eq (boost t₁ * euler φ t₂ 0)
+  rw [← hg, principalSeries_matrixElement_euler_eq,
+    ← cosh_of_boost_mul_euler t₁ t₂ φ α t γ hg.symm, Real.arcosh_cosh ht]
+  simp only [Int.cast_zero, Fin.isValue, Fin.coe_ofNat_eq_mod, Nat.zero_mod, CharP.cast_eq_zero,
+    zero_div, sub_zero, zero_mul, add_zero, ofReal_zero, exp_zero, one_mul]
 
 /-- **Product formula on the half period** (Vilenkin–Klimyk, Vol. 1, §6.6.3): for every degree
 `τ ∈ ℂ` and all real `t₁`, `t₂`,
