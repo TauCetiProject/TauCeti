@@ -190,15 +190,12 @@ private lemma extendOfIso_trans_constant {W : Set M} (hW : IsOpen W) {N N' : Mod
   simp only [extendOfIso]
   rw [TopPair.twistedHomologyComplIsoOfRestrictIso_trans, Iso.trans_inv, hJ, ← uliftIntHom_comp,
     TopPair.singularHomologyCoefficientMap_comp, Category.assoc]
-  -- Substitute `hc'` and cancel `c.hom ≫ c.inv` by hand, for the same reason: the goal mentions
-  -- twisted homology of `P` with the constant system on `M`. The chain is `reassoc_of% hc'`,
-  -- `singularHomologyCoefficientMap_comp_assoc`, `Iso.hom_inv_id`,
-  -- `singularHomologyCoefficientMap_id` and `Category.id_comp`.
+  -- Substitute `hc'` and cancel `c.hom` against `c.inv` by hand, for the same reason: the goal
+  -- mentions twisted homology of `P` with the constant system on `M`. The chain is
+  -- `reassoc_of% hc'` and `singularHomologyCoefficientMap_hom_inv_id_assoc`.
   refine congrArg (_ ≫ ·) ((congrArg (_ ≫ ·) ((reassoc_of% hc') _)).trans ?_)
-  exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans <|
-    (TopPair.singularHomologyCoefficientMap_comp_assoc c.hom c.inv P k _).symm.trans <|
-    (congrArg (· ≫ _) ((congrArg (P.singularHomologyCoefficientMap · k) c.hom_inv_id).trans
-      (TopPair.singularHomologyCoefficientMap_id P k))).trans (Category.id_comp _)
+  exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans
+    (TopPair.singularHomologyCoefficientMap_hom_inv_id_assoc c P k _)
 
 section T1Space
 
