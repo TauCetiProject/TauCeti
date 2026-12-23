@@ -173,11 +173,12 @@ instance (d : D) : (sliceRightFunctor (R := R) (C := C) d :
 /-- Restriction of a bimodule along an additive functor preserves small colimits. -/
 instance {A : Type*} [Category* A] [Preadditive A]
     (L : A ⥤ LinearTensor R D Cᵒᵖ) [L.Additive] :
-    PreservesColimitsOfSize.{w, w} (restrict L : LinearBimod.{w} R D C ⥤ ModCat.{w} A) where
+    PreservesColimitsOfSize.{w, w} (restrict L : LinearBimod.{w} R D C ⥤ ModCat.{w} A) :=
+  let I := (additiveFunctor (LinearTensor R D Cᵒᵖ)ᵒᵖ AddCommGrpCat.{w}).ι
+  have : PreservesColimitsOfSize.{w, w} I := ⟨inferInstance⟩
   -- `restrict L` is defined as `ObjectProperty.lift` of precomposition by `L.op`.
-  preservesColimitsOfShape {J} _ := inferInstanceAs (PreservesColimitsOfShape J
-    (ObjectProperty.lift _ ((additiveFunctor (LinearTensor R D Cᵒᵖ)ᵒᵖ AddCommGrpCat.{w}).ι ⋙
-      (Functor.whiskeringLeft _ _ _).obj L.op) _))
+  inferInstanceAs (PreservesColimitsOfSize.{w, w}
+    (ObjectProperty.lift _ (I ⋙ (Functor.whiskeringLeft _ _ _).obj L.op) _))
 
 instance (c : C) : PreservesColimitsOfSize.{w, w} (sliceLeftFunctor c :
     LinearBimod.{w} R D C ⥤ ModCat.{w} D) := by

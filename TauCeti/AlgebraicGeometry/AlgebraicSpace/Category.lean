@@ -133,9 +133,9 @@ lemma homFromSchemeEquiv_postcomp (X : Scheme.{u}) {F G : AlgSpace.{u}}
 fully faithful inclusion into presheaves is the Yoneda embedding. In particular a fibre product
 of schemes is a fibre product of algebraic spaces. Adapted from David Roe's
 [Tau Ceti PR #48078](https://github.com/TauCetiProject/TauCeti/pull/48078). -/
-instance : PreservesLimitsOfSize.{w, w'} ofScheme.{u} where
+instance : PreservesLimitsOfSize.{w, w'} ofScheme.{u} :=
   -- `ofScheme` is defined as `ObjectProperty.lift` of the Yoneda embedding.
-  preservesLimitsOfShape := inferInstanceAs (PreservesLimitsOfShape _ (ObjectProperty.lift _ _ _))
+  inferInstanceAs (PreservesLimitsOfSize.{w, w'} (ObjectProperty.lift _ _ _))
 
 /-- A terminal scheme remains terminal as an algebraic space. -/
 noncomputable def isTerminalOfScheme {X : Scheme.{u}} (hX : IsTerminal X) :

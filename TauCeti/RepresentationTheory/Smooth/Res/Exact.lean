@@ -73,10 +73,9 @@ variable [SeparatelyContinuousMul G]
 
 /-- **Restriction of smooth representations preserves colimits.** -/
 instance preservesColimitsOfSize_resFunctor :
-    PreservesColimitsOfSize.{w, w} (resFunctor.{w} A φ) where
+    PreservesColimitsOfSize.{w, w} (resFunctor.{w} A φ) :=
   -- As above, `resFunctor A φ` is by definition a lift.
-  preservesColimitsOfShape :=
-    inferInstanceAs (PreservesColimitsOfShape _ (ObjectProperty.lift _ (ι A G ⋙ _) _))
+  inferInstanceAs (PreservesColimitsOfSize.{w, w} (ObjectProperty.lift _ (ι A G ⋙ _) _))
 
 /-- **Restriction of smooth representations is right exact.** -/
 instance preservesFiniteColimits_resFunctor : PreservesFiniteColimits (resFunctor.{w} A φ) :=
