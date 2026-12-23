@@ -21,7 +21,8 @@ scheme. Let `Γ` be a subgroup of rational points. Its Zariski closure is the cl
 cut out by the vanishing Hopf ideal of `Γ`.
 
 If `Γ` contains a nontrivial power `T_v^a` of a transvection, the closure contains every `T_v^t`
-(the closure of the powers of a transvection is its one-parameter subgroup). Feeding this into
+(`TauCeti.Symplectic.symplecticTransvection_mem_quotientPointsSubgroup_vanishingIdeal`: the
+closure of the powers of a transvection is its one-parameter subgroup). Feeding this into
 the generation results for the abstract isometry group gives the Zariski-closure forms of two
 lemmas of Lawrence and Venkatesh:
 
@@ -40,8 +41,6 @@ on the homology of a cover by `T_v^{-q}`.
 
 * `TauCeti.Symplectic.isometryGroupPointsMulEquiv`: the isometries of a form with standard
   symplectic coordinates as rational points of the standard symplectic group scheme.
-* `TauCeti.Symplectic.symplecticTransvection_mem_quotientPointsSubgroup_vanishingIdeal`: the
-  closure of a subgroup containing `T_v^a`, `a ≠ 0`, contains every `T_v^t`.
 * `TauCeti.Symplectic.map_fixingSubgroup_le_quotientPointsSubgroup_vanishingIdeal`: Lemma 2.13.
 * `TauCeti.Symplectic.isometryGroupPointsMulEquiv_symplecticTransvection_mem_of_preconnected`,
   `TauCeti.Symplectic.vanishingIdeal_eq_bot_of_preconnected`: Lemma 2.14.
@@ -60,30 +59,6 @@ namespace TauCeti.Symplectic
 
 variable {k : Type*} [Field k] {m : ℕ}
 
-/-- **Closure of a subgroup containing a transvection power.** If a subgroup of rational points
-of the standard symplectic group contains `T_v^a` with `a ≠ 0`, then the rational points of its
-Zariski closure contain the whole one-parameter subgroup `{T_v^t : t ∈ k}`. -/
-theorem symplecticTransvection_mem_quotientPointsSubgroup_vanishingIdeal [CharZero k]
-    {Γ : Subgroup (WithConv (coordinateHopfAlgebra k m →ₐ[k] k))} {v : Fin (m + m) → k}
-    {a : k} (ha : a ≠ 0)
-    (hΓ : (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v a) ∈ Γ)
-    (t : k) :
-    (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v t) ∈
-      CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k (coordinateHopfAlgebra k m))
-        (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k) := by
-  have hle : HopfIdeal.vanishingIdeal Γ ≤ HopfIdeal.ker (transvectionCoordinateMap v).hom := by
-    rw [← vanishingIdeal_zpowers_symplecticTransvection v ha]
-    exact HopfIdeal.vanishingIdeal_antitone (Subgroup.zpowers_le.mpr hΓ)
-  let q := (AdditiveGroup.gaPointsMulEquiv (R := k) (A := k)).symm (Multiplicative.ofAdd t)
-  have h : BialgHom.mapDomain (transvectionCoordinateMap v).hom q =
-      (pointsMulEquiv k m (A := k)).symm (GLSymplecticFin.symplecticTransvection v t) := by
-    apply (pointsMulEquiv k m (A := k)).injective
-    rw [mapDomain_transvectionCoordinateMap, pointsMulEquiv_transvectionPoints]
-    simp [q]
-  rw [← h, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  intro x hx
-  rw [BialgHom.mapDomain_apply_apply, (HopfIdeal.mem_ker _).mp (hle hx), map_zero]
-
 section Isometry
 
 variable {V : Type*} [AddCommGroup V] [Module k V] {ω : LinearMap.BilinForm k V}
@@ -97,14 +72,32 @@ noncomputable def isometryGroupPointsMulEquiv :
   (LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin he).trans
     (pointsMulEquiv k m (A := k)).symm
 
-/-- The matrix of the rational point of an isometry `g` sends `u` to `e (g (e⁻¹ u))`. -/
+/-- The symplectic matrix of the rational point of an isometry `g` is the matrix of `g` in the
+coordinates `e`. -/
 @[simp]
+theorem pointsMulEquiv_isometryGroupPointsMulEquiv (g : ω.isometryGroup) :
+    pointsMulEquiv k m (A := k) (isometryGroupPointsMulEquiv he g) =
+      LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin he g :=
+  MulEquiv.apply_symm_apply _ _
+
+/-- The matrix of the rational point of an isometry `g` sends `u` to `e (g (e⁻¹ u))`. -/
 theorem pointsMulEquiv_isometryGroupPointsMulEquiv_mulVec (g : ω.isometryGroup)
     (u : Fin (m + m) → k) :
     (((pointsMulEquiv k m (A := k) (isometryGroupPointsMulEquiv he g) : GLSymplecticFin m k) :
         GL (Fin (m + m)) k) : Matrix (Fin (m + m)) (Fin (m + m)) k).mulVec u =
       e ((g : V ≃ₗ[k] V) (e.symm u)) := by
-  simp [isometryGroupPointsMulEquiv]
+  rw [pointsMulEquiv_isometryGroupPointsMulEquiv]
+  exact LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin_apply_mulVec he g u
+
+/-- The isometry corresponding to a rational point `P` acts by `x ↦ e⁻¹ (M *ᵥ e x)`, where `M` is
+the symplectic matrix of `P`. -/
+@[simp]
+theorem isometryGroupPointsMulEquiv_symm_apply
+    (P : WithConv (coordinateHopfAlgebra k m →ₐ[k] k)) (x : V) :
+    ((isometryGroupPointsMulEquiv he).symm P : V ≃ₗ[k] V) x =
+      e.symm ((((pointsMulEquiv k m (A := k) P : GLSymplecticFin m k) : GL (Fin (m + m)) k) :
+        Matrix (Fin (m + m)) (Fin (m + m)) k) *ᵥ e x) :=
+  LinearMap.BilinForm.isometryGroupEquivGLSymplecticFin_symm_apply he _ x
 
 /-- The transvection `T_x^t` of `ω` is the rational point given by the standard symplectic
 transvection along the coordinate vector `e x`. -/

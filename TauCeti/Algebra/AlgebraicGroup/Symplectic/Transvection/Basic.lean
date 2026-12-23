@@ -104,6 +104,16 @@ theorem mapDomain_transvectionCoordinateMap {A : Type*} [CommRing A] [Algebra R 
   rw [← mapPointsFunctor_transvectionCoordinateMap_app v (CommAlgCat.of R A) q,
     BialgHom.mapDomain_apply, CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
 
+/-- The rational point of the additive group with parameter `t` is sent by the coordinate map
+to the rational point of the transvection `T_v^t`. -/
+theorem mapDomain_transvectionCoordinateMap_gaPointsMulEquiv_symm (t : R) :
+    BialgHom.mapDomain (transvectionCoordinateMap v).hom
+        ((AdditiveGroup.gaPointsMulEquiv (R := R) (A := R)).symm (Multiplicative.ofAdd t)) =
+      (pointsMulEquiv R m (A := R)).symm (symplecticTransvection v t) := by
+  apply (pointsMulEquiv R m (A := R)).injective
+  rw [mapDomain_transvectionCoordinateMap, pointsMulEquiv_transvectionPoints]
+  simp
+
 private theorem transvection_entry {A : Type*} [CommRing A] [Algebra R A]
     (c : A) (i j : Fin (m + m)) :
     ((symplecticTransvection (algebraMap R A ∘ v) c).val.val i j) =
