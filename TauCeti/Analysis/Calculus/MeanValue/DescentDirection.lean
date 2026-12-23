@@ -18,11 +18,13 @@ most `ρ` and the slope of `f` at `W` in the direction `D` is at least `c`, the 
 `f (W - η D) ≤ f W - η c + (L / 2) η² ρ²`
 
 (`TauCeti.apply_sub_smul_le_of_le_fderiv_apply`). It guarantees a decrease of `f` for the step
-sizes at which the linear gain `η c` exceeds the quadratic penalty `(L / 2) η² ρ²`. For `c ≥ 0` the
-step size `η = c / (L ρ²)` minimises this bound and gives a decrease of at least `c² / (2 L ρ²)`
-(`TauCeti.apply_sub_div_smul_le_of_le_fderiv_apply`). This is the
-form in which steepest descent under a norm is analysed: the norm of the space bounds the
-quadratic term, while the slope is controlled by the dual norm of the derivative. The
+sizes at which the linear gain `η c` exceeds the quadratic penalty `(L / 2) η² ρ²`. For `c ≥ 0` and
+`L ρ² > 0`, the step size `η = c / (L ρ²)` minimises this bound and gives a decrease of at least
+`c² / (2 L ρ²)` (`TauCeti.apply_sub_div_smul_le_of_le_fderiv_apply`). When `L ρ² = 0`, that theorem
+still holds, but both its step and its claimed decrease are `0`.
+
+This is the form in which steepest descent under a norm is analysed: the norm of the space bounds
+the quadratic term, while the slope is controlled by the dual norm of the derivative. The
 steepest-descent guarantees for the operator norm, on linear maps and on matrices, are instances.
 
 ## References
