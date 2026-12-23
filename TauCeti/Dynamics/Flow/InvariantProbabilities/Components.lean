@@ -43,8 +43,8 @@ noncomputable def componentKernel (ν : Measure X) [IsFiniteMeasure ν] : Kernel
 variable (ν : Measure X) [IsFiniteMeasure ν]
 
 /-- The ergodic component of a flow at `x` is the component at `x` of the corresponding action of
-`Multiplicative ℝ`. -/
-@[simp]
+`Multiplicative ℝ`. This unfolds the definition and is not a simp lemma, since the results on the
+components are stated for `componentKernel`. -/
 theorem componentKernel_apply (x : X) :
     componentKernel ϕ ν x = @actionComponentKernel (Multiplicative ℝ) X _ _
       (@Multiplicative.smul ℝ X ϕ.toAddAction.toVAdd) ν _ x := by
@@ -69,6 +69,8 @@ theorem ae_ergodicVAdd_componentKernel (hν : ν ∈ flowInvariantProbabilities 
     ∀ᵐ x ∂(ν : Measure X),
       @ErgodicVAdd ℝ X ϕ.toAddAction.toVAdd _ (componentKernel ϕ (ν : Measure X) x) := by
   let : AddAction ℝ X := ϕ.toAddAction
+  -- In the next two steps `g • x` is `ϕ (toAdd g) x` by definition of `Multiplicative` and
+  -- `Flow.toAddAction`.
   have : ContinuousSMul (Multiplicative ℝ) X :=
     ⟨ϕ.cont'.comp (continuous_toAdd.prodMap continuous_id)⟩
   have : SMulInvariantMeasure (Multiplicative ℝ) X (ν : Measure X) := ⟨fun t _ hs ↦
@@ -87,6 +89,7 @@ theorem ae_measurePreserving_componentKernel (hν : ν ∈ flowInvariantProbabil
   refine ⟨(ϕ.continuous_toFun t).measurable, ?_⟩
   ext s hs
   rw [Measure.map_apply (ϕ.continuous_toFun t).measurable hs]
+  -- `t +ᵥ x` is `ϕ t x` by definition of `Flow.toAddAction`.
   exact hx.measure_preimage_vadd t hs
 
 end Flow
