@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticStatistics.DavenportHeilbronn.Basic
-public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol
+public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.Basic
 public import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Algebra.Polynomial.Cubic.Basic
@@ -41,7 +41,10 @@ The complement `Z_p` of `V_p` is the disjoint union of `W_p` and `Y_p`
 (`TauCeti.Cubic.compl_maximalNotTotallyRamifiedSet`,
 `TauCeti.Cubic.disjoint_compl_davenportHeilbronnSet_maximalTotallyRamifiedSet`). All these sets
 are invariant under the twisted action of `GL₂(ℤ)`. Membership in `T_p(σ)` depends only on the
-reduction modulo `p`, and membership in the others only on the reduction modulo `p²`. The symbol
+reduction modulo `p`, and membership in the others only on the reduction modulo `p²`. For a
+nonempty symbol `σ` the reductions modulo `p` of the forms in `T_p(σ)` are exactly the forms over
+`𝔽_p` with symbol `σ` (`TauCeti.Cubic.image_map_splittingSymbolSet`); this reduces the
+`p`-adic density of `T_p(σ)` to a count of forms over `𝔽_p`. The symbol
 alone does not decide membership in `U_p`: `v³ + p u³` and `v³ + p² u³` both have the symbol
 `(1³)`, but only the first lies in `U_p`
 (`TauCeti.Cubic.mem_maximalTotallyRamifiedSet_v_cube_add_p_mul_u_cube`,
@@ -109,6 +112,21 @@ theorem mem_splittingSymbolSet_iff_of_ne_zero {σ : Multiset (ℕ × ℕ)} (hσ 
     P ∈ splittingSymbolSet p σ ↔ (P.map (Int.castRingHom (ZMod p))).splittingSymbol = σ := by
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨fun h0 ↦ hσ ?_, h⟩⟩
   rw [← h, h0, _root_.Cubic.splittingSymbol_zero]
+
+/-- For a nonempty symbol `σ`, the reductions modulo `p` of the forms in `T_p(σ)` are exactly the
+binary cubic forms over `𝔽_p` with the splitting symbol `σ`. So `T_p(σ)` is the union of
+`#{f ∈ 𝔽_p⁴ : (f, p) = σ}` residue classes modulo `p`; these numbers are computed in
+`Cubic.six_mul_ncard_setOf_splittingSymbol_eq_one_one_one` and its companions. -/
+theorem image_map_splittingSymbolSet {σ : Multiset (ℕ × ℕ)} (hσ : σ ≠ 0) :
+    (fun P : Cubic ℤ ↦ P.map (Int.castRingHom (ZMod p))) '' splittingSymbolSet p σ =
+      {Q : Cubic (ZMod p) | Q.splittingSymbol = σ} := by
+  ext Q
+  refine ⟨fun ⟨P, hP, hPQ⟩ ↦ hPQ ▸ (mem_splittingSymbolSet_iff_of_ne_zero hσ).mp hP, fun hQ ↦ ?_⟩
+  -- Lift the coefficients of `Q` to integers.
+  set P : Cubic ℤ := ⟨Q.a.cast, Q.b.cast, Q.c.cast, Q.d.cast⟩
+  have hP : P.map (Int.castRingHom (ZMod p)) = Q := by
+    simp [P, Cubic.map_mk]
+  exact ⟨P, (mem_splittingSymbolSet_iff_of_ne_zero hσ).mpr (hP ▸ hQ), hP⟩
 
 /-! ### The splitting symbol takes five values -/
 

@@ -7,14 +7,20 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Standard
 public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
+import TauCeti.Analysis.CStarAlgebra.Category.Idempotent
 
 /-!
 # Intrinsic dimension in C*-tensor categories
 
 The intrinsic dimension of a dualizable object is the infimum of the products of the
 norms of evaluation and coevaluation, over all exact pairings with that object as left
-member. The zigzag equations bound it below by one for nonzero objects. Unitary
-isomorphisms preserve it.
+member. The zigzag equations bound it below by one for nonzero objects. Isomorphisms preserve
+it, since isomorphic objects of a C*-category are unitarily isomorphic.
+
+The dagger of a solution for `X` paired with `Y` is a solution for `Y` paired with `X`, with the
+same norm product, so conjugate objects have the same intrinsic dimension. The tensor product of
+solutions for `X₁` and `X₂` is a solution for `X₁ ⊗ X₂` whose norm product is at most the product
+of theirs, so intrinsic dimension is submultiplicative.
 
 For an object with scalar endomorphisms, all these norm products agree. Consequently
 any pairing computes the intrinsic dimension, and any standard pairing attains the
@@ -51,6 +57,13 @@ conjugate equations. On an object without a right dual the defining set is empty
 value is zero by the convention for the real infimum. -/
 noncomputable def TauCeti.intrinsicDimension (X : C) : ℝ :=
   sInf (pairingNormProducts X)
+
+omit [Preadditive C] [Linear ℂ C] [DaggerCategory C] [DaggerPreadditive C]
+    [DaggerLinear ℂ C] [CStarCategory C] in
+/-- Intrinsic dimension is the infimum of the norm products of all exact pairings. -/
+theorem TauCeti.intrinsicDimension_def (X : C) :
+    intrinsicDimension X = sInf (pairingNormProducts X) := by
+  rfl
 
 variable {X Y : C}
 
@@ -194,19 +207,80 @@ theorem CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_exactP
     (he.dagger.whiskerRight Y).norm_comp_right]
 
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
-/-- Intrinsic dimension is invariant under unitary isomorphism, including for objects without
-right duals. -/
-theorem CategoryTheory.Iso.intrinsicDimension_eq_of_isUnitary
-    {X' : C} (e : X ≅ X') (he : IsUnitary e.hom) :
+/-- Intrinsic dimension is invariant under isomorphism, including for objects without right duals.
+The isomorphism need not be unitary: isomorphic objects of a C*-category are unitarily
+isomorphic (`CategoryTheory.Iso.exists_isUnitary`). -/
+theorem CategoryTheory.Iso.intrinsicDimension_eq {X' : C} (e : X ≅ X') :
     intrinsicDimension X = intrinsicDimension X' := by
-  have key {A B : C} (i : A ≅ B) (hi : IsUnitary i.hom) :
-      pairingNormProducts B ⊆ pairingNormProducts A := by
+  have key {A B : C} (i : A ≅ B) : pairingNormProducts B ⊆ pairingNormProducts A := by
+    obtain ⟨u, hu⟩ := i.exists_isUnitary
     rintro d ⟨Y, P, rfl⟩
-    exact ⟨Y, exactPairingCongrLeft i,
-      (P.norm_coevaluation_mul_norm_evaluation_exactPairingCongrLeft i hi).symm⟩
-  exact congrArg sInf (Set.Subset.antisymm
-    (key e.symm (by
-      simpa only [Iso.symm_hom, ← e.dagger_hom_eq_inv_of_isUnitary he] using he.dagger))
-    (key e he))
+    exact ⟨Y, exactPairingCongrLeft hu.toIso,
+      (P.norm_coevaluation_mul_norm_evaluation_exactPairingCongrLeft hu.toIso
+        (by simpa using hu)).symm⟩
+  exact congrArg sInf (Set.Subset.antisymm (key e.symm) (key e))
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+private theorem CategoryTheory.ExactPairing.intrinsicDimension_right_le_left
+    (P : ExactPairing X Y) : intrinsicDimension Y ≤ intrinsicDimension X := by
+  refine le_csInf ⟨_, Y, P, rfl⟩ ?_
+  rintro d ⟨Y', Q, rfl⟩
+  -- The right member `Y'` of `Q` is isomorphic to `Y`, and the dagger of `Q` pairs it with `X`.
+  rw [(rightDualIso P Q).intrinsicDimension_eq,
+    ← Q.norm_coevaluation_mul_norm_evaluation_dagger]
+  exact Q.dagger.intrinsicDimension_le_norm_coevaluation_mul_norm_evaluation
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- **Conjugate objects have the same intrinsic dimension.** If `X` and `Y` are paired by the
+conjugate equations, then `Y` has the same intrinsic dimension as `X`. -/
+theorem CategoryTheory.ExactPairing.intrinsicDimension_right_eq_left (P : ExactPairing X Y) :
+    intrinsicDimension Y = intrinsicDimension X :=
+  le_antisymm P.intrinsicDimension_right_le_left P.dagger.intrinsicDimension_right_le_left
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- The right dual of an object has the same intrinsic dimension as the object. -/
+@[simp] theorem TauCeti.intrinsicDimension_rightDual (X : C) [HasRightDual X] :
+    intrinsicDimension Xᘁ = intrinsicDimension X :=
+  ExactPairing.intrinsicDimension_right_eq_left (X := X) inferInstance
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- The left dual of an object has the same intrinsic dimension as the object. -/
+@[simp] theorem TauCeti.intrinsicDimension_leftDual (X : C) [HasLeftDual X] :
+    intrinsicDimension (ᘁX) = intrinsicDimension X :=
+  (ExactPairing.intrinsicDimension_right_eq_left (Y := X) inferInstance).symm
+
+section Tensor
+
+variable {X₁ X₂ Y₁ Y₂ : C}
+
+/-- **Intrinsic dimension is submultiplicative.** For objects with right duals, the intrinsic
+dimension of a tensor product is at most the product of the intrinsic dimensions. -/
+theorem TauCeti.intrinsicDimension_tensor_le [HasRightDual X₁] [HasRightDual X₂] :
+    intrinsicDimension (X₁ ⊗ X₂) ≤ intrinsicDimension X₁ * intrinsicDimension X₂ := by
+  -- Every pair of solutions for `X₁` and `X₂` bounds the dimension of `X₁ ⊗ X₂` by the product
+  -- of their norm products; pass to the infimum in each factor in turn.
+  have key : ∀ d₁ ∈ pairingNormProducts X₁, ∀ d₂ ∈ pairingNormProducts X₂,
+      intrinsicDimension (X₁ ⊗ X₂) ≤ d₁ * d₂ := by
+    rintro _ ⟨Y₁, P₁, rfl⟩ _ ⟨Y₂, P₂, rfl⟩
+    exact (ExactPairing.tensor (X₁ := X₁) (X₂ := X₂) (Y₁ := Y₁) (Y₂ := Y₂)
+      |>.intrinsicDimension_le_norm_coevaluation_mul_norm_evaluation).trans
+      ExactPairing.norm_tensor_coevaluation_mul_norm_tensor_evaluation_le
+  have hne {Z : C} [HasRightDual Z] : (pairingNormProducts Z).Nonempty :=
+    ⟨_, Zᘁ, HasRightDual.exact, rfl⟩
+  have key₂ : ∀ d₂ ∈ pairingNormProducts X₂,
+      intrinsicDimension (X₁ ⊗ X₂) ≤ intrinsicDimension X₁ * d₂ := by
+    intro d₂ hd₂
+    rw [mul_comm, ← smul_eq_mul, intrinsicDimension_def X₁,
+      ← Real.sInf_smul_of_nonneg (nonneg_of_mem_pairingNormProducts hd₂)]
+    refine le_csInf hne.smul_set ?_
+    rintro _ ⟨d₁, hd₁, rfl⟩
+    simpa only [smul_eq_mul, mul_comm] using key d₁ hd₁ d₂ hd₂
+  rw [intrinsicDimension_def X₂, ← smul_eq_mul,
+    ← Real.sInf_smul_of_nonneg intrinsicDimension_nonneg]
+  refine le_csInf hne.smul_set ?_
+  rintro _ ⟨d₂, hd₂, rfl⟩
+  simpa only [smul_eq_mul] using key₂ d₂ hd₂
+
+end Tensor
 
 end

@@ -102,6 +102,16 @@ def IsVacuumCombination (c : ℂ) (s : n → ℤˣ) (B : ℝ) (F : W.spaceOfData
   IsBoundedCombination (⊤ : Subring ℂ) Complex.autSeminorm
     (fun x : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s x (W.integralVacuum c s)) Set.univ 1 B F
 
+/-- A vacuum combination of size `B` is the same as a bounded combination of the translates
+`ϱ_f(x) vac°` with denominator `1` and size `B`, for the subring `⊤` of `ℂ` and the seminorms
+`a ↦ ‖σ a‖`. So the calculus of `TauCeti.IsBoundedCombination` applies to vacuum combinations. -/
+theorem isVacuumCombination_iff_isBoundedCombination {c : ℂ} {s : n → ℤˣ} {B : ℝ}
+    {F : W.spaceOfData s} :
+    W.IsVacuumCombination c s B F ↔
+      IsBoundedCombination (⊤ : Subring ℂ) Complex.autSeminorm
+        (fun x : n → 𝔸ᶠ[E] ↦ W.finHeisenbergOp s x (W.integralVacuum c s)) Set.univ 1 B F := by
+  rw [IsVacuumCombination]
+
 /-- A datum is a vacuum combination of size `B` if and only if it is the linear combination
 `Σ_x r_x ϱ_f(x) vac°` of a finitely supported family `r` of complex coefficients with
 `Σ_x ‖σ (r x)‖ ≤ B` for every automorphism `σ` of `ℂ`. -/

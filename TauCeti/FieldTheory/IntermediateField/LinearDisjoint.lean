@@ -108,8 +108,15 @@ theorem _root_.IntermediateField.LinearDisjoint.rank_left_le_adjoin_rank
     Module.rank k A ≤ Module.rank D (adjoin D (A : Set L)) := by
   -- The ring `Algebra.adjoin D A` has the same rank over `D` as over the image of `D` in `L`,
   -- namely the rank of `A` over `k`, and it is contained in the field `D[A]`.
+  have hrank : Module.rank D (Algebra.adjoin D (A : Set L)) =
+      Module.rank (IsScalarTower.toAlgHom k D L).range
+        (Algebra.adjoin (IsScalarTower.toAlgHom k D L).range (A : Set L)) :=
+    TauCeti.Algebra.rank_adjoin_eq_of_ringEquiv
+      (AlgEquiv.ofInjectiveField (IsScalarTower.toAlgHom k D L)).toRingEquiv
+      (RingHom.ext fun d ↦ by simp [AlgEquiv.ofInjectiveField])
+      (A : Set L)
   refine (Subalgebra.LinearDisjoint.adjoin_rank_eq_rank_left hAD).symm.le.trans
-    ((TauCeti.rank_adjoin_eq_rank_adjoin_range (k := k) (A : Set L)).symm.le.trans ?_)
+    (hrank.symm.le.trans ?_)
   rw [← Subalgebra.rank_toSubmodule]
   exact Submodule.rank_mono (Subalgebra.toSubmodule.monotone
     (IntermediateField.algebra_adjoin_le_adjoin D _))
