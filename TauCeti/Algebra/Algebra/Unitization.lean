@@ -47,6 +47,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
 * `Unitization.mul_inr`, `Unitization.inr_mul_eq_inr`: `A` is a two-sided ideal of
   `Unitization R A`.
 * `Unitization.inr_snd_of_fst_eq_zero`: an element with scalar part `0` lies in `A`.
+* `Unitization.exact_inr_fst`: the unitization extension `0 → A → A⁺ → R → 0` is exact in the
+  middle.
 * `Unitization.instSmall`: the unitization of `w`-small types is `w`-small.
 * `Unitization.instModuleFinite`: the unitization of finite modules is a finite module.
 * `Unitization.instModuleFree`: the unitization of free modules is free.
@@ -87,8 +89,6 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `Unitization R A ≃⋆ₐ[R] A × R`, `(r, a) ↦ (r • 1 + a, r)`.
 * `Unitization.starMap_comp_starMap_of_comp_eq`: `Unitization.starMap` sends commutative squares
   of star homomorphisms to commutative squares.
-* `Unitization.exact_inrNonUnitalStarAlgHom_fstStarAlgHom`: the unitization extension
-  `0 → A → A⁺ → R → 0` is exact in the middle.
 * `Unitization.directedSystem_starMap`: the unitizations of a directed system of star algebras
   form a directed system.
 * `Unitization.oneAddInrSubOne`: for unital `B`, the star monoid homomorphism
@@ -125,6 +125,14 @@ theorem inr_mul_eq_inr {R A : Type*} [MulZeroClass R] [NonUnitalNonAssocSemiring
 theorem inr_snd_of_fst_eq_zero {R A : Type*} [Zero R] {w : Unitization R A} (h : w.fst = 0) :
     (inr w.snd : Unitization R A) = w :=
   Unitization.ext (by simp [h]) rfl
+
+/-- The unitization extension `0 → A → Unitization R A → R → 0` is exact in the middle: the
+elements with scalar part `0` are those of `A`. -/
+theorem exact_inr_fst {R A : Type*} [Zero R] :
+    Function.Exact (inr : A → Unitization R A) (fun x ↦ x.fst) := fun x ↦ by
+  refine ⟨fun h ↦ ⟨x.snd, inr_snd_of_fst_eq_zero h⟩, ?_⟩
+  rintro ⟨a, rfl⟩
+  exact fst_inr R a
 
 /-- The unitization `R ⊕ A` is `w`-small when `R` and `A` are. -/
 instance instSmall {R A : Type*} [Small.{w} R] [Small.{w} A] : Small.{w} (Unitization R A) :=
@@ -622,22 +630,9 @@ end Unitization
 
 namespace Unitization
 
-section Extension
-
-variable {R : Type*} [CommSemiring R] [StarRing R]
-
-/-- The unitization extension `0 → A → A⁺ → R → 0` is exact in the middle. -/
-theorem exact_inrNonUnitalStarAlgHom_fstStarAlgHom {A : Type*} [NonUnitalSemiring A] [StarRing A]
-    [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] :
-    Function.Exact (inrNonUnitalStarAlgHom R A) (fstStarAlgHom R A).toNonUnitalStarAlgHom :=
-  fun x ↦ by
-    refine ⟨fun h ↦ ⟨x.snd, inr_snd_of_fst_eq_zero (by simpa using h)⟩, ?_⟩
-    rintro ⟨a, rfl⟩
-    simp
-
 /-- The unitizations of a directed system of star algebras form a directed system. -/
-instance directedSystem_starMap {ι : Type*} [Preorder ι] {A : ι → Type*}
-    [∀ i, NonUnitalSemiring (A i)] [∀ i, StarRing (A i)] [∀ i, Module R (A i)]
+instance directedSystem_starMap {R ι : Type*} [CommSemiring R] [StarRing R] [Preorder ι]
+    {A : ι → Type*} [∀ i, NonUnitalSemiring (A i)] [∀ i, StarRing (A i)] [∀ i, Module R (A i)]
     [∀ i, IsScalarTower R (A i) (A i)] [∀ i, SMulCommClass R (A i) (A i)]
     [∀ i, StarModule R (A i)] {f : ∀ i j, i ≤ j → A i →⋆ₙₐ[R] A j} [DirectedSystem A (f · · ·)] :
     DirectedSystem (fun i ↦ Unitization R (A i))
@@ -650,8 +645,6 @@ instance directedSystem_starMap {ι : Type*} [Preorder ι] {A : ι → Type*}
     ext
     · simp
     · simpa using DirectedSystem.map_map (f := (f · · ·)) hij hjk x.snd
-
-end Extension
 
 end Unitization
 
