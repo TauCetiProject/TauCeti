@@ -27,82 +27,13 @@ public section
 
 noncomputable section
 
-open scoped Polynomial
-
 namespace TauCeti
 
 variable {R A : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
-  {n n' n'' : ℕ∞} {T : Type*} [CommRing T] [Algebra R T]
-
-namespace HasseSchmidtAlgebra
-
-/-- The pullback along truncation, including truncation from arcs to jets. -/
-def truncation (h : n ≤ n') :
-    HasseSchmidtAlgebra R A n →ₐ[R] HasseSchmidtAlgebra R A n' :=
-  (homEquiv R A n _).symm ((universalDerivation R A n').restrict h)
-
-/-- Coordinates above the source order are already zero in the source. -/
-theorem truncation_jetCoord (h : n ≤ n') (a : A) (k : ℕ) :
-    truncation h (jetCoord R n a k) = if (k : ℕ∞) ≤ n then jetCoord R n' a k else 0 := by
-  simp [truncation, HasseSchmidtDerivation.restrict_apply]
-
-@[simp]
-theorem truncation_jetCoord_of_le (h : n ≤ n') (a : A) {k : ℕ} (hk : (k : ℕ∞) ≤ n) :
-    truncation h (jetCoord R n a k) = jetCoord R n' a k := by
-  rw [truncation_jetCoord, ite_eq_left hk]
-
-/-- Precomposition with truncation restricts the corresponding Hasse–Schmidt derivation. -/
-theorem homEquiv_comp_truncation (g : HasseSchmidtAlgebra R A n' →ₐ[R] T) (h : n ≤ n') :
-    homEquiv R A n T (g.comp (truncation h)) = (homEquiv R A n' T g).restrict h := by
-  ext k a
-  simp [truncation_jetCoord, HasseSchmidtDerivation.restrict_apply, apply_ite g]
-
-@[simp]
-theorem truncation_self : truncation (R := R) (A := A) (n := n) le_rfl = AlgHom.id R _ := by
-  simp [truncation, ← homEquiv_id]
-
-@[simp]
-theorem truncation_comp_truncation (h : n ≤ n') (h' : n' ≤ n'') :
-    (truncation (R := R) (A := A) h').comp (truncation h) = truncation (h.trans h') := by
-  apply (homEquiv R A n _).injective
-  rw [homEquiv_comp_truncation]
-  simp [truncation]
-
-/-- Truncation commutes with the map induced by a morphism of algebras. -/
-theorem map_comp_truncation {B : Type*} [CommSemiring B] [Algebra R B]
-    (φ : A →ₐ[R] B) (h : n ≤ n') :
-    (map φ).comp (truncation h) = (truncation h).comp (map φ) := by
-  ext a k
-  simp [truncation_jetCoord, apply_ite (map φ)]
-
-end HasseSchmidtAlgebra
 
 open HasseSchmidtAlgebra
 
 namespace JetAlgebra
-
-variable {m m' : ℕ}
-
-/-- On points, truncation is reduction modulo the smaller power of the variable. -/
-theorem homEquiv_comp_truncation_apply (g : JetAlgebra R A m' →ₐ[R] T) (h : m ≤ m') (a : A) :
-    homEquiv R A m T (g.comp (truncation (Nat.cast_le.2 h))) a =
-      AdjoinRoot.algHomOfDvd T (Polynomial.X ^ (m' + 1) : T[X]) (Polynomial.X ^ (m + 1))
-        (pow_dvd_pow _ (Nat.succ_le_succ h)) (homEquiv R A m' T g a) := by
-  have he (i : ℕ) (f : JetAlgebra R A i →ₐ[R] T) : homEquiv R A i T f a =
-      HasseSchmidtDerivation.equivAlgHomAdjoinRoot
-        (HasseSchmidtAlgebra.homEquiv R A i T f) a := by simp
-  rw [he, he, homEquiv_comp_truncation,
-    HasseSchmidtDerivation.equivAlgHomAdjoinRoot_restrict_apply _ h]
-
-/-- On arc points, restriction to order `m` takes the power series jet modulo `u^(m+1)`. -/
-theorem homEquiv_comp_truncation_top_apply (g : ArcAlgebra R A →ₐ[R] T) (m : ℕ) (a : A) :
-    homEquiv R A m T (g.comp (truncation le_top)) a =
-      PowerSeries.jet T (m + 1) (ArcAlgebra.homEquiv R A T g a) := by
-  have he : ArcAlgebra.homEquiv R A T g = HasseSchmidtDerivation.equivAlgHomPowerSeries
-      (HasseSchmidtAlgebra.homEquiv R A ⊤ T g) := by ext; simp
-  rw [he, ← HasseSchmidtDerivation.equivAlgHomAdjoinRoot_restrict_top_apply,
-    ← homEquiv_comp_truncation]
-  simp
 
 variable (R A)
 
@@ -113,7 +44,7 @@ abbrev transition (i j : ℕ) (h : i ≤ j) : JetAlgebra R A i →ₐ[R] JetAlge
 instance : DirectedSystem (JetAlgebra R A) (transition R A · · ·) where
   map_self i x := by simp [transition]
   map_map k j i hij hjk x :=
-    AlgHom.congr_fun (truncation_comp_truncation (Nat.cast_le.2 hij) (Nat.cast_le.2 hjk)) x
+    truncation_truncation (Nat.cast_le.2 hij) (Nat.cast_le.2 hjk) x
 
 end JetAlgebra
 
@@ -150,7 +81,7 @@ private def limitDerivation :
 private def fromLimit :
     DirectLimit (JetAlgebra R A) (transition R A) →ₐ[R] ArcAlgebra R A :=
   lift _ _ _ (fun _ ↦ truncation le_top) fun _ _ h x ↦
-    AlgHom.congr_fun (truncation_comp_truncation (Nat.cast_le.2 h) le_top) x
+    truncation_truncation (Nat.cast_le.2 h) le_top x
 
 private theorem fromLimit_of (m : ℕ) (x : JetAlgebra R A m) :
     fromLimit R A (of (JetAlgebra R A) (transition R A) m x) = truncation le_top x :=
@@ -195,7 +126,21 @@ theorem directLimitAlgEquiv_of (m : ℕ) (x : JetAlgebra R A m) :
       truncation le_top x :=
   fromLimit_of R A m x
 
+/-- Evaluate a representative after simplification has expanded the stage insertion. -/
 @[simp]
+theorem directLimitAlgEquiv_mk (m : ℕ) (x : JetAlgebra R A m) :
+    directLimitAlgEquiv R A ⟦⟨m, x⟩⟧ = truncation le_top x := by
+  rw [← DirectLimit.Algebra.of_apply (G := JetAlgebra R A) (f := transition R A)]
+  exact directLimitAlgEquiv_of m x
+
+/-- The inverse sends a jet pulled back to the arc algebra to its class at that stage. -/
+@[simp↓]
+theorem directLimitAlgEquiv_symm_truncation (m : ℕ) (x : JetAlgebra R A m) :
+    (directLimitAlgEquiv R A).symm (truncation le_top x) =
+      of (JetAlgebra R A) (transition R A) m x := by
+  rw [← directLimitAlgEquiv_of, AlgEquiv.symm_apply_apply]
+
+@[simp↓]
 theorem directLimitAlgEquiv_symm_jetCoord (a : A) (k : ℕ) :
     (directLimitAlgEquiv R A).symm (jetCoord R ⊤ a k) =
       of (JetAlgebra R A) (transition R A) k (jetCoord R k a k) :=
