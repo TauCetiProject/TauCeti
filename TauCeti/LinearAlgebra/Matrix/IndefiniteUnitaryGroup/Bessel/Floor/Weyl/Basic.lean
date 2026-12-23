@@ -25,6 +25,9 @@ and it lies in the fixer `H_a` (`TauCeti.floorFixingSubgroup`) of the floors bel
 * `TauCeti.floorWeylElement_mulVec_single_inl`, `TauCeti.floorWeylElement_mulVec_single_eStar`,
   `TauCeti.floorWeylElement_mulVec_single_of_ne`: `w_a(c)` sends `e_a ↦ c e*_a` and
   `e*_a ↦ (star c)⁻¹ e_a`, and fixes the other basis vectors.
+* `TauCeti.floorWeylElement_apply_eStar_inl`,
+  `TauCeti.frameGram_floorWeylElement_castSucc_castSucc`: the entry of `w_a(c)` at `(e*_a, e_a)`,
+  which is the diagonal entry `h(f_a, w_a(c) f_a)` of its frame Gram matrix, is `c`.
 * `TauCeti.floorWeylElement_mem_floorFixingSubgroup`: `w_a(c) ∈ H_a`.
 * `TauCeti.floorWeylElement_inv`: `w_a(c)⁻¹ = w_a(star c)`.
 
@@ -33,7 +36,10 @@ and it lies in the fixer `H_a` (`TauCeti.floorFixingSubgroup`) of the floors bel
 The Weyl element of one floor follows the Lean project grh-lean
 (https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), declaration `New.Floors.FloorGroups.floorWeyl` in
-`src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`.
+`src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`. The diagonal entry of its frame Gram matrix is
+adapted from leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC, descended from grh-lean), declaration
+`New.Floors.FloorGroups.frameGram_floorWeyl` in the same file.
 -/
 
 public section
@@ -59,6 +65,24 @@ theorem floorWeylElement_mulVec_single_inl (a : Fin ϱ) (c : Rˣ) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ Pi.single (.inl a) 1 =
       (c : R) • Pi.single (.inr (.inr a)) 1 :=
   inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl _ a
+
+/-- The entry of the Weyl element `w_a(c)` of floor `a` in the row `e*_a` and the column `e_a` is
+`c`. -/
+@[simp]
+theorem floorWeylElement_apply_eStar_inl (a : Fin ϱ) (c : Rˣ) :
+    ((floorWeylElement T a c : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inr (.inr a)) (.inl a) = c := by
+  have h := congrFun (floorWeylElement_mulVec_single_inl (T := T) a c) (.inr (.inr a))
+  rw [mulVec_single_one, col_apply] at h
+  rw [h]
+  simp
+
+/-- The diagonal entry `h(f_a, w_a(c) f_a)` of the frame Gram matrix of the Weyl element of floor
+`a` is `c`. -/
+theorem frameGram_floorWeylElement_castSucc_castSucc (a : Fin ϱ) (c : Rˣ) :
+    frameGram T ((floorWeylElement T a c : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) a.castSucc a.castSucc = c := by
+  rw [frameGram_apply_castSucc, besselFrame_castSucc, floorWeylElement_apply_eStar_inl]
 
 /-- The Weyl element `w_a(c)` fixes the floors below `a`. -/
 @[simp high]
