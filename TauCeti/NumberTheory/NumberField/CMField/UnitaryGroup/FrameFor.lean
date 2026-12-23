@@ -36,12 +36,14 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
 * `TauCeti.isFrameFor_map_mul_iff`: for `w ∈ GL_n(E)`, `w x` is a frame for `β` exactly when `x`
   is a frame for `w* β w`.
 * `TauCeti.IsFrameFor.mul_of_smul_star_mul_self_eq`: if `x` is a frame for `β` and
-  `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.mul` is the case `c = 1`
-  and `TauCeti.IsFrameFor.neg` the case `c = -1`, `g = 1`.
+  `c·g*g = ε'·1`, then `x g` is a frame for `c β`; `TauCeti.IsFrameFor.neg` is the case `c = -1`,
+  `g = 1`.
 * `TauCeti.IsFrameFor.mul_iff`: if `x` is a frame for `β`, then `x g` is a frame for `c β` exactly
-  when `g` is a frame for `c·1`.
+  when `g` is a frame for `c·1`; `TauCeti.IsFrameFor.mul` is the case `c = 1`.
 * `TauCeti.IsFrameFor.inv_mul`, `TauCeti.IsFrameFor.inv_mul_map_mul`: two frames for `β` differ
   by a frame for `1`, and so do a frame `x` for `β` and `ι(w) x'` for a frame `x'` for `w* β w`.
+* `TauCeti.IsFrameFor.isFrameFor_mul_iff`: if `x` is a frame for `β`, then `g x` is a frame for
+  `β'` exactly when `g* β' g = ε·β` with `ε ∈ Ô_ℚ^×`.
 
 ## References
 
@@ -104,22 +106,14 @@ theorem IsFrameFor.exists_algebraMap_star_dotProduct_mulVec {β : Matrix n n E} 
           (↑x⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i)) := by
   obtain ⟨ε, hε⟩ := hx
   refine ⟨ε, fun a b ↦ ?_⟩
-  -- `β = ε (x⁻¹)* x⁻¹` over `𝔸_f`, conjugating `x* β x = ε·1` by `x⁻¹`
-  have hβ : β.map (algebraMap E 𝔸ᶠ[E]) = (zhatUnitsMap E ε : 𝔸ᶠ[E]) •
-      (star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
-    calc β.map (algebraMap E 𝔸ᶠ[E])
-        = star ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-            (star (x : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * x) *
-              ((x⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) := by
-          simp [← Matrix.mul_assoc, ← star_mul]
-      _ = _ := by rw [hε, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+  have hβ := Matrix.eq_smul_conjTranspose_inv_mul_inv hε
   have hstar : algebraMap E 𝔸ᶠ[E] ∘ star b = star fun i ↦ algebraMap E 𝔸ᶠ[E] (b i) :=
     funext fun i ↦ algebraMap_star_comm (b i)
   have hmul : algebraMap E 𝔸ᶠ[E] ∘ (β *ᵥ a) =
       β.map (algebraMap E 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (a i) :=
     funext fun i ↦ RingHom.map_mulVec _ _ _ i
   rw [RingHom.map_dotProduct, hstar, hmul, hβ]
-  simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct, star_eq_conjTranspose]
+  simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct]
 
 /-- **Frames of a multiple**: if `x` is a frame for `β`, then `x g` is a frame for `c β` exactly
 when `g` is a frame for `c·1`. -/
@@ -157,13 +151,11 @@ theorem IsFrameFor.mul_of_smul_star_mul_self_eq {β : Matrix n n E} {x g : GL n 
   rwa [Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _),
     Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
 
-/-- **Frames are stable under unitary similitudes with factor in `Ô_ℚ^×`**: if `x` is a frame for
-`β` and `g* g = ε'·1` with `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `β`. -/
-theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {ε' : (integralAdeles ℤ ℚ)ˣ}
-    (hx : IsFrameFor E β x)
-    (hg : star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
-    IsFrameFor E β (x * g) := by
-  simpa using hx.mul_of_smul_star_mul_self_eq (c := 1) (by simpa using hg)
+/-- **Frames are stable under frames for `1`**: if `x` is a frame for `β` and `g` a frame for `1`
+(`g* g = ε'·1` with `ε' ∈ Ô_ℚ^×`), then `x g` is a frame for `β`. -/
+theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x)
+    (hg : IsFrameFor E 1 g) : IsFrameFor E β (x * g) := by
+  simpa using (hx.mul_iff (c := 1)).2 (by simpa using hg)
 
 /-- **Frames for one matrix differ by a frame for `1`**: if `x` and `x'` are frames for `β`, then
 `x⁻¹ x'` is a frame for `1`. -/
@@ -179,6 +171,25 @@ theorem IsFrameFor.inv_mul_map_mul {β : Matrix n n E} {x x' : GL n 𝔸ᶠ[E]} 
     (hx' : IsFrameFor E (star (w : Matrix n n E) * β * (w : Matrix n n E)) x') :
     IsFrameFor E 1 (x⁻¹ * (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) w * x')) :=
   hx.inv_mul (isFrameFor_map_mul_iff.2 hx')
+
+/-- **Frames moved on the left**: if `x` is a frame for `β`, then `g x` is a frame for `β'` exactly
+when `g* β' g = ε·β` for some `ε ∈ Ô_ℚ^×`. -/
+theorem IsFrameFor.isFrameFor_mul_iff {β β' : Matrix n n E} {x g : GL n 𝔸ᶠ[E]}
+    (hx : IsFrameFor E β x) :
+    IsFrameFor E β' (g * x) ↔ ∃ ε : (integralAdeles ℤ ℚ)ˣ,
+      star (g : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) * g =
+        (zhatUnitsMap E ε : 𝔸ᶠ[E]) • β.map (algebraMap E 𝔸ᶠ[E]) := by
+  obtain ⟨ε₀, hε₀⟩ := isFrameFor_iff.1 hx
+  have key : star ((g * x : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) *
+      (g * x : GL n 𝔸ᶠ[E]) = star (x : Matrix n n 𝔸ᶠ[E]) *
+        (star (g : Matrix n n 𝔸ᶠ[E]) * β'.map (algebraMap E 𝔸ᶠ[E]) * g) * x := by
+    simp only [Units.val_mul, star_mul, Matrix.mul_assoc]
+  rw [isFrameFor_iff, key]
+  refine ⟨fun ⟨δ, hδ⟩ ↦ ⟨δ * ε₀⁻¹, ?_⟩, fun ⟨δ, hδ⟩ ↦ ⟨δ * ε₀, ?_⟩⟩
+  · rw [Matrix.eq_smul_conjTranspose_inv_mul_inv hδ,
+      Matrix.eq_smul_conjTranspose_inv_mul_inv hε₀, smul_smul, ← Units.val_mul, ← map_mul,
+      inv_mul_cancel_right]
+  · rw [hδ, Matrix.mul_smul, Matrix.smul_mul, hε₀, smul_smul, ← Units.val_mul, ← map_mul]
 
 /-- A frame for `β` is a frame for `-β`: if `x* β x = ε·1`, then `x* (-β) x = (-ε)·1`. -/
 theorem IsFrameFor.neg {β : Matrix n n E} {x : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x) :
