@@ -9,9 +9,13 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.LeadingEigenvector.Perturbation
 
+public import TauCeti.Analysis.Matrix.Eigenvalues.PrincipalProjection
+public import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
+
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Frobenius.Projection
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -38,6 +42,9 @@ exactly one eigenvalue of `S'` is at least `γ'`.
 ## Main results
 
 * `Matrix.IsHermitian.card_le_eigenvalues_eq_one`: the count of eigenvalues at least `c`.
+* `Matrix.IsHermitian.principalProjection_eq_rankOneHermitianProjector`: when exactly one
+  eigenvalue is at least `c`, the principal projection at `c` is the Hermitian projector of an
+  eigenvector for an eigenvalue at least `c`.
 * `Matrix.IsHermitian.leading_eigenvector_perturbation`: Davis–Kahan for the leading
   eigenvector of a perturbed real symmetric matrix, whose largest eigenvalue is simple.
 
@@ -52,6 +59,7 @@ exactly one eigenvalue of `S'` is at least `γ'`.
 public section
 
 open Finset Module
+open scoped ComplexOrder Matrix.Norms.Frobenius
 
 namespace Matrix.IsHermitian
 
@@ -98,6 +106,38 @@ theorem card_le_eigenvalues_eq_one {S : Matrix ι ι 𝕜} (hS : S.IsHermitian)
     obtain ⟨i, hi⟩ := hS.spectrum_real_eq_range_eigenvalues ▸ hmem
     exact card_pos.2 ⟨i, by simp [hi, hc]⟩
   omega
+
+/-- **The principal projection of a simple top eigenvalue.** If exactly one eigenvalue of the
+Hermitian matrix `S`, counted with multiplicity, is at least `c`, and `v` is a nonzero eigenvector
+of `S` for an eigenvalue `μ ≥ c`, then the principal projection of `S` at the threshold `c` is the
+Hermitian projector `v vᴴ / (vᴴ v)` of `v`. -/
+theorem principalProjection_eq_rankOneHermitianProjector {S : Matrix ι ι 𝕜} (hS : S.IsHermitian)
+    {c μ : ℝ} {v : ι → 𝕜} (hv0 : v ≠ 0) (hv : S *ᵥ v = (μ : 𝕜) • v) (hcμ : c ≤ μ)
+    (hc : #{i | c ≤ hS.eigenvalues i} = 1) :
+    S.principalProjection c = TauCeti.rankOneHermitianProjector v := by
+  set P := S.principalProjection c
+  set Q := TauCeti.rankOneHermitianProjector v
+  have hP : IsStarProjection P := S.isStarProjection_principalProjection c
+  have hQ : IsStarProjection Q := TauCeti.isStarProjection_rankOneHermitianProjector v
+  have hvv : star v ⬝ᵥ v ≠ 0 := dotProduct_star_self_eq_zero.not.2 hv0
+  -- Both projections have rank one, and the range of `Q`, the line of `v`, is fixed by `P`.
+  have hrankP : P.rank = 1 := (hS.rank_principalProjection c).trans hc
+  have hrankQ : Q.rank = 1 := by
+    have h := Matrix.IsIdempotentElem.trace_eq_rank hQ.isIdempotentElem
+    rw [TauCeti.trace_rankOneHermitianProjector hvv] at h
+    exact_mod_cast h.symm
+  have hPv : P *ᵥ v = v := by
+    simpa [hcμ] using hS.principalProjection_mulVec_of_mulVec_eq_smul c hv
+  have hPQ : P * Q = Q := by
+    simp only [Q, TauCeti.rankOneHermitianProjector_def, Matrix.mul_smul, mul_vecMulVec, hPv]
+  have hQP : Q * P = Q := by
+    simpa only [star_mul, hP.isSelfAdjoint.star_eq, hQ.isSelfAdjoint.star_eq] using
+      congrArg star hPQ
+  -- Rank balance: `‖P - Q P‖² + rank Q = ‖Q - Q P‖² + rank P`.
+  have h := hP.frobenius_norm_sub_mul_sq_add_rank hQ
+  rw [hQP, sub_self, hrankP, hrankQ] at h
+  rw [← sub_eq_zero, ← norm_eq_zero (E := Matrix ι ι 𝕜)]
+  simpa using h
 
 open scoped RealInnerProductSpace in
 /-- **Davis–Kahan for the leading eigenvector of a perturbed symmetric matrix.** Let `θ` be a
