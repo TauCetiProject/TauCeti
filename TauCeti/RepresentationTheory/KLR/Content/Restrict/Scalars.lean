@@ -55,7 +55,7 @@ open QuiverHeckeAlgebra
 
 section Sequences
 
-variable {I k : Type*} [CommRing k] {ν : I →₀ ℕ}
+variable {I k : Type*} [CommSemiring k] {ν : I →₀ ℕ}
 
 variable (ν) in
 /-- Extension by zero of a fixed-content family to all support-valued sequences. -/
@@ -90,53 +90,20 @@ end Sequences
 variable {I k : Type*} [DecidableEq I] [CommRing k] {A : SymmetrizableDatum I}
   (P : Parameters A k) (ν : I →₀ ℕ)
 
-/-- The underlying function of `polynomialFamilyMap`: compress the evaluation of the extension
-by zero. -/
-private def polynomialFamilyMapFun (f : Seq ν → MvPolynomial (Fin ν.degree) k) :
-    ContentQuiverHeckeAlgebra P ν :=
-  (isIdempotentElem_contentIdempotent _).compressAlgHom k (isMulCentral_contentIdempotent _)
-    (QuiverHeckeAlgebra.polynomialFamilyMap _ ν.degree (supportFamily ν f))
-
-variable {P ν} in
-private theorem polynomialFamilyMapFun_mul_e (f : Seq ν → MvPolynomial (Fin ν.degree) k)
-    (i : Seq ν) :
-    (polynomialFamilyMapFun P ν f).val * e i.toSupport =
-      orderedProdEval y (f i) * e i.toSupport := by
-  rw [polynomialFamilyMapFun, val_compress_contentIdempotent_mul_e,
-    ite_eq_left (Seq.content_toSupport i), QuiverHeckeAlgebra.polynomialFamilyMap_mul_e,
-    supportFamily_toSupport]
-
 /-- **Evaluation of fixed-content polynomial families in `R(ν)`** for an arbitrary colour type:
 a family `f` of polynomials indexed by the sequences of content `ν` goes to `∑ᵢ fᵢ(y) e(i)`. -/
 def polynomialFamilyMap :
-    (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[k] ContentQuiverHeckeAlgebra P ν where
-  toFun := polynomialFamilyMapFun P ν
-  map_one' := eq_of_forall_mul_e_eq fun i => by
-    rw [polynomialFamilyMapFun_mul_e, IsIdempotentElem.Corner.val_one, contentIdempotent_mul_e,
-      ite_eq_left (Seq.content_toSupport i), Pi.one_apply, orderedProdEval_one, one_mul]
-  map_mul' f g := by
-    rw [polynomialFamilyMapFun, polynomialFamilyMapFun, polynomialFamilyMapFun, ← map_mul,
-      ← map_mul]
-    congr 2
-    simpa only [supportFamily, mul_zero] using Function.extend_mul Seq.toSupport f g 0 0
-  map_zero' := by
-    rw [polynomialFamilyMapFun, supportFamily, Function.extend_zero, map_zero, map_zero]
-  map_add' f g := by
-    rw [polynomialFamilyMapFun, polynomialFamilyMapFun, polynomialFamilyMapFun, ← map_add,
-      ← map_add]
-    congr 2
-    simpa only [supportFamily, add_zero] using Function.extend_add Seq.toSupport f g 0 0
-  commutes' c := eq_of_forall_mul_e_eq fun i => by
-    rw [polynomialFamilyMapFun_mul_e, IsIdempotentElem.Corner.val_algebraMap, smul_mul_assoc,
-      contentIdempotent_mul_e, ite_eq_left (Seq.content_toSupport i), Pi.algebraMap_apply,
-      MvPolynomial.algebraMap_eq, orderedProdEval_C, Algebra.smul_def]
+    (Seq ν → MvPolynomial (Fin ν.degree) k) →ₐ[k] ContentQuiverHeckeAlgebra P ν :=
+  contentPolynomialFamilyMapOfEquiv _ _ (Seq.supportSeqEquiv ν)
 
 /-- The projection of the evaluation of a family to a sequence of content `ν` is the
 corresponding polynomial evaluated at the dots. -/
 @[simp]
 theorem polynomialFamilyMap_mul_e (f : Seq ν → MvPolynomial (Fin ν.degree) k) (i : Seq ν) :
-    (polynomialFamilyMap P ν f).val * e i.toSupport = orderedProdEval y (f i) * e i.toSupport :=
-  polynomialFamilyMapFun_mul_e f i
+    (polynomialFamilyMap P ν f).val * e i.toSupport = orderedProdEval y (f i) * e i.toSupport := by
+  simpa only [polynomialFamilyMap, Seq.val_supportSeqEquiv_apply] using
+    contentPolynomialFamilyMapOfEquiv_mul_e
+      (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) _ (Seq.supportSeqEquiv ν) f i
 
 /-- A constant family evaluates to its dot polynomial compressed to `R(ν)`. -/
 @[simp]
@@ -173,7 +140,9 @@ theorem polynomialFamilyMap_mem_center (f : contentPolynomialInvariants ν k) :
     ((isIdempotentElem_contentIdempotent _).compressAlgHom_surjective k
       (isMulCentral_contentIdempotent _))
     ⟨_, QuiverHeckeAlgebra.polynomialFamilyMap_mem_center
-      (supportFamily_mem_invariantPolynomialFamilies f.property), rfl⟩
+      (supportFamily_mem_invariantPolynomialFamilies f.property), by
+      simp only [polynomialFamilyMap, contentPolynomialFamilyMapOfEquiv_apply, supportFamily,
+        Seq.val_supportSeqEquiv_apply, RingHom.coe_coe]⟩
 
 /-- The central scalar structure of `R(ν)` over the invariant fixed-content polynomial
 families. -/

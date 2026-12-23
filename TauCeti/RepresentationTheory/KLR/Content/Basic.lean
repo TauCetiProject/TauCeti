@@ -443,14 +443,21 @@ theorem contentCorner_mul_e_eq_zero (ν : I →₀ ℕ)
 
 /-- Elements of the fixed-content corner are determined by their sequence projections. -/
 theorem contentCorner_ext {ν : I →₀ ℕ}
-    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
-    (h : ∀ i : Seq ν, a.val * e i = b.val * e i) : a = b := by
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner}
+    (h : ∀ i : Fin n → I, content i = ν → a.val * e i = b.val * e i) : a = b := by
   apply Subtype.ext
   apply eq_of_forall_mul_e_eq
   intro i
   by_cases hi : content i = ν
-  · simpa only [Seq.coe_ofContent] using h (Seq.ofContent i hi)
+  · exact h i hi
   · rw [contentCorner_mul_e_eq_zero ν a i hi, contentCorner_mul_e_eq_zero ν b i hi]
+
+/-- Elements of the fixed-content corner are determined by projections indexed by `Seq ν`. -/
+theorem contentCorner_ext_seq {ν : I →₀ ℕ}
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
+    (h : ∀ i : Seq ν, a.val * e i = b.val * e i) : a = b :=
+  contentCorner_ext fun i hi => by
+    simpa only [Seq.coe_ofContent] using h (Seq.ofContent i hi)
 
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :

@@ -160,13 +160,10 @@ namespace ContentQuiverHeckeAlgebra
 theorem eq_of_forall_mul_e_eq {P : Parameters A k} {ν : I →₀ ℕ}
     {a b : ContentQuiverHeckeAlgebra P ν}
     (h : ∀ i : Seq ν, a.val * e i.toSupport = b.val * e i.toSupport) : a = b := by
-  apply Subtype.ext
-  apply QuiverHeckeAlgebra.eq_of_forall_mul_e_eq
-  intro j
-  by_cases hj : content j = ν.subtypeDomain (· ∈ ν.support)
-  · obtain ⟨i, rfl⟩ := (Seq.exists_toSupport_eq_iff j).2 hj
-    exact h i
-  · rw [contentCorner_mul_e_eq_zero _ a j hj, contentCorner_mul_e_eq_zero _ b j hj]
+  apply contentCorner_ext
+  intro j hj
+  obtain ⟨i, rfl⟩ := (Seq.exists_toSupport_eq_iff j).2 hj
+  exact h i
 
 variable {J : Type*} [Fintype J] [DecidableEq J] {A' : SymmetrizableDatum J}
   {P : Parameters A k} {P' : Parameters A' k} {ν : I →₀ ℕ}
