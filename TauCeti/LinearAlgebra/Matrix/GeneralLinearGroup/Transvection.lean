@@ -392,6 +392,7 @@ private theorem coe_transvectionWeylElement_mul_apply (hij : i ≠ j) (M : Matri
 
 /-- The product of the Weyl representatives for the opposite roots `εᵢ-εⱼ` and `εⱼ-εᵢ` is the
 identity. -/
+@[simp]
 theorem transvectionWeylElement_mul_symm (hij : i ≠ j) :
     transvectionWeylElement (A := A) hij * transvectionWeylElement hij.symm = 1 := by
   apply Units.ext

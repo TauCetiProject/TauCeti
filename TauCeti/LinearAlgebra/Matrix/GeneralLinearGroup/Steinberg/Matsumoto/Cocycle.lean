@@ -186,10 +186,7 @@ theorem twist_def (p : Equiv.Perm ι) (e : ι → Rˣ) :
 /-- The identity permutation has no correction term. -/
 @[simp]
 theorem twist_one (e : ι → Rˣ) : twist 1 e = 0 := by
-  rw [twist, neg_eq_zero]
-  refine Finset.sum_eq_zero fun q hq ↦ ?_
-  simp only [Finset.mem_inversions, Equiv.Perm.one_apply] at hq
-  exact absurd hq.2.2.1 hq.2.2.2.not_gt
+  rw [twist, Equiv.Perm.coe_one, Finset.inversions_id, Finset.sum_empty, neg_zero]
 
 /-- Multiplying a permutation on the left by an adjacent transposition that lengthens it adds one
 term to the correction term `twist`. -/
@@ -207,12 +204,9 @@ coroot or to the inverse of one, if the parameter `u` satisfies `{-u, u} = 0`. T
 for all units of a field (`TauCeti.SymbolGroup.symbol_neg_self_left`). -/
 theorem twist_coroot {m n : ι} (h : m ⋖ n) (p : Equiv.Perm ι) (hp : p m ⋖ p n ∨ p n ⋖ p m)
     {u : Rˣ} (hu : symbol (-u) u = 0) : twist p (coroot m n u) = 0 := by
-  have hinv : Finset.univ.inversions p =
-      ({q | q.1 < q.2 ∧ p q.2 < p q.1} : Finset (ι × ι)) := by ext; simp
-  rw [twist, hinv, Finset.sum_filter, ← Finset.univ_product_univ,
-    Finset.sum_product, neg_eq_zero]
+  rw [twist, Finset.sum_univ_inversions p fun i j ↦ symbol (-coroot m n u i) (coroot m n u j),
+    neg_eq_zero]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  dsimp only
   rw [sum_coroot_right h.lt.ne (fun j ↦ i < j ∧ p j < p i)]
   rcases eq_or_ne i m with rfl | him
   · simp [h.lt, coroot_apply_left h.lt.ne, hu]

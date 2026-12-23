@@ -114,15 +114,49 @@ def rightReflection (m n : ι) (y : MonomialLift ι R) : MonomialLift ι R :=
 /-! ### Translations and diagonal matrices -/
 
 omit [Fintype ι] [LinearOrder ι] in
+/-- Translation does not change the diagonal part. -/
+@[simp]
+theorem shift_diag (c : SymbolGroup R) (y : MonomialLift ι R) :
+    (shift c y).diag = y.diag := (rfl)
+
+omit [Fintype ι] [LinearOrder ι] in
+/-- Translation adds to the symbol. -/
+@[simp]
+theorem shift_val (c : SymbolGroup R) (y : MonomialLift ι R) :
+    (shift c y).val = y.val + c := (rfl)
+
+omit [Fintype ι] [LinearOrder ι] in
 /-- Translation does not change the permutation. -/
 @[simp]
 theorem shift_perm (c : SymbolGroup R) (y : MonomialLift ι R) :
     (shift c y).perm = y.perm := (rfl)
 
+/-- Left multiplication by a diagonal matrix multiplies the diagonal part. -/
+@[simp]
+theorem leftDiag_diag (e : ι → Rˣ) (y : MonomialLift ι R) :
+    (leftDiag e y).diag = e * y.diag := (rfl)
+
+/-- Left multiplication by a diagonal matrix adds a value of the diagonal cocycle to the symbol. -/
+@[simp]
+theorem leftDiag_val (e : ι → Rˣ) (y : MonomialLift ι R) :
+    (leftDiag e y).val = y.val + cocycle e y.diag := (rfl)
+
 /-- Left multiplication by a diagonal matrix does not change the permutation. -/
 @[simp]
 theorem leftDiag_perm (e : ι → Rˣ) (y : MonomialLift ι R) :
     (leftDiag e y).perm = y.perm := (rfl)
+
+/-- Right multiplication by a diagonal matrix multiplies the diagonal part by the entries permuted
+to the rows. -/
+@[simp]
+theorem rightDiag_diag (e : ι → Rˣ) (y : MonomialLift ι R) :
+    (rightDiag e y).diag = y.diag * e ∘ y.perm.symm := (rfl)
+
+/-- Right multiplication by a diagonal matrix adds to the symbol the correction term `twist` and a
+value of the diagonal cocycle. -/
+@[simp]
+theorem rightDiag_val (e : ι → Rˣ) (y : MonomialLift ι R) :
+    (rightDiag e y).val = y.val + twist y.perm e + cocycle y.diag (e ∘ y.perm.symm) := (rfl)
 
 /-- Right multiplication by a diagonal matrix does not change the permutation. -/
 @[simp]
@@ -189,6 +223,52 @@ theorem rightDiag_shift (e : ι → Rˣ) (w : SymbolGroup R) (y : MonomialLift �
 /-- The definition of `rightCoroot` as a translate of `rightDiag`. -/
 theorem rightCoroot_eq (m n : ι) (r : Rˣ) (y : MonomialLift ι R) :
     rightCoroot m n r y = shift (-symbol r r) (rightDiag (coroot m n r) y) := (rfl)
+
+/-- Right multiplication by a coroot multiplies the diagonal part by the permuted coroot. -/
+@[simp]
+theorem rightCoroot_diag (m n : ι) (r : Rˣ) (y : MonomialLift ι R) :
+    (rightCoroot m n r y).diag = y.diag * coroot (y.perm m) (y.perm n) r := by
+  rw [rightCoroot, shift_diag, rightDiag_diag, coroot_comp_symm]
+
+/-- Right multiplication by a coroot does not change the permutation. -/
+@[simp]
+theorem rightCoroot_perm (m n : ι) (r : Rˣ) (y : MonomialLift ι R) :
+    (rightCoroot m n r y).perm = y.perm := (rfl)
+
+/-- The symbol of a lift after right multiplication by a coroot. -/
+@[simp]
+theorem rightCoroot_val (m n : ι) (r : Rˣ) (y : MonomialLift ι R) :
+    (rightCoroot m n r y).val = y.val + twist y.perm (coroot m n r) +
+      cocycle y.diag (coroot (y.perm m) (y.perm n) r) - symbol r r := by
+  rw [rightCoroot, shift_val, rightDiag_val, coroot_comp_symm, sub_eq_add_neg]
+
+omit [Fintype ι] in
+/-- The coordinates of a left reflection that lengthens the permutation. -/
+theorem leftReflection_of_lt {k l : ι} {y : MonomialLift ι R}
+    (h : y.perm.symm k < y.perm.symm l) :
+    leftReflection k l y = ⟨y.diag ∘ Equiv.swap k l, Equiv.swap k l * y.perm,
+      y.val - symbol (-y.diag k) (y.diag l)⟩ := by
+  rw [leftReflection, ite_eq_left h]
+
+omit [Fintype ι] in
+/-- The coordinates of a left reflection that does not lengthen the permutation. -/
+theorem leftReflection_of_not_lt {k l : ι} {y : MonomialLift ι R}
+    (h : ¬y.perm.symm k < y.perm.symm l) :
+    leftReflection k l y = ⟨y.diag ∘ Equiv.swap k l * coroot k l (-1), Equiv.swap k l * y.perm,
+      y.val - symbol (y.diag k) (y.diag l)⟩ := by
+  rw [leftReflection, ite_eq_right h]
+
+/-- A right reflection that shortens the permutation changes the permutation only. -/
+theorem rightReflection_of_gt {m n : ι} {y : MonomialLift ι R} (h : y.perm n < y.perm m) :
+    rightReflection m n y = ⟨y.diag, y.perm * Equiv.swap m n, y.val⟩ := by
+  rw [rightReflection, ite_eq_left h, rightSwap]
+
+/-- A right reflection that does not shorten the permutation changes the permutation and multiplies
+by the coroot of parameter `-1`. -/
+theorem rightReflection_of_not_gt {m n : ι} {y : MonomialLift ι R} (h : ¬y.perm n < y.perm m) :
+    rightReflection m n y =
+      rightCoroot m n (-1) ⟨y.diag, y.perm * Equiv.swap m n, y.val⟩ := by
+  rw [rightReflection, ite_eq_right h, rightSwap]
 
 /-- Right coroot multiplications commute with translations. -/
 theorem rightCoroot_shift (m n : ι) (r : Rˣ) (c : SymbolGroup R) (y : MonomialLift ι R) :
@@ -336,11 +416,13 @@ private theorem symm_eq_iff (p : Equiv.Perm ι) (k l m n : ι) :
   rw [Equiv.symm_apply_eq, Equiv.symm_apply_eq, eq_comm, @eq_comm _ l]
 
 /-- A left step of parameter zero does not change the right unipotent factor. -/
+@[simp]
 theorem leftCorrection_zero (k l m n : ι) (y : MonomialLift ι F) :
     leftCorrection k l m n 0 y = 0 := by
   simp [leftCorrection]
 
 /-- A right step of parameter zero does not change the left unipotent factor. -/
+@[simp]
 theorem rightCorrection_zero (k l m n : ι) (y : MonomialLift ι F) :
     rightCorrection k l m n 0 y = 0 := by
   simp [rightCorrection]
