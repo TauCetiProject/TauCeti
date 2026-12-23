@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.NumberTheory.RamificationInertia.DoubleCoset.Invariant.DecompositionOrbits
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.Ideal.PrimesOver
 import TauCeti.RingTheory.IsGaloisGroup.Dedekind
 

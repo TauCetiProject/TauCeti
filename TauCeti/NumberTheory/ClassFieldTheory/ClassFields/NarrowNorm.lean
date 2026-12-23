@@ -99,11 +99,7 @@ theorem _root_.AlgHom.fixedField_range_narrowHilbertClassArtinEquiv_comp_relNorm
     apply map_injective M.val
     rw [IntermediateField.map_sup, AlgHom.map_fieldRange, AlgHom.map_fieldRange, hi, hj]
     simp only [IntermediateField.map_top, fieldRange_val, M]
-  have : IsGalois K j.fieldRange := IsGalois.of_algEquiv j.equivFieldRange
-  have : IsGalois i.fieldRange M := IsGalois.sup_right _ _ (sup_comm .. |>.trans hs)
-  have : IsGalois L M := IsGalois.of_equiv_equiv (f := i.equivFieldRange.symm.toRingEquiv)
-    (g := RingEquiv.refl M) (RingHom.ext fun x ↦ congrArg Subtype.val
-      (i.equivFieldRange.apply_symm_apply x))
+  have : IsGalois L M := .tower_top_of_fieldRange_sup_fieldRange_eq_top (F := K) (H := H) hs
   have hinj := restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top
     (F := K) (K := L) (H := H) (L := M) hs
   have heq : (narrowHilbertClassArtinEquiv K).toMonoidHom =

@@ -41,6 +41,8 @@ of left cosets. This is the permutation module `A[G ⧸ U]`, of order `|A| ^ [G 
   finite-index `U` acting trivially on `A`.
 * `TauCeti.DiscreteCoind.trace_eq_inv_smul_apply`: the trace of a coinduced function supported
   on the single right coset `U * g` is `g⁻¹ • f g`.
+* `TauCeti.DiscreteCoind.trace_map_single`: the trace of the coinduction of an equivariant map
+  `f : A → M` applied to `single hU g a` is `g⁻¹ • f a`.
 * `TauCeti.DiscreteCoind.trace_single` and `TauCeti.DiscreteCoind.trace_surjective`: for an open
   finite-index `U` and a discrete `G`-module `M`, the trace of `single g m` is `g⁻¹ • m`, so the
   trace `Coind_U^G M → M` is surjective.
@@ -221,6 +223,18 @@ theorem trace_eq_inv_smul_apply (f : DiscreteCoind G U M) (g : G)
       hx ((mk_inv_eq_iff g x).2 (by simpa [mul_inv_rev] using U.inv_mem hmem)).symm
     rw [hf _ hmem, smul_zero]
   · exact fun h => (h (Finset.mem_univ _)).elim
+
+/-- **The trace of a coinduced single**: for a `U`-equivariant linear map `f : A → M` into a
+`G`-module, the trace of the coinduction of `f` applied to `single hU g a` is `g⁻¹ • f a`. Only the
+coset of `g⁻¹` contributes to the trace. -/
+theorem trace_map_single {R A : Type*} [Semiring R] [AddCommGroup A] [Module R A]
+    [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction U A] [ContinuousSMul U A]
+    [SMulCommClass U R A] [Module R M] [SMulCommClass U R M] (hU : IsOpen (U : Set G))
+    (f : A →ₗ[R] M) (hf : ∀ (u : U) (a : A), f (u • a) = u • f a) (g : G) (a : A) :
+    trace G U M (map f hf (single G U A hU g a)) = g⁻¹ • f a := by
+  rw [trace_eq_inv_smul_apply _ g fun x hx => by
+      rw [map_apply, single_apply_of_notMem hU a hx, _root_.map_zero],
+    map_apply, single_apply_self]
 
 variable [TopologicalSpace M] [DiscreteTopology M] [ContinuousSMul U M]
 
