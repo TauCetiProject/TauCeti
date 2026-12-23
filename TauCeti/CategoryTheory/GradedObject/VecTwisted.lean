@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.CategoryTheory.GradedObject.Module
+import TauCeti.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.CategoryTheory.GradedObject.Twisted.Rigid
 public import TauCeti.CategoryTheory.Linear.FullSubcategory
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
@@ -32,7 +33,9 @@ in one degree, including the free objects of rank one `VecTwisted.delta`, belong
 category is `R`-linear, with morphisms scaled componentwise, and `δ_g` has scalar endomorphisms:
 `algebraMap R (End δ_g)` is bijective (`VecTwisted.bijective_algebraMap_delta`). Every element
 `x` of the component of `X` in degree `g` is the image of `1` under the morphism
-`VecTwisted.deltaHom X g x : δ_g ⟶ X`. The tensor product of morphisms acts on the summands of
+`VecTwisted.deltaHom X g x : δ_g ⟶ X`. The isomorphism
+`VecTwisted.deltaTensorIso` identifies `δ_g ⊗ δ_h` with `δ_{gh}` by multiplication in `R`.
+The tensor product of morphisms acts on the summands of
 the components of a tensor product as described by `VecTwisted.ι_tensorHom_hom`. The defining
 conditions are invariant under isomorphism (`VecTwisted.objects_isClosedUnderIsomorphisms`).
 
@@ -306,6 +309,136 @@ theorem eq_deltaHom {X : VecTwisted R G c} {g : G} (f : delta g ⟶ X) :
     f = deltaHom X g ((f.hom (Additive.ofMul g)).hom
       ((deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1)) :=
   hom_ext_delta (deltaHom_apply X g _).symm
+
+/-- Evaluation on the generator identifies maps out of a graded line with the corresponding
+homogeneous component, linearly over the base ring. -/
+def deltaHomEquiv (X : VecTwisted R G c) (g : G) :
+    (delta g ⟶ X) ≃ₗ[R] X.obj (Additive.ofMul g) where
+  toFun f := (f.hom (Additive.ofMul g)).hom ((deltaObjIso (c := c) g _ rfl).inv.hom 1)
+  invFun := deltaHom X g
+  left_inv f := (eq_deltaHom f).symm
+  right_inv := deltaHom_apply X g
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem deltaHomEquiv_apply (X : VecTwisted R G c) (g : G) (f : delta g ⟶ X) :
+    deltaHomEquiv X g f =
+      (f.hom (Additive.ofMul g)).hom ((deltaObjIso (c := c) g _ rfl).inv.hom 1) := (rfl)
+
+@[simp]
+theorem deltaHomEquiv_symm_apply (X : VecTwisted R G c) (g : G)
+    (x : X.obj (Additive.ofMul g)) : (deltaHomEquiv X g).symm x = deltaHom X g x := (rfl)
+
+/-- Postcomposition with a graded map acts on vectors by its homogeneous components. -/
+@[simp]
+theorem deltaHom_comp {X Y : VecTwisted R G c} (f : X ⟶ Y) (g : G)
+    (x : X.obj (Additive.ofMul g)) :
+    deltaHom X g x ≫ f = deltaHom Y g ((f.hom (Additive.ofMul g)).hom x) := by
+  apply hom_ext_delta
+  rw [ObjectProperty.FullSubcategory.comp_hom, TwistedGradedObject.comp_apply,
+    ModuleCat.hom_comp, LinearMap.comp_apply, deltaHom_apply, deltaHom_apply]
+
+/-- Support is detected by maps out of the graded lines. -/
+theorem mem_support_iff_nontrivial_hom_delta (X : VecTwisted R G c) (g : G) :
+    Additive.ofMul g ∈ X.obj.support ↔ Nontrivial (delta g ⟶ X) := by
+  rw [CategoryTheory.GradedObject.mem_support X.obj, ModuleCat.isZero_iff_subsingleton,
+    (deltaHomEquiv X g).toEquiv.nontrivial_congr, not_subsingleton_iff_nontrivial]
+
+omit [DecidableEq G] in
+/-- Monomorphisms of twisted graded modules are exactly the degreewise monomorphisms. -/
+theorem mono_iff_mono_hom {X Y : VecTwisted R G c} (f : X ⟶ Y) :
+    Mono f ↔ ∀ i, Mono (f.hom i) := by
+  classical
+  refine ⟨fun hf i ↦ ?_, fun h ↦ (forget c).mono_of_mono_map
+    (CategoryTheory.GradedObject.mono_of_mono_apply f.hom h)⟩
+  obtain ⟨g, rfl⟩ := Additive.ofMul.surjective i
+  rw [ModuleCat.mono_iff_injective]
+  intro x y h
+  apply (deltaHomEquiv X g).symm.injective
+  apply (cancel_mono f).mp
+  rw [deltaHomEquiv_symm_apply, deltaHomEquiv_symm_apply, deltaHom_comp, deltaHom_comp]
+  exact congrArg (deltaHom Y g) h
+
+/-- The component of a delta object vanishes away from its defining degree. -/
+theorem isZero_delta_obj_of_ne (g : G) {i : Additive G} (hi : i ≠ Additive.ofMul g) :
+    IsZero ((delta (c := c) g).obj i) := by
+  rw [delta_obj]
+  exact (GradedObject.isInitialSingleObjApply _ _ _ hi).isZero
+
+/-- Over a nontrivial ring, delta objects are isomorphic exactly in equal degrees. -/
+@[simp]
+theorem nonempty_iso_delta_iff [Nontrivial R] (g h : G) :
+    Nonempty (delta (c := c) g ≅ delta h) ↔ g = h := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, by rintro rfl; exact ⟨Iso.refl _⟩⟩
+  have he := CategoryTheory.GradedObject.support_eq_of_iso
+    (X := (delta (c := c) g).obj) (Y := (delta (c := c) h).obj) ((forget c).mapIso e)
+  simpa using he
+
+open CategoryTheory.GradedObject.Monoidal
+
+private theorem isZero_delta_tensor_component (g h : G) (i j : Additive G)
+    (hne : (i, j) ≠ (Additive.ofMul g, Additive.ofMul h)) :
+    IsZero ((delta (c := c) g).obj i ⊗ (delta (c := c) h).obj j) := by
+  by_cases hi : i = Additive.ofMul g
+  · exact (tensorLeft _).map_isZero
+      (isZero_delta_obj_of_ne h fun hj ↦ hne (Prod.ext hi hj))
+  · exact (tensorRight _).map_isZero (isZero_delta_obj_of_ne g hi)
+
+/-- The unique potentially nonzero summand of the convolution of two graded lines
+is the entire component in the product degree. -/
+instance isIso_ιTensorObj_delta (g h : G) :
+    IsIso (ιTensorObj (delta (c := c) g).obj (delta (c := c) h).obj
+      (Additive.ofMul g) (Additive.ofMul h) (Additive.ofMul (g * h)) rfl) :=
+  CategoryTheory.GradedObject.isIso_ιMapBifunctorMapObj_of_isZero _ _ _ _ rfl
+    fun i j _ ↦ isZero_delta_tensor_component g h i j
+
+private theorem isZero_delta_tensor_obj_of_ne (g h : G) {i : Additive G}
+    (hi : i ≠ Additive.ofMul (g * h)) :
+    IsZero ((delta (c := c) g ⊗ delta h).obj i) :=
+  CategoryTheory.GradedObject.isZero_mapBifunctorMapObj (curriedTensor (ModuleCat R))
+    (fun p : Additive G × Additive G ↦ p.1 + p.2) (delta g).obj (delta h).obj
+    fun a b hab ↦ isZero_delta_tensor_component g h a b fun he ↦
+      hi (hab.symm.trans (congrArg (fun p ↦ p.1 + p.2) he))
+
+private def deltaTensorIsoApp (g h : G) (i : Additive G) :
+    (delta (c := c) g ⊗ delta h).obj i ≅ (delta (c := c) (g * h)).obj i := by
+  by_cases hi : i = Additive.ofMul (g * h)
+  · subst i
+    exact (asIso (ιTensorObj _ _ (Additive.ofMul g) (Additive.ofMul h)
+        (Additive.ofMul (g * h)) rfl)).symm ≪≫
+      (deltaObjIso g _ rfl ⊗ᵢ deltaObjIso h _ rfl) ≪≫
+      λ_ (ModuleCat.of R R) ≪≫ (deltaObjIso (g * h) _ rfl).symm
+  · exact (isZero_delta_tensor_obj_of_ne g h hi).iso (isZero_delta_obj_of_ne _ hi)
+
+/-- The product of the graded lines in degrees `g` and `h` is the graded line in degree
+`g * h`. On the unique contributing summand the identification is multiplication in `R`. -/
+def deltaTensorIso (g h : G) : delta (c := c) g ⊗ delta h ≅ delta (g * h) :=
+  ObjectProperty.isoMk _ (CategoryTheory.GradedObject.isoMk _ _ (deltaTensorIsoApp g h))
+
+/-- The identification of the product of two lines on its contributing summand. -/
+@[reassoc (attr := simp)]
+theorem ι_deltaTensorIso_hom_hom (g h : G) :
+    ιTensorObj (delta (c := c) g).obj (delta (c := c) h).obj
+        (Additive.ofMul g) (Additive.ofMul h) (Additive.ofMul g + Additive.ofMul h) rfl ≫
+      (deltaTensorIso (c := c) g h).hom.hom (Additive.ofMul g + Additive.ofMul h) =
+    ((deltaObjIso g _ rfl).hom ⊗ₘ (deltaObjIso h _ rfl).hom) ≫
+      (λ_ (ModuleCat.of R R)).hom ≫ (deltaObjIso (g * h) _ rfl).inv := by
+  dsimp only [deltaTensorIso, ObjectProperty.isoMk, CategoryTheory.GradedObject.isoMk,
+    ObjectProperty.homMk]
+  simp [deltaTensorIsoApp]
+
+/-- The inverse identification inserts the tensor of the two generators into the convolution. -/
+@[simp]
+theorem deltaTensorIso_inv_hom (g h : G) :
+    (deltaTensorIso (c := c) g h).inv.hom (Additive.ofMul g + Additive.ofMul h) =
+      (deltaObjIso (g * h) _ rfl).hom ≫ (λ_ (ModuleCat.of R R)).inv ≫
+        ((deltaObjIso g _ rfl).inv ⊗ₘ (deltaObjIso h _ rfl).inv) ≫
+          ιTensorObj (delta (c := c) g).obj (delta (c := c) h).obj
+            (Additive.ofMul g) (Additive.ofMul h) (Additive.ofMul g + Additive.ofMul h) rfl := by
+  dsimp only [deltaTensorIso, ObjectProperty.isoMk, CategoryTheory.GradedObject.isoMk,
+    ObjectProperty.homMk]
+  simp [deltaTensorIsoApp]
 
 end VecTwisted
 
