@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.Bialgebra.Quotient
+public import TauCeti.Algebra.Coalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The annihilator of a coideal in the convolution dual
@@ -51,44 +55,21 @@ namespace Submodule
 
 variable {R : Type u} {C : Type v} [CommRing R] [AddCommGroup C] [Module R C] [Coalgebra R C]
 
-/-- The zero submodule is a coideal. -/
-instance isCoideal_bot : (⊥ : Submodule R C).IsCoideal where
-  counit_eq_zero x hx := by rw [(mem_bot R).mp hx, map_zero]
-  map_mkQ_comul_eq_zero x hx := by rw [(mem_bot R).mp hx, map_zero, map_zero]
-
 /-- **The annihilator of a coideal** `I` in the convolution dual: the subalgebra of the functionals
 vanishing on `I` (`Submodule.mem_dualAnnihilatorSubalgebra`). -/
 noncomputable def dualAnnihilatorSubalgebra (I : Submodule R C) [I.IsCoideal] :
     Subalgebra R (ConvolutionDual R C) :=
   (Coalgebra.Quotient.mkQCoalgHom I).convPrecomp.range
 
-section Surjective
-
 variable {D : Type w} [AddCommGroup D] [Module R D] [Coalgebra R D]
-
-/-- The range of the transpose of a surjective coalgebra homomorphism consists of the functionals
-vanishing on its kernel. -/
-private theorem mem_range_convPrecomp_iff {f : C →ₗc[R] D} (hf : Function.Surjective f)
-    {φ : ConvolutionDual R C} :
-    φ ∈ (f.convPrecomp (A := R)).range ↔
-      φ.ofConv ∈ (LinearMap.ker (f : C →ₗ[R] D)).dualAnnihilator := by
-  rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective (f : C →ₗ[R] D) hf,
-    AlgHom.mem_range, LinearMap.mem_range]
-  constructor
-  · rintro ⟨ψ, rfl⟩
-    exact ⟨ψ.ofConv, by ext; simp⟩
-  · rintro ⟨ψ, hψ⟩
-    refine ⟨toConv ψ, ?_⟩
-    ext x
-    simp [← hψ]
-
 variable {I J : Submodule R C} [I.IsCoideal] [J.IsCoideal]
 
 /-- The members of `I.dualAnnihilatorSubalgebra` are the functionals vanishing on `I`. -/
 @[simp]
 theorem mem_dualAnnihilatorSubalgebra {φ : ConvolutionDual R C} :
     φ ∈ I.dualAnnihilatorSubalgebra ↔ ∀ x ∈ I, φ.ofConv x = 0 := by
-  rw [dualAnnihilatorSubalgebra, mem_range_convPrecomp_iff (Quotient.mk_surjective I),
+  rw [dualAnnihilatorSubalgebra,
+    CoalgHom.mem_range_convPrecomp_iff_of_surjective (Quotient.mk_surjective I),
     mem_dualAnnihilator]
   simp
 
@@ -122,7 +103,8 @@ noncomputable def dualAnnihilatorSubalgebraEquivOfSurjective (f : C →ₗc[R] D
   (AlgEquiv.ofInjective f.convPrecomp (CoalgHom.convPrecomp_injective hf)).trans
     (Subalgebra.equivOfEq _ _ (by
       ext φ
-      rw [mem_range_convPrecomp_iff hf, hI, mem_dualAnnihilator, mem_dualAnnihilatorSubalgebra]))
+      rw [CoalgHom.mem_range_convPrecomp_iff_of_surjective hf, hI, mem_dualAnnihilator,
+        mem_dualAnnihilatorSubalgebra]))
 
 /-- `dualAnnihilatorSubalgebraEquivOfSurjective` is composition with `f`. -/
 @[simp]
@@ -144,22 +126,6 @@ theorem dualAnnihilatorSubalgebraEquivOfSurjective_symm_apply_ofConv (f : C →�
       (φ : ConvolutionDual R C).ofConv x := by
   rw [← dualAnnihilatorSubalgebraEquivOfSurjective_apply_ofConv f hf hI,
     AlgEquiv.apply_symm_apply]
-
-/-- For coideals `I ≤ J`, the kernels of surjective coalgebra homomorphisms `f : C → D` and
-`q ∘ f : C → E`, the inclusion of the annihilator of `J` into the annihilator of `I` is the
-transpose of `q : D → E`. -/
-theorem dualAnnihilatorSubalgebraEquivOfSurjective_convPrecomp {E : Type*} [AddCommGroup E]
-    [Module R E] [Coalgebra R E] (hIJ : I ≤ J) (f : C →ₗc[R] D) (hf : Function.Surjective f)
-    (hI : LinearMap.ker (f : C →ₗ[R] D) = I) (q : D →ₗc[R] E)
-    (hq : Function.Surjective (q.comp f))
-    (hJ : LinearMap.ker (q.comp f : C →ₗ[R] E) = J) (φ : ConvolutionDual R E) :
-    dualAnnihilatorSubalgebraEquivOfSurjective f hf hI (q.convPrecomp φ) =
-      Subalgebra.inclusion (dualAnnihilatorSubalgebra_anti hIJ)
-        (dualAnnihilatorSubalgebraEquivOfSurjective (q.comp f) hq hJ φ) := by
-  refine Subtype.ext (WithConv.ext (LinearMap.ext fun x ↦ ?_))
-  simp
-
-end Surjective
 
 end Submodule
 
@@ -191,6 +157,15 @@ theorem dualQuotientEquivDualAnnihilator_symm_apply_ofConv_mk
     ((I.dualQuotientEquivDualAnnihilator R).symm φ).ofConv (Ideal.Quotient.mk I x) =
       (φ : ConvolutionDual R H).ofConv x := by
   rw [← dualQuotientEquivDualAnnihilator_apply_ofConv, AlgEquiv.apply_symm_apply]
+
+/-- The annihilator of a two-sided coideal with finite free quotient has the rank of the
+quotient. -/
+theorem finrank_dualAnnihilatorSubalgebra [Module.Free R (H ⧸ I)] [Module.Finite R (H ⧸ I)] :
+    Module.finrank R (I.restrictScalars R).dualAnnihilatorSubalgebra =
+      Module.finrank R (H ⧸ I) := by
+  nontriviality R
+  rw [← (I.dualQuotientEquivDualAnnihilator R).toLinearEquiv.finrank_eq,
+    (WithConv.linearEquiv R _).finrank_eq, Module.finrank_linearMap_self]
 
 variable {I}
 

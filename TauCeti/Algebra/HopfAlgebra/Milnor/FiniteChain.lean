@@ -10,7 +10,6 @@ public import TauCeti.Algebra.HopfAlgebra.FiniteDual.DualAnnihilator
 public import TauCeti.Algebra.HopfAlgebra.Milnor.Profile
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
 # The exhaustive chain of finite quotients of the Milnor Hopf algebra
@@ -145,6 +144,13 @@ theorem finrank_quotient_chainHopfIdeal [Nontrivial R] (N : ℕ) :
   rw [Nat.choose_two_right, ← sum_range_id]
   exact (sum_congr rfl fun s _ ↦ by omega).trans (sum_range_reflect (fun i ↦ i) N)
 
+/-- A monomial `∏ ξ (s + 1) ^ c s` lies in the Hopf ideal of index `N` exactly when some exponent
+`c s` is at least `p ^ (N - (s + 1))`. -/
+theorem prod_xi_pow_mem_chainHopfIdeal_iff [Nontrivial R] {N : ℕ} {c : ℕ →₀ ℕ} :
+    (c.prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k) ∈ chainHopfIdeal R p N ↔
+      ∃ s, p ^ (N - (s + 1)) ≤ c s :=
+  prod_xi_pow_mem_profileHopfIdeal_iff _
+
 /-! ### Degrees -/
 
 /-- A monomial outside the box of index `N` has degree at least `N`, where `ξₙ` has degree
@@ -194,10 +200,7 @@ variable (R p) in
 theorem finrank_dualAnnihilatorSubalgebra_chainHopfIdeal [Nontrivial R] (N : ℕ) :
     Module.finrank R ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra =
       p ^ N.choose 2 := by
-  rw [←
-    ((chainHopfIdeal R p N).toIdeal.dualQuotientEquivDualAnnihilator R).toLinearEquiv.finrank_eq,
-    (WithConv.linearEquiv R _).finrank_eq, Module.finrank_linearMap_self,
-    finrank_quotient_chainHopfIdeal]
+  rw [Ideal.finrank_dualAnnihilatorSubalgebra, finrank_quotient_chainHopfIdeal]
 
 variable (R p) in
 /-- **The chain starts with the scalars**: the annihilators of the ideals of index `0` and `1` consist
@@ -214,17 +217,6 @@ theorem dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one {N : ℕ} (hN 
     refine Subalgebra.eq_bot_of_finrank_one ?_
     rw [finrank_dualAnnihilatorSubalgebra_chainHopfIdeal, Nat.choose_eq_zero_of_lt (by omega),
       pow_zero]
-
-/-- The monomials outside the box of index `N` lie in the ideal of index `N`. -/
-private theorem prod_xi_pow_mem_chainHopfIdeal {N : ℕ} {c : ℕ →₀ ℕ}
-    (hc : ¬∀ s, c s < p ^ (N - (s + 1))) :
-    (c.prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k) ∈ chainHopfIdeal R p N := by
-  rw [mem_chainHopfIdeal_iff, ← one_smul R (c.prod _), ← mvPolynomialEquiv_monomial,
-    AlgEquiv.symm_apply_apply]
-  intro c' hc'
-  rw [MvPolynomial.coeff_monomial, ite_eq_right]
-  rintro rfl
-  exact hc hc'
 
 /-- **The union of the dual chain is the graded dual**: for `p ≠ 1`, a functional on the Milnor Hopf
 algebra vanishes on some ideal of the chain exactly when it vanishes on all monomials in the `ξₙ` of
@@ -249,7 +241,8 @@ theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff (hp : p ≠ 1)
       (profileBasis R p (isProfile_const_tsub N))
     obtain ⟨d, hd⟩ := (Set.finite_range fun c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ (N - (s + 1))} ↦
       (c : ℕ →₀ ℕ).weight fun s ↦ p ^ (s + 1) - 1).bddAbove
-    refine ⟨d + 1, fun c hc ↦ hN _ (prod_xi_pow_mem_chainHopfIdeal fun hbox ↦ ?_)⟩
+    refine ⟨d + 1, fun c hc ↦ hN _ (prod_xi_pow_mem_chainHopfIdeal_iff.mpr ?_)⟩
+    by_contra! hbox
     have h := hd ⟨⟨c, hbox⟩, rfl⟩
     dsimp only at h
     omega

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -61,6 +62,8 @@ injective.
   product of the values.
 * `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
   convolution algebras into the coefficients.
+* `CoalgHom.mem_range_convPrecomp_iff_of_surjective`: the functionals which factor through a
+  surjective coalgebra homomorphism are those vanishing on its kernel.
 * `TauCeti.Coalgebra.comul_eq_convMul_includeLeft_includeRight`: comultiplication as the
   convolution product of the two tensor inclusions.
 * `TauCeti.Bialgebra.comulPoint_eq_include_mul`: the corresponding identity for the
@@ -191,6 +194,23 @@ theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C))
   (rfl)
 
 end IsGroupLikeElem
+
+/-- The range of the transpose of a surjective coalgebra homomorphism consists of the functionals
+vanishing on its kernel. -/
+theorem CoalgHom.mem_range_convPrecomp_iff_of_surjective {R C D : Type*} [CommRing R]
+    [AddCommGroup C] [Module R C] [Coalgebra R C] [AddCommGroup D] [Module R D] [Coalgebra R D]
+    {f : C →ₗc[R] D} (hf : Function.Surjective f) {φ : WithConv (Module.Dual R C)} :
+    φ ∈ (f.convPrecomp (A := R)).range ↔
+      φ.ofConv ∈ (LinearMap.ker (f : C →ₗ[R] D)).dualAnnihilator := by
+  rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker_of_surjective (f : C →ₗ[R] D) hf,
+    AlgHom.mem_range, LinearMap.mem_range]
+  constructor
+  · rintro ⟨ψ, rfl⟩
+    exact ⟨ψ.ofConv, by ext; simp⟩
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨toConv ψ, ?_⟩
+    ext x
+    simp [← hψ]
 
 namespace TauCeti
 
