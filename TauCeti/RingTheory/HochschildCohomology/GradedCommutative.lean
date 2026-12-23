@@ -25,7 +25,7 @@ Let `A` be an algebra over a commutative ring `R`. The cup product of Hochschild
 says that it is graded commutative up to a homotopy given by Gerstenhaber's composition `f ∘ g`
 (`MultilinearMap.gerstenhaberComp`), where `δ` is the Hochschild coboundary. For cocycles `f` and
 `g` the right side is a coboundary, so the cup product on `HH^•(A, A)` is graded commutative
-(`TauCeti.hochschildBimoduleCohomology.cup_comm`).
+(`TauCeti.hochschildBimoduleCohomology.cup_gradedComm`).
 
 As for the cup product, the cochains are indexed by `p`, `q` and a proof of `p + q = n`, so that
 `g ∪ f` and `f ∪ g` have the same type.
@@ -52,7 +52,7 @@ Each of these cancellations is a separate lemma, and the homotopy formula is the
   `g`, `g ∪ f - (-1)^{pq} f ∪ g` is a coboundary.
 * `TauCeti.hochschildCupProduct_one_one_add`: for cocycles `f` and `g` of degree one,
   `f ∪ g + g ∪ f = -δ(f ∘ g)`.
-* `TauCeti.hochschildBimoduleCohomology.cup_comm`: the cup product on Hochschild cohomology is
+* `TauCeti.hochschildBimoduleCohomology.cup_gradedComm`: the cup product on Hochschild cohomology is
   graded commutative.
 
 ## References
@@ -396,7 +396,7 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {p q n : ℕ}
 
 /-- **Graded commutativity of the cup product on Hochschild cohomology**:
 `β ∪ α = (-1)^{pq} α ∪ β` for `α ∈ HHᵖ(A, A)` and `β ∈ HH^q(A, A)`. -/
-theorem hochschildBimoduleCohomology.cup_comm (h : p + q = n)
+theorem hochschildBimoduleCohomology.cup_gradedComm (h : p + q = n)
     (α : hochschildBimoduleCohomology R A A p) (β : hochschildBimoduleCohomology R A A q) :
     cup R A q p n ((add_comm q p).trans h) β α = (-1 : ℤ) ^ (p * q) • cup R A p q n h α β := by
   obtain ⟨f, rfl⟩ := mk_surjective R A A p α
