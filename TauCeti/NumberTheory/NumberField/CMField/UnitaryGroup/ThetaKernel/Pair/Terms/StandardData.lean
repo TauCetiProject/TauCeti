@@ -21,17 +21,17 @@ places disjoint from its conjugate, over the integral subring `O`. For a locally
 `χ` of `O` this file computes the terms `θ_ξ(f; g, h)` of the theta kernel of `(V, T)` at the points
 `g = n(c, r) m(m, g₀)` of the parabolic subgroup of `D`, for two local data `f`:
 
-* the standard row datum `M ↦ χ⁻¹(det (L^∨; M))` of `L^∨`, where the rank of `V` is `#p` plus the
-  rank of `T`;
-* the transposed standard column datum `M ↦ χ⁻¹(det (L^∨ Mᵀ))`, read through `π ∘ conj`, for `T` of
-  rank `#p`.
+* the standard row datum of `L^∨`, equal to `χ⁻¹(det (L^∨; M))` on integral `M` and `0` elsewhere,
+  where the rank of `V` is `#p` plus the rank of `T`;
+* the transposed standard column datum of `L^∨`, equal to `χ⁻¹(det (L^∨ Mᵀ))` on integral `M` and
+  `0` elsewhere, read through `π ∘ conj`, for `T` of rank `#p`.
 
-Both functions depend on `M` only through `M (K | I)`, so
-`TauCeti.IsotropicSplitting.IsBaseAdapted.thetaTerm_localDatum` applies. Let `y` be the finite part
-of `h⁻¹ x_T⁻¹ ξ m`. If `y` is not integral, the terms vanish. If it is, the slice of the row datum
-is, up to the value of `χ` at a unit, the standard row datum of `yᵀ` for the smaller space `V₀`,
-transposed. The slice of the column datum is the scalar `χ⁻¹(det (π (conj y)))` on integral
-matrices, so the term is this scalar times a term of the vacuum.
+On integral `M` both functions depend only on `M (K | I)`, where `(K | I)` is read through the same
+map as `M`, so `TauCeti.IsotropicSplitting.IsBaseAdapted.thetaTerm_localDatum` applies. Let `y` be
+the finite part of `h⁻¹ x_T⁻¹ ξ m`. If `y` is not integral, the terms vanish. If it is, the slice of
+the row datum is, up to the value of `χ` at a unit, the standard row datum of `yᵀ` for the smaller
+space `V₀`, transposed. The slice of the column datum is the scalar `χ⁻¹(det (π (conj y)))` on
+integral matrices and `0` elsewhere, so the term is this scalar times a term of the vacuum.
 
 For the character of the norm-one torus that belongs to the row datum, the terms are also invariant
 under right translation of `h` by the integral finite points `K₀` of `T`.
@@ -120,15 +120,16 @@ locally constant character of `O`. Let `σ` order the columns of `V` as `p` foll
 coordinates of `h⁻¹ x_T⁻¹ ξ m`, and suppose that `π y` is the transpose of a matrix `y₀` over `O`.
 
 Then the term of `ξ` at `(n(c, r) m(m, g₀), h)`, for the local datum of a Fock vector `v` and the
-standard row datum `M ↦ χ⁻¹(det (L^∨; M))` and for the characters `a υ_1^{#p}`, `b`, is the product
-of `ψ(½ tr(r ξ* J_T ξ))`, of `b_{#n′}(d)⁻¹ |d|^{#n′/2}` for `d = det m`, of the constant `κ` if `y`
-is integral at all finite places and `0` otherwise, of `χ(u)`, and of the value of `θ₀` at the
-translate by `ϱ(X c* ε₀) ω_{a,b}(g₀, h)`, with `X = x_T⁻¹ ξ`, of the local datum of `v[x]` and
-`w ↦ χ⁻¹(det (π y | w))`. That last function on integral `n′ × n₀` matrices is again a standard row
-datum, the one of `y₀`, transposed. Here `κ` is the factor by which the slice at `0` multiplies the
-vacuum, `v[x]` is the value of `v` at `x` in the real mixed model, `θ` is invariant under the
-rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a right-invariant
-finite measure on its core quotient, and `μ` is right-invariant. -/
+standard row datum of `L^∨`, equal to `χ⁻¹(det (L^∨; M))` on integral `M` and `0` elsewhere, and for
+the characters `a υ_1^{#p}`, `b`, is the product of `ψ(½ tr(r ξ* J_T ξ))`, of
+`b_{#n′}(d)⁻¹ |d|^{#n′/2}` for `d = det m`, of the constant `κ` if `y` is integral at all finite
+places and `0` otherwise, of `χ(u)`, and of the value of `θ₀` at the translate by
+`ϱ(X c* ε₀) ω_{a,b}(g₀, h)`, with `X = x_T⁻¹ ξ`, of the local datum of `v[x]` and the function equal
+to `χ⁻¹(det (π y | w))` on integral `n′ × n₀` matrices `w` and `0` elsewhere. That last function is
+again a standard row datum, the one of `y₀`, transposed. Here `κ` is the factor by which the slice
+at `0` multiplies the vacuum, `v[x]` is the value of `v` at `x` in the real mixed model, `θ` is
+invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for
+a right-invariant finite measure on its core quotient, and `μ` is right-invariant. -/
 theorem IsBaseAdapted.thetaTerm_standardRowDatum
     (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (hπ : ReadsAt O A π)
     (σ : p ⊕ n' ≃ n) (e : n' ≃ p ⊕ n₀) {z : Matrix p n O}
@@ -197,10 +198,11 @@ include hθ hθ₀ hX in
 dual rows of the adapted frame over `O`, and let `χ` be a locally constant character of `O`. For a
 rational matrix `ξ` let `y` be the finite coordinates of `h⁻¹ x_T⁻¹ ξ m`. If `y` is not integral at
 all finite places, then the term of `ξ` at `(n(c, r) m(m, g₀), h)`, for the local datum of a Fock
-vector `v` and the standard row datum `M ↦ χ⁻¹(det (L^∨; M))` and for the characters `a υ_1^{#p}`,
-`b`, is `0`. No condition on `π y` or on the slice at `0` is needed. Here `θ` is invariant under the
-rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a right-invariant
-finite measure on its core quotient, and `μ` is right-invariant. -/
+vector `v` and the standard row datum of `L^∨`, equal to `χ⁻¹(det (L^∨; M))` on integral `M` and `0`
+elsewhere, and for the characters `a υ_1^{#p}`, `b`, is `0`. No condition on `π y` or on the slice
+at `0` is needed. Here `θ` is invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta
+functional of `Hom(V₀, T)` for a right-invariant finite measure on its core quotient, and `μ` is
+right-invariant. -/
 theorem IsBaseAdapted.thetaTerm_standardRowDatum_eq_zero
     (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0) (hπ : ReadsAt O A π)
     (σ : p ⊕ n' ≃ n) {z : Matrix p n O}
@@ -293,8 +295,8 @@ read through `π ∘ conj` at the conjugate places and for the characters `a υ_
 product of `ψ(½ tr(r ξ* J_T ξ))`, of `b_{#p}(d)⁻¹ |d|^{#p/2}` for `d = det m`, of the constant `κ`
 if `y` is integral at all finite places and `0` otherwise, of `χ⁻¹(det (π (conj y)))`, extended by
 zero off `O`, and of the value of `θ₀` at the translate by `ϱ(X c* ε₀) ω_{a,b}(g₀, h)`, with
-`X = x_T⁻¹ ξ`, of the real insertion `v[x] ⊗ vac` into the vacuum. So the datum at `A` enters only
-through a scalar. The constant `κ`, the value `v[x]` and the hypotheses on `θ`, `θ₀` and the
+`X = x_T⁻¹ ξ`, of the real insertion `v[x] ⊗ vac` into the vacuum. So `Ψ` enters only through a
+scalar. The constant `κ`, the value `v[x]` and the hypotheses on `θ`, `θ₀` and the
 measures are those of `TauCeti.IsotropicSplitting.IsBaseAdapted.thetaTerm_standardRowDatum`. -/
 theorem IsBaseAdapted.thetaTerm_standardColDatum
     (hc : indicatorOne (K := E) (conjPlace ⁻¹' A) * star (indicatorOne (K := E) (conjPlace ⁻¹' A))
