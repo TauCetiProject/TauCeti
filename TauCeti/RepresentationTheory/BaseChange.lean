@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.PermutationModule
 public import TauCeti.RepresentationTheory.QuotSMulTop
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
+public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 -- Non-public: flat base change of kernels (`LinearMap.tensorKerEquiv`) and, through this import,
 -- of finite products (`TensorProduct.piRight`) are used only to construct the invariant and
 -- intertwiner comparisons.
@@ -41,9 +42,6 @@ import TauCeti.RepresentationTheory.FDRep.Basic
 -- Non-public: `TauCeti.map_genEigenspace_eq_of_intertwine` is used only in the proof of
 -- `Representation.map_genEigenspace_baseChange_lsmul`.
 import TauCeti.LinearAlgebra.Eigenspace.Transport
--- Non-public: the identification `A ⊗[R] R[G] ≃ A[G]` (`MonoidAlgebra.tensorCommAlgEquivL`) is used
--- only in the proof of `Representation.isNoetherian_asModule_baseChange_iff`.
-import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 -- Non-public: `LinearMap.IsProj.baseChangeEquiv` is used only in the proof of
 -- `Representation.invariantsBaseChangeMap_bijective_of_isProj`.
 import TauCeti.LinearAlgebra.Projection.BaseChange
@@ -97,6 +95,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
   mapped to `A`, acts on `A ⊗_R V` as the base change of its action on `V`.
 * `Representation.baseChange_asModuleEquiv_lsmul`: the extension of the action of `R[G]` on
   `ρ.asModule` corresponds to the extension of its action on `V`.
+* `Representation.baseChange_asModuleEquiv_centralBaseChange_lsmul`: the action of `A ⊗_R R[G]` on
+  `A ⊗_R ρ.asModule` corresponds to the action of `A[G]` on `A ⊗_R V`.
 * `Representation.map_genEigenspace_baseChange_lsmul`,
   `Representation.map_biInf_genEigenspace_baseChange_lsmul_of`: under the same identification, the
   generalized eigenspaces of the two actions correspond, and so do the joint ones of a set of
@@ -366,6 +366,21 @@ theorem baseChange_asModuleEquiv_lsmul (ρ : Representation R G V) (a : MonoidAl
   simp only [LinearMap.baseChange_comp, ← LinearEquiv.coe_baseChange] at h'
   exact LinearMap.congr_fun h' x
 
+/-- Under the identifications of `A ⊗[R] R[G]` with `A[G]` and of `ρ.asModule` with `V`, the action
+of `A ⊗[R] R[G]` on `A ⊗[R] ρ.asModule` corresponds to the action of `A[G]` on `A ⊗[R] V`. -/
+theorem baseChange_asModuleEquiv_centralBaseChange_lsmul (ρ : Representation R G V)
+    (t : A ⊗[R] MonoidAlgebra R G) (x : A ⊗[R] ρ.asModule) :
+    ρ.asModuleEquiv.baseChange R A _ _
+        (TauCeti.CentralBaseChange.lsmul R A (MonoidAlgebra R G) ρ.asModule t x) =
+      (ρ.baseChange A).asAlgebraHom (MonoidAlgebra.tensorCommAlgEquivL R A G t)
+        (ρ.asModuleEquiv.baseChange R A _ _ x) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul a p =>
+    simp only [TauCeti.CentralBaseChange.lsmul_tmul, LinearMap.smul_apply, map_smul,
+      baseChange_asModuleEquiv_lsmul, MonoidAlgebra.tensorCommAlgEquivL_tmul,
+      asAlgebraHom_baseChange_mapAlgHom]
+  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
+
 /-- Under the identification of `ρ.asModule` with `V`, the generalized eigenspaces of the extension
 of scalars of the action of `a : R[G]` on `ρ.asModule` correspond to those of the extension of its
 action on `V`. -/
@@ -417,13 +432,9 @@ theorem isNoetherian_asModule_baseChange_iff (ρ : Representation R G V) :
     ρ.asModuleEquiv.baseChange R A _ _ ≪≫ₗ (ρ.baseChange A).asModuleEquiv.symm
   have he (t : A ⊗[R] MonoidAlgebra R G) (x : A ⊗[R] ρ.asModule) : e (t • x) = σ t • e x := by
     apply (ρ.baseChange A).asModuleEquiv.injective
-    induction t using TensorProduct.inductionOn with
-    | tmul a p =>
-      simp only [σ, e, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-        TauCeti.CentralBaseChange.smul_def, TauCeti.CentralBaseChange.lsmul_tmul,
-        LinearMap.smul_apply, map_smul, baseChange_asModuleEquiv_lsmul, asModuleEquiv_map_smul,
-        MonoidAlgebra.tensorCommAlgEquivL_tmul, asAlgebraHom_baseChange_mapAlgHom]
-    | add t u ht hu => simp only [add_smul, map_add, ht, hu]
+    simp only [σ, e, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+      TauCeti.CentralBaseChange.smul_def, asModuleEquiv_map_smul,
+      baseChange_asModuleEquiv_centralBaseChange_lsmul]
   have : RingHomSurjective (σ : A ⊗[R] MonoidAlgebra R G →+* MonoidAlgebra A G) := ⟨σ.surjective⟩
   exact (LinearMap.isNoetherian_iff_of_bijective
     (σ := (σ : A ⊗[R] MonoidAlgebra R G →+* MonoidAlgebra A G))

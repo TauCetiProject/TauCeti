@@ -41,6 +41,8 @@ it, acting by translation on a space of functions.
 
 ## Main results
 
+* `Representation.mem_genWeightSpace_iff`: a vector lies in the generalized weight space of `c`
+  exactly when a power of the kernel of `S[Z] → S` acts on it by zero.
 * `Representation.genWeightSpace_eq_biInf_of_closure_eq_top`,
   `Representation.genWeightSpace_eq_biInf_of_subgroupClosure_eq_top`: for `Z` finitely generated,
   the generalized weight space is the intersection of the maximal generalized eigenspaces of
@@ -101,10 +103,40 @@ theorem genWeightSpace_def (c : Z →* S) :
 
 /-- A vector lies in the generalized weight space of `c` exactly when the corresponding vector of
 `S ⊗[R] ρ.asModule` lies in the generalized eigenspace of the extension of `c` to `R[Z]`. -/
-theorem mem_genWeightSpace_iff {c : Z →* S} {x : S ⊗[R] V} :
+theorem mem_genWeightSpace_iff_mem_maxGenEigenspace {c : Z →* S} {x : S ⊗[R] V} :
     x ∈ ρ.genWeightSpace c ↔ (ρ.asModuleEquiv.baseChange R S _ _).symm x ∈
       (MonoidAlgebra.lift R S Z c).maxGenEigenspace ρ.asModule := by
   rw [genWeightSpace_def, Submodule.mem_map_equiv]
+
+/-- A vector of `S ⊗[R] V` lies in the generalized weight space of `c` exactly when a power of the
+kernel of the extension `S[Z] → S` of `c` acts on it by zero. -/
+@[simp]
+theorem mem_genWeightSpace_iff {c : Z →* S} {x : S ⊗[R] V} :
+    x ∈ ρ.genWeightSpace c ↔
+      ∃ n : ℕ, ∀ t ∈ RingHom.ker (MonoidAlgebra.lift S S Z c : MonoidAlgebra S Z →+* S) ^ n,
+        (ρ.baseChange S).asAlgebraHom t x = 0 := by
+  let σ := MonoidAlgebra.tensorCommAlgEquivL R S Z
+  let e := ρ.asModuleEquiv.baseChange R S _ _
+  have hσ : (MonoidAlgebra.lift S S Z c).comp σ.toAlgHom =
+      (MonoidAlgebra.lift R S Z c).liftEquiv R S (MonoidAlgebra R Z) S := by
+    ext
+    simp [σ]
+  -- The kernels of the two extensions of `c` correspond under `S ⊗[R] R[Z] ≃ S[Z]`.
+  have hker : (RingHom.ker ((MonoidAlgebra.lift R S Z c).liftEquiv R S (MonoidAlgebra R Z) S :
+      S ⊗[R] MonoidAlgebra R Z →+* S)).map (σ.toRingEquiv : _ →+* MonoidAlgebra S Z) =
+        RingHom.ker (MonoidAlgebra.lift S S Z c : MonoidAlgebra S Z →+* S) := by
+    rw [← hσ]
+    ext t
+    rw [Ideal.mem_map_of_equiv]
+    exact ⟨by rintro ⟨u, hu, rfl⟩; simpa using hu, fun ht ↦ ⟨σ.symm t, by simpa using ht, by simp⟩⟩
+  rw [mem_genWeightSpace_iff_mem_maxGenEigenspace, AlgHom.mem_maxGenEigenspace_iff]
+  refine exists_congr fun n ↦ ?_
+  rw [← hker, ← Ideal.map_pow]
+  simp only [Ideal.mem_map_of_equiv, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  refine forall₂_congr fun t _ ↦ ?_
+  rw [← e.map_eq_zero_iff, ρ.baseChange_asModuleEquiv_centralBaseChange_lsmul,
+    LinearEquiv.apply_symm_apply]
+  simp [σ]
 
 /-- The generalized weight space of `c` lies in the maximal generalized eigenspace of every `z` for
 the eigenvalue `c z`. -/

@@ -208,6 +208,7 @@ theorem mem_maxGenEigenspace_iff_mem_primaryComponent {χ : A →ₐ[R] S} {x : 
 `S ⊗[R] A → S` acts on it by zero. The action is written as the algebra map
 `TauCeti.CentralBaseChange.lsmul`, so the statement does not use the module structure
 `TauCeti.CentralBaseChange.module`, which is not a global instance. -/
+@[simp]
 theorem mem_maxGenEigenspace_iff {χ : A →ₐ[R] S} {x : S ⊗[R] M} :
     x ∈ χ.maxGenEigenspace M ↔
       ∃ n : ℕ, ∀ t ∈ RingHom.ker (χ.liftEquiv R S A S : S ⊗[R] A →+* S) ^ n,
