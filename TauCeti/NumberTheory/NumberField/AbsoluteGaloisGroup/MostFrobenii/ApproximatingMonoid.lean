@@ -42,9 +42,11 @@ approximation follows from
   continuous representation of `G_F` on `n → K` whose trace pairs with a family `r` lie in an
   approximating monoid `N`.
 * `TauCeti.ContinuousRep.exists_isAttached_of_mem_closure_span`: if a nonzero function `f` is a
-  uniform limit of combinations of functions `s` with representations `r s`, and operators that do
-  not increase sup norms have the coefficients of `P` and of the Frobenius polynomials of the
-  `r s` as eigenvalues on `f` and the `s`, then a representation is attached to `P`.
+  uniform limit of combinations of functions `s` with representations `r s` on `n → K`, operators
+  that do not increase sup norms have the negated coefficients of `P` and of the Frobenius
+  polynomials of the `r s` as eigenvalues on `f` and the `s`, and `P` has degree at most
+  `Fintype.card n` and negated trace coefficient in a complete set, then a representation is
+  attached to `P`.
 
 ## Provenance
 
