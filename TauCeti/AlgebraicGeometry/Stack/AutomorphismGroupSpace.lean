@@ -110,6 +110,20 @@ namespace automorphismGroupSpace
 def toBase : automorphismGroupSpace x ⟶ Scheme.fppfTopology.yoneda.obj T where
   hom := Over.sigmaPresheafFst (automorphismPresheafOfSets x)
 
+/-- The structure morphism sends a pair `(f, a)` to `f`. -/
+@[simp]
+lemma toBase_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace x).obj.obj U) :
+    dsimp% (toBase x).hom.app U r = r.1 :=
+  Over.sigmaPresheafFst_app_apply _ U r
+
+/-- The form of `toBase_hom_app_apply` for an explicit pair, to which `simp` does not apply that
+lemma because it does not unfold the sections of `G_x` to a type of pairs. -/
+@[simp]
+lemma toBase_hom_app_mk (U : Scheme.{u}ᵒᵖ) (f : U.unop ⟶ T)
+    (a : (automorphismPresheafOfSets x).obj (op (Over.mk f))) :
+    dsimp% (toBase x).hom.app U ⟨f, a⟩ = f :=
+  Over.sigmaPresheafFst_app_mk _ U f a
+
 /-- The composite `G_x ⟶ h_T ⟶ X`. -/
 abbrev toStack : (ofSheaf (automorphismGroupSpace x)).toSchPseudofunctor ⟶ X.toSchPseudofunctor :=
   Pseudofunctor.ofPresheafMap.{u + 1} (toBase x).hom ≫ yonedaPoint x
@@ -350,6 +364,7 @@ theorem isPullback_baseChange :
       (Over.sigmaPresheafFst _) (𝟙 (yoneda.obj T')) := .of_horiz_isIso ⟨by simp⟩
   have h' := h.paste_horiz (Over.isPullback_sigmaPresheafRestrict q (automorphismPresheafOfSets x))
   rw [Category.id_comp] at h'
+  -- `h'` is the square of underlying presheaves: its sides define `baseChange` and `toBase`.
   exact .of_map_of_faithful (sheafToPresheaf _ _) h'
 
 end baseChange
