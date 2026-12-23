@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Algebra.Epi
 import Mathlib.LinearAlgebra.TensorProduct.Vanishing
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.LocalProperties.Submodule
 
@@ -22,7 +23,10 @@ A flat epimorphism `R → S` of commutative rings behaves like a localization of
 not be one: every element `a` of `S` is locally a fraction. Precisely, the elements `s` of `R` for
 which `s • a` comes from `R` generate the unit ideal of `S`
 (`Algebra.IsEpi.map_colon_one_singleton_eq_top`). For an open immersion `Spec S → Spec R` this is
-the statement that `a` is a quotient of functions on `Spec R` near every point of `Spec S`.
+the statement that `a` is a quotient of functions on `Spec R` near every point of `Spec S`. If `S`
+is Noetherian, a single denominator suffices to write `a` as a fraction: there is an `s` in `R`
+whose image is not a zero divisor in `S` and for which `s • a` comes from `R`
+(`Algebra.IsEpi.exists_algebraMap_mem_nonZeroDivisors_mul_eq`).
 
 If `R` is a domain and `S` is not zero, then `S` is a domain (`Algebra.IsEpi.isDomain_of_flat`) with
 the same field of fractions as `R` (`Algebra.IsEpi.isFractionRing_of_flat`). If `R` is a normal
@@ -75,6 +79,25 @@ theorem exists_algebraMap_notMem_mul_eq {q : Ideal S} (hq : q ≠ ⊤) (a : S) :
   obtain ⟨r, hr⟩ := Submodule.mem_one.mp (Submodule.mem_colon_singleton.mp hs)
   by_contra hs₀
   exact h r s hs₀ (by rw [hr, Algebra.smul_def])
+
+/-- Every element of a Noetherian flat epimorphic extension `S` of `R` is a fraction of images of
+elements of `R`, with a denominator that is not a zero divisor in `S`. -/
+theorem exists_algebraMap_mem_nonZeroDivisors_mul_eq [IsNoetherianRing S] (a : S) :
+    ∃ r s : R, algebraMap R S s ∈ nonZeroDivisors S ∧
+      algebraMap R S s * a = algebraMap R S r := by
+  by_contra! h
+  -- Otherwise the ideal of denominators lies in the preimage of the union of the associated primes
+  -- of `S`, hence in the preimage of one of them.
+  obtain ⟨P, hP, hle⟩ := (Ideal.subset_union_prime_finite (associatedPrimes.finite S S)
+    (f := Ideal.comap (algebraMap R S)) (I := (1 : Submodule R S).colon {a}) ⊤ ⊤
+    fun P hP _ _ ↦ have := hP.isPrime; inferInstance).mp fun s hs ↦ by
+      obtain ⟨r, hr⟩ := Submodule.mem_one.mp (Submodule.mem_colon_singleton.mp hs)
+      have hs₀ : algebraMap R S s ∈ ⋃ P ∈ associatedPrimes S S, (P : Set S) := by
+        rw [biUnion_associatedPrimes_eq_compl_nonZeroDivisors]
+        exact fun hs₀ ↦ h r s hs₀ (by rw [hr, Algebra.smul_def])
+      simpa using hs₀
+  exact hP.isPrime.ne_top (top_unique ((map_colon_one_singleton_eq_top R a).ge.trans
+    (Ideal.map_le_iff_le_comap.mpr hle)))
 
 section IsDomain
 

@@ -16,12 +16,16 @@ import TauCeti.RingTheory.Flat.Epi
 # Open immersions of affine schemes and fractions
 
 Let `φ : R → S` be a homomorphism of commutative rings for which `Spec φ : Spec S → Spec R` is an
-open immersion, and let `S` be nonzero. An affine open need not be a principal open, so `S` need not
-be a localization of `R`. Still, every element of `S` is a fraction `φ r / φ s`, in the sense that
-`φ s * a = φ r` with `φ s ≠ 0` (`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
+open immersion. An affine open need not be a principal open, so `S` need not be a localization of
+`R`. Still, if `S` is Noetherian, every element `a` of `S` is a fraction `φ r / φ s`, in the sense
+that `φ s * a = φ r` and `φ s` is not a zero divisor in `S`
+(`RingHom.exists_map_mem_nonZeroDivisors_mul_eq_of_isOpenImmersion`). Without the Noetherian
+hypothesis, but for `S` nonzero, there are such `r` and `s` with `φ s ≠ 0`
+(`RingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion`).
 
-If `R` is a domain, then `φ` is injective (`RingHom.injective_of_isOpenImmersion`) and `S` is a
-domain (`RingHom.isDomain_of_isOpenImmersion`), so `S` lies in the field of fractions of `R`.
+If `R` is a domain and `S` is nonzero, then `φ` is injective
+(`RingHom.injective_of_isOpenImmersion`) and `S` is a domain
+(`RingHom.isDomain_of_isOpenImmersion`), so `S` lies in the field of fractions of `R`.
 
 If `R` is normal, for instance an integrally closed domain, then an element of `S` that is integral
 over `R` lies in the image of `φ` (`RingHom.mem_range_of_isIntegralElem_of_isOpenImmersion`). In
@@ -61,13 +65,23 @@ private theorem flat_and_isEpi_of_isOpenImmersion :
   have hepi : Epi (CommRingCat.ofHom φ) := (mono_SpecMap_iff_epi _).mp inferInstance
   exact ⟨AlgebraicGeometry.Flat.SpecMap_iff.mp hflat, CommRingCat.epi_iff_epi.mp hepi⟩
 
-/-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` nonzero. Every element of `S` is a
-fraction of images of elements of `R`, with a denominator that does not vanish in `S`. -/
+/-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` nonzero. For every element `a` of
+`S` there are `r` and `s` in `R` with `φ s * a = φ r` and `φ s ≠ 0`. If `S` is not a domain, `φ s`
+may be a zero divisor; for Noetherian `S` see
+`RingHom.exists_map_mem_nonZeroDivisors_mul_eq_of_isOpenImmersion`. -/
 theorem exists_map_ne_zero_mul_eq_of_isOpenImmersion [Nontrivial S] (a : S) :
     ∃ r s : R, φ s ≠ 0 ∧ φ s * a = φ r := by
   let := φ.toAlgebra
   obtain ⟨_, _⟩ := φ.flat_and_isEpi_of_isOpenImmersion
   exact Algebra.IsEpi.exists_algebraMap_notMem_mul_eq R bot_ne_top a
+
+/-- Let `Spec φ : Spec S → Spec R` be an open immersion with `S` Noetherian. Every element of `S` is
+a fraction of images of elements of `R`, with a denominator that is not a zero divisor in `S`. -/
+theorem exists_map_mem_nonZeroDivisors_mul_eq_of_isOpenImmersion [IsNoetherianRing S] (a : S) :
+    ∃ r s : R, φ s ∈ nonZeroDivisors S ∧ φ s * a = φ r := by
+  let := φ.toAlgebra
+  obtain ⟨_, _⟩ := φ.flat_and_isEpi_of_isOpenImmersion
+  exact Algebra.IsEpi.exists_algebraMap_mem_nonZeroDivisors_mul_eq R a
 
 /-- The coordinate map of a nonempty affine open subscheme of the spectrum of a domain is
 injective. -/

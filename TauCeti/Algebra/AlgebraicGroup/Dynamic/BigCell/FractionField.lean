@@ -19,7 +19,8 @@ Let `λ` be a cocharacter of a smooth affine group `G` over a field. Multiplicat
 to functions on the cell. This file compares the two rings of functions, for this order of the
 factors and for the order `P_G(-λ) × U_G(λ) → G`.
 
-* Every function on the cell is a quotient of functions on `G`.
+* Every function on the cell is a quotient of restrictions of functions on `G`, with a denominator
+  that is not a zero divisor on the cell. Here `G` need not be connected.
 * If a positive power of a function on the cell extends to `G`, then the function itself extends to
   `G`. The proof takes no root in the base field, and the exponent may be divisible by its
   characteristic.
@@ -34,7 +35,8 @@ does.
 ## Main results
 
 * `BialgHom.exists_bigCellCoordinateMap_mul_eq` and
-  `BialgHom.exists_parabolicBigCellCoordinateMap_mul_eq`: functions on the cell are fractions.
+  `BialgHom.exists_parabolicBigCellCoordinateMap_mul_eq`: functions on the cell are fractions
+  whose denominator is not a zero divisor on the cell.
 * `BialgHom.mem_range_bigCellCoordinateMap_of_pow_mem_range` and
   `BialgHom.mem_range_parabolicBigCellCoordinateMap_of_pow_mem_range`: a function on the cell with a
   positive power that extends to `G` extends to `G`.
@@ -60,6 +62,13 @@ open TauCeti TauCeti.Cocharacter
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
 variable (l : H →ₐc[k] LaurentPolynomial k)
 
+/-- The product of two closed subschemes of a smooth affine group has a Noetherian coordinate
+ring. -/
+private theorem isNoetherianRing_quotient_tensorProduct (I J : Ideal H) :
+    IsNoetherianRing ((H ⧸ I) ⊗[k] (H ⧸ J)) :=
+  have := Algebra.FiniteType.isNoetherianRing k H
+  Algebra.FiniteType.isNoetherianRing (H ⧸ I) _
+
 omit [Algebra.Smooth k H] in
 /-- The product of two closed subgroups has a nonzero coordinate ring. -/
 private theorem nontrivial_quotient_tensorProduct (I J : HopfIdeal k H) :
@@ -69,31 +78,33 @@ private theorem nontrivial_quotient_tensorProduct (I J : HopfIdeal k H) :
   inferInstance
 
 /-- Every function on the dynamic big cell `U_G(λ) × P_G(-λ)` of a smooth affine group `G` over a
-field is a quotient of functions on `G`. -/
+field is a quotient of restrictions of functions on `G`, with a denominator that is not a zero
+divisor on the cell. -/
 theorem exists_bigCellCoordinateMap_mul_eq
     (a : (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) :
-    ∃ r s : H, s ≠ 0 ∧ l.bigCellCoordinateMap s * a = l.bigCellCoordinateMap r := by
+    ∃ r s : H, l.bigCellCoordinateMap s ∈ nonZeroDivisors _ ∧
+      l.bigCellCoordinateMap s * a = l.bigCellCoordinateMap r := by
   have := l.isOpenImmersion_specMap_bigCellCoordinateMap
-  have := nontrivial_quotient_tensorProduct l.unipotentDefiningHopfIdeal
-    (parabolicDefiningHopfIdeal l.oppositeCocharacter)
-  obtain ⟨r, s, hs, h⟩ :=
-    l.bigCellCoordinateMap.toRingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion a
-  exact ⟨r, s, ne_zero_of_map hs, h⟩
+  have := isNoetherianRing_quotient_tensorProduct (k := k)
+    l.unipotentDefiningHopfIdeal.toIdeal
+    (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal
+  exact l.bigCellCoordinateMap.toRingHom.exists_map_mem_nonZeroDivisors_mul_eq_of_isOpenImmersion a
 
 /-- Every function on the dynamic big cell `P_G(-λ) × U_G(λ)` of a smooth affine group `G` over a
-field is a quotient of functions on `G`. -/
+field is a quotient of restrictions of functions on `G`, with a denominator that is not a zero
+divisor on the cell. -/
 theorem exists_parabolicBigCellCoordinateMap_mul_eq
     (a : (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ⊗[k]
       (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) :
-    ∃ r s : H, s ≠ 0 ∧
+    ∃ r s : H, l.parabolicBigCellCoordinateMap s ∈ nonZeroDivisors _ ∧
       l.parabolicBigCellCoordinateMap s * a = l.parabolicBigCellCoordinateMap r := by
   have := l.isOpenImmersion_specMap_parabolicBigCellCoordinateMap
-  have := nontrivial_quotient_tensorProduct (parabolicDefiningHopfIdeal l.oppositeCocharacter)
-    l.unipotentDefiningHopfIdeal
-  obtain ⟨r, s, hs, h⟩ :=
-    l.parabolicBigCellCoordinateMap.toRingHom.exists_map_ne_zero_mul_eq_of_isOpenImmersion a
-  exact ⟨r, s, ne_zero_of_map hs, h⟩
+  have := isNoetherianRing_quotient_tensorProduct (k := k)
+    (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal
+    l.unipotentDefiningHopfIdeal.toIdeal
+  exact l.parabolicBigCellCoordinateMap.toRingHom
+    |>.exists_map_mem_nonZeroDivisors_mul_eq_of_isOpenImmersion a
 
 /-- Let `G` be a smooth affine group over a field. A function on the dynamic big cell
 `U_G(λ) × P_G(-λ)` with a positive power that extends to `G` extends to `G`. -/
