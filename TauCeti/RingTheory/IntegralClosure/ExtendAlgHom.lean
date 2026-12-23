@@ -7,11 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Ideal.GoingUp
-import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
-import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.RingTheory.IntegralClosure.CharacterDescent
 
 /-!
@@ -22,10 +18,10 @@ algebraically closed field `L` whose kernel contains `ker φ`. Then `ψ` extends
 homomorphism `χ : C →+* L` satisfying `χ.comp φ = ψ`. The same holds for `k`-algebra
 homomorphisms over any commutative semiring `k`, generalizing the `L = k` case of rational points.
 
-A homomorphism to an integrally closed domain `V` need not extend along an integral map. It does,
+A homomorphism to an integrally closed ring `V` need not extend along an integral map. It does,
 and uniquely, along an integral map `φ : A →+* C` which becomes an isomorphism after inverting an
-element `a : A` that is nonzero in `V`: the extension to `Frac V` obtained by inverting `a` takes
-integral values.
+element `a : A` whose image in `V` is not a zero divisor: the extension to the total ring of
+fractions of `V` obtained by inverting `a` takes integral values.
 
 The proof for algebraically closed fields combines lying over
 (`Ideal.exists_ideal_over_prime_of_isIntegral`) for the prime ideal `ker ψ` with
@@ -38,8 +34,8 @@ The proof for algebraically closed fields combines lying over
 * `AlgHom.exists_algHom_comp_eq_of_isIntegral`: the `k`-algebra version of
   `RingHom.exists_ringHom_comp_eq_of_isIntegral`.
 * `RingHom.existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap`: extends `ψ : A →+* V`, for an
-  integrally closed domain `V`, uniquely along an integral `φ : A →+* C` which is bijective after
-  inverting an element `a` with `ψ a ≠ 0`.
+  integrally closed ring `V`, uniquely along an integral `φ : A →+* C` which is bijective after
+  inverting an element `a` such that `ψ a` is not a zero divisor.
 * `AlgHom.existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap`: its `k`-algebra version.
 
 ## References
@@ -87,17 +83,18 @@ theorem exists_ringHom_comp_eq_of_isIntegral {A C L : Type*} [CommRing A] [CommR
     RingHom.algebraMap_toAlgebra] using hcomm
 
 open scoped TensorProduct in
-/-- **Extending a ring homomorphism to an integrally closed domain.** Let `φ : A →+* C` be an
+/-- **Extending a ring homomorphism to an integrally closed ring.** Let `φ : A →+* C` be an
 integral ring homomorphism which becomes bijective after inverting `a : A`. Then every ring
-homomorphism `ψ : A →+* V` to an integrally closed domain `V` with `ψ a ≠ 0` extends uniquely
-along `φ`. -/
+homomorphism `ψ : A →+* V` to an integrally closed ring `V` in which `ψ a` is not a zero divisor
+extends uniquely along `φ`. -/
 theorem existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap {A C V : Type*} [CommRing A]
-    [CommRing C] [CommRing V] [IsDomain V] [IsIntegrallyClosed V] (φ : A →+* C)
+    [CommRing C] [CommRing V] [IsIntegrallyClosed V] (φ : A →+* C)
     (hφ : φ.IsIntegral) {a : A} (ha : Function.Bijective (Localization.awayMap φ a))
-    (ψ : A →+* V) (hψ : ψ a ≠ 0) :
+    (ψ : A →+* V) (hψ : ψ a ∈ nonZeroDivisors V) :
     ∃! χ : C →+* V, χ.comp φ = ψ := by
   let K := FractionRing V
-  have hu : IsUnit ((algebraMap V K).comp ψ a) := by simpa using hψ
+  have hu : IsUnit ((algebraMap V K).comp ψ a) :=
+    IsLocalization.map_units K (⟨ψ a, hψ⟩ : nonZeroDivisors V)
   -- Invert `a` to extend `ψ` to a homomorphism `θ : C →+* K`.
   let e := RingEquiv.ofBijective _ ha
   let θ : C →+* K := (Localization.awayLift _ a hu).comp
@@ -122,7 +119,7 @@ theorem existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap {A C V : Type*} 
     have hχφ (y : A) : χ (φ y) = ψ y :=
       IsFractionRing.injective V K (by rw [hχ, hθ])
     have hχ'φ (y : A) : χ' (φ y) = ψ y := congr($hχ' y)
-    refine mul_left_cancel₀ (pow_ne_zero n hψ) ?_
+    refine (mul_cancel_left_mem_nonZeroDivisors (pow_mem hψ n)).mp ?_
     have h₁ := congr(χ' $hx)
     have h₂ := congr(χ $hx)
     simp only [map_mul, map_pow, hχφ, hχ'φ] at h₁ h₂
@@ -147,16 +144,16 @@ theorem exists_algHom_comp_eq_of_isIntegral {k A C L : Type*} [CommSemiring k] [
     _ = ψ (algebraMap k A r) := RingHom.congr_fun hχ (algebraMap k A r)
     _ = algebraMap k L r := ψ.commutes r
 
-/-- **Extending an algebra homomorphism to an integrally closed domain.** Let `φ : A →ₐ[k] C` be
+/-- **Extending an algebra homomorphism to an integrally closed ring.** Let `φ : A →ₐ[k] C` be
 an integral homomorphism which becomes bijective after inverting `a : A`. Then every algebra
-homomorphism `ψ : A →ₐ[k] V` to an integrally closed domain `V` with `ψ a ≠ 0` extends uniquely
-along `φ`. -/
+homomorphism `ψ : A →ₐ[k] V` to an integrally closed ring `V` in which `ψ a` is not a zero divisor
+extends uniquely along `φ`. -/
 theorem existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap {k A C V : Type*}
     [CommSemiring k] [CommRing A] [Algebra k A] [CommRing C] [Algebra k C] [CommRing V]
-    [IsDomain V] [IsIntegrallyClosed V] [Algebra k V] (φ : A →ₐ[k] C)
+    [IsIntegrallyClosed V] [Algebra k V] (φ : A →ₐ[k] C)
     (hφ : (φ : A →+* C).IsIntegral) {a : A}
     (ha : Function.Bijective (Localization.awayMap (φ : A →+* C) a))
-    (ψ : A →ₐ[k] V) (hψ : ψ a ≠ 0) :
+    (ψ : A →ₐ[k] V) (hψ : ψ a ∈ nonZeroDivisors V) :
     ∃! χ : C →ₐ[k] V, χ.comp φ = ψ := by
   obtain ⟨χ, hχ, huniq⟩ :=
     (φ : A →+* C).existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap hφ ha (ψ : A →+* V) hψ

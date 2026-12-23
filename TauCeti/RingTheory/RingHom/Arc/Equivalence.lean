@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.KrullDimension.Basic
-public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import TauCeti.RingTheory.AdicCompletion.Bijective
+import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
+import TauCeti.RingTheory.Localization.Tower
 
 /-!
 # Arc-equivalences relative to an element
@@ -43,9 +43,9 @@ statements about its completed generic fibre.
 * `AlgHom.IsArcEquivalence.tensorProduct`: arc_t-equivalences are stable under base change.
 * `AlgHom.IsArcEquivalence.of_isIntegral_of_bijective_awayMap`: an integral homomorphism which is
   bijective after inverting `t` is an arc_t-equivalence.
-* `AlgHom.IsArcEquivalence.of_surjective`, `AlgHom.isArcEquivalence_mkₐ_torsion'`: a surjection
-  whose kernel is `t`-power torsion, for example the quotient by all `t`-power torsion, is an
-  arc_t-equivalence.
+* `AlgHom.IsArcEquivalence.of_surjective_of_ker_le_torsion'`,
+  `AlgHom.isArcEquivalence_mkₐ_torsion'`: a surjection whose kernel is `t`-power torsion, for
+  example the quotient by all `t`-power torsion, is an arc_t-equivalence.
 * `Subalgebra.isArcEquivalence_of_le_integralClosure`,
   `AlgHom.isArcEquivalence_integralClosure`: the homomorphism from `R` to its integral closure in
   `R[1/t]`, or to any intermediate algebra, is an arc_t-equivalence.
@@ -98,14 +98,10 @@ namespace IsArcEquivalence
 /-- Bijective homomorphisms are arc_t-equivalences. -/
 theorem of_bijective {f : R →ₐ[A] S} (hf : Function.Bijective f) : f.IsArcEquivalence t := by
   intro V _ _ _ _ _ _ _ _
-  let e := AlgEquiv.ofBijective f hf
-  refine Function.bijective_iff_has_inverse.mpr
-    ⟨fun g ↦ g.comp (e.symm : S →ₐ[A] R), fun g ↦ AlgHom.ext fun s ↦ ?_,
-      fun g ↦ AlgHom.ext fun r ↦ ?_⟩
-  · exact congrArg g (e.apply_symm_apply s)
-  · exact congrArg g (e.symm_apply_apply r)
+  exact ((AlgEquiv.ofBijective f hf).symm.arrowCongr (AlgEquiv.refl : V ≃ₐ[A] V)).bijective
 
 /-- The identity is an arc_t-equivalence. -/
+@[simp]
 protected theorem id : (AlgHom.id A R).IsArcEquivalence t :=
   of_bijective Function.bijective_id
 
@@ -140,6 +136,7 @@ variable {A' : Type*} [CommRing A'] [Algebra A A'] [Algebra A' R] [Algebra A' S]
 /-- **Independence of the base ring.** Let `f` be a homomorphism of `A'`-algebras, for an
 `A`-algebra `A'`. Then `f` is an arc_t-equivalence over `A` if and only if it is one over `A'`, for
 the image of `t` in `A'`. -/
+@[simp]
 theorem isArcEquivalence_restrictScalars_iff (f : R →ₐ[A'] S) :
     (f.restrictScalars A).IsArcEquivalence t ↔ f.IsArcEquivalence (algebraMap A A' t) := by
   -- An `A`-algebra map `k` such that `k ∘ f` is `A'`-linear is itself `A'`-linear.
@@ -205,13 +202,10 @@ theorem tensorProduct [Algebra R S] [IsScalarTower A R S] [Algebra R T] [IsScala
       huniq _ <| AlgHom.ext fun r ↦ by
         simp [← hR, ← hlT, Algebra.TensorProduct.tmul_one_eq_one_tmul]
     have hlS' (s : S) : l (1 ⊗ₜ s) = k s := congr($hlS s)
-    refine AlgHom.ext fun z ↦ ?_
-    induction z with
-    | add x y hx hy => rw [map_add, hx, hy, map_add]
-    | tmul x s =>
-      have hxs : x ⊗ₜ[R] s = (x ⊗ₜ 1) * (1 ⊗ₜ s) := by simp
-      rw [hxs, map_mul, map_mul, hlT, hlS']
-      simp [hg', hk']
+    refine AlgHom.toRingHom_injective <| Algebra.TensorProduct.ringHom_ext
+      (RingHom.ext fun x ↦ ?_) (RingHom.ext fun s ↦ ?_)
+    · simp [hlT, hg']
+    · simp [hlS', hk']
 
 /-- An integral homomorphism of `A`-algebras which becomes bijective after inverting `t` is an
 arc_t-equivalence. -/
@@ -220,29 +214,29 @@ theorem of_isIntegral_of_bijective_awayMap {f : R →ₐ[A] S} (hf : (f : R →+
     f.IsArcEquivalence t := by
   intro V _ _ _ _ _ _ _ ht
   refine (Function.bijective_iff_existsUnique _).mpr fun g ↦ ?_
-  exact f.existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap hf h g (by rwa [g.commutes])
+  exact f.existsUnique_comp_eq_of_isIntegral_of_bijective_awayMap hf h g
+    (mem_nonZeroDivisors_of_ne_zero (by rwa [g.commutes]))
 
 /-- A surjective homomorphism of `A`-algebras whose kernel is `t`-power torsion is an
 arc_t-equivalence. -/
-theorem of_surjective {f : R →ₐ[A] S} (hf : Function.Surjective f)
-    (hker : ∀ x, f x = 0 → ∃ n : ℕ, t ^ n • x = 0) : f.IsArcEquivalence t := by
+theorem of_surjective_of_ker_le_torsion' {f : R →ₐ[A] S} (hf : Function.Surjective f)
+    (hker : RingHom.ker (f : R →+* S) ≤ Submodule.torsion' R R (Submonoid.powers t)) :
+    f.IsArcEquivalence t := by
+  have hsurj : Function.Surjective (Localization.awayMapₐ f (algebraMap A R t)) :=
+    IsLocalization.Away.mapₐ_surjective_of_surjective _ hf
   refine of_isIntegral_of_bijective_awayMap ((f : R →+* S).isIntegral_of_surjective hf)
-    ⟨Localization.awayMap_injective_iff.mpr fun x hx ↦ ?_,
-      Localization.awayMap_surjective_iff.mpr fun y ↦ ?_⟩
-  · simpa only [Algebra.smul_def, map_pow] using hker x hx
-  · obtain ⟨x, rfl⟩ := hf y
-    exact ⟨x, 0, by simp⟩
+    ⟨Localization.awayMap_injective_iff.mpr fun x hx ↦ ?_, hsurj⟩
+  obtain ⟨⟨_, n, rfl⟩, hn⟩ := (Submodule.mem_torsion'_iff ..).mp (hker (RingHom.mem_ker.mpr hx))
+  exact ⟨n, by simpa only [Submonoid.smul_def, Algebra.smul_def, map_pow] using hn⟩
 
 end IsArcEquivalence
 
 /-- The quotient of an `A`-algebra by its `t`-power torsion is an arc_t-equivalence. -/
 theorem isArcEquivalence_mkₐ_torsion' (R : Type u) [CommRing R] [Algebra A R] (t : A) :
     (Ideal.Quotient.mkₐ A
-      (Submodule.torsion' R R (Submonoid.powers t) : Ideal R)).IsArcEquivalence t := by
-  refine .of_surjective (Ideal.Quotient.mkₐ_surjective A _) fun x hx ↦ ?_
-  rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, Submodule.mem_torsion'_iff] at hx
-  obtain ⟨⟨_, n, rfl⟩, hn⟩ := hx
-  exact ⟨n, hn⟩
+      (Submodule.torsion' R R (Submonoid.powers t) : Ideal R)).IsArcEquivalence t :=
+  .of_surjective_of_ker_le_torsion' (Ideal.Quotient.mkₐ_surjective A _)
+    (Ideal.Quotient.mkₐ_ker A _).le
 
 end AlgHom
 
@@ -253,16 +247,10 @@ theorem Subalgebra.isArcEquivalence_of_le_integralClosure {A : Type*} {R B : Typ
     {t : A} [IsLocalization.Away (algebraMap A R t) B] (C : Subalgebra R B)
     (hC : C ≤ integralClosure R B) :
     (IsScalarTower.toAlgHom A R C).IsArcEquivalence t := by
-  let r := algebraMap A R t
-  refine .of_isIntegral_of_bijective_awayMap
-    (fun c ↦ (isIntegral_algHom_iff C.val Subtype.val_injective).mp (hC c.property))
-    ⟨Localization.awayMap_injective_iff.mpr fun x hx ↦ ?_,
-      Localization.awayMap_surjective_iff.mpr fun c ↦ ?_⟩
-  · obtain ⟨⟨_, n, rfl⟩, hn⟩ :=
-      (IsLocalization.map_eq_zero_iff (.powers r) B x).mp congr(C.val $hx)
-    exact ⟨n, hn⟩
-  · obtain ⟨n, x, hx⟩ := IsLocalization.Away.surj r (c : B)
-    exact ⟨x, n, Subtype.ext (by simpa [mul_comm] using hx.symm)⟩
+  refine .of_isIntegral_of_bijective_awayMap ?_ ?_ <;> rw [IsScalarTower.coe_toAlgHom]
+  · exact algebraMap_isIntegral_iff.mpr (le_integralClosure_iff_isIntegral.mp hC)
+  · exact IsLocalization.Away.map_bijective_of_injective_algebraMap_localization (S := B)
+      (algebraMap A R t) Subtype.val_injective
 
 namespace AlgHom
 
@@ -309,8 +297,6 @@ theorem not_isArcEquivalence_of_isUnit {V : Type u} [CommRing V] [IsDomain V] [V
   intro hf
   obtain ⟨g, -⟩ := (hf V ht).2 (AlgHom.id A V)
   have hV : IsUnit (algebraMap A V t) := by simpa using hS.map g
-  have hV' : IsHausdorff (Ideal.span {algebraMap A V t}) V := inferInstance
-  rw [Ideal.span_singleton_eq_top.mpr hV] at hV'
-  exact not_subsingleton V hV'.subsingleton
+  exact IsAdicComplete.not_isUnit_of_mem (Ideal.mem_span_singleton_self _) hV
 
 end AlgHom
