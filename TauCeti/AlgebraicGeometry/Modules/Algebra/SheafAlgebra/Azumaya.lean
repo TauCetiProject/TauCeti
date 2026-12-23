@@ -172,7 +172,8 @@ theorem isAzumaya_ofAlgebra_iff : (ofAlgebra R C).IsAzumaya ↔ _root_.IsAzumaya
   refine forall_congr' fun p ↦ ⟨fun ⟨U, f, hf, ⟨u, hu⟩, d, hd, h⟩ ↦ ?_,
     fun ⟨d, hd, S, _, _, hS, hp, h⟩ ↦ ?_⟩
   · -- Shrink the étale neighbourhood `U` to an affine one, `Spec S`.
-    obtain ⟨i, y, hy⟩ := U.affineCover.exists_eq u
+    obtain ⟨i, y, hy⟩ : ∃ i, ∃ y : Spec (U.affineOpenCover.X i), U.affineCover.f i y = u :=
+      U.affineCover.exists_eq u
     let S : CommRingCat.{u} := U.affineOpenCover.X i
     let g : Spec S ⟶ U := U.affineCover.f i
     have : IsOpenImmersion g := U.affineOpenCover.map_prop i
@@ -182,10 +183,11 @@ theorem isAzumaya_ofAlgebra_iff : (ofAlgebra R C).IsAzumaya ↔ _root_.IsAzumaya
     rw [← hφ] at h'
     have hét : Etale (Spec.map φ) := hφ ▸ inferInstance
     refine ⟨d, hd, S, inferInstance, inferInstance,
-      (HasRingHomProperty.Spec_iff (P := @Etale)).mp hét, ⟨y, ?_⟩,
+      ((HasRingHomProperty.Spec_iff (P := @Etale)).mp hét).toAlgebra, ⟨y, ?_⟩,
       (nonempty_pullback_ofAlgebra_iso_matrix_iff S (Fin d)).mp h'⟩
-    rw [← hu, ← hy]
-    exact congr($hφ y)
+    -- `algebraMap R S` is `φ.hom`, and `Spec.map φ` is `PrimeSpectrum.comap φ.hom` on points.
+    exact (Spec.map_apply φ y).symm.trans <| congr($hφ y).trans <|
+      (Scheme.Hom.comp_apply g f y).trans <| (congrArg f hy).trans hu
   · refine ⟨_, Spec.map (CommRingCat.ofHom (algebraMap R S)),
       (HasRingHomProperty.Spec_iff (P := @Etale)).mpr ?_, hp, d, hd,
       (nonempty_pullback_ofAlgebra_iso_matrix_iff S (Fin d)).mpr h⟩

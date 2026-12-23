@@ -8,18 +8,23 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Algebra.SheafAlgebra.Spec
 public import TauCeti.CategoryTheory.Monoidal.Internal.Opposite
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Tensor products and opposites of sheaves of algebras
 
-Quasi-coherent sheaves of algebras on a scheme `X` form a braided monoidal category under `⊗`, and
+Quasi-coherent sheaves of algebras on a scheme `X` form a symmetric monoidal category under `⊗`, and
 each has an opposite. Both operations commute with pullback, and on `Spec R` they are the tensor
 product and the opposite of `R`-algebras.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.SheafAlgebra.monoidalCategory`: the tensor product `A ⊗ B`.
-* `TauCeti.AlgebraicGeometry.SheafAlgebra.opposite`: the opposite sheaf of algebras.
+* `TauCeti.AlgebraicGeometry.SheafAlgebra.monoidalCategory`: the tensor product `A ⊗ B`, with
+  symmetry `TauCeti.AlgebraicGeometry.SheafAlgebra.symmetricCategory`.
+* `TauCeti.AlgebraicGeometry.SheafAlgebra.opposite`: the opposite sheaf of algebras, functorial by
+  `TauCeti.AlgebraicGeometry.SheafAlgebra.oppositeMap`, with
+  `TauCeti.AlgebraicGeometry.SheafAlgebra.oppositeOppositeIso` and
+  `TauCeti.AlgebraicGeometry.SheafAlgebra.oppositeTensorIso`.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.pullbackTensorIso`,
   `TauCeti.AlgebraicGeometry.SheafAlgebra.pullbackOppositeIso`: compatibility with pullback.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.ofAlgebraSelfIso`,
@@ -33,7 +38,7 @@ product and the opposite of `R`-algebras.
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory BraidedCategory
 open ModuleCat.MonModuleEquivalenceAlgebra (inverse)
 open scoped MonObj TensorProduct
 
@@ -62,9 +67,10 @@ tensor product of monoid objects. -/
 instance monoidalCategory : MonoidalCategory (SheafAlgebra X) :=
   ObjectProperty.fullMonoidalSubcategory _
 
-/-- The braiding of quasi-coherent sheaves of algebras is that of the underlying modules. -/
-instance braidedCategory : BraidedCategory (SheafAlgebra X) :=
-  ObjectProperty.fullBraidedSubcategory _
+/-- The tensor product of quasi-coherent sheaves of algebras is symmetric, with the braiding of the
+underlying modules. -/
+instance symmetricCategory : SymmetricCategory (SheafAlgebra X) :=
+  ObjectProperty.fullSymmetricSubcategory _
 
 /-- The monoid object underlying a tensor product of sheaves of algebras. -/
 @[simp]
@@ -76,9 +82,36 @@ theorem tensorObj_obj (A B : SheafAlgebra X) : (A ⊗ B).obj = A.obj ⊗ B.obj :
 theorem tensorUnit_obj : (𝟙_ (SheafAlgebra X)).obj = 𝟙_ (Mon X.Modules) :=
   (rfl)
 
+/-- The morphism of monoid objects underlying a tensor product of morphisms. -/
+@[simp]
+theorem tensorHom_hom {A A' B B' : SheafAlgebra X} (f : A ⟶ A') (g : B ⟶ B') :
+    (f ⊗ₘ g).hom = f.hom ⊗ₘ g.hom :=
+  (rfl)
+
+/-- The braiding of sheaves of algebras is that of the underlying monoid objects. -/
+@[simp]
+theorem braiding_hom_hom (A B : SheafAlgebra X) : (β_ A B).hom.hom = (β_ A.obj B.obj).hom :=
+  (rfl)
+
+@[simp]
+theorem braiding_inv_hom (A B : SheafAlgebra X) : (β_ A B).inv.hom = (β_ A.obj B.obj).inv :=
+  (rfl)
+
+/-- The underlying morphism of modules of a transport along an equality of sheaves of algebras. -/
+private theorem eqToHom_hom_hom {A B : SheafAlgebra X} (h : A = B) :
+    (eqToHom h).hom.hom = eqToHom (congrArg (fun C : SheafAlgebra X ↦ C.obj.X) h) := by
+  subst h
+  rfl
+
 /-- The scalar algebra `𝒪_X` is the tensor unit of sheaves of algebras. -/
 def unitIsoTensorUnit : unit X ≅ 𝟙_ (SheafAlgebra X) :=
   eqToIso (ObjectProperty.FullSubcategory.ext (unit_obj X))
+
+/-- `unitIsoTensorUnit` is the identity of `𝒪_X`, transported along `unit_obj_X`. -/
+@[simp]
+theorem unitIsoTensorUnit_hom_hom_hom :
+    (unitIsoTensorUnit (X := X)).hom.hom.hom = eqToHom unit_obj_X :=
+  eqToHom_hom_hom (ObjectProperty.FullSubcategory.ext (unit_obj X))
 
 /-- Pullback of sheaves of algebras preserves the scalar algebra. -/
 def pullbackTensorUnitIso (f : Y ⟶ X) :
@@ -87,6 +120,16 @@ def pullbackTensorUnitIso (f : Y ⟶ X) :
     (pullbackCompιIso f).app (𝟙_ (SheafAlgebra X)) ≪≫
       (Functor.Monoidal.εIso (Scheme.Modules.pullback f).mapMon).symm
 
+/-- On underlying modules `pullbackTensorUnitIso` is the identification of the pullback of the
+structure sheaf with the structure sheaf. -/
+@[simp]
+theorem pullbackTensorUnitIso_hom_hom_hom (f : Y ⟶ X) :
+    (pullbackTensorUnitIso f).hom.hom.hom =
+      eqToHom (pullback_obj_X f (𝟙_ (SheafAlgebra X))) ≫
+        (Scheme.Modules.pullbackObjUnitIso f).hom :=
+  congrArg₂ (· ≫ ·) (pullbackCompιIso_hom_app_hom f (𝟙_ (SheafAlgebra X)))
+    (Scheme.Modules.pullback_η f)
+
 /-- Pullback of sheaves of algebras commutes with tensor products. -/
 def pullbackTensorIso (f : Y ⟶ X) (A B : SheafAlgebra X) :
     (pullback f).obj (A ⊗ B) ≅ (pullback f).obj A ⊗ (pullback f).obj B :=
@@ -94,6 +137,27 @@ def pullbackTensorIso (f : Y ⟶ X) (A B : SheafAlgebra X) :
     (pullbackCompιIso f).app (A ⊗ B) ≪≫
       (Functor.Monoidal.μIso (Scheme.Modules.pullback f).mapMon A.obj B.obj).symm ≪≫
       ((pullbackCompιIso f).app A ⊗ᵢ (pullbackCompιIso f).app B).symm
+
+/-- On underlying modules `pullbackTensorIso` is the tensor comparison of module pullback. -/
+@[simp]
+theorem pullbackTensorIso_hom_hom_hom (f : Y ⟶ X) (A B : SheafAlgebra X) :
+    (pullbackTensorIso f A B).hom.hom.hom =
+      eqToHom (pullback_obj_X f (A ⊗ B)) ≫
+        Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) A.obj.X B.obj.X ≫
+          (eqToHom (pullback_obj_X f A).symm ⊗ₘ eqToHom (pullback_obj_X f B).symm) :=
+  congrArg₂ (· ≫ ·) (pullbackCompιIso_hom_app_hom f (A ⊗ B)) <|
+    congrArg (Functor.OplaxMonoidal.δ (Scheme.Modules.pullback f) A.obj.X B.obj.X ≫ ·) <|
+      congrArg₂ (· ⊗ₘ ·) (pullbackCompιIso_inv_app_hom f A) (pullbackCompιIso_inv_app_hom f B)
+
+/-- `pullbackTensorIso` is natural in both algebras. -/
+@[reassoc]
+theorem pullbackTensorIso_hom_naturality (f : Y ⟶ X) {A A' B B' : SheafAlgebra X} (g : A ⟶ A')
+    (h : B ⟶ B') :
+    (pullback f).map (g ⊗ₘ h) ≫ (pullbackTensorIso f A' B').hom =
+      (pullbackTensorIso f A B).hom ≫ ((pullback f).map g ⊗ₘ (pullback f).map h) := by
+  refine hom_ext_of_hom ?_
+  have hδ := Functor.OplaxMonoidal.δ_natural (Scheme.Modules.pullback f) g.hom.hom h.hom.hom
+  simp [← tensorHom_comp_tensorHom, reassoc_of% hδ]
 
 end Tensor
 
@@ -109,17 +173,95 @@ def opposite (A : SheafAlgebra X) : SheafAlgebra X :=
 theorem opposite_obj (A : SheafAlgebra X) : A.opposite.obj = A.obj.opposite :=
   (rfl)
 
+/-- The underlying module of the opposite is that of the algebra. -/
+theorem opposite_obj_X (A : SheafAlgebra X) : A.opposite.obj.X = A.obj.X :=
+  (rfl)
+
+/-- A morphism of sheaves of algebras is also a morphism between the opposites. -/
+def oppositeMap {A B : SheafAlgebra X} (g : A ⟶ B) : A.opposite ⟶ B.opposite :=
+  ObjectProperty.homMk (Mon.oppositeFunctor.map g.hom)
+
+/-- `oppositeMap g` has the same underlying morphism of modules as `g`, transported along
+`opposite_obj_X`. -/
+@[simp]
+theorem oppositeMap_hom_hom {A B : SheafAlgebra X} (g : A ⟶ B) :
+    (oppositeMap g).hom.hom =
+      eqToHom (opposite_obj_X A) ≫ g.hom.hom ≫ eqToHom (opposite_obj_X B).symm :=
+  -- The transports are identities here, where `opposite` unfolds.
+  ((Category.id_comp (obj := X.Modules) _).trans (Category.comp_id (obj := X.Modules) _)).symm
+
+@[simp]
+theorem oppositeMap_id (A : SheafAlgebra X) : oppositeMap (𝟙 A) = 𝟙 A.opposite :=
+  hom_ext_of_hom (by simp)
+
+@[simp, reassoc]
+theorem oppositeMap_comp {A B C : SheafAlgebra X} (g : A ⟶ B) (h : B ⟶ C) :
+    oppositeMap (g ≫ h) = oppositeMap g ≫ oppositeMap h :=
+  hom_ext_of_hom (by simp)
+
 /-- Isomorphic sheaves of algebras have isomorphic opposites. -/
-def oppositeIso {A B : SheafAlgebra X} (e : A ≅ B) : A.opposite ≅ B.opposite :=
-  ObjectProperty.isoMk _ (Mon.oppositeFunctor.mapIso ((ObjectProperty.ι _).mapIso e))
+@[expose, simps]
+def oppositeIso {A B : SheafAlgebra X} (e : A ≅ B) : A.opposite ≅ B.opposite where
+  hom := oppositeMap e.hom
+  inv := oppositeMap e.inv
+  hom_inv_id := by rw [← oppositeMap_comp, e.hom_inv_id, oppositeMap_id]
+  inv_hom_id := by rw [← oppositeMap_comp, e.inv_hom_id, oppositeMap_id]
+
+/-- The opposite of the opposite of a sheaf of algebras is the original one. -/
+def oppositeOppositeIso (A : SheafAlgebra X) : A.opposite.opposite ≅ A :=
+  ObjectProperty.isoMk _ (Mon.oppositeOppositeIso A.obj)
+
+/-- On underlying modules `oppositeOppositeIso` is the identity, transported along
+`opposite_obj_X`. -/
+@[simp]
+theorem oppositeOppositeIso_hom_hom_hom (A : SheafAlgebra X) :
+    (oppositeOppositeIso A).hom.hom.hom =
+      eqToHom ((opposite_obj_X A.opposite).trans (opposite_obj_X A)) :=
+  (rfl)
+
+/-- The opposite of a tensor product of sheaves of algebras is the tensor product of the
+opposites. -/
+def oppositeTensorIso (A B : SheafAlgebra X) : (A ⊗ B).opposite ≅ A.opposite ⊗ B.opposite :=
+  ObjectProperty.isoMk _ (Mon.oppositeTensorIso A.obj B.obj)
+
+/-- On underlying modules `oppositeTensorIso` is the identity, transported along
+`opposite_obj_X`. -/
+@[simp]
+theorem oppositeTensorIso_hom_hom_hom (A B : SheafAlgebra X) :
+    (oppositeTensorIso A B).hom.hom.hom =
+      eqToHom ((opposite_obj_X (A ⊗ B)).trans
+        (congrArg₂ (· ⊗ ·) (opposite_obj_X A) (opposite_obj_X B)).symm) :=
+  (rfl)
 
 /-- Pullback of sheaves of algebras commutes with opposites. -/
 def pullbackOppositeIso (f : Y ⟶ X) (A : SheafAlgebra X) :
     (pullback f).obj A.opposite ≅ ((pullback f).obj A).opposite :=
   ObjectProperty.isoMk _ <|
     (pullbackCompιIso f).app A.opposite ≪≫
-      Mon.mapMonOppositeIso (Scheme.Modules.pullback f) A.obj ≪≫
+      Functor.mapMonOppositeIso (Scheme.Modules.pullback f) A.obj ≪≫
       (Mon.oppositeFunctor.mapIso ((pullbackCompιIso f).app A)).symm
+
+/-- On underlying modules `pullbackOppositeIso` is the identity, transported along `pullback_obj_X`
+and `opposite_obj_X`. -/
+@[simp]
+theorem pullbackOppositeIso_hom_hom_hom (f : Y ⟶ X) (A : SheafAlgebra X) :
+    (pullbackOppositeIso f A).hom.hom.hom =
+      eqToHom ((pullback_obj_X f A.opposite).trans ((congrArg _ (opposite_obj_X A)).trans
+        ((opposite_obj_X _).trans (pullback_obj_X f A)).symm)) := by
+  refine (show _ = ((pullbackCompιIso f).hom.app A.opposite).hom ≫ 𝟙 _ ≫
+    ((pullbackCompιIso f).inv.app A).hom from rfl).trans ?_
+  rw [pullbackCompιIso_hom_app_hom, pullbackCompιIso_inv_app_hom]
+  exact (congrArg (_ ≫ ·) (Category.id_comp _)).trans (eqToHom_trans _ _)
+
+/-- `pullbackOppositeIso` is natural in the algebra. -/
+@[reassoc]
+theorem pullbackOppositeIso_hom_naturality (f : Y ⟶ X) {A B : SheafAlgebra X} (g : A ⟶ B) :
+    (pullback f).map (oppositeMap g) ≫ (pullbackOppositeIso f B).hom =
+      (pullbackOppositeIso f A).hom ≫ oppositeMap ((pullback f).map g) :=
+  hom_ext_of_hom <| by
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Mon.comp_hom', pullback_map_hom_hom,
+      oppositeMap_hom_hom, pullbackOppositeIso_hom_hom_hom, Functor.map_comp, eqToHom_map,
+      Category.assoc, eqToHom_trans, eqToHom_trans_assoc]
 
 end Opposite
 
@@ -128,7 +270,7 @@ section Affine
 /-- Tensor products of sheaves of algebras on `Spec R`, for a bundled ring `R`. If the monoid
 object of the `R`-algebra `C` is identified with the tensor product of those of `A` and `B`, then
 `A~ ⊗ B~` is `C~`. -/
-def tildeFunctorTensorIso {R : CommRingCat.{u}} (A B C : AlgCat.{u} R)
+private def tildeFunctorTensorIso {R : CommRingCat.{u}} (A B C : AlgCat.{u} R)
     (e : inverse.obj A ⊗ inverse.obj B ≅ inverse.obj C) :
     (tildeFunctor R).obj A ⊗ (tildeFunctor R).obj B ≅ (tildeFunctor R).obj C :=
   ObjectProperty.isoMk _ <|
@@ -138,7 +280,7 @@ def tildeFunctorTensorIso {R : CommRingCat.{u}} (A B C : AlgCat.{u} R)
 
 /-- The scalar algebra on `Spec R`, for a bundled ring `R`. If the monoid object of the `R`-algebra
 `A` is identified with the tensor unit, then `A~` is the scalar algebra. -/
-def tildeFunctorTensorUnitIso {R : CommRingCat.{u}} (A : AlgCat.{u} R)
+private def tildeFunctorTensorUnitIso {R : CommRingCat.{u}} (A : AlgCat.{u} R)
     (e : inverse.obj A ≅ 𝟙_ (Mon (ModuleCat.{u} R))) :
     (tildeFunctor R).obj A ≅ 𝟙_ (SheafAlgebra (Spec R)) :=
   ObjectProperty.isoMk _ <|
@@ -148,33 +290,138 @@ def tildeFunctorTensorUnitIso {R : CommRingCat.{u}} (A : AlgCat.{u} R)
 /-- Opposites of sheaves of algebras on `Spec R`, for a bundled ring `R`. If the monoid object of
 the `R`-algebra `B` is identified with the opposite of that of `A`, then the opposite of `A~` is
 `B~`. -/
-def tildeFunctorOppositeIso {R : CommRingCat.{u}} (A B : AlgCat.{u} R)
+private def tildeFunctorOppositeIso {R : CommRingCat.{u}} (A B : AlgCat.{u} R)
     (e : (inverse.obj A).opposite ≅ inverse.obj B) :
     ((tildeFunctor R).obj A).opposite ≅ (tildeFunctor R).obj B :=
   ObjectProperty.isoMk _ <|
     Mon.oppositeFunctor.mapIso ((tildeFunctorCompιIso R).app A) ≪≫
-      (Mon.mapMonOppositeIso (tilde.functor R) (inverse.obj A)).symm ≪≫
+      (Functor.mapMonOppositeIso (tilde.functor R) (inverse.obj A)).symm ≪≫
       (tilde.functor R).mapMon.mapIso e ≪≫ ((tildeFunctorCompιIso R).app B).symm
+
+/-- Transports on both sides of a morphism out of a tensor product compose. -/
+private theorem eqToHom_tensorHom_comp_conj {C : Type*} [Category* C] [MonoidalCategory C]
+    {A₀ A₁ A₂ B₀ B₁ B₂ P₀ P₁ P₂ : C} (hA : A₀ = A₁) (hA' : A₁ = A₂) (hB : B₀ = B₁) (hB' : B₁ = B₂)
+    (hP : P₂ = P₁) (hP' : P₁ = P₀) (m : A₂ ⊗ B₂ ⟶ P₂) {i : P₂ ⟶ P₂} (hi : i = 𝟙 P₂) :
+    (eqToHom hA ⊗ₘ eqToHom hB) ≫
+        ((eqToHom hA' ⊗ₘ eqToHom hB') ≫ m ≫ i ≫ eqToHom hP) ≫ eqToHom hP' =
+      (eqToHom (hA.trans hA') ⊗ₘ eqToHom (hB.trans hB')) ≫ m ≫ eqToHom (hP.trans hP') := by
+  subst hA hA' hB hB' hP hP' hi
+  simp
+
+/-- Transports on both sides of a morphism compose. -/
+private theorem eqToHom_comp_conj {C : Type*} [Category* C] {A₀ A₁ A₂ P₀ P₁ P₂ : C}
+    (hA : A₀ = A₁) (hA' : A₁ = A₂) (hP : P₂ = P₁) (hP' : P₁ = P₀) (m : A₂ ⟶ P₂) :
+    eqToHom hA ≫ (eqToHom hA' ≫ m ≫ eqToHom hP) ≫ eqToHom hP' =
+      eqToHom (hA.trans hA') ≫ m ≫ eqToHom (hP.trans hP') := by
+  subst hA hA' hP hP'
+  simp
+
+/-- The underlying morphism of modules of `tildeFunctorTensorIso`. -/
+private theorem tildeFunctorTensorIso_hom_hom_hom {R : CommRingCat.{u}} (A B C : AlgCat.{u} R)
+    (e : inverse.obj A ⊗ inverse.obj B ≅ inverse.obj C) :
+    (tildeFunctorTensorIso A B C e).hom.hom.hom =
+      (eqToHom (tildeFunctor_obj_obj_X R A) ⊗ₘ eqToHom (tildeFunctor_obj_obj_X R B)) ≫
+        Functor.LaxMonoidal.μ (tilde.functor R) (ModuleCat.of R A) (ModuleCat.of R B) ≫
+          (tilde.functor R).map e.hom.hom ≫ eqToHom (tildeFunctor_obj_obj_X R C).symm :=
+  congrArg₂ (· ≫ ·)
+    (congrArg₂ (· ⊗ₘ ·) (tildeFunctorCompιIso_hom_app_hom R A)
+      (tildeFunctorCompιIso_hom_app_hom R B))
+    (congrArg (fun t ↦ Functor.LaxMonoidal.μ (tilde.functor R) (ModuleCat.of R A)
+      (ModuleCat.of R B) ≫ (tilde.functor R).map e.hom.hom ≫ t)
+        (tildeFunctorCompιIso_inv_app_hom R C))
+
+/-- The underlying morphism of modules of `tildeFunctorTensorUnitIso`. -/
+private theorem tildeFunctorTensorUnitIso_hom_hom_hom {R : CommRingCat.{u}} (A : AlgCat.{u} R)
+    (e : inverse.obj A ≅ 𝟙_ (Mon (ModuleCat.{u} R))) :
+    (tildeFunctorTensorUnitIso A e).hom.hom.hom =
+      eqToHom (tildeFunctor_obj_obj_X R A) ≫ (tilde.functor R).map e.hom.hom ≫
+        (tildeSelf (R := R)).hom :=
+  congrArg₂ (fun s t ↦ s ≫ (tilde.functor R).map e.hom.hom ≫ t)
+    (tildeFunctorCompιIso_hom_app_hom R A) tilde_η
+
+/-- The underlying morphism of modules of `tildeFunctorOppositeIso`. -/
+private theorem tildeFunctorOppositeIso_hom_hom_hom {R : CommRingCat.{u}} (A B : AlgCat.{u} R)
+    (e : (inverse.obj A).opposite ≅ inverse.obj B) :
+    (tildeFunctorOppositeIso A B e).hom.hom.hom =
+      eqToHom ((opposite_obj_X _).trans (tildeFunctor_obj_obj_X R A)) ≫
+        (tilde.functor R).map e.hom.hom ≫ eqToHom (tildeFunctor_obj_obj_X R B).symm :=
+  -- The underlying morphism of `Functor.mapMonOppositeIso` is an identity.
+  (congrArg₂ (fun s t ↦ s ≫ 𝟙 _ ≫ (tilde.functor R).map e.hom.hom ≫ t)
+    (tildeFunctorCompιIso_hom_app_hom R A) (tildeFunctorCompιIso_inv_app_hom R B)).trans
+      (congrArg (eqToHom (tildeFunctor_obj_obj_X R A) ≫ ·) (Category.id_comp _))
 
 variable (R : Type u) [CommRing R] (A B : Type u) [Ring A] [Algebra R A] [Ring B] [Algebra R B]
 
 /-- On `Spec R` the sheaf of algebras of `R` itself is the scalar algebra. -/
 def ofAlgebraSelfIso : ofAlgebra R R ≅ 𝟙_ (SheafAlgebra (Spec (.of R))) :=
   ofAlgebraIsoTildeFunctorObj R R ≪≫
-    tildeFunctorTensorUnitIso (R := .of R) (.of R R) (AlgCat.selfIso R)
+    tildeFunctorTensorUnitIso (R := .of R) (.of R R) (AlgCat.monTensorUnitIso R)
+
+/-- On underlying modules `ofAlgebraSelfIso` is the identification of `R~` with the structure
+sheaf. -/
+@[simp]
+theorem ofAlgebraSelfIso_hom_hom_hom :
+    (ofAlgebraSelfIso R).hom.hom.hom = eqToHom (ofAlgebra_obj_X R R) ≫
+      (tildeSelf (R := .of R)).hom := by
+  refine (congrArg₂ (· ≫ ·) (ofAlgebraIsoTildeFunctorObj_hom_hom_hom R R)
+    (tildeFunctorTensorUnitIso_hom_hom_hom (R := .of R) (.of R R)
+      (AlgCat.monTensorUnitIso R))).trans ?_
+  refine (eqToHom_trans_assoc _ _ _).trans (congrArg (eqToHom (ofAlgebra_obj_X R R) ≫ ·) ?_)
+  exact (congrArg (· ≫ (tildeSelf (R := .of R)).hom)
+    ((congrArg (tilde.functor (.of R)).map (AlgCat.monTensorUnitIso_hom_hom R)).trans
+      ((tilde.functor (.of R)).map_id _))).trans (Category.id_comp _)
 
 /-- On `Spec R` the tensor product of the sheaves of algebras of `A` and `B` is the sheaf of
 algebras of `A ⊗[R] B`. -/
 def ofAlgebraTensorIso : ofAlgebra R A ⊗ ofAlgebra R B ≅ ofAlgebra R (A ⊗[R] B) :=
   (ofAlgebraIsoTildeFunctorObj R A ⊗ᵢ ofAlgebraIsoTildeFunctorObj R B) ≪≫
     tildeFunctorTensorIso (R := .of R) (.of R A) (.of R B) (.of R (A ⊗[R] B))
-      (AlgCat.tensorObjIso R A B) ≪≫ (ofAlgebraIsoTildeFunctorObj R _).symm
+      (AlgCat.monTensorObjIso R A B) ≪≫ (ofAlgebraIsoTildeFunctorObj R _).symm
+
+/-- On underlying modules `ofAlgebraTensorIso` is the tensor comparison `A~ ⊗ B~ ⟶ (A ⊗ B)~` of the
+monoidal functor `M ↦ M~`. -/
+@[simp]
+theorem ofAlgebraTensorIso_hom_hom_hom :
+    letI : (tilde.functor (.of R)).Braided := tildeBraided
+    (ofAlgebraTensorIso R A B).hom.hom.hom =
+      (eqToHom (ofAlgebra_obj_X R A) ⊗ₘ eqToHom (ofAlgebra_obj_X R B)) ≫
+        Functor.LaxMonoidal.μ (tilde.functor (.of R)) (ModuleCat.of R A) (ModuleCat.of R B) ≫
+          eqToHom (ofAlgebra_obj_X R (A ⊗[R] B)).symm := by
+  refine (congrArg₂ (· ≫ ·)
+    (congrArg₂ (· ⊗ₘ ·) (ofAlgebraIsoTildeFunctorObj_hom_hom_hom R A)
+      (ofAlgebraIsoTildeFunctorObj_hom_hom_hom R B))
+    (congrArg₂ (· ≫ ·) (tildeFunctorTensorIso_hom_hom_hom (R := .of R) (.of R A) (.of R B)
+      (.of R (A ⊗[R] B)) (AlgCat.monTensorObjIso R A B))
+        (ofAlgebraIsoTildeFunctorObj_inv_hom_hom R (A ⊗[R] B)))).trans ?_
+  exact eqToHom_tensorHom_comp_conj _ _ _ _ _ _ _
+    ((congrArg (tilde.functor (.of R)).map (AlgCat.monTensorObjIso_hom_hom R A B)).trans
+      ((tilde.functor (.of R)).map_id _))
 
 /-- On `Spec R` the opposite of the sheaf of algebras of `A` is the sheaf of algebras of `Aᵐᵒᵖ`. -/
 def ofAlgebraOppositeIso : (ofAlgebra R A).opposite ≅ ofAlgebra R Aᵐᵒᵖ :=
   oppositeIso (ofAlgebraIsoTildeFunctorObj R A) ≪≫
-    tildeFunctorOppositeIso (R := .of R) (.of R A) (.of R Aᵐᵒᵖ) (AlgCat.oppositeIso R A) ≪≫
+    tildeFunctorOppositeIso (R := .of R) (.of R A) (.of R Aᵐᵒᵖ) (AlgCat.monOppositeIso R A) ≪≫
       (ofAlgebraIsoTildeFunctorObj R _).symm
+
+/-- On underlying modules `ofAlgebraOppositeIso` is the image of `a ↦ op a` under `M ↦ M~`. -/
+@[simp]
+theorem ofAlgebraOppositeIso_hom_hom_hom :
+    (ofAlgebraOppositeIso R A).hom.hom.hom =
+      eqToHom ((opposite_obj_X _).trans (ofAlgebra_obj_X R A)) ≫
+        (tilde.functor (.of R)).map (MulOpposite.opLinearEquiv R : A ≃ₗ[R] Aᵐᵒᵖ).toModuleIso.hom ≫
+          eqToHom (ofAlgebra_obj_X R Aᵐᵒᵖ).symm := by
+  have h : (oppositeIso (ofAlgebraIsoTildeFunctorObj R A)).hom.hom.hom =
+      eqToHom ((opposite_obj_X _).trans ((ofAlgebra_obj_X R A).trans
+        ((opposite_obj_X _).trans (tildeFunctor_obj_obj_X (.of R) (.of R A))).symm)) := by
+    rw [oppositeIso_hom, oppositeMap_hom_hom, ofAlgebraIsoTildeFunctorObj_hom_hom_hom,
+      eqToHom_trans, eqToHom_trans]
+  refine (congrArg₂ (· ≫ ·) h (congrArg₂ (· ≫ ·) (tildeFunctorOppositeIso_hom_hom_hom (R := .of R)
+    (.of R A) (.of R Aᵐᵒᵖ) (AlgCat.monOppositeIso R A))
+      (ofAlgebraIsoTildeFunctorObj_inv_hom_hom R Aᵐᵒᵖ))).trans ?_
+  refine (eqToHom_comp_conj _ _ _ _ _).trans ?_
+  exact congrArg (fun t ↦ eqToHom ((opposite_obj_X _).trans (ofAlgebra_obj_X R A)) ≫
+    (tilde.functor (.of R)).map t ≫ eqToHom (ofAlgebra_obj_X R Aᵐᵒᵖ).symm)
+      (AlgCat.monOppositeIso_hom_hom R A)
 
 end Affine
 

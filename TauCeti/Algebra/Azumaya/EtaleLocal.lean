@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Algebra.Azumaya.Descent
 import TauCeti.Algebra.Azumaya.BaseChange
 import TauCeti.Algebra.Azumaya.Fibre
@@ -13,6 +14,7 @@ import TauCeti.Algebra.Azumaya.LocalSplitting
 import TauCeti.Algebra.CentralSimple.Degree
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Azumaya.Matrix
+import Mathlib.RingTheory.Smooth.Flat
 
 /-!
 # Azumaya algebras are the étale-local matrix algebras
@@ -70,10 +72,11 @@ theorem iff_forall_exists_etale_algEquiv_matrix :
       ∃ (B : Type u) (_ : CommRing B) (_ : Algebra R B), Algebra.Etale R B ∧
         p ∈ Set.range (PrimeSpectrum.comap (algebraMap R B)) ∧
         Nonempty (B ⊗[R] A ≃ₐ[B] Matrix (Fin d) (Fin d) B) := by
-  refine ⟨fun _ ↦ exists_etale_algEquiv_matrix, fun h ↦ of_forall_exists_etale fun p ↦ ?_⟩
+  refine ⟨fun _ ↦ exists_etale_algEquiv_matrix,
+    fun h ↦ of_forall_exists_flat_finitePresentation fun p ↦ ?_⟩
   obtain ⟨d, hd, B, _, _, hB, hp, ⟨e⟩⟩ := h p
   have : NeZero d := ⟨hd.ne'⟩
   have : IsAzumaya B (Matrix (Fin d) (Fin d) B) := matrix B (Fin d)
-  exact ⟨B, _, _, hB, hp, of_AlgEquiv _ _ _ e.symm⟩
+  exact ⟨B, _, _, inferInstance, inferInstance, hp, of_AlgEquiv _ _ _ e.symm⟩
 
 end IsAzumaya

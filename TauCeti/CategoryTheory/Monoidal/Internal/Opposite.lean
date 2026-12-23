@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Mon
+import TauCeti.CategoryTheory.Monoidal.Braided.TensorMu
 
 /-!
 # The opposite of a monoid object
@@ -20,7 +21,11 @@ of the category.
 
 * `CategoryTheory.Mon.opposite`: the opposite monoid object.
 * `CategoryTheory.Mon.oppositeFunctor`: it is functorial.
-* `CategoryTheory.Mon.mapMonOppositeIso`: braided functors commute with opposites.
+* `CategoryTheory.Mon.oppositeOppositeIso`: in a symmetric category, taking opposites is an
+  involution.
+* `CategoryTheory.Mon.oppositeTensorIso`: in a symmetric category, the opposite of a tensor product
+  is the tensor product of the opposites.
+* `CategoryTheory.Functor.mapMonOppositeIso`: braided functors commute with opposites.
 -/
 
 public section
@@ -33,7 +38,6 @@ universe v₁ v₂ u₁ u₂
 namespace CategoryTheory.Mon
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
-  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] [BraidedCategory D]
 
 /-- The opposite of a monoid object in a braided category: the same object and unit, with the
 multiplication precomposed with the braiding. -/
@@ -68,11 +72,48 @@ def oppositeFunctor : Mon C ⥤ Mon C where
               (f.hom ⊗ₘ f.hom) ≫ (β_ B.X B.X).hom ≫ μ[B.X]
             rw [Category.assoc, IsMonHom.mul_hom, braiding_naturality_assoc] } }
 
+section Symmetric
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [SymmetricCategory C]
+
+/-- In a symmetric monoidal category the opposite of the opposite of a monoid object is the original
+monoid object, by the identity of the underlying object. -/
+@[expose, simps! hom_hom inv_hom]
+def oppositeOppositeIso (A : Mon C) : A.opposite.opposite ≅ A :=
+  mkIso (Iso.refl A.X) (Category.comp_id _) <| by
+    -- The multiplication of `A.opposite.opposite` is `β ≫ β ≫ μ` by definition.
+    change ((β_ A.X A.X).hom ≫ (β_ A.X A.X).hom ≫ μ[A.X]) ≫ 𝟙 A.X =
+      (𝟙 A.X ⊗ₘ 𝟙 A.X) ≫ μ[A.X]
+    rw [SymmetricCategory.symmetry_assoc, id_tensorHom_id, Category.id_comp, Category.comp_id]
+
+/-- In a symmetric monoidal category the opposite of a tensor product of monoid objects is the
+tensor product of the opposites, by the identity of the underlying object. -/
+@[expose, simps! hom_hom inv_hom]
+def oppositeTensorIso (A B : Mon C) : (A ⊗ B).opposite ≅ A.opposite ⊗ B.opposite :=
+  mkIso (Iso.refl (A.X ⊗ B.X)) (Category.comp_id _) <| by
+    -- The multiplication of a tensor product of monoid objects is `tensorμ ≫ (μ ⊗ₘ μ)`, and that of
+    -- an opposite is `β ≫ μ`, by definition.
+    change ((β_ (A.X ⊗ B.X) (A.X ⊗ B.X)).hom ≫ tensorμ A.X B.X A.X B.X ≫ (μ[A.X] ⊗ₘ μ[B.X])) ≫
+        𝟙 (A.X ⊗ B.X) =
+      (𝟙 (A.X ⊗ B.X) ⊗ₘ 𝟙 (A.X ⊗ B.X)) ≫ tensorμ A.X B.X A.X B.X ≫
+        (((β_ A.X A.X).hom ≫ μ[A.X]) ⊗ₘ ((β_ B.X B.X).hom ≫ μ[B.X]))
+    rw [Category.comp_id, id_tensorHom_id, Category.id_comp, ← tensorHom_comp_tensorHom,
+      TauCeti.braiding_comp_tensorμ_assoc]
+
+end Symmetric
+
+end CategoryTheory.Mon
+
+namespace CategoryTheory.Functor
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
+  {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D] [BraidedCategory D]
+
 /-- Braided functors commute with passing to the opposite monoid object. -/
 @[expose, simps! hom_hom inv_hom]
 def mapMonOppositeIso (F : C ⥤ D) [F.LaxBraided] (A : Mon C) :
     F.mapMon.obj A.opposite ≅ (F.mapMon.obj A).opposite :=
-  mkIso (Iso.refl (F.obj A.X)) (Category.comp_id _) <| by
+  Mon.mkIso (Iso.refl (F.obj A.X)) (Category.comp_id _) <| by
     -- The multiplications of the images under `F.mapMon` are `μ F ≫ F.map μ` by definition.
     change (Functor.LaxMonoidal.μ F A.X A.X ≫ F.map ((β_ A.X A.X).hom ≫ μ[A.X])) ≫ 𝟙 (F.obj A.X) =
       (𝟙 (F.obj A.X) ⊗ₘ 𝟙 (F.obj A.X)) ≫
@@ -80,4 +121,4 @@ def mapMonOppositeIso (F : C ⥤ D) [F.LaxBraided] (A : Mon C) :
     rw [F.map_comp, Functor.LaxBraided.braided_assoc, id_tensorHom_id, Category.id_comp,
       Category.comp_id]
 
-end CategoryTheory.Mon
+end CategoryTheory.Functor

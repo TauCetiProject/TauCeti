@@ -22,7 +22,8 @@ algebras on `Spec R`, and pullback along `Spec S ⟶ Spec R` is the base change 
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.tildeFunctor R`: the functor `A ↦ A~`, an equivalence of
   categories (`isEquivalence_tildeFunctor`).
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.ofAlgebra R A`: the sheaf of algebras `A~` of an unbundled
-  `R`-algebra `A`, with `nonempty_ofAlgebra_iso_iff` and `exists_ofAlgebra_iso`.
+  `R`-algebra `A`, functorial for isomorphisms by `ofAlgebraIso`, with
+  `nonempty_ofAlgebra_iso_iff` and `exists_ofAlgebra_iso`.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.pullbackOfAlgebraIso`: the pullback of `A~` to `Spec S` is
   `(S ⊗[R] A)~`.
 
@@ -61,12 +62,34 @@ theorem tildeFunctor_obj_obj_X (A : AlgCat.{u} R) :
     ((tildeFunctor R).obj A).obj.X = (tilde.functor R).obj (ModuleCat.of R A) :=
   (rfl)
 
+/-- The underlying morphism of modules of the image of an algebra homomorphism `f` is the morphism
+of sheaves associated with the linear map `f`, transported along `tildeFunctor_obj_obj_X`. -/
+@[simp]
+theorem tildeFunctor_map_hom_hom {A B : AlgCat.{u} R} (f : A ⟶ B) :
+    ((tildeFunctor R).map f).hom.hom =
+      eqToHom (tildeFunctor_obj_obj_X R A) ≫
+        (tilde.functor R).map (ModuleCat.ofHom f.hom.toLinearMap) ≫
+          eqToHom (tildeFunctor_obj_obj_X R B).symm :=
+  -- The transports are identities here, where `tildeFunctor` unfolds.
+  ((Category.id_comp (obj := (Spec R).Modules) _).trans
+    (Category.comp_id (obj := (Spec R).Modules) _)).symm
+
 /-- The monoid object underlying `A~` is the image of the monoid object `A` under the monoidal
 functor `M ↦ M~`. -/
 def tildeFunctorCompιIso :
     tildeFunctor R ⋙ ObjectProperty.ι _ ≅
       (ModuleCat.monModuleEquivalenceAlgebra (R := R)).inverse ⋙ (tilde.functor R).mapMon :=
   ObjectProperty.liftCompιIso _ _ _
+
+@[simp]
+theorem tildeFunctorCompιIso_hom_app_hom (A : AlgCat.{u} R) :
+    ((tildeFunctorCompιIso R).hom.app A).hom = eqToHom (tildeFunctor_obj_obj_X R A) :=
+  (rfl)
+
+@[simp]
+theorem tildeFunctorCompιIso_inv_app_hom (A : AlgCat.{u} R) :
+    ((tildeFunctorCompιIso R).inv.app A).hom = eqToHom (tildeFunctor_obj_obj_X R A).symm :=
+  (rfl)
 
 /-- The functor `A ↦ A~` from `R`-algebras to sheaves of algebras on `Spec R` is fully faithful. -/
 def fullyFaithfulTildeFunctor : (tildeFunctor R).FullyFaithful :=
@@ -102,17 +125,61 @@ lemma ofAlgebra_def (A : Type u) [Ring A] [Algebra R A] :
     ofAlgebra R A = (tildeFunctor (.of R)).obj (AlgCat.of R A) :=
   (rfl)
 
+/-- The underlying module of `ofAlgebra R A` is the sheaf associated with the module `A`. -/
+@[simp]
+theorem ofAlgebra_obj_X (A : Type u) [Ring A] [Algebra R A] :
+    (ofAlgebra R A).obj.X = (tilde.functor (.of R)).obj (ModuleCat.of R A) :=
+  (rfl)
+
 /-- The identification of `ofAlgebra R A` with the value of `tildeFunctor` at the bundled
 algebra. -/
 def ofAlgebraIsoTildeFunctorObj (A : Type u) [Ring A] [Algebra R A] :
     ofAlgebra R A ≅ (tildeFunctor (.of R)).obj (AlgCat.of R A) :=
   eqToIso (ofAlgebra_def R A)
 
-variable {R} {A B : Type u} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+@[simp]
+theorem ofAlgebraIsoTildeFunctorObj_hom_hom_hom (A : Type u) [Ring A] [Algebra R A] :
+    (ofAlgebraIsoTildeFunctorObj R A).hom.hom.hom =
+      eqToHom ((ofAlgebra_obj_X R A).trans (tildeFunctor_obj_obj_X (.of R) (.of R A)).symm) :=
+  (rfl)
+
+@[simp]
+theorem ofAlgebraIsoTildeFunctorObj_inv_hom_hom (A : Type u) [Ring A] [Algebra R A] :
+    (ofAlgebraIsoTildeFunctorObj R A).inv.hom.hom =
+      eqToHom ((tildeFunctor_obj_obj_X (.of R) (.of R A)).trans (ofAlgebra_obj_X R A).symm) :=
+  (rfl)
+
+variable {R} {A B C : Type u} [Ring A] [Algebra R A] [Ring B] [Algebra R B] [Ring C] [Algebra R C]
 
 /-- An isomorphism of `R`-algebras induces an isomorphism of sheaves of algebras on `Spec R`. -/
 def ofAlgebraIso (e : A ≃ₐ[R] B) : ofAlgebra R A ≅ ofAlgebra R B :=
   (tildeFunctor (.of R)).mapIso e.toAlgebraIso
+
+/-- `ofAlgebraIso e` is the image of `e` under `tildeFunctor`. -/
+theorem ofAlgebraIso_hom (e : A ≃ₐ[R] B) :
+    (ofAlgebraIso e).hom = (ofAlgebraIsoTildeFunctorObj R A).hom ≫
+      (tildeFunctor (.of R)).map (AlgCat.ofHom (e : A →ₐ[R] B)) ≫
+        (ofAlgebraIsoTildeFunctorObj R B).inv :=
+  -- The transports are identities here, where `ofAlgebra` unfolds.
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The inverse of `ofAlgebraIso e` is that of the inverse isomorphism of algebras. -/
+theorem ofAlgebraIso_inv (e : A ≃ₐ[R] B) : (ofAlgebraIso e).inv = (ofAlgebraIso e.symm).hom :=
+  (rfl)
+
+@[simp]
+theorem ofAlgebraIso_symm (e : A ≃ₐ[R] B) : (ofAlgebraIso e).symm = ofAlgebraIso e.symm :=
+  Iso.ext (ofAlgebraIso_inv e)
+
+@[simp]
+theorem ofAlgebraIso_refl : ofAlgebraIso (AlgEquiv.refl : A ≃ₐ[R] A) = Iso.refl (ofAlgebra R A) :=
+  Iso.ext ((tildeFunctor (.of R)).map_id (AlgCat.of R A))
+
+@[simp]
+theorem ofAlgebraIso_trans (e : A ≃ₐ[R] B) (e' : B ≃ₐ[R] C) :
+    ofAlgebraIso (e.trans e') = ofAlgebraIso e ≪≫ ofAlgebraIso e' :=
+  Iso.ext ((tildeFunctor (.of R)).map_comp (AlgCat.ofHom (e : A →ₐ[R] B))
+    (AlgCat.ofHom (e' : B →ₐ[R] C)))
 
 /-- The sheaves of algebras on `Spec R` associated with two `R`-algebras are isomorphic exactly when
 the algebras are. -/
@@ -136,7 +203,7 @@ section BaseChange
 /-- Let `φ : R ⟶ S` be a ring homomorphism, and `B` an `S`-algebra whose monoid object is identified
 with the extension of scalars of the `R`-algebra `A`. Then the pullback of `A~` along `Spec φ` is
 `B~`. -/
-def pullbackTildeFunctorObjIso {R S : CommRingCat.{u}} (φ : R ⟶ S) (A : AlgCat.{u} R)
+private def pullbackTildeFunctorObjIso {R S : CommRingCat.{u}} (φ : R ⟶ S) (A : AlgCat.{u} R)
     (B : AlgCat.{u} S)
     (e : (ModuleCat.extendScalars.{u, u, u} φ.hom).mapMon.obj (inverse.obj A) ≅ inverse.obj B) :
     (pullback (Spec.map φ)).obj ((tildeFunctor R).obj A) ≅ (tildeFunctor S).obj B :=
@@ -149,6 +216,23 @@ def pullbackTildeFunctorObjIso {R S : CommRingCat.{u}} (φ : R ⟶ S) (A : AlgCa
       (tilde.functor S).mapMon.mapIso e ≪≫
       ((tildeFunctorCompιIso S).app B).symm
 
+/-- The underlying morphism of modules of `pullbackTildeFunctorObjIso`. -/
+private theorem pullbackTildeFunctorObjIso_hom_hom_hom {R S : CommRingCat.{u}} (φ : R ⟶ S)
+    (A : AlgCat.{u} R) (B : AlgCat.{u} S)
+    (e : (ModuleCat.extendScalars.{u, u, u} φ.hom).mapMon.obj (inverse.obj A) ≅ inverse.obj B) :
+    (pullbackTildeFunctorObjIso φ A B e).hom.hom.hom =
+      eqToHom ((pullback_obj_X _ _).trans (congrArg _ (tildeFunctor_obj_obj_X R A))) ≫
+        (tildeFunctorCompPullbackIso φ).hom.app (ModuleCat.of R A) ≫
+          (tilde.functor S).map e.hom.hom ≫ eqToHom (tildeFunctor_obj_obj_X S B).symm := by
+  -- The components of `Functor.mapMonCompIso` are identities.
+  refine (show _ = ((pullbackCompιIso (Spec.map φ)).hom.app ((tildeFunctor R).obj A)).hom ≫
+    (Scheme.Modules.pullback (Spec.map φ)).map (eqToHom (tildeFunctor_obj_obj_X R A)) ≫ 𝟙 _ ≫
+      (tildeFunctorCompPullbackIso φ).hom.app (ModuleCat.of R A) ≫ 𝟙 _ ≫
+        (tilde.functor S).map e.hom.hom ≫ eqToHom (tildeFunctor_obj_obj_X S B).symm
+      from rfl).trans ?_
+  simp only [pullbackCompιIso_hom_app_hom, eqToHom_map, Category.id_comp]
+  exact eqToHom_trans_assoc _ _ _
+
 variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S] (A : Type u) [Ring A] [Algebra R A]
 
 /-- **Pullback of sheaves of algebras along `Spec S ⟶ Spec R` is base change.** The pullback of the
@@ -157,6 +241,24 @@ def pullbackOfAlgebraIso :
     (pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).obj (ofAlgebra R A) ≅
       ofAlgebra S (S ⊗[R] A) :=
   pullbackTildeFunctorObjIso _ _ _ (AlgCat.extendScalarsMapMonIso R A S)
+
+/-- On underlying modules `pullbackOfAlgebraIso` is the comparison `tildeFunctorCompPullbackIso` of
+the pullback of `A~` with the sheaf associated with the extension of scalars of `A`. -/
+@[simp]
+theorem pullbackOfAlgebraIso_hom_hom_hom :
+    (pullbackOfAlgebraIso R S A).hom.hom.hom =
+      eqToHom ((pullback_obj_X _ _).trans (congrArg _ (ofAlgebra_obj_X R A))) ≫
+        (tildeFunctorCompPullbackIso (CommRingCat.ofHom (algebraMap R S))).hom.app
+            (ModuleCat.of R A) ≫
+          (tilde.functor (.of S)).map
+              (ModuleCat.extendScalarsAlgebraMapIso (S := S) (ModuleCat.of R A)).hom ≫
+            eqToHom (ofAlgebra_obj_X S (S ⊗[R] A)).symm :=
+  (pullbackTildeFunctorObjIso_hom_hom_hom _ _ _ _).trans
+    (congrArg (fun t ↦ eqToHom ((pullback_obj_X _ _).trans (congrArg _ (ofAlgebra_obj_X R A))) ≫
+      (tildeFunctorCompPullbackIso (CommRingCat.ofHom (algebraMap R S))).hom.app
+        (ModuleCat.of R A) ≫ (tilde.functor (.of S)).map t ≫
+          eqToHom (ofAlgebra_obj_X S (S ⊗[R] A)).symm)
+      (AlgCat.extendScalarsMapMonIso_hom_hom R A S))
 
 end BaseChange
 

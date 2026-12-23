@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.RingTheory.Localization.Pi
 
 /-!
@@ -130,18 +131,17 @@ theorem LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi {N : Type*} [AddComm
     Function.Bijective f := by
   classical
   have := Fintype.ofFinite ι
-  -- Tensoring with the product is the product of the maps obtained by tensoring with the factors.
-  have key : (TensorProduct.piRight A A N B).toLinearMap ∘ₗ f.rTensor (∀ i, B i) =
-      LinearMap.pi (fun i ↦ f.rTensor (B i) ∘ₗ LinearMap.proj i) ∘ₗ
-        (TensorProduct.piRight A A M B).toLinearMap :=
-    TensorProduct.ext' fun x b ↦ by ext i; simp
-  have hpi : Function.Bijective (LinearMap.pi fun i ↦ f.rTensor (B i) ∘ₗ
-      LinearMap.proj (R := A) (φ := fun i ↦ M ⊗[A] B i) i) :=
+  have hpi : Function.Bijective (LinearMap.piMap fun i ↦ f.rTensor (B i)) :=
     Function.Bijective.piMap fun i ↦ ⟨(f.lTensor_inj_iff_rTensor_inj _).mp (h i).1,
       (f.lTensor_surj_iff_rTensor_surj _).mp (h i).2⟩
+  -- Tensoring with the product is the product of the maps obtained by tensoring with the factors.
   have hr : Function.Bijective (f.rTensor (∀ i, B i)) := by
     refine ((TensorProduct.piRight A A N B).bijective.of_comp_iff' _).mp ?_
-    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, key]
+    have hN : ⇑(TensorProduct.piRight A A N B) = TensorProduct.piRightHom A A N B :=
+      funext (TensorProduct.piRight_apply A A N B)
+    have hM : ⇑(TensorProduct.piRight A A M B) = TensorProduct.piRightHom A A M B :=
+      funext (TensorProduct.piRight_apply A A M B)
+    rw [hN, ← LinearMap.coe_comp, TensorProduct.piRightHom_comp_rTensor, LinearMap.coe_comp, ← hM]
     exact hpi.comp (TensorProduct.piRight A A M B).bijective
   rw [← Module.FaithfullyFlat.lTensor_bijective_iff_bijective A (∀ i, B i)]
   exact ⟨(f.lTensor_inj_iff_rTensor_inj _).mpr hr.1, (f.lTensor_surj_iff_rTensor_surj _).mpr hr.2⟩

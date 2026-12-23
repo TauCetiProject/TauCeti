@@ -11,12 +11,13 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.Algebra.Azumaya.Basic
+import Mathlib.RingTheory.Etale.Pi
 import Mathlib.RingTheory.Smooth.Flat
-import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import TauCeti.Algebra.Azumaya.BaseChange
-import TauCeti.Algebra.Azumaya.EtaleSplitting
 import TauCeti.Algebra.Azumaya.Hom
 import TauCeti.Algebra.CentralSimple.Splitting
+import TauCeti.Algebra.Matrix.Pi
+import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
 import TauCeti.RingTheory.Idempotents.Lifting.Etale
 import TauCeti.RingTheory.Idempotents.Projective
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
@@ -218,16 +219,12 @@ theorem exists_etale_matrix_splitting (d : ℕ)
     ∃ (B : Type u) (_ : CommRing B) (_ : Algebra A B),
       Algebra.Etale A B ∧ Module.FaithfullyFlat A B ∧
         Nonempty (B ⊗[A] R ≃ₐ[B] Matrix (Fin d) (Fin d) B) := by
+  classical
   choose B _ _ _ hB hsplit using fun p ↦
     exists_etale_algEquiv_matrix_of_rankAtStalk_eq (R := R) (congrFun hrank p)
-  -- The images of the charts are open, so finitely many of them cover `Spec A`.
-  have hopen (p) : IsOpen (Set.range (PrimeSpectrum.comap (algebraMap A (B p)))) :=
-    PrimeSpectrum.isOpenMap_comap_of_hasGoingDown_of_finitePresentation.isOpen_range
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover _ hopen
-    fun p _ ↦ Set.mem_iUnion.mpr ⟨p, hB p⟩
-  refine ⟨∀ p : t, B p, inferInstance, inferInstance,
-    TauCeti.etale_matrix_splitting_of_finite_cover (fun p ↦ ?_) fun p ↦ hsplit p⟩
-  obtain ⟨q, hq, x, hx⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ p))
-  exact ⟨⟨q, hq⟩, x, congr(($hx).asIdeal)⟩
+  -- Finitely many of the charts cover `Spec A`, and their product splits `R`.
+  obtain ⟨t, ht⟩ := Module.FaithfullyFlat.exists_finset_pi B fun p ↦ ⟨p, hB p⟩
+  exact ⟨∀ p : t, B p, inferInstance, inferInstance, inferInstance, ht,
+    ⟨TauCeti.piLeftMatrixEquiv fun p : t ↦ (hsplit p).some⟩⟩
 
 end IsAzumaya

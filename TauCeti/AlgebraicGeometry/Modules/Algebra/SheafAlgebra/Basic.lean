@@ -272,8 +272,11 @@ def pullbackCompιIso (f : Y ⟶ X) :
       (congrArg (· ≫ eqToHom (C := Y.Modules) (pullback_obj_X f B))
         (pullback_map_hom_hom f g)).trans
         (by
-          simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-          rfl)
+          simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id,
+            Functor.comp_map, ObjectProperty.ι_map, Functor.mapMon_map_hom, Mon.comp_hom',
+            Mon.mkIso'_hom_hom]
+          exact congrArg (· ≫ (Scheme.Modules.pullback f).map g.hom.hom)
+            (eqToIso.hom (C := Y.Modules) (pullback_obj_X f A)).symm)
 
 @[simp]
 theorem pullbackCompιIso_hom_app_hom (f : Y ⟶ X) (A : SheafAlgebra X) :

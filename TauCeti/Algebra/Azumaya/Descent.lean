@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Azumaya.Defs
-public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Algebra.Azumaya.Matrix
-import Mathlib.RingTheory.Etale.Pi
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-import Mathlib.RingTheory.Smooth.Flat
-import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import TauCeti.Algebra.Azumaya.BaseChange
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.Flat.Descent
+import TauCeti.RingTheory.Flat.FaithfullyFlat.FiniteCover
 
 /-!
 # Descent of the Azumaya property
@@ -25,16 +23,18 @@ import TauCeti.RingTheory.Flat.Descent
 An algebra `A` over a commutative ring `R` is Azumaya as soon as its base changes along a finite
 family of flat `R`-algebras `Bᵢ` whose spectra jointly cover `Spec R` are Azumaya: finite
 presentation, flatness, faithfulness and bijectivity of `A ⊗[R] Aᵐᵒᵖ → End_R(A)` all descend. Since
-étale maps are open and `Spec R` is quasi-compact, it follows that an algebra which is a matrix
-algebra of positive size étale-locally on `Spec R` is Azumaya. This is the converse of the étale
-splitting `IsAzumaya.exists_etale_algEquiv_matrix_of_rankAtStalk_eq`.
+flat maps of finite presentation are open and `Spec R` is quasi-compact, it follows that the Azumaya
+property is fppf-local on `Spec R`. In particular an algebra which is a matrix algebra of positive
+size étale-locally on `Spec R` is Azumaya, the converse of the étale splitting
+`IsAzumaya.exists_etale_algEquiv_matrix_of_rankAtStalk_eq`.
 
 ## Main results
 
 * `IsAzumaya.of_baseChange_pi`: descent along a finite family with faithfully flat product.
 * `IsAzumaya.of_baseChange`: descent along one faithfully flat algebra, and
   `TauCeti.Brauer.isAzumaya_baseChange_iff`.
-* `IsAzumaya.of_forall_exists_etale`: the Azumaya property is étale-local on the base.
+* `IsAzumaya.of_forall_exists_flat_finitePresentation`: the Azumaya property is fppf-local on the
+  base.
 
 ## References
 
@@ -89,22 +89,16 @@ theorem of_baseChange (B : Type w) [CommRing B] [Algebra R B] [Module.Faithfully
     .of_linearEquiv R B (LinearEquiv.funUnique Unit R B)
   of_baseChange_pi fun _ : Unit ↦ B
 
-/-- **The Azumaya property is étale-local on the base.** If every prime of `R` lies in the image of
-`Spec B` for some étale `R`-algebra `B` such that `B ⊗[R] A` is Azumaya over `B`, then `A` is
-Azumaya over `R`. -/
-theorem of_forall_exists_etale
+/-- **The Azumaya property is fppf-local on the base.** If every prime of `R` lies in the image of
+`Spec B` for some flat `R`-algebra `B` of finite presentation such that `B ⊗[R] A` is Azumaya over
+`B`, then `A` is Azumaya over `R`. -/
+theorem of_forall_exists_flat_finitePresentation
     (h : ∀ p : PrimeSpectrum R, ∃ (B : Type w) (_ : CommRing B) (_ : Algebra R B),
-      Algebra.Etale R B ∧ p ∈ Set.range (PrimeSpectrum.comap (algebraMap R B)) ∧
-        IsAzumaya B (B ⊗[R] A)) : IsAzumaya R A := by
-  choose B _ _ _ hp _ using h
-  have hopen (p : PrimeSpectrum R) :
-      IsOpen (Set.range (PrimeSpectrum.comap (algebraMap R (B p)))) :=
-    PrimeSpectrum.isOpenMap_comap_of_hasGoingDown_of_finitePresentation.isOpen_range
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover _ hopen
-    fun p _ ↦ Set.mem_iUnion.mpr ⟨p, hp p⟩
-  have : Module.FaithfullyFlat R (∀ p : t, B p) := .of_comap_surjective fun p ↦ by
-    obtain ⟨q, hq, x, hx⟩ := Set.mem_iUnion₂.mp (ht (Set.mem_univ p))
-    exact ⟨PrimeSpectrum.comap (Pi.evalRingHom (fun p : t ↦ B p) ⟨q, hq⟩) x, hx⟩
+      Module.Flat R B ∧ Algebra.FinitePresentation R B ∧
+        p ∈ Set.range (PrimeSpectrum.comap (algebraMap R B)) ∧ IsAzumaya B (B ⊗[R] A)) :
+    IsAzumaya R A := by
+  choose B _ _ _ _ hp _ using h
+  obtain ⟨t, _⟩ := Module.FaithfullyFlat.exists_finset_pi B fun p ↦ ⟨p, hp p⟩
   exact of_baseChange_pi fun p : t ↦ B p
 
 end IsAzumaya
