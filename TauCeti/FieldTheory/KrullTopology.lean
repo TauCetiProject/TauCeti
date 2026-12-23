@@ -69,7 +69,7 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `algebraMap F E` pointwise for any `g : Gal(E/K)` agreeing with them on `E`.
 * `AlgEquiv.continuous_restrictScalarsHom`: restriction of scalars `Gal(E/L) →* Gal(E/K)` is
   continuous for the Krull topologies on any tower of fields `E/L/K`.
-* `AlgEquiv.isEmbedding_restrictScalarsHom`: for a tower `Ω / K / F` with `Ω` algebraic over `F`,
+* `AlgEquiv.isEmbedding_restrictScalarsHom`: for a tower `Ω / K / F` with `K` algebraic over `F`,
   restriction of scalars `Gal(Ω/K) →* Gal(Ω/F)` is a topological embedding.
 * `IntermediateField.fixingSubgroupContinuousMulEquiv`: for `Ω` algebraic over `F`, Mathlib's
   `IntermediateField.fixingSubgroupEquiv`, as an isomorphism of topological groups.
@@ -355,24 +355,26 @@ theorem AlgEquiv.continuous_restrictScalarsHom (K L E : Type*) [Field K] [Field 
     (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
 
 /-- **Restriction of scalars is a topological embedding over an algebraic extension.** For a tower
-of fields `Ω / K / F` with `Ω` algebraic over `F`, the Krull topology of `Gal(Ω/K)` is induced by
-that of `Gal(Ω/F)` along `AlgEquiv.restrictScalarsHom F`.
+of fields `Ω / K / F` with `K` algebraic over `F`, the Krull topology of `Gal(Ω/K)` is induced by
+that of `Gal(Ω/F)` along `AlgEquiv.restrictScalarsHom F`; `Ω` may be transcendental over `K`.
 
-The algebraicity of `Ω/F` is needed: for `F = ℚ`, `K = ℚ(t)` and `Ω` an algebraic closure of `K`,
+The algebraicity of `K/F` is needed: for `F = ℚ`, `K = ℚ(t)` and `Ω` an algebraic closure of `K`,
 the finite subextensions of `Ω/ℚ` lie in the algebraic closure `A` of `ℚ` in `Ω`. Every
 automorphism of `Ω` over `A(t)` lies in the subgroup of `Gal(Ω/K)` fixing any of them, and some
 such automorphism moves `√t`, so the subgroup fixing `√t`, open in `Gal(Ω/K)`, is not open for the
 topology induced from `Gal(Ω/ℚ)`. -/
 theorem AlgEquiv.isEmbedding_restrictScalarsHom (F K Ω : Type*) [Field F] [Field K] [Field Ω]
-    [Algebra F K] [Algebra K Ω] [Algebra F Ω] [IsScalarTower F K Ω] [Algebra.IsAlgebraic F Ω] :
+    [Algebra F K] [Algebra K Ω] [Algebra F Ω] [IsScalarTower F K Ω] [Algebra.IsAlgebraic F K] :
     Topology.IsEmbedding (AlgEquiv.restrictScalarsHom F : Gal(Ω/K) →* Gal(Ω/F)) := by
   refine ⟨IsTopologicalGroup.isInducing_iff_nhds_one.2 (le_antisymm
     ((continuous_restrictScalarsHom F K Ω).tendsto' 1 1 (map_one _)).le_comap fun s hs ↦ ?_),
     AlgEquiv.restrictScalarsHom_injective F⟩
   obtain ⟨E, hE, hEs⟩ := (krullTopology_mem_nhds_one_iff K Ω s).1 hs
   have : FiniteDimensional K E := hE
+  -- the elements of `E` are integral over `K`, hence over `F`
   have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := F) (K := K) (F := E) (E := Ω)
-    fun y ↦ Algebra.IsIntegral.isIntegral (R := F) (algebraMap E Ω y)
+    fun y ↦ isIntegral_trans (R := F) _
+      ((IsIntegral.of_finite K y).map (IsScalarTower.toAlgHom K E Ω))
   refine Filter.mem_comap.2 ⟨_, hev, fun g hg ↦ hEs ?_⟩
   refine (IntermediateField.mem_fixingSubgroup_iff E g).2 fun x hx ↦ ?_
   simpa using hg g

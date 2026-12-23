@@ -44,8 +44,9 @@ continuous left inverse of restriction of scalars (`NumberField.IsCMField.contin
 `NumberField.IsCMField.liftOfIsConj_restrictScalarsHom`), multiplicative on `Gal(Ω/K)`
 (`NumberField.IsCMField.liftOfIsConj_mul_of_forall`), and multiplicative up to conjugating the
 second factor by `c` on the other coset (`NumberField.IsCMField.liftOfIsConj_mul_of_not`); the
-conjugation by `c` is `NumberField.IsCMField.conjOfIsConj`, Tau Ceti's `RingEquiv.algAutCongr`
-along `c` and the complex conjugation of `K`.
+conjugation by `c` is Tau Ceti's `RingEquiv.algAutCongr` along `c` and the complex conjugation of
+`K`, which restricts to conjugation by `c` in `Gal(Ω/K⁺)`
+(`NumberField.IsCMField.restrictScalarsHom_algAutCongr`).
 
 ## Provenance
 
@@ -82,21 +83,9 @@ theorem isOpen_range_restrictScalarsHom [FiniteDimensional F E] :
 /-- In a tower `F ⊆ E ⊆ Ω` with `E/F` finite, restriction of scalars is an open embedding of
 `Gal(Ω/E)` in `Gal(Ω/F)`; `Ω` may be transcendental over `E`. -/
 theorem isOpenEmbedding_restrictScalarsHom [FiniteDimensional F E] :
-    Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) := by
-  refine ⟨⟨IsTopologicalGroup.isInducing_iff_nhds_one.2 (le_antisymm
-    ((continuous_restrictScalarsHom F E Ω).tendsto' 1 1 (map_one _)).le_comap fun s hs ↦ ?_),
-    AlgEquiv.restrictScalarsHom_injective F⟩, by
-      simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom F E Ω⟩
-  -- a basic neighbourhood fixes a subextension `L` finite over `E`, hence over `F`
-  obtain ⟨L, hL, hLs⟩ := (krullTopology_mem_nhds_one_iff E Ω s).1 hs
-  have : FiniteDimensional E L := hL
-  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := F) (K := E) (F := L) (E := Ω)
-    fun y ↦ isIntegral_trans (R := F) _
-      ((IsIntegral.of_finite E y).map (IsScalarTower.toAlgHom E L Ω))
-  refine Filter.mem_comap.2 ⟨_, hev, fun g hg ↦ hLs ?_⟩
-  refine (IntermediateField.mem_fixingSubgroup_iff L g).2 fun x hx ↦ ?_
-  simpa using hg g
-    (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
+    Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom F : Gal(Ω/E) →* Gal(Ω/F)) :=
+  ⟨isEmbedding_restrictScalarsHom F E Ω, by
+    simpa [← MonoidHom.coe_range] using isOpen_range_restrictScalarsHom F E Ω⟩
 
 end AlgEquiv
 
@@ -176,33 +165,24 @@ theorem apply_mul_algebraMap_of_isConj (hc : ComplexEmbedding.IsConj ι c)
   rw [AlgEquiv.mul_apply, apply_algebraMap_of_isConj hc,
     apply_algebraMap_of_notMem_range_restrictScalarsHom hσ', complexConj_apply_apply]
 
-/-- An automorphism of `Ω/K⁺` fixes `K` exactly when its restriction to `K` is trivial. -/
-theorem forall_apply_algebraMap_eq_iff (σ : Gal(Ω/maximalRealSubfield K)) :
-    (∀ x : K, σ (algebraMap K Ω x) = algebraMap K Ω x) ↔
-      AlgEquiv.restrictNormalHom (F := maximalRealSubfield K) (K₁ := Ω) K σ = 1 :=
-  -- `restrictNormalHom` evaluates as `restrictNormal`
-  (AlgEquiv.restrictNormal_eq_one_iff_algebraMap (maximalRealSubfield K) K Ω σ).symm
-
 /-- **The automorphisms of `Ω/K⁺` fixing `K` form a subgroup of index at most `2`.** If `g` does not
 fix `K`, then `g h` fixes `K` exactly when `h` does not. -/
 theorem forall_mul_apply_iff_of_not {g h : Gal(Ω/maximalRealSubfield K)}
     (hg : ¬∀ x : K, g (algebraMap K Ω x) = algebraMap K Ω x) :
     (∀ x : K, (g * h) (algebraMap K Ω x) = algebraMap K Ω x) ↔
       ¬∀ x : K, h (algebraMap K Ω x) = algebraMap K Ω x := by
-  rw [forall_apply_algebraMap_eq_iff] at hg ⊢
-  rw [forall_apply_algebraMap_eq_iff, map_mul]
+  -- fixing `K` is having trivial restriction to `K` (`restrictNormalHom` evaluates as
+  -- `restrictNormal`)
+  have key (σ : Gal(Ω/maximalRealSubfield K)) :
+      (∀ x : K, σ (algebraMap K Ω x) = algebraMap K Ω x) ↔
+        AlgEquiv.restrictNormalHom (F := maximalRealSubfield K) (K₁ := Ω) K σ = 1 :=
+    (AlgEquiv.restrictNormal_eq_one_iff_algebraMap (maximalRealSubfield K) K Ω σ).symm
+  rw [key] at hg ⊢
+  rw [key, map_mul]
   have hc := (eq_one_or_eq_complexConj _).resolve_left hg
   rcases eq_one_or_eq_complexConj
     (AlgEquiv.restrictNormalHom (F := maximalRealSubfield K) (K₁ := Ω) K h) with hh | hh <;>
     simp [hc, hh, complexConj_ne_one, ← sq, ← orderOf_complexConj (K := K), pow_orderOf_eq_one]
-
-/-- If `g` fixes `K`, then `g h` fixes `K` exactly when `h` does. -/
-theorem forall_mul_apply_iff_of_forall {g h : Gal(Ω/maximalRealSubfield K)}
-    (hg : ∀ x : K, g (algebraMap K Ω x) = algebraMap K Ω x) :
-    (∀ x : K, (g * h) (algebraMap K Ω x) = algebraMap K Ω x) ↔
-      ∀ x : K, h (algebraMap K Ω x) = algebraMap K Ω x := by
-  rw [forall_apply_algebraMap_eq_iff] at hg
-  rw [forall_apply_algebraMap_eq_iff, forall_apply_algebraMap_eq_iff, map_mul, hg, one_mul]
 
 open Classical in
 /-- **The lift along a complex conjugation `c`**: the element of `Gal(Ω/K)` acting as `σ` when `σ`
@@ -239,17 +219,15 @@ theorem liftOfIsConj_restrictScalarsHom (τ : Gal(Ω/K)) :
     rw [restrictScalarsHom_liftOfIsConj_of_forall hc fun x ↦ τ.commutes x,
       AlgEquiv.restrictScalarsHom_apply]
 
-/-- Conjugation by a complex conjugation `c` as an automorphism of `Gal(Ω/K)`. -/
-def conjOfIsConj : Gal(Ω/K) ≃* Gal(Ω/K) :=
-  RingEquiv.algAutCongr (complexConj K).toRingEquiv c.toRingEquiv (apply_algebraMap_of_isConj hc)
-
-/-- Conjugation by `c` restricts to conjugation by `c` in `Gal(Ω/K⁺)`. -/
-theorem restrictScalarsHom_conjOfIsConj (τ : Gal(Ω/K)) :
-    AlgEquiv.restrictScalarsHom (maximalRealSubfield K) (conjOfIsConj hc τ) =
+/-- Conjugation by a complex conjugation `c` (`RingEquiv.algAutCongr` along `c` and the complex
+conjugation of `K`) restricts to conjugation by `c` in `Gal(Ω/K⁺)`. -/
+theorem restrictScalarsHom_algAutCongr (τ : Gal(Ω/K)) :
+    AlgEquiv.restrictScalarsHom (maximalRealSubfield K)
+        ((complexConj K).toRingEquiv.algAutCongr c.toRingEquiv (apply_algebraMap_of_isConj hc) τ) =
       c * AlgEquiv.restrictScalarsHom (maximalRealSubfield K) τ * c := by
   ext x
   have hx : c.symm x = c x := c.symm_apply_eq.2 (ComplexEmbedding.isConj_apply_apply hc x).symm
-  simp only [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply, conjOfIsConj,
+  simp only [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_apply,
     RingEquiv.algAutCongr_apply, AlgEquiv.mul_apply]
   simp [hx]
 
@@ -257,23 +235,30 @@ theorem restrictScalarsHom_conjOfIsConj (τ : Gal(Ω/K)) :
 theorem liftOfIsConj_mul_of_forall {g : Gal(Ω/maximalRealSubfield K)}
     (hg : ∀ x : K, g (algebraMap K Ω x) = algebraMap K Ω x) (h : Gal(Ω/maximalRealSubfield K)) :
     liftOfIsConj hc (g * h) = liftOfIsConj hc g * liftOfIsConj hc h := by
+  have hgh : (∀ x : K, (g * h) (algebraMap K Ω x) = algebraMap K Ω x) ↔
+      ∀ x : K, h (algebraMap K Ω x) = algebraMap K Ω x := by
+    simpa only [TauCeti.mem_embeddingSubgroup_iff] using
+      (TauCeti.embeddingSubgroup (maximalRealSubfield K) K Ω).mul_mem_cancel_left
+        (y := h) (TauCeti.mem_embeddingSubgroup_iff.2 hg)
   refine AlgEquiv.restrictScalarsHom_injective (maximalRealSubfield K) ?_
   rw [map_mul, restrictScalarsHom_liftOfIsConj_of_forall hc hg]
   by_cases hh : ∀ x : K, h (algebraMap K Ω x) = algebraMap K Ω x
   · rw [restrictScalarsHom_liftOfIsConj_of_forall hc hh,
-      restrictScalarsHom_liftOfIsConj_of_forall hc ((forall_mul_apply_iff_of_forall hg).2 hh)]
+      restrictScalarsHom_liftOfIsConj_of_forall hc (hgh.2 hh)]
   · rw [restrictScalarsHom_liftOfIsConj_of_not hc hh,
-      restrictScalarsHom_liftOfIsConj_of_not hc (mt (forall_mul_apply_iff_of_forall hg).1 hh),
+      restrictScalarsHom_liftOfIsConj_of_not hc (mt hgh.1 hh),
       mul_assoc]
 
 /-- On a `g` not fixing `K`, the lift is multiplicative up to conjugating the second factor by
 `c`: `lift (g h) = lift g · c (lift h) c⁻¹`. -/
 theorem liftOfIsConj_mul_of_not {g : Gal(Ω/maximalRealSubfield K)}
     (hg : ¬∀ x : K, g (algebraMap K Ω x) = algebraMap K Ω x) (h : Gal(Ω/maximalRealSubfield K)) :
-    liftOfIsConj hc (g * h) = liftOfIsConj hc g * conjOfIsConj hc (liftOfIsConj hc h) := by
+    liftOfIsConj hc (g * h) = liftOfIsConj hc g *
+      (complexConj K).toRingEquiv.algAutCongr c.toRingEquiv (apply_algebraMap_of_isConj hc)
+        (liftOfIsConj hc h) := by
   have hcc : c * c = 1 := AlgEquiv.ext (ComplexEmbedding.isConj_apply_apply hc)
   refine AlgEquiv.restrictScalarsHom_injective (maximalRealSubfield K) ?_
-  rw [map_mul, restrictScalarsHom_conjOfIsConj, restrictScalarsHom_liftOfIsConj_of_not hc hg]
+  rw [map_mul, restrictScalarsHom_algAutCongr hc, restrictScalarsHom_liftOfIsConj_of_not hc hg]
   by_cases hh : ∀ x : K, h (algebraMap K Ω x) = algebraMap K Ω x
   · rw [restrictScalarsHom_liftOfIsConj_of_forall hc hh,
       restrictScalarsHom_liftOfIsConj_of_not hc

@@ -99,9 +99,11 @@ def restrictScalarsAutCongr (ι : Ω ≃ₐ[F] Ω') :
   map_mul' σ τ := by ext x; simp
   continuous_toFun := (ι.continuous_autCongr.comp (continuous_restrictScalarsHom F K Ω)).subtype_mk
     (autCongr_restrictScalars_mem_fixingSubgroup K ι)
-  continuous_invFun := (isEmbedding_restrictScalarsHom F K Ω).continuous_iff.2 <|
-    (ι.symm.continuous_autCongr.comp continuous_subtypeVal).congr fun τ ↦ by
-      ext x; simp [ofMemFixingSubgroup_apply]
+  continuous_invFun :=
+    have := Algebra.IsAlgebraic.tower_bot F K Ω
+    (isEmbedding_restrictScalarsHom F K Ω).continuous_iff.2 <|
+      (ι.symm.continuous_autCongr.comp continuous_subtypeVal).congr fun τ ↦ by
+        ext x; simp [ofMemFixingSubgroup_apply]
 
 /-- `ι.restrictScalarsAutCongr K σ` is `σ`, viewed over `F`, conjugated by `ι`. -/
 @[simp]
