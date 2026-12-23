@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ModuleAlgebra.SmashProduct
+public import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 public import TauCeti.Algebra.HopfAlgebra.SkewHopfPairing
 import TauCeti.Algebra.Coalgebra.Basic
-import TauCeti.Algebra.Coalgebra.Subcoalgebra.Basic
 
 /-!
 # The double of a skew-Hopf pairing
@@ -47,18 +47,21 @@ the smash product.
   satisfying the exchange rule.
 * `SkewHopfPairing.isCompatible_iff_cross` and `Double.cross_rule`: the exchange rule is
   equivalent to the cross rule, through the convolution inverse `SkewHopfPairing.convPairingInv`.
+* `SkewHopfPairing.isCompatible_of_subcoalgebra`: compatibility can be checked by the cross rule
+  on subcoalgebras generating `A` and `B`.
 * `SkewHopfPairing.isCompatible_of_adjoin_eq_top`: compatibility can be checked by the cross rule
   on generators of `A` and `B` whose spans are subcoalgebras.
 
 ## Compatibility on generators
 
-To check compatibility on generators `u x` of `A` and `v y` of `B`, write `F` for the linear map
-`a ⊗ b ↦ f(a) g(b)` on the double; `(f, g)` is compatible exactly when `F` is multiplicative, and
-`F((a ⊗ 1) x) = f(a) F(x)` and `F(x (1 ⊗ b)) = F(x) g(b)` always hold. When the spans `M` of the
-`u x` and `N` of the `v y` are subcoalgebras, the cross rule on the generators extends to `M × N`
-by bilinearity and gives the exchange rule there, as the legs of the coproducts stay in `M` and
-`N`. The elements `b` with `F((1 ⊗ b)(m ⊗ 1)) = g(b) f(m)` for all `m ∈ M` form a subalgebra, since
-`B ⊗ Bᶜᵒᵖ` preserves `M`; so do the elements `a` with `F(x (a ⊗ 1)) = F(x) f(a)` for all `x`.
+To check compatibility on subcoalgebras `M` and `N` generating `A` and `B`, write `F` for the
+linear map `a ⊗ b ↦ f(a) g(b)` on the double; `(f, g)` is compatible exactly when `F` is
+multiplicative, and `F((a ⊗ 1) x) = f(a) F(x)` and `F(x (1 ⊗ b)) = F(x) g(b)` always hold. The
+cross rule on `M × N` gives the exchange rule there, as the legs of the coproducts stay in `M` and
+`N`. For generators `u x` of `A` and `v y` of `B` whose spans are subcoalgebras, the cross rule on
+the generators extends to the spans by bilinearity. The elements `b` with
+`F((1 ⊗ b)(m ⊗ 1)) = g(b) f(m)` for all `m ∈ M` form a subalgebra, since `B ⊗ Bᶜᵒᵖ` preserves `M`;
+so do the elements `a` with `F(x (a ⊗ 1)) = F(x) f(a)` for all `x`.
 
 ## References
 
@@ -816,11 +819,39 @@ private theorem liftLinear_mul_includeA_of_adjoin {s : Set A} (hs : Algebra.adjo
 
 end Double
 
+/-- **Compatibility can be checked on generating subcoalgebras.** Let `M` and `N` be subcoalgebras
+that generate `A` and `B` as algebras. If the cross rule
+`Σ φ(m₁, n₁) g(n₂) f(m₂) = Σ f(m₁) g(n₁) φ(m₂, n₂)` holds for all `m ∈ M` and `n ∈ N`, then `f` and
+`g` are compatible with `φ`. -/
+theorem isCompatible_of_subcoalgebra {f : A →ₐ[R] C} {g : B →ₐ[R] C} {M : Subcoalgebra R A}
+    {N : Subcoalgebra R B} (hM : Algebra.adjoin R (M : Set A) = ⊤)
+    (hN : Algebra.adjoin R (N : Set B) = ⊤)
+    (h : ∀ m ∈ M, ∀ n ∈ N, ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
+        φ ((ℛ R m).left i) ((ℛ R n).left j) • (g ((ℛ R n).right j) * f ((ℛ R m).right i)) =
+      ∑ i ∈ (ℛ R m).index, ∑ j ∈ (ℛ R n).index,
+        φ ((ℛ R m).right i) ((ℛ R n).right j) • (f ((ℛ R m).left i) * g ((ℛ R n).left j))) :
+    φ.IsCompatible f g := by
+  -- The exchange rule `F((1 ⊗ b)(m ⊗ 1)) = g(b) f(m)` holds for `m ∈ M` and all `b`.
+  have hB := Double.liftLinear_includeB_mul_includeA_of_adjoin (φ := φ) (f := f) (M := M) hN
+    fun _ hb _ hm ↦ Double.liftLinear_includeB_mul_includeA_of_cross (N := N)
+      (fun m hm n hn ↦ (convPairing_mul_convBA_apply f g (ℛ R m) (ℛ R n)).trans
+        ((h m hm n hn).trans (convAB_mul_convPairing_apply f g _ _).symm)) hm hb
+  -- Hence `F(x (a ⊗ 1)) = F(x) f(a)` for all `x` and `a`.
+  have hA := Double.liftLinear_mul_includeA_of_adjoin (φ := φ) (g := g) hM fun a ha x ↦ by
+    induction x using Double.inductionOn with
+    | pure a' b =>
+      rw [← Double.includeA_mul_includeB, mul_assoc, Double.liftLinear_includeA_mul,
+        hB b a ha, Double.liftLinear_includeA_mul, Double.liftLinear_includeB, mul_assoc]
+    | add x y hx hy => rw [add_mul, map_add, hx, hy, map_add, add_mul]
+  exact Double.isCompatible_iff_liftLinear.mpr fun a b ↦ by
+    rw [hA a, Double.liftLinear_includeB]
+
 /-- **Compatibility can be checked on generators.** Let `u` and `v` generate `A` and `B` as
 algebras, and let `ru x` and `rv y` be representations of `Δ (u x)` and `Δ (v y)` whose legs lie
 in the spans of the `u x` and of the `v y`, so that these spans are subcoalgebras. If the cross
 rule `Σ φ(a₁, b₁) g(b₂) f(a₂) = Σ f(a₁) g(b₁) φ(a₂, b₂)` holds for each `a = u x` and `b = v y`,
-computed in these representations, then `f` and `g` are compatible with `φ`. -/
+computed in these representations, then `f` and `g` are compatible with `φ`. This is
+`isCompatible_of_subcoalgebra` for the spans of the generators. -/
 theorem isCompatible_of_adjoin_eq_top {f : A →ₐ[R] C} {g : B →ₐ[R] C} {α β : Type*}
     {u : α → A} {v : β → B} (hu : Algebra.adjoin R (Set.range u) = ⊤)
     (hv : Algebra.adjoin R (Set.range v) = ⊤) {ι : α → Type*} (ru : ∀ x, Repr R (u x) (ι x))
@@ -833,23 +864,14 @@ theorem isCompatible_of_adjoin_eq_top {f : A →ₐ[R] C} {g : B →ₐ[R] C} {�
         φ ((ru x).left i) ((rv y).left j) • (g ((rv y).right j) * f ((ru x).right i)) =
       ∑ i ∈ (ru x).index, ∑ j ∈ (rv y).index,
         φ ((ru x).right i) ((rv y).right j) • (f ((ru x).left i) * g ((rv y).left j))) :
-    φ.IsCompatible f g := by
-  let M : Subcoalgebra R A := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span ru hru
-  let N : Subcoalgebra R B := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span rv hrv
-  -- The exchange rule `F((1 ⊗ b)(m ⊗ 1)) = g(b) f(m)` holds for `m ∈ M` and all `b`.
-  have hB := Double.liftLinear_includeB_mul_includeA_of_adjoin (φ := φ) (f := f) (M := M) hv
-    fun _ hb _ hm ↦ Double.liftLinear_includeB_mul_includeA_of_cross (N := N)
-      (fun _ hm _ hn ↦ cross_of_mem_span ru rv h hm hn) hm (Submodule.subset_span hb)
-  -- Hence `F(x (a ⊗ 1)) = F(x) f(a)` for all `x` and `a`.
-  have hA := Double.liftLinear_mul_includeA_of_adjoin (φ := φ) (g := g) hu fun a ha x ↦ by
-    induction x using Double.inductionOn with
-    | pure a' b =>
-      rw [← Double.includeA_mul_includeB, mul_assoc, Double.liftLinear_includeA_mul,
-        hB b a (Submodule.subset_span ha), Double.liftLinear_includeA_mul,
-        Double.liftLinear_includeB, mul_assoc]
-    | add x y hx hy => rw [add_mul, map_add, hx, hy, map_add, add_mul]
-  exact Double.isCompatible_iff_liftLinear.mpr fun a b ↦ by
-    rw [hA a, Double.liftLinear_includeB]
+    φ.IsCompatible f g :=
+  isCompatible_of_subcoalgebra
+    (M := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span ru hru)
+    (N := .ofSubmodule _ fun _ ↦ Subcoalgebra.comul_mem_range_of_mem_span rv hrv)
+    (top_unique (hu.symm.le.trans (Algebra.adjoin_mono Submodule.subset_span)))
+    (top_unique (hv.symm.le.trans (Algebra.adjoin_mono Submodule.subset_span)))
+    fun m hm n hn ↦ (convPairing_mul_convBA_apply f g (ℛ R m) (ℛ R n)).symm.trans
+      ((cross_of_mem_span ru rv h hm hn).trans (convAB_mul_convPairing_apply f g _ _))
 
 end SkewHopfPairing
 
