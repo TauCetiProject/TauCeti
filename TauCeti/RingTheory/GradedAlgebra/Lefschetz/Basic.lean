@@ -31,7 +31,9 @@ extension of the degree map works.
 ## Main results
 
 * Under Poincaré duality over a field, `powMul_bijective_of_anisotropic` deduces hard
-  Lefschetz from primitive anisotropy, in particular from Hodge–Riemann.
+  Lefschetz from primitive anisotropy, in particular from Hodge–Riemann. Without Poincaré
+  duality, `powMul_injective_of_separatingLeft` deduces injectivity of the Lefschetz map from
+  left nondegeneracy of the signed form.
 * Over a ring of scalars, `isInternal_summand` decomposes each piece up to the middle
   into images of primitive spaces if hard Lefschetz holds in all strictly lower degrees.
   For commutative multiplication, `summand_le_orthogonal` gives pairwise orthogonality.
@@ -304,6 +306,20 @@ theorem powMul_injective_of_anisotropic {K R : Type*} [CommRing K] [Semiring R] 
   have hp : x ∈ primitive ℓ r q :=
     mem_primitive_iff.mpr (pow_mul_eq_zero_of_le (Nat.le_succ _) hx)
   exact (Submodule.mk_eq_zero _ hp).mp (hr ⟨x, hp⟩ (by simp [← mul_assoc, hx]))
+
+/-- For `2 * q ≤ r`, if no nonzero vector of degree `q` is orthogonal to the whole piece for
+the signed form, then the Lefschetz map in degree `q` is injective, even without Poincaré
+duality. -/
+theorem powMul_injective_of_separatingLeft {K R : Type*} [CommRing K] [Semiring R] [Algebra K R]
+    {A : ℕ → Submodule K R} [SetLike.GradedMul A]
+    {ℓ : A 1} {deg : R →ₗ[K] K} {r q : ℕ} (hq : 2 * q ≤ r)
+    (hn : (form ℓ deg r q).SeparatingLeft) :
+    Injective (powMul ℓ q (r - q) (by omega)) := by
+  let : Ring R := Algebra.semiringToRing K
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  refine hn x fun y ↦ ?_
+  simp [form_eq_neg_one_pow_mul_domRestrict₁₂_powMul ℓ deg hq, hx]
 
 variable {K R : Type*} [Field K] [Semiring R] [Algebra K R]
   {A : ℕ → Submodule K R} [SetLike.GradedMul A]

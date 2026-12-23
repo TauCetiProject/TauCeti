@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Compact and noncompact block parts of matrices for a sign assignment
@@ -42,6 +43,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `compactPart` and `noncompactPart` under multiplication by block-diagonal matrices
   (`compactPart ε K = K`): multiplying on either side by such a `K` (for instance an element
   of the maximal compact subgroup) commutes with `compactPart` and `noncompactPart`.
+* `Matrix.noncompactPart_eq_zero_of_sub_one_eq_submatrix_one_mul`: the noncompact part of `K` is
+  zero when `K - 1` is supported on a block of coordinates of one sign.
 * `Matrix.compactPart_diagonal_mul_mul_diagonal`, `Matrix.noncompactPart_diagonal_mul_mul_diagonal`:
   conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part and negates the
   noncompact part.
@@ -65,6 +68,11 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `Matrix.blockDiagonalPart_mul_of_blockDiagonalPart_eq_left/right` lemmas in
   `TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart`, which carries the adapted block-diagonal
   proofs.
+* `Matrix.noncompactPart_eq_zero_of_sub_one_eq_submatrix_one_mul` is adapted from
+  `New.DiscreteSeries.mem_blockDiagAlg_of_sub_one_eq_inclMatrix` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit bc0e48a9c6 (Apache 2.0),
+  which descends from grh-lean.
 -/
 
 public section
@@ -227,6 +235,23 @@ theorem noncompactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAsso
   · simp only [hij, ne_eq, not_false_eq_true, ↓reduceIte]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+
+/-- If `K - 1` is supported on the block `σ(m) × σ(m)` and `ε` is constant on `σ(m)`, then the
+noncompact part of `K` is zero. -/
+theorem noncompactPart_eq_zero_of_sub_one_eq_submatrix_one_mul {m : Type*} [Fintype m]
+    [DecidableEq n] [NonAssocRing R] {ε : n → α} {σ : m → n} {c : α} (hσ : ∀ x, ε (σ x) = c)
+    {M : Matrix m m R} {K : Matrix n n R}
+    (hK : K - 1 = (1 : Matrix n n R).submatrix id σ * (M * (1 : Matrix n n R).submatrix σ id)) :
+    noncompactPart ε K = 0 := by
+  ext i j
+  rw [noncompactPart_apply]
+  split_ifs with hij
+  · -- `i` and `j` have different signs, so they are not both of the form `σ x`
+    refine apply_eq_zero_of_sub_one_eq_submatrix_one_mul hK (fun h ↦ hij (by rw [h])) ?_
+    by_contra! h
+    obtain ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩ := h
+    exact hij (by rw [hσ, hσ])
+  · rfl
 
 /-- Conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part. -/
 @[simp] theorem compactPart_diagonal_mul_mul_diagonal [Fintype n] [DecidableEq n] [NonAssocRing R]
