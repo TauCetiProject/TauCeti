@@ -102,6 +102,13 @@ private theorem negative_comp (d : ℕ) :
     Fintype.sum_unique, Algebra.smul_def]
   simp [mul_sub, mul_assoc, coordinate_ne_zero]
 
+-- At d = 0 the exponent -↑d reduces to 0. Keep this identification in one square.
+private theorem zero_comp :
+    (out q r p hp c 0).toLinearMap ∘ₗ difference q (pureNormalForm q r p hp 0 c) =
+      rescaleSubMonomial p 0 (Matrix.GeneralLinearGroup.scalar Unit c).val ∘ₗ
+        (vec q r p hp 0 c).toLinearMap :=
+  negative_comp q r p hp c 0
+
 /-- Positive numerator gives a bijective differential for a contracting root. -/
 theorem difference_pureNormalForm_bijective [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) :
@@ -109,22 +116,16 @@ theorem difference_pureNormalForm_bijective [CompleteSpace 𝕜]
   exact (LinearEquiv.bijective_iff_of_comp_eq _ _ (positive_comp q r p hp c d)).mp
     (monomialMulRescaleSub_bijective p h hd _)
 
-private theorem injective_of_square {V W : Type*} [AddCommGroup V] [AddCommGroup W]
-    [Module 𝕜 V] [Module 𝕜 W] {D : Module.End 𝕜 V} {T : Module.End 𝕜 W}
-    {i j : V ≃ₗ[𝕜] W} (he : j.toLinearMap ∘ₗ D = T ∘ₗ i.toLinearMap)
-    (ht : Function.Injective T) : Function.Injective D := by
-  apply Function.Injective.of_comp (f := j.toLinearMap)
-  rw [← LinearMap.coe_comp, he, LinearMap.coe_comp]
-  exact ht.comp i.injective
-
 /-- Nonzero slopes have no horizontal vectors, for arbitrary dilation. -/
 theorem difference_pureNormalForm_injective (ha : a ≠ 0) :
     Function.Injective (difference q (E)) := by
   rcases lt_or_gt_of_ne ha with h | h
   · obtain ⟨d, hd, rfl⟩ : ∃ d : ℕ, 0 < d ∧ a = -(d : ℤ) := ⟨a.natAbs, by omega, by omega⟩
-    exact injective_of_square (negative_comp q r p hp c d) (rescaleSubMonomial_injective p hd _)
+    exact (LinearEquiv.injective_iff_of_comp_eq _ _ (negative_comp q r p hp c d)).mp
+      (rescaleSubMonomial_injective p hd _)
   · obtain ⟨d, hd, rfl⟩ : ∃ d : ℕ, 0 < d ∧ a = (d : ℤ) := ⟨a.natAbs, by omega, by omega⟩
-    exact injective_of_square (positive_comp q r p hp c d) (monomialMulRescaleSub_injective p hd _)
+    exact (LinearEquiv.injective_iff_of_comp_eq _ _ (positive_comp q r p hp c d)).mp
+      (monomialMulRescaleSub_injective p hd _)
 
 /-- The cokernel in slope `-d/r` has one free scalar for each exponent below `d`. -/
 def pureNormalFormCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) :
@@ -136,8 +137,8 @@ def pureNormalFormCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) {d 
       (Matrix.GeneralLinearGroup.scalar Unit c)).symm.trans
       (LinearEquiv.piCongrRight fun _ ↦ LinearEquiv.funUnique Unit 𝕜 𝕜)
 
-/-- The obstructions of a class are the polynomial part of the normalized right
-hand side after multiplying by `c u^d`. -/
+/-- The obstructions are the coefficients of the unique polynomial `P` of degree less than
+`d` for which `c u^d x - P` belongs to the image of `σ_p - c u^d`, reading `x` as a germ in `u`. -/
 @[simp]
 theorem pureNormalFormCokerEquiv_mk [CompleteSpace 𝕜]
     (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d)
@@ -149,6 +150,29 @@ theorem pureNormalFormCokerEquiv_mk [CompleteSpace 𝕜]
   rw [pureNormalFormCokerEquiv, LinearEquiv.trans_apply, LinearMap.cokerEquivOfComp_mk,
     LinearEquiv.trans_apply, polynomialDegreeLTEquivQuotientRange_symm_apply_mk,
     out_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.funUnique_apply]
+
+/-- A tuple of obstruction coordinates is represented by its polynomial divided by
+`c u^d` in the ramified coordinate. -/
+@[simp]
+theorem pureNormalFormCokerEquiv_symm_apply [CompleteSpace 𝕜]
+    (h : ‖(p : 𝕜)‖ < 1) {d : ℕ} (hd : 0 < d) (v : Fin d → 𝕜) :
+    (pureNormalFormCokerEquiv q r p hp c h hd).symm v =
+      Submodule.Quotient.mk ((pureNormalFormGermEquiv q r p hp (-(d : ℤ)) c).symm
+        ((coordinate (0 : 𝕜) ^ d * algebraMap 𝕜 K c.val)⁻¹ *
+          ∑ i : Fin d, v i • coordinate (0 : 𝕜) ^ (i : ℕ))) := by
+  rw [LinearEquiv.symm_apply_eq]
+  funext i
+  rw [pureNormalFormCokerEquiv_mk, LinearEquiv.apply_symm_apply,
+    mul_inv_cancel_left₀ (by simp [coordinate_ne_zero])]
+  let C := Matrix.GeneralLinearGroup.scalar Unit c
+  have he := rescaleSubMonomialEquiv_symm_apply p h hd C 0 (fun j _ ↦ v j)
+  rw [map_zero, zero_add] at he
+  have hp' : polynomialDegreeLTToGerm d (fun j (_ : Unit) ↦ v j) =
+      fun _ ↦ ∑ j : Fin d, v j • coordinate (0 : 𝕜) ^ (j : ℕ) := by
+    funext j
+    rw [polynomialDegreeLTToGerm_apply]
+  rw [hp'] at he
+  exact congrArg (fun z ↦ z.2 i ()) he.symm
 
 /-- The cokernel dimension for slope `-d/r` and rank `r` is `d`. -/
 theorem finrank_coker_difference_pureNormalForm [CompleteSpace 𝕜]
@@ -164,10 +188,11 @@ def pureNormalFormZeroKerEquiv (h : ¬ IsOfFinOrder p) :
       (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) →
         LinearMap.ker (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
           (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin) :=
-  (LinearMap.kerEquivOfComp _ _ (negative_comp q r p hp c 0)).trans
+  (LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c)).trans
     (zeroSlopeKerEquiv p h _)
 
 /-- The kernel coordinates are the resonant Laurent coefficients in the ramified variable. -/
+@[simp↓]
 theorem pureNormalFormZeroKerEquiv_apply (h : ¬ IsOfFinOrder p)
     (x : LinearMap.ker (difference q (pureNormalForm q r p hp 0 c)))
     (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) :
@@ -177,6 +202,27 @@ theorem pureNormalFormZeroKerEquiv_apply (h : ¬ IsOfFinOrder p)
     LinearMap.coe_kerEquivOfComp_apply]
   exact congrArg (vectorLaurentCoeff m) (funext (vec_apply q r p hp 0 c x.val))
 
+/-- The horizontal germ is the sum of the monomials at resonant degrees. -/
+@[simp↓]
+theorem pureNormalFormZeroKerEquiv_symm_val (h : ¬ IsOfFinOrder p)
+    (v : (m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val) →
+      LinearMap.ker (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
+        (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin)) :
+    pureNormalFormGermEquiv q r p hp 0 c
+        ((pureNormalFormZeroKerEquiv q r p hp c h).symm v).val =
+      ∑ m : zeroSlopeResonantFinset p h (Matrix.GeneralLinearGroup.scalar Unit c).val,
+        (v m).val () • coordinate (0 : 𝕜) ^ (m : ℤ) := by
+  let e := LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c)
+  let x := (zeroSlopeKerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c).val).symm v
+  have he := congrArg Subtype.val (e.apply_symm_apply x)
+  rw [show e = LinearMap.kerEquivOfComp _ _ (zero_comp q r p hp c) from rfl,
+    LinearMap.coe_kerEquivOfComp_apply] at he
+  have he' := congrFun he ()
+  rw [vec_apply] at he'
+  rw [pureNormalFormZeroKerEquiv, LinearEquiv.symm_trans_apply]
+  exact he'.trans (by simp only [x, zeroSlopeKerEquiv_symm_val, Finset.sum_apply,
+    vectorLaurentMonomial_apply])
+
 /-- The cokernel in slope zero is the product of the resonant coefficient cokernels. -/
 def pureNormalFormZeroCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1) :
     ((pureNormalForm q r p hp 0 c).carrier ⧸
@@ -185,11 +231,12 @@ def pureNormalFormZeroCokerEquiv [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1)
         (Matrix.GeneralLinearGroup.scalar Unit c).val) →
           ((Unit → 𝕜) ⧸ LinearMap.range (((p : 𝕜) ^ (m : ℤ) • (1 : Matrix Unit Unit 𝕜) -
             (Matrix.GeneralLinearGroup.scalar Unit c).val).mulVecLin)) :=
-  (LinearMap.cokerEquivOfComp _ _ (negative_comp q r p hp c 0)).trans
+  (LinearMap.cokerEquivOfComp _ _ (zero_comp q r p hp c)).trans
     (zeroSlopeCokerEquiv p h (Matrix.GeneralLinearGroup.scalar Unit c))
 
 /-- The obstruction at a resonant degree is the class of the coefficient after
 multiplying the right hand side by `c`. -/
+@[simp↓]
 theorem pureNormalFormZeroCokerEquiv_mk [CompleteSpace 𝕜] (h : ‖(p : 𝕜)‖ < 1)
     (x : (pureNormalForm q r p hp 0 c).carrier)
     (m : zeroSlopeResonantFinset p (Units.not_isOfFinOrder_of_norm_ne_one h.ne)
@@ -221,7 +268,7 @@ theorem finrank_ker_eq_finrank_coker_difference_pureNormalForm_zero [CompleteSpa
     Module.finrank 𝕜 (LinearMap.ker (difference q (pureNormalForm q r p hp 0 c))) =
     Module.finrank 𝕜 ((pureNormalForm q r p hp 0 c).carrier ⧸
       LinearMap.range (difference q (pureNormalForm q r p hp 0 c))) := by
-  have he := negative_comp q r p hp c 0
+  have he := zero_comp q r p hp c
   exact (LinearMap.kerEquivOfComp _ _ he).finrank_eq.trans
     ((finrank_ker_eq_finrank_quotient_range_rescaleSubMonomial_zero p h _).trans
       (LinearMap.cokerEquivOfComp _ _ he).finrank_eq.symm)

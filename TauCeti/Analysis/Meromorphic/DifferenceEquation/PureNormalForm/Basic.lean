@@ -156,6 +156,14 @@ theorem pureNormalFormGermEquiv_apply (x : (pureNormalForm q r p hp a c).carrier
     pureNormalFormGermEquiv q r p hp a c x =
       Ramified.ringEquivGerm 𝕜 r (pureNormalFormCarrierEquiv q r p hp a c x) := by rfl
 
+@[simp]
+theorem pureNormalFormGermEquiv_symm_apply (y : K) :
+    (pureNormalFormGermEquiv q r p hp a c).symm y =
+      (pureNormalFormCarrierEquiv q r p hp a c).symm (.ofGerm y) := by
+  apply (pureNormalFormGermEquiv q r p hp a c).injective
+  rw [LinearEquiv.apply_symm_apply, pureNormalFormGermEquiv_apply,
+    LinearEquiv.apply_symm_apply, Ramified.ringEquivGerm_ofGerm]
+
 end
 
 variable [CompleteSpace 𝕜]

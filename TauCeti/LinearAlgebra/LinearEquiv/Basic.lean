@@ -236,6 +236,19 @@ theorem conjAlgEquiv_toAlgHom_comp_eq_iff {R S A M₁ M₂ : Type*}
     simp [LinearEquiv.conjAlgEquiv_apply, h]
 
 /-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
+injective if and only if `g` is injective. -/
+theorem injective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
+    [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
+    [Module R M₁] [Module R M₂] [Module R M₃] [Module R M₄]
+    {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (eL : M₂ ≃ₗ[R] M₁) (eR : M₄ ≃ₗ[R] M₃)
+    (h : eR.toLinearMap.comp g = f.comp eL.toLinearMap) :
+    Function.Injective f ↔ Function.Injective g := by
+  have hfn : ⇑eR ∘ ⇑g = ⇑f ∘ ⇑eL := by
+    rw [← coe_toLinearMap, ← coe_toLinearMap, ← LinearMap.coe_comp, ← LinearMap.coe_comp, h]
+  rw [← Function.Injective.of_comp_iff eR.injective g, hfn,
+    Function.Injective.of_comp_iff' f eL.bijective]
+
+/-- If two linear maps are intertwined by linear equivalences, `eR ∘ₗ g = f ∘ₗ eL`, then `f` is
 bijective if and only if `g` is bijective. -/
 theorem bijective_iff_of_comp_eq {R M₁ M₂ M₃ M₄ : Type*} [Semiring R]
     [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [AddCommMonoid M₄]
