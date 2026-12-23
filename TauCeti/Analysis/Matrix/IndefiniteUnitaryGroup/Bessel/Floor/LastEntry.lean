@@ -44,10 +44,13 @@ positive definite and has none, but the kernel exists when `#κ ≥ 2`
 
 ## Main results
 
-* `TauCeti.isClosedEmbedding_lastEntryVector`: for fixed `t` it is a closed embedding in `ω`.
+* `TauCeti.isClosedEmbedding_lastEntryVector`: for fixed `t` it is a closed embedding in `ω`;
+  `TauCeti.continuous_lastEntryVector_uncurry`: it is continuous in `t` and `ω`, and additive
+  (`TauCeti.lastEntryVector_add`).
 * `TauCeti.star_extend_dotProduct_splitGram_mulVec_lastEntryVector`: its last entry `⟨z, y⟩` is `t`.
 * `TauCeti.HermitianPlace.ae_star_lastEntryVector_dotProduct_splitGram_mulVec`: it has norm `-N` for
-  almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`.
+  almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`, so it lies on the quadric of the
+  top floor with norm `-N` (`TauCeti.HermitianPlace.ae_lastEntryVector_mem_floorQuadric`).
 * `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_top`,
   `TauCeti.HyperbolicBasis.integrable_and_integral_floorQuadricMeasure_top`: the integral over a
   quadric of the top floor, as an iterated integral over the last entry `t` and the sphere of `t`,
@@ -142,6 +145,53 @@ private theorem submatrix_mul_gram (ϱ : ℕ) (T : Matrix μ μ A) (E : Matrix �
   calc (I * E)ᴴ * splitGram ϱ T * (I * E) = Eᴴ * (Iᴴ * splitGram ϱ T * I) * E := by
         simp only [conjTranspose_mul, Matrix.mul_assoc]
     _ = Eᴴ * T * E := by rw [h]
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+  [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] [Fintype μ]
+  [DecidableEq μ] [DecidableEq κ] in
+/-- The vectors with a given last entry add up: `y(t, ω) + y(s, ω') = y(t + s, ω + ω')`. -/
+theorem lastEntryVector_add (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ) (t s : A)
+    (ω ω' : κ → A) :
+    lastEntryVector ϱ E π t ω + lastEntryVector ϱ E π s ω' =
+      lastEntryVector ϱ E π (t + s) (ω + ω') := by
+  have h_inj := injective_inr_comp_inl (μ := μ) ϱ
+  ext i
+  simp only [lastEntryVector_def, Pi.add_apply]
+  by_cases hi : ∃ a, (Sum.inr ∘ Sum.inl : μ → SplitIndex ϱ μ) a = i
+  · obtain ⟨a, rfl⟩ := hi
+    rw [h_inj.extend_apply, h_inj.extend_apply, h_inj.extend_apply, ← Pi.add_apply,
+      ← mulVec_add]
+    congr 2
+    funext b
+    rcases b with b | b <;> simp [mul_add]
+  · simp [Function.extend_apply' _ _ _ hi]
+
+omit [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+  [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A] [Fintype μ]
+  [DecidableEq μ] [DecidableEq κ] in
+/-- The vector with last entry `0` and `ω = 0` is `0`. -/
+@[simp]
+theorem lastEntryVector_zero (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ) :
+    lastEntryVector ϱ E π 0 (0 : κ → A) = 0 := by
+  have h := lastEntryVector_add ϱ E π (0 : A) 0 (0 : κ → A) 0
+  rw [add_zero, add_zero] at h
+  exact add_eq_left.1 h
+
+omit [LocallyCompactSpace A] [MeasureSpace A] [ContinuousStar A] [T2Space A]
+  [SecondCountableTopology A] [BorelSpace A] [Fintype μ] [DecidableEq μ] [DecidableEq κ] in
+/-- The vector with last entry `t` is a continuous function of `t` and `ω`. -/
+theorem continuous_lastEntryVector_uncurry (ϱ : ℕ) (E : Matrix μ (κ ⊕ Unit) A) (π : Aˣ) :
+    Continuous fun p : A × (κ → A) ↦ lastEntryVector ϱ E π p.1 p.2 := by
+  have h_inj := injective_inr_comp_inl (μ := μ) ϱ
+  refine continuous_pi fun i ↦ ?_
+  simp only [lastEntryVector_def]
+  by_cases hi : ∃ a, (Sum.inr ∘ Sum.inl : μ → SplitIndex ϱ μ) a = i
+  · obtain ⟨a, rfl⟩ := hi
+    simp only [h_inj.extend_apply, mulVec, dotProduct, Fintype.sum_sum_type, Sum.elim_inl,
+      Sum.elim_inr]
+    fun_prop
+  · simp only [Function.extend_apply' _ _ _ hi]
+    exact continuous_const
 
 namespace HyperbolicBasis
 
@@ -373,5 +423,20 @@ theorem HermitianPlace.ae_star_lastEntryVector_dotProduct_splitGram_mulVec (ϱ :
   filter_upwards [P.ae_normFiberMeasure_quadricIndex κ hr] with ω hω
   rw [star_lastEntryVector_dotProduct_splitGram_mulVec ϱ hE, hω]
   ring
+
+omit [DecidableEq μ] in
+/-- For almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`, the vector `ω - N⁻¹ t z`
+lies on the quadric of the top floor `ϱ` with norm `-N`. -/
+theorem HermitianPlace.ae_lastEntryVector_mem_floorQuadric (ϱ : ℕ) {T : Matrix μ μ A}
+    {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1)) (π : Aˣ) (t : A) :
+    ∀ᵐ ω ∂P.normFiberMeasure κ
+        (P.quadricIndex (↑(π * star π)⁻¹ * (t * star t) - ↑(π * star π))),
+      lastEntryVector ϱ E π t ω ∈ floorQuadric ϱ ϱ T (-↑(π * star π)) := by
+  filter_upwards [P.ae_star_lastEntryVector_dotProduct_splitGram_mulVec ϱ hE π t] with ω hω
+  refine mem_floorQuadric.2 ⟨fun i hi ↦ ?_, hω⟩
+  rw [lastEntryVector_def, Function.extend_apply']
+  · rfl
+  rintro ⟨a, rfl⟩
+  simp at hi
 
 end TauCeti
