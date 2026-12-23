@@ -72,57 +72,6 @@ variable {ι : Type*} {l : Filter ι} {ν : Measure ℝ} {a : ι → ℝ}
 
 /-! ### Smoothing with the Pólya law -/
 
-/-- The distance between a characteristic function cut off at `L` and an integrable function is
-integrable. -/
-private theorem integrable_norm_indicator_charFun_sub (μ : Measure ℝ) {ψ : ℝ → ℂ}
-    (hψ : Integrable ψ) (L : ℝ) :
-    Integrable fun t ↦ ‖(Ioc (-L) L).indicator (charFun μ) t - ψ t‖ :=
-  ((TauCeti.continuous_charFun_of_opensMeasurableSpace.integrableOn_Ioc.integrable_indicator
-    measurableSet_Ioc).sub hψ).norm
-
-/-- The distance in `L¹` between `ψ` and the characteristic function of the smoothed measure is at
-most its distance to the characteristic function of `μ` cut off at `L`, plus the part of `ψ`
-removed by the triangle. -/
-private theorem integral_norm_charFun_conv_polyaMeasure_sub_le (μ : Measure ℝ)
-    {ψ : ℝ → ℂ} (hψ : Integrable ψ) {L : ℝ} (hL : 0 < L) :
-    ∫ t, ‖charFun (μ ∗ polyaMeasure L) t - ψ t‖ ≤
-      (∫ t, ‖(Ioc (-L) L).indicator (charFun μ) t - ψ t‖) +
-        ∫ t, min 1 (|t| / L) * ‖ψ t‖ := by
-  have hcutoff := integrable_norm_indicator_charFun_sub μ hψ L
-  have hint : Integrable fun t ↦ min 1 (|t| / L) * ‖ψ t‖ :=
-    hψ.norm.bdd_mul (c := 1) (by fun_prop) (.of_forall fun t ↦ by
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact min_le_left _ _)
-  rw [← integral_add hcutoff hint]
-  refine integral_mono ((integrable_charFun_conv_polyaMeasure μ L).sub hψ).norm
-    (hcutoff.add hint) fun t ↦ ?_
-  -- With `w = (1 - |t| / L)⁺`, the smoothed function is `w` times the one cut off at `L`.
-  have hcut : charFun (μ ∗ polyaMeasure L) t =
-      (max 0 (1 - |t| / L) : ℝ) * (Ioc (-L) L).indicator (charFun μ) t := by
-    rw [Measure.charFun_conv, ← charFun_polyaMeasure hL, mul_comm]
-    by_cases ht : t ∈ Ioc (-L) L
-    · rw [indicator_of_mem ht]
-    · have hLt : L ≤ |t| := by
-        by_contra! h
-        exact ht (Ioo_subset_Ioc_self (abs_lt.1 h))
-      rw [charFun_polyaMeasure_of_le_abs hLt, zero_mul, zero_mul]
-  have hmin : min 1 (|t| / L) = 1 - max 0 (1 - |t| / L) := by
-    rw [← min_sub_sub_left, sub_zero, sub_sub_cancel]
-  have hw : 0 ≤ min 1 (|t| / L) := by positivity
-  rw [hmin] at hw ⊢
-  set w := max 0 (1 - |t| / L)
-  set z := (Ioc (-L) L).indicator (charFun μ) t
-  have hw₀ : 0 ≤ w := le_max_left _ _
-  have hsplit : (w : ℂ) * z - ψ t = w * (z - ψ t) - ((1 - w : ℝ) : ℂ) * ψ t := by
-    push_cast
-    ring
-  simp only [hcut, hsplit]
-  refine (norm_sub_le _ _).trans ?_
-  rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hw,
-    Real.norm_of_nonneg hw₀]
-  gcongr
-  exact mul_le_of_le_one_left (norm_nonneg _) (sub_nonneg.1 hw)
-
 /-- **Smoothing at the scale `T a i` keeps `L¹` convergence.** If the characteristic functions of
 the measures `μ i`, cut off at `T a i`, converge in `L¹` to an integrable function `ψ`, so do those
 of the measures smoothed by the Pólya law of parameter `T a i`. -/
@@ -137,26 +86,12 @@ private theorem tendsto_integral_norm_charFun_conv_polyaMeasure_sub {μ : ι →
     filter_upwards [ha.eventually_ge_atTop 0] with i hai
     have hTa : T * a i ≤ 0 := mul_nonpos_of_nonpos_of_nonneg hT hai
     simp [polyaMeasure_of_nonpos hTa, Ioc_eq_empty (show ¬ -(T * a i) < T * a i by linarith)]
-  -- The part of `ψ` removed by the triangle `(1 - |t| / L)⁺`, which is `1 - min 1 (|t| / L)`.
-  have hmin : Tendsto (fun L ↦ ∫ t, min 1 (|t| / L) * ‖ψ t‖) atTop (𝓝 0) := by
-    have key := tendsto_integral_filter_of_dominated_convergence (μ := volume) (l := atTop)
-      (F := fun (L : ℝ) t ↦ min 1 (|t| / L) * ‖ψ t‖) (f := fun _ ↦ (0 : ℝ))
-      (fun t ↦ ‖ψ t‖) (.of_forall fun L ↦ ?_) ?_ hψ.norm (.of_forall fun t ↦ ?_)
-    · simpa using key
-    · exact (by fun_prop : Continuous fun t : ℝ ↦ min 1 (|t| / L)).aestronglyMeasurable.mul
-        hψ.1.norm
-    · filter_upwards [eventually_ge_atTop 0] with L hL
-      refine .of_forall fun t ↦ ?_
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact mul_le_of_le_one_left (norm_nonneg _) (min_le_left _ _)
-    · have h : Tendsto (fun L : ℝ ↦ |t| / L) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop tendsto_id
-      simpa using ((tendsto_const_nhds (x := (1 : ℝ))).min h).mul_const ‖ψ t‖
-  have hsum := hlim.add (hmin.comp (ha.const_mul_atTop hT))
+  have hsum := hlim.add
+    ((tendsto_integral_min_one_abs_div_mul_atTop (‖ψ ·‖) volume).comp (ha.const_mul_atTop hT))
   rw [add_zero] at hsum
   refine squeeze_zero' (.of_forall fun i ↦ by positivity) ?_ hsum
   filter_upwards [ha.eventually_gt_atTop 0] with i hai
-  exact integral_norm_charFun_conv_polyaMeasure_sub_le (μ i) hψ (mul_pos hT hai)
+  exact (μ i).integral_norm_charFun_conv_polyaMeasure_sub_le hψ.1 (mul_pos hT hai).le
 
 /-! ### The criterion for normalized measures -/
 
@@ -177,7 +112,10 @@ private theorem exists_eventually_mul_measureReal_Icc_le {ψ : ℝ → ℂ} (ha 
   filter_upwards [ha.eventually_gt_atTop 0,
     (hlim T hT).eventually (ge_mem_nhds one_pos)] with i hai hi c
   have hTa : 0 < T * a i := by positivity
-  have hcutoff := integrable_norm_indicator_charFun_sub (μ i) hψ (T * a i)
+  have hcutoff : Integrable fun t ↦
+      ‖(Ioc (-(T * a i)) (T * a i)).indicator (charFun (μ i)) t - ψ t‖ :=
+    ((TauCeti.continuous_charFun_of_opensMeasurableSpace.integrableOn_Ioc.integrable_indicator
+      measurableSet_Ioc).sub hψ).norm
   have hint : ∫ t in -(T * a i)..T * a i, ‖charFun (μ i) t‖ ≤ 1 + ∫ t, ‖ψ t‖ := by
     rw [intervalIntegral.integral_of_le (by linarith), ← integral_indicator measurableSet_Ioc]
     simp_rw [← norm_indicator_eq_indicator_norm]
@@ -234,7 +172,7 @@ private theorem abs_mul_measureReal_Icc_sub_le (μ : Measure ℝ) [IsFiniteMeasu
     have h₁ : |(μ ∗ polyaMeasure (T * A)).real (Icc u v) - ∫ x in u..v, ν.charFunDensity x| ≤
         κ * (v - u) :=
       (Measure.abs_measureReal_Icc_sub_integral_charFunDensity_le
-        (integrable_charFun_conv_polyaMeasure μ (T * A)) hν huv).trans
+        (μ.integrable_charFun_conv_polyaMeasure (T * A)) hν huv).trans
           (mul_le_mul_of_nonneg_right hκ (sub_nonneg.2 huv))
     have h₂ : |(v - u) * ν.charFunDensity y - ∫ x in u..v, ν.charFunDensity x| ≤ κ * (v - u) := by
       have := TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le (C := κ)

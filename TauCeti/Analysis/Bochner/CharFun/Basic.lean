@@ -120,6 +120,7 @@ section InnerProductSpace
 /-- The characteristic function of a convolution is the product of the characteristic functions,
 for arbitrary measures. Mathlib's `MeasureTheory.charFun_conv` asks for two finite measures; if one
 of the measures is not finite, both sides are zero. -/
+@[simp]
 protected theorem _root_.MeasureTheory.Measure.charFun_conv {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
     (μ ν : Measure E) (t : E) : charFun (μ ∗ ν) t = charFun μ t * charFun ν t := by

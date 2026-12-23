@@ -44,8 +44,13 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
   `TauCeti.Probability.integrable_charFun_polyaMeasure`: for every `L` it vanishes outside
   `(-L, L)` and is integrable.
 * `TauCeti.Probability.isNegInvariant_polyaMeasure`: it is invariant under `x ↦ -x`.
-* `TauCeti.Probability.integrable_charFun_conv_polyaMeasure`: convolving a measure with it
+* `MeasureTheory.Measure.integrable_charFun_conv_polyaMeasure`: convolving a measure with it
   gives an integrable characteristic function.
+* `MeasureTheory.Measure.integral_norm_charFun_conv_polyaMeasure_sub_le`: the `L¹` distance from
+  that characteristic function to a measurable `ψ` is at most the distance from `ψ` to the
+  characteristic function of the measure cut off to `(-L, L]`, plus `∫ min 1 (|t| / L) ‖ψ t‖`.
+* `TauCeti.Probability.tendsto_integral_min_one_abs_div_mul_atTop`: such integrals tend to `0` as
+  `L → ∞`.
 * `TauCeti.Probability.measureReal_polyaMeasure_tail_le`,
   `TauCeti.Probability.measureReal_polyaMeasure_compl_Icc_le`: its mass on `{x | a ≤ |x|}`, hence
   also outside `[-a, a]`, is at most `4 / (π L a)`.
@@ -62,8 +67,9 @@ public section
 
 noncomputable section
 
-open MeasureTheory Real Set
+open Filter MeasureTheory Real Set
 open TauCeti.HigherPoleTauberian
+open scoped Topology
 
 namespace TauCeti.Probability
 
@@ -144,12 +150,115 @@ theorem integrable_charFun_polyaMeasure (L : ℝ) : Integrable (charFun (polyaMe
 
 /-- Convolving any measure with a Pólya law gives an integrable characteristic function. If the
 measure is infinite, this function is zero. -/
-theorem integrable_charFun_conv_polyaMeasure (μ : Measure ℝ) (L : ℝ) :
+theorem _root_.MeasureTheory.Measure.integrable_charFun_conv_polyaMeasure (μ : Measure ℝ) (L : ℝ) :
     Integrable (charFun (μ ∗ polyaMeasure L)) := by
   rw [funext fun t ↦ Measure.charFun_conv μ (polyaMeasure L) t]
   exact (integrable_charFun_polyaMeasure L).bdd_mul (c := μ.real univ)
     TauCeti.continuous_charFun_of_opensMeasurableSpace.aestronglyMeasurable
     (.of_forall norm_charFun_le)
+
+/-- The distance in `L¹` between a function `ψ` and the characteristic function of a measure `μ`
+smoothed by the Pólya law of parameter `L ≥ 0` is at most the distance between `ψ` and the
+characteristic function of `μ` cut off to `(-L, L]`, plus the part of `ψ` removed by the triangle
+`(1 - |t| / L)⁺`. The function `ψ` is almost everywhere strongly measurable; if it is not
+integrable, the left side is `0` by convention and the bound is trivial. -/
+theorem _root_.MeasureTheory.Measure.integral_norm_charFun_conv_polyaMeasure_sub_le (μ : Measure ℝ)
+    {ψ : ℝ → ℂ} (hψ : AEStronglyMeasurable ψ) (hL : 0 ≤ L) :
+    ∫ t, ‖charFun (μ ∗ polyaMeasure L) t - ψ t‖ ≤
+      (∫ t, ‖(Ioc (-L) L).indicator (charFun μ) t - ψ t‖) +
+        ∫ t, min 1 (|t| / L) * ‖ψ t‖ := by
+  have hsmooth := μ.integrable_charFun_conv_polyaMeasure L
+  by_cases hψ' : Integrable ψ
+  swap
+  · rw [integral_undef fun h ↦ hψ' ?_]
+    · positivity
+    · simpa using hsmooth.sub ((integrable_norm_iff (hsmooth.1.sub hψ)).1 h)
+  rcases hL.eq_or_lt with rfl | hL
+  · simp
+  have hcutoff : Integrable fun t ↦ ‖(Ioc (-L) L).indicator (charFun μ) t - ψ t‖ :=
+    ((TauCeti.continuous_charFun_of_opensMeasurableSpace.integrableOn_Ioc.integrable_indicator
+      measurableSet_Ioc).sub hψ').norm
+  have hint : Integrable fun t ↦ min 1 (|t| / L) * ‖ψ t‖ :=
+    hψ'.norm.bdd_mul (c := 1) (by fun_prop) (.of_forall fun t ↦ by
+      rw [Real.norm_of_nonneg (by positivity)]
+      exact min_le_left _ _)
+  rw [← integral_add hcutoff hint]
+  refine integral_mono (hsmooth.sub hψ').norm (hcutoff.add hint) fun t ↦ ?_
+  -- With `w = (1 - |t| / L)⁺`, the smoothed function is `w` times the one cut off at `L`.
+  have hcut : charFun (μ ∗ polyaMeasure L) t =
+      (max 0 (1 - |t| / L) : ℝ) * (Ioc (-L) L).indicator (charFun μ) t := by
+    rw [Measure.charFun_conv, ← charFun_polyaMeasure hL, mul_comm]
+    by_cases ht : t ∈ Ioc (-L) L
+    · rw [indicator_of_mem ht]
+    · have hLt : L ≤ |t| := by
+        by_contra! h
+        exact ht (Ioo_subset_Ioc_self (abs_lt.1 h))
+      rw [charFun_polyaMeasure_of_le_abs hLt, zero_mul, zero_mul]
+  have hmin : min 1 (|t| / L) = 1 - max 0 (1 - |t| / L) := by
+    rw [← min_sub_sub_left, sub_zero, sub_sub_cancel]
+  have hw : 0 ≤ min 1 (|t| / L) := by positivity
+  rw [hmin] at hw ⊢
+  set w := max 0 (1 - |t| / L)
+  set z := (Ioc (-L) L).indicator (charFun μ) t
+  have hw₀ : 0 ≤ w := le_max_left _ _
+  have hsplit : (w : ℂ) * z - ψ t = w * (z - ψ t) - ((1 - w : ℝ) : ℂ) * ψ t := by
+    push_cast
+    ring
+  simp only [hcut, hsplit]
+  refine (norm_sub_le _ _).trans ?_
+  rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hw,
+    Real.norm_of_nonneg hw₀]
+  gcongr
+  exact mul_le_of_le_one_left (norm_nonneg _) (sub_nonneg.1 hw)
+
+/-- The integral of `min 1 (|t| / L) * f t` tends to `0` as `L → ∞`. For `f = ‖ψ ·‖` this is the
+part of `ψ` removed by the triangle `(1 - |t| / L)⁺`, the characteristic function of the Pólya law
+of parameter `L`. No integrability is needed: if `min 1 |t| * f t` is not integrable, then by
+convention the integrals are `0` for all `L ≥ 1`. -/
+theorem tendsto_integral_min_one_abs_div_mul_atTop (f : ℝ → ℝ) (μ : Measure ℝ) :
+    Tendsto (fun L ↦ ∫ t, min 1 (|t| / L) * f t ∂μ) atTop (𝓝 0) := by
+  by_cases hf : Integrable (fun t ↦ min 1 |t| * f t) μ
+  · -- For `L ≥ 1` the integrand is dominated by the one at `L = 1`.
+    have heq {L : ℝ} (hL : 1 ≤ L) (t : ℝ) :
+        min 1 (|t| / L) * f t = min 1 (|t| / L) / min 1 |t| * (min 1 |t| * f t) := by
+      rcases eq_or_ne t 0 with rfl | ht
+      · simp
+      · have : min 1 |t| ≠ 0 := (lt_min one_pos (abs_pos.2 ht)).ne'
+        field_simp
+    have key := tendsto_integral_filter_of_dominated_convergence (μ := μ) (l := atTop)
+      (F := fun (L : ℝ) t ↦ min 1 (|t| / L) * f t) (f := fun _ ↦ (0 : ℝ))
+      (fun t ↦ ‖min 1 |t| * f t‖) ?_ ?_ hf.norm (.of_forall fun t ↦ ?_)
+    · simpa using key
+    · filter_upwards [eventually_ge_atTop 1] with L hL
+      simp_rw [heq hL]
+      exact (by fun_prop : Measurable fun t : ℝ ↦
+        min 1 (|t| / L) / min 1 |t|).aestronglyMeasurable.mul hf.1
+    · filter_upwards [eventually_ge_atTop 1] with L hL
+      refine .of_forall fun t ↦ ?_
+      rw [norm_mul, norm_mul]
+      refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+      rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+      exact min_le_min_left _ (div_le_self (abs_nonneg t) hL)
+    · have h : Tendsto (fun L : ℝ ↦ |t| / L) atTop (𝓝 0) :=
+        tendsto_const_nhds.div_atTop tendsto_id
+      simpa using ((tendsto_const_nhds (x := (1 : ℝ))).min h).mul_const (f t)
+  · refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with L hL
+    refine (integral_undef fun h ↦ hf ?_).symm
+    have hL₀ : 0 < L := one_pos.trans_le hL
+    -- The quotient `min 1 |t| / min 1 (|t| / L)` is at most `L`.
+    refine (h.bdd_mul (f := fun t ↦ min 1 |t| / min 1 (|t| / L)) (c := L)
+      (by fun_prop : Measurable fun t : ℝ ↦
+        min 1 |t| / min 1 (|t| / L)).aestronglyMeasurable (.of_forall fun t ↦ ?_)).congr
+      (.of_forall fun t ↦ ?_)
+    · rw [Real.norm_of_nonneg (by positivity)]
+      refine div_le_of_le_mul₀ (by positivity) hL₀.le ?_
+      rw [mul_min_of_nonneg _ _ hL₀.le, mul_one, mul_div_cancel₀ _ hL₀.ne']
+      exact min_le_min_right _ hL
+    · rcases eq_or_ne t 0 with rfl | ht
+      · simp
+      · have : min 1 (|t| / L) ≠ 0 := (lt_min one_pos (by positivity)).ne'
+        field_simp
 
 /-- The Pólya law of every parameter `L` is invariant under `x ↦ -x`, since its density is even. -/
 instance isNegInvariant_polyaMeasure (L : ℝ) : (polyaMeasure L).IsNegInvariant :=
