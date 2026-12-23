@@ -24,6 +24,8 @@ public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- `Algebra.leftMulMatrix_algebraMap` and `Algebra.leftMulMatrix_map` are used in proofs below.
 import TauCeti.LinearAlgebra.Matrix.ToLin
+-- `Algebra.leftMulMatrix_rTensor` is used in the proof of `TauCeti.unitsLeftMulMatrix_map`.
+import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
 # The unit group of an algebra inside a general linear group
@@ -230,11 +232,7 @@ theorem unitsLeftMulMatrix_map {A B : Type*} [CommRing A] [CommRing B] [Algebra 
       Matrix.GeneralLinearGroup.map (φ : A →+* B)
         (unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x) := by
   ext i j
-  have h := Algebra.leftMulMatrix_map (Algebra.TensorProduct.basis A b)
-    (Algebra.TensorProduct.basis B b) (φ : A →+* B)
-    (Algebra.TensorProduct.map φ (AlgHom.id R S)).toRingHom
-    (fun r ↦ by simp [Algebra.TensorProduct.algebraMap_apply]) (fun i ↦ by simp) (x : A ⊗[R] S)
-  simpa using congrFun (congrFun h i) j
+  simpa using congr($(Algebra.leftMulMatrix_rTensor b φ (x : A ⊗[R] S)) i j)
 
 /-- Applying `τ : R' ≃ₐ[R] R'` to the first tensor factor of `R' ⊗[R] S` corresponds under
 `unitsLeftMulMatrix (b.baseChange R')` to applying `τ` entrywise to the matrix. -/

@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.Module.GradedModule.Coarsen
-import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Reading the `ℤ/2`-grading: ordered products, involution eigenspaces, and exterior bases
@@ -134,13 +133,10 @@ theorem evenOddProdEquiv_symm_apply_of_mem_odd {x : CliffordAlgebra Q} (hx : x �
 /-- A Clifford element is even exactly when its odd part vanishes. -/
 theorem mem_even_iff_proj_evenOdd_one_eq_zero {x : CliffordAlgebra Q} :
     x ∈ even Q ↔ GradedAlgebra.proj (evenOdd Q) 1 x = 0 := by
-  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
-  refine ⟨fun hx ↦ TauCeti.GradedAlgebra.proj_of_mem_ne hx (by decide), fun hx ↦ ?_⟩
-  have hsum : GradedAlgebra.proj (evenOdd Q) 0 x + GradedAlgebra.proj (evenOdd Q) 1 x = x := by
-    simpa only [GradedAlgebra.proj_apply] using
-      TauCeti.coe_decompose_zero_add_coe_decompose_one (evenOdd Q) x
-  rw [← hsum, hx, add_zero]
-  exact TauCeti.GradedAlgebra.proj_mem _ 0 x
+  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule,
+    TauCeti.mem_iff_forall_ne_decompose_eq_zero (evenOdd Q), GradedAlgebra.proj_apply]
+  refine ⟨fun h ↦ h 1 (by decide), fun h j hj ↦ ?_⟩
+  rwa [(by decide : ∀ j : ZMod 2, j ≠ 0 → j = 1) j hj]
 
 /-! ### The graded pieces as eigenspaces of the grade involution -/
 
