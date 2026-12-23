@@ -82,10 +82,14 @@ theorem isCompatible_of_forall_exists_map_eq {FC : C → C → Type*} {CC : C �
 open Topology TauCeti.Topology in
 /-- If a cover admits a locally finite open shrinking, sections that agree locally on each
 overlap become compatible after refinement. The presheaf need not be separated. We require at
-most one section on the empty open to handle disjoint members of the refinement. -/
+most one section on the empty open to handle disjoint members of the refinement.
+
+The neighborhood argument is adapted from
+[SubdivisionCochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/SubdivisionCochain.lean#L544-L650).
+-/
 theorem exists_isCompatible_refinement_of_locally_eq
     {FC : C → C → Type*} {CC : C → Type*} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
-    [ConcreteCategory C FC] {F : Presheaf C T} [Subsingleton (ToType (F.obj (op ⊥)))]
+    [ConcreteCategory C FC] (F : Presheaf C T) [Subsingleton (ToType (F.obj (op ⊥)))]
     {ι : Type*} (U : ι → Opens T)
     (hU : ∃ V : ι → Opens T, IsOpenCover V ∧ LocallyFinite (fun i ↦ (V i : Set T)) ∧
       ∀ i, closure (V i : Set T) ⊆ U i)
