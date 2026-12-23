@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.Condensed.Discrete.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialPresentation
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Tensor
+import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 import Mathlib.Condensed.TopComparison
 import TauCeti.Algebra.Category.CommAlgCat.Basic
+import TauCeti.CategoryTheory.Sites.ConstantSheaf
 
 /-!
 # Relatively discrete condensed algebras
@@ -30,9 +33,9 @@ universe of the condensed algebras, the relatively discrete algebra of `A` is th
 in a group over `ℤ_ℓ`. The ring `ℤ_ℓ` itself lies in `Type`, so this statement applies to
 `ULift ℤ_ℓ`. The file proves it in the form of the universal property of the tensor product of
 algebras: the relatively discrete algebra of `A` is the coproduct, in condensed `R`-algebras, of the
-discrete condensed algebra on `A` and the condensed algebra of continuous functions to `R`. The
-discrete condensed algebra on `R` is the initial condensed `R`-algebra, so this coproduct is the
-pushout over `R_disc`.
+discrete condensed algebra on `A` and the condensed algebra of continuous functions to `R`, and
+hence, since the discrete condensed algebra on `R` is initial, their pushout over `R_disc`
+(`TauCeti.isPushout_relativelyDiscrete`).
 
 The points of an affine `R`-scheme with values in this condensed algebra are given by
 `TauCeti.condensedPoints`.
@@ -43,8 +46,13 @@ The points of an affine `R`-scheme with values in this condensed algebra are giv
   `R`-algebras.
 * `TauCeti.relativelyDiscreteSectionsEquiv`: its sections are the FG-continuous functions.
 * `TauCeti.isColimitRelativelyDiscreteCofan`: the relatively discrete algebra of `A` is the
-  coproduct of the discrete algebra on `A` and the condensed algebra of `R`, for `R` in
-  `Type (u + 1)`.
+  coproduct of the discrete algebra on `A` and the condensed algebra of `R`, for a noetherian
+  profinite ring `R` in `Type (u + 1)`.
+
+## Main results
+
+* `TauCeti.isPushout_relativelyDiscrete`: for such `R`, the relatively discrete algebra of `A` is
+  the pushout of these two algebras over the discrete algebra on `R`.
 
 ## References
 
@@ -75,6 +83,9 @@ private noncomputable def relativelyDiscretePresheaf (A : CommAlgCat.{u + 1} R) 
 
 /-- The FG-continuous functions, as a subpresheaf of the presheaf of all functions, that is, of the
 functions that are continuous for the indiscrete topology of `A`. -/
+-- By the definition of `TopCat.toCondensedSet`, the sections over `S` are the continuous maps from
+-- `S` to `A` with the indiscrete topology `⊤`, and restriction is `ContinuousMap.comp`. The proof of
+-- the sheaf condition below uses this too.
 private def fgContinuousSubfunctor (A : CommAlgCat.{u + 1} R) :
     Subfunctor (TopCat.toCondensedSet.{u} (@TopCat.of A ⊤)).obj where
   obj S := {g | FGContinuous R (@ContinuousMap.toFun S.unop A _ ⊤ g)}
@@ -165,6 +176,15 @@ noncomputable def discreteToRelativelyDiscrete :
     (Condensed.discrete (CommAlgCat.{u + 1} R)).obj A ⟶ (relativelyDiscrete R).obj A :=
   ⟨sheafifyLift _ (constPresheafHom A) ((relativelyDiscrete R).obj A).property⟩
 
+/-- Before sheafification, the inclusion of the discrete condensed algebra is the inclusion of the
+constant functions. -/
+-- `Condensed.discrete` is by definition the sheafification of the constant presheaf.
+@[reassoc]
+private theorem toSheafify_comp_discreteToRelativelyDiscrete_hom :
+    toSheafify (coherentTopology CompHaus.{u}) ((Functor.const CompHaus.{u}ᵒᵖ).obj A) ≫
+      (discreteToRelativelyDiscrete A).hom = constPresheafHom A :=
+  toSheafify_sheafifyLift _ _ _
+
 /-- The morphism from the condensed algebra of continuous functions to `R`, induced by the structure
 map `R → A`. -/
 noncomputable def scalarsToRelativelyDiscrete :
@@ -181,8 +201,8 @@ theorem discreteToRelativelyDiscrete_app_toSheafify (S : CompHaus.{u}) (a : A) :
       (CommAlgCat.Hom.hom (A := A) ((toSheafify (coherentTopology CompHaus.{u})
         ((Functor.const CompHaus.{u}ᵒᵖ).obj A)).app (op S)) a)) =
       constFGContinuous R S A a :=
-  congr($(toSheafify_sheafifyLift _ (constPresheafHom A)
-    ((relativelyDiscrete R).obj A).property).app (op S) |>.hom a)
+  -- `relativelyDiscreteSectionsEquiv` is by definition the identity.
+  congr($(toSheafify_comp_discreteToRelativelyDiscrete_hom A).app (op S) |>.hom a)
 
 /-- The inclusion of the condensed algebra of `R` composes functions with the structure map
 `R → A`. -/
@@ -200,18 +220,17 @@ variable {A} {B : CommAlgCat.{u + 1} R} (φ : A ⟶ B)
 theorem discreteToRelativelyDiscrete_naturality :
     (Condensed.discrete (CommAlgCat.{u + 1} R)).map φ ≫ discreteToRelativelyDiscrete B =
       discreteToRelativelyDiscrete A ≫ (relativelyDiscrete R).map φ := by
-  refine Sheaf.hom_ext (sheafify_hom_ext _ _ _ ((relativelyDiscrete R).obj B).property ?_)
+  refine constantSheaf_hom_ext _ ?_
   -- Before sheafification, this is the naturality in `A` of the constant functions.
   have h : (Functor.const CompHaus.{u}ᵒᵖ).map φ ≫ constPresheafHom B =
       constPresheafHom A ≫ ((relativelyDiscrete R).map φ).hom := by
     ext S : 2
     exact congrArg CommAlgCat.ofHom (fgContinuousCompLeft_comp_const φ.hom).symm
-  -- The morphism `(Condensed.discrete _).map φ` is by definition the sheafification of the constant
-  -- morphism of presheaves `φ`.
-  change toSheafify _ _ ≫ sheafifyMap _ ((Functor.const CompHaus.{u}ᵒᵖ).map φ) ≫
-    sheafifyLift _ (constPresheafHom B) _ = toSheafify _ _ ≫
-      sheafifyLift _ (constPresheafHom A) _ ≫ ((relativelyDiscrete R).map φ).hom
-  rw [← toSheafify_naturality_assoc, toSheafify_sheafifyLift, h, toSheafify_sheafifyLift_assoc]
+  -- `Condensed.discrete` is by definition the constant sheaf functor.
+  refine (toSheafify_comp_constantSheaf_map_hom_assoc _ φ
+    (discreteToRelativelyDiscrete B).hom).trans ?_
+  rw [toSheafify_comp_discreteToRelativelyDiscrete_hom, h]
+  exact (toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A _).symm
 
 /-- The morphism from the condensed algebra of `R` to the relatively discrete algebra of `A` is
 natural in `A`. -/
@@ -257,15 +276,31 @@ noncomputable def isColimitRelativelyDiscreteCofan :
   let hP := isColimitPresheafCofan A
   BinaryCofan.IsColimit.mk _
     (fun {F} f g ↦ ⟨hP.desc (BinaryCofan.mk (toSheafify _ _ ≫ f.hom) g.hom)⟩)
-    (fun {F} f g ↦ Sheaf.hom_ext (sheafify_hom_ext _ _ _ F.property
-      ((toSheafify_sheafifyLift_assoc _ _ _ _).trans (hP.fac _ ⟨.left⟩))))
+    (fun {F} f g ↦ constantSheaf_hom_ext _
+      ((toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A
+        (hP.desc (BinaryCofan.mk (toSheafify _ _ ≫ f.hom) g.hom))).trans (hP.fac _ ⟨.left⟩)))
     (fun f g ↦ Sheaf.hom_ext (hP.fac _ ⟨.right⟩))
     (fun {F} f g m hf hg ↦ Sheaf.hom_ext (hP.uniq (BinaryCofan.mk (toSheafify _ _ ≫ f.hom) g.hom)
       m.hom (by
         subst hf hg
         rintro ⟨_ | _⟩
-        · exact (toSheafify_sheafifyLift_assoc _ _ _ _).symm
+        · exact (toSheafify_comp_discreteToRelativelyDiscrete_hom_assoc A _).symm
         · rfl)))
+
+/-- **The relatively discrete condensed algebra is `A_disc ⊗_{R_disc} R`.** Over a noetherian
+profinite ring `R` in `Type (u + 1)`, the relatively discrete condensed algebra of `A` is the
+pushout, in condensed commutative `R`-algebras, of the discrete condensed algebra on `A` and the
+condensed algebra of continuous functions to `R` over the discrete condensed algebra on `R`. -/
+theorem isPushout_relativelyDiscrete :
+    IsPushout ((Condensed.discrete (CommAlgCat.{u + 1} R)).map
+        (CommAlgCat.ofHom (Algebra.ofId R A)))
+      (discreteToRelativelyDiscrete (.of R R)) (discreteToRelativelyDiscrete A)
+      (scalarsToRelativelyDiscrete A) := by
+  have := (Condensed.discreteUnderlyingAdj (CommAlgCat.{u + 1} R)).isLeftAdjoint
+  have h := CommAlgCat.isInitialSelf.isInitialObj
+    (Condensed.discrete (CommAlgCat.{u + 1} R)) (.of R R)
+  convert IsPushout.of_is_coproduct' (isColimitRelativelyDiscreteCofan A) h using 1 <;>
+    exact h.hom_ext _ _
 
 end Coproduct
 

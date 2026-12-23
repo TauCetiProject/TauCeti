@@ -10,10 +10,13 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
-public import Mathlib.Topology.ContinuousMap.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.Topology.ContinuousMap.Algebra
 import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.Topology.Separation.Connected
+import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.Submodule
@@ -45,20 +48,27 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   functions to a module, and the algebra of those to an algebra.
 * `TauCeti.fgContinuousComap`, `TauCeti.fgContinuousCompLeft`: functoriality in the space and in the
   algebra.
+* `TauCeti.constFGContinuous`, `TauCeti.ofContinuousMapFGContinuous`: the constant functions and the
+  continuous functions to `R`, as FG-continuous functions to an algebra.
+* `TauCeti.continuousMapAlgEquivFGContinuous`: the FG-continuous functions to `R` are the continuous
+  ones.
 
 ## Main results
 
 * `TauCeti.FGContinuous.of_continuous`: a linear map applied to a continuous function into a
-  finitely generated module is FG-continuous.
+  finitely generated module with its module topology is FG-continuous.
 * `Topology.IsQuotientMap.fgContinuous_iff`, `TauCeti.fgContinuous_sigma_iff`,
   `TauCeti.FGContinuous.of_forall_comp`: FG-continuity can be tested along quotient maps, on finite
   disjoint unions, and on finite jointly surjective families of compact spaces.
 * `TauCeti.fgContinuous_iff_continuous_and_exists_fg`: comparison with continuity for a Hausdorff
   topological `R`-module `M`, over a compact ring.
+* `TauCeti.fgContinuous_iff_continuous_of_isOpen`: over a compact ring and on a compact space,
+  FG-continuity agrees with continuity when the Hausdorff topological module `M` has a finitely
+  generated open submodule.
 * `IsAdic.fgContinuous_iff`: over an `I`-adic ring, the topology on the finitely generated submodule
   is the `I`-adic one.
-* `TauCeti.fgContinuous_iff_continuous_of_isOpen`: on a compact space the two notions agree when `M`
-  has a finitely generated open submodule.
+* `TauCeti.fgContinuous_iff_exists_sum_smul`: over a noetherian profinite ring, the FG-continuous
+  functions are the finite sums `s ↦ ∑ i, c i s • m i` with `c i` continuous.
 * `TauCeti.fgContinuous_iff_isLocallyConstant_of_smul_eq_zero`: on a compact space, the
   FG-continuous functions to a module that is killed by an open ideal are the locally constant
   functions.
@@ -155,9 +165,11 @@ theorem zero : FGContinuous R fun _ : S ↦ (0 : M) := .const 0
 
 /-- FG-continuity is preserved by multiplication with a scalar. -/
 @[fun_prop]
-theorem const_smul {R : Type*} [CommSemiring R] [TopologicalSpace R] [Module R M]
-    (hf : FGContinuous R f) (r : R) : FGContinuous R fun s ↦ r • f s :=
-  hf.map (LinearMap.lsmul R M r)
+theorem const_smul (hf : FGContinuous R f) (r : R) : FGContinuous R fun s ↦ r • f s := by
+  obtain ⟨N, h, hN, hf⟩ := hf
+  let _ : TopologicalSpace N := moduleTopology R N
+  have := ModuleTopology.continuousSMul R N
+  exact ⟨N, fun s ↦ N.smul_mem r (h s), hN, hf.const_smul r⟩
 
 /-- The negative of an FG-continuous function is FG-continuous. -/
 @[fun_prop]
@@ -194,6 +206,7 @@ theorem sum {ι : Type*} {t : Finset ι} {f : ι → S → M} (hf : ∀ i ∈ t,
 
 /-- A function on a finite disjoint union is FG-continuous exactly when its restrictions to the
 summands are. -/
+@[simp]
 theorem _root_.TauCeti.fgContinuous_sigma_iff {ι : Type*} [Finite ι] {X : ι → Type*}
     [∀ i, TopologicalSpace (X i)] {f : (Σ i, X i) → M} :
     FGContinuous R f ↔ ∀ i, FGContinuous R fun x : X i ↦ f ⟨i, x⟩ := by
@@ -365,9 +378,30 @@ theorem _root_.IsAdic.fgContinuous_iff {R S M : Type*} [CommRing R] [Topological
   have : Module.Finite R N := .of_fg hN
   rw [hI.adicModuleTopology_eq_moduleTopology]
 
+/-- Over a noetherian profinite ring, the FG-continuous functions are the finite linear combinations
+of elements of the module with continuous coefficients. -/
+theorem fgContinuous_iff_exists_sum_smul {R S M : Type*} [Ring R] [TopologicalSpace R]
+    [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
+    [TopologicalSpace S] [AddCommGroup M] [Module R M] {f : S → M} : FGContinuous R f ↔
+    ∃ (n : ℕ) (m : Fin n → M) (c : Fin n → C(S, R)), ∀ s, f s = ∑ i, c i s • m i := by
+  constructor
+  · intro hf
+    obtain ⟨N, h, hN, hg⟩ := fgContinuous_iff.1 hf
+    let _ : TopologicalSpace N := moduleTopology R N
+    have := ModuleTopology.continuousAdd R N
+    have : Module.Finite R N := .of_fg hN
+    have := Module.finitePresentation_of_finite R N
+    have : T2Space N := t2Space_moduleTopology_of_compactSpace (R := R)
+    obtain ⟨n, v, hv⟩ := Module.Finite.exists_fin (R := R) (M := N)
+    obtain ⟨c, hc⟩ := exists_continuousMap_sum_smul_eq hv ⟨_, hg⟩
+    exact ⟨n, fun i ↦ v i, c, fun s ↦ by simpa using (congrArg Subtype.val (hc s)).symm⟩
+  · rintro ⟨n, m, c, h⟩
+    rw [funext h]
+    exact .of_continuous (g := fun s i ↦ c i s) (by fun_prop) (Fintype.linearCombination R m)
+
 section Submodule
 
-variable (R S : Type*) [CommSemiring R] [TopologicalSpace R] [TopologicalSpace S]
+variable (R S : Type*) [Semiring R] [TopologicalSpace R] [TopologicalSpace S]
 
 /-- The `R`-module of FG-continuous functions from `S` to `M`. -/
 def fgContinuousSubmodule (M : Type*) [AddCommMonoid M] [Module R M] :
@@ -401,27 +435,32 @@ theorem mem_fgContinuousSubalgebra {A : Type*} [Ring A] [Algebra R A] {f : S →
 
 /-- Composition with a continuous map `π : T → S`, as an algebra homomorphism from the FG-continuous
 functions on `S` to those on `T`. -/
-def fgContinuousComap (A : Type*) [Ring A] [Algebra R A] {S T : Type*} [TopologicalSpace S]
+noncomputable def fgContinuousComap (A : Type*) [Ring A] [Algebra R A] {S T : Type*} [TopologicalSpace S]
     [TopologicalSpace T] (π : C(T, S)) :
     fgContinuousSubalgebra R S A →ₐ[R] fgContinuousSubalgebra R T A :=
-  ((AlgHom.pi fun t ↦ Pi.evalAlgHom R _ (π t)).comp
-    (fgContinuousSubalgebra R S A).val).codRestrict _ fun f ↦
-      (mem_fgContinuousSubalgebra.1 f.property).comp π.continuous
+  ((AlgHom.funLeft R (fun _ : S ↦ A) π).comp
+    (fgContinuousSubalgebra R S A).val).codRestrict _ fun f ↦ by
+      rw [mem_fgContinuousSubalgebra]
+      convert (mem_fgContinuousSubalgebra.1 f.property).comp π.continuous
+      simp
 
 @[simp]
 theorem fgContinuousComap_apply {A : Type*} [Ring A] [Algebra R A] {S T : Type*}
     [TopologicalSpace S] [TopologicalSpace T] (π : C(T, S))
     (f : fgContinuousSubalgebra R S A) (t : T) :
-    (fgContinuousComap R A π f : T → A) t = (f : S → A) (π t) := (rfl)
+    (fgContinuousComap R A π f : T → A) t = (f : S → A) (π t) := by
+  simp [fgContinuousComap]
 
 @[simp]
 theorem fgContinuousComap_id (A : Type*) [Ring A] [Algebra R A] :
-    fgContinuousComap R A (.id S) = .id R _ := (rfl)
+    fgContinuousComap R A (.id S) = .id R _ := by
+  ext; simp
 
 theorem fgContinuousComap_comp (A : Type*) [Ring A] [Algebra R A] {S T U : Type*}
     [TopologicalSpace S] [TopologicalSpace T] [TopologicalSpace U] (π : C(T, S)) (ρ : C(U, T)) :
     fgContinuousComap R A (π.comp ρ) =
-      (fgContinuousComap R A ρ).comp (fgContinuousComap R A π) := (rfl)
+      (fgContinuousComap R A ρ).comp (fgContinuousComap R A π) := by
+  ext; simp
 
 /-- Composition with an algebra homomorphism `φ : A → B`, as an algebra homomorphism from the
 FG-continuous functions to `A` to those to `B`. -/
@@ -450,7 +489,86 @@ theorem fgContinuousCompLeft_comp_comap {A B : Type*} [Ring A] [Algebra R A] [Ri
     [Algebra R B] (φ : A →ₐ[R] B) {S T : Type*} [TopologicalSpace S] [TopologicalSpace T]
     (π : C(T, S)) :
     (fgContinuousCompLeft R T φ).comp (fgContinuousComap R A π) =
-      (fgContinuousComap R B π).comp (fgContinuousCompLeft R S φ) := (rfl)
+      (fgContinuousComap R B π).comp (fgContinuousCompLeft R S φ) := by
+  ext; simp
+
+section Inclusions
+
+variable (A : Type*) [Ring A] [Algebra R A]
+
+/-- Constant functions, as an algebra homomorphism to the FG-continuous functions. -/
+def constFGContinuous : A →ₐ[R] fgContinuousSubalgebra R S A :=
+  (Pi.constAlgHom R S A).codRestrict _ fun a ↦
+    mem_fgContinuousSubalgebra.2 (.const a)
+
+/-- Continuous functions to `R`, as FG-continuous functions to an `R`-algebra `A`. -/
+def ofContinuousMapFGContinuous : C(S, R) →ₐ[R] fgContinuousSubalgebra R S A :=
+  (((Algebra.ofId R A).compLeft S).comp (FunLike.coeAlgHom R C(S, R))).codRestrict _ fun c ↦
+    mem_fgContinuousSubalgebra.2
+      (.of_continuous c.continuous (Algebra.linearMap R A))
+
+variable {R S A}
+
+@[simp]
+theorem constFGContinuous_apply (a : A) (s : S) :
+    (constFGContinuous R S A a : S → A) s = a := (rfl)
+
+@[simp]
+theorem ofContinuousMapFGContinuous_apply (c : C(S, R)) (s : S) :
+    (ofContinuousMapFGContinuous R S A c : S → A) s = algebraMap R A (c s) := (rfl)
+
+/-- Restriction of constant functions along a continuous map. -/
+@[simp]
+theorem fgContinuousComap_comp_const {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
+    (fgContinuousComap R A π).comp (constFGContinuous R S A) =
+      constFGContinuous R T A := by
+  ext; simp
+
+/-- Composition of constant functions with an algebra homomorphism. -/
+@[simp]
+theorem fgContinuousCompLeft_comp_const {B : Type*} [Ring B] [Algebra R B] (φ : A →ₐ[R] B) :
+    (fgContinuousCompLeft R S φ).comp (constFGContinuous R S A) =
+      (constFGContinuous R S B).comp φ := by
+  ext; simp
+
+/-- Restriction of the continuous functions to `R` along a continuous map. -/
+@[simp]
+theorem fgContinuousComap_comp_ofContinuousMap {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
+    (fgContinuousComap R A π).comp (ofContinuousMapFGContinuous R S A) =
+      (ofContinuousMapFGContinuous R T A).comp (π.compRightAlgHom R R) := by
+  ext; simp
+
+/-- Composition of the continuous functions to `R` with an algebra homomorphism. -/
+@[simp]
+theorem fgContinuousCompLeft_comp_ofContinuousMap {B : Type*} [Ring B] [Algebra R B]
+    (φ : A →ₐ[R] B) :
+    (fgContinuousCompLeft R S φ).comp (ofContinuousMapFGContinuous R S A) =
+      ofContinuousMapFGContinuous R S B := by
+  ext; simp
+
+variable (R S) in
+/-- The continuous functions to `R` are the FG-continuous functions to `R`. -/
+noncomputable def continuousMapAlgEquivFGContinuous :
+    C(S, R) ≃ₐ[R] fgContinuousSubalgebra R S R :=
+  .ofBijective (ofContinuousMapFGContinuous R S R)
+    ⟨fun _ _ h ↦ ContinuousMap.ext fun s ↦ congr_fun (congrArg Subtype.val h) s,
+      fun f ↦ ⟨⟨f, fgContinuous_iff_continuous.1
+        (mem_fgContinuousSubalgebra.1 f.property)⟩, rfl⟩⟩
+
+@[simp]
+theorem coe_continuousMapAlgEquivFGContinuous :
+    ⇑(continuousMapAlgEquivFGContinuous R S) =
+      ofContinuousMapFGContinuous R S R := (rfl)
+
+/-- The inverse returns the underlying function. -/
+@[simp]
+theorem continuousMapAlgEquivFGContinuous_symm_apply (f : fgContinuousSubalgebra R S R) (s : S) :
+    (continuousMapAlgEquivFGContinuous R S).symm f s = (f : S → R) s := by
+  obtain ⟨c, rfl⟩ := (continuousMapAlgEquivFGContinuous R S).surjective f
+  rw [AlgEquiv.symm_apply_apply]
+  simp
+
+end Inclusions
 
 end Subalgebra
 

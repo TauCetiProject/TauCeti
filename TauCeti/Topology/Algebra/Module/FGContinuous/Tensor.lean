@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import Mathlib.LinearAlgebra.TensorProduct.Vanishing
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.Submodule
@@ -41,11 +42,6 @@ of `M`.
   equivalence.
 * `TauCeti.isColimitFGContinuousCofan`: the algebra of FG-continuous functions `S → A` is the
   coproduct of `A` and `C(S, R)` in the category of commutative `R`-algebras.
-
-## Main results
-
-* `TauCeti.fgContinuous_iff_exists_sum_smul`: the FG-continuous functions are the finite sums
-  `s ↦ ∑ i, c i s • m i` with `c i` continuous.
 -/
 
 public section
@@ -80,6 +76,24 @@ theorem tensorToFGContinuous_tmul_apply (m : M) (c : C(S, R)) (s : S) :
     (tensorToFGContinuous R S M (m ⊗ₜ c) : S → M) s = c s • m := by
   simp [tensorToFGContinuous]
 
+/-- The comparison map is natural in the module. -/
+theorem tensorToFGContinuous_rTensor_apply {M' : Type*} [AddCommGroup M'] [Module R M']
+    (φ : M →ₗ[R] M') (x : M ⊗[R] C(S, R)) (s : S) :
+    (tensorToFGContinuous R S M' (φ.rTensor _ x) : S → M') s =
+      φ ((tensorToFGContinuous R S M x : S → M) s) := by
+  induction x with
+  | add x y hx hy => simp [hx, hy]
+  | tmul m c => simp
+
+/-- The comparison map is natural in the space. -/
+theorem tensorToFGContinuous_lTensor_apply {T : Type*} [TopologicalSpace T] (π : C(T, S))
+    (x : M ⊗[R] C(S, R)) (t : T) :
+    (tensorToFGContinuous R T M ((π.compRightAlgHom R R).toLinearMap.lTensor M x) : T → M) t =
+      (tensorToFGContinuous R S M x : S → M) (π t) := by
+  induction x with
+  | add x y hx hy => simp [hx, hy]
+  | tmul m c => simp
+
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
 
 /-- Over a noetherian profinite ring, an element of `M ⊗[R] C(S, R)` is determined by the function
@@ -100,31 +114,8 @@ theorem tensorToFGContinuous_injective :
   have h (i : t) : i.val.2 = ∑ j, (v j : t → R) i • d j := by
     ext s
     simpa [mul_comm] using (congr_fun (congrArg Subtype.val (hd s)) i).symm
-  simp_rw [h, TensorProduct.tmul_sum, ← TensorProduct.smul_tmul]
-  rw [Finset.sum_comm]
-  simp_rw [← TensorProduct.sum_tmul]
-  refine Finset.sum_eq_zero fun j _ ↦ ?_
-  rw [← Fintype.linearCombination_apply, LinearMap.mem_ker.1 (v j).property,
-    TensorProduct.zero_tmul]
-
-/-- Over a noetherian profinite ring, the FG-continuous functions are the finite linear combinations
-of elements of the module with continuous coefficients. -/
-theorem fgContinuous_iff_exists_sum_smul {f : S → M} : FGContinuous R f ↔
-    ∃ (n : ℕ) (m : Fin n → M) (c : Fin n → C(S, R)), ∀ s, f s = ∑ i, c i s • m i := by
-  constructor
-  · intro hf
-    obtain ⟨N, h, hN, hg⟩ := fgContinuous_iff.1 hf
-    let _ : TopologicalSpace N := moduleTopology R N
-    have := ModuleTopology.continuousAdd R N
-    have : Module.Finite R N := .of_fg hN
-    have := Module.finitePresentation_of_finite R N
-    have : T2Space N := t2Space_moduleTopology_of_compactSpace (R := R)
-    obtain ⟨n, v, hv⟩ := Module.Finite.exists_fin (R := R) (M := N)
-    obtain ⟨c, hc⟩ := exists_continuousMap_sum_smul_eq hv ⟨_, hg⟩
-    exact ⟨n, fun i ↦ v i, c, fun s ↦ by simpa using (congrArg Subtype.val (hc s)).symm⟩
-  · rintro ⟨n, m, c, h⟩
-    rw [funext h]
-    exact .of_continuous (g := fun s i ↦ c i s) (by fun_prop) (Fintype.linearCombination R m)
+  exact TensorProduct.sum_tmul_eq_zero_of_vanishesTrivially R ⟨k, fun i j ↦ (v j : t → R) i, d, h,
+    fun j ↦ (Fintype.linearCombination_apply R _ _).symm.trans (LinearMap.mem_ker.1 (v j).property)⟩
 
 /-- Over a noetherian profinite ring, every FG-continuous function comes from an element of
 `M ⊗[R] C(S, R)`. -/
@@ -153,77 +144,15 @@ section Algebra
 
 variable (A : Type*) [Ring A] [Algebra R A]
 
-/-- Constant functions, as an algebra homomorphism to the FG-continuous functions. -/
-def constFGContinuous : A →ₐ[R] fgContinuousSubalgebra R S A :=
-  (Pi.constAlgHom R S A).codRestrict _ fun a ↦
-    mem_fgContinuousSubalgebra.2 (.const a)
-
-/-- Continuous functions to `R`, as FG-continuous functions to an `R`-algebra `A`. -/
-def ofContinuousMapFGContinuous : C(S, R) →ₐ[R] fgContinuousSubalgebra R S A :=
-  (((Algebra.ofId R A).compLeft S).comp (FunLike.coeAlgHom R C(S, R))).codRestrict _ fun c ↦
-    mem_fgContinuousSubalgebra.2
-      (.of_continuous c.continuous (Algebra.linearMap R A))
-
 /-- The algebra homomorphism `A ⊗[R] C(S, R) → (S → A)` that sends `a ⊗ c` to `s ↦ c s • a`, with
 values in the FG-continuous functions. -/
 noncomputable def tensorToFGContinuousAlgHom :
     A ⊗[R] C(S, R) →ₐ[R] fgContinuousSubalgebra R S A :=
   Algebra.TensorProduct.lift (constFGContinuous R S A)
     (ofContinuousMapFGContinuous R S A) fun a c ↦
-      (commute_iff_eq _ _).2 (Subtype.ext (funext fun s ↦ (Algebra.commutes (c s) a).symm))
+      (commute_iff_eq _ _).2 (by ext s; simpa using (Algebra.commutes (c s) a).symm)
 
 variable {R S A}
-
-@[simp]
-theorem constFGContinuous_apply (a : A) (s : S) :
-    (constFGContinuous R S A a : S → A) s = a := (rfl)
-
-@[simp]
-theorem ofContinuousMapFGContinuous_apply (c : C(S, R)) (s : S) :
-    (ofContinuousMapFGContinuous R S A c : S → A) s = algebraMap R A (c s) := (rfl)
-
-/-- Restriction of constant functions along a continuous map. -/
-@[simp]
-theorem fgContinuousComap_comp_const {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
-    (fgContinuousComap R A π).comp (constFGContinuous R S A) =
-      constFGContinuous R T A := by
-  ext; simp
-
-/-- Composition of constant functions with an algebra homomorphism. -/
-@[simp]
-theorem fgContinuousCompLeft_comp_const {B : Type*} [Ring B] [Algebra R B] (φ : A →ₐ[R] B) :
-    (fgContinuousCompLeft R S φ).comp (constFGContinuous R S A) =
-      (constFGContinuous R S B).comp φ := by
-  ext; simp
-
-/-- Restriction of the continuous functions to `R` along a continuous map. -/
-@[simp]
-theorem fgContinuousComap_comp_ofContinuousMap {T : Type*} [TopologicalSpace T] (π : C(T, S)) :
-    (fgContinuousComap R A π).comp (ofContinuousMapFGContinuous R S A) =
-      (ofContinuousMapFGContinuous R T A).comp (π.compRightAlgHom R R) := by
-  ext; simp
-
-/-- Composition of the continuous functions to `R` with an algebra homomorphism. -/
-@[simp]
-theorem fgContinuousCompLeft_comp_ofContinuousMap {B : Type*} [Ring B] [Algebra R B]
-    (φ : A →ₐ[R] B) :
-    (fgContinuousCompLeft R S φ).comp (ofContinuousMapFGContinuous R S A) =
-      ofContinuousMapFGContinuous R S B := by
-  ext; simp
-
-variable (R S) in
-/-- The continuous functions to `R` are the FG-continuous functions to `R`. -/
-noncomputable def continuousMapAlgEquivFGContinuous :
-    C(S, R) ≃ₐ[R] fgContinuousSubalgebra R S R :=
-  .ofBijective (ofContinuousMapFGContinuous R S R)
-    ⟨fun _ _ h ↦ ContinuousMap.ext fun s ↦ congr_fun (congrArg Subtype.val h) s,
-      fun f ↦ ⟨⟨f, fgContinuous_iff_continuous.1
-        (mem_fgContinuousSubalgebra.1 f.property)⟩, rfl⟩⟩
-
-@[simp]
-theorem coe_continuousMapAlgEquivFGContinuous :
-    ⇑(continuousMapAlgEquivFGContinuous R S) =
-      ofContinuousMapFGContinuous R S R := (rfl)
 
 /-- The algebra homomorphism and the linear map on the tensor product give the same function. -/
 theorem coe_tensorToFGContinuousAlgHom (x : A ⊗[R] C(S, R)) :
@@ -253,6 +182,21 @@ theorem tensorToFGContinuousAlgHom_one_tmul (c : C(S, R)) :
     tensorToFGContinuousAlgHom R S A (1 ⊗ₜ c) =
       ofContinuousMapFGContinuous R S A c := by
   ext; simp [Algebra.algebraMap_eq_smul_one]
+
+/-- The comparison map is natural in the algebra. -/
+theorem fgContinuousCompLeft_comp_tensorToFGContinuousAlgHom {B : Type*} [Ring B] [Algebra R B]
+    (φ : A →ₐ[R] B) :
+    (fgContinuousCompLeft R S φ).comp (tensorToFGContinuousAlgHom R S A) =
+      (tensorToFGContinuousAlgHom R S B).comp (Algebra.TensorProduct.map φ (.id R _)) := by
+  ext <;> simp
+
+/-- The comparison map is natural in the space. -/
+theorem fgContinuousComap_comp_tensorToFGContinuousAlgHom {T : Type*} [TopologicalSpace T]
+    (π : C(T, S)) :
+    (fgContinuousComap R A π).comp (tensorToFGContinuousAlgHom R S A) =
+      (tensorToFGContinuousAlgHom R T A).comp
+        (Algebra.TensorProduct.map (.id R A) (π.compRightAlgHom R R)) := by
+  ext <;> simp
 
 variable [CompactSpace R] [TotallyDisconnectedSpace R] [IsNoetherianRing R]
 
