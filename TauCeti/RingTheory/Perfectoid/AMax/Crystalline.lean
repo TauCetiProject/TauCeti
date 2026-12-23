@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
-public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 public import TauCeti.RingTheory.WittVector.PadicInt
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 
@@ -24,9 +24,11 @@ fields use.
 ## Main definitions
 
 * `TauCeti.GaloisRep.IsCrystalline j ρ`: the periods of `ρ`, the elements of `B_max ⊗ V` fixed by
-  every `j g ⊗ ρ g`, span `B_max ⊗ V` over `B_max`.
+  every `j g ⊗ ρ g`, span `B_max ⊗ V` over `B_max`; stated as surjectivity of
+  `Representation.periodComparison`.
 * `TauCeti.GaloisRep.potentialPeriods j ρ`: the elements of `B_max ⊗ V` fixed by `j g ⊗ ρ g` for
-  all `g` with `j g` near `1`.
+  all `g` with `j g` near `1`, that is, `Representation.periodInvariantsFilter` along the preimage
+  of the neighbourhoods of `1`.
 * `TauCeti.GaloisRep.IsPotentiallyCrystalline j ρ`: the potential periods span `B_max ⊗ V`.
 * `TauCeti.GaloisRep.IsWeilPair ℓ s m`: `s⁻¹` is a Frobenius element for `ℓ ^ m`.
 * `TauCeti.GaloisRep.linearFrob j ρ s m`: a chosen `B_max`-linear endomorphism of `B_max ⊗ V`
@@ -96,12 +98,13 @@ theorem smulCommClass_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] 
     rw [h, h, map_mul, bMaxGaloisAction, BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt]⟩
 
 /-- `ρ`, read in `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` through `j`, is **crystalline**: the `B_max`-periods of `ρ`, the
-elements of `B_max ⊗ V` fixed by every `j g ⊗ ρ g`, span `B_max ⊗ V` over `B_max`. -/
+elements of `B_max ⊗ V` fixed by every `j g ⊗ ρ g`, span `B_max ⊗ V` over `B_max`, that is, the
+comparison map of `ρ` for `B_max` is surjective. -/
 def IsCrystalline (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V) :
     Prop :=
   letI := bMaxAction j
   haveI := smulCommClass_bMaxAction j
-  Submodule.span (BMax ℓ) (ρ.periodInvariants (BMax ℓ) ℤ_[ℓ] : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) = ⊤
+  Function.Surjective (ρ.periodComparison (BMax ℓ) ℤ_[ℓ])
 
 variable (ℓ) in
 /-- Frobenius on `B_max` is `ℤ_ℓ`-linear. -/
@@ -122,61 +125,71 @@ def IsWeilPair (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (m : ℕ) :
   (PadicAlgCl.integerValuationSubring ℓ).IsFrob (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (ℓ ^ m) s⁻¹
 
 variable (ℓ) in
-/-- The `ℤ_ℓ`-linear endomorphism `φ ^ m ∘ s` of `B_max`, for `s ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
-def frobGal (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMax ℓ →ₗ[ℤ_[ℓ]] BMax ℓ where
-  toFun x := (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ))^[m] (bMaxGaloisAction ℓ s x)
-  map_add' x y := by simp only [map_add, iterate_map_add]
-  map_smul' c x := by
-    have h (y : BMax ℓ) : c • y = algebraMap _ _ c * y := Algebra.smul_def c y
-    have hφ (n : ℕ) : (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ))^[n]
-        (algebraMap ℤ_[ℓ] (BMax ℓ) c) = algebraMap ℤ_[ℓ] (BMax ℓ) c := by
-      induction n with
-      | zero => rfl
-      | succ n ih => rw [Function.iterate_succ_apply', ih, bMax_frobenius_algebraMap]
-    rw [RingHom.id_apply, h, h, map_mul, bMaxGaloisAction,
-      BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt, iterate_map_mul, hφ]
-
-/-- The **potential periods** of `ρ`: the elements of `B_max ⊗ V` fixed by `j g ⊗ ρ g` for all `g`
-with `j g` near `1`. -/
-def potentialPeriods (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
-    (ρ : Representation ℤ_[ℓ] Γ V) : Set (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
-  {x | ∀ᶠ g in (𝓝 1).comap j, TensorProduct.map (frobGal ℓ 0 (j g)) (ρ g) x = x}
-
-/-- `ρ` is **potentially crystalline**: its potential periods span `B_max ⊗ V` over `B_max`. -/
-def IsPotentiallyCrystalline (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
-    (ρ : Representation ℤ_[ℓ] Γ V) : Prop :=
-  Submodule.span (BMax ℓ) (potentialPeriods j ρ) = ⊤
+/-- The `ℤ_ℓ`-algebra endomorphism `φ ^ m ∘ s` of `B_max`, for `s ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
+def frobGal (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ where
+  toRingHom := (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ m).comp (bMaxGaloisAction ℓ s)
+  commutes' c := by
+    change (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ m)
+      (bMaxGaloisAction ℓ s (algebraMap ℤ_[ℓ] (BMax ℓ) c)) = _
+    rw [bMaxGaloisAction, BMaxAwayPeriod.mapMonoidHom_algebraMap_padicInt, RingHom.coe_pow]
+    exact Function.iterate_fixed (bMax_frobenius_algebraMap ℓ c) m
 
 /-- The action of `g` on `B_max ⊗ V` through `j` is `frobGal ℓ 0 (j g) ⊗ ρ g`. -/
 theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
     (ρ : Representation ℤ_[ℓ] Γ V) (g : Γ) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
     letI := bMaxAction j
     haveI := smulCommClass_bMaxAction j
-    ρ.periodAction (BMax ℓ) g x = TensorProduct.map (frobGal ℓ 0 (j g)) (ρ g) x := by
+    ρ.periodAction (BMax ℓ) g x =
+      TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x := by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   induction x using TensorProduct.inductionOn with
   | tmul b v => rw [Representation.periodAction_tmul, TensorProduct.map_tmul]; rfl
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-/-- Periods are potential periods. -/
-theorem periodInvariants_subset_potentialPeriods
-    (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V) :
-    letI := bMaxAction j
-    haveI := smulCommClass_bMaxAction j
-    (ρ.periodInvariants (BMax ℓ) ℤ_[ℓ] : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) ⊆ potentialPeriods j ρ := by
+/-- The **potential periods** of `ρ`: the elements of `B_max ⊗ V` fixed by `j g ⊗ ρ g` for all `g`
+with `j g` near `1`. -/
+def potentialPeriods (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+    (ρ : Representation ℤ_[ℓ] Γ V) : Submodule ℤ_[ℓ] (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
+  letI := bMaxAction j
+  haveI := smulCommClass_bMaxAction j
+  ρ.periodInvariantsFilter (BMax ℓ) ℤ_[ℓ] ((𝓝 1).comap j)
+
+/-- The potential periods are the elements of `B_max ⊗ V` fixed by `j g ⊗ ρ g` for all `g` with
+`j g` near `1`. -/
+theorem mem_potentialPeriods_iff {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)}
+    {ρ : Representation ℤ_[ℓ] Γ V} {x : BMax ℓ ⊗[ℤ_[ℓ]] V} :
+    x ∈ potentialPeriods j ρ ↔ ∀ᶠ g in (𝓝 1).comap j,
+      TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g) x = x := by
+  simp only [← periodAction_bMaxAction_apply]
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
-  intro x hx
-  exact (Filter.Eventually.of_forall fun g ↦ (periodAction_bMaxAction_apply j ρ g x).symm.trans
-    ((Representation.mem_periodInvariants_iff ρ).mp hx g) : ∀ᶠ g in (𝓝 1).comap j, _)
+  exact ρ.mem_periodInvariantsFilter_iff _
+
+/-- `ρ` is **potentially crystalline**: its potential periods span `B_max ⊗ V` over `B_max`, that
+is, the comparison map of `ρ` for `B_max` along the `g` with `j g` near `1` is surjective. -/
+def IsPotentiallyCrystalline (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
+    (ρ : Representation ℤ_[ℓ] Γ V) : Prop :=
+  letI := bMaxAction j
+  haveI := smulCommClass_bMaxAction j
+  Function.Surjective (ρ.periodComparisonFilter (BMax ℓ) ℤ_[ℓ] ((𝓝 1).comap j))
+
+/-- `ρ` is potentially crystalline if and only if its potential periods span `B_max ⊗ V`. -/
+theorem isPotentiallyCrystalline_iff_span_eq_top
+    {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V} :
+    IsPotentiallyCrystalline j ρ ↔
+      Submodule.span (BMax ℓ) (potentialPeriods j ρ : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) = ⊤ :=
+  letI := bMaxAction j
+  haveI := smulCommClass_bMaxAction j
+  ρ.periodComparisonFilter_surjective_iff_span_eq_top _
 
 /-- A crystalline representation is potentially crystalline. -/
 theorem IsCrystalline.isPotentiallyCrystalline
     {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V}
     (h : IsCrystalline j ρ) : IsPotentiallyCrystalline j ρ :=
-  eq_top_iff.mpr <| h.symm.le.trans <| Submodule.span_mono <|
-    periodInvariants_subset_potentialPeriods j ρ
+  letI := bMaxAction j
+  haveI := smulCommClass_bMaxAction j
+  ρ.periodComparisonFilter_surjective_of_periodComparison_surjective _ h
 
 /-- The trivial representation is crystalline: the `1 ⊗ v` are periods, and they span. -/
 theorem isCrystalline_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) :
@@ -184,7 +197,7 @@ theorem isCrystalline_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] Pad
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   unfold IsCrystalline
-  rw [eq_top_iff]
+  rw [← LinearMap.range_eq_top, Representation.range_periodComparison, eq_top_iff]
   rintro x -
   induction x using TensorProduct.inductionOn with
   | tmul b v =>
@@ -199,11 +212,13 @@ theorem isCrystalline_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] Pad
   | add x y hx hy => exact add_mem hx hy
 
 /-- The **linear Frobenius** of `(s, m)`: a chosen `B_max`-linear endomorphism of `B_max ⊗ V` that
-agrees with `φ ^ m (j s) ⊗ ρ s` on the potential periods, if there is one. -/
+agrees with `φ ^ m (j s) ⊗ ρ s` on the potential periods, if there is one. There is at most one when
+`ρ` is potentially crystalline. -/
 def linearFrob (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V)
     (s : Γ) (m : ℕ) : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
   Classical.epsilon fun β : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) ↦
-    ∀ d ∈ potentialPeriods j ρ, β d = TensorProduct.map (frobGal ℓ m (j s)) (ρ s) d
+    ∀ d ∈ potentialPeriods j ρ, β d =
+      TensorProduct.map (frobGal ℓ m (j s)).toLinearMap (ρ s) d
 
 variable {R : Type*} [CommRing R] [Algebra ℤ_[ℓ] R] [Module R V] [IsScalarTower ℤ_[ℓ] R V]
 
