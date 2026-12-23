@@ -18,7 +18,12 @@ The based lifting theorem gives a projective lift fixing a specified point over
 a fixed point of the quotient isometry. If the `n`th iterate of the quotient
 isometry is the identity, then the `n`th power of the lift is a deck transformation
 fixing that point. Freeness of the deck action forces this power to be the identity.
-An involution is the case `n = 2`.
+For `he : Function.Involutive e` and a fixed-point hypothesis `hfix`, use
+
+```lean
+e.exists_pgl_lift_fixing_of_iterate_eq_id (n := 2)
+  (Function.involutive_iff_iter_2_eq_id.mp he) hfix
+```
 -/
 
 public section
@@ -47,14 +52,3 @@ theorem IsometryEquiv.exists_pgl_lift_fixing_of_iterate_eq_id
     simpa only [Subgroup.smul_def, Subgroup.coe_mk, smul_iterate_apply] using
       Function.iterate_fixed hb₀ n
   exact OneMemClass.coe_eq_one.mpr (IsCancelSMul.eq_one_of_smul hpow_fix)
-
-/-- An involutive isometry of a hyperbolic quotient has a projective lift fixing any
-specified point over a fixed point. The lift squares to the identity. -/
-theorem IsometryEquiv.exists_pgl_lift_fixing_of_involutive
-    {Γ : Subgroup PGL(2, ℝ)} [DiscreteTopology Γ] [IsMulTorsionFree Γ]
-    (e : MulAction.orbitRel.Quotient Γ ℍ ≃ᵢ MulAction.orbitRel.Quotient Γ ℍ)
-    (he : Function.Involutive e) {z₀ : ℍ} (hfix : e ⟦z₀⟧ = ⟦z₀⟧) :
-    ∃ b : PGL(2, ℝ), (∀ z : ℍ, ⟦b • z⟧ = e ⟦z⟧) ∧ b • z₀ = z₀ ∧ b ^ 2 = 1 := by
-  refine e.exists_pgl_lift_fixing_of_iterate_eq_id (n := 2) ?_ hfix
-  rw [Function.iterate_succ _ 1, Function.iterate_one]
-  exact he.comp_self
