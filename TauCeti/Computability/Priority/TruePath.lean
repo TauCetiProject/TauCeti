@@ -248,6 +248,42 @@ left of `β`. -/
 
 end LeftOf
 
+section LeftOfPreorder
+
+variable [Preorder O]
+
+/-- A node strictly left of `β` is not a prefix of `β`. -/
+theorem LeftOf.not_prefix {γ β : List O} (h : LeftOf γ β) : ¬γ <+: β := by
+  obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
+  exact fun hp => hlt.ne (eq_of_append_singleton_prefix (h₁.trans hp) h₂)
+
+/-- A node strictly left of `β` does not pass through `β`. -/
+theorem LeftOf.not_prefix_left {γ β : List O} (h : LeftOf γ β) : ¬β <+: γ := by
+  obtain ⟨η, o, o', hlt, h₁, h₂⟩ := h
+  exact fun hp => hlt.ne (eq_of_append_singleton_prefix h₁ (h₂.trans hp))
+
+/-- No node lies strictly left of itself. -/
+theorem LeftOf.irrefl (γ : List O) : ¬LeftOf γ γ := fun h => h.not_prefix List.prefix_rfl
+
+/-- Being strictly left of is transitive. -/
+theorem LeftOf.trans : ∀ {γ β α : List O}, LeftOf γ β → LeftOf β α → LeftOf γ α
+  | [], _, _, h, _ => (not_leftOf_nil_left h).elim
+  | _, [], _, h, _ => (not_leftOf_nil_right h).elim
+  | _, _ :: _, [], _, h' => (not_leftOf_nil_right h').elim
+  | a :: γ, b :: β, c :: α, h, h' => by
+    rw [leftOf_cons_cons_iff] at h h' ⊢
+    rcases h with hab | ⟨rfl, h⟩ <;> rcases h' with hbc | ⟨rfl, h'⟩
+    · exact Or.inl (hab.trans hbc)
+    · exact Or.inl hab
+    · exact Or.inl hbc
+    · exact Or.inr ⟨rfl, h.trans h'⟩
+
+/-- Being strictly left of is asymmetric. -/
+theorem LeftOf.asymm {γ β : List O} (h : LeftOf γ β) : ¬LeftOf β γ :=
+  fun h' => LeftOf.irrefl γ (h.trans h')
+
+end LeftOfPreorder
+
 /-- Any two nodes are comparable: one passes through the other, or one lies strictly left of the
 other. -/
 theorem prefix_or_prefix_or_leftOf_or_leftOf [LinearOrder O] :
