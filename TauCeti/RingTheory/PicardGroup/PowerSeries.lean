@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.PicardGroup
+public import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.RingTheory.PicardGroup.AdicComplete
 import TauCeti.RingTheory.PowerSeries.Ideal
@@ -32,8 +33,8 @@ constant term.
 
 * `PowerSeries.nonempty_linearEquiv_of_quotient_smul_top`: a finite projective `R⟦X⟧`-module `P`
   with `P ⧸ X P ≃ R` is isomorphic to `R⟦X⟧`.
-* `CommRing.Pic.mapRingHom_constantCoeff_bijective`: the constant coefficient induces a bijection
-  `Pic R⟦X⟧ → Pic R`.
+* `CommRing.Pic.mapRingHom_powerSeriesConstantCoeff_bijective`: the constant coefficient induces a
+  bijection `Pic R⟦X⟧ → Pic R`.
 * `CommRing.Pic.powerSeriesEquiv`: the resulting isomorphism `Pic R⟦X⟧ ≃* Pic R`, with inverse
   induced by `PowerSeries.C` (`CommRing.Pic.powerSeriesEquiv_symm_apply`).
 
@@ -52,11 +53,6 @@ open PowerSeries
 namespace PowerSeries
 
 variable {R : Type*} [CommRing R]
-
-/-- `R` as an `R⟦X⟧`-algebra through the constant coefficient, so that `X` acts on `R` as zero. It
-is used as a local instance to view `R` as the fibre of `R⟦X⟧` at `X = 0`. -/
-noncomputable abbrev constantCoeffAlgebra : Algebra R⟦X⟧ R :=
-  constantCoeff.toAlgebra
 
 attribute [local instance] constantCoeffAlgebra
 
@@ -90,7 +86,7 @@ variable {R : Type*} [CommRing R]
 /-- The constant coefficient `R⟦X⟧ → R` induces a bijection on Picard groups: an invertible
 `R⟦X⟧`-module is determined up to isomorphism by its fibre at `X = 0`, and every invertible
 `R`-module arises as such a fibre. -/
-theorem mapRingHom_constantCoeff_bijective :
+theorem mapRingHom_powerSeriesConstantCoeff_bijective :
     Function.Bijective (mapRingHom (constantCoeff : R⟦X⟧ →+* R)) := by
   have : IsAdicComplete (RingHom.ker (constantCoeff : R⟦X⟧ →+* R)) R⟦X⟧ := by
     rw [ker_constantCoeff]
@@ -101,7 +97,8 @@ theorem mapRingHom_constantCoeff_bijective :
 induced by the inclusion of constants `PowerSeries.C` (`CommRing.Pic.powerSeriesEquiv_symm_apply`).
 -/
 noncomputable def powerSeriesEquiv : Pic R⟦X⟧ ≃* Pic R :=
-  MulEquiv.ofBijective (mapRingHom (constantCoeff : R⟦X⟧ →+* R)) mapRingHom_constantCoeff_bijective
+  MulEquiv.ofBijective (mapRingHom (constantCoeff : R⟦X⟧ →+* R))
+    mapRingHom_powerSeriesConstantCoeff_bijective
 
 /-- `powerSeriesEquiv` is base change along the constant coefficient. -/
 @[simp]
