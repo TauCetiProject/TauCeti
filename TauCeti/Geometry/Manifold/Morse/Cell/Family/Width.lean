@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
@@ -100,8 +101,8 @@ theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristic
         ∀ i t p (s : TopCat.diskBoundary.{u} (k i)),
           K i (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
             {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
-  have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-    simpa using Real.continuous_sqrt.continuousWithinAt (x := 0) (s := Ioi 0) |>.tendsto
+  have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+    Real.tendsto_sqrt_nhdsGT_zero.mono_right nhdsWithin_le_nhds
   have hw := (hf.eventually_criticalPoints_inter_preimage_Icc_subset hδ hcompact hfin).and
     (eventually_all.2 fun i ↦ hs.eventually
       (isCompact_univ.eventually_prod_closedBall_subset fun p _ ↦ hU i p))
