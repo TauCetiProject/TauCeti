@@ -44,9 +44,18 @@ divisors of L-function records are assembled.
 
 ## Main results
 
+* `Complex.meromorphicOrderAt_Gamma_neg_nat`, `Complex.meromorphicTrailingCoeffAt_Gamma_neg_nat`:
+  Gamma has a simple pole at `-n`, with leading Laurent coefficient `(-1)^n / n!`.
+* `Complex.meromorphicOrderAt_Gamma_eq_neg_one_iff`, `Complex.meromorphicOrderAt_Gamma_eq_zero_iff`:
+  the order of Gamma is `-1` exactly at the nonpositive integers and `0` elsewhere.
+* `Complex.meromorphicOrderAt_Gammaℝ`, `Complex.meromorphicOrderAt_Gammaℂ`: the orders of `Γ_ℝ`
+  and `Γ_ℂ` at an arbitrary point, with `Complex.meromorphicOrderAt_Gammaℝ_eq_neg_one_iff` and
+  `Complex.meromorphicOrderAt_Gammaℂ_eq_neg_one_iff` for their pole lattices.
 * `Complex.meromorphicOrderAt_Gammaℝ_intCast`, `Complex.meromorphicOrderAt_Gammaℂ_intCast`: the
   orders of `Γ_ℝ` and `Γ_ℂ` at an integer.
 * `Complex.meromorphicOrderAt_Gammaℝ_one_sub_nat`: the order of `Γ_ℝ` at `1 - n`.
+* `Complex.gammaPolesRightOf`: the finite set of poles of `t ↦ Γ(a + t)` to the right of a vertical
+  line.
 
 ## References
 
