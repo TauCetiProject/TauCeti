@@ -52,6 +52,7 @@ The comparison has two halves.
 * `TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt`: a map differentiable at
   `x` with derivative of nonzero determinant acts on local homology by the sign of that
   determinant.
+
 The chart-composition law
 `OpenPartialHomeomorph.localHomologyMap_chart_comp_eq_sign_det_smul` expresses the same
 comparison in arbitrary source and target charts, for every coefficient object and degree.
