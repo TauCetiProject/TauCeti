@@ -21,6 +21,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 -- Proof-only: Krull's principal ideal theorem, and noetherianity of `R⟦X⟧` for noetherian `R`.
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.PowerSeries.Ideal
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
@@ -73,6 +74,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
 * `PowerSeries.isLocalHom_constantCoeff` and `PowerSeries.isLocalHom_algebraMap`: the constant
   coefficient and the inclusion of the constant series are local homomorphisms.
+* `AlgHom.isLocalHom_powerSeries`: an `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧`
+  is local.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.ker_map_of_ker_eq_span_singleton`: `ker (map f) = (C u)` when `ker f = (u)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -296,6 +299,15 @@ instance isLocalHom_constantCoeff [Ring R] : IsLocalHom (constantCoeff (R := R))
 a left inverse of it. -/
 instance isLocalHom_algebraMap [CommSemiring R] : IsLocalHom (algebraMap R R⟦X⟧) :=
   isLocalHom_of_leftInverse (constantCoeff (R := R)) fun r ↦ by simp [algebraMap_eq]
+
+/-- An `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧` is local, since the constant
+coefficient makes it a surjection onto `R`. -/
+instance _root_.AlgHom.isLocalHom_powerSeries {A : Type*} [CommRing R] [CommRing A]
+    [IsLocalRing A] [Algebra R A] (φ : A →ₐ[R] R⟦X⟧) : IsLocalHom φ := by
+  have : Nontrivial R := (algebraMap R A).domain_nontrivial
+  let s : A →ₐ[R] R := (constantCoeffAlgHom R).comp φ
+  have : IsLocalHom (s : A →+* R) := .of_surjective _ s.augmentation_surjective
+  exact ⟨fun a ha ↦ isUnit_of_map_unit (s : A →+* R) a (by simpa [s] using ha.map constantCoeff)⟩
 
 end ConstantCoeff
 
