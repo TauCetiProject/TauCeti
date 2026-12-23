@@ -49,7 +49,8 @@ noncomputable def moduleCatEnrichedCategory : EnrichedCategory (ModuleCat.{u} R)
     apply ModuleCat.hom_ext
     ext f
     rw [← Category.assoc, CategoryTheory.comp_apply,
-      TauCeti.ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply (𝟙 Y),
+      TauCeti.ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply
+        (M := ModuleCat.of R (X ⟶ Y)) (N := ModuleCat.of R (Y ⟶ Y)) (𝟙 Y),
       ofHom_apply_tensor, lift_comp_tmul, Category.comp_id, CategoryTheory.id_apply]
   assoc W X Y Z := by
     apply ModuleCat.MonoidalCategory.tensor_ext₃
@@ -151,8 +152,14 @@ theorem moduleCatEnrichedOrdinaryCategory_eHomWhiskerLeft (X : C) {Y Z : C}
   -- The hom-object of this explicit enrichment is the ordinary morphism module.
   change X ⟶ Y at f
   rw [eHomWhiskerLeft, moduleCatEnrichedOrdinaryCategory_eHomEquiv, ← Category.assoc,
-    CategoryTheory.comp_apply,
-    TauCeti.ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply g]
+    CategoryTheory.comp_apply]
+  -- Identify the hom objects and composition of the explicit module enrichment.
+  change (ModuleCat.ofHom (TensorProduct.lift (Linear.comp (S := R) X Y Z)))
+    (((ρ_ (ModuleCat.of R (X ⟶ Y))).inv ≫
+      (ModuleCat.of R (X ⟶ Y) ◁ ModuleCat.ofHom
+        (LinearMap.toSpanSingleton R (Y ⟶ Z) g))) f) = f ≫ g
+  rw [TauCeti.ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply
+    (M := ModuleCat.of R (X ⟶ Y)) (N := ModuleCat.of R (Y ⟶ Z)) g]
   exact lift_comp_tmul (S := R) f g
 
 /-- Enriched postcomposition evaluates as ordinary composition. -/
