@@ -438,6 +438,40 @@ theorem isClosed_normalizer {s : Set G} (hs : IsClosed s) :
   exact (isClosed_biInter fun h _ => hs.preimage (by fun_prop)).inter
     (isClosed_biInter fun h _ => hs.preimage (by fun_prop))
 
+/-- Conjugation by a normalizing element preserves the closure. -/
+theorem normalizer_le_normalizer_topologicalClosure (N : Subgroup G) :
+    Subgroup.normalizer (N : Set G) ≤ Subgroup.normalizer (N.topologicalClosure : Set G) := by
+  rw [Subgroup.le_normalizer_iff]
+  intro g hg
+  have h : Set.MapsTo (fun x ↦ g * x * g⁻¹) (N : Set G) (N : Set G) :=
+    fun x hx ↦ (Subgroup.mem_normalizer_iff.mp hg x).mp hx
+  exact fun _ hx ↦ h.closure (by fun_prop) hx
+
+/-- Suppose a closed subgroup `H` and the centralizer of `s` generate a dense subgroup.
+If the centralizer normalizes `H`, then `H` is normal and `s` is central modulo `H`. -/
+theorem normal_and_commutator_mem_of_topologicalClosure_sup_centralizer_eq_top
+    {H : Subgroup G} {s : G} (hc : IsClosed (H : Set G))
+    (hn : centralizer {s} ≤ normalizer (H : Set G))
+    (hd : (H ⊔ centralizer {s}).topologicalClosure = ⊤) :
+    H.Normal ∧ ∀ g : G, g * s * g⁻¹ * s⁻¹ ∈ H := by
+  constructor
+  · apply normalizer_eq_top_iff.mp
+    apply top_unique
+    rw [← hd]
+    exact topologicalClosure_minimal _ (sup_le le_normalizer hn) (isClosed_normalizer hc)
+  have hs : s ∈ normalizer (H : Set G) := hn (mem_centralizer_singleton_iff.mpr (Commute.refl s))
+  have h : ((H ⊔ centralizer {s} : Subgroup G) : Set G) ⊆
+      (fun g : G ↦ g * s * g⁻¹ * s⁻¹) ⁻¹' (H : Set G) := by
+    rw [coe_mul_of_right_le_normalizer_left H _ hn]
+    rintro _ ⟨x, hx, y, hy, rfl⟩
+    change x * y * s * (x * y)⁻¹ * s⁻¹ ∈ H
+    rw [mul_assoc x y s, (mem_centralizer_singleton_iff.mp hy).eq, mul_inv_rev]
+    simpa only [mul_assoc, mul_inv_cancel_left] using
+      H.mul_mem hx ((mem_normalizer_iff.mp hs x⁻¹).mp (H.inv_mem hx))
+  intro g
+  exact _root_.closure_minimal h (hc.preimage (by fun_prop))
+    (show g ∈ (H ⊔ centralizer {s}).topologicalClosure by rw [hd]; trivial)
+
 /-- A closed normal subgroup contains the closed normal closure of `s` exactly when it contains
 `s`: the closed normal closure is the least closed normal subgroup containing `s`. -/
 @[simp]

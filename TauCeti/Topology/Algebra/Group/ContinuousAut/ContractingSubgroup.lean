@@ -54,12 +54,26 @@ theorem map_mem_contractingSubgroup_iff (D : G ≃ₜ* G) (g : G) :
   simpa only [Function.iterate_succ_apply] using
     (tendsto_add_atTop_iff_nat (f := fun n ↦ D^[n] g) (l := 𝓝 1) 1)
 
+/-- Every element that commutes with `s` normalizes its contraction group. -/
+theorem _root_.Subgroup.centralizer_le_normalizer_contractingSubgroup (s : G) :
+    Subgroup.centralizer {s} ≤ Subgroup.normalizer (contractingSubgroup (conj s) : Set G) := by
+  rw [Subgroup.le_normalizer_iff]
+  intro g hg x hx
+  have hh := Subgroup.mem_centralizer_singleton_iff.mp hg
+  simp only [mem_contractingSubgroup, TauCeti.ContinuousAut.iterate_conj] at hx ⊢
+  have he (n : ℕ) : s ^ n * (g * x * g⁻¹) * (s ^ n)⁻¹ =
+      g * (s ^ n * x * (s ^ n)⁻¹) * g⁻¹ := by
+    rw [← mul_assoc, ← mul_assoc, (hh.pow_right n).symm.eq,
+      (hh.pow_right n).inv_left.inv_right.right_comm]
+    simp only [mul_assoc]
+  simp_rw [he]
+  simpa using ((tendsto_const_nhds (x := g)).mul hx).mul
+    (tendsto_const_nhds (x := g⁻¹))
+
 /-- An element normalizes the contraction group of conjugation by that element. -/
 theorem _root_.TauCeti.ContinuousAut.mem_normalizer_contractingSubgroup (s : G) :
-    s ∈ Subgroup.normalizer (contractingSubgroup (conj s) : Set G) := by
-  rw [Subgroup.mem_normalizer_iff]
-  intro g
-  rw [← conj_apply]
-  exact (map_mem_contractingSubgroup_iff (conj s) g).symm
+    s ∈ Subgroup.normalizer (contractingSubgroup (conj s) : Set G) :=
+  Subgroup.centralizer_le_normalizer_contractingSubgroup s
+    (Subgroup.mem_centralizer_singleton_iff.mpr (Commute.refl s))
 
 end ContinuousMulEquiv
