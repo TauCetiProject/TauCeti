@@ -51,7 +51,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 theorem continuous_ofCLM_multiplierStarAlgEquiv :
     Continuous fun m : 𝓜ₛ(ℂ, compactOperatorIdeal ℂ H) =>
       ofCLM (multiplierStarAlgEquiv H m.toDoubleCentralizer) := by
-  simp only [multiplierStarAlgEquiv_apply]
+  simp only [DoubleCentralizer.multiplierStarAlgEquiv_apply]
   refine ContinuousLinearMapStrongStar.continuous_of_continuous_apply
     (NonUnitalStarAlgHom.continuous_strict_multiplierExtension_apply isNondegenerate_starAlgHom) ?_
   simpa only [ContinuousLinearMap.star_eq_adjoint] using
@@ -75,12 +75,12 @@ theorem tendsto_strict_iff_tendsto_ofCLM
     hC.mono fun i hi => (StarAlgEquiv.norm_map _ _).trans_le hi
   refine DoubleCentralizerStrict.tendsto_iff_forall_tendsto.2 ⟨fun K => ?_, fun K => ?_⟩
   · rw [tendsto_subtype_rng]
-    simp only [← multiplierStarAlgEquiv_mul_coe]
+    simp only [← DoubleCentralizer.multiplierStarAlgEquiv_mul_coe]
     exact ContinuousLinearMap.tendsto_comp_of_isCompactOperator hC' h₁
       (mem_compactOperatorIdeal.1 K.property)
   · -- Take adjoints: `K * T` is the adjoint of `star T * star K`.
     rw [tendsto_subtype_rng]
-    simp only [← coe_mul_multiplierStarAlgEquiv]
+    simp only [← DoubleCentralizer.coe_mul_multiplierStarAlgEquiv]
     have hstar := (ContinuousLinearMap.tendsto_comp_of_isCompactOperator
       (hC'.mono fun i hi => (ContinuousLinearMap.adjoint.norm_map _).trans_le hi) h₂
       (mem_compactOperatorIdeal.1 K.property).star).star
@@ -96,12 +96,7 @@ theorem isEmbedding_domRestrict_ofCLM_multiplierStarAlgEquiv
     IsEmbedding (s.domRestrict fun m : 𝓜ₛ(ℂ, compactOperatorIdeal ℂ H) =>
       ofCLM (multiplierStarAlgEquiv H m.toDoubleCentralizer)) := by
   obtain ⟨C, hC⟩ := hs.exists_norm_le
-  have hinj : Function.Injective fun m : 𝓜ₛ(ℂ, compactOperatorIdeal ℂ H) =>
-      ofCLM (multiplierStarAlgEquiv H m.toDoubleCentralizer) :=
-    ContinuousLinearMapStrongStar.ofCLM_injective.comp <|
-      (multiplierStarAlgEquiv H).injective.comp
-        DoubleCentralizerStrict.toDoubleCentralizer_injective
-  refine ⟨isInducing_iff_nhds.2 fun m => le_antisymm ?_ ?_, hinj.comp Subtype.val_injective⟩
+  refine IsInducing.isEmbedding (isInducing_iff_nhds.2 fun m => le_antisymm ?_ ?_)
   · exact ((continuous_ofCLM_multiplierStarAlgEquiv.comp
       (continuous_subtypeVal (p := (· ∈ s)))).tendsto m).le_comap
   · rw [nhds_subtype (s := s), ← tendsto_iff_comap]

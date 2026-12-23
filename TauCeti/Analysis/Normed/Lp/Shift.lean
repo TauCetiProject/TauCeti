@@ -185,9 +185,8 @@ theorem norm_rightShift_apply (f : ℓ^p(ℕ, E)) : ‖rightShift 𝕜 E p f‖ 
 @[simp]
 theorem norm_rightShift_pow_apply (m : ℕ) (f : ℓ^p(ℕ, E)) :
     ‖(rightShift 𝕜 E p ^ m) f‖ = ‖f‖ := by
-  induction m with
-  | zero => rw [pow_zero, one_apply_eq_self]
-  | succ m ih => rw [pow_succ', mul_apply_eq_comp, norm_rightShift_apply, ih]
+  rw [FunLike.coe_pow_eq_iterate]
+  exact congrFun (Function.iterate_invariant (funext (norm_rightShift_apply 𝕜 E p)) m) f
 
 /-- The unilateral right shift on `ℓ^p(ℕ, E)` is an isometry. -/
 theorem isometry_rightShift : Isometry (rightShift 𝕜 E p) := by

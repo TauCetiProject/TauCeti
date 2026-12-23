@@ -20,13 +20,15 @@ operators (`TauCeti.compactOperatorIdeal ℂ H`) is the algebra of bounded opera
 𝓜(ℂ, compactOperatorIdeal ℂ H) ≃⋆ₐ[ℂ] (H →L[ℂ] H)`.
 
 * The operator `T` of a multiplier `m` satisfies `T * K = m.fst K` and `K * T = m.snd K` for every
-  compact `K` (`multiplierStarAlgEquiv_mul_coe`, `coe_mul_multiplierStarAlgEquiv`).
+  compact `K` (`DoubleCentralizer.multiplierStarAlgEquiv_mul_coe`,
+  `DoubleCentralizer.coe_mul_multiplierStarAlgEquiv`).
 * A bounded operator `T` acts on `K(H)` by composition on both sides
-  (`coe_multiplierStarAlgEquiv_symm_apply_fst_apply`,
-  `coe_multiplierStarAlgEquiv_symm_apply_snd_apply`).
+  (`ContinuousLinearMap.coe_multiplierStarAlgEquiv_symm_apply_fst_apply`,
+  `ContinuousLinearMap.coe_multiplierStarAlgEquiv_symm_apply_snd_apply`).
 * On `K(H)` the isomorphism is the inclusion into the bounded operators
-  (`multiplierStarAlgEquiv_coe`), and the multiplier of a bounded operator lies in `K(H)` exactly
-  when the operator is compact (`multiplierStarAlgEquiv_symm_mem_range_coe_iff`).
+  (`TauCeti.compactOperatorIdeal.multiplierStarAlgEquiv_coe`), and the multiplier of a bounded
+  operator lies in `K(H)` exactly when the operator is compact
+  (`ContinuousLinearMap.multiplierStarAlgEquiv_symm_mem_range_coe_iff`).
 
 As a star isomorphism of C⋆-algebras it is isometric (`StarAlgEquiv.norm_map`).
 
@@ -49,11 +51,12 @@ public section
 
 noncomputable section
 
+open TauCeti
 open scoped MultiplierAlgebra
 
-namespace TauCeti.compactOperatorIdeal
-
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+namespace TauCeti.compactOperatorIdeal
 
 /-! ### Shortcut instances
 
@@ -100,6 +103,12 @@ def multiplierStarAlgEquiv : 𝓜(ℂ, compactOperatorIdeal ℂ H) ≃⋆ₐ[ℂ
     ((compactOperatorIdeal ℂ H).starAlgHom.multiplierExtension isNondegenerate_starAlgHom)
     bijective_multiplierExtension
 
+end TauCeti.compactOperatorIdeal
+
+namespace DoubleCentralizer
+
+open TauCeti.compactOperatorIdeal
+
 /-- The operator of a multiplier of `K(H)` is its image under the extension to multipliers of the
 representation of `K(H)` on `H`. -/
 theorem multiplierStarAlgEquiv_apply (m : 𝓜(ℂ, compactOperatorIdeal ℂ H)) :
@@ -131,11 +140,15 @@ theorem multiplierStarAlgEquiv_apply_coe_apply (m : 𝓜(ℂ, compactOperatorIde
     multiplierStarAlgEquiv H m ((K : H →L[ℂ] H) x) = (m.fst K : H →L[ℂ] H) x := by
   rw [← multiplierStarAlgEquiv_mul_coe, mul_apply_eq_comp]
 
+end DoubleCentralizer
+
+namespace TauCeti.compactOperatorIdeal
+
 /-- On `K(H)` the isomorphism is the inclusion into the bounded operators. -/
 @[simp]
 theorem multiplierStarAlgEquiv_coe (K : compactOperatorIdeal ℂ H) :
     multiplierStarAlgEquiv H (K : 𝓜(ℂ, compactOperatorIdeal ℂ H)) = K := by
-  rw [multiplierStarAlgEquiv_apply, NonUnitalStarAlgHom.multiplierExtension_coe,
+  rw [DoubleCentralizer.multiplierStarAlgEquiv_apply, NonUnitalStarAlgHom.multiplierExtension_coe,
     TwoSidedIdeal.starAlgHom_apply]
 
 /-- The multiplier of a compact operator is that operator. -/
@@ -144,19 +157,25 @@ theorem multiplierStarAlgEquiv_symm_coe (K : compactOperatorIdeal ℂ H) :
     (multiplierStarAlgEquiv H).symm (K : H →L[ℂ] H) = (K : 𝓜(ℂ, compactOperatorIdeal ℂ H)) :=
   (StarAlgEquiv.symm_apply_eq _).2 (multiplierStarAlgEquiv_coe K).symm
 
+end TauCeti.compactOperatorIdeal
+
+namespace ContinuousLinearMap
+
+open TauCeti.compactOperatorIdeal
+
 /-- The multiplier of a bounded operator `T` composes with `T` on the left. -/
 @[simp]
 theorem coe_multiplierStarAlgEquiv_symm_apply_fst_apply (T : H →L[ℂ] H)
     (K : compactOperatorIdeal ℂ H) :
     (((multiplierStarAlgEquiv H).symm T).fst K : H →L[ℂ] H) = T * K := by
-  rw [← multiplierStarAlgEquiv_mul_coe, StarAlgEquiv.apply_symm_apply]
+  rw [← DoubleCentralizer.multiplierStarAlgEquiv_mul_coe, StarAlgEquiv.apply_symm_apply]
 
 /-- The multiplier of a bounded operator `T` composes with `T` on the right. -/
 @[simp]
 theorem coe_multiplierStarAlgEquiv_symm_apply_snd_apply (T : H →L[ℂ] H)
     (K : compactOperatorIdeal ℂ H) :
     (((multiplierStarAlgEquiv H).symm T).snd K : H →L[ℂ] H) = K * T := by
-  rw [← coe_mul_multiplierStarAlgEquiv, StarAlgEquiv.apply_symm_apply]
+  rw [← DoubleCentralizer.coe_mul_multiplierStarAlgEquiv, StarAlgEquiv.apply_symm_apply]
 
 /-- The inverse isomorphism `B(H) → 𝓜(ℂ, K(H))` is the canonical homomorphism from `B(H)` to the
 multiplier algebra of its closed ideal `K(H)`. -/
@@ -175,4 +194,4 @@ theorem multiplierStarAlgEquiv_symm_mem_range_coe_iff (T : H →L[ℂ] H) :
   rw [← (multiplierStarAlgEquiv H).apply_symm_apply T, ← hK, multiplierStarAlgEquiv_coe]
   exact K.property
 
-end TauCeti.compactOperatorIdeal
+end ContinuousLinearMap
