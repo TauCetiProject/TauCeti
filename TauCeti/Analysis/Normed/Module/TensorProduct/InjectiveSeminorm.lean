@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Module.TensorProduct.ProjectiveSeminorm
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # The injective seminorm on a binary tensor product
@@ -196,13 +197,12 @@ theorem injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le {𝕜 E F : T
     [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {u : E ⊗[𝕜] F} {C : ℝ} :
     injectiveSeminorm 𝕜 E F u ≤ C ↔
       ∀ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 → ‖contractStrongDual 𝕜 E F u f‖ ≤ C := by
+  rw [injectiveSeminorm_apply]
   refine ⟨fun h f hf ↦ ((contractStrongDual 𝕜 E F u).unit_le_opNorm f hf).trans h, fun h ↦ ?_⟩
   -- Mathlib's description of the operator norm by the unit ball asks for a normed domain, and the
   -- dual of a seminormed space is one.
-  let : NormedAddCommGroup (StrongDual 𝕜 E) := .ofSeparation fun f hf ↦ by
-    ext x
-    simpa [hf] using f.le_opNorm x
-  rw [injectiveSeminorm_apply, ← (contractStrongDual 𝕜 E F u).sSup_unitClosedBall_eq_norm]
+  let : NormedAddCommGroup (StrongDual 𝕜 E) := ContinuousLinearMap.normedAddCommGroup
+  rw [← (contractStrongDual 𝕜 E F u).sSup_unitClosedBall_eq_norm]
   refine csSup_le ((Metric.nonempty_closedBall.2 zero_le_one).image _) ?_
   rintro _ ⟨f, hf, rfl⟩
   exact h f (mem_closedBall_zero_iff.1 hf)
