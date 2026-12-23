@@ -48,7 +48,7 @@ comparison `K(X, {x₀}) ≃+ Kred(X)` with reduced `K⁰`.
 * `TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_pullback`: exactness at `K⁰(X)`.
 * `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_injective_of_retraction`: the difference map
   is injective for a retract.
-* `TauCeti.RelativeTopologicalKZero.exists_eq_of_trivial`: over a compact normal `X`, every
+* `TauCeti.RelativeTopologicalKZero.exists_trivial_eq_of`: over a compact normal `X`, every
   relative class is represented by a triple whose second bundle is trivial.
 * `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_eq_zero_iff_exists_trivial`: for `Y` compact
   and normal, the kernel of the difference map consists of the classes of automorphisms over `Y` of
@@ -171,7 +171,7 @@ variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] {Y : Se
 
 /-- Over a compact normal base, in particular a compact Hausdorff base, every class in `K(X, Y)` is
 the class of a triple `(E, F, σ)` with `F` trivial of constant rank. -/
-theorem exists_eq_of_trivial [CompactSpace X] [NormalSpace X]
+theorem exists_trivial_eq_of [CompactSpace X] [NormalSpace X]
     (z : RelativeTopologicalKZero 𝕜 X Y) :
     ∃ (A : FiniteRankAtlas 𝕜 X) (n : ℕ) (σ : (restrictFunctor 𝕜 X Y).obj A ≅
       (restrictFunctor 𝕜 X Y).obj (trivial 𝕜 X (.const X n))), z = of ⟨A, _, σ⟩ := by
