@@ -13,6 +13,7 @@ import Mathlib.Algebra.Ring.Semireal.Basic
 import TauCeti.Data.Int.SumSquares
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.FormallyReal
@@ -23,7 +24,8 @@ import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 Let `K` be a field with a valuation `v`, and let `B` be a bilinear form on a `K`-vector space. Call
 a family `b` almost orthonormal if `B (b i) (b j)` is congruent to `1` for `i = j` and to `0` for
-`i ≠ j`, modulo the maximal ideal of `v`. Such a family is linearly independent.
+`i ≠ j`, modulo the maximal ideal of `v`. Such a family is linearly independent. For this statement
+`K` may be any commutative ring without zero divisors.
 
 **Theorem.** Suppose that the residue field of `v` is formally real. If `x = ∑ i, l i • b i`, then
 `v (B x x)` is the square of the largest `v (l i)`.
@@ -43,7 +45,7 @@ fixed by `q ↦ q⁻¹`, which are integers if they have no pole at `∞`
 * `LinearMap.BilinForm.valuation_apply_self_le_one_iff`: the lattice spanned by `b` over the
   valuation ring is given by `v (B x x) ≤ 1`.
 * `LinearMap.BilinForm.linearIndependent_of_valuation_apply_sub_lt_one`: an almost orthonormal
-  family is linearly independent, for any residue field.
+  family is linearly independent, over any commutative ring without zero divisors with a valuation.
 * `LinearMap.BilinForm.exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one`: the consequence
   for integral coefficients.
 
@@ -58,6 +60,34 @@ public section
 namespace LinearMap.BilinForm
 
 open TauCeti
+
+section CommRing
+
+variable {R Γ₀ M ι : Type*} [CommRing R] [NoZeroDivisors R] [LinearOrderedCommGroupWithZero Γ₀]
+  {v : Valuation R Γ₀} [AddCommMonoid M] [Module R M] {B : LinearMap.BilinForm R M} {b : ι → M}
+
+/-- An almost orthonormal family is linearly independent. The scalars may be any
+commutative ring without zero divisors, with any valuation. -/
+theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent R b := by
+  refine linearIndependent_iff_linearIndepOn_finset.2 fun s ↦ ?_
+  rw [LinearIndepOn]
+  -- `Matrix.det_ne_zero_of_valuation_col` needs linearly ordered indices; any order will do.
+  let : LinearOrder (s : Set ι) := IsWellOrder.linearOrder WellOrderingRel
+  have hdiag (i : (s : Set ι)) : v (B (b i) (b i)) = 1 :=
+    v.map_eq_one_of_sub_one_lt_one (by simpa using hb i i)
+  have hoff (i j : (s : Set ι)) (hij : i ≠ j) : v (B (b i) (b j)) < 1 := by
+    simpa [Subtype.coe_injective.ne hij] using hb i j
+  -- The Gram matrix is congruent to the identity matrix, so its determinant is nonzero.
+  refine B.linearIndependent_of_det_ne_zero (Matrix.det_ne_zero_of_valuation_col _ v ?_ ?_ ?_)
+  · intro i
+    simp [hdiag]
+  · intro i j hij
+    simpa [hdiag] using (hoff i j hij.ne).le
+  · intro i j hij
+    simpa [hdiag] using hoff i j hij.ne'
+
+end CommRing
 
 variable {K Γ₀ V ι : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
   [AddCommGroup V] [Module K V] {B : LinearMap.BilinForm K V} {b : ι → V}
@@ -80,26 +110,6 @@ private theorem valuation_apply_self_sub_sum_lt_one [DecidableEq ι]
   rw [map_mul, map_mul]
   exact (mul_le_of_le_one_left' (mul_le_one (hl i) (hl j))).trans_lt (hb i j)
 
-/-- An almost orthonormal family is linearly independent. The residue field of `v` is arbitrary. -/
-theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
-    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent K b := by
-  refine linearIndependent_iff_linearIndepOn_finset.2 fun s ↦ ?_
-  rw [LinearIndepOn]
-  -- `Matrix.det_ne_zero_of_valuation_col` needs linearly ordered indices; any order will do.
-  let : LinearOrder (s : Set ι) := IsWellOrder.linearOrder WellOrderingRel
-  have hdiag (i : (s : Set ι)) : v (B (b i) (b i)) = 1 :=
-    v.map_eq_one_of_sub_one_lt_one (by simpa using hb i i)
-  have hoff (i j : (s : Set ι)) (hij : i ≠ j) : v (B (b i) (b j)) < 1 := by
-    simpa [Subtype.coe_injective.ne hij] using hb i j
-  -- The Gram matrix is congruent to the identity matrix, so its determinant is nonzero.
-  refine B.linearIndependent_of_det_ne_zero (Matrix.det_ne_zero_of_valuation_col _ v ?_ ?_ ?_)
-  · intro i
-    simp [hdiag]
-  · intro i j hij
-    simpa [hdiag] using (hoff i j hij.ne).le
-  · intro i j hij
-    simpa [hdiag] using hoff i j hij.ne'
-
 variable [IsFormallyReal (IsLocalRing.ResidueField v.valuationSubring)]
 
 private theorem valuation_apply_self_eq_one [DecidableEq ι]
@@ -112,7 +122,7 @@ private theorem valuation_apply_self_eq_one [DecidableEq ι]
     refine le_antisymm (v.map_sum_le fun i _ ↦ ?_) (not_lt.1 fun h ↦ ?_)
     · rw [map_mul]
       exact mul_le_one (hl i) (hl i)
-    · exact (v.lt_one_of_sum_mul_self_lt_one (fun i _ ↦ hl i) h hm0).ne hm
+    · exact (v.lt_one_of_sum_mul_self_lt_one h hm0).ne hm
   rw [← hsum]
   exact v.map_eq_of_sub_lt (by rwa [hsum])
 
@@ -133,7 +143,7 @@ theorem valuation_apply_self_eq_sup_sq [DecidableEq ι]
     · simp [hi]
     · rw [← hsup]
       exact Finset.le_sup (f := fun i ↦ v (l i)) (Finsupp.mem_support_iff.2 hi)
-  have hvc : 0 < v (l m) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 hc)
+  have hvc : 0 < v (l m) := v.pos_iff.2 hc
   have h := valuation_apply_self_eq_one hb (l := (l m)⁻¹ • l) (m := m)
     (fun i ↦ by simpa [inv_mul_le_iff₀ hvc] using hle i) (by simp [hc])
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, map_mul, map_inv₀] at h
@@ -176,7 +186,7 @@ theorem exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one [DecidableEq 
     simpa [hn, sq] using h
   -- So there is only one coefficient, and it is `1` or `-1`.
   have hx' : Finsupp.linearCombination K b l = ∑ i : l.support, ((n i : ℤ) : K) • b i := by
-    rw [Finsupp.linearCombination_apply, Finsupp.sum, ← Finset.sum_coe_sort]
+    rw [Finsupp.linearCombination_eq_sum_coe_of_support_subset subset_rfl]
     simp only [hn]
   obtain ⟨i, hi⟩ := sum_sq_eq_one_iff.1 hsum
   refine ⟨i, hi.imp (fun h ↦ ?_) fun h ↦ ?_⟩ <;>
