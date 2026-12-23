@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Statistics.Learning.SupportVectorMachine.HardMargin
+public import TauCeti.Analysis.InnerProductSpace.Margin
 
 /-!
 # Examples of the homogeneous hard-margin problem
@@ -57,26 +57,13 @@ theorem one_le_margin_iff {w : EuclideanSpace ℝ (Fin 2)} :
 `(1, 1)`. -/
 example (w : EuclideanSpace ℝ (Fin 2)) :
     (1 ≤ margin a w ∧ IsMinOn (‖·‖) {v | 1 ≤ margin a v} w) ↔ w = !₂[1, 1] := by
-  have hc0 : 0 < ‖c‖ := by nlinarith [norm_c_sq, norm_nonneg c]
   have hsol : (‖c‖ ^ 2)⁻¹ • c = !₂[1, 1] := by
     rw [norm_c_sq]
     ext i
     fin_cases i <;> norm_num
-  have hnorm : ‖(!₂[1, 1] : EuclideanSpace ℝ (Fin 2))‖ = ‖c‖⁻¹ := by
-    rw [← hsol, norm_smul, norm_inv, norm_pow, norm_norm, norm_c_sq]
-    field_simp
-    nlinarith [norm_c_sq]
-  have hone : 1 ≤ margin a !₂[1, 1] := one_le_margin_iff.2 (by simp)
-  constructor
-  · rintro ⟨hw, hmin⟩
-    rw [← hsol]
-    exact eq_inv_norm_sq_smul_of_one_le_margin a c_mem_convexHull hw
-      (hnorm ▸ isMinOn_iff.1 hmin _ hone)
-  · rintro rfl
-    refine ⟨hone, isMinOn_iff.2 fun v hv => ?_⟩
-    have := one_le_norm_mul_norm_of_one_le_margin hv c_mem_convexHull
-    rw [hnorm, inv_le_iff_one_le_mul₀' hc0]
-    exact this
+  rw [← hsol]
+  exact isMinOn_norm_setOf_one_le_margin_iff a c_mem_convexHull
+    (hsol ▸ one_le_margin_iff.2 (by simp))
 
 /-- A point at the origin makes the homogeneous problem infeasible, and the hull of the points then
 lies at distance `0` from the origin. -/
