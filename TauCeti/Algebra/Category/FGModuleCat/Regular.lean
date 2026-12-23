@@ -29,6 +29,12 @@ noncomputable def regularEnd (D : Type u) [Ring D] : Dᵐᵒᵖ ≃+* End (of D 
 theorem regularEnd_apply {D : Type u} [Ring D] (a x : D) :
     (regularEnd D (op a)).asHom.hom.hom x = x * a := by
   rw [regularEnd, RingEquiv.trans_apply, FGModuleCat.endRingEquiv_symm_apply]
-  rfl
+  simp [RingEquiv.moduleEndSelf_apply]
+
+@[simp]
+theorem regularEnd_symm_apply {D : Type u} [Ring D] (f : End (of D D)) :
+    (regularEnd D).symm f = op (f.asHom.hom.hom 1) := by
+  rw [regularEnd, RingEquiv.symm_trans_apply, RingEquiv.moduleEndSelf_symm_apply,
+    RingEquiv.symm_symm, endRingEquiv_apply]
 
 end FGModuleCat

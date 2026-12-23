@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Regular
 public import TauCeti.RepresentationTheory.Species.Tensor
-import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 
 /-!
 # Recovering an arrow from its tensor functor
@@ -32,17 +33,25 @@ attribute [local instance 100] BalancedTensorProduct.leftModule
 noncomputable def tensorRegularHomEquiv :
     M.carrier ≃+ (of M.left M.left ⟶ (M.tensorFunctor h).obj (of M.right M.right)) :=
   let X := (M.tensorFunctor h).obj (of M.right M.right)
-  let e : (of M.left M.left ⟶ X) ≃+ (M.left →ₗ[M.left] X) :=
-    InducedCategory.homAddEquiv.trans ModuleCat.homAddEquiv
-  (rid ℤ M.right M.carrier).symm.toAddEquiv.trans
-    ((LinearMap.ringLmapEquivSelf M.left ℕ X).symm.toAddEquiv.trans e.symm)
+  let e := (InducedCategory.homAddEquiv (X := of M.left M.left) (Y := X)).trans
+    (ModuleCat.homSelfLinearEquiv ℕ X.obj).toAddEquiv
+  (rid ℤ M.right M.carrier).symm.toAddEquiv.trans e.symm
+
+@[simp]
+theorem tensorRegularHomEquiv_symm_apply
+    (f : of M.left M.left ⟶ (M.tensorFunctor h).obj (of M.right M.right)) :
+    (tensorRegularHomEquiv h).symm f = rid ℤ M.right M.carrier (f.hom.hom 1) := by
+  simp [tensorRegularHomEquiv, ModuleCat.homSelfLinearEquiv_apply]
+  rfl
 
 @[simp]
 theorem tensorRegularHomEquiv_apply (m : M.carrier) (x : M.left) :
     (tensorRegularHomEquiv h m).hom.hom x = tmul ℤ M.right (x • m) (1 : M.right) := by
-  -- Inverse evaluation sends a tensor to scalar multiplication by it.
-  change x • (rid ℤ M.right M.carrier).symm m = _
-  rw [rid_symm_apply]
+  let X := (M.tensorFunctor h).obj (of M.right M.right)
+  -- Forget the induced-category wrapper to evaluate the inverse at x.
+  change ((ModuleCat.homSelfLinearEquiv ℕ X.obj).symm
+    ((rid ℤ M.right M.carrier).symm m)).hom x = _
+  rw [ModuleCat.homSelfLinearEquiv_symm_apply, rid_symm_apply]
   exact smul_tmul_left M.left x m (1 : M.right)
 
 /-- Target scalars act by precomposition. -/
@@ -50,16 +59,18 @@ theorem tensorRegularHomEquiv_smul (a : M.left) (m : M.carrier) :
     tensorRegularHomEquiv h (a • m) =
       (regularEnd M.left (op a)).asHom ≫ tensorRegularHomEquiv h m := by
   refine FGModuleCat.hom_ext (LinearMap.ext_ring ?_)
-  rw [FGModuleCat.hom_hom_comp, LinearMap.comp_apply, regularEnd_apply, one_mul,
-    tensorRegularHomEquiv_apply, one_smul, tensorRegularHomEquiv_apply]
+  simp only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
+  rw [regularEnd_apply, one_mul, tensorRegularHomEquiv_apply, tensorRegularHomEquiv_apply]
+  simp only [one_smul]
 
 /-- Source scalars act by postcomposition with the tensor of right multiplication. -/
 theorem tensorRegularHomEquiv_op_smul (b : M.right) (m : M.carrier) :
     tensorRegularHomEquiv h (op b • m) =
       tensorRegularHomEquiv h m ≫ (M.tensorFunctor h).map (regularEnd M.right (op b)).asHom := by
   refine FGModuleCat.hom_ext (LinearMap.ext_ring ?_)
-  rw [FGModuleCat.hom_hom_comp, LinearMap.comp_apply, tensorRegularHomEquiv_apply,
-    tensorRegularHomEquiv_apply, one_smul, one_smul, tensorFunctor_map_tmul,
-    regularEnd_apply, one_mul, balance, smul_eq_mul, mul_one]
+  simp only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply]
+  rw [tensorRegularHomEquiv_apply, tensorRegularHomEquiv_apply, tensorFunctor_map_tmul]
+  rw [regularEnd_apply]
+  simp only [one_smul, one_mul, balance, smul_eq_mul, mul_one]
 
 end TauCeti.Species.Arrow

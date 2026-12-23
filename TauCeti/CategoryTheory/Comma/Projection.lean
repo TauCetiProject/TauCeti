@@ -35,4 +35,14 @@ theorem snd_map_bijective_of_isInitial (h : IsInitial X.left) (hl : IsInitial (L
   ⟨fun f g he ↦ hom_ext f g (h.hom_ext _ _) he,
     fun f ↦ ⟨⟨h.to _, f, hl.hom_ext _ _⟩, rfl⟩⟩
 
+/-- A square from the identity on the image of an object is determined freely
+by its left component. The right component is forced by commutativity. -/
+theorem fst_map_bijective_of_id (F : A ⥤ B) (X : A) (Y : Comma F (𝟭 B)) :
+    Function.Bijective ((fst F (𝟭 B)).map (X := ⟨X, F.obj X, 𝟙 _⟩) (Y := Y)) := by
+  have hw (f : (⟨X, F.obj X, 𝟙 _⟩ : Comma F (𝟭 B)) ⟶ Y) :
+      F.map f.left ≫ Y.hom = f.right := by
+    simp
+  refine ⟨fun f g he ↦ hom_ext f g he ?_, fun f ↦ ⟨⟨f, F.map f ≫ Y.hom, by simp⟩, rfl⟩⟩
+  exact (hw f).symm.trans ((congrArg (fun k ↦ F.map k ≫ Y.hom) he).trans (hw g))
+
 end CategoryTheory.Comma

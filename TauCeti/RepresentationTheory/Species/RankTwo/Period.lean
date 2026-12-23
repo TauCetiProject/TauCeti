@@ -9,7 +9,9 @@ public import TauCeti.RepresentationTheory.Species.RankTwo.Survival
 import Mathlib.CategoryTheory.Adjunction.Additive
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.CategoryTheory.Comma.Projection
-import TauCeti.RepresentationTheory.Species.RankTwo.Regular
+import TauCeti.RepresentationTheory.Species.Regular
+import TauCeti.RepresentationTheory.Species.RankTwo.Endomorphism
+import Mathlib.CategoryTheory.Linear.Basic
 
 /-!
 # Semilinear return of the arrow in finite type
@@ -70,14 +72,9 @@ private def Presentation.congr {U V : C} (p : Presentation M X Y) (i : X ≅ U) 
     Presentation M U V where
   l := p.l.trans i.endRingEquiv
   r := p.r.trans j.endRingEquiv
-  e := p.e.trans {
-    toFun f := i.inv ≫ f ≫ j.hom
-    invFun f := i.hom ≫ f ≫ j.inv
-    left_inv f := by simp
-    right_inv f := by simp
-    map_add' f g := by simp }
-  pre a x := by simp [p.pre]
-  post b x := by simp [p.post]
+  e := p.e.trans (Linear.homCongr ℤ i j).toAddEquiv
+  pre a x := by simp [p.pre, Linear.homCongr_apply]
+  post b x := by simp [p.post, Linear.homCongr_apply]
 
 end
 
@@ -86,21 +83,9 @@ variable (h : M.FiniteLeft)
 private abbrev freeObj : Comma (M.tensorFunctor h) (𝟭 _) :=
   ⟨of M.right M.right, (M.tensorFunctor h).obj (of M.right M.right), 𝟙 _⟩
 
-private abbrev sourceObj : Comma (M.tensorFunctor h) (𝟭 _) :=
-  ⟨of M.right M.right, 0, 0⟩
-
 private theorem indecomposable_sourceObj : Indecomposable (sourceObj h) :=
   indecomposable_of_epi_of_left_regular (F := M.tensorFunctor h)
     (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0)
-
-private theorem free_bijective :
-    Function.Bijective ((fst (M.tensorFunctor h) (𝟭 _)).map
-      (X := freeObj h) (Y := freeObj h)) := by
-  have hw (f : freeObj h ⟶ freeObj h) : (M.tensorFunctor h).map f.left = f.right := by
-    simpa [freeObj] using f.w
-  refine ⟨fun f g he ↦ hom_ext f g he ?_, fun f ↦ ⟨⟨f, (M.tensorFunctor h).map f, ?_⟩, rfl⟩⟩
-  · exact (hw f).symm.trans ((congrArg (M.tensorFunctor h).map he).trans (hw g))
-  · simp [freeObj]
 
 private def projectivePresentation :
     Presentation M (atSink (M.tensorFunctor h) (of M.left M.left)) (freeObj h) := by
@@ -108,21 +93,17 @@ private def projectivePresentation :
   let X := atSink F (of M.left M.left)
   let Y := freeObj h
   have hz : IsZero X.left := isZero_zero _
-  let l := RingEquiv.ofBijective ((snd F (𝟭 _)).mapEndRingHom X)
-    ((Functor.mapEndRingHom_bijective_iff ..).mpr
-      (snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial))
   let r := RingEquiv.ofBijective ((fst F (𝟭 _)).mapEndRingHom Y)
-    ((Functor.mapEndRingHom_bijective_iff ..).mpr (free_bijective h))
+    ((Functor.mapEndRingHom_bijective_iff ..).mpr
+      (fst_map_bijective_of_id F (of M.right M.right) Y))
   let e : (X ⟶ Y) ≃+ (X.right ⟶ Y.right) := AddEquiv.ofBijective (snd F (𝟭 _)).mapAddHom
     (snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial)
-  refine ⟨(regularEnd M.left).trans l.symm, (regularEnd M.right).trans r.symm,
+  refine ⟨sinkEnd h, (regularEnd M.right).trans r.symm,
     (tensorRegularHomEquiv h).trans e.symm, ?_, ?_⟩
   · intro a x
     apply e.injective
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_smul]
-    have hl := congrArg End.asHom (l.apply_symm_apply (regularEnd M.left (MulOpposite.op a)))
-    simp only [l, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom,
-      snd_map] at hl
+    have hl := sinkEnd_right h (MulOpposite.op a)
     exact (congrArg₂ (fun f g ↦ f ≫ g) hl (e.apply_symm_apply (tensorRegularHomEquiv h x))).symm
   · intro b x
     let f := (r.symm (regularEnd M.right (MulOpposite.op b))).asHom
@@ -135,22 +116,6 @@ private def projectivePresentation :
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_op_smul]
     exact (congrArg₂ (fun g k ↦ g ≫ k) (e.apply_symm_apply (tensorRegularHomEquiv h x))
       (hr.symm.trans (congrArg F.map hl))).symm
-
-private def sourceProjection :
-    End (sourceObj h) ≃+* End (of M.right M.right) := by
-  have hz : IsZero (sourceObj h).right := isZero_zero _
-  refine RingEquiv.ofBijective ((fst (M.tensorFunctor h) (𝟭 _)).mapEndRingHom (sourceObj h)) ?_
-  rw [Functor.mapEndRingHom_bijective_iff]
-  exact fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal
-
-private def sourceEnd : M.rightᵐᵒᵖ ≃+* End (sourceObj h) :=
-  (regularEnd M.right).trans (sourceProjection h).symm
-
-private theorem sourceEnd_left (b : M.rightᵐᵒᵖ) :
-    (sourceEnd h b).asHom.left = (regularEnd M.right b).asHom := by
-  simpa only [sourceEnd, RingEquiv.trans_apply, sourceProjection, RingEquiv.ofBijective_apply,
-    Functor.mapEndRingHom_apply_asHom, fst_map] using
-      congrArg End.asHom ((sourceProjection h).apply_symm_apply (regularEnd M.right b))
 
 section
 
@@ -191,11 +156,9 @@ private def injectivePresentation : Presentation M ((T).obj A) B := by
     AddEquiv.ofBijective (fst _ _).mapAddHom
       (fst_map_bijective_of_isTerminal hz.isTerminal hz.isTerminal)
   let c : ((G).obj (of M.left M.left) ⟶ (B).left) ≃+ (((T).obj A).left ⟶ (B).left) :=
-    { toFun f := i.hom ≫ f
-      invFun f := i.inv ≫ f
-      left_inv f := by simp
-      right_inv f := by simp
-      map_add' f g := by simp }
+    (Linear.homCongr ℤ i.symm (CategoryTheory.Iso.refl (B).left)).toAddEquiv
+  have hc (f : (G).obj (of M.left M.left) ⟶ (B).left) : c f = i.hom ≫ f := by
+    simp [c, Linear.homCongr_apply]
   let d := (tensorRegularHomEquiv h).trans (adj.homAddEquiv _ _).symm
   refine ⟨reflectedEnd hr hs, sourceEnd h₂, (d.trans c).trans e.symm, ?_, ?_⟩
   · intro a x
@@ -204,8 +167,9 @@ private def injectivePresentation : Presentation M ((T).obj A) B := by
     change e (e.symm (c (d (a • x)))) =
       (reflectedEnd hr hs (MulOpposite.op a)).asHom.left ≫ e (e.symm (c (d x)))
     rw [e.apply_symm_apply, e.apply_symm_apply]
-    simp only [AddEquiv.trans_apply, tensorRegularHomEquiv_smul, Adjunction.homAddEquiv_symm_apply,
-      Adjunction.homEquiv_naturality_left_symm, AddEquiv.coe_mk, Equiv.coe_fn_mk, c, d]
+    simp only [hc, d, AddEquiv.trans_apply, tensorRegularHomEquiv_smul,
+      Adjunction.homAddEquiv_symm_apply,
+      Adjunction.homEquiv_naturality_left_symm]
     rw [← Category.assoc, ← Category.assoc, inclusion_natural hr hs]
   · intro b x
     apply e.injective
@@ -213,7 +177,8 @@ private def injectivePresentation : Presentation M ((T).obj A) B := by
     change e (e.symm (c (d (MulOpposite.op b • x)))) =
       e (e.symm (c (d x))) ≫ (sourceEnd h₂ (MulOpposite.op b)).asHom.left
     rw [e.apply_symm_apply, e.apply_symm_apply, sourceEnd_left]
-    simp [c, d, tensorRegularHomEquiv_op_smul, Adjunction.homEquiv_naturality_right_symm]
+    simp [hc, d, tensorRegularHomEquiv_op_smul,
+      Adjunction.homEquiv_naturality_right_symm]
 
 end
 
