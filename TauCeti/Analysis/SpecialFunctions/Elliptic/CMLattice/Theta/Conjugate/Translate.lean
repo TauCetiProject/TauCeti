@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Theta
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Transport
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Bound
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Lattice
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.TranslateCongruence
@@ -37,6 +38,9 @@ applied to its coefficients, and `Θ_m`, `Θ'_m` for the theta functions of degr
   `Ω ∈ L.lattice` and any finite `S ⊆ ℂ` of elements having a nonzero integer multiple in
   `L.lattice.leftOrder`, there is `v ∈ L'.lattice` such that `σ` sends the Taylor series of
   `T_{s Ω} θ` to that of `T'_{s v} θ'` for all `s ∈ S`.
+* `PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le`: for
+  squarefree `d ≡ 7 mod 8` there is one bound `M` for `‖σ(T_{x Ω₀} θ(0))‖` over all CM lattices,
+  periods `Ω₀ ∈ L.lattice`, automorphisms `σ` fixing `ω` and `x ∈ ℚ(√-d)`.
 
 This file establishes the finite-set complex multiplication theorem for twisted translates of `θ`:
 for any period `Ω ∈ L.lattice` of a CM lattice `L`, any finite set of `ℚ`-multiples of
@@ -59,7 +63,10 @@ when `Ω = 0` take `v = 0`; when `Ω ≠ 0`, pick a common nonzero integer `n` s
 `w = Ω / (2 n²)`, and transport sections from `L'` to `L` along `σ.symm`; then `v = 2 n² w' ∈ Λ'`
 by `PeriodPair.IsSectionTransport.mul_mem_lattice_iff`, and for each `s ∈ S` the transported
 dilated translate vanishes at the simple zeros of `x ↦ T_{s Ω} θ(n x)`, so it is a scalar multiple
-whose factor is `1` by `eq_one_of_taylorSeries_twistedTranslate_eq_map`.
+whose factor is `1` by `eq_one_of_taylorSeries_twistedTranslate_eq_map`. For the fifth, apply
+the fourth to the Galois conjugate lattice (`PeriodPair.IsCMLattice.exists_galConjugate`) and
+`S = {x}`, compare values at `0`, and use the uniform bound
+`PeriodPair.exists_norm_twistedTranslate_translatedTheta_le`.
 
 ## References
 
@@ -72,6 +79,11 @@ whose factor is `1` by `eq_one_of_taylorSeries_twistedTranslate_eq_map`.
   `New.CMLattice.eq_one_of_taylorVia_twistedTranslate_theta`,
   `New.CMLattice.exists_quadInt_of_twistedTranslate_theta_eq_zero`, and
   `New.CMLattice.exists_taylorVia_twistedTranslate_theta`.
+* The conjugate bound is adapted from `New.Parameters.exists_norm_gal_torsion_value_le` in
+  `src/New/Derivatives/Vacuum/IntegralVacuum.lean` of riemann-hypothesis
+  (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), stated here for any CM lattice and period instead of the fixed
+  curve of the parameters.
 -/
 
 public section
@@ -369,5 +381,50 @@ theorem exists_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a₁
     rw [← hw_eq]
     exact taylorSeries_twistedTranslate_eq_map_of_transport setup hn h2n2 transport
       (hw_eq ▸ hΩ) hv (hw_eq ▸ hΛ) hns
+
+
+local notation "Kcm(" d ")" => QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0
+
+/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in the left
+order of a lattice stable under `ω`: write `√-d = 2 ω - 1` and clear the denominators of the
+coordinates. -/
+theorem exists_intCast_mul_cmEmbedding_mem_leftOrder {L : PeriodPair}
+    (hω : cmOmega d ∈ L.lattice.leftOrder) (x : Kcm(d)) :
+    ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ L.lattice.leftOrder := by
+  refine ⟨x.re.den * x.im.den, by positivity, ?_⟩
+  have h_eq : ((x.re.den * x.im.den : ℤ) : ℂ) * cmEmbedding d x =
+      ((x.re.num * x.im.den - x.im.num * x.re.den : ℤ) : ℂ) +
+        ((2 * (x.im.num * x.re.den) : ℤ) : ℂ) * cmOmega d := by
+    have h_re : (x.re : ℂ) * x.re.den = x.re.num := by exact_mod_cast Rat.mul_den_eq_num x.re
+    have h_im : (x.im : ℂ) * x.im.den = x.im.num := by exact_mod_cast Rat.mul_den_eq_num x.im
+    have h_sqrt : -((((-d : ℤ) : ℚ) : ℝ)) = d := by push_cast; ring
+    rw [cmEmbedding_apply, QuadraticAlgebra.complexEmbedding_apply, h_sqrt, cmOmega_def]
+    push_cast
+    linear_combination (x.im.den : ℂ) * h_re + ((x.re.den : ℂ) * (√(d : ℝ) * Complex.I)) * h_im
+  rw [h_eq]
+  exact add_mem (Subalgebra.intCast_mem _ _) (mul_mem (Subalgebra.intCast_mem _ _) hω)
+
+/-- The values at `0` of the translates of translated theta functions of CM lattices by the
+points `x Ω₀`, `x ∈ ℚ(√-d)` and `Ω₀` a period, have conjugates bounded by one constant under the
+automorphisms of `ℂ` fixing `ω = (1 + √-d) / 2`: each conjugate is such a value for a Galois
+conjugate lattice, and these values are bounded uniformly over all lattices stable under `ω`. -/
+theorem exists_norm_map_twistedTranslate_translatedTheta_zero_le (hs : Squarefree d)
+    (hd : d % 8 = 7) :
+    ∃ M : ℝ, ∀ (L : PeriodPair) (t a₁ : ℂ), L.IsCMLattice d t a₁ → ∀ Ω₀ ∈ L.lattice,
+      ∀ σ : ℂ ≃+* ℂ, σ (cmOmega d) = cmOmega d → ∀ x : Kcm(d),
+        ‖σ ((ZLattice.sigmaSignData L.lattice).twistedTranslate (cmEmbedding d x * Ω₀)
+          (L.translatedTheta t) 0)‖ ≤ M := by
+  obtain ⟨M, hM⟩ := exists_norm_twistedTranslate_translatedTheta_le hs (N := 2) two_ne_zero
+  refine ⟨M, fun L t a₁ hC Ω₀ h₀ σ hσ x ↦ ?_⟩
+  obtain ⟨L', t', hC', -, -⟩ := hC.exists_galConjugate hd σ
+  obtain ⟨v, -, hv⟩ := hC.exists_taylorSeries_twistedTranslate_eq_map hd σ hσ
+    hC'.isNormalizedPointed h₀ {cmEmbedding d x} fun s hs ↦ by
+      rw [Finset.mem_singleton.mp hs]
+      exact exists_intCast_mul_cmEmbedding_mem_leftOrder hC.isCMPoint.cmOmega_mem_leftOrder x
+  have h_value := apply_eq_of_taylorSeries_eq_map (hv _ (Finset.mem_singleton_self _))
+  rw [RingHom.coe_coe] at h_value
+  rw [← h_value]
+  exact hM L' t' (fun _ ↦ hC'.isCMPoint.cmOmega_mul_mem)
+    (by exact_mod_cast hC'.isCMPoint.two_mul_mem) _
 
 end PeriodPair.IsCMLattice
