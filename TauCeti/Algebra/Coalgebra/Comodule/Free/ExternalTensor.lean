@@ -80,18 +80,17 @@ theorem map_externalCoact_externalTensorFreeEquiv :
       coact (R := R) (C := B ⊗[R] C) ∘ₗ (externalTensorFreeEquiv R B C M N).toLinearMap := by
   refine TensorProduct.ext_fourfold' fun φ m ψ n ↦
     TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun χ ↦ ?_
-  obtain ⟨t, rfl⟩ := TensorProduct.dualDistrib_bijective_of_finite_projective_left.surjective χ
+  obtain ⟨χ, rfl⟩ := ofConv_surjective χ
+  obtain ⟨t, rfl⟩ := (mulTensorEquiv R B C).surjective χ
   simp only [LinearMap.comp_apply, LinearMap.tensorComponent_map, LinearMap.comp_id,
     LinearEquiv.coe_toLinearMap, tensorComponent_free_coact, externalTensorFreeEquiv_tmul,
-    externalTensor_coact, externalCoact_tmul]
+    externalTensor_coact, externalCoact_tmul, toConv_ofConv]
   induction t using TensorProduct.inductionOn with
   | add s t hs ht =>
-    simp only [map_add, LinearMap.add_apply, hs, ht, toConv_add, add_smul]
+    simp only [map_add, LinearMap.add_apply, hs, ht, ofConv_add, add_smul]
   | tmul α β =>
-    have h : toConv (TensorProduct.dualDistrib R B C (α ⊗ₜ β)) =
-        mulTensor (toConv α) (toConv β) :=
-      ofConv_injective (TensorProduct.ext' fun b c ↦ by simp)
-    rw [h, LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm]
+    rw [mulTensorEquiv_tmul, ofConv_mulTensor,
+      LinearMap.tensorComponent_dualDistrib_tensorTensorTensorComm]
     simp [tensorComponent_free_coact, TensorProduct.smul_tmul']
 
 end TauCeti.Comodule

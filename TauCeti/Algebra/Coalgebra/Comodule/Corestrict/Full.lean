@@ -77,7 +77,7 @@ theorem full_corestrict_of_leftInverse (hr : Function.LeftInverse r f) :
         congrArg _ (g.map_coact_apply m)
       simpa only [TensorProduct.map_map, hrf, LinearMap.id_comp, LinearMap.comp_id,
         TensorProduct.map_id, LinearMap.id_apply, LinearMap.comp_apply] using h
-    exact ⟨⟨l, hl⟩, rfl⟩
+    exact ⟨⟨l, hl⟩, hom_ext _ _ fun m ↦ corestrict_map_apply f _ m⟩
 
 /-- Let `f : C → D` be a coalgebra map with a linear retraction. A `D`-comodule `V` whose coaction
 takes values in `V ⊗ f(C)` is isomorphic to the corestriction of a `C`-comodule. -/

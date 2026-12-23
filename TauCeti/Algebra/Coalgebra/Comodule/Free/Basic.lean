@@ -106,7 +106,9 @@ theorem free_hom_ext {f g : Hom R C (WithConv (Module.Dual R C) ⊗[R] M) V}
       toConv_ofConv, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   exact (key f).trans ((congrArg _ (h m)).trans (key g).symm)
 
-/-- The free lift of `g` takes the value `g m` on the generator `1 ⊗ m`. -/
+/-- The free lift of `g` takes the value `g m` on the generator `1 ⊗ m`. As a simp lemma it has
+priority over `freeLift_tmul`, which also applies to `1 ⊗ m`. -/
+@[simp high]
 theorem freeLift_one_tmul (g : M →ₗ[R] V) (m : M) :
     freeLift (C := C) g (1 ⊗ₜ[R] m) = g m := by
   rw [freeLift_tmul, ← convolutionAction_apply, map_one, one_apply_eq_self]
@@ -187,9 +189,15 @@ theorem freeCounit_tmul (φ : WithConv (Module.Dual R C)) (v : V) :
     freeCounit R C V (φ ⊗ₜ v) = LinearMap.tensorComponent φ.ofConv (coact (R := R) (C := C) v) :=
   freeLift_tmul _ φ v
 
+/-- The cover by a free comodule takes the value `v` on the generator `1 ⊗ v`. As a simp lemma it
+has priority over `freeCounit_tmul`, which also applies to `1 ⊗ v`. -/
+@[simp high]
+theorem freeCounit_one_tmul (v : V) : freeCounit R C V (1 ⊗ₜ v) = v :=
+  freeLift_one_tmul _ v
+
 /-- Every comodule over a finite projective coalgebra is a quotient of a free one. -/
 theorem freeCounit_surjective : Function.Surjective (freeCounit R C V) :=
-  fun v ↦ ⟨1 ⊗ₜ v, freeLift_one_tmul _ v⟩
+  fun v ↦ ⟨1 ⊗ₜ v, freeCounit_one_tmul v⟩
 
 /-- The cover by a free comodule is natural in the comodule. -/
 theorem freeCounit_naturality (f : Hom R C V W) :

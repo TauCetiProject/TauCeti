@@ -52,9 +52,15 @@ end LinearMap
 
 namespace WithConv
 
-variable {R A B : Type*} [CommSemiring R]
-  [AddCommMonoid A] [Module R A] [Module.Finite R A] [Module.Projective R A]
+variable {R A B : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A]
   [AddCommMonoid B] [Module R B]
+
+/-- The exterior product of two functionals is their image under `TensorProduct.dualDistrib`. -/
+theorem ofConv_mulTensor (f : WithConv (Module.Dual R A)) (g : WithConv (Module.Dual R B)) :
+    (mulTensor f g).ofConv = TensorProduct.dualDistrib R A B (f.ofConv ⊗ₜ g.ofConv) :=
+  TensorProduct.ext' fun a b ↦ by simp
+
+variable [Module.Finite R A] [Module.Projective R A]
 
 variable (R A B) in
 /-- For modules `A` and `B` with `A` finite projective, the exterior product
@@ -73,7 +79,7 @@ noncomputable def mulTensorEquiv :
 @[simp]
 theorem mulTensorEquiv_tmul (f : WithConv (Module.Dual R A)) (g : WithConv (Module.Dual R B)) :
     mulTensorEquiv R A B (f ⊗ₜ g) = mulTensor f g :=
-  ofConv_injective (TensorProduct.ext' fun a b ↦ by simp [mulTensorEquiv])
+  ofConv_injective (by simp [mulTensorEquiv, ofConv_mulTensor])
 
 /-- The inverse comparison of duals recovers the factors of an exterior product. -/
 @[simp]

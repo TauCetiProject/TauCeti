@@ -115,6 +115,14 @@ theorem freeCounit_tmul (V : ComoduleCat.{u, v, max u v w} R C)
       LinearMap.tensorComponent φ.ofConv (Comodule.coact (R := R) (C := C) v) :=
   Comodule.Hom.freeCounit_tmul φ v
 
+variable {R C} in
+/-- The cover of a comodule takes the value `v` on the generator `1 ⊗ v`. As a simp lemma it has
+priority over `freeCounit_tmul`, which also applies to `1 ⊗ v`. -/
+@[simp high]
+theorem freeCounit_one_tmul (V : ComoduleCat.{u, v, max u v w} R C) (v : V) :
+    hom R C (freeCounit.{u, v, w} V) (1 ⊗ₜ v) = v :=
+  Comodule.Hom.freeCounit_one_tmul v
+
 instance (V : ComoduleCat.{u, v, max u v w} R C) : Epi (freeCounit.{u, v, w} V) :=
   ConcreteCategory.epi_of_surjective _ Comodule.Hom.freeCounit_surjective
 
