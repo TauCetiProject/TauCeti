@@ -454,13 +454,12 @@ theorem IsBandLimited.hasSum_oversampling (hf : IsBandLimited B f)
 
 /-- **Oversampling kernels exist exactly above the critical rate.** For a sampling step `T > 0`,
 there is a Schwartz kernel whose Fourier transform is `1` on `[-B, B]` and `0` where
-`|ξ| ≥ 1 / T - B` if and only if `2 B T < 1`. For `0 ≤ B` and `2 B T ≥ 1` the two conditions
-contradict each other at `ξ = B`; otherwise the inverse transform of a bump function equal to `1`
-on `[-B, B]` and supported in `(-(1 / T - B), 1 / T - B)` qualifies. -/
+`|ξ| ≥ 1 / T - B` if and only if `2 B T < 1`. -/
 theorem exists_schwartzMap_fourier_eq_one_and_eq_zero_iff (hT : 0 < T) :
     (∃ φ : 𝓢(ℝ, ℂ), (∀ ξ, |ξ| ≤ B → 𝓕 (φ : ℝ → ℂ) ξ = 1) ∧
       ∀ ξ, 1 / T - B ≤ |ξ| → 𝓕 (φ : ℝ → ℂ) ξ = 0) ↔ 2 * B * T < 1 := by
   constructor
+  -- For `0 ≤ B` and `2 B T ≥ 1` the two conditions contradict each other at `ξ = B`.
   · rintro ⟨φ, h1, h0⟩
     by_contra! h
     have hB : 0 ≤ B := by
@@ -478,8 +477,9 @@ theorem exists_schwartzMap_fourier_eq_one_and_eq_zero_iff (hT : 0 < T) :
         nlinarith
       · rw [max_eq_left hB]
         linarith
-    -- A bump function equal to `1` on the closed ball of radius `(max B 0 + (1 / T - B)) / 2`
-    -- and supported in the open ball of radius `1 / T - B`.
+    -- The inverse transform of a bump function equal to `1` on the closed ball of radius
+    -- `(max B 0 + (1 / T - B)) / 2` and supported in the open ball of radius `1 / T - B`
+    -- qualifies.
     let b : ContDiffBump (0 : ℝ) :=
       ⟨(max B 0 + (1 / T - B)) / 2, 1 / T - B, by linarith [le_max_right B 0], by linarith⟩
     have hIn : b.rIn = (max B 0 + (1 / T - B)) / 2 := rfl
