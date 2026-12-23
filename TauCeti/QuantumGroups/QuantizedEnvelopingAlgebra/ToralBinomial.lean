@@ -41,6 +41,8 @@ enter the integral form: the simple-coroot binomials `[Kᵢ; 0 choose m]` in the
   under a homomorphism to `U` or to its opposite is determined by the image of `K_y`.
 * `antipodeLinearEquiv_toralBinomial`, `chevalleyInvolution_toralBinomial`: both send
   `[K_y; c choose m]` to `[K_(-y); c choose m]`.
+* `rescale_toralBinomial`, `rescale_simpleToralBinomial`: rescaling the `Eᵢ` and `Fᵢ` fixes the
+  toral binomials.
 * `counitAlgHom_toralBinomial`: the counit value
   `∏_{s=1}^m (u^(c-s+1) - u^(-c+s-1))/(u^s - u^(-s))`.
 * `toralBinomial_smul_of_k_smul`: on a vector on which `K_y` acts by a unit `a`, the binomial acts
@@ -209,6 +211,16 @@ theorem map_toralBinomial_of_map_k_eq_op
     toralBinomial_def]
 
 end Map
+
+/-- Rescaling the generators fixes the toral binomials. -/
+@[simp] theorem rescale_toralBinomial (s : ι → Kˣ) (u : K) (y : Y) (c : ℤ) (m : ℕ) :
+    rescale D q s (toralBinomial D q u y c m) = toralBinomial D q u y c m :=
+  map_toralBinomial_of_map_k (rescale D q s).toAlgHom (by simp) u c m
+
+/-- Rescaling the generators fixes the simple-coroot binomials. -/
+@[simp] theorem rescale_simpleToralBinomial (s : ι → Kˣ) (i : ι) (m : ℕ) :
+    rescale D q s (simpleToralBinomial D q i m) = simpleToralBinomial D q i m := by
+  simp [simpleToralBinomial_def]
 
 /-- The Chevalley involution sends `[K_y; c choose m]_u` to `[K_(-y); c choose m]_u`. -/
 @[simp] theorem chevalleyInvolution_toralBinomial (u : K) (y : Y) (c : ℤ) (m : ℕ) :
