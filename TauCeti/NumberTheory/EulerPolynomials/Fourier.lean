@@ -88,14 +88,18 @@ theorem hasSum_sin_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     HasSum (fun k : ℕ ↦ Real.sin ((2 * k + 1) * π * x) / (2 * k + 1) ^ (2 * n + 1))
       ((-1) ^ n * π ^ (2 * n + 1) / (4 * (2 * n)!) * aeval x (euler (2 * n))) := by
   convert Real.sin_antiperiodic.hasSum_smul_odd (a := fun m : ℕ ↦ 1 / (m : ℝ) ^ (2 * n + 1))
-    (hasSum_one_div_nat_pow_mul_sin hn (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
-    (hasSum_one_div_nat_pow_mul_sin hn (x := (x + 1) / 2)
-      ⟨by linarith [hx.1], by linarith [hx.2]⟩) using 1
+    (y := π * x)
+    ((hasSum_one_div_nat_pow_mul_sin hn (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+      |>.congr_fun fun m ↦ by rw [nsmul_eq_mul, smul_eq_mul]; ring_nf)
+    ((hasSum_one_div_nat_pow_mul_sin hn (x := (x + 1) / 2)
+      ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+      |>.congr_fun fun m ↦ by rw [nsmul_eq_mul, smul_eq_mul]; ring_nf) using 1
   · ext k
+    rw [smul_eq_mul, nsmul_eq_mul, one_div_mul_eq_div, ← mul_assoc]
     push_cast
-    rw [smul_eq_mul, one_div_mul_eq_div]
+    rfl
   · rw [aeval_euler_eq_bernoulli, Nat.factorial_succ]
-    simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
+    simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul, Rat.smul_def]
     push_cast
     field_simp
     ring
@@ -107,17 +111,21 @@ theorem hasSum_cos_div_odd_pow_eq_euler {n : ℕ} (hn : n ≠ 0) {x : ℝ}
     HasSum (fun k : ℕ ↦ Real.cos ((2 * k + 1) * π * x) / (2 * k + 1) ^ (2 * n))
       ((-1) ^ n * π ^ (2 * n) / (4 * (2 * n - 1)!) * aeval x (euler (2 * n - 1))) := by
   convert Real.cos_antiperiodic.hasSum_smul_odd (a := fun m : ℕ ↦ 1 / (m : ℝ) ^ (2 * n))
-    (hasSum_one_div_nat_pow_mul_cos hn (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
-    (hasSum_one_div_nat_pow_mul_cos hn (x := (x + 1) / 2)
-      ⟨by linarith [hx.1], by linarith [hx.2]⟩) using 1
+    (y := π * x)
+    ((hasSum_one_div_nat_pow_mul_cos hn (x := x / 2) ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+      |>.congr_fun fun m ↦ by rw [nsmul_eq_mul, smul_eq_mul]; ring_nf)
+    ((hasSum_one_div_nat_pow_mul_cos hn (x := (x + 1) / 2)
+      ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+      |>.congr_fun fun m ↦ by rw [nsmul_eq_mul, smul_eq_mul]; ring_nf) using 1
   · ext k
+    rw [smul_eq_mul, nsmul_eq_mul, one_div_mul_eq_div, ← mul_assoc]
     push_cast
-    rw [smul_eq_mul, one_div_mul_eq_div]
+    rfl
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
     have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
     rw [hm, aeval_euler_eq_bernoulli, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
       Nat.factorial_succ (2 * m + 1)]
-    simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul]
+    simp only [eval_map_algebraMap, invOf_eq_inv, smul_eq_mul, Rat.smul_def]
     push_cast
     field_simp
     ring
