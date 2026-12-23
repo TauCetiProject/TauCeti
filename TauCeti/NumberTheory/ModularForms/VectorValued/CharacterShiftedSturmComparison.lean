@@ -500,7 +500,7 @@ theorem characterGaugeCoeff_sub {d : ℕ} (w : ℕ+) (r : ℝ) (P : GL (Fin d) �
   rw [← characterGaugeSeries_coeff, characterGaugeSeries_zero_shift]
 
 /-- With the identity basis and trivial character, the coefficient is the original one. -/
-@[simp] theorem characterGaugeCoeff_one_zero_shift {d : ℕ} (w : ℕ+)
+theorem characterGaugeCoeff_one_zero_shift {d : ℕ} (w : ℕ+)
     (F : ℍ → Fin d → ℂ) (j : Fin d) (n : ℤ) :
     characterGaugeCoeff w 0 1 F j n =
       (UpperHalfPlane.laurentQExpansion (w : ℝ) (fun τ ↦ F τ j)).coeff n := by
