@@ -13,7 +13,8 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.ZeroEnergy
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Group.FundamentalDomain.InvariantLIntegral
+import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
+import TauCeti.Topology.Algebra.ConstMulAction.Support
 
 /-!
 # The kernel of the hyperbolic Laplacian of `Γ \ ℍ`
@@ -129,28 +130,41 @@ theorem exists_ae_eq_const_of_friedrichsLaplacian_eq_zero {u : Γ.friedrichsLapl
       (hF : ∀ n (g : Γ.map sl2zToPSL2R) z, F n (g • z) = F n z)
       (h0 : Tendsto (fun n ↦ ∫⁻ z in s, F n z) atTop (𝓝 0)) (K : Set ℍ) (hK : IsCompact K) :
       Tendsto (fun n ↦ ∫⁻ z in K, F n z) atTop (𝓝 0) := by
-    obtain ⟨N, hN⟩ := hs.exists_forall_setLIntegral_le hK hK.measurableSet
+    obtain ⟨N, hN⟩ := MulAction.exists_forall_encard_smul_mem_le (G := Γ.map sl2zToPSL2R) hK
     have h1 := ENNReal.Tendsto.const_mul h0 (Or.inr (ENNReal.natCast_ne_top N))
     rw [mul_zero] at h1
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1 (fun _ ↦ zero_le)
-      fun n ↦ hN (F n) (hFm n) (hF n)
-  refine (exists_ae_eq_const_of_tendsto_dirichletIntegrand (l := atTop)
-    (Γ.locallyIntegrable_comp_quotientMk ((Lp.memLp (u : Lp ℂ 2 Γ.quotientVolume)).locallyIntegrable
-      one_le_two)) hC1 (key (fun n ↦ ?_) (fun n g z ↦ ?_) ?_)
-    (key (fun n ↦ ?_) (fun n g z ↦ ?_) ?_)).imp fun c hc ↦ Γ.ae_quotientMk_iff.1 hc
-  · exact (((continuous_of_contDiffOn_comp_ofComplex (hC1 n)).aestronglyMeasurable.sub
-      ((Lp.aestronglyMeasurable (u : Lp ℂ 2 Γ.quotientVolume)).comp_quasiMeasurePreserving
-        Γ.quasiMeasurePreserving_quotientMk)).eNorm).pow_const 2
-  · simp only [quotientMk_smul]
-  · simp only [Γ.setLIntegral_enorm_periodize_sub_sq _ _ hs]
-    have h1 := (hφ.sub_const (u : Lp ℂ 2 Γ.quotientVolume)).eNorm
-    rw [sub_self, eNorm_zero] at h1
-    simpa using ENNReal.Tendsto.pow (n := 2) h1
-  · exact (continuous_dirichletIntegrand (hC1 n) (hC1 n)).aestronglyMeasurable.eNorm
-  · rw [Γ.dirichletIntegrand_comp_quotientMk_smul (hC1 n)]
-  · simp only [Γ.setLIntegral_dirichletIntegrand_eq _ hs]
-    have h1 := ENNReal.tendsto_ofReal ((RCLike.continuous_re.tendsto _).comp hE)
-    simpa using h1
+      fun n ↦ hs.setLIntegral_le_mul_of_encard_le (fun g ↦ .of_forall (hF n g)) (hFm n)
+        hK.measurableSet hN
+  -- The lifts of the periodizations converge to the lift of `u` in `L²` of every compact set.
+  have hdist (K : Set ℍ) (hK : IsCompact K) :
+      Tendsto (fun n ↦ ∫⁻ z in K, ‖Γ.periodize (restrictTestFunction (φ n))
+          (Quotient.mk (orbitRel Γ ℍ) z) -
+        (u : Lp ℂ 2 Γ.quotientVolume) (Quotient.mk (orbitRel Γ ℍ) z)‖ₑ ^ 2) atTop (𝓝 0) := by
+    refine key (fun n ↦ ?_) (fun n g z ↦ by simp only [quotientMk_smul]) ?_ K hK
+    · exact (((continuous_of_contDiffOn_comp_ofComplex (hC1 n)).aestronglyMeasurable.sub
+        ((Lp.aestronglyMeasurable (u : Lp ℂ 2 Γ.quotientVolume)).comp_quasiMeasurePreserving
+          Γ.quasiMeasurePreserving_quotientMk)).eNorm).pow_const 2
+    · simp only [Γ.setLIntegral_enorm_periodize_sub_sq _ _ hs]
+      have h1 := (hφ.sub_const (u : Lp ℂ 2 Γ.quotientVolume)).eNorm
+      rw [sub_self, eNorm_zero] at h1
+      simpa using ENNReal.Tendsto.pow (n := 2) h1
+  -- Their Dirichlet energies on every compact set tend to `0`.
+  have henergy (K : Set ℍ) (hK : IsCompact K) :
+      Tendsto (fun n ↦ ∫⁻ z in K, ‖dirichletIntegrand
+        (fun z ↦ Γ.periodize (restrictTestFunction (φ n)) (Quotient.mk (orbitRel Γ ℍ) z))
+        (fun z ↦ Γ.periodize (restrictTestFunction (φ n)) (Quotient.mk (orbitRel Γ ℍ) z)) z‖ₑ)
+        atTop (𝓝 0) := by
+    refine key
+      (fun n ↦ (continuous_dirichletIntegrand (hC1 n) (hC1 n)).aestronglyMeasurable.eNorm)
+      (fun n g z ↦ by rw [Γ.dirichletIntegrand_comp_quotientMk_smul (hC1 n)]) ?_ K hK
+    simp only [Γ.setLIntegral_dirichletIntegrand_eq _ hs]
+    simpa using ENNReal.tendsto_ofReal ((RCLike.continuous_re.tendsto _).comp hE)
+  have hu_loc : LocallyIntegrable
+      (fun z : ℍ ↦ (u : Lp ℂ 2 Γ.quotientVolume) (Quotient.mk (orbitRel Γ ℍ) z)) :=
+    Γ.locallyIntegrable_comp_quotientMk ((Lp.memLp _).locallyIntegrable one_le_two)
+  exact (exists_ae_eq_const_of_tendsto_dirichletIntegrand hu_loc hC1 hdist henergy).imp
+    fun c hc ↦ Γ.ae_quotientMk_iff.1 hc
 
 /-! ### Constants on a quotient of finite area -/
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The hyperbolic measure on the quotient `Γ \ ℍ`
@@ -188,12 +189,8 @@ instance instSecondCountableTopologyOrbitRelQuotientSL2Z :
 
 /-- The quotient `Γ \ ℍ` is Hausdorff, since the effective image of `Γ` in `PSL(2, ℝ)` acts
 properly discontinuously. -/
-instance instT2SpaceOrbitRelQuotientSL2Z : T2Space (orbitRel.Quotient Γ ℍ) := by
-  have h : T2Space (Quotient (orbitRel (Γ.map sl2zToPSL2R) ℍ)) := inferInstance
-  have hrel : orbitRel (Γ.map sl2zToPSL2R) ℍ = orbitRel Γ ℍ :=
-    Setoid.ext fun z w ↦ Γ.orbitRel_map_sl2zToPSL2R_iff.trans <| by
-      simp [orbitRel_apply, mem_orbit_iff, Subgroup.smul_def]
-  rwa [hrel] at h
+instance instT2SpaceOrbitRelQuotientSL2Z : T2Space (orbitRel.Quotient Γ ℍ) :=
+  (Γ.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul).isEmbedding.t2Space
 
 /-- The hyperbolic measure on `Γ \ ℍ` is locally finite. -/
 instance instIsLocallyFiniteMeasureQuotientVolume : IsLocallyFiniteMeasure Γ.quotientVolume := by
