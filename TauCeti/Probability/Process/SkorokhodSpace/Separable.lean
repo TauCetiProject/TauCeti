@@ -62,29 +62,6 @@ section Approximation
 
 variable [PseudoMetricSpace E] {v : ℕ} {p : Fin (v + 1) → ℝ≥0}
 
-/-- Up to the horizon of a partition `0 = p 0 ≤ ⋯ ≤ p v`, a path `x` of oscillation less than `η`
-on each cell `[p i, p (i + 1))` is within `η + η'` of the step path that takes, on the image under
-a time change `l` of each cell, a value `a i` within `η'` of `x (p i)`. -/
-private theorem dist_finStepPath_lt {x : Cadlag E} (hp0 : p 0 = 0) (hp : Monotone p) {η η' : ℝ}
-    (hosc : ∀ i : Fin v, ∀ s ∈ Ico (p i.castSucc) (p i.succ), ∀ r ∈ Ico (p i.castSucc) (p i.succ),
-      dist (x s) (x r) < η)
-    {a : Fin (v + 1) → E} (ha : ∀ k, dist (x (p k)) (a k) < η') (l : ℝ≥0 ≃o ℝ≥0) {s : ℝ≥0}
-    (hs : s < p (Fin.last v)) :
-    dist (x s) (finStepPath (fun j ↦ l (p j.succ)) a (l s)) < η + η' := by
-  -- The time `s` lies in the cell `[p i, p (i + 1))` that starts at the last cut point `≤ s`.
-  obtain ⟨k, hk, hkmax⟩ :=
-    (Finset.univ.filter fun k ↦ p k ≤ s).exists_max_image id ⟨0, by simp [hp0]⟩
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, id] at hk hkmax
-  obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (show k ≠ Fin.last v by
-    rintro rfl
-    exact hk.not_gt hs)
-  have hsi : s < p i.succ := lt_of_not_ge fun h ↦ (hkmax _ h).not_gt Fin.castSucc_lt_succ
-  rw [finStepPath_eq_castSucc
-    (fun j hj ↦ l.monotone ((hp (Fin.succ_le_castSucc_iff.2 hj)).trans hk))
-    (fun j hj ↦ l.strictMono (hsi.trans_le (hp (Fin.succ_le_succ_iff.2 hj))))]
-  exact (dist_triangle _ _ _).trans_lt (add_lt_add
-    (hosc i s ⟨hk, hsi⟩ _ ⟨le_rfl, hk.trans_lt hsi⟩) (ha _))
-
 /-- The step path that jumps at the images `l (p 1), …, l (p v)` is constant between `u` and
 `l u` unless `u` lies between some cut point `p j` and its image `l (p j)`. -/
 private theorem finStepPath_map_eq_of_forall_notMem_uIcc {l : ℝ≥0 ≃o ℝ≥0} {u : ℝ≥0}
@@ -96,21 +73,29 @@ private theorem finStepPath_map_eq_of_forall_notMem_uIcc {l : ℝ≥0 ≃o ℝ�
     · exact mem_uIcc.2 (.inl ⟨l.le_iff_le.1 h₂, h₁⟩)
     · exact mem_uIcc.2 (.inr ⟨h₂, l.le_iff_le.1 h₁⟩)) ht
 
-/-- Under the hypotheses of `dist_finStepPath_lt`, the stopped distance at a stopping time `u`
-before the horizon is at most `η + η'` unless `u` lies between a cut point `p j` and its image
-`l (p j)`. -/
+/-- Let `0 = p 0 ≤ ⋯ ≤ p v` be cut points and `x` a path of oscillation less than `η` on each cell
+`[p i, p (i + 1))`. Compare `x` with the step path that takes, on the image under a time change `l`
+of each cell, a value `a i` within `η'` of `x (p i)`. The stopped distance at a stopping time `u`
+before the horizon `p v` is at most `η + η'` unless `u` lies between a cut point `p j` and its
+image `l (p j)`. -/
 private theorem stoppedEDist_finStepPath_le {x : Cadlag E} (hp0 : p 0 = 0) (hp : Monotone p)
     {η η' : ℝ}
     (hosc : ∀ i : Fin v, ∀ s ∈ Ico (p i.castSucc) (p i.succ), ∀ r ∈ Ico (p i.castSucc) (p i.succ),
       dist (x s) (x r) < η)
     {a : Fin (v + 1) → E} (ha : ∀ k, dist (x (p k)) (a k) < η') (l : ℝ≥0 ≃o ℝ≥0) {u : ℝ≥0}
     (hu : u < p (Fin.last v)) (huB : ∀ j : Fin v, u ∉ uIcc (p j.succ) (l (p j.succ))) :
-    stoppedEDist x (finStepPath (fun j ↦ l (p j.succ)) a) l u ≤ ENNReal.ofReal (η + η') :=
+    stoppedEDist x (finStepPath (fun j ↦ l (p j.succ)) a) l u ≤
+      ENNReal.ofReal η + ENNReal.ofReal η' :=
   stoppedEDist_le_of_forall_le
     (fun _ ht ↦ finStepPath_map_eq_of_forall_notMem_uIcc huB a ht)
     fun s hs ↦ by
-      rw [edist_dist]
-      exact ENNReal.ofReal_le_ofReal (dist_finStepPath_lt hp0 hp hosc ha l (hs.trans_lt hu)).le
+      rw [l.finStepPath_comp_apply fun j ↦ p j.succ]
+      refine edist_finStepPath_le hp0 hp (fun k hk hlt ↦ ?_) fun k ↦ (edist_lt_ofReal.2 (ha k)).le
+      obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (show k ≠ Fin.last v by
+        rintro rfl
+        exact hk.not_gt (hs.trans_lt hu))
+      have hsi : s < p i.succ := hlt _ Fin.castSucc_lt_succ
+      exact (edist_lt_ofReal.2 (hosc i s ⟨hk, hsi⟩ _ ⟨le_rfl, hk.trans_lt hsi⟩)).le
 
 /-- A time change of log-slope at most `log (1 + δ)` moves each of `v` times `q j ≤ T` by at most
 `T δ`, so the intervals between them and their images have total length at most `v T δ`. -/
@@ -164,7 +149,7 @@ private theorem exists_finStepPath_j1EDist_le {S : Set ℝ≥0} (hS : Dense S) {
   have hB := volume_iUnion_uIcc_le (fun j : Fin v ↦ p j.succ) (T := T + 1)
     (fun j ↦ hpT ▸ hp.monotone (Fin.le_last _)) hδ hl.le
   have hj1 := j1EDist_le_max_of_forall_stoppedEDist_le (x := x) (l := l) (T := T)
-    (c := ENNReal.ofReal (ε / 6 + ε / 6)) (MeasurableSet.iUnion fun _ ↦ measurableSet_uIcc)
+    (MeasurableSet.iUnion fun _ ↦ measurableSet_uIcc)
     fun u hu huT huB ↦ stoppedEDist_finStepPath_le hp0 hp.monotone hosc ha l
       (hpT ▸ (Real.toNNReal_le_iff_le_coe.2 huT).trans_lt (lt_add_one T))
       fun j hj ↦ huB (mem_iUnion.2 ⟨j, by
@@ -179,13 +164,13 @@ private theorem exists_finStepPath_j1EDist_le {S : Set ℝ≥0} (hS : Dense S) {
   · refine hl.le.trans (ENNReal.ofReal_le_ofReal ?_)
     linarith [Real.log_le_sub_one_of_pos (by linarith : (0 : ℝ) < 1 + δ),
       div_le_self hε.le (by linarith : (1 : ℝ) ≤ 3 * (D + 1))]
-  · calc _ ≤ ENNReal.ofReal (ε / 3) + ENNReal.ofReal (ε / 3) + ENNReal.ofReal (ε / 3) :=
-          add_le_add (add_le_add (ENNReal.ofReal_le_ofReal (by linarith))
-            (hB.trans (ENNReal.ofReal_le_ofReal hvTδ))) (ENNReal.ofReal_le_ofReal hT)
-      _ = ENNReal.ofReal ε := by
-          rw [← ENNReal.ofReal_add (by positivity) (by positivity),
-            ← ENNReal.ofReal_add (by positivity) (by positivity)]
-          ring_nf
+  · have hsum : ENNReal.ofReal (ε / 6) + ENNReal.ofReal (ε / 6) + ENNReal.ofReal (ε / 3) +
+        ENNReal.ofReal (ε / 3) = ENNReal.ofReal ε := by
+      repeat rw [← ENNReal.ofReal_add (by positivity) (by positivity)]
+      ring_nf
+    rw [← hsum]
+    gcongr
+    exact hB.trans (ENNReal.ofReal_le_ofReal hvTδ)
 
 /-- The pseudometric case of `exists_countable_forall_exists_j1EDist_lt`: some countable family of
 càdlàg paths is dense for `j1EDist`. -/
