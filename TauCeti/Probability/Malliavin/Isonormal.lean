@@ -226,7 +226,7 @@ at finite linear combinations are given by `TauCeti.IsRandomField.apply_zero` an
 `TauCeti.IsRandomField.apply_sum_smul`. -/
 theorem isRandomField (hW : IsIsonormal W P) : IsRandomField W P where
   measurable := hW.measurable
-  ae_eq_add h g a b := by
+  apply_smul_add_smul h g a b := by
     have hlin := map_smul_add_smul_of_inner_map_map
       (g := fun k ↦ (hW.memLp_two k).toLp (W k)) hW.inner_toLp a b h g
     have hae := congrArg (fun f : Lp ℝ 2 P ↦ (f : Ω → ℝ)) hlin

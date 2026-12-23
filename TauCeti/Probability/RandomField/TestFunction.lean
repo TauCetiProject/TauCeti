@@ -75,7 +75,7 @@ structure IsRandomField (T : F → Ω → ℝ) (P : Measure Ω) : Prop where
   measurable (f : F) : Measurable (T f)
   /-- Each linear relation between test functions holds between the random variables almost surely;
   the null set may depend on `f`, `g`, `a` and `b`. -/
-  ae_eq_add (f g : F) (a b : ℝ) : T (a • f + b • g) =ᵐ[P] fun ω ↦ a * T f ω + b * T g ω
+  apply_smul_add_smul (f g : F) (a b : ℝ) : T (a • f + b • g) =ᵐ[P] fun ω ↦ a * T f ω + b * T g ω
 
 namespace IsRandomField
 
@@ -87,17 +87,17 @@ theorem measurable_pi (hT : IsRandomField T P) : Measurable fun ω f ↦ T f ω 
 
 /-- The value of a random field at the zero test function vanishes almost surely. -/
 theorem apply_zero (hT : IsRandomField T P) : T 0 =ᵐ[P] 0 := by
-  filter_upwards [hT.ae_eq_add 0 0 0 0] with ω h
+  filter_upwards [hT.apply_smul_add_smul 0 0 0 0] with ω h
   simpa using h
 
 /-- A random field is almost surely additive in the test function. -/
 theorem apply_add (hT : IsRandomField T P) (f g : F) : T (f + g) =ᵐ[P] T f + T g := by
-  filter_upwards [hT.ae_eq_add f g 1 1] with ω h
+  filter_upwards [hT.apply_smul_add_smul f g 1 1] with ω h
   simpa using h
 
 /-- A random field is almost surely homogeneous in the test function. -/
 theorem apply_smul (hT : IsRandomField T P) (a : ℝ) (f : F) : T (a • f) =ᵐ[P] a • T f := by
-  filter_upwards [hT.ae_eq_add f 0 a 0] with ω h
+  filter_upwards [hT.apply_smul_add_smul f 0 a 0] with ω h
   simpa using h
 
 /-- A random field is almost surely odd in the test function. -/
@@ -106,7 +106,7 @@ theorem apply_neg (hT : IsRandomField T P) (f : F) : T (-f) =ᵐ[P] -T f := by
 
 /-- A random field takes differences of test functions to differences, almost surely. -/
 theorem apply_sub (hT : IsRandomField T P) (f g : F) : T (f - g) =ᵐ[P] T f - T g := by
-  filter_upwards [hT.ae_eq_add f g 1 (-1)] with ω h
+  filter_upwards [hT.apply_smul_add_smul f g 1 (-1)] with ω h
   simpa [sub_eq_add_neg] using h
 
 /-- A random field takes finite linear combinations of test functions to linear combinations,
@@ -117,7 +117,7 @@ theorem apply_sum_smul (hT : IsRandomField T P) {ι : Type*} (s : Finset ι) (a 
   induction s using Finset.induction_on with
   | empty => simpa using! hT.apply_zero
   | insert i s hi ih =>
-    filter_upwards [hT.ae_eq_add (f i) (∑ j ∈ s, a j • f j) (a i) 1, ih] with ω h h'
+    filter_upwards [hT.apply_smul_add_smul (f i) (∑ j ∈ s, a j • f j) (a i) 1, ih] with ω h h'
     simpa [Finset.sum_insert hi, h'] using h
 
 /-- A family of random variables that is almost surely additive and homogeneous is a random
@@ -125,7 +125,7 @@ field. -/
 theorem of_add_smul (hm : ∀ f, Measurable (T f)) (hadd : ∀ f g, T (f + g) =ᵐ[P] T f + T g)
     (hsmul : ∀ (a : ℝ) f, T (a • f) =ᵐ[P] a • T f) : IsRandomField T P where
   measurable := hm
-  ae_eq_add f g a b := by
+  apply_smul_add_smul f g a b := by
     filter_upwards [hadd (a • f) (b • g), hsmul a f, hsmul b g] with ω h hf hg
     simpa [hf, hg] using h
 
@@ -133,8 +133,8 @@ theorem of_add_smul (hm : ∀ f, Measurable (T f)) (hadd : ∀ f g, T (f + g) =�
 theorem congr (hT : IsRandomField T P) (hS : ∀ f, Measurable (S f)) (h : ∀ f, T f =ᵐ[P] S f) :
     IsRandomField S P where
   measurable := hS
-  ae_eq_add f g a b := by
-    filter_upwards [hT.ae_eq_add f g a b, h (a • f + b • g), h f, h g] with ω h1 h2 h3 h4
+  apply_smul_add_smul f g a b := by
+    filter_upwards [hT.apply_smul_add_smul f g a b, h (a • f + b • g), h f, h g] with ω h1 h2 h3 h4
     rw [← h2, h1, h3, h4]
 
 end IsRandomField
@@ -153,8 +153,8 @@ theorem isRandomField_map_iff (hT : ∀ f, Measurable (T f)) :
     IsRandomField (fun (f : F) (ω : F → ℝ) ↦ ω f) (P.map fun ω f ↦ T f ω) ↔ IsRandomField T P := by
   have h (f g : F) (a b : ℝ) := ae_map_iff (μ := P) (measurable_pi_iff.mpr hT).aemeasurable
     (measurableSet_linearRelation (a • f + b • g) f g a b)
-  exact ⟨fun H ↦ ⟨hT, fun f g a b ↦ (h f g a b).mp (H.ae_eq_add f g a b)⟩,
-    fun H ↦ ⟨measurable_pi_apply, fun f g a b ↦ (h f g a b).mpr (H.ae_eq_add f g a b)⟩⟩
+  exact ⟨fun H ↦ ⟨hT, fun f g a b ↦ (h f g a b).mp (H.apply_smul_add_smul f g a b)⟩,
+    fun H ↦ ⟨measurable_pi_apply, fun f g a b ↦ (h f g a b).mpr (H.apply_smul_add_smul f g a b)⟩⟩
 
 namespace IsRandomField
 
@@ -185,7 +185,7 @@ theorem isRandomField_eval_iff_forall_finset {μ : Measure (F → ℝ)} :
   refine ⟨fun H I f g h a b hh ↦ (key I f g h a b).mpr ?_,
     fun H ↦ ⟨measurable_pi_apply, fun f g a b ↦ ?_⟩⟩
   · rw [hh]
-    exact H.ae_eq_add f g a b
+    exact H.apply_smul_add_smul f g a b
   · let I : Finset F := {f, g, a • f + b • g}
     exact (key I ⟨f, by simp [I]⟩ ⟨g, by simp [I]⟩ ⟨a • f + b • g, by simp [I]⟩ a b).mp
       (H I _ _ _ a b rfl)
@@ -214,7 +214,7 @@ variables, is a random field. -/
 theorem _root_.LinearMap.isRandomField_const (ℓ : F →ₗ[ℝ] ℝ) (P : Measure Ω) :
     IsRandomField (fun f (_ : Ω) ↦ ℓ f) P where
   measurable _ := measurable_const
-  ae_eq_add f g a b := ae_of_all _ fun _ ↦ by simp
+  apply_smul_add_smul f g a b := ae_of_all _ fun _ ↦ by simp
 
 /-- The zero field is a random field. -/
 theorem isRandomField_zero (P : Measure Ω) : IsRandomField (0 : F → Ω → ℝ) P :=
@@ -227,7 +227,7 @@ namespace IsRandomField
 theorem comp_linearMap {F' : Type*} [AddCommGroup F'] [Module ℝ F'] (hT : IsRandomField T P)
     (ℓ : F' →ₗ[ℝ] F) : IsRandomField (fun f ↦ T (ℓ f)) P where
   measurable f := hT.measurable (ℓ f)
-  ae_eq_add f g a b := by simpa using hT.ae_eq_add (ℓ f) (ℓ g) a b
+  apply_smul_add_smul f g a b := by simpa using hT.apply_smul_add_smul (ℓ f) (ℓ g) a b
 
 /-- **Transport along maps of the underlying space.** If `T` is a random field indexed by the
 compactly supported continuous functions on `X` and `φ : X → Y` is continuous and tends to the
@@ -244,16 +244,16 @@ theorem comp_cocompactMap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y
 /-- The negative of a random field is a random field. -/
 theorem neg (hT : IsRandomField T P) : IsRandomField (-T) P where
   measurable f := (hT.measurable f).neg
-  ae_eq_add f g a b := by
-    filter_upwards [hT.ae_eq_add f g a b] with ω h
+  apply_smul_add_smul f g a b := by
+    filter_upwards [hT.apply_smul_add_smul f g a b] with ω h
     simp only [Pi.neg_apply, h]
     ring
 
 /-- A scalar multiple of a random field is a random field. -/
 theorem const_smul (hT : IsRandomField T P) (c : ℝ) : IsRandomField (c • T) P where
   measurable f := (hT.measurable f).const_smul c
-  ae_eq_add f g a b := by
-    filter_upwards [hT.ae_eq_add f g a b] with ω h
+  apply_smul_add_smul f g a b := by
+    filter_upwards [hT.apply_smul_add_smul f g a b] with ω h
     simp only [Pi.smul_apply, smul_eq_mul, h]
     ring
 
@@ -261,8 +261,8 @@ theorem const_smul (hT : IsRandomField T P) (c : ℝ) : IsRandomField (c • T) 
 they are independent. -/
 theorem add (hT : IsRandomField T P) (hS : IsRandomField S P) : IsRandomField (T + S) P where
   measurable f := (hT.measurable f).add (hS.measurable f)
-  ae_eq_add f g a b := by
-    filter_upwards [hT.ae_eq_add f g a b, hS.ae_eq_add f g a b] with ω h h'
+  apply_smul_add_smul f g a b := by
+    filter_upwards [hT.apply_smul_add_smul f g a b, hS.apply_smul_add_smul f g a b] with ω h h'
     simp only [Pi.add_apply, h, h']
     ring
 
@@ -276,7 +276,7 @@ theorem comp_quasiMeasurePreserving (hT : IsRandomField T P) {q : Ω' → Ω}
     (hqm : Measurable q) (hq : QuasiMeasurePreserving q P' P) :
     IsRandomField (fun f ω ↦ T f (q ω)) P' where
   measurable f := (hT.measurable f).comp hqm
-  ae_eq_add f g a b := hq.ae (hT.ae_eq_add f g a b)
+  apply_smul_add_smul f g a b := hq.ae (hT.apply_smul_add_smul f g a b)
 
 /-- **Sums of independent random fields.** For random fields `T` over `P` and `T'` over `P'`, the
 sum of independent copies, `(ω, ω') ↦ T f ω + T' f ω'` over `P.prod P'`, is a random field. -/
