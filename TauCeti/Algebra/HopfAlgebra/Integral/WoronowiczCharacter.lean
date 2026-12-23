@@ -466,13 +466,9 @@ theorem woronowiczCharacter_star (z : ℂ) (a : A) :
     LinearMap.intrinsicStar_apply _ a
   have hg : g = (h.woronowiczCharacter z).toLinearMap :=
     h.linearMap_ext fun M _ _ _ _ b hb i j ↦ by
-      have hS : (coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ) =
-          (coefficientMatrix (C := A) b)ᴴ :=
-        left_inv_eq_right_inv (map_antipode_mul_coefficientMatrix b)
-          (Matrix.mem_unitary_iff_conjTranspose.mp hb).2
       have hstar : star (coefficientMatrix (C := A) b i j) =
-          HopfAlgebra.antipode ℂ (coefficientMatrix (C := A) b j i) := by
-        simpa using (congrFun (congrFun hS j) i).symm
+          HopfAlgebra.antipode ℂ (coefficientMatrix (C := A) b j i) :=
+        (antipode_coefficientMatrix_of_mem_unitary b hb j i).symm
       have hadj := congrFun (congrFun
         (h.conjTranspose_map_woronowiczCharacter_star_coefficientMatrix z b hb) i) j
       rw [Matrix.conjTranspose_apply, Matrix.map_apply, Matrix.map_apply] at hadj
