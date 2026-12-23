@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Polynomial.Interlacing.Basic
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Count
 import TauCeti.Data.Multiset.CountLE
@@ -70,18 +71,6 @@ namespace TauCeti
 
 variable {f g : ℝ[X]}
 
-/-- A convex combination of two reals of the same sign is nonzero. -/
-private theorem convexComb_ne_zero {a b : ℝ} (hab : 0 < a * b) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    t * a + (1 - t) * b ≠ 0 := by
-  have hb2 : 0 < b * b := mul_self_pos.2 (right_ne_zero_of_mul hab.ne')
-  have key : 0 < (t * a + (1 - t) * b) * b := by
-    rcases ht.2.lt_or_eq with ht1 | rfl
-    · nlinarith [mul_nonneg ht.1 hab.le, mul_pos (sub_pos.2 ht1) hb2]
-    · nlinarith
-  intro h
-  rw [h, zero_mul] at key
-  exact lt_irrefl 0 key
-
 /-- Along a connected set of parameters `t ∈ [0, 1]` at which `c` is a root of no
 `t • f + (1 - t) • g`, the number of roots greater than `c` is constant. -/
 private theorem countP_lt_roots_smul_add_smul_eq (hdeg : f.natDegree = g.natDegree)
@@ -96,7 +85,8 @@ private theorem countP_lt_roots_smul_add_smul_eq (hdeg : f.natDegree = g.natDegr
       simp only [coeff_add, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
       fun_prop)
     (fun t ht => ((show Continuous fun y : ℝ => y * f.leadingCoeff + (1 - y) * g.leadingCoeff by
-        fun_prop).continuousAt.eventually_ne (convexComb_ne_zero hlc (hS01 ht))).mono
+        fun_prop).continuousAt.eventually_ne (mul_add_mul_ne_zero_of_mul_pos hlc (hS01 ht).1
+        (sub_nonneg.2 (hS01 ht).2) (by simp))).mono
       fun y hy => degree_smul_add_smul hdeg hy)
     (fun t ht => h t (hS01 ht))
     ⟨Ioi c, Iio c, isOpen_Ioi, isOpen_Iio, subset_rfl, subset_rfl,
@@ -122,7 +112,8 @@ private theorem countP_lt_roots_le_add_rootMultiplicity (hdeg : f.natDegree = g.
       (H t).roots.countP (c < ·) = (H t').roots.countP (c < ·) :=
     countP_lt_roots_smul_add_smul_eq hdeg hlc h hS hS01 hc ht ht'
   have hH0 : H t₀ ≠ 0 := fun h0 => by
-    simpa [H, h0] using degree_smul_add_smul hdeg (convexComb_ne_zero hlc (Ioo_subset_Icc_self ht₀))
+    simpa [H, h0] using degree_smul_add_smul hdeg
+      (mul_add_mul_ne_zero_of_mul_pos hlc ht₀.1.le (sub_nonneg.2 ht₀.2.le) (by simp))
   -- an interval `[c₁, c₂]` around `x₀` in which `x₀` is the only root of `H t₀`
   obtain ⟨c₁, c₂, h₁, h₂, hc₁, hc₂, hroots⟩ := exists_Icc_forall_mem_roots_eq hH0 x₀
   -- an interval `[a, b]` around `t₀` on which neither `c₁` nor `c₂` is a root of `H t`
