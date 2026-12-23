@@ -617,6 +617,13 @@ theorem choose_two_right {R : Type*} [Field R] [CharZero R] (x : R) :
   simp [Finset.prod_range_succ]
   ring
 
+/-- The third binomial coefficient over a field of characteristic zero. -/
+theorem choose_three_right {R : Type*} [Field R] [CharZero R] (x : R) :
+    _root_.Ring.choose x 3 = x * (x - 1) * (x - 2) / 6 := by
+  rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
+  simp [Finset.prod_range_succ, Nat.factorial]
+  ring
+
 /-- Over a field of characteristic zero, two steps of the product recursion give
 `(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))`. -/
 theorem choose_add_two_eq {R : Type*} [Field R] [CharZero R] (x : R) (n : ℕ) :
