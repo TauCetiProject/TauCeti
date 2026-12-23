@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.IntegralParameter
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Multiplier
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.LogDeriv
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Integrality of the jets of products of CM theta series
@@ -75,9 +76,7 @@ theorem smul_derivative_logDeriv_mem_substSubring [Algebra ℚ K] (h : L.IsCMLat
     (nsmul_mem (h.taylorSeries_translatedX_mem_substSubring_unitClosedBall hd hsq ι) d))
   -- `d (℘(t) + s₂) = -2 √-d (√-d (℘(t) + s₂) / 2)`.
   have hs : ((√(d : ℝ) : ℂ) * I) ^ 2 = -(d : ℂ) := by
-    rw [mul_pow, I_sq, ← ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-    push_cast
-    ring
+    rw [mul_comm _ I, Complex.I_mul_ofReal_sqrt_sq (Nat.cast_nonneg d), Complex.ofReal_natCast]
   have e' : (d : ℂ) * (℘[L] t + L.sigmaCorrection) = -(((2 : ℕ) : ℂ) * ((√(d : ℝ) : ℂ) * I) *
       ((√(d : ℝ) : ℂ) * I * (℘[L] t + L.sigmaCorrection) / 2)) := by
     linear_combination (℘[L] t + L.sigmaCorrection) * hs
@@ -117,7 +116,7 @@ theorem norm_jetPairing_prod_pow_mul_subst_le_one (h : L.IsCMLattice d t a₁) (
   have hb₀ (j : σ) : MvPowerSeries.constantCoeff (b j) = 0 := by simp [b]
   have hb (j : σ) : HasSubst (b j) := HasSubst.of_constantCoeff_zero (hb₀ j)
   have hYs : HasSubst Y := HasSubst.of_constantCoeff_zero' hY₀
-  -- `Y' = Y₁(Y)` and `d g' = G(Y)` with `Y₁` and `G` over `𝒪`.
+  -- `Y' = Y₁(Y)` and `-d g'' = G(Y)` with `Y₁` and `G` over `𝒪`.
   obtain ⟨Y₁, hY₁⟩ := mem_substSubring_iff.1
     (h.derivative_mem_substSubring_unitClosedBall hd hsq ι (self_mem_substSubring _ hY₀))
   obtain ⟨G, hG⟩ := mem_substSubring_iff.1 (h.smul_derivative_logDeriv_mem_substSubring hd hsq ι)
