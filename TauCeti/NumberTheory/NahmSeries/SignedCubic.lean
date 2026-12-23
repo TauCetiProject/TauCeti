@@ -96,19 +96,14 @@ theorem integralModel_eq {Δ : ℕ} (hΔ : IsUnit (Δ : R)) (hd : 23 ∣ Δ) :
     IsUnit.of_mul_eq_one ⟨_, hi⟩ (Subtype.ext (Ring.mul_inverse_cancel _ hΔ))
   have h23 : IsUnit (23 : B) := by
     simpa using isUnit_of_dvd_unit (Nat.cast_dvd_cast hd) hB
-  have hi23 : Ring.inverse (23 : R) ∈ B := by
-    have e := h23.map_ringInverse B.subtype
-    rw [map_ofNat] at e
-    rw [← e]
-    exact Subtype.property _
+  have hz' : (⟨z, hzB⟩ : B) ^ 3 - ⟨z, hzB⟩ + 1 = 0 := by
+    apply Subtype.ext
+    simpa using hz
   have hR : IsUnit (23 : R) := by simpa using isUnit_of_dvd_unit (Nat.cast_dvd_cast hd) hΔ
   apply le_antisymm
-  · rw [nahmIntegralModel_le_iff, funext (solution_coord hz _), inverse_discriminant hz hR]
-    refine ⟨hi, mul_mem ?_ hi23, fun _ ↦ hzB, fun _ ↦ ?_⟩
-    · exact sub_mem (add_mem (mul_mem (ofNat_mem B _) (pow_mem hzB 2))
-        (mul_mem (ofNat_mem B _) hzB)) (ofNat_mem B _)
-    · rw [coe_inv_unit]
-      exact sub_mem (one_mem B) (pow_mem hzB 2)
+  · refine (nahmIntegralModel.le_iff_exists_solution _ _).mpr ⟨hB, solution hz' h23, ?_⟩
+    ext i
+    simp
   · rw [Subring.closure_le, Set.insert_subset_iff, Set.singleton_subset_iff]
     have hc := nahmIntegralModel.coord_mem (solution hz hR) hΔ 0
     rw [solution_coord, coe_unit] at hc
