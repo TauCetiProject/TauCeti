@@ -199,18 +199,17 @@ attribute [local instance] Comodule.free
 over `D₁ ⊗ D₂` on a finite projective module, corestricted to `B₁ ⊗ B₂`, is an external tensor
 product of finite projective comodules, with matrix coefficients in the images of `D₁` and `D₂`. -/
 theorem isExternalTensorWithCoefficientsIn_corestrict_free (i₁ : D₁ →ₗc[R] B₁) (i₂ : D₂ →ₗc[R] B₂)
-    (K : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (D₁ ⊗[R] D₂)) [Module.Finite R K]
+    (K : Type max u v₁ v₂ w) [AddCommMonoid K] [Module R K] [Module.Finite R K]
     [Module.Projective R K] :
     IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} ((⊤ : Subcoalgebra R D₁).map i₁)
       ((⊤ : Subcoalgebra R D₂).map i₂)
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).obj
-        ((freeOnUnderlying.{u, max v₁ v₂, w} R (D₁ ⊗[R] D₂)).obj K)) := by
+        (of R (D₁ ⊗[R] D₂) (WithConv (Module.Dual R (D₁ ⊗[R] D₂)) ⊗[R] K))) := by
   let M₀ := of R D₁ (WithConv (Module.Dual R D₁) ⊗[R] K)
   let N₀ := of R D₂ (WithConv (Module.Dual R D₂) ⊗[R] ULift.{max v₁ v₂ w} R)
   let e₁ := externalTensorFreeIso R D₁ D₂ K (ULift.{max v₁ v₂ w} R)
   let e₂ := freeIsoOfLinearEquiv R (D₁ ⊗[R] D₂)
     ((ULift.moduleEquiv : ULift.{max v₁ v₂ w} R ≃ₗ[R] R).lTensor K ≪≫ₗ TensorProduct.rid R K)
-  rw [freeOnUnderlying_obj]
   refine .of_externalTensor_iso ((corestrict i₁).obj M₀) ((corestrict i₂).obj N₀) ?_ ?_ ?_
   · exact fun φ m ↦ Subcoalgebra.mem_toSubmodule.mp <| (Subcoalgebra.map_top_toSubmodule i₁).symm ▸
       matrixCoefficient_corestrict_mem_range i₁ M₀ φ m
@@ -237,6 +236,7 @@ theorem isExternalTensorResolution_corestrict_freeResolution (i₁ : D₁ →ₗ
         (freeResolutionAugmentation.{u, max v₁ v₂, w} V)) where
   isExternalTensor_X n := by
     obtain ⟨K, _, _, ⟨e⟩⟩ := exists_freeResolution_X_iso.{u, max v₁ v₂, w} V n
+    rw [freeOnUnderlying_obj] at e
     exact (isExternalTensorWithCoefficientsIn_corestrict_free.{u, v₁, v₂, w} i₁ i₂ K).of_iso
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).mapIso e.symm)
   -- By definition, `corestrict` changes neither the underlying modules nor the underlying functions
@@ -252,29 +252,42 @@ theorem isExternalTensorResolution_corestrict_freeResolution (i₁ : D₁ →ₗ
 
 end FiniteProjective
 
-/-- **Only finitely many weights occur in a resolution by external tensor products with matrix
-coefficients in finitely generated subcoalgebras.** Let `E₁` and `E₂` be finitely generated as
-`R`-modules, and let `K` be a resolution by external tensor products with matrix coefficients in
-`E₁` and `E₂`. For a coalgebra map `f : B₁ ⊗ B₂ → R[G]`, for instance the restriction of functions
-to a split torus with character lattice `G`, there is a finite set `S` of weights which contains the
-weights along `f` of every term of `K`. -/
-theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot {G : Type*}
+/-- Let `E₁` and `E₂` be subcoalgebras of `B₁` and `B₂` which are finitely generated as `R`-modules,
+and let `f : B₁ ⊗ B₂ → R[G]` be a coalgebra map. There is a finite set `S` of weights which contains
+the weights along `f` of every external tensor product of finite projective comodules with matrix
+coefficients in `E₁` and `E₂`. -/
+theorem IsExternalTensorWithCoefficientsIn.exists_finset_forall_weightSpace_eq_bot {G : Type*}
     {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂} (hE₁ : E₁.toSubmodule.FG)
-    (hE₂ : E₂.toSubmodule.FG)
-    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ}
-    {V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
-    (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε)
-    (f : B₁ ⊗[R] B₂ →ₗc[R] MonoidAlgebra R G) :
-    ∃ S : Finset G, ∀ n, ∀ g ∉ S,
-      DiagonalizableGroup.weightSpace (K.X n) f g = ⊥ := by
+    (hE₂ : E₂.toSubmodule.FG) (f : B₁ ⊗[R] B₂ →ₗc[R] MonoidAlgebra R G) :
+    ∃ S : Finset G, ∀ X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂),
+      IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X →
+        ∀ g ∉ S, DiagonalizableGroup.weightSpace X f g = ⊥ := by
   have : Module.Finite R E₁.toSubmodule := Module.Finite.iff_fg.mpr hE₁
   have : Module.Finite R E₂.toSubmodule := Module.Finite.iff_fg.mpr hE₂
   obtain ⟨S, hS⟩ := DiagonalizableGroup.exists_finset_forall_weightSpace_eq_bot f
     (Module.Finite.iff_fg.mp (inferInstance :
       Module.Finite R (LinearMap.range (TensorProduct.mapIncl E₁.toSubmodule E₂.toSubmodule))))
-  refine ⟨S, fun n g hg ↦ ?_⟩
-  have : Module.Projective R (K.X n) := (h.isExternalTensor_X n).projective
-  exact hS (K.X n) (h.isExternalTensor_X n).matrixCoefficient_mem g hg
+  refine ⟨S, fun X hX g hg ↦ ?_⟩
+  have : Module.Projective R X := hX.projective
+  exact hS X hX.matrixCoefficient_mem g hg
+
+/-- **Only finitely many weights occur in resolutions by external tensor products with matrix
+coefficients in finitely generated subcoalgebras.** Let `E₁` and `E₂` be finitely generated as
+`R`-modules. For a coalgebra map `f : B₁ ⊗ B₂ → R[G]`, for instance the restriction of functions to
+a split torus with character lattice `G`, there is a finite set `S` of weights which contains the
+weights along `f` of every term of every resolution by external tensor products with matrix
+coefficients in `E₁` and `E₂`. -/
+theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot {G : Type*}
+    {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂} (hE₁ : E₁.toSubmodule.FG)
+    (hE₂ : E₂.toSubmodule.FG) (f : B₁ ⊗[R] B₂ →ₗc[R] MonoidAlgebra R G) :
+    ∃ S : Finset G,
+      ∀ (K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ)
+        (V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) (ε : K.X 0 ⟶ V),
+        IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε →
+          ∀ n, ∀ g ∉ S, DiagonalizableGroup.weightSpace (K.X n) f g = ⊥ := by
+  obtain ⟨S, hS⟩ := IsExternalTensorWithCoefficientsIn.exists_finset_forall_weightSpace_eq_bot.{
+    u, v₁, v₂, w} hE₁ hE₂ f
+  exact ⟨S, fun K _ _ h n ↦ hS (K.X n) (h.isExternalTensor_X n)⟩
 
 /-- **Morphisms lift to resolutions by external tensor products.** Let `B₁` and `B₂` have split
 finite subcoalgebras. A morphism between comodules over `B₁ ⊗ B₂` which are finite and projective
