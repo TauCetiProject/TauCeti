@@ -81,12 +81,7 @@ example :
 /-- *weakGlobalDimension_freeBooleanRing*: the free Boolean ring `𝔽₂[x_j : j ∈ J] ⧸ (x_j² - x_j)`
 has weak global dimension `0`. It is a Boolean ring, hence von Neumann regular, so every module
 over it is flat, and it is nonzero. -/
-example (J : Type u) : weakGlobalDimension.{u} (FreeBooleanRing J) = 0 := by
-  obtain ⟨d, hd⟩ := WithBot.ne_bot_iff_exists.mp fun h ↦
-    not_subsingleton _ ((weakGlobalDimension_eq_bot_iff (FreeBooleanRing J)).mp h)
-  have h0 := (isVonNeumannRegularRing_iff_weakGlobalDimension_le_zero (FreeBooleanRing J)).mp
-    inferInstance
-  rw [← hd] at h0 ⊢
-  exact le_antisymm h0 (WithBot.coe_le_coe.mpr bot_le)
+example (J : Type u) : weakGlobalDimension.{u} (FreeBooleanRing J) = 0 :=
+  weakGlobalDimension_eq_zero_of_isVonNeumannRegularRing (FreeBooleanRing J)
 
 end TauCeti
