@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.Optimization.ConvexSmooth
+import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
 import TauCeti.Analysis.Optimization.LipschitzSmooth.Integrability
 import TauCeti.Analysis.Optimization.SubgradientMethod
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
@@ -45,6 +47,17 @@ below by `m`: with a constant step `0 < η`, `η * K ≤ 1`, the average of
 `E[‖∇ f (x n)‖ ^ 2]` over the first `N ≥ 1` iterates is at most
 `2 * (E[f (x 0)] - m) / (η * N) + K * η * σ ^ 2`.
 
+For a `μ`-strongly convex `K`-smooth `f` with `0 < μ` and minimizer `x⋆`, a gradient step with
+`0 ≤ η` and `η * K ≤ 1` contracts the squared distance to `x⋆` by the factor `1 - η * μ`, so
+
+`E[‖x (n + 1) - x⋆‖ ^ 2] ≤ (1 - η n * μ) * E[‖x n - x⋆‖ ^ 2] + η n ^ 2 * σ ^ 2`.
+
+With a constant step `η` this bounds `E[‖x n - x⋆‖ ^ 2]` by a geometrically decaying term
+`(1 - η * μ) ^ n * E[‖x 0 - x⋆‖ ^ 2]` plus the residual `η * σ ^ 2 / μ`; the first term decays only
+for `0 < η`, and `η = 0` gives no decay. With the steps `2 / (μ * (n + n₀))`, `2 * K / μ ≤ n₀`,
+it gives the rate `O(1 / n)`. For `0 < μ` the iterates are automatically square integrable,
+because the oracles are (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`).
+
 ## Main definitions
 
 * `TauCeti.IsSGD`: `x` are the iterates of stochastic gradient descent on `f` driven by the
@@ -54,8 +67,12 @@ below by `m`: with a constant step `0 < η`, `η * K ≤ 1`, the average of
 
 * `TauCeti.IsSGD.of_indep_noise`: gradients perturbed by independent centred noise of variance at
   most `σ ^ 2` form such an oracle.
+* `TauCeti.IsSGD.of_deterministic`, `TauCeti.IsSGD.oracle_ae_eq_gradient`: gradient descent is
+  stochastic gradient descent with `σ = 0`, and conversely with `σ = 0` the oracle is almost surely
+  the gradient.
 * `TauCeti.IsSGD.memLp_iterate`, `TauCeti.IsSGD.memLp_gradient`,
-  `TauCeti.IsSGD.integrable_apply_iterate`: integrability along the iterates.
+  `TauCeti.IsSGD.integrable_norm_iterate_sub_sq`, `TauCeti.IsSGD.integrable_apply_iterate`:
+  integrability along the iterates.
 * `TauCeti.IsSGD.condExp_norm_sub_smul_oracle_sq`: the exact conditional mean square of a step
   from a known point along a multiple of the oracle, as a squared mean plus a variance.
 * `TauCeti.IsSGD.condExp_apply_succ_le`: the one-step bound for smooth functions.
@@ -64,11 +81,19 @@ below by `m`: with a constant step `0 < η`, `η * K ≤ 1`, the average of
 * `TauCeti.IsSGD.condExp_norm_succ_sub_sq_le`: the one-step bound for convex differentiable
   functions.
 * `TauCeti.sgd_nonconvex_rate`: the rate for nonconvex smooth functions.
+* `TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_of_strongConvexOn`,
+  `TauCeti.IsSGD.integral_norm_succ_sub_sq_le_of_strongConvexOn`: the one-step bound for strongly
+  convex smooth functions, conditionally and in expectation.
+* `TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`: for strongly convex `f` the iterates are in
+  `L²` without assumptions on `x 0`.
+* `TauCeti.sgd_strongConvex_constant_rate`, `TauCeti.sgd_strongConvex_rate`: the rates for strongly
+  convex smooth functions with a constant step and with decreasing steps.
 
 ## References
 
 * L. Bottou, F. E. Curtis and J. Nocedal, *Optimization methods for large-scale machine learning*,
-  SIAM Rev. 60 (2018), 223–311, Lemmas 4.2 and 4.4.
+  SIAM Rev. 60 (2018), 223–311, Lemmas 4.2 and 4.4, and Theorems 4.6 and 4.7 (rates of the same
+  shape for strongly convex functions, with other constants).
 * S. Ghadimi and G. Lan, *Stochastic first- and zeroth-order methods for nonconvex stochastic
   programming*, SIAM J. Optim. 23 (2013), 2341–2368, Theorem 2.1.
 -/
@@ -181,12 +206,46 @@ theorem memLp_iterate (h : IsSGD ℱ P f η σ x g) (hx : MemLp (x 0) 2 P) (n : 
     rw [funext (h.step n)]
     exact ih.sub ((h.memLp_oracle n).const_smul (η n))
 
+/-- The squared distance of an iterate started in `L²` to a fixed point is integrable. -/
+theorem integrable_norm_iterate_sub_sq [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
+    (hx : MemLp (x 0) 2 P) (u : E) (n : ℕ) :
+    Integrable (fun ω ↦ ‖x n ω - u‖ ^ 2) P :=
+  ((h.memLp_iterate hx n).sub (memLp_const u)).integrable_norm_pow two_ne_zero
+
 /-- The values of a `K`-smooth function along stochastic gradient descent started in `L²` are
 integrable. -/
 theorem integrable_apply_iterate [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
     (hf : LipschitzSmoothWith ℝ K f) (hx : MemLp (x 0) 2 P) (n : ℕ) :
     Integrable (fun ω ↦ f (x n ω)) P :=
   hf.integrable_comp (h.memLp_iterate hx n)
+
+/-- **Deterministic iterations.** A deterministic sequence with
+`y (n + 1) = y n - η n • ∇ f (y n)`, that is gradient descent with step sizes `η n`, is stochastic
+gradient descent driven by the exact oracle `∇ f (y n)` with variance bound `σ = 0`, on any finite
+measure space and for any filtration. -/
+theorem of_deterministic [IsFiniteMeasure P] {y : ℕ → E}
+    (hy : ∀ n, y (n + 1) = y n - η n • ∇ f (y n)) :
+    IsSGD ℱ P f η 0 (fun n _ ↦ y n) fun n _ ↦ ∇ f (y n) where
+  step n _ := hy n
+  adapted _ := stronglyMeasurable_const
+  measurable_oracle _ := stronglyMeasurable_const
+  integrable_sq _ := integrable_const _
+  unbiased n := .of_eq (condExp_const (ℱ.le n) _)
+  variance n := by
+    simp only [sub_self, norm_zero]
+    rw [condExp_const (ℱ.le n)]
+
+/-- **Variance zero.** If the conditional variance of the oracle is at most `0`, the oracle is
+almost surely the exact gradient `∇ f (x n)`, so that each step is almost surely a gradient step. -/
+theorem oracle_ae_eq_gradient [SigmaFiniteFiltration P ℱ] (h : IsSGD ℱ P f η 0 x g) (n : ℕ) :
+    g n =ᵐ[P] fun ω ↦ ∇ f (x n ω) := by
+  have hint : ∫ ω, ‖g n ω - ∇ f (x n ω)‖ ^ 2 ∂P = 0 := by
+    refine le_antisymm ?_ (integral_nonneg fun _ ↦ sq_nonneg _)
+    rw [← integral_condExp (ℱ.le n)]
+    exact integral_nonpos_of_ae <| (h.variance n).trans_eq <| .of_eq <| funext fun _ ↦ by simp
+  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+    (h.integrable_noise_sq n)).1 hint] with ω hω
+  simpa [sub_eq_zero] using hω
 
 /-! ### One-step bounds -/
 
@@ -365,5 +424,144 @@ theorem sgd_nonconvex_rate [IsProbabilityMeasure P] {m η : ℝ}
   rw [← sub_le_iff_le_add, le_div_iff₀ (by positivity)]
   field_simp
   linear_combination hsum
+
+/-! ### Strongly convex functions -/
+
+namespace IsSGD
+
+variable {μ : ℝ} {xstar : E}
+
+/-- **The one-step bound for strongly convex functions.** Let `f` be `μ`-strongly convex and
+`K`-smooth with `0 ≤ μ` and minimizer `xstar`. For a step size with `0 ≤ η n` and
+`η n * K ≤ 1`, one step of stochastic gradient descent started in `L²` satisfies
+`E[‖x (n + 1) - xstar‖ ^ 2 | ℱ n] ≤ (1 - η n * μ) * ‖x n - xstar‖ ^ 2 + η n ^ 2 * σ ^ 2`. -/
+theorem condExp_norm_succ_sub_sq_le_of_strongConvexOn [IsFiniteMeasure P]
+    (h : IsSGD ℱ P f η σ x g) (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (hx : MemLp (x 0) 2 P) {n : ℕ}
+    (hη : 0 ≤ η n) (hηK : η n * K ≤ 1) :
+    P[fun ω ↦ ‖x (n + 1) ω - xstar‖ ^ 2 | ℱ n] ≤ᵐ[P] fun ω ↦
+      (1 - η n * μ) * ‖x n ω - xstar‖ ^ 2 + η n ^ 2 * σ ^ 2 := by
+  filter_upwards [h.condExp_norm_succ_sub_sq_le_gradientStep hx xstar n] with ω hω
+  grw [hω, hs.norm_gradientStep_sub_sq_le hμ hf hmin hη hηK]
+
+/-- The one-step bound for strongly convex functions in expectation:
+`E[‖x (n + 1) - xstar‖ ^ 2] ≤ (1 - η n * μ) * E[‖x n - xstar‖ ^ 2] + η n ^ 2 * σ ^ 2`. -/
+theorem integral_norm_succ_sub_sq_le_of_strongConvexOn [IsProbabilityMeasure P]
+    (h : IsSGD ℱ P f η σ x g) (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (hx : MemLp (x 0) 2 P) {n : ℕ}
+    (hη : 0 ≤ η n) (hηK : η n * K ≤ 1) :
+    ∫ ω, ‖x (n + 1) ω - xstar‖ ^ 2 ∂P ≤
+      (1 - η n * μ) * (∫ ω, ‖x n ω - xstar‖ ^ 2 ∂P) + η n ^ 2 * σ ^ 2 := by
+  have hD := (h.integrable_norm_iterate_sub_sq hx xstar n).const_mul (1 - η n * μ)
+  have hle := integral_mono_ae integrable_condExp (hD.add (integrable_const _))
+    (h.condExp_norm_succ_sub_sq_le_of_strongConvexOn hμ hs hf hmin hx hη hηK)
+  rw [integral_condExp (ℱ.le n)] at hle
+  refine hle.trans_eq ?_
+  rw [integral_add' hD (integrable_const _), integral_const_mul, integral_const, probReal_univ,
+    one_smul]
+
+/-- For a `μ`-strongly convex differentiable function with `0 < μ`, every iterate of stochastic
+gradient descent is in `L²`, with no assumption on the starting point:
+`μ * ‖x n‖ ≤ ‖∇ f (x n) - ∇ f 0‖`, and the gradients are in `L²`. -/
+theorem memLp_iterate_of_strongConvexOn [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g)
+    (hμ : 0 < μ) (hs : StrongConvexOn Set.univ μ f) (hf : Differentiable ℝ f) (n : ℕ) :
+    MemLp (x n) 2 P := by
+  have hle (y : E) : ‖y‖ ≤ ‖μ⁻¹ • (∇ f y - ∇ f 0)‖ := by
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le), ← div_eq_inv_mul, le_div_iff₀' hμ]
+    simpa using hs.mul_norm_sub_le_norm_gradient_sub (Set.mem_univ y) (Set.mem_univ 0) (hf y)
+      (hf 0)
+  exact (((h.memLp_gradient n).sub (memLp_const (∇ f 0))).const_smul μ⁻¹).of_le
+    ((h.adapted n).mono (ℱ.le n)).aestronglyMeasurable (Eventually.of_forall fun ω ↦ hle (x n ω))
+
+end IsSGD
+
+variable {μ : ℝ} {xstar : E}
+
+/-- **The rate of stochastic gradient descent with a constant step on a strongly convex
+function.** Let `f` be `μ`-strongly convex and `K`-smooth with `0 < μ` and minimizer `xstar`.
+With a constant step size `0 ≤ η`, `η * K ≤ 1`, stochastic gradient descent satisfies
+`E[‖x n - xstar‖ ^ 2] ≤ (1 - η * μ) ^ n * E[‖x 0 - xstar‖ ^ 2] + η * σ ^ 2 / μ`: an upper bound by
+a term decaying geometrically for `0 < η` plus the residual `η * σ ^ 2 / μ`. For `η = 0` the
+bound does not decay. -/
+theorem sgd_strongConvex_constant_rate [IsProbabilityMeasure P] {η : ℝ}
+    (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hμ : 0 < μ) (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * K ≤ 1)
+    (n : ℕ) :
+    ∫ ω, ‖x n ω - xstar‖ ^ 2 ∂P ≤
+      (1 - η * μ) ^ n * (∫ ω, ‖x 0 ω - xstar‖ ^ 2 ∂P) + η * σ ^ 2 / μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h0 (m : ℕ) (ω : Ω) : x m ω = xstar := Subsingleton.elim _ _
+    simp only [h0, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      integral_zero, mul_zero, zero_add]
+    positivity
+  have hx := h.memLp_iterate_of_strongConvexOn hμ hs hf.differentiable 0
+  have hq : 0 ≤ 1 - η * μ := sub_nonneg.2 <|
+    (mul_le_mul_of_nonneg_left (hs.le_of_lipschitzSmoothWith hf Set.nontrivial_univ) hη).trans hηK
+  induction n with
+  | zero => simp only [pow_zero, one_mul, le_add_iff_nonneg_right]; positivity
+  | succ n ih =>
+    -- The noise floor is a fixed point of `E ↦ (1 - η * μ) * E + η ^ 2 * σ ^ 2`.
+    calc ∫ ω, ‖x (n + 1) ω - xstar‖ ^ 2 ∂P
+        ≤ (1 - η * μ) * (∫ ω, ‖x n ω - xstar‖ ^ 2 ∂P) + η ^ 2 * σ ^ 2 :=
+          h.integral_norm_succ_sub_sq_le_of_strongConvexOn hμ.le hs hf hmin hx hη hηK
+      _ ≤ (1 - η * μ) * ((1 - η * μ) ^ n * (∫ ω, ‖x 0 ω - xstar‖ ^ 2 ∂P) + η * σ ^ 2 / μ) +
+          η ^ 2 * σ ^ 2 := by gcongr
+      _ = _ := by field_simp; ring
+
+/-- **The rate of stochastic gradient descent with decreasing steps on a strongly convex
+function.** Let `f` be `μ`-strongly convex and `K`-smooth with `0 < μ` and minimizer `xstar`, and
+let `n₀` be a natural number with `2 * K / μ ≤ n₀`. With the step sizes `2 / (μ * (n + n₀))`,
+stochastic gradient descent satisfies
+`E[‖x n - xstar‖ ^ 2] ≤ max (n₀ * E[‖x 0 - xstar‖ ^ 2]) (4 * σ ^ 2 / μ ^ 2) / (n + n₀)`. -/
+theorem sgd_strongConvex_rate [IsProbabilityMeasure P] {n₀ : ℕ}
+    (h : IsSGD ℱ P f (fun n ↦ 2 / (μ * (n + n₀))) σ x g) (hμ : 0 < μ)
+    (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hmin : ∀ y, f xstar ≤ f y) (hn₀ : 2 * K / μ ≤ n₀) (n : ℕ) :
+    ∫ ω, ‖x n ω - xstar‖ ^ 2 ∂P ≤
+      max (n₀ * ∫ ω, ‖x 0 ω - xstar‖ ^ 2 ∂P) (4 * σ ^ 2 / μ ^ 2) / (n + n₀) := by
+  set v := max (n₀ * ∫ ω, ‖x 0 ω - xstar‖ ^ 2 ∂P) (4 * σ ^ 2 / μ ^ 2)
+  have hη (k : ℕ) : 0 ≤ 2 / (μ * (k + n₀)) := by positivity
+  have hηK (k : ℕ) : 2 / (μ * (k + n₀)) * K ≤ 1 := by
+    rw [div_mul_eq_mul_div]
+    exact div_le_one_of_le₀
+      ((div_le_iff₀' hμ).mp (hn₀.trans (le_add_of_nonneg_left k.cast_nonneg))) (by positivity)
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have h0 (m : ℕ) (ω : Ω) : x m ω = xstar := Subsingleton.elim _ _
+    simp only [h0, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      integral_zero]
+    exact div_nonneg ((le_max_right _ _).trans' (by positivity)) (by positivity)
+  have hx := h.memLp_iterate_of_strongConvexOn hμ hs hf.differentiable 0
+  -- Every step satisfies `η k * μ ≤ 1`, that is, `2 ≤ k + n₀`, since `μ ≤ K`.
+  have ha (k : ℕ) : 2 ≤ (k : ℝ) + n₀ := by
+    have h2 : 2 ≤ 2 * K / μ := by
+      rw [le_div_iff₀ hμ]
+      linarith [hs.le_of_lipschitzSmoothWith hf Set.nontrivial_univ]
+    linarith [k.cast_nonneg (α := ℝ)]
+  have hv : 0 ≤ v := (le_max_right _ _).trans' (by positivity)
+  induction n with
+  | zero =>
+    have h0 := ha 0
+    simp only [CharP.cast_eq_zero, zero_add] at h0 ⊢
+    rw [le_div_iff₀ (by linarith), mul_comm]
+    exact le_max_left _ _
+  | succ n ih =>
+    set a : ℝ := n + n₀
+    have ha2 : 2 ≤ a := ha n
+    have hstep :=
+      h.integral_norm_succ_sub_sq_le_of_strongConvexOn hμ.le hs hf hmin hx (hη n) (hηK n)
+    have h1 : 1 - 2 / (μ * a) * μ = (a - 2) / a := by field_simp
+    have h2 : (2 / (μ * a)) ^ 2 * σ ^ 2 = 4 * σ ^ 2 / μ ^ 2 / a ^ 2 := by field_simp; ring
+    rw [h1, h2] at hstep
+    have hw : 4 * σ ^ 2 / μ ^ 2 / a ^ 2 ≤ v / a ^ 2 := by gcongr; exact le_max_right _ _
+    have : 0 ≤ (a - 2) / a := div_nonneg (by linarith) (by linarith)
+    -- The bound `v / a` improves to `v * (a - 1) / a ^ 2 ≤ v / (a + 1)`.
+    calc ∫ ω, ‖x (n + 1) ω - xstar‖ ^ 2 ∂P
+        ≤ (a - 2) / a * (v / a) + v / a ^ 2 := by
+          grw [hstep, hw, ih]
+      _ ≤ v / (a + 1) := by
+          rw [div_mul_div_comm, ← sq, ← add_div, div_le_div_iff₀ (by positivity)
+            (by positivity)]
+          nlinarith
+      _ = v / (↑(n + 1) + n₀) := by rw [Nat.cast_succ, add_right_comm]
 
 end TauCeti

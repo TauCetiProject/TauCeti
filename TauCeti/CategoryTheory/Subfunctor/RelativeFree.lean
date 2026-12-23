@@ -34,6 +34,8 @@ triple `(V, U, W)`: the case `u = U.ι` of `CategoryTheory.Subfunctor.shortExact
   the induced morphism, characterized on the cokernel projection.
 * `CategoryTheory.Subfunctor.relativeFreeMap_id`, `CategoryTheory.Subfunctor.relativeFreeMap_comp`:
   functoriality for maps of pairs `(V', U') ⟶ (V, U)`.
+* `CategoryTheory.Subfunctor.relativeFreeMap_eq_zero_of_range_le`: the induced morphism vanishes
+  if `u` lands in `U`.
 * `CategoryTheory.Subfunctor.shortExact_relativeFreeMap`: for `u : V' ⟶ V` injective off `u⁻¹ U`
   (e.g. a monomorphism), the sequence
   `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact.
@@ -98,17 +100,22 @@ lemma relativeFreeMap_comp {V'' V' V : C ⥤ Type w} (U'' : Subfunctor V'') (U' 
         (by simpa only [preimage_comp] using h₁.trans (U'.preimage_mono h₂ v)) :=
   (cancel_epi (cokernel.π _)).1 (by simp [Functor.whiskerRight_comp])
 
+/-- If `u : V' ⟶ V` lands in `U`, the induced map `ℤ[V'] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is zero. -/
+lemma relativeFreeMap_eq_zero_of_range_le {V' V : C ⥤ Type w} (U' : Subfunctor V')
+    (U : Subfunctor V) (u : V' ⟶ V) (h : U' ≤ U.preimage u) (hu : range u ≤ U) :
+    U'.relativeFreeMap U u h = 0 := by
+  refine (cancel_epi (cokernel.π _)).1 ?_
+  rw [π_comp_relativeFreeMap, comp_zero, ← lift_ι u hu, Functor.whiskerRight_comp,
+    Category.assoc, cokernel.condition, comp_zero]
+
 /-- The composite `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U]` vanishes. -/
 @[reassoc (attr := simp high)]
 lemma relativeFreeMap_comp_relativeFreeMap_range_sup_eq_zero {V' V : C ⥤ Type w}
     (U : Subfunctor V) (u : V' ⟶ V) :
     (U.preimage u).relativeFreeMap U u le_rfl ≫
       U.relativeFreeMap (range u ⊔ U) (𝟙 V) (le_sup_right.trans (preimage_id _).ge) = 0 := by
-  refine (cancel_epi (cokernel.π _)).1 ?_
-  simp only [relativeFreeMap_comp, π_comp_relativeFreeMap, Category.comp_id, comp_zero]
-  have hu := congrArg (Functor.whiskerRight · AddCommGrpCat.free)
-    (lift_ι u (le_sup_left : range u ≤ range u ⊔ U))
-  rw [← hu, Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
+  simp only [relativeFreeMap_comp, Category.comp_id]
+  exact relativeFreeMap_eq_zero_of_range_le _ _ _ _ le_sup_left
 
 /-- For `U : Subfunctor V` and `u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a monomorphism), the
 sequence `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact. -/

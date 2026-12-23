@@ -27,6 +27,10 @@ for their Petersson products over `Γ_V \ G(s)` (`TauCeti.adelicUnitaryGroup.pet
 * `TauCeti.FramedHermitianSpace.petersson_infiniteConv_infiniteConv`: for forms `F`, `F'` of
   type `e` and integrable `α`, `β` on `G_∞(s)`,
   `⟨R(α)F, R(β)F'⟩ = (∫∫ conj α(x) β(y) conj e(x⁻¹y) / e(1) dx dy) ⟨F, F'⟩`.
+* `TauCeti.FramedHermitianSpace.integral_infiniteConv_mul_infiniteConv`: for a form `F` of type
+  `conj e`, a form `F'` of type `e` and integrable `α`, `β` on `G_∞(s)`,
+  `∫ R(α)F · R(β)F' = (∫∫ α(x) β(y) conj e(x⁻¹y) / e(1) dx dy) ∫ F F'`. Unlike in the formula for
+  the Petersson product, neither `α` nor `F` is conjugated.
 
 ## Attribution
 
@@ -36,7 +40,11 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.Space.IsForm.realConv_translate`, `New.Space.IsForm.petersson_real_translate` and
 `New.Space.IsForm.petersson_realConv_realConv`. There `e` is a cusp kernel for the Haar measure;
 here it is any idempotent kernel for a left and inversion invariant measure `μ'`, and the
-measures are parameters.
+measures are parameters. The pairing without conjugation is adapted from
+`New.Exchange.exists_integral_realConv_mul_realConv` in `src/Lib/Weil/Seesaw.lean` of the community
+Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
+`bc0e48a9c6`, Apache 2.0), which descends from grh-lean; there the factor is not part of the
+statement.
 -/
 
 public section
@@ -136,5 +144,23 @@ theorem petersson_infiniteConv_infiniteConv (he : IsIdempotentKernel e μ')
         simp only [htr]
     _ = _ := by
         simp only [← integral_const_mul, ← integral_mul_const, mul_assoc]
+
+/-- **The pairing of convolutions of forms of conjugate types**: for an idempotent kernel `e`, a
+form `F` of type `conj e`, a form `F'` of type `e` and integrable `α`, `β` on `G_∞(s)`,
+`∫ R(α)F · R(β)F' = (∫∫ α(x) β(y) conj e(x⁻¹y) / e(1) dx dy) ∫ F F'`. The first factor on the right
+does not depend on `F` and `F'`. -/
+theorem integral_infiniteConv_mul_infiniteConv (he : IsIdempotentKernel e μ')
+    {F F' : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType μ' (star e))
+    (hF' : F' ∈ V.formsOfType μ' e) {α β : infiniteAdelicUnitaryGroup E s → ℂ}
+    (hα : Integrable α μ') (hβ : Integrable β μ') :
+    ∫ g, infiniteConv μ' α F g * infiniteConv μ' β F' g ∂V.rationalPoints.cutoffMeasure μ =
+      (∫ x, ∫ y, α x * β y * (conj (e (x⁻¹ * y)) / e 1) ∂μ' ∂μ') *
+        ∫ g, F g * F' g ∂V.rationalPoints.cutoffMeasure μ := by
+  have hα' : Integrable (star α) μ' := by
+    simpa [Pi.star_def] using Complex.conjCLE.toContinuousLinearMap.integrable_comp hα
+  -- The pairing is the Petersson product with the conjugate of the first factor.
+  have h := petersson_infiniteConv_infiniteConv (μ := μ) he
+    (star_mem_formsOfType (star_star e).symm hF) hF' hα' hβ
+  simpa [petersson_def, infiniteConv_star_star] using h
 
 end TauCeti.FramedHermitianSpace

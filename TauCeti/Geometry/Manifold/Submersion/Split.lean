@@ -420,7 +420,7 @@ open neighbourhood of `x` and has surjective derivative at `x` has the submersio
 theorem _root_.ContDiffOn.isSubmersionAt_of_surjective_fderiv {U : Set E}
     (hf : ContDiffOn 𝕜 n f U) (hU : IsOpen U) (hxU : x ∈ U) (hn : 1 ≤ n)
     (hs : Surjective (fderiv 𝕜 f x)) : IsSubmersionAt 𝓘(𝕜, E) 𝓘(𝕜, F) n f x := by
-  have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective (fderiv 𝕜 f x : E →ₗ[𝕜] F) hs
+  have : FiniteDimensional 𝕜 F := (isRegularPoint_iff_surjective_fderiv.2 hs).finiteDimensional
   exact (ContMDiffOn.isSubmersionAtOfComplement_of_surjective_mfderiv
     (contMDiffOn_iff_contDiffOn.2 hf) hU hxU hn
     (isRegularPoint_iff.1 (isRegularPoint_iff_surjective_fderiv.2 hs))).isSubmersionAt

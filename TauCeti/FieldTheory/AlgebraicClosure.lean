@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LinearDisjoint
 import Mathlib.Algebra.AlgebraicCard
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
+import Mathlib.FieldTheory.LinearDisjoint
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
@@ -68,9 +69,13 @@ closure of `K`, and Mathlib's `IntermediateField.LinearDisjoint.isDomain`.
   algebraically closed field `L` over `k`, then `k` is integrally closed in the commutative
   `k`-algebra `A` (and `algebraicClosure k K = ⊥` when `K` is a field).
 * `TauCeti.isDomain_tensorProduct_of_isIntegrallyClosedIn`: exact constants give a domain after
-  a separable algebraic extension of scalars.
+  a separable algebraic extension of scalars, and
+  `TauCeti.isField_tensorProduct_of_isIntegrallyClosedIn`: this domain is a field.
 * `TauCeti.countable_algebraicClosure`: the relative algebraic closure of a countable field is
   countable.
+* `TauCeti.integralClosure_eq_map_integralClosure_algebraicClosure`: for fields `k ⊆ K` over a
+  ring `R`, the integral closure of `R` in `K` is the integral closure of `R` in
+  `algebraicClosure k K`, read in `K`.
 * `TauCeti.isAlgebraic_rat_algebraicClosure`: the algebraic closure of `ℚ` in a field `K` is
   algebraic over `ℚ` for the `ℚ`-algebra structure `DivisionRing.toRatAlgebra` that instance
   search finds on it, which differs from the intermediate field's own structure.
@@ -171,6 +176,13 @@ theorem isDomain_tensorProduct_of_isIntegrallyClosedIn (hex : IsIntegrallyClosed
   exact ((Algebra.TensorProduct.congr e.equivFieldRange.symm (AlgEquiv.refl : K ≃ₐ[k] K)).trans
     (Algebra.TensorProduct.comm k L K)).symm.toMulEquiv.isDomain
 
+/-- A field with exact constants stays a field after extending scalars by a separable algebraic
+extension of the constants. -/
+theorem isField_tensorProduct_of_isIntegrallyClosedIn (hex : IsIntegrallyClosedIn k K)
+    (L : Type*) [Field L] [Algebra k L] [Algebra.IsSeparable k L] : IsField (K ⊗[k] L) :=
+  have := isDomain_tensorProduct_of_isIntegrallyClosedIn hex L
+  Algebra.TensorProduct.isField_of_isAlgebraic k K L (.inr inferInstance)
+
 /-- If `A ⊗[k] L` is a domain for some algebraically closed field `L` over `k`, then `k` is
 integrally closed in the commutative `k`-algebra `A`. -/
 theorem isIntegrallyClosedIn_of_isDomain_tensorProduct {k A : Type*} [Field k] [CommRing A]
@@ -220,5 +232,26 @@ on it rather than its own, so Mathlib's `algebraicClosure.isAlgebraic` does not 
 instance isAlgebraic_rat_algebraicClosure : Algebra.IsAlgebraic ℚ (algebraicClosure ℚ K) := by
   have h := algebraicClosure.isAlgebraic (F := ℚ) (E := K)
   rwa [Subsingleton.elim (algebraicClosure ℚ K).algebra' DivisionRing.toRatAlgebra] at h
+
+end TauCeti
+
+namespace TauCeti
+
+variable (R k K : Type*) [CommRing R] [Field k] [Field K] [Algebra R k] [Algebra k K]
+  [Algebra R K] [IsScalarTower R k K]
+
+/-- For a tower `R → k → K` with `k` and `K` fields, every element of `K` integral over `R` is
+algebraic over `k`, so the integral closure of `R` in `K` is the image in `K` of the integral
+closure of `R` in the relative algebraic closure `algebraicClosure k K`. -/
+theorem integralClosure_eq_map_integralClosure_algebraicClosure :
+    integralClosure R K = (integralClosure R (algebraicClosure k K)).map
+      ((algebraicClosure k K).val.restrictScalars R) := by
+  ext x
+  rw [mem_integralClosure_iff, Subalgebra.mem_map]
+  refine ⟨fun hx ↦ ⟨⟨x, mem_algebraicClosure_iff'.2 hx.tower_top⟩, ?_, rfl⟩, ?_⟩
+  · exact (isIntegral_algHom_iff ((algebraicClosure k K).val.restrictScalars R)
+      Subtype.val_injective).1 hx
+  · rintro ⟨y, hy, rfl⟩
+    exact hy.map _
 
 end TauCeti

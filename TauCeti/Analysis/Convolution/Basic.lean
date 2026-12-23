@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Group.Prod
 
@@ -35,6 +36,10 @@ convolution against a scalar kernel `ρ : G → 𝕜`: `ρ ⋆ (L ∘ f) = L (ρ
 `ρ ⋆ f` exists (`ContinuousLinearMap.convolution_lsmul_comp_comm`). This is the convolution form
 of `ContinuousLinearMap.integral_comp_comm`. It lets a mollification be moved through a continuous
 linear map, for instance to mollify the image of a function in a dual space.
+
+Convolution with a scalar kernel also preserves closed linear constraints: if `f` takes values
+almost everywhere in a closed submodule `C`, then `ρ ⋆ f` takes values in `C` everywhere, for every
+scalar kernel `ρ` (`MeasureTheory.convolution_mem_of_ae_mem`).
 
 Mollification by a nonnegative real kernel `ρ` of integral `1` supported in `ball 0 R` preserves
 one-sided bounds: a lower (upper) bound on `g` over `ball x₀ R` is a lower (upper) bound on
@@ -110,6 +115,8 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   measure-preserving additive equivalence `e`.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
+* `MeasureTheory.convolution_mem_of_ae_mem`: if `f` lies almost everywhere in a closed submodule,
+  then `ρ ⋆ f` lies in it everywhere.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
 * `MeasureTheory.le_convolution_lsmul_of_forall_le` and
   `MeasureTheory.convolution_lsmul_le_of_forall_le`: one-sided bounds on a ball pass to the
@@ -145,6 +152,9 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
 * `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_left_comp_sub`: the same
   identity with the pairing moved onto a locally integrable kernel,
   `∫ ψ (K ⋆ g) = ∫ g(t) (∫ ψ(x) K(x - t) dx) dt`.
+* `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_comp_add` and
+  `MeasureTheory.integrable_mul_integral_mul_comp_add`: the same identity written with translates
+  of `ψ`, `∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(y + t) u(y) dy) dt`, and integrability of its right side.
 * `MeasureTheory.setIntegral_ball_eq_convolution`: the integral over `ball x r` is the
   convolution with the indicator of `ball 0 r`, evaluated at `x`.
 * `MeasureTheory.integral_mul_setIntegral_ball_eq`: the Fubini identity
@@ -394,6 +404,20 @@ theorem MeasurePreserving.convolution_eq_integral_comp {f f₀ : G → E} {g : G
   simp only [hx]
 
 end MeasurePreserving
+
+/-- **Convolution preserves a closed linear constraint.** If a function `f` takes values almost
+everywhere in a closed submodule `C`, then its convolution `ρ ⋆ f` with any scalar kernel `ρ` takes
+values in `C` at every point. At a point where the convolution integrand is not integrable, or if
+`F` is not complete, the convolution is `0`. -/
+theorem convolution_mem_of_ae_mem {𝕜 G F : Type*} [RCLike 𝕜] [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd₂ G] [MeasurableNeg G] {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] (ρ : G → 𝕜) {C : Submodule 𝕜 F}
+    (hC : IsClosed (C : Set F)) {f : G → F} (hfC : ∀ᵐ s ∂μ, f s ∈ C) (t : G) :
+    (ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) t ∈ C := by
+  rw [convolution_def]
+  refine integral_mem_of_isClosed hC ?_
+  filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant μ t).ae hfC] with s hs
+  exact C.smul_mem (ρ s) hs
 
 end MeasureTheory
 
@@ -742,6 +766,34 @@ theorem integral_mul_convolution_eq_integral_mul_integral_left_comp_sub [SFinite
   rw [convolution_symm (lsmul ℝ ℝ) (by ext; simp)]
   exact integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc hg hgc
     (hK.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _
+
+/-- For a bounded a.e.-strongly measurable `ψ` and integrable `ρ` and `u`, the function
+`t ↦ ρ t * ∫ ψ(y + t) u(y) dy` pairing `u` with the translates of `ψ` is integrable. -/
+theorem integrable_mul_integral_mul_comp_add [SFinite μ] [μ.IsAddRightInvariant] {ψ ρ u : G → ℝ}
+    (hψ : AEStronglyMeasurable ψ μ) {C : ℝ} (hC : ∀ x, ‖ψ x‖ ≤ C) (hρ : Integrable ρ μ)
+    (hu : Integrable u μ) :
+    Integrable (fun t ↦ ρ t * ∫ y, ψ (y + t) * u y ∂μ) μ := by
+  have hprod := (hρ.convolution_integrand (lsmul ℝ ℝ) hu).bdd_mul (hψ.comp_fst (ν := μ))
+    (.of_forall fun p ↦ hC p.1)
+  refine hprod.integral_prod_right.congr (.of_forall fun t ↦ ?_)
+  have htr : ∫ x, ψ x * u (x - t) ∂μ = ∫ y, ψ (y + t) * u y ∂μ := by
+    simpa using (integral_add_right_eq_self (μ := μ) (fun x ↦ ψ x * u (x - t)) t).symm
+  simp only [lsmul_apply, smul_eq_mul]
+  rw [← htr, ← integral_const_mul]
+  exact integral_congr_ae (.of_forall fun x ↦ by ring)
+
+/-- **Pairing a convolution with a test function, by translates.** For a continuous compactly
+supported `ψ`, an integrable compactly supported kernel `ρ` and a locally integrable `u`, Fubini
+gives `∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(y + t) u(y) dy) dt`: the pairing with the convolution averages the
+pairings of `u` with the translates of `ψ`. -/
+theorem integral_mul_convolution_eq_integral_mul_integral_comp_add [SFinite μ]
+    [μ.IsAddRightInvariant] {ψ ρ u : G → ℝ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
+    (hρ : Integrable ρ μ) (hρc : HasCompactSupport ρ) (hu : LocallyIntegrable u μ) :
+    ∫ x, ψ x * (ρ ⋆[lsmul ℝ ℝ, μ] u) x ∂μ = ∫ t, ρ t * ∫ y, ψ (y + t) * u y ∂μ ∂μ := by
+  rw [integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc hρ hρc
+    (hu.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _]
+  refine integral_congr_ae (.of_forall fun t ↦ congrArg (ρ t * ·) ?_)
+  simpa using (integral_add_right_eq_self (μ := μ) (fun x ↦ ψ x * u (x - t)) t).symm
 
 omit [BorelSpace G] [SecondCountableTopology G] in
 /-- The integrand of `ρ ⋆ f` against the indicator of a measurable set `s`, on the product `G × G`.
