@@ -155,22 +155,18 @@ is an arbitrary choice among those that match the Cartan matrices
 (`RootPairing.Base.cartanMatrix_componentSupportEquiv`), which differ by automorphisms of the
 diagram. -/
 noncomputable def componentSupportEquiv (b : P.Base) (C : P.Component) :
-    {i : b.support // P.componentOf i = C} ≃ Fin (b.componentDynkinType C).rank where
-  toFun i := ⟨b.componentIndexEquiv C ⟨i, i.property⟩,
-    (b.componentIndexEquiv_lt_rank_iff C _).mpr i.val.property⟩
-  invFun j :=
-    let k := (b.componentIndexEquiv C).symm
-      ((b.componentDynkinType C).simpleIndex (b.valid_componentDynkinType C) j)
-    ⟨⟨k, (b.componentIndexEquiv_lt_rank_iff C k).mp (by simp [k])⟩, k.property⟩
-  left_inv i := by
-    have h : (b.componentIndexEquiv C).symm ((b.componentDynkinType C).simpleIndex
-        (b.valid_componentDynkinType C) ⟨b.componentIndexEquiv C ⟨i, i.property⟩,
-          (b.componentIndexEquiv_lt_rank_iff C _).mpr i.val.property⟩) = ⟨i, i.property⟩ :=
-      (b.componentIndexEquiv C).symm_apply_eq.mpr (Fin.ext (DynkinType.val_simpleIndex _ _ _))
-    exact Subtype.ext (Subtype.ext (congrArg (fun k : C.supp ↦ (k : ι)) h))
-  right_inv j := Fin.ext <|
-    (congrArg Fin.val ((b.componentIndexEquiv C).apply_symm_apply _)).trans
-      (DynkinType.val_simpleIndex _ _ _)
+    {i : b.support // P.componentOf i = C} ≃ Fin (b.componentDynkinType C).rank :=
+  -- Both sides of the first step are the indices that lie in `b.support` and in the component `C`.
+  calc {i : b.support // P.componentOf i = C}
+    _ ≃ {i : ι // i ∈ b.support ∧ i ∈ C.supp} :=
+      Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ b.support) (· ∈ C.supp)
+    _ ≃ {i : ι // i ∈ C.supp ∧ i ∈ b.support} := Equiv.subtypeEquivRight fun _ ↦ and_comm
+    _ ≃ {i : C.supp // (i : ι) ∈ b.support} :=
+      (Equiv.subtypeSubtypeEquivSubtypeInter (· ∈ C.supp) (· ∈ b.support)).symm
+    _ ≃ {k : Fin (b.componentDynkinType C).numRoots // (k : ℕ) < (b.componentDynkinType C).rank} :=
+      (b.componentIndexEquiv C).subtypeEquiv fun i ↦ (b.componentIndexEquiv_lt_rank_iff C i).symm
+    _ ≃ Fin (b.componentDynkinType C).rank :=
+      (Fin.castLEquiv (DynkinType.rank_le_numRoots (b.valid_componentDynkinType C))).symm
 
 /-- The node of a simple root is its index in the pinned root datum of its component. -/
 theorem val_componentSupportEquiv (b : P.Base) (C : P.Component)
