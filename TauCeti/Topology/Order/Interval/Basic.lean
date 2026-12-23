@@ -76,6 +76,8 @@ A function continuous on `[a, b]` and strictly monotone or antitone on `(a, b)` 
   set `I`, a closed interval in `I` contains both and is a neighbourhood of `b` within `I`.
 * `Set.OrdConnected.mem_nhds` — an order-connected set is a neighbourhood of every point strictly
   between two of its points.
+* `Set.OrdConnected.finite_sdiff_interior` — in a linear order with closed rays, an
+  order-connected set has only finitely many points outside its interior.
 * `TauCeti.continuousOn_Ici_of_forall_Icc` — continuity on `Ici a` from continuity on `Icc a b`
   for every `b ≥ a`.
 * `TauCeti.exists_Icc_subset_uIcc_disjoint` — a point of the open interval between `a` and `b`
@@ -355,6 +357,22 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
     (hx : x ∈ S) (hz : z ∈ S) (hxy : x < y) (hyz : y < z) : S ∈ 𝓝 y :=
   mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
     hS.out hx hz ⟨hw.1.le, hw.2.le⟩
+
+/-- In a linear order with closed rays, an order-connected set has only finitely many
+points outside its interior. -/
+theorem _root_.Set.OrdConnected.finite_sdiff_interior {α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {S : Set α}
+    (hS : S.OrdConnected) : (S \ interior S).Finite := by
+  have hl : {x | IsLeast S x}.Subsingleton := fun _ hx _ hy ↦ IsLeast.unique hx hy
+  have hu : {x | IsGreatest S x}.Subsingleton := fun _ hx _ hy ↦ IsGreatest.unique hx hy
+  refine (hl.finite.union hu.finite).subset ?_
+  rintro x ⟨hx, hn⟩
+  by_cases h : ∀ y ∈ S, x ≤ y
+  · exact Or.inl ⟨hx, fun _ hy ↦ h _ hy⟩
+  push Not at h
+  obtain ⟨l, hl, hlx⟩ := h
+  exact Or.inr ⟨hx, fun _ hy ↦ le_of_not_gt fun hxy ↦
+    hn (mem_interior_iff_mem_nhds.mpr (hS.mem_nhds hl hy hlx hxy))⟩
 
 /-- A function into a topological space that is continuous on `[a, b]` for every `b ≥ a` is
 continuous on `[a, ∞)`. -/
