@@ -26,7 +26,7 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
 
 * `coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit` gives the value at any rational
   point where the polynomial does not vanish.
-* `normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C` evaluates a linear factor
+* `normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C_of_ne` evaluates a linear factor
   at a distinct rational point as a unit.
 * `normResidueOrOne_infty_polyUnit_div_polyUnit_eq_one_of_monic` gives one at infinity for
   the quotient of monic polynomials, including the default branch.
@@ -115,7 +115,8 @@ theorem coe_normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit (a : k) {p : k[X
 
 /-- The residue norm of `X - a` at a different rational point `b` is the unit `b - a`. -/
 @[simp high] -- Evaluate before the generic `normResidueOrOne_of_ord_eq_zero`.
-theorem normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C {a b : k} (h : a ≠ b) :
+theorem normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C_of_ne {a b : k}
+    (h : a ≠ b) :
     (adicOfIrreducible (irreducible_X_sub_C b)).normResidueOrOne
       (RatFunc.polyUnit (X - C a) (X_sub_C_ne_zero _)) =
         Units.mk0 (b - a) (sub_ne_zero.mpr h.symm) := by
@@ -133,7 +134,7 @@ theorem normResidueOrOne_adicOfIrreducible_X_polyUnit_X_sub_C (a : kˣ) :
     ext
     simp
   simpa only [map_zero, sub_zero, he] using
-    normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C a.ne_zero
+    normResidueOrOne_adicOfIrreducible_X_sub_C_polyUnit_X_sub_C_of_ne a.ne_zero
 
 /-- **The local factor of `k(x)` at infinity.** A function of degree `0` takes at the place at
 infinity the value `lc(f.num)`, the denominator being monic; this is the norm of its residue,

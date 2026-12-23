@@ -266,7 +266,8 @@ theorem ord_X_sub_C_eq_zero_of_ne (a : k) {P : Place k (RatFunc k)}
 
 /-- The order of a linear factor at a distinct rational point is zero. -/
 @[simp]
-theorem ord_adicOfIrreducible_X_sub_C_X_sub_C {a b : k} (h : a ≠ b) :
+theorem ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne {a b : k}
+    (h : a ≠ b) :
     (adicOfIrreducible (irreducible_X_sub_C b)).ord (RatFunc.X - RatFunc.C a) = 0 :=
   ord_X_sub_C_eq_zero_of_ne a (adicOfIrreducible_X_sub_C_injective.ne h.symm)
     (adicOfIrreducible_ne_infty _)
@@ -276,7 +277,7 @@ theorem ord_adicOfIrreducible_X_sub_C_X_sub_C {a b : k} (h : a ≠ b) :
 theorem ord_adicOfIrreducible_X_X_sub_C (a : kˣ) :
     (adicOfIrreducible (irreducible_X (R := k))).ord
       (RatFunc.X - RatFunc.C a.val) = 0 := by
-  simpa using ord_adicOfIrreducible_X_sub_C_X_sub_C a.ne_zero
+  simpa using ord_adicOfIrreducible_X_sub_C_X_sub_C_eq_zero_of_ne a.ne_zero
 
 /-- **`X = a` is the only zero of `X - a`**: a place of `k(X)` is the place `X = a` exactly when
 `X - a` has positive order there. -/
