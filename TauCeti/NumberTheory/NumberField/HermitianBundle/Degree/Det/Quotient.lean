@@ -87,9 +87,28 @@ theorem degree_ofSubmodule_bot : (Ē.ofSubmodule ⊥).degree = 0 :=
 
 /-- The sub-bundle on all of `Ē` has the degree of `Ē`. -/
 @[simp]
-theorem degree_ofSubmodule_top : (Ē.ofSubmodule ⊤).degree = Ē.degree :=
-  (HermitianMetric.IsometryEquiv.degree_eq (Ē := Ē) (F := Ē.ofSubmodule ⊤)
-    (Ē.metric.isometryEquivComap Submodule.topEquiv)).symm
+theorem degree_ofSubmodule_top : (Ē.ofSubmodule ⊤).degree = Ē.degree := by
+  -- The metric of the sub-bundle on `⊤` is the pullback along the isomorphism `⊤ ≃ E`.
+  have htop : (Submodule.topEquiv : (⊤ : Submodule (𝓞 K) Ē) ≃ₗ[𝓞 K] Ē).toLinearMap =
+      (⊤ : Submodule (𝓞 K) Ē).subtype :=
+    LinearMap.ext Submodule.topEquiv_apply
+  have hmetric :
+      Ē.metric.comap (Submodule.topEquiv : (⊤ : Submodule (𝓞 K) Ē) ≃ₗ[𝓞 K] Ē).toLinearMap
+        Submodule.topEquiv.injective = (Ē.ofSubmodule ⊤).metric := by
+    simp only [ofSubmodule_metric, htop]
+  exact (HermitianMetric.IsometryEquiv.degree_eq (Ē := Ē) (F := Ē.ofSubmodule ⊤)
+    (hmetric ▸ Ē.metric.isometryEquivComap Submodule.topEquiv)).symm
+
+/-- The sub-bundle on the zero submodule has normalized degree zero. -/
+@[simp]
+theorem normalizedDegree_ofSubmodule_bot : (Ē.ofSubmodule ⊥).normalizedDegree = 0 := by
+  rw [normalizedDegree_def, degree_ofSubmodule_bot, zero_div]
+
+/-- The sub-bundle on all of `Ē` has the normalized degree of `Ē`. -/
+@[simp]
+theorem normalizedDegree_ofSubmodule_top :
+    (Ē.ofSubmodule ⊤).normalizedDegree = Ē.normalizedDegree := by
+  rw [normalizedDegree_def, normalizedDegree_def, degree_ofSubmodule_top]
 
 variable {F} {G : Submodule (𝓞 K) Ē}
 

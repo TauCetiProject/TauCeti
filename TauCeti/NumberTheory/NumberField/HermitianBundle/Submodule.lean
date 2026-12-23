@@ -45,6 +45,8 @@ When `E` is a hermitian vector bundle, `F` is finitely generated projective, and
   bundles on a submodule, and on the quotient by a saturated submodule.
 * `TauCeti.HermitianBundle.isometryEquivOfSubmoduleMap`: a sub-bundle of a sub-bundle of `Ē` is a
   sub-bundle of `Ē`.
+* `TauCeti.HermitianMetric.IsometryEquiv.submoduleMap`: an isometry of bundles restricts to
+  sub-bundles.
 * `TauCeti.HermitianBundle.isometryEquivQuotientSubmoduleOf`: for `F ≤ G` with `F` saturated, the
   quotient `G ⧸ F` of the sub-bundle on `G` is the sub-bundle of `Ē ⧸ F` on the image of `G`.
 * `TauCeti.HermitianBundle.quotientSection`: a section of the quotient map `Ē → Ē ⧸ F` for a
@@ -164,6 +166,15 @@ private theorem baseChange_mkQ_surjective (σ : K →+* ℂ) :
   rw [LinearMap.baseChange_eq_lTensor]
   exact LinearMap.lTensor_surjective _ (Submodule.mkQ_surjective F')
 
+/-- The complexification of the map `E ⧸ N → F ⧸ N'` induced by `f` sends the class of `w` to the
+class of `f_σ w`. -/
+private theorem baseChange_mapQ_baseChange_mkQ {N : Submodule (𝓞 K) E} {N' : Submodule (𝓞 K) F}
+    (f : E →ₗ[𝓞 K] F) (hf : N ≤ N'.comap f) {σ : K →+* ℂ} (w : Codomain σ ⊗[𝓞 K] E) :
+    (N.mapQ N' f hf).baseChange (Codomain σ) (N.mkQ.baseChange (Codomain σ) w) =
+      N'.mkQ.baseChange (Codomain σ) (f.baseChange (Codomain σ) w) := by
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, Submodule.mapQ_mkQ,
+    LinearMap.baseChange_comp, LinearMap.comp_apply]
+
 /-- A vector `v` of `E_σ` is `h_σ`-orthogonal to the fibre `F_σ` of a submodule. -/
 def IsOrthogonalFiber (σ : K →+* ℂ) (v : Codomain σ ⊗[𝓞 K] E) : Prop :=
   ∀ w : Codomain σ ⊗[𝓞 K] F', h.form σ (F'.subtype.baseChange (Codomain σ) w) v = 0
@@ -182,22 +193,18 @@ theorem isOrthogonalFiber_comap_iff [NumberField K] (f : F →ₗ[𝓞 K] E) (hf
     (h.comap f hf).IsOrthogonalFiber (N.comap f) σ v ↔
       h.IsOrthogonalFiber N σ (f.baseChange (Codomain σ) v) := by
   -- `f` maps `f⁻¹(N)` onto `N`, and so does its complexification.
-  let r : N.comap f →ₗ[𝓞 K] N := f.restrict fun _ hx ↦ hx
-  have hr : Function.Surjective r := by
-    rintro ⟨y, hy⟩
-    obtain ⟨x, rfl⟩ := hN hy
-    exact ⟨⟨x, hy⟩, LinearMap.restrict_apply _ _⟩
-  have hrσ : Function.Surjective (r.baseChange (Codomain σ)) := by
+  have hr : Function.Surjective ((f.submoduleComap N).baseChange (Codomain σ)) := by
     rw [LinearMap.baseChange_eq_lTensor]
-    exact LinearMap.lTensor_surjective _ hr
-  have hcomp : f ∘ₗ (N.comap f).subtype = N.subtype ∘ₗ r :=
-    LinearMap.ext fun x ↦ by simp [r]
+    exact LinearMap.lTensor_surjective _ <| LinearMap.range_eq_top.1 <|
+      (f.range_submoduleComap N).trans (Submodule.submoduleOf_eq_top.2 hN)
+  have hcomp : f ∘ₗ (N.comap f).subtype = N.subtype ∘ₗ f.submoduleComap N :=
+    LinearMap.ext fun x ↦ by simp
   have hw (w : Codomain σ ⊗[𝓞 K] N.comap f) :
       f.baseChange (Codomain σ) ((N.comap f).subtype.baseChange (Codomain σ) w) =
-        N.subtype.baseChange (Codomain σ) (r.baseChange (Codomain σ) w) := by
+        N.subtype.baseChange (Codomain σ) ((f.submoduleComap N).baseChange (Codomain σ) w) := by
     rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hcomp, LinearMap.baseChange_comp,
       LinearMap.comp_apply]
-  rw [isOrthogonalFiber_iff, isOrthogonalFiber_iff, hrσ.forall]
+  rw [isOrthogonalFiber_iff, isOrthogonalFiber_iff, hr.forall]
   exact forall_congr' fun w ↦ by rw [comap_form_apply, hw]
 
 /-- Vectors orthogonal to `F_σ` with the same image in `(E ⧸ F)_σ` are equal. -/
@@ -359,9 +366,7 @@ theorem norm_quotient_baseChange_mapQ_le [Module.Finite (𝓞 K) F]
       C * (h.quotient N).norm σ u := by
   have hu : (N.mapQ N' f hf).baseChange (Codomain σ) u =
       N'.mkQ.baseChange (Codomain σ) (f.baseChange (Codomain σ) (h.quotientLift N σ u)) := by
-    conv_lhs => rw [← h.baseChange_mkQ_quotientLift N σ u]
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, Submodule.mapQ_mkQ,
-      LinearMap.baseChange_comp, LinearMap.comp_apply]
+    conv_lhs => rw [← h.baseChange_mkQ_quotientLift N σ u, baseChange_mapQ_baseChange_mkQ]
   rw [hu, norm_def (h.quotient N), quotient_form_apply, ← norm_def]
   exact (g.norm_quotient_baseChange_mkQ_le N' σ _).trans (hC _)
 
@@ -380,14 +385,8 @@ theorem quotient_comap [NumberField K] [Module.Finite (𝓞 K) F] (f : F →ₗ[
   -- orthogonal lifts of the images of `u` and `v`.
   obtain ⟨u, rfl, hu⟩ := (h.comap f hf).exists_isOrthogonalFiber (N.comap f) σ u
   obtain ⟨v, rfl, hv⟩ := (h.comap f hf).exists_isOrthogonalFiber (N.comap f) σ v
-  have hmap (w : Codomain σ ⊗[𝓞 K] F) :
-      ((N.comap f).mapQ N f le_rfl).baseChange (Codomain σ)
-          ((N.comap f).mkQ.baseChange (Codomain σ) w) =
-        N.mkQ.baseChange (Codomain σ) (f.baseChange (Codomain σ) w) := by
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, Submodule.mapQ_mkQ,
-      LinearMap.baseChange_comp, LinearMap.comp_apply]
   rw [quotient_form_baseChange_mkQ _ _ hu hv]
-  simp only [comap_form_apply, hmap]
+  simp only [comap_form_apply, baseChange_mapQ_baseChange_mkQ]
   exact (quotient_form_baseChange_mkQ _ _ ((h.isOrthogonalFiber_comap_iff f hf hN).1 hu)
     ((h.isOrthogonalFiber_comap_iff f hf hN).1 hv)).symm
 
@@ -446,6 +445,25 @@ def isometryEquivOfSubmoduleMap (F' : Submodule (𝓞 K) F) :
       (((Ē.ofSubmodule F).ofSubmodule_form_tmul F' σ x y).trans
         (Ē.ofSubmodule_form_tmul F σ x y)).symm
 
+/-- An isometry `Ē ≅ Ē'` restricts to an isometry from the sub-bundle on a submodule `F` to the
+sub-bundle on its image. -/
+def _root_.TauCeti.HermitianMetric.IsometryEquiv.submoduleMap {Ē Ē' : HermitianBundle K}
+    (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric) (F : Submodule (𝓞 K) Ē) :
+    HermitianMetric.IsometryEquiv (Ē.ofSubmodule F).metric
+      (Ē'.ofSubmodule (F.map e.toLinearEquiv.toLinearMap)).metric where
+  toLinearEquiv := e.toLinearEquiv.submoduleMap F
+  form_tmul σ (x y : F) :=
+    ((Ē'.ofSubmodule_form_tmul _ σ _ _).trans (e.form_tmul σ x y)).trans
+      (Ē.ofSubmodule_form_tmul F σ x y).symm
+
+/-- The underlying linear equivalence of the restricted isometry is `LinearEquiv.submoduleMap`. -/
+@[simp]
+theorem _root_.TauCeti.HermitianMetric.IsometryEquiv.toLinearEquiv_submoduleMap
+    {Ē Ē' : HermitianBundle K} (e : HermitianMetric.IsometryEquiv Ē.metric Ē'.metric)
+    (F : Submodule (𝓞 K) Ē) :
+    (e.submoduleMap F).toLinearEquiv = e.toLinearEquiv.submoduleMap F :=
+  (rfl)
+
 /-- The isometry sends a vector of `F'` to the same vector of `Ē`. -/
 @[simp]
 theorem isometryEquivOfSubmoduleMap_apply (F' : Submodule (𝓞 K) F)
@@ -483,6 +501,12 @@ variable {F} in
 theorem rank_ofSubmodule_eq_zero : (Ē.ofSubmodule F).rank = 0 ↔ F = ⊥ := by
   rw [rank_def]
   exact Submodule.finrank_eq_zero
+
+/-- The sub-bundle on all of `Ē` has the rank of `Ē`. -/
+@[simp]
+theorem rank_ofSubmodule_top : (Ē.ofSubmodule ⊤).rank = Ē.rank := by
+  rw [rank_def, rank_def]
+  exact finrank_top _ _
 
 /-- For submodules `F` and `G` of `Ē`, the submodule `G ⊓ F` has the same rank as a sub-bundle of
 the sub-bundle on `F` and as a sub-bundle of `Ē`. -/
