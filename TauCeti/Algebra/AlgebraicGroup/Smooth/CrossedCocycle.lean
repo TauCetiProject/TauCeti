@@ -8,9 +8,8 @@ module
 public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
-public import TauCeti.GroupTheory.CrossedCocycle.Functor
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
+import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.GroupTheory.CrossedCocycle.FiniteGroup
 
 /-!
@@ -27,10 +26,6 @@ cotangent space at the identity to `I`. The order of `Γ` is invertible on it, s
 of `Γ` with values in it vanish. For Langlands parameters `Γ` is a finite quotient of wild inertia,
 a `p`-group, and `p` is invertible in `k`.
 
-## Main definitions
-
-* `TauCeti.crossedCocycleFunctor.orbitHom`: the homomorphism of coordinate rings of the orbit map.
-
 ## Main results
 
 * `TauCeti.CrossedCocycle.exists_mem_congruenceSubgroup_smul_eq_of_map_eq`: rigidity. Two crossed
@@ -38,9 +33,10 @@ a `p`-group, and `p` is invertible in `k`.
 * `TauCeti.CrossedCocycle.exists_map_mapValue_eq_of_surjective`: lifting of crossed cocycles.
 * `TauCeti.CrossedCocycle.exists_mapValue_eq_and_smul_eq_of_surjective`: lifting of gauge
   transformations.
-* `TauCeti.crossedCocycleFunctor.formallySmooth_of_corepresentableBy`: the scheme of crossed
-  cocycles is formally smooth.
-* `TauCeti.crossedCocycleFunctor.formallySmooth_orbitHom`: the orbit maps are formally smooth.
+* `CategoryTheory.Functor.CorepresentableBy.formallySmooth_of_crossedCocycle`: the scheme of
+  crossed cocycles is formally smooth.
+* `CategoryTheory.Functor.CorepresentableBy.formallySmooth_crossedCocycleOrbitHom`: the orbit
+  maps are formally smooth.
 
 ## References
 
@@ -58,9 +54,9 @@ namespace CrossedCocycle
 
 open TauCeti.HopfAlgebra TauCeti.CommHopfAlgCat
 
-universe u
+universe u v
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type*} [Group Γ]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
   [Finite Γ] {ρ : Γ →* Aut H} {A B : Type*} [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
   {f : A →ₐ[k] B} (hI : RingHom.ker (f : A →+* B) ^ 2 = ⊥) (hΓ : IsUnit (Nat.card Γ : A))
 
@@ -93,12 +89,6 @@ theorem exists_mem_congruenceSubgroup_smul_eq_of_map_eq {c c' : CrossedCocycle (
 
 variable [Algebra.FormallySmooth k H] (hf : Function.Surjective f)
 
-omit hΓ [Finite Γ] in
-include hf in
-private theorem mapValue_surjective_of_ker_sq : Function.Surjective (AlgHom.mapValue (H := H) f) :=
-  AlgHom.mapValue_surjective fun x ↦ ⟨Algebra.FormallySmooth.liftOfSurjective x f hf ⟨2, hI⟩,
-    Algebra.FormallySmooth.comp_liftOfSurjective x f hf ⟨2, hI⟩⟩
-
 include hf
 
 /-- **Lifting of crossed cocycles of a finite group.** Let `f : A → B` be surjective with a kernel
@@ -108,7 +98,7 @@ theorem exists_map_mapValue_eq_of_surjective (c : CrossedCocycle (pointsAction �
     ∃ c' : CrossedCocycle (pointsAction ρ A), c'.map _ (mapValue_pointsAction ρ f) = c :=
   have := isMulCommutative_ker_mapValue (H := H) hI
   exists_map_eq_of_bijective_pow _ (bijective_pow_ker_mapValue hI hΓ)
-    (mapValue_surjective_of_ker_sq hI hf) c
+    (AlgHom.mapValue_surjective_of_formallySmooth hf ⟨2, hI⟩) c
 
 /-- **Lifting of gauge transformations.** Let `f : A → B` be surjective with a kernel of square
 zero, and let the order of `Γ` be a unit in `A`. If `G` is formally smooth, then each point of
@@ -118,56 +108,25 @@ theorem exists_mapValue_eq_and_smul_eq_of_surjective {c c' : CrossedCocycle (poi
     {g : WithConv (H →ₐ[k] B)}
     (h : g • c.map _ (mapValue_pointsAction ρ f) = c'.map _ (mapValue_pointsAction ρ f)) :
     ∃ g' : WithConv (H →ₐ[k] A), AlgHom.mapValue f g' = g ∧ g' • c = c' := by
-  obtain ⟨g₁, rfl⟩ := mapValue_surjective_of_ker_sq (H := H) hI hf g
-  rw [← map_smul] at h
-  obtain ⟨g₂, hg₂, h₂⟩ := exists_mem_congruenceSubgroup_smul_eq_of_map_eq hI hΓ h
-  rw [← ker_mapValue_eq_congruenceSubgroup, MonoidHom.mem_ker] at hg₂
-  exact ⟨g₂ * g₁, by rw [map_mul, hg₂, one_mul], by rw [mul_smul, h₂]⟩
+  have := isMulCommutative_ker_mapValue (H := H) hI
+  exact exists_apply_eq_and_smul_eq_of_bijective_pow _ (bijective_pow_ker_mapValue hI hΓ)
+    (AlgHom.mapValue_surjective_of_formallySmooth hf ⟨2, hI⟩) h
 
 end CrossedCocycle
 
-namespace crossedCocycleFunctor
+end TauCeti
 
-open TauCeti.HopfAlgebra TauCeti.CommHopfAlgCat WithConv
+namespace CategoryTheory.Functor.CorepresentableBy
+
+open TauCeti TauCeti.CommHopfAlgCat WithConv
 
 universe u
 
 variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type*} [Group Γ]
   {ρ : Γ →* Aut H} {A : CommAlgCat.{u} k}
-  (e : (crossedCocycleFunctor (pointsFunctor (R := k) (H := H)) (fun S ↦ pointsAction ρ S)
+  (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
+    (fun S ↦ pointsAction ρ S)
     fun _ _ f γ x ↦ mapValue_pointsAction ρ f.hom γ x).CorepresentableBy A)
-
-/-- The coordinate ring of the orbit map `g ↦ g • c` of a crossed cocycle `c` with values in `G(k)`.
-It is the homomorphism from the coordinate ring `A` of the scheme of crossed cocycles to `H` that
-classifies the gauge transform of `c` by the universal point of `G`. -/
-noncomputable def orbitHom (c : CrossedCocycle (pointsAction ρ k)) : A →ₐ[k] H :=
-  ((e.homEquiv (Y := .of k H)).symm (toConv (AlgHom.id k H) • mapCocycle c H)).hom
-
-/-- The scalar extension of a crossed cocycle with values in `G(k)` is natural in the algebra. -/
-private theorem map_mapCocycle (c : CrossedCocycle (pointsAction ρ k)) {B C : Type u} [CommRing B]
-    [Algebra k B] [CommRing C] [Algebra k C] (f : B →ₐ[k] C) :
-    (mapCocycle c B).map (AlgHom.mapValue f) (mapValue_pointsAction ρ f) = mapCocycle c C := by
-  refine CrossedCocycle.ext fun γ ↦ ?_
-  rw [CrossedCocycle.map_apply, mapCocycle_apply, mapCocycle_apply, AlgHom.mapValue_mapValue,
-    Subsingleton.elim (f.comp (Algebra.ofId k B)) (Algebra.ofId k C)]
-
-/-- The orbit map sends a point `g` of `G(S)` to the crossed cocycle `g • c`. -/
-theorem homEquiv_comp_orbitHom (c : CrossedCocycle (pointsAction ρ k)) {S : CommAlgCat.{u} k}
-    (g : H →ₐ[k] S) :
-    e.homEquiv (CommAlgCat.ofHom (g.comp (orbitHom e c))) = toConv g • mapCocycle c S := by
-  have h : CommAlgCat.ofHom (g.comp (orbitHom e c)) =
-      (e.homEquiv (Y := .of k H)).symm (toConv (AlgHom.id k H) • mapCocycle c H) ≫
-        CommAlgCat.ofHom g := by
-    rw [orbitHom, CommAlgCat.ofHom_comp, CommAlgCat.ofHom_hom]
-  have hg : AlgHom.mapValue g (toConv (AlgHom.id k H)) = toConv g := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id]
-  -- The value of the functor at `f` is `CrossedCocycle.map`, by definition of the functor.
-  refine (congrArg e.homEquiv h).trans <| ((Equiv.eq_symm_apply (e.homEquiv (Y := S))).1
-    (e.homEquiv_symm_comp (Y := .of k H) _ (CommAlgCat.ofHom g))).trans ?_
-  exact (CrossedCocycle.map_smul (AlgHom.mapValue g) (mapValue_pointsAction ρ g)
-    (toConv (AlgHom.id k H)) (mapCocycle c H)).trans <|
-      congrArg₂ (fun (x : WithConv (H →ₐ[k] S)) (y : CrossedCocycle (pointsAction ρ S)) ↦ x • y)
-        hg (map_mapCocycle c g)
 
 variable [Finite Γ] [Algebra.FormallySmooth k H] (hΓ : IsUnit (Nat.card Γ : k))
 
@@ -178,7 +137,7 @@ include e in
 smooth affine group over `k` with an action of a finite group `Γ`, and let the order of `Γ` be a
 unit in `k`. If `A` represents the crossed cocycles of `Γ` with values in `G`, then `A` is formally
 smooth over `k`. -/
-theorem formallySmooth_of_corepresentableBy : Algebra.FormallySmooth k A := by
+theorem formallySmooth_of_crossedCocycle : Algebra.FormallySmooth k A := by
   refine .of_comp_surjective fun B _ _ I hI p ↦ ?_
   have hB : IsUnit (Nat.card Γ : B) := by simpa using hΓ.map (algebraMap k B)
   obtain ⟨c, hc⟩ := CrossedCocycle.exists_map_mapValue_eq_of_surjective
@@ -196,39 +155,40 @@ theorem formallySmooth_of_corepresentableBy : Algebra.FormallySmooth k A := by
 formally smooth affine group over `k` with an action of a finite group `Γ`, and let the order of `Γ`
 be a unit in `k`. Then the orbit map of each crossed cocycle `c` with values in `G(k)` is formally
 smooth. -/
-theorem formallySmooth_orbitHom (c : CrossedCocycle (pointsAction ρ k)) :
-    (orbitHom e c : A →+* H).FormallySmooth := by
-  algebraize [(orbitHom e c : A →+* H)]
+theorem formallySmooth_crossedCocycleOrbitHom (c : CrossedCocycle (pointsAction ρ k)) :
+    (e.crossedCocycleOrbitHom c : A →+* H).FormallySmooth := by
+  algebraize [(e.crossedCocycleOrbitHom c : A →+* H)]
   refine Algebra.FormallySmooth.of_comp_surjective fun B _ _ I hI p ↦ ?_
   let : Algebra k B := ((algebraMap A B).comp (algebraMap k A)).toAlgebra
   have : IsScalarTower k A B := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower k A H := .of_algebraMap_eq fun r ↦ ((orbitHom e c).commutes r).symm
+  have : IsScalarTower k A H :=
+    .of_algebraMap_eq fun r ↦ ((e.crossedCocycleOrbitHom c).commutes r).symm
   have hB : IsUnit (Nat.card Γ : B) := by simpa using hΓ.map (algebraMap k B)
   let q : A →ₐ[k] B := IsScalarTower.toAlgHom k A B
   let g : H →ₐ[k] B ⧸ I := p.restrictScalars k
   -- The point `g` carries `c` to the reduction of the crossed cocycle of `q`.
-  have hg : g.comp (orbitHom e c) = (Ideal.Quotient.mkₐ k I).comp q :=
+  have hg : g.comp (e.crossedCocycleOrbitHom c) = (Ideal.Quotient.mkₐ k I).comp q :=
     AlgHom.ext fun a ↦ p.commutes a
   obtain ⟨g', hg', h⟩ := CrossedCocycle.exists_mapValue_eq_and_smul_eq_of_surjective
     (f := Ideal.Quotient.mkₐ k I) (by rwa [Ideal.Quotient.mkₐ_ker]) hB
     (Ideal.Quotient.mkₐ_surjective k I) (c := mapCocycle c B)
     (c' := e.homEquiv (Y := .of k B) (CommAlgCat.ofHom q)) (g := toConv g) (by
-      have h₁ := homEquiv_comp_orbitHom e c (S := .of k (B ⧸ I)) g
-      have h₂ : CommAlgCat.ofHom (g.comp (orbitHom e c)) =
+      have h₁ := e.homEquiv_ofHom_crossedCocycleOrbitHom_comp c (S := .of k (B ⧸ I))
+        (CommAlgCat.ofHom g)
+      have h₂ : CommAlgCat.ofHom (e.crossedCocycleOrbitHom c) ≫ CommAlgCat.ofHom g =
           CommAlgCat.ofHom q ≫ CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I) := by
-        rw [hg, CommAlgCat.ofHom_comp]
+        rw [← CommAlgCat.ofHom_comp, hg, CommAlgCat.ofHom_comp]
       refine (congrArg (fun y : CrossedCocycle (pointsAction ρ (B ⧸ I)) ↦ toConv g • y)
         (map_mapCocycle c (Ideal.Quotient.mkₐ k I))).trans ?_
       exact h₁.symm.trans <| (congrArg e.homEquiv h₂).trans <|
         e.homEquiv_comp (CommAlgCat.ofHom (Ideal.Quotient.mkₐ k I)) (CommAlgCat.ofHom q))
-  have hq : g'.ofConv.comp (orbitHom e c) = q := by
-    have h₂ := (homEquiv_comp_orbitHom e c (S := .of k B) g'.ofConv).trans h
+  have hq : g'.ofConv.comp (e.crossedCocycleOrbitHom c) = q := by
+    have h₂ := (e.homEquiv_ofHom_crossedCocycleOrbitHom_comp c (S := .of k B)
+      (CommAlgCat.ofHom g'.ofConv)).trans h
     exact congrArg CommAlgCat.Hom.hom (e.homEquiv.injective h₂)
   refine ⟨{ (g'.ofConv : H →+* B) with commutes' := fun a ↦ DFunLike.congr_fun hq a },
     AlgHom.ext fun x ↦ ?_⟩
   exact DFunLike.congr_fun
     (congrArg WithConv.ofConv ((AlgHom.mapValue_apply _ _).symm.trans hg')) x
 
-end crossedCocycleFunctor
-
-end TauCeti
+end CategoryTheory.Functor.CorepresentableBy

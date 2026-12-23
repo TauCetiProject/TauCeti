@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.NumberTheory.LocalField.Henselian
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.AdicCompletion
+import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -280,17 +281,11 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
 `G(R ⧸ I)` has exactly one `n`-th root among these points. -/
 theorem bijective_pow_congruenceSubgroup_of_isUnit (hI : I * I ≤ ⊥) {n : ℕ}
     (hn : IsUnit (n : R)) : Function.Bijective fun x : congruenceSubgroup k H I ↦ x ^ n := by
-  let e := congruenceSubgroupEquivCotangentHom k H hI
-  obtain ⟨u, hu⟩ := hn
-  have h : (fun x : congruenceSubgroup k H I ↦ x ^ n) =
-      e.symm ∘ (fun y ↦ .ofAdd (u • y.toAdd)) ∘ e := by
-    funext x
-    apply e.injective
-    rw [Function.comp_apply, Function.comp_apply, e.apply_symm_apply, map_pow, Units.smul_def, hu,
-      Nat.cast_smul_eq_nsmul, ofAdd_nsmul, ofAdd_toAdd]
-  rw [h]
-  exact e.symm.bijective.comp ((Multiplicative.ofAdd.bijective.comp
-    ((MulAction.bijective u).comp Multiplicative.toAdd.bijective)).comp e.bijective)
+  refine (congruenceSubgroupEquivCotangentHom k H hI).bijective.bijective_pow_iff.mpr ?_
+  have h := hn.smul_bijective (β := CotangentSpace k H →ₗ[k] I)
+  simp only [Nat.cast_smul_eq_nsmul] at h
+  simpa [Function.comp_def, ofAdd_nsmul] using
+    (Multiplicative.ofAdd.bijective.comp h).comp Multiplicative.toAdd.bijective
 
 variable (k H) in
 /-- **The successive quotients of the congruence filtration.** If `J ≤ I`, `I * I ≤ J` and points
