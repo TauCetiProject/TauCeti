@@ -49,6 +49,9 @@ summing these bounds controls the difference of the product integrals.
 * `TauCeti.lintegral_pi_update`: refreshing a coordinate preserves lower integrals.
 * `TauCeti.lintegral_lintegral_update_eval_swap`: exchanging a coordinate with an independent
   copy preserves lower integrals of functions of the pair.
+* `TauCeti.measurePreserving_update_eval_swap`, `TauCeti.integral_integral_update_eval_swap`:
+  the exchange preserves the law of the pair, and hence Bochner integrals of integrable functions
+  of the pair.
 * `TauCeti.lintegral_lintegral_update_eq_of_add_eq`: two functions of the pair whose
   symmetrizations under the exchange agree have the same lower integral.
 * `TauCeti.ae_memLp_pi_update`: almost every refreshed coordinate slice is in `Lᵖ`.
@@ -143,6 +146,44 @@ theorem lintegral_lintegral_update_eval_swap (μ : ∀ i, Measure (α i))
     _ = ∫⁻ z, ∫⁻ a, ∫⁻ r, K (e.symm (z, r)) a ∂Measure.pi (fun j : {j // j ≠ i} ↦ μ j) ∂μ i
           ∂μ i := lintegral_lintegral_swap (by fun_prop)
     _ = _ := lintegral_congr fun z ↦ lintegral_lintegral_swap (by fun_prop)
+
+/-- **Exchanging a coordinate with an independent copy preserves the law.** Over a finite product
+of σ-finite measures, the exchange `(x, z) ↦ (update x i z, x i)` preserves
+`Measure.pi μ ⊗ μ i`. -/
+theorem measurePreserving_update_eval_swap (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) :
+    MeasurePreserving (fun q : (∀ j, α j) × α i ↦ (Function.update q.1 i q.2, q.1 i))
+      ((Measure.pi μ).prod (μ i)) ((Measure.pi μ).prod (μ i)) := by
+  have hm : Measurable fun q : (∀ j, α j) × α i ↦ (Function.update q.1 i q.2, q.1 i) :=
+    measurable_update'.prodMk ((measurable_pi_apply i).comp measurable_fst)
+  refine ⟨hm, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
+  rw [lintegral_map hf hm, lintegral_prod (fun q ↦ f (Function.update q.1 i q.2, q.1 i))
+    (hf.comp hm).aemeasurable, lintegral_prod _ hf.aemeasurable]
+  exact lintegral_lintegral_update_eval_swap μ i (K := fun x z ↦ f (x, z)) hf
+
+/-- The Bochner form of `TauCeti.lintegral_lintegral_update_eval_swap`: for a function `K` of the
+pair `(x, z)` integrable under `Measure.pi μ ⊗ μ i`, exchanging the `i`-th coordinate of `x` with
+`z` does not change the iterated integral. -/
+theorem integral_integral_update_eval_swap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι) {K : (∀ j, α j) → α i → E}
+    (hK : Integrable (Function.uncurry K) ((Measure.pi μ).prod (μ i))) :
+    ∫ x, ∫ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ =
+      ∫ x, ∫ z, K x z ∂μ i ∂Measure.pi μ := by
+  have hT := measurePreserving_update_eval_swap μ i
+  have hKT : Integrable (Function.uncurry K ∘
+      fun q : (∀ j, α j) × α i ↦ (Function.update q.1 i q.2, q.1 i))
+      ((Measure.pi μ).prod (μ i)) :=
+    (hT.integrable_comp hK.aestronglyMeasurable).2 hK
+  have hmap := integral_map hT.measurable.aemeasurable
+    (hT.map_eq.symm ▸ hK.aestronglyMeasurable : AEStronglyMeasurable (Function.uncurry K)
+      (Measure.map (fun q : (∀ j, α j) × α i ↦ (Function.update q.1 i q.2, q.1 i))
+        ((Measure.pi μ).prod (μ i))))
+  rw [hT.map_eq] at hmap
+  calc ∫ x, ∫ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ
+      = ∫ q, Function.uncurry K (Function.update q.1 i q.2, q.1 i)
+          ∂(Measure.pi μ).prod (μ i) := (integral_prod _ hKT).symm
+    _ = ∫ q, Function.uncurry K q ∂(Measure.pi μ).prod (μ i) := hmap.symm
+    _ = ∫ x, ∫ z, K x z ∂μ i ∂Measure.pi μ := integral_prod _ hK
 
 /-- **Symmetrization under the exchange of a coordinate.** If two functions `K` and `L` of the pair
 `(x, z)` have the same sum with their composition with the exchange
