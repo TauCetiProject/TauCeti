@@ -355,17 +355,13 @@ theorem normResidueOrOne_prod {ι : Type*} (P : Place k F) (s : Finset ι)
     (f : ι → Fˣ)
     (h : ∀ i ∈ s, P.ord (f i) = 0) :
     P.normResidueOrOne (∏ i ∈ s, f i) = ∏ i ∈ s, P.normResidueOrOne (f i) := by
-  let g := (Algebra.normUnits k).comp P.integers.unitGroupToResidueFieldUnits
-  have he : P.unitGroupMk _ (ord_prod_eq_zero h) =
-      ∏ i ∈ s.attach, P.unitGroupMk (f i) (h i i.property) := by
-    apply Subtype.ext
-    change _ = P.integers.unitGroup.subtype _
-    rw [map_prod]
-    exact (Finset.prod_attach s f).symm
-  rw [normResidueOrOne_of_ord_eq_zero (ord_prod_eq_zero h)]
-  change g (P.unitGroupMk _ _) = _
-  rw [he, map_prod, ← Finset.prod_attach s (fun i ↦ P.normResidueOrOne (f i))]
-  exact Finset.prod_congr rfl fun i _ ↦ normUnits_residueUnit_eq_normResidueOrOne (h i i.property)
+  classical
+  induction s using Finset.induction_on with
+  | empty => rw [Finset.prod_empty, Finset.prod_empty, normResidueOrOne_one]
+  | @insert i s hi ih =>
+    rw [Finset.forall_mem_insert] at h
+    rw [Finset.prod_insert hi, Finset.prod_insert hi,
+      normResidueOrOne_mul h.1 (ord_prod_eq_zero h.2), ih h.2]
 
 /-- The residue norm of a signed product of local units is the corresponding
 product of their residue norms. -/
