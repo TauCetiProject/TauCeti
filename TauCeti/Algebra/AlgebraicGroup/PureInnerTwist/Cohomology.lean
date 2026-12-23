@@ -19,9 +19,9 @@ proves that two pure inner twists are then isomorphic exactly when their classes
 isomorphism classes of pure inner twists embed in `H¹(Gal(L/k), G(L))`. The proof is Galois descent
 for the isomorphism `ψ₂ ∘ Ad(g) ∘ ψ₁⁻¹`.
 
-For a commutative group `G` the embedding is a bijection: every cocycle `z` gives the pure inner
-twist `(G, id, z)`. Thus non-isomorphic pure inner twists can have the same underlying group, and
-for commutative `G` they all do.
+Under the same hypothesis on `L/k`, the embedding is a bijection for a commutative group `G`: every
+cocycle `z` gives the pure inner twist `(G, id, z)`. Thus non-isomorphic pure inner twists can have
+the same underlying group, and for commutative `G` they all do.
 
 ## Main definitions
 
@@ -108,12 +108,14 @@ theorem nonempty_iso_iff : Nonempty (P ≅ Q) ↔ P.cohomologyClass = Q.cohomolo
   exact ⟨(Groupoid.isoEquivHom P Q).symm <| homOfPoint g⁻¹ fun σ ↦ by
     rw [hg, smul_inv', inv_inv]⟩
 
-/-- A pure inner twist is trivial exactly when its cohomology class is trivial. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, a pure inner twist is
+trivial exactly when its cohomology class is trivial. -/
 theorem nonempty_iso_trivial_iff : Nonempty (P ≅ trivial H L) ↔ P.cohomologyClass = 1 := by
   rw [nonempty_iso_iff, cohomologyClass_trivial]
 
 variable (H L) in
-/-- Isomorphism classes of pure inner twists of `G` split by `L` embed in `H¹(Gal(L/k), G(L))`. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, isomorphism classes of
+pure inner twists of `G` split by `L` embed in `H¹(Gal(L/k), G(L))`. -/
 theorem isoClassToH1_injective : Function.Injective (isoClassToH1 H L) := by
   rintro ⟨P⟩ ⟨Q⟩ h
   exact Quotient.sound (nonempty_iso_iff.mpr h)
@@ -122,18 +124,21 @@ section Commutative
 
 variable [Coalgebra.IsCocomm k H]
 
-/-- A pure inner twist `(G', ψ, z)` of a commutative group `G` is isomorphic to `(G, id, z)`. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, a pure inner twist
+`(G', ψ, z)` of a commutative group `G` is isomorphic to `(G, id, z)`. -/
 theorem nonempty_iso_ofIsCocomm (P : PureInnerTwist H L) :
     Nonempty (P ≅ ofIsCocomm P.cocycle) := by
   rw [nonempty_iso_iff, cohomologyClass_ofIsCocomm, cohomologyClass_def]
 
-/-- The group underlying a pure inner twist of a commutative group `G` is isomorphic to `G`. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, the group underlying a
+pure inner twist of a commutative group `G` is isomorphic to `G`. -/
 theorem nonempty_form_iso_of_isCocomm (P : PureInnerTwist H L) : Nonempty (P.form ≅ H) :=
   P.nonempty_iso_ofIsCocomm.map fun e ↦ (Hom.iso e.hom).symm
 
 variable (H L) in
-/-- For a commutative group `G`, isomorphism classes of pure inner twists of `G` split by `L` are in
-bijection with `H¹(Gal(L/k), G(L))`. -/
+/-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, isomorphism classes of
+pure inner twists of a commutative group `G` split by `L` are in bijection with
+`H¹(Gal(L/k), G(L))`. -/
 noncomputable def isoClassEquivH1 : Quotient (isIsomorphicSetoid (PureInnerTwist H L)) ≃
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) :=
   .ofBijective (isoClassToH1 H L) ⟨isoClassToH1_injective H L, fun c ↦ by

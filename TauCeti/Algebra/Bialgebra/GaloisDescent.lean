@@ -161,7 +161,8 @@ variable (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A),
   e.toBialgHom (TensorProduct.map σ.toLinearMap LinearMap.id x) =
     TensorProduct.map σ.toLinearMap LinearMap.id (e.toBialgHom x))
 
-/-- Descent of a bialgebra isomorphism commuting with the scalar-factor Galois action. -/
+/-- Descent of a bialgebra isomorphism commuting with the scalar-factor Galois action, where `k` is
+the fixed field of `Gal(L/k)`, for instance `L/k` is Galois. -/
 noncomputable def galoisDescend : A ≃ₐc[k] B :=
   .ofBialgHom (e.toBialgHom.galoisDescend he)
     (e.symm.toBialgHom.galoisDescend fun σ ↦ e.symm_equivariant (he σ))

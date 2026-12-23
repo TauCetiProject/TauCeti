@@ -91,6 +91,7 @@ theorem scalarConj_id (σ : K ≃ₐ[k] K) :
   (scalarConj_eq_self_iff σ _).mpr fun _ ↦ by rw [id_apply, id_apply]
 
 /-- Scalar conjugation commutes with composition of morphisms. -/
+@[simp]
 theorem scalarConj_comp (σ : K ≃ₐ[k] K) (g : K ⊗[k] B →ₐc[K] K ⊗[k] C)
     (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) :
     (g.comp f).scalarConj σ = (g.scalarConj σ).comp (f.scalarConj σ) := by

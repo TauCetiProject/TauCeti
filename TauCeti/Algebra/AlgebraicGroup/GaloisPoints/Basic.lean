@@ -203,7 +203,8 @@ theorem map_ofRational {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A
 variable [FaithfulSMul k L]
 
 variable (k A L) in
-/-- Extension of scalars is injective on rational points. -/
+/-- If `k → L` is injective, for instance for an extension of fields, extension of scalars is
+injective on rational points. -/
 theorem ofRational_injective : Function.Injective (ofRational k A L) :=
   (equiv k A L).injective.comp
     (AlgHom.mapValue_injective (FaithfulSMul.algebraMap_injective k L))

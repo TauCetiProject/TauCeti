@@ -173,6 +173,7 @@ theorem mapOver_id : mapOver (𝟙 (baseChange (K := L) H)) = MonoidHom.id (Galo
   simp
 
 /-- The map on points of a composite of homomorphisms over `L`. -/
+@[simp]
 theorem mapOver_comp {H'' : _root_.CommHopfAlgCat.{u} k}
     (f : baseChange (K := L) H'' ⟶ baseChange (K := L) H')
     (f' : baseChange (K := L) H' ⟶ baseChange (K := L) H) (g : GaloisPoints k H L) :
