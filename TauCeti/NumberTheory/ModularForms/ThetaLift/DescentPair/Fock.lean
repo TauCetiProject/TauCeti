@@ -46,6 +46,8 @@ of `β`, with the same substitution over the basis vectors of sign `-1`.
   those of `k⁺` and of the complement of `k⁻`.
 * `TauCeti.ThetaLift.DescentPair.complementShape_eq`: the complement of `k⁻` has the reflected
   column counts `h ↦ k⁻(τ, n - h)`.
+* `TauCeti.ThetaLift.DescentPair.tensorPoly_apply`: the expansion of `tensorPoly v` as a sum over
+  the pairs of families of tableaux, for any vector `v`.
 * `TauCeti.ThetaLift.DescentPair.tensorPoly_apply_mul`: on a pure tensor `α ⊗ β`, `tensorPoly` is
   the product of the substituted polynomials of `α` and `β`.
 * `TauCeti.ThetaLift.DescentPair.fockPoly_apply`: `P_ξ` is `tensorPoly` of the image of `ξ`.
@@ -105,14 +107,16 @@ theorem weightShape_def (τ : InfinitePlace E) :
 /-- The diagram of `k⁺` fits into the rectangle with `n` rows and as many columns as the
 diagram. -/
 theorem plusShape_le_rect (τ : InfinitePlace E) :
-    O.plusShape τ ≤ YoungDiagram.rect n ((O.plusShape τ).rowLen 0) :=
-  YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ)
+    O.plusShape τ ≤ YoungDiagram.rect n ((O.plusShape τ).rowLen 0) := by
+  rw [plusShape_def]
+  exact YoungDiagram.ofColCounts_le_rect n (O.colsPlus τ)
 
 /-- The diagram of `k⁻` fits into the rectangle with `n` rows and as many columns as the
 diagram. -/
 theorem minusShape_le_rect (τ : InfinitePlace E) :
-    O.minusShape τ ≤ YoungDiagram.rect n ((O.minusShape τ).rowLen 0) :=
-  YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)
+    O.minusShape τ ≤ YoungDiagram.rect n ((O.minusShape τ).rowLen 0) := by
+  rw [minusShape_def]
+  exact YoungDiagram.ofColCounts_le_rect n (O.colsMinus τ)
 
 /-- The complement of the diagram of `k⁻` at `τ`, turned by a half-turn, in the rectangle with
 `n` rows and as many columns as the diagram of `k⁻`. -/
@@ -128,8 +132,13 @@ theorem complementShape_def (τ : InfinitePlace E) :
 
 /-- The complement of the diagram of `k⁻` has the reflected column counts `h ↦ k⁻(τ, n - h)`. -/
 theorem complementShape_eq (τ : InfinitePlace E) :
-    O.complementShape τ = YoungDiagram.ofColCounts n fun h ↦ O.colsMinus τ (n - h) :=
-  YoungDiagram.rectComplement_ofColCounts n (O.colsMinus τ)
+    O.complementShape τ = YoungDiagram.ofColCounts n fun h ↦ O.colsMinus τ (n - h) := by
+  rw [complementShape_def]
+  -- The bound of the rectangle also mentions `minusShape`, so it is generalized before rewriting.
+  generalize_proofs h
+  revert h
+  rw [minusShape_def]
+  exact fun _ ↦ YoungDiagram.rectComplement_ofColCounts n (O.colsMinus τ)
 
 /-- **The weight `c_O` is the mixed weight of `k⁺` and `k⁻`.** The rows of the diagram of `c_O`
 are those of the diagram of `k⁺` and of the complement of that of `k⁻` added up. -/
@@ -151,6 +160,7 @@ theorem rowLen_zero_complementShape (τ : InfinitePlace E) :
   have h := YoungDiagram.rowLen_rectComplement
     ⟨O.minusShape τ, O.minusShape_le_rect τ⟩ ⟨0, hn⟩
   simp only [Fin.val_rev] at h
+  rw [complementShape_def]
   exact h.trans (by rw [h0, Nat.sub_zero])
 
 /-- The columns of the complement of the diagram of `k⁻`, read in reversed order, complete those
@@ -162,10 +172,15 @@ theorem colLen_complementShape_add_colLen_minusShape (τ : InfinitePlace E)
   have hle := ((O.minusShape τ).colLen_anti 0 j (Nat.zero_le _)).trans
     (YoungDiagram.le_rect_iff.mp (O.minusShape_le_rect τ)).1
   have hc : (O.complementShape τ).colLen j.rev =
-      n - (O.minusShape τ).colLen ((O.minusShape τ).rowLen 0 - 1 - j.rev) :=
-    YoungDiagram.colLen_rectComplement _ j.rev.isLt
-  rw [Fin.val_cast, hc, Nat.sub_sub, Nat.add_comm 1, ← Fin.val_rev, Fin.rev_rev,
-    Nat.sub_add_cancel hle]
+      n - (O.minusShape τ).colLen ((O.minusShape τ).rowLen 0 - 1 - j.rev) := by
+    rw [complementShape_def]
+    exact YoungDiagram.colLen_rectComplement _ j.rev.isLt
+  -- Reversing the columns twice gives back the column `j`.
+  have hj : (O.minusShape τ).rowLen 0 - 1 - j.rev = j := by
+    have := j.isLt
+    rw [Fin.val_rev]
+    omega
+  rw [Fin.val_cast, hc, hj, Nat.sub_add_cancel hle]
 
 /-! ### The integral embedding of the mixed weight -/
 
@@ -245,6 +260,21 @@ def tensorPoly :
         (Pi.single p.2 1))
 
 open Classical in
+/-- Expansion of `tensorPoly` in the coordinates of a vector `v` of the tensor product: the sum over
+the pairs `p` of families of tableaux of `v p` times the polynomial of the basis tensor of `p`.
+With `fockPoly_apply` this expands the Fock polynomials, whose vectors are rarely pure tensors. -/
+theorem tensorPoly_apply
+    (v : (∀ τ, BoundedSSYT n (O.plusShape τ)) × (∀ τ, BoundedSSYT n (O.minusShape τ)) → ℂ) :
+    O.tensorPoly v = ∑ p, v p •
+      (O.fockLetters 1 (prodGramPoly ℂ (fun _ ↦ n) O.plusShape
+          (fun τ ↦ (YoungDiagram.le_rect_iff.mp (O.plusShape_le_rect τ)).1)
+          (Pi.single p.1 1)) *
+        O.fockLetters (-1) (prodGramPoly ℂ (fun _ ↦ n) O.minusShape
+          (fun τ ↦ (YoungDiagram.le_rect_iff.mp (O.minusShape_le_rect τ)).1)
+          (Pi.single p.2 1))) :=
+  Fintype.linearCombination_apply ..
+
+open Classical in
 /-- **The Fock polynomial** `ξ ↦ P_ξ` of a vector of the Weyl module of the weight `c_O`: the
 image of `ξ` under the integral embedding `fockMatrix`, read as a polynomial in the Fock variables
 by `tensorPoly`. -/
@@ -267,8 +297,8 @@ theorem tensorPoly_apply_mul (α : (∀ τ, BoundedSSYT n (O.plusShape τ)) → 
           β) := by
   classical
   conv_rhs => rw [pi_eq_sum_univ' α, pi_eq_sum_univ' β]
-  simp only [map_sum, map_smul, Finset.sum_mul_sum, smul_mul_smul_comm, tensorPoly,
-    Fintype.linearCombination_apply, Fintype.sum_prod_type]
+  simp only [map_sum, map_smul, Finset.sum_mul_sum, smul_mul_smul_comm, tensorPoly_apply,
+    Fintype.sum_prod_type]
 
 open Classical in
 /-- The Fock polynomial of `ξ` is `tensorPoly` of the image of `ξ` under `fockMatrix`. -/

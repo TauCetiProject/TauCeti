@@ -66,8 +66,8 @@ theorem prodGramPoly_def (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLe
 /-- Every polynomial in the image of `prodGramPoly` belongs to the multi-place dual Weyl module. -/
 theorem prodGramPoly_mem_multiDualWeylModule (μ : Φ → YoungDiagram)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
-    prodGramPoly R N μ hμ ξ ∈ multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s :=
-  ((multiStandardBasis R N hμ).equivFun.symm (prodGramMatrix R N μ *ᵥ ξ)).property
+    prodGramPoly R N μ hμ ξ ∈ multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s := by
+  simp only [prodGramPoly_def, LinearMap.comp_apply, Submodule.subtype_apply, SetLike.coe_mem]
 
 /-- Expansion of `prodGramPoly` in the products of standard bideterminants. -/
 theorem prodGramPoly_apply (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)

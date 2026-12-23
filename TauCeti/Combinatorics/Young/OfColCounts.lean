@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Rect.Partitions
-import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Combinatorics.Young.OfRowLens
 
 /-!
@@ -80,15 +79,20 @@ theorem rectComplement_ofColCounts (n : ℕ) (c : ℕ → ℕ) :
   rcases lt_or_ge i n with hi | hi
   · have hrow := rowLen_rectComplement ⟨ofColCounts n c, ofColCounts_le_rect n c⟩ ⟨i, hi⟩
     simp only [Fin.val_rev, rowLen_ofColCounts] at hrow
-    -- Reflect the sum over `Ico (i + 1) (n + 1)` and split it at `n - i`; the two `show`s state
-    -- the bounds `sum_Ico_consecutive` needs, which `omega` proves from `hi`.
-    rw [hrow, ← Ico_add_one_left_eq_Ioo, ← Ico_add_one_left_eq_Ioo, ← Ico_add_one_left_eq_Ioo,
-      sum_Ico_reflect _ _ le_self_add, ← sum_Ico_consecutive _ (show 0 + 1 ≤ n - i by omega)
-        (show n - i ≤ n by omega)]
-    have h1 : n - (i + 1) + 1 = n - i := by omega
-    have h2 : n + 1 - n = 0 + 1 := by omega
-    have h3 : n + 1 - (i + 1) = n - i := by omega
-    rw [h1, h2, h3, Nat.add_sub_cancel]
+    -- The columns of height less than `n - i` are the reflections of those of height above `i`.
+    have hreflect : ∑ h ∈ Ioo i n, c (n - h) = ∑ h ∈ Ioo 0 (n - i), c h :=
+      sum_nbij' (n - ·) (n - ·) (fun h hh ↦ by rw [mem_Ioo] at hh ⊢; omega)
+        (fun h hh ↦ by rw [mem_Ioo] at hh ⊢; omega) (fun h hh ↦ by rw [mem_Ioo] at hh; omega)
+        (fun h hh ↦ by rw [mem_Ioo] at hh; omega) fun _ _ ↦ rfl
+    -- The other columns are those higher than the reflected row `n - (i + 1)`.
+    have hsplit : ∑ h ∈ Ioo 0 n, c h =
+        ∑ h ∈ Ioo 0 (n - i), c h + ∑ h ∈ Ioo (n - (i + 1)) n, c h := by
+      rw [← sum_union (disjoint_left.mpr fun h h₁ h₂ ↦ by rw [mem_Ioo] at h₁ h₂; omega)]
+      congr 1
+      ext h
+      simp only [mem_union, mem_Ioo]
+      omega
+    rw [hrow, hsplit, hreflect, Nat.add_sub_cancel]
   · rw [Ioo_eq_empty_of_le hi, sum_empty, rowLen_eq_zero_iff]
     exact (le_rect_iff.mp (rectComplement _).property).1.trans hi
 
