@@ -632,24 +632,14 @@ theorem restrictedRoots_rankOneSuCartan [Nonempty r] :
 
 /-! ### `𝔞` is maximal abelian in `𝔭` -/
 
-/-- `𝔞 ⊆ 𝔭`: `H` is Hermitian. -/
-theorem rankOneSuCartan_le_cartanP :
-    rankOneSuCartan r ≤
-      ((specialIndefiniteUnitaryLieAlgebra Unit (Option r)).restrictNegConjTranspose
-      fun _ ↦ conjTranspose_mem_specialIndefiniteUnitaryLieAlgebra).cartanP := by
-  refine (span_singleton_le_iff_mem _ _).mpr ?_
-  rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff]
-  simp [conjTranspose_single, add_comm]
-
 /-- `𝔞 = ℝH` is `splitSuCartan e` for `e : Unit → Option r` with value `none`. -/
 theorem rankOneSuCartan_eq_splitSuCartan :
     rankOneSuCartan r = splitSuCartan fun _ : Unit ↦ (none : Option r) := by
-  rw [rankOneSuCartan_eq_span, splitSuCartan_eq_map, splitCartanSubmodule_eq_span,
-    Set.range_unique, map_span, Set.image_singleton]
-  congr 2
-  refine Subtype.ext ?_
-  rw [coe_rankOneSuElement, LieHom.coe_toLinearMap,
-    coe_so'ToSpecialIndefiniteUnitary_splitCartanElement]
+  have h : so'ToSpecialIndefiniteUnitary Unit (Option r) (splitCartanElement (fun _ ↦ none) ()) =
+      rankOneSuElement r :=
+    Subtype.ext <| (coe_so'ToSpecialIndefiniteUnitary_splitCartanElement ()).trans
+      coe_rankOneSuElement.symm
+  simp [rankOneSuCartan_eq_span, splitSuCartan_eq_span, h]
 
 /-- **`𝔞 = ℝH` is a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_rankOneSuCartan :

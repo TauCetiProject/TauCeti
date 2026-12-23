@@ -77,19 +77,17 @@ theorem coe_specialIndefiniteUnitaryLieAlgebraComm_apply
     (X : specialIndefiniteUnitaryLieAlgebra p q) :
     (specialIndefiniteUnitaryLieAlgebraComm p q X : Matrix (q ⊕ p) (q ⊕ p) ℂ) =
       (X : Matrix (p ⊕ q) (p ⊕ q) ℂ).submatrix Sum.swap Sum.swap := by
-  rw [specialIndefiniteUnitaryLieAlgebraComm, LieEquiv.ofSubalgebras_apply,
-    AlgEquiv.toLieEquiv_apply, coe_reindexAlgEquiv, reindex_apply, Equiv.sumComm_symm]
-  simp only [Equiv.sumComm_apply]
+  ext
+  simp [specialIndefiniteUnitaryLieAlgebraComm, reindex_apply]
 
 /-- The inverse of the exchange of blocks is the exchange of blocks. -/
 @[simp]
 theorem specialIndefiniteUnitaryLieAlgebraComm_symm :
     (specialIndefiniteUnitaryLieAlgebraComm p q).symm =
       specialIndefiniteUnitaryLieAlgebraComm q p := by
-  ext X : 2
-  rw [specialIndefiniteUnitaryLieAlgebraComm, specialIndefiniteUnitaryLieAlgebraComm,
-    LieEquiv.ofSubalgebras_symm_apply, LieEquiv.ofSubalgebras_apply,
-    AlgEquiv.toLieEquiv_symm_apply, AlgEquiv.toLieEquiv_apply, symm_reindexAlgEquiv,
-    Equiv.sumComm_symm]
+  ext X : 1
+  rw [LieEquiv.symm_apply_eq]
+  ext
+  simp
 
 end TauCeti

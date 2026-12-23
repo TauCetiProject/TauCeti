@@ -62,6 +62,19 @@ theorem splitSuCartan_eq_map :
         so' p q ℝ →ₗ[ℝ] specialIndefiniteUnitaryLieAlgebra p q) :=
   (rfl)
 
+/-- `splitSuCartan e` is the span of the images of the `H_i` in `𝔰𝔲(p, q)`. -/
+theorem splitSuCartan_eq_span :
+    splitSuCartan e =
+      span ℝ (Set.range fun i ↦ so'ToSpecialIndefiniteUnitary p q (splitCartanElement e i)) := by
+  rw [splitSuCartan_eq_map, splitCartanSubmodule_eq_span, map_span, ← Set.range_comp']
+  simp only [LieHom.coe_toLinearMap]
+
+/-- An element of `𝔰𝔲(p, q)` is in `splitSuCartan e` exactly when it is a matrix in
+`LieAlgebra.Orthogonal.splitCartanSubmodule e`, viewed as a complex matrix. -/
+theorem mem_splitSuCartan_iff {Y : specialIndefiniteUnitaryLieAlgebra p q} :
+    Y ∈ splitSuCartan e ↔ ∃ X ∈ splitCartanSubmodule e, X.val.map Complex.ofReal = Y.val := by
+  simp [splitSuCartan_eq_map, Subtype.ext_iff]
+
 /-- `splitSuCartan e` has dimension `p`. -/
 theorem finrank_splitSuCartan : finrank ℝ (splitSuCartan e) = Fintype.card p := by
   rw [splitSuCartan_eq_map, ← finrank_splitCartanSubmodule e]

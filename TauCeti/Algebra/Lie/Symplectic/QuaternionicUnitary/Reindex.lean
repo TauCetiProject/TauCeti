@@ -87,19 +87,16 @@ theorem coe_quaternionicUnitaryLieAlgebraComm_apply (X : quaternionicUnitaryLieA
         Matrix ((q ⊕ p) ⊕ (q ⊕ p)) ((q ⊕ p) ⊕ (q ⊕ p)) ℂ) =
       (X : Matrix ((p ⊕ q) ⊕ (p ⊕ q)) ((p ⊕ q) ⊕ (p ⊕ q)) ℂ).submatrix
         (Sum.map Sum.swap Sum.swap) (Sum.map Sum.swap Sum.swap) := by
-  rw [quaternionicUnitaryLieAlgebraComm, LieEquiv.ofSubalgebras_apply, AlgEquiv.toLieEquiv_apply,
-    coe_reindexAlgEquiv, reindex_apply, Equiv.sumCongr_symm, Equiv.sumComm_symm]
-  ext α β
-  simp only [submatrix_apply, Equiv.sumCongr_apply, Equiv.sumComm_apply]
+  ext
+  simp [quaternionicUnitaryLieAlgebraComm, reindex_apply]
 
 /-- The inverse of the exchange of `p` and `q` is the exchange of `q` and `p`. -/
 @[simp]
 theorem quaternionicUnitaryLieAlgebraComm_symm :
     (quaternionicUnitaryLieAlgebraComm p q).symm = quaternionicUnitaryLieAlgebraComm q p := by
-  ext X : 2
-  rw [quaternionicUnitaryLieAlgebraComm, quaternionicUnitaryLieAlgebraComm,
-    LieEquiv.ofSubalgebras_symm_apply, LieEquiv.ofSubalgebras_apply,
-    AlgEquiv.toLieEquiv_symm_apply, AlgEquiv.toLieEquiv_apply, symm_reindexAlgEquiv,
-    Equiv.sumCongr_symm, Equiv.sumComm_symm]
+  ext X : 1
+  rw [LieEquiv.symm_apply_eq]
+  ext
+  simp
 
 end TauCeti

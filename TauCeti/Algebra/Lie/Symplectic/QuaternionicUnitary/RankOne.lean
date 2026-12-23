@@ -950,29 +950,19 @@ theorem restrictedRoots_rankOneSpCartan [Nonempty r] :
 
 /-! ### `𝔞` is maximal abelian in `𝔭` -/
 
-/-- `𝔞 ⊆ 𝔭`: `H` is Hermitian. -/
-theorem rankOneSpCartan_le_cartanP :
-    rankOneSpCartan r ≤
-      ((quaternionicUnitaryLieAlgebra Unit (Option r)).restrictNegConjTranspose
-      fun _ ↦ conjTranspose_mem_quaternionicUnitaryLieAlgebra).cartanP := by
-  refine (span_singleton_le_iff_mem _ _).mpr ?_
-  rw [LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff]
-  refine Matrix.ext fun α β ↦ ?_
-  rcases α with (⟨⟨⟩⟩ | (_ | a)) | (⟨⟨⟩⟩ | (_ | a)) <;>
-    rcases β with (⟨⟨⟩⟩ | (_ | b)) | (⟨⟨⟩⟩ | (_ | b)) <;> simp
-
 /-- `𝔞 = ℝH` is `splitSpCartan e` for `e : Unit → Option r` with value `none`. -/
 theorem rankOneSpCartan_eq_splitSpCartan :
     rankOneSpCartan r = splitSpCartan fun _ : Unit ↦ (none : Option r) := by
-  rw [rankOneSpCartan_eq_span, splitSpCartan_eq_map, splitSuCartan_eq_map,
-    splitCartanSubmodule_eq_span, Set.range_unique, map_span, map_span, Set.image_singleton,
-    Set.image_singleton]
-  congr 2
-  refine Subtype.ext ?_
-  rw [coe_rankOneSpElement, LieHom.coe_toLinearMap, LieHom.coe_toLinearMap, LieHom.comp_apply,
-    coe_indefiniteUnitaryToQuaternionicUnitary_apply, LieSubalgebra.coe_inclusion,
-    coe_so'ToSpecialIndefiniteUnitary_splitCartanElement]
-  ext (a | a) (b | b) <;> simp [single_apply, ← sub_eq_add_neg, and_comm]
+  have h : indefiniteUnitaryToQuaternionicUnitary Unit (Option r)
+      (LieSubalgebra.inclusion specialIndefiniteUnitaryLieAlgebra_le
+        (so'ToSpecialIndefiniteUnitary Unit (Option r) (splitCartanElement (fun _ ↦ none) ()))) =
+      rankOneSpElement r := by
+    ext (a | a) (b | b) <;>
+      simp [-coe_so'ToSpecialIndefiniteUnitary_apply,
+        coe_so'ToSpecialIndefiniteUnitary_splitCartanElement, single_apply, ← sub_eq_add_neg,
+        and_comm]
+  simp [rankOneSpCartan_eq_span, splitSpCartan_eq_map, splitSuCartan_eq_span, map_span,
+    Set.range_unique, h]
 
 /-- **`𝔞 = ℝH` is a maximal abelian subspace of `𝔭`.** -/
 theorem isMaximalAbelianInP_rankOneSpCartan :

@@ -72,8 +72,8 @@ noncomputable def so'ToSpecialIndefiniteUnitary :
 @[simp]
 theorem coe_so'ToSpecialIndefiniteUnitary_apply (X : so' p q ℝ) :
     (so'ToSpecialIndefiniteUnitary p q X : Matrix (p ⊕ q) (p ⊕ q) ℂ) =
-      (X : Matrix (p ⊕ q) (p ⊕ q) ℝ).map Complex.ofReal :=
-  (rfl)
+      (X : Matrix (p ⊕ q) (p ⊕ q) ℝ).map Complex.ofReal := by
+  simp [so'ToSpecialIndefiniteUnitary, AlgHom.mapMatrix_apply]
 
 /-- `𝔰𝔬(p, q) → 𝔰𝔲(p, q)` is injective. -/
 theorem so'ToSpecialIndefiniteUnitary_injective :
