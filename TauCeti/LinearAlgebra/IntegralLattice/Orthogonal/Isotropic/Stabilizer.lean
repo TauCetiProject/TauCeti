@@ -25,7 +25,7 @@ Each element of the stabilizer factors into a transvection and this lift of its 
 ## Main results
 
 * `mem_ker_isotropicQuotientAction_iff` characterizes the kernel.
-* `isotropicQuotientAction_section` gives the splitting identity.
+* `isotropicQuotientAction_isotropicQuotientSection` gives the splitting identity.
 * `exists_eichlerTransvection_mul_isotropicQuotientLift` gives the factorization.
 -/
 
@@ -42,27 +42,12 @@ local notation "E" => L.isotropicQuotient δ
 local notation "P" => L.integralForm.orthogonal (ℤ ∙ δ)
 local notation "q" => L.isotropicQuotientMap δ
 
-/-- The integral isometries fixing a specified lattice vector. -/
-def vectorStabilizer : Subgroup (Isometry L L) :=
-  (MulAction.stabilizer (L ≃ₗ[ℤ] L) δ).comap (Isometry.carrierEquivHom L)
-
-/-- An isometry belongs to the stabilizer exactly when it fixes the vector. -/
-@[simp] theorem mem_vectorStabilizer_iff (g : Isometry L L) :
-    g ∈ vectorStabilizer δ ↔ g.carrierEquiv δ = δ := by
-  rw [vectorStabilizer, Subgroup.mem_comap, MulAction.mem_stabilizer_iff,
-    Isometry.carrierEquivHom_apply]
-  rfl
-
-/-- Every element of the stabilizer fixes the specified vector. -/
-@[simp] theorem vectorStabilizer_apply (g : vectorStabilizer δ) : g.val.carrierEquiv δ = δ :=
-  (mem_vectorStabilizer_iff δ g.val).mp g.property
-
 /-- Restriction of a stabilizer element to the orthogonal complement. -/
 def vectorStabilizerOrthogonal (g : vectorStabilizer δ) : P →ₗ[ℤ] P :=
   g.val.carrierEquiv.toLinearMap.restrict fun x hx ↦ by
     rw [LinearMap.BilinForm.mem_orthogonal_span_singleton_iff] at hx ⊢
     have he := g.val.carrierEquiv_map_integralForm δ x
-    rw [vectorStabilizer_apply, hx] at he
+    rw [vectorStabilizer_carrierEquiv_self, hx] at he
     exact he
 
 /-- Restriction acts by the ambient isometry on underlying lattice vectors. -/
@@ -70,7 +55,7 @@ def vectorStabilizerOrthogonal (g : vectorStabilizer δ) : P →ₗ[ℤ] P :=
     (vectorStabilizerOrthogonal δ g x : L) = g.val.carrierEquiv x := (rfl)
 
 /-- The linear map induced on the quotient of the orthogonal complement by its radical. -/
-def isotropicQuotientActionMap (g : vectorStabilizer δ) : E →ₗ[ℤ] E :=
+private def isotropicQuotientActionMap (g : vectorStabilizer δ) : E →ₗ[ℤ] E :=
   LinearMap.liftOfSurjective (f := q) (L.restrictRadicalQuotientMap_surjective P)
     ⟨(q).comp (vectorStabilizerOrthogonal δ g), by
       intro x hx
@@ -85,13 +70,12 @@ def isotropicQuotientActionMap (g : vectorStabilizer δ) : E →ₗ[ℤ] E :=
       exact h.trans he⟩
 
 /-- The induced map acts on representatives by restriction. -/
-@[simp] theorem isotropicQuotientActionMap_apply (g : vectorStabilizer δ) (x : P) :
+private theorem isotropicQuotientActionMap_apply (g : vectorStabilizer δ) (x : P) :
     isotropicQuotientActionMap δ g (q x) = q (vectorStabilizerOrthogonal δ g x) := by
-  rw [isotropicQuotientActionMap, LinearMap.equivOfSurjective_apply]
-  rfl
+  rw [isotropicQuotientActionMap, LinearMap.equivOfSurjective_apply, LinearMap.comp_apply]
 
 /-- The induced maps respect composition. -/
-theorem isotropicQuotientActionMap_mul (g h : vectorStabilizer δ) (y : E) :
+private theorem isotropicQuotientActionMap_mul (g h : vectorStabilizer δ) (y : E) :
     isotropicQuotientActionMap δ (g * h) y =
       isotropicQuotientActionMap δ g (isotropicQuotientActionMap δ h y) := by
   obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective P y
@@ -102,7 +86,7 @@ theorem isotropicQuotientActionMap_mul (g h : vectorStabilizer δ) (y : E) :
   simp [Isometry.carrierEquiv_mul_apply]
 
 /-- The identity acts trivially on the quotient. -/
-@[simp] theorem isotropicQuotientActionMap_one (y : E) :
+private theorem isotropicQuotientActionMap_one (y : E) :
     isotropicQuotientActionMap δ 1 y = y := by
   obtain ⟨x, rfl⟩ := L.restrictRadicalQuotientMap_surjective P y
   rw [isotropicQuotientActionMap_apply]
@@ -128,7 +112,7 @@ def isotropicQuotientAction : vectorStabilizer δ →* Isometry E E where
   map_one' := by
     apply Isometry.carrierEquiv_injective
     ext x : 1
-    simp
+    simp [isotropicQuotientActionMap_one]
   map_mul' g h := by
     apply Isometry.carrierEquiv_injective
     ext x : 1
@@ -137,7 +121,7 @@ def isotropicQuotientAction : vectorStabilizer δ →* Isometry E E where
 /-- The quotient action on a class is represented by the image of its representative. -/
 @[simp] theorem isotropicQuotientAction_apply (g : vectorStabilizer δ) (x : P) :
     (isotropicQuotientAction δ g).carrierEquiv (q x) = q (vectorStabilizerOrthogonal δ g x) := by
-  simp [isotropicQuotientAction]
+  simp [isotropicQuotientAction, isotropicQuotientActionMap_apply]
 
 variable [L.IsNondegenerate] {δ} {e : L}
   (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1)
@@ -152,7 +136,7 @@ theorem mem_ker_isotropicQuotientAction_iff (g : vectorStabilizer δ) :
   have hp : IsPrimitive δ := isPrimitive_def.mpr
     ⟨L.integralForm e, (L.isSymm_integralForm.eq e δ).trans he⟩
   rw [MonoidHom.mem_ker, exists_eichlerTransvection_eq_iff_of_integralForm_eq_one _ he,
-    and_iff_right (vectorStabilizer_apply δ g)]
+    and_iff_right (vectorStabilizer_carrierEquiv_self δ g)]
   have hh (x : P) : (isotropicQuotientAction δ g).carrierEquiv (q x) = q x ↔
       g.val.carrierEquiv x - x ∈ ℤ ∙ δ := by
     rw [isotropicQuotientAction_apply, ← sub_eq_zero, ← map_sub,
@@ -214,6 +198,16 @@ theorem isotropicQuotientLift_apply_of_mem (g : Isometry E E) {x : L} (hx : x �
   simpa only [map_zero, Submodule.coe_zero, add_zero] using
     isotropicQuotientLift_apply_add h0 he g ⟨x, hx⟩ 0
 
+/-- The lift fixes the isotropic vector. -/
+@[simp] theorem isotropicQuotientLift_apply_self (g : Isometry E E) :
+    (isotropicQuotientLift h0 he g).carrierEquiv δ = δ :=
+  isotropicQuotientLift_apply_of_mem h0 he g (subset_span ⟨0, rfl⟩)
+
+/-- The lift fixes the chosen partner of the isotropic vector. -/
+@[simp] theorem isotropicQuotientLift_apply_partner (g : Isometry E E) :
+    (isotropicQuotientLift h0 he g).carrierEquiv e = e :=
+  isotropicQuotientLift_apply_of_mem h0 he g (subset_span ⟨1, rfl⟩)
+
 /-- On the orthogonal summand the lift is conjugate to the given quotient action. -/
 theorem isotropicQuotientLift_apply_orthogonal (g : Isometry E E) (z : N) :
     (isotropicQuotientLift h0 he g).carrierEquiv z =
@@ -224,14 +218,14 @@ theorem isotropicQuotientLift_apply_orthogonal (g : Isometry E E) (z : N) :
 def isotropicQuotientSection : Isometry E E →* vectorStabilizer δ :=
   (isotropicQuotientLift h0 he).codRestrict _ fun g ↦ by
     rw [mem_vectorStabilizer_iff]
-    exact isotropicQuotientLift_apply_of_mem h0 he g (subset_span ⟨0, rfl⟩)
+    exact isotropicQuotientLift_apply_self h0 he g
 
 /-- Forgetting stabilizer membership recovers the lift. -/
 @[simp] theorem coe_isotropicQuotientSection (g : Isometry E E) :
     (isotropicQuotientSection h0 he g).val = isotropicQuotientLift h0 he g := (rfl)
 
 /-- The chosen lift is a right inverse to the action on the isotropic quotient. -/
-@[simp] theorem isotropicQuotientAction_section (g : Isometry E E) :
+@[simp] theorem isotropicQuotientAction_isotropicQuotientSection (g : Isometry E E) :
     isotropicQuotientAction δ (isotropicQuotientSection h0 he g) = g := by
   apply Isometry.carrierEquiv_injective
   ext y : 1
@@ -249,7 +243,7 @@ include h0 he in
 /-- Every quotient isometry lifts when the isotropic vector admits a partner pairing to one. -/
 theorem isotropicQuotientAction_surjective :
     Function.Surjective (isotropicQuotientAction δ) :=
-  Function.RightInverse.surjective (isotropicQuotientAction_section h0 he)
+  Function.RightInverse.surjective (isotropicQuotientAction_isotropicQuotientSection h0 he)
 
 include h0 he in
 /-- With a chosen partner, every isometry fixing the isotropic vector is a transvection
@@ -261,7 +255,7 @@ theorem exists_eichlerTransvection_mul_isotropicQuotientLift (g : vectorStabiliz
   let u := isotropicQuotientSection h0 he (isotropicQuotientAction δ g)
   have hk : g * u⁻¹ ∈ (isotropicQuotientAction δ).ker := by
     rw [MonoidHom.mem_ker, map_mul, map_inv, show isotropicQuotientAction δ u = _ from
-      isotropicQuotientAction_section h0 he _, mul_inv_cancel]
+      isotropicQuotientAction_isotropicQuotientSection h0 he _, mul_inv_cancel]
   obtain ⟨w, hw⟩ := (mem_ker_isotropicQuotientAction_iff h0 he _).mp hk
   rw [Subgroup.coe_mul, Subgroup.coe_inv, mul_inv_eq_iff_eq_mul] at hw
   exact ⟨w, hw⟩
