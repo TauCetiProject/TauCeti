@@ -195,7 +195,8 @@ theorem baseChangeWeylLatticeBasisOfSubsingleton_apply [Subsingleton ι] (i : ι
   rw [baseChangeWeylLatticeBasisOfSubsingleton, Algebra.TensorProduct.basis_apply, Basis.map_apply]
   congr 1
   refine Subtype.ext ?_
-  rw [LinearEquiv.restrictScalars_apply, Submodule.coe_smul, Subalgebra.smul_def]
+  rw [LinearEquiv.restrictScalars_apply, Submodule.coe_smul, coe_weylLatticeHighestVector,
+    Subalgebra.smul_def]
   -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
   exact coe_weylLatticeBasisOfSubsingleton_apply i hn j
 
