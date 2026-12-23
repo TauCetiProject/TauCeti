@@ -36,7 +36,6 @@ variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- The `p`-curvature of `c₁.prod c₂` acts componentwise. -/
-@[simp↓]
 theorem pCurvature_prod_apply (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
     (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
     (D : Derivation R A A) (x : M × N) :
@@ -46,6 +45,7 @@ theorem pCurvature_prod_apply (c₁ : ModuleConnection (KaehlerDifferential.D R 
   · exact ((isHorizontal_snd c₁ c₂).pCurvature p D x).symm
 
 /-- The `p`-curvature of `c₁.prod c₂` is the product map of the individual `p`-curvatures. -/
+@[simp]
 theorem pCurvature_prod (c₁ : ModuleConnection (KaehlerDifferential.D R A) M)
     (c₂ : ModuleConnection (KaehlerDifferential.D R A) N) (p : ℕ) [ExpChar A p]
     (D : Derivation R A A) :

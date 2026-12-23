@@ -29,6 +29,9 @@ Given connections `c₁ : ModuleConnection d M` and `c₂ : ModuleConnection d N
   the direct-sum inclusions into `M × N` are horizontal.
 * `TauCeti.ModuleConnection.isHorizontal_prod_iff`, `TauCeti.ModuleConnection.IsHorizontal.prod`:
   universal property for horizontal maps into `c₁.prod c₂`.
+* `TauCeti.ModuleConnection.isHorizontal_coprod_iff`,
+  `TauCeti.ModuleConnection.IsHorizontal.coprod`: universal property for horizontal maps out of
+  `c₁.prod c₂`.
 * `TauCeti.ModuleConnection.contract_prod_apply`,
   `TauCeti.ModuleConnection.evalDerivation_prod_apply`: contraction and covariant derivative act
   componentwise.
@@ -136,6 +139,38 @@ theorem isHorizontal_inr {d : Derivation R A Ω} (c₁ : ModuleConnection d M)
       rw [isHorizontal_iff]
       intro n
       simp, by simp⟩
+
+/-- A map `h : M × N →ₗ[A] P` is horizontal out of `c₁.prod c₂` if and only if its restrictions
+along `LinearMap.inl A M N` and `LinearMap.inr A M N` are horizontal. -/
+theorem isHorizontal_coprod_iff {P : Type*} [AddCommMonoid P] [Module A P] {d : Derivation R A Ω}
+    (c₁ : ModuleConnection d M) (c₂ : ModuleConnection d N) (c : ModuleConnection d P)
+    (h : M × N →ₗ[A] P) :
+    (c₁.prod c₂).IsHorizontal c h ↔
+      c₁.IsHorizontal c (h.comp (LinearMap.inl A M N)) ∧
+        c₂.IsHorizontal c (h.comp (LinearMap.inr A M N)) := by
+  refine ⟨fun hh ↦ ⟨hh.comp (isHorizontal_inl c₁ c₂), hh.comp (isHorizontal_inr c₁ c₂)⟩,
+    fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  rw [isHorizontal_iff] at h₁ h₂ ⊢
+  rintro ⟨m, n⟩
+  have hsplit : (m, n) = LinearMap.inl A M N m + LinearMap.inr A M N n := by simp
+  rw [hsplit, map_add, map_add, map_add, map_add]
+  have hm := h₁ m
+  have hn := h₂ n
+  simp only [LinearMap.comp_apply, LinearMap.rTensor_comp_apply] at hm hn
+  have hlin : (c₁.prod c₂) (LinearMap.inl A M N m) = (LinearMap.inl A M N).rTensor Ω (c₁ m) :=
+    (isHorizontal_iff _ _ _).mp (isHorizontal_inl c₁ c₂) m
+  have hrin : (c₁.prod c₂) (LinearMap.inr A M N n) = (LinearMap.inr A M N).rTensor Ω (c₂ n) :=
+    (isHorizontal_iff _ _ _).mp (isHorizontal_inr c₁ c₂) n
+  rw [hm, hn, hlin, hrin]
+
+/-- Pairing two horizontal maps `f : M →ₗ[A] P` and `g : N →ₗ[A] P` yields a horizontal map
+`f.coprod g : M × N →ₗ[A] P` out of `c₁.prod c₂`. -/
+theorem IsHorizontal.coprod {P : Type*} [AddCommMonoid P] [Module A P] {d : Derivation R A Ω}
+    {c₁ : ModuleConnection d M} {c₂ : ModuleConnection d N} {c : ModuleConnection d P}
+    {f : M →ₗ[A] P} {g : N →ₗ[A] P}
+    (hf : c₁.IsHorizontal c f) (hg : c₂.IsHorizontal c g) :
+    (c₁.prod c₂).IsHorizontal c (f.coprod g) :=
+  (isHorizontal_coprod_iff c₁ c₂ c (f.coprod g)).2 ⟨by simpa using hf, by simpa using hg⟩
 
 /-- Contraction of `c₁.prod c₂` acts componentwise. -/
 @[simp]
