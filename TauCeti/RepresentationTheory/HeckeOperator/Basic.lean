@@ -49,7 +49,9 @@ of one representation to those of another (`Representation.heckeOperator_apply_m
 left cosets of `K` meeting infinitely many of them is `0`
 (`Representation.heckeOperator_indicator_eq_zero_of_infinite`).
 For any subgroup `K` and `g ∈ G`, the double coset operator `[K g K]`, the operator of the
-indicator of `K g K`, preserves `W^K` (`Representation.doubleCosetOperator_apply_mem_weightSpace`).
+indicator of `K g K`, preserves `W^K` (`Representation.doubleCosetOperator_apply_mem_weightSpace`),
+and intertwiners carry it to the double coset operator of the other representation
+(`Representation.doubleCosetOperator_apply_map`).
 On `W^K` it is Lean's `finsum` of the translates `ρ(q g)` over representatives `q` of
 `K ⧸ (K ∩ g K g⁻¹)` (`Representation.doubleCosetOperator_apply_eq_finsum`), or over any coset
 system (`Representation.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem`), and it is `0` if
@@ -373,6 +375,23 @@ theorem doubleCosetOperator_eq_zero_of_relIndex_eq_zero {g : G}
   have := (Subgroup.isCosetSystem_out_mul K K g).finite_iff.mpr hfin
   exact Nat.card_pos.ne' h
 
+/-- **Double coset operators commute with intertwiners.** A linear map `L` with
+`L ∘ ρ(h) = ρ'(h) ∘ L` for every `h` in `K g K` carries `[K g K]` on `ρ` to `[K g K]` on `ρ'`. If
+`K g K` contains infinitely many left cosets of `K`, both operators are `0`. -/
+theorem doubleCosetOperator_apply_map {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A G W'} {g : G} (L : W →ₗ[A] W')
+    (hL : ∀ h ∈ DoubleCoset.doubleCoset g K K, ∀ x, L (ρ h x) = ρ' h (L x)) (v : W) :
+    L (ρ.doubleCosetOperator K g v) = ρ'.doubleCosetOperator K g (L v) := by
+  rw [doubleCosetOperator_def, doubleCosetOperator_def]
+  by_cases hfin : (QuotientGroup.mk '' DoubleCoset.doubleCoset g K K : Set (G ⧸ K)).Finite
+  · refine heckeOperator_apply_map (hfin.subset fun q hq ↦ ?_) L
+      (fun h hh ↦ hL h (Set.mem_of_indicator_ne_zero hh)) v
+    exact ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
+  · have hK : ∀ x ∈ DoubleCoset.doubleCoset g K K, ∀ k ∈ K, x * k ∈ DoubleCoset.doubleCoset g K K :=
+      fun _ hx _ hk ↦ DoubleCoset.mul_mem_doubleCoset_of_mem_right hx hk
+    simp only [heckeOperator_indicator_eq_zero_of_infinite hK hfin,
+      LinearMap.zero_apply, map_zero]
+
 open Pointwise in
 /-- On `W^K`, the double coset operator `[K g K]` is the sum of the translates `ρ(q g) v` over
 representatives `q` of `K ⧸ (K ∩ g K g⁻¹)`: the cosets `q g K` are the distinct cosets making up
@@ -449,7 +468,7 @@ theorem doubleCosetOperator_apply_mem_weightSpace (g : G)
   have h_left (k : K) (x : G) :
       (1 : K →* A) k * (DoubleCoset.doubleCoset g K K).indicator (1 : G → A) (k * x) =
         (DoubleCoset.doubleCoset g K K).indicator 1 x := by
-    rw [MonoidHom.one_apply, one_mul]
+    rw [one_apply, one_mul]
     exact DoubleCoset.indicator_doubleCoset_mul_left g x k.property
   rw [doubleCosetOperator_def]
   exact heckeOperator_apply_mem_weightSpace h_right h_left hv

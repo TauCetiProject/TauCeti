@@ -160,7 +160,7 @@ theorem oscillatorHamiltonian_eq_zero_iff {m ν : ℝ} (hm : m ≠ 0) (hν : ν 
       rw [oscillatorHamiltonian_apply]
       field_simp
     rw [h, hx, mul_zero]
-  obtain ⟨hp, hq⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg _) (sq_nonneg _)).1 hsum
+  obtain ⟨hp, hq⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 hsum
   simp only [pow_eq_zero_iff two_ne_zero, mul_eq_zero, hm, hν, false_or] at hp hq
   exact Prod.ext hq hp
 

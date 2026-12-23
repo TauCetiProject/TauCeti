@@ -48,6 +48,8 @@ compactness gives the homeomorphism.
 
 * `TauCeti.IsProP.padicPowProd_zero`, `TauCeti.IsProP.padicPowProd_single`: `c(0) = 1` and
   `c(eᵢ) = uᵢ`.
+* `TauCeti.IsProP.map_padicPowProd`: a homomorphism to a commutative monoid sends `c(x)` to the
+  product of the images of its factors.
 * `TauCeti.IsProP.mk_padicPowProd_eq_of_pow_dvd_sub`: coordinates congruent modulo `p ^ n` give
   ordered products congruent modulo `λ_n`.
 * `TauCeti.IsProP.linearIndependent_gradedMkZero`: in a topologically finitely generated pro-`p`
@@ -121,6 +123,13 @@ theorem padicPowProd_single (i : Fin d) : hG.padicPowProd u (Pi.single i 1) = u 
       have h := ih (fun j ↦ u j.succ) i
       rw [padicPowProd_def] at h
       simpa [Pi.single_apply, Fin.succ_ne_zero] using h
+
+/-- A homomorphism to a commutative monoid sends an ordered product of `p`-adic powers to the
+product of the images of its factors: `χ(u₁ ^ x₁ ⋯ u_d ^ x_d) = ∏ᵢ χ(uᵢ ^ xᵢ)`. -/
+theorem map_padicPowProd {M F : Type*} [CommMonoid M] [FunLike F G M] [MonoidHomClass F G M]
+    (χ : F) (x : Fin d → ℤ_[p]) :
+    χ (hG.padicPowProd u x) = ∏ i, χ (hG.padicPow (u i) (x i)) := by
+  simp [padicPowProd_def, map_list_prod, List.map_ofFn, List.prod_ofFn]
 
 /-- The ordered product is continuous in the coordinates. -/
 theorem continuous_padicPowProd : Continuous (hG.padicPowProd u) := by

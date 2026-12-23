@@ -454,6 +454,22 @@ theorem hamiltonianVectorField_quadraticForm (Q : QuadraticForm ℝ V) :
   refine ((ω.eq_hamiltonianVectorField_iff Q x _).2 fun v ↦ ?_).symm
   rw [apply_hamiltonianEnd, Q.fderiv_apply]
 
+/-- **The Hamiltonian vector field of the quadratic Hamiltonian of an infinitesimally symplectic
+map.** For a linear map `A` with `ω(A v, w) + ω(v, A w) = 0`, the Hamiltonian
+`y ↦ ω(A y, y) / 2` has the linear Hamiltonian vector field `y ↦ A y`. -/
+theorem hamiltonianVectorField_apply_apply_div_two {A : V →L[ℝ] V}
+    (hA : ∀ v w, ω (A v) w + ω v (A w) = 0) (y : V) :
+    ω.hamiltonianVectorField (fun x ↦ ω (A x) x / 2) y = A y := by
+  have hmem : (A : Module.End ℝ V) ∈ skewAdjointLieSubalgebra ω.toBilinForm :=
+    (LinearMap.mem_skewAdjointSubmodule _).2 fun v w ↦ by
+      simpa [eq_neg_iff_add_eq_zero] using hA v w
+  set Q := ω.hamiltonianEndEquiv.symm ⟨A, hmem⟩
+  have hQ : (fun x ↦ ω (A x) x / 2) = ⇑Q := funext fun x ↦ by
+    simp [Q, linearMomentMap_apply]
+  rw [hQ, hamiltonianVectorField_quadraticForm, ← coe_hamiltonianEndEquiv_apply,
+    LinearEquiv.apply_symm_apply]
+  rfl
+
 /-- The Poisson bracket of the quadratic functions `Q` and `R` is their quadratic Poisson
 bracket. -/
 theorem poissonBracket_quadraticForm (Q R : QuadraticForm ℝ V) :

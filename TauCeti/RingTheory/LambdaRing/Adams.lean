@@ -171,7 +171,7 @@ theorem adamsSeries_eq_mk (x : R) : Λ.adamsSeries x = PowerSeries.mk fun n => �
 theorem adams_zero : Λ.adams 0 = 0 := by
   ext x
   rw [adams_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_adamsSeries,
-    AddMonoidHom.zero_apply]
+    zero_apply]
 
 /-- **Newton's identity** for the Adams operations:
 `∑_{i + j = n} (-1)ⁱ λⁱ x ψʲ x = (-1)^(n + 1) n λⁿ x`. It is the coefficient of `tⁿ` in the

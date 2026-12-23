@@ -270,7 +270,7 @@ theorem homologyδ_eq_zero_iff :
   rw [injective_iff_map_eq_zero]
   refine ⟨fun h0 y hy ↦ ?_, fun hreg ↦ AddMonoidHom.ext fun x ↦ hreg _ ((h _).mpr ⟨x, rfl⟩)⟩
   obtain ⟨x, rfl⟩ := (h y).mp hy
-  rw [h0, AddMonoidHom.zero_apply]
+  rw [h0, zero_apply]
 
 end Connecting
 

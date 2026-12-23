@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.Embedding.Extend
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
 public import TauCeti.Algebra.Homology.TotalComplex.Basic
@@ -140,7 +140,7 @@ private noncomputable def rowZeroKShortComplex : ShortComplex (KPresheaf (ChainC
   X₁ := G ⋙ (HomologicalComplex.eval C (down ℕ) 0).mapHomologicalComplex (down ℕ)
   X₂ := G ⋙ totalFunctor C (down ℕ) (down ℕ) (down ℕ)
   X₃ := G ⋙ rowsSuccFunctor C ⋙ totalFunctor C (down ℕ) (down ℕ) (down ℕ) ⋙
-    (embeddingDownNatAdd 1).extendFunctor C
+    (embeddingDownAdd 1).extendFunctor C
   f := { app K := rowZeroι (G.obj K), naturality _ _ h := rowZeroι_naturality (G.map h) }
   g := { app K := dropRowZero (G.obj K), naturality _ _ h := dropRowZero_naturality (G.map h) }
   zero := by
@@ -185,9 +185,9 @@ theorem isHomotopyKSheaf_comp_homologicalComplex₂TotalFunctor_comp_extendFunct
   | succ n ih =>
     -- The rows `≥ 1`, placed one degree higher and read in degrees `N - •`, are read in degrees
     -- `N - 1 - •`, where the induction hypothesis applies to them.
-    have he : ∀ m : ℕ, (embeddingUpIntLE N).f ((embeddingDownNatAdd 1).f m) =
+    have he : ∀ m : ℕ, (embeddingUpIntLE N).f ((embeddingDownAdd 1).f m) =
         (embeddingUpIntLE (N - 1)).f m := fun m ↦ by
-      simp only [embeddingDownNatAdd_f, embeddingUpIntLE_f]
+      simp only [embeddingDownAdd_f, embeddingUpIntLE_f]
       push_cast
       ring
     have h₃ := ih (G ⋙ rowsSuccFunctor C) (N - 1)

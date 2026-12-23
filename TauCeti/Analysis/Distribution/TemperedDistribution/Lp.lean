@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 public import TauCeti.MeasureTheory.Function.Lp.One
+public import TauCeti.MeasureTheory.Measure.TemperateGrowth
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
@@ -183,14 +184,34 @@ theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, �
     (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
   rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
 
+/-- The `Lᵖ` class of a function `f` is, as a tempered distribution, integration against `f`. -/
+@[simp high]
+theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_apply {f : E → F}
+    (hf : MemLp f p μ) (φ : 𝓢(E, ℂ)) :
+    ((hf.toLp f : Lp F p μ) : 𝓢'(E, F)) φ = ∫ x, φ x • f x ∂μ := by
+  rw [Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+
 /-- The `Lᵖ` class of a function `f` of temperate growth is, as a tempered distribution,
 integration against `f`. -/
 theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp [SecondCountableTopology E]
     {f : E → F} (hmem : MemLp f p μ) (hf : f.HasTemperateGrowth) :
     ((hmem.toLp f : Lp F p μ) : 𝓢'(E, F)) = hf.toTemperedDistribution μ := by
   ext g
-  rw [Lp.toTemperedDistribution_apply]
-  exact integral_congr_ae <| hmem.coeFn_toLp.mono fun x hx ↦ by simp [hx]
+  exact hmem.toTemperedDistribution_toLp_apply g
+
+/-- As a tempered distribution, the `Lᵖ` class of the indicator function of a set `s` is integration
+against the restriction of `μ` to `s`. -/
+theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp_indicator_one
+    [SecondCountableTopology E] {s : Set E} (hs : MemLp (s.indicator fun _ ↦ (1 : ℂ)) p μ) :
+    ((hs.toLp _ : Lp ℂ p μ) : 𝓢'(E, ℂ)) = (μ.restrict s).toTemperedDistribution := by
+  have hs' : NullMeasurableSet s μ :=
+    (aemeasurable_indicator_const_iff (1 : ℂ)).1 hs.aestronglyMeasurable.aemeasurable
+  ext φ
+  simp only [hs.toTemperedDistribution_toLp_apply, Measure.toTemperedDistribution_apply,
+    ← integral_indicator₀ hs']
+  congr 1 with x
+  by_cases hx : x ∈ s <;> simp [hx]
 
 /-- As a tempered distribution, the constant one of `L^∞` is integration against `μ`. -/
 @[simp]

@@ -19,6 +19,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.ODE.Regularity
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -49,7 +50,9 @@ from two `C¹` maps to every point `u + μ (u' - u)` of the segment between them
 every continuous vector field that agrees with `X` along `x`
 (`TauCeti.tendstoUniformlyOn_sliceDefect_of_apply_eq`). The defect also tends to zero when the loops
 of `u` converge uniformly to a solution `x` and the derivatives of `u` to the derivative of the map
-`(s, t) ↦ x(t)` (`TauCeti.tendstoUniformlyOn_sliceDefect_of_fderiv`), and it vanishes far along
+`(s, t) ↦ x(t)` (`TauCeti.tendstoUniformlyOn_sliceDefect_of_fderiv`), in particular when both
+converge at a rate, such as an exponential one
+(`TauCeti.tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le`), and it vanishes far along
 an end where `u` agrees near every point with the map `(s, t) ↦ x(t)`
 (`TauCeti.tendstoUniformly_and_sliceDefect_of_eventuallyEq`; in particular where `u` is that map
 beyond a height, `TauCeti.tendstoUniformly_and_sliceDefect_of_forall_le_eq`), as the interpolating
@@ -355,6 +358,28 @@ theorem tendstoUniformlyOn_sliceDefect_of_fderiv (hX : Continuous (uncurry X))
     simp [(hx t).deriv]
   simp only [hzero] at h
   exact h.congr (.of_forall fun s t _ ↦ by simp [sliceDefect_def])
+
+/-- If, eventually along `l`, the loops of `u` are within `b s` of a solution `x` of
+`x' = X(t, x)` and the derivatives of `u` within `b s` of the derivative `(σ, τ) ↦ τ X(t, x(t))` of
+the map `(s, t) ↦ x(t)` constant in `s`, on `t ∈ [0, 1]`, for a bound `b` tending to zero along
+`l`, such as an exponential bound `C e^{-κ s}` along an end, then the loops converge uniformly to
+`x` and the slice defects `∂t u - X_t(u)` tend uniformly to zero. -/
+theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le (hX : Continuous (uncurry X))
+    (hx : ∀ t, HasDerivAt x (X t (x t)) t) {b : ℝ → ℝ} (hb : Tendsto b l (𝓝 0))
+    (hux : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ b s)
+    (hdux : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t (x t))‖ ≤ b s) :
+    TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1) ∧
+    TendstoUniformlyOn (fun s t ↦ sliceDefect X u (s, t)) 0 l (Icc 0 1) := by
+  have hU : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1) :=
+    tendstoUniformlyOn_of_dist_le hb (hux.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]
+      exact hs t ht)
+  refine ⟨hU, tendstoUniformlyOn_sliceDefect_of_fderiv hX hx hU
+    ((tendstoUniformlyOn_of_dist_le hb (hdux.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]
+      exact hs t ht)).congr_right fun t _ ↦ ContinuousLinearMap.ext fun p ↦ ?_)⟩
+  simp [(hx t).hasFDerivAt.fderiv]
 
 /-- If the loops of `u` converge uniformly to a solution `x` of `x' = X(t, x)`, and `∂s u` and the
 slice defects `∂t u - X_t(u)` tend uniformly to zero, then the derivatives of `u` converge

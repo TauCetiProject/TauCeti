@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Index
+public import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Saturation of a submodule by a submonoid
@@ -44,6 +45,8 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
 * `Submodule.saturation_induction`: induction principle for saturation by a submonoid `closure s`.
 * `Submodule.saturation_eq_comap_torsion'`: over a commutative ring and additive commutative group,
   `saturation M P = (torsion' R (X ⧸ P) M).comap P.mkQ`.
+* `Submodule.isClosed_saturation_nonZeroDivisors_iff`: `P` is saturated for the nonzerodivisors of
+  `R` if and only if `X ⧸ P` is torsion-free.
 
 ## Provenance
 
@@ -189,9 +192,24 @@ theorem saturation_induction {P : Submodule R X} {s : Set R} {motive : X → Pro
 
 end CommSemiring
 
+section Quotient
+
+variable {R X : Type*} [CommSemiring R] [AddCommGroup X] [Module R X]
+
+/-- Saturation commutes with a quotient by a submodule contained in the given submodule. -/
+theorem saturation_map_of_surjective {Y : Type*} [AddCommGroup Y] [Module R Y]
+    {f : X →ₗ[R] Y} (hf : Function.Surjective f) {P : Submodule R X} (hk : LinearMap.ker f ≤ P)
+    (T : Submonoid R) : saturation T (P.map f) = (saturation T P).map f := by
+  calc
+    _ = ((saturation T (P.map f)).comap f).map f := (map_comap_eq_of_surjective hf _).symm
+    _ = _ := by rw [comap_saturation, comap_map_eq_self hk]
+
+end Quotient
+
 section CommRing
 
 variable {R X : Type*} [CommRing R] [AddCommGroup X] [Module R X]
+
 
 /-- Over a commutative ring, `saturation M P` is the preimage of the `M`-torsion submodule of
 `X ⧸ P` under the quotient map. -/
@@ -199,6 +217,14 @@ theorem saturation_eq_comap_torsion' (P : Submodule R X) (M : Submonoid R) :
     saturation M P = (torsion' R (X ⧸ P) M).comap P.mkQ := by
   ext x
   simp [Submodule.Quotient.mk_eq_zero, ← Submodule.Quotient.mk_smul]
+
+/-- A submodule is saturated for the nonzerodivisors of `R` if and only if its quotient module is
+torsion-free. -/
+theorem isClosed_saturation_nonZeroDivisors_iff {P : Submodule R X} :
+    (saturation (nonZeroDivisors R)).IsClosed P ↔ Module.IsTorsionFree R (X ⧸ P) := by
+  rw [isTorsionFree_quotient_iff, isClosed_saturation_iff]
+  exact ⟨fun h c z hc ↦ h c (isRegular_iff_mem_nonZeroDivisors.1 hc) z,
+    fun h r hr x ↦ h r x (isRegular_iff_mem_nonZeroDivisors.2 hr)⟩
 
 /-- The index of a submodule in its saturation is the cardinality of the corresponding torsion
 submodule of the quotient. -/

@@ -85,6 +85,14 @@ def coordinateBlowupSubst : P →ₐ[R] P :=
   open Classical in
   aeval fun i => if i ∈ s ∧ i ≠ p then X i * X p else X i
 
+/-- The chart substitution multiplies a centre variable other than the pivot by the pivot variable
+and fixes every other variable. -/
+theorem coordinateBlowupSubst_X (i : σ) [Decidable (i ∈ s ∧ i ≠ p)] :
+    coordinateBlowupSubst (R := R) s p (X i) = if i ∈ s ∧ i ≠ p then X i * X p else X i := by
+  classical
+  rw [coordinateBlowupSubst, aeval_X]
+  congr
+
 theorem coordinateBlowupSubst_X_of_mem {i : σ} (hi : i ∈ s) (hip : i ≠ p) :
     coordinateBlowupSubst (R := R) s p (X i) = X i * X p := by
   classical
@@ -253,6 +261,33 @@ theorem coordinateBlowupEquiv_symm_algebraMap (f : P) :
   rw [AlgEquiv.apply_symm_apply, coordinateBlowupEquiv_subst]
 
 end Polynomial
+
+section Monomial
+
+variable {R σ : Type*} [CommSemiring R]
+
+/-- In the chart of the pivot variable `Xₚ` of the blowup with coordinate centre `s`, the
+pullback of a monomial is the monomial times `Xₚ` to the sum of its exponents along the other
+centre variables. -/
+theorem coordinateBlowupSubst_monomial [DecidableEq σ] (s : Finset σ) (p : σ) (e : σ →₀ ℕ)
+    (c : R) :
+    coordinateBlowupSubst (s : Set σ) p (monomial e c) =
+      X p ^ (∑ j ∈ s.erase p, e j) * monomial e c := by
+  have hX (i : σ) (n : ℕ) : coordinateBlowupSubst (R := R) (s : Set σ) p (X i ^ n) =
+      X p ^ (if i ∈ s.erase p then n else 0) * X i ^ n := by
+    rw [map_pow, coordinateBlowupSubst_X]
+    simp only [Finset.mem_coe, Finset.mem_erase, and_comm]
+    split_ifs <;> simp [mul_pow, mul_comm]
+  have hsum : ∑ i ∈ e.support, (if i ∈ s.erase p then e i else 0) = ∑ j ∈ s.erase p, e j := by
+    rw [Finset.sum_ite_mem]
+    refine Finset.sum_subset Finset.inter_subset_right fun j hj hj' ↦ ?_
+    by_contra h
+    exact hj' (Finset.mem_inter.mpr ⟨Finsupp.mem_support_iff.mpr h, hj⟩)
+  simp only [monomial_eq, map_mul, algHom_C, algebraMap_eq, Finsupp.prod, map_prod, hX,
+    Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hsum]
+  ring
+
+end Monomial
 
 section CoordinateChange
 

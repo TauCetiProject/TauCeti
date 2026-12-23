@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Mathlib.RingTheory.Ideal.IdempotentFG
 import Mathlib.Tactic.Ring
 
 /-!
@@ -25,8 +26,11 @@ Consequently, topological properties of the spectral map control how `f` acts on
   if and only if `f` maps the idempotents of `R` onto those of `S`
   (`PrimeSpectrum.exists_isClopen_preimage_comap_iff`).
 
-The second statement is the mechanism by which universal homeomorphisms preserve idempotent
-lifting, and hence henselian pairs.
+The zero locus of a finitely generated idempotent ideal is open and closed
+(`PrimeSpectrum.isClopen_zeroLocus_of_isIdempotentElem`).
+
+The second statement in the list is the mechanism by which universal homeomorphisms preserve
+idempotent lifting, and hence henselian pairs.
 
 ## References
 
@@ -39,6 +43,12 @@ public section
 namespace PrimeSpectrum
 
 open TopologicalSpace
+
+/-- The zero locus of a finitely generated idempotent ideal is open and closed. -/
+theorem isClopen_zeroLocus_of_isIdempotentElem {R : Type*} [CommRing R] {I : Ideal R} (hfg : I.FG)
+    (hI : IsIdempotentElem I) : IsClopen (zeroLocus (I : Set R)) := by
+  obtain ⟨e, he, rfl⟩ := (Ideal.isIdempotentElem_iff_of_fg I hfg).mp hI
+  exact isClopen_iff_zeroLocus.mpr ⟨e, he, zeroLocus_span {e}⟩
 
 /-- **Idempotents of preimages.** For a ring homomorphism `f : R →+* S` and a clopen subset `U` of
 `Spec R` with idempotent `e_U`, the idempotent of the clopen preimage of `U` under

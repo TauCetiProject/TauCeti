@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.Normed.Module.Span
@@ -30,9 +31,12 @@ set. The full-dual criterion requires no completeness of the target or supportin
 Scalar tests also detect a.e. equality: two functions agree a.e. if a separating family of
 functionals does not distinguish them a.e. (`TauCeti.ae_eq_of_separating_tests`). In a separable
 inner product space, the inner products with constant vectors are such a family
-(`TauCeti.ae_eq_of_forall_inner`). They also detect a.e. norm bounds: over `ℝ` or `ℂ`, an a.e.
-strongly measurable function is bounded a.e. by `b` once the real parts of all its scalar tests
-of norm at most one are (`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`).
+(`TauCeti.ae_eq_of_forall_inner`). Two fields of continuous linear maps into an inner product
+space agree a.e. if their entries in countable bases do
+(`TauCeti.ae_eq_of_forall_inner_apply_ae_eq`). They also detect a.e. norm bounds: over `ℝ` or
+`ℂ`, an a.e. strongly measurable function is bounded a.e. by `b` once the real parts of all its
+scalar tests of norm at most one are
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`).
 
 The proofs apply the pointwise Pettis criteria to the null-measurable σ-algebra and then
 use Mathlib's `aestronglyMeasurable_iff_nullMeasurable_separable` to return to the original
@@ -121,6 +125,19 @@ theorem ae_eq_of_forall_inner {𝕜 H S : Type*} [RCLike 𝕜] [NormedAddCommGro
   refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_inner (𝕜 := 𝕜) fun v ↦ ?_)
   filter_upwards [h v] with x hx
   simp [inner_sub_right, hx]
+
+/-- Two fields of continuous linear maps `E →L[𝕜] F` agree a.e. if all their entries
+`⟪A s (b i), b' j⟫` in bases `b` of `E` and `b'` of `F`, indexed by countable types, agree a.e.:
+the entries determine an operator, and countably many null sets have a null union. -/
+theorem ae_eq_of_forall_inner_apply_ae_eq {𝕜 E F S ι κ : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    [Countable ι] [Countable κ] [MeasurableSpace S] {μ : Measure S} {A B : S → E →L[𝕜] F}
+    (b : Module.Basis ι 𝕜 E) (b' : Module.Basis κ 𝕜 F)
+    (h : ∀ i j, (fun s ↦ inner 𝕜 (A s (b i)) (b' j)) =ᵐ[μ] fun s ↦ inner 𝕜 (B s (b i)) (b' j)) :
+    A =ᵐ[μ] B := by
+  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ h i j] with s hs
+  exact ContinuousLinearMap.coe_injective
+    (b.ext fun i ↦ InnerProductSpace.ext_inner_right_basis b' fun j ↦ hs i j)
 
 section Separating
 

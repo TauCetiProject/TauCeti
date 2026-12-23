@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 public import TauCeti.Topology.Covering.Pi
 public import TauCeti.Geometry.Manifold.MFDeriv.Pi
 public import TauCeti.Topology.Algebra.Module.Matrix
+import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Topology.Instances.AddCircle.Torus
 
 /-!
@@ -64,12 +65,14 @@ and the linear translation orbit `s ↦ x + [s v]` has velocity `v`
   and a local diffeomorphism.
 * `AddCircle.coe_extChartAt_pi_apply`: the extended charts of `Tⁿ` are local inverses of the
   covering map.
+* `AddCircle.continuous_tangentBundle_mk_pi`: the flat trivialisation `(x, v) ↦ v ∈ T_xTⁿ` of the
+  tangent bundle of `∀ i, AddCircle (p i)` is continuous.
 * `AddCircle.hasMFDerivAt_pi_add_right`, `AddCircle.mfderiv_pi_add_right`: translations of a torus
   `∀ i, AddCircle (p i)` have derivative the identity.
 * `AddCircle.hasMFDerivAt_pi_add_coe_mul`: the translation orbit `s ↦ x + [s v]` has velocity `v`.
 * `AddCircle.hasMFDerivAt_generalLinearGroup_smul`,
-  `AddCircle.mfderiv_generalLinearGroup_smul_apply`: the derivative of `x ↦ A • x` is the matrix
-  `A`.
+  `AddCircle.mfderiv_generalLinearGroup_smul_apply`, `AddCircle.mfderiv_constSmul`: the derivative
+  of `x ↦ A • x` is the matrix `A`.
 
 ## References
 
@@ -129,6 +132,25 @@ theorem isLocalDiffeomorph_coe_pi (n : ℕ∞ω) :
       (fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i))) :=
   (TauCeti.isLocalDiffeomorph_of_mfderiv_eq (contMDiff_coe_pi p ω) le_top fun t ↦
     ⟨ContinuousLinearEquiv.refl ℝ (ι → ℝ), (mfderiv_coe_pi p t).symm⟩).of_le le_top
+
+/-- **The flat trivialisation of the tangent bundle of a torus is continuous.** Reading the tangent
+spaces of the torus `∀ i, AddCircle (p i)` as `ι → ℝ` in its product charts, `(x, v) ↦ v ∈ T_x` is
+continuous. -/
+theorem continuous_tangentBundle_mk_pi :
+    Continuous fun q : (∀ i, AddCircle (p i)) × (ι → ℝ) ↦
+      (⟨q.1, q.2⟩ :
+        TangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i))) := by
+  let c : (ι → ℝ) → ∀ i, AddCircle (p i) := fun t i ↦ (t i : AddCircle (p i))
+  have hc : IsOpenQuotientMap c :=
+    IsOpenQuotientMap.piMap fun _ ↦ QuotientAddGroup.isOpenQuotientMap_mk
+  refine (hc.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff.2 ?_
+  -- Upstairs the map is the tangent map of the covering map.
+  have h := (ContMDiff.continuous_tangentMap (contMDiff_coe_pi p 1) le_rfl).comp
+    (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ι → ℝ)).symm.continuous
+  refine h.congr fun q ↦ ?_
+  -- Unfolded, `tangentMap` sends `(t, v)` to `(c t, Dc_t v)`, so it remains to see `Dc_t v = v`.
+  refine congrArg (Bundle.TotalSpace.mk (c q.1)) ?_
+  exact DFunLike.congr_fun (mfderiv_coe_pi p q.1) q.2
 
 end Periods
 
@@ -276,9 +298,7 @@ theorem hasMFDerivAt_generalLinearGroup_smul (A : GL ι ℤ) (x : ι → AddCirc
       (fun y ↦ A • y) x
       (LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ)))) := by
   set L := LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ)))
-  obtain ⟨t, rfl⟩ : ∃ t : ι → ℝ, (fun i ↦ (t i : AddCircle p)) = x :=
-    ⟨fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose,
-      funext fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose_spec⟩
+  obtain ⟨t, rfl⟩ := surjective_coe_pi (fun _ ↦ p) x
   -- The action composed with the covering map is the covering map composed with `L`.
   have hcomp : HasMFDerivAt 𝓘(ℝ, ι → ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       ((fun y ↦ A • y) ∘ fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle p)) t L := by
@@ -307,5 +327,15 @@ theorem mfderiv_generalLinearGroup_smul_apply (A : GL ι ℤ) (x : ι → AddCir
       (fun y ↦ A • y) x v = (A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ) *ᵥ v := by
   rw [(hasMFDerivAt_generalLinearGroup_smul p A x).mfderiv]
   exact Matrix.mulVecLin_apply _ v
+
+/-- The derivative of the diffeomorphism `x ↦ A • x` of the torus `ι → AddCircle p`
+(`Diffeomorph.constSmul`) is, at every point, multiplication of tangent vectors `v : ι → ℝ` by the
+matrix `A`. -/
+theorem mfderiv_constSmul {n : ℕ∞ω} (A : GL ι ℤ) (x : ι → AddCircle p) :
+    mfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
+      (Diffeomorph.constSmul (M := ι → AddCircle p) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) n A) x =
+      LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))) := by
+  rw [Diffeomorph.coe_constSmul]
+  exact (hasMFDerivAt_generalLinearGroup_smul p A x).mfderiv
 
 end AddCircle

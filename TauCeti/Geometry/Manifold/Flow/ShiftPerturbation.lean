@@ -270,7 +270,8 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
   -- In a chart `φ` centred at `p`, `v` is the constant field `u` and the trajectory of `p` runs
   -- along the axis segment `[0, σ] • u` up to time `σ`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, -⟩ :=
-    exists_partialDiffeomorph_axis hv (apply_ne_zero_of_forall_flowOf_ne hv1 hT₀ hmin) hT₀ hN
+    exists_partialDiffeomorph_axis hv
+      (hv1.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT₀ hmin) hT₀ hN
   -- The shift family `W` is supported in the ball, away from the rest of the trajectory, which
   -- does not meet the open axis segment `(0, σ) • u` since `p` does not return before time `T₀`.
   obtain ⟨V, hV, hσV, hVR⟩ := exists_isOpen_forall_flowOf_ne_symm hv1 hP hmin φ hσ.le

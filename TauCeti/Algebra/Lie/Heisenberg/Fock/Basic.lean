@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
-public import TauCeti.Algebra.Lie.Heisenberg.Affine
+public import TauCeti.Algebra.Lie.Heisenberg.Representation
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.RingTheory.Derivation.FirstOrder
@@ -121,15 +121,16 @@ theorem equivMvPolynomial_ι_single_basis (b : Module.Basis ι R H) (j : ℕ) (a
   simpa only [Finsupp.coe_basis] using
     SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩
 
-/-- A creation generator is the coordinate linear polynomial in the existing Sigma chart. -/
-theorem equivMvPolynomial_ι_single [Fintype ι] (b : Module.Basis ι R H) (j : ℕ) (h : H) :
+/-- A creation generator is the sparse coordinate linear polynomial in the existing Sigma chart.
+The basis index may be infinite: only the support of `b.repr h` is summed. -/
+theorem equivMvPolynomial_ι_single (b : Module.Basis ι R H) (j : ℕ) (h : H) :
     SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
       (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
-        ∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩ := by
-  conv_lhs => rw [← b.sum_repr h, Finsupp.single_finsetSum, map_sum, map_sum]
-  apply Finset.sum_congr rfl
-  intro a _ha
-  rw [← Finsupp.smul_single, map_smul, map_smul, equivMvPolynomial_ι_single_basis]
+      (b.repr h).sum fun a c => c • MvPolynomial.X ⟨j, a⟩ := by
+  conv_lhs =>
+    rw [← b.linearCombination_repr h, Finsupp.linearCombination_apply, Finsupp.single_sum]
+  simp only [map_finsuppSum, ← Finsupp.smul_single, map_smul,
+    equivMvPolynomial_ι_single_basis]
 
 end PolynomialChart
 
@@ -345,6 +346,36 @@ theorem eq_top_of_one_mem (W : Submodule R (HeisenbergFockSpace R H)) (h1 : 1 �
     | add a b ha hb => exact fun p hp ↦ by simpa [add_mul] using W.add_mem (ha p hp) (hb p hp)
   exact eq_top_iff.mpr fun p _ ↦ by simpa using hmul p 1 h1
 
+/-- Fock endomorphisms agree if they agree on the vacuum and have the same commutators
+with every negative creation mode. -/
+theorem eq_of_apply_one_eq_of_creation_commutator_eq (B : LinearMap.BilinForm R H)
+    (f g : Module.End R (HeisenbergFockSpace R H)) (h1 : f 1 = g 1)
+    (hc : ∀ n < 0, ∀ h : H,
+      f * modeOperator B n h - modeOperator B n h * f =
+        g * modeOperator B n h - modeOperator B n h * g) : f = g := by
+  let D := f - g
+  have hcomm (n : ℤ) (hn : n < 0) (h : H) :
+      D * modeOperator B n h = modeOperator B n h * D := by
+    apply sub_eq_zero.mp
+    calc
+      D * modeOperator B n h - modeOperator B n h * D =
+          (f * modeOperator B n h - modeOperator B n h * f) -
+            (g * modeOperator B n h - modeOperator B n h * g) := by
+        dsimp only [D]
+        rw [sub_mul, mul_sub]
+        abel
+      _ = 0 := by rw [hc n hn h, sub_self]
+  have hker : (1 : HeisenbergFockSpace R H) ∈ D.ker := by
+    rw [LinearMap.mem_ker, LinearMap.sub_apply, h1, sub_self]
+  have hstable (n : ℤ) (hn : n < 0) (h : H) (p : HeisenbergFockSpace R H)
+      (hp : p ∈ D.ker) : modeOperator B n h p ∈ D.ker := by
+    apply LinearMap.mem_ker.mpr
+    have heq := LinearMap.congr_fun (hcomm n hn h) p
+    rw [mul_apply_eq_comp, mul_apply_eq_comp] at heq
+    rw [heq, LinearMap.mem_ker.mp hp, map_zero]
+  have hz := LinearMap.ker_eq_top.mp (eq_top_of_one_mem B D.ker hker hstable)
+  exact sub_eq_zero.mp hz
+
 /-- **Smoothness of the Fock space**: every state is killed by all sufficiently high modes. -/
 theorem exists_forall_modeOperator_eq_zero (p : HeisenbergFockSpace R H) :
     ∃ N : ℕ, ∀ n : ℤ, N < n → ∀ h : H, modeOperator B n h p = 0 := by
@@ -451,71 +482,23 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 variable {R H : Type*} [CommRing R] [HasUniqueDiv R] [LieRing H] [LieAlgebra R H]
   [IsLieAbelian H] (B : LinearMap.BilinForm R H) (hB : B.IsSymm)
 
-/-- The underlying linear map of the Fock representation: a pair `(u, z)` of a Laurent polynomial
-`u = ∑ₙ uₙ tⁿ` and a central coordinate `z` acts by `∑ₙ uₙ(n) + z`. -/
-private def fockAction : HeisenbergAlgebra B hB →ₗ[R] Module.End R (HeisenbergFockSpace R H) :=
-  (Finsupp.lsum R (HeisenbergFockSpace.modeOperator B) ∘ₗ (toFinsupp R ℤ H).toLinearMap) ∘ₗ
-      (ofTwoCocycle.proj (heisenbergCocycle B hB)).toLinearMap +
-    (LinearMap.smulRight (TrivialLieModule.equiv R (loopAlgebra R ℤ H) R).toLinearMap 1) ∘ₗ
-      LinearMap.snd R _ _ ∘ₗ (ofProdLinearEquiv (heisenbergCocycle B hB)).symm.toLinearMap
-
-private theorem fockAction_mode (n : ℤ) (h : H) :
-    fockAction B hB (mode B hB n h) = HeisenbergFockSpace.modeOperator B n h := by
-  simp only [fockAction, LinearMap.add_apply, LinearMap.comp_apply, LieHom.coe_toLinearMap,
-    ofTwoCocycle.proj_apply, LinearEquiv.coe_toLinearMap, coe_ofProdLinearEquiv_symm, mode_apply,
-    Equiv.symm_apply_apply, toFinsupp_single_tmul, Finsupp.lsum_single, LinearMap.snd_apply,
-    map_zero, add_zero]
-
-private theorem fockAction_centralElement :
-    fockAction B hB (centralElement (heisenbergCocycle B hB)) = 1 := by
-  simp [fockAction, ofTwoCocycle.proj_apply, coe_ofProdLinearEquiv_symm]
-
-/-- The Fock action takes brackets to commutators. Both sides are bilinear, so it suffices to
-compare them on modes and on the central element, where this is the Heisenberg relation. -/
-private theorem fockAction_lie (x y : HeisenbergAlgebra B hB) :
-    fockAction B hB ⁅x, y⁆ =
-      fockAction B hB x * fockAction B hB y - fockAction B hB y * fockAction B hB x := by
-  let F : HeisenbergAlgebra B hB →ₗ[R] HeisenbergAlgebra B hB →ₗ[R]
-      Module.End R (HeisenbergFockSpace R H) :=
-    LinearMap.mk₂ R (fun x y ↦ fockAction B hB ⁅x, y⁆ -
-        (fockAction B hB x * fockAction B hB y - fockAction B hB y * fockAction B hB x))
-      (fun x x' y ↦ by simp only [add_lie, map_add, add_mul, mul_add]; abel)
-      (fun r x y ↦ by simp only [smul_lie, map_smul, smul_mul_assoc, mul_smul_comm, smul_sub])
-      (fun x y y' ↦ by simp only [lie_add, map_add, add_mul, mul_add]; abel)
-      (fun r x y ↦ by simp only [lie_smul, map_smul, smul_mul_assoc, mul_smul_comm, smul_sub])
-  have hK (z : HeisenbergAlgebra B hB) : ⁅z, centralElement (heisenbergCocycle B hB)⁆ = 0 :=
-    (LieModule.mem_maxTrivSubmodule R _ _ _).mp (ofTwoCocycle.centralElement_mem_center _) z
-  have hF : F = 0 := by
-    refine linearMap_ext B hB (fun m h ↦ linearMap_ext B hB (fun n k ↦ ?_) ?_)
-      (linearMap_ext B hB (fun n k ↦ ?_) ?_)
-    · simp only [F, LinearMap.mk₂_apply, lie_mode_mode, fockAction_mode, map_smul,
-        fockAction_centralElement, HeisenbergFockSpace.modeOperator_commutator B hB, sub_self,
-        LinearMap.zero_apply]
-    · simp [F, hK, fockAction_centralElement]
-    · rw [LinearMap.mk₂_apply, ← lie_skew, hK]
-      simp [fockAction_centralElement]
-    · simp [F]
-  simpa [F, sub_eq_zero] using congr($hF x y)
-
-/-- The **Fock representation** of the Heisenberg Lie algebra: the mode `h(n)` acts by
-`TauCeti.HeisenbergFockSpace.modeOperator B n h` and the central element `K` acts by `1`. -/
-def fockRepresentation : HeisenbergAlgebra B hB →ₗ⁅R⁆ Module.End R (HeisenbergFockSpace R H) where
-  __ := fockAction B hB
-  map_lie' {x y} := by
-    rw [LieRing.of_associative_ring_bracket]
-    exact fockAction_lie B hB x y
+/-- The Fock representation: the mode `h(n)` acts by the canonical mode operator and
+ the central element acts by the identity. -/
+def fockRepresentation : HeisenbergAlgebra B hB →ₗ⁅R⁆ Module.End R (HeisenbergFockSpace R H) :=
+  representationOfModes B hB (HeisenbergFockSpace.modeOperator B)
+    (HeisenbergFockSpace.modeOperator_commutator B hB)
 
 /-- The mode `h(n)` acts on the Fock space by the mode operator `h(n)`. -/
 @[simp]
 theorem fockRepresentation_mode (n : ℤ) (h : H) :
     fockRepresentation B hB (mode B hB n h) = HeisenbergFockSpace.modeOperator B n h :=
-  fockAction_mode B hB n h
+  representationOfModes_mode B hB _ _ n h
 
 /-- The central element `K` acts on the Fock space by `1`. -/
 @[simp]
 theorem fockRepresentation_centralElement :
     fockRepresentation B hB (centralElement (heisenbergCocycle B hB)) = 1 :=
-  fockAction_centralElement B hB
+  representationOfModes_centralElement B hB _ _
 
 end HeisenbergAlgebra
 

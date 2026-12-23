@@ -136,7 +136,7 @@ theorem isProperMap_powerSum : IsProperMap (powerSum (R := ℝ) M) :=
 `x 0 ≤ x 1 ≤ ⋯ ≤ x (M - 1)`, the real power-sum map is a closed embedding into `ℝ^M`. -/
 theorem isClosedEmbedding_powerSum_monotone (M : ℕ) :
     IsClosedEmbedding fun x : {x : Fin M → ℝ // Monotone x} => powerSum M x.val := by
-  have hp := isProperMap_powerSum.restrict (isClosed_monotone (β := Fin M) (α := ℝ))
+  have hp := isProperMap_powerSum.restrict (isClosed_monotone (Y := Fin M) (X := ℝ))
   exact .of_continuous_injective_isClosedMap hp.continuous
     (fun x y h => Subtype.ext (injOn_powerSum_monotone x.property y.property h)) hp.isClosedMap
 

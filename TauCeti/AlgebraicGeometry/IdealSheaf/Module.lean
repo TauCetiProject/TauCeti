@@ -377,7 +377,7 @@ theorem isZero_sheaf_bot : Limits.IsZero (⊥ : X.IdealSheafData).sheaf := by
   refine (Limits.IsZero.iff_id_eq_zero _).mpr
     (Scheme.Modules.hom_ext _ _ fun U ↦ ConcreteCategory.hom_ext _ _ fun t ↦ ?_)
   simp only [Scheme.Modules.Hom.id_app, Scheme.Modules.Hom.zero_app, ConcreteCategory.id_apply,
-    AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply]
+    AddCommGrpCat.hom_zero, zero_apply]
   have ht : Scheme.Modules.Hom.app (⊥ : X.IdealSheafData).sheafι U t ∈ (⊥ : Ideal Γ(X, U)) :=
     sections_bot U ▸ sheafι_app_mem _ U t
   exact sheafι_app_injective _ U (((Ideal.mem_bot (R := Γ(X, U))).mp ht).trans (map_zero _).symm)

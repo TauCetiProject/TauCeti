@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Continuous.MarkedLift
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.DualNumber
 public import Mathlib.Algebra.Field.ZMod
+import TauCeti.Algebra.DualNumber.ResidueField
 
 /-!
 # Checks for marked residual lifts
@@ -41,11 +42,8 @@ example {M : Type*} [AddCommGroup M] [Module A M] [TopologicalSpace M]
 /-- Over `𝔽₃[ε]`, multiplying a vector by `1 + ε` does not change its residual class. -/
 example {M : Type*} [AddCommGroup M] [Module (ZMod 3)[ε] M] (m : M) :
     (1 : ResidueField (ZMod 3)[ε]) ⊗ₜ[(ZMod 3)[ε]] ((1 + ε : (ZMod 3)[ε]) • m) = 1 ⊗ₜ m := by
-  have hε : residue (ZMod 3)[ε] ε = 0 := by
-    rw [residue_eq_zero_iff, DualNumber.maximalIdeal_eq_span_singleton_eps]
-    exact Ideal.subset_span rfl
   rw [← TensorProduct.smul_tmul]
-  simp [Algebra.smul_def, hε]
+  simp [Algebra.smul_def]
 
 /-- Two bases of `M` lifting the same residual basis differ by a matrix reducing to `1`. -/
 example {M n : Type*} [AddCommGroup M] [Module A M] [DecidableEq n] (b b' : Module.Basis n A M)

@@ -74,7 +74,7 @@ theorem natCard_orthogonalBilin_zmod (hB : Function.Bijective B.flip) :
       (S.orthogonalBilin B).toAddSubgroup := by
     ext y
     simp only [AddMonoidHom.mem_ker, AddMonoidHom.ext_iff, AddMonoidHom.compl₂_apply,
-      AddMonoidHom.zero_apply, Subtype.forall, mem_toAddSubgroup, mem_orthogonalBilin]
+      zero_apply, Subtype.forall, mem_toAddSubgroup, mem_orthogonalBilin]
     -- Forgetting linearity and flipping the pairing preserve its pointwise values.
     rfl
   have h := e.natCard_ker_compl₂_subtype_eq_index_zmod he

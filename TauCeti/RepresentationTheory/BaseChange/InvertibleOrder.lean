@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.GroupTheory.Index.Basic
-import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -103,12 +102,7 @@ theorem invariantsBaseChangeMap_bijective_of_isUnit (hG : IsUnit (Nat.card G : R
   have hA : LinearMap.IsProj (baseChange A ρ).invariants (ρ.averageMap.baseChange A) := by
     rw [← averageMap_baseChange]
     exact (baseChange A ρ).isProj_averageMap
-  have hmap : ⇑(ρ.invariantsBaseChangeMap (A := A)) = ρ.isProj_averageMap.baseChangeEquiv hA :=
-    funext fun x ↦ Subtype.ext <| by
-      rw [coe_invariantsBaseChangeMap, LinearMap.IsProj.coe_baseChangeEquiv_apply,
-        LinearMap.baseChange_eq_lTensor]
-  rw [hmap]
-  exact LinearEquiv.bijective _
+  exact ρ.invariantsBaseChangeMap_bijective_of_isProj ρ.isProj_averageMap hA
 
 /-- When `|G|` is invertible in `R`, scalar extension to any commutative `R`-algebra commutes with
 taking invariants: `A ⊗_R V^G ≃ (A ⊗_R V)^G`, by the canonical comparison map. -/
