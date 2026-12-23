@@ -162,6 +162,17 @@ theorem norm_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ ≤ 1)
     ‖poissonKernel 0 w (AddCircle.toCircle t)‖ = poissonKernel 0 w (AddCircle.toCircle t) :=
   Real.norm_of_nonneg (poissonKernel_nonneg (by simpa using hw))
 
+/-- A real pole gives an even Poisson density on the additive circle. -/
+@[simp] theorem _root_.Real.poissonKernel_toCircle_neg (ρ : ℝ) {T : ℝ} (t : AddCircle T) :
+    poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (-t)) =
+      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) := by
+  have hn : ‖(AddCircle.toCircle (-t) : ℂ) - (ρ : ℂ)‖ =
+      ‖(AddCircle.toCircle t : ℂ) - (ρ : ℂ)‖ := by
+    rw [AddCircle.toCircle_neg, Circle.coe_inv_eq_conj, ← Complex.conj_ofReal ρ,
+      ← map_sub, Complex.norm_conj]
+    simp only [Complex.conj_ofReal]
+  simp only [poissonKernel_def, sub_zero, Circle.norm_coe, hn]
+
 /-- For a pole inside the unit disk, the Poisson kernel parametrized by `AddCircle.toCircle` is
 continuous on the additive circle. -/
 theorem continuous_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ < 1) :

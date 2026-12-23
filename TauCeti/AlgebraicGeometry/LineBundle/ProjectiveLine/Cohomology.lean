@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
+import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
+import TauCeti.AlgebraicGeometry.Cohomology.FieldTower
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 
@@ -15,7 +17,9 @@ import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 
 On a scheme isomorphic to the projective line, a line bundle of degree at least `-1` has
 vanishing first cohomology, and a line bundle of negative degree has no nonzero global sections.
-On the projective line, a line bundle of degree `d` has `dim H⁰ = max (d + 1) 0`.
+On the projective line, a line bundle of degree `d` has `dim H⁰ = max (d + 1) 0`. A scheme `E`
+over a field `k`, identified over `k` with `ℙ¹_κ` for a field extension `κ` of `k`, has
+`dim_k H⁰(E, 𝒪_E) = [κ : k]` (`finrank_cohomology_zero_trivial_of_iso`).
 
 ## References
 
@@ -71,6 +75,21 @@ theorem subsingleton_sections_of_iso (e : projectiveLine κ ≅ Y) (N : Invertib
   let c := (e.hom.cohomologyPullbackBaseLinearEquivOfIsIso κ N.obj 0).toEquiv.trans
     (cohomologyZeroEquiv N.obj).toEquiv
   exact c.subsingleton_congr.mp h
+
+/-- A scheme `E` over a field `k`, identified with the projective line over a field extension `κ`
+of `k` by an isomorphism `e : ℙ¹_κ ≅ E` over `k`, has `dim_k H⁰(E, 𝒪_E) = [κ : k]`. -/
+theorem finrank_cohomology_zero_trivial_of_iso {k : Type u} [Field k] [Algebra k κ]
+    {E : Scheme.{u}} [E.Over (Spec (.of k))] (e : projectiveLine κ ≅ E)
+    (he : e.hom ≫ (E ↘ Spec (.of k)) =
+      (projectiveLine κ ↘ Spec (.of κ)) ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ))) :
+    Module.finrank k (Cohomology (InvertibleSheaf.trivial E).obj 0) = Module.finrank k κ := by
+  -- The projective line over `κ` lies over `k` through the field extension.
+  let : (projectiveLine κ).Over (Spec (.of k)) :=
+    ⟨(projectiveLine κ ↘ Spec (.of κ)) ≫ Spec.map (CommRingCat.ofHom (algebraMap k κ))⟩
+  have : e.hom.IsOver (Spec (.of k)) := ⟨he⟩
+  rw [← Scheme.Hom.finrank_cohomology_trivial_of_isIso e.hom k 0,
+    Scheme.Modules.finrank_cohomology_eq_finrank_mul (κ := κ) rfl,
+    finrank_cohomology_zero_trivial, mul_one]
 
 variable (κ)
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Reindex
@@ -37,6 +38,8 @@ sum over the permutations of the rows.
   over the bijections of the row index onto the column index.
 * `Matrix.det_submatrix_id_symm_eq_sign_mul_det`: the determinants for two bijections `e`, `e'`
   differ by the sign of the permutation `e ∘ e'⁻¹` of `m`.
+* `Matrix.abs_det_submatrix_id_symm_eq`: over a linearly ordered ring, the absolute value of the
+  determinant does not depend on the bijection.
 * `Matrix.inv_submatrix_id_symm_submatrix`: the matrix `(A.submatrix id e.symm)⁻¹.submatrix e id`,
   with rows `n` and columns `m`, does not depend on `e`.
 * `Matrix.det_one_sub_reindex`, `Matrix.det_one_sub_reindex_pow`, `Matrix.det_one_add_reindex`:
@@ -76,6 +79,13 @@ theorem det_submatrix_id_symm_eq_sign_mul_det (A : Matrix m n R) (e e' : n ≃ m
   congr 1
   ext i j
   simp
+
+/-- The absolute value of the determinant of a matrix squared along a bijection `e` of its column
+index onto its row index does not depend on `e`. -/
+theorem abs_det_submatrix_id_symm_eq [LinearOrder R] (A : Matrix m n R) (e e' : n ≃ m) :
+    |(A.submatrix id e'.symm).det| = |(A.submatrix id e.symm).det| := by
+  rw [det_submatrix_id_symm_eq_sign_mul_det A e e']
+  rcases Int.units_eq_one_or (Equiv.Perm.sign (e'.symm.trans e)) with hs | hs <;> simp [hs]
 
 /-- The inverse of a matrix squared along a bijection `e` of its column index `n` onto its row
 index `m`, read as a matrix with rows `n` and columns `m`, does not depend on `e`. -/

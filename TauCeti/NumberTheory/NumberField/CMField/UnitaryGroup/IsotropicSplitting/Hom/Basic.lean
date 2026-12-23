@@ -43,6 +43,10 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
   (`TauCeti.FramedHermitianSpace.homScaling`, a point of `GL_{n′ × p}(𝔸)`) are the Kronecker
   products of the identity with the transposed coordinates of the adelic frames of `D`, except for
   the archimedean `k` block (the `lCoordᵀ` block), which is `diag(s′) ⊗ lCoord_∞ᵀ`.
+* `TauCeti.IsotropicSplitting.adelicFramesAt_homSource_one_homScaling_fst_submatrix_inl_inl`,
+  `TauCeti.IsotropicSplitting.adelicFramesAt_homSource_one_homScaling_fst_submatrix_inl_inr`,
+  `TauCeti.IsotropicSplitting.adelicFramesAt_homSource_one_homScaling_fst_submatrix_inr`: the three
+  archimedean blocks of these frames.
 * `TauCeti.IsotropicSplitting.adelicFramesAt_homSource_one_homScaling_snd_map_mulVec`: read
   through a ring map `π` to a commutative ring, these finite frames take `(z, w, y)` to the matrix
   `z kCoord + y ιCoord + w lCoord` of the coordinates of the finite frames of `D`.
@@ -235,6 +239,30 @@ theorem adelicFramesAt_homSource_one_homScaling :
     conjTranspose_kronecker, star_eq_conjTranspose, conjTranspose_conjTranspose,
     conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul, coe_units_inv, Matrix.mul_assoc,
     nonsing_inv_mul _ (isUnits_det_units _), hC_inf, hC_fin]
+
+/-- The archimedean `l` block of the frames of the induced splitting of `Hom(V, T)`, seen from `1`
+and scaled by `(x_T*)⁻¹ ⊗ 1`, is `1 ⊗ kCoord_∞ᵀ`. -/
+theorem adelicFramesAt_homSource_one_homScaling_fst_submatrix_inl_inl :
+    ((D.homSource T).adelicFramesAt 1 (T.homScaling p)).1.submatrix id (Sum.inl ∘ Sum.inl) =
+      (1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ D.infiniteSplitting.kCoordᵀ := by
+  ext ⟨_, _⟩ ⟨_, _⟩
+  simp [adelicFramesAt_homSource_one_homScaling]
+
+/-- The archimedean `k` block of the frames of the induced splitting of `Hom(V, T)`, seen from `1`
+and scaled by `(x_T*)⁻¹ ⊗ 1`, is `diag(s′) ⊗ lCoord_∞ᵀ`. -/
+theorem adelicFramesAt_homSource_one_homScaling_fst_submatrix_inl_inr :
+    ((D.homSource T).adelicFramesAt 1 (T.homScaling p)).1.submatrix id (Sum.inl ∘ Sum.inr) =
+      (diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) ⊗ₖ D.infiniteSplitting.lCoordᵀ := by
+  ext ⟨_, _⟩ ⟨_, _⟩
+  simp [adelicFramesAt_homSource_one_homScaling]
+
+/-- The archimedean core block of the frames of the induced splitting of `Hom(V, T)`, seen from `1`
+and scaled by `(x_T*)⁻¹ ⊗ 1`, is `1 ⊗ ιCoord_∞ᵀ`. -/
+theorem adelicFramesAt_homSource_one_homScaling_fst_submatrix_inr :
+    ((D.homSource T).adelicFramesAt 1 (T.homScaling p)).1.submatrix id Sum.inr =
+      (1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ D.infiniteSplitting.ιCoordᵀ := by
+  ext ⟨_, _⟩ ⟨_, _⟩
+  simp [adelicFramesAt_homSource_one_homScaling]
 
 /-- The finite frames of the induced splitting of `Hom(V, T)`, seen from `1`, scaled by
 `(x_T*)⁻¹ ⊗ 1` and read through a ring map `π` to a commutative ring, take `(z, w, y)` to the

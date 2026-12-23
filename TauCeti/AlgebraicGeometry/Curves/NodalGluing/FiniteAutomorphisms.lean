@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.ComponentAut
+public import TauCeti.Analysis.Complex.RiemannSurface.Automorphism
 public import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Automorphism
 public import Mathlib.GroupTheory.Index
@@ -35,8 +36,16 @@ one-dimensional complex tori the componentwise statement is
 biholomorphic to a one-dimensional complex torus has finitely many label-fixing automorphisms
 exactly when every component carries a special point
 (`AuxiliaryAut.finite_ordered_iff_forall_specialPoints_nonempty_of_complexTorus`). Read with
-`g_i = 1`, this is the stability condition `2 g_i - 2 + n_i > 0`. Stable smooth components of
-higher genus are not treated here. No faithfulness of an action on a deformation base is assumed.
+`g_i = 1`, this is the stability condition `2 g_i - 2 + n_i > 0`.
+
+For compact connected Riemann surfaces as components, of any genus, the componentwise statement is
+`Diffeomorph.finite_fixingSubgroup_iff_eulerChar_lt`: a component of genus `0` is the Riemann
+sphere, one of genus `1` a complex torus, and one of higher genus has finitely many automorphisms.
+So a marked nodal curve with finitely many compact connected components, nodes and marks has
+finitely many automorphisms fixing every label exactly when it is stable: every component `X i`
+satisfies `χ(X i) < n_i`, that is `2 g_i - 2 + n_i > 0`, where `n_i` counts its node branches and
+marks (`AuxiliaryAut.finite_ordered_iff_forall_eulerChar_lt`). No faithfulness of an action on a
+deformation base is assumed.
 
 ## References
 
@@ -204,5 +213,37 @@ theorem finite_iff_forall_specialPoints_nonempty_of_complexTorus [Finite R]
     (e i).symm.surjective.connectedSpace (e i).symm.continuous
   rw [finite_iff]
   exact forall_congr' fun i ↦ (e i).finite_fixingSubgroup_iff_nonempty hn
+
+end TauCeti.NodalGluing.AuxiliaryAut
+
+namespace TauCeti.NodalGluing.AuxiliaryAut
+
+/-! ### Curves with compact Riemann surfaces as components -/
+
+variable {n : ℕ∞ω} {ι Flag : Type*} {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
+  [∀ i, ChartedSpace ℂ (X i)] [∀ i, IsManifold 𝓘(ℂ) 1 (X i)] [∀ i, CompactSpace (X i)]
+  [∀ i, T2Space (X i)] [∀ i, ConnectedSpace (X i)] [Finite ι] [Finite Flag]
+  {d : FlagPairData ι Flag X} {N R : Type*} [Finite N] [Finite R] {m : Marking d (N ⊕ R)}
+
+/-- **Pointed stability is finiteness of automorphisms.** A marked nodal curve whose normalization
+components are compact connected Riemann surfaces, with finitely many components, node flags and
+marks, has finitely many automorphisms fixing every label exactly when it is stable: every
+component `X i` satisfies `χ(X i) < n_i`, that is `2 g_i - 2 + n_i > 0`, where `n_i` counts the
+flag points and marks on `X i`. The automorphisms may be taken of any regularity `n ≠ 0`. -/
+theorem finite_ordered_iff_forall_eulerChar_lt (hn : n ≠ 0) :
+    Finite (ordered 𝓘(ℂ) n m) ↔ ∀ i, eulerChar (X i) < (m.specialPoints i).ncard := by
+  rw [finite_ordered_iff]
+  exact forall_congr' fun i ↦
+    Diffeomorph.finite_fixingSubgroup_iff_eulerChar_lt hn (m.finite_specialPoints i)
+
+/-- With the permutations of the auxiliary labels allowed, a marked nodal curve whose
+normalization components are compact connected Riemann surfaces, with finitely many components,
+node flags and marks, still has finitely many automorphisms exactly when every component `X i`
+satisfies `χ(X i) < n_i`. -/
+theorem finite_iff_forall_eulerChar_lt (hn : n ≠ 0) :
+    Finite (AuxiliaryAut 𝓘(ℂ) n m) ↔ ∀ i, eulerChar (X i) < (m.specialPoints i).ncard := by
+  rw [finite_iff]
+  exact forall_congr' fun i ↦
+    Diffeomorph.finite_fixingSubgroup_iff_eulerChar_lt hn (m.finite_specialPoints i)
 
 end TauCeti.NodalGluing.AuxiliaryAut

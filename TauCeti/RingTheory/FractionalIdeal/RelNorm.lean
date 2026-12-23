@@ -61,6 +61,9 @@ is the Artin symbol of the norm of `𝔞` in `H / K`. That identity is not prove
 * `ClassGroup.relNorm_mk`: the class of the norm is the class-group norm of the class.
 * `TauCeti.NumberFieldArithmetic.idealsAway_le_comap_relNorm`: fractional ideals away from the
   primes over `S` have norms away from `S`.
+* `TauCeti.NumberFieldArithmetic.exists_idealsAwayRelNorm_eq_pow`: the restricted norm of a prime
+  `v` away from `T` is the `f(v | v ∩ A)`-th power of `v ∩ A`, a prime away from `S`, in the
+  separable case.
 
 ## References
 
@@ -301,8 +304,7 @@ theorem idealsAway_le_comap_relNorm {S : Finset (HeightOneSpectrum A)}
   obtain rfl : J = w.unitOfPrime L := Units.ext (hJ.trans (coe_unitOfPrime w L).symm)
   obtain ⟨n, hn⟩ := FractionalIdeal.exists_relNorm_unitOfPrime_eq_pow (A := A) (K := K) (L := L) w
   rw [SetLike.mem_coe, Subgroup.mem_comap, hn]
-  refine pow_mem ((idealsAway_eq_closure_primes S).ge (Subgroup.subset_closure ?_)) n
-  exact ⟨w.under A, fun h ↦ hw (hST w h), coe_unitOfPrime _ _⟩
+  exact pow_mem (unitOfPrime_mem_idealsAway fun h ↦ hw (hST w h)) n
 
 variable (K) in
 /-- The relative norm of fractional ideals, restricted to the fractional ideals of `B` away from
@@ -323,5 +325,25 @@ theorem coe_idealsAwayRelNorm {S : Finset (HeightOneSpectrum A)}
     (idealsAwayRelNorm K hST I : (FractionalIdeal A⁰ K)ˣ) =
       FractionalIdeal.relNorm A K (I : (FractionalIdeal B⁰ L)ˣ) :=
   (rfl)
+
+variable (K) in
+attribute [local instance] FractionRing.liftAlgebra in
+/-- **The restricted relative norm of a prime.** Let `w` be a height-one prime of `B`, given as an
+element `I` of `idealsAway L T`. Then the prime `w ∩ A` below it is an element `J` of
+`idealsAway K S`, and the norm of `I` is `J ^ f`, where `f` is the inertia degree of `w` over `A`,
+when the extension of fraction fields is separable. -/
+theorem exists_idealsAwayRelNorm_eq_pow [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
+    {S : Finset (HeightOneSpectrum A)} {T : Finset (HeightOneSpectrum B)}
+    (hST : ∀ w : HeightOneSpectrum B, w.under A ∈ S → w ∈ T) (I : idealsAway L T)
+    {w : HeightOneSpectrum B}
+    (hI : ((I : (FractionalIdeal B⁰ L)ˣ) : FractionalIdeal B⁰ L) = w.asIdeal) :
+    ∃ J : idealsAway K S,
+      ((J : (FractionalIdeal A⁰ K)ˣ) : FractionalIdeal A⁰ K) = (w.under A).asIdeal ∧
+        idealsAwayRelNorm K hST I = J ^ w.asIdeal.inertiaDeg A := by
+  have hwT : w ∉ T := notMem_of_coe_eq_asIdeal I.property hI
+  refine ⟨⟨(w.under A).unitOfPrime K, unitOfPrime_mem_idealsAway fun h ↦ hwT (hST w h)⟩,
+    coe_unitOfPrime _ _, Subtype.ext ?_⟩
+  rw [coe_idealsAwayRelNorm, Units.ext (hI.trans (coe_unitOfPrime w L).symm),
+    FractionalIdeal.relNorm_unitOfPrime_eq_pow, SubgroupClass.coe_pow]
 
 end TauCeti.NumberFieldArithmetic

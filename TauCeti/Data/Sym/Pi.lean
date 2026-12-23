@@ -48,6 +48,8 @@ statements about `Sym.pi A` as a subspace of the topological symmetric power are
   of the family do not meet `Sym.pi A`.
 * `Sym.ofFn_subtypeVal_injective` and `Sym.piEquiv`: for a pairwise disjoint
   family, the unordered tuples in `Sym.pi A` are parametrized by `∀ i, ↥(A i)`.
+* `Sym.append_mem_pi_iff`: if every `A i` is disjoint from every `B j` and `s ∈ Sym.pi A`, then
+  `s.append r ∈ Sym.pi (Fin.append A B)` exactly when `r ∈ Sym.pi B`.
 * `Sym.matchingTuple` and `Sym.piInterEquiv`: the unordered tuple of a matching,
   and the resulting bijection between matchings and points of `pi A ∩ pi B`.
 * `Sym.matching_ext` and `Sym.matchingTuple_injective`: pointwise equality of
@@ -204,6 +206,50 @@ theorem mem_pi_iff_card_filter (h : Pairwise (Function.onFun Disjoint A)) {s : S
   simpa only [Subtype.range_coe] using
     mem_range_ofFn_map (fun i => (Subtype.val : ↥(A i) → α))
       (pairwise_disjoint_range_val h) (w := s)
+
+/-- **Splitting off a tuple with one point in each member of the first family.** If every `A i`
+is disjoint from every `B j` and the unordered tuple `s` has one point in each `A i`, then
+adjoining an unordered tuple `r` to `s` gives one point in each member of the concatenated family
+`Fin.append A B` exactly when `r` has one point in each `B j`. The points of the concatenation that
+lie in some `B j` are then those of `r`, and there must be `m` of them.
+
+For the attaching curves of a Heegaard diagram: a point of `T_α` whose coordinates include one
+point on each of the curves `α₁, …, α_n` has its remaining coordinates on the remaining curves,
+one on each. -/
+theorem append_mem_pi_iff {m : ℕ} {B : Fin m → Set α} (h : ∀ i j, Disjoint (A i) (B j))
+    {s : Sym α n} {r : Sym α m} (hs : s ∈ pi A) :
+    s.append r ∈ pi (Fin.append A B) ↔ r ∈ pi B := by
+  refine ⟨fun hsr => ?_, append_mem_pi hs⟩
+  obtain ⟨x, hx, rfl⟩ := mem_pi_iff.1 hs
+  obtain ⟨z, hz, hzr⟩ := mem_pi_iff.1 hsr
+  -- No point of a member `A i` lies in `⋃ j, B j`.
+  have hA : ∀ i, ∀ a ∈ A i, a ∉ ⋃ j, B j := fun i a ha haB => by
+    obtain ⟨j, hj⟩ := Set.mem_iUnion.1 haB
+    exact Set.disjoint_left.1 (h i j) ha hj
+  -- Keeping the points in `⋃ j, B j` of both presentations leaves the last `m` entries of `z`.
+  have hfilter := congrArg (fun t : Sym α (n + m) => Multiset.filter (· ∈ ⋃ j, B j)
+    (t : Multiset α)) hzr
+  rw [← Fin.append_castAdd_natAdd (f := z), ofFn_fin_append] at hfilter
+  have hfA : ∀ y : Fin n → α, (∀ i, y i ∈ A i) →
+      Multiset.filter (· ∈ ⋃ j, B j) (ofFn y : Multiset α) = 0 := fun y hy =>
+    Multiset.filter_eq_nil.2 fun a ha => by
+      obtain ⟨i, rfl⟩ := mem_ofFn.1 (mem_coe.1 ha)
+      exact hA i _ (hy i)
+  have hfB : Multiset.filter (· ∈ ⋃ j, B j) (ofFn fun j => z (Fin.natAdd n j) : Multiset α) =
+      ofFn fun j => z (Fin.natAdd n j) :=
+    Multiset.filter_eq_self.2 fun a ha => by
+      obtain ⟨j, rfl⟩ := mem_ofFn.1 (mem_coe.1 ha)
+      exact Set.mem_iUnion_of_mem j (by simpa only [Fin.append_right] using hz (Fin.natAdd n j))
+  simp only [coe_append, Multiset.filter_add, hfB,
+    hfA x hx, hfA _ fun i => by simpa only [Fin.append_left] using hz (Fin.castAdd m i),
+    zero_add] at hfilter
+  -- The filtered part of `r` has as many points as `r`, so it is all of `r`.
+  have hr : (r : Multiset α) = ofFn fun j => z (Fin.natAdd n j) := by
+    rw [hfilter]
+    refine (Multiset.eq_of_le_of_card_le (Multiset.filter_le _ _) ?_).symm
+    rw [← hfilter, card_coe, card_coe]
+  rw [coe_injective hr]
+  exact ofFn_mem_pi fun j => by simpa only [Fin.append_right] using hz (Fin.natAdd n j)
 
 end Counting
 

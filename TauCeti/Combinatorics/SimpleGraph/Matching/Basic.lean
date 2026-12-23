@@ -50,6 +50,9 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
   attaining `G.matchingNum` (`SimpleGraph.matchingNum_exists`) and a maximal matching
   (`SimpleGraph.exists_maximal_isMatching`), and every simple graph satisfies
   `G.matchingNum ≤ G.vertexCoverNum` and `G.vertexCoverNum ≤ 2 * G.matchingNum`.
+  If the vertex type `V` is finite, equality in `2 * G.matchingNum ≤ ENat.card V` holds exactly
+  when `G` has a perfect matching. Infinitely many disjoint edges together with one isolated
+  vertex give equality at `⊤` without a perfect matching.
 * A subgraph `M` is a *maximum matching* (`SimpleGraph.Subgraph.IsMaximumMatching M`) if it is a
   matching whose edge set has `encard` at least that of every matching of `G`. A matching is maximum
   if and only if its edge-set `encard` equals `G.matchingNum`, every perfect matching is maximum,
@@ -81,6 +84,8 @@ Mathlib's `SimpleGraph.vertexCoverNum`:
 * `SimpleGraph.matchingNum_le_vertexCoverNum` and
   `SimpleGraph.vertexCoverNum_le_two_mul_matchingNum`: general two-sided bounds between the
   matching number and the vertex cover number.
+* `SimpleGraph.two_mul_matchingNum_eq_card_iff`: a finite graph has a perfect matching if and
+  only if twice its matching number equals its number of vertices.
 * `SimpleGraph.Subgraph.isMaximumMatching_iff_encard_edgeSet_eq`: a matching is maximum if and only
   if its edge-set `encard` equals `G.matchingNum`.
 * `SimpleGraph.exists_isMaximumMatching`: every simple graph with finite matching number admits a
@@ -845,6 +850,19 @@ theorem Subgraph.IsPerfectMatching.encard_edgeSet_eq_matchingNum {M : G.Subgraph
   le_antisymm hM.1.encard_edgeSet_le_matchingNum <|
     (ENat.mul_le_mul_left_iff (a := 2) (by simp) (by simp)).mp
       (hM.two_mul_encard_edgeSet ▸ G.two_mul_matchingNum_le_card)
+
+/-- Twice the matching number of a finite graph equals its number of vertices if and only if
+the graph has a perfect matching. -/
+theorem two_mul_matchingNum_eq_card_iff [Finite V] (G : SimpleGraph V) :
+    2 * G.matchingNum = ENat.card V ↔ ∃ M : G.Subgraph, M.IsPerfectMatching := by
+  constructor
+  · intro h
+    obtain ⟨M, hM, hcard⟩ := G.matchingNum_exists matchingNum_ne_top_of_finite
+    refine ⟨M, hM, Subgraph.isSpanning_iff.2 ?_⟩
+    apply (toFinite M.verts).eq_of_subset_of_encard_le (subset_univ _)
+    simpa only [encard_univ, hM.encard_verts, hcard] using h.ge
+  · rintro ⟨M, hM⟩
+    rw [← hM.encard_edgeSet_eq_matchingNum, hM.two_mul_encard_edgeSet]
 
 end matchingNum
 

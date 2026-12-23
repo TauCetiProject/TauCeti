@@ -356,6 +356,17 @@ theorem ker_d0 : (d0 G M).ker = H0 G M := by
 
 variable {G M}
 
+/-- If the difference `m ↦ g • m - m` is injective for some element `g`, the degree-zero
+invariant subgroup is trivial. -/
+theorem H0_eq_bot_of_injective_smul_sub (g : G)
+    (hg : Function.Injective fun m : M ↦ g • m - m) : H0 G M = ⊥ := by
+  rw [AddSubgroup.eq_bot_iff_forall]
+  intro m hm
+  have h := (FixedPoints.mem_addSubgroup G M m).mp hm g
+  apply hg
+  simp [h]
+
+
 /-- For a trivial action `H⁰(G, M) = M`. -/
 theorem H0_eq_top_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) : H0 G M = ⊤ :=
   eq_top_iff.2 fun m _ => (FixedPoints.mem_addSubgroup G M m).2 fun g => htriv g m

@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.NegativeRotations
-public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
+public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.FrameStabilizer
 import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 import TauCeti.Analysis.HeisenbergModel.Fock.Fischer
 import TauCeti.RepresentationTheory.Compact.InvariantFunctional
-import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact.FrameStabilizer
 
 /-!
 # Invariant functionals under compact frame stabilizers in matrix Fock space
@@ -132,33 +131,22 @@ theorem eq_zero_of_forall_pairWeil_left_apply_eq (γ γ' : ℤ)
 negative signs of `ε` be at least as many as the columns of `X` and the negative columns
 `ε' j = -1` together. Let the row twist weight `γ` be less than the number of positive columns.
 Then there is `u ∈ U(ε)` such that a bounded functional on matrix Fock space is zero as soon as it
-is invariant under the left action of every element of the maximal compact subgroup that fixes
-`u X`. -/
+is invariant under the left action of the compact stabilizer of `u X`. -/
 theorem exists_forall_pairWeil_left_apply_eq_imp_eq_zero {b : Type*} [Fintype b] (γ γ' : ℤ)
     (hγ : γ < (Fintype.card {j // ε' j = 1} : ℤ)) (X : Matrix R b ℂ)
     (hX : ¬ (-(Xᴴ * signMatrix ε * X)).PosSemidef)
     (hcard : Fintype.card b + Fintype.card {j // ε' j = -1} ≤ Fintype.card {i // ε i = -1}) :
     ∃ u : unitaryGroup ε, ∀ l : FockSpace (pairSigns ε ε') →L[ℂ] ℂ,
-      (∀ g : unitaryGroup ε, (g : GL R ℂ) ∈ maxCompact ε →
-        ((g : GL R ℂ) : Matrix R R ℂ) * (((u : GL R ℂ) : Matrix R R ℂ) * X) =
-          ((u : GL R ℂ) : Matrix R R ℂ) * X →
-        ∀ v, l (pairWeil ε ε' γ γ' (g, 1) v) = l v) → l = 0 := by
+      (∀ g ∈ compactFrameStabilizer ε (((u : GL R ℂ) : Matrix R R ℂ) * X), ∀ v,
+        l (pairWeil ε ε' γ γ' (g, 1) v) = l v) → l = 0 := by
   obtain ⟨u, hu⟩ := X.exists_forall_exists_maxCompact_rotation hX hcard
   refine ⟨u, fun l hl ↦ ?_⟩
-  set Y : Matrix R b ℂ := ((u : GL R ℂ) : Matrix R R ℂ) * X
-  -- The compact stabilizer of `u X`.
-  set G := (maxCompact ε ⊓ MulAction.stabilizer (GL R ℂ) Y).subgroupOf (unitaryGroup ε)
-  have hG (g : unitaryGroup ε) :
-      g ∈ G ↔ (g : GL R ℂ) ∈ maxCompact ε ∧ ((g : GL R ℂ) : Matrix R R ℂ) * Y = Y := by
-    rw [Subgroup.mem_subgroupOf, Subgroup.mem_inf, MulAction.mem_stabilizer_iff,
-      GeneralLinearGroup.smul_def]
-  refine eq_zero_of_forall_pairWeil_left_apply_eq γ γ' hγ (G := G) (fun x ↦ ?_)
-    fun g hg ↦ hl g ((hG g).1 hg).1 ((hG g).1 hg).2
+  refine eq_zero_of_forall_pairWeil_left_apply_eq γ γ' hγ (fun x ↦ ?_) hl
   -- The test matrix is the block of negative columns of `x`.
   obtain ⟨D, hsupp, hD, hrot⟩ := hu (x.submatrix id (Subtype.val : {j // ε' j = -1} → C))
   refine ⟨D, hsupp, fun i j hj ↦ ?_, fun η ↦ ?_⟩
   · simpa [Matrix.mul_apply] using congrFun (congrFun hD i) ⟨j, hj⟩
   · obtain ⟨g, hK, hval, hdet, hfix⟩ := hrot η
-    exact ⟨g, (hG g).2 ⟨hK, hfix⟩, hval, hdet⟩
+    exact ⟨g, mem_compactFrameStabilizer_iff.2 ⟨hK, hfix⟩, hval, hdet⟩
 
 end TauCeti.Fock

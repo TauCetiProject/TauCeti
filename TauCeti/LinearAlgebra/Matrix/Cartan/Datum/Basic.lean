@@ -289,6 +289,15 @@ lemma rootLatticeReflection_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
     D.rootLatticeReflection i (D.rootLatticeReflection i c) = c :=
   Module.involutive_reflection _ c
 
+/-- `⟨sᵢ c, hᵢ⟩ = -⟨c, hᵢ⟩` for `c` in the root lattice. -/
+@[simp]
+lemma linearCombination_cartan_rootLatticeReflection (i : ι) (c : ι →₀ ℤ) :
+    Finsupp.linearCombination ℤ (D.cartan i) (D.rootLatticeReflection i c) =
+      -Finsupp.linearCombination ℤ (D.cartan i) c := by
+  simp only [rootLatticeReflection_apply, map_sub, map_smul, Finsupp.linearCombination_single,
+    cartan_apply_self, smul_eq_mul]
+  ring
+
 /-- The two simple reflections at a node are adjoint for the pairing. -/
 lemma pairing_reflection (i : ι) (x : X) (y : Y) :
     D.pairing (D.reflection i x) y = D.pairing x (D.coreflection i y) := by
@@ -361,18 +370,21 @@ lemma pairing_root_simpleTorus_comm (i j : ι) :
     D.pairing (D.root i) (D.simpleTorus j) = D.pairing (D.root j) (D.simpleTorus i) := by
   rw [pairing_root_simpleTorus, pairing_root_simpleTorus, D.symmetrizer_mul_cartan]
 
+/-- `⟨αᵢ, ∑ cⱼdⱼhⱼ⟩ = ⟨∑ cⱼαⱼ, dᵢhᵢ⟩`: the symmetry of the pairing of simple roots with simple toral
+directions, for an integral combination of simple roots. -/
+lemma pairing_root_linearCombination (i : ι) (c : ι →₀ ℤ) :
+    D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
+      D.pairing (Finsupp.linearCombination ℤ D.root c) (D.simpleTorus i) := by
+  have h : D.pairing (D.root i) ∘ D.simpleTorus = D.pairing.flip (D.simpleTorus i) ∘ D.root :=
+    funext fun j => D.pairing_root_simpleTorus_comm i j
+  rw [Finsupp.apply_linearCombination, h, ← Finsupp.apply_linearCombination, LinearMap.flip_apply]
+
 /-- Replacing each `αⱼ` by the toral direction `dⱼhⱼ` in the root lattice vector `x = Σ cⱼαⱼ` gives
 `y = Σ cⱼdⱼhⱼ` with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for all `i`. -/
 lemma pairing_root_linearCombination_simpleTorus (c : ι →₀ ℤ) (i : ι) :
     D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
       D.symmetrizer i * D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc', mul_add]
-  | single j n =>
-    simp only [Finsupp.linearCombination_single, map_smul, LinearMap.smul_apply, smul_eq_mul,
-      pairing_root_simpleTorus, pairing_root_coroot]
-    ring
+  rw [pairing_root_linearCombination, simpleTorus_def, map_nsmul, nsmul_eq_mul]
 
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
@@ -393,6 +405,16 @@ lemma degreeTorus_add (μ ν : ι →₀ ℕ) : D.degreeTorus (μ + ν) = D.degr
 lemma degreeTorus_single (i : ι) (n : ℕ) :
     D.degreeTorus (Finsupp.single i n) = n • D.simpleTorus i :=
   Finsupp.linearCombination_single _ _ _
+
+/-- `⟨Σ νⱼ αⱼ, dᵢ hᵢ⟩ = ⟨αᵢ, Σ νⱼ dⱼ hⱼ⟩`. -/
+lemma pairing_linearCombination_root_simpleTorus (ν : ι →₀ ℕ) (i : ι) :
+    D.pairing (Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.simpleTorus i) =
+      D.pairing (D.root i) (D.degreeTorus ν) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp
+  | add μ ν hμ hν => simp only [map_add, LinearMap.add_apply, hμ, hν, degreeTorus_add]
+  | single j n => simp [D.pairing_root_simpleTorus_comm i j]
 
 /-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
 `⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
