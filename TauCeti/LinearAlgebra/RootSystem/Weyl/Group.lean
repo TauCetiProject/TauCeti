@@ -65,7 +65,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
 * `RootPairing.weylGroup.ofIdx_ne_one` says a simple reflection is not the identity over a
   ring with no zero divisors in which `2 ≠ 0`.
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
-  an element of the root span.
+  an element of the root span, and `RootPairing.weylGroup.mk_rootSpan_smul` that the Weyl group acts
+  trivially on the weights modulo the root span.
 * `RootPairing.weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip` says the Weyl group
   preserves the pairing with a coweight killed by every root.
 * `RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo` says a set of weights mapped into itself
@@ -446,6 +447,13 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
       ← sub_add_sub_cancel ((⟨a, ha⟩ : P.weylGroup) • ((⟨b, hb⟩ : P.weylGroup) • x))
         ((⟨b, hb⟩ : P.weylGroup) • x) x]
     exact add_mem (iha _) (ihb x)
+
+variable {P} in
+/-- **The Weyl group acts trivially on the quotient of the weight space by the root span.** -/
+@[simp]
+theorem weylGroup.mk_rootSpan_smul (w : P.weylGroup) (x : M) :
+    (Submodule.Quotient.mk (w • x) : M ⧸ P.rootSpan R) = Submodule.Quotient.mk x :=
+  (Submodule.Quotient.eq _).mpr (weylGroup.smul_sub_mem_rootSpan w x)
 
 variable {P} in
 /-- **The Weyl group preserves the pairing with a coweight killed by every root**: `x` and `w • x`

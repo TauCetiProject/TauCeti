@@ -60,6 +60,7 @@ criterion that every finite-dimensional module of a semisimple Lie algebra is se
   whose negative is in the Weyl group.
 * `RootPairing.oppositionAut_map`, `RootPairing.oppositionAut_map_eq_mul_mul_inv`,
   `RootPairing.opposition_map`: change of base.
+* `RootPairing.commute_oppositionAut_of_mem_basedAut`: `δ` commutes with the based automorphisms.
 * `RootPairing.oppositionAut_eq_one_iff`,
   `RootPairing.oppositionAut_eq_one_iff_forall_longestElement_smul_eq_neg` and
   `RootPairing.oppositionAut_eq_one_iff_forall_opposition_eq`: `δ = 1` exactly when `w₀ = -1`,
@@ -251,6 +252,14 @@ theorem oppositionAut_map_eq_mul_mul_inv (g : P.Aut) :
   rw [oppositionAut_map, Equiv.autCongr_apply, mul_assoc, Equiv.mul_eq_comp, Equiv.mul_eq_comp]
   -- The inverse in `P.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
   rfl
+
+variable {P b} in
+/-- **The opposition automorphism commutes with the based automorphisms.** -/
+theorem commute_oppositionAut_of_mem_basedAut {g : P.Aut} (hg : g ∈ b.basedAut) :
+    Commute (oppositionAut P b) g := by
+  have h := oppositionAut_map_eq_mul_mul_inv P b g
+  rw [Base.map_eq_of_mem_basedAut hg] at h
+  exact eq_mul_inv_iff_mul_eq.mp h
 
 /-! ### When the opposition automorphism is trivial -/
 
