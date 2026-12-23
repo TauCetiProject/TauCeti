@@ -571,18 +571,11 @@ end DivisionRing
 
 section Field
 
-open GeneralLinearGroup in
 /-- Over a field `K`, the group `G^(∅,{k₀})` of invertible matrices whose row `k₀` is that of the
 identity has index `Nat.card K ^ Fintype.card ι - 1` in `GL ι K`. -/
 theorem index_columnRowFixingSubgroup_empty_singleton {K : Type*} [Field K] (k₀ : ι) :
     (columnRowFixingSubgroup K ∅ {k₀}).index = Nat.card K ^ Fintype.card ι - 1 := by
-  -- The inverse transpose carries `G^(∅,{k₀})` onto `G^({k₀},∅)`.
-  have hc : columnRowFixingSubgroup K (∅ : Set ι) {k₀} =
-      (columnRowFixingSubgroup K {k₀} ∅).comap
-        ((inverseTranspose : GL ι K ≃* GL ι K) : GL ι K →* GL ι K) := by
-    ext g
-    simp
-  rw [hc, Subgroup.index_comap_of_surjective _ (MulEquiv.surjective _),
+  rw [← map_inverseTranspose_columnRowFixingSubgroup K {k₀} ∅, Subgroup.index_map_equiv,
     index_columnRowFixingSubgroup_singleton_empty]
 
 end Field

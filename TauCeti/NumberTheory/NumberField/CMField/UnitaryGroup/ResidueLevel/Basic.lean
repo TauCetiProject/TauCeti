@@ -167,10 +167,9 @@ theorem residueProj_apply_eq_one_apply_iff {w : HeightOneSpectrum (𝓞 E)}
       Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
         (1 : Matrix ι ι (w.adicCompletion E)) i j) < 1 := by
   have h1 : (1 : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) i j =
-      residue (w.adicCompletionIntegers E) ((1 : Matrix ι ι (w.adicCompletionIntegers E)) i j) := by
-    rcases eq_or_ne i j with rfl | hij
-    · simp
-    · simp [one_apply_ne hij]
+      residue (w.adicCompletionIntegers E) ((1 : Matrix ι ι (w.adicCompletionIntegers E)) i j) :=
+    (Matrix.ext_iff.mpr (Matrix.map_one (residue (w.adicCompletionIntegers E)) (map_zero _)
+      (map_one _)) i j).symm
   rw [h1, residueProj_apply, GeneralLinearGroup.map_apply]
   -- `𝒪_w` is by definition the valuation subring of the valuation `Valued.v` of `E_w`.
   refine (Valuation.residue_eq_residue_iff_sub_lt_one
