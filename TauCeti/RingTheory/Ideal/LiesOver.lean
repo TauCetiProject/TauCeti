@@ -56,6 +56,7 @@ modulo `Q` once the residue of `x` generates `C ⧸ Q` over `A ⧸ p`, and `Q` i
   prime.
 * `Ideal.prime_of_isMaximal_of_liesOver`: a maximal ideal over `(p)` of a ring integral over `ℤ`
   forces `p` to be prime.
+* `Ideal.mem_primesOver_of_map_le`: a prime ideal containing `p S` lies over the maximal ideal `p`.
 * `Ideal.Quotient.isScalarTower_quotient_of_liesOver`: `A ⧸ p → B ⧸ Q → C ⧸ P` is a tower of
   algebras.
 * `Ideal.liesOver_map_quotientMk`, `Ideal.liesOver_map_quotientMk_map`: lying over passes to
@@ -170,6 +171,12 @@ theorem Quotient.isScalarTower_quotient_of_liesOver {A B C : Type*} [CommRing A]
   .of_algebraMap_eq <| by
     rintro ⟨x⟩
     exact congrArg (Ideal.Quotient.mk P) (IsScalarTower.algebraMap_apply A B C x)
+
+/-- A prime ideal `P` containing the extension `p S` of a maximal ideal `p` lies over `p`. -/
+theorem mem_primesOver_of_map_le {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    {p : Ideal R} [p.IsMaximal] {P : Ideal S} [hP : P.IsPrime]
+    (hle : p.map (algebraMap R S) ≤ P) : P ∈ p.primesOver S :=
+  ⟨hP, ⟨IsMaximal.eq_of_le ‹_› (comap_ne_top _ hP.ne_top) (map_le_iff_le_comap.mp hle)⟩⟩
 
 section Quotient
 

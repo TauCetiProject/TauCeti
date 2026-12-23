@@ -276,7 +276,6 @@ theorem prod_range_eq_prod_mul_prod_sub {M : Type*} [CommMonoid M] (f : ℕ → 
   have h := prod_range_add f k (n - k)
   rwa [Nat.add_sub_of_le hk] at h
 
-
 /-- A sum over `range (2 * k + 1)` of a family that is symmetric under `i ↦ 2 * k - i`, vanishes
 at the middle index `k` and takes even values on `0, …, 2 * k`, is divisible by `4`: it is twice
 the sum over `i < k`. -/
@@ -711,8 +710,6 @@ theorem sum_sum_range_split_blocks {N : Type*} [AddCommMonoid N] (l n : ℕ) (g 
     have hlen : l + 1 + n + 1 = (n + 1) + (l + 1) := by omega
     rw [hlen, sum_range_add (fun d ↦ g (l + 1 + p) d) (n + 1) (l + 1), h₁, add_zero]
 
-
-
 /-! ### The two-step recurrence of the sums `∑_{i ≤ min j r} c^i a (j + r − 2i)` -/
 
 /-- **A two-step recurrence for the sums `S j r = ∑_{i ≤ min j r} c^i a (j + r − 2i)`**:
@@ -778,7 +775,6 @@ theorem sum_range_min_zero {R : Type*} [Semiring R] (a : ℕ → R) (c : R) (r :
   have hidx : 1 + (r + 1) = r + 2 := by omega
   rw [hmin]
   simp [sum_range_succ, hidx]
-
 
 /-- Twice the sum over pairs `i < j < k` is the square of the sum minus the sum of squares. -/
 theorem two_mul_sum_range_pair {R : Type*} [CommRing R] (k : ℕ) (d : ℕ → R) :

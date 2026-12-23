@@ -28,6 +28,8 @@ individual members.
   complemented by the supremum of the other members.
 * `iSupIndep.biSup_inf_biSup` computes the meet of two suprema of an independent family
   from the intersection of their index sets.
+* `iSupIndep.iSup_inf_eq_of_le`: in a modular lattice, the supremum of a family below an
+  independent family `g` meets `g j` in its `j`-th member.
 * `iSupIndep.isCompl_biSup_biSup_compl`: in a compactly generated modular lattice, the suprema of
   an independent spanning family over a set of indices and over its complement are complementary.
 * `iSupIndep.of_succAbove`: an independent finite family stays independent when a term
@@ -99,6 +101,13 @@ theorem iSupIndep.biSup_inf_biSup {ι L : Type*} [CompleteLattice L] [IsModularL
   have hle : (⨆ i ∈ s ∩ t, f i) ≤ ⨆ i ∈ t, f i := biSup_mono fun _ hi ↦ hi.2
   have hd : Disjoint (s \ t) t := Set.disjoint_sdiff_left
   rw [he, sup_inf_assoc_of_le _ hle, (hf.disjoint_biSup_biSup hd).eq_bot, sup_bot_eq]
+
+/-- In a modular lattice, if `f i ≤ g i` for an independent family `g`, then the supremum of the
+`f i` meets `g j` in `f j`. -/
+theorem iSupIndep.iSup_inf_eq_of_le {ι L : Type*} [CompleteLattice L] [IsModularLattice L]
+    {f g : ι → L} (hg : iSupIndep g) (hfg : ∀ i, f i ≤ g i) (j : ι) : (⨆ i, f i) ⊓ g j = f j := by
+  rw [iSup_split_single f j, sup_inf_assoc_of_le _ (hfg j), inf_comm,
+    ((hg j).mono_right (iSup₂_mono fun i _ ↦ hfg i)).eq_bot, sup_bot_eq]
 
 /-- In a compactly generated modular lattice, the suprema of an independent family whose supremum
 is `⊤` over a set of indices and over its complement are complementary. -/

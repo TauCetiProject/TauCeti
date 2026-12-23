@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import TauCeti.Dynamics.Ergodic.NaturalExtension.Histories
 
 /-!
 # The space of compatible backward histories
@@ -25,15 +26,6 @@ open MeasureTheory Set
 open scoped Function
 
 namespace TauCeti
-
-/-- The compatible backward histories of an endomorphism. -/
-def naturalExtensionHistories {X : Type*} (T : X → X) : Set (ℕ → X) :=
-  {x | ∀ n, T (x (n + 1)) = x n}
-
-@[simp]
-theorem mem_naturalExtensionHistories {X : Type*} {T : X → X} {x : ℕ → X} :
-    x ∈ naturalExtensionHistories T ↔ ∀ n, T (x (n + 1)) = x n :=
-  (Iff.rfl)
 
 /-- The subtype of compatible backward histories of `T`. -/
 abbrev NaturalExtensionSpace {X : Type*} (T : X → X) := naturalExtensionHistories T
@@ -173,7 +165,10 @@ variable [mX : MeasurableSpace X]
 the endomorphism and the diagonal are measurable. -/
 theorem measurableSet_naturalExtensionHistories [MeasurableEq X] (hT : Measurable T) :
     MeasurableSet (naturalExtensionHistories T) := by
-  rw [naturalExtensionHistories, ofPred_forall]
+  have h : naturalExtensionHistories T = ⋂ n, {x | T (x (n + 1)) = x n} := by
+    ext x
+    simp
+  rw [h]
   exact MeasurableSet.iInter fun n ↦
     measurableSet_eq_fun (hT.comp (measurable_pi_apply (n + 1))) (measurable_pi_apply n)
 

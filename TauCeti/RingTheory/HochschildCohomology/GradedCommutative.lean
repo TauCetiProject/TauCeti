@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Multilinear.Gerstenhaber
-public import TauCeti.RingTheory.HochschildCohomology.CupProduct
+public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.BigOperators.Finset.Range
