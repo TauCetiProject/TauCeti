@@ -44,10 +44,11 @@ integrable, its integral is `0` by convention.
 
 ## Main results
 
-* `Complex.hasDerivAt_lommel`, `Complex.hasDerivAt_lommel_self`: the two primitives, for functions
-  satisfying the recurrences.
-* `Complex.hasDerivAt_lommel_besselJ`, `Complex.hasDerivAt_lommel_besselJ_self`: the two
-  primitives for `J_ν` on the slit plane.
+* `HasDerivAt.mul_sub_of_bessel_recurrence`, `HasDerivAt.sq_mul_sub_of_bessel_recurrence`:
+  Lommel's two primitives, for functions satisfying the recurrences.
+* `Complex.hasDerivAt_mul_besselJ_mul_besselJ_sub`,
+  `Complex.hasDerivAt_sq_div_two_mul_besselJ_sq_sub`: the two primitives for `J_ν` on the slit
+  plane.
 * `Complex.intervalIntegrable_pow_mul_besselJ_mul_besselJ`,
   `Complex.tendsto_pow_mul_besselJ_mul_besselJ_nhdsGT_zero`: integrability and the limit as
   `t → 0⁺` of `tⁿ J_μ(at) J_ν(bt)`.
@@ -87,11 +88,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
 `u(z) = J_ν(az)`, `u₁(z) = J_{ν+1}(az)` with `σ = 1`, and let `v`, `v₁` satisfy them with `b` in
 place of `a`. Then `z (a u₁ v − b u v₁)` has derivative `(a² − b²) z u v` at `z`. The variable may
 be real or complex. -/
-theorem hasDerivAt_lommel {u u₁ v v₁ : 𝕜 → ℂ} {ν σ a b : ℂ} {z : 𝕜} (hz : z ≠ 0)
+theorem _root_.HasDerivAt.mul_sub_of_bessel_recurrence {u u₁ v v₁ : 𝕜 → ℂ} {ν σ a b : ℂ} {z : 𝕜}
     (hu : HasDerivAt u (ν / algebraMap 𝕜 ℂ z * u z - a * σ * u₁ z) z)
     (hu₁ : HasDerivAt u₁ (a * u z - (ν + 1) / algebraMap 𝕜 ℂ z * u₁ z) z)
     (hv : HasDerivAt v (ν / algebraMap 𝕜 ℂ z * v z - b * σ * v₁ z) z)
-    (hv₁ : HasDerivAt v₁ (b * v z - (ν + 1) / algebraMap 𝕜 ℂ z * v₁ z) z) :
+    (hv₁ : HasDerivAt v₁ (b * v z - (ν + 1) / algebraMap 𝕜 ℂ z * v₁ z) z) (hz : z ≠ 0) :
     HasDerivAt (fun w => algebraMap 𝕜 ℂ w * (a * u₁ w * v w - b * u w * v₁ w))
       ((a ^ 2 - b ^ 2) * algebraMap 𝕜 ℂ z * u z * v z) z := by
   have hz' : algebraMap 𝕜 ℂ z ≠ 0 := (map_ne_zero _).2 hz
@@ -107,7 +108,8 @@ theorem hasDerivAt_lommel {u u₁ v v₁ : 𝕜 → ℂ} {ν σ a b : ℂ} {z : 
 recurrences of `𝒞_{ν−1}(az)`, `𝒞_ν(az)`, `𝒞_{ν+1}(az)`, for instance those of `J` with `σ = 1`, and
 let `v₀`, `v`, `v₁` satisfy the same recurrences. Then `z² (2 u v − u₀ v₁ − u₁ v₀) / 4` has
 derivative `z u v` at `z`. The variable may be real or complex. -/
-theorem hasDerivAt_lommel_self {u₀ u u₁ v₀ v v₁ : 𝕜 → ℂ} {ν σ a : ℂ} {z : 𝕜}
+theorem _root_.HasDerivAt.sq_mul_sub_of_bessel_recurrence {u₀ u u₁ v₀ v v₁ : 𝕜 → ℂ} {ν σ a : ℂ}
+    {z : 𝕜}
     (hu₀ : HasDerivAt u₀ ((ν - 1) / algebraMap 𝕜 ℂ z * u₀ z - a * σ * u z) z)
     (hu : HasDerivAt u (a / 2 * (u₀ z - σ * u₁ z)) z)
     (hu₁ : HasDerivAt u₁ (a * u z - (ν + 1) / algebraMap 𝕜 ℂ z * u₁ z) z)
@@ -138,7 +140,7 @@ section Scaled
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra 𝕜 ℂ]
 
 /-- Lommel's first primitive for `J_ν`, from the derivative formula for `w ↦ J_μ(cw)`. -/
-private theorem hasDerivAt_lommel_besselJ_aux (ν : ℂ) {a b : ℂ} {z : 𝕜}
+private theorem hasDerivAt_mul_besselJ_mul_besselJ_sub_aux (ν : ℂ) {a b : ℂ} {z : 𝕜}
     (h : ∀ c ∈ ({a, b} : Set ℂ), ∀ μ, HasDerivAt (fun w => besselJ μ (c * algebraMap 𝕜 ℂ w))
       (μ / algebraMap 𝕜 ℂ z * besselJ μ (c * algebraMap 𝕜 ℂ z) -
         c * besselJ (μ + 1) (c * algebraMap 𝕜 ℂ z)) z) :
@@ -151,16 +153,17 @@ private theorem hasDerivAt_lommel_besselJ_aux (ν : ℂ) {a b : ℂ} {z : 𝕜}
   · -- `J₁(cw)` has derivative `c/2` at `0`, so the formula for order `1` forces `a = b = 0`
     have h0 (c : ℂ) (hc : c ∈ ({a, b} : Set ℂ)) : c = 0 := by
       simpa [besselJ_zero] using
-        (hasDerivAt_besselJ_const_mul_of_succ (h c hc 1)).unique (h c hc 1)
+        (h c hc 1).besselJ_const_mul_sub_one_of_add_one.unique (h c hc 1)
     simp [h0 a (by simp), h0 b (by simp), hasDerivAt_const]
   have h₁ (c : ℂ) (hc : c ∈ ({a, b} : Set ℂ)) :=
-    hasDerivAt_besselJ_const_mul_of_succ (h c hc (ν + 1))
+    (h c hc (ν + 1)).besselJ_const_mul_sub_one_of_add_one
   simp only [add_sub_cancel_right] at h₁
-  exact hasDerivAt_lommel (σ := 1) hz (by simpa only [mul_one] using h a (by simp) ν)
-    (h₁ a (by simp)) (by simpa only [mul_one] using h b (by simp) ν) (h₁ b (by simp))
+  exact HasDerivAt.mul_sub_of_bessel_recurrence (σ := 1)
+    (by simpa only [mul_one] using h a (by simp) ν) (h₁ a (by simp))
+    (by simpa only [mul_one] using h b (by simp) ν) (h₁ b (by simp)) hz
 
 /-- Lommel's second primitive for `J_ν`, from the derivative formula for `w ↦ J_μ(aw)`. -/
-private theorem hasDerivAt_lommel_besselJ_self_aux (ν : ℂ) {a : ℂ} {z : 𝕜}
+private theorem hasDerivAt_sq_div_two_mul_besselJ_sq_sub_aux (ν : ℂ) {a : ℂ} {z : 𝕜}
     (h : ∀ μ, HasDerivAt (fun w => besselJ μ (a * algebraMap 𝕜 ℂ w))
       (μ / algebraMap 𝕜 ℂ z * besselJ μ (a * algebraMap 𝕜 ℂ z) -
         a * besselJ (μ + 1) (a * algebraMap 𝕜 ℂ z)) z) :
@@ -171,12 +174,13 @@ private theorem hasDerivAt_lommel_besselJ_self_aux (ν : ℂ) {a : ℂ} {z : �
       ((ν - 1) / algebraMap 𝕜 ℂ z * besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
         a * 1 * besselJ ν (a * algebraMap 𝕜 ℂ z)) z := by
     simpa only [sub_add_cancel, mul_one] using h (ν - 1)
-  have h₁ := hasDerivAt_besselJ_const_mul_of_succ (h (ν + 1))
+  have h₁ := (h (ν + 1)).besselJ_const_mul_sub_one_of_add_one
   rw [add_sub_cancel_right] at h₁
   have h₂ := (h ν).congr_deriv (g' := a / 2 * (besselJ (ν - 1) (a * algebraMap 𝕜 ℂ z) -
       1 * besselJ (ν + 1) (a * algebraMap 𝕜 ℂ z))) (by
-    linear_combination ((h ν).unique (hasDerivAt_besselJ_const_mul_of_succ (h ν))) / 2)
-  convert hasDerivAt_lommel_self (σ := 1) (u := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
+    linear_combination ((h ν).unique (h ν).besselJ_const_mul_sub_one_of_add_one) / 2)
+  convert HasDerivAt.sq_mul_sub_of_bessel_recurrence (σ := 1)
+    (u := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
     (v := fun w => besselJ ν (a * algebraMap 𝕜 ℂ w)) h₀ h₂ h₁ h₀ h₂ h₁ using 1
   · funext w
     ring
@@ -187,12 +191,12 @@ end Scaled
 /-- **Lommel's first primitive for `J_ν`** (DLMF 10.22.4): the function
 `z (a J_{ν+1}(az) J_ν(bz) − b J_ν(az) J_{ν+1}(bz))` has derivative `(a² − b²) z J_ν(az) J_ν(bz)`
 wherever `az` and `bz` lie on the slit plane. -/
-theorem hasDerivAt_lommel_besselJ (ν : ℂ) {a b z : ℂ} (ha : a * z ∈ slitPlane)
+theorem hasDerivAt_mul_besselJ_mul_besselJ_sub (ν : ℂ) {a b z : ℂ} (ha : a * z ∈ slitPlane)
     (hb : b * z ∈ slitPlane) :
     HasDerivAt (fun w => w * (a * besselJ (ν + 1) (a * w) * besselJ ν (b * w) -
         b * besselJ ν (a * w) * besselJ (ν + 1) (b * w)))
       ((a ^ 2 - b ^ 2) * z * besselJ ν (a * z) * besselJ ν (b * z)) z := by
-  have h := hasDerivAt_lommel_besselJ_aux (𝕜 := ℂ) ν (a := a) (b := b) (z := z)
+  have h := hasDerivAt_mul_besselJ_mul_besselJ_sub_aux (𝕜 := ℂ) ν (a := a) (b := b) (z := z)
   simp only [Algebra.algebraMap_self_apply] at h
   refine h ?_
   rintro c (rfl | rfl) μ
@@ -201,11 +205,11 @@ theorem hasDerivAt_lommel_besselJ (ν : ℂ) {a b z : ℂ} (ha : a * z ∈ slitP
 /-- **Lommel's second primitive for `J_ν`** (DLMF 10.22.5 with `𝒞 = 𝒟 = J`): the function
 `(z²/2) (J_ν(az)² − J_{ν−1}(az) J_{ν+1}(az))` has derivative `z J_ν(az)²` wherever `az` lies on the
 slit plane. -/
-theorem hasDerivAt_lommel_besselJ_self (ν : ℂ) {a z : ℂ} (ha : a * z ∈ slitPlane) :
+theorem hasDerivAt_sq_div_two_mul_besselJ_sq_sub (ν : ℂ) {a z : ℂ} (ha : a * z ∈ slitPlane) :
     HasDerivAt (fun w => w ^ 2 / 2 *
         (besselJ ν (a * w) ^ 2 - besselJ (ν - 1) (a * w) * besselJ (ν + 1) (a * w)))
       (z * besselJ ν (a * z) ^ 2) z := by
-  have h := hasDerivAt_lommel_besselJ_self_aux (𝕜 := ℂ) ν (a := a) (z := z)
+  have h := hasDerivAt_sq_div_two_mul_besselJ_sq_sub_aux (𝕜 := ℂ) ν (a := a) (z := z)
   simp only [Algebra.algebraMap_self_apply] at h
   exact h fun μ => hasDerivAt_besselJ_const_mul μ ha
 
@@ -326,7 +330,7 @@ theorem sq_sub_sq_mul_integral_mul_besselJ_mul_besselJ {ν : ℂ}
       (G := fun t : ℝ => (t : ℂ) * (a * besselJ (ν + 1) (a * t) * besselJ ν (b * t) -
         b * besselJ ν (a * t) * besselJ (ν + 1) (b * t))) hx (fun t ht => ?_) ?_ ?_).trans
       (sub_zero _)
-    · have h := hasDerivAt_lommel_besselJ_aux (𝕜 := ℝ) ν (a := a) (b := b) (z := t)
+    · have h := hasDerivAt_mul_besselJ_mul_besselJ_sub_aux (𝕜 := ℝ) ν (a := a) (b := b) (z := t)
       simp only [coe_algebraMap] at h
       simpa only [mul_assoc] using
         h fun c _ μ => hasDerivAt_besselJ_const_mul_ofReal μ c ht.1.ne'
@@ -360,7 +364,7 @@ theorem integral_mul_besselJ_sq {ν : ℂ} (hν : -1 < ν.re ∨ Gamma (ν + 1) 
       (G := fun t : ℝ => (t : ℂ) ^ 2 / 2 *
         (besselJ ν (a * t) ^ 2 - besselJ (ν - 1) (a * t) * besselJ (ν + 1) (a * t))) hx
       (fun t ht => ?_) ?_ ?_).trans (sub_zero _)
-    · have h := hasDerivAt_lommel_besselJ_self_aux (𝕜 := ℝ) ν (a := a) (z := t)
+    · have h := hasDerivAt_sq_div_two_mul_besselJ_sq_sub_aux (𝕜 := ℝ) ν (a := a) (z := t)
       simp only [coe_algebraMap] at h
       exact h fun μ => hasDerivAt_besselJ_const_mul_ofReal μ a ht.1.ne'
     · simpa only [sq, mul_assoc] using intervalIntegrable_mul_besselJ_mul_besselJ hν a a x

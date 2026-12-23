@@ -40,7 +40,7 @@ modified-Bessel development in
   (`Complex.hasDerivAt_besselJ_const_mul_ofReal'`), at every real `t ≠ 0`, whether or not `at` lies
   on the cut of `J_ν`. The two forms are related by the scaled recurrence
   `(2ν/z) J_ν(az) = a (J_{ν−1}(az) + J_{ν+1}(az))` (`Complex.two_mul_div_mul_besselJ_const_mul`,
-  `Complex.hasDerivAt_besselJ_const_mul_of_succ`).
+  `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`).
 * Circle integrals: the full-period Hansen–Bessel representation
   `∫_{-π}^{π} e^{i z cos θ} e^{i n θ} dθ = 2 π i^n J_n(z)` for every `z ∈ ℂ` and `n ∈ ℤ`
   (`Complex.integral_exp_I_mul_cos_mul_exp`) and its `[0, 2π]` form
@@ -66,7 +66,7 @@ modified-Bessel development in
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
   `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.measurable_besselJ`
 * `Complex.besselJ_mul_ofReal`, `Complex.two_mul_div_mul_besselJ_const_mul`,
-  `Complex.hasDerivAt_besselJ_const_mul_of_succ`, `Complex.hasDerivAt_besselJ_const_mul_ofReal`,
+  `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`, `Complex.hasDerivAt_besselJ_const_mul_ofReal`,
   `Complex.hasDerivAt_besselJ_const_mul_ofReal'`
 * `Complex.integral_exp_I_mul_cos_mul_exp`, `Complex.integral_zero_two_pi_exp_I_mul_cos_mul_exp`,
   `Complex.integral_exp_mul_sub_mul_sin_mul_I`
@@ -224,7 +224,7 @@ private theorem hasDerivAt_besselJ_intCast_const_mul (n : ℤ) (a : ℂ) (z : �
 /-- The formula `(ν/z) J_ν(az) − a J_{ν+1}(az)` for the derivative of `w ↦ J_ν(aw)` at `z`
 implies the formula `a J_{ν−1}(az) − (ν/z) J_ν(az)`. This includes `z = 0`, where `ν/z = 0` by
 convention. -/
-theorem hasDerivAt_besselJ_const_mul_of_succ {ν a : ℂ} {z : 𝕜}
+theorem _root_.HasDerivAt.besselJ_const_mul_sub_one_of_add_one {ν a : ℂ} {z : 𝕜}
     (h : HasDerivAt (fun w => besselJ ν (a * algebraMap 𝕜 ℂ w))
       (ν / algebraMap 𝕜 ℂ z * besselJ ν (a * algebraMap 𝕜 ℂ z) -
         a * besselJ (ν + 1) (a * algebraMap 𝕜 ℂ z)) z) :
@@ -293,9 +293,8 @@ theorem hasDerivAt_besselJ_const_mul_ofReal (ν a : ℂ) {t : ℝ} (ht : t ≠ 0
 theorem hasDerivAt_besselJ_const_mul_ofReal' (ν a : ℂ) {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun s : ℝ => besselJ ν (a * s))
       (a * besselJ (ν - 1) (a * t) - ν / t * besselJ ν (a * t)) t := by
-  have h := hasDerivAt_besselJ_const_mul_of_succ (𝕜 := ℝ) (ν := ν) (a := a) (z := t)
-  simp only [coe_algebraMap] at h
-  exact h (hasDerivAt_besselJ_const_mul_ofReal ν a ht)
+  have h := (hasDerivAt_besselJ_const_mul_ofReal ν a ht).besselJ_const_mul_sub_one_of_add_one
+  simpa only [coe_algebraMap] using h
 
 /-! ### Circle-integral representations -/
 
