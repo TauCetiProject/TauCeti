@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 /-!
 # The subgroup `{(x, t) : N x = t ^ n}` of a product
 
-For a homomorphism `N : A →* B` of commutative groups and `n : ℕ`, this file defines the subgroup
+For a homomorphism `N : A →* B` to a commutative group and `n : ℕ`, this file defines the subgroup
 `{(x, t) ∈ A × B : N x = t ^ n}`. For a quadratic extension `E/F` with norm `N : Eˣ →* Fˣ` it is
 the group of rational points of the torus `{(x, t) : N_{E/F}(x) = t ^ n}`, which is the quotient
 `G/G^der` of a unitary similitude group of hermitian dimension `n`.
@@ -35,9 +35,11 @@ compatible endomorphisms of `A` and `B`, for example with a Galois action.
 
 * `MonoidHom.prodMap_mem_eqPowLocus`: an endomorphism `φ × ψ` with `N ∘ φ = ψ ∘ N` preserves the
   subgroup.
+* `MonoidHom.eqPowLocusShiftEquiv_prodMap`: the shift commutes with such endomorphisms when
+  also `φ ∘ ι = ι ∘ ψ`.
 * `MonoidHom.eqPowLocusOddEquiv_prodMap`, `MonoidHom.eqPowLocusEvenEquiv_prodMap_fst`,
-  `MonoidHom.eqPowLocusEvenEquiv_prodMap_snd`: the two isomorphisms commute with such
-  endomorphisms.
+  `MonoidHom.eqPowLocusEvenEquiv_prodMap_snd`: hence the two isomorphisms for `d = 2` commute
+  with them.
 
 ## References
 
@@ -50,7 +52,11 @@ public section
 
 namespace MonoidHom
 
-variable {A B : Type*} [CommGroup A] [CommGroup B]
+variable {A B : Type*} [CommGroup B]
+
+section Group
+
+variable [Group A]
 
 /-- **The subgroup `{(x, t) : N x = t ^ n}`.** For `N : A →* B` and `n : ℕ`, the pairs
 `(x, t) ∈ A × B` with `N x = t ^ n`. -/
@@ -69,39 +75,6 @@ theorem prodMap_mem_eqPowLocus {N : A →* B} {φ : A →* A} {ψ : B →* B}
     prodMap φ ψ p ∈ N.eqPowLocus n := by
   rw [mem_eqPowLocus] at hp ⊢
   simp [h, hp]
-
-/-- **Shifting the exponent.** If `N (ι b) = b ^ d` for all `b`, then
-`(x, t) ↦ (x * (ι t ^ m)⁻¹, t)` is an isomorphism from `{(x, t) : N x = t ^ (n + d * m)}` to
-`{(x, t) : N x = t ^ n}`, with inverse `(y, t) ↦ (y * ι t ^ m, t)`. -/
-def eqPowLocusShiftEquiv (N : A →* B) (ι : B →* A) {d : ℕ} (hι : ∀ b, N (ι b) = b ^ d)
-    (n m : ℕ) : N.eqPowLocus (n + d * m) ≃* N.eqPowLocus n where
-  toFun p := ⟨((p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹, (p : A × B).2), by
-    simp [mem_eqPowLocus.1 p.prop, hι, ← pow_mul, pow_add]⟩
-  invFun p := ⟨((p : A × B).1 * ι (p : A × B).2 ^ m, (p : A × B).2), by
-    simp [mem_eqPowLocus.1 p.prop, hι, ← pow_mul, pow_add]⟩
-  left_inv p := by
-    ext <;> simp
-  right_inv p := by
-    ext <;> simp
-  map_mul' p q := by
-    ext
-    · simp only [Subgroup.coe_mul, Prod.fst_mul, Prod.snd_mul, map_mul, mul_pow]
-      rw [mul_inv, mul_mul_mul_comm]
-    · simp
-
-/-- The shift sends `(x, t)` to `(x * (ι t ^ m)⁻¹, t)`. -/
-@[simp]
-theorem coe_eqPowLocusShiftEquiv_apply (N : A →* B) (ι : B →* A) {d : ℕ}
-    (hι : ∀ b, N (ι b) = b ^ d) (n m : ℕ) (p : N.eqPowLocus (n + d * m)) :
-    (N.eqPowLocusShiftEquiv ι hι n m p : A × B) =
-      ((p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹, (p : A × B).2) := (rfl)
-
-/-- The inverse of the shift sends `(y, t)` to `(y * ι t ^ m, t)`. -/
-@[simp]
-theorem coe_eqPowLocusShiftEquiv_symm_apply (N : A →* B) (ι : B →* A) {d : ℕ}
-    (hι : ∀ b, N (ι b) = b ^ d) (n m : ℕ) (p : N.eqPowLocus n) :
-    ((N.eqPowLocusShiftEquiv ι hι n m).symm p : A × B) =
-      ((p : A × B).1 * ι (p : A × B).2 ^ m, (p : A × B).2) := (rfl)
 
 /-- **The subgroup for `n = 1`.** The first projection is an isomorphism from
 `{(x, t) : N x = t}` to `A`, with inverse `x ↦ (x, N x)`. -/
@@ -146,6 +119,43 @@ theorem snd_eqPowLocusZeroEquiv_apply (N : A →* B) (p : N.eqPowLocus 0) :
 theorem coe_eqPowLocusZeroEquiv_symm_apply (N : A →* B) (q : N.ker × B) :
     (N.eqPowLocusZeroEquiv.symm q : A × B) = ((q.1 : A), q.2) := (rfl)
 
+end Group
+
+variable [CommGroup A]
+
+/-- **Shifting the exponent.** If `N (ι b) = b ^ d` for all `b`, then
+`(x, t) ↦ (x * (ι t ^ m)⁻¹, t)` is an isomorphism from `{(x, t) : N x = t ^ (n + d * m)}` to
+`{(x, t) : N x = t ^ n}`, with inverse `(y, t) ↦ (y * ι t ^ m, t)`. -/
+def eqPowLocusShiftEquiv (N : A →* B) (ι : B →* A) {d : ℕ} (hι : ∀ b, N (ι b) = b ^ d)
+    (n m : ℕ) : N.eqPowLocus (n + d * m) ≃* N.eqPowLocus n where
+  toFun p := ⟨((p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹, (p : A × B).2), by
+    simp [mem_eqPowLocus.1 p.prop, hι, ← pow_mul, pow_add]⟩
+  invFun p := ⟨((p : A × B).1 * ι (p : A × B).2 ^ m, (p : A × B).2), by
+    simp [mem_eqPowLocus.1 p.prop, hι, ← pow_mul, pow_add]⟩
+  left_inv p := by
+    ext <;> simp
+  right_inv p := by
+    ext <;> simp
+  map_mul' p q := by
+    ext
+    · simp only [Subgroup.coe_mul, Prod.fst_mul, Prod.snd_mul, map_mul, mul_pow]
+      rw [mul_inv, mul_mul_mul_comm]
+    · simp
+
+/-- The shift sends `(x, t)` to `(x * (ι t ^ m)⁻¹, t)`. -/
+@[simp]
+theorem coe_eqPowLocusShiftEquiv_apply (N : A →* B) (ι : B →* A) {d : ℕ}
+    (hι : ∀ b, N (ι b) = b ^ d) (n m : ℕ) (p : N.eqPowLocus (n + d * m)) :
+    (N.eqPowLocusShiftEquiv ι hι n m p : A × B) =
+      ((p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹, (p : A × B).2) := (rfl)
+
+/-- The inverse of the shift sends `(y, t)` to `(y * ι t ^ m, t)`. -/
+@[simp]
+theorem coe_eqPowLocusShiftEquiv_symm_apply (N : A →* B) (ι : B →* A) {d : ℕ}
+    (hι : ∀ b, N (ι b) = b ^ d) (n m : ℕ) (p : N.eqPowLocus n) :
+    ((N.eqPowLocusShiftEquiv ι hι n m).symm p : A × B) =
+      ((p : A × B).1 * ι (p : A × B).2 ^ m, (p : A × B).2) := (rfl)
+
 /-- **Odd exponent.** If `N (ι b) = b ^ 2` for all `b`, then `(x, t) ↦ x * (ι t ^ m)⁻¹` is an
 isomorphism from `{(x, t) : N x = t ^ (2 * m + 1)}` to `A`, with inverse
 `u ↦ (u * ι (N u) ^ m, N u)`. -/
@@ -158,13 +168,17 @@ def eqPowLocusOddEquiv (N : A →* B) (ι : B →* A) (hι : ∀ b, N (ι b) = b
 @[simp]
 theorem eqPowLocusOddEquiv_apply (N : A →* B) (ι : B →* A) (hι : ∀ b, N (ι b) = b ^ 2) (m : ℕ)
     (p : N.eqPowLocus (2 * m + 1)) :
-    N.eqPowLocusOddEquiv ι hι m p = (p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹ := (rfl)
+    N.eqPowLocusOddEquiv ι hι m p = (p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹ := by
+  simp only [eqPowLocusOddEquiv, MulEquiv.trans_apply, eqPowLocusOneEquiv_apply,
+    coe_eqPowLocusShiftEquiv_apply, MulEquiv.subgroupCongr_apply]
 
 /-- The inverse of `eqPowLocusOddEquiv` sends `u` to `(u * ι (N u) ^ m, N u)`. -/
 @[simp]
 theorem coe_eqPowLocusOddEquiv_symm_apply (N : A →* B) (ι : B →* A) (hι : ∀ b, N (ι b) = b ^ 2)
     (m : ℕ) (u : A) :
-    ((N.eqPowLocusOddEquiv ι hι m).symm u : A × B) = (u * ι (N u) ^ m, N u) := (rfl)
+    ((N.eqPowLocusOddEquiv ι hι m).symm u : A × B) = (u * ι (N u) ^ m, N u) := by
+  simp only [eqPowLocusOddEquiv, MulEquiv.symm_trans_apply, MulEquiv.subgroupCongr_symm_apply,
+    coe_eqPowLocusShiftEquiv_symm_apply, coe_eqPowLocusOneEquiv_symm_apply]
 
 /-- **Even exponent.** If `N (ι b) = b ^ 2` for all `b`, then `(x, t) ↦ (x * (ι t ^ m)⁻¹, t)` is
 an isomorphism from `{(x, t) : N x = t ^ (2 * m)}` to `N.ker × B`, with inverse
@@ -178,21 +192,37 @@ def eqPowLocusEvenEquiv (N : A →* B) (ι : B →* A) (hι : ∀ b, N (ι b) = 
 @[simp]
 theorem coe_fst_eqPowLocusEvenEquiv_apply (N : A →* B) (ι : B →* A) (hι : ∀ b, N (ι b) = b ^ 2)
     (m : ℕ) (p : N.eqPowLocus (2 * m)) :
-    ((N.eqPowLocusEvenEquiv ι hι m p).1 : A) = (p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹ := (rfl)
+    ((N.eqPowLocusEvenEquiv ι hι m p).1 : A) = (p : A × B).1 * (ι (p : A × B).2 ^ m)⁻¹ := by
+  simp only [eqPowLocusEvenEquiv, MulEquiv.trans_apply, coe_fst_eqPowLocusZeroEquiv_apply,
+    coe_eqPowLocusShiftEquiv_apply, MulEquiv.subgroupCongr_apply]
 
 /-- The second factor of `eqPowLocusEvenEquiv (x, t)` is `t`. -/
 @[simp]
 theorem snd_eqPowLocusEvenEquiv_apply (N : A →* B) (ι : B →* A) (hι : ∀ b, N (ι b) = b ^ 2)
     (m : ℕ) (p : N.eqPowLocus (2 * m)) :
-    (N.eqPowLocusEvenEquiv ι hι m p).2 = (p : A × B).2 := (rfl)
+    (N.eqPowLocusEvenEquiv ι hι m p).2 = (p : A × B).2 := by
+  simp only [eqPowLocusEvenEquiv, MulEquiv.trans_apply, snd_eqPowLocusZeroEquiv_apply,
+    coe_eqPowLocusShiftEquiv_apply, MulEquiv.subgroupCongr_apply]
 
 /-- The inverse of `eqPowLocusEvenEquiv` sends `(y, t)` to `(y * ι t ^ m, t)`. -/
 @[simp]
 theorem coe_eqPowLocusEvenEquiv_symm_apply (N : A →* B) (ι : B →* A) (hι : ∀ b, N (ι b) = b ^ 2)
     (m : ℕ) (q : N.ker × B) :
-    ((N.eqPowLocusEvenEquiv ι hι m).symm q : A × B) = ((q.1 : A) * ι q.2 ^ m, q.2) := (rfl)
+    ((N.eqPowLocusEvenEquiv ι hι m).symm q : A × B) = ((q.1 : A) * ι q.2 ^ m, q.2) := by
+  simp only [eqPowLocusEvenEquiv, MulEquiv.symm_trans_apply, MulEquiv.subgroupCongr_symm_apply,
+    coe_eqPowLocusShiftEquiv_symm_apply, coe_eqPowLocusZeroEquiv_symm_apply]
 
 variable {N : A →* B} {ι : B →* A} {φ : A →* A} {ψ : B →* B}
+
+/-- **Equivariance of the shift.** If `N ∘ φ = ψ ∘ N` and `φ ∘ ι = ι ∘ ψ`, then
+`eqPowLocusShiftEquiv` carries `(φ × ψ) p` to `(φ × ψ)` of the image of `p`. -/
+theorem eqPowLocusShiftEquiv_prodMap {d : ℕ} (hι : ∀ b, N (ι b) = b ^ d)
+    (hN : ∀ a, N (φ a) = ψ (N a)) (hφ : ∀ b, φ (ι b) = ι (ψ b)) (n m : ℕ)
+    (p : N.eqPowLocus (n + d * m)) :
+    (N.eqPowLocusShiftEquiv ι hι n m ⟨prodMap φ ψ p, prodMap_mem_eqPowLocus hN p.prop⟩ : A × B) =
+      prodMap φ ψ (N.eqPowLocusShiftEquiv ι hι n m p) := by
+  simp only [coe_eqPowLocusShiftEquiv_apply, coe_prodMap, Prod.map_fst, Prod.map_snd,
+    Prod.map_apply, map_mul, map_inv, map_pow, hφ]
 
 /-- **Equivariance, odd exponent.** If `N ∘ φ = ψ ∘ N` and `φ ∘ ι = ι ∘ ψ`, then
 `eqPowLocusOddEquiv` carries `(φ × ψ) p` to `φ` of the image of `p`. -/
@@ -200,7 +230,10 @@ theorem eqPowLocusOddEquiv_prodMap (hι : ∀ b, N (ι b) = b ^ 2) (hN : ∀ a, 
     (hφ : ∀ b, φ (ι b) = ι (ψ b)) (m : ℕ) (p : N.eqPowLocus (2 * m + 1)) :
     N.eqPowLocusOddEquiv ι hι m ⟨prodMap φ ψ p, prodMap_mem_eqPowLocus hN p.prop⟩ =
       φ (N.eqPowLocusOddEquiv ι hι m p) := by
-  simp [hφ]
+  have h := congrArg Prod.fst <| eqPowLocusShiftEquiv_prodMap hι hN hφ 1 m <|
+    MulEquiv.subgroupCongr (congrArg N.eqPowLocus (Nat.add_comm _ _)) p
+  simpa only [eqPowLocusOddEquiv_apply, coe_eqPowLocusShiftEquiv_apply, coe_prodMap,
+    Prod.map_fst, Prod.map_snd, MulEquiv.subgroupCongr_apply] using h
 
 /-- **Equivariance, even exponent, first factor.** If `N ∘ φ = ψ ∘ N` and `φ ∘ ι = ι ∘ ψ`, then
 the first factor of `eqPowLocusEvenEquiv` carries `(φ × ψ) p` to `φ` of the image of `p`. -/
@@ -209,7 +242,10 @@ theorem eqPowLocusEvenEquiv_prodMap_fst (hι : ∀ b, N (ι b) = b ^ 2)
     (p : N.eqPowLocus (2 * m)) :
     ((N.eqPowLocusEvenEquiv ι hι m ⟨prodMap φ ψ p, prodMap_mem_eqPowLocus hN p.prop⟩).1 : A) =
       φ (N.eqPowLocusEvenEquiv ι hι m p).1 := by
-  simp [hφ]
+  have h := congrArg Prod.fst <| eqPowLocusShiftEquiv_prodMap hι hN hφ 0 m <|
+    MulEquiv.subgroupCongr (congrArg N.eqPowLocus (Nat.zero_add _).symm) p
+  simpa only [coe_fst_eqPowLocusEvenEquiv_apply, coe_eqPowLocusShiftEquiv_apply, coe_prodMap,
+    Prod.map_fst, Prod.map_snd, MulEquiv.subgroupCongr_apply] using h
 
 /-- **Equivariance, even exponent, second factor.** If `N ∘ φ = ψ ∘ N`, then the second factor
 of `eqPowLocusEvenEquiv` carries `(φ × ψ) p` to `ψ` of the image of `p`. -/
