@@ -21,8 +21,9 @@ is a morphism of `𝒪_X`-modules into `E` whose stalk maps vanish at the points
 (`FiniteLocallyFreeSheaf.hom_eq_zero_of_stalkₗ_eq_zero`); in particular a morphism into `E`
 vanishing over a dense open subscheme is zero, and a subsheaf of `E` whose stalks vanish at the
 points of a dense subset is zero
-(`FiniteLocallyFreeSheaf.isZero_of_mono_of_subsingleton_stalk`). A morphism into `E` that is injective on the
-stalks at the points of a dense subset kills exactly the sections whose germs vanish there
+(`FiniteLocallyFreeSheaf.isZero_of_mono_of_subsingleton_stalk`). A morphism into `E` that is
+injective on the stalks at the points of a dense subset kills exactly the sections whose germs
+vanish there
 (`FiniteLocallyFreeSheaf.app_eq_zero_iff_forall_germ_eq_zero`). Consequently a morphism into `E`
 factors uniquely through any epimorphism that is injective on the stalks at a dense subset
 (`FiniteLocallyFreeSheaf.existsUnique_comp_eq`), and two such epimorphisms onto finite locally
