@@ -22,9 +22,10 @@ the additivity of the integral and a dominated convergence theorem give the two 
 properties.
 
 The time index is a linear order with a least element and a countable cofinal sequence. The last
-condition cannot be omitted: a simple process vanishes after some time, and if every sequence of
-times is bounded, then so does every pointwise limit of a sequence of simple processes, but the
-nonzero constant processes do not.
+condition cannot be omitted: a simple process vanishes after some time. If there is no countable
+cofinal sequence, that is, if every sequence of times has a strict upper bound, then every pointwise
+limit of a sequence of simple processes vanishes from some time on, but the nonzero constant
+processes do not.
 
 ## References
 
@@ -86,7 +87,7 @@ theorem induction_of_norm_le {motive : (ι → Ω → E) → Prop}
   obtain ⟨S, hS, hS_univ⟩ := 𝓕.isCountablySpanning_elementarySets
   have hW (n : ℕ) : ∃ W : SimpleProcess E 𝓕,
       uncurry ⇑W = (accumulate S n).indicator fun _ ↦ c := by
-    simpa only [sUnion_image, accumulate] using!
+    simpa only [sUnion_image, mem_Iic, ← accumulate_def] using
       SimpleProcess.exists_eq_indicator_sUnion ((finite_Iic n).image S)
         (image_subset_iff.2 fun i _ ↦ hS i) c
   refine lim (W := fun n ↦ curry ((accumulate S n).indicator fun _ ↦ c)) (C := ‖c‖) (fun n ↦ ?_)

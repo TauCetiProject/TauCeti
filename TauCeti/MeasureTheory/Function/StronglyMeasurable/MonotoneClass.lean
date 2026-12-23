@@ -109,7 +109,7 @@ theorem induction_of_norm_le_of_isPiSystem {𝒞 : Set (Set α)}
   induction s n using SimpleFunc.induction with
   | const c ht =>
     simpa only [SimpleFunc.coe_piecewise, SimpleFunc.coe_const, SimpleFunc.const_zero,
-      FunLike.coe_zero, piecewise_eq_indicator] using!
+      FunLike.coe_zero, piecewise_eq_indicator, ← Function.const_def] using
       induction_indicator_of_isPiSystem hgen hpi const indicator add lim ht c
   | add _ hf hg =>
     rw [FunLike.coe_add]

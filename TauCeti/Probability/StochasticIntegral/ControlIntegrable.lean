@@ -19,6 +19,13 @@ process `V` is integrable with respect to `A` if it is predictable and if
 `∫_{(⊥, t]} ‖V_s(ω)‖² dA_s(ω)` is finite for all `t` and `ω`, where `dA(ω)` is the Stieltjes
 measure of the path of `A`.
 
+The definition makes sense on every linear order with a second-countable order topology, but it has
+the intended meaning only if the closed intervals of the time index are compact. In that case
+`dA(ω)` gives mass `A_t(ω) - A_s(ω)` to `(s, t]` for a monotone right-continuous path. Without
+compactness, `dA(ω)` can give less mass to `(s, t]`, and it can be `0` even if the path is
+continuous and strictly increasing: on the nonnegative rationals with `A_t(ω) = t`, every
+predictable process is integrable with respect to `A`.
+
 In Métivier's construction of the stochastic integral, `A` is a control process of the integrator
 `X`: it bounds the elementary integrals against `X` in `L²`. The elementary integral then extends
 by continuity to the processes which are integrable with respect to `A`. The class defined here
@@ -28,9 +35,10 @@ The class is stable under sums, and it contains with a process the predictable p
 by it. If the processes take values in a normed space over a field `𝕜`, it is a vector space over
 `𝕜`. It contains the simple processes and the predictable processes which are bounded on each
 interval `[⊥, t]`. Every property of processes which holds for the simple processes and is stable
-under sums and dominated pointwise limits holds for the whole class. This is the monotone class
-principle `TauCeti.IsControlIntegrable.induction`, which extends identities from the elementary
-integral to the stochastic integral.
+under sums of bounded predictable processes and under dominated pointwise limits of bounded
+predictable processes holds for the whole class. This is the monotone class principle
+`TauCeti.IsControlIntegrable.induction`, which extends identities from the elementary integral to
+the stochastic integral.
 
 ## Main definitions
 
@@ -77,7 +85,12 @@ variable (𝓕) in
 /-- A process `V` is **integrable with respect to a process `A`** if it is predictable and
 `∫_{(⊥, t]} ‖V_s(ω)‖² dA_s(ω) < ∞` for all `t` and `ω`. Here `dA(ω)` is the Stieltjes measure of the
 path of `A`, which is `0` if the path is not monotone and right-continuous. The value of `V` at `⊥`
-plays no role in the second condition. -/
+plays no role in the second condition.
+
+If the closed intervals of the time index are not compact, then the Stieltjes measure can give to
+`(s, t]` less mass than the increment `A_t(ω) - A_s(ω)`. It can be `0` even if the path is
+continuous and strictly increasing, for instance on the nonnegative rationals with `A_t(ω) = t`, and
+the second condition is then always satisfied. -/
 structure IsControlIntegrable (A : ι → Ω → ℝ) (V : ι → Ω → E) : Prop where
   /-- A process integrable with respect to `A` is predictable. -/
   isStronglyPredictable : IsStronglyPredictable 𝓕 V
@@ -236,26 +249,27 @@ theorem SimpleProcess.isControlIntegrable (W : SimpleProcess E 𝓕) : IsControl
   W.isStronglyPredictable.isControlIntegrable_of_bound hC
 
 /-- **Monotone class principle for the processes integrable with respect to `A`**: a property of
-processes which holds for simple processes, is stable under sums of processes integrable with
-respect to `A`, and is stable under pointwise limits of sequences of predictable processes dominated
-by a real process integrable with respect to `A`, holds for every process integrable with respect to
-`A`.
+processes which holds for simple processes, is stable under sums of bounded predictable processes,
+and is stable under pointwise limits of sequences of bounded predictable processes dominated by a
+real process integrable with respect to `A`, holds for every process integrable with respect to `A`.
+The bounds of the processes in the sequence need not be uniform.
 
 See `MeasureTheory.IsStronglyPredictable.induction_of_norm_le` for the principle for bounded
 predictable processes. -/
 theorem IsControlIntegrable.induction {motive : (ι → Ω → E) → Prop}
     (simple : ∀ W : SimpleProcess E 𝓕, motive W)
-    (add : ∀ ⦃V W : ι → Ω → E⦄, IsControlIntegrable 𝓕 A V → IsControlIntegrable 𝓕 A W →
-      motive V → motive W → motive (V + W))
+    (add : ∀ ⦃V W : ι → Ω → E⦄, IsStronglyPredictable 𝓕 V → IsStronglyPredictable 𝓕 W →
+      (∃ C, ∀ t ω, ‖V t ω‖ ≤ C) → (∃ C, ∀ t ω, ‖W t ω‖ ≤ C) → motive V → motive W →
+      motive (V + W))
     (lim : ∀ ⦃W : ℕ → ι → Ω → E⦄ ⦃V : ι → Ω → E⦄ ⦃Φ : ι → Ω → ℝ⦄,
-      (∀ n, IsStronglyPredictable 𝓕 (W n)) → IsControlIntegrable 𝓕 A Φ →
+      (∀ n, IsStronglyPredictable 𝓕 (W n)) → (∀ n, ∃ C, ∀ t ω, ‖W n t ω‖ ≤ C) →
+      IsControlIntegrable 𝓕 A Φ →
       (∀ n t ω, ‖W n t ω‖ ≤ Φ t ω) → (∀ t ω, Tendsto (W · t ω) atTop (𝓝 (V t ω))) →
       (∀ n, motive (W n)) → motive V)
     (hV : IsControlIntegrable 𝓕 A V) : motive V := by
   obtain ⟨W, hW, -, hW_le, hWV, h_lim⟩ := hV.isStronglyPredictable.exists_seq_tendsto_norm_le
-  exact lim hW hV.norm hWV h_lim fun n ↦ (hW n).induction_of_norm_le simple
-    (fun _ _ h₁ h₂ ⟨_, hC₁⟩ ⟨_, hC₂⟩ ↦ add (h₁.isControlIntegrable_of_bound hC₁)
-      (h₂.isControlIntegrable_of_bound hC₂))
-    (fun _ _ C h hC ↦ lim h (.const C) hC) (hW_le n)
+  exact lim hW (fun n ↦ ⟨n, hW_le n⟩) hV.norm hWV h_lim fun n ↦
+    (hW n).induction_of_norm_le simple add
+      (fun _ _ C h hC ↦ lim h (fun n ↦ ⟨C, hC n⟩) (.const C) hC) (hW_le n)
 
 end TauCeti
