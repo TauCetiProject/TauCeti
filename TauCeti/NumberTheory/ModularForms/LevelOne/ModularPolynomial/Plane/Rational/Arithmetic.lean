@@ -40,13 +40,6 @@ local notation "JNc" => scaledJMeromorphicFunction n
 local notation "K₀" => (⊥ : Subfield ℂ)
 local notation "F₀" => coeffIntermediateField (cuspDatumGamma0 n 1) K₀
 
--- Stated for this quotient only, like `MeromorphicFunction.instCharZeroUnits` for `ℂˣ`.
-/-- Meromorphic functions on the compactified Γ₀(n) quotient have characteristic zero, since the
-constants `ℂ` embed into them. This makes them a `ℚ`-algebra. -/
-instance instCharZeroMeromorphicFunctionGamma0 :
-    CharZero (MeromorphicFunction (Γ₀).CompactifiedQuotient) :=
-  charZero_of_injective_algebraMap (algebraMap ℂ _).injective
-
 private theorem map_rationalCoeffIntermediateField :
     ((F₀).restrictScalars ℚ).map ((resH).restrictScalars ℚ) = adjoin ℚ {J, JN} := by
   rw [← adjoin_jMeromorphicFunction_scaledJMeromorphicFunction_eq_coeffIntermediateField,

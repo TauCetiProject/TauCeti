@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.BivariatePolynomial
 import TauCeti.FieldTheory.PrimeField
 import TauCeti.RingTheory.Adjoin.RestrictScalars
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Adjoin
 
 /-!
 # The regular modular functions on the rational plane normalization
@@ -108,11 +109,10 @@ private theorem isIntegral_fourierEmbedding_iff (x : K) :
   have he : (fourierEmbedding n).comp ι =
       (algebraMap (Algebra.adjoin ℚ {J, JN}) M).comp e.toRingHom :=
     RingHom.ext fun a ↦ (coe_coordinateEquivCompactified n a).symm
-  -- The algebras generated over `ℚ` and over the prime subfield have the same elements.
   have hB : _root_.IsIntegral (Algebra.adjoin ℚ {J, JN}) (fourierEmbedding n x) ↔
       _root_.IsIntegral (Algebra.adjoin K₀ {J, JN}) (fourierEmbedding n x) := by
-    rw [← TauCeti.Algebra.restrictScalars_adjoin_of_surjective (algebraMap_rat_bot_surjective ℂ)]
-    exact Iff.rfl
+    rw [← TauCeti.Algebra.restrictScalars_adjoin_of_surjective (algebraMap_rat_bot_surjective ℂ),
+      Subalgebra.isIntegral_restrictScalars_iff]
   rw [← hB]
   unfold _root_.IsIntegral
   rw [← RingHom.IsIntegralElem.map_iff (g := fourierEmbedding n) (fourierEmbedding n).injective,

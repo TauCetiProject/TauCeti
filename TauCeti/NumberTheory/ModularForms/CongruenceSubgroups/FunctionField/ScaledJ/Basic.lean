@@ -19,6 +19,9 @@ group. Pulling back the invariant on the compactified level-one curve along the 
 map defines the second coordinate at interior points and cusps alike. On the upper half-plane
 it is the function `τ ↦ j(nτ)`.
 
+The meromorphic functions on this compactified curve have characteristic zero, so they form a
+`ℚ`-algebra.
+
 ## Provenance
 
 The comparison with the two coordinates in Xiangmiao Yin's
@@ -61,6 +64,13 @@ private theorem scaledGamma_le : scaledGamma n ≤ psl2zToPSL2R.range := by
 private instance : DiscreteTopology (scaledGamma n) :=
   DiscreteTopology.of_subset (inferInstance : DiscreteTopology psl2zToPSL2R.range)
     (scaledGamma_le n)
+
+-- Stated for this quotient only, like `MeromorphicFunction.instCharZeroUnits` for `ℂˣ`.
+/-- Meromorphic functions on the compactified Γ₀(n) quotient have characteristic zero, since the
+constants `ℂ` embed into them. This makes them a `ℚ`-algebra. -/
+instance instCharZeroMeromorphicFunctionGamma0 :
+    CharZero (MeromorphicFunction ((Gamma0 n).map sl2zToPSL2R).CompactifiedQuotient) :=
+  charZero_of_injective_algebraMap (algebraMap ℂ _).injective
 
 /-- The meromorphic function on the compactification of Γ₀(n) given by the second
 degeneracy map to the level-one curve. -/
