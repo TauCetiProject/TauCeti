@@ -27,12 +27,12 @@ The matrix step is the odd polynomial step `TauCeti.oddStep` of the Euclidean li
 iteration transfers to matrices. Write `U` for the canonical polar factor `Matrix.polarFactor X`
 and `p = TauCeti.oddScalar c` for the scalar polynomial `t ↦ ∑ⱼ cⱼ t^(2j+1)`. Then
 
-`(oddStep c)^[k] X = U p^[k](√(Xᴴ X))`,
+`(oddStep c)^[i] X = U p^[i](√(Xᴴ X))`,
 
-where the function `t ↦ p^[k](√t)` of the Gram matrix `Xᴴ X` is taken with Mathlib's continuous
-functional calculus of Hermitian matrices. The Gram matrix of the `k`-th iterate is
-`(p^[k](√t))²` of `Xᴴ X`, so its singular values are the values `|p^[k](σᵢ)|` at the singular
-values `σᵢ` of `X`; and when `p^[k]` is positive at every nonzero singular value of `X`, the
+where the function `t ↦ p^[i](√t)` of the Gram matrix `Xᴴ X` is taken with Mathlib's continuous
+functional calculus of Hermitian matrices. The Gram matrix of the `i`-th iterate is
+`(p^[i](√t))²` of `Xᴴ X`, so its singular values are the values `|p^[i](σⱼ)|` at the singular
+values `σⱼ` of `X`; and when `p^[i]` is positive at every nonzero singular value of `X`, the
 iterate has the same polar factor as `X`. Thus convergence of the matrix iteration to the polar
 factor is a question about the scalar orbits of the singular values, which
 `TauCeti.Analysis.SpecialFunctions.NewtonSchulz` studies.
@@ -47,11 +47,11 @@ factor is a question about the scalar orbits of the singular values, which
   its iterates are the odd polynomial step and iterates of the Euclidean linear map.
 * `Matrix.oddStep_eq_sum_pow_mul`: `oddStep c X = ∑ⱼ cⱼ (X Xᴴ)ʲ X`.
 * `Matrix.oddStep_fin_three`: the three-term form `a X + b (X Xᴴ) X + c (X Xᴴ)² X`.
-* `Matrix.oddStep_iterate_eq_polarFactor_mul_cfc`: the spectral form `U p^[k](√(Xᴴ X))` of the
+* `Matrix.oddStep_iterate_eq_polarFactor_mul_cfc`: the spectral form `U p^[i](√(Xᴴ X))` of the
   iterates.
-* `Matrix.conjTranspose_oddStep_iterate_mul_self`: the Gram matrix `(p^[k](√t))²` of `Xᴴ X` of
+* `Matrix.conjTranspose_oddStep_iterate_mul_self`: the Gram matrix `(p^[i](√t))²` of `Xᴴ X` of
   the iterates.
-* `Matrix.polarFactor_oddStep_iterate`: the iterates keep the polar factor when `p^[k]` is
+* `Matrix.polarFactor_oddStep_iterate`: the iterates keep the polar factor when `p^[i]` is
   positive at the nonzero singular values.
 
 ## References
@@ -131,23 +131,20 @@ theorem oddStep_fin_three (c : Fin 3 → ℝ) (X : Matrix m n 𝕜) :
 /-! ### The spectral form -/
 
 /-- **Spectral form of the odd polynomial iteration on matrices:**
-`(oddStep c)^[k] X = U p^[k](√(Xᴴ X))`, where `U` is the canonical polar factor of `X`,
-`p = oddScalar c`, and the function `t ↦ p^[k](√t)` of the Gram matrix `Xᴴ X` is taken with the
+`(oddStep c)^[i] X = U p^[i](√(Xᴴ X))`, where `U` is the canonical polar factor of `X`,
+`p = oddScalar c`, and the function `t ↦ p^[i](√t)` of the Gram matrix `Xᴴ X` is taken with the
 continuous functional calculus. -/
 theorem oddStep_iterate_eq_polarFactor_mul_cfc {k : ℕ} (c : Fin k → ℝ) (i : ℕ)
     (X : Matrix m n 𝕜) :
     (oddStep c)^[i] X = X.polarFactor * cfc (fun t ↦ (oddScalar c)^[i] √t) (Xᴴ * X) := by
   apply toEuclideanLin.injective
   rw [toEuclideanLin_oddStep_iterate, TauCeti.oddStep_iterate_eq_polarFactor_comp_cfc,
-    toLpLin_mul_same, toEuclideanLin_polarFactor, toEuclideanLin_cfc_conjTranspose_mul_self]
-  -- The modulus has the nonnegative singular values as eigenvalues, where `√(s²) = s`.
-  refine congrArg _ (LinearMap.IsSymmetric.cfc_congr _ fun μ hμ ↦ ?_)
-  obtain ⟨j, rfl⟩ := (toEuclideanLin X).exists_singularValues_eq_of_hasEigenvalue_operatorAbs hμ
-  rw [Real.sqrt_sq (LinearMap.singularValues_nonneg _ _)]
+    toLpLin_mul_same, toEuclideanLin_polarFactor,
+    toEuclideanLin_cfc_comp_sqrt_conjTranspose_mul_self]
 
-/-- **The Gram matrix of the odd polynomial iterates.** The Gram matrix of the `k`-th iterate is
-the function `t ↦ (p^[k](√t))²` of the Gram matrix `Xᴴ X`, for `p = oddScalar c`. So the
-singular values of the iterate are the values `|p^[k](σᵢ)|` at the singular values `σᵢ`
+/-- **The Gram matrix of the odd polynomial iterates.** The Gram matrix of the `i`-th iterate is
+the function `t ↦ (p^[i](√t))²` of the Gram matrix `Xᴴ X`, for `p = oddScalar c`. So the
+singular values of the iterate are the values `|p^[i](σⱼ)|` at the singular values `σⱼ`
 of `X`. -/
 theorem conjTranspose_oddStep_iterate_mul_self {k : ℕ} (c : Fin k → ℝ) (i : ℕ)
     (X : Matrix m n 𝕜) :
@@ -158,14 +155,11 @@ theorem conjTranspose_oddStep_iterate_mul_self {k : ℕ} (c : Fin k → ℝ) (i 
     TauCeti.oddStep_iterate_eq_polarFactor_comp_cfc,
     LinearMap.adjoint_comp_self_polarFactor_comp_cfc _
       (Function.iterate_fixed (TauCeti.oddScalar_zero c) i),
-    toEuclideanLin_cfc_conjTranspose_mul_self]
-  -- The modulus has the nonnegative singular values as eigenvalues, where `√(s²) = s`.
-  refine LinearMap.IsSymmetric.cfc_congr _ fun μ hμ ↦ ?_
-  obtain ⟨j, rfl⟩ := (toEuclideanLin X).exists_singularValues_eq_of_hasEigenvalue_operatorAbs hμ
-  rw [Real.sqrt_sq (LinearMap.singularValues_nonneg _ _), Pi.pow_apply]
+    ← toEuclideanLin_cfc_comp_sqrt_conjTranspose_mul_self]
+  simp only [Pi.pow_apply]
 
-/-- If the scalar iterate `p^[k]` is positive at every nonzero singular value of `X`, for
-`p = oddScalar c`, then the `k`-th odd polynomial iterate of `X` has the same polar factor
+/-- If the scalar iterate `p^[i]` is positive at every nonzero singular value of `X`, for
+`p = oddScalar c`, then the `i`-th odd polynomial iterate of `X` has the same polar factor
 as `X`. -/
 theorem polarFactor_oddStep_iterate {k : ℕ} (c : Fin k → ℝ) (i : ℕ) (X : Matrix m n 𝕜)
     (h : ∀ j, (toEuclideanLin X).singularValues j ≠ 0 →
