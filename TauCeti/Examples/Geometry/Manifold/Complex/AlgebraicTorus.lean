@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Torus.Exterior
 public import TauCeti.Geometry.Manifold.Complex.CWModel
 public import TauCeti.RingTheory.MvPolynomial.AlgebraicTorus
 public import TauCeti.Topology.Homotopy.Punctured.StarConvex
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
+import TauCeti.AlgebraicTopology.Cellular.Dimension
 
 /-!
 # The algebraic torus `(ℂ*)ⁿ` and its torus model
@@ -227,20 +227,14 @@ theorem nonempty_cell_of_cwComplex_homotopyEquiv_affineZeroLocus_algebraicTorusE
     [Fintype ι] {X : Type u} [TopologicalSpace X] [T2Space X] [CWComplex (univ : Set X)]
     (e : affineZeroLocus (algebraicTorusEquations ℂ ι) ≃ₕ X) :
     Nonempty (cell (univ : Set X) (Fintype.card ι)) := by
-  -- This argument follows the proof of
-  -- `TauCeti.not_exists_cwComplex_homotopyEquiv_isEmpty_cell_gt_compl_zero_fin_two`.
+  -- As in `TauCeti.not_exists_cwComplex_homotopyEquiv_isEmpty_cell_gt_compl_zero_fin_two`, a
+  -- missing cell in the top degree would kill the nonzero top homology.
   by_contra! h
   let K := ULift.{u} ℚ
-  have hcw := finrank_singularHomology_le_of_cwComplex (univ : Set X) (ModuleCat.of K K)
-    (Fintype.card ι)
-  rw [Nat.card_of_isEmpty, zero_mul] at hcw
-  have hbetti := (e.trans (Homeomorph.Set.univ X).symm.toHomotopyEquiv).bettiNumber_eq K
-    (Fintype.card ι)
-  rw [bettiNumber_def, bettiNumber_def,
-    finrank_singularHomology_affineZeroLocus_algebraicTorusEquations, Nat.card_eq_fintype_card,
-    Nat.choose_self, one_mul] at hbetti
-  have hK : finrank K (ModuleCat.of K K) = 1 := finrank_self K
-  omega
+  have h0 := ModuleCat.finrank_eq_zero_of_isZero
+    ((e.trans (Homeomorph.Set.univ X).symm.toHomotopyEquiv).isZero_singularHomology_of_isEmpty_cell
+      (ModuleCat.of K K) (Fintype.card ι))
+  simp [Nat.card_eq_fintype_card] at h0
 
 /-- **`(ℂ*)ⁿ` has no CW model of dimension less than `n`.** If the zero locus of `xᵢ yᵢ - 1` is
 homotopy equivalent to a CW complex without cells above dimension `d`, then `card ι ≤ d`. -/
