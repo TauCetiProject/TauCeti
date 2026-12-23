@@ -12,9 +12,8 @@ public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.RingTheory.WittVector.MapEquiv
 import Mathlib.RingTheory.WittVector.Complete
-import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
-import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.WittVector.TensorProduct
 
 /-!
 # Witt vectors of commutative algebras
@@ -131,10 +130,10 @@ variable {p} in
 /-- For a reduced `R`-algebra `S`, the map `W(S) ⊗ (p) → W(S) ⊗ W(R)` over `W(R)` is injective,
 since `p` is a nonzerodivisor of `W(S)`. -/
 theorem injectiveLTensorSubtype_wittVector {S : CommAlgCat.{w} R} [IsReduced S] :
-    (Ideal.span {(p : 𝕎 R)}).injectiveLTensorSubtype ((wittVector p R).obj S) := by
-  refine Ideal.injectiveLTensorSubtype_iff.2 (Ideal.span_singleton_subtype_lTensor_injective ?_)
-  rw [map_natCast]
-  exact WittVector.p_mem_nonZeroDivisors_of_isReduced (p := p) (R := S)
+    (Ideal.span {(p : 𝕎 R)}).injectiveLTensorSubtype ((wittVector p R).obj S) :=
+  letI := (WittVector.map (p := p) (algebraMap R S)).toAlgebra
+  Ideal.injectiveLTensorSubtype_iff.2
+    (TauCeti.WittVector.lTensor_subtype_span_p_injective_of_isReduced (S := S))
 
 variable (R)
 

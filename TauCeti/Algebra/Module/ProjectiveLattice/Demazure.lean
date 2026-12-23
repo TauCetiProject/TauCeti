@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 public import TauCeti.RingTheory.Filtration.Demazure
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+import TauCeti.Algebra.Module.Submodule.Quotient.Subquotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Ideal.TensorProduct
 
@@ -92,27 +93,6 @@ structure DemazureSublattice (I : Ideal B) (μ : ι → ℕ) (Λ₀ : Projective
 namespace DemazureSublattice
 
 variable {I : Ideal B} {μ : ι → ℕ} {Λ₀ : ProjectiveLattice B K V}
-
-section Subquotient
-
-variable {Λ : ProjectiveLattice B K V} (N N' : Submodule B (RelQuotient Λ₀ Λ))
-
-/-- A subquotient of `Λ₀ ⧸ Λ` is the subquotient of `V` cut out by the preimages in `Λ₀`. -/
-private noncomputable def subquotientEquiv :
-    (↥((N.comap (Submodule.mkQ _)).map Λ₀.toSubmodule.subtype) ⧸
-      ((N'.comap (Submodule.mkQ _)).map Λ₀.toSubmodule.subtype).comap
-        ((N.comap (Submodule.mkQ _)).map Λ₀.toSubmodule.subtype).subtype) ≃ₗ[B]
-      ↥N ⧸ N'.comap N.subtype :=
-  (Λ₀.toSubmodule.subtype.mapSubquotientEquivOfInjective (Submodule.injective_subtype _) _ _).trans
-    ((Submodule.mkQ _).comapSubquotientEquivOfSurjective (Submodule.mkQ_surjective _) _ _)
-
-private theorem subquotientEquiv_mk (w : N.comap (Submodule.mkQ _)) :
-    subquotientEquiv N N' (Submodule.Quotient.mk ⟨w, Submodule.mem_map_of_mem w.property⟩) =
-      Submodule.Quotient.mk ⟨Submodule.Quotient.mk w, w.property⟩ :=
-  (congrArg _ (LinearMap.mapSubquotientEquivOfInjective_apply _ _ _ _ w)).trans
-    (LinearMap.comapSubquotientEquivOfSurjective_apply _ _ _ _ w)
-
-end Subquotient
 
 section Step
 
@@ -208,7 +188,7 @@ theorem ext {y : DemazureSublattice I μ Λ₀} (h : ∀ i, x.step i = y.step i)
 noncomputable def stepQuotientEquiv (i : ℕ) :
     (↥(x.step i) ⧸ (x.step (i + 1)).comap (x.step i).subtype) ≃ₗ[B] x.filtration.GradedPiece i :=
   (Submodule.subquotientEquivOfEq _ _ _ _ (step.eq_1 x (i + 1)) (step.eq_1 x i)).trans
-    (subquotientEquiv (x.filtration.N i) (x.filtration.N (i + 1)))
+    (Submodule.quotientSubquotientEquiv (x.filtration.N (i + 1)) (x.filtration.N i))
 
 /-- `stepQuotientEquiv` sends the class of a vector of `L i` to the class of its class in
 `Λ₀ ⧸ Λ`. -/
@@ -220,7 +200,7 @@ theorem stepQuotientEquiv_mk (i : ℕ) (v : x.step i) :
   obtain ⟨v, hv⟩ := v
   obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.mp (step.eq_1 x i ▸ hv)
   rw [stepQuotientEquiv, LinearEquiv.trans_apply, Submodule.subquotientEquivOfEq_mk]
-  exact subquotientEquiv_mk (x.filtration.N i) (x.filtration.N (i + 1)) ⟨w, hw⟩
+  exact Submodule.quotientSubquotientEquiv_mk (x.filtration.N (i + 1)) (x.filtration.N i) ⟨w, hw⟩
 
 end Step
 
@@ -261,7 +241,7 @@ noncomputable def ofSteps : DemazureSublattice I μ Λ₀ :=
   have e i : (B ⧸ I) ⊗[B] (↥(L i) ⧸ (L (i + 1)).comap (L i).subtype) ≃ₗ[B ⧸ I]
       (B ⧸ I) ⊗[B] (↥(N i) ⧸ (N (i + 1)).comap (N i).subtype) :=
     ((Submodule.subquotientEquivOfEq _ _ _ _ (hN (i + 1)).symm (hN i).symm).trans
-      (subquotientEquiv (N i) (N (i + 1)))).baseChange B (B ⧸ I)
+      (Submodule.quotientSubquotientEquiv (N (i + 1)) (N i))).baseChange B (B ⧸ I)
   { lattice := Λ
     lattice_le := toSubmodule_le_toSubmodule.mp
       ((toSubmodule_le_of_steps hL hΛ 0).trans (steps_le h₀ hL 0))

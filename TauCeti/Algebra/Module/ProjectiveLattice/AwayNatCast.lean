@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.ScalarTower
 
 /-!
 # Base change of lattices over `B[1/n]` along ring maps

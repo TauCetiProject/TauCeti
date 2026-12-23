@@ -11,6 +11,7 @@ import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Filtration.Demazure.ExactType
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.PadicConstants
 import TauCeti.RingTheory.WittVector.TensorProduct
@@ -203,14 +204,10 @@ theorem exists_forall_N_eq_pow_smul_top_iff_forall_nonempty_linearEquiv {X : Typ
     (∃ F : (Ideal.span {(p : 𝕎 R)}).DemazureFiltration μ Q,
         ∀ i, F.N i = Ideal.span {(p : 𝕎 R)} ^ i • ⊤) ↔
       ∀ x, Nonempty (𝕎 (K x) ⊗[𝕎 R] Q ≃ₗ[𝕎 (K x)] ∀ j, 𝕎 (K x) ⧸ maximalIdeal (𝕎 (K x)) ^ μ j) := by
-  rw [exists_forall_N_eq_pow_smul_top_iff_forall_baseChange φ halg]
-  · refine forall_congr' fun x ↦ ?_
-    rw [← Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff,
-      (IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 (irreducible p)]
-  · refine Set.eq_univ_of_forall fun q ↦ ?_
-    obtain ⟨x, hx⟩ := hφ q
-    -- `q` is the kernel of `φ x`, the preimage of the zero ideal of the field `K x`.
-    exact Set.mem_iUnion.2 ⟨x, ⊥, PrimeSpectrum.ext (by
-      rw [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, ← RingHom.ker_eq_comap_bot, hx])⟩
+  rw [exists_forall_N_eq_pow_smul_top_iff_forall_baseChange φ halg
+    (PrimeSpectrum.iUnion_range_comap_eq_univ φ hφ)]
+  refine forall_congr' fun x ↦ ?_
+  rw [← Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff,
+    (IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 (irreducible p)]
 
 end TauCeti.WittVector

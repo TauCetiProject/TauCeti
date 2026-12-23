@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.ExactType
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -561,11 +562,10 @@ theorem N_eq_pow_smul_top_of_mem_schubertCellWittLatticeSubfunctor
     q.asIdeal.exists_ringHom_perfectField_ker_eq (isReducedFpAlgebra_iff.mp A.property).2
   let (q : PrimeSpectrum A.obj) := (WittVector.map (p := p) (φ q)).toAlgebra
   refine WittVector.N_eq_pow_smul_top_of_forall_baseChange F φ (fun _ ↦ rfl)
-    (Set.eq_univ_of_forall fun q ↦ Set.mem_iUnion.mpr ⟨q, ⊥, PrimeSpectrum.ext ?_⟩) (fun q ↦ ?_) i
-  · rw [PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot, ← RingHom.ker_eq_comap_bot, hφ]
-  · rw [← (WittVector.irreducible p).maximalIdeal_eq,
-      Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff]
-    exact nonempty_linearEquiv_of_mem_schubertCellWittLatticeSubfunctor h (φ q)
+    (PrimeSpectrum.iUnion_range_comap_eq_univ φ fun q ↦ ⟨q, hφ q⟩) (fun q ↦ ?_) i
+  rw [← (WittVector.irreducible p).maximalIdeal_eq,
+    Ideal.DemazureFiltration.exists_forall_N_eq_maximalIdeal_pow_smul_top_iff]
+  exact nonempty_linearEquiv_of_mem_schubertCellWittLatticeSubfunctor h (φ q)
 
 /-- **Exact type over a perfect ring.** Over a perfect ring `A`, a lattice `Λ ⊆ W(A)ⁿ` lies in
 `Gr_μ` exactly when the `p`-adic filtration of `W(A)ⁿ ⧸ Λ` is a Demazure filtration of type `μ`. In
