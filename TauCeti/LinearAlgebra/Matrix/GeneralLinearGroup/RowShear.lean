@@ -85,14 +85,8 @@ theorem map_rowShear {S : Type*} [CommRing S] (f : R →+* S) (v : r → R) (l :
 /-- The determinant of a row shear: `det (1 + v' l) = 1 + (l ∘ ι) ⬝ᵥ v`. -/
 theorem det_rowShear [Fintype m] [Fintype r] (v : r → R) (l : m → R) :
     (rowShear ι v l).det = 1 + (l ∘ ι) ⬝ᵥ v := by
-  rw [rowShear_def, vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
-  congr 1
-  simp only [dotProduct]
-  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map ι)) fun i _ hi ↦ by
-    rw [Finset.mem_map] at hi
-    simp only [Finset.mem_univ, true_and, not_exists] at hi
-    rw [Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ hi a ha, Pi.zero_apply, mul_zero]]
-  simp [Finset.sum_map, ι.injective.extend_apply]
+  rw [rowShear_def, vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow,
+    dotProduct_extend_zero ι.injective]
 
 /-- The block of a row shear on the range of `ι` is `1 + v (l ∘ ι)`. -/
 theorem rowShear_apply_embedding [DecidableEq r] (v : r → R) (l : m → R) (a b : r) :
@@ -131,20 +125,12 @@ theorem inv_extendGL_mul_mem_columnRowFixingSubgroup {s : GL r R} {v : r → R} 
     (hs : (s : Matrix r r R) = 1 + vecMulVec v (l ∘ ι)) {h : GL m R}
     (hh : (h : Matrix m m R) = rowShear ι v l) :
     (ι.extendGL R s)⁻¹ * h ∈ columnRowFixingSubgroup R (Set.range ι) ∅ := by
-  rw [mem_columnRowFixingSubgroup_iff]
-  refine ⟨?_, fun i hi ↦ absurd hi (Set.notMem_empty i)⟩
-  rintro _ ⟨b, rfl⟩ i
-  -- The columns `ι b` of `h` and of `diag(s, 1)` agree.
-  have hcol : (h : Matrix m m R) * (1 : Matrix m m R).submatrix id (fun _ : Unit ↦ ι b) =
-      (ι.extendGL R s : Matrix m m R) * (1 : Matrix m m R).submatrix id (fun _ : Unit ↦ ι b) := by
-    ext i' u
-    simp only [Matrix.mul_apply, submatrix_apply, id, Matrix.one_apply, mul_ite, mul_one,
-      mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hh]
-    exact rowShear_apply_eq_extendGL ι hs i' b
-  have := congrArg (fun M ↦ ((ι.extendGL R s)⁻¹ : GL m R).val * M) hcol
-  simp only [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul] at this
-  have h' := congrFun (congrFun this i) ()
-  simpa [Matrix.mul_apply, Matrix.one_apply] using h'
+  rw [← stabilizer_submatrix_one, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
+  ext i b
+  rw [GeneralLinearGroup.smul_def, GeneralLinearGroup.smul_def]
+  simp only [Matrix.mul_apply, submatrix_apply, id, Matrix.one_apply, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true, hh]
+  exact rowShear_apply_eq_extendGL ι hs i b
 
 end Extend
 
@@ -154,12 +140,7 @@ theorem blockTriangular_rowShear (v : r → R) {l : m → R} (hl : ∀ j ∉ Set
     {b : m → Bool} (hb : ∀ i, b i = true ↔ i ∈ Set.range ι) :
     (rowShear ι v l).BlockTriangular b := by
   intro i j hij
-  have hi : b i = true := by
-    revert hij
-    cases b j <;> cases b i <;> decide
-  have hj : b j = false := by
-    revert hij
-    cases b j <;> cases b i <;> decide
+  obtain ⟨hj, hi⟩ := Bool.lt_iff.1 hij
   obtain ⟨a, rfl⟩ := (hb _).1 hi
   have hj' : j ∉ Set.range ι := fun h ↦ by simp [(hb j).2 h] at hj
   rw [rowShear_apply_of_notMem_right ι v l a hj', hl j hj', mul_zero]
@@ -259,12 +240,7 @@ theorem det_completeColumns [Fintype m] [Fintype r] [DecidableEq r] (u : Matrix 
 theorem blockTriangular_completeColumns (u : Matrix m r R) {b : m → Bool}
     (hb : ∀ i, b i = true ↔ i ∈ Set.range ι) : (completeColumns ι u).BlockTriangular b := by
   intro i j hij
-  have hi : b i = true := by
-    revert hij
-    cases b j <;> cases b i <;> decide
-  have hj : b j = false := by
-    revert hij
-    cases b j <;> cases b i <;> decide
+  obtain ⟨hj, hi⟩ := Bool.lt_iff.1 hij
   have hj' : j ∉ Set.range ι := fun h ↦ by simp [(hb j).2 h] at hj
   rw [completeColumns_apply_of_notMem ι u i hj', Matrix.one_apply_ne]
   rintro rfl
