@@ -33,6 +33,10 @@ Deligne and Saito.
   in the present sense for every filtration of `M`, and satisfies the preimage condition only
   when every `F_p M` is all of `M`.
 
+A strict surjection carries the filtration of its source onto that of its target
+(`LinearMap.IsStrict.map_eq_of_surjective`), and a strict injection induces the filtration of its
+source from that of its target (`LinearMap.IsStrict.comap_eq_of_injective`).
+
 The main result, `LinearMap.isStrict_iff_forall_map_add_one_inf_le`, reduces strictness of a
 filtered map, for an exhaustive source filtration, to the one-step condition
 `u (F_{p+1} M) ∩ G_p N ⊆ u (F_p M)`. This is the form in which strictness is detected by the
@@ -98,6 +102,27 @@ theorem GradedPiece.map_comp_eq_zero {O : Type*} [AddCommGroup O] [Module R O]
   rw [← GradedPiece.map_comp f hf g hg]
   simp only [h, GradedPiece.map_zero]
 
+/-- The map induced on graded pieces by a power of a filtered endomorphism is the power of the
+induced map. -/
+theorem GradedPiece.map_pow {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u) (n : ℕ)
+    (hun : ∀ p, F p ≤ (F p).comap (u ^ n) := fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n)
+    (p : ℤ) : GradedPiece.map (u ^ n) hun p = GradedPiece.map u hu p ^ n := by
+  induction n with
+  | zero => simp only [pow_zero, Module.End.one_eq_id, GradedPiece.map_id]
+  | succ n ih =>
+    simp only [pow_succ, Module.End.mul_eq_comp]
+    rw [GradedPiece.map_comp u hu _ fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n, ih]
+
+/-- Two filtered linear maps induce the same map on the graded piece `gr^F_p M` when their
+difference sends `F_p M` into `G_{p-1} N`. -/
+theorem GradedPiece.map_eq_of_sub_mem {u v : M →ₗ[R] N} (hu : ∀ p, F p ≤ (G p).comap u)
+    (hv : ∀ p, F p ≤ (G p).comap v) {p : ℤ} (h : ∀ x ∈ F p, u x - v x ∈ G (p - 1)) :
+    GradedPiece.map u hu p = GradedPiece.map v hv p := by
+  refine LinearMap.ext fun z ↦ ?_
+  induction z using Submodule.Quotient.induction_on with | _ x
+  rw [GradedPiece.map_mk, GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
+  exact h x x.property
+
 /-- A filtered endomorphism squaring to zero induces endomorphisms of the graded pieces squaring
 to zero. -/
 theorem GradedPiece.map_comp_self_eq_zero {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap u)
@@ -131,6 +156,18 @@ theorem isStrict_iff_range_inf_le (hu : ∀ p, F p ≤ (G p).comap u) :
     u.IsStrict F G ↔ ∀ p, range u ⊓ G p ≤ (F p).map u := by
   refine ⟨fun h p ↦ (h p).ge, fun h p ↦ le_antisymm ?_ (h p)⟩
   exact le_inf (LinearMap.map_le_range) (Submodule.map_le_iff_le_comap.mpr (hu p))
+
+/-- A strict surjective map sends each step of the source filtration onto the corresponding step of
+the target filtration. -/
+theorem IsStrict.map_eq_of_surjective (h : u.IsStrict F G) (hu : Function.Surjective u) (p : ι) :
+    (F p).map u = G p := by
+  rw [h p, range_eq_top.mpr hu, top_inf_eq]
+
+/-- For a strict injective map, each step of the source filtration is the preimage of the
+corresponding step of the target filtration. -/
+theorem IsStrict.comap_eq_of_injective (h : u.IsStrict F G) (hu : Function.Injective u) (p : ι) :
+    (G p).comap u = F p :=
+  Submodule.map_injective_of_injective hu ((Submodule.map_comap_eq u (G p)).trans (h p).symm)
 
 /-- The identity is strict for a filtration and itself. -/
 @[simp]
