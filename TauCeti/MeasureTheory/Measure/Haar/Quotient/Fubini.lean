@@ -9,6 +9,8 @@ public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 -- Proof-only: exchange of two integrals of a continuous function.
 import Mathlib.MeasureTheory.Integral.Prod
+-- Proof-only: continuous surjective homomorphisms preserve Haar probability measures.
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Change of variables and Fubini for means over compact quotients
@@ -16,9 +18,10 @@ import Mathlib.MeasureTheory.Integral.Prod
 Let `H` be a normal subgroup of a topological group `G` with compact quotient. The mean
 `Subgroup.quotientMean` over `G ⧸ H` of a function on `G` invariant under `H` behaves like an
 integral over the compact group `G ⧸ H`. This file treats means over two quotients: they can be
-exchanged, they can be computed after a continuous homomorphism that is surjective on the quotients,
-and the mean over a product is an iterated mean. All results have additive versions, which compute
-for instance the mean of a periodic function of an adelic matrix block by block.
+exchanged, they can be computed after a continuous homomorphism that is surjective on the quotients
+or after an isomorphism of topological groups, and the mean over a product is an iterated mean. All
+results have additive versions, which compute for instance the mean of a periodic function of an
+adelic matrix block by block.
 
 ## Main results
 
@@ -27,6 +30,8 @@ for instance the mean of a periodic function of an adelic matrix block by block.
 * `Subgroup.quotientMean_comp_of_surjective`: for a continuous homomorphism `π` with `π(H) ⊆ H₁`
   that is surjective on the quotients, the mean of `F ∘ π` over `G ⧸ H` is the mean of `F` over
   `G₁ ⧸ H₁`.
+* `Subgroup.quotientMean_comp_continuousMulEquiv`: the same for an isomorphism of topological
+  groups `e` with `e(H) = H₁`, for any function `F` invariant under `H₁`.
 * `Subgroup.quotientMean_prod`: the mean over `(G₁ × G₂) ⧸ (H₁ × H₂)` is the iterated mean.
 
 ## Provenance
@@ -110,6 +115,46 @@ theorem quotientMean_comp_of_surjective {π : G →* G₁} (hπ : Continuous π)
   congr with q
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [QuotientGroup.map_mk, QuotientGroup.liftPeriodic_mk, QuotientGroup.liftPeriodic_mk]
+
+/-- **Change of variables along an isomorphism.** Let `e : G ≃ₜ* G₁` be an isomorphism of
+topological groups mapping `H` onto `H₁`. For a function `F` on `G₁` invariant under right
+multiplication by `H₁`, the mean over `G ⧸ H` of `F ∘ e` is the mean over `G₁ ⧸ H₁` of `F`. -/
+@[to_additive /-- **Change of variables along an isomorphism.** Let `e : G ≃ₜ+ G₁` be an
+isomorphism of topological additive groups mapping `H` onto `H₁`. For a function `F` on `G₁`
+invariant under addition of elements of `H₁`, the mean over `G ⧸ H` of `F ∘ e` is the mean over
+`G₁ ⧸ H₁` of `F`. -/]
+theorem quotientMean_comp_continuousMulEquiv (e : G ≃ₜ* G₁) (he : H.map (e : G →* G₁) = H₁)
+    {F : G₁ → E} (hF : ∀ x, ∀ h ∈ H₁, F (x * h) = F x) :
+    H.quotientMean (fun x ↦ F (e x)) = H₁.quotientMean F := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  let : MeasurableSpace (G₁ ⧸ H₁) := borel _
+  have : BorelSpace (G₁ ⧸ H₁) := ⟨rfl⟩
+  have hH : H ≤ H₁.comap (e : G →* G₁) := he ▸ le_comap_map _ H
+  have hH₁ : H₁ ≤ H.comap (e.symm : G₁ →* G) := fun h hh ↦ by
+    rw [← he] at hh
+    obtain ⟨k, hk, rfl⟩ := hh
+    simpa using hk
+  -- `e` induces a homeomorphism `ψ` of the quotients, which preserves their Haar probabilities
+  let ψ : G ⧸ H →* G₁ ⧸ H₁ := QuotientGroup.map H H₁ (e : G →* G₁) hH
+  have hψc : Continuous ψ := QuotientGroup.continuous_map H H₁ _ e.continuous hH
+  let ψ' : G ⧸ H ≃ₜ G₁ ⧸ H₁ :=
+    { toFun := ψ
+      invFun := QuotientGroup.map H₁ H (e.symm : G₁ →* G) hH₁
+      left_inv := fun q ↦ by induction q using QuotientGroup.induction_on with | H x => simp [ψ]
+      right_inv := fun q ↦ by induction q using QuotientGroup.induction_on with | H x => simp [ψ]
+      continuous_toFun := hψc
+      continuous_invFun := QuotientGroup.continuous_map H₁ H _ e.symm.continuous hH₁ }
+  have hψ : MeasurePreserving ψ'.toMeasurableEquiv (haarMeasure ⊤) (haarMeasure ⊤) :=
+    ψ.measurePreserving hψc ψ'.surjective
+      (by simp only [← TopologicalSpace.PositiveCompacts.coe_top, haarMeasure_self])
+  rw [quotientMean_eq_integral_lift H₁ (haarMeasure ⊤) hF, ← hψ.integral_comp',
+    quotientMean_eq_integral_lift H (haarMeasure ⊤) fun x h hh ↦ by
+      rw [map_mul]; exact hF _ _ (hH hh)]
+  congr with q
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  change _ = QuotientGroup.liftPeriodic H₁ F hF (e x : G₁ ⧸ H₁)
+  rw [QuotientGroup.liftPeriodic_mk, QuotientGroup.liftPeriodic_mk]
 
 /-- **Fubini for the mean over a compact quotient.** For a continuous function `F` on `G₁ × G₂`
 invariant under right multiplication by `H₁ × H₂`, the mean of `F` over `(G₁ × G₂) ⧸ (H₁ × H₂)` is
