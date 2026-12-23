@@ -230,6 +230,16 @@ theorem IsNondegenerate.apply_globalFlow_hamiltonianVectorField (h : σ.IsNondeg
 
 /-! ### Hamiltonian flows are symplectic -/
 
+/-- **Hamiltonian flows are symplectic.** For a closed two-form `σ`, the flow `ψ` of a complete
+`C¹` Hamiltonian vector field of a `C²` function satisfies `ψₜ^* σ = σ` for every time `t`, since
+`ι_X σ = df` is closed. No nondegeneracy is needed. -/
+theorem IsHamiltonianVectorField.mpullback_globalFlow (hX : σ.IsHamiltonianVectorField f X)
+    (hσ : σ.IsClosed) (hf : ContMDiff I 𝓘(ℝ) 2 f) (hc : IsCompleteVectorField X)
+    (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (t : ℝ) :
+    TauCeti.mpullback I I (globalFlow X hv hc t) σ.val = σ.val :=
+  TauCeti.mpullback_globalFlow_of_mextDeriv_interior_eq_zero hc hv hσ
+    (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_mextDeriv_ofFunction hf]) t
+
 variable [I.Boundaryless]
 
 omit [BoundarylessManifold I M] in
@@ -244,17 +254,6 @@ theorem IsHamiltonianVectorField.mpullback_flowOf_apply (hX : σ.IsHamiltonianVe
     TauCeti.mpullback I I (flowOf X t) σ.val x = σ.val x :=
   TauCeti.mpullback_flowOf_apply_of_mextDeriv_interior_eq_zero hv hσ
     (by rw [isHamiltonianVectorField_iff_interior_eq.1 hX, mextDeriv_mextDeriv_ofFunction hf]) hx
-
-/-- **Hamiltonian flows are symplectic.** For a closed two-form `σ`, the flow `ψ` of a complete
-`C¹` Hamiltonian vector field of a `C²` function satisfies `ψₜ^* σ = σ` for every time `t`, since
-`ι_X σ = df` is closed. No nondegeneracy is needed. -/
-theorem IsHamiltonianVectorField.mpullback_globalFlow (hX : σ.IsHamiltonianVectorField f X)
-    (hσ : σ.IsClosed) (hf : ContMDiff I 𝓘(ℝ) 2 f) (hc : IsCompleteVectorField X)
-    (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) (t : ℝ) :
-    TauCeti.mpullback I I (globalFlow X hv hc t) σ.val = σ.val := by
-  funext x
-  rw [← flowOf_eq_globalFlow hv hc]
-  exact hX.mpullback_flowOf_apply hσ hf hv (hc.mem_flowDomain t x)
 
 omit [BoundarylessManifold I M] in
 /-- **Time-dependent Hamiltonian flows are symplectic, where they are defined.** Let `σ` be a
@@ -532,6 +531,7 @@ namespace IsSymplectic
 variable (hσ : σ.IsSymplectic)
 include hσ
 
+omit [I.Boundaryless] in
 /-- **The time-`t` maps of a Hamiltonian flow are symplectic diffeomorphisms.** For a symplectic
 form `σ` and a smooth function `f` with complete Hamiltonian vector field, every time-`t` map
 `ψₜ` of its flow satisfies `ψₜ^* σ = σ`. -/
