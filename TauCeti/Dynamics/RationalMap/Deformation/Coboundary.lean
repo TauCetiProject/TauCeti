@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.RingTheory.Polynomial.Wronskian
 
@@ -93,21 +94,25 @@ theorem coboundary_zero_right (f : 𝕜 → 𝕜) : coboundary f 0 = 0 := by
   ext z
   simp [coboundary_apply]
 
+@[simp]
 theorem coboundary_add (f v w : 𝕜 → 𝕜) :
     coboundary f (v + w) = coboundary f v + coboundary f w := by
   ext z
   simp only [coboundary_apply, Pi.add_apply]
   ring
 
+@[simp]
 theorem coboundary_smul (f v : 𝕜 → 𝕜) (c : 𝕜) :
     coboundary f (c • v) = c • coboundary f v := by
   ext z
   simp only [coboundary_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
+@[simp]
 theorem coboundary_neg (f v : 𝕜 → 𝕜) : coboundary f (-v) = -coboundary f v := by
   simpa using coboundary_smul f v (-1)
 
+@[simp]
 theorem coboundary_sub (f v w : 𝕜 → 𝕜) :
     coboundary f (v - w) = coboundary f v - coboundary f w := by
   rw [sub_eq_add_neg, coboundary_add, coboundary_neg, sub_eq_add_neg]
@@ -133,8 +138,6 @@ theorem coboundary_comp {f g : 𝕜 → 𝕜} (v : 𝕜 → 𝕜) {z : 𝕜}
 theorem coboundary_iterate_eq_zero {f v : 𝕜 → 𝕜} {z : 𝕜} {n : ℕ}
     (hf : ∀ k < n, DifferentiableAt 𝕜 f (f^[k] z)) (hv : ∀ k < n, coboundary f v (f^[k] z) = 0) :
     coboundary f^[n] v z = 0 := by
-  -- Induction on `n`, proving at the same time that `f^[n]` is differentiable at `z`.
-  suffices DifferentiableAt 𝕜 f^[n] z ∧ coboundary f^[n] v z = 0 from this.2
   induction n generalizing z with
   | zero => simp [coboundary_apply]
   | succ n ih =>
@@ -142,12 +145,9 @@ theorem coboundary_iterate_eq_zero {f v : 𝕜 → 𝕜} {z : 𝕜} {n : ℕ}
       simpa only [Function.iterate_succ_apply] using hf (k + 1) (by omega)
     have hv' (k : ℕ) (hk : k < n) : coboundary f v (f^[k] (f z)) = 0 := by
       simpa only [Function.iterate_succ_apply] using hv (k + 1) (by omega)
-    obtain ⟨hd, hc⟩ := ih hf' hv'
-    have hf₀ : DifferentiableAt 𝕜 f z := hf 0 (by omega)
     have hv₀ : coboundary f v z = 0 := hv 0 (by omega)
-    rw [Function.iterate_succ]
-    refine ⟨hd.comp z hf₀, ?_⟩
-    rw [coboundary_comp v hd hf₀, hc, hv₀, mul_zero, add_zero]
+    rw [Function.iterate_succ, coboundary_comp v (differentiableAt_iterate hf') (hf 0 (by omega)),
+      ih hf' hv', hv₀, mul_zero, add_zero]
 
 /-- **Invariant vector fields vanish at periodic points of multiplier other than `1`.** If `z` is a
 periodic point of `f` of period `n` whose multiplier `(f^[n])'(z)` is not `1`, and `δ_f v`
@@ -216,9 +216,8 @@ theorem hasDerivAt_coboundary_of_semiconj {f v : 𝕜 → 𝕜} {φ g : 𝕜 →
   -- Differentiating `g t (φ t z₀) = φ t (f z₀)` at `t = 0` gives
   -- `L (1, 0) + L (0, 1) v z₀ = v (f z₀)`.
   have hcomp : HasDerivAt (fun t ↦ g t (φ t z₀)) (L (1, 0) + L (0, 1) * v z₀) 0 := by
-    have h := (hφ₀ z₀).symm ▸ hG
-    refine (h.comp_hasDerivAt (l := G) (x := (0 : 𝕜))
-      ((hasDerivAt_id (0 : 𝕜)).prodMk hφz₀)).congr_deriv ?_
+    refine (hG.comp_hasDerivAt_of_eq (0 : 𝕜) ((hasDerivAt_id (0 : 𝕜)).prodMk hφz₀)
+      (Prod.ext rfl (hφ₀ z₀).symm)).congr_deriv ?_
     rw [show ((1 : 𝕜), v z₀) = (1, 0) + v z₀ • (0, 1) by simp, map_add, map_smul, smul_eq_mul,
       mul_comm]
   have hslice : (fun t ↦ g t (φ t z₀)) =ᶠ[𝓝 0] fun t ↦ φ t (f z₀) :=
@@ -301,14 +300,15 @@ theorem exists_mem_vectorFieldsAlong_coboundary_eq {P Q a : 𝕜[X]} (ha : a.nat
   have hQ : Q ≠ 0 := by
     rintro rfl
     simp at hz
-  -- `P = c num(f)` and `Q = c denom(f)`, so `P / Q` agrees with `num(f) / denom(f)` near `z`.
-  obtain ⟨c, hP, hQc⟩ := TauCeti.RatFunc.exists_eq_mul_num_and_eq_mul_denom hQ rfl (z := f)
+  -- Off the zeros of `Q`, `P / Q` agrees with `num(f) / denom(f)`, the evaluation of `f`.
   have hev : (fun y ↦ P.eval y / Q.eval y) =ᶠ[𝓝 z] fun y ↦ f.num.eval y / f.denom.eval y := by
     filter_upwards [Q.continuous.continuousAt.eventually_ne hz] with y hy
-    rw [hQc, Polynomial.eval_mul] at hy
-    rw [hP, hQc, Polynomial.eval_mul, Polynomial.eval_mul,
-      mul_div_mul_left _ _ (left_ne_zero_of_mul hy)]
+    simpa only [RatFunc.eval, eval₂_id] using
+      (RingHom.eval_algebraMap_div_algebraMap (RingHom.id 𝕜) (p := P)
+        (by simpa only [eval₂_id] using hy)).symm
+  -- `Q = c denom(f)`, so `denom(f)` does not vanish at `z`.
   have hdz : f.denom.eval z ≠ 0 := by
+    obtain ⟨c, -, hQc⟩ := TauCeti.RatFunc.exists_eq_mul_num_and_eq_mul_denom hQ rfl (z := f)
     rw [hQc, Polynomial.eval_mul] at hz
     exact right_ne_zero_of_mul hz
   rw [← hcob z hdz, TauCeti.coboundary_apply, TauCeti.coboundary_apply, hev.deriv_eq,
