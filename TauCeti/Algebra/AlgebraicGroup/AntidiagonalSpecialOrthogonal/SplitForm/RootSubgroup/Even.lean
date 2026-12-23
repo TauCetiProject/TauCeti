@@ -31,6 +31,10 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   matrix `x_α(a)` has Dickson invariant `0`.
 * `splitEvenRootSubgroupCoordinateMap` and `splitEvenRootSubgroup`: the coordinate morphism and the
   closed immersion `𝔾ₐ → SO(q_{2n})`.
+* `pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupCoordinateMap` and
+  `splitDicksonKernelPointsMulEquiv_splitEvenRootSubgroupCoordinateMap_apply`: on points, the root
+  subgroup of `SO(q_{2n})` is `a ↦ x_α(a)`, as a matrix and as an automorphism of the split even
+  space.
 * `splitEvenRootSubgroup_comp_splitDicksonKernelInclusion`: the root subgroups of `SO(q_{2n})` and
   of `ker(det)` agree in `O(q_{2n})`.
 
@@ -133,6 +137,57 @@ theorem splitEvenRootSubgroupCoordinateMap_surjective :
   CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
     ((splitFormRootSubgroupCoordinateMap_surjective α R).comp
       (CommHopfAlgCat.quotientMapOfLe_surjective _ _))
+
+/-- **The root subgroup of `SO(q_{2n})` on points**: under the inclusion of `SO(q_{2n})` into
+`O(q_{2n})`, the point of `SO(q_{2n})` attached to a point `f` of `𝔾ₐ` has matrix `x_α(a)`, where
+`a` is the additive parameter of `f`. -/
+@[simp↓]
+theorem pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupCoordinateMap {A : Type w}
+    [CommRing A] [Algebra R A]
+    (f : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R)
+      (CommAlgCat.of R A)) :
+    (QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
+        (CommHopfAlgCat.quotientPointsHom _ (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n)
+          (CommAlgCat.of R A)
+          (toConv (f.ofConv.comp (splitEvenRootSubgroupCoordinateMap α R).hom))) :
+      GL (Fin (2 * n)) A) = splitFormRootHom α A (AdditiveGroup.gaPointsMulEquiv f) := by
+  -- The point of `GL_{2n}` factors through `SO(q_{2n})`, `O(q_{2n})` and `ker(det)`.
+  have hSO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n) (splitEvenRootSubgroupCoordinateMap α R)
+    _ (mkQuotient_comp_splitEvenRootSubgroupCoordinateMap α R) (CommAlgCat.of R A) f
+  have hO := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (QuadraticOrthogonal.definingHopfIdeal R (2 * n) (splitForm R (2 * n))) _ _
+    (CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe_assoc _
+      (QuadraticOrthogonal.definingHopfIdeal_le_detKernelHopfIdeal R (2 * n)
+        (splitForm R (2 * n))) (splitFormRootSubgroupCoordinateMap α R)) (CommAlgCat.of R A) f
+  have hdet := CommHopfAlgCat.mapPointsFunctor_eq_quotientPointsHom_of_mkQuotient_comp
+    (QuadraticOrthogonal.detKernelHopfIdeal R (2 * n) (splitForm R (2 * n)))
+    (splitFormRootSubgroupCoordinateMap α R) _ rfl (CommAlgCat.of R A) f
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply (splitEvenRootSubgroupCoordinateMap α R)]
+    at hSO
+  rw [← QuadraticOrthogonal.pointsMulEquiv_coe, ← hSO, ← hO, hdet,
+    mapPointsFunctor_splitFormRootSubgroupCoordinateMap_app,
+    QuadraticOrthogonal.detKernelPointsMulEquiv_coe,
+    detKernelPointsMulEquiv_splitFormRootSubgroupPoints, coe_splitFormRootPoints]
+
+/-- **The root subgroup of `SO(q_{2n})` acts by the root matrix**: the orthogonal automorphism of
+the split even space attached to a point `f` of `𝔾ₐ` is multiplication by `x_α(a)` in the
+coordinates of `TauCeti.splitFormIsometryEquiv`, where `a` is the additive parameter of `f`. -/
+@[simp↓]
+theorem splitDicksonKernelPointsMulEquiv_splitEvenRootSubgroupCoordinateMap_apply {A : Type w}
+    [CommRing A] [Algebra R A]
+    (f : HopfAlgebra.points (R := R) (H := AdditiveGroup.coordinateHopfAlgebra R)
+      (CommAlgCat.of R A)) (v : SplitEvenSpace A n) :
+    ((QuadraticOrthogonal.splitDicksonKernelPointsMulEquiv R n A
+        (toConv (f.ofConv.comp (splitEvenRootSubgroupCoordinateMap α R).hom)) :
+          QuadraticMap.orthogonalGroup (splitEvenForm A n)) :
+        SplitEvenSpace A n ≃ₗ[A] SplitEvenSpace A n) v =
+      splitFormIsometryEquiv A n
+        (splitFormRootMatrix α (AdditiveGroup.gaPointsMulEquiv f).toAdd *ᵥ
+          (splitFormIsometryEquiv A n).symm v) := by
+  rw [QuadraticOrthogonal.coe_splitDicksonKernelPointsMulEquiv,
+    QuadraticOrthogonal.splitPointsMulEquiv_apply,
+    pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupCoordinateMap, coe_splitFormRootHom]
 
 /-- **The root subgroup** `x_α : 𝔾ₐ → SO(q_{2n})`, as a morphism of affine group schemes over an
 arbitrary commutative ring. -/
