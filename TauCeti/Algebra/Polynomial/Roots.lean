@@ -614,24 +614,6 @@ theorem abs_lt_sum_abs_roots_add_one {R : Type*} [CommRing R] [LinearOrder R]
     |x| < (∑ y ∈ p.roots.toFinset, |y|) + 1 :=
   (Finset.single_le_sum (fun y _ => abs_nonneg y) hx).trans_lt (lt_add_one _)
 
-
-/- Adapted from `Polynomial.prod_map_aroots_prod_X_sub_C_pow` in
-`src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean`,
-https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). -/
-
-open Finset in
-/-- The product of the linear factors obtained by applying `g` to the roots in `K` of an explicitly
-split polynomial, retaining each root with its multiplicity. -/
-theorem prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
-    [Algebra k K] [CommRing L] (α : ι → k) (e : ι → ℕ) (g : K → L) :
-    (((∏ i : ι, (X - C (α i)) ^ e i).aroots K).map fun y ↦ X - C (g y)).prod =
-      ∏ i : ι, (X - C (g (algebraMap k K (α i)))) ^ e i := by
-  rw [aroots, Polynomial.map_prod]
-  simp_rw [Polynomial.map_pow, Polynomial.map_sub, map_X, map_C]
-  rw [roots_prod _ _ (prod_ne_zero_iff.2 fun i _ ↦ ((monic_X_sub_C _).pow _).ne_zero)]
-  simp [Multiset.map_bind, Multiset.map_nsmul, Multiset.prod_nsmul]
-
 end Polynomial
 
 namespace TauCeti.Polynomial
