@@ -76,6 +76,8 @@ the same condition as `New.IsKDominant` of the source.
   `TauCeti.DiscreteSeries.isHolOfWeight_holMinorsPi`: the denominator of `holMinorsPi` does not
   vanish on `U(ε)^Φ`, and `holMinorsPi ε u` is holomorphic of weight `u` for a positive-first
   ordering `o` and weights `u` that are `K`-dominant for `o`.
+* `TauCeti.DiscreteSeries.holMinors_ite_sign`: for the weight `a` on the positive block and
+  `b` off it, `holMinors` at `h ∈ U(ε)` is `det h ^ b / det h₊₊ ^ (b - a)`.
 
 ## References
 
@@ -98,6 +100,11 @@ the same condition as `New.IsKDominant` of the source.
   `New.weightMinors` replaced by `Matrix.principalMinorProd` and `New.USign ε` by
   `TauCeti.Fock.unitaryGroup ε`; the source's `New.IsBorelMatrix` corresponds to the existing
   `TauCeti.blockTriangularGroup` rather than a port here.
+* `TauCeti.DiscreteSeries.holMinors_ite_sign` is adapted from `New.holMinors_ite_sign` in
+  `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), with the
+  principal minor on the positive block written as the determinant of `toSquareBlock ε 1`.
 -/
 
 public section
@@ -392,6 +399,40 @@ theorem holMinorsPi_eq_div (ε : n → ℤˣ) (u : Φ → n → ℤ) (h : Φ →
       (∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (u τ + c τ)) /
         ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) := by
   simp [holMinorsPi_def, holMinors_def, Pi.add_def, Finset.prod_div_distrib]
+
+/-- For the weight equal to `a` on the indices of sign `1` and to `b` elsewhere, the quotient of
+minors `holMinors` at `h ∈ U(ε)` is `det h ^ b` divided by the `(b - a)`-th power of the
+determinant of the block of `h` of sign `1`. -/
+theorem holMinors_ite_sign (ε : n → ℤˣ) (a b : ℤ) (h : Fock.unitaryGroup ε) :
+    holMinors ε (fun i ↦ if ε i = 1 then a else b) ((h : GL n ℂ) : Matrix n n ℂ) =
+      ((h : GL n ℂ) : Matrix n n ℂ).det ^ b /
+        (((h : GL n ℂ) : Matrix n n ℂ).toSquareBlock ε 1).det ^ (b - a) := by
+  rw [holMinors_def]
+  set c : ℤ := 2 * ∑ j : n, |if ε j = 1 then a else b|
+  have hg := Matrix.GeneralLinearGroup.det_ne_zero (h : GL n ℂ)
+  have hP := Fock.det_toSquareBlock_ne_zero ε h 1
+  have hc : 0 ≤ c := by positivity
+  -- Both values occur only if `c ≥ 2 (|a| + |b|)`.
+  have h_top (i j : n) (hi : ε i = 1) (hj : ¬ε j = 1) : b ≤ a + c := by
+    have hij : i ≠ j := by
+      rintro rfl
+      exact hj hi
+    have := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ {i, j})
+      (f := fun k ↦ |if ε k = 1 then a else b|) fun _ _ _ ↦ abs_nonneg _
+    rw [Finset.sum_pair hij] at this
+    simp only [hi, hj, ↓reduceIte] at this
+    have := le_abs_self b
+    have := neg_abs_le a
+    omega
+  have h_num : (fun i ↦ (if ε i = 1 then a else b) + if ε i = 1 then c else 0) =
+      fun i ↦ if ε i = 1 then a + c else b := by
+    funext i
+    split_ifs <;> ring
+  rw [h_num, Matrix.principalMinorProd_ite hg _ h_top,
+    Matrix.principalMinorProd_ite hg (fun i : n ↦ ε i = 1) fun _ _ _ _ ↦ hc,
+    ← Matrix.det_toSquareBlock_eq_principalMinor, zpow_zero, one_mul, sub_zero,
+    show a + c - b = c - (b - a) by ring, zpow_sub₀ hP]
+  field_simp
 
 /-- Left multiplication by an invertible diagonal matrix `Matrix.diagonal d` multiplies
 `holMinors ε w` by the diagonal character `∏ i, d i ^ w i`. -/

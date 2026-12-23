@@ -34,6 +34,11 @@ exchange identity between products of determinants.
   `TauCeti.familyMvPolynomialSubst_prod_variableMinor_pow`: substituting `X_σ ↦ A σ * X_σ * B σ`
   in every block multiplies the determinant of the block `τ` by `det (A τ) * det (B τ)`, and a
   product of powers of these full minors by the matching product of powers of these scalars.
+* `Matrix.mvPolynomialSubst_one_mvPolynomialMinor`,
+  `TauCeti.familyMvPolynomialSubst_one_variableMinor`: substituting `X ↦ X * B` multiplies a minor
+  in the columns `c` by the minor of `B` on `c`, when the columns `c` of `B` vanish off `c`.
+* `Matrix.det_map_mul_eq_sum_smul`: for `Y` invertible, `det (A * Z)` is a combination of the
+  determinants `det (Y|_r * Z)` over the choices `r` of rows of `Y`.
 * `TauCeti.matchedPoly`: the matched determinant polynomial.
 * `TauCeti.map_variableMinor`, `TauCeti.aeval_variableMinor`, `TauCeti.map_matchedPoly`,
   `TauCeti.aeval_matchedPoly`: coefficient maps and evaluation.
@@ -51,11 +56,67 @@ at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 20
 The substitution in full minors is the determinant step of `New.Rows.detKernel_stdEmbFin_mul` in
 `src/New/OneLift/HeckeValues/PeriodAtOne.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
+The substitution in a minor of some columns, `TauCeti.familyMvPolynomialSubst_one_variableMinor`,
+is adapted from `New.Rows.linSubst_variableMinor`, and the expansion
+`Matrix.det_map_mul_eq_sum_smul` from the proof of `New.Rows.realPairWeil_mem_span_pairedDetProd`,
+both in `src/Lib/SiegelWeil/Reproduction.lean` of the same repository at the same commit.
 -/
 
 public section
 
 open MvPolynomial Matrix Finset Fintype Sum
+
+namespace Matrix
+
+variable {R m n t : Type*} [CommRing R] [Fintype m] [Fintype n] [Fintype t] [DecidableEq t]
+
+/-- **Right substitution in a minor whose columns `B` preserves.** If every column `c b` of `B`
+vanishes off the rows `c`, substituting `X * B` for the generic matrix multiplies the minor in the
+rows `i` and the columns `c` by the minor of `B` in the rows and the columns `c`. -/
+theorem mvPolynomialSubst_one_mvPolynomialMinor [DecidableEq m] (B : Matrix n n R) (i : t → m)
+    (c : t → n) (hB : ∀ k b, k ∉ Set.range c → B k (c b) = 0) :
+    mvPolynomialSubst 1 B (mvPolynomialMinor R i c) =
+      (B.submatrix c c).det • mvPolynomialMinor R i c := by
+  by_cases hc : c.Injective
+  swap
+  · rw [mvPolynomialMinor_eq_zero_of_not_injective_right i hc, map_zero, smul_zero]
+  have h_mul : (mvPolynomialX m n R * B.map C).submatrix i c =
+      (mvPolynomialX m n R).submatrix i c * (B.submatrix c c).map C := by
+    refine Matrix.ext fun a b ↦ ?_
+    simp only [submatrix_apply, Matrix.mul_apply, map_apply]
+    exact (Fintype.sum_of_injective c hc _ _ (fun k hk ↦ by simp [hB k b hk]) fun _ ↦ rfl).symm
+  rw [mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply, ← submatrix_map,
+    mvPolynomialX_map_mvPolynomialSubst, Matrix.map_one C (map_zero C) (map_one C), Matrix.one_mul,
+    h_mul, det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det, smul_eq_C_mul, mul_comm]
+
+/-- **Expanding a determinant along an invertible matrix.** For `Y` invertible, the determinant
+of `A * Z`, with `A` over `R` and `Z` over an `R`-algebra, is the combination of the determinants
+of `Y|_r * Z` over the choices `r` of rows of `Y`, with the coefficients
+`∏ a, (A * Y⁻¹) a (r a)`. -/
+theorem det_map_mul_eq_sum_smul {S l m : Type*} [CommRing S] [Algebra R S] [Fintype l]
+    [DecidableEq l] [Fintype m] [DecidableEq m] (A : Matrix l m R) {Y : Matrix m m R}
+    (hY : IsUnit Y) (Z : Matrix m l S) :
+    (A.map (algebraMap R S) * Z).det = ∑ r : l → m, (∏ a, (A * Y⁻¹) a (r a)) •
+      ((Y.submatrix r id).map (algebraMap R S) * Z).det := by
+  set M := A * Y⁻¹
+  have hA : A = M * Y := by
+    rw [Matrix.mul_assoc, nonsing_inv_mul _ ((isUnit_iff_isUnit_det Y).1 hY), Matrix.mul_one]
+  -- The rows of `A * Z` are the combinations with coefficients `M` of the rows of `Y * Z`.
+  have h_rows : A.map (algebraMap R S) * Z =
+      of fun a ↦ ∑ k, M a k • (Y.map (algebraMap R S) * Z) k := by
+    ext a b
+    simp only [hA, Matrix.map_mul, Matrix.mul_assoc, of_apply, Finset.sum_apply, Pi.smul_apply,
+      Matrix.mul_apply (M := M.map _), map_apply]
+    simp only [Algebra.smul_def]
+  rw [h_rows]
+  refine ((detRowAlternating (R := S) (n := l)).toMultilinearMap.map_sum
+    fun a k ↦ M a k • (Y.map (algebraMap R S) * Z) k).trans (Finset.sum_congr rfl fun r _ ↦ ?_)
+  refine (((detRowAlternating (R := S) (n := l)).toMultilinearMap.restrictScalars R).map_smul_univ
+    (fun a ↦ M a (r a)) fun a ↦ (Y.map (algebraMap R S) * Z) (r a)).trans
+      (congrArg _ (congrArg det (Matrix.ext fun a b ↦ ?_)))
+  simp [Matrix.mul_apply]
+
+end Matrix
 
 namespace TauCeti
 
@@ -119,6 +180,18 @@ theorem familyMvPolynomialSubst_prod_variableMinor_pow [Fintype Φ] [Fintype N] 
       (∏ τ, ((A τ).det * (B τ).det) ^ c τ) • ∏ τ, variableMinor τ id id ^ c τ := by
   simp only [map_prod, map_pow, familyMvPolynomialSubst_variableMinor_id, smul_eq_C_mul, mul_pow,
     Finset.prod_mul_distrib, map_mul]
+
+/-- **Right substitution in a minor whose columns `B τ` preserves.** If every column `c b` of
+`B τ` vanishes off the rows `c`, substituting `X_σ ↦ X_σ * B σ` in every block multiplies the
+minor of the block `τ` in the rows `i` and the columns `c` by the minor of `B τ` in the rows and
+the columns `c`. -/
+theorem familyMvPolynomialSubst_one_variableMinor [Fintype N] [DecidableEq N] [Fintype L]
+    [Fintype l] [DecidableEq l] (B : Φ → Matrix L L R) (τ : Φ) (i : l → N) (c : l → L)
+    (hB : ∀ k b, k ∉ Set.range c → B τ k (c b) = 0) :
+    familyMvPolynomialSubst 1 B (variableMinor τ i c : MvPolynomial (Φ × N × L) R) =
+      ((B τ).submatrix c c).det • variableMinor τ i c := by
+  rw [variableMinor_def, familyMvPolynomialSubst_rename, Pi.one_apply,
+    mvPolynomialSubst_one_mvPolynomialMinor (B τ) i c hB, map_smul]
 
 section Matched
 

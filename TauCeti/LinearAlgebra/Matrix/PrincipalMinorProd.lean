@@ -72,6 +72,8 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   identity matrix, constant weights (`m_k(g) = det(g)^k`), constant shifts
   (`m_{k + w}(g) = det(g)^k * m_w(g)`), nonnegative integer weights, scalar multiples,
   transposition and field homomorphisms.
+* `Matrix.principalMinorProd_ite`: for a weight with two values `α` on `p` and `β` elsewhere,
+  `β ≤ α` when both occur, `m_w(g) = det(g)^β * (principal minor on p)^(α - β)`.
 * `Matrix.principalMinorProd_conjTranspose`, `Matrix.principalMinorProd_inv_of_mem_unitaryGroup`:
   over a field with an involution, `m_w` of the conjugate transpose, and of the inverse of a unitary
   matrix, is the conjugate of `m_w`.
@@ -107,6 +109,11 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
   Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean), stated there
   for elements of the maximal compact subgroup of `U(p, q)`.
+* `Matrix.principalMinorProd_ite` combines `New.weightMinors_add_ite` and
+  `New.DiscreteSeries.weightMinors_ite_eq_zpow` in
+  `src/Lib/General/LinearAlgebra/MinorProducts.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -416,6 +423,39 @@ theorem principalMinorProd_natCast_eq_prod_range {g : Matrix ι ι K} (hg : g.de
   rw [mem_Ioc] at ht
   rw [ite_eq_right (by omega), div_one]
   congr 1; ext a; simp only [mem_filter, mem_univ, true_and]; omega
+
+/-- For an invertible `g` and the weight equal to `α` on the indices satisfying `p` and to `β`
+elsewhere, with `β ≤ α` whenever both values occur, the product of principal minors is
+`det g ^ β` times the `(α - β)`-th power of the principal minor on `p`. -/
+theorem principalMinorProd_ite {g : Matrix ι ι K} (hg : g.det ≠ 0) (p : ι → Prop)
+    [DecidablePred p] {α β : ℤ} (h : ∀ i j, p i → ¬p j → β ≤ α) :
+    g.principalMinorProd (fun i ↦ if p i then α else β) =
+      g.det ^ β * g.principalMinor {i | p i} ^ (α - β) := by
+  by_cases hall : ∀ i, p i
+  · rw [Finset.filter_true_of_mem fun i _ ↦ hall i, principalMinor_univ, ← zpow_add₀ hg,
+      add_sub_cancel]
+    simp only [hall, ↓reduceIte, principalMinorProd_const]
+  by_cases hnone : ∀ i, ¬p i
+  · rw [Finset.filter_false_of_mem fun i _ ↦ hnone i, principalMinor_empty, _root_.one_zpow,
+      mul_one]
+    simp only [hnone, ↓reduceIte, principalMinorProd_const]
+  simp only [not_forall, not_not] at hall hnone
+  obtain ⟨j, hj⟩ := hall
+  obtain ⟨i, hi⟩ := hnone
+  have hβα := h i j hi hj
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, α - β = m := ⟨(α - β).toNat, by omega⟩
+  have hw : (fun i ↦ if p i then α else β) =
+      fun i ↦ β + (((if p i then m else 0 : ℕ)) : ℤ) := by
+    funext i
+    split_ifs <;> omega
+  rw [hw, principalMinorProd_const_add hg,
+    principalMinorProd_natCast_eq_prod_range hg (M := m) fun i ↦ by split_ifs <;> simp,
+    hm, zpow_natCast]
+  refine congrArg _ ((Finset.prod_congr rfl (g := fun _ ↦ g.principalMinor {i | p i})
+    fun t ht ↦ congrArg _ ?_).trans (by rw [Finset.prod_const, Finset.card_range]))
+  ext a
+  rw [Finset.mem_range] at ht
+  by_cases ha : p a <;> simp [ha, ht]
 
 /-- Scaling a matrix by a nonzero `c` scales its product of principal minors of weight `w` by
 `c ^ ∑_a w_a`. -/
