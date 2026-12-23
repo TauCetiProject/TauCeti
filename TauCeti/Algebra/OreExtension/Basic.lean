@@ -753,6 +753,25 @@ theorem constantCoeff_apply (p : OreExtension σ 0) : constantCoeff p = coeff p 
 theorem constantCoeff_surjective : Function.Surjective (constantCoeff (σ := σ)) :=
   fun a ↦ ⟨C a, by simp⟩
 
+/-- Without a skew derivation, the constant coefficient of a product is the product of the
+constant coefficients. -/
+@[simp]
+theorem mul_coeff_zero (p q : OreExtension σ 0) : coeff (p * q) 0 = coeff p 0 * coeff q 0 := by
+  simpa only [constantCoeff_apply] using map_mul constantCoeff p q
+
+/-- Without a skew derivation, the coefficient in degree `1` of a product `p * q` is
+`p₀ q₁ + p₁ σ(q₀)`. -/
+theorem mul_coeff_one (p q : OreExtension σ 0) :
+    coeff (p * q) 1 = coeff p 0 * coeff q 1 + coeff p 1 * σ (coeff q 0) := by
+  induction p using induction_on with
+  | zero => simp
+  | add n a p _ _ ih =>
+    rw [add_mul, coeff_add, ih, ← C_mul_X_pow_eq_monomial, mul_assoc, coeff_C_mul]
+    match n with
+    | 0 => simp [add_mul]; abel
+    | 1 => simp [add_mul]; abel
+    | n + 2 => simp [pow_succ', mul_assoc]
+
 end ConstantCoeff
 
 section Map
