@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Hexagon
 import TauCeti.Data.Matrix.Block.Kronecker
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Normalized changes of fusion basis on R-symbols
@@ -63,14 +64,10 @@ variable (g h : N.gaugeGroup R) (X : PreRSymbols P)
 def changeGauge : PreRSymbols (g • P) where
   R a b c := (g.val a b c).val * X.R a b c * (g.val b a c).inv
   Rinv a b c := (g.val b a c).val * X.Rinv a b c * (g.val a b c).inv
-  R_mul_Rinv a b c := by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc (g.val b a c).inv,
-      ← Matrix.mul_assoc (g.val b a c).inv, (g.val b a c).inv_val, Matrix.one_mul,
-      ← Matrix.mul_assoc (X.R a b c), X.R_mul_Rinv, Matrix.one_mul, (g.val a b c).val_inv]
-  Rinv_mul_R a b c := by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc (g.val a b c).inv,
-      ← Matrix.mul_assoc (g.val a b c).inv, (g.val a b c).inv_val, Matrix.one_mul,
-      ← Matrix.mul_assoc (X.Rinv a b c), X.Rinv_mul_R, Matrix.one_mul, (g.val b a c).val_inv]
+  R_mul_Rinv a b c :=
+    mul_mul_mul_mul_mul_eq_one (g.val a b c).val_inv (g.val b a c).inv_val (X.R_mul_Rinv a b c)
+  Rinv_mul_R a b c :=
+    mul_mul_mul_mul_mul_eq_one (g.val b a c).val_inv (g.val a b c).inv_val (X.Rinv_mul_R a b c)
 
 @[simp]
 theorem changeGauge_R (a b c : ι) :
@@ -83,15 +80,14 @@ theorem changeGauge_Rinv (a b c : ι) :
 /-- The identity gauge does not change the R-matrices. -/
 theorem changeGauge_one_R : (X.changeGauge 1).R = X.R := by
   funext a b c
-  rw [changeGauge_R]
-  exact (Matrix.mul_one _).trans (Matrix.one_mul _)
+  simp only [changeGauge_R, Units.inv_eq_val_inv, OneMemClass.coe_one, Pi.one_apply, inv_one,
+    Units.val_one, Matrix.mul_one, Matrix.one_mul]
 
 /-- Successive changes of fusion basis multiply the gauges in order. -/
 theorem changeGauge_mul_R : (X.changeGauge (g * h)).R = ((X.changeGauge h).changeGauge g).R := by
   funext a b c
-  have hinv : ((g * h).val b a c).inv = (h.val b a c).inv * (g.val b a c).inv := rfl
-  have hval : ((g * h).val a b c).val = (g.val a b c).val * (h.val a b c).val := rfl
-  simp only [changeGauge_R, hinv, hval, Matrix.mul_assoc]
+  simp only [changeGauge_R, Units.inv_eq_val_inv, Subgroup.coe_mul, Pi.mul_apply,
+    _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
 
 private theorem changeGauge_R_mul (a b c : ι) :
     (X.changeGauge g).R a b c * (g.val b a c).val = (g.val a b c).val * X.R a b c := by
@@ -129,44 +125,34 @@ private theorem braidTensorLeft_changeGauge (a b c d : ι) :
   exact blockDiagonal'_kronecker_mul_eq_mul
     (fun _ ↦ (Matrix.one_mul _).trans (Matrix.mul_one _).symm) (fun _ ↦ X.changeGauge_R_mul g _ _ _)
 
-variable {l₁ l₂ l₃ l₄ : Type*} [Fintype l₁] [Fintype l₂] [Fintype l₃] [Fintype l₄] in
-private theorem mul_mul_change {A A' : Matrix l₁ l₂ R} {B B' : Matrix l₂ l₃ R}
-    {C C' : Matrix l₃ l₄ R} {U₀ : Matrix l₁ l₁ R} {U₁ : Matrix l₂ l₂ R} {U₂ : Matrix l₃ l₃ R}
-    {U₃ : Matrix l₄ l₄ R} (hA : A' * U₁ = U₀ * A) (hB : B' * U₂ = U₁ * B)
-    (hC : C' * U₃ = U₂ * C) : A' * B' * C' * U₃ = U₀ * (A * B * C) :=
-  mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul
-    (mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul hA hB) hC
-
-private theorem F_changeGauge (P : FSymbols R N) (a b c d : ι) :
-    (g • P).F a b c d * (right g a b c d).val = (left g a b c d).val * P.F a b c d := by
-  rw [smul_fSymbols_F, change_def, Matrix.mul_assoc, Units.inv_mul,
-    Matrix.mul_one]
-
-private theorem Finv_changeGauge (P : FSymbols R N) (a b c d : ι) :
-    (g • P).Finv a b c d * (left g a b c d).val = (right g a b c d).val * P.Finv a b c d := by
-  rw [smul_fSymbols_toPreFSymbols, smul_preFSymbols_Finv, Matrix.mul_assoc, Units.inv_mul,
-    Matrix.mul_one]
-
 /-- A gauge change preserves and reflects the forward hexagon at fixed outer indices. -/
 @[simp]
 theorem hexagonForwardAt_changeGauge_iff {a b c : ι} :
     (X.changeGauge g).HexagonForwardAt a b c ↔ X.HexagonForwardAt a b c := by
-  rw [hexagonForwardAt_iff_mul, hexagonForwardAt_iff_mul]
+  rw [hexagonForwardAt_iff_mul, hexagonForwardAt_iff_mul, smul_fSymbols_toPreFSymbols]
   exact forall_congr' fun d ↦ eq_iff_eq_of_mul_units_eq_units_mul (left g a b c d) (right g b c a d)
-    (mul_mul_change (F_changeGauge g P a b c d) (X.braidTensorRight_changeGauge g a b c d)
-      (F_changeGauge g P b c a d))
-    (mul_mul_change (X.braidWhiskerRight_changeGauge g a b c d) (F_changeGauge g P b a c d)
+    (mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul
+      (smul_preFSymbols_F_mul_right g _ a b c d)
+      (X.braidTensorRight_changeGauge g a b c d)
+      (smul_preFSymbols_F_mul_right g _ b c a d))
+    (mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul
+      (X.braidWhiskerRight_changeGauge g a b c d)
+      (smul_preFSymbols_F_mul_right g _ b a c d)
       (X.braidWhiskerLeft_changeGauge g b a c d))
 
 /-- A gauge change preserves and reflects the reverse hexagon at fixed outer indices. -/
 @[simp]
 theorem hexagonReverseAt_changeGauge_iff {a b c : ι} :
     (X.changeGauge g).HexagonReverseAt a b c ↔ X.HexagonReverseAt a b c := by
-  rw [hexagonReverseAt_iff_mul, hexagonReverseAt_iff_mul]
+  rw [hexagonReverseAt_iff_mul, hexagonReverseAt_iff_mul, smul_fSymbols_toPreFSymbols]
   exact forall_congr' fun d ↦ eq_iff_eq_of_mul_units_eq_units_mul (right g a b c d) (left g c a b d)
-    (mul_mul_change (Finv_changeGauge g P a b c d) (X.braidTensorLeft_changeGauge g a b c d)
-      (Finv_changeGauge g P c a b d))
-    (mul_mul_change (X.braidWhiskerLeft_changeGauge g a b c d) (Finv_changeGauge g P a c b d)
+    (mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul
+      (smul_preFSymbols_Finv_mul_left g _ a b c d)
+      (X.braidTensorLeft_changeGauge g a b c d)
+      (smul_preFSymbols_Finv_mul_left g _ c a b d))
+    (mul_mul_mul_eq_mul_mul_mul_of_mul_eq_mul
+      (X.braidWhiskerLeft_changeGauge g a b c d)
+      (smul_preFSymbols_Finv_mul_left g _ a c b d)
       (X.braidWhiskerRight_changeGauge g a c b d))
 
 end PreRSymbols
@@ -212,9 +198,16 @@ private theorem sigma_ext {x y : Σ P : FSymbols R N, RSymbols P} (h : x.1 = y.1
 R-symbols for them, preserving the pentagon and both hexagons. -/
 instance instMulActionSigmaRSymbols :
     MulAction (N.gaugeGroup R) (Σ P : FSymbols R N, RSymbols P) where
-  one_smul x := by exact sigma_ext (one_smul _ x.1) x.2.toPreRSymbols.changeGauge_one_R
-  mul_smul g h x := by
-    exact sigma_ext (mul_smul g h x.1) (x.2.toPreRSymbols.changeGauge_mul_R g h)
+  one_smul := by
+    rintro ⟨P, Q⟩
+    rw [smul_sigma_mk]
+    refine sigma_ext (one_smul _ P) ?_
+    rw [RSymbols.changeGauge_toPreRSymbols, PreRSymbols.changeGauge_one_R]
+  mul_smul g h := by
+    rintro ⟨P, Q⟩
+    rw [smul_sigma_mk, smul_sigma_mk, smul_sigma_mk]
+    refine sigma_ext (mul_smul g h P) ?_
+    simp only [RSymbols.changeGauge_toPreRSymbols, PreRSymbols.changeGauge_mul_R]
 
 end FusionRules.gaugeGroup
 

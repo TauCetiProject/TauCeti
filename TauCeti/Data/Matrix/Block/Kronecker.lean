@@ -14,8 +14,8 @@ import TauCeti.Data.Matrix.Block
 
 The entries of a product with a block diagonal matrix whose blocks are `1 ⊗ M i` or `M i ⊗ 1` are
 sums over the index of `M i` alone. Relations `A' * V = U * A` between rectangular matrices, such as
-those given by changes of basis `U` and `V`, are compatible with products and with block diagonal
-matrices of Kronecker products, and for invertible `U` and `V` they preserve and reflect equality.
+those given by changes of basis `U` and `V`, are compatible with block diagonal matrices of
+Kronecker products.
 
 ## Main results
 
@@ -25,9 +25,6 @@ matrices of Kronecker products, and for invertible `U` and `V` they preserve and
   matrices of Kronecker products with an identity matrix.
 * `Matrix.blockDiagonal'_kronecker_mul_eq_mul`: relations between the factors in each block give a
   relation between the block diagonal matrices of Kronecker products.
-* `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul`: the relations compose along a product.
-* `Matrix.eq_iff_eq_of_mul_units_eq_units_mul`: for invertible `U` and `V`, two matrices are equal
-  exactly when the matrices related to them are.
 -/
 
 public section
@@ -38,7 +35,7 @@ namespace Matrix
 
 section Blocks
 
-variable {R : Type*} [Semiring R] {ι l : Type*} [Fintype ι] [DecidableEq ι]
+variable {R : Type*} [NonAssocSemiring R] {ι l : Type*} [Fintype ι] [DecidableEq ι]
   {m p q : ι → Type*} [∀ i, Fintype (m i)]
   [∀ i, DecidableEq (m i)]
 
@@ -108,28 +105,5 @@ theorem blockDiagonal'_kronecker_mul_eq_mul {R ι : Type*} [CommSemiring R] [Fin
     (blockDiagonal' fun i ↦ M' i ⊗ₖ L' i) * (blockDiagonal' fun i ↦ V i ⊗ₖ W i) =
       (blockDiagonal' fun i ↦ U i ⊗ₖ T i) * blockDiagonal' fun i ↦ M i ⊗ₖ L i := by
   simp only [← blockDiagonal'_mul, ← mul_kronecker_mul, hM, hL]
-
-/-- If `A' * V = U * A` and `B' * W = V * B`, then `A' * B' * W = U * (A * B)`. The case `A' = A`,
-`B' = B` is `Matrix.mul_mul_eq_mul_mul_of_mul_eq_mul`, for matrices intertwining square matrices. -/
-theorem mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul {R l l' m m' n n' : Type*}
-    [NonUnitalSemiring R] [Fintype l] [Fintype m] [Fintype m'] [Fintype n'] {A : Matrix l m R}
-    {A' : Matrix l' m' R} {B : Matrix m n R} {B' : Matrix m' n' R} {U : Matrix l' l R}
-    {V : Matrix m' m R} {W : Matrix n' n R} (hA : A' * V = U * A) (hB : B' * W = V * B) :
-    A' * B' * W = U * (A * B) := by
-  rw [Matrix.mul_assoc, hB, ← Matrix.mul_assoc, hA, Matrix.mul_assoc]
-
-/-- If `A' * V = U * A` and `B' * V = U * B` with `U` and `V` invertible, then `A' = B'` exactly
-when `A = B`. -/
-theorem eq_iff_eq_of_mul_units_eq_units_mul {R l m : Type*} [Semiring R] [Fintype l] [Fintype m]
-    [DecidableEq l] [DecidableEq m]
-    {A A' B B' : Matrix l m R} (U : (Matrix l l R)ˣ) (V : (Matrix m m R)ˣ)
-    (hA : A' * V.val = U.val * A) (hB : B' * V.val = U.val * B) : A' = B' ↔ A = B := by
-  constructor
-  · intro h
-    have h' : U.val * A = U.val * B := by rw [← hA, ← hB, h]
-    simpa [← Matrix.mul_assoc] using congrArg (U.inv * ·) h'
-  · intro h
-    have h' : A' * V.val = B' * V.val := by rw [hA, hB, h]
-    simpa [Matrix.mul_assoc] using congrArg (· * V.inv) h'
 
 end Matrix
