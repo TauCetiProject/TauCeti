@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.MulChar.ThetaChar.TameReduction
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+
+/-!
+# From congruence at a place to the tame residue character
+
+Adapted from `New.GaloisRep.IsTameExponent.pow_apply_charName` in
+`src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+namespace MulChar
+
+/-- A Kummer witness whose norm power is congruent to an integral lift of a residue unit
+gives the value of the residue-field character on that unit. -/
+theorem pow_apply_thetaCharMulEquiv_eq_of_tame_congruence
+    {R Ω k F : Type*} [CommRing R] [Field Ω] [Algebra R Ω] [Field k] [Finite k]
+    [Field F] [Algebra R F] [Algebra k F] {A : ValuationSubring Ω}
+    (T : MulChar F ℂ) (hT : ∀ x : kˣ, T (algebraMap k F x) = 1 → x = 1)
+    (χ : MulChar k ℂ) {f a : ℕ} (hf : f ≠ 0) {u : k} {x : R}
+    (hx : algebraMap R F x = algebraMap k F u)
+    (φ : integralClosure R Ω →ₐ[R] F)
+    (hφ : ∀ z : integralClosure R Ω, A.valuation (z : Ω) < 1 → φ z = 0)
+    (t : integralClosure R Ω)
+    (ht : T (φ t) = Complex.exp (2 * Real.pi * Complex.I / (Nat.card k ^ f - 1 : ℕ)) ^ a)
+    (hcongr : A.valuation ((t : Ω) ^ (∑ i ∈ Finset.range f, Nat.card k ^ i) -
+      algebraMap R Ω x) < 1) :
+    (T ^ a) (algebraMap k F (T.thetaCharMulEquiv hT χ)) = χ u := by
+  let m := ∑ i ∈ Finset.range f, Nat.card k ^ i
+  have hz := hφ (t ^ m - algebraMap R (integralClosure R Ω) x) hcongr
+  have hres : φ t ^ m = algebraMap k F u := by
+    rw [map_sub, map_pow, φ.commutes, hx, sub_eq_zero] at hz
+    exact hz
+  exact T.pow_apply_thetaCharMulEquiv_eq_of_tame_reduction hT χ hf ht hres
+
+end MulChar
