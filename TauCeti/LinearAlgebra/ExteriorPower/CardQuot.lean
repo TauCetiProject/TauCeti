@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.RingTheory.Flat.Rank.One
+import TauCeti.RingTheory.Flat.Rank.ModMaximal
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.Ideal.Quotient.LinearEquiv
 import TauCeti.RingTheory.Length
