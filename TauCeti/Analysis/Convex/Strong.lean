@@ -42,7 +42,8 @@ each point; dually a nonempty pointwise supremum bounded above preserves a unifo
 modulus. With a nonpositive modulus `-C`, the infimum, sum and multiple statements give the closure
 properties of functions semiconcave with constant `C`, and the supremum statement those of functions
 semiconvex with constant `C`. Rescaling `L` to `x ↦ t L (t⁻¹ • (x - y))` changes its modulus `ψ` to
-`r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`. On the whole space, a Lipschitz function cannot have a positive
+`r ↦ t ψ (t⁻¹ r)` for `t ≥ 0`, and rescaling `f` to `x ↦ t² f (t⁻¹ • (x - y))` with `t ≠ 0`
+keeps a strong convexity modulus. On the whole space, a Lipschitz function cannot have a positive
 modulus at any distance between two points. Restriction to an affine line rescales a signed strong
 modulus by the squared direction norm. At a point where the derivative is differentiable, strong
 concavity and convexity bound the diagonal second derivative, so that a convex function has
@@ -258,6 +259,24 @@ modulus by that constant. -/
 theorem StrongConvexOn.smul {c : ℝ} (hc : 0 ≤ c) (hf : StrongConvexOn s m f) :
     StrongConvexOn s (c * m) (c • f) := by
   simpa only [smul_neg, neg_neg] using (hf.neg.smul hc).neg
+
+/-- Translating and rescaling a signed strongly convex function to `x ↦ t² f (t⁻¹ • (x - y))`,
+`t ≠ 0`, keeps its modulus. -/
+theorem StrongConvexOn.sq_mul_comp_inv_smul_sub (hf : StrongConvexOn univ m f) (ht : t ≠ 0)
+    (y : E) : StrongConvexOn univ m fun x ↦ t ^ 2 * f (t⁻¹ • (x - y)) := by
+  refine ⟨convex_univ, fun x _ x' _ a b ha hb hab ↦ ?_⟩
+  have h := hf.2 (mem_univ (t⁻¹ • (x - y))) (mem_univ (t⁻¹ • (x' - y))) ha hb hab
+  have hcomb : a • t⁻¹ • (x - y) + b • t⁻¹ • (x' - y) = t⁻¹ • (a • x + b • x' - y) := by
+    obtain rfl : b = 1 - a := by linarith
+    module
+  have hnorm : t ^ 2 * ‖t⁻¹ • (x - y) - t⁻¹ • (x' - y)‖ ^ 2 = ‖x - x'‖ ^ 2 := by
+    rw [← smul_sub, sub_sub_sub_cancel_right, norm_smul, mul_pow, norm_inv, Real.norm_eq_abs,
+      inv_pow, sq_abs, mul_inv_cancel_left₀ (pow_ne_zero 2 ht)]
+  rw [hcomb] at h
+  have h' := mul_le_mul_of_nonneg_left h (sq_nonneg t)
+  simp only [smul_eq_mul] at h' ⊢
+  rw [← hnorm]
+  linarith
 
 /-- **The first-order condition for strong convexity**, for a line derivative. If `f` is
 `m`-strongly convex on `s` and has line derivative `d` within `s` at a point `x ∈ s` in the
