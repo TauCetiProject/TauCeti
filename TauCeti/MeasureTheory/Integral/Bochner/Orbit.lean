@@ -44,7 +44,9 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {S 𝕜 X Y : Type*} [MeasurableSpace S] {μ : Measure S} [RCLike 𝕜]
+section OrbitIntegral
+
+variable {S 𝕜 X Y : Type*} [MeasurableSpace S] {μ : Measure S} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
   [NormedSpace ℝ Y]
@@ -92,6 +94,12 @@ theorem norm_orbitIntegralCLM_le (A : S → X →L[𝕜] Y)
   intro x
   rw [orbitIntegralCLM_apply, ← integral_mul_const]
   exact norm_integral_le_of_norm_le (hg.mul_const ‖x‖) (hbound x)
+
+end OrbitIntegral
+
+variable {S 𝕜 X Y : Type*} [MeasurableSpace S] {μ : Measure S} [RCLike 𝕜]
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y] [NormedSpace ℝ Y]
 
 /-- For a Bochner integrable operator field, orbitwise integration agrees with the
 Bochner integral in the operator-norm topology. -/

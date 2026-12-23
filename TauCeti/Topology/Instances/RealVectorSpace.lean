@@ -29,13 +29,13 @@ a real normed space satisfies `‖r • x‖ ≤ C * ‖r‖ * ‖x‖` for some
 For a Hausdorff real topological vector space with separately continuous ring multiplication,
 `map_real_smul` gives scalar compatibility in both slots:
 `NonUnitalNonAssocRing.isScalarTower_real` and `NonUnitalNonAssocRing.smulCommClass_real`.
-Likewise, a monoid acting on a Hausdorff real topological vector space by continuous additive maps
+Likewise, a scalar type acting on a Hausdorff real topological vector space by continuous additive maps
 acts by real-linear maps, so its action commutes with real scalars
 (`ContinuousConstSMul.smulCommClass_real`), and a ring that is a real topological vector space
 acting continuously on a Hausdorff real topological vector space forms a scalar tower with `ℝ`
 (`ContinuousSMul.isScalarTower_real`).
 
-The reverse commutation direction for any such continuous distributive monoid action is
+The reverse commutation direction for any such continuous distributive scalar action is
 registered automatically by `TauCeti.smulCommClass_real`.
 -/
 
@@ -87,20 +87,20 @@ end NonUnitalNonAssocRing
 
 namespace ContinuousConstSMul
 
-/-- A monoid acting on a Hausdorff real topological vector space by continuous additive maps acts by
+/-- A scalar type acting on a Hausdorff real topological vector space by continuous additive maps acts by
 real-linear maps: its action commutes with real scalars. -/
-theorem smulCommClass_real (M F : Type*) [Monoid M] [AddCommGroup F] [TopologicalSpace F]
-    [Module ℝ F] [ContinuousSMul ℝ F] [T2Space F] [DistribMulAction M F] [ContinuousConstSMul M F] :
+theorem smulCommClass_real (M F : Type*) [AddCommGroup F] [TopologicalSpace F]
+    [Module ℝ F] [ContinuousSMul ℝ F] [T2Space F] [DistribSMul M F] [ContinuousConstSMul M F] :
     SMulCommClass M ℝ F :=
   ⟨fun m r x ↦ map_real_smul (DistribSMul.toAddMonoidHom F m) (continuous_const_smul m) r x⟩
 
 end ContinuousConstSMul
 
-/-- A continuous distributive monoid action commutes with continuous real scalar
+/-- A continuous distributive scalar action commutes with continuous real scalar
 multiplication. -/
-instance (priority := 900) TauCeti.smulCommClass_real {M F : Type*} [Monoid M]
+instance (priority := 900) TauCeti.smulCommClass_real {M F : Type*}
     [AddCommGroup F] [TopologicalSpace F] [T2Space F] [Module ℝ F]
-    [ContinuousSMul ℝ F] [DistribMulAction M F] [ContinuousConstSMul M F] : SMulCommClass ℝ M F :=
+    [ContinuousSMul ℝ F] [DistribSMul M F] [ContinuousConstSMul M F] : SMulCommClass ℝ M F :=
   haveI := ContinuousConstSMul.smulCommClass_real M F
   SMulCommClass.symm M ℝ F
 
