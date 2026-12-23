@@ -34,6 +34,9 @@ invertible derivative is surjective
 (`ContDiffOn.addHaar_preimage_inter_eq_zero_of_surjective_fderiv`,
 `MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_of_surjective_fderiv`).
 
+Translations and dilations are the special cases `TauCeti.MemW1pLoc.comp_add_right` and
+`TauCeti.MemW1pLoc.comp_smul`.
+
 Two examples show that neither bound nor injectivity is needed: the exponential map carries `ℝ`
 into `(0, ∞)` with unbounded derivative (`TauCeti.MemW1pLoc.comp_exp`), and `z ↦ z²` is a
 two-sheeted covering of `ℂ ∖ {0}` by itself (`TauCeti.MemW1pLoc.comp_sq`).
@@ -69,6 +72,27 @@ theorem MemW1pLoc.comp_contDiffOn_diffeo {Ω Ω' : Opens E} {u : E → F} {Φ : 
   exact memW1pLoc_iff.2 ⟨huLp.comp_contDiffOn_diffeo Ω'.isOpen hΦ hdet subset_rfl hmaps, _,
     hDu.comp_contDiffOn_diffeo hΦ hdet hmaps,
     hDuLp.comp_fderiv_contDiffOn_diffeo Ω'.isOpen hΦ hdet subset_rfl hmaps⟩
+
+/-- **Translations in `W^{1,p}_loc`.** The translate `x ↦ u (x + h)` of a map of class
+`W^{1,p}_loc` on `Ω` is of class `W^{1,p}_loc` on every open set `Ω'` with `Ω' + h ⊆ Ω`. Its weak
+derivative is given by `TauCeti.HasWeakFDerivOn.comp_add_right`. -/
+theorem MemW1pLoc.comp_add_right {Ω Ω' : Opens E} {u : E → F} {h : E}
+    (hu : MemW1pLoc p Ω u μ) (hmaps : MapsTo (· + h) (Ω' : Set E) Ω) :
+    MemW1pLoc p Ω' (fun x => u (x + h)) μ :=
+  hu.comp_contDiffOn_diffeo (contDiff_id.add contDiff_const).contDiffOn
+    (fun x _ => by simp [ContinuousLinearMap.det]) hmaps
+
+/-- **Dilations in `W^{1,p}_loc`.** If `u` is of class `W^{1,p}_loc` on `Ω` and `c ≠ 0`, then
+`x ↦ u (c x)` is of class `W^{1,p}_loc` on every open set mapped into `Ω` by `x ↦ c x`. Its weak
+derivative is given by `TauCeti.HasWeakFDerivOn.comp_smul`. -/
+theorem MemW1pLoc.comp_smul {Ω Ω' : Opens E} {u : E → F} {c : ℝ}
+    (hu : MemW1pLoc p Ω u μ) (hc : c ≠ 0) (hmaps : MapsTo (c • ·) (Ω' : Set E) Ω) :
+    MemW1pLoc p Ω' (fun x => u (c • x)) μ := by
+  refine hu.comp_contDiffOn_diffeo (contDiff_const_smul c).contDiffOn (fun x _ => ?_) hmaps
+  have h : fderiv ℝ (c • · : E → E) x = c • ContinuousLinearMap.id ℝ E :=
+    ((hasFDerivAt_id x).const_smul c).fderiv
+  rw [h]
+  simp [ContinuousLinearMap.det, hc]
 
 /-- **A change of variables with unbounded derivative.** The exponential map carries `ℝ` into
 `(0, ∞)`, so precomposition with it maps `W^{1,p}_loc((0, ∞); F)` into `W^{1,p}_loc(ℝ; F)`, although

@@ -27,9 +27,12 @@ in each argument uniformly in `m`, so convergence passes from indicators to all 
 
 * `TauCeti.MixingAlong.tendsto_integral_mul`: mixing along `l` gives convergence of `L²`
   correlations.
+* `TauCeti.MixingAlong.tendsto_integral_conj_mul`: the same for functions with values in `ℝ` or
+  `ℂ`, from the real and imaginary parts.
 * `TauCeti.mixingAlong_iff_tendsto_integral_mul`: the `L²` correlation test.
 
-Both results have additive versions (`TauCeti.AddMixingAlong.tendsto_integral_mul`,
+All three results have additive versions (`TauCeti.AddMixingAlong.tendsto_integral_mul`,
+`TauCeti.AddMixingAlong.tendsto_integral_conj_mul`,
 `TauCeti.addMixingAlong_iff_tendsto_integral_mul`), for instance for flows.
 
 ## References
@@ -41,7 +44,7 @@ Both results have additive versions (`TauCeti.AddMixingAlong.tendsto_integral_mu
 public section
 
 open Filter MeasureTheory Set Topology
-open scoped ENNReal
+open scoped ComplexConjugate ENNReal
 
 namespace TauCeti
 
@@ -170,6 +173,48 @@ theorem MixingAlong.tendsto_integral_mul (h : MixingAlong M X μ l) {f g : X →
     integral_indicator_const _ ht, smul_eq_mul]
   convert (h.tendsto hs ht).const_mul (c * d) using 2
   ring
+
+/-- **Mixing and `L²` correlations of `RCLike`-valued functions.** If a measure-preserving action
+on a probability space is mixing along `l`, then for all square-integrable `f` and `g` with values
+in `ℝ` or `ℂ` the correlations `∫ conj f · (g ∘ (m • ·)) dμ` tend to `conj (∫ f dμ) (∫ g dμ)` along
+`l`. -/
+@[to_additive (dont_translate := 𝕜) AddMixingAlong.tendsto_integral_conj_mul
+/-- **Mixing and `L²` correlations of `RCLike`-valued functions.** If a measure-preserving additive
+action on a probability space is mixing along `l`, then for all square-integrable `f` and `g` with
+values in `ℝ` or `ℂ` the correlations `∫ conj f · (g ∘ (m +ᵥ ·)) dμ` tend to
+`conj (∫ f dμ) (∫ g dμ)` along `l`. -/]
+theorem MixingAlong.tendsto_integral_conj_mul {𝕜 : Type*} [RCLike 𝕜] (h : MixingAlong M X μ l)
+    {f g : X → 𝕜} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    Tendsto (fun m : M ↦ ∫ x, conj (f x) * g (m • x) ∂μ) l
+      (𝓝 (conj (∫ x, f x ∂μ) * ∫ x, g x ∂μ)) := by
+  have hint (m : M) {u v : X → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) :
+      Integrable (fun x ↦ u x * v (m • x)) μ :=
+    hu.integrable_mul (hv.comp_measurePreserving (measurePreserving_smul m μ))
+  have hfg (m : M) : Integrable (fun x ↦ conj (f x) * g (m • x)) μ :=
+    hf.star.integrable_mul (hg.comp_measurePreserving (measurePreserving_smul m μ))
+  -- The real and imaginary parts are sums of correlations of real square-integrable functions.
+  have hre (m : M) : RCLike.re (∫ x, conj (f x) * g (m • x) ∂μ) =
+      ∫ x, RCLike.re (f x) * RCLike.re (g (m • x)) ∂μ +
+        ∫ x, RCLike.im (f x) * RCLike.im (g (m • x)) ∂μ := by
+    rw [← integral_re (hfg m), ← integral_add (hint m hf.re hg.re) (hint m hf.im hg.im)]
+    simp [RCLike.mul_re]
+  have him (m : M) : RCLike.im (∫ x, conj (f x) * g (m • x) ∂μ) =
+      ∫ x, RCLike.re (f x) * RCLike.im (g (m • x)) ∂μ -
+        ∫ x, RCLike.im (f x) * RCLike.re (g (m • x)) ∂μ := by
+    rw [← integral_im (hfg m), ← integral_sub (hint m hf.re hg.im) (hint m hf.im hg.re)]
+    simp [RCLike.mul_im, sub_eq_add_neg]
+  have hfi := hf.integrable one_le_two
+  have hgi := hg.integrable one_le_two
+  have hlim := ((RCLike.continuous_ofReal.tendsto _).comp
+    (((h.tendsto_integral_mul hf.re hg.re).add (h.tendsto_integral_mul hf.im hg.im)).congr
+      fun m ↦ (hre m).symm)).add
+    (((RCLike.continuous_ofReal.tendsto _).comp
+      (((h.tendsto_integral_mul hf.re hg.im).sub (h.tendsto_integral_mul hf.im hg.re)).congr
+        fun m ↦ (him m).symm)).mul_const (RCLike.I : 𝕜))
+  simp only [Function.comp_def, RCLike.re_add_im, integral_re hfi, integral_im hfi,
+    integral_re hgi, integral_im hgi] at hlim
+  rw [← RCLike.re_add_im (conj (∫ x, f x ∂μ) * ∫ x, g x ∂μ)]
+  simpa [RCLike.mul_re, RCLike.mul_im, sub_eq_add_neg] using hlim
 
 /-- **The `L²` correlation test for mixing.** A measure-preserving action on a probability space is
 mixing along `l` if and only if for all square-integrable real `f` and `g` the correlations
