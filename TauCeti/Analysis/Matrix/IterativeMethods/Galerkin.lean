@@ -20,7 +20,9 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
 ## Main results
 
 * `TauCeti.LevelHierarchy.IsGalerkinProduct`: the invertible Galerkin coarse matrix.
-* `TauCeti.LevelHierarchy.IsGalerkinProduct.prol_mulVec_injective`: prolongation is injective.
+* `TauCeti.LevelHierarchy.IsGalerkinProduct.prol_mulVec_injective`: prolongation is injective,
+  so `TauCeti.LevelHierarchy.IsGalerkinProduct.size_le`: the coarse level is not larger than the
+  fine one.
 * `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_prol` and
   `TauCeti.LevelHierarchy.IsGalerkinProduct.coarseCorrection_mul_self`: the coarse correction
   annihilates the range of prolongation and is idempotent.
@@ -30,6 +32,8 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
   semidefinite.
 * `TauCeti.LevelHierarchy.IsGalerkinLevel.posSemidef_mul_coarseCorrection`: the correction
   multiplied on the left by the fine matrix is positive semidefinite.
+* `TauCeti.LevelHierarchy.IsGalerkinLevel.mul_coarseCorrection_eq_sub`: the same product written as
+  the fine matrix minus a compression of the coarse matrix.
 
 ## References
 
@@ -40,7 +44,7 @@ This is the positivity needed in the energy-norm analysis of symmetric multigrid
 
 public section
 
-open scoped Matrix
+open Matrix
 
 namespace TauCeti.LevelHierarchy
 
@@ -63,6 +67,11 @@ theorem IsGalerkinProduct.prol_mulVec_injective {ℓ : ℕ} (hG : H.IsGalerkinPr
   intro x y hxy
   apply hC
   simp only [hG.coarse_eq, ← Matrix.mulVec_mulVec, hxy]
+
+/-- At a Galerkin level, the coarse level has at most as many unknowns as the fine level. -/
+theorem IsGalerkinProduct.size_le [Nontrivial R] {ℓ : ℕ} (hG : H.IsGalerkinProduct ℓ) :
+    H.size ℓ ≤ H.size (ℓ + 1) :=
+  le_of_fin_injective R (H.prol ℓ).mulVecLin hG.prol_mulVec_injective
 
 /-- The Galerkin coarse correction annihilates all prolongated coarse vectors. -/
 @[simp]
@@ -119,5 +128,15 @@ theorem IsGalerkinLevel.posSemidef_mul_coarseCorrection {ℓ : ℕ} (hG : H.IsGa
   rw [H.coarseCorrection_eq_sub_mul ℓ hG.posDef_fine.isUnit, ← Matrix.mul_assoc]
   simpa only [hG.posDef_fine.isHermitian.eq] using
     (posSemidef_inv_sub_coarse hG).conjTranspose_mul_mul_same (H.A (ℓ + 1))
+
+/-- At a Galerkin level, `A_{ℓ+1} K = A_{ℓ+1} - Yᴴ A_ℓ Y` for the coarse-grid correction `K` and
+`Y = A_ℓ⁻¹ r A_{ℓ+1}`. -/
+theorem IsGalerkinLevel.mul_coarseCorrection_eq_sub {ℓ : ℕ} (hG : H.IsGalerkinLevel ℓ) :
+    H.A (ℓ + 1) * H.coarseCorrection ℓ = H.A (ℓ + 1) -
+      ((H.A ℓ)⁻¹ * H.restr ℓ * H.A (ℓ + 1))ᴴ * H.A ℓ * ((H.A ℓ)⁻¹ * H.restr ℓ * H.A (ℓ + 1)) := by
+  have hdet : IsUnit (H.A ℓ).det := (isUnit_iff_isUnit_det _).1 hG.isUnit_coarse
+  simp only [H.coarseCorrection_def, conjTranspose_mul, hG.restr_eq, conjTranspose_conjTranspose,
+    hG.posDef_fine.isHermitian.eq, hG.posDef_coarse.isHermitian.inv.eq, Matrix.mul_sub,
+    Matrix.mul_one, Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ hdet]
 
 end TauCeti.LevelHierarchy
