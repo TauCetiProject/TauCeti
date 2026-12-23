@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Algebra.ZMod
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Henselian
+public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.Topology.Algebra.Valued.ResidueField
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
@@ -46,6 +48,8 @@ file proves that `κ` is an algebraic closure of `𝔽_p = ZMod p`, hence non-ca
 * `PadicAlgCl.instIsAlgebraicZModResidueField`: `𝓀[PadicAlgCl p]` is algebraic over `ZMod p`.
 * `PadicAlgCl.instIsAlgClosureZModResidueField`: `𝓀[PadicAlgCl p]` is an algebraic closure of
   `ZMod p`.
+* `TauCeti.PadicAlgCl.valuation_natCast_eq_one_of_not_dvd`: a natural number prime to `p` has
+  valuation `1` for the integer valuation subring of `PadicAlgCl p`.
 
 ## References
 
@@ -160,5 +164,15 @@ instance _root_.PadicAlgCl.instIsAlgebraicZModResidueField :
 instance _root_.PadicAlgCl.instIsAlgClosureZModResidueField :
     IsAlgClosure (ZMod p) 𝓀[PadicAlgCl p] :=
   ⟨inferInstance, inferInstance⟩
+
+/-- A natural number prime to `p` has valuation `1` for the integer valuation subring of
+`PadicAlgCl p`, whose residue field has characteristic `p`. -/
+theorem valuation_natCast_eq_one_of_not_dvd {n : ℕ} (hn : ¬p ∣ n) :
+    (_root_.PadicAlgCl.integerValuationSubring p).valuation n = 1 := by
+  have : CharP (ResidueField (_root_.PadicAlgCl.integerValuationSubring p)) p := by
+    rw [_root_.PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring]
+    exact _root_.PadicAlgCl.instCharPResidueField (p := p)
+  rw [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
+  exact hn
 
 end TauCeti.PadicAlgCl
