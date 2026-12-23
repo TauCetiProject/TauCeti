@@ -148,7 +148,7 @@ theorem forall_mul_norm_sq_le_inner_diagP_iff {p : ℝ} :
     nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]
 
 /-- The quadratic `x ↦ ⟪diagP x, x⟫ / 2` is `100`-smooth. -/
-theorem lipschitzSmoothWith_inner_diagP :
+theorem lipschitzSmoothWith_inner_diagP_self_div_two :
     LipschitzSmoothWith ℝ 100 fun x ↦ ⟪diagP x, x⟫_ℝ / 2 := by
   refine (ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two
     (diagP : EuclideanSpace ℝ (Fin 2) →L[ℝ] EuclideanSpace ℝ (Fin 2))).mono ?_
@@ -159,7 +159,7 @@ theorem lipschitzSmoothWith_inner_diagP :
 
 /-- **The best smoothness constant is `K = 100`.** If `x ↦ ⟪diagP x, x⟫ / 2` is `K`-smooth, then
 `100 ≤ K`: the quadratic upper bound at `0` fails along the second axis for smaller `K`. -/
-theorem le_of_lipschitzSmoothWith_inner_diagP {K : ℝ≥0}
+theorem le_of_lipschitzSmoothWith_inner_diagP_self_div_two {K : ℝ≥0}
     (hf : LipschitzSmoothWith ℝ K fun x ↦ ⟪diagP x, x⟫_ℝ / 2) : 100 ≤ (K : ℝ) := by
   have h := hf.le_add_inner_gradient_add 0 !₂[0, 1]
   rw [gradient_inner_diagP_self_div_two] at h
@@ -173,7 +173,7 @@ theorem le_one_div_hundred_of_mul_le {p η : ℝ} {K : ℝ≥0}
     (hf : LipschitzSmoothWith ℝ K fun x ↦ ⟪diagP x, x⟫_ℝ / 2)
     (hP : ∀ v, p * ‖v‖ ^ 2 ≤ ⟪diagP v, v⟫_ℝ) (hηK : η * K ≤ p) : η ≤ 1 / 100 := by
   have hp := forall_mul_norm_sq_le_inner_diagP_iff.1 hP
-  have hK := le_of_lipschitzSmoothWith_inner_diagP hf
+  have hK := le_of_lipschitzSmoothWith_inner_diagP_self_div_two hf
   rcases le_or_gt η 0 with hη | hη
   · linarith
   · nlinarith
@@ -186,7 +186,7 @@ example (x : ℕ → EuclideanSpace ℝ (Fin 2))
     ∑ i ∈ range k, ⟪∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) (x i),
       diagP.symm (∇ (fun y ↦ ⟪diagP y, y⟫_ℝ / 2) (x i))⟫_ℝ ≤
       2 * (⟪diagP (x 0), x 0⟫_ℝ / 2 - 0) / (1 / 100) :=
-  preconditioned_sum_le lipschitzSmoothWith_inner_diagP
+  preconditioned_sum_le lipschitzSmoothWith_inner_diagP_self_div_two
     (fun y ↦ by rw [inner_diagP_self]; positivity) diagP
     (forall_mul_norm_sq_le_inner_diagP_iff.2 le_rfl) (by norm_num) (by norm_num) x hx k
 
