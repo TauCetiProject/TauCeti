@@ -35,9 +35,6 @@ value at the trivial twist.
   `Γ_j(ϑ) = Γ_j(1) · (∏_{v ∈ T} N(v))^{z_*² + z₊² + z₋²} · (Λ_* Λ₊ Λ₋)²`, with `Λ_*`, `Λ₊` the
   ratio products of `p_*`, `p₊` at `ϑ` and `Λ₋` that of `p₋` at `ϑ⁻¹`.
 * `TauCeti.OneSidedBound.AdmissibleData.exchangeLValueProd_pos`: `Γ_j(ϑ) > 0`.
-* `TauCeti.CriticalPair.coe_automorphicCharacter_mul_inv_apply_of_toFiniteIdele_eq_one`: on
-  ideles with trivial finite part, twisting the character of a critical pair by the inverse of a
-  tame character does not change it.
 
 ## References
 
@@ -55,28 +52,6 @@ public noncomputable section
 open NumberField IsDedekindDomain TauCeti.GlobalNumberFields
 open TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NNReal
-
-namespace TauCeti.CriticalPair
-
-/-- On norm-one ideles with trivial finite part, the automorphic character of a critical pair
-twisted by the inverse of a tame character is that of the pair. -/
-theorem coe_automorphicCharacter_mul_inv_apply_of_toFiniteIdele_eq_one
-    {L : Type} [Field L] [NumberField L] [IsCMField L] {Ψ : CMType L}
-    {Q : Finset (HeightOneSpectrum (𝓞 L))} {t B : ℕ} (p : CriticalPair Ψ Q t B)
-    {T : Finset (HeightOneSpectrum (𝓞 L))} (ϑ : NormOneTameCharacter (maximalRealSubfield L) L T)
-    (x : normOneIdeles (maximalRealSubfield L) L)
-    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val = 1) :
-    ((p.automorphicCharacter * ϑ.automorphicCharacter⁻¹).val x : ℂ) =
-      ∏ w, InfinitePlace.Completion.extensionEmbedding w
-        (w.ideleInfiniteCoord x.val : w.Completion) ^
-          Ψ.weightToDefault (fun w ↦ -(p.negWeight w : ℤ)) w := by
-  rw [← p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ x hx]
-  have hϑ : (ϑ.automorphicCharacter.val x : ℂ) = 1 := by
-    rw [NormOneTameCharacter.coe_automorphicCharacter_apply,
-      NormOneTameCharacter.apply_eq_one_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one]
-  simp [hϑ]
-
-end TauCeti.CriticalPair
 
 namespace TauCeti.OneSidedBound.AdmissibleData
 
