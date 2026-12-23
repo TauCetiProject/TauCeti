@@ -45,6 +45,8 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.elementary`: the elementary crystal `Bᵢ = {bᵢ(n) : n ∈ ℤ}`, with
   `wt bᵢ(n) = n αᵢ`, `εᵢ bᵢ(n) = −n`, `φᵢ bᵢ(n) = n`, `eᵢ bᵢ(n) = bᵢ(n + 1)` and
   `fᵢ bᵢ(n) = bᵢ(n − 1)`, and `εⱼ = φⱼ = −∞`, `eⱼ = fⱼ = 0` for `j ≠ i`.
+* `TauCeti.KashiwaraCrystal.equivWeight`: over a datum with empty index set, a crystal is a set with
+  a weight map.
 
 ## Main results
 
@@ -377,6 +379,37 @@ theorem elementary_φ_of_ne (hj : j ≠ i) (n : ℤ) : (elementary D i).φ j n =
   simp [elementary, hj]
 
 end Elementary
+
+/-! ### Crystals over a datum with no simple root -/
+
+section IsEmpty
+
+variable (D) [IsEmpty ι] (B : Type*)
+
+/-- Over a Cartan datum with empty index set, a crystal is a set with a weight map. -/
+def equivWeight : KashiwaraCrystal D B ≃ (B → X) where
+  toFun c := c.wt
+  invFun wt :=
+    { wt := wt
+      e := isEmptyElim
+      f := isEmptyElim
+      ε := isEmptyElim
+      φ := isEmptyElim
+      φ_eq_ε_add := isEmptyElim
+      f_eq_some_iff := fun {i} => isEmptyElim i
+      wt_of_e_eq_some := fun {i} => isEmptyElim i
+      ε_of_e_eq_some := fun {i} => isEmptyElim i
+      e_eq_none_of_ε_eq_bot := fun {i} => isEmptyElim i }
+  left_inv _ := KashiwaraCrystal.ext rfl (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  right_inv _ := rfl
+
+@[simp]
+theorem equivWeight_apply (c : KashiwaraCrystal D B) : equivWeight D B c = c.wt := (rfl)
+
+@[simp]
+theorem equivWeight_symm_wt (wt : B → X) : ((equivWeight D B).symm wt).wt = wt := (rfl)
+
+end IsEmpty
 
 end KashiwaraCrystal
 
