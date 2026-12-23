@@ -28,9 +28,12 @@ the coefficients used in the window `a < j ≤ b`. If `f j ∈ L^p` and `g j ∈
 `TauCeti.martingaleTransform` and `T*` is the transform of `g` with the pointwise adjoint
 coefficients `ℓ ↦ ℓ ∘ z` and `ℓ ↦ ℓ ∘ v j`. These adjoint fields need not be predictable for the
 dual norm. When the level `a` is σ-finite, membership `f b ∈ L^p` and `g b ∈ L^q` at the terminal
-time suffices (`TauCeti.integral_martingaleTransform_adjoint_pairing_of_memLp`). The proof pairs
-each term with the other martingale through operator fields measurable at an earlier time and uses
-that martingale differences are orthogonal to such fields.
+time suffices (`TauCeti.integral_martingaleTransform_adjoint_pairing_of_memLp`), and two martingales
+on possibly different windows pair after padding both transforms to a common window, provided
+each is constant on its padding intervals
+(`TauCeti.integral_martingaleTransform_adjoint_pairing_of_finite`). The proof pairs each term
+with the other martingale through operator fields measurable at an earlier time and uses that
+martingale differences are orthogonal to such fields.
 
 ## References
 
@@ -266,5 +269,49 @@ theorem integral_martingaleTransform_adjoint_pairing_of_memLp [SigmaFinite (μ.t
   · have := hσ hj
     exact hg.memLp_of_le (mem_Icc.1 hj).2 (ENNReal.HolderConjugate.one_le q p) hgb
 
+/-- **The adjoint pairing of finite tests on different windows.** Let `f` be constant on
+`[min a a', a]` and on `[b, max b b']`, and `g` on `[min a a', a']` and on `[b', max b b']`,
+almost everywhere, with `f b ∈ L^p` and `g b' ∈ L^q`. Let the level `min a a'` be σ-finite, let
+the orbits of `z` be measurable at that level and those of each `v j` at time `j - 1` for
+`min a a' < j ≤ max b b'`, all with essential bounds. Then `∫ ⟪g b', T_b f⟫ = ∫ ⟪T*_{b'} g, f b⟫`,
+where `T` starts at `a` and `T*` at `a'`: both are padded to the common window
+`[min a a', max b b']`, on which `TauCeti.integral_martingaleTransform_adjoint_pairing_of_memLp`
+applies. -/
+theorem integral_martingaleTransform_adjoint_pairing_of_finite {a' b' : ℤ}
+    [SigmaFinite (μ.trim (ℱ.le (min a a')))]
+    (hz : ∀ x, StronglyMeasurable[ℱ (min a a')] fun ω ↦ z ω x)
+    (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
+    (hv : ∀ j ∈ Ioc (min a a') (max b b'), ∀ x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
+    (hvC : ∀ j ∈ Ioc (min a a') (max b b'), ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖)
+    (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b)
+    (ha : ∀ j ∈ Icc (min a a') a, f j =ᵐ[μ] f a) (hb : ∀ j ∈ Icc b (max b b'), f j =ᵐ[μ] f b)
+    (hfb : MemLp (f b) p μ)
+    (hg : MartingaleOnCover g ℱ μ) (ha' : ∀ j ∈ Icc (min a a') a', g j =ᵐ[μ] g a')
+    (hb' : ∀ j ∈ Icc b' (max b b'), g j =ᵐ[μ] g b') (hgb : MemLp (g b') q μ) :
+    ∫ ω, g b' ω (martingaleTransform z v a f b ω) ∂μ =
+      ∫ ω, martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
+        (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a' g b' ω (f b ω) ∂μ := by
+  set c := min a a'
+  set d := max b b'
+  have hcd : c ≤ d := (min_le_left _ _).trans (hab.trans (le_max_left _ _))
+  -- Pad both transforms to the window `[c, d]`.
+  have hTf : martingaleTransform z v a f b =ᵐ[μ] martingaleTransform z v c f d :=
+    (martingaleTransform_ae_eq_of_constant_after (le_max_left b b') hb).symm.trans
+    (martingaleTransform_ae_eq_of_constant_before (min_le_left a a') ha).symm
+  have hTg : martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
+      (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a' g b' =ᵐ[μ]
+      martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
+        (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) c g d :=
+    (martingaleTransform_ae_eq_of_constant_after (le_max_right b b') hb').symm.trans
+    (martingaleTransform_ae_eq_of_constant_before (min_le_right a a') ha').symm
+  have hfd := hb d (mem_Icc.2 ⟨le_max_left b b', le_rfl⟩)
+  have hgd := hb' d (mem_Icc.2 ⟨le_max_right b b', le_rfl⟩)
+  have hpair := integral_martingaleTransform_adjoint_pairing_of_memLp (p := p) (q := q) hf hg hcd
+    (hfb.ae_eq hfd.symm) (hgb.ae_eq hgd.symm) hz hzC hv hvC
+  calc ∫ ω, g b' ω (martingaleTransform z v a f b ω) ∂μ
+      = ∫ ω, g d ω (martingaleTransform z v c f d ω) ∂μ :=
+        integral_congr_ae (by filter_upwards [hTf, hgd] with ω h₁ h₂ using by rw [h₁, h₂])
+    _ = _ := hpair
+    _ = _ := integral_congr_ae (by filter_upwards [hTg, hfd] with ω h₁ h₂ using by rw [h₁, h₂])
 
 end TauCeti
