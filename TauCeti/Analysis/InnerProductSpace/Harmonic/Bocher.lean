@@ -114,7 +114,7 @@ private theorem trace_fderiv_greenField_eq_zero {u : E → ℝ} {x : E} (hx : x 
       (fderiv ℝ (fun y ↦ ‖y‖ ^ (2 - (finrank ℝ E : ℝ)) • ∇ u y) x : E →ₗ[ℝ] E) =
         (2 - finrank ℝ E : ℝ) * ‖x‖ ^ (-(finrank ℝ E : ℝ)) * ⟪∇ u x, x⟫ := by
     rw [trace_fderiv_smul hg hgu, ← laplacian_eq_trace_fderiv_gradient, hΔ,
-      fderiv_norm_rpow_of_ne _ hx]
+      TauCeti.fderiv_norm_rpow]
     simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, sub_sub_cancel_left, mul_zero,
       zero_add, real_inner_comm]
   unfold greenField

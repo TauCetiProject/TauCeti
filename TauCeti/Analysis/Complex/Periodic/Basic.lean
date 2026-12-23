@@ -42,6 +42,10 @@ function of nonzero width `h` factors through its cusp function along the parame
   `‖𝕢 h z‖ ≤ e^{-2π A / h}` iff `A ≤ Im z`, the non-strict companion of Mathlib's
   `Function.Periodic.norm_qParam_lt_iff`.
 * `TauCeti.Periodic.norm_qParam_mul`: `‖𝕢 h (s * z)‖ = e^{-2π (Re s Im z + Im s Re z) / h}`.
+* `TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div`,
+  `TauCeti.Periodic.exp_two_pi_mul_I_mul_natCast_mul_I_mul_div`: the `n`-th term
+  `exp (2 π I n z / h)` of a `q`-series has norm `e^{-2π n Im z / h}`, and on the imaginary axis
+  `z = I t` it is the real number `e^{-2π n t / h}`.
 * `TauCeti.Periodic.qParam_nat_mul_pow`: `𝕢 (m * h) z ^ m = 𝕢 h z` for `m ≠ 0`.
 * `TauCeti.Periodic.exp_pi_mul_I_mul_eq_qParam_zpow`: `exp (π I t z) = 𝕢 h z ^ m` when
   `h t = 2 m` with `m ∈ ℤ` and `h ≠ 0`.
@@ -134,6 +138,28 @@ the height `Im z` and the imaginary part of `s` the horizontal coordinate `Re z`
 theorem norm_qParam_mul (h : ℝ) (s z : ℂ) :
     ‖𝕢 h (s * z)‖ = Real.exp (-2 * π * (s.re * z.im + s.im * z.re) / h) := by
   rw [norm_qParam, mul_im]
+
+/-- The `n`-th term `exp (2 π I n z / h)` of a `q`-series of width `h` has norm
+`e^{-2π n Im z / h}`. -/
+theorem norm_exp_two_pi_mul_I_mul_natCast_mul_div (n : ℕ) (h : ℝ) (z : ℂ) :
+    ‖exp (2 * π * I * n * z / h)‖ = Real.exp (-(2 * π * n * z.im / h)) := by
+  have he : exp (2 * π * I * n * z / h) = 𝕢 h (n * z) := by
+    rw [qParam]
+    congr 1
+    ring
+  rw [he, norm_qParam]
+  simp only [mul_im, natCast_re, natCast_im, zero_mul, add_zero]
+  congr 1
+  ring
+
+/-- On the imaginary axis `z = I t`, the `n`-th term `exp (2 π I n z / h)` of a `q`-series of
+width `h` is the real number `e^{-2π n t / h}`. -/
+theorem exp_two_pi_mul_I_mul_natCast_mul_I_mul_div (n : ℕ) (h t : ℝ) :
+    exp (2 * π * I * n * (I * t) / h) = (Real.exp (-(2 * π * n * t / h)) : ℂ) := by
+  rw [ofReal_exp]
+  congr 1
+  push_cast
+  linear_combination (2 * π * n * t / h : ℂ) * I_mul_I
 
 /-- The `m`-th power of the local parameter at period `m * h` is the local parameter at
 period `h`. -/

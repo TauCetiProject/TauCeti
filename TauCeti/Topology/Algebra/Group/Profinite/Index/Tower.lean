@@ -94,7 +94,7 @@ theorem _root_.Subgroup.profiniteIndex_subgroupOf_apply_eq_iSup_relIndex
   rw [Subgroup.profiniteIndex_apply]
   apply le_antisymm
   · refine iSup_le fun V ↦ ?_
-    obtain ⟨N, hNV⟩ := K.exists_openNormalSubgroup_comap_le V
+    obtain ⟨N, hNV⟩ := K.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
     refine le_trans ?_ (le_iSup (fun N : OpenNormalSubgroup G ↦
       (padicValNat ell
         ((H.map (QuotientGroup.mk' N.toSubgroup)).relIndex
