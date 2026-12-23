@@ -41,6 +41,16 @@ open Matrix WithLp
 
 namespace TauCeti.DualWeylModule
 
+/-- The Hermitian Gram pairing of a Weyl evaluation vector with itself is the Weyl kernel of the
+conjugate matrix and the matrix. -/
+theorem star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel {𝕜 : Type*} [RCLike 𝕜]
+    {N n : ℕ} (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) (x : Matrix (Fin N) (Fin n) 𝕜) :
+    star (evalVector μ hμ x) ⬝ᵥ (gramMatrix 𝕜 N μ *ᵥ evalVector μ hμ x) =
+      weylKernel μ hμ (x.map (starRingEnd 𝕜)) x := by
+  rw [weylKernel_eq_dotProduct_gramMatrix_mulVec, evalVector_map]
+  -- Star on a function is pointwise application of `starRingEnd`.
+  rfl
+
 /-- The Hermitian Gram pairing of a Weyl evaluation vector with itself is the product of the
 Gram determinants of the initial columns indexed by the column heights of the diagram. -/
 theorem star_evalVector_dotProduct_gramMatrix_mulVec {𝕜 : Type*} [RCLike 𝕜] {N n : ℕ}
@@ -49,11 +59,7 @@ theorem star_evalVector_dotProduct_gramMatrix_mulVec {𝕜 : Type*} [RCLike 𝕜
       ∏ j : Fin (μ.rowLen 0), (gram 𝕜 fun i : Fin (μ.colLen j) ↦ toLp 2
         (fun a : Fin N ↦
           x a (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ) i))).det := by
-  have hstar : star (evalVector μ hμ x) = evalVector μ hμ (x.map (starRingEnd 𝕜)) := by
-    rw [evalVector_map]
-    -- Star on a function is pointwise application of `starRingEnd`.
-    rfl
-  rw [hstar, ← weylKernel_eq_dotProduct_gramMatrix_mulVec, weylKernel_def]
+  rw [star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel, weylKernel_def]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← det_transpose]
   apply congrArg Matrix.det

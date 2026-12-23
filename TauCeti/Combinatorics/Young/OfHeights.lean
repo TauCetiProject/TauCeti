@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Young.OfRowLens
 public import TauCeti.Combinatorics.Young.Diagram
 public import Mathlib.Algebra.BigOperators.Intervals
+public import TauCeti.Combinatorics.Young.Rect.Partitions
+import TauCeti.Algebra.Order.BigOperators.Sum.Min
 
 /-!
 # The Young diagram of a family of column heights
@@ -26,7 +28,8 @@ If all the heights lie strictly between `0` and `N`, the diagram of the compleme
 
 * `YoungDiagram.rowLen_ofHeights`, `YoungDiagram.card_ofHeights`: the rows and the size.
 * `YoungDiagram.colLen_zero_ofHeights_le_of_le`: heights at most `N` give at most `N` rows.
-* `YoungDiagram.colLen_eq_card_filter`: a column length counted over a range of rows.
+* `YoungDiagram.ofHeights_compl_eq_rectComplement`: the diagram of the complementary heights is
+  the rotated complement in a rectangle.
 * `YoungDiagram.rowLen_ofHeights_compl_zero`, `YoungDiagram.colLen_ofHeights_compl_add`: the
   complementary diagram has the same number of columns, with complementary column heights.
 
@@ -70,20 +73,9 @@ theorem colLen_zero_ofHeights_le : (ofHeights N h).colLen 0 ≤ N :=
 /-- `ofHeights N h` has `∑ l, h l` cells. -/
 theorem card_ofHeights (hh : ∀ l, h l ≤ N) : (ofHeights N h).card = ∑ l, h l := by
   rw [card_eq_sum_range_rowLen _ colLen_zero_ofHeights_le]
-  simp only [rowLen_ofHeights hh, card_filter]
-  rw [sum_comm]
-  refine sum_congr rfl fun l _ ↦ ?_
-  rw [← card_filter, show (range N).filter (· < h l) = range (h l) by
-    ext s; simp only [mem_filter, mem_range]; have := hh l; omega, card_range]
-
-/-- A column length of a Young diagram with at most `N` rows, counted over the first `N` rows. -/
-theorem colLen_eq_card_filter (μ : _root_.YoungDiagram) (hμ : μ.colLen 0 ≤ N) (c : ℕ) :
-    μ.colLen c = #{s ∈ range N | c < μ.rowLen s} := by
-  have hc := μ.colLen_anti 0 c (Nat.zero_le c)
-  rw [show (range N).filter (fun s ↦ c < μ.rowLen s) = range (μ.colLen c) by
-    ext s
-    simp only [mem_filter, mem_range, ← mem_iff_lt_rowLen, mem_iff_lt_colLen]
-    omega, card_range]
+  simp only [rowLen_ofHeights hh]
+  rw [← sum_min_eq_sum_range_card_filter_lt]
+  exact sum_congr rfl fun l _ ↦ min_eq_right (hh l)
 
 variable {n : ℕ}
 
@@ -112,6 +104,34 @@ theorem rowLen_ofHeights_compl_zero (hpos : ∀ l, 0 < h l) (hhn : ∀ l, h l �
   have := hlt l
   omega
 
+/-- `ofHeights n h` fits in the rectangle with `N` rows and one column for each height, if every
+height is at most `N`. -/
+theorem ofHeights_le_rect (hhn : ∀ l, h l ≤ n) (hN : ∀ l, h l ≤ N) :
+    ofHeights n h ≤ rect N (Fintype.card ι) :=
+  le_rect_iff.mpr ⟨colLen_zero_ofHeights_le_of_le hN,
+    (rowLen_ofHeights hhn 0).trans_le ((card_filter_le _ _).trans_eq card_univ)⟩
+
+/-- **The complementary diagram is the rotated complement**: for heights at most `N`, the diagram
+of the heights `N - h l` is the half-turned complement of `ofHeights n h` in the rectangle with
+`N` rows and one column for each height. -/
+theorem ofHeights_compl_eq_rectComplement (hhn : ∀ l, h l ≤ n) (hN : ∀ l, h l ≤ N) :
+    ofHeights N (fun l ↦ N - h l) =
+      (rectComplement ⟨ofHeights n h, ofHeights_le_rect hhn hN⟩).val := by
+  refine rowLen_injective (funext fun s ↦ ?_)
+  by_cases hs : s < N
+  · have h1 := rowLen_rectComplement ⟨ofHeights n h, ofHeights_le_rect hhn hN⟩ ⟨s, hs⟩
+    simp only [Fin.val_rev] at h1
+    rw [h1, rowLen_ofHeights (fun l ↦ Nat.sub_le _ _), rowLen_ofHeights hhn, ← card_univ,
+      ← card_filter_add_card_filter_not (s := univ) (fun l ↦ N - (s + 1) < h l),
+      Nat.add_sub_cancel_left]
+    congr 1
+    ext l
+    simp only [mem_filter, mem_univ, true_and]
+    have := hN l
+    omega
+  · rw [rowLen_eq_zero_iff.2 (colLen_zero_ofHeights_le.trans (not_lt.1 hs)),
+      rowLen_eq_zero_iff.2 ((le_rect_iff.mp (rectComplement _).property).1.trans (not_lt.1 hs))]
+
 /-- **The columns of the complementary diagram**, read backwards, complement those of
 `ofHeights n h` in `N`. -/
 theorem colLen_ofHeights_compl_add (hpos : ∀ l, 0 < h l) (hhn : ∀ l, h l ≤ n)
@@ -121,45 +141,9 @@ theorem colLen_ofHeights_compl_add (hpos : ∀ l, 0 < h l) (hhn : ∀ l, h l ≤
       (ofHeights n h).colLen j = N := by
   have hD : (ofHeights n h).rowLen 0 = Fintype.card ι := by
     rw [rowLen_ofHeights hhn, filter_true_of_mem fun l _ ↦ hpos l, card_univ]
-  -- The rows of the complementary diagram are the complements of the reflected rows.
-  have hrow (s : ℕ) (hs : s < N) : (ofHeights N fun l ↦ N - h l).rowLen s =
-      Fintype.card ι - (ofHeights n h).rowLen (N - 1 - s) := by
-    rw [rowLen_ofHeights (fun l ↦ Nat.sub_le _ _), rowLen_ofHeights hhn, ← card_univ,
-      ← card_filter_add_card_filter_not (s := univ) (fun l ↦ N - 1 - s < h l)]
-    rw [Nat.add_sub_cancel_left]
-    congr 1
-    ext l
-    simp only [mem_filter, mem_univ, true_and]
-    have := hlt l
-    omega
-  have hj := j.isLt
-  rw [colLen_eq_card_filter _ colLen_zero_ofHeights_le,
-    colLen_eq_card_filter _ (colLen_zero_ofHeights_le_of_le fun l ↦ (hlt l).le)]
-  simp only [Fin.val_cast, Fin.val_rev]
-  have hle (s : ℕ) : (ofHeights n h).rowLen s ≤ Fintype.card ι := by
-    rw [← hD]
-    exact (ofHeights n h).rowLen_anti 0 s (Nat.zero_le s)
-  rw [show (range N).filter (fun s ↦ (ofHeights n h).rowLen 0 - (j + 1) <
-      (ofHeights N fun l ↦ N - h l).rowLen s) =
-      (range N).filter (fun s ↦ ¬ (j : ℕ) < (ofHeights n h).rowLen (N - 1 - s)) by
-    ext s
-    simp only [mem_filter, mem_range]
-    constructor
-    · rintro ⟨hs, h'⟩
-      rw [hrow s hs] at h'
-      have := hle (N - 1 - s)
-      exact ⟨hs, by omega⟩
-    · rintro ⟨hs, h'⟩
-      rw [hrow s hs]
-      have := hle (N - 1 - s)
-      exact ⟨hs, by omega⟩]
-  rw [card_filter, card_filter, ← sum_range_reflect, ← sum_add_distrib]
-  rw [show ∑ s ∈ range N, ((if ¬ (j : ℕ) < (ofHeights n h).rowLen (N - 1 - (N - 1 - s)) then 1
-      else 0) + if (j : ℕ) < (ofHeights n h).rowLen s then 1 else 0) = ∑ _s ∈ range N, 1 from
-    sum_congr rfl fun s hs ↦ by
-      rw [mem_range] at hs
-      rw [show N - 1 - (N - 1 - s) = s by omega]
-      split_ifs <;> simp_all]
-  simp
+  have h1 := colLen_rectComplement_rev_add_colLen
+    ⟨ofHeights n h, ofHeights_le_rect hhn fun l ↦ (hlt l).le⟩ (j.cast hD)
+  rw [← ofHeights_compl_eq_rectComplement hhn fun l ↦ (hlt l).le] at h1
+  simpa [Fin.val_rev, hD] using h1
 
 end YoungDiagram
