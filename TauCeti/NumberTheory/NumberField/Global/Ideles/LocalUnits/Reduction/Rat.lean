@@ -25,11 +25,11 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- Reduction at the unique rational place agrees with the usual reduction of
 a `p`-adic unit, expressed using any integer representative. -/
-theorem reduction_ratLocalUnitsEquiv_symm (n : ℕ) (u : ℤ_[p]ˣ) {a : ℤ}
+theorem coe_reduction_ratLocalUnitsEquiv_symm_eq_mk (n : ℕ) (u : ℤ_[p]ˣ) {a : ℤ}
     (ha : PadicInt.toZModPow n u.val = (a : ZMod (p ^ n))) :
     (reduction ℚ p n ((ratLocalUnitsEquiv p).symm u)).val =
       Ideal.Quotient.mk _ (a : 𝓞 ℚ) := by
-  rw [reduction_eq_mk_iff]
+  rw [coe_reduction_eq_mk_iff]
   intro v
   rw [Subsingleton.elim v (ratPrimePlace p), ratLocalUnitsEquiv_symm_apply, map_intCast]
   have hd : (p : ℤ_[p]) ^ n ∣ u.val - a := by

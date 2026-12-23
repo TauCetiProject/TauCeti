@@ -54,7 +54,7 @@ def reduction (n : ℕ) : LocalUnitsAt K p →* (𝓞 K ⧸ (Modulus.spanNat K (
   simp
 
 /-- Reduction agrees with an integer exactly when each component is congruent to it. -/
-theorem reduction_eq_mk_iff (n : ℕ) (u : LocalUnitsAt K p) (a : 𝓞 K) :
+theorem coe_reduction_eq_mk_iff (n : ℕ) (u : LocalUnitsAt K p) (a : 𝓞 K) :
     (reduction K p n u).val = Ideal.Quotient.mk _ a ↔ ∀ v : Places K p,
       (p : v.val.adicCompletionIntegers K) ^ n ∣
         (u v).val - algebraMap (𝓞 K) (v.val.adicCompletionIntegers K) a := by
@@ -72,17 +72,17 @@ theorem reduction_eq_mk_iff (n : ℕ) (u : LocalUnitsAt K p) (a : 𝓞 K) :
     exact (((v.isUnit_natCast_adicCompletionIntegers_iff p).mpr hv).pow n).dvd
 
 /-- A tuple agreeing with an integer at all primes over `p` has its residue at every level. -/
-theorem reduction_eq_mk (n : ℕ) (u : LocalUnitsAt K p) (a : 𝓞 K)
+theorem coe_reduction_eq_mk (n : ℕ) (u : LocalUnitsAt K p) (a : 𝓞 K)
     (h : ∀ v, (u v).val = algebraMap (𝓞 K) (v.val.adicCompletionIntegers K) a) :
     (reduction K p n u).val = Ideal.Quotient.mk _ a := by
-  rw [reduction_eq_mk_iff]
+  rw [coe_reduction_eq_mk_iff]
   simp [h]
 
 @[simp] theorem reduction_diagonal (n : ℕ) (u : (𝓞 K)ˣ) :
     reduction K p n (diagonal K p u) =
       Units.map (Ideal.Quotient.mk (Modulus.spanNat K (p ^ n)).finitePart) u := by
   rw [Units.ext_iff, Units.coe_map, MonoidHom.coe_ofClass,
-    reduction_eq_mk K p n _ u.val (diagonal_apply u)]
+    coe_reduction_eq_mk K p n _ u.val (diagonal_apply u)]
 
 @[simp] theorem reduction_neg (n : ℕ) (u : LocalUnitsAt K p) :
     reduction K p n (-u) = -reduction K p n u := by
@@ -104,7 +104,7 @@ theorem reduction_surjective (n : ℕ) : Function.Surjective (reduction K p n) :
       (I := (Modulus.spanNat K (p ^ n)).finitePart) ?_ (ha.symm ▸ u.isUnit)
     rw [Modulus.spanNat_pow_finitePart]
     exact Ideal.le_of_dvd (v.property.trans (dvd_pow_self _ hn))
-  exact ⟨fun v ↦ (hv v).unit, Units.ext ((reduction_eq_mk K p n _ a
+  exact ⟨fun v ↦ (hv v).unit, Units.ext ((coe_reduction_eq_mk K p n _ a
     (fun v ↦ (hv v).unit_spec)).trans ha)⟩
 
 theorem mem_ker_reduction_iff (n : ℕ) (u : LocalUnitsAt K p) :
@@ -143,7 +143,7 @@ theorem eq_one_of_forall_reduction_eq_one (u : LocalUnitsAt K p)
     ← Ideal.iInf_pow_eq_bot_of_isLocalRing _ hv, Submodule.mem_iInf]
   intro n
   rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton]
-  simpa only [map_one] using (reduction_eq_mk_iff K p n u 1).mp (by simp [h]) v
+  simpa only [map_one] using (coe_reduction_eq_mk_iff K p n u 1).mp (by simp [h]) v
 
 /-- Congruence kernels give the product topology at the identity. -/
 theorem hasBasis_nhds_one_ker_reduction :

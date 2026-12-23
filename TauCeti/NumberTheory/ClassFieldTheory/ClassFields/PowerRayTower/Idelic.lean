@@ -33,9 +33,11 @@ variable {K : Type*} [Field K] [NumberField K] (p : ℕ) [NeZero p] {𝔣 : Modu
 theorem rayTowerUnitMap_reduction (u : LocalUnitsAt K p) (n : ℕ) :
     rayTowerUnitMap p hc n (reduction K p n u) =
       (rayClassQuotient (rayTowerModulus p 𝔣 n) (toIdele K p u))⁻¹ := by
-  rw [toIdele_apply, inv_rayClassQuotient_integralUnitIdele]
-  apply rayTowerUnitMap_mk_eq_residueRayClass <;> rw! [rayTowerModulus_def] <;>
-    rw [unitsMap_integralAdelesToQuotient_toIntegralAdeles p hc] <;> simp
+  have d : rayTowerModulus p 𝔣 n ∣ Modulus.spanNat K (p ^ n) * 𝔣 := by rw [rayTowerModulus_def]
+  rw [← classMap_rayClassQuotient d, ← map_inv, toIdele_apply,
+    inv_rayClassQuotient_integralUnitIdele, unitsMap_integralAdelesToQuotient_toIntegralAdeles p hc,
+    classMap_residueRayClass]
+  apply rayTowerUnitMap_mk_eq_residueRayClass <;> simp
 
 end
 

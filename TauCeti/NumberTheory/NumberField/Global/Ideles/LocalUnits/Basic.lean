@@ -51,7 +51,7 @@ theorem Places.liesOver (w : Places K p) :
   exact (Ideal.span_singleton_le_iff_mem _).mp (Ideal.le_of_dvd w.property)
 
 /-- Divisors of `(p)` and places lying over `p` index the same completions. -/
-@[expose] def Places.equivLiesOver (K : Type*) [Field K] [IsDedekindDomain (𝓞 K)] (p : ℕ)
+def Places.equivLiesOver (K : Type*) [Field K] [IsDedekindDomain (𝓞 K)] (p : ℕ)
     [Fact p.Prime] :
     Places K p ≃ {w : HeightOneSpectrum (𝓞 K) // w.asIdeal.LiesOver
       ((Rat.HeightOneSpectrum.primesEquiv (R := ℤ)).symm (⟨p, Fact.out⟩ : Nat.Primes)).asIdeal} :=

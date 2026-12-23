@@ -140,7 +140,7 @@ theorem pow_torsionOrder_eq_one {x : K} (hx : IsOfFinOrder x) :
 end IsOfFinOrder
 
 /-- The only units in the ring of rational integers are the two signs. -/
-theorem Units.eq_one_or_neg_one_of_rat_ringOfIntegers (u : (𝓞 ℚ)ˣ) : u = 1 ∨ u = -1 := by
+theorem Rat.RingOfIntegers.units_eq_one_or (u : (𝓞 ℚ)ˣ) : u = 1 ∨ u = -1 := by
   simpa only [← (NumberField.Units.coe_injective ℚ).eq_iff, NumberField.Units.coe_one,
     NumberField.Units.coe_neg_one, NumberField.Units.coe_coe] using
     Rat.RingOfIntegers.isUnit_iff.mp u.isUnit

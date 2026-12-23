@@ -30,8 +30,12 @@ variable {K : Type*} [Field K] [NumberField K] {p : ℕ} [Fact p.Prime]
 /-- Assemble the local units above `p` into a unit of the integral `p`-adic algebra. -/
 def padicIntegralAlgebraUnitsEquiv (K : Type*) [Field K] [NumberField K] (p : ℕ) [Fact p.Prime] :
     LocalUnitsAt K p ≃ₜ* (PadicIntegralAlgebra K p)ˣ :=
-  (ContinuousMulEquiv.piCongrLeft (fun w : Places K p ↦ (w.val.adicCompletionIntegers K)ˣ)
-    (Places.equivLiesOver K p).symm).symm.trans (unitsSemilocalEquiv K p).symm
+  -- The dependent product needs the underlying place to be unchanged by definition.
+  have h : ⇑(Places.equivLiesOver K p) = fun w ↦ ⟨w.val, w.liesOver⟩ :=
+    funext fun w ↦ Subtype.ext (Places.val_equivLiesOver w)
+  let e := Equiv.ofBijective _ (h ▸ (Places.equivLiesOver K p).bijective)
+  (ContinuousMulEquiv.piCongrLeft (fun w ↦ ((Subtype.val w).adicCompletionIntegers K)ˣ) e).trans
+    (unitsSemilocalEquiv K p).symm
 
 /-- The semilocal coordinate at a prime divisor is the original local unit. -/
 @[simp] theorem semilocalEquiv_padicIntegralAlgebraUnitsEquiv_apply (u : LocalUnitsAt K p)
@@ -43,10 +47,7 @@ def padicIntegralAlgebraUnitsEquiv (K : Type*) [Field K] [NumberField K] (p : �
   -- The two index types for the semilocal factors agree after unfolding Nat.Primes.
   erw [padicIntegralAlgebraUnitsEquiv, ContinuousMulEquiv.trans_apply,
     ContinuousMulEquiv.apply_symm_apply]
-  refine (ContinuousMulEquiv.piCongrLeft_symm_apply _ (Places.equivLiesOver K p).symm u
-    ⟨w.val, w.liesOver⟩).trans ?_
-  -- The component type depends on the place.
-  exact eq_of_heq (congr_arg_heq u (Subtype.ext (Places.val_equivLiesOver_symm _)))
+  exact ContinuousMulEquiv.piCongrLeft_apply_apply _ _ _ w
 
 /-- The inverse reads each local unit from the corresponding semilocal coordinate. -/
 @[simp] theorem padicIntegralAlgebraUnitsEquiv_symm_apply (x : (PadicIntegralAlgebra K p)ˣ)

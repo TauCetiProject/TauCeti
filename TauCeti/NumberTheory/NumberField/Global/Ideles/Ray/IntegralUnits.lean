@@ -12,8 +12,7 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 # Ray classes of integral ideles
 
 The inverse ray class of an integral unit idele is the class of its finite reduction
-with trivial signs. A totally positive lift gives the required principal ideal
-even when the modulus contains real places.
+with trivial signs. This formula holds for every modulus, including those with real places.
 -/
 
 public noncomputable section

@@ -56,7 +56,7 @@ theorem ratSpanNatEquivZMod_rayTowerUnitMap {𝔣 : Modulus ℚ}
   have ha : PadicInt.toZModPow n u.val = (a : ZMod (p ^ n)) := by simp [a]
   have hne : (a : 𝓞 ℚ) ≠ 0 := Nat.cast_ne_zero.mpr
     (Nat.add_pos_right _ (pow_pos (Fact.out : p.Prime).pos n)).ne'
-  have hr := reduction_ratLocalUnitsEquiv_symm p n u (a := (a : ℤ)) (by simpa using ha)
+  have hr := coe_reduction_ratLocalUnitsEquiv_symm_eq_mk p n u (a := (a : ℤ)) (by simpa using ha)
   rw [Int.cast_natCast] at hr
   have hI : Ideal.span {(a : 𝓞 ℚ)} ∈ integralIdealsPrimeTo (Modulus.spanNat ℚ (p ^ n)) := by
     rw [span_singleton_mem_integralIdealsPrimeTo_iff hne, ← hr]
