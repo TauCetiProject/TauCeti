@@ -444,7 +444,7 @@ theorem exists_meromorphicAt_cuspFunction_and_logarithmicCuspLaurent_coeff_eq_ze
 canonical period-strip representatives give meromorphic gauge cusp functions and Laurent
 coefficients vanishing below a common bound. With `A = r I + N` and `N ^ ell = 0`, the Laurent
 series reconstruct `F` for all points with sufficiently large imaginary part. -/
-theorem exists_meromorphicAt_and_coeff_eq_zero_and_eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
+theorem exists_meromorphicAt_and_coeff_eq_zero_and_eventually_eq_sum_logarithmicCuspLaurent
     (w : ℝ) (A N : Matrix ι ι ℂ)
     (r : ℂ) (ell : ℕ) (F : ℍ → ι → ℂ) (hw : 0 < w)
     (hA : A = r • (1 : Matrix ι ι ℂ) + N) (hN : N ^ ell = 0)
@@ -464,7 +464,9 @@ theorem exists_meromorphicAt_and_coeff_eq_zero_and_eventually_eq_exp_smul_sum_mu
             (((2 * Real.pi * Complex.I * (z : ℂ) / w) ^ j) • N ^ j))).mulVec
           (fun i ↦ ∑' n : ℤ, (logarithmicCuspLaurent w A F i).coeff n *
             Function.Periodic.qParam w z ^ n) := by
-  obtain ⟨k, hmer, hcut⟩ := exists_meromorphicAt_cuspFunction_and_logarithmicCuspLaurent_coeff_eq_zero w A F hw hF hFhol hFgrowth
+  obtain ⟨k, hmer, hcut⟩ :=
+    exists_meromorphicAt_cuspFunction_and_logarithmicCuspLaurent_coeff_eq_zero
+      w A F hw hF hFhol hFgrowth
   exact ⟨k, hmer, hcut,
     eventually_eq_exp_smul_sum_mulVec_tsum_logarithmicCuspLaurent
       w A N r ell F hw hA hN (periodic_logarithmicCuspGauge w A F hF) hmer⟩

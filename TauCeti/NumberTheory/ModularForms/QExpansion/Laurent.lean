@@ -585,8 +585,8 @@ theorem hasSum_laurentQExpansion_natCast_sub (hh : 0 < h)
   simp only [smul_eq_mul]
   ring
 
-/-- After clearing a prescribed bound on the cusp pole, the shifted Laurent partial sums converge locally
-uniformly on a disk to the pole-cleared scalar cusp function. -/
+/-- After clearing a prescribed bound on the cusp pole, the shifted Laurent partial sums
+converge locally uniformly on a disk to the pole-cleared scalar cusp function. -/
 theorem exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion
     (w : ℝ) (f : ℍ → ℂ) (hw : 0 < w)
     (hmer : MeromorphicAt (cuspFunction w f) 0) {k : ℕ}
