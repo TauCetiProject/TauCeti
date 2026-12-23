@@ -58,6 +58,8 @@ automorphisms of `R'`.
 
 ## Main results
 
+* `TauCeti.toLin_unitsLeftMulMatrix_one`: a unit is the value at `1` of the endomorphism with its
+  matrix.
 * `TauCeti.unitsLeftMulMatrix_injective`: the embedding is injective.
 * `TauCeti.toMatrix_algHom_mul_leftMulMatrix`: the matrix of an algebra homomorphism
   `S →ₐ[R] T` intertwines left multiplication on `S` and on `T`.
@@ -108,6 +110,13 @@ noncomputable def unitsLeftMulMatrix : Sˣ →* GL ι R :=
 theorem coe_unitsLeftMulMatrix (x : Sˣ) :
     (unitsLeftMulMatrix b x : Matrix ι ι R) = Algebra.leftMulMatrix b (x : S) := by
   rfl
+
+-- Not a `simp` lemma: `simp` rewrites the matrix on the left by `coe_unitsLeftMulMatrix`.
+/-- A unit is recovered from its matrix: the endomorphism of `S` with matrix
+`unitsLeftMulMatrix b x` takes the value `x` at `1`. -/
+theorem toLin_unitsLeftMulMatrix_one (x : Sˣ) :
+    Matrix.toLin b b (unitsLeftMulMatrix b x : Matrix ι ι R) 1 = x := by
+  rw [coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply, mul_one]
 
 -- Not a `simp` lemma: `simp` rewrites the coercion on the left-hand side through
 -- `coe_unitsLeftMulMatrix` first, so this lemma would never fire.
@@ -200,8 +209,8 @@ theorem mem_range_unitsLeftMulMatrix_iff_forall_toLin [Ring S] [Algebra R S]
         Matrix.toLin b b (g : Matrix ι ι R) 1 * b j := by
   constructor
   · rintro ⟨x, rfl⟩ j
-    simp only [coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply,
-      mul_one]
+    rw [toLin_unitsLeftMulMatrix_one, coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix,
+      LinearMap.mulLeft_apply]
   · intro h
     -- the endomorphism with matrix `g` is left multiplication by its value at `1`
     have hg : Matrix.toLin b b (g : Matrix ι ι R) =

@@ -182,11 +182,12 @@ theorem proj_evenOdd_baseChangeFormEquiv (i : ZMod 2) (x : A ⊗[R] CliffordAlge
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a x =>
-    rw [LinearMap.baseChange_tmul, baseChangeFormEquiv_tmul, baseChangeFormEquiv_tmul, map_smul]
-    rw [GradedAlgebra.proj_apply, GradedAlgebra.proj_apply]
-    exact congrArg (a • ·) (DirectSum.map_decompose_shift (evenOdd q)
-      (evenOdd (baseChangeForm q A)) (baseChangeHom q A : _ →+ _) id Function.injective_id
-      (fun _ _ hx ↦ baseChangeHom_mem_evenOdd hx) i x).symm
+    have h := DirectSum.map_decompose_shift (evenOdd q) (evenOdd (baseChangeForm q A))
+      (baseChangeHom q A : _ →+ _) id Function.injective_id
+      (fun _ _ hx ↦ baseChangeHom_mem_evenOdd hx) i x
+    simp only [AddMonoidHom.coe_ofClass, id_eq] at h
+    rw [LinearMap.baseChange_tmul, baseChangeFormEquiv_tmul, baseChangeFormEquiv_tmul, map_smul,
+      GradedAlgebra.proj_apply, GradedAlgebra.proj_apply, h]
 
 /-- **The vectors of `C(q_A)` are the scalar extension of those of `C(q)`**: `baseChangeFormEquiv`
 carries the range of `A ⊗ ι` onto `ι(A^n)`. -/
