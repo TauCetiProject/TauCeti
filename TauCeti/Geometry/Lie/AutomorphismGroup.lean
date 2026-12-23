@@ -140,17 +140,14 @@ variable (𝕜 L : Type*) [RCLike 𝕜] [LieRing L] [LieAlgebra 𝕜 L] [FiniteD
 /-- **The adjoint group is connected**: each generator `e^{ad x}` is joined to `1` in `Int(L)` by
 the path `t ↦ e^{t ad x}`. -/
 instance connectedSpace_adjointGroup : ConnectedSpace (adjointGroup 𝕜 L) := by
-  have h : adjointGroup 𝕜 L ≤ (adjointGroup 𝕜 L).ambientConnectedComponentOfOne := by
-    refine adjointGroup_le_iff.mpr fun x ↦ Subgroup.mem_ambientConnectedComponentOfOne.mpr ?_
-    let c (t : 𝕜) : adjointGroup 𝕜 L :=
-      ⟨(t • LieDerivation.ad 𝕜 L x).normedExp, by
+  have h : adjointGroup 𝕜 L ≤ (adjointGroup 𝕜 L).ambientConnectedComponentOfOne :=
+    adjointGroup_le_iff.mpr fun x ↦ by
+      have hx (t : 𝕜) : (t • LieDerivation.ad 𝕜 L x).normedExp ∈ adjointGroup 𝕜 L := by
         rw [← map_smul]
-        exact normedExp_ad_mem_adjointGroup _⟩
-    have hc : Continuous c := (LieDerivation.ad 𝕜 L x).continuous_normedExp_smul.subtype_mk _
-    refine ⟨c 1, ?_, by simp [c]⟩
-    rw [Subgroup.mem_connectedComponentOfOne_iff]
-    exact (isPreconnected_range hc).subset_connectedComponent
-      ⟨0, Subtype.ext (by simp [c, LieEquiv.one_eq_refl])⟩ ⟨1, rfl⟩
+        exact normedExp_ad_mem_adjointGroup _
+      simpa using Subgroup.mem_ambientConnectedComponentOfOne_of_continuous
+        (LieDerivation.ad 𝕜 L x).continuous_normedExp_smul hx (x₀ := 0)
+        (by simp [LieEquiv.one_eq_refl]) 1
   rw [← (Subgroup.ambientConnectedComponentOfOne_le _).antisymm h]
   infer_instance
 
