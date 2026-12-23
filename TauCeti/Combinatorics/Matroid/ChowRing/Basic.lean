@@ -39,12 +39,14 @@ when `M` has finitely many flats, `α = ∑_{i ∈ F} x_F` and `β = ∑_{i ∉ 
 the linear relations say exactly that these sums do not depend on `i`. In general `β` is the sum of
 all the classes `x_F` minus `α`.
 
-The powers of `α` are controlled by flags. If `i ∈ M.E \ F`, the product `x_F α` only involves the
-flats `G > F` containing `i`. Hence `x_F α ^ n = 0` when there is no chain `F < G₁ < ⋯ < G_n` of
-flats other than the ground set, and `α ^ (r + 1) = 0` when `M` has rank at most `r + 1`. In that
-case, if `F₁ < ⋯ < F_k` is a flag of proper flats, then `x_{F₁} ⋯ x_{F_k} α ^ (r - k)` is `α ^ r`
-when `F_m` has rank `m` for every `m`, and `0` otherwise. In particular, when `M` has rank exactly
-`r + 1`, the monomial of every maximal flag of flats other than `⊥` and `⊤` equals `α ^ r`.
+When `M` has finitely many flats (`[Finite M.Flat]`), the powers of `α` are controlled by flags.
+This finiteness is assumed throughout the rest of this overview. If `i ∈ M.E \ F`, the product
+`x_F α` only involves the flats `G > F` containing `i`. Hence `x_F α ^ n = 0` when there is no
+chain `F < G₁ < ⋯ < G_n` of flats other than the ground set, and `α ^ (r + 1) = 0` when `M` has
+rank at most `r + 1`. In that case, if `F₁ < ⋯ < F_k` is a flag of proper flats, then
+`x_{F₁} ⋯ x_{F_k} α ^ (r - k)` is `α ^ r` when `F_m` has rank `m` for every `m`, and `0` otherwise.
+In particular, when `M` has rank exactly `r + 1`, the monomial of every maximal flag of flats other
+than `⊥` and `⊤` equals `α ^ r`.
 
 ## Main definitions
 
@@ -60,6 +62,9 @@ when `F_m` has rank `m` for every `m`, and `0` otherwise. In particular, when `M
 * `Matroid.ChowRing.alpha_eq_finsum` and `Matroid.ChowRing.beta_eq_finsum`: when `M` has finitely
   many flats, `α` and `β` are given by the sums over the flats containing, respectively avoiding,
   any nonloop.
+
+The remaining results also assume that `M` has finitely many flats (`[Finite M.Flat]`).
+
 * `Matroid.ChowRing.x_mul_alpha`: for `i ∈ M.E \ F`, `x_F α = ∑_{F < G, i ∈ G} x_F x_G`.
 * `Matroid.ChowRing.x_mul_alpha_pow_eq_zero` and `Matroid.ChowRing.alpha_pow_eq_zero`: the
   vanishing of `x_F α ^ n` and `α ^ n` in high degree.
@@ -234,9 +239,9 @@ private noncomputable def liftAux {A : Type*} [CommRing A] [Algebra R A] (f : M.
     MvPolynomial {F : M.Flat // F ≠ ⊥ ∧ F ≠ ⊤} R →ₐ[R] A :=
   aeval fun F ↦ f F.val
 
-/-- The universal property of the Chow ring: elements `f F` of an `R`-algebra satisfying the
-defining relations determine an algebra map sending `x F` to `f F` for each flat `F` other than
-`⊥` and `⊤`. The values of `f` at `⊥` and `⊤` play no role. -/
+/-- The universal property of the Chow ring of a matroid with finitely many flats: elements `f F`
+of an `R`-algebra satisfying the defining relations determine an algebra map sending `x F` to `f F`
+for each flat `F` other than `⊥` and `⊤`. The values of `f` at `⊥` and `⊤` play no role. -/
 noncomputable def lift [Finite M.Flat] {A : Type*} [CommRing A] [Algebra R A] (f : M.Flat → A)
     (hxx : ∀ F G : M.Flat, ¬F ≤ G → ¬G ≤ F → f F * f G = 0)
     (hlin : ∀ i j : α, M.IsNonloop i → M.IsNonloop j →
@@ -296,7 +301,8 @@ noncomputable def beta : M.ChowRing R :=
 theorem beta_eq_finsum_sub_alpha : (beta : M.ChowRing R) = ∑ᶠ F : M.Flat, x F - alpha :=
   (rfl)
 
-/-- The class `α` is the sum of the classes `x_F` of the flats containing any given nonloop. -/
+/-- When `M` has finitely many flats, the class `α` is the sum of the classes `x_F` of the flats
+containing any given nonloop. -/
 theorem alpha_eq_finsum [Finite M.Flat] {i : α} (hi : M.IsNonloop i) :
     (alpha : M.ChowRing R) = ∑ᶠ F ∈ {F : M.Flat | i ∈ F}, x F := by
   rw [alpha]
@@ -304,7 +310,8 @@ theorem alpha_eq_finsum [Finite M.Flat] {i : α} (hi : M.IsNonloop i) :
   · exact finsum_x_eq_finsum_x h.choose_spec hi
   · exact absurd ⟨i, hi⟩ h
 
-/-- The class `β` is the sum of the classes `x_F` of the flats avoiding any given nonloop. -/
+/-- When `M` has finitely many flats, the class `β` is the sum of the classes `x_F` of the flats
+avoiding any given nonloop. -/
 theorem beta_eq_finsum [Finite M.Flat] {i : α} (hi : M.IsNonloop i) :
     (beta : M.ChowRing R) = ∑ᶠ F ∈ {F : M.Flat | i ∉ F}, x F := by
   rw [beta_eq_finsum_sub_alpha, alpha_eq_finsum hi, sub_eq_iff_eq_add', ← finsum_mem_univ,
@@ -328,11 +335,14 @@ theorem beta_mem_chowGrading : (beta : M.ChowRing R) ∈ M.chowGrading R 1 :=
   sub_mem (finsum_induction (· ∈ M.chowGrading R 1) (zero_mem _) (fun _ _ ↦ add_mem)
     fun F ↦ x_mem_chowGrading F) alpha_mem_chowGrading
 
-/-! ### Powers of `α` and flags -/
+/-! ### Powers of `α` and flags
+
+Throughout this section `M` has finitely many flats (`[Finite M.Flat]`). -/
 
 variable [Finite M.Flat]
 
-/-- If `i ∈ M.E \ F`, then `x_F α` only involves the flats `G > F` containing `i`. -/
+/-- When `M` has finitely many flats and `i ∈ M.E \ F`, the product `x_F α` only involves the flats
+`G > F` containing `i`. -/
 theorem x_mul_alpha {F : M.Flat} {i : α} (hi : i ∈ M.E) (hiF : i ∉ F) :
     (x F * alpha : M.ChowRing R) = ∑ᶠ G ∈ {G : M.Flat | F < G ∧ i ∈ G}, x F * x G := by
   have hi' : M.IsNonloop i :=
@@ -365,14 +375,15 @@ private theorem x_mul_alpha_pow_eq_zero_of_grade_le {n : ℕ} :
     have := grade_strictMono (𝕆 := ℕ) hFG
     rw [mul_assoc, ih (by omega), mul_zero]
 
-/-- The product `x_F α ^ n` vanishes when the rank of `M` is at most the rank of `F` plus `n`:
-there is no chain of `n` flats strictly between `F` and the ground set. -/
+/-- When `M` has finitely many flats, the product `x_F α ^ n` vanishes if the rank of `M` is at most
+the rank of `F` plus `n`: there is no chain of `n` flats strictly between `F` and the ground set. -/
 theorem x_mul_alpha_pow_eq_zero {F : M.Flat} {n : ℕ} (h : M.eRank ≤ M.eRk F + n) :
     (x F * alpha ^ n : M.ChowRing R) = 0 := by
   rw [Flat.eRank_eq_grade_top, ← Flat.natCast_grade] at h
   exact x_mul_alpha_pow_eq_zero_of_grade_le (by exact_mod_cast h)
 
-/-- The power `α ^ n` vanishes for `0 < n` when the rank of `M` is at most `n`. -/
+/-- When `M` has finitely many flats, the power `α ^ n` vanishes for `0 < n` if the rank of `M` is
+at most `n`. -/
 theorem alpha_pow_eq_zero {n : ℕ} (hn : n ≠ 0) (h : M.eRank ≤ n) :
     (alpha ^ n : M.ChowRing R) = 0 := by
   by_cases hM : ∃ i, M.IsNonloop i
@@ -409,8 +420,8 @@ private theorem finsum_x_mul_alpha_pow {F G : M.Flat} {i : α} (hi : i ∈ M.E \
   have h' : grade ℕ (⊤ : M.Flat) ≤ grade ℕ G + (n + 1) := by exact_mod_cast h
   exact_mod_cast (show grade ℕ (⊤ : M.Flat) ≤ grade ℕ H + n by omega)
 
-/-- If `G` covers `F` and the rank of `M` is at most `rk G + n + 1`, then
-`x_F α ^ (n + 1) = x_F x_G α ^ n`. -/
+/-- When `M` has finitely many flats, if `G` covers `F` and the rank of `M` is at most
+`rk G + n + 1`, then `x_F α ^ (n + 1) = x_F x_G α ^ n`. -/
 theorem x_mul_alpha_pow_succ {F G : M.Flat} (hFG : F ⋖ G) {n : ℕ}
     (h : M.eRank ≤ M.eRk G + (n + 1)) :
     (x F * alpha ^ (n + 1) : M.ChowRing R) = x F * x G * alpha ^ n := by
@@ -419,8 +430,8 @@ theorem x_mul_alpha_pow_succ {F G : M.Flat} (hFG : F ⋖ G) {n : ℕ}
   simp_rw [mul_assoc]
   rw [← mul_finsum_mem' _ _ (toFinite _), finsum_x_mul_alpha_pow hi hcl h]
 
-/-- If `G` is an atom of the lattice of flats and the rank of `M` is at most `rk G + n + 1`,
-then `α ^ (n + 1) = x_G α ^ n`. -/
+/-- When `M` has finitely many flats, if `G` is an atom of the lattice of flats and the rank of `M`
+is at most `rk G + n + 1`, then `α ^ (n + 1) = x_G α ^ n`. -/
 theorem alpha_pow_succ {G : M.Flat} (hG : ⊥ ⋖ G) {n : ℕ} (h : M.eRank ≤ M.eRk G + (n + 1)) :
     (alpha ^ (n + 1) : M.ChowRing R) = x G * alpha ^ n := by
   obtain ⟨i, hi, hcl⟩ := Flat.covBy_iff.1 hG
@@ -434,9 +445,9 @@ theorem alpha_pow_succ {G : M.Flat} (hG : ⊥ ⋖ G) {n : ℕ} (h : M.eRank ≤ 
   rintro hiH rfl
   exact hi.2 hiH
 
-/-- **Flag monomials and `α`** (AHK, Proposition 5.8). In a matroid of rank at most `r + 1`, let
-`F₀ ≤ ⋯ ≤ F_{k-1}` be flats with `rk F_m = m + 1` for every `m` and `k ≤ r`. Then
-`x_{F₀} ⋯ x_{F_{k-1}} α ^ (r - k) = α ^ r`. -/
+/-- **Flag monomials and `α`** (AHK, Proposition 5.8). In a matroid with finitely many flats and
+rank at most `r + 1`, let `F₀ ≤ ⋯ ≤ F_{k-1}` be flats with `rk F_m = m + 1` for every `m` and
+`k ≤ r`. Then `x_{F₀} ⋯ x_{F_{k-1}} α ^ (r - k) = α ^ r`. -/
 theorem prod_x_mul_alpha_pow_eq_alpha_pow {r k : ℕ} (hr : M.eRank ≤ r + 1)
     {F : Fin k → M.Flat} (hF : Monotone F) (hrk : ∀ m, M.eRk (F m) = m + 1) (hk : k ≤ r) :
     (∏ m, x (F m)) * alpha ^ (r - k) = (alpha ^ r : M.ChowRing R) := by
@@ -468,9 +479,9 @@ theorem prod_x_mul_alpha_pow_eq_alpha_pow {r k : ℕ} (hr : M.eRank ≤ r + 1)
         x_mul_alpha_pow_succ hcov hrank]
       simp only [mul_assoc]
 
-/-- **Flag monomials and `α`, vanishing** (AHK, Proposition 5.8). In a matroid of rank at most
-`r + 1`, let `F₀ < ⋯ < F_{k-1}` be flats such that `rk F_m ≠ m + 1` for some `m`. Then
-`x_{F₀} ⋯ x_{F_{k-1}} α ^ (r - k) = 0`. -/
+/-- **Flag monomials and `α`, vanishing** (AHK, Proposition 5.8). In a matroid with finitely many
+flats and rank at most `r + 1`, let `F₀ < ⋯ < F_{k-1}` be flats such that `rk F_m ≠ m + 1` for some
+`m`. Then `x_{F₀} ⋯ x_{F_{k-1}} α ^ (r - k) = 0`. -/
 theorem prod_x_mul_alpha_pow_eq_zero {r k : ℕ} (hr : M.eRank ≤ r + 1) {F : Fin k → M.Flat}
     (hF : StrictMono F) (hrk : ∃ m, M.eRk (F m) ≠ m + 1) :
     (∏ m, x (F m)) * alpha ^ (r - k) = (0 : M.ChowRing R) := by
@@ -501,9 +512,9 @@ theorem prod_x_mul_alpha_pow_eq_zero {r k : ℕ} (hr : M.eRank ≤ r + 1) {F : F
   rw [← Flat.natCast_grade]
   exact_mod_cast (show r + 1 ≤ grade ℕ (F (Fin.last k)) + (r - (k + 1)) by omega)
 
-/-- **Maximal flag monomials** (AHK, Proposition 5.8). In a matroid of rank at most `r + 1`, the
-monomial `x_{F₀} ⋯ x_{F_{r-1}}` of a flag of flats with `rk F_m = m + 1` for every `m` is
-`α ^ r`. -/
+/-- **Maximal flag monomials** (AHK, Proposition 5.8). In a matroid with finitely many flats and
+rank at most `r + 1`, the monomial `x_{F₀} ⋯ x_{F_{r-1}}` of a flag of flats with `rk F_m = m + 1`
+for every `m` is `α ^ r`. -/
 theorem prod_x_eq_alpha_pow {r : ℕ} (hr : M.eRank ≤ r + 1) {F : Fin r → M.Flat}
     (hF : Monotone F) (hrk : ∀ m, M.eRk (F m) = m + 1) :
     ∏ m, x (F m) = (alpha ^ r : M.ChowRing R) := by
