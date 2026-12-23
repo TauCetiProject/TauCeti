@@ -63,10 +63,13 @@ when `Ω = 0` take `v = 0`; when `Ω ≠ 0`, pick a common nonzero integer `n` s
 `w = Ω / (2 n²)`, and transport sections from `L'` to `L` along `σ.symm`; then `v = 2 n² w' ∈ Λ'`
 by `PeriodPair.IsSectionTransport.mul_mem_lattice_iff`, and for each `s ∈ S` the transported
 dilated translate vanishes at the simple zeros of `x ↦ T_{s Ω} θ(n x)`, so it is a scalar multiple
-whose factor is `1` by `eq_one_of_taylorSeries_twistedTranslate_eq_map`. For the fifth, apply
-the fourth to the Galois conjugate lattice (`PeriodPair.IsCMLattice.exists_galConjugate`) and
-`S = {x}`, compare values at `0`, and use the uniform bound
-`PeriodPair.exists_norm_twistedTranslate_translatedTheta_le`.
+whose factor is `1` by `eq_one_of_taylorSeries_twistedTranslate_eq_map`. For the fifth, note that
+an automorphism of `ℂ` sends `ω` to `ω` or to `conj ω`, and in the second case its composite with
+complex conjugation fixes `ω` and gives values of the same norm. For an automorphism fixing `ω`,
+apply the fourth to the Galois conjugate lattice (`PeriodPair.IsCMLattice.exists_galConjugate`)
+and `S = {x}`, compare values at `0`, and use the bound
+`PeriodPair.exists_norm_twistedTranslate_translatedTheta_le`, uniform over all lattices stable
+under `ω`.
 
 ## References
 
@@ -382,12 +385,9 @@ theorem exists_taylorSeries_twistedTranslate_eq_map (hC : L.IsCMLattice d t a₁
     exact taylorSeries_twistedTranslate_eq_map_of_transport setup hn h2n2 transport
       (hw_eq ▸ hΩ) hv (hw_eq ▸ hΛ) hns
 
-/-- The values at `0` of the translates of translated theta functions of CM lattices by the
-points `x Ω₀`, `x ∈ ℚ(√-d)` and `Ω₀` a period, have conjugates bounded by one constant under all
-automorphisms of `ℂ`. Such an automorphism sends `ω = (1 + √-d) / 2` to `ω` or to `conj ω`, and
-in the second case its composite with complex conjugation fixes `ω`. Under an automorphism fixing
-`ω`, each conjugate is such a value for a Galois conjugate lattice, and these values are bounded
-uniformly over all lattices stable under `ω`. -/
+/-- For fixed squarefree `d ≡ 7 mod 8`, the values at `0` of the translates of translated theta
+functions of CM lattices by the points `x Ω₀`, `x ∈ ℚ(√-d)` and `Ω₀` a period, have conjugates
+bounded by one constant under all automorphisms of `ℂ`. -/
 theorem exists_norm_map_twistedTranslate_translatedTheta_zero_le (hs : Squarefree d)
     (hd : d % 8 = 7) :
     ∃ M : ℝ, ∀ (L : PeriodPair) (t a₁ : ℂ), L.IsCMLattice d t a₁ → ∀ Ω₀ ∈ L.lattice,

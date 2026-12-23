@@ -188,12 +188,15 @@ theorem exists_intCast_mul_cmEmbedding_mem {A : Subalgebra ℤ ℂ} (hω : cmOme
     ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ A := by
   obtain ⟨n, hn, w, hw⟩ := QuadraticAlgebra.Int.exists_nat_smul_mem (a := -(d : ℤ)) (b := 0) x
   refine ⟨n, by exact_mod_cast hn.ne', ?_⟩
+  -- Transport `n • x = w` along `cmEmbedding d`, then evaluate the embedding at `w`.
+  have h_map := congrArg (cmEmbedding d) hw
+  rw [map_nsmul, nsmul_eq_mul] at h_map
+  have h_sqrt : -((((-d : ℤ) : ℚ) : ℝ)) = d := by push_cast; ring
   have h_eq : ((n : ℤ) : ℂ) * cmEmbedding d x =
       ((w.re - w.im : ℤ) : ℂ) + ((2 * w.im : ℤ) : ℂ) * cmOmega d := by
-    have h_sqrt : -((((-d : ℤ) : ℚ) : ℝ)) = d := by push_cast; ring
-    rw [Int.cast_natCast, ← map_natCast (cmEmbedding d), ← map_mul, ← nsmul_eq_mul, ← hw,
-      cmEmbedding_apply, QuadraticAlgebra.complexEmbedding_apply, h_sqrt, cmOmega_def]
-    simp only [QuadraticAlgebra.Int.re_algebraMap, QuadraticAlgebra.Int.im_algebraMap]
+    rw [Int.cast_natCast, ← h_map]
+    simp only [cmEmbedding_apply, QuadraticAlgebra.complexEmbedding_apply, h_sqrt, cmOmega_def,
+      QuadraticAlgebra.Int.re_algebraMap, QuadraticAlgebra.Int.im_algebraMap]
     push_cast
     ring
   rw [h_eq]
