@@ -20,12 +20,12 @@ The divisor of the product of `(X - t i) ^ x i` is computed in
 
 ## Main results
 
-* `TauCeti.Divisor.normResidueOrOne_div_normResidueOrOne_of_principal_eq` computes
-  the ratio of the residue norm of `f / X ^ d` at infinity to that of `f` at zero
+* `TauCeti.Divisor.normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C`
+  computes the ratio of the residue norm of `f / X ^ d` at infinity to that of `f` at zero
   for any function with this divisor. It equals the product of `(-1/t i) ^ x i`.
 
-* `prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq` multiplies the ratios
-  for a family of functions with permuted evaluations at infinity.
+* `prod_normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C`
+  multiplies the ratios for a family of functions with permuted evaluations at infinity.
 
 This supplies the rational-function calculation for the toric period formula.
 Identifying a geometric restriction with these two expressions is a separate step.
@@ -53,7 +53,8 @@ variable (s : Finset ι) (t : ι → kˣ) (x : ι → ℤ)
 
 /-- For the indicated principal divisor, the residue norm of `f / X ^ (∑ i ∈ s, x i)`
 at infinity divided by that of `f` at zero is `∏ i ∈ s, (-(t i)⁻¹) ^ x i`. -/
-theorem normResidueOrOne_div_normResidueOrOne_of_principal_eq {f : (RatFunc k)ˣ}
+theorem normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C
+    {f : (RatFunc k)ˣ}
     (hf : principal (IsFunctionField.ratFunc k) f =
       (∑ i ∈ s, x i • WeilDivisor.ofPoint
         (Place.adicOfIrreducible (irreducible_X_sub_C (t i).val))) -
@@ -85,7 +86,7 @@ the sum of the centres with their signed multiplicities minus the total multipli
 times infinity. Divide by the corresponding power of `X` before evaluating at infinity.
 The product of ratios of normalized residue norms is `∏ i ∈ s, (-(t i)⁻¹) ^ x i`.
 The product is unchanged by permuting the evaluations at infinity. -/
-theorem prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
+theorem prod_normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C
     {α : Type*} [Fintype α] [DecidableEq α]
     (j : ι → α) (σ : Equiv.Perm α) (f : α → (RatFunc k)ˣ)
     (hf : ∀ a, principal (IsFunctionField.ratFunc k) (f a) =
@@ -101,7 +102,7 @@ theorem prod_normResidueOrOne_div_normResidueOrOne_of_principal_eq
   rw [Finset.prod_div_distrib, Equiv.prod_comp σ g, ← Finset.prod_div_distrib,
     ← Finset.prod_fiberwise s j]
   exact Finset.prod_congr rfl fun a _ ↦
-    normResidueOrOne_div_normResidueOrOne_of_principal_eq _ t x (hf a)
+    normResidueOrOne_infty_div_normResidueOrOne_X_of_principal_eq_sum_X_sub_C _ t x (hf a)
 
 end Divisor
 end TauCeti

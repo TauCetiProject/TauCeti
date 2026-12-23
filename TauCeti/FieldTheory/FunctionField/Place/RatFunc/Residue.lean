@@ -111,6 +111,7 @@ theorem coe_normResidueOrOne_adicOfIrreducible_X_polyUnit {p : k[X]} (hp : ¬ X 
   simp [h]
 
 /-- The residue norm of a linear factor at the origin is minus its nonzero root. -/
+@[simp high] -- Evaluate before the generic `normResidueOrOne_of_ord_eq_zero`.
 theorem normResidueOrOne_adicOfIrreducible_X_polyUnit_X_sub_C (a : kˣ) :
     (adicOfIrreducible (irreducible_X (R := k))).normResidueOrOne
       (RatFunc.polyUnit (X - C a.val) (X_sub_C_ne_zero _)) = -a := by
