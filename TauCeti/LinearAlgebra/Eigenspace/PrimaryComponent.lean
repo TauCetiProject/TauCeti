@@ -63,6 +63,8 @@ instance for `A` of finite type.
   `χ`-eigenspace is the intersection of the maximal generalized eigenspaces of the generators.
 * `AlgHom.map_lid_maxGenEigenspace`: for `S = R` the generalized `χ`-eigenspace is the primary
   component of `ker χ` in `M` itself.
+* `AlgHom.map_lid_maxGenEigenspace_eq_biInf_of_adjoin_eq_top`: for `S = R` and `A` of finite type
+  it is the intersection of the maximal generalized eigenspaces of the generators in `M` itself.
 * `AlgHom.iSupIndep_maxGenEigenspace`: if `S` is a domain and `S ⊗[R] M` is torsion-free over `S`,
   the generalized eigenspaces of distinct characters are independent.
 * `AlgHom.isInternal_maxGenEigenspace`, `AlgHom.isInternal_maxGenEigenspace_of_isAlgClosed`: if `S`
@@ -337,6 +339,18 @@ theorem map_lid_maxGenEigenspace {R A M : Type*} [CommRing R] [CommRing A] [Alge
   rw [maxGenEigenspace_def, hker, h, Submodule.map_span, ← Set.image_comp]
   have hid : (TensorProduct.lid R M).toLinearMap ∘ TensorProduct.mk R R M 1 = id := by ext; simp
   rw [hid, Set.image_id, ← Submodule.coe_restrictScalars R, Submodule.span_eq]
+
+/-- For `A` of finite type and a character with values in the base ring `R`, the generalized
+`χ`-eigenspace corresponds, under `R ⊗[R] M ≃ M`, to the intersection, over any set of generators
+`a` of `A`, of the maximal generalized eigenspaces in `M` of `a` for the eigenvalue `χ a`. -/
+theorem map_lid_maxGenEigenspace_eq_biInf_of_adjoin_eq_top {R A M : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+    [Algebra.FiniteType R A] (χ : A →ₐ[R] R) {s : Set A} (hs : Algebra.adjoin R s = ⊤) :
+    (χ.maxGenEigenspace M).map (TensorProduct.lid R M).toLinearMap =
+      ⨅ a ∈ s, End.maxGenEigenspace (Algebra.lsmul R R M a) (χ a) := by
+  rw [map_lid_maxGenEigenspace,
+    restrictScalars_primaryComponent_ker_eq_maxGenCharSpace χ χ.fg_ker_of_finiteType,
+    maxGenCharSpace_eq_biInf_of_adjoin_eq_top _ (fun a b ↦ (Commute.all a b).map _) hs]
 
 end Def
 

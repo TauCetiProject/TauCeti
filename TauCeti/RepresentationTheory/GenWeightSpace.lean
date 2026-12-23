@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.PrimaryComponent
 public import TauCeti.RepresentationTheory.BaseChange.AsModule
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.MonoidAlgebra.Adjoin
+import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Basic
@@ -54,14 +55,17 @@ it, acting by translation on a space of functions.
   `Representation.genWeightSpace_le_comap`: intertwining maps preserve generalized weight spaces,
   and so does the action of `Z`.
 * `Representation.map_lid_genWeightSpace`,
-  `Representation.map_lid_genWeightSpace_eq_biInf_of_closure_eq_top`: the generalized weight space
-  in `V` itself, for a character with values in `R`.
+  `Representation.map_lid_genWeightSpace_eq_biInf_of_closure_eq_top`,
+  `Representation.map_lid_genWeightSpace_eq_biInf_of_subgroupClosure_eq_top`: the generalized weight
+  space in `V` itself, for a character with values in `R`.
 * `Representation.iSupIndep_genWeightSpace`: if `S` is a domain and `S ⊗[R] V` is torsion-free over
   `S`, the generalized weight spaces of distinct characters are independent.
 * `Representation.isInternal_genWeightSpace`,
+  `Representation.isInternal_genWeightSpace_of_subgroupClosure_eq_top`,
   `Representation.isInternal_genWeightSpace_of_isAlgClosed`: if `S` is a field, `S ⊗[R] V` is
-  finite-dimensional and generators of `Z` act triangularizably on it, which is automatic for `S`
-  algebraically closed, then `S ⊗[R] V` is the direct sum of the generalized weight spaces.
+  finite-dimensional and generators of the monoid, or of the group, `Z` act triangularizably on it,
+  which is automatic for `S` algebraically closed, then `S ⊗[R] V` is the direct sum of the
+  generalized weight spaces.
 * `Representation.genWeightSpace_algebraMap_comp`: generalized weight spaces commute with extension
   of the coefficients `S → T` for `T` projective over `S`.
 * `Representation.genWeightSpace_algebraMap_comp_of_flat`: the same for `T` flat over `S` and `Z`
@@ -349,6 +353,36 @@ theorem genWeightSpace_eq_biInf_of_subgroupClosure_eq_top_of_isNoetherian
   rw [ρ.genWeightSpace_eq_biInf_of_closure_eq_top_of_isNoetherian c (s := s ∪ s⁻¹)
     (by rw [← Subgroup.closure_toSubmonoid, hs, Subgroup.top_toSubmonoid]),
     biInf_genEigenspace_union_inv]
+
+/-- For a finitely generated commutative group `Z` and a character with values in the base ring `R`,
+the generalized weight space of `c` corresponds, under `R ⊗[R] V ≃ V`, to the intersection, over any
+set of generators `z` of the group `Z`, of the maximal generalized eigenspaces of `ρ z` for
+`c z`. -/
+theorem map_lid_genWeightSpace_eq_biInf_of_subgroupClosure_eq_top {R V : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] (ρ : Representation R Z V) [IsMulFG Z] (c : Z →* R) {s : Set Z}
+    (hs : Subgroup.closure s = ⊤) :
+    (ρ.genWeightSpace c).map (_root_.TensorProduct.lid R V).toLinearMap =
+      ⨅ z ∈ s, End.maxGenEigenspace (ρ z) (c z) := by
+  rw [ρ.genWeightSpace_eq_biInf_of_subgroupClosure_eq_top c hs]
+  exact ρ.map_lid_biInf_genEigenspace_baseChange c s ⊤
+
+/-- Let `K` be a field such that `K ⊗[R] V` is finite-dimensional. If the elements of a set of
+generators of the commutative group `Z` act triangularizably on `K ⊗[R] V`, then `K ⊗[R] V` is the
+internal direct sum of the generalized weight spaces of the characters `Z →* K`. -/
+theorem isInternal_genWeightSpace_of_subgroupClosure_eq_top {K : Type*} [Field K] [Algebra R K]
+    [FiniteDimensional K (K ⊗[R] V)] [DecidableEq (Z →* K)] {s : Set Z}
+    (hs : Subgroup.closure s = ⊤)
+    (htri : ∀ z ∈ s, ⨆ μ, End.maxGenEigenspace (ρ.baseChange K z) μ = ⊤) :
+    DirectSum.IsInternal fun c : Z →* K ↦ ρ.genWeightSpace c := by
+  refine ρ.isInternal_genWeightSpace (s := s ∪ s⁻¹)
+    (by rw [← Subgroup.closure_toSubmonoid, hs, Subgroup.top_toSubmonoid]) ?_
+  rintro z (hz | hz)
+  · exact htri z hz
+  · have h := LinearMap.GeneralLinearGroup.iSup_maxGenEigenspace_inv
+      (MonoidHom.toHomUnits (ρ.baseChange K) z)
+    rw [← map_inv, MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits] at h
+    rw [← h]
+    exact htri z⁻¹ (Set.mem_inv.mp hz)
 
 end Group
 
