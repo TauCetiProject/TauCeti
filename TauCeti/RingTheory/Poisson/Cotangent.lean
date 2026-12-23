@@ -189,7 +189,7 @@ theorem koszulBracket_D_left (a : A) (β : Ω[A⁄R]) :
     map_neg]
   abel
 
--- With low priority, `simp` first uses the rules for `[da, db]` and `[a α, β]`, which keep the
+-- With low priority, `simp` first uses the rules for `[da, β]` and `[a α, β]`, which keep the
 -- order of the arguments.
 /-- The bracket with an exact differential `db` on the right is minus the Lie derivative along
 `{b, ·}`. -/
@@ -200,7 +200,6 @@ theorem koszulBracket_D_right (α : Ω[A⁄R]) (b : A) :
   rw [← koszulBracket_skew, koszulBracket_D_left]
 
 /-- The bracket of exact differentials is `[da, db] = d{a, b}`. -/
-@[simp]
 theorem koszulBracket_D_D (a b : A) : π.koszulBracket (D R A a) (D R A b) = D R A (π a b) := by
   rw [koszulBracket_D_left, Derivation.kaehlerLieDeriv_D]
 
