@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Quaternion.NormForm
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.Basic
@@ -14,6 +15,7 @@ import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.Quaternion.BaseChange
 import TauCeti.Algebra.Quaternion.Map
 import TauCeti.Algebra.Quaternion.SymbolEquiv
+import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
 # Quaternion algebras at real embeddings
@@ -31,7 +33,13 @@ algebra `ℍ[K,a,b]` is Hamilton at every real embedding exactly when `a` and `b
 each of them (`isHamiltonAtAllRealEmbeddings_iff_forall_neg`), and its norm form is then positive
 definite at every real embedding (`IsHamiltonAtAllRealEmbeddings.posDef_normForm`). At a single
 ring homomorphism `σ` making `a` and `b` negative, every nonzero quaternion has reduced norm
-positive under `σ` (`map_normForm_pos_of_neg`).
+positive under `σ` (`map_normForm_pos_of_neg`). If instead `a` or `b` is positive under `σ`, some
+quaternion has negative reduced norm under `σ` (`RingHom.exists_map_normForm_neg_of_pos`).
+
+These two cases determine the reduced norms of units over an ordered real closed field `K`. Every
+nonzero element of `K` is one when `a` or `b` is positive
+(`range_units_map_normFormMonoidHom_eq_top_of_pos_or_pos`), and exactly the positive elements are
+when `a` and `b` are negative (`range_units_map_normFormMonoidHom_eq_posSubgroup_of_neg`).
 -/
 
 public section
@@ -83,7 +91,7 @@ theorem nonempty_algEquiv_quaternion_iff {x y : ℝ} :
   constructor
   · rintro ⟨e⟩
     -- `ℍ[ℝ,x,y]` embeds in the division ring `ℍ[ℝ]`, so it has no zero divisors.
-    have : IsDomain ℍ[ℝ,x,y] := e.toRingEquiv.isDomain
+    have : IsDomain ℍ[ℝ,x,y] := e.toRingEquiv.toMulEquiv.isDomain
     -- A square root `s` of a nonnegative parameter gives `(s + i)(s - i) = 0` or
     -- `(s + j)(s - j) = 0`.
     by_contra hneg
@@ -132,16 +140,6 @@ theorem map_normForm_pos_of_neg {S : Type*} [CommRing S] [LinearOrder S] [IsStri
   exact _root_.QuaternionAlgebra.posDef_normForm_of_neg ha hb _ fun hx' ↦ hx <| by
     simpa [QuaternionAlgebra.ext_iff] using hx'
 
-/-- If `a` or `b` becomes positive under a ring homomorphism `σ` from a field to a strictly ordered
-commutative ring, then some element of `ℍ[K,a,b]` has reduced norm negative under `σ`: the norms of
-`i` and `j` are `-a` and `-b`. -/
-theorem exists_map_normForm_neg_of_pos {S : Type*} [CommRing S] [LinearOrder S]
-    [IsStrictOrderedRing S] {a b : K} (σ : K →+* S) (h : 0 < σ a ∨ 0 < σ b) :
-    ∃ x : ℍ[K,a,b], σ (_root_.QuaternionAlgebra.normForm a 0 b x) < 0 := by
-  rcases h with h | h
-  · exact ⟨⟨0, 1, 0, 0⟩, by simpa [_root_.QuaternionAlgebra.normForm_apply_coordinates] using h⟩
-  · exact ⟨⟨0, 0, 1, 0⟩, by simpa [_root_.QuaternionAlgebra.normForm_apply_coordinates] using h⟩
-
 /-- If `ℍ[K,a,b]` is Hamilton at every real embedding `σ`, then every nonzero element has reduced
 norm positive under `σ`. -/
 theorem IsHamiltonAtAllRealEmbeddings.normForm_pos {a b : K}
@@ -149,5 +147,47 @@ theorem IsHamiltonAtAllRealEmbeddings.normForm_pos {a b : K}
     0 < σ (_root_.QuaternionAlgebra.normForm a 0 b x) :=
   map_normForm_pos_of_neg σ (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).1
     (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).2 hx
+
+/-- If `a` or `b` becomes positive under a ring homomorphism `σ` from a commutative ring to a
+strictly ordered commutative ring, then some element of `ℍ[R,a,b]` has reduced norm negative under
+`σ`: the norms of `i` and `j` are `-a` and `-b`. -/
+theorem _root_.RingHom.exists_map_normForm_neg_of_pos {R S : Type*} [CommRing R] [CommRing S]
+    [LinearOrder S] [IsStrictOrderedRing S] {a b : R} (σ : R →+* S) (h : 0 < σ a ∨ 0 < σ b) :
+    ∃ x : ℍ[R,a,b], σ (_root_.QuaternionAlgebra.normForm a 0 b x) < 0 := by
+  rcases h with h | h
+  · exact ⟨⟨0, 1, 0, 0⟩, by simpa [_root_.QuaternionAlgebra.normForm_apply_coordinates] using h⟩
+  · exact ⟨⟨0, 0, 1, 0⟩, by simpa [_root_.QuaternionAlgebra.normForm_apply_coordinates] using h⟩
+
+section RealClosed
+
+variable [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] {a b : K}
+
+/-- If `a` or `b` is positive in an ordered real closed field `K`, then every nonzero element of `K`
+is the norm of a unit of `ℍ[K,a,b]`. -/
+theorem range_units_map_normFormMonoidHom_eq_top_of_pos_or_pos (h : 0 < a ∨ 0 < b) :
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a 0 b)).range = ⊤ := by
+  obtain ⟨x, hx⟩ := (RingHom.id K).exists_map_normForm_neg_of_pos h
+  refine eq_top_iff.mpr fun u _ ↦ ?_
+  rw [_root_.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff,
+    ← QuadraticMap.represents_iff]
+  exact _root_.QuadraticForm.represents_of_apply_pos_of_apply_neg _ (u := 1) (v := x) (by simp)
+    (by simpa using hx) _
+
+/-- If `a` and `b` are negative in an ordered real closed field `K`, then the norms of the units of
+`ℍ[K,a,b]` are exactly the positive elements of `K`. -/
+theorem range_units_map_normFormMonoidHom_eq_posSubgroup_of_neg (ha : a < 0) (hb : b < 0) :
+    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a 0 b)).range =
+      Units.posSubgroup K := by
+  ext u
+  rw [_root_.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff, Units.mem_posSubgroup]
+  refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hu ↦ ?_⟩
+  · rw [← hx]
+    refine _root_.QuaternionAlgebra.posDef_normForm_of_neg ha hb x ?_
+    rintro rfl
+    exact u.ne_zero (by simpa using hx.symm)
+  · obtain ⟨r, hr⟩ := IsSquare.of_nonneg hu.le
+    exact ⟨(r : ℍ[K,a,b]), by rw [_root_.QuaternionAlgebra.normForm_coe, hr, pow_two]⟩
+
+end RealClosed
 
 end TauCeti.QuaternionAlgebra

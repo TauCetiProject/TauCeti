@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Subring.Units
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.Quaternion.Definite
-import TauCeti.LinearAlgebra.QuadraticForm.Complex
-import TauCeti.LinearAlgebra.QuadraticForm.Real
-import TauCeti.NumberTheory.LocalField.QuadraticForm.Representation
+import TauCeti.NumberTheory.LocalField.Quaternion.NormImage
 import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # The image of the reduced norm of a quaternion algebra over a number field
@@ -33,17 +29,20 @@ scalar then leaves only the conditions at the real places.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff_forall_isRamifiedAtReal`:
+* `mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal`, in the namespace
+  `TauCeti.QuaternionAlgebra`:
   `c ∈ Fˣ` is the norm of a unit of `ℍ[F,a,b]` if and only if it is positive at every real place at
   which `ℍ[F,a,b]` is ramified.
 * `TauCeti.QuaternionNorms.nrd_image`: the same in terms of the real embeddings of `F` and the signs
   of `a` and `b`.
-* `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atFinitePlace_eq_top`,
+* `Units.range_units_map_normFormMonoidHom_atFinitePlace_eq_top`,
   `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atRealPlace_eq_top`,
   `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup`: the
   image at a finite place, at an unramified real place and at a ramified real place.
-* `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`: the image
-  over an algebraically closed field, which covers the complex places.
+
+The complex places are covered by
+`QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`, which holds over every
+algebraically closed field.
 
 ## References
 
@@ -60,60 +59,6 @@ open scoped Quaternion
 
 namespace TauCeti.QuaternionAlgebra
 
-section Local
-
-/-- Over an algebraically closed field every nonzero element is the norm of a unit of a quaternion
-algebra. This is the case of a complex place. -/
-theorem range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed {K : Type*} [Field K]
-    [IsAlgClosed K] (c₁ c₂ c₃ : K) :
-    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom c₁ c₂ c₃)).range = ⊤ := by
-  have h0 : _root_.QuaternionAlgebra.normForm c₁ c₂ c₃ ≠ 0 := fun h ↦ one_ne_zero <|
-    (_root_.QuaternionAlgebra.normForm_one c₁ c₂ c₃).symm.trans (DFunLike.congr_fun h 1)
-  refine eq_top_iff.mpr fun u _ ↦ ?_
-  rw [_root_.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff,
-    ← QuadraticMap.represents_iff]
-  exact _root_.QuadraticForm.represents_of_ne_zero_of_isAlgClosed h0 _
-
-/-- Over a nonarchimedean local field in which `2` is invertible, every nonzero element is the norm
-of a unit of `ℍ[K,a,b]`, whether the algebra is split or not. -/
-theorem range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField {K : Type*} [Field K]
-    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Invertible (2 : K)]
-    (a b : Kˣ) :
-    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom (a : K) 0 (b : K))).range = ⊤ := by
-  refine eq_top_iff.mpr fun u _ ↦ ?_
-  rw [_root_.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff,
-    ← QuadraticMap.represents_iff, ← QuadraticMap.mem_unitValueSet]
-  exact _root_.QuadraticForm.mem_unitValueSet_of_four_le_finrank _
-    ((_root_.QuaternionAlgebra.nondegenerate_normForm_iff _ _).mpr
-      ⟨a.isUnit.isRegular, b.isUnit.isRegular⟩)
-    (_root_.QuaternionAlgebra.finrank_eq_four _ _ _).ge u
-
-/-- If `a` or `b` is positive, then every nonzero real number is the norm of a unit of
-`ℍ[ℝ,a,b]`. -/
-theorem range_units_map_normFormMonoidHom_real_eq_top {a b : ℝ} (h : 0 < a ∨ 0 < b) :
-    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a 0 b)).range = ⊤ := by
-  obtain ⟨x, hx⟩ := exists_map_normForm_neg_of_pos (RingHom.id ℝ) h
-  refine eq_top_iff.mpr fun u _ ↦ ?_
-  rw [_root_.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff,
-    ← QuadraticMap.represents_iff]
-  exact _root_.QuadraticForm.represents_of_apply_pos_of_apply_neg _ (u := 1) (by simp) hx _
-
-/-- If `a` and `b` are negative, then the norms of the units of `ℍ[ℝ,a,b]` are exactly the positive
-real numbers. -/
-theorem range_units_map_normFormMonoidHom_real_eq_posSubgroup {a b : ℝ} (ha : a < 0) (hb : b < 0) :
-    (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom a 0 b)).range =
-      Units.posSubgroup ℝ := by
-  ext u
-  rw [_root_.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff, Units.mem_posSubgroup]
-  refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hu ↦ ⟨((√(u : ℝ) : ℝ) : ℍ[ℝ,a,b]), ?_⟩⟩
-  · rw [← hx]
-    refine _root_.QuaternionAlgebra.posDef_normForm_of_neg ha hb x ?_
-    rintro rfl
-    exact u.ne_zero (by simpa using hx.symm)
-  · rw [_root_.QuaternionAlgebra.normForm_coe, Real.sq_sqrt hu.le]
-
-end Local
-
 variable {F : Type*} [Field F] {a b : Fˣ}
 
 /-- At a real place at which `ℍ[F,a,b]` is unramified, every nonzero real number is the norm of a
@@ -123,7 +68,8 @@ theorem range_units_map_normFormMonoidHom_atRealPlace_eq_top
     (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
       (embedding_of_isReal w.property (a : F)) 0
       (embedding_of_isReal w.property (b : F)))).range = ⊤ :=
-  range_units_map_normFormMonoidHom_real_eq_top (not_isRamifiedAtReal_iff_pos_or_pos.mp hw)
+  range_units_map_normFormMonoidHom_eq_top_of_pos_or_pos
+    (not_isRamifiedAtReal_iff_pos_or_pos.mp hw)
 
 /-- At a real place at which `ℍ[F,a,b]` is ramified, the norms of the units of the localized algebra
 are exactly the positive real numbers. -/
@@ -132,14 +78,14 @@ theorem range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup
     (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
       (embedding_of_isReal w.property (a : F)) 0
       (embedding_of_isReal w.property (b : F)))).range = Units.posSubgroup ℝ :=
-  range_units_map_normFormMonoidHom_real_eq_posSubgroup (isRamifiedAtReal_iff.mp hw).1
+  range_units_map_normFormMonoidHom_eq_posSubgroup_of_neg (isRamifiedAtReal_iff.mp hw).1
     (isRamifiedAtReal_iff.mp hw).2
 
 variable [NumberField F]
 
 /-- At every finite place `v`, ramified or not, every nonzero element of the completion `F_v` is the
 norm of a unit of `ℍ[F_v,a,b]`. -/
-theorem range_units_map_normFormMonoidHom_atFinitePlace_eq_top (a b : Fˣ)
+theorem _root_.Units.range_units_map_normFormMonoidHom_atFinitePlace_eq_top (a b : Fˣ)
     (v : HeightOneSpectrum (𝓞 F)) :
     (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
       (algebraMap F (v.adicCompletion F) (a : F)) 0
@@ -147,12 +93,12 @@ theorem range_units_map_normFormMonoidHom_atFinitePlace_eq_top (a b : Fˣ)
   let : Invertible (2 : v.adicCompletion F) := invertibleOfNonzero two_ne_zero
   let : Finite (𝓞 F ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   rw [← v.unitAtFinitePlace_apply a, ← v.unitAtFinitePlace_apply b]
-  exact range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField _ _
+  exact Units.range_units_map_normFormMonoidHom_eq_top_of_isNonarchimedeanLocalField _ _
 
 /-- **The norm theorem of Hasse, Schilling and Maass** for quaternion algebras. A nonzero element
 `c` of a number field `F` is the reduced norm of a unit of `ℍ[F,a,b]` if and only if `c` is positive
 at every real place at which `ℍ[F,a,b]` is ramified. -/
-theorem mem_range_units_map_normFormMonoidHom_iff_forall_isRamifiedAtReal {c : Fˣ} :
+theorem mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal {c : Fˣ} :
     c ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom (a : F) 0 (b : F))).range ↔
       ∀ w : {w : InfinitePlace F // w.IsReal},
         IsRamifiedAtReal a b w → 0 < embedding_of_isReal w.property (c : F) := by
@@ -187,7 +133,7 @@ theorem mem_range_units_map_normFormMonoidHom_iff_forall_isRamifiedAtReal {c : F
     · refine ((QuadraticMap.represents_iff _ _).mpr ⟨u, hu⟩).of_isSquare_div one_ne_zero ?_
       rw [div_one, Real.isSquare_iff]
       exact (h w hw).le
-    · obtain ⟨x, hx⟩ := exists_map_normForm_neg_of_pos (embedding_of_isReal w.property)
+    · obtain ⟨x, hx⟩ := (embedding_of_isReal w.property).exists_map_normForm_neg_of_pos
         (not_isRamifiedAtReal_iff_pos_or_pos.mp hw)
       obtain ⟨y, hy⟩ := (QuadraticMap.represents_iff _ _).mp ((hrep x).atRealPlace w)
       exact _root_.QuadraticForm.represents_of_apply_pos_of_apply_neg _
@@ -212,7 +158,7 @@ theorem nrd_image {F : Type*} [Field F] [NumberField F] {a b : F} (ha : a ≠ 0)
     lift b to Fˣ using hb.isUnit
     lift c to Fˣ using hc.isUnit
     obtain ⟨x, hx⟩ :=
-      QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff_forall_isRamifiedAtReal.mpr
+      QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_iff_forall_pos_of_isRamifiedAtReal.mpr
         fun w hw ↦ h _ (QuaternionAlgebra.isRamifiedAtReal_iff.mp hw).1
           (QuaternionAlgebra.isRamifiedAtReal_iff.mp hw).2
     exact ⟨x, by simpa using congrArg Units.val hx⟩

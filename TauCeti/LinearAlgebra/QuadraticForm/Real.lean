@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Real
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Real.Sqrt
@@ -12,7 +13,6 @@ import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Standard
 public import TauCeti.Data.SignType.Cardinality
 public import TauCeti.LinearAlgebra.QuadraticForm.Isometry
-public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.UInvariant
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
@@ -40,8 +40,8 @@ criteria for real orthogonal groups with the usual order-theoretic notion of def
 
 * `QuadraticForm.anisotropic_iff_posDef_or_negDef`: real anisotropic forms are exactly the
   positive and negative definite forms, including forms on the zero space.
-* `QuadraticForm.represents_of_apply_pos_of_apply_neg`: a real form that takes a positive and a
-  negative value represents every real number.
+* `QuadraticForm.represents_of_apply_pos_of_apply_neg`: over an ordered real closed field, a form
+  that takes a positive and a negative value represents every scalar.
 * `QuadraticMap.Anisotropic.isSquare_inv_mul_inv`: for an anisotropic real form, the product of
   the inverse values of two vectors is a real square.
 * `QuadraticForm.anisotropic_iff_sigNeg_eq_zero_or_sigPos_eq_zero`: a real form with trivial
@@ -159,19 +159,21 @@ end QuadraticMap
 
 namespace QuadraticForm
 
+/-- Over an ordered real closed field, a quadratic form that takes a positive value and a negative
+value represents every scalar. -/
+theorem represents_of_apply_pos_of_apply_neg {K M : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [IsRealClosed K] [AddCommMonoid M] [Module K M]
+    (Q : _root_.QuadraticForm K M) {u v : M} (hu : 0 < Q u) (hv : Q v < 0) (a : K) :
+    QuadraticMap.Represents Q a := by
+  rcases le_total 0 a with ha | ha
+  · exact ((QuadraticMap.represents_iff Q _).mpr ⟨u, rfl⟩).of_isSquare_div hu.ne'
+      (.of_nonneg (div_nonneg ha hu.le))
+  · exact ((QuadraticMap.represents_iff Q _).mpr ⟨v, rfl⟩).of_isSquare_div hv.ne
+      (.of_nonneg (div_nonneg_of_nonpos ha hv.le))
+
 section Definiteness
 
 variable {M : Type*} [AddCommGroup M] [Module ℝ M]
-
-/-- A real quadratic form that takes a positive value and a negative value represents every real
-number. -/
-theorem represents_of_apply_pos_of_apply_neg (Q : _root_.QuadraticForm ℝ M) {u v : M}
-    (hu : 0 < Q u) (hv : Q v < 0) (a : ℝ) : QuadraticMap.Represents Q a := by
-  rcases le_total 0 a with ha | ha
-  · exact ((QuadraticMap.represents_iff Q _).mpr ⟨u, rfl⟩).of_isSquare_div hu.ne'
-      (Real.isSquare_iff.mpr (div_nonneg ha hu.le))
-  · exact ((QuadraticMap.represents_iff Q _).mpr ⟨v, rfl⟩).of_isSquare_div hv.ne
-      (Real.isSquare_iff.mpr (div_nonneg_of_nonpos ha hv.le))
 
 /-- A real quadratic form is anisotropic if and only if it is positive or negative definite.
 No finite-dimensionality assumption is needed; on the zero space both alternatives hold. -/
