@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Assoc
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Functors
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
 
 /-!
 # Commutative and associative algebra objects
@@ -39,16 +38,17 @@ isomorphism (`SSet.InfinityOperad.functors.eq_top_of_leftFibration`,
 * `SSet.InfinityOperad.commAlgebras.restrict q g`: for any `g : O^⊗ ⟶ N(Fin_*)`, the restriction
   `CAlg(C) ⟶ Fun_{N(Fin_*)}(O^⊗, C^⊗)` of commutative algebra objects to maps of `∞`-operads
   from `g` to `q`, precomposition with `g`. Through `SSet.InfinityOperad.algebras.ofIsPullback` it
-  gives the `O`-algebras underlying commutative algebra objects.
+  gives, when `q` is an inner fibration, the `O`-algebras underlying commutative algebra objects.
 * `SSet.InfinityOperad.assocAlgebras p`: the associative algebra objects `Alg(C)` of a monoidal
   quasicategory `p : C^⊗ ⟶ N(Assoc^⊗)`, the algebras over the associative `∞`-operad in the
   sense of `SSet.InfinityOperad.algebras`: the sections of `p` sending every edge over an inert
   map to a `p`-coCartesian edge (`SSet.InfinityOperad.mem_assocAlgebras_obj₀_iff`).
 * `SSet.InfinityOperad.assocAlgebras.forget p`: the forgetful functor `Alg(C) ⟶ C`, evaluation at
   the unique color `⟨1⟩` of the associative `∞`-operad.
-* `SSet.InfinityOperad.commAlgebras.toAssocAlgebras sq`: for the base change `p` of `q` along
-  `N(Assoc^⊗) ⟶ N(Fin_*)`, which is the underlying monoidal quasicategory of `q` when `q` is
-  symmetric monoidal (`SSet.SymmetricMonoidal.monoidalQuasicategory_of_isPullback`), the map
+* `SSet.InfinityOperad.commAlgebras.toAssocAlgebras sq`: for the base change `p` of an inner
+  fibration `q` along `N(Assoc^⊗) ⟶ N(Fin_*)`, which is the underlying monoidal quasicategory of
+  `q` when `q` is symmetric monoidal
+  (`SSet.SymmetricMonoidal.monoidalQuasicategory_of_isPullback`), the map
   `CAlg(C) ⟶ Alg(C)`: `SSet.InfinityOperad.commAlgebras.restrict` along `N(Assoc^⊗) ⟶ N(Fin_*)`
   followed by `SSet.InfinityOperad.algebras.ofIsPullback`. On universal families it is
   restriction along `N(Assoc^⊗) ⟶ N(Fin_*)`
@@ -146,24 +146,19 @@ variable {O : SSet.{u}} (g : O ⟶ nerve FinPointed.{u})
 commutative algebra object, a section `N(Fin_*) ⟶ C^⊗` of `q`, with `g` gives a map of
 `∞`-operads from `g` to `q`, which sends every edge over an inert map to a `q`-coCartesian edge. -/
 noncomputable def restrict : (commAlgebras q : SSet) ⟶ functors g q :=
-  Subcomplex.lift ((commAlgebras q).ι ≫ ihomOver.pre g) ((functors.range_le_iff _).2 fun A ↦
-    ⟨(Hom.toBase g).comp (functors.obj₀Equiv A), by
-      rw [Hom.comp_hom, Hom.toBase_hom, functors.obj₀Equiv_apply_hom, NatTrans.comp_app,
-        ConcreteCategory.comp_apply]
-      exact (ihomOver.obj₀Equiv_pre_app_coe g A.val).symm⟩)
+  algebras.restrict q (Hom.toBase g) (Hom.toBase_hom g)
 
 /-- Restriction of commutative algebra objects is restriction of relative functors along `g`. -/
 @[reassoc (attr := simp)]
 lemma restrict_ι : restrict q g ≫ (functors g q).ι = (commAlgebras q).ι ≫ ihomOver.pre g :=
-  Subcomplex.lift_ι _ _
+  algebras.restrict_ι q (Hom.toBase g) (Hom.toBase_hom g)
 
 /-- Under the universal property, restriction along `g` precomposes the uncurried universal family
 of commutative algebra objects with `g`. -/
 lemma homEquiv_restrict_ι_coe :
     (ihomOver.homEquiv (restrict q g ≫ (functors g q).ι)).val =
-      g ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val := by
-  rw [restrict_ι]
-  exact ihomOver.homEquiv_comp_pre_coe (f := 𝟙 _) _ g
+      g ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val :=
+  algebras.homEquiv_restrict_ι q (Hom.toBase g) (Hom.toBase_hom g)
 
 variable {q} in
 /-- On vertices, the restriction of a commutative algebra object `A` along `g` is the composite of
@@ -174,8 +169,8 @@ lemma obj₀Equiv_restrict_app (A : (commAlgebras q : SSet) _⦋0⦌) :
       (Hom.toBase g).comp (functors.obj₀Equiv A) :=
   Hom.ext (by
     rw [Hom.comp_hom, Hom.toBase_hom, functors.obj₀Equiv_apply_hom, functors.obj₀Equiv_apply_hom,
-      restrict, Subcomplex.lift_app_coe, NatTrans.comp_app, ConcreteCategory.comp_apply]
-    exact ihomOver.obj₀Equiv_pre_app_coe g A.val)
+      ← functorsOver.obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom, restrict,
+      algebras.obj₀Equiv_restrict_app_hom])
 
 end commAlgebras
 
@@ -200,13 +195,7 @@ lemma mem_assocAlgebras_obj₀_iff [InnerFibration p] (s : (coherentSections p :
       ∀ ⦃x y : (nerve Assoc.{u}) _⦋0⦌⦄ (e : Edge x y),
         FinPointed.inert (e.map (nerveMap Assoc.toFinPointed.{u})).edge.hom →
           (e.map (ihomOver.obj₀Equiv s).val).IsCoCartesian p := by
-  rw [assocAlgebras, mem_algebras_obj₀_iff]
-  refine forall₂_congr fun x y ↦ forall_congr' fun e ↦ ?_
-  have hs := coherentSections.map_map_edge_obj₀Equiv s e
-  refine ⟨fun h hi ↦ ?_, fun h he hi ↦ ?_⟩
-  · have he := Assoc.isCoCartesian_of_inert e hi
-    exact (h he hi).of_comp (he.of_edge_eq hs.symm)
-  · exact (h hi).comp (he.of_edge_eq hs.symm)
+  exact mem_algebras_obj₀_iff_of_inert _ p (fun {x y} e h ↦ Assoc.isCoCartesian_of_inert e h) s
 
 namespace assocAlgebras
 
@@ -250,42 +239,41 @@ end assocAlgebras
 namespace commAlgebras
 
 variable {X Y : SSet.{u}} {q : Y ⟶ nerve FinPointed.{u}} {t : X ⟶ Y} {p : X ⟶ nerve Assoc.{u}}
-  (sq : IsPullback t p q (nerveMap Assoc.toFinPointed.{u}))
+  (sq : IsPullback t p q (nerveMap Assoc.toFinPointed.{u})) [InnerFibration q]
 
-/-- **The associative algebra object underlying a commutative one.** For the base change `p` of
-`q : C^⊗ ⟶ N(Fin_*)` along `N(Assoc^⊗) ⟶ N(Fin_*)`, which is the underlying monoidal quasicategory
-of `q` when `q` is symmetric monoidal, the map `CAlg(C) ⟶ Alg(C)` restricting a commutative algebra
-object along `N(Assoc^⊗) ⟶ N(Fin_*)` and lifting the restriction to
-`C^⊗ ×_{N(Fin_*)} N(Assoc^⊗)`. -/
+/-- **The associative algebra object underlying a commutative one.** For the base change `p` of an
+inner fibration `q : C^⊗ ⟶ N(Fin_*)` along `N(Assoc^⊗) ⟶ N(Fin_*)`, which is the underlying
+monoidal quasicategory of `q` when `q` is symmetric monoidal, the map `CAlg(C) ⟶ Alg(C)`
+restricting a commutative algebra object along `N(Assoc^⊗) ⟶ N(Fin_*)` and lifting the
+restriction to `C^⊗ ×_{N(Fin_*)} N(Assoc^⊗)`. -/
 noncomputable def toAssocAlgebras :
     (commAlgebras q : SSet) ⟶ assocAlgebras p :=
-  restrict q (nerveMap Assoc.toFinPointed.{u}) ≫ algebras.ofIsPullback sq
+  algebras.restrictToPullback (Hom.toBase _) (Hom.toBase_hom _) sq
 
 /-- The restriction to associative algebra objects is the restriction along
 `N(Assoc^⊗) ⟶ N(Fin_*)` followed by the identification of maps of `∞`-operads into `q` with
 algebras in its base change. -/
 lemma toAssocAlgebras_def :
     toAssocAlgebras sq =
-      restrict q (nerveMap Assoc.toFinPointed.{u}) ≫ algebras.ofIsPullback sq :=
-  (rfl)
+      restrict q (nerveMap Assoc.toFinPointed.{u}) ≫
+        algebras.ofIsPullback (Hom.toBase _) (Hom.toBase_hom _) sq :=
+  algebras.restrictToPullback_def _ _ sq
 
 /-- On vertices, the associative algebra object underlying a commutative algebra object `A` lifts
 the restriction of `A` along `N(Assoc^⊗) ⟶ N(Fin_*)`. -/
 lemma obj₀Equiv_toAssocAlgebras_app_hom_comp (A : (commAlgebras q : SSet) _⦋0⦌) :
     (functorsOver.obj₀Equiv ((toAssocAlgebras sq).app _ A)).hom ≫ t =
       nerveMap Assoc.toFinPointed.{u} ≫ (functors.obj₀Equiv A).hom := by
-  rw [toAssocAlgebras_def, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    algebras.obj₀Equiv_ofIsPullback_app_hom_comp, functorsOver.obj₀Equiv_apply_hom,
-    ← functors.obj₀Equiv_apply_hom, obj₀Equiv_restrict_app, Hom.comp_hom, Hom.toBase_hom]
+  rw [functors.obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom]
+  exact algebras.obj₀Equiv_restrictToPullback_app_hom_comp _ (Hom.toBase_hom _) sq A
 
 /-- Under the universal property, the associative algebra objects underlying the universal family
 of commutative algebra objects, followed by the projection `C^⊗ ×_{N(Fin_*)} N(Assoc^⊗) ⟶ C^⊗`,
 are its restriction along `N(Assoc^⊗) ⟶ N(Fin_*)`. -/
 lemma homEquiv_toAssocAlgebras_ι_coe_comp :
     (ihomOver.homEquiv (toAssocAlgebras sq ≫ (assocAlgebras p).ι)).val ≫ t =
-      nerveMap Assoc.toFinPointed.{u} ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val := by
-  rw [toAssocAlgebras_def, Category.assoc, algebras.homEquiv_comp_ofIsPullback_ι_coe_comp,
-    homEquiv_restrict_ι_coe]
+      nerveMap Assoc.toFinPointed.{u} ▷ _ ≫ (ihomOver.homEquiv (commAlgebras q).ι).val :=
+  algebras.homEquiv_restrictToPullback_ι_comp _ (Hom.toBase_hom _) sq
 
 /-- **The restriction to associative algebra objects commutes with the forgetful functors**: the
 underlying object of the associative algebra object of `A` is the underlying object of `A`, through

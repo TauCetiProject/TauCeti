@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
+public import TauCeti.Probability.Determinantal.PointProcess
 import TauCeti.MeasureTheory.Integral.Exp.TailL2
+import TauCeti.Probability.Determinantal.GeneratingFunction
 
 /-!
 # The Tracy–Widom distribution function `F₂`
@@ -52,6 +54,10 @@ this gives:
 * `TauCeti.hasSum_tracyWidomTwo`: convergence of Fredholm's series for `F₂(s)`.
 * `TauCeti.continuous_tracyWidomTwo`: `F₂` is continuous.
 * `TauCeti.tendsto_tracyWidomTwo_atTop`: `F₂(s) → 1` as `s → ∞`.
+* `TauCeti.tendsto_fredholmDet_airyKernel_Ioc`: `F₂(s)` is the limit of the Fredholm determinants
+  of the Airy kernel on `(s, R]` as `R → ∞`.
+* `TauCeti.IsDeterminantal.measureReal_count_Ioi_eq_zero_eq_tracyWidomTwo`: `F₂(s)` is the
+  probability that a determinantal point process with the Airy kernel has no point in `(s, ∞)`.
 
 ## References
 
@@ -147,5 +153,61 @@ theorem tendsto_tracyWidomTwo_atTop : Tendsto tracyWidomTwo atTop (𝓝 1) := by
   rw [Measure.restrict_empty, fredholmDet_zero_measure] at h
   exact h.congr' ((eventually_ge_atTop 0).mono fun s hs ↦
     (tracyWidomTwo_eq_fredholmDet_restrict_Ioi hs).symm)
+
+/-- **`F₂` as a limit of Fredholm determinants on bounded windows**: the Fredholm determinant of
+the Airy kernel on `(s, R]` tends to `F₂(s)` as `R → ∞`. -/
+theorem tendsto_fredholmDet_airyKernel_Ioc (s : ℝ) :
+    Tendsto (fun R ↦ fredholmDet airyKernel (volume.restrict (Ioc s R))) atTop
+      (𝓝 (tracyWidomTwo s)) := by
+  obtain ⟨C, hC⟩ := exists_norm_airyKernel_le_mul s
+  -- Every point of `(s, ∞)` eventually lies in `(s, R]`.
+  have hlim : ∀ᵐ x ∂volume.restrict (Ioi s), ∀ᶠ R in atTop, x ∈ Ioc s R ↔ x ∈ Ioi s :=
+    ae_of_all _ fun x ↦ (eventually_ge_atTop x).mono fun R hR ↦ and_iff_left hR
+  have h := tendsto_fredholmDet_restrict_of_norm_le_mul (.of_forall fun R ↦ measurableSet_Ioc)
+    measurableSet_Ioi continuous_airyKernel.measurable (by fun_prop)
+    (by simpa only [neg_mul, one_mul] using lintegral_Ioi_toNNReal_exp_neg_mul_sq_ne_top one_pos s)
+    (ae_restrict_mem measurableSet_Ioi) hC hlim
+  simpa only [Measure.restrict_restrict measurableSet_Ioc, Measure.restrict_restrict
+    measurableSet_Ioi, inter_self, inter_eq_left.2 Ioc_subset_Ioi_self, ← tracyWidomTwo_def] using h
+
+/-- **The gap probability of the Airy point process on a half-line**: a determinantal point
+process with the Airy kernel and Lebesgue reference measure has no point in `(s, ∞)` with
+probability `F₂(s)`. -/
+theorem IsDeterminantal.measureReal_count_Ioi_eq_zero_eq_tracyWidomTwo {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → PointMeasure ℝ}
+    (h : IsDeterminantal P N airyKernel volume) (s : ℝ) :
+    P.real {ω | (N ω).count (Ioi s) = 0} = tracyWidomTwo s := by
+  have := h.isProbabilityMeasure
+  have hK : IsAEPSDKernel airyKernel volume := isAEPSDKernel_iff.2 fun n ↦
+    ae_of_all _ fun x ↦ posSemidef_airyKernel.submatrix x
+  have hgap (R : ℝ) : P.real {ω | (N ω).count (Ioc s R) = 0} =
+      fredholmDet airyKernel (volume.restrict (Ioc s R)) := by
+    have hc : IsCompact (closure (Ioc s R)) :=
+      isCompact_Icc.of_isClosed_subset isClosed_closure
+        (closure_minimal Ioc_subset_Icc_self isClosed_Icc)
+    refine h.measureReal_count_eq_zero_eq_fredholmDet (𝕜 := ℝ) hK measurableSet_Ioc hc ?_
+    exact ((integrableOn_airyKernel_self_Ioi s).mono_set Ioc_subset_Ioi_self).lintegral_lt_top.ne
+  -- `N` has no point in `(s, ∞)` exactly when it has none in any `(s, R]`.
+  have hinter : {ω | (N ω).count (Ioi s) = 0} = ⋂ R : ℝ, {ω | (N ω).count (Ioc s R) = 0} := by
+    ext ω
+    have hU : Ioi s = ⋃ n : ℕ, Ioc s (n : ℝ) := by
+      ext x
+      simp [exists_nat_ge x]
+    simp only [mem_ofPred_eq, mem_iInter, PointMeasure.count_eq_zero_iff]
+    refine ⟨fun h R ↦ measure_mono_null Ioc_subset_Ioi_self h, fun h ↦ ?_⟩
+    rw [hU]
+    exact measure_iUnion_null fun n ↦ h n
+  have hanti : Antitone fun R : ℝ ↦ {ω | (N ω).count (Ioc s R) = 0} := fun R R' hR ω hω ↦ by
+    simp only [mem_ofPred_eq, PointMeasure.count_eq_zero_iff] at hω ⊢
+    exact measure_mono_null (Ioc_subset_Ioc_right hR) hω
+  have hmeas (R : ℝ) : MeasurableSet {ω | (N ω).count (Ioc s R) = 0} :=
+    measurableSet_eq_fun ((PointMeasure.measurable_count measurableSet_Ioc).comp h.measurable)
+      measurable_const
+  have hlim := (ENNReal.tendsto_toReal (measure_ne_top P _)).comp
+    (tendsto_measure_iInter_atTop (fun R ↦ (hmeas R).nullMeasurableSet) hanti
+      ⟨0, measure_ne_top P _⟩)
+  rw [← hinter] at hlim
+  exact tendsto_nhds_unique hlim
+    ((tendsto_fredholmDet_airyKernel_Ioc s).congr fun R ↦ (hgap R).symm)
 
 end TauCeti

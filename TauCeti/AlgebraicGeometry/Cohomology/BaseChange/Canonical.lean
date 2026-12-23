@@ -8,14 +8,18 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Canonical base change for cohomology
 
-`cohomologyBaseChange` extends pullback to `R' ⊗_R Hⁿ(X, M) →ₗ[R'] Hⁿ(Y, g^* M)`.
+For any commuting square over `Spec R' ⟶ Spec R`, `cohomologyBaseChange` extends pullback
+to `R' ⊗_R Hⁿ(X, M) →ₗ[R'] Hⁿ(Y, g^* M)`.
 It is natural, commutes with connecting maps, and in degree zero agrees with scalar extension
-of pullback on global sections.
+of pullback on global sections. On an open `U`, `cohomologyOnBaseChange` extends pullback to
+`R' ⊗_R Hⁿ(U, M) →ₗ[R'] Hⁿ(g⁻¹ U, g^* M)`. These maps commute with restriction and the
+Mayer-Vietoris connecting maps. On the top open this recovers the whole-scheme map via
+`cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange`.
 
 ## References
 
@@ -34,26 +38,16 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
   {g : Y ⟶ X}
-  (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+  (H : CommSq g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
 
-include H in
-/-- The pullback map on cohomology along the base change `g` is `R`-linear, for the action of `R`
-on the target through `algebraMap R R'`. -/
-private lemma cohomologyPullback_base_smul (M : X.Modules) (n : ℕ) (r : R)
-    (x : Cohomology M n) :
-    g.cohomologyPullback M n (r • x) = algebraMap R R' r • g.cohomologyPullback M n x := by
-  rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
-    appTop_baseRingToGlobalSections_of_isPullback H]
-
-/-- The canonical base change map `R' ⊗_R Hⁿ(X, M) →ₗ[R'] Hⁿ(Y, g^* M)` for the base change
-`Y = X ×_R R'` along a ring map `R → R'`: the `R'`-linear extension of the pullback map on
-cohomology. It is an isomorphism when `R → R'` is flat, `M` is quasi-coherent and `X` is
-quasi-compact and quasi-separated (`bijective_cohomologyBaseChange`). -/
+/-- The canonical map `R' ⊗_R Hⁿ(X, M) →ₗ[R'] Hⁿ(Y, g^* M)` extends pullback along `g`
+in any commuting square over `Spec R' ⟶ Spec R`. It is an isomorphism when the square is
+cartesian, `R → R'` is flat, `M` is quasi-coherent and `X` is quasi-compact and quasi-separated
+(`bijective_cohomologyBaseChange`). -/
 def cohomologyBaseChange (M : X.Modules) (n : ℕ) :
     R' ⊗[R] Cohomology M n →ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n :=
   letI : Module R (Cohomology ((Scheme.Modules.pullback g).obj M) n) :=
@@ -63,7 +57,7 @@ def cohomologyBaseChange (M : X.Modules) (n : ℕ) :
   LinearMap.liftBaseChange R'
     { toFun := g.cohomologyPullback M n
       map_add' := map_add _
-      map_smul' := cohomologyPullback_base_smul H M n }
+      map_smul' := g.cohomologyPullback_base_smul H.w M n }
 
 /-- The canonical base change map sends `r' ⊗ x` to `r'` times the pullback of `x`. -/
 @[simp]
@@ -124,7 +118,7 @@ theorem cohomologyBaseChange_zero_eq_sectionsPullbackExtend (M : X.Modules) :
     cohomologyBaseChange H M 0 =
       ((cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)).trans
           (globalSectionsLinearEquivSectionsBaseTop R' _)).symm.toLinearMap ∘ₗ
-        ((sectionsPullbackExtend H.toCommSq M).app (op ⊤)).hom ∘ₗ
+        ((sectionsPullbackExtend H M).app (op ⊤)).hom ∘ₗ
           (ModuleCat.extendScalarsAlgebraMapIso _).inv.hom ∘ₗ
             (((cohomologyZeroBaseLinearEquiv R X M).trans
               (globalSectionsLinearEquivSectionsBaseTop R M)).baseChange R R' _ _).toLinearMap := by
@@ -132,7 +126,7 @@ theorem cohomologyBaseChange_zero_eq_sectionsPullbackExtend (M : X.Modules) :
     Module.compHom _ (algebraMap R R')
   have : IsScalarTower R R' (Cohomology ((Scheme.Modules.pullback g).obj M) 0) :=
     .of_algebraMap_smul fun _ _ ↦ rfl
-  let A := (sectionsPullbackExtend H.toCommSq M).app (op ⊤)
+  let A := (sectionsPullbackExtend H M).app (op ⊤)
   let eX :=
     (cohomologyZeroBaseLinearEquiv R X M).trans (globalSectionsLinearEquivSectionsBaseTop R M)
   have hX (x : Cohomology M 0) : eX x = cohomologyZeroEquiv M x := by
@@ -149,7 +143,7 @@ theorem cohomologyBaseChange_zero_eq_sectionsPullbackExtend (M : X.Modules) :
     rw [hX]
     exact (congrArg A (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ 1 _)).trans
       ((congrArg A (ModuleCat.ExtendScalars.oneTmul_apply _ _ _)).symm.trans
-        (sectionsPullbackExtend_app_oneTmul H.toCommSq M (op ⊤) _))
+        (sectionsPullbackExtend_app_oneTmul H M (op ⊤) _))
   have h₂ : ((cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)).trans
       (globalSectionsLinearEquivSectionsBaseTop R' _)) (g.cohomologyPullback M 0 x) =
         g.pullbackSections M ⊤ (cohomologyZeroEquiv M x) := by
@@ -161,9 +155,9 @@ theorem cohomologyBaseChange_zero_eq_sectionsPullbackExtend (M : X.Modules) :
 /-- In degree zero, the base change map is bijective as soon as pulling back global sections,
 extended to `R' ⊗_R Γ(X, M)`, is an isomorphism onto `Γ(Y, g^* M)`. -/
 theorem bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend (M : X.Modules)
-    [IsIso ((sectionsPullbackExtend H.toCommSq M).app (op ⊤))] :
+    [IsIso ((sectionsPullbackExtend H M).app (op ⊤))] :
     Function.Bijective (cohomologyBaseChange H M 0) := by
-  have h₁ := ConcreteCategory.bijective_of_isIso ((sectionsPullbackExtend H.toCommSq M).app (op ⊤))
+  have h₁ := ConcreteCategory.bijective_of_isIso ((sectionsPullbackExtend H M).app (op ⊤))
   have h₂ := ConcreteCategory.bijective_of_isIso
     (ModuleCat.extendScalarsAlgebraMapIso (S := R') (((sectionsBasePresheafFunctor R).obj M).obj
       (op ⊤))).inv
@@ -226,7 +220,7 @@ theorem isBaseChange_pullbackSections_of_bijective
       [IsScalarTower R Γ(X, ⊤) Γ(M, ⊤)]
       [IsScalarTower R' Γ(Y, g ⁻¹ᵁ ⊤) Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ ⊤)]
       [IsScalarTower R R' Γ((Scheme.Modules.pullback g).obj M, g ⁻¹ᵁ ⊤)],
-      IsBaseChange R' (g.pullbackSectionsBaseLinear M ⊤ H.toCommSq) := by
+      IsBaseChange R' (g.pullbackSectionsBaseLinear M ⊤ H) := by
   let : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
   let : Algebra R' Γ(Y, g ⁻¹ᵁ ⊤) :=
     ((Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ ⊤))).hom.toAlgebra
@@ -245,7 +239,7 @@ theorem isBaseChange_pullbackSections_of_bijective
   refine IsBaseChange.of_equiv (globalSectionsBaseChangeLinearEquiv H M h) ?_
   intro s
   exact (globalSectionsBaseChangeLinearEquiv_one_tmul H M h s).trans
-    (g.pullbackSectionsBaseLinear_apply M ⊤ H.toCommSq s).symm
+    (g.pullbackSectionsBaseLinear_apply M ⊤ H s).symm
 
 /-- A section admitting a functional taking value one stays nonzero after base change
 to a nontrivial ring whenever the canonical degree-zero comparison is injective. -/
@@ -274,12 +268,134 @@ end GlobalSections
 sections, extended to `R' ⊗_R Γ(X, M)`, onto `Γ(Y, g^* M)`. -/
 theorem epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero
     (M : X.Modules) (h : Function.Surjective (cohomologyBaseChange H M 0)) :
-    Epi ((sectionsPullbackExtend H.toCommSq M).app (op ⊤)) := by
+    Epi ((sectionsPullbackExtend H M).app (op ⊤)) := by
   rw [cohomologyBaseChange_zero_eq_sectionsPullbackExtend] at h
   simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
   refine (ModuleCat.epi_iff_surjective _).2 fun y ↦ ?_
   obtain ⟨x, hx⟩ := (EquivLike.comp_surjective _ _).1 h y
   exact ⟨_, hx⟩
 
+/-- If the degree-zero cohomology comparison is surjective, pulled-back global sections span
+the global sections of the pulled-back sheaf over the receiving base ring. -/
+theorem span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules) (h : Function.Surjective (cohomologyBaseChange H M 0)) :
+    letI := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ ⊤)
+    Submodule.span R' (Set.range (g.pullbackSections M ⊤)) = ⊤ := by
+  exact (range_sectionsPullbackExtend_app H M ⊤).symm.trans
+    ((ModuleCat.epi_iff_range_eq_top _).mp
+      (epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero H M h))
+
+/-- Under surjective zeroth cohomology base change, some global section has nonzero
+pullback if the base-changed module has nontrivial zeroth cohomology. -/
+theorem exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules)
+    (h : Function.Surjective (cohomologyBaseChange H M 0))
+    [Nontrivial (Cohomology ((Scheme.Modules.pullback g).obj M) 0)] :
+    ∃ s : Γ(M, ⊤), g.pullbackSections M ⊤ s ≠ 0 := by
+  by_contra! hn
+  have hpb (x : Cohomology M 0) : g.cohomologyPullback M 0 x = 0 := by
+    apply (cohomologyZeroEquiv _).injective
+    rw [map_zero, g.cohomologyZeroEquiv_cohomologyPullback]
+    exact hn (cohomologyZeroEquiv M x)
+  have htop := LinearMap.range_eq_top.mpr h
+  rw [range_cohomologyBaseChange] at htop
+  have hbot : Submodule.span R' (Set.range (g.cohomologyPullback M 0)) = ⊥ :=
+    Submodule.span_eq_bot.mpr (by rintro _ ⟨x, rfl⟩; exact hpb x)
+  exact top_ne_bot (htop.symm.trans hbot)
+
+section Opens
+
+variable (M : X.Modules)
+
+/-- The map `R' ⊗_R Hⁿ(U, M) →ₗ[R'] Hⁿ(g⁻¹ U, g^* M)` extends pullback on the cohomology of
+`U` in any commuting square over `Spec R' ⟶ Spec R`. It is an isomorphism when the square is
+cartesian, `R → R'` is flat, `M` is quasi-coherent and `U` is quasi-compact and quasi-separated
+(`bijective_cohomologyOnBaseChange`). -/
+def cohomologyOnBaseChange (n : ℕ) (U : X.Opens) :
+    R' ⊗[R] cohomologyOn M n U →ₗ[R']
+      cohomologyOn ((Scheme.Modules.pullback g).obj M) n (g ⁻¹ᵁ U) :=
+  letI : Module R (cohomologyOn ((Scheme.Modules.pullback g).obj M) n (g ⁻¹ᵁ U)) :=
+    Module.compHom _ (algebraMap R R')
+  haveI : IsScalarTower R R' (cohomologyOn ((Scheme.Modules.pullback g).obj M) n (g ⁻¹ᵁ U)) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  LinearMap.liftBaseChange R'
+    { toFun := g.cohomologyOnPullback M n U
+      map_add' := map_add _
+      map_smul' := g.cohomologyOnPullback_base_smul H.w M n U }
+
+/-- The base change map on an open sends `r' ⊗ x` to `r'` times the pullback of `x`. -/
+@[simp]
+lemma cohomologyOnBaseChange_tmul (n : ℕ) (U : X.Opens) (r' : R') (x : cohomologyOn M n U) :
+    cohomologyOnBaseChange H M n U (r' ⊗ₜ x) = r' • g.cohomologyOnPullback M n U x :=
+  (rfl)
+
+/-- The base change maps on the cohomology of opens commute with restriction. -/
+lemma cohomologyOnRes_cohomologyOnBaseChange_tmul (n : ℕ) {U V : X.Opens} (h : U ≤ V) (r' : R')
+    (x : cohomologyOn M n V) :
+    cohomologyOnRes ((Scheme.Modules.pullback g).obj M) n (g.preimage_mono h)
+        (cohomologyOnBaseChange H M n V (r' ⊗ₜ x)) =
+      cohomologyOnBaseChange H M n U (r' ⊗ₜ cohomologyOnRes M n h x) := by
+  rw [cohomologyOnBaseChange_tmul, cohomologyOnBaseChange_tmul, base_smul_cohomologyOn,
+    base_smul_cohomologyOn, ← cohomologyOnResLinear_apply, LinearMap.map_smul,
+    cohomologyOnResLinear_apply]
+  exact congrArg _
+    (ConcreteCategory.congr_hom (g.cohomologyOnRes_comp_cohomologyOnPullback M n h) x).symm
+
+/-- The base change maps on the cohomology of opens commute with the Mayer-Vietoris connecting
+maps of `U ∪ V` and of `g⁻¹ U ∪ g⁻¹ V`. -/
+lemma mayerVietorisδ_cohomologyOnBaseChange_tmul (U V : X.Opens) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (r' : R') (x : cohomologyOn M n₀ (U ⊓ V)) :
+    mayerVietorisδ ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ U) (g ⁻¹ᵁ V) n₀ n₁ h
+        (cohomologyOnBaseChange H M n₀ (U ⊓ V) (r' ⊗ₜ x)) =
+      cohomologyOnBaseChange H M n₁ (U ⊔ V) (r' ⊗ₜ mayerVietorisδ M U V n₀ n₁ h x) := by
+  let N := (Scheme.Modules.pullback g).obj M
+  -- `R'` acts on the cohomology of `Y` through global functions, which commute with `δ`.
+  have hδ (y : cohomologyOn N n₀ (g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V)) :
+      mayerVietorisδ N (g ⁻¹ᵁ U) (g ⁻¹ᵁ V) n₀ n₁ h (r' • y) =
+        r' • mayerVietorisδ N (g ⁻¹ᵁ U) (g ⁻¹ᵁ V) n₀ n₁ h y := by
+    rw [base_smul_cohomologyOn, base_smul_cohomologyOn, ← mayerVietorisδLinear_apply,
+      LinearMap.map_smul, mayerVietorisδLinear_apply]
+  exact (hδ _).trans
+    (congrArg (r' • ·) (g.cohomologyOnPullback_mayerVietorisδ M U V n₀ n₁ h x).symm)
+
+end Opens
+
+/-- The top-open base change map agrees with the whole-scheme base change map under
+extension of scalars of the terminal-open comparison. -/
+lemma cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange (M : X.Modules) (n : ℕ) :
+    (cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) R' n).toLinearMap ∘ₗ
+        cohomologyOnBaseChange H M n ⊤ =
+      cohomologyBaseChange H M n ∘ₗ
+        ((cohomologyOnTopBaseLinearEquiv M R n).baseChange R R' _ _).toLinearMap := by
+  let eX := cohomologyOnTopBaseLinearEquiv M R n
+  let eY := cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) R' n
+  apply LinearMap.ext
+  intro z
+  induction z using TensorProduct.inductionOn with
+  | tmul r' x =>
+    have ht : eY (g.cohomologyOnPullback M n ⊤ x) = g.cohomologyPullback M n (eX x) :=
+      (cohomologyOnTopBaseLinearEquiv_apply _ R' n _).trans
+        ((g.cohomologyOnTopIso_hom_cohomologyOnPullback M n x).trans
+          (congrArg (g.cohomologyPullback M n)
+            (cohomologyOnTopBaseLinearEquiv_apply M R n x).symm))
+    have hr : cohomologyBaseChange H M n ((eX.baseChange R R' _ _) (r' ⊗ₜ x)) =
+        r' • g.cohomologyPullback M n (eX x) := by
+      rw [LinearEquiv.baseChange_tmul, cohomologyBaseChange_tmul]
+    -- Evaluate the composites as terms: rewriting through the two presentations of
+    -- the preimage of the top open does not match at implicit transparency.
+    exact ((congrArg eY (cohomologyOnBaseChange_tmul H M n ⊤ r' x)).trans
+      ((eY.map_smul r' _).trans (congrArg (r' • ·) ht))).trans hr.symm
+  | add z w hz hw =>
+    simpa only [_root_.map_add] using congrArg₂ (· + ·) hz hw
+
+/-- The top-open and whole-scheme cohomology base change maps are bijective together. -/
+theorem _root_.CategoryTheory.CommSq.bijective_cohomologyOnBaseChange_top_iff
+    (M : X.Modules) (n : ℕ) :
+    Function.Bijective (cohomologyOnBaseChange H M n ⊤) ↔
+      Function.Bijective (cohomologyBaseChange H M n) :=
+  (LinearEquiv.bijective_iff_of_comp_eq
+    ((cohomologyOnTopBaseLinearEquiv M R n).baseChange R R' _ _)
+    (cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) R' n)
+    (cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange H M n)).symm
 
 end TauCeti.AlgebraicGeometry

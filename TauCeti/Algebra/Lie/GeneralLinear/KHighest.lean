@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.HighestWeight
+public import TauCeti.Algebra.Lie.OnRange
+public import TauCeti.Algebra.Lie.Prod
 
 /-!
 # `K`-highest vectors of representations of `gl ι`
@@ -44,6 +46,11 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
   `K`-highest vectors for one block.
 * `TauCeti.IsKHighest.map_apply_of_blockTriangular`: a block-diagonal `o`-upper-triangular matrix
   `Y` acts on a `K`-highest vector (for `OrderDual.toDual ∘ o`) by `∑ a, ν a * Y a a`.
+* `TauCeti.IsKHighest.map`, `TauCeti.IsKHighest.onRange`: a linear map intertwining two
+  representations carries `K`-highest vectors to `K`-highest vectors of the same weight, in
+  particular for the action `LieHom.onRange` on the range of a linear map.
+* `TauCeti.IsKHighest.prodRepresentation`: a pair of `K`-highest vectors of the same weight is
+  `K`-highest for `LieHom.prodRepresentation`.
 
 ## References
 
@@ -58,6 +65,12 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
   (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
   PBC), generalized to any commutative ring `R`, Boolean blocks `ε : ι → Bool`, entrywise
   block-diagonal vanishing, and any injective ranking `o : ι → α` into a linear order `α`.
+* `TauCeti.IsKHighest.map` and `TauCeti.IsKHighest.prodRepresentation` are adapted from
+  `New.isKHighest_generatedModule` and `New.IsUnitaryCasimirGe.exists_prodL2` in
+  `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean` of the community Riemann hypothesis repository
+  (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+  Copyright 2026 Anthropic, PBC), stated there for the generated submodule of a range and for
+  orthogonal sums, and here for any intertwiner and any product.
 -/
 
 public section
@@ -157,6 +170,33 @@ theorem map_apply_of_blockTriangular {α : Type*} [LinearOrder α] {o : ι → �
     (sub_add_cancel Y _).symm
   conv_lhs => rw [hsplit]
   rw [map_add, LinearMap.add_apply, hoff_zero, zero_add, hdiag_part]
+
+/-- A linear map `f` with `σ Y (f y) = f (ρ Y y)` carries a `K`-highest vector of weight `ν` for
+`ρ` to a `K`-highest vector of weight `ν` for `σ`. -/
+theorem map {N : Type*} [AddCommGroup N] [Module R N] {σ : Matrix ι ι R →ₗ⁅R⁆ Module.End R N}
+    (hx : IsKHighest ρ ε l ν x) (f : M →ₗ[R] N)
+    (hf : ∀ (Y : Matrix ι ι R) (y : M), σ Y (f y) = f (ρ Y y)) :
+    IsKHighest σ ε l ν (f x) :=
+  isKHighest_iff.2 ⟨fun a ↦ by rw [hf, hx.map_single_self_apply, map_smul],
+    fun a b hab hl ↦ by rw [hf, hx.map_single_apply_eq_zero hab hl, map_zero]⟩
+
+/-- A `K`-highest vector `x` of weight `ν` for `ρ` gives the `K`-highest vector `f x` of weight `ν`
+for the action `LieHom.onRange` induced by `ρ` on the range of a linear map `f` with stable
+kernel. -/
+theorem onRange {N : Type*} [AddCommGroup N] [Module R N] {f : M →ₗ[R] N}
+    (h_ker : ∀ Y : Matrix ι ι R, f.ker ≤ f.ker.comap (ρ Y)) (hx : IsKHighest ρ ε l ν x) :
+    IsKHighest (ρ.onRange f h_ker) ε l ν (f.rangeRestrict x) :=
+  hx.map f.rangeRestrict (LieHom.onRange_apply ρ f h_ker)
+
+/-- If `x` and `z` are `K`-highest of the same weight `ν` for `ρ` and `σ`, then `(x, z)` is
+`K`-highest of weight `ν` for the componentwise action `LieHom.prodRepresentation ρ σ`. -/
+theorem prodRepresentation {N : Type*} [AddCommGroup N] [Module R N]
+    {σ : Matrix ι ι R →ₗ⁅R⁆ Module.End R N} {z : N} (hx : IsKHighest ρ ε l ν x)
+    (hz : IsKHighest σ ε l ν z) : IsKHighest (ρ.prodRepresentation σ) ε l ν (x, z) :=
+  isKHighest_iff.2 ⟨fun a ↦ by
+      simp [hx.map_single_self_apply, hz.map_single_self_apply],
+    fun a b hab hl ↦ by
+      simp [hx.map_single_apply_eq_zero hab hl, hz.map_single_apply_eq_zero hab hl]⟩
 
 end IsKHighest
 
