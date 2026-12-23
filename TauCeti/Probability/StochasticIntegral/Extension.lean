@@ -22,12 +22,14 @@ semimartingale is such an extension.
 These properties determine the integral of a predictable process: two extensions, with possibly
 different domains, agree up to indistinguishability on every predictable process which belongs to
 both domains (`TauCeti.IsElementaryIntegralExtension.indist`). No property of the integrator `X`, of
-the filtration or of the measure is used. The time index is a linear order with a least element and
-a countable cofinal sequence.
+the filtration or of the measure is used. The time index is a linear order with a least element and,
+for the uniqueness, a countable cofinal sequence.
 
-In discrete time, for a finite measure, an extension exists for every integrator with almost
-everywhere strongly measurable values. It is defined on all the predictable processes, and it is
-the discrete stochastic integral `(t, ω) ↦ ∑_{k < t} B (V (k + 1) ω) (X (k + 1) ω - X k ω)`.
+In discrete time, every extension is given on the predictable processes of its domain, up to
+indistinguishability, by the discrete stochastic integral
+`(t, ω) ↦ ∑_{k < t} B (V (k + 1) ω) (X (k + 1) ω - X k ω)`. For a finite measure and an integrator
+with almost everywhere strongly measurable increments, this integral is an extension defined on all
+the predictable processes.
 
 ## Main definitions
 
@@ -47,7 +49,9 @@ the discrete stochastic integral `(t, ω) ↦ ∑_{k < t} B (V (k + 1) ω) (X (k
   integrals, or the integrator, are replaced by indistinguishable processes.
 * `TauCeti.isElementaryIntegralExtension_sum_range`,
   `TauCeti.IsElementaryIntegralExtension.indist_sum_range`: on `ℕ`, the discrete stochastic integral
-  is an extension on the predictable processes, and every extension is given by it.
+  is an extension on the predictable processes, for a finite measure and an integrator with almost
+  everywhere strongly measurable increments, and every extension is given by it up to
+  indistinguishability.
 
 ## Implementation notes
 
@@ -186,6 +190,25 @@ theorem congr_integrator (hI : IsElementaryIntegralExtension B X 𝓕 P I S) (h 
 
 /-! ### The domain, and uniqueness -/
 
+/-- The domain of an extension of the elementary integral contains every bounded predictable process
+which vanishes after some time. The time index need not have a countable cofinal sequence. -/
+theorem mem_of_forall_norm_le_of_forall_lt_eq_zero (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
+    (hV : IsStronglyPredictable 𝓕 V) {C : ℝ} (hC : ∀ t ω, ‖V t ω‖ ≤ C) {T : ι}
+    (hT : ∀ t ω, T < t → V t ω = 0) : V ∈ S := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · rw [Subsingleton.elim V 0]
+    exact hI.zero_mem
+  obtain ⟨e, he⟩ := exists_norm_eq E (le_max_left 0 C)
+  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_eq_indicator_Iic_prod_univ T e
+  refine hV.induction_of_dominated_of_forall_lt_eq_zero (motive := (· ∈ S))
+    (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩) hI.mem_simple (fun _ _ _ _ ↦ hI.add_mem)
+    (fun _ _ _ _ hΦ h_le h_lim hW ↦ hI.mem_of_tendsto hW hΦ h_le h_lim) (hI.mem_simple W)
+    (fun t ω ↦ ?_) hT
+  rw [← uncurry_apply_pair ⇑W, hW]
+  rcases le_or_gt t T with ht | ht
+  · simpa [ht, he] using Or.inr (hC t ω)
+  · simp [hT t ω ht]
+
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
 /-- The domain of an extension of the elementary integral contains every predictable process
@@ -196,22 +219,6 @@ theorem mem_of_norm_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩) hI.mem_simple
     (fun _ _ _ _ ↦ hI.add_mem) (fun _ _ _ _ hΦ h_le h_lim hW ↦ hI.mem_of_tendsto hW hΦ h_le h_lim)
     hW h
-
-/-- The domain of an extension of the elementary integral contains every bounded predictable process
-which vanishes after some time. -/
-theorem mem_of_forall_norm_le_of_forall_lt_eq_zero (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
-    (hV : IsStronglyPredictable 𝓕 V) {C : ℝ} (hC : ∀ t ω, ‖V t ω‖ ≤ C) {T : ι}
-    (hT : ∀ t ω, T < t → V t ω = 0) : V ∈ S := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · rw [Subsingleton.elim V 0]
-    exact hI.zero_mem
-  obtain ⟨e, he⟩ := exists_norm_eq E (le_max_left 0 C)
-  obtain ⟨W, hW⟩ := SimpleProcess.exists_eq_indicator_Iic_prod_univ 𝓕 T e
-  refine hI.mem_of_norm_le hV (hI.mem_simple W) fun t ω ↦ ?_
-  rw [← uncurry_apply_pair ⇑W, hW]
-  rcases le_or_gt t T with ht | ht
-  · simpa [ht, he] using Or.inr (hC t ω)
-  · simp [hT t ω ht]
 
 /-- **Uniqueness of the extension of the elementary integral**: two extensions of the elementary
 integral against `X` agree, up to indistinguishability, on the predictable processes which belong to
@@ -241,34 +248,17 @@ section Nat
 
 variable {B : E →L[ℝ] F →L[ℝ] G} {X : ℕ → Ω → F} {𝓕 : Filtration ℕ mΩ} {P : Measure Ω}
 
-/-- On `ℕ`, the elementary integral of a simple process is a discrete stochastic integral. -/
-private theorem integral_apply_eq_sum_range (W : SimpleProcess E 𝓕) (X : ℕ → Ω → F) (t : ℕ)
-    (ω : Ω) : (W ●[B] X) t ω =
-      ∑ k ∈ Finset.range t, B (W (k + 1) ω) (X (k + 1) ω - X k ω) := by
-  induction t with
-  | zero => exact congrFun (W.integral_bot X) ω
-  | succ t ih =>
-    rw [Finset.sum_range_succ, ← ih, ← sub_eq_iff_eq_add',
-      W.integral_apply_sub_integral_apply_eq_sum X t.le_succ,
-      W.apply_of_ne_bot (by simp : t + 1 ≠ ⊥), map_sum, _root_.sum_apply]
-    refine Finset.sum_congr rfl fun p hp ↦ ?_
-    have hp := W.le_of_mem_support_value p hp
-    by_cases h : t + 1 ∈ Ioc p.1 p.2
-    · rw [indicator_of_mem h, show max t (min p.2 (t + 1)) = t + 1 by grind,
-        show max t (min p.1 (t + 1)) = t by grind]
-    · rw [indicator_of_notMem h, show max t (min p.2 (t + 1)) = max t (min p.1 (t + 1)) by grind]
-      simp
-
-/-- **Existence of an extension of the elementary integral in discrete time**: on `ℕ` and for a
-finite measure, the discrete stochastic integral is an extension of the elementary integral on the
+/-- **Existence of an extension of the elementary integral in discrete time**: on `ℕ`, for a finite
+measure `P` and an integrator `X` whose increments `X (k + 1) - X k` are almost everywhere strongly
+measurable, the discrete stochastic integral is an extension of the elementary integral on the
 predictable processes. -/
 theorem isElementaryIntegralExtension_sum_range [IsFiniteMeasure P]
-    (hX : ∀ t, AEStronglyMeasurable (X t) P) :
+    (hX : ∀ k, AEStronglyMeasurable (X (k + 1) - X k) P) :
     IsElementaryIntegralExtension B X 𝓕 P
       (fun V t ω ↦ ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω))
       {V | IsStronglyPredictable 𝓕 V} where
   mem_simple W := W.isStronglyPredictable
-  simple W := ae_of_all _ fun ω t ↦ (integral_apply_eq_sum_range W X t ω).symm
+  simple W := ae_of_all _ fun ω t ↦ (W.integral_apply_eq_sum_range X t ω).symm
   add_mem hV hW := hV.add hW
   add _ _ := ae_of_all _ fun ω t ↦ by simp [Finset.sum_add_distrib]
   smul_mem c hV := hV.const_smul c
@@ -282,19 +272,36 @@ theorem isElementaryIntegralExtension_sum_range [IsFiniteMeasure P]
   tendstoUcp {W V Φ} hW _ _ h_lim := by
     refine tendstoUcp_iff_forall_tendstoInMeasure.2 fun t ↦ tendstoInMeasure_of_tendsto_ae
       (fun n ↦ ?_) (ae_of_all _ fun ω ↦ tendsto_finsetSum _ fun k _ ↦ ?_)
-    · refine Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ B.aestronglyMeasurable_comp₂ ?_
-        ((hX _).sub (hX _))
+    · refine Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ B.aestronglyMeasurable_comp₂ ?_ (hX k)
       exact (((hW n).measurable_add_one k).mono (𝓕.le k)).aestronglyMeasurable
     · exact ((B.flip _).continuous.tendsto _).comp (h_lim (k + 1) ω)
 
-/-- **Uniqueness in discrete time**: on `ℕ`, every extension of the elementary integral is given on
-the predictable processes of its domain by the discrete stochastic integral. -/
-theorem IsElementaryIntegralExtension.indist_sum_range [IsFiniteMeasure P]
-    (hX : ∀ t, AEStronglyMeasurable (X t) P) {I : (ℕ → Ω → E) → ℕ → Ω → G}
+/-- **Uniqueness in discrete time**: on `ℕ`, every extension of the elementary integral is given, up
+to indistinguishability, on the predictable processes of its domain by the discrete stochastic
+integral. Neither the measure nor the integrator is restricted. -/
+theorem IsElementaryIntegralExtension.indist_sum_range {I : (ℕ → Ω → E) → ℕ → Ω → G}
     {S : Set (ℕ → Ω → E)} (hI : IsElementaryIntegralExtension B X 𝓕 P I S) {V : ℕ → Ω → E}
     (hV : IsStronglyPredictable 𝓕 V) (hVS : V ∈ S) :
-    I V ≡ᵐ[P] fun t ω ↦ ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω) :=
-  hI.indist (isElementaryIntegralExtension_sum_range hX) hV hVS hV
+    I V ≡ᵐ[P] fun t ω ↦ ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω) := by
+  refine (hV.induction_of_dominated (D := S) (Φ := V)
+    (motive := fun V ↦ V ∈ S ∧
+      I V ≡ᵐ[P] fun t ω ↦ ∑ k ∈ Finset.range t, B (V (k + 1) ω) (X (k + 1) ω - X k ω))
+    (fun W ↦ ⟨W, hI.mem_simple W, fun _ _ ↦ le_rfl⟩)
+    (fun W ↦ ⟨hI.mem_simple W, (hI.simple W).trans
+      (ae_of_all _ fun ω t ↦ W.integral_apply_eq_sum_range X t ω)⟩)
+    (fun V W _ _ ⟨hV, hV_eq⟩ ⟨hW, hW_eq⟩ ↦ ⟨hI.add_mem hV hW, ?_⟩)
+    (fun W V Φ _ hΦ h_le h_lim hW ↦ ?_) hVS fun _ _ ↦ le_rfl).2
+  · filter_upwards [hI.add hV hW, hV_eq, hW_eq] with ω h hVω hWω t
+    simp [h t, hVω t, hWω t, Finset.sum_add_distrib]
+  · refine ⟨hI.mem_of_tendsto (fun n ↦ (hW n).1) hΦ h_le h_lim, ?_⟩
+    -- the integrals converge almost surely along a subsequence, and the finite sums converge
+    obtain ⟨φ, hφ, hφ_lim⟩ :=
+      (hI.tendstoUcp (fun n ↦ (hW n).1) hΦ h_le h_lim).exists_subseq_ae_tendstoUniformlyOn
+    filter_upwards [hφ_lim, ae_all_iff.2 fun n ↦ (hW n).2] with ω h_int h_eq t
+    refine tendsto_nhds_unique ((h_int t).tendsto_at self_mem_Iic) ?_
+    simp only [h_eq _ t]
+    exact tendsto_finsetSum _ fun k _ ↦
+      ((B.flip _).continuous.tendsto _).comp ((h_lim (k + 1) ω).comp hφ.tendsto_atTop)
 
 end Nat
 
