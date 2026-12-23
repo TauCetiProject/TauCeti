@@ -20,22 +20,27 @@ import TauCeti.NumberTheory.LocalField.Topology
 
 Let `X` be a hermitian space of rank `m` over a CM field `E` and `S` a finite set of finite places.
 Integration of functions on the `m × b` matrices over `E_S = ∏_{v ∈ S} E_v`, with values in the
-constant functions on `U(X)(𝔸)`, is an equivariant lift for the character `|·|^{#b}`. Since
-`∫ Ψ(g⁻¹ y) dy = |det g|^{#b} ∫ Ψ(y) dy`, the exponent and its sign are those of the translation
-`Ψ ↦ Ψ(g_S⁻¹ ·)`.
+constant functions on `U(X)(𝔸)`, is an equivariant lift for the character `|·|^{#b}` on every
+space `M` of functions supported on the left invertible matrices and stable under the translations
+`Ψ ↦ Ψ(g_S⁻¹ ·)`. Since `∫ Ψ(g⁻¹ y) dy = |det g|^{#b} ∫ Ψ(y) dy`, the exponent and its sign are
+those of these translations. So the definition of equivariant lifts is not vacuous, and this fixes
+the sign convention of its character.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.isEquivariantLift_of_eq_integral`: integration is an equivariant
-  lift for `|·|^{#b}`.
+  lift for `|·|^{#b}` on every translation-stable space of functions supported on the left
+  invertible matrices.
 * `TauCeti.FramedHermitianSpace.exists_isEquivariantLift_normPow_ne_zero`: for `#b ≤ #m` there is
   a nonzero equivariant lift for `|·|^{#b}`.
 
 ## Attribution
 
-Written for the port of `New.Exchange.IsEquivariantLift` from the community Riemann
-Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
-`bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), to supply a nonzero example of the definition.
+The definition `TauCeti.FramedHermitianSpace.IsEquivariantLift` is adapted from
+`New.Exchange.IsEquivariantLift` in `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean); the statements and proofs in this file have
+no counterpart there.
 -/
 
 public section

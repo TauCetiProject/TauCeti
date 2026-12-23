@@ -16,7 +16,9 @@ Let `g` be an invertible matrix over the finite adeles of a number field and `S`
 places. The matrix `g_S` with the components of `g` at the places of `S` and `1` elsewhere is
 the cut of `g` along the indicator of `S` (`IsIdempotentElem.cutGL`). Its determinant has the
 components of `det g` at the places of `S` and `1` elsewhere, so its norm is the product of the
-absolute values of `det g` at the places of `S`, of which finitely many differ from `1`.
+absolute values of `det g` at the places of `S`, of which finitely many differ from `1`. This
+computes the value of a power of the norm character at `det g_S`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_normPow_det_cutGL`).
 
 ## Main results
 
@@ -24,9 +26,10 @@ absolute values of `det g` at the places of `S`, of which finitely many differ f
 
 ## Attribution
 
-Written for the port of `New.Exchange.IsEquivariantLift` from the community Riemann
-Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
-`bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), to supply the character values `ξ(det g_S)`.
+The statements and proofs in this file have no counterpart in
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), whose equivariant lifts
+(`New.Exchange.IsEquivariantLift`) they serve.
 -/
 
 public section
