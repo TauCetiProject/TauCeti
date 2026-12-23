@@ -86,6 +86,7 @@ theorem ideleClassEquiv_ideleClassExtension {K' L' : Type*} [Field K'] [NumberFi
 /-- **Extension of idele classes is Galois equivariant**: for number fields `K ⊆ L` over a field
 `F` with `K/F` normal, `σ ∈ Aut(L/F)` acts on the extension of an idele class `c` of `K` as the
 extension of the action of the restriction of `σ` to `K` on `c`. -/
+@[simp]
 theorem _root_.AlgEquiv.smul_ideleClassExtension {F : Type*} [Field F] [Algebra F K] [Algebra F L]
     [IsScalarTower F K L] [Normal F K] (σ : L ≃ₐ[F] L) (c : IdeleClassGroup (𝓞 K) K) :
     σ • ideleClassExtension K L c =

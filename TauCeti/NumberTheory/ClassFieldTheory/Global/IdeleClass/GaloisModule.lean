@@ -163,6 +163,7 @@ theorem ideleClassCohomologyEquiv_symm_apply (n : ℕ)
 /-- `ideleClassLevelEquiv hE`, read as a `ℤ`-linear equivalence from the coefficient module of
 `ideleClassRep F E` to the coefficient module of the layer, sends `c` to
 `ideleClassLevelEquiv hE c`. -/
+@[simp]
 theorem toIntLinearEquiv_ideleClassLevelEquiv_apply (c : (ideleClassRep F E).V) :
     (AddEquiv.toIntLinearEquiv (ideleClassLevelEquiv hE) :
         (ideleClassRep F E).V ≃ₗ[ℤ] (L.rep (globalFormation K)).V) c =
@@ -522,10 +523,9 @@ theorem _root_.AlgHom.ideleClassInfl_globalLayerCohomologyEquiv {M : Type} [Fiel
     ← groupCohomology.map_comp]
   refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr ?_ ?_ n)) y
   · refine MonoidHom.ext fun γ ↦ ?_
-    simp only [MonoidHom.comp_apply, MonoidHom.coe_coe, MonoidHom.coe_ofClass,
-      MulEquiv.coe_toMonoidHom, MulEquiv.symm_symm, MulEquiv.trans_apply,
-      MulEquiv.symm_apply_apply]
-    exact AlgHom.restrictNormalHom_layerGalEquiv ι' γ
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulEquiv.symm_symm,
+      MulEquiv.trans_apply, MulEquiv.symm_apply_apply]
+    exact AlgHom.algEquivRestrictNormalHom_layerGalEquiv ι' γ
   · refine LinearMap.ext fun c ↦ Subtype.ext ?_
     simp only [AlgEquiv.autCongr_symm, MulEquiv.symm_symm, MulEquiv.toMonoidHom_trans,
       Rep.res_obj_ρ, Rep.resMap_comp, CategoryTheory.Category.assoc, Rep.hom_comp,
