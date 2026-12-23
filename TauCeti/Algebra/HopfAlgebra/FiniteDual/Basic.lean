@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import TauCeti.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Coalgebra.Convolution
@@ -30,6 +30,8 @@ scheme-level duality remains a separate step.
 ## Main declarations
 
 * `TauCeti.ConvolutionDual`: the convolution algebra on the linear dual.
+* `TauCeti.ConvolutionDual.contractionEquiv`: tensors in `M ⊗[k] H` as linear maps from the
+  convolution dual of a finite projective module `H` to `M`.
 * `TauCeti.ConvolutionDual.evalAlgEquiv`: evaluation identifies a finite projective algebra with
   the convolution algebra of its dual coalgebra.
 * `TauCeti.ConvolutionDual.submodule_eq_top_of_forall_ofConv_eq_zero`: a submodule of a space
@@ -194,6 +196,33 @@ private theorem dualDistribEquiv_comm_apply
   exact (TensorProduct.dualDistrib_apply_comm ((tensorUnwrap k H) w) (x ⊗ₜ[k] y)).symm
 
 end LinearAlgebra
+
+section Contraction
+
+variable {k M A : Type*} [CommSemiring k] [AddCommMonoid M] [Module k M] [AddCommMonoid A]
+  [Module k A] [Module.Finite k A] [Module.Projective k A]
+
+/-- For a finite projective module `A`, tensors in `M ⊗[k] A` are the linear maps from the
+convolution dual of `A` to `M`, by contraction of the second factor. This is
+`LinearMap.tensorComponentEquiv` across the convolution wrapper. -/
+noncomputable def contractionEquiv : M ⊗[k] A ≃ₗ[k] (ConvolutionDual k A →ₗ[k] M) :=
+  LinearMap.tensorComponentEquiv ≪≫ₗ
+    LinearEquiv.arrowCongr (WithConv.linearEquiv k (Module.Dual k A)).symm (.refl k M)
+
+/-- The linear map of a tensor contracts its second factor. -/
+@[simp]
+theorem contractionEquiv_apply (θ : M ⊗[k] A) (φ : ConvolutionDual k A) :
+    contractionEquiv θ φ = LinearMap.tensorComponent φ.ofConv θ := by
+  simp [contractionEquiv, LinearEquiv.arrowCongr_apply]
+
+/-- Contracting the tensor of a linear map evaluates the map. -/
+@[simp]
+theorem tensorComponent_contractionEquiv_symm (f : ConvolutionDual k A →ₗ[k] M)
+    (φ : ConvolutionDual k A) :
+    LinearMap.tensorComponent φ.ofConv (contractionEquiv.symm f) = f φ := by
+  rw [← contractionEquiv_apply, LinearEquiv.apply_symm_apply]
+
+end Contraction
 
 section Coalgebra
 

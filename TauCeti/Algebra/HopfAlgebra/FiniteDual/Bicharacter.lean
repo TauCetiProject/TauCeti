@@ -29,8 +29,6 @@ The legs `θ₁₂`, `θ₁₃` and `θ₂₃` of a tensor are those of `TauCeti
 
 ## Main definitions
 
-* `TauCeti.ConvolutionDual.contractionEquiv`: tensors in `B ⊗[k] A` as linear maps from the
-  convolution dual of `A` to `B`.
 * `TauCeti.IsBicharacter.toBialgHom`: the bialgebra morphism of a bicharacter.
 * `TauCeti.bicharacterEquiv`: bicharacters correspond to bialgebra morphisms from the dual.
 
@@ -59,33 +57,6 @@ open Algebra.TensorProduct (includeLeft includeRight)
 namespace TauCeti
 
 namespace ConvolutionDual
-
-section Contraction
-
-variable {k M A : Type*} [CommSemiring k] [AddCommMonoid M] [Module k M] [AddCommMonoid A]
-  [Module k A] [Module.Finite k A] [Module.Projective k A]
-
-/-- For a finite projective module `A`, tensors in `M ⊗[k] A` are the linear maps from the
-convolution dual of `A` to `M`, by contraction of the second factor. This is
-`LinearMap.tensorComponentEquiv` across the convolution wrapper. -/
-noncomputable def contractionEquiv : M ⊗[k] A ≃ₗ[k] (ConvolutionDual k A →ₗ[k] M) :=
-  LinearMap.tensorComponentEquiv ≪≫ₗ
-    LinearEquiv.arrowCongr (WithConv.linearEquiv k (Module.Dual k A)).symm (.refl k M)
-
-/-- The linear map of a tensor contracts its second factor. -/
-@[simp]
-theorem contractionEquiv_apply (θ : M ⊗[k] A) (φ : ConvolutionDual k A) :
-    contractionEquiv θ φ = LinearMap.tensorComponent φ.ofConv θ := by
-  simp [contractionEquiv, LinearEquiv.arrowCongr_apply]
-
-/-- Contracting the tensor of a linear map evaluates the map. -/
-@[simp]
-theorem tensorComponent_contractionEquiv_symm (f : ConvolutionDual k A →ₗ[k] M)
-    (φ : ConvolutionDual k A) :
-    LinearMap.tensorComponent φ.ofConv (contractionEquiv.symm f) = f φ := by
-  rw [← contractionEquiv_apply, LinearEquiv.apply_symm_apply]
-
-end Contraction
 
 section Bialgebra
 
