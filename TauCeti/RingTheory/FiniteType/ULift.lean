@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.ULift
 public import Mathlib.RingTheory.FiniteType
+import TauCeti.Algebra.Algebra.ULift
 
 /-!
 # Finite type ring homomorphisms and universe lifts
@@ -48,9 +49,19 @@ theorem Algebra.FiniteType.exists_uliftMvPolynomialQuotient_algEquiv {R : Type v
     p.toRingHom.comp (MvPolynomial.map ULift.ringEquiv.{v, u₁}.symm.toRingHom)
   have hq : Function.Surjective q := hp.comp
     (MvPolynomial.map_surjective _ ULift.ringEquiv.{v, u₁}.symm.surjective)
-  have hC (c : ULift.{u₁} R) : q (MvPolynomial.C c.down) = algebraMap (ULift.{u₁} R) A c :=
-    (congrArg p (MvPolynomial.map_C _ _)).trans (p.commutes c)
-  exact ⟨n, RingHom.ker q, ⟨AlgEquiv.ofCommutes
-    (ULift.ringEquiv.trans (RingHom.quotientKerEquivOfSurjective hq)) hC⟩⟩
+  let e : ULift.{u₂} (MvPolynomial (Fin n) R ⧸ RingHom.ker q) ≃+* A :=
+    ULift.ringEquiv.trans (RingHom.quotientKerEquivOfSurjective hq)
+  have he (x : MvPolynomial (Fin n) R) : e (ULift.up (Ideal.Quotient.mk _ x)) = q x :=
+    -- `ULift.ringEquiv` is by definition `ULift.down` on elements.
+    RingHom.quotientKerEquivOfSurjective_apply_mk hq x
+  have hq_C (r : R) : q (MvPolynomial.C r) = algebraMap (ULift.{u₁} R) A (ULift.up r) := by
+    have h : MvPolynomial.map ULift.ringEquiv.{v, u₁}.symm.toRingHom (MvPolynomial.C r) =
+        (MvPolynomial.C (ULift.up r) : MvPolynomial (Fin n) (ULift.{u₁} R)) :=
+      -- `ULift.ringEquiv.symm` is by definition `ULift.up` on elements.
+      MvPolynomial.map_C _ _
+    rw [RingHom.comp_apply, h, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.algHom_C]
+  refine ⟨n, RingHom.ker q, ⟨AlgEquiv.ofCommutes e fun c ↦ ?_⟩⟩
+  rw [ULift.algebraMap_ulift, RingHom.ulift_apply, ← Ideal.Quotient.mk_algebraMap,
+    MvPolynomial.algebraMap_eq, he, hq_C]
 
 end
