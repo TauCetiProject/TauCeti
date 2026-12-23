@@ -23,8 +23,8 @@ stabilizer is needed only to express the criterion as parabolicity: in positive 
 a proper homogeneous variety can have a non-smooth stabilizer.
 
 This classifies projective homogeneous varieties by parabolic subgroups
-(`TauCeti.SchemeAction.isProper_and_smooth_stabilizerHopfIdeal_iff_exists_iso_isModHom`): a
-reduced homogeneous scheme is proper with smooth stabilizer exactly when it is equivariantly
+(`TauCeti.SchemeAction.isProper_and_smooth_stabilizerHopfIdeal_iff_exists_isParabolicOverAlgClosed_iso_isModHom`):
+a reduced homogeneous scheme is proper with smooth stabilizer exactly when it is equivariantly
 isomorphic to a scheme representing `G/P`, with its quotient action, for a parabolic `P`.
 Conversely, every such `G/P` is of this kind: it is smooth
 (`CommHopfAlgCat.smooth_overHom_of_fppfHomogeneousQuotient_iso`), projective
@@ -127,7 +127,7 @@ theorem isProper_iff_isParabolicOverAlgClosed_stabilizerHopfIdeal
 homogeneous scheme is proper with smooth scheme-theoretic stabilizer exactly when it is
 equivariantly isomorphic to a scheme representing `G/P`, with its quotient action, for a
 parabolic subgroup `P`. The ambient affine group need not be reductive. -/
-theorem isProper_and_smooth_stabilizerHopfIdeal_iff_exists_iso_isModHom :
+theorem isProper_and_smooth_stabilizerHopfIdeal_iff_exists_isParabolicOverAlgClosed_iso_isModHom :
     IsProper (X ↘ Spec (CommRingCat.of k)) ∧
         smoothCommHopfAlgProperty k
           (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj x)).obj ↔

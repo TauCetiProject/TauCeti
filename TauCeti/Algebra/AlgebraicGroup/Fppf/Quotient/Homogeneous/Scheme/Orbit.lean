@@ -33,10 +33,10 @@ The isomorphism is constructed from the universal property of the quotient, not 
 bijection on rational points.
 
 Conversely, on a scheme representing `G/P` with its quotient action, over any commutative base
-ring, the closed section represented by `g` is the translate of the identity coset by `g`, and its
-stabilizer is `gPg⁻¹`. Over an algebraically closed field every rational point is such a
-translate, so `G(k)` acts transitively on the rational points of `G/P`, and the stabilizer of every
-rational point is a conjugate of `P`.
+ring, the section represented by `g` is the translate of the identity coset by `g`, and, if this
+section is closed, its stabilizer is `gPg⁻¹`. Over an algebraically closed field every rational
+point is such a translate, so `G(k)` acts transitively on the rational points of `G/P`, and the
+stabilizer of every rational point is a conjugate of `P`.
 
 Neither `G` nor `N` need be reduced: no smoothness hypothesis on the stabilizer is needed.
 Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
@@ -207,7 +207,7 @@ theorem stabilizerHopfIdeal_representedQuotientProjection_one
     mapMulEquiv_comp_representedQuotientProjection_eq_iff, inv_one, one_mul]
 
 /-- **Rational cosets are translates of the identity coset.** In a represented quotient `G/P`
-with its quotient action, over any commutative base ring, the closed section represented by a
+with its quotient action, over any commutative base ring, the section represented by a
 point `g` of `G` is the translate by `g` of the identity coset. -/
 theorem smul_representedQuotientProjection_one_eq
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
