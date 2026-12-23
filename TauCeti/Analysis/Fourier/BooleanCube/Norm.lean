@@ -33,9 +33,6 @@ hypercontractive inequality on the cube is stated.
   `𝔼 x, f x * g x ≤ cubeNorm p f * cubeNorm q g` for conjugate exponents `p` and `q`.
 * `TauCeti.cubeNorm_rpow_le_rpow_mul_rpow`: Lyapunov's inequality, the log-convexity of
   `r ↦ cubeNorm r f ^ r`.
-* `TauCeti.abs_sum_mul_rpow_le_sum_mul_abs_rpow`: Jensen's inequality
-  `|∑ y ∈ s, w y * g y| ^ p ≤ ∑ y ∈ s, w y * |g y| ^ p` for probability weights and `1 ≤ p`, the
-  pointwise step of the `L^p` contraction of averaging operators.
 
 ## References
 
@@ -74,19 +71,6 @@ lemma cubeNorm_mono {p : ℝ} (hp : 0 ≤ p) {f g : (ι → ZMod 2) → ℝ}
     (h : ∀ x, |f x| ≤ |g x|) : cubeNorm p f ≤ cubeNorm p g :=
   cubeNorm_le_cubeNorm_of_expect_rpow_le hp
     (expect_le_expect fun x _ ↦ rpow_le_rpow (abs_nonneg _) (h x) hp)
-
-/-- **Jensen's inequality** for `|·| ^ p` with `1 ≤ p`: for nonnegative weights `w` of total
-mass `1`, `|∑ y ∈ s, w y * g y| ^ p ≤ ∑ y ∈ s, w y * |g y| ^ p`. This is the pointwise step of
-the `L^p` contraction of averaging operators on the cube. -/
-theorem abs_sum_mul_rpow_le_sum_mul_abs_rpow {κ : Type*} {s : Finset κ} {w : κ → ℝ}
-    (hw : ∀ y ∈ s, 0 ≤ w y) (hw' : ∑ y ∈ s, w y = 1) {p : ℝ} (hp : 1 ≤ p) (g : κ → ℝ) :
-    |∑ y ∈ s, w y * g y| ^ p ≤ ∑ y ∈ s, w y * |g y| ^ p := by
-  calc |∑ y ∈ s, w y * g y| ^ p ≤ (∑ y ∈ s, w y * |g y|) ^ p := by
-        refine rpow_le_rpow (abs_nonneg _) ?_ (zero_le_one.trans hp)
-        refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun y hy ↦ ?_)
-        rw [abs_mul, abs_of_nonneg (hw y hy)]
-    _ ≤ ∑ y ∈ s, w y * |g y| ^ p :=
-        rpow_arith_mean_le_arith_mean_rpow s w _ hw hw' (fun _ _ ↦ abs_nonneg _) hp
 
 /-- The `L^2` norm squared is the mean square. -/
 lemma cubeNorm_two_sq (f : (ι → ZMod 2) → ℝ) : cubeNorm 2 f ^ 2 = 𝔼 x, f x ^ 2 := by

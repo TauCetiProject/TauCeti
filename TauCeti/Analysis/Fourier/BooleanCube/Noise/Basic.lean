@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.Norm
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Analysis.Convex.DoublyStochasticMatrix
+import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Data.ZMod.Two
 
 /-!
@@ -254,9 +255,9 @@ theorem cubeNorm_noise_le_of_abs_le_one {ρ p : ℝ} (hρ : |ρ| ≤ 1) (hp : 1 
   have hp₀ : 0 ≤ p := zero_le_one.trans hp
   -- Jensen's inequality for the probability `noiseKernel ρ x` on `y`.
   have hx (x : ι → ZMod 2) : |noise ρ f x| ^ p ≤ ∑ y, noiseKernel ρ x y * |f y| ^ p := by
-    rw [noise_def]
-    exact abs_sum_mul_rpow_le_sum_mul_abs_rpow (fun y _ ↦ noiseKernel_nonneg hρ x y)
-      (sum_noiseKernel ρ x) hp f
+    simpa only [noise_def, smul_eq_mul, Real.norm_eq_abs] using
+      (convexOn_norm_rpow (E := ℝ) hp).map_sum_le (fun y _ ↦ noiseKernel_nonneg hρ x y)
+        (sum_noiseKernel ρ x) (fun y _ ↦ Set.mem_univ (f y))
   -- The matrix of the kernel is doubly stochastic, so it preserves the sum of `|f| ^ p`.
   have hM : Matrix.of (noiseKernel (ι := ι) ρ) ∈ doublyStochastic ℝ (ι → ZMod 2) := by
     simp only [mem_doublyStochastic_iff_sum, Matrix.of_apply]

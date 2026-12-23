@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Coordinate
+import TauCeti.Analysis.Convex.FiniteMean
+import TauCeti.Analysis.Convex.StrictConvexSpace
 
 /-!
 # Boolean noise as random erasure of coordinates
@@ -66,6 +68,12 @@ noncomputable def coordinateAverage (s : Finset ι) :
 theorem coordinateAverage_apply (s : Finset ι) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
     coordinateAverage s f x =
       (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ • ∑ y, f (s.piecewise y x) := (rfl)
+
+/-- Linear maps commute with coordinate averages. -/
+theorem _root_.LinearMap.map_coordinateAverage {F : Type*} [AddCommMonoid F] [Module ℝ F]
+    (L : E →ₗ[ℝ] F) (s : Finset ι) (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
+    L (coordinateAverage s f x) = coordinateAverage s (fun y ↦ L (f y)) x := by
+  simp [coordinateAverage_apply]
 
 /-- A coordinate average does not depend on the averaged coordinates. -/
 theorem dependsOn_coordinateAverage (s : Finset ι) (f : (ι → ZMod 2) → E) :
@@ -236,12 +244,9 @@ theorem norm_coordinateAverage_le_norm (s : Finset ι) (f : (ι → ZMod 2) → 
 private theorem abs_coordinateAverage_rpow_le (s : Finset ι) {p : ℝ} (hp : 1 ≤ p)
     (g : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) :
     |coordinateAverage s g x| ^ p ≤ coordinateAverage s (fun y ↦ |g y| ^ p) x := by
-  have hc : (0 : ℝ) < Fintype.card (ι → ZMod 2) := by exact_mod_cast Fintype.card_pos
-  have hw : ∑ _y : ι → ZMod 2, (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ = 1 := by
-    rw [sum_const, card_univ, nsmul_eq_mul, mul_inv_cancel₀ hc.ne']
-  simp only [coordinateAverage_apply, smul_eq_mul, mul_sum]
-  exact abs_sum_mul_rpow_le_sum_mul_abs_rpow (fun _ _ ↦ (inv_pos.2 hc).le) hw hp
-    fun y ↦ g (s.piecewise y x)
+  simpa only [coordinateAverage_apply, ← finiteMean_eq_inv_smul_sum, Real.norm_eq_abs,
+    Function.comp_def] using (convexOn_norm_rpow (E := ℝ) hp).map_finiteMean_le
+      (z := fun y ↦ g (s.piecewise y x)) (fun _ ↦ Set.mem_univ _)
 
 /-- A coordinate average contracts every finite uniform `Lᵖ` norm of real functions with
 `1 ≤ p`. -/
