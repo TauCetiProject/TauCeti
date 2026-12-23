@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
@@ -38,6 +41,8 @@ invariant of `B`.
 * `Module.IsTorsionFree.of_flat_localization`: if the localization of an `R`-algebra `S` at a
   submonoid of nonzerodivisors is flat over `R`, for instance étale, then `S` is torsion free over
   `R`.
+* `Module.IsTorsionFree.tensorProduct_of_flat`: over a domain, flat base change preserves
+  torsion-free modules.
 * `LinearMap.isTorsionFree_quotient_range_iff_forall_isMaximal`: the cokernel of `f` is
   torsion-free if and only if, for every maximal ideal `p`, every element of the kernel of
   `f.baseChange (R ⧸ p)` comes from `ker f`.
@@ -69,6 +74,19 @@ theorem Module.IsTorsionFree.of_flat_localization {R S : Type*} [CommRing R] [Co
   Function.Injective.moduleIsTorsionFree g (IsLocalization.injective _ hM) (map_smul g)
 
 open TensorProduct
+
+/-- Torsion-free modules over a domain `R` stay torsion-free under a flat base change `R → S`: a
+torsion-free module `M` embeds in the flat module `Frac R ⊗[R] M`, so `S ⊗[R] M` embeds in a flat
+`S`-module. -/
+theorem Module.IsTorsionFree.tensorProduct_of_flat (R S M : Type*) [CommRing R] [IsDomain R]
+    [CommRing S] [Algebra R S] [Module.Flat R S] [AddCommGroup M] [Module R M]
+    [Module.IsTorsionFree R M] : Module.IsTorsionFree S (S ⊗[R] M) :=
+  have : Module.Flat R (FractionRing R) := IsLocalization.flat _ (nonZeroDivisors R)
+  have : Module.Flat R (FractionRing R ⊗[R] M) := .trans R (FractionRing R) _
+  let f : M →ₗ[R] FractionRing R ⊗[R] M := TensorProduct.mk R (FractionRing R) M 1
+  (Module.Flat.lTensor_preserves_injective_linearMap (M := S) f
+    (Module.IsTorsionFree.mk_one_injective_of_isFractionRing _)).moduleIsTorsionFree
+      (f.baseChange S) (map_smul _)
 
 namespace LinearMap
 

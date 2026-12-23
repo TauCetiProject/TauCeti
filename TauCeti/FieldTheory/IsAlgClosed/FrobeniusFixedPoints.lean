@@ -9,10 +9,15 @@ public import Mathlib.Dynamics.FixedPoints.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.RingTheory.IsTensorProduct
+public import TauCeti.LinearAlgebra.LinearMap.LocallyFinite
 import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.FieldTheory.Perfect
+import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.IsAlgClosed.PolynomialFixedPoint
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
+import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
 import TauCeti.LinearAlgebra.LinearMap.FixedPoints
 
 /-!
@@ -49,8 +54,13 @@ trivial.
   Frobenius-semilinear map on a nonzero finite-dimensional space has a nonzero fixed vector.
 * `LinearMap.span_fixedPoints_eq_top_of_injective_iterateFrobenius`: its fixed vectors span the
   space.
+* `LinearMap.IsLocallyFinite.span_fixedPoints_eq_top_of_injective_iterateFrobenius`: the fixed
+  vectors also span a space of any dimension, if the map is locally finite.
 * `LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius`: the space has a basis of fixed
   vectors.
+* `LinearMap.IsLocallyFinite.isBaseChange_fixedPoints`: over a finite field with `q` elements, a
+  space with a locally finite injective `q`-Frobenius-semilinear map is the base change of the
+  subspace of fixed vectors.
 * `Matrix.exists_isUnit_mul_map_iterateFrobenius_eq`: Lang's theorem for `GLₙ(k)`, every
   invertible `A` has an invertible `B` with `A σ(B) = B`.
 
@@ -66,6 +76,7 @@ trivial.
 public section
 
 open Function Polynomial Submodule Module Finset
+open scoped TensorProduct
 
 namespace IsAlgClosed
 
@@ -199,6 +210,27 @@ theorem span_fixedPoints_eq_top_of_injective_iterateFrobenius [FiniteDimensional
     sum_mem fun i _ ↦ smul_mem _ _ (subset_span (g i).property)
   simpa using sub_mem (subset_span hfix) hsum
 
+/-- **The fixed vectors of a locally finite map span.** The conclusion of
+`span_fixedPoints_eq_top_of_injective_iterateFrobenius` holds on a space of any dimension if the
+injective semilinear map is locally finite. Local finiteness cannot be dropped: a semilinear shift
+`e i ↦ e (i + 1)` on the space with basis `e 0, e 1, …` is injective and fixes only `0`. -/
+theorem IsLocallyFinite.span_fixedPoints_eq_top_of_injective_iterateFrobenius
+    {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hloc : F.IsLocallyFinite) (hf : f ≠ 0)
+    (hF : Injective F) :
+    span k (fixedPoints F) = ⊤ := by
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  obtain ⟨W, hW, hWF, hv⟩ := isLocallyFinite_iff.1 hloc v
+  have : FiniteDimensional k W := Module.Finite.iff_fg.2 hW
+  let F' : W →ₛₗ[_root_.iterateFrobenius k p f] W := F.restrict hWF
+  have hF' : Injective F' := fun x y h ↦ Subtype.ext (hF congr(($h : V)))
+  have h := LinearMap.span_fixedPoints_eq_top_of_injective_iterateFrobenius hf hF'
+  have hle : (span k (fixedPoints F')).map W.subtype ≤ span k (fixedPoints F) := by
+    rw [map_span]
+    refine span_mono ?_
+    rintro _ ⟨x, hx, rfl⟩
+    exact congr(($hx : V))
+  exact hle (h ▸ mem_map_of_mem (f := W.subtype) (r := ⟨v, hv⟩) mem_top)
+
 /-- **Lang's lemma.** Over an algebraically closed field `k` of characteristic `p`, a
 finite-dimensional space with an injective `σ`-semilinear map `F`, for the Frobenius
 `σ x = x ^ p ^ f` with `f ≠ 0`, has a basis of `F`-fixed vectors. -/
@@ -211,6 +243,51 @@ theorem exists_basis_isFixedPt_of_injective_iterateFrobenius [FiniteDimensional 
   refine ⟨b.reindex (b.indexEquiv (finBasis k V)), fun i ↦ ?_⟩
   rw [Basis.reindex_apply, Basis.mk_apply]
   exact hs (Subtype.mem _)
+
+/-- **Descent of the fixed vectors.** Let `K` be a finite field with `q` elements, `Ω` an
+algebraically closed extension, and `F` an injective, locally finite endomorphism of an `Ω`-vector
+space `V` that is semilinear over `c ↦ c ^ q`. If `W` is the `K`-subspace of the vectors fixed by
+`F`, then `V` is the base change `Ω ⊗[K] W`. -/
+theorem IsLocallyFinite.isBaseChange_fixedPoints {K Ω V : Type*} [Field K] [Field Ω]
+    [IsAlgClosed Ω] [Algebra K Ω] [AddCommGroup V] [Module K V] [Module Ω V] [IsScalarTower K Ω V]
+    {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ Nat.card K) {F : V →ₛₗ[σ] V} (hF : F.IsLocallyFinite)
+    (hinj : Injective F) {W : Submodule K V} (hW : ∀ v, v ∈ W ↔ IsFixedPt F v) :
+    IsBaseChange Ω W.subtype := by
+  -- if `K` were infinite, then `σ 0 = 0 ^ 0 = 1`
+  have : Finite K := Nat.finite_of_card_ne_zero fun h ↦ by simpa [h] using hσ 0
+  obtain ⟨p, _⟩ := CharP.exists K
+  have : Fact p.Prime := ⟨CharP.char_is_prime K p⟩
+  have : CharP Ω p := charP_of_injective_algebraMap (algebraMap K Ω).injective p
+  obtain ⟨f, hf⟩ : ∃ f : ℕ, Nat.card K = p ^ f := by
+    have := Fintype.ofFinite K
+    obtain ⟨n, _, hn⟩ := FiniteField.card K p
+    exact ⟨n, by rw [Nat.card_eq_fintype_card, hn]⟩
+  have hf0 : f ≠ 0 := by
+    rintro rfl
+    have := Finite.one_lt_card (α := K)
+    simp [hf] at this
+  obtain rfl : σ = _root_.iterateFrobenius Ω p f := RingHom.ext fun c ↦ by
+    rw [hσ, hf, _root_.iterateFrobenius_def]
+  let b := Basis.ofVectorSpace K W
+  have hli : LinearIndependent Ω fun i ↦ (b i : V) := by
+    refine LinearIndependent.extend_scalars_of_semilinear_eq (F := K) (fun x hx ↦ ?_) F .id
+      injective_id (fun i ↦ (hW _).1 (b i).property)
+      (b.linearIndependent.map' W.subtype W.ker_subtype)
+    exact (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := K) x).1
+      ((hσ x).symm.trans hx)
+  have hspan : span K (Set.range fun i ↦ (b i : V)) = W := by
+    have := congrArg (map W.subtype) b.span_eq
+    rwa [map_span, ← Set.range_comp, Submodule.map_top, range_subtype] at this
+  have htop : ⊤ ≤ span Ω (Set.range fun i ↦ (b i : V)) := by
+    rw [← hF.span_fixedPoints_eq_top_of_injective_iterateFrobenius hf0 hinj, span_le]
+    intro v hv
+    exact span_le_restrictScalars K Ω _ (hspan.ge ((hW v).2 hv))
+  let e : Ω ⊗[K] W ≃ₗ[Ω] V := (b.baseChange Ω).equiv (.mk hli htop) (.refl _)
+  refine .of_equiv e fun w ↦ ?_
+  have : (e.toLinearMap.restrictScalars K).comp (TensorProduct.mk K Ω W 1) = W.subtype :=
+    b.ext fun i ↦ by
+      simpa [e] using (b.baseChange Ω).equiv_apply i (.mk hli htop) (.refl _)
+  exact congr($this w)
 
 end LinearMap
 
