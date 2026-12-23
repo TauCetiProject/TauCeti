@@ -129,16 +129,6 @@ private theorem projModelHom_ringHomComp_eq {φ : R →+* R'} {ψ : R' →+* R''
       (fun W' : WeierstrassCurve R'' ↦ W'.projModelVariableChangeIso C)
       (W.map_map φ ψ).symm, eqToHom_trans_assoc]
 
--- Base change along `ψ` commutes with the isomorphism induced by a change of variables.
-@[reassoc]
-private theorem projModelBaseChange_projModelVariableChangeIso_hom (V : WeierstrassCurve R')
-    (C : VariableChange R') (ψ : R' →+* R'') :
-    (C • V).projModelBaseChange ψ ≫ (V.projModelVariableChangeIso C).hom =
-      eqToHom (congrArg projModel (map_variableChange V C ψ).symm) ≫
-        ((V.map ψ).projModelVariableChangeIso (C.map ψ)).hom ≫ V.projModelBaseChange ψ := by
-  rw [projModelVariableChangeIso_hom_projModelBaseChange, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
-
 /-- **Composition of morphisms of projective Weierstrass models.** The composite of the morphisms
 given by `(ψ, C')` and `(φ, C)` is the one given by `(ψ.comp φ, C' * C.map ψ)`. -/
 @[reassoc]
@@ -207,13 +197,11 @@ theorem existsUnique_eq_projModelHom {φ : R →+* R'} {g : V.projModel ⟶ W.pr
     (hg : IsPullback g V.projModelOver W.projModelOver (Spec.map (CommRingCat.ofHom φ)))
     (hg₀ : V.projModelZero ≫ g = Spec.map (CommRingCat.ofHom φ) ≫ W.projModelZero) :
     ∃! C : VariableChange R', ∃ h : C • W.map φ = V, g = projModelHom φ C h := by
-  have hφ := W.isPullback_projModelBaseChange φ
   refine existsUnique_of_exists_of_unique ?_ fun C C' ⟨h, hC⟩ ⟨h', hC'⟩ ↦
     (projModelHom_inj h h').mp (hC.symm.trans hC')
-  obtain ⟨C, ⟨h, hC⟩, -⟩ := existsUnique_eq_eqToHom_comp_projModelVariableChangeIso_hom
-    (hg.isoIsPullback _ _ hφ) (hg.isoIsPullback_hom_snd _ _ hφ)
-    (hφ.hom_ext (by simp [hg₀, projModelZero_projModelBaseChange]) (by simp))
-  exact ⟨C, h, by
-    rw [projModelHom_def, ← Category.assoc, ← hC, hg.isoIsPullback_hom_fst _ _ hφ]⟩
+  obtain ⟨e, he, heg, he₀⟩ := exists_iso_hom_comp_projModelBaseChange_eq hg hg₀
+  obtain ⟨C, ⟨h, hC⟩, -⟩ :=
+    existsUnique_eq_eqToHom_comp_projModelVariableChangeIso_hom e he he₀
+  exact ⟨C, h, by rw [projModelHom_def, ← Category.assoc, ← hC, heg]⟩
 
 end WeierstrassCurve

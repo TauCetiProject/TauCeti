@@ -313,12 +313,12 @@ theorem exists_map_eq_of_map_eq (hRS : Algebra.IsEffective R S) {W : Weierstrass
       W.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S)) :
     ∃ W₀ : WeierstrassCurve R, W₀.map (algebraMap R S) = W := by
   have key {b : S} (hb : b ⊗ₜ[R] (1 : S) = 1 ⊗ₜ b) : ∃ a, algebraMap R S a = b :=
-    (hRS _).mp (sub_eq_zero.mpr hb)
-  obtain ⟨a₁, h₁⟩ := key (congrArg WeierstrassCurve.a₁ h)
-  obtain ⟨a₂, h₂⟩ := key (congrArg WeierstrassCurve.a₂ h)
-  obtain ⟨a₃, h₃⟩ := key (congrArg WeierstrassCurve.a₃ h)
-  obtain ⟨a₄, h₄⟩ := key (congrArg WeierstrassCurve.a₄ h)
-  obtain ⟨a₆, h₆⟩ := key (congrArg WeierstrassCurve.a₆ h)
+    (hRS _).mp (by rw [includeLeftSubRight_apply, hb, sub_self])
+  obtain ⟨a₁, h₁⟩ := key (by simpa using congrArg WeierstrassCurve.a₁ h)
+  obtain ⟨a₂, h₂⟩ := key (by simpa using congrArg WeierstrassCurve.a₂ h)
+  obtain ⟨a₃, h₃⟩ := key (by simpa using congrArg WeierstrassCurve.a₃ h)
+  obtain ⟨a₄, h₄⟩ := key (by simpa using congrArg WeierstrassCurve.a₄ h)
+  obtain ⟨a₆, h₆⟩ := key (by simpa using congrArg WeierstrassCurve.a₆ h)
   exact ⟨⟨a₁, a₂, a₃, a₄, a₆⟩, WeierstrassCurve.ext h₁ h₂ h₃ h₄ h₆⟩
 
 -- `exists_notMem_and_smul_map_eq_map` when the unit of the cocycle is a coboundary.

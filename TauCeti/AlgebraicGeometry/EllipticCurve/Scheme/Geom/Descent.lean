@@ -15,6 +15,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.AffineCover
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.CategoryTheory.EffectiveEpi.Descent.DescentDatum
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
@@ -341,10 +342,7 @@ private theorem exists_hom_projModel [Module.FaithfullyFlat A' B'] {g' : Spec (.
         (by simp [pullback.condition]) ≫ f.hom.left = pullback.snd _ _ ≫ z := by
   have hb := W₀.isPullback_projModelBaseChange (algebraMap A' B')
   have hk := isPullback_modelMap hκ j h₀
-  have hi : IsFpqcCover (Spec.map (CommRingCat.ofHom (algebraMap A' B'))) := by
-    obtain ⟨_, _⟩ := (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap A' B'))).mpr
-      (RingHom.faithfullyFlat_algebraMap_iff.mpr ‹Module.FaithfullyFlat A' B'›)
-    infer_instance
+  have hi : IsFpqcCover (Spec.algebraMap A' B') := inferInstance
   have : IsFpqcCover (W₀.projModelBaseChange (algebraMap A' B')) :=
     MorphismProperty.of_isPullback hb.flip hi
   obtain ⟨f, hf⟩ := exists_hom_of_cover D (P := Over.mk (W₀.projModelOver ≫ g'))
@@ -458,15 +456,15 @@ private theorem exists_localModel
       rw [hqg]
       exact ⟨inferInstance, inferInstance⟩
     exact RingHom.faithfullyFlat_algebraMap_iff.mp ((flat_and_surjective_SpecMap_iff _).mp h)
-  let 𝔭 : PrimeSpectrum Γ(S, V) := x
   obtain ⟨f, hf, W₀, g', φ, rfl, h⟩ := exists_notMem_and_hom_projModel D ht
     (hκ.paste_horiz (E.isPullback_baseChange (U.ι ≫ pullback.snd g p)))
-    (z := E.zero) (by rw [reassoc_of% hκz]; simp) E.zero_comp hD 𝔭.isPrime.ne_top
+    (z := E.zero) (by rw [reassoc_of% hκz]; simp) E.zero_comp hD x.isPrime.ne_top
   refine ⟨Localization.Away f, inferInstance, _, W₀, φ, inferInstance, ?_, h⟩
-  obtain ⟨y, hy⟩ : 𝔭 ∈ Set.range (PrimeSpectrum.comap (algebraMap _ (Localization.Away f))) := by
-    rw [PrimeSpectrum.localization_away_comap_range _ f]
-    exact hf
-  exact ⟨y, (Scheme.Hom.comp_apply _ _ _).trans ((congrArg g hy).trans hx)⟩
+  obtain ⟨y, hy⟩ : x ∈ (Spec.map (CommRingCat.ofHom
+      (algebraMap Γ(S, V) (Localization.Away f)))).opensRange := by
+    rw [Scheme.Hom.opensRange_localizationAway (R := .of Γ(S, V))]
+    exact (PrimeSpectrum.mem_basicOpen _ _).mpr hf
+  exact ⟨y, by rw [Scheme.Hom.comp_apply, hy, hx]⟩
 
 -- The descent datum is effective: the local models present it on a cover by stable opens.
 private theorem exists_hom_isIso

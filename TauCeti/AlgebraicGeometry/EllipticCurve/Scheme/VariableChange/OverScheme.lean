@@ -211,17 +211,6 @@ private theorem hom_ext_localι {Y : Scheme.{u}} {m₁ m₂ : X ⟶ Y}
   rw [← hfac]
   simp only [Category.assoc, h V]
 
--- A change of variables inducing an isomorphism over `S` induces its base change along `φ`.
-private theorem projModelBaseChange_comp_variableChange {A : Type u} [CommRing A]
-    {C : VariableChange Γ(S, ⊤)} (h : C • W' = W) (φ : Γ(S, ⊤) →+* A)
-    (h' : C.map φ • W'.map φ = W.map φ) :
-    W.projModelBaseChange φ ≫ eqToHom (congrArg projModel h.symm) ≫
-        (W'.projModelVariableChangeIso C).hom =
-      eqToHom (congrArg projModel h'.symm) ≫
-        ((W'.map φ).projModelVariableChangeIso (C.map φ)).hom ≫ W'.projModelBaseChange φ := by
-  subst h
-  simp [projModelVariableChangeIso_hom_projModelBaseChange]
-
 -- Over every point `g : Spec A ⟶ S`, a change of variables inducing `m` over `S` induces `m`.
 private theorem localι_comp_of_eq {A : Type u} [CommRing A] {φ : Γ(S, ⊤) →+* A}
     {g : Spec (.of A) ⟶ S} (hg : g ≫ S.toSpecΓ = Spec.map (CommRingCat.ofHom φ)) (m : X ⟶ X')
@@ -309,8 +298,9 @@ theorem existsUnique_hom_comp_eq_comp_projModelVariableChangeIso_hom (e : X ≅ 
   have H := hCs U
   rw [← hCU U] at H
   obtain ⟨h₁, h₂⟩ := H
+  subst hW
   rw [← Category.assoc, h₂, Category.assoc, Category.assoc, localι_fst, localι_fst_assoc,
-    projModelBaseChange_comp_variableChange hW (resAffine U) h₁]
+    eqToHom_refl, Category.id_comp, projModelBaseChange_projModelVariableChangeIso_hom]
 
 end Global
 

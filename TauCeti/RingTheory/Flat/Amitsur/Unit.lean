@@ -129,7 +129,8 @@ theorem exists_notMem_and_mul_eq_algebraMap [Module.FaithfullyFlat R S] {u : S �
         have e₂ : (1 : S) ⊗ₜ[R] (m * n) = (1 ⊗ₜ m) * (1 ⊗ₜ n) := by simp
         rw [e₁, e₂, ← hm, ← hn]
         linear_combination ((1 : S) ⊗ₜ[R] m) * (1 ⊗ₜ n) * huv
-      exact (Algebra.IsEffective.of_faithfullyFlat R S _).mp (sub_eq_zero.mpr hmn)
+      exact (Algebra.IsEffective.of_faithfullyFlat R S _).mp (by
+        rw [includeLeftSubRight_apply, hmn, sub_self])
     refine (congrArg (· ∈ I.map (algebraMap R S)) hf).mp (Ideal.mem_map_of_mem _ ?_)
     by_contra hfI
     exact H f hfI m n hf.symm hm

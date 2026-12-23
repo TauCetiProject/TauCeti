@@ -56,8 +56,10 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   let R (i : U.I₀) : CommRingCat.{u} := (c i).ring
   let W : WeierstrassCurve (Π i, R i) := ⟨fun i ↦ (c i).equation.a₁, fun i ↦ (c i).equation.a₂,
     fun i ↦ (c i).equation.a₃, fun i ↦ (c i).equation.a₄, fun i ↦ (c i).equation.a₆⟩
+  have hWc (i : U.I₀) : W.map (Pi.evalRingHom (fun i ↦ R i) i) = (c i).equation := by
+    ext <;> simp only [map_a₁, map_a₂, map_a₃, map_a₄, map_a₆, Pi.evalRingHom_apply, W]
   have hW (i : U.I₀) : (1 : VariableChange (R i)) • W.map (Pi.evalRingHom (fun i ↦ R i) i) =
-      (c i).equation := one_smul _ _
+      (c i).equation := (one_smul _ _).trans (hWc i)
   let j (i : U.I₀) : Spec (R i) ⟶ Spec (.of (Π i, R i)) :=
     Spec.map (CommRingCat.ofHom (Pi.evalRingHom (fun i ↦ R i) i))
   let q₀ (i : U.I₀) : Spec (R i) ⟶ S := (c i).baseIso.inv ≫ (c i).baseMap
@@ -65,7 +67,8 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   have hjq (i : U.I₀) : j i ≫ q = q₀ i := by
     have h : Sigma.ι (fun i ↦ Spec (R i)) i ≫ sigmaSpec R = j i := ι_sigmaSpec R i
     rw [← h, Category.assoc, IsIso.hom_inv_id_assoc, Sigma.ι_comp_desc]
-  -- finite coproducts of schemes are universal
+  -- finite coproducts of schemes are universal; `sigmaSpec R` is by definition the morphism out of
+  -- the coproduct with components `j i`
   obtain ⟨hj⟩ := (Cofan.nonempty_isColimit_iff_isIso_sigmaDesc (Cofan.mk _ j)).mpr
     (inferInstanceAs (IsIso (sigmaSpec R)))
   have hu := FinitaryPreExtensive.isUniversal_finiteCoproducts hj
@@ -83,7 +86,8 @@ theorem EllipticCurveGeom.exists_isPullback_projModel {S : Scheme.{u}} [CompactS
   · have : IsZariskiLocalAtSource (@Etale.{u}) := HasRingHomProperty.instIsZariskiLocalAtSource
     have : Etale (Sigma.desc q₀) := IsZariskiLocalAtSource.sigmaDesc fun i ↦ inferInstance
     infer_instance
-  · exact isElliptic_iff_forall_map_evalRingHom.mpr fun i ↦ (c i).equation_elliptic
+  · exact isElliptic_iff_forall_map_evalRingHom.mpr fun i ↦
+      (hWc i).symm ▸ (c i).equation_elliptic
   · have hπ : W.projModelOver =
         Cofan.IsColimit.desc hk' fun i ↦ (c i).equation.projModelOver ≫ j i :=
       Cofan.IsColimit.hom_ext hk' _ _ fun i ↦ by rw [Cofan.IsColimit.fac]; exact (hk i).w
