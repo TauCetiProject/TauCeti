@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
+import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -46,6 +47,9 @@ Euler system of cyclotomic units, with Euler polynomial `1 - X` at every prime `
   `ℓ ∤ n`, with the inverse arithmetic Frobenius given by `IsCyclotomicExtension.autEquivPow`.
 * `IsPrimitiveRoot.norm_norm_one_sub_eq_div_autEquivPow_symm_inv_apply`: the same relation as a
   quotient, for `n > 1`.
+* `IsPrimitiveRoot.norm_one_sub_mul_restrictNormalHom_inv_apply`: for a prime `ℓ ∤ n` and a
+  normal subfield `K ⊆ M`, `N_{N/K}(1 - ζ) * (σ|_K)⁻¹(N_{M/K}(1 - η)) = N_{M/K}(1 - η)`, where
+  `σ : η ↦ η ^ ℓ` is any arithmetic Frobenius of `M/F`.
 
 ## References
 
@@ -162,5 +166,38 @@ theorem norm_norm_one_sub_eq_div_autEquivPow_symm_inv_apply
     (hζ.norm_norm_one_sub_mul_autEquivPow_symm_inv_apply hirr hη h hmn hcop)
 
 end Prime
+
+section Normal
+
+variable [Fact ℓ.Prime] [Algebra F K] [IsScalarTower F K M] [Normal F K]
+
+/-- **The distribution relation for a prime `ℓ ∤ n`, pushed down to a normal subfield.** For
+`K ⊆ M = F(μ_n) ⊆ N = F(μ_{nℓ})` with `K/F` normal, a primitive `nℓ`-th root of unity `ζ ∈ N`
+with `η = ζ ^ ℓ ∈ M`, and the arithmetic Frobenius `σ : η ↦ η ^ ℓ` of `M/F`:
+`N_{N/K}(1 - ζ) * (σ|_K)⁻¹(N_{M/K}(1 - η)) = N_{M/K}(1 - η)`. Multiplicatively, for `n > 1`,
+`N_{N/K}(1 - ζ) = N_{M/K}(1 - η) ^ (1 - (σ|_K)⁻¹)`. -/
+theorem norm_one_sub_mul_restrictNormalHom_inv_apply
+    (hirr : Irreducible (cyclotomic (n * ℓ) F)) (hζ : IsPrimitiveRoot ζ (n * ℓ))
+    (hη : algebraMap M N η = ζ ^ ℓ) (hdvd : ¬ℓ ∣ n) {σ : M ≃ₐ[F] M} (hσ : σ η = η ^ ℓ) :
+    Algebra.norm K (1 - ζ) * (AlgEquiv.restrictNormalHom K σ)⁻¹ (Algebra.norm K (1 - η)) =
+      Algebra.norm K (1 - η) := by
+  have hcop : ℓ.Coprime n := (Nat.Prime.coprime_iff_not_dvd Fact.out).2 hdvd
+  have hℓ' := ZMod.mul_val_inv_modEq_one hcop
+  set ℓ' := ((ℓ : ZMod n)⁻¹).val
+  -- `σ⁻¹` sends `η` to `η ^ ℓ'`, where `ℓ ℓ' ≡ 1 [MOD n]`.
+  have hσ' : σ⁻¹ (1 - η) = 1 - η ^ ℓ' := by
+    rw [AlgEquiv.aut_inv, map_sub, map_one, sub_right_inj]
+    refine σ.injective ?_
+    rw [σ.apply_symm_apply, map_pow, hσ, ← pow_mul,
+      pow_eq_pow_of_modEq hℓ' (IsPrimitiveRoot.of_algebraMap_eq_pow hζ hη).pow_eq_one, pow_one]
+  have hrel : Algebra.norm M (1 - ζ) * σ⁻¹ (1 - η) = 1 - η := by
+    rw [hσ']
+    exact hζ.norm_one_sub_mul_one_sub_pow_of_not_dvd hirr hη hdvd hℓ'
+  -- `restrictNormalHom` is `restrictNormal` bundled as a group homomorphism
+  rw [← map_inv]
+  simp only [AlgEquiv.restrictNormalHom, MonoidHom.mk'_apply, AlgEquiv.restrictNormal_norm]
+  rw [← Algebra.norm_norm (S := M) (a := 1 - ζ), ← map_mul, hrel]
+
+end Normal
 
 end IsPrimitiveRoot

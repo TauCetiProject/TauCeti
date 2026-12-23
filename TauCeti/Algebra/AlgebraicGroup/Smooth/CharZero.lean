@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Regularity
 import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.KrullDimension
@@ -87,7 +88,7 @@ private theorem finrank_lie_eq_ringKrullDim :
     (Module.finrank k (Derivation k H (Bialgebra.CounitAlgebra k H k)) : WithBot ℕ∞) =
       ringKrullDim H := by
   have _ : Algebra.Smooth k (H ⧸ (HopfIdeal.reduction k H).toIdeal) :=
-    (smoothCommHopfAlgProperty_iff _).mp <| smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced
+    (smoothCommHopfAlgProperty_iff _).mp <| smoothCommHopfAlgProperty_of_perfectField_of_isReduced
       k (CommHopfAlgCat.of k (H ⧸ (HopfIdeal.reduction k H).toIdeal))
   have _ : IsRegularRing (H ⧸ (HopfIdeal.reduction k H).toIdeal) := IsRegularRing.of_smooth (R := k)
   have hconormal : (HopfIdeal.reduction k H).conormalSubspace = ⊥ := by
@@ -172,6 +173,14 @@ theorem HopfAlgebra.isReduced_of_charZero (k : Type u) [Field k] [CharZero k] (H
     (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k
       (CommHopfAlgCat.of k H))
   exact isReduced_of_smooth k H
+
+/-- A finite-type Hopf quotient over a field of characteristic zero is reduced.
+The bundled ideal determines the field in applications of this form of Cartier's theorem. -/
+theorem HopfIdeal.isReduced_quotient_of_charZero {k : Type u} [Field k] [CharZero k]
+    {H : _root_.CommHopfAlgCat.{v} k} (I : HopfIdeal k H)
+    [Algebra.FiniteType k (_root_.CommHopfAlgCat.quotient H I)] :
+    IsReduced (_root_.CommHopfAlgCat.quotient H I) :=
+  HopfAlgebra.isReduced_of_charZero k (_root_.CommHopfAlgCat.quotient H I)
 
 /-- **Lie dimension in characteristic zero.** The Lie algebra of a finite-type affine group over a
 field of characteristic zero has the dimension of the group, since the group is smooth. -/

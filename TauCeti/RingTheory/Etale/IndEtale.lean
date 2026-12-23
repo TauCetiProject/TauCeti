@@ -13,7 +13,6 @@ public import Mathlib.CategoryTheory.ObjectProperty.Ind
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Etale
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.Algebra.Category.AlgCat.FilteredColimits
@@ -21,6 +20,7 @@ import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.CommAlgCat.Localization
 import TauCeti.RingTheory.Flat.Colimit
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.QuasiFinite.Basic
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import TauCeti.RingTheory.RingHom.Etale
@@ -227,8 +227,6 @@ example (R : Type u) [CommRing R] : IndEtale R (Localization (⊤ : Submonoid R)
 -- `ℤ ⧸ 2` is not ind-étale over `ℤ`: it is not flat, since multiplication by `2` kills `1`.
 example : ¬ IndEtale ℤ (ZMod 2) := by
   intro _
-  have h := Module.Flat.isSMulRegular_of_nonZeroDivisors (M := ZMod 2)
-    (mem_nonZeroDivisors_of_ne_zero (two_ne_zero : (2 : ℤ) ≠ 0))
-  exact one_ne_zero (h (show (2 : ℤ) • (1 : ZMod 2) = (2 : ℤ) • 0 by decide))
+  exact not_flat_int_zmod one_lt_two inferInstance
 
 end TauCeti.Algebra

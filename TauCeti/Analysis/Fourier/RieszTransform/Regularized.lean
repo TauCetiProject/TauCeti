@@ -71,6 +71,17 @@ theorem star_regularizedRieszSymbol (a : ℝ≥0) (v ξ : V) :
     star (regularizedRieszSymbol a v ξ) = -regularizedRieszSymbol a v ξ := by
   simp [regularizedRieszSymbol_apply]
 
+/-- Multiplied by `i`, the regularized Riesz symbol is the real symbol
+`⟪ξ, v⟫ (a + ‖ξ‖ ^ 2) ^ (-1 / 2)`. -/
+theorem I_mul_regularizedRieszSymbol (a : ℝ≥0) (v ξ : V) :
+    Complex.I * regularizedRieszSymbol a v ξ =
+      ((⟪ξ, v⟫ * (a + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ) := by
+  have hw : (a + ‖ξ‖ ^ 2 : ℝ) ^ (-1 / 2 : ℝ) = (Real.sqrt (a + ‖ξ‖ ^ 2))⁻¹ := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_neg (by positivity)]
+    norm_num
+  rw [regularizedRieszSymbol_apply, hw, ← mul_assoc, mul_neg, Complex.I_mul_I, neg_neg, one_mul,
+    div_eq_mul_inv]
+
 /-- The regularized Riesz symbol has the same pointwise upper bound as the homogeneous one. -/
 theorem norm_regularizedRieszSymbol_le (a : ℝ≥0) (v ξ : V) :
     ‖regularizedRieszSymbol a v ξ‖ ≤ ‖v‖ := by

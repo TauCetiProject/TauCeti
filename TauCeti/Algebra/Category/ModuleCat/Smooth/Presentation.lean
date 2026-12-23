@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Basic
+public import Mathlib.Data.Fintype.Order
 public import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
@@ -43,14 +44,11 @@ theorem exists_forall_smul_eq_zero_of_smoothModules
     (hJ : Directed (· ≥ ·) J) {M : ModuleCat A} (hM : smoothModules J M)
     {κ : Type*} [Finite κ] (v : κ → M) :
     ∃ i, ∀ k a, a ∈ J i → a • v k = 0 := by
-  classical
-  let _ := Fintype.ofFinite κ
   have := nonempty_of_smoothModules hM
   rw [smoothModules_iff] at hM
   choose i hi using fun k ↦ hM (v k)
-  obtain ⟨i₀, hi₀⟩ := hJ.finset_le (Finset.univ.image i)
-  exact ⟨i₀, fun k a ha ↦ hi k a
-    (hi₀ (i k) (Finset.mem_image_of_mem i (Finset.mem_univ k)) ha)⟩
+  obtain ⟨i₀, hi₀⟩ := hJ.finite_le i
+  exact ⟨i₀, fun k a ha ↦ hi k a (hi₀ k ha)⟩
 
 /-- A finite generating family in a smooth module gives a surjection from copies of one
 cyclic quotient. The map sends the class of `1` in the `k`-th summand to the specified

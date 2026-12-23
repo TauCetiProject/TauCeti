@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Finance.DiscreteTime.Basic
+public import TauCeti.Probability.Finance.DiscreteTime.Superhedging
 
 /-!
 # One-period markets
@@ -15,6 +15,10 @@ information is trivial. Positive returns in both states admit arbitrage. A third
 with a positive return creates no arbitrage when returns vanish in the charged states.
 These examples distinguish start-of-period holdings and almost sure gains from strategies
 that know the next return or require nonnegativity at null states.
+
+In the trinomial market with returns `(1, 0, -1)` the call `(1, 0, 0)` has the superhedging
+prices `[1/2, ∞)`; with returns `1` and `2` on two states every real number is a superhedging
+price of every claim.
 
 ## References
 
@@ -82,5 +86,50 @@ theorem noArbitrage_three_point_null {P : Measure (Fin 3)}
     rintro rfl
     exact hω hnull
   simp [hne]
+
+/-- In the trinomial market with price `1` at time zero, returns `1, 0, -1`, trivial initial
+information and charged outer states, the call `(X 1 - 1)⁺ = (1, 0, 0)` has the superhedging
+prices `[1/2, ∞)`. -/
+theorem superhedgingPrices_trinomial_call {P : Measure (Fin 3)}
+    {ℱ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 3))} (hℱ : ℱ 0 = ⊥)
+    (hP₀ : P {0} ≠ 0) (hP₂ : P {2} ≠ 0) :
+    superhedgingPrices P ℱ (fun t (ω : Fin 3) (_ : Fin 1) ↦
+      if t = 0 then (1 : ℝ) else 1 + ![1, 0, -1] ω) 1 (fun ω ↦ if ω = 0 then 1 else 0) =
+      Set.Ici (1 / 2) := by
+  ext a
+  simp only [Set.mem_Ici]
+  constructor
+  · -- The outer states force `a + h ≥ 1` and `a - h ≥ 0`.
+    intro ha
+    obtain ⟨H, hH, hf⟩ := mem_superhedgingPrices_iff.1 ha
+    have hm := hH 0
+    rw [hℱ, stronglyMeasurable_bot_iff] at hm
+    obtain ⟨c, hc⟩ := hm
+    have h0 := (ae_iff_of_countable.mp hf) 0 hP₀
+    have h2 := (ae_iff_of_countable.mp hf) 2 hP₂
+    simp [gains_one, hc] at h0 h2
+    linarith
+  · -- Holding `1/2` attains `1/2`.
+    intro ha
+    refine mem_superhedgingPrices_iff.2
+      ⟨fun _ _ _ ↦ 1 / 2, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
+    fin_cases ω <;> simp [gains_one] <;> linarith
+
+/-- With returns `1` and `2` the long position is an arbitrage, and every real number is a
+superhedging price of every claim. -/
+theorem superhedgingPrices_two_point_positive (P : Measure Bool)
+    (ℱ : Filtration ℕ (inferInstance : MeasurableSpace Bool)) (f : Bool → ℝ) :
+    superhedgingPrices P ℱ (fun t ω (_ : Fin 1) ↦
+      if t = 0 then 0 else if ω then (1 : ℝ) else 2) 1 f = Set.univ := by
+  refine Set.eq_univ_of_forall fun a ↦ ?_
+  -- A large enough long position covers both states.
+  set h := |f true - a| + |f false - a|
+  refine mem_superhedgingPrices_iff.2
+    ⟨fun _ _ _ ↦ h, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
+  have h1 := le_abs_self (f true - a)
+  have h2 := le_abs_self (f false - a)
+  have h3 := abs_nonneg (f true - a)
+  have h4 := abs_nonneg (f false - a)
+  cases ω <;> simp [gains_one, h] <;> linarith
 
 end TauCeti.Finance

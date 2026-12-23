@@ -84,10 +84,9 @@ theorem graphClass_ne_zero_of_explicitGraphClass [LocallyCompactSpace G] (U : Op
     (hα : Continuous α) (hne : explicitGraphClass U hU α hα ≠ 0) :
     graphClass U hU α hα ≠ 0 := by
   rw [graphClass_eq_explicitGraphClass]
-  exact addEquiv_eqToHom_ne_zero
-    (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))
-    (explicitH2AddEquivContinuousCohomology G (trivialF2 G).V)
-    (explicitGraphClass U hU α hα) hne
+  -- Take the comparison from the goal: elaborating it here picks the `CommRing` route to the
+  -- additive structure of `(trivialF2 G).V`, and unifying that with the goal is very slow.
+  exact TopModuleCat.addEquiv_eqToHom_ne_zero _ _ _ hne
 
 /-- An involution detected by a character and fixed by conjugation by an element outside the
 index-two subgroup makes the canonical continuous Evens graph class nonzero. -/

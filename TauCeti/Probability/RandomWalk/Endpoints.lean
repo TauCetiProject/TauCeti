@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomWalk.Simple
 public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
 import TauCeti.Algebra.BigOperators.Ring.Int
+import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -18,7 +19,8 @@ The position of the walk driven by `ξ` is `partialSum ξ n`, the sum of its fir
 Finite path events have probability equal to their number of sign vectors divided by `2 ^ n`.
 In particular, the endpoint `n - 2 * k` has probability `n.choose k / 2 ^ n`, and the return
 probability at time `2 * n` is `n.centralBinom / 4 ^ n`.
-Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`.
+Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`. A path event determined
+by finitely many steps has the same probability for every simple random walk.
 
 The counting input is `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`.
 The probabilistic formulas are those of R. Durrett, *Probability: Theory and Examples*,
@@ -70,6 +72,21 @@ theorem IsSimpleRandomWalk.measure_steps_mem_eq_card (h : IsSimpleRandomWalk P �
     Measure.uniformOfFinset_apply]
   simp
 
+/-- A path event determined by the first `n` steps has the same probability for every simple
+random walk, on whatever probability space it is defined. -/
+theorem IsSimpleRandomWalk.measure_setOf_eq_of_isSimpleRandomWalk
+    (h : IsSimpleRandomWalk P ξ) {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
+    {ξ' : ℕ → Ω' → ℤ} (h' : IsSimpleRandomWalk P' ξ') {n : ℕ} {p : (ℕ → ℤ) → Prop}
+    (hp : ∀ x y, (∀ i < n, x i = y i) → p x → p y) :
+    P {ω | p (ξ · ω)} = P' {ω | p (ξ' · ω)} := by
+  -- Both events are the preimage of the same set `s` of sign vectors under the first `n` steps.
+  set s : Set (Fin n → ℤ) := {v | ∃ x : ℕ → ℤ, (∀ i : Fin n, x i = v i) ∧ p x}
+  have hs (x : ℕ → ℤ) : p x ↔ (fun i : Fin n ↦ x i) ∈ s :=
+    Set.ext_iff.1 (Set.setOf_eq_preimage_restrict hp) x
+  simp only [hs]
+  exact ((h.hasLaw_steps_fin n).measure_eq MeasurableSet.of_discrete).trans
+    ((h'.hasLaw_steps_fin n).measure_eq MeasurableSet.of_discrete).symm
+
 /-- The probability of an endpoint is the proportion of sign vectors with that sum. -/
 theorem IsSimpleRandomWalk.measure_partialSum_eq_card
     (h : IsSimpleRandomWalk P ξ) (n : ℕ) (x : ℤ) :
@@ -118,7 +135,8 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq
       apply Finset.filter_eq_empty_iff.mpr
       intro ε _ hε
       apply hx
-      rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Finset.card_univ, Fintype.card_fin] at hε
+      rw [Finset.sum_units_eq_card_sub_two_mul_card_filter, Finset.card_univ,
+        Fintype.card_fin] at hε
       have hc : (Finset.univ.filter fun i : Fin n ↦ ε i = -1).card ≤ n := by
         simpa using Finset.card_filter_le (Finset.univ : Finset (Fin n)) (fun i ↦ ε i = -1)
       exact ⟨abs_le.mpr (by constructor <;> omega), Int.even_iff.mpr (by omega)⟩

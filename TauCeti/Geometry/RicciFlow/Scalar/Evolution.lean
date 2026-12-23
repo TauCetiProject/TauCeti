@@ -11,27 +11,28 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ContractedBianchi
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Family
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
 import TauCeti.Geometry.RicciFlow.ConnectionVariation
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.SMul
 
 /-!
 # Scalar curvature evolution under Ricci flow
 
-For a smooth family of nondegenerate metrics which are positive, let `∇ˢ` be native smooth
-Levi-Civita connections and suppose the metric velocity at `t` is `-2 Ric`. This file derives
+For a smooth family of positive metrics, suppose the velocity at `t` is `-2 Ric + a g`
+with spatially constant `a`. The scalar curvature satisfies
 
-`∂ₜ R = ΔR + 2|Ric|²`
+`∂ₜ R = ΔR + 2|Ric|² - aR`.
 
-for the existing `Bundle.ContMDiffRiemannianMetric.scalarCurvature` and native scalar
-Laplace–Beltrami operator. The reaction is first expressed intrinsically as the trace of the
-square of Ricci with one index raised, then as a coefficient-square sum in any orthonormal basis.
+The reaction norm is expressed as the trace of the square of raised Ricci. For unforced
+Ricci flow, `a = 0`, it is also written as a coefficient-square sum in any orthonormal basis.
 
 The proof specializes the first variation of scalar curvature
 `∂ₜ R = div (div h) - Δ (tr_g h) - ⟨h, Ric⟩`
-(`TauCeti.Manifold.ContMDiffNondegenerateMetricFamily.hasDerivAt_scalarCurvature`) to `h = -2 Ric`.
-By contracted Bianchi `div (div h) = -ΔR`, and `-Δ (tr_g h) = 2ΔR`; the pairing with Ricci supplies
-the quadratic reaction. The Ricci-flow equation is needed at `t` for all spatial points.
+to `h = -2 Ric + a g`. Contracted Bianchi gives `div (div h) = -ΔR`, and the constant
+`tr_g(a g) = a·dim` gives `-Δ (tr_g h) = 2ΔR`. The pairing with Ricci gives
+`2|Ric|² - aR`. The metric equation is needed at `t` for all spatial points.
 
 `TauCeti.IsRicciFlowOn.hasDerivAt_scalarCurvature_sum` derives the coefficient-square formula
 at interior times of a Ricci flow on a time set `s`. The flow hypothesis supplies joint metric
@@ -62,8 +63,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   (g : ContMDiffNondegenerateMetricFamily I M 𝓘(ℝ) ℝ)
-  {cov : ℝ → CovariantDerivative I E (TangentSpace I : M → Type _)} {t : ℝ}
-  [∀ s, CovariantDerivative.ContMDiffCovariantDerivative (cov s) ∞]
 
 /-- For the metric velocity `h = -2 Ric`, contracted Bianchi gives `div (div h) = -Δ Scal`. -/
 private theorem divergence_rieszDual_divergenceBilinearTensor_neg_two_ricciTensor (x : M) :
@@ -100,21 +99,145 @@ private theorem laplaceBeltrami_metricTrace_neg_two_ricciTensor (x : M) :
     (leviCivitaConnection I M).scalarCurvature_eq_sum y e, Finset.mul_sum]
   simp
 
-omit [∀ s, CovariantDerivative.ContMDiffCovariantDerivative (cov s) ∞] in
-/-- The first metric variation is `-2 Ric` when the metric evaluations satisfy Ricci flow at the
-time under consideration. -/
-private theorem variation_eq_neg_two_smul_ricciTensor_leviCivitaConnection
-    [CovariantDerivative.ContMDiffCovariantDerivative (cov t) ∞]
-    (hcov : (g.metric t).IsLeviCivitaConnection (cov t))
+section FixedConnection
+
+variable {cov : CovariantDerivative I E (TangentSpace I : M → Type _)} {t : ℝ}
+  [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+
+private theorem divergenceBilinearTensor_variation_of_ricciFlow_add_metric
+    (a : ℝ) (hcov : (g.metric t).IsLeviCivitaConnection cov)
     (hg : ∀ y (u v : TangentSpace I y), g (t, y) u v = inner ℝ u v)
     (hflow : ∀ (y : M) (u v : TangentSpace I y),
-      HasDerivAt (fun s ↦ g (s, y) u v) (-2 * (cov t).ricciTensor y u v) t) :
-    g.variation t 1 = (-2 : ℝ) • fun y ↦
-      ((leviCivitaConnection I M).ricciTensor y).toContinuousBilinearMap := by
-  have hRic : (cov t).ricciTensor = (leviCivitaConnection I M).ricciTensor :=
-    funext (hcov.ricciTensor_eq_ricciTensor_leviCivitaConnection
-      (g.metric_apply_eq_inner_of_apply_eq_inner hg))
-  rw [g.variation_eq_neg_two_smul_ricciTensor hflow, hRic]
+      HasDerivAt (fun s ↦ g (s, y) u v)
+        (-2 * cov.ricciTensor y u v + a * g (t, y) u v) t)
+    (x : M) :
+    (leviCivitaConnection I M).divergenceBilinearTensor (g.variation t 1) x =
+      (leviCivitaConnection I M).divergenceBilinearTensor
+        ((-2 : ℝ) • fun y ↦ ((leviCivitaConnection I M).ricciTensor y).toContinuousBilinearMap)
+        x := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hRic := g.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner hcov hg
+  rw [divergenceBilinearTensor_congr _ _ (fun _ hY ↦
+    (g.apply_eq_leviCivitaConnection_of_apply_eq_inner hcov hg hY).symm)]
+  rw [← hRic, divergenceBilinearTensor_congr _ _ (fun _ hY ↦
+    (g.apply_eq_leviCivitaConnection_of_apply_eq_inner hcov hg hY).symm)]
+  ext v
+  rw [divergenceBilinearTensor_apply_eq_sum _ _ b, divergenceBilinearTensor_apply_eq_sum _ _ b]
+  simp only [g.derivBilinearTensor_variation_of_ricciFlow_add_metric
+    a hcov.isMetricCompatible hflow,
+    derivBilinearTensor_const_smul, ← derivRicciTensor_def]
+
+private theorem laplaceBeltrami_metricTrace_variation_of_ricciFlow_add_metric
+    (a : ℝ) (hcov : (g.metric t).IsLeviCivitaConnection cov)
+    (hg : ∀ y (u v : TangentSpace I y), g (t, y) u v = inner ℝ u v)
+    (hflow : ∀ (y : M) (u v : TangentSpace I y),
+      HasDerivAt (fun s ↦ g (s, y) u v)
+        (-2 * cov.ricciTensor y u v + a * g (t, y) u v) t)
+    (x : M) :
+    laplaceBeltrami I (fun y ↦ LinearMap.BilinMap.metricTrace
+      (ContinuousLinearMap.toLinearMap₁₂ (g.variation t 1 y))) x =
+      -2 * laplaceBeltrami I (leviCivitaConnection I M).scalarCurvature x := by
+  let B := (-2 : ℝ) • fun y ↦
+    ((leviCivitaConnection I M).ricciTensor y).toContinuousBilinearMap
+  have hRic := g.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner hcov hg
+  have hTrace : (fun y ↦ LinearMap.BilinMap.metricTrace
+      (ContinuousLinearMap.toLinearMap₁₂ (g.variation t 1 y))) =
+      fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (B y)) +
+        a * (Module.finrank ℝ E : ℝ) := by
+    funext y
+    have heq : ContinuousLinearMap.toLinearMap₁₂ (g.variation t 1 y) =
+        ContinuousLinearMap.toLinearMap₁₂ (B y) + a • innerₗ (TangentSpace I y) := by
+      ext u v
+      rw [g.variation_eq_neg_two_smul_ricciTensor_add_smul_metric a hflow, hRic]
+      simp only [B, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, Pi.add_apply,
+        Pi.smul_apply,
+        add_apply, smul_apply, smul_eq_mul, LinearMap.BilinForm.add_apply,
+        LinearMap.smul_apply, innerₗ_apply_apply, g.metric_apply, hg]
+    rw [heq, map_add, map_smul, LinearMap.BilinMap.metricTrace_inner,
+      TauCeti.finrank_tangentSpace, smul_eq_mul]
+  rw [hTrace, I.laplaceBeltrami_add_const]
+  exact laplaceBeltrami_metricTrace_neg_two_ricciTensor x
+
+private theorem traceCLM_inverse_variation_ricci_of_ricciFlow_add_metric
+    (a : ℝ) (r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hr : g.metric t = (r t).toNondegenerateMetric)
+    (hcov : (g.metric t).IsLeviCivitaConnection cov)
+    (hg : ∀ y (u v : TangentSpace I y), g (t, y) u v = inner ℝ u v)
+    (hflow : ∀ (y : M) (u v : TangentSpace I y),
+      HasDerivAt (fun s ↦ g (s, y) u v)
+        (-2 * cov.ricciTensor y u v + a * g (t, y) u v) t)
+    (x : M) :
+    let A : (E →L[ℝ] ℝ) →L[ℝ] E := (g.metric t x).inverse
+    let R : E →L[ℝ] E →L[ℝ] ℝ := ((leviCivitaConnection I M).ricciTensor x).toContinuousBilinearMap
+    traceCLM ℝ E ((A ∘L (g.variation t 1 x : E →L[ℝ] E →L[ℝ] ℝ)) ∘L (A ∘L R)) =
+      -2 * traceCLM ℝ E ((A ∘L R) ∘L (A ∘L R)) +
+        a * (r t).scalarCurvature x := by
+  intro A R
+  let G : E →L[ℝ] E →L[ℝ] ℝ := g.metric t x
+  let V : E →L[ℝ] E →L[ℝ] ℝ := g.variation t 1 x
+  -- Fold the variation into `V`. The fibre `TangentSpace I x` reduces to `E`.
+  change traceCLM ℝ E ((A ∘L V) ∘L (A ∘L R)) =
+    -2 * traceCLM ℝ E ((A ∘L R) ∘L (A ∘L R)) + a * (r t).scalarCurvature x
+  have hV : V = (-2 : ℝ) • R + a • G := by
+    dsimp only [V]
+    rw [g.variation_eq_neg_two_smul_ricciTensor_add_smul_metric a hflow, Pi.add_apply,
+      Pi.smul_apply, Pi.smul_apply,
+      g.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner hcov hg]
+    -- `R` and `G` are the fibre maps viewed on the model space `E`.
+    rfl
+  have hAG : A ∘L G = ContinuousLinearMap.id ℝ E :=
+    ((g.metric t).isStrong.isInvertible x).inverse_comp_self
+  have hScal : (r t).scalarCurvature x = traceCLM ℝ E (A ∘L R) := by
+    rw [(r t).scalarCurvature_eq_trace_inverse_ricciTensor _ (hr ▸
+      g.isLeviCivitaConnection_leviCivitaConnection_of_apply_eq_inner hg), ← hr]
+    -- The trace and the inverse metric use the model-space versions of `A` and `R`.
+    rfl
+  rw [hV, hScal]
+  simp only [ContinuousLinearMap.comp_add, ContinuousLinearMap.add_comp,
+    ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, hAG,
+    ContinuousLinearMap.id_comp, map_add, map_smul, smul_eq_mul]
+
+/-- Spatially constant metric forcing adds `-a Scal` to scalar curvature evolution.
+Only the smooth Levi-Civita connection of the metric at `t` enters the equation. -/
+theorem hasDerivAt_scalarCurvature_of_ricciFlow_add_metric
+    (a : ℝ) (r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (hr : ∀ᶠ s in 𝓝 t, g.metric s = (r s).toNondegenerateMetric)
+    (hcov : (g.metric t).IsLeviCivitaConnection cov)
+    (hg : ∀ y (u v : TangentSpace I y), g (t, y) u v = inner ℝ u v)
+    (hflow : ∀ (y : M) (u v : TangentSpace I y),
+      HasDerivAt (fun s ↦ g (s, y) u v)
+        (-2 * cov.ricciTensor y u v + a * g (t, y) u v) t)
+    (x : M) :
+    HasDerivAt (fun s ↦ (r s).scalarCurvature x)
+      (laplaceBeltrami I (r t).scalarCurvature x + 2 * traceCLM ℝ E
+        (((g.metric t x).inverse ∘L (cov.ricciTensor x).toContinuousBilinearMap) ∘L
+          ((g.metric t x).inverse ∘L (cov.ricciTensor x).toContinuousBilinearMap)) -
+        a * (r t).scalarCurvature x) t := by
+  have hd := g.hasDerivAt_scalarCurvature (c := id) (t := t) contMDiffAt_id hr hg x
+  simp only [mfderiv_id, ContinuousLinearMap.id_apply, id_eq] at hd
+  simp_rw [g.divergenceBilinearTensor_variation_of_ricciFlow_add_metric a hcov hg hflow] at hd
+  rw [divergence_rieszDual_divergenceBilinearTensor_neg_two_ricciTensor] at hd
+  rw [g.laplaceBeltrami_metricTrace_variation_of_ricciFlow_add_metric a hcov hg hflow] at hd
+  have hscal : (r t).scalarCurvature = (leviCivitaConnection I M).scalarCurvature :=
+    funext ((r t).scalarCurvature_eq_scalarCurvature_leviCivitaConnection_of_apply_eq_inner
+      fun y u v ↦ hr.self_of_nhds ▸ g.metric_apply_eq_inner_of_apply_eq_inner hg y u v)
+  let A : (E →L[ℝ] ℝ) →L[ℝ] E := (g.metric t x).inverse
+  let V : E →L[ℝ] E →L[ℝ] ℝ := g.variation t 1 x
+  let R : E →L[ℝ] E →L[ℝ] ℝ := ((leviCivitaConnection I M).ricciTensor x).toContinuousBilinearMap
+  let L := laplaceBeltrami I (leviCivitaConnection I M).scalarCurvature x
+  have hTrace : traceCLM ℝ E ((A ∘L V) ∘L (A ∘L R)) =
+      -2 * traceCLM ℝ E ((A ∘L R) ∘L (A ∘L R)) + a * (r t).scalarCurvature x :=
+    g.traceCLM_inverse_variation_ricci_of_ricciFlow_add_metric a r hr.self_of_nhds hcov hg hflow x
+  rw [g.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner hcov hg]
+  refine hd.congr_deriv ?_
+  have hL : laplaceBeltrami I (r t).scalarCurvature x = L := congrArg (fun S ↦
+    laplaceBeltrami I S x) hscal
+  -- Fold the metric, variation, Ricci and Laplace terms into `A`, `V`, `R` and `L`.
+  -- The fibre `TangentSpace I x` reduces to the model space `E` used in `hTrace`.
+  change -L - -2 * L - traceCLM ℝ E ((A ∘L V) ∘L (A ∘L R)) =
+    laplaceBeltrami I (r t).scalarCurvature x +
+      2 * traceCLM ℝ E ((A ∘L R) ∘L (A ∘L R)) - a * (r t).scalarCurvature x
+  linarith only [hTrace, hL]
 
 /-- **Scalar curvature evolution under Ricci flow.** For a smooth family of native metrics
 with metric velocity `-2 Ric` at `t`, the existing scalar curvature has derivative
@@ -122,59 +245,45 @@ with metric velocity `-2 Ric` at `t`, the existing scalar curvature has derivati
 The following orthonormal-basis formula identifies the reaction trace with `|Ric|²`. -/
 theorem hasDerivAt_scalarCurvature_of_ricciFlow
     (r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
-    (hr : ∀ s, g.metric s = (r s).toNondegenerateMetric)
-    (hcov : ∀ s, (g.metric s).IsLeviCivitaConnection (cov s))
+    (hr : ∀ᶠ s in 𝓝 t, g.metric s = (r s).toNondegenerateMetric)
+    (hcov : (g.metric t).IsLeviCivitaConnection cov)
     (hg : ∀ y (u v : TangentSpace I y), g (t, y) u v = inner ℝ u v)
     (hflow : ∀ (y : M) (u v : TangentSpace I y),
-      HasDerivAt (fun s ↦ g (s, y) u v) (-2 * (cov t).ricciTensor y u v) t)
+      HasDerivAt (fun s ↦ g (s, y) u v) (-2 * cov.ricciTensor y u v) t)
     (x : M) :
     HasDerivAt (fun s ↦ (r s).scalarCurvature x)
       (laplaceBeltrami I (r t).scalarCurvature x + 2 * traceCLM ℝ E
-        (((g.metric t x).inverse ∘L ((cov t).ricciTensor x).toContinuousBilinearMap) ∘L
-          ((g.metric t x).inverse ∘L ((cov t).ricciTensor x).toContinuousBilinearMap))) t := by
-  have hd := g.hasDerivAt_scalarCurvature (c := id) (t := t) contMDiffAt_id (.of_forall hr) hg x
-  simp only [mfderiv_id, ContinuousLinearMap.id_apply, id_eq,
-    g.variation_eq_neg_two_smul_ricciTensor_leviCivitaConnection (hcov t) hg hflow] at hd
-  rw [divergence_rieszDual_divergenceBilinearTensor_neg_two_ricciTensor,
-    laplaceBeltrami_metricTrace_neg_two_ricciTensor] at hd
-  have hscal : (r t).scalarCurvature = (leviCivitaConnection I M).scalarCurvature :=
-    funext ((r t).scalarCurvature_eq_scalarCurvature_leviCivitaConnection_of_apply_eq_inner
-      fun y u v ↦ hr t ▸ g.metric_apply_eq_inner_of_apply_eq_inner hg y u v)
-  -- The inverse metric and the Ricci tensor, read on the model space.
-  let A : (E →L[ℝ] ℝ) →L[ℝ] E := (g.metric t x).inverse
-  let Ric : E →L[ℝ] E →L[ℝ] ℝ :=
-    ((leviCivitaConnection I M).ricciTensor x).toContinuousBilinearMap
-  have htr : traceCLM ℝ E ((A ∘L ((-2 : ℝ) • Ric)) ∘L (A ∘L Ric)) =
-      -2 * traceCLM ℝ E ((A ∘L Ric) ∘L (A ∘L Ric)) := by
-    rw [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp, map_smul, smul_eq_mul]
-  rw [(hcov t).ricciTensor_eq_ricciTensor_leviCivitaConnection
-    (g.metric_apply_eq_inner_of_apply_eq_inner hg) x, hscal]
-  have harith (L T : ℝ) : -L - -2 * L - -2 * T = L + 2 * T := by ring
-  exact hd.congr_deriv ((congrArg (_ - ·) htr).trans (harith _ _))
+        (((g.metric t x).inverse ∘L (cov.ricciTensor x).toContinuousBilinearMap) ∘L
+          ((g.metric t x).inverse ∘L (cov.ricciTensor x).toContinuousBilinearMap))) t :=
+  g.hasDerivAt_scalarCurvature_of_ricciFlow_add_metric 0 r hr hcov hg
+    (g.hasDerivAt_add_zero_mul_metric_of_ricciFlow hflow) x |>.congr_deriv
+      (by simp only [zero_mul, sub_zero])
 
 /-- **Scalar curvature evolution in any orthonormal basis.** Under the Ricci-flow metric
 equation at `t`, the derivative of the actual scalar curvature is `ΔR + 2|Ric|²`,
 where `|Ric|² = ∑ i j, Ric(bᵢ,bⱼ)²` in any orthonormal basis of the metric at `t`. -/
 theorem hasDerivAt_scalarCurvature_sum_of_ricciFlow
     (r : ℝ → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
-    (hr : ∀ s, g.metric s = (r s).toNondegenerateMetric)
-    (hcov : ∀ s, (g.metric s).IsLeviCivitaConnection (cov s))
+    (hr : ∀ᶠ s in 𝓝 t, g.metric s = (r s).toNondegenerateMetric)
+    (hcov : (g.metric t).IsLeviCivitaConnection cov)
     (hg : ∀ y (u v : TangentSpace I y), g (t, y) u v = inner ℝ u v)
     (hflow : ∀ (y : M) (u v : TangentSpace I y),
-      HasDerivAt (fun s ↦ g (s, y) u v) (-2 * (cov t).ricciTensor y u v) t)
+      HasDerivAt (fun s ↦ g (s, y) u v) (-2 * cov.ricciTensor y u v) t)
     (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     HasDerivAt (fun s ↦ (r s).scalarCurvature x)
       (laplaceBeltrami I (r t).scalarCurvature x +
-        2 * ∑ i, ∑ j, ((cov t).ricciTensor x (b i) (b j)) ^ 2) t := by
-  have hLC := g.isLeviCivitaConnection_of_apply_eq_inner (hcov t) hg
+        2 * ∑ i, ∑ j, (cov.ricciTensor x (b i) (b j)) ^ 2) t := by
+  have hLC := g.isLeviCivitaConnection_of_apply_eq_inner hcov hg
   have hsq := ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq (g.metric t x)
         (g.metric_apply_eq_inner_of_apply_eq_inner hg x)
-    ((cov t).ricciTensor x).toContinuousBilinearMap
-    (fun u v ↦ CovariantDerivative.IsMetricCompatible.ricciTensor_comm (cov := cov t)
+    (cov.ricciTensor x).toContinuousBilinearMap
+    (fun u v ↦ CovariantDerivative.IsMetricCompatible.ricciTensor_comm (cov := cov)
       hLC.isMetricCompatible hLC.torsion x u v) b
   have hd := g.hasDerivAt_scalarCurvature_of_ricciFlow r hr hcov hg hflow x
   refine hd.congr_deriv ?_
   exact congrArg (fun z ↦ laplaceBeltrami I (r t).scalarCurvature x + 2 * z) hsq
+
+end FixedConnection
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
 
@@ -217,7 +326,7 @@ private theorem hasDerivAt_scalarCurvature_sum_leviCivitaConnection_of_ricciFlow
     exact g.isLeviCivitaConnection_leviCivitaConnection_of_apply_eq_inner (p := s)
       (fun y u v ↦ by rw [hmetric, (r s).inner_eq])
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(r t).toRiemannianMetric⟩
-  exact g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r hr hcov
+  exact g.hasDerivAt_scalarCurvature_sum_of_ricciFlow r (.of_forall hr) (hcov t)
     (fun y u v ↦ by rw [hmetric, (r t).inner_eq])
     (fun y u v ↦ by simpa only [← metric_apply, hr, cov,
       (r t).ricciTensor_eq_ricciTensor_leviCivitaConnection rfl y,

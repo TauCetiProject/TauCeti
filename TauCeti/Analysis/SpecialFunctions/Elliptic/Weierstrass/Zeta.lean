@@ -47,6 +47,12 @@ Eisenstein series of level `Γ(N)`, as the values of `℘` are in weight two.
 * `PeriodPair.meromorphic_weierstrassZeta`: `ζ` is meromorphic on `ℂ`.
 * `PeriodPair.meromorphic_iteratedDeriv_weierstrassZeta`: the iterated derivatives of `ζ` are
   meromorphic.
+* `PeriodPair.analyticAt_iteratedDeriv_weierstrassZeta`: the iterated derivatives of `ζ` are
+  holomorphic off the lattice.
+* `PeriodPair.meromorphicOrderAt_weierstrassZeta_zero`,
+  `PeriodPair.meromorphicOrderAt_deriv_weierstrassZeta_zero`,
+  `PeriodPair.meromorphicOrderAt_iteratedDeriv_weierstrassZeta_zero`: the `j`-th derivative of `ζ`
+  has a pole of order exactly `j + 1` at `0`.
 * `PeriodPair.periodic_iteratedDeriv_weierstrassZeta`: for `j ≥ 1`, the `j`-th derivative of `ζ`
   is `Λ`-periodic.
 * `PeriodPair.weierstrassZeta_neg`: `ζ` is odd.
@@ -276,13 +282,18 @@ theorem differentiableOn_weierstrassZeta_sub_inv :
       exact l.property
     · rwa [sub_eq_zero.1 h0]
 
+/-- `ζ(z) - 1 / z` is holomorphic at `0`. -/
+theorem analyticAt_weierstrassZeta_sub_inv_zero :
+    AnalyticAt ℂ (fun z ↦ L.weierstrassZeta z - z⁻¹) 0 :=
+  L.differentiableOn_weierstrassZeta_sub_inv.analyticAt
+    (L.compl_lattice_sdiff_singleton_mem_nhds 0)
+
 /-- **`ζ` is meromorphic** on `ℂ`: it is holomorphic off the lattice, `ζ(z) - 1 / z` is
 holomorphic at `0`, and the quasi-periodicity `ζ(z) = ζ(z - l) + η(l)` carries this to every
 lattice point `l`. -/
 theorem meromorphic_weierstrassZeta : Meromorphic L.weierstrassZeta := by
   have h0 : MeromorphicAt L.weierstrassZeta 0 := by
-    have ha := (L.differentiableOn_weierstrassZeta_sub_inv.analyticAt
-      (L.compl_lattice_sdiff_singleton_mem_nhds 0)).meromorphicAt
+    have ha := L.analyticAt_weierstrassZeta_sub_inv_zero.meromorphicAt
     have hinv : MeromorphicAt (fun z : ℂ ↦ z⁻¹) 0 := by fun_prop
     convert ha.add hinv using 1
     ext z
@@ -303,6 +314,44 @@ theorem meromorphic_iteratedDeriv_weierstrassZeta (j : ℕ) :
     Meromorphic (iteratedDeriv j L.weierstrassZeta) := by
   rw [iteratedDeriv_eq_iterate]
   exact fun x ↦ (L.meromorphic_weierstrassZeta x).iterated_deriv
+
+/-- The `j`-th derivative of `ζ` is holomorphic off the lattice. -/
+theorem analyticAt_iteratedDeriv_weierstrassZeta (j : ℕ) {z : ℂ} (hz : z ∉ L.lattice) :
+    AnalyticAt ℂ (iteratedDeriv j L.weierstrassZeta) z := by
+  rw [iteratedDeriv_eq_iterate]
+  exact (L.differentiableOn_weierstrassZeta.analyticAt
+    (L.isClosed_lattice.isOpen_compl.mem_nhds hz)).iterated_deriv j
+
+/-- `ζ` has a simple pole at `0`. -/
+@[simp]
+theorem meromorphicOrderAt_weierstrassZeta_zero :
+    meromorphicOrderAt L.weierstrassZeta 0 = ((-1 : ℤ) : WithTop ℤ) := by
+  have ha := L.analyticAt_weierstrassZeta_sub_inv_zero
+  have hinv : meromorphicOrderAt (fun z : ℂ ↦ z⁻¹) 0 = ((-1 : ℤ) : WithTop ℤ) := by
+    simpa using fun_meromorphicOrderAt_zpow_id_sub_const (𝕜 := ℂ) (x := 0) (n := -1)
+  have h : L.weierstrassZeta = (fun z : ℂ ↦ z⁻¹) + fun z ↦ L.weierstrassZeta z - z⁻¹ := by
+    ext z
+    simp
+  rw [h, meromorphicOrderAt_add_eq_left_of_lt ha.meromorphicAt, hinv]
+  rw [hinv]
+  exact lt_of_lt_of_le (by decide) ha.meromorphicOrderAt_nonneg
+
+/-- The `j`-th derivative of `ζ` has a pole of order exactly `j + 1` at `0`. -/
+@[simp]
+theorem meromorphicOrderAt_iteratedDeriv_weierstrassZeta_zero (j : ℕ) :
+    meromorphicOrderAt (iteratedDeriv j L.weierstrassZeta) 0 =
+      ((-(j + 1) : ℤ) : WithTop ℤ) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [iteratedDeriv_succ, meromorphicOrderAt_deriv_eq_sub_one (by norm_cast) ih, WithTop.coe_inj]
+    omega
+
+/-- The derivative of `ζ` has a pole of order exactly `2` at `0`. -/
+@[simp]
+theorem meromorphicOrderAt_deriv_weierstrassZeta_zero :
+    meromorphicOrderAt (deriv L.weierstrassZeta) 0 = ((-2 : ℤ) : WithTop ℤ) := by
+  simpa using L.meromorphicOrderAt_iteratedDeriv_weierstrassZeta_zero 1
 
 /-- For `j ≥ 1`, the `j`-th derivative of `ζ` is periodic under every lattice vector `l`: the
 functions `ζ(· + l)` and `ζ + η(l)` agree, and the constant `η(l)` has vanishing derivatives. -/

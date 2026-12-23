@@ -8,8 +8,11 @@ module
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Basic.NNReal.Basic
+public import Mathlib.Geometry.Convex.Cone.Pointed
+import Mathlib.Algebra.Order.Nonneg.Module
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Quadratic modules, preprimes and bounded elements
@@ -35,13 +38,22 @@ A preprime is the carrier of a subalgebra over `ℝ≥0` (`TauCeti.isPreprime_if
 for each `i` (`TauCeti.IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem`), since the
 bounded elements then form a subalgebra containing the generators. For finitely many generators
 this holds exactly when `Q` contains `c - ∑ i, (x i)²` for some real `c`
-(`TauCeti.IsQuadraticModule.isArchimedeanCone_iff_exists_sub_sum_sq_mem`).
+(`TauCeti.IsQuadraticModule.isArchimedeanCone_iff_exists_sub_sum_sq_mem`). More generally, a
+quadratic module or a preprime that bounds a set of algebra generators is Archimedean
+(`TauCeti.isArchimedeanCone_of_adjoin_eq_top`).
+
+The sums of squares form a quadratic module and a preprime, and quadratic modules and preprimes of
+a real algebra are pointed convex cones (`TauCeti.IsQuadraticModule.toPointedCone`,
+`TauCeti.IsPreprime.toPointedCone`).
 
 ## Main definitions
 
 * `TauCeti.IsQuadraticModule`, `TauCeti.IsPreprime`: quadratic modules and preprimes.
 * `TauCeti.IsArchimedeanCone`: the Archimedean property.
 * `TauCeti.boundedElements`: the bounded elements `A_b(Q)`.
+* `TauCeti.IsQuadraticModule.boundedSubalgebra`, `TauCeti.IsPreprime.boundedSubalgebra`: the
+  bounded elements of a quadratic module or of a preprime, as a subalgebra.
+* `TauCeti.IsPreprime.toSubalgebra`: a preprime as an `ℝ≥0`-subalgebra.
 
 ## Main statements
 
@@ -51,10 +63,16 @@ this holds exactly when `Q` contains `c - ∑ i, (x i)²` for some real `c`
   exactly when `c - a² ∈ Q` for some `c`.
 * `TauCeti.isArchimedeanCone_iff_boundedElements_eq_univ`: Archimedean means every element is
   bounded.
+* `TauCeti.IsQuadraticModule.eq_univ_of_neg_one_mem`: a quadratic module containing `-1` is the
+  whole algebra.
+* `TauCeti.IsQuadraticModule.eq_univ_of_algebraMap_sub_sq_mem`: a quadratic module containing
+  `r - c²` for some real `r < 0` is the whole algebra.
 * `TauCeti.isPreprime_iff`: preprimes are the carriers of `ℝ≥0`-subalgebras.
 * `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem`,
   `TauCeti.IsQuadraticModule.isArchimedeanCone_iff_exists_sub_sum_sq_mem`: the Archimedean
   property is detected by algebra generators.
+* `TauCeti.isArchimedeanCone_of_adjoin_eq_top`: a quadratic module or a preprime that bounds a set
+  of algebra generators is Archimedean.
 
 The arguments for quadratic modules are adapted from B. Braams, `lean-POLY`,
 <https://github.com/bjbraams/lean-POLY>, files `POLY/Positivity/Representation.lean` and
@@ -105,6 +123,13 @@ theorem mem_of_isSumSq {s : A} (hs : IsSumSq s) : s ∈ Q := by
 
 end IsQuadraticModule
 
+/-- The sums of squares of `A` form a quadratic module, the smallest one by
+`TauCeti.IsQuadraticModule.mem_of_isSumSq`. -/
+theorem isQuadraticModule_setOf_isSumSq : IsQuadraticModule {a : A | IsSumSq a} where
+  one_mem := IsSumSq.one
+  add_mem := IsSumSq.add
+  mul_self_mul_mem a _ hq := (IsSumSq.mul_self a).mul hq
+
 end CommSemiring
 
 variable {A : Type*} [CommRing A] [Algebra ℝ A]
@@ -136,6 +161,24 @@ theorem isArchimedeanCone_def {Q : Set A} :
 theorem mem_boundedElements {Q : Set A} {a : A} :
     a ∈ boundedElements Q ↔ ∃ c : ℝ, algebraMap ℝ A c - a ∈ Q ∧ algebraMap ℝ A c + a ∈ Q :=
   Iff.rfl
+
+theorem boundedElements_mono {Q Q' : Set A} (h : Q ⊆ Q') :
+    boundedElements Q ⊆ boundedElements Q' :=
+  fun _ ⟨c, h₁, h₂⟩ ↦ ⟨c, h h₁, h h₂⟩
+
+theorem IsArchimedeanCone.mono {Q Q' : Set A} (hQ : IsArchimedeanCone Q) (h : Q ⊆ Q') :
+    IsArchimedeanCone Q' :=
+  fun a ↦ (hQ a).imp fun _ hc ↦ h hc
+
+/-- The bounded elements of any subset are closed under negation. -/
+theorem neg_mem_boundedElements {Q : Set A} {a : A} (ha : a ∈ boundedElements Q) :
+    -a ∈ boundedElements Q := by
+  obtain ⟨c, h₁, h₂⟩ := ha
+  exact ⟨c, by rwa [sub_neg_eq_add], by rwa [← sub_eq_add_neg]⟩
+
+theorem neg_mem_boundedElements_iff {Q : Set A} {a : A} :
+    -a ∈ boundedElements Q ↔ a ∈ boundedElements Q :=
+  ⟨fun h ↦ neg_neg a ▸ neg_mem_boundedElements h, neg_mem_boundedElements⟩
 
 section Cone
 
@@ -194,6 +237,42 @@ theorem smul_mem {c : ℝ} (hc : 0 ≤ c) {q : A} (hq : q ∈ Q) : c • q ∈ Q
 theorem algebraMap_mem {c : ℝ} (hc : 0 ≤ c) : algebraMap ℝ A c ∈ Q := by
   simpa [Algebra.smul_def] using hQ.smul_mem hc hQ.one_mem
 
+/-- A quadratic module containing `-1` is the whole algebra, since
+`a = ((a + 1) / 2)² - ((a - 1) / 2)²`. -/
+theorem eq_univ_of_neg_one_mem (h : (-1 : A) ∈ Q) : Q = Set.univ := by
+  refine Set.eq_univ_of_forall fun a ↦ ?_
+  convert hQ.add_mem (hQ.mul_self_mul_mem (algebraMap ℝ A 2⁻¹ * (a + 1)) hQ.one_mem)
+    (hQ.mul_self_mul_mem (algebraMap ℝ A 2⁻¹ * (a - 1)) h) using 1
+  rw [mul_one, mul_neg_one, ← sub_eq_add_neg,
+    half_add_one_mul_self_sub_half_sub_one_mul_self (K := ℝ) two_ne_zero]
+
+/-- A quadratic module containing `r - c ^ 2` for some real `r < 0` is the whole algebra: it
+contains `r = (r - c ^ 2) + c ^ 2`, hence `-1`. -/
+theorem eq_univ_of_algebraMap_sub_sq_mem {c : A} {r : ℝ} (hc : algebraMap ℝ A r - c ^ 2 ∈ Q)
+    (hr : r < 0) : Q = Set.univ := by
+  have hrQ : algebraMap ℝ A r ∈ Q := by
+    simpa [sq] using hQ.add_mem hc (hQ.mul_self_mul_mem c hQ.one_mem)
+  refine hQ.eq_univ_of_neg_one_mem ?_
+  simpa [Algebra.smul_def, ← map_mul, hr.ne] using
+    hQ.smul_mem (inv_nonneg.2 (neg_nonneg.2 hr.le)) hrQ
+
+/-- A quadratic module of a real algebra, as a pointed convex cone. -/
+def toPointedCone : PointedCone ℝ A where
+  carrier := Q
+  add_mem' := hQ.add_mem
+  zero_mem' := hQ.zero_mem
+  smul_mem' c _ hq := by
+    rw [← Nonneg.coe_smul]
+    exact hQ.smul_mem c.val_nonneg hq
+
+@[simp]
+theorem coe_toPointedCone : (hQ.toPointedCone : Set A) = Q :=
+  (rfl)
+
+@[simp]
+theorem mem_toPointedCone {a : A} : a ∈ hQ.toPointedCone ↔ a ∈ Q :=
+  Iff.rfl
+
 /-- **Bounded elements of a quadratic module** (Schmüdgen, Lemma 12.6): `a` is bounded exactly
 when `c - a² ∈ Q` for some real `c`. -/
 theorem mem_boundedElements_iff {a : A} :
@@ -249,6 +328,21 @@ theorem mul_mem_boundedElements {a b : A} (ha : a ∈ boundedElements Q)
   rw [Algebra.smul_def, map_mul]
   ring
 
+/-- The bounded elements of a quadratic module, as a subalgebra (Schmüdgen, Lemma 12.7 (i)). -/
+def boundedSubalgebra : Subalgebra ℝ A where
+  carrier := boundedElements Q
+  mul_mem' := hQ.mul_mem_boundedElements
+  add_mem' := add_mem_boundedElements (fun _ _ => hQ.add_mem)
+  algebraMap_mem' := algebraMap_mem_boundedElements (fun _ => hQ.algebraMap_mem)
+
+@[simp]
+theorem coe_boundedSubalgebra : (hQ.boundedSubalgebra : Set A) = boundedElements Q :=
+  (rfl)
+
+@[simp]
+theorem mem_boundedSubalgebra {a : A} : a ∈ hQ.boundedSubalgebra ↔ a ∈ boundedElements Q :=
+  Iff.rfl
+
 end IsQuadraticModule
 
 namespace IsPreprime
@@ -256,9 +350,50 @@ namespace IsPreprime
 variable {S : Set A} (hS : IsPreprime S)
 include hS
 
+theorem zero_mem : (0 : A) ∈ S := by
+  simpa using hS.algebraMap_mem le_rfl
+
+theorem one_mem : (1 : A) ∈ S := by
+  simpa using hS.algebraMap_mem zero_le_one
+
 /-- A preprime is closed under multiplication by nonnegative reals. -/
 theorem smul_mem {c : ℝ} (hc : 0 ≤ c) {a : A} (ha : a ∈ S) : c • a ∈ S := by
   rw [Algebra.smul_def]; exact hS.mul_mem (hS.algebraMap_mem hc) ha
+
+/-- A preprime as a pointed convex cone. -/
+def toPointedCone : PointedCone ℝ A where
+  carrier := S
+  add_mem' := hS.add_mem
+  zero_mem' := hS.zero_mem
+  smul_mem' c _ ha := by
+    rw [← Nonneg.coe_smul]
+    exact hS.smul_mem c.val_nonneg ha
+
+@[simp]
+theorem coe_toPointedCone : (hS.toPointedCone : Set A) = S :=
+  (rfl)
+
+@[simp]
+theorem mem_toPointedCone {a : A} : a ∈ hS.toPointedCone ↔ a ∈ S :=
+  Iff.rfl
+
+/-- A preprime as a subalgebra over `ℝ≥0`, for the `ℝ≥0`-algebra structure that `A` inherits
+from `ℝ`. -/
+def toSubalgebra : Subalgebra ℝ≥0 A where
+  carrier := S
+  mul_mem' := hS.mul_mem
+  add_mem' := hS.add_mem
+  algebraMap_mem' r := by
+    simpa only [IsScalarTower.algebraMap_apply ℝ≥0 ℝ A, NNReal.algebraMap_eq_coe] using
+      hS.algebraMap_mem r.coe_nonneg
+
+@[simp]
+theorem coe_toSubalgebra : (hS.toSubalgebra : Set A) = S :=
+  (rfl)
+
+@[simp]
+theorem mem_toSubalgebra {a : A} : a ∈ hS.toSubalgebra ↔ a ∈ S :=
+  Iff.rfl
 
 /-- The bounded elements of a preprime are closed under multiplication (Schmüdgen, p. 287):
 `cd ± ab = ((c + a)(d ± b) + (c - a)(d ∓ b)) / 2`. -/
@@ -279,41 +414,61 @@ theorem mul_mem_boundedElements {a b : A} (ha : a ∈ boundedElements S)
     rw [Algebra.smul_def, map_mul]
     linear_combination (-(a * b) - algebraMap ℝ A c * algebraMap ℝ A d) * e
 
+/-- The bounded elements of a preprime, as a subalgebra (Schmüdgen, Lemma 12.7 (i)). -/
+def boundedSubalgebra : Subalgebra ℝ A where
+  carrier := boundedElements S
+  mul_mem' := hS.mul_mem_boundedElements
+  add_mem' := add_mem_boundedElements (fun _ _ => hS.add_mem)
+  algebraMap_mem' := algebraMap_mem_boundedElements (fun _ => hS.algebraMap_mem)
+
+@[simp]
+theorem coe_boundedSubalgebra : (hS.boundedSubalgebra : Set A) = boundedElements S :=
+  (rfl)
+
+@[simp]
+theorem mem_boundedSubalgebra {a : A} : a ∈ hS.boundedSubalgebra ↔ a ∈ boundedElements S :=
+  Iff.rfl
+
 end IsPreprime
+
+/-- The sums of squares of `A` form a preprime. -/
+theorem isPreprime_setOf_isSumSq : IsPreprime {a : A | IsSumSq a} where
+  algebraMap_mem {c} hc := by
+    simpa [← map_mul, Real.mul_self_sqrt hc] using IsSumSq.mul_self (algebraMap ℝ A √c)
+  add_mem := IsSumSq.add
+  mul_mem := IsSumSq.mul
 
 /-- **The bounded elements form a subalgebra** (Schmüdgen, Lemma 12.7 (i)): for a quadratic module
 or a preprime `Q`, `boundedElements Q` is the carrier of a unital subalgebra. -/
 theorem exists_subalgebra_eq_boundedElements {Q : Set A}
     (hQ : IsQuadraticModule Q ∨ IsPreprime Q) :
-    ∃ S : Subalgebra ℝ A, (S : Set A) = boundedElements Q := by
-  have key : (∀ r : ℝ, algebraMap ℝ A r ∈ boundedElements Q) ∧
-      (∀ {a b : A}, a ∈ boundedElements Q → b ∈ boundedElements Q → a + b ∈ boundedElements Q) ∧
-      (∀ {a b : A}, a ∈ boundedElements Q → b ∈ boundedElements Q → a * b ∈ boundedElements Q) := by
-    rcases hQ with hQ | hQ
-    · exact ⟨algebraMap_mem_boundedElements (fun _ => hQ.algebraMap_mem),
-        add_mem_boundedElements (fun _ _ => hQ.add_mem), hQ.mul_mem_boundedElements⟩
-    · exact ⟨algebraMap_mem_boundedElements (fun _ => hQ.algebraMap_mem),
-        add_mem_boundedElements (fun _ _ => hQ.add_mem), hQ.mul_mem_boundedElements⟩
-  exact ⟨{ carrier := boundedElements Q
-           mul_mem' := key.2.2
-           add_mem' := key.2.1
-           algebraMap_mem' := key.1 }, rfl⟩
+    ∃ S : Subalgebra ℝ A, (S : Set A) = boundedElements Q :=
+  hQ.elim (fun hQ ↦ ⟨hQ.boundedSubalgebra, hQ.coe_boundedSubalgebra⟩)
+    fun hQ ↦ ⟨hQ.boundedSubalgebra, hQ.coe_boundedSubalgebra⟩
 
 /-- **Preprimes are `ℝ≥0`-subalgebras**: `S` is a preprime exactly when it is the carrier of a
 subalgebra of `A` over `ℝ≥0`, for the `ℝ≥0`-algebra structure that `A` inherits from `ℝ`. -/
 theorem isPreprime_iff {S : Set A} : IsPreprime S ↔ ∃ T : Subalgebra ℝ≥0 A, (T : Set A) = S := by
   constructor
-  · intro hS
-    exact ⟨{ carrier := S
-             mul_mem' := hS.mul_mem
-             add_mem' := hS.add_mem
-             algebraMap_mem' := fun r => by
-               simpa only [IsScalarTower.algebraMap_apply ℝ≥0 ℝ A, NNReal.algebraMap_eq_coe] using
-                 hS.algebraMap_mem r.coe_nonneg }, rfl⟩
+  · exact fun hS ↦ ⟨hS.toSubalgebra, hS.coe_toSubalgebra⟩
   · rintro ⟨T, rfl⟩
     refine ⟨fun {c} hc => ?_, T.add_mem, T.mul_mem⟩
     simpa only [SetLike.mem_coe, IsScalarTower.algebraMap_apply ℝ≥0 ℝ A, NNReal.algebraMap_eq_coe,
       Real.coe_toNNReal c hc] using T.algebraMap_mem c.toNNReal
+
+/-- A quadratic module or a preprime is Archimedean as soon as it bounds a set of algebra
+generators of `A` (Schmüdgen, proof of Corollary 12.8). -/
+theorem isArchimedeanCone_of_adjoin_eq_top {Q : Set A} (hQ : IsQuadraticModule Q ∨ IsPreprime Q)
+    {s : Set A} (hs : Algebra.adjoin ℝ s = ⊤) (hsQ : s ⊆ boundedElements Q) :
+    IsArchimedeanCone Q := by
+  obtain ⟨S, hS⟩ := exists_subalgebra_eq_boundedElements hQ
+  have htop := Algebra.adjoin_le (hS ▸ hsQ : s ⊆ S)
+  rw [hs, top_le_iff] at htop
+  intro a
+  obtain ⟨c, hc, -⟩ : a ∈ boundedElements Q := by
+    rw [← hS, SetLike.mem_coe, htop]
+    exact Algebra.mem_top
+  exact ⟨c, hc⟩
 
 /-- **The Archimedean property is detected by generators** (Schmüdgen, Corollary 12.8): if the
 elements `x i` generate `A` as a real algebra, a quadratic module `Q` is Archimedean exactly when
@@ -324,13 +479,10 @@ theorem IsQuadraticModule.isArchimedeanCone_iff_forall_sub_sq_mem {Q : Set A}
     IsArchimedeanCone Q ↔ ∀ i, ∃ c : ℝ, algebraMap ℝ A c - x i ^ 2 ∈ Q := by
   have hb := isArchimedeanCone_iff_boundedElements_eq_univ (Q := Q) (fun _ => hQ.algebraMap_mem)
     (fun _ _ => hQ.add_mem)
-  refine ⟨fun h i => hQ.mem_boundedElements_iff.1 (hb.1 h ▸ Set.mem_univ _), fun h => hb.2 ?_⟩
-  obtain ⟨S, hS⟩ := exists_subalgebra_eq_boundedElements (Or.inl hQ)
-  have hle : Algebra.adjoin ℝ (Set.range x) ≤ S := Algebra.adjoin_le <| by
-    rintro _ ⟨i, rfl⟩
-    exact hS ▸ hQ.mem_boundedElements_iff.2 (h i)
-  rw [hx, top_le_iff] at hle
-  rw [← hS, hle, Algebra.coe_top]
+  refine ⟨fun h i => hQ.mem_boundedElements_iff.1 (hb.1 h ▸ Set.mem_univ _), fun h => ?_⟩
+  refine isArchimedeanCone_of_adjoin_eq_top (Or.inl hQ) hx ?_
+  rintro _ ⟨i, rfl⟩
+  exact hQ.mem_boundedElements_iff.2 (h i)
 
 /-- **The Archimedean property from one sum of squares** (Schmüdgen, Corollary 12.8): if finitely
 many elements `x i` generate `A` as a real algebra, a quadratic module `Q` is Archimedean exactly

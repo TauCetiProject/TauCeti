@@ -30,15 +30,16 @@ namespace TauCeti
 /-- Finitely supported functions have trivial additive units when their values do. -/
 instance instSubsingletonAddUnitsFinsupp {ι M : Type*} [AddMonoid M]
     [Subsingleton (AddUnits M)] : Subsingleton (AddUnits (ι →₀ M)) :=
-  (AddUnits.map_injective (f := Finsupp.coeFnAddHom) DFunLike.coe_injective).subsingleton
+  (AddUnits.map_injective (f := FunLike.coeAddMonoidHom (ι →₀ M))
+      DFunLike.coe_injective).subsingleton
 
 /-- If the scalar type has zero and the action preserves zero in the values, finitely supported
 functions into a divisible additive monoid are divisible under the pointwise action. -/
-noncomputable instance instDivisibleByFinsupp {ι M R : Type*} [AddMonoid M] [Zero R]
-    [SMulZeroClass R M] [DivisibleBy M R] : DivisibleBy (ι →₀ M) R :=
-  divisibleByOfSMulRightSurj _ R fun {n} hn x ↦ by
+instance instIsDivisibleByFinsupp {ι M R : Type*} [AddMonoid M] [Zero R]
+    [SMulZeroClass R M] [IsDivisibleBy M R] : IsDivisibleBy (ι →₀ M) R :=
+  (isDivisibleBy_iff_smul_surjective _ R).2 fun {n} hn x ↦ by
     obtain ⟨y, hy⟩ := Finsupp.mapRange_surjective (fun a : M ↦ n • a) (smul_zero n)
-      (DivisibleBy.surjective_smul M R hn) x
+      (IsDivisibleBy.surjective_smul M R hn) x
     exact ⟨y, by ext i; exact congrArg (fun f : ι →₀ M ↦ f i) hy⟩
 
 end TauCeti

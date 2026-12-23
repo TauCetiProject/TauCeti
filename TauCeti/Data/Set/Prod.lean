@@ -7,16 +7,20 @@ module
 
 public import Mathlib.Data.Set.Prod
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Data.Set.Lattice.Indexed
 
 /-!
 # Graphs and fibre products of functions
 
 This file adds to Mathlib's API for graphs of functions over a set and for the fibre product
-`Function.Pullback f g` of two functions with a common codomain.
+`Function.Pullback f g` of two functions with a common codomain. It also describes unions of
+intersections of two set families indexed by pairs when one family covers the whole type.
 
 ## Main results
 
 * `Set.mem_image_prodMk_self_snd_iff`: membership in the swapped graph over a set.
+* `Set.mk_mem_kernImage_prodMap_id`: membership in a kernel image when only the first
+  coordinate is mapped.
 * `Set.graphOn_const`: the graph of a constant function over `s` is a horizontal slice `s ×ˢ {b}`.
 * `Set.range_prodMk_const`, `Set.range_const_prodMk`: the ranges of `x ↦ (f x, b)` and
   `x ↦ (b, f x)` are the slices `range f ×ˢ {b}` and `{b} ×ˢ range f`.
@@ -36,6 +40,32 @@ This file adds to Mathlib's API for graphs of functions over a set and for the f
 public section
 
 open Function
+
+namespace Set
+
+/-- A pair belongs to the kernel image under `Prod.map f id` exactly when every point
+in the fiber of its first coordinate pairs with its second coordinate in the original set. -/
+@[simp]
+theorem mk_mem_kernImage_prodMap_id {α β γ : Type*} {f : α → β} {s : Set (α × γ)}
+    {y : β} {z : γ} :
+    (y, z) ∈ kernImage (Prod.map f id) s ↔ ∀ x, f x = y → (x, z) ∈ s := by
+  simp [kernImage, Prod.forall, Prod.ext_iff, and_imp]
+
+/-- Over a cover `Q`, the pieces `D i ∩ Q j` with `i ∈ I` make up `⋃ i ∈ I, D i`. -/
+theorem biUnion_preimage_fst_inter {Ω ι κ : Type*} (D : ι → Set Ω) {Q : κ → Set Ω}
+    (hQ : ⋃ j, Q j = univ) (I : Set ι) :
+    ⋃ p ∈ Prod.fst ⁻¹' I, D p.1 ∩ Q p.2 = ⋃ i ∈ I, D i := by
+  have hQ' (ω) : ∃ j, ω ∈ Q j := mem_iUnion.mp (hQ.symm ▸ mem_univ ω)
+  simp [Set.ext_iff, hQ', and_comm]
+
+/-- Over a cover `D`, the pieces `D i ∩ Q j` with `j ∈ I` make up `⋃ j ∈ I, Q j`. -/
+theorem biUnion_preimage_snd_inter {Ω ι κ : Type*} {D : ι → Set Ω} (Q : κ → Set Ω)
+    (hD : ⋃ i, D i = univ) (I : Set κ) :
+    ⋃ p ∈ Prod.snd ⁻¹' I, D p.1 ∩ Q p.2 = ⋃ j ∈ I, Q j := by
+  rw [← biUnion_preimage_fst_inter Q hD I]
+  simp [Set.ext_iff, and_comm]
+
+end Set
 
 /-- Membership in the swapped graph of `f` over `s` is determined by the second coordinate
 and the graph equation. -/

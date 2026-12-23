@@ -178,7 +178,7 @@ theorem IsGoodDihedralAt.map {K L : Type*} [CommRing K] [CommRing L] {ρ : G →
     GeneralLinearGroup.map f B, fun x => ?_⟩ }
   · rw [← hψ]
     refine orderOf_eq_orderOf_iff.2 fun n => ?_
-    simp only [MonoidHom.ext_iff, MonoidHom.pow_apply, MonoidHom.comp_apply, MonoidHom.one_apply,
+    simp only [MonoidHom.ext_iff, pow_apply, MonoidHom.comp_apply, one_apply,
       ← map_pow, (Units.map_injective (f := (f : K →* L)) hf).eq_iff' (map_one _)]
   · rw [MonoidHom.comp_apply, ← map_inv, ← map_mul, ← map_mul]
     ext i j

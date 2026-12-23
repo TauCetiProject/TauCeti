@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Gluing
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Sites.Descent.DescentData
 import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 import Mathlib.CategoryTheory.Sites.Descent.Precoverage
@@ -541,13 +542,6 @@ theorem exists_quasicoherentSheaf_descentIso
     (fun U ↦ (D.obj U).property) hcover
   exact ⟨⟨M, hM⟩, ⟨liftDatumIso (family P) D ⟨M, hM⟩ e⟩⟩
 
-private def openCover
-    (hcover : iSup (fun U : Index P ↦ U.val) = (⊤ : X.Opens)) : X.OpenCover :=
-  Scheme.Cover.mkOfCovers (Index P) (fun U ↦ U.val.toScheme) (family P) (fun x ↦ by
-    have hx : x ∈ ⨆ U : Index P, U.val := by rw [hcover]; trivial
-    obtain ⟨U, hx⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
-    exact ⟨U, ⟨x, hx⟩, rfl⟩)
-
 /-- Restriction to a covering lower set of open subschemes is an equivalence with native
 quasi-coherent descent data. -/
 theorem isEquivalence_toDescentData_of_iSup_eq_top
@@ -555,7 +549,7 @@ theorem isEquivalence_toDescentData_of_iSup_eq_top
     (qcohPseudofunctor.toDescentData
       (fun U : {U : X.Opens // U ∈ P} ↦ U.val.ι)).IsEquivalence := by
   have h := qcohPseudofunctor.fullyFaithfulToDescentData (family P)
-    (Scheme.zariskiTopology_le_fpqcTopology X (openCover P hcover).mem_grothendieckTopology)
+    (Scheme.ofArrows_opens_mem_fpqcTopology (fun U : Index P ↦ U.val) hcover)
   have := h.full
   have := h.faithful
   have : (qcohPseudofunctor.toDescentData (family P)).EssSurj :=
@@ -599,7 +593,7 @@ instance isStack_zariskiTopology :
     apply Pseudofunctor.DescentData.isEquivalence_toDescentData_of_sieve_le qcohPseudofunctor
       (J := Scheme.fpqcTopology)
       (f' := family P)
-      (Scheme.zariskiTopology_le_fpqcTopology X (openCover P hcover).mem_grothendieckTopology)
+      (Scheme.ofArrows_opens_mem_fpqcTopology (fun U : Index P ↦ U.val) hcover)
     rw [Sieve.ofArrows_category, Sieve.ofArrows, Sieve.generate_le_iff]
     rintro _ _ ⟨U⟩
     exact U.property

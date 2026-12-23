@@ -12,6 +12,8 @@ import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
@@ -57,6 +59,10 @@ diagonal matrix and `e` the diagonal idempotent supported where `d` vanishes mod
 * `TauCeti.isConj_of_mul_eq`: if `e * p = p` and `p * e = e`, then `p` and `e` are conjugate.
 * `TauCeti.isUnit_add_one_sub_mul_mul_mul_one_sub_mul`: correcting `a = p * d * q` to the unit
   `a + (1 - a * x) * (p * e * q) * (1 - y * a)`.
+* `IsIdempotentElem.isUnit_mul_add_mul_one_sub`: `B * E + C * (1 - E)` is a unit when
+  `B * v = v * B = E` and `C * w = w * C = 1 - E`.
+* `IsIdempotentElem.isUnit_add_mul_one_sub`: `E + C * (1 - E)` is a unit when
+  `C * w = w * C = 1 - E`.
 * `IsIdempotentElem.mul_unitsInvPart`, `IsIdempotentElem.one_sub_mul_unitsInvPart`: the two
   components of `unitsInvPart u` are `e u⁻¹` and `(1 - e) u`.
 * `IsIdempotentElem.unitsInvPart_symm`: `unitsInvPart` is an involution.
@@ -74,6 +80,33 @@ diagonal matrix and `e` the diagonal idempotent supported where `d` vanishes mod
 public section
 
 namespace IsIdempotentElem
+
+/-- **Blockwise invertibility along an idempotent.** If `B` is invertible on the `E`-block
+(`B * v = v * B = E`) and `C` is invertible on the complementary `(1 - E)`-block
+(`C * w = w * C = 1 - E`), then `B * E + C * (1 - E)` is a unit with inverse
+`E * v + (1 - E) * w`. -/
+theorem isUnit_mul_add_mul_one_sub {A : Type*} [Ring A] {E C w : A}
+    (he : IsIdempotentElem E) {B v : A}
+    (hv : B * v = E) (hv' : v * B = E) (hw : C * w = 1 - E) (hw' : w * C = 1 - E) :
+    IsUnit (B * E + C * (1 - E)) := by
+  have hEB : Commute E B := (Commute.of_mul_eq hv hv').symm
+  have hEv : Commute E v := (Commute.of_mul_eq hv' hv).symm
+  have hEC : Commute E C := (Commute.of_mul_eq_one_sub hw hw').symm
+  have hEw : Commute E w := (Commute.of_mul_eq_one_sub hw' hw).symm
+  have hleft : B * E + C * (1 - E) = E * B + (1 - E) * C := by
+    rw [hEB.eq, ((Commute.one_left C).sub_left hEC).eq]
+  rw [hleft, isUnit_iff_exists]
+  refine ⟨E * v + (1 - E) * w, ?_, ?_⟩
+  · rw [he.mul_add_one_sub_mul hEB hEC, hv, hw, he.eq, he.one_sub.eq, add_sub_cancel]
+  · rw [he.mul_add_one_sub_mul hEv hEw, hv', hw', he.eq, he.one_sub.eq, add_sub_cancel]
+
+/-- Replacing one block of a split operator by the identity gives a unit when the
+complementary block is invertible.
+The inverse is `E + (1 - E) * w`, where `C * w = w * C = 1 - E`. -/
+theorem isUnit_add_mul_one_sub {A : Type*} [Ring A] {C E w : A} (he : IsIdempotentElem E)
+    (hw : C * w = 1 - E) (hw' : w * C = 1 - E) :
+    IsUnit (E + C * (1 - E)) := by
+  simpa only [one_mul] using he.isUnit_mul_add_mul_one_sub (one_mul E) (mul_one E) hw hw'
 
 variable {R : Type*} [CommRing R] {e : R}
 

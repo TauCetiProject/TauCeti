@@ -39,6 +39,8 @@ instances of pre-composition with the bialgebra morphisms from
   Hopf algebras these are convolution groups, so this is automatically a group isomorphism.
 * `TauCeti.AffineGroup.Product.mapDomain_projectLeft` and `mapDomain_projectRight`: precomposition
   with a tensor-product projection inserts a point into the corresponding product factor.
+* `TauCeti.AffineGroup.Product.pointsMulEquiv_mapDomain_mulBialgHom_comp_map`:
+  evaluation on a product morphism gives the pair of its images.
 * `TauCeti.AffineGroup.Product.pointsMulEquiv_mapValue`: the product-points equivalence is
   natural in the value algebra.
 
@@ -113,6 +115,17 @@ theorem pointsMulEquiv_symm_apply
     (p : WithConv (H₁ →ₐ[R] A) × WithConv (H₂ →ₐ[R] A)) :
     pointsMulEquiv.symm p = toConv (Algebra.TensorProduct.productMap p.1.ofConv p.2.ofConv) :=
   (rfl)
+
+variable {H : Type*} [CommSemiring H] [_root_.Bialgebra R H] in
+/-- A point evaluated on the product morphism gives the pair of its two images. -/
+theorem pointsMulEquiv_mapDomain_mulBialgHom_comp_map
+    (f : H₁ →ₐc[R] H) (g : H₂ →ₐc[R] H) (x : WithConv (H →ₐ[R] A)) :
+    pointsMulEquiv (BialgHom.mapDomain
+      ((_root_.Bialgebra.mulBialgHom R H).comp (_root_.Bialgebra.TensorProduct.map f g)) x) =
+      ((BialgHom.mapDomain f).prod (BialgHom.mapDomain g)) x := by
+  rw [pointsMulEquiv_apply, MonoidHom.prod_apply]
+  simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
+    mulBialgHom_comp_map_comp_includeLeft, mulBialgHom_comp_map_comp_includeRight]
 
 /-- Precomposition with the left tensor-product projection inserts a point as the left factor of
 the product, with the identity in the right factor. -/

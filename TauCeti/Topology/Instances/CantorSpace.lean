@@ -56,6 +56,11 @@ the proof that eventual equality `E₀` is generically ergodic.
 * `PiNat.isOpenEmbedding_prependWord`: over a discrete alphabet, `prependWord w` is an open
   embedding onto the clopen set `wordCylinder w`.
 * `PiNat.wordCylinder_reverse_res`: `wordCylinder (res x n).reverse = cylinder x n`.
+* `PiNat.exists_res_eq`: over a nonempty alphabet, every list is `res x L.length` for some `x`.
+* `PiNat.exists_wordCylinder_append_subset_of_mem_nhds`: over a discrete alphabet, every
+  neighbourhood of a point of `wordCylinder w` contains the cylinder of an extension of `w`.
+* `PiNat.exists_prependWord_append_mem_of_dense`: Miller's Lemma 12. Inside a dense open set of
+  pairs, every pair of words extends to a pair whose product of cylinders lies in the set.
 * `TauCeti.continuous_bitFlip`: flipping one bit is continuous on `ι → Bool`.
 * `PiNat.image_flipAt_wordCylinder`: `flipAt n` maps `wordCylinder w` onto the cylinder of `w`
   with its `n`-th letter negated.
@@ -66,6 +71,8 @@ the proof that eventual equality `E₀` is generically ergodic.
   cylinders indexed by finite sequences in `ℕ → α`.
 * B. D. Miller, "The graph-theoretic approach to descriptive set theory", *Bulletin of Symbolic
   Logic* 18 (2012), 554–575, for the graphs `G_S` and the coordinate flip.
+* B. D. Miller, *Forceless, ineffective, powerless proofs of descriptive dichotomy theorems.
+  Lecture III: the Harrington–Kechris–Louveau theorem* (2009), Lemma 12, p. 7.
 -/
 
 public section
@@ -291,6 +298,12 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
 
+/-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
+newest first, of some point `x`. -/
+theorem exists_res_eq [Nonempty α] (L : List α) : ∃ x : ℕ → α, res x L.length = L :=
+  ⟨prependWord L.reverse fun _ => Classical.arbitrary α, by
+    simpa using res_prependWord_length_add L.reverse (fun _ => Classical.arbitrary α) 0⟩
+
 /-- The cylinder of `w` as the intersection of the coordinate conditions it imposes. -/
 theorem wordCylinder_eq_iInter (w : List α) :
     wordCylinder w = ⋂ i, ⋂ (h : i < w.length), (fun y : ℕ → α => y i) ⁻¹' {w[i]} := by
@@ -377,6 +390,72 @@ theorem continuous_of_res_eq_of_dist_le [TopologicalSpace α] [DiscreteTopology 
   · refine IsLocallyConstant.continuous <| (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
     filter_upwards [(isOpen_cylinder _ x n).mem_nhds (self_mem_cylinder x n)] with z hz
     exact hF n z x (res_eq_res.2 fun m hm ↦ mem_cylinder_iff.1 hz m hm)
+
+/-! ### Refinement inside neighbourhoods and dense open sets -/
+
+/-- Over a discrete alphabet, every neighbourhood `s` of a point `x` of the cylinder of a word `w`
+contains the cylinder of some extension `w ++ a` of `w` that still contains `x`. -/
+theorem exists_wordCylinder_append_subset_of_mem_nhds [TopologicalSpace α] [DiscreteTopology α]
+    {s : Set (ℕ → α)} (hs : s ∈ 𝓝 x) (hw : x ∈ wordCylinder w) :
+    ∃ a, x ∈ wordCylinder (w ++ a) ∧ wordCylinder (w ++ a) ⊆ s := by
+  obtain ⟨_, ⟨x', n, rfl⟩, hx, hxs⟩ := (isTopologicalBasis_cylinders _).mem_nhds_iff.1 hs
+  have hxL : x ∈ wordCylinder (res x (w.length + n)).reverse := by
+    rw [wordCylinder_reverse_res]
+    exact self_mem_cylinder x _
+  have hpre : w <+: (res x (w.length + n)).reverse := by
+    refine (prefix_or_prefix_of_mem_wordCylinder hw hxL).elim id fun h => ?_
+    rw [h.eq_of_length_le (by simp)]
+  obtain ⟨a, ha⟩ := hpre
+  refine ⟨a, ha ▸ hxL, ?_⟩
+  rw [ha, wordCylinder_reverse_res]
+  refine (cylinder_anti x (Nat.le_add_left n _)).trans ?_
+  rwa [mem_cylinder_iff_eq.1 hx]
+
+/-- Over a discrete alphabet, every neighbourhood of a point `x` contains the cylinder of a word
+that contains `x`. -/
+theorem exists_wordCylinder_subset_of_mem_nhds [TopologicalSpace α] [DiscreteTopology α]
+    {s : Set (ℕ → α)} (hs : s ∈ 𝓝 x) : ∃ w, x ∈ wordCylinder w ∧ wordCylinder w ⊆ s := by
+  simpa using exists_wordCylinder_append_subset_of_mem_nhds hs (w := [])
+    (by simp [wordCylinder_nil])
+
+/-- **Miller's Lemma 12.** Inside a dense open set `D` of pairs of points of `ℕ → α`, over a
+discrete alphabet, every pair of words `(p, q)` extends to a pair of words
+`(p ++ a, q ++ b)` whose product of cylinders lies in `D`. -/
+theorem exists_prependWord_append_mem_of_dense [TopologicalSpace α] [DiscreteTopology α]
+    {D : Set ((ℕ → α) × (ℕ → α))} (hDo : IsOpen D) (hDd : Dense D) (p q : List α) :
+    ∃ a b : List α, ∀ y z, (prependWord (p ++ a) y, prependWord (q ++ b) z) ∈ D := by
+  -- Over an empty alphabet there are no points, and any words will do.
+  cases isEmpty_or_nonempty α
+  · exact ⟨[], [], fun y => isEmptyElim (y 0)⟩
+  -- A point of `D` in the product of the cylinders of `p` and `q`, and a product of
+  -- neighbourhoods of it inside `D`.
+  obtain ⟨⟨y₀, z₀⟩, ⟨hy₀, hz₀⟩, hD⟩ := hDd.inter_open_nonempty _
+    ((isOpen_wordCylinder p).prod (isOpen_wordCylinder q))
+    ((wordCylinder_nonempty p).prod (wordCylinder_nonempty q))
+  obtain ⟨u, hu, v, hv, huv⟩ := mem_nhds_prod_iff.1 (hDo.mem_nhds hD)
+  obtain ⟨a, -, ha⟩ := exists_wordCylinder_append_subset_of_mem_nhds hu hy₀
+  obtain ⟨b, -, hb⟩ := exists_wordCylinder_append_subset_of_mem_nhds hv hz₀
+  exact ⟨a, b, fun y z => huv ⟨ha (prependWord_mem_wordCylinder _ y),
+    hb (prependWord_mem_wordCylinder _ z)⟩⟩
+
+/-- **Miller's Lemma 12** for finitely many pairs of words at once: inside a dense open set `D` of
+pairs of points of `ℕ → α`, over a discrete alphabet, a single pair of words `(a, b)` puts the
+product of the cylinders of `p ++ a` and `q ++ b` inside `D` for every pair `(p, q)` of a finite
+set `S`. -/
+theorem exists_forall_prependWord_append_mem_of_dense [TopologicalSpace α] [DiscreteTopology α]
+    {D : Set ((ℕ → α) × (ℕ → α))} (hDo : IsOpen D) (hDd : Dense D) {S : Set (List α × List α)}
+    (hS : S.Finite) :
+    ∃ a b : List α, ∀ r ∈ S, ∀ y z,
+      (prependWord (r.1 ++ a) y, prependWord (r.2 ++ b) z) ∈ D := by
+  induction S, hS using Set.Finite.induction_on with
+  | empty => exact ⟨[], [], by simp⟩
+  | @insert r S _ _ ih =>
+    obtain ⟨a, b, hab⟩ := ih
+    obtain ⟨a', b', hr⟩ := exists_prependWord_append_mem_of_dense hDo hDd (r.1 ++ a) (r.2 ++ b)
+    refine ⟨a ++ a', b ++ b', ?_⟩
+    rintro r' (rfl | hr') y z
+    · simpa using hr y z
+    · simpa using hab r' hr' (prependWord a' y) (prependWord b' z)
 
 /-! ### The coordinate flip of Cantor space -/
 

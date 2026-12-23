@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
@@ -19,6 +20,10 @@ On the Euclidean product `WithLp 2 (E × D)` of finite-dimensional real inner pr
 Fourier transform of a tensor product `(x, y) ↦ f x • g y` is the tensor product of the Fourier
 transforms of `f` and `g` (`Real.fourier_prod_smul`, and `Real.fourier_prod_mul` for scalar
 `g`), by Fubini's theorem: the character `𝐞 (-⟪(x, y), (ξ, η)⟫)` is `𝐞 (-⟪x, ξ⟫) 𝐞 (-⟪y, η⟫)`.
+The same holds for a tensor product read through a linear isometry `e : Z ≃ WithLp 2 (E × D)`,
+such as `ℝⁿ⁺ᵐ ≃ WithLp 2 (ℝⁿ × ℝᵐ)` (`Real.fourier_comp_linearIsometryEquiv_prod_smul` and
+`Real.fourier_comp_linearIsometryEquiv_prod_mul`), in particular for Schwartz functions
+(`SchwartzMap.fourier_apply_eq_mul_of_forall_apply_eq_mul`).
 
 The partial Fourier transforms take the Fourier transform in one variable only:
 `Real.partialFourierSnd f (x, η) = 𝓕 (f (x, ·)) η` and
@@ -31,7 +36,10 @@ either composite of the two is the full transform `𝓕 f`
 on `α` and the volume of `D`, the partial transform of an almost everywhere strongly measurable
 function is almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.fourier_prod_right`), and likewise on `D × α` for the
-transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). On
+transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). The
+inverse transform in the first variable, taken at a fixed point, is almost everywhere strongly
+measurable in the remaining variable for any s-finite measure
+(`MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply`). On
 `WithLp 2 (E × D)` itself both named partial transforms of an almost everywhere strongly
 measurable function are almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.partialFourierSnd`,
@@ -89,6 +97,29 @@ the product of the Fourier transforms of `f` and `g`. -/
 theorem fourier_prod_mul (f : E → ℂ) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
     𝓕 (fun p : WithLp 2 (E × D) ↦ f p.fst * g p.snd) ζ = 𝓕 f ζ.fst * 𝓕 g ζ.snd :=
   fourier_prod_smul f g ζ
+
+section LinearIsometryEquiv
+
+variable {Z : Type*} [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+  [MeasurableSpace Z] [BorelSpace Z]
+
+/-- The Fourier transform of a tensor product read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)`: the transform of `z ↦ f (e z).1 • g (e z).2` is
+`ζ ↦ 𝓕 f (e ζ).1 • 𝓕 g (e ζ).2`. -/
+theorem fourier_comp_linearIsometryEquiv_prod_smul (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) (f : E → ℂ)
+    (g : D → F) (ζ : Z) :
+    𝓕 (fun z ↦ f (e z).fst • g (e z).snd) ζ = 𝓕 f (e ζ).fst • 𝓕 g (e ζ).snd :=
+  (fourier_comp_linearIsometry e (fun p ↦ f p.fst • g p.snd) ζ).trans (fourier_prod_smul f g _)
+
+/-- The Fourier transform of a scalar tensor product read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)`: the transform of `z ↦ f (e z).1 * g (e z).2` is
+`ζ ↦ 𝓕 f (e ζ).1 * 𝓕 g (e ζ).2`. -/
+theorem fourier_comp_linearIsometryEquiv_prod_mul (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D)) (f : E → ℂ)
+    (g : D → ℂ) (ζ : Z) :
+    𝓕 (fun z ↦ f (e z).fst * g (e z).snd) ζ = 𝓕 f (e ζ).fst * 𝓕 g (e ζ).snd :=
+  fourier_comp_linearIsometryEquiv_prod_smul e f g ζ
+
+end LinearIsometryEquiv
 
 /-- The Fourier transform of a tensor with its scalar factor in the second variable is
 the tensor of the Fourier transforms. -/
@@ -358,6 +389,21 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.fourier_prod_left {α : Type*}
   ((hf.comp_measurePreserving Measure.measurePreserving_swap).fourier_prod_right
     ).comp_measurePreserving Measure.measurePreserving_swap
 
+/-- At a fixed point `η`, the inverse Fourier transform `y ↦ 𝓕⁻ (f (·, y)) η` in the first variable
+of an almost everywhere strongly measurable function `f` on `D × α` is almost everywhere strongly
+measurable for any s-finite measure `μ` on `α`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} [SFinite μ] {f : D × α → F}
+    (hf : AEStronglyMeasurable f (volume.prod μ)) (η : D) :
+    AEStronglyMeasurable (fun y ↦ 𝓕⁻ (fun x ↦ f (x, y)) η) μ := by
+  -- The integrand `(x, y) ↦ 𝐞 ⟪x, η⟫ • f (x, y)` is a.e. strongly measurable, and integrating it
+  -- in `x` keeps it so.
+  have h : AEStronglyMeasurable (fun z : D × α ↦ (𝐞 ⟪z.1, η⟫ : ℂ) • f z) (volume.prod μ) :=
+    (continuous_subtypeVal.comp (continuous_fourierChar.comp
+      (by fun_prop : Continuous fun x : D ↦ ⟪x, η⟫))).aestronglyMeasurable.comp_fst.smul hf
+  simpa only [fourierInv_eq, Circle.smul_def, Prod.swap_prod_mk] using
+    h.prod_swap.integral_prod_right'
+
 /-- The partial Fourier transform `Real.partialFourierSnd f` in the second variable of an almost
 everywhere strongly measurable function `f` on `WithLp 2 (E × D)` is almost everywhere strongly
 measurable. -/
@@ -428,3 +474,25 @@ theorem partialFourierFst_partialFourierFst {f : WithLp 2 (E × D) → F} {p : W
 end Partial
 
 end Real
+
+namespace SchwartzMap
+
+variable {E D Z : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D]
+  [NormedAddCommGroup Z] [InnerProductSpace ℝ Z] [FiniteDimensional ℝ Z]
+  [MeasurableSpace Z] [BorelSpace Z]
+
+open scoped SchwartzMap
+
+/-- The Fourier transform of a Schwartz tensor product read through a linear isometry
+`e : Z ≃ WithLp 2 (E × D)` is the tensor product of the Fourier transforms: if
+`U z = u (e z).1 * v (e z).2`, then `𝓕 U ζ = 𝓕 u (e ζ).1 * 𝓕 v (e ζ).2`. -/
+theorem fourier_apply_eq_mul_of_forall_apply_eq_mul (e : Z ≃ₗᵢ[ℝ] WithLp 2 (E × D))
+    {u : 𝓢(E, ℂ)} {v : 𝓢(D, ℂ)} {U : 𝓢(Z, ℂ)} (hU : ∀ z, U z = u (e z).fst * v (e z).snd)
+    (ζ : Z) : 𝓕 U ζ = 𝓕 u (e ζ).fst * 𝓕 v (e ζ).snd := by
+  rw [fourier_coe, show (U : Z → ℂ) = _ from funext hU,
+    Real.fourier_comp_linearIsometryEquiv_prod_mul, fourier_coe, fourier_coe]
+
+end SchwartzMap

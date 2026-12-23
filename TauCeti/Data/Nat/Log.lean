@@ -26,6 +26,7 @@ a positive value below `K ≥ 2` within `log₂ n` steps.
 * `Nat.add_log_le_log_mul`: `Nat.log b m + Nat.log b n ≤ Nat.log b (m * n)` for `m, n ≠ 0`.
 * `Nat.sum_map_log_le_log_prod`: the integer logarithms of the members of a list of positive
   natural numbers add up to at most the integer logarithm of their product.
+* `Nat.log_pow_add`: `Nat.log b (b ^ k + i) = k` for `i < (b - 1) * b ^ k`.
 * `Nat.exists_div_pow_two_lt`: for `n ≥ 1` and `K ≥ 2`, the first halving `n / 2 ^ J` below `K`
   is positive and has `J ≤ Nat.log 2 n`.
 -/
@@ -95,5 +96,15 @@ theorem exists_div_pow_two_lt {n K : ℕ} (hn : 1 ≤ n) (hK : 2 ≤ K) :
   · exact le_of_not_gt (Nat.find_min hex hj)
   · apply (le_div_iff_mul_le (Nat.two_pow_pos _)).2
     simpa using (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.find_min' hex hlast)).trans hpow
+
+/-- Adding to `b ^ k` a number below `(b - 1) * b ^ k` stays below `b ^ (k + 1)`, so it keeps
+the integer logarithm in base `b` equal to `k`. -/
+theorem log_pow_add {b k i : ℕ} (hi : i < (b - 1) * b ^ k) : Nat.log b (b ^ k + i) = k := by
+  refine Nat.log_eq_of_pow_le_of_lt_pow (Nat.le_add_right _ _) ?_
+  rcases b with _ | b
+  · simp at hi
+  rw [Nat.add_sub_cancel] at hi
+  rw [Nat.pow_succ, Nat.mul_add_one, Nat.mul_comm]
+  omega
 
 end Nat

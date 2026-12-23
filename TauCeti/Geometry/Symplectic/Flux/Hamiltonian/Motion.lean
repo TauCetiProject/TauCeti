@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
 
 /-!
 # The pullback of a form along the motion of a Hamiltonian diffeotopy

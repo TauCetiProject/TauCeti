@@ -134,7 +134,7 @@ theorem normResidueSymbolPairing_injective :
   obtain ⟨a, rfl⟩ := powerClassHom_surjective Kˣ n x
   rw [powerClassHom_apply, QuotientGroup.eq_one_iff, ← forall_normResidueSymbol_eq_one_iff_left]
   intro b
-  simpa only [powerClassHom_apply, normResidueSymbolPairing_mk, MonoidHom.one_apply] using
+  simpa only [powerClassHom_apply, normResidueSymbolPairing_mk, one_apply] using
     DFunLike.congr_fun hx (QuotientGroup.mk b)
 
 /-- **Perfectness of the norm-residue pairing.** The homomorphism

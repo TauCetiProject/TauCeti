@@ -119,7 +119,7 @@ private lemma homMk_edgeMk_eq_of_homOf_eq {X Y : C} {f f' : dgCycles R X Y}
       f'.property).1 h)
   rw [← homMk_comp_homMk_of_dgDifferential_eq R C f
     ⟨dgId R Y, (mem_dgCycles R).2 (dgDifferential_dgId R Y)⟩ f' η
-    (by rw [hη, dgCompZero_def, dgComp_dgId]), homMk_edgeMk_dgId, Category.comp_id]
+    (by rw [hη, dgCompZero_dgId]), homMk_edgeMk_dgId, Category.comp_id]
 
 /-- The edge of a composite is the composite of the edges. -/
 private lemma homMk_edgeMk_comp {X Y Z : C} (f : dgCycles R X Y) (g : dgCycles R Y Z) :

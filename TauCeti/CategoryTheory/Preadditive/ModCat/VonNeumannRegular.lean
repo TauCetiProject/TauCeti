@@ -53,7 +53,7 @@ theorem flat_of_isVonNeumannRegularCategory [IsVonNeumannRegularCategory C] (F :
         · intro i _ hi
           simp [δ, hi.symm]
         · simp
-      simp only [op_sub, Functor.map_sub, AddCommGrpCat.hom_sub, AddMonoidHom.sub_apply,
+      simp only [op_sub, Functor.map_sub, AddCommGrpCat.hom_sub, sub_apply,
         Finset.sum_sub_distrib,
         hδ, op_comp, Functor.map_comp, CategoryTheory.comp_apply, ← map_sum, h, map_zero, sub_zero]
     · intro i

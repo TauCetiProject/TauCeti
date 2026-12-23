@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RepresentationTheory.Character.OfGL
+import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
 import TauCeti.RingTheory.TraceFunctional.Realization
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -66,17 +67,6 @@ section
 
 variable [CommSemiring k] [Monoid G] [Fintype n] [DecidableEq n]
 
-/-- The linear form on `k[G]` that extends `T : G → k`. -/
-private noncomputable def linearExtension (T : G → k) : k[G] →ₗ[k] k :=
-  Finsupp.linearCombination k T ∘ₗ (coeffLinearEquiv k).toLinearMap
-
--- `MonoidAlgebra.of` simplifies to `single`, so use that normal form for the generator rule.
-omit [Monoid G] in
-@[simp]
-private lemma linearExtension_of (T : G → k) (g : G) :
-    linearExtension T (MonoidAlgebra.single g (1 : k)) = T g := by
-  simp [linearExtension]
-
 /-- If `T : G → k` obeys every polynomial identity among traces of homomorphisms `G →* GL n k`, then
 its linear extension to `k[G]` obeys every polynomial identity among traces of algebra maps
 `k[G] →ₐ[k] Matrix n n k`. -/
@@ -85,26 +75,22 @@ private lemma eval_linearExtension_eq_zero {T : G → k}
       (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0)
     (B : MvPolynomial k[G] k)
     (hB : ∀ ρ : k[G] →ₐ[k] Matrix n n k, eval (fun x : k[G] ↦ (ρ x).trace) B = 0) :
-    eval (linearExtension T) B = 0 := by
-  let S : k[G] →ₗ[k] MvPolynomial G k :=
-    Finsupp.linearCombination k X ∘ₗ (coeffLinearEquiv k).toLinearMap
-  have hT : (aeval T).toLinearMap ∘ₗ S = linearExtension T := by
-    have hX : ⇑(aeval T).toLinearMap ∘ (X : G → MvPolynomial G k) = T :=
-      funext fun g ↦ aeval_X T g
-    rw [← LinearMap.comp_assoc, ← Finsupp.linearCombination_linear_comp, hX]
-    rfl
+    eval ((MonoidAlgebra.basis G k).constr k T) B = 0 := by
+  let S : k[G] →ₗ[k] MvPolynomial G k := (MonoidAlgebra.basis G k).constr k X
+  have hS (f : G → k) : (aeval f).toLinearMap ∘ₗ S = (MonoidAlgebra.basis G k).constr k f :=
+    (MonoidAlgebra.basis G k).ext fun g ↦ by simp [S]
   have hρ (ρ : G →* GL n k) :
       (aeval fun g ↦ (ρ g).val.trace).toLinearMap ∘ₗ S =
         traceLinearMap n k k ∘ₗ
           (MonoidAlgebra.lift k (Matrix n n k) G
             ((Units.coeHom (Matrix n n k)).comp ρ)).toLinearMap := by
-    ext g
-    simp [S]
+    rw [hS, ← basis_constr_trace]
+    simp
   have hcomp (f : G → k) :
       eval ((aeval f).toLinearMap ∘ₗ S) B = eval f (aeval S B) := by
     simpa only [LinearMap.coe_comp, Function.comp_def, AlgHom.toLinearMap_apply,
       aeval_eq_eval] using (comp_aeval_apply S (aeval f) B).symm
-  rw [← hT, hcomp]
+  rw [← hS, hcomp]
   refine h_identities _ fun ρ ↦ ?_
   rw [← hcomp, hρ]
   simpa only [LinearMap.coe_comp, Function.comp_def, AlgHom.toLinearMap_apply,
@@ -119,8 +105,9 @@ private lemma exists_matrix_trace [IsAlgClosed k] [CharZero k] {T : G → k}
     (h_identities : ∀ B : MvPolynomial G k,
       (∀ x : G →* GL n k, eval (fun g ↦ (x g).val.trace) B = 0) → eval T B = 0) :
     ∃ r : G →* GL n k, ∀ g, (r g).val.trace = T g := by
-  obtain ⟨φ, hφ⟩ := (linearExtension T).exists_algHom_trace_eq_of_trace_identities
-    (eval_linearExtension_eq_zero h_identities)
+  obtain ⟨φ, hφ⟩ :=
+    ((MonoidAlgebra.basis G k).constr k T).exists_algHom_trace_eq_of_trace_identities
+      (eval_linearExtension_eq_zero h_identities)
   let r := MonoidHom.toHomUnits (φ.toMonoidHom.comp (MonoidAlgebra.of k G))
   refine ⟨r, fun g ↦ ?_⟩
   simpa [r] using hφ (MonoidAlgebra.of k G g)

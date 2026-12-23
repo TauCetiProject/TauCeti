@@ -20,11 +20,21 @@ in points with the same image (`TauCeti.exists_pos_image_closedBall_subset`). Ev
 neighbourhood contains the spheres about it of all small enough positive radii
 (`TauCeti.eventually_sphere_subset`).
 
+Every positive-radius ball about a point in the closure of the interior of a set contains
+a positive-radius ball lying in that set (`TauCeti.exists_ball_subset_inter_ball`).
+
+For finitely many points with prescribed neighbourhoods, a single radius works for all the
+points. When the radius tends to zero along a filter, the parameter can be chosen from any set
+that meets every member of the filter (`Filter.Tendsto.exists_mem_forall_closedBall_subset`).
+
 The frontier of the closed annulus `closedBall y R \ ball y r` lies on its two boundary spheres
 (`TauCeti.frontier_closedBall_sdiff_ball_subset`), and so does that of the open annulus
 `ball y R ∩ (closedBall y r)ᶜ` (`TauCeti.frontier_ball_inter_compl_closedBall_subset`). A point
 outside a closed ball containing the support of a function lies outside its closed support
 (`TauCeti.notMem_tsupport_of_support_subset_closedBall`).
+
+The part of a closed ball `B(ξ, r)` outside a union of closed balls `B(η, R)` depends only on
+the centres within `r + R` of `ξ` (`Metric.closedBall_sdiff_biUnion_closedBall_sep`).
 
 Of pairwise disjoint balls, a point of one of them lying in the union of their shrunk concentric
 balls lies in its own shrunk ball (`Metric.mem_ball_mul_of_mem_iUnion`).
@@ -45,6 +55,14 @@ variable {X : Type*} [PseudoMetricSpace X]
 instance instLocallyCompactSpaceBall [LocallyCompactSpace X] (c : X) (r : ℝ) :
     LocallyCompactSpace (Metric.ball c r) := Metric.isOpen_ball.locallyCompactSpace
 
+/-- Near a point in the closure of the interior of `s`, every ball of positive radius
+contains a ball of positive radius lying in `s`. -/
+theorem exists_ball_subset_inter_ball {s : Set X} {x : X} (hx : x ∈ closure (interior s))
+    {ρ : ℝ} (hρ : 0 < ρ) : ∃ b : X, ∃ r > 0, ball b r ⊆ s ∩ ball x ρ := by
+  obtain ⟨b, hb, hbs⟩ := mem_closure_iff.1 hx _ isOpen_ball (mem_ball_self hρ)
+  exact ⟨b, Metric.mem_nhds_iff.1
+    (inter_mem (mem_interior_iff_mem_nhds.1 hbs) (isOpen_ball.mem_nhds hb))⟩
+
 /-- Every neighbourhood of `x` contains a closed ball about `x` of positive radius less than any
 given `ε > 0`. -/
 theorem exists_pos_lt_closedBall_subset {U : Set X} {x : X} (hU : U ∈ 𝓝 x) {ε : ℝ}
@@ -52,6 +70,17 @@ theorem exists_pos_lt_closedBall_subset {U : Set X} {x : X} (hU : U ∈ 𝓝 x) 
   obtain ⟨δ, hδ, hδU⟩ := nhds_basis_closedBall.mem_iff.1 hU
   exact ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
     (closedBall_subset_closedBall (min_le_left _ _)).trans hδU⟩
+
+/-- If the radius tends to zero along a filter and the parameter frequently lies in `s`, some
+parameter in `s` gives closed balls that fit inside the prescribed neighbourhoods of all the
+points in a finite family. -/
+theorem _root_.Filter.Tendsto.exists_mem_forall_closedBall_subset {α ι : Type*} [Finite ι]
+    {l : Filter α} {r : α → ℝ} (hr : Tendsto r l (𝓝 0)) {s : Set α} (hs : ∃ᶠ a in l, a ∈ s)
+    {x : ι → X} {U : ι → Set X} (hU : ∀ i, U i ∈ 𝓝 (x i)) :
+    ∃ a ∈ s, ∀ i, closedBall (x i) (r a) ⊆ U i := by
+  have h : ∀ᶠ a in l, ∀ i, closedBall (x i) (r a) ⊆ U i :=
+    eventually_all.mpr fun i ↦ hr.eventually (eventually_closedBall_subset (hU i))
+  exact (hs.and_eventually h).exists
 
 /-- If `g` is continuous at `x`, then for a neighbourhood `W` of `g x` and a finite set `Z`, some
 closed ball about `x` of positive radius is mapped into `W`, and meets `g ⁻¹' Z` only in points
@@ -113,6 +142,17 @@ theorem _root_.Metric.mem_ball_mul_of_mem_iUnion {ι : Type*} {c : ι → X} {r 
   · exact hj
   · exact absurd hwi (Set.disjoint_left.1 (hdisj hij)
       (ball_subset_ball (mul_le_of_le_one_right (hr j) (ht j)) hj))
+
+/-- The part of the closed ball `B(ξ, r)` outside the union of the closed balls `B(η, R)`,
+`η ∈ s`, depends only on the centres `η ∈ s` within `r + R` of `ξ`. -/
+theorem _root_.Metric.closedBall_sdiff_biUnion_closedBall_sep (ξ : X) (r R : ℝ) (s : Set X) :
+    closedBall ξ r \ ⋃ η ∈ s, closedBall η R =
+      closedBall ξ r \ ⋃ η ∈ {η ∈ s | dist ξ η ≤ r + R}, closedBall η R := by
+  ext y
+  simp only [Set.mem_sdiff, mem_closedBall, mem_iUnion, mem_ofPred_eq, exists_prop, not_exists,
+    not_and, and_imp]
+  refine and_congr_right fun hy ↦ ⟨fun h η hη _ ↦ h η hη, fun h η hη hyη ↦ h η hη ?_ hyη⟩
+  linarith [dist_triangle_left ξ η y]
 
 /-- If `dist (x i) u ^ n ≤ g i` eventually along `l` and `g` tends to `0`, then `x` tends to `u`
 along `l`. -/

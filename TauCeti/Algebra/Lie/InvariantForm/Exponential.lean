@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Algebra.Derivation.Exponential
+import TauCeti.Algebra.Lie.Derivation.NormedExp
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exponential.BilinForm
 
@@ -26,11 +26,10 @@ every basis of `L` is the matrix exponential `exp (s M)` of the matrix `M` of `a
 `X`, and it rotates every pair `p, q` with `⁅X, p⁆ = q` and `⁅X, q⁆ = -p` by the angle `s`:
 `θ p = cos s • p + sin s • q`.
 
-The proof computes `θ` as the operator exponential of `s ad X` for an auxiliary norm on `L`. That it
-preserves the bracket comes from the Leibniz rule for the exponential of an operator
-(`ContinuousLinearMap.exp_apply_apply_of_leibniz`), since `ad X` is a derivation of the bracket by
-the Jacobi identity. That it preserves `B` comes from `LinearMap.IsSkewAdjoint.apply_exp_apply_exp`,
-since `ad X` is skew for `B` by invariance.
+The automorphism is the exponential `LieDerivation.normedExp` of the derivation `s ad X`. For an
+auxiliary norm on `L` it is the operator exponential of `s ad X`
+(`LieDerivation.linearEquiv_normedExp_apply`). That it preserves `B` then comes from
+`LinearMap.IsSkewAdjoint.apply_exp_apply_exp`, since `ad X` is skew for `B` by invariance.
 
 For an element `X` of the rank-one subalgebra of a root of a compact Lie algebra, the angle `s = π`
 gives the inner automorphisms realizing the root reflections, in
@@ -64,39 +63,23 @@ theorem exists_lieEquiv_apply_eq_cos_smul_add_sin_smul (B : LinearMap.BilinForm 
           exp (s • LinearMap.toMatrix b b (LieAlgebra.ad ℝ L X))) ∧
       (∀ v w, B (θ v) (θ w) = B v w) ∧ (∀ v, ⁅X, v⁆ = 0 → θ v = v) ∧
       ∀ p q : L, ⁅X, p⁆ = q → ⁅X, q⁆ = -p → θ p = Real.cos s • p + Real.sin s • q := by
-  -- The exponential is computed for an auxiliary norm on `L`, transported from coordinates.
+  let θ := (s • LieDerivation.ad ℝ L X).normedExp
+  -- For an auxiliary norm on `L`, transported from coordinates, `θ` is the operator exponential of
+  -- `s ad X`.
   let e := (Module.finBasis ℝ L).equivFun
   let _ : NormedAddCommGroup L := NormedAddCommGroup.induced L _ e e.injective
   let _ : NormedSpace ℝ L := NormedSpace.induced ℝ L _ e
   have : CompleteSpace L := FiniteDimensional.completeSpace ℝ L
   let D : L →L[ℝ] L := s • LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ L X)
   have hD (v : L) : D v = s • ⁅X, v⁆ := by simp [D]
-  -- The bracket, as a continuous bilinear map.
-  let br : L →L[ℝ] L →L[ℝ] L := LinearMap.toContinuousLinearMap
-    ((LinearMap.toContinuousLinearMap : Module.End ℝ L ≃ₗ[ℝ] (L →L[ℝ] L)).toLinearMap ∘ₗ
-      (LieAlgebra.ad ℝ L : L →ₗ[ℝ] Module.End ℝ L))
-  have hbr (v w : L) : br v w = ⁅v, w⁆ := by simp [br]
-  let θ₀ := ContinuousLinearMap.expEquiv D
-  have hθ₀ (v : L) : θ₀ v = exp D v := D.expEquiv_apply v
-  -- `ad X` is a derivation of the bracket, by the Jacobi identity, so `exp D` preserves it.
-  have hlie (v w : L) : θ₀ ⁅v, w⁆ = ⁅θ₀ v, θ₀ w⁆ := by
-    have h := ContinuousLinearMap.exp_apply_apply_of_leibniz br (D₁ := D) (D₂ := D) (D₃ := D)
-      (fun a b ↦ by simp only [hbr, hD, smul_lie, lie_smul]; rw [leibniz_lie, smul_add]) v w
-    rwa [hbr, hbr, ← hθ₀, ← hθ₀, ← hθ₀] at h
-  let θ : L ≃ₗ⁅ℝ⁆ L := { θ₀.toLinearEquiv with map_lie' := fun {v w} ↦ hlie v w }
-  -- By construction, the underlying map of `θ` is that of `θ₀`.
-  have hθ (v : L) : θ v = exp D v := hθ₀ v
-  refine ⟨θ, fun {ι} _ _ b ↦ ?_, fun v w ↦ ?_, fun v hv ↦ ?_, fun p q hp hq ↦ ?_⟩
-  · -- Taking matrices commutes with the exponential.
-    have h : (θ.toLinearEquiv : L →ₗ[ℝ] L) = ((exp D : L →L[ℝ] L) : L →ₗ[ℝ] L) :=
-      LinearMap.ext hθ
-    rw [h, ContinuousLinearMap.toMatrix_exp b D]
-    simp [D]
+  have hθ (v : L) : θ v = exp D v :=
+    (s • LieDerivation.ad ℝ L X).linearEquiv_normedExp_apply (.refl ℝ L) (by simp [hD]) v
+  refine ⟨θ, fun b ↦ by simpa using (s • LieDerivation.ad ℝ L X).toMatrix_normedExp b,
+    fun v w ↦ ?_, fun v hv ↦ ?_, fun p q hp hq ↦ ?_⟩
   · -- `ad X` is skew for the invariant form, so `exp D` preserves it.
     rw [hθ, hθ]
     exact LinearMap.IsSkewAdjoint.apply_exp_apply_exp (fun a b ↦ by simp [hD, hB X a b]) v w
-  · rw [hθ]
-    exact ContinuousLinearMap.exp_apply_of_apply_eq_zero (by simp [hD, hv])
+  · exact LieDerivation.normedExp_apply_of_apply_eq_zero _ (by simp [hv])
   · -- `D` rotates the pair `p, q` at the speed `s`.
     rw [hθ]
     exact D.exp_apply_eq_cos_smul_add_sin_smul (by rw [hD, hp]) (by rw [hD, hq, smul_neg])

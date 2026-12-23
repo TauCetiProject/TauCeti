@@ -11,6 +11,7 @@ public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+import TauCeti.AlgebraicTopology.NotSimplyConnected
 
 /-!
 # Incompressible embeddings
@@ -70,12 +71,7 @@ theorem comp {T : Type*} [TopologicalSpace T] {g : C(M, T)}
   intro γ₁ γ₂ hγ
   apply hf.fundamentalGroup_injective s
   apply hg.fundamentalGroup_injective (f s)
-  have hcomp (γ : FundamentalGroup S s) :
-      FundamentalGroup.map (g.comp f) s γ =
-        FundamentalGroup.map g (f s) (FundamentalGroup.map f s γ) := by
-    exact CategoryTheory.End.ext (FundamentalGroupoid.map_comp_map g f γ.asHom)
-  rw [hcomp γ₁, hcomp γ₂] at hγ
-  exact hγ
+  simpa only [FundamentalGroup.map_comp, MonoidHom.comp_apply] using hγ
 
 end IsIncompressible
 
@@ -95,6 +91,17 @@ theorem isIncompressible_of_leftInverse {f : C(S, M)} {r : C(M, S)}
       simpa only [FundamentalGroup.mapOfEq_rfl] using
         (FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id r f rfl hbase h γ)
     exact hleft.injective
+
+/-- **A retract of a simply connected space is simply connected.** Let `i : B → A` and
+`r : A → B` be continuous with `r ∘ i = id`. If `A` is simply connected, then so is `B`. -/
+theorem simplyConnectedSpace_of_leftInverse {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
+    [SimplyConnectedSpace A] {i : C(B, A)} {r : C(A, B)}
+    (h : r.comp i = ContinuousMap.id B) : SimplyConnectedSpace B := by
+  have hri : Function.LeftInverse r i := ContinuousMap.congr_fun h
+  have hpc : PathConnectedSpace B := hri.surjective.pathConnectedSpace r.continuous
+  exact simplyConnectedSpace_iff_forall_subsingleton_fundamentalGroup.mpr
+    ⟨hpc, fun y ↦
+      ((isIncompressible_of_leftInverse h).fundamentalGroup_injective y).subsingleton⟩
 
 /-- The product inclusion into a slice is incompressible. -/
 theorem isIncompressible_prodMk (y₀ : M) :

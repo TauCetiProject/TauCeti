@@ -41,7 +41,7 @@ Reference: M. Hirsch, *Differential Topology*, Chapter 2, §2, and Chapter 8, §
 
 public section
 
-open Set Function Topology
+open Set Filter Function Topology Manifold
 open scoped Manifold ContDiff
 
 namespace ContMDiffMap
@@ -231,6 +231,38 @@ theorem IsClosed.exists_contMDiffMap_eqOn [SigmaCompactSpace M] {s U : Set M} (h
   by_contra hxW
   have hxs : x ∉ s := fun h ↦ hxW (hsW h)
   exact mem_support.mp hx (by simpa [hxs, hxW] using hG x)
+
+namespace ContMDiffMap
+
+/-- If every compact subset is eventually contained in the smooth locus of the sequence,
+choose a subsequence with global `C^n` representatives that eventually agree as germs on
+every compact subset. -/
+theorem exists_strictMono_contMDiffMap_eventuallyEq_on_compacts
+    [SigmaCompactSpace M]
+    (f : ℕ → M → F)
+    (h : ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in atTop, ∀ x ∈ K,
+      ContMDiffAt I 𝓘(ℝ, F) n (f i) x) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ g : ℕ → C^n⟮I, M; 𝓘(ℝ, F), F⟯,
+      ∀ K : Set M, IsCompact K → ∀ᶠ i : ℕ in atTop, ∀ x ∈ K, (g i : M → F) =ᶠ[𝓝 x] f (φ i) := by
+  have := I.locallyCompactSpace
+  have := ChartedSpace.locallyCompactSpace H M
+  let L := CompactExhaustion.choice M
+  obtain ⟨φ, hφ, hreg⟩ := extraction_forall_of_eventually
+    (fun j ↦ h (L (j + 2)) (L.isCompact _))
+  have hext (j : ℕ) : ∃ g : C^n⟮I, M; 𝓘(ℝ, F), F⟯, EqOn g (f (φ j)) (L (j + 1)) := by
+    obtain ⟨g, hg, -⟩ := (L.isCompact (j + 1)).isClosed.exists_contMDiffMap_eqOn
+      (I := I) (n := n) (g := f (φ j)) isOpen_univ (subset_univ _) (fun _ hx ↦
+        ⟨interior (L (j + 2)), isOpen_interior.mem_nhds (L.subset_interior_succ _ hx),
+          f (φ j), fun y hy ↦ (hreg j y (interior_subset hy)).contMDiffWithinAt, fun _ _ ↦ rfl⟩)
+    exact ⟨g, hg⟩
+  choose g hg using hext
+  refine ⟨φ, hφ, g, fun K hK ↦ ?_⟩
+  obtain ⟨j, hj⟩ := L.exists_superset_of_isCompact hK
+  filter_upwards [eventually_ge_atTop j] with i hi x hx
+  have hxL := L.subset_interior_succ i (L.subset hi (hj hx))
+  exact eventually_of_mem (isOpen_interior.mem_nhds hxL) fun y hy ↦ hg i (interior_subset hy)
+
+end ContMDiffMap
 
 /-- **Smooth cutoffs.** A closed set inside an open set of a Hausdorff sigma-compact manifold has
 a smooth cutoff with values in `[0, 1]`, topological support in the open set, and equal to one

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
 # Nonzero sections and degree on integral curves
@@ -87,9 +88,7 @@ theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
       have hnot := (Scheme.Hom.finrank_eq_zero_iff_notMem_range
         (I.subschemeι ≫ X ↘ Spec (.of k)) default).mp (Int.natCast_eq_zero.mp hdegree.symm)
       exact ⟨fun x ↦ hnot ⟨x, Subsingleton.elim _ _⟩⟩
-    have htop : I = ⊤ := by
-      rw [← I.ker_subschemeι, Scheme.Hom.ker_eq_top_iff_isEmpty]
-      exact hempty
+    have htop := I.isEmpty_subscheme_iff_eq_top.mp hempty
     have hclassOne : LineBundleClass.mk hI.toInvertibleSheaf = 1 := by
       subst I
       exact LineBundleClass.mk_toInvertibleSheaf_top

@@ -384,6 +384,47 @@ theorem dgCompZero_smul {X Y Z : C} (r : R) (f : DGHom R 0 X Y) (g : DGHom R 0 Y
     dgCompZero R f (r • g) = r • dgCompZero R f g := by
   simp only [dgCompZero_def, dgComp_smul]
 
+/-- Composition of degree-zero DG morphisms with zero on the left is zero. -/
+@[simp]
+theorem zero_dgCompZero {X Y Z : C} (g : DGHom R 0 Y Z) :
+    dgCompZero R (0 : DGHom R 0 X Y) g = 0 := by
+  rw [dgCompZero_def, zero_dgComp]
+
+/-- Composition of degree-zero DG morphisms with zero on the right is zero. -/
+@[simp]
+theorem dgCompZero_zero {X Y Z : C} (f : DGHom R 0 X Y) :
+    dgCompZero R f (0 : DGHom R 0 Y Z) = 0 := by
+  rw [dgCompZero_def, dgComp_zero]
+
+/-- Composition of degree-zero DG morphisms commutes with negation of its first argument. -/
+@[simp]
+theorem neg_dgCompZero {X Y Z : C} (f : DGHom R 0 X Y) (g : DGHom R 0 Y Z) :
+    dgCompZero R (-f) g = -dgCompZero R f g := by
+  rw [dgCompZero_def, dgCompZero_def, neg_dgComp]
+
+/-- Composition of degree-zero DG morphisms commutes with negation of its second argument. -/
+@[simp]
+theorem dgCompZero_neg {X Y Z : C} (f : DGHom R 0 X Y) (g : DGHom R 0 Y Z) :
+    dgCompZero R f (-g) = -dgCompZero R f g := by
+  rw [dgCompZero_def, dgCompZero_def, dgComp_neg]
+
+/-- The identity is a left unit for composition of degree-zero DG morphisms. -/
+@[simp]
+theorem dgId_dgCompZero {X Y : C} (f : DGHom R 0 X Y) : dgCompZero R (dgId R X) f = f := by
+  rw [dgCompZero_def, dgId_dgComp]
+
+/-- The identity is a right unit for composition of degree-zero DG morphisms. -/
+@[simp]
+theorem dgCompZero_dgId {X Y : C} (f : DGHom R 0 X Y) : dgCompZero R f (dgId R Y) = f := by
+  rw [dgCompZero_def, dgComp_dgId]
+
+/-- Composition of degree-zero DG morphisms is associative. -/
+theorem dgCompZero_assoc {W X Y Z : C} (f : DGHom R 0 W X) (g : DGHom R 0 X Y)
+    (h : DGHom R 0 Y Z) :
+    dgCompZero R (dgCompZero R f g) h = dgCompZero R f (dgCompZero R g h) := by
+  simp only [dgCompZero_def]
+  exact dgComp_assoc R f g h (add_zero 0) (add_zero 0) (add_zero 0)
+
 /-- The composite of two degree-zero cocycles is a degree-zero cocycle. -/
 theorem dgCompZero_mem_dgCycles {X Y Z : C} {f : DGHom R 0 X Y} {g : DGHom R 0 Y Z}
     (hf : f ∈ dgCycles R X Y) (hg : g ∈ dgCycles R Y Z) :

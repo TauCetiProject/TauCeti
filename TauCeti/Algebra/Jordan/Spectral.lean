@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Jordan.PowerAssoc
 public import TauCeti.Algebra.Polynomial.Smeval.Spectral
+import Mathlib.Algebra.Module.Torsion.Field
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Spectral resolution of one element
@@ -16,7 +20,18 @@ import TauCeti.Algebra.BigOperators.Finset.Filter
 A complete system consists of nonzero pairwise orthogonal idempotents summing to the unit.
 Unlike Mathlib's `CompleteOrthogonalIdempotents`, `TauCeti.Jordan.IsCompleteSystem` makes
 sense without associative multiplication and excludes zero members. The index type may be
-empty, as it must be in the zero algebra.
+empty, as it must be in the zero algebra. In an associative semiring a complete system is a
+complete orthogonal family of nonzero idempotents
+(`TauCeti.Jordan.isCompleteSystem_iff_completeOrthogonalIdempotents`). Combinations of its
+members multiply coordinatewise (`TauCeti.Jordan.IsCompleteSystem.sum_smul_mul_sum_smul`), so
+their span is an image of the product ring. When scalar multiplication cancels nonzero
+coefficients, for instance over a division ring, the members are linearly independent
+(`TauCeti.Jordan.IsCompleteSystem.linearIndependent`), so the span is a copy of the product ring.
+
+For bilinear multiplication, multiplying a linear combination by a member of the system on
+either side extracts its corresponding term (`IsCompleteSystem.mul_sum_smul` and
+`IsCompleteSystem.sum_smul_mul`). Over a commutative ring, each member is thus an eigenvector
+of left multiplication by the combination (`IsCompleteSystem.hasEigenvector_mulLeft_sum_smul`).
 
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
 act on the coefficients separately, so Lagrange interpolation recovers the idempotents
@@ -24,8 +39,21 @@ when the coefficients are distinct. This gives uniqueness without any Jordan ide
 
 In a finite-dimensional formally real Jordan algebra over a real closed field, the minimal
 polynomial splits and is squarefree. Evaluating the Lagrange basis at the element constructs
-its complete system (`spectralResolution`). The powers used in `Polynomial.smeval` are
-`npowRec` throughout the complete system API. They require no global power instance.
+its complete system (`spectralResolution`). The interpolation and uniqueness results
+(`TauCeti.Jordan.IsCompleteSystem.npowRec_sum_smul`,
+`TauCeti.Jordan.IsCompleteSystem.smeval_sum_smul`,
+`TauCeti.Jordan.IsCompleteSystem.smeval_lagrangeBasis_sum_smul`, `spectralResolution_unique`)
+use `npowRec` in `Polynomial.smeval`, so they require no global power instance. The
+construction (`TauCeti.Jordan.isCompleteSystem_smevalRingHom_lagrangeBasis`) and the eigenvalue
+results below take any `NatPowAssoc` power instead.
+
+For a split squarefree minimal polynomial, the named spectral idempotents of the element at its
+eigenvalues form a complete system (`TauCeti.Jordan.isCompleteSystem_spectralIdempotent`).
+Conversely, for any power-associative power, the minimal polynomial of `∑ i, c i • p i` is the
+product of the `X - μ` over the distinct coefficients `μ`
+(`TauCeti.Jordan.IsCompleteSystem.minpoly_sum_smul`), its eigenvalues are the coefficients, and
+when they are distinct its spectral idempotents are the members of the system
+(`TauCeti.Jordan.IsCompleteSystem.spectralIdempotent_sum_smul_of_injective`).
 
 The polynomial recovery formula is the nonassociative counterpart of
 `CompleteOrthogonalIdempotents.aeval_lagrangeBasis_sum_smul`.
@@ -74,6 +102,59 @@ theorem comp_equiv_iff (e : κ ≃ ι) : IsCompleteSystem (p ∘ e) ↔ IsComple
   · exact fun hp ↦ ⟨hn.mpr hp.nonzero, ho.mpr hp.orthogonal,
       (Equiv.sum_comp e p).trans hp.sum_eq_one⟩
 
+/-- The product of two members of a complete system is the member itself or `0`. -/
+theorem mul_eq [DecidableEq ι] (hp : IsCompleteSystem p) (i j : ι) :
+    p i * p j = if i = j then p i else 0 := by
+  split_ifs with hij
+  · rw [hij, (hp.isIdempotentElem j).eq]
+  · exact hp.orthogonal hij
+
+section Multiplication
+
+variable {R : Type*} [Semiring R] [Module R J] [SMulCommClass R J J]
+
+/-- Multiplying a combination of a complete system by one of its members extracts the
+corresponding coefficient. -/
+theorem mul_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
+    p j * ∑ i, a i • p i = a j • p j := by
+  classical
+  simp [Finset.mul_sum, mul_smul_comm, hp.mul_eq]
+
+omit [SMulCommClass R J J] in
+/-- Multiplying a combination of a complete system on the right by one of its members
+extracts the corresponding term. -/
+theorem sum_smul_mul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
+    (∑ i, a i • p i) * p j = a j • p j := by
+  classical
+  simp [Finset.sum_mul, smul_mul_assoc, hp.mul_eq]
+
+/-- Combinations of the members of a complete system multiply coordinatewise: the map
+`a ↦ ∑ i, a i • p i` is multiplicative, so their span is an image of the product ring `ι → R`. -/
+theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a b : ι → R) :
+    (∑ i, a i • p i) * ∑ i, b i • p i = ∑ i, (a i * b i) • p i := by
+  simp [Finset.sum_mul, smul_mul_assoc, hp.mul_sum_smul, mul_smul]
+
+end Multiplication
+
+/-- Each member of a complete system is an eigenvector of left multiplication by a linear
+combination of the system, with its coefficient as eigenvalue. -/
+theorem hasEigenvector_mulLeft_sum_smul {R J : Type*} [CommRing R] [NonAssocRing J]
+    [Module R J] [SMulCommClass R J J] [IsScalarTower R J J] {p : ι → J}
+    (hp : IsCompleteSystem p) (a : ι → R) (i : ι) :
+    Module.End.HasEigenvector (LinearMap.mulLeft R (∑ j, a j • p j)) (a i) (p i) := by
+  rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff, LinearMap.mulLeft_apply]
+  exact ⟨hp.sum_smul_mul a i, hp.nonzero i⟩
+
+/-- Over a ring without zero divisors acting torsion-freely, for instance a division ring, the
+members of a complete system are linearly independent. -/
+theorem linearIndependent {R : Type*} [Ring R] [IsCancelMulZero R] [Module R J]
+    [Module.IsTorsionFree R J] [SMulCommClass R J J] (hp : IsCompleteSystem p) :
+    LinearIndependent R p := by
+  refine Fintype.linearIndependent_iffₛ.mpr fun a b h j ↦ ?_
+  have h := (hp.mul_sum_smul a j).symm.trans <| (congrArg (p j * ·) h).trans (hp.mul_sum_smul b j)
+  let := Module.addCommMonoidToAddCommGroup R (M := J)
+  exact smul_left_injective R (hp.nonzero j) h
+
 section Map
 
 variable {J' F : Type*} [NonAssocSemiring J'] [FunLike F J J'] [NonUnitalRingHomClass F J J']
@@ -103,13 +184,7 @@ theorem npowRec_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (n : ℕ) :
     npowRec n (∑ i, a i • p i) = ∑ i, a i ^ n • p i := by
   induction n with
   | zero => simp [npowRec, hp.sum_eq_one]
-  | succ n ih =>
-    rw [npowRec, ih, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
-    · rw [smul_mul_assoc, mul_smul_comm, (hp.isIdempotentElem i).eq, smul_smul, pow_succ]
-    · intro j _ hji
-      rw [smul_mul_assoc, mul_smul_comm, hp.orthogonal hji.symm, smul_zero, smul_zero]
+  | succ n ih => simp only [npowRec, ih, hp.sum_smul_mul_sum_smul, pow_succ]
 
 /-- Evaluating a polynomial with the recursive powers amounts to evaluating it separately
 on each coefficient. Repeated coefficients are allowed. -/
@@ -136,10 +211,7 @@ theorem smeval_lagrangeBasis_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
     (Lagrange.basis s id t).smeval (∑ i, a i • p i) = ∑ i with a i = t, p i := by
   simp only [hp.smeval_sum_smul, Finset.sum_filter]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  split_ifs with h
-  · subst t
-    simpa using congrArg (· • p i) (Lagrange.eval_basis_self (v := id) (Set.injOn_id _) (hs i))
-  · simpa using congrArg (· • p i) (Lagrange.eval_basis_of_ne (v := id) (Ne.symm h) (hs i))
+  rw [Lagrange.eval_basis_id_of_mem (hs i), ite_smul, one_smul, zero_smul]
 
 /-- Grouping by equal coefficients gives the same idempotents in any two decompositions
 of the same element. -/
@@ -179,6 +251,13 @@ private theorem exists_matching_index (hp : IsCompleteSystem p) (hq : IsComplete
   exact ⟨j, (Finset.mem_filter.mp hj).2.symm⟩
 
 end IsCompleteSystem
+
+/-- In an associative semiring a complete system is a complete orthogonal family of nonzero
+idempotents in the sense of Mathlib's `CompleteOrthogonalIdempotents`. -/
+theorem isCompleteSystem_iff_completeOrthogonalIdempotents {S : Type*} [Semiring S] {e : ι → S} :
+    IsCompleteSystem e ↔ CompleteOrthogonalIdempotents e ∧ ∀ i, e i ≠ 0 :=
+  ⟨fun h ↦ ⟨⟨⟨h.isIdempotentElem, h.orthogonal⟩, h.sum_eq_one⟩, h.nonzero⟩,
+    fun h ↦ ⟨h.2, h.1.ortho, h.1.complete⟩⟩
 
 /-- **Uniqueness of the spectral resolution.** Two complete systems with distinct
 coefficients representing the same element coincide up to reindexing. -/
@@ -237,6 +316,95 @@ theorem isCompleteSystem_smevalRingHom_lagrangeBasis :
     simpa using h.symm
 
 end Interpolation
+
+section Eigenvalues
+
+open TauCeti.NatPowAssoc
+
+/-- When the minimal polynomial of `x` splits and is squarefree, the spectral idempotents of `x`
+at its eigenvalues form a complete system. -/
+theorem isCompleteSystem_spectralIdempotent {K : Type*} [Field K] [DecidableEq K] [Module K J]
+    [SMulCommClass K J J] [IsScalarTower K J J] [Pow J ℕ] [NatPowAssoc J] {x : J}
+    (hs : (NatPowAssoc.minpoly K x).Splits) (hq : Squarefree (NatPowAssoc.minpoly K x)) :
+    IsCompleteSystem fun μ : eigenvalues K x ↦ spectralIdempotent K x μ := by
+  simp only [spectralIdempotent_def]
+  rw [eigenvalues_def]
+  exact isCompleteSystem_smevalRingHom_lagrangeBasis x hs hq
+
+namespace IsCompleteSystem
+
+variable [Pow J ℕ] [NatPowAssoc J] {p : ι → J}
+
+section Semiring
+
+variable {R : Type*} [Semiring R] [Module R J] [SMulCommClass R J J] [IsScalarTower R J J]
+
+/-- The powers of a combination of a complete system are computed coordinatewise. This is
+`TauCeti.Jordan.IsCompleteSystem.npowRec_sum_smul` for any power-associative power. -/
+theorem pow_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (n : ℕ) :
+    (∑ i, a i • p i) ^ n = ∑ i, a i ^ n • p i := by
+  induction n with
+  | zero => simp [hp.sum_eq_one]
+  | succ n ih => simp only [npow_add, ih, npow_one, hp.sum_smul_mul_sum_smul, pow_succ]
+
+/-- A polynomial is evaluated at a combination of a complete system coordinatewise. -/
+theorem smevalRingHom_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (g : R[X]) :
+    smevalRingHom R (∑ i, a i • p i) g = ∑ i, g.eval (a i) • p i := by
+  induction g using Polynomial.induction_on' with
+  | add f g hf hg => simp [hf, hg, add_smul, Finset.sum_add_distrib]
+  | monomial n r => simp [hp.pow_sum_smul, Finset.smul_sum, smul_smul]
+
+end Semiring
+
+variable {e : ι → J}
+
+/-- A polynomial vanishes at a combination of a complete system exactly when it vanishes at every
+coefficient. -/
+theorem smevalRingHom_sum_smul_eq_zero_iff {R : Type*} [Ring R] [IsCancelMulZero R] [Module R J]
+    [Module.IsTorsionFree R J] [SMulCommClass R J J] [IsScalarTower R J J]
+    (he : IsCompleteSystem e) (c : ι → R) {f : R[X]} :
+    smevalRingHom R (∑ i, c i • e i) f = 0 ↔ ∀ i, f.eval (c i) = 0 := by
+  rw [he.smevalRingHom_sum_smul]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  exact Fintype.linearIndependent_iffₛ.mp he.linearIndependent _ 0 (by simpa using h)
+
+variable {K : Type*} [Field K] [DecidableEq K] [Module K J] [SMulCommClass K J J]
+  [IsScalarTower K J J]
+
+/-- The minimal polynomial of a combination of a complete system is the product of the
+`X - μ` over the distinct coefficients `μ`. -/
+theorem minpoly_sum_smul (he : IsCompleteSystem e) (c : ι → K) :
+    NatPowAssoc.minpoly K (∑ i, c i • e i) = ∏ μ ∈ Finset.univ.image c, (X - C μ) := by
+  refine (eq_minpoly_of_monic _ (monic_prod_of_monic _ _ fun μ _ ↦ monic_X_sub_C μ) ?_).symm
+  ext f
+  rw [mem_annIdeal, he.smevalRingHom_sum_smul_eq_zero_iff, Ideal.mem_span_singleton,
+    Finset.prod_X_sub_C_dvd_iff, Finset.forall_mem_image]
+  simp [IsRoot.def]
+
+/-- The eigenvalues of a combination of a complete system are its coefficients. -/
+theorem eigenvalues_sum_smul (he : IsCompleteSystem e) (c : ι → K) :
+    eigenvalues K (∑ i, c i • e i) = Finset.univ.image c := by
+  rw [eigenvalues_def, he.minpoly_sum_smul, roots_prod_X_sub_C, Finset.val_toFinset]
+
+/-- The spectral idempotent of a combination of a complete system at one of its coefficients is
+the sum of the members carrying that coefficient. -/
+theorem spectralIdempotent_sum_smul (he : IsCompleteSystem e) (c : ι → K) (i : ι) :
+    spectralIdempotent K (∑ j, c j • e j) (c i) = ∑ j with c j = c i, e j := by
+  rw [spectralIdempotent_def, he.smevalRingHom_sum_smul, he.eigenvalues_sum_smul,
+    Finset.sum_filter]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Lagrange.eval_basis_id_of_mem (Finset.mem_image_of_mem c (Finset.mem_univ j)), ite_smul,
+    one_smul, zero_smul]
+
+/-- When the coefficients are distinct, the spectral idempotents of a combination of a complete
+system are its members. -/
+theorem spectralIdempotent_sum_smul_of_injective (he : IsCompleteSystem e) {c : ι → K}
+    (hc : Function.Injective c) (i : ι) : spectralIdempotent K (∑ j, c j • e j) (c i) = e i := by
+  rw [he.spectralIdempotent_sum_smul, sum_filter_eq_apply_of_injective hc]
+
+end IsCompleteSystem
+
+end Eigenvalues
 
 /-- **Spectral theorem for one element.** In a finite-dimensional formally real Jordan
 algebra over a real closed field, every element is a linear combination of a complete

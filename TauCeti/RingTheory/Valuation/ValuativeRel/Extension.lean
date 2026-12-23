@@ -13,6 +13,7 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Valuation.Integral
+import TauCeti.RingTheory.Valuation.Ideal.Map
 
 /-!
 # Valuation extensions from valuative relations
@@ -44,11 +45,15 @@ the two valuative topologies.
 * `TauCeti.algebraMap_comp_algebraMap_integerRing`: the structure maps of the valuation rings and
   of the fields form a commuting square.
 * `TauCeti.algebraMap_integerRing_dvd_iff`: the map of valuation rings reflects divisibility.
+* `Ideal.comap_map_algebraMap_integerRing`: every ideal of the valuation ring of `K` is the
+  contraction of its extension to the valuation ring of `L`.
 * `TauCeti.aroots_eq_map_roots_integerRing`: the roots in `L` of a monic polynomial over the
   valuation ring of `K` are its roots in the valuation ring of `L`.
 * `ValuativeExtension.valuation_algebraMap_le_one_iff` and
   `ValuativeExtension.valuation_algebraMap_lt_one_iff`: a compatible extension preserves and
   reflects `valuation · ≤ 1` and `valuation · < 1`.
+* `ValuativeExtension.comap_valuationSubring`: the valuation subring of `L` lies over that of
+  `K`.
 * `ValuativeExtension.residueField_algebraMap_residue`: the induced map on residue fields
   intertwines the residue maps.
 * `IsAlgebraic.exists_ne_zero_vle`: a nonzero algebraic element has value at least that of some
@@ -119,6 +124,15 @@ theorem valuation_algebraMap_lt_one_iff (x : A) :
   rw [← mapValueGroupWithZero_valuation, ← map_one (mapValueGroupWithZero A B),
     (mapValueGroupWithZero_strictMono (A := A) (B := B)).lt_iff_lt]
 
+/-- In a compatible extension of fields, the valuation subring of `L` lies over that of `K`. -/
+@[simp]
+theorem comap_valuationSubring (K L : Type*) [Field K] [ValuativeRel K] [Field L]
+    [ValuativeRel L] [Algebra K L] [ValuativeExtension K L] :
+    (valuation L).valuationSubring.comap (algebraMap K L) = (valuation K).valuationSubring := by
+  ext x
+  rw [ValuationSubring.mem_comap, Valuation.mem_valuationSubring_iff,
+    Valuation.mem_valuationSubring_iff, valuation_algebraMap_le_one_iff]
+
 end ValuativeExtension
 
 namespace TauCeti
@@ -157,13 +171,21 @@ theorem algebraMap_comp_algebraMap_integerRing :
 /-- The integer-ring structure map reflects divisibility: an integer of `K` divides another in the
 integers of `L` exactly when it does in the integers of `K`, since both say that its value is
 at least the other's. -/
-@[simp]
 theorem algebraMap_integerRing_dvd_iff {x y : 𝒪ᵥ[K]} :
     algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L] x ∣ algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L] y ↔ x ∣ y := by
   rw [(Valuation.integer.integers _).dvd_iff_le, (Valuation.integer.integers _).dvd_iff_le,
     ← RingHom.comp_apply, ← RingHom.comp_apply, ← IsScalarTower.algebraMap_eq]
   simp only [IsScalarTower.algebraMap_apply 𝒪ᵥ[K] K L]
   exact Valuation.HasExtension.val_map_le_iff (vR := valuation K) (vA := valuation L) _ _
+
+/-- **An ideal of `𝒪ᵥ[K]` is the contraction of its extension to `𝒪ᵥ[L]`**: an element of
+`𝒪ᵥ[K]` lying in `I 𝒪ᵥ[L]` lies in `I`. -/
+@[simp]
+theorem _root_.Ideal.comap_map_algebraMap_integerRing (I : Ideal 𝒪ᵥ[K]) :
+    (I.map (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L])).comap (algebraMap 𝒪ᵥ[K] 𝒪ᵥ[L]) = I := by
+  refine le_antisymm (fun x hx ↦ ?_) Ideal.le_comap_map
+  obtain ⟨a, ha, hax⟩ := (Ideal.mem_map_iff_exists_dvd _).mp (Ideal.mem_comap.mp hx)
+  exact I.mem_of_dvd (algebraMap_integerRing_dvd_iff.mp hax) ha
 
 open Polynomial in
 variable (L) in

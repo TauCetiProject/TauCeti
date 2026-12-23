@@ -21,7 +21,9 @@ reversal with adjugation in the two-by-two matrix models of Spin(3) and Spin(4).
 The product characterization also identifies adjugation in each factor of `M₂ × M₂`.
 
 Taking traces of `adj M * N` gives `tr (adj M * N) = tr M * tr N - tr (M * N)`, from which
-`TauCeti.LinearAlgebra.Matrix.Trace.FinTwo` derives the rank-two trace identity in `GL₂`.
+`TauCeti.LinearAlgebra.Matrix.Trace.FinTwo` derives the rank-two trace identity in `GL₂`. Since
+`adj (adj A) = A` in size two, the adjugate of a nonzero matrix is nonzero
+(`Matrix.adjugate_ne_zero_of_fin_two`).
 
 For complex matrices, composing adjugation with conjugate transpose gives a real-algebra
 endomorphism. This packages the multiplicative map used by real low-rank matrix models.
@@ -46,6 +48,11 @@ theorem trace_adjugate_mul_fin_two (M N : Matrix (Fin 2) (Fin 2) K) :
     (adjugate M * N).trace = M.trace * N.trace - (M * N).trace := by
   rw [adjugate_fin_two_eq_trace_smul_one_sub, sub_mul, smul_mul_assoc, one_mul, trace_sub,
     trace_smul, smul_eq_mul]
+
+/-- The adjugate of a nonzero two-by-two matrix is nonzero, since `adj (adj A) = A`. -/
+theorem adjugate_ne_zero_of_fin_two {A : Matrix (Fin 2) (Fin 2) K} (h0 : A ≠ 0) :
+    adjugate A ≠ 0 :=
+  fun h ↦ h0 (by simpa [h] using (adjugate_adjugate' A).symm)
 
 /-- The adjugate as a linear map on `2 × 2` matrices over a commutative ring. -/
 noncomputable def adjugateFinTwoLinearMap :

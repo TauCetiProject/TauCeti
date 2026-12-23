@@ -124,7 +124,7 @@ theorem exists_path_polarFactor_fst_comp_comp {X : Type*} [TopologicalSpace X]
       ∀ x, ⇑(γ x 1) = (fst ℝ E F ∘L A x ∘L C x).polarFactor := by
   -- The polar factor of an injective endomorphism of `E` is a linear isometric equivalence.
   let iso (T : E →L[ℝ] E) (hT : Injective T) : E ≃ₗᵢ[ℝ] E :=
-    (T.polarIsometry hT).toLinearIsometryEquiv rfl
+    T.polarIsometryEquiv hT (LinearMap.surjective_of_injective (f := T.toLinearMap) hT).denseRange
   -- The negative blocks `fst ∘ C x` are invertible, so their polar factors are orthogonal and
   -- depend continuously on `x`.
   have hNinj (x : X) : Injective (fst ℝ E F ∘L C x) :=
@@ -148,18 +148,15 @@ theorem exists_path_polarFactor_fst_comp_comp {X : Type*} [TopologicalSpace X]
   · refine (continuousOn_polarFactor.comp_continuous
       (continuous_const.clm_comp ((hAc.comp continuous_fst).clm_comp hLc))
       fun q ↦ isUnit_modulus_iff_injective.2 (hTinj q.1 q.2)).congr fun q ↦ ?_
-    ext u
-    simp [iso]
+    simp [iso, polarIsometryEquiv_toContinuousLinearMap]
   · -- At `t = 0` the operator is `(fst ∘ A x ∘ inl) ∘ g x`, with `g x` orthogonal.
     have h0 : fst ℝ E F ∘L A x ∘L L x 0 =
         (fst ℝ E F ∘L A x ∘L inl ℝ E F) ∘L (iso _ (hNinj x) : E →L[ℝ] E) := by
       ext u
-      simp [L, iso]
-    simp only [iso, LinearIsometry.coe_toLinearIsometryEquiv, coe_polarIsometry,
-      Set.Icc.coe_zero]
+      simp [L, iso, polarIsometryEquiv_toContinuousLinearMap]
+    simp only [iso, coe_polarIsometryEquiv, Set.Icc.coe_zero]
     rw [h0, polarFactor_comp_linearIsometryEquiv]
-    ext u
-    simp [iso]
-  · simp [iso, L]
+    simp [iso, polarIsometryEquiv_toContinuousLinearMap]
+  · simp [iso, L, coe_polarIsometryEquiv]
 
 end ContinuousLinearMap

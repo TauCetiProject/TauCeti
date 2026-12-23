@@ -89,6 +89,19 @@ theorem RateConditions.weighted_gap {μ lam : ℝ} {γ δ : ℝ≥0}
     gcongr
   exact hs.trans_lt (((le_max_right ..).trans_lt h.rate_gap).trans_le h.unstableRate_le_expansion)
 
+/-- The contraction factor `(λ + δ (1 + γ)) / (μ - (1 + γ) δ)` of the graph transform is less than
+one. -/
+theorem RateConditions.contraction_lt_one {μ lam : ℝ} {γ δ : ℝ≥0}
+    (h : RateConditions μ lam γ δ) :
+    (lam + δ * (1 + γ)) / (μ - (1 + (γ : ℝ)) * δ) < 1 :=
+  (div_lt_one (zero_lt_one.trans h.one_lt_expansion)).2 h.weighted_gap
+
+/-- The contraction factor of the graph transform is nonnegative when `λ` is. -/
+theorem RateConditions.contraction_nonneg {μ lam : ℝ} {γ δ : ℝ≥0}
+    (h : RateConditions μ lam γ δ) (hlam : 0 ≤ lam) :
+    0 ≤ (lam + δ * (1 + γ)) / (μ - (1 + (γ : ℝ)) * δ) :=
+  div_nonneg (add_nonneg hlam (by positivity)) (zero_lt_one.trans h.one_lt_expansion).le
+
 /-- For any rate gap at zero perturbation, choose the perturbation threshold for one positive
 slope at most one (Climenhaga–Pesin 2016, Theorem 11.1). -/
 theorem exists_remainder_threshold {μ lam : ℝ} {γ : ℝ≥0}

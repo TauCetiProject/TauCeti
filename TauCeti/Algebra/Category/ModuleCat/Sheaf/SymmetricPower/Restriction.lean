@@ -20,7 +20,7 @@ This file shows that the unit `M ⟶ ψ_* φ_* M` of this adjunction is compatib
 symmetric-power comparisons `Symⁿ (φ_* M) ⟶ φ_* (Symⁿ M)` and `Symⁿ (ψ_* N) ⟶ ψ_* (Symⁿ N)` of
 the two pushforwards: on sections both sides restrict symmetric tensors along the counit of
 `F ⊣ G`. This is the symmetric-power analogue of
-`TauCeti.SheafOfModules.pushforwardPushforwardAdj_unit_app_tensor`, and it is what identifies the
+`CategoryTheory.Adjunction.pushforwardPushforwardAdj_unit_app_tensor`, and it is what identifies the
 canonical symmetric-power comparison of a pullback along an open immersion with the inverse of
 the restriction isomorphism.
 
@@ -57,10 +57,14 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
   {S : Sheaf J CommRingCat.{u}} {R : Sheaf K CommRingCat.{u}}
   (φ : ringCatSheaf S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj (ringCatSheaf R))
   (ψ : ringCatSheaf R ⟶ (G.sheafPushforwardContinuous RingCat.{u} K J).obj (ringCatSheaf S))
-  (H₁ : Functor.whiskerRight (NatTrans.op adj.counit) (ringCatSheaf R).obj =
-    ψ.hom ≫ G.op.whiskerLeft φ.hom)
-  (H₂ : φ.hom ≫ F.op.whiskerLeft ψ.hom ≫
-    Functor.whiskerRight (NatTrans.op adj.unit) (ringCatSheaf S).obj = 𝟙 (ringCatSheaf S).obj)
+  (H₁ : haveI := Functor.isContinuous_comp G F K J K
+    _root_.SheafOfModules.pushforwardIdHom (ringCatSheaf R) ≫
+        (Functor.sheafPushforwardContinuousNatTrans adj.counit _ _ _).app (ringCatSheaf R) =
+      _root_.SheafOfModules.pushforwardCompHom ψ φ)
+  (H₂ : haveI := Functor.isContinuous_comp F G J K J
+    _root_.SheafOfModules.pushforwardCompHom φ ψ ≫
+        (Functor.sheafPushforwardContinuousNatTrans adj.unit _ _ _).app (ringCatSheaf S) =
+      _root_.SheafOfModules.pushforwardIdHom (ringCatSheaf S))
 
 /-- The unit `Symⁿ M ⟶ ψ_* φ_* (Symⁿ M)` of the adjunction between pushforwards is the symmetric
 power of the unit of `M`, followed by the symmetric-power comparisons of `ψ_*` and of `φ_*`. On
@@ -107,7 +111,7 @@ theorem pushforwardPushforwardAdj_unit_app_symmetricPower (n : ℕ)
   -- combine on the nose, and the coefficient maps of the result compose to it by `H₁`. The
   -- coefficient ring is named because the unit's sections over `V` carry it under a different
   -- instance head.
-  have hR := congrArg (fun α ↦ α.app V) H₁
+  have hR := congrArg (fun α ↦ α.hom.app V) H₁
   refine (congrArg (SymmetricAlgebra.mapₛₗ _) (RingHom.congr_fun
     (SymmetricAlgebra.mapₛₗ_comp_mapₛₗ (R := R.obj.obj V) _ _ (LinearMap.comp _ _)
       (fun _ ↦ rfl) (fun _ ↦ rfl)) _)).trans ?_

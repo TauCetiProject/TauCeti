@@ -11,6 +11,8 @@ public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # Natural casts and `p`-power maps in exponential characteristic `p`
@@ -25,7 +27,9 @@ zero divisors and characteristic other than `2`; conversely, when the characteri
 is prime, a natural number with nonzero cast is prime to it. In a nontrivial ring without zero
 divisors the characteristic `p` is prime or zero, so `p ^ k ∣ n` exactly when
 `k ≤ n.factorization p` for `n ≠ 0`. A ring map from a ring of prime
-characteristic `p` to a nontrivial ring shows that the target has characteristic `p` as well. In
+characteristic `p` to a nontrivial ring shows that the target has characteristic `p` as well, so the
+iterated Frobenius `x ↦ x ^ p ^ k` of a commutative semiring receiving a ring map from a semiring of
+exponential characteristic `p` is additive, although the target itself may be the zero ring. In
 characteristic a prime `p`, the binomial coefficient `(p - 1).choose k` is `(-1) ^ k` for
 `k ≤ p - 1`. In characteristic `p`, the natural-number representative of the inverse of `m` modulo
 `p` inverts the cast of `m` when `m` is prime to `p`, so in a semiring of characteristic `p` every
@@ -39,7 +43,9 @@ law.
 
 Without any characteristic assumption, the `p`-th power map for a prime `p` is still additive
 along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
-`(y - w) ^ p = y ^ p - w ^ p`.
+`(y - w) ^ p = y ^ p - w ^ p`. It is also additive modulo `p`: `p` divides
+`(∑ i, f i) ^ p - ∑ i, f i ^ p` for every finite family. Consequently a natural number prime to
+`p` can be divided out of a `p`-th power modulo any divisor of `p`.
 
 ## Main results
 
@@ -59,6 +65,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   `ringChar R ^ k ∣ n ↔ k ≤ n.factorization (ringChar R)` for `n ≠ 0`.
 * `TauCeti.charP_of_ringHom_of_prime`: a nontrivial ring receiving a ring map from a ring of prime
   characteristic `p` has characteristic `p`.
+* `TauCeti.sum_pow_expChar_pow_of_ringHom`: `(∑ i ∈ s, f i) ^ p ^ k = ∑ i ∈ s, f i ^ p ^ k` in a
+  commutative semiring receiving a ring map from a semiring of exponential characteristic `p`.
 * `TauCeti.natCast_choose_sub_one_eq_neg_one_pow`: `(p - 1).choose k = (-1) ^ k` in
   characteristic `p`.
 * `TauCeti.natCast_mul_natCast_val_inv_eq_one`: `m * (m⁻¹ : ZMod p).val = 1` in characteristic
@@ -73,6 +81,9 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero`,
   `TauCeti.sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero`: `(y ± w) ^ p = y ^ p ± w ^ p` for a
   prime `p` with `p w = 0`.
+* `TauCeti.natCast_dvd_sum_pow_sub_sum_pow`: `p ∣ (∑ i, f i) ^ p - ∑ i, f i ^ p` for a prime `p`.
+* `TauCeti.exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow`: for `π ∣ p` and `m` prime to `p`, if
+  `m x` is a `p`-th power modulo `π`, then so is `x`.
 -/
 
 public section
@@ -139,6 +150,23 @@ theorem charP_of_ringHom_of_prime {R S : Type*} [NonAssocSemiring R] [NonAssocSe
     [Nontrivial S] (f : R →+* S) (p : ℕ) [Fact p.Prime] [CharP R p] : CharP S p :=
   (CharP.charP_iff_prime_eq_zero Fact.out).2 <| by
     rw [← map_natCast f, CharP.cast_eq_zero, map_zero]
+
+/-- **The iterated Frobenius is additive along a ring map from exponential characteristic `p`.**
+If a commutative semiring `A` receives a ring map from a semiring of exponential characteristic
+`p`, then `(∑ i ∈ s, f i) ^ p ^ k = ∑ i ∈ s, f i ^ p ^ k` in `A`. For a prime `p` and nontrivial
+`A`, the target has characteristic `p` (`TauCeti.charP_of_ringHom_of_prime`); for `p = 1` there is
+nothing to prove; and the zero ring has only one element. This applies, for instance, to tensor
+products of algebras over a ring of exponential characteristic `p`. -/
+theorem sum_pow_expChar_pow_of_ringHom {R A ι : Type*} [NonAssocSemiring R] [CommSemiring A]
+    (φ : R →+* A) {p : ℕ} [ExpChar R p] (k : ℕ) (s : Finset ι) (f : ι → A) :
+    (∑ i ∈ s, f i) ^ p ^ k = ∑ i ∈ s, f i ^ p ^ k := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact Subsingleton.elim _ _
+  obtain _ | ⟨hp⟩ := ‹ExpChar R p›
+  · simp
+  · have : Fact p.Prime := ⟨hp⟩
+    have : CharP A p := charP_of_ringHom_of_prime φ p
+    exact sum_pow_char_pow p k s f
 
 /-- **Arbitrarily large primes have nonzero cast** in a nontrivial ring: a prime with zero cast is
 divisible by the characteristic, so it is the characteristic. -/
@@ -211,5 +239,42 @@ theorem add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero {R : Type*} [CommSemiring 
 theorem sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero {R : Type*} [CommRing R] {p : ℕ}
     (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y - w) ^ p = y ^ p - w ^ p := by
   rw [eq_sub_iff_add_eq, ← add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero hp hw, sub_add_cancel]
+
+/-- For a prime `p`, the `p`-th power map is additive modulo `p` in every commutative ring:
+`p` divides `(∑ i ∈ s, f i) ^ p - ∑ i ∈ s, f i ^ p`. In characteristic `p` the difference vanishes
+(Mathlib's `sum_pow_char`). -/
+theorem natCast_dvd_sum_pow_sub_sum_pow {R ι : Type*} [CommRing R] {p : ℕ} (hp : p.Prime)
+    (s : Finset ι) (f : ι → R) : (p : R) ∣ (∑ i ∈ s, f i) ^ p - ∑ i ∈ s, f i ^ p := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [zero_pow hp.ne_zero]
+  | insert a s ha ih =>
+    obtain ⟨c, hc⟩ := ih
+    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (f a) (∑ i ∈ s, f i)
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, hr]
+    exact ⟨f a * (∑ i ∈ s, f i) * r + c, by linear_combination hc⟩
+
+/-- **Dividing out a unit modulo `p` from a `p`-th power.** Let `p` be a prime, `m` a natural
+number prime to `p`, and `π` a divisor of `p` in a commutative ring. If `m x` is a `p`-th power
+modulo `π`, then so is `x`: if `c` inverts `m` modulo `p`, then `x ≡ c ^ p t ^ p` modulo `π`,
+because `c ^ p ≡ c` modulo `p`. -/
+theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {p m : ℕ}
+    (hp : p.Prime) (hm : ¬p ∣ m) {π x t : R} (hπ : π ∣ p) (h : π ∣ m * x - t ^ p) :
+    ∃ y, π ∣ x - y ^ p := by
+  set c : ℕ := ((m : ZMod p)⁻¹).val
+  have h1 : (p : R) ∣ m * c - 1 := by
+    have hmc := ((ZMod.natCast_eq_natCast_iff (m * c) 1 p).mp (by
+      push_cast
+      exact ZMod.mul_val_inv ((Nat.Prime.coprime_iff_not_dvd hp).mpr hm).symm)).symm.dvd
+    simpa using map_dvd (Int.castRingHom R) hmc
+  -- `c ^ p - c` is `(1 + ⋯ + 1) ^ p - (1 ^ p + ⋯ + 1 ^ p)` with `c` summands.
+  have h2 : (p : R) ∣ (c : R) ^ p - c := by
+    simpa using natCast_dvd_sum_pow_sub_sum_pow hp (Finset.range c) fun _ ↦ (1 : R)
+  refine ⟨c * t, ?_⟩
+  have hx : x - (c * t) ^ p =
+      c * (m * x - t ^ p) - ((m * c - 1) * x + ((c : R) ^ p - c) * t ^ p) := by
+    ring
+  rw [hx]
+  exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
 
 end TauCeti

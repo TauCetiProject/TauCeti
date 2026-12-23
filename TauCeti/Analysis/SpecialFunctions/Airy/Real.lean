@@ -47,6 +47,7 @@ and `Bi(x) ≥ 3^{−5/6} x / Γ(4/3)` gives `Bi(x) → ∞` as `x → ∞`.
   so `Ai′` and `Bi′` are differentiable (`Real.differentiable_deriv_airyAi`,
   `Real.differentiable_deriv_airyBi`).
 * `Real.wronskian_airyAi_airyBi` — the Wronskian `Ai Bi′ − Ai′ Bi = 1/π` on the real line.
+* `Real.frequently_airyAi_ne_zero` — `Ai` does not vanish identically near any real point.
 * `TauCeti.eq_real_airy_combination` — every real solution of `w'' = x w` is
   `π 𝒲{w, Bi}(0) Ai + π 𝒲{Ai, w}(0) Bi`.
 * `TauCeti.realAiryAi_zero`, `TauCeti.deriv_realAiryAi_zero`, `TauCeti.realAiryAi_zero_pos`,
@@ -77,15 +78,11 @@ public section
 noncomputable section
 
 open Complex Filter
-open scoped ComplexConjugate Real
+open scoped ComplexConjugate Real Topology
 
 namespace TauCeti
 
 /-! ### Conjugation symmetry -/
-
-/-- `conj (3 ^ s) = 3 ^ conj s`, the case `r = 3` of `TauCeti.ofReal_cpow_conj`. -/
-private theorem conj_three_cpow (s : ℂ) : conj ((3 : ℂ) ^ s) = 3 ^ conj s := by
-  simpa using (ofReal_cpow_conj (r := 3) (by norm_num) s).symm
 
 /-- For real `b`, `z ↦ ₀F₁(; b; z³/9)` commutes with conjugation. -/
 private theorem airy_hypergeometric_conj (b : ℝ) (z : ℂ) :
@@ -98,14 +95,14 @@ theorem _root_.Complex.airyAi_conj (z : ℂ) : airyAi (conj z) = conj (airyAi z)
   have h1 := airy_hypergeometric_conj (2 / 3) z
   have h2 := airy_hypergeometric_conj (4 / 3) z
   push_cast at h1 h2
-  simp [airyAi_def, conj_three_cpow, h1, h2, map_div₀, map_ofNat]
+  simp [airyAi_def, ← ofNat_cpow_conj, h1, h2, map_div₀, map_ofNat]
 
 /-- `Bi(conj z) = conj Bi(z)`. -/
 theorem _root_.Complex.airyBi_conj (z : ℂ) : airyBi (conj z) = conj (airyBi z) := by
   have h1 := airy_hypergeometric_conj (2 / 3) z
   have h2 := airy_hypergeometric_conj (4 / 3) z
   push_cast at h1 h2
-  simp [airyBi_def, conj_three_cpow, h1, h2, map_div₀, map_ofNat]
+  simp [airyBi_def, ← ofNat_cpow_conj, h1, h2, map_div₀, map_ofNat]
 
 /-- `Ai′(conj z) = conj Ai′(z)`. -/
 theorem _root_.Complex.deriv_airyAi_conj (z : ℂ) :
@@ -237,6 +234,15 @@ theorem _root_.Real.wronskian_airyAi_airyBi (x : ℝ) :
   rw [← Real.ofReal_real_airyAi, ← Real.ofReal_real_airyBi, ← Real.ofReal_deriv_real_airyAi,
     ← Real.ofReal_deriv_real_airyBi] at h
   exact_mod_cast h
+
+/-- `Ai` does not vanish identically near any real point: there `Ai` and `Ai′` would both be `0`,
+against the Wronskian `Ai Bi′ − Ai′ Bi = 1/π`. -/
+theorem _root_.Real.frequently_airyAi_ne_zero (x : ℝ) : ∃ᶠ y in 𝓝 x, Real.airyAi y ≠ 0 := by
+  intro h
+  have hev : Real.airyAi =ᶠ[𝓝 x] fun _ => 0 := h.mono fun _ => not_not.1
+  have hW := Real.wronskian_airyAi_airyBi x
+  rw [hev.deriv_eq, hev.eq_of_nhds, deriv_const, zero_mul, zero_mul, sub_zero] at hW
+  exact (inv_pos.2 Real.pi_pos).ne hW
 
 /-- Every real solution of Airy's equation `w'' = x w` is
 `π (w(0) Bi′(0) − w′(0) Bi(0)) Ai + π (w′(0) Ai(0) − w(0) Ai′(0)) Bi`. -/

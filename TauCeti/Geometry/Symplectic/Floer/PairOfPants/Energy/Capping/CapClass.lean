@@ -45,6 +45,13 @@ family with almost complex structures tamed by the form, and `|H_r| ≤ B_r`:
   (`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le_action_add_action_sub_`
   `action_add`).
 
+The energy cutoff needs no integrability of the energy density: for almost complex structures
+tamed by the form, the energy density of a Floer solution of the capping family whose symplectic
+area density is integrable over `S` and whose loops along the three ends converge is integrable
+over `S`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_plumbedPerturbation_`
+`single_inf_of_tendsto`).
+
 The constant `B_q + B₀ + B₁ + B_∞` does not depend on the neck length `L > 4`
 (`TauCeti.SmoothTwoForm.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le`),
 so both bounds are uniform along the family: they are the support and compactness bounds that the
@@ -90,7 +97,7 @@ open Floer TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 -- opened, and smoothness `∞` is written out.
 variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]

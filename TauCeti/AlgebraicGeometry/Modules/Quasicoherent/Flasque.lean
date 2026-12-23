@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 public import Mathlib.Topology.Sheaves.Flasque
 public import TauCeti.Algebra.Module.Injective.Noetherian
 public import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
+import TauCeti.Topology.Sheaves.Flasque.Basic
 
 /-!
 # The sheaf of an injective module over a Noetherian ring is flasque
@@ -41,6 +42,9 @@ Hartshorne's proof.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.isFlasque_tilde_of_injective`: `I^~` is flasque.
+* `TauCeti.AlgebraicGeometry.isFlasque_modulesSpecToSheaf`: forgetting a flasque
+  `𝒪_{Spec R}`-module to a sheaf of `R`-modules keeps it flasque, so `I^~` is also flasque as a
+  sheaf of `R`-modules.
 
 ## References
 
@@ -189,6 +193,14 @@ instance isFlasque_tilde_of_injective : (tilde M).presheaf.IsFlasque where
     obtain ⟨t, rfl⟩ := exists_restrict_eq_of_eq_iSup M G hG s
     exact ⟨res[le_top] t,
       TopCat.Presheaf.restrict_restrict (F := 𝓕) (leOfHom i.unop) le_top t⟩
+
+/-- Forgetting a flasque `𝒪_{Spec R}`-module to a sheaf of `R`-modules preserves flasqueness. -/
+instance isFlasque_modulesSpecToSheaf {R : CommRingCat.{u}} {F : (Spec R).Modules}
+    [F.presheaf.IsFlasque] : (modulesSpecToSheaf.obj F).presheaf.IsFlasque :=
+  -- `modulesSpecToSheaf` only restricts scalars along `R → Γ(Spec R, U)`, so forgetting the
+  -- `R`-module structures of its restriction maps gives back the abelian presheaf `F.presheaf`.
+  (TopCat.Presheaf.isFlasque_comp_iff _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).1
+    (inferInstanceAs F.presheaf.IsFlasque)
 
 end AlgebraicGeometry
 

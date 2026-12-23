@@ -326,7 +326,7 @@ theorem ker_ofForm : (ofForm (I := I) (M := M) (k := k)).ker = integralPeriodFor
   refine ⟨fun h z ↦ ?_, fun h ↦ ?_⟩
   · have hz := congrArg (fun χ : differentialCharacters I M k ↦
       (χ : (𝓒).cycles k →+ UnitAddCircle) z) h
-    simp only [ofForm_apply, ZeroMemClass.coe_zero, AddMonoidHom.zero_apply] at hz
+    simp only [ofForm_apply, ZeroMemClass.coe_zero, zero_apply] at hz
     exact UnitAddCircle.coe_eq_zero_iff.1 hz
   · ext z
     obtain ⟨n, hn⟩ := h z
@@ -437,7 +437,7 @@ theorem characteristicClass_surjective :
     exact (congrArg (fun n : ℤ ↦ (n : ℝ)) h).trans Int.cast_zero
   -- The real cochain `∫ φ - u` vanishes on cycles, so it is the coboundary of a real cochain `T`,
   -- as `ℝ` is divisible.
-  obtain ⟨T₀, hT₀⟩ := (AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy
+  obtain ⟨T₀, hT₀⟩ := (AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_isDivisibleBy
     ((𝓒).d (k + 1) k).hom.toAddMonoidHom
     (integrationCochain (R := ℤ) φ.val.val - uℝ).hom.toAddMonoidHom).2 fun c hc ↦ by
       rw [AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe] at hc

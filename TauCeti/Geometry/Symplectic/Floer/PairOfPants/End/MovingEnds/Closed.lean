@@ -70,8 +70,8 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
 
 /-- **A finite-energy Floer solution converges along an input end of a sphere with moving input
 ends to a nondegenerate orbit.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and
@@ -122,11 +122,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_cylindri
   obtain ⟨y, hy, hconv, hpt⟩ :=
     exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart_atTop hω
       (H := fun _ ↦ Hin) (q := .zero) ha (T := T')
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ hKH z x v (by simpa using hz))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        ((le_max_left T₀ T).trans ((le_max_left _ 1).trans hw)) x)
+      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero hKH
+        (zero_lt_one.trans_le (le_max_right _ 1)) ((le_max_left T₀ T).trans (le_max_left _ 1)) hw x)
       hH hHs hnd he he_inj hde hU
       (fun ζ hζ ↦ by
         rw [realChart_add_mul_positiveEndChart_zero]
@@ -180,8 +177,6 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_atTop
   set T' := max (max T₀ T) 1
   -- The output end is read through the identity `w ↦ 0 + 1 w`, and in the positive end chart its
   -- structures are read with the reversed time `-t`.
-  have hpos (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
-    rw [positiveEndChart_mk, Puncture.endSign_inf, neg_one_mul, neg_one_mul]
   have hJqs (α : M) : ContDiffOn ℝ 3
       (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jout (-z.2)) (univ ×ˢ (extChartAt I α).target) :=
     by simpa only [Puncture.endSign_inf, neg_one_mul] using
@@ -190,20 +185,14 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_atTop
     exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart_atTop hω
       (H := fun _ ↦ Hout) (q := .inf) (c := 0) (a := 1) one_ne_zero (T := T')
       (Jq := fun t ↦ Jout (-t))
-      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm
-        (fun z x v hz ↦ by
-          simpa only [zero_add, one_mul] using
-            hKH z x v (by simp only [Puncture.endSign_inf] at hz; linarith))
-        (fun hw0 ↦ by
-          rw [hw0, Puncture.re_endCoord_endCenter, mul_zero] at hw
-          linarith [le_max_right (max T₀ T) 1])
-        ((le_max_left T₀ T).trans ((le_max_left _ 1).trans hw)) x)
+      (fun w x hw ↦ comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf hKH
+        (zero_lt_one.trans_le (le_max_right _ 1)) ((le_max_left T₀ T).trans (le_max_left _ 1)) hw x)
       hH hHs hnd he he_inj hde hU
       (fun ⟨s, t⟩ hζ ↦ by
-        rw [realChart_zero_add_one_mul, hpos]
+        rw [realChart_zero_add_one_mul, positiveEndChart_inf]
         exact hUT _ _ (((le_max_right T₀ T).trans (le_max_left _ 1)).trans_lt hζ)) hv
       (fun s t x hs ↦ by
-        rw [realChart_zero_add_one_mul, hpos]
+        rw [realChart_zero_add_one_mul, positiveEndChart_inf]
         exact hJe s (-t) x (((le_max_left T₀ T).trans (le_max_left _ 1)).trans hs)) hJqs hJc hfl hE
   simp only [Puncture.endSign_inf, neg_one_mul, realChart_zero_add_one_mul] at hconv hpt
   exact ⟨y, hy, hconv, hpt⟩
@@ -292,8 +281,8 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_atTop_of_floer_of_movingEn
       exists_forall_realChart_add_mul_positiveEndChart_mem_sdiff .inf (c' := 0) one_ne_zero c Z
     exact exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_atTop hω hKH' hHout
       hHouts hndout he he_inj hde hSZ (T := b) (fun s t hs ↦ by
-        simpa only [realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
-          neg_one_mul, neg_neg] using hb (s, -t) hs) hJe'
+        simpa only [realChart_zero_add_one_mul, positiveEndChart_inf, neg_neg] using
+          hb (s, -t) hs) hJe'
       (contDiffOn_almostComplexInChartAt_of_realChart_add_mul_endChart (T := max T₀ b) hJ
         (fun ζ hζ ↦ hb ζ ((le_max_right T₀ b).trans_lt hζ)) fun s t x hs ↦ by
           rw [realChart_zero_add_one_mul, Puncture.endSign_inf, neg_one_mul]
