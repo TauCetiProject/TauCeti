@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module.Laurent
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.NumberTheory.Divisors
@@ -163,15 +164,11 @@ theorem isLocal_singleFunctor_map_ofHom : (derivedCompleteAt (xPowSubOneSubmonoi
     obtain ⟨y, hy, rfl⟩ := exists_smul_eq_of_of_eq_zero (hmul s) (hreg s) hx
     exact ⟨⟨y, hy⟩, rfl⟩
   · refine ⟨(isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 fun x hx ↦
-      (smul_mem_range_of_iff (hmul s) (hreg s)).1 hx, fun x ↦ ?_⟩
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+      (smul_mem_range_of_iff (hmul s) (hreg s)).1 hx,
+        Submodule.surjective_smul_quotient_iff_sup_smul_top_eq_top.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
     obtain ⟨n, y, rfl⟩ := exists_of_add_smul_eq s x
-    refine ⟨Submodule.Quotient.mk y, ?_⟩
-    beta_reduce
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq]
-    refine ⟨-n, ?_⟩
-    rw [map_neg]
-    exact (sub_add_cancel_right _ _).symm
+    exact Submodule.add_mem_sup (LinearMap.mem_range_self _ n)
+      (Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top)
 
 /-- Every map from `M[q,q⁻¹]`, placed in degree zero, to a Habiro-complete object factors uniquely
 through the Laurent map `M[q,q⁻¹] → M[q]^{ℕ_{>0}}`. -/
@@ -249,7 +246,7 @@ theorem map_mapLinear_comp_polynomialIso_hom :
   refine Adjunction.map_comp_isoOfIsLocal_hom _ _ _ _ _ ?_
   rw [← Functor.map_comp, ← Functor.map_comp]
   refine congrArg _ (ModuleCat.hom_ext (LinearMap.ext fun v ↦ ?_))
-  exact (map_of φ v).trans (congrArg _ (PolynomialModule.mapLinear_apply φ v).symm)
+  simp
 
 /-- The comparison for `M[q,q⁻¹]` is natural in the module `M`. -/
 @[reassoc]

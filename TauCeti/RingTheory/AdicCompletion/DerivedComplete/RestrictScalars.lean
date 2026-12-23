@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Flat.Localization
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Localization
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
-import Mathlib.CategoryTheory.Localization.Bousfield
+import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
 
 /-!
 # Derived completion and restriction of scalars
@@ -146,10 +146,7 @@ theorem derivedCompleteAt.bijective_restrictScalars_map_derivedCompletionAtUnit_
   have hunit : P.trW (R.map ((derivedCompletionAtUnit T).app M)) := by
     rw [hfac]
     exact (P.trW.cancel_left_of_respectsIso _ _).2 hinr
-  have hN' : P.trW.isLocal N := by
-    rw [ObjectProperty.isLocal_trW]
-    exact fun X g hX ↦ hX g hN
-  exact hN' _ hunit
+  exact ObjectProperty.trW_leftOrthogonal_le_isLocal _ _ hunit N hN
 
 /-- The derived completion at `S` inverts the restriction of the unit of the derived completion at
 `T`. -/

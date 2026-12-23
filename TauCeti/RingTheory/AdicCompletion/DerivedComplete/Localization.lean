@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Algebra.Epi
+import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.DerivedCategory.KInjective.Single
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
@@ -413,14 +414,11 @@ theorem isLocal_derivedCompleteAt_singleFunctor_map {Y Z : ModuleCat.{u} A} (f :
       (LinearMap.shortExact_shortComplexKer
         f.hom.surjective_rangeRestrict).singleTriangle_distinguished
       fun _ φ hN ↦ hN.singleFunctor_hom_eq_zero_of_bijective_smul hker 0 φ)
-  have hses : (ModuleCat.shortComplexOfCompEqZero (LinearMap.range f.hom).subtype
-      (LinearMap.range f.hom).mkQ (by ext; simp)).ShortExact :=
-    ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ _)
-      (Submodule.injective_subtype _) (Submodule.mkQ_surjective _)
   have hsubtype : (derivedCompleteAt S).isLocal ((DerivedCategory.singleFunctor
       (ModuleCat.{u} A) 0).map (ModuleCat.ofHom (LinearMap.range f.hom).subtype)) :=
     ObjectProperty.trW_leftOrthogonal_le_isLocal _ _
-      (ObjectProperty.trW.mk _ hses.singleTriangle_distinguished
+      (ObjectProperty.trW.mk _
+        (LinearMap.range f.hom).shortExact_quotientShortComplex.singleTriangle_distinguished
         fun _ φ hN ↦ hN.singleFunctor_hom_eq_zero_of_bijective_smul hcoker 0 φ)
   have h := (derivedCompleteAt S).isLocal.comp_mem _ _ hrange hsubtype
   rwa [← Functor.map_comp, ← ModuleCat.ofHom_comp, LinearMap.subtype_comp_rangeRestrict,

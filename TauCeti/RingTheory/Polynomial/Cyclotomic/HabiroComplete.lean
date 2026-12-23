@@ -18,6 +18,7 @@ import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Sequence
 import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Habiro-complete modules and complexes
@@ -184,10 +185,8 @@ theorem IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero {S : Set ℕ} {f : R[
     exists_dvd_X_pow_sub_one_pow (fun n hn _ ↦ Nat.dvd_of_mem_divisors hn) hf
   refine .of_isDerivedComplete (IsDerivedComplete.of_pow_smul_eq_bot (k := k) ?_) hm
     (Ideal.mem_span_singleton_self _)
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, eq_bot_iff]
-  intro y hy
-  obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
-  rw [Submodule.mem_bot, hc, mul_smul, h]
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+  exact Module.IsTorsionBy.smul_top_eq_bot fun y ↦ by rw [hc, mul_smul, h]
 
 /-- A module killed by `X ^ m - 1` for some `m ≥ 1` is Habiro-complete. For instance
 `R[X]/(X - 1)` is Habiro-complete. -/
@@ -327,13 +326,9 @@ theorem habiroComplete_singleFunctor_iff {N : ModuleCat.{u} R[X]} {m : ℤ} :
   let e := ((singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) m).app N).toLinearEquiv
   rw [habiroComplete_iff_isHabiroComplete_homology]
   refine ⟨fun h ↦ (isHabiroComplete_iff_of_linearEquiv e).1 (h m), fun h n ↦ ?_⟩
-  obtain hn | rfl | hn := lt_trichotomy n m
-  · have := ModuleCat.subsingleton_of_isZero
-      (isZero_of_isGE ((singleFunctor (ModuleCat.{u} R[X]) m).obj N) m n hn)
-    exact .of_subsingleton
+  obtain rfl | hn := eq_or_ne n m
   · exact (isHabiroComplete_iff_of_linearEquiv e).2 h
-  · have := ModuleCat.subsingleton_of_isZero
-      (isZero_of_isLE ((singleFunctor (ModuleCat.{u} R[X]) m).obj N) m n hn)
+  · have := ModuleCat.subsingleton_of_isZero (isZero_homologyFunctor_obj_singleFunctor_obj N hn)
     exact .of_subsingleton
 
 /-- An object that is derived complete along `X ^ m - 1` for some `m ≥ 1`, that is, derived

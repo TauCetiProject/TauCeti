@@ -242,9 +242,11 @@ theorem map_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) {X' Y' : C} {f : X ⟶ Y} {
     P.ι.map (L.map u) ≫ (isoOfIsLocal adj f' hf' hY').hom =
       (isoOfIsLocal adj f hf hY).hom ≫ v := by
   refine (ObjectProperty.bijective_unit_app_comp adj X hY').1 ?_
-  have hu : u ≫ adj.unit.app X' = adj.unit.app X ≫ P.ι.map (L.map u) := adj.unit.naturality u
+  -- These state the source of the unit as `X` rather than `(𝟭 C).obj X`, so that they rewrite.
+  have hu : adj.unit.app X ≫ P.ι.map (L.map u) = u ≫ adj.unit.app X' := adj.unit_naturality u
+  have hf₁ : adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f :=
+    unit_app_comp_isoOfIsLocal_hom adj f hf hY
   beta_reduce
-  rw [← Category.assoc, ← hu, Category.assoc, unit_app_comp_isoOfIsLocal_hom, ← h]
-  exact (unit_app_comp_isoOfIsLocal_hom_assoc adj f hf hY v).symm
+  rw [reassoc_of% hu, unit_app_comp_isoOfIsLocal_hom, reassoc_of% hf₁, h]
 
 end CategoryTheory.Adjunction
