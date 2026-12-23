@@ -60,7 +60,8 @@ the integrand on each of these intervals.
 * `TauCeti.hasLowerDilationGap_iff_exists_one_lt_liminf`: the gap as a lower limit.
 * `TauCeti.hasLowerDilationGap_principal_Ioi_iff`: a uniform lower gap is a gap at zero together
   with a gap at infinity.
-* `TauCeti.HasLowerDilationGap.exists_hasLowerDilationGap_principal_Ioi_le_one_add_mul`: on each bounded interval,
+* `TauCeti.HasLowerDilationGap.exists_hasLowerDilationGap_principal_Ioi_le_one_add_mul`:
+  on each bounded interval,
   a gauge with a gap at zero is comparable to one with a uniform lower gap.
 * `TauCeti.hasLowerDilationGap_principal_Ioi_iff_exists_rpow`: the power-type bound, with its two
   directions `TauCeti.HasLowerDilationGap.exists_apply_mul_le_mul_rpow` and
@@ -461,7 +462,8 @@ theorem hasLowerDilationGap_principal_Ioi_iff_exists_rpow (hmono : MonotoneOn ψ
 /-- A lower dilation gap at zero gives a concave gauge with a uniform lower gap, within
 any prescribed relative error on a bounded positive interval. The new gauge dominates the
 old one on the entire positive half-line. -/
-theorem HasLowerDilationGap.exists_hasLowerDilationGap_principal_Ioi_le_one_add_mul (h : HasLowerDilationGap ψ (𝓝[>] 0))
+theorem HasLowerDilationGap.exists_hasLowerDilationGap_principal_Ioi_le_one_add_mul
+    (h : HasLowerDilationGap ψ (𝓝[>] 0))
     (hψ : ConcaveOn ℝ (Ioi 0) ψ) (hψ₀ : ∀ t, 0 < t → 0 ≤ ψ t)
     (b : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ φ : ℝ → ℝ, ConcaveOn ℝ (Ioi 0) φ ∧ HasLowerDilationGap φ (𝓟 (Ioi 0)) ∧
