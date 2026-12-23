@@ -48,12 +48,18 @@ general: for the bounded operators on an infinite-dimensional separable Hilbert 
   projections `p` and `q`.
 * `TauCeti.ProjectionMonoid.mk_sum_of_pairwise_isStarOrtho`: the same for a finite family of
   pairwise star-orthogonal projections.
+* `TauCeti.ProjectionMonoid.mk_diagonal`: the class of a diagonal projection is the sum of the
+  classes of its diagonal entries.
 * `TauCeti.ProjectionMonoid.mk_eq_zero_iff`: a projection has class zero exactly when it is zero.
 * `TauCeti.ProjectionMonoid.mk_one`: over a unital star ring, the identity matrix of size `n` has
   class `n • [1]`.
 * `TauCeti.ProjectionMonoid.mk_add_mk_one_sub`: over a ring, `[p] + [1 - p] = [1]`.
 * `TauCeti.ProjectionMonoid.mk_mul_mul_star`: unitary conjugation does not change the class.
 * `TauCeti.ProjectionMonoid.map_id` and `TauCeti.ProjectionMonoid.map_comp`: functoriality.
+* `TauCeti.ProjectionMonoid.map_eq_map_of_mem_unitary`: unitarily conjugate homomorphisms induce
+  the same homomorphism of projection monoids.
+* `TauCeti.ProjectionMonoid.map_injective_of_mul_mem_range`: the inclusion of an ideal induces an
+  injective homomorphism of projection monoids.
 
 ## References
 
@@ -325,6 +331,28 @@ theorem mk_sum_of_pairwise_isStarOrtho {ι : Type*} {s : Finset ι} {p : ι → 
           exact Finset.sum_insert ha
       _ = _ := by rw [mk_add_of_mul_eq_zero (hp a) hsum horth, ih hs, Finset.sum_insert ha]
 
+/-- The class of the matrix with single nonzero entry a projection `p`, on the diagonal, does not
+depend on the size of the matrix or on the position of the entry. -/
+theorem mk_single_eq_mk_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) {p : R}
+    (hp : IsStarProjection p) :
+    mk (single i i p) (isStarProjection_single_iff.2 hp) =
+      mk (single j j p) (isStarProjection_single_iff.2 hp) :=
+  mk_eq_mk (isMurrayVonNeumannEquivalent_single_iff.2 ⟨p, hp.isStarPartialIsometry,
+    by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq],
+    by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]⟩)
+
+/-- **Diagonal projections.** The class of a diagonal projection is the sum of the classes of its
+diagonal entries, written as `1 × 1` matrices. -/
+theorem mk_diagonal [DecidableEq m] {d : m → R} (hd : ∀ i, IsStarProjection (d i)) :
+    mk (diagonal d) (isStarProjection_diagonal_iff.2 hd) =
+      ∑ i, mk (single (0 : Fin 1) (0 : Fin 1) (d i)) (isStarProjection_single_iff.2 (hd i)) := by
+  have h : ((Finset.univ : Finset m) : Set m).Pairwise
+      ((· ⋆⟂ ·) on fun i ↦ single i i (d i)) := fun i _ j _ hij ↦
+    ⟨by simp [star_eq_conjTranspose, hij], by simp [star_eq_conjTranspose, hij.symm]⟩
+  simp_rw [← fun i ↦ mk_single_eq_mk_single i (0 : Fin 1) (hd i),
+    ← mk_sum_of_pairwise_isStarOrtho (fun i ↦ isStarProjection_single_iff.2 (hd i)) h]
+  simp only [sum_single_eq_diagonal]
+
 /-- Over a unital star ring, the identity matrix indexed by `m` has class `card m • [1]`, where
 `[1]` is the class of the identity matrix of size one. -/
 theorem mk_one {A : Type*} [Semiring A] [StarRing A] [DecidableEq m] :
@@ -413,6 +441,30 @@ induced by their composite. -/
 theorem map_map (g : S →⋆ₙ+* T) (f : R →⋆ₙ+* S) (x : ProjectionMonoid R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, AddMonoidHom.comp_apply]
+
+/-- Star ring homomorphisms into a unital star ring that are conjugate by a unitary induce the same
+homomorphism of projection monoids. -/
+theorem map_eq_map_of_mem_unitary {A : Type*} [Semiring A] [StarRing A] {f g : R →⋆ₙ+* A} {u : A}
+    (hu : u ∈ unitary A) (h : ∀ x, u * f x * star u = g x) : map f = map g := by
+  ext x
+  induction x using ind with | mk k p hp => ?_
+  have hU : diagonal (fun _ : Fin k ↦ u) ∈ unitary (Matrix (Fin k) (Fin k) A) := by
+    simp [Unitary.mem_iff, star_eq_conjTranspose, Unitary.star_mul_self_of_mem hu,
+      Unitary.mul_star_self_of_mem hu, Pi.star_def]
+  have hfg : diagonal (fun _ ↦ u) * p.map f * (diagonal fun _ ↦ u)ᴴ = p.map g := by
+    ext i j
+    simp [Pi.star_def, h]
+  rw [map_mk, map_mk, ← mk_mul_mul_star (hp.matrix_map f) hU]
+  simp only [star_eq_conjTranspose, hfg]
+
+/-- An injective star ring homomorphism `R → S` whose range is a left ideal of `S` induces an
+injective homomorphism `V(R) → V(S)`. -/
+theorem map_injective_of_mul_mem_range {f : R →⋆ₙ+* S} (hf : Function.Injective f)
+    (hr : ∀ s r, s * f r ∈ Set.range f) : Function.Injective (map f) := fun x y hxy ↦ by
+  induction x using ind with | mk _ p hp => ?_
+  induction y using ind with | mk _ q hq => ?_
+  rw [map_mk, map_mk, mk_eq_mk_iff] at hxy
+  exact mk_eq_mk (hxy.of_map hf hr)
 
 /-- If a star ring homomorphism vanishes, so does the homomorphism it induces on `V`. -/
 theorem map_eq_zero_of_forall_eq_zero {f : R →⋆ₙ+* S} (hf : ∀ r, f r = 0)

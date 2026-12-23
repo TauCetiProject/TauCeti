@@ -218,6 +218,13 @@ theorem map_eq_zero_of_forall_eq_zero {f : R →⋆ₙ+* S} (hf : ∀ r, f r = 0
     rw [map_of, ProjectionMonoid.map_eq_zero_of_forall_eq_zero hf, map_zero,
       zero_apply]
 
+/-- Star ring homomorphisms into a unital star ring that are conjugate by a unitary induce the same
+homomorphism on `K₀`. -/
+theorem map_eq_map_of_mem_unitary {A : Type*} [Semiring A] [StarRing A] {f g : R →⋆ₙ+* A} {u : A}
+    (hu : u ∈ unitary A) (h : ∀ x, u * f x * star u = g x) : map f = map g :=
+  GrothendieckAddGroup.addHom_ext fun x ↦ by
+    rw [map_of, map_of, ProjectionMonoid.map_eq_map_of_mem_unitary hu h]
+
 /-- **Invariance under isomorphism.** A star ring isomorphism `e : R ≃⋆+* S` induces an
 isomorphism `K₀(R) ≃+ K₀(S)`, with inverse induced by `e.symm`. -/
 noncomputable def mapEquiv (e : R ≃⋆+* S) : ProjectionKZero R ≃+ ProjectionKZero S :=
