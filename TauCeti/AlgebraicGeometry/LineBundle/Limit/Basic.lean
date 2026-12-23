@@ -14,15 +14,12 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Filtered.Final
-
-import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
-import TauCeti.AlgebraicGeometry.Limits.BaseChange
 
 /-!
 # Line bundles over a limit of schemes
