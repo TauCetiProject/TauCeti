@@ -14,10 +14,10 @@ import Mathlib.Algebra.Order.Star.Real
 /-!
 # The BFGS and DFP updates: examples
 
-These examples compute the BFGS and DFP updates of small real matrices and show that the
-hypotheses of the secant equation, of the positive-definiteness criterion
-`Matrix.dfpUpdate_posDef_iff`, of the inverse formulas and of the least-change characterization
-cannot be dropped.
+These examples compute the BFGS and DFP updates of small real matrices. They also show that
+`sᵀ B s ≠ 0` cannot be dropped from `Matrix.bfgsUpdate_mulVec` and `Matrix.inv_bfgsUpdate`, nor
+`sᵀ y ≠ 0` from `Matrix.dfpUpdate_posDef_iff`, nor positive definiteness of the weight from
+`Matrix.bfgsInvUpdate_least_change`.
 
 * *The updates of the identity.* On `ℝ²` with `s = (1, 0)` and `y = (2, 1)`, the BFGS update of
   `1` is `[[2, 1], [1, 3/2]]` and the DFP update is `[[2, 1], [1, 7/4]]`; they differ. Their
@@ -282,11 +282,12 @@ theorem trace_least_change_indefinite (t : ℝ) :
   ring
 
 /-- **The least-change characterization needs a positive definite weight.** For the symmetric,
-indefinite `M = diag(2, -1, 1)`, `y = (1, 1, 0)` and `s = M y = (2, -1, 0)`, the matrices
-`X = bfgsInvUpdate 0 s y + t Z` are symmetric and satisfy `X y = s`, and the objective
-`trace (M⁻¹ X M⁻¹ X)` of `Matrix.bfgsInvUpdate_least_change` (with `H = 0`) is unbounded below on
-them. So the inverse BFGS update minimizes nothing, and the hypothesis that `M` is positive definite
-(`TauCeti.Examples.QuasiNewton.not_posDef_diagonal_two_neg_one_one`) cannot be dropped. -/
+indefinite `M = diag(2, -1, 1)`, `y = (1, 1, 0)` and `s = (2, -1, 0)`, we have `M y = s`, and for
+every `C` there is a symmetric `X` with `X y = s` whose objective `trace (M⁻¹ (X - H) M⁻¹ (X - H))`
+in `Matrix.bfgsInvUpdate_least_change`, with `H = 0`, is less than `C`. So no such `X` minimizes the
+objective, and the hypothesis that `M` is positive definite, which fails here by
+`TauCeti.Examples.QuasiNewton.not_posDef_diagonal_two_neg_one_one`, cannot be dropped. The proof
+uses the matrices of `TauCeti.Examples.QuasiNewton.trace_least_change_indefinite`. -/
 theorem exists_trace_least_change_lt :
     diagonal ![(2 : ℝ), -1, 1] *ᵥ ![1, 1, 0] = ![2, -1, 0] ∧
       ∀ C : ℝ, ∃ X : Matrix (Fin 3) (Fin 3) ℝ, X.IsSymm ∧ X *ᵥ ![1, 1, 0] = ![2, -1, 0] ∧
