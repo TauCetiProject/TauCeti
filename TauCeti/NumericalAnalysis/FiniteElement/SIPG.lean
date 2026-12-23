@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
+public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
 
 /-!
 # The symmetric interior penalty method
@@ -64,46 +64,7 @@ namespace TauCeti.SimplicialMesh
 
 variable {d : ℕ} (M : SimplicialMesh d)
 
-/-- Scalar polynomial data indexed by the cells, without any matching condition. -/
-abbrev CellPolynomials := Fin M.numCells → MvPolynomial (Fin d) ℝ
-
-/-- Broken polynomials of total degree at most `k` on each cell. -/
-def brokenPoly (k : ℕ) : Submodule ℝ M.CellPolynomials :=
-  Submodule.pi Set.univ fun _ ↦ restrictTotalDegree (Fin d) ℝ k
-
-@[simp]
-theorem mem_brokenPoly {k : ℕ} {v : M.CellPolynomials} :
-    v ∈ M.brokenPoly k ↔ ∀ i, (v i).totalDegree ≤ k := by
-  simp [brokenPoly, Submodule.mem_pi, mem_restrictTotalDegree]
-
-/-- The sum of the gradient pairings over the cells. -/
-def brokenGradientForm : LinearMap.BilinForm ℝ M.CellPolynomials :=
-  ∑ i, (M.cell i).polynomialGradientForm.compl₁₂ (LinearMap.proj i) (LinearMap.proj i)
-
-theorem brokenGradientForm_apply (u v : M.CellPolynomials) :
-    M.brokenGradientForm u v = ∑ i, (M.cell i).polynomialGradientForm (u i) (v i) := by
-  simp only [brokenGradientForm, LinearMap.sum_apply, LinearMap.compl₁₂_apply, LinearMap.proj_apply]
-
-theorem brokenGradientForm_self_nonneg (v : M.CellPolynomials) : 0 ≤ M.brokenGradientForm v v := by
-  rw [brokenGradientForm_apply]
-  exact Finset.sum_nonneg fun i _ ↦ (M.cell i).polynomialGradientForm_self_nonneg _
-
 variable [NeZero d]
-
-/-- Weight of an oriented facet, one half for interior facets and one for boundary facets. -/
-def faceWeight (i : Fin M.numCells) (a : Fin (d + 1)) : ℝ :=
-  if (M.neighbor i a).isSome then 1 / 2 else 1
-
-theorem faceWeight_def (i : Fin M.numCells) (a : Fin (d + 1)) :
-    M.faceWeight i a = if (M.neighbor i a).isSome then 1 / 2 else 1 := (rfl)
-
-theorem faceWeight_pos (i : Fin M.numCells) (a : Fin (d + 1)) : 0 < M.faceWeight i a := by
-  rw [faceWeight_def]
-  split <;> norm_num
-
-theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight i a ≤ 1 := by
-  rw [faceWeight_def]
-  split <;> norm_num
 
 private def exteriorPoly (i : Fin M.numCells) (a : Fin (d + 1)) :
     M.CellPolynomials →ₗ[ℝ] MvPolynomial (Fin d) ℝ :=
@@ -200,6 +161,14 @@ def HasGradTrace (k : ℕ) (c : ℝ) : Prop :=
         ((M.cell i).normalDerivPoly a p) ((M.cell i).normalDerivPoly a p) ≤
       c ^ 2 * (M.cell i).polynomialGradientForm p p
 
+/-- The gradient trace condition in terms of the facet and cell pairings. -/
+theorem hasGradTrace_def {k : ℕ} {c : ℝ} :
+    M.HasGradTrace k c ↔ ∀ i a, ∀ p ∈ restrictTotalDegree (Fin d) ℝ k,
+      ((M.cell i).faceOpposite a).cellDiam *
+        ((M.cell i).faceOpposite a).polynomialL2
+          ((M.cell i).normalDerivPoly a p) ((M.cell i).normalDerivPoly a p) ≤
+        c ^ 2 * (M.cell i).polynomialGradientForm p p := (Iff.rfl)
+
 /-- Integral formulation of the gradient trace condition, with Euclidean surface
 measure on the facet and volume on the full-dimensional cell. -/
 theorem hasGradTrace_iff {k : ℕ} {c : ℝ} :
@@ -208,7 +177,7 @@ theorem hasGradTrace_iff {k : ℕ} {c : ℝ} :
         (∫ x in ((M.cell i).faceOpposite a).closedInterior,
           normalComp (polyGradient p) ((M.cell i).facetNormal a) x ^ 2 ∂μHE[d - 1]) ≤
         c ^ 2 * ∫ x in (M.cell i).closedInterior, ‖∇ (polynomialEvalₗ (Fin d) p) x‖ ^ 2 := by
-  simp only [HasGradTrace, Affine.Simplex.polynomialGradientForm_eq_setIntegral,
+  simp only [hasGradTrace_def, Affine.Simplex.polynomialGradientForm_eq_setIntegral,
     EuclideanSpace.euclideanHausdorffMeasure_eq_volume, real_inner_self_eq_norm_sq,
     Affine.Simplex.polynomialL2_apply, Affine.Simplex.polynomialEvalₗ_normalDerivPoly,
     ← sq]

@@ -11,8 +11,11 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.LinearAlgebra.BilinearForm.Prod
+import TauCeti.MeasureTheory.Function.L2Space.BilinForm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 
 /-!
 # Intrinsic Lᵖ norms of polynomials on simplices
@@ -59,37 +62,29 @@ open scoped Gradient InnerProductSpace
 
 variable (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
 
+/-- A polynomial trace belongs to every Lᵖ for the intrinsic measure on the simplex. -/
+theorem memLp_euclideanHausdorffMeasure_polynomialEvalₗ (r : MvPolynomial ι ℝ) (p : ℝ≥0∞) :
+    MemLp (polynomialEvalₗ ι r) p (μHE[n].restrict K.closedInterior) :=
+  K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
+    ((polynomialEvalₗ_mem_polynomialsDegLE_iff ι _ r).2 le_rfl) p
+
 /-- Products of polynomial traces are integrable for the intrinsic measure. -/
 theorem integrableOn_polynomialEvalₗ_mul (p q : MvPolynomial ι ℝ) :
     IntegrableOn (fun x ↦ polynomialEvalₗ ι p x * polynomialEvalₗ ι q x)
-      K.closedInterior μHE[n] := by
-  have h (r : MvPolynomial ι ℝ) :=
-    K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
-      ((polynomialEvalₗ_mem_polynomialsDegLE_iff ι _ r).2 le_rfl) 2
-  exact (h p).integrable_mul (h q)
+      K.closedInterior μHE[n] :=
+  (K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ p 2).integrable_mul
+    (K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ q 2)
 
 /-- The intrinsic `L²` pairing of polynomials on a closed simplex. On a lower-dimensional
 simplex this is only semidefinite, since it sees just the traces. -/
-noncomputable def polynomialL2 : LinearMap.BilinForm ℝ (MvPolynomial ι ℝ) := by
-  refine LinearMap.mk₂ ℝ (fun p q ↦ ∫ x in K.closedInterior,
-    polynomialEvalₗ ι p x * polynomialEvalₗ ι q x ∂μHE[n]) ?_ ?_ ?_ ?_
-  · intro p q r
-    simp only [map_add, Pi.add_apply, add_mul]
-    exact integral_add (K.integrableOn_polynomialEvalₗ_mul p r)
-      (K.integrableOn_polynomialEvalₗ_mul q r)
-  · intro c p q
-    simp only [map_smul, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
-  · intro p q r
-    simp only [map_add, Pi.add_apply, mul_add]
-    exact integral_add (K.integrableOn_polynomialEvalₗ_mul p q)
-      (K.integrableOn_polynomialEvalₗ_mul p r)
-  · intro c p q
-    simp only [map_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm _ c, integral_const_mul]
+noncomputable def polynomialL2 : LinearMap.BilinForm ℝ (MvPolynomial ι ℝ) :=
+  (polynomialEvalₗ ι).integralMulBilinForm fun r ↦
+    K.memLp_euclideanHausdorffMeasure_polynomialEvalₗ r 2
 
 theorem polynomialL2_apply (p q : MvPolynomial ι ℝ) :
     K.polynomialL2 p q = ∫ x in K.closedInterior,
       polynomialEvalₗ ι p x * polynomialEvalₗ ι q x ∂μHE[n] := by
-  rw [polynomialL2, LinearMap.mk₂_apply]
+  rw [polynomialL2, LinearMap.integralMulBilinForm_apply]
 
 theorem polynomialL2_comm (p q : MvPolynomial ι ℝ) :
     K.polynomialL2 p q = K.polynomialL2 q p := by
@@ -102,12 +97,12 @@ theorem polynomialL2_self_nonneg (p : MvPolynomial ι ℝ) : 0 ≤ K.polynomialL
 /-- The cell integral of the scalar product of two polynomial gradients, computed
 componentwise with the intrinsic measure on the simplex. -/
 noncomputable def polynomialGradientForm : LinearMap.BilinForm ℝ (MvPolynomial ι ℝ) :=
-  ∑ l : ι, K.polynomialL2.compl₁₂ (pderiv l).toLinearMap (pderiv l).toLinearMap
+  (LinearMap.BilinForm.pi fun _ : ι ↦ K.polynomialL2).compl₁₂ polyGradient polyGradient
 
 theorem polynomialGradientForm_apply (p q : MvPolynomial ι ℝ) :
     K.polynomialGradientForm p q = ∑ l, K.polynomialL2 (pderiv l p) (pderiv l q) := by
-  simp only [polynomialGradientForm, LinearMap.sum_apply, LinearMap.compl₁₂_apply,
-    Derivation.coeFn_coe]
+  simp only [polynomialGradientForm, LinearMap.compl₁₂_apply, LinearMap.BilinForm.pi_apply,
+    polyGradient_apply]
 
 theorem polynomialGradientForm_self_nonneg (p : MvPolynomial ι ℝ) :
     0 ≤ K.polynomialGradientForm p p := by

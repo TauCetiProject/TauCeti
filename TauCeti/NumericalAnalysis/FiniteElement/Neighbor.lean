@@ -181,6 +181,21 @@ theorem neighbor_def (i : Fin M.numCells) (a : Fin (d + 1)) :
     M.neighbor i a = (M.neighborFacet i a).map Prod.fst :=
   (rfl)
 
+/-- Weight of an oriented facet, one half for interior facets and one for boundary facets. -/
+noncomputable def faceWeight (i : Fin M.numCells) (a : Fin (d + 1)) : ℝ :=
+  if (M.neighbor i a).isSome then 1 / 2 else 1
+
+theorem faceWeight_def (i : Fin M.numCells) (a : Fin (d + 1)) :
+    M.faceWeight i a = if (M.neighbor i a).isSome then 1 / 2 else 1 := (rfl)
+
+theorem faceWeight_pos (i : Fin M.numCells) (a : Fin (d + 1)) : 0 < M.faceWeight i a := by
+  rw [faceWeight_def]
+  split <;> norm_num
+
+theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight i a ≤ 1 := by
+  rw [faceWeight_def]
+  split <;> norm_num
+
 /-- The cell across the facet of the cell `i` opposite `a` is `j` iff `j` is another cell having
 all vertices of that facet. -/
 theorem neighbor_eq_some_iff {i j : Fin M.numCells} {a : Fin (d + 1)} :
