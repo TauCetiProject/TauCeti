@@ -49,6 +49,8 @@ each universe. The generators are indexed by `Bool`: `e (.of true)` is `F` and `
 * `TauCeti.TameCohomology.d₀` and `TauCeti.TameCohomology.d₁`: the tame complex.
 * `TauCeti.TameCohomology.d₁_comp_d₀`: it is a complex.
 * `TauCeti.TameCohomology.map_d₁`: the second differential is natural.
+* `TauCeti.TameCohomology.range_d₁_le_comap`: a morphism of representations respects the images of
+  the second differentials.
 * `TauCeti.TameCohomology.finrank_ker_d₁`: the Euler characteristic of its cohomology is
   zero.
 * `TauCeti.TameCohomology.cocyclesEquiv`: one-cocycles are the kernel of `d₁`.
@@ -155,6 +157,15 @@ private theorem apply_eq_d₁ {G V : Type*} [Group G] [AddCommGroup V] [Module k
   abel
 
 variable (A : Rep.{w} k Γ)
+
+variable {A} in
+/-- A morphism of representations respects the ranges of the second differentials. -/
+theorem range_d₁_le_comap {B : Rep.{w} k Γ} (φ : A ⟶ B) (F τ : Γ) :
+    LinearMap.range (d₁ q (A.ρ F) (A.ρ τ)) ≤
+      (LinearMap.range (d₁ q (B.ρ F) (B.ρ τ))).comap φ.hom.toLinearMap := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨_, (map_d₁ q φ.hom.toLinearMap (LinearMap.ext fun x ↦ Rep.hom_comm_apply φ _ x)
+    (LinearMap.ext fun x ↦ Rep.hom_comm_apply φ _ x) x).symm⟩
 
 /-- If `F` and `τ` satisfy the tame relation `F * τ = τ ^ q * F` in a group, then the pair
 `(c τ, c F)` of the values of a one-cocycle `c` lies in the kernel of the second differential. -/

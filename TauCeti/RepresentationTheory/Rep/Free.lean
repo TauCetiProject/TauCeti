@@ -27,8 +27,9 @@ of free representations, such as the cellular chains of a regular cover, becomes
 over the group algebra.
 
 The free representation on every type is projective (`Rep.projective_free`). A morphism out of the
-left regular representation is determined by the image of `1`, and `Rep.leftRegularHom_comp`
-computes a composite with it.
+left regular representation is determined by the image of `1`
+(`Rep.leftRegularHom_hom_single_one`, `Rep.leftRegularHomEquiv_leftRegularHom`), and
+`Rep.leftRegularHom_comp` computes a composite with it.
 -/
 
 public section
@@ -68,15 +69,25 @@ instance projective_free (α : Type w) : Projective (free k G α) where
     exact ⟨freeLift k G _ fun i ↦ s (f.hom (.single i (.single 1 1))),
       free_ext k G _ _ _ fun i ↦ by simp [hs]⟩
 
+/-- The morphism `k[G] ⟶ A` with `1 ↦ x` sends the basis vector at `1` to `x`. -/
+theorem leftRegularHom_hom_single_one {A : Rep.{max u v} k G} (x : A) :
+    (leftRegularHom A x).hom (.single 1 1) = x := by
+  rw [leftRegularHom_hom_single, one_smul, map_one, one_apply_eq_self]
+
+/-- `Rep.leftRegularHomEquiv` sends the morphism with `1 ↦ x` to `x`. -/
+theorem leftRegularHomEquiv_leftRegularHom {A : Rep.{max u v} k G} (x : A) :
+    leftRegularHomEquiv A (leftRegularHom A x) = x := by
+  have h : leftRegularHomEquiv A (leftRegularHom A x) = (leftRegularHom A x).hom (.single 1 1) := by
+    simp [homEquiv]
+  rw [h, leftRegularHom_hom_single_one]
+
 /-- The composite of the morphism `k[G] ⟶ A` with `1 ↦ x` and a morphism `f : A ⟶ B` is the morphism
 with `1 ↦ f x`. -/
+@[simp, reassoc]
 theorem leftRegularHom_comp {A B : Rep.{max u v} k G} (x : A) (f : A ⟶ B) :
     leftRegularHom A x ≫ f = leftRegularHom B (f.hom x) := by
-  refine (leftRegularHomEquiv B).injective ?_
-  have h1 {C : Rep.{max u v} k G} (y : C) : (leftRegularHom C y).hom (.single 1 1) = y :=
-    (leftRegularHom_hom_single 1 y 1).trans (by rw [one_smul, map_one, one_apply_eq_self])
-  -- Both sides are values at `1`, by the definition of `leftRegularHomEquiv`.
-  exact (congrArg f.hom (h1 x)).trans (h1 (f.hom x)).symm
+  ext g
+  simp [hom_comm_apply]
 
 section Basis
 

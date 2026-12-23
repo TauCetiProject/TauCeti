@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
+import TauCeti.Algebra.Homology.Augment
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
 
 /-!
@@ -111,27 +112,6 @@ section ShortExact
 variable {C : Type*} [Category* C] [Abelian C] {S : ShortComplex C} (hS : S.ShortExact)
   (R : ProjectiveResolution S.X₁)
 
-/-- The composite of the first differential of `R` with `R⁰ ⟶ K ⟶ P` is zero. -/
-private theorem d_one_zero_comp_π_f_zero_comp : R.complex.d 1 0 ≫ R.π.f 0 ≫ S.f = 0 := by
-  rw [← Category.assoc, R.complex_d_comp_π_f_zero]
-  exact Limits.zero_comp
-
-include hS in
-private theorem exactAt_augment (n : ℕ) : (ChainComplex.augment R.complex (R.π.f 0 ≫ S.f)
-    (d_one_zero_comp_π_f_zero_comp R)).ExactAt (n + 1) := by
-  cases n with
-  | zero =>
-    have : Mono S.f := hS.mono_f
-    rw [HomologicalComplex.exactAt_iff' _ 2 1 0 (by simp) (by simp)]
-    exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono
-      ({ τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := S.f } :
-        ShortComplex.mk (R.complex.d 1 0) (R.π.f 0) R.complex_d_comp_π_f_zero ⟶
-          ShortComplex.mk (R.complex.d 1 0) (R.π.f 0 ≫ S.f)
-            (d_one_zero_comp_π_f_zero_comp R))).1 R.exact₀
-  | succ n =>
-    rw [HomologicalComplex.exactAt_iff' _ (n + 3) (n + 2) (n + 1) (by simp) (by simp)]
-    exact R.exact_succ n
-
 variable [Projective S.X₂]
 
 /-- For a short exact sequence `0 ⟶ K ⟶ P ⟶ X ⟶ 0` with `P` projective, the projective resolution
@@ -144,21 +124,31 @@ def ofShortExact : ProjectiveResolution S.X₃ :=
     rw [Category.assoc, S.zero]
     exact Limits.comp_zero
   @ChainComplex.toProjectiveResolution _ _ _ _
-    (ChainComplex.augment R.complex (R.π.f 0 ≫ S.f) (by exact d_one_zero_comp_π_f_zero_comp R))
+    (ChainComplex.augment R.complex (R.π.f 0 ≫ S.f)
+      (by rw [R.complex_d_comp_π_f_zero_assoc, Limits.zero_comp]))
     S.g w
     (fun n ↦ by cases n <;> dsimp <;> infer_instance) hS.epi_g
     ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono
       ({ τ₁ := R.π.f 0, τ₂ := 𝟙 _, τ₃ := 𝟙 _ } :
         ShortComplex.mk (R.π.f 0 ≫ S.f) S.g w ⟶ S)).2 hS.exact)
-    (by exact exactAt_augment hS R)
+    (fun n ↦ by
+      cases n with
+      | zero =>
+        have : Mono S.f := hS.mono_f
+        exact (ChainComplex.augment_exactAt_one_iff _ _ _).2
+          ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono
+            ({ τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := S.f } :
+              ShortComplex.mk (R.complex.d 1 0) (R.π.f 0) R.complex_d_comp_π_f_zero ⟶
+                ShortComplex.mk (R.complex.d 1 0) (R.π.f 0 ≫ S.f)
+                  (by rw [R.complex_d_comp_π_f_zero_assoc, Limits.zero_comp]))).1 R.exact₀)
+      | succ n =>
+        exact (ChainComplex.augment_exactAt_add_two_iff _ _ _ n).2 (R.complex_exactAt_succ n))
 
 /-- The complex of `R.ofShortExact hS` is that of `R`, augmented by `R⁰ ⟶ K ⟶ P`. -/
 @[simp]
 lemma ofShortExact_complex : (ofShortExact hS R).complex =
     ChainComplex.augment R.complex (R.π.f 0 ≫ S.f)
-      ((Category.assoc _ _ _).symm.trans (by
-        rw [R.complex_d_comp_π_f_zero]
-        exact Limits.zero_comp)) :=
+      (by rw [R.complex_d_comp_π_f_zero_assoc, Limits.zero_comp]) :=
   (rfl)
 
 /-- In degree `0`, the augmentation of `R.ofShortExact hS` is `S.g`. -/
@@ -176,7 +166,8 @@ lemma ofShortExact_complex_d_one_zero :
 @[simp]
 lemma ofShortExact_complex_d_succ_succ (i j : ℕ) :
     (ofShortExact hS R).complex.d (i + 1) (j + 1) = R.complex.d i j :=
-  ChainComplex.augment_d_succ_succ _ _ (d_one_zero_comp_π_f_zero_comp R) i j
+  ChainComplex.augment_d_succ_succ _ _
+    (by rw [R.complex_d_comp_π_f_zero_assoc, Limits.zero_comp]) i j
 
 end ShortExact
 

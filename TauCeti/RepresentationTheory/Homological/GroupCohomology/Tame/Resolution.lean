@@ -94,16 +94,18 @@ of the pair of the values of `f` at the two basis vectors. -/
 theorem hom_relationElement {A : Rep.{u} k Γ} (f : free k Γ Bool ⟶ A) :
     f.hom (relationElement k e) = d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))
       (f.hom (.single false (.single 1 1)), f.hom (.single true (.single 1 1))) :=
-  map_d₁ q f.hom.toLinearMap (LinearMap.ext fun x ↦ hom_comm_apply f _ x)
-    (LinearMap.ext fun x ↦ hom_comm_apply f _ x) _
+  map_d₁ q f.hom.toLinearMap (LinearMap.ext fun x ↦ Rep.hom_comm_apply f _ x)
+    (LinearMap.ext fun x ↦ Rep.hom_comm_apply f _ x) _
 
 /-- The Fox derivative with respect to `F` is `1 - τ ^ q`. -/
+@[simp]
 theorem relationElement_apply_true :
     (relationElement k e : Bool →₀ MonoidAlgebra k Γ) true =
       1 - .single (e (.of false) ^ q) 1 := by
   simp [relationElement, ← map_pow, MonoidAlgebra.one_def]
 
 /-- The Fox derivative with respect to `τ` is `F - (1 + τ + ⋯ + τ ^ (q - 1))`. -/
+@[simp]
 theorem relationElement_apply_false :
     (relationElement k e : Bool →₀ MonoidAlgebra k Γ) false =
       .single (e (.of true)) 1 - ∑ i ∈ Finset.range q, .single (e (.of false) ^ i) 1 := by
@@ -128,8 +130,7 @@ theorem relationHom_comp_generatorHom : relationHom k e ≫ generatorHom k e = 0
     rw [hom_relationElement]
     simpa using h
   refine (leftRegularHomEquiv _).injective ?_
-  rw [leftRegularHom_comp, h', map_zero]
-  exact (leftRegularHomEquiv _).apply_symm_apply 0
+  rw [leftRegularHom_comp, h', leftRegularHomEquiv_leftRegularHom, map_zero]
 
 /-- The sequence `k[Γ] ⟶ k[Γ]² ⟶ I` for the augmentation ideal `I` of the tame group. -/
 abbrev shortComplex : ShortComplex (Rep.{u} k Γ) :=
@@ -189,7 +190,7 @@ theorem shortExact_shortComplex : (shortComplex k e).ShortExact where
     have h0 : leftRegularHom _ (π.hom (relationElement k e)) = 0 := by
       rw [← leftRegularHom_comp, cokernel.condition]
     replace h0 : π.hom (relationElement k e) = 0 := by
-      simpa using congrArg (fun φ ↦ φ.hom (.single 1 1)) h0
+      rw [← leftRegularHomEquiv_leftRegularHom (π.hom (relationElement k e)), h0, map_zero]
     -- The classes of the two basis vectors in the cokernel are the values of a cocycle `c`. Its
     -- morphism on the augmentation ideal is a retraction.
     rw [hom_relationElement, ← LinearMap.mem_ker] at h0
@@ -207,9 +208,13 @@ instance : Projective (shortComplex k e).X₁ := inferInstanceAs (Projective (le
 
 instance : Projective (shortComplex k e).X₂ := inferInstanceAs (Projective (free k Γ Bool))
 
-private theorem shortExact_augmentation : (ShortComplex.mk (augmentationι k Γ) (augmentation k Γ)
-    (augmentationι_comp_augmentation k Γ)).ShortExact :=
-  augmentationSES_def k Γ ▸ augmentationSES_shortExact k Γ
+instance : Projective (augmentationSES k Γ).X₂ := inferInstanceAs (Projective (leftRegular k Γ))
+
+private theorem augmentationSES_f : (augmentationSES k Γ).f = augmentationι k Γ :=
+  eq_of_heq (congr_arg_heq ShortComplex.f (augmentationSES_def k Γ))
+
+private theorem augmentationSES_g : (augmentationSES k Γ).g = augmentation k Γ :=
+  eq_of_heq (congr_arg_heq ShortComplex.g (augmentationSES_def k Γ))
 
 /-- **The free resolution of the trivial representation of the tame group**,
 `0 → k[Γ] → k[Γ]² → k[Γ] → k → 0`. -/
@@ -217,32 +222,33 @@ private theorem shortExact_augmentation : (ShortComplex.mk (augmentationι k Γ)
 -- statements of the lemmas below require.
 @[expose]
 def projectiveResolution : ProjectiveResolution (trivial k Γ k) :=
-  ProjectiveResolution.ofShortExact (S := .mk (augmentationι k Γ) (augmentation k Γ)
-      (augmentationι_comp_augmentation k Γ)) (by exact shortExact_augmentation k)
+  ProjectiveResolution.ofShortExact (augmentationSES_shortExact k Γ)
     (shortExact_shortComplex k e).projectiveResolution
 
 /-- The augmentation of the resolution is the augmentation `k[Γ] ⟶ k`. -/
 @[simp]
 theorem projectiveResolution_π_f_zero :
     (projectiveResolution k e).π.f 0 = augmentation k Γ :=
-  ProjectiveResolution.ofShortExact_π_f_zero _ _
+  (ProjectiveResolution.ofShortExact_π_f_zero _ _).trans (augmentationSES_g k)
 
 /-- The first differential of the resolution sends the two basis vectors to `τ - 1` and `F - 1`. -/
 @[simp]
 theorem projectiveResolution_complex_d_one_zero :
     (projectiveResolution k e).complex.d 1 0 = generatorHom k e ≫ augmentationι k Γ :=
   (ProjectiveResolution.ofShortExact_complex_d_one_zero _ _).trans
-    (congrArg (· ≫ augmentationι k Γ) (shortComplex k e).resolutionπ_f_zero)
+    (congrArg₂ (· ≫ ·) (shortComplex k e).resolutionπ_f_zero (augmentationSES_f k))
 
 /-- The second differential of the resolution sends `1` to the vector of the Fox derivatives. -/
 @[simp]
 theorem projectiveResolution_complex_d_two_one :
     (projectiveResolution k e).complex.d 2 1 = relationHom k e :=
-  (rfl)
+  (ProjectiveResolution.ofShortExact_complex_d_succ_succ _ _ 1 0).trans
+    (shortComplex k e).resolutionComplex_d_one_zero
 
 /-- The resolution is zero in degrees at least three. -/
 theorem isZero_projectiveResolution_complex_X_add_three (n : ℕ) :
     IsZero ((projectiveResolution k e).complex.X (n + 3)) :=
+  -- By definition, this is the term of `(shortComplex k e).resolutionComplex` in degree `n + 2`.
   (shortComplex k e).isZero_resolutionComplex_X_add_two n
 
 end Resolution
@@ -274,10 +280,10 @@ private theorem leftRegularHomEquiv_d (g : free k Γ Bool ⟶ A) :
     leftRegularHomEquiv A ((cochains e A).d 1 2 g) =
       d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false)))
         (g.hom (.single false (.single 1 1)), g.hom (.single true (.single 1 1))) := by
-  -- The differential of `Hom(P, A)` is the composition with that of `P`, by definition.
-  have h : (cochains e A).d 1 2 g = relationHom k e ≫ g := rfl
-  rw [h, leftRegularHom_comp, hom_relationElement]
-  exact (leftRegularHomEquiv A).apply_symm_apply _
+  have h : (cochains e A).d 1 2 g = relationHom k e ≫ g :=
+    (TauCeti.ChainComplex.linearYonedaObj_d_apply ..).trans
+      (congrArg (· ≫ g) (projectiveResolution_complex_d_two_one k e))
+  rw [h, leftRegularHom_comp, leftRegularHomEquiv_leftRegularHom, hom_relationElement]
 
 private theorem d_comp_toCokernel : (cochains e A).d 1 2 ≫ toCokernel e A = 0 := by
   ext g
@@ -326,17 +332,7 @@ theorem homologyπ_comp_groupCohomologyIso_inv_comp_groupCohomologyIso₂_hom :
         ModuleCat.ofHom (Submodule.mkQ _ ∘ₗ (leftRegularHomEquiv A).toLinearMap) := by
   simp only [groupCohomologyIso₂, Iso.trans_hom, Iso.inv_hom_id_assoc,
     HomologicalComplex.isoHomologyι_hom, HomologicalComplex.homology_π_ι_assoc,
-    pOpcycles_comp_opcyclesIso_hom]
-  rfl
-
-variable {A} in
-/-- A morphism of representations respects the ranges of the second differentials. -/
-theorem range_d₁_le_comap {B : Rep.{u} k Γ} (φ : A ⟶ B) (F τ : Γ) :
-    LinearMap.range (d₁ q (A.ρ F) (A.ρ τ)) ≤
-      (LinearMap.range (d₁ q (B.ρ F) (B.ρ τ))).comap φ.hom.toLinearMap := by
-  rintro _ ⟨x, rfl⟩
-  exact ⟨_, (map_d₁ q φ.hom.toLinearMap (LinearMap.ext fun x ↦ hom_comm_apply φ _ x)
-    (LinearMap.ext fun x ↦ hom_comm_apply φ _ x) x).symm⟩
+    pOpcycles_comp_opcyclesIso_hom, toCokernel]
 
 variable {A} in
 /-- The isomorphism `groupCohomologyIso₂` is natural in the representation. -/

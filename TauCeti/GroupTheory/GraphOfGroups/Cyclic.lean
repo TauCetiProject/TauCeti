@@ -66,8 +66,8 @@ and `true` is `t`, respectively `y`.
 * `TauCeti.GraphOfGroups.index_range_α_baumslagSolitar`,
   `TauCeti.GraphOfGroups.index_range_ω_baumslagSolitar`: the boundary images of `baumslagSolitar`
   have indices `|m|` and `|n|`.
-* `TauCeti.GraphOfGroups.not_isOfFinOrder_baumslagSolitar_of_false`: the generator `a` of the
-  Baumslag–Solitar group has infinite order.
+* `TauCeti.GraphOfGroups.not_isOfFinOrder_baumslagSolitar_of_false`: for `m ≠ 0` and `n ≠ 0`, the
+  generator `a` of the Baumslag–Solitar group has infinite order.
 
 ## References
 
@@ -290,10 +290,11 @@ noncomputable def baumslagSolitarEquiv :
 end π₁Tree
 
 include hm hn in
-/-- The generator `a` of the Baumslag–Solitar group `⟨a, t ∣ t a ^ n t⁻¹ = a ^ m⟩` has infinite
-order, because the vertex group of the loop embeds in the fundamental group. -/
+/-- For `m ≠ 0` and `n ≠ 0`, the generator `a` of the Baumslag–Solitar group
+`⟨a, t ∣ t a ^ n t⁻¹ = a ^ m⟩` has infinite order. -/
 theorem not_isOfFinOrder_baumslagSolitar_of_false :
     ¬IsOfFinOrder (PresentedGroup.of false : PresentedGroup {baumslagSolitarRelator m n}) := by
+  -- The vertex group of the loop embeds in the fundamental group.
   rw [← injective_zpow_iff_not_isOfFinOrder]
   intro a b h
   have h' := (π₁Tree.baumslagSolitarEquiv_of m n hm hn (ofAdd a)).trans
