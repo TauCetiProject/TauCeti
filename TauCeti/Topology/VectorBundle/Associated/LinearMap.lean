@@ -202,11 +202,23 @@ theorem inCoordinates_continuousLinearMap {b b' : B}
     trivializationAt_continuousLinearMap_snd L hL hb]
   simp [Trivialization.apply_mk_symm, hb, baseSet_trivializationAt]
 
+/-- The descended maps form a continuous section of the Hom bundle. -/
+theorem continuous_continuousLinearMap :
+    Continuous (fun b ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) b (continuousLinearMap (P := P) L hL b)) :=
+  TauCeti.continuous_hom_bundle_of_inCoordinates_eq_const
+    (c := fun _ ↦ L) fun _ _ hb _ ↦
+      inCoordinates_continuousLinearMap L hL (by simpa only [baseSet_trivializationAt] using hb)
+
+end Hom
+
 omit [SMulCommClass G 𝕜 F₁] in
 /-- **Hom-bundle coordinates in a principal frame.** Over a point `b` of the base set of the
 preferred chart at `b'`, the expression of a fibre map `φ` in the preferred charts at `b'` is `φ`
-read in the point `p` of `P` with coordinate `1` in that chart: `v ↦ [p, -]⁻¹ (φ [p, v])`. -/
-theorem inCoordinates_apply_eq [∀ b, Nonempty (P b)] {b' b : B}
+read in the point `p` of `P` with coordinate `1` in that chart: `v ↦ [p, -]⁻¹ (φ [p, v])`.
+On the source, any module structure making the bundle charts linear suffices. -/
+theorem inCoordinates_apply_eq [∀ b, Module 𝕜 (AssociatedBundle G P F₁ b)]
+    [VectorBundle 𝕜 F₁ (AssociatedBundle G P F₁)] [VectorBundle 𝕜 F₂ (AssociatedBundle G P F₂)]
+    [∀ b, Nonempty (P b)] {b' b : B}
     (hb : b ∈ (trivializationAt G P b').baseSet)
     (φ : AssociatedBundle G P F₁ b →L[𝕜] AssociatedBundle G P F₂ b) (v : F₁) :
     ContinuousLinearMap.inCoordinates F₁ (AssociatedBundle G P F₁) F₂
@@ -229,15 +241,6 @@ theorem inCoordinates_apply_eq [∀ b, Nonempty (P b)] {b' b : B}
     rwa [trivializationAt_mk_symm_one_snd hb] at h
   rw [h₁, ContinuousLinearEquiv.eq_symm_apply, mkContinuousLinearEquiv_apply]
   exact mk_symm_one_trivializationAt_snd hb _
-
-/-- The descended maps form a continuous section of the Hom bundle. -/
-theorem continuous_continuousLinearMap :
-    Continuous (fun b ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) b (continuousLinearMap (P := P) L hL b)) :=
-  TauCeti.continuous_hom_bundle_of_inCoordinates_eq_const
-    (c := fun _ ↦ L) fun _ _ hb _ ↦
-      inCoordinates_continuousLinearMap L hL (by simpa only [baseSet_trivializationAt] using hb)
-
-end Hom
 
 end TauCeti.AssociatedBundle
 

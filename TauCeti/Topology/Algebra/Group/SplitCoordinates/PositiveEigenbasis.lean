@@ -26,27 +26,10 @@ spaces*, Invent. Math. 116 (1994), Lemma 9.2 and Proposition 9.3, pp. 381–383.
 
 public section
 
-open ContinuousMulEquiv (contractingSubgroup mem_contractingSubgroup)
+open ContinuousMulEquiv (contractingSubgroup)
 open TauCeti TauCeti.ContinuousAut
 
 namespace Module.End.PositiveEigenbasis
-
-section
-
-variable {E G ι : Type*} [Ring E] [Algebra ℝ E] [Group G] {ρ : G →* Eˣ} {s : G}
-  (A : PositiveEigenbasis (Units.conjLinear ℝ (ρ s)) ι)
-
-/-- Conjugation by the inverse element has reciprocal scales. -/
-noncomputable def inv :
-    PositiveEigenbasis (Units.conjLinear ℝ (ρ s⁻¹)) ι :=
-  A.ofMulEqOne (by rw [← map_mul, ← map_mul, mul_inv_cancel, map_one, map_one])
-
-@[simp] theorem inv_b : A.inv.b = A.b := by simp only [inv, ofMulEqOne_b]
-
-@[simp] theorem inv_eigenvalue (i : ι) : A.inv.eigenvalue i = (A.eigenvalue i)⁻¹ := by
-  simp only [inv, ofMulEqOne_eigenvalue]
-
-end
 
 variable {E G ι : Type*} [NormedRing E] [NormedAlgebra ℝ E]
   [Group G] [TopologicalSpace G] {ρ : G →* Eˣ} {s : G}
@@ -114,13 +97,13 @@ end
 
 variable [Finite ι] [IsTopologicalGroup G]
 
-/-- Read the contraction condition directly from the displacement coordinates. -/
+/-- Conjugation by `s` contracts `g` to one exactly when each coordinate of `ρ g - 1`
+with eigenvalue at least one is zero. -/
 theorem mem_contractingSubgroup_iff (hρ : Topology.IsEmbedding ρ) (g : G) :
     g ∈ contractingSubgroup (conj s) ↔
       ∀ i, 1 ≤ A.eigenvalue i → A.b.equivFun ((ρ g : E) - 1) i = 0 := by
   let := Fintype.ofFinite ι
-  rw [mem_contractingSubgroup,
-    (A.splitCoordinates hρ).tendsto_iterate_nhds_one_iff_coord_eq_zero, splitCoordinates_coord]
+  rw [(A.splitCoordinates hρ).mem_contractingSubgroup_iff, splitCoordinates_coord]
   refine forall_congr' fun i ↦ ?_
   rw [abs_of_pos (A.splitCoordinates_scale_pos hρ i), splitCoordinates_scale]
   split

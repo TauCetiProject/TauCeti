@@ -5,24 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.FiniteDimension
-import TauCeti.LinearAlgebra.Basis.Diagonal
-import TauCeti.Analysis.SpecificLimits.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.LinearAlgebra.Basis.Defs
 
 /-!
-# Iterates in a positive eigenbasis
+# A basis of eigenvectors with positive real eigenvalues
 
-Each coordinate of an iterate scales by the corresponding power of the eigenvalue.
-Convergence to zero is equivalent to vanishing of the coordinates with eigenvalue at
-least one. For inverse iterates the threshold inequality reverses.
+The basis and the eigenvalues specify the coordinate action of a real endomorphism.
 -/
 
 public section
 
 namespace Module.End
 
-/-- Positive real diagonal coordinates for iteration of a linear map.
-The same basis gives the contracting and expanding coordinates for the inverse. -/
+/-- A real eigenbasis of `F` with positive eigenvalues. -/
 structure PositiveEigenbasis {V : Type*} [AddCommGroup V] [Module ℝ V]
     (F : Module.End ℝ V) (ι : Type*) where
   /-- The coordinate basis. -/
@@ -35,77 +31,3 @@ structure PositiveEigenbasis {V : Type*} [AddCommGroup V] [Module ℝ V]
   apply_basis : ∀ i, F (b i) = eigenvalue i • b i
 
 end Module.End
-
-open Module.End (PositiveEigenbasis)
-open Filter
-open scoped Topology
-
-namespace Module.End.PositiveEigenbasis
-
-variable {V ι : Type*} [AddCommGroup V] [Module ℝ V]
-  {F : Module.End ℝ V}
-  (C : PositiveEigenbasis F ι)
-
-/-- The `i`-th coordinate of `F^[n] x` is the `i`-th coordinate of `x` multiplied
-by the `n`-th power of its eigenvalue. -/
-@[simp] theorem equivFun_iterate_apply [Finite ι] (x : V) (i : ι) (n : ℕ) :
-    C.b.equivFun (F^[n] x) i = C.eigenvalue i ^ n * C.b.equivFun x i := by
-  have h : Function.Semiconj (fun y ↦ C.b.equivFun y i) F (C.eigenvalue i * ·) := by
-    intro y
-    simp only [Module.Basis.equivFun_apply]
-    exact C.b.repr_apply_eq_mul_of_apply_eq_smul C.b C.apply_basis y i
-  exact (h.iterate_right n x).trans (mul_left_iterate_apply _ _)
-
-section
-
-variable [Finite ι] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
-  [T2Space V]
-
-/-- The contracting vectors lie in the sum of the weight spaces of scales below one. -/
-theorem tendsto_iterate_nhds_zero_iff (x : V) :
-    Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0) ↔
-      ∀ i, ¬C.eigenvalue i < 1 → C.b.equivFun x i = 0 := by
-  rw [C.b.equivFunL.toHomeomorph.isEmbedding.tendsto_nhds_iff]
-  simp only [ContinuousLinearEquiv.coe_toHomeomorph, Function.comp_def]
-  rw [map_zero, tendsto_pi_nhds]
-  simp only [Pi.zero_apply, Module.Basis.equivFunL_apply, ← Module.Basis.equivFun_apply,
-    C.equivFun_iterate_apply,
-    TauCeti.tendsto_pow_mul_nhds_zero_iff,
-    abs_of_pos (C.eigenvalue_pos _), not_lt]
-
-end
-
-/-- The inverse action has reciprocal scales. -/
-noncomputable def ofMulEqOne {F' : Module.End ℝ V} (hi : F * F' = 1) :
-    PositiveEigenbasis F' ι where
-  b := C.b
-  eigenvalue i := (C.eigenvalue i)⁻¹
-  eigenvalue_pos i := inv_pos.mpr (C.eigenvalue_pos i)
-  apply_basis i := by
-    have hinj : Function.Injective F :=
-      (C.b.injective_iff_forall_isLeftRegular_of_apply_eq_smul C.b C.apply_basis).mpr
-        fun j _ _ ↦ mul_left_cancel₀ (C.eigenvalue_pos j).ne'
-    have he := DFunLike.congr_fun hi (C.b i)
-    rw [mul_apply_eq_comp, one_apply_eq_self] at he
-    apply hinj
-    rw [he, map_smul, C.apply_basis, inv_smul_smul₀ (C.eigenvalue_pos i).ne']
-
-@[simp] theorem ofMulEqOne_b {F' : Module.End ℝ V} (hi : F * F' = 1) :
-    (C.ofMulEqOne hi).b = C.b := (rfl)
-
-@[simp] theorem ofMulEqOne_eigenvalue {F' : Module.End ℝ V} (hi : F * F' = 1) (i : ι) :
-    (C.ofMulEqOne hi).eigenvalue i = (C.eigenvalue i)⁻¹ := (rfl)
-
-variable [Finite ι] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
-  [T2Space V]
-
-/-- Inverse iterates tend to zero exactly when each coordinate with forward
-eigenvalue at most one vanishes. -/
-theorem tendsto_iterate_nhds_zero_iff_of_mul_eq_one {F' : Module.End ℝ V}
-    (hi : F * F' = 1) (x : V) :
-    Tendsto (fun n ↦ F'^[n] x) atTop (𝓝 0) ↔
-      ∀ i, ¬1 < C.eigenvalue i → C.b.equivFun x i = 0 := by
-  simpa only [ofMulEqOne_b, ofMulEqOne_eigenvalue, inv_lt_one₀ (C.eigenvalue_pos _)] using
-    (C.ofMulEqOne hi).tendsto_iterate_nhds_zero_iff x
-
-end Module.End.PositiveEigenbasis

@@ -113,7 +113,9 @@ positive degrees, to one with the same properties
 Every morphism between acyclic complexes is a quasi-isomorphism
 (`HomologicalComplex.quasiIso_of_acyclic`). A morphism of complexes that is an epimorphism in
 degree `c.prev i`, an isomorphism in degree `i` and a monomorphism in degree `c.next i` is a
-quasi-isomorphism in degree `i` (`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`).
+quasi-isomorphism in degree `i` (`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`); for
+`ℤ`-indexed cochain complexes, it suffices that the morphism be an isomorphism in degrees `i - 1`,
+`i` and `i + 1` (`CochainComplex.quasiIsoAt_of_isIso_f`).
 
 The native functorial cycles comparisons commute with cycle inclusions and homology projections.
 -/
@@ -1043,3 +1045,19 @@ lemma quasiIsoAt_of_epi_of_isIso_of_mono {C ι : Type*} [Category* C] [HasZeroMo
   exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+/-- A chain map of `ℤ`-indexed cochain complexes that is an isomorphism in degrees `i - 1`, `i`
+and `i + 1` is a quasi-isomorphism in degree `i`. -/
+lemma quasiIsoAt_of_isIso_f {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {K L : CochainComplex C ℤ} (f : K ⟶ L) (i : ℤ) [K.HasHomology i] [L.HasHomology i]
+    (h : ∀ j, i - 1 ≤ j → j ≤ i + 1 → IsIso (f.f j)) : QuasiIsoAt f i := by
+  have : IsIso (f.f ((ComplexShape.up ℤ).prev i)) := by
+    rw [CochainComplex.prev]; exact h _ le_rfl (by lia)
+  have := h i (by lia) (by lia)
+  have : IsIso (f.f ((ComplexShape.up ℤ).next i)) := by
+    rw [CochainComplex.next]; exact h _ (by lia) le_rfl
+  exact HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono _ i
+
+end CochainComplex

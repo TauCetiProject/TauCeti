@@ -85,7 +85,8 @@ identity from which the second derivative of an isometry between two metrics is 
   inner product space, `‖ι ·‖ ^ 2 / 2` has derivative `⟪ι u, ι ·⟫` at `u`.
 * `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
   for a symmetric `A`.
-* `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two`: the gradient `A x` of
+* `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two`,
+  `LinearMap.IsSymmetric.gradient_inner_apply_self_div_two`: the gradient `A x` of
   `x ↦ ⟪A x, x⟫ / 2` for a symmetric `A`.
 * `TauCeti.hasFDerivAt_one_sub_norm_sq`: the derivative of `1 - ‖·‖²` at `x` is
   `v ↦ -2 ⟪x, v⟫`.
@@ -271,6 +272,13 @@ theorem LinearMap.IsSymmetric.hasGradientAt_inner_apply_self_div_two [CompleteSp
   convert (hA.hasGradientAt_inner_apply_self x).hasFDerivAt.mul_const (2⁻¹ : ℝ) using 1
   · simp only [div_eq_mul_inv]
   · rw [map_smul, inv_smul_smul₀ two_ne_zero]
+
+/-- For a symmetric `A`, the gradient of the halved quadratic form `x ↦ ⟪A x, x⟫ / 2` at `x` is
+`A x`. -/
+theorem LinearMap.IsSymmetric.gradient_inner_apply_self_div_two [CompleteSpace E]
+    {A : E →L[ℝ] E} (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    gradient (fun y : E ↦ ⟪A y, y⟫ / 2) x = A x :=
+  (hA.hasGradientAt_inner_apply_self_div_two x).gradient
 
 section UnitBall
 
