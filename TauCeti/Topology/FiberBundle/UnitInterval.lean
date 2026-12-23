@@ -77,8 +77,7 @@ theorem exists_homeomorph_prod_unitInterval_of_exists_trivialization {p : Z → 
         · exact Or.inl ⟨hT hbm, hbm⟩
         · exact Or.inr ⟨hi m ⟨(not_le.1 hbm).le, hb⟩, hbm⟩
       · have hzm : p z ≤ t m := hz.le.trans nonneg'
-        simp [Trivialization.piecewiseLe, Trivialization.piecewiseLeOfEq,
-          Trivialization.piecewise, hzm, hT₀ z hz]
+        rw [Trivialization.piecewiseLe_apply_of_le _ _ _ _ hzm, hT₀ z hz]
   obtain ⟨T, hT, hT₀⟩ := key n
   have hu : T.baseSet = univ :=
     eq_univ_of_forall fun b ↦ hT (le_one'.trans (hn n le_rfl).ge)
