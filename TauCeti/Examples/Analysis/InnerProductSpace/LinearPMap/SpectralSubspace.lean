@@ -98,10 +98,11 @@ theorem continuousSpectrum_ratDiagonal :
     range_comp ((↑) : ℝ → ℂ) ((↑) : ℚ → ℝ)
   refine (isSelfAdjoint_ratDiagonal.continuousSpectrum_eq_of_hilbertBasis
     (lam := fun q : ℚ ↦ (q : ℝ)) ratDiagonal_apply_default).trans ?_
-  change closure (range fun q : ℚ ↦ ((q : ℝ) : ℂ)) \ (range fun q : ℚ ↦ ((q : ℝ) : ℂ)) = _
+  simp only [RCLike.ofReal_eq_complex_ofReal]
   rw [hrange, Complex.isometry_ofReal.isClosedEmbedding.closure_image_eq,
-    Rat.denseRange_cast.closure_range, ← image_sdiff Complex.ofReal_injective,
-    ← compl_eq_univ_sdiff]
-  rfl
+    Rat.denseRange_cast.closure_range, ← image_sdiff Complex.ofReal_injective]
+  congr 1
+  ext t
+  simp [Irrational]
 
 end TauCeti.Examples.SpectralSubspace
