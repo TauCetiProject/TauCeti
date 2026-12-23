@@ -144,7 +144,8 @@ variable [PartialOrder K] [IsOrderedRing K] [CharZero K]
 local notation "Δ" => PointedCone.hull K (Set.range R.root)
 
 omit [CharZero K] in
-private theorem posRootCone_le_hull :
+/-- The positive root monoid `Q₊` lies in the cone spanned by the simple roots. -/
+theorem posRootCone_le_hull :
     R.posRootCone ≤ (Δ : Submodule (Nonneg K) (Dual K H)).restrictScalars ℕ :=
   R.posRootCone_def ▸ Submodule.span_le.mpr (PointedCone.subset_hull (R := K))
 
@@ -157,7 +158,8 @@ theorem sub_smul_mem_root_hull (w : W) {lam : Dual K H} (hlam : R.IsDominant lam
     fun _ hβ i ↦ PointedCone.smul_mem Δ (R.isDominant_iff.mp hlam i) (R.posRootCone_le_hull hβ)
 
 omit [CharZero K] in
-private theorem eq_zero_of_mem_root_hull_of_neg_mem {β : Dual K H}
+/-- The cone spanned by the simple roots is pointed. -/
+theorem eq_zero_of_mem_root_hull_of_neg_mem {β : Dual K H}
     (hβ : β ∈ Δ) (hneg : -β ∈ Δ) : β = 0 := by
   by_contra hn
   exact PointedCone.salient_hull_range R.root_linearIndependent β hβ hn hneg
