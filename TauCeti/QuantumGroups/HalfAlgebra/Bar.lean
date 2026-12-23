@@ -138,7 +138,7 @@ theorem halfBarEquiv_symm (hinv : Function.Involutive τ) :
     (halfBarEquiv χ hχ τ hτ hinv).symm = halfBarEquiv χ hχ τ hτ hinv := by
   simp only [halfBarEquiv, RingEquiv.ofRingHom_symm]
 
-/-- The bar map conjugates a scaling of the generators into the scaling by the images under `τ`. -/
+/-- The bar map intertwines the scaling of the generators by `c` with the scaling by `τ ∘ c`. -/
 theorem halfBar_halfScale (c : I → R) (x : Half χ hχ) :
     halfBar χ hχ τ hτ (halfScale χ hχ c x) =
       halfScale χ hχ (fun i ↦ τ (c i)) (halfBar χ hχ τ hτ x) := by
@@ -148,7 +148,8 @@ theorem halfBar_halfScale (c : I → R) (x : Half χ hχ) :
   | add x y hx hy => simp [hx, hy]
   | mul x y hx hy => simp [hx, hy]
 
-/-- The scaling by `χ i` cancels its conjugate under the bar map. -/
+/-- The scalings by `χ i` on the two sides of the bar map cancel: the bar map turns the inner one
+into the scaling by `τ ∘ χ i`, which is inverse to the scaling by `χ i`. -/
 @[simp]
 theorem halfScale_halfBar_halfScale (i : I) (x : Half χ hχ) :
     halfScale χ hχ (χ i) (halfBar χ hχ τ hτ (halfScale χ hχ (χ i) x)) = halfBar χ hχ τ hτ x := by
@@ -207,7 +208,7 @@ for the parameter `τ t`. -/
 theorem halfBar_quantumDividedPower (t : K) (x : Half χ hχ) (n : ℕ) :
     halfBar χ hχ τ hτ (quantumDividedPower t x n) =
       quantumDividedPower (τ t) (halfBar χ hχ τ hτ x) n :=
-  map_quantumDividedPower_of_map_smul τ _ (halfBar_smul χ hχ τ hτ) t x n
+  τ.map_quantumDividedPower_of_map_smul _ (halfBar_smul χ hχ τ hτ) t x n
 
 /-- The bar map fixes the quantum divided powers `θᵢ^(n)` for a parameter inverted by `τ`. -/
 @[simp]
