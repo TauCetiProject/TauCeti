@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import TauCeti.RingTheory.MilnorK.Grading
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.PBasis
 
@@ -69,6 +70,8 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
   whose image lies in `k ^ p`, the kernel of `dlog` on `K₁ᴹ(k)` is `p K₁ᴹ(k)`.
 * `TauCeti.MilnorK.injective_dlogModP_iff`, `TauCeti.MilnorK.surjective_dlogModP_iff`:
   injectivity and surjectivity of `dlogModP` in terms of `dlog`.
+* `TauCeti.MilnorK.bijective_dlogModP_zero`: `K_0ᴹ(R)/p = ℤ/p → ν(0)` is an isomorphism for a
+  domain `R` of characteristic `p`.
 * `TauCeti.MilnorK.map_coe_dlogModP`: naturality of `dlogModP`.
 
 ## References
@@ -270,6 +273,32 @@ theorem surjective_dlogModP_iff {n : ℕ} :
       ∀ ω ∈ KaehlerDeRham.logarithmicForms p A R n, ∃ x ∈ degree R n, dlog A x = ω := by
   simp only [Function.Surjective, QuotientAddGroup.mk_surjective.exists, Subtype.forall,
     Subtype.ext_iff, coe_dlogModP_mk, Subtype.exists, exists_prop]
+
+/-- **The differential symbol modulo `p` in degree zero**: for a domain `R` of characteristic `p`,
+`K_0ᴹ(R)/p = ℤ/p` maps isomorphically onto the logarithmic `0`-forms of `R`, the elements of its
+prime field. -/
+theorem bijective_dlogModP_zero [IsDomain R] :
+    Function.Bijective (dlogModP p A (R := R) 0) := by
+  constructor
+  · rw [injective_dlogModP_iff]
+    intro x hx h
+    obtain ⟨m, rfl⟩ : ∃ m : ℤ, (m : MilnorK R) = x :=
+      ⟨degreeZeroEquiv.symm ⟨x, hx⟩, by
+        rw [← coe_degreeZeroEquiv, LinearEquiv.apply_symm_apply]⟩
+    rw [map_intCast, ← map_intCast (algebraMap R (ExteriorAlgebra R Ω[R⁄A])),
+      ExteriorAlgebra.algebraMap_eq_zero_iff, CharP.intCast_eq_zero_iff R p] at h
+    obtain ⟨c, rfl⟩ := h
+    exact ⟨c, SetLike.intCast_mem_graded _ c, by simp⟩
+  · rw [surjective_dlogModP_iff]
+    intro ω hω
+    obtain ⟨a, ha, rfl⟩ := (KaehlerDeRham.mem_logarithmicForms_zero_iff p).mp hω
+    -- In the fraction field, the solutions of `a ^ p = a` are the elements of the prime field.
+    obtain ⟨m, hm⟩ := (mem_bot_iff_intCast p (FractionRing R)).mp
+      ((Subfield.mem_bot_iff_pow_eq_self (FractionRing R) p).mpr
+        (by rw [← map_pow, ha] : algebraMap R (FractionRing R) a ^ p = _))
+    obtain rfl : (m : R) = a :=
+      IsFractionRing.injective R (FractionRing R) (by rw [map_intCast, hm])
+    exact ⟨m, SetLike.intCast_mem_graded _ m, by simp⟩
 
 variable {A} in
 /-- **Naturality** of `K_nᴹ(R)/p → ν(n)` along an `A`-algebra homomorphism `f : R → S`. -/

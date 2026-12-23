@@ -510,9 +510,8 @@ theorem _root_.Module.Basis.dualDerivation_repr_comm {ι : Type*} {b : Module.Ba
     (hω : extDeriv R S (ExteriorAlgebra.ι S ω) = 0) (i j : ι) :
     b.dualDerivation i (b.repr ω j) = b.dualDerivation j (b.repr ω i) := by
   have h := (b.dualDerivation i).evalForm_extDeriv_ι (b.dualDerivation j) ω
-  rw [hω, map_zero, b.lie_dualDerivation_eq_zero hs, liftKaehlerDifferential_zero,
-    LinearMap.zero_apply, sub_zero, b.liftKaehlerDifferential_dualDerivation,
-    b.liftKaehlerDifferential_dualDerivation, b.coord_apply, b.coord_apply] at h
+  simp only [hω, map_zero, b.lie_dualDerivation_eq_zero hs, liftKaehlerDifferential_zero,
+    LinearMap.zero_apply, sub_zero, b.liftKaehlerDifferential_dualDerivation, b.coord_apply] at h
   exact sub_eq_zero.mp h.symm
 
 /-- **Cartan commutator.** The commutator of the Lie derivative along `δ` and contraction

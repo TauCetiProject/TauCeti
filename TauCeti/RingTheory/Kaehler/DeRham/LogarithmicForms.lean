@@ -13,18 +13,14 @@ import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 
 /-!
-# Logarithmic forms of degree zero and one
+# Logarithmic forms of degree one
 
 Let `S` be an `R`-algebra of prime characteristic `p`. The logarithmic `n`-forms `ν(n)` of `S`
 over `R` (`TauCeti.KaehlerDeRham.logarithmicForms`) are the closed `n`-forms `ω` whose cohomology
-class is fixed by the inverse Cartier operator, `[ω] = C⁻¹ ω`. This file determines them in the
-two lowest degrees.
-
-In degree zero, `ν(0)` consists of the functions `a` with `a ^ p = a`.
-
-In degree one, let `S = k` be a field. **Cartier's theorem** says that `ν(1)` consists of the
-logarithmic differentials `u⁻¹ du` of the units `u` of `k`. The base ring `R` is arbitrary, and
-`Ω[k⁄R]` is not assumed to be finite-dimensional.
+class is fixed by the inverse Cartier operator, `[ω] = C⁻¹ ω`. This file determines them in degree
+one when `S = k` is a field. **Cartier's theorem** says that `ν(1)` consists of the logarithmic
+differentials `u⁻¹ du` of the units `u` of `k`. The base ring `R` is arbitrary, and `Ω[k⁄R]` is not
+assumed to be finite-dimensional.
 
 The proof reads `[ω] = C⁻¹ ω` as the vanishing of a `p`-curvature. Over any `S`, a logarithmic
 `1`-form `ω` satisfies `ω(δ) ^ p + δ^[p - 1] (ω(δ)) = ω(δ^[p])` for every derivation `δ`. This is
@@ -41,10 +37,6 @@ theorem follows by induction on `s`.
 
 * `TauCeti.KaehlerDeRham.pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms`:
   `ω(δ) ^ p + δ^[p - 1] (ω(δ)) = ω(δ^[p])` for a logarithmic `1`-form `ω` and a derivation `δ`.
-* `TauCeti.KaehlerDeRham.mem_logarithmicForms_zero_iff`: `ν(0)` consists of the functions `a`
-  with `a ^ p = a`.
-* `TauCeti.KaehlerDeRham.units_inv_smul_ι_D_mem_logarithmicForms`: `u⁻¹ du` is a logarithmic
-  `1`-form.
 * `TauCeti.KaehlerDeRham.mem_logarithmicForms_one_iff`: over a field, `ν(1)` consists of the
   logarithmic differentials `u⁻¹ du`.
 
@@ -100,8 +92,8 @@ private theorem exists_inverseCartier_ι_eq (ω : Ω[S⁄R]) :
     refine ⟨θ₁ + θ₂, h ▸ add_mem hθ₁ hθ₂, ?_, fun δ ↦ ?_⟩
     · rw [map_add, map_add, h₁, h₂, ← map_add]
       exact congrArg _ (Subtype.ext h.symm)
-    · rw [map_add, map_add, map_add, iterate_map_add, add_pow_char, neg_add, ← hδ₁, ← hδ₂]
-      abel
+    · simp only [map_add, iterate_map_add, add_pow_char]
+      linear_combination hδ₁ δ + hδ₂ δ
 
 /-- **A logarithmic `1`-form has vanishing `p`-curvature.** For a logarithmic `1`-form `ω` and a
 derivation `δ` with values `ω(δ) = δ.liftKaehlerDifferential ω`,
@@ -123,33 +115,6 @@ theorem pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms {ω : Ω
   simp only [map_add, iterate_map_add, Derivation.liftKaehlerDifferential_comp_D, hexact] at hδ ⊢
   linear_combination hδ
 
-/-- **Logarithmic forms of degree zero**: `ν(0)` consists of the functions `a` with
-`a ^ p = a`. -/
-theorem mem_logarithmicForms_zero_iff {ω : ExteriorAlgebra S Ω[S⁄R]} :
-    ω ∈ logarithmicForms p R S 0 ↔
-      ∃ a : S, a ^ p = a ∧ algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a = ω := by
-  rw [mem_logarithmicForms_iff]
-  constructor
-  · rintro ⟨h0, hc, he⟩
-    obtain ⟨a, rfl⟩ : ∃ a : S, algebraMap S _ a = ω :=
-      ⟨_, (exteriorPower.coe_eq_algebraMap_zeroEquiv ⟨ω, h0⟩).symm⟩
-    rw [inverseCartier_algebraMap, IsDGAlgebra.quotientMk_eq_quotientMk_iff, ← map_sub,
-      algebraMap_mem_range_extDeriv_iff, sub_eq_zero] at he
-    exact ⟨a, he.symm, rfl⟩
-  · rintro ⟨a, ha, rfl⟩
-    refine ⟨?_, ha ▸ algebraMap_pow_mem_cycles (CharP.cast_eq_zero S p) a, ?_⟩
-    · rw [ExteriorAlgebra.exteriorPower, pow_zero]
-      exact Submodule.algebraMap_mem a
-    · rw [inverseCartier_algebraMap]
-      exact congrArg _ (Subtype.ext (congrArg (algebraMap S _) ha.symm))
-
-/-- The logarithmic differential `u⁻¹ du` of a unit `u` is a logarithmic `1`-form. -/
-theorem units_inv_smul_ι_D_mem_logarithmicForms (u : Sˣ) :
-    (↑u⁻¹ : S) • ExteriorAlgebra.ι S (D R S u) ∈ logarithmicForms p R S 1 := by
-  refine (mem_logarithmicForms_iff p R S).mpr
-    ⟨?_, _, (inverseCartier_units_inv_smul_ι_D p R S u).symm⟩
-  exact Submodule.smul_mem _ _ (ExteriorAlgebra.ι_mem_exteriorPower_one _)
-
 end CommRing
 
 section Field
@@ -169,8 +134,9 @@ private theorem exists_units_dualDerivation_eq_mul (hB : ∀ j, D A k (b j) = B 
   set a := B.repr ω i with ha
   have hcurv : (-a) ^ p + δ^[p - 1] (-a) = 0 := by
     have h := pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms p hω δ
-    rw [Derivation.pPow_dualDerivation_eq_zero hB p i, Derivation.liftKaehlerDifferential_zero,
-      LinearMap.zero_apply, B.liftKaehlerDifferential_dualDerivation, B.coord_apply] at h
+    simp only [δ, Derivation.pPow_dualDerivation_eq_zero hB p i,
+      Derivation.liftKaehlerDifferential_zero, LinearMap.zero_apply,
+      B.liftKaehlerDifferential_dualDerivation, B.coord_apply] at h
     rw [neg_pow, neg_one_pow_char, iterate_map_neg δ]
     linear_combination -h
   -- The subfield `L` killed by the `∂ⱼ` for `j ∉ s` is stable under `δ` and contains `a` and `bᵢ`.
@@ -215,8 +181,8 @@ private theorem exists_logDeriv_eq_of_support_subset (hB : ∀ j, D A k (b j) = 
     obtain ⟨v, hv⟩ := ih (ω := ω - (D A k).logDeriv (.ofMul u)) (by
       rw [map_sub, Derivation.logDeriv_apply, LinearMap.map_smul]
       exact sub_mem hω (units_inv_smul_ι_D_mem_logarithmicForms p u)) fun j hj ↦ by
-        rw [map_sub, sub_apply, Derivation.logDeriv_apply, LinearEquiv.map_smul,
-          smul_apply, smul_eq_mul, ← Module.Basis.dualDerivation_apply]
+        simp only [map_sub, sub_apply, Derivation.logDeriv_apply, LinearEquiv.map_smul, smul_apply,
+          smul_eq_mul, ← Module.Basis.dualDerivation_apply]
         rcases eq_or_ne j i with rfl | hji
         · rw [hu, mul_left_comm, u.inv_mul, mul_one, sub_self]
         · rw [huL j (by simp [hji, hj]), hs j (by simp [hji, hj]), mul_zero, sub_zero]
