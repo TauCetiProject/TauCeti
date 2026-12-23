@@ -110,6 +110,15 @@ theorem acyclic_iff_forall_exists (M : CurvedDGRightModuleCat.{u, u, u} h) :
   rintro ⟨y, rfl⟩
   exact M.toDG.isDGRightModule.sq_zero y
 
+/-- In an acyclic module, a homogeneous cycle of degree `p` is the boundary of a homogeneous
+element of degree `p - 1`. -/
+theorem exists_mem_grading_differential_eq_of_acyclic {M : CurvedDGRightModuleCat.{u, u, u} h}
+    (hM : acyclic R h (DGHomotopyCategory.of R M)) {p : ℤ} {x : M} (hx : x ∈ M.grading p)
+    (hdx : M.differential x = 0) : ∃ y ∈ M.grading (p - 1), M.differential y = x := by
+  obtain ⟨y, rfl⟩ := (acyclic_iff_forall_exists M).1 hM x hdx
+  refine ⟨DirectSum.decompose M.grading y (p - 1), SetLike.coe_mem _, ?_⟩
+  rw [M.isCurvedDGRightModule.map_decompose, sub_add_cancel, DirectSum.decompose_of_mem_same _ hx]
+
 /-- A module is acyclic exactly when its cohomology, as a DG right module, vanishes. -/
 theorem acyclic_iff_subsingleton_cohomology (M : CurvedDGRightModuleCat.{u, u, u} h) :
     acyclic R h (DGHomotopyCategory.of R M) ↔

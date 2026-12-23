@@ -103,6 +103,18 @@ theorem isHomogeneous_closedHom
   LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
     simpa only [add_zero, LinearMap.restrictScalars_apply] using closedHom_mem f hx
 
+/-- A surjective closed morphism is surjective on homogeneous pieces. -/
+theorem exists_mem_grading_closedHom_eq
+    {f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N}
+    (hf : Function.Surjective (closedHom f)) {p : ℤ} {y : N} (hy : y ∈ N.grading p) :
+    ∃ x ∈ M.grading p, closedHom f x = y := by
+  obtain ⟨x, rfl⟩ := hf y
+  refine ⟨DirectSum.decompose M.grading x p, SetLike.coe_mem _, ?_⟩
+  have := (isHomogeneous_closedHom f).map_decompose p x
+  rwa [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, add_zero,
+    DirectSum.decompose_of_mem_same _ hy] at this
+
 /-- A closed morphism commutes with the differentials. -/
 @[simp]
 theorem differential_closedHom
