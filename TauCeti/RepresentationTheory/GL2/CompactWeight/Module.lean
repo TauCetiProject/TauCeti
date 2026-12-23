@@ -270,6 +270,13 @@ theorem weightVector_ne_zero (ℓ : ℤ) : weightVector k μ ℓ ≠ 0 :=
 theorem weightBasis_repr : (weightBasis k μ).repr = equivFinsupp k μ :=
   (rfl)
 
+/-- A linear map built on the weight basis sends `v_ℓ` to the prescribed vector. -/
+@[simp]
+theorem constr_weightVector {W : Type*} [AddCommGroup W] [Module ℂ W] (f : ℤ → W) (ℓ : ℤ) :
+    (weightBasis k μ).constr ℂ f (weightVector k μ ℓ) = f ℓ := by
+  rw [← weightBasis_apply]
+  exact Module.Basis.constr_basis _ _ _ _
+
 end CompactWeightModule
 
 variable {k μ : ℂ}

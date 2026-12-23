@@ -89,6 +89,10 @@ every edge contains every vertex.
 * `SimpleGraph.Preconnected.mem_of_forall_edge_endpoints_mem`: in a preconnected graph with an
   edge, every vertex lies in any set containing the endpoints of all edges.
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_empty`: connected graphs without edges are isomorphic.
+* `SimpleGraph.infinite_connectedComponent_of_infinite_compl_support`: a graph whose support has
+  an infinite complement has infinitely many components.
+* `SimpleGraph.numComponents_eq_zero`: on an infinite vertex type, a finite set of edges gives
+  `numComponents A = 0`, because `Nat.card` of an infinite type is `0`.
 -/
 
 public section
@@ -422,6 +426,17 @@ theorem natCard_connectedComponent_bot {V : Type*} :
     ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
       fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
 
+/-- A graph whose support has an infinite complement has infinitely many connected components,
+because distinct vertices outside the support are not reachable from each other. -/
+theorem infinite_connectedComponent_of_infinite_compl_support {V : Type*} (G : SimpleGraph V)
+    (h : G.supportᶜ.Infinite) : Infinite G.ConnectedComponent := by
+  have := h.to_subtype
+  refine Infinite.of_injective (fun v : (G.supportᶜ : Set V) ↦ G.connectedComponentMk v)
+    fun v w hvw ↦ Subtype.ext ?_
+  by_contra hne
+  exact absurd (mem_support_of_reachable hne (ConnectedComponent.exact hvw))
+    ((Set.mem_compl_iff G.support (v : V)).mp v.property)
+
 section NumComponents
 
 variable {V : Type*}
@@ -441,6 +456,17 @@ theorem numComponents_def (A : Set (Sym2 V)) :
 @[simp]
 theorem numComponents_empty : numComponents (∅ : Set (Sym2 V)) = Nat.card V := by
   rw [numComponents, fromEdgeSet_empty, natCard_connectedComponent_bot]
+
+/-- On an infinite vertex type, a finite set of edges leaves infinitely many components, so
+`numComponents A`, a `Nat.card`, is `0`. -/
+@[simp]
+theorem numComponents_eq_zero [Infinite V] {A : Set (Sym2 V)} (hA : A.Finite) :
+    numComponents A = 0 := by
+  have hS : (fromEdgeSet A).support.Finite := by
+    rw [← finite_edgeSet_iff_finite_support, edgeSet_fromEdgeSet]
+    exact hA.sdiff
+  have := (fromEdgeSet A).infinite_connectedComponent_of_infinite_compl_support hS.infinite_compl
+  rw [numComponents_def, Nat.card_eq_zero_of_infinite]
 
 /-- The number of components is invariant under a relabelling of the vertices. -/
 theorem numComponents_image_map {W : Type*} (e : V ≃ W) (A : Set (Sym2 V)) :

@@ -47,6 +47,8 @@ vanishing on the range is a dot product with such a `z`.
 
 ## Main definitions
 
+* `Matrix.GeneralLinearGroup.equivRangeMulVecLinEq`: for `y` with injective `mulVec`, the
+  bijection `a ↦ y * a` from `GL_n(K)` onto the matrices with the same column space as `y`.
 * `Matrix.rangeVecMulLinearMap`, `Matrix.rangeVecMulLinearEquiv`, and
   `Matrix.rangeMulVecBilinMap`: semilinear maps and equivalences on row and column ranges induced
   by applying a ring homomorphism or ring equivalence coordinatewise.
@@ -109,6 +111,8 @@ vanishing on the range is a dot product with such a `z`.
   an algebra.
 * `Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
   admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
+* `Matrix.exists_col_mem_insert_zero_and_span_range_col_eq`: over a field, every set `S` of
+  vectors in `n → K` contains the nonzero columns of a square matrix with column span `span S`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`, `Matrix.mul_left_cancel_iff_of_mulVec_injective`:
   cancel an injective left factor even for matrices with an empty output-column index type.
 * `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
@@ -374,6 +378,28 @@ theorem exists_mul_GL_eq_of_range_le [DecidableEq n] {x y : Matrix m n K}
   obtain ⟨g, rfl⟩ := mulVec_injective_iff_isUnit.mp ht_inj
   exact ⟨g, ht⟩
 
+omit [Fintype m] in
+/-- If matrix-vector multiplication by `y` is injective, then `a ↦ y * a` is a bijection from
+`GL_n(K)` onto the matrices with the same column space as `y`. -/
+noncomputable def GeneralLinearGroup.equivRangeMulVecLinEq [DecidableEq n] {y : Matrix m n K}
+    (hy : Function.Injective y.mulVec) :
+    GL n K ≃ {x : Matrix m n K // LinearMap.range x.mulVecLin = LinearMap.range y.mulVecLin} :=
+  .ofBijective (fun a ↦ ⟨y * (a : Matrix n n K), by
+      rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top]
+      exact LinearMap.range_eq_top.2 <| mulVec_surjective_iff_isUnit.2 a.isUnit⟩) <| by
+    refine ⟨fun a a' h ↦ Units.ext <| mul_left_cancel_of_mulVec_injective hy
+      (congrArg Subtype.val h), fun x ↦ ?_⟩
+    obtain ⟨a, ha⟩ := exists_mul_GL_eq_of_range_le hy x.property.ge
+    refine ⟨a⁻¹, Subtype.ext ?_⟩
+    simp only [← ha, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+omit [Fintype m] in
+@[simp]
+theorem GeneralLinearGroup.coe_equivRangeMulVecLinEq_apply [DecidableEq n] {y : Matrix m n K}
+    (hy : Function.Injective y.mulVec) (a : GL n K) :
+    (equivRangeMulVecLinEq hy a : Matrix m n K) = y * (a : Matrix n n K) :=
+  (rfl)
+
 /-- **The Fredholm alternative for matrices.** Over a field, `v` lies in the column range of `A`
 if and only if it is orthogonal, for the dot product, to every `z` with `z ᵥ* A = 0`. -/
 theorem mem_range_mulVecLin_iff_forall_vecMul_eq_zero (A : Matrix m n K) (v : m → K) :
@@ -446,6 +472,36 @@ theorem _root_.Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq (L : Submod
   refine ⟨y, l, hl, ?_⟩
   rw [Matrix.range_mulVecLin, hcol, Set.range_comp, Submodule.span_image, b.span_eq,
     Submodule.map_subtype_top]
+
+omit [Fintype m] [Fintype n] in
+/-- Every set `S` of vectors in `n → K` contains the nonzero columns of a square matrix whose
+columns span the same subspace as `S`: a linearly independent subset of `S` spanning `span S` has
+at most `card n` elements, so it can be padded with zero columns. -/
+theorem exists_col_mem_insert_zero_and_span_range_col_eq [Finite n] (S : Set (n → K)) :
+    ∃ X : Matrix n n K, (∀ j, X.col j ∈ insert 0 S) ∧
+      Submodule.span K (Set.range X.col) = Submodule.span K S := by
+  classical
+  have := Fintype.ofFinite n
+  obtain ⟨b, hbS, hspan, hli⟩ := exists_linearIndependent K S
+  have : Fintype b := hli.setFinite.fintype
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le
+    (hli.fintype_card_le_finrank.trans_eq (Module.finrank_fintype_fun_eq_card K))
+  let v : n → n → K := Function.extend f Subtype.val 0
+  have hv (j : n) : v j ∈ insert 0 (b : Set (n → K)) := by
+    by_cases hj : ∃ a, f a = j
+    · obtain ⟨a, rfl⟩ := hj
+      simp [v, f.injective.extend_apply]
+    · simp [v, Function.extend_apply' _ _ _ hj]
+  have hcol : (of fun i j ↦ v j i).col = v := by
+    ext j i
+    rw [col_apply, of_apply]
+  refine ⟨of fun i j ↦ v j i, ?_, ?_⟩
+  · rw [hcol]
+    exact fun j ↦ Set.insert_subset_insert hbS (hv j)
+  rw [hcol, ← hspan]
+  refine le_antisymm ?_ (Submodule.span_mono fun x hx ↦ ⟨f ⟨x, hx⟩, ?_⟩)
+  · exact (Submodule.span_mono (Set.range_subset_iff.2 hv)).trans_eq Submodule.span_insert_zero
+  · exact f.injective.extend_apply Subtype.val 0 ⟨x, hx⟩
 
 end Field
 
