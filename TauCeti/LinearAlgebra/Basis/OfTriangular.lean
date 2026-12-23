@@ -116,14 +116,10 @@ theorem disjoint_span_image_ker_of_sub_smul_mem_span_image_apply_lt {κ E' : Typ
     {u : κ → R} (hg : Set.InjOn g T) (hu : ∀ k ∈ T, IsRightRegular (u k))
     (hA : ∀ k ∈ T, A (x k) - u k • b (g k) ∈ span R (b '' {j | f j < f (g k)})) :
     Disjoint (span R (x '' T)) (LinearMap.ker A) := by
-  have hind : LinearIndepOn R (A ∘ x) T :=
-    b.linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt f (g := fun k : T ↦ g k)
-      hg.injective (fun k ↦ hu k k.property) fun k ↦ hA k k.property
-  rw [LinearMap.disjoint_ker]
-  intro y hy hAy
-  obtain ⟨l, hl, rfl⟩ := (Finsupp.mem_span_image_iff_linearCombination R).1 hy
-  rw [Finsupp.apply_linearCombination] at hAy
-  rw [linearIndepOn_iff.1 hind l hl hAy, map_zero]
+  rw [Set.image_eq_range]
+  exact Submodule.range_ker_disjoint (f := A) (v := fun k : T ↦ x k)
+    (b.linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt f (g := fun k : T ↦ g k)
+      hg.injective (fun k ↦ hu k k.property) fun k ↦ hA k k.property)
 
 /-- Let `f` rank the indices by a well-founded preorder. If `v i` is a unit multiple of `b i` plus a
 combination of the `b j` with `f j < f i`, for each `i`, then `v` spans the module. -/

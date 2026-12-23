@@ -8,8 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import TauCeti.Data.Option.Iterate
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.Module.Submodule.IteratedMap
 import TauCeti.LinearAlgebra.Basis.OfTriangular
-import TauCeti.LinearAlgebra.Dimension.Basis
+import TauCeti.LinearAlgebra.Dimension.CoordinateSubspace
 
 /-!
 # Bases that are triangular along strings
@@ -256,12 +257,6 @@ variable {K V I : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
   {b : Basis I K V} {F E : End K V} {f e : I → Option I} {φ ε : I → ℕ}
   {P : Submodule K V} {S C : Finset I}
 
-/-- `∑ Fⁿ N` is the sum of `N` and its own image under `F`. -/
-private theorem sup_map_iSup_map_pow (F : End K V) (N : Submodule K V) :
-    N ⊔ (⨆ n : ℕ, N.map (F ^ n)).map F = ⨆ n : ℕ, N.map (F ^ n) := by
-  simpa only [pow_zero, one_eq_id, Submodule.map_id, pow_succ', mul_eq_comp, Submodule.map_comp,
-    ← Submodule.map_iSup] using sup_iSup_nat_succ fun n : ℕ => N.map (F ^ n)
-
 /-- The projection to the span of the `b i` of weight `j`. -/
 local notation "π[" j "]" => Basis.restrictProj b fun i => (φ i : ℤ) - ε i = j
 
@@ -450,7 +445,7 @@ theorem rank_iSup_map_pow_le (hSC : S ⊆ C) (hC : ∀ i ∈ C, ∀ j, f i = som
       E x ∈ ⨆ n : ℕ, (span K (b '' S)).map (F ^ n)) :
     Module.rank K (⨆ n : ℕ, (span K (b '' S)).map (F ^ n) : Submodule K V) ≤ C.card := by
   classical
-  have hP := sup_map_iSup_map_pow F (span K (b '' (S : Set I)))
+  have hP := Submodule.sup_map_iSup_map_pow F (span K (b '' (S : Set I)))
   obtain ⟨J, hJ⟩ := h.exists_map_proj_eq_bot S
   generalize ⨆ n : ℕ, (span K (b '' (S : Set I))).map (F ^ n) = P at hE hP hJ ⊢
   have hF : ∀ x ∈ P, F x ∈ P := fun x hx =>

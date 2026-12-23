@@ -93,29 +93,21 @@ section Projection
 variable (e : Basis ι R M) (p : ι → Prop) [DecidablePred p]
 
 /-- The projection onto the span of the `e i` with `p i`, which keeps the coordinates at these
-indices and replaces the others by zero. -/
+indices and replaces the others by zero. In coordinates it is `Finsupp.restrictDom`. -/
 noncomputable def restrictProj : M →ₗ[R] M :=
-  e.constr ℕ fun i ↦ if p i then e i else 0
+  e.repr.symm.toLinearMap ∘ₗ (Finsupp.supported R R {i | p i}).subtype ∘ₗ
+    Finsupp.restrictDom R R {i | p i} ∘ₗ e.repr.toLinearMap
 
-@[simp]
-theorem restrictProj_basis (i : ι) : e.restrictProj p (e i) = if p i then e i else 0 :=
-  e.constr_basis ℕ _ i
+/-- The coordinates of a projection, as a finitely supported function. -/
+theorem repr_restrictProj_eq_filter (x : M) :
+    e.repr (e.restrictProj p x) = (e.repr x).filter p := by
+  simp only [restrictProj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, subtype_apply, Finsupp.restrictDom_apply, Set.mem_ofPred_eq]
 
 @[simp]
 theorem repr_restrictProj (x : M) (i : ι) :
     e.repr (e.restrictProj p x) i = if p i then e.repr x i else 0 := by
-  classical
-  have h : e.coord i ∘ₗ e.restrictProj p = if p i then e.coord i else 0 := by
-    refine e.ext fun k ↦ ?_
-    rcases eq_or_ne k i with rfl | hki
-    · by_cases hk : p k <;> simp [hk]
-    · by_cases hk : p k <;> by_cases hi : p i <;> simp [hk, hi, hki]
-  have hx := LinearMap.congr_fun h x
-  rw [LinearMap.comp_apply, coord_apply] at hx
-  rw [hx]
-  split_ifs
-  · rw [coord_apply]
-  · rw [LinearMap.zero_apply]
+  rw [repr_restrictProj_eq_filter, Finsupp.filter_apply]
 
 variable {p}
 
@@ -129,20 +121,26 @@ variable {e}
 /-- The projection fixes the vectors of its coordinate subspace. -/
 theorem restrictProj_eq_self_of_mem {x : M} (hx : x ∈ span R (e '' {i | p i})) :
     e.restrictProj p x = x := by
-  refine e.ext_elem fun i ↦ ?_
-  rw [repr_restrictProj, ite_eq_left_iff]
-  intro hi
-  by_contra h0
-  exact hi (e.mem_span_image.1 hx (Finsupp.mem_support_iff.2 (Ne.symm h0)))
+  refine e.repr.injective ?_
+  rw [repr_restrictProj_eq_filter, Finsupp.filter_eq_self_iff]
+  exact fun i hi ↦ e.mem_span_image.1 hx (Finsupp.mem_support_iff.2 hi)
 
 /-- The projection kills the coordinate subspaces of indices that do not satisfy `p`. -/
 theorem restrictProj_eq_zero_of_mem {q : ι → Prop} (hpq : ∀ i, q i → ¬ p i) {x : M}
     (hx : x ∈ span R (e '' {i | q i})) : e.restrictProj p x = 0 := by
-  refine e.ext_elem fun i ↦ ?_
-  rw [repr_restrictProj, map_zero, zero_apply, ite_eq_right_iff]
-  intro hi
+  refine e.repr.injective ?_
+  rw [repr_restrictProj_eq_filter, map_zero, Finsupp.filter_eq_zero_iff]
+  intro i hi
   by_contra h0
   exact hpq i (e.mem_span_image.1 hx (Finsupp.mem_support_iff.2 h0)) hi
+
+variable (e p) in
+@[simp]
+theorem restrictProj_basis (i : ι) : e.restrictProj p (e i) = if p i then e i else 0 := by
+  split_ifs with hi
+  · exact restrictProj_eq_self_of_mem (subset_span ⟨i, hi, rfl⟩)
+  · exact restrictProj_eq_zero_of_mem (q := fun k ↦ ¬ p k) (fun _ h ↦ h)
+      (subset_span ⟨i, hi, rfl⟩)
 
 /-- On the vectors of degree `m`, the projection to degree `j` is the identity if `m = j` and zero
 otherwise. -/
