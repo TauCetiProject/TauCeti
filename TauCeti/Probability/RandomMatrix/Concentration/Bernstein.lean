@@ -336,10 +336,11 @@ theorem measureReal_le_norm_sum_le_bernstein_rectangular {m : Type*} [Fintype m]
   exact Matrix.exists_le_mem_spectrum_fromBlocks_zero_conjTranspose_of_le_norm _ ht hω
 
 open scoped Matrix in
-/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.6 for Hermitian matrices). Let
-`Xᵢ` be independent random `d × d` matrices, for `i ∈ s` Hermitian with mean zero and `‖Xᵢ‖ ≤ L`
-almost surely, and let `v = ‖∑ᵢ E Xᵢ²‖` over `s`. Then for `t > 0` the Euclidean operator norm of
-`∑ᵢ Xᵢ` over `s` is at least `t` with probability at most `2 d exp (-t² / (2 (v + L t / 3)))`. -/
+/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.6 for Hermitian
+matrices). Let `Xᵢ` be independent random `d × d` matrices, for `i ∈ s` Hermitian with mean zero
+and `‖Xᵢ‖ ≤ L` almost surely, and let `v = ‖∑ᵢ E Xᵢ²‖` over `s`. Then for `t > 0` the Euclidean
+operator norm of `∑ᵢ Xᵢ` over `s` is at least `t` with probability at most
+`2 d exp (-t² / (2 (v + L t / 3)))`. -/
 theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
     (s : Finset ι) (hXm : ∀ i ∈ s, AEMeasurable (X i) μ)
     (hX : ∀ i ∈ s, ∀ᵐ ω ∂μ, (X i ω).IsHermitian) (hmean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0) {L : ℝ}
@@ -361,10 +362,11 @@ end ProbabilityTheory.iIndepFun
 
 namespace MeasureTheory.Measure
 
-/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.6 for Hermitian matrices), with
-entrywise expectations. For independent measurable random Hermitian `d × d` matrices `Xₖ` with
-entrywise mean zero and `‖Xₖ‖ ≤ L` everywhere, and `v = ‖∑ₖ E Xₖ²‖`, the Euclidean operator norm of
-`∑ₖ Xₖ` is at least `t > 0` with probability at most `2 d exp (-(t² / 2) / (v + L t / 3))`. -/
+/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.6 for Hermitian
+matrices), with entrywise expectations. For independent measurable random Hermitian `d × d`
+matrices `Xₖ` with entrywise mean zero and `‖Xₖ‖ ≤ L` everywhere, and `v = ‖∑ₖ E Xₖ²‖`, the
+Euclidean operator norm of `∑ₖ Xₖ` is at least `t > 0` with probability at most
+`2 d exp (-(t² / 2) / (v + L t / 3))`. -/
 theorem matrix_bernstein {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     {d m : ℕ} (X : Fin m → Ω → Matrix (Fin d) (Fin d) ℂ) (hmeas : ∀ k, Measurable (X k))
     (hindep : iIndepFun X P) (hherm : ∀ k ω, (X k ω).IsHermitian)
