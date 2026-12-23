@@ -74,7 +74,7 @@ theorem mk_coroot'_sub_mem_affineRootCurveExponents_iff {j : ℕ} :
 -- left-hand side, so `simpNF` rejects it.
 /-- The exponent set is equivariant under the Weyl group. -/
 @[grind =]
-theorem weylGroup_smul_mem_affineRootCurveExponents_iff (w : P.weylGroup) :
+theorem mk_weylGroupToPerm_mem_affineRootCurveExponents_smul_iff (w : P.weylGroup) :
     (P.weylGroupToPerm w i, n) ∈ P.affineRootCurveExponents b μ (w • x) ↔
       (i, n) ∈ P.affineRootCurveExponents b μ x := by
   simp only [mem_affineRootCurveExponents_iff_exists, saturatedStringLength_weylGroup_smul,
