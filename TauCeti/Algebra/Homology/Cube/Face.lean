@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import TauCeti.Algebra.Homology.Cube.Basic
 public import TauCeti.Data.Finset.Image
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Faces of a cube and their totalizations
@@ -18,17 +19,17 @@ of the cube is the set of vertices `S` with `A ⊆ S ⊆ A ∪ B`, for disjoint 
 `B` by an order embedding `e : κ ↪o ι` whose range is disjoint from `A`, so that the face is itself
 a cube `CategoryTheory.Functor.cubeFace F A e` indexed by `κ`, with the vertex `T` sent to
 `F(A ∪ e(T))`. Taking for `e` the inclusion of a finite subset `B` of `ι` gives the face of the
-statement above; taking for `e` the map `c.succAbove` gives the two faces of a cube indexed by
-`Fin (n + 1)` in the direction of an index `c`.
+statement above; taking for `e` the order embedding `c.succAboveOrderEmb` gives the two faces of a
+cube indexed by `Fin (n + 1)` in the direction of an index `c`.
 
 The vertex `T` of the face has height `#T` in the totalization of the face and height `#A + #T`
 in the totalization of `F`. The edge `T ⟶ T ∪ {t}` carries the sign `(-1) ^ #{s ∈ T | s < t}` in
 the face, while inside `F` it carries `(-1) ^ #{b ∈ A ∪ e(T) | b < e t}`: the elements of `A`
-below `e t` contribute an extra sign. The native shift of a cochain complex by `#A` multiplies the
+below `e t` contribute an extra sign. The native shift of a cochain complex by `-#A` multiplies the
 differential by `(-1) ^ #A`, and the remaining discrepancy is a coboundary: with the vertex sign
 `(-1) ^ ∑ t ∈ T, #{a ∈ A | e t < a}`, which counts the pairs `(a, t)` with `a ∈ A`, `t ∈ T` and
-`a > e t`, the face is a signed copy of its own totalization, shifted by the height `#A`, inside the
-totalization of `F`.
+`a > e t`, the face is a signed copy of its own totalization, shifted by `-#A` so that its degree
+`s` sits in degree `s + #A`, inside the totalization of `F`.
 
 Precisely, `CategoryTheory.Functor.cubeFaceι` and `CategoryTheory.Functor.cubeFaceπ` include each
 term of the totalization of the face into the term of `F` of height raised by `#A`, and project
@@ -37,7 +38,7 @@ inclusion (`CategoryTheory.Functor.cubeFaceι_cubeFaceπ`), and the differential
 to the face, is the differential of the face times `(-1) ^ #A`
 (`CategoryTheory.Functor.cubeFaceι_d_cubeFaceπ`). This holds for every face. When the face is
 closed upwards in the cube, that is `A ∪ range e = ι`, the differential of `F` preserves it and
-the inclusion is a cochain map from the face shifted by `#A`
+the inclusion is a cochain map from the face shifted by `-#A`
 (`CategoryTheory.Functor.cubeFaceComplexι`); when it is closed downwards, that is `A = ∅`, the
 vertices outside it span a subcomplex and the projection is a cochain map onto the face
 (`CategoryTheory.Functor.cubeFaceComplexπ`). Every face is a face closed downwards of the face
@@ -56,7 +57,7 @@ with vertex signs `1`.
   the signed inclusion of a term of the totalization of the face into the totalization of `F`,
   raising the degree by `#A`, and the signed projection back.
 * `CategoryTheory.Functor.cubeFaceComplexι F A e hAe hA`: for a face closed upwards, the cochain
-  map from the totalization of the face, shifted by `#A`, to the totalization of `F`.
+  map from the totalization of the face, shifted by `-#A`, to the totalization of `F`.
 * `CategoryTheory.Functor.cubeFaceComplexπ F e`: for a face closed downwards, the cochain map from
   the totalization of `F` onto that of the face.
 
@@ -103,34 +104,11 @@ section Signs
 
 variable {A : Finset ι} {e : κ ↪o ι}
 
-/-- The elements of `A ∪ e(T)` below `e t` are those of `A` below `e t` and the images of those
-of `T` below `t`. -/
-private lemma card_filter_union_map_lt (hAe : ∀ t, e t ∉ A) (T : Finset κ) (t : κ) :
-    #{b ∈ A ∪ T.map e.toEmbedding | b < e t} = #{a ∈ A | a < e t} + #{s ∈ T | s < t} := by
-  rw [filter_union, card_union_of_disjoint (disjoint_filter_filter (disjoint_left.2
-    fun _ hx hx' ↦ by
-      obtain ⟨s, -, rfl⟩ := mem_map.1 hx'
-      exact hAe s hx)), filter_map, card_map]
-  congr 2
-  ext s
-  simp
-
-/-- The elements of `A` are split by a point `e t` outside `A`. -/
-private lemma card_filter_lt_add_card_filter_gt (hAe : ∀ t, e t ∉ A) (t : κ) :
-    #{a ∈ A | a < e t} + #{a ∈ A | e t < a} = #A := by
-  rw [← card_filter_add_card_filter_not (s := A) (p := fun a ↦ a < e t)]
-  congr 2
-  refine filter_congr fun a ha ↦ ?_
-  have : a ≠ e t := fun h ↦ hAe t (h ▸ ha)
-  rw [not_lt]
-  exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h this.symm⟩
-
 /-- The vertices of the cube adjacent to the vertex `A ∪ e(T)` of a face in the direction of
 `e t` form the vertex `A ∪ e(T ∪ {t})` of the face. -/
 private lemma insert_union_map (T : Finset κ) (t : κ) :
     insert (e t) (A ∪ T.map e.toEmbedding) = A ∪ (insert t T).map e.toEmbedding := by
-  rw [map_insert, union_insert]
-  rfl
+  rw [map_insert, union_insert, RelEmbedding.coe_toEmbedding]
 
 /-- The vertex `A ∪ e(T)` of a face, enlarged by an index outside `A ∪ range e`, lies outside the
 face. -/
@@ -156,7 +134,8 @@ private lemma cubeFace_sign (hAe : ∀ t, e t ∉ A) {T : Finset κ} {t : κ} (h
         ((-1 : ℤ) ^ #{b ∈ A ∪ T.map e.toEmbedding | b < e t} *
           (-1 : ℤ) ^ (∑ s ∈ insert t T, #{a ∈ A | e s < a})) =
       (-1 : ℤ) ^ #A * (-1 : ℤ) ^ #{s ∈ T | s < t} := by
-  rw [sum_insert ht, card_filter_union_map_lt hAe, ← card_filter_lt_add_card_filter_gt hAe t]
+  rw [sum_insert ht, card_filter_union_map_lt fun s _ ↦ hAe s,
+    ← card_filter_lt_add_card_filter_gt_of_notMem (hAe t)]
   set N := ∑ s ∈ T, #{a ∈ A | e s < a}
   have hN : (-1 : ℤ) ^ N * (-1) ^ N = 1 := by rw [← mul_pow]; simp
   rw [pow_add, pow_add, pow_add]
@@ -211,7 +190,7 @@ def cubeFaceι {s r : ℤ} (h : s + #A = r) :
   (F.cubeFace A e).cubeComplexDesc fun T ↦
     ((-1 : ℤ) ^ ∑ t ∈ T.val, #{a ∈ A | e t < a}) •
       F.cubeComplexι ⟨A ∪ T.val.map e.toEmbedding, by
-        rw [card_union_map_of_forall_notMem hAe, Nat.cast_add, T.property]; omega⟩
+        rw [card_union_map_of_forall_notMem fun t _ ↦ hAe t, Nat.cast_add, T.property]; omega⟩
 
 /-- The projection of the term of degree `r = s + #A` of the totalization of the cube onto the
 term of degree `s` of the totalization of a face: the vertex `A ∪ e(T)` of the cube is sent to the
@@ -222,7 +201,7 @@ def cubeFaceπ {s r : ℤ} (h : s + #A = r) :
   (F.cubeFace A e).cubeComplexLift fun T ↦
     ((-1 : ℤ) ^ ∑ t ∈ T.val, #{a ∈ A | e t < a}) •
       F.cubeComplexπ ⟨A ∪ T.val.map e.toEmbedding, by
-        rw [card_union_map_of_forall_notMem hAe, Nat.cast_add, T.property]; omega⟩
+        rw [card_union_map_of_forall_notMem fun t _ ↦ hAe t, Nat.cast_add, T.property]; omega⟩
 
 section Vertices
 
@@ -235,7 +214,7 @@ lemma cubeComplexι_cubeFaceι (T : {T : Finset κ // (#T : ℤ) = s}) :
     (F.cubeFace A e).cubeComplexι T ≫ F.cubeFaceι A e hAe h =
       ((-1 : ℤ) ^ ∑ t ∈ T.val, #{a ∈ A | e t < a}) •
         F.cubeComplexι ⟨A ∪ T.val.map e.toEmbedding, by
-          rw [card_union_map_of_forall_notMem hAe, Nat.cast_add, T.property]; omega⟩ :=
+          rw [card_union_map_of_forall_notMem fun t _ ↦ hAe t, Nat.cast_add, T.property]; omega⟩ :=
   (F.cubeFace A e).ι_cubeComplexDesc _ T
 
 /-- The projection onto a face, read at its vertex `T`, is the projection onto the vertex
@@ -245,7 +224,7 @@ lemma cubeFaceπ_cubeComplexπ (T : {T : Finset κ // (#T : ℤ) = s}) :
     F.cubeFaceπ A e hAe h ≫ (F.cubeFace A e).cubeComplexπ T =
       ((-1 : ℤ) ^ ∑ t ∈ T.val, #{a ∈ A | e t < a}) •
         F.cubeComplexπ ⟨A ∪ T.val.map e.toEmbedding, by
-          rw [card_union_map_of_forall_notMem hAe, Nat.cast_add, T.property]; omega⟩ :=
+          rw [card_union_map_of_forall_notMem fun t _ ↦ hAe t, Nat.cast_add, T.property]; omega⟩ :=
   (F.cubeFace A e).cubeComplexLift_π _ T
 
 /-- The projection onto a face sends the vertex `A ∪ e(T)` of the cube to the vertex `T` of the
@@ -253,7 +232,7 @@ face, with the vertex sign. -/
 @[reassoc (attr := simp)]
 lemma cubeComplexι_cubeFaceπ (T : {T : Finset κ // (#T : ℤ) = s}) :
     F.cubeComplexι ⟨A ∪ T.val.map e.toEmbedding, by
-      rw [card_union_map_of_forall_notMem hAe, Nat.cast_add, T.property]; omega⟩ ≫
+      rw [card_union_map_of_forall_notMem fun t _ ↦ hAe t, Nat.cast_add, T.property]; omega⟩ ≫
         F.cubeFaceπ A e hAe h =
       ((-1 : ℤ) ^ ∑ t ∈ T.val, #{a ∈ A | e t < a}) • (F.cubeFace A e).cubeComplexι T := by
   refine cubeComplex_hom_ext' _ fun T' ↦ ?_
@@ -282,15 +261,6 @@ lemma cubeFaceι_cubeFaceπ : F.cubeFaceι A e hAe h ≫ F.cubeFaceπ A e hAe h 
     cubeFace_sign_mul_self, one_smul, Category.comp_id]
 
 /-! ### The differential on a face -/
-
-/-- An edge map followed by the inclusion of its target vertex only depends on the target vertex
-up to equality. -/
-private lemma map_homOfLE_comp_cubeComplexι_congr {r : ℤ} {S U U' : Finset ι} (e : U = U')
-    (h : S ⊆ U) (hU : (#U : ℤ) = r) :
-    F.map (homOfLE h) ≫ F.cubeComplexι ⟨U, hU⟩ =
-      F.map (homOfLE (e ▸ h)) ≫ F.cubeComplexι ⟨U', e ▸ hU⟩ := by
-  subst e
-  rfl
 
 /-- The cube differential out of the vertex `A ∪ e(T)` of a face, in the direction of `e t` with
 `t ∉ T`, followed by the projection onto the face: the edge map of the face in the direction of
@@ -337,7 +307,7 @@ private lemma cubeComplexι_cubeFaceι_d_cubeFaceπ {s' r' : ℤ} (h' : s' + #A 
 /-- **The differential of the cube compressed to a face.** The inclusion of a face, followed by
 the differential of the totalization of the cube and the projection onto the face, is the
 differential of the totalization of the face multiplied by `(-1) ^ #A`, the sign of the shift of
-cochain complexes by the height `#A`. -/
+cochain complexes by `-#A`. -/
 @[reassoc]
 lemma cubeFaceι_d_cubeFaceπ {s' r' : ℤ} (h' : s' + #A = r') :
     F.cubeFaceι A e hAe h ≫ F.cubeComplex.d r r' ≫ F.cubeFaceπ A e hAe h' =
@@ -384,8 +354,8 @@ private lemma cubeFaceι_d (hA : ∀ x, x ∉ A → x ∈ Set.range e) {s r s' r
 
 /-- **A face closed upwards is a subcomplex.** When `A ∪ range e` is the whole index type, the
 vertices `A ⊆ S` of the face are closed under the edges of the cube, and the signed inclusion of
-the face is a cochain map from its totalization, shifted by the height `#A`, to the totalization of
-the cube. -/
+the face is a cochain map from its totalization, shifted by `-#A` so that its degree `s` sits in
+degree `s + #A`, to the totalization of the cube. -/
 def cubeFaceComplexι (hA : ∀ x, x ∉ A → x ∈ Set.range e) :
     (F.cubeFace A e).cubeComplex⟦-(#A : ℤ)⟧ ⟶ F.cubeComplex where
   f p := F.cubeFaceι A e hAe (s := p + -#A) (r := p) (by omega)

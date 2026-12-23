@@ -24,8 +24,11 @@ import Mathlib.Data.Finset.BooleanAlgebra
 * `Finset.image_univ_eq_univ_iff`: `Finset.univ.image f = Finset.univ` if and only if `f` is
   surjective.
 * `Finset.card_union_map_of_forall_notMem`, `Finset.union_map_injective_of_forall_notMem`: for an
-  embedding `e` whose range avoids `A`, the sets `A ∪ e(T)` have cardinality `#A + #T` and
-  determine `T`.
+  embedding `e` mapping `T` away from `A`, the set `A ∪ e(T)` has cardinality `#A + #T`, and when
+  the range of `e` avoids `A` these sets determine `T`.
+* `Finset.card_filter_union_map_lt`: for an order embedding `e` mapping `T` away from `A`, the
+  elements of `A ∪ e(T)` below `e t` are those of `A` below `e t` and the images of those of `T`
+  below `t`.
 * `Finset.subset_union_image_of_forall_mem_or_mem`,
   `Finset.card_le_two_mul_card_of_forall_mem_or_mem`: if `c` is an involution and every element
   `w` of `s` has `w ∈ t` or `c w ∈ t`, then `s ⊆ t ∪ t.image c`, so `#s ≤ 2 * #t`.
@@ -68,14 +71,27 @@ theorem image_filter_mem_union_eq [DecidableEq α] {f : α → β} {s t : Finset
     exact mem_union_left _ (mem_image_of_mem f (mem_filter.2 ⟨ha, hb⟩))
   · exact mem_union_right _ (ht ▸ mem_inter.2 ⟨hb, hbv⟩)
 
-/-- The union of `A` with the image of `T` under an embedding whose range avoids `A` has
+/-- The union of `A` with the image of `T` under an embedding that maps `T` away from `A` has
 cardinality `#A + #T`. -/
-theorem card_union_map_of_forall_notMem {A : Finset β} {e : α ↪ β} (hAe : ∀ t, e t ∉ A)
-    (T : Finset α) : #(A ∪ T.map e) = #A + #T := by
+theorem card_union_map_of_forall_notMem {A : Finset β} {e : α ↪ β} {T : Finset α}
+    (hAe : ∀ t ∈ T, e t ∉ A) : #(A ∪ T.map e) = #A + #T := by
   rw [card_union_of_disjoint, card_map]
   exact disjoint_left.2 fun _ hx hx' ↦ by
-    obtain ⟨t, -, rfl⟩ := mem_map.1 hx'
-    exact hAe t hx
+    obtain ⟨t, ht, rfl⟩ := mem_map.1 hx'
+    exact hAe t ht hx
+
+/-- For an order embedding `e` that maps `T` away from `A`, the elements of `A ∪ e(T)` below `e t`
+are those of `A` below `e t` and the images of those of `T` below `t`. -/
+theorem card_filter_union_map_lt [LinearOrder α] [LinearOrder β] {A : Finset β} {e : α ↪o β}
+    {T : Finset α} (hAe : ∀ s ∈ T, e s ∉ A) (t : α) :
+    #{b ∈ A ∪ T.map e.toEmbedding | b < e t} = #{a ∈ A | a < e t} + #{s ∈ T | s < t} := by
+  rw [filter_union, card_union_of_disjoint (disjoint_filter_filter (disjoint_left.2
+    fun _ hx hx' ↦ by
+      obtain ⟨s, hs, rfl⟩ := mem_map.1 hx'
+      exact hAe s hs hx)), filter_map, card_map]
+  congr 2
+  ext s
+  simp
 
 /-- For an embedding whose range avoids `A`, the set `A ∪ e(T)` determines `T`. -/
 theorem union_map_injective_of_forall_notMem {A : Finset β} {e : α ↪ β} (hAe : ∀ t, e t ∉ A) :
