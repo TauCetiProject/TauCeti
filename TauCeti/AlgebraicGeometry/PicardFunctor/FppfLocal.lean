@@ -7,24 +7,21 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 import TauCeti.AlgebraicGeometry.PicardFunctor.FpqcLocalKernel
-import TauCeti.AlgebraicGeometry.Sites.Fppf.CoverOfSieve
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
-# Line bundles and sections of the relative Picard sheaf
+# The relative Picard presheaf is separated for the fppf topology
 
 Let `f : X ⟶ S` be a morphism of schemes. We compare the relative Picard presheaf
-`T ↦ Pic(X_T) / Pic(T)` with its fppf sheafification in both directions.
+`T ↦ Pic(X_T) / Pic(T)` with its fppf sheafification.
 
-Every section of the relative Picard sheaf over `T` becomes the class of a line bundle on the
-members of an fppf cover of `T`. In the other direction, if `f` preserves global functions after
-every base change through `T`, then the presheaf is separated at `T`: a class of line bundles on
-`X_T` is determined by the section of the sheaf that it defines. No section of `f` is needed; it
-would only be needed for every section of the sheaf to be the class of a line bundle.
+If `f` preserves global functions after every base change through `T`, then the presheaf is
+separated at `T`: a class of line bundles on `X_T` is determined by the section of the sheaf that it
+defines. No section of `f` is needed; it would only be needed for every section of the sheaf to be
+the class of a line bundle.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.exists_fppfCover_relativePicardToFppfSheaf_app_eq_map`: a section of
-  the relative Picard sheaf is represented by line bundles on an fppf cover.
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_injective_of_bijective_appTop`: the
   relative Picard presheaf is separated for the fppf topology.
 
@@ -44,26 +41,6 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) {T : Over S}
 
-/-- Every section of the relative Picard fppf sheaf over `T` is represented by a line bundle over
-each member of some fppf cover of `T`. -/
-theorem exists_fppfCover_relativePicardToFppfSheaf_app_eq_map
-    (σ : (relativePicardFppfSheaf f).obj.obj (op T)) :
-    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T.left, ∀ i,
-      ∃ a : LineBundleClass (pullback (𝒰.f i ≫ T.hom) f),
-        (relativePicardToFppfSheaf f).app (op (Over.mk (𝒰.f i ≫ T.hom)))
-            (relativePicardAddPresheafMk f (op (Over.mk (𝒰.f i ≫ T.hom))) a) =
-          (relativePicardFppfSheaf f).obj.map
-            (Over.homMk (𝒰.f i) : Over.mk (𝒰.f i ≫ T.hom) ⟶ T).op σ := by
-  have h := Presheaf.imageSieve_mem (Scheme.fppfTopology.over S) (relativePicardToFppfSheaf f) σ
-  rw [GrothendieckTopology.mem_over_iff] at h
-  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_fppfCover_of_mem_fppfTopology h
-  refine ⟨𝒰, fun i ↦ ?_⟩
-  have hi := h𝒰 i
-  rw [Sieve.overEquiv_iff] at hi
-  obtain ⟨b, hb⟩ := hi
-  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ b
-  exact ⟨a, hb⟩
-
 /-- Two line-bundle classes defining the same section of the relative Picard fppf sheaf agree over
 the members of an fppf cover, on the nose and not only up to line bundles from the base. -/
 private theorem exists_ofArrows_mem_fppfTopology_pullback_eq
@@ -77,7 +54,8 @@ private theorem exists_ofArrows_mem_fppfTopology_pullback_eq
   have hc := Presheaf.equalizerSieve_mem (Scheme.fppfTopology.over S)
     (relativePicardToFppfSheaf f) _ _ h
   rw [GrothendieckTopology.mem_over_iff] at hc
-  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_fppfCover_of_mem_fppfTopology hc
+  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology
+    (P := @Flat ⊓ @LocallyOfFinitePresentation) hc
   -- Near each point of a member of this cover, the two classes agree on the nose.
   have key (t : T.left) : ∃ (V : Over S) (g : V ⟶ T),
       (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}) g.left ∧
@@ -87,7 +65,7 @@ private theorem exists_ofArrows_mem_fppfTopology_pullback_eq
     obtain ⟨i, y, rfl⟩ := 𝒰.exists_eq t
     let U : Over S := Over.mk (𝒰.f i ≫ T.hom)
     let ψ : U ⟶ T := Over.homMk (𝒰.f i)
-    have hi := h𝒰 i
+    have hi := h𝒰 _ _ (.mk i)
     rw [Sieve.overEquiv_iff, Presheaf.equalizerSieve_apply, relativePicardAddPresheaf_map_mk,
       relativePicardAddPresheaf_map_mk, relativePicardAddPresheafMk_eq_iff] at hi
     obtain ⟨V, hyV, hV⟩ := exists_opens_pullback_eq_of_relativePicardPresheaf_map_mk_eq f

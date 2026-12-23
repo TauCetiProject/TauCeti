@@ -45,6 +45,8 @@ component, require additional geometric input.
   presheaf written multiplicatively;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafHomEquiv`: the universal property of the
   sheafification;
+* `TauCeti.AlgebraicGeometry.exists_fppfCover_relativePicardToFppfSheaf_app_eq_map`: every section
+  of the sheaf is represented by line bundles on an fppf cover;
 * `TauCeti.AlgebraicGeometry.exists_isFinite_relativePicardToFppfSheaf_app_eq`: field-valued
   sections are represented by line bundles after finite field extensions.
 
@@ -396,6 +398,27 @@ instance isLocallySurjective_relativePicardToFppfSheaf :
   rw [relativePicardToFppfSheaf_eq]
   infer_instance
 
+/-- Every section of the relative Picard fppf sheaf over `T` is represented by a line bundle over
+each member of some fppf cover of `T`. -/
+theorem exists_fppfCover_relativePicardToFppfSheaf_app_eq_map
+    {T : Over S} (σ : (relativePicardFppfSheaf f).obj.obj (op T)) :
+    ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage T.left, ∀ i,
+      ∃ a : LineBundleClass (pullback (𝒰.f i ≫ T.hom) f),
+        (relativePicardToFppfSheaf f).app (op (Over.mk (𝒰.f i ≫ T.hom)))
+            (relativePicardAddPresheafMk f (op (Over.mk (𝒰.f i ≫ T.hom))) a) =
+          (relativePicardFppfSheaf f).obj.map
+            (Over.homMk (𝒰.f i) : Over.mk (𝒰.f i ≫ T.hom) ⟶ T).op σ := by
+  have h := Presheaf.imageSieve_mem (Scheme.fppfTopology.over S) (relativePicardToFppfSheaf f) σ
+  rw [GrothendieckTopology.mem_over_iff] at h
+  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology
+    (P := @Flat ⊓ @LocallyOfFinitePresentation) h
+  refine ⟨𝒰, fun i ↦ ?_⟩
+  have hi := h𝒰 _ _ (.mk i)
+  rw [Sieve.overEquiv_iff] at hi
+  obtain ⟨b, hb⟩ := hi
+  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ b
+  exact ⟨a, hb⟩
+
 /-- A Picard sheaf section pulls back to a line-bundle representative along an open map
 whose image contains the given point. -/
 theorem exists_relativePicardToFppfSheaf_app_eq_map_and_mem_range {T : Over S}
@@ -404,23 +427,11 @@ theorem exists_relativePicardToFppfSheaf_app_eq_map_and_mem_range {T : Over S}
       ∃ a : LineBundleClass (pullback U.hom f),
         (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U) a) =
           (relativePicardFppfSheaf f).obj.map g.op σ := by
-  have h := Presheaf.imageSieve_mem (Scheme.fppfTopology.over S)
-    (relativePicardToFppfSheaf f) σ
-  rw [GrothendieckTopology.mem_over_iff,
-    Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at h
-  obtain ⟨R, ⟨hsurj, hprop⟩, hR⟩ := h
-  obtain ⟨_, _, hg, ht⟩ := hsurj t
-  cases hg with
-  | @of Y g hg =>
-    have : Flat g := (hprop hg).1
-    have : LocallyOfFinitePresentation g := (hprop hg).2
-    have hmem := hR Y g hg
-    rw [Sieve.overEquiv_iff] at hmem
-    obtain ⟨b, hb⟩ := hmem
-    obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ b
-    let U := Over.mk (g ≫ T.hom)
-    let ψ : U ⟶ T := Over.homMk g
-    exact ⟨U, ψ, g.isOpenMap, ht, a, hb⟩
+  obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_relativePicardToFppfSheaf_app_eq_map f σ
+  obtain ⟨i, ht⟩ := 𝒰.exists_eq t
+  have : Flat (𝒰.f i) := (𝒰.map_prop i).1
+  have : LocallyOfFinitePresentation (𝒰.f i) := (𝒰.map_prop i).2
+  exact ⟨Over.mk (𝒰.f i ≫ T.hom), Over.homMk (𝒰.f i), (𝒰.f i).isOpenMap, ht, h𝒰 i⟩
 
 /-- Restricting a represented Picard sheaf section pulls back its line-bundle class. -/
 @[simp]

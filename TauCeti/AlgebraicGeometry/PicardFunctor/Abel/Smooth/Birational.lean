@@ -126,9 +126,7 @@ private theorem isAbelNonspecial_nonspecialι : IsAbelNonspecial π rD (nonspeci
 private theorem bijective_appTop (T : Over (Spec (.of k))) :
     Function.Bijective (pullback.fst T.hom π).appTop := by
   have := SmoothOfRelativeDimension.smooth 1 π
-  have : IsIso (pullback.fst T.hom π).appTop :=
-    (π).isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected T.hom ⊤
-  exact ConcreteCategory.bijective_of_isIso _
+  exact (π).appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected T.hom
 
 include hd in
 private theorem mono_nonspecialι_comp : Mono (nonspecialι rD ≫ abelMorphismOfDegree π rD rP) := by

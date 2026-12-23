@@ -132,12 +132,11 @@ theorem smooth_abelMorphismOfDegree_left_of_field
   have := SmoothOfRelativeDimension.smooth 1 (C ↘ Spec (.of k))
   have := isProper_of_representableBy_relativeEffectiveCartierDegreeSubfunctor
     (f := C ↘ Spec (.of k)) d (fun _ _ ↦ inferInstance) rD
-  refine smooth_abelMorphismOfDegree_left _ rD rP (fun T ↦ ?_)
+  exact smooth_abelMorphismOfDegree_left _ rD rP
+    (fun T ↦
+      Scheme.Hom.appTop_pullback_fst_bijective_of_geometricallyReduced_of_geometricallyConnected
+        (C ↘ Spec (.of k)) T.hom)
     fun K _ _ g ↦ by rwa [finrank_cohomology_trivial_pullback k K g 1]
-  have : IsIso (pullback.fst T.hom (C ↘ Spec (.of k))).appTop :=
-    (C ↘ Spec (.of k)).isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected
-      T.hom ⊤
-  exact ConcreteCategory.bijective_of_isIso _
 
 end Field
 

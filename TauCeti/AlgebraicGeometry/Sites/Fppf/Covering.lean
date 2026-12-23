@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
@@ -17,7 +18,11 @@ import TauCeti.CategoryTheory.Sites.Over.Basic
 
 Isomorphisms form singleton coverings in `AlgebraicGeometry.Scheme.fppfPrecoverage`
 (`AlgebraicGeometry.Scheme.hasIsos_fppfPrecoverage`), and the fppf precoverage of `Scheme.{u}` is
-`u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`). A finite map between field spectra is
+`u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`) and jointly surjective
+(`AlgebraicGeometry.Scheme.jointlySurjective_fppfPrecoverage`). The property defining it, being flat
+and locally of finite presentation, is stable under base change and multiplicative, so Mathlib's
+`AlgebraicGeometry.Scheme.exists_cover_of_mem_grothendieckTopology` extracts a cover from every
+covering sieve of the fppf topology. A finite map between field spectra is
 a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
 satisfy the sheaf condition for the base change counit.
 
@@ -42,6 +47,24 @@ instance hasIsos_fppfPrecoverage : fppfPrecoverage.{u}.HasIsos :=
 target. Instance search does not see `fppfPrecoverage` as `precoverage _`. -/
 instance small_fppfPrecoverage : Precoverage.Small.{u} fppfPrecoverage.{u} :=
   inferInstanceAs (Precoverage.Small.{u} (precoverage _))
+
+/-- The families of the fppf precoverage are jointly surjective. Instance search does not see
+`fppfPrecoverage` as `precoverage _`. -/
+instance jointlySurjective_fppfPrecoverage : JointlySurjective fppfPrecoverage.{u} :=
+  inferInstanceAs (JointlySurjective (precoverage _))
+
+/-- Flat morphisms locally of finite presentation are stable under base change. Instance search does
+not find this from the instance for an infimum of two properties. -/
+instance isStableUnderBaseChange_flat_inf_locallyOfFinitePresentation :
+    (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+  .inf (P := @Flat) (Q := @LocallyOfFinitePresentation)
+
+/-- Flat morphisms locally of finite presentation contain the identities and are stable under
+composition. Instance search does not find this from the instance for an infimum of two
+properties. -/
+instance isMultiplicative_flat_inf_locallyOfFinitePresentation :
+    (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}).IsMultiplicative :=
+  .inf (P := @Flat) (Q := @LocallyOfFinitePresentation)
 
 section Singleton
 
