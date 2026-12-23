@@ -79,7 +79,9 @@ instance isEquivalence_desc_restrictionCocone : (desc (restrictionCocone F u)).I
     exact ⟨k, (F.map e.toLoc).toFunctor.obj d.obj, ⟨(ιCompIso e).app d.obj⟩⟩
 
 /-- **Restriction to a tail.** For a final functor `u : J' ⥤ J` between filtered categories, the
-2-colimit of the restriction of `F` along `u` is equivalent to the 2-colimit of `F`. -/
+2-colimit of the restriction of `F` along `u` is equivalent to the 2-colimit of `F`. It is exposed
+because the types of the components of `ιCompEquivOfFinalIso` mention its values on objects. -/
+@[expose]
 noncomputable def equivOfFinal :
     FilteredTwoColimit (u.toPseudofunctor.comp F) ≌ FilteredTwoColimit F :=
   (desc (restrictionCocone F u)).asEquivalence
@@ -89,5 +91,22 @@ noncomputable def equivOfFinal :
 theorem equivOfFinal_functor :
     (equivOfFinal F u).functor = desc (restrictionCocone F u) :=
   (rfl)
+
+/-- On the stage `j`, the functor of `equivOfFinal` is the stage functor of `F` at `u.obj j`. -/
+noncomputable def ιCompEquivOfFinalIso (j : J') :
+    ι (u.toPseudofunctor.comp F) j ⋙ (equivOfFinal F u).functor ≅ ι F (u.obj j) :=
+  ιCompDescIso (restrictionCocone F u) j
+
+/-- The component of `ιCompEquivOfFinalIso` at an object is the identity. -/
+@[simp]
+theorem ιCompEquivOfFinalIso_hom_app (j : J') (X : F.obj (.mk (u.obj j))) :
+    (ιCompEquivOfFinalIso F u j).hom.app X = 𝟙 ((ι F (u.obj j)).obj X) :=
+  ιCompDescIso_hom_app (restrictionCocone F u) j X
+
+/-- The inverse component of `ιCompEquivOfFinalIso` at an object is the identity. -/
+@[simp]
+theorem ιCompEquivOfFinalIso_inv_app (j : J') (X : F.obj (.mk (u.obj j))) :
+    (ιCompEquivOfFinalIso F u j).inv.app X = 𝟙 ((ι F (u.obj j)).obj X) :=
+  ιCompDescIso_inv_app (restrictionCocone F u) j X
 
 end TauCeti.CategoryTheory.FilteredTwoColimit
