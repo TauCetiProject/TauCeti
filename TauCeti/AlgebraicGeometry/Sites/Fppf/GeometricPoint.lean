@@ -44,7 +44,8 @@ the unit of `a_X`, is an isomorphism on sections over every algebraically closed
 fppf sheafification at `π_X⁻¹ F` (`AlgebraicGeometry.Scheme.piXPullbackToAXPullback_eq`), and
 Stacks, Lemma 59.100.1, `a_X⁻¹ F (T) = Γ(T_ét, F|_T)`, states that it is an isomorphism on
 sections over every `X`-scheme `T`, as `π_X⁻¹ F` is an fppf sheaf; the isomorphism above is its
-case `T = Spec Ω`.
+case `T = Spec Ω`. The general case is `AlgebraicGeometry.Scheme.isIso_piXPullbackToAXPullback`, in
+`TauCeti/AlgebraicGeometry/Sites/Fppf/InverseImage.lean`.
 
 ## Main declarations
 
