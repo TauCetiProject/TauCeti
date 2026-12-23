@@ -14,9 +14,10 @@ public import TauCeti.LinearAlgebra.Determinant.BaseChange
 
 Let `H` be a commutative Hopf algebra over `R`, the coordinate ring of the affine group
 `G = Spec H`, with cotangent space at the identity `ω = 𝔪 ⧸ 𝔪 ^ 2`, `𝔪 = ker ε`
-(`TauCeti.Bialgebra.CotangentSpace`), assumed finite. The left-invariant differentials of `G` are
-the elements of `ω` (`TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace`), so the
-left-invariant top-degree differential forms are the top exterior power
+(`TauCeti.Bialgebra.CotangentSpace`), assumed finite free (for instance finite-dimensional over a
+field). The left-invariant differentials of `G` are the elements of `ω`
+(`TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace`), so the left-invariant
+top-degree differential forms are the top exterior power
 
 `ω_G = ⋀ᵈ ω`, `d = dim ω`
 
@@ -27,18 +28,18 @@ and, through their product over all places, the Tamagawa measure.
 The construction `TauCeti.Bialgebra.TopFormLine` is stated for a commutative bialgebra, where it
 is just the determinant line of the cotangent space at the identity of the affine monoid; its
 interpretation as the line of left-invariant top forms holds only for Hopf algebras. It is only
-defined when the cotangent space is finite (for instance the infinite torus, whose cotangent space
-is infinite-dimensional, has no top-form line), so that the top degree `d` exists.
+defined when the cotangent space is finite free (for instance the infinite torus, whose cotangent
+space is infinite-dimensional, has no top-form line), so that the top degree `d` exists: for a
+finite module that is not free, `⋀^finrank` need not be the top exterior power.
 
-This file proves the three basic properties of this line:
+This file proves the three basic properties of this line, for a finite free cotangent space:
 
-* when the cotangent space is free, for instance over a field, it has rank one
-  (`TauCeti.Bialgebra.finrank_topFormLine`), so over a field a gauge form is unique up to a
-  nonzero scalar;
+* it has rank one (`TauCeti.Bialgebra.finrank_topFormLine`), so over a field a gauge form is
+  unique up to a nonzero scalar;
 * its formation commutes with every extension of scalars `R → S` through the canonical map
   `c ⊗ (dh₁ ∧ ⋯ ∧ dh_d) ↦ c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_d))`, where `dh` is the class of
   `h - ε h` in `ω` (`TauCeti.Bialgebra.topFormLineBaseChangeEquiv` and
-  `TauCeti.Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`); in rank zero it
+  `TauCeti.Bialgebra.topFormLineBaseChangeEquiv_tmul_ιMulti`); in rank zero it
   sends the empty wedge to `1`
   (`TauCeti.Bialgebra.detLineEquivOfFinrankEqZero_topFormLineBaseChangeEquiv_tmul`);
 * a rational point `g` acts on it, through the inner automorphism `x ↦ g x g⁻¹`, by the
@@ -74,39 +75,37 @@ namespace Bialgebra
 variable (R A : Type*) [CommRing R] [CommRing A] [_root_.Bialgebra R A]
 
 /-- The top-form line `ω_G = ⋀ᵈ (𝔪 ⧸ 𝔪 ^ 2)` of the affine monoid `Spec A`, for a cotangent
-space at the identity that is finite: the determinant line (`TauCeti.detLine`) of the cotangent
-space at the identity, of degree `d = finrank R (𝔪 ⧸ 𝔪 ^ 2)`. For a bialgebra this is only the
-determinant of the identity cotangent space. For a Hopf algebra it is the space of left-invariant
-top-degree differential forms of the affine group `Spec A`, and over a field its nonzero elements
-are the gauge forms. The finiteness hypothesis is not used by the construction; it records that
-the top-form line is only defined when the top degree exists. -/
-abbrev TopFormLine [_hfin : Module.Finite R (CotangentSpace R A)] : Type _ :=
+space at the identity that is finite free, for instance finite-dimensional over a field: the
+determinant line (`TauCeti.detLine`) of the cotangent space at the identity, of degree
+`d = finrank R (𝔪 ⧸ 𝔪 ^ 2)`. For a bialgebra this is only the determinant of the identity
+cotangent space. For a Hopf algebra it is the space of left-invariant top-degree differential forms
+of the affine group `Spec A`, and over a field its nonzero elements are the gauge forms. The
+finite freeness hypotheses are not used by the construction; they record that the top-form line is
+only defined when the top degree exists. -/
+abbrev TopFormLine [_hfree : Module.Free R (CotangentSpace R A)]
+    [_hfin : Module.Finite R (CotangentSpace R A)] : Type _ :=
   detLine R (CotangentSpace R A)
 
-variable [Module.Finite R (CotangentSpace R A)]
+variable [Module.Free R (CotangentSpace R A)] [Module.Finite R (CotangentSpace R A)]
 
 /-- **The top-form line has rank one**: when the cotangent space at the identity is finite free,
 for instance finite-dimensional over a field, `ω_G` has rank one. -/
-theorem finrank_topFormLine [Nontrivial R] [Module.Free R (CotangentSpace R A)] :
-    finrank R (TopFormLine R A) = 1 :=
-  finrank_detLine R _
+theorem finrank_topFormLine : finrank R (TopFormLine R A) = 1 := by
+  cases subsingleton_or_nontrivial R
+  · exact Module.finrank_subsingleton
+  · exact finrank_detLine R _
 
 section BaseChange
 
 variable (S : Type*) [CommRing S] [Algebra R S]
 
-/-- The cotangent space at the identity of `S ⊗[R] A` over `S` is finite when that of `A` over `R`
-is, being its base change (`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`). -/
-instance instModuleFiniteCotangentSpaceBaseChange :
-    Module.Finite S (CotangentSpace S (S ⊗[R] A)) :=
-  Module.Finite.equiv (cotangentSpaceBaseChangeEquiv R S A)
+variable [StrongRankCondition R] [StrongRankCondition S]
 
-variable [StrongRankCondition R] [StrongRankCondition S] [Module.Free R (CotangentSpace R A)]
-
-/-- **The top-form line commutes with extension of scalars**: for a commutative
-`R`-algebra `S`, the isomorphism `S ⊗[R] ω_{Spec A} ≃ ω_{Spec (S ⊗[R] A)}` sending
+/-- **The top-form line commutes with extension of scalars**: when the cotangent space at the
+identity is finite free, for instance finite-dimensional over a field, and `S` is a commutative
+`R`-algebra, the isomorphism `S ⊗[R] ω_{Spec A} ≃ ω_{Spec (S ⊗[R] A)}` sending
 `c ⊗ (dh₁ ∧ ⋯ ∧ dh_d)` to `c • (d(1 ⊗ h₁) ∧ ⋯ ∧ d(1 ⊗ h_d))`, where `dh` is the class of
-`h - ε h` (`TauCeti.Bialgebra.coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`). It is the
+`h - ε h` (`TauCeti.Bialgebra.topFormLineBaseChangeEquiv_tmul_ιMulti`). It is the
 base change of determinant lines followed by the map of determinant lines induced by the base
 change of cotangent spaces `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`. -/
 def topFormLineBaseChangeEquiv : S ⊗[R] TopFormLine R A ≃ₗ[S] TopFormLine S (S ⊗[R] A) :=
@@ -133,6 +132,21 @@ theorem coe_topFormLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti (c : S) {x : TopFo
   funext i
   simpa only [Function.comp_apply, LinearEquiv.coe_toLinearMap, one_smul] using
     cotangentSpaceBaseChangeEquiv_tmul_cotangentMap R S A (1 : S) (h i)
+
+/-- `TauCeti.Bialgebra.topFormLineBaseChangeEquiv` sends `c ⊗ (v₁ ∧ ⋯ ∧ v_d)` to
+`c • (e (1 ⊗ v₁) ∧ ⋯ ∧ e (1 ⊗ v_d))`, where `e` is the base change of cotangent spaces
+`TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv`, with the family reindexed along
+`dim_S ω_{Spec (S ⊗[R] A)} = dim_R ω_{Spec A}`. -/
+@[simp]
+theorem topFormLineBaseChangeEquiv_tmul_ιMulti (c : S)
+    (v : Fin (finrank R (CotangentSpace R A)) → CotangentSpace R A) :
+    topFormLineBaseChangeEquiv R A S (c ⊗ₜ exteriorPower.ιMulti R _ v) =
+      c • exteriorPower.ιMulti S _ fun i => cotangentSpaceBaseChangeEquiv R S A
+        ((1 : S) ⊗ₜ[R] v (Fin.cast
+          ((cotangentSpaceBaseChangeEquiv R S A).finrank_eq.symm.trans finrank_baseChange) i)) := by
+  rw [topFormLineBaseChangeEquiv, LinearEquiv.trans_apply, detLineBaseChangeEquiv_tmul_ιMulti,
+    map_smul, LinearEquiv.detLineCongr_ιMulti]
+  rfl
 
 /-- **Extension of scalars preserves the empty generator**: when the cotangent space has rank zero,
 so that both top-form lines are identified with the scalars by
@@ -200,10 +214,8 @@ theorem detLineCongr_cotangentSpaceEquiv_pointConjugationBialgEquiv_inv_apply {k
       (LinearMap.det (Derivation.adRepresentation k
         (AlgHom.mapValue (H := H) (Algebra.ofId k (Bialgebra.CounitAlgebra k H k)) g)))⁻¹ • x := by
   rw [detLineCongr_cotangentSpaceEquiv_pointConjugationBialgEquiv_apply, map_inv]
-  congr 1
-  refine eq_inv_of_mul_eq_one_left ?_
-  rw [← map_mul LinearMap.det, ← map_mul (Derivation.adRepresentation k), inv_mul_cancel, map_one,
-    map_one]
+  exact congrArg (· • x)
+    (map_inv (LinearMap.det.comp (Derivation.adRepresentation k (R := k) (A := H))) _)
 
 end HopfAlgebra
 
