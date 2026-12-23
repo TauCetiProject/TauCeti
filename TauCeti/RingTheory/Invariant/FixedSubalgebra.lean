@@ -13,17 +13,19 @@ import TauCeti.RingTheory.Invariant.FiniteType
 /-!
 # Finiteness for the fixed subalgebra of a semilinear action
 
-Let `L/k` be a field extension, let `A` be an `L`-algebra, and let `act` be an action of
-`L ≃ₐ[k] L` on `A` by `k`-algebra automorphisms. Let `S` be its fixed `k`-subalgebra.
+Let `k` be a commutative ring, let `L` be a field that is a `k`-algebra, let `A` be a commutative
+`L`-algebra, and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra automorphisms. Let
+`S` be its fixed `k`-subalgebra.
 
 When the automorphism group of `L/k` is finite and `act` is semilinear over `L`, the group acts
 freely on the spectrum of `A`: the displacements of the faithful action on `L` generate the unit
 ideal of `A`. So the free-action finiteness theorem of Chase, Harrison and Rosenberg
-(`TauCeti.MulSemiringAction.moduleFinite`) shows that `A` is a finite `S`-module. When `L/k` and
-`A/L` are of finite type, Noether's finiteness theorem for the invariants of a finite group
-(`TauCeti.FixedPoints.finiteType_subalgebra`) shows that `S` is of finite type over `k`.
+(`TauCeti.MulSemiringAction.moduleFinite`) shows that `A` is a finite `S`-module. When `k` is a
+field and `L/k` and `A/L` are of finite type, Noether's finiteness theorem for the invariants of
+a finite group (`TauCeti.FixedPoints.finiteType_subalgebra`) shows that `S` is of finite type over
+`k`.
 
-## Main declarations
+## Main results
 
 * `MonoidHom.moduleFinite_fixedSubalgebra`: `A` is a finite `S`-module.
 * `MonoidHom.finiteType_fixedSubalgebra`: `S` is of finite type over `k`.
@@ -40,10 +42,11 @@ public section
 
 namespace MonoidHom
 
-variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
-variable [CommRing A] [Algebra k A] [Algebra L A] [IsScalarTower k L A]
+section CommRing
 
-omit [IsScalarTower k L A] in
+variable {k L A : Type*} [CommRing k] [Field L] [Algebra k L]
+variable [CommRing A] [Algebra k A] [Algebra L A]
+
 /-- Let `A` be an `L`-algebra and let `act` be an action of `L ≃ₐ[k] L` on `A` by `k`-algebra
 automorphisms that is semilinear over `L`, and let `S` be its fixed `k`-subalgebra. When the
 automorphism group of `L/k` is finite, `A` is a finite `S`-module. -/
@@ -52,9 +55,8 @@ theorem moduleFinite_fixedSubalgebra [Finite (L ≃ₐ[k] L)]
     (hact : ∀ σ (a : L) x, act σ (a • x) = σ a • act σ x)
     (S : Subalgebra k A) (hS : ∀ x, x ∈ S ↔ ∀ σ, act σ x = x) :
     Module.Finite S A := by
-  let _ : SMul (L ≃ₐ[k] L) A := ⟨fun σ x ↦ act σ x⟩
   let _ := MulSemiringAction.compHom A act
-  have : SMulCommClass (L ≃ₐ[k] L) k A := ⟨fun σ r x ↦ map_smul (act σ) r x⟩
+  have := SMul.comp.smulCommClass (α := A) (β := k) act
   obtain rfl : S = FixedPoints.subalgebra k A (L ≃ₐ[k] L) := Subalgebra.ext hS
   have halg (σ : L ≃ₐ[k] L) (b : L) : act σ (algebraMap L A b) = algebraMap L A (σ b) := by
     simp only [Algebra.algebraMap_eq_smul_one, hact, map_one]
@@ -65,6 +67,11 @@ theorem moduleFinite_fixedSubalgebra [Finite (L ≃ₐ[k] L)]
       (fun τ b ↦ (halg τ b).symm) ?_ (by rw [map_one]; exact isUnit_one)
   rw [TauCeti.MulSemiringAction.span_range_smul_sub_eq_top_of_faithfulSMul hσ]
   exact Submodule.mem_top
+
+end CommRing
+
+variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
+variable [CommRing A] [Algebra k A] [Algebra L A] [IsScalarTower k L A]
 
 /-- Let `A` be an `L`-algebra of finite type and let `act` be an action of `L ≃ₐ[k] L` on `A` by
 `k`-algebra automorphisms, and let `S` be its fixed `k`-subalgebra. For a field extension `L/k`
@@ -78,7 +85,7 @@ theorem finiteType_fixedSubalgebra [Algebra.FiniteType k L]
   have : Algebra.FiniteType k A := Algebra.FiniteType.trans (R := k) (S := L) inferInstance
     inferInstance
   let _ := MulSemiringAction.compHom A act
-  have : SMulCommClass (L ≃ₐ[k] L) k A := ⟨fun σ r x ↦ map_smul (act σ) r x⟩
+  have := SMul.comp.smulCommClass (α := A) (β := k) act
   obtain rfl : S = FixedPoints.subalgebra k A (L ≃ₐ[k] L) := Subalgebra.ext hS
   -- Noether's finiteness theorem for the invariants of a finite group (Artin--Tate).
   exact TauCeti.FixedPoints.finiteType_subalgebra k A (L ≃ₐ[k] L)

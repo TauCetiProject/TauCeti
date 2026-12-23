@@ -185,7 +185,7 @@ as a local instance together with `groupAlgebraTwistedMulSemiringAction`. -/
 noncomputable abbrev groupAlgebraTwistedSMul
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     SMul (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) :=
-  ⟨fun σ x ↦ groupAlgebraTwistedAction c σ x⟩
+  SMul.comp _ (groupAlgebraTwistedAction c)
 
 /-- The twisted action as a multiplicative semiring action, whose scalar action is
 `groupAlgebraTwistedSMul`. -/
@@ -209,8 +209,7 @@ theorem smulCommClass_groupAlgebraTwistedSMul
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     letI := groupAlgebraTwistedSMul c
     SMulCommClass (L ≃ₐ[k] L) k (MonoidAlgebra L (Multiplicative M)) :=
-  letI := groupAlgebraTwistedSMul c
-  ⟨fun σ r x ↦ map_smul (groupAlgebraTwistedAction c σ) r x⟩
+  SMul.comp.smulCommClass (groupAlgebraTwistedAction c)
 
 /-- The fixed `k`-subalgebra of `L[Multiplicative M]` for the action twisted by `c`. -/
 noncomputable def groupAlgebraTwistedInvariants
@@ -252,17 +251,10 @@ theorem mem_groupAlgebraTwistedInvariants_iff_coeff
 
 end CommSemiring
 
-variable [Field k] [Field L] [Algebra k L] [AddCommGroup M]
-variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
+section CommRing
 
-/-- For the unit cocycle, the twisted invariants are `groupAlgebraInvariants`. -/
-@[simp]
-theorem groupAlgebraTwistedInvariants_one :
-    groupAlgebraTwistedInvariants
-        (1 : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) =
-      groupAlgebraInvariants rho := by
-  ext x
-  simp
+variable [CommRing k] [Field L] [Algebra k L] [AddCommGroup M]
+variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
 
 /-- Scalar extension of the inclusion of the twisted invariants is surjective when the
 automorphism group of `L/k` is finite. -/
@@ -281,6 +273,20 @@ instance instModuleFiniteGroupAlgebraTwistedInvariantsMonoidAlgebra [Finite (L �
     Module.Finite (groupAlgebraTwistedInvariants c) (MonoidAlgebra L (Multiplicative M)) :=
   MonoidHom.moduleFinite_fixedSubalgebra _ (groupAlgebraTwistedAction_smul c) _
     (mem_groupAlgebraTwistedInvariants_iff c)
+
+end CommRing
+
+variable [Field k] [Field L] [Algebra k L] [AddCommGroup M]
+variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
+
+/-- For the unit cocycle, the twisted invariants are `groupAlgebraInvariants`. -/
+@[simp]
+theorem groupAlgebraTwistedInvariants_one :
+    groupAlgebraTwistedInvariants
+        (1 : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) =
+      groupAlgebraInvariants rho := by
+  ext x
+  simp
 
 /-- For a field extension of finite type and a finitely generated `M`, the twisted invariants
 are of finite type over `k`. -/
