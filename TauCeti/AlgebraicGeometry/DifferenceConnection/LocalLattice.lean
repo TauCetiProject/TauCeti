@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 
 /-!
 # Local lattices and regular extension for rational difference connections
@@ -21,7 +21,7 @@ semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
 
 public section
 
-open CategoryTheory
+open CategoryTheory TopologicalSpace
 open scoped AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.RationalDifferenceConnection
@@ -135,5 +135,24 @@ theorem connectionIso_map_localLattice_eq_iff_image_frobenius_eq
   rw [ModuleCat.fullSubcategory_map_submodule_eq_iff, Set.image_eq_iff_surjOn_mapsTo]
   exact and_congr (mapsTo_connectionIso_localLattice_iff_surjOn_frobenius E x)
     (mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius E x)
+
+/-- The singular points of a rational difference connection in codimension one form a
+finite set. This detects a failure in either direction, including when the determinant
+has order zero. -/
+theorem finite_setOf_image_frobenius_ne [NoetherianSpace X]
+    (E : RationalDifferenceConnection σ) :
+    {x : CodimensionOnePoint X |
+      E.toFrobeniusModule.obj.frobenius '' (E.bundle.localLattice (σ.hom x) : Set _) ≠
+        (E.bundle.localLattice x : Set _)}.Finite := by
+  let F := (FiniteLocallyFreeSheaf.pullback σ.hom).obj E.bundle
+  refine ((E.bundle.finite_setOf_not_mapsTo_localLattice F E.connectionIso.hom.hom.hom).union
+    (F.finite_setOf_not_mapsTo_localLattice E.bundle E.connectionIso.inv.hom.hom)).subset ?_
+  intro x hx
+  simp only [Set.mem_union, Set.mem_ofPred_eq]
+  by_contra! h
+  apply hx
+  rw [← connectionIso_map_localLattice_eq_iff_image_frobenius_eq,
+    ModuleCat.fullSubcategory_map_submodule_eq_iff]
+  exact ⟨fun _ hv ↦ h.1 hv, fun _ hw ↦ h.2 hw⟩
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
