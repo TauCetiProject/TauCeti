@@ -49,6 +49,8 @@ whenever `spectrum ℂ a ⊆ Metric.eball z₀ r` for some `r ≤ p.radius`.
   spectral radius vanishes exactly when the Gelfand radius does.
 * `TauCeti.isTopologicallyNilpotent_iff_gelfandRadius_lt_one`: the powers of `a` tend to zero
   exactly when its Gelfand radius is less than one.
+* `IsTopologicallyNilpotent.summable_norm_pow`: the norms of the powers of a topologically
+  nilpotent element are summable.
 * `TauCeti.isTopologicallyNilpotent_iff_spectralRadius_lt_one`: in a complex Banach algebra, the
   powers of `a` tend to zero exactly when its spectral radius is less than one.
 * `TauCeti.eventually_norm_pow_one_div_lt_of_spectralRadius_lt`,
@@ -214,6 +216,15 @@ theorem isTopologicallyNilpotent_iff_gelfandRadius_lt_one {A : Type*} [Seminorme
       norm_pow_le_mul_pow_of_gelfandRadius_lt a (r := (gelfandRadius a + 1) / 2) (by linarith)
     refine squeeze_zero (fun _ ↦ norm_nonneg _) hC ?_
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (by linarith)).const_mul C
+
+/-- In a seminormed ring, the norms of the powers of a topologically nilpotent element are
+summable: by Gelfand's formula they are eventually dominated by a convergent geometric series. -/
+theorem _root_.IsTopologicallyNilpotent.summable_norm_pow {A : Type*} [SeminormedRing A] {a : A}
+    (ha : IsTopologicallyNilpotent a) : Summable fun k : ℕ ↦ ‖a ^ k‖ := by
+  obtain ⟨r, hr, hr1⟩ := exists_between (isTopologicallyNilpotent_iff_gelfandRadius_lt_one.mp ha)
+  obtain ⟨C, -, hC⟩ := norm_pow_le_mul_pow_of_gelfandRadius_lt a hr
+  exact .of_nonneg_of_le (fun _ ↦ norm_nonneg _) hC
+    ((summable_geometric_of_lt_one ((gelfandRadius_nonneg a).trans hr.le) hr1).mul_left C)
 
 /-- In a complex Banach algebra, the powers of `a` tend to zero exactly when its spectral radius
 is less than one. -/

@@ -12,7 +12,9 @@ public import Mathlib.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.SpectralPower
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.Spectrum
+import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
 # Schur stability of real matrices
@@ -22,7 +24,8 @@ Its spectrum over `ℂ` is finite, so this is equivalent to a spectral radius be
 (`Matrix.isSchurStable_iff_spectralRadius_lt_one`).
 By `Matrix.isSchurStable_iff_isTopologicallyNilpotent`, it is also equivalent to convergence
 of the powers of the matrix to zero.
-Transposition preserves Schur stability (`Matrix.isSchurStable_transpose`).
+Transposition preserves Schur stability (`Matrix.isSchurStable_transpose`). If a step matrix
+`1 - η • A` is Schur stable, then `A` is invertible (`Matrix.IsSchurStable.isUnit_of_one_sub_smul`).
 
 ## References
 
@@ -76,5 +79,13 @@ theorem isSchurStable_iff_isTopologicallyNilpotent :
 theorem IsSchurStable.isTopologicallyNilpotent (hA : A.IsSchurStable) :
     IsTopologicallyNilpotent A :=
   isSchurStable_iff_isTopologicallyNilpotent.mp hA
+
+/-- If the step matrix `1 - η • A` is Schur stable, then `A` is invertible: `1` is not an eigenvalue
+of `1 - η • A`, so `η • A` is invertible. -/
+theorem IsSchurStable.isUnit_of_one_sub_smul {η : ℝ} (hA : (1 - η • A).IsSchurStable) :
+    IsUnit A := by
+  have h := hA.isTopologicallyNilpotent.isUnit_one_sub_of_isOpenUnits
+  rw [sub_sub_cancel, isUnit_iff_isUnit_det, det_smul] at h
+  exact (isUnit_iff_isUnit_det A).mpr (isUnit_of_mul_isUnit_right h)
 
 end Matrix

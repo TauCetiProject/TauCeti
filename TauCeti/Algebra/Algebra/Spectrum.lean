@@ -30,9 +30,9 @@ in the image spectrum (`AlgHom.apply_mem_spectrum_of_ker_le`). This is the algeb
 extending characters from dense homomorphic images of Banach algebras.
 
 Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum of
-`a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
-that of `a` under `x ↦ 1 + k x`. In particular `1 + t b` is invertible for a nonnegative `b` and
-`t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`).
+`a` (`spectrum.isUnit_one_add_smul_iff`), since for `k ≠ 0` the spectrum of `1 + k a` is the image
+of that of `a` under `x ↦ 1 + k x` (`spectrum.one_add_smul_eq`). In particular `1 + t b` is
+invertible for a nonnegative `b` and `t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`).
 
 A scalar `z` lies outside the spectrum of `a` exactly when `z • 1 - a` is a unit
 (`spectrum.notMem_iff_isUnit_smul_one_sub`).
@@ -128,20 +128,23 @@ theorem notMem_iff_isUnit_smul_one_sub {R A : Type*} [CommSemiring R] [Ring A] [
     {a : A} {z : R} : z ∉ spectrum R a ↔ IsUnit (z • (1 : A) - a) := by
   rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
 
+/-- Over a field, for `k ≠ 0` the spectrum of `1 + k a` is the image of that of `a` under
+`x ↦ 1 + k x`. -/
+theorem one_add_smul_eq {R A : Type*} [Field R] [Ring A] [Algebra R A] (a : A) {k : R}
+    (hk : k ≠ 0) : spectrum R (1 + k • a) = (fun x ↦ 1 + k * x) '' spectrum R a := by
+  have h₁ := singleton_add_eq (Units.mk0 k hk • a) (1 : R)
+  have h₂ := unit_smul_eq_smul a (Units.mk0 k hk)
+  simp only [map_one, Units.smul_mk0] at h₁ h₂
+  rw [← h₁, h₂, Set.singleton_add, ← Set.image_smul, Set.image_image]
+  simp only [smul_eq_mul]
+
 /-- Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum
 of `a`. -/
 theorem isUnit_one_add_smul_iff {R A : Type*} [Field R] [Ring A] [Algebra R A] {a : A} {k : R} :
     IsUnit (1 + k • a) ↔ ∀ x ∈ spectrum R a, 1 + k * x ≠ 0 := by
   rcases eq_or_ne k 0 with rfl | hk
   · simp
-  -- The spectrum of `1 + k a` is the image of that of `a` under `x ↦ 1 + k x`.
-  have hσ : spectrum R (1 + k • a) = (fun x ↦ 1 + k * x) '' spectrum R a := by
-    have h₁ := singleton_add_eq (Units.mk0 k hk • a) (1 : R)
-    have h₂ := unit_smul_eq_smul a (Units.mk0 k hk)
-    simp only [map_one, Units.smul_mk0] at h₁ h₂
-    rw [← h₁, h₂, Set.singleton_add, ← Set.image_smul, Set.image_image]
-    simp only [smul_eq_mul]
-  rw [← zero_notMem_iff R, hσ]
+  rw [← zero_notMem_iff R, one_add_smul_eq a hk]
   simp
 
 /-- For a nonnegative `b` and `t ≥ 0`, the element `1 + t b` is invertible: `1 + t x` does not
