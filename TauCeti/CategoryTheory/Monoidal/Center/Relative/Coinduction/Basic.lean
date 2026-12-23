@@ -32,7 +32,8 @@ induction functor `CategoryTheory.Functor.RelativeCenter.induction`, the right a
 right duals `Sᘁ` instead, with mates through right pairings. The central comonad
 of `F` is the forgetful functor followed by coinduction, and comparing coinduction with induction
 is what makes every object of `Z(F)` projective relative to that comonad when the global dimension
-of `C` is nonzero. This file constructs the functor, not the adjunction.
+of `C` is nonzero. This file constructs the functor; the adjunction is
+`CategoryTheory.Functor.RelativeCenter.coinductionForgetAdjunction`.
 
 The natural formula for the half-braiding of a coend runs in the inverse direction,
 `F U ⊗ L_F V ⟶ L_F V ⊗ F U`. Its component from the summand of `T` to that of `S` is, up to
@@ -54,7 +55,9 @@ the half-braiding.
 
 * `CategoryTheory.Functor.RelativeCenter.coinductionMate` and
   `CategoryTheory.Functor.RelativeCenter.coinductionTerm`: the mate `m(f)` and the `k`-bilinear
-  building block of the half-braiding, with their naturality, tensor and unit identities;
+  building block of the half-braiding, with their naturality, tensor and unit identities, and
+  the evaluation of the mate against `A`
+  (`CategoryTheory.Functor.RelativeCenter.whiskerLeft_coinductionMate_comp_evaluation`);
 * `CategoryTheory.Functor.RelativeCenter.coinductionβComponent`: the components of the inverse
   half-braiding, independent of the chosen basis by
   `CategoryTheory.Functor.RelativeCenter.coinductionβComponent_eq`;
@@ -137,6 +140,24 @@ theorem coevaluation_comp_coinductionMate_whiskerRight {Y A B : C} (f : A ⟶ Y 
       rw [whisker_exchange]; monoidal
     _ = 𝟙 _ ⊗≫ η_ (ᘁA : C) A ⊗≫ (ᘁA : C) ◁ f ⊗≫
           (ᘁA : C) ◁ Y ◁ (B ◁ η_ (ᘁB : C) B ⊗≫ ε_ (ᘁB : C) B ▷ B) ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange]; monoidal
+    _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
+
+/-- Evaluating the mate of `f : A ⟶ Y ⊗ B` against `A` is evaluating `f` against `ᘁB`. -/
+theorem whiskerLeft_coinductionMate_comp_evaluation {Y A B : C} (f : A ⟶ Y ⊗ B) :
+    A ◁ coinductionMate k Y f ≫ (α_ _ _ _).inv ≫ ε_ (ᘁA : C) A ▷ Y ≫ (λ_ Y).hom =
+      f ▷ (ᘁB : C) ≫ (α_ _ _ _).hom ≫ Y ◁ ε_ (ᘁB : C) B ≫ (ρ_ Y).hom := by
+  rw [coinductionMate_apply]
+  calc
+    _ = 𝟙 _ ⊗≫ A ◁ η_ (ᘁA : C) A ▷ (ᘁB : C) ⊗≫ A ◁ ((ᘁA : C) ◁ f) ▷ (ᘁB : C) ⊗≫
+          ((A ⊗ (ᘁA : C)) ◁ Y ◁ ε_ (ᘁB : C) B ≫ ε_ (ᘁA : C) A ▷ (Y ⊗ 𝟙_ C)) ⊗≫ 𝟙 _ := by
+      monoidal
+    _ = 𝟙 _ ⊗≫ A ◁ η_ (ᘁA : C) A ▷ (ᘁB : C) ⊗≫
+          ((A ⊗ (ᘁA : C)) ◁ f ▷ (ᘁB : C) ≫ ε_ (ᘁA : C) A ▷ ((Y ⊗ B) ⊗ (ᘁB : C))) ⊗≫
+          Y ◁ ε_ (ᘁB : C) B ⊗≫ 𝟙 _ := by
+      rw [whisker_exchange]; monoidal
+    _ = 𝟙 _ ⊗≫ (A ◁ η_ (ᘁA : C) A ⊗≫ ε_ (ᘁA : C) A ▷ A) ▷ (ᘁB : C) ⊗≫ f ▷ (ᘁB : C) ⊗≫
+          Y ◁ ε_ (ᘁB : C) B ⊗≫ 𝟙 _ := by
       rw [whisker_exchange]; monoidal
     _ = _ := by rw [ExactPairing.coevaluation_evaluation'']; monoidal
 
