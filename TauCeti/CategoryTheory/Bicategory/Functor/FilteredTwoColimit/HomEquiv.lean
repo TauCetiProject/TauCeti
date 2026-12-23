@@ -56,6 +56,14 @@ def homDiagram : StructuredArrow (X.stage, Y.stage) (Functor.diag J) ⥤ Type v'
     ext φ
     exact (pushHom_pushHom φ _ _ _ _ _ _ _ _ _ _).symm
 
+/-- `homDiagram` acts on a morphism of cospans by pushing forward along its map of tips. -/
+theorem homDiagram_map_apply {s t : StructuredArrow (X.stage, Y.stage) (Functor.diag J)}
+    (f : s ⟶ t)
+    (φ : (F.map s.hom.1.toLoc).toFunctor.obj X.obj ⟶ (F.map s.hom.2.toLoc).toFunctor.obj Y.obj) :
+    (homDiagram X Y).map f φ = pushHom φ f.right t.hom.1 t.hom.2
+      (congrArg Prod.fst (StructuredArrow.w f)) (congrArg Prod.snd (StructuredArrow.w f)) :=
+  (rfl)
+
 variable [IsFilteredOrEmpty J]
 
 /-- The morphisms at the stages, as a cocone on `homDiagram X Y` with point `X ⟶ Y`. -/
@@ -88,9 +96,10 @@ variable {X Y}
 
 /-- `homEquiv` sends a morphism given at a stage to its class in the colimit. -/
 @[simp]
-theorem homEquiv_homMk (s : StructuredArrow (X.stage, Y.stage) (Functor.diag J))
-    (φ : (F.map s.hom.1.toLoc).toFunctor.obj X.obj ⟶ (F.map s.hom.2.toLoc).toFunctor.obj Y.obj) :
-    homEquiv X Y (homMk s.hom.1 s.hom.2 φ) = (homDiagram X Y).ιColimitType s φ :=
+theorem homEquiv_homMk {k : J} (a : X.stage ⟶ k) (b : Y.stage ⟶ k)
+    (φ : (F.map a.toLoc).toFunctor.obj X.obj ⟶ (F.map b.toLoc).toFunctor.obj Y.obj) :
+    homEquiv X Y (homMk a b φ) = (homDiagram X Y).ιColimitType (StructuredArrow.mk (Y := k)
+      ((a, b) : (X.stage, Y.stage) ⟶ (Functor.diag J).obj _)) φ :=
   liftHom_homMk _ _ _ _ _
 
 /-- The inverse of `homEquiv` sends the class of a morphism at the tip of a cospan to the morphism
