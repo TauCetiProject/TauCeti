@@ -31,14 +31,38 @@ of `σ` is the map through which the factor indexed by `σ` sees `K_v`.
 
 * `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_algebraMap`: if `σ` induces `v`, then
   `extensionEmbeddingOf v σ` extends `σ`.
+* `NumberField.InfinitePlace.Completion.isometry_extensionEmbeddingOf`: it is an isometry.
 * `NumberField.InfinitePlace.Completion.eq_extensionEmbeddingOf`: it is the unique continuous ring
   homomorphism `K_v →+* ℂ` extending `σ`.
 * `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_conjugate`: the extension of the
   conjugate embedding is the conjugate of the extension.
+* `NumberField.InfinitePlace.eq_embedding_of_isReal`: a real place is induced by its embedding
+  alone.
 -/
 
 public section
 noncomputable section
+
+namespace NumberField.InfinitePlace
+
+variable {K : Type*} [Field K]
+
+/-- At a real place `v`, the distinguished embedding `v.embedding` is the only complex embedding
+inducing `v`. -/
+theorem eq_embedding_of_isReal {v : InfinitePlace K} (hv : v.IsReal) {σ : K →+* ℂ}
+    (h : mk σ = v) : σ = v.embedding := by
+  have hσ : ComplexEmbedding.IsReal σ := isReal_mk_iff.1 (h ▸ hv)
+  rcases mk_eq_iff.1 (h.trans (mk_embedding v).symm) with h' | h'
+  · exact h'
+  · rwa [ComplexEmbedding.isReal_iff.1 hσ] at h'
+
+/-- At a real place `v`, at most one complex embedding induces `v`. -/
+theorem subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsReal) :
+    Subsingleton {σ : K →+* ℂ // mk σ = v} :=
+  ⟨fun σ τ ↦ Subtype.ext <| (eq_embedding_of_isReal hv σ.property).trans
+    (eq_embedding_of_isReal hv τ.property).symm⟩
+
+end NumberField.InfinitePlace
 
 namespace NumberField.InfinitePlace.Completion
 
@@ -69,15 +93,26 @@ theorem extensionEmbeddingOf_of_ne {σ : K →+* ℂ} (h : σ ≠ v.embedding) :
     extensionEmbeddingOf v σ = (starRingEnd ℂ).comp (extensionEmbedding v) :=
   ite_eq_right h
 
+/-- The extension of an embedding is an isometry: `extensionEmbedding v` is one, and so is its
+complex conjugate. -/
+theorem isometry_extensionEmbeddingOf (σ : K →+* ℂ) : Isometry (extensionEmbeddingOf v σ) := by
+  by_cases h : σ = v.embedding
+  · rw [h, extensionEmbeddingOf_embedding]
+    exact isometry_extensionEmbedding v
+  · rw [extensionEmbeddingOf_of_ne v h]
+    exact Complex.isometry_conj.comp (isometry_extensionEmbedding v)
+
+/-- The extension of an embedding preserves the norm. -/
+@[simp]
+theorem norm_extensionEmbeddingOf (σ : K →+* ℂ) (z : v.Completion) :
+    ‖extensionEmbeddingOf v σ z‖ = ‖z‖ := by
+  simpa using (isometry_extensionEmbeddingOf v σ).norm_map_of_map_zero (map_zero _) z
+
 /-- The extension of an embedding is continuous. -/
 @[fun_prop, continuity]
 theorem continuous_extensionEmbeddingOf (σ : K →+* ℂ) :
-    Continuous (extensionEmbeddingOf v σ) := by
-  by_cases h : σ = v.embedding
-  · rw [h, extensionEmbeddingOf_embedding]
-    exact (isometry_extensionEmbedding v).continuous
-  · rw [extensionEmbeddingOf_of_ne v h]
-    exact Complex.continuous_conj.comp (isometry_extensionEmbedding v).continuous
+    Continuous (extensionEmbeddingOf v σ) :=
+  (isometry_extensionEmbeddingOf v σ).continuous
 
 variable {v}
 

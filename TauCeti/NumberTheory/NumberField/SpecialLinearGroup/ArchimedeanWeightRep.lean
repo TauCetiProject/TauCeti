@@ -8,6 +8,8 @@ module
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Embedding
 public import TauCeti.NumberTheory.NumberField.SpecialLinearGroup.WeightRep
+public import TauCeti.RepresentationTheory.Tensor.Pi.External
+import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.Sigma
 
 /-!
@@ -39,14 +41,20 @@ cohomology of the arithmetic quotient with coefficients in `V_κ`.
 ## Main definitions
 
 * `TauCeti.archimedeanEmbedding n F`: the diagonal embedding `SL_n(F) → ∏_v SL_n(F_v)`.
-* `TauCeti.completionStdRep v σ`: `SL₂(F_v)` acting on `ℂ²` through the extension of `σ` to `F_v`.
-* `TauCeti.placeWeightRep v t`: the factor `⨂_{σ ↦ v} Sym^{t_σ}(ℂ²)` at `v`, a representation of
-  `SL₂(F_v)`.
+* `NumberField.InfinitePlace.completionStdRep v σ`: `SL₂(F_v)` acting on `ℂ²` through the
+  extension of `σ` to `F_v`.
+* `NumberField.InfinitePlace.placeWeightRep v t`: the factor `⨂_{σ ↦ v} Sym^{t_σ}(ℂ²)` at `v`, a
+  representation of `SL₂(F_v)`.
 * `TauCeti.archimedeanWeightRep F t`: the representation `⨂_v ⨂_{σ ↦ v} Sym^{t_σ}(ℂ²)` of
-  `∏_v SL₂(F_v)`; at the embedding tuple of `κ` it is `V_κ`.
+  `∏_v SL₂(F_v)`, the external tensor product of the factors; at the embedding tuple of `κ` it is
+  `V_κ`.
 
 ## Main results
 
+* `NumberField.InfinitePlace.placeWeightRepEquivOfIsReal`: at a real place the factor is the
+  single symmetric power `Sym^{t_σ}(ℂ²)` for `σ = v.embedding`.
+* `NumberField.InfinitePlace.finrank_placeWeightRep`: the factor at `v` has dimension
+  `∏_{σ ↦ v} (t_σ + 1)`.
 * `TauCeti.completionStdRep_archimedeanEmbedding`: on the image of `SL₂(𝓞_F)`, the standard
   representation through the extension of `σ` is the standard representation through `σ`.
 * `TauCeti.weightRepIsoRes`: `weightRep Γ t` is isomorphic to the restriction of
@@ -89,7 +97,15 @@ theorem coe_archimedeanEmbedding_apply {n : Type*} [Fintype n] [DecidableEq n]
       algebraMap F v.Completion ((g : Matrix n n F) i j) :=
   (rfl)
 
+end TauCeti
+
 /-! ### The factor at an infinite place -/
+
+namespace NumberField.InfinitePlace
+
+open TauCeti
+
+variable {F : Type*} [Field F]
 
 /-- The standard representation on `ℂ²` of `SL₂(F_v)` through the complex embedding `σ`: a matrix
 acts by the matrix obtained by applying the extension of `σ` to `F_v` to its entries. This is
@@ -108,24 +124,13 @@ theorem coe_completionStdRep_apply (v : InfinitePlace F) (σ : F →+* ℂ) (g :
       Completion.extensionEmbeddingOf v σ ((g : Matrix (Fin 2) (Fin 2) v.Completion) i j) :=
   (rfl)
 
-/-- **The extension of `σ` restricts to `σ`.** For a subgroup `Γ ≤ SL₂(𝓞_F)` and a complex
-embedding `σ` inducing `v`, the standard representation of `SL₂(F_v)` through the extension of `σ`,
-evaluated at the component at `v` of the diagonal image of `γ ∈ Γ`, is the standard representation
-of `Γ` through `σ`. -/
-theorem completionStdRep_archimedeanEmbedding {Γ : Subgroup SL(2, 𝓞 F)} {v : InfinitePlace F}
-    {σ : F →+* ℂ} (h : mk σ = v) (γ : Γ) :
-    completionStdRep v σ
-        (archimedeanEmbedding (Fin 2) F (SpecialLinearGroup.map (algebraMap (𝓞 F) F) γ) v) =
-      embeddingStdRep σ Γ γ := by
-  ext i j
-  simp [Completion.extensionEmbeddingOf_algebraMap h]
-
 /-- The factor of the algebraic coefficient system of weight `t` at the infinite place `v`: the
 representation `⨂_{σ ↦ v} Sym^{t_σ}(ℂ²)` of `SL₂(F_v)`, a tensor product over the complex
 embeddings `σ` inducing `v`, on whose factor at `σ` the group acts through the extension of `σ` to
-`F_v`. At a real place it is `Sym^{t_σ}(ℂ²)` for the one embedding `σ` of `v`; at a complex place
-it is `Sym^{t_σ}(ℂ²) ⊗ conj Sym^{t_τ}(ℂ²)` for the conjugate pair `σ, τ = conj σ` of embeddings
-of `v` (`NumberField.InfinitePlace.Completion.extensionEmbeddingOf_conjugate`). -/
+`F_v`. At a real place it is `Sym^{t_σ}(ℂ²)` for the one embedding `σ` of `v`
+(`NumberField.InfinitePlace.placeWeightRepEquivOfIsReal`); at a complex place it is
+`Sym^{t_σ}(ℂ²) ⊗ conj Sym^{t_τ}(ℂ²)` for the conjugate pair `σ, τ = conj σ` of embeddings of `v`
+(`NumberField.InfinitePlace.Completion.extensionEmbeddingOf_conjugate`). -/
 @[expose]
 noncomputable def placeWeightRep (v : InfinitePlace F) (t : (F →+* ℂ) → ℕ) :
     Rep ℂ SL(2, v.Completion) :=
@@ -144,20 +149,81 @@ theorem placeWeightRep_ρ_apply_tprod (v : InfinitePlace F) (t : (F →+* ℂ) �
         symPowerRep ℂ 2 (t σ) (completionStdRep v σ g) (w σ) :=
   Representation.piTensorProduct_apply_tprod _ g w
 
+/-- The factor at `v` has dimension `∏_{σ ↦ v} (t_σ + 1)`. -/
+@[simp]
+theorem finrank_placeWeightRep (v : InfinitePlace F) (t : (F →+* ℂ) → ℕ)
+    [Fintype {σ : F →+* ℂ // mk σ = v}] :
+    Module.finrank ℂ (placeWeightRep v t) = ∏ σ : {σ : F →+* ℂ // mk σ = v}, (t σ + 1) := by
+  -- the carrier of `placeWeightRep v t` is by definition a tensor product of symmetric powers
+  change Module.finrank ℂ (⨂[ℂ] σ : {σ : F →+* ℂ // mk σ = v}, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) = _
+  simp [SymmetricPower.finrank_eq, Nat.multichoose_two]
+
+/-- **The factor at a real place.** At a real place `v`, the factor `placeWeightRep v t` is the
+symmetric power `Sym^{t_σ}(ℂ²)` for the one embedding `σ = v.embedding` inducing `v`, on which
+`SL₂(F_v)` acts through the extension of `σ`, that is through `extensionEmbedding v`
+(`NumberField.InfinitePlace.Completion.extensionEmbeddingOf_embedding`). -/
+noncomputable def placeWeightRepEquivOfIsReal {v : InfinitePlace F} (hv : v.IsReal)
+    (t : (F →+* ℂ) → ℕ) :
+    (placeWeightRep v t).ρ.Equiv
+      ((symPowerRep ℂ 2 (t v.embedding)).comp (completionStdRep v v.embedding)) :=
+  haveI := subsingleton_of_isReal hv
+  -- `placeWeightRep v t` is by definition `Rep.of` of the factorwise action on the tensor
+  -- product; build the equivalence on that representation, where the pure-tensor lemmas apply
+  (.mk (PiTensorProduct.subsingletonEquiv
+      (s := fun σ : {σ : F →+* ℂ // mk σ = v} ↦ Sym[ℂ]^(t σ) (Fin 2 → ℂ))
+      ⟨v.embedding, mk_embedding v⟩) fun g ↦
+      PiTensorProduct.ext <| MultilinearMap.ext fun w ↦ by
+        simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+          LinearEquiv.coe_toLinearMap, Representation.piTensorProduct_apply_tprod,
+          PiTensorProduct.subsingletonEquiv_apply_tprod, MonoidHom.comp_apply] :
+    (Representation.piTensorProduct fun σ : {σ : F →+* ℂ // mk σ = v} ↦
+      (symPowerRep ℂ 2 (t σ)).comp (completionStdRep v σ)).Equiv
+      ((symPowerRep ℂ 2 (t v.embedding)).comp (completionStdRep v v.embedding)))
+
+/-- The equivalence at a real place sends a pure tensor `⨂_σ w_σ`, with the single index
+`σ = v.embedding`, to `w_σ`. -/
+@[simp]
+theorem placeWeightRepEquivOfIsReal_tprod {v : InfinitePlace F} (hv : v.IsReal)
+    (t : (F →+* ℂ) → ℕ) (w : ∀ σ : {σ : F →+* ℂ // mk σ = v}, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) :
+    placeWeightRepEquivOfIsReal hv t (PiTensorProduct.tprod ℂ w) =
+      w ⟨v.embedding, mk_embedding v⟩ := by
+  have := subsingleton_of_isReal hv
+  -- `Representation.Equiv.mk e _` applies `e` by definition
+  rw [placeWeightRepEquivOfIsReal]
+  exact PiTensorProduct.subsingletonEquiv_apply_tprod _ w
+
+end NumberField.InfinitePlace
+
 /-! ### The coefficient system as a representation of `∏_v SL₂(F_v)` -/
+
+namespace TauCeti
+
+variable {F : Type*} [Field F]
+
+/-- **The extension of `σ` restricts to `σ`.** For a subgroup `Γ ≤ SL₂(𝓞_F)` and a complex
+embedding `σ` inducing `v`, the standard representation of `SL₂(F_v)` through the extension of `σ`,
+evaluated at the component at `v` of the diagonal image of `γ ∈ Γ`, is the standard representation
+of `Γ` through `σ`. -/
+theorem completionStdRep_archimedeanEmbedding {Γ : Subgroup SL(2, 𝓞 F)} {v : InfinitePlace F}
+    {σ : F →+* ℂ} (h : mk σ = v) (γ : Γ) :
+    completionStdRep v σ
+        (archimedeanEmbedding (Fin 2) F (SpecialLinearGroup.map (algebraMap (𝓞 F) F) γ) v) =
+      embeddingStdRep σ Γ γ := by
+  ext i j
+  simp [Completion.extensionEmbeddingOf_algebraMap h]
 
 variable (F) in
 /-- The algebraic coefficient system `V_t = ⨂_v ⨂_{σ ↦ v} Sym^{t_σ}(ℂ²)` of weight `t` as a
-representation of the archimedean group `∏_v SL₂(F_v)`, which acts on the factor at the infinite
-place `v` through its component at `v` (`TauCeti.placeWeightRep`). At the embedding tuple of an
-archimedean weight `κ` this is
+representation of the archimedean group `∏_v SL₂(F_v)`: the external tensor product of the factors
+`NumberField.InfinitePlace.placeWeightRep v t`, on each of which the group acts through its
+component at `v`. At the embedding tuple of an archimedean weight `κ` this is
 `V_κ = ⨂_{v real} Sym^{κ_v - 2}(ℂ²) ⊗ ⨂_{v complex} (Sym^{n_v}(ℂ²) ⊗ conj Sym^{n_v}(ℂ²))`, with
 `n_v = κ_v / 2 - 1`. -/
 @[expose]
 noncomputable def archimedeanWeightRep (t : (F →+* ℂ) → ℕ) :
     Rep ℂ (∀ v : InfinitePlace F, SL(2, v.Completion)) :=
   Rep.of (X := ⨂[ℂ] v : InfinitePlace F, placeWeightRep v t)
-    (Representation.piTensorProduct fun v ↦ (placeWeightRep v t).ρ.comp (Pi.evalMonoidHom _ v))
+    (Representation.piExternalTensor fun v ↦ (placeWeightRep v t).ρ)
 
 /-- An element `g` of `∏_v SL₂(F_v)` acts on a pure tensor `⨂_v w_v` by its components:
 `⨂_v g_v w_v`. -/
@@ -167,7 +233,25 @@ theorem archimedeanWeightRep_ρ_apply_tprod (t : (F →+* ℂ) → ℕ)
     (w : ∀ v : InfinitePlace F, placeWeightRep v t) :
     (archimedeanWeightRep F t).ρ g (PiTensorProduct.tprod ℂ w) =
       PiTensorProduct.tprod ℂ fun v ↦ (placeWeightRep v t).ρ (g v) (w v) :=
-  Representation.piTensorProduct_apply_tprod _ g w
+  Representation.piExternalTensor_apply_tprod _ g w
+
+/-- An element `g` of `∏_v SL₂(F_v)` acts on a tensor of pure tensors `⨂_v ⨂_{σ ↦ v} w_{v,σ}` by
+`⨂_v ⨂_{σ ↦ v} Sym^{t_σ}(σ(g_v)) w_{v,σ}`, where `σ(g_v)` applies the extension of `σ` to `F_v`
+to the entries of `g_v`. -/
+theorem archimedeanWeightRep_ρ_apply_tprod_tprod (t : (F →+* ℂ) → ℕ)
+    (g : ∀ v : InfinitePlace F, SL(2, v.Completion))
+    (w : ∀ v : InfinitePlace F, ∀ σ : {σ : F →+* ℂ // mk σ = v}, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) :
+    (archimedeanWeightRep F t).ρ g
+        (PiTensorProduct.tprod ℂ (s := fun v ↦ placeWeightRep v t) fun v ↦
+          PiTensorProduct.tprod ℂ (w v)) =
+      PiTensorProduct.tprod ℂ (s := fun v ↦ placeWeightRep v t) fun v ↦
+        PiTensorProduct.tprod ℂ fun σ : {σ : F →+* ℂ // mk σ = v} ↦
+          symPowerRep ℂ 2 (t σ) (completionStdRep v σ (g v)) (w v σ) :=
+  -- `rw`/`simp` cannot be used here: once `InfinitePlace.Completion` is unfolded, the goal is not
+  -- type-correct at instance transparency (`InfinitePlace F` is a `def` over a subtype), so the
+  -- two pure-tensor lemmas are chained by hand: first over the places, then inside each place
+  (archimedeanWeightRep_ρ_apply_tprod t g _).trans <| congrArg (PiTensorProduct.tprod ℂ) <|
+    funext fun v ↦ placeWeightRep_ρ_apply_tprod v t (g v) (w v)
 
 variable [NumberField F] (t : (F →+* ℂ) → ℕ)
 
@@ -188,10 +272,21 @@ theorem archimedeanWeightRepEquiv_tprod
     (w : ∀ v : InfinitePlace F, ∀ σ : {σ : F →+* ℂ // mk σ = v}, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) :
     archimedeanWeightRepEquiv t
         (PiTensorProduct.tprod ℂ fun v ↦ PiTensorProduct.tprod ℂ (w v)) =
-      PiTensorProduct.tprod ℂ fun σ ↦ w (mk σ) ⟨σ, rfl⟩ := by
-  -- the regrouping is the Sigma regrouping followed by reindexing along the fibres of `mk`
-  exact (congrArg (PiTensorProduct.reindex ℂ _ (Equiv.sigmaFiberEquiv mk))
+      PiTensorProduct.tprod ℂ fun σ ↦ w (mk σ) ⟨σ, rfl⟩ :=
+  -- the regrouping is by definition `sigmaEquiv` followed by reindexing along the fibres of `mk`
+  -- (`LinearEquiv.trans_apply` holds by `rfl`); as above, `rw` is unavailable, so the evaluation
+  -- lemmas of the two maps are chained by hand
+  (congrArg (PiTensorProduct.reindex ℂ _ (Equiv.sigmaFiberEquiv mk))
     (PiTensorProduct.sigmaEquiv_tprod (R := ℂ) w)).trans (PiTensorProduct.reindex_tprod _ _)
+
+/-- The inverse regrouping sends a pure tensor `⨂_σ w_σ` to the tensor of pure tensors
+`⨂_v ⨂_{σ ↦ v} w_σ`. -/
+@[simp]
+theorem archimedeanWeightRepEquiv_symm_tprod (w : ∀ σ : F →+* ℂ, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) :
+    (archimedeanWeightRepEquiv t).symm (PiTensorProduct.tprod ℂ w) =
+      PiTensorProduct.tprod ℂ (s := fun v ↦ placeWeightRep v t) fun v ↦
+        PiTensorProduct.tprod ℂ fun σ : {σ : F →+* ℂ // mk σ = v} ↦ w σ :=
+  (LinearEquiv.symm_apply_eq _).2 (archimedeanWeightRepEquiv_tprod t fun _ σ ↦ w σ).symm
 
 /-- The regrouping intertwines the action of the diagonal image of `γ ∈ Γ` on `V_t` with the
 action of `γ` on `weightRep Γ t`. -/
@@ -204,19 +299,27 @@ theorem archimedeanWeightRepEquiv_ρ_archimedeanEmbedding {Γ : Subgroup SL(2, �
         (archimedeanEmbedding (Fin 2) F (SpecialLinearGroup.map (algebraMap (𝓞 F) F) γ)) =
       (weightRep Γ t).ρ γ ∘ₗ (archimedeanWeightRepEquiv t).toLinearMap := by
     refine PiTensorProduct.ext_sigma_tprod fun w ↦ ?_
-    -- `γ` acts on each place factor, then on each embedding factor, through its image at `σ`
-    have hplace : (fun v ↦ (placeWeightRep v t).ρ (archimedeanEmbedding (Fin 2) F
-          (SpecialLinearGroup.map (algebraMap (𝓞 F) F) γ) v) (PiTensorProduct.tprod ℂ (w v))) =
-        fun v ↦ PiTensorProduct.tprod ℂ fun σ : {σ : F →+* ℂ // mk σ = v} ↦
-          symPowerRep ℂ 2 (t σ) (embeddingStdRep σ Γ γ) (w v σ) :=
-      funext fun v ↦ (placeWeightRep_ρ_apply_tprod v t _ (w v)).trans <|
-        congrArg (PiTensorProduct.tprod ℂ) <| funext fun σ ↦ by
-          rw [completionStdRep_archimedeanEmbedding σ.property]
-    exact ((congrArg (archimedeanWeightRepEquiv t)
-      ((archimedeanWeightRep_ρ_apply_tprod t _ _).trans (congrArg _ hplace))).trans
-        (archimedeanWeightRepEquiv_tprod t _)).trans
-      ((weightRep_ρ_apply_tprod Γ t γ _).symm.trans
-        (congrArg ((weightRep Γ t).ρ γ) (archimedeanWeightRepEquiv_tprod t w).symm))
+    -- both sides are pure tensors over the embeddings `σ`; `γ` acts on the factor at `σ` through
+    -- the extension of `σ` to `F_{mk σ}`, which restricts to `σ` on the image of `SL₂(𝓞_F)`
+    -- (`completionStdRep_archimedeanEmbedding`); as above, the evaluation lemmas are chained by
+    -- hand because `rw` is unavailable
+    -- the action of the diagonal image of `γ`, then the regrouping
+    have h₁ : archimedeanWeightRepEquiv t ((archimedeanWeightRep F t).ρ
+          (archimedeanEmbedding (Fin 2) F (SpecialLinearGroup.map (algebraMap (𝓞 F) F) γ))
+          (PiTensorProduct.tprod ℂ fun v ↦ PiTensorProduct.tprod ℂ (w v))) =
+        PiTensorProduct.tprod ℂ fun σ : F →+* ℂ ↦ symPowerRep ℂ 2 (t σ)
+          (completionStdRep (mk σ) σ (archimedeanEmbedding (Fin 2) F
+            (SpecialLinearGroup.map (algebraMap (𝓞 F) F) γ) (mk σ))) (w (mk σ) ⟨σ, rfl⟩) :=
+      (congrArg _ (archimedeanWeightRep_ρ_apply_tprod_tprod t _ w)).trans
+        (archimedeanWeightRepEquiv_tprod t _)
+    -- the regrouping, then the action of `γ`
+    have h₂ : (weightRep Γ t).ρ γ (archimedeanWeightRepEquiv t
+          (PiTensorProduct.tprod ℂ fun v ↦ PiTensorProduct.tprod ℂ (w v))) =
+        PiTensorProduct.tprod ℂ fun σ : F →+* ℂ ↦
+          symPowerRep ℂ 2 (t σ) (embeddingStdRep σ Γ γ) (w (mk σ) ⟨σ, rfl⟩) :=
+      (congrArg _ (archimedeanWeightRepEquiv_tprod t w)).trans (weightRep_ρ_apply_tprod Γ t γ _)
+    refine h₁.trans (Eq.trans ?_ h₂.symm)
+    exact congrArg _ <| funext fun σ ↦ by rw [completionStdRep_archimedeanEmbedding rfl]
   exact LinearMap.congr_fun H x
 
 /-- **The coefficient system on `Γ` is the restriction of `V_t`.** For a subgroup
@@ -233,21 +336,45 @@ noncomputable def weightRepIsoRes (Γ : Subgroup SL(2, 𝓞 F)) :
   (Rep.mkIso (Representation.Equiv.mk (archimedeanWeightRepEquiv t) fun γ ↦
     LinearMap.ext fun x ↦ archimedeanWeightRepEquiv_ρ_archimedeanEmbedding t γ x)).symm
 
+/-- The isomorphism `TauCeti.weightRepIsoRes` is the inverse regrouping. -/
+theorem weightRepIsoRes_hom_hom_apply (Γ : Subgroup SL(2, 𝓞 F)) (x : weightRep Γ t) :
+    (weightRepIsoRes t Γ).hom.hom x = (archimedeanWeightRepEquiv t).symm x :=
+  -- the forward map of the inverse of `Rep.mkIso e` is `e.symm`
+  Rep.mkIso_inv_hom_apply _ x
+
+/-- The inverse of `TauCeti.weightRepIsoRes` is the regrouping. -/
+theorem weightRepIsoRes_inv_hom_apply (Γ : Subgroup SL(2, 𝓞 F))
+    (x : archimedeanWeightRep F t) :
+    (weightRepIsoRes t Γ).inv.hom x = archimedeanWeightRepEquiv t x :=
+  -- the inverse of the inverse of `Rep.mkIso e` is `Rep.mkIso e`, which applies `e`
+  Rep.mkIso_hom_hom_apply _ x
+
 /-- The isomorphism `TauCeti.weightRepIsoRes` sends a pure tensor `⨂_σ w_σ` of `weightRep Γ t` to
 the tensor of pure tensors `⨂_v ⨂_{σ ↦ v} w_σ`. -/
+@[simp]
 theorem weightRepIsoRes_hom_hom_tprod (Γ : Subgroup SL(2, 𝓞 F))
     (w : ∀ σ : F →+* ℂ, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) :
     (weightRepIsoRes t Γ).hom.hom (PiTensorProduct.tprod ℂ w) =
       PiTensorProduct.tprod ℂ (s := fun v ↦ placeWeightRep v t) fun v ↦
-        PiTensorProduct.tprod ℂ fun σ : {σ : F →+* ℂ // mk σ = v} ↦ w σ := by
-  refine (archimedeanWeightRepEquiv t).symm_apply_eq.2 ?_
-  rw [archimedeanWeightRepEquiv_tprod]
+        PiTensorProduct.tprod ℂ fun σ : {σ : F →+* ℂ // mk σ = v} ↦ w σ :=
+  (weightRepIsoRes_hom_hom_apply t Γ _).trans (archimedeanWeightRepEquiv_symm_tprod t w)
+
+/-- The inverse of `TauCeti.weightRepIsoRes` sends a tensor of pure tensors
+`⨂_v ⨂_{σ ↦ v} w_{v,σ}` to the pure tensor `⨂_σ w_{mk σ, σ}`. -/
+@[simp]
+theorem weightRepIsoRes_inv_hom_tprod (Γ : Subgroup SL(2, 𝓞 F))
+    (w : ∀ v : InfinitePlace F, ∀ σ : {σ : F →+* ℂ // mk σ = v}, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) :
+    (weightRepIsoRes t Γ).inv.hom
+        (PiTensorProduct.tprod ℂ (s := fun v ↦ placeWeightRep v t) fun v ↦
+          PiTensorProduct.tprod ℂ (w v)) =
+      PiTensorProduct.tprod ℂ fun σ ↦ w (mk σ) ⟨σ, rfl⟩ :=
+  (weightRepIsoRes_inv_hom_apply t Γ _).trans (archimedeanWeightRepEquiv_tprod t w)
 
 /-- The coefficient system `V_t` of `∏_v SL₂(F_v)` has dimension `∏_σ (t_σ + 1)`. -/
 @[simp]
 theorem finrank_archimedeanWeightRep :
-    Module.finrank ℂ (archimedeanWeightRep F t) = ∏ σ, (t σ + 1) := by
+    Module.finrank ℂ (archimedeanWeightRep F t) = ∏ σ, (t σ + 1) :=
   -- the regrouped space is the carrier of `weightRep Γ t` for any `Γ`, say `Γ = ⊤`
-  exact (archimedeanWeightRepEquiv t).finrank_eq.trans (finrank_weightRep ⊤ t)
+  (archimedeanWeightRepEquiv t).finrank_eq.trans (finrank_weightRep ⊤ t)
 
 end TauCeti
