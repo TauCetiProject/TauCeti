@@ -204,11 +204,13 @@ theorem stableDifference_eq_smul_iff {N : ℕ} (hN : n ≤ N) {q : R} {t : Rˣ} 
           algebraMap (MvPolynomial (Fin N) R) _
             (stableSymmetricProj R n N f : MvPolynomial (Fin N) R) := by
   refine ⟨difference_one_stableSymmetricProj_of_stableDifference_eq_smul N, fun h ↦ ?_⟩
-  -- Cancel the multiple of `f_N` and the factor `t^N`, then lift from the members in `N` variables.
-  rw [difference_one_stableSymmetricProj, map_add, add_mul, add_left_inj, map_mul, mul_assoc,
-    mul_right_inj' ((t.isUnit.pow N).map _).ne_zero, ← Algebra.smul_def, ← algebraMap.smul,
-    ← Submodule.coe_smul, ← map_smul] at h
-  exact stableSymmetricProj_injective hN (Subtype.ext (IsFractionRing.injective _ _ h))
+  -- Compare the members in `N` variables in the fraction field, after multiplying by `t^N`.
+  refine stableSymmetricProj_injective hN (Subtype.ext (IsFractionRing.injective _
+    (FractionRing (MvPolynomial (Fin N) R)) (mul_left_cancel₀
+      ((t.isUnit.pow N).map (algebraMap R (FractionRing (MvPolynomial (Fin N) R)))).ne_zero ?_)))
+  rw [difference_one_stableSymmetricProj, map_add, map_mul] at h
+  rw [map_smul, Submodule.coe_smul, algebraMap.smul, Algebra.smul_def]
+  linear_combination h
 
 /-! ### Triangularity on the monomial symmetric functions -/
 
@@ -220,13 +222,20 @@ private theorem stableMsymmBasis_repr_stableDifference_stableMsymm (q : R) (t : 
           (differenceEnd n q (t : R) 1 n) ⟨μ, by simpa using μ.card_parts_le⟩
             ⟨lam, by simpa using lam.card_parts_le⟩ -
         (∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1)) * Finsupp.single lam 1 μ := by
-  have hlam : msymmBasis (Fin n) R n ⟨lam, by simpa using lam.card_parts_le⟩ =
-      stableSymmetricProj R n n (stableMsymm R lam) := Subtype.ext (by simp)
-  rw [LinearMap.toMatrix_apply, hlam, ← stableMsymmBasis_repr_stableMsymm (R := R),
-    ← msymmBasis_repr_stableSymmetricProj (d := n) _ ⟨μ, by simpa using μ.card_parts_le⟩,
-    ← msymmBasis_repr_stableSymmetricProj (d := n) _ ⟨μ, by simpa using μ.card_parts_le⟩,
-    stableSymmetricProj_stableDifference]
+  let lam' : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin n)} :=
+    ⟨lam, by simpa using lam.card_parts_le⟩
+  let μ' : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin n)} :=
+    ⟨μ, by simpa using μ.card_parts_le⟩
+  have hlam : msymmBasis (Fin n) R n lam' = stableSymmetricProj R n n (stableMsymm R lam) :=
+    Subtype.ext (by simp [lam'])
+  -- The coordinates of a symmetric function are those of its member in `n` variables.
+  have hrepr (f : stableSymmetricSubmodule R n) :
+      (stableMsymmBasis R n).repr f μ =
+        (msymmBasis (Fin n) R n).repr (stableSymmetricProj R n n f) μ' :=
+    (msymmBasis_repr_stableSymmetricProj f μ').symm
+  rw [hrepr, stableSymmetricProj_stableDifference, LinearMap.toMatrix_apply, hlam]
   simp only [map_sub, map_smul, sub_apply, smul_apply, smul_eq_mul]
+  rw [msymmBasis_repr_stableSymmetricProj, stableMsymmBasis_repr_stableMsymm]
 
 /-- **Macdonald's operator `E` is triangular on the monomial symmetric functions**: `E m_λ` is a
 combination of the `m_μ` with `μ` dominated by `λ`. -/

@@ -277,12 +277,8 @@ theorem msymmBasis_repr_stableSymmetricProj {d : ℕ} (f : stableSymmetricSubmod
     (μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin d)}) :
     (msymmBasis (Fin d) R n).repr (stableSymmetricProj R n d f) μ =
       (stableMsymmBasis R n).repr f μ := by
-  have hf : stableSymmetricProj R n d f =
-      ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule ((stableMsymmBasis R n).repr f)⟩ := by
-    refine Subtype.ext ?_
-    conv_lhs => rw [← (stableMsymmBasis R n).sum_repr f]
-    simp
-  rw [hf, msymmBasis_repr_sum_smul_msymm]
+  rw [msymmBasis_repr_apply, coeff_stableSymmetricProj f _ (degree_partWeight μ.val μ.property),
+    weightPartition_partWeight]
 
 /-- **Changing the coefficients acts on the monomial coordinates by the ring homomorphism.** -/
 @[simp]
