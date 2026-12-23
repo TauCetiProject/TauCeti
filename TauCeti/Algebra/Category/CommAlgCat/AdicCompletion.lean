@@ -497,7 +497,7 @@ theorem adicCompletionTwistMap_of (x : A) :
 include hf in
 /-- If `f : A → A'` lies over `F`, then so does every ring map `A^∧ → A'^∧` sending the class of
 each `x` to the class of `f x`. -/
-theorem comp_algebraMap_of_apply_of
+theorem comp_algebraMap_of_apply_adicCompletionOf
     (g : (adicCompletion R I).obj A →+* (adicCompletion R' I').obj A')
     (hg : ∀ x : A, g (AdicCompletion.of (I.map (algebraMap R A)) A x) =
       AdicCompletion.of (I'.map (algebraMap R' A')) A' (f x)) :
@@ -511,7 +511,7 @@ theorem comp_algebraMap_of_apply_of
 theorem adicCompletionTwistMap_comp_algebraMap :
     (adicCompletionTwistMap hIF A A' f hf).comp (algebraMap R ((adicCompletion R I).obj A)) =
       (algebraMap R' ((adicCompletion R' I').obj A')).comp F :=
-  comp_algebraMap_of_apply_of A A' f hf _ (adicCompletionTwistMap_of hIF A A' f hf)
+  comp_algebraMap_of_apply_adicCompletionOf A A' f hf _ (adicCompletionTwistMap_of hIF A A' f hf)
 
 /-- `adicCompletionTwistMap` sends the image of `r : R` to the image of `F r`. -/
 @[simp]
@@ -538,7 +538,8 @@ theorem adicCompletionTwistMap_unique (hI : I.FG)
     (J := I'.map (algebraMap R' ((adicCompletion R' I').obj A'))) (hI.map _) ?_ ?_ ?_
   · rw [Ideal.map_algebraMap_map_algebraMap]
     exact I.map_le_comap_of_apply_algebraMap hIF g fun r ↦ by
-      rw [← RingHom.comp_apply, comp_algebraMap_of_apply_of A A' f hf g hg, RingHom.comp_apply]
+      rw [← RingHom.comp_apply, comp_algebraMap_of_apply_adicCompletionOf A A' f hf g hg,
+        RingHom.comp_apply]
   · rw [Ideal.map_algebraMap_map_algebraMap]
     exact I.map_le_comap_of_apply_algebraMap hIF _ (adicCompletionTwistMap_algebraMap hIF A A' f hf)
   · refine RingHom.ext fun x ↦ ?_
@@ -638,6 +639,9 @@ theorem adicCompletionTwist_id :
       (fun c ↦ by rw [NatTrans.id_app, CommRingCat.hom_id, RingHom.id_comp, RingHom.comp_id]) =
         𝟙 _ :=
   NatTrans.ext <| funext fun c ↦ CommRingCat.hom_ext <| by
+    simp only [adicCompletionTwist_app_hom, NatTrans.id_app, CommRingCat.hom_id]
+    -- The component `((𝟙 _).app c).hom` also occurs in the proof argument of
+    -- `adicCompletionTwistMap`, where `simp` does not rewrite it; it is `RingHom.id` by `rfl`.
     exact adicCompletionTwistMap_id (Θ.obj c)
 
 /-- For `s` over `F` and `t` over `G`, the extension of `s ≫ t` is the composite of the
@@ -653,8 +657,10 @@ theorem adicCompletionTwist_comp (hGI : I'.map G ≤ I'')
           ← RingHom.comp_assoc, ht, RingHom.comp_assoc]) =
       adicCompletionTwist hIF s hs ≫ adicCompletionTwist hGI t ht :=
   NatTrans.ext <| funext fun c ↦ CommRingCat.hom_ext <| by
-    rw [NatTrans.comp_app, CommRingCat.hom_comp, adicCompletionTwist_app_hom,
-      adicCompletionTwist_app_hom, adicCompletionTwist_app_hom]
+    simp only [NatTrans.comp_app, CommRingCat.hom_comp, adicCompletionTwist_app_hom]
+    -- As in `adicCompletionTwist_id`, `simp` leaves the component `((s ≫ t).app c).hom` in the
+    -- proof argument of `adicCompletionTwistMap`; it is `(t.app c).hom.comp (s.app c).hom`
+    -- by `rfl`.
     exact adicCompletionTwistMap_comp hIF (Θ.obj c) (Θ'.obj c) _ (hs c) hGI (Θ''.obj c) _ (ht c)
 
 end AdicCompletionTwist
