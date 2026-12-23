@@ -7,8 +7,10 @@ module
 
 public import TauCeti.GroupTheory.FiniteAbelian.PGroupClass
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.GroupTheory.FiniteAbelian.Duality
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Hall numbers of abelian groups: symmetry and associativity
@@ -30,8 +32,9 @@ cotype `μ` in the group of type `λ`. These numbers are the structure constants
 * `TauCeti.hallCoeff_comm`: `G^λ_{μν}(p) = G^λ_{νμ}(p)`.
 * `TauCeti.hallNumber_quotient_eq_natCard`, `TauCeti.hallNumber_addSubgroup_eq_natCard`: the
   correspondence theorems for Hall numbers. The Hall number of `G ⧸ K` counts the subgroups `L`
-  of `G` containing `K`, and that of a subgroup `L` counts the subgroups `K` of `G` contained in
-  `L`, with the conditions read off `G ⧸ L` and `L ⧸ K`.
+  of `G` containing `K`, with the conditions read off `G ⧸ L` and `L ⧸ K`, and that of a
+  subgroup `L` counts the subgroups `K` of `G` contained in `L`, with the conditions read off
+  `L ⧸ K` and `K`.
 * `TauCeti.finsum_hallNumber_quotient_eq_finsum_hallNumber`: for a finite `G`, both
   `∑_{K ≃ C} hallNumber (G ⧸ K) A B` and `∑_{G ⧸ L ≃ A} hallNumber L B C` count the chains
   `K ≤ L ≤ G` with `K ≃+ C`, `L ⧸ K ≃+ B` and `G ⧸ L ≃+ A`.
@@ -148,13 +151,10 @@ theorem hallNumber_quotient_eq_natCard {G : Type*} [AddCommGroup G] (A B : Type*
     fun L ↦ ?_).symm.trans (Equiv.subtypeSubtypeEquivSubtypeInter (K ≤ ·) _))
   have eQ : (G ⧸ K) ⧸ L.val.map (QuotientAddGroup.mk' K) ≃+ G ⧸ L.val :=
     QuotientAddGroup.quotientQuotientEquivQuotient K L.val L.property
-  -- The image of `L` in `G ⧸ K` is the range of `L → G ⧸ K`, whose kernel is `K` inside `L`.
+  -- The image of `L` in `G ⧸ K` is `L ⧸ K`, by the first isomorphism theorem for `L → G ⧸ K`.
   have eL : L.val.map (QuotientAddGroup.mk' K) ≃+ L.val ⧸ K.addSubgroupOf L.val :=
-    (AddEquiv.addSubgroupCongr (by rw [AddMonoidHom.range_comp, AddSubgroup.range_subtype])).trans
-      ((QuotientAddGroup.quotientKerEquivRange
-          ((QuotientAddGroup.mk' K).comp L.val.subtype)).symm.trans
-        (QuotientAddGroup.quotientAddEquivOfEq (by
-          rw [← AddMonoidHom.comap_ker, QuotientAddGroup.ker_mk', AddSubgroup.comap_subtype])))
+    AddEquiv.toMultiplicative.symm (Subgroup.quotientSubgroupOfMulEquivMap
+      (AddSubgroup.toSubgroup K) (AddSubgroup.toSubgroup L.val)).symm
   exact and_congr (Nonempty.congr eQ.trans eQ.symm.trans) (Nonempty.congr eL.trans eL.symm.trans)
 
 /-- **Correspondence theorem for Hall numbers of a subgroup.** The subgroups of `L` counted by
@@ -168,6 +168,7 @@ theorem hallNumber_addSubgroup_eq_natCard {G : Type*} [AddCommGroup G] (B C : Ty
   refine Nat.card_congr <| (((AddSubgroup.MapSubtype.orderIso L).symm.toEquiv.subtypeEquiv
     fun K ↦ ?_).symm.trans (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ L) _))
   have eK : K.val.addSubgroupOf L ≃+ K.val := AddSubgroup.addSubgroupOfEquivOfLe K.property
+  rw [OrderIso.coe_toEquiv, AddSubgroup.MapSubtype.orderIso_symm_apply]
   exact and_congr Iff.rfl (Nonempty.congr eK.trans eK.symm.trans)
 
 /-- **Associativity of Hall numbers**, for any finite commutative group `G`: both sides count
@@ -179,22 +180,15 @@ theorem finsum_hallNumber_quotient_eq_finsum_hallNumber {G : Type*} [AddCommGrou
       ∑ᶠ (L : AddSubgroup G) (_ : Nonempty ((G ⧸ L) ≃+ A)), hallNumber L B C := by
   classical
   have := Fintype.ofFinite (AddSubgroup G)
-  -- `R K L`: `K ≤ L ≤ G` is a chain of the prescribed types.
-  let R : AddSubgroup G → AddSubgroup G → Prop := fun K L ↦ K ≤ L ∧ Nonempty ((G ⧸ L) ≃+ A) ∧
-    Nonempty ((L ⧸ K.addSubgroupOf L) ≃+ B) ∧ Nonempty (K ≃+ C)
-  have hl (K : AddSubgroup G) : ∑ᶠ (_ : Nonempty (K ≃+ C)), hallNumber (G ⧸ K) A B =
-      ∑ L, if R K L then 1 else 0 := by
-    rw [finsum_eq_if, hallNumber_quotient_eq_natCard, Nat.card_eq_fintype_card,
-      Fintype.card_subtype, Finset.card_filter]
-    by_cases h : Nonempty (K ≃+ C) <;> simp [R, h]
-  have hr (L : AddSubgroup G) : ∑ᶠ (_ : Nonempty ((G ⧸ L) ≃+ A)), hallNumber L B C =
-      ∑ K, if R K L then 1 else 0 := by
-    rw [finsum_eq_if, hallNumber_addSubgroup_eq_natCard, Nat.card_eq_fintype_card,
-      Fintype.card_subtype, Finset.card_filter]
-    by_cases h : Nonempty ((G ⧸ L) ≃+ A) <;> simp [R, h]
-  rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simp_rw [hl, hr]
-  exact Finset.sum_comm
+  simp only [finsum_eq_sum_of_fintype, finsum_eq_if, ← Finset.sum_filter,
+    hallNumber_quotient_eq_natCard, hallNumber_addSubgroup_eq_natCard, Nat.card_eq_fintype_card,
+    Fintype.card_subtype]
+  -- Both sides count the pairs `K ≤ L` with `L ⧸ K ≃+ B`, with `K ≃+ C` and `G ⧸ L ≃+ A`.
+  convert Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+    (fun K L : AddSubgroup G ↦ K ≤ L ∧ Nonempty ((L ⧸ K.addSubgroupOf L) ≃+ B)) using 3 <;>
+    ext <;>
+    simp only [Finset.bipartiteAbove, Finset.bipartiteBelow, Finset.mem_filter,
+      Finset.mem_univ, true_and] <;> tauto
 
 /-- Macdonald's Hall number `G^λ_{μν}(p)`: the number of subgroups `H` of the standard
 representative of the class `λ` with `H` isomorphic to the representative of `ν` and quotient
@@ -243,17 +237,15 @@ private theorem sum_ite_hallCoeff {p : ℕ} (hp : p.Prime) (Q : Type*) [AddCommG
       Nat.card_congr eH.toEquiv, FinAbPGroupClass.card_toGroup, FinAbPGroupClass.card_toGroup,
       pow_add]
   have : Finite Q := Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ hp.ne_zero)
-  obtain ⟨⟨n, β₀⟩, ⟨e⟩⟩ :=
-    FinAbPGroupClass.exists_nonempty_addEquiv_toGroup hp Q (IsAddPGroup.of_card hcard)
+  obtain ⟨⟨n, β₀⟩, ⟨e⟩, huniq⟩ :=
+    FinAbPGroupClass.existsUnique_nonempty_addEquiv_toGroup hp Q (IsAddPGroup.of_card hcard)
   have hn : n = mu.1 + nu.1 := Nat.pow_right_injective hp.two_le <|
     (FinAbPGroupClass.card_toGroup p ⟨n, β₀⟩).symm.trans
       ((Nat.card_congr e.toEquiv).symm.trans hcard)
   subst hn
   have hiff (β : Nat.Partition (mu.1 + nu.1)) :
       Nonempty (Q ≃+ FinAbPGroupClass.toGroup p ⟨_, β⟩) ↔ β₀ = β :=
-    ⟨fun ⟨f⟩ ↦ sigma_mk_injective
-      ((FinAbPGroupClass.nonempty_addEquiv_toGroup_iff hp.one_lt).1 ⟨e.symm.trans f⟩),
-      fun hβ ↦ hβ ▸ ⟨e⟩⟩
+    ⟨fun hf ↦ sigma_mk_injective (huniq _ hf).symm, fun hβ ↦ hβ ▸ ⟨e⟩⟩
   simp_rw [hiff]
   simp
 
