@@ -65,9 +65,9 @@ ideal of the degree-zero part. -/
 def comapZero (p : HomogeneousSpectrum 𝒜) : PrimeSpectrum (𝒜 0) where
   asIdeal :=
     { carrier := {r | (r : R) ∈ p.asHomogeneousIdeal}
-      add_mem' hr hs := p.asHomogeneousIdeal.toIdeal.add_mem hr hs
-      zero_mem' := zero_mem p.asHomogeneousIdeal
-      smul_mem' r _ := p.asHomogeneousIdeal.toIdeal.mul_mem_left (r : R) }
+      add_mem' hr hs := by simpa using add_mem hr hs
+      zero_mem' := by simp
+      smul_mem' r _ hs := by simpa using p.asHomogeneousIdeal.toIdeal.mul_mem_left (r : R) hs }
   -- Membership of `r` in this ideal is by definition membership of `(r : R)` in `p`.
   isPrime := Ideal.isPrime_iff.2
     ⟨(Ideal.ne_top_iff_one _).2 fun h : ((1 : 𝒜 0) : R) ∈ p.asHomogeneousIdeal ↦ by simp at h,

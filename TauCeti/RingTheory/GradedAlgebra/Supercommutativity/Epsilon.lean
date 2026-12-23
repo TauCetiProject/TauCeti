@@ -101,7 +101,8 @@ theorem commute_of_mem_zero [IsEpsilonCommutative 𝒜 ε] {r : R} (hr : r ∈ �
 
 /-- The degree-zero part of an `ε`-commutative ring is commutative. -/
 instance isMulCommutative_zero [IsEpsilonCommutative 𝒜 ε] : IsMulCommutative (𝒜 0) :=
-  ⟨⟨fun r s ↦ Subtype.ext (commute_of_mem_zero 𝒜 (ε := ε) r.property (s : R))⟩⟩
+  ⟨⟨fun r s ↦ Subtype.ext <| by
+    simpa using (commute_of_mem_zero 𝒜 (ε := ε) r.property (s : R)).eq⟩⟩
 
 /-- In an `ε`-commutative ring, every homogeneous left ideal is two-sided. The analogue for the
 Koszul sign is `TauCeti.isTwoSided_span_of_mul_eq_negOnePow_smul_mul`. -/
