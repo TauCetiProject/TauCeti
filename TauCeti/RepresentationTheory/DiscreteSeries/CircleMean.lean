@@ -13,7 +13,6 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Circle.BigOperators
-import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.Prod.Basic

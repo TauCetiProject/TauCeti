@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
-import Mathlib.Analysis.Calculus.FDeriv.Add
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 
@@ -31,8 +30,8 @@ diagonal matrices near `1`.
 ## Implementation notes
 
 The corner factorization is the local block triangular factorization
-`TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup` for the constant signs `1`
-and the two-level order `i ↦ -ε i`, followed by splitting off the block diagonal part
+`TauCeti.DiscreteSeries.eventually_exists_lowerMask_mul_blockTriangularGroup` for the constant
+signs `1` and the two-level order `i ↦ -ε i`, followed by splitting off the block diagonal part
 `Matrix.compactPart ε` of the upper triangular factor.
 
 ## Provenance
@@ -69,7 +68,6 @@ private theorem isInCornerBlock_sub_compactPart {b : Matrix n n ℂ}
       · exact h
     simp [h_sign, hb (neg_lt_neg_iff.2 (Int.units_coe_lt_coe_iff.2 h_signs))]
 
-open scoped Matrix.Norms.L2Operator in
 /-- Each matrix `g` near `1` is `x' * a * x` with `a` block diagonal and in a given neighbourhood
 `P` of `1`, with `x - 1` in the upper right block (rows of sign `1`, columns of sign `-1`) and
 `x' - 1` in the lower left block. -/
@@ -78,43 +76,31 @@ theorem eventually_exists_eq_corner_mul_mul_corner (ε : n → ℤˣ) {P : Set (
     ∀ᶠ g : Matrix n n ℂ in 𝓝 1, ∃ x' a x : Matrix n n ℂ,
       Matrix.IsInCornerBlock (x' - 1) ε (-1) 1 ∧ a ∈ Fock.blockDiagonalSubalgebra ε ∧ a ∈ P ∧
         Matrix.IsInCornerBlock (x - 1) ε 1 (-1) ∧ g = x' * a * x := by
-  -- Factor `g = (1 + L Z) * b` with `L Z` strictly lower and `b` upper triangular for the
-  -- two-level order `-ε`; then `a` is the block diagonal part of `b` and `x = a⁻¹ * b`.
+  -- Factor `g = (1 + lowerMask 1 o Z) * b` with `b` upper triangular for the two-level order
+  -- `o = -ε`; then `a` is the block diagonal part of `b` and `x = a⁻¹ * b`.
   let o : n → ℤ := fun i ↦ -(ε i : ℤ)
-  let L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := (lowerMask 1 o).restrictScalars ℝ
   let D : Matrix n n ℂ →L[ℂ] Matrix n n ℂ := entryMask fun i j ↦ ε i = ε j
-  obtain ⟨ψ, ⟨hψ, hψ_one⟩, h_fac⟩ :=
-    exists_eventually_eq_mul_blockTriangularGroup 1 o L (E := fun Z ↦ 1 + Z)
-      (.const_add 1 (hasStrictFDerivAt_id 0)) (add_zero 1)
-      (fun _ ↦ by simp) fun Z ↦ by
-        ext i j
-        by_cases h : o j < o i <;> simp [L, h]
-  have h_cont : ContinuousAt (fun y ↦ D (1 + (1 - L) (ψ y))) 1 :=
-    D.continuous.continuousAt.comp (continuousAt_const.add
-      ((1 - L).continuous.continuousAt.comp hψ.continuousAt))
   have hD (m : Matrix n n ℂ) : D m = Matrix.compactPart ε m := by
     ext
     simp [D]
-  have h_one : D (1 + (1 - L) (ψ 1)) = 1 := by
-    rw [hψ_one, map_zero, add_zero, hD, Matrix.compactPart_one]
-  have h_near : ∀ᶠ y : Matrix n n ℂ in 𝓝 1,
-      D (1 + (1 - L) (ψ y)) ∈ P ∧ (D (1 + (1 - L) (ψ y))).det ≠ 0 := by
-    rw [ContinuousAt, h_one] at h_cont
-    exact h_cont.eventually (p := fun m ↦ m ∈ P ∧ m.det ≠ 0) (Filter.Eventually.and hP
-      ((continuous_id.matrix_det).continuousAt.eventually_ne (by simp)))
-  filter_upwards [h_fac, h_near] with y hy ⟨ha_near, ha_det⟩
-  obtain ⟨b, hb, hb_tri, -, -, hy_eq⟩ := hy (by simp)
+  have h_cont : Continuous fun Z ↦ D (1 + (Z - lowerMask 1 o Z)) := by fun_prop
+  have h_near : ∀ᶠ Z : Matrix n n ℂ in 𝓝 0,
+      D (1 + (Z - lowerMask 1 o Z)) ∈ P ∧ (D (1 + (Z - lowerMask 1 o Z))).det ≠ 0 :=
+    (h_cont.tendsto' 0 1 (by simp [hD])).eventually (p := fun m ↦ m ∈ P ∧ m.det ≠ 0)
+      (Filter.Eventually.and hP (continuous_id.matrix_det.continuousAt.eventually_ne (by simp)))
+  filter_upwards [eventually_exists_lowerMask_mul_blockTriangularGroup 1 o h_near] with y hy
+  obtain ⟨Z, ⟨ha_near, ha_det⟩, b, hb, hb_tri, -, hy_eq⟩ := hy (by simp)
   rw [← hb] at ha_near ha_det
   have ha_mem : D b ∈ Fock.blockDiagonalSubalgebra ε :=
     hD b ▸ Matrix.compactPart_mem_blockDiagonalSubalgebra ε _
   have h_upper : Matrix.IsInCornerBlock ((b : Matrix n n ℂ) - D b) ε 1 (-1) :=
     hD b ▸ isInCornerBlock_sub_compactPart (TauCeti.mem_blockTriangularGroup_iff.1 hb_tri)
-  refine ⟨1 + L (ψ y), D b, (D b)⁻¹ * b,
+  refine ⟨1 + lowerMask 1 o Z, D b, (D b)⁻¹ * b,
     Matrix.isInCornerBlock_iff.2 fun i j hij ↦ ?_, ha_mem, ha_near, ?_, ?_⟩
   · rw [add_sub_cancel_left]
     have h_not : ¬(o j < o i) := fun h ↦
       hij (by simpa using Int.units_coe_lt_coe_iff.1 (neg_lt_neg_iff.1 h))
-    simp [L, h_not]
+    simp [h_not]
   · have h_sub :
         (D b)⁻¹ * (b : Matrix n n ℂ) - 1 = (D b)⁻¹ * ((b : Matrix n n ℂ) - D b) * 1 := by
       rw [mul_one, mul_sub, nonsing_inv_mul _ ha_det.isUnit]

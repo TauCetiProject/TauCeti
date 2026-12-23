@@ -77,10 +77,12 @@ the same condition as `New.IsKDominant` of the source.
   vanish on `U(ε)^Φ`, and `holMinorsPi ε u` is holomorphic of weight `u` for a positive-first
   ordering `o` and weights `u` that are `K`-dominant for `o`.
 * `TauCeti.DiscreteSeries.holMinors_mul_mul_of_blockTriangular`,
+  `TauCeti.DiscreteSeries.analyticAt_holMinors_of_ne_zero`,
   `TauCeti.DiscreteSeries.analyticAt_holMinors`: `holMinors ε w (b' * y * b)` is
   `diagChar w b' * diagChar w b * holMinors ε w y` for `b'` lower and `b` upper triangular for a
   positive-first ordering `o` and `w` `K`-dominant for `o`, and `holMinors ε w` is analytic in the
-  entries at every point of `U(ε)`.
+  entries at every invertible matrix where its denominator is nonzero, in particular at every point
+  of `U(ε)`.
 
 ## References
 
@@ -525,20 +527,28 @@ theorem holMinors_mul_mul_of_blockTriangular {ε : n → ℤˣ} {o : n → ℤ} 
   ring
 
 omit [Fintype Φ] in
+/-- The model function `holMinors ε w`, as a function of the entries, is analytic at each
+invertible matrix `M` at which its denominator does not vanish. -/
+theorem analyticAt_holMinors_of_ne_zero {ε : n → ℤˣ} {w : n → ℤ} {M : Matrix n n ℂ}
+    (hM : M.det ≠ 0)
+    (h_den : M.principalMinorProd (fun i ↦ if ε i = 1 then 2 * ∑ j : n, |w j| else 0) ≠ 0) :
+    AnalyticAt ℂ (fun N : n → n → ℂ ↦ holMinors ε w (Matrix.of N)) (fun i j ↦ M i j) := by
+  have h_entry (a c : n) : AnalyticAt ℂ (fun N : n → n → ℂ ↦ Matrix.of N a c)
+      (fun i j ↦ M i j) :=
+    ContinuousLinearMap.analyticAt ((ContinuousLinearMap.proj c).comp
+      (ContinuousLinearMap.proj a : (n → n → ℂ) →L[ℂ] (n → ℂ))) _
+  simp only [holMinors_def]
+  exact (Matrix.analyticAt_principalMinorProd h_entry hM _).div
+    (Matrix.analyticAt_principalMinorProd h_entry hM _) h_den
+
+omit [Fintype Φ] in
 /-- The model function `holMinors ε w`, as a function of the entries, is analytic at each point of
 `U(ε)`, for every weight `w`: its denominator is a power of the principal minor on the signs `1`,
 nonzero on the group. -/
 theorem analyticAt_holMinors {ε : n → ℤˣ} (w : n → ℤ) (g : TauCeti.Fock.unitaryGroup ε) :
     AnalyticAt ℂ (fun M : n → n → ℂ ↦ holMinors ε w (Matrix.of M))
-      (fun i j ↦ ((g : GL n ℂ) : Matrix n n ℂ) i j) := by
-  have hg := Matrix.GeneralLinearGroup.det_ne_zero (g : GL n ℂ)
-  have h_entry (a c : n) : AnalyticAt ℂ (fun M : n → n → ℂ ↦ Matrix.of M a c)
       (fun i j ↦ ((g : GL n ℂ) : Matrix n n ℂ) i j) :=
-    ContinuousLinearMap.analyticAt ((ContinuousLinearMap.proj c).comp
-      (ContinuousLinearMap.proj a : (n → n → ℂ) →L[ℂ] (n → ℂ))) _
-  simp only [holMinors_def]
-  exact (Matrix.analyticAt_principalMinorProd h_entry hg _).div
-    (Matrix.analyticAt_principalMinorProd h_entry hg _)
+  analyticAt_holMinors_of_ne_zero (Matrix.GeneralLinearGroup.det_ne_zero (g : GL n ℂ))
     (principalMinorProd_ite_ne_zero ε g (by positivity))
 
 /-- **The model function is holomorphic.** For a positive-first ordering `o` and weights `u τ`
@@ -547,35 +557,27 @@ of weight `u`. -/
 theorem isHolOfWeight_holMinorsPi {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
     (ho : IsPosFirstOrder ε o) (hu : ∀ τ, TauCeti.IsKDominant ε o (u τ)) :
     IsHolOfWeight ε o u (holMinorsPi ε u) := by
-  -- `holMinorsPi` is the quotient of the products of minors of the globally dominant weights
-  -- `u + c` and `c`; their extensions are given by `isHolOfWeight_principalMinorProd`.
-  let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  obtain ⟨G₁, hG₁⟩ := isHolOfWeight_principalMinorProd (ε := ε) (ε' := 1) (u := u + c) ho.1
-    (fun τ ↦ (ho.isKDominant_shift (hu τ)).1) isUnit_one
-  obtain ⟨G₂, hG₂⟩ := isHolOfWeight_principalMinorProd (ε := ε) (ε' := 1) (u := c) ho.1
-    (fun τ ↦ (ho.isKDominant_shift (hu τ)).2) isUnit_one
-  refine ⟨G₁ / G₂, fun h b hmem ↦ ?_⟩
-  obtain ⟨h_an₁, h_eq₁⟩ := hG₁ h b hmem
-  obtain ⟨h_an₂, h_eq₂⟩ := hG₂ h b hmem
-  have hd (τ : Φ) : ∀ i, ((b τ : GL n ℂ) : Matrix n n ℂ) i i ≠ 0 :=
+  -- The extension is the product of the quotients `holMinors ε (u τ)` on matrices.
+  refine ⟨fun z ↦ ∏ τ, holMinors ε (u τ) (z τ), fun h b _ ↦ ?_⟩
+  have hb_tri (τ : Φ) := TauCeti.mem_blockTriangularGroup_iff.1 (b τ).property
+  have hb_diag (τ : Φ) : ∀ i, ((b τ : GL n ℂ) : Matrix n n ℂ) i i ≠ 0 :=
     TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) (b τ).property ho.1
-  have h_char_ne : ∏ τ, Matrix.diagChar (c τ) ((b τ : GL n ℂ) : Matrix n n ℂ) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun τ _ ↦ by
-      rw [Matrix.diagChar_def]
-      exact Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hd τ i)
-  have h_minors_ne : ∏ τ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) ≠ 0 :=
-    Finset.prod_ne_zero_iff.2 fun τ _ ↦ principalMinorProd_ite_ne_zero ε (h τ)
-      (mul_nonneg zero_le_two (Finset.sum_nonneg fun j _ ↦ abs_nonneg (u τ j)))
-  simp only [one_mul] at h_eq₁ h_eq₂
-  refine ⟨h_an₁.div h_an₂ (h_eq₂.trans_ne (mul_ne_zero h_char_ne h_minors_ne)), ?_⟩
-  have h_char (τ : Φ) : Matrix.diagChar ((u + c) τ) ((b τ : GL n ℂ) : Matrix n n ℂ) =
-      Matrix.diagChar (u τ) ((b τ : GL n ℂ) : Matrix n n ℂ) *
-        Matrix.diagChar (c τ) ((b τ : GL n ℂ) : Matrix n n ℂ) :=
-    Matrix.diagChar_add (hd τ)
-  rw [Pi.div_apply, h_eq₁, h_eq₂, holMinorsPi_eq_div]
-  simp only [h_char, Finset.prod_mul_distrib]
-  simp only [c, Pi.add_def] at h_char_ne h_minors_ne ⊢
-  field_simp
+  refine ⟨Finset.analyticAt_fun_prod _ fun τ _ ↦ ?_, ?_⟩
+  · refine (analyticAt_holMinors_of_ne_zero (ε := ε) (w := u τ) (M := ((h τ : GL n ℂ) :
+      Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) ?_ ?_).comp_of_eq
+      ((ContinuousLinearMap.proj τ : (Φ → n → n → ℂ) →L[ℂ] (n → n → ℂ)).analyticAt _) rfl
+    · rw [Matrix.det_mul]
+      exact mul_ne_zero (Matrix.GeneralLinearGroup.det_ne_zero _)
+        (Matrix.GeneralLinearGroup.det_ne_zero _)
+    · rw [(ho.isKDominant_shift (hu τ)).2.principalMinorProd_mul_right ho.1
+        (fun _ _ h ↦ absurd rfl h) (hb_tri τ) (hb_diag τ), Matrix.diagChar_def]
+      exact mul_ne_zero (principalMinorProd_ite_ne_zero ε (h τ) (by positivity))
+        (Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb_diag τ i))
+  · rw [holMinorsPi_def, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun τ _ ↦ ?_
+    simpa [Matrix.diagChar_one] using holMinors_mul_mul_of_blockTriangular ho (hu τ)
+      (b' := 1) Matrix.blockTriangular_one (by simp) (hb_tri τ) (hb_diag τ)
+      ((h τ : GL n ℂ) : Matrix n n ℂ)
 
 /-- Evaluating an extension witness `F'` of `IsHolOfWeight ε o u F ε'` at the identity triangular
 factor `b = 1` gives analyticity at `h` and `F' h = F h`. -/
