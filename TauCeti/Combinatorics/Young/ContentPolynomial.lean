@@ -95,7 +95,7 @@ cells `(i, j)`. -/
 @[simp]
 theorem eval_contentPolynomial (x : ℤ) :
     μ.contentPolynomial.eval x = ∏ c ∈ μ.cells, (x + cellContent c) := by
-  simp [contentPolynomial_def, eval_prod]
+  simp only [← coe_aeval_eq_eval, aeval_contentPolynomial, Int.cast_id]
 
 /-- The content polynomial is monic. -/
 theorem monic_contentPolynomial : μ.contentPolynomial.Monic :=
@@ -152,14 +152,22 @@ private theorem prod_hookLength_inv_ne_zero : (∏ c ∈ μ.cells, (μ.hookLengt
 theorem hookContentPolynomial_bot : (⊥ : YoungDiagram).hookContentPolynomial = 1 := by
   simp [hookContentPolynomial_def]
 
+/-- The value of the hook-content polynomial at an element `x` of a commutative `ℚ`-algebra is the
+product of `x + (j - i)` over the cells `(i, j)`, multiplied by the rational number inverse to the
+product of the hook lengths. -/
+@[simp]
+theorem aeval_hookContentPolynomial {A : Type*} [CommRing A] [Algebra ℚ A] (x : A) :
+    aeval x μ.hookContentPolynomial =
+      (∏ c ∈ μ.cells, (μ.hookLength c : ℚ))⁻¹ • ∏ c ∈ μ.cells, (x + cellContent c) := by
+  rw [hookContentPolynomial_def, map_contentPolynomial, map_mul, aeval_C, ← Algebra.smul_def]
+  simp
+
 /-- The value of the hook-content polynomial at an element `x` of a field containing `ℚ` is the
 product of `x + (j - i)` over the cells `(i, j)`, divided by the product of the hook lengths. -/
-@[simp]
-theorem aeval_hookContentPolynomial {K : Type*} [Field K] [Algebra ℚ K] (x : K) :
+theorem aeval_hookContentPolynomial_eq_div {K : Type*} [Field K] [Algebra ℚ K] (x : K) :
     aeval x μ.hookContentPolynomial =
       (∏ c ∈ μ.cells, (x + cellContent c)) / ∏ c ∈ μ.cells, (μ.hookLength c : K) := by
-  rw [hookContentPolynomial_def, map_contentPolynomial, div_eq_inv_mul]
-  simp
+  simp [Algebra.smul_def, div_eq_inv_mul]
 
 /-- The value of the hook-content polynomial at a rational number `x` is the product of
 `x + (j - i)` over the cells `(i, j)`, divided by the product of the hook lengths. -/
@@ -167,7 +175,7 @@ theorem aeval_hookContentPolynomial {K : Type*} [Field K] [Algebra ℚ K] (x : K
 theorem eval_hookContentPolynomial (x : ℚ) :
     μ.hookContentPolynomial.eval x =
       (∏ c ∈ μ.cells, (x + cellContent c)) / ∏ c ∈ μ.cells, (μ.hookLength c : ℚ) := by
-  rw [← coe_aeval_eq_eval, aeval_hookContentPolynomial]
+  rw [← coe_aeval_eq_eval, aeval_hookContentPolynomial_eq_div]
 
 /-- The degree of the hook-content polynomial is the number of cells. -/
 @[simp]

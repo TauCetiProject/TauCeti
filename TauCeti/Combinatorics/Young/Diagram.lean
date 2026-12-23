@@ -613,14 +613,12 @@ the product of `n` plus the content of the cell, taken in the ring. The factors 
 diagram has at most `n` rows, and otherwise both products vanish. -/
 theorem natCast_prod_cells_add_sub {R : Type*} [CommRing R] (μ : YoungDiagram) (n : ℕ) :
     ((∏ c ∈ μ.cells, (n + c.2 - c.1) : ℕ) : R) = ∏ c ∈ μ.cells, ((n : R) + cellContent c) := by
-  rcases le_or_gt (μ.colLen 0) n with hμ | hμ
-  · rw [Nat.cast_prod]
-    refine Finset.prod_congr rfl fun c hc => ?_
-    have := lt_colLen_zero_of_mem ((μ.mem_cells c).mp hc)
-    rw [Nat.cast_sub (by omega)]
-    simp [cellContent_def, add_sub_assoc]
-  · have h : (n, 0) ∈ μ.cells := μ.mem_iff_lt_colLen.mpr hμ
-    rw [Finset.prod_eq_zero h (by simp), Finset.prod_eq_zero h (by simp), Nat.cast_zero]
+  -- Read both products by columns, that is, by the rows of the transpose.
+  rw [← μ.transpose_transpose]
+  simp only [prod_cells_transpose μ.transpose, prod_cells_eq_prod_range _ le_rfl]
+  rw [Nat.cast_prod]
+  simp only [Prod.swap_prod_mk, ← Finset.prod_range_natCast_sub, Nat.cast_add, cellContent_mk,
+    Int.cast_sub, Int.cast_natCast, add_sub_assoc]
 
 /-- Swapping the two coordinates identifies the cells of the transpose `μᵗ` with the cells
 of `μ`. -/

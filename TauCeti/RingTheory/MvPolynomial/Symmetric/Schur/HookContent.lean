@@ -57,12 +57,15 @@ is injective, and from there to any commutative semiring by evaluation at `q`.
 
 * `TauCeti.aeval_pow_diagramSchurPoly_mul_prod_qInteger_hookLength`: **the hook-content
   formula** `s_μ(1, q, …, q^{n-1}) ∏_{c ∈ μ} [h(c)]_q = q^{n(μ)} ∏_{(i, j) ∈ μ} [n + j - i]_q`.
-* `TauCeti.aeval_one_diagramSchurPoly_mul_prod_hookLength_eq_aeval_contentPolynomial`: the formula
-  at `q = 1`, `s_μ(1, …, 1) ∏_{c ∈ μ} h(c) = c_μ(n)`, where `c_μ = ∏_{(i, j) ∈ μ} (X + j - i)` is
-  the content polynomial `YoungDiagram.contentPolynomial`.
-* `YoungDiagram.eval_natCast_hookContentPolynomial_eq_aeval_diagramSchurPoly`: `s_μ(1, …, 1)` in
+* `TauCeti.aeval_one_diagramSchurPoly_mul_prod_hookLength`: the formula at `q = 1`, in any
+  commutative semiring, `s_μ(1, …, 1) ∏_{c ∈ μ} h(c) = ∏_{(i, j) ∈ μ} (n + j - i)`.
+* `TauCeti.aeval_one_diagramSchurPoly_mul_prod_hookLength_eq_aeval_contentPolynomial`: the same in
+  any commutative ring, `s_μ(1, …, 1) ∏_{c ∈ μ} h(c) = c_μ(n)`, where
+  `c_μ = ∏_{(i, j) ∈ μ} (X + j - i)` is the content polynomial `YoungDiagram.contentPolynomial`.
+* `YoungDiagram.aeval_natCast_hookContentPolynomial_eq_aeval_diagramSchurPoly`: `s_μ(1, …, 1)` in
   `n` variables is the value at `n` of one polynomial with rational coefficients,
-  `YoungDiagram.hookContentPolynomial`.
+  `YoungDiagram.hookContentPolynomial`, in every commutative `ℚ`-algebra;
+  `YoungDiagram.eval_natCast_hookContentPolynomial_eq_aeval_diagramSchurPoly` is the case of `ℚ`.
 
 ## References
 
@@ -261,14 +264,25 @@ theorem aeval_one_diagramSchurPoly_mul_prod_hookLength_eq_aeval_contentPolynomia
 
 end TauCeti
 
+/-- The value of the hook-content polynomial of a Young diagram `μ` at a natural number `n`, in a
+commutative `ℚ`-algebra, is the value at `(1, …, 1)` of the Schur polynomial of `μ` in `n`
+variables. No bound on the number of rows is needed: when `μ` has more than `n` rows, both values
+are `0`. -/
+theorem YoungDiagram.aeval_natCast_hookContentPolynomial_eq_aeval_diagramSchurPoly (R : Type*)
+    {A : Type*} [CommSemiring R] [CommRing A] [Algebra ℚ A] [Algebra R A] (μ : YoungDiagram)
+    (n : ℕ) :
+    Polynomial.aeval (n : A) μ.hookContentPolynomial =
+      aeval (fun _ : Fin n => (1 : A)) (TauCeti.diagramSchurPoly n R μ) := by
+  have h : ∏ c ∈ μ.cells, (μ.hookLength c : ℚ) ≠ 0 := by exact_mod_cast μ.prod_hookLength_pos.ne'
+  rw [μ.aeval_hookContentPolynomial, inv_smul_eq_iff₀ h, ← μ.aeval_contentPolynomial,
+    ← TauCeti.aeval_one_diagramSchurPoly_mul_prod_hookLength_eq_aeval_contentPolynomial (R := R)]
+  simp [Algebra.smul_def, mul_comm]
+
 /-- The value of the hook-content polynomial of a Young diagram `μ` at a natural number `n` is the
-value at `(1, …, 1)` of the Schur polynomial of `μ` in `n` variables. No bound on the number of rows
-is needed: when `μ` has more than `n` rows, both values are `0`. -/
+value at `(1, …, 1)` of the Schur polynomial of `μ` in `n` variables, as rational numbers. -/
 theorem YoungDiagram.eval_natCast_hookContentPolynomial_eq_aeval_diagramSchurPoly (R : Type*)
     [CommSemiring R] [Algebra R ℚ] (μ : YoungDiagram) (n : ℕ) :
     μ.hookContentPolynomial.eval (n : ℚ) =
       aeval (fun _ : Fin n => (1 : ℚ)) (TauCeti.diagramSchurPoly n R μ) := by
-  have h : ∏ c ∈ μ.cells, (μ.hookLength c : ℚ) ≠ 0 := by exact_mod_cast μ.prod_hookLength_pos.ne'
-  rw [μ.eval_hookContentPolynomial, div_eq_iff h,
-    TauCeti.aeval_one_diagramSchurPoly_mul_prod_hookLength_eq_aeval_contentPolynomial,
-    μ.aeval_contentPolynomial]
+  rw [← Polynomial.coe_aeval_eq_eval,
+    μ.aeval_natCast_hookContentPolynomial_eq_aeval_diagramSchurPoly R]
