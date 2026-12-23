@@ -12,6 +12,8 @@ public import Mathlib.CategoryTheory.Category.Basic
 
 When a comparison map depends on a chosen composite and a proof of its factorization,
 associativity supplies the fourth factorization from the other three.
+Equality of composites over an intermediate object also implies equality after composing
+to the base.
 -/
 
 public section
@@ -24,5 +26,12 @@ lemma comp_eq_of_comp_eq {C : Type*} [Category C] {W X Y Z : C}
     {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {fg : W ⟶ Y} {gh : X ⟶ Z} {fgh : W ⟶ Z}
     (hfg : f ≫ g = fg) (hgh : g ≫ h = gh) (hfgh : fg ≫ h = fgh) : f ≫ gh = fgh := by
   rw [← hgh, ← assoc, hfg, hfgh]
+
+/-- An equality of composites remains valid after composing with the next map of a tower. -/
+theorem comp_eq_of_comp_eq_comp {C : Type*} [Category C] {A B S' T S : C}
+    {r : S' ⟶ T} {q : T ⟶ S} {p : S' ⟶ S} {c : A ⟶ S'} {x : A ⟶ B}
+    {f : B ⟶ S'} (hq : r ≫ q = p) (h : c ≫ r = x ≫ f ≫ r) :
+    c ≫ p = x ≫ f ≫ p := by
+  simpa only [assoc, hq] using congrArg (fun z ↦ z ≫ q) h
 
 end CategoryTheory.Category

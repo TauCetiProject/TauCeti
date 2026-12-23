@@ -22,8 +22,8 @@ measure `μ` that is finite on compact sets.
 
 * `Subgroup.exists_isFundamentalDomain_mul_left`: a measurable fundamental domain for the left
   action of a discrete subgroup, for every measure.
-* `Subgroup.hasFundamentalDomain_mul_left`: the same in the form of the class
-  `HasFundamentalDomain Λ T μ`.
+* `Subgroup.hasFundamentalDomain_mul_left` and `AddSubgroup.hasAddFundamentalDomain_add_left`:
+  the same in the form of the class `HasFundamentalDomain Λ T μ` / `HasAddFundamentalDomain Λ T μ`.
 * `MonoidHom.hasFundamentalDomain_mul_left`: the same for a group acting by left multiplication
   through an injective homomorphism with discrete image.
 * `Subgroup.exists_isFundamentalDomain_measure_lt_top`: a measurable fundamental domain of finite
@@ -75,6 +75,34 @@ fundamental domain for its left action on `T`, for every measure: the class
 theorem hasFundamentalDomain_mul_left [MeasurableSpace T] [OpensMeasurableSpace T]
     (μ : Measure T) : HasFundamentalDomain Λ T μ :=
   ⟨(Λ.exists_isFundamentalDomain_mul_left μ).imp fun _ ↦ And.right⟩
+
+/-- A discrete additive subgroup `Λ` of a second countable locally compact Hausdorff additive group
+`T` has an additive fundamental domain for its left action on `T`, for every measure. -/
+theorem _root_.AddSubgroup.hasAddFundamentalDomain_add_left
+    {A : Type*} [AddGroup A] [TopologicalSpace A] [IsTopologicalAddGroup A] [LocallyCompactSpace A]
+    [SecondCountableTopology A] [T2Space A] (Λ : AddSubgroup A) [DiscreteTopology Λ]
+    [MeasurableSpace A] [OpensMeasurableSpace A] (μ : Measure A) :
+    HasAddFundamentalDomain Λ A μ := by
+  -- Transfer `Subgroup.hasFundamentalDomain_mul_left` across `Multiplicative A`, which is
+  -- definitionally `A` (and `Λ.toSubgroup` has the same carrier as `Λ`). The topological and
+  -- measurable instances, the `ae` filter of `μ`, and the left action of `Λ.toSubgroup` on
+  -- `Multiplicative A` all agree definitionally with those for the left additive action of `Λ` on
+  -- `A`, which is what the `‹…›` casts and the final `IsAddFundamentalDomain` constructor rely on.
+  let : TopologicalSpace (Multiplicative A) := ‹TopologicalSpace A›
+  let : MeasurableSpace (Multiplicative A) := ‹MeasurableSpace A›
+  have : T2Space (Multiplicative A) := ‹T2Space A›
+  have : LocallyCompactSpace (Multiplicative A) := ‹LocallyCompactSpace A›
+  have : SecondCountableTopology (Multiplicative A) := ‹SecondCountableTopology A›
+  have : IsTopologicalGroup (Multiplicative A) :=
+    { continuous_mul := continuous_add (M := A)
+      continuous_inv := continuous_neg (G := A) }
+  have : OpensMeasurableSpace (Multiplicative A) := ‹OpensMeasurableSpace A›
+  have : DiscreteTopology Λ.toSubgroup := ‹DiscreteTopology Λ›
+  obtain ⟨s, hs⟩ := (Λ.toSubgroup.hasFundamentalDomain_mul_left
+    (μ : Measure (Multiplicative A))).ExistsIsFundamentalDomain
+  exact ⟨s, hs.nullMeasurableSet, hs.ae_covers, hs.aedisjoint⟩
+
+attribute [to_additive existing] hasFundamentalDomain_mul_left
 
 /-- A group `H` acting on a second countable locally compact Hausdorff group `T` by
 `h • x = j h * x`, through an injective homomorphism `j : H →* T` with discrete image, has a

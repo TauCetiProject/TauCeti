@@ -48,6 +48,8 @@ an algebraic space, with no separatedness hypothesis.
   whose base changes are étale and surjective gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_commSq`: over étale atlases of its source
+  and target, a morphism of presheaves is covered by a morphism of schemes.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.yoneda_obj` and
   `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isRepresentable`: every scheme, and every
   representable presheaf, is an algebraic space.
@@ -214,6 +216,20 @@ theorem EtaleAtlas.yoneda_map_comp {F : SchemePresheaf.{u}} {U V : Scheme.{u}}
     {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) (f : V ⟶ U) [Etale f] [Surjective f] :
     EtaleAtlas (yoneda.map f ≫ a) :=
   ((etaleAtlas_yoneda_map_iff f).2 ⟨‹_›, ‹_›⟩).comp ha.etale ha.surjective
+
+/-- Over étale atlases `a : h_U₀ ⟶ F` and `b : h_V ⟶ G`, every morphism `f : F ⟶ G` is covered by a
+morphism of schemes `h : U ⟶ V`, with `U` an étale atlas of `F` refining `U₀`: take
+`U = U₀ ×_G V`. -/
+theorem EtaleAtlas.exists_commSq {F G : SchemePresheaf.{u}} {U₀ V : Scheme.{u}}
+    {a : yoneda.obj U₀ ⟶ F} {b : yoneda.obj V ⟶ G} (ha : EtaleAtlas a) (hb : EtaleAtlas b)
+    (f : F ⟶ G) :
+    ∃ (U : Scheme.{u}) (p : U ⟶ U₀) (h : U ⟶ V),
+      EtaleAtlas (yoneda.map p ≫ a) ∧ (yoneda.map p ≫ a) ≫ f = yoneda.map h ≫ b :=
+  have hr := hb.relativelyRepresentable
+  have := hb.etale_snd (a ≫ f)
+  have := hb.surjective_snd (a ≫ f)
+  ⟨_, hr.snd (a ≫ f), hr.fst' (a ≫ f), ha.yoneda_map_comp _, by
+    simpa using (hr.isPullback' (a ≫ f)).w.symm⟩
 
 /-- A presheaf on schemes is an *algebraic space* if it is a sheaf for the fppf topology, its
 diagonal is representable by schemes, and it admits an étale atlas (Stacks, Definition 65.6.1

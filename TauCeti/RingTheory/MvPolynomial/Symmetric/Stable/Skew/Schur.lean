@@ -247,7 +247,7 @@ theorem skew_comp_mulLeft_eq_sum {inner₁ inner₂ : YoungDiagram} :
     { index := S
       left := schurBasis R
       right := fun τ => skew R (schurBasis R τ) _
-      eq := (comul_eq_sum_tmul_skew _ hS).symm }, Finset.sum_sigma]
+      eq := (comul_eq_sum_tmul_skew hallInner_schurBasis _ hS).symm }, Finset.sum_sigma]
   simp only [hskew]
 
 /-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
@@ -291,7 +291,7 @@ theorem comul_skewSchur (inner outer : YoungDiagram) :
     rw [schurBasis_apply, ← skewSchur_def]
     exact skewSchur_eq_zero_of_not_le fun hle =>
       hτ (Finset.mem_image_of_mem _ (Finset.mem_Iic.mpr hle))
-  rw [skewSchur_def, comul_skew_apply_eq_rTensor, comul_eq_sum_tmul_skew _ hS,
+  rw [skewSchur_def, comul_skew_apply_eq_rTensor, comul_eq_sum_tmul_skew hallInner_schurBasis _ hS,
     Finset.sum_image fun ν _ ν' _ h => by
       simpa only [ofPartition_shapePartition] using
         congrArg (fun α : Σ n : ℕ, n.Partition => ofPartition α.2) h, map_sum]
@@ -479,8 +479,9 @@ theorem comul_of_stableSchur_shapePartition (outer : YoungDiagram) :
         of _ μ.card (stableSchur R (shapePartition μ)) ⊗ₜ[R] skewSchur R μ outer := by
   classical
   -- Index the terms of the expansion of `Δ s_λ` in the Schur basis by the diagrams `μ ≤ λ`.
-  rw [comul_eq_sum_tmul_skew _ (S := (YoungDiagram.finite_Iic outer).toFinset.image
-    fun μ => ⟨μ.card, shapePartition μ⟩) ?_, Finset.sum_image fun μ _ ν _ h => ?_]
+  rw [comul_eq_sum_tmul_skew hallInner_schurBasis _
+    (S := (YoungDiagram.finite_Iic outer).toFinset.image fun μ => ⟨μ.card, shapePartition μ⟩) ?_,
+    Finset.sum_image fun μ _ ν _ h => ?_]
   · simp only [schurBasis_apply, skewSchur_def]
   · simpa only [ofPartition_shapePartition] using
       congrArg (fun α : Σ n : ℕ, n.Partition => YoungDiagram.ofPartition α.2) h

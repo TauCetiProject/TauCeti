@@ -22,12 +22,16 @@ If a functor `F : A ⥤ B` preserves limits of shape `K`, then so does the induc
 `sheafCompose J F : Sheaf J A ⥤ Sheaf J B`
 (`CategoryTheory.Sheaf.preservesLimitsOfShape_sheafCompose`), since limits of sheaves are computed
 on the underlying presheaves (Mathlib's `CategoryTheory.Sites.Limits`).
+Dually, `sheafCompose J F` preserves those colimits of shape `K` that are computed sectionwise
+and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`).
 
 Sheafifying sectionwise composition also preserves finite limits when the coefficient functor
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant
 sheaf functor when sheafification is left exact
 (`CategoryTheory.Sheaf.preservesFiniteLimits_constantSheaf`). The constant sheaf functor
-preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSheaf`).
+preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSheaf`). A functor
+out of a category of sheaves preserves colimits of a given shape as soon as its composite with
+sheafification does (`CategoryTheory.Sheaf.preservesColimitsOfShape_of_presheafToSheaf_comp`).
 
 For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pairs of sections:
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
@@ -49,6 +53,12 @@ namespace CategoryTheory.Sheaf
 
 variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
 
+/-- Sheaves have a zero object when their coefficient category has zero morphisms and a
+terminal object. No sheafification is required. -/
+noncomputable instance hasZeroObject {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [HasTerminal A] : HasZeroObject (Sheaf J A) :=
+  hasZeroObject_of_hasTerminal_object
+
 /-- If `F` preserves limits of shape `K`, then so does the induced functor on sheaves, since limits
 of sheaves are computed on the underlying presheaves. -/
 instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Category* B]
@@ -63,6 +73,22 @@ instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Catego
     inferInstanceAs
       (PreservesLimitsOfShape K (sheafToPresheaf J A ⋙ (Functor.whiskeringRight _ _ _).obj F))
   exact preservesLimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
+
+/-- If colimits of shape `K` of `A`-valued sheaves are computed sectionwise and `F` preserves
+colimits of shape `K`, then so does the induced functor on sheaves. -/
+theorem preservesColimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Category* B]
+    (F : A ⥤ B) [J.HasSheafCompose F] (K : Type*) [Category* K]
+    [∀ X : Cᵒᵖ, PreservesColimitsOfShape K (sheafToPresheaf J A ⋙ (evaluation _ _).obj X)]
+    [PreservesColimitsOfShape K F] :
+    PreservesColimitsOfShape K (sheafCompose J F) := by
+  -- Sectionwise, `sheafCompose J F` is `F` applied to the sections over `X`.
+  have (X : Cᵒᵖ) : PreservesColimitsOfShape K
+      (sheafCompose J F ⋙ sheafToPresheaf J B ⋙ (evaluation _ _).obj X) :=
+    inferInstanceAs
+      (PreservesColimitsOfShape K ((sheafToPresheaf J A ⋙ (evaluation _ _).obj X) ⋙ F))
+  have : PreservesColimitsOfShape K (sheafCompose J F ⋙ sheafToPresheaf J B) :=
+    preservesColimitsOfShape_of_evaluation _ _ this
+  exact preservesColimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
 
 /-- Applying a left exact functor `F` sectionwise to sheaves is left exact. -/
 instance preservesFiniteLimits_sheafCompose {A B : Type*} [Category* A] [Category* B]
@@ -89,6 +115,23 @@ preserves colimits, followed by sheafification, which is a left adjoint. -/
 instance preservesColimitsOfSize_constantSheaf (A : Type*) [Category* A] [HasWeakSheafify J A] :
     PreservesColimitsOfSize.{w', w''} (constantSheaf J A) :=
   inferInstanceAs (PreservesColimitsOfSize (Functor.const Cᵒᵖ ⋙ presheafToSheaf J A))
+
+variable {J} in
+/-- A functor out of a category of sheaves commutes with colimits of a given shape as soon as its
+composite with sheafification does. -/
+theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Category* A]
+    [Category* B] [Category* K] [HasWeakSheafify J A] [HasColimitsOfShape K A]
+    (T : Sheaf J A ⥤ B) [PreservesColimitsOfShape K (presheafToSheaf J A ⋙ T)] :
+    PreservesColimitsOfShape K T where
+  preservesColimit {D} := by
+    let e : (D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A ≅ D :=
+      Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft D (sheafificationNatIso J A).symm ≪≫
+        D.rightUnitor
+    have h := colimit.isColimit (D ⋙ sheafToPresheaf J A)
+    have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
+      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves (presheafToSheaf J A) h)
+        (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
+    exact preservesColimit_of_iso_diagram T e
 
 variable {J} in
 /-- Sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`. -/

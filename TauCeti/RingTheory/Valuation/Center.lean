@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -41,6 +42,13 @@ centre of `c • A` is `τ(P)`.
   subring is proper.
 * `ValuationSubring.IsCenteredAt.comap`: pulling back a valuation subring along a field map in a
   scalar tower preserves its centre.
+* `ValuationSubring.IsCenteredAt.le_of_le`,
+  `ValuationSubring.IsCenteredAt.exists_isCenteredAt_of_le`: a coarsening `A ≤ A'` contains `B`
+  as well, with a smaller centre.
+* `ValuationSubring.IsCenteredAt.map_of_isLocalization`: `A` is centred at the extension of `P`
+  on a localization of `B` at a submonoid disjoint from `P`.
+* `ValuationSubring.IsCenteredAt.residueFieldMap`: the embedding `κ(P) → κ(A)` of the residue field
+  at the centre into the residue field of `A`.
 * `ValuationSubring.IsCenteredAt.smul`: the centre of `g • A` is `g • P`.
 * `ValuationSubring.IsCenteredAt.ringEquiv_smul`: for a ring automorphism `c` of `L` restricting
   to `τ` on `B`, the centre of `c • A` is `τ(P)`.
@@ -264,6 +272,63 @@ theorem smul_of_forall_smul_algebraMap {G : Type*} [Group G] [MulSemiringAction 
   algebraMap_mem_nonunits_iff b := by
     rw [← hg b, smul_mem_nonunits_pointwise_smul_iff]
     exact h.algebraMap_mem_nonunits_iff b
+
+/-- **Centres shrink under coarsening**: if `A ≤ A'` are centred at `P` and `Q` on `B`, then
+`Q ≤ P`, as the nonunits of `A'` are nonunits of `A`. -/
+theorem le_of_le (h : A.IsCenteredAt P) {A' : ValuationSubring L} (h' : A'.IsCenteredAt Q)
+    (hAA' : A ≤ A') : Q ≤ P := fun b hb ↦
+  (h.algebraMap_mem_nonunits_iff b).mp
+    (nonunits_le_nonunits.mpr hAA' ((h'.algebraMap_mem_nonunits_iff b).mpr hb))
+
+/-- **The centre of a coarsening**: if `A` is centred at `P` on `B` and `A ≤ A'`, then `A'` also
+contains `B`, and its centre on `B` is contained in `P`. -/
+theorem exists_isCenteredAt_of_le (h : A.IsCenteredAt P) {A' : ValuationSubring L}
+    (hAA' : A ≤ A') : ∃ Q ≤ P, A'.IsCenteredAt Q :=
+  have h' := A'.isCenteredAt_centerIdeal (B := B) fun b ↦
+    (A'.valuation_le_one_iff _).mpr (hAA' (h.algebraMap_mem b))
+  ⟨_, h.le_of_le h' hAA', h'⟩
+
+/-- **The centre on a localization**: if `A` is centred at `P` on `B` and `S` is the localization
+of `B` at a submonoid `M` disjoint from `P`, compatibly with the maps to `L`, then `A` contains
+`S` and is centred at the extension of `P` to `S`: a fraction `b / m` has the value of `b`. -/
+theorem map_of_isLocalization {S : Type*} [CommRing S] [Algebra B S] [Algebra S L]
+    [IsScalarTower B S L] (M : Submonoid B) [IsLocalization M S] (h : A.IsCenteredAt P)
+    (hM : Disjoint (M : Set B) P) : A.IsCenteredAt (P.map (algebraMap B S)) := by
+  have hval (b : B) (m : M) : A.valuation (algebraMap S L (IsLocalization.mk' S b m)) =
+      A.valuation (algebraMap B L b) := by
+    have hm : A.valuation (algebraMap B L m) = 1 :=
+      (h.valuation_algebraMap_eq_one_iff _).mpr (Set.disjoint_left.mp hM m.property)
+    rw [IsScalarTower.algebraMap_apply B S L b, ← IsLocalization.mk'_spec S b m, map_mul,
+      ← IsScalarTower.algebraMap_apply, map_mul, hm, mul_one]
+  have hP := h.isPrime
+  refine ⟨fun x ↦ ?_, fun x ↦ ?_⟩ <;> obtain ⟨⟨b, m⟩, rfl⟩ := IsLocalization.mk'_surjective M x
+  · rw [← valuation_le_one_iff, hval]
+    exact h.valuation_algebraMap_le_one b
+  · rw [mem_nonunits_iff, hval, h.valuation_algebraMap_lt_one_iff, IsLocalization.mk'_mem_iff,
+      ← Ideal.mem_under, IsLocalization.under_map_of_isPrime_disjoint M S hP hM]
+
+/-- **The residue field at the centre embeds in the residue field of `A`**: if `A` is centred at
+`P` on `B`, the map `B → A → κ(A)` kills `P` and sends the complement of `P` to units, so it
+extends to the residue field `κ(P)`. -/
+noncomputable def residueFieldMap [P.IsPrime] (h : A.IsCenteredAt P) :
+    P.ResidueField →+* IsLocalRing.ResidueField A :=
+  Ideal.ResidueField.lift P
+    ((IsLocalRing.residue A).comp ((algebraMap B L).codRestrict A h.algebraMap_mem))
+    (fun b hb ↦ by
+      rw [RingHom.mem_ker, RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff,
+        ← coe_mem_nonunits_iff]
+      exact (h.algebraMap_mem_nonunits_iff b).mpr hb)
+    (fun b hb ↦ by
+      rw [Submonoid.mem_comap, IsUnit.mem_submonoid_iff, isUnit_iff_ne_zero, RingHom.comp_apply,
+        Ne, IsLocalRing.residue_eq_zero_iff, ← coe_mem_nonunits_iff]
+      exact mt (h.algebraMap_mem_nonunits_iff b).mp hb)
+
+/-- The embedding `κ(P) → κ(A)` extends the map `B → A → κ(A)`. -/
+@[simp]
+theorem residueFieldMap_algebraMap [P.IsPrime] (h : A.IsCenteredAt P) (b : B) :
+    h.residueFieldMap (algebraMap B P.ResidueField b) =
+      IsLocalRing.residue A ⟨algebraMap B L b, h.algebraMap_mem b⟩ :=
+  Ideal.ResidueField.lift_algebraMap _ _ _ _ _
 
 section Action
 

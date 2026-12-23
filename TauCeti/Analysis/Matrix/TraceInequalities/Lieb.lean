@@ -122,7 +122,7 @@ private theorem kronecker_rpow_jointly_concave_of_posDef {p q : ℝ} (hp : 0 ≤
   have hBt := hB₀.one_sub_smul_add_smul hB₁ ht
   rcases (add_nonneg hp hq).eq_or_lt with hr | hr
   · -- `p = q = 0`: every power is `1`, and both sides are `1`.
-    obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg hp hq).1 hr.symm
+    obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg_left hp hq).1 hr.symm
     simp only [Real.rpow_zero, cfc_const_one ℝ _ hA₀.isHermitian.isSelfAdjoint,
       cfc_const_one ℝ _ hA₁.isHermitian.isSelfAdjoint,
       cfc_const_one ℝ _ hB₀.isHermitian.isSelfAdjoint,

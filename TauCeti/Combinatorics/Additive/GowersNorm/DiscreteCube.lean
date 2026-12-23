@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Set.Piecewise
-public import Mathlib.InformationTheory.Hamming
+public import TauCeti.InformationTheory.Hamming
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.InformationTheory.Hamming
 
 /-!
 # The discrete cube
@@ -40,6 +38,9 @@ the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true
 `Fin.cons b ω` from their values on `ω` (`TauCeti.DiscreteCube.conjPow_cons`,
 `TauCeti.DiscreteCube.shift_cons`, `TauCeti.DiscreteCube.select_cons`), as the weight is by
 `TauCeti.hammingNorm_cons`.
+
+In positive dimension, exactly half the vertices have even weight and hence leave their factor
+unconjugated in the cube product (`TauCeti.natCard_even_hammingNorm`).
 
 ## References
 
@@ -72,11 +73,6 @@ theorem prod_cons {M : Type*} [CommMonoid M] {k : ℕ} (F : (Fin (k + 1) → Boo
 section ConjPow
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The weight of a vertex is the number of its coordinates equal to `true`. -/
-theorem hammingNorm_eq_card_filter (ω : ι → Bool) :
-    hammingNorm ω = #{i | ω i = true} := by
-  simp only [hammingNorm, Bool.zero_eq_false, Bool.ne_false_iff]
 
 /-- The ring endomorphism `C^{|ω|}` of `ℂ`: complex conjugation when the weight `hammingNorm ω`
 of the vertex `ω` is odd, and the identity when it is even. -/

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -9,13 +9,15 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.InjectivityRadius.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Comparison
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Metric.Basic
+import TauCeti.Geometry.Manifold.Riemannian.TangentSpace
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normal
 
 /-!
@@ -46,6 +48,12 @@ curvature `κ` for `n ≥ 1`, and vanishes when `n = 0`). When `M` has constant 
   `≤ 0`.
 * `TauCeti.riemannianVolume_ball_of_hasSectionalCurvatureAt`: exact volume of an injective geodesic
   ball in constant sectional curvature `κ` (in positive dimension).
+* `TauCeti.Manifold.modelBallVolume_le_riemannianVolume_ball_of_le_injectivityRadiusAt`: lower
+  model-volume bound under a pointwise sectional-curvature upper bound `κ` for a positive
+  radius `r` within the injectivity radius, with `r ≤ π / √κ` when `κ > 0`.
+* `TauCeti.Manifold.exists_pos_le_riemannianVolume_ball_of_le_injectivityRadius`:
+  in positive dimension, a uniform positive volume lower bound at any fixed positive radius
+  under a global upper sectional-curvature bound and a positive uniform injectivity-radius bound.
 
 ## References
 
@@ -56,6 +64,8 @@ curvature `κ` for `n ≥ 1`, and vanishes when `n = 0`). When `M` has constant 
 * J.-H. Eschenburg, *Comparison Theorems in Riemannian Geometry*, §3.
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018),
   Chapters 10–11.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
@@ -78,16 +88,6 @@ variable
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
   [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-
-omit [I.Boundaryless] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M] in
-/-- Canonical linear isometry equivalence from `EuclideanSpace ℝ (Fin (finrank ℝ E))` to
-`TangentSpace I p`. -/
-private def tangentEuclideanEquiv (p : M) :
-    EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
-  ((stdOrthonormalBasis ℝ (TangentSpace I p)).reindex (finCongr (finrank_tangentSpace p))).repr.symm
 
 /-- **Günther's volume comparison theorem (local form on `expDomain`).** Suppose `0 < r`, with
 `r ≤ π / √κ` when `κ > 0`, `Metric.ball 0 r ⊆ expDomain I M p`, `exp_p` is injective on
@@ -293,3 +293,71 @@ theorem riemannianVolume_ball_of_hasSectionalCurvatureAt {p : M} {κ r : ℝ}
 end Guenther
 
 end TauCeti
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+local notation "dim" => Module.finrank ℝ E
+local notation "unitVolume" => volume (Metric.ball (0 : EuclideanSpace ℝ (Fin dim)) 1)
+
+/-- Sectional curvature bounded above by `κ` on a ball of positive radius `r` gives the
+model-volume lower bound on that ball if `r` is within the injectivity radius and
+`r ≤ π / √κ` when `κ > 0`. -/
+theorem modelBallVolume_le_riemannianVolume_ball_of_le_injectivityRadiusAt
+    {p : M} {r κ : ℝ} (hr : 0 < r) (hcap : 0 < κ → r ≤ Real.pi / Real.sqrt κ)
+    (hinj : ENNReal.ofReal r ≤ injectivityRadiusAt I M p)
+    (hsec : ∀ x ∈ Metric.ball p r, ∀ u v : TangentSpace I x, LinearIndependent ℝ ![u, v] →
+      (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
+        x u v ≤ κ) :
+    letI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+    ENNReal.ofReal ((dim : ℝ) * modelBallVolume κ dim r) * unitVolume ≤
+      riemannianVolume I M (Metric.ball p r) := by
+  have hnormal := isNormalDomain_ball_of_le_injectivityRadiusAt hr hinj
+  refine guenther_of_subset_expDomain hr hcap hnormal.subset_expDomain hnormal.injOn
+    fun v hv t ht u hu ↦ ?_
+  have htv := hnormal.smul_mem hv ht.1.le ht.2.le
+  have himage := Set.mem_image_of_mem (riemannianExp I M p) htv
+  rw [hnormal.image_riemannianExp_ball subset_rfl, Metric.eball_ofReal] at himage
+  exact hsec _ himage u _ hu
+
+/-- In positive dimension, an upper sectional-curvature bound and a positive uniform injectivity
+radius give a positive volume bound uniform over the centers of balls of any fixed positive
+radius. -/
+theorem exists_pos_le_riemannianVolume_ball_of_le_injectivityRadius
+    (hdim : 0 < dim) {R ρ κ : ℝ} (hR : 0 < R) (hρ : 0 < ρ)
+    (hinj : ENNReal.ofReal ρ ≤ injectivityRadius I M)
+    (hsec : ∀ (x : M) (u v : TangentSpace I x), LinearIndependent ℝ ![u, v] →
+      (leviCivitaConnection I M).sectionalCurvature (isMetricCompatible_leviCivitaConnection I)
+        x u v ≤ κ) :
+    letI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+    ∃ c : ℝ, 0 < c ∧ ∀ x : M, ENNReal.ofReal c ≤ riemannianVolume I M (Metric.ball x R) := by
+  let r := min (min R ρ) (Real.pi / (1 + Real.sqrt κ))
+  have hr : 0 < r := lt_min (lt_min hR hρ) (div_pos Real.pi_pos (by positivity))
+  have hrR : r ≤ R := (min_le_left _ _).trans (min_le_left _ _)
+  have hrρ : r ≤ ρ := (min_le_left _ _).trans (min_le_right _ _)
+  have hcap (hκ : 0 < κ) : r ≤ Real.pi / Real.sqrt κ :=
+    (min_le_right _ _).trans
+      (div_le_div_of_nonneg_left Real.pi_pos.le (Real.sqrt_pos.mpr hκ) (by linarith))
+  let c := ENNReal.ofReal ((dim : ℝ) * modelBallVolume κ dim r) * unitVolume
+  have hc : 0 < c :=
+    ENNReal.mul_pos (ENNReal.ofReal_pos.mpr
+      (mul_pos (Nat.cast_pos.mpr hdim) (modelBallVolume_pos dim hr hcap))).ne'
+      (Metric.measure_ball_pos volume _ zero_lt_one).ne'
+  have hcfin : c ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
+  refine ⟨c.toReal, ENNReal.toReal_pos hc.ne' hcfin, fun x ↦ ?_⟩
+  rw [ENNReal.ofReal_toReal hcfin]
+  exact (modelBallVolume_le_riemannianVolume_ball_of_le_injectivityRadiusAt (p := x) hr hcap
+    ((ENNReal.ofReal_le_ofReal hrρ).trans (hinj.trans (injectivityRadius_le x)))
+    (fun y _ ↦ hsec y)).trans (measure_mono (Metric.ball_subset_ball hrR))
+
+end TauCeti.Manifold

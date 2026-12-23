@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold
-import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Topology.Instances.Real.IcoScale
 
 /-!
@@ -28,7 +27,12 @@ A limit of such pairs may break at the source
 `p` to a critical point `a` with `ind p = ind a + 1`, followed by a point `z = (λ₀, y₀)` of the
 rigid parametrized intersection from `a` to `b`. This file shows that such a configuration is an
 endpoint of the compactified one-dimensional parametrized intersection, when `0 < λ₀ < 1`, and
-likewise for the configurations broken at the target.
+likewise for the configurations broken at the target. At the source the family may take values in
+a second compact manifold `M'`, with `X₁` a pseudo-gradient on `M'`: the gluing takes place in `M`.
+For the families `λ ↦ (v ↦ (v, G (t λ, v), G (t λ, v)))` into `M × M × M`, where `G` carries the
+root vertex of a metric flow tree with internal length `t λ` to its inner vertex, this gives the
+ends of the spaces of metric flow trees broken at the root
+(`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.RootBroken`).
 
 Near `z` the parameter is a function `Λ` of the point, and the set `Z` swept near `y₀` by the
 preimages `(Φ λ)⁻¹ (W^s_{X₁}(b))` is flattened by a chart and transverse to `W^u_{X₀}(a)`
@@ -84,14 +88,21 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {Φ Ψ : ℝ → M → M}
-  {p a b r a₁ a₂ : M} {z : ℝ × M}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f₀ : M → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {p a a₁ : M} {z : ℝ × M}
 
 namespace IsAdaptedPseudoGradient
 
 namespace IsParametrizedMorseSmalePair
 
-variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+/-! ### At the source -/
+
+section Source
+
+variable {f₁ : M' → ℝ} {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {Φ : ℝ → M → M'} {b : M'}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
 
 /-- **Half-open charts at the source.** Let the family be Morse–Smale with `(λ, y) ↦ Φ λ y`
 smooth and `X₀` Morse–Smale, let `a₁` be a point of a trajectory of `X₀` from `p` to a critical
@@ -103,9 +114,9 @@ the `X₀`-orbit of `x.2` on the level of `a₁`, and the configuration broken a
 interval `[0, δ)`, with `(a₁, z)` corresponding to `0`. -/
 theorem exists_homeomorph_Ico_of_source (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Φ))
     (hpa : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
-    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (hab : manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
     (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hz₁ : z.1 ∈ Ioo 0 1) :
     ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
@@ -161,17 +172,24 @@ parametrized intersection from `a` to `b` lies in the closure of the parametrize
 `p` to `b`. -/
 theorem mem_closure_parametrizedPairSlice_of_source (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') ∞ (uncurry Φ))
     (hpa : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
-    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (hab : manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
     (ha₁ : a₁ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) (hz₁ : z.1 ∈ Ioo 0 1) :
     z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p b) := by
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ := h.exists_homeomorph_Ico_of_source h₀ hf₀ hΦ hpa hab ha₁ hz hz₁
   -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+  exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
+
+end Source
+
+/-! ### At the target -/
+
+section Target
+
+variable {f₁ : M → ℝ} {X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {Φ Ψ : ℝ → M → M} {b r a₂ : M}
+  {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
 
 /-- **Half-open charts at the target.** Let the family be Morse–Smale with `(λ, y) ↦ Φ λ y`
 differentiable, and let `Ψ λ` be inverse to `Φ λ` for every `λ`, with `(λ, w) ↦ Ψ λ w` smooth, as
@@ -216,37 +234,19 @@ theorem exists_homeomorph_Ico_of_target (h : IsParametrizedMorseSmalePair hX₀ 
           have := hp.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
           omega)
       (hX₁.unstableSet_inter_stableSet_eq_neg hX₁ hf₁ hf₁ b r ▸ ha₂) hz' hz₁
-  -- Carry the reversed records to the records of `Φ` by `(w₁, (λ, w)) ↦ (w₁, (λ, Ψ λ w))`.
-  -- `σ s` is `Ψ s` as an equivalence with inverse `Φ s`, so its evaluation and inverse evaluation
-  -- are `uncurry Ψ` and `uncurry Φ`.
-  let σ (s : ℝ) : M ≃ M := ⟨Ψ s, Φ s, hΦΨ s, hΨΦ s⟩
-  have hσ : Continuous fun p : ℝ × M ↦ σ p.1 p.2 := hΨ.continuous
-  have hσ' : Continuous fun p : ℝ × M ↦ (σ p.1).symm p.2 := hΦ.continuous
-  set κ := (Homeomorph.refl M).prodCongr (Homeomorph.prodShear (Homeomorph.refl ℝ) σ hσ hσ')
-  have hκ (u : M × (ℝ × M)) : κ u = (u.1, (u.2.1, Ψ u.2.1 u.2.2)) := by
-    rw [Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.prodShear_apply]
-    simp [σ]
-  have hκ₀ : κ (a₂, (z.1, Φ z.1 z.2)) = (a₂, z) := by
-    rw [hκ, hΨΦ]
-  have hset : insert (a₂, (z.1, Φ z.1 z.2)) {w : M × (ℝ × M) |
-      w.2 ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ r p ∧
-        (-f₁) w.1 = (-f₁) a₂ ∧ ∃ t, (hX₁.neg hf₁).flow t w.1 = w.2.2} =
-      κ ⁻¹' insert (a₂, z) {w | w.2 ∈ hX₀.parametrizedPairSlice hX₁ Φ p r ∧
-        f₁ w.1 = f₁ a₂ ∧ ∃ t, hX₁.flow t w.1 = Φ w.2.1 w.2.2} := by
-    ext u
-    rw [mem_preimage, mem_insert_iff, mem_insert_iff, ← hκ₀, κ.injective.eq_iff]
-    refine or_congr_right ?_
-    simp only [mem_ofPred_eq, hκ, hΦΨ,
-      mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ, hX₁.neg_flow hf₁, Pi.neg_apply,
-      neg_inj, Flow.reverse_apply]
-    refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
-      ⟨fun ⟨t, ht⟩ ↦ ⟨-t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨-t, by rwa [neg_neg]⟩⟩
-  rw [hset] at hN hNw
-  refine ⟨κ '' N, δ, hδ, e.trans (κ.image N), ?_, ?_, ?_⟩
-  · simp [he, hκ₀]
-  · exact (image_mono hN).trans (κ.image_preimage _).subset
-  · have hmap := Filter.image_mem_map (m := κ) hNw
-    rwa [κ.isEmbedding.map_nhdsWithin_eq, κ.image_preimage, hκ₀] at hmap
+  -- Carry the reversed records to the records of `Φ` by the shear
+  -- `(w₁, (λ, w)) ↦ (w₁, (λ, Ψ λ w))`, whose inverse is given by `Φ`.
+  have hrec (u : M × (ℝ × M)) :
+      (u.2 ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ r p ∧
+        (-f₁) u.1 = (-f₁) a₂ ∧ ∃ t, (hX₁.neg hf₁).flow t u.1 = u.2.2) ↔
+      ((u.2.1, Ψ u.2.1 u.2.2) ∈ hX₀.parametrizedPairSlice hX₁ Φ p r ∧
+        f₁ u.1 = f₁ a₂ ∧ ∃ t, hX₁.flow t u.1 = Φ u.2.1 (Ψ u.2.1 u.2.2)) := by
+    simp only [hΦΨ, mem_parametrizedPairSlice_neg_iff hX₀ hX₁ hf₀ hf₁ hΦΨ,
+      hX₁.exists_neg_flow_eq_iff hf₁, Pi.neg_apply, neg_inj]
+  exact exists_homeomorph_Ico_of_shear (F := uncurry Ψ) (F' := uncurry Φ) hΨ.continuous
+    hΦ.continuous (fun y ↦ hΦΨ y.1 y.2) (fun y ↦ hΨΦ y.1 y.2)
+    (by simp only [uncurry_apply_pair, hΨΦ]) (fun u hu ↦ (hrec u).1 hu) (fun u hu ↦ (hrec u).2 hu)
+    ⟨N, δ, hδ, e, he, hN, hNw⟩
 
 /-- **Configurations broken at the target are limits.** Under the hypotheses of
 `IsParametrizedMorseSmalePair.exists_homeomorph_Ico_of_target`, the point `z` of the rigid
@@ -265,9 +265,9 @@ theorem mem_closure_parametrizedPairSlice_of_target (h : IsParametrizedMorseSmal
   obtain ⟨N, δ, hδ, e, he, hN, -⟩ :=
     h.exists_homeomorph_Ico_of_target h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ hbr hpb ha₂ hz hz₁
   -- Away from `0`, the arc records pairs of the parametrized intersection, and it starts at `z`.
-  exact map_mem_closure continuous_snd (mem_closure_of_injective_of_mem_insert hδ
-    (continuous_subtypeVal.comp e.continuous) (Subtype.val_injective.comp e.injective) he
-    fun s ↦ hN (e s).property) fun _ hw ↦ hw.1
+  exact map_mem_closure_of_homeomorph_Ico continuous_snd hδ e he hN fun _ hw ↦ hw.1
+
+end Target
 
 end IsParametrizedMorseSmalePair
 

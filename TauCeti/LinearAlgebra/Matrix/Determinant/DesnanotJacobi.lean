@@ -36,9 +36,15 @@ Sylvester's three-term identity among its maximal minors and the minors of one o
 first `k + 1` columns. In `TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Fekete` it
 reduces the positivity of all minors to that of the minors on consecutive rows and columns.
 
+Stated for the rows `i` and `i.succAbove r` in either order, the identity is the inductive step of
+the alternation of the partial Laplace sums of a totally nonnegative matrix, in
+`TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.PartialLaplace`.
+
 ## Main results
 
 * `Matrix.det_mul_det_submatrix_eq_sub`: the Desnanot–Jacobi identity over any commutative ring.
+* `Matrix.det_mul_det_submatrix_succAbove_comp_eq`: the same identity with the deleted rows given
+  as `i` and `i.succAbove r`, in either order.
 * `Matrix.det_submatrix_succAbove_mul_det_submatrix_eq_add`: Sylvester's three-term identity for
   the maximal minors of a `(k + 3) × (k + 2)` matrix, with the first and the last row among the
   three deleted ones.
@@ -92,8 +98,10 @@ private theorem det_mul_desnanot_jacobi {R : Type*} [CommRing R] {n : ℕ}
   have hsign : (-1 : R) ^ (∑ x ∈ ({i, i'} : Finset (Fin (n + 2)))ᶜ, (x : ℕ) +
       ∑ y ∈ ({j, j'} : Finset (Fin (n + 2)))ᶜ, (y : ℕ)) =
       (-1 : R) ^ ((i : ℕ) + i' + j + j') := by
-    simpa only [Finset.sum_pair hi.ne, Finset.sum_pair hj.ne, add_assoc] using
-      Finset.neg_one_pow_sum_compl_add_sum_compl {i, i'} {j, j'} (fun x : Fin (n + 2) => (x : ℕ))
+    simpa only [Finset.compl_eq_univ_sdiff, Finset.sum_pair hi.ne, Finset.sum_pair hj.ne,
+      add_assoc] using
+      Finset.neg_one_pow_sum_sdiff_add_sum_sdiff (Finset.subset_univ {i, i'})
+        (Finset.subset_univ {j, j'}) (fun x : Fin (n + 2) => (x : ℕ))
   rw [hL, hsign, Finset.orderEmbOfFin_compl_pair hi hIc,
     Finset.orderEmbOfFin_compl_pair hj hJc] at hjac
   set ε : R := (-1 : R) ^ ((i : ℕ) + i' + j + j')
@@ -140,6 +148,34 @@ theorem det_mul_det_submatrix_eq_sub {R : Type*} [CommRing R] {n : ℕ}
     rwa [RingHom.map_det, RingHom.mapMatrix_apply, hf] at hmap
   exact mul_left_cancel₀ (det_mvPolynomialX_ne_zero (Fin (n + 2)) ℤ)
     (det_mul_desnanot_jacobi A' hi hj)
+
+/-- The Desnanot–Jacobi identity with the two deleted rows given as `i` and `i.succAbove r`, in
+either order. The minor of `A` without these rows is `A.submatrix (i.succAbove ∘ r.succAbove)`, and
+the sign is `-1` when the row `i.succAbove r` precedes `i`. -/
+theorem det_mul_det_submatrix_succAbove_comp_eq {R : Type*} [CommRing R] {n : ℕ}
+    (A : Matrix (Fin (n + 2)) (Fin (n + 2)) R) (i : Fin (n + 2)) (r : Fin (n + 1))
+    {j j' : Fin (n + 2)} (hj : j < j') :
+    A.det * (A.submatrix (i.succAbove ∘ r.succAbove)
+        (j'.succAbove ∘ (j.castPred (Fin.ne_last_of_lt hj)).succAbove)).det =
+      (if r.castSucc < i then -1 else 1) *
+        ((A.submatrix i.succAbove j.succAbove).det *
+            (A.submatrix (i.succAbove r).succAbove j'.succAbove).det -
+          (A.submatrix i.succAbove j'.succAbove).det *
+            (A.submatrix (i.succAbove r).succAbove j.succAbove).det) := by
+  split_ifs with h
+  · have hDJ := det_mul_det_submatrix_eq_sub A h hj
+    rw [Fin.castPred_castSucc] at hDJ
+    rw [Fin.succAbove_of_castSucc_lt _ _ h, hDJ]
+    ring
+  · have h' : i ≤ r.castSucc := not_lt.mp h
+    have hlt : i < i.succAbove r := (Fin.lt_succAbove_iff_le_castSucc i r).2 h'
+    have hrows : (i.succAbove r).succAbove ∘ (i.castPred (Fin.ne_last_of_lt hlt)).succAbove =
+        i.succAbove ∘ r.succAbove := by
+      funext k
+      rw [Function.comp_apply, ← Fin.predAbove_of_le_castSucc r i h']
+      exact Fin.succAbove_succAbove_succAbove_predAbove i r k
+    rw [← hrows, det_mul_det_submatrix_eq_sub A hlt hj]
+    ring
 
 /-- **Sylvester's three-term identity** for the maximal minors of a `(k + 3) × (k + 2)` matrix `N`.
 Let `b = q.castSucc.succ` be a row strictly between the first and the last one. Write `N_X` for

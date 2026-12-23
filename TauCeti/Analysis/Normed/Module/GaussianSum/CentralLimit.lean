@@ -45,8 +45,13 @@ so both conclusions hold for circular Gaussian sums with the same constants.
   Gaussian sums in `E`.
 * `TauCeti.eLpNorm_gaussianSumCLM_le_kahaneConst_mul`: the Gaussian Kahane–Khintchine inequality
   `G_q(x) ≤ kahaneConst p q * G_p(x)` for `0 < p, q < ∞`.
-* `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul`:
-  the same comparison on any realization of independent standard real Gaussian coefficients.
+* `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_eq_eLpNorm_gaussianSumCLM`: on any
+  realization of independent standard real Gaussian coefficients, the moments of a Gaussian sum are
+  those of `TauCeti.gaussianSumCLM x`.
+* `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_mul_of_rademacherMoment_le`,
+  `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst_mul`:
+  the same two comparisons on any realization of independent standard real Gaussian
+  coefficients.
 * `TauCeti.eLpNorm_complexGaussianSum_le_mul_of_rademacherMoment_le`,
   `TauCeti.eLpNorm_complexGaussianSum_le_kahaneConst_mul`: the same two results for circular
   Gaussian sums in a complex normed space.
@@ -301,6 +306,45 @@ end Circular
 
 end TauCeti
 
+/-- **Gaussian sums on any realization.** For independent standard real Gaussian coefficients
+`gᵢ`, every `eLpNorm` of `∑ i, gᵢ xᵢ` equals that of `TauCeti.gaussianSumCLM x` under the standard
+Gaussian measure on `EuclideanSpace ℝ ι`. -/
+theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_eq_eLpNorm_gaussianSumCLM
+    {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {g : ι → Ω → ℝ}
+    (hi : iIndepFun g μ) (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ι → E)
+    (r : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i, g i ω • x i) r μ =
+      eLpNorm (TauCeti.gaussianSumCLM x) r (stdGaussian (EuclideanSpace ℝ ι)) := by
+  borelize E
+  have hlaw : HasLaw (fun ω ↦ WithLp.toLp 2 (fun i ↦ g i ω))
+      (stdGaussian (EuclideanSpace ℝ ι)) μ :=
+    (HasLaw.mk (by fun_prop) map_pi_eq_stdGaussian).fun_comp (hi.hasLaw_pi hg)
+  have hsum : (TauCeti.gaussianSumCLM x) ∘
+      (fun ω ↦ WithLp.toLp 2 (fun i ↦ g i ω)) = fun ω ↦ ∑ i, g i ω • x i := by
+    ext ω
+    simp [TauCeti.gaussianSumCLM_apply]
+  have he := ((hlaw.identDistrib HasLaw.id).comp
+    (TauCeti.gaussianSumCLM x).continuous.measurable).eLpNorm_eq r
+  rwa [hsum, Function.comp_id] at he
+
+/-- **Rademacher moment comparisons transfer to Gaussian sums on any realization.** Let `0 < p`.
+If `R_q(y) ≤ C R_p(y)` for every finite family `y` in `E`, then independent standard real Gaussian
+coefficients `gᵢ` satisfy `‖∑ i, gᵢ xᵢ‖_q ≤ C ‖∑ i, gᵢ xᵢ‖_p` in any real normed space, without
+completeness or integrability assumptions. -/
+theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_mul_of_rademacherMoment_le
+    {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {g : ι → Ω → ℝ}
+    (hi : iIndepFun g μ) (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ)
+    {p q : ℝ} (hp : 0 < p) {C : ℝ}
+    (h : ∀ (n : ℕ) (y : Fin n → E), TauCeti.rademacherMoment q y ≤ C * TauCeti.rademacherMoment p y)
+    (x : ι → E) :
+    eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal q) μ ≤
+      ENNReal.ofReal C * eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal p) μ := by
+  rw [hi.eLpNorm_sum_smul_gaussianReal_eq_eLpNorm_gaussianSumCLM hg,
+    hi.eLpNorm_sum_smul_gaussianReal_eq_eLpNorm_gaussianSumCLM hg]
+  exact TauCeti.eLpNorm_gaussianSumCLM_le_mul_of_rademacherMoment_le hp h x
+
 /-- **Gaussian Kahane–Khintchine on an arbitrary realization.** Independent standard real
 Gaussian coefficients satisfy the finite Gaussian moment comparison in any real normed
 space, without completeness or integrability assumptions. -/
@@ -311,18 +355,6 @@ theorem ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_gaussianReal_le_kahaneConst
     {p q : ℝ} (hp : 0 < p) (x : ι → E) :
     eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal q) μ ≤
       TauCeti.kahaneConst p q * eLpNorm (fun ω ↦ ∑ i, g i ω • x i) (.ofReal p) μ := by
-  borelize E
-  have hlaw : HasLaw (fun ω ↦ WithLp.toLp 2 (fun i ↦ g i ω))
-      (stdGaussian (EuclideanSpace ℝ ι)) μ :=
-    (HasLaw.mk (by fun_prop) map_pi_eq_stdGaussian).fun_comp (hi.hasLaw_pi hg)
-  have he (r : ℝ≥0∞) : eLpNorm (fun ω ↦ ∑ i, g i ω • x i) r μ =
-      eLpNorm (TauCeti.gaussianSumCLM x) r (stdGaussian (EuclideanSpace ℝ ι)) := by
-    have hsum : (TauCeti.gaussianSumCLM x) ∘
-        (fun ω ↦ WithLp.toLp 2 (fun i ↦ g i ω)) = fun ω ↦ ∑ i, g i ω • x i := by
-      ext ω
-      simp [TauCeti.gaussianSumCLM_apply]
-    have he := ((hlaw.identDistrib HasLaw.id).comp
-      (TauCeti.gaussianSumCLM x).continuous.measurable).eLpNorm_eq r
-    rwa [hsum, Function.comp_id] at he
-  rw [he, he]
+  rw [hi.eLpNorm_sum_smul_gaussianReal_eq_eLpNorm_gaussianSumCLM hg,
+    hi.eLpNorm_sum_smul_gaussianReal_eq_eLpNorm_gaussianSumCLM hg]
   exact TauCeti.eLpNorm_gaussianSumCLM_le_kahaneConst_mul hp x

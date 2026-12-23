@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
@@ -23,6 +25,8 @@ Hom group into the coproduct is then an additive equivalence. Compactness is inv
 isomorphism and additive equivalences in the same morphism universe, and more generally an
 additive left adjoint whose right adjoint preserves coproducts carries compact objects to compact
 objects. It is closed under finite coproducts, retracts and additive shifts.
+
+The objects right orthogonal to a class of compact objects are closed under small coproducts.
 
 A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
 has infinitely many nonzero projections.
@@ -54,7 +58,7 @@ public section
 open CategoryTheory Limits Opposite ZeroObject
 open scoped DirectSum
 
-universe v u u' w
+universe v v' u u' w
 
 namespace TauCeti
 
@@ -252,6 +256,19 @@ theorem IsCompactForCoproducts.eq_zero_of_comp_π {G : C} (hG : IsCompactForCopr
   have ha : a = 0 := DFinsupp.ext fun j ↦ (sigmaComparisonAddHom_comp_π G X a j).symm.trans (h j)
   rw [ha, _root_.map_zero]
 
+/-- The right orthogonal of a class of compact objects is closed under small coproducts. -/
+theorem isClosedUnderColimitsOfShape_rightOrthogonal_of_le_isCompactForCoproducts
+    {P : ObjectProperty C} (hP : P ≤ IsCompactForCoproducts) (J : Type w) [Small.{v} J] :
+    P.rightOrthogonal.IsClosedUnderColimitsOfShape (Discrete J) := by
+  classical
+  refine .mk' ?_
+  rintro _ ⟨F, hF⟩ G f hG
+  have : HasColimit (Discrete.functor (F.obj ∘ Discrete.mk)) :=
+    hasColimit_of_iso Discrete.natIsoFunctor.symm
+  let e := HasColimit.isoOfNatIso (Discrete.natIsoFunctor (F := F))
+  rw [← cancel_mono e.hom, zero_comp]
+  exact (hP G hG).eq_zero_of_comp_π fun j ↦ hF ⟨j⟩ _ hG
+
 /-- Let `p` be a morphism from the coproduct of the stages of a sequential diagram `D` that is zero
 after the telescope map. Then a finite sum of morphisms through the stages has the same image under
 `p` as one morphism to a stage. -/
@@ -414,6 +431,33 @@ theorem shift {A : Type*} [AddGroup A] [HasShift C A] (hG : IsCompactForCoproduc
   hG.map_equivalence (shiftEquiv C a)
 
 end TauCeti.IsCompactForCoproducts
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+section Comparison
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {D : Type u'} [Category.{v'} D]
+  [Preadditive D] (G : C ⥤ D) [G.Additive]
+
+/-- An additive functor is compatible with the comparison from the direct sum of the Hom groups to
+the Hom group into the coproduct. -/
+theorem map_sigmaComparisonAddHom {J : Type w} (X : C) (Y : J → C) [HasCoproduct Y]
+    [HasCoproduct fun j ↦ G.obj (Y j)] (a : DirectSum J fun j ↦ (X ⟶ Y j)) :
+    G.map (sigmaComparisonAddHom X Y a) =
+      sigmaComparisonAddHom (G.obj X) (fun j ↦ G.obj (Y j))
+        (DirectSum.map (fun j ↦ (G.mapAddHom : (X ⟶ Y j) →+ _)) a) ≫ sigmaComparison G Y := by
+  classical
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of j f => simp
+  | add a b ha hb =>
+    rw [_root_.map_add, G.map_add, ha, hb, _root_.map_add, _root_.map_add, Preadditive.add_comp]
+
+end Comparison
+
+end CategoryTheory.Functor
 
 namespace CategoryTheory.Equivalence
 

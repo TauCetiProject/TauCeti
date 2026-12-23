@@ -11,9 +11,9 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.PID
 import Mathlib.RingTheory.Prime
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Norm.NonZeroDivisors
 
 /-!
 # The law of cubic reciprocity
@@ -254,9 +254,9 @@ private theorem cubic_reciprocity_mul_step {π : 𝓞 K} (hπ : IsPrimaryEisenst
   have hρ'A : ρ * w ∣ (A : 𝓞 K) := (dvd_mul_right _ δ).trans hγA
   -- `ρ'` and `π` have different norms, since otherwise `π ∣ N(π) = N(ρ') ∣ A ^ 2`.
   have hN : Algebra.norm ℤ π ≠ Algebra.norm ℤ (ρ * w) := fun h ↦ hπA <|
-    hp.dvd_of_dvd_pow (n := 2) <| (NumberField.RingOfIntegers.dvd_natAbs_norm π).trans <| by
-      rw [← Int.cast_natCast, ← Int.cast_pow]
-      exact Int.cast_dvd_cast _ _ (Int.natAbs_dvd.mpr (h ▸ norm_dvd_sq_of_dvd_intCast hρ'A))
+    hp.dvd_of_dvd_pow (n := 2) <| (Algebra.dvd_algebraMap_norm (R := ℤ) π).trans <| by
+      rw [algebraMap_int_eq, eq_intCast, ← Int.cast_pow]
+      exact Int.cast_dvd_cast _ _ (h ▸ norm_dvd_sq_of_dvd_intCast hρ'A)
   have hδ0 : δ ≠ 0 := by
     intro h
     rw [h, mul_zero, zero_dvd_iff, Int.cast_eq_zero] at hγA

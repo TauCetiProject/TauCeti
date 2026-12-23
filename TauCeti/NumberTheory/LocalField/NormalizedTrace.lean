@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.LocalField.Discriminant.LowerBound
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 public import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 import Mathlib.Tactic.Ring
-import TauCeti.NumberTheory.LocalField.Different.FractionalTrace
+import TauCeti.NumberTheory.LocalField.DiscreteValuation
+import TauCeti.NumberTheory.LocalField.RealAddValuation
+import TauCeti.RingTheory.Valuation.Discrete.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Basic
 
 /-!
@@ -28,8 +30,8 @@ For Galois extensions, assume the upper ramification group at `e * j` has at lea
 `p ^ (N - j)` elements for every `0 < j < N`, and `vₚ(D) ≤ N + C`. For fixed `C` across
 levels, this gives the uniform bound `p ^ (C + 2)` independent of the sampling depth `N`.
 
-The trace estimate uses
-`TauCeti.normalizedRealAddVal_valuation_add_differentExponent_le_trace_add`
+The trace estimate uses the general discrete valuation bound
+`Valuation.mul_normalizedTrace_le_of_different_loss`
 and `TauCeti.discriminantExponent_eq_inertiaDegree_mul_differentExponent`.
 For the trace-ideal formula see J.-P. Serre, *Corps Locaux*, Chapter III, §3,
 Proposition 7. For trace estimates in towers see O. Brinon and B. Conrad,
@@ -113,21 +115,22 @@ theorem valuation_normalizedTrace_le_of_discriminantExponent (B : ℕ) :
       (map_nsmul (Nat.castAddMonoidHom (WithTop ℝ)) B
         (ramificationIndex K E * absoluteRamificationIndex K p)).symm
   have hD : finrank K E ≠ 0 := finrank_pos.ne'
-  have ht : Algebra.trace K E x = (finrank K E : K) * Algebra.normalizedTrace K E x := by
-    rw [Algebra.normalizedTrace_eq_of_finiteDimensional_apply, smul_eq_mul, ← mul_assoc,
-      mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hD), one_mul]
-  have hv := normalizedRealAddVal_valuation_add_differentExponent_le_trace_add (K := K) x
-  rw [ht, map_mul, AddValuation.map_mul, hmap _ hD] at hv
-  rw [← (valuation E).normalizedRealAddVal_le_normalizedRealAddVal_iff, AddValuation.map_mul, hp]
-  -- Cancel only the finite different exponent, even if the trace is zero.
-  apply (WithTop.add_le_add_iff_right
-    (z := (differentExponent K E : WithTop ℝ)) (by simp)).mp
+  -- The valuation subrings extend the integer subrings on the same underlying subtypes.
+  let : Module.Finite (valuation K).valuationSubring (valuation E).valuationSubring :=
+    inferInstanceAs (Module.Finite 𝒪[K] 𝒪[E])
   have hcast := (Nat.cast_le (α := WithTop ℝ)).mpr hb
   rw [Nat.cast_add, Nat.cast_add] at hcast
-  apply hv.trans
-  have ht' := add_le_add hcast (le_refl ((valuation E).normalizedRealAddVal
-    (algebraMap K E (Algebra.normalizedTrace K E x))))
-  convert ht' using 1 <;> ac_rfl
+  have hloss : (valuation E).normalizedRealAddVal (algebraMap K E (finrank K E : K)) +
+      (ramificationIndex K E - 1 : ℕ) ≤ (differentExponent K E : WithTop ℝ) +
+        (valuation E).normalizedRealAddVal (algebraMap K E ((p : K) ^ B)) := by
+    rw [hmap _ hD, map_pow, map_natCast, hp]
+    exact hcast
+  simpa only [map_mul, map_pow, map_natCast] using
+    Valuation.mul_normalizedTrace_le_of_different_loss (valuation K) (valuation E)
+      ((p : K) ^ B) (by
+        rw [ramificationIdx_valuation_eq_ramificationIndex,
+          ← differentExponent_eq_multiplicity_valuationSubring K E]
+        exact hloss) x
 
 end Valuation
 

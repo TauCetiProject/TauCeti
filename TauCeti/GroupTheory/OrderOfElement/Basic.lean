@@ -123,8 +123,8 @@ a common positive exponent equal to one. -/
 theorem MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one
     {A B : Type*} [MulOneClass A] [CommMonoid B] (f : A →* B) :
     IsOfFinOrder f ↔ ∃ n, 0 < n ∧ ∀ x, f x ^ n = 1 := by
-  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, MonoidHom.pow_apply,
-    MonoidHom.one_apply]
+  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, pow_apply,
+    one_apply]
 
 /-- Every value of a homomorphism from a group to a monoid has finite order if the homomorphism
 has finite range. -/
@@ -145,7 +145,7 @@ trivial homomorphism. -/
 theorem MonoidHom.pow_natCard_eq_one {G M : Type*} [Group G] [CommMonoid M] (f : G →* M) :
     f ^ Nat.card G = 1 := by
   ext g
-  rw [MonoidHom.pow_apply, MonoidHom.one_apply, ← map_pow, pow_card_eq_one', map_one]
+  rw [pow_apply, one_apply, ← map_pow, pow_card_eq_one', map_one]
 
 /-- If `n` is coprime to the order of a group `G`, then the trivial homomorphism is the only one
 from `G` to a monoid in which every element has `n`-th power `1`. For an infinite group
@@ -157,7 +157,7 @@ group `Nat.card G = 0`, so the hypothesis forces `n = 1`. -/]
 theorem Nat.Coprime.subsingleton_monoidHom {G H : Type*} [Group G] [Monoid H] {n : ℕ}
     (hn : n.Coprime (Nat.card G)) (hH : ∀ h : H, h ^ n = 1) : Subsingleton (G →* H) := by
   refine subsingleton_of_forall_eq 1 fun φ ↦ MonoidHom.ext fun g ↦ ?_
-  rw [MonoidHom.one_apply]
+  rw [one_apply]
   exact (pow_eq_one_iff_of_coprime hn).1 ⟨hH _, by rw [← map_pow, pow_card_eq_one', map_one]⟩
 
 namespace SemiconjBy
