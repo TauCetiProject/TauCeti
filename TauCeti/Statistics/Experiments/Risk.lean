@@ -7,16 +7,21 @@ module
 
 public import Mathlib.Probability.Decision.Risk.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Moments.Variance
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.Moments.Variance
 import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
 # Real risk and garblings of statistical experiments
 
 The risk of a randomized decision rule is the expected loss under the action distribution
-induced by the sampling law. A garbling is a parameter-independent kernel applied to the
-observation. A rule for the garbled experiment can be composed with that kernel to preserve its
-action law and hence its risk at every parameter.
+induced by the sampling law. For squared-error loss on a real feature of the action, the risk
+decomposes into the squared-error risk of the conditional expectation plus the expected
+conditional variance (`TauCeti.risk_sub_sq_eq_add_integral_variance` and
+`TauCeti.risk_sub_sq_eq_add_integral_variance_of_abs_le`). A garbling is a parameter-independent
+kernel applied to the observation. A rule for the garbled experiment can be composed with that
+kernel to preserve its action law and hence its risk at every parameter.
 
 ## References
 
@@ -96,6 +101,84 @@ theorem ofReal_integral_risk_eq_avgRisk [MeasurableSpace Θ] (P : Kernel Θ X) (
   filter_upwards [hL] with θ hθ
   simp only [Kernel.comp_apply] at hθ ⊢
   exact ofReal_risk_eq_lintegral hθ.1 hθ.2
+
+/-- **Conditional-variance decomposition of squared-error risk.** For any Markov decision rule `κ`
+and real action feature `φ` with finite conditional second moments almost everywhere under `P θ`,
+the squared-error risk for estimating `g θ` equals the squared-error risk of the conditional
+expectation `x ↦ ∫ a, φ a ∂κ x` plus the expected conditional variance `∫ x, Var[φ; κ x] ∂P θ`. -/
+theorem risk_sub_sq_eq_add_integral_variance [IsMarkovKernel κ]
+    (g : Θ → ℝ) {φ : A → ℝ} (hφ : AEStronglyMeasurable φ (κ ∘ₘ P θ))
+    (hκ : ∀ᵐ x ∂P θ, MemLp φ 2 (κ x))
+    (hmean : Integrable (fun x ↦ ((∫ a, φ a ∂κ x) - g θ) ^ 2) (P θ))
+    (hvar : Integrable (fun x ↦ Var[φ; κ x]) (P θ)) :
+    risk P (fun θ a ↦ (φ a - g θ) ^ 2) κ θ =
+      (∫ x, ((∫ a, φ a ∂κ x) - g θ) ^ 2 ∂P θ) + ∫ x, Var[φ; κ x] ∂P θ := by
+  have hpoint : (fun x ↦ ∫ a, ‖(φ a - g θ) ^ 2‖ ∂κ x) =ᵐ[P θ]
+      fun x ↦ ((∫ a, φ a ∂κ x) - g θ) ^ 2 + Var[φ; κ x] := by
+    filter_upwards [hκ] with x hx
+    simp only [Real.norm_eq_abs, abs_pow, sq_abs]
+    simpa only [add_comm] using integral_sub_sq_eq_variance_add hx (g θ)
+  have hbind : Integrable (fun a ↦ (φ a - g θ) ^ 2) (κ ∘ₘ P θ) := by
+    refine (Measure.integrable_comp_iff ((hφ.sub aestronglyMeasurable_const).pow 2)).2 ⟨?_, ?_⟩
+    · filter_upwards [hκ] with x hx
+      exact (memLp_two_iff_integrable_sq (hx.aestronglyMeasurable.sub
+        aestronglyMeasurable_const)).1 (hx.sub (memLp_const (g θ)))
+    · exact (hmean.add hvar).congr hpoint.symm
+  rw [risk_eq_integral_integral hbind, ← integral_add hmean hvar]
+  refine integral_congr_ae ?_
+  filter_upwards [hκ] with x hx
+  simpa only [add_comm] using integral_sub_sq_eq_variance_add hx (g θ)
+
+/-- **Conditional-variance decomposition of squared-error risk for bounded actions.** Under a
+finite sampling measure `P θ`, any Markov rule `κ` and almost surely bounded a.e. strongly
+measurable real action feature `φ` automatically satisfy the finite-moment and integrability
+hypotheses of `TauCeti.risk_sub_sq_eq_add_integral_variance`. -/
+theorem risk_sub_sq_eq_add_integral_variance_of_abs_le [IsFiniteMeasure (P θ)]
+    [IsMarkovKernel κ] (g : Θ → ℝ) {φ : A → ℝ} (hφ : AEStronglyMeasurable φ (κ ∘ₘ P θ))
+    {C : ℝ} (hC : ∀ᵐ a ∂(κ ∘ₘ P θ), |φ a| ≤ C) :
+    risk P (fun θ a ↦ (φ a - g θ) ^ 2) κ θ =
+      (∫ x, ((∫ a, φ a ∂κ x) - g θ) ^ 2 ∂P θ) + ∫ x, Var[φ; κ x] ∂P θ := by
+  have hφ_ae : ∀ᵐ x ∂P θ, AEStronglyMeasurable φ (κ x) :=
+    Measure.ae_aestronglyMeasurable_bind κ.aemeasurable hφ
+  have hC_ae : ∀ᵐ x ∂P θ, ∀ᵐ a ∂κ x, |φ a| ≤ C :=
+    Measure.ae_ae_of_ae_bind κ.aemeasurable hC
+  have hκ : ∀ᵐ x ∂P θ, MemLp φ 2 (κ x) := by
+    filter_upwards [hφ_ae, hC_ae] with x hφx hCx
+    exact MemLp.of_bound hφx C (hCx.mono fun a ha ↦ by simpa only [Real.norm_eq_abs] using ha)
+  have hmean_meas : AEStronglyMeasurable (fun x ↦ ∫ a, φ a ∂κ x) (P θ) :=
+    Measure.aestronglyMeasurable_integral_bind κ.aemeasurable hφ
+  have hmean : Integrable (fun x ↦ ((∫ a, φ a ∂κ x) - g θ) ^ 2) (P θ) := by
+    refine Integrable.of_bound ((hmean_meas.sub aestronglyMeasurable_const).pow 2)
+      ((|C| + |g θ|) ^ 2) ?_
+    filter_upwards [hC_ae] with x hCx
+    have h1 : |∫ a, φ a ∂κ x| ≤ C := by
+      rw [← Real.norm_eq_abs]
+      simpa only [probReal_univ, mul_one] using
+        norm_integral_le_of_norm_le_const (μ := κ x) (f := φ) (C := C)
+          (hCx.mono fun a ha ↦ by rwa [Real.norm_eq_abs])
+    have h2 : |(∫ a, φ a ∂κ x) - g θ| ≤ |C| + |g θ| :=
+      (abs_sub _ _).trans (add_le_add (h1.trans (le_abs_self C)) le_rfl)
+    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) h2 2
+  have hvar : Integrable (fun x ↦ Var[φ; κ x]) (P θ) := by
+    have hsq_meas : AEStronglyMeasurable (fun x ↦ ∫ a, φ a ^ 2 ∂κ x) (P θ) :=
+      Measure.aestronglyMeasurable_integral_bind κ.aemeasurable (hφ.pow 2)
+    have hvar_meas : AEStronglyMeasurable (fun x ↦ Var[φ; κ x]) (P θ) :=
+      (hsq_meas.sub (hmean_meas.pow 2)).congr (hκ.mono fun x hx ↦ (variance_eq_sub hx).symm)
+    refine Integrable.of_bound hvar_meas (C ^ 2) ?_
+    filter_upwards [hκ, hC_ae] with x hx hCx
+    rw [Real.norm_eq_abs, abs_of_nonneg (variance_nonneg _ _), variance_eq_sub hx]
+    have hsq_le : ∫ a, (φ ^ 2) a ∂κ x ≤ C ^ 2 := by
+      have hle : |∫ a, (φ ^ 2) a ∂κ x| ≤ C ^ 2 := by
+        rw [← Real.norm_eq_abs]
+        simpa only [probReal_univ, mul_one] using
+          norm_integral_le_of_norm_le_const (μ := κ x) (f := φ ^ 2) (C := C ^ 2)
+            (hCx.mono fun a ha ↦ by
+              rw [Pi.pow_apply, Real.norm_eq_abs, abs_pow]
+              exact pow_le_pow_left₀ (abs_nonneg _) ha 2)
+      exact (le_abs_self _).trans hle
+    linarith [sq_nonneg (∫ a, φ a ∂κ x)]
+  exact risk_sub_sq_eq_add_integral_variance g hφ hκ hmean hvar
 
 /-- `Q` is a garbling of `P` if one Markov kernel transforms every sampling law of `P` into the
 corresponding sampling law of `Q`. -/
