@@ -66,17 +66,13 @@ theorem independent_map_iff {f : V →ₗ[K] W} (hf : Function.Injective f) {x :
 @[simp]
 theorem independent_smul_iff {G : Type*} [Group G] [DistribMulAction G V] [SMulCommClass G K V]
     (g : G) {x : ι → ℙ K V} : Independent (g • x) ↔ Independent x := by
-  -- Write each point as `[v i]`, so that `g` acts by `[v i] ↦ [g • v i]` (`smul_mk`).
-  obtain ⟨v, hv, rfl⟩ : ∃ (v : ι → V) (hv : ∀ i, v i ≠ 0), x = fun i ↦ mk K (v i) (hv i) :=
-    ⟨fun i ↦ (x i).rep, fun i ↦ (x i).rep_ne_zero, funext fun i ↦ (mk_rep (x i)).symm⟩
-  have hgv (i : ι) : g • v i ≠ 0 := (smul_ne_zero_iff_ne g).2 (hv i)
-  have hg : g • (fun i ↦ mk K (v i) (hv i)) = fun i ↦ mk K (g • v i) (hgv i) :=
-    funext fun i ↦ by rw [Pi.smul_apply, smul_mk]
-  rw [hg, independent_mk_iff hgv, independent_mk_iff hv]
-  -- The map `v ↦ g • v` is the injective linear map `DistribMulAction.toLinearEquiv K V g`.
-  simpa only [Function.comp_def, LinearEquiv.coe_toLinearMap,
-    DistribMulAction.toLinearEquiv_apply] using
-    (DistribMulAction.toLinearEquiv K V g).toLinearMap.linearIndependent_iff_of_injOn
-      (DistribMulAction.toLinearEquiv K V g).injective.injOn (v := v)
+  -- The action of `g` is the projective map of the linear equivalence `v ↦ g • v`.
+  have hg : g • x = fun i ↦ (x i).map (DistribMulAction.toLinearEquiv K V g).toLinearMap
+      (DistribMulAction.toLinearEquiv K V g).injective := by
+    funext i
+    rw [Pi.smul_apply]
+    induction x i using Projectivization.ind with | h v hv =>
+    simp only [smul_mk, map_mk, LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_apply]
+  rw [hg, independent_map_iff]
 
 end Projectivization

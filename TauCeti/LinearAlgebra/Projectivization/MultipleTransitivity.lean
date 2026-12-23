@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Compactification.OnePoint.MultipleTransitivity
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.Projectivization.Independence
 
 /-!
@@ -148,12 +149,9 @@ theorem not_isMultiplyPretransitive_three (h : 3 ≤ Module.rank K V) :
   set w : Fin 3 → V := ![f 0, f 1, f 0 + f 1]
   have hw (i : Fin 3) : w i ≠ 0 := by fin_cases i <;> simp [w, hf.ne_zero, h2]
   have hy : ¬ Independent fun i ↦ mk K (w i) (hw i) := by
-    rw [independent_mk_iff, Fintype.linearIndependent_iff]
-    push Not
-    refine ⟨![1, 1, -1], ?_, 0, by simp⟩
-    simp only [Fin.sum_univ_three, w, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.tail_cons, Matrix.head_cons, one_smul, neg_smul]
-    abel
+    rw [independent_mk_iff, linearIndependent_iff_not_isCollinear_mk (hf.ne_zero 0)
+      (hf.ne_zero 1) h2, not_not]
+    exact isCollinear_mk_of_smul_add_smul_eq _ _ _ 1 1 (by rw [one_smul, one_smul])
   have hyinj : Injective fun i ↦ mk K (w i) (hw i) := by
     -- The three points `[f 0]`, `[f 1]`, `[f 0 + f 1]` are pairwise distinct.
     have hy3 : (fun i ↦ mk K (w i) (hw i)) =
