@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # The trace argument for lifts, and spanning families of lifted sections
@@ -71,28 +72,26 @@ theorem span_range_eq_top_iff {B : Type u} [CommRing B] [X'.Over (Spec (.of B))]
     (hΨ : f.IsSectionLift M M'' Ψ) {ι : Type*} {s : ι → Γ(M, ⊤)} :
     Submodule.span B (Set.range fun i ↦ Φ (s i)) = ⊤ ↔
       Submodule.span B (Set.range fun i ↦ Ψ (s i)) = ⊤ := by
-  -- By symmetry it is enough to carry a spanning family from the first lift to the second.
-  suffices h : ∀ {N N' : X'.Modules} {Θ : Γ(M, ⊤) → Γ(N, ⊤)} {Ξ : Γ(M, ⊤) → Γ(N', ⊤)},
-      f.IsSectionLift M N Θ → f.IsSectionLift M N' Ξ →
-        Submodule.span B (Set.range fun i ↦ Θ (s i)) = ⊤ →
-          Submodule.span B (Set.range fun i ↦ Ξ (s i)) = ⊤ from ⟨h hΦ hΨ, h hΨ hΦ⟩
-  intro N N' Θ Ξ hΘ hΞ hs
-  obtain ⟨a, ha⟩ := isSectionLift_iff.1 hΘ
-  obtain ⟨b, hb⟩ := isSectionLift_iff.1 hΞ
-  -- The isomorphism `N ≅ f^* M ≅ N'` carries `Θ` to `Ξ`, and is `B`-linear on global sections.
-  let e : N ≅ N' := a.symm ≪≫ b
-  have he (t : Γ(M, ⊤)) : e.hom.app ⊤ (Θ t) = Ξ t := by
+  obtain ⟨a, ha⟩ := isSectionLift_iff.1 hΦ
+  obtain ⟨b, hb⟩ := isSectionLift_iff.1 hΨ
+  -- The isomorphism `M' ≅ f^* M ≅ M''` carries `Φ` to `Ψ`, and is `B`-linear on global sections.
+  let e : M' ≅ M'' := a.symm ≪≫ b
+  have he (t : Γ(M, ⊤)) : e.hom.app ⊤ (Φ t) = Ψ t := by
     rw [ha, hb]
     simp [e, ← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]
-  let l : Γ(N, ⊤) →ₗ[B] Γ(N', ⊤) := ((isSectionLift_id N).comp_iso e).linearMap B
-  have hl (t : Γ(N, ⊤)) : l t = e.hom.app ⊤ t := by simp only [l, coe_linearMap, id_eq]
-  have hsurj : Function.Surjective l := fun t ↦
-    ⟨e.inv.app ⊤ t, by
-      rw [hl]
-      simp [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app]⟩
-  have hrange : (Set.range fun i ↦ Ξ (s i)) = l '' Set.range fun i ↦ Θ (s i) := by
+  let l : Γ(M', ⊤) →ₗ[B] Γ(M'', ⊤) := ((isSectionLift_id M').comp_iso e).linearMap B
+  have hl (t : Γ(M', ⊤)) : l t = e.hom.app ⊤ t := by simp only [l, coe_linearMap, id_eq]
+  -- `l` is bijective because `e` induces a linear equivalence on sections.
+  have hbij : Function.Bijective l := by
+    convert (Scheme.Modules.sectionsLinearEquiv e ⊤).bijective using 1
+    funext t
+    rw [hl, Scheme.Modules.sectionsLinearEquiv_apply]
+  let E := LinearEquiv.ofBijective l hbij
+  have hrange : (Set.range fun i ↦ Ψ (s i)) =
+      (E : Γ(M', ⊤) →ₗ[B] Γ(M'', ⊤)) '' Set.range fun i ↦ Φ (s i) := by
     rw [← Set.range_comp]
-    simp only [Function.comp_def, hl, he]
-  rw [hrange, Submodule.span_image, hs, Submodule.map_top, LinearMap.range_eq_top.2 hsurj]
+    simp only [Function.comp_def, LinearEquiv.coe_toLinearMap, E, LinearEquiv.ofBijective_apply,
+      hl, he]
+  rw [hrange, Submodule.span_image, Submodule.map_eq_top_iff]
 
 end AlgebraicGeometry.Scheme.Hom.IsSectionLift
