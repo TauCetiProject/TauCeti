@@ -224,8 +224,10 @@ private theorem formBasis_repr_proj (i : σ)
     (z : ExteriorAlgebra (MvPolynomial σ A) Ω[MvPolynomial σ A⁄A]) (x : (σ →₀ ℕ) × Finset σ) :
     (mvPolynomialFormBasis A σ).repr (proj p i z) x =
       if p ∣ weight x i then (mvPolynomialFormBasis A σ).repr z x else 0 := by
-  have h : (Finsupp.lapply x ∘ₗ (mvPolynomialFormBasis A σ).repr.toLinearMap ∘ₗ proj p i) =
-      if p ∣ weight x i then Finsupp.lapply x ∘ₗ (mvPolynomialFormBasis A σ).repr.toLinearMap
+  have h : (FunLike.evalLinearMap _ _ x ∘ₗ (mvPolynomialFormBasis A σ).repr.toLinearMap ∘ₗ proj p
+      i) =
+      if p ∣ weight x i then FunLike.evalLinearMap _ _ x ∘ₗ (mvPolynomialFormBasis A
+          σ).repr.toLinearMap
       else 0 := by
     refine (mvPolynomialFormBasis A σ).ext fun y ↦ ?_
     by_cases hy : y = x
@@ -403,8 +405,8 @@ private theorem cartierIndex_mem_dvdWeight (x : (σ →₀ ℕ) × Finset σ) :
     cartierIndex p x ∈ dvdWeight p := fun i ↦ by
   have := hp.out.one_le
   refine ⟨weight x i, ?_⟩
-  simp only [cartierIndex, weight, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-    Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_ite_eq']
+  simp only [cartierIndex, weight, add_apply, smul_apply, smul_eq_mul,
+    sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs <;> grind
 
 omit [LinearOrder σ] in
@@ -422,9 +424,9 @@ private theorem exists_cartierIndex_eq {x : (σ →₀ ℕ) × Finset σ} (hx : 
   obtain ⟨q, hq⟩ := hx i
   have := hp.out.two_le
   simp only [weight] at hq
-  simp only [cartierIndex, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, Finsupp.tsub_apply,
-    Finsupp.mapRange_apply, Finsupp.finsetSum_apply, Finsupp.single_apply,
-    Finset.sum_ite_eq']
+  simp only [cartierIndex, add_apply, smul_apply, smul_eq_mul, Finsupp.tsub_apply,
+    Finsupp.mapRange_apply, sum_apply, Finsupp.single_apply,
+    Finset.sum_ite_eq]
   split_ifs at hq ⊢
   · rw [hq, Nat.mul_div_cancel_left _ hp.out.pos, Nat.mul_sub_one]
     have : p ≤ p * q := Nat.le_mul_of_pos_right p (by rcases q with _ | q <;> simp_all)

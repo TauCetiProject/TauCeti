@@ -59,6 +59,8 @@ of singular values give at most the sum of its first `k` terms
   `LinearMap.exists_linearIsometryEquiv_trace_comp_eq_kyFanSum`: for an endomorphism `A` of an
   `n`-dimensional space, `σ₀(A) + ⋯ + σₙ₋₁(A)` is the largest value of `‖tr (A Q)‖` over
   isometric automorphisms `Q`, and it is attained with `tr (A Q)` real.
+* `LinearMap.re_trace_comp_le_sum_singularValues_mul_singularValues`: von Neumann's trace
+  inequality `re tr (B A) ≤ ∑ᵢ σᵢ(B) σᵢ(A)`.
 * `LinearMap.kyFanSum_le_iff`: the variational characterization.
 * `LinearMap.kyFanSum_add_le`: the Ky Fan triangle inequality.
 * `LinearMap.isWeaklyMajorizedBy_singularValues_add`: its restatement as the weak majorization
@@ -91,6 +93,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, second edition, Cambridge University Press,
   2013, Section 3.4.
 * R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer, 1997, Section IV.2.
+* J. von Neumann, *Some matrix-inequalities and metrization of matric-space*, Tomsk Univ. Rev.
+  **1** (1937), 286–300.
 -/
 
 public section
@@ -396,6 +400,47 @@ theorem exists_linearIsometryEquiv_trace_comp_eq_kyFanSum (A : E →ₗ[𝕜] E)
   rw [trace_eq_sum_inner _ bu, ← h]
   simp [bu, hQ]
 
+/-- Von Neumann's trace inequality `re tr (B A) ≤ ∑ᵢ σᵢ(B) σᵢ(A)` when the domain of `A` is at
+most as large as its codomain, so that `A` maps its right singular vectors to an orthonormal
+family. -/
+private theorem re_trace_comp_le_sum_singularValues_mul_singularValues_of_finrank_le
+    (B : F →ₗ[𝕜] E) (A : E →ₗ[𝕜] F) (hEF : finrank 𝕜 E ≤ finrank 𝕜 F) :
+    RCLike.re (trace 𝕜 E (B ∘ₗ A)) ≤
+      ∑ i : Fin (finrank 𝕜 E), B.singularValues i * A.singularValues i := by
+  obtain ⟨w, hw⟩ := A.exists_orthonormalBasis_apply_eq_leftSingularVector
+  have hAv (i : Fin (finrank 𝕜 E)) :
+      A (A.rightSingularBasis i) = ((A.singularValues i : ℝ) : 𝕜) • w (Fin.castLE hEF i) := by
+    rw [apply_rightSingularBasis]
+    by_cases hσ : A.singularValues i = 0
+    · simp [hσ]
+    · rw [hw i _ rfl hσ]
+  have h := B.sum_antitone_mul_re_inner_le_sum_mul_singularValues
+    (fun i ↦ A.rightSingularBasis i) (fun i ↦ w (Fin.castLE hEF i))
+    A.rightSingularBasis.orthonormal (w.orthonormal.comp _ (Fin.castLE_injective hEF))
+    (w := fun i ↦ A.singularValues i) (fun i _ ↦ A.singularValues_antitone (Nat.le_succ i))
+    (A.singularValues_nonneg _)
+  rw [trace_eq_sum_inner _ A.rightSingularBasis, map_sum]
+  simp only [comp_apply, hAv, map_smul, inner_smul_right, RCLike.re_ofReal_mul]
+  simpa only [mul_comm (B.singularValues _)] using h
+
+/-- **Von Neumann's trace inequality** for singular values: for linear maps `A : E → F` and
+`B : F → E` between finite-dimensional inner product spaces, `re tr (B A) ≤ ∑ᵢ σᵢ(B) σᵢ(A)`. -/
+theorem re_trace_comp_le_sum_singularValues_mul_singularValues (B : F →ₗ[𝕜] E)
+    (A : E →ₗ[𝕜] F) :
+    RCLike.re (trace 𝕜 E (B ∘ₗ A)) ≤
+      ∑ i : Fin (finrank 𝕜 E), B.singularValues i * A.singularValues i := by
+  rcases le_total (finrank 𝕜 E) (finrank 𝕜 F) with hEF | hFE
+  · exact B.re_trace_comp_le_sum_singularValues_mul_singularValues_of_finrank_le A hEF
+  -- Otherwise swap the factors; the singular values of `A` vanish beyond `finrank 𝕜 F`.
+  have h := A.re_trace_comp_le_sum_singularValues_mul_singularValues_of_finrank_le B hFE
+  rw [← trace_comp_comm'] at h
+  refine h.trans_eq ?_
+  simp_rw [mul_comm (A.singularValues _)]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ B.singularValues i * A.singularValues i),
+    Fin.sum_univ_eq_sum_range (fun i ↦ B.singularValues i * A.singularValues i)]
+  refine Finset.sum_subset (Finset.range_mono hFE) fun i _ hi ↦ ?_
+  rw [A.singularValues_of_finrank_le_right (by simpa using hi), mul_zero]
+
 /-- The **variational characterization** of the Ky Fan sums: `A.kyFanSum k ≤ c` exactly when
 `‖∑ᵢ ⟪uᵢ, A vᵢ⟫‖ ≤ c` for all orthonormal families `(uᵢ)` in `F` and `(vᵢ)` in `E` with at most
 `k` members. -/
@@ -622,6 +667,13 @@ theorem prefixSum_eigenvalues_add_le {S : E →ₗ[𝕜] E} (hS : S.IsSymmetric)
   have h := hS.prefixSum_eigenvalues_smul_add_smul_le hT hn zero_le_one zero_le_one k
   rwa [eigenvalues_congr (S₁ := ((1 : ℝ) : 𝕜) • S + ((1 : ℝ) : 𝕜) • T) (by simp) _ (hS.add hT),
     one_mul, one_mul] at h
+
+/-- The eigenvalues of a sum add up: `∑ᵢ λᵢ(T + S) = ∑ᵢ λᵢ(T) + ∑ᵢ λᵢ(S)`. -/
+theorem sum_eigenvalues_add {S : E →ₗ[𝕜] E} (hT : T.IsSymmetric) (hS : S.IsSymmetric)
+    (hn : finrank 𝕜 E = n) :
+    ∑ i, (hT.add hS).eigenvalues hn i = ∑ i, hT.eigenvalues hn i + ∑ i, hS.eigenvalues hn i := by
+  rw [← (hT.add hS).re_trace_eq_sum_eigenvalues hn, ← hT.re_trace_eq_sum_eigenvalues hn,
+    ← hS.re_trace_eq_sum_eigenvalues hn, map_add, map_add]
 
 end IsSymmetric
 

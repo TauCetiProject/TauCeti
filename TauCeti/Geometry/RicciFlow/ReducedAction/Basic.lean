@@ -8,11 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.MovingMetric
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Family
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
 /-!
 # The reduced action and its intrinsic first variation
@@ -23,6 +24,11 @@ Under `τ = s²` and `γ = α ∘ sqrt`, it equals the regularized action
 `∫ [g(T - s²)(α', α') / 2 + 2s² Scal_(g(T - s²))(α)] ds`.
 This law permits initial square time zero; it uses differentiability only in the open segment.
 
+The kinetic term is half of `regularizedReducedEnergy`, which specializes to the squared
+terminal speed at zero square time and is continuous for a `C¹` curve in the smooth time window.
+The theorem `regularizedReducedActionDensity_eq_regularizedReducedEnergy_div_two_add`
+expresses the density as this kinetic term plus the weighted scalar curvature.
+
 The first variation has endpoint momentum `g(V, α')` and the interior
 `regularizedReducedMetricEulerPairing`, which uses the square-time metric derivative
 evaluated on the fixed central point, variation vector and velocity. The fixed-endpoint
@@ -30,6 +36,7 @@ formula retains only the interior integral. Under the contracted forward Ricci e
 the square-time derivative contributes `4s Ric(V, α')` and the pairing agrees with
 `regularizedReducedEulerCovector`. The metric and scalar curvature have explicit joint
 `C¹` regularity along the central path.
+The fixed-point square-time Ricci derivative is `TangentSpace.hasDerivAt_inner_comp_squareTime`.
 
 The same derivative and integral stationarity at a local minimum hold for the backward action
 of the reparametrized variation `F u ∘ sqrt` on `a²..b²`, for `0 ≤ a ≤ b`. These are statements
@@ -52,13 +59,52 @@ noncomputable section
 
 namespace TauCeti.Manifold
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {F : ℝ → ℝ → M}
   {g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
 
-variable [T2Space M]
+variable (g) in
+/-- The squared speed of a square-time curve measured in its current metric slice. -/
+def regularizedReducedEnergy (T : ℝ) (γ : ℝ → M) (s : ℝ) : ℝ :=
+  (g (T - s ^ 2)).inner (γ s) (curveVelocity I γ s) (curveVelocity I γ s)
+
+variable (g) in
+/-- The squared speed in the metric at physical time `T - s²`. -/
+theorem regularizedReducedEnergy_def (T : ℝ) (γ : ℝ → M) (s : ℝ) :
+    regularizedReducedEnergy g T γ s =
+      (g (T - s ^ 2)).inner (γ s) (curveVelocity I γ s) (curveVelocity I γ s) := (rfl)
+
+variable (g) in
+/-- At zero square time, the energy is the squared speed in the terminal metric. -/
+@[simp] theorem regularizedReducedEnergy_zero (T : ℝ) (γ : ℝ → M) :
+    regularizedReducedEnergy g T γ 0 =
+      (g T).inner (γ 0) (curveVelocity I γ 0) (curveVelocity I γ 0) := by
+  simp [regularizedReducedEnergy_def]
+
+variable (g) in
+/-- The regularized energy is nonnegative, including at a zero velocity. -/
+theorem regularizedReducedEnergy_nonneg (T : ℝ) (γ : ℝ → M) (s : ℝ) :
+    0 ≤ regularizedReducedEnergy g T γ s :=
+  (g (T - s ^ 2)).toRiemannianMetric.inner_self_nonneg (γ s) (curveVelocity I γ s)
+
+/-- The squared speed is continuous wherever the curve is `C¹` and square time stays in the
+smooth window of the metric family. -/
+theorem continuousOn_regularizedReducedEnergy {T : ℝ} {γ : ℝ → M} {S U : Set ℝ}
+    (hg : IsSmoothMetricFamilyOn g S) (hT : MapsTo (fun s ↦ T - s ^ 2) U S)
+    (hγ : ∀ s ∈ U, ContMDiffAt 𝓘(ℝ, ℝ) I 1 γ s) :
+    ContinuousOn (regularizedReducedEnergy g T γ) U := by
+  have hv : ContMDiffOn 𝓘(ℝ) I.tangent 0
+      (fun r ↦ TotalSpace.mk' E (γ r) (curveVelocity I γ r)) U := by
+    rw [← funext (curveVelocityLift_apply (I := I) γ)]
+    intro s hs
+    exact ((hγ s hs).contMDiffAt_curveVelocityLift (m := 0) (by norm_num)).contMDiffWithinAt
+  have ht : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 0 (fun r : ℝ ↦ T - r ^ 2) :=
+    contMDiff_const.sub (contMDiff_id.pow 2)
+  exact (hg.contMDiffOn_inner_comp (by simp) ht.contMDiffOn hT hv hv).continuousOn
+
+variable [FiniteDimensional ℝ E] [T2Space M]
 
 variable (g) in
 /-- The scalar-curvature and kinetic integrand of the ordinary backward reduced action. -/
@@ -115,28 +161,91 @@ theorem _root_.IntervalIntegrable.backwardReducedActionDensity_congr_uIcc {T a b
     IntervalIntegrable (backwardReducedActionDensity g T δ) volume a b :=
   hγ.congr_uIoo (backwardReducedActionDensity_eqOn_uIoo h)
 
+variable (g) in
+/-- The kinetic and scalar-curvature integrand of the square-time reduced action. -/
+def regularizedReducedActionDensity (T : ℝ) (α : ℝ → M) (s : ℝ) : ℝ :=
+  (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
+    2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)
+
+variable (g) in
+/-- Evaluate the square-time reduced action density at a parameter. -/
+theorem regularizedReducedActionDensity_def (T : ℝ) (α : ℝ → M) :
+    regularizedReducedActionDensity g T α = fun s ↦
+      (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
+        2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) := (rfl)
+
+variable (g) in
+/-- The regularized action density is half the squared speed plus the scalar-curvature term. -/
+theorem regularizedReducedActionDensity_eq_regularizedReducedEnergy_div_two_add
+    (T : ℝ) (γ : ℝ → M) (s : ℝ) :
+    regularizedReducedActionDensity g T γ s = regularizedReducedEnergy g T γ s / 2 +
+      2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (γ s) := by
+  rw [regularizedReducedActionDensity_def, regularizedReducedEnergy_def]
+
+variable (g) in
+/-- At zero square time, the density is half the squared speed in the terminal metric. -/
+@[simp] theorem regularizedReducedActionDensity_zero (T : ℝ) (α : ℝ → M) :
+    regularizedReducedActionDensity g T α 0 =
+      (g T).inner (α 0) (curveVelocity I α 0) (curveVelocity I α 0) / 2 := by
+  simp only [regularizedReducedActionDensity_def, zero_pow (by norm_num : 2 ≠ 0), sub_zero,
+    mul_zero, zero_mul, add_zero]
+
+variable (g) in
+/-- The square-time density at a parameter depends only on the germ of the spatial curve. -/
+theorem regularizedReducedActionDensity_congr {T s : ℝ} {γ δ : ℝ → M}
+    (h : γ =ᶠ[𝓝 s] δ) :
+    regularizedReducedActionDensity g T γ s = regularizedReducedActionDensity g T δ s := by
+  simp only [regularizedReducedActionDensity_def, h.curveVelocity_eq]
+  -- Rewrite the base point through the tangent-space type synonym.
+  erw [h.eq_of_nhds]
+
+/-- Spatial curves agreeing on the closed interval have equal square-time densities on
+its interior. -/
+theorem regularizedReducedActionDensity_eqOn_uIoo {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIcc a b)) :
+    EqOn (regularizedReducedActionDensity g T γ) (regularizedReducedActionDensity g T δ)
+      (uIoo a b) :=
+  fun _ hs ↦ regularizedReducedActionDensity_congr g
+    (h.eventuallyEq_of_mem (Icc_mem_nhds hs.1 hs.2))
+
+/-- Interval integrability of the square-time density transfers to a spatial curve agreeing on
+the closed interval. -/
+theorem _root_.IntervalIntegrable.regularizedReducedActionDensity_congr_uIcc
+    {T a b : ℝ} {γ δ : ℝ → M}
+    (hγ : IntervalIntegrable (regularizedReducedActionDensity g T γ) volume a b)
+    (h : EqOn γ δ (uIcc a b)) :
+    IntervalIntegrable (regularizedReducedActionDensity g T δ) volume a b :=
+  hγ.congr_uIoo (regularizedReducedActionDensity_eqOn_uIoo h)
+
 variable (I g) in
 /-- The square-time reduced action, whose kinetic density is regular at square time zero. -/
 def regularizedReducedAction (T : ℝ) (α : ℝ → M) (a b : ℝ) : ℝ :=
-  ∫ s in a..b, (g (T - s ^ 2)).inner (α s) (curveVelocity I α s) (curveVelocity I α s) / 2 +
-    2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s)
+  ∫ s in a..b, regularizedReducedActionDensity g T α s
 
 variable (I g) in
 /-- The defining integral of the regularized reduced action. -/
 @[simp] theorem regularizedReducedAction_def (T : ℝ) (α : ℝ → M) (a b : ℝ) :
     regularizedReducedAction I g T α a b =
-      ∫ s in a..b, (g (T - s ^ 2)).inner (α s) (curveVelocity I α s)
-        (curveVelocity I α s) / 2 + 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature (α s) := by
-  rfl
+      ∫ s in a..b, regularizedReducedActionDensity g T α s :=
+  (rfl)
 
+variable (I g) in
 /-- The regularized reduced action is the moving-metric action at backward square time,
 with scalar potential weighted by twice square time. -/
-theorem regularizedReducedAction_eq_movingMetricAction (T : ℝ) (α : ℝ → M) (a b : ℝ) :
+theorem regularizedReducedAction_eq_movingMetricAction (T : ℝ) (α : ℝ → M)
+    (a b : ℝ) :
     regularizedReducedAction I g T α a b =
-      movingMetricAction I (fun s ↦ (g (T - s ^ 2)).ofLE (by norm_num))
+      movingMetricAction I (fun s ↦ g (T - s ^ 2))
         (fun s x ↦ 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature x) α a b := by
-  simp only [regularizedReducedAction_def, movingMetricAction_def,
-    ContMDiffRiemannianMetric.ofLE_inner]
+  simp only [regularizedReducedAction_def, regularizedReducedActionDensity_def,
+    movingMetricAction_def]
+
+/-- Agreement of spatial curves on the closed interval gives equal square-time actions. -/
+theorem regularizedReducedAction_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
+    (h : EqOn γ δ (uIcc a b)) :
+    regularizedReducedAction I g T γ a b = regularizedReducedAction I g T δ a b := by
+  simp only [regularizedReducedAction_def]
+  exact intervalIntegral.integral_congr_uIoo (regularizedReducedActionDensity_eqOn_uIoo h)
 
 variable (I g) in
 /-- The intrinsic Euler covector for the square-time reduced action, formed from the metric's
@@ -163,25 +272,41 @@ theorem regularizedReducedEulerCovector_apply {T : ℝ} {γ : ℝ → M} (s : �
   rfl
 
 /-- Square-time pullback preserves the metric and scalar-potential regularity along the path. -/
-private theorem regularized_family_regularity {s T : ℝ}
+private theorem regularized_family_regularity {u s T : ℝ}
     (hg : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        p.2 ((g p.1).inner p.2)) (T - s ^ 2, F 0 s))
+        p.2 ((g p.1).inner p.2)) (T - s ^ 2, F u s))
     (hR : ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
-      (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F 0 s)) :
+      (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F u s)) :
     ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        p.2 ((g (T - p.1 ^ 2)).inner p.2)) (s, F 0 s) ∧
+        p.2 ((g (T - p.1 ^ 2)).inner p.2)) (s, F u s) ∧
     ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
-      (fun p : ℝ × M ↦ 2 * p.1 ^ 2 * (g (T - p.1 ^ 2)).scalarCurvature p.2) (s, F 0 s) := by
+      (fun p : ℝ × M ↦ 2 * p.1 ^ 2 * (g (T - p.1 ^ 2)).scalarCurvature p.2) (s, F u s) := by
   have htime : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) 1
       (fun p : ℝ × M ↦ (T - p.1 ^ 2, p.2)) :=
     (contMDiff_const.sub (contMDiff_fst.pow 2)).prodMk contMDiff_snd
-  exact ⟨hg.comp (s, F 0 s) (htime (s, F 0 s)),
+  exact ⟨hg.comp (s, F u s) (htime (s, F u s)),
     (contMDiffAt_const.mul (contMDiffAt_fst.pow 2)).mul
-      (hR.comp (s, F 0 s) (htime (s, F 0 s)))⟩
+      (hR.comp (s, F u s) (htime (s, F u s)))⟩
+
+/-- The square-time action density is jointly `C¹` at a variation point. -/
+theorem _root_.ContMDiffAt.contDiffAt_regularizedReducedActionDensity {u s T : ℝ}
+    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (u, s))
+    (hg : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        p.2 ((g p.1).inner p.2)) (T - s ^ 2, F u s))
+    (hR : ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
+      (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F u s)) :
+    ContDiffAt ℝ 1 (fun z : ℝ × ℝ ↦ regularizedReducedActionDensity g T (F z.1) z.2)
+      (u, s) := by
+  obtain ⟨hG, hU⟩ := regularized_family_regularity hg hR
+  exact hF.contDiffAt_movingMetricAction_density
+    (g := fun t ↦ g (T - t ^ 2))
+    (U := fun t x ↦ 2 * t ^ 2 * (g (T - t ^ 2)).scalarCurvature x) hG hU
 
 /-- Lowering the metric's regularity preserves its acceleration pairing; the square-time
 potential differential has its expected scalar factor. -/
@@ -264,7 +389,7 @@ theorem regularizedReducedMetricEulerPairing_smul (T : ℝ) (γ : ℝ → M) (s 
 
 /-- The contracted forward Ricci derivative pulls back under square time with coefficient
 `4s`, at the fixed point and tangent vectors. -/
-private theorem hasDerivAt_inner_comp_squareTime {T s : ℝ} {x : M}
+theorem _root_.TangentSpace.hasDerivAt_inner_comp_squareTime {T s : ℝ} {x : M}
     (V W : TangentSpace I x)
     (hflow : HasDerivAt (fun r ↦ (g r).inner x V W)
       (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
@@ -289,7 +414,7 @@ theorem regularizedReducedMetricEulerPairing_eq_regularizedReducedEulerCovector
     regularizedReducedMetricEulerPairing I g T γ s W =
       regularizedReducedEulerCovector I g T γ s W := by
   simp only [regularizedReducedMetricEulerPairing_apply, regularizedReducedEulerCovector_apply,
-    (hasDerivAt_inner_comp_squareTime W (curveVelocity I γ s) hflow).deriv,
+    (W.hasDerivAt_inner_comp_squareTime (curveVelocity I γ s) hflow).deriv,
     ContMDiffRiemannianMetric.inner_eq]
 
 /-- The square-time metric, potential and time derivative satisfy the moving-action hypotheses. -/
@@ -367,7 +492,7 @@ theorem hasDerivAt_regularizedReducedAction_metricPairing {a b T : ℝ}
   have hd := hasDerivAt_movingMetricAction
     (g := fun s ↦ (g (T - s ^ 2)).ofLE (m := 1) (by norm_num))
     (U := fun s x ↦ 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature x) hF hG hU hD
-  simp only [← regularizedReducedAction_eq_movingMetricAction,
+  simp only [movingMetricAction_ofLE, ← regularizedReducedAction_eq_movingMetricAction,
     ContMDiffRiemannianMetric.ofLE_inner] at hd
   refine hd.congr_deriv ?_
   congr 1
@@ -488,7 +613,8 @@ theorem backwardReducedAction_comp_sqrt {α : ℝ → M} {a b T : ℝ}
     rw [hsqrt] at h
     exact h
   dsimp only [L, Function.comp_apply]
-  rw [backwardReducedActionDensity_def, Function.comp_apply, hsqrt, hvel]
+  rw [backwardReducedActionDensity_def, regularizedReducedActionDensity_def, Function.comp_apply,
+    hsqrt, hvel]
   simp only [map_smul, smul_apply, smul_eq_mul]
   field_simp [ne_of_gt hspos]
   ring

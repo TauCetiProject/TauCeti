@@ -404,12 +404,7 @@ theorem _root_.Matrix.exists_schurMatrix_openPartialHomeomorph_of_separable
   let a := (schurMatrixEquiv.symm T : SchurCoordinates (Fin n) ℂ).1
   have hT : T.IsUpperTriangular := by
     simpa only [T, Unitary.conjStarAlgAut_symm_apply, Unitary.coe_star] using hU
-  have hTa : schurMatrixEquiv (a, 0) = T := by
-    apply schurMatrixEquiv.symm.injective
-    rw [LinearEquiv.symm_apply_apply]
-    refine Prod.ext rfl ?_
-    exact ((isUpperTriangular_schurMatrixEquiv_iff (schurMatrixEquiv.symm T)).1
-      (by simpa only [LinearEquiv.apply_symm_apply] using hT)).symm
+  have hTa : schurMatrixEquiv (a, 0) = T := hT.schurMatrixEquiv_mk_symm_fst_zero
   have ha : Function.Injective fun i ↦ a ⟨(i, i), le_rfl⟩ := by
     rw [← charpoly_unitary_conj A U, charpoly_of_isUpperTriangular _ hU] at hA
     simpa only [a, schurMatrixEquiv_symm_fst, T, Unitary.conjStarAlgAut_symm_apply,

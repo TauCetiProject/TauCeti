@@ -48,6 +48,8 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 
 * `PowerSeries.coeff_logDeriv`: the coefficient formula for the formal logarithmic derivative.
 * `PowerSeries.logDeriv_mul`: the product identity characterizing the logarithmic derivative.
+* `PowerSeries.derivative_logOf_mk_one_mul_one_sub_X`: `(log (1 / (1 - X)))' (1 - X) = 1`,
+  where `mk 1 = ∑ Xⁿ` is the series `1 / (1 - X)`.
 * `PowerSeries.logDeriv_eq_derivative_mul_inv`: the quotient form over a field.
 * `PowerSeries.coeff_trunc_log_comp_trunc_exp_sub_one`: the identity `log (exp X) = X`, truncated
   to polynomials: the composite of the truncations of the two series agrees with `X` below both
@@ -58,6 +60,9 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
   at `x`, which vanishes in degree zero.
 * `PowerSeries.subst_exp_logOf` and `PowerSeries.logOf_subst_exp`: `exp (log f) = f` and
   `log (exp g) = g`.
+* `PowerSeries.coeff_one_logOf`, `PowerSeries.coeff_two_logOf`: the linear
+  coefficient of `log f` is that of `f`, and the quadratic one is `c₂ - c₁² / 2`, for the
+  coefficients `cₙ` of `f`.
 * `PowerSeries.logDeriv_subst_exp`: the logarithmic derivative of `exp g` is `g'`.
 * `PowerSeries.subst_exp_inj`: substitution into `exp` is injective on series without constant
   term.
@@ -122,6 +127,19 @@ theorem logDeriv_mul (f : A⟦X⟧) (hf : constantCoeff f = 1) :
   rw [logDeriv, logOf_eq, derivative_subst hsub, map_sub, derivative_one, sub_zero, mul_right_comm,
     hlog, one_mul]
 
+/-- The derivative of `log (1 / (1 - X))`, the logarithm of the geometric series `mk 1 = ∑ Xⁿ`,
+is the inverse of `1 - X`. -/
+theorem derivative_logOf_mk_one_mul_one_sub_X :
+    d⁄dX (logOf (mk 1 : A⟦X⟧)) * (1 - X) = 1 := by
+  have hlog := logDeriv_mul (mk 1 : A⟦X⟧) (by simp)
+  have hgeom : (mk 1 : A⟦X⟧) * (1 - X) = 1 := mk_one_mul_one_sub_eq_one A
+  have hder := congrArg (d⁄dX) hgeom
+  simp only [Derivation.leibniz, map_sub, derivative_X, Derivation.map_one_eq_zero,
+    smul_eq_mul] at hder
+  rw [logDeriv_def] at hlog
+  linear_combination (1 - d⁄dX (logOf (mk 1 : A⟦X⟧)) * (1 - X)) * hgeom +
+    (1 - X) ^ 2 * hlog + (1 - X) * hder
+
 /-- Over a field, the formal logarithmic derivative of a power series with constant coefficient
 one is the quotient `f' / f`. -/
 theorem logDeriv_eq_derivative_mul_inv {k : Type*} [Field k] [Algebra ℚ k]
@@ -140,7 +158,6 @@ theorem coeff_trunc_log_comp_trunc_exp_sub_one {M N k : ℕ} (hM : k < M) (hN : 
       (Polynomial.X : Polynomial A).coeff k := by
   rw [coeff_trunc_comp_trunc _ (by simp) hM hN, subst_log_exp_sub_one, Polynomial.coeff_X,
     coeff_X]
-  grind
 
 /-- Over a field, the coefficient of `exp - 1` in degree `n ≠ 0` is `1 / n!`. -/
 theorem coeff_exp_sub_one_of_ne_zero {k : Type*} [Field k] [Algebra ℚ k] {n : ℕ} (hn : n ≠ 0) :
@@ -214,6 +231,20 @@ theorem logOf_subst_exp {g : A⟦X⟧} (hg : constantCoeff g = 0) :
     rw [subst_sub hsub, subst_one]
   rw [logOf_eq, hsub_one, ← subst_comp_subst_apply HasSubst.exp_sub_one hsub,
     subst_log_exp_sub_one, subst_X hsub]
+
+/-- The series `log f` has the same linear coefficient as `f`. -/
+theorem coeff_one_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
+    coeff 1 (logOf f) = coeff 1 f := by
+  conv_rhs => rw [← subst_exp_logOf hf]
+  rw [coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
+  simp
+
+/-- The quadratic coefficient of `log f` is `c₂ - c₁² / 2`, for the coefficients `cₙ` of `f`. -/
+theorem coeff_two_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
+    coeff 2 (logOf f) = coeff 2 f - (2 : ℚ)⁻¹ • coeff 1 f ^ 2 := by
+  have h := coeff_two_subst (constantCoeff_logOf hf) (exp A)
+  rw [subst_exp_logOf hf, coeff_one_logOf hf] at h
+  simp [h, coeff_exp, Algebra.smul_def]
 
 /-- For any sequence `s`, the series `E = exp (∑ sₙ Xⁿ / n)` satisfies
 `E' = (∑ sₙ₊₁ Xⁿ) * E`. The value `s₀` does not contribute. -/

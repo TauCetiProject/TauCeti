@@ -145,7 +145,7 @@ theorem tendsto_wordSeminorm_wordAction_Ad_inv_sub
     have h₂ : Tendsto (fun g : G ↦ ∑ j, |b.repr (Ad (I := I) g⁻¹ (b i) - b i) j|) (𝓝 1)
         (𝓝 0) := by
       have hc : Continuous fun g : G ↦ ∑ j, |b.repr (Ad (I := I) g⁻¹ (b i) - b i) j| := by
-        simp only [map_sub, Finsupp.sub_apply]
+        simp only [map_sub, sub_apply]
         exact continuous_finsetSum _ fun j _ ↦
           ((hAd i j).sub continuous_const).abs
       simpa using hc.tendsto 1

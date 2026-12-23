@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.IdentDistrib.Conditional
+public import TauCeti.Probability.IdentDistrib.Borel
 
 /-!
 # Conditional symmetry of exchangeable differences
@@ -20,7 +20,9 @@ exchangeable martingale pairs: first reveal half the sum of the two increments, 
 reveal half their difference. The second increment remains centered after the first
 has been revealed. The conditioning level may be σ-finite and the ambient measure infinite.
 Arithmetic is assumed measurable for the product σ-algebra; in particular this applies to
-real and complex separable Banach spaces with their Borel σ-algebras.
+real and complex separable Banach spaces with their Borel σ-algebras. For a.e. strongly
+measurable variables, the final results remove this arithmetic measurability assumption
+by restricting to essentially separable ranges, so nonseparable Banach spaces are covered.
 
 ## References
 
@@ -78,5 +80,77 @@ theorem condExp_sub_eq_zero_of_swap [CompleteSpace E]
   (h.sub_neg_sup_comap_add hm).condExp_eq_zero_of_neg
 
 end NormedSpace
+
+end TauCeti.CondIdentDistrib
+
+namespace TauCeti.CondIdentDistrib
+
+variable {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [MeasurableSpace E] {f g : Ω → E}
+
+section TopologicalGroup
+
+variable [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [BorelSpace E]
+
+/-- Conditional exchangeability transfers a.e. strong measurability from one coordinate
+to the other. -/
+theorem aestronglyMeasurable_of_swap
+    (h : CondIdentDistrib m (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ)
+    (hf : AEStronglyMeasurable f μ) : AEStronglyMeasurable g μ :=
+  (h.identDistrib.comp measurable_fst).aestronglyMeasurable_snd hf
+
+/-- Revealing the sum preserves conditional exchangeability for a.e. strongly measurable
+variables in an arbitrary pseudometrizable topological commutative monoid. No separability
+or measurability of arithmetic for the product σ-algebra is required.
+Strong measurability of the second variable follows
+from exchangeability. -/
+theorem swap_sup_comap_add_of_aestronglyMeasurable [AddCommMonoid E] [ContinuousAdd E]
+    (h : CondIdentDistrib m (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ)
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hf : AEStronglyMeasurable f μ) :
+    CondIdentDistrib (m ⊔ MeasurableSpace.comap (fun ω ↦ f ω + g ω) inferInstance)
+      (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ := by
+  have hjoint := h.comp_of_measurable_borel_prod hf (h.aestronglyMeasurable_of_swap hf)
+    (u := fun z ↦ (z, z.1 + z.2)) (by
+      borelize (E × E)
+      exact (continuous_fst.measurable.prodMk continuous_snd.measurable).prodMk
+        continuous_add.measurable)
+  have hcommon : CondIdentDistrib m
+      (fun ω ↦ ((f ω, g ω), f ω + g ω))
+      (fun ω ↦ ((g ω, f ω), f ω + g ω)) μ :=
+    hjoint.congr Filter.EventuallyEq.rfl (Filter.Eventually.of_forall fun ω ↦ by
+      simp [add_comm])
+  exact hcommon.sup_comap hm
+
+/-- The difference of an a.e. strongly measurable conditionally exchangeable pair is
+conditionally symmetric given the past and the sum, also in nonseparable
+pseudometrizable topological commutative groups. -/
+theorem sub_neg_sup_comap_add_of_aestronglyMeasurable
+    [AddCommGroup E] [IsTopologicalAddGroup E]
+    (h : CondIdentDistrib m (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ)
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hf : AEStronglyMeasurable f μ) :
+    CondIdentDistrib (m ⊔ MeasurableSpace.comap (fun ω ↦ f ω + g ω) inferInstance)
+      (fun ω ↦ f ω - g ω) (-(fun ω ↦ f ω - g ω)) μ := by
+  have hswap := h.swap_sup_comap_add_of_aestronglyMeasurable hm hf
+  have hdiff := hswap.comp_of_measurable_borel_prod hf (h.aestronglyMeasurable_of_swap hf)
+    (u := fun z ↦ z.1 - z.2) (by
+      borelize (E × E)
+      exact continuous_sub.measurable)
+  exact hdiff.congr Filter.EventuallyEq.rfl
+    (Filter.Eventually.of_forall fun ω ↦ (neg_sub (f ω) (g ω)).symm)
+
+end TopologicalGroup
+
+/-- An a.e. strongly measurable conditionally exchangeable Banach-valued pair has a centered
+difference after revealing the sum, without a separability assumption on its Banach space. -/
+theorem condExp_sub_eq_zero_of_swap_of_aestronglyMeasurable
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [BorelSpace E]
+    (h : CondIdentDistrib m (fun ω ↦ (f ω, g ω)) (fun ω ↦ (g ω, f ω)) μ)
+    (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hf : AEStronglyMeasurable f μ) :
+    μ[fun ω ↦ f ω - g ω |
+      m ⊔ MeasurableSpace.comap (fun ω ↦ f ω + g ω) inferInstance] =ᵐ[μ] 0 :=
+  (h.sub_neg_sup_comap_add_of_aestronglyMeasurable hm hf).condExp_eq_zero_of_neg
 
 end TauCeti.CondIdentDistrib

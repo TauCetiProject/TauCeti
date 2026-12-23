@@ -40,9 +40,13 @@ The Moore path is characterized by its length and its points on the levels of `�
 
 ## Main results
 
-* `TauCeti.MoorePath.length_ofLevel`, `TauCeti.MoorePath.source_ofLevel`,
-  `TauCeti.MoorePath.target_ofLevel`: its length is `L₀ - L₁`, and it runs from `x₀` to `x₁`.
+* `TauCeti.MoorePath.length_ofLevel`, `TauCeti.MoorePath.coe_length_ofLevel`,
+  `TauCeti.MoorePath.source_ofLevel`, `TauCeti.MoorePath.target_ofLevel`: its length is `L₀ - L₁`,
+  and it runs from `x₀` to `x₁`.
 * `TauCeti.MoorePath.ofLevel_apply_sub`: its point at the time `L₀ - φ s` is `γ s`.
+* `TauCeti.MoorePath.exists_sub_eq_and_ofLevel_apply_eq`,
+  `TauCeti.MoorePath.ofLevel_apply_of_le`: every time strictly between `0` and the length is such
+  a time, and from the length on the path is at the end point.
 * `TauCeti.MoorePath.ext_ofLevel`: a Moore path with this length, these end points and these points
   on the levels is the Moore path of `γ` parametrized by the values of `φ`.
 * `TauCeti.MoorePath.eq_ofLevel`: in a Hausdorff space, the end points need not be given.
@@ -232,6 +236,11 @@ private theorem ofLevel_apply_eq_levelFun (τ : ℝ≥0) :
 theorem length_ofLevel : (ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁).length = (L₀ - L₁).toNNReal :=
   (rfl)
 
+/-- The length of the Moore path of `γ` parametrized by the values of `φ`, as a real number, is
+`L₀ - L₁`. -/
+theorem coe_length_ofLevel : ((ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁).length : ℝ) = L₀ - L₁ := by
+  rw [length_ofLevel, Real.coe_toNNReal _ (sub_pos_of_tendsto hφ h₀ h₁).le]
+
 /-- The Moore path of `γ` parametrized by the values of `φ` starts at the limit of `γ` at `-∞`. -/
 @[simp]
 theorem source_ofLevel : (ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁).source = x₀ := by
@@ -261,6 +270,22 @@ private theorem exists_eq_toNNReal_sub {φ : ℝ → ℝ} (hφ : StrictAnti φ) 
   obtain ⟨s, hs⟩ := exists_sub_eq hφ hφc h₀ h₁ (τ := τ)
     ⟨NNReal.coe_pos.2 (pos_iff_ne_zero.2 hτ₀), Real.lt_toNNReal_iff_coe_lt.1 hτL⟩
   exact ⟨s, by rw [hs, Real.toNNReal_coe]⟩
+
+/-- At every time `t` strictly between `0` and `L₀ - L₁`, the Moore path of `γ` parametrized by
+the values of `φ` is at the point `γ s` of the level `φ s = L₀ - t`. -/
+theorem exists_sub_eq_and_ofLevel_apply_eq {t : ℝ≥0} (ht₀ : t ≠ 0) (ht : (t : ℝ) < L₀ - L₁) :
+    ∃ s, L₀ - φ s = t ∧ ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁ t = γ s := by
+  obtain ⟨s, hs⟩ := exists_sub_eq hφ hφc h₀ h₁ (τ := t)
+    ⟨NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht₀), ht⟩
+  refine ⟨s, hs, ?_⟩
+  rw [← ofLevel_apply_sub hγ hφ hφc h₀ h₁ hγ₀ hγ₁ s, hs, Real.toNNReal_coe]
+
+/-- From the time `L₀ - L₁` on, the Moore path of `γ` parametrized by the values of `φ` is at the
+limit of `γ` at `+∞`. -/
+theorem ofLevel_apply_of_le {t : ℝ≥0} (ht : L₀ - L₁ ≤ t) :
+    ofLevel hγ hφ hφc h₀ h₁ hγ₀ hγ₁ t = x₁ := by
+  rw [apply_of_length_le _ (by rwa [length_ofLevel, Real.toNNReal_le_iff_le_coe]),
+    target_ofLevel]
 
 /-- **A Moore path with the length, end points and level points of the Moore path of `γ`
 parametrized by the values of `φ` is that Moore path.** A Moore path of length `L₀ - L₁` from `x₀`

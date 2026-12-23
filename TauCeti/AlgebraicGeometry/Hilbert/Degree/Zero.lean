@@ -49,6 +49,16 @@ noncomputable def degreeZeroRepresentableBy :
     (hilbertFunctor f 0).RepresentableBy (Over.mk (𝟙 S)) :=
   Functor.RepresentableBy.ofIsTerminal (hilbertFunctor f 0) Over.mkIdTerminal
 
+/-- The structure map of any representative of the degree-zero Hilbert functor is an
+isomorphism. -/
+theorem _root_.CategoryTheory.Functor.RepresentableBy.isIso_hom_of_hilbertFunctor_zero
+    {g : X ⟶ S} {H : Over S} (e : (hilbertFunctor g 0).RepresentableBy H) : IsIso H.hom := by
+  let i : H ≅ Over.mk (𝟙 S) := e.uniqueUpToIso (degreeZeroRepresentableBy g)
+  have hi : i.hom.left = H.hom := by
+    simpa only [Over.mk_hom, Over.mk_left, Category.comp_id] using Over.w i.hom
+  rw [← hi]
+  infer_instance
+
 /-- The degree-zero Hilbert functor is representable. -/
 instance instIsRepresentableDegreeZero : (hilbertFunctor f 0).IsRepresentable :=
   degreeZeroRepresentableBy f |>.isRepresentable

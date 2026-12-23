@@ -21,7 +21,9 @@ are represented by the universe-lifted module `ULift ℤ`. The construction is t
 `ℤ` differ by sign, and each of them identifies `ℤ` with the fibre
 (`TauCeti.IsLocalOrientation.linearEquiv`); reversal and preservation by local homology
 isomorphisms are also proved, so that an isomorphism of local homology groups identifies their
-local orientations (`TauCeti.LocalOrientation.equivOfIso`), and isomorphisms of pairs
+local orientations (`TauCeti.LocalOrientation.equivOfIso`), a linear map into such a fibre
+carrying a local orientation to a local orientation is bijective
+(`TauCeti.IsLocalOrientation.bijective_of_map`), and isomorphisms of pairs
 `(M, M ∖ {x}) ≅ (N, N ∖ {y})` transport local orientations (`TauCeti.LocalOrientation.map`),
 compatibly with reversal, identities and composites. In the dimension of a manifold, every point
 has exactly two local orientations, which are reversals of each other
@@ -393,6 +395,24 @@ theorem IsLocalOrientation.linearEquiv_symm_self {M : Type w} [TopologicalSpace 
     {z : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d}
     (hz : IsLocalOrientation x d z) : (hz.linearEquiv e).symm z = 1 :=
   (hz.linearEquiv e).symm_apply_eq.2 (hz.linearEquiv_apply_one e).symm
+
+/-- A `ℤ`-linear map from a local homology group to a local homology fibre isomorphic to `ℤ` that
+carries a local orientation to a local orientation is bijective. -/
+theorem IsLocalOrientation.bijective_of_map {M N : Type w} [TopologicalSpace M]
+    [TopologicalSpace N] {x : M} {y : N} {d d' : ℕ}
+    (e : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d' ≅
+      ModuleCat.of ℤ (ULift.{w} ℤ))
+    (f : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d →ₗ[ℤ]
+      localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({y} : Set N) d')
+    {z : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d}
+    (hz : IsLocalOrientation x d z) (hfz : IsLocalOrientation y d' (f z)) :
+    Function.Bijective f := by
+  refine ⟨(injective_iff_map_eq_zero f).2 fun a ha ↦ ?_, fun b ↦ ?_⟩
+  · obtain ⟨c, rfl⟩ := hz a
+    rw [map_zsmul, hfz.zsmul_eq_zero_iff e] at ha
+    rw [ha, zero_zsmul]
+  · obtain ⟨c, rfl⟩ := hfz b
+    exact ⟨c • z, map_zsmul f c z⟩
 
 /-- The local orientation at `x` selected by a chart and its chart-induced local homology
 isomorphism. -/

@@ -30,12 +30,18 @@ bounded, of diameter at most `2 √d r` (`OrthonormalBasis.diam_cube_le`), and, 
 ball. A cube containing `x` lies in the cube with the same orientation and twice the half-side
 centred at `x` (`OrthonormalBasis.cube_subset_cube_two_mul`).
 
+The closed cube `{z | ∀ i, |⟪b i, z - c⟫| ≤ r}` also lies in the closed ball of radius `√d r`
+about `c` (`OrthonormalBasis.setOf_forall_abs_inner_sub_le_subset_closedBall`), for every real
+`r`. For `c = 0` and `r = 1 / √d` this is a closed cube inscribed in the closed unit ball.
+
 ## Main declarations
 
 * `OrthonormalBasis.cube`: the open cube with edges parallel to `b`, with `mem_cube` and
   `cube_eq_iInter`.
 * `OrthonormalBasis.ball_subset_cube`, `OrthonormalBasis.cube_subset_closedBall`,
   `OrthonormalBasis.cube_subset_ball`: the inscribed and circumscribed balls.
+* `OrthonormalBasis.setOf_forall_abs_inner_sub_le_subset_closedBall`: the circumscribed closed
+  ball of a closed cube.
 * `OrthonormalBasis.convex_cube`, `OrthonormalBasis.isBounded_cube`,
   `OrthonormalBasis.diam_cube_le`: convexity, boundedness and the diameter bound.
 * `OrthonormalBasis.cube_subset_cube_two_mul`: recentring a cube at one of its points.
@@ -101,15 +107,23 @@ theorem ball_subset_cube (c : E) (r : ℝ) : ball c r ⊆ b.cube c r := fun z hz
     _ = dist z c := by rw [b.norm_eq_one, one_mul, dist_eq_norm]
     _ < r := hz
 
+/-- The closed cube of half-side `r` centred at `c` with edges parallel to `b`, the points `z` with
+`|⟪b i, z - c⟫| ≤ r` for every `i`, lies in the closed ball of radius `√d r` about `c`, where `d`
+is the dimension. For `r = 1 / √d` this is the closed cube inscribed in the closed unit ball. -/
+theorem setOf_forall_abs_inner_sub_le_subset_closedBall (c : E) (r : ℝ) :
+    {z | ∀ i, |⟪b i, z - c⟫| ≤ r} ⊆ closedBall c (√(finrank ℝ E) * r) := fun z hz => by
+  rw [mem_closedBall, dist_eq_norm, finrank_eq_card_basis b.toBasis]
+  refine (b.norm_le_card_mul_iSup_norm_inner _).trans ?_
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp
+  · gcongr
+    exact ciSup_le fun i => (Real.norm_eq_abs _).trans_le (hz i)
+
 /-- A cube of half-side `r` centred at `c` lies in the closed ball of radius `√d r` about `c`,
 where `d` is the dimension. -/
 theorem cube_subset_closedBall (c : E) (r : ℝ) :
-    b.cube c r ⊆ closedBall c (√(finrank ℝ E) * r) := fun z hz => by
-  rw [mem_closedBall, dist_eq_norm, finrank_eq_card_basis b.toBasis]
-  calc ‖z - c‖ ≤ √(Fintype.card ι) * ⨆ i, ‖⟪b i, z - c⟫‖ := b.norm_le_card_mul_iSup_norm_inner _
-    _ ≤ √(Fintype.card ι) * r := by
-      gcongr
-      exact Real.iSup_le (fun i => ((Real.norm_eq_abs _).trans_lt (hz.2 i)).le) hz.1.le
+    b.cube c r ⊆ closedBall c (√(finrank ℝ E) * r) :=
+  fun _ hz => b.setOf_forall_abs_inner_sub_le_subset_closedBall c r fun i => (hz.2 i).le
 
 /-- In positive dimension a cube of half-side `r` centred at `c` lies in the open ball of radius
 `√d r` about `c`, where `d` is the dimension. -/

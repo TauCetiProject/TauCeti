@@ -130,7 +130,7 @@ theorem continuous_flowAverage : Continuous (flowAverage ϕ) := by
   have hF : Continuous fun x ↦ ∫ s in (0 : ℝ)..1, F (ϕ s x) :=
     continuous_parametric_intervalIntegral_of_continuous' (f := fun x s ↦ F (ϕ s x))
       (F.continuous.comp (ϕ.continuous continuous_snd continuous_fst)) 0 1
-  exact ProbabilityMeasure.continuous_integral_continuousMap
+  exact ProbabilityMeasure.continuous_integral_of_compactSpace
     (⟨_, hF⟩ : C(X, ℝ))
 
 variable [HasOuterApproxClosed X]

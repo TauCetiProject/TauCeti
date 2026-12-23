@@ -67,17 +67,17 @@ variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [M
   [Fintype X'] [DecidableEq X'] {N : TypeDStructure d ι X} {N' : TypeDStructure d ι X'}
   {Mm : UngradedAInfinityRightModule d M} [CharP R 2] (hMm : Mm.IsStrictlyUnital ι)
   (hι : ∀ s, d (ι s) = 0) {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n = 0) {F : Matrix X X' A}
-  {hF : F ∈ morphisms N N'} {P : Matrix X X' A} {Q : Matrix X' X A} {H : Matrix X X A}
+  {hF : F * N'.idMorphism = F} {P : Matrix X X' A} {Q : Matrix X' X A} {H : Matrix X X A}
   {H' : Matrix X' X' A}
 
 variable (N N' Mm) in
 /-- The map `T_F : M ⊗ N → M ⊗ N'` induced on the box tensor products over the idempotents by a
-morphism `F` of type `D` structures, for a strictly unital module whose idempotents are cycles: the
-restriction of `TauCeti.TypeDStructure.typeABoxMap`
-(`TauCeti.TypeDStructure.typeABoxMap_mem_typeABoxTensor`). -/
-noncomputable def typeABoxTensorMap (hF : F ∈ morphisms N N') :
+matrix `F` whose columns are fixed by the target idempotents. This is the restriction of
+`TauCeti.TypeDStructure.typeABoxMap` for a strictly unital module over cycle idempotents. -/
+noncomputable def typeABoxTensorMap (hF : F * N'.idMorphism = F) :
     N.typeABoxTensor Mm →ₗ[R] N'.typeABoxTensor Mm :=
-  (typeABoxMap N N' Mm F).restrict fun φ _ => typeABoxMap_mem_typeABoxTensor hMm hι hF φ
+  (typeABoxMap N N' Mm F).restrict fun φ _ =>
+    typeABoxMap_mem_typeABoxTensor hMm hι hF φ
 
 @[simp]
 theorem coe_typeABoxTensorMap_apply (φ : N.typeABoxTensor Mm) :
@@ -120,13 +120,12 @@ theorem typeABoxTensorMap_comp_typeABoxTensorDifferential
       hK hF' φ).symm
 
 include hK in
-/-- If homomorphisms `P` from `N` to `N'` and `Q` from `N'` to `N` have `∂H = P Q + 1` for a
-morphism `H`, then `T_Q ∘ T_P` is chain homotopic to the identity of `M ⊗ N`, for a strictly unital
-bounded module: the homotopy is the restriction of
-`TauCeti.TypeDStructure.typeABoxCompHomotopy` plus `T_H`. -/
-theorem exists_typeABoxTensorMap_comp_typeABoxTensorMap_sub_id (hP : P ∈ morphisms N N')
-    (hP' : morphismDifferential N N' P = 0) (hQ : Q ∈ morphisms N' N)
-    (hQ' : morphismDifferential N' N Q = 0) (hH : H ∈ morphisms N N)
+/-- For a strictly unital bounded module, cycles `P` and `Q` with `∂H = P Q + 1` induce
+a composite `T_Q ∘ T_P` chain homotopic to the identity of `M ⊗ N`. It suffices that the target
+idempotents fix the columns of each of `P`, `Q` and `H`. -/
+theorem exists_typeABoxTensorMap_comp_typeABoxTensorMap_sub_id (hP : P * N'.idMorphism = P)
+    (hP' : morphismDifferential N N' P = 0) (hQ : Q * N.idMorphism = Q)
+    (hQ' : morphismDifferential N' N Q = 0) (hH : H * N.idMorphism = H)
     (hH' : morphismDifferential N N H = P * Q + N.idMorphism) :
     ∃ h : N.typeABoxTensor Mm →ₗ[R] N.typeABoxTensor Mm,
       typeABoxTensorMap N' N Mm hMm hι hQ ∘ₗ typeABoxTensorMap N N' Mm hMm hι hP - LinearMap.id =
@@ -135,23 +134,26 @@ theorem exists_typeABoxTensorMap_comp_typeABoxTensorMap_sub_id (hP : P ∈ morph
       add_mem (typeABoxCompHomotopy_mem_typeABoxTensor hMm hι P hQ φ)
         (typeABoxMap_mem_typeABoxTensor hMm hι hH φ),
     LinearMap.ext fun φ => Subtype.ext ?_⟩
-  have h := typeABoxMap_typeABoxMap_add_of_act_eq_zero hMm hK hP' hQ hQ' hH' φ.property
+  have h := typeABoxMap_typeABoxMap_add_of_act_eq_zero hMm hK hP' hQ' hH' φ.property
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.id_apply,
     Submodule.coe_sub, Submodule.coe_add, coe_typeABoxTensorMap_apply,
     coe_typeABoxTensorDifferential_apply, LinearMap.coe_restrict_apply]
   rw [sub_eq_add_neg, neg_eq_self_of_charTwo R (φ : X → M), h]
+
+variable (hP : P * N'.idMorphism = P)
+  (hP' : morphismDifferential N N' P = 0) (hQ : Q * N.idMorphism = Q)
+  (hQ' : morphismDifferential N' N Q = 0) (hH : H * N.idMorphism = H)
+  (hH₁ : morphismDifferential N N H = P * Q + N.idMorphism) (hH' : H' * N'.idMorphism = H')
+  (hH₂ : morphismDifferential N' N' H' = Q * P + N'.idMorphism)
 
 variable (N N' Mm) in
 /-- **Homotopy equivalent type `D` structures have isomorphic box tensor homologies.** For a
 strictly unital module whose operations `m_{k+1}` vanish for `k ≥ K` and whose idempotents are
 cycles, over a ring of characteristic two, homomorphisms `P` from `N` to `N'` and `Q` from `N'` to
 `N` with `∂H = P Q + 1` and `∂H' = Q P + 1` induce mutually inverse isomorphisms between the
-homologies of `M ⊗ N` and `M ⊗ N'`, the class of `φ` going to the class of `T_P φ`. -/
-noncomputable def typeABoxTensorHomologyEquiv (hP : P ∈ morphisms N N')
-    (hP' : morphismDifferential N N' P = 0) (hQ : Q ∈ morphisms N' N)
-    (hQ' : morphismDifferential N' N Q = 0) (hH : H ∈ morphisms N N)
-    (hH₁ : morphismDifferential N N H = P * Q + N.idMorphism) (hH' : H' ∈ morphisms N' N')
-    (hH₂ : morphismDifferential N' N' H' = Q * P + N'.idMorphism) :
+homologies of `M ⊗ N` and `M ⊗ N'`, the class of `φ` going to the class of `T_P φ`.
+Only the column support conditions on the four matrices are required. -/
+noncomputable def typeABoxTensorHomologyEquiv :
     (N.typeABoxTensorDifferential hMm hι).homology
         (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK) ≃ₗ[R]
       (N'.typeABoxTensorDifferential hMm hι).homology
@@ -166,11 +168,7 @@ noncomputable def typeABoxTensorHomologyEquiv (hP : P ∈ morphisms N N')
 /-- The isomorphism of box tensor homologies induced by a homotopy equivalence is the map induced
 on homology by `T_P`. -/
 @[simp]
-theorem coe_typeABoxTensorHomologyEquiv (hP : P ∈ morphisms N N')
-    (hP' : morphismDifferential N N' P = 0) (hQ : Q ∈ morphisms N' N)
-    (hQ' : morphismDifferential N' N Q = 0) (hH : H ∈ morphisms N N)
-    (hH₁ : morphismDifferential N N H = P * Q + N.idMorphism) (hH' : H' ∈ morphisms N' N')
-    (hH₂ : morphismDifferential N' N' H' = Q * P + N'.idMorphism) :
+theorem coe_typeABoxTensorHomologyEquiv :
     ⇑(typeABoxTensorHomologyEquiv N N' Mm hMm hι hK hP hP' hQ hQ' hH hH₁ hH' hH₂) =
       LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hP) _ _
         (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hP') :=
@@ -179,11 +177,7 @@ theorem coe_typeABoxTensorHomologyEquiv (hP : P ∈ morphisms N N')
 /-- The inverse of the isomorphism of box tensor homologies induced by a homotopy equivalence is
 the map induced on homology by `T_Q`. -/
 @[simp]
-theorem coe_typeABoxTensorHomologyEquiv_symm (hP : P ∈ morphisms N N')
-    (hP' : morphismDifferential N N' P = 0) (hQ : Q ∈ morphisms N' N)
-    (hQ' : morphismDifferential N' N Q = 0) (hH : H ∈ morphisms N N)
-    (hH₁ : morphismDifferential N N H = P * Q + N.idMorphism) (hH' : H' ∈ morphisms N' N')
-    (hH₂ : morphismDifferential N' N' H' = Q * P + N'.idMorphism) :
+theorem coe_typeABoxTensorHomologyEquiv_symm :
     ⇑(typeABoxTensorHomologyEquiv N N' Mm hMm hι hK hP hP' hQ hQ' hH hH₁ hH' hH₂).symm =
       LinearMap.homologyMap (typeABoxTensorMap N' N Mm hMm hι hQ) _ _
         (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hQ') :=

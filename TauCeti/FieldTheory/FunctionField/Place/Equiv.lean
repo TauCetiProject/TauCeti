@@ -16,7 +16,9 @@ isomorphic, semilinearly over the constant-field isomorphism, so residue degrees
 This permits coefficient automorphisms to act on places even when they do not fix the constants
 pointwise, as in Galois actions on base-changed curves. Over the identity of the constants it is
 the transport `TauCeti.Place.map` along an algebra isomorphism
-(`TauCeti.Place.map_eq_equivOfRingEquiv`, `TauCeti.Place.mapEquiv_eq_equivOfRingEquiv`).
+(`TauCeti.Place.map_eq_equivOfRingEquiv`, `TauCeti.Place.mapEquiv_eq_equivOfRingEquiv`). A
+place fixed by a semilinear automorphism has an invariant valuation
+(`TauCeti.Place.valuation_apply_of_equivOfRingEquiv_eq_self`).
 
 ## References
 
@@ -71,6 +73,14 @@ theorem ord_equivOfRingEquiv (P : Place k L) (z : L') :
 @[simp]
 theorem valuation_equivOfRingEquiv_symm (Q : Place k' L') (z : L) :
     ((equivOfRingEquiv σ τ h).symm Q).valuation z = Q.valuation (τ z) := (rfl)
+
+/-- **A place fixed by a semilinear automorphism has an invariant valuation.** If the transport
+along `τ : L ≃+* L` fixes `Q`, then `τ` preserves the valuation of `Q`. -/
+theorem valuation_apply_of_equivOfRingEquiv_eq_self {σ : k ≃+* k} {τ : L ≃+* L}
+    {h : ∀ c, τ (algebraMap k L c) = algebraMap k L (σ c)} {Q : Place k L}
+    (hQ : equivOfRingEquiv σ τ h Q = Q) (x : L) : Q.valuation (τ x) = Q.valuation x := by
+  conv_lhs => rw [← hQ]
+  rw [valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply]
 
 /-- **Transport along an algebra isomorphism is semilinear transport over the identity** of the
 constants. -/

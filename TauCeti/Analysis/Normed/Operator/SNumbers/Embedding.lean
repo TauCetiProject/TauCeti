@@ -71,8 +71,8 @@ theorem singularValue_dualBallEmbedding_comp (T : E →L[𝕜] F) (n : ℕ) :
   have hR : R.rank ≤ n := by
     let L := M.liftQ R.toLinearMap hker
     have hL : R.toLinearMap = L.comp M.mkQ := (M.liftQ_mkQ R.toLinearMap hker).symm
-    have h : L.rank ≤ n := Cardinal.lift_le_nat_iff.mp
-      ((lift_rank_range_le L).trans (Cardinal.lift_le_nat_iff.mpr hM))
+    have h : L.rank ≤ n := Cardinal.lift_le_natCast_iff.mp
+      ((lift_rank_range_le L).trans (Cardinal.lift_le_natCast_iff.mpr hM))
     rw [hL]
     exact (LinearMap.rank_comp_le_left M.mkQ L).trans h
   calc

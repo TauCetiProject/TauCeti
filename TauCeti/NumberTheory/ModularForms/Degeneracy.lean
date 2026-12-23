@@ -1212,9 +1212,7 @@ theorem ModularForm.qExpansion_levelRaise [𝒢'.HasDetOne] [NeZero d]
     qExpansion 1 (ModularForm.levelRaise d hle f) =
       (qExpansion 1 f).expand d (NeZero.ne d) := by
   rw [ModularForm.qExpansion_one_levelRaise (by simpa using nsmul_mem h𝒢 d) hle f]
-  simpa using qExpansion_nat_mul (h := 1) one_ne_zero (NeZero.pos d)
-    (SlashInvariantFormClass.periodic_comp_ofComplex f h𝒢)
-    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos h𝒢)
+  exact ModularFormClass.qExpansion_natCast_eq_expand f h𝒢
 
 /-- **The `q`-expansion of a level-raise, on coefficients.** `aₙ(V_d f) = a_{n/d}(f)` when
 `d ∣ n`, and `0` otherwise. -/

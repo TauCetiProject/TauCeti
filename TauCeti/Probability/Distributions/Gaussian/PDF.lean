@@ -17,6 +17,10 @@ over it (`measureReal_gaussianReal_eq_setIntegral`), and shows that a weighted g
 two Gaussian densities of a common variance is a multiple of a Gaussian density
 (`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`), as is the geometric
 mean of two Gaussian densities of arbitrary variances (`sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
+For `w ≠ 0` it also shows that the law `N(m, v)` weighted by `p_w(x, y) / p_{v+w}(m, y)`, with
+`p_t(x, y)` the Gaussian density of mean `x` and variance `t` at `y`, is the Gaussian law of mean
+`(w m + v y) / (v + w)` and variance `v w / (v + w)`
+(`withDensity_gaussianPDFReal_div_gaussianReal`).
 -/
 public section
 noncomputable section
@@ -46,6 +50,14 @@ theorem log_gaussianPDFReal (m : ℝ) (w : ℝ≥0) (y : ℝ) :
   · simp [gaussianPDFReal_zero_var]
   rw [gaussianPDFReal_def, Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_inv,
     Real.log_sqrt (by positivity), Real.log_exp]
+  ring
+/-- Derivative of the Gaussian log density in the location parameter. -/
+theorem hasDerivAt_log_gaussianPDFReal (m : ℝ) (v : ℝ≥0) (x : ℝ) :
+    HasDerivAt (fun t ↦ Real.log (gaussianPDFReal t v x)) ((x - m) / v) m := by
+  simp_rw [log_gaussianPDFReal]
+  have h := ((((hasDerivAt_id' m).const_sub x).pow 2).div_const (2 * (v : ℝ))).const_sub
+    (-Real.log (2 * Real.pi * v) / 2)
+  apply h.congr_deriv
   ring
 /-- For a nonzero variance, the real mass of a set `s` under `gaussianReal m v` is the integral
 of the Gaussian density over `s`. -/
@@ -133,5 +145,47 @@ theorem sqrt_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) (x 
     ring
   linear_combination rexp (-(x - a) ^ 2 / (2 * V)) * rexp (-(x - b) ^ 2 / (2 * W)) * hconst +
     (√(2 * √(V * W) / (V + W)) * (√(2 * π * U))⁻¹) ^ 2 * hexp
+
+/-- **Completing the square for Gaussian laws.** For `w ≠ 0`, the Gaussian law `N(m, v)` with
+density `x ↦ p_w(x, y) / p_{v+w}(m, y)` is `N((w m + v y) / (v + w), v w / (v + w))`, where
+`p_t(x, y)` is `gaussianPDFReal x t y`. This is the law of a Gaussian variable `X` of law `N(m, v)`
+given that `X + Z = y`, for an independent `Z` of law `N(0, w)`. The variance `v = 0` is included:
+both sides are the Dirac law at `m`. -/
+theorem withDensity_gaussianPDFReal_div_gaussianReal (m y : ℝ) (v : ℝ≥0) {w : ℝ≥0} (hw : w ≠ 0) :
+    (gaussianReal m v).withDensity
+        (fun x ↦ ENNReal.ofReal (gaussianPDFReal x w y / gaussianPDFReal m (v + w) y)) =
+      gaussianReal ((w * m + v * y) / (v + w)) (v * w / (v + w)) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have h : gaussianPDFReal m w y ≠ 0 := (gaussianPDFReal_pos m w y hw).ne'
+    have hd : (fun x ↦ ENNReal.ofReal (gaussianPDFReal x w y / gaussianPDFReal m (0 + w) y))
+        =ᵐ[Measure.dirac m] 1 := by
+      rw [ae_dirac_eq, Filter.EventuallyEq, Filter.eventually_pure]
+      simp [h]
+    rw [gaussianReal_zero_var, withDensity_congr_ae hd, withDensity_one]
+    simp [hw]
+  have hu : v * w / (v + w) ≠ 0 := by positivity
+  rw [gaussianReal_of_var_ne_zero _ hv, gaussianReal_of_var_ne_zero _ hu,
+    ← withDensity_mul _ (measurable_gaussianPDF _ _) (by fun_prop)]
+  refine withDensity_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  rw [Pi.mul_apply, gaussianPDF, gaussianPDF,
+    ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
+  congr 1
+  rw [mul_div_assoc', div_eq_iff (gaussianPDFReal_pos _ _ _ (by positivity)).ne']
+  simp only [gaussianPDFReal, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add]
+  -- The normalizing constants match.
+  have hconst : (√(2 * π * v))⁻¹ * (√(2 * π * w))⁻¹ =
+      (√(2 * π * (v * w / (v + w))))⁻¹ * (√(2 * π * (v + w)))⁻¹ := by
+    rw [← mul_inv, ← mul_inv, ← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
+    congr 2
+    field_simp
+  -- The exponents match after completing the square.
+  have hexp : rexp (-(x - m) ^ 2 / (2 * v)) * rexp (-(y - x) ^ 2 / (2 * w)) =
+      rexp (-(x - (w * m + v * y) / (v + w)) ^ 2 / (2 * (v * w / (v + w)))) *
+        rexp (-(y - m) ^ 2 / (2 * (v + w))) := by
+    rw [← Real.exp_add, ← Real.exp_add]
+    congr 1
+    field_simp
+    ring
+  rw [mul_mul_mul_comm, hconst, hexp, mul_mul_mul_comm]
 
 end TauCeti.Probability

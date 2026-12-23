@@ -12,12 +12,17 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Algebra.GroupWithZero.Action.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Const
+import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.ODE.BoundedSlab
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 
 /-!
-# Acoustical functions and the propagation equation for `κ`
+# Acoustical functions: the propagation equation for `κ` and uniqueness on slabs
 
 A sound-cone field on the Galilean spacetime `ℝ × E` is a pair `(c, v)` of a sound speed and a
 velocity at each point. Its acoustical metric has inverse `g⁻¹ = −c⁻² B ⊗ B + Σᵢ ∂ᵢ ⊗ ∂ᵢ`, with
@@ -35,18 +40,42 @@ and `κ` measures the spacing of the fronts. The main result is the propagation 
 for a `C²` acoustical function of a differentiable field, obtained by differentiating the eikonal
 equation along `T̂` and using the symmetry of the second derivative of `u`.
 
+An acoustical function is nondecreasing along every curve whose velocity lies in the sound cone,
+and constant along the integral curves of `L`. Let `E` be finite-dimensional and let `(c, v)` be
+a `C¹` field with `c ≥ 0` on a slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on each closed
+subslab `[t₀, t₂] × E`, `t₂ < t₁`. Then every point of the slab is the endpoint of a null curve
+from the initial slice along which a given `C²` acoustical function is constant; comparing a
+second acoustical function along it shows that a `C²` acoustical function on the slab is
+determined among `C²` ones by its values on `{t₀} × E`.
+
 The main declarations are:
 
 * `TauCeti.CompressibleEuler.IsAcousticalFunction`: acoustical functions of a sound-cone field
   on a set of spacetime;
-* `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_apply_generator_eq_zero`: `L u = 0`;
+* `TauCeti.CompressibleEuler.frontSpacing` and `TauCeti.CompressibleEuler.nullGenerator`: the
+  spacing `κ` and the generator `L` of the level sets, with derivatives taken within a set;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero`:
+  `L u = 0`;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.of_fderivWithin_eq_smul`: a function whose
+  differential is a positive multiple of that of an acoustical function is acoustical;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.comp_smul_add`: the pullback of an acoustical
+  function along `q ↦ k q + b`, `k > 0`, is an acoustical function of the pulled back field;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa`: the propagation equation
   for `κ`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa_polytropic`: its form
   `L κ = m′ + e′ κ` for a polytropic gas, with `m′ = −((γ + 1) / (γ − 1)) T(c)` and
   `e′ = −c⁻¹ T̂ʲ L(vʲ)`;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.monotoneOn_of_norm_sub_le`: acoustical
+  functions are nondecreasing along future causal curves;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.exists_null_curve_of_mem_slab`: on a slab,
+  every point is the endpoint of a null curve from the initial slice along which `u` is constant;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.le_of_mem_slab` and
+  `TauCeti.CompressibleEuler.IsAcousticalFunction.eqOn_slab`: comparison and uniqueness of
+  acoustical functions on a slab with given values on the initial slice;
 * `TauCeti.CompressibleEuler.isAcousticalFunction_const`: the plane sound fronts of a constant
   field.
+* `TauCeti.CompressibleEuler.EquationOfState.acousticalCone`: the sound-cone field `(c, v)` of a
+  fluid field `(ρ, v, s)`.
 
 See Demetrios Christodoulou and Shuang Miao, *Compressible Flow and Euler's Equations*, §2.1,
 and Tian-Wen Luo and Pin Yu, *On the stability of multi-dimensional rarefaction waves I: the
@@ -87,26 +116,150 @@ private theorem IsAcousticalFunction.toDual_symm_ne_zero [CompleteSpace E]
   rw [← norm_ne_zero_iff, LinearIsometryEquiv.norm_map, norm_ne_zero_iff]
   exact hu.fderivWithin_comp_inr_ne_zero p hp
 
-/-- The generator `L = B − c T̂ = (1, v − c |∇u|⁻¹ ∇u)` of the level sets of an acoustical function
-is tangent to them: `L u = 0`. Here `∇u` is the gradient of the spatial differential `du ∘ ι`
-of `u`, written as `(toDual ℝ E).symm (du ∘ ι)`. At an interior point where `u` is
-differentiable, `fderivWithin_of_mem_nhds` and `TauCeti.gradient_slice_right` identify it with the
-gradient of `x ↦ u (t, x)` used in `IsAcousticalFunction.transport_kappa`. -/
-theorem IsAcousticalFunction.fderivWithin_apply_generator_eq_zero [CompleteSpace E]
+/-! ### The spacing and the null generator of a family of fronts -/
+
+section Fronts
+
+/-- The spacing `1 / |∇u|` at `p` of the level sets of a function `u` on `W ⊆ ℝ × E`, where `∇u` is
+the spatial gradient within `W`. -/
+noncomputable def frontSpacing (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : ℝ :=
+  ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹
+
+/-- The spacing is the inverse of the norm of the spatial differential. -/
+theorem frontSpacing_def (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : frontSpacing W u p =
+    ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ := (rfl)
+
+/-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the spacing is `‖g‖⁻¹`. -/
+theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E} {g : E}
+    (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) : frontSpacing W u p = ‖g‖⁻¹ := by
+  rw [frontSpacing_def, ← innerSL_apply_norm (𝕜 := ℝ) g]
+  congr 2
+  ext w
+  simpa using hg w
+
+variable [CompleteSpace E]
+
+/-- The null generator `L = B − c T̂ = (1, v − c |∇u|⁻¹ ∇u)` at `p` of the level sets of an
+acoustical function `u` on `W` of the field `κ = (c, v)`, normalised by `L t = 1`. Here `∇u` is the
+gradient of the spatial differential `du ∘ ι` of `u` within `W`, written as
+`(toDual ℝ E).symm (du ∘ ι)`. It is tangent to the level sets by
+`IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero`. -/
+noncomputable def nullGenerator (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ)
+    (p : ℝ × E) : ℝ × E :=
+  let grad : E :=
+    (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))
+  (1, (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad)
+
+/-- The formula `(1, v - c |∇u|⁻¹ ∇u)` for the null generator, with `∇u` written as
+`(toDual ℝ E).symm (du ∘ ι)`. -/
+theorem nullGenerator_def (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) :
+    nullGenerator κ W u p = (1, (κ p).2 - ((κ p).1 *
+      ‖(toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))‖⁻¹) •
+        (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))) := (rfl)
+
+/-- The null generator is normalised by `L t = 1`: its time component is `1`. -/
+@[simp]
+theorem nullGenerator_fst (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) :
+    (nullGenerator κ W u p).1 = 1 := (rfl)
+
+/-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the null generator is
+`(1, v - c ‖g‖⁻¹ g)`. -/
+theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E}
+    {g : E} (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) :
+    nullGenerator κ W u p = (1, (κ p).2 - ((κ p).1 * ‖g‖⁻¹) • g) := by
+  have h : (toDual ℝ E).symm
+      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)) = g := by
+    rw [LinearIsometryEquiv.symm_apply_eq]
+    ext w
+    simpa using hg w
+  rw [nullGenerator_def, h]
+
+omit [CompleteSpace E] in
+/-- If the differentials of `u` at `p` and of `u'` at `p'` are related by `du' = a du`, then the
+spacings are related by `κ' = a⁻¹ κ` for `a > 0`. -/
+theorem frontSpacing_of_fderivWithin_eq_smul {W W' : Set (ℝ × E)} {u u' : ℝ × E → ℝ}
+    {p p' : ℝ × E} {a : ℝ} (ha : 0 < a) (h : fderivWithin ℝ u' W' p' = a • fderivWithin ℝ u W p) :
+    frontSpacing W' u' p' = a⁻¹ * frontSpacing W u p := by
+  rw [frontSpacing_def, frontSpacing_def, h, ContinuousLinearMap.smul_comp, norm_smul,
+    Real.norm_of_nonneg ha.le, mul_inv]
+
+/-- If the cones at `p` and `p'` agree and the differentials are related by `du' = a du`, `a > 0`,
+then the null generators agree: they depend only on the direction of the gradient. -/
+theorem nullGenerator_of_fderivWithin_eq_smul {κ κ' : ℝ × E → ℝ × E} {W W' : Set (ℝ × E)}
+    {u u' : ℝ × E → ℝ} {p p' : ℝ × E} {a : ℝ} (ha : 0 < a) (hκ : κ' p' = κ p)
+    (h : fderivWithin ℝ u' W' p' = a • fderivWithin ℝ u W p) :
+    nullGenerator κ' W' u' p' = nullGenerator κ W u p := by
+  have hg (w : E) : fderivWithin ℝ u W p (0, w) = ⟪(toDual ℝ E).symm
+      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ := by
+    rw [InnerProductSpace.toDual_symm_apply]; simp
+  have hg' (w : E) : fderivWithin ℝ u' W' p' (0, w) = ⟪a • (toDual ℝ E).symm
+      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ := by
+    rw [h, real_inner_smul_left, ← hg, smul_apply, smul_eq_mul]
+  rw [nullGenerator_eq hg, nullGenerator_eq hg', hκ, norm_smul, Real.norm_of_nonneg ha.le,
+    smul_smul]
+  congr 3
+  field_simp
+
+end Fronts
+
+/-- The null generator `L` of the level sets of an acoustical function is tangent to them:
+`L u = 0`. At an interior point where `u` is differentiable, `fderivWithin_of_mem_nhds` and
+`TauCeti.gradient_slice_right` identify the gradient in `nullGenerator_def` with the gradient of
+`x ↦ u (t, x)` used in `IsAcousticalFunction.transport_kappa`. -/
+theorem IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero [CompleteSpace E]
     (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
-    let du := fderivWithin ℝ u W p
-    let grad : E := (toDual ℝ E).symm (du.comp (ContinuousLinearMap.inr ℝ ℝ E))
-    du (1, (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad) = 0 := by
-  intro du grad
-  have hgrad : du (0, grad) = ‖grad‖ ^ 2 := by
-    rw [← inner_toDual_symm_comp_inr, real_inner_self_eq_norm_sq]
-  have hnorm : ‖grad‖ = ‖du.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ :=
-    LinearIsometryEquiv.norm_map _ _
-  have : ‖grad‖ ≠ 0 := norm_ne_zero_iff.2 (hu.toDual_symm_ne_zero hp)
-  rw [Prod.mk_sub_smul, map_sub, map_smul, hgrad, hu.fderivWithin_apply_eq p hp, ← hnorm,
-    smul_eq_mul]
+    fderivWithin ℝ u W p (nullGenerator κ W u p) = 0 := by
+  obtain ⟨g, hg⟩ : ∃ g : E, ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫ :=
+    ⟨_, fun w ↦ (inner_toDual_symm_comp_inr _ w).symm⟩
+  have hnorm : ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖ = ‖g‖ :=
+    inv_injective ((frontSpacing_def W u p).symm.trans (frontSpacing_eq_inv_norm hg))
+  have : ‖g‖ ≠ 0 := hnorm ▸ norm_ne_zero_iff.2 (hu.fderivWithin_comp_inr_ne_zero p hp)
+  rw [nullGenerator_eq hg, Prod.mk_sub_smul, map_sub, map_smul, hg, real_inner_self_eq_norm_sq,
+    hu.fderivWithin_apply_eq p hp, hnorm, smul_eq_mul]
   field_simp
   ring
+
+/-- The differential of an acoustical function is nonnegative on every vector `(1, w)` in the
+sound cone, `‖w − v‖ ≤ c`: `∂ₜ u + w · ∇u = c |∇u| + (w − v) · ∇u ≥ 0`. -/
+theorem IsAcousticalFunction.fderivWithin_apply_nonneg (hu : IsAcousticalFunction κ W u)
+    {p : ℝ × E} (hp : p ∈ W) {w : E} (hw : ‖w - (κ p).2‖ ≤ (κ p).1) :
+    0 ≤ fderivWithin ℝ u W p (1, w) := by
+  set φ := (fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)
+  have hsplit : fderivWithin ℝ u W p (1, w) =
+      fderivWithin ℝ u W p (1, (κ p).2) + φ (w - (κ p).2) := by
+    rw [ContinuousLinearMap.comp_apply, ← map_add]
+    congr 1
+    ext <;> simp
+  have hφ := (abs_le.1 (by simpa only [Real.norm_eq_abs] using φ.le_opNorm (w - (κ p).2))).1
+  rw [hsplit, hu.fderivWithin_apply_eq p hp]
+  nlinarith [mul_nonneg (norm_nonneg φ) (sub_nonneg.2 hw)]
+
+/-- The eikonal equation is invariant under positive rescaling of the differential: if `u` is an
+acoustical function of `κ` on `W`, and a `C¹` function `u'` on `W'` has `du'(p) = a(p) du(f p)`
+with `a(p) > 0`, `f p ∈ W` and `κ' p = κ (f p)` at every `p ∈ W'`, then `u'` is an acoustical
+function of `κ'` on `W'`. -/
+theorem IsAcousticalFunction.of_fderivWithin_eq_smul {κ' : ℝ × E → ℝ × E} {W' : Set (ℝ × E)}
+    {u' : ℝ × E → ℝ} (hu : IsAcousticalFunction κ W u) (hu' : ContDiffOn ℝ 1 u' W')
+    {f : ℝ × E → ℝ × E} (hf : MapsTo f W' W) {a : ℝ × E → ℝ} (ha : ∀ p ∈ W', 0 < a p)
+    (hκ : ∀ p ∈ W', κ' p = κ (f p))
+    (h : ∀ p ∈ W', fderivWithin ℝ u' W' p = a p • fderivWithin ℝ u W (f p)) :
+    IsAcousticalFunction κ' W' u' := by
+  refine ⟨hu', fun p hp ↦ ?_, fun p hp ↦ ?_⟩
+  · rw [h p hp, ContinuousLinearMap.smul_comp]
+    exact smul_ne_zero (ha p hp).ne' (hu.fderivWithin_comp_inr_ne_zero _ (hf hp))
+  · rw [h p hp, ContinuousLinearMap.smul_comp, norm_smul, Real.norm_of_nonneg (ha p hp).le,
+      smul_apply, hκ p hp, hu.fderivWithin_apply_eq _ (hf hp), smul_eq_mul]
+    ring
+
+/-- The pullback `q ↦ u (k q + b)`, `k > 0`, of an acoustical function on `W` is an acoustical
+function of the pulled back cone field on the preimage of `W`. -/
+theorem IsAcousticalFunction.comp_smul_add (hu : IsAcousticalFunction κ W u)
+    (hW : UniqueDiffOn ℝ W) {k : ℝ} (hk : 0 < k) (b : ℝ × E) :
+    IsAcousticalFunction (fun q ↦ κ (k • q + b)) ((fun q ↦ k • q + b) ⁻¹' W)
+      (fun q ↦ u (k • q + b)) :=
+  hu.of_fderivWithin_eq_smul (hu.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _))
+    (mapsTo_preimage _ _) (a := fun _ ↦ k) (fun _ _ ↦ hk) (fun _ _ ↦ rfl)
+    fun _ hq ↦ fderivWithin_comp_smul_add (f := u) (hW _ hq) hk.ne'
 
 section Transport
 
@@ -246,6 +399,121 @@ theorem IsAcousticalFunction.transport_kappa_polytropic {n : ℕ} {k γ : ℝ} (
   field_simp
   ring
 
+section Slab
+
+/-- **Acoustical functions are nondecreasing along future causal curves.** Let `u` be an
+acoustical function on `W` of the field `(c, v)`, and `t ↦ (t, x t)` a curve in `W` over a convex
+set `D ⊆ ℝ` whose velocity lies in the sound cone, `‖x′ − v‖ ≤ c`. Then `t ↦ u (t, x t)` is
+monotone on `D`. -/
+theorem IsAcousticalFunction.monotoneOn_of_norm_sub_le {c : ℝ × E → ℝ} {v : ℝ × E → E}
+    (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) W u) {D : Set ℝ} (hD : Convex ℝ D)
+    {x x' : ℝ → E} (hxW : ∀ t ∈ D, (t, x t) ∈ W) (hx : ∀ t ∈ D, HasDerivWithinAt x (x' t) D t)
+    (hcausal : ∀ t ∈ D, ‖x' t - v (t, x t)‖ ≤ c (t, x t)) :
+    MonotoneOn (fun t ↦ u (t, x t)) D := by
+  -- The derivative of `t ↦ u (t, x t)` is `du(1, x′)`.
+  have hdu (t : ℝ) (ht : t ∈ D) : HasDerivWithinAt (fun s ↦ u (s, x s))
+      (fderivWithin ℝ u W (t, x t) (1, x' t)) D t :=
+    (hu.contDiffOn.differentiableOn one_ne_zero _ (hxW t ht)).hasFDerivWithinAt
+      |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t D).prodMk (hx t ht)) hxW
+  refine monotoneOn_of_hasDerivWithinAt_nonneg hD (fun t ht ↦ (hdu t ht).continuousWithinAt)
+    (fun t ht ↦ (hdu t (interior_subset ht)).mono interior_subset) fun t ht ↦ ?_
+  exact hu.fderivWithin_apply_nonneg (hxW t (interior_subset ht)) (hcausal t (interior_subset ht))
+
+variable [FiniteDimensional ℝ E]
+
+/-- **Null curves of constant `u` on a slab reach the initial slice.** Let `u` be a `C²`
+acoustical function on the slab `[t₀, t₁) × E` of a `C¹` field `(c, v)` with `c ≥ 0`, such that
+`c` and `‖v‖` are bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. Through every point `p` of the
+slab runs a curve `t ↦ (t, x t)`, `t₀ ≤ t ≤ p.1`, ending at `p`, which is null for the acoustical
+metric (`‖x′ − v‖ = c`) and along which `u` is constant. -/
+theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ} {v : ℝ × E → E}
+    {t₀ t₁ : ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
+    (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ)) (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ))
+    (hv : ContDiffOn ℝ 1 v (Ico t₀ t₁ ×ˢ univ)) (hc₀ : ∀ q ∈ Ico t₀ t₁ ×ˢ univ, 0 ≤ c q)
+    (hbdd : ∀ t₂ < t₁, ∃ M, ∀ q ∈ Icc t₀ t₂ ×ˢ (univ : Set E), c q ≤ M ∧ ‖v q‖ ≤ M)
+    {p : ℝ × E} (hp : p ∈ Ico t₀ t₁ ×ˢ univ) :
+    ∃ x x' : ℝ → E, x p.1 = p.2 ∧ ∀ t ∈ Icc t₀ p.1, HasDerivWithinAt x (x' t) (Icc t₀ p.1) t ∧
+      ‖x' t - v (t, x t)‖ = c (t, x t) ∧ u (t, x t) = u p := by
+  set S := Ico t₀ t₁ ×ˢ (univ : Set E)
+  have hp₀ := hp.1.1
+  have hp₁ := hp.1.2
+  have hsub : Icc t₀ p.1 ×ˢ (univ : Set E) ⊆ S := prod_mono (Icc_subset_Ico_right hp₁) le_rfl
+  -- The gradient `∇u` and the spatial part `w = v − c T̂` of the generator `L` are `C¹`.
+  set g : ℝ × E → E := fun q ↦
+    (toDual ℝ E).symm ((fderivWithin ℝ u S q).comp (ContinuousLinearMap.inr ℝ ℝ E))
+  have hg₀ (q : ℝ × E) (hq : q ∈ S) : g q ≠ 0 := hu.toDual_symm_ne_zero hq
+  have hg : ContDiffOn ℝ 1 g S :=
+    (toDual ℝ E).symm.contDiff.comp_contDiffOn
+      ((hu₂.fderivWithin ((uniqueDiffOn_Ico t₀ t₁).prod uniqueDiffOn_univ) (by norm_num)).clm_comp
+        contDiffOn_const)
+  set w : ℝ × E → E := fun q ↦ v q - (c q * ‖g q‖⁻¹) • g q
+  have hw : ContDiffOn ℝ 1 w S :=
+    hv.sub ((hc.mul ((hg.norm ℝ hg₀).inv fun q hq ↦ norm_ne_zero_iff.2 (hg₀ q hq))).smul hg)
+  have hnorm (q : ℝ × E) (hq : q ∈ S) : ‖w q - v q‖ = c q := by
+    simp [w, norm_smul, abs_of_nonneg (hc₀ q hq), norm_ne_zero_iff.2 (hg₀ q hq)]
+  -- The curve is the integral curve of the generator `L = B − c T̂`, run back from `p`.
+  -- `w` is bounded on `[t₀, p.1] × E`, so its integral curve through `p` reaches `t₀`.
+  obtain ⟨M, hM⟩ := hbdd p.1 hp₁
+  have hwM (t : ℝ) (ht : t ∈ Icc t₀ p.1) (y : E) : ‖w (t, y)‖ ≤ (2 * M).toNNReal := by
+    have hq : (t, y) ∈ S := hsub ⟨ht, mem_univ y⟩
+    obtain ⟨hcM, hvM⟩ := hM (t, y) ⟨ht, mem_univ y⟩
+    calc ‖w (t, y)‖ ≤ ‖v (t, y)‖ + ‖w (t, y) - v (t, y)‖ := norm_le_insert' _ _
+      _ ≤ (2 * M).toNNReal := by
+        rw [hnorm _ hq, Real.coe_toNNReal']
+        exact (by linarith : ‖v (t, y)‖ + c (t, y) ≤ 2 * M).trans (le_max_left _ _)
+  have hwL := (hw.mono hsub).locallyLipschitzOn ((convex_Icc t₀ p.1).prod convex_univ)
+  obtain ⟨x, hx₀, hx, hconst⟩ := hwL.exists_material_curve_of_mem_slab
+    (hu.contDiffOn.differentiableOn one_ne_zero)
+    (fun _ hq ↦ by
+      simpa only [nullGenerator_def] using hu.fderivWithin_apply_nullGenerator_eq_zero hq)
+    hsub ⟨hp₀, le_rfl⟩ _ hwM p.2
+  exact ⟨x, fun t ↦ w (t, x t), hx₀, fun t ht ↦
+    ⟨hx t ht, hnorm _ (hsub ⟨ht, mem_univ _⟩), hconst t ht⟩⟩
+
+
+/-- **Comparison of acoustical functions on a slab.** Let `(c, v)` be a `C¹` field with `c ≥ 0`
+on the slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. If
+`u` is a `C²` acoustical function and `u′` an acoustical function of this field on the slab, and
+`u ≤ u′` on the initial slice `{t₀} × E`, then `u ≤ u′` on the slab. -/
+theorem IsAcousticalFunction.le_of_mem_slab {c : ℝ × E → ℝ} {v : ℝ × E → E} {t₀ t₁ : ℝ}
+    {u' : ℝ × E → ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
+    (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ))
+    (hu' : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u')
+    (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ)) (hv : ContDiffOn ℝ 1 v (Ico t₀ t₁ ×ˢ univ))
+    (hc₀ : ∀ q ∈ Ico t₀ t₁ ×ˢ univ, 0 ≤ c q)
+    (hbdd : ∀ t₂ < t₁, ∃ M, ∀ q ∈ Icc t₀ t₂ ×ˢ (univ : Set E), c q ≤ M ∧ ‖v q‖ ≤ M)
+    (h₀ : ∀ y, u (t₀, y) ≤ u' (t₀, y)) {p : ℝ × E} (hp : p ∈ Ico t₀ t₁ ×ˢ univ) :
+    u p ≤ u' p := by
+  obtain ⟨x, x', hx₀, hx⟩ := hu.exists_null_curve_of_mem_slab hu₂ hc hv hc₀ hbdd hp
+  have hxS (t : ℝ) (ht : t ∈ Icc t₀ p.1) : (t, x t) ∈ Ico t₀ t₁ ×ˢ (univ : Set E) :=
+    ⟨⟨ht.1, ht.2.trans_lt hp.1.2⟩, mem_univ _⟩
+  have hmono := hu'.monotoneOn_of_norm_sub_le (convex_Icc t₀ p.1) hxS (fun t ht ↦ (hx t ht).1)
+    fun t ht ↦ (hx t ht).2.1.le
+  have hstart : t₀ ∈ Icc t₀ p.1 := ⟨le_rfl, hp.1.1⟩
+  have hend : p.1 ∈ Icc t₀ p.1 := ⟨hp.1.1, le_rfl⟩
+  calc u p = u (t₀, x t₀) := ((hx t₀ hstart).2.2).symm
+    _ ≤ u' (t₀, x t₀) := h₀ _
+    _ ≤ u' (p.1, x p.1) := hmono hstart hend hp.1.1
+    _ = u' p := by rw [hx₀]
+
+/-- **Uniqueness of acoustical functions on a slab.** Let `(c, v)` be a `C¹` field with `c ≥ 0`
+on the slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on `[t₀, t₂] × E` for every `t₂ < t₁`. Two
+`C²` acoustical functions of this field on the slab with the same values on the initial slice
+`{t₀} × E` agree on the slab. -/
+theorem IsAcousticalFunction.eqOn_slab {c : ℝ × E → ℝ} {v : ℝ × E → E} {t₀ t₁ : ℝ}
+    {u' : ℝ × E → ℝ} (hu : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u)
+    (hu₂ : ContDiffOn ℝ 2 u (Ico t₀ t₁ ×ˢ univ))
+    (hu' : IsAcousticalFunction (fun q ↦ (c q, v q)) (Ico t₀ t₁ ×ˢ univ) u')
+    (hu'₂ : ContDiffOn ℝ 2 u' (Ico t₀ t₁ ×ˢ univ))
+    (hc : ContDiffOn ℝ 1 c (Ico t₀ t₁ ×ˢ univ)) (hv : ContDiffOn ℝ 1 v (Ico t₀ t₁ ×ˢ univ))
+    (hc₀ : ∀ q ∈ Ico t₀ t₁ ×ˢ univ, 0 ≤ c q)
+    (hbdd : ∀ t₂ < t₁, ∃ M, ∀ q ∈ Icc t₀ t₂ ×ˢ (univ : Set E), c q ≤ M ∧ ‖v q‖ ≤ M)
+    (h₀ : ∀ y, u (t₀, y) = u' (t₀, y)) : EqOn u u' (Ico t₀ t₁ ×ˢ univ) := fun _ hp ↦
+  le_antisymm (hu.le_of_mem_slab hu₂ hu' hc hv hc₀ hbdd (fun y ↦ (h₀ y).le) hp)
+    (hu'.le_of_mem_slab hu'₂ hu hc hv hc₀ hbdd (fun y ↦ (h₀ y).ge) hp)
+
+end Slab
+
 /-- **Plane sound fronts.** For the constant field `(c₀, v₀)` and a unit vector `e`, the function
 `u(t, x) = (⟪v₀, e⟫ + c₀) (t − t₀) − ⟪e, x⟫` is an acoustical function on every set of unique
 differentiability. Its level sets are the hyperplanes `⟪e, x⟫ = (⟪v₀, e⟫ + c₀) (t − t₀) + const`,
@@ -276,5 +544,28 @@ theorem isAcousticalFunction_const (hW : UniqueDiffOn ℝ W) (c₀ : ℝ) (v₀ 
     exact one_ne_zero
   · rw [hd q hq, hcomp, norm_neg, innerSL_apply_norm, he]
     simp [φ, real_inner_comm]
+
+/-! ### The acoustical cone field of a fluid -/
+
+/-- The acoustical cone field of a fluid field `U = (ρ, v, s)`: at each point the sound speed
+`c(ρ, s)` and the velocity `v`. -/
+noncomputable def EquationOfState.acousticalCone (e : EquationOfState) {n : ℕ}
+    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (q : ℝ × EuclideanSpace ℝ (Fin n)) : ℝ × EuclideanSpace ℝ (Fin n) :=
+  (e.soundSpeed ((U q).1, (U q).2.2), (U q).2.1)
+
+/-- The acoustical cone field at a point is the pair of the sound speed and the velocity. -/
+@[simp]
+theorem EquationOfState.acousticalCone_apply (e : EquationOfState) {n : ℕ}
+    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (q : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.acousticalCone U q = (e.soundSpeed ((U q).1, (U q).2.2), (U q).2.1) := (rfl)
+
+/-- The acoustical cone field of the pullback of a fluid field is the pullback of its acoustical
+cone field. -/
+theorem EquationOfState.acousticalCone_comp (e : EquationOfState) {n : ℕ}
+    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.acousticalCone (fun q ↦ U (f q)) = fun q ↦ e.acousticalCone U (f q) := (rfl)
 
 end TauCeti.CompressibleEuler

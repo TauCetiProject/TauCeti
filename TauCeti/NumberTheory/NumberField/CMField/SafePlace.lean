@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!

@@ -26,8 +26,10 @@ all (`YoungDiagram.sum_fin_rowLen_ofPartition`), the first `k` rows hold the `k`
 and any `k` rows numbered by parts hold at most as much as the first `k`), row- and column-length
 bounds for the special shapes `Nat.Partition.ones`,
 `Nat.Partition.indiscrete` and `Nat.Partition.singletonSecondRow`, the parts of
-`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition` and the resulting count
-of the partitions whose diagram is the unique witness of a property
+`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, the resulting rewriting
+of a sum over Young diagrams as a sum over the partitions of each size
+(`YoungDiagram.sum_antidiagonal_sum_filter_ofPartition_mem`) and count of the partitions whose
+diagram is the unique witness of a property
 (`YoungDiagram.sum_antidiagonal_card_filter_eq_one`), and the **shape
 partition** `TauCeti.shapePartition` of a Young diagram, a partition of `μ.card` itself rather
 than of a number equal to it, whose parts for the diagram of a partition `p` are those of `p`
@@ -124,12 +126,12 @@ theorem prod_rowLen_ofPartition {M : Type*} [CommMonoid M] {n : ℕ} (ν : n.Par
   conv_rhs => rw [← map_univ_rowLen_ofPartition ν, Multiset.map_map]
   rw [Finset.prod_eq_multiset_prod, Function.comp_def]
 
-/-- **The rows of the Young diagram of a partition of `n` have `n` cells in all**, summed over one
-row for each part. -/
-theorem sum_fin_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
-    ∑ i : Fin ν.parts.card, (ofPartition ν).rowLen i = n := by
+/-- **The rows of the Young diagram of a partition of `n` have `n` cells in all**: for a
+partition `ν` of `n` with at most `N` parts, the first `N` rows hold `n` cells. -/
+theorem sum_fin_rowLen_ofPartition {n N : ℕ} {ν : n.Partition} (hν : ν.parts.card ≤ N) :
+    ∑ i : Fin N, (ofPartition ν).rowLen i = n := by
   rw [Fin.sum_univ_eq_sum_range (fun i => (ofPartition ν).rowLen i),
-    ← card_eq_sum_range_rowLen _ (colLen_zero_ofPartition ν).le, card_ofPartition]
+    ← card_eq_sum_range_rowLen _ ((colLen_zero_ofPartition ν).trans_le hν), card_ofPartition]
 
 /-- **The columns of the Young diagram of a partition**: column `j` has one cell for each part
 larger than `j`. -/
@@ -169,23 +171,43 @@ theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := 
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)
 
 open Finset in
+/-- **Summing over Young diagrams by size.** A sum over a finite set `T` of Young diagrams with at
+most `n` cells is the sum, over the decompositions `n = r + m`, of the sums over the partitions of
+`m` whose Young diagram lies in `T`. -/
+theorem sum_antidiagonal_sum_filter_ofPartition_mem {M : Type*} [AddCommMonoid M] {n : ℕ}
+    {T : Finset YoungDiagram} [DecidablePred (· ∈ T)] (hT : ∀ ν ∈ T, ν.card ≤ n)
+    (F : YoungDiagram → M) :
+    ∑ p ∈ antidiagonal n, ∑ ν : p.2.Partition with ofPartition ν ∈ T, F (ofPartition ν) =
+      ∑ ν ∈ T, F ν := by
+  rw [sum_sigma']
+  refine sum_bij (fun x _ => ofPartition x.2) (fun x hx => ?_) ?_ (fun ν hν => ?_) fun _ _ => rfl
+  · exact (mem_filter.mp (mem_sigma.mp hx).2).2
+  · -- The size of the diagram determines the decomposition of `n`.
+    rintro ⟨⟨r, m⟩, ν⟩ hν ⟨⟨r', m'⟩, ν'⟩ hν' h
+    obtain rfl : m = m' := by simpa using congrArg YoungDiagram.card h
+    obtain rfl : r = r' := by
+      have h₁ := mem_antidiagonal.mp (mem_sigma.mp hν).1
+      have h₂ := mem_antidiagonal.mp (mem_sigma.mp hν').1
+      dsimp only at h₁ h₂
+      omega
+    exact congrArg (Sigma.mk (r, m)) (ofPartition_injective h)
+  · exact ⟨⟨(n - ν.card, ν.card), ν.toPartition rfl⟩,
+      by simpa using ⟨Nat.sub_add_cancel (hT ν hν), hν⟩, ofPartition_toPartition rfl⟩
+
+open Finset in
 /-- **Counting the partitions whose diagram is the unique witness of a property.** If exactly one
 Young diagram has the property `Q`, and it has at most `n` cells, then exactly one partition `ν` of
 a summand `m` of `n = r + m` has a Young diagram with the property `Q`. -/
 theorem sum_antidiagonal_card_filter_eq_one {n : ℕ} (Q : YoungDiagram → Prop) [DecidablePred Q]
     (hQ : ∃! ν, Q ν) (hcard : ∀ ν, Q ν → ν.card ≤ n) :
     ∑ p ∈ antidiagonal n, #{ν : p.2.Partition | Q (ofPartition ν)} = 1 := by
+  classical
   obtain ⟨ν₀, hν₀, huniq⟩ := hQ
-  -- Only the summand `m = ν₀.card` contributes.
-  rw [← sum_filter_of_ne (p := fun p => p.2 = ν₀.card) fun p _ hp => ?_,
-    HasAntidiagonal.filter_snd_eq_antidiagonal n ν₀.card, ite_eq_left (hcard ν₀ hν₀), sum_singleton,
-    ← Fintype.existsUnique_iff_card_one]
-  · refine ⟨ν₀.toPartition rfl, by beta_reduce; rwa [ofPartition_toPartition], fun ν hν => ?_⟩
-    refine ofPartition_injective ?_
-    rw [ofPartition_toPartition]
-    exact huniq _ hν
-  · obtain ⟨ν, hν⟩ := card_ne_zero.mp hp
-    rw [← huniq _ (mem_filter.mp hν).2, card_ofPartition]
+  have hmem (ν : YoungDiagram) : ν ∈ ({ν₀} : Finset YoungDiagram) ↔ Q ν :=
+    mem_singleton.trans ⟨fun h => h ▸ hν₀, huniq ν⟩
+  simpa only [card_eq_sum_ones, hmem, sum_singleton] using
+    sum_antidiagonal_sum_filter_ofPartition_mem (T := {ν₀})
+      (fun ν hν => hcard ν ((hmem ν).mp hν)) fun _ => 1
 
 /-- **The rows of the Young diagram of the partition `(1ⁿ)`**: each of the first `n` rows is a
 single cell, and the other rows are empty. -/

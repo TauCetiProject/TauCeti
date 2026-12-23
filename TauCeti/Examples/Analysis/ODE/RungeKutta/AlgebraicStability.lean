@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Order.Star.Real
+public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
+public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
+public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
 public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
 
 /-!
@@ -15,14 +18,16 @@ These examples test `TauCeti.ButcherTableau.algStabMatrix`,
 `TauCeti.ButcherTableau.IsAlgebraicallyStable` and the contractivity theorem
 `TauCeti.ButcherTableau.norm_sub_le_of_isAlgebraicallyStable` on standard tableaux.
 
-* The implicit Euler tableau `A = (1)`, `b = (1)` has `M = (1)`; the implicit midpoint tableau
-  `A = (1/2)`, `b = (1)` has `M = 0`. Both are algebraically stable.
+* The implicit Euler tableau `TauCeti.implicitEuler`, `A = (1)`, `b = (1)`, has `M = (1)`; the
+  implicit midpoint tableau `TauCeti.implicitMidpoint`, `A = (1/2)`, `b = (1)`, has `M = 0`. Both
+  are algebraically stable.
 * The two-stage Radau IIA tableau `A = (5/12, -1/12; 3/4, 1/4)`, `b = (3/4, 1/4)` has
   `M = (1/16) (1, -1; -1, 1)` and is algebraically stable.
-* The trapezoidal tableau `A = (0, 0; 1/2, 1/2)`, `b = (1/2, 1/2)` has `M = diag (-1/4, 1/4)` and
-  is not algebraically stable. On the dissipative field `f r u = λ(r) u` over `ℝ` with
-  `λ(t) = -6` and `λ(r) = 0` for `r ≠ t`, its step of size `1` from `y` is `-2 y`, so two steps
-  from `1` and `0` end `2` apart: the method is not contractive.
+* The trapezoidal tableau `TauCeti.trapezoid`, `A = (0, 0; 1/2, 1/2)`, `b = (1/2, 1/2)`, has
+  `M = diag (-1/4, 1/4)` and is not algebraically stable. On the dissipative field
+  `f r u = λ(r) u` over `ℝ` with `λ(t) = -6` and `λ(r) = 0` for `r ≠ t`, its step of size `1`
+  from `y` is `-2 y`, so two steps from `1` and `0` end `2` apart: the method is not
+  contractive.
 * An explicit tableau is algebraically stable only when all its weights vanish.
 * The hypothesis `0 ≤ h` is needed: for the implicit Euler tableau, `f r u = -u` and
   `h = -1/2`, the step from `y` is `2 y`.
@@ -37,38 +42,32 @@ open scoped InnerProductSpace Matrix
 
 /-! ### The implicit Euler and implicit midpoint tableaux -/
 
-/-- The implicit Euler tableau `A = (1)`, `b = (1)`, `c = (1)`. -/
-noncomputable def implicitEuler : ButcherTableau 1 := ⟨!![1], ![1], ![1]⟩
-
 /-- The algebraic stability matrix of the implicit Euler tableau is `(1)`. -/
 theorem implicitEuler_algStabMatrix : implicitEuler.algStabMatrix = !![1] := by
   ext i j
   fin_cases i; fin_cases j
-  norm_num [implicitEuler]
+  norm_num
 
 /-- The implicit Euler tableau is algebraically stable. -/
 theorem implicitEuler_isAlgebraicallyStable : implicitEuler.IsAlgebraicallyStable := by
   refine isAlgebraicallyStable_iff_dotProduct_mulVec_nonneg.mpr ⟨fun i ↦ ?_, fun ξ ↦ ?_⟩
   · fin_cases i
-    norm_num [implicitEuler]
+    norm_num
   · rw [implicitEuler_algStabMatrix]
     simpa [Matrix.mulVec, dotProduct] using mul_self_nonneg (ξ 0)
-
-/-- The implicit midpoint tableau `A = (1/2)`, `b = (1)`, `c = (1/2)`. -/
-noncomputable def implicitMidpoint : ButcherTableau 1 := ⟨!![1 / 2], ![1], ![1 / 2]⟩
 
 /-- The algebraic stability matrix of the implicit midpoint tableau vanishes. -/
 theorem implicitMidpoint_algStabMatrix : implicitMidpoint.algStabMatrix = 0 := by
   ext i j
   fin_cases i; fin_cases j
-  norm_num [implicitMidpoint]
+  norm_num
 
 /-- The implicit midpoint tableau is algebraically stable. -/
 theorem implicitMidpoint_isAlgebraicallyStable : implicitMidpoint.IsAlgebraicallyStable := by
   refine isAlgebraicallyStable_iff.mpr
     ⟨fun i ↦ ?_, implicitMidpoint_algStabMatrix ▸ Matrix.PosSemidef.zero⟩
   fin_cases i
-  norm_num [implicitMidpoint]
+  norm_num
 
 /-! ### The two-stage Radau IIA tableau -/
 
@@ -98,13 +97,10 @@ theorem radauIIA_isAlgebraicallyStable : radauIIA.IsAlgebraicallyStable := by
 
 /-! ### The trapezoidal rule -/
 
-/-- The trapezoidal tableau `A = (0, 0; 1/2, 1/2)`, `b = (1/2, 1/2)`, `c = (0, 1)`. -/
-noncomputable def trapezoid : ButcherTableau 2 := ⟨!![0, 0; 1 / 2, 1 / 2], ![1 / 2, 1 / 2], ![0, 1]⟩
-
 /-- The algebraic stability matrix of the trapezoidal tableau is `diag (-1/4, 1/4)`. -/
 theorem trapezoid_algStabMatrix : trapezoid.algStabMatrix = !![-1 / 4, 0; 0, 1 / 4] := by
   ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [trapezoid]
+  fin_cases i <;> fin_cases j <;> norm_num
 
 /-- The trapezoidal tableau is not algebraically stable: its algebraic stability matrix has the
 negative diagonal entry `-1/4`. -/
@@ -127,13 +123,13 @@ theorem kickField_dissipative (r u v : ℝ) : ⟪kickField r u - kickField r v, 
 with step `1`. -/
 theorem trapezoid_isStage_kickField : trapezoid.IsStage kickField 0 1 1 ![-6, 0] := by
   refine isStage_iff.mpr fun i ↦ ?_
-  fin_cases i <;> norm_num [trapezoid, kickField, Fin.sum_univ_two]
+  fin_cases i <;> norm_num [kickField, Fin.sum_univ_two]
 
 /-- At step `1` from `y = 0` at `t = 0` the trapezoidal tableau on `kickField` has the stage
 vector `0`. -/
 theorem trapezoid_isStage_kickField_zero : trapezoid.IsStage kickField 0 0 1 0 := by
   refine isStage_iff.mpr fun i ↦ ?_
-  fin_cases i <;> norm_num [trapezoid, kickField]
+  fin_cases i <;> norm_num [kickField]
 
 /-- **The trapezoidal rule is not contractive.** On the dissipative field `kickField` the
 conclusion of `TauCeti.ButcherTableau.norm_sub_le_of_isAlgebraicallyStable` fails for the
@@ -144,7 +140,7 @@ theorem trapezoid_not_contractive :
         ‖(y + (1 : ℝ) • ∑ i, trapezoid.b i • k i) - (y' + (1 : ℝ) • ∑ i, trapezoid.b i • k' i)‖ ≤
           ‖y - y'‖ := fun H ↦ by
   have h := H 1 0 _ _ trapezoid_isStage_kickField trapezoid_isStage_kickField_zero
-  norm_num [trapezoid, Fin.sum_univ_two] at h
+  norm_num [Fin.sum_univ_two] at h
 
 /-! ### Explicit tableaux -/
 
@@ -172,8 +168,8 @@ theorem implicitEuler_not_contractive_of_neg_step :
       implicitEuler.IsStage (fun _ u ↦ -u) 0 y' (-1 / 2) k' →
         ‖(y + (-1 / 2 : ℝ) • ∑ i, implicitEuler.b i • k i) -
           (y' + (-1 / 2 : ℝ) • ∑ i, implicitEuler.b i • k' i)‖ ≤ ‖y - y'‖ := fun H ↦ by
-  have h := H 1 0 ![-2] 0 (isStage_iff.mpr fun i ↦ by norm_num [implicitEuler])
-    (isStage_iff.mpr fun i ↦ by norm_num [implicitEuler])
-  norm_num [implicitEuler] at h
+  have h := H 1 0 ![-2] 0 (isStage_iff.mpr fun i ↦ by norm_num)
+    (isStage_iff.mpr fun i ↦ by norm_num)
+  norm_num at h
 
 end TauCeti.Examples.ButcherTableau

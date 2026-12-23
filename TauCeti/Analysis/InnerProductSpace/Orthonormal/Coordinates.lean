@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.LinearAlgebra.Complex.Realification.Index
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 
 /-!
@@ -29,8 +30,13 @@ equivalence `E ≃ₗ[ℝ] (ι ⊕ ι → ℝ)`.
 Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quadratic form
 `Re (∑ⱼ c j ⟪b j, v⟫²)` in these real coordinates.
 
+An orthonormal basis of `S` turns an array of vectors in `S`, over any index type, into one scalar
+array for each basis vector. The inner product and the squared norm of arrays split as sums over
+the basis vectors, so that estimates on arrays of vectors reduce to estimates on scalar arrays.
+
 ## Main definitions
 
+* `OrthonormalBasis.scalarComponent`: the array of the `k`-th coordinates of an array of vectors.
 * `OrthonormalBasis.rotatedRealCoords`: the real and imaginary parts of the rotated coordinates
   `conj (ω j) ⟪b j, v⟫`, as a real linear equivalence `E ≃ₗ[ℝ] (ι ⊕ ι → ℝ)`.
 * `OrthonormalBasis.complexCoords`: for an orthonormal basis `b` of a real inner product space of
@@ -63,6 +69,9 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   `xᵢ yⱼ = xⱼ yᵢ`, then `‖x‖² y = ⟪x, y⟫ x`.
 * `OrthonormalBasis.toBasis_equiv_refl`: for two finite orthonormal bases over the same index type,
   `Basis.equiv` along `Equiv.refl` agrees with `d₀.repr.trans c.repr.symm`.
+* `OrthonormalBasis.inner_eq_sum_inner_scalarComponent`,
+  `OrthonormalBasis.norm_sq_eq_sum_norm_sq_scalarComponent`: the inner product and the squared norm
+  of arrays of vectors as sums, over the basis vectors, of those of the scalar components.
 * `LinearMap.toMatrix_orthonormalBasis_apply`: the entries of the matrix of a linear map in
   orthonormal bases `(bⱼ)` and `(cᵢ)` are `⟪cᵢ, T bⱼ⟫`.
 * `TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval`: for a vector `v` and a prescribed
@@ -70,6 +79,12 @@ Rotating each coordinate so that `c j ω j²` is real diagonalizes the real quad
   `⟪v, x⟫ = ‖v‖ * f x i` for all `x`.
 * `LinearIsometryEquiv.symm_apply_eq_sum_inner`: the coordinates of `φ⁻¹ w` in an orthonormal
   basis `(oᵢ)`, for a linear isometric equivalence `φ`, are the inner products `⟪φ oᵢ, w⟫`.
+
+## Attribution
+
+`OrthonormalBasis.scalarComponent` and its lemmas are adapted from
+https://github.com/TauCetiProject/TauCeti/pull/51071 by @AprilCrystal, generalized to arrays over any
+index type.
 -/
 
 public section
@@ -208,6 +223,45 @@ theorem toBasis_equiv_refl {F : Type*} [NormedAddCommGroup F] [InnerProductSpace
 
 end OrthonormalBasis
 
+namespace OrthonormalBasis
+
+variable {𝕜 ι κ S : Type*} [RCLike 𝕜] [NormedAddCommGroup S] [InnerProductSpace 𝕜 S] [Fintype κ]
+
+/-- The scalar array of the `k`-th coordinates, in the orthonormal basis `b` of `S`, of an array of
+vectors in `S`. -/
+noncomputable def scalarComponent (b : OrthonormalBasis κ 𝕜 S) (k : κ) :
+    PiLp 2 (fun _ : ι ↦ S) →ₗ[𝕜] EuclideanSpace 𝕜 ι :=
+  (((EuclideanSpace.proj k : EuclideanSpace 𝕜 κ →L[𝕜] 𝕜).toLinearMap ∘ₗ
+    b.repr.toLinearMap).compLeft ι).withLpMap 2
+
+/-- The entry at `p` of the `k`-th scalar component is the `k`-th coordinate of the entry at `p`. -/
+@[simp]
+theorem scalarComponent_apply (b : OrthonormalBasis κ 𝕜 S) (k : κ)
+    (z : PiLp 2 (fun _ : ι ↦ S)) (p : ι) :
+    b.scalarComponent k z p = b.repr (z p) k := (rfl)
+
+variable [Fintype ι]
+
+/-- The inner product of two arrays of vectors is the sum, over the basis vectors, of the inner
+products of their scalar components. -/
+theorem inner_eq_sum_inner_scalarComponent (b : OrthonormalBasis κ 𝕜 S)
+    (z v : PiLp 2 (fun _ : ι ↦ S)) :
+    ⟪z, v⟫_𝕜 = ∑ k, ⟪b.scalarComponent k z, b.scalarComponent k v⟫_𝕜 := by
+  simp only [PiLp.inner_apply, scalarComponent_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [← PiLp.inner_apply, b.repr.inner_map_map]
+
+/-- The squared norm of an array of vectors is the sum, over the basis vectors, of the squared
+norms of its scalar components. -/
+theorem norm_sq_eq_sum_norm_sq_scalarComponent (b : OrthonormalBasis κ 𝕜 S)
+    (z : PiLp 2 (fun _ : ι ↦ S)) :
+    ‖z‖ ^ 2 = ∑ k, ‖b.scalarComponent k z‖ ^ 2 := by
+  simp_rw [← inner_self_eq_norm_sq (𝕜 := 𝕜)]
+  rw [inner_eq_sum_inner_scalarComponent b z z, map_sum]
+
+end OrthonormalBasis
+
 open Complex ComplexConjugate
 
 namespace OrthonormalBasis
@@ -261,6 +315,8 @@ end OrthonormalBasis
 
 namespace OrthonormalBasis
 
+open TauCeti (complexRealIndexEquiv)
+
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- **Complex coordinates in a frame.** For an orthonormal basis `b` of a real inner product space
@@ -278,8 +334,8 @@ noncomputable def complexCoords (n : ℕ) (b : OrthonormalBasis (Fin (2 * n)) �
 theorem complexCoords_apply {n : ℕ} (b : OrthonormalBasis (Fin (2 * n)) ℝ V) (v : V)
     (j : Fin n) :
     b.complexCoords n v j =
-      inner ℝ (b (Fin.cast (Nat.mul_comm n 2) (finProdFinEquiv (j, 0)))) v +
-        inner ℝ (b (Fin.cast (Nat.mul_comm n 2) (finProdFinEquiv (j, 1)))) v * Complex.I := by
+      inner ℝ (b (complexRealIndexEquiv n (j, 0))) v +
+        inner ℝ (b (complexRealIndexEquiv n (j, 1))) v * Complex.I := by
   simp only [complexCoords, LinearEquiv.trans_apply, LinearIsometryEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.trans_apply, WithLp.coe_linearEquiv]
   rw [TauCeti.complexEuclideanRealLinearIsometryEquiv_symm_apply, b.repr_apply_apply,
@@ -289,14 +345,14 @@ theorem complexCoords_apply {n : ℕ} (b : OrthonormalBasis (Fin (2 * n)) ℝ V)
 theorem complexCoords_symm_apply {n : ℕ} (b : OrthonormalBasis (Fin (2 * n)) ℝ V)
     (z : Fin n → ℂ) :
     (b.complexCoords n).symm z =
-      ∑ j, ((z j).re • b (Fin.cast (Nat.mul_comm n 2) (finProdFinEquiv (j, 0))) +
-        (z j).im • b (Fin.cast (Nat.mul_comm n 2) (finProdFinEquiv (j, 1)))) := by
+      ∑ j, ((z j).re • b (complexRealIndexEquiv n (j, 0)) +
+        (z j).im • b (complexRealIndexEquiv n (j, 1))) := by
   rw [LinearEquiv.symm_apply_eq]
   ext j : 1
   rw [complexCoords_apply]
   apply Complex.ext <;>
     simp [inner_sum, inner_add_right, real_inner_smul_right, b.inner_eq_ite,
-      finProdFinEquiv.injective.eq_iff]
+      (complexRealIndexEquiv n).injective.eq_iff]
 
 /-- In dimension four, the complex coordinates are `(⟪b₀, v⟫ + ⟪b₁, v⟫ i, ⟪b₂, v⟫ + ⟪b₃, v⟫ i)`. -/
 @[simp]
@@ -306,8 +362,9 @@ theorem complexCoords_two_apply (b : OrthonormalBasis (Fin 4) ℝ V) (v : V) :
         inner ℝ (b 2) v + inner ℝ (b 3) v * Complex.I] := by
   ext i : 1
   rw [complexCoords_apply]
-  -- The frame indices `Fin.cast _ (finProdFinEquiv (i, a))` evaluate to numerals.
-  fin_cases i <;> rfl
+  -- After rewriting the indices, `rfl` computes the pairs (0, 1) and (2, 3) in `Fin 4`.
+  fin_cases i <;> rw [TauCeti.complexRealIndexEquiv_apply_zero,
+    TauCeti.complexRealIndexEquiv_apply_one] <;> rfl
 
 /-- The complex coordinates preserve norms: `v ↦ toLp (b.complexCoords n v)` is a real isometry
 from `V` onto `EuclideanSpace ℂ (Fin n)`. -/
@@ -323,7 +380,8 @@ theorem complexCoords_two_symm_apply (b : OrthonormalBasis (Fin 4) ℝ V) (z : F
     (b.complexCoords 2).symm z =
       (z 0).re • b 0 + (z 0).im • b 1 + (z 1).re • b 2 + (z 1).im • b 3 := by
   rw [complexCoords_symm_apply, Fin.sum_univ_two, ← add_assoc]
-  -- The frame indices `Fin.cast _ (finProdFinEquiv (j, a))` evaluate to numerals.
+  simp only [TauCeti.complexRealIndexEquiv_apply_zero, TauCeti.complexRealIndexEquiv_apply_one]
+  -- At j = 0 and j = 1, `2 * j` and `2 * j + 1` reduce to the four `Fin 4` numerals.
   rfl
 
 /-- The complex coordinates are natural under linear isometries: those of `f v` in the frame

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Complementary blocks of invertible matrices
@@ -21,6 +22,22 @@ The two first-block inverse identities follow `New.invFirstRows_mul_firstCols` i
 [`grh-lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean#L94-L99).
 The comparison of two completions follows `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`
 in `grh-lean`, `grh/src/New/Determinant/Chain/SquareLaw.lean` at revision `72fead1`.
+
+## Main results
+
+* `Matrix.GeneralLinearGroup.existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq`: two invertible
+  matrices whose inverses have the same last rows have first columns differing by a unique
+  invertible change of basis.
+* `Matrix.GeneralLinearGroup.toBlocks₂₁_inv_eq_zero_iff`: an invertible two-block matrix has zero
+  lower-left block exactly when its inverse does.
+* `Matrix.GeneralLinearGroup.toCols₁_toRows₂_inv_eq_neg_mul_iff`: the first columns `[u; v]` of
+  `g` satisfy `v = X * u` exactly when the last rows `[w | z]` of `g⁻¹` satisfy `w = -(z * X)`,
+  so the column frame lies on the graph of `X` exactly when the row frame lies on the
+  complementary graph.
+
+## Provenance
+
+The two graph lemmas are adapted from Tau Ceti PR #49185 by sqrt-of-2.
 -/
 
 public section
@@ -171,6 +188,24 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
     simpa only [det_one, one_mul] using
       k.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul g u.val 1 hcol hrow
   · exact Matrix.mul_right_injective_of_inv _ _ g.toRows₁_coe_inv_mul_toCols₁ (hv.1.symm.trans hcol)
+
+/-- An invertible block matrix is block upper triangular exactly when its inverse is. -/
+@[simp]
+theorem toBlocks₂₁_inv_eq_zero_iff (g : GL (b ⊕ a) R) :
+    ((g : Matrix (b ⊕ a) (b ⊕ a) R)⁻¹).toBlocks₂₁ = 0 ↔
+      (g : Matrix (b ⊕ a) (b ⊕ a) R).toBlocks₂₁ = 0 :=
+  ⟨fun h ↦ by simpa using toBlocks₂₁_inv_eq_zero h, toBlocks₂₁_inv_eq_zero⟩
+
+/-- The first columns `[u; v]` of `g` satisfy `v = X * u` exactly when the last rows `[w | z]`
+of `g⁻¹` satisfy `w = -(z * X)`. -/
+theorem toCols₁_toRows₂_inv_eq_neg_mul_iff (g : GL (b ⊕ a) R) (X : Matrix a b R) :
+    (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂.toCols₁ =
+        -((↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂.toCols₂ * X) ↔
+      (g : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁.toRows₂ =
+        X * (g : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁.toRows₁ := by
+  have h := toBlocks₂₁_inv_eq_zero_iff (lowerBlockGL (-X) * g)
+  rw [← coe_units_inv, _root_.mul_inv_rev, lowerBlockGL_inv, neg_neg] at h
+  simpa [toBlocks₂₁_mul, add_eq_zero_iff_eq_neg, neg_add_eq_sub, sub_eq_zero] using h
 
 end CommRing
 

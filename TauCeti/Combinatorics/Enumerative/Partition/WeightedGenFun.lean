@@ -93,6 +93,12 @@ theorem partCountGenFun_mul_formalQPochhammerTail {R : Type*} [CommRing R] (a : 
     jet_eq_jet_iff.mpr fun _ hn ↦ coeff_formalQPochhammerTail_of_le a hn.le
   rw [map_mul, h₁, h₂, ← map_mul, boundedPartGenFun_mul_qPochhammer]
 
+/-- The partition series and the Euler product are inverse: `Π E = 1`. -/
+theorem partCountGenFun_one_mul_pentagonalSeries (R : Type*) [CommRing R] :
+    partCountGenFun (1 : R) * pentagonalSeries R = 1 := by
+  rw [← formalQPochhammerTail_one]
+  exact partCountGenFun_mul_formalQPochhammerTail 1
+
 /-- The unrestricted weighted partition series is the formal inverse with constant coefficient
 one of the positive q-Pochhammer product. -/
 theorem partCountGenFun_eq_invOfUnit_formalQPochhammerTail {R : Type*} [CommRing R] (a : R) :
@@ -121,7 +127,7 @@ theorem distinctPartGenFun_eq_formalQPochhammerTail {R : Type*} [CommRing R] (a 
       simp [w, hj])]
     simp [w, PowerSeries.smul_eq_C_mul, sub_eq_add_neg]
   rw [hgen]
-  have hh := hasProd_genFun w
+  have hh := hasProd_genFun' w
   rw [funext hfactor] at hh
   exact hh.unique (hasProd_formalQPochhammerTail (-a))
 

@@ -57,6 +57,9 @@ Laguerre and Hermite polynomials are the monic orthogonal polynomials of particu
   an orthogonality measure.
 * `isOrthogonalityMeasure_iff_pairing_self_pos`: a measure with finite moments is an
   orthogonality measure iff its pairing is positive definite on `ℝ[X]`.
+* `pairing_withDensity_abs_eval`, `IsOrthogonalityMeasure.withDensity_abs_eval`: the pairing of
+  `|r(x)| dμ(x)` for a polynomial `r`, and for an orthogonality measure `μ` and `r ≠ 0` it is
+  again an orthogonality measure.
 * `monic_monic`, `natDegree_monic`: `monic μ n` is monic of degree `n`, for every `μ`.
 * `pairing_monic_eq_zero`: `monic μ n` is orthogonal to every polynomial of degree `< n`.
 * `eq_monic_iff`: `monic μ n` is the only monic polynomial of degree `n` with this property.
@@ -317,6 +320,66 @@ theorem isOrthogonalityMeasure_iff_pairing_self_pos :
     fun ⟨hint, hpos⟩ => ⟨hint, fun hfin => ?_⟩⟩
   exact (hpos _ Lagrange.nodal_ne_zero).ne' (pairing_nodal_eq_zero hfin _)
 
+/-- The pairing of the measure `|r(x)| dμ(x)` is `∫ |r(x)| p(x) q(x) dμ(x)`. -/
+theorem pairing_withDensity_abs_eval (μ : Measure ℝ) (r p q : ℝ[X]) :
+    pairing (μ.withDensity fun x ↦ ENNReal.ofReal |r.eval x|) p q =
+      ∫ x, |r.eval x| * (p.eval x * q.eval x) ∂μ := by
+  rw [pairing_def, integral_withDensity_eq_integral_toReal_smul
+    r.continuous.abs.measurable.ennreal_ofReal (by simp)]
+  simp only [ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul]
+
+/-- `⟨Xᵈ p, Xᵈ q⟩` is the pairing of `p` and `q` for the measure `x²ᵈ dμ`. -/
+theorem pairing_X_pow_mul_X_pow_mul (μ : Measure ℝ) (d : ℕ) (p q : ℝ[X]) :
+    pairing μ (X ^ d * p) (X ^ d * q) =
+      pairing (μ.withDensity fun x => ENNReal.ofReal |(X ^ (2 * d) : ℝ[X]).eval x|) p q := by
+  rw [pairing_withDensity_abs_eval, pairing_def]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  simp only [eval_mul, eval_pow, eval_X, abs_of_nonneg ((even_two_mul d).pow_nonneg x)]
+  ring
+
+/-- If the moment of order `2 k` is not finite, then `⟨Xᵏ, Xᵏ⟩` has the value `0`. -/
+theorem pairing_X_pow_self_eq_zero {k : ℕ}
+    (h : ¬Integrable (fun x : ℝ => x ^ (2 * k)) μ) : pairing μ (X ^ k) (X ^ k) = 0 := by
+  rw [pairing_def]
+  simp only [eval_pow, eval_X, ← pow_add, ← two_mul]
+  exact integral_undef h
+
+/-- For an orthogonality measure `μ` and a nonzero polynomial `r`, the measure `|r(x)| dμ(x)` is an
+orthogonality measure. -/
+theorem IsOrthogonalityMeasure.withDensity_abs_eval (hμ : IsOrthogonalityMeasure μ) {r : ℝ[X]}
+    (hr : r ≠ 0) :
+    IsOrthogonalityMeasure (μ.withDensity fun x ↦ ENNReal.ofReal |r.eval x|) := by
+  have hint (q : ℝ[X]) : Integrable (fun x ↦ |r.eval x| * q.eval x) μ := by
+    refine (hμ.integrable_eval_mul_eval r q).mono
+      (r.continuous.abs.mul q.continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+    rw [norm_mul, norm_mul, Real.norm_eq_abs |_|, abs_abs, Real.norm_eq_abs (eval x r)]
+  refine isOrthogonalityMeasure_iff_pairing_self_pos.2 ⟨fun n ↦ ?_, fun q hq ↦ ?_⟩
+  · rw [integrable_withDensity_iff_integrable_smul' r.continuous.abs.measurable.ennreal_ofReal
+      (by simp)]
+    simpa [ENNReal.toReal_ofReal] using hint (X ^ n)
+  · have h0 (x : ℝ) : 0 ≤ |r.eval x| * (q.eval x * q.eval x) :=
+      mul_nonneg (abs_nonneg _) (mul_self_nonneg _)
+    rw [pairing_withDensity_abs_eval]
+    refine (integral_nonneg h0).lt_of_ne' fun h ↦ ?_
+    -- otherwise `r q` vanishes almost everywhere
+    have hae := (integral_eq_zero_iff_of_nonneg h0 (by simpa using hint (q * q))).1 h
+    refine (hμ.pairing_self_pos (mul_ne_zero hr hq)).ne' ?_
+    rw [pairing_def]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hae] with x hx
+    simp only [Pi.zero_apply, mul_eq_zero, abs_eq_zero, or_self] at hx
+    simpa [mul_eq_zero] using hx
+
+/-- For an orthogonality measure `μ`, a nonzero polynomial `r` that is nonnegative almost
+everywhere and a nonzero polynomial `p`, the integral `∫ r p² dμ` is positive. -/
+theorem IsOrthogonalityMeasure.pairing_mul_self_pos (hμ : IsOrthogonalityMeasure μ) {r : ℝ[X]}
+    (hr : r ≠ 0) (hr0 : ∀ᵐ x ∂μ, 0 ≤ r.eval x) (hp : p ≠ 0) : 0 < pairing μ (r * p) p := by
+  refine ((hμ.withDensity_abs_eval hr).pairing_self_pos hp).trans_eq ?_
+  rw [pairing_withDensity_abs_eval, pairing_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hr0] with x hx
+  rw [abs_of_nonneg hx, eval_mul, mul_assoc]
+
 /-! ## The monic orthogonal polynomials -/
 
 /-- The `n`-th *monic orthogonal polynomial* of `μ`, obtained by Gram–Schmidt from the monomials:
@@ -335,6 +398,34 @@ theorem monic_def (μ : Measure ℝ) (n : ℕ) :
     monic μ n = X ^ n - ∑ k : Fin n,
       (pairing μ (X ^ n) (monic μ k) / pairing μ (monic μ k) (monic μ k)) • monic μ k := by
   rw [monic]
+
+/-- If no moment of order `2 k` with `k < n` is finite, then `monic μ n = Xⁿ`, because all
+denominators in the Gram–Schmidt sum are `0`. -/
+theorem monic_eq_X_pow {n : ℕ} (h : ∀ k < n, ¬Integrable (fun x : ℝ => x ^ (2 * k)) μ) :
+    monic μ n = X ^ n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [monic_def, sub_eq_self]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    rw [ih k k.isLt fun j hj => h j (hj.trans k.isLt), pairing_X_pow_self_eq_zero (h k k.isLt),
+      div_zero, zero_smul]
+
+/-- If no moment of order `2 k` with `k < d` is finite, then the polynomials `monic μ (d + n)` are
+the products of `Xᵈ` with the monic orthogonal polynomials of the measure `x²ᵈ dμ`. -/
+theorem monic_add_eq_X_pow_mul {d : ℕ}
+    (h : ∀ k < d, ¬Integrable (fun x : ℝ => x ^ (2 * k)) μ) (n : ℕ) :
+    monic μ (d + n) = X ^ d *
+      monic (μ.withDensity fun x => ENNReal.ofReal |(X ^ (2 * d) : ℝ[X]).eval x|) n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [monic_def, Fin.sum_univ_add, Finset.sum_eq_zero fun k _ => ?_, zero_add, monic_def _ n,
+      mul_sub, ← pow_add, Finset.mul_sum]
+    · congr 1
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Fin.val_natAdd, ih k k.isLt, pow_add, pairing_X_pow_mul_X_pow_mul,
+        pairing_X_pow_mul_X_pow_mul, mul_smul_comm]
+    · rw [Fin.val_castAdd, monic_eq_X_pow fun j hj => h j (hj.trans k.isLt),
+        pairing_X_pow_self_eq_zero (h k k.isLt), div_zero, zero_smul]
 
 /-- The Gram–Schmidt recursion read backwards: `Xⁿ` is `monic μ n` plus a combination of the
 `monic μ k` with `k < n`. -/

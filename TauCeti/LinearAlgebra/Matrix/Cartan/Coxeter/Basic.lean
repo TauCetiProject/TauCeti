@@ -45,8 +45,8 @@ theorem mul_reflMatrix_apply {ι κ : Type*} [Fintype κ] [DecidableEq κ]
   simp [Matrix.mul_apply, reflMatrix_apply, mul_sub, mul_ite]
 
 /-- Relabelling a Cartan matrix relabels its simple-reflection matrices. -/
-theorem reflMatrix_submatrix {κ : Type*} [DecidableEq κ] {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ)
-    (e : κ ≃ Fin n) (i : κ) :
+theorem reflMatrix_submatrix {κ κ' : Type*} [DecidableEq κ] [DecidableEq κ']
+    (A : Matrix κ' κ' ℤ) (e : κ ≃ κ') (i : κ) :
     reflMatrix (A.submatrix e e) i = (reflMatrix A (e i)).submatrix e e := by
   ext k j
   simp [reflMatrix, e.injective.eq_iff]

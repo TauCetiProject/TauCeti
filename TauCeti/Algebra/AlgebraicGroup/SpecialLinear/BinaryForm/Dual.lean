@@ -451,7 +451,7 @@ theorem lcoeff_comp_subtype_notMem_span_singleton {s t : Fin 2 →₀ ℕ} (hs :
     mem_binaryForms.mpr (MvPolynomial.isHomogeneous_monomial _ (by
       rw [Finsupp.degree_eq_sum, Fin.sum_univ_two, hs]))
   have := LinearMap.congr_fun hc ⟨_, hx⟩
-  simp [MvPolynomial.coeff_monomial, hst] at this
+  simp [MvPolynomial.coeff_monomial, hst.symm] at this
 
 variable (p : ℕ) [CharP k p]
 

@@ -43,6 +43,12 @@ theorem mem_asymptoticSpectrum_iff : φ ∈ asymptoticSpectrum le ↔
       φ 1 = 1 ∧ ∀ a b, le a b → φ a ≤ φ b :=
   Iff.rfl
 
+/-- Enlarging the relation imposes more monotonicity constraints on spectral points. -/
+theorem asymptoticSpectrum_antitone : Antitone (asymptoticSpectrum (R := R)) := by
+  intro r s hrs φ hφ
+  obtain ⟨ha, hm, h₁, hmono⟩ := mem_asymptoticSpectrum_iff.mp hφ
+  exact mem_asymptoticSpectrum_iff.mpr ⟨ha, hm, h₁, fun a b hab => hmono a b (hrs a b hab)⟩
+
 namespace AsymptoticSpectrum
 
 /-- A spectral point preserves addition. -/

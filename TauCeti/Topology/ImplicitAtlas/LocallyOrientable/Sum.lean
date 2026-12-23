@@ -92,7 +92,7 @@ private theorem localHomologyMap_sumAct_inl_eq_iff {I : Finset (A₁ ⊕ A₂)} 
       (fun _ ↦ mem_toLeft.symm) (fun _ ↦ mem_toRight.symm)) g).1 x = x)
     (n : ℕ) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (sumAct act₁ act₂ I g).toContinuousMap
-        (act_preimage_singleton_subset
+        (Homeomorph.preimage_singleton_subset_of_apply_eq
           ((sumAct_inl act₁ act₂ I g ⟨x, hI⟩).trans (congrArg Sum.inl (Subtype.ext hg))))
         n =
       (SignType.sign (LinearMap.det
@@ -100,7 +100,7 @@ private theorem localHomologyMap_sumAct_inl_eq_iff {I : Finset (A₁ ⊕ A₂)} 
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act₁ I.toLeft
         ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight
           (fun _ ↦ mem_toLeft.symm) (fun _ ↦ mem_toRight.symm)) g).1).toContinuousMap
-        (act_preimage_singleton_subset hg) n =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun a : I.toLeft ↦ ρ₁ a)
         ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight
           (fun _ ↦ mem_toLeft.symm) (fun _ ↦ mem_toRight.symm)) g).1)) : ℤ) • 𝟙 _ := by
@@ -122,7 +122,7 @@ private theorem localHomologyMap_sumAct_inr_eq_iff {I : Finset (A₁ ⊕ A₂)} 
       (fun _ ↦ mem_toLeft.symm) (fun _ ↦ mem_toRight.symm)) g).2 y = y)
     (n : ℕ) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (sumAct act₁ act₂ I g).toContinuousMap
-        (act_preimage_singleton_subset
+        (Homeomorph.preimage_singleton_subset_of_apply_eq
           ((sumAct_inr act₁ act₂ I g ⟨y, hI⟩).trans (congrArg Sum.inr (Subtype.ext hg))))
         n =
       (SignType.sign (LinearMap.det
@@ -130,7 +130,7 @@ private theorem localHomologyMap_sumAct_inr_eq_iff {I : Finset (A₁ ⊕ A₂)} 
     localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) (act₂ I.toRight
         ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight
           (fun _ ↦ mem_toLeft.symm) (fun _ ↦ mem_toRight.symm)) g).2).toContinuousMap
-        (act_preimage_singleton_subset hg) n =
+        (Homeomorph.preimage_singleton_subset_of_apply_eq hg) n =
       (SignType.sign (LinearMap.det (Representation.externalPi (fun b : I.toRight ↦ ρ₂ b)
         ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight
           (fun _ ↦ mem_toLeft.symm) (fun _ ↦ mem_toRight.symm)) g).2)) : ℤ) • 𝟙 _ := by

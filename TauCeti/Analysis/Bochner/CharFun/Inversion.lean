@@ -83,7 +83,7 @@ theorem eq_withDensity_re_fourierInv_charFun {μ : Measure V} [IsFiniteMeasure �
   have hcont : Continuous F :=
     TauCeti.continuous_charFun_of_opensMeasurableSpace.comp (continuous_const_smul _)
   have := isFiniteMeasure_withDensity_ofReal
-    (TauCeti.integrable_fourierInv_of_posSemidef F hpd hint hcont).re.hasFiniteIntegral
+    (TauCeti.integrable_fourierInv_of_posSemidef F hpd hcont).re.hasFiniteIntegral
   refine TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq fun v ↦ ?_
   rw [TauCeti.integral_fourierAtom_withDensity_re_fourierInv F hpd hint hcont v, hF]
 
@@ -186,6 +186,23 @@ theorem charFunDensity_le (μ : Measure ℝ) (x : ℝ) :
       ≤ ‖∫ t : ℝ, cexp (-(t * x * I)) * charFun μ t‖ := re_le_norm _
     _ ≤ ∫ t : ℝ, ‖cexp (-(t * x * I)) * charFun μ t‖ := norm_integral_le_integral_norm _
     _ = ∫ t, ‖charFun μ t‖ := by simp_rw [norm_cexp_mul_charFun]
+
+/-- The distance between the inversion densities of two measures with integrable characteristic
+functions is at most `(2π)⁻¹` times the `L¹` distance between their characteristic functions. -/
+theorem abs_charFunDensity_sub_le {μ' : Measure ℝ} (hμ : Integrable (charFun μ))
+    (hμ' : Integrable (charFun μ')) (x : ℝ) :
+    |charFunDensity μ x - charFunDensity μ' x| ≤
+      (2 * π)⁻¹ * ∫ t, ‖charFun μ t - charFun μ' t‖ := by
+  have hM := (integrable_cexp_mul_charFun_iff (μ := μ) x).2 hμ
+  have hM' := (integrable_cexp_mul_charFun_iff (μ := μ') x).2 hμ'
+  rw [charFunDensity_def, charFunDensity_def, ← mul_sub, ← Complex.sub_re, ← integral_sub hM hM',
+    abs_mul, abs_of_pos (by positivity)]
+  gcongr
+  refine (Complex.abs_re_le_norm _).trans ((norm_integral_le_integral_norm _).trans_eq
+    (integral_congr_ae (.of_forall fun t ↦ ?_)))
+  simp only
+  rw [← mul_sub, norm_mul]
+  simp [Complex.norm_exp]
 
 /-- **The inversion theorem.** A finite measure on `ℝ` with integrable characteristic function
 `φ` has the bounded continuous density `x ↦ (2π)⁻¹ * Re ∫ t, exp (-i t x) * φ(t) dt` with respect

@@ -29,6 +29,10 @@ sending `algebraMap R[X] A X` to `algebraMap R C a` induces an `R`-algebra homom
 maps `A →ₐ[R] C` sending `algebraMap R[X] A X` to `algebraMap R C a`. This map is an isomorphism
 when `φ` is surjective and its kernel is contained in
 `Ideal.span {algebraMap R[X] A X - algebraMap R A a}` (`AlgHom.baseChangeEvalEquivOfSurjective`).
+
+The file also records root evaluation through a base-changed algebra map: for
+`φ : k' ⊗[k] L →ₐ[k'] K`, the image `φ (1 ⊗ₜ α)` is a root of every `P : k[X]` that vanishes at
+`α : L` (`AlgHom.aeval_map_one_tmul_eq_zero`).
 -/
 
 public section
@@ -47,8 +51,8 @@ theorem includeRight_algebraMap_X (a : R) :
     (includeRight : A →ₐ[R[X]] R ⊗[R[X]] A) (algebraMap R[X] A X) =
       algebraMap R (R ⊗[R[X]] A) a := by
   let := Algebra.compHom R (evalRingHom a)
-  rw [includeRight.commutes]
-  simp [Algebra.compHom_algebraMap_apply, algebraMap_apply]
+  rw [includeRight.commutes, algebraMap_apply, algebraMap_apply]
+  simp [Algebra.compHom_algebraMap_apply]
 
 /-- The canonical map `x ↦ 1 ⊗ₜ[R[X]] x` into the evaluation base change `R ⊗[R[X]] A` is
 surjective. -/
@@ -64,6 +68,15 @@ theorem includeRight_surjective_evalRingHom (a : R) :
 end Algebra.TensorProduct
 
 namespace AlgHom
+
+/-- `φ(1 ⊗ α)` is a root of every polynomial over `k` that vanishes at `α`. -/
+theorem aeval_map_one_tmul_eq_zero
+    {k k' K L : Type*} [CommSemiring k] [CommSemiring k'] [Algebra k k']
+    [Semiring K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+    [Semiring L] [Algebra k L] {P : k[X]}
+    (φ : k' ⊗[k] L →ₐ[k'] K) {α : L} (hα : aeval α P = 0) : aeval (φ (1 ⊗ₜ α)) P = 0 :=
+  (aeval_algHom_apply ((φ.restrictScalars k).comp Algebra.TensorProduct.includeRight) α P).trans
+    (by rw [hα, map_zero])
 
 variable {R A C : Type*}
 

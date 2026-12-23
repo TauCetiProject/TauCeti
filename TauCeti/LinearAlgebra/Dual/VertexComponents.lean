@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Algebra.Group.Pi.Lemmas
 
@@ -48,9 +49,8 @@ namespace PiBimodule
 /-- Ground scalars act through the right vertex action, so they commute with the left action. -/
 scoped instance (priority := 100) leftSMulCommClass [Monoid k] (M : Type*) [SMul k M]
     [SMul (I → k) M] [MulAction (I → k)ᵐᵒᵖ M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
-    [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M] : SMulCommClass S k M where
-  smul_comm s c x := by
-    rw [← smul_one_smul Sᵐᵒᵖ c x, smul_comm s, smul_one_smul]
+    [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M] : SMulCommClass S k M :=
+  smulCommClass_of_isScalarTower Sᵐᵒᵖ
 
 /-- For the opposite vertex algebra, left multiplication by a ground scalar on
 coefficients commutes with the right vertex action. -/

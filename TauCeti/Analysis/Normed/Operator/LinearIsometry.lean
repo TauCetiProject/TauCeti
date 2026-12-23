@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Topology.Algebra.SeparationQuotient.Basic
+import TauCeti.Topology.Closure
 
 /-!
 # Linear independence, postcomposition, and separation-quotient lifts of linear isometries
@@ -23,6 +24,11 @@ This lets regularity of an operator-valued map be checked after a closed isometr
 of the codomain, for instance of alternating maps into multilinear maps. We also record
 submodule codomain restriction (`LinearIsometry.codRestrict`) and dense-range surjectivity for
 complete domains (`LinearIsometry.surjective_of_denseRange`, `LinearIsometry.equivOfDenseRange`).
+From a complete domain, the range of a (semilinear) isometry over a surjective scalar
+homomorphism is the closed linear span of the image of any family with dense linear span
+(`LinearIsometry.range_eq_topologicalClosure_span_comp`).
+Precomposition with a linear isometry transfers two-sided norm bounds with the same distortion
+and positive lower scale (`LinearIsometry.exists_continuousLinearMap_of_exists`).
 
 Dually, precomposition with a linear isometric equivalence `e : E ≃ₗᵢ[𝕜] F` is a linear isometric
 equivalence `LinearIsometryEquiv.precomp G e : (F →L[𝕜] G) ≃ₗᵢ[𝕜] (E →L[𝕜] G)` for any seminormed
@@ -73,6 +79,21 @@ theorem linearIndependent_pair_iff {u v : E} :
   rw [hcomp, l.linearIndependent_iff]
 
 end LinearIndependent
+
+/-- An isometrically embedded space inherits linear containment with the same distortion
+and positive lower scale. -/
+theorem exists_continuousLinearMap_of_exists {𝕜 F G E : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (J : F →ₗᵢ[𝕜] G) {D : ℝ}
+    (h : ∃ b : ℝ, 0 < b ∧ ∃ T : G →L[𝕜] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖) :
+    ∃ b : ℝ, 0 < b ∧ ∃ T : F →L[𝕜] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖ := by
+  obtain ⟨b, hb, T, hT⟩ := h
+  refine ⟨b, hb, T.comp J.toContinuousLinearMap, fun x ↦ ?_⟩
+  simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    J.norm_map] using hT (J x)
 
 variable {𝕜 𝕜₂ 𝕜₃ D E F : Type*}
   [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] [NontriviallyNormedField 𝕜₃]
@@ -150,6 +171,30 @@ noncomputable def equivOfDenseRange (i : E →ₛₗᵢ[σ₁₂] F) (hi : Dense
 @[simp] theorem coe_equivOfDenseRange (i : E →ₛₗᵢ[σ₁₂] F) (hi : DenseRange i) :
     ⇑(i.equivOfDenseRange hi) = i := (rfl)
 end DenseRange
+
+section DenseSpan
+variable {R S ι E F : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [RingHomSurjective σ]
+  [SeminormedAddCommGroup E] [Module R E] [CompleteSpace E] [ContinuousConstSMul R E]
+  [NormedAddCommGroup F] [Module S F] [ContinuousConstSMul S F]
+
+/-- The range of a (semilinear) isometry over a surjective scalar homomorphism from a complete
+seminormed module is the closed linear span of the image of any family whose linear span is
+dense in the source. -/
+theorem range_eq_topologicalClosure_span_comp (i : E →ₛₗᵢ[σ] F) {v : ι → E}
+    (hv : (Submodule.span R (range v)).topologicalClosure = ⊤) :
+    LinearMap.range i.toLinearMap = (Submodule.span S (range (i ∘ v))).topologicalClosure := by
+  have hd : Dense (Submodule.span R (range v) : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.mpr hv
+  have hspan : (Submodule.span S (range (i ∘ v)) : Set F) = i '' Submodule.span R (range v) := by
+    rw [range_comp, ← coe_toLinearMap, ← Submodule.map_span, Submodule.map_coe]
+  refine SetLike.coe_injective ?_
+  calc (LinearMap.range i.toLinearMap : Set F) = range i := by
+        rw [LinearMap.coe_range, coe_toLinearMap]
+    _ = closure (range i) := i.isometry.isUniformInducing.isComplete_range.isClosed.closure_eq.symm
+    _ = closure (i '' Submodule.span R (range v)) := (i.continuous.closure_image_of_dense hd).symm
+    _ = ((Submodule.span S (range (i ∘ v))).topologicalClosure : Set F) := by
+        rw [Submodule.topologicalClosure_coe, hspan]
+end DenseSpan
 
 end LinearIsometry
 

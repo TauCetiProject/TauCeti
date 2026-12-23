@@ -48,6 +48,8 @@ descent construction is adapted from
   `ObjectProperty.IsMonoidal`;
 * `SheafOfModules.LocalGeneratorsData.bind` combines local-generator atlases over a cover, and
   `SheafOfModules.IsLocallyFree.of_coversTop` shows that local freeness descends from a cover;
+* `TauCeti.SheafOfModules.isFiniteLocallyFree_free`: the free sheaf on a finite type is finite
+  locally free;
 * `TauCeti.SheafOfModules.containsZero_isFiniteLocallyFree` and
   `TauCeti.SheafOfModules.isClosedUnderFiniteProducts_isFiniteLocallyFree`: finite locally free
   sheaves contain a zero object and are closed under finite products.
@@ -268,9 +270,15 @@ instance isClosedUnderBinaryProducts_isFiniteLocallyFree :
 
 variable [HasBinaryProducts C]
 
+omit [HasPullbacks C] in
+/-- The free sheaf of modules on a finite type is finite locally free. -/
+theorem isFiniteLocallyFree_free (I : Type u) [Finite I] :
+    isFiniteLocallyFree R (_root_.SheafOfModules.free (R := R) I) :=
+  ⟨inferInstance, isFinitePresentation_free I⟩
+
 /-- The zero sheaf of modules is finite locally free, being the free sheaf on the empty type. -/
 instance containsZero_isFiniteLocallyFree : (isFiniteLocallyFree R).ContainsZero where
-  exists_zero := ⟨_, isZero_free PEmpty, inferInstance, isFinitePresentation_free PEmpty⟩
+  exists_zero := ⟨_, isZero_free PEmpty, isFiniteLocallyFree_free PEmpty⟩
 
 /-- Finite locally free sheaves of modules are closed under finite products, which are the finite
 direct sums. -/

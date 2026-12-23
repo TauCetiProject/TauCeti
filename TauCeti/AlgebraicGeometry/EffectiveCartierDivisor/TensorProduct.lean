@@ -220,6 +220,18 @@ theorem isIso_sheafMul : IsIso (sheafMul I J) := by
 
 end
 
+/-- Equal effective Cartier ideals give canonically isomorphic invertible sheaves. -/
+noncomputable def toInvertibleSheafCongr {X : Scheme.{u}} {I J : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hJ : J.IsEffectiveCartier) (e : I = J) :
+    hI.toInvertibleSheaf ≅ hJ.toInvertibleSheaf := by
+  subst e
+  exact Iso.refl _
+
+@[simp]
+theorem toInvertibleSheafCongr_refl {X : Scheme.{u}} {I : X.IdealSheafData}
+    (hI hI' : I.IsEffectiveCartier) :
+    toInvertibleSheafCongr hI hI' rfl = Iso.refl _ := (rfl)
+
 end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass

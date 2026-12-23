@@ -80,7 +80,7 @@ variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {Y : Type*} [AddCommGro
 /-- The units `±v^(k_j)`, with the sign `-` exactly for `j ∈ Q`. -/
 private noncomputable def signedPowerUnit (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
     (Q : Finset κ) (k : κ →₀ ℕ) (j : κ) : Kˣ :=
-  (if j ∈ Q then -1 else 1) * Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) ^ k j
+  (if j ∈ Q then -1 else 1) * laurentParameterUnit K ^ k j
 
 private theorem laurentEval_signedPowerUnit (hv : IsGenericQuantumParameter (laurentParameter K))
     (Q : Finset κ) (k : κ →₀ ℕ) (j : κ) (m : ℕ) :
@@ -116,7 +116,7 @@ private theorem addMonoidAlgebraLift_signedPowerUnit_self
         k.prod fun j m => if j ∈ Q then (-1 : K) ^ m else 1 := by
   rw [Module.Basis.addMonoidAlgebraLift_integralToralFamily]
   congr 1
-  · simp only [signedPowerUnit, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_mk0,
+  · simp only [signedPowerUnit, Units.val_mul, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
       prod_mul_distrib]
     congr 1
     rw [← filter_mem_eq_inter]
@@ -213,13 +213,8 @@ end Basis
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {κ : Type*}
-
-theorem torusAlgHom_laurentParameter_injective [FaithfulSMul ℤ[T;T⁻¹] K] :
-    Function.Injective (torusAlgHom D (laurentParameter K)) :=
-  torusAlgHom_injective D _ fun _ i _ _ => quantumFactorial_ne_zero
-    ((isGenericQuantumParameter_laurentParameter K).pow (D.symmetrizer_pos i)) _
 
 /-- When `ℤ[v, v⁻¹] → K` is injective, the elements `K_(Σ_{j ∈ S} b_j) ∏_j [K_(b_j); 0 choose n_j]`
 are linearly independent over `ℤ[v, v⁻¹]`. -/
@@ -228,7 +223,7 @@ theorem linearIndependent_torusAlgHom_integralToralFamily [FaithfulSMul ℤ[T;T�
       (torusAlgHom D (laurentParameter K) ∘ integralToralFamily b) :=
   (linearIndependent_integralToralFamily_laurent b).map'
     ((torusAlgHom D (laurentParameter K)).restrictScalars ℤ[T;T⁻¹]).toLinearMap
-    (LinearMap.ker_eq_bot.mpr (torusAlgHom_laurentParameter_injective D))
+    (LinearMap.ker_eq_bot.mpr (torusAlgHom_injective D _))
 
 variable (K) in
 /-- **The toral basis.** When `ℤ[v, v⁻¹] → K` is injective, for every `ℤ`-basis `b` of

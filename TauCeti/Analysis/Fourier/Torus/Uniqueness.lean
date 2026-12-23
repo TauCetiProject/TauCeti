@@ -61,7 +61,7 @@ theorem Integrable.ae_eq_zero_of_forall_mFourierCoeff_eq_zero (hf : Integrable f
     (h : ∀ n, mFourierCoeff f n = 0) : f =ᵐ[volume] 0 :=
   hf.ae_eq_zero_of_forall_integral_smul_eq_zero fun φ ↦ by
     simpa [Complex.coe_smul] using hf.integral_smul_eq_zero_of_span_closure_eq_top
-      span_mFourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
+      continuous_id span_mFourier_closure_eq_top (forall_mem_range.2 fun n ↦ by
         simpa [mFourierCoeff_eq_integral_volume] using h (-n))
       ⟨fun t ↦ (φ t : ℂ), Complex.continuous_ofReal.comp φ.continuous⟩
 
@@ -112,14 +112,9 @@ end Continuous
 namespace TauCeti.UnitAddTorus
 
 -- Mathlib's Fourier basis `mFourierBasis` lives on `L²` for the product of the Haar probability
--- measures on the circle factors, given by this instance; use it here so that the statement
--- applies to elements of that space.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
--- Mathlib records that this measure is a probability measure only with a file-local instance.
-local instance uniquenessIsProbabilityMeasureVolume :
-    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+-- measures on the circle factors, the volume this scope gives (with the fact that it is a
+-- probability measure); use it here so that the statement applies to elements of that space.
+open scoped TauCeti.UnitAddTorus.Haar
 
 /-- A function in `L²(𝕋ᵈ)` whose Fourier coefficients vanish off a finite set `s` agrees almost
 everywhere with the trigonometric polynomial `∑_{n ∈ s} f̂(n) eₙ`: the form of

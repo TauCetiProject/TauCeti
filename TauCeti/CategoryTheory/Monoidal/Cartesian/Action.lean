@@ -27,6 +27,13 @@ A pseudo-torsor `X` under `G` has a **difference morphism** `TauCeti.ModObj.diff
 sending `(x, y)` to the unique `g` with `g • x = y` (`TauCeti.ModObj.lift_diff_smul`,
 `TauCeti.ModObj.eq_lift_diff_iff`). It needs no point of `X`; a point `β` of `X` over `T`
 identifies the points of `X` over `T` with those of `G` (`TauCeti.ModObj.diffEquiv`).
+A global point `x` of a pseudo-torsor trivialises it: the orbit morphism `g ↦ g • x` is an
+isomorphism `G ≅ X` (`TauCeti.isIso_orbitMap`), equivariant for the action of `G` on itself by
+multiplication (`TauCeti.isModHom_orbitMap`).
+
+A group object acts on itself from the left by right translation, `g • x = x * g⁻¹`
+(`TauCeti.ModObj.rightRegular`). Restricted to a subgroup object, this is the action whose
+quotient is the space of left cosets.
 
 These constructions apply in particular to group schemes acting on schemes over a
 base. All identities are identities of morphisms, rather than only of global points.
@@ -175,6 +182,25 @@ theorem diffEquiv_comp {T T' : C} (g : T' ⟶ T) (β x : T ⟶ X) :
 
 end ModObj
 
+/-- **A global point trivialises a pseudo-torsor**: for an action of `G` on `X` for which
+`(g, x) ↦ (g • x, x)` is an isomorphism, the orbit morphism `g ↦ g • x` of a global point `x` is
+an isomorphism `G ≅ X`. On points it is the inverse of the change of origin
+`TauCeti.ModObj.diffEquiv`. -/
+instance isIso_orbitMap [IsIso (ModObj.leftSMul G X)] (x : 𝟙_ C ⟶ X) :
+    IsIso (orbitMap G x) := by
+  rw [isIso_iff_yoneda_map_bijective]
+  intro T
+  convert (ModObj.diffEquiv G (toUnit T ≫ x)).symm.bijective using 1
+  ext g
+  exact comp_orbitMap G g x
+
+/-- For a monoid acting on itself by multiplication, the orbit morphism of a global point of an
+acted-on object is equivariant. The self-action is any `ModObj G G` whose action morphism is the
+multiplication, such as `ModObj.regular G`. -/
+theorem isModHom_orbitMap [ModObj G G] (h : γ[G,G] = μ[G]) (x : 𝟙_ C ⟶ X) :
+    IsModHom G (orbitMap G x) where
+  smul_hom := by rw [h, mul_orbitMap, selfLeftAction_actionHomRight]
+
 end Monoid
 
 variable {G X Y : C} [GrpObj G] [ModObj G X] [ModObj G Y]
@@ -196,6 +222,54 @@ theorem inv_lift_diff [IsIso (leftSMul G X)] {T : C} (x y : T ⟶ X) :
 theorem lift_diff_eq_mul_inv [ModObj G G] [IsIso (leftSMul G G)] (h : γ[G,G] = μ[G]) {T : C}
     (x y : T ⟶ G) : lift x y ≫ diff G G = y * x⁻¹ :=
   ((eq_lift_diff_iff G x y _).2 (by rw [Hom.smul_def, h, ← Hom.mul_def, inv_mul_cancel_right])).symm
+
+variable (G) in
+/-- The left action of a group object `G` on itself by right translation, `g • x = x * g⁻¹`
+(`TauCeti.ModObj.rightRegular_smul`). -/
+@[instance_reducible]
+def rightRegular : ModObj G G where
+  smul := snd G G * (fst G G)⁻¹
+  one_smul := by
+    simp [MonObj.comp_mul, GrpObj.comp_inv, MonObj.one_eq_one, MonObj.comp_one, leftUnitor_hom]
+  mul_smul := by
+    simp [MonObj.comp_mul, GrpObj.comp_inv, MonObj.mul_eq_mul, _root_.mul_assoc]
+
+variable (G) in
+/-- The action morphism of the action by right translation is `(g, x) ↦ x * g⁻¹`. -/
+@[simp]
+theorem rightRegular_smul :
+    letI := rightRegular G
+    γ[G,G] = snd G G * (fst G G)⁻¹ :=
+  (rfl)
+
+/-- On points, the action by right translation takes `(g, x)` to `x * g⁻¹`. The action is written
+through its action morphism because `g • x` denotes the product `g * x` of the monoid `T ⟶ G`. -/
+theorem lift_rightRegular_smul {T : C} (g x : T ⟶ G) :
+    letI := rightRegular G
+    lift g x ≫ γ[G,G] = x * g⁻¹ := by
+  rw [rightRegular_smul, MonObj.comp_mul, GrpObj.comp_inv, lift_snd, lift_fst]
+
+/-- For a homomorphism `f : K ⟶ G` from a monoid object to a group object, the restriction to `K`
+of the action of `G` on itself by right translation is `(k, x) ↦ x * f(k)⁻¹`. -/
+theorem scalarRestriction_rightRegular_smul {K : C} [MonObj K] (f : K ⟶ G) [IsMonHom f] :
+    letI := rightRegular G
+    letI := Mod.scalarRestriction f G
+    γ[K,G] = snd K G * (fst K G ≫ f)⁻¹ := by
+  let := rightRegular G
+  rw [Mod.scalarRestriction_smul, selfLeftAction_actionHomLeft, rightRegular_smul,
+    MonObj.comp_mul, GrpObj.comp_inv, whiskerRight_fst, whiskerRight_snd]
+
+/-- For the restriction along `f : K ⟶ G` of the action of `G` on itself by right translation, a
+point `k` of `K` sends `x` to `x * f(k)⁻¹`. -/
+theorem smul_scalarRestriction_rightRegular {K : C} [MonObj K] (f : K ⟶ G) [IsMonHom f]
+    {T : C} (k : T ⟶ K) (x : T ⟶ G) :
+    letI := rightRegular G
+    letI := Mod.scalarRestriction f G
+    k • x = x * (k ≫ f)⁻¹ := by
+  let := rightRegular G
+  let := Mod.scalarRestriction f G
+  rw [Hom.smul_def, scalarRestriction_rightRegular_smul, MonObj.comp_mul, GrpObj.comp_inv,
+    lift_snd, lift_fst_assoc]
 
 end ModObj
 

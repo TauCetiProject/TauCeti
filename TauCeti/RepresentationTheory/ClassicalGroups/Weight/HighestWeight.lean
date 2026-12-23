@@ -102,7 +102,7 @@ theorem weightChar_add_nsmul_single_sub_single {κ : Type*} [Fintype κ] [Decida
     {R : Type*} [CommRing R] (i j : κ) (l : κ → ℤ) (m : ℕ) (t : κ → Rˣ) :
     weightChar R (l + m • (Pi.single i 1 - Pi.single j 1)) t
       = weightChar R l t * (t i * (t j)⁻¹) ^ m := by
-  simp only [weightChar_add, MonoidHom.mul_apply, weightChar_apply]
+  simp only [weightChar_add, mul_apply, weightChar_apply]
   rw [torusCharacter_nsmul, torusCharacter_sub, torusCharacter_single, torusCharacter_single,
     zpow_one, zpow_one, div_eq_mul_inv]
 

@@ -112,6 +112,19 @@ theorem torusCharacter_geckWeylTorusAction_inv_root_simpleIndex (l : List (Fin t
       torusCharacter s ((t.simplyConnectedRootDatum ht).root (t.geckWeylRootIndex ht l i)) := by
   rw [torusCharacter_geckWeylTorusAction, inv_inv, root_geckWeylRootIndex]
 
+/-- The root at `geckWeylRootIndex [j] i`, the reflection of the simple root at `i` in the simple
+root at `j`, evaluated on `s`, is the simple root at `i` evaluated on the reflection of `s` at the
+node `j`. -/
+theorem torusCharacter_root_geckWeylRootIndex_singleton (j i : Fin t.rank) (A : Type v)
+    [CommRing A] (s : Fin t.rank → Aˣ) :
+    torusCharacter s ((t.simplyConnectedRootDatum ht).root (t.geckWeylRootIndex ht [j] i)) =
+      torusCharacter (t.geckSimpleReflectionTorusPoint ht j A s)
+        ((t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i)) := by
+  rw [← t.torusCharacter_geckWeylTorusAction_inv_root_simpleIndex ht [j] i A s,
+    simplyConnectedWeylWordProd_cons, simplyConnectedWeylWordProd_nil, mul_one,
+    RootPairing.weylGroup.ofIdx_inv_eq]
+  exact congrArg (torusCharacter · _) (DFunLike.congr_fun (t.geckWeylTorusAction_ofIdx ht j A) s)
+
 /-- **Weyl-word transport of a simple-coroot torus point.** Acting on `Pi.mulSingle i u` by a Weyl
 word `l` yields the cocharacter torus point of the coroot at `geckWeylRootIndex l i`; in
 particular, it depends on `(l, i)` only through the attached root index. -/

@@ -51,6 +51,8 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.ncard_monicIrreduciblesOfDegree_one_sdiff_singleton_X`: over a finite domain with `q`
   elements there are `q - 1` monic irreducible polynomials of degree one other than `X`; over an
   infinite domain both sides of this `ncard` identity are `0` by convention.
+* `Polynomial.ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite`: over an infinite domain the
+  monic irreducibles of each degree form an empty or infinite set, so their `ncard` is `0`.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_three`: a monic cubic over an integrally
   closed domain with no root in it is irreducible over the fraction field.
 * `Polynomial.Monic.irreducible_map_of_natDegree_eq_four`: a monic quartic over an integrally
@@ -170,6 +172,28 @@ both sides are `0` by convention (`ncard` of an infinite set and `Nat.card R` ar
   rw [Set.ncard_sdiff_singleton_of_mem
     (mem_monicIrreduciblesOfDegree_iff.mpr ⟨monic_X, irreducible_X, natDegree_X⟩),
     ncard_monicIrreduciblesOfDegree_one R]
+
+/-- Over an infinite domain `R`, the set of monic irreducible polynomials of degree `d` is empty
+or infinite, so its `ncard` is `0`. -/
+@[simp] theorem ncard_monicIrreduciblesOfDegree_eq_zero_of_infinite [Infinite R] (d : ℕ) :
+    (monicIrreduciblesOfDegree R d).ncard = 0 := by
+  rcases (monicIrreduciblesOfDegree R d).eq_empty_or_nonempty with h | ⟨f, hf⟩
+  · simp [h]
+  obtain ⟨hm, hi, hd⟩ := mem_monicIrreduciblesOfDegree_iff.mp hf
+  refine Set.Infinite.ncard fun hfin ↦ ?_
+  -- The translates `f(X + a)` lie in the set, and their constant terms are the values `f(a)`.
+  have hsub : Set.range f.eval ⊆ eval 0 '' monicIrreduciblesOfDegree R d := by
+    rintro _ ⟨a, rfl⟩
+    refine ⟨taylor a f, mem_monicIrreduciblesOfDegree_iff.mpr
+      ⟨(leadingCoeff_taylor ..).trans hm,
+        by simpa only [← coe_taylorEquiv, AlgEquiv.toLinearMap_apply] using
+          (MulEquiv.irreducible_iff (f := taylorEquiv a)).mpr hi,
+        (natDegree_taylor f a).trans hd⟩, by simp [taylor_eval]⟩
+  -- A nonconstant polynomial has finite fibers, so the preimage `univ` of its range is finite.
+  have := f.tendstoCofinite_of_natDegree_ne_zero (hm.natDegree_pos_of_not_isUnit hi.not_isUnit).ne'
+  have hpre := Filter.TendstoCofinite.finite_preimage f.eval ((hfin.image _).subset hsub)
+  rw [Set.preimage_range] at hpre
+  exact Set.infinite_univ hpre
 
 end Domain
 

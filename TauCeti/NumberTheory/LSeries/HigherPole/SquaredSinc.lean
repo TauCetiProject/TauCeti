@@ -420,4 +420,23 @@ theorem integral_exp_mul_I_mul_squaredSinc (hell : 0 < ell) (t : ℝ) :
     abs_of_pos (inv_pos.2 Real.two_pi_pos), mul_inv_cancel₀ Real.two_pi_pos.ne', one_smul] at hinv
   exact hinv
 
+/-- A cosine at or above the cutoff frequency has zero average against every translate
+of the squared-sinc kernel. -/
+theorem integral_cos_mul_squaredSinc_sub_eq_zero {ω : ℝ} (hell : 0 < ell)
+    (hω : 2 * ell ≤ |ω|) (T : ℝ) : ∫ t : ℝ, cos (ω * t) * squaredSinc ell (t - T) = 0 := by
+  -- Translating the kernel only contributes a constant phase to its Fourier transform.
+  have hi : Integrable (fun t : ℝ ↦
+      Complex.exp (↑(ω * (T + t)) * Complex.I) * (squaredSinc ell t : ℂ)) :=
+    (integrable_squaredSinc ell).ofReal.bdd_mul (c := 1) (by fun_prop)
+      (.of_forall fun t ↦ (Complex.norm_exp_ofReal_mul_I _).le)
+  have h := integral_re hi
+  simp only [RCLike.re_to_complex, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+    mul_zero, sub_zero, Complex.exp_ofReal_mul_I_re] at h
+  rw [← integral_add_left_eq_self _ T]
+  simp only [add_sub_cancel_left, h]
+  simp only [mul_add, Complex.ofReal_add, Complex.ofReal_mul, add_mul, Complex.exp_add,
+    mul_assoc (Complex.exp _), integral_const_mul, integral_exp_mul_I_mul_squaredSinc hell,
+    max_zero_one_sub_abs_div_eq_zero_of_le (by positivity) hω, Complex.ofReal_zero, mul_zero,
+    Complex.zero_re]
+
 end TauCeti.HigherPoleTauberian

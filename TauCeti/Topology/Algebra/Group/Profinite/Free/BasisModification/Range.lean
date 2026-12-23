@@ -483,9 +483,9 @@ private theorem repr_smul_gradedPow_add_gradedBracket_mem_range_two (hm : 1 ≤ 
   congr 2
   -- `Σ_i b_i c_i = Σ_i b_i ψ(∂_i ρ)`, termwise: `ψ(∂_i ρ)` is the entry `B_ρ(χ_i, χ_{i₁})` of the
   -- degree-one form, which is `c_i`.
-  rw [← hb, map_sum, Finsupp.finsetSum_apply]
+  rw [← hb, map_sum, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_smul, Finsupp.smul_apply, smul_eq_mul, degreeZeroBasis_repr_degreeOneDeriv, hcol i]
+  rw [map_smul, smul_apply, smul_eq_mul, degreeZeroBasis_repr_degreeOneDeriv, hcol i]
 
 section DyadicPow
 

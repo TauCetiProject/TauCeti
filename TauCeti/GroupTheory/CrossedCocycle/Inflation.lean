@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.GroupTheory.CrossedCocycle.Restriction
+public import TauCeti.GroupTheory.CrossedCocycle.Restriction.Basic
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
@@ -92,6 +92,13 @@ variable {Γ H : Type*} [Group Γ] [Group H] {α : Γ →* MulAut H}
 theorem apply_mul_of_mem {P : Subgroup Γ} {c : CrossedCocycle α} (hc : ∀ p ∈ P, c p = 1)
     (γ : Γ) {p : Γ} (hp : p ∈ P) : c (γ * p) = c γ := by
   simp [c.apply_mul, hc p hp]
+
+/-- **A crossed cocycle trivial on a normal subgroup has values fixed by this subgroup.** See Serre,
+*Galois Cohomology*, I.5.8. -/
+theorem map_apply_of_mem_normal {N : Subgroup Γ} [N.Normal] {c : CrossedCocycle α}
+    (hc : ∀ n ∈ N, c n = 1) (γ : Γ) {n : Γ} (hn : n ∈ N) : α n (c γ) = c γ := by
+  have h := apply_mul_of_mem hc γ (Subgroup.Normal.conj_mem' ‹_› n hn γ)
+  rwa [← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, c.apply_mul, hc n hn, one_mul] at h
 
 /-- Gauge preserves triviality on a subgroup acting trivially. -/
 theorem smul_apply_eq_one_of_mem {P : Subgroup Γ} (hP : P ≤ α.ker) {c : CrossedCocycle α}

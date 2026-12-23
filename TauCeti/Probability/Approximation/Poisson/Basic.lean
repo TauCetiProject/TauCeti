@@ -112,4 +112,18 @@ coordinates is `p * (1 - Real.exp (-p))`. -/
   congr 1
   ring
 
+/-- Real-valued disagreement probability of the Bernoulli–Poisson coupling. -/
+@[simp] theorem bernoulliPoissonCoupling_real_setOf_ne (p : I) :
+    (bernoulliPoissonCoupling p).real {z | z.1 ≠ z.2} = (p : ℝ) * (1 - Real.exp (-(p : ℝ))) := by
+  have he := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (unitInterval.nonneg p))
+  rw [measureReal_def, bernoulliPoissonCoupling_setOf_ne,
+    ENNReal.toReal_ofReal (mul_nonneg (unitInterval.nonneg p) (sub_nonneg.mpr he))]
+
+/-- The disagreement probability is exactly the excess of the Bernoulli mass at one. -/
+theorem bernoulliPoissonCoupling_real_setOf_ne_eq_sub (p : I) :
+    (bernoulliPoissonCoupling p).real {z | z.1 ≠ z.2} =
+      p - (poissonMeasure (unitInterval.toNNReal p)).real {1} := by
+  rw [bernoulliPoissonCoupling_real_setOf_ne, poissonMeasure_real_singleton]
+  simp [mul_sub, mul_comm]
+
 end TauCeti.Probability

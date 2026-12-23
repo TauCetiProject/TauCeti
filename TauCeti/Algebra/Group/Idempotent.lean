@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Idempotent
+public import Mathlib.Algebra.Group.Opposite
+public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Idempotents
 
+Passing to or from the multiplicative opposite preserves idempotents.
+
 An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
 idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
+A pair is idempotent exactly when both coordinates are idempotent (`Prod.isIdempotentElem_iff`).
 
 If `b * a = 1` in a monoid, then `a * e * b` is idempotent whenever `e` is. In particular,
 conjugating an idempotent by a unit gives an idempotent, as does conjugating by a one-sided
@@ -34,6 +39,16 @@ their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
 public section
 
 namespace IsIdempotentElem
+
+/-- An idempotent remains idempotent in the multiplicative opposite. -/
+protected theorem op {M : Type*} [Mul M] {e : M} (he : IsIdempotentElem e) :
+    IsIdempotentElem (MulOpposite.op e) := by
+  rw [IsIdempotentElem, ← MulOpposite.op_mul, he.eq]
+
+/-- An idempotent of the multiplicative opposite gives an idempotent of the original type. -/
+protected theorem unop {M : Type*} [Mul M] {e : Mᵐᵒᵖ} (he : IsIdempotentElem e) :
+    IsIdempotentElem (MulOpposite.unop e) := by
+  rw [IsIdempotentElem, ← MulOpposite.unop_mul, he.eq]
 
 section Semigroup
 
@@ -76,6 +91,12 @@ theorem prodMk {M N : Type*} [Mul M] [Mul N] {a : M} {b : N} (ha : IsIdempotentE
   Prod.ext ha.eq hb.eq
 
 end IsIdempotentElem
+
+/-- A pair is idempotent exactly when both coordinates are idempotent. -/
+@[simp]
+theorem Prod.isIdempotentElem_iff {M N : Type*} [Mul M] [Mul N] (x : M × N) :
+    IsIdempotentElem x ↔ IsIdempotentElem x.1 ∧ IsIdempotentElem x.2 := by
+  simp only [_root_.isIdempotentElem_iff, Prod.ext_iff, Prod.fst_mul, Prod.snd_mul]
 
 /-- If `f` and `g` differ from a family `e` of idempotents at finitely many places, so does
 `f * g`. -/

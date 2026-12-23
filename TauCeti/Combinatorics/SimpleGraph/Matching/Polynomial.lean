@@ -15,6 +15,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Sum
 
@@ -65,6 +66,11 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
   `G - v` is `G.induce {v}ᶜ` (Godsil, Theorem 2.1 (d)). Both follow by regrouping the sum over
   matchings: a matching of `G ⊕g H` is a pair of matchings, and a matching of `G` with `k` edges
   misses exactly `n - 2k` vertices.
+* `SimpleGraph.matchingCount_congr`, `SimpleGraph.matchingPolynomial_congr`: isomorphic graphs
+  have the same matching numbers and the same matching polynomial.
+* `SimpleGraph.matchingPolynomial_induce_eq_mul_induce_sdiff`: if no edge joins `t ⊆ s` to
+  `s \ t`, then `μ(G[s]) = μ(G[t]) μ(G[s \ t])` for the induced graphs, and
+  `SimpleGraph.matchingPolynomial_induce_induce`: inducing twice is inducing once.
 
 * `SimpleGraph.matchingPolynomial_eq_X_mul_sub_sum`: the vertex-deletion recurrence
   `μ(G) = x μ(G - u) - Σ_(w ~ u) μ(G - u - w)` (Godsil, Theorem 2.1 (c)).
@@ -374,6 +380,35 @@ theorem matchingPolynomial_sum [Finite V] [Finite W] (G : SimpleGraph V) (H : Si
 
 end sum
 
+/-! ### Invariance under isomorphism -/
+
+section congr
+
+variable {W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+
+/-- Isomorphic graphs have the same number of matchings with `k` edges. -/
+theorem matchingCount_congr (f : G ≃g H) (k : ℕ) : G.matchingCount k = H.matchingCount k := by
+  have hleft : Function.LeftInverse (Subgraph.map f.symm.toHom) (Subgraph.map f.toHom) :=
+    fun M ↦ by simp [← Subgraph.map_comp]
+  have hright : Function.RightInverse (Subgraph.map f.symm.toHom) (Subgraph.map f.toHom) :=
+    fun N ↦ by simp [← Subgraph.map_comp]
+  rw [matchingCount_def, matchingCount_def, ← Set.ncard_image_of_injective _ hleft.injective]
+  congr 1
+  ext N
+  constructor
+  · rintro ⟨M, ⟨hM, hk⟩, rfl⟩
+    exact ⟨(Subgraph.Iso.isMatching_map f).2 hM,
+      by rw [Subgraph.ncard_edgeSet_map _ _ f.injective.injOn, hk]⟩
+  · rintro ⟨hN, hk⟩
+    refine ⟨N.map f.symm.toHom, ⟨(Subgraph.Iso.isMatching_map f.symm).2 hN, ?_⟩, hright N⟩
+    rw [Subgraph.ncard_edgeSet_map _ _ f.symm.injective.injOn, hk]
+
+/-- Isomorphic graphs have the same matching polynomial. -/
+theorem matchingPolynomial_congr (f : G ≃g H) : G.matchingPolynomial = H.matchingPolynomial := by
+  simp only [matchingPolynomial_def, Nat.card_congr f.toEquiv, matchingCount_congr f]
+
+end congr
+
 /-! ### Induced subgraphs and the derivative -/
 
 /-- The matching polynomial of the induced graph `G.induce s` as a sum over the matchings `M` of `G`
@@ -387,6 +422,33 @@ theorem matchingPolynomial_induce [Finite V] (G : SimpleGraph V) (s : Set V) :
     matchingPolynomial_eq_finsum, Nat.card_coe_set_eq]
   exact finsum_congr fun M ↦ by
     rw [matchingInduceEquiv_apply_coe_coe, ncard_edgeSet_subgraphInduceEquiv]
+
+/-- If no edge of `G` joins a subset `t` of `s` to the rest `s \ t`, the graph induced on `s` is
+the disjoint union of the graphs induced on `t` and on `s \ t`, and its matching polynomial is the
+product of theirs. -/
+theorem matchingPolynomial_induce_eq_mul_induce_sdiff [Finite V] (G : SimpleGraph V)
+    {s t : Set V} (hts : t ⊆ s) (h : ∀ a ∈ t, ∀ b ∈ s \ t, ¬G.Adj a b) :
+    (G.induce s).matchingPolynomial =
+      (G.induce t).matchingPolynomial * (G.induce (s \ t)).matchingPolynomial := by
+  classical
+  rw [← matchingPolynomial_sum]
+  refine (matchingPolynomial_congr
+    { toEquiv := Equiv.Set.sumDiffSubset hts
+      map_rel_iff' := ?_ }).symm
+  rintro (a | a) (b | b)
+  · simp [Equiv.Set.sumDiffSubset_apply_inl]
+  · simpa [Equiv.Set.sumDiffSubset_apply_inl, Equiv.Set.sumDiffSubset_apply_inr] using
+      h a a.property b b.property
+  · simpa [Equiv.Set.sumDiffSubset_apply_inl, Equiv.Set.sumDiffSubset_apply_inr, adj_comm] using
+      h b b.property a a.property
+  · simp [Equiv.Set.sumDiffSubset_apply_inr]
+
+/-- Inducing on a set `t` of vertices of the induced graph `G.induce s` gives the graph that `G`
+induces on the image of `t` in `V`, so the two have the same matching polynomial. -/
+theorem matchingPolynomial_induce_induce (G : SimpleGraph V) (s : Set V) (t : Set s) :
+    ((G.induce s).induce t).matchingPolynomial =
+      (G.induce (Subtype.val '' t)).matchingPolynomial :=
+  matchingPolynomial_congr ((Embedding.induce s).isoInduceImage t)
 
 /-- The derivative of the matching polynomial is the sum of the matching polynomials of the graphs
 `G - v` obtained by deleting one vertex: `μ(G)' = Σ_v μ(G - v)`. -/

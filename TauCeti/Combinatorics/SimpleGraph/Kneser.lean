@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Set.PowersetCard
 
 import TauCeti.Combinatorics.SimpleGraph.Degree

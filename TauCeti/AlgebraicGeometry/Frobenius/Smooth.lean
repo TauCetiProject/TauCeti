@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.AffineSpace
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
+public import Mathlib.AlgebraicGeometry.ResidueField
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 
 /-!
@@ -35,6 +37,9 @@ of a scheme étale over `𝔸(Fin n; S)` is finite locally free of rank `p ^ n`
   smooth `π`, the relative Frobenius is flat, finite and locally of finite presentation.
 * `AlgebraicGeometry.Scheme.Hom.finrank_relativeFrobenius_of_smoothOfRelativeDimension`: for `π`
   smooth of relative dimension `n`, the relative Frobenius has constant rank `p ^ n`.
+* `Scheme.Hom.finrank_relativeFrobenius_of_smoothOfRelativeDimension_fromSpecResidueField`:
+  for finite flat relative Frobenius, the rank at points over `s` is `p ^ n` if the fibre over
+  `s` is smooth of dimension `n`.
 
 ## References
 
@@ -102,5 +107,24 @@ theorem finrank_relativeFrobenius_of_smoothOfRelativeDimension (n : ℕ)
   let g' (i : 𝒰.I₀) : 𝒰.X i ⟶ 𝔸(ULift.{u} (Fin n); S) := g i
   have (i : 𝒰.I₀) : Etale (g' i) := (hg i).1
   simpa using finrank_relativeFrobenius_of_openCover π hS 𝒰 g' fun i ↦ (hg i).2
+
+omit [Smooth π] in
+/-- If relative Frobenius is finite flat and the fibre over `s` is smooth of relative dimension
+`n`, then relative Frobenius has rank `p ^ n` at every point of the twist over `s`. -/
+theorem finrank_relativeFrobenius_of_smoothOfRelativeDimension_fromSpecResidueField
+    [Flat (π.relativeFrobenius p hS)] [IsFinite (π.relativeFrobenius p hS)]
+    (s : S) (n : ℕ) [SmoothOfRelativeDimension n (pullback.snd π (S.fromSpecResidueField s))]
+    (x : ↥(pullback π (S.frobenius p hS))) (hx : pullback.snd π (S.frobenius p hS) x = s) :
+    (π.relativeFrobenius p hS).finrank x = p ^ n := by
+  let f := S.fromSpecResidueField s
+  let t : Spec (S.residueField s) := IsLocalRing.closedPoint _
+  obtain ⟨y, hy, _⟩ := Scheme.exists_preimage_of_isPullback
+    (π.isPullback_frobeniusTwistMap hS f) x t
+    ((S.fromSpecResidueField_apply s t).trans hx.symm).symm
+  have h := Scheme.Hom.finrank_of_isPullback _ _ _ _
+    (π.isPullback_relativeFrobenius hS f).flip y
+  rw [hy] at h
+  exact h.symm.trans (congrFun (Scheme.Hom.finrank_relativeFrobenius_of_smoothOfRelativeDimension
+    (pullback.snd π f) (Scheme.natCast_eq_zero_of_hom f hS) n) y)
 
 end AlgebraicGeometry.Scheme.Hom

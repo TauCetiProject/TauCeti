@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import TauCeti.Algebra.Polynomial.RealClosed.Sign
-public import TauCeti.Data.List.SignVariations
+public import TauCeti.Data.List.SignVariations.Basic
 
 /-! # Sign bookkeeping for abstract Sturm chains
 

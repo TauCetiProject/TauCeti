@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
+
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # Norm of a double coset operator
@@ -58,8 +60,8 @@ theorem norm_doubleCosetOperator_apply_le (g : G) (hv : v ∈ weightSpace (ρ.co
     -- for `v ≠ 0` every term is nonzero, so the sum has infinite support and is `0`
     rcases eq_or_ne v 0 with rfl | hv0
     · simp
-    have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
-    rw [finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ hne _), norm_zero]
+    rw [finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ ρ.apply_ne_zero _ hv0),
+      norm_zero]
     positivity
 
 end Representation

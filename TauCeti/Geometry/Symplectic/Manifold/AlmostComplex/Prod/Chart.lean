@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Basic
 
 /-!
 # Block almost complex structures read in product charts
@@ -21,6 +20,11 @@ because the product chart is a product of charts and its differential respects t
 this holds on the whole chart target, every derivative of the chart reading at the chart centre
 also keeps horizontal vectors horizontal
 (`TauCeti.SmoothAlmostComplexStructure.snd_fderiv_inChart_prodFamily_apply_mk_zero`).
+
+For the product `TauCeti.SmoothAlmostComplexStructure.prod J L` of two smooth structures the
+reading in a product chart is the block of the readings of `J` and `L` in the charts of the
+factors, on the whole chart target (`TauCeti.SmoothAlmostComplexStructure.inChart_prod_apply`,
+`TauCeti.SmoothAlmostComplexStructure.eqOn_inChart_prod`).
 -/
 
 public section
@@ -54,7 +58,7 @@ theorem snd_inChart_prodFamily_apply_mk_zero (p : P × M) {q : E × F}
   have h₁ : mfderivWithin 𝓘(ℝ, E × F) (I.prod I') (extChartAt (I.prod I') p).symm
       (range (I.prod I')) q ((w, 0) : E × F) = (Manifold.tangentSpaceProdEquiv pt).symm
         (mfderivWithin 𝓘(ℝ, E) I (extChartAt I p.1).symm (range I) q.1 w, 0) := by
-    rw [Manifold.mfderivWithin_extChartAt_prod_symm_apply hq,
+    rw [TauCeti.mfderivWithin_extChartAt_symm_prod_apply hq,
       Manifold.tangentSpaceProdEquiv_symm_apply]
     exact Prod.ext rfl (map_zero _)
   have h₂ (a : TangentSpace I pt.1) :
@@ -88,5 +92,41 @@ theorem snd_fderiv_inChart_prodFamily_apply_mk_zero [I.Boundaryless] [I'.Boundar
   have h := (L.hasFDerivAt.comp _ hJ'.hasFDerivAt).fderiv.symm.trans hg.fderiv_eq
   rw [fderiv_const_apply] at h
   exact congrArg (fun T : (E × F) →L[ℝ] F ↦ T ξ) h
+
+section Prod
+
+variable (L : SmoothAlmostComplexStructure I' M)
+
+/-- **The product structure in a product chart.** Read in the product chart of `P × M` at `p`, the
+product `J × L` acts on a vector `(v, w)` by `J` read in the chart of `P` at `p.1` on `v` and by
+`L` read in the chart of `M` at `p.2` on `w`. -/
+theorem inChart_prod_apply (p : P × M) {q : E × F} (hq : q ∈ (extChartAt (I.prod I') p).target)
+    (v : E × F) :
+    (prod J L).inChart p q v = (J.inChart p.1 q.1 v.1, L.inChart p.2 q.2 v.2) := by
+  have hq' : q.1 ∈ (extChartAt I p.1).target ∧ q.2 ∈ (extChartAt I' p.2).target := by
+    rwa [extChartAt_prod, PartialEquiv.prod_target, mem_prod] at hq
+  have hpt : (extChartAt (I.prod I') p).symm q ∈ (extChartAt (I.prod I') p).source :=
+    (extChartAt (I.prod I') p).map_target hq
+  have hsymm : (extChartAt (I.prod I') p).symm q =
+      ((extChartAt I p.1).symm q.1, (extChartAt I' p.2).symm q.2) := by
+    simp only [extChartAt_prod, PartialEquiv.prod_symm, PartialEquiv.prod_coe]
+  rw [inChart_apply_eq_mfderiv _ _ hq, inChart_apply_eq_mfderiv _ _ hq'.1,
+    inChart_apply_eq_mfderiv _ _ hq'.2, TauCeti.mfderivWithin_extChartAt_symm_prod_apply hq,
+    mfderiv_extChartAt_prod_apply hpt, hsymm]
+  -- After `TauCeti.mfderivWithin_extChartAt_symm_prod_apply` the structure is applied to a pair
+  -- of model vectors rather than to a tangent vector of the product, so `rw` does not match the
+  -- coercions in `prod_apply` and in the identifications of product tangent spaces.
+  erw [prod_apply, Manifold.tangentSpaceProdEquiv_symm_apply, Manifold.tangentSpaceProdEquiv_apply]
+  -- What remains are projections of explicit pairs.
+  rfl
+
+/-- On the target of the product chart of `P × M` at `p`, the product `J × L` read in that chart
+is the block field of `J` and `L` read in the charts of the factors. -/
+theorem eqOn_inChart_prod (p : P × M) :
+    EqOn ((prod J L).inChart p) (fun q ↦ (J.inChart p.1 q.1).prodMap (L.inChart p.2 q.2))
+      (extChartAt (I.prod I') p).target := fun _ hq ↦
+  ContinuousLinearMap.ext fun v ↦ inChart_prod_apply J L p hq v
+
+end Prod
 
 end TauCeti.SmoothAlmostComplexStructure

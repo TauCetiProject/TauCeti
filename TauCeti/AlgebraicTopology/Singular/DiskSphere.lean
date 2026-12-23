@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Sphere
+public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 public import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
@@ -40,6 +41,10 @@ carries the generator of the pair to the standard generator of the sphere.
 * `TauCeti.isIso_singularHomologyMap_diskBoundaryPairToComplDiskCenter`: the inclusion
   `(Dⁿ, Sⁿ⁻¹) ⟶ (Dⁿ, Dⁿ ∖ {0})` induces isomorphisms on relative homology, since the boundary
   sphere is a deformation retract of the punctured disk (`StarConvex.sphereHomotopyEquiv`).
+* `TauCeti.diskBoundaryPairSphereCone`: the cone over a self-map of `Sᵐ⁻¹`, as a self-map of the
+  pair `(Dᵐ, Sᵐ⁻¹)`.
+* `TauCeti.singularHomologyMap_diskBoundaryPairSphereCone`: the cone over a self-map of the sphere
+  of degree `a` acts on the top relative homology of the disk pair by `a`.
 
 ## References
 
@@ -295,5 +300,77 @@ theorem isIso_singularHomologyMap_diskBoundaryPairToComplDiskCenter (k : ℕ) :
     (diskBoundaryPairToComplDiskCenter_fst n) he.symm R k
 
 end PuncturedDisk
+
+section DiskCone
+
+variable {m : ℕ}
+  (g : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1,
+    Metric.sphere (0 : EuclideanSpace ℝ (Fin m)) 1))
+
+/-- The cone over a self-map `g` of the unit sphere `Sᵐ⁻¹`, as a self-map of the pair `(Dᵐ, Sᵐ⁻¹)`:
+it is `C g` on the disk and `g` on its boundary sphere. -/
+def diskBoundaryPairSphereCone : diskBoundaryPair.{w} m ⟶ diskBoundaryPair.{w} m :=
+  TopPair.ofHom
+    (TopCat.ofHom ⟨fun x ↦ ULift.up ⟨g.sphereCone x.down, by
+      simpa using mem_closedBall_zero_iff.1 x.down.property⟩, by fun_prop⟩)
+    (TopCat.ofHom ⟨fun s ↦ ULift.up (g s.down), by fun_prop⟩)
+    (TopCat.ext fun s ↦ ULift.ext (Subtype.ext
+      (ContinuousMap.sphereCone_apply_coe g s.down).symm))
+
+/-- On the disk, `TauCeti.diskBoundaryPairSphereCone g` is the cone over `g`. -/
+@[simp]
+theorem coe_diskBoundaryPairSphereCone_fst_apply_down (x : TopCat.disk.{w} m) :
+    ((ConcreteCategory.hom (X := TopCat.disk.{w} m) (Y := TopCat.disk.{w} m)
+      (TopPair.Hom.fst (diskBoundaryPairSphereCone.{w} g)) x).down : EuclideanSpace ℝ (Fin m)) =
+      g.sphereCone x.down :=
+  (rfl)
+
+/-- On the boundary sphere, `TauCeti.diskBoundaryPairSphereCone g` is `g`. -/
+@[simp]
+theorem diskBoundaryPairSphereCone_snd_apply_down (s : TopCat.diskBoundary.{w} m) :
+    (ConcreteCategory.hom (X := TopCat.diskBoundary.{w} m) (Y := TopCat.diskBoundary.{w} m)
+      (TopPair.Hom.snd (diskBoundaryPairSphereCone.{w} g)) s).down = g s.down :=
+  (rfl)
+
+end DiskCone
+
+section DiskConeDegree
+
+variable {A : Type*} [Category A] [HasCoproducts.{0} A] [Abelian A] (R : A) {m : ℕ}
+  (g : C(Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1 + 1))) 1,
+    Metric.sphere (0 : EuclideanSpace ℝ (Fin (m + 1 + 1))) 1))
+  {a : ℤ} (hg : ((AlgebraicTopology.singularHomologyFunctor A (m + 1)).obj R).map
+    (TopCat.ofHom g) = a • 𝟙 _)
+
+include hg in
+/-- On the boundary sphere, the cone over a self-map `g` of `Sᵐ⁺¹` of degree `a` acts on reduced
+homology by `a`. -/
+private theorem reducedSingularHomologyFunctor_map_diskBoundaryPairSphereCone_snd :
+    (reducedSingularHomologyFunctor R (m + 1)).map
+        (TopPair.Hom.snd (diskBoundaryPairSphereCone.{0} g)) = a • 𝟙 _ := by
+  -- On the boundary, the cone is `g` conjugated by the homeomorphism `ULift.down`.
+  let e : TopCat.diskBoundary.{0} (m + 1 + 1) ≅ TopCat.of (Metric.sphere (0 : EuclideanSpace ℝ
+      (Fin (m + 1 + 1))) 1) :=
+    TopCat.isoOfHomeo Homeomorph.ulift
+  have hsnd : TopPair.Hom.snd (diskBoundaryPairSphereCone.{0} g) = e.hom ≫ TopCat.ofHom g ≫ e.inv :=
+    rfl
+  have hmap : ((AlgebraicTopology.singularHomologyFunctor A (m + 1)).obj R).map
+      (TopPair.Hom.snd (diskBoundaryPairSphereCone.{0} g)) = a • 𝟙 _ := by
+    rw [hsnd, Functor.map_comp, Functor.map_comp, hg, Preadditive.zsmul_comp, Category.id_comp,
+      Preadditive.comp_zsmul, ← Functor.map_comp, e.hom_inv_id]
+    exact congrArg (a • ·) (CategoryTheory.Functor.map_id _ _)
+  rw [← cancel_mono ((reducedSingularHomologySuccIso R m).hom.app _),
+    (reducedSingularHomologySuccIso R m).hom.naturality, hmap, Preadditive.comp_zsmul,
+    Preadditive.zsmul_comp, Category.comp_id, Category.id_comp]
+
+include hg in
+/-- **The cone over a map of degree `a` has degree `a` on the disk pair.** If `g : Sᵐ⁺¹ → Sᵐ⁺¹`
+acts on `Hₘ₊₁(Sᵐ⁺¹; R)` by `a`, then the cone over `g` acts on `Hₘ₊₂(Dᵐ⁺², Sᵐ⁺¹; R)` by `a`. -/
+theorem singularHomologyMap_diskBoundaryPairSphereCone :
+    TopPair.singularHomologyMap (diskBoundaryPairSphereCone.{0} g) R (m + 1 + 1) = a • 𝟙 _ :=
+  (TopPair.singularHomologyMap_succ_eq_smul_iff R _ a (m + 1)).2
+    (reducedSingularHomologyFunctor_map_diskBoundaryPairSphereCone_snd R g hg)
+
+end DiskConeDegree
 
 end TauCeti

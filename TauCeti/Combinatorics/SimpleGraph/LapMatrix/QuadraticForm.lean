@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Density
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.Density
 import TauCeti.Data.Matrix.DotProduct
 
@@ -34,9 +35,23 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 
 * `SimpleGraph.dotProduct_mulVec_adjMatrix_self`: the quadratic form of `A`.
 * `SimpleGraph.dotProduct_mulVec_degMatrix_self`: the quadratic form of `D`.
+* `SimpleGraph.sum_sum_ite_adj_sq_add_sq`: the sum of `u x² + u y²` over ordered pairs of
+  adjacent vertices is `2 uᵀ D u`.
+* `SimpleGraph.dotProduct_mulVec_degMatrix_nonneg`, `SimpleGraph.posSemidef_degMatrix`:
+  `0 ≤ xᵀ D x` over a linearly ordered ring, so `D` is positive semidefinite when the star is
+  trivial.
+* `SimpleGraph.one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset`,
+  `SimpleGraph.one_dotProduct_mulVec_degMatrix_pos`: `𝟙ᵀ D 𝟙 = 2 #E`, and `𝟙ᵀ D 𝟙 > 0`
+  if and only if the graph has an edge.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
+* `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul`: the quadratic
+  form of `L` at the product of a vector with an eigenvector of `L`.
+* `SimpleGraph.lapMatrix_mulVec_indicator_apply_of_mem`,
+  `SimpleGraph.lapMatrix_mulVec_indicator_apply_of_notMem`: the Laplacian of the indicator vector
+  of `S` counts the neighbours of a vertex on the other side of the cut between `S` and its
+  complement.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_indicator`: the quadratic form of `L` at the
   indicator vector of `S` is the number of edges from `S` to its complement.
 
@@ -74,6 +89,47 @@ theorem dotProduct_mulVec_degMatrix_self {R : Type*} [Semiring R] (u : V → R) 
   rw [degMatrix_mulVec_apply, G.degree_eq_sum_if_adj (R := R), sum_mul, mul_sum]
   refine sum_congr rfl fun j _ ↦ ?_
   split_ifs <;> simp [sq]
+
+/-- The sum of `u x² + u y²` over the ordered pairs of adjacent vertices is `2 uᵀ D u`. -/
+theorem sum_sum_ite_adj_sq_add_sq {R : Type*} [Semiring R] (u : V → R) :
+    (∑ x, ∑ y, if G.Adj x y then u x ^ 2 + u y ^ 2 else 0) = 2 * u ⬝ᵥ (G.degMatrix R *ᵥ u) := by
+  rw [sum_sum_ite_adj_eq_sum_edgeFinset, dotProduct_mulVec_degMatrix_self, mul_sum]
+  refine sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ x y => simp only [Sym2.lift_mk]; rw [add_comm (u y ^ 2) (u x ^ 2), two_mul]
+
+/-- The quadratic form of the degree matrix is nonnegative: `0 ≤ xᵀ D x` for every vector `x`
+over a linearly ordered ring. -/
+theorem dotProduct_mulVec_degMatrix_nonneg {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (x : V → R) : 0 ≤ x ⬝ᵥ (G.degMatrix R *ᵥ x) := by
+  rw [dotProduct_mulVec_degMatrix_self]
+  refine sum_nonneg fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ a b => rw [Sym2.lift_mk]; exact add_nonneg (sq_nonneg _) (sq_nonneg _)
+
+/-- The degree quadratic form at the all-ones vector counts each edge twice:
+`𝟙ᵀ D 𝟙 = 2 #E`. -/
+theorem one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset {R : Type*}
+    [NonAssocSemiring R] : (1 : V → R) ⬝ᵥ (G.degMatrix R *ᵥ 1) = 2 * (#G.edgeFinset : R) := by
+  simp only [dotProduct, degMatrix_mulVec_apply, Pi.one_apply, one_mul, mul_one]
+  rw [← Nat.cast_sum, sum_degrees_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
+
+variable {G} in
+/-- The all-ones vector `𝟙` has `𝟙ᵀ D 𝟙 > 0` if and only if the graph has an edge. -/
+theorem one_dotProduct_mulVec_degMatrix_pos {R : Type*} [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] :
+    0 < (1 : V → R) ⬝ᵥ (G.degMatrix R *ᵥ 1) ↔ G ≠ ⊥ := by
+  rw [one_dotProduct_mulVec_degMatrix_eq_two_mul_card_edgeFinset]
+  refine ⟨fun h hG ↦ ?_, fun hG ↦
+    mul_pos two_pos (Nat.cast_pos.2 (card_pos.2 (edgeFinset_nonempty.2 hG)))⟩
+  rw [edgeFinset_eq_empty.2 hG] at h
+  simp at h
+
+/-- The degree matrix is positive semidefinite. -/
+theorem posSemidef_degMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
+    [StarRing R] [TrivialStar R] : (G.degMatrix R).PosSemidef :=
+  .of_dotProduct_mulVec_nonneg (G.isHermitian_degMatrix R) fun u ↦ by
+    rw [star_trivial]; exact G.dotProduct_mulVec_degMatrix_nonneg u
 
 /-- The bilinear form of the Laplacian: `uᵀ L w = ∑_{xy ∈ E} (u_x - u_y) (w_x - w_y)`. -/
 theorem dotProduct_mulVec_lapMatrix {R : Type*} [Ring R] (u w : V → R) :
@@ -113,24 +169,50 @@ theorem mul_dotProduct_mulVec_lapMatrix_mul {R : Type*} [CommRing R] (a ψ : V �
   refine sum_congr rfl fun e _ ↦ ?_
   induction e using Sym2.ind with | _ x y => simp only [Sym2.lift_mk, Pi.mul_apply]; ring
 
+variable {G} in
+/-- **The Laplacian form of a product with an eigenvector.** If `L ψ = θ ψ`, the Laplacian form at
+`a ψ` is `θ` times its squared norm plus the remainder `∑_{xy ∈ E} (a_x - a_y)² ψ_x ψ_y`. -/
+theorem mul_dotProduct_mulVec_lapMatrix_mul_of_lapMatrix_mulVec_eq_smul {R : Type*} [CommRing R]
+    {ψ : V → R} {θ : R} (hψ : G.lapMatrix R *ᵥ ψ = θ • ψ) (a : V → R) :
+    (a * ψ) ⬝ᵥ (G.lapMatrix R *ᵥ (a * ψ)) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) +
+      ∑ e ∈ G.edgeFinset, Sym2.lift ⟨fun x y ↦ (a x - a y) ^ 2 * (ψ x * ψ y),
+        fun _ _ ↦ by dsimp only; ring⟩ e := by
+  have hθ : (a * a * ψ) ⬝ᵥ (G.lapMatrix R *ᵥ ψ) = θ * ((a * ψ) ⬝ᵥ (a * ψ)) := by
+    rw [hψ, dotProduct_smul, smul_eq_mul]
+    congr 1
+    exact sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
+  rw [mul_dotProduct_mulVec_lapMatrix_mul, hθ]
+
+/-- At a vertex `v` of `S`, the Laplacian of the indicator vector of `S` is the number of
+neighbours of `v` outside `S`. -/
+theorem lapMatrix_mulVec_indicator_apply_of_mem {R : Type*} [NonAssocRing R] {S : Finset V}
+    {v : V} (hv : v ∈ S) :
+    (G.lapMatrix R *ᵥ (S : Set V).indicator 1) v = (#{w ∈ Sᶜ | G.Adj v w} : R) := by
+  rw [lapMatrix_mulVec_apply']
+  calc ∑ w ∈ G.neighborFinset v, ((S : Set V).indicator 1 v - (S : Set V).indicator 1 w : R)
+      = ∑ w ∈ G.neighborFinset v, if w ∉ S then (1 : R) else 0 :=
+        sum_congr rfl fun w _ ↦ by by_cases hw : w ∈ S <;> simp [hv, hw]
+    _ = _ := by
+      rw [sum_boole]
+      congr 2
+      ext w
+      simp [and_comm]
+
+/-- At a vertex `v` outside `S`, the Laplacian of the indicator vector of `S` is minus the number
+of neighbours of `v` in `S`. -/
+theorem lapMatrix_mulVec_indicator_apply_of_notMem {R : Type*} [NonAssocRing R] {S : Finset V}
+    {v : V} (hv : v ∉ S) :
+    (G.lapMatrix R *ᵥ (S : Set V).indicator 1) v = -(#{w ∈ S | G.Adj v w} : R) := by
+  rw [lapMatrix_mulVec_apply, Set.indicator_of_notMem (mod_cast hv), mul_zero, zero_sub]
+  simp [Set.indicator_apply, neighborFinset_eq_filter, filter_inter]
+
 /-- **The Laplacian quadratic form counts a cut.** Over any ring, the quadratic form of the
 Laplacian at the indicator vector of a vertex set `S` is the number of edges from `S` to its
 complement. -/
 theorem dotProduct_mulVec_lapMatrix_indicator {R : Type*} [NonAssocRing R] (S : Finset V) :
     (S : Set V).indicator 1 ⬝ᵥ (G.lapMatrix R *ᵥ (S : Set V).indicator 1) =
       (#(G.interedges S Sᶜ) : R) := by
-  have hrow (x : V) (hx : x ∈ S) :
-      (G.lapMatrix R *ᵥ (S : Set V).indicator 1) x = (#{y ∈ Sᶜ | G.Adj x y} : R) := by
-    rw [lapMatrix_mulVec_apply']
-    calc ∑ y ∈ G.neighborFinset x, ((S : Set V).indicator 1 x - (S : Set V).indicator 1 y : R)
-        = ∑ y ∈ G.neighborFinset x, if y ∉ S then (1 : R) else 0 :=
-          sum_congr rfl fun y _ ↦ by by_cases hy : y ∈ S <;> simp [hx, hy]
-      _ = _ := by
-        rw [sum_boole]
-        congr 2
-        ext y
-        simp [and_comm]
   rw [indicator_one_dotProduct, card_interedges_eq_sum, Nat.cast_sum]
-  exact sum_congr rfl hrow
+  exact sum_congr rfl fun _ hv ↦ G.lapMatrix_mulVec_indicator_apply_of_mem hv
 
 end SimpleGraph

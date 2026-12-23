@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.Algebra.Module.NatInt
@@ -296,7 +296,7 @@ theorem smoothAverage_heckeOperator_apply (hK : TauCeti.HasUnitProOrder A K)
     smoothAverage (ρ.comp K.subtype) hK (ρ.heckeOperator K φ v) =
       ρ.heckeOperator K (K.leftMean K' φ) v := by
   -- `ρ(φ) v` is fixed by `K'`, as `φ` is left `K'`-invariant
-  have hw := heckeOperator_apply_mem_weightSpace (χ' := 1) hr hfin
+  have hw := heckeOperator_apply_mem_weightSpace (χ' := 1) hr
     (fun k g ↦ by simpa using hl k k.property g) hv
   have hfix : K'.subgroupOf K ≤ stabilizer (ρ.comp K.subtype) (ρ.heckeOperator K φ v) :=
     fun k hk ↦ by

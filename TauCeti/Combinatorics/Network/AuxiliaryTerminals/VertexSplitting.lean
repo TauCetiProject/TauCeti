@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Network.Augmentation
 public import TauCeti.Combinatorics.Network.AuxiliaryTerminals.Paths
-public import TauCeti.Combinatorics.Network.VertexSplitting
+public import TauCeti.Combinatorics.Network.VertexSplitting.Basic
 
 /-!
 # Auxiliary terminals after vertex splitting
@@ -23,7 +24,9 @@ combined family with original walks whose first endpoint lies in `A` and last en
 combined lifts are internally disjoint exactly when the vertex lists of their original walks are
 disjoint, including their endpoints. The same characterization is provided for indexed families.
 Zero-length original paths at a vertex of `A ∩ B` are included; their combined lift crosses that
-vertex's split arrow.
+vertex's split arrow. For a family of combined lifts of paths, the traffic on the split arrow of a
+vertex counts the original paths through it
+(`TauCeti.SplitAuxTerminalHom.sum_walkAssignment_lift_split`).
 
 ## References
 
@@ -277,6 +280,15 @@ theorem inl_mk_mem_vertices_lift {a b x : V} (c : Bool) (ha : a ∈ A) (hb : b �
   rw [lift_eq, AuxTerminalHom.vertices_lift]
   simp
 
+/-- The combined lift traverses the split arrow of `x` exactly when the original walk visits
+`x`. -/
+@[simp]
+theorem split_mem_arrows_lift {a b x : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b) :
+    ⟨inl (x, false), inl (x, true), AuxTerminalHom.original (SplitHom.split x)⟩ ∈
+        (lift ha hb p).arrows ↔ x ∈ p.vertices := by
+  rw [lift_eq, ← AuxTerminalHom.originalArrow_mk, AuxTerminalHom.originalArrow_mem_arrows_lift,
+    ArrowWalk.split_mem_arrows_splitLift_true]
+
 /-- The combined lift adds both split copies of every vertex and the two auxiliary terminals. -/
 @[simp]
 theorem length_lift {a b : V} (ha : a ∈ A) (hb : b ∈ B) (p : ArrowWalk Q a b) :
@@ -321,6 +333,21 @@ theorem pairwise_internallyDisjoint_lift_iff {I : Type*} {a b : I → V}
       (lift (ha j) (hb j) (P j))) ↔
       Pairwise fun i j ↦ (P i).vertices.Disjoint (P j).vertices := by
   simp only [internallyDisjoint_lift_iff]
+
+/-- Traffic through a split arrow. For a family of combined lifts of directed paths, each with
+weight `w`, the traffic on the split arrow of `x` is `w` times the number of paths through `x`. -/
+theorem sum_walkAssignment_lift_split {ι K : Type*} [Fintype ι] [AddCommMonoid K]
+    [DecidableEq V] {a b : ι → V} (ha : ∀ i, a i ∈ A) (hb : ∀ i, b i ∈ B)
+    {P : ∀ i, ArrowWalk Q (a i) (b i)} (hP : ∀ i, (P i).IsPath) (w : K) (x : V) :
+    (∑ i, walkAssignment (lift (ha i) (hb i) (P i)) w)
+        (AuxTerminalHom.original (SplitHom.split x)) =
+      #{i | x ∈ (P i).vertices} • w := by
+  simp only [Fintype.sum_apply, ← sum_const, sum_filter]
+  refine sum_congr rfl fun i _ ↦ ?_
+  have hnodup := ((isPath_lift (ha i) (hb i) (P i)).2 (hP i)).nodup_arrows
+  split_ifs with hx
+  · exact walkAssignment_eq_of_mem hnodup w ((split_mem_arrows_lift (ha i) (hb i) (P i)).2 hx)
+  · exact walkAssignment_eq_zero_of_notMem _ w (mt (split_mem_arrows_lift _ _ _).1 hx)
 
 end SplitAuxTerminalHom
 

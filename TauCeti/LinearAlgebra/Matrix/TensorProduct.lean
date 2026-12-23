@@ -8,13 +8,14 @@ module
 public import Mathlib.RingTheory.MatrixAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Unique
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Tensor products of matrix algebras
 
 This file records the finite-index form of the Kronecker equivalence for tensor products of
-matrix algebras, and the unital ⋆-algebra homomorphisms that tensor a matrix by the identity on
-either side.
+matrix algebras, the algebra homomorphisms that tensor a matrix by the identity on either side
+(and their unital ⋆-algebra versions).
 
 ## Main results
 
@@ -22,9 +23,13 @@ either side.
 * `Matrix.kroneckerTMulFinAlgEquiv`: matrix absorption
   `M_m(A) ⊗[R] M_n(B) ≃ₐ[R] M_(mn)(A ⊗[R] B)`.
 * `Matrix.kroneckerFinAlgEquiv`: its scalar case `M_m(R) ⊗[R] M_n(R) ≃ₐ[R] M_(mn)(R)`.
-* `Matrix.kroneckerOneStarAlgHom`, `Matrix.oneKroneckerStarAlgHom`: the unital ⋆-algebra
-  homomorphisms `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B`, injective when the identity factor is nonempty
+* `Matrix.kroneckerOneAlgHom`, `Matrix.oneKroneckerAlgHom`: the `R`-algebra homomorphisms
+  `A ↦ A ⊗ₖ 1` and `B ↦ 1 ⊗ₖ B`, for entries in any `R`-algebra.
+* `Matrix.kroneckerOneStarAlgHom`, `Matrix.oneKroneckerStarAlgHom`: their unital ⋆-algebra
+  versions, injective when the identity factor is nonempty
   (`Matrix.kroneckerOneStarAlgHom_injective`, `Matrix.oneKroneckerStarAlgHom_injective`).
+* `Matrix.map_includeLeft_mul_map_includeRight_apply`: the product of a matrix over `A` and a
+  matrix over `B`, both read in `A ⊗[R] B`, has entries `∑ k, M i k ⊗ₜ N k j`.
 -/
 
 public section
@@ -97,6 +102,53 @@ theorem kroneckerFinAlgEquiv_tmul (m n : ℕ) (R : Type*) [CommSemiring R]
     kroneckerFinAlgEquiv m n R (a ⊗ₜ[R] b) = reindex finProdFinEquiv finProdFinEquiv (a ⊗ₖ b) := by
   simp [kroneckerFinAlgEquiv]
 
+section AlgHom
+
+variable (R : Type*) {α m : Type*} (n : Type*) [CommSemiring R] [Semiring α] [Algebra R α]
+  [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+
+/-- Tensoring by the identity on the right, `A ↦ A ⊗ₖ 1`, as an `R`-algebra homomorphism, for
+entries in any `R`-algebra `α`. -/
+def kroneckerOneAlgHom : Matrix m m α →ₐ[R] Matrix (m × n) (m × n) α :=
+  ((kroneckerTMulAlgEquiv m n R R α R).trans
+    (Algebra.TensorProduct.rid R R α).mapMatrix).toAlgHom.comp Algebra.TensorProduct.includeLeft
+
+/-- Tensoring by the identity on the left, `B ↦ 1 ⊗ₖ B`, as an `R`-algebra homomorphism, for
+entries in any `R`-algebra `α`. -/
+def oneKroneckerAlgHom : Matrix n n α →ₐ[R] Matrix (m × n) (m × n) α :=
+  ((kroneckerTMulAlgEquiv m n R R R α).trans
+    (Algebra.TensorProduct.lid R α).mapMatrix).toAlgHom.comp Algebra.TensorProduct.includeRight
+
+variable {R n}
+
+/-- The right identity tensor map has value `A ⊗ₖ 1`. -/
+@[simp]
+theorem kroneckerOneAlgHom_apply (A : Matrix m m α) :
+    kroneckerOneAlgHom R n A = A ⊗ₖ (1 : Matrix n n α) := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  simp [kroneckerOneAlgHom, Matrix.one_apply]
+
+/-- The left identity tensor map has value `1 ⊗ₖ B`. -/
+@[simp]
+theorem oneKroneckerAlgHom_apply (B : Matrix n n α) :
+    oneKroneckerAlgHom R (m := m) n B = (1 : Matrix m m α) ⊗ₖ B := by
+  ext ⟨i, j⟩ ⟨k, l⟩
+  simp [oneKroneckerAlgHom, Matrix.one_apply]
+
+/-- Tensoring by the identity `A ↦ A ⊗ₖ 1` is injective when the identity factor is nonempty. -/
+theorem kroneckerOneAlgHom_injective [Nonempty n] :
+    Function.Injective (kroneckerOneAlgHom R n (α := α) (m := m)) := fun A B h ↦
+  ext fun i j ↦ by
+    simpa [kronecker_apply] using congrFun₂ h (i, Classical.arbitrary n) (j, Classical.arbitrary n)
+
+/-- Tensoring by the identity `B ↦ 1 ⊗ₖ B` is injective when the identity factor is nonempty. -/
+theorem oneKroneckerAlgHom_injective [Nonempty m] :
+    Function.Injective (oneKroneckerAlgHom R n (α := α) (m := m)) := fun A B h ↦
+  ext fun i j ↦ by
+    simpa [kronecker_apply] using congrFun₂ h (Classical.arbitrary m, i) (Classical.arbitrary m, j)
+
+end AlgHom
+
 section StarAlgHom
 
 variable (R : Type*) {α m : Type*} (n : Type*) [CommSemiring R] [Semiring α] [StarRing α]
@@ -104,53 +156,53 @@ variable (R : Type*) {α m : Type*} (n : Type*) [CommSemiring R] [Semiring α] [
 
 /-- Tensoring by the identity on the right, `A ↦ A ⊗ₖ 1`, as a unital ⋆-algebra homomorphism
 over `R`, for entries in any ⋆-semiring `α` that is an `R`-algebra. -/
-def kroneckerOneStarAlgHom : Matrix m m α →⋆ₐ[R] Matrix (m × n) (m × n) α where
-  toFun X := X ⊗ₖ (1 : Matrix n n α)
-  map_one' := one_kronecker_one
-  map_mul' X Y := by simp only [kronecker_one, blockDiagonal_mul]
-  map_zero' := zero_kronecker _
-  map_add' X Y := add_kronecker X Y _
-  commutes' r := by simp [Algebra.algebraMap_eq_smul_one, smul_kronecker]
-  map_star' X := by simp [star_eq_conjTranspose, kronecker_one, blockDiagonal_conjTranspose]
+def kroneckerOneStarAlgHom : Matrix m m α →⋆ₐ[R] Matrix (m × n) (m × n) α :=
+  { kroneckerOneAlgHom R n with
+    map_star' X := by
+      simp [star_eq_conjTranspose, kronecker_one, blockDiagonal_conjTranspose] }
 
 /-- Tensoring by the identity on the left, `B ↦ 1 ⊗ₖ B`, as a unital ⋆-algebra homomorphism
 over `R`, for entries in any ⋆-semiring `α` that is an `R`-algebra. -/
-def oneKroneckerStarAlgHom : Matrix n n α →⋆ₐ[R] Matrix (m × n) (m × n) α where
-  toFun X := (1 : Matrix m m α) ⊗ₖ X
-  map_one' := one_kronecker_one
-  map_mul' X Y := by
-    simp only [one_kronecker, blockDiagonal_mul, reindex_apply, submatrix_mul_equiv]
-  map_zero' := kronecker_zero _
-  map_add' X Y := kronecker_add _ X Y
-  commutes' r := by simp [Algebra.algebraMap_eq_smul_one, kronecker_smul]
-  map_star' X := by
-    simp [star_eq_conjTranspose, one_kronecker, blockDiagonal_conjTranspose,
-      conjTranspose_submatrix]
+def oneKroneckerStarAlgHom : Matrix n n α →⋆ₐ[R] Matrix (m × n) (m × n) α :=
+  { oneKroneckerAlgHom R n with
+    map_star' X := by
+      simp [star_eq_conjTranspose, one_kronecker, blockDiagonal_conjTranspose,
+        conjTranspose_submatrix] }
 
 variable {R n}
 
 @[simp]
 theorem kroneckerOneStarAlgHom_apply (A : Matrix m m α) :
     kroneckerOneStarAlgHom R n A = A ⊗ₖ (1 : Matrix n n α) :=
-  (rfl)
+  kroneckerOneAlgHom_apply A
 
 @[simp]
 theorem oneKroneckerStarAlgHom_apply (B : Matrix n n α) :
     oneKroneckerStarAlgHom R (m := m) n B = (1 : Matrix m m α) ⊗ₖ B :=
-  (rfl)
+  oneKroneckerAlgHom_apply B
 
 /-- Tensoring by the identity `A ↦ A ⊗ₖ 1` is injective when the identity factor is nonempty. -/
 theorem kroneckerOneStarAlgHom_injective [Nonempty n] :
-    Function.Injective (kroneckerOneStarAlgHom R n (α := α) (m := m)) := fun A B h ↦
-  ext fun i j ↦ by
-    simpa [kronecker_apply] using congrFun₂ h (i, Classical.arbitrary n) (j, Classical.arbitrary n)
+    Function.Injective (kroneckerOneStarAlgHom R n (α := α) (m := m)) :=
+  kroneckerOneAlgHom_injective
 
 /-- Tensoring by the identity `B ↦ 1 ⊗ₖ B` is injective when the identity factor is nonempty. -/
 theorem oneKroneckerStarAlgHom_injective [Nonempty m] :
-    Function.Injective (oneKroneckerStarAlgHom R n (α := α) (m := m)) := fun A B h ↦
-  ext fun i j ↦ by
-    simpa [kronecker_apply] using congrFun₂ h (Classical.arbitrary m, i) (Classical.arbitrary m, j)
+    Function.Injective (oneKroneckerStarAlgHom R n (α := α) (m := m)) :=
+  oneKroneckerAlgHom_injective
 
 end StarAlgHom
+
+/-- The product of a matrix over `A` and a matrix over `B`, read in `A ⊗[R] B` through the
+inclusions of the two tensor factors, has entries `∑ k, M i k ⊗ₜ N k j`. -/
+theorem map_includeLeft_mul_map_includeRight_apply {R A B l m n : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] [Semiring B] [Algebra R B] [Fintype m] (M : Matrix l m A)
+    (N : Matrix m n B) (i : l) (j : n) :
+    (M.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] B) *
+        N.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B)) i j =
+      ∑ k, M i k ⊗ₜ[R] N k j := by
+  simp only [Matrix.mul_apply, map_apply, Algebra.TensorProduct.includeLeft_apply,
+    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
+    one_mul]
 
 end Matrix

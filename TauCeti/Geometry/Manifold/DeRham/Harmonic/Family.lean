@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Green
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Vertical
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Continuity
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric.Slice
 
 /-!
@@ -34,15 +36,26 @@ of closed forms has constant de Rham class if and only if every velocity `∂_t 
 (`TauCeti.mpullback_prodMk_timeDeriv_mem_exactForms_iff`). Then the primitive selector
 `S = d* ∘ G` (`TauCeti.primitiveSelector`) gives a primitive of each velocity,
 `d (S (∂_t σ_t)) = ∂_t σ_t`
-(`TauCeti.mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv`). This is a primitive of the
-velocity at each fixed time `t`. Moser's argument for a path of cohomologous symplectic forms needs
-primitives that depend smoothly on `t`; smoothness of `t ↦ S (∂_t σ_t)` is not proved here, so this
-file alone does not give the Moser vector field. Cohomologous endpoints are not enough: if a smooth
-path of closed forms joins two cohomologous forms but its de Rham class moves in between, then some
-of its velocities are not exact.
+(`TauCeti.mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv`). Cohomologous endpoints are not
+enough: if a smooth path of closed forms joins two cohomologous forms but its de Rham class moves in
+between, then some of its velocities are not exact.
+
+Moser's argument for a path of cohomologous symplectic forms needs these primitives as one smooth
+form on `ℝ × M`. The primitives `S η_t` of the slices of a smooth form `η` on `ℝ × M` form a jointly
+smooth family (`TauCeti.contMDiff_primitiveSelectorSection_mpullback_prodMk`), so their vertical
+form (`TauCeti.verticalForm`), which vanishes on `∂_t` and has slices `S η_t`, is a smooth form
+`TauCeti.primitiveSelectorFamily η` on `ℝ × M`
+(`TauCeti.mpullback_prodMk_primitiveSelectorFamily`). For a family `σ` of closed, pairwise
+cohomologous forms, the slices of `TauCeti.primitiveSelectorFamily σ.timeDeriv` are therefore
+primitives of the velocities of `σ`, which is the time-dependent primitive of Moser's argument.
 
 The statements are in the intermediate degrees `0 < k + 1 < m`, where the harmonic projection and
 the primitive selector are defined.
+
+## Main definitions
+
+* `TauCeti.primitiveSelectorFamily`: the primitive selectors of the slices of a smooth form on
+  `ℝ × M`, as a smooth form on `ℝ × M`.
 
 ## Main results
 
@@ -53,6 +66,8 @@ the primitive selector are defined.
   constant de Rham class exactly when all its velocities are exact.
 * `TauCeti.mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv`: for a smooth family of
   cohomologous closed forms, the primitive selector of each velocity is a primitive of it.
+* `TauCeti.mpullback_prodMk_primitiveSelectorFamily`: the slices of the primitive-selector family
+  are the primitive selectors of the slices.
 
 ## References
 
@@ -156,5 +171,51 @@ theorem mextDerivₗ_primitiveSelector_mpullback_prodMk_timeDeriv (hkl' : k + 1 
       SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ.timeDeriv :=
   mextDerivₗ_primitiveSelector_of_mem_exactForms o hkl hkl'
     ((mpullback_prodMk_timeDeriv_mem_exactForms_iff o hkl σ hσ).2 hσ' t)
+
+/-! ### The primitive selectors of a family as a form on `ℝ × M` -/
+
+section Family
+
+variable [NeZero n] (hkl' : k + 1 + (l + 1) = m)
+
+/-- **The primitive selectors of a smooth family, as a form on `ℝ × M`.** For a smooth
+`(k + 1)`-form `η` on `ℝ × M`, representing the family of its slices `η_t`, the smooth `k`-form on
+`ℝ × M` which vanishes on `∂_t` and whose slice at `t` is the primitive selector `S η_t`
+(`TauCeti.mpullback_prodMk_primitiveSelectorFamily`): the vertical form of the family `S η_t`,
+which is smooth because this family is jointly smooth
+(`TauCeti.contMDiff_primitiveSelectorSection_mpullback_prodMk`). -/
+def primitiveSelectorFamily
+    (η : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ (k + 1)) :
+    SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ k :=
+  ⟨verticalForm 𝓘(ℝ, ℝ) fun t ↦ primitiveSelectorSection o hkl hkl'
+      (SmoothBundleForm.toContMDiffSection
+        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) η)),
+    IsSmoothForm.mem_smoothBundleForms <| isSmoothForm_verticalForm_of_contMDiff <|
+      contMDiff_primitiveSelectorSection_mpullback_prodMk o hkl hkl' η⟩
+
+/-- The primitive-selector family is the vertical form of the primitive selectors of the slices,
+read on sections. -/
+theorem coe_primitiveSelectorFamily
+    (η : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ (k + 1)) :
+    (primitiveSelectorFamily o hkl hkl' η).val = verticalForm 𝓘(ℝ, ℝ) fun t ↦
+      primitiveSelectorSection o hkl hkl' (SmoothBundleForm.toContMDiffSection
+        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) η)) :=
+  (rfl)
+
+/-- **The slices of the primitive-selector family** are the primitive selectors of the slices: the
+slice at `t` of `TauCeti.primitiveSelectorFamily η` is `S η_t`. -/
+@[simp]
+theorem mpullback_prodMk_primitiveSelectorFamily
+    (η : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ (k + 1)) (t : ℝ) :
+    SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
+        (primitiveSelectorFamily o hkl hkl' η) =
+      primitiveSelector o hkl hkl'
+        (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) η) :=
+  Subtype.ext <| by
+    rw [SmoothForm.coe_mpullback, coe_primitiveSelectorFamily, mpullback_prodMk_verticalForm,
+      ← SmoothBundleForm.coe_ofContMDiffSection, ofContMDiffSection_primitiveSelectorSection,
+      SmoothBundleForm.ofContMDiffSection_toContMDiffSection]
+
+end Family
 
 end TauCeti

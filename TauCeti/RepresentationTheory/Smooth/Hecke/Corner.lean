@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+import TauCeti.RepresentationTheory.Subrepresentation.Core
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -259,18 +260,13 @@ omit [FiniteStabilizerOrbits G (G ⧸ U)] in
 variable (ρ) in
 /-- The largest subrepresentation of `ρ` whose `U`-averages lie in `N`: the vectors `v` with
 `e_U (ρ g v) ∈ N` for every `g`. -/
-private def averageComap (N : Submodule k V) : Subrepresentation ρ where
-  toSubmodule := ⨅ g : G, N.comap (smoothAverage (ρ.comp U.subtype) hU ∘ₗ ρ g)
-  apply_mem_toSubmodule g v hv := by
-    simp only [Submodule.mem_iInf, Submodule.mem_comap, LinearMap.comp_apply] at hv ⊢
-    intro g'
-    simpa [map_mul] using hv (g' * g)
+private def averageComap (N : Submodule k V) : Subrepresentation ρ :=
+  Subrepresentation.core ρ (N.comap (smoothAverage (ρ.comp U.subtype) hU))
 
 omit [FiniteStabilizerOrbits G (G ⧸ U)] in
 private theorem mem_averageComap {N : Submodule k V} {v : V} :
-    v ∈ averageComap hU ρ N ↔ ∀ g, smoothAverage (ρ.comp U.subtype) hU (ρ g v) ∈ N := by
-  rw [← Subrepresentation.mem_toSubmodule]
-  simp [averageComap, Submodule.mem_iInf]
+    v ∈ averageComap hU ρ N ↔ ∀ g, smoothAverage (ρ.comp U.subtype) hU (ρ g v) ∈ N :=
+  Subrepresentation.mem_core
 
 omit [FiniteStabilizerOrbits G (G ⧸ U)] in
 /-- A `U`-invariant vector of `averageComap hU ρ N` lies in `N`. -/

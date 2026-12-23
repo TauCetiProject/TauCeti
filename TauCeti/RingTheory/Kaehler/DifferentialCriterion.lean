@@ -108,7 +108,7 @@ theorem bijective_of_surjective_of_charZero (q : Ω[R⁄k] →ₗ[R] ι → R)
   have hPmin : P ∈ minimalPrimes R := by
     refine htrdeg P ?_
     have h := hind.lift_cardinalMk_le_trdeg
-    rwa [← Nat.cast_card, Cardinal.lift_natCast, Cardinal.nat_le_lift_iff] at h
+    rwa [← Nat.cast_card, Cardinal.lift_natCast, Cardinal.natCast_le_lift_iff] at h
   -- But `P` lies in the support of `M ≅ ker q`.
   refine hmin ⟨P, hP.1.1⟩ hPmin ?_
   rw [← (Submodule.quotientEquivOfIsCompl _ _ hcompl).support_eq]

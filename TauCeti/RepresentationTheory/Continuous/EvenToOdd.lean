@@ -38,6 +38,8 @@ and the representation on the even part of the graph space
 * `LinearPMap.evenGraphSpaceRepresentation`: the representation on the even part of the graph
   space of an equivariant odd operator.
 * `LinearPMap.evenToOddIntertwiningMap`: the even-to-odd part `D⁺` as an intertwining map.
+* `LinearPMap.kerInfEigenspaceRepresentation`: the restriction of `π` to the even and odd parts
+  `ker D ∩ E⁺` and `ker D ∩ E⁻` of the kernel of `D`.
 
 ## References
 
@@ -142,5 +144,29 @@ theorem coe_evenToOddIntertwiningMap_apply
     (z : eigenspace (graphSpaceGrading hΓ : End 𝕜 D.graphSpace) 1) :
     (evenToOddIntertwiningMap hΓ hD hΓπ z : E) = D.graphSnd (z : D.graphSpace) :=
   coe_evenToOddPart_apply hΓ z
+
+/-- The restriction of `π` to the part `ker D ∩ E_c` of the kernel of an operator `D` commuting with
+`π`, in the `c`-eigenspace `E_c` of an operator `Γ` commuting with `π`. For a grading `Γ`, the
+cases `c = 1` and `c = -1` are the even and odd parts of the kernel, which are the kernel and,
+for self-adjoint `D` with closed range, the cokernel of the even-to-odd part `D⁺`. -/
+def kerInfEigenspaceRepresentation (c : 𝕜) :
+    ContRepresentation 𝕜 G ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) c) :=
+  π.subrepresentation _ fun g _ hx ↦ ⟨hD.apply_mem_ker g hx.1, π.apply_mem_eigenspace hΓπ g hx.2⟩
+
+@[simp]
+theorem coe_kerInfEigenspaceRepresentation_apply (c : 𝕜) (g : G)
+    (x : ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) c)) :
+    (kerInfEigenspaceRepresentation hD hΓπ c g x : E) = π g x :=
+  coe_subrepresentation_apply g x
+
+/-- The restriction of a strongly continuous representation to a finite-dimensional part of the
+kernel is continuous for the operator norm. This is
+`ContRepresentation.continuous_subrepresentation_of_finiteDimensional`, stated for
+`LinearPMap.kerInfEigenspaceRepresentation`, whose body is not exposed to other modules. -/
+theorem continuous_kerInfEigenspaceRepresentation [CompleteSpace 𝕜] [TopologicalSpace G]
+    (c : 𝕜) (hπ : ∀ v, Continuous fun g ↦ π g v)
+    [FiniteDimensional 𝕜 ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) c)] :
+    Continuous (kerInfEigenspaceRepresentation hD hΓπ c) :=
+  continuous_subrepresentation_of_finiteDimensional hπ
 
 end LinearPMap

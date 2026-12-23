@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.EigenExpansion
 public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Convergence
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
-import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The Galerkin method in an eigenbasis
@@ -39,8 +38,7 @@ holds because the eigenvector expansion of every `v : V` converges in `V`
 for the energy `B`, so the projection in `H` onto their span is also the projection in the
 energy space. The uniform convergence on `[a, b]` uses that the partial sums of the expansion in
 `e` converge to the identity of `H` uniformly on the compact set of values of the solution
-(`TauCeti.tendstoUniformlyOn_of_lipschitzWith`), since they are the coordinate projections
-`HilbertBasis.projection`, of norm at most `1` (`HilbertBasis.norm_projection_le`).
+(`HilbertBasis.tendstoUniformlyOn_projection_comp`).
 
 ## Main declarations
 
@@ -151,11 +149,7 @@ theorem
   refine ⟨hL2, ?_⟩
   -- `w_m = Q_m w - (Q_m w - w_m)`, and `Q_m → id` uniformly on the compact set `w([a, b])`.
   have hQ : TendstoUniformlyOn (fun m t ↦ e.projection (K m) (w t)) w atTop (Icc a b) :=
-    ((tendstoUniformlyOn_of_lipschitzWith (K := 1)
-      (Eventually.of_forall fun m ↦ (e.projection (K m)).lipschitzWith.weaken
-        (by exact_mod_cast e.norm_projection_le _))
-      (isCompact_Icc.image_of_continuousOn hw).totallyBounded
-      fun h _ ↦ e.tendsto_projection_apply hK h).comp w).mono (subset_preimage_image w _)
+    e.tendstoUniformlyOn_projection_comp hK isCompact_Icc hw
   convert hQ.sub hunif using 1 <;> ext <;> simp
 
 end TauCeti

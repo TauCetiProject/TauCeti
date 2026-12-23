@@ -39,6 +39,8 @@ again a power of `q`.
   prime divisor distinct from `p` if and only if it is a power of `p`.
 * `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one`: `q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1)` for
   `i ≤ n`.
+* `Nat.pow_add_lt_pow_add`: for `a < b` and `b > 1`, raising both bases to the same power
+  `k > 1` strictly increases their difference.
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
 * `Nat.le_of_forall_pow_mul_le_mul_pow`: if `p ^ (a * k) ≤ C * p ^ (b * k)` for every `k`, where
   `1 < p`, then `a ≤ b`; exponential growth rates are compared by their exponents.
@@ -47,6 +49,7 @@ again a power of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
 * `Nat.sq_le_two_pow_add_one`: `n ^ 2 ≤ 2 ^ (n + 1)`.
+* `Nat.pow_dvd_iff_forall_dvd_div_pow`: `p ^ k ∣ n` iff `p ∣ n / p ^ j` for every `j < k`.
 -/
 
 public section
@@ -86,6 +89,20 @@ decremented power `q ^ (n - i) - 1`. -/
 theorem pow_sub_pow_eq_pow_mul_pow_sub_one {q i n : ℕ} (hi : i ≤ n) :
     q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1) := by
   rw [← pow_sub_mul_pow q hi, Nat.mul_sub, Nat.mul_one, mul_comm (q ^ (n - i))]
+
+/-- For natural numbers `a < b` with `1 < b`, the difference between their `k`-th powers
+strictly exceeds `b - a` for `1 < k`. The additive form avoids truncated subtraction. -/
+theorem pow_add_lt_pow_add {a b k : ℕ} (hab : a < b) (hb : 1 < b) (hk : 1 < k) :
+    a ^ k + b < b ^ k + a := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+  have hm : m ≠ 0 := by omega
+  -- The difference of the bases grows strictly when scaled by b ^ m.
+  have h := Nat.mul_lt_mul_of_pos_right (hb.trans_le (Nat.le_self_pow hm b))
+    (Nat.sub_pos_of_lt hab)
+  rw [one_mul, Nat.mul_sub] at h
+  have := Nat.mul_le_mul_right a (Nat.pow_le_pow_left hab.le m)
+  rw [pow_succ, pow_succ]
+  omega
 
 /-- For positive bases `b < a` and `n ≥ 3`, `a ^ n - b ^ n` strictly exceeds
 `(a + b) * a ^ (n - 2) = a ^ (n - 1) + b * a ^ (n - 2)`. -/
@@ -167,5 +184,15 @@ theorem mem_range_pow_iff {q n : ℕ} :
     · refine ⟨j + 1, ?_⟩
       rw [Nat.mul_div_cancel_left _ hq] at hj
       simp only [pow_succ', hj]
+
+/-- `p ^ k` divides `n` exactly when `p` divides `n / p ^ j` for every `j < k`. For a prime `p`
+these quotients modulo `p` are the last `k` base-`p` digits of `n`. -/
+theorem pow_dvd_iff_forall_dvd_div_pow {p n k : ℕ} : p ^ k ∣ n ↔ ∀ j < k, p ∣ n / p ^ j := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ, forall_lt_succ_right, ← ih]
+    exact ⟨fun h ↦ ⟨dvd_of_mul_right_dvd h, Nat.dvd_div_of_mul_dvd h⟩,
+      fun ⟨h, h'⟩ ↦ Nat.mul_dvd_of_dvd_div h h'⟩
 
 end Nat

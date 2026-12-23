@@ -177,6 +177,18 @@ theorem isAnalyticChart_inter_iff (hU : e.source ∩ S ⊆ U) :
     IsAnalyticChart d (S ∩ U) e ↔ IsAnalyticChart d S e :=
   isAnalyticChart_congr_set <| by rw [← inter_assoc, inter_eq_left.2 hU]
 
+/-- A chart straightens to the same coordinate plane if its dimension parameter is capped
+at the ambient dimension. -/
+@[simp]
+theorem isAnalyticChart_min_iff :
+    IsAnalyticChart (min d n) S e ↔ IsAnalyticChart d S e := by
+  have h : {y : Fin n → 𝕜 | ∀ i, min d n ≤ i.val → y i = 0} =
+      {y : Fin n → 𝕜 | ∀ i, d ≤ i.val → y i = 0} := by
+    ext y
+    simp [min_le_iff, not_le.mpr (Fin.isLt _)]
+  constructor <;> intro he <;>
+    exact ⟨he.analyticOnNhd, he.analyticOnNhd_symm, by simpa only [h] using he.isImage⟩
+
 namespace IsAnalyticChart
 
 /-- A point of the source of an analytic chart lies in `S` exactly when the coordinates of index
@@ -415,6 +427,14 @@ theorem analyticOnSubmanifold_iff {f : (Fin n → 𝕜) → E} :
 variable {f g : (Fin n → 𝕜) → E}
 
 namespace AnalyticOnSubmanifold
+
+/-- On a nonempty domain, analyticity in charts supplies the submanifold structure.
+The chart convention for `d > n` is that there are no transverse coordinates. -/
+theorem isAnalyticSubmanifold (hf : AnalyticOnSubmanifold d f S)
+    (hne : S.Nonempty) : IsAnalyticSubmanifold (min d n) S := by
+  refine ⟨hne, min_le_right _ _, fun x hx ↦ ?_⟩
+  obtain ⟨e, he, hc, -⟩ := analyticOnSubmanifold_iff.mp hf x hx
+  exact ⟨e, he, isAnalyticChart_min_iff.mpr hc⟩
 
 /-- **Independence of the chart.** If `f` is analytic on `S`, its coordinate expression in every
 analytic chart of `S` is analytic at the coordinates of every point of `S` in the source. -/

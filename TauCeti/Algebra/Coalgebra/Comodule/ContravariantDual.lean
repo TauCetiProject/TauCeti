@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Dual
+public import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
 # Contravariant duals of comodules
@@ -61,11 +62,18 @@ between them are Hopf algebra morphisms; the statements themselves are algebraic
   corestriction along a coalgebra morphism `f` with `f ∘ θ ∘ S = θ' ∘ S ∘ f`. For coordinate Hopf
   algebras and Hopf algebra morphisms, this is restriction along a group homomorphism
   intertwining the anti-automorphisms.
+* `TauCeti.Comodule.corestrict_dual`: the case of the ordinary dual and a bialgebra morphism,
+  that is, restriction of representations along a group homomorphism commutes with duals.
 * `TauCeti.Comodule.Hom.contravariantDualMap`: the transpose of a comodule morphism is a morphism
   of contravariant duals, so contravariant duality reverses arrows.
 * `TauCeti.Comodule.contravariantDualEval`: when `θ ∘ S` is an involution, evaluation is a
   bijective comodule morphism from `M` to its double contravariant dual, and
   `TauCeti.Comodule.contravariantDualEval_naturality` is its naturality.
+* `TauCeti.Comodule.Hom.contravariantDualFlip`: when `θ ∘ S` is an involution, a morphism from
+  `M` to the contravariant dual of `N`, that is, a pairing of `M` with `N`, has a transpose from
+  `N` to the contravariant dual of `M`.
+* `TauCeti.Comodule.dualEval`: over a commutative Hopf algebra, evaluation is a comodule morphism
+  from `M` to its double dual, for the dual comodule structures.
 * `TauCeti.Comodule.baseChangeEvaluation_contravariantDual_endOfPoint`: for a bialgebra
   endomorphism `θ`, the action of a point `g` on the contravariant dual is adjoint to the action
   of the inverse of the point `g ∘ θ`, which in the group setting is the image of `g` under `τ`.
@@ -110,6 +118,13 @@ global instance, as `Module.Dual R M` carries several coactions. -/
 def contravariantDual (θ : H →ₗc[R] H) : Comodule R H (Module.Dual R M) :=
   letI : Comodule R H (Module.Dual R M) := dual R H M
   Corestrict θ
+
+/-- The contravariant dual with respect to `θ` is the dual comodule corestricted along `θ`. -/
+theorem contravariantDual_def (θ : H →ₗc[R] H) :
+    contravariantDual M θ =
+      letI : Comodule R H (Module.Dual R M) := dual R H M
+      Corestrict θ :=
+  (rfl)
 
 /-- The coaction of the contravariant dual is the dual coaction followed by `θ` on the
 coefficient leg. -/
@@ -193,6 +208,23 @@ theorem corestrict_contravariantDual {K : Type*} [Semiring K] [HopfAlgebra R K]
   ext m
   rw [dualTensorHom_contravariantDual_coact_apply, f.matrixCoefficient_corestrict, ← h]
   exact dualTensorHom_lTensor_contravariantDual_coact_apply f.toLinearMap θ φ m
+
+/-- **The dual commutes with corestriction along a bialgebra morphism.** For a bialgebra morphism
+`f : H → K` of Hopf algebras, corestricting the dual of `M` along `f` gives the dual of the
+corestriction of `M`.
+
+If `H` and `K` are coordinate Hopf algebras of affine group schemes, `f` is the coordinate map of
+a group homomorphism, and this says that restricting representations along it commutes with
+duals. -/
+theorem corestrict_dual {K : Type*} [Semiring K] [HopfAlgebra R K] (f : H →ₐc[R] K) :
+    (letI : Comodule R H (Module.Dual R M) := dual R H M
+     (Corestrict f.toCoalgHom : Comodule R K (Module.Dual R M))) =
+      (letI : Comodule R K M := Corestrict f.toCoalgHom
+       dual R K M) := by
+  let _ : Comodule R K M := Corestrict f.toCoalgHom
+  have h := corestrict_contravariantDual (M := M) f.toCoalgHom (CoalgHom.id R H)
+    (CoalgHom.id R K) fun a ↦ by simp
+  rwa [contravariantDual_id, contravariantDual_id] at h
 
 /-! ### Contravariant duality reverses arrows -/
 
@@ -327,6 +359,96 @@ theorem contravariantDualEval_naturality {N : Type x} [AddCommMonoid N] [Module 
     contravariantDualEval_apply, LinearMap.comp_apply, Hom.coe_toLinearMap]
 
 end Eval
+
+/-! ### Transposing a pairing -/
+
+section Flip
+
+variable {N : Type x} [AddCommMonoid N] [Module R N] [Comodule R H N]
+variable [Module.Finite R N] [Module.Projective R N]
+variable {θ : H →ₗc[R] H}
+
+/-- **The transpose of a contravariant pairing.** A morphism `φ` from `M` to the contravariant
+dual of `N` is a pairing `(m, n) ↦ φ m n` with `(g m, n) = (m, τ(g) n)` in the group setting. If
+`θ ∘ S` is an involution, the transposed pairing `(n, m) ↦ φ m n` is a morphism from `N` to the
+contravariant dual of `M`: it is the transpose of `φ` composed with the biduality morphism of
+`N`. -/
+def Hom.contravariantDualFlip
+    (φ : letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+      Hom R H M (Module.Dual R N))
+    (hθ : ∀ a, θ (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a) :
+    letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
+    Hom R H N (Module.Dual R M) :=
+  letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
+  letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+  letI : Comodule R H (Module.Dual R (Module.Dual R N)) :=
+    contravariantDual (Module.Dual R N) θ
+  (φ.contravariantDualMap θ).comp (contravariantDualEval θ hθ)
+
+variable (hθ : ∀ a, θ (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a)
+
+/-- The transposed pairing exchanges the two arguments. -/
+@[simp]
+theorem Hom.contravariantDualFlip_apply
+    (φ : letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+      Hom R H M (Module.Dual R N)) (n : N) (m : M) :
+    φ.contravariantDualFlip hθ n m = φ m n := by
+  let _ : Comodule R H (Module.Dual R M) := contravariantDual M θ
+  let _ : Comodule R H (Module.Dual R N) := contravariantDual N θ
+  let _ : Comodule R H (Module.Dual R (Module.Dual R N)) :=
+    contravariantDual (Module.Dual R N) θ
+  rw [Hom.contravariantDualFlip, Hom.comp_apply, Hom.contravariantDualMap_apply,
+    LinearMap.comp_apply, Hom.coe_toLinearMap, contravariantDualEval_apply]
+
+/-- Transposing a contravariant pairing twice gives back the pairing. -/
+@[simp]
+theorem Hom.contravariantDualFlip_contravariantDualFlip
+    (φ : letI : Comodule R H (Module.Dual R N) := contravariantDual N θ
+      Hom R H M (Module.Dual R N)) :
+    (φ.contravariantDualFlip hθ).contravariantDualFlip hθ = φ := by
+  let _ : Comodule R H (Module.Dual R N) := contravariantDual N θ
+  exact Hom.ext fun m ↦ LinearMap.ext fun n ↦ by
+    rw [Hom.contravariantDualFlip_apply, Hom.contravariantDualFlip_apply]
+
+end Flip
+
+/-! ### Biduality for the dual comodule -/
+
+section DualEval
+
+variable (R) (H : Type v) [CommSemiring H] [HopfAlgebra R H]
+variable (M : Type w) [AddCommMonoid M] [Module R M] [Comodule R H M]
+variable [Module.Finite R M] [Module.Projective R M]
+
+attribute [local instance] dual
+
+/-- **Biduality for the dual comodule.** Over a commutative Hopf algebra, evaluation is a morphism
+of comodules from a finite projective comodule `M` to its double dual, because the antipode of a
+commutative Hopf algebra is an involution. This is `TauCeti.Comodule.contravariantDualEval` for
+the identity of `H`, stated for the dual comodules themselves. -/
+def dualEval : Hom R H M (Module.Dual R (Module.Dual R M)) where
+  toLinearMap := Module.Dual.eval R M
+  map_coact := by
+    have happ := contravariantDualEval_apply (M := M) (CoalgHom.id R H) fun a ↦ by simp
+    -- The contravariant dual with respect to the identity is the dual, though not by `rfl`.
+    generalize contravariantDualEval (M := M) (CoalgHom.id R H) _ = E at happ
+    obtain ⟨f, hf⟩ := E
+    obtain rfl : f = Module.Dual.eval R M :=
+      LinearMap.ext fun m ↦ LinearMap.ext fun φ ↦ happ m φ
+    rwa [contravariantDual_id R H M, contravariantDual_id R H (Module.Dual R M)] at hf
+
+/-- The underlying linear map of the biduality morphism of the dual comodule is evaluation. -/
+@[simp]
+theorem dualEval_toLinearMap : (dualEval R H M).toLinearMap = Module.Dual.eval R M :=
+  (rfl)
+
+variable {M} in
+/-- The biduality morphism of the dual comodule is evaluation. -/
+@[simp]
+theorem dualEval_apply (m : M) (φ : Module.Dual R M) : dualEval R H M m φ = φ m :=
+  (rfl)
+
+end DualEval
 
 /-! ### The action of points -/
 

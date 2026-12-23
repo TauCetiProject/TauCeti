@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.LiftingProperties.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 
 /-!
 # Universal homeomorphisms lift against étale morphisms

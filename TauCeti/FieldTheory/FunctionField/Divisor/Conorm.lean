@@ -147,7 +147,7 @@ noncomputable def conorm : Divisor k F →+ Divisor k' F' where
     simp
   map_add' D E := by
     refine Finsupp.ext fun P' ↦ ?_
-    rw [Finsupp.add_apply, Finsupp.ofSupportFinite_coe, Finsupp.ofSupportFinite_coe,
+    rw [add_apply, Finsupp.ofSupportFinite_coe, Finsupp.ofSupportFinite_coe,
       Finsupp.ofSupportFinite_coe]
     simp [mul_add]
 

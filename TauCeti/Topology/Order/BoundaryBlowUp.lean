@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Order.Compact
+public import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
 # Functions that blow up at the boundary of their domain
@@ -17,8 +18,13 @@ compact, and it attains its minimum on `U` when `U` is nonempty and the codomain
 ordered. For closed `U` the blow-up hypothesis is void and these are the usual statements for a
 compact set.
 
+For a lower semicontinuous function on a possibly unbounded domain, a single sublevel is
+compact as soon as its level is strictly below the lower limits at the boundary and at infinity.
+
 ## Main results
 
+* `LowerSemicontinuousOn.isCompact_inter_preimage_Iic_of_lt_liminf`: compactness of a sublevel
+  under strict lower limit bounds.
 * `ContinuousOn.isCompact_inter_preimage_Iic_of_tendsto_atTop`: the sublevel `U ∩ g ⁻¹' Iic r` is
   compact for every level `r` that is not a maximal element.
 * `ContinuousOn.exists_isMinOn_of_tendsto_atTop`: if `U` is nonempty, then `g` has a minimizer on
@@ -28,6 +34,27 @@ compact set.
 public section
 
 open Filter Set Topology
+
+/-- A sublevel of a lower semicontinuous function is compact if its level is strictly below
+the lower limit both at each missing boundary point and at infinity within the domain. -/
+theorem LowerSemicontinuousOn.isCompact_inter_preimage_Iic_of_lt_liminf
+    {X α : Type*} [TopologicalSpace X] [CompleteLinearOrder α] {g : X → α} {U : Set X}
+    (hg : LowerSemicontinuousOn g U) {r : α}
+    (hbd : ∀ y ∈ closure U \ U, r < liminf g (𝓝[U] y))
+    (hinf : r < liminf g (cocompact X ⊓ 𝓟 U)) : IsCompact (U ∩ g ⁻¹' Iic r) := by
+  obtain ⟨K, hK, hsub⟩ := mem_cocompact.1
+    (eventually_inf_principal.1 (eventually_lt_of_lt_liminf hinf))
+  refine hK.of_isClosed_subset (closure_subset_iff_isClosed.1 fun y hy ↦ ?_) ?_
+  · have hle : liminf g (𝓝[U] y) ≤ r :=
+      liminf_le_of_frequently_le (frequently_nhdsWithin_iff.2
+        ((mem_closure_iff_frequently.1 hy).mono fun _ hz ↦ ⟨hz.2, hz.1⟩))
+    have hyU : y ∈ U := by
+      by_contra hn
+      exact (hbd y ⟨closure_mono inter_subset_left hy, hn⟩).not_ge hle
+    exact ⟨hyU, (hg.lowerSemicontinuousWithinAt hyU).le_liminf.trans hle⟩
+  · rintro x ⟨hx, hxr⟩
+    by_contra hxK
+    exact (hsub hxK hx).not_ge hxr
 
 variable {X α : Type*} [TopologicalSpace X] [TopologicalSpace α] {g : X → α} {U : Set X}
 

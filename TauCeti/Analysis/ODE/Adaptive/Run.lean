@@ -47,11 +47,13 @@ excluding this case before the final time.
 * `TauCeti.acceptedStep_pos`, `TauCeti.acceptedStep_le_firstTrial`,
   `TauCeti.min_le_acceptedStep`: positivity, the upper bound by the clipped proposal, and the
   lower bound `min (s.firstTrial T) (θ * δ)` of the accepted step.
-* `TauCeti.adaptiveTransition_of_le`, `TauCeti.adaptiveRun_eq_of_le_time`: the run is constant
-  once it reaches the final time.
+* `TauCeti.min_le_acceptedStep_of_lt_sub`: an accepted step that does not reach the final time is
+  at least `min s.proposal (θ * δ)`.
+* `TauCeti.adaptiveTransition_of_le`, `TauCeti.adaptiveRun_eq_of_le_time`,
+  `TauCeti.adaptiveRun_time_lt_of_succ`: the run is constant once it reaches the final time.
 * `TauCeti.adaptiveRun_time_le`, `TauCeti.monotone_adaptiveRun_time`,
-  `TauCeti.adaptiveRun_proposal_nonneg`: the accepted times never pass `T` and do not decrease,
-  and the proposals stay nonnegative.
+  `TauCeti.adaptiveRun_proposal_nonneg`, `TauCeti.adaptiveRun_proposal_le`: the accepted times
+  never pass `T` and do not decrease, and the proposals stay between `0` and the cap `Hmax`.
 * `TauCeti.adaptiveRun_time_eq_meshNode`, `TauCeti.adaptiveRun_value_eq_oneStepSeq`: the accepted
   times and states are the mesh nodes and the numerical solution `TauCeti.oneStepSeq` of the
   one-step method for the accepted step sequence.
@@ -222,6 +224,20 @@ theorem min_le_acceptedStep (hθ : 0 < θ) (hθ1 : θ < 1) (hs : s.time < T) (hp
   obtain ⟨k, hk, hstep⟩ := acceptedStep_spec_of_small hθ hθ1 hs hp hδ hsmall
   exact hstep ▸ hk.min_le_pow_mul hθ.le hθ1.le hsmall
 
+/-- Under the hypotheses of `TauCeti.min_le_acceptedStep`, an accepted step that does not reach
+the final time is at least `min s.proposal (θ * δ)`. -/
+theorem min_le_acceptedStep_of_lt_sub (hθ : 0 < θ) (hθ1 : θ < 1) (hs : s.time < T)
+    (hp : 0 < s.proposal) (hδ : 0 < δ)
+    (hsmall : ∀ h, 0 < h → h ≤ s.firstTrial T → h ≤ δ → w s.time s.value h ≤ 1)
+    (hlt : acceptedStep w θ T s < T - s.time) :
+    min s.proposal (θ * δ) ≤ acceptedStep w θ T s := by
+  have h := min_le_acceptedStep hθ hθ1 hs hp hδ hsmall
+  rw [AdaptiveState.firstTrial_def, min_le_iff, min_le_iff] at h
+  rcases h with (h | h) | h
+  · exact min_le_of_left_le h
+  · exact absurd hlt h.not_gt
+  · exact min_le_of_right_le h
+
 /-! ### The transition -/
 
 section Module
@@ -364,6 +380,26 @@ theorem adaptiveRun_proposal_nonneg (hθ : 0 ≤ θ) (hHmax : 0 ≤ Hmax)
   | succ n ih =>
     rw [adaptiveRun_succ]
     exact proposal_adaptiveTransition_nonneg hθ hHmax hP ih
+
+/-- If the run is before the final time after `n + 1` steps, it was before the final time after
+`n` steps: the run does not move once it reaches `T`. -/
+theorem adaptiveRun_time_lt_of_succ (h : (adaptiveRun Φ w P θ T Hmax s₀ (n + 1)).time < T) :
+    (adaptiveRun Φ w P θ T Hmax s₀ n).time < T := by
+  by_contra! hs
+  rw [adaptiveRun_succ, adaptiveTransition_of_le hs] at h
+  exact h.not_ge hs
+
+/-- If the initial proposal is at most the cap `Hmax`, then every proposal of the run is at most
+`Hmax`. -/
+theorem adaptiveRun_proposal_le (hp₀ : s₀.proposal ≤ Hmax) (n : ℕ) :
+    (adaptiveRun Φ w P θ T Hmax s₀ n).proposal ≤ Hmax := by
+  induction n with
+  | zero => exact hp₀
+  | succ n ih =>
+    rw [adaptiveRun_succ]
+    rcases lt_or_ge (adaptiveRun Φ w P θ T Hmax s₀ n).time T with hs | hs
+    · exact proposal_adaptiveTransition_le hs
+    · rwa [adaptiveTransition_of_le hs]
 
 /-- Under the hypotheses of `TauCeti.adaptiveRun_proposal_nonneg`, the accepted times of the run
 do not decrease. -/

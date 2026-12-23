@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.PresentedGroup
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.FreeGroup.NielsenSchreier
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.FreeGroup.Rank
 import TauCeti.GroupTheory.FreeGroup.ResiduallyP
 import TauCeti.GroupTheory.ResiduallyFinite
@@ -24,12 +25,16 @@ Free groups are residually finite, and a finitely generated residually finite gr
 the surjection is an isomorphism. This is the usual way to recognise that a generating family of
 the right cardinality is a free basis. Together with the Nielsen–Schreier theorem, it shows that a
 homomorphism from `FreeGroup α` to a free group is injective as soon as every homomorphism
-`FreeGroup α →* ℤ/2` factors through it.
+`FreeGroup α →* ℤ/2` factors through it. Hopficity also gives the automorphism criterion: for a
+finite free basis, an endomorphism is an automorphism exactly when the images of the basis
+elements generate.
 
 ## Main results
 
 * `FreeGroupBasis.injective_of_surjective_of_card_le`: a surjection from `FreeGroup α` onto a group
   with a free basis `ι`, where `#α ≤ #ι`, is injective.
+* `FreeGroupBasis.bijective_iff_closure_range_eq_top`: for a finite free basis `b`, an
+  endomorphism is bijective iff the images of the basis elements `b i` generate.
 * `IsFreeGroup.injective_of_forall_exists_comp_eq`: a homomorphism from `FreeGroup α` to a free
   group is injective if every homomorphism `FreeGroup α →* ℤ/2` factors through it.
 * `PresentedGroup.not_isFreeGroup`: a group presented on finitely many generators, with a
@@ -107,3 +112,21 @@ theorem not_isFreeGroup
   fun _ ↦ hr1 <| injective_mk_of_isFreeGroup h <| by rw [one_of_mem hr, map_one]
 
 end PresentedGroup
+
+namespace FreeGroupBasis
+
+variable {α H : Type*} [Group H]
+
+/-- **Automorphism criterion.** For a group `H` with a free basis `b` indexed by a finite type, an
+endomorphism of `H` is bijective exactly when the images of the basis elements generate `H`. -/
+theorem bijective_iff_closure_range_eq_top (b : FreeGroupBasis α H) [Finite α] (φ : H →* H) :
+    Function.Bijective φ ↔ Subgroup.closure (Set.range (φ ∘ b)) = ⊤ := by
+  rw [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top, ← MonoidHom.range_eq_map,
+    MonoidHom.range_eq_top]
+  refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
+  have hinj := b.injective_of_surjective_of_card_le
+    (f := φ.comp b.repr.symm.toMonoidHom) (h.comp b.repr.symm.surjective) le_rfl
+  rw [MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom, EquivLike.injective_comp] at hinj
+  exact hinj
+
+end FreeGroupBasis

@@ -105,7 +105,7 @@ theorem diskFunction_hardyBasis_repr_symm (a : lp (fun _ : ℕ ↦ ℂ) 2) (w : 
 /-- The disk function of the zero Hardy function vanishes identically. -/
 @[simp]
 theorem diskFunction_zero (w : ℂ) : (0 : HardySpace).diskFunction w = 0 := by
-  simp only [diskFunction, ← hardyBasis_repr, map_zero, lp.coeFn_zero, Pi.zero_apply, zero_mul,
+  simp only [diskFunction, ← hardyBasis_repr, map_zero, FunLike.coe_zero, Pi.zero_apply, zero_mul,
     tsum_zero]
 
 /-- On the open unit disk the disk function depends additively on the Hardy function. -/
@@ -114,12 +114,12 @@ theorem diskFunction_add (y : HardySpace) (hw : ‖w‖ < 1) :
   refine ((x + y).hasSum_diskFunction hw).unique ?_
   have h := (x.hasSum_diskFunction hw).add (y.hasSum_diskFunction hw)
   simp only [← hardyBasis_repr, ← add_mul] at h
-  simpa only [← hardyBasis_repr, map_add, lp.coeFn_add, Pi.add_apply] using h
+  simpa only [← hardyBasis_repr, map_add, FunLike.coe_add, Pi.add_apply] using h
 
 /-- The disk function commutes with scalar multiplication at every point. -/
 theorem diskFunction_smul (c : ℂ) :
     (c • x).diskFunction w = c * x.diskFunction w := by
-  simp only [diskFunction, ← hardyBasis_repr, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  simp only [diskFunction, ← hardyBasis_repr, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, mul_assoc, tsum_mul_left]
 
 /-- The coefficient series of the disk function, as a formal power series in one variable. -/
@@ -285,7 +285,7 @@ private theorem tendsto_radial : Tendsto x.radial (𝓝[<] 1) (𝓝 x) := by
       rw [h]
       congr 1
       funext n
-      rw [Real.rpow_two, map_sub, lp.coeFn_sub, Pi.sub_apply, x.hardyBasis_repr_radial hr',
+      rw [Real.rpow_two, map_sub, FunLike.coe_sub, Pi.sub_apply, x.hardyBasis_repr_radial hr',
         hardyBasis_repr, radialCoeff, sub_one_mul]
     · simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
         (lp.memℓp (hardyBasis.repr x)).summable (by norm_num)

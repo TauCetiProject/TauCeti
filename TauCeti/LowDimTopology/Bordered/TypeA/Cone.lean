@@ -215,7 +215,8 @@ theorem typeABoxTensorConeEquiv_comp_typeABoxTensorDifferential :
     (typeABoxTensorConeEquiv N N' Mm F hF hF').toLinearMap ∘ₗ
         (cone N N' F hF hF').typeABoxTensorDifferential hMm hι =
       LinearMap.mappingCone (N.typeABoxTensorDifferential hMm hι)
-          (N'.typeABoxTensorDifferential hMm hι) (typeABoxTensorMap N N' Mm hMm hι hF) ∘ₗ
+          (N'.typeABoxTensorDifferential hMm hι)
+          (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF)) ∘ₗ
         (typeABoxTensorConeEquiv N N' Mm F hF hF').toLinearMap := by
   refine LinearMap.ext fun φ => ?_
   have hφ : φ.val = Sum.elim (φ.val ∘ Sum.inl) (φ.val ∘ Sum.inr) :=
@@ -270,7 +271,7 @@ latter onto `M ⊗ N` form an exact triangle
 places. -/
 theorem exact_typeABoxTensor_cone :
     Function.Exact
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF'))
@@ -292,7 +293,7 @@ theorem exact_typeABoxTensor_cone :
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorConeFst_comp_typeABoxTensorDifferential hMm hι hK))
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF')) := by
@@ -300,7 +301,8 @@ theorem exact_typeABoxTensor_cone :
   have hN' := typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero (N := N') hMm hι hK
   have hC :=
     typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero (N := cone N N' F hF hF') hMm hι hK
-  have hT := typeABoxTensorMap_comp_typeABoxTensorDifferential (hF := hF) hMm hι hK hF'
+  have hT := typeABoxTensorMap_comp_typeABoxTensorDifferential
+    (hF := mul_idMorphism hF) hMm hι hK hF'
   have hmodel := LinearMap.mappingCone_comp_self _ hN hN' hT
   -- Transport the exact triangle of the mapping cone of `T_F` along `M ⊗ cone F ≃ M ⊗ N × M ⊗ N'`.
   set E := typeABoxTensorConeEquiv N N' Mm F hF hF'
@@ -357,16 +359,17 @@ box tensor product with the cone to that of `M ⊗ N''` induced by `T_{Q₀}`, t
 homology by `T_F`, by `Φ` after the inclusion of `M ⊗ N'` into the cone, and by the projection onto
 `M ⊗ N` after `Φ⁻¹` form an exact triangle `H(M ⊠ N) → H(M ⊠ N') → H(M ⊠ N'') → H(M ⊠ N)`. -/
 theorem exact_typeABoxTensor_of_homotopyEquiv_cone
-    (hP₀ : P₀ ∈ morphisms N'' (cone N N' F hF hF'))
+    (hP₀ : P₀ * (cone N N' F hF hF').idMorphism = P₀)
     (hP₀' : morphismDifferential N'' (cone N N' F hF hF') P₀ = 0)
-    (hQ₀ : Q₀ ∈ morphisms (cone N N' F hF hF') N'')
-    (hQ₀' : morphismDifferential (cone N N' F hF hF') N'' Q₀ = 0) (hH₀ : H₀ ∈ morphisms N'' N'')
+    (hQ₀ : Q₀ * N''.idMorphism = Q₀)
+    (hQ₀' : morphismDifferential (cone N N' F hF hF') N'' Q₀ = 0)
+    (hH₀ : H₀ * N''.idMorphism = H₀)
     (hH₀₁ : morphismDifferential N'' N'' H₀ = P₀ * Q₀ + N''.idMorphism)
-    (hH₀' : H₀' ∈ morphisms (cone N N' F hF hF') (cone N N' F hF hF'))
+    (hH₀' : H₀' * (cone N N' F hF hF').idMorphism = H₀')
     (hH₀₂ : morphismDifferential (cone N N' F hF hF') (cone N N' F hF hF') H₀' =
       Q₀ * P₀ + (cone N N' F hF hF').idMorphism) :
     Function.Exact
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF'))
@@ -396,7 +399,7 @@ theorem exact_typeABoxTensor_of_homotopyEquiv_cone
             (typeABoxTensorConeFst_comp_typeABoxTensorDifferential hMm hι hK) ∘ₗ
           (typeABoxTensorHomologyEquiv (cone N N' F hF hF') N'' Mm hMm hι hK hQ₀ hQ₀' hP₀ hP₀'
             hH₀' hH₀₂ hH₀ hH₀₁).symm.toLinearMap)
-        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι hF)
+        (LinearMap.homologyMap (typeABoxTensorMap N N' Mm hMm hι (mul_idMorphism hF))
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero hMm hι hK)
           (typeABoxTensorMap_comp_typeABoxTensorDifferential hMm hι hK hF')) := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
-import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import TauCeti.Probability.Distributions.BetaGas.PartitionFunction
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.MeasureTheory.Integral.Asymptotics

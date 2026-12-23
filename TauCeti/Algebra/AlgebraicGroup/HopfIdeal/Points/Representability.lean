@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # A pointwise criterion for an ideal to be a Hopf ideal
@@ -17,6 +19,12 @@ quotient-valued point, and the identity detects the counit condition.
 
 This criterion turns equations representing a subgroup functor into a closed subgroup
 scheme without separately calculating the comultiplication of each equation.
+
+The comultiplication condition alone can also be tested on a single pair of points, for the kernel
+of an algebra map `p : H → A`: if `A ⊗ A` embeds in an algebra `C` by `ι₁ ⊗ ι₂`, and `A` and
+`H ⧸ ker p` are flat, then `Δ x ∈ ker p ⊗ H + H ⊗ ker p` as soon as the convolution product of
+`ι₁ ∘ p` and `ι₂ ∘ p` kills `x` (`TauCeti.HopfIdeal.comul_mem_of_convMul_comp_eq_zero`). When `p`
+is evaluation at a generic point, the product of two independent copies of it is the test.
 
 ## References
 
@@ -32,7 +40,11 @@ namespace TauCeti.HopfIdeal
 
 universe u v
 
-variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable {R : Type u} {H : Type v} [CommRing R] [CommRing H]
+
+section HopfAlgebra
+
+variable [HopfAlgebra R H]
 
 /-- An ideal cutting out subgroups over every value algebra is a Hopf ideal. The subgroup
 family need not be given separate naturality data: its equations already imply naturality. -/
@@ -88,5 +100,36 @@ noncomputable def ofIdealOfPointsSubgroup (I : Ideal H)
 @[simp]
 theorem ofIdealOfPointsSubgroup_toIdeal (I : Ideal H) (S hS) :
     (ofIdealOfPointsSubgroup (R := R) I S hS).toIdeal = I := (rfl)
+
+end HopfAlgebra
+
+section Bialgebra
+
+variable [Bialgebra R H]
+
+/-- **The comultiplication condition tested on two independent points.** Let `p : H → A` be an
+algebra map with `A` and `H ⧸ ker p` flat, and let `ι₁, ι₂ : A → C` be algebra maps whose joint
+map `A ⊗ A → C` is injective. If the convolution product of the points `ι₁ ∘ p` and `ι₂ ∘ p`
+vanishes at `x`, then `Δ x ∈ ker p ⊗ H + H ⊗ ker p`. -/
+theorem comul_mem_of_convMul_comp_eq_zero {A : Type*} [CommRing A] [Algebra R A] {C : Type*}
+    [CommRing C] [Algebra R C] (p : H →ₐ[R] A) (ι₁ ι₂ : A →ₐ[R] C) [Module.Flat R A]
+    [Module.Flat R (H ⧸ RingHom.ker (p : H →+* A))]
+    (hinj : Function.Injective (Algebra.TensorProduct.lift ι₁ ι₂ fun _ _ => .all _ _))
+    {x : H} (hx : (toConv (ι₁.comp p) * toConv (ι₂.comp p)) x = 0) :
+    Coalgebra.comul (R := R) x ∈
+      Ideal.leftTensorIdeal R H (RingHom.ker (p : H →+* A)) ⊔
+        Ideal.rightTensorIdeal R H (RingHom.ker (p : H →+* A)) := by
+  have key : (Algebra.TensorProduct.lift ι₁ ι₂ fun _ _ => .all _ _).comp
+      (Algebra.TensorProduct.map p p) =
+        Algebra.TensorProduct.lift (ι₁.comp p) (ι₂.comp p) fun _ _ => .all _ _ := by
+    ext y <;> simp
+  have hmem : Coalgebra.comul (R := R) x ∈
+      RingHom.ker (Algebra.TensorProduct.map p p : H ⊗[R] H →+* A ⊗[R] A) := by
+    refine RingHom.mem_ker.mpr (hinj ?_)
+    rw [AlgHom.coe_toRingHom, map_zero, ← AlgHom.comp_apply, key, ← hx, AlgHom.convMul_apply]
+  simpa only [Algebra.TensorProduct.map_ker_of_flat_flat, Ideal.leftTensorIdeal_def,
+    Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe] using hmem
+
+end Bialgebra
 
 end TauCeti.HopfIdeal

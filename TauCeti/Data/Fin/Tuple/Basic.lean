@@ -14,7 +14,7 @@ import Mathlib.Algebra.NeZero
 import Mathlib.Data.Set.Image
 import Mathlib.Data.Set.Insert
 import Mathlib.Order.Interval.Set.Fin
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Insertions and appends in tuples
@@ -29,7 +29,8 @@ Dropping the first entries of a tuple corresponds to `List.drop` on its list of 
 Inserting an entry commutes with dropping the first or last entry away from the insertion
 (`Fin.tail_insertNth_succ`, `Fin.init_insertNth_castSucc`) and with contracting two adjacent
 entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
-`Fin.contractNth_succ_castSucc_insertNth_castSucc`).
+`Fin.contractNth_succ_castSucc_insertNth_castSucc`). A deletion commutes with an insertion in
+another position, and for an associative operation two contractions of adjacent entries commute.
 A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
 the left and ends on the right steps from left to right, and does so exactly once if it never
 steps back from right to left. Finally, a tuple can be built by finite dependent choice, each
@@ -70,10 +71,14 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.comp_append`, `Fin.comp_append_comp_cast`, `Fin.comp_cast_comp_cast`: postcomposing an
   appended (or casted appended) tuple with a function, and collapsing nested `Fin.cast`
   precompositions.
+* `Fin.append_apply_cast`: the entries of an appended tuple read through a cast of the index.
 * `Fin.append_comp_finSumFinEquiv`, `Fin.sumElim_comp_finSumFinEquiv_symm`: converting between
   `Fin.append` and `Sum.elim` across `finSumFinEquiv`.
 * `Fin.append_single_zero`, `Fin.append_zero_single`: padding `Pi.single` on the right or left by
   `0` reindexes `Pi.single` by `Fin.castAdd` or `Fin.natAdd`.
+* `Fin.append_inj`: `Fin.append u v = Fin.append u' v' ↔ u = u' ∧ v = v'`.
+* `Fin.append_zero_zero`, `Fin.append_eq_zero_iff`: the concatenation of two tuples is zero
+  exactly when both tuples are zero.
 * `Fin.contractNth_zero_cons`, `Fin.contractNth_succ_cons`: contracting entries of a tuple
   `Fin.cons x a`.
 * `Fin.contractNth_castSucc_castSucc_snoc`, `Fin.contractNth_castSucc_last_snoc`: contracting
@@ -108,6 +113,10 @@ entry chosen relative to the set of the earlier ones.
 * `Fin.removeNth_succ_cons`: deleting an entry of `Fin.cons x a` other than the first deletes
   the corresponding entry of `a`.
 * `Fin.removeNth_comp`: deleting an entry commutes with applying a function to every entry.
+* `Fin.removeNth_succAbove_insertNth`: deleting entry `j` after inserting at `j.succAbove i` is
+  inserting at `i` after deleting entry `i.predAbove j`.
+* `Fin.contractNth_contractNth`: for an associative operation, two contractions of adjacent
+  entries commute, up to reindexing.
 * `Fin.insertNth_one_ne_zero`: inserting the entry `1` gives a nonzero tuple.
 * `Fin.injective_apply_zero_one_two`: a tuple of length three is determined by its entries.
 * `Fin.injective_comp_succAbove_of_eq` and `Fin.range_comp_succAbove_of_eq`: if `b p = b q`,
@@ -312,6 +321,20 @@ theorem comp_append_comp_cast {β : Sort*} {n k : ℕ} (f : α → β) (u : Fin 
     f ∘ (append u v ∘ Fin.cast h) = append (f ∘ u) (f ∘ v) ∘ Fin.cast h := by
   rw [← Function.comp_assoc, comp_append]
 
+/-- The entries of `Fin.append u v`, read through a cast `Fin k → Fin (m + n)` of the index: the
+first `m` are those of `u` and the remaining ones those of `v`. -/
+theorem append_apply_cast {n k : ℕ} (u : Fin m → α) (v : Fin n → α) (h : k = m + n) (i : Fin k) :
+    append u v (Fin.cast h i) = if hi : (i : ℕ) < m then u ⟨i, hi⟩ else v ⟨i - m, by omega⟩ := by
+  subst h
+  rw [Fin.cast_eq_self]
+  split_ifs with hi
+  · exact append_left u v ⟨i, hi⟩
+  · rw [← append_right u v ⟨i - m, by omega⟩]
+    congr 1
+    ext
+    simp only [natAdd_mk]
+    omega
+
 /-- Precomposing a tuple with two `Fin.cast` maps precomposes with the composite cast. -/
 theorem comp_cast_comp_cast {k n : ℕ} (u : Fin n → α) (h₁ : k = m) (h₂ : m = n) :
     (u ∘ Fin.cast h₂) ∘ Fin.cast h₁ = u ∘ Fin.cast (h₁.trans h₂) :=
@@ -353,6 +376,25 @@ theorem append_zero_single {α : Type*} [Zero α] {m n : ℕ} (i : Fin n) (a : �
     simp at hv
     omega
   · simp [Pi.single_apply]
+
+/-- Two concatenated tuples are equal exactly when their left parts and their right parts are
+equal. -/
+@[simp]
+theorem append_inj {α : Type*} {n : ℕ} {u u' : Fin m → α} {v v' : Fin n → α} :
+    append u v = append u' v' ↔ u = u' ∧ v = v' :=
+  ((appendEquiv m n).apply_eq_iff_eq (x := (u, v)) (y := (u', v'))).trans Prod.ext_iff
+
+/-- The concatenation of two zero tuples is zero. -/
+@[simp]
+theorem append_zero_zero {α : Type*} [Zero α] {n : ℕ} :
+    append (0 : Fin m → α) (0 : Fin n → α) = 0 :=
+  funext fun i ↦ addCases (fun _ ↦ by simp) (fun _ ↦ by simp) i
+
+/-- The concatenation of two tuples is zero exactly when both tuples are zero. -/
+@[simp]
+theorem append_eq_zero_iff {α : Type*} [Zero α] {n : ℕ} {u : Fin m → α} {v : Fin n → α} :
+    append u v = 0 ↔ u = 0 ∧ v = 0 := by
+  rw [← append_zero_zero (m := m) (n := n), append_inj]
 
 section ContractNth
 
@@ -916,6 +958,29 @@ theorem init_insertNth_castSucc (j : Fin (n + 1)) (x : α) (a : Fin (n + 1) → 
   funext i
   exact (insertNth_comp_val_apply j.castSucc i.castSucc x g).trans
     (insertNth_comp_val_apply j i x g).symm
+
+/-- Deleting entry `j` after inserting `a` at `j.succAbove i` is inserting `a` at `i` after deleting
+entry `i.predAbove j`. -/
+theorem removeNth_succAbove_insertNth (j : Fin (n + 2)) (i : Fin (n + 1)) (a : α)
+    (x : Fin (n + 1) → α) :
+    j.removeNth ((j.succAbove i).insertNth (α := fun _ ↦ α) a x) =
+      i.insertNth a ((i.predAbove j).removeNth x) := by
+  symm
+  rw [insertNth_eq_iff]
+  refine ⟨by simp [removeNth_apply], funext fun k ↦ ?_⟩
+  simp only [removeNth_apply]
+  rw [← succAbove_succAbove_succAbove_predAbove j i k, insertNth_apply_succAbove]
+
+/-- For an associative operation, contracting adjacent entries at `i ≤ j` in either order gives the
+same tuple. For `i = j` this is associativity, applied to the entries `i`, `i + 1` and `i + 2`. -/
+theorem contractNth_contractNth {op : α → α → α} [Std.Associative op] {i j : Fin (n + 1)}
+    (h : i ≤ j) (x : Fin (n + 3) → α) :
+    contractNth j.castSucc op (contractNth i.castSucc.castSucc op x) =
+      contractNth i.castSucc op (contractNth j.succ.castSucc op x) := by
+  funext k
+  rw [le_def] at h
+  simp only [contractNth, val_castSucc, val_succ]
+  split_ifs <;> first | omega | rfl | (rw [Std.Associative.assoc (op := op)]; rfl)
 
 variable (op : α → α → α)
 

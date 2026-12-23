@@ -122,10 +122,8 @@ theorem comapOfSurjective_inverseTransposeCoordinateIso_eq_iff
     rw [mem_hopfIdealPointsSubgroup_iff, ← pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso,
       MulEquiv.symm_apply_apply] at hθf
     have := hθf _ (HopfIdeal.mem_comapOfSurjective.mp hx)
-    have hθθ : θ (θ x) = x :=
-      congr($(inverseTransposeCoordinateIso_hom_comp_self (R := R) (n := n)).hom x)
     simp only [AlgHom.comp_apply, f] at this
-    rw [← hθθ]
+    rw [← inverseTransposeCoordinateIso_hom_hom_apply_apply x]
     exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp this)
   exact HopfIdeal.comapOfSurjective_eq_of_hom_le_of_inv_le _ I hle
     (by simpa only [← Iso.symm_hom, inverseTransposeCoordinateIso_symm] using hle)

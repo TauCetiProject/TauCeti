@@ -18,7 +18,10 @@ Let `C` be a category with zero morphisms, and let `P : ObjectProperty C`. If `P
 closed under kernels (or under cokernels), then `P` is closed under isomorphisms
 (`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderKernels`,
 `CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderCokernels`), since any
-isomorphic object is a kernel (resp. cokernel) of a zero morphism.
+isomorphic object is a kernel (resp. cokernel) of a zero morphism. Closure under limits of shape
+`WalkingParallelPair` implies closure under kernels
+(`CategoryTheory.ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape`), since a
+kernel of `f` is a limit of the parallel pair `f, 0`.
 
 When `C` is preadditive with a zero object and finite products and `P` contains zero and is closed
 under finite products, closure under kernels implies that `P.ι : P.FullSubcategory ⥤ C` preserves
@@ -32,6 +35,11 @@ These combine Mathlib's preservation of kernels and cokernels by `P.ι`
 (`ObjectProperty.preservesKernels_ι`, `ObjectProperty.preservesCokernels_ι`) with the fact that an
 additive functor preserving kernels (cokernels) preserves finite limits (colimits),
 `Functor.preservesFiniteLimits_of_preservesKernels`.
+
+In any preadditive category, a retract `X` of `Y` is the kernel of the complementary idempotent
+`𝟙 Y - r.r ≫ r.i` (via `CategoryTheory.Limits.isSplitMonoEqualizes` and
+`CategoryTheory.Preadditive.isLimitKernelForkOfFork`), so any object property closed under kernels
+is automatically stable under retracts (`isStableUnderRetracts_of_isClosedUnderKernels`).
 -/
 
 public section
@@ -65,6 +73,33 @@ instance (priority := 100) isClosedUnderIsomorphisms_of_isClosedUnderCokernels
       hX hX
 
 end IsClosedUnderIsomorphisms
+
+section IsClosedUnderKernels
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] (P : ObjectProperty C)
+
+/-- A property of objects closed under limits of shape `WalkingParallelPair` is closed under
+kernels: a kernel of `f : X ⟶ Y` is a limit of the parallel pair `f, 0`. -/
+theorem isClosedUnderKernels_of_isClosedUnderLimitsOfShape
+    [P.IsClosedUnderLimitsOfShape WalkingParallelPair] : P.IsClosedUnderKernels where
+  kernels_le := by
+    rintro _ ⟨f, k, hk, hX, hY⟩
+    exact P.prop_of_isLimit hk (by rintro (_ | _) <;> assumption)
+
+end IsClosedUnderKernels
+
+section IsStableUnderRetracts
+
+/-- A property of objects in a preadditive category that is closed under kernels is stable under
+retracts: a retract `X` of `Y` is the kernel of the complementary idempotent `𝟙 Y - r.r ≫ r.i`. -/
+instance (priority := 100) isStableUnderRetracts_of_isClosedUnderKernels {C : Type*}
+    [Category* C] [Preadditive C] (P : ObjectProperty C) [P.IsClosedUnderKernels] :
+    P.IsStableUnderRetracts where
+  of_retract r hY :=
+    P.prop_of_isLimit_kernelFork
+      (Preadditive.isLimitKernelForkOfFork (isSplitMonoEqualizes r.i)) hY hY
+
+end IsStableUnderRetracts
 
 section ExactInclusion
 

@@ -19,10 +19,12 @@ import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Category.Grp.Abelian
 import TauCeti.Algebra.CharP.ZModCast
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
 import TauCeti.RingTheory.LocalRing.ArtinSchreier
 
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
@@ -77,16 +79,7 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     obtain rfl : p = 1 := by omega
     simp at hchar
   let q : R[X] := X ^ p - X - C a
-  have hlt : (X + C a : R[X]).degree < p := by
-    rw [degree_X_add_C]
-    exact WithBot.coe_lt_coe.mpr hp
-  have hq : q = X ^ p - (X + C a) := by dsimp [q]; abel
-  have hmonic : q.Monic := hq ▸ monic_X_pow_sub hlt
-  have hderiv : q.derivative = -1 := by
-    simp [q, derivative_sub, derivative_X_pow, hchar]
-  have hsep : q.Separable := by
-    rw [separable_def', hderiv]
-    exact ⟨0, -1, by simp⟩
+  have hmonic : q.Monic := monic_X_pow_sub_X_sub_C a hp
   let B := CommRingCat.of (AdjoinRoot q)
   let f : R ⟶ B := CommRingCat.ofHom (algebraMap R B)
   have hdeg : q.natDegree = p := by
@@ -98,7 +91,8 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     Module.nontrivial_of_finrank_pos (by
       rw [(AdjoinRoot.powerBasis' hmonic).finrank, AdjoinRoot.powerBasis'_dim, hdeg]
       exact Nat.zero_lt_of_lt hp)
-  have : Algebra.IsStandardEtale R (AdjoinRoot q) := hmonic.isStandardEtale_adjoinRoot hsep
+  have : Algebra.IsStandardEtale R (AdjoinRoot q) :=
+    isStandardEtale_adjoinRoot_X_pow_sub_X_sub_C hp hchar a
   have heta : Etale (Spec.map f) := (HasRingHomProperty.Spec_iff (P := @Etale)).mpr
     (RingHom.etale_algebraMap.mpr inferInstance)
   have hsurj : Surjective (Spec.map f) := ((flat_and_surjective_SpecMap_iff f).2
@@ -216,23 +210,8 @@ private lemma exists_open_artinSchreier_const {X : Scheme.{u}} (p : ℕ) [Fact p
   let g := (X.presheaf.germ ⊤ x (by simp)).hom
   obtain ⟨c, hc⟩ := IsLocalRing.exists_zmod_eq_of_pow_eq_self
     (g.comp (artinSchreierCast p hX)) (g a) (by rw [← map_pow, ha])
-  obtain ⟨V, hx, j, k, h⟩ := X.presheaf.germ_eq x (by simp) (by simp)
-    a (artinSchreierCast p hX c) hc.symm
-  have hj : j = k := Subsingleton.elim _ _
-  subst k
-  let W : X.Opens := V
-  refine ⟨W, hx, c, ?_⟩
-  have he : W.ι.appTop = X.presheaf.map j.op ≫ W.topIso.inv := by
-    rw [Opens.ι_appTop]
-    -- The top-open comparison is the presheaf image of the image-open equality.
-    change X.presheaf.map _ = X.presheaf.map j.op ≫
-      X.presheaf.map ((eqToIso W.ι_image_top.symm).op).inv
-    rw [← Functor.map_comp]
-    exact congrArg X.presheaf.map (Subsingleton.elim _ _)
-  have hw : W.ι.appTop a = W.ι.appTop (artinSchreierCast p hX c) := by
-    rw [he]
-    exact congrArg W.topIso.inv h
-  exact hw.trans (TauCeti.map_zmodCast W.ι.appTop.hom c)
+  obtain ⟨V, hx, hV⟩ := X.exists_mem_opens_appTop_eq_of_germ_eq hc.symm
+  exact ⟨V, hx, c, hV.trans (TauCeti.map_zmodCast V.ι.appTop.hom c)⟩
 
 private noncomputable def artinSchreierKernelFork (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) : KernelFork (artinSchreierHom S p hchar).hom :=

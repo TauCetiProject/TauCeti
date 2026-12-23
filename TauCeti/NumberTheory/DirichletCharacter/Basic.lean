@@ -163,14 +163,14 @@ theorem apply_eq_zero_of_even {R : Type*} [CommMonoidWithZero R] {N : ℕ}
 
 /-- A nonprincipal Dirichlet character sums to zero over a full period. This weakens the target
 assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` to any commutative semiring in which
-nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`. -/
+nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero`. -/
 theorem sum_range_eq_zero_of_ne_one {R : Type*} [CommSemiring R] [IsCancelMulZero R] {N : ℕ}
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) :
     ∑ n ∈ Finset.range N, χ n = 0 := by
   obtain rfl | _ := eq_zero_or_neZero N
   · simp
   rw [← ZMod.sum_val_eq_sum_range (fun n : ℕ ↦ χ n)]
-  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ
+  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero hχ
 
 /-- A character which factors through `d` takes the same value on level-units congruent modulo
 `d`. -/
@@ -726,6 +726,12 @@ value at `-1` of its lift to any multiple level. -/
 theorem even_changeLevel_iff {S : Type*} [CommRing S] {d n : ℕ} (h : d ∣ n)
     (χ : DirichletCharacter S d) : (changeLevel h χ).Even ↔ χ.Even := by
   rw [Even, Even, changeLevel_apply_neg_one]
+
+/-- An odd Dirichlet character is nonprincipal when `2 ≠ 0` in the coefficient ring. -/
+theorem Odd.ne_one {S : Type*} [CommRing S] [NeZero (2 : S)] {n : ℕ}
+    {χ : DirichletCharacter S n} (hχ : χ.Odd) : χ ≠ 1 := by
+  rintro rfl
+  exact hχ.not_even _ even_one
 
 /-- If `χ` is nonprincipal and `χ.mul ψ = 1` for `ψ` of nonzero level `N`, then `ψ` is
 nonprincipal. -/

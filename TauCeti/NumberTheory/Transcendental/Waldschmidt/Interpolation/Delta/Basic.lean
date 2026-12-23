@@ -135,10 +135,11 @@ theorem waldschmidtDelta_mem_restrictTotalDegree (q : ℤ) {τ : Fin (n + 1) →
   rcases eq_or_ne q 0 with rfl | hq
   · -- For `q = 0` the delta polynomial is a constant.
     simp [waldschmidtDelta_def, mem_restrictTotalDegree, ← map_prod]
-  rw [← (bakerDeltaSequence K hq).span_prod_aeval_X_eq_restrictTotalDegree fun k _ ↦
-    isUnit_leadingCoeff_bakerDeltaSequence K hq k]
-  exact Submodule.subset_span
-    ⟨τ, hτ, by simp only [bakerDeltaSequence_apply, waldschmidtDelta_def]⟩
+  have h := prod_aeval_X_bakerDeltaSequence_mem_restrictTotalDegree (F := K) hq τ
+  simp only [bakerDeltaSequence_apply, mem_restrictTotalDegree] at h
+  rw [Finsupp.degree_eq_sum] at hτ
+  rw [waldschmidtDelta_def, mem_restrictTotalDegree]
+  exact h.trans hτ
 
 /-- **Change of basis to the delta polynomials.** Fix a family of columns, the `c`-th built from
 the operator `P c` and the grid point `s c`, an integer `t` and an integer `q ≠ 0`. The rows of

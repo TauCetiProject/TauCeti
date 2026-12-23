@@ -10,6 +10,7 @@ public import Mathlib.Data.Matrix.Basis
 import Mathlib.Algebra.GroupWithZero.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Matrix units in `CStarMatrix`
@@ -30,9 +31,11 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.eq_sum_smul_piSingle_ofMatrix_single_one`: matrix-unit multiplication, adjoint, and
   spanning identities for C⋆-matrices and their products.
 * `CStarMatrix.matrixUnit`: the matrix units `e_ij` of `M_n(ℂ)`, with
-  `CStarMatrix.ofMatrix_symm_matrixUnit`, `CStarMatrix.star_matrixUnit`,
+  `CStarMatrix.ofMatrix_symm_matrixUnit`, `CStarMatrix.eq_sum_smul_matrixUnit`,
+  `CStarMatrix.star_matrixUnit`,
   `CStarMatrix.matrixUnit_mul_matrixUnit`, `CStarMatrix.isStarProjection_matrixUnit` (`e_ii` is a
-  projection) and `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`.
+  projection), `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`, and
+  `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
 -/
 
 public section
@@ -220,6 +223,24 @@ theorem star_matrixUnit (i j : n) : star (matrixUnit i j) = matrixUnit j i := by
 
 variable [Fintype n]
 
+/-- A matrix over `ℂ` expands in the matrix units as `M = ∑ Mᵢⱼ e_ij`. -/
+theorem eq_sum_smul_matrixUnit (M : CStarMatrix n n ℂ) :
+    M = ∑ i, ∑ j, M i j • matrixUnit i j :=
+  eq_sum_smul_ofMatrix_single_one M
+
+/-- The diagonal matrix units sum to `1`. -/
+theorem sum_matrixUnit_self : ∑ i, matrixUnit i i = (1 : CStarMatrix n n ℂ) := by
+  conv_rhs => rw [eq_sum_smul_matrixUnit 1]
+  simp [one_apply, ite_smul]
+
+/-- A linear map out of the complex matrices is determined by its values on the matrix units:
+`φ M = ∑ Mᵢⱼ φ(e_ij)`. -/
+theorem map_eq_sum_smul_matrixUnit {E F : Type*} [AddCommMonoid E] [Module ℂ E]
+    [FunLike F (CStarMatrix n n ℂ) E] [LinearMapClass F ℂ (CStarMatrix n n ℂ) E] (φ : F)
+    (M : CStarMatrix n n ℂ) : φ M = ∑ i, ∑ j, M i j • φ (matrixUnit i j) := by
+  conv_lhs => rw [eq_sum_smul_matrixUnit M]
+  simp only [map_sum, map_smul]
+
 /-- `e_ij` is the image of `Matrix.single i j 1` under `CStarMatrix.ofMatrixStarAlgEquiv`. -/
 theorem matrixUnit_eq_ofMatrixStarAlgEquiv (i j : n) :
     matrixUnit i j = ofMatrixStarAlgEquiv (Matrix.single i j 1) :=
@@ -253,6 +274,19 @@ theorem norm_matrixUnit (i j : n) : ‖matrixUnit i j‖ = 1 := by
   have h := CStarRing.norm_star_mul_self (x := matrixUnit i j)
   rw [star_matrixUnit, matrixUnit_mul_matrixUnit, hp] at h
   nlinarith [norm_nonneg (matrixUnit i j)]
+
+open scoped ComplexOrder in
+/-- The block matrix `[e_ij]_ij` of the matrix units of `M_n(ℂ)` is positive. Flattened, it is the
+outer product of the vector `∑ i, e_i ⊗ e_i` with itself. -/
+theorem ofMatrix_of_matrixUnit_nonneg :
+    0 ≤ ofMatrix (Matrix.of fun i j => matrixUnit i j : Matrix n n (CStarMatrix n n ℂ)) := by
+  let w : n × n → ℂ := fun p => if p.1 = p.2 then 1 else 0
+  rw [← map_le_map_iff (compStarAlgEquiv ℂ n n ℂ), map_zero, nonneg_iff_posSemidef]
+  convert Matrix.posSemidef_vecMulVec_self_star w using 1
+  ext p q
+  simp only [w, ofMatrix_symm_apply, compStarAlgEquiv_apply,
+    ofMatrix_apply, Matrix.of_apply, matrixUnit_apply, Matrix.vecMulVec_apply, Pi.star_apply]
+  split_ifs <;> simp_all
 
 end MatrixUnit
 

@@ -392,7 +392,7 @@ theorem singularValues_le_frobenius (A : E →ₗ[𝕜] F) (i : ℕ) :
 theorem singularValues_frobenius_inv_smul (A : E →ₗ[𝕜] F) (i : ℕ) :
     ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).singularValues i =
       A.singularValues i / TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
-  rw [singularValues_smul, Finsupp.smul_apply, smul_eq_mul, RCLike.norm_ofReal,
+  rw [singularValues_smul, smul_apply, smul_eq_mul, RCLike.norm_ofReal,
     abs_of_nonneg (inv_nonneg.2 (apply_nonneg _ A)), inv_mul_eq_div]
 
 /-- The singular values of the Frobenius normalization `‖A‖_F⁻¹ A` are at most `1`. -/

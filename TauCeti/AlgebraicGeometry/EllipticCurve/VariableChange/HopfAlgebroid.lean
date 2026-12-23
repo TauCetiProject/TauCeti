@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
+public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
 
 /-!
 # The Weierstrass Hopf algebroid
@@ -74,6 +75,8 @@ formal group laws in `TauCeti/RingTheory/FormalGroup/CoordinateChange/HopfAlgebr
   antipode equations `μ (c ⊗ id) Δ = η_R ε` and `μ (id ⊗ c) Δ = η_L ε`.
 * `WeierstrassCurve.isIntegralModularForm_iff_rightUnit`: `f` is an integral modular form of
   weight `k` exactly when `η_R f = u⁻ᵏ η_L f`.
+* `WeierstrassCurve.IsIntegralModularForm.hasWeight_specialize`: specializing an integral modular
+  form over a commutative ring in any universe preserves its weight.
 
 ## References
 
@@ -484,5 +487,15 @@ theorem isIntegralModularForm_iff_rightUnit {k : ℕ} {f : MvPolynomial Coeff �
     have hk := congrArg (lift (W.specialize, C)) h
     rw [← RingHom.comp_apply, comp_rightUnit] at hk
     simpa using hk
+
+/-- Specializing an integral modular form gives a rule of the same weight on Weierstrass
+curves over a commutative ring in any universe. -/
+lemma IsIntegralModularForm.hasWeight_specialize
+    {k : ℕ} {f : MvPolynomial Coeff ℤ} (hf : IsIntegralModularForm k f) {R : Type*} [CommRing R] :
+    TauCeti.WeierstrassCurve.HasWeight (k : ℤ) (fun W : WeierstrassCurve R ↦ W.specialize f) := by
+  refine TauCeti.WeierstrassCurve.hasWeight_iff.mpr fun C W ↦ ?_
+  have h := congrArg (lift (W.specialize, C)) (isIntegralModularForm_iff_rightUnit.mp hf)
+  rw [← RingHom.comp_apply, comp_rightUnit] at h
+  simpa using h
 
 end WeierstrassCurve

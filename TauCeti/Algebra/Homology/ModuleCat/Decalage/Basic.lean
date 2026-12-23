@@ -55,6 +55,7 @@ the underlying complex of abelian groups of `E_p(C)` is the normalized décalage
 
 * `CochainComplex.smul_principalDecalageD`, `CochainComplex.principalDecalageD_eq_iff`: `δ x` is
   the unique `y` with `f • y = d x`.
+* `CochainComplex.coe_principalDecalageD_mk_smul`: `δ (f • w) = d w`.
 * `CochainComplex.principalDecalageD_eq_zero_iff`: the cocycles of `E_f(C)` are those of `C`.
 * `CochainComplex.exists_principalDecalage_d_eq_iff`: an element `z` is a coboundary of `E_f(C)`
   exactly when `f • z` is a coboundary of `C`.
@@ -108,6 +109,11 @@ variable {C} in
 lemma mem_decalageSubmodule_of_d_eq_zero {n : ℤ} {x : C.X n} (hx : C.d n (n + 1) x = 0) :
     x ∈ C.decalageSubmodule f n :=
   mem_decalageSubmodule_of_smul_eq (y := 0) (by rw [smul_zero, hx])
+
+variable {C} in
+/-- Every multiple of `f` lies in `E_f(C)`, since `d (f • x) = f • d x`. -/
+lemma smul_mem_decalageSubmodule {n : ℤ} (x : C.X n) : f • x ∈ C.decalageSubmodule f n :=
+  mem_decalageSubmodule_of_smul_eq (y := C.d n (n + 1) x) (map_smul _ f x).symm
 
 /-- For `f = 0`, `E_f(C)ⁿ` consists of the cocycles. -/
 @[simp]
@@ -203,6 +209,13 @@ lemma coe_principalDecalageD_one (hC : ∀ n, IsSMulRegular (C.X n) (1 : R)) (n 
     (x : C.decalageSubmodule 1 n) :
     (principalDecalageD hC n x : C.X (n + 1)) = C.d n (n + 1) x :=
   (principalDecalageD_eq_iff hC).2 (one_smul R _)
+
+/-- The divided differential sends the multiple `f • w ∈ E_f(C)ⁿ` of any `w ∈ Cⁿ` to `d w`. -/
+@[simp]
+lemma coe_principalDecalageD_mk_smul {n : ℤ} (w : C.X n) :
+    (principalDecalageD hC n ⟨f • w, smul_mem_decalageSubmodule f w⟩ : C.X (n + 1)) =
+      C.d n (n + 1) w :=
+  (principalDecalageD_eq_iff hC).2 (map_smul _ f w).symm
 
 end DividedDifferential
 
@@ -385,7 +398,7 @@ variable (f) in
 /-- A cocycle of `C`, as an element of `E_f(C)`. -/
 private noncomputable def cyclesToDecalage (n : ℤ) : C.cycles n →ₗ[R] C.decalageSubmodule f n :=
   (C.iCycles n).hom.codRestrict _ fun z ↦
-    C.mem_decalageSubmodule_of_d_eq_zero f (C.iCycles_d_apply n (n + 1) z)
+    C.mem_decalageSubmodule_of_d_eq_zero f (C.moduleCat_d_iCycles_apply n (n + 1) z)
 
 private lemma cyclesToDecalage_apply (n : ℤ) (z : C.cycles n) :
     Subtype.val (cyclesToDecalage f n z) = C.iCycles n z :=
@@ -394,7 +407,7 @@ private lemma cyclesToDecalage_apply (n : ℤ) (z : C.cycles n) :
 private lemma d_cyclesToDecalage (n : ℤ) (z : C.cycles n) :
     (C.principalDecalage f hC).d n (n + 1) (cyclesToDecalage f n z) = 0 := by
   rw [principalDecalage_d_eq_zero_iff]
-  exact C.iCycles_d_apply n (n + 1) z
+  exact C.moduleCat_d_iCycles_apply n (n + 1) z
 
 variable (f) in
 /-- The cocycles of the principal décalage `E_f(C)` are the cocycles of `C`: an element of

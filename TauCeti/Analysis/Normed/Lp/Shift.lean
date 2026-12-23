@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Lp.Dual
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.Dual.Spectrum
 
@@ -29,6 +30,8 @@ left shift (`lp.leftShift`) is a contraction satisfying `leftShift ∘ rightShif
 * `leftShift` is a quotient map with complemented kernel `{single 0 x | x ∈ E}`, linearly
   isomorphic to `E` (`lp.kerLeftShiftEquiv`, and `lp.kerLeftShiftPowEquiv` identifying the kernel
   of `leftShift ^ m` with `Fin m → E`);
+* `leftShift` is a reflexive generalized inverse of `rightShift`: `R ∘ L ∘ R = R` and
+  `L ∘ R ∘ L = L` for `R = rightShift` and `L = leftShift` (`lp.hasGeneralizedInverse_rightShift`);
 * on `ℓ²(ℕ, E)` for a Hilbert space `E`, `rightShift` and `leftShift` are Hilbert-space adjoints
   (`lp.adjoint_rightShift`, `lp.adjoint_leftShift`, `lp.star_rightShift`, `lp.star_leftShift`).
 
@@ -51,6 +54,9 @@ Fredholmness and index formulas for the unilateral shifts and their powers live 
 * `lp.kerLeftShiftEquiv`, `lp.cokerRightShiftEquiv`, `lp.kerLeftShiftPowEquiv`,
   `lp.cokerRightShiftPowEquiv`: linear equivalences identifying `ker (leftShift ^ m)` and
   `coker (rightShift ^ m)` with `E` (for `m = 1`) and `Fin m → E`.
+* `lp.rightShift_comp_leftShift_comp_rightShift`, `lp.leftShift_comp_rightShift_comp_leftShift`,
+  `lp.hasGeneralizedInverse_rightShift`: the left shift is a reflexive generalized inverse of the
+  right shift.
 * `lp.isClosedEmbedding_rightShift`, `lp.isQuotientMap_leftShift`: topological embedding and
   quotient properties of the shifts and their powers.
 * `lp.adjoint_rightShift`, `lp.adjoint_leftShift`: adjointness of the unilateral shifts on
@@ -243,6 +249,22 @@ theorem leftInverse_leftShift_pow_rightShift_pow (m : ℕ) :
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply] using
     congr($(leftShift_pow_comp_rightShift_pow 𝕜 E p m) f)
 
+/-- The left shift is a generalized inverse of the right shift: `R ∘ L ∘ R = R` for
+`R = rightShift` and `L = leftShift`. -/
+theorem rightShift_comp_leftShift_comp_rightShift :
+    rightShift 𝕜 E p ∘L leftShift 𝕜 E p ∘L rightShift 𝕜 E p = rightShift 𝕜 E p := by
+  rw [leftShift_comp_rightShift, ContinuousLinearMap.comp_id]
+
+/-- The left shift is a reflexive generalized inverse of the right shift: besides
+`R ∘ L ∘ R = R`, also `L ∘ R ∘ L = L` for `R = rightShift` and `L = leftShift`. -/
+theorem leftShift_comp_rightShift_comp_leftShift :
+    leftShift 𝕜 E p ∘L rightShift 𝕜 E p ∘L leftShift 𝕜 E p = leftShift 𝕜 E p := by
+  rw [← ContinuousLinearMap.comp_assoc, leftShift_comp_rightShift, ContinuousLinearMap.id_comp]
+
+/-- The unilateral right shift has a generalized inverse, the left shift. -/
+theorem hasGeneralizedInverse_rightShift : (rightShift 𝕜 E p).HasGeneralizedInverse :=
+  ⟨leftShift 𝕜 E p, rightShift_comp_leftShift_comp_rightShift 𝕜 E p⟩
+
 /-- Applying `leftShift` followed by `rightShift` zeroes out the `0`-th coordinate. -/
 theorem rightShift_leftShift (f : ℓ^p(ℕ, E)) :
     rightShift 𝕜 E p (leftShift 𝕜 E p f) = f - lp.single p 0 (f 0) := by
@@ -286,7 +308,7 @@ theorem rightShift_pow_leftShift_pow (m : ℕ) (f : ℓ^p(ℕ, E)) :
     (rightShift 𝕜 E p ^ m) ((leftShift 𝕜 E p ^ m) f) =
       f - ∑ i : Fin m, lp.single p (i : ℕ) (f i) := by
   ext k
-  rw [lp.coeFn_sub, Pi.sub_apply]
+  rw [FunLike.coe_sub, Pi.sub_apply]
   by_cases hk : k < m
   · rw [rightShift_pow_apply_of_lt 𝕜 E p hk,
       lp.sum_single_apply_of_injOn_of_mem (E := fun _ : ℕ ↦ E) (j := ⟨k, hk⟩)
@@ -470,7 +492,7 @@ noncomputable def kerLeftShiftPowEquiv (m : ℕ) :
   invFun v := ⟨∑ i : Fin m, lp.single p (i : ℕ) (v i), by
     rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
     ext n
-    rw [leftShift_pow_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [leftShift_pow_apply, FunLike.coe_zero, Pi.zero_apply]
     exact lp.sum_single_apply_eq_zero_of_forall_ne
       fun i _ ↦ (i.isLt.trans_le (Nat.le_add_left m n)).ne'⟩
   left_inv f := by

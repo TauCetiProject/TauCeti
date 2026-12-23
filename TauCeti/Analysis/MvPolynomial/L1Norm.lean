@@ -103,7 +103,7 @@ theorem l1Norm_eq_zero_iff {A : Type*} [NormedCommRing A] (p : MvPolynomial σ A
 /-- Negating a polynomial does not change its length. -/
 @[simp]
 theorem l1Norm_neg (p : MvPolynomial σ R) : (-p).l1Norm = p.l1Norm := by
-  simp only [l1Norm_def, support_neg, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg, Pi.neg_apply,
+  simp only [l1Norm_def, support_neg, AddMonoidAlgebra.coeff_neg, FunLike.coe_neg, Pi.neg_apply,
     norm_neg]
 
 /-- A norm-preserving ring homomorphism preserves the length. -/
@@ -228,26 +228,24 @@ theorem l1Norm_aeval_le [NormOneClass R] (f : σ → MvPolynomial τ R) (p : MvP
 Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
 PBC), file `src/Lib/Weil/Fock/Basic.lean`, `New.Fock.exists_norm_eval_le_exp`, which bounds the
 value of a complex polynomial by an exponential in `‖l‖`. -/
-theorem norm_eval_le_l1Norm_mul_max_one_pow [NormOneClass R] [Fintype σ] (p : MvPolynomial σ R)
-    (l : σ → R) :
+theorem norm_eval_le_l1Norm_mul_max_one_pow [Fintype σ] (p : MvPolynomial σ R) (l : σ → R) :
     ‖eval l p‖ ≤ p.l1Norm * max 1 ‖l‖ ^ p.totalDegree := by
   rw [eval_eq', l1Norm_def, sum_mul]
   refine (norm_sum_le _ _).trans (sum_le_sum fun d hd ↦ ?_)
-  refine (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
+  refine (Finset.norm_mul_prod_pow_le univ l d (p.coeff d)).trans
+    (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
   have h_deg : ∑ i, d i ≤ p.totalDegree := by
     simpa [Finsupp.sum_fintype] using le_totalDegree hd
-  calc ‖∏ i, l i ^ d i‖ ≤ ∏ i, ‖l i‖ ^ d i :=
-        (TauCeti.norm_prod_le_prod_norm _ _).trans
-          (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ norm_pow_le _ _)
-    _ ≤ ∏ i, max 1 ‖l‖ ^ d i := prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
-        pow_le_pow_left₀ (norm_nonneg _) ((norm_le_pi_norm l i).trans (le_max_right _ _)) _
+  calc ∏ i, ‖l i‖ ^ d i ≤ ∏ i, max 1 ‖l‖ ^ d i :=
+        prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦
+          pow_le_pow_left₀ (norm_nonneg _) ((norm_le_pi_norm l i).trans (le_max_right _ _)) _
     _ ≤ max 1 ‖l‖ ^ p.totalDegree := by
         rw [prod_pow_eq_pow_sum]
         exact pow_le_pow_right₀ (le_max_left _ _) h_deg
 
 /-- The evaluation bound with the weight `1 + ‖l‖`: `‖p(l)‖ ≤ ℓ(p) (1 + ‖l‖) ^ deg p`. -/
-theorem norm_eval_le_l1Norm_mul_one_add_norm_pow [NormOneClass R] [Fintype σ]
-    (p : MvPolynomial σ R) (l : σ → R) :
+theorem norm_eval_le_l1Norm_mul_one_add_norm_pow [Fintype σ] (p : MvPolynomial σ R)
+    (l : σ → R) :
     ‖eval l p‖ ≤ p.l1Norm * (1 + ‖l‖) ^ p.totalDegree :=
   (p.norm_eval_le_l1Norm_mul_max_one_pow l).trans <|
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)

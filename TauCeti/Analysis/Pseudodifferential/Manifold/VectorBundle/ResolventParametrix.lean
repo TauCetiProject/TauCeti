@@ -154,7 +154,7 @@ variable (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
 /-- At a point `x` of the chart target, if the principal symbol of `P` at the covector `ξ ∘ de`
 is `q • id`, the principal symbol of its matrix in the chart and the frame is the scalar
 `-θ(x)² q` times the identity: the frame functionals are dual to the frame vectors. -/
-private theorem coefficient_principal_sectionChartCompression_eq_smul
+theorem coefficient_principal_sectionChartCompression_eq_smul
     {x : CoordinateSpace n} (hx : x ∈ e.target) {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) {q : ℝ}
     (hq : sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) (x := e.symm x)
       BoundarylessManifold.isInteriorPoint P ((innerSL ℝ ξ).comp

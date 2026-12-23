@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Circulant
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.RingTheory.RootsOfUnity.Chebotarev
@@ -117,17 +118,21 @@ theorem dftMatrix_mul_circulant (v : ZMod N → ℂ) :
     ring
   rw [h, mul_right_comm]
 
+/-- The discrete Fourier transform of the vector supported at `s` with value `c` is
+`k ↦ ZMod.stdAddChar (-(s * k)) • c`. -/
+@[simp]
+theorem dft_single {E : Type*} [AddCommGroup E] [Module ℂ E] (s : ZMod N) (c : E) :
+    ZMod.dft (Pi.single s c) = fun k ↦ ZMod.stdAddChar (-(s * k)) • c := by
+  funext k
+  simp [ZMod.dft_apply, Pi.single_apply]
+
 /-- The cyclic shift by `s` moves the input at `j` to `j + s` and is diagonalized by the
 Fourier matrix with multiplier `ZMod.stdAddChar (-(s * k))` at frequency `k`. In particular,
 for `s = 1` this is the negative-exponent Fourier phase of Plonka et al., equation (3.43). -/
 theorem dftMatrix_mul_shift (s : ZMod N) :
     dftMatrix N * circulant (Pi.single s (1 : ℂ)) =
       diagonal (fun k ↦ ZMod.stdAddChar (-(s * k))) * dftMatrix N := by
-  have h : ZMod.dft (Pi.single s (1 : ℂ)) = fun k ↦ ZMod.stdAddChar (-(s * k)) := by
-    rw [← dftMatrix_mulVec, Matrix.mulVec_single_one]
-    funext k
-    rw [Matrix.col_apply, dftMatrix_apply]
-  rw [dftMatrix_mul_circulant, h]
+  simp only [dftMatrix_mul_circulant, dft_single, smul_eq_mul, mul_one]
 
 /-- The additive convolution of two discrete Fourier transforms is `N` times the
 discrete Fourier transform of the pointwise product (Plonka et al., Theorem 3.26, property 5). -/
@@ -267,13 +272,9 @@ theorem inv_dftMatrix : (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ
 
 /-- The Fourier matrix divided by `√N` is unitary. -/
 theorem inv_sqrt_smul_dftMatrix_mem_unitaryGroup :
-    ((√N : ℝ) : ℂ)⁻¹ • dftMatrix N ∈ unitaryGroup (ZMod N) ℂ := by
-  have h : ((√N : ℝ) : ℂ) ^ 2 = N := by exact_mod_cast Real.sq_sqrt N.cast_nonneg
-  rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_smul, smul_mul_smul_comm,
-    dftMatrix_mul_conjTranspose_dftMatrix, smul_smul]
-  convert one_smul ℂ (1 : Matrix (ZMod N) (ZMod N) ℂ)
-  simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← sq, inv_pow, h]
-  exact inv_mul_cancel₀ (Nat.cast_ne_zero.2 (NeZero.ne N))
+    ((√N : ℝ) : ℂ)⁻¹ • dftMatrix N ∈ unitaryGroup (ZMod N) ℂ :=
+  inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq (Nat.cast_pos.2 N.pos_of_neZero)
+    (by rw [RCLike.ofReal_natCast]; exact dftMatrix_mul_conjTranspose_dftMatrix)
 
 /-- The Fourier matrix is symmetric, both adjoint products are `N • 1`, its inverse is
 `(N : ℂ)⁻¹` times its adjoint, and dividing by `Real.sqrt N` gives a unitary matrix.

@@ -49,8 +49,9 @@ places), `Cl⁺(K)` and `Cl(K)` coincide.
 * `NumberField.NarrowClassGroup.mk0`: the narrow class of a nonzero integral ideal, with
   `toClassGroup_mk0`, `mk0_surjective`, the triviality criterion `mk0_eq_one_iff`,
   the `2`-torsion of principal classes
-  `mk0_sq_eq_one_of_eq_span_singleton`, `mkPrincipal_coe_eq_mk0`, and the comparison
-  `mk0_eq_mk0_iff`.
+  `mk0_sq_eq_one_of_eq_span_singleton`, `mkPrincipal_coe_eq_mk0`, and the comparisons
+  `mk0_eq_mk0_iff` and `mk0_eq_mkPrincipal_iff`, the latter reading a narrow principal class as a
+  sign condition on a generator.
 -/
 
 public section
@@ -195,11 +196,11 @@ class of a principal ideal. This is the "composition is one" half of exactness a
 @[simp] theorem toClassGroup_comp_mkPrincipal :
     (toClassGroup (K := K)).comp mkPrincipal = 1 := by
   ext x
-  rw [MonoidHom.comp_apply, MonoidHom.one_apply, mkPrincipal_apply, toClassGroup_mk]
+  rw [MonoidHom.comp_apply, one_apply, mkPrincipal_apply, toClassGroup_mk]
   exact ClassGroup.mk_toPrincipalIdeal x
 
 @[simp] theorem toClassGroup_mkPrincipal (x : Kˣ) : toClassGroup (mkPrincipal (K := K) x) = 1 := by
-  rw [← MonoidHom.comp_apply, toClassGroup_comp_mkPrincipal, MonoidHom.one_apply]
+  rw [← MonoidHom.comp_apply, toClassGroup_comp_mkPrincipal, one_apply]
 
 /-- **Exactness at `Cl⁺(K)`** of `Kˣ → Cl⁺(K) → Cl(K) → 1`: the kernel of the forgetful map to the
 ordinary class group is exactly the image of the principal-class map. Together with
@@ -419,6 +420,42 @@ theorem mk0_eq_mk0_iff {I J : (Ideal (𝓞 K))⁰} :
       (⟨Ideal.span {x}, hspx⟩ * I : (Ideal (𝓞 K))⁰) = ⟨Ideal.span {y}, hspy⟩ * J)
     rw [map_mul, map_mul, hxy] at hprod
     exact mul_left_cancel hprod
+
+/-- **When an integral ideal lies in the narrow class of a principal ideal `(a)`.** It does exactly
+when it has a generator `t` with the same signs as `a` at every real place, that is with `t * a`
+totally positive. This is the narrow class group's dictionary between classes and signs. -/
+theorem mk0_eq_mkPrincipal_iff {I : (Ideal (𝓞 K))⁰} {a : Kˣ} :
+    mk0 I = mkPrincipal a ↔
+      ∃ t : 𝓞 K, (I : Ideal (𝓞 K)) = Ideal.span {t} ∧ IsTotallyPositive ((t : K) * a) := by
+  constructor
+  · intro h
+    rw [← mk_mk0, mkPrincipal_apply, eq_comm, mk_eq_mk_iff] at h
+    obtain ⟨z, hz, hzeq⟩ := h
+    obtain ⟨b, hb, rfl⟩ := mem_narrowPrincipalSubgroup.mp hz
+    rw [← map_mul] at hzeq
+    -- `I = (a * b)` with `b` totally positive, and `a * b` is integral as it lies in `I`.
+    have hval : spanSingleton (𝓞 K)⁰ ((a * b : Kˣ) : K) =
+        ((I : Ideal (𝓞 K)) : FractionalIdeal (𝓞 K)⁰ K) := by
+      simpa only [coe_toPrincipalIdeal, FractionalIdeal.coe_mk0] using congrArg Units.val hzeq
+    obtain ⟨t, -, ht⟩ := (FractionalIdeal.mem_coeIdeal (𝓞 K)⁰).mp
+      (hval ▸ mem_spanSingleton_self (𝓞 K)⁰ ((a * b : Kˣ) : K))
+    have ht' : (t : K) = a * b := by rw [RingOfIntegers.coe_eq_algebraMap, ht, Units.val_mul]
+    refine ⟨t, FractionalIdeal.coeIdeal_injective (K := K) ?_, ?_⟩
+    · dsimp only
+      rw [coeIdeal_span_singleton, ← hval, ht]
+    · rw [ht', mul_comm, ← mul_assoc, ← sq]
+      exact (isTotallyPositive_sq a.ne_zero).mul hb
+  · rintro ⟨t, hI, ht⟩
+    have ht0 : t ≠ 0 := by
+      rintro rfl
+      exact nonZeroDivisors.coe_ne_zero I (by simpa using hI)
+    set u := Units.mk0 (t : K) (RingOfIntegers.coe_ne_zero_iff.mpr ht0)
+    rw [← mkPrincipal_coe_eq_mk0 ht0 hI]
+    -- `mkPrincipal` is `2`-torsion, so `(t) = (t * a) * (a)` in the narrow class group.
+    calc mkPrincipal u = mkPrincipal (u * a) * mkPrincipal a := by
+          rw [map_mul, mul_assoc, ← sq, mkPrincipal_sq, mul_one]
+      _ = mkPrincipal a := by
+          rw [mkPrincipal_eq_one_of_isTotallyPositive (by simpa [u] using ht), one_mul]
 
 end NarrowClassGroup
 

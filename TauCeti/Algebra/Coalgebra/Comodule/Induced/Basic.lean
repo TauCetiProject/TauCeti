@@ -170,10 +170,11 @@ noncomputable def inducedEval :
         _ = coact (R := R) (C := D) (M := M) (cofreeCounit R C M (t : M ⊗[R] C)) := by
             rw [hev, coact_cofreeCounit_of_mem f t.property] }
 
-private theorem inducedEval_toLinearMap :
+/-- The linear map underlying evaluation is the cofree counit on the induced submodule. -/
+theorem inducedEval_toLinearMap :
     letI := Corestrict (M := induced f M) f
     (inducedEval f).toLinearMap = cofreeCounit R C M ∘ₗ SMulMemClass.subtype (induced f M) :=
-  rfl
+  (rfl)
 
 /-- Evaluation at the identity applies the counit of `C` to the second factor. -/
 @[simp]
