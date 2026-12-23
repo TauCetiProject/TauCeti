@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Finsupp
 public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.PNat.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Weighted antidiagonals of finitely supported functions
@@ -75,7 +76,7 @@ theorem mem_weightedFinsuppAntidiag_iff_weight_eq {m : ι → ℕ+} {n : ℕ} {s
     l ∈ s.weightedFinsuppAntidiag m n ↔ Finsupp.weight (fun i ↦ (m i : ℕ)) l = n := by
   have hsum (h : l.support ⊆ s) :
       Finsupp.weight (fun i ↦ (m i : ℕ)) l = ∑ i ∈ s, (m i : ℕ) * l i := by
-    rw [Finsupp.weight_apply, Finsupp.sum_of_support_subset l h _ fun _ _ ↦ by rw [zero_smul]]
+    rw [Finsupp.weight_eq_sum_of_support_subset _ h]
     exact sum_congr rfl fun i _ ↦ by rw [smul_eq_mul, mul_comm]
   rw [mem_weightedFinsuppAntidiag]
   refine ⟨fun h ↦ (hsum h.1).trans h.2, fun h ↦ ?_⟩

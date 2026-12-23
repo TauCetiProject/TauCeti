@@ -532,14 +532,16 @@ theorem elementaryDivisors_add_replicate_eq_of_linearEquiv {ι : Type*} [Fintype
   rw [hc, Nat.add_sub_cancel_left, ← hz, Multiset.filter_add_not]
 
 /-- **Uniqueness of the ordered exponents, padded zeros included.** If
-`M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e i` and `M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e' i` with `e` and `e'`
-nondecreasing, then `e = e'`. -/
-theorem eq_of_monotone_of_linearEquiv {n : ℕ} {e e' : Fin n → ℕ} (he : Monotone e)
-    (he' : Monotone e') (f : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i)
-    (f' : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e' i) :
+`M ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e i` and `N ≃ ∏ i : Fin n, R ⧸ 𝔪 ^ e' i` with `e` and `e'`
+nondecreasing, and `M` and `N` have the same elementary divisors, for instance because `M = N`,
+then `e = e'`. -/
+theorem eq_of_monotone_of_linearEquiv {N : Type*} [AddCommGroup N] [Module R N] {n : ℕ}
+    {e e' : Fin n → ℕ} (he : Monotone e) (he' : Monotone e')
+    (h : elementaryDivisors R M = elementaryDivisors R N)
+    (f : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i) (f' : N ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e' i) :
     e = e' := by
   have hm : univ.val.map e = univ.val.map e' := by
-    rw [← elementaryDivisors_add_replicate_eq_of_linearEquiv f,
+    rw [← elementaryDivisors_add_replicate_eq_of_linearEquiv f, h,
       ← elementaryDivisors_add_replicate_eq_of_linearEquiv f']
   exact Sym.ofFn_injOn_monotone he he' (Sym.coe_injective (by
     rw [Sym.coe_ofFn, Sym.coe_ofFn, ← Fin.univ_val_map, ← Fin.univ_val_map, hm]))
@@ -555,11 +557,7 @@ theorem nonempty_linearEquiv_iff_elementaryDivisors_eq {N : Type*} [AddCommGroup
   obtain ⟨e', he', ⟨f'⟩⟩ := exists_monotone_linearEquiv_pi_quotient_pow hN
     (n := (⊤ : Submodule R M).spanFinrank)
     (by rw [← card_elementaryDivisors hM, h, card_elementaryDivisors hN])
-  have hm : univ.val.map e = univ.val.map e' := by
-    rw [← elementaryDivisors_add_replicate_eq_of_linearEquiv f, h,
-      ← elementaryDivisors_add_replicate_eq_of_linearEquiv f']
-  obtain rfl : e = e' := Sym.ofFn_injOn_monotone he he' (Sym.coe_injective (by
-    rw [Sym.coe_ofFn, Sym.coe_ofFn, ← Fin.univ_val_map, ← Fin.univ_val_map, hm]))
+  obtain rfl := eq_of_monotone_of_linearEquiv he he' h f f'
   exact ⟨f.trans f'.symm⟩
 
 /-- A module of finite length has no elementary divisors exactly when it is trivial. -/

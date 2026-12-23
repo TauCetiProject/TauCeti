@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.NatAntidiagonal
 public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Mass
 public import TauCeti.CategoryTheory.Groupoid.Mass.Pi
 public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
@@ -122,16 +123,14 @@ theorem torsionSheafOfDegree_iff_finite {l : ℕ} {M : ∀ P : Place k F, Module
       rw [hν, Nat.cast_pos] at this
       exact Finsupp.mem_support_iff.mpr this.ne'
     · simp_rw [hν, ENat.toNat_natCast]
-      rw [← hl, Finsupp.weight_apply, Finsupp.sum, finsum_eq_sum_of_support_subset]
-      · exact sum_congr rfl fun P _ ↦ by rw [smul_eq_mul, mul_comm]
-      · exact fun P hP ↦ Finsupp.mem_support_iff.mpr (right_ne_zero_of_mul hP)
+      rw [← hl, Finsupp.weight_eq_finsum]
+      exact finsum_congr fun P ↦ by rw [smul_eq_mul, mul_comm]
   · rintro ⟨hM, hfin, hl⟩
     let ν : Place k F →₀ ℕ := .ofSupportFinite
       (fun P ↦ (Module.length P.integers (M P)).toNat) (hfin.subset hsupp)
     refine ⟨ν, fun P ↦ (ENat.natCast_toNat (Module.length_ne_top_iff.mpr (hM P))).symm, ?_⟩
-    rw [← hl, Finsupp.weight_apply, Finsupp.sum, finsum_eq_sum_of_support_subset (s := ν.support)]
-    · exact sum_congr rfl fun P _ ↦ by rw [smul_eq_mul, mul_comm, Finsupp.ofSupportFinite_coe]
-    · exact fun P hP ↦ Finsupp.mem_support_iff.mpr (right_ne_zero_of_mul hP)
+    rw [← hl, Finsupp.weight_eq_finsum]
+    exact finsum_congr fun P ↦ by rw [smul_eq_mul, mul_comm, Finsupp.ofSupportFinite_coe]
 
 instance (l : ℕ) : (torsionSheafOfDegree k F l).IsClosedUnderIsomorphisms :=
   inferInstanceAs (piOfWeight _ _ _).IsClosedUnderIsomorphisms
@@ -193,7 +192,8 @@ theorem hasProd_torsionMassSeries (hF : IsFunctionField k F) :
     (m := fun P ↦ ⟨P.degree, P.one_le_degree_of_isFunctionField hF⟩)
     (Place.finite_setOf_degree_le hF)
   refine h.congr_fun fun P ↦ ?_
-  rw [ModuleCat.mk_groupoidMass_hasLength, P.natCard_residueField hF, Nat.cast_pow, inv_pow]
+  have := P.finiteDimensional_residueField hF
+  rw [ModuleCat.mk_groupoidMass_hasLength, P.natCard_residueField, Nat.cast_pow, inv_pow]
   -- The exponent on the right is the value of the positive integer `⟨P.degree, _⟩`.
   simp only [PNat.mk_coe]
 

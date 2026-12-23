@@ -15,6 +15,8 @@ public import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Pi.Basic
+import TauCeti.Data.Finite.Pi
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Masses of families of objects with finitely many nonzero components
@@ -57,43 +59,6 @@ open CategoryTheory Function Limits
 open scoped ZeroObject PowerSeries.WithPiTopology
 
 namespace TauCeti
-
-/-- A product of types is finite when finitely many factors are finite and all others have at most
-one element. -/
-private theorem finite_pi_of_subsingleton {ι : Type*} {Q : ι → Type*} (s : Finset ι)
-    (hfin : ∀ i ∈ s, Finite (Q i)) (hQ : ∀ i ∉ s, Subsingleton (Q i)) : Finite (∀ i, Q i) := by
-  have : ∀ i : s, Finite (Q i) := fun i ↦ hfin i i.property
-  refine .of_injective (fun (c : ∀ i, Q i) (i : s) ↦ c i) fun c c' h ↦ funext fun i ↦ ?_
-  by_cases hi : i ∈ s
-  · exact congrFun h ⟨i, hi⟩
-  · exact (hQ i hi).elim _ _
-
-/-- A sum over families `c` of a product of inverse cardinalities, when all but finitely many
-components have one choice of weight one, is the product of the sums. -/
-private theorem finsum_inv_natCard_pi {ι : Type*} {Q : ι → Type*} {A : ∀ i, Q i → Type*}
-    (s : Finset ι) (hfin : ∀ i ∈ s, Finite (Q i)) (hQ : ∀ i ∉ s, Nonempty (Unique (Q i)))
-    (hA : ∀ i ∉ s, ∀ q, Nonempty (Unique (A i q))) :
-    ∑ᶠ c : ∀ i, Q i, (Nat.card (∀ i, A i (c i)) : ℚ)⁻¹ =
-      ∏ i ∈ s, ∑ᶠ q : Q i, (Nat.card (A i q) : ℚ)⁻¹ := by
-  classical
-  have : ∀ i : {i // i ∉ s}, Unique (Q i) := fun i ↦ (hQ i i.property).some
-  have (i : s) : Fintype (Q i) :=
-    have := hfin i i.property
-    Fintype.ofFinite _
-  let e : (∀ i, Q i) ≃ ∀ i : s, Q i :=
-    (Equiv.piEquivPiSubtypeProd (· ∈ s) Q).trans (Equiv.prodUnique _ _)
-  have hcard (c : ∀ i, Q i) :
-      Nat.card (∀ i, A i (c i)) = ∏ i : s, Nat.card (A i (e c i)) := by
-    have : ∀ i : {i // i ∉ s}, Unique (A i (c i)) := fun i ↦ (hA i i.property _).some
-    rw [← Nat.card_pi]
-    exact Nat.card_congr ((Equiv.piEquivPiSubtypeProd (· ∈ s) fun i ↦ A i (c i)).trans
-      (Equiv.prodUnique _ _))
-  simp_rw [hcard]
-  rw [finsum_comp_equiv e (f := fun c : ∀ i : s, Q i ↦
-      ((∏ i : s, Nat.card (A i (c i)) : ℕ) : ℚ)⁻¹), finsum_eq_sum_of_fintype,
-    ← Finset.prod_coe_sort s fun i ↦ ∑ᶠ q : Q i, (Nat.card (A i q) : ℚ)⁻¹]
-  simp_rw [finsum_eq_sum_of_fintype, Nat.cast_prod, ← Finset.prod_inv_distrib]
-  exact (Fintype.prod_sum fun (i : s) (q : Q i) ↦ (Nat.card (A i q) : ℚ)⁻¹).symm
 
 universe v w u
 
@@ -214,8 +179,8 @@ theorem finite_isomorphismClasses_piOfWeight (hzero : ∀ i x, P i 0 x → IsZer
     (hm : {i | (m i : ℕ) ≤ l}.Finite) :
     Finite (_root_.Quotient (isIsomorphicSetoid
       (piOfWeight P (fun i ↦ (m i : ℕ)) l).FullSubcategory)) := by
-  have (ν : hm.toFinset.weightedFinsuppAntidiag m l) := finite_pi_of_subsingleton hm.toFinset
-    (fun _ _ ↦ inferInstance) fun _ ↦ subsingleton_quotient_of_notMem hzero ν
+  have (ν : hm.toFinset.weightedFinsuppAntidiag m l) :=
+    Finite.pi_of_subsingleton hm.toFinset fun _ ↦ subsingleton_quotient_of_notMem hzero ν
   exact .of_surjective _
     (surjective_mk_familyOfClasses (s := hm.toFinset) fun i hi ↦ by simpa using hi)
 
@@ -239,14 +204,15 @@ theorem groupoidMass_piOfWeight (hdisj : ∀ i m n x, P i m x → P i n x → m 
       exact (hzero i _).mpr (isZero_zero _)
     exact ⟨⟨⟨⟦⟨0, h0⟩⟧⟩, fun _ ↦ Subsingleton.elim _ _⟩⟩
   have hA (ν : s.weightedFinsuppAntidiag m l) (i : ι) (hi : i ∉ s)
-      (x : (P i (ν.val i)).FullSubcategory) : Nonempty (Unique (Aut x)) := by
+      (x : (P i (ν.val i)).FullSubcategory) : Nat.card (Aut x) = 1 := by
     revert x
     rw [apply_eq_zero_of_notMem ν hi]
     intro x
     obtain ⟨_⟩ := nonempty_unique_iso_of_isZero (hzero' i) x x
-    exact ⟨Aut.isoEquiv.unique⟩
-  have (ν : s.weightedFinsuppAntidiag m l) := finite_pi_of_subsingleton s
-    (fun _ _ ↦ inferInstance) fun _ ↦ subsingleton_quotient_of_notMem hzero' ν
+    have := Aut.isoEquiv.unique (α := Aut x)
+    exact Nat.card_unique
+  have (ν : s.weightedFinsuppAntidiag m l) := Finite.pi_of_subsingleton s fun _ ↦
+    subsingleton_quotient_of_notMem hzero' ν
   rw [groupoidMass_eq_finsum _ ⟨injective_mk_familyOfClasses hdisj hs,
     surjective_mk_familyOfClasses hs⟩]
   simp_rw [natCard_aut_familyOfClasses]
@@ -254,9 +220,10 @@ theorem groupoidMass_piOfWeight (hdisj : ∀ i m n x, P i m x → P i n x → m 
     ← Finset.sum_coe_sort (s.weightedFinsuppAntidiag m l)]
   refine Finset.sum_congr rfl fun ν _ ↦ ?_
   simp_rw [groupoidMass_eq_finsum_out]
-  exact finsum_inv_natCard_pi s (A := fun i (q : _root_.Quotient (isIsomorphicSetoid
-    (P i (ν.val i)).FullSubcategory)) ↦ Aut q.out) (fun _ _ ↦ inferInstance) (hQ ν)
-      fun i hi _ ↦ hA ν i hi _
+  rw [prod_finsum s (hQ ν) _ fun i _ ↦ Set.toFinite _]
+  exact finsum_congr fun c ↦ by
+    rw [Nat.card_pi_eq_prod_of_card_eq_one s fun i hi ↦ hA ν i hi _, Nat.cast_prod,
+      Finset.prod_inv_distrib]
 
 /-- **The Euler product for masses.** Suppose that an object has at most one grade, that the objects
 of grade zero are the zero objects, that there are finitely many isomorphism classes in each grade

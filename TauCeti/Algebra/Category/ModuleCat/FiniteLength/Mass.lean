@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
-public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.CategoryTheory.Groupoid.Mass.Basic
 public import TauCeti.LinearAlgebra.Matrix.Nilpotent.Mass
@@ -22,6 +20,7 @@ import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Binomial
 import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.LinearAlgebra.LinearMap.SurjectionCount
+import TauCeti.LinearAlgebra.LinearMap.SurjectionCount.Limit
 import TauCeti.RingTheory.DiscreteValuationRing.SubmoduleCount
 import TauCeti.RingTheory.Length
 
@@ -45,10 +44,6 @@ coefficient `[n + k - 1, k - 1]_q`
 (`TauCeti.IsDiscreteValuationRing.card_submodule_length_quotient_eq_gaussianBinomial`). Divide both
 expressions by `|Hom(O ^ k, M)| = q ^ (n k)` and let `k` tend to infinity: almost all maps become
 surjective, and the sum tends to the mass.
-
-## Main definitions
-
-* `ModuleCat.hasLength R n`: the property of an `R`-module of having length `n`.
 
 ## Main results
 
@@ -74,29 +69,7 @@ namespace ModuleCat
 
 section Ring
 
-variable (R : Type u) [Ring R]
-
-/-- The property of an `R`-module of having length `n`, for a natural number `n`. -/
-def hasLength (n : ℕ) : ObjectProperty (ModuleCat.{v} R) := fun M ↦ Module.length R M = n
-
-variable {R}
-
-/-- A module has length `n` in the sense of `ModuleCat.hasLength` exactly when its `Module.length`
-is `n`. -/
-theorem hasLength_iff {n : ℕ} {M : ModuleCat.{v} R} : hasLength R n M ↔ Module.length R M = n :=
-  Iff.rfl
-
-instance (n : ℕ) : (hasLength.{v} R n).IsClosedUnderIsomorphisms where
-  of_iso e h := e.toLinearEquiv.length_eq.symm.trans h
-
-/-- A module has at most one length. -/
-theorem hasLength.unique {m n : ℕ} {M : ModuleCat.{v} R} (hm : hasLength R m M)
-    (hn : hasLength R n M) : m = n := by
-  exact_mod_cast (hasLength_iff.mp hm).symm.trans (hasLength_iff.mp hn)
-
-/-- The modules of length zero are the zero modules. -/
-theorem hasLength_zero_iff {M : ModuleCat.{v} R} : hasLength R 0 M ↔ Limits.IsZero M := by
-  rw [hasLength_iff, Nat.cast_zero, Module.length_eq_zero_iff, isZero_iff_subsingleton]
+variable {R : Type u} [Ring R]
 
 /-- Two modules of length `n` are isomorphic in the category of modules of length `n` exactly when
 they are linearly equivalent. -/
@@ -150,7 +123,7 @@ private theorem natCard_submodule_eq_sum (k : ℕ)
   let g : (Σ c : _root_.Quotient (isIsomorphicSetoid (hasLength.{v} O n).FullSubcategory),
       {L : Submodule O (Fin k → O) // Nonempty (((Fin k → O) ⧸ L) ≃ₗ[O] c.out.obj)}) →
       {L : Submodule O (Fin k → O) // Module.length O ((Fin k → O) ⧸ L) = n} :=
-    fun p ↦ ⟨p.snd.val, p.snd.property.some.length_eq.trans p.fst.out.property⟩
+    fun p ↦ ⟨p.snd.val, p.snd.property.some.length_eq.trans (hasLength_iff.mp p.fst.out.property)⟩
   have hg : Bijective g := by
     refine ⟨fun ⟨c, L, ⟨e⟩⟩ ⟨c', L', ⟨e'⟩⟩ h ↦ ?_, fun ⟨L, hL⟩ ↦ ?_⟩
     · obtain rfl : L = L' := congrArg Subtype.val h
@@ -162,7 +135,7 @@ private theorem natCard_submodule_eq_sum (k : ℕ)
       have : Small.{v} ((Fin k → O) ⧸ L) := Countable.toSmall _
       let e : Shrink.{v} ((Fin k → O) ⧸ L) ≃ₗ[O] ((Fin k → O) ⧸ L) := Shrink.linearEquiv O _
       let M : (hasLength.{v} O n).FullSubcategory :=
-        ⟨of O (Shrink.{v} ((Fin k → O) ⧸ L)), e.length_eq.trans hL⟩
+        ⟨of O (Shrink.{v} ((Fin k → O) ⧸ L)), hasLength_iff.mpr (e.length_eq.trans hL)⟩
       have ⟨e'⟩ := nonempty_iso_hasLength_iff.mp
         (_root_.Quotient.mk_out (s := isIsomorphicSetoid _) M)
       exact ⟨⟨⟦M⟧, L, ⟨e.symm.trans e'.symm⟩⟩, rfl⟩
@@ -172,7 +145,7 @@ private theorem natCard_submodule_eq_sum (k : ℕ)
     .of_injective (fun L ↦ g ⟨c, L⟩) (hg.injective.comp sigma_mk_injective)
   rw [← Nat.card_eq_of_bijective g hg, Nat.card_sigma, Nat.cast_sum]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
-  have := finite_of_length_eq c.out.property
+  have := finite_of_length_eq (hasLength_iff.mp c.out.property)
   have : Finite (c.out.obj ≃ₗ[O] c.out.obj) := .of_injective _ DFunLike.coe_injective
   rw [natCard_linearMap_surjective_eq_mul, natCard_aut_hasLength, Nat.cast_mul,
     mul_inv_cancel_right₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')]
@@ -214,9 +187,10 @@ theorem groupoidMass_hasLength :
     push_cast
     refine (tendsto_finsetSum univ fun c _ ↦ ?_).congr fun k ↦ (by
       rw [natCard_submodule_eq_sum.{v}, Finset.sum_div])
-    have := finite_of_length_eq c.out.property
-    simpa only [natCard_eq_pow_of_length_eq c.out.property, one_mul, div_mul_eq_mul_div,
-      Nat.cast_pow] using (tendsto_natCard_linearMap_surjective_div (R := O) c.out.obj).mul_const
+    have := finite_of_length_eq (hasLength_iff.mp c.out.property)
+    simpa only [natCard_eq_pow_of_length_eq (hasLength_iff.mp c.out.property), one_mul,
+      div_mul_eq_mul_div, Nat.cast_pow] using
+      (tendsto_natCard_linearMap_surjective_div (R := O) c.out.obj).mul_const
         (Nat.card (Aut c.out) : ℝ)⁻¹
   have h₂ := (tendsto_gaussianBinomial_div hq n).congr fun j ↦ (by
     rw [← IsDiscreteValuationRing.card_submodule_length_quotient_eq_gaussianBinomial
