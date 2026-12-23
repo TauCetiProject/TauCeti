@@ -52,6 +52,8 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
   (`TauCeti.CategoryTheory.isIso_presheafStupidFiltrationι_app_f`).
 * `TauCeti.CategoryTheory.cokernelPresheafStupidFiltrationEvalIso P q`: the graded piece
   `σ^{≥ -q-1} P / σ^{≥ -q} P` of that filtration has the degree `-q-1` terms of `P`.
+* `TauCeti.CategoryTheory.presheafStupidFiltrationGradedPieceSequence P q`: the sequence of graded
+  pieces `σ^{≥ -q-1} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q-1} P`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObject Φ U`: the spectral object of the total Čech
   complexes of the diagram `Φ` on the family `U`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectDiagram Φ E hE`: the diagram of these spectral
@@ -66,6 +68,9 @@ is the pagewise filtered colimit of the fixed-family spectral sequences.
 * `TauCeti.CategoryTheory.isZero_cokernel_presheafStupidFiltration_map_obj_X`: the graded piece
   `σ^{≥ -q-1} P / σ^{≥ -q} P` of the filtration by internal degree vanishes outside the degree
   `-q-1`.
+* `TauCeti.CategoryTheory.presheafStupidFiltrationGradedPieceSequence_connecting_eq`: through the
+  identifications of the outer graded pieces with the terms of `P`, the map between them induced by
+  the differential of the middle graded piece is the differential of `P`.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectMap_eq`: the morphism of spectral objects induced
   by a raw refinement does not depend on it.
 * `TauCeti.CategoryTheory.cechTotalSpectralObjectMap_hom_app_abutmentIso_hom`: the
@@ -253,6 +258,126 @@ lemma whiskerRight_cokernel_π_comp_cokernelPresheafStupidFiltrationEvalIso_hom 
     Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 : ℤ))
       (HomologicalComplex.eval A _ (-(q + 1))) := by
   simp [cokernelPresheafStupidFiltrationEvalIso]
+
+/-- The sequence of graded pieces
+`σ^{≥ -q-1} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q} P ⟶ σ^{≥ -q-2} P / σ^{≥ -q-1} P` of the
+filtration by internal degree. Its outer terms are concentrated in the adjacent degrees `-q-1` and
+`-q-2`, and on total Čech complexes its connecting map is the first differential of the spectral
+sequence. -/
+noncomputable abbrev presheafStupidFiltrationGradedPieceSequence :
+    ShortComplex (Cᵒᵖ ⥤ CochainComplex A ℤ) :=
+  TauCeti.cokernelCompSequence
+    ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le))
+    ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le))
+
+/-- In the degree `-q-1`, the first map of `presheafStupidFiltrationGradedPieceSequence` is an
+isomorphism, since its last term vanishes there. -/
+instance isIso_whiskerRight_presheafStupidFiltrationGradedPieceSequence_f :
+    IsIso (Functor.whiskerRight (presheafStupidFiltrationGradedPieceSequence P q).f
+      (HomologicalComplex.eval A _ (-(q + 1)))) :=
+  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (presheafStupidFiltrationGradedPieceSequence P q).f
+      (HomologicalComplex.eval A _ (-(q + 1)))).app X) :=
+    ((TauCeti.cokernelCompSequence_shortExact _ _).map_of_exact
+      ((evaluation Cᵒᵖ (CochainComplex A ℤ)).obj X ⋙
+        HomologicalComplex.eval A (ComplexShape.up ℤ) (-(q + 1)))).isIso_f_iff.2
+      (isZero_cokernel_presheafStupidFiltration_map_obj_X P (q + 1) X (by lia))
+  NatIso.isIso_of_isIso_app _
+
+/-- In the degree `-q-2`, the second map of `presheafStupidFiltrationGradedPieceSequence` is an
+isomorphism, since its first term vanishes there. -/
+instance isIso_whiskerRight_presheafStupidFiltrationGradedPieceSequence_g :
+    IsIso (Functor.whiskerRight (presheafStupidFiltrationGradedPieceSequence P q).g
+      (HomologicalComplex.eval A _ (-(q + 1 + 1)))) :=
+  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (presheafStupidFiltrationGradedPieceSequence P q).g
+      (HomologicalComplex.eval A _ (-(q + 1 + 1)))).app X) :=
+    ((TauCeti.cokernelCompSequence_shortExact _ _).map_of_exact
+      ((evaluation Cᵒᵖ (CochainComplex A ℤ)).obj X ⋙
+        HomologicalComplex.eval A (ComplexShape.up ℤ) (-(q + 1 + 1)))).isIso_g_iff.2
+      (isZero_cokernel_presheafStupidFiltration_map_obj_X P q X (by lia))
+  NatIso.isIso_of_isIso_app _
+
+/-- In the degree `-q-2`, the projection of `σ^{≥ -q-2} P` onto the middle term of
+`presheafStupidFiltrationGradedPieceSequence` is an isomorphism, since `σ^{≥ -q} P` vanishes
+there. -/
+private instance isIso_whiskerRight_cokernel_π_presheafStupidFiltration_map_comp :
+    IsIso (Functor.whiskerRight (cokernel.π
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le) ≫
+        (presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le)))
+      (HomologicalComplex.eval A _ (-(q + 1 + 1)))) :=
+  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight (cokernel.π
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le) ≫
+        (presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le)))
+      (HomologicalComplex.eval A _ (-(q + 1 + 1)))).app X) :=
+    ((TauCeti.cokernelSequence_shortExact _).map_of_exact
+      ((evaluation Cᵒᵖ (CochainComplex A ℤ)).obj X ⋙
+        HomologicalComplex.eval A (ComplexShape.up ℤ) (-(q + 1 + 1)))).isIso_g_iff.2
+      (isZero_presheafStupidFiltration_obj_obj_X P X (n := q) (by lia))
+  NatIso.isIso_of_isIso_app _
+
+/-- In the degree `-q-1`, the inclusion `σ^{≥ -q-1} P ⟶ σ^{≥ -q-2} P` is an isomorphism, since the
+graded piece `σ^{≥ -q-2} P / σ^{≥ -q-1} P` vanishes there. -/
+private instance isIso_whiskerRight_presheafStupidFiltration_map_succ :
+    IsIso (Functor.whiskerRight
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le))
+      (HomologicalComplex.eval A _ (-(q + 1)))) :=
+  have (X : Cᵒᵖ) : IsIso ((Functor.whiskerRight
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le))
+      (HomologicalComplex.eval A _ (-(q + 1)))).app X) :=
+    (shortExact_cokernelSequence_presheafStupidFiltration_map P (q + 1) X (-(q + 1))).isIso_f_iff.2
+      (isZero_cokernel_presheafStupidFiltration_map_obj_X P (q + 1) X (by lia))
+  NatIso.isIso_of_isIso_app _
+
+/-- In the degree `-q-1`, the projection of `σ^{≥ -q-2} P` onto the middle term of
+`presheafStupidFiltrationGradedPieceSequence`, followed by the inverse of its first map, is the
+inclusion `σ^{≥ -q-2} P ⟶ P` followed by the identification
+`cokernelPresheafStupidFiltrationEvalIso` of the first term with the terms of `P`. -/
+private lemma whiskerRight_cokernel_π_comp_inv_presheafStupidFiltrationGradedPieceSequence_f :
+    Functor.whiskerRight (cokernel.π
+        ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le) ≫
+          (presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le)))
+        (HomologicalComplex.eval A _ (-(q + 1))) ≫
+      inv (Functor.whiskerRight (presheafStupidFiltrationGradedPieceSequence P q).f
+        (HomologicalComplex.eval A _ (-(q + 1)))) =
+    Functor.whiskerRight (presheafStupidFiltrationι P (q + 1 + 1 : ℤ))
+        (HomologicalComplex.eval A _ (-(q + 1))) ≫
+      (cokernelPresheafStupidFiltrationEvalIso P q).inv := by
+  rw [← cancel_epi (Functor.whiskerRight
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le))
+      (HomologicalComplex.eval A _ (-(q + 1)))),
+    ← Functor.whiskerRight_comp_assoc, ← Functor.whiskerRight_comp_assoc,
+    presheafStupidFiltration_map_comp_presheafStupidFiltrationι, Iso.eq_comp_inv,
+    ← whiskerRight_cokernel_π_comp_cokernelPresheafStupidFiltrationEvalIso_hom, cancel_mono]
+  -- the inclusion followed by the projection is the projection followed by the first map
+  rw [← cokernel.π_desc ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le))
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le) ≫
+        cokernel.π _) (by rw [← Category.assoc, cokernel.condition]),
+    Functor.whiskerRight_comp_assoc, IsIso.hom_inv_id, Category.comp_id]
+
+/-- **The coefficient map of the graded pieces.** Read through the identifications
+`cokernelPresheafStupidFiltrationEvalIso` of the outer graded pieces with the terms of `P`, the map
+from the degree `-q-2` terms of the last term of `presheafStupidFiltrationGradedPieceSequence` to
+the degree `-q-1` terms of its first term, induced by the differential of its middle term, is the
+differential of `P`. -/
+lemma presheafStupidFiltrationGradedPieceSequence_connecting_eq :
+    inv (Functor.whiskerRight (presheafStupidFiltrationGradedPieceSequence P q).g
+        (HomologicalComplex.eval A _ (-(q + 1 + 1)))) ≫
+      Functor.whiskerLeft (presheafStupidFiltrationGradedPieceSequence P q).X₂
+        (HomologicalComplex.dNatTrans A _ (-(q + 1 + 1)) (-(q + 1))) ≫
+      inv (Functor.whiskerRight (presheafStupidFiltrationGradedPieceSequence P q).f
+        (HomologicalComplex.eval A _ (-(q + 1)))) =
+    (cokernelPresheafStupidFiltrationEvalIso P (q + 1)).hom ≫
+      Functor.whiskerLeft P (HomologicalComplex.dNatTrans A _ (-(q + 1 + 1)) (-(q + 1))) ≫
+      (cokernelPresheafStupidFiltrationEvalIso P q).inv := by
+  rw [IsIso.inv_comp_eq, ← cancel_epi (Functor.whiskerRight (cokernel.π
+      ((presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one q).le) ≫
+        (presheafStupidFiltration P).map (TauCeti.eIntHomOfLE (lt_add_one (q + 1)).le)))
+      (HomologicalComplex.eval A _ (-(q + 1 + 1)))),
+    ← Functor.whiskerLeft_comp_whiskerRight_assoc,
+    whiskerRight_cokernel_π_comp_inv_presheafStupidFiltrationGradedPieceSequence_f,
+    ← Functor.whiskerRight_comp_assoc]
+  simp only [presheafStupidFiltrationGradedPieceSequence, cokernel.π_desc, Category.id_comp]
+  rw [whiskerRight_cokernel_π_comp_cokernelPresheafStupidFiltrationEvalIso_hom_assoc,
+    ← Functor.whiskerLeft_comp_whiskerRight_assoc]
 
 end Stupid
 

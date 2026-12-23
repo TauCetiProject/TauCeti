@@ -13,7 +13,7 @@ public import TauCeti.Topology.PathSpace.Moore.Lipschitz
 import TauCeti.Data.Fin.PartialProd
 public import TauCeti.Topology.PathSpace.Moore.BrokenPath
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 
 /-!
 # Broken geodesics as Moore loops
