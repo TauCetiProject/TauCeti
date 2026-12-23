@@ -374,13 +374,29 @@ theorem IsHermitian.countP_roots_charpoly_eq_card {S : Matrix ι ι ℝ} (hS : S
   simp
 
 open Polynomial in
-/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`: the
-characteristic polynomial of `S.map (algebraMap ℝ 𝕜)` is that of `S` mapped to `𝕜`. -/
+/-- A Hermitian matrix `A` over `𝕜` has the same sorted eigenvalues as its image under a real
+star-algebra homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`: the characteristic polynomial of `A.map f` is that of
+`A` mapped by `f`, and `f` fixes the real numbers. -/
+theorem IsHermitian.eigenvalues₀_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') (hA' : (A.map f).IsHermitian) : hA'.eigenvalues₀ = hA.eigenvalues₀ := by
+  refine hA'.eigenvalues₀_eq_of_charpoly_eq hA.eigenvalues₀_antitone ?_
+  have hf (r : ℝ) : (f : 𝕜 →+* 𝕜') (r : 𝕜) = r := f.toAlgHom.commutes r
+  refine (A.charpoly_map (f : 𝕜 →+* 𝕜')).trans ?_
+  rw [hA.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
+  simp only [Polynomial.map_sub, map_X, map_C, hf]
+
+/-- A Hermitian matrix `A` over `𝕜` has the same eigenvalues as its image under a real star-algebra
+homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`. -/
+theorem IsHermitian.eigenvalues_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (hA : A.IsHermitian)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') (hA' : (A.map f).IsHermitian) : hA'.eigenvalues = hA.eigenvalues := by
+  funext i
+  rw [← hA'.eigenvalues₀_equivOfCardEq_symm, hA.eigenvalues₀_map_starAlgHom f hA',
+    hA.eigenvalues₀_equivOfCardEq_symm]
+
+/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`. -/
 theorem IsHermitian.eigenvalues₀_map_algebraMap {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
-    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ := by
-  refine hS'.eigenvalues₀_eq_of_charpoly_eq hS.eigenvalues₀_antitone ?_
-  rw [charpoly_map, hS.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
-  simp [RCLike.algebraMap_eq_ofReal]
+    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ :=
+  hS.eigenvalues₀_map_starAlgHom (RCLike.ofRealStarAlgHom 𝕜) hS'
 
 /-- Every Hermitian matrix on `Fin N` is unitarily conjugate to the diagonal matrix of its
 sorted eigenvalues `hA.eigenvalues₀`. -/
