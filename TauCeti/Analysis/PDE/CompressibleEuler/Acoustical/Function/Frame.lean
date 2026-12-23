@@ -61,7 +61,8 @@ theorem normal_def : normal W u p =
     NormedSpace.normalize ((toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (.inr ℝ ℝ E))) := (rfl)
 
 /-- The spatial velocity of the generator is the fluid velocity minus the sound speed
-times the unit normal. -/
+times the normalized spatial gradient. The normalized gradient has unit norm
+where the spatial differential is nonzero and is zero otherwise. -/
 @[simp] theorem nullGenerator_snd :
     (nullGenerator F W u p).2 = (F p).2 - (F p).1 • normal W u p := by
   rw [nullGenerator_def, normal_def, NormedSpace.normalize, smul_smul]
@@ -100,9 +101,8 @@ section Complete
 variable [CompleteSpace E]
 
 @[simp] theorem norm_normal : ‖normal W u p‖ = 1 := by
-  rw [normal_def, norm_normalize_eq_one_iff, ← norm_ne_zero_iff, LinearIsometryEquiv.norm_map,
-    norm_ne_zero_iff]
-  exact hd
+  rw [normal_def, norm_normalize_eq_one_iff]
+  exact (map_ne_zero_iff _ (toDual ℝ E).symm.injective).mpr hd
 
 /-- The transversal is normalized by `T u = 1`. -/
 @[simp] theorem fderivWithin_transversal : fderivWithin ℝ u W p (transversal W u p) = 1 := by
@@ -113,8 +113,8 @@ variable [CompleteSpace E]
 /-- The generator is null, including at a point of zero sound speed. -/
 theorem isNull_nullGenerator :
     (acousticalForm (innerₗ E) (F p).1 (F p).2).IsNull (nullGenerator F W u p) := by
-  refine isNull_iff.mpr ⟨?_,
-    fun h ↦ (one_ne_zero : (1 : ℝ) ≠ 0) (by simpa using congrArg Prod.fst h)⟩
+  rw [← @Prod.mk.eta _ _ (nullGenerator F W u p), nullGenerator_fst,
+    isNull_acousticalForm_mk_one_iff]
   simp [real_inner_smul_right, norm_normal hd, sq]
 
 end Complete
