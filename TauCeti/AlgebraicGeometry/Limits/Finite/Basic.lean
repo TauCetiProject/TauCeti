@@ -26,7 +26,10 @@ becomes finite over an affine-transition inverse limit becomes finite at
 a finite stage. The proof descends affineness, then finitely many integral
 generators on an affine cover of the target. This formalizes the finite-morphism
 inheritance clause of the Stacks Project, Tag 01ZO. Cofinal restriction gives the
-corresponding theorem for arbitrary small cofiltered diagrams.
+corresponding theorem for arbitrary small cofiltered diagrams
+(`CategoryTheory.Limits.IsLimit.exists_isFinite_baseChange`). For a single morphism
+`q : Y ⟶ Dᵢ`, the same says that if the base change `Y ×_{Dᵢ} S ⟶ S` is finite, then so is
+`Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_isFinite_pullback_snd`).
 -/
 
 
@@ -252,6 +255,28 @@ theorem exists_isFinite_baseChange
   refine ⟨F.obj (Opposite.op j), b ≫ a, ?_⟩
   rw [D.map_comp]
   exact (MorphismProperty.overPullbackMap_comp_iff @IsFinite (D.map b) (D.map a) f₀).mp hstage
+
+/-- A locally finite type morphism `q : Y ⟶ Dᵢ` of quasi-compact quasi-separated schemes whose base
+change `Y ×_{Dᵢ} S ⟶ S` to a cofiltered limit with affine transition maps is finite has finite
+base change `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i`. -/
+theorem exists_isFinite_pullback_snd
+    {I : Type u} [SmallCategory I] [IsCofiltered I]
+    {D : I ⥤ Scheme.{u}} [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
+    {c : Cone D} (hc : IsLimit c) {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] {Y : Scheme.{u}} (q : Y ⟶ D.obj i) [CompactSpace Y]
+    [QuasiSeparatedSpace Y] [LocallyOfFiniteType q] (hq : IsFinite (pullback.snd q (c.π.app i))) :
+    ∃ (j : I) (a : j ⟶ i), IsFinite (pullback.snd q (D.map a)) := by
+  let q₀ : Over.mk q ⟶ Over.mk (𝟙 (D.obj i)) := Over.homMk q
+  have : CompactSpace (Over.mk q).left := ‹CompactSpace Y›
+  have : QuasiSeparatedSpace (Over.mk q).left := ‹QuasiSeparatedSpace Y›
+  have : CompactSpace (Over.mk (𝟙 (D.obj i))).left := ‹CompactSpace (D.obj i)›
+  have : QuasiSeparatedSpace (Over.mk (𝟙 (D.obj i))).left := ‹QuasiSeparatedSpace (D.obj i)›
+  have : LocallyOfFiniteType q₀.left := ‹LocallyOfFiniteType q›
+  have : MorphismProperty.RespectsIso (C := Scheme.{u}) @IsFinite :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  obtain ⟨j, a, h⟩ := hc.exists_isFinite_baseChange q₀
+    ((MorphismProperty.overPullbackMap_homMk_iff @IsFinite q _).2 hq)
+  exact ⟨j, a, (MorphismProperty.overPullbackMap_homMk_iff @IsFinite q _).1 h⟩
 
 end CategoryTheory.Limits.IsLimit
 end

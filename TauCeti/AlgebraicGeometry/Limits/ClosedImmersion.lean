@@ -23,7 +23,9 @@ A finite type morphism of quasi-compact quasi-separated schemes that becomes a c
 immersion over an affine-transition inverse limit is a closed immersion at a finite stage.
 The proof combines `IsLimit.exists_isFinite_baseChange` and
 `IsLimit.exists_mono_pullbackMap`. This is the closed-immersion clause of the Stacks Project,
-Tag 01ZP.
+Tag 01ZP. For a single morphism `q : Y ⟶ Dᵢ`, it says that if `Y ×_{Dᵢ} S ⟶ S` is a closed
+immersion, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i`
+(`IsLimit.exists_isClosedImmersion_pullback_snd`).
 
 Inclusions and equalities of closed subschemes spread out in the same way. Let `X` be locally of
 finite type over a member `Dᵢ`, and `K`, `L` ideal sheaves on `X`. Inclusion `V(L) ⊆ V(K)` of the
@@ -48,6 +50,8 @@ quasi-compact quasi-separated scheme over `Dᵢ` (`IsLimit.exists_comap_mapSnd_e
 
 * `CategoryTheory.Limits.IsLimit.exists_isClosedImmersion_baseChange`: closed immersions over the
   limit are closed immersions at a finite stage.
+* `CategoryTheory.Limits.IsLimit.exists_isClosedImmersion_pullback_snd`: the same for the base
+  change `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` of a single morphism `Y ⟶ Dᵢ`.
 * `CategoryTheory.Limits.IsLimit.exists_comap_le_comap`: inclusions of finitely presented closed
   subschemes spread out.
 * `CategoryTheory.Limits.IsLimit.exists_comap_eq_comap`: equalities of finitely presented closed
@@ -98,6 +102,27 @@ theorem exists_isClosedImmersion_baseChange
     exact MorphismProperty.overPullbackMap_comp (@IsFinite) (D.map ka) (D.map a) f₀ hfinite
   · rw [he, D.map_comp]
     exact MorphismProperty.overPullbackMap_comp P (D.map kb) (D.map b) f₀ hj
+
+/-- A locally finite type morphism `q : Y ⟶ Dᵢ` of quasi-compact quasi-separated schemes whose base
+change `Y ×_{Dᵢ} S ⟶ S` to a cofiltered limit with affine transition maps is a closed immersion
+has base change `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` a closed immersion for some `j ⟶ i`. -/
+theorem exists_isClosedImmersion_pullback_snd
+    {I : Type u} [SmallCategory I] [IsCofiltered I]
+    {D : I ⥤ Scheme.{u}} [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
+    {c : Cone D} (hc : IsLimit c) {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] {Y : Scheme.{u}} (q : Y ⟶ D.obj i) [CompactSpace Y]
+    [QuasiSeparatedSpace Y] [LocallyOfFiniteType q]
+    (hq : IsClosedImmersion (pullback.snd q (c.π.app i))) :
+    ∃ (j : I) (a : j ⟶ i), IsClosedImmersion (pullback.snd q (D.map a)) := by
+  let q₀ : Over.mk q ⟶ Over.mk (𝟙 (D.obj i)) := Over.homMk q
+  have : CompactSpace (Over.mk q).left := ‹CompactSpace Y›
+  have : QuasiSeparatedSpace (Over.mk q).left := ‹QuasiSeparatedSpace Y›
+  have : CompactSpace (Over.mk (𝟙 (D.obj i))).left := ‹CompactSpace (D.obj i)›
+  have : QuasiSeparatedSpace (Over.mk (𝟙 (D.obj i))).left := ‹QuasiSeparatedSpace (D.obj i)›
+  have : LocallyOfFiniteType q₀.left := ‹LocallyOfFiniteType q›
+  obtain ⟨j, a, h⟩ := hc.exists_isClosedImmersion_baseChange q₀
+    ((MorphismProperty.overPullbackMap_homMk_iff @IsClosedImmersion q _).2 hq)
+  exact ⟨j, a, (MorphismProperty.overPullbackMap_homMk_iff @IsClosedImmersion q _).1 h⟩
 
 /-- If there is a closed immersion between the pullbacks of two schemes to a cofiltered
 limit, there is a later stage at which the base changes of the schemes admit a closed
@@ -233,42 +258,21 @@ theorem exists_comap_π_app_eq [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffi
   have : QuasiSeparatedSpace (D.obj k) := quasiSeparatedSpace_of_quasiSeparated (D.map a)
   have : CompactSpace Y := QuasiCompact.compactSpace_of_compactSpace q
   have : QuasiSeparatedSpace Y := quasiSeparatedSpace_of_quasiSeparated q
-  have : CompactSpace (Over.mk q).left := ‹CompactSpace Y›
-  have : QuasiSeparatedSpace (Over.mk q).left := ‹QuasiSeparatedSpace Y›
-  have : CompactSpace (Over.mk (𝟙 (D.obj k))).left := ‹CompactSpace (D.obj k)›
-  have : QuasiSeparatedSpace (Over.mk (𝟙 (D.obj k))).left := ‹QuasiSeparatedSpace (D.obj k)›
-  let q₀ : Over.mk q ⟶ Over.mk (𝟙 (D.obj k)) := Over.homMk q
-  have : LocallyOfFiniteType q₀.left := inferInstanceAs (LocallyOfFiniteType q)
-  -- Over `Dₗ`, the base change of `q₀` followed by the isomorphism `Dₗ ×_{Dₖ} Dₖ ≅ Dₗ` is the
-  -- second projection `Y ×_{Dₖ} Dₗ ⟶ Dₗ`.
-  have hsnd {T : Scheme.{u}} (t : T ⟶ D.obj k) :
-      ((Over.pullback t).map q₀).left ≫ pullback.snd (𝟙 _) t = pullback.snd q t := by
-    simp [q₀]
-  -- Over the limit, this projection is the closed immersion `V(J) ⟶ S`, so over some `Dₗ` the
-  -- model `Y ×_{Dₖ} Dₗ ⟶ Dₗ` is a closed immersion (Stacks 01ZP).
-  have hq : IsClosedImmersion ((Over.pullback (c.π.app k)).map q₀).left := by
-    rw [← MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion _
-      (pullback.snd (𝟙 _) (c.π.app k)), hsnd, ← hsq.isoPullback_inv_snd,
-      MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion]
+  -- Over the limit, the projection `Y ×_{Dₖ} S ⟶ S` is the closed immersion `V(J) ⟶ S`, so over
+  -- some `Dₗ` the model `Y ×_{Dₖ} Dₗ ⟶ Dₗ` is a closed immersion (Stacks 01ZP).
+  have : IsClosedImmersion (pullback.snd q (c.π.app k)) := by
+    rw [← hsq.isoPullback_inv_snd]
     infer_instance
-  obtain ⟨l, t, ht⟩ := hc.exists_isClosedImmersion_baseChange q₀ hq
-  have : IsClosedImmersion (pullback.snd q (D.map t)) := by
-    rw [← hsnd]
-    infer_instance
+  obtain ⟨l, t, _⟩ := hc.exists_isClosedImmersion_pullback_snd q ‹_›
   refine ⟨l, t ≫ a, (pullback.snd q (D.map t)).ker, ?_, ?_⟩
   · -- `V(K)` is isomorphic to `Y ×_{Dₖ} Dₗ`, a base change of `q`.
     rw [← MorphismProperty.cancel_left_of_respectsIso @LocallyOfFinitePresentation
       (pullback.snd q (D.map t)).toImage, Scheme.Hom.toImage_imageι]
     infer_instance
   · -- `V(J) ⟶ S` is the base change of `Y ×_{Dₖ} Dₗ ⟶ Dₗ` along `S ⟶ Dₗ`.
-    have hw : c.π.app l ≫ D.map t = c.π.app k := c.w t
-    have h₁ : IsPullback (pullback.lift b (J.subschemeι ≫ c.π.app l)
-        (by rw [Category.assoc, hw, hsq.w]) ≫ pullback.fst q (D.map t)) J.subschemeι q
-        (c.π.app l ≫ D.map t) := by
-      rw [pullback.lift_fst, hw]
-      exact hsq
+    have h₁ : IsPullback b J.subschemeι q (c.π.app l ≫ D.map t) := by rwa [c.w t]
     rw [← Scheme.IdealSheafData.ker_eq_comap_of_isPullback _
-      (IsPullback.of_right h₁ (pullback.lift_snd _ _ _) (.of_hasPullback _ _)).flip,
+      (h₁.of_right' (IsPullback.of_hasPullback q (D.map t))).flip,
       Scheme.IdealSheafData.ker_subschemeι]
 
 include hc in
@@ -292,16 +296,14 @@ theorem exists_comap_mapSnd_eq [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffi
   have : QuasiSeparatedSpace ((D.pullbackOver p).obj e₀) :=
     quasiSeparatedSpace_of_quasiSeparated (pullback.snd (D.map e₀.hom) p)
   obtain ⟨k, -, K, hK, hKJ⟩ := (hc.pullbackOver p).exists_comap_π_app_eq (i := e₀)
-    (J.comap (pullbackSymmetry (c.π.app i) p).hom)
+    (J.comap (pullbackSymmetry p (c.π.app i)).inv)
   refine ⟨k.left, k.hom, K.comap (pullbackSymmetry p (D.map k.hom)).hom, inferInstance, ?_⟩
   have e : pullback.mapSnd p (D.map k.hom) (c.π.app i) (c.π.app k.left) (c.w k.hom) ≫
       (pullbackSymmetry p (D.map k.hom)).hom =
         (pullbackSymmetry p (c.π.app i)).hom ≫ (c.pullbackOver p).π.app k := by
     apply pullback.hom_ext <;> simp
   rw [← Scheme.IdealSheafData.comap_comp, e, Scheme.IdealSheafData.comap_comp, hKJ,
-    ← Scheme.IdealSheafData.comap_comp]
-  convert Scheme.IdealSheafData.comap_id J
-  apply pullback.hom_ext <;> simp
+    ← Scheme.IdealSheafData.comap_comp, Iso.hom_inv_id, Scheme.IdealSheafData.comap_id]
 
 end IdealSheaf
 
