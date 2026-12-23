@@ -153,7 +153,7 @@ at `l` is nonzero, including the empty convolution. -/
 @[simp]
 theorem partialGroupMeasure_ne_zero (l i : ℕ) :
     F.partialGroupMeasure l i ≠ 0 := by
-  refine descConv_ne_zero (fun a ↦ ?_) l i
+  refine descConv_ne_zero (fun a _ _ ↦ ?_) fun _ _ _ ↦ inferInstance
   rw [← Measure.measure_univ_ne_zero, Measure.mconv_apply_univ]
   exact mul_ne_zero (Measure.measure_univ_ne_zero.2 (P.floorHeisenbergMeasureAt_ne_zero ϱ hT a))
     (Measure.measure_univ_ne_zero.2 (F.floorMeasure_ne_zero a))
@@ -161,7 +161,7 @@ theorem partialGroupMeasure_ne_zero (l i : ℕ) :
 /-- The convolution `θ_{ϱ+1} ∗ ⋯ ∗ θ_l` of the floor measures from `l` on is nonzero. -/
 @[simp]
 theorem quotientMeasureFrom_ne_zero (l : ℕ) : F.quotientMeasureFrom l ≠ 0 :=
-  descConv_ne_zero F.floorMeasure_ne_zero l _
+  descConv_ne_zero (fun a _ _ ↦ F.floorMeasure_ne_zero a) fun _ _ _ ↦ inferInstance
 
 /-- The measure of the group is nonzero. -/
 @[simp]

@@ -31,6 +31,7 @@ in ascending and in descending order of the indices.
 * `TauCeti.ascConv_one`: a single-term ascending convolution is its term, if that term is s-finite.
 * `TauCeti.ae_mem_ascConv`: concentration on a measurable submonoid.
 * `TauCeti.mconv_ascConv_comm`: commutation with a measure commuting with each factor.
+* `TauCeti.ascConv_ne_zero`: an ascending convolution of nonzero s-finite measures is nonzero.
 * `TauCeti.descConv_one`: a single-term descending convolution is its term, if that term is
   s-finite.
 * `TauCeti.descConv_add`: a descending convolution of `i + j` terms splits after the first `i`
@@ -141,6 +142,19 @@ theorem mconv_ascConv_comm {σ : ℕ → Measure M} {ρ : Measure M} [SFinite ρ
     exact ⟨by rw [ascConv_succ]; infer_instance, by
       rw [ascConv_succ, ← mconv_assoc, h_comm, mconv_assoc, h j (by omega), ← mconv_assoc]⟩
 
+/-- If each factor `σ l` with `l < j` is nonzero and s-finite, then `ascConv σ j` is nonzero: its
+total mass is the product of the total masses of its terms. -/
+theorem ascConv_ne_zero {σ : ℕ → Measure M} {j : ℕ} (hσ : ∀ l < j, σ l ≠ 0)
+    (hs : ∀ l < j, SFinite (σ l)) : ascConv σ j ≠ 0 := by
+  rw [← measure_univ_ne_zero]
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have := hs j (by omega)
+    rw [ascConv_succ, mconv_apply_univ]
+    exact mul_ne_zero (ih (fun l hl ↦ hσ l (by omega)) fun l hl ↦ hs l (by omega))
+      (measure_univ_ne_zero.2 (hσ j (by omega)))
+
 /-- A single-term descending convolution from `a` is `σ a`, if `σ a` is s-finite. -/
 theorem descConv_one (σ : ℕ → Measure M) (a : ℕ) [SFinite (σ a)] : descConv σ a 1 = σ a := by
   rw [descConv_succ, descConv_zero, dirac_one_mconv]
@@ -164,16 +178,20 @@ theorem descConv_succ' (σ : ℕ → Measure M) (a i : ℕ) [SFinite (σ (a + i)
     descConv σ a (i + 1) = σ (a + i) ∗ₘ descConv σ a i := by
   rw [descConv_add, descConv_one]
 
-/-- A descending convolution of nonzero s-finite measures is nonzero: its total mass is the
-product of the total masses of its terms. -/
-theorem descConv_ne_zero {σ : ℕ → Measure M} [∀ k, SFinite (σ k)] (hσ : ∀ k, σ k ≠ 0)
-    (a i : ℕ) : descConv σ a i ≠ 0 := by
+/-- If each factor `σ l` with `a ≤ l < a + i` is nonzero and s-finite, then `descConv σ a i` is
+nonzero: its total mass is the product of the total masses of its terms. -/
+theorem descConv_ne_zero {σ : ℕ → Measure M} {a i : ℕ}
+    (hσ : ∀ l, a ≤ l → l < a + i → σ l ≠ 0) (hs : ∀ l, a ≤ l → l < a + i → SFinite (σ l)) :
+    descConv σ a i ≠ 0 := by
   rw [← measure_univ_ne_zero]
   induction i generalizing a with
   | zero => simp
   | succ i ih =>
+    have := hs a le_rfl (by omega)
     rw [descConv_succ, mconv_apply_univ]
-    exact mul_ne_zero (ih (a + 1)) (measure_univ_ne_zero.2 (hσ a))
+    exact mul_ne_zero (ih (fun l hl hl' ↦ hσ l (by omega) (by omega))
+      fun l hl hl' ↦ hs l (by omega) (by omega))
+      (measure_univ_ne_zero.2 (hσ a le_rfl (by omega)))
 
 /-- If each factor `σ l` with `a ≤ l < a + i` is a.e. in a measurable set `C` with `1 ∈ C` and
 `C * C ⊆ C`, then `descConv σ a i` is a.e. in `C`. -/
