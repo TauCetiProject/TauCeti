@@ -31,7 +31,8 @@ For a prime `p` this pins the order down: `#A[p^∞]` is the full power of `p` d
   `TauCeti.AddCommGroup.natCard_primaryComponent_eq_of_natCard_eq`: for finite groups, `#A[n^∞]`
   only depends on `#A`.
 * `TauCeti.AddCommGroup.natCard_primaryComponent`: for a prime `p` and a finite group,
-  `#A[p^∞] = p ^ v_p(#A)`.
+  `#A[p^∞] = p ^ v_p(#A)`; `TauCeti.CommGroup.natCard_primaryComponent` is its multiplicative
+  form, for Mathlib's `CommGroup.primaryComponent`.
 * `TauCeti.AddCommGroup.natCard_dvd_of_natCard_primaryComponent_dvd` and
   `TauCeti.AddCommGroup.natCard_eq_of_natCard_primaryComponent_eq`: the converses, for finite
   groups: `#G ∣ #H` (resp. `#G = #H`) if this holds for every prime-primary component.
@@ -161,5 +162,19 @@ theorem natCard_eq_of_natCard_primaryComponent_eq {G H : Type*} [AddCommGroup G]
     (natCard_dvd_of_natCard_primaryComponent_dvd fun p hp ↦ (h p hp).symm.dvd)
 
 end AddCommGroup
+
+namespace CommGroup
+
+/-- **The order of a prime-primary component** of a finite commutative group is the corresponding
+prime-power factor of the group order: the multiplicative form of
+`TauCeti.AddCommGroup.natCard_primaryComponent`. -/
+theorem natCard_primaryComponent (G : Type*) [CommGroup G] [Finite G] {p : ℕ} (hp : p.Prime) :
+    Nat.card (CommGroup.primaryComponent G p) = p ^ (Nat.card G).factorization p := by
+  rw [Nat.card_congr (Additive.ofMul : G ≃ Additive G),
+    ← AddCommGroup.natCard_primaryComponent _ hp]
+  exact Nat.card_congr (Equiv.subtypeEquiv Additive.ofMul fun g ↦ by
+    simp [CommGroup.mem_primaryComponent, AddCommGroup.mem_primaryComponent, ← ofMul_pow])
+
+end CommGroup
 
 end TauCeti

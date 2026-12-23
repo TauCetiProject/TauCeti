@@ -57,7 +57,9 @@ the order of the narrow class group (`finrank_narrowHilbertClassField`).
 The Hilbert class field is the **maximal unramified abelian extension** of `K`: a finite abelian
 extension of `K` embeds in it exactly when it is unramified at every finite prime and at every
 infinite place (`fieldRange_le_hilbertClassField_iff`), and it is itself unramified everywhere
-(`isUnramifiedAt_hilbertClassField`, `isUnramifiedAtInfinitePlaces_hilbertClassField`). The narrow
+(`isUnramifiedAt_hilbertClassField`, `isUnramifiedAtInfinitePlaces_hilbertClassField`), and so is
+each of its subextensions (`isUnramifiedAt_intermediateField_hilbertClassField`,
+`isUnramifiedAtInfinitePlaces_intermediateField_hilbertClassField`). The narrow
 Hilbert class field is the maximal abelian extension unramified at the finite primes, the real
 places being allowed to ramify (`fieldRange_le_narrowHilbertClassField_iff`,
 `isUnramifiedAt_narrowHilbertClassField`).
@@ -493,6 +495,23 @@ theorem fieldRange_le_hilbertClassField_iff (ι : L →ₐ[K] SeparableClosure K
       (∀ w : HeightOneSpectrum (𝓞 L), Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal) ∧
         IsUnramifiedAtInfinitePlaces K L := by
   rw [← isAdmissibleModulus_iff_le_rayClassField, isAdmissibleModulus_one_iff]
+
+variable {K} in
+/-- **Subextensions of the Hilbert class field are unramified at every finite prime**: every prime
+of an intermediate field `E` of `H/K` is unramified over `𝓞 K`. -/
+theorem isUnramifiedAt_intermediateField_hilbertClassField
+    (E : IntermediateField K (hilbertClassField K)) (w : HeightOneSpectrum (𝓞 E)) :
+    Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal :=
+  ((fieldRange_le_hilbertClassField_iff ((hilbertClassField K).val.comp E.val)).1
+    (fun _ ⟨x, hx⟩ ↦ hx ▸ (x : hilbertClassField K).property)).1 w
+
+variable {K} in
+/-- **Subextensions of the Hilbert class field are unramified at the infinite places**: every real
+place of `K` stays real in an intermediate field of `H/K`. -/
+instance isUnramifiedAtInfinitePlaces_intermediateField_hilbertClassField
+    (E : IntermediateField K (hilbertClassField K)) : IsUnramifiedAtInfinitePlaces K E :=
+  ((fieldRange_le_hilbertClassField_iff ((hilbertClassField K).val.comp E.val)).1
+    (fun _ ⟨x, hx⟩ ↦ hx ▸ (x : hilbertClassField K).property)).2
 
 variable {K} in
 omit [NumberField L] in
