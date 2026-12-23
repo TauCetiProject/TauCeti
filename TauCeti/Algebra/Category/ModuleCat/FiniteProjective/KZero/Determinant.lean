@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.LocallyConstantRank
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
 public import TauCeti.LinearAlgebra.ExteriorPower.ProjectiveDeterminant.Picard
 public import TauCeti.RingTheory.PicardGroup.LocallyConstant
 import TauCeti.RingTheory.Ideal.Quotient.Operations

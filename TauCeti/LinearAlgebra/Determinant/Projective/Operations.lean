@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.LocalProperties.Submodule
 import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.LinearAlgebra.Charpoly.Comp

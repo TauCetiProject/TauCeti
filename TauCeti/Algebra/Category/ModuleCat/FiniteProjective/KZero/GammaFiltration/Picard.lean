@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Determinant
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.GammaFiltration.Basic
+import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Invertible
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.RingTheory.LambdaRing.Binomial
 import TauCeti.RingTheory.LambdaRing.Gamma.FirstQuotient
