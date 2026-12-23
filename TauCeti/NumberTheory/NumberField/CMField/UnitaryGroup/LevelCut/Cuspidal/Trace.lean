@@ -84,15 +84,15 @@ private noncomputable def lineOpenSubgroup (v : HeightOneSpectrum (𝓞 E)) (i :
     simp only [lineParahoric_def]
     exact isOpen_map_parahoricSubgroup _⟩
 
-/-- Let `K'` be a compact open subgroup whose components at `v` lie in the stabiliser `J` of the
-line of `eᵢ` modulo `v`, and let `u` be the sum of elements `r c` of the double coset of
-`diag(1, …, ϖ, …, 1)` for `J`. For `m ≠ 0`, multiply `u ^ m`, placed at `v`, by an element `b` with
-its components at `v` and `conj v` removed. On the support of the resulting test function of level
-`K'` the component at `v` has a simple zero modulo `v`. -/
+/-- Let `K` be a compact open subgroup, `J` the stabiliser of the line of `eᵢ` modulo `v` and `u`
+the sum of elements `r c` of the double coset of `diag(1, …, ϖ, …, 1)` for `J`. For `m ≠ 0`,
+multiply `u ^ m`, placed at `v`, by an element `b` with its components at `v` and `conj v` removed.
+On the support of the resulting test function of level `{k ∈ K | k_v ∈ J}` the component at `v` has
+a simple zero modulo `v`. -/
 private theorem hasSimpleZero_of_convIndicator_ne_zero {hv : v.conjPlace ≠ v}
-    {K' : OpenSubgroup (finiteAdelicUnitaryGroup E ι)} {i : ι}
-    (hK'_le : ∀ k ∈ K', proj E ι v k ∈ lineOpenSubgroup v i)
-    {hK' : IsCompact (K' : Set (finiteAdelicUnitaryGroup E ι))}
+    {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)} {i : ι}
+    {hK' : IsCompact ((K ⊓ (lineOpenSubgroup v i).comap (proj E ι v) (continuous_proj v) :
+      OpenSubgroup (finiteAdelicUnitaryGroup E ι)) : Set (finiteAdelicUnitaryGroup E ι))}
     {ϖ : v.adicCompletionIntegers E} (hϖ : Irreducible ϖ) {π : (v.adicCompletion E)ˣ}
     (hπ : (ϖ : v.adicCompletion E) = π) {κ : Type*} [Fintype κ] {r : κ → GL ι (v.adicCompletion E)}
     (hr : ∀ c, r c ∈ DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (Pi.mulSingle i π))
@@ -100,16 +100,14 @@ private theorem hasSimpleZero_of_convIndicator_ne_zero {hv : v.conjPlace ≠ v}
       (lineParahoric (v.adicCompletionIntegers E) (v.adicCompletion E) i))
     {m : ℕ} (hm : m ≠ 0) (b : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι))
     {y : finiteAdelicUnitaryGroup E ι}
-    (hy : (convIndicator ℂ K' hK' (mapDomain (ofSplitPlace E ι v hv)
+    (hy : (convIndicator ℂ _ hK' (mapDomain (ofSplitPlace E ι v hv)
         ((∑ c, MonoidAlgebra.single (r c) (1 : ℂ)) ^ m) *
       mapDomain (cut E ι {v, v.conjPlace}ᶜ (preimage_conjPlace_compl_pair v)) b)).val y ≠ 0) :
     HasSimpleZero (v.adicCompletionIntegers E)
       (proj E ι v y : Matrix ι ι (v.adicCompletion E)) := by
   classical
-  obtain ⟨y₀, hy₀, k, hk, rfl⟩ := support_convIndicator_subset _ hy
-  obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := Finset.mem_mul.1 (support_coeff_mul_subset _ _ hy₀)
-  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hy₁)
-  obtain ⟨z, -, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hy₂)
+  obtain ⟨x, hx, j, hj, hxj⟩ := proj_mem_support_mul_of_convIndicator_ne_zero hv
+    (S := {v, v.conjPlace}) (preimage_conjPlace_compl_pair v) (Set.mem_insert v _) _ b hy
   have hx' := MonoidAlgebra.support_coeff_pow_subset
     (S := DoubleCoset.doubleCoset (GeneralLinearGroup.diagonal (Pi.mulSingle i π))
       (lineParahoric (v.adicCompletionIntegers E) (v.adicCompletion E) i : Set (GL ι _))
@@ -122,8 +120,8 @@ private theorem hasSimpleZero_of_convIndicator_ne_zero {hv : v.conjPlace ≠ v}
   refine hasSimpleZero_of_mem_doubleCoset_pow_lineParahoric (i := i) (π := π)
     ((IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hϖ ▸
       Ideal.mem_span_singleton_self ϖ) hπ hm ?_
-  have h := DoubleCoset.mul_mem_doubleCoset_pow_of_mem_right hm hx' (hK'_le k hk)
-  rwa [map_mul, map_mul, proj_ofSplitPlace_self, proj_cut_of_notMem _ z (by simp), mul_one]
+  rw [← hxj]
+  exact DoubleCoset.mul_mem_doubleCoset_pow_of_mem_right hm hx' hj
 
 end Cut
 
@@ -212,8 +210,7 @@ theorem trace_eq_of_forall_hasSimpleZero (hn : 2 ≤ Fintype.card ι)
   exact h_trace K' hK' b v hv
     (h_cusp.convIndicator_mul_mapDomain_cut_pow (lineOpenSubgroup v i) (preimage_conjPlace_pair v)
       (Set.mem_insert v _) hvw (fun h ↦ hvw' (by simp [h])) h_cut hl.ne' _)
-    (fun y hy ↦ hasSimpleZero_of_convIndicator_ne_zero (K' := K') (i := i)
-      (fun k hk ↦ (OpenSubgroup.mem_inf.1 hk).2) hϖ hπ
+    (fun y hy ↦ hasSimpleZero_of_convIndicator_ne_zero (K := K) (i := i) hϖ hπ
       hr.mem_doubleCoset hm.ne' _ hy) S S' hS hS'
 
 /-- **The comparison of traces for subrepresentations.** The statement of
