@@ -180,12 +180,8 @@ example {V : Type*} [AddCommGroup V] [Module (ZMod 3) V] [Finite V] (A : Finset 
   have hx2 : x ^ 2 = (17 - √33) / 32 := by rw [hx]; linear_combination hs33 / 64
   have hx1 : 1 + x + x ^ 2 = (45 + 3 * √33) / 32 := by rw [hx2, hx]; ring
   refine A.card_le_three_mul_pow_of_one_add_add_sq_le hA hx0 ?_
-  have hy3 : (x ^ ((2 : ℝ) / 3)) ^ 3 = x ^ 2 := by
-    rw [← Real.rpow_mul_natCast hx0.le]
-    norm_num
-  -- Cubing, with `√33 ^ 2 = 33` the comparison becomes linear in `√33`.
-  refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) three_ne_zero).mp ?_
-  rw [mul_pow, hy3, hx1, hx2]
+  -- With `√33 ^ 2 = 33` the cubed comparison becomes linear in `√33`.
+  rw [hx1, hx2]
   nlinarith
 
 end TauCeti.Examples.PolynomialMethod
