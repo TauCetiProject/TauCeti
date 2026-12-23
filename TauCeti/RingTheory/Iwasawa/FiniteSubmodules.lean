@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
+public import TauCeti.RingTheory.Iwasawa.Char.Divisorial
 import TauCeti.RingTheory.RegularLocalRing.AuslanderBuchsbaum.Basic
 
 /-!
@@ -47,5 +48,16 @@ theorem hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot [IsDomain R]
   rw [← projectiveDimension_le_iff, ← ENat.WithBot.lt_add_one_iff, Nat.cast_one, one_add_one_eq_two,
     ← PowerSeries.ringKrullDim_of_isDiscreteValuationRing (R := R),
     projectiveDimension_lt_ringKrullDim_iff_forall_finite_eq_bot]
+
+/-- **Fitting ideal equals characteristic ideal over `R⟦X⟧`.** Let `R` be a discrete valuation ring
+with finite residue field, and `N` a finitely generated torsion `R⟦X⟧`-module with no nonzero
+finite submodule. Then `Fitt₀(N) = char(N)`. -/
+theorem fittingIdeal_eq_charIdeal_of_forall_finite_eq_bot [IsDomain R] [IsDiscreteValuationRing R]
+    [Finite (ResidueField R)] {N : Type u} [AddCommGroup N] [Module R⟦X⟧ N] [Module.Finite R⟦X⟧ N]
+    (hN : Module.IsTorsion R⟦X⟧ N) (h : ∀ K : Submodule R⟦X⟧ N, Finite K → K = ⊥) :
+    fittingIdeal R⟦X⟧ N 0 = charIdeal R⟦X⟧ N := by
+  rw [fittingIdeal_eq_divisorialCharIdeal hN
+    ((hasProjectiveDimensionLE_one_iff_forall_finite_eq_bot (R := R) (M := N)).mpr h),
+    divisorialCharIdeal_eq_charIdeal]
 
 end TauCeti.Iwasawa
