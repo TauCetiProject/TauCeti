@@ -18,9 +18,10 @@ symplectic complement of the corresponding orbit of `J Ω` for `N`. If `Ω` sepa
 allows us to exchange the two operators in a vector coefficient. Both test vectors
 can then range over the dense orbit `J (M′ Ω)`.
 
-For a conjugation fixing the vector and `N = M`, the inclusion at time zero gives
-`J M J = M′`. Transporting the inclusion at opposite times gives invariance under
-the modular unitaries, without any continuity assumption.
+If a unitary `V` on the target space and its inverse also carry `J M′ J⁻¹` into `N`
+by conjugation, then `V N V⁻¹ = N`. For a modular unitary group, these three inclusions
+are the transported inclusion at times zero, `t` and `-t`. Neither result requires
+`J` to be an involution or to fix the vector.
 
 ## References
 
@@ -29,7 +30,7 @@ the modular unitaries, without any continuity assumption.
 -/
 
 open StarSubalgebra
-open scoped InnerProductSpace
+open scoped ComplexStarModule InnerProductSpace
 
 namespace VonNeumannAlgebra
 
@@ -54,12 +55,14 @@ private theorem inner_conjOperator_apply_comm (M : VonNeumannAlgebra H)
     exact (inner_conj_symm _ _).symm.trans (Complex.conj_eq_iff_im.mpr h)
   have one (a : H →L[ℂ] H) (ha : a ∈ M) (s : IsSelfAdjoint a) :
       ⟪J Ω, J.conjOperator a (y (J Ω))⟫_ℂ = ⟪J Ω, y (J.conjOperator a (J Ω))⟫_ℂ := by
-    obtain ⟨b, c, hb, sb, hc, sc, rfl⟩ := exists_isSelfAdjoint_add_smul hy
+    rw [← realPart_add_I_smul_imaginaryPart y]
     simp only [add_apply, smul_apply, map_add, map_smul, inner_add_right, inner_smul_right,
-      sa a ha s b hb sb, sa a ha s c hc sc]
-  obtain ⟨a, b, ha, sa, hb, sb, rfl⟩ := exists_isSelfAdjoint_add_smul hx
+      sa a ha s _ (realPart_mem hy) (ℜ y).property,
+      sa a ha s _ (imaginaryPart_mem hy) (ℑ y).property]
+  rw [← realPart_add_I_smul_imaginaryPart x]
   simp only [map_add, map_smulₛₗ, add_apply, smul_apply, RingHom.id_apply, inner_add_right,
-    inner_smul_right, one a ha sa, one b hb sb]
+    inner_smul_right, one _ (realPart_mem hx) (ℜ x).property,
+    one _ (imaginaryPart_mem hx) (ℑ x).property]
 
 /-- If `J` takes the closed self-adjoint orbit into the symplectic complement of the
 target orbit, then `J M′ J⁻¹ ⊆ N` forces equality. Only the source vector must separate
@@ -94,45 +97,21 @@ public theorem IsSeparating.conjOperator_mem_iff (hs : M.IsSeparating Ω)
   simp only [mul_apply_eq_comp, hc'] at h
   exact h
 
-/-- Under the same orbit condition for an involutive antiunitary, the inclusion
-`U t (J M′ J) (U t)⁻¹ ⊆ N` at all times gives `J N J = M′` and invariance of `N`.
-The family only needs to start at the identity and take opposite times to inverses. -/
-public theorem IsSeparating.commutant_and_stabilizes {G : Type*} [Zero G] [Neg G]
-    {N : VonNeumannAlgebra H} {J : H ≃ₗᵢ⋆[ℂ] H} (hs : M.IsSeparating Ω)
-    (hj : Function.Involutive J)
+/-- Under the orbit and inclusion hypotheses of `IsSeparating.conjOperator_mem_iff`,
+a unitary `V` preserves `N` by conjugation if both `V` and `V⁻¹` conjugate `J M′ J⁻¹` into `N`. -/
+public theorem IsSeparating.conjStarAlgEquiv_mem_iff (hs : M.IsSeparating Ω)
     (geo : ∀ v ∈ M.selfAdjointOrbitClosure Ω, J v ∈ (N.selfAdjointOrbitClosure (J Ω)).symplComp)
-    (U : G → H ≃ₗᵢ[ℂ] H) (hzero : ∀ v, U 0 v = v)
-    (hinv : ∀ t, U (-t) = (U t).symm)
-    (ht : ∀ t y, y ∈ M.commutant → (U t).conjStarAlgEquiv (J.conjOperator y) ∈ N) :
-    (∀ y : H →L[ℂ] H, y ∈ M.commutant ↔ ∃ x ∈ N, ∀ v, y v = J (x (J v))) ∧
-    (∀ (t : G) (y : H →L[ℂ] H), y ∈ N ↔ ∃ x ∈ N, ∀ v, y v = U t (x (U (-t) v))) := by
-  have hJ : J.symm = J := LinearIsometryEquiv.ext fun v => J.symm_apply_eq.mpr (hj v).symm
-  have incl (y) (hy : y ∈ M.commutant) : J.conjOperator y ∈ N := by
-    have h0 : U 0 = .refl ℂ H := LinearIsometryEquiv.ext hzero
-    simpa only [h0, LinearIsometryEquiv.conjStarAlgEquiv_refl, StarAlgEquiv.coe_refl, id_eq]
-      using ht 0 y hy
-  have eq := hs.conjOperator_mem_iff geo incl
-  have stable (t : G) (x) (hx : x ∈ N) : (U t).conjStarAlgEquiv x ∈ N := by
-    obtain ⟨y, rfl⟩ := J.conjOperator.surjective x
-    exact ht t y ((eq y).mp hx)
-  constructor
-  · intro y
-    refine ⟨fun hy => ⟨_, incl y hy, fun v => ?_⟩, ?_⟩
-    · simp only [J.conjOperator_apply, J.symm_apply_apply, hj _]
-    · rintro ⟨x, hx, e⟩
-      apply (eq y).mp
-      have he : J.conjOperator y = x := by
-        ext v
-        simp only [J.conjOperator_apply, hJ, e, hj _]
-      rwa [he]
-  · intro t y
-    refine ⟨fun hy => ⟨_, stable (-t) y hy, fun v => ?_⟩, ?_⟩
-    · simp only [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, hinv,
-        LinearIsometryEquiv.symm_apply_apply, LinearIsometryEquiv.apply_symm_apply]
-    · rintro ⟨x, hx, e⟩
-      have he : y = (U t).conjStarAlgEquiv x := by
-        ext v
-        rw [e, hinv, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply]
-      exact he.symm ▸ stable t x hx
+    (incl : ∀ y ∈ M.commutant, J.conjOperator y ∈ N) (V : K ≃ₗᵢ[ℂ] K)
+    (hV : ∀ y ∈ M.commutant, V.conjStarAlgEquiv (J.conjOperator y) ∈ N)
+    (hinv : ∀ y ∈ M.commutant, V.symm.conjStarAlgEquiv (J.conjOperator y) ∈ N)
+    (x : K →L[ℂ] K) : V.conjStarAlgEquiv x ∈ N ↔ x ∈ N := by
+  have maps (U : K ≃ₗᵢ[ℂ] K)
+      (hU : ∀ y ∈ M.commutant, U.conjStarAlgEquiv (J.conjOperator y) ∈ N)
+      (z : K →L[ℂ] K) (hz : z ∈ N) : U.conjStarAlgEquiv z ∈ N := by
+    obtain ⟨y, rfl⟩ := J.conjOperator.surjective z
+    exact hU y ((hs.conjOperator_mem_iff geo incl y).mp hz)
+  refine ⟨fun hx => ?_, maps V hV x⟩
+  simpa only [← V.symm_conjStarAlgEquiv, StarAlgEquiv.symm_apply_apply] using
+    maps V.symm hinv _ hx
 
 end VonNeumannAlgebra
