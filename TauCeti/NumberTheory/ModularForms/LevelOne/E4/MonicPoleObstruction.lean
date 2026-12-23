@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+public import TauCeti.Analysis.Contour.Residue.Quotient
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 public import Mathlib.Analysis.Meromorphic.Order
@@ -45,22 +46,22 @@ theorem meromorphicOrderAt_E₆_div_three_mul_E₄ {z : ℍ} (hz : ModularForm.E
     UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₄) z.im_pos
   have h6 : AnalyticAt ℂ (fun w : ℂ ↦ ModularForm.E₆ (ofComplex w)) (z : ℂ) :=
     UpperHalfPlane.analyticAt_comp_ofComplex (ModularFormClass.holo ModularForm.E₆) z.im_pos
-  have h6ord : meromorphicOrderAt
-      (fun w : ℂ ↦ ModularForm.E₆ (ofComplex w)) (z : ℂ) = 0 := by
-    rw [h6.meromorphicOrderAt_eq, h6.analyticOrderAt_eq_zero.mpr]
-    · simp
-    · simpa [ofComplex_apply] using ModularForm.E₆_ne_zero_of_E₄_eq_zero hz
-  let den : ℂ → ℂ := fun w ↦ 3 * ModularForm.E₄ (ofComplex w)
-  have hden : AnalyticAt ℂ den (z : ℂ) := analyticAt_const.mul h4
-  have hdenord : meromorphicOrderAt den (z : ℂ) = 1 := by
-    rw [hden.meromorphicOrderAt_eq]
-    simp only [den]
-    rw [analyticOrderAt_fun_const_mul h4 (3 : ℂ)]
-    have h4ord : analyticOrderAt (fun w : ℂ ↦ ModularForm.E₄ (ofComplex w)) (z : ℂ) = 1 :=
-      ModularForm.analyticOrderAt_E₄_comp_ofComplex_of_eq_zero hz
-    simp [h4ord]
-  rw [fun_meromorphicOrderAt_div h6.meromorphicAt hden.meromorphicAt, h6ord, hdenord]
-  norm_num
+  have hden : AnalyticAt ℂ (fun w : ℂ ↦ 3 * ModularForm.E₄ (ofComplex w)) (z : ℂ) :=
+    analyticAt_const.mul h4
+  have h4deriv : deriv (fun w : ℂ ↦ ModularForm.E₄ (ofComplex w)) (z : ℂ) ≠ 0 := by
+    intro h
+    apply ModularForm.E₆_ne_zero_of_E₄_eq_zero hz
+    have h' : deriv (ModularForm.E₄ ∘ ofComplex) (z : ℂ) = 0 := by
+      simpa only [Function.comp_def] using h
+    have hD := congrFun Derivative.normalizedDerivOfComplex_E₄ z
+    rw [Derivative.normalizedDerivOfComplex, h', mul_zero] at hD
+    simpa [hz] using hD
+  have hd : deriv (fun w : ℂ ↦ 3 * ModularForm.E₄ (ofComplex w)) (z : ℂ) ≠ 0 := by
+    rw [deriv_const_mul _ h4.differentiableAt]
+    exact mul_ne_zero (by norm_num) h4deriv
+  exact Contour.meromorphicOrderAt_div_eq_neg_one h6
+    (by simpa [ofComplex_apply] using ModularForm.E₆_ne_zero_of_E₄_eq_zero hz)
+    hden (by simp [hz, ofComplex_apply]) hd
 
 /-- The coefficient forced by the monic first-order equation of `E₄` has a simple pole at `ρ`. -/
 @[simp] theorem meromorphicOrderAt_E₆_div_three_mul_E₄_ρ :
