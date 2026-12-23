@@ -556,7 +556,10 @@ private theorem exists_bijective_fin {Q : Subgroup G} (hQ : IsPGroup p Q) :
         MonoidAlgebra R G := (mapDomainRingHom R (Subgroup.centralizer (Q : Set G)).subtype).comp
       (Subalgebra.center R _).val.toRingHom
     have h : ∑ i, ι (b i) = 1 := by rw [← map_sum, hb.complete, map_one]
-    exact h ▸ Finset.sum_congr rfl fun i _ => idempotent_def _
+    -- `ι` is by definition the map which defines `BrauerPair.idempotent`.
+    have hι (i : Fin n) : (⟨Q, hQ, b i, hbp i⟩ : BrauerPair R G p).idempotent = ι (b i) :=
+      idempotent_def _
+    rw [Finset.sum_congr rfl fun i _ => hι i, h]
 
 /-- There are finitely many Brauer pairs with a given first component. -/
 instance finite_subgroup_eq (Q : Subgroup G) :
