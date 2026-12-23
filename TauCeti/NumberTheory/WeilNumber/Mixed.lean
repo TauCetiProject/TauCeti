@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Filtration.Basic
-public import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
+public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Polynomial.Splits
@@ -340,12 +340,9 @@ theorem sum_weightMultiset_eq_map_aroots_prod_charpoly (Ω : Type*) [Field Ω] [
     [∀ i, Module K (U i)] [∀ i, FiniteDimensional K (U i)] (G : ∀ i, End K (U i)) (s : Finset ι) :
     ∑ i ∈ s, weightMultiset q (G i) =
       ((∏ i ∈ s, (G i).charpoly).aroots Ω).map (weilWeight q) := by
-  induction s using Finset.cons_induction with
-  | empty => simp
-  | cons i s hi ih =>
-    rw [Finset.sum_cons, ih, Finset.prod_cons, aroots_mul ((G i).charpoly_monic.mul
-      (monic_prod_of_monic _ _ fun j _ ↦ (G j).charpoly_monic)).ne_zero, Multiset.map_add,
-      weightMultiset_eq_map_aroots Ω]
+  rw [aroots_def, Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun i _ ↦
+    ((G i).charpoly_monic.map _).ne_zero), Multiset.map_bind]
+  exact Finset.sum_congr rfl fun i _ ↦ weightMultiset_eq_map_aroots Ω
 
 /-- The weight multiset along a short exact sequence, which need not split, is the sum of the
 weight multisets of the two ends. -/

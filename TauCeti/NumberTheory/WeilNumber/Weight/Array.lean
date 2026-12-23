@@ -16,10 +16,13 @@ import TauCeti.Data.Finsupp.RowSymmetric
 
 Let `φ` be an endomorphism of a finite-dimensional vector space `V` preserving an increasing
 filtration `Fil : ℤ → Submodule K V`. Its *weight array* `TauCeti.weightArray q hFil hφ` is the
-finitely supported function on `ℤ × ℤ` whose value at `(i, k)` is the multiplicity of the weight `k`
-among the eigenvalues of `φ` on the graded piece `gr_i = Fil i ⧸ Fil (i - 1)`. Its row margin at `i`
-is `dim gr_i`, and, if the filtration runs from `0` to `V`, its column margin at `k` is the
-multiplicity of the weight `k` in `φ`.
+finitely supported function on `ℤ × ℤ` whose value at `(i, k)` is the multiplicity of `k` in the
+weight multiset `TauCeti.weightMultiset` of the endomorphism that `φ` induces on the graded piece
+`gr_i = Fil i ⧸ Fil (i - 1)`. If `φ` is mixed, this is the number of eigenvalues on `gr_i`, with
+multiplicity, that are Weil `q`-numbers of weight `k`. In general, an eigenvalue that is not a Weil
+number of any weight is counted with weight `0`, by the convention of `TauCeti.weilWeight`. The row
+margin at `i` is `dim gr_i`, and, if the filtration runs from `0` to `V`, the column margin at `k`
+is the multiplicity of `k` in the weight multiset of `φ`.
 
 The case of interest is the fibre at a missing place `u` of a lisse sheaf with integer weights on an
 open curve over a finite field. Here `Fil` is the weight filtration of the sheaf, `φ` a geometric
@@ -27,8 +30,8 @@ Frobenius at `u`, and `N` the local monodromy operator, which preserves `Fil`. T
 weight pattern of the sheaf at the places where it is unramified, and the column margin is the
 weight pattern of the local representation at `u`. By Deligne, `φ` is pure of weight `i` on the
 graded pieces of the monodromy filtration of `N` on `gr_i`. This makes each row of the array
-symmetric about the diagonal, `a (i, i + j) = a (i, i - j)`, since `N ^ j` identifies the graded
-pieces of degrees `j` and `-j`. Property A of Ciubotaru and Harris then compares the two margins:
+symmetric about the diagonal, `a (i, i + j) = a (i, i - j)`, since for `j ≥ 0` the power `N ^ j`
+identifies the graded pieces of degrees `j` and `-j`. Property A of Ciubotaru and Harris then compares the two margins:
 either `N` acts as zero on every `gr_i` and the margins agree, or at the greatest index where they
 differ the column margin is larger.
 
@@ -46,8 +49,8 @@ differ the column margin is larger.
 * `TauCeti.weightArray_add_eq_sub`: under purity, the rows are symmetric about the diagonal.
 * `TauCeti.support_weightArray_subset_diagonal_iff`: under purity, the array is supported on the
   diagonal exactly when `N` vanishes on every graded piece.
-* `TauCeti.forall_gradedPiece_map_eq_zero_iff_forall_finrank_eq`: under purity, `N` vanishes on
-  every graded piece exactly when the two margins agree.
+* `TauCeti.forall_gradedPiece_map_eq_zero_iff_forall_finrank_eq`: under purity, for a filtration
+  running from `0` to `V`, `N` vanishes on every graded piece exactly when the two margins agree.
 * `TauCeti.forall_gradedPiece_map_eq_zero_or_exists_finrank_lt`: otherwise there is an index at
   which `dim gr_i` is smaller than the multiplicity of the weight `i` in `φ`, and above which the
   two agree.
@@ -79,8 +82,9 @@ private theorem finite_support_weightMultiset_gradedPiece_map (q : ℝ) (hFil : 
     exact hi (by simp only [weightMultiset_of_subsingleton, map_zero])
 
 /-- The *weight array* of an endomorphism `φ` preserving an increasing filtration `Fil`: the value
-at `(i, k)` is the multiplicity of the weight `k`, relative to `q`, among the eigenvalues of the
-endomorphism of `Fil i ⧸ Fil (i - 1)` induced by `φ`. -/
+at `(i, k)` is the multiplicity of `k` in the weight multiset, relative to `q`, of the endomorphism
+of `Fil i ⧸ Fil (i - 1)` induced by `φ`. An eigenvalue that is not a Weil `q`-number of any weight is
+counted with weight `0`, as in `TauCeti.weightMultiset`; for mixed `φ` there is none. -/
 noncomputable def weightArray (q : ℝ) (hFil : Monotone Fil) (hφ : ∀ i, Fil i ≤ (Fil i).comap φ) :
     ℤ × ℤ →₀ ℕ :=
   (Finsupp.ofSupportFinite
@@ -103,8 +107,8 @@ theorem mapDomain_fst_weightArray_apply (i : ℤ) :
   rw [weightArray, Finsupp.mapDomain_fst_uncurry_apply, Finsupp.ofSupportFinite_coe,
     ← Finsupp.card_toMultiset_eq_degree, Multiset.toFinsupp_toMultiset, card_weightMultiset]
 
-/-- The column margin of the weight array at `k` is the multiplicity of the weight `k` in `φ`, for a
-filtration that runs from `0` to `V`. -/
+/-- The column margin of the weight array at `k` is the multiplicity of `k` in the weight multiset of
+`φ`, for a filtration that runs from `0` to `V`. -/
 theorem mapDomain_snd_weightArray_apply {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil b = ⊤) (k : ℤ) :
     (weightArray q hFil hφ).mapDomain Prod.snd k = (weightMultiset q φ).count k := by
   rw [weightArray, Finsupp.mapDomain_snd_uncurry,
@@ -115,9 +119,9 @@ theorem mapDomain_snd_weightArray_apply {a b : ℤ} (ha : Fil a = ⊥) (hb : Fil
     have := subsingleton_gradedPiece_of_notMem_Ioc hFil ha hb h
     simp at hi
 
-/-- The column margin of the weight array at `k` is at most the multiplicity of the weight `k` in
-`φ`, for any increasing filtration: it leaves out the weights on the subspaces below the filtration
-and on the quotients above it. -/
+/-- The column margin of the weight array at `k` is at most the multiplicity of `k` in the weight
+multiset of `φ`, for any increasing filtration: it leaves out the weights on the subspaces below the
+filtration and on the quotients above it. -/
 theorem mapDomain_snd_weightArray_apply_le (k : ℤ) :
     (weightArray q hFil hφ).mapDomain Prod.snd k ≤ (weightMultiset q φ).count k := by
   rw [weightArray, Finsupp.mapDomain_snd_uncurry, Finsupp.sum]
@@ -151,7 +155,8 @@ theorem weightArray_add_eq_sub (hFil : Monotone Fil)
     (h : ∀ i, IsGradedPure q i (End.monodromyFiltration (GradedPiece.map N hN i))
       (GradedPiece.map φ hφ i))
     (i j : ℤ) : weightArray q hFil hφ (i, i + j) = weightArray q hFil hφ (i, i - j) := by
-  simpa using (h i).count_weightMultiset_add_eq_sub (hnil i) j
+  simpa using (h i).count_weightMultiset_add_eq_sub
+    (End.isMonodromyFiltration_zero_monodromyFiltration (hnil i)) j
 
 /-- Under the purity hypothesis of `TauCeti.weightArray_add_eq_sub`, the weight array is supported
 on the diagonal exactly when `N` induces zero on every graded piece. -/
@@ -163,14 +168,15 @@ theorem support_weightArray_subset_diagonal_iff (hFil : Monotone Fil)
       ∀ i, GradedPiece.map N hN i = 0 := by
   have hrow (i : ℤ) : GradedPiece.map N hN i = 0 ↔
       ∀ k ∈ weightMultiset q (GradedPiece.map φ hφ i), k = i := by
-    rw [← (h i).isPure_iff_eq_zero (hnil i), isPure_iff_isMixed_and_weightMultiset_eq,
-      and_iff_right ((h i).isMixed_of_isNilpotent (hnil i)), Multiset.eq_replicate,
+    have hF := End.isMonodromyFiltration_zero_monodromyFiltration (hnil i)
+    rw [← (h i).isPure_iff_eq_zero hF, add_zero, isPure_iff_isMixed_and_weightMultiset_eq,
+      and_iff_right ((h i).isMixed_of_isMonodromyFiltration hF), Multiset.eq_replicate,
       and_iff_right card_weightMultiset]
   simp only [hrow, Set.subset_def, Prod.forall, Finset.mem_coe, Finsupp.mem_support_iff,
     weightArray_apply, Multiset.count_ne_zero, Set.mem_diagonal_iff]
   exact forall₂_congr fun i k ↦ imp_congr_right fun _ ↦ eq_comm
 
-/-- **Equal weight patterns force the monodromy to vanish.** Let `φ` and `N` preserve a filtration
+/-- **Equal weight patterns force the monodromy to vanish on the graded pieces.** Let `φ` and `N` preserve a filtration
 that runs from `0` to `V`, with `φ` pure of weight `i` on the graded pieces of the monodromy
 filtration of `N` on `gr_i`, for every `i`. Then `N` induces zero on every `gr_i` exactly when, for
 every `i`, the dimension of `gr_i` is the multiplicity of the weight `i` in `φ`. -/

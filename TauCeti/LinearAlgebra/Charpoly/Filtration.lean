@@ -16,13 +16,14 @@ import TauCeti.LinearAlgebra.Charpoly.Degree
 /-!
 # The characteristic polynomial of a filtered endomorphism
 
-Let `F : ℤ → Submodule K V` be an increasing filtration of a finite-dimensional vector space and
-`φ` an endomorphism of `V` preserving every step `F p`. Then `φ` induces an endomorphism
-`TauCeti.GradedPiece.map φ hφ p` of each graded piece `gr_p = F p ⧸ F (p - 1)`. If the filtration
-is finite, running from `F a = 0` to `F b = V`, the characteristic polynomial of `φ` is the product
-of the characteristic polynomials of the induced endomorphisms of the graded pieces. So the
-eigenvalues of `φ` are those of the graded pieces together, with multiplicity, whether or not the
-filtration splits.
+Let `F : ℤ → Submodule R V` be an increasing filtration of a module over a commutative ring and `φ`
+an endomorphism of `V` preserving every step `F p`. Then `φ` induces an endomorphism
+`TauCeti.GradedPiece.map φ hφ p` of each graded piece `gr_p = F p ⧸ F (p - 1)`. Suppose that the
+steps and the graded pieces are free of finite rank, as they are for a finite-dimensional vector
+space. If the filtration is finite, running from `F a = 0` to `F b = V`, the characteristic
+polynomial of `φ` is the product of the characteristic polynomials of the induced endomorphisms of
+the graded pieces. So over a field the eigenvalues of `φ` are those of the graded pieces together,
+with multiplicity, whether or not `φ` preserves a splitting of the filtration.
 
 ## Main results
 
@@ -32,7 +33,8 @@ filtration splits.
   for `a ≤ b`.
 * `LinearMap.charpoly_gradedPiece_map_dvd_charpoly`,
   `LinearMap.prod_charpoly_gradedPiece_map_dvd_charpoly`: with no condition on where the filtration
-  starts and ends, the graded pieces contribute a divisor of the characteristic polynomial of `φ`.
+  starts and ends, the graded pieces contribute a divisor of the characteristic polynomial of `φ`,
+  if the quotients by the steps are free as well.
 * `LinearMap.charpoly_eq_prod_charpoly_gradedPiece_map`: the characteristic polynomial of `φ`.
 -/
 
@@ -42,14 +44,16 @@ open TauCeti
 
 namespace LinearMap
 
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-  {F : ℤ → Submodule K V} {φ : V →ₗ[K] V}
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {F : ℤ → Submodule R V}
+  {φ : V →ₗ[R] V}
 
 /-- The characteristic polynomial of `φ` on the step `F p` of an increasing filtration is the
 product of its characteristic polynomials on `F (p - 1)` and on the graded piece
 `F p ⧸ F (p - 1)`. -/
 theorem charpoly_restrict_eq_mul_charpoly_gradedPiece_map (hF : Monotone F)
-    (hφ : ∀ p, F p ≤ (F p).comap φ) (p : ℤ) :
+    (hφ : ∀ p, F p ≤ (F p).comap φ) (p : ℤ) [Module.Free R (F (p - 1))]
+    [Module.Finite R (F (p - 1))] [Module.Free R (F p)] [Module.Finite R (F p)]
+    [Module.Free R (GradedPiece F p)] :
     (φ.restrict (hφ p)).charpoly =
       (φ.restrict (hφ (p - 1))).charpoly * (GradedPiece.map φ hφ p).charpoly := by
   refine charpoly_eq_mul_of_exact (i := Submodule.inclusion (hF (by omega)))
@@ -59,13 +63,19 @@ theorem charpoly_restrict_eq_mul_charpoly_gradedPiece_map (hF : Monotone F)
 
 /-- The characteristic polynomial of the endomorphism induced on one graded piece divides that of
 `φ`. This needs no monotonicity: `TauCeti.GradedPiece F p` is a subquotient of `V` for any `F`. -/
-theorem charpoly_gradedPiece_map_dvd_charpoly (hφ : ∀ p, F p ≤ (F p).comap φ) (p : ℤ) :
+theorem charpoly_gradedPiece_map_dvd_charpoly [Module.Free R V] [Module.Finite R V]
+    (hφ : ∀ p, F p ≤ (F p).comap φ) (p : ℤ) [Module.Free R (F p)] [Module.Finite R (F p)]
+    [Module.Free R (V ⧸ F p)] [Module.Free R (GradedPiece F p)] :
     (GradedPiece.map φ hφ p).charpoly ∣ φ.charpoly :=
   (charpoly_dvd_of_surjective_of_comp_eq_comp _ (φ.restrict (hφ p))
     ((F (p - 1)).comap (F p).subtype).mkQ (Submodule.mkQ_surjective _)
     (by ext; simp [restrict_apply])).trans
-  (charpoly_dvd_of_injective_of_comp_eq_comp _ φ (F p).subtype (F p).injective_subtype
-    (by ext; simp))
+  ⟨_, charpoly_eq_charpoly_restrict_mul_charpoly_mapQ (F p) φ (hφ p)⟩
+
+section Finite
+
+variable [∀ p, Module.Free R (F p)] [∀ p, Module.Finite R (F p)]
+  [∀ p, Module.Free R (GradedPiece F p)]
 
 /-- For steps `a ≤ b` of an increasing filtration, the characteristic polynomial of `φ` on `F b` is
 the product of its characteristic polynomials on `F a` and on the graded pieces of degrees
@@ -88,8 +98,8 @@ theorem charpoly_restrict_eq_mul_prod_charpoly_gradedPiece_map (hF : Monotone F)
 
 /-- The characteristic polynomials of the endomorphisms induced on finitely many graded pieces of an
 increasing filtration have product dividing the characteristic polynomial of `φ`. -/
-theorem prod_charpoly_gradedPiece_map_dvd_charpoly (hF : Monotone F)
-    (hφ : ∀ p, F p ≤ (F p).comap φ) (s : Finset ℤ) :
+theorem prod_charpoly_gradedPiece_map_dvd_charpoly [Module.Free R V] [Module.Finite R V]
+    [∀ p, Module.Free R (V ⧸ F p)] (hF : Monotone F) (hφ : ∀ p, F p ≤ (F p).comap φ) (s : Finset ℤ) :
     ∏ p ∈ s, (GradedPiece.map φ hφ p).charpoly ∣ φ.charpoly := by
   obtain ⟨a, ha⟩ := s.bddBelow
   obtain ⟨b, hb⟩ := s.bddAbove
@@ -106,19 +116,22 @@ theorem prod_charpoly_gradedPiece_map_dvd_charpoly (hF : Monotone F)
 /-- **The characteristic polynomial of a filtered endomorphism.** If an increasing filtration runs
 from `F a = 0` to `F b = V`, the characteristic polynomial of an endomorphism preserving it is the
 product of the characteristic polynomials of the endomorphisms induced on the graded pieces. The
-filtration need not split. -/
-theorem charpoly_eq_prod_charpoly_gradedPiece_map (hF : Monotone F)
-    (hφ : ∀ p, F p ≤ (F p).comap φ) {a b : ℤ} (ha : F a = ⊥) (hb : F b = ⊤) :
+endomorphism need not preserve a splitting of the filtration. -/
+theorem charpoly_eq_prod_charpoly_gradedPiece_map [Module.Free R V] [Module.Finite R V]
+    (hF : Monotone F) (hφ : ∀ p, F p ≤ (F p).comap φ) {a b : ℤ} (ha : F a = ⊥) (hb : F b = ⊤) :
     φ.charpoly = ∏ p ∈ Finset.Ioc a b, (GradedPiece.map φ hφ p).charpoly := by
   have : Subsingleton (F a) := Submodule.subsingleton_iff_eq_bot.2 ha
   have : Subsingleton (V ⧸ F b) := Submodule.Quotient.subsingleton_iff.2 hb
+  have : Module.Free R (V ⧸ F b) := .of_subsingleton R _
   rcases le_total a b with hab | hba
   · rw [charpoly_eq_charpoly_restrict_mul_charpoly_mapQ (F b) φ (hφ b),
       charpoly_restrict_eq_mul_prod_charpoly_gradedPiece_map hF hφ hab,
       charpoly_eq_one_of_subsingleton (φ.restrict (hφ a)),
       charpoly_eq_one_of_subsingleton ((F b).mapQ (F b) φ (hφ b)), one_mul, mul_one]
-  · have : Subsingleton V := (Submodule.subsingleton_iff K).1 <|
+  · have : Subsingleton V := (Submodule.subsingleton_iff R).1 <|
       subsingleton_of_bot_eq_top (le_bot_iff.1 (hb.ge.trans ((hF hba).trans_eq ha))).symm
     rw [Finset.Ioc_eq_empty_of_le hba, Finset.prod_empty, charpoly_eq_one_of_subsingleton]
+
+end Finite
 
 end LinearMap

@@ -75,14 +75,11 @@ theorem mapDomain_snd_apply [Fintype α] (f : α × β →₀ M) (b : β) :
 the functions `f a`. -/
 theorem mapDomain_fst_uncurry_apply (f : α →₀ β →₀ M) (a : α) :
     f.uncurry.mapDomain Prod.fst a = (f a).degree := by
-  classical
   have h : f.uncurry.mapDomain Prod.fst = f.sum fun a' g ↦ single a' g.degree := by
     rw [mapDomain, sum_uncurry_index]
     exact sum_congr fun a' _ ↦ by rw [degree_apply, single_finsetSum, sum]
-  simp only [h, sum, _root_.sum_apply, single_apply, Finset.sum_ite_eq]
-  split_ifs with ha
-  · rfl
-  · rw [notMem_support_iff.1 ha, map_zero]
+  rw [h, ← sum_mapRange_index (hf := map_zero degree) fun _ ↦ single_zero _, sum_single,
+    mapRange_apply]
 
 /-- Pushing forward the uncurried function `f.uncurry` along the second projection adds up the
 functions `f a`. -/

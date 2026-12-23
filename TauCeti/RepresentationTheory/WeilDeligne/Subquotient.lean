@@ -30,10 +30,13 @@ its monodromy, and its graded pieces are the local parameters of the pure consti
 ## Main definitions
 
 * `TauCeti.WeilDeligneParameter.subrepresentation`, with the inclusion
-  `TauCeti.WeilDeligneParameter.Hom.subtype`.
+  `TauCeti.WeilDeligneParameter.Hom.subtype`; a morphism with values in the subspace factors
+  uniquely through it (`TauCeti.WeilDeligneParameter.Hom.codRestrict`).
 * `TauCeti.WeilDeligneParameter.quotient`, with the projection
-  `TauCeti.WeilDeligneParameter.Hom.mkQ`.
-* `TauCeti.WeilDeligneParameter.gradedPiece`: the graded pieces of a stable filtration.
+  `TauCeti.WeilDeligneParameter.Hom.mkQ`; a morphism vanishing on the subspace factors uniquely
+  through it (`TauCeti.WeilDeligneParameter.Hom.liftQ`).
+* `TauCeti.WeilDeligneParameter.gradedPiece`: the graded pieces of a stable filtration, with the
+  projection `TauCeti.WeilDeligneParameter.Hom.toGradedPiece` from the step of the filtration.
 * `TauCeti.WeilDeligneParameter.isoGradedPiece`: a filtration that jumps from `0` to `V` at the step
   `i` has graded piece `D` in degree `i`.
 
@@ -49,8 +52,9 @@ noncomputable section
 
 namespace TauCeti.WeilDeligneParameter
 
-variable {E W V : Type*} [Field E] [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W]
-  [AddCommGroup V] [Module E V] {deg : W →* Multiplicative ℤ} {q : ℕ}
+variable {E W V V' : Type*} [Field E] [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W]
+  [AddCommGroup V] [Module E V] [AddCommGroup V'] [Module E V'] {deg : W →* Multiplicative ℤ}
+  {q : ℕ}
 
 /-! ### Subobjects -/
 
@@ -86,6 +90,30 @@ def Hom.subtype : Hom (D.subrepresentation p hr hN) D where
 @[simp]
 theorem Hom.subtype_apply (x : p) : Hom.subtype D p hr hN x = x :=
   (rfl)
+
+variable {D} {D' : WeilDeligneParameter E W V' deg q}
+
+/-- A morphism of parameters with values in a stable subspace, as a morphism to that subspace. -/
+def Hom.codRestrict (f : Hom D' D) (h : ∀ x, f x ∈ p) : Hom D' (D.subrepresentation p hr hN) where
+  toLinearMap := f.toLinearMap.codRestrict p h
+  isIntertwining' w := LinearMap.ext fun x ↦ Subtype.ext <| by simpa using f.map_r_apply w x
+  comp_N := LinearMap.ext fun x ↦ Subtype.ext <| by simpa using f.map_N_apply x
+
+@[simp]
+theorem Hom.coe_codRestrict_apply (f : Hom D' D) (h : ∀ x, f x ∈ p) (x : V') :
+    (f.codRestrict p hr hN h x : V) = f x :=
+  (rfl)
+
+@[simp]
+theorem Hom.subtype_comp_codRestrict (f : Hom D' D) (h : ∀ x, f x ∈ p) :
+    (Hom.subtype D p hr hN).comp (f.codRestrict p hr hN h) = f :=
+  Hom.ext (LinearMap.ext fun x ↦ by simp)
+
+/-- The factorization of a morphism of parameters through a stable subspace is unique. -/
+theorem Hom.codRestrict_unique (f : Hom D' D) (h : ∀ x, f x ∈ p)
+    (g : Hom D' (D.subrepresentation p hr hN)) (hg : (Hom.subtype D p hr hN).comp g = f) :
+    g = f.codRestrict p hr hN h :=
+  Hom.ext (LinearMap.ext fun x ↦ Subtype.ext <| by simp [← hg])
 
 end Sub
 
@@ -126,6 +154,32 @@ def Hom.mkQ : Hom D (D.quotient p hr hN) where
 theorem Hom.mkQ_apply (x : V) : Hom.mkQ D p hr hN x = Submodule.Quotient.mk x :=
   (rfl)
 
+variable {D} {D' : WeilDeligneParameter E W V' deg q}
+
+/-- The morphism of parameters that a morphism vanishing on a stable subspace induces on the
+quotient. -/
+def Hom.liftQ (f : Hom D D') (h : ∀ x ∈ p, f x = 0) : Hom (D.quotient p hr hN) D' where
+  toLinearMap := p.liftQ f.toLinearMap fun x hx ↦ LinearMap.mem_ker.2 (h x hx)
+  isIntertwining' w := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simpa using f.map_r_apply w x
+  comp_N := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simpa using f.map_N_apply x
+
+@[simp]
+theorem Hom.liftQ_mk (f : Hom D D') (h : ∀ x ∈ p, f x = 0) (x : V) :
+    f.liftQ p hr hN h (Submodule.Quotient.mk x) = f x :=
+  (rfl)
+
+@[simp]
+theorem Hom.liftQ_comp_mkQ (f : Hom D D') (h : ∀ x ∈ p, f x = 0) :
+    (f.liftQ p hr hN h).comp (Hom.mkQ D p hr hN) = f :=
+  Hom.ext (LinearMap.ext fun x ↦ by simp)
+
+/-- The factorization of a morphism of parameters through the quotient by a stable subspace is
+unique. -/
+theorem Hom.liftQ_unique (f : Hom D D') (h : ∀ x ∈ p, f x = 0) (g : Hom (D.quotient p hr hN) D')
+    (hg : g.comp (Hom.mkQ D p hr hN) = f) : g = f.liftQ p hr hN h :=
+  Hom.ext (Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp [← hg])
+
 end Quotient
 
 /-! ### Graded pieces -/
@@ -154,44 +208,41 @@ theorem gradedPiece_N : (D.gradedPiece Fil hr hN i).N = GradedPiece.map D.N hN i
   -- As in `gradedPiece_r_apply`, both sides are the class of `N x`.
   Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp [gradedPiece]; rfl
 
-variable {Fil i}
+/-- The projection of the step `Fil i` of a stable filtration onto the graded piece of degree `i`, as
+a morphism of parameters. -/
+def Hom.toGradedPiece : Hom (D.subrepresentation (Fil i) (fun w ↦ hr w i) (hN i))
+    (D.gradedPiece Fil hr hN i) :=
+  Hom.mkQ _ _ _ _
 
-/-- If a stable filtration is everything at the step `i`, a parameter maps onto its graded piece of
-degree `i`. -/
-def Hom.toGradedPiece (h : Fil i = ⊤) : Hom D (D.gradedPiece Fil hr hN i) where
-  toLinearMap := ((Fil (i - 1)).comap (Fil i).subtype).mkQ ∘ₗ
-    LinearMap.id.codRestrict (Fil i) fun _ ↦ h ▸ Submodule.mem_top
-  -- After `simp`, both sides are the class of the same vector of `V`, seen in `Fil i`.
-  isIntertwining' _ := LinearMap.ext fun _ ↦ by simp; rfl
-  comp_N := LinearMap.ext fun _ ↦ by simp; rfl
-
-/-- The map onto the graded piece sends a vector to its class. -/
+/-- The projection onto the graded piece sends a vector to its class. -/
 @[simp]
-theorem Hom.toGradedPiece_apply (h : Fil i = ⊤) (v : V) :
-    Hom.toGradedPiece D hr hN h v = Submodule.Quotient.mk ⟨v, h ▸ Submodule.mem_top⟩ :=
+theorem Hom.toGradedPiece_apply (x : Fil i) :
+    Hom.toGradedPiece D Fil hr hN i x = Submodule.Quotient.mk x :=
   (rfl)
 
-/-- If a stable filtration jumps from `0` to `V` at the step `i`, the map onto the graded piece of
-degree `i` is bijective. -/
-theorem Hom.toGradedPiece_bijective (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) :
-    Function.Bijective (Hom.toGradedPiece D hr hN h₁) := by
-  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun z ↦ ?_⟩
-  · rwa [Hom.toGradedPiece_apply, Submodule.Subquotient.mk_eq_zero_iff, h₀,
-      Submodule.mem_bot] at hx
-  · induction z using Submodule.Quotient.induction_on with | _ y
-    exact ⟨y, Hom.toGradedPiece_apply D hr hN h₁ y⟩
+variable {Fil i}
 
 /-- If a stable filtration jumps from `0` to `V` at the step `i`, the graded piece of degree `i` of
 a parameter `D` on `V` is `D` itself. -/
 def isoGradedPiece (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) :
     Iso D (D.gradedPiece Fil hr hN i) :=
-  .ofBijective (Hom.toGradedPiece D hr hN h₁) (Hom.toGradedPiece_bijective D hr hN h₀ h₁)
+  .ofBijective ((Hom.toGradedPiece D Fil hr hN i).comp
+      ((Hom.id D).codRestrict (Fil i) _ _ fun _ ↦ h₁ ▸ Submodule.mem_top)) <| by
+    have hbot : (Fil (i - 1)).comap (Fil i).subtype = ⊥ := by
+      rw [h₀, Submodule.comap_bot, Submodule.ker_subtype]
+    convert ((Submodule.quotEquivOfEqBot _ hbot).trans (LinearEquiv.ofTop _ h₁)).symm.bijective
+      using 1
+    ext v
+    simp only [Hom.comp_apply, Hom.toGradedPiece_apply, LinearEquiv.trans_symm,
+      LinearEquiv.trans_apply, Submodule.quotEquivOfEqBot_symm_apply]
+    exact congrArg _ (Subtype.ext (by simp))
 
 /-- The isomorphism `isoGradedPiece` sends a vector to its class. -/
 @[simp]
 theorem isoGradedPiece_apply (h₀ : Fil (i - 1) = ⊥) (h₁ : Fil i = ⊤) (v : V) :
     D.isoGradedPiece hr hN h₀ h₁ v = Submodule.Quotient.mk ⟨v, h₁ ▸ Submodule.mem_top⟩ := by
-  rw [isoGradedPiece, Iso.coe_ofBijective, Hom.toGradedPiece_apply]
+  rw [isoGradedPiece, Iso.coe_ofBijective, Hom.comp_apply, Hom.toGradedPiece_apply]
+  exact congrArg _ (Subtype.ext (by simp))
 
 end GradedPiece
 

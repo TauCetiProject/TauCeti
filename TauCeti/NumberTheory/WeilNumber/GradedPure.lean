@@ -49,12 +49,13 @@ the graded pieces of the monodromy filtration.
   degree `0`, purity on the graded pieces is purity.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
-* `TauCeti.IsGradedPure.count_weightMultiset_add`: the multiplicity of the weight `w + p` is the
-  dimension of the graded piece of degree `p`.
-* `TauCeti.IsGradedPure.count_weightMultiset_add_eq_sub`: for the monodromy filtration, the weights
-  `w + j` and `w - j` have the same multiplicity.
+* `TauCeti.IsGradedPure.count_weightMultiset_add`: for an increasing filtration running from `0` to
+  everything, the multiplicity of the weight `w + p` is the dimension of the graded piece of
+  degree `p`.
+* `TauCeti.IsGradedPure.count_weightMultiset_add_eq_sub`: for a monodromy filtration centred at `c`,
+  the weights `w + c + j` and `w + c - j` have the same multiplicity.
 * `TauCeti.IsGradedPure.isPure_iff_eq_zero`: an endomorphism pure of weight `w` on the graded pieces
-  of the monodromy filtration of `N` is pure of weight `w` exactly when `N = 0`.
+  of a monodromy filtration of `N` centred at `c` is pure of weight `w + c` exactly when `N = 0`.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
   linear equivalence carrying the filtration along.
 * `TauCeti.isGradedPure_prodMap_iff`: a product of endomorphisms is pure on the graded pieces of
@@ -171,55 +172,57 @@ theorem IsGradedPure.count_weightMultiset_add (h : IsGradedPure q w F φ) (hF : 
   have := subsingleton_gradedPiece_of_notMem_Ioc hF ha hb hp
   exact finrank_zero_of_subsingleton.symm
 
-variable {N : End K V}
+variable {N : End K V} {c : ℤ}
 
-/-- An endomorphism pure on the graded pieces of the monodromy filtration of a nilpotent `N` is
-mixed. -/
-theorem IsGradedPure.isMixed_of_isNilpotent (h : IsGradedPure q w N.monodromyFiltration φ)
-    (hN : IsNilpotent N) : IsMixed q φ :=
-  have hF := Module.End.isMonodromyFiltration_zero_monodromyFiltration hN
+/-- An endomorphism pure on the graded pieces of a monodromy filtration is mixed. -/
+theorem IsGradedPure.isMixed_of_isMonodromyFiltration (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) : IsMixed q φ :=
   h.isMixed hF.monotone hF.exists_eq_bot.choose_spec hF.exists_eq_top.choose_spec
 
-/-- For a nilpotent `N`, if `φ` is pure of weight `w` on the graded pieces `gr_p` of the monodromy
-filtration of `N`, the multiplicity of `w + p` among the weights of `φ` is the dimension of
-`gr_p`. -/
-theorem IsGradedPure.count_weightMultiset_add_of_isNilpotent
-    (h : IsGradedPure q w N.monodromyFiltration φ) (hN : IsNilpotent N) (p : ℤ) :
-    (weightMultiset q φ).count (w + p) = finrank K (GradedPiece N.monodromyFiltration p) := by
-  have hF := Module.End.isMonodromyFiltration_zero_monodromyFiltration hN
-  exact h.count_weightMultiset_add hF.monotone hF.exists_eq_bot.choose_spec
+/-- If `φ` is pure of weight `w` on the graded pieces `gr_p` of a monodromy filtration, the
+multiplicity of `w + p` among the weights of `φ` is the dimension of `gr_p`. -/
+theorem IsGradedPure.count_weightMultiset_add_of_isMonodromyFiltration (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) (p : ℤ) :
+    (weightMultiset q φ).count (w + p) = finrank K (GradedPiece F p) :=
+  h.count_weightMultiset_add hF.monotone hF.exists_eq_bot.choose_spec
     hF.exists_eq_top.choose_spec p
 
-/-- **Symmetry of the weights about the weight of a pure object.** If `φ` is pure of weight `w` on
-the graded pieces of the monodromy filtration of a nilpotent `N`, the weights `w + j` and `w - j` of
-`φ` have the same multiplicity: `N ^ j` identifies the graded pieces of degrees `j` and `-j`. -/
-theorem IsGradedPure.count_weightMultiset_add_eq_sub
-    (h : IsGradedPure q w N.monodromyFiltration φ) (hN : IsNilpotent N) (j : ℤ) :
-    (weightMultiset q φ).count (w + j) = (weightMultiset q φ).count (w - j) := by
-  have hF := Module.End.isMonodromyFiltration_zero_monodromyFiltration hN
-  rw [sub_eq_add_neg, h.count_weightMultiset_add_of_isNilpotent hN,
-    h.count_weightMultiset_add_of_isNilpotent hN,
-    hF.finrank_gradedPiece_eq_of_add_eq (b := -j) (by simp)]
+/-- **Symmetry of the weights.** If `φ` is pure of weight `w` on the graded pieces of a monodromy
+filtration of `N` centred at `c`, the weights `w + c + j` and `w + c - j` of `φ` have the same
+multiplicity: for `j ≥ 0`, `N ^ j` induces an isomorphism from the graded piece of degree `c + j`
+to that of degree `c - j`. -/
+theorem IsGradedPure.count_weightMultiset_add_eq_sub (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) (j : ℤ) :
+    (weightMultiset q φ).count (w + c + j) = (weightMultiset q φ).count (w + c - j) := by
+  rw [add_assoc, add_sub_assoc, h.count_weightMultiset_add_of_isMonodromyFiltration hF,
+    h.count_weightMultiset_add_of_isMonodromyFiltration hF,
+    hF.finrank_gradedPiece_eq_of_add_eq (b := c - j) (by ring)]
 
-/-- **Purity detects vanishing monodromy.** If `φ` is pure of weight `w` on the graded pieces of the
-monodromy filtration of a nilpotent `N`, then `φ` itself is pure of weight `w` exactly when
+/-- **Purity detects vanishing monodromy.** If `φ` is pure of weight `w` on the graded pieces of a
+monodromy filtration of `N` centred at `c`, then `φ` itself is pure of weight `w + c` exactly when
 `N = 0`. -/
-theorem IsGradedPure.isPure_iff_eq_zero (h : IsGradedPure q w N.monodromyFiltration φ)
-    (hN : IsNilpotent N) : IsPure q w φ ↔ N = 0 := by
+theorem IsGradedPure.isPure_iff_eq_zero (h : IsGradedPure q w F φ)
+    (hF : N.IsMonodromyFiltration c F) : IsPure q (w + c) φ ↔ N = 0 := by
+  have hgr (p : ℤ) := h.count_weightMultiset_add_of_isMonodromyFiltration hF p
   refine ⟨fun hφ ↦ ?_, ?_⟩
-  · have hF := Module.End.isMonodromyFiltration_zero_monodromyFiltration hN
-    -- Only `gr₀` is nonzero, so the filtration jumps from `⊥` to `⊤` at `0`; and `N` lowers it.
-    have hgr (p : ℤ) (hp : p ≠ 0) : finrank K (GradedPiece N.monodromyFiltration p) = 0 := by
-      rw [← h.count_weightMultiset_add_of_isNilpotent hN, hφ.weightMultiset_eq,
-        Multiset.count_replicate, ite_eq_right (by simpa using hp)]
+  · -- Only `gr_c` is nonzero, so the filtration jumps from `⊥` to `⊤` at `c`; and `N` lowers it.
     obtain ⟨hbot, htop⟩ := hF.eq_bot_and_eq_top_of_le fun p hp ↦
-      Submodule.Subquotient.subsingleton_iff.1 (finrank_zero_iff.1 (hgr p hp))
+      Submodule.Subquotient.subsingleton_iff.1 <| finrank_zero_iff.1 <| by
+        rw [← hgr, hφ.weightMultiset_eq, Multiset.count_replicate, ite_eq_right (by simpa using hp.symm)]
     rw [← LinearMap.range_eq_bot, LinearMap.range_eq_map, ← htop, eq_bot_iff, ← hbot]
-    exact (hF.map_le 0).trans (hF.monotone (by omega))
+    exact (hF.map_le c).trans (hF.monotone (by omega))
   · rintro rfl
-    exact (isGradedPure_iff_isPure_of_eq_bot_of_eq_top
-      (fun _ ↦ Module.End.monodromyFiltration_zero_eq_bot_of_neg)
-      (fun _ ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg)).1 h
+    -- The filtration jumps from `⊥` to `⊤` at `c`, so `w + c` is the only weight of `φ`.
+    obtain rfl := (Module.End.isMonodromyFiltration_iff .zero).1 hF
+    refine isPure_iff_isMixed_and_weightMultiset_eq.2
+      ⟨h.isMixed_of_isMonodromyFiltration hF, Multiset.eq_replicate.2
+        ⟨card_weightMultiset, fun k hk ↦ ?_⟩⟩
+    by_contra hne
+    refine (Multiset.count_pos.2 hk).ne' ?_
+    rw [← add_sub_cancel w k, hgr, finrank_zero_iff, Submodule.Subquotient.subsingleton_iff]
+    rcases lt_or_gt_of_ne (show k - w ≠ c by omega) with hlt | hlt
+    · exact (Module.End.monodromyFiltration_zero_eq_bot_of_neg (by omega)).trans_le bot_le
+    · exact le_top.trans_eq (Module.End.monodromyFiltration_zero_eq_top_of_nonneg (by omega)).symm
 
 end Weights
 

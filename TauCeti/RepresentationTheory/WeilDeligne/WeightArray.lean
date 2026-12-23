@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.WeilNumber.WeightArray
+public import TauCeti.NumberTheory.WeilNumber.Weight.Array
 public import TauCeti.RepresentationTheory.WeilDeligne.Pure
 public import TauCeti.RepresentationTheory.WeilDeligne.Subquotient
 import TauCeti.RepresentationTheory.WeilDeligne.Special
@@ -33,9 +33,9 @@ is smaller than the multiplicity of the Frobenius weight `i₀`.
   terms of the maps induced by `r(Φ)` and `N`.
 * `TauCeti.WeilDeligneParameter.weightArray_r_add_eq_sub`: the rows of the weight array of a
   geometric Frobenius lift are symmetric about the diagonal.
-* `TauCeti.WeilDeligneParameter.forall_gradedPiece_N_eq_zero_iff_forall_finrank_eq`: the monodromy
-  of every graded piece vanishes exactly when the dimensions of the graded pieces are the
-  multiplicities of the Frobenius weights.
+* `TauCeti.WeilDeligneParameter.forall_gradedPiece_N_eq_zero_iff_forall_finrank_eq`: for a
+  filtration running from `0` to `V`, the monodromy of every graded piece vanishes exactly when the
+  dimensions of the graded pieces are the multiplicities of the Frobenius weights.
 * `TauCeti.WeilDeligneParameter.forall_gradedPiece_N_eq_zero_or_exists_finrank_lt`: the comparison
   of the two margins otherwise.
 
@@ -82,8 +82,8 @@ theorem weightArray_r_add_eq_sub (hFil : Monotone Fil)
   weightArray_add_eq_sub hFil (GradedPiece.isNilpotent_map D.isNilpotent_N hN)
     (fun i ↦ (h i).isGradedPure_gradedPiece_map hΦ) i j
 
-/-- **Equal weight patterns force the local monodromy to vanish.** Let the graded pieces of a
-filtration of `D` running from `0` to `V` be pure of weight equal to their degree, and let `Φ` be a
+/-- **Equal weight patterns force the monodromy to vanish on the graded pieces.** Let the graded
+pieces of an increasing filtration of `D` running from `0` to `V` be pure of weight equal to their degree, and let `Φ` be a
 geometric Frobenius lift. The monodromy of every graded piece is zero exactly when, for every `i`,
 the dimension of the graded piece of degree `i` is the multiplicity of the weight `i` in `r(Φ)`. -/
 theorem forall_gradedPiece_N_eq_zero_iff_forall_finrank_eq (hFil : Monotone Fil) {a b : ℤ}
