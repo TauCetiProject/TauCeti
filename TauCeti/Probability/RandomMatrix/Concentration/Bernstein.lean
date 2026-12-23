@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Probability.RandomMatrix.Concentration.LaplaceTransform
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.Order
 import TauCeti.Analysis.Matrix.Exponential.Trace
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Resolvent.HermitianDilation
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -27,9 +27,11 @@ of Tropp bounds the largest eigenvalue of the sum:
 
 `P(λ_max(∑ₖ Xₖ) ≥ t) ≤ d exp (-t² / (2 (σ² + b t / 3)))` for `t ≥ 0`.
 
-Applied to `Xₖ` and `-Xₖ` when `‖Xₖ‖ ≤ L`, it bounds the Euclidean operator norm:
+When `‖Xₖ‖ ≤ L`, the Euclidean operator norm satisfies:
 
 `P(‖∑ₖ Xₖ‖ ≥ t) ≤ 2 d exp (-t² / (2 (v + L t / 3)))` with `v = ‖∑ₖ E Xₖ²‖`.
+
+This is the Hermitian case of the rectangular inequality below.
 
 For independent random `d₁ × d₂` matrices `Zₖ` with mean zero and `‖Zₖ‖ ≤ L`, the Hermitian
 dilations `[[0, Zₖᴴ], [Zₖ, 0]]` are Hermitian of size `d₁ + d₂`, their squares are block diagonal
@@ -137,7 +139,7 @@ theorem cfc_log_integral_exp_smul_le_smul [IsProbabilityMeasure μ] (hXm : AEStr
       smul_zero, add_zero, probReal_univ, one_smul] at hle
   have hpos : IsStrictlyPositive (∫ ω, NormedSpace.exp (θ • X ω) ∂μ) := by
     rw [Matrix.isStrictlyPositive_iff_posDef]
-    simpa using Matrix.PosDef.one.add_posSemidef (Matrix.le_iff.1 hone)
+    exact Matrix.PosDef.one.of_le hone
   refine (TauCeti.cfc_log_le_sub_one _ hpos).trans ?_
   rw [sub_le_iff_le_add']
   exact integral_exp_smul_le_one_add_smul hXm hX hX2 hmean hXb hθ hθb
@@ -241,59 +243,6 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_bernstein (hind : iIndepFun X 
     hXb hθ hθb hσ t).trans_eq ?_
   ring_nf
 
-/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.4 applied to `±Xᵢ`). Let
-`Xᵢ` be independent random `d × d` matrices, for `i ∈ s` Hermitian with mean zero and `‖Xᵢ‖ ≤ L`
-almost surely, and let `v = ‖∑ᵢ E Xᵢ²‖` over `s`. Then for `t > 0` the Euclidean operator norm of
-`∑ᵢ Xᵢ` over `s` is at least `t` with probability at most `2 d exp (-t² / (2 (v + L t / 3)))`. -/
-theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
-    (s : Finset ι) (hXm : ∀ i ∈ s, AEMeasurable (X i) μ)
-    (hX : ∀ i ∈ s, ∀ᵐ ω ∂μ, (X i ω).IsHermitian) (hmean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0) {L : ℝ}
-    (hXL : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖X i ω‖ ≤ L) {t : ℝ} (ht : 0 < t) :
-    μ.real {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤
-      2 * Fintype.card n * Real.exp (-t ^ 2 /
-        (2 * (‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ + L * t / 3))) := by
-  have := hind.isProbabilityMeasure
-  have hX2 (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ X i ω * X i ω) μ :=
-    (Integrable.of_bound (hXm i hi).aestronglyMeasurable L (hXL i hi)).bdd_mul
-      (hXm i hi).aestronglyMeasurable (hXL i hi)
-  -- Every eigenvalue is at most the operator norm, hence at most `L`.
-  have hspec {Y : Ω → Matrix n n ℂ} (hY : ∀ᵐ ω ∂μ, ‖Y ω‖ ≤ L) :
-      ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (Y ω), x ≤ L :=
-    hY.mono fun ω hω x hx ↦ (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hω)
-  have hXb (i : ι) (hi : i ∈ s) : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ L := hspec (hXL i hi)
-  -- The second moment is at most its norm times the identity.
-  have hV : IsSelfAdjoint (∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ) :=
-    isSelfAdjoint_sum s fun i hi ↦ IsSelfAdjoint.of_nonneg
-      (MeasureTheory.integral_mul_self_nonneg (hX i hi))
-  have hσ : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤
-      ‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ • (1 : Matrix n n ℂ) := hV.le_norm_smul_one
-  -- The same hypotheses hold for `-Xᵢ`.
-  have hneg : iIndepFun (fun i ω ↦ -X i ω) μ := hind.comp (fun _ A ↦ -A) fun _ ↦ measurable_neg
-  have hσ' : ∑ i ∈ s, ∫ ω, -X i ω * -X i ω ∂μ ≤
-      ‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ • (1 : Matrix n n ℂ) := by simpa only [neg_mul_neg]
-  have h₁ := hind.measureReal_exists_le_mem_spectrum_sum_le_bernstein s hXm hX hX2 hmean hXb hσ
-    ht.le
-  have h₂ := hneg.measureReal_exists_le_mem_spectrum_sum_le_bernstein s
-    (fun i hi ↦ (hXm i hi).neg) (fun i hi ↦ (hX i hi).mono fun ω hω ↦ hω.neg)
-    (fun i hi ↦ by simpa only [neg_mul_neg] using hX2 i hi)
-    (fun i hi ↦ by rw [integral_neg, hmean i hi, neg_zero])
-    (fun i hi ↦ hspec ((hXL i hi).mono fun ω hω ↦ by rwa [norm_neg])) hσ' ht.le
-  have hsub : {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤ᵐ[μ]
-      {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ∪
-        {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, -X i ω), t ≤ x} := by
-    filter_upwards [(Filter.eventually_all_finset s).2 hX] with ω hω hmem
-    have hH : (∑ i ∈ s, X i ω).IsHermitian :=
-      Matrix.isHermitian_iff_isSelfAdjoint.2
-        (isSelfAdjoint_sum s fun i hi ↦ (hω i hi).isSelfAdjoint)
-    have h := hH.exists_le_mem_spectrum_or_of_le_norm ht hmem
-    rw [← Finset.sum_neg_distrib] at h
-    exact h
-  calc μ.real {ω | t ≤ ‖∑ i ∈ s, X i ω‖}
-      ≤ μ.real ({ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ∪
-          {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, -X i ω), t ≤ x}) :=
-        ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)
-    _ ≤ _ := (measureReal_union_le _ _).trans (by linarith)
-
 open scoped Matrix in
 /-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of bounded random
 rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
@@ -386,11 +335,33 @@ theorem measureReal_le_norm_sum_le_bernstein_rectangular {m : Type*} [Fintype m]
   rw [Set.mem_ofPred_eq, hsum]
   exact Matrix.exists_le_mem_spectrum_fromBlocks_zero_conjTranspose_of_le_norm _ ht hω
 
+open scoped Matrix in
+/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.6 for Hermitian matrices). Let
+`Xᵢ` be independent random `d × d` matrices, for `i ∈ s` Hermitian with mean zero and `‖Xᵢ‖ ≤ L`
+almost surely, and let `v = ‖∑ᵢ E Xᵢ²‖` over `s`. Then for `t > 0` the Euclidean operator norm of
+`∑ᵢ Xᵢ` over `s` is at least `t` with probability at most `2 d exp (-t² / (2 (v + L t / 3)))`. -/
+theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
+    (s : Finset ι) (hXm : ∀ i ∈ s, AEMeasurable (X i) μ)
+    (hX : ∀ i ∈ s, ∀ᵐ ω ∂μ, (X i ω).IsHermitian) (hmean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0) {L : ℝ}
+    (hXL : ∀ i ∈ s, ∀ᵐ ω ∂μ, ‖X i ω‖ ≤ L) {t : ℝ} (ht : 0 < t) :
+    μ.real {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤
+      2 * Fintype.card n * Real.exp (-t ^ 2 /
+        (2 * (‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ + L * t / 3))) := by
+  -- This is the rectangular inequality: for Hermitian `Xᵢ` both Gram moments are `E Xᵢ²`.
+  have h := hind.measureReal_le_norm_sum_le_bernstein_rectangular s hXm hmean hXL ht
+  have h₁ : ∑ i ∈ s, ∫ ω, X i ω * (X i ω)ᴴ ∂μ = ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ :=
+    Finset.sum_congr rfl fun i hi ↦ integral_congr_ae <| (hX i hi).mono fun ω hω ↦ by
+      simp only [hω.eq]
+  have h₂ : ∑ i ∈ s, ∫ ω, (X i ω)ᴴ * X i ω ∂μ = ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ :=
+    Finset.sum_congr rfl fun i hi ↦ integral_congr_ae <| (hX i hi).mono fun ω hω ↦ by
+      simp only [hω.eq]
+  rwa [h₁, h₂, max_self, ← two_mul] at h
+
 end ProbabilityTheory.iIndepFun
 
 namespace MeasureTheory.Measure
 
-/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.4 applied to `±Xₖ`), with
+/-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.6 for Hermitian matrices), with
 entrywise expectations. For independent measurable random Hermitian `d × d` matrices `Xₖ` with
 entrywise mean zero and `‖Xₖ‖ ≤ L` everywhere, and `v = ‖∑ₖ E Xₖ²‖`, the Euclidean operator norm of
 `∑ₖ Xₖ` is at least `t > 0` with probability at most `2 d exp (-(t² / 2) / (v + L t / 3))`. -/
