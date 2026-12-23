@@ -180,7 +180,7 @@ theorem _root_.ContRepresentation.norm_integratedOperatorL1_le {C : ℝ} (hC : �
     (f : G →₁[μ] 𝕜) :
     ‖π.integratedOperatorL1 hcont hbdd μ f‖ ≤ C * ‖f‖ := by
   rw [ContRepresentation.integratedOperatorL1]
-  exact TauCeti.norm_weightedStrongIntegralL1_le _ _ _
+  exact TauCeti.norm_weightedStrongIntegralL1_apply_le _ _ _
     ((norm_nonneg _).trans (hC (.ofAdd 0)))
     (fun v ↦ .of_forall fun g ↦ (π _).le_of_opNorm_le (hC (.ofAdd g)) v) f
 

@@ -173,7 +173,7 @@ theorem convolutionL_toL1 {h : G → 𝕜} (hh : Integrable h μ) (f : Lp E p μ
 /-- Convolution has operator norm at most one as a bilinear map. -/
 theorem norm_convolutionL_le : ‖convolutionL (𝕜 := 𝕜) (E := E) μ p hp‖ ≤ 1 := by
   rw [convolutionL]
-  exact opNorm_weightedStrongIntegralL1_le (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
+  exact norm_weightedStrongIntegralL1_le (𝕜 := 𝕜) (E := Lp E p μ) (F := Lp E p μ)
     _ μ _ zero_le_one (leftTranslation_bound (𝕜 := 𝕜) (E := E))
 
 /-- **Young's inequality** for an `L¹` kernel: `‖h ⋆ f‖_p ≤ ‖h‖₁ ‖f‖_p`. -/
