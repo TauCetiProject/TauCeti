@@ -45,6 +45,8 @@ Let `V`, `W`, `X` be oriented real inner product spaces of the same finite dimen
   distortion `1` changes neither distortion.
 * `Orientation.outerDistortion_le_ofReal_iff`, `Orientation.innerDistortion_le_iff`: the
   distortion inequalities `‖A‖ⁿ ≤ K J(A)` and `J(A) ≤ K ℓ(A)ⁿ`.
+* `Orientation.innerDistortion_le_iff_forall_mul_norm_pow_le`: the second inequality tested on
+  vectors, `J(A) ‖v‖ⁿ ≤ K ‖A v‖ⁿ`.
 * `Orientation.ofReal_innerDistortion_le_outerDistortion_pow`,
   `Orientation.outerDistortion_le_ofReal_innerDistortion_pow`: `q_I ≤ q_Oⁿ⁻¹` and `q_O ≤ q_Iⁿ⁻¹`.
 * `Orientation.outerDistortion_eq_ofReal_innerDistortion_of_fin_two`: `q_O = q_I` in dimension `2`.
@@ -275,6 +277,28 @@ theorem innerDistortion_le_iff {K : ℝ} (hK : 0 ≤ K) {A : V →ₗ[ℝ] W} :
   · rw [oV.innerDistortion_of_nonpos oW (not_lt.mp hJ)]
     exact iff_of_true hK
       ((not_lt.mp hJ).trans (mul_nonneg hK (pow_nonneg A.minimalStretch_nonneg n)))
+
+omit [FiniteDimensional ℝ X] [Fact (finrank ℝ X = n)] in
+/-- For real `K ≥ 0`, `q_I(A) ≤ K` exactly when `J(A) ‖v‖ⁿ ≤ K ‖A v‖ⁿ` for every vector `v`. This
+form of the bound does not involve the minimal stretch, and each inequality is closed in `(A, v)`
+when `J` is continuous. -/
+theorem innerDistortion_le_iff_forall_mul_norm_pow_le {K : ℝ} (hK : 0 ≤ K) {A : V →ₗ[ℝ] W} :
+    oV.innerDistortion oW A ≤ K ↔
+      ∀ v, oV.orientedJacobian oW A * ‖v‖ ^ n ≤ K * ‖A v‖ ^ n := by
+  rw [oV.innerDistortion_le_iff oW hK]
+  refine ⟨fun h v ↦ ?_, fun h ↦ ?_⟩
+  · refine (mul_le_mul_of_nonneg_right h (pow_nonneg (norm_nonneg v) n)).trans ?_
+    rw [mul_assoc, ← mul_pow]
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀
+      (mul_nonneg A.minimalStretch_nonneg (norm_nonneg v))
+      (A.minimalStretch_mul_norm_le_norm_apply v) n) hK
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simpa using h 0
+  -- Test the inequality on a unit vector at which the minimal stretch is attained.
+  have : Nontrivial V :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) ((Fact.out : finrank ℝ V = n).symm ▸ hn)
+  obtain ⟨v, hv, hAv⟩ := A.exists_mem_sphere_norm_apply_eq_minimalStretch
+  simpa [mem_sphere_zero_iff_norm.mp hv, hAv] using h v
 
 /-! ### Comparison of the exponents -/
 
