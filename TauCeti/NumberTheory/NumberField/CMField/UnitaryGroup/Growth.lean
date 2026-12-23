@@ -35,6 +35,9 @@ functions have moderate growth, and continuous functions with compact support de
   translation.
 * `TauCeti.FramedHermitianSpace.HasRapidDecay.of_norm_le_mul`: a function bounded by a rapidly
   decaying function times a function of moderate growth decays rapidly.
+* `TauCeti.FramedHermitianSpace.HasRapidDecay.exists_norm_mul_height_comp_pow_le`: rapid decay
+  absorbs the powers of the height of another space along a map that increases heights by at most
+  a constant factor.
 * `TauCeti.FramedHermitianSpace.hasRapidDecay_of_hasCompactSupport`: continuous functions with
   compact support decay rapidly.
 
@@ -166,6 +169,24 @@ theorem HasRapidDecay.of_norm_le_mul {a : adelicUnitaryGroup E s → W}
           (mul_le_mul_of_nonneg_left (hb g) (norm_nonneg _))) (hpos _)
     _ = Cb * (‖a g‖ * V.height g ^ (B + Bb)) := by rw [pow_add]; ring
     _ ≤ Cb * Ca := mul_le_mul_of_nonneg_left (ha g) hCb
+
+/-- **Rapid decay absorbs the height of another space.** If `F` has rapid decay on `G(s)` and the
+height of `c g`, for a hermitian space `U`, is at most a multiple of the height of `g`, then
+`‖F(g)‖·ht_U(c g)^A` is bounded for every `A`. -/
+theorem HasRapidDecay.exists_norm_mul_height_comp_pow_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {u : κ → ℤˣ} {U : FramedHermitianSpace E u} {F : adelicUnitaryGroup E s → W}
+    (hF : V.HasRapidDecay F) {c : adelicUnitaryGroup E s → adelicUnitaryGroup E u}
+    (hc : ∃ B : ℝ, ∀ g, U.height (c g) ≤ B * V.height g) (A : ℕ) :
+    ∃ D : ℝ, ∀ g, ‖F g‖ * U.height (c g) ^ A ≤ D := by
+  obtain ⟨B, hB⟩ := hc
+  obtain ⟨D, hD⟩ := V.hasRapidDecay_iff.1 hF A
+  refine ⟨max B 0 ^ A * D, fun g ↦ ?_⟩
+  have hle : U.height (c g) ≤ max B 0 * V.height g :=
+    (hB g).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (V.height_pos g).le)
+  calc ‖F g‖ * U.height (c g) ^ A ≤ ‖F g‖ * (max B 0 * V.height g) ^ A :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (U.height_pos _).le hle A) (norm_nonneg _)
+    _ = max B 0 ^ A * (‖F g‖ * V.height g ^ A) := by rw [mul_pow]; ring
+    _ ≤ max B 0 ^ A * D := mul_le_mul_of_nonneg_left (hD g) (by positivity)
 
 /-- Sums of functions of moderate growth have moderate growth. -/
 theorem HasModerateGrowth.add {F G : adelicUnitaryGroup E s → W} (hF : V.HasModerateGrowth F)

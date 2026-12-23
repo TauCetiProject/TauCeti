@@ -26,7 +26,11 @@ import TauCeti.CategoryTheory.Monoidal.Closed.Kernels
 On a locally Noetherian scheme `X`, the internal Hom `𝓗om(M, N)` between coherent `𝒪_X`-modules
 is finitely presented (`AlgebraicGeometry.Scheme.Modules.isFinitePresentation_ihom`). For any
 finitely presented `M`, the stalk of the dual `𝓗om(M, 𝒪_X)` at `x` is canonically linearly
-equivalent to `Module.Dual 𝒪_{X,x} M_x` (`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv`).
+equivalent to `Module.Dual 𝒪_{X,x} M_x` (`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv`),
+and under these equivalences the stalk of the dual `φ^∨ : 𝓗om(N, 𝒪_X) ⟶ 𝓗om(M, 𝒪_X)` of a
+morphism `φ : M ⟶ N` is the transpose of the stalk of `φ`
+(`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv_comp_stalkₗ_pre`, pointwise
+`AlgebraicGeometry.Scheme.Modules.dualStalkLinearEquiv_stalkₗ_pre_apply`).
 
 Consequently, a depth bound `n ≤ 2` on `N_x` (or on `𝒪_{X,x}` for the dual) passes to
 `𝓗om(M, N)_x` (`AlgebraicGeometry.Scheme.Modules.le_stalkDepth_ihom` and
@@ -129,6 +133,41 @@ theorem dualStalkLinearEquiv_germ_apply (M : X.Modules) [M.IsFinitePresentation]
     (SheafOfModules.ihomStalkComparison_germ_apply (X := X.toTopCat) (R := X.sheaf)
       M (𝟙_ X.Modules) x U hx s U (𝟙 U) hx m)
   exact (congrArg (unitStalkLinearEquiv x).symm h).trans (unitStalkLinearEquiv_symm_germ x U hx _)
+
+/-- **The stalk of a dual morphism is the transpose of the stalk**, pointwise. For a morphism
+`φ : M ⟶ N` of finitely presented `𝒪_X`-modules, evaluating under `dualStalkLinearEquiv` the stalk
+at `x` of its dual `φ^∨ : 𝓗om(N, 𝒪_X) ⟶ 𝓗om(M, 𝒪_X)` at a germ `s` on `m ∈ M_x` is evaluating
+`s` on `φ_x m`. -/
+@[simp]
+theorem dualStalkLinearEquiv_stalkₗ_pre_apply {M N : X.Modules} [M.IsFinitePresentation]
+    [N.IsFinitePresentation] (φ : M ⟶ N) (x : X)
+    (s : ((ihom N).obj (𝟙_ X.Modules)).presheaf.stalk x) (m : M.presheaf.stalk x) :
+    dualStalkLinearEquiv M x (((pre φ).app (𝟙_ X.Modules)).stalkₗ x s) m =
+      dualStalkLinearEquiv N x s (φ.stalkₗ x m) := by
+  -- Both sides evaluate the stalk comparison of internal Hom, which is contravariant in the
+  -- source (`SheafOfModules.ihomStalkComparison_pre`).
+  have h₁ := congrArg (fun ψ ↦ ψ m) (SheafOfModules.ihomStalkEquiv_apply (X := X.toTopCat)
+    (R := X.sheaf) M (𝟙_ X.Modules) x (((pre φ).app (𝟙_ X.Modules)).stalkₗ x s))
+  have h₂ := congrArg (fun ψ ↦ ψ (φ.stalkₗ x m)) (SheafOfModules.ihomStalkEquiv_apply
+    (X := X.toTopCat) (R := X.sheaf) N (𝟙_ X.Modules) x s)
+  have h' : SheafOfModules.ihomStalkComparison M (𝟙_ X.Modules) x
+      (((pre φ).app (𝟙_ X.Modules)).stalkₗ x s) m =
+        SheafOfModules.ihomStalkComparison N (𝟙_ X.Modules) x s (φ.stalkₗ x m) := by
+    rw [Hom.coe_stalkₗ, Hom.coe_stalkₗ]
+    exact SheafOfModules.ihomStalkComparison_pre (X := X.toTopCat) (R := X.sheaf) N
+      (𝟙_ X.Modules) x φ s m
+  exact congrArg (unitStalkLinearEquiv x).symm (h₁.trans (h'.trans h₂.symm))
+
+/-- **The stalk of a dual morphism is the transpose of the stalk.** For a morphism `φ : M ⟶ N` of
+finitely presented `𝒪_X`-modules, the stalk at `x` of its dual
+`φ^∨ : 𝓗om(N, 𝒪_X) ⟶ 𝓗om(M, 𝒪_X)` corresponds under `dualStalkLinearEquiv` to the transpose
+`(φ_x)^* : N_x^* → M_x^*` of the stalk map of `φ`. -/
+theorem dualStalkLinearEquiv_comp_stalkₗ_pre {M N : X.Modules} [M.IsFinitePresentation]
+    [N.IsFinitePresentation] (φ : M ⟶ N) (x : X) :
+    (dualStalkLinearEquiv M x).toLinearMap ∘ₗ ((pre φ).app (𝟙_ X.Modules)).stalkₗ x =
+      (φ.stalkₗ x).dualMap ∘ₗ (dualStalkLinearEquiv N x).toLinearMap := by
+  ext s m
+  exact dualStalkLinearEquiv_stalkₗ_pre_apply φ x s m
 
 /-- On a locally Noetherian scheme, a depth bound `n ≤ 2` on the stalk `N_x` of a coherent module
 passes to `𝓗om(M, N)_x` for any coherent module `M`. -/
