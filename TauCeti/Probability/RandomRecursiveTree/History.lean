@@ -202,6 +202,16 @@ theorem children_eq_zero_of_le (h : History) (hni : n ≤ i) : h.children n i = 
   simp only [mem_range] at hk
   omega
 
+/-- From the first step on, the root has at least one child: the first edge is forced. -/
+theorem one_le_children_zero_right (h : History) (hn : n ≠ 0) : 1 ≤ h.children n 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [children_succ]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [children_succ]
+    omega
+
 /-- The tree at time `n` has `n` edges: the child counts of the labels `0, …, n` add up to
 `n`. -/
 theorem sum_children (h : History) (n : ℕ) : ∑ i ∈ range (n + 1), h.children n i = n := by
