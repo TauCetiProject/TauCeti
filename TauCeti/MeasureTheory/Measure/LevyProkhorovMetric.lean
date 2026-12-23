@@ -85,15 +85,17 @@ omit [OpensMeasurableSpace Z] in
 private theorem map_le_map_thickening_add {T : X → Z} {S : Y → Z}
     (hT : AEMeasurable T μ) (hS : AEMeasurable S ν)
     (h : ∀ A, MeasurableSet A → μ A ≤ ν {y | ∃ x ∈ A, edist (T x) (S y) < δ} + δ)
-    {ε : ℝ≥0∞} (hδε : δ < ε) (hε : ε < ∞) {B : Set Z} (hB : MeasurableSet B) :
+    {ε : ℝ≥0∞} (hδε : δ < ε) {B : Set Z} (hB : MeasurableSet B) :
     μ.map T B ≤ ν.map S (thickening ε.toReal B) + ε := by
+  obtain rfl | hε := eq_or_ne ε ∞
+  · simp
   obtain ⟨A, hAB, hA, hAe⟩ := (hT.nullMeasurableSet_preimage hB).exists_measurable_subset_ae_eq
   rw [Measure.map_apply_of_aemeasurable hT hB, ← measure_congr hAe]
   refine (h A hA).trans (add_le_add ((measure_mono ?_).trans (Measure.le_map_apply hS _)) hδε.le)
   rintro y ⟨x, hx, hxy⟩
   rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
   refine ⟨T x, hAB hx, ?_⟩
-  rw [edist_comm, ENNReal.ofReal_toReal hε.ne]
+  rw [edist_comm, ENNReal.ofReal_toReal hε]
   exact hxy.trans hδε
 
 omit [OpensMeasurableSpace Z] in
@@ -106,8 +108,8 @@ theorem levyProkhorovEDist_map_le_of_forall {T : X → Z} {S : Y → Z}
     (h₁ : ∀ A, MeasurableSet A → μ A ≤ ν {y | ∃ x ∈ A, edist (T x) (S y) < δ} + δ)
     (h₂ : ∀ C, MeasurableSet C → ν C ≤ μ {x | ∃ y ∈ C, edist (S y) (T x) < δ} + δ) :
     levyProkhorovEDist (μ.map T) (ν.map S) ≤ δ :=
-  levyProkhorovEDist_le_of_forall _ _ _ fun _ _ hδε hε hB ↦
-    ⟨map_le_map_thickening_add hT hS h₁ hδε hε hB, map_le_map_thickening_add hS hT h₂ hδε hε hB⟩
+  levyProkhorovEDist_le_of_forall _ _ _ fun _ _ hδε _ hB ↦
+    ⟨map_le_map_thickening_add hT hS h₁ hδε hB, map_le_map_thickening_add hS hT h₂ hδε hB⟩
 
 end TauCeti
 

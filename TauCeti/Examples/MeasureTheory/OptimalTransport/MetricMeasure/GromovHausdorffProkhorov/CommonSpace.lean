@@ -76,9 +76,9 @@ private theorem levyProkhorovEDist_map_le (n : ℕ) :
   rw [map_uniformIcc, hscale]
   refine Measure.levyProkhorovEDist_map_le_of_edist_le _ (by fun_prop) (by fun_prop)
     (.of_forall fun x ↦ ?_)
-  rw [edist_dist, Real.dist_eq, add_mul, one_mul, add_sub_cancel_left,
-    abs_of_nonneg (mul_nonneg hn.le x.property.1)]
-  exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right hn.le x.property.2)
+  rw [edist_dist, Real.dist_eq]
+  refine ENNReal.ofReal_le_ofReal (abs_le.2 ⟨?_, ?_⟩) <;>
+    nlinarith [x.property.1, x.property.2]
 
 /-- The uniform measures on `[0, 1 + 1 / (n + 1)]` converge to Lebesgue measure on `[0, 1]` for the
 Gromov–Hausdorff–Prokhorov distance. -/
@@ -86,15 +86,18 @@ example : Tendsto (fun n ↦ ghpEDist (uniformIcc n) (volume : Measure unitInter
     (𝓝 0) := by
   have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (1 / (n + 1))) atTop (𝓝 0) := by
     simpa using ENNReal.tendsto_ofReal tendsto_one_div_add_atTop_nhds_zero_nat
-  refine tendsto_ghpEDist_zero_of_isometry (W := ℝ) (μ := fun n ↦ ⟨uniformIcc n, inferInstance⟩)
-    (ν := ⟨volume, inferInstance⟩) (φ := fun _ ↦ (↑)) (ψ := (↑)) (fun _ ↦ isometry_subtypeVal)
-    isometry_subtypeVal ?_ ?_
+  refine tendsto_ghpEDist_zero_of_isometry (W := ℝ)
+    (μ := fun n ↦ (uniformIcc n).toProbabilityMeasure)
+    (ν := (volume : Measure unitInterval).toProbabilityMeasure) (φ := fun _ ↦ (↑)) (ψ := (↑))
+    (fun _ ↦ isometry_subtypeVal) isometry_subtypeVal
+    (fun _ ↦ measurable_subtypeVal.aemeasurable) measurable_subtypeVal.aemeasurable ?_ ?_
   · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) hausdorffEDist_range_le
   · rw [ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) fun n ↦ ?_
-    simpa only [ProbabilityMeasure.toMeasure_map] using! levyProkhorovEDist_map_le n
+    simpa only [ProbabilityMeasure.toMeasure_map, Measure.coe_toProbabilityMeasure] using
+      levyProkhorovEDist_map_le n
 
 /-- The images of the carriers in `ℝ` never coincide with the image of the limit. -/
 example (n : ℕ) : range ((↑) : Icc (0 : ℝ) (1 + 1 / (n + 1)) → ℝ) ≠

@@ -48,15 +48,18 @@ universe u v w
 namespace TauCeti
 
 /-- **Convergence in a common space implies Gromov–Hausdorff–Prokhorov convergence.** If the spaces
-`X i` and `Y` embed isometrically in a separable space `W`, the images of the carriers converge in
-Hausdorff edistance and the images of the probability measures converge weakly, then the
-Gromov–Hausdorff–Prokhorov distance of `μ i` and `ν` tends to `0`. -/
+`X i` and `Y` embed isometrically, by a.e.-measurable maps, in a separable space `W` whose open sets
+are measurable, the images of the carriers converge in Hausdorff edistance and the images of the
+probability measures converge weakly, then the Gromov–Hausdorff–Prokhorov distance of `μ i` and `ν`
+tends to `0`. -/
 theorem tendsto_ghpEDist_zero_of_isometry {ι : Type*} {l : Filter ι} {X : ι → Type*} {Y W : Type*}
-    [∀ i, PseudoEMetricSpace (X i)] [∀ i, MeasurableSpace (X i)] [∀ i, OpensMeasurableSpace (X i)]
-    [PseudoEMetricSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-    [PseudoMetricSpace W] [TopologicalSpace.SeparableSpace W] [MeasurableSpace W] [BorelSpace W]
+    [∀ i, PseudoEMetricSpace (X i)] [∀ i, MeasurableSpace (X i)]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y]
+    [PseudoMetricSpace W] [TopologicalSpace.SeparableSpace W] [MeasurableSpace W]
+    [OpensMeasurableSpace W]
     {μ : ∀ i, ProbabilityMeasure (X i)} {ν : ProbabilityMeasure Y} {φ : ∀ i, X i → W} {ψ : Y → W}
     (hφ : ∀ i, Isometry (φ i)) (hψ : Isometry ψ)
+    (hφm : ∀ i, AEMeasurable (φ i) (μ i : Measure (X i))) (hψm : AEMeasurable ψ (ν : Measure Y))
     (hH : Tendsto (fun i ↦ hausdorffEDist (range (φ i)) (range ψ)) l (𝓝 0))
     (hμ : Tendsto (fun i ↦ (μ i).map (φ i)) l (𝓝 (ν.map ψ))) :
     Tendsto (fun i ↦ ghpEDist (μ i : Measure (X i)) (ν : Measure Y)) l (𝓝 0) := by
@@ -64,8 +67,8 @@ theorem tendsto_ghpEDist_zero_of_isometry {ι : Type*} {l : Filter ι} {X : ι �
   rw [add_zero] at hsum
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ zero_le)
     fun i ↦ ?_
-  simpa only [ProbabilityMeasure.toMeasure_map] using ghpEDist_le_of_isometry (hφ i) hψ
-    (hφ i).continuous.aemeasurable hψ.continuous.aemeasurable
+  simpa only [ProbabilityMeasure.toMeasure_map] using
+    ghpEDist_le_of_isometry (hφ i) hψ (hφm i) hψm
 
 /-- **One compact space for a family of couplings of vanishing cost.** Let `f i` be metric couplings
 of compact spaces `X i` with one compact space `Y`, of finite Gromov–Hausdorff–Prokhorov
@@ -74,7 +77,7 @@ costs tending to `0` along the cofinite filter. Then some compact metric space, 
 Hausdorff edistance of the copies plus the Lévy–Prokhorov edistance of the images of the
 measures. -/
 theorem IsMetricCoupling.exists_compactSpace_isometry_ghpCost_eq {ι : Type w} {X : ι → Type u}
-    {Y : Type v} [∀ i, PseudoMetricSpace (X i)] [∀ i, CompactSpace (X i)]
+    {Y : Type v} [∀ i, PseudoEMetricSpace (X i)] [∀ i, CompactSpace (X i)]
     [∀ i, MeasurableSpace (X i)] [∀ i, OpensMeasurableSpace (X i)] [PseudoMetricSpace Y]
     [CompactSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
     {f : ∀ i, X i → Y → ℝ≥0∞} (hf : ∀ i, IsMetricCoupling (f i)) {μ : ∀ i, Measure (X i)}
@@ -142,7 +145,8 @@ theorem tendsto_ghpEDist_zero_iff {X : ℕ → Type u} {Y : Type v} [∀ n, Pseu
         tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hc (fun _ ↦ zero_le)
           fun _ ↦ le_add_self
   · rintro ⟨W, _, _, _, _, φ, ψ, hφ, hψ, hH, hμ⟩
-    refine tendsto_ghpEDist_zero_of_isometry hφ hψ ?_ hμ
+    refine tendsto_ghpEDist_zero_of_isometry hφ hψ (fun n ↦ (hφ n).continuous.aemeasurable)
+      hψ.continuous.aemeasurable ?_ hμ
     refine (ENNReal.tendsto_toReal_zero_iff fun n ↦ ?_).1 hH
     exact hausdorffEDist_ne_top_of_nonempty_of_bounded (range_nonempty _) (range_nonempty _)
       (isCompact_range (hφ n).continuous).isBounded (isCompact_range hψ.continuous).isBounded

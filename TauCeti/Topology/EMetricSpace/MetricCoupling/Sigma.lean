@@ -156,7 +156,7 @@ end PseudoEMetric
 
 section Compact
 
-variable {ι : Type w} {X : ι → Type u} {Y : Type v} [∀ i, PseudoMetricSpace (X i)]
+variable {ι : Type w} {X : ι → Type u} {Y : Type v} [∀ i, PseudoEMetricSpace (X i)]
   [∀ i, CompactSpace (X i)] [PseudoMetricSpace Y] [CompactSpace Y]
   {f : ∀ i, X i → Y → ℝ≥0∞}
 
@@ -182,7 +182,7 @@ theorem exists_compactSpace_isometry (hf : ∀ i, IsMetricCoupling (f i))
     obtain ⟨i, x⟩ | y := z
     · obtain ⟨y, hy⟩ := hfin i x
       exact (hF.pseudoEMetricSpace_edist_inl_inr ⟨i, x⟩ y₀).trans_ne
-        (((hf i).ne_top_iff (edist_ne_top x x) (edist_ne_top y y₀)).2 hy)
+        (((hf i).ne_top_iff (by simp) (edist_ne_top y y₀)).2 hy)
     · exact (hF.pseudoEMetricSpace_edist_inr_inr y y₀).trans_ne (edist_ne_top y y₀)
   let _ : PseudoMetricSpace ((Σ i, X i) ⊕ Y) := PseudoEMetricSpace.toPseudoMetricSpace
     fun z z' ↦ by

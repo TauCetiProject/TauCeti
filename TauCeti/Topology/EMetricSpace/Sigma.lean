@@ -12,9 +12,8 @@ public import Mathlib.Topology.EMetricSpace.Defs
 
 The disjoint union `Σ i, X i` of extended pseudometric spaces carries the extended pseudometric
 that restricts to the distance of each `X i` and places two different summands at distance `∞`. It
-is the largest extended pseudometric that restricts to the given distances. No boundedness or
-choice of base points is needed, in contrast to the real-valued distance
-`Metric.Sigma.metricSpace`.
+is the largest extended pseudometric that restricts to the given distances. It involves no choice of
+base points, in contrast to the real-valued distance `Metric.Sigma.metricSpace`.
 
 ## Main definitions
 
