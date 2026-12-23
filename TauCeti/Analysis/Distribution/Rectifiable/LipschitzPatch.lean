@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.OrientedFrame
 import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 import TauCeti.Analysis.Holder.Jet.Bounds
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
+import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 import TauCeti.MeasureTheory.Function.AreaFormula.Integral
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 
