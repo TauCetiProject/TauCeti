@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
+import TauCeti.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ConjugateNorm
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FinitePart
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Normalization
 
 /-!
@@ -22,6 +26,10 @@ number `c` with `|c|² = |d|` at an idele class `d`, and `c conj m > 0` for some
   algebraic, with exponent `0` on `Φ` and `−1` on the conjugate embeddings.
 * `TauCeti.WeilData.adelicChar_mk`: at the class of an idele `d`, `χ_𝔸(d) = υ(d) / √|d|`.
 * `TauCeti.WeilData.adelicChar_of_mem_normOneIdeles`: on the norm-one ideles, `χ_𝔸 = υ`.
+* `TauCeti.WeilData.norm_map_finitePart_adelicChar`: for every ring endomorphism `σ` of `ℂ`,
+  `|σ(χ_𝔸(y))| = ‖y‖^{−1/2}` at every finite idele `y`.
+* `TauCeti.WeilData.genIndex_α_sq_mul_abs_norm_j`: `[α]² |N(j)| = |D_E|⁻¹`, from
+  `j 𝔞 conj(𝔞) = 𝔇⁻¹` for the ideal `𝔞` of `α`.
 
 ## References
 
@@ -34,12 +42,15 @@ descended from https://github.com/lsernau/grh-lean). The algebraic infinity type
 `TauCeti.WeilData.adelicChar_mk` and `TauCeti.WeilData.adelicChar_of_mem_normOneIdeles` are steps
 of the proofs of `New.Space.Splitting.homSource_zeroTerm_pairWeil` and
 `New.Space.Splitting.homTarget_zeroTerm_pairWeil` in `src/Lib/Weil/DualPair/MixedModel.lean` of the
-riemann-hypothesis repository at commit `bc0e48a9c6`.
+riemann-hypothesis repository at commit `bc0e48a9c6`. The conjugate norms
+`TauCeti.WeilData.norm_map_finitePart_adelicChar` and the index of `α` are the two steps of
+`New.Parameters.norm_gal_vacuumRoot` in `src/New/Derivatives/Field/WeilData.lean` of the same
+repository, here derived from `MonoidHom.norm_map_eq_ideleNorm_rpow` instead of a reciprocity law.
 -/
 
 public section
 
-open NumberField IsDedekindDomain ComplexOrder
+open NumberField IsDedekindDomain ComplexOrder NumberField.FiniteAdeleRing
 open scoped NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti.WeilData
@@ -123,6 +134,33 @@ theorem adelicChar_of_mem_normOneIdeles {d : IdeleGroup (𝓞 E) E}
     (W.adelicChar (d : IdeleClassGroup (𝓞 E) E) : ℂ) = W.υ d := by
   rw [adelicChar_apply, ideleClassNorm_mk, ideleNorm_eq_one_of_normOneIdeles ⟨d, hd⟩]
   simp
+
+open GlobalNumberFields Classical in
+/-- Every conjugate of a value of the finite part of `χ_𝔸 = υ |·|^{-1/2}` has absolute value
+`‖y‖^{-1/2}`, for any ring endomorphism `σ` of `ℂ`. -/
+theorem norm_map_finitePart_adelicChar (σ : ℂ →+* ℂ) (y : 𝔸ᶠ[E]ˣ) :
+    ‖σ (W.adelicChar.finitePart y : ℂ)‖ = ‖(y : 𝔸ᶠ[E])‖ ^ (-(2⁻¹ : ℝ)) := by
+  have hj (τ : E →+* ℂ) : (if τ ∈ Φ then (0 : ℤ) else -1) +
+      (if ComplexEmbedding.conjugate τ ∈ Φ then 0 else -1) = -1 := by
+    have hc := Φ.star_mem_iff τ
+    by_cases hτ : τ ∈ Φ <;> simp [ComplexEmbedding.conjugate, hτ, hc]
+  have h := MonoidHom.norm_map_eq_ideleNorm_rpow
+    (W.adelicChar.finitePart : (FiniteAdeleRing (𝓞 E) E)ˣ →* ℂˣ)
+    (HeckeCharacter.isOpen_ker_finitePart _)
+    (HeckeCharacter.coe_finitePart_unitEmbedding_of_infinityType_eq _ W.infinityType_adelicChar)
+    hj σ y
+  rw [MonoidHom.comp_apply, coe_ideleNorm_ofFiniteIdele] at h
+  exact h.trans (by norm_num)
+
+/-- Taking absolute norms in `j 𝔞 conj(𝔞) = 𝔇⁻¹`, where `𝔞` is the ideal of `α`: the index of `α`
+satisfies `[α]² |N(j)| = |D_E|⁻¹`. -/
+theorem genIndex_α_sq_mul_abs_norm_j :
+    genIndex E (W.α : 𝔸ᶠ[E]) ^ 2 * |Algebra.norm ℚ W.j| = (|discr E| : ℚ)⁻¹ := by
+  have h := congrArg FractionalIdeal.absNorm W.spanSingleton_mul_toFractionalIdeal
+  rw [map_mul, FractionalIdeal.absNorm_span_singleton, ← genIndex_units, Units.val_mul, map_mul,
+    Units.coe_star, IsCMField.genIndex_star, absNorm_dual_one] at h
+  rw [← h]
+  ring
 
 end TauCeti.WeilData
 
