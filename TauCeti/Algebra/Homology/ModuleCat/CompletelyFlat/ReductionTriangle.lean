@@ -13,10 +13,10 @@ import Mathlib.Algebra.Homology.DerivedCategory.ShortExact
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Regular.IsSMulRegular
-import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Resolution
+import TauCeti.Algebra.Homology.ModuleCat.QuotSMulTop
 
 /-!
 # Derived reduction modulo a nonzerodivisor
@@ -65,66 +65,13 @@ public section
 noncomputable section
 
 open CategoryTheory Limits DerivedCategory Pretriangulated
-open scoped nonZeroDivisors Pointwise
+open scoped nonZeroDivisors
 
 universe w w' u
 
 namespace TauCeti.DerivedDeRham
 
 variable {A : Type u} [CommRing A] {f : A}
-
-/-! ### The short exact sequence of a complex with regular terms -/
-
-/-- The reduction map `N ⟶ N/fN`, as the unit of extension and restriction of scalars. -/
-private abbrev reductionUnit (f : A) (N : ModuleCat.{u} A) :=
-  (ModuleCat.extendRestrictScalarsAdj.{u, u, u} (Ideal.Quotient.mk (Ideal.span {f}))).unit.app N
-
-private theorem reductionUnit_apply (N : ModuleCat.{u} A) (x : N) :
-    (reductionUnit f N).hom x =
-      ModuleCat.ExtendScalars.oneTmul (Ideal.Quotient.mk (Ideal.span {f})) N x :=
-  (ModuleCat.extendRestrictScalarsAdj_unit_app_apply _ N x).trans
-    (ModuleCat.ExtendScalars.oneTmul_apply _ N x).symm
-
-private theorem reductionUnit_eq_zero_iff (N : ModuleCat.{u} A) (x : N) :
-    (reductionUnit f N).hom x = 0 ↔ ∃ y, f • y = x := by
-  rw [reductionUnit_apply]
-  refine (Ideal.oneTmul_mk_eq_zero_iff _ x).trans ?_
-  rw [Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
-  simp
-
-/-- The sequence `N --f--> N ⟶ N/fN`. -/
-private abbrev reductionShortComplex (f : A) (N : ModuleCat.{u} A) :
-    ShortComplex (ModuleCat.{u} A) :=
-  ShortComplex.mk (f • 𝟙 N) (reductionUnit f N) <| ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    (reductionUnit_eq_zero_iff N _).2 ⟨x, rfl⟩
-
-private theorem reductionShortComplex_shortExact {N : ModuleCat.{u} A} (hN : IsSMulRegular N f) :
-    (reductionShortComplex f N).ShortExact where
-  exact := (ShortComplex.moduleCat_exact_iff _).2 fun x hx ↦ (reductionUnit_eq_zero_iff N x).1 hx
-  mono_f := (ModuleCat.mono_iff_injective _).2 hN
-  epi_g := (ModuleCat.epi_iff_surjective _).2 fun z ↦ by
-    obtain ⟨x, hx⟩ := Ideal.oneTmul_mk_surjective _ z
-    exact ⟨x, (reductionUnit_apply N x).trans hx⟩
-
-/-- The reduction map `K ⟶ K/fK` of complexes, as the unit of the degreewise adjunction. -/
-private abbrev complexReductionUnit (f : A) (K : CochainComplex (ModuleCat.{u} A) ℤ) :=
-  ((ModuleCat.extendRestrictScalarsAdj.{u, u, u}
-    (Ideal.Quotient.mk (Ideal.span {f}))).mapHomologicalComplex (.up ℤ)).unit.app K
-
-/-- The sequence of complexes `K --f--> K ⟶ K/fK`. -/
-private abbrev complexReduction (f : A) (K : CochainComplex (ModuleCat.{u} A) ℤ) :
-    ShortComplex (CochainComplex (ModuleCat.{u} A) ℤ) :=
-  ShortComplex.mk (f • 𝟙 K) (complexReductionUnit f K) <| by
-    ext n : 1
-    simpa using (reductionShortComplex f (K.X n)).zero
-
-private theorem complexReduction_shortExact {K : CochainComplex (ModuleCat.{u} A) ℤ}
-    (hK : ∀ n, IsSMulRegular (K.X n) f) : (complexReduction f K).ShortExact :=
-  HomologicalComplex.shortExact_of_degreewise_shortExact _ fun n ↦
-    (ShortComplex.shortExact_iff_of_iso
-      (ShortComplex.isoMk (S₁ := (complexReduction f K).map (HomologicalComplex.eval _ _ n))
-        (S₂ := reductionShortComplex f (K.X n)) (Iso.refl _) (Iso.refl _) (Iso.refl _)
-        (by simp) (by simp))).2 (reductionShortComplex_shortExact (hK n))
 
 /-! ### Complexes with regular terms compute the derived reduction -/
 
@@ -141,17 +88,21 @@ theorem isIso_derivedExtendScalarsCounit_app (hf : f ∈ A⁰)
     IsIso ((derivedExtendScalarsCounit.{u, w, w'} (Ideal.Quotient.mk (Ideal.span {f}))).app K) := by
   set φ := Ideal.Quotient.mk (Ideal.span {f})
   obtain ⟨P, π, _, _, _⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat K
+  have hfI := Ideal.mem_span_singleton_self f
   -- the reduction of `π` is a quasi-isomorphism, by the five lemma
   have hres : QuasiIso (((ModuleCat.restrictScalars.{u} φ).mapHomologicalComplex (.up ℤ)).map
       ((complexBaseChange φ).map π)) :=
     HomologicalComplex.HomologySequence.quasiIso_τ₃
-      (ShortComplex.homMk (S₁ := complexReduction f P) (S₂ := complexReduction f K) π π
+      (ShortComplex.homMk
+        (S₁ := .mk (f • 𝟙 P) _ (P.smul_id_comp_extendRestrictScalarsAdj_mk_unit_app hfI))
+        (S₂ := .mk (f • 𝟙 K) _ (K.smul_id_comp_extendRestrictScalarsAdj_mk_unit_app hfI)) π π
         (((ModuleCat.restrictScalars.{u} φ).mapHomologicalComplex (.up ℤ)).map
           ((complexBaseChange φ).map π)) (by simp)
         (((ModuleCat.extendRestrictScalarsAdj φ).mapHomologicalComplex
           (.up ℤ)).unit.naturality π))
-      (complexReduction_shortExact fun _ ↦ Module.Flat.isSMulRegular_of_nonZeroDivisors hf)
-      (complexReduction_shortExact hK) ‹_› ‹_›
+      (HomologicalComplex.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app
+        fun _ ↦ Module.Flat.isSMulRegular_of_nonZeroDivisors hf)
+      (HomologicalComplex.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app hK) ‹_› ‹_›
   have : QuasiIso ((complexBaseChange φ).map π) :=
     (HomologicalComplex.quasiIso_map_iff_of_preservesHomology _
       (ModuleCat.restrictScalars.{u} φ)).1 hres
@@ -189,15 +140,15 @@ theorem exists_distTriang_smul_unit (hf : f ∈ A⁰) (M : DerivedCategory (Modu
   obtain ⟨P, π, _, _, _⟩ :=
     CochainComplex.exists_quasiIso_isKFlat_moduleCat (Q.objPreimage M)
   let e : Q.obj P ≅ M := asIso (Q.map π) ≪≫ Q.objObjPreimageIso M
-  have hS : (complexReduction f P).ShortExact :=
-    complexReduction_shortExact fun _ ↦ Module.Flat.isSMulRegular_of_nonZeroDivisors hf
+  have hS := HomologicalComplex.shortExact_smul_id_extendRestrictScalarsAdj_mk_unit_app (K := P)
+    fun _ ↦ Module.Flat.isSMulRegular_of_nonZeroDivisors hf
   -- `P/fP` is the derived reduction of `P`, compatibly with the units
   let ψ := ((ModuleCat.restrictScalars.{u} φ).mapDerivedCategoryFactors.symm.app
       ((complexBaseChange φ).obj P)) ≪≫
     ((ModuleCat.restrictScalars.{u} φ).mapDerivedCategory.mapIso
       (derivedExtendScalarsKFlatIso.{u, w, w'} φ P)).symm
-  have hψ : Q.map (complexReductionUnit f P) ≫ ψ.hom =
-      (derivedExtendScalarsAdj.{u, w, w'} φ).unit.app (Q.obj P) := by
+  have hψ : Q.map (((ModuleCat.extendRestrictScalarsAdj φ).mapHomologicalComplex
+      (.up ℤ)).unit.app P) ≫ ψ.hom = (derivedExtendScalarsAdj.{u, w, w'} φ).unit.app (Q.obj P) := by
     rw [← cancel_mono ((ModuleCat.restrictScalars.{u} φ).mapDerivedCategory.map
       ((derivedExtendScalarsCounit.{u, w, w'} φ).app P))]
     simp [ψ, φ]
@@ -210,7 +161,7 @@ theorem exists_distTriang_smul_unit (hf : f ∈ A⁰) (M : DerivedCategory (Modu
   refine isomorphic_distinguished _ (triangleOfSES_distinguished hS) _
     (Triangle.isoMk _ _ e.symm e.symm (e'.symm ≪≫ ψ.symm) ?_ ?_ ?_)
   · simp [Functor.map_smul]
-  · simp [reassoc_of% hnat, ← hψ]
+  · simp [reassoc_of% hnat, ← hψ, φ]
   · simp
 
 end Derived
