@@ -22,17 +22,19 @@ Let `σ` be a representation of a group `D` on `M` and `τ` a representation of 
 
 It is the tensor product of the wreath tensor power `Representation.wreathTensor` of `σ` with the
 pullback of `τ` along the projection to the top group (`Representation.wreathRep_eq_tprod`). It is
-defined as the restriction of the external tensor product `Representation.externalTensor` of these
-two representations along `w ↦ (w, v)`, for `w = (a, v)`, and its functoriality in `σ` and in `τ`,
-for intertwining maps and for equivalences, is that of the external tensor product.
+defined as the restriction along `w ↦ (w, v)`, for `w = (a, v)`, of the external tensor product
+`Representation.externalTensor` of `σ.wreathTensor ι` and `τ`, a representation of
+`((ι → D) ⋊ Equiv.Perm ι) × Equiv.Perm ι`. Its functoriality in `σ` and in `τ`, for intertwining
+maps and for equivalences, is that of the wreath tensor power and of the external tensor product.
 
-For complex representations and `D = Sₖ`, `ι = Fin m` with `k ≥ 1`, inducing `σ ≀ τ` from `Sₖ ≀ Sₘ`
-to `Sₘₖ` corresponds under the Frobenius characteristic to the plethysm of the symmetric function
-of `τ` with that of `σ`.
+For finite-dimensional complex representations `σ` and `τ` and `D = Sₖ`, `ι = Fin m` with `k ≥ 1`,
+inducing `σ ≀ τ` from `Sₖ ≀ Sₘ` to `Sₘₖ` corresponds under the Frobenius characteristic to the
+plethysm of the symmetric function of `τ` with that of `σ`.
 
-For finite `ι` and free modules `M` and `N`, the dimension `(dim M) ^ |ι| * dim N` of
-`(⨂ i : ι, M) ⊗ N` is computed by `Module.finrank_tensorProduct` and
-`Module.finrank_piTensorProduct`.
+For finite `ι` and finite free modules `M` and `N` over a nontrivial commutative semiring, the
+dimension `(dim M) ^ |ι| * dim N` of `(⨂ i : ι, M) ⊗ N` is computed by
+`Module.finrank_tensorProduct` and by `Module.finrank_piTensorProduct`, which is in
+`TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic`.
 
 ## Main definitions
 
@@ -88,13 +90,6 @@ the projection of the wreath product to its top group. -/
 theorem wreathRep_eq_tprod (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N) :
     σ.wreathRep τ = (σ.wreathTensor ι).tprod (τ.comp SemidirectProduct.rightHom) :=
   MonoidHom.ext fun w ↦ by simp
-
-/-- The action of `σ ≀ τ` on a pure tensor. -/
-theorem wreathRep_apply_tprod_tmul (σ : Representation R D M)
-    (τ : Representation R (Equiv.Perm ι) N) (w : TauCeti.WreathProduct D ι) (m : ι → M) (n : N) :
-    σ.wreathRep τ w (PiTensorProduct.tprod R m ⊗ₜ n) =
-      (PiTensorProduct.tprod R fun i ↦ σ (w.left i) (m (w.right.symm i))) ⊗ₜ τ w.right n := by
-  simp
 
 variable {σ : Representation R D M} {σ' : Representation R D M'}
   {τ : Representation R (Equiv.Perm ι) N} {τ' : Representation R (Equiv.Perm ι) N'}
