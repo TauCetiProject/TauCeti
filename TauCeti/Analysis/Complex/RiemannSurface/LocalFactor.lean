@@ -75,12 +75,12 @@ theorem mono (hf : IsLocalFactor ρ f V) (hW : IsOpen W) (hWV : W ⊆ V) :
   ⟨hW, hf.mdifferentiableOn.mono hWV, fun x hx => hf.norm_eq x (hWV hx)⟩
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-theorem ne_zero (hρ : ∀ x, 0 < ρ x) (hf : IsLocalFactor ρ f V) {x : X} (hx : x ∈ V) :
+theorem ne_zero {x : X} (hρx : 0 < ρ x) (hf : IsLocalFactor ρ f V) (hx : x ∈ V) :
     f x ≠ 0 := by
   intro h
   have := hf.norm_eq x hx
   rw [h, norm_zero] at this
-  exact (hρ x).ne' this.symm
+  exact hρx.ne' this.symm
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 theorem const_mul (hf : IsLocalFactor ρ f V) {c : ℂ} (hc : ‖c‖ = 1) :
@@ -149,7 +149,7 @@ variable {ρ : X → ℝ} {f g : X → ℂ} {V : Set X}
 
 /-- **Uniqueness of local factors up to a unit constant.** On a preconnected open set two local
 holomorphic factors of the same positive modulus differ by a constant of modulus one. -/
-theorem eqOn_const_mul (hρ : ∀ x, 0 < ρ x) (hVpre : IsPreconnected V)
+theorem eqOn_const_mul (hρ : ∀ x ∈ V, 0 < ρ x) (hVpre : IsPreconnected V)
     (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g V) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ EqOn g (fun x => c * f x) V := by
   classical
@@ -157,22 +157,22 @@ theorem eqOn_const_mul (hρ : ∀ x, 0 < ρ x) (hVpre : IsPreconnected V)
   have hh : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h V := by
     change MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x => g x / f x) V
     convert hg.mdifferentiableOn.div hf.mdifferentiableOn
-      (fun x hx => hf.ne_zero hρ hx) using 1
+      (fun x hx => hf.ne_zero (hρ x hx) hx) using 1
   have hnorm : ∀ x ∈ V, ‖h x‖ = 1 := by
     intro x hx
     rw [show h x = g x / f x from rfl, norm_div, hg.norm_eq x hx, hf.norm_eq x hx,
-      div_self (hρ x).ne']
+      div_self (hρ x hx).ne']
   obtain ⟨c, hc, hhc⟩ :=
     eq_const_of_mdifferentiableOn_norm_eq_one hf.isOpen hVpre hh hnorm
   refine ⟨c, hc, fun x hx => ?_⟩
   have hhx : g x / f x = c := hhc hx
-  have hfx : f x ≠ 0 := hf.ne_zero hρ hx
+  have hfx : f x ≠ 0 := hf.ne_zero (hρ x hx) hx
   calc g x = (g x / f x) * f x := by field_simp [hfx]
     _ = c * f x := by rw [hhx]
 
 /-- Two local factors of the same **positive** modulus which agree at a point agree near that
 point. -/
-theorem eventuallyEq_of_eq (hρ : ∀ x, 0 < ρ x)
+theorem eventuallyEq_of_eq (hρ : ∀ x ∈ V ∩ W, 0 < ρ x)
     (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g W) {x : X}
     (hxV : x ∈ V) (hxW : x ∈ W) (hfg : f x = g x) :
     f =ᶠ[𝓝 x] g := by
@@ -186,14 +186,14 @@ theorem eventuallyEq_of_eq (hρ : ∀ x, 0 < ρ x)
   have hxC : x ∈ C := mem_connectedComponentIn hxVW
   have hfC : IsLocalFactor ρ f C := hf.mono hCopen (fun y hy => (hCsub hy).1)
   have hgC : IsLocalFactor ρ g C := hg.mono hCopen (fun y hy => (hCsub hy).2)
-  obtain ⟨c, _, hgc⟩ := eqOn_const_mul hρ hCpre hfC hgC
+  obtain ⟨c, _, hgc⟩ := eqOn_const_mul (fun y hy => hρ y (hCsub hy)) hCpre hfC hgC
   have hcx : c = 1 := by
     have h1 := hgc hxC
     change g x = c * f x at h1
     rw [hfg] at h1
     have hgx : g x ≠ 0 := by
       rw [← hfg]
-      exact hf.ne_zero hρ hxV
+      exact hf.ne_zero (hρ x hxVW) hxV
     have h2 : c * g x = 1 * g x := by simpa using h1.symm
     exact mul_right_cancel₀ hgx h2
   have hCmem : C ∈ 𝓝 x := hCopen.mem_nhds hxC
@@ -285,7 +285,7 @@ theorem isOpen_image_graph {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f 
   TopologicalSpace.GenerateOpen.basic _ ⟨f, V, hf, rfl⟩
 
 /-- The graph of a local factor of a **positive** modulus is continuous. -/
-theorem continuous_graph (hρ : ∀ x, 0 < ρ x) {f : X → ℂ} {V : Set X}
+theorem continuous_graph {f : X → ℂ} {V : Set X} (hρ : ∀ x ∈ V, 0 < ρ x)
     (hf : IsLocalFactor ρ f V) : Continuous hf.graph := by
   rw [continuous_iff_continuousAt]
   intro x
@@ -299,7 +299,8 @@ theorem continuous_graph (hρ : ∀ x, 0 < ρ x) {f : X → ℂ} {V : Set X}
   have hfg : f x.val = g x.val := by
     have hv := congrArg value hxy
     simpa [value, IsLocalFactor.graph, hyx] using hv.symm
-  have hev : f =ᶠ[𝓝 x.val] g := hf.eventuallyEq_of_eq hρ hg x.property hxW hfg
+  have hev : f =ᶠ[𝓝 x.val] g :=
+    hf.eventuallyEq_of_eq (fun y hy => hρ y hy.1) hg x.property hxW hfg
   have hevV : ∀ᶠ z : V in 𝓝 x, f z.val = g z.val :=
     hev.comp_tendsto continuous_subtypeVal.continuousAt
   have hWmem : {z : V | z.val ∈ W} ∈ 𝓝 x :=
@@ -354,7 +355,7 @@ theorem isCoveringMap_proj (hρ : ∀ x, 0 < ρ x)
         LocalFactorSpace.ext rfl rfl⟩
   · -- conversely, an open trace on a sheet comes from an open subset of `U x`
     have hpre : IsOpen ((hfactor x i).graph ⁻¹' (proj ⁻¹' W ∩ sheet x i)) :=
-      (continuous_graph hρ (hfactor x i)).isOpen_preimage _ hW
+      (continuous_graph (fun y _ => hρ y) (hfactor x i)).isOpen_preimage _ hW
     have hpreEq : (hfactor x i).graph ⁻¹' (proj ⁻¹' W ∩ sheet x i) =
         {y : U x | y.val ∈ W} := by
       ext y
@@ -399,7 +400,7 @@ theorem isCoveringMap_proj (hρ : ∀ x, 0 < ρ x)
     have hval : c i * f x y.val = c j * f x y.val := by
       have := congrArg value hxy
       simpa [factor, value, IsLocalFactor.graph] using this.symm
-    have hfx : f x y.val ≠ 0 := (hf x).ne_zero hρ y.property
+    have hfx : f x y.val ≠ 0 := (hf x).ne_zero (hρ y) y.property
     have hcij : c i = c j := mul_right_cancel₀ hfx hval
     have hsub : (WithTopology.ofTopology i : unitSphere) =
         (WithTopology.ofTopology j : unitSphere) := Subtype.ext hcij
@@ -407,7 +408,7 @@ theorem isCoveringMap_proj (hρ : ∀ x, 0 < ρ x)
   · -- the sheets exhaust the preimage of `U x`
     intro e he
     rcases e with ⟨⟨y, z⟩, hz⟩
-    have hfx : f x y ≠ 0 := (hf x).ne_zero hρ he
+    have hfx : f x y ≠ 0 := (hf x).ne_zero (hρ y) he
     have hfxnorm : ‖f x y‖ = ρ y := (hf x).norm_eq y he
     let c0 : ℂ := z / f x y
     have hc0 : ‖c0‖ = 1 := by
