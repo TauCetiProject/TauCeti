@@ -110,6 +110,19 @@ theorem tupleRootQuotient_of_unique [Unique ι] :
       f.map (algebraMap F (f.tupleRootField x)) /ₘ (X - C (f.tupleRoot x default)) := by
   rw [tupleRootQuotient_def, Fintype.prod_unique]
 
+/-- Transporting the one-entry quotient to the simple extension gives division by the
+linear factor of its canonical generator. -/
+theorem map_tupleRootQuotient_of_unique [Unique ι] :
+    (f.tupleRootQuotient x).map (equivOfEq (f.tupleRootField_of_unique x)).toAlgHom =
+      f.map (algebraMap F F⟮(x default : E)⟯) /ₘ (X - C (AdjoinSimple.gen F (x default : E))) := by
+  have hgen : equivOfEq (f.tupleRootField_of_unique x) (f.tupleRoot x default) =
+      AdjoinSimple.gen F (x default : E) := by
+    ext
+    simp
+  rw [tupleRootQuotient_of_unique, map_divByMonic _ (monic_X_sub_C _)]
+  simp only [Polynomial.map_map, AlgHom.comp_algebraMap, Polynomial.map_sub, map_X, map_C,
+    AlgHom.coe_toRingHom, AlgEquiv.coe_toAlgHom, hgen]
+
 /-- The selected linear factors divide `f` exactly over the tuple field. -/
 theorem prod_mul_tupleRootQuotient :
     (∏ i, (X - C (f.tupleRoot x i))) * f.tupleRootQuotient x =
@@ -156,6 +169,11 @@ theorem tupleRootQuotient_eq_C_of_card_eq_natDegree (h : Fintype.card ι = f.nat
   exact eq_C_of_natDegree_eq_zero hd
 
 variable {f}
+
+/-- Removing the selected linear factors from a monic polynomial leaves a monic quotient. -/
+theorem Monic.tupleRootQuotient (hf : f.Monic) (x : ι ↪ f.rootSet E) :
+    (f.tupleRootQuotient x).Monic := by
+  rw [Monic, leadingCoeff_tupleRootQuotient, hf.leadingCoeff, map_one]
 
 /-- The quotient splits in any ambient field in which `f` splits. -/
 theorem Splits.tupleRootQuotient (hs : (f.map (algebraMap F E)).Splits)
