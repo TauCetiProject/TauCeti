@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
-public import TauCeti.MeasureTheory.Function.Lp.FiniteDimensionalRange
+public import TauCeti.MeasureTheory.Function.Lp.Submodule
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
@@ -45,6 +45,8 @@ variable {𝕜 E F Ω : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace �
 exponent at least one, for an arbitrary measure. -/
 theorem FinitelyRepresentable.bochner (h : FinitelyRepresentable 𝕜 E F) (hp : p ≠ ∞) :
     FinitelyRepresentable 𝕜 (Lp E p μ) (Lp F p μ) := by
+  -- `coeToLp` is the subtype coercion by definition, so its norm and dense range
+  -- are those of the inclusion of simple classes into `Lp`.
   let I : Lp.simpleFunc E p μ →ₗᵢ[𝕜] Lp E p μ :=
     { (Lp.simpleFunc.coeToLp Ω E 𝕜 (p := p) (μ := μ)).toLinearMap with
       norm_map' := AddSubgroup.norm_coe }

@@ -44,23 +44,15 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [StandardBorelSpace Ω]
 atomless standard Borel probability space. The full space need not be separable or complete. -/
 theorem finitelyRepresentable_hilbert_Lp_real (H : Type*) [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] (hp : p ≠ ∞) : FinitelyRepresentable ℝ H (Lp ℝ p P) := by
-  rw [finitelyRepresentable_iff]
-  intro S _ ε hε
-  obtain ⟨J⟩ := P.exists_linearIsometry_Lp_real_of_nullSingleton S hp
-  refine ⟨J.toContinuousLinearMap, fun x ↦ ?_⟩
-  simp only [LinearIsometry.coe_toContinuousLinearMap, J.norm_map]
-  constructor <;> nlinarith [norm_nonneg x]
+  exact finitelyRepresentable_of_forall_linearIsometry fun S _ ↦
+    P.exists_linearIsometry_Lp_real_of_nullSingleton S hp
 
 /-- Every complex inner product space is finitely representable in scalar `Lᵖ` of an
 atomless standard Borel probability space. The embeddings are complex-linear. -/
 theorem finitelyRepresentable_hilbert_Lp_complex (H : Type*) [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (hp : p ≠ ∞) : FinitelyRepresentable ℂ H (Lp ℂ p P) := by
-  rw [finitelyRepresentable_iff]
-  intro S _ ε hε
-  obtain ⟨J⟩ := P.exists_linearIsometry_Lp_complex_of_nullSingleton S hp
-  refine ⟨J.toContinuousLinearMap, fun x ↦ ?_⟩
-  simp only [LinearIsometry.coe_toContinuousLinearMap, J.norm_map]
-  constructor <;> nlinarith [norm_nonneg x]
+  exact finitelyRepresentable_of_forall_linearIsometry fun S _ ↦
+    P.exists_linearIsometry_Lp_complex_of_nullSingleton S hp
 
 variable [MeasurableSpace α] (μ : Measure α)
 
