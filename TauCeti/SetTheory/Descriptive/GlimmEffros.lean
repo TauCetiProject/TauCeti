@@ -74,8 +74,8 @@ theorem exists_continuous_injective_reduction_eZero_of_orientedGS_orientedHJ (E 
   obtain ⟨ψ, hψ, hψC, hψE⟩ := exists_continuous_reduction_eZero_of_isClosed hJ hmeagre
     (fun y z h => (comap_rel φ E y z).2 (hφJ h)) (C := {p | φ p.1 = φ p.2})
     (isClosed_eq (hφ.comp continuous_fst) (hφ.comp continuous_snd))
-    fun p (hp : φ p.1 = φ p.2) => (comap_rel φ E p.1 p.2).2 (hp ▸ E.refl _)
-  exact ⟨φ ∘ ψ, hφ.comp hψ, fun x y hxy => not_not.1 fun hne => hψC hne hxy,
+    fun p hp => ker_le_comap φ E (x := p.1) (y := p.2) hp
+  exact ⟨φ ∘ ψ, hφ.comp hψ, Function.injective_iff_pairwise_ne.2 hψC,
     fun x y => (hψE x y).trans (comap_rel φ E (ψ x) (ψ y))⟩
 
 end Setoid
