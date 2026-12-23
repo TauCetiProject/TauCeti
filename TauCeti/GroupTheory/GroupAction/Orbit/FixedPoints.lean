@@ -28,7 +28,10 @@ element `δ`, and the stabilizer is the centralizer of `δ`
 ## Main definitions
 
 * `TauCeti.MulAction.orbitFixedPoints`: the `G`-fixed points of the orbit of `x₀`.
-* `TauCeti.MulAction.orbitFixedPointsMulAction`: the action of `Bᴳ` on these points.
+* `TauCeti.MulAction.orbitFixedPointsMulAction`: the action of `Bᴳ` on these points, for a monoid
+  `B` and the submonoid `Bᴳ`.
+* `TauCeti.MulAction.orbitFixedPointsSubgroupMulAction`: the same action for a group `B` and the
+  subgroup `Bᴳ`.
 
 ## Main results
 
@@ -81,8 +84,8 @@ variable [MulDistribMulAction G B] {φ : B →* H} {x₀ : X}
 
 /-- The action of the fixed points `Bᴳ`, through `φ`, on the `G`-fixed points of the orbit of
 `x₀`, for an action of `G` with `g • (φ b • x) = φ (g • b) • (g • x)`. It is the action of the
-sub-`MulAction` of `X`, for the action of `Bᴳ` on `X` through `φ`. For a group `B`, the same action
-has the type `MulAction (FixedPoints.subgroup G B) _`. -/
+sub-`MulAction` of `X`, for the action of `Bᴳ` on `X` through `φ`. For a group `B`, use
+`TauCeti.MulAction.orbitFixedPointsSubgroupMulAction`. -/
 -- Reducible: it is a local instance (`letI`) in the statements that use it.
 @[reducible] def orbitFixedPointsMulAction
     (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x)) :
@@ -124,7 +127,25 @@ theorem smul_eq_smul_iff_inv_mul_mem {b b' : B} :
 
 variable [MulDistribMulAction G B]
 
+/-- For a group `B`, the action of the subgroup `Bᴳ`, through `φ`, on the `G`-fixed points of the
+orbit of `x₀`. It is `TauCeti.MulAction.orbitFixedPointsMulAction` for the subgroup
+`FixedPoints.subgroup G B`, so the orbits of `Bᴳ` have a quotient `MulAction.orbitRel.Quotient`. -/
+-- Reducible: it is a local instance (`letI`) in the statements that use it.
+@[reducible] def orbitFixedPointsSubgroupMulAction
+    (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x)) :
+    MulAction (FixedPoints.subgroup G B) (orbitFixedPoints G φ x₀) :=
+  orbitFixedPointsMulAction hφ
+
 variable (hφ : ∀ (g : G) (b : B) (x : X), g • (φ b • x) = φ (g • b) • (g • x))
+
+/-- The action of `t` in the subgroup `Bᴳ` on a fixed point `x` of the orbit is `φ t • x`. -/
+@[simp]
+theorem coe_orbitFixedPointsSubgroupMulAction_smul (t : FixedPoints.subgroup G B)
+    (x : orbitFixedPoints G φ x₀) :
+    letI := orbitFixedPointsSubgroupMulAction hφ (x₀ := x₀)
+    ((t • x : orbitFixedPoints G φ x₀) : X) = φ t • (x : X) :=
+  (rfl)
+
 variable (hx₀ : x₀ ∈ fixedPoints G X)
 
 include hφ hx₀ hstab in
