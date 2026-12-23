@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Analytic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.WithLp
+import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
 # Real analyticity of Helmholtz solutions
@@ -54,11 +55,10 @@ theorem IsHelmholtzOn.harmonicOnNhd_exp_smul (hu : IsHelmholtzOn k u U) (hU : Is
 /-- Every classical solution of the Helmholtz equation on an open set is real analytic. -/
 theorem IsHelmholtzOn.analyticOnNhd (hu : IsHelmholtzOn k u U) (hU : IsOpen U) :
     AnalyticOnNhd ℝ u U := by
-  let i := (prodContinuousLinearEquiv 2 ℝ ℝ V).symm.toContinuousLinearMap.comp
-    (ContinuousLinearMap.inr ℝ ℝ V)
   intro x hx
-  have hix : (i x).snd ∈ U := by simpa [i] using hx
-  have h := (hu.harmonicOnNhd_exp_smul hU (i x) hix).analyticAt.comp (i.analyticAt x)
-  simpa [Function.comp_def, i] using h
+  have hix : (inrL2 ℝ ℝ V x).snd ∈ U := by simpa using hx
+  have h := (hu.harmonicOnNhd_exp_smul hU (inrL2 ℝ ℝ V x) hix).analyticAt.comp
+    ((inrL2 ℝ ℝ V).analyticAt x)
+  simpa [Function.comp_def] using h
 
 end TauCeti
