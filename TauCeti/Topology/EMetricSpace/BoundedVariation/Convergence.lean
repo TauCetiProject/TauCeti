@@ -17,12 +17,13 @@ import TauCeti.Topology.Order.Cadlag.ClosedRelation
 /-!
 # Convergence in variation
 
-Let `ℓ N` be functions on a linear order with values in a normed group. If the variations of
+Let `ℓ N` be functions on a linear order with values in a seminormed group. If the variations of
 `ℓ M - ℓ N` on a set `s` tend to `0` as `N ≤ M` tend to infinity and `ℓ N` is a Cauchy sequence at
 one point of `s`, then it is a Cauchy sequence at every point of `s`
-(`cauchySeq_of_eVariationOn_sub_le`), it converges in variation to its pointwise limit
-(`eVariationOn_sub_le_of_tendsto`), and the limit inherits the one-sided continuity of the `ℓ N`
-(`ContinuousWithinAt.of_tendsto_eVariationOn_sub`).
+(`Filter.Tendsto.cauchySeq_of_eVariationOn_sub_le`). If moreover the `ℓ N` have a pointwise limit
+on `s`, which is automatic when the group is complete, then they converge to it in variation on `s`
+(`eVariationOn_sub_le_of_tendsto`), and the limit is continuous within `s` at the points of `s` at
+which the `ℓ N` are (`Filter.Tendsto.continuousWithinAt_of_eVariationOn_sub`).
 
 The rest of the file applies this to paths whose increments satisfy the *Cauchy estimate*
 
@@ -34,16 +35,20 @@ norm at most `1`, then `‖q (x + y) (x + y) - q x x‖ ≤ 2 ‖x‖ ‖y‖ + 
 cells of a partition gives the increments of `h` for `‖x‖ ^ 2` and those of `k N` for `‖y‖ ^ 2`. The
 finite-dimensional compressions of the tensor quadratic variation of a Hilbert-valued semimartingale
 almost surely have such paths. By the Cauchy–Schwarz inequality the variation of `ℓ M - ℓ N` on
-`[a, b]` is at most the right-hand side at `s = a`, `t = b` (`eVariationOn_Icc_le_of_dist_le_sqrt`).
-By the inequality of arithmetic and geometric means its increments are also bounded by those of the
-nondecreasing function `ε * h + (1 + ε⁻¹) * k N`, for every `ε > 0` (`dist_le_sub_of_dist_le_sqrt`).
+`[a, b]` is at most the right-hand side at `s = a`, `t = b`
+(`MonotoneOn.eVariationOn_Icc_le_of_dist_le_sqrt`). By the inequality of arithmetic and geometric
+means its increments are also bounded by those of the nondecreasing function
+`ε * h + (1 + ε⁻¹) * k N`, for every `ε > 0` (`dist_le_sub_of_dist_le_sqrt`).
 
 ## Main statements
 
-* `exists_tendsto_eVariationOn_sub`: right-continuous paths which satisfy the Cauchy estimate at the
-  points of a set approximating every time from the right converge, at every time and in variation
-  on every `(-∞, t]`, to a right-continuous path.
-* `eVariationOn_sub_le_of_norm_sub_sub_le`: the corresponding explicit bound of the variation of the
+* `exists_tendsto_eVariationOn_sub`: let `ℓ N` be right-continuous paths in a complete space, on a
+  time order with a least element `⊥`, which form a Cauchy sequence at `⊥` and satisfy the Cauchy
+  estimate at the points of a set `D` approximating every time from the right, with `h` and `k N`
+  nondecreasing and right-continuous and `k N T - k N ⊥` tending to `0` for `T` in `D`. Then they
+  converge, at every time and in variation on every `(-∞, t]`, to a right-continuous path.
+* `MonotoneOn.eVariationOn_sub_le_of_norm_sub_sub_le`: if paths `ℓ N` satisfying the Cauchy estimate
+  on `[a, b]` converge pointwise there, an explicit bound of the variation on `[a, b]` of the
   difference between the limit and `ℓ N`.
 
 ## Provenance
@@ -69,13 +74,25 @@ variable {α κ E : Type*} [LinearOrder α]
 
 section CauchyInVariation
 
+/-- If the variations of `ℓ M - ℓ N` on `s` are at most `C` for `M ≥ N`, then so is the variation of
+`L - ℓ N`, where `L` is the pointwise limit of the `ℓ M` on `s`. -/
+theorem eVariationOn_sub_le_of_tendsto [PseudoEMetricSpace E] [Sub E] [ContinuousSub E]
+    [Preorder κ] [IsDirectedOrder κ] {ℓ : κ → α → E} {L : α → E} {s : Set α} {N : κ} {C : ℝ≥0∞}
+    (hℓ : ∀ M, N ≤ M → eVariationOn (ℓ M - ℓ N) s ≤ C)
+    (hL : ∀ x ∈ s, Tendsto (fun M ↦ ℓ M x) atTop (𝓝 (L x))) :
+    eVariationOn (L - ℓ N) s ≤ C := by
+  have : Nonempty κ := ⟨N⟩
+  simpa using eVariationOn_le_liminf_of_eventually_le (f := L - ℓ N) (u := fun _ ↦ C)
+    ((eventually_ge_atTop N).mono hℓ) fun x hx ↦ (hL x hx).sub_const (ℓ N x)
+
 variable [SeminormedAddCommGroup E] {ℓ : κ → α → E} {L : α → E} {s : Set α} {x y : α}
 
 /-- If the variations of `ℓ M - ℓ N` on `s` tend to `0` as `N ≤ M` tend to infinity and `ℓ N` is a
 Cauchy sequence at one point of `s`, then it is a Cauchy sequence at every point of `s`. -/
-theorem cauchySeq_of_eVariationOn_sub_le [SemilatticeSup κ] [Nonempty κ] {b : κ → ℝ≥0∞}
+theorem _root_.Filter.Tendsto.cauchySeq_of_eVariationOn_sub_le [SemilatticeSup κ] {b : κ → ℝ≥0∞}
     (hb : Tendsto b atTop (𝓝 0)) (hℓ : ∀ N M, N ≤ M → eVariationOn (ℓ M - ℓ N) s ≤ b N)
     (hx : x ∈ s) (hy : y ∈ s) (h : CauchySeq fun N ↦ ℓ N x) : CauchySeq fun N ↦ ℓ N y := by
+  have : Nonempty κ := h.nonempty
   suffices h' : CauchySeq fun N ↦ ℓ N y - ℓ N x by
     simpa [Pi.add_def] using h'.add h
   refine EMetric.cauchySeq_iff'.2 fun ε hε ↦ ?_
@@ -85,19 +102,10 @@ theorem cauchySeq_of_eVariationOn_sub_le [SemilatticeSup κ] [Nonempty κ] {b : 
         rw [eDist_eq_eNorm_sub, eDist_eq_eNorm_sub, Pi.sub_apply, Pi.sub_apply, sub_sub_sub_comm]
     _ ≤ b N := (eVariationOn.edist_le _ hy hx).trans (hℓ N M hM)
 
-/-- If the variations of `ℓ M - ℓ N` on `s` are at most `C` for `M ≥ N`, then so is the variation of
-`L - ℓ N`, where `L` is the pointwise limit of the `ℓ M` on `s`. -/
-theorem eVariationOn_sub_le_of_tendsto [Preorder κ] [IsDirectedOrder κ] [Nonempty κ] {N : κ}
-    {C : ℝ≥0∞} (hℓ : ∀ M, N ≤ M → eVariationOn (ℓ M - ℓ N) s ≤ C)
-    (hL : ∀ x ∈ s, Tendsto (fun M ↦ ℓ M x) atTop (𝓝 (L x))) :
-    eVariationOn (L - ℓ N) s ≤ C := by
-  simpa using eVariationOn_le_liminf_of_eventually_le (f := L - ℓ N) (u := fun _ ↦ C)
-    ((eventually_ge_atTop N).mono hℓ) fun x hx ↦ (hL x hx).sub_const (ℓ N x)
-
 /-- If the `ℓ N` converge to `L` in variation on `s`, then `L` is continuous within `s` at every
 point of `s` at which the `ℓ N` are. -/
-theorem _root_.ContinuousWithinAt.of_tendsto_eVariationOn_sub [TopologicalSpace α] {l : Filter κ}
-    (hL : Tendsto (fun N ↦ eVariationOn (L - ℓ N) s) l (𝓝 0)) (hx : x ∈ s)
+theorem _root_.Filter.Tendsto.continuousWithinAt_of_eVariationOn_sub [TopologicalSpace α]
+    {l : Filter κ} (hL : Tendsto (fun N ↦ eVariationOn (L - ℓ N) s) l (𝓝 0)) (hx : x ∈ s)
     (hℓ : ∃ᶠ N in l, ContinuousWithinAt (ℓ N) s x) : ContinuousWithinAt L s x := by
   refine continuousWithinAt_of_locally_uniform_approx_of_continuousWithinAt hx fun u hu ↦ ?_
   obtain ⟨ε, hε, hεu⟩ := mem_uniformity_edist.1 hu
@@ -116,8 +124,8 @@ end CauchyInVariation
 /-- If the increments of `f` on `[a, b]` satisfy
 `dist (f x) (f y) ≤ 2 * √((h y - h x) * (k y - k x)) + (k y - k x)` with `h` and `k` nondecreasing,
 then the variation of `f` on `[a, b]` satisfies the same bound. -/
-theorem eVariationOn_Icc_le_of_dist_le_sqrt [PseudoMetricSpace E] {f : α → E} {h k : α → ℝ}
-    {a b : α} (hh : MonotoneOn h (Icc a b)) (hk : MonotoneOn k (Icc a b))
+theorem _root_.MonotoneOn.eVariationOn_Icc_le_of_dist_le_sqrt [PseudoMetricSpace E]
+    {f : α → E} {h k : α → ℝ} {a b : α} (hh : MonotoneOn h (Icc a b)) (hk : MonotoneOn k (Icc a b))
     (hf : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, x ≤ y →
       dist (f x) (f y) ≤ 2 * √((h y - h x) * (k y - k x)) + (k y - k x)) :
     eVariationOn f (Icc a b) ≤
@@ -165,9 +173,9 @@ theorem dist_le_sub_of_dist_le_sqrt [PseudoMetricSpace E] {f : α → E} {h k : 
   have _ : 0 ≤ h y - h x := sub_nonneg.2 hh
   have _ : 0 ≤ k y - k x := sub_nonneg.2 hk
   have key : 2 * √((h y - h x) * (k y - k x)) ≤ ε * (h y - h x) + ε⁻¹ * (k y - k x) := by
-    have := two_mul_le_add_sq √(ε * (h y - h x)) √(ε⁻¹ * (k y - k x))
+    have := two_mul_le_add_mul_sq (a := √(h y - h x)) (b := √(k y - k x)) hε
     rwa [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), mul_assoc,
-      ← Real.sqrt_mul (by positivity), mul_mul_mul_comm, mul_inv_cancel₀ hε.ne', one_mul] at this
+      ← Real.sqrt_mul (by positivity)] at this
   linarith
 
 section CauchyEstimate
@@ -190,26 +198,26 @@ private theorem eVariationOn_sub_le [LE κ] (hh : MonotoneOn h (Icc a b))
     {N M : κ} (hNM : N ≤ M) :
     eVariationOn (ℓ M - ℓ N) (Icc a b) ≤
       ENNReal.ofReal (2 * √((h b - h a) * (k N b - k N a)) + (k N b - k N a)) :=
-  eVariationOn_Icc_le_of_dist_le_sqrt hh (hk N) fun s hs t ht hst ↦ by
+  hh.eVariationOn_Icc_le_of_dist_le_sqrt (hk N) fun s hs t ht hst ↦ by
     simpa [dist_eq_norm_sub'] using hc N M hNM s hs t ht hst
 
 /-- **Convergence under the Cauchy estimate.** If the increments of `k N` on `[a, b]` tend to `0`,
 paths which satisfy the Cauchy estimate on `[a, b]` and form a Cauchy sequence at `a` form a Cauchy
 sequence at every point of `[a, b]`. -/
-theorem cauchySeq_of_norm_sub_sub_le [SemilatticeSup κ] [Nonempty κ] (hh : MonotoneOn h (Icc a b))
-    (hk : ∀ N, MonotoneOn (k N) (Icc a b))
+theorem _root_.MonotoneOn.cauchySeq_of_norm_sub_sub_le [SemilatticeSup κ]
+    (hh : MonotoneOn h (Icc a b)) (hk : ∀ N, MonotoneOn (k N) (Icc a b))
     (hc : ∀ N M, N ≤ M → ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, s ≤ t →
       ‖(ℓ M t - ℓ N t) - (ℓ M s - ℓ N s)‖
         ≤ 2 * √((h t - h s) * (k N t - k N s)) + (k N t - k N s))
     (hk_lim : Tendsto (fun N ↦ k N b - k N a) atTop (𝓝 0)) (ha : CauchySeq fun N ↦ ℓ N a)
     {t : α} (ht : t ∈ Icc a b) : CauchySeq fun N ↦ ℓ N t :=
-  cauchySeq_of_eVariationOn_sub_le (tendsto_ofReal_sqrt_add hk_lim)
+  (tendsto_ofReal_sqrt_add hk_lim).cauchySeq_of_eVariationOn_sub_le
     (fun _ _ hNM ↦ eVariationOn_sub_le hh hk hc hNM) (left_mem_Icc.2 (ht.1.trans ht.2)) ht ha
 
 /-- **Rate of convergence in variation under the Cauchy estimate.** If paths `ℓ N` satisfying the
 Cauchy estimate on `[a, b]` converge pointwise to `L`, the variation of `L - ℓ N` on `[a, b]` is
 bounded by the right-hand side of the estimate at the endpoints. -/
-theorem eVariationOn_sub_le_of_norm_sub_sub_le [Preorder κ] [IsDirectedOrder κ]
+theorem _root_.MonotoneOn.eVariationOn_sub_le_of_norm_sub_sub_le [Preorder κ] [IsDirectedOrder κ]
     (hh : MonotoneOn h (Icc a b)) (hk : ∀ N, MonotoneOn (k N) (Icc a b))
     (hc : ∀ N M, N ≤ M → ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, s ≤ t →
       ‖(ℓ M t - ℓ N t) - (ℓ M s - ℓ N s)‖
@@ -217,14 +225,13 @@ theorem eVariationOn_sub_le_of_norm_sub_sub_le [Preorder κ] [IsDirectedOrder κ
     (hL : ∀ t ∈ Icc a b, Tendsto (fun N ↦ ℓ N t) atTop (𝓝 (L t))) (N : κ) :
     eVariationOn (L - ℓ N) (Icc a b) ≤
       ENNReal.ofReal (2 * √((h b - h a) * (k N b - k N a)) + (k N b - k N a)) :=
-  have : Nonempty κ := ⟨N⟩
   eVariationOn_sub_le_of_tendsto (fun _ hNM ↦ eVariationOn_sub_le hh hk hc hNM) hL
 
 /-- **Convergence in variation under the Cauchy estimate.** If the increments of `k N` on `[a, b]`
 tend to `0` and paths `ℓ N` satisfying the Cauchy estimate on `[a, b]` converge pointwise to `L`,
 then they converge to `L` in variation on `[a, b]`. -/
-theorem tendsto_eVariationOn_sub_of_norm_sub_sub_le [Preorder κ] [IsDirectedOrder κ]
-    (hh : MonotoneOn h (Icc a b)) (hk : ∀ N, MonotoneOn (k N) (Icc a b))
+theorem _root_.MonotoneOn.tendsto_eVariationOn_sub_of_norm_sub_sub_le [Preorder κ]
+    [IsDirectedOrder κ] (hh : MonotoneOn h (Icc a b)) (hk : ∀ N, MonotoneOn (k N) (Icc a b))
     (hc : ∀ N M, N ≤ M → ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, s ≤ t →
       ‖(ℓ M t - ℓ N t) - (ℓ M s - ℓ N s)‖
         ≤ 2 * √((h t - h s) * (k N t - k N s)) + (k N t - k N s))
@@ -232,7 +239,7 @@ theorem tendsto_eVariationOn_sub_of_norm_sub_sub_le [Preorder κ] [IsDirectedOrd
     (hL : ∀ t ∈ Icc a b, Tendsto (fun N ↦ ℓ N t) atTop (𝓝 (L t))) :
     Tendsto (fun N ↦ eVariationOn (L - ℓ N) (Icc a b)) atTop (𝓝 0) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (tendsto_ofReal_sqrt_add hk_lim)
-    (fun _ ↦ zero_le) (eVariationOn_sub_le_of_norm_sub_sub_le hh hk hc hL)
+    (fun _ ↦ zero_le) (hh.eVariationOn_sub_le_of_norm_sub_sub_le hk hc hL)
 
 end CauchyEstimate
 
@@ -265,9 +272,9 @@ Cauchy estimate, that `ℓ N` converges at `⊥`, and that `k N T - k N ⊥` ten
 Then `ℓ N` converges at every time, and in variation on every `(-∞, t]`, to a right-continuous
 path. -/
 theorem exists_tendsto_eVariationOn_sub [CompleteSpace E] [OrderBot α] [SemilatticeSup κ]
-    [Nonempty κ] (hD : ∀ t, t ∈ closure (D ∩ Ici t))
-    (hℓ : ∀ N, IsRightContinuous (ℓ N)) (hh : IsRightContinuous h)
-    (hk : ∀ N, IsRightContinuous (k N)) (hh_mono : Monotone h) (hk_mono : ∀ N, Monotone (k N))
+    (hD : ∀ t, t ∈ closure (D ∩ Ici t)) (hℓ : ∀ N, IsRightContinuous (ℓ N))
+    (hh : IsRightContinuous h) (hk : ∀ N, IsRightContinuous (k N)) (hh_mono : Monotone h)
+    (hk_mono : ∀ N, Monotone (k N))
     (hc : ∀ N M, N ≤ M → ∀ s ∈ D, ∀ t ∈ D, s ≤ t →
       ‖(ℓ M t - ℓ N t) - (ℓ M s - ℓ N s)‖
         ≤ 2 * √((h t - h s) * (k N t - k N s)) + (k N t - k N s))
@@ -275,6 +282,7 @@ theorem exists_tendsto_eVariationOn_sub [CompleteSpace E] [OrderBot α] [Semilat
     (hk_lim : ∀ T ∈ D, Tendsto (fun N ↦ k N T - k N ⊥) atTop (𝓝 0)) :
     ∃ L : α → E, IsRightContinuous L ∧ (∀ t, Tendsto (fun N ↦ ℓ N t) atTop (𝓝 (L t))) ∧
       ∀ t, Tendsto (fun N ↦ eVariationOn (L - ℓ N) (Iic t)) atTop (𝓝 0) := by
+  have : Nonempty κ := hℓ_bot.nonempty
   have hc' (t : α) (N M : κ) (hNM : N ≤ M) (u : α) (_ : u ∈ Icc ⊥ t) (v : α) (_ : v ∈ Icc ⊥ t)
       (huv : u ≤ v) := norm_sub_sub_le_of_forall_mem hD hℓ hh hk hc hNM huv
   -- Every time is dominated by a point of `D`.
@@ -283,24 +291,22 @@ theorem exists_tendsto_eVariationOn_sub [CompleteSpace E] [OrderBot α] [Semilat
     exact squeeze_zero (fun N ↦ sub_nonneg.2 (hk_mono N bot_le))
       (fun N ↦ sub_le_sub_right (hk_mono N htT) _) (hk_lim T hT)
   choose L hL using fun t ↦ cauchySeq_tendsto_of_complete <|
-    cauchySeq_of_norm_sub_sub_le (hh_mono.monotoneOn _) (fun N ↦ (hk_mono N).monotoneOn _) (hc' t)
+    (hh_mono.monotoneOn _).cauchySeq_of_norm_sub_sub_le (fun N ↦ (hk_mono N).monotoneOn _) (hc' t)
       (hk_lim' t) hℓ_bot (right_mem_Icc.2 bot_le)
   have hvar (t : α) : Tendsto (fun N ↦ eVariationOn (L - ℓ N) (Iic t)) atTop (𝓝 0) := by
-    simpa only [Icc_bot] using tendsto_eVariationOn_sub_of_norm_sub_sub_le
-      (hh_mono.monotoneOn _) (fun N ↦ (hk_mono N).monotoneOn _) (hc' t) (hk_lim' t) fun u _ ↦ hL u
+    simpa only [Icc_bot] using (hh_mono.monotoneOn _).tendsto_eVariationOn_sub_of_norm_sub_sub_le
+      (fun N ↦ (hk_mono N).monotoneOn _) (hc' t) (hk_lim' t) fun u _ ↦ hL u
   refine ⟨L, fun t ↦ ?_, hL, hvar⟩
   by_cases ht : ∃ T, t < T
   · obtain ⟨T, hT⟩ := ht
     -- `L` is the limit in variation of the `ℓ N` on `(-∞, T]`, a neighbourhood of `t`.
     have hIci (N : κ) : ContinuousWithinAt (ℓ N) (Ici t) t :=
       isRightContinuous_iff_continuousWithinAt_Ici.1 (hℓ N) t
-    have := ContinuousWithinAt.of_tendsto_eVariationOn_sub (s := Icc t T) (x := t)
+    have : ContinuousWithinAt L (Icc t T) t := Tendsto.continuousWithinAt_of_eVariationOn_sub
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hvar T) (fun _ ↦ zero_le)
         fun N ↦ eVariationOn.mono _ Icc_subset_Iic_self) (left_mem_Icc.2 hT.le)
       (Eventually.of_forall fun N ↦ (hIci N).mono Icc_subset_Ici_self).frequently
-    refine (this.mono_of_mem_nhdsWithin ?_ : ContinuousWithinAt L (Ioi t) t)
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hT)] with u hu huT
-    exact ⟨le_of_lt hu, le_of_lt huT⟩
+    exact this.mono_of_mem_nhdsWithin (Icc_mem_nhdsGT hT)
   · rw [show Ioi t = ∅ from eq_empty_of_forall_notMem fun u hu ↦ ht ⟨u, hu⟩]
     simp [ContinuousWithinAt]
 

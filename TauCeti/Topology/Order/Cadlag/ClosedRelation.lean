@@ -11,19 +11,21 @@ import Mathlib.Topology.Instances.Real.Lemmas
 /-!
 # Extending relations between values of a right-continuous function
 
-A right-continuous function on a linear order is determined by its values on a set `D` such that
-every time `t` is a limit of points of `D` in `[t, ∞)`. This condition,
+A right-continuous function from a linear order to a Hausdorff space is determined by its values on
+a set `D` such that every time `t` is a limit of points of `D` in `[t, ∞)`. This condition,
 `∀ t, t ∈ closure (D ∩ Ici t)`, is the one of Mathlib's
 `exists_countable_subset_mem_closure_inter_Ici`, which provides such a countable set on every
 second-countable order. For a dense set it says that `D` contains the points isolated on their right
-(`Dense.mem_closure_inter_Ici_iff`).
+(`Dense.mem_closure_inter_Ici_iff`, in `TauCeti.Topology.Order.LeftRight`).
 
 Every closed relation between `f s` and `f t` that holds for all `s ≤ t` in `D` holds for all
 `s ≤ t` (`IsRightContinuous.mk_mem_of_isClosed`). In particular, if the increments of a path `f` are
 bounded by those of a real function `g` at the points of `D`, they are bounded everywhere
-(`IsRightContinuous.dist_le_sub_of_forall_mem`). For the path of a stochastic process, an
-inequality that holds almost surely for each pair of times therefore holds almost surely for all
-pairs at once.
+(`IsRightContinuous.dist_le_sub_of_forall_mem`), when `f` and `g` are right-continuous. The typical
+application is to stochastic processes `f` and `g` with almost surely right-continuous paths, on a
+time order that has a countable such set `D`: if for each pair `s ≤ t` the bound
+`dist (f s) (f t) ≤ g t - g s` holds almost surely, then almost surely it holds for all pairs at
+once.
 
 ## Provenance
 
@@ -39,21 +41,6 @@ open Filter Set
 open scoped Topology
 
 variable {ι : Type*} [LinearOrder ι] [TopologicalSpace ι] {D : Set ι}
-
-/-- A point `t` is a limit of points of a dense set `D` in `[t, ∞)` if and only if `t` belongs to
-`D` or is not isolated on its right. -/
-theorem Dense.mem_closure_inter_Ici_iff [ClosedIicTopology ι] (hD : Dense D) {t : ι} :
-    t ∈ closure (D ∩ Ici t) ↔ (𝓝[>] t = ⊥ → t ∈ D) := by
-  refine ⟨fun h ht ↦ ?_, fun h ↦ ?_⟩
-  · by_contra htD
-    refine (mem_closure_iff_nhdsWithin_neBot.1 (closure_mono (fun d hd ↦ ?_) h)).ne ht
-    exact lt_of_le_of_ne hd.2 fun htd ↦ htD (htd ▸ hd.1)
-  · by_cases ht : 𝓝[>] t = ⊥
-    · exact subset_closure ⟨h ht, self_mem_Ici⟩
-    · have hIoi : t ∈ closure (Ioi t) := mem_closure_iff_nhdsWithin_neBot.2 ⟨ht⟩
-      have hsub : Ioi t ∩ D ⊆ D ∩ Ici t := fun d hd ↦ ⟨hd.2, le_of_lt hd.1⟩
-      exact closure_minimal ((hD.open_subset_closure_inter isOpen_Ioi).trans (closure_mono hsub))
-        isClosed_closure hIoi
 
 namespace IsRightContinuous
 
