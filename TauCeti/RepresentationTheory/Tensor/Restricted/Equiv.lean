@@ -78,40 +78,18 @@ references do not match. -/
 theorem IntertwiningMap.bijective_restrictedTensor (f : ∀ i, (ρ i).IntertwiningMap (σ i))
     (hf : ∀ᶠ i in cofinite, f i (w i) = w' i) (hb : ∀ i, Function.Bijective (f i)) :
     Function.Bijective (IntertwiningMap.restrictedTensor hw f hf) := by
-  let e (i : ι) := LinearEquiv.ofBijective (f i).toLinearMap (hb i)
-  have he (i : ι) : e i (w i) = f i (w i) := by
-    simp only [e, LinearEquiv.ofBijective_apply, IntertwiningMap.coe_toLinearMap]
-  let a := RestrictedTensor.congr (w := w) (w' := fun i ↦ f i (w i)) e he
-  let b := changeRef R (fun i ↦ f i (w i)) w' (eventually_cofinite.mp hf)
+  let e i := (f i).ofBijective (hb i)
+  have he : {i | e i (w i) ≠ w' i}.Finite := eventually_cofinite.mp hf
+  let a := Equiv.restrictedTensor hw (IntertwiningMap.eventually_fixed hw f hf) e he
   have h : (IntertwiningMap.restrictedTensor hw f hf).toLinearMap =
-      (a.trans b).toLinearMap := by
+      a.toLinearEquiv.toLinearMap := by
     apply hom_ext_tprod
     intro u hu
     rw [IntertwiningMap.coe_toLinearMap, IntertwiningMap.restrictedTensor_tprod,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
-    unfold a b
-    rw [congr_tprod, changeRef_tprod]
-    simp only [e, LinearEquiv.ofBijective_apply, IntertwiningMap.coe_toLinearMap]
+      LinearEquiv.coe_toLinearMap, Equiv.toLinearEquiv_apply]
+    exact (Equiv.restrictedTensor_tprod hw _ e he u hu).symm
   rw [← IntertwiningMap.coe_toLinearMap, h, LinearEquiv.coe_toLinearMap]
-  exact (a.trans b).bijective
-
-/-- A change of local models compatible with almost all references is an equivalence
-of representations of the restricted product. -/
-def Equiv.restrictedTensor (e : ∀ i, (ρ i).Equiv (σ i))
-    (he : ∀ᶠ i in cofinite, e i (w i) = w' i) :
-    (restrictedTensor ρ w hw).Equiv (restrictedTensor σ w'
-      (IntertwiningMap.eventually_fixed hw (fun i ↦ (e i).toIntertwiningMap) he)) :=
-  (IntertwiningMap.restrictedTensor hw (fun i ↦ (e i).toIntertwiningMap) he).ofBijective
-    (IntertwiningMap.bijective_restrictedTensor hw _ he fun i ↦ (e i).toLinearEquiv.bijective)
-
-@[simp]
-theorem Equiv.restrictedTensor_tprod (e : ∀ i, (ρ i).Equiv (σ i))
-    (he : ∀ᶠ i in cofinite, e i (w i) = w' i) (u : ∀ i, W i) (hu : {i | u i ≠ w i}.Finite) :
-    Equiv.restrictedTensor hw e he (RestrictedTensor.tprod R w u hu) =
-      RestrictedTensor.tprod R w' (fun i ↦ e i (u i))
-        (finite_setOf_map_ne (fun i ↦ (e i).toLinearMap) (eventually_cofinite.mp he) hu) := by
-  rw [Equiv.restrictedTensor, IntertwiningMap.coe_ofBijective]
-  exact IntertwiningMap.restrictedTensor_tprod hw (fun i ↦ (e i).toIntertwiningMap) he u hu
+  exact a.toLinearEquiv.bijective
 
 /-- A family of local equivalences matching the reference lines almost everywhere
 induces an equivalence once the rescaling units have been specified. -/
