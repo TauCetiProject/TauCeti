@@ -25,11 +25,11 @@ function by principal powers: of `(1 + z) / (1 - z)` and of `1 - z²` on `D`, an
 bases and arguments, and the topology of `D` and `U`, are in `TauCeti.Analysis.Complex.SlitPlane`.
 This file proves that the prefactors `((1 + z) / (1 - z))^s` and `(1 - z²)^s` are holomorphic on
 `D` and that `((z + 1) / (z - 1))^s` and `(z - 1)^s (z + 1)^s` are holomorphic on `U`, the
-logarithmic derivatives of `((1 + z) / (1 - z))^{μ/2}` on `D` and of `((z + 1) / (z - 1))^{μ/2}` on
-`U`, that the argument `(1 - z) / 2` lies in the cut plane `{w | 1 - w ∈ slitPlane}` of the
-hypergeometric function, and the branch identities between these powers: on all of `D` for
-`(1 - z²)^s` and `((1 + z) / (1 - z))^s`, on all of `U` for `((z + 1) / (z - 1))^s`, and on the
-right half-plane `0 < re z` for `(z² - 1)^s`.
+logarithmic derivative `2 s / (1 - z²)` of `((1 + z) / (1 - z))^s` on `D` and of
+`((z + 1) / (z - 1))^s` on `U`, that the argument `(1 - z) / 2` lies in the cut plane
+`{w | 1 - w ∈ slitPlane}` of the hypergeometric function, and the branch identities between these
+powers: on all of `D` for `(1 - z²)^s` and `((1 + z) / (1 - z))^s`, on all of `U` for
+`((z + 1) / (z - 1))^s`, and on the right half-plane `0 < re z` for `(z² - 1)^s`.
 
 ## Main results
 
