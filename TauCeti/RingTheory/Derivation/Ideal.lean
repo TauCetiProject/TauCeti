@@ -45,6 +45,8 @@ order bound `K` is unrestricted.
   to elements congruent modulo `I ^ n • M`.
 * `Derivation.apply_mem_smul_top_of_mem_sq`: a derivation maps `I ^ 2` into `I • M`.
 * `Derivation.apply_mem_of_mem_sq`: a derivation of `A` into itself maps `I ^ 2` into `I`.
+* `Derivation.list_prod_apply_mem_pow`: a product of `s` derivations of `A` into itself maps
+  `I ^ (n + s)` into `I ^ n`.
 * `Derivation.apply_eq_zero_of_mem_span`: vanishing on generators that annihilate the target
   extends to their ideal span.
 * `Derivation.iterate_mul_mem_ideal_mul`, `Derivation.iterate_mul_prod_mem_ideal_pow`: iterates
@@ -109,6 +111,18 @@ theorem apply_mem_smul_top_of_mem_sq (D : Derivation R A M) {I : Ideal A} {x : A
 theorem apply_mem_of_mem_sq (D : Derivation R A A) {I : Ideal A} {x : A} (hx : x ∈ I ^ 2) :
     D x ∈ I := by
   simpa [smul_eq_mul] using D.apply_mem_smul_top_of_mem_sq hx
+
+/-- A product of `s` derivations of `A` into itself maps the power `J ^ (n + s)` of an ideal into
+`J ^ n`. -/
+theorem list_prod_apply_mem_pow {ι : Type*} (D : ι → Derivation R A A) {J : Ideal A}
+    (l : List ι) {n : ℕ} {x : A} (hx : x ∈ J ^ (n + l.length)) :
+    (l.map fun i ↦ (D i : Module.End R A)).prod x ∈ J ^ n := by
+  induction l generalizing n with
+  | nil => simpa using hx
+  | cons i l ih =>
+    rw [List.length_cons, ← add_assoc, add_right_comm] at hx
+    simpa [smul_eq_mul, Ideal.mul_top] using
+      (D i).apply_mem_pow_smul_top_of_mem_pow_succ (ih hx)
 
 section Ring
 

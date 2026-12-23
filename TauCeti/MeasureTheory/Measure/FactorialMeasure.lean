@@ -103,6 +103,15 @@ instance [SFinite μ] (n : ℕ) : SFinite (factorialMeasure μ n) := by
     rw [factorialMeasure_succ]
     exact sfinite_of_absolutelyContinuous (absolutelyContinuous_of_le sub_le)
 
+/-- The factorial powers of a finite measure are finite: each lies below the image of a product
+of finite measures. -/
+instance [IsFiniteMeasure μ] (n : ℕ) : IsFiniteMeasure (factorialMeasure μ n) := by
+  induction n with
+  | zero => rw [factorialMeasure_zero]; infer_instance
+  | succ n ih =>
+    rw [factorialMeasure_succ]
+    exact isFiniteMeasure_of_le _ sub_le
+
 /-- The first factorial power is `μ` itself, carried to the one-entry tuples. -/
 @[simp]
 theorem factorialMeasure_one [SFinite μ] : factorialMeasure μ 1 = μ.map fun x _ ↦ x := by
