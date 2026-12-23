@@ -12,9 +12,9 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Flat.CompletelyFlat
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.Algebra.Homology.Bifunctor.Single
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
+import TauCeti.Algebra.Homology.Monoidal.Tensor.LocalizedSingle
 
 /-!
 # Complete flatness in the derived category
@@ -207,11 +207,8 @@ theorem IsCompletelyFlat.hasCompleteTorAmplitude {M : DerivedCategory (ModuleCat
     (((derivedTensor _).mapIso (e ≪≫ (singleFunctorIsoCompQ _ 0).app F)).app
         ((singleFunctor _ 0).obj N) ≪≫
       ((derivedTensor _).obj (Q.obj (S.obj F))).mapIso ((singleFunctorIsoCompQ _ 0).app N) ≪≫
-      CochainComplex.derivedTensorKFlatLeftIso (S.obj F) (S.obj N)) ≪≫
-    (homologyFunctorFactors _ n).app _
-  refine IsZero.of_iso ?_ e'
-  exact ShortComplex.isZero_homology_of_isZero_X₂ _
-    (HomologicalComplex.isZero_mapBifunctor_single_single_X _ _ 0 0 F N (by simpa using hn'.symm))
+      CochainComplex.derivedTensorKFlatLeftIso (S.obj F) (S.obj N))
+  exact IsZero.of_iso (isZero_homology_tensor_single_single_of_ne F N 0 0 n (by simpa using hn')) e'
 
 end TauCeti.DerivedDeRham
 
