@@ -191,7 +191,7 @@ instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation
       {y : Spec (.of k) ⟶ G.X.left //
         y ≫ G.X.hom = Spec.map (CommRingCat.ofHom (algebraMap k k))} :=
     ⟨x.left, by
-      rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+      rw [Spec.map_algebraMap_self]
       exact Over.w x⟩
   have : Finite (𝟙_ (Over (Spec (.of k))) ⟶ G.X) :=
     Finite.of_injective toPoint fun _ _ hx ↦ Over.OverMorphism.ext (congrArg Subtype.val hx)
