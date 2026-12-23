@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.MFDeriv.Constancy.Comp
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Operator
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
@@ -26,8 +27,8 @@ a kernel element is the class of a smooth section `ξ` of `u*TN` for which `D_u 
 `T_u` (`TauCeti.mem_generalizedNormalKernel_iff_exists_lift`).
 
 Since the linearization `D_u` is natural under pseudoholomorphic maps `g` of the target
-(`TauCeti.normalizedManifoldCauchyRiemannLinearization_comp`), and `dg` carries `T_u` onto
-`T_(g ∘ u)` when it is injective along `u` (`TauCeti.generalizedTangentSpace_comp_left`), the
+(`Filter.Eventually.normalizedManifoldCauchyRiemannLinearization_comp`), and `dg` carries `T_u` onto
+`T_(g ∘ u)` when it is injective along `u` (`ContMDiff.generalizedTangentSpace_comp_left`), the
 fibrewise maps `N_u → N_(g ∘ u)` induced by such a `g` are injective and carry solutions of the
 normal equation to solutions. Hence if the normal kernel of `g ∘ u` vanishes then so does that of
 `u` (`TauCeti.generalizedNormalKernel_eq_bot_of_comp`). In particular a diffeomorphism of the target
@@ -240,13 +241,13 @@ variable {E' H' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Finite
 
 include hJu hne in
 omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
-/-- `TauCeti.generalizedTangentSpace_comp_left` for the bundled composite `g.comp u`. -/
+/-- `ContMDiff.generalizedTangentSpace_comp_left` for the bundled composite `g.comp u`. -/
 private theorem generalizedTangentSpace_contMDiffMap_comp {x : S}
     (hinj : Function.Injective (mfderiv I I' g (u x))) :
     generalizedTangentSpace I' (g.comp u) x =
       (generalizedTangentSpace I u x).map (mfderiv I I' g (u x)).toLinearMap := by
   rw [ContMDiffMap.coe_comp]
-  exact generalizedTangentSpace_comp_left u.contMDiff hJu hne
+  exact u.contMDiff.generalizedTangentSpace_comp_left hJu hne
     (g.contMDiff.contMDiffAt.of_le (by simp)) hinj
 
 /-- The map `N_u(x) → N_(g ∘ u)(x)` induced by `dg`. -/
@@ -280,9 +281,11 @@ kernel, so has that of `u`: `dg` induces injective maps `N_u → N_(g ∘ u)` wh
 the normal equation to solutions. -/
 theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
     (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x)))
-    (hJgu : IsPseudoholomorphic (ofComplexManifold ℂ S) J' (g.comp u))
-    (hgne : ∃ x₁ x₂, g.comp u x₁ ≠ g.comp u x₂)
-    (h : generalizedNormalKernel hJgu hgne = ⊥) : generalizedNormalKernel hJu hne = ⊥ := by
+    (h : generalizedNormalKernel (hg.contMDiffMap_comp hJu)
+      (ContMDiffMap.exists_comp_apply_ne (by simp) hinj hne) = ⊥) :
+    generalizedNormalKernel hJu hne = ⊥ := by
+  have hJgu := hg.contMDiffMap_comp hJu
+  have hgne := ContMDiffMap.exists_comp_apply_ne (by simp) hinj hne
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
@@ -305,8 +308,8 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
     · filter_upwards [hξν] with y hy
       rw [hν'x, ← hy]
       exact (targetMap_mk hJu hne hinj y (ξ y)).symm
-    · have hlin := normalizedManifoldCauchyRiemannLinearization_comp
-        (.of_forall hg.isPseudoholomorphicAt) (hJu.isPseudoholomorphicAt x)
+    · have hlin := (Eventually.of_forall hg.isPseudoholomorphicAt)
+        |>.normalizedManifoldCauchyRiemannLinearization_comp (hJu.isPseudoholomorphicAt x)
         (hξ.self_of_nhds.mdifferentiableAt (by simp)) v
       have hT := generalizedTangentSpace_contMDiffMap_comp hJu hne (hinj x)
       have hmem : mfderiv I I' g (u x) (normalizedManifoldCauchyRiemannLinearization u J ξ x v) ∈
@@ -321,9 +324,9 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
   rw [← hν'x, h0, Pi.zero_apply, map_zero, map_zero]
 
 /-- Whether the kernel of the normal operator is trivial depends only on the curve. -/
-theorem generalizedNormalKernel_eq_bot_congr {u' : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (h : u = u')
-    (hJu' : IsPseudoholomorphic (ofComplexManifold ℂ S) J u') (hne' : ∃ x₁ x₂, u' x₁ ≠ u' x₂) :
-    generalizedNormalKernel hJu hne = ⊥ ↔ generalizedNormalKernel hJu' hne' = ⊥ := by
+theorem generalizedNormalKernel_eq_bot_congr {u' : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (h : u = u') :
+    generalizedNormalKernel hJu hne = ⊥ ↔
+      generalizedNormalKernel (u := u') (h ▸ hJu) (h ▸ hne) = ⊥ := by
   subst h
   rfl
 
@@ -331,18 +334,28 @@ theorem generalizedNormalKernel_eq_bot_congr {u' : C^∞⟮𝓘(ℝ, ℂ), S; I,
 the target intertwining the almost complex structures, `ker D_(Φ ∘ u)^N = 0` exactly when
 `ker D_u^N = 0`. -/
 theorem generalizedNormalKernel_diffeomorph_comp_eq_bot_iff {Φ : N ≃ₘ⟮I, I'⟯ N'}
-    (hΦ : IsPseudoholomorphic J J' Φ)
-    (hJΦ : IsPseudoholomorphic (ofComplexManifold ℂ S) J' ((Φ : C^∞⟮I, N; I', N'⟯).comp u))
-    (hΦne : ∃ x₁ x₂, (Φ : C^∞⟮I, N; I', N'⟯).comp u x₁ ≠ (Φ : C^∞⟮I, N; I', N'⟯).comp u x₂) :
-    generalizedNormalKernel hJΦ hΦne = ⊥ ↔ generalizedNormalKernel hJu hne = ⊥ := by
-  refine ⟨generalizedNormalKernel_eq_bot_of_comp hJu hne hΦ
-    (fun x ↦ (Φ.isInvertible_mfderiv (by simp)).injective) hJΦ hΦne, fun h ↦ ?_⟩
+    (hΦ : IsPseudoholomorphic J J' Φ) :
+    generalizedNormalKernel
+        (IsPseudoholomorphic.contMDiffMap_comp (g := (Φ : C^∞⟮I, N; I', N'⟯))
+          (Φ.coe_coe.symm ▸ hΦ) hJu)
+        (Φ.exists_comp_apply_ne hne) = ⊥ ↔
+      generalizedNormalKernel hJu hne = ⊥ := by
+  have hΦ₁ : IsPseudoholomorphic J J' (Φ : C^∞⟮I, N; I', N'⟯) := Φ.coe_coe.symm ▸ hΦ
+  have hinj (x : N) : Function.Injective (mfderiv I I' (Φ : C^∞⟮I, N; I', N'⟯) x) := by
+    rw [Diffeomorph.coe_coe]
+    exact (Φ.isInvertible_mfderiv (by simp)).injective
+  have hinj' (y : N') : Function.Injective (mfderiv I' I (Φ.symm : C^∞⟮I', N'; I, N⟯) y) := by
+    rw [Diffeomorph.coe_coe]
+    exact (Φ.symm.isInvertible_mfderiv (by simp)).injective
+  have hΦ' : IsPseudoholomorphic J' J (Φ.symm : C^∞⟮I', N'; I, N⟯) := by
+    rw [Diffeomorph.coe_coe]
+    exact hΦ.diffeomorph_symm (by simp)
+  refine ⟨generalizedNormalKernel_eq_bot_of_comp hJu hne hΦ₁ fun x ↦ hinj (u x), fun h ↦ ?_⟩
   have hu : u = (Φ.symm : C^∞⟮I', N'; I, N⟯).comp ((Φ : C^∞⟮I, N; I', N'⟯).comp u) :=
     ContMDiffMap.ext fun x ↦ by
       simp only [ContMDiffMap.comp_apply, Diffeomorph.coe_coe, Diffeomorph.symm_apply_apply]
-  exact generalizedNormalKernel_eq_bot_of_comp hJΦ hΦne (hΦ.diffeomorph_symm (by simp))
-    (fun x ↦ (Φ.symm.isInvertible_mfderiv (by simp)).injective) (hu ▸ hJu) (hu ▸ hne)
-    ((generalizedNormalKernel_eq_bot_congr hJu hne hu _ _).1 h)
+  exact generalizedNormalKernel_eq_bot_of_comp _ _ hΦ' (fun x ↦ hinj' _)
+    ((generalizedNormalKernel_eq_bot_congr hJu hne hu).1 h)
 
 end Target
 

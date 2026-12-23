@@ -18,15 +18,15 @@ tangent space of `u` at `x` onto that of `g ∘ u`,
 
 `T_(g ∘ u)(x) = dg (T_u(x))`
 
-(`TauCeti.generalizedTangentSpace_comp_left`), critical points of `u` included. In the charts at
+(`ContMDiff.generalizedTangentSpace_comp_left`), critical points of `u` included. In the charts at
 `x`, `u x` and `g (u x)`, if `du_z = F z ∘ (z - a) ^ k` with `F` continuous and `F a` injective,
 then `d(g ∘ u)_z = (dg_(u z) ∘ F z) ∘ (z - a) ^ k`, and the leading value `dg_(u x) ∘ F a` has range
 `dg (range (F a))`. In particular the two curves have critical points of the same order
-(`TauCeti.criticalPointOrder_comp_left`).
+(`ContMDiff.criticalPointOrder_comp_left`).
 
 For a finite holomorphic map `φ : T → S` of compact Riemann surfaces, the total critical order of
 the multiple cover `u ∘ φ` is `Z(d(u ∘ φ)) = R(φ) + deg φ · Z(du)`, with `R(φ)` the ramification
-degree of `φ` (`TauCeti.totalCriticalPointOrder_comp_finiteHolomorphicMap`).
+degree of `φ` (`ContMDiff.totalCriticalPointOrder_comp_finiteHolomorphicMap`).
 -/
 
 public section
@@ -92,7 +92,7 @@ private theorem exists_leadingFactor_comp_left (hu : ContMDiff 𝓘(ℝ, ℂ) I 
 pseudoholomorphic curve `u` on a connected Riemann surface and a map `g`, `C¹` at `u x` with
 injective derivative there, the generalized tangent space of `g ∘ u` at `x` is the image under
 `dg` of that of `u`. -/
-theorem generalizedTangentSpace_comp_left (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+theorem _root_.ContMDiff.generalizedTangentSpace_comp_left (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (hg : ContMDiffAt I I' 1 g (u x)) (hinj : Injective (mfderiv I I' g (u x))) :
     generalizedTangentSpace I' (g ∘ u) x =
@@ -112,7 +112,7 @@ theorem generalizedTangentSpace_comp_left (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u
 /-- **The order of a critical point is natural in the target.** Composing a nonconstant smooth
 pseudoholomorphic curve `u` on a connected Riemann surface with a map which is `C¹` at `u x` with
 injective derivative there does not change the order of `x` as a critical point. -/
-theorem criticalPointOrder_comp_left (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+theorem _root_.ContMDiff.criticalPointOrder_comp_left (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
     (hg : ContMDiffAt I I' 1 g (u x)) (hinj : Injective (mfderiv I I' g (u x))) :
     criticalPointOrder I' (g ∘ u) x = criticalPointOrder I u x := by
@@ -126,7 +126,8 @@ open RiemannSurface in
 curve `u` on a compact connected Riemann surface and a finite holomorphic map `φ` onto its domain,
 `Z(d(u ∘ φ)) = R(φ) + deg φ · Z(du)`: the total order of the critical points of `u ∘ φ` is the
 ramification degree of `φ` plus `deg φ` times that of `u`. -/
-theorem totalCriticalPointOrder_comp_finiteHolomorphicMap [T2Space S] [CompactSpace S]
+theorem _root_.ContMDiff.totalCriticalPointOrder_comp_finiteHolomorphicMap
+    [T2Space S] [CompactSpace S]
     {T : Type*} [TopologicalSpace T] [ChartedSpace ℂ T] [IsManifold 𝓘(ℂ) ∞ T] [T2Space T]
     [CompactSpace T] (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)

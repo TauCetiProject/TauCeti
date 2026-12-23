@@ -99,14 +99,11 @@ theorem generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg
       ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
         (firstChernClass ℂ (generalizedNormalComplexStructure hJu hne).Fiber)).down < 0)
-    (φ : FiniteHolomorphicMap T S)
-    (hJφ : IsPseudoholomorphic (ofComplexManifold ℂ T) J
-      (u.comp (realContMDiffMap φ φ.holomorphic)))
-    (hφne : ∃ x₁ x₂, u.comp (realContMDiffMap φ φ.holomorphic) x₁ ≠
-      u.comp (realContMDiffMap φ φ.holomorphic) x₂) :
-    generalizedNormalKernel hJφ hφne = ⊥ := by
+    (φ : FiniteHolomorphicMap T S) :
+    generalizedNormalKernel (hJu.comp_realContMDiffMap φ φ.holomorphic)
+      (exists_comp_finiteHolomorphicMap_ne hne φ) = ⊥ := by
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
-  refine generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg hE hJφ hφne ?_
+  refine generalizedNormalKernel_eq_bot_of_evalFundamentalClass_neg hE _ _ ?_
   rw [evalFundamentalClass_firstChernClass_generalizedNormal_comp ℂ hJu hne φ]
   exact mul_neg_of_pos_of_neg (mod_cast RiemannSurface.degree_pos φ) hneg
 

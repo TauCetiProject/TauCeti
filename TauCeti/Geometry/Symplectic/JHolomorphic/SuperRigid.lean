@@ -111,12 +111,9 @@ structure IsSuperRigid [ConnectedSpace S] : Prop where
   /-- The normal operator of every multiple cover of the curve is injective. -/
   generalizedNormalKernel_eq_bot : ∀ {S' : Type} [TopologicalSpace S'] [ChartedSpace ℂ S']
     [IsManifold 𝓘(ℂ) ∞ S'] [T2Space S'] [CompactSpace S'] [ConnectedSpace S']
-    (φ : FiniteHolomorphicMap S' S)
-    (hJφ : IsPseudoholomorphic (ofComplexManifold ℂ S') J
-      (u.comp (realContMDiffMap φ φ.holomorphic)))
-    (hφne : ∃ x₁ x₂, u.comp (realContMDiffMap φ φ.holomorphic) x₁ ≠
-      u.comp (realContMDiffMap φ φ.holomorphic) x₂),
-    generalizedNormalKernel hJφ hφne = ⊥
+    (φ : FiniteHolomorphicMap S' S),
+    generalizedNormalKernel (isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic)
+      (exists_comp_finiteHolomorphicMap_ne isSomewhereInjective.exists_apply_ne φ) = ⊥
 
 namespace IsSuperRigid
 
@@ -136,10 +133,7 @@ theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u) :
   have hu : u.comp (realContMDiffMap φ φ.holomorphic) = u :=
     ContMDiffMap.ext fun x ↦ by
       simp only [hφ, realContMDiffMap_id, ContMDiffMap.comp_apply, ContMDiffMap.id_apply]
-  have hJφ := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
-  have hφne := exists_comp_finiteHolomorphicMap_ne h.exists_apply_ne φ
-  exact (generalizedNormalKernel_eq_bot_congr hJφ hφne hu _ _).1
-    (h.generalizedNormalKernel_eq_bot φ hJφ hφne)
+  exact (generalizedNormalKernel_eq_bot_congr _ _ hu).1 (h.generalizedNormalKernel_eq_bot φ)
 
 /-- **Super-rigidity is invariant under biholomorphisms of the source.** -/
 theorem comp_diffeomorph (h : IsSuperRigid G J u) (ψ : T ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ S) :
@@ -156,7 +150,7 @@ theorem comp_diffeomorph (h : IsSuperRigid G J u) (ψ : T ≃ₘ⟮𝓘(ℂ), �
     fun x ↦ ?_,
     (curveUnmarkedVirtualDimension_comp_diffeomorph G J ψ u).trans
       h.curveUnmarkedVirtualDimension_eq_zero,
-    fun φ hJφ hφne ↦ ?_⟩
+    fun φ ↦ ?_⟩
   · rw [hΨ]
     exact injective_mfderiv_comp (h.injective_mfderiv _)
       (Ψ.isInvertible_mfderiv (by simp)).injective
@@ -166,9 +160,8 @@ theorem comp_diffeomorph (h : IsSuperRigid G J u) (ψ : T ≃ₘ⟮𝓘(ℂ), �
     have hu : (u.comp (realContMDiffMap ψ hψ)).comp (realContMDiffMap φ φ.holomorphic) =
         u.comp (realContMDiffMap χ χ.holomorphic) :=
       ContMDiffMap.ext fun x ↦ by
-        simp only [hχ, ← realContMDiffMap_comp hψ φ.holomorphic, ContMDiffMap.comp_apply]
-    exact (generalizedNormalKernel_eq_bot_congr hJφ hφne hu _ _).2
-      (h.generalizedNormalKernel_eq_bot χ (hu ▸ hJφ) (hu ▸ hφne))
+        simp only [hχ, ← hψ.realContMDiffMap_comp φ.holomorphic, ContMDiffMap.comp_apply]
+    exact (generalizedNormalKernel_eq_bot_congr _ _ hu).2 (h.generalizedNormalKernel_eq_bot χ)
 
 /-- **Super-rigidity is invariant under diffeomorphisms of the target** which intertwine the
 almost complex structures. -/
@@ -183,7 +176,7 @@ theorem diffeomorph_comp (h : IsSuperRigid G J u) {Φ : N ≃ₘ⟮I, I'⟯ N'}
     (curveUnmarkedVirtualDimension_comp_left G G' (Φ.coe_coe ▸ hΦ)
       (Φ.coe_coe ▸ Φ.isLocalDiffeomorph) u).trans
       h.curveUnmarkedVirtualDimension_eq_zero,
-    fun φ hJφ hφne ↦ ?_⟩
+    fun φ ↦ ?_⟩
   · rw [hΦu]
     exact injective_mfderiv_comp (Φ.isInvertible_mfderiv (by simp)).injective
       (h.injective_mfderiv x)
@@ -191,11 +184,9 @@ theorem diffeomorph_comp (h : IsSuperRigid G J u) {Φ : N ≃ₘ⟮I, I'⟯ N'}
     have hu : ((Φ : C^∞⟮I, N; I', N'⟯).comp u).comp (realContMDiffMap φ φ.holomorphic) =
         (Φ : C^∞⟮I, N; I', N'⟯).comp (u.comp (realContMDiffMap φ φ.holomorphic)) :=
       ContMDiffMap.ext fun x ↦ by simp only [ContMDiffMap.comp_apply]
-    have hJu := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
-    have hne := exists_comp_finiteHolomorphicMap_ne h.exists_apply_ne φ
-    exact (generalizedNormalKernel_eq_bot_congr hJφ hφne hu _ _).2
-      ((generalizedNormalKernel_diffeomorph_comp_eq_bot_iff hJu hne hΦ (hu ▸ hJφ) (hu ▸ hφne)).2
-        (h.generalizedNormalKernel_eq_bot φ hJu hne))
+    exact (generalizedNormalKernel_eq_bot_congr _ _ hu).2
+      ((generalizedNormalKernel_diffeomorph_comp_eq_bot_iff _ _ hΦ).2
+        (h.generalizedNormalKernel_eq_bot φ))
 
 end IsSuperRigid
 
@@ -249,12 +240,12 @@ theorem isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one (hE : finrank �
   have hG : finrank ℂ G = 2 := by
     have h : finrank ℝ E = 2 * finrank ℂ G := Fact.out
     omega
-  refine ⟨hJu, hinj, himm, ?_, fun {S'} _ _ _ _ _ _ φ hJφ hφne ↦ ?_⟩
+  refine ⟨hJu, hinj, himm, ?_, fun {S'} _ _ _ _ _ _ φ ↦ ?_⟩
   · rw [curveUnmarkedVirtualDimension_def, hG, hg, hc]
     norm_num
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
   have hne := hinj.exists_apply_ne
-  refine generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg hE hJu hne ?_ φ hJφ hφne
+  refine generalizedNormalKernel_comp_eq_bot_of_evalFundamentalClass_neg hE hJu hne ?_ φ
   -- The first Chern number of `N_u` is `c₁(u) - χ(S) = 1 - 2 = -1`.
   rw [evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar
       hJu hne ℂ G himm, hc, eulerChar_eq_two_sub_two_mul_genus S, hg]

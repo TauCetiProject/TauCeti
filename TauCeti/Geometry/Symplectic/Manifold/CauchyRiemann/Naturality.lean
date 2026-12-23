@@ -23,7 +23,7 @@ linearization `D_f` of the Cauchy–Riemann equation at `f` to the linearization
 `D_(g ∘ f) (dg ξ) = dg (D_f ξ)` at `x`
 
 for every section `ξ` of `f^*TN` differentiable at `x`
-(`TauCeti.normalizedManifoldCauchyRiemannLinearization_comp`). In the preferred charts this is
+(`Filter.Eventually.normalizedManifoldCauchyRiemannLinearization_comp`). In the preferred charts this is
 `cauchyRiemannLinearization_writtenInExtChartAt_comp_of_cauchyRiemannOperator_eq_zero`,
 whose second derivative term vanishes because `f` solves the equation at `x`. For a diffeomorphism
 `g` intertwining the almost complex structures this is the naturality of the linearized operator
@@ -108,7 +108,7 @@ private theorem normalizedCauchyRiemannLinearization_writtenInExtChartAt_comp
 curve on a Riemann surface, pseudoholomorphic at `x`, and `g` a smooth map between almost complex
 manifolds, pseudoholomorphic near `f x`. Then `D_(g ∘ f) (dg ξ) = dg (D_f ξ)` at `x` for every
 section `ξ` of `f^*TN` differentiable at `x`. -/
-theorem normalizedManifoldCauchyRiemannLinearization_comp
+theorem _root_.Filter.Eventually.normalizedManifoldCauchyRiemannLinearization_comp
     (hg : ∀ᶠ y in 𝓝 (f x), IsPseudoholomorphicAt J J' g y)
     (hf : IsPseudoholomorphicAt (ofComplexManifold ℂ S) J f x)
     {ξ : ∀ y : S, ((f : S → N) *ᵖ (TangentSpace I)) y}

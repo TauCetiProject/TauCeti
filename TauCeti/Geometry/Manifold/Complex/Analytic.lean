@@ -56,7 +56,7 @@ manifold consequences of that fact, for a model without boundary.
   real manifolds.
 * `TauCeti.realContMDiffMap`: a holomorphic map bundled as a smooth map between the underlying real
   manifolds, with its functoriality `TauCeti.realContMDiffMap_id` and
-  `TauCeti.realContMDiffMap_comp`.
+  `MDifferentiable.realContMDiffMap_comp`.
 * `MDifferentiable.contMDiff_section_real`: a holomorphic section of a holomorphic vector bundle is
   `C^n` for every `n` as a section of the underlying real bundle.
 * `TauCeti.contMDiffOn_iff_mdifferentiableOn`, `TauCeti.contMDiff_iff_mdifferentiable`,
@@ -282,9 +282,9 @@ theorem realContMDiffMap_id [CompleteSpace E] :
 
 /-- The bundled real smooth map of a composite of holomorphic maps is the composite of their
 bundled real smooth maps. -/
-theorem realContMDiffMap_comp [FiniteDimensional ℂ E'] {E'' : Type*} [NormedAddCommGroup E'']
-    [NormedSpace ℂ E''] [CompleteSpace E''] {N'' : Type*} [TopologicalSpace N'']
-    [ChartedSpace E'' N''] [IsManifold 𝓘(ℂ, E'') 1 N''] {g : N' → N''}
+theorem _root_.MDifferentiable.realContMDiffMap_comp [FiniteDimensional ℂ E'] {E'' : Type*}
+    [NormedAddCommGroup E''] [NormedSpace ℂ E''] [CompleteSpace E''] {N'' : Type*}
+    [TopologicalSpace N''] [ChartedSpace E'' N''] [IsManifold 𝓘(ℂ, E'') 1 N''] {g : N' → N''}
     (hg : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E'') g) (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
     (realContMDiffMap g hg).comp (realContMDiffMap f hf) =
       realContMDiffMap (g ∘ f) (hg.comp hf) :=

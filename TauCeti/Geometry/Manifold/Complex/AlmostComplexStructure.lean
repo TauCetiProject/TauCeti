@@ -367,8 +367,7 @@ theorem IsPseudoholomorphic.comp_realContMDiffMap [FiniteDimensional ℂ E] [Com
     (hu : IsPseudoholomorphic (ofComplexManifold E' N) J u) (f : M → N)
     (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
     IsPseudoholomorphic (ofComplexManifold E M) J (u.comp (realContMDiffMap f hf)) :=
-  ContMDiffMap.coe_comp u (realContMDiffMap f hf) ▸
-    hu.comp (isPseudoholomorphic_realContMDiffMap f hf)
+  hu.contMDiffMap_comp (isPseudoholomorphic_realContMDiffMap f hf)
 
 /-- The inclusion of an open subset of a complex manifold is pseudoholomorphic. -/
 theorem isPseudoholomorphic_ofComplexManifold_subtype_val (U : TopologicalSpace.Opens M) :

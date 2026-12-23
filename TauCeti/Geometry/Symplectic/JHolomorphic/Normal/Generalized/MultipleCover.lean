@@ -55,11 +55,9 @@ theorem evalFundamentalClass_firstChernClass_generalizedNormal_comp
     (G : Type) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G)]
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    (φ : FiniteHolomorphicMap T S)
-    (hJφ : IsPseudoholomorphic (ofComplexManifold ℂ T) J
-      (u.comp (realContMDiffMap φ φ.holomorphic)))
-    (hφne : ∃ x₁ x₂, u.comp (realContMDiffMap φ φ.holomorphic) x₁ ≠
-      u.comp (realContMDiffMap φ φ.holomorphic) x₂) :
+    (φ : FiniteHolomorphicMap T S) :
+    haveI hJφ := hJu.comp_realContMDiffMap φ φ.holomorphic
+    haveI hφne := exists_comp_finiteHolomorphicMap_ne hne φ
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
     letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
     letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
@@ -73,6 +71,8 @@ theorem evalFundamentalClass_firstChernClass_generalizedNormal_comp
         ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
           (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
           (firstChernClass G (generalizedNormalComplexStructure hJu hne).Fiber)).down := by
+  have hJφ := hJu.comp_realContMDiffMap φ φ.holomorphic
+  have hφne := exists_comp_finiteHolomorphicMap_ne hne φ
   -- `G × ℂ` is a complex model fibre of the tangent bundle of the target.
   have hE := two_mul_finrank_generalizedNormalComplexStructure_fiber_add_two hJu hne hne.choose
   have : Fact (finrank ℝ E = 2 * finrank ℂ (G × ℂ)) := ⟨by
@@ -91,7 +91,7 @@ evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_ad
       simp only [ContMDiffMap.comp_apply, coe_realContMDiffMap, Function.comp_apply]
   have hZ : totalCriticalPointOrder I (u.comp (realContMDiffMap φ φ.holomorphic)) =
       ramificationDegree φ + RiemannSurface.degree φ * totalCriticalPointOrder I u := by
-    rw [hc, totalCriticalPointOrder_comp_finiteHolomorphicMap u.contMDiff hJu hne]
+    rw [hc, u.contMDiff.totalCriticalPointOrder_comp_finiteHolomorphicMap hJu hne]
   rw [← curveChernNumber_def] at hu
   rw [hZ, ← curveChernNumber_def, curveChernNumber_comp_finiteHolomorphicMap,
     φ.eulerChar_eq_degree_mul_eulerChar_sub_ramificationDegree, Nat.cast_add, Nat.cast_mul] at h
