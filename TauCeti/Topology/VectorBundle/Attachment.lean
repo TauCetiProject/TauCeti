@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Additivity.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.Attach
+public import TauCeti.AlgebraicTopology.Singular.Attach
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
 import TauCeti.Topology.ContinuousMap.Glue.ClosedEmbeddings

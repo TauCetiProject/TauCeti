@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Excision
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
-public import TauCeti.AlgebraicTopology.Singular.Attach
+public import TauCeti.Topology.Homotopy.Attach
+public import TauCeti.Topology.Maps.IsClosedEmbedding
 
 /-!
 # Relative cohomology of an attachment
