@@ -80,8 +80,9 @@ its siblings restate them for the action instance search finds.
   `PadicAlgCl p`.
 * `TauCeti.PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one`: on the `p^k`-th roots of
   unity in `𝓞_ℂ_[p]`, the action is exponentiation by the reduction of the cyclotomic character.
-* `TauCeti.PadicComplexInt.instMulSemiringAction`, `TauCeti.PadicComplexInt.smul_eq_galoisEquiv`:
-  `G_K` acts on `𝓞_ℂ_[p]` by ring automorphisms, `σ` acting by `galoisEquiv σ`.
+* `TauCeti.PadicComplexInt.instMulSemiringAction`, `TauCeti.PadicComplexInt.smul_eq_galoisEquiv`,
+  `TauCeti.PadicComplexInt.toRingHom_eq_galoisEquiv`: `G_K` acts on `𝓞_ℂ_[p]` by ring
+  automorphisms, `σ` acting by `galoisEquiv σ`.
 * `PadicComplexInt.integerEquiv_smul`, `PadicComplexInt.integerEquiv_symm_smul`: the identity
   isomorphism `PadicComplexInt.integerEquiv` from `𝓞_ℂ_[p]` to the valuation ring of the norm
   valuation is `G_K`-equivariant.
