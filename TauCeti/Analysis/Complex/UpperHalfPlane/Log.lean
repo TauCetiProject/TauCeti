@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
-public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
@@ -18,7 +18,8 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 The principal logarithm is a holomorphic bijection from the open upper half-plane
 onto the horizontal strip with imaginary part between `0` and `π`. Its inverse is
 complex exponentiation. This supplies the logarithmic coordinate for parallel-sided
-conformal ends.
+conformal ends. Since the strip lies in the upper half-plane, the logarithm is also an
+injective open map from the upper half-plane into itself.
 
 The rescaled exponential `z ↦ exp (π z) + a` is the corresponding coordinate on the strip
 `0 < z.im < 1` of height `1`: it maps the open strip onto the upper half-plane, the closed strip
@@ -33,6 +34,13 @@ Conversely, for real `p < q` the coordinate `w ↦ log ((w - q) / (w - p)) / π`
 bijection of the upper half-plane onto that strip. It sends the real points `q` and `p` to the
 negative and positive ends of the strip, and is continuous at every real point `r ∉ [p, q]`, which
 it sends to the point `log ((r - q) / (r - p)) / π` of the lower boundary line.
+
+## Main declarations
+
+* `TauCeti.bijOn_log_upperHalfPlaneSet` gives the strip image of the principal logarithm.
+* `TauCeti.UpperHalfPlane.logUpperHalfPlane` views the logarithm as an upper half-plane self-map.
+* `TauCeti.bijOn_exp_pi_mul_add_strip` gives the exponential coordinate of the height-one strip.
+* `TauCeti.bijOn_log_sub_div_sub_div_pi` gives the inverse coordinate for the real points `p < q`.
 -/
 
 public section
@@ -58,6 +66,41 @@ theorem bijOn_log_upperHalfPlaneSet :
       arg_lt_pi_iff.mpr (.inr hz.ne')⟩
   · simpa only [upperHalfPlaneSet, mem_ofPred_eq, exp_im] using
       mul_pos (Real.exp_pos _) (Real.sin_pos_of_pos_of_lt_pi hw.1 hw.2)
+
+namespace UpperHalfPlane
+
+/-- The principal logarithm of a point of the upper half-plane has imaginary part in `(0, π)`. -/
+theorem log_mem_strip (z : ℍ) : (Complex.log (z : ℂ)).im ∈ Ioo 0 Real.pi :=
+  bijOn_log_upperHalfPlaneSet.mapsTo z.im_pos
+
+/-- The principal logarithm as a map from the upper half-plane into itself. -/
+noncomputable def logUpperHalfPlane (z : ℍ) : ℍ :=
+  ⟨Complex.log z, (log_mem_strip z).1⟩
+
+/-- Coercing the upper half-plane logarithm to `ℂ` gives the principal logarithm. -/
+@[simp]
+theorem coe_logUpperHalfPlane (z : ℍ) : (logUpperHalfPlane z : ℂ) = Complex.log z := by
+  rw [logUpperHalfPlane, _root_.UpperHalfPlane.coe_mk]
+
+/-- The upper half-plane logarithm is injective. -/
+theorem logUpperHalfPlane_injective : Function.Injective logUpperHalfPlane := by
+  intro z z' h
+  refine _root_.UpperHalfPlane.coe_injective
+    (bijOn_log_upperHalfPlaneSet.injOn z.im_pos z'.im_pos ?_)
+  simpa only [coe_logUpperHalfPlane] using congrArg _root_.UpperHalfPlane.coe h
+
+/-- The upper half-plane logarithm is an open map. -/
+theorem isOpenMap_logUpperHalfPlane : IsOpenMap logUpperHalfPlane := by
+  apply _root_.UpperHalfPlane.isOpenEmbedding_coe.isOpenMap_iff.mpr
+  intro U hU
+  simp only [Function.comp_def, coe_logUpperHalfPlane]
+  rw [← image_image Complex.log _root_.UpperHalfPlane.coe U]
+  -- On the slit plane, the logarithm is the inverse of the exponential partial homeomorphism.
+  exact Complex.expOpenPartialHomeomorph.symm.isOpen_image_of_subset_source
+    (_root_.UpperHalfPlane.isOpenEmbedding_coe.isOpenMap U hU)
+    (Set.image_subset_iff.mpr fun z _ ↦ z.mem_slitPlane)
+
+end UpperHalfPlane
 
 /-! ### The exponential coordinate of the strip of height `1` -/
 
