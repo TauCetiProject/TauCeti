@@ -19,6 +19,10 @@ of `X` with these two cups gives the same endomorphism of the tensor unit.
 
 When `X` has scalar endomorphisms, it suffices to compare the two closures of its identity.
 
+Moving an endomorphism `f` around the closure of a standard solution replaces it by another
+endomorphism `t`, the same for both directions of travel
+(`CategoryTheory.ExactPairing.IsStandard.exists_forall_coevaluation_comp_whiskerRight_eq`).
+
 In a dagger monoidal category, the daggers of the coevaluation and evaluation of an exact pairing
 of `X` with `Y` are the evaluation and coevaluation of an exact pairing of `Y` with `X`
 (`CategoryTheory.ExactPairing.dagger`).
@@ -95,28 +99,60 @@ section Transport
 
 variable [DaggerMonoidalCategory C] {Y' : C}
 
+/-- Closing `f` with the coevaluation of `Q` is closing it with the coevaluation of `P`, weighted by
+`T ≫ dagger T` for the comparison `T = rightDualIso P Q` of right duals. -/
+theorem coevaluation_comp_whiskerRight_comp_dagger_eq_rightDualIso (P : ExactPairing X Y)
+    (Q : ExactPairing X Y') (f : X ⟶ X) :
+    η_ X Y' ≫ f ▷ Y' ≫ dagger (η_ X Y') = η_ X Y ≫ f ▷ Y ≫
+      X ◁ ((rightDualIso P Q).hom ≫ dagger (rightDualIso P Q).hom) ≫ dagger (η_ X Y) := by
+  rw [← coevaluation_comp_whiskerLeft_rightDualIso_hom P Q]
+  simp only [dagger_comp, dagger_whiskerLeft, Category.assoc,
+    MonoidalCategory.whiskerLeft_comp, whisker_exchange_assoc]
+
+/-- Closing `f` with the evaluation of `Q` is closing it with the evaluation of `P`, weighted by
+`dagger T⁻¹ ≫ T⁻¹` for the comparison `T = rightDualIso P Q` of right duals. -/
+theorem dagger_evaluation_comp_whiskerLeft_comp_evaluation_eq_rightDualIso (P : ExactPairing X Y)
+    (Q : ExactPairing X Y') (f : X ⟶ X) :
+    dagger (ε_ X Y') ≫ Y' ◁ f ≫ ε_ X Y' = dagger (ε_ X Y) ≫ Y ◁ f ≫
+      (dagger (rightDualIso P Q).inv ≫ (rightDualIso P Q).inv) ▷ X ≫ ε_ X Y := by
+  rw [← rightDualIso_inv_whiskerRight_evaluation P Q]
+  simp only [dagger_comp, dagger_whiskerRight, Category.assoc, comp_whiskerRight,
+    whisker_exchange_assoc]
+
+/-- Moving an endomorphism `f` around the closure of a standard solution, first through the
+coevaluation and then through its dagger, turns it into some endomorphism `t` on the other side.
+Moving `f` around the closure formed with the evaluation, in the opposite direction, gives the
+same `t`. -/
+theorem IsStandard.exists_forall_coevaluation_comp_whiskerRight_eq {P : ExactPairing X Y}
+    (hP : P.IsStandard) (f : X ⟶ X) : ∃ t : X ⟶ X,
+      (∀ g : X ⟶ X, η_ X Y ≫ (f ≫ g) ▷ Y ≫ dagger (η_ X Y) =
+        η_ X Y ≫ (g ≫ t) ▷ Y ≫ dagger (η_ X Y)) ∧
+      ∀ g : X ⟶ X, η_ X Y ≫ (g ≫ f) ▷ Y ≫ dagger (η_ X Y) =
+        η_ X Y ≫ (t ≫ g) ▷ Y ≫ dagger (η_ X Y) := by
+  -- `h` is the endomorphism of `X` whose mate is the dagger of the mate of `f`; `t` is its dagger.
+  obtain ⟨h, hh⟩ : ∃ h : X ⟶ X, rightMate P P h = dagger (rightMate P P f) :=
+    ⟨leftMate P P (dagger (rightMate P P f)), rightMate_leftMate P P _⟩
+  have hη : X ◁ rightMate P P f ≫ dagger (η_ X Y) = dagger h ▷ Y ≫ dagger (η_ X Y) := by
+    simpa [hh] using congrArg dagger (coevaluation_comp_rightMate P P h)
+  have hε : dagger (ε_ X Y) ≫ rightMate P P f ▷ X = dagger (ε_ X Y) ≫ Y ◁ dagger h := by
+    simpa [hh] using congrArg dagger (rightMate_comp_evaluation P P h)
+  refine ⟨dagger h, fun g ↦ ?_, fun g ↦ ?_⟩
+  · rw [comp_whiskerRight, Category.assoc, ← coevaluation_comp_rightMate_assoc P P f,
+      whisker_exchange_assoc, hη, comp_whiskerRight, Category.assoc]
+  · rw [P.isStandard_iff.1 hP, P.isStandard_iff.1 hP, MonoidalCategory.whiskerLeft_comp,
+      Category.assoc, ← rightMate_comp_evaluation P P f, whisker_exchange_assoc, reassoc_of% hε,
+      MonoidalCategory.whiskerLeft_comp, Category.assoc]
+
 /-- Standardness transports along a unitary comparison of right duals: if `P` is standard and
 the canonical isomorphism `rightDualIso P Q` from the right dual of `P` to that of `Q` is
 unitary, then `Q` is standard. -/
 theorem IsStandard.of_isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.IsStandard)
     (Q : ExactPairing X Y') (hT : IsUnitary (rightDualIso P Q).hom) : Q.IsStandard := by
-  -- The evaluation of `Q` is that of `P` after the dagger of the comparison.
-  have hε : dagger (rightDualIso P Q).hom ▷ X ≫ ε_ X Y = ε_ X Y' := by
-    rw [(rightDualIso P Q).dagger_hom_eq_inv_of_isUnitary hT,
-      rightDualIso_inv_whiskerRight_evaluation P Q]
   intro f
-  rw [← coevaluation_comp_whiskerLeft_rightDualIso_hom P Q, ← hε]
-  generalize (rightDualIso P Q).hom = T at hT ⊢
-  calc
-    _ = η_ X Y ≫ f ▷ Y ≫ X ◁ (T ≫ dagger T) ≫ dagger (η_ X Y) := by
-      simp only [dagger_comp, dagger_whiskerLeft, Category.assoc,
-        MonoidalCategory.whiskerLeft_comp, whisker_exchange_assoc]
-    _ = dagger (ε_ X Y) ≫ Y ◁ f ≫ (T ≫ dagger T) ▷ X ≫ ε_ X Y := by
-      rw [hT.hom_dagger_id, MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp,
-        Category.id_comp, hP f]
-    _ = _ := by
-      simp only [dagger_comp, dagger_whiskerRight, dagger_dagger, Category.assoc,
-        comp_whiskerRight, whisker_exchange_assoc]
+  rw [coevaluation_comp_whiskerRight_comp_dagger_eq_rightDualIso P Q,
+    dagger_evaluation_comp_whiskerLeft_comp_evaluation_eq_rightDualIso P Q, hT.hom_dagger_id,
+    ← (rightDualIso P Q).dagger_hom_eq_inv_of_isUnitary hT, dagger_dagger, hT.hom_dagger_id,
+    MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.id_comp, hP f]
 
 end Transport
 
