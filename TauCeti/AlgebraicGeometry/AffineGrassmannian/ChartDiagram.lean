@@ -81,13 +81,16 @@ theorem latticeChartDiagram_map_homOfLE_succ_left (N : ℕ) :
 
 /-- Every map of the diagram of lattice charts is a closed immersion. -/
 instance isClosedImmersion_latticeChartDiagram_map_left {N M : ℕ} (f : N ⟶ M) :
-    IsClosedImmersion ((latticeChartDiagram R n).map f).left :=
+    IsClosedImmersion ((latticeChartDiagram R n).map f).left := by
   have := MorphismProperty.IsMultiplicative.op (C := Scheme.{u}) @IsClosedImmersion
-  Functor.map_homOfLE_op_mem (F := (latticeChartDiagram R n ⋙ Over.forget _).op)
+  have h := Functor.map_homOfLE_op_mem (F := (latticeChartDiagram R n ⋙ Over.forget _).op)
     (MorphismProperty.op (C := Scheme.{u}) @IsClosedImmersion) (leOfHom f) fun m _ _ ↦ by
-      change IsClosedImmersion ((latticeChartDiagram R n).map (homOfLE m.le_succ)).left
+      simp only [MorphismProperty.op, Functor.op_map, Quiver.Hom.unop_op, Functor.comp_map,
+        Over.forget_map]
       rw [latticeChartDiagram_map_homOfLE_succ_left]
       infer_instance
+  simpa only [MorphismProperty.op, Functor.op_obj, Functor.op_map, Quiver.Hom.unop_op,
+    Functor.comp_obj, Functor.comp_map, Over.forget_obj, Over.forget_map, homOfLE_leOfHom f] using h
 
 end Diagram
 
