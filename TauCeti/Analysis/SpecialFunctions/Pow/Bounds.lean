@@ -211,6 +211,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
   `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
+* `Real.one_sub_two_mul_rpow_neg_half_le`: `(1 - 2 s) ^ (-1/2) ≤ 1 + s + 3 s ^ 2 / 2 + 5 s ^ 3`
+  for `0 ≤ s ≤ 1/8`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
 * `TauCeti.sqrt_mul_log_sq_le_div_sq_mul_rpow`: `√x * (log x) ^ 2 ≤ (2 / ε) ^ 2 * x ^ (1 / 2 + ε)`
@@ -786,6 +788,23 @@ theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
   rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
   linarith
+
+/-- For `0 ≤ s ≤ 1/8`, `(1 - 2 s) ^ (-1/2) ≤ 1 + s + 3 s ^ 2 / 2 + 5 s ^ 3`: the expansion of
+`(1 - 2 s) ^ (-1/2)` to second order, with a cubic remainder. -/
+theorem one_sub_two_mul_rpow_neg_half_le {s : ℝ} (hs0 : 0 ≤ s) (hs : s ≤ 1 / 8) :
+    (1 - 2 * s) ^ (-1 / 2 : ℝ) ≤ 1 + s + 3 * s ^ 2 / 2 + 5 * s ^ 3 := by
+  set p := 1 + s + 3 * s ^ 2 / 2 + 5 * s ^ 3
+  have hp : 0 < p := by positivity
+  have hrem : 0 ≤ s ^ 3 * (5 - 55 / 4 * s - 19 / 2 * s ^ 2 - 5 * s ^ 3 - 50 * s ^ 4) :=
+    mul_nonneg (by positivity) (by nlinarith [pow_nonneg hs0 2, pow_nonneg hs0 3, pow_nonneg hs0 4])
+  have hid : (1 - 2 * s) * p ^ 2 - 1 =
+      s ^ 3 * (5 - 55 / 4 * s - 19 / 2 * s ^ 2 - 5 * s ^ 3 - 50 * s ^ 4) := by
+    simp only [p]
+    ring
+  rw [neg_div, rpow_neg (by linarith), ← sqrt_eq_rpow]
+  refine inv_le_of_inv_le₀ hp (le_sqrt_of_sq_le ?_)
+  rw [inv_pow, ← one_div, div_le_iff₀ (by positivity)]
+  linarith [hid, hrem]
 
 end Real
 

@@ -12,9 +12,9 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.ChiSquared.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.Probability.Distributions.ChiSquared.Tail
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Transforms
+import TauCeti.Probability.RandomProjection.SubGaussian
 
 /-!
 # Gaussian random projections
@@ -29,16 +29,10 @@ the distributional Johnson–Lindenstrauss lemma for `R`: the squared length of 
   (`TauCeti.Probability.hasLaw_mulVec_pi_gaussianReal`).
 * Consequently `‖Rx‖²` has the law of `‖x‖²` times a chi-squared variable with `k` degrees of
   freedom (`TauCeti.Probability.hasLaw_mulVec_dotProduct_self`).
-* With `g(ε) = ε² / 2 - ε³ / 3`, a chi-squared variable `Z` with `k` degrees of freedom satisfies
-  `P(Z ≥ (1 + ε) k) ≤ exp (-k g(ε) / 2)` and `P(Z < (1 - ε) k) ≤ exp (-k g(ε) / 2)` for every
-  `ε ≥ 0` (`TauCeti.Probability.chiSquared_tail_upper_jl` and
-  `TauCeti.Probability.chiSquared_tail_lower_jl`, in
-  `TauCeti.Probability.Distributions.ChiSquared.Tail`). These follow from the rate-function bounds
-  `TauCeti.Probability.chiSquared_tail_upper_rate` and
-  `TauCeti.Probability.chiSquared_tail_lower_rate` together with the estimates
-  `ε - log (1 + ε) ≥ g(ε)` and `-ε - log (1 - ε) ≥ ε² / 2`.
-* The distributional Johnson–Lindenstrauss lemma (`TauCeti.Probability.gaussian_jl_tail`): for
-  every `ε ≥ 0`, `P(|‖Rx‖² / k - ‖x‖²| > ε ‖x‖²) ≤ 2 exp (-k g(ε) / 2)`.
+* The distributional Johnson–Lindenstrauss lemma (`TauCeti.Probability.gaussian_jl_tail`): with
+  `g(ε) = ε² / 2 - ε³ / 3`, for every `ε ≥ 0`,
+  `P(|‖Rx‖² / k - ‖x‖²| > ε ‖x‖²) ≤ 2 exp (-k g(ε) / 2)`. This is the case of the standard
+  Gaussian law in the lemma for sub-Gaussian entries, `TauCeti.Probability.subgaussian_jl_tail`.
 
 Squared Euclidean norms are written `v ⬝ᵥ v`, matrices act on vectors by `Matrix.mulVec`, and rows
 and columns may be indexed by arbitrary finite types, `k` being the number of rows. The
@@ -49,8 +43,9 @@ bound is `2`. For `ε ≥ 3 / 2`, `g(ε) ≤ 0` and the bound is at least `2`.
 
 * S. Dasgupta and A. Gupta, *An elementary proof of a theorem of Johnson and Lindenstrauss*,
   Random Structures and Algorithms 22 (2003), 60–65. Lemma 2.2 bounds the tails of the squared
-  length of a random projection by the same optimised Chernoff bounds, and the proof of
-  Theorem 2.1 on p. 62 uses the two estimates of the logarithm above. Dasgupta and Gupta project
+  length of a random projection by optimised Chernoff bounds, and the proof of
+  Theorem 2.1 on p. 62 uses the estimates `ε - log (1 + ε) ≥ g(ε)` and
+  `-ε - log (1 - ε) ≥ ε² / 2`. Dasgupta and Gupta project
   onto a uniformly random subspace; here the projection is a Gaussian matrix, whose sketch has an
   exactly chi-squared squared length.
 -/
@@ -126,6 +121,7 @@ theorem hasLaw_mulVec_dotProduct_self (x : n → ℝ)
     rw [map_sum_sq_pi_gaussianReal, Real.coe_toNNReal _ hx0]
   exact hS.comp (hasLaw_mulVec_pi_gaussianReal x hind hlaw)
 
+omit [IsProbabilityMeasure μ] in
 /-- **The distributional Johnson–Lindenstrauss lemma for Gaussian matrices.** If the entries of a
 random `k × d` matrix `R` are independent standard Gaussian variables, then for every vector `x`
 and every `ε ≥ 0`, the squared length `‖Rx‖² / k` of the sketch `Rx / √k` differs from `‖x‖²` by
@@ -135,52 +131,8 @@ theorem gaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
     (hlaw : ∀ p : m × n, HasLaw (fun ω ↦ R ω p.1 p.2) (gaussianReal 0 1) μ) :
     μ.real {ω | ε * (x ⬝ᵥ x) <
         |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x)) - x ⬝ᵥ x|} ≤
-      2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
-  have hv0 : 0 ≤ x ⬝ᵥ x := Matrix.dotProduct_self_nonneg x
-  rcases hv0.eq_or_lt with hv | hv
-  · -- For `x = 0` the event is empty.
-    obtain rfl : x = 0 := dotProduct_self_eq_zero.1 hv.symm
-    simp only [Matrix.mulVec_zero, dotProduct_zero, mul_zero, sub_zero, abs_zero, lt_self_iff_false,
-      ofPred_false, measureReal_empty]
-    positivity
-  rcases Nat.eq_zero_or_pos (Fintype.card m) with hm | hm
-  · -- For `k = 0` the bound is `2`.
-    rw [hm, Nat.cast_zero, neg_zero, zero_mul, zero_div, exp_zero, mul_one]
-    exact measureReal_le_one.trans one_le_two
-  set k : ℝ := (Fintype.card m : ℝ)
-  have hk : 0 < k := Nat.cast_pos.2 hm
-  set S : Ω → ℝ := fun ω ↦ (R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x)
-  set v := x ⬝ᵥ x
-  have hS := hasLaw_mulVec_dotProduct_self x hind hlaw
-  -- The probability that `S` lies in a measurable set `T` is `χ²ₖ` of `{z | v * z ∈ T}`.
-  have hprob (p : ℝ → Prop) (hp : MeasurableSet {s | p s}) :
-      μ.real {ω | p (S ω)} = (chiSquaredMeasure k).real {z | p (v * z)} := by
-    rw [hS.measureReal_eq hp, map_measureReal_apply (measurable_const_mul v) hp,
-      preimage_ofPred_eq]
-  have hup : μ.real {ω | v * ((1 + ε) * k) ≤ S ω} ≤ exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
-    rw [hprob _ measurableSet_Ici]
-    simp_rw [mul_le_mul_iff_of_pos_left hv]
-    exact chiSquared_tail_upper_jl hε
-  have hlow : μ.real {ω | S ω < v * ((1 - ε) * k)} ≤ exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
-    rw [hprob _ measurableSet_Iio]
-    simp_rw [mul_lt_mul_iff_of_pos_left hv]
-    exact chiSquared_tail_lower_jl hε
-  -- The deviation event lies in the union of the two tails.
-  have hsub : {ω | ε * v < |k⁻¹ * S ω - v|} ⊆
-      {ω | v * ((1 + ε) * k) ≤ S ω} ∪ {ω | S ω < v * ((1 - ε) * k)} := by
-    intro ω hω
-    have hkS : k * (k⁻¹ * S ω) = S ω := by field_simp
-    simp only [mem_union, mem_ofPred_eq]
-    rcases lt_abs.1 hω.out with h | h
-    · left
-      nlinarith [mul_lt_mul_of_pos_left h hk]
-    · right
-      nlinarith [mul_lt_mul_of_pos_left h hk]
-  calc μ.real {ω | ε * v < |k⁻¹ * S ω - v|}
-      ≤ μ.real ({ω | v * ((1 + ε) * k) ≤ S ω} ∪ {ω | S ω < v * ((1 - ε) * k)}) :=
-        measureReal_mono hsub
-    _ ≤ _ := measureReal_union_le _ _
-    _ ≤ _ := add_le_add hup hlow
-    _ = 2 * exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := (two_mul _).symm
+      2 * exp (-(Fintype.card m : ℝ) * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) :=
+  subgaussian_jl_tail x hε hind hlaw isJLEntryLaw_gaussianReal.hasSubgaussianMGF_id
+    isJLEntryLaw_gaussianReal.integral_sq
 
 end TauCeti.Probability
