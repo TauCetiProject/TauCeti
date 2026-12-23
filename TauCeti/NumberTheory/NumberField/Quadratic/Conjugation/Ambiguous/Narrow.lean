@@ -60,9 +60,9 @@ the ambiguous class number formula and its narrow form.
   ambiguous narrow classes are exactly the narrow classes of ambiguous ideals.
 * `NumberField.NarrowClassGroup.isStronglyAmbiguousClass_iff_exists_sq_eq_one`: the strongly
   ambiguous classes are the image of the narrow `2`-torsion classes.
-* `NumberField.stronglyAmbiguousClassSubgroup`: the subgroup of strongly ambiguous ordinary ideal
-  classes, defined in the signature-independent basic module.
-* `NumberField.NarrowClassGroup.natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker`: the
+* `ClassGroup.stronglyAmbiguousSubgroup`: applied to quadratic conjugation, the subgroup of
+  strongly ambiguous ordinary ideal classes.
+* `NumberField.NarrowClassGroup.natCard_stronglyAmbiguousSubgroup_mul_natCard_ker`: the
   number of strongly ambiguous classes times the narrow defect is the number of `2`-torsion
   narrow classes.
 * `NumberField.NarrowClassGroup.mk0_eq_one_of_eq_span`: a nonzero ideal equal to a principal
@@ -250,9 +250,9 @@ theorem isStronglyAmbiguousClass_iff_exists_sq_eq_one
 signature, the number of ideal classes represented by an ideal fixed by quadratic conjugation,
 times the order of the kernel of `Cl⁺(K) → Cl(K)`, is the number of narrow classes of order
 dividing `2`. -/
-theorem natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker
+theorem natCard_stronglyAmbiguousSubgroup_mul_natCard_ker
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    Nat.card (stronglyAmbiguousClassSubgroup hmin hgen) *
+    Nat.card (ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)) *
         Nat.card (toClassGroup (K := K)).ker =
       Nat.card {C : NarrowClassGroup K // C ^ 2 = 1} := by
   set f := toClassGroup (K := K)
@@ -261,10 +261,12 @@ theorem natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker
     rw [toClassGroup_ker]
     rintro _ ⟨x, rfl⟩
     simp [H, MonoidHom.mem_ker]
-  have hS : Nat.card (stronglyAmbiguousClassSubgroup hmin hgen) =
+  have hS : Nat.card
+      (ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)) =
       Nat.card (H.map f) := by
     refine Nat.card_congr (Equiv.subtypeEquivRight fun C => ?_)
-    simpa only [mem_stronglyAmbiguousClassSubgroup, Subgroup.mem_map, H, MonoidHom.mem_ker,
+    simpa only [mem_stronglyAmbiguousSubgroup_ringOfIntegersQuadraticConj, Subgroup.mem_map, H,
+      MonoidHom.mem_ker,
       powMonoidHom_apply, f] using
       isStronglyAmbiguousClass_iff_exists_sq_eq_one hmin hgen C
   have hH : Nat.card {C : NarrowClassGroup K // C ^ 2 = 1} = Nat.card H :=

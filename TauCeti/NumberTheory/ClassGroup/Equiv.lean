@@ -23,8 +23,6 @@ computed on ideal classes.
 
 ## Main results
 
-* `ClassGroup.mk_eq_mk_iff_exists_mul_toPrincipalIdeal`: two unit fractional ideals have the same
-  class exactly when they differ by a principal one, over any fraction field.
 * `ClassGroup.mulEquiv_mk_fractionRing`: the `simp`-usable computation of the induced equivalence on
   the class of a unit fractional ideal over the canonical fraction field.
 * `ClassGroup.mulEquiv_mk`: the same computation over arbitrary fraction fields, as an `rw`-form
@@ -53,19 +51,6 @@ namespace ClassGroup
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [IsDomain R] [IsDomain S] [IsDomain T]
-
-/-- Two unit fractional ideals over any fraction field have the same ideal class exactly when they
-differ by a principal fractional ideal. -/
-theorem mk_eq_mk_iff_exists_mul_toPrincipalIdeal {K : Type*} [Field K] [Algebra R K]
-    [IsFractionRing R K] {I J : (FractionalIdeal R⁰ K)ˣ} :
-    ClassGroup.mk K I = ClassGroup.mk K J ↔ ∃ x : Kˣ, I * toPrincipalIdeal R K x = J := by
-  rw [← (ClassGroup.equiv K).injective.eq_iff]
-  have h (I : (FractionalIdeal R⁰ K)ˣ) :
-      Units.mapEquiv (MulEquiv.refl (FractionalIdeal R⁰ K)) I = I := Units.ext rfl
-  simp only [equiv_mk, FractionalIdeal.canonicalEquiv_self, RingEquiv.coe_mulEquiv_refl,
-    QuotientGroup.mk'_apply, h]
-  rw [QuotientGroup.eq]
-  simp [eq_inv_mul_iff_mul_eq]
 
 /-- `ClassGroup.mulEquiv f` sends the class of a unit fractional ideal `I` to the class of its
 image under `FractionalIdeal.ringEquivOfRingEquiv f`. This is the characteristic computation of the
