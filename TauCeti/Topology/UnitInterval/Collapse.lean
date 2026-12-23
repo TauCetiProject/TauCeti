@@ -6,22 +6,18 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import TauCeti.Order.Interval.Set.Collapse
-public import TauCeti.Order.Monotone.Factorization
 public import TauCeti.Topology.Instances.Real.Characterization
-public import TauCeti.Topology.Order.Interval.Disjoint
-import TauCeti.Topology.Order.Compact
+import TauCeti.Order.Monotone.Factorization
 
 /-!
 # Collapsing disjoint subintervals of the unit interval
 
-* `Monotone.nonempty_orderIso_unitInterval_of_isClosed_fibers` identifies a nontrivial
-  ordered quotient of the unit interval with closed fibres with the unit interval itself.
 * `TauCeti.exists_collapsing` collapses any pairwise disjoint family of proper closed
   subintervals. The quotient map can be used to descend a path constant on each interval.
   Its fibres are described by `TauCeti.preimage_singleton_eq_singleton_or_Icc`.
   For intervals of positive length, `Pairwise.countable_of_disjoint_Icc` gives countability.
-* By `Monotone.existsUnique_orderIso_comp_eq`, two such maps differ by a unique increasing
-  homeomorphism (use `OrderIso.toHomeomorph`).
+* `Monotone.existsUnique_homeomorph_comp_eq_of_collapsing` compares two such maps by
+  a unique increasing homeomorphism.
 
 The right endpoints representing the collapsed intervals need not form a connected subspace
 together with the remaining points. We use only their order and apply Cantor's characterisation
@@ -31,36 +27,6 @@ of the interval, `TauCeti.nonempty_orderIso_Icc_of_isLUB`.
 public section
 
 open Set Function Topology unitInterval
-
-/-- A nontrivial linear order that is a monotone image of the unit interval with closed fibres
-has the order type of the unit interval. No topology on the image is required. -/
-theorem Monotone.nonempty_orderIso_unitInterval_of_isClosed_fibers {α : Type*} [LinearOrder α]
-    [Nontrivial α] {p : unitInterval → α} (hp : Monotone p) (hs : Surjective p)
-    (hc : ∀ y, IsClosed (p ⁻¹' {y})) : Nonempty (α ≃o unitInterval) := by
-  have hn (y : α) : (p ⁻¹' {y}).Nonempty := preimage_singleton_nonempty.mpr (hs y)
-  choose r hr using fun y ↦ (hc y).isCompact.exists_isGreatest (hn y)
-  have he (y : α) : p (r y) = y := (hr y).1
-  -- Taking the last point of a fibre is right adjoint to the projection.
-  have gc : GaloisConnection p r := by
-    intro x y
-    constructor
-    · intro h
-      rcases h.lt_or_eq with hlt | heq
-      · exact (hp.reflect_lt (hlt.trans_eq (he y).symm)).le
-      · exact (hr y).2 heq
-    · exact fun h ↦ (hp h).trans_eq (he y)
-  obtain ⟨D, hD, hd⟩ := TopologicalSpace.exists_countable_dense unitInterval
-  refine TauCeti.nonempty_orderIso_Icc_of_isLUB ?_ (hD.image p) ?_
-  · intro s
-    obtain ⟨x, hx⟩ := TauCeti.exists_isLUB_of_compactSpace (s := p ⁻¹' s)
-    exact ⟨p x, image_preimage_eq s hs ▸ gc.isLUB_l_image hx⟩
-  · intro u v huv
-    obtain ⟨l, hl⟩ := (hc v).isCompact.exists_isLeast (hn v)
-    have hel : p l = v := hl.1
-    have hlt : r u < l := hp.reflect_lt (by rwa [he, hel])
-    obtain ⟨x, hx, hrx, hxl⟩ := hd.exists_between hlt
-    refine ⟨p x, mem_image_of_mem _ hx, lt_of_not_ge (mt (gc x u).mp hrx.not_ge), ?_⟩
-    exact ((hp hxl.le).trans_eq hel).lt_of_ne fun e ↦ hxl.not_ge (hl.2 e)
 
 namespace TauCeti
 
@@ -74,7 +40,7 @@ theorem exists_collapsing {ι : Type*} {a b : ι → unitInterval}
       ∀ s t, s < t → (q s = q t ↔ ∃ i, a i ≤ s ∧ t ≤ b i) := by
   obtain ⟨p, hp, he⟩ := exists_monotone_eq_iff_mem_Icc hd
   let π := rangeFactorization p
-  have hm : Monotone π := fun _ _ h ↦ Subtype.coe_le_coe.mp (hp h)
+  have hm : Monotone π := hp.rangeFactorization
   have hs : Surjective π := rangeFactorization_surjective
   have hπ (s t) (hst : s < t) : π s = π t ↔ ∃ i, a i ≤ s ∧ t ≤ b i :=
     Subtype.ext_iff.trans (he s t hst)
@@ -100,3 +66,16 @@ theorem exists_collapsing {ι : Type*} {a b : ι → unitInterval}
     fun s t hst ↦ e.injective.eq_iff.trans (hπ s t hst)⟩
 
 end TauCeti
+
+/-- Two monotone surjections collapsing the same intervals and identifying no other
+distinct points differ by a unique increasing homeomorphism. -/
+theorem Monotone.existsUnique_homeomorph_comp_eq_of_collapsing {ι : Type*}
+    {a b : ι → unitInterval} {q q' : unitInterval → unitInterval}
+    (hq : Monotone q) (hq' : Monotone q') (hs : Surjective q) (hs' : Surjective q')
+    (h : ∀ s t, s < t → (q s = q t ↔ ∃ i, a i ≤ s ∧ t ≤ b i))
+    (h' : ∀ s t, s < t → (q' s = q' t ↔ ∃ i, a i ≤ s ∧ t ≤ b i)) :
+    ∃! e : unitInterval ≃ₜ unitInterval, Monotone e ∧ e ∘ q = q' := by
+  obtain ⟨e, he, _⟩ := hq.existsUnique_orderIso_comp_eq hq' hs hs'
+    fun s t hst ↦ (h s t hst).trans (h' s t hst).symm
+  refine ⟨e.toHomeomorph, ⟨e.monotone, he⟩, ?_⟩
+  exact fun _ hf ↦ DFunLike.coe_injective (hs.injective_comp_right (hf.2.trans he.symm))

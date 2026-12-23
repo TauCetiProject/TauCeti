@@ -11,9 +11,9 @@ public import Mathlib.Data.Set.Image
 /-!
 # Collapsing disjoint closed intervals in a linear order
 
-Represent each interval by its right endpoint, leaving the points outside the family fixed.
-The resulting monotone map models the ordered quotient inside the original order. Its range
-need not be an interval. The fibre description below also applies after reparametrising the range.
+A monotone self-map identifies two distinct points exactly when they lie in a common
+interval of the family. Its range need not be an interval. The fibre description also
+applies after reparametrising the range.
 -/
 
 public section

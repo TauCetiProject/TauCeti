@@ -35,13 +35,6 @@ theorem Monotone.existsUnique_orderIso_comp_eq {α β γ : Type*} [LinearOrder �
   have hm (x y : β) : (g ∘ r) x ≤ (g ∘ r) y ↔ x ≤ y := by
     rw [comp_apply, comp_apply, hle, hr x, hr y]
   have hs : Surjective (g ∘ r) := Surjective.of_comp (g := f) (he.symm ▸ sg)
-  have hi : Injective (g ∘ r) := by
-    simpa only [OrderEmbedding.coe_ofMapLEIff] using (OrderEmbedding.ofMapLEIff _ hm).injective
-  have hb : Bijective (g ∘ r) := ⟨hi, hs⟩
-  refine ⟨OrderIso.ofBijective (g ∘ r) hb hm, ?_, ?_⟩
-  · simpa only [OrderIso.coe_ofBijective] using he
-  · intro e he'
-    ext y
-    obtain ⟨x, rfl⟩ := sf y
-    rw [OrderIso.coe_ofBijective]
-    exact congrFun (he'.trans he.symm) x
+  refine ⟨OrderIso.ofSurjective (OrderEmbedding.ofMapLEIff _ hm) hs, he, ?_⟩
+  intro e he'
+  exact DFunLike.coe_injective (sf.injective_comp_right (he'.trans he.symm))
