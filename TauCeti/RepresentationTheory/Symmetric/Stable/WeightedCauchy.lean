@@ -274,6 +274,13 @@ theorem mk_map_lof_weightedCauchy_eq_subst_exp (d : ℕ → R) :
     rcases eq_or_ne r 0 with rfl | hr
     · simp
     · simp [φ, psumOrZero_of_ne_zero R hr, smul_tmul']
+  have hK (n : ℕ) : TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+      (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (weightedCauchy R d n) =
+      φ (of _ n (stableHsymm R n)) := by
+    rw [map_lof_weightedCauchy, AlgHom.comp_apply]
+  -- the `ℚ`-algebra structure on `Λ_R ⊗ Λ_R` is defined through `R`
+  have halg (c : ℚ) : algebraMap ℚ (SymmetricFunction R ⊗[R] SymmetricFunction R) c =
+      algebraMap R _ (algebraMap ℚ R c) := rfl
   have hs : HasSubst (PowerSeries.mk fun r =>
       (algebraMap ℚ R (r : ℚ)⁻¹ * d r) • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)) :=
     .of_constantCoeff_zero' (by simp [← coeff_zero_eq_constantCoeff_apply])
@@ -282,12 +289,10 @@ theorem mk_map_lof_weightedCauchy_eq_subst_exp (d : ℕ → R) :
   refine Eq.trans ?_ (subst_exp_mk_inv_smul_eq_mk_sum_partition
     fun r => d r • (psumOrZero R r ⊗ₜ[R] psumOrZero R r)).symm
   ext n
-  simp only [coeff_mk, map_lof_weightedCauchy, stableHsymm_eq_sum_smul_stablePsumPart, map_sum,
-    ← hφ]
+  simp only [coeff_mk, hK, stableHsymm_eq_sum_smul_stablePsumPart, map_sum, ← hφ]
   refine Finset.sum_congr rfl fun μ _ => ?_
-  change φ (of _ n (_ • _)) = algebraMap ℚ R _ • _
   rw [← lof_eq_of R, map_smul, map_smul, lof_eq_of, of_stablePsumPart, map_multiset_prod,
-    Multiset.map_pmap]
+    Multiset.map_pmap, Algebra.smul_def, halg, ← Algebra.smul_def]
   simp only [← psumOrZero_of_ne_zero, Multiset.pmap_eq_map]
 
 end Weighted

@@ -420,7 +420,12 @@ theorem macdonaldHallInner_left_eq_right_of_algebraMap_eq_difference (hn : n ≤
       rw [hp]
       exact (congrArg _ (congrArg Subtype.val (hT _))).trans (algebraMap_differenceEnd_apply ..)
   refine TensorProduct.map_injective_of_flat_flat j j hj hj ?_
-  simpa [macdonaldCauchy_def, weightedCauchy_def, hp] using key
+  have hz (μ : n.Partition) : algebraMap ℚ F (zPart μ : ℚ)⁻¹ = (zPart μ : F)⁻¹ := by
+    rw [map_inv₀, map_natCast]
+  rw [macdonaldCauchy_def, weightedCauchy_def]
+  simp only [map_sum, map_smul, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
+    TensorProduct.map_tmul, hz, ← hp]
+  exact key
 
 /-- **Eigenfunctions of a difference operator with different eigenvalues are orthogonal** for the
 `(q, t)`-scalar product: here `f` and `g` are symmetric functions of degree `n` whose polynomials in
