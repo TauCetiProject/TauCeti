@@ -89,10 +89,6 @@ variable (hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0)
 
 include hd
 
-theorem frontSpacing_pos : 0 < frontSpacing W u p := by
-  rw [frontSpacing_def]
-  exact inv_pos.mpr (norm_pos_iff.mpr hd)
-
 theorem mu_pos (hc : 0 < (F p).1) : 0 < mu F W u p := by
   rw [mu_def]
   exact mul_pos hc (frontSpacing_pos hd)
@@ -125,6 +121,8 @@ end Regular
 
 variable [CompleteSpace E]
 
+/-- The generator and transversal satisfy `g(L, T) = −μ` without the eikonal equation,
+even when the spatial differential vanishes and hence `κ = 0`. -/
 theorem acousticalForm_nullGenerator_transversal :
     acousticalForm (innerₗ E) (F p).1 (F p).2 (nullGenerator F W u p) (transversal W u p) =
       -mu F W u p := by
@@ -132,6 +130,8 @@ theorem acousticalForm_nullGenerator_transversal :
   · simp [mu_def, frontSpacing_def, hd]
   · simp [norm_normal hd, mu_def, mul_comm]
 
+/-- The squared length of the transversal is `g(T, T) = κ²` without the eikonal equation,
+even when the spatial differential vanishes and hence `κ = 0`. -/
 theorem acousticalForm_transversal_self :
     acousticalForm (innerₗ E) (F p).1 (F p).2 (transversal W u p) (transversal W u p) =
       frontSpacing W u p ^ 2 := by

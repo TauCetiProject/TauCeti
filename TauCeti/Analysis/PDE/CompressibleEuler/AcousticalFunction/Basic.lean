@@ -129,6 +129,12 @@ noncomputable def frontSpacing (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : 
 theorem frontSpacing_def (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : frontSpacing W u p =
     ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ := (rfl)
 
+/-- The spacing is positive wherever the spatial differential is nonzero. -/
+theorem Acoustical.frontSpacing_pos {p : ℝ × E}
+    (hd : (fderivWithin ℝ u W p).comp (.inr ℝ ℝ E) ≠ 0) : 0 < frontSpacing W u p := by
+  rw [frontSpacing_def]
+  exact inv_pos.mpr (norm_pos_iff.mpr hd)
+
 /-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the spacing is `‖g‖⁻¹`. -/
 theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E} {g : E}
     (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) : frontSpacing W u p = ‖g‖⁻¹ := by
