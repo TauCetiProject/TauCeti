@@ -29,6 +29,10 @@ which the corresponding split torus can be descended from a finite extension.
 * `Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`: every open
   subgroup of a Galois group contains the fixing subgroup of a finite-dimensional normal
   subextension.
+* `Field.absoluteGaloisGroup.finiteIndex_of_isOpen`: open subgroups of any subgroup of a Galois
+  group have finite index.
+* `TauCeti.galoisLatticeProperty_iff_isOpen_ker`: a finite free integral representation is a Galois
+  lattice exactly when its kernel is open.
 * `TauCeti.GaloisLatticeCat.actionQuotient`: the finite quotient of the absolute Galois group
   acting faithfully on a Galois lattice.
 * `TauCeti.GaloisLatticeCat.actionQuotientRepresentation`: the induced representation of that
@@ -115,6 +119,15 @@ theorem finite_quotient_of_isOpen
   have : U.FiniteIndex := Subgroup.finiteIndex_of_le hEU
   exact Subgroup.finite_quotient_of_finiteIndex (H := U)
 
+omit [Normal K L] in
+/-- In every subgroup `J` of the automorphism group of an extension, closed or not, the open
+subgroups have finite index. -/
+theorem finiteIndex_of_isOpen {J : Subgroup Gal(L/K)} (U : Subgroup J)
+    (hU : IsOpen (U : Set J)) : U.FiniteIndex := by
+  obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).1 (hU.mem_nhds U.one_mem)
+  obtain ⟨E, hE, hEV⟩ := (_root_.krullTopology_mem_nhds_one_iff K L V).1 hV
+  exact Subgroup.finiteIndex_of_le (H := E.fixingSubgroup.subgroupOf J) fun σ hσ ↦ hVU (hEV hσ)
+
 end Field.absoluteGaloisGroup
 
 namespace TauCeti.GaloisLatticeCat
@@ -169,3 +182,24 @@ theorem actionQuotientRepresentation_injective (M : GaloisLatticeCat k) :
   exact (QuotientGroup.injective_lift_iff M.obj.ρ.ker M.obj.ρ le_rfl).2 rfl
 
 end TauCeti.GaloisLatticeCat
+
+namespace TauCeti
+
+universe u
+
+/-- An integral representation of the absolute Galois group is a Galois lattice exactly when its
+module is finite free and its kernel is open. -/
+theorem galoisLatticeProperty_iff_isOpen_ker (k : Type u) [Field k]
+    (M : Rep.{u} ℤ (Field.absoluteGaloisGroup k)) :
+    galoisLatticeProperty k M ↔
+      (@Module.Free ℤ M _ _ M.hV2 ∧ @Module.Finite ℤ M _ _ M.hV2) ∧
+        IsOpen (M.ρ.ker : Set (Field.absoluteGaloisGroup k)) := by
+  rw [galoisLatticeProperty_iff]
+  refine and_congr_right fun h ↦
+    ⟨fun hM ↦ GaloisLatticeCat.isOpen_ker_ρ ⟨M, (galoisLatticeProperty_iff k M).2 ⟨h, hM⟩⟩,
+      fun hM x ↦ ?_⟩
+  let _ : MulAction (Field.absoluteGaloisGroup k) M := .compHom M M.ρ
+  exact Subgroup.isOpen_mono (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x)
+    (fun σ hσ ↦ LinearMap.congr_fun (MonoidHom.mem_ker.1 hσ) x) hM
+
+end TauCeti
