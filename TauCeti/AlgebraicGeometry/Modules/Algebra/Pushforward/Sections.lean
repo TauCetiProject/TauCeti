@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Group.Affine
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
+public import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+
+/-!
+# Sections of the function algebra over an affine open
+
+Let `f : Y ⟶ X` be an affine morphism of schemes and `U` an affine open of `X`. The base change
+`Y ×_X Spec Γ(X, U)` of `f` along `Spec Γ(X, U) ⟶ X` is an affine scheme over `Spec Γ(X, U)`,
+and its projection to `Y` is an open immersion onto `f⁻¹ U`. This file identifies the sections
+of the function algebra `f_* 𝒪_Y` over `U`, that is the functions on `f⁻¹ U`, with the global
+functions on this base change, as `Γ(X, U)`-modules
+(`AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv`). The base change is a pullback of
+`f` along the inclusion of `U` (`AlgebraicGeometry.Scheme.Hom.isPullback_pullbackFst_fromSpec`),
+so the comparison of sections is an isomorphism by `CategoryTheory.IsPullback.isIso_appLE`.
+The `Γ(X, U)`-algebra structure of the global functions is the second projection on global sections
+(`AlgebraicGeometry.Scheme.Hom.algebraMap_pullbackFromSpec`).
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §1.1, for schemes affine over
+  a base and their function algebras.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Opposite Limits
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}} (f : Y ⟶ X) {U : X.Opens} (hU : IsAffineOpen U)
+
+/-- The base change `Y ×_X Spec Γ(X, U)` of `f : Y ⟶ X` to an affine open `U` lies over
+`Spec Γ(X, U)` through the second projection. -/
+noncomputable instance overSpecPullbackFromSpec :
+    (pullback f hU.fromSpec).Over (Spec Γ(X, U)) :=
+  ⟨pullback.snd f hU.fromSpec⟩
+
+/-- The structure morphism of `Y ×_X Spec Γ(X, U)` over `Spec Γ(X, U)` is the second
+projection. -/
+@[simp]
+theorem pullback_fromSpec_over :
+    pullback f hU.fromSpec ↘ Spec Γ(X, U) = pullback.snd f hU.fromSpec := (rfl)
+
+/-- `AlgebraicGeometry.Scheme.Hom.overSpecPullbackFromSpec` at an affine open given as an element
+of `X.affineOpens`, so that instance search finds it in families indexed by affine opens. -/
+noncomputable instance overSpecPullbackFromSpecAffineOpens (U : X.affineOpens) :
+    (pullback f U.property.fromSpec).Over (Spec Γ(X, U.val)) :=
+  overSpecPullbackFromSpec f U.property
+
+/-- The base change `Y ×_X Spec Γ(X, U)` of `f` is the pullback of `f` along the inclusion of the
+open subscheme `U`, through the identification `Spec Γ(X, U) ≅ U`. -/
+theorem isPullback_pullbackFst_fromSpec :
+    IsPullback (pullback.fst f hU.fromSpec) (pullback.snd f hU.fromSpec ≫ hU.isoSpec.inv) f
+      U.ι :=
+  (IsPullback.of_hasPullback f hU.fromSpec).of_iso (Iso.refl _) (Iso.refl _) hU.isoSpec.symm
+    (Iso.refl _) (by simp) (by simp) (by simp) (by simp [IsAffineOpen.isoSpec_inv_ι])
+
+/-- Pullback along the projection `Y ×_X Spec Γ(X, U) ⟶ Y` identifies the functions on `f⁻¹ U`
+with the global functions on `Y ×_X Spec Γ(X, U)`. -/
+instance isIso_pullbackFst_fromSpec_appLE :
+    IsIso ((pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
+      (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage) :=
+  (isPullback_pullbackFst_fromSpec f hU).isIso_appLE
+
+variable [IsAffineHom f]
+
+/-- The `Γ(X, U)`-algebra structure of `Γ(Y ×_X Spec Γ(X, U), ⊤)` is the second projection on
+global sections. -/
+theorem algebraMap_pullbackFromSpec (r : Γ(X, U)) :
+    algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤) r =
+      (pullback.snd f hU.fromSpec).appTop ((Scheme.ΓSpecIso Γ(X, U)).inv r) := by
+  have h : (pullback f hU.fromSpec).isoSpec.inv ≫ pullback.snd f hU.fromSpec =
+      Spec.map ((Scheme.ΓSpecIso Γ(X, U)).inv ≫ (pullback.snd f hU.fromSpec).appTop) := by
+    rw [← IsAffineOpen.fromSpec_top, IsAffineOpen.fromSpec_comp_eq_SpecMap]
+    simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top]
+  rw [algebraMap_presheafObj, pullback_fromSpec_over, h,
+    Spec.map_injective (Spec.map_preimage_unop _), CommRingCat.comp_apply]
+
+/-- The projection `Y ×_X Spec Γ(X, U) ⟶ Y` carries `f^♯ r` to `r`, for `r ∈ Γ(X, U)`. -/
+private theorem pullbackFst_appLE_app (r : Γ(X, U)) :
+    (pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
+        (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage (f.app U r) =
+      algebraMap Γ(X, U) Γ(pullback f hU.fromSpec, ⊤) r := by
+  have h := (isPullback_pullbackFst_fromSpec f hU).toCommSq.appLE_app_topIso_hom (U.topIso.inv r)
+  rw [Iso.inv_hom_id_apply] at h
+  rw [h, algebraMap_pullbackFromSpec, Scheme.Hom.comp_appTop, CommRingCat.comp_apply,
+    hU.isoSpec_inv_appTop, CommRingCat.comp_apply, Iso.inv_hom_id_apply]
+
+/-- **Sections of the function algebra over an affine open.** For an affine morphism `f : Y ⟶ X`
+and an affine open `U` of `X`, the sections of `f_* 𝒪_Y` over `U`, that is the functions on
+`f⁻¹ U`, are the global functions on the base change `Y ×_X Spec Γ(X, U)`, as `Γ(X, U)`-modules.
+The map is pullback along the projection, an open immersion onto `f⁻¹ U`. -/
+noncomputable def pushforwardSectionsLinearEquiv :
+    Γ(f.pushforwardStructureAlgebra.X, U) ≃ₗ[Γ(X, U)] Γ(pullback f hU.fromSpec, ⊤) :=
+  LinearEquiv.ofBijective (M := Γ(f.pushforwardStructureAlgebra.X, U))
+    { toFun s := (pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
+        (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage s
+      map_add' := map_add _
+      map_smul' r s := by
+        have key := map_mul ((pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
+          (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage).hom
+          (f.app U r) s
+        rw [pullbackFst_appLE_app, ← Algebra.smul_def] at key
+        -- `r` acts on `Γ(f_* 𝒪_Y, U) = Γ(Y, f⁻¹ U)` by multiplication with `f^♯ r`
+        exact key }
+    (ConcreteCategory.bijective_of_isIso ((pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
+        (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage))
+
+/-- `AlgebraicGeometry.Scheme.Hom.pushforwardSectionsLinearEquiv` is pullback of functions along the
+projection `Y ×_X Spec Γ(X, U) ⟶ Y`. -/
+@[simp]
+theorem pushforwardSectionsLinearEquiv_apply (s : Γ(f.pushforwardStructureAlgebra.X, U)) :
+    f.pushforwardSectionsLinearEquiv hU s = (pullback.fst f hU.fromSpec).appLE (f ⁻¹ᵁ U) ⊤
+      (isPullback_pullbackFst_fromSpec f hU).toCommSq.top_le_preimage_preimage s := (rfl)
+
+end AlgebraicGeometry.Scheme.Hom

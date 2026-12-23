@@ -39,7 +39,10 @@ For a locally finite measure on a second-countable metric space with its Borel �
 Besicovitch covering property, such as a finite-dimensional real normed space, Lebesgue's density
 theorem shows that the essential interior of a null-measurable set `s` agrees with `s` almost
 everywhere and the essential boundary is null. The essential interior is
-thus a canonical representative of the a.e. class of `s`.
+thus a canonical representative of the a.e. class of `s`. Since densities, taken with outer
+measure, do not distinguish an arbitrary set from its measurable hull, the essential interior,
+exterior and boundary of every set are null-measurable, and a set is null-measurable exactly
+when almost every one of its points is a point of density zero of its complement.
 
 For an additive Haar measure on a finite-dimensional real normed space of dimension `n`, a set
 filling a proportion `r ^ n ≤ c μ(s ∩ ball x r)` of every small ball around `x` does not have
@@ -76,6 +79,10 @@ interior.
   the densities at a point of the cells of a finite almost disjoint partition add up to `1`.
 * `TauCeti.essentialInterior_ae_eq` and `TauCeti.measure_essentialBoundary`: Lebesgue's density
   theorem.
+* `TauCeti.nullMeasurableSet_essentialExterior` and
+  `TauCeti.nullMeasurableSet_iff_ae_le_essentialExterior_compl`: the essential interior, exterior
+  and boundary of an arbitrary set are null-measurable, and a set is null-measurable exactly when
+  almost every one of its points is a point of density zero of its complement.
 * `TauCeti.not_hasDensityAt_zero_of_eventually_ofReal_pow_le_mul_measure_inter_ball`: a lower
   volume density bound against a Haar measure rules out density zero.
 * `TauCeti.not_hasDensityAt_zero_of_eventually_exists_ball_subset`: so does containing a ball of
@@ -312,6 +319,33 @@ theorem essentialBoundary_congr_ae (h : s =ᵐ[μ] t) :
   rw [essentialBoundary_def, essentialBoundary_def, essentialInterior_congr_ae h,
     essentialExterior_congr_ae h]
 
+/-- Densities do not distinguish a set from its measurable hull `toMeasurable μ s`, since for an
+s-finite measure the two have the same measure in every closed ball. -/
+@[simp]
+theorem hasDensityAt_toMeasurable [OpensMeasurableSpace α] [SFinite μ] :
+    HasDensityAt μ (toMeasurable μ s) x d ↔ HasDensityAt μ s x d := by
+  simp only [hasDensityAt_iff,
+    Measure.measure_toMeasurable_inter_of_sfinite measurableSet_closedBall]
+
+/-- The essential interior of the measurable hull `toMeasurable μ s` is that of `s`. -/
+@[simp]
+theorem essentialInterior_toMeasurable [OpensMeasurableSpace α] [SFinite μ] :
+    essentialInterior μ (toMeasurable μ s) = essentialInterior μ s :=
+  ext fun _ => hasDensityAt_toMeasurable
+
+/-- The essential exterior of the measurable hull `toMeasurable μ s` is that of `s`. -/
+@[simp]
+theorem essentialExterior_toMeasurable [OpensMeasurableSpace α] [SFinite μ] :
+    essentialExterior μ (toMeasurable μ s) = essentialExterior μ s :=
+  ext fun _ => hasDensityAt_toMeasurable
+
+/-- The essential boundary of the measurable hull `toMeasurable μ s` is that of `s`. -/
+@[simp]
+theorem essentialBoundary_toMeasurable [OpensMeasurableSpace α] [SFinite μ] :
+    essentialBoundary μ (toMeasurable μ s) = essentialBoundary μ s := by
+  rw [essentialBoundary_def, essentialBoundary_def, essentialInterior_toMeasurable,
+    essentialExterior_toMeasurable]
+
 /-- **The essential interior is local.** If `s` and `t` agree near `x`, then `x` is in the
 essential interior of `s` exactly when it is in that of `t`. -/
 theorem mem_essentialInterior_congr_of_eventuallyEq (hst : s =ᶠ[𝓝 x] t) :
@@ -526,6 +560,16 @@ theorem essentialExterior_subset_compl_interior : essentialExterior μ s ⊆ (in
   fun _ hx hint => disjoint_left.1 disjoint_essentialInterior_essentialExterior
     (interior_subset_essentialInterior hint) hx
 
+/-- On a one-point space every set has density `0` or `1` at the point, for a locally finite
+measure that charges every open set. -/
+theorem hasDensityAt_zero_or_one_of_subsingleton [Subsingleton α] (s : Set α) (x : α) :
+    HasDensityAt μ s x 0 ∨ HasDensityAt μ s x 1 := by
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · exact Or.inl (by simp [hasDensityAt_iff])
+  · rw [Subsingleton.eq_univ_of_nonempty hs]
+    exact Or.inr (hasDensityAt_one_of_measure_compl_eq_zero
+      (eventually_measure_closedBall_ne_zero_ne_top μ x) (by simp))
+
 /-- **The densities of the cells of a partition add up to `1`.** If finitely many pairwise almost
 disjoint null-measurable sets cover the space up to a null set and have densities `d i` at `x`,
 then `∑ i, d i = 1`. -/
@@ -638,6 +682,48 @@ a null-measurable set. -/
 theorem essentialInterior_essentialInterior (hs : NullMeasurableSet s μ) :
     essentialInterior μ (essentialInterior μ s) = essentialInterior μ s :=
   essentialInterior_congr_ae (essentialInterior_ae_eq hs)
+
+/-- The essential interior of an arbitrary set `s`, measurable or not, is null-measurable: it is
+that of the measurable hull of `s`, to which it is almost everywhere equal. -/
+theorem nullMeasurableSet_essentialInterior (s : Set α) :
+    NullMeasurableSet (essentialInterior μ s) μ := by
+  rw [← essentialInterior_toMeasurable]
+  exact (measurableSet_toMeasurable μ s).nullMeasurableSet.congr
+    (essentialInterior_ae_eq (measurableSet_toMeasurable μ s).nullMeasurableSet).symm
+
+/-- The essential exterior of an arbitrary set `s`, measurable or not, is null-measurable: it is
+that of the measurable hull of `s`, and almost everywhere equal to the complement of that hull. -/
+theorem nullMeasurableSet_essentialExterior (s : Set α) :
+    NullMeasurableSet (essentialExterior μ s) μ := by
+  rw [← essentialExterior_toMeasurable]
+  exact (measurableSet_toMeasurable μ s).compl.nullMeasurableSet.congr
+    (essentialExterior_ae_eq (measurableSet_toMeasurable μ s).nullMeasurableSet).symm
+
+/-- The essential boundary of an arbitrary set `s`, measurable or not, is null-measurable, as the
+complement of the union of its essential interior and exterior. -/
+theorem nullMeasurableSet_essentialBoundary (s : Set α) :
+    NullMeasurableSet (essentialBoundary μ s) μ :=
+  ((nullMeasurableSet_essentialInterior s).union (nullMeasurableSet_essentialExterior s)).compl
+
+/-- For an arbitrary set `s`, almost every point at which the complement of `s` has density zero
+lies in `s`. The complement of `s` and its measurable hull have the same density everywhere, and
+almost every point of density zero of the hull lies outside the hull. -/
+theorem essentialExterior_compl_ae_le (s : Set α) : essentialExterior μ sᶜ ≤ᵐ[μ] s := by
+  rw [← essentialExterior_toMeasurable (μ := μ) (s := sᶜ)]
+  exact (essentialExterior_ae_eq (μ := μ)
+    (measurableSet_toMeasurable μ sᶜ).nullMeasurableSet).subset.trans
+    (compl_subset_comm.1 (subset_toMeasurable μ sᶜ)).eventuallySubset
+
+/-- A set `s`, not assumed measurable, is null-measurable exactly when almost every point of `s`
+is a point of density zero of its complement. Such a set is almost everywhere equal to the
+essential exterior of its complement, which is null-measurable; conversely, this is Lebesgue's
+density theorem. -/
+theorem nullMeasurableSet_iff_ae_le_essentialExterior_compl :
+    NullMeasurableSet s μ ↔ s ≤ᵐ[μ] essentialExterior μ sᶜ := by
+  refine ⟨fun hs => ?_, fun h => (nullMeasurableSet_essentialExterior sᶜ).congr
+    ((essentialExterior_compl_ae_le s).antisymm h)⟩
+  filter_upwards [(essentialExterior_ae_eq hs.compl).superset] with x hx hxs
+    using hx (by rwa [compl_compl])
 
 end Lebesgue
 
