@@ -68,21 +68,20 @@ theorem isSheaf_essImage {G : Sheaf Scheme.fppfTopology.{u} (Type u)} {q : X.Hom
 
 namespace Hom
 
-/-- Let `f : X ⟶ Y` be fully faithful on fibres, and `P` a property of morphisms of algebraic spaces
-which respects isomorphisms. Then `f` has the representable property `P` exactly when, for every
-scheme `T` and every `y : h_T ⟶ Y`, the subsheaf of `h_T` given by the essential image of
-`T ×_Y X ⟶ T` is an algebraic space and its inclusion into `h_T` satisfies `P`. -/
-theorem representableProperty_iff_forall_essImage {P : MorphismProperty SchemePresheaf.{u}}
-    [P.RespectsIso] {f : Hom X Y} (hf : f.IsFiberwiseFullyFaithful) :
-    RepresentableProperty P f ↔ ∀ ⦃T : Scheme.{u}⦄ (y : Hom (ofScheme T) Y),
-      Spaces.IsAlgebraicSpace (Pseudofunctor.StrongTrans.essImage.{u + 1, u}
-          (Stack.twoFiberProduct.fst.{u + 1, u} y f)).toFunctor ∧
-        P (Pseudofunctor.StrongTrans.essImage.{u + 1, u}
-          (Stack.twoFiberProduct.fst.{u + 1, u} y f)).ι := by
-  rw [representableProperty_iff_forall_exists]
-  refine forall₂_congr fun T y ↦ ?_
+/-- If `f : X ⟶ Y` is fully faithful on fibres, then for every `y : h_T ⟶ Y` the essential image of
+`T ×_Y X ⟶ T` is a sheaf, and it presents `T ×_Y X` compatibly with the morphisms to `T`. -/
+private lemma exists_presentation_essImage {f : Hom X Y} (hf : f.IsFiberwiseFullyFaithful)
+    {T : Scheme.{u}} (y : Hom (ofScheme T) Y) :
+    ∃ (hF : Presheaf.IsSheaf Scheme.fppfTopology.{u} (Pseudofunctor.StrongTrans.essImage.{u + 1, u}
+        (Stack.twoFiberProduct.fst.{u + 1, u} y f)).toFunctor)
+      (φ : (ofSheaf ⟨_, hF⟩).toSchPseudofunctor ⟶ Stack.twoFiberProduct.{u + 1, u} y f),
+      (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
+        φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} y f =
+          ofSheafMap (G := Scheme.fppfTopology.yoneda.obj T)
+            ⟨(Pseudofunctor.StrongTrans.essImage.{u + 1, u}
+              (Stack.twoFiberProduct.fst.{u + 1, u} y f)).ι⟩ := by
   -- The projection `q : T ×_Y X ⟶ T` is an equivalence onto its essential image, followed by the
-  -- inclusion of the latter, so the essential image is a presentation of `T ×_Y X`.
+  -- inclusion of the latter.
   let q := Stack.twoFiberProduct.fst.{u + 1, u} y f
   have hq : IsFiberwiseFullyFaithful (X := twoFiberProduct y f) (Y := ofScheme T) q :=
     twoFiberProduct.isFiberwiseFullyFaithful_fst y f hf
@@ -109,14 +108,27 @@ theorem representableProperty_iff_forall_essImage {P : MorphismProperty SchemePr
   have hE : φ₀ ≫ q = ofSheafMap ι :=
     Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
       (whiskerLeftIso φ₀ e.symm ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso E.counit _ ≪≫ λ_ _)
-  refine ⟨fun ⟨F', φ, α, hF', hφ, hα, hP⟩ ↦ ?_, fun h ↦ ⟨F, φ₀, ι, h.1, hφ₀, hE, h.2⟩⟩
-  obtain ⟨β, hβ, hβα⟩ := exists_isIso_comp_eq q φ φ₀ hα hE
-  have : IsIso β.hom := (sheafToPresheaf _ _).map_isIso β
-  refine ⟨hF'.of_iso (asIso β.hom).symm, ?_⟩
-  have : β.hom ≫ α.hom = (Pseudofunctor.StrongTrans.essImage.{u + 1, u} q).ι :=
-    congrArg (·.hom) hβα
-  rw [← this]
-  exact (P.cancel_left_of_respectsIso β.hom α.hom).2 hP
+  exact ⟨F.property, φ₀, hφ₀, hE⟩
+
+/-- Let `f : X ⟶ Y` be fully faithful on fibres, and `P` a property of morphisms of algebraic spaces
+which respects isomorphisms. Then `f` has the representable property `P` exactly when, for every
+scheme `T` and every `y : h_T ⟶ Y`, the subsheaf of `h_T` given by the essential image of
+`T ×_Y X ⟶ T` is an algebraic space and its inclusion into `h_T` satisfies `P`. -/
+theorem representableProperty_iff_forall_essImage {P : MorphismProperty SchemePresheaf.{u}}
+    [P.RespectsIso] {f : Hom X Y} (hf : f.IsFiberwiseFullyFaithful) :
+    RepresentableProperty P f ↔ ∀ ⦃T : Scheme.{u}⦄ (y : Hom (ofScheme T) Y),
+      Spaces.IsAlgebraicSpace (Pseudofunctor.StrongTrans.essImage.{u + 1, u}
+          (Stack.twoFiberProduct.fst.{u + 1, u} y f)).toFunctor ∧
+        P (Pseudofunctor.StrongTrans.essImage.{u + 1, u}
+          (Stack.twoFiberProduct.fst.{u + 1, u} y f)).ι := by
+  refine ⟨fun h T y ↦ ?_, fun h ↦ (representableProperty_iff_forall_exists f).2 fun T y ↦ ?_⟩
+  · obtain ⟨hF, φ, _, hφ⟩ := exists_presentation_essImage hf y
+    refine ⟨(isRepresentableBySpace_ofPresheaf_iff _).1 ?_, h.prop y φ _ hφ⟩
+    rw [← ofSheaf_toSchPseudofunctor ⟨_, hF⟩]
+    exact (isRepresentableBySpace_iff_of_isEquivalence φ).2
+      ((isRepresentableBySpaces_iff _).1 h.isRepresentableBySpaces y)
+  · obtain ⟨hF, φ, hφ, hφι⟩ := exists_presentation_essImage hf y
+    exact ⟨⟨_, hF⟩, φ, _, (h y).1, hφ, hφι, (h y).2⟩
 
 /-- Let `f : X ⟶ Y` be fully faithful on fibres, and `Q` a property of morphisms of schemes. Then
 `f` has the representable property `Q.presheaf` exactly when, for every scheme `T` and every

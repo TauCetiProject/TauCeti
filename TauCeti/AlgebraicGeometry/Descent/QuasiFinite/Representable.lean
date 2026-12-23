@@ -163,12 +163,9 @@ theorem presheaf_of_isSheaf_of_fppfCover {P : MorphismProperty Scheme.{u}}
   refine MorphismProperty.relative_map
     (MorphismProperty.of_pullback_snd_of_fppfCover g 𝒰 fun i ↦ ?_)
   -- The base change of `g` to a member of the covering represents that of `f`.
-  have hpb := ((IsPullback.of_hasPullback g (𝒰.f i)).map yoneda)
-  rw [← hw] at hpb
   have hsnd : IsPullback (yoneda.map (pullback.fst g (𝒰.f i)) ≫ hf.rep.fst (𝟙 (yoneda.obj S)))
       (yoneda.map (pullback.snd g (𝒰.f i))) f (yoneda.map (𝒰.f i)) := by
-    simpa using (hpb.flip.paste_vert (.of_vert_isIso (fst := hf.rep.fst (𝟙 (yoneda.obj S)) ≫ f)
-      (snd := hf.rep.fst (𝟙 (yoneda.obj S))) (f := 𝟙 _) (g := f) ⟨by simp⟩)).flip
+    simpa using ((IsPullback.of_hasPullback g (𝒰.f i)).map yoneda).paste_horiz hg
   refine MorphismProperty.of_relative_map (F := yoneda) ?_
   rw [← hsnd.isoPullback_hom_snd]
   exact (P.presheaf.cancel_left_of_respectsIso _ _).2 (h i)
