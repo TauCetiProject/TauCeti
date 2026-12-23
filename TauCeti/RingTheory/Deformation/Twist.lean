@@ -378,19 +378,6 @@ theorem map_comp {C : ArtinLocalAlg Λ k} (f : A ⟶ B) (f' : B ⟶ C)
 
 end PrincipalUnitCharacter
 
-/-- Local constancy of a base character over an Artinian algebra persists under pushforward. -/
-theorem isLocallyConstant_map_algebraMap {A B : ArtinLocalAlg Λ k} {χ : G →* Λˣ}
-    (hχ : IsLocallyConstant ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ))
-    (f : A ⟶ B) :
-    IsLocallyConstant ((Units.map (algebraMap Λ B.obj.left : Λ →* B.obj.left)).comp χ) := by
-  let φ := Units.map (f.hom.left.hom : A.obj.left →* B.obj.left)
-  have he : (Units.map (algebraMap Λ B.obj.left : Λ →* B.obj.left)).comp χ =
-      φ.comp ((Units.map (algebraMap Λ A.obj.left : Λ →* A.obj.left)).comp χ) := by
-    ext g
-    simp [φ]
-  rw [he]
-  exact hχ.comp φ
-
 section Functors
 
 variable {ρbar ρbar' : G →* GL n k} (μ : G →* Λˣ)
