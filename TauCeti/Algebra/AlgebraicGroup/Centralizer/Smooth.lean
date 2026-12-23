@@ -205,25 +205,6 @@ variable {R : Type u} {H' : Type v} {H : Type w} {C : Type x} [CommRing R]
   [Module.Finite R (CotangentSpace R H')] [Module.Projective R (CotangentSpace R H')]
   [Module.Finite R (CotangentSpace R H)]
 
-omit [Module.Finite R (CotangentSpace R H)] in
-/-- A retraction of the differential of `φ` is the transpose of a section of its cotangent map. -/
-private theorem exists_dualMap_eq_of_comp_dualCotangentMap_eq_id
-    [Module.Projective R (CotangentSpace R H)] (φ : H' →ₐc[R] H)
-    (p : Module.Dual R (CotangentSpace R H') →ₗ[R] Module.Dual R (CotangentSpace R H))
-    (hp : p ∘ₗ dualCotangentMap φ = LinearMap.id) :
-    ∃ s : CotangentSpace R H →ₗ[R] CotangentSpace R H',
-      s.dualMap = p ∧ cotangentSpaceMap φ ∘ₗ s = LinearMap.id := by
-  obtain ⟨s, rfl⟩ : ∃ s : CotangentSpace R H →ₗ[R] CotangentSpace R H', s.dualMap = p :=
-    ⟨(Module.evalEquiv R _).symm.toLinearMap ∘ₗ p.dualMap ∘ₗ Module.Dual.eval R _, by ext; simp⟩
-  refine ⟨s, rfl, LinearMap.ext fun c ↦ sub_eq_zero.mp
-    ((Module.forall_dual_apply_eq_zero_iff R _).mp fun f ↦ ?_)⟩
-  obtain ⟨a, ha⟩ := cotangentMap_surjective R H' (s c)
-  have h := LinearMap.congr_fun (LinearMap.congr_fun hp f) c
-  rw [LinearMap.comp_apply, LinearMap.dualMap_apply, ← ha,
-    dualCotangentMap_apply_cotangentMap] at h
-  rw [map_sub, sub_eq_zero, LinearMap.comp_apply, ← ha, cotangentSpaceMap_cotangentMap]
-  exact h
-
 /-- **Smoothness of centralizers passes to subgroups with an equivariant splitting.** Let
 `φ : H' →ₐc[R] H` and `π : H →ₐc[R] C` be the coordinate maps of homomorphisms `G → G'` and `L → G`
 of affine groups. Let `p : Lie(G') → Lie(G)` be a retraction of the differential of `G → G'` that is

@@ -87,6 +87,15 @@ theorem toConv_congruenceTangentVector (x : congruenceSubgroup k H I) :
   exact (congruenceTangentVector_apply hI x h).trans
     (congrArg (· - algebraMap k R (counit h)) hx.symm)
 
+/-- The point `g x g⁻¹`, as a linear map with values in the counit coefficients, is the convolution
+product of `g`, `x` and `g⁻¹`. -/
+private theorem toConv_pointInCounitAlgebra_conj (g x : WithConv (H →ₐ[k] R)) :
+    toConv (pointInCounitAlgebra R (g * x * g⁻¹)).ofConv.toLinearMap =
+      toConv (pointInCounitAlgebra R g).ofConv.toLinearMap *
+        toConv (pointInCounitAlgebra R x).ofConv.toLinearMap *
+        toConv (pointInCounitAlgebra R g)⁻¹.ofConv.toLinearMap := by
+  simp only [map_mul, map_inv, AlgHom.toLinearMap_convMul]
+
 /-- **Conjugation on the kernel of reduction is the adjoint action.** For `I * I = ⊥`, the tangent
 vector of the conjugate `g x g⁻¹` of a point `x` over the identity of `G(R ⧸ I)` is `Ad(g)` of the
 tangent vector of `x`. -/
@@ -94,16 +103,13 @@ theorem congruenceTangentVector_conjNormal (g : WithConv (H →ₐ[k] R))
     (x : congruenceSubgroup k H I) :
     congruenceTangentVector hI (MulAut.conjNormal g x) =
       adDerivation R (pointInCounitAlgebra R g) (congruenceTangentVector hI x) := by
-  refine Derivation.coe_injective (funext fun h ↦ ?_)
-  refine congrArg (fun F : WithConv (H →ₗ[k] CounitAlgebra k H R) ↦ F.ofConv h)
-    (?_ : toConv (congruenceTangentVector hI (MulAut.conjNormal g x) :
-        H →ₗ[k] CounitAlgebra k H R) =
-      toConv (adDerivation R (pointInCounitAlgebra R g) (congruenceTangentVector hI x) :
-        H →ₗ[k] CounitAlgebra k H R))
+  have hg : toConv (pointInCounitAlgebra R g).ofConv.toLinearMap *
+      toConv (pointInCounitAlgebra R g)⁻¹.ofConv.toLinearMap = 1 := by
+    rw [← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne]
+  refine toConv_coe_inj.mp ?_
   rw [toConv_coe_adDerivation, toConv_congruenceTangentVector, toConv_congruenceTangentVector,
-    mul_sub, sub_mul, mul_one, ← AlgHom.toLinearMap_convMul, ← AlgHom.toLinearMap_convMul,
-    ← AlgHom.toLinearMap_convMul, mul_inv_cancel, AlgHom.toLinearMap_convOne,
-    MulAut.conjNormal_apply, map_mul, map_mul, map_inv]
+    MulAut.conjNormal_apply, toConv_pointInCounitAlgebra_conj]
+  simp only [mul_sub, sub_mul, mul_one, hg]
 
 section Pullback
 
@@ -195,13 +201,24 @@ theorem congruenceSubgroupMapOfCotangent_conjNormal (g' : WithConv (H' →ₐ[k]
   apply congruenceTangentVector_injective hI
   obtain ⟨z, hz⟩ := (tangentScalarExtensionEquiv (R := k) (A := H') (B := R)).surjective
     (congruenceTangentVector hI x)
+  -- On tensors, pulling back along `s` is `s.dualMap`, and `Ad` is the action of the point.
+  have hpull (w : TensorProduct k R (Module.Dual k (CotangentSpace k H'))) :
+      cotangentLinearEquiv
+          (cotangentLinearEquiv.symm (tangentScalarExtensionEquiv w) ∘ₗ s) =
+        tangentScalarExtensionEquiv (s.dualMap.baseChange R w) := by
+    rw [tangentScalarExtensionEquiv_baseChange_dualMap]
+  have had' : adDerivation R (pointInCounitAlgebra R g') (tangentScalarExtensionEquiv z) =
+      tangentScalarExtensionEquiv
+        (Comodule.endOfPoint (Module.Dual k (CotangentSpace k H')) g'.ofConv z) := by
+    rw [← tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of k R)]
+  have had (w : TensorProduct k R (Module.Dual k (CotangentSpace k H))) :
+      adDerivation R (pointInCounitAlgebra R g) (tangentScalarExtensionEquiv w) =
+        tangentScalarExtensionEquiv
+          (Comodule.endOfPoint (Module.Dual k (CotangentSpace k H)) g.ofConv w) := by
+    rw [← tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of k R)]
   rw [congruenceTangentVector_conjNormal, congruenceTangentVector_congruenceSubgroupMapOfCotangent,
     congruenceTangentVector_congruenceSubgroupMapOfCotangent, congruenceTangentVector_conjNormal,
-    ← hz,
-    ← tangentScalarExtensionEquiv_baseChange_dualMap,
-    ← tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of k R),
-    ← tangentScalarExtensionEquiv_adjointComodule_endOfPoint (CommAlgCat.of k R), ← hs,
-    tangentScalarExtensionEquiv_baseChange_dualMap]
+    ← hz, had', hpull, hpull, had, hs]
 
 end Pullback
 

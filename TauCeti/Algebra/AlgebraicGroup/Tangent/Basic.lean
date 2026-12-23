@@ -952,6 +952,12 @@ namespace Derivation
 
 open TauCeti
 
+/-- Counit-valued derivations are equal if they are equal as elements of the convolution algebra
+of linear maps. -/
+lemma toConv_coe_inj {d e : Derivation R A (Bialgebra.CounitAlgebra R A B)} :
+    toConv (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B) = toConv ↑e ↔ d = e :=
+  ⟨fun h ↦ DFunLike.ext _ _ fun a ↦ congr($(h).ofConv a), fun h ↦ h ▸ rfl⟩
+
 /-- The Leibniz rule in convolution form: composing a counit-valued derivation with
 the multiplication of `A` is the exterior product against the convolution unit, on
 either side. -/

@@ -47,6 +47,8 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
 * `BialgEquiv.cotangentSpaceEquiv`: the linear equivalence of cotangent spaces induced by an
   isomorphism of bialgebras (`BialgEquiv.cotangentSpaceEquiv_refl`,
   `BialgEquiv.cotangentSpaceEquiv_trans`).
+* `Derivation.exists_dualMap_eq_of_comp_dualCotangentMap_eq_id`: a retraction of the
+  differential is the transpose of a section of the cotangent map.
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
   `φ : A →ₐc[R] A'`. It is the transpose of the cotangent map
   (`Derivation.dualCotangentMap_eq_dualMap`) and agrees with precomposition of derivations
@@ -582,6 +584,29 @@ lemma dualCotangentMap_apply_cotangentMap (φ : A →ₐc[R] A')
     dualCotangentMap φ y (Bialgebra.cotangentMap R A a) =
       y (Bialgebra.cotangentMap R A' (φ a)) := by
   rw [dualCotangentMap, LinearMap.dualMap_apply, Bialgebra.cotangentSpaceMap_cotangentMap]
+
+/-- A retraction `p` of the differential of `φ` is the transpose of a section `s` of the cotangent
+map of `φ`. -/
+theorem exists_dualMap_eq_of_comp_dualCotangentMap_eq_id
+    [Module.Finite R (Bialgebra.CotangentSpace R A)]
+    [Module.Projective R (Bialgebra.CotangentSpace R A)]
+    [Module.Projective R (Bialgebra.CotangentSpace R A')] (φ : A →ₐc[R] A')
+    (p : Module.Dual R (Bialgebra.CotangentSpace R A) →ₗ[R]
+      Module.Dual R (Bialgebra.CotangentSpace R A'))
+    (hp : p ∘ₗ dualCotangentMap φ = LinearMap.id) :
+    ∃ s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A,
+      s.dualMap = p ∧ Bialgebra.cotangentSpaceMap φ ∘ₗ s = LinearMap.id := by
+  obtain ⟨s, rfl⟩ : ∃ s : Bialgebra.CotangentSpace R A' →ₗ[R] Bialgebra.CotangentSpace R A,
+      s.dualMap = p :=
+    ⟨(Module.evalEquiv R _).symm.toLinearMap ∘ₗ p.dualMap ∘ₗ Module.Dual.eval R _, by ext; simp⟩
+  refine ⟨s, rfl, LinearMap.ext fun c ↦ sub_eq_zero.mp
+    ((Module.forall_dual_apply_eq_zero_iff R _).mp fun f ↦ ?_)⟩
+  obtain ⟨a, ha⟩ := Bialgebra.cotangentMap_surjective R A (s c)
+  have h := LinearMap.congr_fun (LinearMap.congr_fun hp f) c
+  rw [LinearMap.comp_apply, LinearMap.dualMap_apply, ← ha,
+    dualCotangentMap_apply_cotangentMap] at h
+  rw [map_sub, sub_eq_zero, LinearMap.comp_apply, ← ha, Bialgebra.cotangentSpaceMap_cotangentMap]
+  exact h
 
 /-- Under cotangent duality, precomposition with the cotangent map of `φ` is precomposition of
 derivations along `φ`. -/
