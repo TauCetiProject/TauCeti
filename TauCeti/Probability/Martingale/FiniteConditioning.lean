@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover.SimpleApproximation
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
 /-!
@@ -66,31 +67,20 @@ theorem exists_finite_eLpNorm_condExp_sub_lt (F : Filtration ℕ m) {f : Ω → 
       A hA hAfin hδ
   simp only [Measure.restrict_univ] at hg hfg
   refine ⟨G, hGF, hAG, hGfin, fun j hj ↦ ?_⟩
-  have heq : μ[f | F j] - μ[f | G j] =ᵐ[μ]
-      (μ[f | F j] - g j) - μ[μ[f | F j] - g j | G j] := by
-    have hsub := condExp_sub (μ := μ) (m := G j) (f := μ[f | F j])
-      integrable_condExp (hg.integrable j)
-    rw [condExp_of_stronglyMeasurable (G.le j) (hg.stronglyAdapted j)
-      (hg.integrable j)] at hsub
-    filter_upwards [hsub, condExp_condExp_of_le (hGF j) (F.le j) (f := f)] with ω hs ht
-    simp only [Pi.sub_apply] at hs ⊢
-    rw [hs, ht]
-    abel
   calc
-    _ = eLpNorm ((μ[f | F j] - g j) - μ[μ[f | F j] - g j | G j]) p μ :=
-      eLpNorm_congr_ae heq
-    _ ≤ eLpNorm (μ[f | F j] - g j) p μ +
-        eLpNorm (μ[μ[f | F j] - g j | G j]) p μ := eLpNorm_sub_le hp
-    _ ≤ eLpNorm (μ[f | F j] - g j) p μ + eLpNorm (μ[f | F j] - g j) p μ :=
-      add_le_add le_rfl (eLpNorm_condExp_le_eLpNorm (m := G j) (μ[f | F j] - g j) hp)
+    _ ≤ 2 * eLpNorm (μ[f | F j] - g j) p μ :=
+      TauCeti.MeasureTheory.eLpNorm_sub_le_two_mul_of_ae_eq_condExp (G.le j)
+        integrable_condExp (hg.integrable j) (hg.stronglyAdapted j).aestronglyMeasurable
+        (condExp_condExp_of_le (hGF j) (F.le j)).symm hp
+    _ = eLpNorm (μ[f | F j] - g j) p μ + eLpNorm (μ[f | F j] - g j) p μ := two_mul _
     _ < ε / 2 + ε / 2 := ENNReal.add_lt_add (hfg j hj) (hfg j hj)
     _ = ε := ENNReal.add_halves ε
 
 /-- Conditional expectations on a finite measure space admit a finite measure model
 up to any finite horizon, with arbitrarily small `Lᵖ` error. The model's terminal
-function is itself a conditional expectation of the original function, pulled back
-along the measurable map to the finite space. Thus bounds on linear images are
-preserved as well. Its seminorm at every exponent `q ≥ 1`, including `q = ∞`,
+function pulls back along the measurable map to a conditional expectation of the
+original function. Thus bounds on continuous linear images are preserved as well.
+Its seminorm at every exponent `q ≥ 1`, including `q = ∞`,
 is at most that of the original function. If the original measure is a probability
 measure, so is its pushforward to the finite space. -/
 theorem exists_fin_eLpNorm_condExp_sub_lt (F : Filtration ℕ m) {f : Ω → E} {p : ℝ≥0∞}
