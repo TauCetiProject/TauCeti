@@ -269,7 +269,9 @@ theorem ofInvolution_app_hom_comp_μ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 
         F.map ((ofInvolution R z hz).app X Y Z).hom := by
   have e : F.map ((ofInvolution R z hz).app X Y Z).hom =
       𝟙 _ + (-2 : R) • F.map (oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ oddPart R z Z) := by
-    have h2 := F.map_intCast_smul R (-2) (oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ oddPart R z Z)
+    have h2 := map_intCast_smul F.mapAddHom R R (-2)
+      (oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ oddPart R z Z)
+    rw [F.coe_mapAddHom] at h2
     push_cast at h2
     rw [ofInvolution_app_hom, F.map_add, h2, F.map_id]
   rw [e, ofInvolution_app_hom, ← map_oddPart R F (h X), ← map_oddPart R F (h Y),

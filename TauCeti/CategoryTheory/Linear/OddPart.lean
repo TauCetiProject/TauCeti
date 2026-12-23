@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
-public import TauCeti.CategoryTheory.Linear.AdditiveFunctor
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Module.Basic
 
 /-!
 # The odd part for an involution of the identity functor
@@ -99,7 +100,9 @@ variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D] (F : C ⥤
 /-- An additive functor that carries `z` to `z'` carries the odd part for `z` to that for `z'`. -/
 theorem map_oddPart {z' : 𝟭 D ⟶ 𝟭 D} {X : C} (h : F.map (z.app X) = z'.app (F.obj X)) :
     F.map (oddPart R z X) = oddPart R z' (F.obj X) := by
-  rw [oddPart_def, oddPart_def, F.map_invOf_two_smul R, ← h, F.map_sub, F.map_id]
+  have h2 (f : X ⟶ X) : F.map ((⅟2 : R) • f) = (⅟2 : R) • F.map f :=
+    map_invOf_two_smul F.mapAddHom R R f
+  rw [oddPart_def, oddPart_def, h2, ← h, F.map_sub, F.map_id]
 
 end Map
 
