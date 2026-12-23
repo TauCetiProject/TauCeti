@@ -45,22 +45,23 @@ theorem isDeltaMap_of_comp_algebraMap_adicCompletion (hI : I.FG) (hp : (p : A) �
   let := adicCompletion hp
   set f := g.comp (algebraMap A (AdicCompletion I A))
   have hfg (a : A) : g (algebraMap A _ a) = f a := rfl
-  have hle : I.map (f.comp (frobenius p A)) ≤ I.map f := Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by
-    rw [Ideal.mem_comap, RingHom.comp_apply, frobenius_apply]
-    exact Ideal.mem_map_of_mem f <| I.add_mem (I.pow_mem_of_mem hx p (Fact.out : p.Prime).pos)
-      (I.mul_mem_right _ hp)
+  -- The Frobenius lift carries `I` into `I + (p) = I`.
+  have hle : I.map (f.comp (frobenius p A)) ≤ I.map f := by
+    rw [← Ideal.map_map]
+    exact Ideal.map_mono <| ((isFrobeniusLift_frobenius p A).map_le_sup_span_natCast I).trans <|
+      sup_le le_rfl ((Ideal.span_singleton_le_iff_mem I).mpr hp)
   let D : AdicCompletion I A →ₛₗ[f.comp (frobenius p A)] B :=
     { toFun x := g (delta p x) - delta p (g x)
       map_add' x y := by
-        rw [delta_add, map_add, map_add, map_add, map_addCorrection, delta_add]
+        simp only [delta_add, map_add, map_addCorrection]
         ring
       map_smul' r x := by
         have hr : g (delta p (algebraMap A (AdicCompletion I A) r)) = delta p (f r) := by
           rw [delta_adicCompletion_algebraMap hp, hfg, hg.map_delta]
         have hσ : f.comp (frobenius p A) r = f r ^ p + p * delta p (f r) :=
           (hg.map_frobenius r).trans (frobenius_apply _)
-        rw [Algebra.smul_def, delta_mul, map_mul, delta_mul, map_add, map_add, map_mul, map_mul,
-          map_mul, map_mul, map_pow, map_pow, map_natCast, hr, hfg, smul_eq_mul, hσ]
+        rw [Algebra.smul_def, smul_eq_mul, hσ]
+        simp only [delta_mul, map_mul, map_add, map_pow, map_natCast, hr, hfg]
         ring }
   have hD : D = 0 := AdicCompletion.semilinearMap_ext_of_isDerivedComplete hI (hB.of_le hle)
     fun a ↦ by
