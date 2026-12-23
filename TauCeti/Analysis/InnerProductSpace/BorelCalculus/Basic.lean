@@ -50,6 +50,9 @@ commutes with every spectral projection, equivalently with every value of the Bo
 * `ContinuousLinearMap.borelCalculus_indicator`: indicators give the spectral projections.
 * `ContinuousLinearMap.eq_spectralPVM_iff`: uniqueness of the spectral measure.
 * `ContinuousLinearMap.spectralPVM_proj_eq_zero_iff`: the spectral measure has full support.
+* `ContinuousLinearMap.borelCalculus_mul_spectralPVM_proj_of_eqOn` and
+  `ContinuousLinearMap.borelCalculus_apply_of_apply_eq_smul`: the calculus on spectral subspaces
+  where the symbol is constant, in particular on eigenvectors.
 * `ContinuousLinearMap.mul_spectralPVM_proj_preimage_singleton`,
   `ContinuousLinearMap.spectralPVM_proj_preimage_singleton_apply_eq_self_iff`,
   `ContinuousLinearMap.range_spectralPVM_proj_preimage_singleton`,
@@ -270,6 +273,19 @@ theorem spectralPVM_proj_eq_zero_iff {U : Set (spectrum ℂ a)} (hU : IsOpen U) 
   rintro rfl
   exact a.spectralPVM.proj_empty
 
+/-- A Borel symbol constant on a measurable set acts by that scalar on its spectral subspace. -/
+theorem borelCalculus_mul_spectralPVM_proj_of_eqOn {B : Set (spectrum ℂ a)}
+    (hB : MeasurableSet B) (f : BoundedBorelFunction (spectrum ℂ a)) {c : ℂ}
+    (hf : Set.EqOn f (fun _ => c) B) :
+    a.borelCalculus f * a.spectralPVM.proj B hB = c • a.spectralPVM.proj B hB := by
+  rw [← a.integral_spectralPVM, ProjValMeasure.integral_mul_proj,
+    ← ProjValMeasure.integral_indicator, ← map_smul]
+  congr 1
+  ext w
+  by_cases hw : w ∈ B
+  · simp [hw, hf hw]
+  · simp [hw]
+
 /-- **Spectral projections of points.** The spectral projection of a point `z` takes values in
 the eigenspace of `a` for `z`: `a P({z}) = z P({z})`. -/
 theorem mul_spectralPVM_proj_preimage_singleton (z : ℂ) :
@@ -277,18 +293,9 @@ theorem mul_spectralPVM_proj_preimage_singleton (z : ℂ) :
         (measurableSet_preimage_val_singleton z) =
       z • a.spectralPVM.proj (Subtype.val ⁻¹' {z})
         (measurableSet_preimage_val_singleton z) := by
-  have hS := measurableSet_preimage_val_singleton (p := (· ∈ spectrum ℂ a)) z
-  -- On the preimage of `{z}` the coordinate function is the constant `z`.
-  have hmul : a.spectrumId * BoundedBorelFunction.indicator _ hS 1 =
-      z • BoundedBorelFunction.indicator _ hS 1 := by
-    ext w
-    by_cases hw : (w : ℂ) = z <;> simp [hw]
-  calc a * a.spectralPVM.proj _ hS
-      = a.borelCalculus a.spectrumId *
-        a.borelCalculus (BoundedBorelFunction.indicator _ hS 1) := by
-        rw [borelCalculus_spectrumId, borelCalculus_indicator]
-    _ = z • a.spectralPVM.proj _ hS := by
-        rw [← map_mul, hmul, map_smul, borelCalculus_indicator]
+  simpa only [borelCalculus_spectrumId] using
+    a.borelCalculus_mul_spectralPVM_proj_of_eqOn (measurableSet_preimage_val_singleton z)
+      a.spectrumId (c := z) (fun w hw => (a.spectrumId_apply w).trans hw)
 
 /-- **Point projections fix the eigenvectors.** The spectral projection of a point `z` fixes `ξ`
 exactly when `ξ` lies in the eigenspace of `a` for `z`. -/
@@ -310,6 +317,16 @@ theorem spectralPVM_proj_preimage_singleton_apply_eq_self_iff (z : ℂ) (ξ : H)
   rw [ProjValMeasure.proj_compl _ _ hS] at h0
   have h1 : ξ - a.spectralPVM.proj _ hS ξ = 0 := by simpa using h0
   exact (sub_eq_zero.mp h1).symm
+
+/-- On an eigenvector, a bounded Borel function acts by its value at the eigenvalue.
+The value is specified only on the spectral fiber, so the formula includes the zero vector. -/
+theorem borelCalculus_apply_of_apply_eq_smul {ξ : H} {z c : ℂ} (hξ : a ξ = z • ξ)
+    (f : BoundedBorelFunction (spectrum ℂ a)) (hf : ∀ w : spectrum ℂ a, (w : ℂ) = z → f w = c) :
+    a.borelCalculus f ξ = c • ξ := by
+  have he := (a.spectralPVM_proj_preimage_singleton_apply_eq_self_iff z ξ).mpr hξ
+  have h := a.borelCalculus_mul_spectralPVM_proj_of_eqOn (measurableSet_preimage_val_singleton z)
+    f (c := c) (fun w hw => hf w hw)
+  simpa only [mul_apply_eq_comp, comp_apply, smul_apply, he] using DFunLike.congr_fun h ξ
 
 /-- **Points carry spectral mass exactly at eigenvalues.** The spectral projection of a point `z`
 vanishes exactly when `z` is not an eigenvalue of the normal operator `a`. -/
