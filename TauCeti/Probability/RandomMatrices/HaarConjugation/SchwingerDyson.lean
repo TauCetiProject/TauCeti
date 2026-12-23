@@ -14,11 +14,12 @@ import Mathlib.Analysis.CStarAlgebra.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Data.Matrix.Basis
-import TauCeti.MeasureTheory.Group.InfinitesimalInvariance
+import TauCeti.MeasureTheory.Group.LeftTranslationDeriv
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -201,21 +202,31 @@ private theorem integral_wordDeriv_selfAdjoint (i : ι) (w v : List (ι × Matri
     (H : selfAdjoint (Matrix n n ℂ)) :
     ∫ U, (wordDeriv i U w (Complex.I • (H : Matrix n n ℂ)) a b * (conjWord U v).trace +
       conjWord U w a b * (wordDeriv i U v (Complex.I • (H : Matrix n n ℂ))).trace) ∂μ = 0 := by
-  have hF' := continuous_wordDeriv_mul_trace_add i w v a b (Complex.I • (H : Matrix n n ℂ))
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hF'.continuousOn
-  refine integral_eq_zero_of_hasDerivAt_mul_left
-    (γ := fun t : ℝ ↦ Pi.mulSingle i (selfAdjoint.expUnitary (t • H)))
-    (F := fun U ↦ conjWord U w a b * (conjWord U v).trace) (fun s t ↦ ?_)
-    (((continuous_conjWord w).matrix_elem a b).mul
-      (continuous_conjWord v).matrix_trace).integrable_of_compactSpace
-    hF'.integrable_of_compactSpace.1 (fun U ↦ hC U (Set.mem_univ U)) fun U ↦ ?_
-  · rw [add_smul, Commute.expUnitary_add ((Commute.refl (H : Matrix n n ℂ)).smul_left s
+  let γ (t : ℝ) : ι → unitaryGroup n ℂ := Pi.mulSingle i (selfAdjoint.expUnitary (t • H))
+  have hγ : Continuous γ := (continuous_mulSingle i).comp
+    (selfAdjoint.continuous_expUnitary.comp (continuous_id.smul continuous_const))
+  have hγ_add (s t : ℝ) : γ (s + t) = γ s * γ t := by
+    simp only [γ]
+    rw [add_smul, Commute.expUnitary_add ((Commute.refl (H : Matrix n n ℂ)).smul_left s
       |>.smul_right t), Pi.mulSingle_mul]
-  · have hentry := hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_conjWord i H U w) a) b
+  have hd (U : ι → unitaryGroup n ℂ) :
+      HasDerivAt (fun t ↦ conjWord (γ t * U) w a b * (conjWord (γ t * U) v).trace)
+        (wordDeriv i U w (Complex.I • (H : Matrix n n ℂ)) a b * (conjWord U v).trace +
+          conjWord U w a b * (wordDeriv i U v (Complex.I • (H : Matrix n n ℂ))).trace) 0 := by
+    have hentry := hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_conjWord i H U w) a) b
     have htrace := HasDerivAt.fun_sum (u := univ) fun c _ ↦
       hasDerivAt_pi.1 (hasDerivAt_pi.1 (hasDerivAt_conjWord i H U v) c) c
-    simpa only [zero_smul, selfAdjoint.expUnitary_zero, Pi.mulSingle_one, one_mul, Matrix.trace,
+    simpa only [γ, zero_smul, selfAdjoint.expUnitary_zero, Pi.mulSingle_one, one_mul, Matrix.trace,
       Matrix.diag_apply] using HasDerivAt.fun_mul hentry htrace
+  refine integral_eq_zero_of_hasDerivAt_mul_left hγ.measurable
+    (F := fun U ↦ conjWord U w a b * (conjWord U v).trace)
+    (((continuous_conjWord w).matrix_elem a b).mul
+      (continuous_conjWord v).matrix_trace).integrable_of_compactSpace
+    (.of_forall fun U t _ ↦ ?_)
+  -- By the group law, the derivative at time `t` is the derivative at time `0` at `γ t * U`.
+  have h := hd (γ t * U)
+  rw [← sub_self t] at h
+  simpa only [← mul_assoc, ← hγ_add, sub_add_cancel] using HasDerivAt.comp_sub_const t t h
 
 /-- The form of `integral_wordDeriv_selfAdjoint` for an arbitrary matrix `Z`, which is a complex
 combination of skew-adjoint ones. -/
