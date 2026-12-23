@@ -38,19 +38,6 @@ open Polynomial
 
 namespace TauCeti
 
-/-- The value at `x` of the Taylor section of degree `n` of the exponential series. -/
-private theorem eval_trunc_exp (n : ℕ) (x : ℝ) :
-    ((PowerSeries.exp ℝ).trunc (n + 1)).eval x =
-      ∑ k ∈ Finset.range (n + 1), x ^ k / (k.factorial : ℝ) := by
-  simpa [div_eq_inv_mul] using eval_trunc_rescale_exp 1 x (n + 1)
-
-/-- The Taylor sections of the exponential series are positive on `[0, ∞)`. -/
-private theorem eval_trunc_exp_pos (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    0 < ((PowerSeries.exp ℝ).trunc (n + 1)).eval x := by
-  have h : 1 ≤ ((PowerSeries.exp ℝ).trunc (n + 1)).eval x := by
-    simpa using one_le_eval_trunc_rescale_exp (z := (1 : ℝ)) (by rwa [one_mul]) n
-  exact zero_lt_one.trans_le h
-
 /-- For `x ≥ 0`, the remainder `e^x - S_n(x)` of the Taylor section `S_n` of degree `n` of the
 exponential function is at most `e^x S_n(x) / 2 ^ n`. -/
 private theorem two_pow_mul_exp_sub_eval_trunc_le (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
@@ -96,7 +83,7 @@ theorem abs_exp_neg_sub_inv_sum_le (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     |Real.exp (-x) - 1 / ∑ k ∈ Finset.range (n + 1), x ^ k / (k.factorial : ℝ)| ≤
       (1 / 2 : ℝ) ^ n := by
   have h := two_pow_mul_exp_sub_eval_trunc_le n hx
-  have hpos := eval_trunc_exp_pos n hx
+  have hpos := zero_lt_one.trans_le (one_le_eval_trunc_exp hx n)
   have hle := Real.sum_le_exp_of_nonneg hx (n + 1)
   rw [← eval_trunc_exp] at hle ⊢
   rw [Real.exp_neg, ← one_div, abs_sub_comm,
@@ -109,7 +96,8 @@ theorem abs_exp_neg_sub_inv_sum_le (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
 `(m, n)` is at most `(1 / 2) ^ n`, for every numerator degree `m`. -/
 theorem expDecayError_le_half_pow (m n : ℕ) : expDecayError m n ≤ (1 / 2 : ℝ) ^ n := by
   set P := (PowerSeries.exp ℝ).trunc (n + 1) with hP
-  have hPx {x : ℝ} (hx : 0 ≤ x) : P.eval x ≠ 0 := (eval_trunc_exp_pos n hx).ne'
+  have hPx {x : ℝ} (hx : 0 ≤ x) : P.eval x ≠ 0 :=
+    (zero_lt_one.trans_le (one_le_eval_trunc_exp hx n)).ne'
   have hP0 : P ≠ 0 := fun h ↦ hPx le_rfl (by rw [h, eval_zero])
   refine expDecayError_le
     (r := algebraMap ℝ[X] (RatFunc ℝ) 1 / algebraMap ℝ[X] (RatFunc ℝ) P) ?_ ?_ fun x hx ↦ ?_

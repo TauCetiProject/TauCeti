@@ -19,7 +19,9 @@ Truncating the rescaled formal exponential gives the polynomial Taylor approxima
 `exp (z X)`. Its derivative minus `z` times the polynomial is a single monomial, the
 first coefficient lost when differentiating the truncated series. The rescaled exponential is
 congruent to its Taylor polynomial of truncation length `n` modulo `X ^ n`, and the second-order
-case is written out.
+case is written out. Over a field of characteristic zero the unrescaled Taylor polynomial takes
+the value `∑_{i < q} t ^ i / i!` (`TauCeti.eval_trunc_exp`), and over an ordered ring it is at
+least `1` on `[0, ∞)` (`TauCeti.one_le_eval_trunc_exp`).
 -/
 
 public section
@@ -38,6 +40,12 @@ theorem eval_trunc_rescale_exp (z t : A) (q : ℕ) :
   rw [← Polynomial.eval₂_id, eval₂_trunc_eq_sum_range]
   simp only [RingHom.id_apply, coeff_rescale, coeff_exp, mul_pow]
   exact sum_congr rfl fun i _ ↦ by ring
+
+/-- Evaluation of the Taylor polynomial of `exp X` over a field of characteristic zero:
+`∑_{i < q} t ^ i / i!`. -/
+theorem eval_trunc_exp {K : Type*} [Field K] [CharZero K] (t : K) (q : ℕ) :
+    (trunc q (exp K)).eval t = ∑ i ∈ range q, t ^ i / (i ! : K) := by
+  simpa [div_eq_inv_mul] using eval_trunc_rescale_exp 1 t q
 
 /-- The Taylor polynomial of `exp (z X)` with positive truncation length has constant term `1`. -/
 @[simp]
@@ -103,6 +111,12 @@ theorem one_le_eval_trunc_rescale_exp {z t : A} (h : 0 ≤ z * t) (n : ℕ) :
   apply le_add_of_nonneg_left
   exact sum_nonneg fun i _ ↦
     mul_nonneg (Nat.algebraMap_one_div_factorial_mem_Icc (K := ℚ) (i + 1)).1 (pow_nonneg h _)
+
+/-- On `[0, ∞)` every Taylor polynomial of `exp X` of positive truncation length is at least
+`1`. -/
+theorem one_le_eval_trunc_exp {t : A} (ht : 0 ≤ t) (n : ℕ) :
+    1 ≤ (trunc (n + 1) (exp A)).eval t := by
+  simpa using one_le_eval_trunc_rescale_exp (z := (1 : A)) (by rwa [one_mul]) n
 
 /-- At any point with absolute value at most `1`, the absolute residual of the Taylor
 polynomial in `P' = z P` is at most `|z|^(n+1)`. -/
