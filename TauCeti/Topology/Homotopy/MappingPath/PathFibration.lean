@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Homotopy.MappingPath.Fiber
 public import TauCeti.Topology.Homotopy.MappingPath.Functoriality
 public import TauCeti.Topology.Homotopy.MappingPath.LiftingFunction
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.Space
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Comparison
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
-public import TauCeti.Topology.Homotopy.MappingPath.Homotopy
 public import TauCeti.Topology.Homotopy.MappingPath.PathFibration
 
 /-!
@@ -30,8 +29,8 @@ This file proves the basic closure properties of acyclic maps.
 * Acyclicity depends only on the homotopy class of the map
   (`ContinuousMap.Homotopic.isAcyclicMap_iff`), since homotopic maps have homotopy equivalent
   homotopy fibres.
-* A map to a point is acyclic exactly when its source is an acyclic space
-  (`ContinuousMap.isAcyclicMap_iff_isAcyclicSpace`).
+* A map to a contractible space, such as a point, is acyclic exactly when its source is an
+  acyclic space (`ContinuousMap.isAcyclicMap_iff_isAcyclicSpace`).
 * Composites of acyclic maps are acyclic (`ContinuousMap.IsAcyclicMap.comp`). More precisely,
   precomposing with an acyclic map preserves and reflects acyclicity
   (`ContinuousMap.IsAcyclicMap.precomp_iff`).
@@ -42,7 +41,8 @@ This file proves the basic closure properties of acyclic maps.
 
 The last two results rest on the comparison theorem for Serre fibrations: a Serre fibration whose
 fibres are acyclic induces isomorphisms on integral homology
-(`TauCeti.TopCat.isIso_singularHomologyMap_of_isAcyclicSpace_fiber`). For an acyclic map `f`
+(`TauCeti.TopCat.isIso_singularHomologyMap_of_isAcyclicSpace_fiber`, in
+`TauCeti.AlgebraicTopology.Singular.Fibration.Comparison`). For an acyclic map `f`
 this applies to the endpoint fibration of the mapping-path replacement of `f`. For a composite
 `g ∘ f`, replacing `f` by that endpoint fibration `e` does not change the homotopy fibres of
 `g ∘ f` up to weak homotopy equivalence, and the map `hofib(g ∘ e, z) → hofib(g, z)` induced by
@@ -58,14 +58,12 @@ All spaces lie in a single universe `u`, and integral homology is taken with coe
 
 ## Main results
 
-* `TauCeti.TopCat.isIso_singularHomologyMap_of_isAcyclicSpace_fiber`: a Serre fibration with
-  acyclic fibres is an integral homology isomorphism.
 * `ContinuousMap.IsWeakHomotopyEquivalence.isAcyclicMap`,
   `ContinuousMap.HomotopyEquiv.isAcyclicMap`, `ContinuousMap.isAcyclicMap_id`: weak homotopy
   equivalences, homotopy equivalences and the identity are acyclic.
 * `ContinuousMap.Homotopic.isAcyclicMap_iff`: homotopy invariance.
-* `ContinuousMap.isAcyclicMap_iff_isAcyclicSpace`: a map to a point is acyclic exactly when its
-  source is acyclic.
+* `ContinuousMap.isAcyclicMap_iff_isAcyclicSpace`: a map to a contractible space is acyclic exactly
+  when its source is acyclic.
 * `ContinuousMap.IsAcyclicMap.precomp_iff`, `ContinuousMap.IsAcyclicMap.comp`: precomposing with
   an acyclic map preserves and reflects acyclicity; composites of acyclic maps are acyclic.
 * `ContinuousMap.IsAcyclicMap.isIso_singularHomologyMap`: acyclic maps are integral homology
@@ -82,22 +80,6 @@ public section
 open CategoryTheory AlgebraicTopology TauCeti
 
 universe u
-
-namespace TauCeti.TopCat
-
-/-- **A Serre fibration with acyclic fibres is an integral homology isomorphism.** If every fibre
-of a Serre fibration `p : E ⟶ B` is an acyclic space, then `p` induces isomorphisms on integral
-singular homology in every degree. -/
-theorem isIso_singularHomologyMap_of_isAcyclicSpace_fiber {E B : _root_.TopCat.{u}} {p : E ⟶ B}
-    (hp : serreFibrations p) (hfib : ∀ b, IsAcyclicSpace (p.fiber b)) (n : ℕ) :
-    IsIso (((singularHomologyFunctor (ModuleCat.{u} (ULift.{u} ℤ)) n).obj
-      (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))).map p) :=
-  isIso_singularHomologyMap_of_isZero_fiber hp (ULift.{u} ℤ) n
-    (fun b ↦ (hfib b).toPathConnectedSpace) fun b q hq _ ↦ by
-      obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hq
-      exact (hfib b).isZero_singularHomology q
-
-end TauCeti.TopCat
 
 namespace ContinuousMap
 
@@ -161,13 +143,22 @@ theorem Homotopic.isAcyclicMap_iff {f g : C(X, Y)} (h : f.Homotopic g) :
     f.IsAcyclicMap ↔ g.IsAcyclicMap :=
   forall_congr' fun y ↦ (h.some.mappingPathFiberHomotopyEquiv y).isAcyclicSpace_iff
 
-/-- **A map to a point is acyclic exactly when its source is acyclic**: its homotopy fibre is the
-source. -/
-theorem isAcyclicMap_iff_isAcyclicSpace [Unique Y] (f : C(X, Y)) :
-    f.IsAcyclicMap ↔ IsAcyclicSpace X :=
-  ⟨fun hf ↦ have := hf default
-    (MappingPathFiber.projHomeomorph f default).toHomotopyEquiv.isAcyclicSpace, fun _ y ↦
-    (MappingPathFiber.projHomeomorph f y).symm.toHomotopyEquiv.isAcyclicSpace⟩
+/-- **A map to a contractible space is acyclic exactly when its source is acyclic**: each of its
+homotopy fibres is weakly equivalent to the source. -/
+theorem isAcyclicMap_iff_isAcyclicSpace [ContractibleSpace Y] (f : C(X, Y)) :
+    f.IsAcyclicMap ↔ IsAcyclicSpace X := by
+  -- The map `c : Y → Unit` is a weak homotopy equivalence, so the strict square
+  -- `(c ∘ f) ∘ id = c ∘ f` is homotopy-cartesian: the homotopy fibres of `f` are weakly equivalent
+  -- to those of `c ∘ f`, which are `X` because `Unit` is a point.
+  let c := (ContractibleSpace.hequiv_unit Y).some
+  have hcart := (isHomotopyCartesian_iff_forall_mappingPathFiber
+    (ContinuousMap.comp_id (c.toFun.comp f))).1 <| (isHomotopyCartesian_iff_homotopy _).2 <|
+      ContinuousMap.Homotopy.isHomotopyCartesian_of_horiz _ .id c.isWeakHomotopyEquivalence
+  have key (y : Y) : IsAcyclicSpace (MappingPathFiber f y) ↔ IsAcyclicSpace X :=
+    (hcart y).isAcyclicSpace_iff.trans
+      (MappingPathFiber.projHomeomorph _ _).toHomotopyEquiv.isAcyclicSpace_iff
+  obtain ⟨y⟩ := (inferInstance : Nonempty Y)
+  exact ⟨fun hf ↦ (key y).1 (hf y), fun hX y ↦ (key y).2 hX⟩
 
 /-- **Precomposing with an acyclic map preserves and reflects acyclicity.** If `f` is acyclic,
 then `g ∘ f` is acyclic exactly when `g` is. -/
