@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralObject.SpectralSequenceMap
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Concentrated
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.LongExactSequence
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.SpectralObject
 
@@ -46,7 +47,14 @@ presheaf of degree `-q-1` terms is that of `P`
 (`TauCeti.CategoryTheory.cokernelPresheafStupidFiltrationEvalIso`). Combined with the Čech
 hypercohomology of a complex concentrated in one degree
 (`TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero`), this identifies the first page of the
-internal-degree spectral sequence with the Čech cohomology of the terms of `P`.
+internal-degree spectral sequence with the Čech cohomology of the terms of `P`; on a fixed family
+this is `TauCeti.CategoryTheory.presheafStupidFiltrationFirstPageXIso`. The outer terms of the
+sequence of graded pieces are concentrated in the adjacent degrees `-q-2` and `-q-1`, so through
+these identifications the first differential is the map on Čech cohomology induced by the
+differential of `P`, without sign
+(`TauCeti.CategoryTheory.presheafStupidFiltration_first_page_d_eq`, from
+`TauCeti.CategoryTheory.δ_comp_homologyCechTotalComplexIsoOfIsZero_hom` and
+`TauCeti.CategoryTheory.presheafStupidFiltrationGradedPieceSequence_connecting_eq`).
 
 ## Main definitions
 
@@ -54,6 +62,9 @@ internal-degree spectral sequence with the Čech cohomology of the terms of `P`.
   at `(p, q)` is the total Čech cohomology in degree `p + q` of the graded piece `Φ_{q+1}/Φ_q`.
 * `TauCeti.CategoryTheory.cechTotalSpectralSequenceFirstPageXIso`: the first page of the colimit
   spectral sequence at `(p, q)` is the degree `p + q` Čech hypercohomology of the graded piece.
+* `TauCeti.CategoryTheory.presheafStupidFiltrationFirstPageXIso`: for the filtration of `P` by
+  internal degree, the first page on a fixed family at `(p, q)` is the degree `t` Čech cohomology
+  of the terms of `P` in the internal degree `-q-1`, where `-q-1 + t = p + q`.
 
 ## Main results
 
@@ -65,6 +76,9 @@ internal-degree spectral sequence with the Čech cohomology of the terms of `P`.
   differential is the connecting map of the total Čech complexes of the graded pieces.
 * `TauCeti.CategoryTheory.cechTotalSpectralSequence_first_page_d_eq`: on the colimit, the first
   differential is the connecting map of Čech hypercohomology of the graded pieces.
+* `TauCeti.CategoryTheory.presheafStupidFiltration_first_page_d_eq`: on a fixed family, the first
+  differential of the internal-degree spectral sequence is induced on Čech cohomology by the
+  differential of `P`.
 
 ## References
 
@@ -331,5 +345,57 @@ theorem cechTotalSpectralSequence_first_page_d_eq :
   rw [cechTotalSpectralObject_first_page_d_eq_assoc, Iso.inv_hom_id_assoc]
 
 end ColimitFirstDifferential
+
+/-! ### The filtration by internal degree on a fixed family -/
+
+section InternalDegree
+
+variable [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] [AB4OfSize.{0} A]
+  {ι : Type w} (U : ι → C) [∀ n : ℕ, HasExactLimitsOfShape (Discrete (Fin (n + 1) → ι)) A]
+  (P : Cᵒᵖ ⥤ CochainComplex A ℤ) (p q : ℤ)
+
+/-- **The first page of the internal-degree spectral sequence on a fixed family.** The object at
+`(p, q)` of the first page (page `2` in Mathlib's numbering) of the spectral sequence of the total
+Čech complexes on the family `U` of the filtration of `P` by internal degree is the degree `t`
+Čech cohomology on `U` of the presheaf of terms of `P` in the internal degree `-q-1`, where
+`-q-1 + t = p + q`. In the classical indexing by the internal degree `s = -q-1` and the Čech
+degree `t`, this is `E₁^{s,t} = H^t(U; P^s)`. -/
+def presheafStupidFiltrationFirstPageXIso (t : ℕ) (ht : -(q + 1) + t = p + q) :
+    (((cechTotalSpectralObject (presheafStupidFiltration P) U).E₂SpectralSequence).page 2).X
+        (p, q) ≅
+      ((cechComplexFunctor U).obj (P ⋙ HomologicalComplex.eval A _ (-(q + 1)))).homology t :=
+  cechTotalSpectralObjectFirstPageXIso U (presheafStupidFiltration P) p q (p + q) rfl ≪≫
+    homologyCechTotalComplexIsoOfIsZero _ (-(q + 1))
+      (fun _ _ ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q _) (p + q) t ht U ≪≫
+    (HomologicalComplex.homologyFunctor A _ t).mapIso
+      ((cechComplexFunctor U).mapIso (cokernelPresheafStupidFiltrationEvalIso P q))
+
+/-- **The first differential of the internal-degree spectral sequence on a fixed family.** Read
+through the identifications `presheafStupidFiltrationFirstPageXIso` of the first page with Čech
+cohomology on `U`, the differential of the first page (page `2` in Mathlib's numbering) from
+`(p, q + 1)` to `(p + 2, q)` is the map `H^t(U; P^s) ⟶ H^t(U; P^{s+1})` induced on Čech cohomology
+by the differential of `P` from the internal degree `s = -q-2` to `s + 1 = -q-1`, without sign. -/
+theorem presheafStupidFiltration_first_page_d_eq (t : ℕ)
+    (ht : -(q + 1 + 1) + t = p + (q + 1)) :
+    (((cechTotalSpectralObject (presheafStupidFiltration P) U).E₂SpectralSequence).page 2).d
+        (p, q + 1) (p + 2, q) =
+      (presheafStupidFiltrationFirstPageXIso U P p (q + 1) t ht).hom ≫
+        HomologicalComplex.homologyMap ((cechComplexFunctor U).map
+          (Functor.whiskerLeft P
+            (HomologicalComplex.dNatTrans A _ (-(q + 1 + 1)) (-(q + 1))))) t ≫
+        (presheafStupidFiltrationFirstPageXIso U P (p + 2) q t (by lia)).inv := by
+  have key := δ_comp_homologyCechTotalComplexIsoOfIsZero_hom U
+    (presheafStupidFiltrationGradedPieceSequence P q) (-(q + 1 + 1))
+    (shortExact_cokernelCompSequence_map_cechTotalComplexFunctor U _ _) (-(q + 1)) (by lia)
+    (fun Y _ hi ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P q Y hi)
+    (fun Y _ hi ↦ isZero_cokernel_presheafStupidFiltration_map_obj_X P (q + 1) Y hi)
+    (p + (q + 1)) (p + 2 + q) (by lia) t ht
+  rw [presheafStupidFiltrationGradedPieceSequence_connecting_eq, ← Iso.eq_comp_inv] at key
+  rw [cechTotalSpectralObject_first_page_d_eq, key]
+  simp only [presheafStupidFiltrationFirstPageXIso, Iso.trans_hom, Iso.trans_inv,
+    Functor.mapIso_hom, Functor.mapIso_inv, Functor.map_comp,
+    HomologicalComplex.homologyFunctor_map, HomologicalComplex.homologyMap_comp, Category.assoc]
+
+end InternalDegree
 
 end TauCeti.CategoryTheory
