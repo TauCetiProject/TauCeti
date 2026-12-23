@@ -44,11 +44,11 @@ variable (ν : Measure X) [IsFiniteMeasure ν]
 
 /-- The ergodic component of a flow at `x` is the component at `x` of the corresponding action of
 `Multiplicative ℝ`. -/
+@[simp]
 theorem componentKernel_apply (x : X) :
-    componentKernel ϕ ν x =
-      let : AddAction ℝ X := ϕ.toAddAction
-      actionComponentKernel (Multiplicative ℝ) ν x := by
-  simp only [componentKernel, Kernel.comap_apply, id_eq]
+    componentKernel ϕ ν x = @actionComponentKernel (Multiplicative ℝ) X _ _
+      (@Multiplicative.smul ℝ X ϕ.toAddAction.toVAdd) ν _ x := by
+  rw [componentKernel, Kernel.comap_apply, id_eq]
 
 /-- The ergodic components are probability measures. -/
 instance isMarkovKernel_componentKernel : IsMarkovKernel (componentKernel ϕ ν) := by
@@ -56,8 +56,10 @@ instance isMarkovKernel_componentKernel : IsMarkovKernel (componentKernel ϕ ν)
   infer_instance
 
 /-- The average of the ergodic components of `ν` is `ν`. -/
+@[simp]
 theorem componentKernel_comp : componentKernel ϕ ν ∘ₘ ν = ν := by
   let : AddAction ℝ X := ϕ.toAddAction
+  rw [componentKernel]
   exact Probability.comap_condExpKernel_comp aeSMulInvariants_le
 
 variable [BorelSpace X] [HasOuterApproxClosed X] {ϕ} {ν : ProbabilityMeasure X}
