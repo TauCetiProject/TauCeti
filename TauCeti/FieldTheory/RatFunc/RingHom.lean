@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 
 import Mathlib.RingTheory.Localization.Integral
 import TauCeti.Algebra.CharP.RingHom
+import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
 # Ring homomorphisms from the field of rational functions over the rationals
@@ -26,8 +27,6 @@ example for `K = 𝔽_p(X)`, and none when `q` is an algebraic number, for examp
 -/
 
 public section
-
-open Polynomial
 
 namespace TauCeti
 
@@ -49,9 +48,8 @@ theorem exists_ratFunc_ringHom_apply_X_eq_iff {K : Type*} [Field K] {q : K} :
       have : Algebra.Transcendental ℤ K := ⟨⟨q, hq⟩⟩
       exact charZero_of_injective_algebraMap (Algebra.injective_of_transcendental (R := ℤ))
     have hq' : Transcendental ℚ q := fun h => hq ((IsFractionRing.isAlgebraic_iff ℤ ℚ K).2 h)
-    exact ⟨RatFunc.liftRingHom (aeval q : ℚ[X] →ₐ[ℚ] K).toRingHom
-      (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-        (transcendental_iff_injective.1 hq')), by simp⟩
+    let := ratFuncAlgebraOfTranscendental hq'
+    exact ⟨algebraMap (RatFunc ℚ) K, algebraMap_ratFuncAlgebraOfTranscendental_X hq'⟩
 
 /-- For a prime `p` there is no map of fields `ℚ(X) → 𝔽_p(X)`. -/
 theorem isEmpty_ringHom_ratFunc_zmod (p : ℕ) [Fact p.Prime] :
@@ -62,6 +60,6 @@ theorem isEmpty_ringHom_ratFunc_zmod (p : ℕ) [Fact p.Prime] :
 theorem not_exists_ratFunc_ringHom_apply_X_eq_two :
     ¬ ∃ g : RatFunc ℚ →+* ℚ, g RatFunc.X = 2 := by
   rw [exists_ratFunc_ringHom_apply_X_eq_iff]
-  exact fun h => h (isAlgebraic_algebraMap (R := ℤ) (2 : ℤ))
+  exact fun h => h (Algebra.IsAlgebraic.isAlgebraic (R := ℤ) (2 : ℚ))
 
 end TauCeti

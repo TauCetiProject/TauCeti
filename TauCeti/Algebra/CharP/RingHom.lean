@@ -10,9 +10,8 @@ public import Mathlib.Algebra.CharP.Algebra
 /-!
 # Ring homomorphisms between semirings of different characteristic
 
-A division ring of characteristic zero has no ring homomorphism to a nontrivial semiring of positive
-characteristic. Such a homomorphism would be injective, so that the target would have characteristic
-zero.
+A division semiring of characteristic zero has no ring homomorphism to a nontrivial semiring of
+positive characteristic `p`. Such a homomorphism would send the invertible element `p` to zero.
 
 ## Main results
 
@@ -21,9 +20,10 @@ zero.
 
 public section
 
-/-- There is no ring homomorphism from a division ring of characteristic zero to a nontrivial
+/-- There is no ring homomorphism from a division semiring of characteristic zero to a nontrivial
 semiring of positive characteristic. -/
-theorem TauCeti.isEmpty_ringHom_of_charZero_of_charP (F K : Type*) [DivisionRing F] [CharZero F]
+theorem TauCeti.isEmpty_ringHom_of_charZero_of_charP (F K : Type*) [DivisionSemiring F] [CharZero F]
     [NonAssocSemiring K] [Nontrivial K] (p : ℕ) [CharP K p] (hp : p ≠ 0) : IsEmpty (F →+* K) :=
-  ⟨fun g => have := charZero_of_injective_ringHom g.injective
-    Nat.cast_ne_zero.2 hp (CharP.cast_eq_zero K p)⟩
+  ⟨fun g => one_ne_zero (α := K) <| calc
+    1 = g (p * (p : F)⁻¹) := by rw [mul_inv_cancel₀ (Nat.cast_ne_zero.2 hp), map_one]
+    _ = 0 := by rw [map_mul, map_natCast, CharP.cast_eq_zero, zero_mul]⟩
