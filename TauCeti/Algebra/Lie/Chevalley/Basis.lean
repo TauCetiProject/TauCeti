@@ -79,8 +79,8 @@ theorem coe_derivedCoroot (i : ι) :
 /-- The inclusion of the derived ideal commutes with integer multiples. -/
 private theorem coe_zsmul_derivedRoot (n : ℤ) (i : ι) :
     ((n • c.derivedRoot i : derivedSeries ℚ A₀ 1) : A₀) =
-      n • (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i :=
-  map_zsmul (derivedSeries ℚ A₀ 1).incl n (c.derivedRoot i)
+      n • (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i := by
+  rw [AddSubgroupClass.coe_zsmul, coe_derivedRoot]
 
 /-- The Cartan vectors act by zero on the coroots. This is the `simp` form of
 `RootPairing.ChevalleyConstants.lie_derivedCoroot_derivedCoroot`: `simp` first rewrites the bracket
@@ -185,15 +185,21 @@ private theorem lieSpan_derivedRoot_eq_top :
   suffices h : (derivedSeries ℚ A₀ 1).toSubmodule ≤
       S.toSubmodule.map (derivedSeries ℚ A₀ 1).toSubmodule.subtype by
     obtain ⟨y, hy, hyx⟩ := h x.property
+    rw [Submodule.subtype_apply] at hyx
     exact Subtype.ext hyx ▸ hy
   refine (derivedSeries_one_eq_span c ℚ).le.trans (Submodule.span_le.mpr ?_)
   rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-  · exact ⟨c.derivedCoroot i, c.lie_derivedRoot_reflectionPerm i ▸ S.lie_mem (hS _) (hS _), rfl⟩
-  · exact ⟨c.derivedRoot i, hS i, rfl⟩
+  · exact ⟨c.derivedCoroot i, c.lie_derivedRoot_reflectionPerm i ▸ S.lie_mem (hS _) (hS _),
+      c.coe_derivedCoroot i⟩
+  · exact ⟨c.derivedRoot i, hS i, c.coe_derivedRoot i⟩
 
 private theorem linearIndependent_derivedCoroot :
     LinearIndependent ℚ fun i : b.support ↦ c.derivedCoroot i := by
   refine .of_comp (derivedSeries ℚ A₀ 1).toSubmodule.subtype ?_
+  have h : (derivedSeries ℚ A₀ 1).toSubmodule.subtype ∘ (fun i : b.support ↦ c.derivedCoroot i) =
+      fun i : b.support ↦ (1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i) :=
+    funext fun i ↦ c.coe_derivedCoroot i
+  rw [h]
   exact Module.Flat.linearIndependent_one_tmul <| b.linearIndepOn_coroot.linearIndependent.map'
     (cartan c) (LinearMap.ker_eq_bot.mpr (cartan_injective c))
 
