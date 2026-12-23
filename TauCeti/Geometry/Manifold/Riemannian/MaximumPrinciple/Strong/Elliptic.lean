@@ -139,7 +139,8 @@ private theorem mul_le_of_barrier [I.Boundaryless] {C : Set M} (hC : IsCompact C
     rw [h]
     exact contMDiff_const.mul hV
   have hw : ContMDiff I 𝓘(ℝ) 2 ((m • fun x ↦ Real.exp (-α * s x) - a) - φ) := hmV.sub hφ
-  have h := nonpos_of_forall_mem_sdiff_interior_nonpos_of_laplaceBeltrami_nonpos_imp_neg hC
+  have h := nonpos_of_forall_mem_sdiff_nonpos_of_laplaceBeltrami_nonpos_imp_neg hC
+    isOpen_interior interior_subset (fun _ _ ↦ BoundarylessManifold.isInteriorPoint)
     hw.continuous.continuousOn (fun x _ ↦ hw x) (fun x hx hΔw ↦ ?_) (fun x hx ↦ ?_) hz
   · simpa only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, sub_nonpos] using h
   · rw [laplaceBeltrami_sub I hmV hφ, laplaceBeltrami_smul I m hV,

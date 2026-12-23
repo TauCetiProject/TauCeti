@@ -56,6 +56,10 @@ The squared-norm formula is adapted from [Giada Franz’s formalization][convex-
 
 [convex-hull]: https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/ecd310dd9297efd7c5ee2a7ef06d60d3bbdaeda7/ForTauCeti/Geometry/Manifold/Riemannian/Immersion/ConvexHull/Basic.lean
 
+The squared-norm Laplacian is `Δ ‖f‖² = 2m (1 + ⟪f, H⟫)`, hence `2m` at minimal points,
+in `ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector` and
+`ContMDiffAt.laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero`.
+
 ## References
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 8
@@ -304,17 +308,19 @@ theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersio
       real_inner_self_eq_norm_sq, b.orthonormal.1 i, one_pow]
   rw [hfun, laplaceBeltrami_sum_of_contMDiffAt I _ hsmooth]
   simp only [laplaceBeltrami_inner_sq hf hg, Finset.sum_add_distrib, ← Finset.mul_sum]
+  -- Naming the mean-curvature vector in the ambient space fixes the inner-product instance
+  -- for the orthonormal-basis identity.
   obtain ⟨V, hV⟩ : ∃ V : F,
       immersionMeanCurvatureVector (I := I) (leviCivitaConnection 𝓘(ℝ, F) F) f x = V :=
     ⟨_, rfl⟩
-  rw [hV]
-  rw [Finset.sum_comm, Finset.sum_congr rfl fun i _ ↦ hnorm i, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one, c.sum_inner_mul_inner,
-    TauCeti.finrank_tangentSpace x]
+  rw [hV, Finset.sum_comm, Finset.sum_congr rfl fun i _ ↦ hnorm i]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  rw [c.sum_inner_mul_inner, TauCeti.finrank_tangentSpace x]
   ring
 
 /-- At a minimal point, the squared-norm Laplacian is twice the source dimension. -/
-theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_of_meanCurvatureVector_eq_zero {x : M}
+theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_of_immersionMeanCurvatureVector_eq_zero
+    {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
     (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
       ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
