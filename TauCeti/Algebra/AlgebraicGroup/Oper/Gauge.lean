@@ -24,9 +24,9 @@ This file computes the effect of such a gauge transformation on the symbol `ψ` 
 * the image of `t ∈ T(B)` replaces `ψᵢ` by `αᵢ(t)⁻¹ ψᵢ`;
 * a point of `N(B)` leaves `ψ` unchanged, when no adjoint weight of `T` pairs to `-1` with `2ρ^∨`.
 
-The last condition holds when every nontrivial adjoint weight is a root, and also when the roots span
-the character lattice of `T`, because then `2ρ^∨` pairs evenly with all adjoint weights or with all
-characters respectively. Without it `N` can move the `fᵢ`, of weight `-2`, into weight `-1`, which
+The last condition holds when every nontrivial adjoint weight is a root, and also when the roots
+span the character lattice of `T`, because then `2ρ^∨` pairs evenly with all adjoint weights or with
+all characters respectively. Without it `N` can move the `fᵢ`, of weight `-2`, into weight `-1`, which
 does not belong to `𝔟`.
 
 The logarithmic derivative occurring in the gauge action does not contribute, because it lies in
@@ -137,8 +137,8 @@ private theorem adDerivation_symm_tangentScalarExtensionEquiv (g : WithConv (H �
   exact (Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint (.of R B) g x).symm
 
 variable (e) in
-/-- **The adjoint action of the torus on `∑ᵢ ψᵢ fᵢ`** multiplies `ψᵢ` by `αᵢ(t)⁻¹`, as `fᵢ` has weight
-`-αᵢ`. -/
+/-- **The adjoint action of the torus on `∑ᵢ ψᵢ fᵢ`** multiplies `ψᵢ` by `αᵢ(t)⁻¹`, as `fᵢ` has
+weight `-αᵢ`. -/
 theorem adDerivation_mapDomain_negSimpleTangent
     (t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] B)) (ψ : b.support → B) :
     Derivation.adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm
@@ -237,7 +237,8 @@ theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : Ha
       ((Derivation.adjointWeightSpace_eq_weightSpace π _).le (e i 1).property)
     rwa [P.pairing_ofAdd_neg_root_twoWeylCocharacter_of_mem_support b i.property] at h
   have hproj : l.cocharacterWeightProj V (-1) = 0 := by
-    refine LinearMap.ext fun v ↦ (Submodule.eq_bot_iff _).mp ?_ _ (l.cocharacterWeightProj_mem (-1) v)
+    refine LinearMap.ext fun v ↦
+      (Submodule.eq_bot_iff _).mp ?_ _ (l.cocharacterWeightProj_mem (-1) v)
     rw [BialgHom.cocharacterWeightSpace_cocharacter]
     exact iSup₂_eq_bot.mpr fun χ hχ ↦
       (Derivation.adjointWeightSpace_eq_weightSpace π χ).symm.trans (hodd χ hχ)
@@ -255,7 +256,8 @@ theorem HasOperSymbol.pointGauge_of_mem_unipotent {ψ : b.support → B} (h : Ha
   · obtain rfl : n = -1 := by omega
     rw [hproj, LinearMap.baseChange_zero, LinearMap.zero_apply, LinearMap.zero_apply]
 
-/-- The gauge group `T(B) N(B)` preserves the oper condition. -/
+/-- The gauge group `T(B) N(B)` preserves the oper condition, when no adjoint weight pairs to `-1`
+with `2ρ^∨`. -/
 theorem IsOper.pointGauge_of_mem (h : IsOper e A) {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ operGaugeGroup π b B) :
     IsOper e (D.pointGauge g A) := by
@@ -266,7 +268,8 @@ theorem IsOper.pointGauge_of_mem (h : IsOper e A) {g : WithConv (H →ₐ[R] B)}
     (Multiplicative.ofAdd (P.root i)))⁻¹ * ψ i, ?_⟩
   simpa using (hψ.pointGauge_of_mem_unipotent D hodd hu).pointGauge_mapDomain D t
 
-/-- **The oper condition is invariant under the gauge group `T(B) N(B)`.** -/
+/-- **The oper condition is invariant under the gauge group `T(B) N(B)`**, when no adjoint weight
+pairs to `-1` with `2ρ^∨`. -/
 theorem isOper_pointGauge_iff_of_mem {g : WithConv (H →ₐ[R] B)}
     (hg : g ∈ operGaugeGroup π b B) :
     IsOper e (D.pointGauge g A) ↔ IsOper e A :=

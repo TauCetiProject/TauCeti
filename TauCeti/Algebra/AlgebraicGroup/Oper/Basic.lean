@@ -100,9 +100,9 @@ theorem mapValue_negSimpleTangent {C : Type*} [CommRing C] [Algebra R C] (φ : B
 
 variable [Finite ι] [P.IsReduced]
 
-/-- The coefficient of `fᵢ` is a linear functional on the Lie algebra which vanishes on the other `fⱼ`
-and on the filtration step of nonnegative weights of `2ρ^∨`: compose the projection onto `𝔤_{-αᵢ}`
-with the inverse of `e i`. -/
+/-- The coefficient of `fᵢ` is a linear functional on the Lie algebra which vanishes on the other
+`fⱼ` and on the filtration step of nonnegative weights of `2ρ^∨`: compose the projection onto
+`𝔤_{-αᵢ}` with the inverse of `e i`. -/
 private theorem exists_dual_frame (i : b.support) :
     ∃ φ : Module.Dual R (Module.Dual R (Bialgebra.CotangentSpace R H)),
       φ (e i 1) = 1 ∧ (∀ j ≠ i, φ (e j 1) = 0) ∧
@@ -226,8 +226,8 @@ theorem IsOper.mapValue {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R]
   refine ⟨fun i ↦ Units.map φ (ψ i), ?_⟩
   simpa [Function.comp_def] using hψ.mapValue φ
 
-/-- Changing the generators `fᵢ` to `fᵢ' = e' i 1` rescales the symbol by the coefficient of `fᵢ` with
-respect to `fᵢ'`. -/
+/-- Changing the generators `fᵢ` to `fᵢ' = e' i 1` rescales the symbol by the coefficient of `fᵢ`
+with respect to `fᵢ'`. -/
 theorem HasOperSymbol.change_frame {e' : ∀ i : b.support,
     R ≃ₗ[R] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
     {ψ : b.support → B} (h : HasOperSymbol e A ψ) :
