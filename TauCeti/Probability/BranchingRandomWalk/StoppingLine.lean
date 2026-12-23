@@ -120,11 +120,6 @@ theorem isAntichain_stoppingLine (ω : Environment) :
   rw [← List.prefix_iff_eq_take.1 hpre] at hv'
   exact hv' ((mem_stoppingLine_iff B).1 hu).2.1
 
-/-- A line member is the only member among its prefixes. -/
-theorem eq_of_mem_stoppingLine_of_prefix (hu : u ∈ stoppingLine B ω)
-    (hv : v ∈ stoppingLine B ω) (huv : u <+: v) : u = v :=
-  (isAntichain_stoppingLine B ω).eq hu hv huv
-
 /-- Membership of `u` in the line only reads the families at strict prefixes of `u`. -/
 theorem mem_stoppingLine_congr (h : ∀ k < u.length, ω (u.take k) = ω' (u.take k)) :
     u ∈ stoppingLine B ω ↔ u ∈ stoppingLine B ω' := by
@@ -160,7 +155,7 @@ theorem measurable_stoppingLine : Measurable (stoppingLine B) :=
 theorem stoppingLine_eq_singleton_nil (h : 0 ∈ B.test 0) (ω : Environment) :
     stoppingLine B ω = {[]} := by
   refine eq_singleton_iff_unique_mem.2 ⟨(nil_mem_stoppingLine_iff B).2 h, fun u hu ↦ ?_⟩
-  exact (eq_of_mem_stoppingLine_of_prefix B ((nil_mem_stoppingLine_iff B).2 h) hu
+  exact ((isAntichain_stoppingLine B ω).eq ((nil_mem_stoppingLine_iff B).2 h) hu
     List.nil_prefix).symm
 
 /-! ### The observation at the line -/
@@ -178,21 +173,21 @@ noncomputable def stoppedObservation (ω : Environment) (v : Address) : Option F
   simp [stoppedObservation]
 
 /-- A coordinate with no line member among its prefixes is visible. -/
-theorem stoppedObservation_of_forall_not_prefix (h : ∀ u ∈ stoppingLine B ω, ¬ u <+: v) :
+theorem stoppedObservation_eq_some_of_forall_not_prefix (h : ∀ u ∈ stoppingLine B ω, ¬ u <+: v) :
     stoppedObservation B ω v = some (ω v) := by
   simpa [stoppedObservation] using h
 
 /-- A coordinate that is not hidden shows the family of the field. -/
-theorem stoppedObservation_of_ne_none (h : stoppedObservation B ω v ≠ none) :
+theorem stoppedObservation_eq_some_of_ne_none (h : stoppedObservation B ω v ≠ none) :
     stoppedObservation B ω v = some (ω v) :=
-  stoppedObservation_of_forall_not_prefix B fun u hu huv ↦
+  stoppedObservation_eq_some_of_forall_not_prefix B fun u hu huv ↦
     h ((stoppedObservation_eq_none_iff B).2 ⟨u, hu, huv⟩)
 
 /-- A visible coordinate shows the family of the field. -/
 theorem stoppedObservation_eq_some_iff {f : Family} :
     stoppedObservation B ω v = some f ↔ (∀ u ∈ stoppingLine B ω, ¬ u <+: v) ∧ ω v = f := by
   by_cases h : ∀ u ∈ stoppingLine B ω, ¬ u <+: v
-  · rw [stoppedObservation_of_forall_not_prefix B h, Option.some_inj]
+  · rw [stoppedObservation_eq_some_of_forall_not_prefix B h, Option.some_inj]
     exact ⟨fun hf ↦ ⟨h, hf⟩, And.right⟩
   · have hn : stoppedObservation B ω v = none :=
       (stoppedObservation_eq_none_iff B).2 (by simpa using h)
@@ -207,7 +202,7 @@ theorem mem_stoppingLine_iff_stoppedObservation :
   simp only [ne_eq, stoppedObservation_eq_none_iff]
   constructor
   · refine fun hu ↦ ⟨⟨u, hu, List.prefix_rfl⟩, fun k hk ⟨w, hw, hwk⟩ ↦ ?_⟩
-    have hwu := eq_of_mem_stoppingLine_of_prefix B hw hu (hwk.trans (List.take_prefix k u))
+    have hwu := (isAntichain_stoppingLine B ω).eq hw hu (hwk.trans (List.take_prefix k u))
     have := hwk.length_le
     simp only [hwu, List.length_take] at this
     omega
@@ -217,9 +212,9 @@ theorem mem_stoppingLine_iff_stoppedObservation :
     · exact absurd ⟨w, hw, List.prefix_take_iff.2 ⟨hwu, le_rfl⟩⟩ (hu w.length hlt)
 
 /-- On the line, the coordinates at the strict prefixes of a member are visible. -/
-theorem stoppedObservation_take_of_mem_stoppingLine (hu : u ∈ stoppingLine B ω) {k : ℕ}
+theorem stoppedObservation_take_eq_some_of_mem_stoppingLine (hu : u ∈ stoppingLine B ω) {k : ℕ}
     (hk : k < u.length) : stoppedObservation B ω (u.take k) = some (ω (u.take k)) := by
-  refine stoppedObservation_of_forall_not_prefix B fun w hw hwk ↦ ?_
+  refine stoppedObservation_eq_some_of_forall_not_prefix B fun w hw hwk ↦ ?_
   exact ((mem_stoppingLine_iff_stoppedObservation B).1 hu).2 k hk
     ((stoppedObservation_eq_none_iff B).2 ⟨w, hw, hwk⟩)
 
@@ -305,7 +300,7 @@ theorem measurable_indicator_path_stoppedMeasurableSpace (u : Address) :
       {ω | u ∈ stoppingLine B ω}.indicator
         (fun ω ↦ path u.length (fillHidden (stoppedObservation B ω)) u) := by
     refine indicator_congr fun ω hu ↦ path_congr (fun k hk ↦ ?_) _
-    simp [fillHidden, stoppedObservation_take_of_mem_stoppingLine B hu hk]
+    simp [fillHidden, stoppedObservation_take_eq_some_of_mem_stoppingLine B hu hk]
   rw [heq]
   exact (((measurable_path _ u).comp measurable_fillHidden).comp
     (measurable_stoppedObservation_stoppedMeasurableSpace B)).indicator
@@ -331,8 +326,8 @@ theorem measurable_tsum_stoppingLine_stoppedMeasurableSpace
     (measurableSet_mem_stoppingLine_stoppedMeasurableSpace B u)
 
 /-- If the root is accepted, every coordinate is hidden. -/
-theorem stoppedObservation_eq_none (h : 0 ∈ B.test 0) (ω : Environment) (v : Address) :
-    stoppedObservation B ω v = none :=
+theorem stoppedObservation_eq_none_of_mem_test_zero (h : 0 ∈ B.test 0) (ω : Environment)
+    (v : Address) : stoppedObservation B ω v = none :=
   (stoppedObservation_eq_none_iff B).2 ⟨[], (nil_mem_stoppingLine_iff B).2 h, List.nil_prefix⟩
 
 /-- If the line is always empty, the observation reveals the entire field. -/
@@ -341,7 +336,7 @@ theorem stoppedMeasurableSpace_eq_of_forall_stoppingLine_eq_empty
     stoppedMeasurableSpace B = (inferInstance : MeasurableSpace Environment) := by
   refine le_antisymm (stoppedMeasurableSpace_le B) ?_
   have hobs (ω : Environment) (v : Address) : stoppedObservation B ω v = some (ω v) :=
-    stoppedObservation_of_forall_not_prefix B (by simp [h ω])
+    stoppedObservation_eq_some_of_forall_not_prefix B (by simp [h ω])
   have hid : Measurable[stoppedMeasurableSpace B] (id : Environment → Environment) := by
     have h' : (id : Environment → Environment) = fillHidden ∘ stoppedObservation B := by
       ext ω v : 2
@@ -354,10 +349,10 @@ theorem stoppedMeasurableSpace_eq_of_forall_stoppingLine_eq_empty
 
 /-- If no prefix of `v` up to its own depth passes the test along its ray, the coordinate at `v`
 is visible. -/
-theorem stoppedObservation_of_lt_time
+theorem stoppedObservation_eq_some_of_lt_time
     (h : (v.length : WithTop ℕ) < B.time (fun j ↦ position ω (v.take j))) :
     stoppedObservation B ω v = some (ω v) := by
-  refine stoppedObservation_of_forall_not_prefix B fun u hu huv ↦ ?_
+  refine stoppedObservation_eq_some_of_forall_not_prefix B fun u hu huv ↦ ?_
   rw [List.prefix_iff_eq_take.1 huv, take_mem_stoppingLine_iff B huv.length_le] at hu
   rw [hu.2] at h
   exact (not_lt.2 (WithTop.coe_le_coe.2 huv.length_le)) h
@@ -373,8 +368,9 @@ theorem stoppedObservation_congr (h : ∀ k ≤ v.length, ω (v.take k) = ω' (v
     rwa [List.take_append_of_le_length hk.le] at hk'
   by_cases hex : ∀ u ∈ stoppingLine B ω, ¬ u <+: v
   · have hv : ω v = ω' v := by simpa using h v.length le_rfl
-    rw [stoppedObservation_of_forall_not_prefix B hex, stoppedObservation_of_forall_not_prefix B
-      fun u hu huv ↦ hex u ((hl u huv).2 hu) huv, hv]
+    rw [stoppedObservation_eq_some_of_forall_not_prefix B hex,
+      stoppedObservation_eq_some_of_forall_not_prefix B
+        fun u hu huv ↦ hex u ((hl u huv).2 hu) huv, hv]
   · obtain ⟨u, hu, huv⟩ : ∃ u ∈ stoppingLine B ω, u <+: v := by simpa using hex
     rw [(stoppedObservation_eq_none_iff B).2 ⟨u, hu, huv⟩,
       (stoppedObservation_eq_none_iff B).2 ⟨u, (hl u huv).1 hu, huv⟩]
@@ -385,17 +381,18 @@ variable {B} {C : FirstEntryRule ℝ}
 has exactly one prefix on the line of `B`. -/
 theorem existsUnique_prefix_mem_stoppingLine (hCB : ∀ n, C.test n ⊆ B.test n)
     (hv : v ∈ stoppingLine C ω) : ∃! u, u ∈ stoppingLine B ω ∧ u <+: v := by
+  obtain ⟨hvp, hvt⟩ := (mem_stoppingLine C).1 hv
   set x : ℕ → ℝ := fun j ↦ position ω (v.take j)
-  have hle : B.time x ≤ v.length := (FirstEntryRule.time_le_time x hCB).trans_eq hv.2
+  have hle : B.time x ≤ v.length := (FirstEntryRule.time_le_time x hCB).trans_eq hvt
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (WithTop.coe_ne_top) hle)
   have hnv : n ≤ v.length := WithTop.coe_le_coe.1 (hn ▸ hle)
   have hn' : v.take n ∈ stoppingLine B ω :=
-    (take_mem_stoppingLine_iff B hnv).2 ⟨hv.1.of_prefix (List.take_prefix n v), hn.symm⟩
+    (take_mem_stoppingLine_iff B hnv).2 ⟨hvp.of_prefix (List.take_prefix n v), hn.symm⟩
   refine ⟨v.take n, ⟨hn', List.take_prefix n v⟩, fun u ⟨hu, huv⟩ ↦ ?_⟩
   rcases le_total u.length (v.take n).length with h | h
-  · exact eq_of_mem_stoppingLine_of_prefix B hu hn'
+  · exact (isAntichain_stoppingLine B ω).eq hu hn'
       (List.prefix_of_prefix_length_le huv (List.take_prefix n v) h)
-  · exact (eq_of_mem_stoppingLine_of_prefix B hn' hu
+  · exact ((isAntichain_stoppingLine B ω).eq hn' hu
       (List.prefix_of_prefix_length_le (List.take_prefix n v) huv h)).symm
 
 /-- With smaller acceptance sets the line comes later, so it reveals more: the observation at
@@ -413,7 +410,7 @@ theorem stoppedMeasurableSpace_mono (hCB : ∀ n, C.test n ⊆ B.test n) :
       exact (stoppedObservation_eq_none_iff B).2 ⟨u, hu, huw.trans hwv⟩
     · refine stoppedObservation_congr B fun k _ ↦ ?_
       have hk : stoppedObservation C ω (v.take k) = some (ω (v.take k)) := by
-        refine stoppedObservation_of_ne_none C fun hk ↦ hC ?_
+        refine stoppedObservation_eq_some_of_ne_none C fun hk ↦ hC ?_
         obtain ⟨w, hw, hwk⟩ := (stoppedObservation_eq_none_iff C).1 hk
         exact (stoppedObservation_eq_none_iff C).2 ⟨w, hw, hwk.trans (List.take_prefix k v)⟩
       simp [fillHidden, hk]
@@ -444,7 +441,7 @@ theorem iSup_stoppedMeasurableSpace {B : ℕ → FirstEntryRule ℝ}
     have h := FirstEntryRule.eventually_lt_time (fun j ↦ position ω (v.take j))
       (C := B) (fun n ↦ hB n _ (by simp)) v.length
     obtain ⟨k, hk⟩ := h.exists
-    exact ⟨k, by simp [stoppedObservation_of_lt_time (B k) hk]⟩
+    exact ⟨k, by simp [stoppedObservation_eq_some_of_lt_time (B k) hk]⟩
   have hid : Measurable[⨆ k, stoppedMeasurableSpace (B k)] (id : Environment → Environment) := by
     -- Without this instance, `measurable_pi_iff` selects the product σ-algebra on the field.
     let _ : MeasurableSpace Environment := ⨆ k, stoppedMeasurableSpace (B k)
@@ -459,7 +456,7 @@ theorem iSup_stoppedMeasurableSpace {B : ℕ → FirstEntryRule ℝ}
     funext ω
     have key (k : ℕ) (hk : stoppedObservation (B k) ω v ≠ none) :
         ω v = fillHidden (stoppedObservation (B k) ω) v := by
-      simp [fillHidden, stoppedObservation_of_ne_none (B k) hk]
+      simp [fillHidden, stoppedObservation_eq_some_of_ne_none (B k) hk]
     exact key _ (@Nat.find_spec (fun k ↦ stoppedObservation (B k) ω v ≠ none) _ (hvis ω v))
   simpa [MeasurableSpace.comap_id] using hid.comap_le
 
