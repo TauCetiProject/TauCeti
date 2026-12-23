@@ -23,6 +23,8 @@ under linear equivalence.
 
 ## Main results
 
+* `TauCeti.Divisor.exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero` shows that in
+  genus zero a divisor is principal exactly when it has degree zero.
 * `TauCeti.riemannRochSpace_ne_bot_iff_exists_principal_eq_of_degree_eq_zero`: `L(D)` is nonzero
   exactly when a degree-zero `D` is principal.
 * `TauCeti.riemannRochSpace_ne_bot_iff_divisorClass_eq_zero_of_degree_eq_zero`: equivalently,

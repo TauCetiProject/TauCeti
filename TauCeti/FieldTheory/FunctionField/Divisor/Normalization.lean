@@ -16,7 +16,9 @@ import TauCeti.RingTheory.Valuation.Basic
 At a place outside the support of a principal divisor, any function for the divisor is a local
 unit. If the place is rational, dividing by the residue gives a function with value one there.
 The normalized function is unique because the ratio of two functions with the same divisor is
-algebraic over the constant field.
+algebraic over the constant field. More generally, at such a rational place one can prescribe
+any nonzero value of `normResidueOrOne`. This determines the function with the given
+principal divisor uniquely.
 -/
 
 public section

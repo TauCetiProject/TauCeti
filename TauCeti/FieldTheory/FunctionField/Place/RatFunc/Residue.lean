@@ -25,6 +25,8 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
 * `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible`: at the place of a monic irreducible `q`,
   the local factor of a function `f` regular and nonvanishing there is
   `Res(q, f.num) / Res(q, f.denom)`.
+* `TauCeti.Place.coe_normResidueOrOne_adicOfIrreducible_X` computes the norm of the
+  coordinate at a finite place away from the origin as the signed constant term.
 * `TauCeti.Place.coe_normResidueOrOne_infty`: at the place at infinity, the local factor of a
   function of degree `0` is the leading coefficient of its numerator.
 -/
@@ -108,11 +110,9 @@ theorem Place.coe_normResidueOrOne_adicOfIrreducible_X {k : Type*} [Field k]
       (-1) ^ q.natDegree * q.coeff 0 := by
   rw [coe_normResidueOrOne_adicOfIrreducible hq hm
     (by simpa using h0) (by simpa [isUnit_iff_dvd_one] using hq.not_isUnit)]
-  simp only [Units.val_mk0, RatFunc.num_X, natDegree_X, RatFunc.denom_X, natDegree_one,
-    resultant_zero_right_deg, AddMonoidAlgebra.coeff_one_zero, one_pow, div_one]
+  rw [Units.val_mk0, RatFunc.num_X, RatFunc.denom_X]
   have h := resultant_X_pow_right q q.natDegree 1 le_rfl
   rw [pow_one] at h
-  rw [RatFunc.num_X]
   simpa using h
 
 end TauCeti
