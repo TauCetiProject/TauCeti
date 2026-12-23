@@ -33,9 +33,13 @@ component of the automorphism group; see `TauCeti.Geometry.Lie.AutomorphismGroup
 ## Main definitions
 
 * `LieAlgebra.adjointGroup`: the adjoint group `Int(L)`, as a subgroup of `L ≃ₗ⁅𝕜⁆ L`.
+* `LieEquiv.adjointGroupCongr`: the isomorphism `φ ↦ e ∘ φ ∘ e⁻¹` of `Int(L)` with `Int(L')`, for an
+  isomorphism `e : L ≃ L'`.
 
 ## Main results
 
+* `LieAlgebra.mem_adjointGroup_iff`: the elements of `Int(L)` are the finite products of
+  exponentials `e^{ad x}`.
 * `LieAlgebra.adjointGroup_le_iff`: `Int(L)` lies in a subgroup exactly when every `e^{ad x}` does.
 * `LieEquiv.map_conj_adjointGroup`: an isomorphism `L ≃ L'` carries `Int(L)` onto `Int(L')`.
 * `LieAlgebra.normal_adjointGroup`: `Int(L)` is a normal subgroup.
@@ -79,6 +83,31 @@ theorem adjointGroup_le_iff {G : Subgroup (L ≃ₗ⁅𝕜⁆ L)} :
     adjointGroup 𝕜 L ≤ G ↔ ∀ x : L, (LieDerivation.ad 𝕜 L x).normedExp ∈ G :=
   (Subgroup.closure_le _).trans Set.range_subset_iff
 
+/-- **The elements of the adjoint group are the finite products** `e^{ad x₁} ∘ ⋯ ∘ e^{ad xₙ}`. No
+inverses are needed, because the inverse of `e^{ad x}` is `e^{ad (-x)}`. -/
+theorem mem_adjointGroup_iff {φ : L ≃ₗ⁅𝕜⁆ L} :
+    φ ∈ adjointGroup 𝕜 L ↔
+      ∃ xs : List L, (xs.map fun x ↦ (LieDerivation.ad 𝕜 L x).normedExp).prod = φ := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · rw [adjointGroup_def] at h
+    induction h using Subgroup.closure_induction with
+    | mem φ hφ =>
+      obtain ⟨x, rfl⟩ := hφ
+      exact ⟨[x], by simp⟩
+    | one => exact ⟨[], by simp⟩
+    | mul φ ψ _ _ hφ hψ =>
+      obtain ⟨xs, rfl⟩ := hφ
+      obtain ⟨ys, rfl⟩ := hψ
+      exact ⟨xs ++ ys, by simp⟩
+    | inv φ _ hφ =>
+      obtain ⟨xs, rfl⟩ := hφ
+      refine ⟨(xs.map Neg.neg).reverse, ?_⟩
+      simp [List.prod_inv_reverse, Function.comp_def, LieEquiv.inv_eq_symm]
+  · rintro ⟨xs, rfl⟩
+    refine list_prod_mem fun φ hφ ↦ ?_
+    obtain ⟨x, -, rfl⟩ := List.mem_map.mp hφ
+    exact normedExp_ad_mem_adjointGroup x
+
 /-- **An isomorphism `e : L ≃ L'` carries `Int(L)` onto `Int(L')`** by `φ ↦ e ∘ φ ∘ e⁻¹`. -/
 theorem _root_.LieEquiv.map_conj_adjointGroup {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
     [FiniteDimensional 𝕜 L'] (e : L ≃ₗ⁅𝕜⁆ L') :
@@ -96,6 +125,35 @@ theorem _root_.LieEquiv.conj_mem_adjointGroup_iff {L' : Type*} [LieRing L'] [Lie
     e.conj φ ∈ adjointGroup 𝕜 L' ↔ φ ∈ adjointGroup 𝕜 L := by
   rw [← e.map_conj_adjointGroup]
   exact Subgroup.mem_map_iff_mem e.conj.injective
+
+/-- The isomorphism `φ ↦ e ∘ φ ∘ e⁻¹` of `Int(L)` with `Int(L')` induced by an isomorphism
+`e : L ≃ L'`. For an automorphism `θ` of `L` it is the automorphism `φ ↦ θ φ θ⁻¹` of `Int(L)`. -/
+noncomputable def _root_.LieEquiv.adjointGroupCongr {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
+    [FiniteDimensional 𝕜 L'] (e : L ≃ₗ⁅𝕜⁆ L') : adjointGroup 𝕜 L ≃* adjointGroup 𝕜 L' :=
+  (e.conj.subgroupMap _).trans (MulEquiv.subgroupCongr e.map_conj_adjointGroup)
+
+/-- `adjointGroupCongr` is conjugation by `e` on underlying automorphisms. -/
+@[simp]
+theorem _root_.LieEquiv.coe_adjointGroupCongr_apply {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
+    [FiniteDimensional 𝕜 L'] (e : L ≃ₗ⁅𝕜⁆ L') (φ : adjointGroup 𝕜 L) :
+    (e.adjointGroupCongr φ : L' ≃ₗ⁅𝕜⁆ L') = e.conj φ :=
+  (rfl)
+
+/-- `adjointGroupCongr` commutes with `.symm`. -/
+@[simp]
+theorem _root_.LieEquiv.adjointGroupCongr_symm {L' : Type*} [LieRing L'] [LieAlgebra 𝕜 L']
+    [FiniteDimensional 𝕜 L'] (e : L ≃ₗ⁅𝕜⁆ L') :
+    e.adjointGroupCongr.symm = e.symm.adjointGroupCongr :=
+  MulEquiv.ext fun φ ↦ e.adjointGroupCongr.symm_apply_eq.mpr <| Subtype.ext <| by
+    simpa using (e.symm.symm_conj_conj (φ : L' ≃ₗ⁅𝕜⁆ L')).symm
+
+/-- **For an involution `θ` of `L`, conjugation `φ ↦ θ φ θ⁻¹` is an involution of `Int(L)`.** -/
+theorem _root_.LieEquiv.involutive_adjointGroupCongr {θ : L ≃ₗ⁅𝕜⁆ L}
+    (hθ : Function.Involutive θ) : Function.Involutive θ.adjointGroupCongr := fun φ ↦ by
+  have h : θ * θ = 1 := LieEquiv.ext fun x ↦ by simpa using hθ x
+  ext1
+  rw [LieEquiv.coe_adjointGroupCongr_apply, LieEquiv.coe_adjointGroupCongr_apply,
+    ← LieEquiv.mul_conj, h, LieEquiv.one_eq_refl, LieEquiv.refl_conj]
 
 /-- **The adjoint group is normal** in the automorphism group. -/
 instance normal_adjointGroup : (adjointGroup 𝕜 L).Normal where

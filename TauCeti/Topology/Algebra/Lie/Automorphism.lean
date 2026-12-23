@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Hom
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 import Mathlib.Algebra.Lie.OfAssociative
+import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # The topology of the automorphism group of a Lie algebra
@@ -19,10 +20,10 @@ those of the inverses are (`TauCeti.continuous_lieEquiv_iff`). No topology on `L
 `L` has the module topology, an automorphism is evaluated continuously
 (`TauCeti.continuous_lieEquiv_apply`).
 
-For a finite free Lie algebra over a Hausdorff ring, the automorphisms are cut out of the linear
-automorphisms by the closed conditions `g ⁅x, y⁆ = ⁅g x, g y⁆`, so they form a closed subgroup
-(`TauCeti.isClosedEmbedding_toLinearEquivMonoidHom`). In particular the automorphism group of a
-finite-dimensional real or complex Lie algebra is a Hausdorff locally compact group.
+For a finite projective Lie algebra over a Hausdorff ring, the automorphisms are cut out of the
+linear automorphisms by the closed conditions `g ⁅x, y⁆ = ⁅g x, g y⁆`, so they form a closed
+subgroup (`TauCeti.isClosedEmbedding_toLinearEquivMonoidHom`). In particular the automorphism group
+of a finite-dimensional real or complex Lie algebra is a Hausdorff locally compact group.
 
 Over a complete nontrivially normed field, a linear equivalence `e` of a finite-dimensional `L` with
 a normed space `E` realizes the automorphisms of `L` as a closed subgroup of the units of the normed
@@ -36,8 +37,8 @@ algebra of operators on `E`, by `g ↦ e ∘ g ∘ e⁻¹` (`LinearEquiv.lieEqui
 
 * `TauCeti.instTopologicalSpaceLieEquiv`, `TauCeti.instIsTopologicalGroupLieEquiv`: the topological
   group `L ≃ₗ⁅K⁆ L`.
-* `TauCeti.isClosedEmbedding_toLinearEquivMonoidHom`: the automorphisms of a finite free Lie algebra
-  over a Hausdorff ring are closed in the linear automorphisms.
+* `TauCeti.isClosedEmbedding_toLinearEquivMonoidHom`: the automorphisms of a finite projective Lie
+  algebra over a Hausdorff ring are closed in the linear automorphisms.
 * `LieEquiv.continuous_conj`: transport of automorphisms along an isomorphism is continuous.
 * `LinearEquiv.isClosedEmbedding_lieEquivToUnits`: the realization of the automorphisms as units of
   an operator algebra is a closed embedding.
@@ -68,6 +69,11 @@ theorem isEmbedding_toLinearEquivMonoidHom :
 instance instIsTopologicalGroupLieEquiv [ContinuousMul (Module.End K L)] :
     IsTopologicalGroup (L ≃ₗ⁅K⁆ L) :=
   (isEmbedding_toLinearEquivMonoidHom K L).isInducing.isTopologicalGroup _
+
+/-- The automorphisms of a Lie algebra form a Hausdorff space when the linear automorphisms do, for
+instance for a finite free Lie algebra over a Hausdorff ring. -/
+instance instT2SpaceLieEquiv [T2Space (L ≃ₗ[K] L)] : T2Space (L ≃ₗ⁅K⁆ L) :=
+  (isEmbedding_toLinearEquivMonoidHom K L).t2Space
 
 /-- A family of Lie algebra automorphisms is continuous exactly when the underlying endomorphisms
 and those of the inverses vary continuously. -/
@@ -105,17 +111,17 @@ theorem continuous_lieEquiv_apply [TopologicalSpace L] [IsModuleTopology K L] :
   simpa [Function.comp_def] using (continuous_linearEquiv_apply (K := K) (V := L)).comp
     ((isEmbedding_toLinearEquivMonoidHom K L).continuous.prodMap continuous_id)
 
-variable [Module.Free K L] [T2Space K]
+variable [Module.Projective K L] [T2Space K]
 
 variable (K L) in
-/-- **The automorphisms of a finite free Lie algebra form a closed subgroup** of the linear
+/-- **The automorphisms of a finite projective Lie algebra form a closed subgroup** of the linear
 automorphisms, cut out by the conditions `g ⁅x, y⁆ = ⁅g x, g y⁆`. -/
 theorem isClosedEmbedding_toLinearEquivMonoidHom :
     IsClosedEmbedding (LieEquiv.toLinearEquivMonoidHom : (L ≃ₗ⁅K⁆ L) →* L ≃ₗ[K] L) := by
   refine ⟨isEmbedding_toLinearEquivMonoidHom K L, ?_⟩
   let _ : TopologicalSpace L := moduleTopology K L
   have : IsModuleTopology K L := ⟨rfl⟩
-  have : T2Space L := t2Space_moduleTopology
+  have : T2Space L := t2Space_moduleTopology_of_projective (A := K)
   have hrange : Set.range (LieEquiv.toLinearEquivMonoidHom : (L ≃ₗ⁅K⁆ L) →* L ≃ₗ[K] L) =
       ⋂ (x : L) (y : L), {g | g ⁅x, y⁆ = ⁅g x, g y⁆} := by
     ext g
@@ -132,13 +138,10 @@ theorem isClosedEmbedding_toLinearEquivMonoidHom :
   exact isClosed_iInter fun x ↦ isClosed_iInter fun y ↦
     isClosed_eq (hev _) (hbr.comp ((hev x).prodMk (hev y)))
 
-/-- The automorphisms of a finite free Lie algebra over a Hausdorff ring form a Hausdorff space. -/
-instance instT2SpaceLieEquiv : T2Space (L ≃ₗ⁅K⁆ L) :=
-  (isEmbedding_toLinearEquivMonoidHom K L).t2Space
-
-/-- The automorphisms of a finite free Lie algebra over a Hausdorff locally compact ring form a
-locally compact group. -/
-instance instLocallyCompactSpaceLieEquiv [LocallyCompactSpace K] :
+/-- The automorphisms of a finite projective Lie algebra over a Hausdorff ring form a locally
+compact group when the linear automorphisms do, for instance for a finite free Lie algebra over a
+Hausdorff locally compact ring. -/
+instance instLocallyCompactSpaceLieEquiv [LocallyCompactSpace (L ≃ₗ[K] L)] :
     LocallyCompactSpace (L ≃ₗ⁅K⁆ L) :=
   (isClosedEmbedding_toLinearEquivMonoidHom K L).locallyCompactSpace
 

@@ -16,10 +16,11 @@ import TauCeti.Topology.Algebra.QuadraticForm.OrthogonalGroup.Real
 # The adjoint group and a Cartan involution
 
 Let `L` be a finite-dimensional real or complex Lie algebra with adjoint group `Int(L)`
-(`LieAlgebra.adjointGroup`), and `θ` an automorphism of `L`. Conjugation `φ ↦ θ φ θ⁻¹` preserves
-`Int(L)`. Its fixed group is denoted `K_θ` (`LieEquiv.adjointFixedSubgroup`): the inner
-automorphisms commuting with `θ`. If the centre of `L` is trivial, the one-parameter groups
-`t ↦ e^{t ad X}` inside `K_θ` are those with `X` in the fixed subalgebra `𝔨` of `θ`.
+(`LieAlgebra.adjointGroup`), and `θ` an automorphism of `L`. Conjugation `φ ↦ θ φ θ⁻¹` is an
+automorphism of `Int(L)` (`LieEquiv.adjointGroupCongr`), and an involution when `θ` is. Its fixed
+group is denoted `K_θ` (`LieEquiv.adjointFixedSubgroup`): the inner automorphisms commuting with
+`θ`. If the centre of `L` is trivial, the one-parameter groups `t ↦ e^{t ad X}` inside `K_θ` are
+those with `X` in the fixed subalgebra `𝔨` of `θ`.
 
 Now let `θ` be a Cartan involution of a real Lie algebra. Automorphisms commuting with `θ` are
 orthogonal for the inner product `B_θ(x, y) = -B(x, θ y)`, so they form a compact group; as `Int(L)`
@@ -33,6 +34,8 @@ of `Int(L)`.
 
 ## Main results
 
+* `LieEquiv.adjointGroupCongr_apply_eq_self_iff`: `K_θ` consists of the fixed points in `Int(L)` of
+  the automorphism `φ ↦ θ φ θ⁻¹`.
 * `LieEquiv.map_conj_adjointFixedSubgroup`: `e K_θ e⁻¹ = K_{e θ e⁻¹}` for an isomorphism `e`.
 * `LieEquiv.forall_normedExp_smul_ad_mem_adjointFixedSubgroup_iff`: if the centre of `L` is trivial,
   `e^{t ad X} ∈ K_θ` for all `t` exactly when `X ∈ 𝔨`.
@@ -91,6 +94,12 @@ variable {θ k : L ≃ₗ⁅𝕜⁆ L}
 theorem mem_adjointFixedSubgroup :
     k ∈ θ.adjointFixedSubgroup ↔ k ∈ adjointGroup 𝕜 L ∧ θ.conj k = k := by
   rw [adjointFixedSubgroup_def, Subgroup.mem_inf, mem_centralizer_singleton_iff_conj_eq]
+
+/-- **`K_θ` is the group of fixed points of the automorphism `φ ↦ θ φ θ⁻¹` of `Int(L)`.** -/
+@[simp]
+theorem adjointGroupCongr_apply_eq_self_iff {φ : adjointGroup 𝕜 L} :
+    θ.adjointGroupCongr φ = φ ↔ (φ : L ≃ₗ⁅𝕜⁆ L) ∈ θ.adjointFixedSubgroup := by
+  simp [mem_adjointFixedSubgroup, Subtype.ext_iff]
 
 theorem adjointFixedSubgroup_le : θ.adjointFixedSubgroup ≤ adjointGroup 𝕜 L :=
   inf_le_left
