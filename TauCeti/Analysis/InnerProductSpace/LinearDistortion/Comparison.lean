@@ -38,6 +38,9 @@ Let `V`, `W`, `X` be oriented real inner product spaces of the same finite dimen
   submultiplicativity.
 * `Orientation.outerDistortion_le_one_iff`, `Orientation.outerDistortion_eq_one_iff`: the maps of
   outer distortion at most `1`, and exactly `1`.
+* `Orientation.outerDistortion_comp_of_outerDistortion_eq_one`,
+  `Orientation.innerDistortion_comp_of_outerDistortion_eq_one`: precomposing with a map of outer
+  distortion `1` changes neither distortion.
 * `Orientation.outerDistortion_le_ofReal_iff`, `Orientation.innerDistortion_le_iff`: the
   distortion inequalities `‖A‖ⁿ ≤ K J(A)` and `J(A) ≤ K ℓ(A)ⁿ`.
 * `Orientation.ofReal_innerDistortion_le_outerDistortion_pow`,
@@ -206,6 +209,33 @@ theorem outerDistortion_eq_one_iff {A : V →ₗ[ℝ] W} :
         by rw [hU, smul_zero]⟩
     · simp [oV.outerDistortion_zero oW hn] at h
   · exact hA
+
+omit [FiniteDimensional ℝ X] in
+/-- Precomposing with a map of outer distortion `1`, that is, with a positive multiple of an
+orientation-preserving isometry, changes no outer distortion. -/
+theorem outerDistortion_comp_of_outerDistortion_eq_one {A : V →ₗ[ℝ] W}
+    (hA : oV.outerDistortion oW A = 1) (B : W →ₗ[ℝ] X) :
+    oV.outerDistortion oX (B ∘ₗ A) = oW.outerDistortion oX B := by
+  obtain ⟨c, hc, U, hU, rfl⟩ := (oV.outerDistortion_eq_one_iff oW).mp hA
+  have hdim : finrank ℝ V = finrank ℝ W :=
+    (Fact.out : finrank ℝ V = n).trans (Fact.out : finrank ℝ W = n).symm
+  rw [LinearMap.comp_smul, oV.outerDistortion_smul oX (pow_pos hc n)]
+  exact oW.outerDistortion_comp_linearIsometryEquiv oX oV
+    (LinearIsometryEquiv.ofSurjective U
+      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp U.injective)) hU B
+
+/-- Precomposing with a map of outer distortion `1`, that is, with a positive multiple of an
+orientation-preserving isometry, changes no inner distortion. -/
+theorem innerDistortion_comp_of_outerDistortion_eq_one {A : V →ₗ[ℝ] W}
+    (hA : oV.outerDistortion oW A = 1) (B : W →ₗ[ℝ] X) :
+    oV.innerDistortion oX (B ∘ₗ A) = oW.innerDistortion oX B := by
+  obtain ⟨c, hc, U, hU, rfl⟩ := (oV.outerDistortion_eq_one_iff oW).mp hA
+  have hdim : finrank ℝ V = finrank ℝ W :=
+    (Fact.out : finrank ℝ V = n).trans (Fact.out : finrank ℝ W = n).symm
+  rw [LinearMap.comp_smul, oV.innerDistortion_smul oX (pow_pos hc n)]
+  exact oW.innerDistortion_comp_linearIsometryEquiv oX oV
+    (LinearIsometryEquiv.ofSurjective U
+      ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp U.injective)) hU B
 
 /-! ### The distortion inequalities -/
 
