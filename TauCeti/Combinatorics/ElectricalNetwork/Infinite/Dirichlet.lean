@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
-public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Dirichlet's principle and exhaustion by wired networks
@@ -59,44 +57,6 @@ theorem potentialEnergy_eq_ofReal_dirichletEnergy [Fintype V] (f : V → ℝ) :
     ENNReal.ofReal_sum_of_nonneg fun _ _ => hn _ _]
 
 variable {N} {S : Finset V}
-
-/-- The conductance to the wired boundary is the total outside conductance,
-expressed as an extended nonnegative sum. -/
-theorem ofReal_wired_cond_some_none (x : S) (hx : (support (N.cond x)).Finite) :
-    ENNReal.ofReal ((N.wired S).cond (some x) none) =
-      ∑' y : ↥((↑S : Set V)ᶜ), ENNReal.ofReal (N.cond x y) := by
-  have hf : HasFiniteSupport (fun y : ↥((↑S : Set V)ᶜ) => N.cond x y) :=
-    hx.preimage Subtype.val_injective.injOn
-  rw [wired_cond_some_none, ← finsum_set_coe_eq_finsum_mem,
-    ← tsum_eq_finsum (L := SummationFilter.unconditional _) hf,
-    ENNReal.ofReal_tsum_of_nonneg (fun y : ↥((↑S : Set V)ᶜ) => N.nonneg x y)
-      (summable_of_hasFiniteSupport hf)]
-
-/-- Wiring a proper finite subset of a preconnected network gives a connected network
-provided the conductance rows inside the set have finite support. -/
-theorem connected_wired (hc : N.graph.Preconnected)
-    (hf : ∀ x : S, (support (N.cond x)).Finite) (hs : ∃ y, y ∉ S) :
-    (N.wired S).graph.Connected := by
-  refine (SimpleGraph.connected_iff_exists_forall_reachable _).2 ⟨none, ?_⟩
-  rintro (_ | x)
-  · exact .rfl
-  -- An edge leaving the reachable interior must leave S, hence leads to the boundary.
-  let K := {v : V | ∃ hv : v ∈ S, (N.wired S).graph.Reachable (some x) (some ⟨v, hv⟩)}
-  obtain ⟨b, hb⟩ := hs
-  have hb' : b ∉ K := fun ⟨h, _⟩ => hb h
-  obtain ⟨v, ⟨hv, hreach⟩, w, hw, hadj⟩ :=
-    hc.exists_adj_of_mem_of_notMem (s := K) (a := x.val) ⟨x.property, .rfl⟩ hb'
-  have hp := N.cond_pos_of_adj hadj
-  have hout : w ∉ S := by
-    intro h
-    apply hw
-    refine ⟨h, hreach.trans ((N.wired S).reachable_of_cond_pos ?_)⟩
-    rwa [wired_cond_some_some]
-  apply SimpleGraph.Reachable.symm
-  refine hreach.trans ((N.wired S).reachable_of_cond_pos ?_)
-  rw [← ENNReal.ofReal_pos, ofReal_wired_cond_some_none _ (hf _)]
-  exact (ENNReal.ofReal_pos.mpr hp).trans_le
-    (le_tsum (fun y : ↥((↑S : Set V)ᶜ) => ENNReal.ofReal (N.cond v y)) ⟨w, hout⟩)
 
 /-- A potential supported in `S` has the same energy as its restriction with
 the wired boundary grounded. No connectivity assumption is needed. -/
