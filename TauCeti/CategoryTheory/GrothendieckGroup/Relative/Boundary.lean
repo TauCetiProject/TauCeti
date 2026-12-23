@@ -61,10 +61,7 @@ relative group `K₀(R, I)`.
 * `TauCeti.RelativeK0.map_comp_boundary`: the boundary maps are natural in commuting squares of
   summand-dense functors.
 * `TauCeti.RelativeK0.exact_boundary_toSplitK0`: the sequence `K₁ᴮ(D) → K₀(T) → K₀(C)` is exact
-  at `K₀(T)`. Without summand-density, an element of the kernel of the difference map is still the
-  class of an automorphism triple (`TauCeti.RelativeK0.exists_eq_of_of_toSplitK0_eq_zero`).
-* `TauCeti.RelativeK0.toSplitK0_injective_of_section`: the difference map is injective when `T`
-  has a section.
+  at `K₀(T)`.
 
 ## References
 
@@ -121,33 +118,6 @@ private lemma autClass_trans {W : D} {P : C} (e : W ≅ T.obj P) (β β' : W ≅
     simp
   simp only [autClass]
   rw [he, of_trans]
-
-/-- An element of `K₀(T)` whose difference in `K₀(C)` vanishes is the class of an automorphism
-triple `(P, β, P)`. Summand-density of `T` is not needed. -/
-theorem exists_eq_of_of_toSplitK0_eq_zero [HasZeroObject C] {z : RelativeK0.{w} T}
-    (hz : toSplitK0 T z = 0) : ∃ (P : C) (β : T.obj P ≅ T.obj P), z = of ⟨P, P, β⟩ := by
-  obtain ⟨⟨P, Q, α⟩, rfl⟩ := exists_eq_of z
-  simp only [toSplitK0_of, sub_eq_zero] at hz
-  obtain ⟨S, ⟨g⟩⟩ := SplitK0.of_eq_of_iff.1 hz
-  -- After adding `(S, 1, S)` and composing with `T g⁻¹`, the triple is an automorphism triple.
-  refine ⟨P ⊞ S, (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
-    (T.mapBiprod Q S).symm) ≪≫ T.mapIso g.symm, ?_⟩
-  rw [of_trans, of_mapIso, add_zero, of_biprod_refl]
-
-/-- If `T` has a section `S`, a functor with `S ⋙ T` isomorphic to the identity, then the
-difference map `K₀(T) → K₀(C)` is injective: every automorphism of `T P` is conjugate to the image
-under `T` of an automorphism, so automorphism triples have class zero. -/
-theorem toSplitK0_injective_of_section [HasZeroObject C] (S : D ⥤ C) (e : S ⋙ T ≅ 𝟭 D) :
-    Function.Injective (toSplitK0.{w} T) := by
-  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
-  obtain ⟨P, β, rfl⟩ := exists_eq_of_of_toSplitK0_eq_zero hz
-  have h : (e.app (T.obj P)).symm.symm ≪≫ β ≪≫ (e.app (T.obj P)).symm =
-      T.mapIso (S.mapIso β) := by
-    ext
-    simpa using (e.hom.naturality_assoc β.hom (e.inv.app (T.obj P))).symm
-  exact (of_conjugate.{w} (T := T) (P := P) (Q := S.obj (T.obj P))
-    (e.app (T.obj P)).symm β).symm.trans <|
-      (congrArg (fun γ ↦ (of ⟨_, _, γ⟩ : RelativeK0.{w} T)) h).trans (of_mapIso _)
 
 variable [HasBinaryBiproducts D]
 

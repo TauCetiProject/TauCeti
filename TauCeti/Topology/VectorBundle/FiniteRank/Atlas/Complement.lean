@@ -15,7 +15,7 @@ import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Sigma
 import TauCeti.Topology.VectorBundle.FiniteRank.Complement
 
 /-!
-# Variable-rank bundles over a compact base are summands of trivial bundles
+# Variable-rank bundles over a compact normal base are summands of trivial bundles
 
 Over a compact normal base, in particular a compact Hausdorff base, every real or complex bundle
 atlas `A`, of locally constant rank, has a complement: there are an atlas `D` and a natural number
@@ -29,7 +29,8 @@ A trivial atlas is the pullback of a trivial atlas along any map, so for a conti
 `f : X → Y` out of a compact normal space every atlas over `X` is a direct summand of a pullback
 along `f`. In categorical terms the pullback functor along `f` is summand-dense, which is the
 hypothesis of the exact sequence of relative Grothendieck groups. For the inclusion of a compact
-subspace this uses no hypothesis on the ambient space.
+normal subspace, in particular a compact Hausdorff one, this uses no hypothesis on the ambient
+space.
 
 ## Main results
 
@@ -75,7 +76,7 @@ private theorem exists_biprod_iso_trivial_of_rank_eq [CompactSpace X] [NormalSpa
   exact ⟨N, F.obj D, ⟨biprod.mapIso e.symm (Iso.refl _) ≪≫ (F.mapBiprod C D).symm ≪≫
     F.mapIso f ≪≫ eqToIso (ofCoreFunctor_obj _) ≪≫ ofCoreTrivialIso 𝕜 X N⟩⟩
 
-/-- **Complements over a compact base.** Over a compact normal base, in particular a compact
+/-- **Complements over a compact normal base.** Over a compact normal base, in particular a compact
 Hausdorff base, every real or complex bundle atlas of locally constant rank is a direct summand of
 a trivial atlas of constant rank. -/
 theorem exists_biprod_iso_trivial [CompactSpace X] [NormalSpace X] (A : FiniteRankAtlas 𝕜 X) :

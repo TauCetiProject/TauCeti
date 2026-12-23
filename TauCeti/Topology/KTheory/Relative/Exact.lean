@@ -27,7 +27,7 @@ is exact at `K⁰(X)` when `Y` is compact and normal, in particular for a closed
 Hausdorff space, with real or complex scalars
 (`TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_pullback`). If `[E] - [F]` restricts to
 zero, then `E` and `F` become isomorphic over `Y` after adding a bundle over `Y`. Over a compact
-base that bundle is a summand of a trivial bundle, which extends to `X`.
+normal base that bundle is a summand of a trivial bundle, which extends to `X`.
 
 The first map need not be injective: for the disc and its boundary circle, with complex scalars, the
 relative group is infinite cyclic and the map is zero. An element of its kernel is the class of an
@@ -179,9 +179,8 @@ theorem exists_trivial_eq_of [CompactSpace X] [NormalSpace X]
   obtain ⟨⟨A, D, σ⟩, rfl⟩ := RelativeK0.exists_eq_of z
   obtain ⟨n, S, ⟨f⟩⟩ := D.exists_biprod_iso_trivial
   -- Add the identity triple `(S, id, S)`, then replace `D ⊞ S` by the trivial atlas.
-  refine ⟨A ⊞ S, n, ((restrictFunctor 𝕜 X Y).mapBiprod A S ≪≫ biprod.mapIso σ (Iso.refl _) ≪≫
-    ((restrictFunctor 𝕜 X Y).mapBiprod D S).symm) ≪≫ (restrictFunctor 𝕜 X Y).mapIso f, ?_⟩
-  rw [← mk_of, RelativeK0.of_trans, RelativeK0.of_mapIso, add_zero, RelativeK0.of_biprod_refl]
+  exact ⟨A ⊞ S, n, _,
+    (congrArg mk (RelativeK0.of_biprod_refl_trans_mapIso σ S f).symm).trans (mk_of _)⟩
 
 /-- For `Y` compact and normal, the kernel of the difference map `K(X, Y) → K⁰(X)` consists of the
 classes of automorphisms over `Y` of trivial bundles of constant rank. No hypothesis on `X` is
