@@ -9,10 +9,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Fibers
 
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.SpecialFiber.Components
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -33,8 +34,9 @@ fibre is the basic open set `D(ϖ)`. So the criterion is the affine statement
 `PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`: in a Noetherian ring `A` with `A / (a)`
 reduced, `a` is a nonzerodivisor exactly when `D(a)` is dense. That the generic fibre of a flat
 scheme is dense holds over every domain, because flat morphisms are generalizing
-(`AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`). Over a local domain that is
-not a field, the larger set of points not lying over the closed point is therefore dense too
+(`AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`, for any flat morphism to an
+irreducible scheme). Over a local domain that is not a field, the larger set of points not lying
+over the closed point is therefore dense too
 (`AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`); over a discrete valuation
 ring the two sets coincide.
 
@@ -46,8 +48,6 @@ spectrum is homeomorphic to `Spec ℤ_p`, but `x₁ ≠ 0` is killed by `p`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`: the generic fibre of a flat
-  scheme over a domain is dense.
 * `AlgebraicGeometry.Scheme.Hom.dense_setOf_ne_closedPoint_of_flat`: over a local domain that is
   not a field, the points of a flat scheme not lying over the closed point form a dense set.
 * `AlgebraicGeometry.Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint`: a locally Noetherian
@@ -77,15 +77,6 @@ universe u
 
 variable {R : Type u} [CommRing R] [IsDomain R] {X : Scheme.{u}}
 
-/-- **The generic fibre of a flat scheme is dense.** Over a domain `R`, the points of a flat scheme
-over `R` lying over the generic point of `Spec R` form a dense set: every point generalizes to such
-a point, because flat morphisms are generalizing. -/
-theorem dense_preimage_genericPoint_of_flat (toBase : X ⟶ Spec (.of R)) [Flat toBase] :
-    Dense (toBase ⁻¹' {genericPoint (Spec (.of R))}) := by
-  intro x
-  obtain ⟨x', hx'x, hx'⟩ := Flat.generalizingMap toBase (genericPoint_specializes (toBase x))
-  exact closure_mono (Set.singleton_subset_iff.2 hx') (specializes_iff_mem_closure.1 hx'x)
-
 /-- Over a local domain `R` that is not a field, the points of a flat scheme over `R` that do not
 lie over the closed point form a dense set, as they contain the generic fibre
 (`AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`). -/
@@ -97,15 +88,6 @@ theorem dense_setOf_ne_closedPoint_of_flat [IsLocalRing R] (hR : maximalIdeal R 
   exact congrArg PrimeSpectrum.asIdeal hx
 
 variable [IsDiscreteValuationRing R]
-
-/-- Over a discrete valuation ring with uniformizer `ϖ`, a point of `Spec A` containing the image
-of `ϖ` lies over the closed point. -/
-private theorem specMap_eq_closedPoint_of_mem {A : CommRingCat.{u}} (φ : CommRingCat.of R ⟶ A)
-    {ϖ : R} (hϖ : Irreducible ϖ) {p : Spec A} (hp : φ ϖ ∈ p.asIdeal) :
-    Spec.map φ p = closedPoint R := by
-  have hmem : ϖ ∈ (Spec.map φ p).asIdeal := hp
-  exact PrimeSpectrum.ext ((maximalIdeal.isMaximal R).eq_of_le (Spec.map φ p).isPrime.ne_top
-    (hϖ.maximalIdeal_eq ▸ (Ideal.span_singleton_le_iff_mem _).2 hmem)).symm
 
 /-- The affine case: for an `R`-algebra `A` with special fibre reduced, `A / ϖ A` is reduced. -/
 private theorem isReduced_quotient_of_isReduced_specialFiber {A : CommRingCat.{u}}
@@ -138,7 +120,8 @@ private theorem flat_of_isAffine {A : CommRingCat.{u}} [IsNoetherianRing A]
   have hD : Dense (PrimeSpectrum.basicOpen (φ ϖ) : Set (PrimeSpectrum A)) :=
     Dense.mono (s₁ := {x : Spec A | Spec.map φ x ≠ closedPoint R})
       (fun p hp ↦ (PrimeSpectrum.mem_basicOpen _ _).2
-        fun hϖp ↦ hp (specMap_eq_closedPoint_of_mem φ hϖ hϖp)) h
+        fun hϖp ↦ hp (((Spec.map φ p).mem_asIdeal_iff_eq_closedPoint
+          (hϖ.maximalIdeal_eq ▸ Ideal.mem_span_singleton_self ϖ) hϖ.ne_zero).1 hϖp)) h
   have hreg := (PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen.2 hD)
   let : Algebra R A := φ.hom.toAlgebra
   have : Module.IsTorsionFree R A :=

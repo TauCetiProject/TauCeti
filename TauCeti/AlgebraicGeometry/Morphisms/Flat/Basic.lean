@@ -28,7 +28,8 @@ source to map to the generic point of the target, since the generic point of the
 generizes the image of the generic point of the source, and the generic point of the source has no
 proper generization. This is the dominance of a flat morphism between irreducible schemes, for
 instance of a flat model of a curve over a discrete valuation ring, whose generic point lies in
-the generic fibre.
+the generic fibre. For the same reason the generic fibre of a flat morphism to an irreducible
+scheme is dense: every point generalizes to a point over the generic point.
 
 ## Main results
 
@@ -48,6 +49,8 @@ the generic fibre.
   then `f` is flat.
 * `AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat`: a flat morphism between irreducible
   schemes sends the generic point to the generic point.
+* `AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat`: the generic fibre of a flat
+  morphism to an irreducible scheme is dense.
 
 ## References
 
@@ -88,6 +91,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat {X Y : Schem
   -- generic point of `X`, which can only be that generic point itself.
   obtain ⟨η, hη, hfη⟩ := Flat.generalizingMap f (genericPoint_specializes (f (genericPoint X)))
   rw [← hfη, (hη.antisymm (genericPoint_specializes η)).eq]
+
+/-- **The generic fibre of a flat morphism is dense.** For a flat morphism `f : X ⟶ Y` to an
+irreducible scheme, the points of `X` lying over the generic point of `Y` form a dense set: every
+point generalizes to such a point, because flat morphisms are generalizing. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.dense_preimage_genericPoint_of_flat
+    {X Y : Scheme.{u}} [IrreducibleSpace Y] (f : X ⟶ Y) [Flat f] :
+    Dense (f ⁻¹' {genericPoint Y}) := by
+  intro x
+  obtain ⟨x', hx'x, hx'⟩ := Flat.generalizingMap f (genericPoint_specializes (f x))
+  exact closure_mono (Set.singleton_subset_iff.2 hx') (specializes_iff_mem_closure.1 hx'x)
 
 end TauCeti
 

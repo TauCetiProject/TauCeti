@@ -259,13 +259,9 @@ theorem mem_nonZeroDivisors_iff_dense_basicOpen [IsNoetherianRing A]
   have hIa {x : A} (hx : x ∈ I) : x ∈ Ideal.span {a} := by
     obtain ⟨n, hn⟩ := hI.1 hx
     have hnil : IsNilpotent x := by
-      rw [← mem_nilradical, nilradical_eq_sInf, Ideal.mem_sInf]
-      intro P hP
-      have hP : (⟨P, hP⟩ : PrimeSpectrum A) ∈ closure (basicOpen a : Set (PrimeSpectrum A)) :=
-        h.closure_eq ▸ Set.mem_univ _
-      rw [← zeroLocus_vanishingIdeal_eq_closure, mem_zeroLocus] at hP
-      refine hP ((mem_vanishingIdeal _ x).2 fun q hq ↦ ?_)
-      exact (q.isPrime.mem_or_mem (hn ▸ q.asIdeal.zero_mem)).resolve_left
+      rw [← mem_nilradical, ← vanishingIdeal_univ, ← h.closure_eq, vanishingIdeal_closure,
+        mem_vanishingIdeal]
+      exact fun q hq ↦ (q.isPrime.mem_or_mem (hn ▸ q.asIdeal.zero_mem)).resolve_left
         fun h ↦ hq (q.isPrime.mem_of_pow_mem n h)
     rw [← Ideal.Quotient.eq_zero_iff_mem]
     exact IsReduced.eq_zero _ (hnil.map (Ideal.Quotient.mk _))
