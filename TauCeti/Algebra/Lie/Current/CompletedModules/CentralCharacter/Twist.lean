@@ -78,6 +78,13 @@ variable {Ψ : LinearMap.BilinForm R L} {hΨ : Ψ.lieInvariant L} {hΨs : Ψ.IsS
   (hαβ : ∀ x, β (toCompletedEnveloping Φ hΦ hΦs a x) = toCompletedEnveloping Ψ hΨ hΨs b (α x))
   (hβ : Continuous β.symm)
 
+include hαβ in
+/-- The inverses of compatible isomorphisms `α` of enveloping algebras and `β` of their completions
+are compatible. -/
+private theorem symm_toCompletedEnveloping (y) :
+    β.symm (toCompletedEnveloping Ψ hΨ hΨs b y) = toCompletedEnveloping Φ hΦ hΦs a (α.symm y) := by
+  rw [AlgEquiv.symm_apply_eq, hαβ, AlgEquiv.apply_symm_apply]
+
 /-- **The twist of smooth modules with a central character.** For compatible algebra isomorphisms
 `α` of enveloping algebras and `β` of their completions, with `β⁻¹` continuous, restriction of
 scalars along `α⁻¹` carries the smooth modules with central character `χ` to those with central
@@ -87,8 +94,9 @@ abbrev smoothCentralCharacterTwist :
       (smoothCentralCharacterModules.{v}
         (χ.comp (Subalgebra.centerCongr β.symm).toAlgHom)).FullSubcategory :=
   ModuleTower.smoothCentralCharacterTwist _ χ
-    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α β
-    (by simpa only [coe_toCompletedEnveloping] using hαβ) hβ
+    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α.symm.toAlgHom β
+    (by simpa only [coe_toCompletedEnveloping, AlgEquiv.coe_toAlgHom] using
+      symm_toCompletedEnveloping α β hαβ) hβ
 
 /-- **Twisting commutes with extension to the completion**: extending to the completion a smooth
 module twisted by `α` is twisting its extension by `β`. The components are identity maps
@@ -99,8 +107,9 @@ abbrev smoothCentralCharacterTwistFunctorIso :
       (smoothCentralCharacterModulesEquivalence χ).functor ⋙
         discreteCentralCharacterTwist χ β hβ :=
   ModuleTower.smoothCentralCharacterTwistFunctorIso _ χ
-    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α β
-    (by simpa only [coe_toCompletedEnveloping] using hαβ) hβ
+    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α.symm.toAlgHom β
+    (by simpa only [coe_toCompletedEnveloping, AlgEquiv.coe_toAlgHom] using
+      symm_toCompletedEnveloping α β hαβ) hβ
 
 /-- **Twisting commutes with restriction from the completion**: restricting to the enveloping
 algebra a discrete module twisted by `β` is twisting its restriction by `α`. The components are
@@ -111,8 +120,9 @@ abbrev smoothCentralCharacterTwistInverseIso :
       (smoothCentralCharacterModulesEquivalence χ).inverse ⋙
         smoothCentralCharacterTwist χ α β hαβ hβ :=
   ModuleTower.smoothCentralCharacterTwistInverseIso _ χ
-    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α β
-    (by simpa only [coe_toCompletedEnveloping] using hαβ) hβ
+    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α.symm.toAlgHom β
+    (by simpa only [coe_toCompletedEnveloping, AlgEquiv.coe_toAlgHom] using
+      symm_toCompletedEnveloping α β hαβ) hβ
 
 /-- Twisting smooth modules with a central character preserves kernels, cokernels and direct
 sums. -/

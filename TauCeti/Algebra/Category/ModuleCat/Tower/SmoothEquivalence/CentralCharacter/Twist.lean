@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Action
 public import TauCeti.Algebra.Category.ModuleCat.Tower.SmoothEquivalence.CentralCharacter.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Tower.SmoothEquivalence.Twist
 
+import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+
 /-!
 # Twisting smooth modules with a central character of the completion
 
@@ -17,13 +19,14 @@ satisfying the right-shift estimate, `Â = lim A ⧸ Jₙ` its completion, `ι :
 and `χ` a character of the center of `Â`. Smooth `A`-modules on which the center of `Â` acts through
 `χ` are the discrete `Â`-modules with strict central character `χ`
 (`TauCeti.ModuleTower.smoothCentralCharacterModulesEquivalence`). This file proves that the twists
-of the two categories by isomorphisms correspond, so the categories of modules with a fixed central
-character and their twists may be computed in either presentation.
+of the two categories correspond, so the categories of modules with a fixed central character and
+their twists may be computed in either presentation.
 
-* **One isomorphism.** Let `B` be another `R`-algebra with such a family of left ideals `Iₙ`, and
-  let `α : A ≃ B` and `β : Â ≃ B̂` be algebra isomorphisms with `β ∘ ι = ι ∘ α` and `β⁻¹`
-  continuous. Restriction of scalars along `α⁻¹` carries the smooth `A`-modules with central
-  character `χ` to the smooth `B`-modules with central character `χ ∘ β⁻¹`
+* **One isomorphism of the completions.** Let `B` be another `R`-algebra with such a family of left
+  ideals `Iₙ`, let `f : B → A` be a homomorphism of algebras, and let `β : Â ≃ B̂` be an isomorphism
+  of algebras with `β⁻¹ ∘ ι = ι ∘ f` and `β⁻¹` continuous. For instance `f` is the inverse of an
+  isomorphism `A ≃ B` compatible with `β`. Restriction of scalars along `f` carries the smooth
+  `A`-modules with central character `χ` to the smooth `B`-modules with central character `χ ∘ β⁻¹`
   (`TauCeti.ModuleTower.smoothCentralCharacterTwist`). It corresponds to the twist
   `TauCeti.discreteCentralCharacterTwist` of discrete modules over the completions, in both
   directions, by isomorphisms with identity components
@@ -32,10 +35,10 @@ character and their twists may be computed in either presentation.
   fibers the isomorphisms `TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso` and
   `TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso` for all smooth modules. The twist
   preserves finite limits, finite colimits and direct sums.
-* **An action preserving the character.** If a monoid `H` acts on `A` and `Â` by such automorphisms
-  and preserves `χ`, for instance because it fixes the center of `Â` pointwise
-  (`Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`), then it acts coherently on the smooth
-  modules with central character `χ`
+* **An action preserving the character.** If a monoid `H` acts on `A` and `Â` by compatible
+  automorphisms, with continuous inverses on `Â`, and preserves `χ`, for instance because it fixes
+  the center of `Â` pointwise (`Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`), then it acts
+  coherently on the smooth modules with central character `χ`
   (`TauCeti.ModuleTower.smoothCentralCharacterMonoidalLeftAction`), and the equivalence is
   equivariant for this action and `MonoidHom.discreteCentralCharacterMonoidalLeftAction`, in both
   directions, with identity lineators
@@ -68,65 +71,53 @@ variable {R : Type*} [CommRing R] {A : Type u} [Ring A] [Algebra R A] {J : ℕ �
   (χ : letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     Subalgebra.center R (quotients J hJ).lim →ₐ[R] R)
 
-/-! ### The twist by one isomorphism -/
+/-! ### The twist by one isomorphism of the completions -/
 
 section Twist
 
 variable {B : Type*} [Ring B] [Algebra R B] {I : ℕ → Submodule B B} {hI : Antitone I}
   (hIr : ∀ (b : B) (n : ℕ), ∃ m, ∀ c ∈ I m, c * b ∈ I n)
-  (α : A ≃ₐ[R] B)
+  (f : B →ₐ[R] A)
   (β : letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
     (quotients J hJ).lim ≃ₐ[R] (quotients I hI).lim)
-  (hαβ : letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
+  (hfβ : letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-    ∀ x, β (toLimQuotients J hJ x) = toLimQuotients I hI (α x))
+    ∀ y, β.symm (toLimQuotients I hI y) = toLimQuotients J hJ (f y))
   (hβ : letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
     Continuous β.symm)
 
-include hαβ in
-/-- The inverses of compatible algebra isomorphisms `α : A ≃ B` and `β : Â ≃ B̂` are compatible. -/
-private theorem symm_toLimQuotients_of_algEquiv (y : B) :
-    letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
-    letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-    β.symm (toLimQuotients I hI y) = toLimQuotients J hJ (α.symm y) :=
-  letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
-  letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-  -- `α.symm` and `β.symm` are by definition the inverses of the underlying bijections.
-  symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ y
-
-include hαβ hβ in
-/-- **Twisting a smooth module moves its central character.** Let `α : A ≃ B` and `β : Â ≃ B̂` be
-compatible algebra isomorphisms with `β⁻¹` continuous. If the center of `Â` acts on a smooth
-`A`-module through `χ`, then the center of `B̂` acts on the restriction of scalars along `α⁻¹`
-through `χ ∘ β⁻¹`. -/
+include hfβ hβ in
+/-- **Twisting a smooth module moves its central character.** Let `f : B → A` be a homomorphism
+and `β : Â ≃ B̂` an isomorphism of algebras with `β⁻¹ ∘ ι = ι ∘ f` and `β⁻¹` continuous. If the
+center of `Â` acts on a smooth `A`-module through `χ`, then the center of `B̂` acts on the
+restriction of scalars along `f` through `χ ∘ β⁻¹`. -/
 theorem smoothCentralCharacterModules_restrictScalars {M : ModuleCat.{w} A}
     (hM : smoothCentralCharacterModules hJr χ M) :
     letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
     smoothCentralCharacterModules hIr (χ.comp (Subalgebra.centerCongr β.symm).toAlgHom)
-      ((ModuleCat.restrictScalars α.symm.toRingHom).obj M) := by
+      ((ModuleCat.restrictScalars f.toRingHom).obj M) := by
   let := limRing (hJ := hJ) hJr; let := limAlgebra (hJ := hJ) hJr R
   let := limRing (hJ := hI) hIr; let := limAlgebra (hJ := hI) hIr R
   obtain ⟨hM, hz⟩ := (smoothCentralCharacterModules_iff hJr χ).1 hM
-  have hM' := smoothModules_restrictScalars α.symm.toRingHom
-    (exists_le_comap_of_continuous hβ
-      (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ)) hM
+  have hM' := smoothModules_restrictScalars f.toRingHom
+    (exists_le_comap_of_continuous hβ hfβ) hM
   refine (smoothCentralCharacterModules_iff hIr _).2 ⟨hM', fun z m ↦ ?_⟩
-  refine (limSmul_restrictScalars (f := α.symm.toRingHom) hβ
-    (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ) hM hM' z m).trans ?_
-  -- `β⁻¹ z` is central in `Â`, so it acts on `M` by `χ (β⁻¹ z)`, and `α⁻¹` is `R`-linear.
+  refine (limSmul_restrictScalars (f := f.toRingHom) hβ hfβ hM hM' z m).trans ?_
+  -- `β⁻¹ z` is central in `Â`, so it acts on `M` by `χ (β⁻¹ z)`, and `f` is `R`-linear.
   -- Restriction of scalars has by definition the same carrier as `M`; the annotation
   -- `show M from m` selects the action of `A` on it rather than the restricted action of `B`.
   rw [ModuleCat.restrictScalars.smul_def, AlgHom.comp_apply]
-  exact (hz (Subalgebra.centerCongr β.symm z) m).trans
-    (congrArg (· • (show M from m)) (α.symm.commutes _).symm)
+  exact (congrArg (limSmul hM · m) (Subalgebra.centerCongr_symm_apply_coe β z)).symm.trans <|
+    (hz (Subalgebra.centerCongr β.symm z) m).trans
+      (congrArg (· • (show M from m)) (f.commutes _).symm)
 
-/-- **The twist of smooth modules with a central character.** For compatible algebra isomorphisms
-`α : A ≃ B` and `β : Â ≃ B̂` with `β⁻¹` continuous, restriction of scalars along `α⁻¹` carries the
-smooth `A`-modules with central character `χ` to the smooth `B`-modules with central character
-`χ ∘ β⁻¹`. -/
+/-- **The twist of smooth modules with a central character.** For a homomorphism
+`f : B → A` and an isomorphism `β : Â ≃ B̂` of algebras with `β⁻¹ ∘ ι = ι ∘ f` and `β⁻¹` continuous,
+restriction of scalars along `f` carries the smooth `A`-modules with central character `χ` to the
+smooth `B`-modules with central character `χ ∘ β⁻¹`. -/
 -- Exposed so that the underlying restricted module is available in the types of the component
 -- formulas, as for `discreteCentralCharacterTwist`.
 @[expose]
@@ -139,39 +130,38 @@ def smoothCentralCharacterTwist :
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   (smoothCentralCharacterModules hIr _).lift
-    ((smoothCentralCharacterModules hJr χ).ι ⋙ ModuleCat.restrictScalars α.symm.toRingHom)
-    fun M ↦ smoothCentralCharacterModules_restrictScalars hJr χ hIr α β hαβ hβ M.property
+    ((smoothCentralCharacterModules hJr χ).ι ⋙ ModuleCat.restrictScalars f.toRingHom)
+    fun M ↦ smoothCentralCharacterModules_restrictScalars hJr χ hIr f β hfβ hβ M.property
 
-/-- The underlying module of a twist is the restriction of scalars along the inverse
-isomorphism. -/
+/-- The underlying module of a twist is the restriction of scalars along `f`. -/
 @[simp]
 theorem smoothCentralCharacterTwist_obj_obj
     (M : (smoothCentralCharacterModules.{w} hJr χ).FullSubcategory) :
-    ((smoothCentralCharacterTwist hJr χ hIr α β hαβ hβ).obj M).obj =
-      (ModuleCat.restrictScalars α.symm.toRingHom).obj M.obj :=
+    ((smoothCentralCharacterTwist hJr χ hIr f β hfβ hβ).obj M).obj =
+      (ModuleCat.restrictScalars f.toRingHom).obj M.obj :=
   rfl
 
 /-- Twisting does not change the underlying maps of modules. -/
 @[simp]
 theorem smoothCentralCharacterTwist_map_hom
-    {M N : (smoothCentralCharacterModules.{w} hJr χ).FullSubcategory} (f : M ⟶ N) :
-    ((smoothCentralCharacterTwist hJr χ hIr α β hαβ hβ).map f).hom =
-      (ModuleCat.restrictScalars α.symm.toRingHom).map f.hom :=
+    {M N : (smoothCentralCharacterModules.{w} hJr χ).FullSubcategory} (φ : M ⟶ N) :
+    ((smoothCentralCharacterTwist hJr χ hIr f β hfβ hβ).map φ).hom =
+      (ModuleCat.restrictScalars f.toRingHom).map φ.hom :=
   rfl
 
 /-- The inclusion of a twisted fiber is restriction of scalars after the inclusion of the
 fiber. -/
 @[simp]
 theorem smoothCentralCharacterTwist_comp_ι :
-    smoothCentralCharacterTwist.{w} hJr χ hIr α β hαβ hβ ⋙
+    smoothCentralCharacterTwist.{w} hJr χ hIr f β hfβ hβ ⋙
         (smoothCentralCharacterModules hIr _).ι =
-      (smoothCentralCharacterModules hJr χ).ι ⋙ ModuleCat.restrictScalars α.symm.toRingHom :=
+      (smoothCentralCharacterModules hJr χ).ι ⋙ ModuleCat.restrictScalars f.toRingHom :=
   rfl
 
 /-- Twisting smooth modules with a central character preserves finite limits, in particular
 kernels. -/
 instance preservesFiniteLimits_smoothCentralCharacterTwist :
-    PreservesFiniteLimits (smoothCentralCharacterTwist.{w} hJr χ hIr α β hαβ hβ) where
+    PreservesFiniteLimits (smoothCentralCharacterTwist.{w} hJr χ hIr f β hfβ hβ) where
   -- The twist is defined as `ObjectProperty.lift` of restriction of scalars.
   preservesFiniteLimits _ _ _ :=
     inferInstanceAs (PreservesLimitsOfShape _ (ObjectProperty.lift _ _ _))
@@ -180,23 +170,23 @@ instance preservesFiniteLimits_smoothCentralCharacterTwist :
 exist for abelian groups, in particular direct sums. -/
 instance preservesColimitsOfShape_smoothCentralCharacterTwist (K : Type*) [Category* K]
     [HasColimitsOfShape K AddCommGrpCat.{w}] :
-    PreservesColimitsOfShape K (smoothCentralCharacterTwist.{w} hJr χ hIr α β hαβ hβ) :=
+    PreservesColimitsOfShape K (smoothCentralCharacterTwist.{w} hJr χ hIr f β hfβ hβ) :=
   -- The twist is defined as `ObjectProperty.lift` of restriction of scalars.
   inferInstanceAs (PreservesColimitsOfShape K (ObjectProperty.lift _ _ _))
 
 /-- Twisting smooth modules with a central character preserves finite colimits, in particular
 cokernels. -/
 instance preservesFiniteColimits_smoothCentralCharacterTwist :
-    PreservesFiniteColimits (smoothCentralCharacterTwist.{w} hJr χ hIr α β hαβ hβ) where
+    PreservesFiniteColimits (smoothCentralCharacterTwist.{w} hJr χ hIr f β hfβ hβ) where
   preservesFiniteColimits _ _ _ := inferInstance
 
 /-- **Twisting commutes with extension to the completion**: extending to `B̂` a smooth module
-twisted by `α` is twisting its extension to `Â` by `β`. The components are identity maps
+twisted by `f` is twisting its extension to `Â` by `β`. The components are identity maps
 (`TauCeti.ModuleTower.smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply`). -/
 def smoothCentralCharacterTwistFunctorIso :
     letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-    smoothCentralCharacterTwist.{w} hJr χ hIr α β hαβ hβ ⋙
+    smoothCentralCharacterTwist.{w} hJr χ hIr f β hfβ hβ ⋙
         (smoothCentralCharacterModulesEquivalence hIr _).functor ≅
       (smoothCentralCharacterModulesEquivalence hJr χ).functor ⋙
         discreteCentralCharacterTwist χ β hβ :=
@@ -208,11 +198,10 @@ def smoothCentralCharacterTwistFunctorIso :
     (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules _))
     (Functor.isoWhiskerLeft
       (ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ))
-      (smoothModulesToDiscreteRestrictScalarsIso hJr hIr α.symm.toRingHom β.symm.toRingHom hβ
-        (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ)))
+      (smoothModulesToDiscreteRestrictScalarsIso hJr hIr f.toRingHom β.symm.toRingHom hβ hfβ))
 
 /-- **Twisting commutes with restriction from the completion**: restricting to `B` a discrete
-`Â`-module twisted by `β` is twisting its restriction to `A` by `α`. The components are identity
+`Â`-module twisted by `β` is twisting its restriction to `A` by `f`. The components are identity
 maps (`TauCeti.ModuleTower.smoothCentralCharacterTwistInverseIso_hom_app_hom_apply`). -/
 def smoothCentralCharacterTwistInverseIso :
     letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
@@ -220,7 +209,7 @@ def smoothCentralCharacterTwistInverseIso :
     discreteCentralCharacterTwist.{w} χ β hβ ⋙
         (smoothCentralCharacterModulesEquivalence hIr _).inverse ≅
       (smoothCentralCharacterModulesEquivalence hJr χ).inverse ⋙
-        smoothCentralCharacterTwist hJr χ hIr α β hαβ hβ :=
+        smoothCentralCharacterTwist hJr χ hIr f β hfβ hβ :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
   -- By definition, the two functors are those of
@@ -229,8 +218,7 @@ def smoothCentralCharacterTwistInverseIso :
     (ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hIr _))
     (Functor.isoWhiskerLeft
       (ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ))
-      (discreteModulesToSmoothRestrictScalarsIso hJr hIr α.symm.toRingHom β.symm.toRingHom hβ
-        (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ)))
+      (discreteModulesToSmoothRestrictScalarsIso hJr hIr f.toRingHom β.symm.toRingHom hβ hfβ))
 
 /-- The comparison of twisting with extension to the completion is the identity on the underlying
 abelian group. -/
@@ -238,10 +226,10 @@ abelian group. -/
 theorem smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply
     (M : (smoothCentralCharacterModules.{w} hJr χ).FullSubcategory)
     (m : ((smoothCentralCharacterModulesEquivalence hIr _).functor.obj
-        ((smoothCentralCharacterTwist hJr χ hIr α β hαβ hβ).obj M)).obj) :
+        ((smoothCentralCharacterTwist hJr χ hIr f β hfβ hβ).obj M)).obj) :
     letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
-    dsimp% ((smoothCentralCharacterTwistFunctorIso hJr χ hIr α β hαβ hβ).hom.app M).hom m =
+    dsimp% ((smoothCentralCharacterTwistFunctorIso hJr χ hIr f β hfβ hβ).hom.app M).hom m =
       show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
@@ -251,8 +239,7 @@ theorem smoothCentralCharacterTwistFunctorIso_hom_app_hom_apply
       (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom _ _ M)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact smoothModulesToDiscreteRestrictScalarsIso_hom_app_hom_apply hJr hIr
-      α.symm.toRingHom β.symm.toRingHom hβ
-      (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ)
+      f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
 
 /-- The inverse of the comparison of twisting with extension to the completion is the identity on
@@ -264,7 +251,7 @@ theorem smoothCentralCharacterTwistFunctorIso_inv_app_hom_apply :
     ∀ (M : (smoothCentralCharacterModules.{w} hJr χ).FullSubcategory)
       (m : ((discreteCentralCharacterTwist χ β hβ).obj
         ((smoothCentralCharacterModulesEquivalence hJr χ).functor.obj M)).obj),
-      dsimp% ((smoothCentralCharacterTwistFunctorIso hJr χ hIr α β hαβ hβ).inv.app M).hom m =
+      dsimp% ((smoothCentralCharacterTwistFunctorIso hJr χ hIr f β hfβ hβ).inv.app M).hom m =
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
@@ -274,8 +261,7 @@ theorem smoothCentralCharacterTwistFunctorIso_inv_app_hom_apply :
       (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_inv_app_hom _ _ M)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact smoothModulesToDiscreteRestrictScalarsIso_inv_app_hom_apply hJr hIr
-      α.symm.toRingHom β.symm.toRingHom hβ
-      (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ)
+      f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules hJr χ)).obj M) m
 
 /-- The comparison of twisting with restriction from the completion is the identity on the
@@ -287,7 +273,7 @@ theorem smoothCentralCharacterTwistInverseIso_hom_app_hom_apply :
     ∀ (M : (discreteCentralCharacterModules.{w} χ).FullSubcategory)
       (m : ((smoothCentralCharacterModulesEquivalence hIr _).inverse.obj
         ((discreteCentralCharacterTwist χ β hβ).obj M)).obj),
-      dsimp% ((smoothCentralCharacterTwistInverseIso hJr χ hIr α β hαβ hβ).hom.app M).hom m =
+      dsimp% ((smoothCentralCharacterTwistInverseIso hJr χ hIr f β hfβ hβ).hom.app M).hom m =
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
@@ -297,8 +283,7 @@ theorem smoothCentralCharacterTwistInverseIso_hom_app_hom_apply :
       (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom _ _ M)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact discreteModulesToSmoothRestrictScalarsIso_hom_app_hom_apply hJr hIr
-      α.symm.toRingHom β.symm.toRingHom hβ
-      (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ)
+      f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
 
 /-- The inverse of the comparison of twisting with restriction from the completion is the identity
@@ -308,9 +293,9 @@ theorem smoothCentralCharacterTwistInverseIso_inv_app_hom_apply :
     letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
     letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
     ∀ (M : (discreteCentralCharacterModules.{w} χ).FullSubcategory)
-      (m : ((smoothCentralCharacterTwist hJr χ hIr α β hαβ hβ).obj
+      (m : ((smoothCentralCharacterTwist hJr χ hIr f β hfβ hβ).obj
         ((smoothCentralCharacterModulesEquivalence hJr χ).inverse.obj M)).obj),
-      dsimp% ((smoothCentralCharacterTwistInverseIso hJr χ hIr α β hαβ hβ).inv.app M).hom m =
+      dsimp% ((smoothCentralCharacterTwistInverseIso hJr χ hIr f β hfβ hβ).inv.app M).hom m =
         show M.obj from m :=
   letI := limRing (hJ := hJ) hJr; letI := limAlgebra (hJ := hJ) hJr R
   letI := limRing (hJ := hI) hIr; letI := limAlgebra (hJ := hI) hIr R
@@ -320,8 +305,7 @@ theorem smoothCentralCharacterTwistInverseIso_inv_app_hom_apply :
       (ObjectProperty.fullyFaithfulCancelRight_ιOfLE_inv_app_hom _ _ M)) m).trans ?_
     -- A whiskered isomorphism has at `M` the component of the original one at the image of `M`.
     exact discreteModulesToSmoothRestrictScalarsIso_inv_app_hom_apply hJr hIr
-      α.symm.toRingHom β.symm.toRingHom hβ
-      (symm_toLimQuotients_of_algEquiv hJr hIr α β hαβ)
+      f.toRingHom β.symm.toRingHom hβ hfβ
       ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) m
 
 end Twist
@@ -355,8 +339,14 @@ theorem isStableUnderLeftAction_smoothCentralCharacterModules :
     letI := (αR).restrictScalarsMonoidalLeftAction.{w}
     (smoothCentralCharacterModules.{w} hJr χ).IsStableUnderLeftAction (Discrete H) :=
   MonoidHom.isStableUnderLeftAction_restrictScalarsMonoidalLeftAction_iff.2 fun h M hM ↦ by
-    have := smoothCentralCharacterModules_restrictScalars hJr χ hJr (α h) (β h) (hαβ h) (hβ h) hM
-    rwa [hχ] at this
+    let := limRing (hJ := hJ) hJr
+    let := limAlgebra (hJ := hJ) hJr R
+    have := smoothCentralCharacterModules_restrictScalars hJr χ hJr (α h).symm.toAlgHom (β h)
+      -- The underlying bijections of `(α h).symm` and `(β h).symm` are by definition the inverses.
+      (symm_toLimQuotients (φ := (α h).toEquiv) (ψ := (β h).toEquiv) (hαβ h)) (hβ h) hM
+    rw [hχ] at this
+    -- `h` twists along `((αR) h).symm`, by definition the ring homomorphism of `(α h).symm`.
+    exact this
 
 /-- **The coherent twisting action on the smooth modules with a central character.** Let a monoid
 `H` act on `A` and on its completion `Â` by compatible algebra automorphisms `α h` and `β h`, with

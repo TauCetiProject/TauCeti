@@ -158,22 +158,15 @@ theorem smoothCentralCharacterModulesEquivalence_inverse_comp_ιOfLE :
   -- sides are `ModuleTower.discreteModulesToSmooth` on underlying modules and maps.
   (rfl)
 
-/-- The completed enveloping algebra acts on the image of a smooth module with central character `χ`
-through `TauCeti.ModuleTower.limSmul`. -/
-theorem smoothCentralCharacterModulesEquivalence_functor_obj_smul
-    (M : (smoothCentralCharacterModules.{v} χ).FullSubcategory) (x : Û)
-    (m : ((smoothCentralCharacterModulesEquivalence χ).functor.obj M).obj) :
-    x • m = ModuleTower.limSmul ((smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a).ge _
-      (smoothCentralCharacterModules_le_smoothModules χ _ M.property)) x m :=
-  smoothModulesEquivalence_functor_obj_smul
-    ((ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules χ)).obj M) x m
-
 /-- The level enveloping algebra acts on the restriction of a discrete module with strict central
-character `χ` through the canonical map `U → Û`. -/
+character `χ` through the canonical map `U → Û`. For the action of `Û` on the image of a smooth
+module, see `TauCeti.ModuleTower.smoothCentralCharacterModulesEquivalence_functor_obj_smul`. -/
 theorem smoothCentralCharacterModulesEquivalence_inverse_obj_smul
     (M : (discreteCentralCharacterModules.{v} χ).FullSubcategory) (b : UK)
     (m : ((smoothCentralCharacterModulesEquivalence χ).inverse.obj M).obj) :
     b • m = toCompletedEnveloping Φ hΦ hΦs a b • show M.obj from m :=
+  -- The two restricted modules are the same by definition, as in
+  -- `smoothCentralCharacterModulesEquivalence_inverse_comp_ιOfLE`.
   smoothModulesEquivalence_inverse_obj_smul
     ((ObjectProperty.ιOfLE (discreteCentralCharacterModules_le_discreteModules χ)).obj M) b m
 

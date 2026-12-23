@@ -122,6 +122,8 @@ theorem smoothCentralCharacterModules_discreteModulesToSmooth_obj_iff :
   let := limAlgebra (hJ := hJ) hJr R
   intro M
   rw [← discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff]
+  -- By definition, the functors of `smoothModulesEquivalence` are `smoothModulesToDiscrete` and
+  -- `discreteModulesToSmooth`, so its counit compares `M` with its image under the two.
   exact (discreteCentralCharacterModules χ).prop_iff_of_iso
     ((discreteModules _).ι.mapIso ((smoothModulesEquivalence hJr).counitIso.app M))
 
