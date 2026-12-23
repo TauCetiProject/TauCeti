@@ -97,7 +97,8 @@ lemma inr_f_mappingConeToMapBifunctor₂_f (n : ℤ) :
 
 open HomologicalComplex.mapBifunctorMapHomotopy in
 /-- On the shifted summand the comparison contributes the Koszul sign of degree `p`. The left-hand
-side does not determine `q'`, so this is not a simp lemma: supply the indices to rewrite with it. -/
+side does not determine `q'`, so this is not a simp lemma:
+`ι_succ_inl_v_mappingConeToMapBifunctor₂_f` is the form at successive indices that is. -/
 @[reassoc]
 lemma ι_inl_v_mappingConeToMapBifunctor₂_f (p q q' n n' : ℤ) (hq : q' + 1 = q)
     (hn : n' + 1 = n) (h : p + q = n) :
@@ -114,14 +115,24 @@ lemma ι_inl_v_mappingConeToMapBifunctor₂_f (p q q' n n' : ℤ) (hq : q' + 1 =
     ιMapBifunctorOrZero_eq _ _ _ _ p q' n' (by dsimp; omega)]
   simp [inrCompHomotopy_hom f _ _ rfl]
 
+/-- On the shifted summand at successive indices, the form reached from `mappingCone.ext_from`
+and `mapBifunctor_succ_hom_ext`. -/
+@[reassoc (attr := simp)]
+lemma ι_succ_inl_v_mappingConeToMapBifunctor₂_f (p q n : ℤ) (h : p + (q + 1) = n + 1) :
+    ιMapBifunctor P K F p (q + 1) (n + 1) h ≫
+      (inl (mapBifunctorMap (𝟙 P) f F (.up ℤ))).v (n + 1) n (by omega) ≫
+      (mappingConeToMapBifunctor₂ F P f).f n =
+    p.negOnePow • (F.obj (P.X p)).map ((inl f).v (q + 1) q (by omega)) ≫
+      ιMapBifunctor P _ F p q n (by omega) :=
+  ι_inl_v_mappingConeToMapBifunctor₂_f F P f p (q + 1) q (n + 1) n rfl rfl h
+
 private lemma fromMapBifunctorX_comp (n : ℤ) :
     fromMapBifunctorX F P f n ≫ (mappingConeToMapBifunctor₂ F P f).f n = 𝟙 _ := by
   refine HomologicalComplex.mapBifunctor.hom_ext fun p q hpq ↦ ?_
   dsimp at hpq
   simp only [fromMapBifunctorX, ι_mapBifunctorDesc_assoc, Preadditive.add_comp, Category.assoc,
-    ι_inl_v_mappingConeToMapBifunctor₂_f F P f p (q + 1) q (n + 1) n rfl rfl (by omega),
-    inr_f_mappingConeToMapBifunctor₂_f, Linear.units_smul_comp, Linear.comp_units_smul,
-    smul_smul, Int.units_mul_self, one_smul]
+    ι_succ_inl_v_mappingConeToMapBifunctor₂_f, inr_f_mappingConeToMapBifunctor₂_f,
+    Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul]
   simpa using congrArg (fun g ↦ (F.obj (P.X p)).map g ≫
     ιMapBifunctor P (mappingCone f) F p q n hpq) (id_X f q (q + 1) rfl)
 
@@ -130,9 +141,9 @@ private lemma isIso_mappingConeToMapBifunctor₂_f (n : ℤ) :
   refine ⟨fromMapBifunctorX F P f n, ?_, fromMapBifunctorX_comp F P f n⟩
   apply ext_from _ (n + 1) n rfl
   · refine F.mapBifunctor_succ_hom_ext P K n fun p q hpq ↦ ?_
-    simp only [ι_inl_v_mappingConeToMapBifunctor₂_f_assoc F P f p (q + 1) q (n + 1) n rfl rfl
-      (by omega), fromMapBifunctorX, ι_mapBifunctorDesc, Category.assoc, Linear.units_smul_comp,
-      Preadditive.comp_add, Linear.comp_units_smul, ← Functor.map_comp_assoc]
+    simp only [ι_succ_inl_v_mappingConeToMapBifunctor₂_f_assoc, fromMapBifunctorX,
+      ι_mapBifunctorDesc, Category.assoc, Linear.units_smul_comp, Preadditive.comp_add,
+      Linear.comp_units_smul, ← Functor.map_comp_assoc]
     simp [smul_smul]
   · rw [inr_f_mappingConeToMapBifunctor₂_f_assoc]
     refine HomologicalComplex.mapBifunctor.hom_ext fun p q hpq ↦ ?_
@@ -178,7 +189,7 @@ lemma mappingConeToMapBifunctor₂_triangle_mor₃ :
   apply ext_from _ (n + 1) n rfl
   · refine F.mapBifunctor_succ_hom_ext P K n fun p q hpq ↦ ?_
     simp only [HomologicalComplex.comp_f,
-      ι_inl_v_mappingConeToMapBifunctor₂_f_assoc F P f p (q + 1) q (n + 1) n rfl rfl (by omega),
+      ι_succ_inl_v_mappingConeToMapBifunctor₂_f_assoc,
       inl_v_triangle_mor₃_f, Linear.units_smul_comp, Category.assoc]
     rw [ι_mapBifunctorMap_assoc]
     rw [ι_mapBifunctorShift₂Iso_hom_f P K F 1 p q n hpq
@@ -204,9 +215,9 @@ lemma mappingConeToMapBifunctor₂_naturality {P' : CochainComplex C₁ ℤ}
   apply ext_from _ (n + 1) n rfl
   · refine F.mapBifunctor_succ_hom_ext P K n fun p q hpq ↦ ?_
     simp only [comp_f, inl_v_map_f_assoc,
-      ι_inl_v_mappingConeToMapBifunctor₂_f_assoc F P f p (q + 1) q (n + 1) n rfl rfl (by omega),
+      ι_succ_inl_v_mappingConeToMapBifunctor₂_f_assoc,
       Linear.units_smul_comp, Category.assoc, ι_mapBifunctorMap, ι_mapBifunctorMap_assoc,
-      ι_inl_v_mappingConeToMapBifunctor₂_f F P' g p (q + 1) q (n + 1) n rfl rfl (by omega),
+      ι_succ_inl_v_mappingConeToMapBifunctor₂_f,
       NatTrans.naturality_assoc, Linear.comp_units_smul]
     rw [← Functor.map_comp_assoc, inl_v_map_f, Functor.map_comp_assoc]
   · simp only [← comp_f, inr_mappingConeToMapBifunctor₂_assoc, map_eq_mapOfHomotopy,
