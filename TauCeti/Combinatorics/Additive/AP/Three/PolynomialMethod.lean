@@ -30,9 +30,10 @@ the exponential Ellenberg–Gijswijt bound over `F`, and its specialization to c
 * `Finset.card_le_three_mul_sum_pow_pow_div`: the exponential Ellenberg–Gijswijt bound over `F`.
 * `Finset.card_le_three_mul_one_add_add_sq_pow_div_of_threeAPFree`: the exponential cap set bound
   for subsets of a finite `ZMod 3`-vector space `V` free of nontrivial three-term progressions.
-* `Finset.card_le_three_mul_pow_of_one_add_add_sq_le`: such a subset has at most `3 * c ^ d`
-  elements, where `d` is the dimension of `V`, whenever `(1 + x + x ^ 2) ^ 3 ≤ c ^ 3 * x ^ 2`
-  (that is, `1 + x + x ^ 2 ≤ c * x ^ (2 / 3)`) for some `x > 0`.
+* `Finset.card_le_three_mul_pow_of_threeAPFree_of_one_add_add_sq_pow_le`: such a subset has at
+  most `3 * c ^ d` elements, where `d` is the dimension of `V`, whenever
+  `(1 + x + x ^ 2) ^ 3 ≤ c ^ 3 * x ^ 2` (that is, `1 + x + x ^ 2 ≤ c * x ^ (2 / 3)`) for some
+  `x > 0`.
 * `Finset.card_le_three_mul_two_point_seven_five_six_pow_of_threeAPFree`: such a subset has at most
   `3 * 2.756 ^ d` elements, where `d` is the dimension of `V`.
 
@@ -221,7 +222,7 @@ theorem _root_.Finset.card_le_three_mul_one_add_add_sq_pow_div_of_threeAPFree {V
 `(1 + x + x ^ 2) ^ 3 ≤ c ^ 3 * x ^ 2` (the cube of `1 + x + x ^ 2 ≤ c * x ^ (2 / 3)`), then a
 subset `A ⊆ V` of a finite `ZMod 3`-vector space `V` free of nontrivial three-term progressions
 satisfies `#A ≤ 3 * c ^ d` where `d = Module.finrank (ZMod 3) V`. -/
-theorem _root_.Finset.card_le_three_mul_pow_of_one_add_add_sq_le {V : Type*}
+theorem _root_.Finset.card_le_three_mul_pow_of_threeAPFree_of_one_add_add_sq_pow_le {V : Type*}
     [AddCommGroup V] [Module (ZMod 3) V] [Finite V] (A : Finset V)
     (hA : ThreeAPFree (A : Set V)) {x c : ℝ} (hx : 0 < x)
     (hc : (1 + x + x ^ 2) ^ 3 ≤ c ^ 3 * x ^ 2) :
@@ -257,6 +258,7 @@ theorem _root_.Finset.card_le_three_mul_two_point_seven_five_six_pow_of_threeAPF
     (hA : ThreeAPFree (A : Set V)) :
     (#A : ℝ) ≤ 3 * 2.756 ^ Module.finrank (ZMod 3) V := by
   -- At `x = 3 / 5` the base `(1 + x + x ^ 2) / x ^ (2 / 3)` is `2.7552…`, just below `2.756`.
-  exact A.card_le_three_mul_pow_of_one_add_add_sq_le hA (x := 3 / 5) (by norm_num) (by norm_num)
+  exact A.card_le_three_mul_pow_of_threeAPFree_of_one_add_add_sq_pow_le hA (x := 3 / 5)
+    (by norm_num) (by norm_num)
 
 end TauCeti
