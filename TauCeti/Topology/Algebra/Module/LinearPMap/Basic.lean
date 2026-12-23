@@ -15,8 +15,6 @@ General topological lemmas on `LinearPMap` that Mathlib does not provide.
 
 ## Main results
 
-* `LinearPMap.domRestrict_domain_le`: the actual restriction domain lies in the restricting
-  submodule, for a partial semilinear map.
 * `LinearPMap.IsClosed.isClosed_ker`: a closed partial linear map has a closed kernel, the preimage
   of its graph under `x ↦ (x, 0)`.
 * `LinearPMap.IsClosed.isClosed_graph_toFun`: a closed partial linear map has a closed graph as a
@@ -26,19 +24,6 @@ General topological lemmas on `LinearPMap` that Mathlib does not provide.
 public section
 
 namespace LinearPMap
-
-section DomainRestriction
-
-variable {R S E F : Type*} [Ring R] [Ring S] {σ : R →+* S}
-  [AddCommGroup E] [Module R E] [AddCommGroup F] [Module S F]
-
-/-- The domain of a domain restriction lies in the restricting submodule. -/
-theorem domRestrict_domain_le (f : E →ₛₗ.[σ] F) (D : Submodule R E) :
-    (f.domRestrict D).domain ≤ D := by
-  rw [domRestrict_domain]
-  exact inf_le_left
-
-end DomainRestriction
 
 variable {R E F : Type*} [CommRing R] [AddCommGroup E] [Module R E] [TopologicalSpace E]
   [AddCommGroup F] [Module R F] [TopologicalSpace F]

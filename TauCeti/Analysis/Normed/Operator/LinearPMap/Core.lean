@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+public import TauCeti.Topology.MetricSpace.Pseudo.Basic
 -- Supplies the topological additive-group instances used by the core corollary.
 public import Mathlib.Analysis.Normed.Group.Uniform
 
@@ -39,7 +40,6 @@ separate hypotheses for this two-way application.
   and norm equality from a graph-dense restriction.
 * `LinearPMap.domain_eq_and_norm_eq_of_graph_subset_closure`: two graph-dense restrictions
   give equality of the original domains and action norms for closed maps with complete targets.
-* `LinearPMap.HasCore.domain_eq_and_norm_eq`: the shared-core form of this comparison.
 
 ## Provenance
 
@@ -54,38 +54,12 @@ namespace LinearPMap
 
 open Filter Topology
 
-section GraphApproximation
-
-variable {R E F : Type*} [Ring R]
-  [AddCommGroup E] [TopologicalSpace E] [Module R E]
-  [AddCommGroup F] [TopologicalSpace F] [Module R F]
-
-/-- Graph density makes the graph-approximation filter nontrivial. -/
-theorem graph_comap_neBot_of_graph_subset_closure
-    (A : E →ₗ.[R] F) {D : Submodule R E}
-    (hD : (A.graph : Set (E × F)) ⊆
-      _root_.closure ((A.domRestrict D).graph : Set (E × F))) (x : A.domain) :
-    NeBot (Filter.comap
-      (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
-      (𝓝 ((x : E), A x))) := by
-  let T := A.domRestrict D
-  let f : T.domain → E × F := fun s ↦ ((s : E), T s)
-  have hg : (T.graph : Set (E × F)) = Set.range f :=
-    Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
-  have hp : ((x : E), A x) ∈ _root_.closure (Set.range f) := by
-    rw [← hg]
-    exact hD (A.mem_graph x)
-  exact comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hp)
-
-
-end GraphApproximation
-
 section GraphLimit
 
 variable {R E F G : Type*} [Ring R]
   [AddCommGroup E] [TopologicalSpace E] [Module R E]
   [AddCommGroup F] [TopologicalSpace F] [Module R F]
-  [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
+  [AddCommGroup G] [UniformSpace G] [Module R G] [CompleteSpace G]
 
 /-- Cauchy images of the actual graph-approximation filter converge to the second map's
 original-domain value when its graph is closed and its target complete. -/
@@ -142,7 +116,14 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   classical
   let T := A.domRestrict D
   let M := Filter.comap (fun s : T.domain ↦ ((s : E), T s)) (𝓝 ((x : E), A x))
-  have := A.graph_comap_neBot_of_graph_subset_closure hD x
+  have : NeBot M := by
+    apply comap_neBot_iff_frequently.2
+    apply mem_closure_iff_frequently.1
+    have hgraph : (T.graph : Set (E × F)) =
+        Set.range (fun s : T.domain ↦ ((s : E), T s)) :=
+      Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
+    rw [← hgraph]
+    exact hD (A.mem_graph x)
   have hlim : Tendsto
       (fun s : (A.domRestrict D).domain ↦ ((s : E), (A.domRestrict D) s))
       (Filter.comap
@@ -158,11 +139,8 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
       dist (B (zB s)) (B (zB t)) = dist (A (z s)) (A (z t)) := by
     simpa only [dist_eq_norm, _root_.map_sub, LinearPMap.map_sub] using
       hnorm' (s - t)
-  have hC : Cauchy (Filter.map (fun s : T.domain ↦ B (zB s)) M) := by
-    apply cauchy_map_iff'.mpr
-    apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
-    have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
-    exact h.congr fun p ↦ (hdist p.1 p.2).symm
+  have hC : Cauchy (Filter.map (fun s : T.domain ↦ B (zB s)) M) :=
+    hsnd.cauchy_map.map_of_dist_le (fun s t ↦ (hdist s t).le)
   have hC' : Cauchy (Filter.map
       (fun s : T.domain ↦ B ⟨s, hBD s.property⟩) M) := by
     simpa only [zB, Submodule.inclusion_apply] using hC
@@ -200,29 +178,5 @@ theorem domain_eq_and_norm_eq_of_graph_subset_closure [CompleteSpace F]
   exact (hAB ⟨x, hx⟩).snd.symm
 
 end GraphDensity
-
-variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
-  [AddCommGroup E] [TopologicalSpace E] [ContinuousAdd E]
-  [Module R E] [ContinuousSMul R E]
-  [SeminormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
-  [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
-
-/-- A shared core with equal action norms identifies the original domains and norms of
-two closed maps with complete targets. The cores supply the two graph-density hypotheses. -/
-theorem HasCore.domain_eq_and_norm_eq [CompleteSpace F] [ContinuousSMul R G]
-    {A : E →ₗ.[R] F} {B : E →ₗ.[R] G} {D : Submodule R E}
-    (hDA : A.HasCore D) (hDB : B.HasCore D) (hA : A.IsClosed) (hB : B.IsClosed)
-    (hnorm : ∀ u : D, ‖B ⟨u, hDB.le_domain u.property⟩‖ =
-      ‖A ⟨u, hDA.le_domain u.property⟩‖) :
-    A.domain = B.domain ∧ ∀ (x : E) (hx : x ∈ A.domain) (hy : x ∈ B.domain),
-      ‖A ⟨x, hx⟩‖ = ‖B ⟨x, hy⟩‖ := by
-  have hdomains : (A.domRestrict D).domain = (B.domRestrict D).domain := by
-    simp only [domRestrict_domain, inf_eq_left.mpr hDA.le_domain,
-      inf_eq_left.mpr hDB.le_domain]
-  have hmem : (A.domRestrict D).domain ≤ D := domRestrict_domain_le A D
-  exact A.domain_eq_and_norm_eq_of_graph_subset_closure hdomains
-    (hDA.graph_subset_of_isClosed isClosed_closure subset_closure)
-    (hDB.graph_subset_of_isClosed isClosed_closure subset_closure) hA hB
-    (fun u ↦ hnorm ⟨u, hmem u.property⟩)
 
 end LinearPMap
