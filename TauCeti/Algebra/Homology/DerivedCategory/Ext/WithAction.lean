@@ -31,8 +31,9 @@ cokernels of monomorphisms between its members. The last point is the five lemma
 long exact sequences of `Ext`-groups, the first of which stays exact after `B ⊗[A] -` since `B`
 is flat over `A`.
 
-For a ring map `f : A' →+* A` and an action `ρ'` of `A'` on `F` with `ρ' a = ρ (f a)`, the identity
-of `Ext P F n` is `f`-semilinear (`TauCeti.Abelian.ExtWithAction.restrictScalars`).
+For two actions `ρ` of `A` and `ρ'` of `A'` on `F`, the identity of `Ext P F n` is an additive
+equivalence (`TauCeti.Abelian.ExtWithAction.addEquiv`); for a ring map `f : A' →+* A` with
+`ρ' a = ρ (f a)`, it is `f`-semilinear (`TauCeti.Abelian.ExtWithAction.restrictScalars`).
 
 This is the algebraic core of flat base change for the cohomology of quasi-coherent modules,
 where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short exact sequence
@@ -45,9 +46,12 @@ where `P` runs through the free abelian sheaves `ℤ_U` on opens `U` and a short
   `TauCeti.Abelian.ExtWithAction.bijective_X₁_of_shortExact`: two-out-of-three on short exact
   sequences for any family of additive maps `M ⊗[A] ExtWithAction ρ P n →+ ExtWithAction σ P n`
   commuting with `precompLinearMap`, with `M` flat over `A`.
-- `TauCeti.Abelian.ExtWithAction.restrictScalars`: for actions `ρ` of `A` and `ρ'` of `A'` on `F`
-  with `ρ' a = ρ (f a)` along `f : A' →+* A`, the identity of `Ext P F n` as an `f`-semilinear
-  map, with `TauCeti.Abelian.ExtWithAction.restrictScalars_bijective`.
+- `TauCeti.Abelian.ExtWithAction.addEquiv`: for actions `ρ` of `A` and `ρ'` of `A'` on `F`, the
+  identity of `Ext P F n` as an additive equivalence.
+- `TauCeti.Abelian.ExtWithAction.restrictScalars`: when moreover `ρ' a = ρ (f a)` along
+  `f : A' →+* A`, the same map is `f`-semilinear
+  (`TauCeti.Abelian.ExtWithAction.coe_restrictScalars`,
+  `TauCeti.Abelian.ExtWithAction.restrictScalars_bijective`).
 - `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_iso`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_biprod`,
   `TauCeti.Abelian.ExtWithAction.bijective_baseChange_of_shortExact`: the closure
@@ -183,7 +187,26 @@ lemma exact_precompLinearMap_extClass_mk₀_g {S : ShortComplex C} (hS : S.Short
 
 section RestrictScalars
 
-variable {A' : Type*} [Semiring A'] (f : A' →+* A) {ρ' : A' →+* End F}
+variable {A' : Type*} [Semiring A'] (ρ' : A' →+* End F)
+
+/-- For two actions `ρ` of `A` and `ρ'` of `A'` on the same `F`, the identity of `Ext P F n`, as
+an additive equivalence `ExtWithAction ρ' P n ≃+ ExtWithAction ρ P n`. -/
+noncomputable def addEquiv (P : C) (n : ℕ) : ExtWithAction ρ' P n ≃+ ExtWithAction ρ P n :=
+  (toExt ρ').trans (toExt ρ).symm
+
+/-- `addEquiv` does not change the underlying `Ext` class. -/
+@[simp]
+lemma toExt_addEquiv (P : C) (n : ℕ) (x : ExtWithAction ρ' P n) :
+    toExt ρ (addEquiv ρ ρ' P n x) = toExt ρ' x :=
+  AddEquiv.apply_symm_apply _ _
+
+/-- The inverse of `addEquiv` does not change the underlying `Ext` class. -/
+@[simp]
+lemma toExt_addEquiv_symm (P : C) (n : ℕ) (x : ExtWithAction ρ P n) :
+    toExt ρ' ((addEquiv ρ ρ' P n).symm x) = toExt ρ x :=
+  AddEquiv.apply_symm_apply _ _
+
+variable (f : A' →+* A) {ρ'}
 
 /-- For an action `ρ'` of `A'` on `F` with `ρ' a = ρ (f a)`, the identity of `Ext P F n`, as an
 `f`-semilinear map from the `A'`-module `ExtWithAction ρ' P n` to the `A`-module
@@ -199,6 +222,11 @@ lemma restrictScalars_apply (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) (x :
     restrictScalars ρ f h P n x = (toExt ρ).symm (toExt ρ' x) :=
   (rfl)
 
+/-- `restrictScalars` is `addEquiv` as a function. -/
+lemma coe_restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) :
+    ⇑(restrictScalars ρ f h P n) = addEquiv ρ ρ' P n :=
+  (rfl)
+
 /-- `restrictScalars` does not change the underlying `Ext` class. -/
 @[simp]
 lemma toExt_restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ)
@@ -208,9 +236,8 @@ lemma toExt_restrictScalars (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ)
 /-- `restrictScalars` is bijective. -/
 lemma restrictScalars_bijective (h : ∀ a, ρ' a = ρ (f a)) (P : C) (n : ℕ) :
     Function.Bijective (restrictScalars ρ f h P n) := by
-  rw [show ⇑(restrictScalars ρ f h P n) = ⇑(toExt ρ).symm ∘ ⇑(toExt ρ') from
-    funext (restrictScalars_apply ρ f h P n)]
-  exact (toExt ρ).symm.bijective.comp (toExt ρ').bijective
+  rw [coe_restrictScalars]
+  exact (addEquiv ρ ρ' P n).bijective
 
 end RestrictScalars
 

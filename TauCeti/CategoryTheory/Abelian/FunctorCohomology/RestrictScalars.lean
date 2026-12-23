@@ -24,11 +24,11 @@ to `ULift ℤ_ℓ`, which lies in the universe of the coefficients (as the monoi
 
 ## Main definitions
 
-* `CategoryTheory.Functor.extWithActionRestrictScalarsAddEquiv Φ f N n` and
-  `CategoryTheory.Functor.extWithActionRestrictScalars Φ f N n`: the identity of
+* `CategoryTheory.Functor.extWithActionRestrictScalars Φ f N n`: the identity of
   `Extⁿ(N, moduleCoeff Φ)`, from the cohomology with scalars restricted along `f` to the
-  cohomology of `Φ`, as an additive equivalence and as an `f`-semilinear map. The latter is
-  `TauCeti.Abelian.ExtWithAction.restrictScalars` for the actions of `Φ` and of its restriction.
+  cohomology of `Φ`, as an `f`-semilinear map. It is
+  `TauCeti.Abelian.ExtWithAction.restrictScalars` for the actions of `Φ` and of its restriction;
+  as an additive equivalence it is `TauCeti.Abelian.ExtWithAction.addEquiv`.
 
 ## Main results
 
@@ -45,37 +45,6 @@ universe t w v u
 
 variable {C : Type u} [Category.{v} C] {S S' : Type*} [Ring S] [Ring S']
   [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
-
-/-- The identity of `Extⁿ(N, moduleCoeff Φ)`, as an additive equivalence from the cohomology of `Φ`
-with scalars restricted along `f` to the cohomology of `Φ`. -/
-noncomputable def extWithActionRestrictScalarsAddEquiv (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S)
-    (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ) :
-    ExtWithAction (moduleScalarAction (Φ ⋙ ModuleCat.restrictScalars.{w} f)) N n ≃+
-      ExtWithAction (moduleScalarAction Φ) N n :=
-  -- the two `Ext` groups agree by `moduleCoeff_comp_restrictScalars`, which holds by `rfl`
-  (ExtWithAction.toExt _).trans
-    ((AddEquiv.refl (Ext N (moduleCoeff Φ) n) :
-      Ext N (moduleCoeff (Φ ⋙ ModuleCat.restrictScalars.{w} f)) n ≃+ Ext N (moduleCoeff Φ) n).trans
-      (ExtWithAction.toExt _).symm)
-
-/-- `extWithActionRestrictScalarsAddEquiv` does not change the underlying `Ext` class. -/
-@[simp]
-theorem toExt_extWithActionRestrictScalarsAddEquiv (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S)
-    (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ)
-    (x : ExtWithAction (moduleScalarAction (Φ ⋙ ModuleCat.restrictScalars.{w} f)) N n) :
-    ExtWithAction.toExt _ (extWithActionRestrictScalarsAddEquiv Φ f N n x) =
-      ExtWithAction.toExt _ x :=
-  AddEquiv.apply_symm_apply _ _
-
-/-- The inverse of `extWithActionRestrictScalarsAddEquiv` does not change the underlying `Ext`
-class. -/
-@[simp]
-theorem toExt_extWithActionRestrictScalarsAddEquiv_symm (Φ : C ⥤ ModuleCat.{w} S)
-    (f : S' →+* S) (N : C ⥤ AddCommGrpCat.{w}) (n : ℕ)
-    (x : ExtWithAction (moduleScalarAction Φ) N n) :
-    ExtWithAction.toExt _ ((extWithActionRestrictScalarsAddEquiv Φ f N n).symm x) =
-      ExtWithAction.toExt _ x :=
-  AddEquiv.apply_symm_apply _ _
 
 /-- The identity of `Extⁿ(N, moduleCoeff Φ)`, from the cohomology of `Φ` with scalars restricted
 along `f` to the cohomology of `Φ`; it is `f`-semilinear. -/
