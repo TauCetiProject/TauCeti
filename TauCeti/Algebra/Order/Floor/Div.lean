@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Order.Floor.Div
 public import Mathlib.Data.ENat.Monoid
-import Mathlib.Algebra.Order.Floor.BigOperators
 import TauCeti.Algebra.Order.Floor.BigOperators
 
 /-!

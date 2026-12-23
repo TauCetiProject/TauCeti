@@ -96,26 +96,26 @@ theorem MulActionHomClass.iterate_eq_of_shift_ediv (ha : IsUnit (a : ZMod m)) (p
     simpa using Equiv.prod_comp (ha.unit.mulRight.trans (Equiv.addLeft (s : ZMod m))) c
   rw [hc]
 
-variable {S : Type*} [Monoid S] [MulAction S M] [SMulCommClass R S M]
+variable {S : Type*} [Group S] [MulAction S M] [SMulCommClass R S M]
 
 /-- After one turn the cyclic operator acts on the vector indexed by `j` by the parameter
 power `z^a`, the product of the constants and `p^(j + (a-1)(m-1)/2)`. The vectors need
 not be linearly independent. -/
-theorem MulActionHomClass.iterate_eq_of_cyclicShift (ha : IsUnit (a : ZMod m)) (p : Rˣ) (z : Sˣ)
+theorem MulActionHomClass.iterate_eq_of_cyclicShift (ha : IsUnit (a : ZMod m)) (p : Rˣ) (z : S)
     (c : ZMod m → R)
     (F : T) (e : ZMod m → M)
     (hz : ∀ x : M, F (z • x) = p • z • F x)
-    (h : ∀ i, F (e i) = c i • (z ^ ((a + i.val) / m) : Sˣ) • e (i + a)) (j : ZMod m) :
+    (h : ∀ i, F (e i) = c i • (z ^ ((a + i.val) / m) : S) • e (i + a)) (j : ZMod m) :
     F^[m] (e j) = (↑(p ^ ((j.val : ℤ) + (a - 1) * (m - 1 : ℤ) / 2)) * ∏ i, c i) •
-      (z ^ a : Sˣ) • e j := by
-  have hzpow (k : ℤ) (x : M) : F ((z ^ k : Sˣ) • x) = (p ^ k : Rˣ) • (z ^ k : Sˣ) • F x := by
-    let := MulAction.prodOfSMulCommClass Rˣ Sˣ M
+      (z ^ a : S) • e j := by
+  have hzpow (k : ℤ) (x : M) : F ((z ^ k : S) • x) = (p ^ k : Rˣ) • (z ^ k : S) • F x := by
+    let := MulAction.prodOfSMulCommClass Rˣ S M
     -- The product action applies the second component first.
-    have hsmul (g : Rˣ × Sˣ) (y : M) : g • y = g.1 • g.2 • y := rfl
+    have hsmul (g : Rˣ × S) (y : M) : g • y = g.1 • g.2 • y := rfl
     simpa only [hsmul, Prod.pow_fst, Prod.pow_snd] using
       TauCeti.apply_zpow_smul (f := ⇑F) (a := z) (b := (p, z))
         (fun y ↦ by simpa only [hsmul] using hz y) k x
-  let u (s : ℤ) := (z ^ (s / m) : Sˣ) • e s
+  let u (s : ℤ) := (z ^ (s / m) : S) • e s
   have hu (s : ℤ) : F (u s) = (↑(p ^ (s / m)) * c s) • u (s + a) := by
     have hd : (s + a) / (m : ℤ) = s / m + (a + (s : ZMod m).val) / m := by
       rw [ZMod.val_intCast, add_comm (s / _),
@@ -129,7 +129,7 @@ theorem MulActionHomClass.iterate_eq_of_cyclicShift (ha : IsUnit (a : ZMod m)) (
   have huj : u j.val = e j := by
     dsimp only [u]
     rw [hj, zpow_zero, one_smul, Int.cast_natCast, ZMod.natCast_zmod_val]
-  have huj' : u (j.val + m * a) = (z ^ a : Sˣ) • e j := by
+  have huj' : u (j.val + m * a) = (z ^ a : S) • e j := by
     dsimp only [u]
     rw [Int.add_mul_ediv_left _ _ (Int.natCast_ne_zero.mpr (NeZero.ne m)), hj, zero_add]
     simp

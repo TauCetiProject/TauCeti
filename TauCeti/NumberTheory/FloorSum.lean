@@ -11,7 +11,6 @@ import TauCeti.Algebra.Order.Floor.BigOperators
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.Data.Finset.Range
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
