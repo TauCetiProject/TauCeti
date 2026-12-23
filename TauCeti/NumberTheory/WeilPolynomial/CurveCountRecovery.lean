@@ -50,10 +50,8 @@ theorem coeff_reverse_eq_of_weilPowerSum_eq {R : Type*} [CommRing R] {P Q : R[X]
     P.reverse.coeff j = Q.reverse.coeff j := by
   have hrev {S : R[X]} (hS : S.Monic) : S.reverse = S.companion.charpolyRev := by
     rw [← Matrix.reverse_charpoly, charpoly_companion hS]
-  have hj' : IsRegular (j.factorial : R) := by
-    obtain ⟨c, hc⟩ := Nat.factorial_dvd_factorial hj
-    rw [hc, Nat.cast_mul] at hk
-    exact (isRegular_mul_iff.1 hk).1
+  have hj' : IsRegular (j.factorial : R) :=
+    isRegular_natCast_of_dvd (Nat.factorial_dvd_factorial hj) hk
   rw [hrev hPm, hrev hQm]
   refine Matrix.coeff_charpolyRev_eq_of_trace_pow_eq_of_isRegular hj' fun i hi hij ↦ ?_
   rw [← weilPowerSum_eq_trace_companion_pow hPm, ← weilPowerSum_eq_trace_companion_pow hQm,
