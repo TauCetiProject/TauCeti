@@ -12,7 +12,6 @@ public import Mathlib.Data.ZMod.IntUnitsPower
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.CharP.Invertible
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Algebra.Module.GradedModule.Coarsen
 
 /-!
 # Graded supercommutativity
@@ -29,9 +28,9 @@ In a (possibly nonunital, nonassociative) ring `A` equipped with a family of hom
   `(-1 : ℤˣ) ^ p = -1` (in particular, degree `1`) satisfies `a * a = -(a * a)`. When `2` is
   invertible in the scalars, such an element squares to zero.
 
-A graded ring without a specified unit may still have a left identity `e`. If the elements of degree
-`0` commute with the homogeneous ones, as they do under graded commutativity, then `e` has degree
-`0`.
+A graded ring without a specified unit may still have a left identity `e`. If the degrees form a
+right-cancellative additive monoid and the elements of degree `0` commute with the homogeneous ones,
+as they do under graded commutativity, then `e` has degree `0`.
 
 ## Main results
 
@@ -47,8 +46,9 @@ A graded ring without a specified unit may still have a left identity `e`. If th
   fixed by the Koszul sign of an odd degree squares to zero.
 * `TauCeti.isTwoSided_span_of_mul_eq_negOnePow_smul_mul`: in a `ℤ`-graded graded-commutative
   ring, the left ideal spanned by homogeneous elements is two-sided.
-* `TauCeti.mem_zero_of_forall_mul_eq`: a left identity has degree `0` if the elements of degree `0`
-  commute with the homogeneous elements.
+* `TauCeti.mem_zero_of_forall_mul_eq`: a left identity has degree `0` if the degrees form a
+  right-cancellative additive monoid and the elements of degree `0` commute with the homogeneous
+  elements.
 -/
 
 public section
@@ -133,14 +133,15 @@ theorem isTwoSided_span_of_mul_eq_negOnePow_smul_mul {A σ : Type*} [Ring A] [Se
       | smul r a _ ha => simpa only [smul_eq_mul, mul_assoc] using Ideal.mul_mem_left _ r ha
     | add b b' hb hb' => simpa only [mul_add] using add_mem hb hb'
 
-/-- **A left identity has degree `0`.** Let `A` be a graded ring, not assumed unital or associative,
-in which the elements of degree `0` commute with the homogeneous elements. Then an element `e` with
-`e * a = a` for all `a` has degree `0`. -/
-theorem mem_zero_of_forall_mul_eq {ι R A : Type*} [AddMonoid ι] [IsRightCancelAdd ι]
-    [DecidableEq ι] [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A] (𝒜 : ι → Submodule R A)
+/-- **A left identity has degree `0`.** Let `A` be a ring, not assumed unital or associative,
+graded by a right-cancellative additive monoid, in which the elements of degree `0` commute with the
+homogeneous elements. Then an element `e` with `e * a = a` for all `a` has degree `0`. -/
+theorem mem_zero_of_forall_mul_eq {ι A σ : Type*} [AddMonoid ι] [IsRightCancelAdd ι]
+    [DecidableEq ι] [NonUnitalNonAssocSemiring A] [SetLike σ A] [AddSubmonoidClass σ A] (𝒜 : ι → σ)
     [Decomposition 𝒜] [SetLike.GradedMul 𝒜]
     (hc : ∀ {i : ι} {a b : A}, a ∈ 𝒜 i → b ∈ 𝒜 0 → a * b = b * a) {e : A}
     (he : ∀ a, e * a = a) : e ∈ 𝒜 0 := by
+  classical
   -- Right multiplication by a homogeneous element commutes with the projections to the degrees.
   have key {j : ι} {a : A} (ha : a ∈ 𝒜 j) (i : ι) :
       (decompose 𝒜 a (i + j) : A) = decompose 𝒜 e i * a := by
@@ -148,10 +149,14 @@ theorem mem_zero_of_forall_mul_eq {ι R A : Type*} [AddMonoid ι] [IsRightCancel
       (add_left_injective j) (fun _ _ hx ↦ SetLike.mul_mem_graded hx ha) i e).symm
   -- So the component `e₀` of degree `0` is a left identity on homogeneous elements, and any other
   -- component is `eᵢ = e₀ eᵢ = eᵢ e₀`, a component of `e₀` of nonzero degree.
-  refine (mem_iff_forall_ne_decompose_eq_zero 𝒜).2 fun i hi ↦ ?_
+  rw [← sum_support_decompose 𝒜 e]
+  refine sum_mem fun i _ ↦ ?_
+  obtain rfl | hi := eq_or_ne i 0
+  · exact SetLike.coe_mem _
   have h₀ : (decompose 𝒜 e 0 : A) * decompose 𝒜 e i = decompose 𝒜 e i := by
     rw [← key (SetLike.coe_mem _), zero_add, decompose_of_mem_same 𝒜 (SetLike.coe_mem _)]
   rw [← h₀, ← hc (SetLike.coe_mem _) (SetLike.coe_mem _), ← key (SetLike.coe_mem _), add_zero,
     decompose_of_mem_ne 𝒜 (SetLike.coe_mem _) hi.symm]
+  exact zero_mem _
 
 end TauCeti

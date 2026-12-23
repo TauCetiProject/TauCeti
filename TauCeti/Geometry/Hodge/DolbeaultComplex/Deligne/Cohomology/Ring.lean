@@ -376,6 +376,16 @@ theorem deligneCohomologyNonUnitalRingHom_of (i : ℤ × ℤ) (a : X.deligneCoho
         (homologyMap (deligneMap f i.1) i.2 a) :=
   DirectSum.map_of (fun i ↦ (homologyMap (deligneMap f i.1) i.2).hom.toAddMonoidHom) i a
 
+/-- The component in twist `i.1` and degree `i.2` of the image of `x` under the ring homomorphism
+induced by `f` is the image of that component of `x`. -/
+@[simp]
+theorem deligneCohomologyNonUnitalRingHom_apply
+    (x : ⨁ i : ℤ × ℤ, X.toDolbeaultComplex.deligneCohomology i.1 i.2) (i : ℤ × ℤ) :
+    f.deligneCohomologyNonUnitalRingHom hf x i = homologyMap (deligneMap f i.1) i.2 (x i) :=
+  DirectSum.map_apply (α := fun i : ℤ × ℤ ↦ X.deligneCohomology i.1 i.2)
+    (β := fun i : ℤ × ℤ ↦ Y.deligneCohomology i.1 i.2)
+    (fun i ↦ (homologyMap (deligneMap f i.1) i.2).hom.toAddMonoidHom) i x
+
 /-- The identity induces the identity of the Deligne cohomology ring. -/
 @[simp]
 theorem deligneCohomologyNonUnitalRingHom_id :
