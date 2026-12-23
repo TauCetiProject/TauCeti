@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedV
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Cell ranks of Bessel translates
@@ -88,7 +89,7 @@ theorem BesselNormOnePairOccursFrom.inv_mul_mul_of_mem_besselS
   refine besselNormOnePairOccursFrom_iff.2 ⟨c, hc, fun b hb ↦ ?_⟩
   -- Apply `s⁻¹` to the shared vector, then move the first flag back to the frame.
   have hmap := (hpair b hb).map S.mulVecLin
-  rw [← transpose_submatrix_mul_besselFrame S γ, ← transpose_submatrix_mul_besselFrame S 1,
+  rw [← transpose_submatrix_id_mul S γ besselFrame, ← transpose_submatrix_id_mul S 1 besselFrame,
     Matrix.mul_one] at hmap
   have hleft := hmap.of_sub_mem_span fun i _ ↦ by
     simpa only [Matrix.one_mul] using

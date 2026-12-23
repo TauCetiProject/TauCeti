@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.V
 public import TauCeti.LinearAlgebra.Span.LeadingPairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.SharedColumns
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # The volume ratio of two Bessel frames modulo their shared vectors
@@ -136,18 +137,6 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq {j : ℕ}
       rintro rfl
       exact hk ha
 
-omit [StarRing R] [DecidableEq κ] in
-/-- The columns of a product at the frame are the images of the columns of the second factor. -/
-theorem transpose_submatrix_mul_besselFrame [Fintype κ]
-    (A γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
-    ((A * γ).submatrix id besselFrame)ᵀ = A.mulVecLin ∘ (γ.submatrix id besselFrame)ᵀ := by
-  funext b i
-  -- The matrices are used as the families of their rows, as in `BesselNormOnePairOccursFrom`, so
-  -- the goal is type-correct only up to unfolding `Matrix`, and `rw` and `simp` cannot see the
-  -- composition. State the entry of `A * γ` at `f_b` explicitly.
-  change (A * γ) i (besselFrame b) = (A *ᵥ fun k ↦ γ k (besselFrame b)) i
-  simp only [Matrix.mul_apply, mulVec, dotProduct]
-
 /-- If norm-one pairs occur for `γ` from `j` and `γ' γ = 1`, they occur for `γ'` from `j`.
 
 Adapted from `New.NormOnePairOccursFrom.inv` (`src/New/Spanning/Unfolding/Link.lean`) in
@@ -160,8 +149,8 @@ theorem BesselNormOnePairOccursFrom.of_mul_eq_one [Fintype κ] {j : ℕ}
   refine besselNormOnePairOccursFrom_iff.2 ⟨star c, by rw [star_star, mul_comm, hc], fun b hb ↦ ?_⟩
   -- Apply `γ'` to the shared vector at `b`, then scale it by `star c`.
   have hmap := (hpair b hb).map γ'.mulVecLin
-  rw [← transpose_submatrix_mul_besselFrame γ' γ, ← transpose_submatrix_mul_besselFrame γ' 1, hγ,
-    Matrix.mul_one] at hmap
+  rw [← transpose_submatrix_id_mul γ' γ besselFrame, ← transpose_submatrix_id_mul γ' 1 besselFrame,
+    hγ, Matrix.mul_one] at hmap
   refine pairOccursInColumnsAt_iff_sub_mem_span.2 ?_
   convert Submodule.smul_mem _ (star c) (pairOccursInColumnsAt_iff_sub_mem_span.1 hmap.symm)
     using 1

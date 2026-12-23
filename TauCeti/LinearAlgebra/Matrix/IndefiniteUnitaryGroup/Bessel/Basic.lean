@@ -993,7 +993,7 @@ end FrameSelfGram
 
 section FrameGramConjTranspose
 
-variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+variable {R : Type*} [NonAssocSemiring R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
 
 /-- If `J γ' = γᴴ J` for the split form `J` of a hermitian `T` (for instance `γ' = γ⁻¹` for an
 isometry `γ`), the frame Gram matrix of `γ'` is the conjugate transpose of that of `γ`. -/
