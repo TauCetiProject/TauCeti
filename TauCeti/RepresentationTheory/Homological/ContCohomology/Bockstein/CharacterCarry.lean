@@ -35,10 +35,6 @@ For a finite group and the coefficients `ℤ`, the same computation in Tate coho
 The topology of `AddCircle (1 : ℚ)` is not discrete. So `ℚ/ℤ` is a discrete module `C` with an
 additive equivalence to `AddCircle (1 : ℚ)`, as in the file on rational dimension shifting.
 
-## Main definitions
-
-* `TauCeti.ContCohomology.zmodRatCircleShortExact`: the sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0`.
-
 ## Main results
 
 * `TauCeti.ContCohomology.explicitDelta1_rationalIntegralShortExact_characterCocycle`: the
@@ -127,45 +123,6 @@ theorem explicitDelta1_rationalIntegralShortExact_characterCocycle
       (congrArg ULift.up Int.cast_one)) χ hχ
 
 end Integral
-
-section ZMod
-
-variable (G : Type u) [Monoid G]
-  (C : Type v) [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
-  (e : C ≃+ AddCircle (1 : ℚ)) (n : ℕ) [NeZero n] [DistribMulAction G (ZMod n)]
-  (hZ : ∀ (g : G) (x : ZMod n), g • x = x) (hC : ∀ (g : G) (x : C), g • x = x)
-
-/-- The discrete trivial coefficient sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0`, with a supplied model
-of `ℚ/ℤ`: the inclusion is `k ↦ k / n`, and the projection is multiplication by `n`. -/
-def zmodRatCircleShortExact : DiscreteShortExact G (ZMod n) C C where
-  incl := e.symm.toAddMonoidHom.comp (ZMod.toRatAddCircle n)
-  proj := nsmulAddMonoidHom n
-  incl_equivariant g x := by rw [hZ, hC]
-  proj_equivariant g x := by rw [hC, hC]
-  incl_injective := e.symm.injective.comp (ZMod.toRatAddCircle_injective n)
-  proj_surjective c := by
-    obtain ⟨x, hx⟩ := IsDivisibleBy.surjective_smul (AddCircle (1 : ℚ)) ℕ (NeZero.ne n) (e c)
-    refine ⟨e.symm x, ?_⟩
-    rw [nsmulAddMonoidHom_apply, ← map_nsmul, AddEquiv.symm_apply_eq]
-    exact hx
-  exact c := by
-    rw [nsmulAddMonoidHom_apply, ← e.map_eq_zero_iff, map_nsmul,
-      ← AddSubgroup.torsionBy.nsmul_iff, ← ZMod.toRatAddCircle_range, AddMonoidHom.mem_range]
-    exact exists_congr fun _ ↦ e.symm_apply_eq.symm
-
-/-- The inclusion of the sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0` is `k ↦ k / n`. -/
-@[simp]
-theorem zmodRatCircleShortExact_incl_apply (k : ZMod n) :
-    (zmodRatCircleShortExact G C e n hZ hC).incl k = e.symm (ZMod.toRatAddCircle n k) :=
-  (rfl)
-
-/-- The projection of the sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0` is multiplication by `n`. -/
-@[simp]
-theorem zmodRatCircleShortExact_proj_apply (c : C) :
-    (zmodRatCircleShortExact G C e n hZ hC).proj c = n • c :=
-  (rfl)
-
-end ZMod
 
 section ZModConnecting
 
