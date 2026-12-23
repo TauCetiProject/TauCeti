@@ -53,18 +53,14 @@ open ReproducingModel FramedHermitianSpace GlobalNumberFields HeckeCharacter Iso
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
-  {F : Type*} [CommRing F] [TopologicalSpace F] [Nontrivial F] {O : Subring F}
-  {P : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}
-  {n n' m m' b : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype m]
-  [DecidableEq m] [Fintype m'] [DecidableEq m'] [Fintype b] [DecidableEq b]
+  {n n' m m' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype m]
+  [DecidableEq m] [Fintype m'] [DecidableEq m']
   {s : n → ℤˣ} {s' : n' → ℤˣ} {t : m → ℤˣ} {t' : m' → ℤˣ}
   {S : FramedHermitianSpace E s} {S' : FramedHermitianSpace E s'} {T : FramedHermitianSpace E t}
   {T' : FramedHermitianSpace E t'} {A : IsotropicSplitting S'.gram S.gram Unit}
   (hA : IsBaseAdapted S' S A) (X : IsotropicSplitting T'.gram T.gram Unit)
-  (h : ReadsAt O P π) (σ : b ⊕ m' ≃ n')
   {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
-  (hP : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
   (μ : Measure (((m' × Unit → InfiniteAdeleRing E) × (m' × Unit → 𝔸ᶠ[E])) ⧸
     (FramedHermitianSpace.standard E (m' × Unit)).rationalVectors.range))
   (μ' : Measure (((Unit × n → InfiniteAdeleRing E) × (Unit × n → 𝔸ᶠ[E])) ⧸
@@ -87,17 +83,23 @@ splitting `X` of `T′` split off one isotropic line, let the rank `|n|` of `S` 
 `Γ_{T′} \ G(t′)` have finite measure for `ρ`. Let `θ` be invariant under the rational vectors of
 `Hom(S′, T′)`, and `θ₁` and `θ₀` theta functionals, as in
 `TauCeti.IsotropicSplitting.exists_integral_tsum_radicalThetaTerm_eq_smul_integral`. There is
-`c ≠ 0` such that for every automorphic character `ν` of `U(1)`, every target-bounded plane datum
-and every Levi point `m_A(u, g)` with `u = 1` or `|m| = |n|`, if Tate's integrand of the plane datum
-at `|m| - |n|/2 + 1` is integrable, then the plane constant term at `(u, g)`, for the character
-`ν⁻¹ υ_1^{|n|/2 + 1}`, is `c` times its integral. -/
+`c ≠ 0`, depending only on the measures and the splittings, such that for every automorphic
+character `ν` of `U(1)`, every target-bounded plane datum (for any ring `F`, set of places `P`,
+`h : ReadsAt O P π` and coordinates `σ`) and every Levi point `m_A(u, g)` with `u = 1` or
+`|m| = |n|`, if Tate's integrand of the plane datum at `|m| - |n|/2 + 1` is integrable, then the
+plane constant term at `(u, g)`, for the character `ν⁻¹ υ_1^{|n|/2 + 1}`, is `c` times its integral.
+-/
 theorem exists_planeConstantTerm_eq_smul_integral (hn : Even (Fintype.card n))
     (ρ : Measure (adelicUnitaryGroup E t')) [ρ.IsHaarMeasure]
     [IsFiniteMeasure (T'.rationalPoints.cutoffMeasure ρ)]
     (μ₀ : Measure (adelicUnitaryGroup E t)) [μ₀.IsHaarMeasure]
     (η : Measure (IdeleGroup (𝓞 E) E)) [η.IsHaarMeasure]
     (κ : Measure (adelicUnitaryGroup.maxCompact E t')) [κ.IsHaarMeasure] :
-    ∃ c ≠ (0 : ℝ), ∀ (ν : normOneAutomorphicCharacters E) (y : Matrix b n O) (χ : MulChar O ℂ)
+    ∃ c ≠ (0 : ℝ), ∀ (ν : normOneAutomorphicCharacters E) {F : Type*} [CommRing F]
+      [TopologicalSpace F] [Nontrivial F] {O : Subring F} {P : Set (HeightOneSpectrum (𝓞 E))}
+      {π : 𝔸ᶠ[E] →+* F} (h : ReadsAt O P π)
+      (hP : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0) {b : Type*} [Fintype b]
+      [DecidableEq b] (σ : b ⊕ m' ≃ n') (y : Matrix b n O) (χ : MulChar O ℂ)
       (hχ : IsLocallyConstant χ)
       (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t' s')))
       (g : adelicUnitaryGroup E s) {u : IdeleGroup (𝓞 E) E},
@@ -116,13 +118,13 @@ theorem exists_planeConstantTerm_eq_smul_integral (hn : Even (Fintype.card n))
   obtain ⟨c, hc, h_ct⟩ := A.exists_constantTerm_thetaIntegral_eq_smul_integral X W h₄ h₇ μ μ' hθ hθ₁
     hθ₀ hn ρ μ₀ η κ
   refine ⟨c, hc, ?_⟩
-  intro ν y χ hχ v g u hu a f Θ α hf hΘ
+  intro ν F _ _ _ O P π h hP b _ _ σ y χ hχ v g u hu a f Θ α hf hΘ
   have h_datum : W.localThetaIntegral a h₄ h₇ hθ (T'.rationalPoints.cutoffMeasure ρ) hP h
       (planeRowDatum hA h σ y χ hχ) v =
       (W.pairThetaKernel a a h₄ h₇ hθ).thetaIntegral (T'.rationalPoints.cutoffMeasure ρ) f := by
     rw [localThetaIntegral_def, ← planeDatum_def]
   refine (W.planeConstantTerm_def hA hP h σ y χ hχ v a h₄ h₇ hθ _ _ _).trans
-    ((congrArg (fun F ↦ A.constantTerm (j := Units.mk0 W.j W.j_ne_zero) W.star_j F
+    ((congrArg (fun Ψ ↦ A.constantTerm (j := Units.mk0 W.j W.j_ne_zero) W.star_j Ψ
       (ideleScalar (𝓞 E) E Unit u, g)) h_datum).trans (h_ct ν f g hu hf (fun h' ↦ ?_) hΘ))
   exact hA.radicalThetaTerm_zero_pairWeilRep_adelicLevi_planeDatum_eq_zero h σ y χ hχ W h₄ h₇ μ hθ
     hθ₁ a a hP _ g h' v
