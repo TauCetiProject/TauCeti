@@ -315,6 +315,12 @@ end Transitivity
 
 section Open
 
+/-- A smooth representation of `K.subgroupOf H` is smooth as a representation of `K`. -/
+instance instIsSmoothCompSubgroupOfEquivOfLeSymm
+    (σ : Representation A (K.subgroupOf H) V) [IsSmooth σ] (hKH : K ≤ H) :
+    IsSmooth (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) :=
+  .comp (Subgroup.subgroupOfContinuousMulEquivOfLe hKH).symm.continuous
+
 variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
   {σ : Representation A (K.subgroupOf H) V} (hKH : K ≤ H)
 
@@ -322,12 +328,11 @@ variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
 the identity-coset vector of `w` to the identity-coset vector of `w`. -/
 theorem compactInductionCompactInductionEquiv_compactInductionOfSmooth (hH : IsOpen (H : Set G))
     (hK : IsOpen (K : Set G)) {w : V} (hw : IsOpen (σ.stabilizer w : Set (K.subgroupOf H)))
-    (hw₁ : IsOpen (σ.compactInduction.toRepresentation.stabilizer (compactInductionOfSmooth
-      (Subgroup.subgroupOf_isOpen H K hK) hw) : Set H))
-    (hw₂ : IsOpen (stabilizer (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) w : Set K)) :
+    (hw' : IsOpen (stabilizer (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) w : Set K)) :
     compactInductionCompactInductionEquiv σ hKH (H.isClosed_of_isOpen hH)
-        (compactInductionOfSmooth hH hw₁) =
-      compactInductionOfSmooth hK hw₂ := by
+        (compactInductionOfSmooth hH (IsSmooth.isOpen_stabilizer
+          (compactInductionOfSmooth (Subgroup.subgroupOf_isOpen H K hK) hw))) =
+      compactInductionOfSmooth hK hw' := by
   classical
   refine Subtype.ext (Subtype.ext (funext fun g ↦ ?_))
   rw [compactInductionCompactInductionEquiv_apply_val_val, compactInductionOfSmooth_apply,
@@ -353,22 +358,23 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [Nonarchime
 
 /-- For open subgroups `K ≤ H` and smooth `σ`, transitivity of compact induction sends the
 identity-coset vector of the identity-coset vector of `w` to the identity-coset vector of `w`. This
-is not a simp lemma, because the left side does not determine that `K` is open in `G`. -/
+is not a simp lemma, because the left side contains the openness of `K` in `G` only inside a
+proof. -/
 theorem compactInductionCompactInductionEquiv_compactInductionUnit
-    (hH : IsOpen (H : Set G)) (hK : IsOpen (K : Set G)) (hK' : IsOpen (K.subgroupOf H : Set H))
-    [IsSmooth (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)] (w : V) :
+    (hH : IsOpen (H : Set G)) (hK : IsOpen (K : Set G)) (w : V) :
     compactInductionCompactInductionEquiv σ hKH (H.isClosed_of_isOpen hH)
-        (compactInductionUnit hH (compactInductionUnit hK' w)) = compactInductionUnit hK w := by
-  rw [compactInductionUnit_apply hK' w (IsSmooth.isOpen_stabilizer w),
+        (compactInductionUnit hH (compactInductionUnit (Subgroup.subgroupOf_isOpen H K hK) w)) =
+      compactInductionUnit hK w := by
+  rw [compactInductionUnit_apply (Subgroup.subgroupOf_isOpen H K hK) w
+      (IsSmooth.isOpen_stabilizer w),
     compactInductionUnit_apply hH _ (IsSmooth.isOpen_stabilizer _),
     compactInductionUnit_apply hK w (IsSmooth.isOpen_stabilizer w)]
-  exact compactInductionCompactInductionEquiv_compactInductionOfSmooth hKH hH hK _ _ _
+  exact compactInductionCompactInductionEquiv_compactInductionOfSmooth hKH hH hK _ _
 
 /-- For open subgroups `K ≤ H`, transitivity of compact induction corresponds to the map `Φ` from
 iterated algebraic induction to algebraic induction that sends `⟦1 ⊗ ⟦k ⊗ w⟧⟧` to `⟦k ⊗ w⟧`. -/
 private theorem compactInductionToInd_compactInductionCompactInductionEquiv
-    (hH : IsOpen (H : Set G)) (hK : IsOpen (K : Set G)) (hK' : IsOpen (K.subgroupOf H : Set H))
-    [IsSmooth (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)]
+    (hH : IsOpen (H : Set G)) (hK : IsOpen (K : Set G))
     (Φ : ((σ.ind (K.subgroupOf H).subtype).ind H.subtype).IntertwiningMap
       (ind K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)))
     (hΦ : ∀ (k : H) (w : V), Φ (IndV.mk H.subtype _ 1 (IndV.mk (K.subgroupOf H).subtype σ k w)) =
@@ -376,8 +382,10 @@ private theorem compactInductionToInd_compactInductionCompactInductionEquiv
     (F : σ.compactInduction.toRepresentation.compactInduction.toSubmodule) :
     compactInductionToInd hK
         (compactInductionCompactInductionEquiv σ hKH (H.isClosed_of_isOpen hH) F) =
-      Φ (IntertwiningMap.ind H.subtype (compactInductionToInd (σ := σ) hK')
+      Φ (IntertwiningMap.ind H.subtype (compactInductionToInd (σ := σ)
+        (Subgroup.subgroupOf_isOpen H K hK))
         (compactInductionToInd (V := σ.compactInduction.toSubmodule) hH F)) := by
+  have hK' := Subgroup.subgroupOf_isOpen H K hK
   let E := compactInductionCompactInductionEquiv σ hKH (H.isClosed_of_isOpen hH)
   let L := (compactInductionToInd hK).comp E.toIntertwiningMap
   let R := Φ.comp (((compactInductionToInd (σ := σ) hK').ind H.subtype).comp
@@ -394,7 +402,7 @@ private theorem compactInductionToInd_compactInductionCompactInductionEquiv
     have h₂ : L (compactInductionUnit hH (compactInductionUnit hK' w)) =
         IndV.mk K.subtype _ 1 w :=
       (congrArg (compactInductionToInd hK)
-        (compactInductionCompactInductionEquiv_compactInductionUnit hKH hH hK hK' w)).trans
+        (compactInductionCompactInductionEquiv_compactInductionUnit hKH hH hK w)).trans
         (compactInductionToInd_compactInductionUnit hK w)
     rw [(compactInductionUnit hH).isIntertwining]
     refine (IntertwiningMap.isIntertwining _ _ L (k : G) _).trans ?_
@@ -485,11 +493,8 @@ theorem compactInductionToInd_cIndCompCIndIso_hom_app (h : K ≤ H) (hH : IsOpen
         (((cIndCompCIndIso.{u, v, max u w} A h (H.isClosed_of_isOpen hH)).hom.app W).hom.hom F) =
       ((Rep.indFunctorSubgroupOfIso.{u, v, w} h).hom.app W.obj).hom
         ((compactInductionToInd (σ := W.obj.ρ) (hK.preimage continuous_subtypeVal)).ind H.subtype
-          (compactInductionToInd hH F)) := by
-  have : IsSmooth (W.obj.ρ.comp (subgroupOfEquivOfLe h).symm.toMonoidHom) :=
-    .comp (Subgroup.subgroupOfContinuousMulEquivOfLe h).symm.continuous
-  exact compactInductionToInd_compactInductionCompactInductionEquiv h hH hK
-    (Subgroup.subgroupOf_isOpen H K hK)
+          (compactInductionToInd hH F)) :=
+  compactInductionToInd_compactInductionCompactInductionEquiv h hH hK
     ((Rep.indFunctorSubgroupOfIso.{u, v, w} h).hom.app W.obj).hom
     (fun k w ↦ (Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk h W.obj k 1 w).trans
       (by rw [mul_one])) F
