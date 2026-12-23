@@ -32,8 +32,9 @@ the corresponding dimension identity.
   vanishes exactly on derivations annihilating the kernel Hopf ideal.
 * `TauCeti.CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal`: the closed-subgroup Lie algebra cut out by
   the kernel Hopf ideal is the kernel of the differential.
-* `CommHopfAlgCat.Hom.lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso`: a section of a
-  homomorphism splits the Lie algebra into the kernel and the image of the section.
+* `CommHopfAlgCat.Hom.lieSubalgebra_kernelHopfIdeal_sup_eq_top_of_isIso`: if a closed
+  subgroup maps isomorphically to the target of a homomorphism, the Lie algebra is spanned by those
+  of the kernel and of that subgroup.
 * `TauCeti.CommHopfAlgCat.kernelLieEquiv`: the Lie algebra of the scheme-theoretic kernel is
   canonically Lie-equivalent to the kernel of the differential.
 * `TauCeti.CommHopfAlgCat.finrank_kernelLie`: the resulting equality of Lie algebra dimensions over

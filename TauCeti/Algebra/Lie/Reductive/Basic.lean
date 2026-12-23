@@ -151,8 +151,9 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
   kernel the centre (`TauCeti.ker_derivedSeriesProj`).
 * `TauCeti.isSemisimple_ad_derivedSeriesProj`: this projection preserves `ad`-semisimplicity.
 * `TauCeti.isLieAbelian_comap_derivedSeriesProj` and
-  `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: for a Cartan subalgebra `H` of `[L, L]`,
-  its preimage `z(L) ⊕ H` under the projection is an abelian Cartan subalgebra of `L`.
+  `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: the preimage `z(L) ⊕ H` under the
+  projection of a subalgebra `H` of `[L, L]` is abelian if `H` is, and is a Cartan subalgebra of
+  `L` if `H` is one of `[L, L]`.
 
 ## References
 
@@ -639,9 +640,9 @@ theorem isSemisimple_ad_derivedSeriesProj {t : L} (ht : (ad K L t).IsSemisimple)
     (LinearMap.ext fun x ↦ ?_)
   simp [LieHom.map_lie]
 
-/-- **`z(L) ⊕ H` is abelian** for every Cartan subalgebra `H` of the derived ideal `[L, L]`. -/
+/-- **`z(L) ⊕ H` is abelian** for every abelian subalgebra `H` of the derived ideal `[L, L]`. -/
 instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))
-    [H.IsCartanSubalgebra] : IsLieAbelian (H.comap (derivedSeriesProj K L)) where
+    [IsLieAbelian H] : IsLieAbelian (H.comap (derivedSeriesProj K L)) where
   trivial x y := by
     -- A bracket lies in `[L, L]`, where the projection is the identity, so a bracket in
     -- `z(L) ⊕ H` is the bracket of the projections, which vanishes since `H` is abelian.
@@ -650,6 +651,7 @@ instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSerie
     have hxy := derivedSeriesProj_derivedSeries K L ⟨_, lie_mem_derivedSeries_one (x : L) y⟩
     rw [LieHom.map_lie, hH] at hxy
     ext
+    rw [LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero]
     exact (congrArg Subtype.val hxy).symm
 
 /-- **`z(L) ⊕ H` is a Cartan subalgebra of `L`** for every Cartan subalgebra `H` of the derived

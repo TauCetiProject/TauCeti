@@ -176,7 +176,7 @@ theorem mem_lieSubalgebra_of_isSemisimple_differential (T : SplitMaximalTorus k 
   have hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J) :=
     torusCommHopfAlgProperty_quotient_identityComponent (G := G)
       (groupLikeSpanned_quotient_map_diagonalTorus G φ hφ)
-  have hTJ := ((HopfIdeal.isMaximalTorus_iff _ _ _).mp T.isMaximalTorus).2 J hJ hJT
+  have hTJ := ((HopfIdeal.isMaximalTorus_iff _ _ _).mp T.isMaximalTorus_definingIdeal).2 J hJ hJT
   rw [← HopfIdeal.lieSubalgebra_identityComponent (H := G) I] at hdI
   exact HopfIdeal.lieSubalgebra_antitone hTJ hdI
 

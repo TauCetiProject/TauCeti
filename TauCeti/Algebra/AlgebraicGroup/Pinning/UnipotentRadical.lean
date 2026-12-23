@@ -145,7 +145,7 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
     rw [lieSubalgebra_definingIdeal, LieHom.mem_range]
     exact ⟨e, derivationCompLieHom_apply _ _⟩
   have hsup := HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-    (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus hBT
+    (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT
   -- Write the root vector as `n + t`; then `α(τ) • x = [τ, n]` since the torus is abelian.
   obtain ⟨n, hn, t, ht, hnt⟩ := Submodule.mem_sup.mp (hsup.ge (hαB x hx))
   rw [← hnt, lie_add, T.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal hτ ht, add_zero, hnt] at hbr
@@ -189,7 +189,7 @@ theorem lieSubalgebra_unipotentRadical
       (splitTorusCommHopfAlgProperty.groupLikeSpanned k _ T.splitTorus_quotient)).eq_bot]
     exact bot_le
   · rw [HopfIdeal.IsMaximalTorus.lieSubalgebra_unipotentRadical_sup_eq_lieSubalgebra
-      (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus hBT,
+      (G := FiniteTypeCommHopfAlgCat.of k H) T.isMaximalTorus_definingIdeal hBT,
       T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT, sup_comm]
 
 end SplitMaximalTorus
@@ -206,7 +206,8 @@ omit [IsAlgClosed k] in
 theorem isMaximalTorus_map_torus (P : Pinning k H r) :
     HopfIdeal.IsMaximalTorus k (CommHopfAlgCat.quotient H P.borel)
       (P.torus.definingIdeal.map (CommHopfAlgCat.mkQuotient H P.borel).hom) :=
-  HopfIdeal.IsMaximalTorus.map_of_le (H := of k H) P.torus.isMaximalTorus P.borel_le_torus
+  HopfIdeal.IsMaximalTorus.map_of_le (H := of k H) P.torus.isMaximalTorus_definingIdeal
+    P.borel_le_torus
 
 omit [IsAlgClosed k] in
 private theorem isBorelCandidate_borel (P : Pinning k H r) :

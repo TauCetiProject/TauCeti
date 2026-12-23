@@ -97,8 +97,8 @@ theorem _root_.LieSubalgebra.finrank_le_one_of_forall_exists_lie_eq_smul
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro w hw
     have hwc : (w : L) ∈ center K L := by
-      rw [← ker_derivedSeriesProj, LieHom.mem_ker]
-      exact hw
+      rwa [← ker_derivedSeriesProj, LieHom.mem_ker, ← LieHom.coe_toLinearMap, ← W.subtype_apply,
+        ← LinearMap.comp_apply]
     have h := hta w w.property
     rw [(LieModule.mem_maxTrivSubmodule K L L _).1 hwc] at h
     exact Subtype.ext ((smul_eq_zero.mp h.symm).resolve_left ha)
@@ -112,13 +112,11 @@ theorem _root_.LieSubalgebra.finrank_le_one_of_forall_exists_lie_eq_smul
     have := congrArg (derivedSeriesProj K L) (hμ h w w.property)
     rwa [LieHom.map_lie, derivedSeriesProj_derivedSeries, map_smul] at this
   let α : Weight K H (derivedSeries K L 1) := ⟨μ, fun h ↦ hw <| hp <| by
-    have := hmem w
-    rw [rootSpace, h] at this
-    rw [map_zero]
-    exact this⟩
+    rw [map_zero, ← LieSubmodule.mem_bot (R := K) (L := H), ← h]
+    exact hmem w⟩
   have hα : α.IsNonZero := by
     intro h0
-    have h1 : μ ⟨derivedSeriesProj K L t, ht⟩ = 0 := congrFun h0 _
+    have h1 : μ ⟨derivedSeriesProj K L t, ht⟩ = 0 := congrFun h0.eq _
     have h2 := hμ ⟨derivedSeriesProj K L t, ht⟩ w w.property
     have h3 : ⁅t, (w : L)⁆ = ⁅((derivedSeriesProj K L t : derivedSeries K L 1) : L), (w : L)⁆ := by
       conv_lhs => rw [← centerDerivedEquiv_fst_add_derivedSeriesProj K L t]
@@ -130,6 +128,6 @@ theorem _root_.LieSubalgebra.finrank_le_one_of_forall_exists_lie_eq_smul
   rw [← IsKilling.finrank_rootSpace_eq_one α hα]
   exact LinearMap.finrank_le_finrank_of_injective
     (f := p.codRestrict (rootSpace H α).toSubmodule hmem)
-    fun a b hab ↦ hp (congrArg Subtype.val hab)
+    ((LinearMap.injective_codRestrict_iff _).mpr hp)
 
 end TauCeti
