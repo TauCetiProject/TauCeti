@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Rep.Iso
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import Mathlib.RingTheory.Flat.CategoryTheory
+public import TauCeti.RepresentationTheory.Regular
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.RepresentationTheory.Rep.Free
 
@@ -28,8 +29,7 @@ inputs needed to tensor a projective resolution of the trivial representation wi
 
 ## Main definitions
 
-* `Representation.leftRegularTensorEquiv`, `Rep.leftRegularTensorIso`: the isomorphism
-  `k[G] ⊗ A ≅ k[G] ⊗ A₀`.
+* `Rep.leftRegularTensorIso`: the isomorphism `k[G] ⊗ A ≅ k[G] ⊗ A₀`.
 * `Rep.diagonalSuccIsoLeftRegularTensor`: the isomorphism `k[G^{n+1}] ≅ k[G] ⊗ k[Gⁿ]` of
   representations with the diagonal actions.
 
@@ -56,75 +56,28 @@ open scoped TensorProduct MonoidAlgebra
 
 universe u
 
-namespace Representation
-
-variable {k G V : Type u} [CommRing k] [AddCommGroup V] [Module k V]
-
-section Twist
-
-/-- The `k`-linear map `k[G] ⊗ V → k[G] ⊗ V` sending `g ⊗ v` to `g ⊗ φ g v`. -/
-private noncomputable def twistTensor (φ : G → V →ₗ[k] V) : k[G] ⊗[k] V →ₗ[k] k[G] ⊗[k] V :=
-  TensorProduct.lift <| Finsupp.linearCombination k
-      (fun g ↦ TensorProduct.mk k k[G] V (MonoidAlgebra.single g 1) ∘ₗ φ g) ∘ₗ
-    (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
-
-private theorem twistTensor_single_tmul (φ : G → V →ₗ[k] V) (g : G) (r : k) (v : V) :
-    twistTensor φ (MonoidAlgebra.single g r ⊗ₜ v) = MonoidAlgebra.single g r ⊗ₜ φ g v := by
-  simp [twistTensor, TensorProduct.smul_tmul']
-
-private theorem twistTensor_comp_twistTensor {φ ψ : G → V →ₗ[k] V}
-    (h : ∀ g v, φ g (ψ g v) = v) : twistTensor φ ∘ₗ twistTensor ψ = .id := by
-  ext g v
-  simp [twistTensor_single_tmul, h]
-
-end Twist
-
-variable [Group G] (ρ : Representation k G V)
-
-/-- **Untwisting a tensor product with the regular representation.** The equivalence
-`k[G] ⊗ V ≃ k[G] ⊗ V₀`, `g ⊗ v ↦ g ⊗ ρ(g⁻¹) v`, where `V₀` is `V` with the trivial action. -/
-noncomputable def leftRegularTensorEquiv :
-    ((leftRegular k G).tprod ρ).Equiv ((leftRegular k G).tprod (trivial k G V)) :=
-  .mk (.ofLinearMap (twistTensor fun g ↦ ρ g⁻¹) (twistTensor fun g ↦ ρ g)
-    (twistTensor_comp_twistTensor fun g ↦ ρ.inv_self_apply g)
-    (twistTensor_comp_twistTensor fun g ↦ ρ.self_inv_apply g))
-    fun g ↦ by
-      ext h v
-      simp [twistTensor_single_tmul, ofMulAction_single, mul_inv_rev]
-
-@[simp]
-theorem leftRegularTensorEquiv_apply_single_tmul (g : G) (r : k) (v : V) :
-    leftRegularTensorEquiv ρ (MonoidAlgebra.single g r ⊗ₜ v) =
-      MonoidAlgebra.single g r ⊗ₜ ρ g⁻¹ v :=
-  twistTensor_single_tmul _ g r v
-
-@[simp]
-theorem leftRegularTensorEquiv_symm_apply_single_tmul (g : G) (r : k) (v : V) :
-    (leftRegularTensorEquiv ρ).symm (MonoidAlgebra.single g r ⊗ₜ v) =
-      MonoidAlgebra.single g r ⊗ₜ ρ g v :=
-  twistTensor_single_tmul _ g r v
-
-end Representation
-
 namespace Rep
 
 variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G)
 
 /-- **Untwisting a tensor product with the regular representation.** The isomorphism
 `k[G] ⊗ A ≅ k[G] ⊗ A₀`, `g ⊗ a ↦ g ⊗ g⁻¹ a`, where `A₀` is the underlying module of `A` with the
-trivial action (`Representation.leftRegularTensorEquiv`). This is the linear form of
+trivial action (`Representation.leftRegularTensorEquivTrivial`). This is the linear form of
 `Action.leftRegularTensorIso`. -/
 noncomputable abbrev leftRegularTensorIso :
     leftRegular k G ⊗ A ≅ leftRegular k G ⊗ trivial k G A.V :=
-  mkIso A.ρ.leftRegularTensorEquiv
+  mkIso A.ρ.leftRegularTensorEquivTrivial
 
 variable (k G) in
 /-- The isomorphism `k[G^{n+1}] ≅ k[G] ⊗ k[Gⁿ]` of representations, where `G` acts diagonally on
-both sides, obtained from `Rep.diagonalSuccIsoTensorTrivial` by untwisting
-(`Rep.leftRegularTensorIso`). This is the linear form of `Action.diagonalSucc`. -/
+both sides, sending `(g₀, g₁, ..., gₙ)` to `g₀ ⊗ (g₁, ..., gₙ)`. It is the linearization of
+`Action.diagonalSuccIsoTensorDiagonal`. -/
 noncomputable abbrev diagonalSuccIsoLeftRegularTensor (n : ℕ) :
     diagonal k G (n + 1) ≅ leftRegular k G ⊗ diagonal k G n :=
-  diagonalSuccIsoTensorTrivial k G n ≪≫ (leftRegularTensorIso (diagonal k G n)).symm
+  linearizationOfMulActionIso k G (Fin (n + 1) → G) ≪≫
+    (linearization k G).mapIso (Action.diagonalSuccIsoTensorDiagonal G n) ≪≫
+    (Functor.Monoidal.μIso (linearization k G) _ _).symm ≪≫
+    tensorIso (linearizationOfMulActionIso k G G) (linearizationOfMulActionIso k G (Fin n → G))
 
 /-! ### Projectivity -/
 
