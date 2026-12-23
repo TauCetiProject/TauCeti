@@ -75,7 +75,7 @@ locally compact space: `(t, x) ↦ γ t x`, whose total map has the continuous i
 def ofPathHomeomorph {f : X ≃ₜ X} (γ : Path 1 f) : AmbientIsotopy X :=
   ofContinuousFamily (fun t ↦ γ t) ((γ.continuous.comp continuous_fst).eval continuous_snd)
     ((continuous_homeomorph_symm.comp (γ.continuous.comp continuous_fst)).eval continuous_snd)
-    (by simp; rfl)
+    (Homeomorph.ext fun y ↦ by simp)
 
 @[simp]
 theorem ofPathHomeomorph_apply {f : X ≃ₜ X} (γ : Path 1 f) (p : I × X) :

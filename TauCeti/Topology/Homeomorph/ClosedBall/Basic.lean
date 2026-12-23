@@ -35,20 +35,21 @@ namespace Homeomorph
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private def ballExtension (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1) (x : E) : E :=
-  (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
+  (f (radialRetractionToClosedBall zero_le_one x) : E) +
     (x - radialRetraction 1 x)
 
 private theorem ballExtension_coe (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
     (x : closedBall (0 : E) 1) : ballExtension f x = f x := by
   have h : radialRetraction 1 (x : E) = x :=
     radialRetraction_of_norm_le (mem_closedBall_zero_iff.mp x.property)
-  simp [ballExtension, h]
+  simp [ballExtension, radialRetractionToClosedBall_of_norm_le zero_le_one
+    (mem_closedBall_zero_iff.mp x.property), h]
 
 private theorem ballExtension_of_one_le (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
     (hf : ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → f x = x)
     {x : E} (hx : 1 ≤ ‖x‖) : ballExtension f x = x := by
-  have hr : ‖radialRetraction 1 x‖ = 1 := by
-    rw [norm_radialRetraction zero_le_one, min_eq_right hx]
+  have hr : ‖(radialRetractionToClosedBall zero_le_one x : E)‖ = 1 := by
+    rw [coe_radialRetractionToClosedBall, norm_radialRetraction zero_le_one, min_eq_right hx]
   rw [ballExtension, hf _ hr]
   simp
 
@@ -74,11 +75,13 @@ def extendClosedBall (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
   right_inv := ballExtension_inverse f.symm (fun x hx => by rw [f.symm_apply_eq, hf x hx])
   continuous_toFun := by
     have hr := (lipschitzWith_radialRetraction (E := E) zero_le_one).continuous
-    exact (continuous_subtypeVal.comp (f.continuous.comp (hr.subtype_mk _))).add
+    exact (continuous_subtypeVal.comp (f.continuous.comp
+      (continuous_radialRetractionToClosedBall (E := E) zero_le_one))).add
       (continuous_id.sub hr)
   continuous_invFun := by
     have hr := (lipschitzWith_radialRetraction (E := E) zero_le_one).continuous
-    exact (continuous_subtypeVal.comp (f.symm.continuous.comp (hr.subtype_mk _))).add
+    exact (continuous_subtypeVal.comp (f.symm.continuous.comp
+      (continuous_radialRetractionToClosedBall (E := E) zero_le_one))).add
       (continuous_id.sub hr)
 
 variable (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
@@ -129,7 +132,7 @@ theorem extendClosedBall_apply
     (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
     (hf : ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → f x = x) (x : E) :
     f.extendClosedBall hf x =
-      (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
+      (f (radialRetractionToClosedBall zero_le_one x) : E) +
         (x - radialRetraction 1 x) :=
   (rfl)
 
@@ -144,11 +147,10 @@ theorem continuous_extendClosedBall
     Continuous fun p : T × E => (f p.1).extendClosedBall (hf p.1) p.2 := by
   have hr : Continuous fun p : T × E => radialRetraction 1 p.2 :=
     (lipschitzWith_radialRetraction (E := E) zero_le_one).continuous.comp continuous_snd
-  have hrB : Continuous fun p : T × E =>
-      (⟨radialRetraction 1 p.2, radialRetraction_mem_closedBall zero_le_one p.2⟩ :
-        closedBall (0 : E) 1) := hr.subtype_mk _
   simpa only [extendClosedBall_apply, Function.comp_def] using
-    (continuous_subtypeVal.comp (h.comp (continuous_fst.prodMk hrB))).fun_add
+    (continuous_subtypeVal.comp (h.comp (continuous_fst.prodMk
+      ((continuous_radialRetractionToClosedBall (E := E) zero_le_one).comp
+        continuous_snd)))).fun_add
       (continuous_snd.fun_sub hr)
 
 end Homeomorph
