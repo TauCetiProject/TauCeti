@@ -18,8 +18,9 @@ resolution `CategoryTheory.ProjectiveResolution.truncate` of `K`. This file reco
 finiteness and minimality pass to the syzygy:
 
 * if the terms of `P` are finite modules, so are `M`, `K` and the terms of the syzygy resolution;
-* if `P` is minimal, so is the syzygy resolution, and `K` lies in the Jacobson radical times
-  `P₀`, since it is the image of the first differential `P₁ ⟶ P₀`.
+* if `P` is minimal, then `K` lies in the Jacobson radical times `P₀`, since it is the image of
+  the first differential `P₁ ⟶ P₀`. The syzygy resolution is then minimal as well, by
+  `HomologicalComplex.IsMinimal.truncate_obj`, since its complex is the truncation of that of `P`.
 
 Iterating this passes from `M` to its higher syzygies, as in the proof that minimal resolutions
 over a hypersurface become periodic.
@@ -59,11 +60,6 @@ instance finite_kernel [Module.Finite R (P.complex.X 1)] :
     inferInstanceAs (Module.Finite R (P.complex.X 1))
   Module.Finite.of_surjective (P.truncate.π.f 0).hom
     ((ModuleCat.epi_iff_surjective _).1 inferInstance)
-
-/-- The syzygy resolution of a minimal resolution is minimal. -/
-theorem isMinimal_truncate_complex (hP : P.complex.IsMinimal) : P.truncate.complex.IsMinimal := by
-  rw [truncate_complex]
-  exact hP.truncate_obj
 
 /-- In a minimal resolution, the first syzygy lies in the Jacobson radical times `P₀`. -/
 theorem range_kernel_ι_le_jacobson_smul (hP : P.complex.IsMinimal) :

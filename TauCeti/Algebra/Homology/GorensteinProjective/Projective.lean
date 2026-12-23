@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.GorensteinProjective.Presentation
 public import TauCeti.Algebra.Homology.TotallyAcyclic.Projective
 public import Mathlib.LinearAlgebra.Unimodular
-public import Mathlib.RingTheory.Jacobson.Radical
 public import TauCeti.LinearAlgebra.Unimodular
 
 /-!
@@ -23,11 +22,12 @@ exact sequences with Gorenstein-projective quotient.
 No noetherian or self-injectivity hypothesis is required, and the ring and module universes are
 independent. Taking the ring to be `Rᵐᵒᵖ` gives the result for right `R`-modules.
 
-Over a nontrivial commutative ring, if the kernel of such a sequence of modules in the universe of
-the ring lies in the Jacobson radical times the middle term, as for the first syzygy in a minimal
-resolution, then the kernel has no unimodular element, that is, no nonzero free direct summand
-(`TauCeti.IsGorensteinProjective.not_isUnimodular_of_range_le_jacobson_smul`): a functional taking
-the value `1` would extend to the middle term and take a value in the radical there.
+Over a commutative ring, if the kernel of such a sequence of modules in the universe of the ring
+lies in `I` times the middle term for a proper ideal `I`, as for the first syzygy in a minimal
+resolution with `I` the Jacobson radical, then the kernel has no unimodular element, that is, no
+nonzero free direct summand
+(`TauCeti.IsGorensteinProjective.not_isUnimodular_of_range_le_smul_top`): a functional taking
+the value `1` would extend to the middle term and take a value in `I` there.
 
 ## References
 
@@ -91,22 +91,21 @@ theorem IsGorensteinProjective.exists_extend
   rw [← Category.assoc, pushout.condition, Category.assoc]
   simpa using congrArg (f ≫ ·) s.f_r
 
-/-- If `0 ⟶ K ⟶ F ⟶ N ⟶ 0` is short exact with `N` Gorenstein-projective and `K` contained in the
-Jacobson radical times `F`, then no element of `K` is unimodular: `K` has no nonzero free direct
-summand. -/
-theorem IsGorensteinProjective.not_isUnimodular_of_range_le_jacobson_smul {R : Type u}
-    [CommRing R] [Nontrivial R] {S : ShortComplex (ModuleCat.{u} R)}
-    (hN : IsGorensteinProjective R S.X₃) (hS : S.ShortExact)
-    (hf : LinearMap.range S.f.hom ≤ Ring.jacobson R • ⊤) (x : S.X₁) :
+/-- If `0 ⟶ K ⟶ F ⟶ N ⟶ 0` is short exact with `N` Gorenstein-projective and `K` contained in
+`I • F` for a proper ideal `I` (for instance the Jacobson radical of a nontrivial ring), then no
+element of `K` is unimodular: `K` has no nonzero free direct summand. -/
+theorem IsGorensteinProjective.not_isUnimodular_of_range_le_smul_top {R : Type u}
+    [CommRing R] {S : ShortComplex (ModuleCat.{u} R)}
+    (hN : IsGorensteinProjective R S.X₃) (hS : S.ShortExact) {I : Ideal R} (hI : I ≠ ⊤)
+    (hf : LinearMap.range S.f.hom ≤ I • ⊤) (x : S.X₁) :
     ¬ Module.IsUnimodular R x := by
   intro hx
   obtain ⟨φ, hφ⟩ := Module.isUnimodular_iff.1 hx
-  -- Extend the functional `φ` to `F`; its value at `x ∈ J F` then lies in `J`.
+  -- Extend the functional `φ` to `F`; its value at `x ∈ I F` then lies in `I`.
   obtain ⟨g, hg⟩ := hN.exists_extend hS (ModuleCat.of R R) (ModuleCat.ofHom φ)
   have h1 : g.hom (S.f.hom x) = 1 := by
     rw [← hφ]
     exact congrArg (fun k ↦ k.hom x) hg
-  exact (Module.isUnimodular_of_apply_eq_one (f := g.hom) h1).notMem_smul_top
-    (Ring.jacobson_lt_top (R := R)).ne (hf ⟨x, rfl⟩)
+  exact (Module.isUnimodular_of_apply_eq_one (f := g.hom) h1).notMem_smul_top hI (hf ⟨x, rfl⟩)
 
 end TauCeti

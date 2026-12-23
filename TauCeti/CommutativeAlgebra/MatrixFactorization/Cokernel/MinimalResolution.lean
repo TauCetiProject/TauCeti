@@ -30,7 +30,7 @@ matrix factorization of `w`.
   reduced matrix factorization, so by the uniqueness of minimal resolutions every minimal
   resolution of it is isomorphic to the two-periodic resolution of that factorization
   (`exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodular`, in the namespace
-  `TauCeti.MatrixFactorization`).
+  `CategoryTheory.ProjectiveResolution`).
 * **Syzygies.** In a minimal resolution `P` of `M`, the first syzygy `K = ker (P₀ → M)` satisfies
   `depth K ≥ min (depth P₀) (depth M + 1)` by the depth lemma, and `dim R ≤ depth P₀`; so
   `dim R ≤ depth M + p + 1` gives `dim R ≤ depth K + p`. If `M` is maximal Cohen–Macaulay, hence
@@ -41,7 +41,7 @@ matrix factorization of `w`.
 
 ## Main results
 
-* `TauCeti.MatrixFactorization.exists_isReduced_nonempty_truncate_iterate_iso`: **Eisenbud's
+* `CategoryTheory.ProjectiveResolution.exists_isReduced_nonempty_truncate_iterate_iso`: **Eisenbud's
   periodicity.** If `dim R ≤ depth M + p`, then after dropping its first `p + 1` terms a minimal
   resolution of `M` by finite modules is the two-periodic resolution of a reduced matrix
   factorization of `w`.
@@ -106,11 +106,17 @@ theorem IsReduced.isMinimal_quotientCokernelProjectiveResolution_complex
 
 end IsLocalRing
 
+end TauCeti.MatrixFactorization
+
 /-! ### Minimal resolutions over a hypersurface in a regular local ring -/
 
-variable [IsRegularLocalRing S] [IsLocalRing (S ⧸ Ideal.span {w})]
-  {M : ModuleCat.{u} (S ⧸ Ideal.span {w})} (P : ProjectiveResolution M)
-  [∀ i, Module.Finite (S ⧸ Ideal.span {w}) (P.complex.X i)]
+namespace CategoryTheory.ProjectiveResolution
+
+open TauCeti TauCeti.MatrixFactorization
+
+variable {S : Type u} [CommRing S] [IsRegularLocalRing S] {w : S}
+  [IsLocalRing (S ⧸ Ideal.span {w})] {M : ModuleCat.{u} (S ⧸ Ideal.span {w})}
+  (P : ProjectiveResolution M) [∀ i, Module.Finite (S ⧸ Ideal.span {w}) (P.complex.X i)]
 
 /-- **Minimal resolutions of maximal Cohen–Macaulay modules without free summands.** Let `S` be a
 regular local ring and `w` a non-zero-divisor with `R = S/(w)` local. If an `R`-module `M` is
@@ -177,30 +183,20 @@ theorem exists_isReduced_nonempty_truncate_iterate_iso (hP : P.complex.IsMinimal
     rw [Nat.cast_zero, add_zero] at hK
     have hfree (x : ↑(kernel (P.π.f 0))) : ¬ Module.IsUnimodular (S ⧸ Ideal.span {w}) x :=
       ((isGorensteinProjective_quotient_iff_ringKrullDim_le_depth hw M).2 hM)
-        |>.not_isUnimodular_of_range_le_jacobson_smul
-          (kernelSequence_shortExact (P.π.f 0))
+        |>.not_isUnimodular_of_range_le_smul_top
+          (kernelSequence_shortExact (P.π.f 0)) (Ring.jacobson_lt_top _).ne
           (P.range_kernel_ι_le_jacobson_smul hP) x
     obtain ⟨X, hX, ⟨e⟩⟩ :=
-      exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodular
-        P.truncate (P.isMinimal_truncate_complex hP) hw hK hfree
+      P.truncate.exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodular
+        hP.truncate_obj hw hK hfree
     exact ⟨X, hX, ⟨eqToIso (by rw [zero_add, Function.iterate_one,
       ProjectiveResolution.truncate_complex]) ≪≫ e⟩⟩
   | succ p ih =>
     -- Pass to the first syzygy, whose depth bound needs one step fewer.
-    obtain ⟨X, hX, ⟨e⟩⟩ := ih P.truncate (P.isMinimal_truncate_complex hP)
+    obtain ⟨X, hX, ⟨e⟩⟩ := ih P.truncate hP.truncate_obj
       (ringKrullDim_le_depth_kernel P hw (by simpa using hM))
     exact ⟨X, hX, ⟨eqToIso (by rw [Function.iterate_succ_apply,
       ProjectiveResolution.truncate_complex]) ≪≫ e⟩⟩
-
-end TauCeti.MatrixFactorization
-
-namespace CategoryTheory.ProjectiveResolution
-
-open TauCeti TauCeti.MatrixFactorization
-
-variable {S : Type u} [CommRing S] [IsRegularLocalRing S] {w : S}
-  [IsLocalRing (S ⧸ Ideal.span {w})] {M : ModuleCat.{u} (S ⧸ Ideal.span {w})}
-  (P : ProjectiveResolution M) [∀ i, Module.Finite (S ⧸ Ideal.span {w}) (P.complex.X i)]
 
 /-- **Eventual two-periodicity with Eisenbud's bound.** Over `R = S/(w)`, for `S` regular local
 and `w` a non-zero-divisor with `R` local, a minimal projective resolution by finite modules of a
@@ -209,7 +205,7 @@ theorem hasPeriodicTail_of_ringKrullDim_le_depth_add (hP : P.complex.IsMinimal)
     (hw : w ∈ nonZeroDivisors S) (p : ℕ)
     (hM : ringKrullDim (S ⧸ Ideal.span {w}) ≤ ((depth M + p : ℕ∞) : WithBot ℕ∞)) :
     P.complex.HasPeriodicTail 2 (p + 1) := by
-  obtain ⟨X, -, ⟨e⟩⟩ := exists_isReduced_nonempty_truncate_iterate_iso P hP hw p hM
+  obtain ⟨X, -, ⟨e⟩⟩ := P.exists_isReduced_nonempty_truncate_iterate_iso hP hw p hM
   exact .of_iso_resolutionComplex two_pos e
 
 /-- **Eventual two-periodicity.** Over `R = S/(w)`, for `S` regular local and `w` a
@@ -231,7 +227,7 @@ theorem hasPeriodicTail_zero_of_forall_not_isUnimodular (hP : P.complex.IsMinima
     (hfree : ∀ m : M, ¬ Module.IsUnimodular (S ⧸ Ideal.span {w}) m) :
     P.complex.HasPeriodicTail 2 0 := by
   obtain ⟨X, -, ⟨e⟩⟩ :=
-    exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodular P hP hw hM hfree
+    P.exists_isReduced_nonempty_iso_resolutionComplex_of_forall_not_isUnimodular hP hw hM hfree
   exact .of_iso_resolutionComplex two_pos e
 
 end CategoryTheory.ProjectiveResolution
