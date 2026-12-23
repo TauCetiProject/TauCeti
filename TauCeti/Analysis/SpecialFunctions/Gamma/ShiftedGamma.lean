@@ -201,8 +201,7 @@ theorem meromorphicOrderAt_hodgeGammaFactor (factors : List (ShiftedGamma × ℕ
   have hm (g : ShiftedGamma) (x : ℂ) : MeromorphicAt g.eval x := g.meromorphic_eval x
   have hp (g : ShiftedGamma × ℕ) : meromorphicOrderAt (fun s ↦ g.1.eval s ^ g.2) (m : ℂ) =
       ((-(g.1.poleOrder m * g.2 : ℕ) : ℤ) : WithTop ℤ) := by
-    change meromorphicOrderAt (g.1.eval ^ g.2) _ = _
-    rw [meromorphicOrderAt_pow (hm _ _), ShiftedGamma.meromorphicOrderAt_eval]
+    rw [fun_meromorphicOrderAt_pow (hm g.1 _), ShiftedGamma.meromorphicOrderAt_eval]
     norm_cast
     push_cast
     ring
