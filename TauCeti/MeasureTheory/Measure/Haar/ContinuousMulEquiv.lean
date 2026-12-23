@@ -57,9 +57,9 @@ variable {H : Type*} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [Meas
 
 /-- An isomorphism of topological groups `e : G ≃ₜ* H` carries a Haar measure `ν` on `G` to
 `c • μ` for a Haar measure `μ` on `H` and some `c > 0`. -/
-@[to_additive /-- An isomorphism of topological additive groups `e : G ≃ₜ+ H` carries an
-additive Haar measure `ν` on `G` to `c • μ` for an additive Haar measure `μ` on `H` and some
-`c > 0`. -/]
+@[to_additive exists_measurePreserving_smul /-- An isomorphism of topological additive groups
+`e : G ≃ₜ+ H` carries an additive Haar measure `ν` on `G` to `c • μ` for an additive Haar measure
+`μ` on `H` and some `c > 0`. -/]
 theorem exists_measurePreserving_smul [LocallyCompactSpace H] [SecondCountableTopology H]
     {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
     [BorelSpace G] (e : G ≃ₜ* H) (ν : Measure G) (μ : Measure H) [ν.IsHaarMeasure]
@@ -71,9 +71,9 @@ theorem exists_measurePreserving_smul [LocallyCompactSpace H] [SecondCountableTo
 
 /-- An isomorphism of topological groups `e : G ≃ₜ* H` changes integrals against Haar measures
 `ν` on `G` and `μ` on `H` by one positive constant: `∫ f dμ = c • ∫ f ∘ e dν` for every `f`. -/
-@[to_additive /-- An isomorphism of topological additive groups `e : G ≃ₜ+ H` changes integrals
-against additive Haar measures `ν` on `G` and `μ` on `H` by one positive constant:
-`∫ f dμ = c • ∫ f ∘ e dν` for every `f`. -/]
+@[to_additive exists_integral_eq_smul_integral_comp /-- An isomorphism of topological additive
+groups `e : G ≃ₜ+ H` changes integrals against additive Haar measures `ν` on `G` and `μ` on `H` by
+one positive constant: `∫ f dμ = c • ∫ f ∘ e dν` for every `f`. -/]
 theorem exists_integral_eq_smul_integral_comp [LocallyCompactSpace H]
     [SecondCountableTopology H] {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [MeasurableSpace G] [BorelSpace G] (e : G ≃ₜ* H) (ν : Measure G) (μ : Measure H)
@@ -87,8 +87,8 @@ theorem exists_integral_eq_smul_integral_comp [LocallyCompactSpace H]
 
 /-- If `G₁ × G₂ ≃ₜ* H` and every Haar measure on `H` is right invariant, then so is every Haar
 measure on `G₁` and on `G₂`. -/
-@[to_additive /-- If `G₁ × G₂ ≃ₜ+ H` and every additive Haar measure on `H` is right invariant,
-then so is every additive Haar measure on `G₁` and on `G₂`. -/]
+@[to_additive isAddRightInvariant_of_prod /-- If `G₁ × G₂ ≃ₜ+ H` and every additive Haar
+measure on `H` is right invariant, then so is every additive Haar measure on `G₁` and on `G₂`. -/]
 theorem isMulRightInvariant_of_prod {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁]
     [IsTopologicalGroup G₁] [LocallyCompactSpace G₁] [SecondCountableTopology G₁]
     [MeasurableSpace G₁] [BorelSpace G₁] [Group G₂] [TopologicalSpace G₂]
