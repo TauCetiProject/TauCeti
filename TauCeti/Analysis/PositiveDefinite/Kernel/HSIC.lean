@@ -19,12 +19,16 @@ semidefinite on arbitrary index types by Mathlib's `Matrix.PosSemidef.kronecker`
 discrepancy, for the product kernel, between `ρ` and the product `ρ_X ⊗ ρ_Y` of its marginals.
 It vanishes when `ρ` is the product of its marginals.
 
-For the empirical law of `n` pairs `zᵢ = (xᵢ, yᵢ)` on spaces with measurable singletons, HSIC is
-the Gram-matrix statistic `n⁻² tr(K H L H)` of Gretton et al., where `Kᵢⱼ = k(xᵢ, xⱼ)`,
-`Lᵢⱼ = l(yᵢ, yⱼ)` and `H` is the centering matrix. Without measurable singletons the statement
-fails: for the trivial σ-algebras on `X = Y = Bool`, every measure on `X × Y` is determined by
-its total mass, so the empirical law of `(0, 0), (1, 1)` equals the product of its marginals and
-its HSIC is `0`, while for `k = l = δ` the statistic is `1/4`.
+Gretton et al. define HSIC as the squared Hilbert–Schmidt norm of the cross-covariance operator;
+for the product kernel this equals the squared MMD above, and this file takes the MMD form as the
+definition. For the empirical law of `n` pairs `zᵢ = (xᵢ, yᵢ)` on spaces with measurable
+singletons, HSIC is the Gram-matrix statistic `n⁻² tr(K H L H)`, where `Kᵢⱼ = k(xᵢ, xⱼ)`,
+`Lᵢⱼ = l(yᵢ, yⱼ)` and `H` is the centering matrix. This is the value at the empirical law (a
+V-statistic); the empirical estimator of Gretton et al. normalizes `tr(K H L H)` by `(n - 1)⁻²`
+instead. Without measurable singletons the statement fails: for the trivial σ-algebras on
+`X = Y = Bool`, every measure on `X × Y` is determined by its total mass, so the empirical law of
+`(0, 0), (1, 1)` equals the product of its marginals and its HSIC is `0`, while for `k = l = δ`
+the statistic is `1/4`.
 
 ## Main definitions
 
@@ -44,8 +48,8 @@ its HSIC is `0`, while for `k = l = δ` the statistic is `1/4`.
 ## References
 
 * A. Gretton, O. Bousquet, A. Smola and B. Schölkopf, *Measuring statistical dependence with
-  Hilbert–Schmidt norms*, Algorithmic Learning Theory (ALT 2005), LNCS 3734, 63–77, Definition 1
-  and Theorem 1.
+  Hilbert–Schmidt norms*, Algorithmic Learning Theory (ALT 2005), LNCS 3734, 63–77, Definitions 1
+  and 2.
 * J. Peters, D. Janzing and B. Schölkopf, *Elements of Causal Inference*, MIT Press, 2017,
   Appendix A.2, item (iii), p. 217.
 -/
@@ -92,8 +96,8 @@ product of its marginals agree. -/
 theorem hsic_eq_zero_iff (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l)
     {ρ : Measure (X × Y)} :
     hk.hsic hl ρ = 0 ↔ (hk.kronecker hl).kernelMeanEmbedding ρ =
-      (hk.kronecker hl).kernelMeanEmbedding (ρ.fst.prod ρ.snd) :=
-  sq_eq_zero_iff.trans (hk.kronecker hl).mmd_eq_zero_iff
+      (hk.kronecker hl).kernelMeanEmbedding (ρ.fst.prod ρ.snd) := by
+  rw [hsic_def, sq_eq_zero_iff, (hk.kronecker hl).mmd_eq_zero_iff]
 
 /-- HSIC vanishes for a product of probability measures. -/
 @[simp]

@@ -206,7 +206,9 @@ indexed by the product of the two index types. -/
 theorem empiricalFiniteMeasure_prod {β : Type*} [MeasurableSpace β] (x : κ → α) (y : κ' → β) :
     (empiricalFiniteMeasure x).prod (empiricalFiniteMeasure y) =
       empiricalFiniteMeasure (fun p : κ × κ' ↦ (x p.1, y p.2)) := by
-  refine FiniteMeasure.toMeasure_injective (Measure.prod_eq fun s t hs ht ↦ ?_)
+  apply FiniteMeasure.toMeasure_injective
+  rw [FiniteMeasure.toMeasure_prod]
+  refine Measure.prod_eq fun s t hs ht ↦ ?_
   rw [empiricalFiniteMeasure_apply (hs.prod ht), empiricalFiniteMeasure_apply hs,
     empiricalFiniteMeasure_apply ht, Fintype.card_prod, Nat.cast_mul,
     ENNReal.mul_inv (by simp) (by simp), Fintype.sum_prod_type]
