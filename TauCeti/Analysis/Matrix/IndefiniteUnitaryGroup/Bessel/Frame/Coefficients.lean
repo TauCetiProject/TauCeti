@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
-import TauCeti.Analysis.Matrix.DeterminantBound
+import TauCeti.Analysis.Matrix.DeterminantBound.Cramer
 
 /-!
 # Coefficients of a combination of the moved Bessel frame
@@ -16,15 +16,16 @@ import TauCeti.Analysis.Matrix.DeterminantBound
 Let `y` be an isometry of the split form of `T` over `𝕜 = ℝ` or `ℂ`, and let `y⁻¹ f_l` be the
 moved frame vectors, the columns of `y⁻¹` at the frame `f = (e₀, …, e_{ϱ-1}, z)`. If some element
 `u` of the Bessel subgroup `S` makes `u y` small, the coefficients of a combination of the moved
-frame are bounded by its length: the frame block of `u` is unitriangular
-(`TauCeti.det_submatrix_besselFrame_of_mem_besselS`), it carries the coefficients to the frame
-coordinates of `u y v`, and Cramer's rule inverts it with bounded entries.
+frame are bounded by its length. The frame rows of `u y y⁻¹ f = u f` form the frame block of `u`,
+which is unitriangular (`TauCeti.blockUnitriangular_submatrix_besselFrame_of_mem_besselS`), so
+`Matrix.norm_apply_le_of_det_submatrix_mul_eq_one` applies with `M = u y` and `V = y⁻¹ f`. The
+right coset length of `y` for `S` gives such a `u` with `‖u y‖` below it.
 
 ## Main results
 
 * `TauCeti.norm_apply_le_mul_norm_mulVec_of_mem_besselS`: if `u y` has operator norm at most `L`
   and the moved frame vectors have norm at most `R`, every coefficient of `v = ∑ x_l y⁻¹ f_l` has
-  norm at most `(ϱ + 1) ϱ! (L R) ^ ϱ L ‖v‖`. It applies to the unipotent Bessel group, which
+  norm at most `(ϱ + 1)! (L R) ^ ϱ L ‖v‖`. It applies to the unipotent Bessel group, which
   lies in `S` (`TauCeti.besselU_le_partialUnitriangularSubgroup`).
 * `TauCeti.norm_apply_le_mul_norm_mulVec_of_rightCosetLength_le`: the same bound with `L = ℓ` when
   the right coset length of `y` for `S` is at most `ℓ`.
@@ -56,67 +57,41 @@ local notation "⌜" g "⌝" =>
 /-- **Coefficients of a combination of the moved frame.** Let `u` lie in the Bessel subgroup
 `S`, let `u y` have operator norm at most `L`, and let the moved frame vectors `y⁻¹ f_l` have
 norm at most `R`. Then every coefficient of a combination `v = ∑ x_l y⁻¹ f_l` has norm at most
-`(ϱ + 1) ϱ! (L R) ^ ϱ L ‖v‖`: the frame block of `u` is unitriangular, and it carries `x` to the
-frame coordinates of `u y v`. -/
+`(ϱ + 1)! (L R) ^ ϱ L ‖v‖`. -/
 theorem norm_apply_le_mul_norm_mulVec_of_mem_besselS {u y : unitaryGroupOf (splitGram ϱ T)}
     (hu : u ∈ besselS ϱ T) {L R : ℝ}
     (hL : ∀ w : BesselIndex ϱ κ → 𝕜, ‖toLp 2 ((⌜u⌝ * ⌜y⌝) *ᵥ w)‖ ≤ L * ‖toLp 2 w‖)
     (hR : ∀ l, ‖toLp 2 (⌜y⁻¹⌝.col (besselFrame l))‖ ≤ R) (x : Fin (ϱ + 1) → 𝕜)
     (a : Fin (ϱ + 1)) :
-    ‖x a‖ ≤ (ϱ + 1) * (ϱ.factorial * (L * R) ^ ϱ) *
-      (L * ‖toLp 2 (⌜y⁻¹⌝.submatrix id besselFrame *ᵥ x)‖) := by
-  set F := ⌜u⌝.submatrix besselFrame besselFrame
-  set V := ⌜y⁻¹⌝.submatrix id (besselFrame (ϱ := ϱ) (κ := κ))
-  -- `y` carries `V` to the frame columns of `1`, and `u` then gives the frame block `F`.
-  have hUYV : ⌜u⌝ * ⌜y⌝ * V = ⌜u⌝.submatrix id besselFrame := by
-    have hV : V = ⌜y⁻¹⌝ * (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜).submatrix
-        (Equiv.refl _) besselFrame := by
-      exact (mul_submatrix_one (Equiv.refl _) besselFrame _).symm
+    ‖x a‖ ≤ (ϱ + 1).factorial *
+      ((L * R) ^ ϱ * (L * ‖toLp 2 (⌜y⁻¹⌝.submatrix id besselFrame *ᵥ x)‖)) := by
+  -- `u y` carries the moved frame vectors to the frame columns of `u`.
+  have hUYV : ⌜u⌝ * ⌜y⌝ * ⌜y⁻¹⌝.submatrix id besselFrame = ⌜u⌝.submatrix id besselFrame := by
     have hy : ⌜y⌝ * ⌜y⁻¹⌝ = 1 := by simp
-    rw [hV, ← Matrix.mul_assoc, Matrix.mul_assoc ⌜u⌝, hy, Matrix.mul_one]
-    simpa using mul_submatrix_one (Equiv.refl _) besselFrame ⌜u⌝
-  have h_image (x : Fin (ϱ + 1) → 𝕜) (i : Fin (ϱ + 1)) :
-      ‖(F *ᵥ x) i‖ ≤ L * ‖toLp 2 (V *ᵥ x)‖ := by
-    have h := (PiLp.norm_apply_le (toLp 2 ((⌜u⌝ * ⌜y⌝) *ᵥ (V *ᵥ x))) (besselFrame i)).trans
-      (hL (V *ᵥ x))
-    rwa [PiLp.toLp_apply, mulVec_mulVec, hUYV] at h
-  have hL0 : 0 ≤ L := by
-    have h := hL (Pi.single (M := fun _ ↦ 𝕜) (besselFrame 0) 1)
-    have h1 : ‖toLp 2 (Pi.single (M := fun _ ↦ 𝕜) (besselFrame (ϱ := ϱ) (κ := κ) 0) 1)‖ = 1 := by
-      rw [PiLp.toLp_single, PiLp.norm_single, norm_one]
-    rw [h1, mul_one] at h
-    exact (norm_nonneg _).trans h
-  have h_entry (i k : Fin (ϱ + 1)) : ‖F i k‖ ≤ L * R := by
-    have h := h_image (Pi.single k 1) i
-    rw [mulVec_single_one, mulVec_single_one, col_apply] at h
-    exact h.trans (mul_le_mul_of_nonneg_left (hR k) hL0)
-  have h_cramer : x = F.adjugate *ᵥ (F *ᵥ x) := by
-    rw [mulVec_mulVec, adjugate_mul, det_submatrix_besselFrame_of_mem_besselS hu, one_smul,
-      one_mulVec]
-  calc ‖x a‖ = ‖∑ i, F.adjugate a i * (F *ᵥ x) i‖ := by
-        conv_lhs => rw [h_cramer]
-        simp only [mulVec, dotProduct]
-    _ ≤ ∑ i, ‖F.adjugate a i‖ * ‖(F *ᵥ x) i‖ := norm_sum_le_of_le _ fun i _ ↦ norm_mul_le _ _
-    _ ≤ ∑ _ : Fin (ϱ + 1), ϱ.factorial * (L * R) ^ ϱ * (L * ‖toLp 2 (V *ᵥ x)‖) := by
-        have hLR : 0 ≤ L * R := (norm_nonneg _).trans (h_entry 0 0)
-        exact Finset.sum_le_sum fun i _ ↦ mul_le_mul (norm_adjugate_apply_le h_entry a i)
-          (h_image x i) (norm_nonneg _) (by positivity)
-    _ = _ := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        push_cast
-        ring
+    rw [← submatrix_id_id (⌜u⌝ * ⌜y⌝), ← submatrix_mul _ _ id id besselFrame Function.bijective_id,
+      Matrix.mul_assoc, hy, Matrix.mul_one]
+  -- Their frame rows form the frame block of `u`, which is unitriangular.
+  have hdet : ((⌜u⌝ * ⌜y⌝ * ⌜y⁻¹⌝.submatrix id besselFrame).submatrix besselFrame id).det = 1 := by
+    rw [hUYV, submatrix_submatrix, Function.id_comp, Function.comp_id]
+    exact (blockUnitriangular_submatrix_besselFrame_of_mem_besselS hu).det_eq_one
+  have hR' (l : Fin (ϱ + 1)) : ‖toLp 2 ((⌜y⁻¹⌝.submatrix id besselFrame).col l)‖ ≤ R := by
+    rw [col_submatrix, submatrix_id_id]
+    exact hR l
+  simpa only [Fintype.card_fin, add_tsub_cancel_right] using
+    norm_apply_le_of_det_submatrix_mul_eq_one hL hR' hdet x a
 
 /-- **Coefficients of a combination of the moved frame, by the Bessel length.** Let the right
 coset length of `y` for the Bessel subgroup `S` be at most `ℓ`, and let the moved frame vectors
 `y⁻¹ f_l` have norm at most `R`. Then every coefficient of a combination `v = ∑ x_l y⁻¹ f_l` has
-norm at most `(ϱ + 1) ϱ! (ℓ R) ^ ϱ ℓ ‖v‖`: some `s y` with `s ∈ S` has operator norm below `ℓ`. -/
+norm at most `(ϱ + 1)! (ℓ R) ^ ϱ ℓ ‖v‖`. -/
 theorem norm_apply_le_mul_norm_mulVec_of_rightCosetLength_le
     {y : unitaryGroupOf (splitGram ϱ T)} {ℓ R : ℝ}
     (hy : (besselS ϱ T).rightCosetLength y ≤ ℓ)
     (hR : ∀ l, ‖toLp 2 (⌜y⁻¹⌝.col (besselFrame l))‖ ≤ R) (x : Fin (ϱ + 1) → 𝕜)
     (a : Fin (ϱ + 1)) :
-    ‖x a‖ ≤ (ϱ + 1) * (ϱ.factorial * (ℓ * R) ^ ϱ) *
-      (ℓ * ‖toLp 2 (⌜y⁻¹⌝.submatrix id besselFrame *ᵥ x)‖) := by
+    ‖x a‖ ≤ (ϱ + 1).factorial *
+      ((ℓ * R) ^ ϱ * (ℓ * ‖toLp 2 (⌜y⁻¹⌝.submatrix id besselFrame *ᵥ x)‖)) := by
+  -- Some `s y` with `s ∈ S` has operator norm below `ℓ`.
   have hlt : (besselS ϱ T).rightCosetOpNorm y < ℓ := by
     rw [Subgroup.rightCosetLength_def] at hy
     linarith

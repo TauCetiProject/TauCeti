@@ -72,7 +72,7 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
     mem_closedBall_zero_iff.mpr (max_le (hb'' hz) (hb'' hw))
   obtain ⟨bound, lip⟩ := log_exp_mul_exp_projection_bounds hr.le hb hp hL hm
   refine ⟨⟨fun z w ↦ P (log (exp (B z) * exp (B w))),
-    le_mul_of_one_le_left hs.le kn, fun {v} _ ↦ h.linearExp_neg hρ v, ?_,
+    le_mul_of_one_le_left hs.le kn, fun {v} _ ↦ h.linearExp_neg hρ.injective v, ?_,
     fun {_ _} hv hw ↦ bound (mem_closedBall_zero_iff.mp hv) (mem_closedBall_zero_iff.mp hw),
     fun {_} hw ↦ lip (mem_closedBall_zero_iff.mp hw)⟩, ?_, ?_⟩
   · intro v w hv hw
@@ -84,16 +84,18 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
           (mem_linearTangent_iff_mem_linearLieSubalgebra.mp (h.mem v))
           (mem_linearTangent_iff_mem_linearLieSubalgebra.mp (h.mem w)))
     apply hρ.injective
-    rw [map_mul, h.map_linearExp hρ, h.map_linearExp hρ, h.map_linearExp hρ, h.right_inv hlog]
+    rw [map_mul, h.map_linearExp hρ.injective, h.map_linearExp hρ.injective,
+      h.map_linearExp hρ.injective, h.right_inv hlog]
     apply Units.ext
     simp only [Units.val_mul, TauCeti.expUnit_coe]
     exact hf
   · intro z hz
     exact ht' (mem_closedBall_zero_iff.mpr
-      ((hb' (mem_closedBall_zero_iff.mp hz)).trans (min_le_right ..))) _ (h.map_linearExp hρ z)
+      ((hb' (mem_closedBall_zero_iff.mp hz)).trans (min_le_right ..))) _
+      (h.map_linearExp hρ.injective z)
   intro v hv w hw h'
   have hh := congrArg (fun g ↦ log (ρ g).val) h'
-  simp only [h.map_linearExp hρ, TauCeti.expUnit_coe] at hh
+  simp only [h.map_linearExp hρ.injective, TauCeti.expUnit_coe] at hh
   apply h.left_inv.injective
   rwa [he _ ((hb' (mem_closedBall_zero_iff.mp hv)).trans (min_le_left ..)),
     he _ ((hb' (mem_closedBall_zero_iff.mp hw)).trans (min_le_left ..))] at hh
