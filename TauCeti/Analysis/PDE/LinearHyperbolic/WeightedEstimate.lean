@@ -15,21 +15,23 @@ Let `P` be a complex polynomial of total degree `m` in `d` variables, with princ
 and `θ ∈ ℝ^d` a direction such that `P(ξ + iτθ) ≠ 0` for every real `ξ` and every `τ < -τ₀`; this
 is the second condition in the definition of a polynomial hyperbolic with respect to `θ`
 (`MvPolynomial.IsHyperbolicWrt`). For `τ < -τ₀` and every `u ∈ C_c^∞(ℝ^d)`, the operator
-`P(D)`, `D = -i∂` (`TauCeti.constCoeffOp`), satisfies the weighted estimate
+`P(D)`, `D = -i∂` (`MvPolynomial.constCoeffOp`), satisfies the weighted estimate
 
 `|P_m(θ)| (-τ - τ₀)^m ‖e^{τ⟨·, θ⟩} u‖_{L²} ≤ ‖e^{τ⟨·, θ⟩} P(D)u‖_{L²}`
 
 (`TauCeti.mul_integral_norm_exp_smul_sq_le_integral_constCoeffOp_of_hasCompactSupport`, stated
 with the squares of both sides). For `τ` very negative the weight `e^{τ⟨x, θ⟩}` is small on the
-side `⟨x, θ⟩ > 0` into which solutions of the forward Cauchy problem propagate, and the constant
-`|P_m(θ)| (-τ - τ₀)^m` grows like `|τ|^m` as `τ → -∞`.
+side `⟨x, θ⟩ > 0` into which solutions of the forward Cauchy problem propagate. If `P_m(θ) ≠ 0`,
+which is the first condition of `MvPolynomial.IsHyperbolicWrt`, the constant
+`|P_m(θ)| (-τ - τ₀)^m` grows like `|τ|^m` as `τ → -∞`; if `P_m(θ) = 0` the constant is `0` and the
+estimate is trivial.
 
 The proof is Plancherel's theorem. With `w = e^{τ⟨·, θ⟩} u`, the Fourier transform of
-`e^{τ⟨·, θ⟩} P(D)u` is `P(2πξ + iτθ) 𝓕 w(ξ)` (`TauCeti.exists_schwartzMap_exp_smul_constCoeffOp`),
-and Gårding's lower bound `|P(ξ + iτθ)| ≥ |P_m(θ)| (-τ - τ₀)^m`
-(`MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`) holds at every frequency. The estimate
-holds more generally whenever `e^{τ⟨·, θ⟩} u` is a Schwartz function
-(`TauCeti.mul_integral_norm_exp_smul_sq_le_integral_constCoeffOp`).
+`e^{τ⟨·, θ⟩} P(D)u` is `P(2πξ + iτθ) 𝓕 w(ξ)`
+(`MvPolynomial.exists_schwartzMap_exp_smul_constCoeffOp`), and Gårding's lower bound
+`|P(ξ + iτθ)| ≥ |P_m(θ)| (-τ - τ₀)^m` (`MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`)
+holds at every frequency. The estimate holds more generally whenever `e^{τ⟨·, θ⟩} u` is a Schwartz
+function (`TauCeti.mul_integral_norm_exp_smul_sq_le_integral_constCoeffOp`).
 
 ## Main results
 
@@ -94,9 +96,9 @@ theorem mul_integral_norm_exp_smul_sq_le_integral_constCoeffOp_of_hasCompactSupp
       ∫ x, ‖Real.exp (τ * ∑ i, x i * θ i) • constCoeffOp P u x‖ ^ 2 := by
   have hs : HasCompactSupport fun x ↦ Real.exp (τ * ∑ i, x i * θ i) • u x :=
     hus.mono fun x hx hux ↦ hx (by simp [hux])
-  have hℓ : ContDiff ℝ ∞ fun x : CoordinateSpace d ↦ ∑ i, x i * θ i :=
-    ContDiff.sum fun i _ ↦ (EuclideanSpace.proj i : CoordinateSpace d →L[ℝ] ℝ).contDiff.mul
-      contDiff_const
+  have hℓ : ContDiff ℝ ∞ fun x : CoordinateSpace d ↦ ∑ i, x i * θ i := by
+    simpa [PiLp.inner_apply] using
+      (innerSL ℝ (WithLp.toLp 2 θ : CoordinateSpace d)).contDiff (n := ∞)
   have hc : ContDiff ℝ ∞ fun x : CoordinateSpace d ↦ Real.exp (τ * ∑ i, x i * θ i) • u x :=
     (Real.contDiff_exp.comp (contDiff_const.mul hℓ)).smul hu
   exact mul_integral_norm_exp_smul_sq_le_integral_constCoeffOp h hτ (hs.toSchwartzMap hc)
