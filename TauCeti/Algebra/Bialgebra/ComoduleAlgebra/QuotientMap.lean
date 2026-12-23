@@ -88,8 +88,7 @@ theorem isQuotientMap_comap_algebraMap_baseChange (B : Type*) [CommRing B]
   let := Algebra.compHom B (algebraMap k (coinvariants k H A))
   have : IsScalarTower k (coinvariants k H A) B := .of_algebraMap_eq'
     (Algebra.compHom_algebraMap_eq ..)
-  -- `algebraMap A₀ A a` is `(a : A)` by definition, so `a.property` proves its invariance.
-  let := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+  let := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
   let e := coinvariantsBaseChangeEquiv (A := A) B hH
   have h : algebraMap B (B ⊗[coinvariants k H A] A) =
       (algebraMap (coinvariants k H (B ⊗[coinvariants k H A] A)) _).comp (e : B →+* _) :=

@@ -61,13 +61,12 @@ variable (B : Type*) [CommSemiring B] [Algebra k B] [Algebra (coinvariants k H A
 
 /-- The value of the map `b ↦ b ⊗ 1` from `B` to the coinvariants of `B ⊗[A₀] A`. -/
 private theorem coe_codRestrict_toAlgHom (b : B) :
-    -- `algebraMap A₀ A a` is `(a : A)` by definition, so `a.property` proves its invariance.
-    letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+    letI := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
     ((IsScalarTower.toAlgHom k B (B ⊗[coinvariants k H A] A)).codRestrict
       (coinvariants k H (B ⊗[coinvariants k H A] A))
-      (algebraMap_mem_coinvariants_baseChange fun a ↦ a.property) b :
+      (algebraMap_mem_coinvariants_baseChange algebraMap_coinvariants_mem) b :
         B ⊗[coinvariants k H A] A) = b ⊗ₜ 1 := by
-  let := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+  let := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
   refine (AlgHom.coe_codRestrict _ _ _ b).trans ?_
   rw [IsScalarTower.toAlgHom_apply, Algebra.TensorProduct.algebraMap_apply,
     Algebra.algebraMap_self_apply]
@@ -75,13 +74,11 @@ private theorem coe_codRestrict_toAlgHom (b : B) :
 /-- The map `b ↦ b ⊗ 1` from `B` to the coinvariants of `B ⊗[A₀] A` is bijective. -/
 private theorem bijective_codRestrict_algebraMap
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
-    letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+    letI := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
     Function.Bijective ((IsScalarTower.toAlgHom k B (B ⊗[coinvariants k H A] A)).codRestrict
       (coinvariants k H (B ⊗[coinvariants k H A] A))
-      (algebraMap_mem_coinvariants_baseChange fun a ↦ a.property)) := by
-  have hB : ∀ a : coinvariants k H A, algebraMap (coinvariants k H A) A a ∈ coinvariants k H A :=
-    fun a ↦ a.property
-  let := baseChange (R := k) (H := H) (A := A) B hB
+      (algebraMap_mem_coinvariants_baseChange algebraMap_coinvariants_mem)) := by
+  let := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
   -- `ρ` is the base change to `B` of the Reynolds retraction `A → A₀`.
   let ρ : B ⊗[coinvariants k H A] A →ₗ[coinvariants k H A] B :=
     (TensorProduct.rid _ B).toLinearMap ∘ₗ (hH.reynoldsCoinvariants A).lTensor B
@@ -97,7 +94,8 @@ private theorem bijective_codRestrict_algebraMap
     | tmul b a =>
       have ha : hH.reynolds A a = hH.reynoldsCoinvariants A a • (1 : A) := by
         rw [Subalgebra.smul_def, smul_eq_mul, mul_one, hH.coe_reynoldsCoinvariants_apply]
-      rw [hH.reynolds_baseChange_tmul hB, ha, ← TensorProduct.smul_tmul, hρ, hal]
+      rw [hH.reynolds_baseChange_tmul algebraMap_coinvariants_mem, ha, ← TensorProduct.smul_tmul,
+        hρ, hal]
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
   refine ⟨fun b c hbc ↦ ?_, fun z ↦ ⟨ρ z, Subtype.ext ?_⟩⟩
   swap
@@ -114,9 +112,9 @@ private theorem bijective_codRestrict_algebraMap
 change `B ⊗[A₀] A`. -/
 noncomputable def coinvariantsBaseChangeEquiv
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
-    letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+    letI := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
     B ≃ₐ[k] coinvariants k H (B ⊗[coinvariants k H A] A) :=
-  letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+  letI := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
   AlgEquiv.ofBijective _ (bijective_codRestrict_algebraMap B hH)
 
 variable {B}
@@ -124,7 +122,7 @@ variable {B}
 /-- The equivalence `B ≃ (B ⊗[A₀] A)^{co H}` sends `b` to `b ⊗ 1`. -/
 @[simp]
 theorem coe_coinvariantsBaseChangeEquiv (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) (b : B) :
-    letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+    letI := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
     (coinvariantsBaseChangeEquiv (A := A) B hH b : B ⊗[coinvariants k H A] A) = b ⊗ₜ 1 := by
   rw [coinvariantsBaseChangeEquiv, AlgEquiv.ofBijective_apply]
   exact coe_codRestrict_toAlgHom B b
@@ -134,7 +132,7 @@ theorem coe_coinvariantsBaseChangeEquiv (hH : Coalgebra.IsLinearlyReductive.{u, 
 @[simp]
 theorem coinvariantsBaseChangeEquiv_symm_tmul_one
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) :
-    letI := baseChange (R := k) (H := H) (A := A) B fun a : coinvariants k H A ↦ a.property
+    letI := baseChange (R := k) (H := H) (A := A) B algebraMap_coinvariants_mem
     ∀ z : coinvariants k H (B ⊗[coinvariants k H A] A),
       ((coinvariantsBaseChangeEquiv (A := A) B hH).symm z ⊗ₜ 1 : B ⊗[coinvariants k H A] A) =
         z := by
