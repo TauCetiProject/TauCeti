@@ -21,8 +21,8 @@ invariant on explicit algebras.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.invMap_crossedProductClass_cyclic_frobeniusAlgEquiv`: the invariant of
-  the cyclic algebra of `b` at arithmetic Frobenius is `v(b)/[F:K]`.
+* `TauCeti.ClassFieldTheory.invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv`:
+  the invariant of the cyclic algebra of `b` at arithmetic Frobenius is `v(b)/[F:K]`.
 
 ## References
 
@@ -45,7 +45,7 @@ variable (F : Type) [Field F] [ValuativeRel F] [TopologicalSpace F]
 extension of nonarchimedean local fields and `b ∈ Kˣ`. The local invariant of the crossed product
 of the cyclic cocycle of `b` at arithmetic Frobenius is `v(b)/[F:K]`, where `v` is the normalized
 valuation of `K`. -/
-theorem invMap_crossedProductClass_cyclic_frobeniusAlgEquiv (b : Kˣ) :
+theorem invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv (b : Kˣ) :
     invMap K (brauerGroupEquivBr K (Additive.ofMul (BrauerGroup.crossedProductClass
         (TwoCocycle.cyclic (mem_zpowers_frobeniusAlgEquiv K F) b)))) =
       (((normalizedValuation K b).toAdd / Module.finrank K F : ℚ) : AddCircle (1 : ℚ)) := by

@@ -38,8 +38,6 @@ extension, its class in `H²(Gal(L/K), Lˣ)` is the class `TauCeti.cyclicClass` 
 
 ## Main results
 
-* `AlgEquiv.mem_zpowers_autCongr`: an isomorphism `L ≃ₐ[K] M` carries a generator of
-  `Aut_K(L)` to a generator of `Aut_K(M)`.
 * `TauCeti.TwoCocycle.cyclic_toFun_pow`: the cyclic cocycle of `b` has the carry values of `b` at
   `g` below `orderOf g`.
 * `TauCeti.TwoCocycle.cyclic_toFun_autCongr`: an isomorphism `L ≃ₐ[K] M` carries cyclic cocycles to
@@ -62,16 +60,6 @@ noncomputable section
 namespace TauCeti
 
 open ContCohomology
-
-/-- An isomorphism `e : A ≃ₐ[K] B` carries a generator `g` of `Aut_K(A)` to the generator
-`e g e⁻¹` of `Aut_K(B)`. -/
-theorem _root_.AlgEquiv.mem_zpowers_autCongr {K A B : Type*} [CommSemiring K] [Semiring A]
-    [Semiring B] [Algebra K A] [Algebra K B] (e : A ≃ₐ[K] B) {g : A ≃ₐ[K] A}
-    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (τ : B ≃ₐ[K] B) :
-    τ ∈ Subgroup.zpowers (e.autCongr g) := by
-  obtain ⟨σ, rfl⟩ := e.autCongr.surjective τ
-  obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg σ)
-  exact Subgroup.mem_zpowers_iff.2 ⟨n, (map_zpow e.autCongr g n).symm⟩
 
 section Cocycle
 

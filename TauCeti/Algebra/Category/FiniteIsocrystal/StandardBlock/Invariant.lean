@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Cyclic
 
 /-!
@@ -69,6 +70,14 @@ private theorem orderOf_autCongr_frobeniusAlgEquiv (hr : Module.finrank K F = r)
   rw [e.symm.autCongr.orderOf_eq, orderOf_frobeniusAlgEquiv, IsUnramified.inertiaDegree_eq_finrank,
     hr]
 
+/-- Arithmetic Frobenius of `F`, transported to the field fixed by `σ ^ r`, generates the
+automorphism group of this field over `K`. -/
+private theorem mem_zpowers_autCongr_frobeniusAlgEquiv
+    (τ : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[K] fixedField (Subgroup.zpowers (σ ^ r))) :
+    τ ∈ Subgroup.zpowers (e.symm.autCongr (frobeniusAlgEquiv (K := K) (L := F))) :=
+  Subgroup.mem_zpowers_apply_of_surjective e.symm.autCongr.surjective
+    (mem_zpowers_frobeniusAlgEquiv K F) τ
+
 /-- If `e` identifies `σ` with arithmetic Frobenius of `F`, then `σ` restricts to the transported
 Frobenius on the field fixed by `σ ^ r`. -/
 private theorem coe_autCongr_frobeniusAlgEquiv
@@ -90,7 +99,7 @@ applies to the class formed with any proofs of them.
 The sign is relative to these conventions: arithmetic Frobenius, the inverse shift `Π` with
 `Π x = σ(x) Π` and `Π ^ r = π ^ (-s)`, and slope `s/r` for `D(s,r)`. -/
 theorem invMap_brauerGroupEquivBr_mk_end_standardBlock {π : Kˣ} (hπ : IsUniformizer K π)
-    (hπ0 : algebraMap K L π ≠ 0) (s : ℤ) [NeZero r]
+    (hπ0 : algebraMap K L π ≠ 0) (s : ℤ)
     [IsSimpleRing (End (standardBlock σ hπ0 s r))]
     [Algebra.IsCentral K (End (standardBlock σ hπ0 s r))]
     [FiniteDimensional K (End (standardBlock σ hπ0 s r))]
@@ -99,10 +108,11 @@ theorem invMap_brauerGroupEquivBr_mk_end_standardBlock {π : Kˣ} (hπ : IsUnifo
     invMap K (brauerGroupEquivBr K (Additive.ofMul
         (BrauerGroup.mk (CSA.of K (End (standardBlock σ hπ0 s r)))))) =
       ((-s / r : ℚ) : AddCircle (1 : ℚ)) := by
+  have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
   have : FiniteDimensional K (fixedField (Subgroup.zpowers (σ ^ r))) :=
     e.symm.toLinearEquiv.finiteDimensional
   have : IsGalois K (fixedField (Subgroup.zpowers (σ ^ r))) := IsGalois.of_algEquiv e.symm
-  have hg := AlgEquiv.mem_zpowers_autCongr e.symm (mem_zpowers_frobeniusAlgEquiv K F)
+  have hg := mem_zpowers_autCongr_frobeniusAlgEquiv e
   have f : CrossedProduct (TwoCocycle.cyclic hg (π ^ (-s))) ≃ₐ[K] End (standardBlock σ hπ0 s r) :=
     standardBlockCrossedProductEquiv _ hg (orderOf_autCongr_frobeniusAlgEquiv e hr)
       (coe_autCongr_frobeniusAlgEquiv e hσ) (π ^ (-s))
@@ -114,8 +124,8 @@ theorem invMap_brauerGroupEquivBr_mk_end_standardBlock {π : Kˣ} (hπ : IsUnifo
         fun x y ↦ (TwoCocycle.cyclic_toFun_autCongr _ e.symm hg _ x y).symm,
       BrauerGroup.crossedProductClass_def]
     exact BrauerGroup.mk_eq_mk_of_algEquiv f.symm
-  rw [hclass, invMap_crossedProductClass_cyclic_frobeniusAlgEquiv, map_zpow,
-    (isUniformizer_def π).1 hπ, hr]
+  rw [hclass, invMap_brauerGroupEquivBr_crossedProductClass_cyclic_frobeniusAlgEquiv,
+    map_zpow, (isUniformizer_def π).1 hπ, hr]
   simp
 
 /-- Sign check: the endomorphism algebra of `D(-1,3)` has invariant `1/3`. -/
@@ -159,14 +169,13 @@ theorem exists_fixedField_frobeniusAlgEquiv_pow_algEquiv {r : ℕ}
   have htop : fixedField (Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := F) ^ r)) = ⊤ := by
     rw [hσ, Subgroup.zpowers_one_eq_bot, fixedField_bot]
   let e := (equivOfEq htop).trans topEquiv
-  -- `equivOfEq` and `topEquiv` keep the underlying element by definition
-  have he (x) : e x = (x : F) := rfl
+  have he (x) : e x = (x : F) := by simp [e]
   refine ⟨e, fun x ↦ ?_⟩
   rw [← he (e.symm _), AlgEquiv.apply_symm_apply, he]
 
 /-- All hypotheses of `invMap_brauerGroupEquivBr_mk_end_standardBlock` hold for the coefficient
 field `F` with its arithmetic Frobenius, including the central simple structure. -/
-example {r : ℕ} [NeZero r] (hr : Module.finrank K F = r) {π : Kˣ} (hπ : IsUniformizer K π)
+example {r : ℕ} (hr : Module.finrank K F = r) {π : Kˣ} (hπ : IsUniformizer K π)
     (hπ0 : algebraMap K F π ≠ 0) (s : ℤ) :
     ∃ (_ : IsSimpleRing (End (standardBlock (frobeniusAlgEquiv (K := K) (L := F)) hπ0 s r)))
       (_ : Algebra.IsCentral K
@@ -179,7 +188,8 @@ example {r : ℕ} [NeZero r] (hr : Module.finrank K F = r) {π : Kˣ} (hπ : IsU
   obtain ⟨e, he⟩ := exists_fixedField_frobeniusAlgEquiv_pow_algEquiv (K := K) (F := F) hr
   have := e.symm.toLinearEquiv.finiteDimensional
   have := IsGalois.of_algEquiv e.symm
-  have hg := AlgEquiv.mem_zpowers_autCongr e.symm (mem_zpowers_frobeniusAlgEquiv K F)
+  have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
+  have hg := mem_zpowers_autCongr_frobeniusAlgEquiv e
   have ho := orderOf_autCongr_frobeniusAlgEquiv e hr
   have hτ := coe_autCongr_frobeniusAlgEquiv e he
   have hσπ := (frobeniusAlgEquiv (K := K) (L := F)).commutes (π : K)
