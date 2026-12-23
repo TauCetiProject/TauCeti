@@ -81,6 +81,9 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
   inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
+* `TauCeti.exists_intertwining_absoluteGaloisGroup_map`: Mathlib's map
+  `Field.absoluteGaloisGroup.map f` is restriction along some embedding of algebraic closures that
+  extends `f`.
 * `TauCeti.exists_absoluteGaloisGroup_map_eq_conj`: Mathlib's map `Field.absoluteGaloisGroup.map f`,
   which chooses an embedding of algebraic closures, is conjugate to the map along any other
   embedding, and `TauCeti.exists_absoluteGaloisGroup_map_comp_eq_conj`: the map along a composite
@@ -442,13 +445,10 @@ theorem absoluteGaloisGroupMapEquiv_apply (e : K ≃+* L) (g : Field.absoluteGal
     absoluteGaloisGroupMapEquiv e g = Field.absoluteGaloisGroup.map e.toRingHom g :=
   (rfl)
 
-section Conjugate
-
-variable {K L M : Type*} [Field K] [Field L] [Field M]
-
+omit [Algebra K L] in
 /-- `Field.absoluteGaloisGroup.map f` is restriction along some embedding of algebraic closures
 that extends `f`. -/
-private theorem exists_intertwining_absoluteGaloisGroup_map (f : K →+* L) :
+theorem exists_intertwining_absoluteGaloisGroup_map (f : K →+* L) :
     ∃ ι : AlgebraicClosure K →+* AlgebraicClosure L,
       (∀ c, ι (algebraMap K (AlgebraicClosure K) c) = algebraMap L (AlgebraicClosure L) (f c)) ∧
       ∀ (g : Field.absoluteGaloisGroup L) (x : AlgebraicClosure K),
@@ -460,6 +460,10 @@ private theorem exists_intertwining_absoluteGaloisGroup_map (f : K →+* L) :
   let : Algebra (AlgebraicClosure K) (AlgebraicClosure L) := ι.toAlgebra
   exact ⟨ι, fun c ↦ (ι.commutes c).trans (IsScalarTower.algebraMap_apply K L _ c),
     absoluteGaloisGroup_mapOfAlgebra_commutes K L⟩
+
+section Conjugate
+
+variable {K L M : Type*} [Field K] [Field L] [Field M]
 
 /-- **`Field.absoluteGaloisGroup.map f` does not depend on the embedding of algebraic closures, up
 to conjugation.** Let `ι : Kᵃˡᵍ → Lᵃˡᵍ` be any embedding that extends `f : K → L`, and let

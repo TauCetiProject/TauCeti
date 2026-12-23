@@ -57,36 +57,7 @@ namespace TauCeti.ContinuousCohomology
 
 open _root_.ContinuousCohomology
 
-universe u v w
-
-section Group
-
-variable {k : Type*} [Ring k] [TopologicalSpace k] {G H J : Type v}
-  [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-  [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
-  [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
-
-/-- **Restriction in two steps along a triangle that commutes up to conjugation.** Let `φ : H → G`,
-`ψ : J → H` and `χ : J → G` be continuous homomorphisms such that `χ` is the conjugate of `φ ∘ ψ` by
-an element `a` of `G`. Then a class of `Hⁿ(G, X)` restricts to zero along `χ` exactly when its
-restriction along `φ` restricts to zero along `ψ`. -/
-theorem resMap_hom_apply_eq_zero_iff_of_conj_comp (X : TopRep.{max v w} k G) (a : G)
-    (φ : H →ₜ* G) (ψ : J →ₜ* H) (χ : J →ₜ* G) (h : ∀ x, χ x = a⁻¹ * φ (ψ x) * a) {n : ℕ}
-    (x : continuousCohomology n X) :
-    (resMap χ (𝟙 (TopRep.res (χ : J →* G) X)) n).hom x = 0 ↔
-      (resMap ψ (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n).hom
-        ((resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n).hom x) = 0 := by
-  have hcomp : resMap φ (𝟙 (TopRep.res (φ : H →* G) X)) n ≫
-      resMap ψ (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n =
-      (resMap (X := X) (φ.comp ψ)
-        (𝟙 (TopRep.res (ψ : J →* H) (TopRep.res (φ : H →* G) X))) n :) :=
-    (resMap_comp (X := X) φ ψ (𝟙 _) (𝟙 _) n).symm.trans
-      (map_congr_of_hom_apply rfl _ _ (fun _ ↦ rfl) n)
-  have hx := congr(($hcomp).hom x)
-  exact (map_hom_apply_eq_zero_iff_of_conj X a (φ.comp ψ) χ h x).trans
-    ⟨fun h0 ↦ hx.trans h0, fun h0 ↦ hx.symm.trans h0⟩
-
-end Group
+universe u w
 
 /-- **Localization in two steps.** For field homomorphisms `K → L → M`, a class of `Hⁿ(G_K, A)` has
 zero image in `Hⁿ(G_M, A)` exactly when its image in `Hⁿ(G_L, A)` has zero image in
@@ -161,6 +132,7 @@ theorem tateShafarevich_notMem_mono {S T : Set V} (hST : S ⊆ T) :
     ⟨⟨w, fun hw ↦ w.property (hST hw)⟩, ⟨AlgHom.id K (E w)⟩⟩
 
 /-- **`Shaⁿ_∅ = Shaⁿ`**: outside the empty set, the condition is at every index. -/
+@[simp]
 theorem tateShafarevich_notMem_empty :
     tateShafarevich (fun v : {v // v ∉ (∅ : Set V)} ↦ E v) A n = tateShafarevich E A n :=
   tateShafarevich_eq_of_algEquiv A n (Equiv.subtypeUnivEquiv Set.notMem_empty)
