@@ -129,8 +129,6 @@ products of the frame with its image under `γ`.
 * `TauCeti.apply_inl_of_mem_frameFixingSubgroup`, `TauCeti.apply_z_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_middle_middle_of_mem_besselU`: the entries of an element fixed by the frame and
   by the levels.
-* `TauCeti.mulVec_apply_inr_of_mem_besselU`: an element of `U` fixes the middle and last blocks
-  of a vector whose last block vanishes.
 * `TauCeti.apply_eStar_of_mem_frameFixingSubgroup`: the rows at the `e*_c` of a frame-fixing
   isometry are those of `1`.
 * `TauCeti.apply_inl_row_of_forall_apply_eStar`, `TauCeti.apply_eStar_row_of_forall_apply_inl`:
@@ -157,9 +155,7 @@ The definitions are adapted from the Lean project grh-lean, also called riemann-
 The multiplicativity of the frame block follows
 https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0, descended from grh-lean) at
 revision `bc0e48a9c6`, file `src/Lib/Adelic/Witt/WittTheorem.lean`, declarations
-`New.submatrix_mul_besselFrame` and `New.frameMatrix_mul`. The action of `U` on vectors with
-vanishing last block follows `New.mulVec_apply_inr_of_mem_besselU` in
-`src/New/Spanning/Unfolding/Link.lean` of the same repository at the same revision.
+`New.submatrix_mul_besselFrame` and `New.frameMatrix_mul`.
 For the Bessel subgroups compare
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
   L-values, and restriction problems in the representation theory of classical groups*,
@@ -1116,28 +1112,6 @@ theorem mem_besselU_iff_forall_le {g : unitaryGroupOf (splitGram ϱ T)} :
       ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j =
         (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j := by
   rw [mem_besselU, blockUnitriangular_iff_forall_le]
-
-variable {ϱ T} in
-/-- An element of the unipotent Bessel group fixes the middle and last blocks of a vector whose
-last block vanishes. -/
-theorem mulVec_apply_inr_of_mem_besselU {u : unitaryGroupOf (splitGram ϱ T)}
-    (hu : u ∈ besselU ϱ T) {t : BesselIndex ϱ κ → R} (ht : ∀ a, t (.inr (.inr a)) = 0)
-    (i : (κ ⊕ Unit) ⊕ Fin ϱ) :
-    (((u : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ t)
-      (.inr i) = t (.inr i) := by
-  have h := (mem_besselU_iff_forall_le ϱ T).1 hu
-  rw [mulVec, dotProduct, Finset.sum_eq_single (.inr i)]
-  · rw [h _ _ le_rfl, one_apply_eq, one_mul]
-  · rintro (a | m | a) - hj
-    · rw [h _ _ (by
-        rcases i with m | b
-        · simp
-        · simpa using show (a : ℕ) ≤ 2 * ϱ - b by omega), one_apply_ne hj.symm, zero_mul]
-    · rcases i with m' | b
-      · rw [h _ _ (by simp), one_apply_ne hj.symm, zero_mul]
-      · rw [h _ _ (by simpa using show ϱ ≤ 2 * ϱ - b by omega), one_apply_ne hj.symm, zero_mul]
-    · rw [ht, mul_zero]
-  · simp
 
 section Map
 

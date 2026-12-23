@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.SesquilinearForm.Link
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipotent
 import TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Basic
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
@@ -95,8 +96,10 @@ theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGra
     have hs : Sum.elim (fun a ↦ s (.inl a)) (Sum.elim (p ∘ Sum.inr) 0) = s := by
       ext (a | m | a)
       · rfl
-      · exact (mulVec_apply_inr_of_mem_besselU hw ht (.inl m)).symm
-      · exact (mulVec_apply_inr_of_mem_besselU hw ht (.inr a)).symm
+      · exact (mulVec_apply_of_mem_unipotentBelow (i := .inr (.inl m))
+          ((unipotentBelow_eq_besselU le_rfl).ge hw) (fun c _ ↦ ht c) (fun _ _ ↦ by simp)).symm
+      · exact (mulVec_apply_of_mem_unipotentBelow (i := .inr (.inr a))
+          ((unipotentBelow_eq_besselU le_rfl).ge hw) (fun c _ ↦ ht c) (fun _ _ ↦ by simp)).symm
     rw [hs]
     have hgt : G *ᵥ t = Sum.elim (fun a ↦ (G *ᵥ t) (.inl a)) (Sum.elim (p ∘ Sum.inl) 0) := by
       ext (a | m | a)
@@ -110,8 +113,10 @@ theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGra
       simp [s, W, G, mulVec_mulVec, Matrix.mul_assoc]
     rw [hcalc, hgt]
     ext (m | a)
-    · exact (mulVec_apply_inr_of_mem_besselU hv (fun _ ↦ rfl) (.inl m))
-    · exact (mulVec_apply_inr_of_mem_besselU hv (fun _ ↦ rfl) (.inr a))
+    · exact mulVec_apply_of_mem_unipotentBelow
+        ((unipotentBelow_eq_besselU le_rfl).ge hv) (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
+    · exact mulVec_apply_of_mem_unipotentBelow
+        ((unipotentBelow_eq_besselU le_rfl).ge hv) (fun _ _ ↦ rfl) (fun _ _ ↦ by simp)
   refine le_antisymm ?_ ?_
   · simpa [mul_assoc] using h_le (g := u⁻¹ * γ * u') hu hu'
   · simpa using h_le (g := γ) (inv_mem hu) (inv_mem hu')
