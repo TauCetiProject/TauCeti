@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Homogeneous.H1
+public import TauCeti.Analysis.Sobolev.Homogeneous.H1.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.PointwiseNorm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Restrict

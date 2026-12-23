@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Complex
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Glue
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Subcomplex
 
@@ -39,10 +40,10 @@ with a rectilinear triangulation of more of the manifold.
 ## Construction
 
 Let `L` be the subcomplex of the faces of `K` whose closed simplices `f` maps into the chart
-source, relabelled onto the vertices which `f` maps there. By the fineness hypothesis, every closed
-simplex of `K` whose image meets `φ⁻¹(U)` lies in `L`. The Euclidean theorem gives a
-perturbation `g` of `φ ∘ f` on the `k`-th edgewise subdivision of `L`, which is the part of the
-`k`-th edgewise subdivision of `K` over `|L|`
+source, relabelled onto the vertices which `f` maps there (`TauCeti.chartComplex`). By the
+fineness hypothesis, every closed simplex of `K` whose image meets `φ⁻¹(U)` lies in `L`. The
+Euclidean theorem gives a perturbation `g` of `φ ∘ f` on the `k`-th edgewise subdivision of `L`,
+which is the part of the `k`-th edgewise subdivision of `K` over `|L|`
 (`AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_realizationMap_ofMapLE`). Near a
 point of a closed simplex of the subdivision of `K` not over `|L|`, the map `φ ∘ f ∘ π` is
 outside the closure of the region where `g` moves, so `φ⁻¹ ∘ g` and `f ∘ π` patch together
@@ -79,99 +80,18 @@ variable {ι : Type*} [LinearOrder ι]
 
 namespace ChartRectification
 
-/-- The vertices of `K` which `f` maps into the source of the extended chart at `x₀`. -/
-private def chartVertices (I : ModelWithCorners ℝ E H) (f : Realization K → M) (x₀ : M) :
-    Set ι :=
-  {v | f (vertex K v) ∈ (extChartAt I x₀).source}
-
-/-- The faces of `K` whose closed simplices `f` maps into the source of the extended chart at
-`x₀`. -/
-private def chartFaces (I : ModelWithCorners ℝ E H) (f : Realization K → M) (x₀ : M) :
-    PreAbstractSimplicialComplex ι where
-  faces := {σ | σ ∈ K ∧ ∀ x : Realization K, x.val.support ⊆ σ → f x ∈ (extChartAt I x₀).source}
-  isRelLowerSet_faces := by
-    rintro σ ⟨hσK, hσs⟩
-    exact ⟨(K.isRelLowerSet_faces hσK).1, fun τ hτσ hτ =>
-      ⟨(K.isRelLowerSet_faces hσK).2 hτσ hτ, fun x hx => hσs x (hx.trans hτσ)⟩⟩
-
-omit [LinearOrder ι] in
-/-- Unfold `chartFaces`. -/
-private theorem mem_chartFaces {σ : Finset ι} :
-    σ ∈ chartFaces I f x₀ ↔
-      σ ∈ K ∧ ∀ x : Realization K, x.val.support ⊆ σ → f x ∈ (extChartAt I x₀).source :=
-  Iff.rfl
-
-/-- The subcomplex `chartFaces` of `K`, restricted to the vertex set `chartVertices`. -/
-private def chartComplex (I : ModelWithCorners ℝ E H) (f : Realization K → M) (x₀ : M) :
-    AbstractSimplicialComplex (chartVertices I f x₀) :=
-  PreAbstractSimplicialComplex.toAbstractSimplicialComplex _
-    ((chartFaces I f x₀).restrict (chartVertices I f x₀)) fun v => by
-      rw [PreAbstractSimplicialComplex.mem_faces, PreAbstractSimplicialComplex.mem_restrict_iff,
-        Finset.image_singleton, mem_chartFaces]
-      refine ⟨K.singleton_mem v.val, fun x hx => ?_⟩
-      rw [(support_nonempty K x).subset_singleton_iff] at hx
-      rw [Realization.eq_vertex_of_support_eq K x hx]
-      exact v.property
-
-/-- Forgetting singletons, `chartComplex` is the restriction of `chartFaces`. -/
-private theorem toPreAbstractSimplicialComplex_chartComplex :
-    (chartComplex I f x₀).toPreAbstractSimplicialComplex =
-      (chartFaces I f x₀).restrict (chartVertices I f x₀) :=
-  (rfl)
-
-/-- A face of `chartComplex` is a face of `chartFaces` after forgetting the vertex-membership
-proofs. -/
-private theorem mem_chartComplex {σ : Finset (chartVertices I f x₀)} :
-    σ ∈ chartComplex I f x₀ ↔ σ.image Subtype.val ∈ chartFaces I f x₀ := by
-  rw [← mem_toPreAbstractSimplicialComplex, toPreAbstractSimplicialComplex_chartComplex,
-    PreAbstractSimplicialComplex.mem_restrict_iff]
-
-/-- A face of `K` comes from `chartComplex` exactly when `f` maps its closed simplex into the chart
-source and its vertices are in `chartVertices`. -/
-private theorem mem_map_chartComplex_iff {σ : Finset ι} :
-    σ ∈ (chartComplex I f x₀).toPreAbstractSimplicialComplex.map
-        (OrderEmbedding.subtype (· ∈ chartVertices I f x₀)) ↔
-      σ ∈ chartFaces I f x₀ ∧ (σ : Set ι) ⊆ chartVertices I f x₀ := by
-  rw [OrderEmbedding.coe_subtype, toPreAbstractSimplicialComplex_chartComplex,
-    PreAbstractSimplicialComplex.mem_map_restrict_iff]
-
-/-- `chartComplex` is relabelled into `K` by the inclusion of vertices. -/
-private theorem map_chartComplex_le :
-    (chartComplex I f x₀).toPreAbstractSimplicialComplex.map
-        (OrderEmbedding.subtype (· ∈ chartVertices I f x₀)) ≤
-      K.toPreAbstractSimplicialComplex :=
-  fun _ hσ => (mem_chartFaces.mp (mem_map_chartComplex_iff.mp hσ).1).1
-
-/-- A face of `K` whose closed simplex `f` maps into the chart source comes from
-`chartComplex`. -/
-private theorem mem_map_chartComplex {σ : Finset ι} (hσ : σ ∈ K)
-    (hs : ∀ x : Realization K, x.val.support ⊆ σ → f x ∈ (extChartAt I x₀).source) :
-    σ ∈ (chartComplex I f x₀).toPreAbstractSimplicialComplex.map
-      (OrderEmbedding.subtype (· ∈ chartVertices I f x₀)) :=
-  mem_map_chartComplex_iff.mpr ⟨mem_chartFaces.mpr ⟨hσ, hs⟩, fun v hv =>
-    hs _ (by rw [support_vertex, Finset.singleton_subset_iff]; exact hv)⟩
-
-/-- The relabelling of `chartComplex` into `K`. -/
+/-- The relabelling of `chartComplex` into `K`, along the order embedding of its vertices, the
+form in which edgewise subdivisions relabel. -/
 private def chartMap (I : ModelWithCorners ℝ E H) (f : Realization K → M) (x₀ : M) :
     PreAbstractSimplicialComplex.SimplicialMap
       (chartComplex I f x₀).toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex :=
-  PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ map_chartComplex_le
-
-private theorem coe_chartMap : ⇑(chartMap I f x₀) = Subtype.val := by
-  rw [chartMap, PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE,
-    OrderEmbedding.coe_subtype]
+  PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
+    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
 
 private theorem injective_chartMap : Injective (chartMap I f x₀) := by
-  rw [coe_chartMap]
+  rw [chartMap, PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE,
+    OrderEmbedding.coe_subtype]
   exact Subtype.val_injective
-
-/-- `f` maps the realization of `chartComplex` into the chart source. -/
-private theorem range_subset_source :
-    range (f ∘ (chartMap I f x₀).realizationMap) ⊆ (extChartAt I x₀).source := by
-  rintro _ ⟨y, rfl⟩
-  refine (mem_chartFaces.mp (mem_chartComplex.mp (support_mem _ y))).2 _ ?_
-  rw [PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap (chartMap I f x₀) y,
-    coe_chartMap]
 
 variable [DecidableEq (K.EdgewiseVertex k)]
 
@@ -186,7 +106,7 @@ private theorem mem_map_of_mem_preimage
       (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) :
     ρ.val ∈ ((chartComplex I f x₀).edgewiseSubdivision k).toPreAbstractSimplicialComplex.map
       (PreAbstractSimplicialComplex.EdgewiseVertex.map (k := k)
-        (map_chartComplex_le (I := I) (f := f) (x₀ := x₀))) := by
+        (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))) := by
   refine (PreAbstractSimplicialComplex.mem_map_edgewiseSubdivision_iff _).mpr ⟨ρ.property, ?_⟩
   -- The entries of `ρ` span a face `σ` of `K` whose image meets `φ⁻¹(U)`.
   let σ : Face K := ⟨_, PreAbstractSimplicialComplex.biUnion_image_mem_of_mem_edgewiseSubdivision
@@ -197,7 +117,8 @@ private theorem mem_map_of_mem_preimage
   rw [show edgewiseSubdivisionRealizationMap K k (faceInclusion _ ρ z) =
       faceInclusion K σ (edgewiseSubdivisionFaceMap hρσ z) from
     congrFun (edgewiseSubdivisionRealizationMap_comp_faceInclusion ρ σ hρσ) z] at hz
-  refine mem_map_chartComplex σ.property fun x hx => ?_
+  refine (mem_map_chartComplex_iff (OrderEmbedding.coe_subtype _)).mpr
+    ⟨σ.property, fun x hx => ?_⟩
   obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff K σ x).mpr hx
   exact hfine σ ⟨_, hz⟩ ⟨w, rfl⟩
 
@@ -211,8 +132,8 @@ private theorem mem_range_of_mem_preimage
     (hq : f (edgewiseSubdivisionRealizationMap K k q) ∈
       (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' U) :
     q ∈ range (PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
-      (PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
-        (map_chartComplex_le (I := I) (f := f) (x₀ := x₀)))).realizationMap := by
+      (PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k) (map_chartComplex_le
+        (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀))))).realizationMap := by
   rw [mem_range_realizationMap_ofMapLE_iff]
   obtain ⟨z, hz⟩ := mem_range_faceInclusion_carrier _ q
   have := mem_map_of_mem_preimage hfine (carrier _ q) ⟨z, by rwa [hz]⟩
@@ -246,11 +167,8 @@ private theorem source_and_eq_sum_of_eq_sum {α β X : Type*} [DecidableEq β]
       (PreAbstractSimplicialComplex.SimplicialMap.ofMapLE e he) a
     rw [PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE] at this
     rw [← this, hGe, φ.right_inv (hgt _)]
-  rw [Finset.sum_coe_sort (ρ.image e) fun a => z.val a • φ (G (vertex K a)),
-    Finset.sum_image fun a _ a' _ haa' => e.injective haa',
-    ← Finset.sum_coe_sort ρ fun a => z.val (e a) • φ (G (vertex K (e a)))]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [hv, StandardSimplex.comap_val, Finsupp.comapDomain_apply]
+  rw [StandardSimplex.sum_image_smul_eq_sum_comap_smul z fun b => φ (G (vertex K b))]
+  simp only [hv]
 
 end ChartRectification
 
@@ -298,7 +216,9 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   have : IsManifold I (min n ∞) M := IsManifold.of_le (min_le_left _ _)
   -- Read `f` in the chart on the subcomplex `chartComplex` which it maps into the chart source.
   set j₀ := (chartMap I f x₀).realizationMap
-  have hsrc : range (f ∘ j₀) ⊆ φ.source := range_subset_source
+  have hsrc : range (f ∘ j₀) ⊆ φ.source := by
+    rintro _ ⟨y, rfl⟩
+    exact apply_realizationMap_chartComplex_mem_extChartAt_source (OrderEmbedding.coe_subtype _) y
   set F₀ := φ ∘ f ∘ j₀
   have hF₀s : IsStarImmersion n F₀ :=
     (h.comp_realizationMap_of_injective _ injective_chartMap).isStarImmersion_extChartAt_comp
@@ -324,7 +244,7 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   set π := edgewiseSubdivisionRealizationMap K k
   set π₀ := edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k
   have hle := PreAbstractSimplicialComplex.map_edgewiseSubdivision_le (k := k)
-    (map_chartComplex_le (I := I) (f := f) (x₀ := x₀))
+    (map_chartComplex_le (OrderEmbedding.coe_subtype (· ∈ chartVertices I f x₀)))
   set ψ := PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _ hle
   have hψj : Injective ψ.realizationMap :=
     realizationMap_ofMapLE_injective

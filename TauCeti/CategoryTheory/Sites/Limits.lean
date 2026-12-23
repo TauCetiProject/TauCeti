@@ -29,7 +29,9 @@ Sheafifying sectionwise composition also preserves finite limits when the coeffi
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant
 sheaf functor when sheafification is left exact
 (`CategoryTheory.Sheaf.preservesFiniteLimits_constantSheaf`). The constant sheaf functor
-preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSheaf`).
+preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSheaf`). A functor
+out of a category of sheaves preserves colimits of a given shape as soon as its composite with
+sheafification does (`CategoryTheory.Sheaf.preservesColimitsOfShape_of_presheafToSheaf_comp`).
 
 For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pairs of sections:
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
@@ -113,6 +115,23 @@ preserves colimits, followed by sheafification, which is a left adjoint. -/
 instance preservesColimitsOfSize_constantSheaf (A : Type*) [Category* A] [HasWeakSheafify J A] :
     PreservesColimitsOfSize.{w', w''} (constantSheaf J A) :=
   inferInstanceAs (PreservesColimitsOfSize (Functor.const Cᵒᵖ ⋙ presheafToSheaf J A))
+
+variable {J} in
+/-- A functor out of a category of sheaves commutes with colimits of a given shape as soon as its
+composite with sheafification does. -/
+theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Category* A]
+    [Category* B] [Category* K] [HasWeakSheafify J A] [HasColimitsOfShape K A]
+    (T : Sheaf J A ⥤ B) [PreservesColimitsOfShape K (presheafToSheaf J A ⋙ T)] :
+    PreservesColimitsOfShape K T where
+  preservesColimit {D} := by
+    let e : (D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A ≅ D :=
+      Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft D (sheafificationNatIso J A).symm ≪≫
+        D.rightUnitor
+    have h := colimit.isColimit (D ⋙ sheafToPresheaf J A)
+    have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
+      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves (presheafToSheaf J A) h)
+        (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
+    exact preservesColimit_of_iso_diagram T e
 
 variable {J} in
 /-- Sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`. -/
