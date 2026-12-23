@@ -233,11 +233,10 @@ theorem shiftRatio_def (F : ProperHypergeometricTerm K) (s t : ℕ) :
         algebraMap K (RatFunc₂ K) F.base ^ t :=
   (rfl)
 
-/-- The two steps `F(n, k) → F(n + s, k + t) → F(n + s + s', k + t + t')` of a term with
-`P ≠ 0`: the product `ρ(s', t')(n + s, k + t) · ρ(s, t)` is the shift ratio formula for
-`(s + s', t + t')` in which each factorial contributes the product of its own two steps. -/
-theorem shift_shiftRatio_mul_shiftRatio {F : ProperHypergeometricTerm K} (hF : F.poly ≠ 0)
-    (s t s' t' : ℕ) :
+/-- The two steps `F(n, k) → F(n + s, k + t) → F(n + s + s', k + t + t')`: the product
+`ρ(s', t')(n + s, k + t) · ρ(s, t)` is the shift ratio formula for `(s + s', t + t')` in which
+each factorial contributes the product of its own two steps. -/
+theorem shift_shiftRatio_mul_shiftRatio (F : ProperHypergeometricTerm K) (s t s' t' : ℕ) :
     RatFunc₂.shift s t (F.shiftRatio s' t') * F.shiftRatio s t =
       algebraMap _ (RatFunc₂ K) (RatFunc₂.polyShift ↑(s + s') ↑(t + t') F.poly) /
           algebraMap _ _ F.poly *
@@ -246,6 +245,8 @@ theorem shift_shiftRatio_mul_shiftRatio {F : ProperHypergeometricTerm K} (hF : F
         (F.den.map fun abc ↦
           RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t).prod *
         algebraMap K (RatFunc₂ K) F.base ^ (t + t') := by
+  rcases eq_or_ne F.poly 0 with hP | hP
+  · simp [shiftRatio, hP]
   have hP' : algebraMap _ (RatFunc₂ K) (RatFunc₂.polyShift s t F.poly) ≠ 0 := by
     rwa [Ne, IsFractionRing.to_map_eq_zero_iff, RatFunc₂.polyShift_eq_zero_iff]
   symm
@@ -262,9 +263,7 @@ theorem shiftRatio_add_of_forall (F : ProperHypergeometricTerm K) {s t s' t' : �
       RatFunc₂.shift s t (factorialShiftRatio abc s' t') * factorialShiftRatio abc s t) :
     F.shiftRatio (s + s') (t + t') =
       RatFunc₂.shift s t (F.shiftRatio s' t') * F.shiftRatio s t := by
-  rcases eq_or_ne F.poly 0 with hP | hP
-  · simp [shiftRatio, hP]
-  rw [shift_shiftRatio_mul_shiftRatio hP, shiftRatio_def,
+  rw [shift_shiftRatio_mul_shiftRatio, shiftRatio_def,
     Multiset.map_congr rfl fun abc habc ↦ h abc (Multiset.mem_add.2 (.inl habc)),
     Multiset.map_congr rfl fun abc habc ↦ h abc (Multiset.mem_add.2 (.inr habc))]
 
@@ -306,10 +305,8 @@ characteristic zero both sides are `ρ(1, 1)`, by `shiftRatio_add`. -/
 theorem shiftRatio_compat (F : ProperHypergeometricTerm K) :
     RatFunc₂.shift 0 1 (F.shiftRatio 1 0) * F.shiftRatio 0 1 =
       RatFunc₂.shift 1 0 (F.shiftRatio 0 1) * F.shiftRatio 1 0 := by
-  rcases eq_or_ne F.poly 0 with hP | hP
-  · simp [shiftRatio, hP]
-  have h₁ := shift_shiftRatio_mul_shiftRatio hP 0 1 1 0
-  have h₂ := shift_shiftRatio_mul_shiftRatio hP 1 0 0 1
+  have h₁ := F.shift_shiftRatio_mul_shiftRatio 0 1 1 0
+  have h₂ := F.shift_shiftRatio_mul_shiftRatio 1 0 0 1
   simp only [Nat.cast_zero, Nat.cast_one, zero_add, add_zero, factorialShiftRatio_compat] at h₁ h₂
   rw [h₁, h₂]
 
