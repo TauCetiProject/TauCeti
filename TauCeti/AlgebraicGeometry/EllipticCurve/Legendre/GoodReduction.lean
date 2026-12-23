@@ -210,12 +210,11 @@ theorem legendre_units_of_good_reduction {E : WeierstrassCurve ℚ} {p : Nat.Pri
   rw [j_minimal, hj', PadicInt.isInteger_ratCast_iff, hj] at h
   exact (padicValRat_legendre_j_nonneg_iff hp).mp h
 
-/-- A rational curve with good reduction at some prime, carried by a change of variables to the
-scaled Legendre equation `y² = x (x - d) (x - d l)`, has `l ≠ 0`. -/
-theorem legendre_ne_zero_of_good_reduction {E : WeierstrassCurve ℚ} {p : Nat.Primes}
-    {C : VariableChange ℚ} {d l : ℚ} (hC : C • E = scaledLegendre d l)
-    (hgood : E.HasGoodReductionAt p) : l ≠ 0 := by
-  have := hgood.isElliptic
+/-- A rational elliptic curve carried by a change of variables to the scaled Legendre equation
+`y² = x (x - d) (x - d l)` has `l ≠ 0`. This applies in particular to a curve with good reduction
+at some prime, through `WeierstrassCurve.HasGoodReductionAt.isElliptic`. -/
+theorem legendre_ne_zero_of_isElliptic {E : WeierstrassCurve ℚ} [E.IsElliptic]
+    {C : VariableChange ℚ} {d l : ℚ} (hC : C • E = scaledLegendre d l) : l ≠ 0 := by
   have : (scaledLegendre d l).IsElliptic := hC ▸ inferInstance
   exact ((isElliptic_scaledLegendre_iff_ne_zero d l two_ne_zero).mp this).2.1
 
