@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
 
 import TauCeti.Data.Int.WithBot
+import TauCeti.RepresentationTheory.Crystal.Kashiwara.Word
 
 /-!
 # Kashiwara's embeddings `Ψᵢ : B → B ⊗ Bᵢ`
@@ -172,10 +173,8 @@ private theorem succ (hs : IsString c' i n x₀ x) (hy : c'.f i x = some y) :
 private theorem ε_eq (hs : IsString c' i n x₀ x) : c'.ε i x = ((n : ℤ) : WithBot ℤ) :=
   mod_cast c'.ε_of_iterate_f_eq_some_of_ε_eq_zero hs.2 hs.1
 
-private theorem wt_eq (hs : IsString c' i n x₀ x) : c'.wt x = c'.wt x₀ - n • D.root i := by
-  rw [sub_eq_add_neg, ← smul_neg]
-  exact Option.eq_add_nsmul_of_iterate_eq_some
-    (fun _ _ h => (c'.wt_of_f_eq_some h).trans (sub_eq_add_neg _ _)) hs.2
+private theorem wt_eq (hs : IsString c' i n x₀ x) : c'.wt x = c'.wt x₀ - n • D.root i :=
+  c'.wt_of_iterate_f_eq_some hs.2
 
 private theorem φ_eq (hs : IsString c' i n x₀ x) :
     c'.φ i x = ((D.pairing (c'.wt x₀) (D.coroot i) - n : ℤ) : WithBot ℤ) := by
@@ -482,7 +481,8 @@ theorem ε_eq_zero_of_forall_reflTransGen' {u : B}
     (hgen : ∀ x, Relation.ReflTransGen (fun x y => ∃ j, c.f j x = some y) u x) :
     c'.ε i u = 0 := by
   refine h.ε_eq_zero' (Option.eq_none_iff_forall_ne_some.2 fun x hx => ?_)
-  refine c.wt_ne_add_root_of_reflTransGen (hgen x) i ?_
+  obtain ⟨w, hw⟩ := c.exists_fWord_eq_some_iff_reflTransGen.2 (hgen x)
+  refine wt_ne_add_root_of_fWord_eq_some hw i ?_
   rw [← h.wt_eq, ← h.wt_eq, c'.wt_of_e_eq_some hx]
 
 /-- **Uniqueness of `Ψᵢ`.** If every element of `B` is obtained from `u` by lowering operators, then

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
-public import Mathlib.Logic.Relation
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 public import TauCeti.Data.Option.Iterate
 
@@ -60,12 +59,11 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`,
   `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some_of_ε_eq_zero`: the string function `εᵢ` along
   `fᵢⁿ`.
+* `TauCeti.KashiwaraCrystal.wt_of_iterate_f_eq_some`: the weight along `fᵢⁿ`.
 * `TauCeti.KashiwaraCrystal.e_eq_none_of_φ_eq_bot`,
   `TauCeti.KashiwaraCrystal.f_eq_none_of_φ_eq_bot`: the root operators vanish where `φᵢ = −∞`.
 * `TauCeti.KashiwaraCrystal.e_ne_some_self`, `TauCeti.KashiwaraCrystal.f_ne_some_self`: no root
   operator fixes an element.
-* `TauCeti.KashiwaraCrystal.e_eq_none_of_forall_reflTransGen`: if every element is obtained
-  from `u` by lowering operators, then `eᵢ u = 0`.
 
 ## References
 
@@ -198,37 +196,14 @@ theorem ε_of_iterate_f_eq_some_of_ε_eq_zero {n : ℕ} {x y : B}
     c.ε i y = (n : WithBot ℤ) := by
   rw [c.ε_of_iterate_f_eq_some h, hx, zero_add]
 
+/-- If `fᵢⁿ x = y` then `wt y = wt x - n αᵢ`. -/
+theorem wt_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
+    c.wt y = c.wt x - n • D.root i := by
+  rw [sub_eq_add_neg, ← smul_neg]
+  exact Option.eq_add_nsmul_of_iterate_eq_some
+    (fun _ _ h => (c.wt_of_f_eq_some h).trans (sub_eq_add_neg _ _)) h
+
 end Basic
-
-/-! ### Elements obtained by lowering operators -/
-
-section Generated
-
-variable (c : KashiwaraCrystal D B) {u x : B}
-
-/-- An element `x` obtained from `u` by lowering operators does not have weight `wt u + αᵢ`, because
-the simple roots are linearly independent. -/
-theorem wt_ne_add_root_of_reflTransGen
-    (hx : Relation.ReflTransGen (fun x y => ∃ j, c.f j x = some y) u x) (i : ι) :
-    c.wt x ≠ c.wt u + D.root i := by
-  have h : c.wt u - c.wt x ∈ AddSubmonoid.closure (Set.range D.root) := by
-    induction hx with
-    | refl => simp
-    | tail _ hy ih =>
-      obtain ⟨j, hj⟩ := hy
-      rw [c.wt_of_f_eq_some hj, ← sub_add]
-      exact add_mem ih (AddSubmonoid.subset_closure ⟨j, rfl⟩)
-  exact fun hw => D.linearIndependent_root.ne_zero i (D.eq_zero_of_mem_closure_of_neg_mem
-    (AddSubmonoid.subset_closure ⟨i, rfl⟩) (by simpa [hw] using h))
-
-/-- If every element is obtained from `u` by lowering operators, then `eᵢ u = 0`. -/
-theorem e_eq_none_of_forall_reflTransGen
-    (hgen : ∀ x, Relation.ReflTransGen (fun x y => ∃ j, c.f j x = some y) u x) (i : ι) :
-    c.e i u = none :=
-  Option.eq_none_iff_forall_ne_some.2 fun x hx =>
-    c.wt_ne_add_root_of_reflTransGen (hgen x) i (c.wt_of_e_eq_some hx)
-
-end Generated
 
 /-! ### Transport along a bijection -/
 

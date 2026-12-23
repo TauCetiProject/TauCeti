@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Option.NAry
 public import Mathlib.Logic.Equiv.Option
+public import Mathlib.Logic.Relation
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Tensor
 
 /-!
