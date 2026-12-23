@@ -52,10 +52,10 @@ on the endomorphisms of every object. -/
 theorem faithful_iff :
     F.Faithful ↔ ∀ c : ℕ, Function.Injective (F.map : ((of c : TLCat R δ) ⟶ of c) → _) := by
   refine ⟨fun _ c ↦ F.map_injective, fun h ↦ ⟨fun {X Y} ↦ ?_⟩⟩
-  rw [F.map_injective_tensorUnit_iff X X Y]
+  rw [F.map_injective_iff_tensorUnit X X Y]
   by_cases hXY : Even (X.as + Y.as)
   · obtain ⟨c, hc⟩ := exists_tensorObj_eq_of_even hXY
-    rw [hc, ← F.map_injective_tensorUnit_iff (of c) (of c) (of c)]
+    rw [hc, ← F.map_injective_iff_tensorUnit (of c) (of c) (of c)]
     exact h c
   · have := subsingleton_hom_of_not_even (X := 𝟙_ (TLCat R δ)) (Y := X ⊗ Y)
       (by simpa using hXY)
@@ -71,12 +71,13 @@ theorem full_iff :
   refine ⟨fun _ ↦ ⟨fun c ↦ F.map_surjective, fun n hn ↦ ?_⟩, fun ⟨h, h0⟩ ↦ ⟨fun {X Y} ↦ ?_⟩⟩
   · have := subsingleton_hom_of_not_even (X := (of 0 : TLCat R δ)) (Y := of n) (by simpa using hn)
     exact (F.map_surjective (X := of 0) (Y := of n)).subsingleton
-  rw [F.map_surjective_tensorUnit_iff X X Y]
+  rw [F.map_surjective_iff_tensorUnit X X Y]
   by_cases hXY : Even (X.as + Y.as)
   · obtain ⟨c, hc⟩ := exists_tensorObj_eq_of_even hXY
-    rw [hc, ← F.map_surjective_tensorUnit_iff (of c) (of c) (of c)]
+    rw [hc, ← F.map_surjective_iff_tensorUnit (of c) (of c) (of c)]
     exact h c
-  · have : Subsingleton (F.obj (𝟙_ (TLCat R δ)) ⟶ F.obj (X ⊗ Y)) := h0 _ hXY
+  · have : Subsingleton (F.obj (𝟙_ (TLCat R δ)) ⟶ F.obj (X ⊗ Y)) := by
+      simpa only [tensorUnit_eq, of_as] using h0 (X ⊗ Y).as (by simpa using hXY)
     exact fun g ↦ ⟨0, Subsingleton.elim _ _⟩
 
 end TauCeti.TLCat

@@ -92,7 +92,7 @@ private theorem exists_equiv_map_comp_equiv_tensorUnit (Y Y' Z : C) [ExactPairin
 
 /-- A strong monoidal functor is injective on `Y' ⟶ Z` if and only if it is injective on
 `𝟙_ C ⟶ Y ⊗ Z`, for an exact pairing of `Y` and `Y'`. -/
-theorem map_injective_tensorUnit_iff (Y Y' Z : C) [ExactPairing Y Y'] :
+theorem map_injective_iff_tensorUnit (Y Y' Z : C) [ExactPairing Y Y'] :
     Function.Injective (F.map : (Y' ⟶ Z) → _) ↔
       Function.Injective (F.map : (𝟙_ C ⟶ Y ⊗ Z) → _) := by
   obtain ⟨u, e, he⟩ := F.exists_equiv_map_comp_equiv_tensorUnit Y Y' Z
@@ -100,7 +100,7 @@ theorem map_injective_tensorUnit_iff (Y Y' Z : C) [ExactPairing Y Y'] :
 
 /-- A strong monoidal functor is surjective on `Y' ⟶ Z` if and only if it is surjective on
 `𝟙_ C ⟶ Y ⊗ Z`, for an exact pairing of `Y` and `Y'`. -/
-theorem map_surjective_tensorUnit_iff (Y Y' Z : C) [ExactPairing Y Y'] :
+theorem map_surjective_iff_tensorUnit (Y Y' Z : C) [ExactPairing Y Y'] :
     Function.Surjective (F.map : (Y' ⟶ Z) → _) ↔
       Function.Surjective (F.map : (𝟙_ C ⟶ Y ⊗ Z) → _) := by
   obtain ⟨u, e, he⟩ := F.exists_equiv_map_comp_equiv_tensorUnit Y Y' Z
