@@ -14,15 +14,17 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 /-!
 # Semisimple vector-valued Laurent expansions at a cusp
 
-This file turns a semisimple translation law into honest scalar Laurent expansions.  If `P`
-diagonalizes the monodromy and `r j` is a logarithm of its `j`-th eigenvalue, multiplication of
-the `j`-th transformed component by `exp (-2π i r_j τ / w)` removes the multiplier.  The resulting
-gauge is periodic.  Exponential growth then makes its cusp function meromorphic, so the native
-Laurent expansion converges back to the gauge sufficiently high in the upper half-plane.
+For a vector-valued function satisfying the cusp translation law, the chosen eigenbasis
+gives scalar components. Multiplying the `j`-th component by `exp (-2π i r_j τ / w)`, where
+`r_j` is its normalized logarithmic shift and `w` is the cusp width, gives a periodic gauge.
+If the component is holomorphic sufficiently high in the upper half-plane and the gauge
+has exponential growth there, its descended cusp function is meromorphic at zero and its
+Laurent expansion converges to the gauge sufficiently high. Undoing the exponential factor
+gives the shifted expansion of the component.
 
-The shifts are allowed to be complex.  Consequently none of the general results below claims
-finite-order monodromy.  A separate real-shift predicate records the extra conclusion supplied by
-a positive invariant Hermitian form.
+The stored shifts can be complex. A monodromy-invariant definite function with norm-square
+scaling implies that these shifts are real. The diagonal of an invariant positive-definite
+Hermitian form supplies such a function.
 
 The expansion convention follows Knopp–Mason, §2.2, Lemma 2.1, Theorem 2.2, and Lemma 2.3. Their
 general formulas include Jordan-polynomial terms, which semisimplicity removes here. The
@@ -38,12 +40,14 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
 
 * `TauCeti.SemisimpleCuspData`: semisimple monodromy with normalized complex shifts.
 * `TauCeti.SemisimpleCuspData.gauge_periodic`: the actual monodromy cancellation.
-* `TauCeti.SemisimpleCuspData.meromorphicAt_cuspFunction_gauge`: exponential growth gives a
-  meromorphic descended gauge.
-* `TauCeti.SemisimpleCuspData.coeff`: the unique native Laurent coefficients of a gauge.
-* `TauCeti.SemisimpleCuspData.eventually_hasSum_coeff`: the actual high-half-plane expansion.
-* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip`: component growth
-  on one standard strip gives the actual shifted expansion of that transformed component.
+* `TauCeti.SemisimpleCuspData.meromorphicAt_cuspFunction_gauge`: meromorphy at zero from
+  the translation law, eventual component holomorphy, and exponential gauge growth.
+* `TauCeti.SemisimpleCuspData.coeff`: canonical scalar Laurent coefficients of the gauge.
+* `TauCeti.SemisimpleCuspData.eventually_hasSum_coeff`: Laurent convergence under the same
+  translation, holomorphy, and growth hypotheses.
+* `TauCeti.SemisimpleCuspData.eventually_hasSum_component_of_isExpBoundedOnStrip`:
+  the shifted expansion under the translation law, eventual component holomorphy,
+  and exponential growth of the component on one standard period strip.
 * `TauCeti.SemisimpleCuspData.exists_common_lowerBound`: a common finite lower support bound for
   all components, including repeated eigenvalues and the zero-dimensional case.
 -/
@@ -79,7 +83,8 @@ variable {ι : Type*} (D : SemisimpleCuspData ι)
 /-- The `j`-th component after applying the chosen eigenbasis. -/
 def component (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) : ℂ := D.eigenbasis (F τ) j
 
-/-- The exponential gauge which removes the `j`-th monodromy eigenvalue. -/
+/-- The `j`-th eigenbasis component of `F` multiplied by the inverse exponential
+factor `exp (-2π i r_j τ / w)`. It is periodic of period `D.width` when `D.HasMonodromy F`. -/
 def gauge (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) : ℂ :=
   Complex.exp (-(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width)) * D.component F j τ
 
@@ -96,7 +101,8 @@ def AreComponentsExpBoundedOnStrip (F : ℍ → (ι → ℂ)) (C : ℝ) : Prop :
 @[simp] theorem component_apply (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) :
     D.component F j τ = D.eigenbasis (F τ) j := by rfl
 
-/-- Evaluation of the gauge without exposing its implementation. -/
+/-- The gauge at `τ` equals the `j`-th eigenbasis component at `τ` times
+`exp (-2π i r_j τ / w)`. -/
 theorem gauge_apply (F : ℍ → (ι → ℂ)) (j : ι) (τ : ℍ) :
     D.gauge F j τ =
       Complex.exp (-(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width)) *
@@ -162,7 +168,8 @@ theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → (ι → ℂ)} {C : �
       rw [Real.exp_add]
       ring
 
-/-- Cancellation of the semisimple monodromy makes every exponential gauge periodic. -/
+/-- The gauge of a component of a function satisfying the cusp translation law
+is periodic of period `D.width`. -/
 theorem gauge_periodic {F : ℍ → (ι → ℂ)} (hF : D.HasMonodromy F) (j : ι) :
     Periodic (D.gauge F j ∘ ofComplex) D.width := by
   rw [UpperHalfPlane.periodic_comp_ofComplex_iff]
@@ -185,7 +192,8 @@ theorem mdifferentiableAt_gauge {F : ℍ → (ι → ℂ)} {j : ι} {τ : ℍ}
       mdifferentiable_const (fun _ ↦ by exact_mod_cast D.width_pos.ne')).neg
   exact ((Complex.differentiable_exp.comp_mdifferentiable hinner) τ).mul hF
 
-/-- Exponential growth of a gauge makes its descended punctured-disc function meromorphic. -/
+/-- Under the cusp translation law, eventual holomorphy of the component and
+exponential growth of its gauge give meromorphy at zero of the descended cusp function. -/
 theorem meromorphicAt_cuspFunction_gauge {F : ℍ → (ι → ℂ)} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
@@ -194,8 +202,8 @@ theorem meromorphicAt_cuspFunction_gauge {F : ℍ → (ι → ℂ)} (hmon : D.Ha
   UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp D.width_pos
     (D.gauge_periodic hmon j) (hhol.mono fun _ hτ ↦ D.mdifferentiableAt_gauge hτ) hgrowth
 
-/-- A bound stated only on the standard period strip already gives the meromorphic descended
-gauge; no global growth hypothesis is needed. -/
+/-- Under the cusp translation law, eventual holomorphy of the component and an exponential
+bound on its gauge on the standard strip give meromorphy at zero after cusp descent. -/
 theorem meromorphicAt_cuspFunction_gauge_of_strip {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
@@ -205,8 +213,8 @@ theorem meromorphicAt_cuspFunction_gauge_of_strip {F : ℍ → (ι → ℂ)}
     (UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
       (D.gauge_periodic hmon j) hgrowth)
 
-/-- Native Laurent coefficients of the periodic gauge.  Their definition is independent of any
-particular exponential growth bound. -/
+/-- The coefficient at integer index `n` of the canonical scalar Laurent series of the gauge.
+The definition takes no monodromy, holomorphy, or growth hypotheses. -/
 def coeff (F : ℍ → (ι → ℂ)) (j : ι) (n : ℤ) : ℂ :=
   (UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).coeff n
 
@@ -214,8 +222,8 @@ def coeff (F : ℍ → (ι → ℂ)) (j : ι) (n : ℤ) : ℂ :=
 @[simp] theorem coeff_eq (F : ℍ → (ι → ℂ)) (j : ι) (n : ℤ) :
     D.coeff F j n = (UpperHalfPlane.laurentQExpansion D.width (D.gauge F j)).coeff n := by rfl
 
-/-- The native Laurent expansion converges to the actual gauge sufficiently high in the upper
-half-plane. -/
+/-- Under the cusp translation law, eventual component holomorphy and exponential
+gauge growth give convergence of the Laurent series to the gauge sufficiently high. -/
 theorem eventually_hasSum_coeff {F : ℍ → (ι → ℂ)} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
@@ -227,7 +235,8 @@ theorem eventually_hasSum_coeff {F : ℍ → (ι → ℂ)} (hmon : D.HasMonodrom
   exact UpperHalfPlane.hasSum_laurentQExpansion D.width_pos (D.gauge_periodic hmon j)
     (D.meromorphicAt_cuspFunction_gauge hmon j hhol hC)
 
-/-- After undoing the gauge, the Laurent series is the actual eigenbasis component of `F`. -/
+/-- Under the cusp translation law, eventual component holomorphy and exponential
+gauge growth give convergence of the shifted Laurent series to the component sufficiently high. -/
 theorem eventually_hasSum_component {F : ℍ → (ι → ℂ)} (hmon : D.HasMonodromy F)
     (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
@@ -243,7 +252,8 @@ theorem eventually_hasSum_component {F : ℍ → (ι → ℂ)} (hmon : D.HasMono
   rw [← mul_assoc, ← Complex.exp_add]
   simp
 
-/-- The full component expansion from hypotheses stated on a single standard period strip. -/
+/-- Under the cusp translation law, eventual holomorphy of the component and an exponential
+bound on its gauge on the standard strip give the shifted expansion sufficiently high. -/
 theorem eventually_hasSum_component_of_strip {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ)
@@ -257,7 +267,8 @@ theorem eventually_hasSum_component_of_strip {F : ℍ → (ι → ℂ)}
     ⟨C, UpperHalfPlane.isBigO_exp_of_isExpBoundedOnStrip D.width_pos
       (D.gauge_periodic hmon j) hC⟩
 
-/-- The shifted component expansion follows from its exponential bound on one period strip. -/
+/-- Under the cusp translation law, eventual holomorphy and an exponential bound on the
+component on the standard strip give its shifted expansion sufficiently high. -/
 theorem eventually_hasSum_component_of_isExpBoundedOnStrip {F : ℍ → (ι → ℂ)}
     (hmon : D.HasMonodromy F) (j : ι)
     (hhol : ∀ᶠ τ in atImInfty, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) {C : ℝ}
@@ -301,13 +312,12 @@ theorem exists_common_lowerBound [Finite ι] (F : ℍ → (ι → ℂ)) :
   let : Fintype ι := Fintype.ofFinite ι
   exact ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
 
-/-- Extra datum supplied by a positive invariant Hermitian form: all normalized logarithms may be
-chosen real.  This is intentionally separate from the general complex-shift theory. -/
+/-- Every normalized shift stored in `D` has zero imaginary part. -/
 def HasRealShifts : Prop := ∀ j, (D.shift j).im = 0
 
-/-- The exact norm-square properties of a supplied positive Hermitian form needed at the cusp.
-This interface avoids choosing coordinates for the form: its diagonal is nonnegative and
-definite, scales by the squared complex norm, and is preserved by monodromy. -/
+/-- There exists a nonnegative real-valued function `H` that vanishes exactly at zero, is
+invariant under monodromy, and satisfies `H (c • v) = ‖c‖² * H v`. The real diagonal
+of a monodromy-invariant positive-definite Hermitian form is one example. -/
 def PreservesPositiveHermitianNorm : Prop :=
   ∃ H : (ι → ℂ) → ℝ,
     (∀ v, 0 ≤ H v) ∧
@@ -318,7 +328,8 @@ def PreservesPositiveHermitianNorm : Prop :=
 /-- The real-shift predicate is coordinatewise vanishing of imaginary parts. -/
 theorem hasRealShifts_iff : D.HasRealShifts ↔ ∀ j, (D.shift j).im = 0 := Iff.rfl
 
-/-- Characterization of the positive invariant Hermitian norm supplied by a consumer. -/
+/-- Characterization by the existence of a nonnegative definite real-valued function
+with norm-square scaling and monodromy invariance. -/
 theorem preservesPositiveHermitianNorm_iff :
     D.PreservesPositiveHermitianNorm ↔ ∃ H : (ι → ℂ) → ℝ,
       (∀ v, 0 ≤ H v) ∧ (∀ v, H v = 0 ↔ v = 0) ∧
@@ -330,8 +341,8 @@ theorem hasRealShifts_of_norm_exp_eq_one
     (hunitary : ∀ j, ‖Complex.exp (2 * Real.pi * Complex.I * D.shift j)‖ = 1) :
     D.HasRealShifts := fun j ↦ Complex.norm_exp_two_pi_mul_I_mul_eq_one_iff.mp (hunitary j)
 
-/-- Monodromy preserving a supplied positive Hermitian norm forces every eigenvalue to have norm
-one, hence the normalized complex shifts are actually real. -/
+/-- A monodromy-invariant definite function with norm-square scaling forces the stored
+shifts to be real, through the norm-one condition on each eigenvalue. -/
 theorem hasRealShifts_of_preservesPositiveHermitianNorm
     (hunitary : D.PreservesPositiveHermitianNorm) : D.HasRealShifts := by
   classical
