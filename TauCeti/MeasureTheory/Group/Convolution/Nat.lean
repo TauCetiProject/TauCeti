@@ -58,7 +58,8 @@ theorem conv_apply_singleton_nat (μ ν : Measure ℕ) [SFinite ν] (n : ℕ) :
 /-- **Exponential tilting commutes with convolution powers on `ℕ`.** If the masses of `μ` are those
 of `ν` tilted by `c`, in the form `c * μ {k} = c ^ k * ν {k}` (so `μ {k} = c ^ (k - 1) ν {k}` when
 `0 < c < ∞`), then the convolution powers are tilted in the same way:
-`c ^ a * μ^{*a} {b} = c ^ b * ν^{*a} {b}`, that is, `μ^{*a} {b} = c ^ (b - a) ν^{*a} {b}`. -/
+`c ^ a * μ^{*a} {b} = c ^ b * ν^{*a} {b}`. When `0 < c < ∞` this says that
+`μ^{*a} {b} = c ^ (b - a) ν^{*a} {b}`, with an integer exponent. -/
 theorem pow_mul_convolutionPower_singleton {μ ν : Measure ℕ} {c : ℝ≥0∞}
     (h : ∀ k, c * μ {k} = c ^ k * ν {k}) (a b : ℕ) :
     c ^ a * μ.convolutionPower a {b} = c ^ b * ν.convolutionPower a {b} := by

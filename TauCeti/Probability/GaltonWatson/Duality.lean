@@ -8,8 +8,10 @@ module
 public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.MeasureTheory.Group.Convolution.Nat
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Distributions.Tilted
 import TauCeti.Probability.HasLaw
-import TauCeti.Probability.MarkovChain.MarkovProperty
+import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
 import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
@@ -25,21 +27,21 @@ theory enters the analysis of a supercritical process, as for the small clusters
 supercritical random graph.
 
 The proof computes the finite path masses of the conditioned process. By the Markov property at
-time `n`, the chain dies out after following a finite path `w₀, …, wₙ` with probability
-`q ^ wₙ` (`MeasureTheory.Measure.markovChainLaw_gwKernel_inter_exists_eq_zero`), since the
-descendants of `wₙ` individuals die out with probability `q ^ wₙ`. Exponential tilting commutes
+time `n`, the chain dies out after following a finite path `w₀, …, wₙ` with conditional
+probability `q ^ wₙ` (`MeasureTheory.Measure.markovChainLaw_gwKernel_inter_exists_eq_zero`), since
+the descendants of `wₙ` individuals die out with probability `q ^ wₙ`. Exponential tilting commutes
 with convolution powers (`MeasureTheory.Measure.pow_mul_convolutionPower_singleton`), so
-`ν'^{*a} {b} = q ^ (b - a) ν^{*a} {b}`, and along a path started from one individual the factors
-`q ^ (wᵢ₊₁ - wᵢ)` telescope to `q ^ (wₙ - 1)`, the factor that conditioning on extinction
-produces.
+`ν'^{*a} {b} = q ^ (b - a) ν^{*a} {b}`, and along a path started from `j` individuals the factors
+`q ^ (wᵢ₊₁ - wᵢ)` telescope to `q ^ (wₙ - j)`, the factor that conditioning on extinction
+produces, since the chain started from `j` individuals dies out with probability `q ^ j`.
 
 ## Main results
 
-* `MeasureTheory.Measure.markovChainLaw_gwKernel_inter_exists_eq_zero`: the chain follows a
-  finite path `w₀, …, wₙ` and then dies out with probability `P(w₀, …, wₙ) q ^ wₙ`.
+* `MeasureTheory.Measure.markovChainLaw_gwKernel_inter_exists_eq_zero`: the joint mass of the
+  chain following a finite path `w₀, …, wₙ` and then dying out is `P(w₀, …, wₙ) q ^ wₙ`.
 * `MeasureTheory.Measure.cond_markovChainLaw_gwKernel_exists_eq_zero`: the path law of the chain
-  started from one individual, conditioned on extinction, is the path law of the chain with
-  offspring law `ν'`.
+  started from `j` individuals, conditioned on extinction, is the path law of the chain with
+  offspring law `ν'` started from `j` individuals.
 * `MeasureTheory.Measure.IsGaltonWatson.cond_extinct`: a Galton–Watson process with offspring law
   `ν`, under the measure conditioned on its extinction, is a Galton–Watson process with offspring
   law `ν'`.
@@ -62,51 +64,38 @@ namespace MeasureTheory.Measure
 
 variable {ν ν' : Measure ℕ} [IsProbabilityMeasure ν]
 
-/-- **The probability of dying out after a given history.** The Galton–Watson chain, from any
-initial measure, follows a finite path `w₀, …, wₙ` and then dies out with probability
-`P(X₀ = w₀, …, Xₙ = wₙ) q ^ wₙ`, where `q` is the extinction probability. -/
+/-- **The mass of dying out after a given history.** For any initial measure, the joint mass of
+the Galton–Watson chain following a finite path `w₀, …, wₙ` and then dying out is
+`P(X₀ = w₀, …, Xₙ = wₙ) q ^ wₙ`, where `q` is the extinction probability. For a probability initial
+measure these are probabilities. -/
 theorem markovChainLaw_gwKernel_inter_exists_eq_zero (ρ : Measure ℕ) (n : ℕ)
     (w : Fin (n + 1) → ℕ) :
     markovChainLaw ρ ν.gwKernel ({x | ∀ i : Fin (n + 1), x i = w i} ∩ {x | ∃ m, x m = 0}) =
       markovChainLaw ρ ν.gwKernel {x | ∀ i : Fin (n + 1), x i = w i} *
         ENNReal.ofReal (ν.extinctionProb ^ w (Fin.last n)) := by
-  set H := (fun (x : ℕ → ℕ) (i : Fin (n + 1)) => x i.val) ⁻¹' {w}
-  have hC : {x : ℕ → ℕ | ∀ i : Fin (n + 1), x i = w i} = H := by
-    ext x
-    simp [H, funext_iff]
-  have hH : MeasurableSet H := measurableSet_singleton w |>.preimage (by fun_prop)
+  set P := markovChainLaw ρ ν.gwKernel
+  set H := {x : ℕ → ℕ | ∀ i : Fin (n + 1), x i = w i}
   have hE : MeasurableSet {x : ℕ → ℕ | ∃ m, x m = 0} := by measurability
-  -- it suffices to treat a chain started at a single state `a`
-  rw [hC, markovChainLaw_eq_comp, bind_apply (hH.inter hE) (Kernel.aemeasurable _),
-    bind_apply hH (Kernel.aemeasurable _), ← lintegral_mul_const _ (Kernel.measurable_coe _ hH)]
-  refine lintegral_congr fun a => ?_
-  rw [Kernel.markovChainKernel_apply]
-  set P := markovChainLaw (dirac a) ν.gwKernel
-  have hHn : ∀ x ∈ H, x n = w (Fin.last n) := fun x hx => by
-    simpa using congrFun (mem_singleton_iff.1 (mem_preimage.1 hx)) (Fin.last n)
+  -- the strong Markov property at the constant time `n`, where the chain sits at `wₙ` on `H`
+  have hτ := isStoppingTime_const (Filtration.piLE (X := fun _ : ℕ => ℕ)) n
+  have hH : MeasurableSet[hτ.measurableSpace] H := by
+    rw [IsStoppingTime.measurableSpace_const, Filtration.piLE_eq_comap_prefix]
+    exact ⟨{w}, measurableSet_singleton w, by ext x; simp [H, funext_iff]⟩
+  have hlaw := markovChainLaw_restrict_map_stoppedValue_shift_iterate_eq_smul ρ ν.gwKernel hτ hH
+    (y := w (Fin.last n)) fun x hx => hx.1 (Fin.last n)
+  simp only [stoppedValue_const, ne_eq, WithTop.coe_ne_top, not_false_eq_true, ofPred_true,
+    inter_univ] at hlaw
   -- `0` is absorbing, so up to a null set a path dies out exactly when it dies out after time `n`
   have hae : {x : ℕ → ℕ | ∃ m, x m = 0} =ᵐ[P] (shift ℕ)^[n] ⁻¹' {x | ∃ m, x m = 0} := by
-    filter_upwards [Kernel.ae_markovChainLaw_eq_of_le gwKernel_zero (dirac a)] with x hx
+    filter_upwards [Kernel.ae_markovChainLaw_eq_of_le gwKernel_zero ρ] with x hx
     simp only [mem_ofPred_eq, mem_preimage, shift_iterate_apply]
     refine ⟨fun ⟨m, hm⟩ => ?_, fun ⟨m, hm⟩ => ⟨m + n, hm⟩⟩
     rcases le_total m n with hmn | hnm
     · exact ⟨0, by simpa using hx m n hmn hm⟩
     · exact ⟨m - n, by rwa [Nat.sub_add_cancel hnm]⟩
-  -- on the history event `H`, the state at time `n` is `wₙ`
-  have hmap : (P.restrict H).map (fun x => x n) = P H • dirac (w (Fin.last n)) := by
-    ext s hs
-    rw [map_apply (measurable_pi_apply n) hs, restrict_apply (measurable_pi_apply n hs),
-      smul_apply, dirac_apply' _ hs, smul_eq_mul]
-    by_cases hw : w (Fin.last n) ∈ s
-    · rw [indicator_of_mem hw, Pi.one_apply, mul_one,
-        inter_eq_right.2 fun x hx => by simpa [hHn x hx]]
-    · rw [indicator_of_notMem hw, mul_zero, ← measure_empty (μ := P)]
-      exact congrArg P (eq_empty_of_forall_notMem fun x hx => hw (hHn x hx.2 ▸ hx.1))
   rw [measure_congr (Filter.EventuallyEqSet.rfl.inter hae), inter_comm,
     ← restrict_apply (hE.preimage (measurable_shift_iterate n)),
-    ← map_apply (measurable_shift_iterate n) hE,
-    markovChainLaw_restrict_map_shift_iterate _ ν.gwKernel n (measurableSet_singleton w), hmap,
-    markovChainLaw_eq_comp, comp_smul, ← markovChainLaw_eq_comp, smul_apply, smul_eq_mul,
+    ← map_apply (measurable_shift_iterate n) hE, hlaw, smul_apply, smul_eq_mul,
     ← ofReal_measureReal (μ := markovChainLaw (dirac (w (Fin.last n))) ν.gwKernel),
     measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero]
 
@@ -114,15 +103,15 @@ theorem markovChainLaw_gwKernel_inter_exists_eq_zero (ρ : Measure ℕ) (n : ℕ
 private theorem ofReal_mul_measure_singleton [IsProbabilityMeasure ν'] (hq : 0 < ν.extinctionProb)
     (hν' : ∀ k : ℕ, ν'.real {k} = ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k}) (k : ℕ) :
     ENNReal.ofReal ν.extinctionProb * ν' {k} = ENNReal.ofReal ν.extinctionProb ^ k * ν {k} := by
-  rw [← ofReal_measureReal (μ := ν'), ← ofReal_measureReal (μ := ν), hν',
-    ← ENNReal.ofReal_pow hq.le, ← ENNReal.ofReal_mul hq.le,
-    ← ENNReal.ofReal_mul (pow_nonneg hq.le k), ← mul_assoc, ← zpow_one_add₀ hq.ne',
-    show (1 : ℤ) + (k - 1) = k by ring, zpow_natCast]
+  have h : ν.extinctionProb * ν'.real {k} = ν.extinctionProb ^ k * ν.real {k} := by
+    rw [hν', ← mul_assoc, ← zpow_one_add₀ hq.ne', add_sub_cancel, zpow_natCast]
+  simpa [ENNReal.ofReal_mul, hq.le, ENNReal.ofReal_pow] using congrArg ENNReal.ofReal h
 
 omit [IsProbabilityMeasure ν] in
-/-- Along a finite path started from one individual, the transition masses of the dual chain are
-those of the original chain times `c ^ (wₙ - 1)`, by telescoping the tilting factors of
-`pow_mul_convolutionPower_singleton`. -/
+/-- Along a finite path `w₀, …, wₙ`, the transition masses of the dual chain and of the original
+chain satisfy `c ^ w₀ ∏ ν'^{*wᵢ} {wᵢ₊₁} = c ^ wₙ ∏ ν^{*wᵢ} {wᵢ₊₁}`, by telescoping the tilting
+factors of `pow_mul_convolutionPower_singleton`. When `0 < c < ∞` this says that the dual masses are
+the original ones times `c ^ (wₙ - w₀)`. -/
 private theorem pow_mul_prod_gwKernel {c : ℝ≥0∞}
     (h : ∀ a b, c ^ a * ν'.gwKernel a {b} = c ^ b * ν.gwKernel a {b}) (n : ℕ)
     (w : Fin (n + 1) → ℕ) :
@@ -140,37 +129,42 @@ private theorem pow_mul_prod_gwKernel {c : ℝ≥0∞}
 
 /-- **The duality principle, in path space.** Let `q = ν.extinctionProb > 0` and let `ν'` be the
 offspring law with masses `ν' {k} = q ^ (k - 1) ν {k}`. The path law of the Galton–Watson chain
-with offspring law `ν` started from one individual, conditioned on extinction, is the path law of
-the chain with offspring law `ν'` started from one individual. -/
+with offspring law `ν` started from `j` individuals, conditioned on extinction, is the path law of
+the chain with offspring law `ν'` started from `j` individuals. -/
 theorem cond_markovChainLaw_gwKernel_exists_eq_zero [IsProbabilityMeasure ν']
     (hq : 0 < ν.extinctionProb)
-    (hν' : ∀ k : ℕ, ν'.real {k} = ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k}) :
-    (markovChainLaw (dirac 1) ν.gwKernel)[|{x | ∃ n, x n = 0}] =
-      markovChainLaw (dirac 1) ν'.gwKernel := by
+    (hν' : ∀ k : ℕ, ν'.real {k} = ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k}) (j : ℕ) :
+    (markovChainLaw (dirac j) ν.gwKernel)[|{x | ∃ n, x n = 0}] =
+      markovChainLaw (dirac j) ν'.gwKernel := by
   set c := ENNReal.ofReal ν.extinctionProb with hc
-  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 hq).ne'
+  have hcj : c ^ j ≠ 0 := pow_ne_zero j (ENNReal.ofReal_pos.2 hq).ne'
   have hconv : ∀ a b, c ^ a * ν'.gwKernel a {b} = c ^ b * ν.gwKernel a {b} := fun a b => by
     simpa only [gwKernel_apply] using
       pow_mul_convolutionPower_singleton (ofReal_mul_measure_singleton hq hν') a b
-  set P := markovChainLaw (dirac 1) ν.gwKernel
-  have hPE : P {x | ∃ n, x n = 0} = c := by
-    rw [← ofReal_measureReal, ← extinctionProb_def]
+  set P := markovChainLaw (dirac j) ν.gwKernel
+  have hPE : P {x | ∃ n, x n = 0} = c ^ j := by
+    rw [← ofReal_measureReal, measureReal_markovChainLaw_dirac_gwKernel_exists_eq_zero,
+      ENNReal.ofReal_pow hq.le]
   have hX : ∀ i, AEMeasurable (fun x : ℕ → ℕ => x i) (P[|{x | ∃ n, x n = 0}]) := fun i =>
     (measurable_pi_apply i).aemeasurable
   have hpath (n : ℕ) (w : Fin (n + 1) → ℕ) : P {x | ∀ i : Fin (n + 1), x i = w i} =
-      dirac 1 {w 0} * ∏ i : Fin n, ν.gwKernel (w i.castSucc) {w i.succ} := by
+      dirac j {w 0} * ∏ i : Fin n, ν.gwKernel (w i.castSucc) {w i.succ} := by
     rw [← markovChainLaw_prefixLaw_singleton,
       prefixLaw_singleton_eq_measure fun i => (measurable_pi_apply _).aemeasurable]
   -- the conditioned measure has the path masses of the dual chain
   refine ((hasLaw_markovChainLaw_iff_prefixLaw_singleton (X := fun i (x : ℕ → ℕ) => x i)
-    (dirac 1) ν'.gwKernel hX).2 fun n w => ?_).map_eq.symm.trans map_id' |>.symm
+    (dirac j) ν'.gwKernel hX).2 fun n w => ?_).map_eq.symm.trans map_id' |>.symm
+  -- conditioning divides the mass of dying out after the path `w` by `c ^ j`
   rw [prefixLaw_singleton_eq_measure fun i => hX i, cond_apply (by measurability), hPE,
-    inter_comm, markovChainLaw_gwKernel_inter_exists_eq_zero, hpath, ENNReal.ofReal_pow hq.le, ← hc]
-  by_cases hw : w 0 = 1
+    inter_comm, markovChainLaw_gwKernel_inter_exists_eq_zero, hpath, ENNReal.ofReal_pow hq.le,
+    ← hc]
+  -- both sides vanish unless the path starts at `j`, where the tilting factors telescope
+  by_cases hw : w 0 = j
   · have h := pow_mul_prod_gwKernel hconv n w
-    rw [hw, pow_one] at h
-    rw [hw, dirac_apply_of_mem (mem_singleton 1), one_mul, one_mul, mul_comm _ (c ^ _), ← h,
-      ← mul_assoc, ENNReal.inv_mul_cancel hc0 ENNReal.ofReal_ne_top, one_mul]
+    rw [hw] at h
+    simp only [hw, dirac_apply_of_mem (mem_singleton j), one_mul]
+    rw [mul_comm _ (c ^ _), ← h,
+      ENNReal.inv_mul_cancel_left hcj (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)]
   · simp [dirac_apply' _ (measurableSet_singleton _), Ne.symm hw]
 
 variable {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measure Ω}
@@ -184,7 +178,7 @@ theorem IsGaltonWatson.cond_extinct [IsProbabilityMeasure ν'] (h : IsGaltonWats
     (hν' : ∀ k : ℕ, ν'.real {k} = ν.extinctionProb ^ ((k : ℤ) - 1) * ν.real {k}) :
     IsGaltonWatson ν' Z μ[|{ω | ∃ n, Z n ω = 0}] := by
   have h' := (isGaltonWatson_iff.1 h).cond (s := {x : ℕ → ℕ | ∃ n, x n = 0}) (by measurability)
-  rw [cond_markovChainLaw_gwKernel_exists_eq_zero hq hν'] at h'
+  rw [cond_markovChainLaw_gwKernel_exists_eq_zero hq hν' 1] at h'
   rw [isGaltonWatson_iff]
   exact h'
 
@@ -202,13 +196,17 @@ theorem IsGaltonWatson.cond_extinct_poissonMeasure {c : ℝ≥0}
     rw [← pgf_poissonMeasure]
     exact pgf_extinctionProb
   have hq : 0 < q := hfix ▸ Real.exp_pos _
-  have hexp : Real.exp (-(c * q)) * q = Real.exp (-c) :=
-    calc Real.exp (-(c * q)) * q = Real.exp (-(c * q)) * Real.exp (c * (q - 1)) := by rw [hfix]
-      _ = Real.exp (-c) := by rw [← Real.exp_add]; ring_nf
+  -- the dual law is the tilt of the Poisson law by `exp (t k) = q ^ k`, where `t = c (q - 1)`
+  set t : ℝ := c * (q - 1)
+  have hexp (k : ℕ) : Real.exp (t * k) = q ^ k := by rw [Real.exp_mul_natCast, hfix]
+  have hZ : ∫ k, Real.exp (t * k) ∂poissonMeasure c = q := by
+    simp_rw [hexp]
+    simpa only [pgf_def, id] using pgf_extinctionProb (ν := poissonMeasure c)
+  have hdual : poissonMeasure (c * q.toNNReal) = (poissonMeasure c).tilted fun k => t * k := by
+    rw [poissonMeasure_tilted_mul, hfix]
   refine h.cond_extinct hq fun k => ?_
-  rw [poissonMeasure_real_singleton, poissonMeasure_real_singleton, NNReal.coe_mul,
-    Real.coe_toNNReal _ hq.le, zpow_sub_one₀ hq.ne', zpow_natCast, ← hexp]
-  field_simp
-  ring
+  rw [hdual, measureReal_def, TauCeti.tilted_singleton, hZ, hexp, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal (by positivity), ← measureReal_def, zpow_sub_one₀ hq.ne', zpow_natCast,
+    div_eq_mul_inv]
 
 end MeasureTheory.Measure
