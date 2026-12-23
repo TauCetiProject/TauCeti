@@ -35,6 +35,7 @@ Together, these statements make the valuewise representations in
   group over `ℚ` into rational ones.
 * `Derivation.mapValue`: postcomposition of counit-valued derivations with an algebra
   homomorphism.
+* `Derivation.mapValue_smul`: postcomposition with `φ` is semilinear over `φ`.
 * `Derivation.mapValue_adDerivation`: the adjoint action commutes with
   change of coefficient algebra.
 
@@ -130,6 +131,17 @@ lemma mapValue_apply (phi : B →ₐ[R] C)
     (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) (a : A) :
     mapValue phi d a = phi (d a) :=
   mapValueLinear_apply phi.toLinearMap d a
+
+/-- Postcomposition is semilinear in the coefficients: scaling a tangent vector by `b` and then
+applying `phi` scales its image by `phi b`. -/
+@[simp]
+theorem mapValue_smul (phi : B →ₐ[R] C) (b : B)
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    mapValue phi (b • d) = phi b • mapValue phi d := by
+  refine Derivation.ext fun a => (Bialgebra.CounitAlgebra.algEquivSelf R A C).injective ?_
+  rw [algEquivSelf_derivation_smul_apply, mapValue_apply, mapValue_apply,
+    Bialgebra.CounitAlgebra.algEquivSelf_map, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    algEquivSelf_derivation_smul_apply, map_mul]
 
 /-- On underlying linear maps, change of coefficients is postcomposition by the
 coefficient algebra map. -/
