@@ -219,10 +219,9 @@ theorem IsLocallySpectralMap.isSpectralMap_of_compactSpace [CompactSpace X] [Qua
   rw [← univ_inter (f ⁻¹' K)]
   refine isCompact_univ.inter_of_forall_exists fun x _ ↦ ?_
   obtain ⟨V, hVo, hxV, hVs⟩ := hY (f x)
-  obtain ⟨W, hWo, hxW, hWs⟩ := hX x
-  obtain ⟨U, hUsub, hUo, hxU, -, hUs⟩ :=
-    hWo.exists_spectralSpace_subset_inter hWs (hVo.preimage hf.continuous) hxW hxV
-  have hUV : MapsTo f U V := fun y hy ↦ (hUsub hy).2
+  obtain ⟨U, ⟨hUo, hUs⟩, hxU, hUsub⟩ := hX.isTopologicalBasis.exists_subset_of_mem_open
+    (show x ∈ f ⁻¹' V from hxV) (hVo.preimage hf.continuous)
+  have hUV : MapsTo f U V := hUsub
   have hKV : IsCompact (K ∩ V) := QuasiSeparatedSpace.inter_isCompact K V hKo hKc hVo
     (isCompact_iff_compactSpace.mpr hVs.toCompactSpace)
   have h := (hUV.isSpectralMap_restrict_iff hf.continuous.continuousOn hVo).mp

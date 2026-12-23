@@ -12,18 +12,20 @@ public import Mathlib.Topology.Sets.CompactOpenCovered
 
 A set `U` is compact-open covered by a family of maps `f i : X i → S` if it is a finite union of
 images of compact opens of the `X i` (Mathlib's `IsCompactOpenCovered`). This file shows that this
-notion passes along refinements by open maps, compositions of families and base change. It also
-gives criteria for all compact opens of `S` to be compact-open covered. These are the topological
-inputs for the v-topology.
+notion passes along refinements by open maps and compositions of families. It passes along base
+change if points lift to the base change and the inverse images of compact opens have compact
+intersections there. The file also gives criteria for all compact opens of `S` to be compact-open
+covered. These are the topological inputs for the v-topology.
 
 ## Main results
 
 * `IsCompactOpenCovered.of_isOpenMap_comp`: refinement by open maps.
 * `IsCompactOpenCovered.comp`: composition of families.
-* `IsCompactOpenCovered.baseChange`: base change along a map of the target.
+* `IsCompactOpenCovered.baseChange`: base change along a map of the target, under the two conditions
+  above.
 * `TopologicalSpace.Opens.IsBasis.forall_isCompactOpenCovered_iff`: it is enough to test the
   members of a basis of compact opens.
-* `isCompactOpenCovered_univ_iff_forall`: on a compact target, it is enough to test the
+* `TauCeti.isCompactOpenCovered_univ_iff_forall`: on a compact target, it is enough to test the
   whole space, if the maps are spectral.
 
 ## References
@@ -106,12 +108,12 @@ theorem of_subset [TopologicalSpace S] (hU : IsCompactOpenCovered f U)
     (hf : ∀ i, IsSpectralMap (f i)) {V : Set S} (hVU : V ⊆ U) (hVo : IsOpen V)
     (hVc : IsCompact V) : IsCompactOpenCovered f V := by
   obtain ⟨s, hs, _, -, rfl⟩ := hU
-  -- The finitely many full inverse images of `V` are compact open, and they cover `V`.
-  refine ⟨s, hs, fun i _ ↦ ⟨f i ⁻¹' V, hVo.preimage (hf i).continuous⟩,
-    fun i _ ↦ hVc.preimage_of_isOpen (hf i) hVo,
-    subset_antisymm (iUnion₂_subset fun i _ ↦ image_preimage_subset _ _) fun x hx ↦ ?_⟩
-  obtain ⟨i, hi, y, -, rfl⟩ := mem_iUnion₂.1 (hVU hx)
-  exact mem_iUnion₂.2 ⟨i, hi, y, hx, rfl⟩
+  have := hs.to_subtype
+  have h : IsCompactOpenCovered (fun i : s ↦ f i) V := by
+    refine of_finite_of_isSpectralMap (f := fun i : s ↦ f i) (fun i ↦ hf i) (fun x hx ↦ ?_) hVo hVc
+    obtain ⟨i, hi, y, -, rfl⟩ := mem_iUnion₂.1 (hVU hx)
+    exact ⟨⟨i, hi⟩, y, rfl⟩
+  exact h.of_isOpenMap_comp fun i ↦ ⟨i, id, continuous_id, IsOpenMap.id, rfl⟩
 
 end IsCompactOpenCovered
 
@@ -130,7 +132,7 @@ theorem TopologicalSpace.Opens.IsBasis.forall_isCompactOpenCovered_iff {B : Set 
 
 /-- A compact space is compact-open covered by a family of spectral maps if and only if all its
 compact opens are. -/
-theorem isCompactOpenCovered_univ_iff_forall [CompactSpace S]
+theorem TauCeti.isCompactOpenCovered_univ_iff_forall [CompactSpace S]
     (hf : ∀ i, IsSpectralMap (f i)) :
     IsCompactOpenCovered f univ ↔
       ∀ U : Opens S, IsCompact (U : Set S) → IsCompactOpenCovered f (U : Set S) :=
