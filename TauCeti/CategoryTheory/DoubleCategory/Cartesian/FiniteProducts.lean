@@ -18,10 +18,11 @@ cell-level pairing, including for noncanonical representatives of the paired tig
 The nullary counterpart is a local terminal over terminal endpoints.
 
 The resulting finite products are preserved by both endpoint functors.
-`hasFiniteProducts_looseArrow_iff` proves the converse when the source–target functor is
-an isofibration, in particular in any equipment. We lift the two product comparison
-isomorphisms together to put the product over the chosen endpoints. This connects the
-cell formulation of precartesian structure to ordinary limit preservation, as in E. Aleiferi,
+`hasFiniteProducts_and_preservesFiniteProducts_src_tgt_iff` proves the converse when the
+source–target functor is an isofibration, in particular in any equipment. We lift the two
+product comparison isomorphisms together to put the product over the chosen endpoints.
+This connects the cell formulation of precartesian structure to ordinary limit preservation,
+as in E. Aleiferi,
 *Cartesian double categories with an emphasis on characterizing spans*
 ([arXiv:1809.06940](https://arxiv.org/abs/1809.06940), Proposition 4.1.2).
 -/
@@ -322,7 +323,8 @@ theorem LocalTerminal.nonempty_of_isTerminal {a b : D} (ha : IsTerminal a) (hb :
 
 /-- For an isofibration of loose arrows over their endpoints, finite products over the
 chosen tight products are equivalent to finite products preserved by both endpoints. -/
-theorem hasFiniteProducts_looseArrow_iff [HasBinaryProducts D] [HasTerminal D] :
+theorem hasFiniteProducts_and_preservesFiniteProducts_src_tgt_iff
+    [HasBinaryProducts D] [HasTerminal D] :
     (HasFiniteProducts (LooseArrow D) ∧ PreservesFiniteProducts (src D) ∧
       PreservesFiniteProducts (tgt D)) ↔
     (∀ {a b a' b' : D} (m : Loose a b) (n : Loose a' b'), Nonempty (LooseProduct m n)) ∧
