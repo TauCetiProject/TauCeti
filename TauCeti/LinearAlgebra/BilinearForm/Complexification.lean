@@ -242,7 +242,7 @@ theorem IsSymm.sesqComplexification (hB : B.IsSymm) : B.sesqComplexification.IsS
   refine LinearMap.isSymm_def.mpr fun x y => ?_
   rw [sesqComplexification_apply, sesqComplexification_apply, ← baseChange_tmulConj_tmulConj,
     tmulConj_tmulConj]
-  exact (isSymm_iff.mpr (IsSymm.baseChange ℂ (isSymm_iff.mp hB))).eq x (tmulConj V y)
+  exact (isSymm_baseChange ℂ hB).eq x (tmulConj V y)
 
 /-- **The diagonal of the sesquilinear complexification of a symmetric form**: writing a vector
 of the complexification as `a + i b` with `a`, `b` real, `h (a + i b, a + i b)` is the real

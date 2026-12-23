@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Cochain
 public import TauCeti.Algebra.Lie.Current.Basic
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 
 /-!
 # The residue 2-cocycle on formal currents
@@ -261,19 +262,10 @@ theorem residuePairing_lie (hΦ : Φ.lieInvariant L) (u v w : currentAlgebra R L
 
 /-- The residue product pairing of an invariant form is invariant. -/
 theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
-    (residueProductPairing R L Φ).lieInvariant (currentAlgebra R L) := by
-  intro u v w
-  induction u using TensorProduct.inductionOn with
-  | add u₁ u₂ hu₁ hu₂ => simp only [add_lie, map_add, LinearMap.add_apply, hu₁, hu₂, neg_add]
-  | tmul f x =>
-  induction v using TensorProduct.inductionOn with
-  | add v₁ v₂ hv₁ hv₂ => simp only [lie_add, map_add, LinearMap.add_apply, hv₁, hv₂, neg_add]
-  | tmul g y =>
-  induction w using TensorProduct.inductionOn with
-  | add w₁ w₂ hw₁ hw₂ => simp only [lie_add, map_add, hw₁, hw₂, neg_add]
-  | tmul h z =>
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul, residueProductPairing_tmul,
-    LaurentSeries.residueProductPairing_apply, hΦ x y z, mul_neg, mul_assoc, mul_left_comm g f]
+    (residueProductPairing R L Φ).lieInvariant (currentAlgebra R L) := fun u v w ↦ by
+  rw [residueProductPairing_apply_eq_coeff_baseChange,
+    residueProductPairing_apply_eq_coeff_baseChange, hΦ.baseChange R⸨X⸩ u v w,
+    HahnSeries.coeff_neg]
 
 /-- The residue pairing restricts to Mathlib's residue pairing on polynomial currents. -/
 @[simp]
