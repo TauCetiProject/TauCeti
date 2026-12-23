@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.TimeSlab
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Naturality and restriction of time-dependent flows on open time slabs
@@ -28,9 +29,9 @@ no inverse of `f` is needed. Three cases are recorded separately:
 * **Naturality**, for `J = K` (`MDifferentiable.mem_timeDependentFlowDomainOn`,
   `MDifferentiable.apply_timeDependentFlowOn`): a map relating two fields intertwines their flows,
   so for instance a symmetry of the field commutes with every time map of its flow.
-* **Restriction in time**, for `f = id` (`TauCeti.timeDependentFlowOn_comp_inclusion`): on a
-  smaller slab `J ≤ K` the flow of the restricted field `X ∘ Opens.inclusion` is the flow of `X`.
-  Its domain is exactly the part of the domain of `X` over pairs of times joined by an interval
+* **Restriction in time**, for `f = id` (`TauCeti.timeDependentFlowOn_comp_inclusion_of_mem`):
+  on a smaller slab `J ≤ K` the flow of the restricted field `X ∘ Opens.inclusion` is the flow of
+  `X`. Its domain is exactly the part of the domain of `X` over pairs of times joined by an interval
   in `J` (`TauCeti.mem_timeDependentFlowDomainOn_comp_inclusion_iff`), since the flow over `J`
   cannot cross a gap of `J`.
 * **Restriction in space**, for the inclusion of an open set `U ⊆ M`
@@ -41,7 +42,11 @@ For a time-independent field `v`, restriction in time from the full time axis id
 open-slab flow over any `J` with the maximal flow of `v` at the elapsed time:
 `(t, s, x)` lies in the two-time domain exactly when `(t - s, x)` lies in the flow domain of `v`
 and every time between `s` and `t` lies in `J`, and then the flow is `flowOf v (t - s) x`
-(`TauCeti.mem_timeDependentFlowDomainOn_const_iff`, `TauCeti.timeDependentFlowOn_const_eq_flowOf`).
+(`TauCeti.mem_timeDependentFlowDomainOn_const_iff`,
+`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_mem`). When `J` is order-connected the two flows
+agree everywhere, junk values included
+(`TauCeti.timeDependentFlowOn_const_eq_flowOf_of_ordConnected`); for a disconnected `J` they do
+not, since the flow over `J` cannot cross a gap of `J`.
 
 ## References
 
@@ -174,20 +179,8 @@ private theorem exists_Ioo_subset_of_mem_timeDependentFlowDomainOn
     rw [image_sub_const_uIcc, sub_self] at hτ
     exact ⟨hJ hr, mem_flowDomain.1 <|
       uIcc_subset_setOf_mem_flowDomain (mem_timeDependentFlowDomainOn_iff.1 h) hτ⟩
-  -- Near the two ends of `[s, t]` the open set `A` contains open intervals, so it contains an open
-  -- interval `(a, b)` around `[s, t]`.
-  obtain ⟨a, b₁, ha, haA⟩ := mem_nhds_iff_exists_Ioo_subset.1
-    (hA.mem_nhds (hstA ⟨le_rfl, inf_le_sup⟩))
-  obtain ⟨a₁, b, hb, hbA⟩ := mem_nhds_iff_exists_Ioo_subset.1
-    (hA.mem_nhds (hstA ⟨inf_le_sup, le_rfl⟩))
-  have habA : Ioo a b ⊆ A := fun r hr ↦ by
-    rcases lt_or_ge r ((s : ℝ) ⊓ t) with hr₁ | hr₁
-    · exact haA ⟨hr.1, hr₁.trans ha.2⟩
-    rcases le_or_gt r ((s : ℝ) ⊔ t) with hr₂ | hr₂
-    · exact hstA ⟨hr₁, hr₂⟩
-    · exact hbA ⟨hb.1.trans hr₂, hr.2⟩
-  exact ⟨a, b, ⟨ha.1.trans_le inf_le_left, le_sup_left.trans_lt hb.2⟩,
-    ⟨ha.1.trans_le inf_le_right, le_sup_right.trans_lt hb.2⟩, fun r hr ↦ (habA hr).1,
+  obtain ⟨a, b, hst, habA⟩ := hA.exists_Ioo_subset_of_uIcc_subset hstA
+  exact ⟨a, b, hst left_mem_uIcc, hst right_mem_uIcc, fun r hr ↦ (habA hr).1,
     fun u hu ↦ mem_timeDependentFlowDomainOn_iff.2 (mem_flowDomain.2 (habA hu).2)⟩
 
 section Time
@@ -200,7 +193,7 @@ include hX
 /-- **The flow over a smaller time slab is the flow of the field.** For `J ≤ K` and a jointly `C¹`
 field `X` on `K × M`, wherever the open-slab flow of the restriction `X ∘ Opens.inclusion` to
 `J × M` is defined, it is the flow of `X` between the same times. -/
-theorem timeDependentFlowOn_comp_inclusion (hJK : J ≤ K)
+theorem timeDependentFlowOn_comp_inclusion_of_mem (hJK : J ≤ K)
     (h : (t, s, x) ∈ timeDependentFlowDomainOn (X ∘ Opens.inclusion hJK)) :
     timeDependentFlowOn (X ∘ Opens.inclusion hJK) t s x =
       timeDependentFlowOn X (Opens.inclusion hJK t) (Opens.inclusion hJK s) x :=
@@ -277,11 +270,23 @@ theorem mem_timeDependentFlowDomainOn_const_iff :
 /-- **The open-slab flow of a time-independent field.** For a `C¹` field `v`, wherever the
 open-slab flow of `v` over `J` runs from `s` to `t` at `x`, it is the maximal flow of `v` at the
 elapsed time `t - s`. -/
-theorem timeDependentFlowOn_const_eq_flowOf
+theorem timeDependentFlowOn_const_eq_flowOf_of_mem
     (h : (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v)) :
     timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x :=
-  (timeDependentFlowOn_comp_inclusion (X := fun _ : (⊤ : Opens ℝ) ↦ v)
+  (timeDependentFlowOn_comp_inclusion_of_mem (X := fun _ : (⊤ : Opens ℝ) ↦ v)
     (hv.comp contMDiff_snd) le_top h).trans (timeDependentFlowOn_top_const_eq_flowOf hv)
+
+/-- **The open-slab flow of a time-independent field over an interval.** For a `C¹` field `v` and
+an order-connected open set of times `J`, the open-slab flow of `v` over `J` from `s` to `t` is the
+maximal flow of `v` at the elapsed time `t - s`, everywhere. Order-connectedness is needed: for
+`v = 1` on `ℝ` and `J = (0, 1) ∪ (2, 3)`, the flow over `J` from `1/2` to `5/2` is undefined and
+takes the junk value `x`, while `flowOf v 2 x = x + 2`. -/
+theorem timeDependentFlowOn_const_eq_flowOf_of_ordConnected (hJ : (J : Set ℝ).OrdConnected) :
+    timeDependentFlowOn (fun _ : J ↦ v) t s x = flowOf v ((t : ℝ) - s) x := by
+  by_cases h : (t, s, x) ∈ timeDependentFlowDomainOn (fun _ : J ↦ v)
+  · exact timeDependentFlowOn_const_eq_flowOf_of_mem hv h
+  rw [timeDependentFlowOn_of_notMem h, flowOf_of_notMem fun h' ↦
+    h ((mem_timeDependentFlowDomainOn_const_iff hv).2 ⟨h', hJ.uIcc_subset s.property t.property⟩)]
 
 end Const
 
