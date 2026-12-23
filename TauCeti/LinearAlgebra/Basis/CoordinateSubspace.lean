@@ -19,6 +19,9 @@ the analogue of `Finsupp.supported_inter`. This holds for the spans of the subfa
 linearly independent family (`LinearIndependent.span_image_inter`, in
 `TauCeti.LinearAlgebra.LinearIndependent.Basic`).
 
+Restricting the coordinates of a vector to a set `s` of indices is a surjective linear map
+`M → (s →₀ R)`, and its kernel is the coordinate subspace of the complement of `s`.
+
 A *monomial* linear map sends each basis vector `e k` into the line of a basis vector `e' (σ k)`
 of the target. If it is injective, the preimage of a coordinate subspace is again a coordinate
 subspace: the preimage of the span of the `e' j` with `j ∈ s` is the span of the `e k` with
@@ -26,6 +29,10 @@ subspace: the preimage of the span of the `e' j` with `j ∈ s` is the span of t
 
 ## Main results
 
+* `Module.Basis.lsubtypeDomain_comp_repr_surjective`: the restriction of coordinates to a set of
+  indices is surjective.
+* `Module.Basis.ker_lsubtypeDomain_comp_repr`: its kernel is the coordinate subspace of the
+  complement.
 * `Module.Basis.comap_span_image_of_apply_mem_span_singleton`: the preimage of a coordinate
   subspace under an injective monomial map is a coordinate subspace.
 -/
@@ -38,6 +45,32 @@ variable {ι κ R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddC
   [Module R N]
 
 namespace Module.Basis
+
+section Coordinates
+
+variable (b : Basis ι R M) (s : Set ι)
+
+/-- The coordinates at the indices in `s` can be prescribed. -/
+theorem lsubtypeDomain_comp_repr_surjective :
+    Function.Surjective ((Finsupp.lsubtypeDomain s).comp (b.repr : M →ₗ[R] ι →₀ R)) := by
+  classical
+  intro y
+  refine ⟨b.repr.symm y.extendDomain, ?_⟩
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, b.repr.apply_symm_apply,
+    Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_extendDomain]
+
+/-- The vectors whose coordinates at the indices in `s` vanish are the span of the other basis
+vectors. -/
+theorem ker_lsubtypeDomain_comp_repr :
+    LinearMap.ker ((Finsupp.lsubtypeDomain s).comp (b.repr : M →ₗ[R] ι →₀ R)) =
+      span R (b '' sᶜ) := by
+  ext x
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_eq_zero_iff',
+    b.mem_span_image_iff_repr_eq_zero]
+  simp only [Set.notMem_compl_iff]
+
+end Coordinates
 
 /-- **Preimages of coordinate subspaces under injective monomial maps.** If an injective linear map
 `f` sends each basis vector `e k` into the line of `e' (σ k)`, then the preimage under `f` of the

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
+import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.Submodule.Quotient
 

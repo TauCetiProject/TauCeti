@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Linear independence on images and on subsets of a finite index type
@@ -27,6 +28,10 @@ The spans of two subfamilies of a linearly independent family meet in the span o
 subfamily, the analogue of `Finsupp.supported_inter`. For a basis these spans are its coordinate
 subspaces.
 
+The spans of two complementary subfamilies of a linearly independent family `v` are complementary in
+the span of `v`. This also holds for the spans over a semiring `A` that acts on the module through
+the semiring `R` of scalars, and `A → R` need not be injective.
+
 ## Main results
 
 * `TauCeti.linearIndepOn_image_iff`: linear independence on `f '' s` versus of `v ∘ f` on `s`.
@@ -35,6 +40,12 @@ subspaces.
 * `LinearIndepOn.nsmul`: rescaling by nonzero natural numbers keeps linear independence.
 * `LinearIndependent.span_image_inter`: the spans of two subfamilies of a linearly independent
   family meet in the span of the common subfamily.
+* `Submodule.span_image_sup_span_image_compl`: the spans of two complementary subfamilies of any
+  family together are the span of the family.
+* `LinearIndependent.disjoint_span_image_of_isScalarTower`: the `A`-spans of two disjoint
+  subfamilies of a family that is linearly independent over `R` meet in `0`.
+* `LinearIndependent.isCompl_submoduleOf_span_image`: the `A`-spans of two complementary subfamilies
+  are complementary in the `A`-span of the family.
 -/
 
 public section
@@ -105,3 +116,44 @@ theorem LinearIndependent.span_image_inter {ι R M : Type*} [Semiring R] [AddCom
   rw [← hv h] at hl
   exact (Finsupp.mem_span_image_iff_linearCombination R).mpr
     ⟨l', (Finsupp.supported_inter s t).ge ⟨hl, hl'⟩, h⟩
+
+section ComplementaryImage
+
+open Submodule
+
+/-- The spans of the `v i` with `i ∈ s` and with `i ∉ s` together are the span of `v`. -/
+theorem Submodule.span_image_sup_span_image_compl {A M ι : Type*} [Semiring A] [AddCommMonoid M]
+    [Module A M] (v : ι → M) (s : Set ι) :
+    span A (v '' s) ⊔ span A (v '' sᶜ) = span A (Set.range v) := by
+  rw [← span_union, Set.image_union_image_compl_eq_range]
+
+namespace LinearIndependent
+
+variable {A R M ι : Type*} [Semiring A] [Semiring R] [SMul A R] [AddCommMonoid M] [Module A M]
+  [Module R M] [IsScalarTower A R M] {v : ι → M}
+
+variable (A) in
+/-- For a family that is linearly independent over `R`, the `A`-spans of two disjoint parts meet in
+`0`. -/
+theorem disjoint_span_image_of_isScalarTower (hv : LinearIndependent R v) {s t : Set ι}
+    (hst : Disjoint s t) : Disjoint (span A (v '' s)) (span A (v '' t)) :=
+  disjoint_def.2 fun x hx hx' ↦ disjoint_def.1 (hv.disjoint_span_image hst) x
+    (span_le_restrictScalars A R _ hx) (span_le_restrictScalars A R _ hx')
+
+variable (A) in
+/-- **The span of part of a linearly independent family is a direct summand.** For complementary
+sets `s` and `t` of indices, the `A`-spans of the `v i` with `i ∈ s` and with `i ∈ t` are
+complementary submodules of the `A`-span of `v`. -/
+theorem isCompl_submoduleOf_span_image (hv : LinearIndependent R v) {s t : Set ι}
+    (hst : IsCompl s t) :
+    IsCompl ((span A (v '' s)).submoduleOf (span A (Set.range v)))
+      ((span A (v '' t)).submoduleOf (span A (Set.range v))) := by
+  refine ⟨disjoint_def.2 fun x hx hx' ↦ Subtype.ext (disjoint_def.1
+    (hv.disjoint_span_image_of_isScalarTower A hst.disjoint) x hx hx'), ?_⟩
+  rw [codisjoint_iff, ← submoduleOf_sup_of_le (span_mono (Set.image_subset_range v s))
+    (span_mono (Set.image_subset_range v t)), ← hst.compl_eq, span_image_sup_span_image_compl,
+    submoduleOf_self]
+
+end LinearIndependent
+
+end ComplementaryImage

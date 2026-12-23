@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.RangeSpan
-import TauCeti.LinearAlgebra.Span.ComplementaryImage
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # The span of part of a basis over a smaller ring
