@@ -103,8 +103,8 @@ theorem sub_nsmul_root_mem_saturatedSet_of_le {m n : ℕ} (hmn : m ≤ n)
       ← smul_neg, smul_comm, smul_neg, P.weylGroup_apply_root]
     exact nsmul_mem ((posRootCone_def P b).symm ▸ hneg) k
 
-/-- **The members of a saturated set are integral**: every simple coroot takes an integer value on
-a member. -/
+/-- **The members of a saturated set are integral**: every coroot takes an integer value on a
+member. -/
 theorem exists_intCast_eq_coroot'_of_mem_saturatedSet
     (hx : x ∈ P.saturatedSet b μ) (i : ι) : ∃ z : ℤ, P.coroot' i x = z := by
   classical
