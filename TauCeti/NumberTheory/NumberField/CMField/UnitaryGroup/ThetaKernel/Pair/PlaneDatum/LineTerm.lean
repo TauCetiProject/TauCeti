@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.GaussSum.Local
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.HomLocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealLine
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.IntegralFrame
-import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.NumberTheory.MulChar.Real
 
 /-!
 # The term along a line on the plane datum
@@ -114,9 +114,8 @@ theorem exists_inv_mul_setIntegral_invExtend_mul_addChar_eq (h : ReadsAt O P π)
         (h.forall_addChar_mul_eq_one_iff ψ₀ hψ₀ z)
   -- `χ` takes values of norm one at units, being inflated from a character of a finite ring.
   have hχu : ‖(χ u)⁻¹‖ = 1 := by
-    rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit, ← IsUnit.unit_spec (u.isUnit.map πR),
-      ← MulChar.coe_equivToUnitHom]
-    exact Complex.norm_eq_one_of_mem_rootsOfUnity (MulChar.apply_mem_rootsOfUnity _)
+    rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit, ← IsUnit.unit_spec (u.isUnit.map πR)]
+    exact η.norm_apply_unit _
   refine ⟨(χ u)⁻¹ * γ₀, by rw [norm_mul, mul_pow, hχu, one_pow, one_mul, hγ₀], fun t ↦ ?_⟩
   -- `Circle.coeHom.compAddChar ψ` is `ψ` followed by the coercion of `Circle` to `ℂ` only up to
   -- unfolding `Circle`: `Circle.coeHom_apply` does not rewrite, being typed in the unit sphere.

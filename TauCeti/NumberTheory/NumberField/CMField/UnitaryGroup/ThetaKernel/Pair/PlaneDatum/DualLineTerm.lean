@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.LineTerm
-import Mathlib.NumberTheory.MulChar.Lemmas
 
 /-!
 # The dual term along a line on the plane datum
