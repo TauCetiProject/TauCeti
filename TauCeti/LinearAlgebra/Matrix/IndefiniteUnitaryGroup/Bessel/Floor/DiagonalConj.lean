@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
 # Conjugation of the Bessel unipotent group by a diagonal isometry
@@ -46,7 +44,8 @@ theorem besselSimpleRootSum_conj_diagonal {D : unitaryGroupOf (splitGram ϱ T)}
   rw [Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul, hD, hD',
     mul_diagonal, diagonal_mul]
 
-/-- An isometry whose inverse has a diagonal matrix normalises `besselU ϱ T`. -/
+/-- Conjugation by an isometry whose inverse has a diagonal matrix maps `besselU ϱ T` into
+itself. -/
 theorem conj_mem_besselU_of_diagonal {D u : unitaryGroupOf (splitGram ϱ T)}
     {d' : BesselIndex ϱ κ → R}
     (hD' : (((D⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
@@ -56,10 +55,7 @@ theorem conj_mem_besselU_of_diagonal {D u : unitaryGroupOf (splitGram ϱ T)}
       blockTriangularGroup R (splitLevel (ϱ := ϱ) (μ := κ ⊕ Unit)) := by
     rw [mem_blockTriangularGroup_iff, hD']
     exact blockTriangular_diagonal d'
-  have h := conj_mem_unitriangularSubgroup h_tri
-    ((mem_unitriangularSubgroup _).2 ((mem_besselU ϱ T).1 hu))
-  rw [mem_unitriangularSubgroup] at h
-  rw [mem_besselU]
-  simpa only [Subgroup.coe_mul, Subgroup.coe_inv, inv_inv] using h
+  exact (Subgroup.mem_normalizer_iff.1
+    (inv_mem_iff.1 (mem_normalizer_besselU_of_mem_blockTriangularGroup h_tri)) u).1 hu
 
 end TauCeti

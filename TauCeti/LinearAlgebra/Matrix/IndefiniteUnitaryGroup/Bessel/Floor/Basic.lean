@@ -69,6 +69,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
 * `TauCeti.apply_inl_of_mem_partialUnitriangularSubgroup_succ`,
   `TauCeti.apply_inl_of_mem_floorUnipotent`: an element of `Q_{a+1} ∩ H_a`, in particular of `𝒩_a`,
   fixes `e_a`.
+* `TauCeti.frameGram_mul_left_castSucc`, `TauCeti.frameGram_mul_right_castSucc`: multiplying
+  `y` on either side by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`.
 * `TauCeti.det_eq_det_toBlock_of_mem_floorFixingSubgroup`: for `s ∈ H_b`, `det s` is the
   determinant of its block on the indices of floor at least `b`.
 * `TauCeti.mul_inv_mem_partialUnitriangularSubgroup_succ_of_frameOrbitPoint_eq`: if `σ, τ ∈ H_b`
@@ -79,6 +81,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on (the Weyl element
   `TauCeti.frameMinor_inv_mul_mul_of_mem_besselU` is the case of `U`.
 * `TauCeti.apply_eStar_eStar_of_mem_partialUnitriangularSubgroup`: for `s ∈ Q_l` and `b ≤ a` with
   `b < l`, the entry `(e*_b, e*_a)` of `s` is that of `1`.
+* `TauCeti.mem_normalizer_besselU_of_mem_blockTriangularGroup`: an isometry with block upper
+  triangular matrix normalises `U`.
 * `TauCeti.besselS_le_normalizer_besselU`: `S` normalises `U`, so
   `TauCeti.conj_mem_besselU_of_mem_besselS`: `s u s⁻¹ ∈ U` for `s ∈ S` and `u ∈ U`;
   `TauCeti.conj_mem_besselU0_of_mem_besselS`, `TauCeti.besselS_le_normalizer_besselU0`: `S`
@@ -129,7 +133,9 @@ The ring-map lemmas are adapted from
 That an element of `𝒩_a` fixes `e_a` is adapted from `New.Floors.apply_of_mem_floorUnipotent` in
 `src/New/Spanning/Frames/RealPlaceGauge.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from grh-lean).
+descended from grh-lean). The invariance of `h(f_a, y f_a)` under `Q_{a+1} ∩ H_a` is adapted
+from `New.Floors.frameGram_diag_mul` in `src/New/Spanning/Frames/Densities.lean` of the same
+repository and commit.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -494,6 +500,37 @@ theorem apply_inl_of_mem_floorUnipotent {a : Fin ϱ} {g : unitaryGroupOf (splitG
   exact apply_inl_of_mem_partialUnitriangularSubgroup_succ
     (unipotentBelow_le_partialUnitriangularSubgroup _ _ h_unip) h_floor i
 
+/-- Left multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry `h(f_a, y f_a)`
+of the frame Gram matrix. -/
+theorem frameGram_mul_left_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
+    (hQ : x ∈ partialUnitriangularSubgroup ϱ T (a + 1)) (hH : x ∈ floorFixingSubgroup ϱ T a)
+    (y : unitaryGroupOf (splitGram ϱ T)) :
+    frameGram T (((x * y : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) a.castSucc a.castSucc =
+      frameGram T ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        a.castSucc a.castSucc := by
+  have h (i : BesselIndex ϱ κ) :=
+    apply_inl_of_mem_partialUnitriangularSubgroup_succ (inv_mem hQ) (inv_mem hH) i
+  simp only [Subgroup.coe_inv] at h
+  simp only [frameGram_apply, besselFrame_castSucc, Subgroup.coe_mul, Units.val_mul]
+  rw [← Matrix.mul_assoc, mul_val_eq_star_val_inv_mul_of_mem_unitaryGroupOf x.property,
+    Matrix.mul_assoc, Matrix.mul_apply]
+  simp only [Matrix.star_apply, h]
+  simp [Matrix.one_apply]
+
+/-- Right multiplication by an element of `Q_{a+1} ∩ H_a` keeps the diagonal entry
+`h(f_a, y f_a)` of the frame Gram matrix. -/
+theorem frameGram_mul_right_castSucc {a : Fin ϱ} {x : unitaryGroupOf (splitGram ϱ T)}
+    (hQ : x ∈ partialUnitriangularSubgroup ϱ T (a + 1)) (hH : x ∈ floorFixingSubgroup ϱ T a)
+    (y : unitaryGroupOf (splitGram ϱ T)) :
+    frameGram T (((y * x : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) a.castSucc a.castSucc =
+      frameGram T ((y : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        a.castSucc a.castSucc := by
+  simp only [frameGram_apply, besselFrame_castSucc, Subgroup.coe_mul, Units.val_mul]
+  rw [← Matrix.mul_assoc, Matrix.mul_apply]
+  simp [apply_inl_of_mem_partialUnitriangularSubgroup_succ hQ hH, Matrix.one_apply]
+
 /-- An element of `H_a` that fixes `e_a` lies in `Q_{a+1}`. -/
 theorem mem_partialUnitriangularSubgroup_succ_of_mem_floorFixingSubgroup {a : Fin ϱ}
     {g : unitaryGroupOf (splitGram ϱ T)} (hg : g ∈ floorFixingSubgroup ϱ T a)
@@ -789,17 +826,22 @@ theorem blockTriangular_of_mem_besselS {s : unitaryGroupOf (splitGram ϱ T)}
     simp only [splitLevel_eStar] at hij
     omega
 
-/-- **The Bessel subgroup normalises the unipotent Bessel group.** -/
-theorem besselS_le_normalizer_besselU :
-    besselS ϱ T ≤ Subgroup.normalizer (besselU ϱ T : Set (unitaryGroupOf (splitGram ϱ T))) := by
-  intro s hs
-  have hd : (s : GL (BesselIndex ϱ κ) R) ∈ blockTriangularGroup R splitLevel :=
-    mem_blockTriangularGroup_iff.2 (blockTriangular_of_mem_besselS hs)
+/-- An isometry whose matrix is block upper triangular for the levels normalises the unipotent
+Bessel group `U`. -/
+theorem mem_normalizer_besselU_of_mem_blockTriangularGroup {s : unitaryGroupOf (splitGram ϱ T)}
+    (hd : (s : GL (BesselIndex ϱ κ) R) ∈ blockTriangularGroup R splitLevel) :
+    s ∈ Subgroup.normalizer (besselU ϱ T : Set (unitaryGroupOf (splitGram ϱ T))) := by
   refine Subgroup.mem_normalizer_iff.2 fun u ↦ ?_
   simp only [mem_besselU, ← mem_unitriangularSubgroup, Subgroup.coe_mul, Subgroup.coe_inv]
   refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
   · simpa using conj_mem_unitriangularSubgroup ((blockTriangularGroup R splitLevel).inv_mem hd) hu
   · simpa [mul_assoc] using conj_mem_unitriangularSubgroup hd hu
+
+/-- **The Bessel subgroup normalises the unipotent Bessel group.** -/
+theorem besselS_le_normalizer_besselU :
+    besselS ϱ T ≤ Subgroup.normalizer (besselU ϱ T : Set (unitaryGroupOf (splitGram ϱ T))) :=
+  fun _ hs ↦ mem_normalizer_besselU_of_mem_blockTriangularGroup
+    (mem_blockTriangularGroup_iff.2 (blockTriangular_of_mem_besselS hs))
 
 /-- Conjugation by an element of the Bessel subgroup `S` maps `U` into itself. -/
 theorem conj_mem_besselU_of_mem_besselS {s u : unitaryGroupOf (splitGram ϱ T)}
