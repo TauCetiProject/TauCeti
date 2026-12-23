@@ -8,13 +8,14 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.Analysis.Analytic.Polynomial
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.RingTheory.Valuation.ValuationSubring
-public import TauCeti.RingTheory.Derivation.TrivSqZeroExt
+public import TauCeti.AlgebraicGeometry.TangentSpace.FirstOrderBound
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immersion
 public import TauCeti.Analysis.Analytic.Polynomial.EventuallyZero
 public import TauCeti.RingTheory.Smooth.AwayOfUnramified
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.RingTheory.Unramified.DualNumber
 
 /-!
 # Smoothness near an arc, from an immersive analytic family and a tangent bound
@@ -22,24 +23,21 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 Let `s : X ⟶ Spec R` be locally of finite type over a normal domain `R ⊆ ℂ`, and let `φ` be a family
 of complex points of `X` with `d` parameters that is an analytic immersion at `w₀`
 (`TauCeti.SchemePointTopology.IsAnalyticImmersionAt`) and whose point at `w₀` specialises to its
-points nearby. Let `arc : Spec V ⟶ X`, for a valuation subring `V` of `ℂ`, extend the point `φ w₀`,
-and suppose that every first-order deformation of the closed point of the arc that is constant over
-`Spec R` and in no direction constant has at most `d` directions. Then `s` is smooth of relative
-dimension `d` on an open set through which the arc factors
+points nearby. Let `arc : Spec V ⟶ X`, for a local domain `V` with a map `ι : V → ℂ`, extend the
+point `φ w₀`, and suppose that every first-order deformation of the closed point of the arc that is
+constant over `Spec R` and in no direction constant has at most `d` directions. Then `s` is smooth
+of relative dimension `d` on an open set through which the arc factors
 (`TauCeti.SchemePointTopology.exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt`).
 
-The tangent bound makes `d` functions on an affine chart an unramified map to affine `d`-space
-over `R` at the closed point of the arc (`AlgebraicGeometry.Scheme.finrank_cotangent_le_of_forall`);
-on the family `φ` these functions are a submersion at `w₀`, so the map is dominant, and it is étale
-near the arc because `R` is normal (`Algebra.exists_isStandardSmoothOfRelativeDimension_away`).
+The tangent bound bounds the fibre of the differentials at the closed point of the arc
+(`AlgebraicGeometry.Scheme.finrank_tensor_kaehlerDifferential_le_of_forall`), so `d` functions on
+an affine chart are an unramified map to affine `d`-space over `R` there
+(`Algebra.exists_hasStandardEtaleSurjectionOn_of_finrank_tensor_kaehlerDifferential_le`). On the
+family `φ` these functions are a submersion at `w₀`, so the map is dominant, and it is étale near
+the arc because `R` is normal (`Algebra.exists_isStandardSmoothOfRelativeDimension_away`).
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.finrank_cotangent_le_of_forall`: a bound for the first-order
-  deformations of a point of an affine chart bounds the dimension of its cotangent space.
-* `AlgebraicGeometry.IsAffineOpen.exists_specMap_comp_eq_of_mem_basicOpen`: a point with values in
-  a local ring whose closed point lies in a basic open `D(f)` of an affine chart factors through
-  `Spec Γ(X, W)[1/f]`.
 * `TauCeti.SchemePointTopology.IsAnalyticImmersionAt.eq_zero_of_fderiv_algebraMap_eq_zero`: along
   an immersive family, the functions from a ring over which a chart is formally unramified are not
   all constant to first order in a nonzero direction.
@@ -52,8 +50,8 @@ near the arc because `R` is normal (`Algebra.exists_isStandardSmoothOfRelativeDi
 
 Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/General/Geometry/SmoothnessCriterion.lean` (`New.Variety.finrank_cotangent_le`,
-`New.Variety.eq_zero_of_fderiv_ofSection_eq_zero`, `New.Variety.eq_zero_of_ofSection_eq_zero`,
+`src/Lib/General/Geometry/SmoothnessCriterion.lean`
+(`New.Variety.eq_zero_of_fderiv_ofSection_eq_zero`, `New.Variety.eq_zero_of_ofSection_eq_zero`,
 `New.Variety.exists_smooth_open_of_standardSmooth_away`,
 `New.Variety.exists_landsIn_smoothOfRelativeDimension`).
 -/
@@ -62,88 +60,6 @@ public section
 
 open CategoryTheory AlgebraicGeometry IsLocalRing Topology Filter TrivSqZeroExt TensorProduct
   KaehlerDifferential Module
-
-namespace AlgebraicGeometry.Scheme
-
-/-- Let `j : Spec B ⟶ X` be a monomorphism over `Spec R`, and `t` the point of `X` with values in
-a field `k` given by `B → k`. Suppose that `finrank k M ≤ d` whenever a first-order deformation `τ`
-of `t` over `k ⊕ M*`, constant over `Spec R`, is constant along `l : M` only for `l = 0`. Then the
-cotangent space `k ⊗[B] Ω[B⁄R]` has dimension at most `d`. -/
-theorem finrank_cotangent_le_of_forall {d : ℕ} {X : Scheme.{u}} {R : Type u} [CommRing R]
-    {B : CommRingCat.{u}} {k : Type u} [Field k] [Algebra R B] [Algebra B k] (s : X ⟶ Spec (.of R))
-    (j : Spec B ⟶ X) [Mono j]
-    (hj : j ≫ s = Spec.map (CommRingCat.ofHom (algebraMap R B)))
-    (h_tangent : ∀ (M : Type u) [AddCommGroup M] [Module k M]
-      (τ : Spec (.of (TrivSqZeroExt k (Dual k M))) ⟶ X),
-      Spec.map (CommRingCat.ofHom (fstHom k k (Dual k M) : TrivSqZeroExt k (Dual k M) →+* k)) ≫ τ =
-          Spec.map (CommRingCat.ofHom (algebraMap B k)) ≫ j →
-      τ ≫ s = Spec.map (CommRingCat.ofHom (algebraMap k (TrivSqZeroExt k (Dual k M)))) ≫
-          Spec.map (CommRingCat.ofHom (algebraMap B k)) ≫ j ≫ s →
-      (∀ l : M, Spec.map (CommRingCat.ofHom (TrivSqZeroExt.map (Dual.eval k M l)).toRingHom) ≫ τ =
-          Spec.map (CommRingCat.ofHom (algebraMap k (TrivSqZeroExt k k))) ≫
-            Spec.map (CommRingCat.ofHom (algebraMap B k)) ≫ j → l = 0) →
-      Module.finrank k M ≤ d) :
-    Module.finrank k (k ⊗[B] Ω[B⁄R]) ≤ d := by
-  -- Apply `h_tangent` to the dual of the cotangent space and the first-order point `x ↦ x(t) + dx`.
-  let : Algebra R k := ((algebraMap B k).comp (algebraMap R B)).toAlgebra
-  have : IsScalarTower R B k := .of_algebraMap_eq fun _ ↦ rfl
-  let D' : Derivation R B (k ⊗[B] Ω[B⁄R]) := (TensorProduct.mk B k Ω[B⁄R] 1).compDer (D R B)
-  let τ₀ : B →ₐ[R] TrivSqZeroExt k (k ⊗[B] Ω[B⁄R]) :=
-    (TauCeti.derivationToTrivSqZeroExtEquivLift R B k D').val
-  let τ : B →+* TrivSqZeroExt k (Dual k (Dual k (k ⊗[B] Ω[B⁄R]))) :=
-    (TrivSqZeroExt.map (Dual.eval k _)).toRingHom.comp τ₀.toRingHom
-  have hτ_fst (b : B) : (τ b).fst = algebraMap B k b := by
-    simp [τ, τ₀]
-  have hτ_snd (b : B) (l : Dual k (k ⊗[B] Ω[B⁄R])) : (τ b).snd l = l (D' b) := by
-    simp [τ, τ₀]
-  rw [← Subspace.dual_finrank_eq]
-  refine h_tangent _ (Spec.map (CommRingCat.ofHom τ) ≫ j) ?_ ?_ fun l hl ↦ ?_
-  · -- the constant part of `τ` is `t`
-    rw [← Category.assoc, ← Spec.map_comp]
-    congr 2
-    ext b
-    simp [hτ_fst]
-  · -- `τ` is constant on `R`, as `τ₀` is an `R`-algebra map
-    simp only [Category.assoc, hj, ← Spec.map_comp]
-    congr 1
-    ext r <;> simp [hτ_fst, hτ_snd, D', TrivSqZeroExt.algebraMap_eq_inl,
-      ← IsScalarTower.algebraMap_apply]
-  · -- if the pull-back along `l` is constant, `l` kills every `dx`, and these span
-    have hl' : (TrivSqZeroExt.map (Dual.eval k _ l)).toRingHom.comp τ =
-        (algebraMap k (TrivSqZeroExt k k)).comp (algebraMap B k) := by
-      simp only [← Spec.map_comp_assoc] at hl
-      exact congrArg CommRingCat.Hom.hom (Spec.map_injective ((cancel_mono j).mp hl))
-    refine LinearMap.ext_on_range (span_range_tmul_D R k) fun b ↦ ?_
-    have := congrArg TrivSqZeroExt.snd (RingHom.congr_fun hl' b)
-    simpa [hτ_snd, D', TrivSqZeroExt.algebraMap_eq_inl] using this
-
-end AlgebraicGeometry.Scheme
-
-namespace AlgebraicGeometry.IsAffineOpen
-
-/-- A point `y` of `X` with values in a local ring whose closed point lies in the basic open of a
-function `f` on an affine open `W` factors through `Spec Γ(X, W)[1/f]`. -/
-theorem exists_specMap_comp_eq_of_mem_basicOpen {X : Scheme.{u}} {W : X.Opens}
-    (hW : IsAffineOpen W) (f : Γ(X, W)) {T : CommRingCat.{u}} [IsLocalRing T] (y : Spec T ⟶ X)
-    (hy : y (closedPoint T) ∈ X.basicOpen f) :
-    ∃ θ : CommRingCat.of (Localization.Away f) ⟶ T,
-      Spec.map θ ≫ Spec.map (CommRingCat.ofHom (algebraMap Γ(X, W) (Localization.Away f))) ≫
-        hW.fromSpec = y := by
-  let c := Spec.map (CommRingCat.ofHom (algebraMap Γ(X, W) (Localization.Away f))) ≫ hW.fromSpec
-  have hc : c.opensRange = X.basicOpen f := by
-    rw [Scheme.Hom.opensRange_comp, Scheme.Hom.opensRange_localizationAway,
-      hW.fromSpec_image_basicOpen]
-  have h_range : Set.range y ⊆ Set.range c := by
-    have h_top := Scheme.preimage_eq_top_of_closedPoint_mem y hy
-    rintro _ ⟨p, rfl⟩
-    have hp : p ∈ y ⁻¹ᵁ X.basicOpen f := by
-      rw [h_top]
-      trivial
-    exact (SetLike.ext_iff.mp hc _).mpr hp
-  exact ⟨Spec.preimage (IsOpenImmersion.lift c y h_range), by
-    rw [Spec.map_preimage, IsOpenImmersion.lift_fac]⟩
-
-end AlgebraicGeometry.IsAffineOpen
 
 namespace TauCeti.SchemePointTopology
 
@@ -187,29 +103,11 @@ theorem IsAnalyticImmersionAt.eq_zero_of_fderiv_algebraMap_eq_zero {A : Type} [C
   rw [isFirstOrderConstAt_iff_isJet, ← hx_eq]
   exact hx
 
-/-- At a complex point `x` in an affine chart `W` over `Spec R`, the value of the image of a
-polynomial `P` over `R` under an `R`-algebra map `R[Xᵢ] → Γ(X, W)` is `P` evaluated at the values of
-the images of the variables. -/
-private lemma sectionValue_algebraMap_eq_aeval {W : X.Opens} (hW : IsAffineOpen W)
-    [Algebra R Γ(X, W)] (hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s)
-    {σ : Type} [Algebra (MvPolynomial σ R) Γ(X, W)] [IsScalarTower R (MvPolynomial σ R) Γ(X, W)]
-    (x : Points (R := ℂ) s) (hx : x.val (closedPoint ℂ) ∈ W) (P : MvPolynomial σ R) :
-    x.val.sectionValue (algebraMap (MvPolynomial σ R) Γ(X, W) P) =
-      MvPolynomial.aeval
-        (fun i ↦ x.val.sectionValue (algebraMap (MvPolynomial σ R) Γ(X, W) (.X i))) P := by
-  -- `x` is the chart point of `W` given by an `R`-algebra map `a : Γ(X, W) → ℂ`, which takes
-  -- section values, so it evaluates the images of polynomials.
-  obtain ⟨a, rfl⟩ := (mem_range_chartPoint_iff_closedPoint s (.of R Γ(X, W)) hW.fromSpec hρ.symm
-    x).2 (by rwa [hW.opensRange_fromSpec])
-  simp only [chartPoint_val, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
-  exact DFunLike.congr_fun (MvPolynomial.aeval_unique
-    (a.comp (IsScalarTower.toAlgHom R (MvPolynomial σ R) Γ(X, W)))) P
-
 /-- In an affine chart `W` over `Spec R`, with `R ⊆ ℂ`, let `R[X₁, …, X_d]` act on `Γ(X, W)` over
 `R`, with `Γ(X, W)[1/f]` formally unramified over it, and let `φ` be a family that is an analytic
 immersion at `w₀`, with `φ w₀` in the basic open of `f` and specialising to its nearby points.
-Then a polynomial whose image vanishes at `φ w₀` is zero: the images of the `Xᵢ` form a submersion
-along `φ`, and the polynomial vanishes near `w₀` on it. -/
+Then a polynomial whose image vanishes at `φ w₀` is zero, that is, the values at `φ w₀` of the
+images of the `Xᵢ` are algebraically independent over `R`. -/
 theorem IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero {W : X.Opens}
     (hW : IsAffineOpen W) [Algebra R Γ(X, W)]
     (hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s)
@@ -221,6 +119,8 @@ theorem IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero {W : X.
     {Q : MvPolynomial (Fin d) R}
     (hQ : (φ w₀).val.sectionValue (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q) = 0) :
     Q = 0 := by
+  -- The images of the `Xᵢ` form a submersion along `φ` at `w₀`, and `Q` vanishes on its values
+  -- near `w₀`.
   have h_an := (isAnalyticImmersionAt_iff.mp h_imm).1
   have hW₀ : (φ w₀).val (closedPoint ℂ) ∈ W := X.basicOpen_le f hf
   -- The coordinates `Z` of the family: the values of the images of the `Xᵢ`.
@@ -229,7 +129,7 @@ theorem IsAnalyticImmersionAt.eq_zero_of_sectionValue_algebraMap_eq_zero {W : X.
   have h_val (w : Fin d → ℂ) (hw : (φ w).val (closedPoint ℂ) ∈ W) (P : MvPolynomial (Fin d) R) :
       (φ w).val.sectionValue (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) P) =
         MvPolynomial.aeval (Z w) P :=
-    sectionValue_algebraMap_eq_aeval hW hρ (φ w) hw P
+    sectionValue_algebraMap_eq_aeval s hW hρ.symm (φ w) hw P
   have h_ev : ∀ᶠ w in 𝓝 w₀, (φ w).val (closedPoint ℂ) ∈ W := h_an.eventually_mem hW₀
   have hZ_an : AnalyticAt ℂ Z w₀ :=
     AnalyticAt.pi (f := fun i w ↦ (φ w).val.sectionValue
@@ -270,8 +170,8 @@ points, then a polynomial whose image is killed by `α` is zero. -/
 private lemma eq_zero_of_arc_algebraMap_eq_zero (h_inj : Function.Injective (algebraMap R ℂ))
     (h_imm : IsAnalyticImmersionAt φ w₀)
     (h_spec : ∀ᶠ w in 𝓝 w₀, (φ w₀).val (closedPoint ℂ) ⤳ (φ w).val (closedPoint ℂ))
-    {V : ValuationSubring ℂ} {arc : Spec (.of V) ⟶ X}
-    (h_arc : Spec.map (CommRingCat.ofHom V.subtype) ≫ arc = (φ w₀).val) {W : X.Opens}
+    {V : Type} [CommRing V] {ι : V →+* ℂ} {arc : Spec (.of V) ⟶ X}
+    (h_arc : Spec.map (CommRingCat.ofHom ι) ≫ arc = (φ w₀).val) {W : X.Opens}
     (hW : IsAffineOpen W) (h_arcW : arc ⁻¹ᵁ W = ⊤) [Algebra R Γ(X, W)]
     (hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s)
     {α : Γ(X, W) ⟶ CommRingCat.of V} (hα : Spec.map α ≫ hW.fromSpec = arc)
@@ -279,9 +179,9 @@ private lemma eq_zero_of_arc_algebraMap_eq_zero (h_inj : Function.Injective (alg
     {f : Γ(X, W)} [Algebra.FormallyUnramified (MvPolynomial (Fin d) R) (Localization.Away f)]
     (hαf : IsUnit (α f)) {Q : MvPolynomial (Fin d) R}
     (hQ : α (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q) = 0) : Q = 0 := by
-  have h_val₀ (b : Γ(X, W)) : (φ w₀).val.sectionValue b = (α b : ℂ) := by
+  have h_val₀ (b : Γ(X, W)) : (φ w₀).val.sectionValue b = ι (α b) := by
     rw [← h_arc, ← hα, ← Spec.map_comp_assoc, Scheme.Hom.sectionValue_specMap_comp_fromSpec]
-    -- `CommRingCat.ofHom V.subtype` applied to `α b` is the coercion of `α b` to `ℂ`
+    -- `α ≫ CommRingCat.ofHom ι` applied to `b` is `ι (α b)`
     rfl
   have h_pre₀ : (φ w₀).val ⁻¹ᵁ W = ⊤ := by
     rw [← h_arc, Scheme.Hom.comp_preimage, h_arcW, Scheme.Hom.preimage_top]
@@ -291,9 +191,9 @@ private lemma eq_zero_of_arc_algebraMap_eq_zero (h_inj : Function.Injective (alg
     trivial
   have hf₀ : (φ w₀).val (closedPoint ℂ) ∈ X.basicOpen f :=
     (Scheme.Hom.apply_closedPoint_mem_basicOpen_iff _ _).mpr
-      ⟨hW₀, by rw [h_val₀]; exact hαf.map V.subtype⟩
+      ⟨hW₀, by rw [h_val₀]; exact hαf.map ι⟩
   refine h_imm.eq_zero_of_sectionValue_algebraMap_eq_zero hW hρ h_inj hf₀ h_spec ?_
-  rw [h_val₀, hQ, ZeroMemClass.coe_zero]
+  rw [h_val₀, hQ, map_zero]
 
 omit [Algebra R ℂ] in
 /-- Let `W` be an affine chart of `X` over `Spec R`, `f` a function on it and `g` one on
@@ -303,7 +203,7 @@ map `α` from `Γ(X, W)` to a local ring factors, if `α` extends to `Γ(X, W)[1
 private lemma exists_smoothOfRelativeDimension_of_away {W : X.Opens} (hW : IsAffineOpen W)
     [Algebra R Γ(X, W)] (hρ : Spec.map (CommRingCat.ofHom (algebraMap R Γ(X, W))) = hW.fromSpec ≫ s)
     {f : Γ(X, W)} {g : Localization.Away f}
-    (h_smooth : Algebra.IsStandardSmoothOfRelativeDimension d R (Localization.Away g))
+    [Algebra.IsStandardSmoothOfRelativeDimension d R (Localization.Away g)]
     {T : CommRingCat.{0}} [IsLocalRing T] (α : Γ(X, W) ⟶ T) (γ : Localization.Away g →+* T)
     (hγ : ∀ b, γ (algebraMap (Localization.Away f) (Localization.Away g)
       (algebraMap Γ(X, W) (Localization.Away f) b)) = α b) :
@@ -318,35 +218,30 @@ private lemma exists_smoothOfRelativeDimension_of_away {W : X.Opens} (hW : IsAff
     simp only [c, Category.assoc, ← hρ, ← Spec.map_comp]
     -- both sides are `Spec` of the same composite of ring maps
     rfl
-  have h_smooth_c : SmoothOfRelativeDimension d (c ≫ s) := by
-    rw [hc, HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension d)]
-    exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
-      ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap d).mpr h_smooth)
-  refine ⟨c.opensRange, ?_, ?_⟩
-  · have h_fac : Spec.map α ≫ hW.fromSpec = Spec.map (CommRingCat.ofHom γ) ≫ c := by
-      simp only [c, ← Spec.map_comp_assoc]
-      congr 2
-      exact CommRingCat.hom_ext (RingHom.ext fun b ↦ (hγ b).symm)
-    refine Scheme.preimage_eq_top_of_closedPoint_mem _ ?_
-    rw [h_fac]
-    exact ⟨Spec.map (CommRingCat.ofHom γ) (closedPoint T), rfl⟩
-  · rw [← Scheme.Hom.isoOpensRange_inv_comp, Category.assoc]
-    exact HasRingHomProperty.comp_of_isOpenImmersion _ _ _ h_smooth_c
+  refine ⟨c.opensRange, ?_,
+    SmoothOfRelativeDimension.opensRange_ι_comp_of_isStandardSmoothOfRelativeDimension c hc⟩
+  have h_fac : Spec.map α ≫ hW.fromSpec = Spec.map (CommRingCat.ofHom γ) ≫ c := by
+    simp only [c, ← Spec.map_comp_assoc]
+    congr 2
+    exact CommRingCat.hom_ext (RingHom.ext fun b ↦ (hγ b).symm)
+  refine Scheme.preimage_eq_top_of_closedPoint_mem _ ?_
+  rw [h_fac]
+  exact ⟨Spec.map (CommRingCat.ofHom γ) (closedPoint T), rfl⟩
 
 /-- **Smoothness criterion.** Let `s : X ⟶ Spec R` be locally of finite type over a normal domain
 `R ⊆ ℂ`, and let `φ` be a family of complex points with `d` parameters that is an analytic immersion
 at `w₀`, whose point at `w₀` specialises to its points nearby. Let `arc : Spec V ⟶ X`, for a
-valuation subring `V` of `ℂ`, extend `φ w₀`, and let `ϑ : V → k` be a local map to a field, giving
-the point `t = Spec ϑ ≫ arc` at the closed point of the arc. Suppose that `finrank k M ≤ d` whenever
-a first-order deformation `τ` of `t` over `k ⊕ M*`, constant over `Spec R`, is constant along
-`l : M` only for `l = 0`. Then `s` is smooth of relative dimension `d` on an open set through which
-the arc factors. -/
+local domain `V` with a map `ι : V → ℂ`, extend `φ w₀`, and let `ϑ : V → k` be a local map to a
+field, giving the point `t = Spec ϑ ≫ arc` at the closed point of the arc. Suppose that
+`finrank k M ≤ d` whenever a first-order deformation `τ` of `t` over `k ⊕ M*`, constant over
+`Spec R`, is constant along `l : M` only for `l = 0`. Then `s` is smooth of relative dimension `d`
+on an open set through which the arc factors. -/
 theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyClosed R]
     (h_inj : Function.Injective (algebraMap R ℂ)) [LocallyOfFiniteType s]
     (h_imm : IsAnalyticImmersionAt φ w₀)
     (h_spec : ∀ᶠ w in 𝓝 w₀, (φ w₀).val (closedPoint ℂ) ⤳ (φ w).val (closedPoint ℂ))
-    {V : ValuationSubring ℂ} {arc : Spec (.of V) ⟶ X}
-    (h_arc : Spec.map (CommRingCat.ofHom V.subtype) ≫ arc = (φ w₀).val)
+    {V : Type} [CommRing V] [IsDomain V] [IsLocalRing V] {ι : V →+* ℂ} {arc : Spec (.of V) ⟶ X}
+    (h_arc : Spec.map (CommRingCat.ofHom ι) ≫ arc = (φ w₀).val)
     {k : Type} [Field k] (ϑ : V →+* k) [IsLocalHom ϑ]
     (h_tangent : ∀ (M : Type) [AddCommGroup M] [Module k M]
       (τ : Spec (.of (TrivSqZeroExt k (Dual k M))) ⟶ X),
@@ -380,9 +275,10 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
     rw [← hα, ← Spec.map_comp_assoc]
     -- `algebraMap Γ(X, W) k` is `ϑ ∘ α` by definition
     rfl
-  obtain ⟨z, f, hf_ne, C, π, hπ⟩ := Algebra.exists_standardEtale_away_of_finrank_cotangent_le
-    (Scheme.finrank_cotangent_le_of_forall (d := d) (k := k) s hW.fromSpec hρ.symm
-      (by simpa only [reassoc_of% t_eq, t_eq] using h_tangent))
+  obtain ⟨z, f, hf_ne, C, π, hπ⟩ :=
+    Algebra.exists_hasStandardEtaleSurjectionOn_of_finrank_tensor_kaehlerDifferential_le
+      (Scheme.finrank_tensor_kaehlerDifferential_le_of_forall (d := d) (k := k) s hW.fromSpec
+        hρ.symm (by simpa only [reassoc_of% t_eq, t_eq] using h_tangent))
   let : Algebra (MvPolynomial (Fin d) R) Γ(X, W) := (MvPolynomial.aeval z).toRingHom.toAlgebra
   have : IsScalarTower R (MvPolynomial (Fin d) R) Γ(X, W) :=
     .of_algebraMap_eq fun r ↦ (MvPolynomial.aeval z).commutes r |>.symm
@@ -405,7 +301,7 @@ theorem exists_smoothOfRelativeDimension_of_isAnalyticImmersionAt [IsIntegrallyC
       h_spec h_arc hW h_arcW hρ hα hαf (by rw [← hβ, ← IsScalarTower.algebraMap_apply]; exact hQ)
   obtain ⟨g, hg, h_smooth⟩ :=
     Algebra.exists_isStandardSmoothOfRelativeDimension_away (R := R) h_injV C π hπ
-  obtain ⟨U, hU, h_smoothU⟩ := exists_smoothOfRelativeDimension_of_away hW hρ h_smooth
+  obtain ⟨U, hU, h_smoothU⟩ := exists_smoothOfRelativeDimension_of_away (d := d) hW hρ (g := g)
     (T := .of V) α (IsLocalization.Away.lift g hg) fun b ↦ by
       rw [IsLocalization.Away.lift_eq]; exact hβ b
   exact ⟨U, by rwa [hα] at hU, h_smoothU⟩

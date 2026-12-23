@@ -12,10 +12,11 @@ public import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 /-!
 # Polynomials vanishing along a submersion
 
-Over a nontrivially normed field `𝕜`, a polynomial with coefficients in a subring, mapped by an
-injective `u : R →+* 𝕜`, vanishes as soon as it vanishes along a map `Z` near a point `b` where `Z`
-is a submersion (`MvPolynomial.eq_zero_of_eventually_eval_map_comp_eq_zero`): a submersion maps
-neighbourhoods onto neighbourhoods, and a polynomial vanishing near a point is zero
+Over a complete nontrivially normed field `𝕜`, a polynomial in finitely many variables with
+coefficients in a subring, mapped by an injective `u : R →+* 𝕜`, vanishes as soon as it vanishes
+along a map `Z` from a complete normed space near a point `b` where `Z` is a submersion
+(`MvPolynomial.eq_zero_of_eventually_eval_map_comp_eq_zero`): a submersion maps neighbourhoods onto
+neighbourhoods, and a polynomial vanishing near a point is zero
 (`MvPolynomial.eq_C_of_eventually_eval_eq`).
 
 ## Provenance
@@ -35,9 +36,9 @@ namespace MvPolynomial
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {σ : Type*}
 
-/-- Let `u : R →+* 𝕜` be injective and `Z : E → σ → 𝕜` strictly differentiable at `b` with
-surjective derivative. A polynomial `Q` over `R` whose image under `u` vanishes at `Z w` for all
-`w` near `b` is zero. -/
+/-- Let `𝕜` be complete, `σ` finite, `u : R →+* 𝕜` injective and `Z : E → σ → 𝕜`, on a complete
+normed space `E`, strictly differentiable at `b` with surjective derivative. A polynomial `Q` over
+`R` whose image under `u` vanishes at `Z w` for all `w` near `b` is zero. -/
 theorem eq_zero_of_eventually_eval_map_comp_eq_zero [Finite σ] {R E : Type*} [CommRing R]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] [CompleteSpace 𝕜]
     {Z : E → σ → 𝕜} {Z' : E →L[𝕜] σ → 𝕜} {b : E} {u : R →+* 𝕜} (hu : Function.Injective u)
