@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDis
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
 import TauCeti.Algebra.Group.Primary.Basic
-import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
 /-!
@@ -62,8 +61,6 @@ Torsion in positive degree keeps the long exact sequence of a short exact sequen
   components in positive degrees.
 * `TauCeti.ContCohomology.isAddTorsion_H2`: the explicit `H²(G, B)` is torsion for every discrete
   module `B` over a compact group `G`.
-* `TauCeti.ContCohomology.subsingleton_H2_of_forall_prime_nsmul_injective`: the explicit `H²(G, B)`
-  vanishes if multiplication by each prime is injective on it.
 
 ## References
 
@@ -296,14 +293,5 @@ theorem isAddTorsion_H2 : IsAddTorsion (H2 G B) := fun _ ↦
   ((explicitH2AddEquivContinuousCohomology G B).injective.isOfFinAddOrder_iff
     (f := (explicitH2AddEquivContinuousCohomology G B).toAddMonoidHom)).1
       (ContinuousCohomology.isAddTorsion_continuousCohomology 1 _)
-
-/-- **`H²(G, B)` vanishes if multiplication by each prime is injective on it**, for a compact
-group `G` and a discrete module `B`: the group is torsion. -/
-theorem subsingleton_H2_of_forall_prime_nsmul_injective
-    (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : H2 G B ↦ p • x) :
-    Subsingleton (H2 G B) := by
-  have := hasUniqueDiv_of_forall_prime h
-  exact subsingleton_of_forall_eq 0 fun x ↦
-    (isOfFinAddOrder_iff_eq_zero x).1 (isAddTorsion_H2 G B x)
 
 end TauCeti.ContCohomology

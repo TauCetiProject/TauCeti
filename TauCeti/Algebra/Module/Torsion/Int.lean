@@ -53,6 +53,8 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
   exactly when its classes span the torsion-free quotient of the associated `ℤ`-module.
 * `TauCeti.hasUniqueDiv_of_forall_prime`: an abelian group on which every prime acts injectively
   is torsion-free.
+* `TauCeti.subsingleton_of_isAddTorsion_of_forall_prime`: a torsion abelian group on which every
+  prime acts injectively is zero.
 * `TauCeti.subsingleton_of_forall_prime_surjective`: a finitely generated abelian group on which
   every prime acts surjectively is zero.
 * `Submodule.torsionPoints`: the torsion points modulo a subgroup `L`, the vectors with a positive
@@ -202,6 +204,13 @@ theorem hasUniqueDiv_of_forall_prime {M : Type*} [AddCommGroup M]
   nsmul_right_injective _ hn :=
     nsmul_of_forall_prime Function.injective_id (fun _ _ ↦ .comp) h hn
 
+/-- A torsion abelian group on which multiplication by every prime is injective is zero. -/
+theorem subsingleton_of_isAddTorsion_of_forall_prime {M : Type*} [AddCommGroup M]
+    (hM : IsAddTorsion M) (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : M ↦ p • x) :
+    Subsingleton M := by
+  have := hasUniqueDiv_of_forall_prime h
+  exact subsingleton_of_forall_eq 0 fun x ↦ (isOfFinAddOrder_iff_eq_zero x).1 (hM x)
+
 /-- **Vanishing is tested on primes, for finitely generated abelian groups.** A finitely generated
 abelian group on which multiplication by every prime is surjective is zero, by Nakayama's lemma
 over `ℤ`. The `ℤ`-module structure may be any one, since it is unique. -/
@@ -232,8 +241,7 @@ namespace AddMonoidHom
 theorem map_mem_torsion' {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     (f : M →+ N) {S : Submonoid ℤ} {x : M} (hx : x ∈ Submodule.torsion' ℤ M S) :
     f x ∈ Submodule.torsion' ℤ N S :=
-  let ⟨s, hs⟩ := hx
-  ⟨s, by rw [Submonoid.smul_def, ← map_zsmul]; exact (congrArg f hs).trans (map_zero f)⟩
+  f.toIntLinearMap.le_comap_torsion' S hx
 
 /-- If an `S`-torsion `ℤ`-module admits an injective additive homomorphism from `ℤ`, then
 `0 ∈ S`. -/

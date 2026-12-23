@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
 public import Mathlib.GroupTheory.Divisible
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.CoprimeDescent
 
 /-!
@@ -24,7 +25,7 @@ Degree zero is excluded: the invariants of a trivial divisible module need not v
 In degree two the file also proves a criterion that treats one prime at a time. Let `B` be a
 discrete module over a compact group `G`. The group `H²(G, B)` is torsion, so it vanishes as soon
 as multiplication by each prime `p` is injective on it
-(`TauCeti.ContCohomology.subsingleton_H2_of_forall_prime_nsmul_injective`). This can be tested on
+(`TauCeti.subsingleton_of_isAddTorsion_of_forall_prime`). This can be tested on
 an open subgroup `U` of index prime to `p`. If `0 → A → B → B → 0` is an exact sequence of
 `U`-modules with multiplication by `p` as second map, the test is the surjectivity of the
 connecting map `H¹(U, B) → H²(U, A)`. Tate's proof that `H²(G_F, ℚ/ℤ) = 0` for a number field `F`
@@ -135,6 +136,6 @@ theorem subsingleton_H2_of_forall_prime_explicitDelta1_surjective
     have : (U p).FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
     exact (U p).nsmul_H2_injective_of_coprime_index (hU p) (hindex p)
       (((S p).nsmul_H2_injective_iff_explicitDelta1_surjective (hS p)).2 (hδ p))
-  exact subsingleton_H2_of_forall_prime_nsmul_injective fun p hp ↦ h ⟨p, hp⟩
+  exact subsingleton_of_isAddTorsion_of_forall_prime (isAddTorsion_H2 G B) fun p hp ↦ h ⟨p, hp⟩
 
 end TauCeti.ContCohomology
