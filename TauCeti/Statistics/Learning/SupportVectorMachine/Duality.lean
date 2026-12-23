@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HardMargin
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 
--- Proof-only: a theorem of the alternative for convex sets, and weighted sums of affine functions.
+-- Proof-only: a theorem of the alternative for convex sets, and weighted sums of affine functions
+-- and of constraint slacks.
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 
@@ -88,10 +89,6 @@ theorem mem_dualFeasible {y α : ι → ℝ} :
     α ∈ dualFeasible y ↔ (∀ i, 0 ≤ α i) ∧ ∑ i, α i * y i = 0 :=
   Iff.rfl
 
-/-- The zero vector is dual feasible. -/
-theorem zero_mem_dualFeasible (y : ι → ℝ) : 0 ∈ dualFeasible y := by
-  simp
-
 /-- A nonnegative multiple of a dual feasible vector is dual feasible. -/
 theorem smul_mem_dualFeasible {y α : ι → ℝ} (hα : α ∈ dualFeasible y) {t : ℝ} (ht : 0 ≤ t) :
     t • α ∈ dualFeasible y := by
@@ -138,14 +135,6 @@ theorem kernelDual_eq_dualObjective {X H : Type*} [NormedAddCommGroup H] [InnerP
 
 /-! ### Weak duality -/
 
-/-- For `∑ i, α i * y i = 0` the slacks `y i * (⟪w, x i⟫ + b) - 1` weighted by `α` sum to
-`⟪w, ∑ i, (α i * y i) • x i⟫ - ∑ i, α i`: the offset `b` drops out. -/
-private theorem sum_mul_slack_eq (x : ι → E) (p : E × ℝ) (hα : ∑ i, α i * y i = 0) :
-    ∑ i, α i * (y i * (⟪p.1, x i⟫ + p.2) - 1) =
-      ⟪p.1, ∑ i, (α i * y i) • x i⟫ - ∑ i, α i := by
-  simp only [mul_sub, mul_one, sum_sub_distrib, ← mul_assoc]
-  rw [sum_mul_inner_add, hα, mul_zero, add_zero]
-
 /-- **The duality identity.** If `∑ i, α i * y i = 0`, then for every pair `(w, b)`, the gap
 `‖w‖² / 2 - dualObjective x y α` is half the squared distance from `w` to
 `∑ i, (α i * y i) • x i`, plus the sum of the constraint slacks `y i * (⟪w, x i⟫ + b) - 1` weighted
@@ -154,7 +143,7 @@ theorem norm_sq_div_two_sub_dualObjective (x : ι → E) (p : E × ℝ)
     (hα : ∑ i, α i * y i = 0) :
     ‖p.1‖ ^ 2 / 2 - dualObjective x y α =
       ‖p.1 - ∑ i, (α i * y i) • x i‖ ^ 2 / 2 + ∑ i, α i * (y i * (⟪p.1, x i⟫ + p.2) - 1) := by
-  rw [sum_mul_slack_eq x p hα, norm_sub_sq_real, dualObjective_def]
+  rw [sum_mul_mul_inner_add_sub_one, hα, mul_zero, add_zero, norm_sub_sq_real, dualObjective_def]
   ring
 
 omit [Fintype ι] in
@@ -253,13 +242,7 @@ theorem IsMarginMultiplier.mem_dualFeasible (h : IsMarginMultiplier x y p α) :
 feasible. -/
 theorem IsMarginMultiplier.dualObjective_eq (h : IsMarginMultiplier x y p α) :
     dualObjective x y α = ‖p.1‖ ^ 2 / 2 := by
-  obtain ⟨-, hm, hy, hw⟩ := isMarginMultiplier_iff.1 h
-  have hgap := norm_sq_div_two_sub_dualObjective x p hy
-  rw [← hw, sub_self, norm_zero, sum_eq_zero fun i _ => ?_] at hgap
-  · linarith
-  · rcases eq_or_ne (α i) 0 with h0 | h0
-    · rw [h0, zero_mul]
-    · rw [mem_marginSet.1 (hm i h0), sub_self, mul_zero]
+  rw [dualObjective_def, h.sum_eq_norm_sq, ← (isMarginMultiplier_iff.1 h).2.2.2, sub_half]
 
 /-- **Zero duality gap.** A feasible pair `(w, b)` and a dual feasible vector `α` have equal values
 `‖w‖² / 2` and `dualObjective x y α` exactly when `α` is a multiplier vector of `(w, b)`. In
@@ -302,8 +285,8 @@ theorem hardFeasible_eq_empty_iff_exists_mem_dualFeasible :
   · rintro ⟨α, hα, hsum, hzero⟩
     rw [mem_dualFeasible] at hα
     refine Set.eq_empty_of_forall_notMem fun p hp => ?_
-    have h := sum_mul_slack_eq x p hα.2
-    rw [hsum, hzero, inner_zero_right] at h
+    have h := sum_mul_mul_inner_add_sub_one univ α y x p.1 p.2
+    rw [hα.2, mul_zero, add_zero, hsum, hzero, inner_zero_right] at h
     linarith [sum_nonneg fun i (_ : i ∈ univ) => mul_slack_nonneg hp hα.1 i]
 
 end Normed
