@@ -345,9 +345,9 @@ theorem tsum_levelParameter_pow_mul_eq_sum_add (g : ℕ → LevelDeformation Φ 
     ∑' i, levelParameter Φ hΦ hΦs a ^ i * g i =
       ∑ i ∈ Finset.range n, levelParameter Φ hΦ hΦs a ^ i * g i +
         levelParameter Φ hΦ hΦs a ^ n * ∑' i, levelParameter Φ hΦ hΦs a ^ i * g (i + n) := by
-  simpa only [levelParameter_pow_mul] using ModuleTower.tsum_supPow_pow_smul_eq_sum_add
-    (extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs)
-    (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a) g n
+  rw [← (summable_levelParameter_pow_mul g).sum_add_tsum_nat_add n,
+    ← (summable_levelParameter_pow_mul fun i ↦ g (i + n)).tsum_mul_left]
+  simp only [← mul_assoc, ← pow_add, add_comm n]
 
 /-! ### The specialization -/
 
