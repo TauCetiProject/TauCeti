@@ -36,31 +36,10 @@ of `σ` is the map through which the factor indexed by `σ` sees `K_v`.
   homomorphism `K_v →+* ℂ` extending `σ`.
 * `NumberField.InfinitePlace.Completion.extensionEmbeddingOf_conjugate`: the extension of the
   conjugate embedding is the conjugate of the extension.
-* `NumberField.InfinitePlace.eq_embedding_of_isReal`: a real place is induced by its embedding
-  alone.
 -/
 
 public section
 noncomputable section
-
-namespace NumberField.InfinitePlace
-
-variable {K : Type*} [Field K]
-
-/-- At a real place `v`, the distinguished embedding `v.embedding` is the only complex embedding
-inducing `v`. -/
-theorem eq_embedding_of_isReal {v : InfinitePlace K} (hv : v.IsReal) {σ : K →+* ℂ}
-    (h : mk σ = v) : σ = v.embedding := by
-  subst h
-  exact (embedding_mk_eq_of_isReal (isReal_mk_iff.1 hv)).symm
-
-/-- At a real place `v`, at most one complex embedding induces `v`. -/
-theorem subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsReal) :
-    Subsingleton {σ : K →+* ℂ // mk σ = v} :=
-  ⟨fun σ τ ↦ Subtype.ext <| (eq_embedding_of_isReal hv σ.property).trans
-    (eq_embedding_of_isReal hv τ.property).symm⟩
-
-end NumberField.InfinitePlace
 
 namespace NumberField.InfinitePlace.Completion
 
