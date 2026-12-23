@@ -28,12 +28,14 @@ complex conjugation and there is no relation setting.
 
 Its Selmer cocycles `Z(P)`, for a set `P` of finite places, are Tau Ceti's
 `TauCeti.GaloisRep.selmerCocycles` for the places `A_v` and the groups `L_v`; they contain the
-coboundaries (`TauCeti.GaloisRep.RelationSetting.d0_mem_selmerCocycles`) and grow with `P`
+coboundaries (`TauCeti.GaloisRep.RelationSetting.B1_le_selmerCocycles`) and grow with `P`
 (`TauCeti.GaloisRep.selmerCocycles_mono`).
 
-A **split prime** (`TauCeti.GaloisRep.SplitPrime`) for `U`, `m` and `ζ` is a finite place `w`
-with an arithmetic Frobenius `φ ∈ U` and a tame generator `γ` of inertia at a place of `Ω` above
-`w`, normalised by `γ y = ζ y` for an `m`-th root `y` of a uniformiser at `w`.
+A **split prime** (`TauCeti.GaloisRep.SplitPrime`) for `U`, `m` and an element `ζ : Ω` is a
+finite place `w` with an arithmetic Frobenius `φ ∈ U` and an element `γ` of inertia at a place of
+`Ω` above `w` with `γ y = ζ y` for an `m`-th root `y` of a uniformiser at `w`. By convention `γ` is
+called the tame generator; the structure asks neither that it generate tame inertia nor that `w`
+not divide `m`, and `ζ` is primitive only when it is the root of a relation setting.
 
 A **relation off a finite set `T`** (`TauCeti.GaloisRep.RelationSetting.IsRelation`) is a locally
 constant function `y` from `G` to the characters of `M`, supported on `U`, additive on `U`,
@@ -42,6 +44,11 @@ when `g ζ = ζ ^ k`), unramified outside `T`, and such that `∑ j, y (φ j) (z
 finite family of split primes at distinct places outside `T` and every `z ∈ Z(P)`, `P` the places
 of the family. The relations off `T` form a subgroup
 (`TauCeti.GaloisRep.RelationSetting.relations`), monotone in `T`.
+
+Relations have the properties of the restrictions to `U` of the cocycles of the dual Selmer group,
+with values in `Hom(M, μ_m)`, read as characters of `M` through `ζ`: the vanishing sum is the
+reciprocity law at split primes. They stand in for the dual Selmer group when bounding Selmer
+groups from below, as in the method of Greenberg–Wiles.
 
 ## Main definitions
 
@@ -52,8 +59,9 @@ of the family. The relations off `T` form a subgroup
 
 ## Main results
 
-* `TauCeti.GaloisRep.selmerCocycles_mono`: `Z(P)` is monotone in `P`.
-* `TauCeti.GaloisRep.RelationSetting.d0_mem_selmerCocycles`: `Z(P)` contains the coboundaries.
+* `TauCeti.GaloisRep.RelationSetting.B1_le_selmerCocycles`: `Z(P)` contains the coboundaries.
+* `TauCeti.GaloisRep.RelationSetting.IsRelation.sum_eq_zero`: the reciprocity law, for families
+  indexed by any finite type.
 * `TauCeti.GaloisRep.RelationSetting.relations_mono`: the relations off `T` are relations off
   every larger set.
 * `TauCeti.GaloisRep.RelationSetting.IsRelation.map_one`,
@@ -72,7 +80,8 @@ of `K`, the places of `Ω` above `v` are `ValuationSubring.LiesOver`, Frobenius 
 `ValuationSubring.IsFrob`, the cocycles are Tau Ceti's Selmer cocycles, and the cyclotomic
 character enters through the root `ζ`, which is part of the setting. Unlike
 `ValuationSubring.IsTameGeneratorAt`, the tame generator of a split prime is normalised by the
-fixed root `ζ`, as the reciprocity sums require.
+fixed root `ζ`, as the reciprocity sums require, and only the exponent `m` is tested, not every
+`n` prime to the residue characteristic.
 -/
 
 public noncomputable section
@@ -83,10 +92,11 @@ namespace TauCeti.GaloisRep
 
 variable {K Ω : Type*} [Field K] [NumberField K] [Field Ω] [Algebra K Ω]
 
-/-- A **split prime** for an open normal subgroup `U` of `Gal(Ω/K)`, the integer `m` and the
-primitive `m`-th root of unity `ζ`: a finite place `v` of `K`, a place `A` of `Ω` above it, an
-arithmetic Frobenius `φ ∈ U` at `A`, and a tame generator `γ` of inertia at `A` that multiplies an
-`m`-th root of a uniformiser at `v` by `ζ`. -/
+/-- A **split prime** for an open normal subgroup `U` of `Gal(Ω/K)`, the integer `m` and an
+element `ζ : Ω` (primitive when it is `RelationSetting.root`): a finite place `v` of `K`, a place
+`A` of `Ω` above it, an arithmetic Frobenius `φ ∈ U` at `A`, and an element `γ` of inertia at `A`
+that multiplies an `m`-th root of a uniformiser at `v` by `ζ`, called the tame generator by
+convention (that it generates tame inertia, or that `v ∤ m`, is not assumed). -/
 structure SplitPrime (m : ℕ) (ζ : Ω) (U : OpenNormalSubgroup Gal(Ω/K)) where
   /-- The finite place of `K`. -/
   prime : HeightOneSpectrum (𝓞 K)
@@ -100,7 +110,7 @@ structure SplitPrime (m : ℕ) (ζ : Ω) (U : OpenNormalSubgroup Gal(Ω/K)) wher
   isFrob : place.IsFrob Gal(Ω/K) (Nat.card (𝓞 K ⧸ prime.asIdeal)) frob
   /-- `frob` lies in `U`. -/
   frob_mem : frob ∈ U
-  /-- The tame generator. -/
+  /-- The tame generator: an element of inertia normalised by `ζ`. -/
   tameGenerator : Gal(Ω/K)
   /-- `tameGenerator` lies in the inertia group of the place. -/
   tameGenerator_mem_inertia : tameGenerator ∈ (place.inertiaSubgroup K).map
@@ -152,27 +162,17 @@ structure RelationSetting (m : ℕ) where
 
 variable {M}
 
-omit [NumberField K] in
-/-- **Allowing ramification at more places enlarges the Selmer cocycles `Z(P)`.** -/
-theorem selmerCocycles_mono {S : Set (HeightOneSpectrum (𝓞 K))}
-    {A : ∀ v : S, {B : ValuationSubring Ω // B.LiesOver v.val}}
-    {L : ∀ v : S, AddSubgroup ((A v).val.decompositionSubgroup K → M)}
-    {P P' : Set (HeightOneSpectrum (𝓞 K))} (h : P ⊆ P') :
-    selmerCocycles M A L P ≤ selmerCocycles M A L P' := fun _ hz ↦ by
-  obtain ⟨hZ, hL, hI, hc⟩ := mem_selmerCocycles_iff.1 hz
-  exact mem_selmerCocycles_iff.2 ⟨hZ, hL, fun v hv hvP ↦ hI v hv (fun hP ↦ hvP (h hP)), hc⟩
-
 namespace RelationSetting
 
 variable {m : ℕ} (D : RelationSetting (K := K) (Ω := Ω) M m)
 
 omit [NumberField K] in
-/-- **Coboundaries are Selmer cocycles**: `g ↦ g • a - a` lies in `Z(P)` for every `P`. -/
-theorem d0_mem_selmerCocycles [ContinuousSMul Gal(Ω/K) M] (P : Set (HeightOneSpectrum (𝓞 K)))
-    (a : M) :
-    d0 _ M a ∈ selmerCocycles M D.place D.allowed P :=
-  B1_le_selmerCocycles (fun v hv _ B hB σ hσ ↦ D.smul_eq_of_mem_inertiaSubgroup v hv B hB σ hσ)
-    (fun _ ⟨ι, hι⟩ ↦ D.smul_eq_of_isConj ι hι) D.B1_le_allowed (d0_mem_B1 a)
+/-- **Coboundaries are Selmer cocycles**: `B¹ ≤ Z(P)` for every `P`. -/
+theorem B1_le_selmerCocycles [ContinuousSMul Gal(Ω/K) M] (P : Set (HeightOneSpectrum (𝓞 K))) :
+    B1 _ M ≤ selmerCocycles M D.place D.allowed P :=
+  GaloisRep.B1_le_selmerCocycles
+    (fun v hv _ B hB σ hσ ↦ D.smul_eq_of_mem_inertiaSubgroup v hv B hB σ hσ)
+    (fun _ ⟨ι, hι⟩ ↦ D.smul_eq_of_isConj ι hι) D.B1_le_allowed
 
 /-- A **relation off a finite set `T`**: a locally constant function `y` on `Gal(Ω/K)` with values
 in the character group of `M`, zero outside `U`, a homomorphism on `U` with
@@ -193,8 +193,9 @@ structure IsRelation (T : Finset (HeightOneSpectrum (𝓞 K)))
   /-- `y` vanishes on the inertia above the places outside `T`. -/
   eq_zero_of_mem_inertiaAbove :
     ∀ g ∈ inertiaAbove K Ω (↑T)ᶜ, y g = (0 : CharacterModule M)
-  /-- Reciprocity at every finite family of split primes at distinct places outside `T`. -/
-  sum_eq_zero {J : Type} [Fintype J] (p : J → SplitPrime m D.root D.subgroup) :
+  /-- Reciprocity at every finite family of split primes at distinct places outside `T`, indexed
+  by `Fin n`; `IsRelation.sum_eq_zero` allows any finite index type. -/
+  sum_eq_zero_fin {n : ℕ} (p : Fin n → SplitPrime m D.root D.subgroup) :
     Function.Injective (fun j ↦ (p j).prime) → (∀ j, (p j).prime ∉ T) →
     ∀ z ∈ selmerCocycles M D.place D.allowed (Set.range fun j ↦ (p j).prime),
       ∑ j, y (p j).frob (z (p j).tameGenerator) = 0
@@ -209,7 +210,7 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
       map_mul := fun _ _ _ _ ↦ (add_zero _).symm
       map_conj := fun _ _ _ _ _ _ ↦ (nsmul_zero _).symm
       eq_zero_of_mem_inertiaAbove := fun _ _ ↦ rfl
-      sum_eq_zero := fun _ _ _ _ _ ↦ Finset.sum_const_zero }
+      sum_eq_zero_fin := fun _ _ _ _ _ ↦ Finset.sum_const_zero }
   add_mem' {y y'} hy hy' :=
     { isLocallyConstant := hy.isLocallyConstant.add hy'.isLocallyConstant
       eq_zero_of_notMem := fun g hg ↦ by
@@ -222,12 +223,12 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
         rw [hy.map_conj g k hk u hu, hy'.map_conj g k hk u hu, nsmul_add]
       eq_zero_of_mem_inertiaAbove := fun g hg ↦ by
         simp [hy.eq_zero_of_mem_inertiaAbove g hg, hy'.eq_zero_of_mem_inertiaAbove g hg]
-      sum_eq_zero := fun p hp hT z hz ↦ by
+      sum_eq_zero_fin := fun p hp hT z hz ↦ by
         -- characters are added pointwise
         change ∑ j, (y (p j).frob (z (p j).tameGenerator) + y' (p j).frob (z (p j).tameGenerator)) =
           0
-        rw [Finset.sum_add_distrib, hy.sum_eq_zero p hp hT z hz, hy'.sum_eq_zero p hp hT z hz,
-          add_zero] }
+        rw [Finset.sum_add_distrib, hy.sum_eq_zero_fin p hp hT z hz,
+          hy'.sum_eq_zero_fin p hp hT z hz, add_zero] }
   neg_mem' {y} hy :=
     { isLocallyConstant := hy.isLocallyConstant.neg
       eq_zero_of_notMem := fun g hg ↦ by simp [hy.eq_zero_of_notMem g hg]
@@ -237,10 +238,10 @@ def relations (T : Finset (HeightOneSpectrum (𝓞 K))) :
         change -y (g * u * g⁻¹) a = k • -y u (g⁻¹ • a)
         rw [hy.map_conj g k hk u hu, smul_neg]
       eq_zero_of_mem_inertiaAbove := fun g hg ↦ by simp [hy.eq_zero_of_mem_inertiaAbove g hg]
-      sum_eq_zero := fun p hp hT z hz ↦ by
+      sum_eq_zero_fin := fun p hp hT z hz ↦ by
         -- characters are negated pointwise
         change ∑ j, -y (p j).frob (z (p j).tameGenerator) = 0
-        rw [Finset.sum_neg_distrib, hy.sum_eq_zero p hp hT z hz, neg_zero] }
+        rw [Finset.sum_neg_distrib, hy.sum_eq_zero_fin p hp hT z hz, neg_zero] }
 
 variable {D} {T : Finset (HeightOneSpectrum (𝓞 K))} {y : Gal(Ω/K) → CharacterModule M}
 
@@ -257,7 +258,7 @@ theorem relations_mono {T' : Finset (HeightOneSpectrum (𝓞 K))} (h : T ⊆ T')
     map_conj := hy.map_conj
     eq_zero_of_mem_inertiaAbove := fun g hg ↦ hy.eq_zero_of_mem_inertiaAbove g
       (inertiaAbove_mono (Set.compl_subset_compl.2 (Finset.coe_subset.2 h)) hg)
-    sum_eq_zero := fun p hp hT z hz ↦ hy.sum_eq_zero p hp (fun j hj ↦ hT j (h hj)) z hz }
+    sum_eq_zero_fin := fun p hp hT z hz ↦ hy.sum_eq_zero_fin p hp (fun j hj ↦ hT j (h hj)) z hz }
 
 namespace IsRelation
 
@@ -269,11 +270,31 @@ theorem map_one : y 1 = 0 := by
   have h := hy.map_mul 1 (one_mem _) 1 (one_mem _)
   rwa [one_mul, left_eq_add] at h
 
-/-- On `U`, a relation takes inverses to negatives. -/
-theorem map_inv {u : Gal(Ω/K)} (hu : u ∈ D.subgroup) : y u⁻¹ = -y u := by
-  have h := hy.map_mul u hu u⁻¹ (inv_mem hu)
-  rw [mul_inv_cancel, hy.map_one] at h
-  exact (neg_eq_of_add_eq_zero_right h.symm).symm
+/-- A relation takes inverses to negatives: on `U` as it is a homomorphism there, and outside `U`
+as it vanishes there. -/
+theorem map_inv (u : Gal(Ω/K)) : y u⁻¹ = -y u := by
+  by_cases hu : u ∈ D.subgroup
+  · have h := hy.map_mul u hu u⁻¹ (inv_mem hu)
+    rw [mul_inv_cancel, hy.map_one] at h
+    exact (neg_eq_of_add_eq_zero_right h.symm).symm
+  · have hu' : u⁻¹ ∉ D.subgroup := fun h ↦ hu (by simpa using inv_mem h)
+    rw [hy.eq_zero_of_notMem u hu, hy.eq_zero_of_notMem u⁻¹ hu', neg_zero]
+
+/-- **The reciprocity law** at a finite family of split primes at distinct places outside `T`,
+indexed by any finite type: `∑ j, y(φ_j)(z(γ_j)) = 0` for every `z ∈ Z(P)`, `P` the places of the
+family. -/
+theorem sum_eq_zero {J : Type*} [Fintype J] (p : J → SplitPrime m D.root D.subgroup)
+    (hp : Function.Injective fun j ↦ (p j).prime) (hT : ∀ j, (p j).prime ∉ T)
+    (z : Gal(Ω/K) → M)
+    (hz : z ∈ selmerCocycles M D.place D.allowed (Set.range fun j ↦ (p j).prime)) :
+    ∑ j, y (p j).frob (z (p j).tameGenerator) = 0 := by
+  -- reindex along `J ≃ Fin n`
+  let e := Fintype.equivFin J
+  have hrange : (Set.range fun i ↦ (p (e.symm i)).prime) = Set.range fun j ↦ (p j).prime :=
+    e.symm.surjective.range_comp fun j ↦ (p j).prime
+  have h := hy.sum_eq_zero_fin (p ∘ e.symm) (hp.comp e.symm.injective) (fun i ↦ hT _) z
+    (hrange ▸ hz)
+  rwa [← e.symm.sum_comp]
 
 /-- A relation vanishes at the complex conjugations. -/
 theorem eq_zero_of_isConj {ι : Ω →+* ℂ} {c : Gal(Ω/K)} (hc : ComplexEmbedding.IsConj ι c) :

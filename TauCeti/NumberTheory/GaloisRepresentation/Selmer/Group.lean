@@ -65,6 +65,7 @@ state the local count `#(L_v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ_v · #M`: it i
 * `TauCeti.GaloisRep.selmerGroup_unramifiedSelmerStructure_le`: `H¹_𝓛(K, M) ≤ H¹_{𝓛^P}(K, M)`.
 * `TauCeti.GaloisRep.mem_selmerCocycles_iff_mem_selmerGroup`: the Selmer cocycles are the cocycles
   of Selmer classes.
+* `TauCeti.GaloisRep.selmerCocycles_mono`: `Z(P)` grows with `P`.
 * `TauCeti.GaloisRep.B1_le_selmerCocycles`: the Selmer cocycles contain the coboundaries.
 * `TauCeti.GaloisRep.natCard_selmerCocycles_mul_natCard_H0`:
   `#Z(P) · #H⁰(G_K, M) = #H¹_{𝓛^P}(K, M) · #M`.
@@ -348,6 +349,14 @@ omit [ContinuousSMul (Ω ≃ₐ[K] Ω) M] in
 /-- The Selmer cocycles are cocycles. -/
 theorem selmerCocycles_le_Z1 : selmerCocycles M A L P ≤ Z1 _ M :=
   fun _ hz ↦ (mem_selmerCocycles_iff.1 hz).1
+
+omit [ContinuousSMul (Ω ≃ₐ[K] Ω) M] in
+/-- **Allowing ramification at more places enlarges the Selmer cocycles**: `Z(P) ≤ Z(P')` for
+`P ⊆ P'`. -/
+theorem selmerCocycles_mono {P' : Set (HeightOneSpectrum (𝓞 K))} (h : P ⊆ P') :
+    selmerCocycles M A L P ≤ selmerCocycles M A L P' := fun _ hz ↦ by
+  obtain ⟨hZ, hL, hI, hc⟩ := mem_selmerCocycles_iff.1 hz
+  exact mem_selmerCocycles_iff.2 ⟨hZ, hL, fun v hv hvP ↦ hI v hv (fun hP ↦ hvP (h hP)), hc⟩
 
 variable (hI : ∀ v ∉ S, v ∉ P → ∀ B : ValuationSubring Ω, B.LiesOver v →
     ∀ σ : B.decompositionSubgroup K, σ ∈ B.inertiaSubgroup K → ∀ m : M, (σ : Ω ≃ₐ[K] Ω) • m = m)
