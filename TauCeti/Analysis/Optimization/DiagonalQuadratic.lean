@@ -73,6 +73,7 @@ theorem hasGradientAt_euclideanDiagonalQuadratic (d : ι → ℝ) (x : Euclidean
   ext v
   simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
 
+@[simp]
 theorem gradient_euclideanDiagonalQuadratic (d : ι → ℝ) (x : EuclideanSpace ℝ ι) :
     ∇ (euclideanDiagonalQuadratic d) x = WithLp.toLp 2 fun i ↦ d i * x i :=
   (hasGradientAt_euclideanDiagonalQuadratic d x).gradient
