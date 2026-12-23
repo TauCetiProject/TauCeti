@@ -24,6 +24,7 @@ non-degenerate regime is `1 ≤ q`, required for `eAtomicNorm_const_smul` (when 
   `f = ∑' n, c n * a n`.
 * `TauCeti.eAtomicNorm_le`, `le_eAtomicNorm_iff`, `eAtomicNorm_lt_iff`: upper-, lower-, and
   strict-upper-bound characterizations.
+* `TauCeti.IsHardyAtom.eAtomicNorm_le_one`: every `(1, q)`-atom has norm at most `1`.
 * `TauCeti.eAtomicNorm_eq_top_of_lt_one`: `eAtomicNorm f q μ = ∞` for `q < 1`.
 * `TauCeti.eAtomicNorm_zero` (`1 ≤ q`), `eAtomicNorm_zero_iff`: the zero function has norm `0`
   (iff `1 ≤ q`).
@@ -60,13 +61,28 @@ theorem eAtomicNorm_def :
     eAtomicNorm f q μ =
       ⨅ (c : ℕ → 𝕜) (a : ℕ → X → 𝕜) (_ : ∀ n, IsHardyAtom (a n) q μ)
         (_ : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)), ∑' n, ‖c n‖ₑ :=
-  rfl
+  (rfl)
 
 /-- Any a.e. atomic representation `f = ∑' n, c n * a n` bounds `eAtomicNorm f q μ` above by
 `∑' n, ‖c n‖ₑ`. -/
 theorem eAtomicNorm_le {c : ℕ → 𝕜} {a : ℕ → X → 𝕜} (ha : ∀ n, IsHardyAtom (a n) q μ)
     (hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) (f x)) : eAtomicNorm f q μ ≤ ∑' n, ‖c n‖ₑ :=
   iInf₂_le_of_le c a (iInf₂_le ha hsum)
+
+/-- Every `(1, q)`-atom has atomic `(1, q)`-norm at most `1`. -/
+theorem IsHardyAtom.eAtomicNorm_le_one {a : X → 𝕜} (ha : IsHardyAtom a q μ) :
+    eAtomicNorm a q μ ≤ 1 := by
+  have hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ (Pi.single 0 1 : ℕ → 𝕜) n * a x) (a x) :=
+    Eventually.of_forall fun x ↦ by
+      simpa only [Pi.single_eq_same, one_mul] using
+        hasSum_single (f := fun n ↦ (Pi.single 0 1 : ℕ → 𝕜) n * a x) 0
+          fun n hn ↦ by simp only [Pi.single_eq_of_ne hn, zero_mul]
+  calc eAtomicNorm a q μ
+      ≤ ∑' n, ‖(Pi.single 0 1 : ℕ → 𝕜) n‖ₑ :=
+        eAtomicNorm_le (c := Pi.single 0 1) (a := fun _ ↦ a) (fun _ ↦ ha) hsum
+    _ = ‖(Pi.single 0 1 : ℕ → 𝕜) 0‖ₑ :=
+        tsum_eq_single 0 fun n hn ↦ by simp only [Pi.single_eq_of_ne hn, eNorm_zero]
+    _ = 1 := by rw [Pi.single_eq_same, eNorm_one]
 
 /-- Lower bound characterization of `eAtomicNorm f q μ`: `r ≤ eAtomicNorm f q μ` iff
 `r ≤ ∑' n, ‖c n‖ₑ` for every a.e. `(1, q)`-atomic representation `f = ∑' n, c n * a n`. -/
@@ -99,8 +115,14 @@ theorem eAtomicNorm_congr_ae (hfg : f =ᵐ[μ] g) : eAtomicNorm f q μ = eAtomic
 /-- For `1 ≤ q`, the zero function has atomic `(1, q)`-norm `0`. -/
 @[to_fun (attr := simp) eAtomicNorm_fun_zero]
 theorem eAtomicNorm_zero (hq : 1 ≤ q) : eAtomicNorm (0 : X → 𝕜) q μ = 0 :=
-  le_antisymm (by simpa using eAtomicNorm_le (f := (0 : X → 𝕜)) (c := 0) (a := fun _ ↦ 0)
-    (fun _ ↦ isHardyAtom_zero_iff.2 hq) (Eventually.of_forall fun _ ↦ by simp)) zero_le
+  le_antisymm
+    (calc eAtomicNorm (0 : X → 𝕜) q μ
+        ≤ ∑' _ : ℕ, ‖(0 : 𝕜)‖ₑ :=
+          eAtomicNorm_le (c := fun _ ↦ (0 : 𝕜)) (a := fun _ ↦ (0 : X → 𝕜))
+            (fun _ ↦ isHardyAtom_zero_iff.2 hq)
+            (Eventually.of_forall fun _ ↦ by simp only [Pi.zero_apply, mul_zero, hasSum_zero])
+      _ = 0 := by simp only [eNorm_zero, tsum_zero])
+    zero_le
 
 /-- The zero function has atomic `(1, q)`-norm `0` if and only if `1 ≤ q`. -/
 theorem eAtomicNorm_zero_iff : eAtomicNorm (0 : X → 𝕜) q μ = 0 ↔ 1 ≤ q :=
@@ -112,12 +134,16 @@ theorem eAtomicNorm_zero_iff : eAtomicNorm (0 : X → 𝕜) q μ = 0 ↔ 1 ≤ q
 for arbitrary exponent `q`. -/
 theorem eAtomicNorm_const_smul_of_ne_zero {t : 𝕜} (ht : t ≠ 0) :
     eAtomicNorm (t • f) q μ = ‖t‖ₑ * eAtomicNorm f q μ := by
-  have hle : ∀ {s : 𝕜} (hs : s ≠ 0) (h : X → 𝕜),
-      eAtomicNorm (s • h) q μ ≤ ‖s‖ₑ * eAtomicNorm h q μ := fun hs h ↦ by
+  have hle : ∀ {s : 𝕜}, s ≠ 0 → ∀ h : X → 𝕜,
+      eAtomicNorm (s • h) q μ ≤ ‖s‖ₑ * eAtomicNorm h q μ := by
+    intro s hs h
     rw [← ENNReal.inv_mul_le_iff (by simp [hs]) eNorm_ne_top, le_eAtomicNorm_iff]
-    intro c _ ha hsum; rw [ENNReal.inv_mul_le_iff (by simp [hs]) eNorm_ne_top]
-    simpa [eNorm_mul, ENNReal.tsum_mul_left] using eAtomicNorm_le ha (c := fun n ↦ s * c n)
-      (hsum.mono fun x hx ↦ by simpa [mul_assoc, smul_eq_mul] using hx.mul_left s)
+    intro c a ha hsum; rw [ENNReal.inv_mul_le_iff (by simp [hs]) eNorm_ne_top]
+    have hsum' : ∀ᵐ x ∂μ, HasSum (fun n ↦ s * c n * a n x) ((s • h) x) := hsum.mono fun x hx ↦ by
+      simpa only [mul_assoc, Pi.smul_apply, smul_eq_mul] using hx.mul_left s
+    calc eAtomicNorm (s • h) q μ
+        ≤ ∑' n, ‖s * c n‖ₑ := eAtomicNorm_le (c := fun n ↦ s * c n) ha hsum'
+      _ = ‖s‖ₑ * ∑' n, ‖c n‖ₑ := by simp only [eNorm_mul, ENNReal.tsum_mul_left]
   refine le_antisymm (hle ht f) ?_
   calc ‖t‖ₑ * eAtomicNorm f q μ
       = ‖t‖ₑ * eAtomicNorm (t⁻¹ • (t • f)) q μ := by simp [inv_smul_smul₀ ht]
@@ -142,20 +168,26 @@ theorem eAtomicNorm_add_le : eAtomicNorm (f + g) q μ ≤ eAtomicNorm f q μ + e
   rw [← tsub_le_iff_left, le_eAtomicNorm_iff]; intro c₂ a₂ ha₂ hsum₂
   rw [tsub_le_iff_left, ← tsub_le_iff_right, le_eAtomicNorm_iff]; intro c₁ a₁ ha₁ hsum₁
   rw [tsub_le_iff_right]
-  let c : ℕ → 𝕜 := Stream'.interleave c₁ c₂
-  let a : ℕ → X → 𝕜 := Stream'.interleave a₁ a₂
+  obtain ⟨c, hc_even, hc_odd⟩ :
+      ∃ c : ℕ → 𝕜, (∀ k, c (2 * k) = c₁ k) ∧ ∀ k, c (2 * k + 1) = c₂ k :=
+    ⟨Stream'.get (Stream'.interleave c₁ c₂), fun k ↦ Stream'.get_interleave_left k c₁ c₂,
+      fun k ↦ Stream'.get_interleave_right k c₁ c₂⟩
+  obtain ⟨a, ha_even, ha_odd⟩ :
+      ∃ a : ℕ → X → 𝕜, (∀ k, a (2 * k) = a₁ k) ∧ ∀ k, a (2 * k + 1) = a₂ k :=
+    ⟨Stream'.get (Stream'.interleave a₁ a₂), fun k ↦ Stream'.get_interleave_left k a₁ a₂,
+      fun k ↦ Stream'.get_interleave_right k a₁ a₂⟩
   have ha : ∀ n, IsHardyAtom (a n) q μ := fun n ↦ by
     rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-    · simpa [a, Stream'.get_interleave_left] using ha₁ k
-    · simpa [a, Stream'.get_interleave_right] using ha₂ k
+    · rw [ha_even k]; exact ha₁ k
+    · rw [ha_odd k]; exact ha₂ k
   have hsum : ∀ᵐ x ∂μ, HasSum (fun n ↦ c n * a n x) ((f + g) x) := by
     filter_upwards [hsum₁, hsum₂] with x hx₁ hx₂
     exact HasSum.even_add_odd
-      (by simpa [c, a, Stream'.get_interleave_left] using hx₁)
-      (by simpa [c, a, Stream'.get_interleave_right] using hx₂)
+      (by simpa only [hc_even, ha_even] using hx₁)
+      (by simpa only [hc_odd, ha_odd] using hx₂)
   refine (eAtomicNorm_le ha hsum).trans_eq ?_
   rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
-  simp [c, Stream'.get_interleave_left, Stream'.get_interleave_right]
+  simp only [hc_even, hc_odd]
 
 /-- Exponent monotonicity: for `1 ≤ q₂ ≤ q₁`, `eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ`. -/
 theorem eAtomicNorm_mono_exponent {q₁ q₂ : ℝ≥0∞} (hq₂ : 1 ≤ q₂) (hq : q₂ ≤ q₁) :
