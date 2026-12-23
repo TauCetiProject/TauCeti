@@ -18,8 +18,9 @@ For a group mapping into the upper-unitriangular group, this gives one right cos
 of the map as the set of inverse multipliers that reduce the matrix.
 
 The reduction is the case of `Subgroup.existsUnique_mul_mem_pi` for the entries strictly above the
-diagonal, graded by decreasing row index: right multiplication by a matrix whose entries in the
-rows below row `i` vanish adds its entries in row `i` to those of the product.
+diagonal, graded by decreasing row index: right multiplication of `y` by a matrix `g` whose strict
+upper entries in the rows below row `i` vanish adds the strict upper entries of `g` in row `i` to
+those of `y`.
 
 The reduction is the one used for triangular frame coordinates in lsernau/grh-lean
 (revision `72fead1`, `New.Filling.existsUnique_mul_unitriangular_mem` and
