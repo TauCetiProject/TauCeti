@@ -81,6 +81,20 @@ theorem besselCharacter_eq_zero_of_notMem (χ : H →* Circle) {g : G}
   have hk : (u : G)⁻¹ * g ∈ N := by simpa using QuotientGroup.eq.mp hu
   exact hg (Set.mem_mul.mpr ⟨u, u.property, _, hk, by simp⟩)
 
+/-- On a coset `u N` with `u ∈ H`, the Bessel character takes the value `χ u`. -/
+theorem besselCharacter_eq_of_inv_mul_mem (χ : H →* Circle) (hχ : N.subgroupOf H ≤ χ.ker)
+    {u : H} {g : G} (hug : (u : G)⁻¹ * g ∈ N) : χ.besselCharacter N g = (χ u : ℂ) :=
+  calc χ.besselCharacter N g = χ.besselCharacter N ((u : G) * ((u : G)⁻¹ * g)) := by
+        rw [mul_inv_cancel_left]
+    _ = (χ u : ℂ) := by rw [χ.besselCharacter_mul_right _ hug, χ.besselCharacter_apply_coe hχ]
+
+/-- The values of the Bessel character have norm at most `1`. -/
+theorem norm_besselCharacter_le_one (χ : H →* Circle) (N : Subgroup G) (g : G) :
+    ‖χ.besselCharacter N g‖ ≤ 1 := by
+  rcases (Representation.ofLinearCharacter (Circle.toUnits.comp χ)).cosetExtension_eq_zero_or_exists
+    H.subtype (fun _ : Unit ↦ 1) N (fun _ ↦ 1) g with h | ⟨γ, -, h⟩ <;>
+    simp [besselCharacter, h, Representation.ofLinearCharacter_apply]
+
 /-- The finite Bessel vector, with one coordinate for each left coset of `N ∩ Z` in `Z`.
 Inverting the representatives identifies these with the right cosets indexing the right
 translates of the Bessel character. -/

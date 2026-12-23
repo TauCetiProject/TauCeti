@@ -22,7 +22,7 @@ The character `u ↦ ψ(σ(u)/g)` of `U` (`TauCeti.besselUChar` of `ψ.mulShift 
 `χ_g` (`TauCeti.finiteBesselFunction`): `χ_g(y) = ψ(σ(u)/g)` for `y ∈ u K(g)` with `u ∈ U`, a value
 that does not depend on `u`, and `χ_g = 0` off `U K(g)`. It is right invariant under `K(g)` and
 left equivariant under `U`; `K(g)` lies in the group `K = K(1)` of integral isometries
-(`TauCeti.besselCongruenceSubgroup_le_one`). Its
+(`TauCeti.besselCongruenceSubgroup_le_besselCongruenceSubgroup_one`). Its
 translates by the cosets of `K(g)` in a group between `K(g)` and `K` form the finite Bessel vector
 (`MonoidHom.finiteBesselVector`), whose correlations are computed in
 `TauCeti.RepresentationTheory.Automorphic.Bessel.FiniteCorrelation`.
@@ -98,6 +98,12 @@ def finiteBesselFunction (ψ : AddChar R Circle) (𝒪 : Subring R) (g : Rˣ) :
     unitaryGroupOf (splitGram ϱ T) → ℂ :=
   (besselUChar ϱ T (ψ.mulShift ↑g⁻¹)).besselCharacter (besselCongruenceSubgroup ϱ T 𝒪 g)
 
+/-- `χ_g` is the Bessel character of `u ↦ ψ(σ(u)/g)` for `K(g)`. -/
+theorem finiteBesselFunction_def (ψ : AddChar R Circle) (𝒪 : Subring R) (g : Rˣ) :
+    finiteBesselFunction ϱ T ψ 𝒪 g =
+      (besselUChar ϱ T (ψ.mulShift ↑g⁻¹)).besselCharacter (besselCongruenceSubgroup ϱ T 𝒪 g) :=
+  (rfl)
+
 variable {ψ : AddChar R Circle} {𝒪 : Subring R} {g : Rˣ} {y : unitaryGroupOf (splitGram ϱ T)}
 
 /-- `χ_g` is invariant under right translation by `K(g)`. -/
@@ -112,8 +118,11 @@ theorem finiteBesselFunction_mul_right {k : unitaryGroupOf (splitGram ϱ T)}
 theorem finiteBesselFunction_besselU_mul (hψ : ∀ x ∈ 𝒪, ψ x = 1)
     {u : unitaryGroupOf (splitGram ϱ T)} (hu : u ∈ besselU ϱ T) :
     finiteBesselFunction ϱ T ψ 𝒪 g (u * y) =
-      ψ (↑g⁻¹ * besselSimpleRootSum u) * finiteBesselFunction ϱ T ψ 𝒪 g y :=
-  MonoidHom.besselCharacter_mul_left _ (subgroupOf_besselU_le_ker_besselUChar g hψ) ⟨u, hu⟩ y
+      ψ (↑g⁻¹ * besselSimpleRootSum u) * finiteBesselFunction ϱ T ψ 𝒪 g y := by
+  have h := MonoidHom.besselCharacter_mul_left _ (subgroupOf_besselU_le_ker_besselUChar g hψ)
+    ⟨u, hu⟩ y
+  rw [besselUChar_apply, AddChar.mulShift_apply] at h
+  rwa [finiteBesselFunction_def]
 
 /-- Let `ψ` be trivial on `𝒪`. Then `χ_g(1) = 1`. -/
 theorem finiteBesselFunction_one (hψ : ∀ x ∈ 𝒪, ψ x = 1) :
@@ -126,9 +135,9 @@ theorem finiteBesselFunction_one (hψ : ∀ x ∈ 𝒪, ψ x = 1) :
 theorem finiteBesselFunction_eq (hψ : ∀ x ∈ 𝒪, ψ x = 1) {u : unitaryGroupOf (splitGram ϱ T)}
     (hu : u ∈ besselU ϱ T) (huy : u⁻¹ * y ∈ besselCongruenceSubgroup ϱ T 𝒪 g) :
     finiteBesselFunction ϱ T ψ 𝒪 g y = ψ (↑g⁻¹ * besselSimpleRootSum u) := by
-  calc finiteBesselFunction ϱ T ψ 𝒪 g y = finiteBesselFunction ϱ T ψ 𝒪 g (u * 1) := by
-        rw [mul_one, ← finiteBesselFunction_mul_right (y := u) huy, mul_inv_cancel_left]
-    _ = _ := by rw [finiteBesselFunction_besselU_mul hψ hu, finiteBesselFunction_one hψ, mul_one]
+  rw [finiteBesselFunction_def, MonoidHom.besselCharacter_eq_of_inv_mul_mem _
+    (subgroupOf_besselU_le_ker_besselUChar g hψ) (u := ⟨u, hu⟩) huy, besselUChar_apply,
+    AddChar.mulShift_apply]
 
 /-- `χ_g` vanishes off `U K(g)`. -/
 theorem finiteBesselFunction_eq_zero
@@ -144,12 +153,8 @@ theorem exists_mem_besselU_of_finiteBesselFunction_ne_zero
     ∃ u ∈ besselU ϱ T, u⁻¹ * y ∈ besselCongruenceSubgroup ϱ T 𝒪 g :=
   by_contra fun h ↦ hy (finiteBesselFunction_eq_zero h)
 
-/-- Let `ψ` be trivial on `𝒪`. Then the values of `χ_g` have norm at most `1`. -/
-theorem norm_finiteBesselFunction_le_one (hψ : ∀ x ∈ 𝒪, ψ x = 1) :
-    ‖finiteBesselFunction ϱ T ψ 𝒪 g y‖ ≤ 1 := by
-  by_cases hy : ∃ u ∈ besselU ϱ T, u⁻¹ * y ∈ besselCongruenceSubgroup ϱ T 𝒪 g
-  · obtain ⟨u, hu, huy⟩ := hy
-    rw [finiteBesselFunction_eq hψ hu huy, Circle.norm_coe]
-  · simp [finiteBesselFunction_eq_zero hy]
+/-- The values of `χ_g` have norm at most `1`. -/
+theorem norm_finiteBesselFunction_le_one : ‖finiteBesselFunction ϱ T ψ 𝒪 g y‖ ≤ 1 :=
+  MonoidHom.norm_besselCharacter_le_one _ _ _
 
 end TauCeti

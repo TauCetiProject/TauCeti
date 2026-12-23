@@ -17,7 +17,7 @@ the isometries of `TauCeti.splitGram ϱ T`. At level one, both the isometry and 
 entries in `𝒪` (`TauCeti.mem_besselCongruenceSubgroup_one`). The Weyl element lies in this subgroup
 when the parameters on the exchanged pairs, their inverses and the stars of both lie in `𝒪`
 (`TauCeti.splitWeylElement_mem_besselCongruenceSubgroup_one`). Every `K_𝒪(g)` lies in `K_𝒪(1)`
-(`TauCeti.besselCongruenceSubgroup_le_one`).
+(`TauCeti.besselCongruenceSubgroup_le_besselCongruenceSubgroup_one`).
 
 At level `g` the quotient of the simple-root sum by `g` is integral
 (`TauCeti.inv_mul_besselSimpleRootSum_mem_of_mem_besselCongruenceSubgroup`), and so is the
@@ -85,7 +85,7 @@ theorem mem_besselCongruenceSubgroup_one {𝒪 : Subring R} {γ : unitaryGroupOf
 
 /-- Every congruence subgroup lies in the congruence subgroup of level one, the group of integral
 isometries. -/
-theorem besselCongruenceSubgroup_le_one {𝒪 : Subring R} {g : Rˣ} :
+theorem besselCongruenceSubgroup_le_besselCongruenceSubgroup_one {𝒪 : Subring R} {g : Rˣ} :
     besselCongruenceSubgroup ϱ T 𝒪 g ≤ besselCongruenceSubgroup ϱ T 𝒪 1 := fun γ hγ ↦ by
   rw [mem_besselCongruenceSubgroup_one]
   have h := mem_subringCongruenceSubgroup.1 (mem_besselCongruenceSubgroup.1 hγ)
