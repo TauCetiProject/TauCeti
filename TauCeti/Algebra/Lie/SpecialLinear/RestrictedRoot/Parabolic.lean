@@ -27,7 +27,9 @@ the entry `X i j` with `j < i` vanishes unless every `k` with `j ≤ k < i` lies
 
 ## Main results
 
-* `TauCeti.mem_specialLinearStandardParabolic_iff`: `𝔮_J` is block upper triangular.
+* `TauCeti.mem_specialLinearStandardParabolic_iff` and
+  `TauCeti.mem_specialLinearStandardParabolic_iff_blockTriangular`: `𝔮_J` is block upper triangular,
+  in terms of matrix entries and of `Matrix.BlockTriangular`.
 * `TauCeti.toSubmodule_specialLinearStandardParabolic_eq_nonnegEigenspaces`: the dynamical
   description of `𝔮_J` by a diagonal matrix with weakly decreasing entries.
 * `TauCeti.mem_range_specialLinearStandardParabolic_iff`: a subalgebra of `𝔰𝔩_{r+1}(ℝ)` is some
@@ -125,6 +127,27 @@ theorem mem_specialLinearStandardParabolic_iff {J : Set (Fin r)} {X : sl (Fin (r
     exact hij.ne (hconst i (hanti.reflect_lt hij).le le_rfl)
   exact ⟨fun hX i j k hjk hki hk ↦ hX i j ((key i j).mpr ⟨k, hjk, hki, hk⟩),
     fun hX i j hij ↦ let ⟨k, hjk, hki, hk⟩ := (key i j).mp hij; hX i j k hjk hki hk⟩
+
+/-- A square matrix of size `r + 1` is block upper triangular for each of the partitions `{i ≤ k}`,
+`{k < i}` with `k ∉ J` exactly when its entries `M i j` with `j ≤ k < i` for some `k ∉ J` vanish. -/
+theorem forall_blockTriangular_castSucc_lt_iff {R : Type*} [Zero R] {J : Set (Fin r)}
+    {M : Matrix (Fin (r + 1)) (Fin (r + 1)) R} :
+    (∀ k ∉ J, M.BlockTriangular fun i ↦ decide (k.castSucc < i)) ↔
+      ∀ (i j : Fin (r + 1)) (k : Fin r), j ≤ k.castSucc → k.succ ≤ i → k ∉ J → M i j = 0 := by
+  simp only [Matrix.BlockTriangular, Bool.lt_iff, decide_eq_false_iff_not, not_lt,
+    decide_eq_true_eq]
+  exact ⟨fun h i j k hj hi hk ↦ h k hk ⟨hj, Fin.castSucc_lt_iff_succ_le.mpr hi⟩,
+    fun h k hk i j hij ↦ h i j k hij.1 (Fin.castSucc_lt_iff_succ_le.mp hij.2) hk⟩
+
+/-- **The standard parabolic subalgebras of `𝔰𝔩_{r+1}(ℝ)` are block upper triangular**: the matrix
+`X` lies in `𝔮_J` exactly when it is block upper triangular for each of the partitions `{i ≤ k}`,
+`{k < i}` with `k ∉ J`. -/
+theorem mem_specialLinearStandardParabolic_iff_blockTriangular {J : Set (Fin r)}
+    {X : sl (Fin (r + 1)) ℝ} :
+    X ∈ specialLinearStandardParabolic r J ↔
+      ∀ k ∉ J, (X : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).BlockTriangular
+        fun i ↦ decide (k.castSucc < i) :=
+  mem_specialLinearStandardParabolic_iff.trans forall_blockTriangular_castSucc_lt_iff.symm
 
 /-- **The subalgebras of `𝔰𝔩_{r+1}(ℝ)` containing the upper triangular matrices** are the standard
 parabolic subalgebras `𝔮_J`, the block upper triangular matrices of

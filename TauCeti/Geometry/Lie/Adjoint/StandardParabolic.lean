@@ -95,17 +95,13 @@ variable {b J} in
 theorem subset_of_adjointNormalizer_standardParabolic_le {J' : Set b.support}
     (h : adjointNormalizer (standardParabolic b J).toSubmodule ≤
       adjointNormalizer (standardParabolic b J').toSubmodule) : J ⊆ J' := by
-  have _ : T2Space G := I.t2Space_of_lieGroup ∞
-  rw [← standardParabolic_le_standardParabolic_iff,
-    ← lieSubalgebraOfSubgroup_adjointNormalizer_standardParabolic b J,
-    ← lieSubalgebraOfSubgroup_adjointNormalizer_standardParabolic b J']
-  exact lieSubalgebraOfSubgroup_mono h
+  simpa using normalizer_le_normalizer_of_adjointNormalizer_le h
 
 /-- **`J ↦ N_G(𝔮_J)` is injective.** -/
 theorem adjointNormalizer_standardParabolic_injective :
     Function.Injective fun J : Set b.support ↦
       adjointNormalizer (standardParabolic b J).toSubmodule :=
-  fun _ _ h ↦ (subset_of_adjointNormalizer_standardParabolic_le h.le).antisymm
-    (subset_of_adjointNormalizer_standardParabolic_le h.ge)
+  fun J J' h ↦ standardParabolic_injective b <|
+    adjointNormalizer_injOn (normalizer_standardParabolic b J) (normalizer_standardParabolic b J') h
 
 end LieEquiv.IsCartanInvolution

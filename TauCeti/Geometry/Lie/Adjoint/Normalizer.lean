@@ -42,6 +42,9 @@ A parabolic subgroup of a real semisimple Lie group is the normalizer `N_G(𝔮)
 * `TauCeti.Lie.normalizer_le_adjointNormalizer`: `N_G(K) ⊆ N_G(Lie K)`, with equality for `K` closed
   and connected (`TauCeti.Lie.normalizer_eq_adjointNormalizer`).
 * `TauCeti.Lie.normalizer_adjointNormalizer`: `N_G(𝔮)` is its own normalizer when `𝔮` is.
+* `TauCeti.Lie.normalizer_le_normalizer_of_adjointNormalizer_le`: if `N_G(𝔮) ⊆ N_G(𝔮')`, then the
+  normalizer of `𝔮` in `𝔤` is contained in that of `𝔮'`. So `𝔮 ↦ N_G(𝔮)` is injective on
+  self-normalizing Lie subalgebras (`TauCeti.Lie.adjointNormalizer_injOn`).
 
 ## References
 
@@ -195,5 +198,26 @@ theorem normalizer_adjointNormalizer (h𝔮 : 𝔮.normalizer = 𝔮) :
   refine le_antisymm ((normalizer_le_adjointNormalizer (I := I) _).trans_eq ?_)
     Subgroup.le_normalizer
   rw [lieSubalgebraOfSubgroup_adjointNormalizer, h𝔮]
+
+omit [T2Space G] in
+/-- **An inclusion of normalizers in `G` gives an inclusion of normalizers in `𝔤`**: if
+`N_G(𝔮) ⊆ N_G(𝔮')`, then every `X` with `[X, 𝔮] ⊆ 𝔮` satisfies `[X, 𝔮'] ⊆ 𝔮'`. -/
+theorem normalizer_le_normalizer_of_adjointNormalizer_le
+    {𝔮' : LieSubalgebra ℝ (LeftInvariantDerivation I G)}
+    (h : adjointNormalizer 𝔮.toSubmodule ≤ adjointNormalizer 𝔮'.toSubmodule) :
+    𝔮.normalizer ≤ 𝔮'.normalizer := by
+  have _ : T2Space G := I.t2Space_of_lieGroup ∞
+  rw [← lieSubalgebraOfSubgroup_adjointNormalizer 𝔮, ← lieSubalgebraOfSubgroup_adjointNormalizer 𝔮']
+  exact lieSubalgebraOfSubgroup_mono h
+
+omit [T2Space G] in
+/-- **A self-normalizing Lie subalgebra `𝔮` is determined by `N_G(𝔮)`.** -/
+theorem adjointNormalizer_injOn :
+    Set.InjOn (fun 𝔮 : LieSubalgebra ℝ (LeftInvariantDerivation I G) ↦
+      adjointNormalizer 𝔮.toSubmodule) {𝔮 | 𝔮.normalizer = 𝔮} := by
+  intro 𝔮 h𝔮 𝔮' h𝔮' h
+  rw [← Set.mem_ofPred_eq.mp h𝔮, ← Set.mem_ofPred_eq.mp h𝔮']
+  exact (normalizer_le_normalizer_of_adjointNormalizer_le h.le).antisymm
+    (normalizer_le_normalizer_of_adjointNormalizer_le h.ge)
 
 end TauCeti.Lie

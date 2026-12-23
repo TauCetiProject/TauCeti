@@ -24,8 +24,10 @@ triangular for the two blocks `{i ≤ k}` and `{k < i}`, and then both are.
 
 ## Main results
 
-* `TauCeti.mem_adjointNormalizer_specialLinearStandardParabolic_iff`: `g ∈ SL_{r+1}(ℝ)` normalizes
-  `𝔮_J` exactly when it is block upper triangular.
+* `TauCeti.mem_adjointNormalizer_specialLinearStandardParabolic_iff_blockTriangular` and
+  `TauCeti.mem_adjointNormalizer_specialLinearStandardParabolic_iff`: `g ∈ SL_{r+1}(ℝ)` normalizes
+  `𝔮_J` exactly when it is block upper triangular, in terms of `Matrix.BlockTriangular` and of
+  matrix entries.
 
 ## References
 
@@ -45,16 +47,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 attribute [local instance] Matrix.linftyOpTopologicalSpace
 
 variable {r : ℕ} {J : Set (Fin r)}
-
-/-- The vanishing condition defining `𝔮_J` says that the matrix is block upper triangular for each
-of the partitions `{i ≤ k}`, `{k < i}` with `k ∉ J`. -/
-private theorem forall_apply_eq_zero_iff_blockTriangular
-    {M : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ} :
-    (∀ (i j : Fin (r + 1)) (k : Fin r), j ≤ k.castSucc → k.succ ≤ i → k ∉ J → M i j = 0) ↔
-      ∀ k ∉ J, M.BlockTriangular fun i ↦ decide (k.castSucc < i) := by
-  simp only [BlockTriangular, Bool.lt_iff, decide_eq_false_iff_not, not_lt, decide_eq_true_eq]
-  exact ⟨fun h k hk i j hij ↦ h i j k hij.1 (Fin.castSucc_lt_iff_succ_le.mp hij.2) hk,
-    fun h i j k hj hi hk ↦ h k hk ⟨hj, Fin.castSucc_lt_iff_succ_le.mpr hi⟩⟩
 
 /-- In matrix coordinates, `g` normalizes `𝔮_J` exactly when `g X g⁻¹` is block upper triangular for
 every `X ∈ 𝔮_J`. -/
@@ -76,26 +68,25 @@ private theorem mem_adjointNormalizer_iff_forall_blockTriangular
   rw [LieEquiv.coe_coe, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_toSubmodule,
     LieSubalgebra.mem_comap, LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom,
     LieEquiv.apply_symm_apply,
-    mem_specialLinearStandardParabolic_iff (X := realLieAlgebraLieEquiv _ _),
-    forall_apply_eq_zero_iff_blockTriangular, SpecialLinearGroup.coe_realLieAlgebraLieEquiv_Ad,
+    mem_specialLinearStandardParabolic_iff_blockTriangular (X := realLieAlgebraLieEquiv _ _),
+    SpecialLinearGroup.coe_realLieAlgebraLieEquiv_Ad,
     LieEquiv.apply_symm_apply, hinv]
 
-/-- **The normalizer of `𝔮_J` in `SL_{r+1}(ℝ)` is block upper triangular.** The matrix `g`
-normalizes `𝔮_J` exactly when each of its nonzero entries `g i j` below the diagonal has every `k`
-with `j ≤ k < i` in `J`, that is, when `i` and `j` lie in the same block of `J`. -/
-theorem mem_adjointNormalizer_specialLinearStandardParabolic_iff
+/-- **The normalizer of `𝔮_J` in `SL_{r+1}(ℝ)` is block upper triangular**: the matrix `g`
+normalizes `𝔮_J` exactly when it is block upper triangular for each of the partitions `{i ≤ k}`,
+`{k < i}` with `k ∉ J`. -/
+theorem mem_adjointNormalizer_specialLinearStandardParabolic_iff_blockTriangular
     {g : SpecialLinearGroup (Fin (r + 1)) ℝ} :
     g ∈ adjointNormalizer (I := 𝓘(ℝ, Model (Fin (r + 1)) ℝ))
         ((specialLinearStandardParabolic r J).comap
           (realLieAlgebraLieEquiv (Fin (r + 1))).toLieHom).toSubmodule ↔
-      ∀ (i j : Fin (r + 1)) (k : Fin r), j ≤ k.castSucc → k.succ ≤ i → k ∉ J →
-        (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 := by
+      ∀ k ∉ J, (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ).BlockTriangular
+        fun i ↦ decide (k.castSucc < i) := by
   let _ := invertibleOfIsUnitDet (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) (by simp)
-  rw [mem_adjointNormalizer_iff_forall_blockTriangular, forall_apply_eq_zero_iff_blockTriangular]
+  rw [mem_adjointNormalizer_iff_forall_blockTriangular]
   refine ⟨fun h k hk i j hij ↦ ?_, fun h X hX k hk ↦ ((h k hk).mul
-    (forall_apply_eq_zero_iff_blockTriangular.mp
-      (mem_specialLinearStandardParabolic_iff.mp hX) k hk)).mul
-        (blockTriangular_inv_of_blockTriangular (h k hk))⟩
+    (mem_specialLinearStandardParabolic_iff_blockTriangular.mp hX k hk)).mul
+      (blockTriangular_inv_of_blockTriangular (h k hk))⟩
   by_contra hne
   -- As `g i j ≠ 0`, testing `h` on the matrix units `E_{jb}` shows that `g⁻¹` is block triangular.
   have hinvBT : (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ)⁻¹.BlockTriangular
@@ -114,5 +105,18 @@ theorem mem_adjointNormalizer_specialLinearStandardParabolic_iff
   have h1 := blockTriangular_inv_of_blockTriangular hinvBT hij
   rw [inv_inv_of_invertible] at h1
   exact hne h1
+
+/-- **The normalizer of `𝔮_J` in `SL_{r+1}(ℝ)`, by matrix entries.** The matrix `g` normalizes `𝔮_J`
+exactly when each of its nonzero entries `g i j` below the diagonal has every `k` with `j ≤ k < i`
+in `J`, that is, when `i` and `j` lie in the same block of `J`. -/
+theorem mem_adjointNormalizer_specialLinearStandardParabolic_iff
+    {g : SpecialLinearGroup (Fin (r + 1)) ℝ} :
+    g ∈ adjointNormalizer (I := 𝓘(ℝ, Model (Fin (r + 1)) ℝ))
+        ((specialLinearStandardParabolic r J).comap
+          (realLieAlgebraLieEquiv (Fin (r + 1))).toLieHom).toSubmodule ↔
+      ∀ (i j : Fin (r + 1)) (k : Fin r), j ≤ k.castSucc → k.succ ≤ i → k ∉ J →
+        (g : Matrix (Fin (r + 1)) (Fin (r + 1)) ℝ) i j = 0 :=
+  mem_adjointNormalizer_specialLinearStandardParabolic_iff_blockTriangular.trans
+    forall_blockTriangular_castSucc_lt_iff
 
 end TauCeti
