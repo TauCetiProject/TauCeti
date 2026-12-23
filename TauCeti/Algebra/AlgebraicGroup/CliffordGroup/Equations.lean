@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LocallyHomogeneous
-import TauCeti.LinearAlgebra.CliffordAlgebra.VectorComplementProj
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.ComplementProj
 import TauCeti.RingTheory.TensorProduct.Free
 import TauCeti.RingTheory.TensorProduct.Maps
 
