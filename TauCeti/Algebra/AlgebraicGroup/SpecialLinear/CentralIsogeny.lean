@@ -166,8 +166,9 @@ private theorem exists_rescale_conjugationMap {B : CommAlgCat.{u} R} (hn : n ≠
           ψ.hom.comp (z.comp (ProjectiveGeneralLinear.conjugationMap n R).hom.toAlgHom) := by
   let g := GeneralLinear.pointsMulEquiv n (toConv z)
   let u : (↑B)ˣ := (Matrix.GeneralLinearGroup.det g)⁻¹
-  obtain ⟨T, _, _, _, _, s, hsu, hs⟩ :=
-    exists_faithfullyFlat_finitePresentation_isUnit_pow_eq u.isUnit hn
+  obtain ⟨T, _, _, _, _, s, hs⟩ :=
+    exists_faithfullyFlat_finitePresentation_pow_eq (u : B) hn
+  have hsu : IsUnit s := (isUnit_pow_iff hn).mp (hs ▸ u.isUnit.map _)
   let _ : Algebra R T := ((algebraMap B T).comp (algebraMap R B)).toAlgebra
   have : IsScalarTower R B T := .of_algebraMap_eq fun _ ↦ rfl
   let ψ : B →ₐ[R] T := IsScalarTower.toAlgHom R B T

@@ -69,8 +69,7 @@ theorem isDiscrNondegenerate_splitEvenForm : IsDiscrNondegenerate (splitEvenForm
 theorem isDiscrNondegenerate_splitOddForm : IsDiscrNondegenerate (splitOddForm K n) := by
   rw [splitOddForm_eq_prod, isDiscrNondegenerate_prod_iff (by simp) (splitEvenDualBasis K n)
     (Basis.singleton Unit K)]
-  exact ⟨isDiscrNondegenerate_splitEvenForm K n, by
-    simpa using isDiscrNondegenerate_smul_sq_iff.mpr (isUnit_one (M := K))⟩
+  exact ⟨isDiscrNondegenerate_splitEvenForm K n, isDiscrNondegenerate_sq⟩
 
 /-- The split form `q_l(x) = Σ_{2i < l} x_i x_{l-1-i}` on `Kˡ` is nondegenerate over every
 commutative ring, in every rank. -/
@@ -172,8 +171,7 @@ private theorem finrank_eq_splitEvenSpace (hn : finrank K W = 2 * n) :
   cases subsingleton_or_nontrivial K
   · rw [finrank_subsingleton] at hn
     omega
-  · rw [hn, finrank_eq_card_basis (splitEvenDualBasis K n)]
-    simp [two_mul]
+  · rw [hn, finrank_splitEvenSpace]
 
 variable [Module.Free K W] [Module.Finite K W]
 

@@ -136,13 +136,11 @@ private theorem exists_isOrthogonalFrame_of_field (hq : q.IsDiscrNondegenerate)
   · exact exists_isOrthogonalFrame_of_two_eq_zero h2 hq hn
   have := hq.finite
   let b : Basis (Fin (2 * n + 1)) k M := finBasisOfFinrankEq k M hn
-  -- some value of `q` is nonzero, since the values generate the unit ideal
+  -- some value of `q` is nonzero, since only `0` annihilates all of them
   obtain ⟨w, hw⟩ : ∃ w, q w ≠ 0 := by
     by_contra! h
-    have h1 := span_range_eq_top_of_isDiscrNondegenerate b hq
-    rw [show Set.range q = {0} from Set.eq_singleton_iff_unique_mem.mpr
-      ⟨⟨0, map_zero q⟩, by rintro _ ⟨x, rfl⟩; exact h x⟩, Ideal.span_singleton_zero] at h1
-    exact bot_ne_top h1
+    exact one_ne_zero (eq_zero_of_forall_mul_eq_zero b hq (d := (1 : k)) fun x ↦ by
+      rw [h x, mul_zero])
   have hdet : IsUnit (LinearMap.BilinForm.toMatrix b q.polarBilin).det := by
     rw [← polarDiscr_def, ← two_mul_halfDiscr (by simp)]
     exact (isUnit_iff_ne_zero.mpr h2).mul ((isDiscrNondegenerate_iff_of_odd b (by simp)).mp hq)
@@ -353,8 +351,9 @@ private theorem IsDiscrNondegenerate.exists_faithfullyFlat_equivalent_splitForm_
         (q.baseChangeForm T).Equivalent (splitForm T (2 * n + 1)) := by
   obtain ⟨S₀, _, _, _, _, v₀, w₀, h₀⟩ := exists_faithfullyFlat_etale_isOrthogonalFrame hq
   -- rescale `w` by a square root of its value
-  obtain ⟨S, _, _, _, _, s, hs, hsq⟩ :=
-    exists_faithfullyFlat_finitePresentation_isUnit_pow_eq h₀.isUnit_apply two_ne_zero
+  obtain ⟨S, _, _, _, _, s, hsq⟩ :=
+    exists_faithfullyFlat_finitePresentation_pow_eq (q.baseChangeForm S₀ w₀) two_ne_zero
+  have hs : IsUnit s := (isUnit_pow_iff two_ne_zero).mp (hsq ▸ h₀.isUnit_apply.map _)
   let _ : Algebra R S := ((algebraMap S₀ S).comp (algebraMap R S₀)).toAlgebra
   have : IsScalarTower R S₀ S := .of_algebraMap_eq fun _ ↦ rfl
   have h₁ := h₀.map (IsScalarTower.toAlgHom R S₀ S)

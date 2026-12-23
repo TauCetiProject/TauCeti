@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.Half
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
@@ -78,8 +79,9 @@ nondegenerate although its polar form is zero.
   determinant squaring to one, with no assumption on `2`.
 * `QuadraticForm.halfDiscr_smul_sq`, `QuadraticForm.isDiscrNondegenerate_smul_sq_iff`: `a x²` has
   `disc' = a`, so it is nondegenerate exactly when `a` is a unit.
-* `QuadraticForm.halfDiscr_sq`, `QuadraticForm.halfDiscr_proj_add_proj`: `x²` has `disc' = 1` and
-  `z² + xy` has `disc' = -1`.
+* `QuadraticForm.halfDiscr_sq`, `QuadraticForm.isDiscrNondegenerate_sq`: `x²` has `disc' = 1`, so it
+  is nondegenerate.
+* `QuadraticForm.halfDiscr_proj_add_proj`: `z² + xy` has `disc' = -1`.
 
 ## References
 
@@ -149,9 +151,9 @@ Gram matrix, then `disc(q) = det (A + Aᵀ)`. -/
 theorem polarDiscr_eq_det_add_transpose {q : QuadraticForm R M} (b : Basis ι R M)
     {B : BilinForm R M} (hB : B.toQuadraticMap = q) :
     polarDiscr q b = (BilinForm.toMatrix b B + (BilinForm.toMatrix b B)ᵀ).det := by
-  have hflip : (BilinForm.toMatrix b B)ᵀ = BilinForm.toMatrix b (LinearMap.flip B) := by
-    ext i j
-    simp [LinearMap.BilinForm.toMatrix_apply]
+  -- `BilinForm.toMatrix b` is by definition `LinearMap.toMatrix₂ b b`
+  have hflip : (BilinForm.toMatrix b B)ᵀ = BilinForm.toMatrix b (LinearMap.flip B) :=
+    (LinearMap.toMatrix₂_flip b b B).symm
   rw [polarDiscr, ← hB, LinearMap.BilinMap.polarBilin_toQuadraticMap, map_add, hflip]
 
 /-- In odd rank, `2 disc'(q) = disc(q)`. -/
@@ -470,20 +472,28 @@ theorem IsDiscrNondegenerate.det_sq_eq_one {q : QuadraticForm R M} (hq : IsDiscr
   rw [← LinearMap.det_toMatrix b, ← normalizedDiscr_comp, hf]
 
 /-- The form `a x²` on `R` has half-discriminant `a`. -/
+@[simp]
 theorem halfDiscr_smul_sq (a : R) :
     halfDiscr (a • QuadraticMap.sq : QuadraticForm R R) (Basis.singleton Unit R) = a := by
   rw [halfDiscr_eq_halfDet _ (B := a • LinearMap.mul R R) (by ext; simp), halfDet_unique]
   simp [LinearMap.BilinForm.toMatrix_apply]
 
 /-- The form `a x²` on `R` is nondegenerate exactly when `a` is a unit. -/
+@[simp]
 theorem isDiscrNondegenerate_smul_sq_iff {a : R} :
     IsDiscrNondegenerate (a • QuadraticMap.sq : QuadraticForm R R) ↔ IsUnit a := by
   rw [isDiscrNondegenerate_iff_of_odd (Basis.singleton Unit R) (by simp), halfDiscr_smul_sq]
 
 /-- The form `x²` on `R` has half-discriminant `1`. -/
+@[simp]
 theorem halfDiscr_sq :
     halfDiscr (QuadraticMap.sq : QuadraticForm R R) (Basis.singleton Unit R) = 1 := by
   simpa using halfDiscr_smul_sq (1 : R)
+
+/-- The form `x²` on `R` is nondegenerate, with no assumption on `2`. -/
+@[simp]
+theorem isDiscrNondegenerate_sq : IsDiscrNondegenerate (QuadraticMap.sq : QuadraticForm R R) := by
+  simpa using isDiscrNondegenerate_smul_sq_iff.mpr (isUnit_one (M := R))
 
 /-- The form `z² + xy` on `R³` has half-discriminant `-1`. -/
 theorem halfDiscr_proj_add_proj :
