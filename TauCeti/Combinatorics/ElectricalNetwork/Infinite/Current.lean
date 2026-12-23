@@ -98,9 +98,7 @@ theorem IsUnitFlowToInfty.affineCombination {N : ElectricalNetwork V}
 type it would be a unit flow from `a` to `a`, contradicting `IsUnitFlow.ne`. -/
 theorem IsUnitFlowToInfty.infinite {N : ElectricalNetwork V} {a : V}
     {θ : V → V → ℝ} (hθ : N.IsUnitFlowToInfty a θ) : Infinite V := by
-  classical
-  by_contra hnot
-  have : Fintype V := @Fintype.ofFinite V (not_infinite_iff_finite.1 hnot)
+  refine Infinite.of_not_fintype fun _ => ?_
   refine (IsUnitFlow.ne (N := N) (z := a) (θ := θ)
     ⟨hθ.antisymm, hθ.support, fun x hx => ?_, ?_⟩) rfl
   · rw [← finsum_eq_sum_of_fintype]
