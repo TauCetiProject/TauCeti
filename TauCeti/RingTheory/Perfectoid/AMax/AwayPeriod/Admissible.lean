@@ -164,6 +164,12 @@ theorem maxAdmissible_iff_maxAdmissibleAlong_top :
     MaxAdmissible hG ht j ρ ↔ MaxAdmissibleAlong hG ht j ρ ⊤ :=
   Iff.rfl
 
+/-- `ρ` is potentially admissible if and only if it is admissible along the preimage under `j` of
+the neighbourhood filter of `1` in `G`. -/
+theorem potentiallyMaxAdmissible_iff_maxAdmissibleAlong [TopologicalSpace G] :
+    PotentiallyMaxAdmissible hG ht j ρ ↔ MaxAdmissibleAlong hG ht j ρ ((𝓝 1).comap j) :=
+  Iff.rfl
+
 theorem potentiallyMaxAdmissible_iff_span_dPcris_eq_top [TopologicalSpace G] :
     PotentiallyMaxAdmissible hG ht j ρ ↔ Submodule.span (BMaxAwayPeriod p ε)
       (dPcris hG ht j ρ : Set (BMaxAwayPeriod p ε ⊗[ℤ_[p]] T)) = ⊤ :=
