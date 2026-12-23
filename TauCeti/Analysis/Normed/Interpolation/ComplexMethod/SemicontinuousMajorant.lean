@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.HarmonicMajorant
 public import TauCeti.Analysis.Complex.VerticalStrip.CircleTransport
+public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Complex.Poisson.Approximation
 import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.CircleAverage
 import TauCeti.Topology.Semicontinuity.Approximation
+import TauCeti.MeasureTheory.Integral.GeometricMean
 
 /-!
-# Semicontinuous harmonic majorants and the logarithmic boundary bound
+# Semicontinuous harmonic majorants and the boundary bounds
 
 Let `(X₀, X₁)` be a compatible couple of complex normed spaces, `0 < θ < 1`, and let `F` be a
 bounded-boundary strip function with boundary traces `g = (g₀, g₁)` and `F θ = u`. The harmonic
@@ -38,6 +40,9 @@ points where the lines meet at infinity. This file allows *upper semicontinuous*
   `‖u‖_θ ≤ exp (∫ P(θ, t) log (‖g₀ t‖ + ε) dt + ∫ P(1 - θ, t) log (‖g₁ t‖ + ε) dt)`, with the
   Poisson kernel `P` of the strip
   (`TauCeti.Complex.HadamardThreeLines.stripPoissonKernel`).
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_le_stripPoisson_lp`: for traces
+  `gⱼ ∈ L^{qⱼ}(ℝ)` and Hölder conjugates `rⱼ` of `qⱼ`,
+  `‖u‖_θ ≤ ‖P(θ, ·)‖_{r₀} ‖g₀‖_{q₀} + ‖P(1 - θ, ·)‖_{r₁} ‖g₁‖_{q₁}`.
 
 Since the average over the circle is the harmonic measure of the strip seen from `θ`, the
 logarithmic bound is the estimate `‖u‖_θ ≤ exp ∫ log (‖gⱼ‖ + ε) dω_θ` against the harmonic
@@ -59,18 +64,22 @@ limit of the averages is the average of the limit
 variables `TauCeti.Complex.HadamardThreeLines.circleAverage_eq_stripPoisson_integrals` turns
 their average into the two Poisson integrals along the boundary lines.
 
+Since the two kernels have masses `1 - θ` and `θ`, Jensen's inequality for the logarithm and
+Hölder's inequality (`TauCeti.le_sum_lpNorm_mul_lpNorm_of_forall_le_exp`) turn the logarithmic
+bound into the `Lᵖ` bound.
+
 ## References
 
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
   Springer, 1976, Lemma 4.3.2.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, Springer,
-  2016, Lemma C.2.10.
+  2016, Lemma C.2.10 and Corollary C.2.11.
 -/
 
 public section
 
-open Complex Complex.HadamardThreeLines Filter Metric Set
-open scoped BoundedContinuousFunction Topology
+open Complex Complex.HadamardThreeLines Filter MeasureTheory Metric Set
+open scoped BoundedContinuousFunction ENNReal Topology
 
 namespace TauCeti.CompatibleCouple.ComplexMethodSpace
 
@@ -217,5 +226,48 @@ theorem norm_le_exp_stripPoisson (hθ : θ ∈ Ioo 0 1)
   simpa only [circleAverage_eq_stripPoisson_integrals hθ hint, smul_eq_mul,
     stripBoundaryToDisk_stripToDisk_mul_I hθ, stripBoundaryToDisk_stripToDisk_one_add_mul_I hθ]
     using norm_le_exp_circleAverage_log_add hθ hF hu hε.le
+
+/-- **Boundary `Lᵖ` bound for Calderón evaluation.** Let `0 < θ < 1` and let `F` be a
+bounded-boundary strip function with traces `g` and `F θ = u`. If `g₀ ∈ L^{q₀}(ℝ)` and
+`g₁ ∈ L^{q₁}(ℝ)` for exponents `q₀, q₁ ∈ [1, ∞]` with Hölder conjugates `r₀, r₁`, then
+`‖u‖_θ ≤ ‖P(θ, ·)‖_{r₀} ‖g₀‖_{q₀} + ‖P(1 - θ, ·)‖_{r₁} ‖g₁‖_{q₁}`, where `P` is the Poisson
+kernel `stripPoissonKernel` of the strip. Every `F` of this kind has `F θ = toSum u` for some
+`u` (`TauCeti.CompatibleCouple.ComplexMethodSpace.exists_toSum_eq_iff_isBoundedStripFunction`). -/
+theorem norm_le_stripPoisson_lp (hθ : θ ∈ Ioo 0 1)
+    {u : C.ComplexMethodSpace θ} {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)}
+    (hF : C.IsBoundedStripFunction F g) (hu : toSum u = F θ) {q₀ q₁ r₀ r₁ : ℝ≥0∞}
+    [q₀.HolderConjugate r₀] [q₁.HolderConjugate r₁]
+    (hg₀ : MemLp g.1 q₀) (hg₁ : MemLp g.2 q₁) :
+    ‖u‖ ≤ lpNorm (stripPoissonKernel θ) r₀ volume * lpNorm g.1 q₀ volume +
+      lpNorm (stripPoissonKernel (1 - θ)) r₁ volume * lpNorm g.2 q₁ volume := by
+  -- The two kernels and the two boundary norms, indexed by `Fin 2`.
+  set K : Fin 2 → ℝ → ℝ := ![stripPoissonKernel θ, stripPoissonKernel (1 - θ)]
+  set b : Fin 2 → ℝ → ℝ := ![fun t ↦ ‖g.1 t‖, fun t ↦ ‖g.2 t‖]
+  have hθ' : 1 - θ ∈ Ioo 0 1 := ⟨by linarith [hθ.2], by linarith [hθ.1]⟩
+  have hK : ∀ i, 0 ≤ K i := by
+    intro i; fin_cases i
+    exacts [fun t ↦ (stripPoissonKernel_pos hθ t).le, fun t ↦ (stripPoissonKernel_pos hθ' t).le]
+  have h := le_sum_lpNorm_mul_lpNorm_of_forall_le_exp (s := Finset.univ) (μ := volume) (K := K)
+    (b := b) (q := ![q₀, q₁]) (r := ![r₀, r₁]) (a := ‖u‖)
+    (fun i _ ↦ by fin_cases i <;> dsimp <;> infer_instance)
+    (fun i _ ↦ .of_forall (hK i))
+    (fun i _ ↦ by fin_cases i <;> exact integrable_stripPoissonKernel _)
+    (fun i _ ↦ by
+      fin_cases i
+      exacts [memLp_stripPoissonKernel _ (ENNReal.HolderConjugate.ne_zero r₀ q₀),
+        memLp_stripPoissonKernel _ (ENNReal.HolderConjugate.ne_zero r₁ q₁)])
+    (by
+      simp only [Fin.sum_univ_two, K, Matrix.cons_val_zero, Matrix.cons_val_one]
+      rw [integral_stripPoissonKernel ⟨hθ.1, by linarith [hθ.2]⟩,
+        integral_stripPoissonKernel ⟨hθ'.1, by linarith [hθ'.2]⟩]
+      ring)
+    (fun i _ ↦ .of_forall fun t ↦ by fin_cases i <;> exact norm_nonneg _)
+    (fun i _ ↦ by fin_cases i; exacts [hg₀.norm, hg₁.norm])
+    (fun ε hε ↦ by
+      simpa only [Fin.sum_univ_two, K, b, Matrix.cons_val_zero, Matrix.cons_val_one]
+        using norm_le_exp_stripPoisson hθ hF hu hε)
+  simpa only [Fin.sum_univ_two, K, b, Matrix.cons_val_zero, Matrix.cons_val_one,
+    lpNorm_norm g.1.continuous.aestronglyMeasurable,
+    lpNorm_norm g.2.continuous.aestronglyMeasurable] using h
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace
