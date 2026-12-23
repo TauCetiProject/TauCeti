@@ -87,10 +87,6 @@ theorem truncation_jetCoord (h : n ≤ n') (a : A) (k : ℕ) :
     truncation h (jetCoord R n a k) = if (k : ℕ∞) ≤ n then jetCoord R n' a k else 0 := by
   simp [truncation]
 
-theorem truncation_jetCoord_of_le (h : n ≤ n') {k : ℕ} (hk : (k : ℕ∞) ≤ n) (a : A) :
-    truncation h (jetCoord R n a k) = jetCoord R n' a k := by
-  simp [hk]
-
 /-- **The truncation on points** is the restriction of Hasse–Schmidt derivations. -/
 theorem homEquiv_comp_truncation (h : n ≤ n') (g : HasseSchmidtAlgebra R A n' →ₐ[R] T) :
     homEquiv R A n T (g.comp (truncation h)) = (homEquiv R A n' T g).restrict h := by
@@ -105,10 +101,9 @@ theorem truncation_refl : truncation (le_refl n) = AlgHom.id R (HasseSchmidtAlge
 @[simp]
 theorem truncation_comp_truncation (h : n ≤ n') (h' : n' ≤ n'') :
     (truncation h').comp (truncation h) = truncation (R := R) (A := A) (h.trans h') := by
-  ext a k
-  by_cases hk : (k : ℕ∞) ≤ n
-  · simp [hk, hk.trans h]
-  · simp [hk]
+  apply (homEquiv R A n _).injective
+  rw [homEquiv_comp_truncation]
+  simp [truncation]
 
 @[simp]
 theorem truncation_truncation (h : n ≤ n') (h' : n' ≤ n'') (x : HasseSchmidtAlgebra R A n) :
@@ -192,11 +187,9 @@ theorem constantJet_comp_projection :
 @[simp]
 theorem constantJet_comp_truncation (h : n ≤ n') :
     (constantJet R A n').comp (truncation h) = constantJet R A n := by
-  ext a k
-  by_cases hk : (k : ℕ∞) ≤ n
-  · simp [hk]
-  · have hk0 : k ≠ 0 := by rintro rfl; simp at hk
-    simp [hk, hk0]
+  apply (homEquiv R A n _).injective
+  rw [homEquiv_comp_truncation]
+  simp [constantJet]
 
 /-- The constant-jet maps are natural in `A`. -/
 theorem constantJet_comp_map {A' : Type*} [CommRing A'] [Algebra R A'] (φ : A →ₐ[R] A') :
@@ -274,6 +267,12 @@ theorem zeroAlgEquiv_apply (x : JetAlgebra R A 0) : zeroAlgEquiv R A x = constan
 @[simp]
 theorem zeroAlgEquiv_symm_apply (a : A) : (zeroAlgEquiv R A).symm a = jetCoord R (0 : ℕ) a 0 := by
   simp [zeroAlgEquiv]
+
+/-- In order zero the projection is also a left inverse of the constant-jet map. -/
+@[simp]
+theorem jetCoord_constantJet (x : JetAlgebra R A 0) :
+    jetCoord R (0 : ℕ) (constantJet R A _ x) 0 = x := by
+  simpa using (zeroAlgEquiv R A).symm_apply_apply x
 
 end CommRing
 

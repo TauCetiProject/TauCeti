@@ -303,9 +303,6 @@ theorem _root_.AlgHom.toHasseSchmidtDerivation_apply (f : A →ₐ[R] B) (k : �
     f.toHasseSchmidtDerivation n k a = if k = 0 then f a else 0 := by
   cases k <;> rfl
 
-theorem _root_.AlgHom.toHasseSchmidtDerivation_apply_zero (f : A →ₐ[R] B) (a : A) :
-    f.toHasseSchmidtDerivation n 0 a = f a := (rfl)
-
 @[simp]
 theorem _root_.AlgHom.zerothAlgHom_toHasseSchmidtDerivation (f : A →ₐ[R] B) :
     (f.toHasseSchmidtDerivation n).zerothAlgHom = f :=
@@ -351,6 +348,12 @@ theorem equivAlgHom_apply (D : HasseSchmidtDerivation R A B 0) (a : A) :
 @[simp]
 theorem equivAlgHom_symm_apply (f : A →ₐ[R] B) :
     equivAlgHom.symm f = f.toHasseSchmidtDerivation 0 := (rfl)
+
+/-- The algebra map of the constant derivation of order zero at `f` is `f`. -/
+@[simp]
+theorem equivAlgHom_toHasseSchmidtDerivation (f : A →ₐ[R] B) :
+    equivAlgHom (f.toHasseSchmidtDerivation 0) = f :=
+  f.zerothAlgHom_toHasseSchmidtDerivation
 
 /-! ### Infinite order: arcs -/
 
