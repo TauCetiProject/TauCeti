@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomo
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.CylinderEnd
 public import Mathlib.CategoryTheory.Adhesive.Basic
 import TauCeti.CategoryTheory.Limits.Types.Pushouts
+import TauCeti.CategoryTheory.Monoidal.Mono
 
 /-!
 # Mapping cylinders of simplicial sets
@@ -193,19 +194,18 @@ instance {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y') (w : f ≫ b = a ≫ g)
   rw [NatTrans.mono_iff_mono_app]
   intro n
   rw [mono_iff_injective]
-  intro x y h
-  obtain ⟨x, rfl⟩ := (objEquiv f n).surjective x
-  obtain ⟨y, rfl⟩ := (objEquiv f n).surjective y
-  apply congrArg (objEquiv f n)
-  -- The two summands have disjoint images, and the arrow is injective within either summand.
-  rcases x with x | x <;> rcases y with y | y <;>
-    simp only [Monoidal.tensorObj_obj, map_app_objEquiv_inl, map_app_objEquiv_inr,
-      EmbeddingLike.apply_eq_iff_eq,
-      Sum.inl.injEq, Sum.inr.injEq, Sum.inl_ne_inr, Sum.inr_ne_inl, Subtype.mk.injEq] at h ⊢
-  · simp only [Monoidal.whiskerRight_app, whiskerRight_app_apply] at h
-    obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-    exact Subtype.ext (Prod.ext ((mono_iff_injective (a.app n)).1 inferInstance h₁) h₂)
-  · exact (mono_iff_injective (b.app n)).1 inferInstance h
+  -- In the normal form of simplices the map acts separately on the two summands.
+  have hsum : (map f a b w).app n ∘ objEquiv f n = objEquiv g n ∘
+      Sum.map (Subtype.map ((a ▷ Δ[1]).app n)
+        fun x hx h ↦ hx ((whiskerRight_app_mem_range_ι₁_iff a x).1 h)) (b.app n) := by
+    funext x
+    rcases x with x | y
+    · rw [Function.comp_apply, Function.comp_apply, Sum.map_inl, map_app_objEquiv_inl, Subtype.map]
+    · rw [Function.comp_apply, Function.comp_apply, Sum.map_inr, map_app_objEquiv_inr]
+  rw [← Function.Injective.of_comp_iff' _ (objEquiv f n).bijective, hsum]
+  exact (objEquiv g n).injective.comp <| Function.Injective.sumMap
+    (Subtype.map_injective _ ((mono_iff_injective ((a ▷ Δ[1]).app n)).1 inferInstance))
+    ((mono_iff_injective (b.app n)).1 inferInstance)
 
 /-- The initial ends of mapping cylinders form a pullback square for any map of arrows. -/
 lemma isPullback_source_map {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')

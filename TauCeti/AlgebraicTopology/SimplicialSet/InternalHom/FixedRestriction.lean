@@ -202,17 +202,10 @@ lemma isPullback_precomp_id (f : X ⟶ X') {j : A ⟶ X'} (w : i ≫ f = j) (a :
       ((pre f).app K) (fixedRestriction i a).ι := by
   have hw : (pre f).app K ≫ (pre i).app K = (pre j).app K := by
     rw [← NatTrans.comp_app, ← pre_map, w]
-  have hs (s : PullbackCone ((pre f).app K) (fixedRestriction i a).ι) :
-      Subcomplex.range s.fst ≤ fixedRestriction j a := by
-    rw [fixedRestriction_eq_fiber j a, range_le_fiber_iff, ← hw, s.condition_assoc, ι_comp_pre,
-      comp_const]
-  exact ⟨⟨(precomp_ι f (𝟙 A) (by simpa using w) (Category.id_comp a)).symm⟩,
-    ⟨PullbackCone.IsLimit.mk _
-      (fun s ↦ Subcomplex.lift s.fst (hs s)) (fun s ↦ Subcomplex.lift_ι _ _)
-      (fun s ↦ by
-        rw [← cancel_mono (fixedRestriction i a).ι, Category.assoc, precomp_ι,
-          Subcomplex.lift_ι_assoc, s.condition])
-      (fun s m hm _ ↦ by rw [← cancel_mono (fixedRestriction j a).ι, hm, Subcomplex.lift_ι])⟩⟩
+  exact (fiber.isPullback_map ((pre f).app K) hw ((ihomObj₀Equiv A K).symm a)).of_iso
+    (Subcomplex.eqToIso (fixedRestriction_eq_fiber j a).symm) (Iso.refl _)
+    (Subcomplex.eqToIso (fixedRestriction_eq_fiber i a).symm) (Iso.refl _)
+    (by simp) (by simp [← cancel_mono (fixedRestriction i a).ι]) (by simp) (by simp)
 
 /-- The restriction of a fixed-boundary mapping space along a pushout square is an
 isomorphism. -/

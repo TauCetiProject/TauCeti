@@ -75,13 +75,9 @@ lemma rlp_monomorphisms_precomp_of_isPullback (f : X ⟶ X') (g : A ⟶ A')
   have := isIso_precomp_of_isPushout l g po h
   have hm := rlp_monomorphisms_precomp_of_isWeakHomotopyEquivalence (i := r) m j
     (po.inr_desc _ _ _) b
-  have hc : precomp m (𝟙 A') (i := r) (j := j)
-      (by simpa only [Category.id_comp] using po.inr_desc f j sq.w) (Category.id_comp b) ≫
-      precomp l g po.w h = precomp f g sq.w h := by
-    rw [← cancel_mono (fixedRestriction i a).ι]
-    simp only [Category.assoc, precomp_ι, precomp_ι_assoc, ← NatTrans.comp_app, ← pre_map]
-    have hmf : l ≫ m = f := po.inl_desc _ _ _
-    rw [hmf]
+  have hc := precomp_comp l g po.w h m (𝟙 A') (k := j)
+    (by simpa only [Category.id_comp] using po.inr_desc f j sq.w) (Category.id_comp b)
+  simp only [show l ≫ m = f from po.inl_desc _ _ _, Category.comp_id] at hc
   rw [← hc]
   exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ hm
     ((monomorphisms SSet.{u}).rlp_of_isIso (precomp l g po.w h))
@@ -156,12 +152,19 @@ lemma nonempty_homotopy_iff_nonempty_edge (f g : RelativeMorphism A B a) :
       rw [mem_fixedRestriction_obj_iff, heq, Equiv.apply_symm_apply, H.rel]
     exact ⟨e.toSubcomplex _ he⟩
   · rintro ⟨e⟩
+    have hv (k : RelativeMorphism A B a) :
+        (fixedRestriction A.ι (a ≫ B.ι)).ι.app _ (vertexEquiv k) =
+          (ihomObj₀Equiv X Y).symm k.map := by
+      rw [Subfunctor.ι_app, TypeCat.ofHom_apply, vertexEquiv_val]
     let E : Edge ((ihomObj₀Equiv X Y).symm f.map) ((ihomObj₀Equiv X Y).symm g.map) :=
-      (e.map (fixedRestriction A.ι (a ≫ B.ι)).ι).ofEq (vertexEquiv_val f) (vertexEquiv_val g)
+      (e.map (fixedRestriction A.ι (a ≫ B.ι)).ι).ofEq (hv f) (hv g)
     let H := ihomEdgeEquiv f.map g.map E
     refine ⟨⟨H.h, H.h₀, H.h₁, ?_⟩⟩
-    have hh : H.h = ihomObjEquiv X Y e.edge.val :=
-      (ihomEdgeEquiv_apply_h f.map g.map E).trans (ihomObjEquiv_apply _ _).symm
+    have hE : E.edge = e.edge.val :=
+      (Edge.ofEq_edge _ (hv f) (hv g)).trans ((Edge.map_edge e _).trans
+        (by rw [Subfunctor.ι_app, TypeCat.ofHom_apply]))
+    have hh : H.h = ihomObjEquiv X Y e.edge.val := by
+      rw [ihomEdgeEquiv_apply_h, hE, ihomObjEquiv_apply]
     rw [hh]
     exact (mem_fixedRestriction_obj_iff _ _ _).1 e.edge.property
 
