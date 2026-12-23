@@ -18,9 +18,9 @@ import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 Let `Q` be a convex subset of a real Banach space, such as a half-space or an orthant, and let `f`
 be a map that is `C^n` on a relatively open subset of `Q` and has an invertible derivative `A`
 within `Q` at a point `x ∈ Q`, possibly on the boundary. The inverse function theorem does not
-apply to `f`, which is defined on `Q` only. If `Q` has a Lipschitz retraction `r`, the map
-`f (r y) + A (y - r y)` extends `f` to the whole space, and near `x` it approximates the linear map
-`A` (`ApproximatesLinearOn.comp_retraction`). So it is a homeomorphism near `x`
+apply to `f`, which is defined on `Q` only. If `Q` has a Lipschitz retraction `r` near `x`, the map
+`f (r y) + A (y - r y)` extends `f` to a neighbourhood of `x`, and there it approximates the linear
+map `A` (`ApproximatesLinearOn.comp_retraction`). So it is a homeomorphism near `x`
 (`ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction`), although it need not be
 differentiable outside `Q`. No extension of `f` as a `C^n` map is needed.
 
@@ -30,8 +30,8 @@ Whether this homeomorphism carries `Q` to `Q` depends on `f`. When it does, its 
 ## Main results
 
 * `ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction`: the inverse function theorem at a
-  point of a convex set with a Lipschitz retraction. Of the retraction it uses only that it maps
-  into the set and fixes the point.
+  point of a convex set with a Lipschitz retraction. Of the retraction it uses only that it is
+  Lipschitz near the point, maps a neighbourhood of the point into the set and fixes the point.
 -/
 
 public section
@@ -39,24 +39,24 @@ public section
 open Filter Metric Set Topology
 open scoped ContDiff NNReal
 
-/-- **Inverse function theorem on a convex set.** Let `r` be a Lipschitz map of the space into the
-convex set `Q` that fixes the point `x` of `U`, for example a Lipschitz retraction onto `Q ∋ x`. Let
-`f` be `C^n`, `n ≠ 0`, on `Q ∩ U` with `U` open, and let the derivative of `f` within `Q` at `x` be
-the linear equivalence `A`. Then the map `y ↦ f (r y) + A (y - r y)`, which agrees with `f` at the
-fixed points of `r`, is a homeomorphism `e` from a neighbourhood of `x` contained in `U` onto an
-open set, and the derivatives of `f` within `Q` are invertible at the points of `Q` in the source of
-`e`. -/
+/-- **Inverse function theorem on a convex set.** Let `r` be a Lipschitz map of the open set `U`
+into the convex set `Q` that fixes the point `x` of `U`, for example the restriction to `U` of a
+Lipschitz retraction onto `Q ∋ x`. Let `f` be `C^n`, `n ≠ 0`, on `Q ∩ U`, and let the derivative of
+`f` within `Q` at `x` be the linear equivalence `A`. Then the map `y ↦ f (r y) + A (y - r y)`, which
+agrees with `f` at the fixed points of `r`, is a homeomorphism `e` from a neighbourhood of `x`
+contained in `U` onto an open set, and the derivatives of `f` within `Q` are invertible at the
+points of `Q` in the source of `e`. -/
 theorem ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F]
     [NormedSpace ℝ F] {n : ℕ∞ω} {Q U : Set E} {f : E → F} {r : E → E} {K : ℝ≥0} {x : E}
     {A : E ≃L[ℝ] F} (hf : ContDiffOn ℝ n f (Q ∩ U)) (hn : n ≠ 0) (hU : IsOpen U) (hxU : x ∈ U)
-    (hQ : Convex ℝ Q) (hQd : UniqueDiffOn ℝ Q) (hr : LipschitzWith K r)
-    (hrQ : ∀ y, r y ∈ Q) (hrx : r x = x)
+    (hQ : Convex ℝ Q) (hQd : UniqueDiffOn ℝ Q) (hr : LipschitzOnWith K r U)
+    (hrQ : MapsTo r U Q) (hrx : r x = x)
     (hA : HasFDerivWithinAt f (A : E →L[ℝ] F) Q x) :
     ∃ e : OpenPartialHomeomorph E F, x ∈ e.source ∧ e.source ⊆ U ∧
       (∀ y ∈ e.source, e y = f (r y) + A (y - r y)) ∧
       ∀ y ∈ Q ∩ e.source, (fderivWithin ℝ f Q y).IsInvertible := by
-  have hxQ : x ∈ Q := hrx ▸ hrQ x
+  have hxQ : x ∈ Q := hrx ▸ hrQ hxU
   -- A constant `c` with room for the Lipschitz constant of `r`.
   obtain ⟨c, hc, hcK, hcA⟩ : ∃ c : ℝ≥0, 0 < c ∧
       (Subsingleton E ∨ c * K < ‖(A.symm : F →L[ℝ] E)‖₊⁻¹) ∧
@@ -72,9 +72,10 @@ theorem ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction {E F : Type*}
     hf.exists_ball_norm_fderivWithin_sub_lt hn hU hxU hQd hxQ hA (NNReal.coe_pos.2 hc)
   have hδK : 0 < δ / (K + 1) := by positivity
   have hle : δ / (K + 1) ≤ δ := div_le_self hδ.le (le_add_of_nonneg_left K.coe_nonneg)
-  have hrball : ∀ y ∈ ball x (δ / (K + 1)), r y ∈ Q ∩ ball x δ := fun y hy => by
-    refine ⟨hrQ y, ?_⟩
-    have h := hr.dist_le_mul y x
+  have hsub : ball x (δ / (K + 1)) ⊆ U := (ball_subset_ball hle).trans hδU
+  have hrball : MapsTo r (ball x (δ / (K + 1))) (Q ∩ ball x δ) := fun y hy => by
+    refine ⟨hrQ (hsub hy), ?_⟩
+    have h := hr.dist_le_mul y (hsub hy) x hxU
     rw [hrx] at h
     rw [mem_ball, lt_div_iff₀ (by positivity)] at hy
     refine mem_ball.2 (h.trans_lt ?_)
@@ -83,9 +84,9 @@ theorem ContDiffOn.exists_openPartialHomeomorph_eq_comp_retraction {E F : Type*}
     (hQ.inter (convex_ball x δ)).norm_image_sub_le_of_norm_hasFDerivWithin_le'
       (fun p hp => (hball p hp).2.hasFDerivWithinAt.mono inter_subset_left)
       (fun p hp => (hball p hp).1.le) hz hy
-  have happ' := happ.comp_retraction hr hrball
-  refine ⟨happ'.toOpenPartialHomeomorph _ _ hcK isOpen_ball, mem_ball_self hδK,
-    (ball_subset_ball hle).trans hδU, fun y _ => rfl, fun y hy => ?_⟩
+  have happ' := happ.comp_retraction (hr.mono hsub) hrball
+  refine ⟨happ'.toOpenPartialHomeomorph _ _ hcK isOpen_ball, mem_ball_self hδK, hsub,
+    fun y _ => rfl, fun y hy => ?_⟩
   have hy' : ‖fderivWithin ℝ f Q y - A‖ < c := (hball y ⟨hy.1, ball_subset_ball hle hy.2⟩).1
   rcases hcA with hE | hcA
   · have : Subsingleton (E →L[ℝ] F) := ⟨fun p q => ContinuousLinearMap.ext fun v => by

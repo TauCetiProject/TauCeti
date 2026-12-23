@@ -12,7 +12,9 @@ import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Calculus.ImplicitFunction.Orthant
 import TauCeti.Geometry.Manifold.Corners.Model
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.IsManifold.RangePreserving
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
@@ -35,7 +37,8 @@ chart `φ`, the fibre of `F` near `p` is the intersection of the quadrant with a
 transverse to its faces through `p`.
 
 In particular `F` is a `C^m` submersion at `p` in the sense of Mathlib
-(`ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum`). This is a weaker
+(`ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum`, where the target may be
+any manifold with boundaryless model, read in a chart). This is a weaker
 statement: Mathlib's `Manifold.IsSubmersionAtOfComplement` asks for charts in which `F` is a linear
 projection, and does not relate the projection to the faces of the quadrant. For example, `x + y` on
 `[0, ∞)²` is a submersion at the corner in Mathlib's sense, since it is linear, but the condition on
@@ -145,23 +148,35 @@ theorem ContMDiffOn.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthS
     exact congrArg (F p + ·) (hDF _).symm
 
 /-- **The submersion theorem at a corner.** A `C^m` map, `m ≠ 0`, from an open subset `U` of a
-manifold with corners to a normed space, whose restriction to the depth-`k` stratum has surjective
-differential at a point `p` of `U`, is a `C^m` submersion at `p` in the sense of Mathlib: in
-suitable charts it is a linear projection. The compatibility of the projection with the faces of the
-quadrant is stated in
+manifold with corners to a manifold `N` with boundaryless model, whose restriction to the depth-`k`
+stratum has surjective differential at a point `p` of `U`, is a `C^m` submersion at `p` in the sense
+of Mathlib: in suitable charts it is a linear projection. The compatibility of the projection with
+the faces of the quadrant is stated, for the map read in a chart of `N`, in
 `ContMDiffOn.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthStratum`. -/
-theorem ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum
-    (hF : ContMDiffOn (𝓡c n) 𝓘(ℝ, G) m F U) (hU : IsOpen U) (hpU : p.val ∈ U) (hm : m ≠ 0)
-    (hp : TauCeti.IsRegularPoint 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) 𝓘(ℝ, G)
+theorem ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum {H N : Type*}
+    [TopologicalSpace H] {J : ModelWithCorners ℝ G H} [J.Boundaryless] [TopologicalSpace N]
+    [ChartedSpace H N] [IsManifold J m N] {F : M → N}
+    (hF : ContMDiffOn (𝓡c n) J m F U) (hU : IsOpen U) (hpU : p.val ∈ U) (hm : m ≠ 0)
+    (hp : TauCeti.IsRegularPoint 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) J
       (F ∘ (Subtype.val : (𝓡c n).depthStratum M k → M)) p) :
-    Manifold.IsSubmersionAtOfComplement (Fin (n - finrank ℝ G) → ℝ) (𝓡c n) 𝓘(ℝ, G) m F p := by
-  have hFp : ContMDiffAt (𝓡c n) 𝓘(ℝ, G) m F p := hF.contMDiffAt (hU.mem_nhds hpU)
-  have hFd : MDifferentiableAt (𝓡c n) 𝓘(ℝ, G) F p := hFp.mdifferentiableAt hm
+    Manifold.IsSubmersionAtOfComplement (Fin (n - finrank ℝ G) → ℝ) (𝓡c n) J m F p := by
+  -- Read `F` in the preferred chart `c` of the target, and take the normal form of `c ∘ F`.
+  let c := extChartAt J (F p)
+  have hc : IsLocalDiffeomorphAt J 𝓘(ℝ, G) m c (F p) :=
+    TauCeti.isLocalDiffeomorphAt_extChartAt_self (F p)
+  have hcF : ContMDiffOn (𝓡c n) 𝓘(ℝ, G) m (c ∘ F) (U ∩ F ⁻¹' (chartAt H (F p)).source) :=
+    contMDiffOn_extChartAt.comp (hF.mono inter_subset_left) fun _ hy ↦ hy.2
+  have hpc : p.val ∈ U ∩ F ⁻¹' (chartAt H (F p)).source := ⟨hpU, mem_chart_source _ _⟩
+  have hUc := hF.continuousOn.isOpen_inter_preimage hU (chartAt H (F p)).open_source
+  have hp' : TauCeti.IsRegularPoint 𝓘(ℝ, EuclideanSpace ℝ (Fin (n - k))) 𝓘(ℝ, G)
+      ((c ∘ F) ∘ (Subtype.val : (𝓡c n).depthStratum M k → M)) p :=
+    TauCeti.IsRegularPoint.comp (f := c) (hc.isRegularPoint hm) hp
   obtain ⟨φ, hφ, hpφ, -, -, -, -, hnorm⟩ :=
-    hF.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthStratum hU hpU hm hp
-  -- Split the differential of `F` into target and kernel coordinates.
-  let D : EuclideanSpace ℝ (Fin n) →L[ℝ] G := mfderiv (𝓡c n) 𝓘(ℝ, G) F p
-  have hs : Surjective D := TauCeti.isRegularPoint_iff.1 <| hp.of_comp hFd
+    hcF.exists_mem_maximalAtlas_eq_mvfderiv_of_isRegularPoint_depthStratum hUc hpc hm hp'
+  -- Split the differential of `c ∘ F` into target and kernel coordinates.
+  let D : EuclideanSpace ℝ (Fin n) →L[ℝ] G := mfderiv (𝓡c n) 𝓘(ℝ, G) (c ∘ F) p
+  have hs : Surjective D := TauCeti.isRegularPoint_iff.1 <| hp'.of_comp
+    ((hcF.contMDiffAt (hUc.mem_nhds hpc)).mdifferentiableAt hm)
     (TauCeti.isImmersion_subtypeVal_depthStratum.contMDiff.mdifferentiable one_ne_zero p)
   have : FiniteDimensional ℝ G := .of_surjective D.toLinearMap hs
   have hD : D.range = ⊤ := LinearMap.range_eq_top.2 hs
@@ -169,25 +184,29 @@ theorem ContMDiffOn.isSubmersionAtOfComplement_of_isRegularPoint_depthStratum
   let K : D.ker ≃L[ℝ] (Fin (n - finrank ℝ G) → ℝ) := ContinuousLinearEquiv.ofFinrankEq <| by
     rw [D.toLinearMap.finrank_ker_eq_sub_of_surjective hs, finrank_euclideanSpace_fin,
       finrank_fin_fun]
-  -- A translation of the target removes the constant term.
-  let a : G := D (φ p).val - F p
-  let ψ : OpenPartialHomeomorph G G := (Homeomorph.addRight a).toOpenPartialHomeomorph
-  have hψ : ψ ∈ IsManifold.maximalAtlas 𝓘(ℝ, G) m G :=
-    ψ.mem_maximalAtlas_of_contMDiffOn (contDiff_id.add contDiff_const).contMDiff.contMDiffOn
+  -- A translation of the chart of the target removes the constant term.
+  let a : G := D (φ p).val - c (F p)
+  let σ : OpenPartialHomeomorph G G := (Homeomorph.addRight a).toOpenPartialHomeomorph
+  have hσ : σ ∈ IsManifold.maximalAtlas 𝓘(ℝ, G) m G :=
+    σ.mem_maximalAtlas_of_contMDiffOn (contDiff_id.add contDiff_const).contMDiff.contMDiffOn
       (contDiff_id.add contDiff_const).contMDiff.contMDiffOn
-  refine .mk_of_continuousAt hFp.continuousAt
+  refine .mk_of_continuousAt (hF.contMDiffAt (hU.mem_nhds hpU)).continuousAt
     ((D.implicitCoordEquiv hD hker).trans ((ContinuousLinearEquiv.refl ℝ G).prodCongr K))
-    φ ψ hpφ (mem_univ _) hφ hψ fun v hv ↦ ?_
+    φ _ hpφ ?_ hφ
+    (OpenPartialHomeomorph.trans_interiorChart_trans_trans_interiorChart_symm_mem_maximalAtlas
+      (IsManifold.chart_mem_maximalAtlas (F p)) hσ) fun v hv ↦ ?_
+  · simp [σ, J.range_eq_univ]
   have hy : (φ.extend (𝓡c n)).symm v ∈ φ.source := by
     simpa only [φ.extend_source] using (φ.extend (𝓡c n)).map_target hv
   have hv' : (φ ((φ.extend (𝓡c n)).symm v)).val = v := by
     rw [← φ.extend_euclideanQuadrant_apply, (φ.extend (𝓡c n)).right_inv hv]
-  have h : F ((φ.extend (𝓡c n)).symm v) + a = D v := by
-    have h' : F ((φ.extend (𝓡c n)).symm v) = F p + D (v - (φ p).val) := by
-      rw [hnorm _ hy, hv']
-      exact congrArg (F p + ·)
-        (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c n) F p _)
-    rw [h', map_sub]
-    simp only [a]
+  have h : c (F ((φ.extend (𝓡c n)).symm v)) + a = D v := by
+    have h' : c (F ((φ.extend (𝓡c n)).symm v)) = c (F p) + D (v - (φ p).val) := by
+      refine (hnorm _ hy).trans ?_
+      rw [hv']
+      exact congrArg (c (F p) + ·)
+        (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := 𝓡c n) (c ∘ F) p _)
+    simp only [a, h', map_sub]
     abel
-  simpa [ψ] using h
+  have hJ : ∀ w, J (J.symm w) = w := fun w ↦ J.right_inv (by simp [J.range_eq_univ])
+  simpa [σ, hJ, c, extChartAt] using h

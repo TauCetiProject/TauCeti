@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -63,8 +64,7 @@ is `C^n` on `s` in its source and has invertible derivatives within `s` there, t
 theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] {n : ℕ∞ω} {e : OpenPartialHomeomorph E F} {s : Set E} {t : Set F}
-    (h : e.IsImage s t) (hs : UniqueDiffOn 𝕜 s) (ht : UniqueDiffOn 𝕜 t)
-    (he : ContDiffOn 𝕜 n e (e.source ∩ s))
+    (h : e.IsImage s t) (hs : UniqueDiffOn 𝕜 s) (he : ContDiffOn 𝕜 n e (e.source ∩ s))
     (hinv : ∀ x ∈ e.source ∩ s, (fderivWithin 𝕜 e s x).IsInvertible) :
     ContDiffOn 𝕜 n e.symm (e.target ∩ t) := by
   set S := e.source ∩ s
@@ -72,15 +72,20 @@ theorem OpenPartialHomeomorph.IsImage.contDiffOn_symm {𝕜 E F : Type*} [Nontri
   have hS : UniqueDiffOn 𝕜 S := by
     rw [show S = s ∩ e.source from inter_comm _ _]
     exact hs.inter e.open_source
-  have hT : UniqueDiffOn 𝕜 T := by
-    rw [show T = t ∩ e.target from inter_comm _ _]
-    exact ht.inter e.open_target
   have hmaps : MapsTo e.symm T S := h.symm_mapsTo
   have hcont : ContinuousOn e.symm T := e.continuousOn_symm.mono inter_subset_left
   have hinvS : ∀ x ∈ S, (fderivWithin 𝕜 e S x).IsInvertible := fun x hx => by
     rw [show S = s ∩ e.source from inter_comm _ _,
       fderivWithin_inter (e.open_source.mem_nhds hx.1)]
     exact hinv x hx
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact contDiffOn_zero.2 hcont
+  -- The set `T` is the image of `S`, and the derivatives on `S` are surjective.
+  have hT : UniqueDiffOn 𝕜 T := by
+    rw [show T = e '' S from h.image_eq.symm]
+    exact hS.image (fun x hx => (he.differentiableOn hn x hx).hasFDerivWithinAt)
+      fun x hx => (hinvS x hx).surjective.denseRange
+  clear hn
   induction n using WithTop.recTopCoe with
   | top =>
     refine (contDiffOn_omega_iff_analyticOn hT).2 fun y hy => ?_

@@ -22,12 +22,12 @@ public section
 open Set
 open scoped NNReal
 
-/-- If `f` approximates the linear map `A` on `s` and `r` is a Lipschitz map from `t` to `s`, then
-`y ↦ f (r y) + A (y - r y)` approximates `A` on `t`. -/
+/-- If `f` approximates the linear map `A` on `s`, and `r` is Lipschitz on `t` and maps `t` to `s`,
+then `y ↦ f (r y) + A (y - r y)` approximates `A` on `t`. -/
 theorem ApproximatesLinearOn.comp_retraction {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F}
     {A : E →L[𝕜] F} {s t : Set E} {c K : ℝ≥0} {r : E → E} (hf : ApproximatesLinearOn f A s c)
-    (hr : LipschitzWith K r) (hrs : MapsTo r t s) :
+    (hr : LipschitzOnWith K r t) (hrs : MapsTo r t s) :
     ApproximatesLinearOn (fun y => f (r y) + A (y - r y)) A t (c * K) := fun y hy z hz => by
   calc ‖f (r y) + A (y - r y) - (f (r z) + A (z - r z)) - A (y - z)‖
       = ‖f (r y) - f (r z) - A (r y - r z)‖ := by
@@ -37,5 +37,5 @@ theorem ApproximatesLinearOn.comp_retraction {𝕜 E F : Type*} [NontriviallyNor
     _ ≤ c * ‖r y - r z‖ := hf _ (hrs hy) _ (hrs hz)
     _ ≤ c * (K * ‖y - z‖) := by
         gcongr
-        simpa [dist_eq_norm] using hr.dist_le_mul y z
+        simpa [dist_eq_norm] using hr.dist_le_mul y hy z hz
     _ = (c * K : ℝ≥0) * ‖y - z‖ := by push_cast; ring

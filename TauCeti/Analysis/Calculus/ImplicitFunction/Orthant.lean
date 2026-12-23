@@ -138,8 +138,9 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
   have hQconv : Convex ℝ Q :=
     (convex_Ici (0 : ι → ℝ)).linear_preimage (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap
   obtain ⟨e, hxe, heU, he, hinv⟩ := hφc.exists_openPartialHomeomorph_eq_comp_retraction
-    hn hU hxU hQconv hQd (hQc.lipschitzWith_one_metricProj hQconv)
-    (TauCeti.metricProj_mem hQne hQc hQconv) (TauCeti.metricProj_eq_self_of_mem hx) hφ'
+    hn hU hxU hQconv hQd (hQc.lipschitzWith_one_metricProj hQconv).lipschitzOnWith
+    (fun y _ => TauCeti.metricProj_mem hQne hQc hQconv y)
+    (TauCeti.metricProj_eq_self_of_mem hx) hφ'
   have heφ : ∀ z ∈ e.source, z ∈ Q → e z = φ z := fun z hz hzQ => by
     simp [he z hz, TauCeti.metricProj_eq_self_of_mem hzQ]
   have hex : e x = x := (heφ x hxe hx).trans hφx
@@ -151,7 +152,7 @@ theorem ContDiffOn.exists_openPartialHomeomorph_orthant {ι G : Type*} [Fintype 
   have hcont : ContDiffOn ℝ n (e.restrOpen _ hW) ((e.restrOpen _ hW).source ∩ Q) :=
     (hφc.mono hsub).congr fun z hz => heφ z hz.1.1 hz.2
   refine ⟨e.restrOpen _ hW, ⟨hxe, hxW⟩, fun z hz => heU hz.1, hex,
-    himage, hcont, himage.contDiffOn_symm hQd hQd hcont fun z hz => ?_,
+    himage, hcont, himage.contDiffOn_symm hQd hcont fun z hz => ?_,
     fun z hz => hfix z hz.1, fun z hz hzQ => ?_⟩
   · have heq : e =ᶠ[𝓝[Q] z] φ :=
       Filter.eventuallyEq_of_mem (inter_mem_nhdsWithin Q (e.open_source.mem_nhds hz.1.1))
