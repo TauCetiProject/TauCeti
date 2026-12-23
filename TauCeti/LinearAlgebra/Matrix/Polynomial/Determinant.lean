@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.RingTheory.MatrixPolynomialAlgebra
 import Mathlib.RingTheory.Polynomial.Ideal
+import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.Determinant.KernelDivisibility
+import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.Row
 
 /-!
 # Determinant divisibility and simple-root kernels of matrix polynomials
@@ -29,6 +32,10 @@ linear factor `(X - C a) ^ dim ker A(a)` divides `A.det`
 * `Matrix.X_sub_C_pow_finrank_ker_dvd_det`: `(X - C a) ^ dim ker A(a)` divides `A.det`.
 * `Matrix.finrank_ker_eval_eq_one_of_rootMultiplicity_eq_one`: if `A.det.rootMultiplicity a = 1`,
   then `dim ker A(a) = 1`.
+* `Matrix.exists_matrix_mem_range_eval_iff_of_finrank_ker_eq_one` represents corank-one
+  evaluation images by row kernels.
+* `Matrix.exists_gl_mem_range_eval_iff_of_finrank_ker_eq_one` gives an invertible matrix
+  of defining rows when the images have trivial intersection.
 -/
 
 public section
@@ -60,5 +67,25 @@ theorem finrank_ker_eval_eq_one_of_rootMultiplicity_eq_one {A : Matrix n n K[X]}
   have hpos : 0 < Module.finrank K (LinearMap.ker (A.map (eval a)).mulVecLin) :=
     Module.finrank_pos_iff.mpr (Submodule.nontrivial_iff_ne_bot.mpr hne)
   omega
+
+omit [DecidableEq n] in
+/-- Corank-one evaluations admit a simultaneous description by row kernels. -/
+theorem exists_matrix_mem_range_eval_iff_of_finrank_ker_eq_one (A : Matrix n n K[X]) (z : n → K)
+    (hz : ∀ i, Module.finrank K (LinearMap.ker (A.map (eval (z i))).mulVecLin) = 1) :
+    ∃ C : Matrix n n K, ∀ i x,
+      x ∈ LinearMap.range (A.map (eval (z i))).mulVecLin ↔ (C *ᵥ x) i = 0 := by
+  apply exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one
+  intro i
+  rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
+  exact hz i
+
+/-- If the evaluation images intersect trivially, the defining rows form a basis. -/
+theorem exists_gl_mem_range_eval_iff_of_finrank_ker_eq_one (A : Matrix n n K[X]) (z : n → K)
+    (hz : ∀ i, Module.finrank K (LinearMap.ker (A.map (eval (z i))).mulVecLin) = 1)
+    (h : ⨅ i, LinearMap.range (A.map (eval (z i))).mulVecLin = ⊥) :
+    ∃ V : GL n K, ∀ i x,
+      x ∈ LinearMap.range (A.map (eval (z i))).mulVecLin ↔ (V.val *ᵥ x) i = 0 := by
+  obtain ⟨C, hC⟩ := exists_matrix_mem_range_eval_iff_of_finrank_ker_eq_one A z hz
+  exact ⟨((isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C _ hC).mpr h).unit, hC⟩
 
 end Matrix
