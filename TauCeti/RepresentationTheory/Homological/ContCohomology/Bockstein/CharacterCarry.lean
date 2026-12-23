@@ -65,11 +65,16 @@ universe u v vA vB
 section Character
 
 variable {G : Type u} [Group G] [TopologicalSpace G]
-  {C : Type v} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  {C : Type v} [AddCommGroup C] [TopologicalSpace C]
+
+section Cocycle
+
+variable [IsTopologicalAddGroup C] [DistribSMul G C]
   (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : G) (x : C), g • x = x)
 
 /-- A character `χ : G → ℚ/ℤ` with open kernel as a continuous `1`-cocycle with values in a
-discrete model `C` of `ℚ/ℤ` with trivial action. -/
+topological group `C` isomorphic to `ℚ/ℤ`, with trivial action. The topology of `C` is arbitrary,
+because `χ` is locally constant. -/
 def characterCocycle [SeparatelyContinuousMul G] (χ : Additive G →+ AddCircle (1 : ℚ))
     (hχ : IsOpen (χ.ker : Set (Additive G))) : Z1 G C :=
   (Z1EquivOfSmulEqSelf hC).symm <| .ofMul
@@ -84,7 +89,10 @@ theorem characterCocycle_apply [SeparatelyContinuousMul G] (χ : Additive G →+
     (characterCocycle e hC χ hχ : G → C) g = e.symm (χ (.ofMul g)) :=
   Z1EquivOfSmulEqSelf_symm_apply hC _ g
 
-variable [ContinuousMul G] [ContinuousSMul G C]
+end Cocycle
+
+variable [ContinuousMul G] [DiscreteTopology C] [DistribMulAction G C] [ContinuousSMul G C]
+  (e : C ≃+ AddCircle (1 : ℚ)) (hC : ∀ (g : G) (x : C), g • x = x)
   {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
   [DistribMulAction G A] [ContinuousSMul G A]
   {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
@@ -149,7 +157,7 @@ end Integral
 
 section ZMod
 
-variable (G : Type u) [Group G]
+variable (G : Type u) [Monoid G]
   (C : Type v) [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
   (e : C ≃+ AddCircle (1 : ℚ)) (n : ℕ) [NeZero n] [DistribMulAction G (ZMod n)]
   (hZ : ∀ (g : G) (x : ZMod n), g • x = x) (hC : ∀ (g : G) (x : C), g • x = x)
@@ -168,14 +176,9 @@ def zmodRatCircleShortExact : DiscreteShortExact G (ZMod n) C C where
     rw [nsmulAddMonoidHom_apply, ← map_nsmul, AddEquiv.symm_apply_eq]
     exact hx
   exact c := by
-    rw [nsmulAddMonoidHom_apply]
-    constructor
-    · intro hc
-      obtain ⟨k, hk⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero n (v := e c)
-        (by rw [← map_nsmul, hc, map_zero])
-      exact ⟨k, (e.symm_apply_eq).2 hk⟩
-    · rintro ⟨k, rfl⟩
-      rw [← map_nsmul, nsmul_eq_mul, ZMod.natCast_self, zero_mul, map_zero]
+    rw [nsmulAddMonoidHom_apply, ← e.map_eq_zero_iff, map_nsmul,
+      ← AddSubgroup.torsionBy.nsmul_iff, ← ZMod.toRatAddCircle_range, AddMonoidHom.mem_range]
+    exact exists_congr fun _ ↦ e.symm_apply_eq.symm
 
 /-- The inclusion of the sequence `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0` is `k ↦ k / n`. -/
 @[simp]
@@ -189,8 +192,15 @@ theorem zmodRatCircleShortExact_proj_apply (c : C) :
     (zmodRatCircleShortExact G C e n hZ hC).proj c = n • c :=
   (rfl)
 
-variable {G C n} [TopologicalSpace G] [ContinuousMul G] [ContinuousSMul G C]
-  [ContinuousSMul G (ZMod n)]
+end ZMod
+
+section ZModConnecting
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [ContinuousMul G]
+  {C : Type v} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
+  [ContinuousSMul G C] (e : C ≃+ AddCircle (1 : ℚ)) {n : ℕ} [NeZero n]
+  [DistribMulAction G (ZMod n)] [ContinuousSMul G (ZMod n)]
+  (hZ : ∀ (g : G) (x : ZMod n), g • x = x) (hC : ∀ (g : G) (x : C), g • x = x)
 
 /-- The connecting map `H¹(G, ℚ/ℤ) → H²(G, ℤ/n)` of `0 → ℤ/n → ℚ/ℤ → ℚ/ℤ → 0` sends a character to
 the class of its carry cocycle at `1 ∈ ℤ/n`. -/
@@ -214,6 +224,6 @@ theorem explicitDelta1_zmodRatCircleShortExact_characterCocycle
       rw [ZMod.toRatAddCircle_one, one_div, one_mul]
     exact (zmodRatCircleShortExact_incl_apply G C e n hZ hC 1).trans (congrArg e.symm h)
 
-end ZMod
+end ZModConnecting
 
 end TauCeti.ContCohomology
