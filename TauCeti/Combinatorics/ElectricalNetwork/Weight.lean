@@ -37,6 +37,6 @@ theorem tsum_ofReal_cond_eq_ofReal_weight {N : ElectricalNetwork V} {x : V}
     (hfin : (Function.support (N.cond x)).Finite) :
     ∑' y, ENNReal.ofReal (N.cond x y) = ENNReal.ofReal (N.weight x) := by
   rw [← ENNReal.ofReal_tsum_of_nonneg (N.nonneg x) (summable_of_hasFiniteSupport hfin),
-    tsum_eq_finsum hfin, weight_eq_finsum]
+    tsum_eq_finsum hfin, weight_def]
 
 end TauCeti.ElectricalNetwork

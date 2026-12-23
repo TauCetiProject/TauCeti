@@ -46,8 +46,8 @@ hitting probabilities and hitting times of reversible chains.
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
-* `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a locally finite connected network the walk
-  is irreducible.
+* `TauCeti.ElectricalNetwork.isIrreducible_walk`: on a connected network with finite
+  `ℝ≥0∞`-sums of conductances at every vertex the walk is irreducible.
 * `TauCeti.ElectricalNetwork.walk_ofIsReversible` and
   `TauCeti.ElectricalNetwork.stationaryMeasure_ofIsReversible`: a Markov kernel reversible with
   respect to a probability measure charging every point is the walk of a network, with that
@@ -108,7 +108,7 @@ positive weight forces `N.cond x` to have finite support, so no finiteness hypot
 theorem walkPMF_apply {x : V} (hx : 0 < N.weight x) (y : V) :
     N.walkPMF x y = ENNReal.ofReal (N.cond x y / N.weight x) := by
   have hsum := tsum_ofReal_cond_eq_ofReal_weight
-    (hasFiniteSupport_of_finsum_ne_zero (f := N.cond x) (N.weight_eq_finsum x ▸ hx.ne'))
+    (hasFiniteSupport_of_finsum_ne_zero (f := N.cond x) (N.weight_def x ▸ hx.ne'))
   have h0 : ∑' z, ENNReal.ofReal (N.cond x z) ≠ 0 := by
     rw [hsum, ENNReal.ofReal_ne_zero_iff]; exact hx
   rw [N.walkPMF_of_tsum_ne_zero_of_ne_top h0 (hsum ▸ ENNReal.ofReal_ne_top), PMF.normalize_apply,
@@ -161,36 +161,44 @@ theorem walk_apply_of_weight_eq_zero {x : V} (hx : N.weight x = 0)
     N.walk x = Measure.dirac x := by
   rw [walk_apply, N.walkPMF_of_weight_eq_zero hx hfin, PMF.toMeasure_pure]
 
-/-- From a vertex `x` with finitely many nonzero conductances (automatic on a finite vertex
+/-- From a vertex `x` whose conductances have finite `ℝ≥0∞`-sum (automatic on a finite vertex
 type), the walk steps to `y` with positive probability when `c x y > 0`. -/
 theorem walk_apply_singleton_pos {x y : V} (hxy : 0 < N.cond x y)
-    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
+    (htop : ∑' z, ENNReal.ofReal (N.cond x z) ≠ ∞ := by
+      exact (tsum_ofReal_cond_eq_ofReal_weight (Set.toFinite _)).trans_ne ENNReal.ofReal_ne_top) :
     0 < N.walk x {y} := by
-  have hx : 0 < N.weight x := (N.weight_pos_iff hfin).2 ⟨y, hxy⟩
-  rw [N.walk_apply_singleton hx, ENNReal.ofReal_pos]
-  exact div_pos hxy hx
+  have h0 : ∑' z, ENNReal.ofReal (N.cond x z) ≠ 0 := fun h =>
+    (ENNReal.ofReal_pos.2 hxy).ne' (tsum_eq_zero_iff.1 h y)
+  rw [walk_apply_singleton_eq_walkPMF, N.walkPMF_of_tsum_ne_zero_of_ne_top h0 htop,
+    PMF.normalize_apply]
+  exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 hxy).ne' (ENNReal.inv_ne_zero.2 htop)
 
-/-- On a locally finite network (automatic on a finite vertex type), a vertex reaches, for the
-walk, every vertex joined to it by a walk in the graph of the network. -/
+/-- If the conductances at every vertex have finite `ℝ≥0∞`-sum (automatic on a finite vertex
+type), a vertex reaches, for the walk, every vertex joined to it by a walk in the graph of the
+network. -/
 theorem reaches_walk_of_reachable {x y : V} (h : N.graph.Reachable x y)
-    (hlf : N.IsLocallyFiniteNetwork := by exact N.isLocallyFiniteNetwork_of_finite) :
+    (htop : ∀ z, ∑' w, ENNReal.ofReal (N.cond z w) ≠ ∞ := by
+      exact fun _ =>
+        (tsum_ofReal_cond_eq_ofReal_weight (Set.toFinite _)).trans_ne ENNReal.ofReal_ne_top) :
     N.walk.Reaches x y := by
   rw [SimpleGraph.reachable_iff_reflTransGen] at h
   induction h with
   | refl => exact Kernel.Reaches.refl x
   | tail _ hyz ih =>
     exact ih.trans
-      (Kernel.reaches_of_pos
-        (N.walk_apply_singleton_pos (N.cond_pos_of_adj hyz) (N.isLocallyFiniteNetwork_def.1 hlf _)))
+      (Kernel.reaches_of_pos (N.walk_apply_singleton_pos (N.cond_pos_of_adj hyz) (htop _)))
 
-/-- **Irreducibility of the walk**: on a locally finite (automatic on a finite vertex type)
-preconnected network, in particular on a connected one, the walk is irreducible with respect to the
-counting measure, that is, every vertex reaches every vertex. -/
+/-- **Irreducibility of the walk**: on a preconnected network, in particular on a connected one,
+whose conductances have finite `ℝ≥0∞`-sum at every vertex (automatic on a finite vertex type),
+the walk is irreducible with respect to the counting measure, that is, every vertex reaches every
+vertex. -/
 theorem isIrreducible_walk (hN : N.graph.Preconnected)
-    (hlf : N.IsLocallyFiniteNetwork := by exact N.isLocallyFiniteNetwork_of_finite) :
+    (htop : ∀ z, ∑' w, ENNReal.ofReal (N.cond z w) ≠ ∞ := by
+      exact fun _ =>
+        (tsum_ofReal_cond_eq_ofReal_weight (Set.toFinite _)).trans_ne ENNReal.ofReal_ne_top) :
     Kernel.IsIrreducible Measure.count N.walk :=
   Kernel.isIrreducible_count_iff_forall_reaches.2 fun x y =>
-    N.reaches_walk_of_reachable (hN x y) hlf
+    N.reaches_walk_of_reachable (hN x y) htop
 
 variable [Fintype V]
 
@@ -272,7 +280,7 @@ vertex is the real part of its mass under `π` (which is `0` for an infinite mas
 @[simp]
 theorem weight_ofIsReversible [IsMarkovKernel κ] (hκ : κ.IsReversible π) (x : V) :
     (ofIsReversible κ π hκ).weight x = (π {x}).toReal := by
-  simp [weight_def, ENNReal.toReal_mul, ← Finset.mul_sum, ← measureReal_def]
+  simp [weight_eq_sum, ENNReal.toReal_mul, ← Finset.mul_sum, ← measureReal_def]
 
 /-- The network of a Markov kernel reversible with respect to a probability measure has total
 weight `1`. -/

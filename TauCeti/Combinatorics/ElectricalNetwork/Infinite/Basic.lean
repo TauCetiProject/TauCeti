@@ -97,7 +97,7 @@ conductances in `N` (automatic on a finite vertex type) keeps its weight from `N
 theorem weight_wired_some (S : Finset V) (x : S)
     (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
     (N.wired S).weight (some x) = N.weight x.val := by
-  rw [weight_def, Fintype.sum_option, wired_cond_some_none, weight_eq_finsum,
+  rw [weight_eq_sum, Fintype.sum_option, wired_cond_some_none, weight_def,
     TauCeti.finsum_eq_sum_add_finsum_compl hfin S, add_comm]
   simp only [wired_cond_some_some]
   exact congrArg _ (finsum_set_coe_eq_finsum_mem (f := N.cond x.val) (↑S : Set V)ᶜ).symm

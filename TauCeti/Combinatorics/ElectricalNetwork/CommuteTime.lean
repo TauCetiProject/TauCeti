@@ -88,7 +88,7 @@ theorem sum_cond_mul_toReal_meanHittingTime_sub_eq_weight (hx : x ≠ b)
   have h := Kernel.toReal_meanHittingTime_dirac_of_notMem (Set.mem_singleton_iff.not.2 hx) hfin
   simp_rw [measureReal_def, N.toReal_walk_apply_singleton hpos, div_mul_eq_mul_div,
     ← Finset.sum_div] at h
-  simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← weight_def]
+  simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← weight_eq_sum]
   rw [h]
   field_simp
   ring

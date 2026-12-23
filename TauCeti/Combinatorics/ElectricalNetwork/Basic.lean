@@ -222,7 +222,7 @@ noncomputable def weight (x : V) : ℝ :=
   ∑ᶠ y, N.cond x y
 
 /-- The weight of a vertex is the `finsum` of the conductances at it. -/
-theorem weight_eq_finsum (x : V) : N.weight x = ∑ᶠ y, N.cond x y := (rfl)
+theorem weight_def (x : V) : N.weight x = ∑ᶠ y, N.cond x y := (rfl)
 
 /-- Weights are nonnegative. -/
 theorem weight_nonneg (x : V) : 0 ≤ N.weight x :=
@@ -273,7 +273,7 @@ vertex type), its weight in the induced network `N.induce S` is at most its weig
 theorem weight_induce_le (S : Set V) (x : S)
     (hfin : (Function.support (N.cond x.val)).Finite := by exact Set.toFinite _) :
     (N.induce S).weight x ≤ N.weight x.val := by
-  rw [weight_eq_finsum, weight_eq_finsum]
+  rw [weight_def, weight_def]
   simp only [induce_cond]
   rw [finsum_set_coe_eq_finsum_mem, ← finsum_mem_univ (N.cond x.val),
     ← finsum_mem_add_sdiff' (f := N.cond x.val) (Set.subset_univ S) (hfin.inter_of_right _)]
@@ -319,8 +319,8 @@ it is twice the sum of the conductances of the edges. -/
 noncomputable def totalWeight : ℝ :=
   ∑ x, N.weight x
 
-/-- The weight of a vertex is the sum of the conductances at it. -/
-theorem weight_def (x : V) : N.weight x = ∑ y, N.cond x y :=
+/-- On a finite vertex type the weight of a vertex is the sum of the conductances at it. -/
+theorem weight_eq_sum (x : V) : N.weight x = ∑ y, N.cond x y :=
   finsum_eq_sum_of_fintype _
 
 /-- The total weight is the sum of the weights. -/
@@ -328,7 +328,7 @@ theorem totalWeight_def : N.totalWeight = ∑ x, N.weight x := (rfl)
 
 /-- The total weight is the double sum of the conductances over ordered pairs. -/
 theorem totalWeight_eq_sum_sum : N.totalWeight = ∑ x, ∑ y, N.cond x y := by
-  simp only [totalWeight_def, weight_def]
+  simp only [totalWeight_def, weight_eq_sum]
 
 /-- The total weight is nonnegative. -/
 theorem totalWeight_nonneg : 0 ≤ N.totalWeight :=
@@ -354,7 +354,7 @@ omit [Fintype V] in
 /-- The weight of a vertex in an induced network is the sum of conductances to vertices in `S`. -/
 theorem weight_induce (S : Set V) [Fintype S] (x : S) :
     (N.induce S).weight x = ∑ y ∈ S.toFinset, N.cond x.val y := by
-  rw [weight_def]
+  rw [weight_eq_sum]
   simp only [induce_cond]
   exact Finset.sum_set_coe (f := N.cond x.val) S
 
@@ -405,7 +405,7 @@ theorem induce_unitNetwork (S : Set V) :
 @[simp]
 theorem weight_unitNetwork (x : V) [Fintype (G.neighborSet x)] :
     G.unitNetwork.weight x = G.degree x := by
-  rw [TauCeti.ElectricalNetwork.weight_eq_finsum, ← ncard_neighborSet, ← nsmul_one,
+  rw [TauCeti.ElectricalNetwork.weight_def, ← ncard_neighborSet, ← nsmul_one,
     ← Set.finsum_mem_const]
   exact finsum_congr fun y => by
     rw [finsum_eq_if, unitNetwork_cond]
