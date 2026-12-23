@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Derivation.Matrix
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import Mathlib.Algebra.Module.Rat
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
 # Regular formal connections are determined by their fibre at the origin
@@ -79,14 +80,14 @@ theorem map_coeff_map_derivative (M : Matrix m n R⟦X⟧) (k : ℕ) :
 theorem map_coeff_X_pow_smul_map_derivative (M : Matrix m n R⟦X⟧) (r k : ℕ) :
     ((X ^ (r + 1) : R⟦X⟧) • M.map d⁄dX).map (coeff k) =
       if r < k then (k - r) • M.map (coeff (k - r)) else 0 := by
+  -- Write `X^(r+1) M′ = X^r (X M′)` and use the coefficients of `X M′`.
   ext i j
-  rw [map_apply, Matrix.smul_apply, smul_eq_mul, coeff_X_pow_mul']
+  rw [map_apply, Matrix.smul_apply, map_apply, smul_eq_mul, pow_succ, mul_assoc, coeff_X_pow_mul',
+    coeff_X_mul_derivative]
   split_ifs with h₁ h₂ h₂
-  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt h₂
-    simp [coeff_derivative, show r + n + 1 - (r + 1) = n by omega,
-      show r + n + 1 - r = n + 1 by omega, nsmul_eq_mul, mul_comm]
-  · omega
-  · omega
+  · simp [nsmul_eq_mul]
+  · simp [le_antisymm h₁ (not_lt.1 h₂)]
+  · exact absurd h₂.le h₁
   · simp
 
 end CommSemiring

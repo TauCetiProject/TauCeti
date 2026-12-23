@@ -50,6 +50,8 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
   coprime characteristic polynomials.
 * `Matrix.existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock`: the blockwise Sylvester theorem for a
   block-diagonal matrix whose diagonal blocks have pairwise coprime characteristic polynomials.
+* `Matrix.existsUnique_mul_sub_mul_sub_eq_of_isCoprime_toBlock`: the same with a block-diagonal
+  correction, splitting every matrix uniquely as `D * M - M * D - N`.
 * `Matrix.existsUnique_mul_sub_mul_eq_of_isAlgClosed`: the same over an algebraically closed
   field, for matrices without a common eigenvalue.
 * `Matrix.charmatrix_mul_charmatrix_eq_add_inv`, `Matrix.charpoly_add_inv`,
@@ -172,6 +174,25 @@ theorem existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock (hD : ∀ i j, p i ≠ 
     · have := mul_sub_mul_injective_of_isCoprime (h (Ne.symm hij))
         ((hsol M' hM' _ _ hij).trans (hΛ _ _ hij).symm)
       simpa [M, hij] using congrFun₂ this ⟨i, rfl⟩ ⟨j, rfl⟩
+
+/-- **The blockwise Sylvester theorem with a block-diagonal correction.** Let `D` be block diagonal
+for the partition `p`, with pairwise coprime characteristic polynomials of its diagonal blocks.
+Then every `W` can be written in exactly one way as `D * M - M * D - N` with `M`
+block-off-diagonal and `N` block diagonal. -/
+theorem existsUnique_mul_sub_mul_sub_eq_of_isCoprime_toBlock (hD : ∀ i j, p i ≠ p j → D i j = 0)
+    (h : Pairwise fun a b ↦ IsCoprime (D.toSquareBlock p a).charpoly (D.toSquareBlock p b).charpoly)
+    (W : Matrix n n R) :
+    ∃! x : Matrix n n R × Matrix n n R, ((∀ i j, p i = p j → x.1 i j = 0) ∧
+      ∀ i j, p i ≠ p j → x.2 i j = 0) ∧ D * x.1 - x.1 * D - x.2 = W := by
+  obtain ⟨M, ⟨hM₀, hM⟩, huniq⟩ := existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock hD h W
+  refine ⟨(M, D * M - M * D - W), ⟨⟨hM₀, fun i j hij ↦ ?_⟩, by simp⟩, ?_⟩
+  · simp [hM i j hij]
+  · rintro ⟨M', N'⟩ ⟨⟨hM'₀, hN'⟩, hW⟩
+    dsimp only at hM'₀ hN' hW
+    obtain rfl : M' = M := huniq M' ⟨hM'₀, fun i j hij ↦ by
+      rw [← hW]
+      simp [hN' i j hij]⟩
+    simp [← hW]
 
 end Blocks
 

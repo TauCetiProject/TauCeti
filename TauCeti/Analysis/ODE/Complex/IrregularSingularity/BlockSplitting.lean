@@ -9,9 +9,9 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.RingTheory.Derivation.Matrix
 import TauCeti.Data.Nat.Recursion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
-import TauCeti.RingTheory.Derivation.Matrix
 import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
@@ -50,6 +50,8 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
   when `A = B`.
 * `TauCeti.IsFormalGauge.mul`, `TauCeti.IsFormalGauge.inv`: gauge transformations compose, and
   the inverse of an invertible one is a gauge transformation in the opposite direction.
+* `TauCeti.isFormalGauge_iff_matrixGauge`: for an invertible `T`, the homological equation is the
+  gauge action `Derivation.matrixGauge` along the derivation `X^(r+1) d⁄dX`.
 * `TauCeti.isFormalGauge_iff_coeff`: the homological equation coefficient by coefficient.
 * `TauCeti.existsUnique_formalBlockSplitting`: the formal block splitting, over any commutative
   ring, for `r ≥ 1`.
@@ -118,20 +120,24 @@ theorem IsFormalGauge.mul (hT : IsFormalGauge r A B T) (hU : IsFormalGauge r B C
       simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
       abel
 
+/-- For an invertible `g`, the homological equation `X^(r+1) g′ = A g - g B` says that the gauge
+action `Derivation.matrixGauge` of `g` along the derivation `X^(r+1) d⁄dX` carries `-B` to `-A`. -/
+theorem isFormalGauge_iff_matrixGauge [DecidableEq ι] {g : GL ι R⟦X⟧} :
+    IsFormalGauge r A B g ↔
+      ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)).matrixGauge g (-B) = -A := by
+  have hmap : (g : Matrix ι ι R⟦X⟧).map ⇑((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) =
+      (X ^ (r + 1) : R⟦X⟧) • (g : Matrix ι ι R⟦X⟧).map d⁄dX := by
+    ext i j
+    rw [map_apply, FunLike.coe_smul, Pi.smul_apply, Matrix.smul_apply, map_apply]
+  rw [Derivation.matrixGauge_eq_iff, hmap, isFormalGauge_iff, Matrix.mul_neg, Matrix.neg_mul,
+    sub_neg_eq_add, neg_add_eq_sub]
+
 /-- The inverse of an invertible gauge transformation from `B` to `A` is a gauge transformation
 from `A` to `B`. -/
 theorem IsFormalGauge.inv [DecidableEq ι] {g : GL ι R⟦X⟧} (hg : IsFormalGauge r A B g) :
-    IsFormalGauge r B A ↑g⁻¹ := by
-  -- Differentiate `g⁻¹`, then substitute the homological equation of `g`.
-  rw [isFormalGauge_iff]
-  calc
-    _ = -↑g⁻¹ * ((X ^ (r + 1) : R⟦X⟧) • (g : Matrix ι ι R⟦X⟧).map d⁄dX) * ↑g⁻¹ := by
-      rw [Derivation.map_matrix_inv, Matrix.mul_smul, Matrix.smul_mul]
-    _ = B * ↑g⁻¹ - ↑g⁻¹ * A := by
-      rw [isFormalGauge_iff.1 hg]
-      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc, Units.mul_inv,
-        Units.inv_mul_cancel_left, Matrix.mul_one, Matrix.neg_mul]
-      abel
+    IsFormalGauge r B A ↑g⁻¹ :=
+  isFormalGauge_iff_matrixGauge.2
+    ((Derivation.matrixGauge_inv_eq_iff _).2 (isFormalGauge_iff_matrixGauge.1 hg))
 
 /-- **The homological equation coefficient by coefficient.** `T` is a gauge transformation from
 `B` to `A` exactly when, for every `k`, `(k - r) T_{k-r}` (read as `0` for `k ≤ r`) is the
@@ -155,24 +161,6 @@ end Gauge
 section BlockSplitting
 
 variable [DecidableEq ι] {κ : Type*} {p : ι → κ}
-
-/-- The homological equation of order `k ≥ 1`, `D T_k - T_k D - B_k = W`, has exactly one solution
-with `T_k` block-off-diagonal and `B_k` block diagonal. -/
-private theorem existsUnique_offBlock_blockDiagonal [DecidableEq κ] {D : Matrix ι ι R}
-    (hD : ∀ i j, p i ≠ p j → D i j = 0)
-    (h : Pairwise fun a b ↦ IsCoprime (D.toSquareBlock p a).charpoly (D.toSquareBlock p b).charpoly)
-    (W : Matrix ι ι R) :
-    ∃! x : Matrix ι ι R × Matrix ι ι R, ((∀ i j, p i = p j → x.1 i j = 0) ∧
-      ∀ i j, p i ≠ p j → x.2 i j = 0) ∧ D * x.1 - x.1 * D - x.2 = W := by
-  obtain ⟨M, ⟨hM₀, hM⟩, huniq⟩ := existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock hD h W
-  refine ⟨(M, D * M - M * D - W), ⟨⟨hM₀, fun i j hij ↦ ?_⟩, by simp⟩, ?_⟩
-  · simp [hM i j hij]
-  · rintro ⟨M', N'⟩ ⟨⟨hM'₀, hN'⟩, hW⟩
-    dsimp only at hM'₀ hN' hW
-    obtain rfl : M' = M := huniq M' ⟨hM'₀, fun i j hij ↦ by
-      rw [← hW]
-      simp [hN' i j hij]⟩
-    simp [← hW]
 
 /-- The coefficient of order `k` of `X^(r+1) T′`, for the coefficient matrices `(s k).1` of `T`. -/
 private def gaugeLHS (r : ℕ) (s : ℕ → Matrix ι ι R × Matrix ι ι R) (k : ℕ) : Matrix ι ι R :=
@@ -279,7 +267,7 @@ private theorem existsUnique_splittingStep [DecidableEq κ] {r : ℕ} (hr : r �
         eq_comm (a := gaugeLHS r s k)]
     simp only [hstep]
     rw [hA₀]
-    exact existsUnique_offBlock_blockDiagonal
+    exact existsUnique_mul_sub_mul_sub_eq_of_isCoprime_toBlock
       (fun i j hij ↦ by rw [map_apply]; exact hblock i j hij) hspec _
 
 /-- **Formal block splitting.** Over a commutative ring `R`, let `r ≥ 1` and let `A` be a square
@@ -313,7 +301,7 @@ theorem existsUnique_formalBlockSplitting [DecidableEq κ] {r : ℕ} (hr : r ≠
     rw [← and_assoc, ← and_assoc, isFormalGauge_iff_coeff]
     refine and_congr (and_congr ⟨fun ⟨h₀, h₁⟩ k ↦ ?_, fun h ↦ ⟨?_, fun i j hij n hn ↦ ?_⟩⟩
       ⟨fun h k i j hij ↦ by simp [e, h i j hij], fun h i j hij ↦ ext fun k ↦ by
-        simpa [e] using h k i j hij⟩) Iff.rfl
+        simpa [e] using h k i j hij⟩) ?_
     · split_ifs with hk
       · subst hk
         simpa [e, coeff_zero_eq_constantCoeff] using h₀
@@ -322,6 +310,8 @@ theorem existsUnique_formalBlockSplitting [DecidableEq κ] {r : ℕ} (hr : r ≠
     · have := h n
       simp only [hn, ↓reduceIte] at this
       exact this i j hij
+    · -- The homological equation of order `k` in `SplittingStep`, unfolded.
+      simp only [gaugeLHS, gaugeRHS, e]
   refine (existsUnique_congr hiff).2
     ((he.existsUnique_iff (p := fun s ↦ ∀ k, SplittingStep r A p k s (s k))).1 ?_)
   exact Nat.existsUnique_forall_of_existsUnique _ (fun k f g x ↦ splittingStep_congr x)
