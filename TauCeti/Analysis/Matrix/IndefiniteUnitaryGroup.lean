@@ -24,6 +24,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -53,7 +54,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
   a unitary matrix and taking adjoints preserve the operator norm. As `1 ≤ ‖g‖ * ‖g⁻¹‖`, every such
   `g` has operator norm at least `1` when the size is positive.
 * The block-diagonal embedding of `U(p) × U(q)` in `U(p, q)` is continuous, so over `ℝ` or `ℂ`
-  its image is compact, being the continuous image of a product of compact unitary groups.
+  its image is compact, being the continuous image of a product of compact unitary groups. The
+  centre of `U(p, q)`, the group of unit scalars, lies in this image and is closed, so it is
+  compact too.
 
 ## Main results
 
@@ -82,6 +85,7 @@ that use the topology or the order of `ℝ` and `ℂ`.
   of `U(p) × U(q)` is continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
   subgroup `U(p) × U(q)` is compact.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_center`: the centre of `U(p, q)` is compact.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
@@ -408,6 +412,19 @@ theorem isCompact_range_fromBlocksHom {𝕜 : Type*} [RCLike 𝕜] :
     IsCompact ((fromBlocksHom p q 𝕜).range : Set (indefiniteUnitaryGroup p q 𝕜)) := by
   rw [MonoidHom.coe_range]
   exact isCompact_range continuous_fromBlocksHom
+
+/-- **The centre of `U(p, q)` is compact** over `ℝ` or `ℂ`: it is the image of the compact group of
+unit scalars. -/
+theorem isCompact_center {𝕜 : Type*} [RCLike 𝕜] :
+    IsCompact (Subgroup.center (indefiniteUnitaryGroup p q 𝕜) :
+      Set (indefiniteUnitaryGroup p q 𝕜)) := by
+  refine isCompact_range_fromBlocksHom.of_isClosed_subset Subgroup.isClosed_center fun g hg ↦ ?_
+  rw [SetLike.mem_coe] at hg
+  rw [center_eq_range_scalarHom] at hg
+  obtain ⟨u, rfl⟩ := hg
+  rw [SetLike.mem_coe, mem_range_fromBlocksHom_iff]
+  ext i j
+  simp [Matrix.toBlocks₂₁]
 
 /-- `U(p, q)` over `ℝ` or `ℂ` is locally compact, being a closed subset of the matrices
 (`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
