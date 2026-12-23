@@ -333,8 +333,9 @@ theorem exists_isWanderingOpen [TautSpace X] (hX : IsLocallySpectralSpace X)
   · exact hUd _ (inter_subset_left.trans interior_subset) n hnN hn
   · exact (hN n hnN).mono (image_mono inter_subset_right) inter_subset_right
 
-/-- If the generalizations of each moved point form a chain, the non-wandering set of a homeomorphism
-of a taut locally spectral space that is contracting to its fixed points is the fixed locus. -/
+/-- If the generalizations of each moved point form a chain, the non-wandering set of a
+homeomorphism of a taut locally spectral space that is contracting to its fixed points is the fixed
+locus. -/
 theorem nonwanderingSet_eq_fixedPoints [TautSpace X] (hX : IsLocallySpectralSpace X)
     (hchain : ∀ x ∉ fixedPoints γ, IsChain (· ⤳ ·) {y | y ⤳ x}) :
     nonwanderingSet γ = fixedPoints γ :=
