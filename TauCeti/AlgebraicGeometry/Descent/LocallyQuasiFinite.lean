@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 
@@ -33,7 +32,7 @@ locally quasi-finite when its affine opens are finite, and finiteness descends a
 extension, which is surjective, flat and quasi-compact. The fibres of `f` at points
 outside the image of `p` are empty.
 
-Locally quasi-finite morphisms also descend along flat, universally open surjections of the source
+Locally quasi-finite morphisms also descend along flat open surjections of the source
 (`AlgebraicGeometry.LocallyQuasiFinite.of_comp_surjective`), since the fibres of an algebra embed
 into those of a faithfully flat extension. Neither condition can be omitted over a field `k`. The
 surjection `Spec k ⟶ Spec A` onto the spectrum of an infinite-dimensional local `k`-algebra with
@@ -104,19 +103,19 @@ instance LocallyQuasiFinite.descendsAlong_surjective :
     have := hfst
     .of_isPullback_of_surjective h.flip
 
-/-- **Local quasi-finiteness descends along flat, universally open surjections of the source**, for
-instance along étale surjections. The cover `u` need not be quasi-compact. -/
+/-- **Local quasi-finiteness descends along flat open surjections of the source**, for instance
+along étale surjections. The cover `u` need not be quasi-compact. -/
 theorem LocallyQuasiFinite.of_comp_surjective {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X ⟶ S)
-    [Flat u] [UniversallyOpen u] [Surjective u] [LocallyQuasiFinite (u ≫ f)] :
+    (hu : IsOpenMap u) [Flat u] [Surjective u] [LocallyQuasiFinite (u ≫ f)] :
     LocallyQuasiFinite f := by
   -- Instance search does not find these through `HasRingHomProperty`.
   have : IsZariskiLocalAtSource @Flat.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
   have : IsZariskiLocalAtTarget @Flat.{u} := HasRingHomProperty.instIsZariskiLocalAtTarget _
-  have : IsZariskiLocalAtSource (@Flat.{u} ⊓ @UniversallyOpen.{u}) := IsLocalAtSource.inf _ _
-  have : IsZariskiLocalAtTarget (@Flat.{u} ⊓ @UniversallyOpen.{u}) := IsLocalAtTarget.inf _ _
+  have : IsZariskiLocalAtSource (@Flat.{u} ⊓ topologically IsOpenMap) := IsLocalAtSource.inf _ _
+  have : IsZariskiLocalAtTarget (@Flat.{u} ⊓ topologically IsOpenMap) := IsLocalAtTarget.inf _ _
   refine HasRingHomProperty.of_comp_surjective_of_faithfullyFlat (P := @LocallyQuasiFinite)
-    (W := @Flat ⊓ @UniversallyOpen) (fun _ _ f ⟨_, (_ : UniversallyOpen f)⟩ ↦ f.isOpenMap)
-    inf_le_left (fun {R A B} _ _ _ _ _ _ _ _ _ h ↦ ?_) u f ⟨‹_›, ‹_›⟩ ‹_›
+    (W := @Flat ⊓ topologically IsOpenMap) (fun _ _ _ h ↦ h.2) inf_le_left
+    (fun {R A B} _ _ _ _ _ _ _ _ _ h ↦ ?_) u f ⟨‹_›, hu⟩ ‹_›
   rw [RingHom.quasiFinite_algebraMap] at h ⊢
   exact .of_faithfullyFlat B
 

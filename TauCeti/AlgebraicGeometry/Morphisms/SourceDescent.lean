@@ -18,11 +18,11 @@ import Mathlib.Tactic.Algebraize
 
 Let `P` be a property of morphisms of schemes defined by a property `Q` of ring homomorphisms
 (`AlgebraicGeometry.HasRingHomProperty P Q`), and let `W` be a class of open morphisms, Zariski
-local on the source and on the target, for instance the smooth morphisms, or the flat and
-universally open ones. Suppose that `Q φ` follows from `Q (ψ ∘ φ)` whenever `Spec.map ψ` is a
-surjection in `W`. Then `P f` follows from `P (u ≫ f)` for every surjection `u : X' ⟶ X` in `W` and
-every `f : X ⟶ S` (`AlgebraicGeometry.HasRingHomProperty.of_comp_surjective`). No quasi-compactness
-is asked of the cover `u`.
+local on the source and on the target, for instance the smooth morphisms, or the flat and open ones.
+Suppose that `Q φ` follows from `Q (ψ ∘ φ)` whenever `Spec.map ψ` is a surjection in `W`. Then
+`P f` follows from `P (u ≫ f)` for every surjection `u : X' ⟶ X` in `W` and every `f : X ⟶ S`
+(`AlgebraicGeometry.HasRingHomProperty.of_comp_surjective`). No quasi-compactness is asked of the
+cover `u`.
 
 Since `P` is local on the base and on the source, `X = Spec A` and `S = Spec R` may be taken affine.
 As `u` is open and `Spec A` is quasi-compact, finitely many affine opens of `X'` already cover `X`,

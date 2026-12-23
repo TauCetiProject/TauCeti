@@ -618,14 +618,14 @@ instance LocallyOfFiniteType.respectsRight_isOpenImmersion :
   Respects.toRespectsRight
 
 /-- Being locally quasi-finite is local at the source for the étale precoverage: it descends along
-flat, universally open surjections of the source, such as étale surjections. -/
+flat open surjections of the source, such as étale surjections. -/
 instance LocallyQuasiFinite.isLocalAtSource_etalePrecoverage :
     IsLocalAtSource @LocallyQuasiFinite.{u} Scheme.etalePrecoverage :=
   let L : MorphismProperty Scheme.{u} := @LocallyQuasiFinite
   have : IsZariskiLocalAtSource L := HasRingHomProperty.instIsZariskiLocalAtSource
   have : L.HasOfPrecompProperty (@Surjective ⊓ @Etale) :=
     ⟨fun g f ⟨_, (_ : Etale g)⟩ (_ : LocallyQuasiFinite (g ≫ f)) ↦
-      LocallyQuasiFinite.of_comp_surjective g f⟩
+      LocallyQuasiFinite.of_comp_surjective g f g.isOpenMap⟩
   isLocalAtSource_etalePrecoverage_of_comp_surjective L fun _ _ f (_ : Etale f) ↦ inferInstance
 
 /-- Being locally quasi-finite is local at the target for the étale precoverage: it descends along
