@@ -95,42 +95,73 @@ private theorem isBaseChange_toTildeStalk : IsBaseChange (specStalk p) (toTildeS
 
 /-! ### The stalks of `i^* M~` -/
 
-/-- The stalk of `i^* M~` is the base change of the stalk `M_𝔭` of `M~` along the stalk map of `i`,
-and `M_𝔭` is the base change of `M` along `A → A_𝔭`. -/
-private theorem exists_stalkEquiv :
-    ∃ e : (ofSpf A).presheaf.stalk p ⊗[A] M ≃ₗ[(ofSpf A).presheaf.stalk p]
-      (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M),
-      ∀ m : M, e (1 ⊗ₜ m) =
-        SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial (toGlobalSections M m) := by
-  let φ := toRingCatSheafHom (ofSpfToSpec A)
-  let G := tildeFormal M
-  let O := (ofSpf A).presheaf.stalk p
-  let T := (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)
-  let : Algebra (specStalk p) O := TauCeti.SheafOfModules.stalkAlgebra φ p
-  let : Module (specStalk p) T := TauCeti.SheafOfModules.pullbackStalkModule φ G p
-  have : IsScalarTower (specStalk p) O T := TauCeti.SheafOfModules.pullbackStalk_isScalarTower φ G p
-  have : IsScalarTower A (specStalk p) O := .of_algebraMap_eq fun a ↦
-    (RingHom.congr_fun (algebraMap_stalk_ofSpf p) a).trans
-      ((stalkMap_ofSpfToSpec_toStalk p a).symm.trans
-        (ConcreteCategory.congr_hom (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p) _).symm)
-  let : Module A T := Module.compHom _ (algebraMap A O)
-  have : IsScalarTower A O T := .of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsScalarTower A (specStalk p) T := .to₁₂₄ A (specStalk p) O T
-  let g : tildeStalk p M →ₗ[specStalk p] T := TauCeti.SheafOfModules.toPullbackStalk φ G p
-  have hg : IsBaseChange O g := TauCeti.SheafOfModules.pullbackStalk_isBaseChange φ G p
-  have h := (isBaseChange_toTildeStalk p M).comp hg
-  refine ⟨h.equiv, fun m ↦ (h.equiv_tmul _ _).trans ((one_smul _ _).trans ?_)⟩
-  refine (congrArg g (tilde.toStalk_apply (R := .of A) M _ m)).trans
-    ((TauCeti.SheafOfModules.toPullbackStalk_germ φ G p ⊤ trivial _).trans ?_)
+/-- The stalk of `𝒪_{Spf A}` at `𝔭`. -/
+private abbrev spfStalk : Type u := (ofSpf A).presheaf.stalk p
+
+/-- The stalk of `i^* M~` at `𝔭`. -/
+private abbrev pullbackTildeStalk : Type u :=
+  (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M)
+
+private noncomputable instance algebraSpecStalkSpfStalk : Algebra (specStalk p) (spfStalk p) :=
+  TauCeti.SheafOfModules.stalkAlgebra (toRingCatSheafHom (ofSpfToSpec A)) p
+
+private instance isScalarTower_spfStalk : IsScalarTower A (specStalk p) (spfStalk p) :=
+  .of_algebraMap_eq fun a ↦ (RingHom.congr_fun (algebraMap_stalk_ofSpf p) a).trans
+    ((stalkMap_ofSpfToSpec_toStalk p a).symm.trans
+      (ConcreteCategory.congr_hom (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p) _).symm)
+
+private noncomputable instance moduleSpecStalkPullbackTildeStalk :
+    Module (specStalk p) (pullbackTildeStalk p M) :=
+  TauCeti.SheafOfModules.pullbackStalkModule (toRingCatSheafHom (ofSpfToSpec A)) (tildeFormal M) p
+
+private instance isScalarTower_specStalk_pullbackTildeStalk :
+    IsScalarTower (specStalk p) (spfStalk p) (pullbackTildeStalk p M) :=
+  TauCeti.SheafOfModules.pullbackStalk_isScalarTower (toRingCatSheafHom (ofSpfToSpec A))
+    (tildeFormal M) p
+
+private noncomputable instance modulePullbackTildeStalk : Module A (pullbackTildeStalk p M) :=
+  Module.compHom _ (algebraMap A (spfStalk p))
+
+private instance isScalarTower_pullbackTildeStalk :
+    IsScalarTower A (spfStalk p) (pullbackTildeStalk p M) :=
+  .of_algebraMap_smul fun _ _ ↦ rfl
+
+private instance isScalarTower_specStalk_pullbackTildeStalk' :
+    IsScalarTower A (specStalk p) (pullbackTildeStalk p M) :=
+  .to₁₂₄ A (specStalk p) (spfStalk p) (pullbackTildeStalk p M)
+
+/-- The map `(M~)_{i(𝔭)} → (i^* M~)_𝔭` of stalks given by inverse image of sections. -/
+private noncomputable def tildeStalkToPullbackTildeStalk :
+    tildeStalk p M →ₗ[specStalk p] pullbackTildeStalk p M :=
+  TauCeti.SheafOfModules.toPullbackStalk (toRingCatSheafHom (ofSpfToSpec A)) (tildeFormal M) p
+
+/-- The canonical map `M → (i^* M~)_𝔭`. -/
+private noncomputable def toPullbackTildeStalk : M →ₗ[A] pullbackTildeStalk p M :=
+  (tildeStalkToPullbackTildeStalk p M).restrictScalars A ∘ₗ toTildeStalk p M
+
+/-- The canonical map `M → (i^* M~)_𝔭` takes the germ of the global section given by `m`. -/
+private theorem toPullbackTildeStalk_apply (m : M) : toPullbackTildeStalk p M m =
+    SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial (toGlobalSections M m) := by
+  refine (congrArg (tildeStalkToPullbackTildeStalk p M)
+    (tilde.toStalk_apply (R := .of A) M _ m)).trans
+      ((TauCeti.SheafOfModules.toPullbackStalk_germ (toRingCatSheafHom (ofSpfToSpec A))
+        (tildeFormal M) p ⊤ trivial _).trans ?_)
   rw [toGlobalSections_apply, unitApp_apply]
   exact (SheafOfModules.germ_apply _ _ _).symm
+
+/-- The stalk of `i^* M~` is the base change of the stalk `M_𝔭` of `M~` along the stalk map of `i`,
+and `M_𝔭` is the base change of `M` along `A → A_𝔭`. -/
+private theorem isBaseChange_toPullbackTildeStalk :
+    IsBaseChange (spfStalk p) (toPullbackTildeStalk p M) :=
+  (isBaseChange_toTildeStalk p M).comp (TauCeti.SheafOfModules.pullbackStalk_isBaseChange
+    (toRingCatSheafHom (ofSpfToSpec A)) (tildeFormal M) p)
 
 /-- **The stalks of `M^Δ`.** The stalk of `i^* M~` at an open prime `𝔭` is `𝒪_{Spf A, 𝔭} ⊗_A M`; the
 isomorphism sends `r ⊗ m` to `r` times the germ of the global section given by `m`. -/
 noncomputable def stalkEquiv :
     (ofSpf A).presheaf.stalk p ⊗[A] M ≃ₗ[(ofSpf A).presheaf.stalk p]
       (Modules.stalkFunctor (ofSpf A) p).obj ((pullbackTilde A).obj M) :=
-  (exists_stalkEquiv p M).choose
+  (isBaseChange_toPullbackTildeStalk p M).equiv
 
 /-- The isomorphism `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭` sends `r ⊗ m` to `r` times the germ of the
 global section given by `m`. -/
@@ -138,9 +169,9 @@ global section given by `m`. -/
 theorem stalkEquiv_tmul (r : (ofSpf A).presheaf.stalk p) (m : M) :
     stalkEquiv p M (r ⊗ₜ m) =
       r • SheafOfModules.germ ((pullbackTilde A).obj M) (U := ⊤) trivial
-        (toGlobalSections M m) := by
-  rw [← (exists_stalkEquiv p M).choose_spec m, ← stalkEquiv, ← map_smul, smul_tmul', smul_eq_mul,
-    mul_one]
+        (toGlobalSections M m) :=
+  ((isBaseChange_toPullbackTildeStalk p M).equiv_tmul r m).trans
+    (congrArg (r • ·) (toPullbackTildeStalk_apply p M m))
 
 /-- The inverse of `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭` sends the germ of the global section given by
 `m` to `1 ⊗ m`. -/

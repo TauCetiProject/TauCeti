@@ -121,6 +121,22 @@ theorem isIso_unit_app_of_pow_le_annihilator {n : ℕ}
       ⟨⟨y, (mem_carrier_iff_le (IsAdicRing.ideal_spec A).2.1).mpr h⟩, ofSpfToSpec_base_apply _⟩
     exact ⟨fun _ _ _ ↦ h2.elim _ _, fun t ↦ ⟨0, h1.elim _ _⟩⟩
 
+/-- If a power of `I` annihilates `M`, then `Γ(U, M~) → Γ(i⁻¹ U, i^* M~)` is bijective for every
+open `U` of `Spec A`, since `M~ ⟶ i_* i^* M~` is an isomorphism. -/
+theorem bijective_unitApp_of_pow_le_annihilator {n : ℕ}
+    (hM : IsAdicRing.ideal A ^ n ≤ Module.annihilator A M) (U : (Spec (.of A)).Opens) :
+    Function.Bijective (unitApp M U) := by
+  let S := Modules.sectionsFunctor (Spec (.of A)).toFormalScheme U
+  let η := (SheafOfModules.pullbackPushforwardAdjunction
+    (toRingCatSheafHom (ofSpfToSpec A))).unit.app
+      ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M))
+  have : IsIso η := isIso_unit_app_of_pow_le_annihilator M hM
+  have h := (ConcreteCategory.isIso_iff_bijective _).mp (Functor.map_isIso S η)
+  rw [show ⇑(S.map η) = _ from funext (SheafOfModules.openSectionsFunctor_map_apply η)] at h
+  rw [show ⇑(unitApp M U) = _ from funext (unitApp_apply M U)]
+  -- sections of `i_* i^* M~` over `U` are by definition sections of `i^* M~` over `i⁻¹ U`
+  exact h
+
 variable (f : A)
 
 /-- The canonical `A`-linear map `M → Γ(D(f), i^* M~)`: the map `M → Γ(Spf A, i^* M~)` followed by
@@ -151,7 +167,8 @@ opens. -/
 theorem res_toBasicOpenSections {f g : A} (h : basicOpen g ≤ basicOpen f) (m : M) :
     SheafOfModules.res ((pullbackTilde A).obj M) (U := basicOpen g) (V := basicOpen f) h
         (toBasicOpenSections M f m) = toBasicOpenSections M g m :=
-  SheafOfModules.res_res _ _ _ _
+  (congrArg (SheafOfModules.res _ h) (toBasicOpenSections_apply M f m)).trans
+    ((SheafOfModules.res_res _ h le_top _).trans (toBasicOpenSections_apply M g m).symm)
 
 /-- The restriction maps `basicOpenRes` are compatible with the canonical maps
 `M → Γ(D(f), i^* M~)`. -/
@@ -175,8 +192,10 @@ theorem basicOpenSectionsFunctor_map_toBasicOpenSections {M N : ModuleCat.{u} A}
     (m : M) : (basicOpenSectionsFunctor A f).map ((pullbackTilde A).map g)
       (toBasicOpenSections M f m) = toBasicOpenSections N f (g m) :=
   (basicOpenSectionsFunctor_map_apply _ f _).trans
-    ((SheafOfModules.openSectionsFunctor_map_res _ _ _).trans
-      (congrArg (SheafOfModules.res _ _) (sectionsFunctor_map_toGlobalSections g m)))
+    ((congrArg _ (toBasicOpenSections_apply M f m)).trans
+      ((SheafOfModules.openSectionsFunctor_map_res _ _ _).trans
+        ((congrArg (SheafOfModules.res _ _) (sectionsFunctor_map_toGlobalSections g m)).trans
+          (toBasicOpenSections_apply N f (g m)).symm)))
 
 /-- The canonical `A_{f}`-linear map `A_{f} ⊗_A M → Γ(D(f), i^* M~)`, for any `A`-module `M`. -/
 noncomputable def basicOpenComparison :
@@ -242,20 +261,8 @@ theorem isLocalizedModule_toBasicOpenSections_of_pow_le_annihilator {n : ℕ}
           ((ConcreteCategory.congr_hom (algebraMap_comp_basicOpenSectionsIso_inv f) a).trans
             (ConcreteCategory.congr_hom ((ofSpf A).presheaf.map_comp _ _) _)) _).symm.trans
               (algebraMap_smul _ a _) }
-  have hψ : Function.Bijective ψ := by
-    let η := (SheafOfModules.pullbackPushforwardAdjunction
-      (toRingCatSheafHom (ofSpfToSpec A))).unit.app
-        ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M))
-    have : IsIso η := isIso_unit_app_of_pow_le_annihilator M hM
-    have h1 : Function.Bijective (unitApp M D) := by
-      have h := (ConcreteCategory.isIso_iff_bijective _).mp
-        (Functor.map_isIso (Modules.sectionsFunctor (Spec (.of A)).toFormalScheme D) η)
-      rw [show ⇑((Modules.sectionsFunctor (Spec (.of A)).toFormalScheme D).map η) = _ from
-        funext (SheafOfModules.openSectionsFunctor_map_apply η)] at h
-      rw [show ⇑(unitApp M D) = _ from funext (unitApp_apply M D)]
-      -- sections of `i_* i^* M~` over `D` are by definition sections of `i^* M~` over `i⁻¹ D`
-      exact h
-    exact (SheafOfModules.bijective_res _ hD.le hD.ge).comp h1
+  have hψ : Function.Bijective ψ := (SheafOfModules.bijective_res _ hD.le hD.ge).comp
+    (bijective_unitApp_of_pow_le_annihilator M hM D)
   have hl : toBasicOpenSections M f = ψ ∘ₗ (tilde.toOpen (R := .of A) M D).hom := by
     refine LinearMap.ext fun m ↦ ?_
     -- the section of `M~` over `D(f)` given by `m` is the restriction of the global one
@@ -317,14 +324,6 @@ theorem bijective_basicOpenComparison_of_pow_le_annihilator {n : ℕ}
   (bijective_basicOpenComparison_iff M f).mpr
     (isBaseChange_toBasicOpenSections_of_pow_le_annihilator M f hM)
 
-/-- Morphisms of `𝒪`-modules commute with taking germs of sections over `D(f)`. -/
-private theorem germ_basicOpenSectionsFunctor_map {F G : (ofSpf A).Modules} (φ : F ⟶ G)
-    {p : carrier A} (hp : p ∈ basicOpen f) (s : (basicOpenSectionsFunctor A f).obj F) :
-    G.germ hp ((basicOpenSectionsFunctor A f).map φ s) =
-      (Modules.stalkFunctor (ofSpf A) p).map φ (F.germ hp s) :=
-  (congrArg (G.germ hp) (basicOpenSectionsFunctor_map_apply φ f s)).trans
-    (SheafOfModules.stalkFunctor_map_germ φ hp s).symm
-
 /-- A section of `M^Δ` over `D(f)` is zero if its images in the sections of `(M ⧸ Iⁿ M)^Δ` are. -/
 private theorem eq_zero_of_forall_map [IsNoetherianRing A] [Module.Finite A M]
     (s : (basicOpenSectionsFunctor A f).obj ((pullbackTilde A).obj M))
@@ -332,7 +331,7 @@ private theorem eq_zero_of_forall_map [IsNoetherianRing A] [Module.Finite A M]
       (ModuleCat.ofHom (IsAdicRing.ideal A ^ n • ⊤ : Submodule A M).mkQ)) s = 0) : s = 0 := by
   refine SheafOfModules.eq_zero_of_forall_germ_eq_zero s fun p hp ↦
     eq_zero_of_forall_stalkFunctor_map_eq_zero p M _ fun n ↦ ?_
-  exact (germ_basicOpenSectionsFunctor_map f _ hp s).symm.trans
+  exact (germ_basicOpenSectionsFunctor_map _ f hp s).symm.trans
     ((congrArg (SheafOfModules.germ _ hp) (hs n)).trans (map_zero _))
 
 /-- The comparison map for `M ⧸ Iⁿ M` is bijective: this module is killed by `Iⁿ`. -/
@@ -435,7 +434,7 @@ private theorem exists_finite_submodule_map_mkQ_eq_zero
       (hN : SheafOfModules.germ ((pullbackTilde A).obj (.of A (M ⧸ N))) hq (σ N) = 0) :
       SheafOfModules.germ ((pullbackTilde A).obj (.of A (M ⧸ N'))) hq (σ N') = 0 := by
     rw [show σ N' = _ from map_mkQ_of_le M f h s]
-    exact (germ_basicOpenSectionsFunctor_map f _ hq (σ N)).trans
+    exact (germ_basicOpenSectionsFunctor_map _ f hq (σ N)).trans
       ((congrArg _ hN).trans (map_zero ((Modules.stalkFunctor (ofSpf A) q).map _).hom))
   suffices P (basicOpen f) by
     obtain ⟨N, hN, h⟩ := this
@@ -455,7 +454,7 @@ private theorem exists_finite_submodule_map_mkQ_eq_zero
     have h0 : N.mkQ.lTensor _ (N.subtype.lTensor ((ofSpf A).presheaf.stalk p) t') = 0 :=
       LinearMap.mem_ker.mp ((lTensor_mkQ _ N).ge ⟨t', rfl⟩)
     have hz : SheafOfModules.germ ((pullbackTilde A).obj (.of A (M ⧸ N))) hp (σ N) = 0 :=
-      (germ_basicOpenSectionsFunctor_map f _ hp s).trans ((congrArg _ ht.symm).trans
+      (germ_basicOpenSectionsFunctor_map _ f hp s).trans ((congrArg _ ht.symm).trans
         ((stalkEquiv_naturality p (ModuleCat.ofHom N.mkQ) _).trans
           ((congrArg (stalkEquiv p _) h0).trans (map_zero _))))
     obtain ⟨(W : Opens (ofSpf A).toTopCat), hW, hpW, hres⟩ :=

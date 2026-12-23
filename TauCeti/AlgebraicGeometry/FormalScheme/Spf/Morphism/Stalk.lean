@@ -232,7 +232,8 @@ theorem ker_stalkMap_map_quotientMk (q : carrier (A ⧸ 𝔞)) :
   · -- write `s` as the germ of `w ∈ A_{a}`; `w` restricts into `𝔞 A_{a c}` for some `c ∉ 𝔭`
     obtain ⟨a, ha, w, rfl⟩ := exists_germ_eq p s
     obtain ⟨c, hc, hr⟩ := exists_restrict_mem_map_of_germAway_eq_zero 𝔞 q (hp.mp ha) w
-      ((map_stalkMap_germ _ hmk q a (hp.mp ha) w).symm.trans (RingHom.mem_ker.mp hs))
+      ((germAway_apply q _ _).trans
+        ((map_stalkMap_germ _ hmk q a (hp.mp ha) w).symm.trans (RingHom.mem_ker.mp hs)))
     have hac : a * c ∉ (p : PrimeSpectrum A).asIdeal :=
       (p : PrimeSpectrum A).asIdeal.primeCompl.mul_mem ha (hp.mpr hc)
     let e : BasicNeighbourhood p := ⟨a * c, hac⟩
@@ -247,12 +248,13 @@ theorem ker_stalkMap_map_quotientMk (q : carrier (A ⧸ 𝔞)) :
         𝔞.map ((localizationToStalk p).comp (algebraMap A _)) := by
       rw [← germAway_comp_algebraMap p e, ← Ideal.map_map]
       exact Ideal.mem_map_of_mem _ hr
-    rw [← hgerm] at hmem
+    rw [← hgerm, germAway_apply] at hmem
     exact hmem
   · -- an element of `𝔞` is the germ of a section over `D(⊥.elem)`, which maps to zero
     rw [Ideal.mem_comap, RingHom.mem_ker]
     refine (congrArg _ (RingHom.congr_fun (germAway_comp_algebraMap p ⊥) a).symm).trans <|
-      (map_stalkMap_germ _ hmk q _ (hp.mp (⊥ : BasicNeighbourhood p).notMem) _).trans ?_
+      (congrArg _ (germAway_apply p ⊥ _)).trans <|
+        (map_stalkMap_germ _ hmk q _ (hp.mp (⊥ : BasicNeighbourhood p).notMem) _).trans ?_
     rw [AdicRing.CompletedAway.map_algebraMap, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
     -- `simp` clears the section map but not the germ: the germ is taken at `q : carrier (A ⧸ 𝔞)`,
     -- a point of `Spf (A ⧸ 𝔞)` only after unfolding `Spf`, so `exact` must close this step

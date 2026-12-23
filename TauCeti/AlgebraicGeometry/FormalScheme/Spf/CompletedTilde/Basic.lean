@@ -188,6 +188,8 @@ theorem sectionsFunctor_map_unitApp {M N : ModuleCat.{u} A} (g : M ⟶ N)
     (Modules.sectionsFunctor (ofSpf A) _).map ((pullbackTilde A).map g) (unitApp M U x) =
       unitApp N U ((tilde.map (R := .of A) g).val.app (op U) x) := by
   refine (congrArg _ (unitApp_apply M U x)).trans (Eq.trans ?_ (unitApp_apply N U _).symm)
+  refine (SheafOfModules.openSectionsFunctor_map_apply ((pullbackTilde A).map g) _).trans ?_
+  rw [pullbackTilde_map]
   exact TauCeti.SheafOfModules.pullback_map_val_app_pullbackUnitApp
     (toRingCatSheafHom (ofSpfToSpec A))
     ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.map (tilde.map (R := .of A) g)) U x
@@ -250,6 +252,7 @@ theorem sectionsFunctor_map_pullbackTildeSelfIso_hom_toGlobalSections (a : A) :
   rw [hs]
   refine (congrArg _ ((toGlobalSections_apply (.of A A) a).trans
     (unitApp_apply (.of A A) ⊤ _))).trans ?_
+  refine (SheafOfModules.openSectionsFunctor_map_apply (U := ⊤) _ _).trans ?_
   -- evaluate `h` at that section; sections of `i_* 𝒪` over `⊤` are by definition those of `𝒪`
   refine (congrArg (fun k ↦ k.val.app (op ⊤) (tilde.toOpen (R := .of A) (.of A A) ⊤ a)) h).trans ?_
   exact (congrArg _ ha).trans ((SheafOfModules.unitToPushforwardObjUnit_val_app_apply φ _).trans

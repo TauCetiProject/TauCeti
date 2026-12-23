@@ -258,7 +258,7 @@ theorem algebraMap_stalk (a : A) : algebraMap A ((Spf A).presheaf.stalk p) a =
 
 /-- The germ at `𝔭` of the section of `Spf A` over `D(f)` given by an element of `A_{f}`, as a ring
 homomorphism. -/
-noncomputable abbrev germAway (f : BasicNeighbourhood p) :
+noncomputable def germAway (f : BasicNeighbourhood p) :
     CompletedAway A f.elem →+* (Spf A).presheaf.stalk p :=
   ((basicOpenSectionsIso (IsAdicRing.ideal_spec A).2.1 (IsAdicRing.ideal_spec A).1 f.elem).inv ≫
     (Spf A).presheaf.germ (basicOpen f.elem) p (mem_basicOpen.mpr f.notMem)).hom
