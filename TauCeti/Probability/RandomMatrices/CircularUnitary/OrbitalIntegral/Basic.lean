@@ -12,9 +12,10 @@ public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Instances.Matrix
 
@@ -93,7 +94,7 @@ group. -/
 theorem integrable_exp_trace_mul_unitaryGroup (A B : Matrix ι ι ℂ) :
     Integrable (fun U : unitaryGroup ι ℂ ↦ exp (A * U.val * B * star U.val).trace)
       (haarProb (unitaryGroup ι ℂ)) :=
-  (continuous_exp_trace A B).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  (continuous_exp_trace A B).integrable_of_compactSpace
 
 /-- The unitary orbital integral is symmetric in its two arguments. -/
 theorem unitaryOrbitalIntegral_comm (A B : Matrix ι ι ℂ) :
@@ -161,28 +162,24 @@ theorem continuous_unitaryOrbitalIntegral :
       fun (p : Matrix ι ι ℂ × Matrix ι ι ℂ) (U : unitaryGroup ι ℂ) ↦
         exp (p.1 * U.val * p.2 * star U.val).trace) := by
     fun_prop
-  simpa only [unitaryOrbitalIntegral_def, Measure.restrict_univ] using
-    continuous_parametric_integral_of_continuous (μ := haarProb (unitaryGroup ι ℂ)) h isCompact_univ
+  simpa only [unitaryOrbitalIntegral_def] using
+    continuous_parametric_integral_of_compactSpace (haarProb (unitaryGroup ι ℂ)) h
 
 /-- The unitary orbital integral is an entire function of the entries of the second matrix. -/
 private theorem differentiable_unitaryOrbitalIntegral_of (A : Matrix ι ι ℂ) :
     Differentiable ℂ fun z : ι → ι → ℂ ↦ unitaryOrbitalIntegral A (of z) := by
-  have hF : Continuous fun p : (ι → ι → ℂ) × unitaryGroup ι ℂ ↦
-      exp (A * p.2.val * of p.1 * star p.2.val).trace := by fun_prop
-  have h := analyticOnNhd_integral_of_dominated (V := ι → ι → ℂ) (s := Set.univ)
-    (μ := haarProb (unitaryGroup ι ℂ))
-    (F := fun z U ↦ exp (A * U.val * of z * star U.val).trace) isOpen_univ
-    (fun z _ ↦ (integrable_exp_trace_mul_unitaryGroup A (of z)).aestronglyMeasurable)
-    (fun z _ ↦ ?_) (.of_forall fun U ↦ ?_)
-  · simp only [unitaryOrbitalIntegral_def]
-    exact differentiableOn_univ.1 h.differentiableOn
-  · obtain ⟨C, hC⟩ := ((isCompact_closedBall z 1).prod
-      (isCompact_univ (X := unitaryGroup ι ℂ))).exists_bound_of_continuousOn hF.continuousOn
-    exact ⟨_, Metric.closedBall_mem_nhds z one_pos, fun _ ↦ C, integrable_const C,
-      .of_forall fun U w hw ↦ hC (w, U) ⟨hw, Set.mem_univ U⟩⟩
-  · refine Differentiable.differentiableOn (Differentiable.cexp ?_)
-    simp only [trace, diag_apply, Matrix.mul_apply, of_apply]
-    fun_prop
+  -- The exponent is the linear functional `Φ U` of `z` with coefficients the entries of `U⋆ A U`.
+  let Φ (U : unitaryGroup ι ℂ) : StrongDual ℂ (ι → ι → ℂ) :=
+    ∑ i, ∑ j, (star U.val * (A * U.val)) j i •
+      (ContinuousLinearMap.proj (R := ℂ) j ∘L ContinuousLinearMap.proj (φ := fun _ : ι ↦ ι → ℂ) i)
+  have hΦ : Continuous Φ := by fun_prop
+  have hΦ_apply (U : unitaryGroup ι ℂ) (z : ι → ι → ℂ) :
+      Φ U z = (A * U.val * of z * star U.val).trace := by
+    rw [← trace_mul_cycle (of z) (star U.val) (A * U.val), Matrix.mul_assoc]
+    simp [Φ, trace, Matrix.mul_apply (M := of z), mul_comm (z _ _)]
+  simpa only [unitaryOrbitalIntegral_def, hΦ_apply, smul_eq_mul, mul_one] using
+    differentiable_integral_cexp_apply_smul_of_hasCompactSupport
+      (μ := haarProb (unitaryGroup ι ℂ)) hΦ (integrable_const (1 : ℂ)) (.of_compactSpace _)
 
 /-- The unitary orbital integral is holomorphic in the second matrix: if the entries of `Z v` depend
 holomorphically on a parameter `v` in a complex normed space, then so does `I(A, Z v)`. -/
