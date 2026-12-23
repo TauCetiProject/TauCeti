@@ -46,6 +46,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   `BialgHom.powCocharacter_apply_eq_zero_iff` (nonzero powers have the same kernel) and the
   point formula `BialgHom.pointsHom_powCocharacter`.
 * `TauCeti.Cocharacter.conjugate` sends `g` to `l(T) · g · l(T)⁻¹` over the Laurent polynomials.
+  Characters take the same value at `g` and at its conjugate
+  (`BialgHom.conjugate_ofConv_groupLike`).
 * `TauCeti.Cocharacter.mapValue_ofPolyPoint` and `TauCeti.Cocharacter.mapValue_evalZeroPoint`:
   naturality of inclusion and evaluation.
 -/
@@ -167,6 +169,14 @@ variable (A) in
 theorem constPoint_apply (g : WithConv (H →ₐ[R] A)) :
     constPoint A g = toConv ((IsScalarTower.toAlgHom R A (LaurentPolynomial A)).comp g.ofConv) := by
   rw [constPoint, AlgHom.mapValue_apply]
+
+variable (A) in
+/-- The constant point attached to `g` takes the constant value `g h` at each function `h`. -/
+@[simp]
+theorem constPoint_ofConv_apply (g : WithConv (H →ₐ[R] A)) (h : H) :
+    (constPoint A g).ofConv h = LaurentPolynomial.C (g.ofConv h) := by
+  rw [constPoint_apply, ofConv_toConv, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
+    LaurentPolynomial.C_eq_algebraMap]
 
 variable (A) in
 /-- On a rational point, the constant-point inclusion agrees with pullback along the structure
@@ -406,6 +416,17 @@ noncomputable def conjugate (l : H →ₐc[R] LaurentPolynomial R) :
 theorem conjugate_apply (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
     conjugate A l g = genericPoint A l * constPoint A g * (genericPoint A l)⁻¹ := by
   rw [conjugate, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+
+/-- **Characters are unchanged by conjugation.** A character takes the same value at a point `g`
+and at its conjugate `l(T) · g · l(T)⁻¹`. The rule is `simp↓`, so that it applies before
+`conjugate_apply` expands the conjugate. -/
+@[simp↓]
+theorem _root_.BialgHom.conjugate_ofConv_groupLike (l : H →ₐc[R] LaurentPolynomial R)
+    (g : WithConv (H →ₐ[R] A)) (χ : GroupLike R H) :
+    (conjugate A l g).ofConv χ = LaurentPolynomial.C (g.ofConv χ) := by
+  rw [← GroupLike.val_characterValue]
+  simp only [conjugate_apply, map_mul, map_inv, mul_inv_cancel_comm]
+  simp [constPoint_apply]
 
 end HopfAlgebra
 

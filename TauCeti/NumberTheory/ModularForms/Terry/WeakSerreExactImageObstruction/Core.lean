@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import TauCeti.NumberTheory.ModularForms.Terry.WeakSerreExactImageObstruction.Polynomial
+public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 
 /-!
 # Analytic core of the exact image of the level-one Serre derivative
@@ -20,9 +21,17 @@ This contributes to `TauCetiRoadmap/ModularCovariantDifferentialEquations/README
 public section
 open Polynomial
 open Complex Real
-open scoped Manifold ModularForm
+open scoped Manifold MatrixGroups ModularForm
 namespace TauCeti.ModularForm.WeakSerre
 noncomputable section
+
+theorem weakFormCarrier_isWeakForm {k : ℤ} (f : weakFormCarrier ⊤ k) :
+    TauCeti.IsWeakForm ⊤ k f :=
+  (TauCeti.mem_weakFormCarrier_iff ⊤ k f).mp f.property
+
+theorem isWeakForm_mem_weakFormCarrier {k : ℤ} {f : UpperHalfPlane → ℂ}
+    (hf : TauCeti.IsWeakForm ⊤ k f) : f ∈ weakFormCarrier ⊤ k :=
+  (TauCeti.mem_weakFormCarrier_iff ⊤ k f).mpr hf
 /-! ### The Serre derivative on powers of the discriminant -/
 open Derivative
 theorem serreDerivative_discriminant_pow (n : ℕ) :
@@ -114,9 +123,8 @@ theorem isWeakForm_serreDerivative {k : ℤ} {f : UpperHalfPlane → ℂ}
   obtain ⟨m, F, hF⟩ := hf
   have hΓ : Subgroup.map (Matrix.SpecialLinearGroup.mapGL (R := ℤ) ℝ)
       (⊤ : Subgroup (Matrix.SpecialLinearGroup (Fin 2) ℤ)) ≤
-      (Matrix.SpecialLinearGroup.mapGL (R := ℤ) ℝ).range := by
-    rintro x ⟨y, -, rfl⟩
-    exact ⟨y, rfl⟩
+      (Matrix.SpecialLinearGroup.mapGL (R := ℤ) ℝ).range :=
+    Subgroup.map_le_range _ _
   let dF := serreDerivativeMF (k + 12 * (m : ℤ)) F hΓ
   let dF' : ModularForm (Subgroup.map (Matrix.SpecialLinearGroup.mapGL (R := ℤ) ℝ) ⊤)
       (k + 2 + 12 * (m : ℤ)) :=
@@ -143,44 +151,31 @@ theorem isWeakForm_serreDerivative {k : ℤ} {f : UpperHalfPlane → ℂ}
           (k : ℂ) (12 * m : ℂ) hfMD (CuspForm.discriminant.holo'.pow m)
       _ = _ := by rw [hΔ]; simp
   exact ⟨m, dF', hdF⟩
-/-- The complex vector space of full-group weak modular forms of integral weight `k`, represented
-as their actual functions on the upper half-plane. -/
-@[expose] def weakFormSubmodule (k : ℤ) : Submodule ℂ (UpperHalfPlane → ℂ) where
-  carrier := { f | TauCeti.IsWeakForm ⊤ k f }
-  zero_mem' := TauCeti.isWeakForm_zero
-  add_mem' := fun hf hg => hf.add hg
-  smul_mem' := fun c _ hf => hf.smul c
-/-- Full-group weak scalar forms of integral weight `k`. -/
-abbrev WeakFormSpace (k : ℤ) := weakFormSubmodule k
+private theorem isWeakForm_E₄ : TauCeti.IsWeakForm ⊤ 4 ModularForm.E₄ := by
+  let E : ModularForm ((⊤ : Subgroup SL(2, ℤ)).map
+      (Matrix.SpecialLinearGroup.mapGL ℝ)) 4 :=
+    ModularForm.E₄.restrict (Subgroup.map_le_range _ _)
+  have h := ModularFormClass.isWeakForm (Γ := ⊤) E
+  simpa only [E, ModularForm.coe_restrict] using h
 /-- Evaluating a complex polynomial at the modular invariant `j` gives a full-group weak form of
 weight zero. -/
 theorem isWeakForm_aeval_j (P : ℂ[X]) :
     TauCeti.IsWeakForm ⊤ 0 (fun τ ↦ aeval (TauCeti.ModularForm.j τ) P) := by
-  have hInv (g : Matrix.SpecialLinearGroup (Fin 2) ℤ) :
-      (fun τ ↦ aeval (TauCeti.ModularForm.j τ) P) ∣[(0 : ℤ)] g =
-        fun τ ↦ aeval (TauCeti.ModularForm.j τ) P := by
-    rw [TauCeti.ModularForm.SL_slash_zero]
-    ext τ
-    simp only [TauCeti.ModularForm.j_smul_SL2Z]
-  rw [TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction]
-  refine ⟨Polynomial.mdifferentiable_aeval_j P, fun γ _ ↦ hInv γ,
-    fun g ↦ ⟨1, by omega, ?_, ?_⟩⟩
-  · rw [hInv]
-    have hper : Function.Periodic
-        ((fun τ ↦ aeval (TauCeti.ModularForm.j τ) P) ∘ UpperHalfPlane.ofComplex) (1 : ℝ) :=
-      UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-        rw [← UpperHalfPlane.modular_T_smul]
-        simp only [TauCeti.ModularForm.j_smul_SL2Z]
-    simpa using hper
-  · rw [hInv]
-    simpa only [Nat.cast_one] using Polynomial.meromorphicAt_cuspFunction_aeval_j P
+  have hj : TauCeti.IsWeakForm ⊤ 0 TauCeti.ModularForm.j := by
+    have h := (isWeakForm_E₄.pow 3).mul (TauCeti.isWeakForm_discriminant_zpow (-1))
+    convert h using 1
+    · norm_num
+    · funext τ
+      simp [TauCeti.ModularForm.j_apply, Pi.mul_apply, div_eq_mul_inv]
+  simpa only [Polynomial.aeval_pi_apply] using hj.aeval P
 /-- The linear map sending `P` to the actual weak modular function `P(j)`. -/
-@[expose] noncomputable def polynomialInJLinearMap : ℂ[X] →ₗ[ℂ] WeakFormSpace 0 where
-  toFun P := ⟨fun τ ↦ aeval (TauCeti.ModularForm.j τ) P, isWeakForm_aeval_j P⟩
+@[expose] noncomputable def polynomialInJLinearMap : ℂ[X] →ₗ[ℂ] weakFormCarrier ⊤ 0 where
+  toFun P := ⟨fun τ ↦ aeval (TauCeti.ModularForm.j τ) P,
+    isWeakForm_mem_weakFormCarrier (isWeakForm_aeval_j P)⟩
   map_add' P Q := Subtype.ext (funext fun τ ↦ by simp)
   map_smul' c P := Subtype.ext (funext fun τ ↦ by simp)
 /-- Weakly holomorphic full-group modular functions are uniquely polynomials in `j`. -/
-@[expose] noncomputable def polynomialInJLinearEquiv : ℂ[X] ≃ₗ[ℂ] WeakFormSpace 0 :=
+@[expose] noncomputable def polynomialInJLinearEquiv : ℂ[X] ≃ₗ[ℂ] weakFormCarrier ⊤ 0 :=
   LinearEquiv.ofBijective polynomialInJLinearMap <| by
     constructor
     · intro P Q hPQ
@@ -190,33 +185,20 @@ theorem isWeakForm_aeval_j (P : ℂ[X]) :
     · intro f
       have hinv (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ) (τ : UpperHalfPlane) :
           f.val (γ • τ) = f.val τ := by
-        have h := f.property.slash_eq γ (by simp)
+        have h := (weakFormCarrier_isWeakForm f).slash_eq γ (by simp)
         rw [TauCeti.ModularForm.SL_slash_zero] at h
         exact congrFun h τ
       have hmer : MeromorphicAt (UpperHalfPlane.cuspFunction 1 f) 0 := by
         simpa only [Subgroup.strictLevel_top, SlashAction.slash_one, Nat.cast_one] using
-          f.property.meromorphicAt_cuspFunction_slash 1
+          (weakFormCarrier_isWeakForm f).meromorphicAt_cuspFunction_slash 1
       obtain ⟨P, hP⟩ := TauCeti.ModularForm.exists_aeval_j_eq (R := ℂ)
-        f.property.mdifferentiable hinv hmer (fun n _ ↦
+        (weakFormCarrier_isWeakForm f).mdifferentiable hinv hmer (fun n _ ↦
           ⟨(TauCeti.UpperHalfPlane.laurentQExpansion 1 f).coeff n, rfl⟩)
       refine ⟨P, Subtype.ext (funext fun τ ↦ ?_)⟩
       exact hP τ
 @[simp]
 theorem polynomialInJLinearEquiv_apply (P : ℂ[X]) :
     polynomialInJLinearEquiv P = fun τ ↦ aeval (TauCeti.ModularForm.j τ) P := rfl
-/- `ModularForm.E₄` is indexed by the subgroup `(mapGL ℝ).range`, whereas
-`ModularFormClass.isWeakForm` at `Γ = ⊤` asks typeclass search to recognize
-`Subgroup.map (mapGL ℝ) ⊤`.  Those groups are propositionally, but not definitionally, equal,
-so the public theorem cannot be applied directly at this target type. -/
-private theorem isWeakForm_E₄ : TauCeti.IsWeakForm ⊤ 4 ModularForm.E₄ := by
-  refine
-    { mdifferentiable := ModularFormClass.holo ModularForm.E₄
-      slash_eq := fun γ _ ↦ ?_
-      exists_isBigO_exp := fun g ↦ ?_ }
-  · rw [ModularForm.SL_slash]
-    exact SlashInvariantFormClass.slash_action_eq ModularForm.E₄ _ ⟨γ, rfl⟩
-  · exact ⟨0, (ModularFormClass.bdd_at_infty_slash ModularForm.E₄ g).trans
-      (Asymptotics.isBigO_of_le _ fun _ ↦ by simp)⟩
 private theorem exists_eq_X_mul_X_sub_C {P : ℂ[X]} {a : ℂ} (ha : a ≠ 0)
     (h0 : aeval (0 : ℂ) P = 0) (hroot : aeval a P = 0) :
     ∃ Q : ℂ[X], P = X * (X - C a) * Q := by
@@ -230,7 +212,7 @@ private theorem exists_eq_X_mul_X_sub_C {P : ℂ[X]} {a : ℂ} (ha : a ≠ 0)
   obtain ⟨Q, hQ⟩ := Polynomial.dvd_iff_isRoot.mpr hRroot
   exact ⟨Q, by rw [hR, hQ, mul_assoc]⟩
 private theorem generatorLinearMap_injective {k : ℤ} (G : UpperHalfPlane → ℂ)
-    (hG : MDiff G) (hG0 : G ≠ 0) (L : ℂ[X] →ₗ[ℂ] WeakFormSpace k)
+    (hG : MDiff G) (hG0 : G ≠ 0) (L : ℂ[X] →ₗ[ℂ] weakFormCarrier ⊤ k)
     (hL : ∀ P τ, (L P).val τ = G τ * aeval (TauCeti.ModularForm.j τ) P) :
     Function.Injective L := by
   intro P Q hPQ
@@ -251,18 +233,19 @@ private theorem generatorLinearMap_injective {k : ℤ} (G : UpperHalfPlane → �
   funext τ
   exact sub_eq_zero.mp (congrFun hright τ)
 /-- The coordinate map `P ↦ E₄ P(j)` from polynomials to full-group weak forms of weight four. -/
-@[expose] noncomputable def residueFourLinearMap : ℂ[X] →ₗ[ℂ] WeakFormSpace 4 where
+@[expose] noncomputable def residueFourLinearMap : ℂ[X] →ₗ[ℂ] weakFormCarrier ⊤ 4 where
   toFun P := ⟨fun τ ↦ ModularForm.E₄ τ * aeval (TauCeti.ModularForm.j τ) P, by
-    change TauCeti.IsWeakForm ⊤ 4 _
+    apply isWeakForm_mem_weakFormCarrier
     convert isWeakForm_E₄.mul (isWeakForm_aeval_j P) using 1
     ring⟩
   map_add' P Q := Subtype.ext (funext fun τ ↦ by simp [mul_add])
   map_smul' c P := Subtype.ext (funext fun τ ↦ by simp; ring)
 theorem residueFourLinearMap_surjective : Function.Surjective residueFourLinearMap := by
   intro f
-  let h : WeakFormSpace 0 := ⟨fun τ ↦
+  let h : weakFormCarrier ⊤ 0 := ⟨fun τ ↦
       f.val τ * ModularForm.E₄ τ ^ 2 * ModularForm.discriminant τ ^ (-1 : ℤ), by
-    have h' := (f.property.mul (isWeakForm_E₄.pow 2)).mul
+    apply isWeakForm_mem_weakFormCarrier
+    have h' := ((weakFormCarrier_isWeakForm f).mul (isWeakForm_E₄.pow 2)).mul
       (TauCeti.isWeakForm_discriminant_zpow (-1))
     change TauCeti.IsWeakForm ⊤ 0 _
     convert h' using 1
@@ -305,8 +288,9 @@ theorem residueFourLinearMap_surjective : Function.Surjective residueFourLinearM
       aeval (TauCeti.ModularForm.j τ) Q) = 0 :=
     ((UpperHalfPlane.mul_eq_zero_iff
       ((ModularFormClass.holo ModularForm.E₄).pow 2)
-      (f.property.mdifferentiable.sub ((ModularFormClass.holo ModularForm.E₄).mul
-        (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hleft
+      ((weakFormCarrier_isWeakForm f).mdifferentiable.sub
+        ((ModularFormClass.holo ModularForm.E₄).mul
+          (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hleft
   refine ⟨Q, Subtype.ext (funext fun τ ↦ ?_)⟩
   exact (sub_eq_zero.mp (congrFun hright τ)).symm
 theorem residueFourLinearMap_injective : Function.Injective residueFourLinearMap := by
@@ -319,36 +303,33 @@ theorem residueFourLinearMap_injective : Function.Injective residueFourLinearMap
   · intro P τ
     rfl
 /-- Every weight-four full-group weak modular form is uniquely `E₄ P(j)`. -/
-@[expose] noncomputable def residueFourLinearEquiv : ℂ[X] ≃ₗ[ℂ] WeakFormSpace 4 :=
+@[expose] noncomputable def residueFourLinearEquiv : ℂ[X] ≃ₗ[ℂ] weakFormCarrier ⊤ 4 :=
   LinearEquiv.ofBijective residueFourLinearMap
     ⟨residueFourLinearMap_injective, residueFourLinearMap_surjective⟩
 @[simp]
 theorem residueFourLinearEquiv_apply (P : ℂ[X]) :
     residueFourLinearEquiv P =
       fun τ ↦ ModularForm.E₄ τ * aeval (TauCeti.ModularForm.j τ) P := rfl
-/- The same non-definitional full-group identification as for `E₄` is required for `E₆`. -/
 private theorem isWeakForm_E₆ : TauCeti.IsWeakForm ⊤ 6 ModularForm.E₆ := by
-  refine
-    { mdifferentiable := ModularFormClass.holo ModularForm.E₆
-      slash_eq := fun γ _ ↦ ?_
-      exists_isBigO_exp := fun g ↦ ?_ }
-  · rw [ModularForm.SL_slash]
-    exact SlashInvariantFormClass.slash_action_eq ModularForm.E₆ _ ⟨γ, rfl⟩
-  · exact ⟨0, (ModularFormClass.bdd_at_infty_slash ModularForm.E₆ g).trans
-      (Asymptotics.isBigO_of_le _ fun _ ↦ by simp)⟩
+  let E : ModularForm ((⊤ : Subgroup SL(2, ℤ)).map
+      (Matrix.SpecialLinearGroup.mapGL ℝ)) 6 :=
+    ModularForm.E₆.restrict (Subgroup.map_le_range _ _)
+  have h := ModularFormClass.isWeakForm (Γ := ⊤) E
+  simpa only [E, ModularForm.coe_restrict] using h
 /-- The coordinate map `P ↦ E₆ P(j)` from polynomials to full-group weak forms of weight six. -/
-@[expose] noncomputable def residueSixLinearMap : ℂ[X] →ₗ[ℂ] WeakFormSpace 6 where
+@[expose] noncomputable def residueSixLinearMap : ℂ[X] →ₗ[ℂ] weakFormCarrier ⊤ 6 where
   toFun P := ⟨fun τ ↦ ModularForm.E₆ τ * aeval (TauCeti.ModularForm.j τ) P, by
-    change TauCeti.IsWeakForm ⊤ 6 _
+    apply isWeakForm_mem_weakFormCarrier
     convert isWeakForm_E₆.mul (isWeakForm_aeval_j P) using 1
     ring⟩
   map_add' P Q := Subtype.ext (funext fun τ ↦ by simp [mul_add])
   map_smul' c P := Subtype.ext (funext fun τ ↦ by simp; ring)
 theorem residueSixLinearMap_surjective : Function.Surjective residueSixLinearMap := by
   intro f
-  let h : WeakFormSpace 0 := ⟨fun τ ↦
+  let h : weakFormCarrier ⊤ 0 := ⟨fun τ ↦
       f.val τ * ModularForm.E₆ τ * ModularForm.discriminant τ ^ (-1 : ℤ), by
-    have h' := (f.property.mul isWeakForm_E₆).mul
+    apply isWeakForm_mem_weakFormCarrier
+    have h' := ((weakFormCarrier_isWeakForm f).mul isWeakForm_E₆).mul
       (TauCeti.isWeakForm_discriminant_zpow (-1))
     change TauCeti.IsWeakForm ⊤ 0 _
     convert h' using 1
@@ -386,8 +367,9 @@ theorem residueSixLinearMap_surjective : Function.Surjective residueSixLinearMap
   have hright : f.val - (fun τ ↦ ModularForm.E₆ τ *
       aeval (TauCeti.ModularForm.j τ) Q) = 0 :=
     ((UpperHalfPlane.mul_eq_zero_iff (ModularFormClass.holo ModularForm.E₆)
-      (f.property.mdifferentiable.sub ((ModularFormClass.holo ModularForm.E₆).mul
-        (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hE₆
+      ((weakFormCarrier_isWeakForm f).mdifferentiable.sub
+        ((ModularFormClass.holo ModularForm.E₆).mul
+          (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hE₆
   refine ⟨Q, Subtype.ext (funext fun τ ↦ ?_)⟩
   exact (sub_eq_zero.mp (congrFun hright τ)).symm
 theorem residueSixLinearMap_injective : Function.Injective residueSixLinearMap := by
@@ -400,7 +382,7 @@ theorem residueSixLinearMap_injective : Function.Injective residueSixLinearMap :
   · intro P τ
     rfl
 /-- Every weight-six full-group weak modular form is uniquely `E₆ P(j)`. -/
-@[expose] noncomputable def residueSixLinearEquiv : ℂ[X] ≃ₗ[ℂ] WeakFormSpace 6 :=
+@[expose] noncomputable def residueSixLinearEquiv : ℂ[X] ≃ₗ[ℂ] weakFormCarrier ⊤ 6 :=
   LinearEquiv.ofBijective residueSixLinearMap
     ⟨residueSixLinearMap_injective, residueSixLinearMap_surjective⟩
 @[simp]
@@ -408,18 +390,19 @@ theorem residueSixLinearEquiv_apply (P : ℂ[X]) :
     residueSixLinearEquiv P =
       fun τ ↦ ModularForm.E₆ τ * aeval (TauCeti.ModularForm.j τ) P := rfl
 /-- The coordinate map `P ↦ E₄² P(j)` from polynomials to full-group weak forms of weight eight. -/
-@[expose] noncomputable def residueEightLinearMap : ℂ[X] →ₗ[ℂ] WeakFormSpace 8 where
+@[expose] noncomputable def residueEightLinearMap : ℂ[X] →ₗ[ℂ] weakFormCarrier ⊤ 8 where
   toFun P := ⟨fun τ ↦ ModularForm.E₄ τ ^ 2 * aeval (TauCeti.ModularForm.j τ) P, by
-    change TauCeti.IsWeakForm ⊤ 8 _
+    apply isWeakForm_mem_weakFormCarrier
     convert (isWeakForm_E₄.pow 2).mul (isWeakForm_aeval_j P) using 1
     ring⟩
   map_add' P Q := Subtype.ext (funext fun τ ↦ by simp [mul_add])
   map_smul' c P := Subtype.ext (funext fun τ ↦ by simp; ring)
 theorem residueEightLinearMap_surjective : Function.Surjective residueEightLinearMap := by
   intro f
-  let h : WeakFormSpace 0 := ⟨fun τ ↦
+  let h : weakFormCarrier ⊤ 0 := ⟨fun τ ↦
       f.val τ * ModularForm.E₄ τ * ModularForm.discriminant τ ^ (-1 : ℤ), by
-    have h' := (f.property.mul isWeakForm_E₄).mul
+    apply isWeakForm_mem_weakFormCarrier
+    have h' := ((weakFormCarrier_isWeakForm f).mul isWeakForm_E₄).mul
       (TauCeti.isWeakForm_discriminant_zpow (-1))
     change TauCeti.IsWeakForm ⊤ 0 _
     convert h' using 1
@@ -461,8 +444,9 @@ theorem residueEightLinearMap_surjective : Function.Surjective residueEightLinea
   have hright : f.val - (fun τ ↦ ModularForm.E₄ τ ^ 2 *
       aeval (TauCeti.ModularForm.j τ) Q) = 0 :=
     ((UpperHalfPlane.mul_eq_zero_iff (ModularFormClass.holo ModularForm.E₄)
-      (f.property.mdifferentiable.sub ((ModularFormClass.holo ModularForm.E₄).pow 2 |>.mul
-        (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hE₄
+      ((weakFormCarrier_isWeakForm f).mdifferentiable.sub
+        ((ModularFormClass.holo ModularForm.E₄).pow 2 |>.mul
+          (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hE₄
   refine ⟨Q, Subtype.ext (funext fun τ ↦ ?_)⟩
   exact (sub_eq_zero.mp (congrFun hright τ)).symm
 theorem residueEightLinearMap_injective : Function.Injective residueEightLinearMap := by
@@ -475,7 +459,7 @@ theorem residueEightLinearMap_injective : Function.Injective residueEightLinearM
   · intro P τ
     rfl
 /-- Every weight-eight full-group weak modular form is uniquely `E₄² P(j)`. -/
-@[expose] noncomputable def residueEightLinearEquiv : ℂ[X] ≃ₗ[ℂ] WeakFormSpace 8 :=
+@[expose] noncomputable def residueEightLinearEquiv : ℂ[X] ≃ₗ[ℂ] weakFormCarrier ⊤ 8 :=
   LinearEquiv.ofBijective residueEightLinearMap
     ⟨residueEightLinearMap_injective, residueEightLinearMap_surjective⟩
 @[simp]
@@ -483,19 +467,20 @@ theorem residueEightLinearEquiv_apply (P : ℂ[X]) :
     residueEightLinearEquiv P =
       fun τ ↦ ModularForm.E₄ τ ^ 2 * aeval (TauCeti.ModularForm.j τ) P := rfl
 /-- The coordinate map `P ↦ E₄E₆ P(j)` from polynomials to full-group weak forms of weight ten. -/
-@[expose] noncomputable def residueTenLinearMap : ℂ[X] →ₗ[ℂ] WeakFormSpace 10 where
+@[expose] noncomputable def residueTenLinearMap : ℂ[X] →ₗ[ℂ] weakFormCarrier ⊤ 10 where
   toFun P := ⟨fun τ ↦ ModularForm.E₄ τ * ModularForm.E₆ τ *
       aeval (TauCeti.ModularForm.j τ) P, by
-    change TauCeti.IsWeakForm ⊤ 10 _
+    apply isWeakForm_mem_weakFormCarrier
     convert (isWeakForm_E₄.mul isWeakForm_E₆).mul (isWeakForm_aeval_j P) using 1
     ring⟩
   map_add' P Q := Subtype.ext (funext fun τ ↦ by simp [mul_add])
   map_smul' c P := Subtype.ext (funext fun τ ↦ by simp; ring)
 theorem residueTenLinearMap_surjective : Function.Surjective residueTenLinearMap := by
   intro f
-  let h : WeakFormSpace 0 := ⟨fun τ ↦ f.val τ * ModularForm.E₄ τ ^ 2 *
+  let h : weakFormCarrier ⊤ 0 := ⟨fun τ ↦ f.val τ * ModularForm.E₄ τ ^ 2 *
       ModularForm.E₆ τ * ModularForm.discriminant τ ^ (-2 : ℤ), by
-    have h' := ((f.property.mul (isWeakForm_E₄.pow 2)).mul isWeakForm_E₆).mul
+    apply isWeakForm_mem_weakFormCarrier
+    have h' := (((weakFormCarrier_isWeakForm f).mul (isWeakForm_E₄.pow 2)).mul isWeakForm_E₆).mul
       (TauCeti.isWeakForm_discriminant_zpow (-2))
     change TauCeti.IsWeakForm ⊤ 0 _
     convert h' using 1
@@ -553,9 +538,10 @@ theorem residueTenLinearMap_surjective : Function.Surjective residueTenLinearMap
     ((UpperHalfPlane.mul_eq_zero_iff
       ((ModularFormClass.holo ModularForm.E₄).pow 2 |>.mul
         (ModularFormClass.holo ModularForm.E₆))
-      (f.property.mdifferentiable.sub (((ModularFormClass.holo ModularForm.E₄).mul
-        (ModularFormClass.holo ModularForm.E₆)).mul
-          (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hleft
+      ((weakFormCarrier_isWeakForm f).mdifferentiable.sub
+        (((ModularFormClass.holo ModularForm.E₄).mul
+          (ModularFormClass.holo ModularForm.E₆)).mul
+            (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hleft
   refine ⟨Q, Subtype.ext (funext fun τ ↦ ?_)⟩
   exact (sub_eq_zero.mp (congrFun hright τ)).symm
 theorem residueTenLinearMap_injective : Function.Injective residueTenLinearMap := by
@@ -575,7 +561,7 @@ theorem residueTenLinearMap_injective : Function.Injective residueTenLinearMap :
   · intro P τ
     rfl
 /-- Every weight-ten full-group weak modular form is uniquely `E₄E₆ P(j)`. -/
-@[expose] noncomputable def residueTenLinearEquiv : ℂ[X] ≃ₗ[ℂ] WeakFormSpace 10 :=
+@[expose] noncomputable def residueTenLinearEquiv : ℂ[X] ≃ₗ[ℂ] weakFormCarrier ⊤ 10 :=
   LinearEquiv.ofBijective residueTenLinearMap
     ⟨residueTenLinearMap_injective, residueTenLinearMap_surjective⟩
 @[simp]
@@ -584,10 +570,10 @@ theorem residueTenLinearEquiv_apply (P : ℂ[X]) :
       aeval (TauCeti.ModularForm.j τ) P := rfl
 /-- The coordinate map `P ↦ E₄²E₆Δ⁻¹ P(j)` from polynomials to full-group weak forms of
 weight two. -/
-@[expose] noncomputable def residueTwoLinearMap : ℂ[X] →ₗ[ℂ] WeakFormSpace 2 where
+@[expose] noncomputable def residueTwoLinearMap : ℂ[X] →ₗ[ℂ] weakFormCarrier ⊤ 2 where
   toFun P := ⟨fun τ ↦ ModularForm.E₄ τ ^ 2 * ModularForm.E₆ τ *
       ModularForm.discriminant τ ^ (-1 : ℤ) * aeval (TauCeti.ModularForm.j τ) P, by
-    change TauCeti.IsWeakForm ⊤ 2 _
+    apply isWeakForm_mem_weakFormCarrier
     have h := (((isWeakForm_E₄.pow 2).mul isWeakForm_E₆).mul
       (TauCeti.isWeakForm_discriminant_zpow (-1))).mul (isWeakForm_aeval_j P)
     convert h using 1
@@ -596,9 +582,10 @@ weight two. -/
   map_smul' c P := Subtype.ext (funext fun τ ↦ by simp; ring)
 theorem residueTwoLinearMap_surjective : Function.Surjective residueTwoLinearMap := by
   intro f
-  let h : WeakFormSpace 0 := ⟨fun τ ↦ f.val τ * ModularForm.E₄ τ *
+  let h : weakFormCarrier ⊤ 0 := ⟨fun τ ↦ f.val τ * ModularForm.E₄ τ *
       ModularForm.E₆ τ * ModularForm.discriminant τ ^ (-1 : ℤ), by
-    have h' := ((f.property.mul isWeakForm_E₄).mul isWeakForm_E₆).mul
+    apply isWeakForm_mem_weakFormCarrier
+    have h' := (((weakFormCarrier_isWeakForm f).mul isWeakForm_E₄).mul isWeakForm_E₆).mul
       (TauCeti.isWeakForm_discriminant_zpow (-1))
     change TauCeti.IsWeakForm ⊤ 0 _
     convert h' using 1
@@ -647,10 +634,11 @@ theorem residueTwoLinearMap_surjective : Function.Surjective residueTwoLinearMap
     ((UpperHalfPlane.mul_eq_zero_iff
       ((ModularFormClass.holo ModularForm.E₄).mul
         (ModularFormClass.holo ModularForm.E₆))
-      (f.property.mdifferentiable.sub (((((ModularFormClass.holo ModularForm.E₄).pow 2).mul
-        (ModularFormClass.holo ModularForm.E₆)).mul
-          (TauCeti.isWeakForm_discriminant_zpow (-1)).mdifferentiable).mul
-            (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hleft
+      ((weakFormCarrier_isWeakForm f).mdifferentiable.sub
+        (((((ModularFormClass.holo ModularForm.E₄).pow 2).mul
+          (ModularFormClass.holo ModularForm.E₆)).mul
+            (TauCeti.isWeakForm_discriminant_zpow (-1)).mdifferentiable).mul
+              (Polynomial.mdifferentiable_aeval_j Q)))).mp heq).resolve_left hleft
   refine ⟨Q, Subtype.ext (funext fun τ ↦ ?_)⟩
   exact (sub_eq_zero.mp (congrFun hright τ)).symm
 theorem residueTwoLinearMap_injective : Function.Injective residueTwoLinearMap := by
@@ -681,7 +669,7 @@ theorem residueTwoLinearMap_injective : Function.Injective residueTwoLinearMap :
   · intro P τ
     rfl
 /-- Every weight-two full-group weak modular form is uniquely `E₄²E₆Δ⁻¹ P(j)`. -/
-@[expose] noncomputable def residueTwoLinearEquiv : ℂ[X] ≃ₗ[ℂ] WeakFormSpace 2 :=
+@[expose] noncomputable def residueTwoLinearEquiv : ℂ[X] ≃ₗ[ℂ] weakFormCarrier ⊤ 2 :=
   LinearEquiv.ofBijective residueTwoLinearMap
     ⟨residueTwoLinearMap_injective, residueTwoLinearMap_surjective⟩
 @[simp]
@@ -692,13 +680,14 @@ theorem residueTwoLinearEquiv_apply (P : ℂ[X]) :
 /-- Multiplication by an arbitrary integral power of `Δ` identifies weak-form spaces whose
 weights differ by the corresponding multiple of twelve. -/
 @[expose] noncomputable def mulDiscriminantZPowLinearEquiv (k c : ℤ) :
-    WeakFormSpace k ≃ₗ[ℂ] WeakFormSpace (k + 12 * c) where
+    weakFormCarrier ⊤ k ≃ₗ[ℂ] weakFormCarrier ⊤ (k + 12 * c) where
   toFun f := ⟨fun τ ↦ f.val τ * ModularForm.discriminant τ ^ c,
-    f.property.mul (TauCeti.isWeakForm_discriminant_zpow c)⟩
+    isWeakForm_mem_weakFormCarrier <|
+      (weakFormCarrier_isWeakForm f).mul (TauCeti.isWeakForm_discriminant_zpow c)⟩
   invFun f := ⟨fun τ ↦ f.val τ * ModularForm.discriminant τ ^ (-c), by
-    have h := f.property.mul (TauCeti.isWeakForm_discriminant_zpow (-c))
+    have h := (weakFormCarrier_isWeakForm f).mul (TauCeti.isWeakForm_discriminant_zpow (-c))
     rw [show k + 12 * c + 12 * -c = k by ring] at h
-    exact h⟩
+    exact isWeakForm_mem_weakFormCarrier h⟩
   map_add' f g := Subtype.ext (funext fun τ ↦ by simp [add_mul])
   map_smul' a f := Subtype.ext (funext fun τ ↦ by simp [mul_assoc])
   left_inv f := Subtype.ext (funext fun τ ↦ by
@@ -712,11 +701,9 @@ weights differ by the corresponding multiple of twelve. -/
     rw [mul_assoc, ← zpow_add₀ (ModularForm.discriminant_ne_zero τ)]
     simp)
 @[simp]
-theorem mulDiscriminantZPowLinearEquiv_apply (k c : ℤ) (f : WeakFormSpace k) :
+theorem mulDiscriminantZPowLinearEquiv_apply (k c : ℤ) (f : weakFormCarrier ⊤ k) :
     mulDiscriminantZPowLinearEquiv k c f =
       fun τ ↦ f.val τ * ModularForm.discriminant τ ^ c := rfl
-theorem weakForm_eq_zero_of_odd {k : ℤ} (hk : Odd k) (f : WeakFormSpace k) : f = 0 :=
-  Subtype.ext (f.property.eq_zero_of_neg_one_mem (by simp) hk)
 /-! ### Analytic identities underlying the polynomial operators -/
 theorem normalizedDerivOfComplex_eval_j (P : ℂ[X]) :
     D (fun τ ↦ P.eval (TauCeti.ModularForm.j τ)) =
@@ -940,18 +927,18 @@ theorem serreDerivative_residueTwo_eval_j (P : ℂ[X]) :
   ring
 /-- The native Serre derivative as the actual changing-weight complex-linear map on weak forms. -/
 @[expose] noncomputable def serreDerivativeLinearMap (k : ℤ) :
-    WeakFormSpace k →ₗ[ℂ] WeakFormSpace (k + 2) where
+    weakFormCarrier ⊤ k →ₗ[ℂ] weakFormCarrier ⊤ (k + 2) where
   toFun f := ⟨serreDerivative (k : ℂ) f, by
-    apply isWeakForm_serreDerivative
-    exact f.property⟩
+    exact isWeakForm_mem_weakFormCarrier
+      (isWeakForm_serreDerivative (weakFormCarrier_isWeakForm f))⟩
   map_add' f g := Subtype.ext (serreDerivative_add (k : ℂ)
-    f.property.mdifferentiable g.property.mdifferentiable)
+    (weakFormCarrier_isWeakForm f).mdifferentiable (weakFormCarrier_isWeakForm g).mdifferentiable)
   map_smul' c f := Subtype.ext (serreDerivative_smul (k : ℂ) c
-    f.property.mdifferentiable)
+    (weakFormCarrier_isWeakForm f).mdifferentiable)
 @[simp]
-theorem serreDerivativeLinearMap_apply (k : ℤ) (f : WeakFormSpace k) :
+theorem serreDerivativeLinearMap_apply (k : ℤ) (f : weakFormCarrier ⊤ k) :
     serreDerivativeLinearMap k f = serreDerivative (k : ℂ) f := rfl
-theorem serreDerivative_mulDiscriminantZPow (k c : ℤ) (f : WeakFormSpace k) :
+theorem serreDerivative_mulDiscriminantZPow (k c : ℤ) (f : weakFormCarrier ⊤ k) :
     serreDerivative ((k + 12 * c : ℤ) : ℂ)
       (mulDiscriminantZPowLinearEquiv k c f) =
       fun τ ↦ (serreDerivativeLinearMap k f).val τ *
@@ -959,7 +946,7 @@ theorem serreDerivative_mulDiscriminantZPow (k c : ℤ) (f : WeakFormSpace k) :
   rw [mulDiscriminantZPowLinearEquiv_apply]
   change serreDerivative ((k + 12 * c : ℤ) : ℂ)
       (f.val * fun τ ↦ ModularForm.discriminant τ ^ c) = _
-  rw [serreDerivative_mul_discriminant_zpow f.property.mdifferentiable]
+  rw [serreDerivative_mul_discriminant_zpow (weakFormCarrier_isWeakForm f).mdifferentiable]
   rfl
 theorem serreDerivative_residueZero (P : ℂ[X]) :
     serreDerivativeLinearMap 0 (polynomialInJLinearEquiv P) =

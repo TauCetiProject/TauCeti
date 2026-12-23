@@ -236,13 +236,21 @@ theorem triangularOperator_injective (d a : ℂ) (hdiag : ∀ n : ℕ, (n : ℂ)
   apply triangularOperator_eq_zero d a hdiag
   rw [triangularOperator, map_sub]
   exact sub_eq_zero.mpr hPQ
-theorem triangularOperator_monomial_mem_range (d a : ℂ)
+
+/-- The coefficient recurrence solving the triangular operator on one monomial. -/
+noncomputable def triangularMonomialPreimage (d a : ℂ) : ℕ → ℂ → ℂ[X]
+  | 0, c => monomial 0 (-c / a)
+  | n + 1, c =>
+      let x := -c / ((n + 1 : ℕ) + a)
+      monomial (n + 1) x - triangularMonomialPreimage d a n (d * (n + 1) * x)
+
+@[simp]
+theorem triangularOperator_triangularMonomialPreimage (d a : ℂ)
     (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (n : ℕ) (c : ℂ) :
-    ∃ P : ℂ[X], triangularOperator d a P = monomial n c := by
+    triangularOperator d a (triangularMonomialPreimage d a n c) = monomial n c := by
   induction n generalizing c with
   | zero =>
-      refine ⟨monomial 0 (-c / a), ?_⟩
-      rw [triangularOperator_monomial]
+      rw [triangularMonomialPreimage, triangularOperator_monomial]
       simp only [CharP.cast_eq_zero, zero_add, neg_mul, monomial_neg, monomial_zero_left,
         map_mul, zero_tsub, mul_zero, zero_mul, monomial_zero_right, add_zero]
       rw [← C_mul, ← C_neg]
@@ -250,14 +258,14 @@ theorem triangularOperator_monomial_mem_range (d a : ℂ)
       congr 1
       field_simp [ha]
   | succ n ih =>
+      rw [triangularMonomialPreimage]
       let x : ℂ := -c / ((n + 1 : ℕ) + a)
-      obtain ⟨R, hR⟩ := ih (d * (n + 1) * x)
-      refine ⟨monomial (n + 1) x - R, ?_⟩
-      change (triangularOperatorₗ d a) (monomial (n + 1) x - R) = _
-      rw [map_sub]
+      change triangularOperator d a
+        (monomial (n + 1) x - triangularMonomialPreimage d a n (d * (n + 1) * x)) = _
+      rw [triangularOperator, map_sub]
       change triangularOperator d a (monomial (n + 1) x) -
-        triangularOperator d a R = _
-      rw [triangularOperator_monomial, hR]
+        triangularOperator d a (triangularMonomialPreimage d a n (d * (n + 1) * x)) = _
+      rw [triangularOperator_monomial, ih]
       simp only [Nat.cast_add, Nat.cast_one, add_tsub_cancel_right]
       rw [add_sub_cancel_right]
       dsimp [x]
@@ -266,6 +274,29 @@ theorem triangularOperator_monomial_mem_range (d a : ℂ)
       field_simp [hden]
       rw [Nat.cast_add, Nat.cast_one]
       ring
+
+/-- The explicit coefficient-recursive inverse of the triangular operator. -/
+noncomputable def triangularPreimage (d a : ℂ) (Q : ℂ[X]) : ℂ[X] :=
+  ∑ n ∈ Finset.range (Q.natDegree + 1), triangularMonomialPreimage d a n (Q.coeff n)
+
+@[simp]
+theorem triangularOperator_preimage (d a : ℂ)
+    (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (Q : ℂ[X]) :
+    triangularOperator d a (triangularPreimage d a Q) = Q := by
+  rw [triangularPreimage]
+  change (triangularOperatorₗ d a) (∑ n ∈ Finset.range (Q.natDegree + 1),
+    triangularMonomialPreimage d a n (Q.coeff n)) = Q
+  rw [map_sum]
+  change (∑ n ∈ Finset.range (Q.natDegree + 1),
+    triangularOperator d a (triangularMonomialPreimage d a n (Q.coeff n))) = Q
+  simp_rw [triangularOperator_triangularMonomialPreimage d a hdiag]
+  exact Q.as_sum_range.symm
+
+theorem triangularOperator_monomial_mem_range (d a : ℂ)
+    (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (n : ℕ) (c : ℂ) :
+    ∃ P : ℂ[X], triangularOperator d a P = monomial n c := by
+  exact ⟨triangularMonomialPreimage d a n c,
+    triangularOperator_triangularMonomialPreimage d a hdiag n c⟩
 theorem triangularOperator_surjective (d a : ℂ) (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) :
     Function.Surjective (triangularOperator d a) := by
   intro Q
@@ -275,6 +306,14 @@ theorem triangularOperator_surjective (d a : ℂ) (hdiag : ∀ n : ℕ, (n : ℂ
       obtain ⟨B, hB⟩ := hQ
       exact ⟨A + B, by rw [triangularOperator_add, hA, hB]⟩
   | monomial n c => exact triangularOperator_monomial_mem_range d a hdiag n c
+
+private theorem natCast_add_positive_real_ne_zero (a : ℝ) (ha : 0 < a) (n : ℕ) :
+    (n : ℂ) + (a : ℂ) ≠ 0 := by
+  intro h
+  have hr := congrArg Complex.re h
+  norm_num at hr
+  exact (add_pos_of_nonneg_of_pos (Nat.cast_nonneg n) ha).ne' hr
+
 /-- The finite triangular inverse as a linear equivalence. -/
 noncomputable def triangularEquiv (d a : ℂ) (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) :
     ℂ[X] ≃ₗ[ℂ] ℂ[X] :=
@@ -282,64 +321,63 @@ noncomputable def triangularEquiv (d a : ℂ) (hdiag : ∀ n : ℕ, (n : ℂ) + 
     ⟨triangularOperator_injective d a hdiag, triangularOperator_surjective d a hdiag⟩
 theorem operatorFour_injective : Function.Injective operatorFour := by
   apply triangularOperator_injective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 1 / 3 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (1 / 3) (by norm_num) n
 theorem operatorSix_injective : Function.Injective operatorSix := by
   apply triangularOperator_injective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 1 / 2 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (1 / 2) (by norm_num) n
 theorem operatorEight_injective : Function.Injective operatorEight := by
   apply triangularOperator_injective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 2 / 3 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (2 / 3) (by norm_num) n
 theorem operatorFour_surjective : Function.Surjective operatorFour := by
   apply triangularOperator_surjective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 1 / 3 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (1 / 3) (by norm_num) n
 theorem operatorSix_surjective : Function.Surjective operatorSix := by
   apply triangularOperator_surjective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 1 / 2 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (1 / 2) (by norm_num) n
 theorem operatorEight_surjective : Function.Surjective operatorEight := by
   apply triangularOperator_surjective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 2 / 3 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
-/-- The complete residue-`4` triangular equivalence. -/
-noncomputable def operatorFourEquiv : ℂ[X] ≃ₗ[ℂ] ℂ[X] :=
-  LinearEquiv.ofBijective (triangularOperatorₗ 0 (1 / 3))
-    ⟨operatorFour_injective, operatorFour_surjective⟩
-/-- The complete residue-`6` triangular equivalence. -/
-noncomputable def operatorSixEquiv : ℂ[X] ≃ₗ[ℂ] ℂ[X] :=
-  LinearEquiv.ofBijective (triangularOperatorₗ 1728 (1 / 2))
-    ⟨operatorSix_injective, operatorSix_surjective⟩
-/-- The complete residue-`8` triangular equivalence. -/
-noncomputable def operatorEightEquiv : ℂ[X] ≃ₗ[ℂ] ℂ[X] :=
-  LinearEquiv.ofBijective (triangularOperatorₗ 0 (2 / 3))
-    ⟨operatorEight_injective, operatorEight_surjective⟩
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (2 / 3) (by norm_num) n
+
+/-- The explicit inverse in residue `4`. -/
+noncomputable def operatorFourPreimage : ℂ[X] → ℂ[X] := triangularPreimage 0 (1 / 3)
+
+@[simp] theorem operatorFour_preimage (Q : ℂ[X]) :
+    operatorFour (operatorFourPreimage Q) = Q := by
+  apply triangularOperator_preimage
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (1 / 3) (by norm_num) n
+
+/-- The explicit inverse in residue `6`. -/
+noncomputable def operatorSixPreimage : ℂ[X] → ℂ[X] := triangularPreimage 1728 (1 / 2)
+
+@[simp] theorem operatorSix_preimage (Q : ℂ[X]) :
+    operatorSix (operatorSixPreimage Q) = Q := by
+  apply triangularOperator_preimage
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (1 / 2) (by norm_num) n
+
+/-- The explicit inverse in residue `8`. -/
+noncomputable def operatorEightPreimage : ℂ[X] → ℂ[X] := triangularPreimage 0 (2 / 3)
+
+@[simp] theorem operatorEight_preimage (Q : ℂ[X]) :
+    operatorEight (operatorEightPreimage Q) = Q := by
+  apply triangularOperator_preimage
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (2 / 3) (by norm_num) n
 theorem operatorTwo_injective : Function.Injective operatorTwo := by
   apply obstructionOperator_injective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 7 / 6 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (7 / 6) (by norm_num) n
 theorem operatorTen_injective : Function.Injective operatorTen := by
   apply obstructionOperator_injective
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 5 / 6 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (5 / 6) (by norm_num) n
 /-- The monomial weights of the residue-`2`/`10` obstruction. -/
 def obstructionWeight (a b : ℂ) : ℕ → ℂ
   | 0 => 1
@@ -379,26 +417,32 @@ theorem obstructionFunctional_obstructionOperator (a b : ℂ)
   induction P using Polynomial.induction_on' with
   | add P Q hP hQ => simp [hP, hQ]
   | monomial n c => exact obstructionFunctional_obstructionOperator_monomial a b c n (h n)
-theorem obstructionOperator_monomial_decomposition (a b : ℂ)
+
+/-- The coefficient recurrence producing the exact-image part of one monomial. -/
+noncomputable def obstructionMonomialPreimage (a b : ℂ) : ℕ → ℂ → ℂ[X]
+  | 0, _ => 0
+  | n + 1, c =>
+      let x := -c / ((n : ℂ) + a)
+      let y := -((1728 * n + b) * x)
+      monomial n x + obstructionMonomialPreimage a b n y
+
+theorem obstructionOperator_obstructionMonomialPreimage (a b : ℂ)
     (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (n : ℕ) (c : ℂ) :
-    ∃ P : ℂ[X], monomial n c = obstructionOperator a b P +
+    monomial n c = obstructionOperator a b (obstructionMonomialPreimage a b n c) +
       C (obstructionFunctional a b (monomial n c)) := by
   induction n generalizing c with
   | zero =>
-      refine ⟨0, ?_⟩
-      rw [obstructionOperator, map_zero, zero_add]
+      rw [obstructionMonomialPreimage, obstructionOperator, map_zero, zero_add]
       apply congrArg C
       rw [obstructionFunctional_monomial]
       simp
   | succ n ih =>
+      rw [obstructionMonomialPreimage, obstructionOperator_add, obstructionOperator_monomial]
       let x : ℂ := -c / ((n : ℂ) + a)
       let y : ℂ := -((1728 * n + b) * x)
-      obtain ⟨R, hR⟩ := ih y
-      refine ⟨monomial n x + R, ?_⟩
-      rw [obstructionOperator_add, obstructionOperator_monomial]
-      have hR' : obstructionOperator a b R =
+      have hR' : obstructionOperator a b (obstructionMonomialPreimage a b n y) =
           monomial n y - C (obstructionFunctional a b (monomial n y)) := by
-        exact eq_sub_of_add_eq hR.symm
+        exact eq_sub_of_add_eq (ih y).symm
       rw [hR']
       simp only [obstructionFunctional_monomial, obstructionWeight_succ]
       have hx : -(((n : ℂ) + a) * x) = c := by
@@ -412,23 +456,40 @@ theorem obstructionOperator_monomial_decomposition (a b : ℂ)
       dsimp [y]
       rw [monomial_neg]
       ring
+
+/-- The explicit coefficient-recursive exact-image part of a polynomial. -/
+noncomputable def obstructionPreimage (a b : ℂ) (Q : ℂ[X]) : ℂ[X] :=
+  ∑ n ∈ Finset.range (Q.natDegree + 1), obstructionMonomialPreimage a b n (Q.coeff n)
+
+theorem obstructionOperator_preimage_decomposition (a b : ℂ)
+    (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (Q : ℂ[X]) :
+    Q = obstructionOperator a b (obstructionPreimage a b Q) +
+      C (obstructionFunctional a b Q) := by
+  rw [obstructionPreimage]
+  change Q = (obstructionOperatorₗ a b)
+    (∑ n ∈ Finset.range (Q.natDegree + 1), obstructionMonomialPreimage a b n (Q.coeff n)) +
+      C (obstructionFunctional a b Q)
+  rw [map_sum]
+  conv_lhs => rw [Q.as_sum_range]
+  rw [show obstructionFunctional a b Q =
+      ∑ n ∈ Finset.range (Q.natDegree + 1),
+        obstructionFunctional a b (monomial n (Q.coeff n)) by
+    rw [← map_sum, ← Q.as_sum_range]]
+  rw [map_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro n _
+  exact obstructionOperator_obstructionMonomialPreimage a b hdiag n (Q.coeff n)
+
+theorem obstructionOperator_monomial_decomposition (a b : ℂ)
+    (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (n : ℕ) (c : ℂ) :
+    ∃ P : ℂ[X], monomial n c = obstructionOperator a b P +
+      C (obstructionFunctional a b (monomial n c)) := by
+  exact ⟨obstructionMonomialPreimage a b n c,
+    obstructionOperator_obstructionMonomialPreimage a b hdiag n c⟩
 theorem obstructionOperator_decomposition (a b : ℂ)
     (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (Q : ℂ[X]) :
     ∃ P : ℂ[X], Q = obstructionOperator a b P + C (obstructionFunctional a b Q) := by
-  induction Q using Polynomial.induction_on' with
-  | add Q R hQ hR =>
-      obtain ⟨P, hP⟩ := hQ
-      obtain ⟨S, hS⟩ := hR
-      refine ⟨P + S, ?_⟩
-      calc
-        Q + R = (obstructionOperator a b P + C (obstructionFunctional a b Q)) +
-            (obstructionOperator a b S + C (obstructionFunctional a b R)) :=
-          congrArg₂ (· + ·) hP hS
-        _ = obstructionOperator a b (P + S) +
-            C (obstructionFunctional a b (Q + R)) := by
-          rw [obstructionOperator_add, map_add, C_add]
-          ac_rfl
-  | monomial n c => exact obstructionOperator_monomial_decomposition a b hdiag n c
+  exact ⟨obstructionPreimage a b Q, obstructionOperator_preimage_decomposition a b hdiag Q⟩
 theorem mem_range_obstructionOperator_iff (a b : ℂ)
     (hdiag : ∀ n : ℕ, (n : ℂ) + a ≠ 0) (Q : ℂ[X]) :
     Q ∈ LinearMap.range (obstructionOperatorₗ a b) ↔ obstructionFunctional a b Q = 0 := by
@@ -453,30 +514,47 @@ theorem obstructionTwo_one : obstructionTwo 1 = 1 := obstructionFunctional_one _
 theorem obstructionTen_one : obstructionTen 1 = 1 := obstructionFunctional_one _ _
 theorem obstructionTwo_operatorTwo (P : ℂ[X]) : obstructionTwo (operatorTwo P) = 0 := by
   apply obstructionFunctional_obstructionOperator
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 7 / 6 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (7 / 6) (by norm_num) n
 theorem obstructionTen_operatorTen (P : ℂ[X]) : obstructionTen (operatorTen P) = 0 := by
   apply obstructionFunctional_obstructionOperator
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 5 / 6 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (5 / 6) (by norm_num) n
+
+/-- The explicit exact-image preimage in residue `2`. -/
+noncomputable def operatorTwoPreimage : ℂ[X] → ℂ[X] := obstructionPreimage (7 / 6) 1152
+
+theorem operatorTwo_preimage (Q : ℂ[X]) (hQ : obstructionTwo Q = 0) :
+    operatorTwo (operatorTwoPreimage Q) = Q := by
+  have hdiag : ∀ n : ℕ, (n : ℂ) + 7 / 6 ≠ 0 := by
+    intro n
+    simpa using natCast_add_positive_real_ne_zero (7 / 6) (by norm_num) n
+  have h := obstructionOperator_preimage_decomposition (7 / 6) 1152 hdiag Q
+  have hQ' : obstructionFunctional (7 / 6) 1152 Q = 0 := hQ
+  simpa only [operatorTwo, operatorTwoPreimage, hQ', map_zero, add_zero] using h.symm
+
+/-- The explicit exact-image preimage in residue `10`. -/
+noncomputable def operatorTenPreimage : ℂ[X] → ℂ[X] := obstructionPreimage (5 / 6) 576
+
+theorem operatorTen_preimage (Q : ℂ[X]) (hQ : obstructionTen Q = 0) :
+    operatorTen (operatorTenPreimage Q) = Q := by
+  have hdiag : ∀ n : ℕ, (n : ℂ) + 5 / 6 ≠ 0 := by
+    intro n
+    simpa using natCast_add_positive_real_ne_zero (5 / 6) (by norm_num) n
+  have h := obstructionOperator_preimage_decomposition (5 / 6) 576 hdiag Q
+  have hQ' : obstructionFunctional (5 / 6) 576 Q = 0 := hQ
+  simpa only [operatorTen, operatorTenPreimage, hQ', map_zero, add_zero] using h.symm
+
 theorem mem_range_operatorTwo_iff (Q : ℂ[X]) :
     Q ∈ LinearMap.range (obstructionOperatorₗ (7 / 6) 1152) ↔ obstructionTwo Q = 0 := by
   apply mem_range_obstructionOperator_iff
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 7 / 6 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (7 / 6) (by norm_num) n
 theorem mem_range_operatorTen_iff (Q : ℂ[X]) :
     Q ∈ LinearMap.range (obstructionOperatorₗ (5 / 6) 576) ↔ obstructionTen Q = 0 := by
   apply mem_range_obstructionOperator_iff
-  intro n h
-  have hr := congrArg Complex.re h
-  have hp : (0 : ℝ) < (n : ℝ) + 5 / 6 := by positivity
-  exact hp.ne' (by norm_num at hr ⊢; exact hr)
+  intro n
+  simpa using natCast_add_positive_real_ne_zero (5 / 6) (by norm_num) n
 theorem one_not_mem_range_operatorTwo :
     1 ∉ LinearMap.range (obstructionOperatorₗ (7 / 6) 1152) := by
   rw [mem_range_operatorTwo_iff]
@@ -492,10 +570,9 @@ theorem existsUnique_operatorTwo_iff (Q : ℂ[X]) :
     rw [← hP]
     exact obstructionTwo_operatorTwo P
   · intro hQ
-    obtain ⟨P, hP⟩ := mem_range_operatorTwo_iff Q |>.2 hQ
-    refine ⟨P, hP, ?_⟩
+    refine ⟨operatorTwoPreimage Q, operatorTwo_preimage Q hQ, ?_⟩
     intro R hR
-    exact operatorTwo_injective (hR.trans hP.symm)
+    exact operatorTwo_injective (hR.trans (operatorTwo_preimage Q hQ).symm)
 theorem existsUnique_operatorTen_iff (Q : ℂ[X]) :
     (∃! P, operatorTen P = Q) ↔ obstructionTen Q = 0 := by
   constructor
@@ -503,9 +580,8 @@ theorem existsUnique_operatorTen_iff (Q : ℂ[X]) :
     rw [← hP]
     exact obstructionTen_operatorTen P
   · intro hQ
-    obtain ⟨P, hP⟩ := mem_range_operatorTen_iff Q |>.2 hQ
-    refine ⟨P, hP, ?_⟩
+    refine ⟨operatorTenPreimage Q, operatorTen_preimage Q hQ, ?_⟩
     intro R hR
-    exact operatorTen_injective (hR.trans hP.symm)
+    exact operatorTen_injective (hR.trans (operatorTen_preimage Q hQ).symm)
 end
 end TauCeti.ModularForm.WeakSerre
