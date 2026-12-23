@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Div
 public import TauCeti.Analysis.NeuralNetwork.MaxPool.Basic
-import Mathlib.Algebra.Order.Ring.Finset
 import TauCeti.Algebra.Order.Floor.Div
 import TauCeti.Data.Fin.PrefixCount
 
@@ -155,11 +154,11 @@ theorem card_filter_mem_strideWindow2d (x : Fin C × Fin H × Fin W) :
     #{k : Fin C × Fin H' × Fin W' | x ∈ strideWindow2d kh kw s k} =
       #{i : Fin H' | x.2.1 ∈ strideWindow kh s i} *
         #{j : Fin W' | x.2.2 ∈ strideWindow kw s j} := by
-  simp_rw [mem_strideWindow2d, ← univ_product_univ]
-  rw [filter_product (x.1 = ·) fun p : Fin H' × Fin W' =>
-      x.2.1 ∈ strideWindow kh s p.1 ∧ x.2.2 ∈ strideWindow kw s p.2,
-    filter_product (x.2.1 ∈ strideWindow kh s ·) (x.2.2 ∈ strideWindow kw s ·), filter_eq,
-    ite_eq_left (mem_univ _), card_product, card_product, card_singleton, one_mul]
+  simp_rw [strideWindow2d_def]
+  rw [card_filter_mem_product (fun c : Fin C => {c})
+      fun p : Fin H' × Fin W' => strideWindow kh s p.1 ×ˢ strideWindow kw s p.2,
+    card_filter_mem_product]
+  simp [filter_eq]
 
 /-- On an image with at least one channel, the largest number of two-dimensional windows containing
 one position is the product of the largest numbers of row windows and of column windows containing
@@ -169,8 +168,9 @@ theorem windowOverlap_strideWindow2d [NeZero C] :
         (strideWindow2d kh kw s : Fin C × Fin H' × Fin W' → Finset (Fin C × Fin H × Fin W)) =
       windowOverlap (strideWindow kh s : Fin H' → Finset (Fin H)) *
         windowOverlap (strideWindow kw s : Fin W' → Finset (Fin W)) := by
-  simp_rw [windowOverlap_def, card_filter_mem_strideWindow2d, ← univ_product_univ,
-    sup_product_left, sup_const univ_nonempty, Finset.sup_mul₀, Finset.mul_sup₀]
+  rw [funext (strideWindow2d_def kh kw s), windowOverlap_product (fun c : Fin C => {c})
+      fun p : Fin H' × Fin W' => strideWindow kh s p.1 ×ˢ strideWindow kw s p.2,
+    windowOverlap_product, windowOverlap_singleton, one_mul]
 
 /-- For a positive stride `s`, the largest number of `kh × kw` windows containing one position is
 at most `⌈kh / s⌉ ⌈kw / s⌉`. -/
