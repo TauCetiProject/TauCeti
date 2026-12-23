@@ -19,9 +19,12 @@ moment. Quantitatively, changing from moment `r` to moment `s` costs at most
 The type estimate moves in the direction of the random norm comparison; the cotype estimate
 moves in the reverse direction. Both estimates hold at each length and uniformly.
 
-Consequently, on a nonzero complex normed space, type above two and cotype below two are
-impossible at every positive finite random moment. This extends the second-moment repetition
-obstruction to moments on either side of two. No completeness of the space is needed.
+Consequently, on a nonzero complex normed space, type above two and cotype with sequence exponent
+`1 ≤ q < 2` are impossible at every positive finite random moment. This extends the second-moment
+repetition obstruction to moments on either side of two. No completeness of the space is needed.
+
+The complex comparisons and finiteness equivalences adapt the real-sign formalization in
+`TauCeti.Analysis.Normed.Module.TypeCotype.Moment`.
 
 The moment multipliers come from
 `TauCeti.momentBound_of_isUnitLaw_or_isStandardGaussianLaw`: the phase comparison transfers
@@ -132,7 +135,7 @@ theorem tau_eq_top_of_two_lt_of_isUnitLaw_or_isStandardGaussianLaw [Nontrivial E
   exact lt_irrefl _ h
 
 /-- On a nonzero complex normed space, phase and circular Gaussian cotype constants are
-infinite below sequence exponent two at every positive finite random moment. -/
+infinite for sequence exponents `1 ≤ q < 2` at every positive finite random moment. -/
 theorem cot_eq_top_of_lt_two_of_isUnitLaw_or_isStandardGaussianLaw [Nontrivial E]
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) (hq : 1 ≤ q) (hq₂ : q < 2) (hs : 0 < s) :
     cot E ν q (.ofReal s) = ∞ := by
