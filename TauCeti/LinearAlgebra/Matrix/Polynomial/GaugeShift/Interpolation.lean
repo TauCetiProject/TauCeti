@@ -95,22 +95,8 @@ theorem existsUnique_sub_inv_smul_mem_iff_of_finrank_quotient_eq_one [Finite n]
     (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈ H i) ↔
       ⨅ i, H i = ⊥ := by
   let := Fintype.ofFinite n
-  obtain ⟨C, hC⟩ := exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one H hH
+  obtain ⟨C, hC⟩ := exists_matrix_mem_iff_of_finrank_quotient_eq_one H hH
   exact existsUnique_sub_inv_smul_mem_iff C u H hC
-
-omit [DecidableEq n] in
-/-- For families of corank-one matrices, the obstruction to unique interpolation is exactly
-the common image intersection. The interpolation nodes may be prescribed separately. -/
-theorem existsUnique_sub_inv_smul_mem_range_iff (M : n → Matrix n n K)
-    (u : n → Kˣ)
-    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1) :
-    (∀ x : n → K, ∃! y : n → K, ∀ i, x - (u i : K)⁻¹ • y ∈
-      LinearMap.range (M i).mulVecLin) ↔
-      ⨅ i, LinearMap.range (M i).mulVecLin = ⊥ := by
-  apply existsUnique_sub_inv_smul_mem_iff_of_finrank_quotient_eq_one
-  intro i
-  rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
-  exact hM i
 
 namespace GeneralLinearGroup
 
@@ -127,7 +113,8 @@ theorem forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff
 
 /-- The image at a node is the intersection of the row kernels for that node.
 This includes repeated nodes and gives the full space away from all nodes. -/
-theorem mem_range_rightFactorGauge_mulVec_iff (V : GL n K) (z : n → K) (u : Kˣ) (x : n → K) :
+theorem mem_range_mulVecLin_rightFactorGauge_conj_diagonal_iff
+    (V : GL n K) (z : n → K) (u : Kˣ) (x : n → K) :
     x ∈ LinearMap.range (rightFactorGauge (u : K) (V⁻¹.val * diagonal z * V.val)).mulVecLin ↔
       ∀ i, z i = u → (V.val *ᵥ x) i = 0 := by
   let w := fun i => 1 - (u : K)⁻¹ * z i
@@ -156,21 +143,9 @@ theorem existsUnique_rightFactorGauge_mulVec_mem
     (H : n → Submodule K (n → K)) (u : n → Kˣ)
     (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1) (h : ⨅ i, H i = ⊥) :
     ∃! B : Matrix n n K, ∀ i x, rightFactorGauge (u i : K) B *ᵥ x ∈ H i := by
-  obtain ⟨V, hC⟩ := exists_gl_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one H hH h
+  obtain ⟨V, hC⟩ := exists_gl_mem_iff_of_finrank_quotient_eq_one H hH h
   simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V u]
   exact existsUnique_eq
-
-/-- At families of corank-one matrices with trivial image intersection the normalized gauge
-interpolating the images at any prescribed nonzero nodes exists and is unique. -/
-theorem existsUnique_rightFactorGauge_mulVec_mem_range (M : n → Matrix n n K)
-    (u : n → Kˣ)
-    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1)
-    (h : ⨅ i, LinearMap.range (M i).mulVecLin = ⊥) :
-    ∃! B : Matrix n n K, ∀ i x, rightFactorGauge (u i : K) B *ᵥ x ∈
-      LinearMap.range (M i).mulVecLin := by
-  exact existsUnique_rightFactorGauge_mulVec_mem _ u (fun i ↦ by
-    rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
-    exact hM i) h
 
 /-- Interpolation at the shifted points determines a left linear factor. -/
 theorem exists_eq_charmatrix_mul_of_rightFactorGauge_mulVec_mem_range
@@ -182,8 +157,9 @@ theorem exists_eq_charmatrix_mul_of_rightFactorGauge_mulVec_mem_range
     (hB : ∀ i x, rightFactorGauge ((q * z i : Kˣ) : K) B *ᵥ x ∈
       LinearMap.range (A.map (eval (z i : K))).mulVecLin) :
     ∃ M : Matrix n n K[X], A = charmatrix ((q : K)⁻¹ • B) * M := by
-  obtain ⟨V, hC⟩ := exists_gl_mem_range_iff_of_finrank_ker_eq_one
-    (fun i => A.map (eval (z i : K))) hz h
+  obtain ⟨V, hC⟩ := exists_gl_mem_iff_of_finrank_quotient_eq_one
+    (fun i ↦ (A.map (eval (z i : K))).mulVecLin.range)
+    (fun i ↦ (LinearMap.finrank_quotient_range_eq_finrank_ker _).trans (hz i)) h
   simp_rw [hC, forall_mulVec_rightFactorGauge_mulVec_apply_eq_zero_iff V (fun i => q * z i)] at hB
   subst B
   have hs : V⁻¹.val * diagonal (fun i ↦ ((q * z i : Kˣ) : K)) * V.val =

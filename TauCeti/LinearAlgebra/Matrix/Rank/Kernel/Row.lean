@@ -8,8 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import TauCeti.LinearAlgebra.Dimension.Submodule
-
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
@@ -27,7 +25,7 @@ namespace Matrix
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
 
 /-- A family of hyperplanes is given by the row kernels of a single rectangular matrix. -/
-theorem exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one
+theorem exists_matrix_mem_iff_of_finrank_quotient_eq_one
     {K m n : Type*} [Field K] [Fintype n] (H : m → Submodule K (n → K))
     (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1) :
     ∃ C : Matrix m n K, ∀ i x, x ∈ H i ↔ (C *ᵥ x) i = 0 := by
@@ -49,34 +47,12 @@ theorem isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero
     simp only [hH, Pi.zero_apply, mulVecLin_apply]
   rw [he]
 
-omit [DecidableEq n] in
-/-- Corank-one matrices admit a simultaneous description by row kernels. -/
-theorem exists_matrix_mem_range_iff_of_finrank_ker_eq_one
-    {m : Type*} (M : m → Matrix n n K)
-    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1) :
-    ∃ C : Matrix m n K, ∀ i x,
-      x ∈ LinearMap.range (M i).mulVecLin ↔ (C *ᵥ x) i = 0 := by
-  apply exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one
-  intro i
-  rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
-  exact hM i
-
 /-- Hyperplanes with trivial intersection are the row kernels of an invertible matrix. -/
-theorem exists_gl_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one
+theorem exists_gl_mem_iff_of_finrank_quotient_eq_one
     (H : n → Submodule K (n → K)) (hH : ∀ i, Module.finrank K ((n → K) ⧸ H i) = 1)
     (h : ⨅ i, H i = ⊥) :
     ∃ V : GL n K, ∀ i x, x ∈ H i ↔ (V.val *ᵥ x) i = 0 := by
-  obtain ⟨C, hC⟩ := exists_matrix_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one H hH
+  obtain ⟨C, hC⟩ := exists_matrix_mem_iff_of_finrank_quotient_eq_one H hH
   exact ⟨((isUnit_iff_iInf_eq_bot_of_mulVec_apply_eq_zero C _ hC).mpr h).unit, hC⟩
-
-/-- If the images intersect trivially, the defining rows form a basis. -/
-theorem exists_gl_mem_range_iff_of_finrank_ker_eq_one (M : n → Matrix n n K)
-    (hM : ∀ i, Module.finrank K (LinearMap.ker (M i).mulVecLin) = 1)
-    (h : ⨅ i, LinearMap.range (M i).mulVecLin = ⊥) :
-    ∃ V : GL n K, ∀ i x,
-      x ∈ LinearMap.range (M i).mulVecLin ↔ (V.val *ᵥ x) i = 0 := by
-  exact exists_gl_mulVec_apply_eq_zero_iff_of_finrank_quotient_eq_one _ (fun i ↦ by
-    rw [LinearMap.finrank_quotient_range_eq_finrank_ker]
-    exact hM i) h
 
 end Matrix
