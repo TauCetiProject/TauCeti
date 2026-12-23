@@ -263,6 +263,9 @@ private noncomputable def isColimitSectionsCofan (S : CompHaus.{u}) :
 and the presheaf of continuous functions to `R`. -/
 private noncomputable def isColimitPresheafCofan :
     IsColimit (BinaryCofan.mk (constPresheafHom A) (scalarsToRelativelyDiscrete A).hom) :=
+  -- By the definitions of `constPresheafHom`, `scalarsToRelativelyDiscrete` and
+  -- `relativelyDiscrete`, the components at `S` of the two inclusions are the inclusions of
+  -- `isColimitSectionsCofan`.
   evaluationJointlyReflectsColimits _ fun S ↦
     (isColimitMapCoconeBinaryCofanEquiv ((evaluation _ _).obj S) _ _).symm
       (isColimitSectionsCofan A S.unop)

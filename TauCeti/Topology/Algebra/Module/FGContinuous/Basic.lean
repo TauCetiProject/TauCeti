@@ -61,6 +61,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   `TauCeti.FGContinuous.of_forall_comp`: FG-continuity can be tested along quotient maps, on finite
   disjoint unions, and on finite jointly surjective families of continuous maps from compact spaces
   to a Hausdorff space.
+* `TauCeti.fgContinuous_pi_iff`: a function to a finite product of modules is FG-continuous exactly
+  when its coordinates are.
 * `TauCeti.fgContinuous_iff_continuous_and_exists_fg`: comparison with continuity for a Hausdorff
   topological `R`-module `M`, over a compact ring.
 * `TauCeti.fgContinuous_iff_continuous_of_isOpen`: over a compact ring and on a compact space,
@@ -175,8 +177,8 @@ theorem const_smul (hf : FGContinuous R f) (r : R) : FGContinuous R fun s ↦ r 
 /-- The negative of an FG-continuous function is FG-continuous. -/
 @[fun_prop]
 theorem neg {M : Type*} [AddCommGroup M] [Module R M] {f : S → M} (hf : FGContinuous R f) :
-    FGContinuous R fun s ↦ -f s :=
-  hf.map (LinearEquiv.neg R).toLinearMap
+    FGContinuous R fun s ↦ -f s := by
+  simpa using hf.map (LinearEquiv.neg R).toLinearMap
 
 /-- The sum of two FG-continuous functions is FG-continuous. -/
 @[fun_prop]
@@ -204,6 +206,21 @@ theorem sub {M : Type*} [AddCommGroup M] [Module R M] {f f' : S → M} (hf : FGC
 theorem sum {ι : Type*} {t : Finset ι} {f : ι → S → M} (hf : ∀ i ∈ t, FGContinuous R (f i)) :
     FGContinuous R fun s ↦ ∑ i ∈ t, f i s := by
   simpa only [Finset.sum_fn] using Finset.sum_induction f (FGContinuous R) (fun _ _ ↦ .add) .zero hf
+
+/-- A function to a finite product of modules is FG-continuous if its coordinates are. -/
+@[fun_prop]
+theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {f : S → ∀ i, M i} (hf : ∀ i, FGContinuous R fun s ↦ f s i) : FGContinuous R f := by
+  classical
+  cases nonempty_fintype ι
+  simpa only [LinearMap.coe_single, LinearMap.sum_single_apply] using
+    sum (t := .univ) fun i _ ↦ (hf i).map (LinearMap.single R M i)
+
+/-- A function to a finite product of modules is FG-continuous exactly when its coordinates are. -/
+theorem _root_.TauCeti.fgContinuous_pi_iff {ι : Type*} [Finite ι] {M : ι → Type*}
+    [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] {f : S → ∀ i, M i} :
+    FGContinuous R f ↔ ∀ i, FGContinuous R fun s ↦ f s i :=
+  ⟨fun hf i ↦ by simpa only [LinearMap.proj_apply] using hf.map (LinearMap.proj i), .pi⟩
 
 /-- A function on a finite disjoint union is FG-continuous exactly when its restrictions to the
 summands are. -/
@@ -331,7 +348,7 @@ theorem map₂ {M M' P : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] 
   let _ : TopologicalSpace (N ⊗[R] N') := moduleTopology R _
   have : Module.Finite R N := .of_fg hN
   have : Module.Finite R N' := .of_fg hN'
-  exact of_continuous
+  simpa [LinearMap.domRestrict₁₂_apply] using of_continuous
     ((IsModuleTopology.continuous_bilinear_of_finite_left (TensorProduct.mk R N N')).comp
       (hf.prodMk hf'))
     (TensorProduct.lift (B.domRestrict₁₂ N N'))
@@ -341,8 +358,8 @@ function to an `A`-module is FG-continuous. -/
 @[fun_prop]
 theorem smul {A M : Type*} [Ring A] [Algebra R A] [AddCommGroup M] [Module R M] [Module A M]
     [IsScalarTower R A M] {c : S → A} {f : S → M} (hc : FGContinuous R c)
-    (hf : FGContinuous R f) : FGContinuous R fun s ↦ c s • f s :=
-  hc.map₂ hf (Algebra.lsmul R R M).toLinearMap
+    (hf : FGContinuous R f) : FGContinuous R fun s ↦ c s • f s := by
+  simpa using hc.map₂ hf (Algebra.lsmul R R M).toLinearMap
 
 /-- The product of two FG-continuous functions is FG-continuous. -/
 @[fun_prop]
@@ -398,7 +415,9 @@ theorem fgContinuous_iff_exists_sum_smul {R S M : Type*} [Ring R] [TopologicalSp
     exact ⟨n, fun i ↦ v i, c, fun s ↦ by simpa using (congrArg Subtype.val (hc s)).symm⟩
   · rintro ⟨n, m, c, h⟩
     rw [funext h]
-    exact .of_continuous (g := fun s i ↦ c i s) (by fun_prop) (Fintype.linearCombination R m)
+    simpa only [Fintype.linearCombination_apply] using
+      FGContinuous.of_continuous (g := fun s i ↦ c i s) (by fun_prop)
+        (Fintype.linearCombination R m)
 
 section Submodule
 
@@ -473,8 +492,10 @@ FG-continuous functions to `A` to those to `B`. -/
 def fgContinuousCompLeft {A B : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B]
     (φ : A →ₐ[R] B) :
     fgContinuousSubalgebra R S A →ₐ[R] fgContinuousSubalgebra R S B :=
-  ((φ.compLeft S).comp (fgContinuousSubalgebra R S A).val).codRestrict _ fun f ↦
-    (mem_fgContinuousSubalgebra.1 f.property).map φ.toLinearMap
+  ((φ.compLeft S).comp (fgContinuousSubalgebra R S A).val).codRestrict _ fun f ↦ by
+    rw [mem_fgContinuousSubalgebra]
+    convert (mem_fgContinuousSubalgebra.1 f.property).map φ.toLinearMap
+    simp
 
 @[simp]
 theorem fgContinuousCompLeft_apply {A B : Type*} [Ring A] [Algebra R A] [Ring B]
@@ -504,14 +525,17 @@ variable (A : Type*) [Ring A] [Algebra R A]
 
 /-- Constant functions, as an algebra homomorphism to the FG-continuous functions. -/
 def constFGContinuous : A →ₐ[R] fgContinuousSubalgebra R S A :=
-  (Pi.constAlgHom R S A).codRestrict _ fun a ↦
-    mem_fgContinuousSubalgebra.2 (.const a)
+  (Pi.constAlgHom R S A).codRestrict _ fun a ↦ by
+    rw [mem_fgContinuousSubalgebra]
+    convert FGContinuous.const a
+    simp
 
 /-- Continuous functions to `R`, as FG-continuous functions to an `R`-algebra `A`. -/
 def ofContinuousMapFGContinuous : C(S, R) →ₐ[R] fgContinuousSubalgebra R S A :=
-  (((Algebra.ofId R A).compLeft S).comp (FunLike.coeAlgHom R C(S, R))).codRestrict _ fun c ↦
-    mem_fgContinuousSubalgebra.2
-      (.of_continuous c.continuous (Algebra.linearMap R A))
+  (((Algebra.ofId R A).compLeft S).comp (FunLike.coeAlgHom R C(S, R))).codRestrict _ fun c ↦ by
+    rw [mem_fgContinuousSubalgebra]
+    convert FGContinuous.of_continuous c.continuous (Algebra.linearMap R A)
+    simp
 
 variable {R S A}
 
@@ -559,21 +583,30 @@ variable (R S) in
 noncomputable def continuousMapAlgEquivFGContinuous :
     C(S, R) ≃ₐ[R] fgContinuousSubalgebra R S R :=
   .ofBijective (ofContinuousMapFGContinuous R S R)
-    ⟨fun _ _ h ↦ ContinuousMap.ext fun s ↦ congr_fun (congrArg Subtype.val h) s,
-      fun f ↦ ⟨⟨f, fgContinuous_iff_continuous.1
-        (mem_fgContinuousSubalgebra.1 f.property)⟩, rfl⟩⟩
+    ⟨fun _ _ h ↦ ContinuousMap.ext fun s ↦ by simpa using congr_fun (congrArg Subtype.val h) s,
+      fun f ↦ ⟨⟨f, fgContinuous_iff_continuous.1 (mem_fgContinuousSubalgebra.1 f.property)⟩,
+        Subtype.ext (funext fun s ↦ by simp)⟩⟩
 
 @[simp]
 theorem coe_continuousMapAlgEquivFGContinuous :
     ⇑(continuousMapAlgEquivFGContinuous R S) =
       ofContinuousMapFGContinuous R S R := (rfl)
 
+@[simp]
+theorem continuousMapAlgEquivFGContinuous_toAlgHom :
+    (continuousMapAlgEquivFGContinuous R S).toAlgHom = ofContinuousMapFGContinuous R S R :=
+  AlgHom.ext fun c ↦ congr_fun coe_continuousMapAlgEquivFGContinuous c
+
+@[simp]
+theorem continuousMapAlgEquivFGContinuous_symm_ofContinuousMapFGContinuous (c : C(S, R)) :
+    (continuousMapAlgEquivFGContinuous R S).symm (ofContinuousMapFGContinuous R S R c) = c := by
+  rw [← coe_continuousMapAlgEquivFGContinuous, AlgEquiv.symm_apply_apply]
+
 /-- The inverse returns the underlying function. -/
 @[simp]
 theorem continuousMapAlgEquivFGContinuous_symm_apply (f : fgContinuousSubalgebra R S R) (s : S) :
     (continuousMapAlgEquivFGContinuous R S).symm f s = (f : S → R) s := by
   obtain ⟨c, rfl⟩ := (continuousMapAlgEquivFGContinuous R S).surjective f
-  rw [AlgEquiv.symm_apply_apply]
   simp
 
 end Inclusions

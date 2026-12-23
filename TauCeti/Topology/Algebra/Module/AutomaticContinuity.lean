@@ -149,7 +149,8 @@ theorem exists_continuousMap_sum_smul_eq [IsTopologicalAddGroup R] [TotallyDisco
     (Fintype.linearCombination R v).toAddMonoidHom
     (Fintype.linearCombination R v).continuous_on_pi
     (LinearMap.range_eq_top.1 (by rw [Fintype.range_linearCombination, hv]))
-  exact ⟨fun i ↦ ⟨fun s ↦ σ (g s) i, by fun_prop⟩, fun s ↦ h (g s)⟩
+  exact ⟨fun i ↦ ⟨fun s ↦ σ (g s) i, by fun_prop⟩,
+    fun s ↦ by simpa [Fintype.linearCombination_apply] using h (g s)⟩
 
 end Ring
 

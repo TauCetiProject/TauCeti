@@ -138,6 +138,16 @@ noncomputable def tensorEquivFGContinuous :
 theorem coe_tensorEquivFGContinuous :
     ⇑(tensorEquivFGContinuous R S M) = tensorToFGContinuous R S M := (rfl)
 
+@[simp]
+theorem tensorEquivFGContinuous_toLinearMap :
+    (tensorEquivFGContinuous R S M).toLinearMap = tensorToFGContinuous R S M :=
+  LinearMap.ext fun x ↦ congr_fun coe_tensorEquivFGContinuous x
+
+@[simp]
+theorem tensorEquivFGContinuous_symm_tensorToFGContinuous (x : M ⊗[R] C(S, R)) :
+    (tensorEquivFGContinuous R S M).symm (tensorToFGContinuous R S M x) = x := by
+  rw [← coe_tensorEquivFGContinuous, LinearEquiv.symm_apply_apply]
+
 end Module
 
 section Algebra
@@ -225,6 +235,30 @@ noncomputable def tensorAlgEquivFGContinuous :
 @[simp]
 theorem coe_tensorAlgEquivFGContinuous :
     ⇑(tensorAlgEquivFGContinuous R S A) = tensorToFGContinuousAlgHom R S A := (rfl)
+
+@[simp]
+theorem tensorAlgEquivFGContinuous_toAlgHom :
+    (tensorAlgEquivFGContinuous R S A).toAlgHom = tensorToFGContinuousAlgHom R S A :=
+  AlgHom.ext fun x ↦ congr_fun coe_tensorAlgEquivFGContinuous x
+
+@[simp]
+theorem tensorAlgEquivFGContinuous_symm_tensorToFGContinuousAlgHom (x : A ⊗[R] C(S, R)) :
+    (tensorAlgEquivFGContinuous R S A).symm (tensorToFGContinuousAlgHom R S A x) = x := by
+  rw [← coe_tensorAlgEquivFGContinuous, AlgEquiv.symm_apply_apply]
+
+/-- The constant functions correspond to the first inclusion. -/
+@[simp]
+theorem tensorAlgEquivFGContinuous_symm_constFGContinuous (a : A) :
+    (tensorAlgEquivFGContinuous R S A).symm (constFGContinuous R S A a) = a ⊗ₜ 1 := by
+  rw [← tensorToFGContinuousAlgHom_tmul_one,
+    tensorAlgEquivFGContinuous_symm_tensorToFGContinuousAlgHom]
+
+/-- The continuous functions to `R` correspond to the second inclusion. -/
+@[simp]
+theorem tensorAlgEquivFGContinuous_symm_ofContinuousMapFGContinuous (c : C(S, R)) :
+    (tensorAlgEquivFGContinuous R S A).symm (ofContinuousMapFGContinuous R S A c) = 1 ⊗ₜ c := by
+  rw [← tensorToFGContinuousAlgHom_one_tmul,
+    tensorAlgEquivFGContinuous_symm_tensorToFGContinuousAlgHom]
 
 end Algebra
 
