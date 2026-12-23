@@ -631,7 +631,7 @@ theorem exists_rieszDerivBlock_heatSemigroup_eq_and_norm_le (r : ℝ) :
       (f : Lp F p (volume : Measure E)), ∃ g : Lp F p (volume : Measure E),
         rieszDerivBlock F φ r j (heatSemigroup E F t (f : 𝓢'(E, F))) = g ∧
           ‖g‖ ≤ C * 2 ^ (r * j) * exp (-(c * (4 ^ j * t))) * ‖f‖ := by
-  obtain ⟨L, hL⟩ := exists_rieszDerivBlock_eq_sum_Ico (F := F) φ φ
+  obtain ⟨L, hL⟩ := exists_rieszDerivBlock_homogeneousLittlewoodPaleyBlock_eq_zero (F := F) φ
   obtain ⟨C₀, h₀⟩ := exists_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
   obtain ⟨C₁, h₁⟩ :=
     TauCeti.exists_heatSemigroup_homogeneousLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ
@@ -644,7 +644,11 @@ theorem exists_rieszDerivBlock_heatSemigroup_eq_and_norm_le (r : ℝ) :
   choose f₁ hf₁ hf₁n using fun k : ℤ ↦ h₁ k t f (f₀ k) (hf₀ k)
   choose f₂ hf₂ hf₂n using fun k : ℤ ↦ h₂ j (f₁ k)
   refine ⟨∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k, ?_, ?_⟩
-  · rw [hL, Lp.toTemperedDistribution_sum]
+  · rw [Lp.toTemperedDistribution_sum]
+    -- `|D|^r Pⱼ` only sees the blocks `Pₖ` with `|k - j| < L`.
+    refine ((hasSum_rieszDerivBlock_homogeneousLittlewoodPaleyBlock φ r j _).unique
+      (hasSum_sum_of_ne_finset_zero fun k hk ↦
+        hL r j k (fun hk' ↦ hk (Finset.Ioo_subset_Ico_self hk')) _)).trans ?_
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [homogeneousLittlewoodPaleyBlock_heatSemigroup_comm, hf₁, hf₂]
   · calc ‖∑ k ∈ Finset.Ico (j - L) (j + L), f₂ k‖
