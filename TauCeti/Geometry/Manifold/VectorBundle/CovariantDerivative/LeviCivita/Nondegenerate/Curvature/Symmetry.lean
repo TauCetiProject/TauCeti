@@ -53,14 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {g : ContMDiffNondegenerateMetric (I := I) (M := M) k}
   {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
 
-/-- The product rule for a compatible connection, written with the bilinear form of `g`. -/
-private theorem IsMetricCompatible.mvfderiv_toBilinForm_eq (hcov : g.IsMetricCompatible cov) ⦃x : M⦄
-    ⦃σ τ : Π x : M, TangentSpace I x⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
-    (v : TangentSpace I x) :
-    mvfderiv I (fun y ↦ (g y).toBilinForm (σ y) (τ y)) x v =
-      (g x).toBilinForm (cov σ x v) (τ x) + (g x).toBilinForm (σ x) (cov τ x v) := by
-  simpa only [ContinuousLinearMap.toBilinForm_apply] using hcov.mvfderiv_eq hσ hτ v
-
 section Operator
 
 variable {X Y σ τ : Π x : M, TangentSpace I x} {x : M}
