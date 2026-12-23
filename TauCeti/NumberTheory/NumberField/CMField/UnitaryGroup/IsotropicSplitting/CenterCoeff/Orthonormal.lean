@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.PartialMean
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.SiegelBracket
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Landherr
 
 /-!
@@ -33,11 +35,13 @@ point
 
 * `TauCeti.IsotropicSplitting.centerCoeff_smul_eq_zero_of_orthonormal`: the vanishing.
 * `TauCeti.IsotropicSplitting.centerCoeff_j_smul_eq_zero_of_agreesOnCut`: for Weil data with
-  `t = j α (conj α)`, if `f_{D, j J'}` vanishes at the points `n(c, b) m(q, g₀)` at which the
+  `t = j α (conj α)` and `J'` the Gram matrix of a hermitian space with an adelic frame of signs
+  `t'`, if `f_{D, j J'}` vanishes at the points `n(c, b) m(q, g₀)` at which the
   lattice of `q_f κ`, `κ ∈ GL_p(Ô)`, is self-dual for `j J'`, then `f_{D, j β}` vanishes at every
-  point that agrees on a set `S` of places with a point acting on `k` by some `γ`, when `(j β)[γ]`
-  is unimodular at `S`, `(j β)[1]` is unimodular off `S`, and `β` has a frame of signs `t'` at the
-  infinite places: the lattice glued from `γ` at `S` and `1` off `S` is self-dual.
+  point that agrees on a set `S` of finite places stable under conjugation with a point acting on
+  `k` by some `γ`, when `(j β)[γ]` is unimodular at `S`, `(j β)[1]` is unimodular off `S`, and `β`
+  has a frame of signs `t'` at the infinite places: the lattice glued from `γ` at `S` and `1` off
+  `S` is self-dual.
 
 ## References
 
@@ -69,6 +73,25 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
   {j : Eˣ} (hj : star (j : E) = -j) {f : adelicUnitaryGroup E s → ℂ}
   (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g) (hf : Continuous f)
+
+/-- A matrix `β` over `E` with `x* β x = diag(t)` over the infinite adeles, for a sign vector `t`
+and some `x ∈ GL_p(E_∞)`, is hermitian and invertible. -/
+private theorem isHermitian_and_isUnit_of_star_mul_map_mul_eq_diagonal {t : p → ℤˣ}
+    {β : Matrix p p E} (x : GL p (InfiniteAdeleRing E))
+    (hx : star (x : Matrix p p (InfiniteAdeleRing E)) *
+      β.map (algebraMap E (InfiniteAdeleRing E)) * x =
+        diagonal fun i ↦ ((t i : ℤ) : InfiniteAdeleRing E)) :
+    β.IsHermitian ∧ IsUnit β := by
+  have h : IsSelfAdjoint (star (x : Matrix p p (InfiniteAdeleRing E)) *
+      β.map (algebraMap E (InfiniteAdeleRing E)) * x) := by
+    rw [hx]
+    exact isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
+  have hu := isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E) t
+  rw [← hx] at hu
+  exact ⟨(isHermitian_map_iff (fun r ↦ algebraMap_star_comm r)
+      (algebraMap E (InfiniteAdeleRing E)).injective).1 (x.isUnit.isSelfAdjoint_conjugate_iff'.1 h),
+    (Matrix.isUnit_map_iff (algebraMap E (InfiniteAdeleRing E)) β).1
+      (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 hu).1).2⟩
 
 include hΓ hf
 
@@ -108,21 +131,6 @@ theorem centerCoeff_smul_eq_zero_of_orthonormal {ζ₄ ζ₇ : E} (h₄ : IsPrim
   simp [Matrix.map_mul, Matrix.mul_assoc, star_eq_conjTranspose, conjTranspose_mul,
     conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
 
-end General
-
-/-! The Levi decomposition `exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k` needs `E : Type`. -/
-
-section Weil
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-  {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
-  [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
-  {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
-  {j : Eˣ} (hj : star (j : E) = -j) {f : adelicUnitaryGroup E s → ℂ}
-  (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g) (hf : Continuous f)
-
-include hΓ hf
-
 /-- **Vanishing at unimodular lattices.** Let `E` contain primitive fourth and seventh roots of
 unity, `W` Weil data with `t = j α (conj α)`, and `J'` the Gram matrix of a hermitian space with an
 adelic frame of signs `t'`. Suppose that `f_{D, j J'}` vanishes at `n(c, b) m(q, g₀)` whenever the
@@ -153,23 +161,10 @@ theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData 
     (hγS' : (W.siegelBracket (W.j • β) γ)⁻¹ ∈ (sIntegralAdeles (𝓞 E) E Sᶜ).matrix) :
     D.centerCoeff (W.j • β) f X = 0 := by
   -- `β` is hermitian and invertible, as it has the frame `x` at the infinite places
-  have hβh : β.IsHermitian := by
-    have h : IsSelfAdjoint (star (x : Matrix p p (InfiniteAdeleRing E)) *
-        β.map (algebraMap E (InfiniteAdeleRing E)) * x) := by
-      rw [hx]
-      exact isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
-    exact (isHermitian_map_iff (fun r ↦ algebraMap_star_comm r)
-      (algebraMap E (InfiniteAdeleRing E)).injective).1 (x.isUnit.isSelfAdjoint_conjugate_iff'.1 h)
+  obtain ⟨hβh, hβu⟩ := isHermitian_and_isUnit_of_star_mul_map_mul_eq_diagonal x hx
   have hdet : (W.j • β).det ≠ 0 := by
     rw [det_smul]
-    refine mul_ne_zero (pow_ne_zero _ W.j_ne_zero) fun h ↦ ?_
-    have hu : IsUnit (∏ i, ((t i : ℤ) : InfiniteAdeleRing E)) := by
-      rw [← Int.cast_prod, ← Units.coe_prod]
-      exact (Units.isUnit _).map (Int.castRingHom _)
-    have h' := congrArg det hx
-    rw [det_mul, det_mul, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h, map_zero, mul_zero,
-      zero_mul, det_diagonal] at h'
-    exact hu.ne_zero h'.symm
+    exact mul_ne_zero (pow_ne_zero _ W.j_ne_zero) ((isUnit_iff_isUnit_det β).1 hβu).ne_zero
   have hT : (W.j • β)ᴴ = -(W.j • β) := by
     rw [conjTranspose_smul, hβh.eq, W.star_j, neg_smul]
   -- glue `γ` at `S` with `1` off `S`: an orthonormal basis `κ` of the glued lattice
@@ -188,9 +183,11 @@ theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData 
   obtain ⟨c, b, g₀, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k hj (a := (1, Q)) h₁
     (by rw [hQ]; exact hXk)
   -- the columns of `Q κ α⁻¹` are orthonormal for `β`
-  set a : GL p 𝔸ᶠ[E] := Units.map (algebraMap 𝔸ᶠ[E] (Matrix p p 𝔸ᶠ[E])).toMonoidHom W.α⁻¹
+  set a : GL p 𝔸ᶠ[E] := GeneralLinearGroup.scalar p W.α⁻¹
   have ha (M : Matrix p p 𝔸ᶠ[E]) : M * (a : Matrix p p 𝔸ᶠ[E]) = (↑W.α⁻¹ : 𝔸ᶠ[E]) • M := by
-    simp [a, Algebra.algebraMap_eq_smul_one]
+    refine Matrix.ext fun i j ↦ ?_
+    simp only [a, GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, mul_diagonal,
+      Matrix.smul_apply, smul_eq_mul, mul_comm]
   refine D.centerCoeff_smul_eq_zero_of_orthonormal hj hΓ hf h₄ h₇ V' W.j (κ * a)
     (fun c b q g₀ hq ↦ h_van c b q g₀ κ hκ hκ' ?_) x hx c b g₀ ?_
   · rw [W.siegelBracket_j_smul, ← ha]
@@ -198,6 +195,6 @@ theorem centerCoeff_j_smul_eq_zero_of_agreesOnCut {Φ : CMType E} (W : WeilData 
   · rw [W.siegelBracket_j_smul, ← ha, ← hQ] at hκT
     simpa [Units.val_mul, Matrix.mul_assoc, star_eq_conjTranspose] using hκT
 
-end Weil
+end General
 
 end TauCeti.IsotropicSplitting

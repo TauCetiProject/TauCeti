@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.NumberTheory.NumberField.CMField.UnimodularHermitian
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
@@ -34,9 +35,10 @@ integral inverse. The finite adeles integral at the places of a set `S` are
   `n`.
 * `TauCeti.WeilData.isUnit_det_siegelBracket`: `T[γ]` is invertible for `det T ≠ 0` and `γ`
   invertible.
-* `TauCeti.WeilData.exists_siegelBracket_mul_eq_one`: for skew-hermitian `T` with `det T ≠ 0`,
-  if `T[γ]` is unimodular at the places of a set `S` stable under conjugation and `T[1]` at the
-  others, then `T[(e_S γ + 1 - e_S) κ] = 1` for some `κ ∈ GL_p(Ô)`.
+* `TauCeti.WeilData.exists_siegelBracket_mul_eq_one`: if `E` contains primitive fourth and seventh
+  roots of unity, then for skew-hermitian `T` with `det T ≠ 0`, if `T[γ]` is unimodular at the
+  places of a set `S` stable under conjugation and `T[1]` at the others, then
+  `T[(e_S γ + 1 - e_S) κ] = 1` for some `κ ∈ GL_p(Ô)`.
 * `TauCeti.WeilData.exists_forall_inv_mul_mem_matrix_sIntegralAdeles`: for `det T ≠ 0` and a set
   `S` of finite places stable under conjugation, every nonempty set of `γ ∈ GL_p(𝔸_f)` with `T[γ]`
   integral at `S` has a member whose lattice at `S` is maximal.
@@ -182,12 +184,8 @@ theorem exists_siegelBracket_mul_eq_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoo
     exact Subalgebra.mem_matrix.1 hN i j
   have hGG : (e • W.siegelBracket T γ + (1 - e) • W.siegelBracket T (1 : Matrix p p 𝔸ᶠ[E])) *
       (e • (W.siegelBracket T γ)⁻¹ + (1 - e) • (W.siegelBracket T 1)⁻¹) = 1 := by
-    simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, smul_add,
-      smul_smul, he.eq, he.mul_one_sub_self, he.one_sub_mul_self, he.one_sub.eq, zero_smul,
-      add_zero, zero_add, mul_nonsing_inv _ (W.isUnit_det_siegelBracket hdet hγ),
-      mul_nonsing_inv _ (W.isUnit_det_siegelBracket hdet (γ := (1 : Matrix p p 𝔸ᶠ[E]))
-        (by rw [det_one]; exact isUnit_one))]
-    rw [← add_smul, add_sub_cancel, one_smul]
+    rw [he.smul_add_smul_mul_smul_add_smul, mul_nonsing_inv _ (W.isUnit_det_siegelBracket hdet hγ),
+      mul_nonsing_inv _ (W.isUnit_det_siegelBracket hdet (by simp)), smul_add_one_sub_smul]
   -- it is hermitian, as `T` is skew-hermitian, so it has an orthonormal basis over `Ô`
   have hGh : (e • W.siegelBracket T γ +
       (1 - e) • W.siegelBracket T (1 : Matrix p p 𝔸ᶠ[E])).IsHermitian := by

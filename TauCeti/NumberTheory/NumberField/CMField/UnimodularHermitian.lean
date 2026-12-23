@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.Completion.Hermitian
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Profinite
 import TauCeti.RingTheory.Hilbert90.Unitary
 
@@ -274,28 +275,23 @@ theorem exists_conjTranspose_mul_mul_eq_one_of_mem_integralAdeles [Fintype ι] [
       (∀ i j, ((κ⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E) ∧
       (κ : Matrix ι ι 𝔸ᶠ[E])ᴴ * G * κ = 1 := by
   set f := (integralAdeles (𝓞 E) E).val.toRingHom
+  -- `G` and `G'` read as matrices over `Ô`
   let b : Matrix ι ι (integralAdeles (𝓞 E) E) := fun i j ↦ ⟨_, hGi i j⟩
   let b' : Matrix ι ι (integralAdeles (𝓞 E) E) := fun i j ↦ ⟨_, hG'i i j⟩
-  have hb : f.mapMatrix b = G := rfl
-  have hbb : b * b' = 1 := Matrix.map_injective Subtype.val_injective <| by
-    change f.mapMatrix (b * b') = f.mapMatrix 1
-    rw [map_mul, map_one, hb]
-    exact hGG
-  have hbh : b.IsHermitian := Matrix.map_injective Subtype.val_injective <| by
-    change (bᴴ).map f = f.mapMatrix b
-    rw [conjTranspose_map (⇑f) fun a ↦ coe_star_integralAdeles a, ← RingHom.mapMatrix_apply, hb]
+  have hb : b.map f = G := rfl
+  have hb' : b'.map f = G' := rfl
+  have hstar : Function.Semiconj f star star := fun a ↦ coe_star_integralAdeles a
+  have hbb : b * b' = 1 := Matrix.map_injective (f := f) Subtype.val_injective <| by
+    simp only [Matrix.map_mul, hb, hb', hGG, Matrix.map_one _ (map_zero f) (map_one f)]
+  have hbh : b.IsHermitian := Matrix.map_injective (f := f) Subtype.val_injective <| by
+    simp only [conjTranspose_map _ hstar, hb]
     exact hG
   obtain ⟨k, ⟨k, rfl⟩, hk⟩ :=
     hbh.exists_conjTranspose_mul_mul_eq_one_of_isPrimitiveRoot h₄ h₇
       (Matrix.isUnit_det_of_right_inverse hbb)
-  refine ⟨Units.map f.mapMatrix.toMonoidHom k, fun i j ↦ ?_, fun i j ↦ ?_, ?_⟩
-  · exact ((k : Matrix ι ι (integralAdeles (𝓞 E) E)) i j).property
-  · exact (((k⁻¹ : (Matrix ι ι (integralAdeles (𝓞 E) E))ˣ) :
-      Matrix ι ι (integralAdeles (𝓞 E) E)) i j).property
-  change (f.mapMatrix k)ᴴ * G * f.mapMatrix k = 1
-  rw [← hb, ← map_one f.mapMatrix, ← hk, map_mul, map_mul,
-    RingHom.mapMatrix_apply f (k : Matrix ι ι _)ᴴ,
-    conjTranspose_map (⇑f) fun a ↦ coe_star_integralAdeles a]
-  rfl
+  have hκ := mem_range_integralGL_iff.1 ⟨k, rfl⟩
+  refine ⟨integralGL E ι k, hκ.1, hκ.2, ?_⟩
+  rw [coe_integralGL, ← hb, ← conjTranspose_map _ hstar, ← Matrix.map_mul, ← Matrix.map_mul, hk,
+    Matrix.map_one _ (map_zero f) (map_one f)]
 
 end Matrix.IsHermitian

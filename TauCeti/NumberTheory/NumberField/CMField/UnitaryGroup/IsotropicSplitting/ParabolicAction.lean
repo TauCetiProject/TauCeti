@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
 import TauCeti.LinearAlgebra.Matrix.CoordinateSubspace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 
 /-!
 # Parabolic elements on the adelic vectors of an isotropic splitting
@@ -264,44 +265,6 @@ theorem exists_eq_adelicUnipotent_mul_adelicLevi {g : adelicUnitaryGroup E s}
         rw [mul_smul, ← map_inv, adelicLevi_smul_coreVec, Prod.snd_inv, hb, smul_inv_smul]⟩
   exact ⟨c, b, mul_inv_eq_iff_eq_mul.mp hu⟩
 
-/-- **The Levi decomposition of an adelic point moving `k`**: if `g ∈ G(s)` acts on the archimedean
-and finite adelic frames `k` by `a_∞` and `a_f`, then `g = n(c, b) m(a, g₀)` for some adelic `c`,
-`b` and some `g₀ ∈ G(s₀)`. -/
-theorem exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k {g : adelicUnitaryGroup E s}
-    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
-    (h₁ : ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) :
-      Matrix n n (InfiniteAdeleRing E)) * D.infiniteSplitting.k =
-        D.infiniteSplitting.k * (a.1 : Matrix p p (InfiniteAdeleRing E)))
-    (h₂ : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-      D.finiteSplitting.k = D.finiteSplitting.k * (a.2 : Matrix p p 𝔸ᶠ[E])) :
-    ∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
-      (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀),
-      g = D.adelicUnipotent hj c b * D.adelicLevi (a, g₀) := by
-  obtain ⟨c₁, b₁, x₁, hx₁, hx₁a, -⟩ := D.infiniteSplitting.exists_eq_unipotent_mul_levi
-    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (adelicUnitaryGroup.infinitePart E s g) h₁
-  obtain ⟨c₂, b₂, x₂, hx₂, hx₂a, -⟩ := D.finiteSplitting.exists_eq_unipotent_mul_levi
-    (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
-    (MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g)) h₂
-  obtain ⟨⟨a₁, x₁₀⟩, rfl⟩ : ∃ y, y = x₁ := ⟨_, rfl⟩
-  obtain ⟨⟨a₂, x₂₀⟩, rfl⟩ : ∃ y, y = x₂ := ⟨_, rfl⟩
-  obtain rfl : a₁ = a.1 := Units.ext hx₁a
-  obtain rfl : a₂ = a.2 := Units.ext hx₂a
-  set g₀ : adelicUnitaryGroup E s₀ := ⟨((x₁₀ : GL n₀ (InfiniteAdeleRing E)), (x₂₀ : GL n₀ 𝔸ᶠ[E])),
-    x₁₀.property, (MulEquiv.subgroupCongr unitaryGroupOf_one x₂₀).property⟩
-  have hg₁ : adelicUnitaryGroup.infinitePart E s₀ g₀ = x₁₀ :=
-    Subtype.ext (adelicUnitaryGroup.coe_infinitePart g₀)
-  have hg₂ : MulEquiv.subgroupCongr unitaryGroupOf_one.symm
-      (adelicUnitaryGroup.finitePart E s₀ g₀) = x₂₀ :=
-    Subtype.ext (adelicUnitaryGroup.coe_finitePart g₀)
-  refine ⟨(c₁, c₂), (b₁, b₂), g₀, Subtype.ext (Prod.ext ?_ ?_)⟩
-  · have h := congrArg Subtype.val hx₁
-    rw [Subgroup.coe_mul, Prod.fst_mul, adelicUnipotent_fst, adelicLevi_fst, hg₁]
-    simpa only [adelicUnitaryGroup.coe_infinitePart, Subgroup.coe_mul] using h
-  · have h := congrArg Subtype.val hx₂
-    rw [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd, hg₂]
-    simpa only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart,
-      Subgroup.coe_mul] using h
-
 /-! ### Componentwise frame identities of an element moving `k` -/
 
 /-- If `g ∈ G(s)` maps the adelic frame `k` to `k a`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all
@@ -475,6 +438,52 @@ theorem exists_smul_coreVec_eq_of_k_eq_submatrix_one
   rw [mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).1,
     mul_inv_mul_mul_eq_mul_add_submatrix_one_subtype_mul _ _ _ _ _ fun i j hi ↦ (h_core i j hi).2]
   simp only [add_mulVec, ← mulVec_mulVec, Prod.mk_add_mk]
+
+end IsotropicSplitting
+
+/-! ### The Levi decomposition of an element moving the adelic frames -/
+
+namespace IsotropicSplitting
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  (D : IsotropicSplitting V.gram V₀.gram p) {j : Eˣ} (hj : star (j : E) = -j)
+
+/-- **The Levi decomposition of an adelic point moving `k`**: if `g ∈ G(s)` acts on the archimedean
+and finite adelic frames `k` by `a_∞` and `a_f`, then `g = n(c, b) m(a, g₀)` for some adelic `c`,
+`b` and some `g₀ ∈ G(s₀)`. -/
+theorem exists_eq_adelicUnipotent_mul_adelicLevi_of_mul_k {g : adelicUnitaryGroup E s}
+    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+    (h₁ : ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) :
+      Matrix n n (InfiniteAdeleRing E)) * D.infiniteSplitting.k =
+        D.infiniteSplitting.k * (a.1 : Matrix p p (InfiniteAdeleRing E)))
+    (h₂ : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * (a.2 : Matrix p p 𝔸ᶠ[E])) :
+    ∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+      (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀),
+      g = D.adelicUnipotent hj c b * D.adelicLevi (a, g₀) := by
+  obtain ⟨c₁, b₁, x₁, hx₁, hx₁a, -⟩ := D.infiniteSplitting.exists_eq_unipotent_mul_levi
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj) (adelicUnitaryGroup.infinitePart E s g) h₁
+  obtain ⟨c₂, b₂, x₂, hx₂, hx₂a, -⟩ := D.finiteSplitting.exists_eq_unipotent_mul_levi
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+    (MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g)) h₂
+  obtain ⟨⟨a₁, x₁₀⟩, rfl⟩ : ∃ y, y = x₁ := ⟨_, rfl⟩
+  obtain ⟨⟨a₂, x₂₀⟩, rfl⟩ : ∃ y, y = x₂ := ⟨_, rfl⟩
+  obtain rfl : a₁ = a.1 := Units.ext hx₁a
+  obtain rfl : a₂ = a.2 := Units.ext hx₂a
+  set g₀ : adelicUnitaryGroup E s₀ := (adelicUnitaryGroup.prodEquiv E s₀).symm
+    (x₁₀, (MulEquiv.subgroupCongr unitaryGroupOf_one.symm).symm x₂₀)
+  refine ⟨(c₁, c₂), (b₁, b₂), g₀, Subtype.ext (Prod.ext ?_ ?_)⟩
+  · have h := congrArg Subtype.val hx₁
+    rw [Subgroup.coe_mul, Prod.fst_mul, adelicUnipotent_fst, adelicLevi_fst,
+      adelicUnitaryGroup.infinitePart_prodEquiv_symm]
+    simpa only [adelicUnitaryGroup.coe_infinitePart, Subgroup.coe_mul] using h
+  · have h := congrArg Subtype.val hx₂
+    rw [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, adelicLevi_snd,
+      adelicUnitaryGroup.finitePart_prodEquiv_symm, MulEquiv.apply_symm_apply]
+    simpa only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart,
+      Subgroup.coe_mul] using h
 
 end IsotropicSplitting
 
