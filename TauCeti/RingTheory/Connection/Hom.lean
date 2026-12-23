@@ -145,6 +145,7 @@ theorem eq_hom_iff (c : ModuleConnection d M)
 
 /-- **A linear map is horizontal exactly when it is a horizontal section of the Hom
 connection**: `∇φ = 0` if and only if `∇' ∘ φ = (φ ⊗ 1) ∘ ∇`. -/
+@[simp]
 theorem hom_eq_zero_iff (c : ModuleConnection d M) (c' : ModuleConnection d N) (φ : M →ₗ[A] N) :
     c.hom c' φ = 0 ↔ c.IsHorizontal c' φ := by
   rw [← (rTensorHomEquivHomRTensor A M N Ω).map_eq_zero_iff, isHorizontal_iff, LinearMap.ext_iff]
@@ -153,30 +154,13 @@ theorem hom_eq_zero_iff (c : ModuleConnection d M) (c' : ModuleConnection d N) (
 
 /-! ### Evaluation -/
 
-omit [Module.Projective A M] [Module.Finite A M] in
-/-- Evaluation `Hom_A(M, N) ⊗ M → N`, tensored with `Q`, applied to the two summands of a value of
-a tensor product connection on `φ ⊗ m`. -/
-private theorem rTensor_lift_id_add {Q : Type*} [AddCommMonoid Q] [Module A Q] (φ : M →ₗ[A] N)
-    (m : M) (x : (M →ₗ[A] N) ⊗[A] Q) (y : M ⊗[A] Q) :
-    (TensorProduct.lift LinearMap.id).rTensor Q
-        (((TensorProduct.mk A (M →ₗ[A] N) M).flip m).rTensor Q x +
-          (TensorProduct.mk A (M →ₗ[A] N) M φ).rTensor Q y) =
-      rTensorHomToHomRTensor (.id A) M N Q x m + φ.rTensor Q y := by
-  have h₁ : TensorProduct.lift LinearMap.id ∘ₗ TensorProduct.mk A (M →ₗ[A] N) M φ = φ := by
-    ext; simp
-  have h₂ : TensorProduct.lift LinearMap.id ∘ₗ (TensorProduct.mk A (M →ₗ[A] N) M).flip m =
-      LinearMap.id.flip m := by
-    ext; simp
-  rw [map_add, ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, h₁, h₂,
-    rTensorHomToHomRTensor_apply_eq_rTensor]
-
 /-- **Evaluation is horizontal**: `Hom_A(M, N) ⊗ M → N`, `φ ⊗ m ↦ φ m`, is horizontal for the
 tensor product of the Hom connection with `∇` and for `∇'`. -/
 theorem isHorizontal_lift_id (c : ModuleConnection d M) (c' : ModuleConnection d N) :
     ((c.hom c').tensor c).IsHorizontal c' (TensorProduct.lift LinearMap.id) := by
   refine (isHorizontal_iff_tmul _ _ _).2 fun φ m ↦ ?_
-  rw [tensor_tmul, rTensor_lift_id_add, rTensorHomToHomRTensor_hom, sub_add_cancel, lift.tmul,
-    LinearMap.id_apply]
+  rw [tensor_tmul, map_add, rTensor_lift_id_rTensor_mk_flip, rTensor_lift_id_rTensor_mk,
+    rTensorHomToHomRTensor_hom, sub_add_cancel, lift.tmul, LinearMap.id_apply]
 
 /-- **The universal property of the Hom connection**: it is the unique connection on
 `Hom_A(M, N)` for which evaluation `Hom_A(M, N) ⊗ M → N` is horizontal. -/
@@ -186,7 +170,8 @@ theorem eq_hom_iff_isHorizontal_lift_id (c : ModuleConnection d M) (c' : ModuleC
   refine ⟨fun h ↦ h ▸ isHorizontal_lift_id c c', fun h ↦ ?_⟩
   refine (eq_hom_iff c c' c'').2 fun φ m ↦ ?_
   have := (isHorizontal_iff _ _ _).1 h (φ ⊗ₜ m)
-  rw [tensor_tmul, rTensor_lift_id_add, lift.tmul, LinearMap.id_apply] at this
+  rw [tensor_tmul, map_add, rTensor_lift_id_rTensor_mk_flip, rTensor_lift_id_rTensor_mk,
+    lift.tmul, LinearMap.id_apply] at this
   rw [this, add_sub_cancel_right]
 
 /-! ### Functoriality -/
@@ -200,7 +185,8 @@ theorem IsHorizontal.hom_llcomp {N' : Type*} [AddCommGroup N'] [Module A N']
   refine (isHorizontal_iff _ _ _).2 fun φ ↦ ?_
   refine (rTensorHomEquivHomRTensor A M N' Ω).injective (LinearMap.ext fun m ↦ ?_)
   rw [rTensorHomEquivHomRTensor_apply, rTensorHomEquivHomRTensor_apply,
-    rTensorHomToHomRTensor_hom, rTensorHomToHomRTensor_rTensor_apply (g := g) (fun _ ↦ rfl),
+    rTensorHomToHomRTensor_hom,
+    rTensorHomToHomRTensor_rTensor_apply (g := g) (LinearMap.llcomp_apply g · m),
     rTensorHomToHomRTensor_hom]
   simp [(isHorizontal_iff _ _ _).1 hg, LinearMap.llcomp_apply', ← LinearMap.rTensor_comp_apply]
 
@@ -216,7 +202,8 @@ theorem IsHorizontal.hom_lcomp {M₁ M₂ : Type*} [AddCommMonoid M₁] [Module 
   refine (rTensorHomEquivHomRTensor A M₁ N Ω).injective (LinearMap.ext fun m ↦ ?_)
   rw [rTensorHomEquivHomRTensor_apply, rTensorHomEquivHomRTensor_apply,
     rTensorHomToHomRTensor_hom,
-    rTensorHomToHomRTensor_rTensor_apply (g := LinearMap.id) (m := f m) (fun _ ↦ rfl),
+    rTensorHomToHomRTensor_rTensor_apply (g := LinearMap.id) (m := f m)
+      (fun φ ↦ by rw [LinearMap.lcomp_apply, LinearMap.id_apply]),
     LinearMap.rTensor_id_apply, rTensorHomToHomRTensor_hom]
   simp [(isHorizontal_iff _ _ _).1 hf, LinearMap.lcomp_apply', ← LinearMap.rTensor_comp_apply]
 
@@ -248,6 +235,7 @@ theorem rTensorHomToHomRTensor_dual (c : ModuleConnection d M) (f : Module.Dual 
 
 /-- A linear functional is a horizontal section of the dual connection exactly when it is a
 horizontal map to `A` with the connection `d`. -/
+@[simp]
 theorem dual_eq_zero_iff (c : ModuleConnection d M) (f : Module.Dual A M) :
     c.dual f = 0 ↔ c.IsHorizontal d.moduleConnection f :=
   hom_eq_zero_iff c d.moduleConnection f
@@ -281,8 +269,8 @@ theorem rTensorHomToHomRTensor_curvature_hom (c : ModuleConnection d M)
       c'.curvature hD (φ m) - φ.rTensor (ExteriorAlgebra A Ω) (c.curvature hD m) := by
   -- Evaluation is horizontal, so it commutes with the curvatures.
   have h := (isHorizontal_lift_id c c').rTensor_curvature hD (φ ⊗ₜ m)
-  rwa [curvature_tensor_tmul, rTensor_lift_id_add, lift.tmul, LinearMap.id_apply,
-    ← eq_sub_iff_add_eq] at h
+  rwa [curvature_tensor_tmul, map_add, rTensor_lift_id_rTensor_mk_flip,
+    rTensor_lift_id_rTensor_mk, lift.tmul, LinearMap.id_apply, ← eq_sub_iff_add_eq] at h
 
 /-- The Hom connection of integrable connections is integrable. -/
 theorem IsIntegrable.hom {c : ModuleConnection d M} {c' : ModuleConnection d N}

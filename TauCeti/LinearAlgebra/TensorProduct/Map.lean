@@ -16,7 +16,10 @@ tensoring the evaluation map `f ↦ f m` with `Q`
 (`TensorProduct.rTensorHomToHomRTensor_apply_eq_rTensor`).
 A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is turned by
 `F ⊗ 1` into `g ⊗ 1` on the values at `m` and `m'`
-(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). These identities let one compute with
+(`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). For linear maps, evaluation
+`Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `(x ⊗ m)` to the value of `x` at `m`
+(`TensorProduct.rTensor_lift_id_rTensor_mk_flip`) and `(f ⊗ y)` to `(f ⊗ 1) y`
+(`TensorProduct.rTensor_lift_id_rTensor_mk`). These identities let one compute with
 elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of linear maps,
 pointwise in `m`.
 -/
@@ -49,5 +52,29 @@ theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] 
   induction x using TensorProduct.inductionOn with
   | tmul f q => simp [h]
   | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
+section Evaluation
+
+variable {R M P Q : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid P]
+  [Module R P] [AddCommMonoid Q] [Module R Q]
+
+/-- Evaluation `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `x ⊗ m`, for `x : Hom(M, P) ⊗ Q`, to
+the value of `x` at `m`. -/
+theorem rTensor_lift_id_rTensor_mk_flip (x : (M →ₗ[R] P) ⊗[R] Q) (m : M) :
+    (lift LinearMap.id).rTensor Q (((mk R (M →ₗ[R] P) M).flip m).rTensor Q x) =
+      rTensorHomToHomRTensor (.id R) M P Q x m := by
+  have h : lift LinearMap.id ∘ₗ (mk R (M →ₗ[R] P) M).flip m = LinearMap.id.flip m := by
+    ext; simp
+  rw [← LinearMap.rTensor_comp_apply, h, rTensorHomToHomRTensor_apply_eq_rTensor]
+
+/-- Evaluation `Hom(M, P) ⊗ M → P`, tensored with `Q`, sends `f ⊗ y`, for `y : M ⊗ Q`, to
+`(f ⊗ 1) y`. -/
+theorem rTensor_lift_id_rTensor_mk (y : M ⊗[R] Q) (f : M →ₗ[R] P) :
+    (lift LinearMap.id).rTensor Q ((mk R (M →ₗ[R] P) M f).rTensor Q y) = f.rTensor Q y := by
+  have h : lift LinearMap.id ∘ₗ mk R (M →ₗ[R] P) M f = f := by
+    ext; simp
+  rw [← LinearMap.rTensor_comp_apply, h]
+
+end Evaluation
 
 end TensorProduct
