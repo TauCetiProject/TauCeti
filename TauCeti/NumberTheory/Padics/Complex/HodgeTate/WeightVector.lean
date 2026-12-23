@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 /-!
@@ -53,15 +54,6 @@ namespace PadicComplex
 
 variable {p : ℕ} [Fact p.Prime] {Γ T : Type*} [Monoid Γ] [AddCommMonoid T] [Module ℚ_[p] T]
 
-/-- `σ ⊗ f` on `ℂ_p ⊗ T` is `σ`-semilinear for the scalars `ℂ_p`. -/
-theorem map_toAlgAut_smul (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (f : T →ₗ[ℚ_[p]] T) (c : ℂ_[p])
-    (y : ℂ_[p] ⊗[ℚ_[p]] T) :
-    TensorProduct.map (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] σ).toLinearMap f (c • y) =
-      (σ • c) • TensorProduct.map (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] σ).toLinearMap f y := by
-  induction y using TensorProduct.inductionOn with
-  | tmul e x => simp [TensorProduct.smul_tmul', algEquiv_smul_mul]
-  | add y z hy hz => simp only [smul_add, map_add, hy, hz]
-
 variable (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (ρ : Representation ℚ_[p] Γ T)
 
 /-- The *vectors of Hodge–Tate weight `u`*: the `y ∈ ℂ_p ⊗[ℚ_p] T` with
@@ -80,7 +72,13 @@ noncomputable def hodgeTateVectors (u : ℤ) : Submodule (PadicAlgCl p) (ℂ_[p]
   smul_mem' a y hy := by
     rw [Set.mem_ofPred_eq] at hy ⊢
     filter_upwards [hy, (mem_range_coe_iff_eventually_smul_eq.1 ⟨a, rfl⟩).comap j] with g hg ha
-    rw [← algebraMap_smul ℂ_[p] a y, map_toAlgAut_smul, hg, ← coe_eq, ha, smul_comm]
+    -- `j g ⊗ ρ g` is semilinear over `ℂ_p` along `j g`
+    have hσ := LinearMap.coe_baseChangeₛₗ (τ := MulSemiringAction.toRingHom _ ℂ_[p] (j g))
+      (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).toLinearMap (fun _ ↦ rfl) (ρ g)
+      (MulSemiringAction.toAlgEquiv ℚ_[p] ℂ_[p] (j g)).commutes
+    rw [← algebraMap_smul ℂ_[p] a y, ← hσ, map_smulₛₗ, hσ, hg]
+    change (j g • (a : ℂ_[p])) • _ = _
+    rw [← coe_eq, ha, smul_comm]
 
 variable {j ρ}
 

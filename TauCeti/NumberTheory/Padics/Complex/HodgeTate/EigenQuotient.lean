@@ -182,11 +182,8 @@ theorem IsEigenQuotient.exists_lift_eq_one_and_lift_apply_eq_zero [Finite ι]
     | mul d d' hd hd' => simpa only [map_mul, mul_apply_eq_comp] using hd (hd' hf)
     | add d d' hd hd' => simpa only [map_add, LinearMap.add_apply] using add_mem (hd hf) (hd' hf)
   -- The extension of `f ∘ c(T)` is the extension of `f` composed with `c(T)`.
-  have hcomm : ∀ s t, Commute ((T i s).baseChange ℂ_[p]) ((T i t).baseChange ℂ_[p]) := fun s t ↦ by
-    change _ * _ = _ * _
-    rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← LinearMap.baseChange_comp,
-      ← LinearMap.baseChange_comp, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp,
-      (hTT i s t).eq]
+  have hcomm : ∀ s t, Commute ((T i s).baseChange ℂ_[p]) ((T i t).baseChange ℂ_[p]) :=
+    fun s t ↦ (hTT i s t).map (Module.End.baseChangeHom ℚ_[p] ℂ_[p] (V i))
   have hadj (d : FreeAlgebra (PadicAlgCl p) S) (f : V i →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p]) :
       (FreeAlgebra.lift (PadicAlgCl p) Ψ d f).liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) =
         f.liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) ∘ₗ

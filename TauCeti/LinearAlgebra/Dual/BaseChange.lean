@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Evaluation after scalar extension
@@ -561,13 +562,9 @@ theorem eq_zero_of_forall_liftBaseChangeSemilinear_apply_eq_zero {R A T ι : Typ
     y = 0 := by
   refine (Module.forall_dual_apply_eq_zero_iff A y).mp fun φ ↦ ?_
   -- `φ` is the extension of its restriction `m ↦ φ (1 ⊗ m)`, which lies in the span of `b`.
-  let φ₀ : T →ₛₗ[algebraMap R A] A :=
-    { toFun m := φ (1 ⊗ₜ m)
-      map_add' m m' := by simp [tmul_add]
-      map_smul' c m := by
-        rw [tmul_smul, ← algebraMap_smul A c, map_smul, smul_eq_mul] }
+  let φ₀ : T →ₛₗ[algebraMap R A] A := φ.comp (mkSemilinear R A)
   have hφ : φ = φ₀.liftBaseChangeSemilinear (σ := RingHom.id A) :=
-    LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ rfl
+    LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp [φ₀]
   rw [hφ]
   refine Submodule.span_induction
     (p := fun f _ ↦ f.liftBaseChangeSemilinear (σ := RingHom.id A) y = 0) ?_ (by simp)

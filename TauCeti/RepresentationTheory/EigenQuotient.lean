@@ -412,12 +412,11 @@ theorem IsEigenQuotient.existsUnique_comp_of_commute {K L Γ S ι : Type*} {V : 
     rw [h.ker_liftBaseChange, eigenRelations_eq_span_of_commute ρ T θ hT, Submodule.span_le]
     rintro _ ⟨i, s, x, rfl⟩
     simp [Φ, hG]
-  let e := LinearMap.quotKerEquivOfSurjective Ψ h.liftBaseChange_surjective
-  let φ : Q →ₗ[L] M := (LinearMap.ker Ψ).liftQ Φ hle ∘ₗ e.symm.toLinearMap
+  let φ : Q →ₗ[L] M := Ψ.liftOfSurjective h.liftBaseChange_surjective ⟨Φ, hle⟩
   have hφ (i : ι) (x : V i) : φ (F i x) = G i x := by
-    have hpre : e.symm (F i x) = Submodule.Quotient.mk (1 ⊗ₜ lof K ι V i x) :=
-      e.symm_apply_eq.mpr (by simp [e, Ψ])
-    simp [φ, hpre, Φ]
+    have hΨ : Ψ (1 ⊗ₜ lof K ι V i x) = F i x := by simp [Ψ]
+    rw [← hΨ, LinearMap.equivOfSurjective_apply]
+    simp [Φ]
   refine ⟨φ, fun i ↦ LinearMap.ext (hφ i), fun ψ hψ ↦ h.linearMap_ext fun i x ↦ ?_⟩
   exact (LinearMap.congr_fun (hψ i) x).trans (hφ i x).symm
 
