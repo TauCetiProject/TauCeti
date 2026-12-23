@@ -25,9 +25,9 @@ Mathlib has the case `d = p - 1` of the prime field `ZMod p`, as the instance
   enough roots of unity of every order dividing `q - 1`.
 * `TauCeti.exists_isPrimitiveRoot_of_dvd_natCard_sub_one`: hence a primitive `d`-th root of unity
   for every such `d`.
--/
 * `TauCeti.dvd_natCard_sub_one_of_isPrimitiveRoot`: conversely, the order `d ≠ 0` of a
   primitive root of unity divides `q - 1`.
+-/
 
 public section
 

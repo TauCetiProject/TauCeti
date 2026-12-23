@@ -31,7 +31,7 @@ compactness of the Galois group passes it to the limit.
 * `TauCeti.PadicComplexInt.mem_tameSubgroup_of_preTiltMap_eq`,
   `TauCeti.PadicComplexInt.exists_mem_tameSubgroup_map_teichmuller_eq`: for `u♯ = ϖ` and
   `ε♯ = 1`, every `[ε] ^ l [u]` is the image of `[u]` under an element of
-  `TauCeti.PadicAlgCl.tameSubgroup f ϖ`.
+  `PadicAlgCl.tameSubgroup f ϖ`.
 
 ## Provenance
 
