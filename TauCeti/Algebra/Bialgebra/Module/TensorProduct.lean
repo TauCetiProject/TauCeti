@@ -23,6 +23,9 @@ with the native tensor action.
 
 `tensorEquiv` identifies the underlying `R`-module with the native tensor product; `tmul`
 constructs pure tensors. `tensorMap` tensors native `H`-linear intertwiners.
+If `n` is in the `R`-span of a set `t`, then `m ⊗ n` is in the `H`-span of the tensors `m ⊗ n'` with
+`n' ∈ t` (`tmul_mem_span_image_left`), and likewise in the first factor
+(`tmul_mem_span_image_right`).
 
 The coproduct action restricts `tensorPairAction` along `Bialgebra.comulAlgHom`.
 
@@ -161,6 +164,24 @@ theorem smul_tmul' (r : R) (m : M) (n : N) :
 @[simp] theorem tmul_smul (r : R) (m : M) (n : N) :
     tmul R H m (r • n) = r • tmul R H m n :=
   (tensorEquiv R H M N).injective (by simp)
+
+variable {R H} in
+/-- If `n` is in the `R`-span of `t`, then `m ⊗ n` is an `H`-combination of the tensors
+`m ⊗ n'` with `n' ∈ t`. -/
+theorem tmul_mem_span_image_left (m : M) {t : Set N} {n : N} (hn : n ∈ Submodule.span R t) :
+    tmul R H m n ∈ Submodule.span H (tmul R H m '' t) := by
+  have := Submodule.apply_mem_span_image_of_mem_span
+    ((tensorEquiv R H M N).symm.toLinearMap ∘ₗ TensorProduct.mk R M N m) hn
+  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
+
+variable {R H} in
+/-- If `m` is in the `R`-span of `s`, then `m ⊗ n` is an `H`-combination of the tensors
+`m' ⊗ n` with `m' ∈ s`. -/
+theorem tmul_mem_span_image_right (n : N) {s : Set M} {m : M} (hm : m ∈ Submodule.span R s) :
+    tmul R H m n ∈ Submodule.span H ((tmul R H · n) '' s) := by
+  have := Submodule.apply_mem_span_image_of_mem_span
+    ((tensorEquiv R H M N).symm.toLinearMap ∘ₗ (TensorProduct.mk R M N).flip n) hm
+  simpa [Function.comp_def] using Submodule.span_le_restrictScalars R H _ this
 
 section Induction
 
