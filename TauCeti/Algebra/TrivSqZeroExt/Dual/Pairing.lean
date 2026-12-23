@@ -102,7 +102,15 @@ private theorem dualPairing_eq_comp :
       (dualProdDualEquivDual k A (Dual k A)).toEquiv ∘
       Prod.map id (Dual.eval k A) ∘ (Equiv.prodComm A (Dual k A)) := by
   funext x
-  exact LinearMap.ext fun y => dualTrace_mul x y
+  refine LinearMap.ext fun y => ?_
+  rw [dualPairing_apply, dualTrace_mul]
+  obtain ⟨a, f⟩ := x
+  obtain ⟨b, g⟩ := y
+  simp only [snd_mk, fst_mk, LinearEquiv.coe_toEquiv, Equiv.coe_prodComm, comp_apply,
+    Prod.swap_prod_mk, Prod.map_apply, id_eq, dualProdDualEquivDual_apply]
+  -- The argument is bundled as a trivial extension, while coprod acts on a pair.
+  erw [LinearMap.coprod_apply]
+  simp
 
 /-- Injectivity of the adjoint detects injectivity of evaluation. -/
 theorem injective_dualPairing_iff :

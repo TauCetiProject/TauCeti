@@ -157,8 +157,8 @@ theorem isSymmetricFrobenius_of_ker_eval_eq_bot (h : LinearMap.ker (Dual.eval k 
 
 variable (k A)
 
-/-- In particular, the trivial extension of any algebra over a field admits a symmetric
-Frobenius functional in the sense of nondegeneracy. -/
+/-- If `A` is projective over the commutative semiring `k`, the trivial extension by
+its dual is symmetric Frobenius. This applies to every algebra over a field. -/
 theorem isSymmetricFrobenius_of_projective [Projective k A] :
     TauCeti.IsSymmetricFrobenius k (TrivSqZeroExt A (Dual k A)) :=
   isSymmetricFrobenius_of_ker_eval_eq_bot (eval_ker k A)

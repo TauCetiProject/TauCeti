@@ -35,9 +35,11 @@ def trivSqZeroExtDualCongr (e : A ≃ₐ[k] B) :
     apply TrivSqZeroExt.ext
     · exact map_mul e x.fst y.fst
     · refine LinearMap.ext fun b => ?_
+      -- The product equivalence acts on the underlying pair, whereas the goal uses
+      -- TrivSqZeroExt.snd. Expose precomposition to rewrite the two products.
       change (x * y).snd (e.symm b) = _
       rw [snd_mul_linearMap_apply, snd_mul_linearMap_apply]
-      -- The product equivalence acts by e and by precomposition with its inverse.
+      -- prodCongr_apply cannot match the wrapped projections of the two inputs.
       change _ = y.snd (e.symm (b * e x.fst)) + x.snd (e.symm (e y.fst * b))
       simp
 
@@ -79,8 +81,12 @@ theorem trivSqZeroExtDualCongr_trans (e : A ≃ₐ[k] B) (e' : B ≃ₐ[k] C) :
 
 @[simp]
 theorem trivSqZeroExtDualCongr_symm (e : A ≃ₐ[k] B) :
-    (trivSqZeroExtDualCongr e).symm = trivSqZeroExtDualCongr e.symm :=
-  AlgEquiv.ext fun _ => rfl
+    (trivSqZeroExtDualCongr e).symm = trivSqZeroExtDualCongr e.symm := by
+  apply AlgEquiv.ext
+  intro x
+  rw [AlgEquiv.symm_apply_eq, ← AlgEquiv.trans_apply, ← trivSqZeroExtDualCongr_trans,
+    AlgEquiv.symm_trans_self, trivSqZeroExtDualCongr_refl]
+  simp
 
 /-- The canonical functional is invariant under transport. -/
 @[simp]
