@@ -438,6 +438,20 @@ theorem tendsto_finsum_norm_le_of_hasSum {M : Type*} [AddCommMonoid M] [Topologi
     (finite_setOf_norm_le_inter_support_of_zetaZeroMult hf₀)
     fun ρ _ ↦ mem_iUnion.2 ⟨‖ρ‖, le_refl ‖ρ‖⟩
 
+/-- If the multiplicity-weighted family `ρ ↦ m_ρ • f ρ` has sum `a`, then its sums over the zeros
+of height at most `T` tend to `a` as `T → ∞`. -/
+theorem tendsto_sum_zetaZerosWithinHeight_of_hasSum {M : Type*} [AddCommMonoid M]
+    [TopologicalSpace M] {f : ℂ → M} {a : M} (hf : HasSum (fun ρ ↦ zetaZeroMult ρ • f ρ) a) :
+    Tendsto (fun T : ℝ ↦ ∑ z ∈ zetaZerosWithinHeight T, zetaZeroMult z • f z) atTop (𝓝 a) := by
+  simp_rw [sum_zetaZerosWithinHeight_eq_finsum]
+  refine hf.tendsto_finsum_mem (fun T T' hTT' z hz ↦ ⟨hz.1, Icc_subset_Icc (neg_le_neg hTT') hTT'
+    hz.2⟩) (fun T ↦ ?_) fun ρ hρ ↦ ?_
+  · refine (isCompact_Icc.reProdIm isCompact_Icc).isBounded.finite_inter_support_zetaZeroMult.subset
+      fun z ⟨hz, hm⟩ ↦ ⟨hz, fun h ↦ hm (by simp [h])⟩
+  · have hm : zetaZeroMult ρ ≠ 0 := fun h ↦ hρ (by simp [h])
+    obtain ⟨h0, h1⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero hm
+    exact mem_iUnion.2 ⟨|ρ.im|, ⟨h0.le, h1.le⟩, abs_le.1 le_rfl⟩
+
 /-- Let `h` commute with complex conjugation, and let the multiplicity-weighted real parts of `h`
 be summable over the zeros. Then the multiplicity-weighted sums of `h` over the zeros with
 `‖ρ‖ ≤ T` tend to the sum of those real parts as `T → ∞`. -/
