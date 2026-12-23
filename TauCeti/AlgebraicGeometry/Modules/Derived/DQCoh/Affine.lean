@@ -49,7 +49,9 @@ on unbounded complexes.
   (`DQCoh.inverseImage_derivedRestrict_of_isIso`). It is triangulated and `t`-exact. Its functor is
   induced by `M ↦ M~` followed by restriction (`DQCoh.affineEquivOfIsAffineFunctorIso`), its
   quasi-inverse is restriction followed by derived global sections
-  (`DQCoh.affineEquivOfIsAffineInverseIso`); these identifications describe both on morphisms
+  (`DQCoh.affineEquivOfIsAffineInverseIso`). On objects these are equalities
+  (`DQCoh.affineEquivOfIsAffine_functor_obj_obj`, `DQCoh.affineEquivOfIsAffine_inverse_obj`); the
+  identifications describe both on morphisms
   (`DQCoh.affineEquivOfIsAffine_functor_map_hom`, `DQCoh.affineEquivOfIsAffine_inverse_map`), and
   their components are those for `DQCoh.affineEquiv`
   (`DQCoh.affineEquivOfIsAffineFunctorIso_hom_app`,
@@ -475,6 +477,23 @@ noncomputable def DQCoh.affineEquivOfIsAffine :
   (DQCoh.affineEquiv Γ(X, ⊤)).trans
     ((Scheme.Modules.derivedRestrictEquivalence X.isoSpec).congrFullSubcategory
       (DQCoh.inverseImage_derivedRestrict_of_isIso X.isoSpec.hom))
+
+/-- The functor of `DQCoh.affineEquivOfIsAffine` is `M ↦ M~` on derived categories, the functor of
+`DQCoh.affineEquiv`, followed by derived restriction along `X ≅ Spec Γ(X, ⊤)`. -/
+@[simp]
+lemma DQCoh.affineEquivOfIsAffine_functor_obj_obj (M : DerivedCategory (ModuleCat.{u} Γ(X, ⊤))) :
+    ((DQCoh.affineEquivOfIsAffine X).functor.obj M).obj =
+      X.isoSpec.hom.derivedRestrict.obj ((tilde.functor Γ(X, ⊤)).mapDerivedCategory.obj M) :=
+  (rfl)
+
+/-- The quasi-inverse of `DQCoh.affineEquivOfIsAffine` is derived restriction along
+`Spec Γ(X, ⊤) ≅ X` followed by derived global sections, the quasi-inverse of
+`DQCoh.affineEquiv`. -/
+@[simp]
+lemma DQCoh.affineEquivOfIsAffine_inverse_obj (K : (DQCoh X).FullSubcategory) :
+    (DQCoh.affineEquivOfIsAffine X).inverse.obj K =
+      (derivedModuleSpecΓFunctor Γ(X, ⊤)).obj (X.isoSpec.inv.derivedRestrict.obj K.obj) :=
+  (rfl)
 
 /-- The functor of `DQCoh.affineEquivOfIsAffine`, followed by the inclusion of `D_QCoh(𝒪_X)` into
 `D(𝒪_X)`, is the functor induced by `M ↦ M~` followed by restriction along the isomorphism
