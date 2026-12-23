@@ -140,19 +140,8 @@ private theorem hopfPointIdeal_restrict {U V : X.affineOpens} (h : V.val ≤ U.v
   -- reading a point through `e V` and then cancelling the base change of `H U` is cancelling the
   -- base change of `Γ(E, U)` and then reading it through `e U`
   have hpt : ((e U).baseChange Γ(X, U.val) A _ _).grassmannianCongr (hbc.grassmannianEquiv A N) =
-      hf.grassmannianEquiv A (((e V).baseChange Γ(X, V.val) A _ _).grassmannianCongr N) := by
-    ext : 1
-    simp only [LinearEquiv.toSubmodule_grassmannianCongr_apply,
-      IsBaseChange.toSubmodule_grassmannianEquiv, ← Submodule.map_comp]
-    congr 1
-    refine LinearMap.ext fun x ↦ ?_
-    induction x using hbc.tensorProduct_induction A with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a s =>
-      have hs : e V (E.sectionsRestrictionLinearMap h (fun _ ↦ rfl) s) = f (e U s) := by
-        simp [f, hφ]
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-        IsBaseChange.cancelBaseChange_tmul, LinearEquiv.baseChange_tmul, hs]
+      hf.grassmannianEquiv A (((e V).baseChange Γ(X, V.val) A _ _).grassmannianCongr N) :=
+    hbc.grassmannianCongr_grassmannianEquiv hf (e U) (e V) (fun s ↦ by simp [f, hφ]) N
   rw [hopfPointIdeal, hpt, hf.hopfIdealLocus_grassmannianEquiv (φ h) fun _ ↦ rfl, hopfPointIdeal]
 
 /-- The **closed subscheme of Hopf ideals in the relative Grassmannian** `G(k, E)` of a
