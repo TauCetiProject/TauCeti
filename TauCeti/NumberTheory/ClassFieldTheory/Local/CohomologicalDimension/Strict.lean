@@ -133,8 +133,8 @@ theorem nsmul_H2_zmod_eq_zero (hn : IsUnit (n : K)) (he : ∀ ζ : Kˣ, ζ ^ n =
 end TrivialZMod
 
 /-- **`H²(G_K, ℤ/n)` is killed by the exponent of `μₙ(K)`**, on Mathlib's continuous cohomology of
-Mathlib's absolute Galois group: `nsmul_H2_zmod_eq_zero` read through the comparison with the
-explicit model and the restriction isomorphism `absoluteGaloisGroupRestrictEquiv`. -/
+Mathlib's absolute Galois group. For `n` invertible in `K` and `G_K` acting trivially on `ℤ/n`, if
+`e` kills every `n`th root of unity of `K`, then `e` kills `H²(G_K, ℤ/n)`. -/
 theorem nsmul_continuousCohomology_two_zmod_eq_zero [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] {n e : ℕ} (hn : IsUnit (n : K))
     (he : ∀ ζ : Kˣ, ζ ^ n = 1 → ζ ^ e = 1)

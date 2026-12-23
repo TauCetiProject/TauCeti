@@ -373,7 +373,10 @@ theorem coeffMap_mulCastHom_eq_zero (n k : ℕ) {m : ℕ} [NeZero n] (h : n * k 
         (fun g a ↦ smul_comm k g a) := by
     have hval (a : ℤ) : ZMod.mulCastHom k h (a : ZMod n) = k • (a : ZMod m) := by
       rw [ZMod.mulCastHom_intCast, nsmul_eq_mul, mul_comm]
-    -- Both lifted coefficient maps are determined by their values on the underlying integer.
+    -- Both sides are morphisms of `TopRep`, compared at `a : ULift ℤ`. The step relies on these
+    -- equalities by definition: `(f ≫ g).hom a` is `g.hom (f.hom a)`; `ofDiscreteModuleMap` and
+    -- `toIntLinearMap` apply the underlying function; `r` sends `ULift.up b` to
+    -- `ULift.up (b : ZMod m)`; and `k • ULift.up x` is `ULift.up (k • x)`.
     exact TopRep.hom_ext (DFunLike.ext _ _ fun (a : ULift.{u} ℤ) ↦ congrArg ULift.up (hval a.down))
   have hmap := congrArg (continuousCohomologyFunctor ℤ G i).map hfac
   rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
