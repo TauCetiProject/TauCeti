@@ -37,8 +37,8 @@ this is the dimension of the Iwahori orbit in the affine flag variety indexed by
   the length and the Bruhat order in terms of the irreducible components.
 * `RootPairing.Base.iwahoriWeylLength_eq_zero_iff`: the elements of length zero are those of `Ω`.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat` and
-  `RootPairing.Base.iwahoriWeylLength_constVAdd`: **the Iwahori–Matsumoto length formula** and the
-  length of a translation.
+  `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation`: **the Iwahori–Matsumoto length
+  formula** and the length of a translation.
 * `RootPairing.Base.iwahoriWeylLength_mul_le` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_nsmul`: the length is subadditive, and
   additive on the multiples of a translation.
@@ -261,18 +261,12 @@ theorem iwahoriWeylLength_eq_sum_toNat [Fintype ι] [DecidablePred b.IsPos]
 /-- **The length of the translation by a cocharacter `x`** is the sum of the positive parts of the
 integers `-αⱼ(x)` over all roots. Since the roots come in pairs `±αⱼ`, this is `∑ |αⱼ(x)|` over the
 positive roots. -/
-theorem iwahoriWeylLength_constVAdd [Fintype ι] (x : N)
-    (h : AffineEquiv.constVAdd ℤ N x ∈ P.extendedAffineWeylGroup) :
-    b.iwahoriWeylLength ⟨_, h⟩ = ∑ j, (-P.root' j x).toNat := by
-  classical
-  rw [b.iwahoriWeylLength_eq_sum_toNat ⟨_, h⟩ (π := id) (by simp)]
-  simp
-
-/-- The length of the translation by `x`, in terms of the homomorphism
-`RootPairing.cocharacterTranslation`. -/
+@[simp]
 theorem iwahoriWeylLength_cocharacterTranslation [Fintype ι] (x : N) :
     b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) = ∑ j, (-P.root' j x).toNat := by
-  rw [← P.mk_constVAdd_eq_cocharacterTranslation x (by simp), iwahoriWeylLength_constVAdd]
+  classical
+  rw [b.iwahoriWeylLength_eq_sum_toNat _ (π := id) (by simp)]
+  simp
 
 /-- **The length of a translation is constant on the orbits of the Weyl group.** -/
 theorem iwahoriWeylLength_cocharacterTranslation_of_mem_orbit {x y : N}

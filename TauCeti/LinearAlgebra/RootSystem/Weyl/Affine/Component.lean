@@ -225,13 +225,13 @@ theorem extendedAffineWeylGroupComponentHom_eq_iff {f : P.extendedAffineWeylGrou
 
 /-- The image of the translation by a cocharacter is the translation by its projection. -/
 @[simp]
-theorem coe_extendedAffineWeylGroupComponentHom_constVAdd (x : N)
-    (h : AffineEquiv.constVAdd ℤ N x ∈ P.extendedAffineWeylGroup) :
-    (P.extendedAffineWeylGroupComponentHom C ⟨_, h⟩).val =
+theorem coe_extendedAffineWeylGroupComponentHom_cocharacterTranslation (x : N) :
+    (P.extendedAffineWeylGroupComponentHom C (P.cocharacterTranslation (.ofAdd x))).val =
       AffineEquiv.constVAdd ℚ _ (P.componentCoweight C x) := by
-  have := (extendedAffineWeylGroupComponentHom_eq_iff (f := ⟨_, h⟩) (g := ⟨_,
-    (constVAdd_mem_extendedAffineWeylGroup_iff _).mpr
-      (P.componentCoweight_mem_coweightLattice C x)⟩)).mpr fun y ↦ by simp
+  have := (extendedAffineWeylGroupComponentHom_eq_iff
+    (f := P.cocharacterTranslation (.ofAdd x)) (g := ⟨_,
+      (constVAdd_mem_extendedAffineWeylGroup_iff _).mpr
+        (P.componentCoweight_mem_coweightLattice C x)⟩)).mpr fun y ↦ by simp
   rw [this]
 
 /-- The image of the affine reflection `s_{αᵢ,k}` of a root of `C` is the affine reflection

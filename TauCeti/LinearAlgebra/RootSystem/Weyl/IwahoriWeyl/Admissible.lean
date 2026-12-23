@@ -188,7 +188,7 @@ theorem admissibleSet_eq_singleton {μ : N} (hμ : ∀ j, P.root' j μ = 0) :
     b.admissibleSet μ = {P.cocharacterTranslation (.ofAdd μ)} := by
   have := Fintype.ofFinite ι
   have hl : b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd μ)) = 0 := by
-    simp [iwahoriWeylLength_cocharacterTranslation, hμ]
+    simp [hμ]
   refine Subset.antisymm (fun f hf ↦ ?_) (by simp)
   obtain ⟨ν, ⟨w, rfl⟩, rfl⟩ := (b.iwahoriWeylLength_eq_iff_of_mem_admissibleSet hf).mp <|
     le_antisymm (b.iwahoriWeylLength_le_of_mem_admissibleSet hf) (hl ▸ Nat.zero_le _)

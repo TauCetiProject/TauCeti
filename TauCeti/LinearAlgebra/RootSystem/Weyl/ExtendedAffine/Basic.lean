@@ -494,6 +494,7 @@ theorem coe_cocharacterTranslation (x : Multiplicative N) :
 
 /-- The translation by `x`, as an element of the subgroup `N ⋊ W` of the affine automorphisms, is
 the value of `RootPairing.cocharacterTranslation` at `x`. -/
+@[simp]
 theorem mk_constVAdd_eq_cocharacterTranslation (x : N)
     (h : AffineEquiv.constVAdd ℤ N x ∈ P.extendedAffineWeylGroup) :
     (⟨_, h⟩ : P.extendedAffineWeylGroup) = P.cocharacterTranslation (.ofAdd x) :=
