@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Span.Basic
+public import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # The flag spanned by a finite family
@@ -28,6 +28,8 @@ A linear map is *unipotent along the flag* when it moves each `xₖ` only within
 * `TauCeti.spanFlag_le_iff`, `TauCeti.spanFlag_mono`, `TauCeti.spanFlag_of_le`: the basic order
   properties of the flag; `TauCeti.spanFlag_succ`: each step adjoins one vector;
   `TauCeti.map_spanFlag`, `TauCeti.map_spanFlag_of_apply_eq`: its image under a linear map.
+* `LinearIndependent.finrank_spanFlag`: the flag of a linearly independent family has dimension
+  `j` at step `j ≤ r`.
 * `TauCeti.apply_mem_spanFlag_of_sub_mem`, `TauCeti.apply_sub_mem_spanFlag`: a linear map
   unipotent along the flag preserves each `X_j` and moves `X_{j+1}` only within `X_j`.
 * `TauCeti.symm_apply_mem_spanFlag`, `TauCeti.symm_apply_sub_mem_spanFlag`: so does the inverse
@@ -100,6 +102,24 @@ theorem map_spanFlag_of_apply_eq {g : M →ₗ[R] M} (hg : ∀ k, g (x k) = x k)
   exact congrArg (spanFlag R · j) (funext hg)
 
 end Basic
+
+section Finrank
+
+variable {R M : Type*} [Ring R] [StrongRankCondition R] [AddCommGroup M] [Module R M] {r : ℕ}
+  {x : Fin r → M}
+
+open Module in
+/-- The `j`-th subspace `⟨x₁, …, x_j⟩` of the flag of a linearly independent family has dimension
+`j` for `j ≤ r`. -/
+theorem _root_.LinearIndependent.finrank_spanFlag (hx : LinearIndependent R x) {j : ℕ}
+    (hj : j ≤ r) : finrank R (spanFlag R x j) = j := by
+  classical
+  rw [spanFlag_def, Set.image_eq_range]
+  refine (finrank_span_eq_card (b := fun i : {i : Fin r | (i : ℕ) < j} ↦ x i)
+    (hx.comp _ Subtype.val_injective)).trans ?_
+  simp [Fintype.card_subtype, Fin.card_filter_val_lt, hj]
+
+end Finrank
 
 /-! ### Linear maps unipotent along the flag -/
 

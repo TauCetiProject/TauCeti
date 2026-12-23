@@ -50,18 +50,6 @@ local notation "G" => unitaryGroupOf J
 local notation "F" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) id
   (besselFrame (ϱ := r) (κ := κ))
 
-/-- If a combination `f x` of the frame is the image `γ (f x')` of a combination of the frame,
-then `|x_z| = |x'_z|`, as `γ` preserves the form. -/
-private theorem star_mul_self_last_eq_of_mulVec_eq {γ : G} {x x' : Fin (r + 1) → ℂ}
-    (h : F *ᵥ x = γ.val.val *ᵥ F *ᵥ x') :
-    star (x (Fin.last r)) * x (Fin.last r) = star (x' (Fin.last r)) * x' (Fin.last r) := by
-  have hform (w : Fin (r + 1) → ℂ) :
-      star (F *ᵥ w) ⬝ᵥ J *ᵥ F *ᵥ w = -(star (w (Fin.last r)) * w (Fin.last r)) := by
-    simpa using star_mulVec_dotProduct_splitGram_mulVec_besselFrame (R := ℂ) (κ := κ) (N := 1) w
-  have h1 := hform x
-  rw [h, mem_unitaryGroupOf_iff_forall_dotProduct.mp γ.property, hform] at h1
-  exact neg_inj.1 h1.symm
-
 /-- If norm-one pairs occur for `γ` from `i ≤ r`, the spans of the frame `f` and of the image
 `γ f'` of the subframe `f' = (e₀, …, e_{i-1}, z)` share a vector `f x = γ f' c` with `c = 1` at
 `z` and `|x_z| = 1`. The block of `Z = fᴴ J γ f` at the subframe takes `c` to
@@ -92,8 +80,11 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
     rw [← h, ← mulVec_mulVec, ← mulVec_mulVec (M := γ.val.val), ← hγx, mulVec_mulVec, hs,
       single_mulVec_eq, Pi.smul_single_one, neg_one_mul]
   refine ⟨x, c, ?_, by simpa [c] using hx'z, ?_, ?_⟩
-  · exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_star_mul_self.2 (by
-      rw [star_mul_self_last_eq_of_mulVec_eq hγx, hx'z, star_one, one_mul]))
+  · have hJ : γ.val.valᴴ * J * γ.val.val = J := by
+      rw [← star_eq_conjTranspose]
+      exact mem_unitaryGroupOf_iff.1 γ.property
+    exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.2 (by
+      rw [mul_star_last_eq_of_besselFrame_mulVec_eq one_ne_zero hJ hγx, hx'z, star_one, one_mul]))
   · rw [hxx', ← hc, mulVec_extend_zero (besselSubframe_injective hi), submatrix_submatrix,
       Function.comp_id]
   · ext l

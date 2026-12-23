@@ -18,6 +18,10 @@ consecutive steps, those linear forms kill every term in a shifted relation exce
 leading terms. This permits lifting coefficient pairs without choosing bases for the flag
 intersections.
 
+If pairs with unit leading coefficients occur at every index from `j` on, descending induction
+prescribes the coefficients of a common vector from `j` on
+(`TauCeti.exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt`).
+
 The dual test and shift are the algebraic steps in `pairOccursInColumnsAt_of_forall_mul_vecMul_eq`
 and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.lean` at `72fead1`.
 -/
@@ -204,5 +208,44 @@ theorem PairOccursInColumnsAt.succ_of_forall_dual_apply_shift_eq {j : Fin n}
     hs w y (fun i hi ↦ (hz i hi.not_ge).2) hw, hx, hy] at htest
 
 end Field
+
+section Prescribe
+
+variable {K V : Type*} [Ring K] [AddCommGroup V] [Module K V] {n : ℕ} {v w : Fin (n + 1) → V}
+
+/-- If at every index `k ≥ j` a pair occurs for `v` and `w` whose leading coefficient on the side
+of `w` is a unit, then a common vector of the spans of `v` and `w` can be found whose coefficients
+in `w` are prescribed from `j` on. -/
+theorem exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt {j : ℕ} {a b : Fin (n + 1) → K}
+    (h : ∀ k : Fin (n + 1), j ≤ k → PairOccursInColumnsAt v w k (a k) (b k))
+    (hb : ∀ k : Fin (n + 1), j ≤ k → IsUnit (b k)) (z : Fin (n + 1) → K) :
+    ∃ x y : Fin (n + 1) → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      ∀ k : Fin (n + 1), j ≤ k → y k = z k := by
+  -- Descending induction on `k`: the coefficients at the indices `i ≥ k` are corrected one by one
+  -- by a multiple of the pair at `i`, which has no coefficients above `i`.
+  suffices H : ∀ k : Fin (n + 2), ∃ x y : Fin (n + 1) → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      ∀ i : Fin (n + 1), k ≤ i.castSucc → j ≤ i → y i = z i by
+    obtain ⟨x, y, hxy, H⟩ := H 0
+    exact ⟨x, y, hxy, fun i hi ↦ H i (Fin.zero_le _) hi⟩
+  intro k
+  induction k using Fin.reverseInduction with
+  | last => exact ⟨0, 0, by simp, fun i hi ↦ absurd hi (not_le.2 i.castSucc_lt_last)⟩
+  | cast k ih =>
+    obtain ⟨x, y, hxy, H⟩ := ih
+    by_cases hk : j ≤ k
+    · obtain ⟨X, Y, hXY, -, hYk, habove⟩ := pairOccursInColumnsAt_iff_exists_sum_eq.1 (h k hk)
+      set t := (z k - y k) * ↑(hb k hk).unit⁻¹
+      refine ⟨x + t • X, y + t • Y, ?_, fun i hki hi ↦ ?_⟩
+      · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, mul_smul, sum_add_distrib,
+          ← smul_sum, hxy, hXY]
+      obtain rfl | hlt := eq_or_lt_of_le (Fin.castSucc_le_castSucc_iff.1 hki)
+      · simp [t, hYk, mul_assoc]
+      · simp [H i (Fin.succ_le_castSucc_iff.2 hlt) hi, (habove i (not_le.2 hlt)).2]
+    · refine ⟨x, y, hxy, fun i hki hi ↦ H i (Fin.succ_le_castSucc_iff.2 ?_) hi⟩
+      refine lt_of_le_of_ne (Fin.castSucc_le_castSucc_iff.1 hki) ?_
+      rintro rfl
+      exact hk hi
+
+end Prescribe
 
 end TauCeti

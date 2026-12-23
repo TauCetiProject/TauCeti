@@ -29,8 +29,11 @@ perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRat
 * `TauCeti.BesselNormOnePairOccursFrom`: norm-one pairs occur for `γ` from index `j`.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq`: the shared vectors as combinations of the
   frame and of its image under `γ`.
-* `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq`: shared vectors whose
-  coefficients in `γ f` are prescribed from `j` on.
+* `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq`,
+  `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq_left`: shared vectors whose
+  coefficients in `γ f`, respectively in `f`, are prescribed from `j` on.
+* `TauCeti.mul_star_last_eq_of_besselFrame_mulVec_eq`: the coefficients at `z` and `γ z` of a shared
+  vector have the same norm.
 * `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_of_notMem_range_besselSubframe`: the shared
   vectors at the frame indices outside the subframe.
 * `TauCeti.IsBesselNegativeFrame`: the columns of `ω` lie in `y V₋`, are orthogonal to `A ∩ γ A`
@@ -108,32 +111,54 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq {j : ℕ}
     ∃ x x' : Fin (ϱ + 1) → R,
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
         γ.submatrix id besselFrame *ᵥ x' ∧ ∀ a : Fin (ϱ + 1), j ≤ a → x' a = v a := by
-  -- Descending induction on `k`: the coefficients at the indices `a ≥ k` are corrected one by one,
-  -- as the shared vector at `k` has `x' k = 1` and no coefficients above `k`.
-  suffices h : ∀ k : Fin (ϱ + 2), ∃ x x' : Fin (ϱ + 1) → R,
+  obtain ⟨c, -, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hγ
+  obtain ⟨x, x', hsum, hx'⟩ := exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt
+    (a := fun _ ↦ c) (b := fun _ ↦ 1) hpair (fun _ _ ↦ isUnit_one) v
+  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum, hx'⟩
+
+/-- If norm-one pairs occur for `γ` from `j`, then for every `v` a combination `x` of the frame
+`f` equals a combination `x'` of `γ f`, where `x` agrees with `v` at the indices from `j` on. -/
+theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_and_apply_eq_left {j : ℕ}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} (hγ : BesselNormOnePairOccursFrom j γ)
+    (v : Fin (ϱ + 1) → R) :
+    ∃ x x' : Fin (ϱ + 1) → R,
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
-        γ.submatrix id besselFrame *ᵥ x' ∧
-      ∀ a : Fin (ϱ + 1), k ≤ a.castSucc → j ≤ a → x' a = v a by
-    obtain ⟨x, x', hxx', h⟩ := h 0
-    exact ⟨x, x', hxx', fun a ha ↦ h a (Fin.zero_le _) ha⟩
-  intro k
-  induction k using Fin.reverseInduction with
-  | last => exact ⟨0, 0, by simp, fun a ha ↦ absurd ha (not_le.2 a.castSucc_lt_last)⟩
-  | cast k ih =>
-    obtain ⟨x, x', hxx', h⟩ := ih
-    by_cases hk : j ≤ k
-    · obtain ⟨X, X', hXX', -, hX'k, habove⟩ := hγ.exists_mulVec_eq hk
-      refine ⟨x + (v k - x' k) • X, x' + (v k - x' k) • X',
-        by simp only [mulVec_add, mulVec_smul, hxx', hXX'], fun a hka ha ↦ ?_⟩
-      obtain rfl | hlt := eq_or_lt_of_le (Fin.castSucc_le_castSucc_iff.1 hka)
-      · simp [hX'k]
-      · simp [h a (Fin.succ_le_castSucc_iff.2 hlt) ha, (habove a hlt).2]
-    · refine ⟨x, x', hxx', fun a hka ha ↦ h a (Fin.succ_le_castSucc_iff.2 ?_) ha⟩
-      refine lt_of_le_of_ne (Fin.castSucc_le_castSucc_iff.1 hka) ?_
-      rintro rfl
-      exact hk ha
+        γ.submatrix id besselFrame *ᵥ x' ∧ ∀ a : Fin (ϱ + 1), j ≤ a → x a = v a := by
+  obtain ⟨c, hc, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hγ
+  obtain ⟨x', x, hsum, hx⟩ := exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt
+    (a := fun _ ↦ 1) (b := fun _ ↦ c) (fun b hb ↦ (hpair b hb).symm)
+    (fun _ _ ↦ .of_mul_eq_one (star c) hc) v
+  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum.symm, hx⟩
 
 end Pairs
+
+section LastCoefficient
+
+variable {R : Type*} [CommRing R] [StarRing R] [NoZeroDivisors R] {ϱ : ℕ} {κ : Type*} [Fintype κ]
+  [DecidableEq κ]
+
+/-- Let `γ` be an isometry of the split form of `diag(1, -N)`, `N ≠ 0`. The coefficients at `z`
+and `γ z` of a common vector `f x = γ f y` of the frame `f` and of its image have the same norm. -/
+theorem mul_star_last_eq_of_besselFrame_mulVec_eq {N : R} (hN : N ≠ 0)
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
+    {x y : Fin (ϱ + 1) → R}
+    (hxy : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
+      γ *ᵥ (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ y) :
+    x (Fin.last ϱ) * star (x (Fin.last ϱ)) = y (Fin.last ϱ) * star (y (Fin.last ϱ)) := by
+  have hform (w : Fin (ϱ + 1) → R) := star_mulVec_dotProduct_splitGram_mulVec_besselFrame
+    (κ := κ) (N := N) w
+  simp only [Equiv.coe_refl] at hform
+  have h := star_dotProduct_conjTranspose_mul_mul_mulVec γ (splitGram ϱ (middleGram N)) γ
+    ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ y)
+    ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ y)
+  rw [hγ, ← hxy, hform, hform] at h
+  have h' : N * (x (Fin.last ϱ) * star (x (Fin.last ϱ))) =
+      N * (y (Fin.last ϱ) * star (y (Fin.last ϱ))) := by
+    linear_combination h
+  exact mul_left_cancel₀ hN h'
+
+end LastCoefficient
 
 section Subframe
 
