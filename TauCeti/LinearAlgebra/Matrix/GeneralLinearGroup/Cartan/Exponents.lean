@@ -149,8 +149,9 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
 the ordered Cartan exponents over their fraction fields. -/
 theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain S]
     [IsDiscreteValuationRing S] [Field L] [Algebra S L] [IsFractionRing S L]
+    (g : GL (Fin n) K)
     (φ : R →+* S) (f : K →+* L) (hf : f.comp (algebraMap R K) = (algebraMap S L).comp φ)
-    (hϖ : Irreducible ϖ) (hφ : Irreducible (φ ϖ)) (g : GL (Fin n) K) :
+    (hϖ : Irreducible ϖ) (hφ : Irreducible (φ ϖ)) :
     (map f g).cartanExponents S = g.cartanExponents R := by
   let π := Units.mk0 (algebraMap R K ϖ) ((map_ne_zero_iff _
     (IsFractionRing.injective R K)).mpr hϖ.ne_zero)

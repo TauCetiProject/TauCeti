@@ -79,8 +79,8 @@ theorem cartanExponents_map_of_ord_eq {k' : Type*} [Field k'] {K : Type*} [Field
   have hφ (x : P.integers) : algebraMap Q.integers K (φ x) = f (algebraMap P.integers F x) := by
     unfold φ
     rw [ValuationSubring.algebraMap_apply, RingHom.codRestrict_apply, RingHom.comp_apply]
-  refine cartanExponents_map_of_irreducible φ f (RingHom.ext fun x ↦ (hφ x).symm) hϖ
-    (Q.irreducible_of_isUniformizer ?_) g
+  refine g.cartanExponents_map_of_irreducible φ f (RingHom.ext fun x ↦ (hφ x).symm) hϖ
+    (Q.irreducible_of_isUniformizer ?_)
   rw [← ValuationSubring.algebraMap_apply, hφ, hπ, Units.val_mk0]
   exact he
 
