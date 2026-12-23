@@ -20,9 +20,9 @@ import TauCeti.RingTheory.MvPolynomial.Finrank
 Let `ℙ¹_R = Proj R[X₀, X₁]` be the projective line over a commutative ring `R`
 (`TauCeti.AlgebraicGeometry.projectiveLine`) and `𝒪(n)` its twisting sheaves
 (`AlgebraicGeometry.Proj.twistingSheaf`). This file computes `H¹(ℙ¹_R, 𝒪(n))` for `n ≤ -2`, over
-any ring: writing `n = -(m + 2)`, it is isomorphic to the module `A_m` of forms of degree `m`, so it
-is free of rank `-n - 1`. This is the nonvanishing half of Hartshorne, Theorem III.5.1(b), on the
-projective line.
+any ring: writing `n = -(m + 2)`, it is isomorphic to the module `A_m` of forms of degree `m`.
+In particular, over a nontrivial ring its rank is `-n - 1`. See Hartshorne, Theorem III.5.1,
+for the cohomology calculation on projective space.
 
 The twisting sheaves are quasi-coherent, so they have no higher cohomology on the affine charts
 `D₊(X₀)` and `D₊(X₁)`, and the Mayer–Vietoris boundary identifies `H¹(ℙ¹_R, 𝒪(n))` with the sections
@@ -48,8 +48,8 @@ All in the namespace `TauCeti.AlgebraicGeometry.projectiveLine`:
 * `cohomologyOneTwistingSheafLinearEquiv`: `H¹(ℙ¹_R, 𝒪(-(m + 2))) ≃ₗ[R] A_m`, whose inverse
   sends `c` to the class of `c / (X₀X₁)ᵐ⁺¹`
   (`cohomologyOneTwistingSheafLinearEquiv_symm_apply`).
-* `free_cohomology_one_twistingSheaf` and `finrank_cohomology_one_twistingSheaf`: for `n ≤ -2`,
-  `H¹(ℙ¹_R, 𝒪(n))` is a free `R`-module of rank `-n - 1`.
+* `finrank_cohomology_one_twistingSheaf`: over a nontrivial ring, for `n ≤ -2`,
+  `H¹(ℙ¹_R, 𝒪(n))` has rank `-n - 1`.
 
 ## References
 
@@ -224,13 +224,6 @@ theorem cohomologyOneTwistingSheafLinearEquiv_symm_apply (m : ℕ) (c : 𝒜 m) 
           ((coord R 0 * coord R 1) ^ (m + 1)) c.property (coord_mul_coord_pow_mem R (m + 1)) _
           (inf_le_basicOpen_coord_mul_coord_pow R)) :=
   (rfl)
-
-/-- **For `n ≤ -2`, the first cohomology of `𝒪(n)` on the projective line is a free module**,
-over any commutative ring `R`. -/
-theorem free_cohomology_one_twistingSheaf {n : ℤ} (hn : n ≤ -2) :
-    Module.Free R (Cohomology (Proj.twistingSheaf 𝒜 n) 1) := by
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -((m : ℤ) + 2) := ⟨(-n - 2).toNat, by omega⟩
-  exact .of_equiv (cohomologyOneTwistingSheafLinearEquiv R m).symm
 
 /-- **For `n ≤ -2`, the first cohomology of `𝒪(n)` on the projective line has rank `-n - 1`**,
 over any nontrivial commutative ring `R`. -/
