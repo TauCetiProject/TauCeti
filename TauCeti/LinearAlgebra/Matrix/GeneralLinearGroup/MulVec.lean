@@ -44,10 +44,9 @@ theorem toLin_smul_eq_mulVec {n R : Type*} [DecidableEq n] [Fintype n] [CommRing
   rw [Units.smul_def, Module.End.smul_def, toLin_apply, mulVecLin_apply]
 
 /-- An element of the general linear group sends nonzero row vectors to nonzero row vectors,
-since multiplying back by its inverse recovers the vector. -/
+since multiplication by an invertible matrix is injective
+(`Matrix.vecMul_injective_of_isUnit`). -/
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
-  intro h
-  apply hv
-  simpa [vecMul_vecMul] using congrArg (· ᵥ* ((g⁻¹ : GL n R) : Matrix n n R)) h
+  simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
 
 end Matrix.GeneralLinearGroup

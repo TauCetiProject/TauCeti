@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Galois
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Conjugate
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Value.Stabilizer
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 
 /-!
 # Galois conjugates of values at quadratic points act through multiplication matrices
@@ -257,41 +256,6 @@ private theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_
   -- `F^γ = (F^M)^U`, and `U` fixes the value at `τ`.
   rw [← hγ F hF z hz, ← eq_inv_mul_iff_mul_eq.mp hUγ, map_mul, unop_mul, RingAut.mul_apply,
     modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup hτ hU]
-
-/-- Let `σ` act on the values at `τ` of the functions of `F_N` without poles on `ℍ` through
-`γ ∈ GL(2, ℤ/Nℤ)`. Let `P a b ∈ F_N` be a family without poles on `ℍ`, with values `p a b` at the
-interior points and permuted by the general linear action, and let `M ∈ GL(2, ℤ/Nℤ)` satisfy
-`σ(p a b (τ)) = p (a M) (b M) (τ)` for all nonzero `a`, `b`. Then `M⁻¹ γ` fixes the values
-`p a b (τ)`. -/
-private theorem apply_vecMul_inv_mul_eq_of_forall_map_apply_eq {τ : ℍ} {σ : ℂ →+* ℂ}
-    {M γ : GL (Fin 2) (ZMod N)}
-    (hγ : ∀ F : modularFunctionField N,
-      (∀ τ' : ℍ, (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-        (ofQuotient (Quotient.mk _ τ')) ≠ ∞) → ∀ z : ℂ,
-      (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-          (ofQuotient (Quotient.mk _ τ)) = z →
-        (unop (modularFunctionFieldGLAction N γ) F :
-            MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-            (ofQuotient (Quotient.mk _ τ)) = σ z)
-    (P : (Fin 2 → ZMod N) → (Fin 2 → ZMod N) → modularFunctionField N)
-    (p : (Fin 2 → ZMod N) → (Fin 2 → ZMod N) → ℍ → ℂ)
-    (hp : ∀ a b τ', (P a b : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-      (ofQuotient (Quotient.mk _ τ')) = p a b τ')
-    (hP : ∀ (g : GL (Fin 2) (ZMod N)) a b, unop (modularFunctionFieldGLAction N g) (P a b) =
-      P (a ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))) (b ᵥ* (g : Matrix (Fin 2) (Fin 2) (ZMod N))))
-    (hM : ∀ a b : Fin 2 → ZMod N, a ≠ 0 → b ≠ 0 →
-      σ (p a b τ) = p (a ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N)))
-        (b ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) τ)
-    {a b : Fin 2 → ZMod N} (ha : a ≠ 0) (hb : b ≠ 0) :
-    p (a ᵥ* ((M⁻¹ * γ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))
-      (b ᵥ* ((M⁻¹ * γ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N))) τ = p a b τ := by
-  set m : Matrix (Fin 2) (Fin 2) (ZMod N) :=
-    ((M⁻¹ : GL (Fin 2) (ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) with hm
-  have h := hγ (P (a ᵥ* m) (b ᵥ* m)) (fun τ' ↦ by simp [hp]) _ (hp _ _ τ)
-  rw [hP, hp, hM _ _ ((M⁻¹).vecMul_ne_zero ha) ((M⁻¹).vecMul_ne_zero hb),
-    OnePoint.coe_eq_coe] at h
-  simpa only [Matrix.vecMul_vecMul, hm, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-    Matrix.vecMul_one] using h
 
 /-- **The value law at `j = 1728` follows from the regularized products.** Let `τ ∈ ℍ` satisfy
 `τ² + B τ + C = 0` and `j(τ) = 1728`, where every Fricke value vanishes, let `σ` be a ring

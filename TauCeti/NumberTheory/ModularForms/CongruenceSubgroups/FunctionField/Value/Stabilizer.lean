@@ -12,42 +12,42 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.Separation
 
 /-!
-# The multiplication matrices fixing all values at a quadratic point
+# The matrices fixing all values at a quadratic point
 
 Let `τ ∈ ℍ` satisfy `τ² + B τ + C = 0` with `B, C ∈ ℤ`, so that `ℤ τ + ℤ` is the image of the
-quadratic order `QuadraticAlgebra ℤ (-C) (-B)`. Its level-`N` multiplication matrices act on the
-field `F_N` of level-`N` modular functions with Fourier coefficients in `ℚ(ζ_N)`, through
-`TauCeti.modularFunctionFieldGLAction`. This file determines the matrices `M` for which `F^M` and
+quadratic order `QuadraticAlgebra ℤ (-C) (-B)`. The group `GL(2, ℤ/Nℤ)` acts on the field `F_N` of
+level-`N` modular functions with Fourier coefficients in `ℚ(ζ_N)`, through
+`TauCeti.modularFunctionFieldGLAction`. This file determines the elements `g` for which `F^g` and
 `F` take the same value at `τ` for every `F ∈ F_N`: they are exactly the reductions modulo `N` of
-the units of the order
-(`TauCeti.forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff_mem_unitPeriodMatrixSubgroup`).
+the matrices of multiplication by the units of the order
+(`TauCeti.forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff`; for multiplication
+matrices,
+`TauCeti.forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff_mem_unitPeriodMatrixSubgroup`).
 
 That units act trivially on values is
 `TauCeti.modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup`. For the
-converse, `M` is the matrix of multiplication by some `x` modulo `N`, and on the division values
-at `τ` it multiplies the division point `1 / N` by `x`. Three families of functions read off this
-division value at `τ` up to a root of unity:
+converse, the matrix of the unit with image `c ∈ ℂˣ` divides every division value at `τ` by `c²`,
+so an element `g` that divides every division value at `τ` by `c²`, for some `c` preserving
+`ℤ τ + ℤ`, is the reduction of a unit: the quotient by the unit's matrix fixes every division
+value, hence is `± 1`
+(`TauCeti.exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_eq_div`). Three
+families of functions supply this rescaling:
 
-* where `j(τ) ≠ 0, 1728`, the Fricke functions `f_a` give it exactly;
-* where `j(τ) = 1728`, every `f_a` vanishes at `τ`, and the regularized squares `f_a² / (j - 1728)`
-  give its square;
-* where `j(τ) = 0`, every `f_a` vanishes at `τ`, and the regularized cubes `f_a³ / j` give its cube.
+* where `j(τ) ≠ 0, 1728`, the Fricke values `f_a(τ)` give the division values exactly, and
+  `c = 1`;
+* where `j(τ) = 1728`, every `f_a` vanishes at `τ`, and the regularized products
+  `f_a f_b / (j - 1728)` give the products of two division values
+  (`TauCeti.forall_frickePairFunction_vecMul_apply_eq_iff`);
+* where `j(τ) = 0`, every `f_a` vanishes at `τ`, and the regularized products `f_a f_b² / j` give
+  the products `G_a G_b²` of division values
+  (`TauCeti.forall_frickeTripleFunction_vecMul_apply_eq_iff`).
 
-In each case the root of unity relating the two division values preserves `ℤ τ + ℤ`, hence is the
-image of a unit `u` of the order, and the division values of `x / N` and `u / N` agree. As `℘` is
-even of degree two, `x ≡ ± u` modulo `N`, so `M` is the reduction of the unit `± u`
-(`TauCeti.mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq`). At the exceptional
-points this yields the larger unit groups of `ℤ[i]` and `ℤ[(1 + √-3) / 2]`, not just `± 1`.
+At the exceptional points a nonzero division value fixes one scaling factor `c⁻²`, a fourth,
+respectively sixth, root of unity preserving the lattice, for all the products. This yields the
+larger unit groups of `ℤ[i]` and `ℤ[(1 + √-3) / 2]`, not just `± 1`.
 
-The same argument applies to a general `g ∈ GL(2, ℤ/Nℤ)` that divides every division value at
-`τ` by `c²` for some `c` preserving `ℤ τ + ℤ`, as the matrix of the unit with image `c` does: it
-is the reduction of a unit
-(`TauCeti.exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_eq_div`). At the
-exceptional points, where the Fricke values vanish, the matrices preserving the values of the
-regularized products `f_a f_b / (j - 1728)`, respectively `f_a f_b² / j`, are therefore exactly
-the reductions of the units (`TauCeti.forall_frickePairFunction_vecMul_apply_eq_iff`,
-`TauCeti.forall_frickeTripleFunction_vecMul_apply_eq_iff`): a nonzero division value fixes one
-scaling factor `c⁻²` for all of them.
+For multiplication matrices, a single division value already determines membership in the unit
+subgroup up to sign (`TauCeti.mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq`).
 
 ## References
 
@@ -127,78 +127,6 @@ private theorem exists_lattice_smul_eq_and_eq_div_sq_of_sq_eq {L : PeriodPair} (
   refine ⟨Units.mk0 Complex.I Complex.I_ne_zero,
     PeriodPair.lattice_smul_eq_self_of_g₃_eq_zero hL (by simp), ?_⟩
   rw [Units.val_mk0, Complex.I_sq, h, div_neg, div_one]
-
-/-- The division value at `τ` of the bottom row of a level-`N` multiplication matrix fixing every
-value at `τ` of `F_N` is a division value of `1 / N` divided by `c²`, for some `c ∈ ℂˣ` preserving
-the lattice `ℤ τ + ℤ`: `c = 1` where `j(τ) ≠ 0, 1728`, and a fourth, respectively sixth, root of
-unity where `j(τ) = 1728`, respectively `j(τ) = 0`. -/
-private theorem exists_lattice_smul_eq_and_weightedG2_eq_div {τ : ℍ}
-    {M : GL (Fin 2) (ZMod N)}
-    (h : ∀ F : modularFunctionField N,
-      (unop (modularFunctionFieldGLAction N M) F :
-          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-          (ofQuotient (Quotient.mk _ τ)) =
-        (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-          (ofQuotient (Quotient.mk _ τ))) :
-    ∃ c : ℂˣ, (c • τ.periodPair).lattice = τ.periodPair.lattice ∧
-      EisensteinSeries.weightedG2
-          (Pi.single (![0, 1] ᵥ* (M : Matrix (Fin 2) (Fin 2) (ZMod N))) (1 : ℂ)) τ =
-        EisensteinSeries.weightedG2 (Pi.single (![0, 1] : Fin 2 → ZMod N) (1 : ℂ)) τ /
-          (c : ℂ) ^ 2 := by
-  have hΔ := _root_.ModularForm.discriminant_ne_zero τ
-  have hπ : (2 * π * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
-  by_cases h₄ : ModularForm.E₄ τ = 0
-  · -- `j(τ) = 0`: the regularized cubes give equal cubes of the division values.
-    have h₆ := ModularForm.E₆_ne_zero_of_E₄_eq_zero h₄
-    have hF := h (frickeTripleModularFunction ![0, 1] ![0, 1] ![0, 1])
-    simp only [unop_modularFunctionFieldGLAction_frickeTripleModularFunction,
-      coe_frickeTripleModularFunction, frickeTripleMeromorphicFunction_ofQuotient_mk,
-      OnePoint.coe_eq_coe, frickeTripleFunction_def, ← pow_three'] at hF
-    have hc : ModularForm.E₆ τ ^ 3 / _root_.ModularForm.discriminant τ ^ 2 ≠ 0 := by
-      simp [h₆, hΔ]
-    rw [div_left_inj₀ (pow_ne_zero 6 hπ), mul_right_inj' hc] at hF
-    exact exists_lattice_smul_eq_and_eq_div_sq_of_pow_three_eq
-      (by rw [UpperHalfPlane.g₂_periodPair, h₄, mul_zero]) hF
-  by_cases h₆ : ModularForm.E₆ τ = 0
-  · -- `j(τ) = 1728`: the regularized squares give equal squares of the division values.
-    have hF := h (frickePairModularFunction ![0, 1] ![0, 1])
-    simp only [unop_modularFunctionFieldGLAction_frickePairModularFunction,
-      coe_frickePairModularFunction, frickePairMeromorphicFunction_ofQuotient_mk,
-      OnePoint.coe_eq_coe, frickePairFunction_def, ← pow_two] at hF
-    have hc : ModularForm.E₄ τ ^ 2 / _root_.ModularForm.discriminant τ ≠ 0 := by
-      simp [h₄, hΔ]
-    rw [div_left_inj₀ (pow_ne_zero 4 hπ), mul_right_inj' hc] at hF
-    exact exists_lattice_smul_eq_and_eq_div_sq_of_sq_eq
-      (by rw [UpperHalfPlane.g₃_periodPair, h₆, mul_zero]) hF
-  · -- `j(τ) ≠ 0, 1728`: the Fricke functions give equal division values, and `c = 1`.
-    have hF := h (frickeModularFunction ![0, 1])
-    simp only [unop_modularFunctionFieldGLAction_frickeModularFunction,
-      coe_frickeModularFunction, frickeMeromorphicFunction_ofQuotient_mk,
-      OnePoint.coe_eq_coe] at hF
-    exact ⟨1, by rw [one_smul], by simp [(frickeFunction_apply_eq_iff h₄ h₆ _ _).mp hF]⟩
-
-/-- **The common stabilizer of the values at a quadratic point.** Let `τ ∈ ℍ` satisfy
-`τ² + B τ + C = 0`. A level-`N` multiplication matrix `M` in the basis `(τ, 1)` satisfies
-`F^M(τ) = F(τ)` for every `F ∈ F_N` if and only if it is the reduction modulo `N` of a unit of
-`QuadraticAlgebra ℤ (-C) (-B)`. This holds at every such point, including those with
-`j(τ) ∈ {0, 1728}`, where the unit group has four or six elements. -/
-theorem forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff_mem_unitPeriodMatrixSubgroup
-    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0)
-    {M : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N)} :
-    (∀ F : modularFunctionField N,
-      (unop (modularFunctionFieldGLAction N M) F :
-          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-          (ofQuotient (Quotient.mk _ τ)) =
-        (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-          (ofQuotient (Quotient.mk _ τ))) ↔
-      M ∈ unitPeriodMatrixSubgroup (-C) (-B) N := by
-  refine ⟨fun h ↦ ?_, fun hM F ↦
-    modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup hτ hM F⟩
-  obtain ⟨c, hc, hv⟩ := exists_lattice_smul_eq_and_weightedG2_eq_div h
-  obtain ⟨u, hu⟩ := (τ.lattice_smul_periodPair_eq_iff_exists_unit hτ c).mp hc
-  refine mem_unitPeriodMatrixSubgroup_of_weightedG2_single_vecMul_eq τ
-    (U := unitPeriodMatrixHom (-C) (-B) N u) (mem_unitPeriodMatrixSubgroup_iff.mpr ⟨u, rfl⟩) ?_
-  rw [hv, EisensteinSeries.weightedG2_single_vecMul_unitPeriodMatrixHom_apply hτ, hu]
 
 /-- **A uniform rescaling of the division values comes from a unit.** Let `τ² + B τ + C = 0`, and
 let `c ∈ ℂˣ` preserve the lattice `ℤ τ + ℤ`. If `g ∈ GL(2, ℤ/Nℤ)` divides every nonzero division
@@ -339,5 +267,53 @@ theorem forall_frickeTripleFunction_vecMul_apply_eq_iff {τ : ℍ} {B C : ℤ}
   · rintro ⟨U, hU, rfl⟩ a b - -
     simpa using modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup hτ hU
       (frickeTripleModularFunction a b b)
+
+/-- **The common stabilizer of the values at a quadratic point.** Let `τ ∈ ℍ` satisfy
+`τ² + B τ + C = 0`. An element `g ∈ GL(2, ℤ/Nℤ)` satisfies `F^g(τ) = F(τ)` for every `F ∈ F_N` if
+and only if it is the reduction modulo `N` of a unit of `QuadraticAlgebra ℤ (-C) (-B)`. This holds
+at every such point: where `j(τ) ≠ 0, 1728` the Fricke values detect `± 1`, and at `j(τ) = 1728`
+and `j(τ) = 0`, where the unit group has four or six elements, the regularized products do. -/
+theorem forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff
+    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0) {g : GL (Fin 2) (ZMod N)} :
+    (∀ F : modularFunctionField N,
+      (unop (modularFunctionFieldGLAction N g) F :
+          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) =
+        (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ))) ↔
+      ∃ U ∈ unitPeriodMatrixSubgroup (-C) (-B) N, (U : GL (Fin 2) (ZMod N)) = g := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases h₄ : ModularForm.E₄ τ = 0
+    · -- `j(τ) = 0`: the regularized products `f_a f_b² / j` detect the units.
+      refine (forall_frickeTripleFunction_vecMul_apply_eq_iff hτ h₄ g).mp fun a b _ _ ↦ ?_
+      simpa using h (frickeTripleModularFunction a b b)
+    by_cases h₆ : ModularForm.E₆ τ = 0
+    · -- `j(τ) = 1728`: the regularized products `f_a f_b / (j - 1728)` detect the units.
+      refine (forall_frickePairFunction_vecMul_apply_eq_iff hτ h₆ g).mp fun a b _ _ ↦ ?_
+      simpa using h (frickePairModularFunction a b)
+    · -- `j(τ) ≠ 0, 1728`: the Fricke values give equal division values.
+      refine exists_mem_unitPeriodMatrixSubgroup_coe_eq_of_weightedG2_single_vecMul_eq_div hτ
+        (c := 1) (by rw [one_smul]) fun a _ ↦ ?_
+      rw [Units.val_one, one_pow, div_one, ← frickeFunction_apply_eq_iff h₄ h₆]
+      simpa using h (frickeModularFunction a)
+  · rintro ⟨U, hU, rfl⟩ F
+    exact modularFunctionFieldGLAction_apply_ofQuotient_of_mem_unitPeriodMatrixSubgroup hτ hU F
+
+/-- **The common stabilizer of the values at a quadratic point, among multiplication matrices.**
+Let `τ ∈ ℍ` satisfy `τ² + B τ + C = 0`. A level-`N` multiplication matrix `M` in the basis
+`(τ, 1)` satisfies `F^M(τ) = F(τ)` for every `F ∈ F_N` if and only if it lies in the subgroup of
+reductions of the units of `QuadraticAlgebra ℤ (-C) (-B)`. -/
+theorem forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff_mem_unitPeriodMatrixSubgroup
+    {τ : ℍ} {B C : ℤ} (hτ : (τ : ℂ) ^ 2 + B * τ + C = 0)
+    {M : periodMatrixGroup ((-C : ℤ) : ZMod N) ((-B : ℤ) : ZMod N)} :
+    (∀ F : modularFunctionField N,
+      (unop (modularFunctionFieldGLAction N M) F :
+          MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) =
+        (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ))) ↔
+      M ∈ unitPeriodMatrixSubgroup (-C) (-B) N := by
+  rw [forall_modularFunctionFieldGLAction_apply_ofQuotient_eq_iff hτ]
+  exact ⟨fun ⟨U, hU, hUM⟩ ↦ Subtype.ext hUM ▸ hU, fun hM ↦ ⟨M, hM, rfl⟩⟩
 
 end TauCeti

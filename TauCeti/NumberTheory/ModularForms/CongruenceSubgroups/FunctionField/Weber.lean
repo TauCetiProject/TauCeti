@@ -31,7 +31,8 @@ products of the division values rescaled to the lattice with invariants `(1, 0)`
 (`TauCeti.frickePairFunction_eq_of_E₆_eq_zero`, `TauCeti.frickeTripleFunction_eq_of_E₄_eq_zero`).
 
 These functions belong to the arithmetic field `F_N`. The `GL₂(ℤ/Nℤ)` action permutes their
-residue indices, and their values at imaginary quadratic points are algebraic. They provide
+residue indices, negating a residue index changes none of them (the division values are even),
+and their values at imaginary quadratic points are algebraic. They provide
 division values usable at the exceptional CM points as well as at ordinary points.
 Multiplication matrices multiply the division points in their value formulas; reductions of
 actual units fix their values by
@@ -352,6 +353,81 @@ theorem frickeTripleModularFunction_def (a b c : Fin 2 → ZMod N) :
           ⟨ModularGroup.jMeromorphicFunction,
             ModularGroup.jMeromorphicFunction_mem_coeffSubfield ⊥⟩ :=
   (rfl)
+
+/-- Negating the first residue vector does not change a regularized product of two Fricke
+functions, since the division values are even. -/
+@[simp]
+theorem frickePairFunction_neg_left (a b : Fin 2 → ZMod N) :
+    frickePairFunction (-a) b = frickePairFunction a b := by
+  ext τ
+  rw [frickePairFunction_def, frickePairFunction_def, EisensteinSeries.weightedG2_single_neg]
+
+/-- Negating the second residue vector does not change a regularized product of two Fricke
+functions, since the division values are even. -/
+@[simp]
+theorem frickePairFunction_neg_right (a b : Fin 2 → ZMod N) :
+    frickePairFunction a (-b) = frickePairFunction a b := by
+  ext τ
+  rw [frickePairFunction_def, frickePairFunction_def, EisensteinSeries.weightedG2_single_neg]
+
+/-- Negating the first residue vector does not change a regularized product of three Fricke
+functions, since the division values are even. -/
+@[simp]
+theorem frickeTripleFunction_neg_left (a b c : Fin 2 → ZMod N) :
+    frickeTripleFunction (-a) b c = frickeTripleFunction a b c := by
+  ext τ
+  rw [frickeTripleFunction_def, frickeTripleFunction_def, EisensteinSeries.weightedG2_single_neg]
+
+/-- Negating the second residue vector does not change a regularized product of three Fricke
+functions, since the division values are even. -/
+@[simp]
+theorem frickeTripleFunction_neg_middle (a b c : Fin 2 → ZMod N) :
+    frickeTripleFunction a (-b) c = frickeTripleFunction a b c := by
+  ext τ
+  rw [frickeTripleFunction_def, frickeTripleFunction_def, EisensteinSeries.weightedG2_single_neg]
+
+/-- Negating the third residue vector does not change a regularized product of three Fricke
+functions, since the division values are even. -/
+@[simp]
+theorem frickeTripleFunction_neg_right (a b c : Fin 2 → ZMod N) :
+    frickeTripleFunction a b (-c) = frickeTripleFunction a b c := by
+  ext τ
+  rw [frickeTripleFunction_def, frickeTripleFunction_def, EisensteinSeries.weightedG2_single_neg]
+
+/-- Negating the first residue vector does not change a regularized product of two Fricke
+functions on `X(N)`. -/
+@[simp]
+theorem frickePairMeromorphicFunction_neg_left (a b : Fin 2 → ZMod N) :
+    frickePairMeromorphicFunction (-a) b = frickePairMeromorphicFunction a b :=
+  meromorphicFunction_ext fun τ ↦ by simp
+
+/-- Negating the second residue vector does not change a regularized product of two Fricke
+functions on `X(N)`. -/
+@[simp]
+theorem frickePairMeromorphicFunction_neg_right (a b : Fin 2 → ZMod N) :
+    frickePairMeromorphicFunction a (-b) = frickePairMeromorphicFunction a b :=
+  meromorphicFunction_ext fun τ ↦ by simp
+
+/-- Negating the first residue vector does not change a regularized product of three Fricke
+functions on `X(N)`. -/
+@[simp]
+theorem frickeTripleMeromorphicFunction_neg_left (a b c : Fin 2 → ZMod N) :
+    frickeTripleMeromorphicFunction (-a) b c = frickeTripleMeromorphicFunction a b c :=
+  meromorphicFunction_ext fun τ ↦ by simp
+
+/-- Negating the second residue vector does not change a regularized product of three Fricke
+functions on `X(N)`. -/
+@[simp]
+theorem frickeTripleMeromorphicFunction_neg_middle (a b c : Fin 2 → ZMod N) :
+    frickeTripleMeromorphicFunction a (-b) c = frickeTripleMeromorphicFunction a b c :=
+  meromorphicFunction_ext fun τ ↦ by simp
+
+/-- Negating the third residue vector does not change a regularized product of three Fricke
+functions on `X(N)`. -/
+@[simp]
+theorem frickeTripleMeromorphicFunction_neg_right (a b c : Fin 2 → ZMod N) :
+    frickeTripleMeromorphicFunction a b (-c) = frickeTripleMeromorphicFunction a b c :=
+  meromorphicFunction_ext fun τ ↦ by simp
 
 /-- Negating the first residue vector does not change an arithmetic regularized product of two
 Fricke functions. -/
