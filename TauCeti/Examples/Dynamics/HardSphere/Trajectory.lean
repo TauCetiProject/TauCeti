@@ -232,11 +232,9 @@ theorem negVelocities_headOn (he : ‖e‖ = 1) :
       IsLeftContinuousTrajectory d 1 univ (fun t ↦ negVelocities (headOn e (-t))) := by
   refine ⟨fun h ↦ ?_, (isTrajectory_headOn he).negVelocities_comp_neg⟩
   have hpos := h.normalVelocity_pos (-1) (mem_univ _) 0 1 (by
-    rw [neg_neg, contactPairs_congr (Z' := headOn e 1) fun i ↦ by rw [negVelocities_apply],
-      contactPairs_headOn_one he]
+    rw [neg_neg, contactPairs_negVelocities, contactPairs_headOn_one he]
     exact mem_singleton _)
-  rw [neg_neg, normalVelocity_def] at hpos
-  simp [headOn_one, he] at hpos
+  rw [neg_neg, normalVelocity_negVelocities, normalVelocity_headOn_one he] at hpos
   linarith
 
 /-- **Check: the left-continuous convention at the head-on collision.** The path `t ↦ σ_M Z(t)` is a
