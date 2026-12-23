@@ -58,6 +58,9 @@ Public formalization references:
   transport to the product of the unit sphere and the positive half-line is integrable.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
+* `TauCeti.setIntegral_eq_integral_toSphere_integral_Ioo` and
+  `TauCeti.setLIntegral_eq_lintegral_toSphere_lintegral_Ioo`: polar integration over a measurable
+  set whose positive radial sections are intervals, with a direction-dependent upper endpoint.
 * `TauCeti.lintegral_fun_norm_addHaar`: the lower integral of a radial function `x ↦ f ‖x‖` is
   `d μ(ball 0 1) ∫⁻ r in (0, ∞), rᵈ⁻¹ f r`; `TauCeti.setLIntegral_preimage_norm_Ioo_le` bounds its
   integral over an annulus.
@@ -605,7 +608,52 @@ theorem integral_norm_rpow_neg_finrank_mul_fderiv_apply_self {f : E → ℝ} (hf
     Measure.toSphere_real_apply_univ]
   ring
 
-/-- Polar integration on a Euclidean ball for a density measurable on that ball. -/
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] in
+private theorem indicator_smul_eq_indicator_Ioo {G : Type*} [Zero G]
+    {s : Set E} {τ : sphere (0 : E) 1 → ℝ}
+    (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
+    (g : E → G) (u : sphere (0 : E) 1) {t : ℝ} (ht : 0 < t) :
+    s.indicator g (t • (u : E)) = (Ioo 0 (τ u)).indicator (fun r ↦ g (r • (u : E))) t := by
+  simp only [indicator, hray u t ht, mem_Ioo, ht, true_and]
+
+/-- Polar integration of an integrable function over a measurable set whose positive radial
+sections are the intervals `(0, τ u)`. -/
+theorem setIntegral_eq_integral_toSphere_integral_Ioo {s : Set E} (hs : MeasurableSet s)
+    {τ : sphere (0 : E) 1 → ℝ}
+    (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
+    {g : E → F} (hg : IntegrableOn g s μ) :
+    ∫ x in s, g x ∂μ = ∫ u : sphere (0 : E) 1, (∫ t in Ioo 0 (τ u),
+      t ^ (Module.finrank ℝ E - 1) • g (t • (u : E))) ∂μ.toSphere := by
+  rw [← integral_indicator hs, integral_eq_integral_toSphere_integral_Ioi _
+    (hg.integrable_indicator hs)]
+  apply integral_congr_ae
+  filter_upwards [] with u
+  rw [← show Ioi 0 ∩ Ioo 0 (τ u) = Ioo 0 (τ u) from inter_eq_right.mpr fun _ h ↦ h.1,
+    ← setIntegral_indicator measurableSet_Ioo]
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  dsimp only
+  rw [indicator_smul_apply (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
+
+/-- Polar integration of a nonnegative function over a measurable set whose positive radial
+sections are the intervals `(0, τ u)`. The integral may be infinite. -/
+theorem setLIntegral_eq_lintegral_toSphere_lintegral_Ioo {s : Set E} (hs : MeasurableSet s)
+    {τ : sphere (0 : E) 1 → ℝ}
+    (hray : ∀ u : sphere (0 : E) 1, ∀ t > 0, t • (u : E) ∈ s ↔ t < τ u)
+    {g : E → ℝ≥0∞} (hg : Measurable (s.indicator g)) :
+    ∫⁻ x in s, g x ∂μ = ∫⁻ u : sphere (0 : E) 1, (∫⁻ t in Ioo 0 (τ u),
+      ENNReal.ofReal (t ^ (Module.finrank ℝ E - 1)) * g (t • (u : E))) ∂μ.toSphere := by
+  rw [← lintegral_indicator hs, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg]
+  apply lintegral_congr
+  intro u
+  rw [← show Ioo 0 (τ u) ∩ Ioi 0 = Ioo 0 (τ u) from inter_eq_left.mpr fun _ h ↦ h.1,
+    ← setLIntegral_indicator measurableSet_Ioo]
+  apply setLIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  dsimp only
+  rw [indicator_mul_right (Ioo 0 (τ u)), indicator_smul_eq_indicator_Ioo hray g u ht]
+
+/-- Polar integration on a ball for a density measurable on that ball. -/
 theorem setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
@@ -615,16 +663,9 @@ theorem setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo {F : Type*}
       ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r,
         ENNReal.ofReal (t ^ (Module.finrank ℝ F - 1)) * g (t • (u : F)))
           ∂μ.toSphere := by
-  rw [← lintegral_indicator measurableSet_ball, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg]
-  apply lintegral_congr
-  intro u
-  rw [← Ioi_inter_Iio, inter_comm, ← setLIntegral_indicator measurableSet_Iio]
-  apply setLIntegral_congr_fun measurableSet_Ioi
-  intro t ht
-  dsimp only
-  have hnorm : ‖t • (u : F)‖ = t := norm_smul_of_mem_sphere ht.le u
-  rw [Set.indicator_mul_right]
-  simp only [Set.indicator, mem_ball_zero_iff, hnorm, mem_Iio]
+  refine setLIntegral_eq_lintegral_toSphere_lintegral_Ioo measurableSet_ball
+    (τ := fun _ ↦ r) (fun u t ht ↦ ?_) hg
+  rw [mem_ball_zero_iff, norm_smul_of_mem_sphere ht.le u]
 
 
 end TauCeti

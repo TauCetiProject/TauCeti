@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
@@ -69,7 +70,11 @@ is finiteness of its `(d - 1)`-dimensional surface measure. Continuous functions
 simplex are determined by their almost-everywhere values for intrinsic-dimensional Hausdorff
 measure (`Affine.Simplex.eqOn_closedInterior_of_ae_eq_hausdorffMeasure`) and lie in every
 Lᵖ for this restricted measure
-(`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`).
+(`Affine.Simplex.memLp_hausdorffMeasure_of_continuousOn_closedInterior`), as well as for its
+normalized Euclidean version `μHE[n]`
+(`Affine.Simplex.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior`), on which they
+are therefore integrable
+(`Affine.Simplex.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior`).
 
 In a real normed space of dimension `d`, a cell has Haar measure at most `h_K ^ d` times that of the
 unit ball (`Affine.Simplex.measureReal_closedInterior_le`). Hence the factor `|K| ^ t`, `t ≥ 0`,
@@ -513,6 +518,26 @@ theorem memLp_hausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
     isFiniteMeasure_restrict.2 (K.hausdorffMeasure_closedInterior_lt_top le_rfl).ne
   exact (hf.memLp_top_restrict_of_subset_isCompact K.isCompact_closedInterior
     K.isClosed_closedInterior.measurableSet Subset.rfl).mono_exponent le_top
+
+/-- A function continuous on a closed simplex lies in every Lᵖ on it for normalized Euclidean
+Hausdorff measure in the dimension of the simplex. -/
+theorem memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
+    {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior)
+    (p : ℝ≥0∞) :
+    MemLp f p (μHE[n].restrict K.closedInterior) := by
+  rw [euclideanHausdorffMeasure_def, restrict_smul]
+  exact (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hf p).smul_measure_nnreal
+
+/-- A function continuous on a closed simplex is integrable on it for normalized Euclidean
+Hausdorff measure in the dimension of the simplex. -/
+theorem integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
+    {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior) :
+    IntegrableOn f K.closedInterior μHE[n] :=
+  memLp_one_iff_integrable.1 (K.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior hf 1)
 
 section Haar
 
