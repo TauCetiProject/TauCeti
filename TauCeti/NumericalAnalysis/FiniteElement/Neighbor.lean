@@ -225,6 +225,7 @@ theorem faceWeight_def (i : Fin M.numCells) (a : Fin (d + 1)) :
     M.faceWeight i a = (M.neighbor i a).elim 1 fun _ ↦ 1 / 2 := (rfl)
 
 /-- A boundary facet has weight `1`. -/
+@[simp]
 theorem faceWeight_of_isBoundaryFacet {i : Fin M.numCells} {a : Fin (d + 1)}
     (h : M.IsBoundaryFacet i a) : M.faceWeight i a = 1 := by
   rw [faceWeight, (M.neighbor_eq_none_iff).2 h, Option.elim_none]

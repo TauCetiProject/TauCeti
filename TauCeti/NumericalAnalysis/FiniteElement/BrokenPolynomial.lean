@@ -82,6 +82,7 @@ theorem jumpPoly_apply (i : Fin M.numCells) (a : Fin (d + 1)) (v : M.CellPolynom
   cases M.neighbor i a <;> simp
 
 /-- On a boundary facet the jump is the trace from the cell. -/
+@[simp]
 theorem jumpPoly_of_isBoundaryFacet (u : M.CellPolynomials)
     {i : Fin M.numCells} {a : Fin (d + 1)} (h : M.IsBoundaryFacet i a) :
     M.jumpPoly i a u = u i := by
@@ -107,6 +108,7 @@ theorem avgNormalDeriv_apply (i : Fin M.numCells) (a : Fin (d + 1)) (v : M.CellP
   cases M.neighbor i a <;> simp
 
 /-- The average on a boundary facet is the one-sided normal derivative. -/
+@[simp]
 theorem avgNormalDeriv_of_isBoundaryFacet (u : M.CellPolynomials)
     {i : Fin M.numCells} {a : Fin (d + 1)} (h : M.IsBoundaryFacet i a) :
     M.avgNormalDeriv i a u = (M.cell i).normalDerivPoly a (u i) := by

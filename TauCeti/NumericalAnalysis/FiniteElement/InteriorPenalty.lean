@@ -98,24 +98,15 @@ theorem sipgForm_comm (η : ℝ) (u v : M.CellPolynomials) :
 
 /-- Squared discrete energy norm, the broken gradient energy plus the jump penalty
 at unit strength. -/
-def sipgNormSq (v : M.CellPolynomials) : ℝ := M.brokenGradientForm v v + M.jumpForm v v
+def sipgNormSq : QuadraticForm ℝ M.CellPolynomials :=
+  (M.brokenGradientForm + M.jumpForm).toQuadraticMap
 
-theorem sipgNormSq_def (v : M.CellPolynomials) :
+theorem sipgNormSq_apply (v : M.CellPolynomials) :
     M.sipgNormSq v = M.brokenGradientForm v v + M.jumpForm v v := (rfl)
 
 theorem sipgNormSq_nonneg (v : M.CellPolynomials) : 0 ≤ M.sipgNormSq v := by
-  rw [sipgNormSq_def]
+  rw [sipgNormSq_apply]
   exact add_nonneg (M.brokenGradientForm_self_nonneg v) (M.jumpForm_self_nonneg v)
-
-@[simp]
-theorem sipgNormSq_zero : M.sipgNormSq 0 = 0 := by
-  simp [sipgNormSq_def]
-
-@[simp]
-theorem sipgNormSq_smul (c : ℝ) (v : M.CellPolynomials) :
-    M.sipgNormSq (c • v) = c ^ 2 * M.sipgNormSq v := by
-  simp only [sipgNormSq_def, map_smul, LinearMap.smul_apply, smul_eq_mul, sq, mul_add,
-    mul_assoc]
 
 /-- In the sum over both orientations the average can be replaced by the derivative
 from the current cell, retaining the same facet weights. -/
@@ -179,7 +170,7 @@ theorem sipgForm_coercive (hd : 2 ≤ d) (htr : M.HasGradTrace k c)
     linear_combination sq_nonneg α + hα
   have hg := mul_le_mul_of_nonneg_right hc (M.brokenGradientForm_self_nonneg v)
   have hf := htr.two_mul_sipgFlux_le hd hv v (η - α)
-  rw [sipgNormSq_def, sipgForm_apply]
+  rw [sipgNormSq_apply, sipgForm_apply]
   apply le_of_mul_le_mul_left _ ht
   linear_combination hf + hg
 
