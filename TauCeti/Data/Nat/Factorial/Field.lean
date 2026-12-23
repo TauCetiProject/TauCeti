@@ -93,8 +93,16 @@ theorem algebraMap_pow_div_factorial_mul_factorial_succ {K A : Type*} [Semifield
     algebraMap K A (x ^ (m + 1) / (k.factorial * (m + 1).factorial)) * (m + 1) =
       algebraMap K A x * algebraMap K A (x ^ m / (k.factorial * m.factorial)) := by
   rw [← map_natCast (algebraMap K A) m, ← map_one (algebraMap K A), ← map_add, ← map_mul,
-    ← map_mul, _root_.pow_succ', mul_div_assoc, mul_assoc, div_eq_mul_one_div (x ^ m),
-    div_eq_mul_one_div (x ^ m), mul_assoc, ← one_div_factorial_mul_factorial_succ_right]
+    ← map_mul]
+  congr 1
+  -- In `K`: split off one factor `x` and raise the factorial with the recurrence for `1 / m!`.
+  calc x ^ (m + 1) / (k.factorial * (m + 1).factorial) * (m + 1)
+      = x * x ^ m * (1 / (k.factorial * (m + 1).factorial) * (m + 1)) := by
+        rw [div_eq_mul_one_div, mul_assoc, _root_.pow_succ']
+    _ = x * x ^ m * (1 / (k.factorial * m.factorial)) := by
+        rw [← one_div_factorial_mul_factorial_succ_right]
+    _ = x * (x ^ m / (k.factorial * m.factorial)) := by
+        rw [mul_assoc, ← div_eq_mul_one_div]
 
 /-- Raising the factorial in the reciprocal `1 / n!`, transported to a `K`-algebra `A`:
 `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`. The algebra `A` need not be a
