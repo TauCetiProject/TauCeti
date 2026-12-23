@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Character
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 public import TauCeti.Algebra.Group.Hom.CompatibleRoots
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Group.TypeTags.Hom
 
 /-!
@@ -46,8 +45,8 @@ homomorphisms `D → 𝔾ₘ`, which are the slopes.
 ## Main results
 
 * `TauCeti.SlopeProtorus.toDiagonalizable_comp`: functoriality in the diagonalizable group.
-* `TauCeti.SlopeProtorus.scale_bijective`: `D` is uniquely divisible, that is, multiplication by
-  `r ≠ 0` is an automorphism.
+* `TauCeti.SlopeProtorus.scale_apply_bijective`: `D` is uniquely divisible, that is, multiplication
+  by `r ≠ 0` is an automorphism.
 * `TauCeti.SlopeProtorus.character_injective`: characters of different slopes are different.
 * `TauCeti.SlopeProtorus.val_pointsMulEquiv_apply_eq_character`: the `n`-th root in the system of a
   point is its value under the character of slope `1 / n`.
@@ -98,8 +97,9 @@ theorem toDiagonalizable_single (ν : M →+ ℚ) (m : Multiplicative M) (a : R)
       MonoidAlgebra.single (ofAdd (ν m.toAdd)) a :=
   MonoidAlgebra.mapDomainBialgHom_single _ m a
 
-/-- Functoriality in the diagonalizable group: the composite of the homomorphism attached to `ν : N → ℚ` with the
-homomorphism `D(N) → D(M)` induced by `f : M → N` is the one attached to `ν ∘ f`. -/
+/-- Functoriality in the diagonalizable group: the composite of the homomorphism attached to
+`ν : N → ℚ` with the homomorphism `D(N) → D(M)` induced by `f : M → N` is the one attached to
+`ν ∘ f`. -/
 theorem toDiagonalizable_comp (ν : N →+ ℚ) (f : M →+ N) :
     toDiagonalizable R (ν.comp f) = (toDiagonalizable R ν).comp
       (MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative f)) :=
@@ -128,8 +128,8 @@ theorem scale_single (r : ℚ) (q : Multiplicative ℚ) (a : R) :
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem scale_one : scale R 1 = BialgHom.id R (CoordinateRing R) := by
-  rw [scale_def, toDiagonalizable_def, ← MonoidAlgebra.mapDomainBialgHom_id]
-  exact congrArg _ (MonoidHom.ext fun q ↦ toAdd.injective (mul_one q.toAdd))
+  refine MonoidAlgebra.bialgHom_ext (fun q ↦ ?_) (Subsingleton.elim _ _)
+  simp
 
 /-- Multiplication by `0` is the trivial endomorphism. -/
 @[simp]
@@ -147,7 +147,7 @@ theorem scale_comp_scale (r s : ℚ) : (scale R r).comp (scale R s) = scale R (s
 
 /-- The slope protorus is uniquely divisible: multiplication by a nonzero rational number is an
 automorphism of it. -/
-theorem scale_bijective {r : ℚ} (hr : r ≠ 0) : Function.Bijective (scale R r) := by
+theorem scale_apply_bijective {r : ℚ} (hr : r ≠ 0) : Function.Bijective (scale R r) := by
   refine Function.bijective_iff_has_inverse.mpr ⟨scale R r⁻¹, fun x ↦ ?_, fun x ↦ ?_⟩ <;>
     rw [← BialgHom.comp_apply, scale_comp_scale] <;> simp [hr]
 

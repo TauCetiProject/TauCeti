@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Module.Torsion.Free.Quotient
 
 /-!
@@ -30,8 +29,8 @@ cocharacters of `T`, the elements of `X_*(T) ⊗ ℚ` with `X_*(T) = Hom(M, ℤ)
 
 ## Main results
 
-* `TauCeti.SlopeProtorus.toDiagonalizable_comp_character`: the composite of `ν` with the character
-  `m` of `D(M)` is the character of `D` of slope `ν m`.
+* `TauCeti.SlopeProtorus.toDiagonalizable_comp_mapDomainBialgHom_zmultiplesHom`: the composite of
+  `ν` with the character `m` of `D(M)` is the character of `D` of slope `ν m`.
 * `TauCeti.SlopeProtorus.rationalCocharacterAddEquiv_rTensor_dualMap`: functoriality of
   `X_*(T) ⊗ ℚ = Hom(D, T)` in the torus.
 * `TauCeti.SlopeProtorus.rationalCocharacterAddEquiv_tmul`: `f ⊗ q` corresponds to the composite
@@ -63,7 +62,8 @@ theorem scale_comp_toDiagonalizable (r : ℚ) (ν : M →+ ℚ) :
 
 /-- **The pairing with characters.** The composite of the homomorphism `D → D(M)` attached to `ν`
 with the character `m` of `D(M)` is the character of `D` of slope `ν m`. -/
-theorem toDiagonalizable_comp_character {M : Type*} [AddCommGroup M] (ν : M →+ ℚ) (m : M) :
+theorem toDiagonalizable_comp_mapDomainBialgHom_zmultiplesHom {M : Type*} [AddCommGroup M]
+    (ν : M →+ ℚ) (m : M) :
     (toDiagonalizable R ν).comp
       ((MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative (zmultiplesHom M m))).comp
         (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom) =
@@ -108,8 +108,9 @@ variable {M}
 @[simp]
 theorem toDiagonalizableAddEquiv_apply [AddCommMonoid M] (ν : M →+ ℚ) :
     toDiagonalizableAddEquiv R M ν = Additive.ofMul (toConv (toDiagonalizable R ν)) := by
-  rw [toDiagonalizable_def]
-  exact congrArg Additive.ofMul (TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv_apply R _)
+  rw [toDiagonalizable_def, ← TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv_apply]
+  -- By construction the equivalence is this composite.
+  rfl
 
 /-- The additive map corresponding to the homomorphism attached to `ν` is `ν`. -/
 @[simp]
@@ -153,8 +154,8 @@ theorem rationalCocharacterAddEquiv_apply (x : Module.Dual ℤ M ⊗[ℤ] ℚ) :
       Additive.ofMul (toConv (toDiagonalizable R (dualTensorHom ℤ M ℚ x).toAddMonoidHom)) := by
   simp [rationalCocharacterAddEquiv]
 
-/-- Pairing with the rational cocharacter corresponding to a homomorphism `F : D → T` is the additive
-map `M → ℚ` corresponding to `F`. -/
+/-- Pairing with the rational cocharacter corresponding to a homomorphism `F : D → T` is the
+additive map `M → ℚ` corresponding to `F`. -/
 @[simp]
 theorem toAddMonoidHom_dualTensorHom_rationalCocharacterAddEquiv_symm
     (F : Additive (WithConv (MonoidAlgebra R (Multiplicative M) →ₐc[R] CoordinateRing R))) :

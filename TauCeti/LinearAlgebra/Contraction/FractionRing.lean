@@ -18,8 +18,8 @@ one tensor.
 
 ## Main results
 
-* `TauCeti.dualTensorHom_injective_of_isFractionRing`: `dualTensorHom : Dual R M ⊗ K → (M →ₗ[R] K)` is
-  injective.
+* `TauCeti.dualTensorHom_injective_of_isFractionRing`: `dualTensorHom : Dual R M ⊗ K → (M →ₗ[R] K)`
+  is injective.
 -/
 
 public section

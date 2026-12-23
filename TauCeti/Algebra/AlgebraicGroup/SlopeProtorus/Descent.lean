@@ -37,6 +37,8 @@ of the action on `X_*(T)` alone.
 * `TauCeti.SlopeProtorus.mem_invariants_rationalCocharacterRepresentation_iff`: a rational
   cocharacter is invariant exactly when pairing with it is a `Γ`-invariant function on `X(T)`.
 * `TauCeti.SlopeProtorus.invariantRationalCocharacterAddEquiv`: **`Hom(D, T) = (X_*(T) ⊗ ℚ)^Γ`**.
+* `TauCeti.SlopeProtorus.toAdd_splitCharacterMap_scale_comp`: the slope of a character along
+  `r F` is `r` times its slope along `F`.
 * `TauCeti.SlopeProtorus.toAdd_splitCharacterMap_invariantRationalCocharacterAddEquiv`: the
   homomorphism attached to `x` restricts the character `χ` to the character of slope `⟨x, χ⟩`.
 
@@ -85,9 +87,9 @@ theorem dualTensorHom_rationalCocharacterRepresentation_apply (σ : L ≃ₐ[k] 
   have h := LinearMap.congr_fun (LinearMap.congr_fun (Representation.dualTensorHom_comm
     (Representation.ofMulDistribMulAction (L ≃ₐ[k] L) (GroupLike L (L ⊗[k] H)))
     (Representation.trivial ℤ (L ≃ₐ[k] L) ℚ) σ) x) (.ofMul χ)
-  simpa only [rationalCocharacterRepresentation_def, LinearMap.comp_apply, Representation.linHom_apply, Representation.trivial_apply,
-    Representation.tprod_apply, Representation.ofMulDistribMulAction_apply_apply,
-    toMul_ofMul] using h
+  simpa only [rationalCocharacterRepresentation_def, LinearMap.comp_apply,
+    Representation.linHom_apply, Representation.trivial_apply, Representation.tprod_apply,
+    Representation.ofMulDistribMulAction_apply_apply, toMul_ofMul] using h
 
 /-- A rational cocharacter is Galois invariant exactly when pairing with it is a Galois-invariant
 function on characters. -/
@@ -102,9 +104,19 @@ theorem mem_invariants_rationalCocharacterRepresentation_iff
     rw [← h σ, dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul, h σ]
   · intro h σ
     refine dualTensorHom_injective_of_isFractionRing _ _ _ (LinearMap.ext fun χ ↦ ?_)
-    exact (dualTensorHom_rationalCocharacterRepresentation_apply σ x χ.toMul).trans (h σ⁻¹ χ.toMul)
+    rw [← ofMul_toMul χ, dualTensorHom_rationalCocharacterRepresentation_apply, h σ⁻¹]
 
 end Representation
+
+/-- Replacing a homomorphism `F : D → T` by its multiple `r F` multiplies the slopes of the
+restrictions of the characters of `T` by `r`. -/
+@[simp]
+theorem toAdd_splitCharacterMap_scale_comp {k L H : Type*} [CommSemiring k] [CommRing L]
+    [ConnectedSpace (PrimeSpectrum L)] [Algebra k L] [Semiring H] [Bialgebra k H] (r : ℚ)
+    (F : H →ₐc[k] CoordinateRing k) (χ : GroupLike L (L ⊗[k] H)) :
+    (((scale k r).comp F).splitCharacterMap L χ).toAdd = (F.splitCharacterMap L χ).toAdd * r := by
+  rw [scale_def, toDiagonalizable_def, BialgHom.splitCharacterMap_mapDomainBialgHom_comp]
+  simp
 
 variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
   [Module.Finite ℤ (Additive (GroupLike L (L ⊗[k] H)))]

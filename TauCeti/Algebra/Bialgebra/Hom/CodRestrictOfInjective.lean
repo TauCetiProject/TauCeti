@@ -37,18 +37,31 @@ namespace BialgHom
 
 variable {R A B C : Type*} [CommSemiring R]
   [Semiring A] [Bialgebra R A]
-  [Semiring B] [Bialgebra R B] [Module.Flat R B]
-  [Semiring C] [Bialgebra R C] [Module.Flat R C]
+  [Semiring B] [Bialgebra R B]
+  [Semiring C] [Bialgebra R C]
+
+/-- The algebra map underlying `codRestrictOfInjective`. -/
+private noncomputable def codRestrictOfInjectiveAlgHom (f : A →ₐc[R] C) (i : B →ₐc[R] C)
+    (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) : A →ₐ[R] B :=
+  (AlgEquiv.ofInjective (i : B →ₐ[R] C) hi).symm.toAlgHom.comp ((f : A →ₐ[R] C).codRestrict _ hf)
+
+private theorem comp_codRestrictOfInjectiveAlgHom (f : A →ₐc[R] C) (i : B →ₐc[R] C)
+    (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) :
+    (i : B →ₐ[R] C).comp (codRestrictOfInjectiveAlgHom f i hi hf) = f := by
+  ext a
+  rw [AlgHom.comp_apply, codRestrictOfInjectiveAlgHom, AlgHom.comp_apply,
+    ← AlgEquiv.ofInjective_apply (i : B →ₐ[R] C) hi, AlgEquiv.toAlgHom_apply,
+    AlgEquiv.apply_symm_apply]
+  exact AlgHom.coe_codRestrict (f : A →ₐ[R] C) _ hf a
+
+variable [Module.Flat R B] [Module.Flat R C]
 
 /-- The factorization of a bialgebra morphism `f : A → C` through an injective bialgebra morphism
 `i : B → C` whose range contains the values of `f`, as a morphism of bialgebras `A → B`. -/
 noncomputable def codRestrictOfInjective (f : A →ₐc[R] C) (i : B →ₐc[R] C)
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) : A →ₐc[R] B :=
-  let e := AlgEquiv.ofInjective (i : B →ₐ[R] C) hi
-  let g : A →ₐ[R] B := e.symm.toAlgHom.comp ((f : A →ₐ[R] C).codRestrict _ hf)
-  have hg : (i : B →ₐ[R] C).comp g = f := AlgHom.ext fun a ↦
-    congrArg Subtype.val (e.apply_symm_apply ⟨f a, hf a⟩)
-  .ofAlgHom g
+  have hg := comp_codRestrictOfInjectiveAlgHom f i hi hf
+  .ofAlgHom (codRestrictOfInjectiveAlgHom f i hi hf)
     (by rw [← counitAlgHom_comp i, AlgHom.comp_assoc, hg, counitAlgHom_comp])
     (by
       have hinj : Function.Injective
@@ -63,13 +76,8 @@ noncomputable def codRestrictOfInjective (f : A →ₐc[R] C) (i : B →ₐc[R] 
 theorem codRestrictOfInjective_comp_apply (f : A →ₐc[R] C) (i : B →ₐc[R] C)
     (hi : Function.Injective i) (hf : ∀ a, f a ∈ (i : B →ₐ[R] C).range) (a : A) :
     i (f.codRestrictOfInjective i hi hf a) = f a := by
-  have h : f.codRestrictOfInjective i hi hf a =
-      (AlgEquiv.ofInjective (i : B →ₐ[R] C) hi).symm ⟨f a, hf a⟩ := by
-    simp only [codRestrictOfInjective, ofAlgHom_apply, AlgHom.comp_apply]
-    -- `AlgHom.codRestrict` sends `a` to `⟨f a, hf a⟩` by definition.
-    rfl
-  rw [h, ← coe_toAlgHom i, ← AlgEquiv.ofInjective_apply (i : B →ₐ[R] C) hi,
-    AlgEquiv.apply_symm_apply]
+  rw [codRestrictOfInjective, ofAlgHom_apply]
+  exact DFunLike.congr_fun (comp_codRestrictOfInjectiveAlgHom f i hi hf) a
 
 /-- Composing `i` with the factorization of `f` through `i` recovers `f`. -/
 @[simp]

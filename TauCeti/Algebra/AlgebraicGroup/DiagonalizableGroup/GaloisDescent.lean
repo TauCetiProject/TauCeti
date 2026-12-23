@@ -36,7 +36,8 @@ multiplicative type and finite type, in terms of characters over the algebraic c
 
 * `BialgHom.splitCharacterMap L F`: the map `X(T) → N` of characters over `L` induced by `F`.
 * `BialgHom.splitCharacterMap_smul`: it is Galois invariant.
-* `BialgHom.splitCharacterMap_comp`: it is functorial in `T`.
+* `BialgHom.splitCharacterMap_comp` and `BialgHom.splitCharacterMap_mapDomainBialgHom_comp`: it is
+  functorial in `T` and in `N`.
 * `BialgHom.splitCharacterMap_convMul`: it is multiplicative in `F`, for commutative `T`.
 * `TauCeti.DiagonalizableGroup.homEquivGaloisInvariant`: homomorphisms `D(N) → T` over `k` are the
   Galois-invariant homomorphisms `X(T) → N`.
@@ -109,6 +110,25 @@ theorem splitCharacterMap_comp {H' : Type*} [Semiring H'] [Bialgebra k H']
   induction χ.val using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a x => simp
+
+/-- The map of characters induced by a composite `D(N') → D(N) → T`, whose first map is induced by
+`φ : N → N'`, is the composite of the map of characters `X(T) → N` with `φ`. -/
+@[simp]
+theorem splitCharacterMap_mapDomainBialgHom_comp {N' : Type*} [CommMonoid N'] (φ : N →* N')
+    (F : H →ₐc[k] MonoidAlgebra k N) :
+    ((MonoidAlgebra.mapDomainBialgHom k φ).comp F).splitCharacterMap L =
+      φ.comp (F.splitCharacterMap L) := by
+  refine MonoidHom.ext fun χ ↦ splitCharacterMap_apply_eq_iff.mpr ?_
+  have h (x : L ⊗[k] H) :
+      Bialgebra.TensorProduct.map (BialgHom.id L L)
+          ((MonoidAlgebra.mapDomainBialgHom k φ).comp F) x =
+        Bialgebra.TensorProduct.map (BialgHom.id L L) (MonoidAlgebra.mapDomainBialgHom k φ)
+          (Bialgebra.TensorProduct.map (BialgHom.id L L) F x) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul a x => simp
+  rw [h, map_val_eq_tmul_splitCharacterMap]
+  simp
 
 /-- The map of characters induced by a product of homomorphisms `D(N) → T` is the product of the
 maps of characters. The product on the left is the convolution product of coordinate maps. -/

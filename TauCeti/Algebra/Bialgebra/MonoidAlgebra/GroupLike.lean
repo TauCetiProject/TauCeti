@@ -41,8 +41,8 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   bialgebra morphism between monoid algebras over a connected base.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective`: every bialgebra morphism between monoid
   algebras over a connected base is induced by a monoid homomorphism.
-* `TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv`: over a connected base, monoid homomorphisms into
-  a commutative monoid are the bialgebra morphisms of monoid algebras, compatibly with the
+* `TauCeti.MonoidAlgebra.mapDomainBialgHomMulEquiv`: over a connected base, monoid homomorphisms
+  into a commutative monoid are the bialgebra morphisms of monoid algebras, compatibly with the
   convolution product.
 -/
 

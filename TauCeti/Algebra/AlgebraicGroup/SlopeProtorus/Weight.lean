@@ -29,8 +29,8 @@ with weights multiplied by `n`.
 
 ## Main results
 
-* `TauCeti.SlopeProtorus.exists_pos_forall_intCast_eq_mul_of_weightSpace_ne_bot`: clearing the denominators of the
-  weights of a finitely generated representation.
+* `TauCeti.SlopeProtorus.exists_pos_forall_intCast_eq_mul_of_weightSpace_ne_bot`: clearing the
+  denominators of the weights of a finitely generated representation.
 * `TauCeti.SlopeProtorus.exists_pos_existsUnique_character_one_comp_eq`: **a positive multiple of a
   homomorphism from the slope protorus to an affine group of finite type is a cocharacter.**
 * `TauCeti.SlopeProtorus.weightSpace_scale_comp` and
