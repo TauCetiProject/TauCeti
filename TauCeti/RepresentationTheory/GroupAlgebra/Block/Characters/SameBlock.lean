@@ -27,8 +27,8 @@ of the irreducible characters by the blocks of `O[G]`, for a `p`-modular system 
 First let `O` be an integrally closed Henselian local domain with maximal ideal `m`, whose field of
 fractions `K` has characteristic zero and is a splitting field for `G`: every simple `K[G]`-module
 has a one-dimensional endomorphism space. Two irreducible characters `χ` and `ψ` over `K` belong to
-one block of `O[G]` exactly when their central characters agree modulo `m`
-(`TauCeti.exists_isBlockIdempotent_mem_blockCharacters_iff`).
+one block of `O[G]` exactly when their central characters agree modulo `m` on the conjugacy class
+sums (`TauCeti.exists_isBlockIdempotent_mem_blockCharacters_iff`).
 
 To compare with complex characters, let `F ⊆ ℂ` be a number field that is a splitting field for `G`,
 for instance `ℚ(ζ_e)` for `e` the exponent of `G`
@@ -41,8 +41,8 @@ irreducible characters of the block `B`.
 
 Let `M` be a maximal ideal of the algebraic integers and `v` the finite place of `F` below `M`
 (`TauCeti.heightOneSpectrumUnder F M`), and take for `K` and `O` the completion `F_v` and its
-valuation ring. The values of the central characters are algebraic integers of `F`, and such an
-integer lies in `M` exactly when it lies in the maximal ideal of `O`
+valuation ring. The values of the central characters on the conjugacy class sums are algebraic
+integers of `F`, and such an integer lies in `M` exactly when it lies in the maximal ideal of `O`
 (`TauCeti.algebraMap_mem_maximalIdeal_adicCompletionIntegers_heightOneSpectrumUnder_iff`).
 So the classes of `SameBlock M` on the irreducible complex characters are the sets `Irr(B)`, for `B`
 running over the blocks of `O[G]`, and the class of the trivial character is `Irr(B₀(G))`. Every
@@ -57,7 +57,8 @@ finite place `v` of `F` lies below some `M`
 ## Main results
 
 * `TauCeti.exists_isBlockIdempotent_mem_blockCharacters_iff`: two irreducible characters over `K`
-  belong to one block exactly when their central characters agree modulo the maximal ideal of `O`.
+  belong to one block exactly when their central characters agree on the conjugacy class sums modulo
+  the maximal ideal of `O`.
 * `TauCeti.existsUnique_isBlockIdempotent_mem_complexBlockCharacters`: every irreducible complex
   character belongs to exactly one block, when `F` splits `G` and `O` embeds in `K`.
 * `TauCeti.sameBlock_iff_exists_mem_complexBlockCharacters`: two irreducible complex characters are
@@ -229,7 +230,7 @@ theorem sameBlock_iff_exists_mem_complexBlockCharacters
     ((algebraMap_comp_mem_irreducibleCharacters_iff _ hF).mpr hf)
     ((algebraMap_comp_mem_irreducibleCharacters_iff _ hF).mpr hf'), sameBlock_iff]
   refine forall_congr' fun g ↦ ?_
-  -- The differences of central character values are algebraic integers of `F`.
+  -- The differences of central character values on class sums are algebraic integers of `F`.
   have hint : IsIntegral ℤ ((Nat.card (ConjClasses.mk g).carrier : F) *
       (f g / f 1 - f' g / f' 1)) := by
     obtain ⟨_, ρ, hρ, hρχ⟩ := mem_irreducibleCharacters_iff.mp hχ

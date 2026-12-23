@@ -19,18 +19,18 @@ Let `O` be a commutative ring, `K` a field of characteristic zero that is an `O`
 group. An element `b` of `O[G]` acts on the trivial representation as its augmentation `ε(b)`, so
 the trivial character belongs to `b` (`TauCeti.blockCharacters`) exactly when `ε(b)` is `1` in `K`.
 
-Let `O` be a Henselian local domain with residue field `k`, for instance a complete discrete
-valuation ring, and let `K` contain `O`. The blocks of `O[G]` correspond to those of `k[G]` by
-reduction, and the trivial character belongs to the block of `O[G]` whose reduction is the
-principal block `B₀(G)` of `k[G]`, and to no other.
+Now let `G` be finite, let `O` be a Henselian local domain with residue field `k`, for instance a
+complete discrete valuation ring, and let `K` contain `O`. The blocks of `O[G]` correspond to those
+of `k[G]` by reduction, and the trivial character belongs to the block of `O[G]` whose reduction is
+the principal block `B₀(G)` of `k[G]`, and to no other.
 
 ## Main results
 
 * `TauCeti.one_mem_blockCharacters_iff`: the trivial character belongs to `b` exactly when `b` has
   augmentation `1` in `K`.
 * `TauCeti.IsBlockIdempotent.one_mem_blockCharacters_iff_centerMapRingHom_eq`: the trivial
-  character belongs to a block of `O[G]` exactly when that block reduces to the principal block of
-  `k[G]`.
+  character of a finite group belongs to a block of `O[G]` exactly when that block reduces to the
+  principal block of `k[G]`.
 
 ## References
 
@@ -62,9 +62,10 @@ section Local
 variable {O G : Type*} [CommRing O] [IsLocalRing O] [HenselianRing O (maximalIdeal O)] [Group G]
   [Finite G]
 
-/-- **The trivial character characterizes the principal block.** Let `O` be a Henselian local domain
-with residue field `k`, contained in a field `K` of characteristic zero. The trivial character
-belongs to a block of `O[G]` exactly when the block reduces to the principal block of `k[G]`. -/
+/-- **The trivial character characterizes the principal block.** Let `G` be a finite group and `O` a
+Henselian local domain with residue field `k`, contained in a field `K` of characteristic zero. The
+trivial character belongs to a block of `O[G]` exactly when the block reduces to the principal block
+of `k[G]`. -/
 theorem IsBlockIdempotent.one_mem_blockCharacters_iff_centerMapRingHom_eq {K : Type*} [Field K]
     [CharZero K] [Algebra O K] [FaithfulSMul O K] {b : Subalgebra.center O O[G]}
     (hb : IsBlockIdempotent b) :

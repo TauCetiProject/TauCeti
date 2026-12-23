@@ -57,9 +57,9 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
 * `TauCeti.Representation.isIntegral_centralCharacter_classSumCenter`: the values of the central
   character on the class sums are algebraic integers.
 * `Representation.card_mul_character_div_sub_eq_centralCharacter_sub`,
-  `Representation.isIntegral_card_mul_character_div_sub`: in characteristic zero,
-  `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the difference of two central characters on the class sum of
-  `C`, and it is an algebraic integer.
+  `Representation.isIntegral_card_mul_character_div_sub`: for irreducible characters `χ` and `ψ`
+  over an algebraically closed field of characteristic zero, `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the
+  difference of two central characters on the class sum of `C`, and it is an algebraic integer.
 * `TauCeti.Representation.centralCharacter_trivial_classSumCenter`: the worked case of the trivial
   representation, where the value on a class sum is the size of the class.
 
@@ -236,9 +236,10 @@ theorem isIntegral_centralCharacter_classSumCenter (C : ConjClasses G) :
 variable [CharZero k] {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
   (σ : _root_.Representation k G W) [σ.IsIrreducible]
 
-/-- **The difference of two central characters on a class sum.** In characteristic zero, for `g`
-with conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the difference of the values
-of the central characters of `χ` and `ψ` on the class sum of `C`. -/
+/-- **The difference of two central characters on a class sum.** For irreducible characters `χ` and
+`ψ` of a finite group over an algebraically closed field of characteristic zero, and `g` with
+conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the difference of the values of the
+central characters of `χ` and `ψ` on the class sum of `C`. -/
 theorem _root_.Representation.card_mul_character_div_sub_eq_centralCharacter_sub (g : G) :
     (Nat.card (ConjClasses.mk g).carrier : k) *
         (ρ.character g / ρ.character 1 - σ.character g / σ.character 1) =
@@ -252,8 +253,9 @@ theorem _root_.Representation.card_mul_character_div_sub_eq_centralCharacter_sub
 
 end Finite
 
-/-- For irreducible characters `χ` and `ψ` of a finite group in characteristic zero and `g` with
-conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is an algebraic integer. -/
+/-- For irreducible characters `χ` and `ψ` of a finite group over an algebraically closed field of
+characteristic zero, and `g` with conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is
+an algebraic integer. -/
 theorem _root_.Representation.isIntegral_card_mul_character_div_sub [Finite G] [CharZero k]
     {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
     (σ : _root_.Representation k G W) [σ.IsIrreducible] (g : G) :
