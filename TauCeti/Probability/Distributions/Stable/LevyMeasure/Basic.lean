@@ -278,11 +278,13 @@ theorem powerLevyDensity_zero (α : ℝ) (c₁ c₂ : ℝ≥0) : powerLevyDensit
   simp [powerLevyDensity]
 
 /-- The power-law density on the positive half-line. -/
+@[simp]
 theorem powerLevyDensity_of_pos (α : ℝ) (c₁ c₂ : ℝ≥0) {x : ℝ} (hx : 0 < x) :
     powerLevyDensity α c₁ c₂ x = c₁ * ENNReal.ofReal (x ^ (-α - 1)) := by
   simp [powerLevyDensity, hx]
 
 /-- The power-law density on the negative half-line. -/
+@[simp]
 theorem powerLevyDensity_of_neg (α : ℝ) (c₁ c₂ : ℝ≥0) {x : ℝ} (hx : x < 0) :
     powerLevyDensity α c₁ c₂ x = c₂ * ENNReal.ofReal ((-x) ^ (-α - 1)) := by
   simp [powerLevyDensity, hx, hx.le]

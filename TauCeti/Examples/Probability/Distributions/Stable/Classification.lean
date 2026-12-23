@@ -39,11 +39,14 @@ namespace TauCeti.Examples.StableClassification
 
 /-! ### Summands with finite variance -/
 
-/-- A normal law with mean `0` is stable of shape `2`, with scale `√(v / 2)`. -/
+/-- The normal law `N(0, v)` is `stableMeasure 2 0 √(v / 2) 0`. For `v > 0` it is a stable law of
+shape `2` with scale `√(v / 2) > 0`. For `v = 0` both sides are the point mass `δ₀`, which is not a
+stable law. -/
 example (v : ℝ≥0) : gaussianReal 0 v = stableMeasure 2 0 (NNReal.sqrt (v / 2)) 0 := by
   rw [stableMeasure_two (by simp), NNReal.sq_sqrt, mul_div_cancel₀ _ two_ne_zero]
 
-/-- The density of the limit is the normal density. -/
+/-- For `v > 0` the density of the limit is the normal density. For `v = 0` the law is `δ₀`, which
+has no density, and both functions are `0`. -/
 example (v : ℝ≥0) : stablePDFReal 2 0 (NNReal.sqrt (v / 2)) 0 = gaussianPDFReal 0 v := by
   ext x
   rw [stablePDFReal_def, stableMeasure_two (by simp), charFunDensity_gaussianReal, NNReal.sq_sqrt,

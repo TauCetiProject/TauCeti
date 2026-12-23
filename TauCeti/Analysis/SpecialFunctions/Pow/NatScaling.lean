@@ -17,8 +17,9 @@ powers, `a n = n ^ (1 / α)` for a single `α > 0`, and `G(x) = G(1) x ^ (-α)`.
 assumed. The linear case, `H(n y) = n H(y)` for a monotone `H`, is
 `MonotoneOn.apply_eq_mul_of_map_natCast_mul`.
 
-The tail `x ↦ ν (x, ∞)` of a measure `ν` whose image under `x ↦ a n x` is `n ν` is such a function.
-This is how the self-similarity of the Lévy measure of a stable law forces power-law tails.
+The absolute tail `x ↦ ν {y | x < |y|}` of a nonzero Lévy measure `ν` whose image under `x ↦ a n x`
+is `n ν` for every `n ≥ 1` is such a function: it is finite, and positive for some `x > 0`. This is
+how the self-similarity of the Lévy measure of a stable law forces power-law tails.
 
 ## Main results
 
@@ -26,7 +27,7 @@ This is how the self-similarity of the Lévy measure of a stable law forces powe
 * `AntitoneOn.exists_eq_rpow_inv`: the factors are `a n = n ^ (1 / α)`.
 * `AntitoneOn.eq_one_of_forall_div_eq`: a nonconstant `G` with `G(x / a) = G(x)` has `a = 1`.
 * `Real.log_mul_log_le_of_forall_pow_le`: comparing all natural powers of two pairs of numbers
-  compares the ratios of their logarithms.
+  gives the inequality `log u * log d ≤ log v * log c` between products of their logarithms.
 -/
 
 public section
@@ -36,7 +37,8 @@ open Set
 namespace Real
 
 /-- Let `c, d ≥ 1`. If `c ^ j ≤ d ^ k` implies `u ^ j ≤ v ^ k` for all natural `j` and `k`, then
-`log u / log v ≤ log c / log d`, stated without division. -/
+`log u * log d ≤ log v * log c`. When `d > 1` and `v > 1`, this says that
+`log u / log v ≤ log c / log d`. -/
 theorem log_mul_log_le_of_forall_pow_le {c d u v : ℝ} (hc : 1 ≤ c) (hd : 1 ≤ d)
     (h : ∀ j k : ℕ, c ^ j ≤ d ^ k → u ^ j ≤ v ^ k) :
     log u * log d ≤ log v * log c := by
