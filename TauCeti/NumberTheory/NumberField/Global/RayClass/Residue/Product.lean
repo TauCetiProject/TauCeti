@@ -112,8 +112,14 @@ theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : �
   rw [extendResidueUnit_apply, finiteUnitsMulEquiv, MulEquiv.symm_trans_apply]
   simp only [Units.mapEquiv_symm, Units.coe_mapEquiv, MulEquiv.val_prodUnits_symm_apply,
     MulEquiv.eq_symm_apply]
-  -- The components of the Chinese remainder isomorphism at the class of `a` are its two residues.
-  exact Prod.ext_iff
+  rw [Prod.ext_iff, Units.val_one]
+  -- The components of the Chinese remainder isomorphism are the two reductions. They apply to
+  -- the class of `a` because the finite part of a product is the product of the finite parts.
+  exact and_congr
+    (Eq.congr_left ((Ideal.quotientMulEquivQuotientProd_fst _ _ hc _).trans
+      (Ideal.Quotient.factor_mk _ _)))
+    (Eq.congr_left ((Ideal.quotientMulEquivQuotientProd_snd _ _ hc _).trans
+      (Ideal.Quotient.factor_mk _ _)))
 
 /-- Extension by one commutes with reduction of the varying factor. -/
 @[simp] theorem finiteUnitsMap_extendResidueUnit (hr : IsCoprime 𝔯.finitePart 𝔣.finitePart)
