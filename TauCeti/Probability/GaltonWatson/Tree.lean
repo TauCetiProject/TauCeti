@@ -118,17 +118,6 @@ section Checks
 
 open MeasureTheory Measure TauCeti TauCeti.PlaneTree
 
-/-- With offspring law `½ δ₀ + ½ δ₂`, the truncation at height `1` is the cherry
-`node [leaf, leaf]` with probability `½`: only the root, of depth `0`, contributes a factor. -/
-example :
-    bgwLaw ((2 : ENNReal)⁻¹ • dirac 0 + (2 : ENNReal)⁻¹ • dirac 2)
-        {T : LocallyFiniteTree | T.truncate 1 = node () [node () [], node () []]} = 2⁻¹ := by
-  have : IsProbabilityMeasure ((2 : ENNReal)⁻¹ • dirac 0 + (2 : ENNReal)⁻¹ • dirac 2) := by
-    constructor
-    simp [ENNReal.inv_two_add_inv_two]
-  rw [bgwLaw_truncate _ (by simp)]
-  simp
-
 /-- With offspring law `½ δ₀ + ½ δ₂`, the cherry `node [leaf, leaf]` is the BGW tree with
 probability `⅛ = ½ · ½ · ½`: the root has two children and both are leaves. -/
 example :

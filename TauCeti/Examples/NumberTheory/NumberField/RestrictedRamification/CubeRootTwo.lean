@@ -21,7 +21,7 @@ Let `Ω` be any field extension of `ℚ` and `x ∈ Ω` a root of `X³ - 2`. Thi
 * `x` does not lie in the maximal extension unramified outside the places above `2`: the prime `3`
   ramifies in `ℚ(x)`. In the ring of integers of `ℚ(x)` one has `3 = (x + 1)³ (x - 1)` and
   `x - 1` is a unit with inverse `x² + x + 1`, so every prime `P` above `3` contains `x + 1` and
-  `3 ∈ P²`; hence `e(P | 3) ≥ 2`.
+  `3 ∈ P³ ≤ P²` (`three_mem_pow_three_of_pow_three_eq_two`); hence `e(P | 3) ≥ 2`.
 -/
 
 public section
@@ -46,19 +46,29 @@ theorem mem_maxUnramifiedOutside_two_three_of_pow_three_eq_two (hx : x ^ 3 = 2) 
   · exact fun h ↦ hv (Or.inr (by exact_mod_cast h))
   · exact (HeightOneSpectrum.valuation_eq_one_iff_notMem v).2 fun h ↦ hv (Or.inl h)
 
+/-- **`3` lies in the cube of every prime of `ℚ(∛2)` above it.** If a number field `L` contains
+`y` with `y³ = 2`, then every prime `P` of `𝓞 L` containing `3` satisfies `3 ∈ P³`. -/
+theorem three_mem_pow_three_of_pow_three_eq_two {L : Type*} [Field L] {y : L}
+    (hy : y ^ 3 = 2) {P : Ideal (𝓞 L)} (hP : P.IsPrime) (h3P : (3 : 𝓞 L) ∈ P) :
+    (3 : 𝓞 L) ∈ P ^ 3 := by
+  have h2 : IsIntegral ℤ (2 : L) := by simpa using isIntegral_algebraMap (R := ℤ) (A := L) (x := 2)
+  let z : 𝓞 L := ⟨y, IsIntegral.of_pow three_pos (hy ▸ h2)⟩
+  have hz : z ^ 3 = 2 := NumberField.RingOfIntegers.ext <| by push_cast [z]; exact hy
+  -- `3 = (y + 1)³ (y - 1)` in `𝓞 L` with `y - 1` a unit, so `P` contains `y + 1`.
+  have h3 : (3 : 𝓞 L) = (z + 1) ^ 3 * (z - 1) := by linear_combination (-(z + 2)) * hz
+  have hunit : IsUnit (z - 1) :=
+    isUnit_iff_exists_inv.2 ⟨z ^ 2 + z + 1, by linear_combination hz⟩
+  rw [h3] at h3P ⊢
+  refine Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow ?_ 3)
+  rcases hP.mem_or_mem h3P with h | h
+  · exact hP.mem_of_pow_mem 3 h
+  · exact absurd (P.eq_top_of_isUnit_mem h hunit) hP.ne_top
+
 /-- **`3` ramifies in `ℚ(∛2)`.** If a number field `L` contains `y` with `y³ = 2`, then `(3)` is
 not unramified in `𝓞 L`. -/
 theorem not_isUnramifiedIn_three_of_pow_three_eq_two {L : Type*} [Field L] [NumberField L]
     {y : L} (hy : y ^ 3 = 2) : ¬ Algebra.IsUnramifiedIn (𝓞 L) (Ideal.span {(3 : ℤ)}) := by
   intro hun
-  -- `y` as an integer of `L`
-  have h2 : IsIntegral ℤ (2 : L) := by simpa using isIntegral_algebraMap (R := ℤ) (A := L) (x := 2)
-  have hint : IsIntegral ℤ y := IsIntegral.of_pow three_pos (hy ▸ h2)
-  let z : 𝓞 L := ⟨y, hint⟩
-  have hz : z ^ 3 = 2 := NumberField.RingOfIntegers.ext <| by push_cast [z]; exact hy
-  have h3 : (3 : 𝓞 L) = (z + 1) ^ 2 * ((z + 1) * (z - 1)) := by linear_combination (-(z + 2)) * hz
-  have hunit : IsUnit (z - 1) :=
-    isUnit_iff_exists_inv.2 ⟨z ^ 2 + z + 1, by linear_combination hz⟩
   -- a maximal ideal `P` of `𝓞 L` above `3`
   have hmax : (Ideal.span {(3 : ℤ)}).IsMaximal :=
     ((Ideal.span_singleton_prime (by norm_num)).2 Int.prime_three).isMaximal (by simp)
@@ -67,18 +77,11 @@ theorem not_isUnramifiedIn_three_of_pow_three_eq_two {L : Type*} [Field L] [Numb
   have h3P : (3 : 𝓞 L) ∈ P := by
     have : (3 : ℤ) ∈ P.under ℤ := hPl.over ▸ Ideal.mem_span_singleton_self 3
     simpa using this
-  -- `x + 1 ∈ P`, since `x - 1` is a unit
-  have hz1 : z + 1 ∈ P := by
-    rw [h3] at h3P
-    rcases hP.isPrime.mem_or_mem h3P with h | h
-    · exact hP.isPrime.mem_of_pow_mem 2 h
-    · rcases hP.isPrime.mem_or_mem h with h | h
-      · exact h
-      · exact absurd (P.eq_top_of_isUnit_mem h hunit) hP.ne_top
-  -- so `3 ∈ P²`, and `e(P | 3) ≠ 1`
+  -- so `3 ∈ P³ ≤ P²`, and `e(P | 3) ≠ 1`
   have hle : (Ideal.span {(3 : ℤ)}).map (algebraMap ℤ (𝓞 L)) ≤ P ^ 2 := by
-    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, map_ofNat, h3]
-    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hz1 2)
+    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, map_ofNat]
+    exact Ideal.pow_le_pow_right (by norm_num)
+      (three_mem_pow_three_of_pow_three_eq_two hy hP.isPrime h3P)
   have h0 : (Ideal.span {(3 : ℤ)}).map (algebraMap ℤ (𝓞 L)) ≠ ⊥ := by
     rw [Ideal.map_span, Set.image_singleton, map_ofNat, ne_eq, Ideal.span_singleton_eq_bot]
     exact_mod_cast (three_ne_zero : (3 : L) ≠ 0)
