@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.RingTheory.GradedAlgebra.Trivial
 import TauCeti.Algebra.GradedMonoid
 import TauCeti.Algebra.Homology.AInfinity.Algebra.CoaugmentedBar
 import TauCeti.Data.List.ProdOfFn
+import TauCeti.LinearAlgebra.Multilinear.Span
 import TauCeti.LinearAlgebra.TensorAlgebra.Basic
 import TauCeti.LinearAlgebra.TensorAlgebra.Grading
 import TauCeti.LinearAlgebra.TensorCoalgebra.Brace
@@ -735,6 +737,39 @@ theorem tensorDGAlgebra_m_apply (hB : IsDGAlgebra ℬ dB) {n : ℕ} (hn : n ≠ 
   ring
 
 end TensorDGAlgebra
+
+/-- Tensoring with an ordinary algebra in degree zero acts on pure tensors by multiplying
+the second factors in input order. No homogeneity assumption on the first factors is needed. -/
+theorem tensorDGAlgebra_trivial_m_apply (𝒜 : AInfinityAlgebra R A) {n : ℕ} (a : Fin n → A)
+    (b : Fin n → B) :
+    (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ a i ⊗ₜ[R] b i) =
+      𝒜.m n a ⊗ₜ[R] (List.ofFn b).prod := by
+  let t : B → A →ₗ[R] (A ⊗[R] B) :=
+    fun y ↦ (TensorProduct.mk R _ _).flip y
+  suffices h : ((𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n).compLinearMap
+      (fun i ↦ t (b i)) =
+      (t (List.ofFn b).prod).compMultilinearMap (𝒜.m n) from
+    MultilinearMap.congr_fun h a
+  refine MultilinearMap.ext_of_decomposition (𝒜 := fun _ ↦ 𝒜.grading.piece) fun x hx ↦ ?_
+  -- Evaluate the two multilinear maps on homogeneous inputs.
+  change (𝒜.tensorDGAlgebra (isDGAlgebra_zero (trivialGrading R B))).m n (fun i ↦ x i ⊗ₜ[R] b i) =
+    𝒜.m n x ⊗ₜ[R] (List.ofFn b).prod
+  choose p hp using hx
+  by_cases hn : n = 1
+  · subst n
+    simpa [List.ofFn_succ, Matrix.vec_single_eq_const,
+      show (fun _ : Fin 1 ↦ x 0) = x from funext fun i ↦ congrArg x (Subsingleton.elim 0 i),
+      show (fun _ : Fin 1 ↦ x 0 ⊗ₜ[R] b 0) = (fun i ↦ x i ⊗ₜ[R] b i) from
+        funext fun i ↦ by rw [Subsingleton.elim i 0]] using
+      𝒜.tensorDGAlgebra_m_one_apply
+        (isDGAlgebra_zero (trivialGrading R B)) (hp 0) (b 0)
+  have h := 𝒜.tensorDGAlgebra_m_apply
+    (isDGAlgebra_zero (trivialGrading R B)) hn
+    (fun i ↦ if hi : i < n then x ⟨i, hi⟩ else 0)
+    (fun i ↦ if hi : i < n then b ⟨i, hi⟩ else 0)
+    (fun i ↦ if hi : i < n then p ⟨i, hi⟩ else 0) (fun _ ↦ 0)
+    (fun i hi ↦ by simpa [hi] using hp ⟨i, hi⟩) (by simp)
+  simpa [AInfinity.shuffleExp_def] using h
 
 end AInfinityAlgebra
 

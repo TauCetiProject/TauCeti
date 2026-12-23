@@ -1,0 +1,175 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Graded.TotalHom
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.Algebra.Module.GradedModule.Trivial
+
+/-!
+# Additive enlargement of a graded linear quiver
+
+Adjoin formal sums with multiplicity modules. Morphisms have finite support in pairs of
+objects and the grading comes from the original morphisms.
+-/
+
+public section
+
+open scoped TensorProduct DirectSum
+
+namespace TauCeti
+
+universe u v w z
+
+open GradedLinearQuiver
+
+/-- Multiplicity modules indexed by the objects of `C`. Over a field these are families of
+vector spaces, or equivalently modules over the discrete linear category on `C`. -/
+@[ext]
+structure AdditiveEnlargement (R : Type w) [CommRing R] (C : Type u) where
+  /-- The multiplicity of each object. -/
+  obj : C → ModuleCat.{z} R
+
+namespace AdditiveEnlargement
+
+noncomputable section
+
+variable {R : Type w} [CommRing R] {C : Type u}
+
+variable [GradedLinearQuiver.{u, v, w} R C]
+
+/-- The summand indexed by `(i,j)` of the morphisms from `X` to `Y`. -/
+abbrev Component (X Y : AdditiveEnlargement.{u, w, z} R C) (p : C × C) :=
+  (X.obj p.1 →ₗ[R] Y.obj p.2) ⊗[R] homModule (R := R) p.1 p.2
+
+/-- The grading of a component is concentrated on its second factor. -/
+def componentGrading (X Y : AdditiveEnlargement.{u, w, z} R C) (p : C × C) :
+    InternalGrading R (Component X Y p) ℤ :=
+  (InternalGrading.ofDecomposition (trivialGrading R (X.obj p.1 →ₗ[R] Y.obj p.2))).tensorProduct
+    (grading (R := R) p.1 p.2)
+
+/-- Morphisms are finite sums of tensor components, graded componentwise. -/
+instance : GradedLinearQuiver R (AdditiveEnlargement.{u, w, z} R C) where
+  homModule X Y := ModuleCat.of R (⨁ p, Component X Y p)
+  grading X Y := InternalGrading.directSum (componentGrading X Y)
+
+/-- The grading of a morphism is the direct sum of the component gradings. -/
+theorem grading_eq (X Y : AdditiveEnlargement.{u, w, z} R C) :
+    grading (R := R) X Y = InternalGrading.directSum (componentGrading X Y) := (rfl)
+
+/-- Include a single component in the morphism module. -/
+def inclusion (X Y : AdditiveEnlargement.{u, w, z} R C) (i j : C) :
+    Component X Y (i, j) →ₗ[R] homModule (R := R) X Y :=
+  letI := Classical.decEq C
+  DirectSum.lof R _ (Component X Y) (i, j)
+
+/-- The component inclusion is the canonical map into the direct sum. -/
+theorem inclusion_eq_lof [DecidableEq C] (X Y : AdditiveEnlargement.{u, w, z} R C) (i j : C) :
+    inclusion X Y i j = DirectSum.lof R _ (Component X Y) (i, j) := by
+  rw [inclusion]
+  congr
+  exact Subsingleton.elim _ _
+
+/-- Read a component of a morphism. -/
+def projection (X Y : AdditiveEnlargement.{u, w, z} R C) (i j : C) :
+    homModule (R := R) X Y →ₗ[R] Component X Y (i, j) :=
+  DirectSum.component R _ (Component X Y) (i, j)
+
+variable (X Y : AdditiveEnlargement.{u, w, z} R C)
+
+/-- Reading an included component returns its value. -/
+@[simp]
+theorem projection_inclusion (i j : C) (b : Component X Y (i, j)) :
+    projection X Y i j (inclusion X Y i j b) = b := by
+  classical
+  rw [inclusion_eq_lof, projection, DirectSum.component.lof_self]
+
+/-- Every other component is zero. -/
+@[simp]
+theorem projection_inclusion_of_ne {i j k l : C} (h : (i, j) ≠ (k, l))
+    (b : Component X Y (i, j)) : projection X Y k l (inclusion X Y i j b) = 0 := by
+  classical
+  rw [inclusion_eq_lof, projection]
+  -- Match the bundled hom module with its underlying direct sum.
+  erw [DirectSum.component.of, dite_eq_right h]
+
+/-- Component inclusions are injective. -/
+theorem inclusion_injective (i j : C) : Function.Injective (inclusion X Y i j) :=
+  Function.LeftInverse.injective (projection_inclusion X Y i j)
+
+/-- Components determine a morphism. -/
+theorem hom_ext {x y : homModule (R := R) X Y}
+    (h : ∀ i j, projection X Y i j x = projection X Y i j y) : x = y :=
+  DirectSum.ext_component R fun p ↦ h p.1 p.2
+
+/-- A component carries the tensor grading with the multiplicity maps in degree zero. -/
+theorem componentGrading_eq (p : C × C) :
+    componentGrading X Y p =
+      (InternalGrading.ofDecomposition
+        (trivialGrading R (X.obj p.1 →ₗ[R] Y.obj p.2))).tensorProduct
+          (grading (R := R) p.1 p.2) := (rfl)
+
+/-- A morphism has degree `n` exactly when each component does. -/
+theorem mem_piece_iff (n : ℤ) (x : homModule (R := R) X Y) :
+    x ∈ (grading (R := R) X Y).piece n ↔
+      ∀ i j, projection X Y i j x ∈ (componentGrading X Y (i, j)).piece n := by
+  rw [grading_eq, InternalGrading.directSum_piece, InternalGrading.mem_directSumPiece_iff]
+  exact ⟨fun h i j ↦ h (i, j), fun h p ↦ h p.1 p.2⟩
+
+/-- Inclusion preserves and reflects degrees. -/
+@[simp]
+theorem inclusion_mem_piece_iff (i j : C) (b : Component X Y (i, j)) (n : ℤ) :
+    inclusion X Y i j b ∈ (grading (R := R) X Y).piece n ↔
+      b ∈ (componentGrading X Y (i, j)).piece n := by
+  classical
+  constructor
+  · intro h
+    simpa using (mem_piece_iff X Y n _).mp h i j
+  · intro h
+    rw [inclusion_eq_lof, grading_eq, InternalGrading.directSum_piece]
+    exact InternalGrading.lof_mem_directSumPiece _ _ _ ⟨b, h⟩
+
+/-- An elementary tensor has the degree of its morphism factor. -/
+theorem inclusion_tmul_mem_piece {i j : C} (f : X.obj i →ₗ[R] Y.obj j)
+    {a : homModule (R := R) i j} {n : ℤ} (ha : a ∈ (grading (R := R) i j).piece n) :
+    inclusion X Y i j (f ⊗ₜ[R] a) ∈ (grading (R := R) X Y).piece n := by
+  rw [inclusion_mem_piece_iff, componentGrading_eq]
+  simpa using InternalGrading.tmul_mem_tensorProduct
+    (InternalGrading.ofDecomposition (trivialGrading R (X.obj i →ₗ[R] Y.obj j)))
+    (grading (R := R) i j) (show f ∈
+      (InternalGrading.ofDecomposition (trivialGrading R (X.obj i →ₗ[R] Y.obj j))).piece 0 by
+        simp [InternalGrading.ofDecomposition_piece]) ha
+
+/-- Induct on a morphism by adding elementary tensors in individual components. -/
+theorem hom_induction {P : homModule (R := R) X Y → Prop} (x : homModule (R := R) X Y)
+    (zero : P 0) (add : ∀ x y, P x → P y → P (x + y))
+    (tmul : ∀ i j (f : X.obj i →ₗ[R] Y.obj j) (a : homModule (R := R) i j),
+      P (inclusion X Y i j (f ⊗ₜ[R] a))) : P x := by
+  classical
+  change ⨁ p, Component X Y p at x
+  induction x using DirectSum.induction_on with
+  | zero => exact zero
+  | add x y h k => exact add x y h k
+  | of p b =>
+    obtain ⟨i, j⟩ := p
+    change P (inclusion X Y i j b)
+    induction b using TensorProduct.inductionOn with
+    | add x y h k => rw [map_add]; exact add _ _ h k
+    | tmul f a => exact tmul i j f a
+
+/-- Every morphism is a linear combination of elementary tensors in individual components. -/
+theorem mem_span_inclusion_tmul (X Y : AdditiveEnlargement.{u, w, z} R C)
+    (x : homModule (R := R) X Y) :
+    x ∈ Submodule.span R {y | ∃ (i j : C) (f : X.obj i →ₗ[R] Y.obj j)
+      (a : homModule (R := R) i j), inclusion X Y i j (f ⊗ₜ[R] a) = y} := by
+  refine hom_induction X Y x (Submodule.zero_mem _) (fun _ _ ↦ Submodule.add_mem _) ?_
+  exact fun i j f a ↦ Submodule.subset_span ⟨i, j, f, a, rfl⟩
+
+end
+
+end AdditiveEnlargement
+
+end TauCeti
