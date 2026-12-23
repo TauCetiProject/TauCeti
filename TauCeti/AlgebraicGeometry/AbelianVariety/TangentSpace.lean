@@ -14,17 +14,17 @@ public import TauCeti.AlgebraicGeometry.TangentSpace.Map
 # The tangent space of an abelian variety at the identity
 
 The identity of an abelian variety `A/K` is a section `Spec K ⟶ A` of its structure morphism, so
-the residue field `κ(0)` at the identity point is canonically the ground field; that
-identification is `AbelianVariety.zeroResidueFieldRingEquiv`, built in
-`TauCeti.AlgebraicGeometry.AbelianVariety.Basic`. It must be made explicit, because `κ(0)` and `K`
-are not definitionally equal.
+the structure map `K → κ(0)` to the residue field at the identity point is bijective
+(`AbelianVariety.algebraMap_zeroResidueField_bijective`). Its inverse is
+`AbelianVariety.zeroResidueFieldRingEquiv`, evaluation along the zero section; both are in
+`TauCeti.AlgebraicGeometry.AbelianVariety.Basic`.
 
-This file uses it to regard the Zariski tangent space at the identity as a vector space over the
-ground field, and computes its dimension: it is the dimension of the abelian variety. Indeed `A`
-is smooth over `K`, so its local ring at the identity is regular and its cotangent space
-`𝔪₀ / 𝔪₀²` has dimension the Krull dimension of that local ring; and since the identity is a closed
-point of the integral scheme `A`, locally of finite type over `K`, that local ring has the
-dimension of `A`.
+This file regards the Zariski tangent space at the identity as a vector space over the ground
+field, by restriction of scalars along `K → κ(0)`, and computes its dimension: it is the dimension
+of the abelian variety. Indeed `A` is smooth over `K`, so its local ring at the identity is regular
+and its cotangent space `𝔪₀ / 𝔪₀²` has dimension the Krull dimension of that local ring; and since
+the identity is a closed point of the integral scheme `A`, locally of finite type over `K`, that
+local ring has the dimension of `A`.
 
 ## Main declarations
 
@@ -78,8 +78,9 @@ instance finiteDimensional_residueField_stalk_zeroPoint (A : AbelianVariety K) :
   .of_finrank_eq_succ (n := 0) A.finrank_residueField_stalk_zeroPoint
 
 /-- The tangent space `T₀A` of an abelian variety at its identity: the Zariski tangent space of
-the underlying scheme at `zeroPoint`, carrying the `K`-vector-space structure transported along
-`zeroResidueFieldRingEquiv`.
+the underlying scheme at `zeroPoint`, carrying the `K`-vector-space structure given by restriction
+of scalars along the structure map `K → κ(0)` of `A` over `Spec K`. This map is inverse to
+`zeroResidueFieldRingEquiv`, by `algebraMap_zeroResidueField`.
 
 This is a type synonym rather than an abbreviation, so that the residue-field action, the
 ground-field action and their scalar tower are declared together on one type — the arrangement
