@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.B
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 import TauCeti.RepresentationTheory.HeckeOperator.Pullback
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
@@ -32,6 +34,13 @@ through base change `G_f(E) → G_f(E')`.
   places above `w` and `conj w`.
 * `Representation.splitHeckeOperator_funLeft_comp`: the Hecke operators of left translation on
   functions commute with pulling back along a homomorphism.
+
+## References
+
+`Representation.splitHeckeOperator_comp_baseChange_apply` is adapted from
+`New.heckeSplit_comp_baseChangeGf` in `src/Lib/GaloisRep/BaseChange/StepMatchingPairs.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -41,57 +50,25 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField HeckeRing.G
 open TauCeti TauCeti.finiteAdelicUnitaryGroup
 
 variable {E E' : Type*} [Field E] [NumberField E] [IsCMField E] [Field E'] [NumberField E']
-  [IsCMField E'] [Algebra E E'] {n : ℕ}
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {u : HeightOneSpectrum (𝓞 E')}
-
-omit [IsCMField E] [IsCMField E'] in
-/-- If `E_w → E'_u` is bijective, then a uniformizer of `E_w` maps to a uniformizer of `E'_u`. -/
-theorem irreducible_adicCompletionIntegersExtension
-    (hbij : Function.Bijective (adicCompletionExtension E E' (u.under (𝓞 E)) u))
-    {ϖ : (u.under (𝓞 E)).adicCompletionIntegers E} (hϖ : Irreducible ϖ) :
-    Irreducible (adicCompletionIntegersExtension E E' (u.under (𝓞 E)) u ϖ) := by
-  have hsurj := adicCompletionIntegersExtension_surjective_of_surjective E E' (u.under (𝓞 E)) u
-    hbij.2
-  exact (MulEquiv.irreducible_iff (RingEquiv.ofBijective _
-    ⟨adicCompletionIntegersExtension_injective E E' (u.under (𝓞 E)) u, hsurj⟩).toMulEquiv).2 hϖ
-
-omit [IsCMField E] [IsCMField E'] in
-variable (E n) in
-/-- `GL_n(𝒪_w)` is the preimage of `GL_n(𝒪_u)` under `GL_n(E_w) → GL_n(E'_u)`, for `w` below
-`u`. -/
-theorem integralGL_eq_comap_map_adicCompletionExtension (u : HeightOneSpectrum (𝓞 E')) :
-    integralGL ((u.under (𝓞 E)).adicCompletionIntegers E) ((u.under (𝓞 E)).adicCompletion E)
-        (Fin n) =
-      (integralGL (u.adicCompletionIntegers E') (u.adicCompletion E') (Fin n)).comap
-        (GeneralLinearGroup.map (adicCompletionExtension E E' (u.under (𝓞 E)) u)) := by
-  ext g
-  rw [Subgroup.mem_comap]
-  exact (GeneralLinearGroup.map_mem_range_map_subtype_iff
-    (r := ((u.under (𝓞 E)).adicCompletionIntegers E).toSubring)
-    (s := (u.adicCompletionIntegers E').toSubring)
-    (f := adicCompletionExtension E E' (u.under (𝓞 E)) u)
-    (fun y ↦ adicCompletionExtension_mem_adicCompletionIntegers_iff E E' _ u y) (g := g)).symm
-
-end IsDedekindDomain.HeightOneSpectrum
+  [IsCMField E'] [Algebra E E']
 
 namespace TauCeti.finiteAdelicUnitaryGroup
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- `ι_u` after `GL_n(E_w) → GL_n(E'_u)` and base change after `ι_w` differ by an element
 supported at the places above `w` and `conj w` other than `u` and `conj u`. -/
 theorem inv_mul_baseChange_ofSplitPlace_mem_supportedOn {u : HeightOneSpectrum (𝓞 E')}
     (hu : u.conjPlace ≠ u) (hw : (u.under (𝓞 E)).conjPlace ≠ u.under (𝓞 E))
-    (g : GL (Fin n) ((u.under (𝓞 E)).adicCompletion E)) :
-    (ofSplitPlace E' (Fin n) u hu
+    (g : GL ι ((u.under (𝓞 E)).adicCompletion E)) :
+    (ofSplitPlace E' ι u hu
         (GeneralLinearGroup.map (adicCompletionExtension E E' (u.under (𝓞 E)) u) g))⁻¹ *
-        baseChange E E' (Fin n) (ofSplitPlace E (Fin n) (u.under (𝓞 E)) hw g) ∈
-      supportedOn E' (Fin n) (primesAbove (𝓞 E) (𝓞 E')
+        baseChange E E' ι (ofSplitPlace E ι (u.under (𝓞 E)) hw g) ∈
+      supportedOn E' ι (primesAbove (𝓞 E) (𝓞 E')
         {u.under (𝓞 E), (u.under (𝓞 E)).conjPlace} \ {u, u.conjPlace}) := by
-  have h_at_u : proj E' (Fin n) u ((ofSplitPlace E' (Fin n) u hu
+  have h_at_u : proj E' ι u ((ofSplitPlace E' ι u hu
       (GeneralLinearGroup.map (adicCompletionExtension E E' (u.under (𝓞 E)) u) g))⁻¹ *
-        baseChange E E' (Fin n) (ofSplitPlace E (Fin n) (u.under (𝓞 E)) hw g)) = 1 := by
+        baseChange E E' ι (ofSplitPlace E ι (u.under (𝓞 E)) hw g)) = 1 := by
     rw [map_mul, map_inv, proj_ofSplitPlace_self, proj_baseChange, proj_ofSplitPlace_self]
     exact inv_mul_cancel _
   rw [mem_supportedOn_iff]
@@ -111,7 +88,7 @@ end TauCeti.finiteAdelicUnitaryGroup
 
 namespace Representation
 
-variable {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
+variable {n : ℕ} {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
   {ρ : Representation A (finiteAdelicUnitaryGroup E' (Fin n)) W} {u : HeightOneSpectrum (𝓞 E')}
 
 /-- **Split Hecke operators and base change.** Let `u` be a split place of `E'` above a split
@@ -142,12 +119,8 @@ theorem splitHeckeOperator_comp_baseChange_apply (hu : u.conjPlace ≠ u)
           rw [map_mul, mul_apply_eq_comp,
             hfix _ (inv_mul_baseChange_ofSplitPlace_mem_supportedOn hu hw g)]
   -- `φ` is onto, and `GL_n(𝒪_w)` is the preimage of `GL_n(𝒪_u)`
-  have hφ_surj : Function.Surjective φ := fun g ↦
-    ⟨GeneralLinearGroup.map ((RingEquiv.ofBijective f hbij).symm : u.adicCompletion E' →+*
-      w.adicCompletion E) g, Units.ext <| Matrix.ext fun i k ↦ by
-        simp only [φ, GeneralLinearGroup.map_apply]
-        exact (RingEquiv.ofBijective f hbij).apply_symm_apply _⟩
-  have hK := integralGL_eq_comap_map_adicCompletionExtension E n u
+  have hφ_surj : Function.Surjective φ := GeneralLinearGroup.map_surjective f hbij.2
+  have hK := integralGL_eq_comap_map_adicCompletionExtension E E' w u (Fin n)
   have hx_u := (mem_splitSphericalVectors_iff_mem_weightSpace hu).1 hx
   have hxK (k : GL (Fin n) (w.adicCompletion E))
       (hk : k ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)) :
@@ -169,7 +142,8 @@ theorem splitHeckeOperator_comp_baseChange_apply (hu : u.conjPlace ≠ u)
         (Units.map (f : w.adicCompletion E →* u.adicCompletion E') π : (u.adicCompletion E')ˣ) := by
     rw [Units.coe_map, ← hπ]
     exact coe_adicCompletionIntegersExtension E E' w u ϖ
-  rw [heq j, splitHeckeOperator_eq hu ρ (irreducible_adicCompletionIntegersExtension hbij hϖ) hπ' j]
+  rw [heq j,
+    splitHeckeOperator_eq hu ρ (irreducible_adicCompletionIntegersExtension E E' w u hbij hϖ) hπ' j]
   refine (doubleCosetOperator_apply_eq_finsum _ hx_w).trans ?_
   refine (finsum_congr fun q ↦ hpt _).trans ?_
   refine (doubleCosetOperator_apply_eq_finsum (ρ := (ρ.comp (ofSplitPlace E' (Fin n) u hu)).comp φ)

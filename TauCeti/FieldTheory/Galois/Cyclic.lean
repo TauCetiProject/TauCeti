@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.FieldTheory.Galois.FixedField
 import Mathlib.FieldTheory.Galois.Profinite
+import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
@@ -33,6 +34,9 @@ and a cyclic group has at most one subgroup of each index.
 * `AlgEquiv.relativeGenerator`: the corresponding generator over any intermediate field,
   with fixed points given by the image of the intermediate field and order equal to the
   degree of the top step.
+* `AlgEquiv.mem_zpowers_of_prime_finrank`, `AlgEquiv.orderOf_eq_finrank_of_prime`: in a finite
+  Galois extension of prime degree, every automorphism other than `1` generates the Galois group
+  and has order the degree.
 -/
 
 public section
@@ -137,5 +141,25 @@ theorem orderOf_relativeGenerator : orderOf (σ.relativeGenerator M hσ) = finra
   have := IsGalois.tower_top_of_isGalois F M L
   rw [orderOf_eq_card_of_zpowers_eq_top (σ.zpowers_relativeGenerator M hσ),
     IsGalois.card_aut_eq_finrank]
+
+end AlgEquiv
+
+namespace AlgEquiv
+
+variable {F L : Type*} [Field F] [Field L] [Algebra F L] [FiniteDimensional F L] [IsGalois F L]
+
+/-- In a finite Galois extension of prime degree, every automorphism `σ ≠ 1` generates the
+Galois group. -/
+theorem mem_zpowers_of_prime_finrank (hp : (finrank F L).Prime) {σ : Gal(L/F)} (hσ : σ ≠ 1)
+    (τ : Gal(L/F)) : τ ∈ Subgroup.zpowers σ :=
+  have : Fact (finrank F L).Prime := ⟨hp⟩
+  mem_zpowers_of_prime_card (IsGalois.card_aut_eq_finrank F L) hσ
+
+/-- In a finite Galois extension of prime degree, every automorphism `σ ≠ 1` has order the
+degree. -/
+theorem orderOf_eq_finrank_of_prime (hp : (finrank F L).Prime) {σ : Gal(L/F)} (hσ : σ ≠ 1) :
+    orderOf σ = finrank F L :=
+  (orderOf_eq_card_of_forall_mem_zpowers (mem_zpowers_of_prime_finrank hp hσ)).trans
+    (IsGalois.card_aut_eq_finrank F L)
 
 end AlgEquiv
