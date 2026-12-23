@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
+import TauCeti.AlgebraicGeometry.Gluing.Pushout
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
-import TauCeti.AlgebraicGeometry.Scheme.SupGluing
 
 /-!
 # Relative maximal representatives of rational maps
@@ -336,11 +336,11 @@ theorem PartialMap.le_domainOver_toRationalMap_of_homOfLE_comp_eq [IsReduced X] 
     refine ext_of_isDominant_of_isSeparated sY ?_ (X.homOfLE (le_inf hWN hWf)) ?_
     · simp [hg, f.over sX sY]
     · simpa using h
-  obtain ⟨G, hGN, hGf⟩ :=
-    TauCeti.AlgebraicGeometry.exists_homOfLE_sup_comp_eq g f.hom hcompat
+  have hpo := isPushout_opens_sup N f.domain
+  obtain ⟨G, hGN, hGf⟩ := hpo.exists_desc g f.hom hcompat
   let F : X.PartialMap Y := ⟨N ⊔ f.domain, f.dense_domain.mono le_sup_right, G⟩
   have : F.IsOver sX sY := by
-    exact ⟨TauCeti.AlgebraicGeometry.hom_ext_sup (by simp [F, reassoc_of% hGN, hg])
+    exact ⟨hpo.hom_ext (by simp [F, reassoc_of% hGN, hg])
       (by simp [F, reassoc_of% hGf, f.over sX sY])⟩
   have hF : F.toRationalMap = f.toRationalMap := PartialMap.toRationalMap_eq_iff.mpr
     ⟨f.domain, f.dense_domain, le_sup_right, le_rfl, by simpa [F] using hGf⟩
