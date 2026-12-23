@@ -187,10 +187,6 @@ theorem finiteTypeCoordinateHopfAlgebra_obj :
     (finiteTypeCoordinateHopfAlgebra R n).obj = coordinateHopfAlgebra R n :=
   (rfl)
 
-/-- The coordinate Hopf algebra of `SLₙ` is of finite type. -/
-instance finiteType_coordinateHopfAlgebra : Algebra.FiniteType R (coordinateHopfAlgebra R n) :=
-  (finiteTypeCoordinateHopfAlgebra R n).property
-
 /-- The finite-type object is `coordinateHopfAlgebra R n`, bundled by
 `FiniteTypeCommHopfAlgCat.of`. The points of that object are those of `coordinateHopfAlgebra R n`,
 so rewriting with this equation gives access to `pointsMulEquiv`. -/
