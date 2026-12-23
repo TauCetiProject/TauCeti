@@ -320,8 +320,8 @@ theorem coeFn_inclusionLp_realSubRef (h : 0 ≤ s) (x : SobolevFieldSpace f m s)
 
 /-- **The field with real coordinates `u`**: the continuous field `x_m + (continuousRep (u j))ⱼ`
 of `A_m^s`. For `s > 1` its real coordinates are `u` (`realSubRef_ofRealSubRef`); for `s ≤ 1` it is
-the reference field `x_m` (`coe_ofRealSubRef_of_le_one`), because `continuousRep` is then the junk
-value `0`. -/
+the reference field `x_m` (`ofRealSubRef_eq_reference_of_le_one`), because `continuousRep` is then
+the junk value `0`. -/
 def ofRealSubRef {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
     SobolevFieldSpace f m s where
   toFun := referenceField f m + continuousRepField u
@@ -337,9 +337,10 @@ theorem coe_ofRealSubRef {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
   (rfl)
 
 /-- For `s ≤ 1`, the field `ofRealSubRef u` is the reference field `x_m` for every `u`. -/
-theorem coe_ofRealSubRef_of_le_one (hs : s ≤ 1) {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) :
-    ⇑(ofRealSubRef (f := f) (m := m) u) = referenceField f m := by
-  rw [coe_ofRealSubRef, continuousRepField_eq_zero_of_le_one hs, add_zero]
+theorem ofRealSubRef_eq_reference_of_le_one (hs : s ≤ 1) {h : 0 ≤ s}
+    (u : Fin 4 → realSubmodule ℂ h) : ofRealSubRef (f := f) (m := m) u = reference f m s := by
+  ext1
+  rw [coe_ofRealSubRef, continuousRepField_eq_zero_of_le_one hs, add_zero, coe_reference]
 
 /-- The `j`-th coordinate of `ofRealSubRef u` at `z` is `x_m(z)ⱼ` plus the continuous
 representative of `u j` at `z`. -/
@@ -383,9 +384,8 @@ theorem continuousRepField_realSubRef (hs : 1 < s) {h : 0 ≤ s} (x : SobolevFie
 theorem continuous_ofRealSubRef {h : 0 ≤ s} :
     Continuous (ofRealSubRef (f := f) (m := m) (h := h)) := by
   rcases le_or_gt s 1 with hs | hs
-  · exact continuous_of_const fun u v ↦ by
-      ext1
-      rw [coe_ofRealSubRef_of_le_one hs, coe_ofRealSubRef_of_le_one hs]
+  · simp_rw [funext (ofRealSubRef_eq_reference_of_le_one hs)]
+    exact continuous_const
   refine (isEmbedding_subRef h).continuous_iff.2 ?_
   simp_rw [Function.comp_def, subRef_ofRealSubRef hs]
   exact (coordInclusion ℂ h).continuous
