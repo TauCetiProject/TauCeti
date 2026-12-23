@@ -28,12 +28,13 @@ see `TauCeti.LinearAlgebra.Matrix.IdealEntries`.
 
 * `Matrix.mul_apply_mem`, `Matrix.mulVec_apply_mem`: products of matrices and vectors with
   entries in a subsemiring have entries in it.
-* `Matrix.forall_mul_apply_mem_iff_of_mul_eq_one`: with a left inverse over the subsemiring,
-  the entries of `A * c` lie in it exactly when those of `c` do.
+* `Matrix.forall_mul_apply_mem_iff_of_mul_eq_one`: if `A` has entries in a subsemiring and a
+  left inverse with entries in it, the entries of `A * c` lie in it exactly when those of `c` do.
 * `Matrix.exists_map_subtype_val_eq`, `Subalgebra.exists_map_algebraMap_eq`: a matrix with entries
   in a set or a subalgebra `S` comes from a matrix over `S`.
 * `Matrix.exists_map_eq_iff_exists_map_eq_mul_mul`: a matrix comes from a matrix over a
-  subsemiring `O` exactly when its product with invertible matrices over `O` on both sides does.
+  subsemiring `O` exactly when `G x P` does, for `G` over `O` with a left inverse over `O`
+  and `P` over `O` with a right inverse over `O`.
 -/
 
 public section

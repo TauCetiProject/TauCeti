@@ -13,7 +13,7 @@ public import Mathlib.Data.Set.Function
 
 If two matrices `c d : Matrix ι ν R` agree on a set `S` of columns, so do `A * c` and `A * d` for
 any `A`. With a left inverse `B * A = 1` the converse holds. Taking `d = 0` transports vanishing
-on `S`, for example a lower bound on the support of the columns.
+on `S`, for example a lower bound on the support of each row.
 
 ## Main results
 

@@ -20,10 +20,14 @@ For a surjective component map `e : κ → ι`, translate each coefficient seque
 `[L i, B i]` becomes agreement on `[L (e j) - q j, B (e j) - q j]`.
 
 These are index-arithmetic results for comparing coefficient sequences after an integer change
-of exponent lift. They require only surjectivity of the component map and no analytic expansion
-or coefficient representation. The support bound uses
-`Function.Surjective.forall_apply_add_iff`; interval agreement uses the image of a translated
-closed interval and surjective reindexing.
+of exponent lift.
+
+## Main results
+
+* `Function.Surjective.forall_eq_zero_of_lt_apply_add_iff`: vanishing below a componentwise
+  integer bound is equivalent to vanishing below the translated bound after surjective reindexing.
+* `Function.Surjective.forall_eqOn_Icc_comp_add_right_iff`: agreement on componentwise closed
+  integer intervals is equivalent to agreement on their translations after surjective reindexing.
 -/
 
 public section
