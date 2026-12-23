@@ -37,8 +37,9 @@ admissible single-site measure makes every coupling stable, with
 
 * `TauCeti.LatticeFieldTheory.hamiltonian J φ`: the pair Hamiltonian, a sum over the
   non-diagonal unordered pairs; `hamiltonian_eq_sum_sum` writes it as minus one half of the sum
-  over ordered pairs of distinct sites. The Hamiltonian and the Gibbs measure depend only on the
-  coupling between distinct sites (`hamiltonian_congr`, `gibbsMeasure_congr`).
+  over ordered pairs of distinct sites. The Hamiltonian, the partition function and the Gibbs
+  measure depend only on the coupling between distinct sites (`hamiltonian_congr`,
+  `partitionFunction_congr`, `gibbsMeasure_congr`).
 * `TauCeti.LatticeFieldTheory.partitionFunction J ρ`: the partition function, in `ℝ≥0∞`.
   It is positive for a nonzero σ-finite `ρ` (`partitionFunction_pos`), finite exactly when
   `exp (-H)` is integrable (`partitionFunction_ne_top_iff`), and its real part is the Bochner
@@ -297,6 +298,11 @@ theorem partitionFunction_of_subsingleton [Subsingleton V] [SigmaFinite ρ] (J :
 theorem partitionFunction_of_isEmpty [IsEmpty V] (J : Sym2 V → ℝ) (ρ : Measure ℝ) :
     partitionFunction J ρ = 1 := by
   simp [partitionFunction_def]
+
+/-- The partition function depends only on the coupling between distinct sites. -/
+theorem partitionFunction_congr {J J' : Sym2 V → ℝ} (h : ∀ x y, x ≠ y → J s(x, y) = J' s(x, y)) :
+    partitionFunction J ρ = partitionFunction J' ρ := by
+  rw [partitionFunction_def, partitionFunction_def, hamiltonian_congr h]
 
 /-- Relabelling the sites along a bijection `e : W ≃ V` does not change the partition function. -/
 theorem partitionFunction_comp_equiv (e : W ≃ V) (J : Sym2 V → ℝ) :
