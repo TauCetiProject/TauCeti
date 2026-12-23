@@ -7,9 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 
 /-!
 # The finite dual of a Hopf algebra
@@ -34,6 +34,9 @@ scheme-level duality remains a separate step.
   the convolution algebra of its dual coalgebra.
 * `TauCeti.ConvolutionDual.submodule_eq_top_of_forall_ofConv_eq_zero`: a submodule of a space
   covered by finite duals is everything once it separates the points of the predual spaces.
+* `TauCeti.ConvolutionDual.dualDistribEquiv`: tensors of functionals as functionals on the tensor
+  square, with `TauCeti.ConvolutionDual.ofConv_mulTensorEquiv` for the comparison with
+  `WithConv.mulTensorEquiv`.
 * `TauCeti.ConvolutionDual.instBialgebra`: the bialgebra obtained by transposing multiplication and
   unit.
 * `TauCeti.ConvolutionDual.instHopfAlgebra`: the Hopf structure obtained by transposing the
@@ -151,7 +154,10 @@ private theorem evalTripleEquiv_assoc_tmul_apply
       rw [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul,
         evalTripleEquiv_tmul_tmul_apply, dualDistribEquiv_tmul_apply, mul_assoc]
 
-private theorem ofConv_mulTensorEquiv (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
+/-- The comparison `WithConv.mulTensorEquiv` of duals is `dualDistribEquiv`, up to the convolution
+wrapper on the target. -/
+@[simp]
+theorem ofConv_mulTensorEquiv (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
     (WithConv.mulTensorEquiv k H H w).ofConv = dualDistribEquiv k H w := by
   rw [dualDistribEquiv, LinearEquiv.trans_apply, WithConv.linearEquiv_apply]
 
@@ -280,7 +286,9 @@ noncomputable instance instCoalgebra : Coalgebra k (ConvolutionDual k H) where
     simp only [mul_one, TensorProduct.rid_tmul, LinearMap.flip_apply,
       TensorProduct.mk_apply, one_smul]
 
-private theorem mulTensorEquiv_comul (phi : ConvolutionDual k H) :
+/-- The comparison `WithConv.mulTensorEquiv` of duals sends the finite-dual comultiplication of `phi`
+to the transpose of multiplication on `H`, as an element of the convolution algebra. -/
+theorem mulTensorEquiv_comul (phi : ConvolutionDual k H) :
     WithConv.mulTensorEquiv k H H (Coalgebra.comul phi) =
       WithConv.toConv (phi.ofConv.comp (LinearMap.mul' k H)) := by
   apply WithConv.ofConv_injective

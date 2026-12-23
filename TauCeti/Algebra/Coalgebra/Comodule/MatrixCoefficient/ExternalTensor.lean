@@ -7,15 +7,14 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Dual
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Matrix coefficients of external tensor products
 
 The matrix coefficient of the external tensor product `M ⊠ N` at `φ ⊗ ψ` and `m ⊗ n` is
-`c(φ, m) ⊗ c(ψ, n)`. So if `M` is finite and projective over `R`, and `M` and `N` have their matrix
-coefficients in submodules `E ≤ B` and `F ≤ C`, then `M ⊠ N` has its matrix coefficients in the
-image of `E ⊗ F`.
+`c(φ, m) ⊗ c(ψ, n)`. If `M` is projective over `R`, and `M` and `N` have their matrix coefficients in
+submodules `E ≤ B` and `F ≤ C`, then `M ⊠ N` has its matrix coefficients in the image of `E ⊗ F`.
 
 ## Main results
 
@@ -54,22 +53,37 @@ theorem matrixCoefficient_externalTensor (φ : Module.Dual R M) (ψ : Module.Dua
     | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
     | tmul n c => simp [← TensorProduct.smul_tmul', smul_smul, mul_comm]
 
-/-- If comodules `M` and `N`, with `M` finite and projective over `R`, have their matrix
-coefficients in `E` and `F`, then their external tensor product has its matrix coefficients in the
-image of `E ⊗ F`. -/
-theorem matrixCoefficient_externalTensor_mem_range_mapIncl [Module.Finite R M]
-    [Module.Projective R M] {E : Submodule R B} {F : Submodule R C}
+/-- If comodules `M` and `N`, with `M` projective over `R`, have their matrix coefficients in `E` and
+`F`, then their external tensor product has its matrix coefficients in the image of `E ⊗ F`. -/
+theorem matrixCoefficient_externalTensor_mem_range_mapIncl [Module.Projective R M]
+    {E : Submodule R B} {F : Submodule R C}
     (hM : ∀ (φ : Module.Dual R M) (m : M), matrixCoefficient φ m ∈ E)
     (hN : ∀ (ψ : Module.Dual R N) (n : N), matrixCoefficient ψ n ∈ F)
     (χ : Module.Dual R (M ⊗[R] N)) (x : M ⊗[R] N) :
     matrixCoefficient (C := B ⊗[R] C) χ x ∈ LinearMap.range (TensorProduct.mapIncl E F) := by
-  obtain ⟨t, rfl⟩ := TensorProduct.dualDistrib_bijective_of_finite_projective_left.surjective χ
-  induction t using TensorProduct.inductionOn with
-  | add s t hs ht => simpa using add_mem hs ht
-  | tmul φ ψ =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simpa using add_mem hx hy
-    | tmul m n =>
-      exact ⟨⟨_, hM φ m⟩ ⊗ₜ ⟨_, hN ψ n⟩, (matrixCoefficient_externalTensor φ ψ m n).symm⟩
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simpa using add_mem hx hy
+  | tmul m n =>
+    -- As `M` is projective, the coaction of `m` lies in `M ⊗ E`.
+    obtain ⟨t, ht⟩ := (Submodule.tensor_mem_range_iff_forall_tensorComponent_mem E
+      (TensorProduct.comm R M B (coact m))).mpr fun φ ↦ by
+        have h : LinearMap.tensorComponent φ (TensorProduct.comm R M B (coact m)) =
+            matrixCoefficient φ m := by
+          rw [matrixCoefficient_def, LinearMap.tensorComponent_def, LinearMap.comp_apply,
+            LinearMap.lTensor_comm, LinearEquiv.coe_toLinearMap, TensorProduct.rid_comm,
+            LinearMap.rTensor_def]
+        exact h ▸ hM φ m
+    replace ht := (LinearEquiv.eq_symm_apply _).mpr ht.symm
+    rw [matrixCoefficient_def, externalTensor_coact, externalCoact_tmul, ht]
+    clear ht
+    induction t using TensorProduct.inductionOn with
+    | add x y hx hy => simpa [TensorProduct.add_tmul] using add_mem hx hy
+    | tmul e m' =>
+      refine ⟨e ⊗ₜ ⟨_, hN (χ ∘ₗ TensorProduct.mk R M N m') n⟩, ?_⟩
+      simp only [TensorProduct.mapIncl, TensorProduct.map_tmul, Submodule.subtype_apply,
+        matrixCoefficient_def, LinearMap.id_apply, TensorProduct.comm_symm_tmul]
+      induction coact (R := R) (C := C) n using TensorProduct.inductionOn with
+      | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+      | tmul n c => simp
 
 end TauCeti.Comodule

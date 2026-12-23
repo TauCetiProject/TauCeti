@@ -7,18 +7,23 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.Descent
+import TauCeti.LinearAlgebra.TensorProduct.Colinear
+import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Corestriction along a split coalgebra map is fully faithful
 
 Let `f : C → D` be a map of coalgebras over a commutative semiring. Corestriction from `C`-comodules
-to `D`-comodules is always faithful. If `f` has a linear retraction, it is also full, and every
-`D`-comodule `V` whose coaction takes values in `V ⊗ f(C)` lies in its essential image. No flatness
-of the coalgebras or of the comodules is needed.
+to `D`-comodules is always faithful. It is full if `N ⊗ f` is injective for every module `N`. If `f`
+has a linear retraction, this condition holds, and every `D`-comodule `V` whose coaction takes values
+in `V ⊗ f(C)` lies in the essential image. No flatness of the coalgebras or of the comodules is
+needed.
 
 ## Main results
 
-* `TauCeti.ComoduleCat.full_corestrict_of_leftInverse`: corestriction is full.
+* `TauCeti.ComoduleCat.full_corestrict_of_lTensor_injective`: corestriction is full if `N ⊗ f` is
+  injective for every `N`.
+* `TauCeti.ComoduleCat.full_corestrict_of_leftInverse`: the case of a map with a linear retraction.
 * `TauCeti.ComoduleCat.exists_corestrict_iso_of_leftInverse`: a sufficient condition for a comodule
   to lie in the essential image.
 
@@ -40,25 +45,30 @@ variable {R : Type u} [CommSemiring R] {C : Type v} [AddCommMonoid C] [Module R 
   {D : Type w} [AddCommMonoid D] [Module R D] [Coalgebra R D] {f : C →ₗc[R] D}
   {r : D →ₗ[R] C}
 
-/-- Corestriction along a coalgebra map with a linear retraction is full. -/
-theorem full_corestrict_of_leftInverse (hr : Function.LeftInverse r f) :
+/-- Corestriction along a coalgebra map `f` is full if `N ⊗ f` is injective for every module `N`, for
+instance if `f` has a linear retraction (`full_corestrict_of_leftInverse`). -/
+theorem full_corestrict_of_lTensor_injective
+    (hf : ∀ (N : Type x) [AddCommMonoid N] [Module R N],
+      Function.Injective (f.toLinearMap.lTensor N)) :
     (corestrict.{u, v, w, x} f).Full where
   map_surjective {M N} g := by
     let l : M →ₗ[R] N := g.toLinearMap
-    have hrf : r ∘ₗ f.toLinearMap = .id := LinearMap.ext hr
-    have hl : TensorProduct.map l LinearMap.id ∘ₗ Comodule.coact (R := R) (C := C) =
+    have hl : l.rTensor C ∘ₗ Comodule.coact (R := R) (C := C) =
         Comodule.coact (R := R) (C := C) ∘ₗ l := by
-      ext m
-      -- Both coactions over `D` are, by definition, those over `C` followed by `id ⊗ f`.
-      have h : TensorProduct.map LinearMap.id r (TensorProduct.map l LinearMap.id
-            (TensorProduct.map LinearMap.id f.toLinearMap (Comodule.coact (R := R) (C := C) m))) =
-          TensorProduct.map LinearMap.id r
-            (TensorProduct.map LinearMap.id f.toLinearMap
-              (Comodule.coact (R := R) (C := C) (l m))) :=
-        congrArg _ (g.map_coact_apply m)
-      simpa only [TensorProduct.map_map, hrf, LinearMap.id_comp, LinearMap.comp_id,
-        TensorProduct.map_id, LinearMap.id_apply, LinearMap.comp_apply] using h
-    exact ⟨⟨l, hl⟩, hom_ext _ _ fun m ↦ corestrict_map_apply f _ m⟩
+      refine ((LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff (hf N)).1 ?_).symm
+      rw [← Comodule.corestrictCoact_eq_lTensor, ← Comodule.corestrictCoact_eq_lTensor]
+      -- The coaction of the corestriction along `f` is `Comodule.corestrictCoact f` by definition
+      -- (`Comodule.corestrict_coact`), on the same carrier.
+      exact LinearMap.ext fun m ↦ (g.map_coact_apply m).symm
+    -- `LinearMap.rTensor_def` gives the form of `Comodule.Hom.map_coact`.
+    exact ⟨⟨l, by rwa [LinearMap.rTensor_def] at hl⟩, hom_ext _ _ fun m ↦ corestrict_map_apply f _ m⟩
+
+/-- Corestriction along a coalgebra map with a linear retraction is full. -/
+theorem full_corestrict_of_leftInverse (hr : Function.LeftInverse r f) :
+    (corestrict.{u, v, w, x} f).Full :=
+  full_corestrict_of_lTensor_injective fun N _ _ ↦ by
+    rw [LinearMap.lTensor_def]
+    exact (TensorProduct.leftInverse_map (f := .id) (g := .id) (fun _ ↦ rfl) hr).injective
 
 /-- Let `f : C → D` be a coalgebra map with a linear retraction. A `D`-comodule `V` whose coaction
 takes values in `V ⊗ f(C)` is isomorphic to the corestriction of a `C`-comodule. -/

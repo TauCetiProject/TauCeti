@@ -90,8 +90,8 @@ variable {R : Type u} [CommSemiring R]
 `B₁` and `B₂` which are finite and projective over `R`, and whose matrix coefficients lie in `E₁`
 and in `E₂`. -/
 def IsExternalTensorWithCoefficientsIn (E₁ : Subcoalgebra R B₁) (E₂ : Subcoalgebra R B₂)
-    (X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) : Prop :=
-  ∃ (M : ComoduleCat.{u, v₁, max u v₁ v₂ w} R B₁) (N : ComoduleCat.{u, v₂, max u v₁ v₂ w} R B₂),
+    (X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)) : Prop :=
+  ∃ (M : ComoduleCat.{u, v₁, w} R B₁) (N : ComoduleCat.{u, v₂, w} R B₂),
     Module.Finite R M ∧ Module.Projective R M ∧ Module.Finite R N ∧ Module.Projective R N ∧
     (∀ (φ : Module.Dual R M) (m : M), Comodule.matrixCoefficient φ m ∈ E₁) ∧
     (∀ (φ : Module.Dual R N) (n : N), Comodule.matrixCoefficient φ n ∈ E₂) ∧
@@ -99,10 +99,9 @@ def IsExternalTensorWithCoefficientsIn (E₁ : Subcoalgebra R B₁) (E₂ : Subc
 
 /-- The defining property of `IsExternalTensorWithCoefficientsIn`. -/
 theorem isExternalTensorWithCoefficientsIn_iff {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
-    {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} :
+    {X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)} :
     IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X ↔
-      ∃ (M : ComoduleCat.{u, v₁, max u v₁ v₂ w} R B₁)
-        (N : ComoduleCat.{u, v₂, max u v₁ v₂ w} R B₂),
+      ∃ (M : ComoduleCat.{u, v₁, w} R B₁) (N : ComoduleCat.{u, v₂, w} R B₂),
         Module.Finite R M ∧ Module.Projective R M ∧ Module.Finite R N ∧ Module.Projective R N ∧
         (∀ (φ : Module.Dual R M) (m : M), Comodule.matrixCoefficient φ m ∈ E₁) ∧
         (∀ (φ : Module.Dual R N) (n : N), Comodule.matrixCoefficient φ n ∈ E₂) ∧
@@ -112,8 +111,8 @@ theorem isExternalTensorWithCoefficientsIn_iff {E₁ : Subcoalgebra R B₁} {E�
 /-- A comodule isomorphic to the external tensor product of two finite projective comodules `M` and
 `N`, with matrix coefficients in `E₁` and `E₂`, satisfies `IsExternalTensorWithCoefficientsIn`. -/
 theorem IsExternalTensorWithCoefficientsIn.of_externalTensor_iso {E₁ : Subcoalgebra R B₁}
-    {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
-    (M : ComoduleCat.{u, v₁, max u v₁ v₂ w} R B₁) (N : ComoduleCat.{u, v₂, max u v₁ v₂ w} R B₂)
+    {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)}
+    (M : ComoduleCat.{u, v₁, w} R B₁) (N : ComoduleCat.{u, v₂, w} R B₂)
     [Module.Finite R M] [Module.Projective R M] [Module.Finite R N] [Module.Projective R N]
     (hM : ∀ (φ : Module.Dual R M) (m : M), Comodule.matrixCoefficient φ m ∈ E₁)
     (hN : ∀ (φ : Module.Dual R N) (n : N), Comodule.matrixCoefficient φ n ∈ E₂)
@@ -123,7 +122,7 @@ theorem IsExternalTensorWithCoefficientsIn.of_externalTensor_iso {E₁ : Subcoal
 
 /-- The property `IsExternalTensorWithCoefficientsIn E₁ E₂` is invariant under isomorphism. -/
 theorem IsExternalTensorWithCoefficientsIn.of_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
-    {X Y : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    {X Y : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)}
     (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) (e : X ≅ Y) :
     IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ Y := by
   obtain ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, ⟨i⟩⟩ := h
@@ -131,7 +130,7 @@ theorem IsExternalTensorWithCoefficientsIn.of_iso {E₁ : Subcoalgebra R B₁} {
 
 /-- The property `IsExternalTensorWithCoefficientsIn E₁ E₂` is monotone in `E₁` and `E₂`. -/
 theorem IsExternalTensorWithCoefficientsIn.mono {E₁ F₁ : Subcoalgebra R B₁}
-    {E₂ F₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    {E₂ F₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)}
     (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) (h₁ : E₁ ≤ F₁) (h₂ : E₂ ≤ F₂) :
     IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} F₁ F₂ X := by
   obtain ⟨M, N, hM, hM', hN, hN', hE₁, hE₂, e⟩ := h
@@ -139,14 +138,14 @@ theorem IsExternalTensorWithCoefficientsIn.mono {E₁ F₁ : Subcoalgebra R B₁
 
 /-- An external tensor product of finite projective comodules is finite. -/
 theorem IsExternalTensorWithCoefficientsIn.finite {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
-    {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    {X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)}
     (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) : Module.Finite R X := by
   obtain ⟨M, N, _, _, _, _, _, _, ⟨e⟩⟩ := h
   exact .equiv (isoToLinearEquiv R _ e).symm
 
 /-- An external tensor product of finite projective comodules is projective. -/
 theorem IsExternalTensorWithCoefficientsIn.projective {E₁ : Subcoalgebra R B₁}
-    {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)}
     (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) : Module.Projective R X := by
   obtain ⟨M, N, _, _, _, _, _, _, ⟨e⟩⟩ := h
   exact .of_equiv (isoToLinearEquiv R _ e).symm
@@ -154,7 +153,7 @@ theorem IsExternalTensorWithCoefficientsIn.projective {E₁ : Subcoalgebra R B�
 /-- The matrix coefficients of an external tensor product of finite projective comodules with
 coefficients in `E₁` and `E₂` lie in the image of `E₁ ⊗ E₂`. -/
 theorem IsExternalTensorWithCoefficientsIn.matrixCoefficient_mem {E₁ : Subcoalgebra R B₁}
-    {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)}
+    {E₂ : Subcoalgebra R B₂} {X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)}
     (h : IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X) (φ : Module.Dual R X) (x : X) :
     Comodule.matrixCoefficient φ x ∈
       LinearMap.range (TensorProduct.mapIncl E₁.toSubmodule E₂.toSubmodule) := by
@@ -171,7 +170,7 @@ coefficients in `E₁` and `E₂`. -/
 theorem IsExternalTensorWithCoefficientsIn.exists_finset_forall_weightSpace_eq_bot {G : Type*}
     {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂} (hE₁ : E₁.toSubmodule.FG)
     (hE₂ : E₂.toSubmodule.FG) (f : B₁ ⊗[R] B₂ →ₗc[R] MonoidAlgebra R G) :
-    ∃ S : Finset G, ∀ X : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂),
+    ∃ S : Finset G, ∀ X : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂),
       IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ X →
         ∀ g ∉ S, DiagonalizableGroup.weightSpace X f g = ⊥ := by
   have : Module.Finite R E₁.toSubmodule := Module.Finite.iff_fg.mpr hE₁
@@ -196,7 +195,7 @@ product of finite projective comodules, with matrix coefficients in the images o
 theorem isExternalTensorWithCoefficientsIn_corestrict_free (i₁ : D₁ →ₗc[R] B₁) (i₂ : D₂ →ₗc[R] B₂)
     (K : Type max u v₁ v₂ w) [AddCommMonoid K] [Module R K] [Module.Finite R K]
     [Module.Projective R K] :
-    IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} ((⊤ : Subcoalgebra R D₁).map i₁)
+    IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, max u v₁ v₂ w} ((⊤ : Subcoalgebra R D₁).map i₁)
       ((⊤ : Subcoalgebra R D₂).map i₂)
       ((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).obj
         (of R (D₁ ⊗[R] D₂) (WithConv (Module.Dual R (D₁ ⊗[R] D₂)) ⊗[R] K))) := by
@@ -227,8 +226,8 @@ variable {R : Type u} [CommRing R]
 external tensor products of finite projective comodules with matrix coefficients in the fixed
 subcoalgebras `E₁` and `E₂`. -/
 structure IsExternalTensorResolution (E₁ : Subcoalgebra R B₁) (E₂ : Subcoalgebra R B₂)
-    (K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ)
-    {V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} (ε : K.X 0 ⟶ V) : Prop where
+    (K : ChainComplex (ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)) ℕ)
+    {V : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)} (ε : K.X 0 ⟶ V) : Prop where
   /-- Every term is an external tensor product with coefficients in `E₁` and `E₂`. -/
   isExternalTensor_X (n : ℕ) :
     IsExternalTensorWithCoefficientsIn.{u, v₁, v₂, w} E₁ E₂ (K.X n)
@@ -242,8 +241,8 @@ structure IsExternalTensorResolution (E₁ : Subcoalgebra R B₁) (E₂ : Subcoa
 /-- A resolution with matrix coefficients in `E₁` and `E₂` is one with matrix coefficients in all
 larger subcoalgebras. -/
 theorem IsExternalTensorResolution.mono {E₁ F₁ : Subcoalgebra R B₁} {E₂ F₂ : Subcoalgebra R B₂}
-    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ}
-    {V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
+    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)) ℕ}
+    {V : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
     (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε) (h₁ : E₁ ≤ F₁) (h₂ : E₂ ≤ F₂) :
     IsExternalTensorResolution.{u, v₁, v₂, w} F₁ F₂ K ε :=
   { h with isExternalTensor_X n := (h.isExternalTensor_X n).mono h₁ h₂ }
@@ -251,8 +250,8 @@ theorem IsExternalTensorResolution.mono {E₁ F₁ : Subcoalgebra R B₁} {E₂ 
 /-- Composing the augmentation of a resolution of `V` with an isomorphism `V ≅ W` gives a resolution
 of `W`. -/
 theorem IsExternalTensorResolution.comp_iso {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂}
-    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ}
-    {V W : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
+    {K : ChainComplex (ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)) ℕ}
+    {V W : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)} {ε : K.X 0 ⟶ V}
     (h : IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε) (e : V ≅ W) :
     IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K (ε ≫ e.hom) where
   isExternalTensor_X := h.isExternalTensor_X
@@ -276,7 +275,7 @@ theorem isExternalTensorResolution_corestrict_freeResolution
     [Module.Finite R D₂] [Module.Projective R D₂] (i₁ : D₁ →ₗc[R] B₁) (i₂ : D₂ →ₗc[R] B₂)
     (V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (D₁ ⊗[R] D₂)) [Module.Finite R V]
     [Module.Projective R V] :
-    IsExternalTensorResolution.{u, v₁, v₂, w} ((⊤ : Subcoalgebra R D₁).map i₁)
+    IsExternalTensorResolution.{u, v₁, v₂, max u v₁ v₂ w} ((⊤ : Subcoalgebra R D₁).map i₁)
       ((⊤ : Subcoalgebra R D₂).map i₂)
       (((corestrict (Coalgebra.TensorProduct.map i₁ i₂)).mapHomologicalComplex _).obj
         ((freeResolution.{u, max v₁ v₂, w} R (D₁ ⊗[R] D₂)).obj V))
@@ -308,8 +307,8 @@ theorem IsExternalTensorResolution.exists_finset_forall_weightSpace_eq_bot {G : 
     {E₁ : Subcoalgebra R B₁} {E₂ : Subcoalgebra R B₂} (hE₁ : E₁.toSubmodule.FG)
     (hE₂ : E₂.toSubmodule.FG) (f : B₁ ⊗[R] B₂ →ₗc[R] MonoidAlgebra R G) :
     ∃ S : Finset G,
-      ∀ (K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ)
-        (V : ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) (ε : K.X 0 ⟶ V),
+      ∀ (K : ChainComplex (ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)) ℕ)
+        (V : ComoduleCat.{u, max v₁ v₂, w} R (B₁ ⊗[R] B₂)) (ε : K.X 0 ⟶ V),
         IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε →
           ∀ n, ∀ g ∉ S, DiagonalizableGroup.weightSpace (K.X n) f g = ⊥ := by
   obtain ⟨S, hS⟩ := IsExternalTensorWithCoefficientsIn.exists_finset_forall_weightSpace_eq_bot.{
@@ -328,8 +327,8 @@ theorem exists_isExternalTensorResolution_map [HasSplitFiniteSubcoalgebras R B�
       (K L : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ)
       (ε : K.X 0 ⟶ V) (η : L.X 0 ⟶ W) (φ : K ⟶ L),
       Module.Finite R E₁.toSubmodule ∧ Module.Finite R E₂.toSubmodule ∧
-      IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε ∧
-      IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ L η ∧ φ.f 0 ≫ η = ε ≫ f := by
+      IsExternalTensorResolution.{u, v₁, v₂, max u v₁ v₂ w} E₁ E₂ K ε ∧
+      IsExternalTensorResolution.{u, v₁, v₂, max u v₁ v₂ w} E₁ E₂ L η ∧ φ.f 0 ≫ η = ε ≫ f := by
   obtain ⟨P, hP, hVP⟩ :=
     (Comodule.coact (R := R) (C := B₁ ⊗[R] B₂) (M := V)).exists_fg_forall_mem_range_lTensor
   obtain ⟨Q, hQ, hWQ⟩ :=
@@ -380,7 +379,7 @@ theorem exists_isExternalTensorResolution [HasSplitFiniteSubcoalgebras R B₁]
       (K : ChainComplex (ComoduleCat.{u, max v₁ v₂, max u v₁ v₂ w} R (B₁ ⊗[R] B₂)) ℕ)
       (ε : K.X 0 ⟶ V),
       Module.Finite R E₁.toSubmodule ∧ Module.Finite R E₂.toSubmodule ∧
-      IsExternalTensorResolution.{u, v₁, v₂, w} E₁ E₂ K ε := by
+      IsExternalTensorResolution.{u, v₁, v₂, max u v₁ v₂ w} E₁ E₂ K ε := by
   obtain ⟨E₁, E₂, K, _, ε, _, _, h₁, h₂, h, _⟩ :=
     exists_isExternalTensorResolution_map.{u, v₁, v₂, w} (𝟙 V)
   exact ⟨E₁, E₂, K, ε, h₁, h₂, h⟩

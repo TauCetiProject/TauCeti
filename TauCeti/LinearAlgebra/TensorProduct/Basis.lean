@@ -147,8 +147,8 @@ end TensorProduct
 
 namespace Submodule
 
-variable {R M N : Type*} [CommRing R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.Projective R N]
+variable {R M N : Type*} [CommSemiring R]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module.Projective R N]
 
 /-- A tensor lies in the tensor product with a submodule exactly when all its contractions
 against linear functionals on the projective right factor lie in that submodule. -/
@@ -163,11 +163,25 @@ theorem tensor_mem_range_iff_forall_tensorComponent_mem (S : Submodule R M) (z :
     rw [h]
     exact (LinearMap.tensorComponent f w).property
   · intro h
-    rw [← LinearMap.rTensor_def, ← rTensor_mkQ, LinearMap.mem_ker]
-    apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
-    intro f
-    rw [map_zero, LinearMap.tensorComponent_rTensor]
-    simpa only [mkQ_apply, Quotient.mk_eq_zero] using h f
+    classical
+    -- Embed `N` into a free module by `s`, and rebuild `z` from the coordinates of its image.
+    obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R N)
+    let b := Finsupp.basisSingleOne (R := R) (ι := N)
+    let c := TensorProduct.equivFinsuppOfBasisRight b (TensorProduct.map LinearMap.id s z)
+    have hc (i : N) : c i ∈ S := by
+      rw [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent,
+        LinearMap.tensorComponent_map, LinearMap.id_apply]
+      exact h _
+    have hz : z = ∑ i ∈ c.support, c i ⊗ₜ[R] i := by
+      have hsz := (TensorProduct.equivFinsuppOfBasisRight b).symm_apply_apply
+        (TensorProduct.map LinearMap.id s z)
+      rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hsz
+      have := congrArg (TensorProduct.map LinearMap.id (Finsupp.linearCombination R id)) hsz
+      rw [TensorProduct.map_map, hs, LinearMap.id_comp, TensorProduct.map_id, LinearMap.id_apply,
+        Finsupp.sum, map_sum] at this
+      simpa [b] using this.symm
+    rw [hz]
+    exact sum_mem fun i _ ↦ ⟨⟨c i, hc i⟩ ⊗ₜ i, by simp⟩
 
 end Submodule
 

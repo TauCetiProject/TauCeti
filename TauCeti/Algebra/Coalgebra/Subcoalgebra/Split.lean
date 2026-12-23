@@ -35,6 +35,7 @@ The property passes to tensor products and to arbitrary extensions of scalars. S
 ## Main declarations
 
 * `TauCeti.HasSplitFiniteSubcoalgebras`: the property.
+* `TauCeti.HasSplitFiniteSubcoalgebras.of_equiv`: transport along an isomorphism of coalgebras.
 * `TauCeti.HasSplitFiniteSubcoalgebras.of_free`: free coalgebras over a principal ideal domain.
 * `TauCeti.HasSplitFiniteSubcoalgebras.tensorProduct`, with the more precise
   `TauCeti.HasSplitFiniteSubcoalgebras.exists_split_tensorProduct_of_fg`: tensor products.
@@ -74,6 +75,20 @@ instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (
     HasSplitFiniteSubcoalgebras R B where
   exists_split_of_fg _ _ := ⟨B, _, _, _, .id R B, .id, inferInstance, inferInstance, fun _ ↦ rfl,
     fun x _ ↦ LinearMap.mem_range.mpr ⟨x, rfl⟩⟩
+
+/-- A coalgebra isomorphic to one with split finite subcoalgebras has split finite subcoalgebras. -/
+theorem HasSplitFiniteSubcoalgebras.of_equiv {R : Type u} {B B' : Type v} [CommSemiring R]
+    [AddCommMonoid B] [Module R B] [Coalgebra R B] [AddCommMonoid B'] [Module R B']
+    [Coalgebra R B'] [HasSplitFiniteSubcoalgebras R B] (e : B ≃ₗc[R] B') :
+    HasSplitFiniteSubcoalgebras R B' where
+  exists_split_of_fg N hN := by
+    obtain ⟨D, _, _, _, i, r, hD, hD', hr, hi⟩ :=
+      HasSplitFiniteSubcoalgebras.exists_split_of_fg _ (hN.map (e.symm : B' ≃ₗ[R] B).toLinearMap)
+    refine ⟨D, _, _, _, e.toCoalgHom.comp i, r ∘ₗ (e.symm : B' ≃ₗ[R] B).toLinearMap, hD, hD',
+      fun d ↦ ?_, fun x hx ↦ ?_⟩
+    · simpa using hr d
+    · obtain ⟨d, hd⟩ := LinearMap.mem_range.mp (hi (Submodule.mem_map_of_mem hx))
+      exact LinearMap.mem_range.mpr ⟨d, by simpa using congrArg e hd⟩
 
 section Free
 

@@ -26,6 +26,8 @@ the image of `a • Δ c` in both modules is zero, hence so is the image of `Δ 
 ## Main declarations
 
 * `TauCeti.Subcoalgebra.saturation`: the saturation, as a subcoalgebra.
+* `TauCeti.Subcoalgebra.saturation_le_saturation_iff`: it is the smallest saturated subcoalgebra
+  containing `D`.
 * `TauCeti.Subcoalgebra.saturation_toSubmodule_fg`: it is finitely generated if `D` is.
 * `TauCeti.Subcoalgebra.exists_leftInverse_subtype_saturation`: it is a retract of `B` if `D` is
   finitely generated.
@@ -98,6 +100,20 @@ theorem le_saturation : D ≤ D.saturation := by
 theorem saturation_mono {D E : Subcoalgebra R B} (h : D ≤ E) : D.saturation ≤ E.saturation := by
   rw [← toSubmodule_le_toSubmodule, saturation_toSubmodule, saturation_toSubmodule]
   exact (Submodule.saturation _).monotone (toSubmodule_le_toSubmodule.mpr h)
+
+/-- Saturation is idempotent. -/
+@[simp]
+theorem saturation_saturation : D.saturation.saturation = D.saturation :=
+  SetLike.ext fun x ↦ by
+    rw [← mem_toSubmodule, ← mem_toSubmodule, saturation_toSubmodule, saturation_toSubmodule,
+      ClosureOperator.idempotent]
+
+variable {D} in
+/-- The saturation of `D` is the smallest saturated subcoalgebra containing `D`. -/
+theorem saturation_le_saturation_iff {E : Subcoalgebra R B} :
+    D.saturation ≤ E.saturation ↔ D ≤ E.saturation := by
+  rw [← toSubmodule_le_toSubmodule, ← toSubmodule_le_toSubmodule, saturation_toSubmodule,
+    saturation_toSubmodule, ← ClosureOperator.le_closure_iff]
 
 end Flat
 
