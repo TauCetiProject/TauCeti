@@ -638,9 +638,7 @@ theorem continuous_includeComplex : Continuous includeComplex :=
 theorem continuous_iff_continuous_comp_includeComplex {G : Type*} [MulOneClass G]
     [TopologicalSpace G] [ContinuousMul G] (φ : WeilGroupReal →* G) :
     Continuous φ ↔ Continuous (φ.comp includeComplex) := by
-  refine ⟨fun h ↦ h.comp continuous_includeComplex, fun h ↦ continuous_of_continuousAt_one φ ?_⟩
-  rw [← map_one includeComplex, ← isOpenEmbedding_includeComplex.continuousAt_iff]
-  exact h.continuousAt
+  exact φ.continuous_iff_continuous_comp_of_isOpenEmbedding isOpenEmbedding_includeComplex
 
 end WeilGroupReal
 

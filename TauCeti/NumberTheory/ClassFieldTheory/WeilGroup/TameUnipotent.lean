@@ -23,8 +23,8 @@ different from the residue characteristic. Let `t_ℓ : I_K → ℤ_ℓ(1)` be t
 
 It is continuous for the `ℓ`-adic topology of `GL₂(ℚ_ℓ)`. Wild inertia acts trivially, but for
 `c ≠ 0` the image of inertia is infinite. So `ρ` is not continuous for the discrete topology
-of `GL₂(ℚ_ℓ)`, already on inertia: an `ℓ`-adic parameter of the Weil group cannot be defined with
-discrete coefficients.
+of `GL₂(ℚ_ℓ)`, already on inertia: this parameter, for `c ≠ 0`, cannot be defined with discrete
+coefficients.
 
 ## Main definitions
 
@@ -39,8 +39,8 @@ discrete coefficients.
   inertia is infinite.
 * `TauCeti.ClassFieldTheory.not_isOpen_ker_tameUnipotentParameter_comp_inertiaToWeil`: the kernel
   on inertia is not open.
-* `TauCeti.ClassFieldTheory.not_continuous_bot_tameUnipotentParameter`: `ρ` is not continuous for
-  the discrete topology of `GL₂(ℚ_ℓ)`.
+* `TauCeti.ClassFieldTheory.not_continuous_bot_rng_tameUnipotentParameter`: `ρ` is not continuous
+  for the discrete topology of `GL₂(ℚ_ℓ)`.
 
 ## References
 
@@ -64,15 +64,22 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (e : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₜ+ ℤ_[ℓ]) (c : ℚ_[ℓ])
   {f : WeilGroup K} (hf : IsArithFrobeniusLift K (weilToAbsolute K f))
 
+/-- The unipotent tame parameter on inertia: the shears of entry the tame monodromy character. -/
+private def tameUnipotentInertiaHom : inertiaSubgroup K →ₜ* GL (Fin 2) ℚ_[ℓ] :=
+  ⟨(upperRightHom (R := ℚ_[ℓ])).toMonoidHom.comp (tameMonodromyCharacter K hℓ e c),
+    continuous_upperRightHom.comp
+      (continuous_toAdd.comp (continuous_tameMonodromyCharacter K hℓ e c))⟩
+
+private theorem tameUnipotentInertiaHom_apply (σ : inertiaSubgroup K) :
+    tameUnipotentInertiaHom hℓ e c σ =
+      upperRightHom (tameMonodromyCharacter K hℓ e c σ).toAdd :=
+  (rfl)
+
 /-- **The unipotent tame parameter of `GL₂`**: the continuous homomorphism `ρ : W_K →ₜ* GL₂(ℚ_ℓ)`
 with `ρ(σ) = [[1, c e(t_ℓ(σ))], [0, 1]]` for `σ` in inertia and `ρ(f) = diag(q, 1)` for the chosen
 arithmetic Frobenius lift `f`. -/
 def tameUnipotentParameter : WeilGroup K →ₜ* GL (Fin 2) ℚ_[ℓ] :=
-  weilGroupLift hf
-    ⟨(upperRightHom (R := ℚ_[ℓ])).toMonoidHom.comp (tameMonodromyCharacter K hℓ e c),
-      by
-        exact continuous_upperRightHom.comp
-          (continuous_toAdd.comp (continuous_tameMonodromyCharacter K hℓ e c))⟩
+  weilGroupLift hf (tameUnipotentInertiaHom hℓ e c)
     (GeneralLinearGroup.diagonal
       ![Units.mk0 (Nat.card 𝓀[K] : ℚ_[ℓ]) (Nat.cast_ne_zero.2 Nat.card_pos.ne'), 1])
     fun σ ↦ by
@@ -83,10 +90,9 @@ def tameUnipotentParameter : WeilGroup K →ₜ* GL (Fin 2) ℚ_[ℓ] :=
           Nat.card 𝓀[K] * (tameMonodromyCharacter K hℓ e c σ).toAdd :=
         (congrArg (fun τ ↦ (tameMonodromyCharacter K hℓ e c τ).toAdd) hσ).trans
           (toAdd_tameMonodromyCharacter_conj hℓ e c hf σ.property)
-      -- The values of the homomorphism on inertia are the shears `upperRightHom (χ σ).toAdd`.
-      refine (congrArg (upperRightHom (R := ℚ_[ℓ])) h).trans (Eq.symm ?_)
-      refine (upperRightHom_conj_of_upperTriangular (by simp)
-        (tameMonodromyCharacter K hℓ e c σ).toAdd).trans ?_
+      rw [tameUnipotentInertiaHom_apply, tameUnipotentInertiaHom_apply, h]
+      refine Eq.symm ((upperRightHom_conj_of_upperTriangular (by simp)
+        (tameMonodromyCharacter K hℓ e c σ).toAdd).trans ?_)
       simp
 
 /-- The unipotent tame parameter on inertia: `ρ(σ) = [[1, c e(t_ℓ(σ))], [0, 1]]`. -/
@@ -94,9 +100,8 @@ def tameUnipotentParameter : WeilGroup K →ₜ* GL (Fin 2) ℚ_[ℓ] :=
 theorem tameUnipotentParameter_inertiaToWeil (σ : inertiaSubgroup K) :
     tameUnipotentParameter hℓ e c hf (inertiaToWeil K σ) =
       upperRightHom (c * (e (inertiaPadicTameCharacter K hℓ σ).toAdd : ℚ_[ℓ])) := by
-  refine (weilGroupLift_inertiaToWeil hf _ _ _ σ).trans ?_
-  rw [← toAdd_tameMonodromyCharacter]
-  exact AddChar.toMonoidHom_apply (upperRightHom (R := ℚ_[ℓ])) (tameMonodromyCharacter K hℓ e c σ)
+  rw [tameUnipotentParameter, weilGroupLift_inertiaToWeil, tameUnipotentInertiaHom_apply,
+    toAdd_tameMonodromyCharacter]
 
 /-- The unipotent tame parameter at the chosen arithmetic Frobenius lift: `ρ(f) = diag(q, 1)`. -/
 @[simp]
@@ -165,7 +170,7 @@ theorem not_isOpen_ker_tameUnipotentParameter_comp_inertiaToWeil (hc : c ≠ 0) 
 
 /-- **The unipotent tame parameter is not continuous for the discrete topology** of `GL₂(ℚ_ℓ)`, for
 `c ≠ 0`. -/
-theorem not_continuous_bot_tameUnipotentParameter (hc : c ≠ 0) :
+theorem not_continuous_bot_rng_tameUnipotentParameter (hc : c ≠ 0) :
     ¬ Continuous[inferInstance, ⊥] (tameUnipotentParameter hℓ e c hf) := fun h ↦ by
   refine not_isOpen_ker_tameUnipotentParameter_comp_inertiaToWeil hℓ e hf hc ?_
   let _ : TopologicalSpace (GL (Fin 2) ℚ_[ℓ]) := ⊥

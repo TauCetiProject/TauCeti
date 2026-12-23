@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Splitting
+import TauCeti.GroupTheory.GroupExtension.Lift
 
 /-!
 # Group extensions of the integers
@@ -52,15 +53,10 @@ include ht in
 its value at one element over `1`. -/
 theorem monoidHom_ext_of_int {M : Type*} [Monoid M] {ψ ψ' : E →* M}
     (hN : ψ.comp S.inl = ψ'.comp S.inl) (h : ψ t = ψ' t) : ψ = ψ' := by
-  have hs : ψ.comp (zpowersHom E t) = ψ'.comp (zpowersHom E t) := by
-    ext
-    simpa using h
-  ext x
-  obtain ⟨y, rfl⟩ := (S.splittingOfInt ht).semidirectProductMulEquiv.surjective x
-  have h₁ := DFunLike.congr_fun hN y.left
-  have h₂ := DFunLike.congr_fun hs y.right
-  simp only [MonoidHom.comp_apply, zpowersHom_apply] at h₁ h₂
-  rw [Splitting.semidirectProductMulEquiv_apply, splittingOfInt_apply, map_mul, map_mul, h₁, h₂]
+  have hs : ψ.comp (zpowersHom E t) = ψ'.comp (zpowersHom E t) :=
+    MonoidHom.ext_mint (by simpa using h)
+  exact (S.splittingOfInt ht).toSection.hom_ext (fun n ↦ DFunLike.congr_fun hN n)
+    fun k ↦ DFunLike.congr_fun hs k
 
 variable {H : Type*} [Group H] (φ : N →* H) (h : H)
   (hφ : ∀ n, φ (S.conjAct t n) = h * φ n * h⁻¹)

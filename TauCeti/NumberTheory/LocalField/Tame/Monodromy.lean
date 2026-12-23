@@ -80,11 +80,12 @@ theorem toAdd_tameMonodromyCharacter_conj {φ : Gal(AlgebraicClosure K/K)}
     (tameMonodromyCharacter K hℓ e c
         ⟨φ * σ * φ⁻¹, (inertiaSubgroup_normal K).conj_mem σ hσ φ⟩).toAdd =
       Nat.card 𝓀[K] * (tameMonodromyCharacter K hℓ e c ⟨σ, hσ⟩).toAdd := by
-  rw [toAdd_tameMonodromyCharacter, toAdd_tameMonodromyCharacter,
-    hφ.inertiaPadicTameCharacter_conj hσ, toAdd_pow, map_nsmul, nsmul_eq_mul, PadicInt.coe_mul,
-    PadicInt.coe_natCast, mul_left_comm]
+  simp [hφ.inertiaPadicTameCharacter_conj hσ]
+  ring
 
-private theorem tameMonodromyCharacter_eq_one_iff :
+/-- The tame monodromy character is trivial exactly when its parameter vanishes. -/
+@[simp]
+theorem tameMonodromyCharacter_eq_one_iff :
     tameMonodromyCharacter K hℓ e c = 1 ↔ c = 0 := by
   constructor
   · intro h
@@ -92,12 +93,13 @@ private theorem tameMonodromyCharacter_eq_one_iff :
       (Multiplicative.ofAdd (e.symm 1))
     have hval := congrArg (fun χ : inertiaSubgroup K →* Multiplicative ℚ_[ℓ] ↦
       (χ σ).toAdd) h
-    simpa [tameMonodromyCharacter, hσ] using hval
+    simpa [hσ] using hval
   · rintro rfl
-    ext σ
-    simp [tameMonodromyCharacter]
+    refine MonoidHom.ext fun σ ↦ Multiplicative.toAdd.injective ?_
+    simp
 
-private theorem tameMonodromyCharacter_ne_one (hc : c ≠ 0) :
+/-- The tame monodromy character with nonzero parameter is nontrivial. -/
+theorem tameMonodromyCharacter_ne_one (hc : c ≠ 0) :
     tameMonodromyCharacter K hℓ e c ≠ 1 :=
   fun h ↦ hc ((tameMonodromyCharacter_eq_one_iff K hℓ e c).mp h)
 

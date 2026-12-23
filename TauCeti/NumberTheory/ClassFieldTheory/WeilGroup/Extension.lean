@@ -25,8 +25,6 @@ with an element `h ∈ H` such that `φ (f σ f⁻¹) = h φ(σ) h⁻¹` for all
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.continuous_iff_continuous_comp_inertiaToWeil`: a homomorphism from
-  `W_K` is continuous exactly when its restriction to inertia is continuous.
 * `TauCeti.ClassFieldTheory.weilGroup_monoidHom_ext`: a homomorphism from `W_K` is determined by
   its restriction to inertia and its value at a Frobenius lift.
 
@@ -72,16 +70,6 @@ theorem coe_weilGroupExtension_conjAct (w : WeilGroup K) (σ : inertiaSubgroup K
   rw [← weilToAbsolute_inertiaToWeil, ← weilGroupExtension_inl, GroupExtension.inl_conjAct_comm]
   simp
 
-/-- **A homomorphism from the local Weil group is continuous exactly when its restriction to
-inertia is continuous.** -/
-theorem continuous_iff_continuous_comp_inertiaToWeil {M : Type*} [MulOneClass M]
-    [TopologicalSpace M] [ContinuousMul M] (ψ : WeilGroup K →* M) :
-    Continuous ψ ↔ Continuous (ψ.comp (inertiaToWeil K)) := by
-  have hι := isOpenEmbedding_inertiaToWeil K
-  refine ⟨fun h ↦ h.comp hι.continuous, fun h ↦ continuous_of_continuousAt_one ψ ?_⟩
-  rw [← map_one (inertiaToWeil K), ← hι.continuousAt_iff]
-  exact h.continuousAt
-
 variable {f : WeilGroup K} (hf : IsArithFrobeniusLift K (weilToAbsolute K f))
 
 include hf in
@@ -104,12 +92,14 @@ def weilGroupLift : WeilGroup K →ₜ* H where
     (weilGroupExtension K).liftOfInt (weilDegree_eq_ofAdd_one_iff.2 hf) φ.toMonoidHom h hφ
   continuous_toFun := by
     refine (continuous_iff_continuous_comp_inertiaToWeil _).2 ((map_continuous φ).congr fun σ ↦ ?_)
+    rw [← weilGroupExtension_inl]
     exact ((weilGroupExtension K).liftOfInt_inl _ φ.toMonoidHom h hφ σ).symm
 
 @[simp]
 theorem weilGroupLift_inertiaToWeil (σ : inertiaSubgroup K) :
-    weilGroupLift hf φ h hφ (inertiaToWeil K σ) = φ σ :=
-  (weilGroupExtension K).liftOfInt_inl _ φ.toMonoidHom h hφ σ
+    weilGroupLift hf φ h hφ (inertiaToWeil K σ) = φ σ := by
+  rw [← weilGroupExtension_inl]
+  exact (weilGroupExtension K).liftOfInt_inl _ φ.toMonoidHom h hφ σ
 
 @[simp]
 theorem weilGroupLift_apply_self : weilGroupLift hf φ h hφ f = h :=

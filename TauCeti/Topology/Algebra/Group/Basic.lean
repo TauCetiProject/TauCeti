@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Topology.Algebra.Group.Neighborhood
 
 /-!
 # Continuous multiplication on subgroups, closed centers, and compact conjugation
@@ -26,8 +27,13 @@ every identity neighbourhood `U`, a smaller identity neighbourhood `V` satisfies
 If the quotient `(x, y) ↦ u₁ x / u₂ y` of two maps from nonempty spaces is continuous, each map is
 continuous, being recovered from it by fixing the other variable.
 
+A homomorphism of monoids out of a group is continuous exactly when its composition with a
+homomorphism that is an open embedding is continuous.
+
 ## Main results
 
+* `MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding` and its additive version: continuity
+  of a homomorphism can be tested on an open submonoid.
 * `Subgroup.separatelyContinuousMul`: a subgroup inherits `SeparatelyContinuousMul`.
 * `Subgroup.continuousMul`: a subgroup inherits `ContinuousMul`, without continuity of inversion.
 * `SubgroupClass.isTopologicalGroup` / `AddSubgroupClass.isTopologicalAddGroup`: every
@@ -111,6 +117,18 @@ theorem IsCompact.exists_nhds_one_conj_subset {G : Type*} [Group G] [Topological
   exact interior_subset (mem_preimage.mp (hAB (mk_mem_prod (hCA hx) hy)))
 
 end
+
+/-- A homomorphism `ψ` out of a group is continuous exactly when `ψ ∘ ι` is continuous, for a
+homomorphism `ι` that is an open embedding. -/
+@[to_additive /-- A homomorphism `ψ` out of an additive group is continuous exactly when `ψ ∘ ι`
+is continuous, for a homomorphism `ι` that is an open embedding. -/]
+theorem MonoidHom.continuous_iff_continuous_comp_of_isOpenEmbedding {H G M : Type*} [MulOneClass H]
+    [TopologicalSpace H] [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MulOneClass M]
+    [TopologicalSpace M] [ContinuousMul M] (ψ : G →* M) {ι : H →* G}
+    (hι : Topology.IsOpenEmbedding ι) : Continuous ψ ↔ Continuous (ψ.comp ι) := by
+  refine ⟨fun h ↦ h.comp hι.continuous, fun h ↦ continuous_of_continuousAt_one ψ ?_⟩
+  rw [← map_one ι, ← hι.continuousAt_iff]
+  exact h.continuousAt
 
 namespace TauCeti
 
