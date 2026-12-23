@@ -156,6 +156,30 @@ theorem monTensorUnitIso_inv_hom :
     (monTensorUnitIso R).inv.hom = 𝟙 (ModuleCat.of R R) :=
   (rfl)
 
+/-- The unit of the monoid object of `A ⊗[R] B` is `r ↦ r • (1 ⊗ₜ 1)`, the unit of a tensor product
+of monoid objects. -/
+private theorem leftUnitor_inv_comp_tensorHom_one :
+    (λ_ (𝟙_ (ModuleCat.{u} R))).inv ≫
+        (η[(inverse.obj (AlgCat.of R A)).X] ⊗ₘ η[(inverse.obj (AlgCat.of R B)).X]) =
+      η[(inverse.obj (AlgCat.of R (A ⊗[R] B))).X] := by
+  refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.leftUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul, one_inverse_apply, one_inverse_apply,
+    map_one, map_one]
+  exact ((one_inverse_apply R (A ⊗[R] B) 1).trans
+    ((map_one (algebraMap R (A ⊗[R] B))).trans Algebra.TensorProduct.one_def)).symm
+
+/-- The multiplication of the monoid object of `A ⊗[R] B` is
+`(a ⊗ₜ b) ⊗ₜ (a' ⊗ₜ b') ↦ (a * a') ⊗ₜ (b * b')`, that of a tensor product of monoid objects. -/
+private theorem tensorμ_comp_tensorHom_mul :
+    tensorμ (inverse.obj (AlgCat.of R A)).X (inverse.obj (AlgCat.of R B)).X
+        (inverse.obj (AlgCat.of R A)).X (inverse.obj (AlgCat.of R B)).X ≫
+          (μ[(inverse.obj (AlgCat.of R A)).X] ⊗ₘ μ[(inverse.obj (AlgCat.of R B)).X]) =
+      μ[(inverse.obj (AlgCat.of R (A ⊗[R] B))).X] := by
+  rw [ModuleCat.MonoidalCategory.tensorμ_eq_tensorTensorTensorComm]
+  refine ModuleCat.hom_ext (TensorProduct.ext_fourfold' fun (a : A) (b : B) a' b' ↦ ?_)
+  exact (Algebra.TensorProduct.tmul_mul_tmul (R := R) a a' b b').symm
+
 /-- The monoid object of the tensor product of two `R`-algebras is the tensor product of their
 monoid objects. -/
 def monTensorObjIso :
@@ -163,21 +187,13 @@ def monTensorObjIso :
       inverse.obj (AlgCat.of R (A ⊗[R] B)) :=
   Mon.mkIso (Iso.refl (ModuleCat.of R (A ⊗[R] B)))
     (by
-      refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
-      -- The unit of a tensor product of monoid objects takes `1` to `η 1 ⊗ₜ η 1`.
-      change algebraMap R A 1 ⊗ₜ[R] algebraMap R B 1 = algebraMap R (A ⊗[R] B) 1
-      rw [map_one, map_one, map_one, Algebra.TensorProduct.one_def])
+      rw [Mon.tensorObj_one, leftUnitor_inv_comp_tensorHom_one, Iso.refl_hom]
+      exact Category.comp_id _)
     (by
-      let A₀ := (inverse.obj (AlgCat.of R A)).X
-      let B₀ := (inverse.obj (AlgCat.of R B)).X
-      let T := (inverse.obj (AlgCat.of R (A ⊗[R] B))).X
-      -- The multiplication of a tensor product of monoid objects is `tensorμ ≫ (μ ⊗ₘ μ)`.
-      have h : tensorμ A₀ B₀ A₀ B₀ ≫ (μ[A₀] ⊗ₘ μ[B₀]) = μ[T] := by
-        rw [ModuleCat.MonoidalCategory.tensorμ_eq_tensorTensorTensorComm]
-        refine ModuleCat.hom_ext (TensorProduct.ext_fourfold' fun (a : A) (b : B) a' b' ↦ ?_)
-        exact (Algebra.TensorProduct.tmul_mul_tmul (R := R) a a' b b').symm
-      refine (Category.comp_id _).trans (h.trans ?_)
-      exact ((congrArg (· ≫ μ[T]) (id_tensorHom_id T T)).trans (Category.id_comp _)).symm)
+      rw [Mon.tensorObj_mul, tensorμ_comp_tensorHom_mul, Iso.refl_hom]
+      -- Only composites with identities remain.
+      exact (Category.comp_id _).trans (by rw [id_tensorHom_id, Category.id_comp] :
+        (𝟙 _ ⊗ₘ 𝟙 _) ≫ μ[(inverse.obj (AlgCat.of R (A ⊗[R] B))).X] = _).symm)
 
 /-- On underlying modules `monTensorObjIso` is the identity of `A ⊗[R] B`. -/
 @[simp]

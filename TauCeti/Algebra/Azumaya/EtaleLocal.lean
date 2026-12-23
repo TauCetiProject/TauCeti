@@ -61,8 +61,7 @@ theorem exists_etale_algEquiv_matrix [IsAzumaya R A] (p : PrimeSpectrum R) :
     ((TauCeti.Brauer.isAzumaya_iff_positive_fibres_mulLeftRight R A).mp ‹_›).1 p
   refine ⟨d, Nat.pos_of_ne_zero fun h ↦ ?_, exists_etale_algEquiv_matrix_of_rankAtStalk_eq
     ((Module.rankAtStalk_eq p).trans hd)⟩
-  rw [hd, h] at hpos
-  exact absurd hpos (lt_irrefl 0)
+  simp [hd, h] at hpos
 
 /-- **Azumaya algebras are the étale-local matrix algebras.** An `R`-algebra `A` is Azumaya if and
 only if every prime of `R` lies in the image of `Spec B` for an étale `R`-algebra `B` over which `A`

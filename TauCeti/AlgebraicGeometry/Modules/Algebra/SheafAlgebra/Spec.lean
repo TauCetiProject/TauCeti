@@ -78,8 +78,7 @@ theorem tildeFunctor_map_hom_hom {A B : AlgCat.{u} R} (f : A ⟶ B) :
 /-- The monoid object underlying `A~` is the image of the monoid object `A` under the monoidal
 functor `M ↦ M~`. -/
 def tildeFunctorCompιIso :
-    tildeFunctor R ⋙ ObjectProperty.ι _ ≅
-      (ModuleCat.monModuleEquivalenceAlgebra (R := R)).inverse ⋙ (tilde.functor R).mapMon :=
+    tildeFunctor R ⋙ ObjectProperty.ι _ ≅ inverse ⋙ (tilde.functor R).mapMon :=
   ObjectProperty.liftCompιIso _ _ _
 
 @[simp]
@@ -263,13 +262,11 @@ theorem pullbackOfAlgebraIso_hom_hom_hom :
             (ModuleCat.of R A) ≫
           (tilde.functor (.of S)).map
               (ModuleCat.extendScalarsAlgebraMapIso (S := S) (ModuleCat.of R A)).hom ≫
-            eqToHom (ofAlgebra_obj_X S (S ⊗[R] A)).symm :=
-  (pullbackTildeFunctorObjIso_hom_hom_hom _ _ _ _).trans
-    (congrArg (fun t ↦ eqToHom ((pullback_obj_X _ _).trans (congrArg _ (ofAlgebra_obj_X R A))) ≫
-      (tildeFunctorCompPullbackIso (CommRingCat.ofHom (algebraMap R S))).hom.app
-        (ModuleCat.of R A) ≫ (tilde.functor (.of S)).map t ≫
-          eqToHom (ofAlgebra_obj_X S (S ⊗[R] A)).symm)
-      (AlgCat.extendScalarsMapMonIso_hom_hom R A S))
+            eqToHom (ofAlgebra_obj_X S (S ⊗[R] A)).symm := by
+  rw [pullbackOfAlgebraIso, pullbackTildeFunctorObjIso_hom_hom_hom,
+    AlgCat.extendScalarsMapMonIso_hom_hom]
+  -- `ofAlgebra` is the value of `tildeFunctor` at the bundled algebra by definition.
+  rfl
 
 variable {R A} {B : Type u} [Ring B] [Algebra R B]
 

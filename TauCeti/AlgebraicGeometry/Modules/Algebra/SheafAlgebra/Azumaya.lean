@@ -31,6 +31,7 @@ are the sheaves of algebras associated with the Azumaya algebras over `R`, in th
 
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.IsAzumaya`: the definition, with the pointwise form
   `TauCeti.AlgebraicGeometry.SheafAlgebra.isAzumaya_iff_forall_exists_etale`.
+* `TauCeti.AlgebraicGeometry.SheafAlgebra.IsAzumaya.tensorUnit`: the scalar algebra is Azumaya.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.IsAzumaya.pullback`,
   `TauCeti.AlgebraicGeometry.SheafAlgebra.IsAzumaya.tensorObj`,
   `TauCeti.AlgebraicGeometry.SheafAlgebra.IsAzumaya.opposite`: stability properties.
@@ -117,8 +118,8 @@ theorem matrix (X : Scheme.{u}) (n : Type) [Fintype n] [DecidableEq n] [Nonempty
       ⟨pullbackMatrixIso n (𝟙 X) ≪≫ matrixReindexIso X (Fintype.equivFin n)⟩⟩
 
 /-- The scalar algebra `𝒪_X` is Azumaya. -/
-theorem unit (X : Scheme.{u}) : (SheafAlgebra.unit X).IsAzumaya :=
-  (matrix X Unit).of_iso (matrixUniqueIso X Unit ≪≫ unitIsoTensorUnit.symm)
+theorem tensorUnit (X : Scheme.{u}) : (𝟙_ (SheafAlgebra X)).IsAzumaya :=
+  (matrix X Unit).of_iso (matrixUniqueIso X Unit)
 
 /-- **The tensor product of two Azumaya sheaves of algebras is Azumaya.** -/
 theorem tensorObj (hA : A.IsAzumaya) (hB : B.IsAzumaya) : (A ⊗ B).IsAzumaya := by

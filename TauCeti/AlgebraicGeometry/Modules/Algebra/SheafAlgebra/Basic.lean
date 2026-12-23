@@ -44,7 +44,6 @@ monoidal comparisons of module pullback.
 * `TauCeti.AlgebraicGeometry.SheafAlgebra.pullback`: pullback along a morphism of schemes, with
   `pullbackId` and `pullbackComp`, given on underlying modules by Mathlib's
   `Scheme.Modules.pullbackId` and `Scheme.Modules.pullbackComp`.
-* `TauCeti.AlgebraicGeometry.SheafAlgebra.unit`: the scalar algebra `𝒪_X`.
 
 ## References
 
@@ -97,35 +96,6 @@ theorem eqToHom_hom_hom {A B : SheafAlgebra X} (h : A = B) :
     (eqToHom h).hom.hom = eqToHom (congrArg (fun C : SheafAlgebra X ↦ C.obj.X) h) := by
   subst h
   rfl
-
-variable (X) in
-/-- The scalar algebra `𝒪_X`: the tensor unit of `X.Modules` with its trivial monoid
-structure. -/
-def unit : SheafAlgebra X := ⟨Mon.trivial X.Modules, isQuasicoherent_unit X⟩
-
-variable (X) in
-/-- The monoid object underlying the scalar algebra is the trivial one. -/
-lemma unit_obj : (unit X).obj = Mon.trivial X.Modules :=
-  (rfl)
-
-@[simp]
-lemma unit_obj_X : (unit X).obj.X = 𝟙_ X.Modules :=
-  (rfl)
-
-/-- The unit of the scalar algebra `𝒪_X` is the identity, transported along `unit_obj_X`. -/
-@[simp]
-lemma unit_obj_one : η[(unit X).obj.X] = eqToHom (unit_obj_X (X := X)).symm :=
-  (rfl)
-
-/-- The multiplication of the scalar algebra `𝒪_X` is the left unitor, transported along
-`unit_obj_X`. -/
-@[simp]
-lemma unit_obj_mul : μ[(unit X).obj.X] =
-    (eqToHom unit_obj_X ⊗ₘ eqToHom unit_obj_X) ≫ (λ_ (𝟙_ X.Modules)).hom ≫
-      eqToHom (unit_obj_X (X := X)).symm :=
-  -- The transports are identities here, where `unit` unfolds.
-  (by simp : (𝟙 (𝟙_ X.Modules) ⊗ₘ 𝟙 (𝟙_ X.Modules)) ≫ (λ_ (𝟙_ X.Modules)).hom ≫ 𝟙 _ =
-    (λ_ (𝟙_ X.Modules)).hom).symm
 
 variable (X) in
 /-- Commutative quasi-coherent algebras are quasi-coherent sheaves of algebras. -/
