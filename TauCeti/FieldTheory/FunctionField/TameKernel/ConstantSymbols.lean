@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -150,7 +151,8 @@ private theorem constantEntryHom_tmul (h : Additive Kˣ) (c : Additive kˣ) :
 private theorem exists_constantEntryHom_eq {x : MilnorK.degree K 2}
     (hx : x ∈ constantEntrySymbols k K) : ∃ y, constantEntryHom (k := k) y = x := by
   have h : constantEntrySymbols k K ≤ (constantEntryHom (k := k)).toAddMonoidHom.range :=
-    constantEntrySymbols_le_iff.2 fun h c ↦ ⟨.ofMul h ⊗ₜ .ofMul c, constantEntryHom_tmul _ _⟩
+    constantEntrySymbols_le_iff.2 fun h c ↦ AddMonoidHom.mem_range.2
+      ⟨.ofMul h ⊗ₜ .ofMul c, by simp [constantEntryHom_tmul]⟩
   exact AddMonoidHom.mem_range.1 (h hx)
 
 /-- The tame symbol of `∑ {h_i, c_i}` at `P` is the inverse of the coefficient at `P` of
@@ -204,7 +206,9 @@ theorem exists_isOfFinAddOrder_sub_of_mem_tameKernel_of_mem_constantEntrySymbols
     | tmul h c =>
       obtain ⟨h, hh⟩ := h
       obtain ⟨c', hc'⟩ := Divisor.exists_units_algebraMap_mul_of_principal_eq hK hex
-        (y := h.toMul) (z := 1) (by rwa [Divisor.principal_one, ← Divisor.principalHom_apply])
+        (y := h.toMul) (z := 1) (by
+          rwa [LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap, Divisor.principalHom_apply,
+            ← Divisor.principal_one hK] at hh)
       refine ⟨toK2 (Finsupp.single (c', c.toMul) 1), ?_⟩
       have hu : Units.map (algebraMap k K : k →* K) c' = h.toMul :=
         Units.ext (by simpa using hc'.symm)
@@ -218,7 +222,7 @@ theorem exists_isOfFinAddOrder_sub_of_mem_tameKernel_of_mem_constantEntrySymbols
   refine ⟨y, ?_⟩
   rw [hy, map_add, add_sub_cancel_left]
   exact constantEntryHom.toAddMonoidHom.isOfFinAddOrder
-    ((AddCommGroup.mem_torsion _).1 (by rwa [← Submodule.torsion_int]))
+    ((AddCommGroup.mem_torsion _).1 (by rwa [← Submodule.torsion_int, Submodule.mem_toAddSubgroup]))
 
 end ConstantEntry
 
@@ -323,15 +327,14 @@ noncomputable def tameCorrectedClass :
 theorem tameCorrectedClass_eq_mk {x : tameCorrectable k K} {y : tameKernel k K}
     (h : (x : MilnorK.degree K 2) - y ∈ constantEntrySymbols k K) :
     tameCorrectedClass hK hex x = y := by
-  have hy : QuotientAddGroup.quotientInfEquivSumNormalQuotient (tameKernel k K)
-      (constantEntrySymbols k K) (QuotientAddGroup.mk y) =
-        QuotientAddGroup.mk (AddSubgroup.inclusion le_sup_left y) :=
-    rfl -- Mathlib has no lemma for the value of this isomorphism
-  rw [tameCorrectedClass, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
-    AddMonoidHom.comp_apply, QuotientAddGroup.mk'_apply, AddEquiv.coe_toAddMonoidHom,
-    (AddEquiv.symm_apply_eq _).2 ((QuotientAddGroup.eq_iff_sub_mem.2 ?_).trans hy.symm),
-    QuotientAddGroup.lift_mk, QuotientAddGroup.mk'_apply]
-  rwa [AddSubgroup.mem_addSubgroupOf]
+  have hxy : (QuotientAddGroup.quotientInfEquivSumNormalQuotient (tameKernel k K)
+      (constantEntrySymbols k K)).symm
+        (QuotientAddGroup.mk (AddSubgroup.inclusion (by rw [tameCorrectable]) x)) =
+          QuotientAddGroup.mk y := by
+    rw [AddEquiv.symm_apply_eq, QuotientAddGroup.quotientInfEquivSumNormalQuotient_apply_mk,
+      QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_addSubgroupOf]
+    simpa using h
+  simp [tameCorrectedClass, hxy]
 
 /-- The corrected class of an unramified class is its own class. -/
 @[simp]
