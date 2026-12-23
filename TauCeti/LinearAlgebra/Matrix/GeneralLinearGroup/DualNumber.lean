@@ -27,6 +27,7 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
 
 ## Main results
 
+* `TauCeti.dualNumberMatrix_eq_zero_iff`: `P + εQ = 0` exactly when `P = 0` and `Q = 0`.
 * `TauCeti.firstOrderMatrix_mul`: the multiplication rule for the matrices `(1 + εQ) P`.
 * `TauCeti.eq_firstOrderMatrix`: every invertible matrix over `A[ε]` is of the form `(1 + εQ) P`.
 * `TauCeti.mem_glDualNumberKernel_iff`: the kernel of the reduction consists of the `1 + εY`.
@@ -78,6 +79,19 @@ theorem snd_dualNumberMatrix_apply (P Q : Matrix n n A) (i j : n) :
   simp only [dualNumberMatrix, dualNumberEquiv_symm_apply, snd_add, snd_inl,
     snd_inr, zero_add]
   exact snd_mk _ _
+
+/-- The dual-number matrix `P + εQ` is zero exactly when `P` and `Q` are. -/
+@[simp]
+theorem dualNumberMatrix_eq_zero_iff (P Q : Matrix n n A) :
+    dualNumberMatrix P Q = 0 ↔ P = 0 ∧ Q = 0 := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hP, hQ⟩ ↦ ?_⟩
+  · ext i j
+    simpa using congrArg fst (congrFun₂ h i j)
+  · ext i j
+    simpa using congrArg snd (congrFun₂ h i j)
+  · ext i j : 2
+    · simp [hP]
+    · simp [hQ]
 
 theorem dualNumberMatrix_mul (P Q P' Q' : Matrix n n A) :
     dualNumberMatrix P Q * dualNumberMatrix P' Q' =
