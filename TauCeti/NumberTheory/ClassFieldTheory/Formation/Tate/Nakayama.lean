@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Formation.Tate.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.ClassFormation
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.TateNakayama
 public import Mathlib.RingTheory.Flat.Basic
@@ -31,7 +30,7 @@ fundamental class of the layer without a change of sign.
 
 ## Main declarations
 
-* `ClassFormation.cupTensorFundamentalClass_bijective_of_lTensor_injective`: the bijectivity of
+* `ClassFormation.cup_fundamentalClass_bijective_of_lTensor_injective`: the bijectivity of
   cup product with the fundamental class under the tensor injectivity hypothesis.
 * `ClassFormation.tateNakayamaIso`: the Tate–Nakayama equivalence for flat integral coefficients.
 * `ClassFormation.tateNakayamaIso_naturality`: compatibility with maps of the coefficient
@@ -54,28 +53,11 @@ namespace TauCeti.ClassFieldTheory.ClassFormation
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [TotallyDisconnectedSpace G] {F : Formation G}
 
-/-- Restriction of the fundamental class generates `H²` of every subgroup of the layer's Galois
-group, with coefficients in the restricted representation. -/
-theorem fundamentalClass_res_generates (cf : ClassFormation F) (L : NormalLayer G)
-    (H : Subgroup L.Gal) (x : groupCohomology (Rep.res H.subtype (L.rep F)) 2) :
-    ∃ m : ℤ, m • groupCohomology.map H.subtype (𝟙 (Rep.res H.subtype (L.rep F))) 2
-      (cf.fundamentalClass L) = x := by
-  let e := L.subgroupLayerHIso F H 2
-  obtain ⟨m, hm⟩ := cf.fundamentalClass_restrict_generates L H (e.inv x)
-  refine ⟨m, ?_⟩
-  have hr := ConcreteCategory.congr_hom (L.cohomologyRes_comp_subgroupLayerHIso_hom F H 2)
-    (cf.fundamentalClass L)
-  calc
-    _ = m • e.hom ((L.subgroupRestriction H).cohomologyRes F 2 (cf.fundamentalClass L)) :=
-      congrArg (m • ·) hr.symm
-    _ = e.hom (e.inv x) := by rw [← map_zsmul, ← hm]
-    _ = x := e.inv_hom_id_apply x
-
 /-- **Tate–Nakayama for a class formation:** cup product with the fundamental class is bijective
 in every degree for a representation `M` such that `Tor₁^ℤ(M, C) = 0`. The latter condition is
 expressed by the injectivity of `f.lTensor M.V` for every short exact sequence ending in the
 coefficient module `C` of the layer. -/
-theorem cupTensorFundamentalClass_bijective_of_lTensor_injective (cf : ClassFormation F)
+theorem cup_fundamentalClass_bijective_of_lTensor_injective (cf : ClassFormation F)
     (L : NormalLayer G) (M : Rep ℤ L.Gal)
     (hM : ∀ {X Y : Type} [AddCommGroup X] [Module ℤ X] [AddCommGroup Y] [Module ℤ Y]
       (f : X →ₗ[ℤ] Y) (g : Y →ₗ[ℤ] (L.rep F).V), Function.Injective f → Function.Exact f g →
@@ -87,13 +69,18 @@ theorem cupTensorFundamentalClass_bijective_of_lTensor_injective (cf : ClassForm
   apply TateCohomology.cup_bijective_of_forall_isPGroup_of_lTensor_injective
     M (L.rep F) (cf.fundamentalClass L) _ _ _ hM
   · intro p _ H _
+    rw [← L.range_galHom_subgroupRestriction H]
     have := cf.h1_subgroupLayer L H
-    exact (ModuleCat.isZero_of_subsingleton _).of_iso (L.subgroupLayerHIso F H 1).symm
+    exact (ModuleCat.isZero_of_subsingleton _).of_iso
+      ((L.subgroupRestriction H).cohomologyRangeIso F 1).symm
   · intro p _ H _ x
     exact cf.fundamentalClass_res_generates L H x
   · intro p _ H _
-    exact (Nat.card_congr (L.subgroupLayerHIso F H 2).toLinearEquiv.toEquiv.symm).trans
-      (cf.card_H2_subgroupLayer L H)
+    rw [← L.range_galHom_subgroupRestriction H]
+    refine (Nat.card_congr
+      ((L.subgroupRestriction H).cohomologyRangeIso F 2).toLinearEquiv.toEquiv.symm).trans ?_
+    rw [L.range_galHom_subgroupRestriction H]
+    exact cf.card_H2_subgroupLayer L H
 
 /-- **Tate–Nakayama isomorphism:** for a flat integral representation of the Galois group of a
 finite normal layer, cup product with the fundamental class identifies Tate cohomology in degree
@@ -105,7 +92,7 @@ def tateNakayamaIso (cf : ClassFormation F) (L : NormalLayer G) (M : Rep ℤ L.G
   LinearEquiv.ofBijective
     ((LinearMap.applyₗ (R := ℤ) ((L.tateHIsoH F 2).inv (cf.fundamentalClass L))).comp
       (TateCohomology.cup M (L.rep F) r 2 (r + 2) rfl))
-    (cf.cupTensorFundamentalClass_bijective_of_lTensor_injective L M
+    (cf.cup_fundamentalClass_bijective_of_lTensor_injective L M
       (fun f _ hf _ _ ↦ Module.Flat.lTensor_preserves_injective_linearMap f hf) r)
 
 /-- The Tate–Nakayama isomorphism acts by cup product with the fundamental class. -/
