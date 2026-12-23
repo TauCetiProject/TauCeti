@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Map
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basic
-import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Removing zero vertices and arrows from a quiver presentation
@@ -44,62 +44,37 @@ instance : Quiver.{v} (SurvivingQuiver I) where
   obj i := Subtype.val i
   map a := Subtype.val a
 
-/-- View a path of the smaller quiver as a path of the original quiver. -/
-@[expose] def forget (p : Quiver.TotalPath (SurvivingQuiver I)) : Quiver.TotalPath Q :=
-  ⟨Subtype.val p.1, Subtype.val p.2.1, (inclusion I).mapPath p.2.2⟩
+/-- The inclusion is injective on outgoing arrows, including their targets. -/
+theorem star_injective (i : SurvivingQuiver I) : Function.Injective ((inclusion I).star i) :=
+  Function.Injective.sigma_map (β₁ := fun j : SurvivingQuiver I => i ⟶ j)
+    (β₂ := fun j : Q => Subtype.val i ⟶ j) (f₁ := Subtype.val) (f₂ := fun _ => Subtype.val)
+    Subtype.val_injective fun _ => Subtype.val_injective
 
-private theorem mapPath_injective {i j : SurvivingQuiver I} (p : _root_.Quiver.Path i j) :
-    ∀ q : _root_.Quiver.Path i j, (inclusion I).mapPath p = (inclusion I).mapPath q → p = q := by
-  induction p with
-  | nil =>
-    intro q h
-    cases q with
-    | nil => rfl
-    | cons => cases h
-  | @cons j l p a ih =>
-    intro q h
-    cases q with
-    | nil => cases h
-    | @cons j' _ q b =>
-      rw [Prefunctor.mapPath_cons, Prefunctor.mapPath_cons] at h
-      obtain ⟨he, hp, ha⟩ := _root_.Quiver.Path.cons.inj h
-      have hj : j = j' := Subtype.ext he
-      subst j'
-      rw [ih q (eq_of_heq hp), show a = b from Subtype.ext (eq_of_heq ha)]
-
-/-- Forgetting survival proofs never identifies two paths. -/
-theorem forget_injective : Function.Injective (forget I) := by
-  rintro ⟨i, j, p⟩ ⟨i', j', q⟩ h
-  have hi : i = i' := Subtype.ext (congrArg Sigma.fst h)
-  have hj : j = j' := Subtype.ext (congrArg (fun x => x.2.1) h)
-  subst i' j'
-  have he := eq_of_heq (Sigma.mk.inj h).2
-  exact congrArg (fun t => (⟨i, j, t⟩ : Quiver.TotalPath (SurvivingQuiver I)))
-    (mapPath_injective I p q (eq_of_heq (Sigma.mk.inj he).2))
+/-- The inclusion is injective on incoming arrows, including their sources. -/
+theorem costar_injective (i : SurvivingQuiver I) : Function.Injective ((inclusion I).costar i) :=
+  Function.Injective.sigma_map (β₁ := fun j : SurvivingQuiver I => j ⟶ i)
+    (β₂ := fun j : Q => j ⟶ Subtype.val i) (f₁ := Subtype.val) (f₂ := fun _ => Subtype.val)
+    Subtype.val_injective fun _ => Subtype.val_injective
 
 /-- The linear inclusion on path bases. -/
 noncomputable def push : pathAlgebra k (SurvivingQuiver I) →ₗ[k] pathAlgebra k Q :=
-  liftLinear k (fun p => ofPath (forget I p))
+  liftLinear k (fun p => ofPath ((inclusion I).mapTotalPath p))
 
 @[simp]
 theorem push_ofPath (p : Quiver.TotalPath (SurvivingQuiver I)) :
-    push I (ofPath p) = ofPath (forget I p) :=
+    push I (ofPath p) = ofPath ((inclusion I).mapTotalPath p) :=
   liftLinear_ofPath k _ p
 
 /-- Concatenation and zero products of noncomposable paths are preserved. -/
 theorem push_mul (x y : pathAlgebra k (SurvivingQuiver I)) :
-    push I (x * y) = push I x * push I y := by
-  refine liftLinear_mul k (fun p => ofPath (forget I p)) ?_ ?_ x y
-  · intro a b c p q
-    simp only [forget, Prefunctor.mapPath_comp]
-    exact ofPath_mul_ofPath_of_comp _ _
-  · intro p q h
-    exact ofPath_mul_ofPath_of_not_composable fun e => h (Subtype.ext e)
+    push I (x * y) = push I x * push I y :=
+  liftLinear_mul k (fun p => ofPath ((inclusion I).mapTotalPath p))
+    (mapAlgHom_hcomp k (inclusion I)) (mapAlgHom_hzero k (inclusion I) Subtype.val_injective) x y
 
 /-- The coefficient of an included path is unchanged. -/
 theorem repr_push (x : pathAlgebra k (SurvivingQuiver I))
     (p : Quiver.TotalPath (SurvivingQuiver I)) :
-    (pathAlgebraBasis k Q).repr (push I x) (forget I p) =
+    (pathAlgebraBasis k Q).repr (push I x) ((inclusion I).mapTotalPath p) =
       (pathAlgebraBasis k (SurvivingQuiver I)).repr x p := by
   classical
   induction x using PathAlgebra.induction_linear with
@@ -108,27 +83,30 @@ theorem repr_push (x : pathAlgebra k (SurvivingQuiver I))
   | single q c =>
     simp only [push, liftLinear_single, ← single_eq_smul_ofPath, pathAlgebraBasis_repr_single,
       pathAlgebraBasis_repr_single, Finsupp.single_apply, Finsupp.single_apply,
-      (forget_injective I).eq_iff]
+      ((inclusion I).mapTotalPath_injective Subtype.val_injective (star_injective I)).eq_iff]
 
 variable [I.IsTwoSided]
 
 private theorem lift_path {i j : Q} (p : _root_.Quiver.Path i j)
     (hp : (ofPath ⟨i, j, p⟩ : pathAlgebra k Q) ∉ I) :
-    ∃ q, forget I q = ⟨i, j, p⟩ := by
+    ∃ q, (inclusion I).mapTotalPath q = ⟨i, j, p⟩ := by
   induction p with
   | nil =>
     rw [← vertexIdempotent_eq_ofPath] at hp
-    exact ⟨⟨⟨i, hp⟩, ⟨i, hp⟩, .nil⟩, rfl⟩
+    exact ⟨⟨⟨i, hp⟩, ⟨i, hp⟩, .nil⟩, (inclusion I).mapTotalPath_mk _⟩
   | @cons j l p a ih =>
     rw [← ofArrow_mul_ofPath] at hp
     have ha : (ofArrow a : pathAlgebra k Q) ∉ I := fun h => hp (I.mul_mem_right _ h)
     have hl : vertexIdempotent k l ∉ I := fun h =>
       ha (by simpa only [vertexIdempotent_mul_ofArrow_self] using I.mul_mem_right (ofArrow a) h)
-    obtain ⟨⟨⟨s, hs⟩, ⟨t, ht⟩, q⟩, he⟩ := ih (fun h => hp (I.mul_mem_left _ h))
+    obtain ⟨⟨s, t, q⟩, he⟩ := ih (fun h => hp (I.mul_mem_left _ h))
+    rw [Prefunctor.mapTotalPath_mk] at he
+    obtain ⟨s, hs⟩ := s
+    obtain ⟨t, ht⟩ := t
     -- Expose both indices so that elimination also transports the last arrow.
     change (⟨s, t, (inclusion I).mapPath q⟩ : Quiver.TotalPath Q) = _ at he
     cases he
-    exact ⟨⟨⟨i, hs⟩, ⟨l, hl⟩, q.cons ⟨a, ha⟩⟩, rfl⟩
+    exact ⟨⟨⟨i, hs⟩, ⟨l, hl⟩, q.cons ⟨a, ha⟩⟩, (inclusion I).mapTotalPath_mk _⟩
 
 private theorem surjective_push :
     Function.Surjective ((Ideal.Quotient.mkₐ k I).toLinearMap.comp (push I)) := by
@@ -174,7 +152,7 @@ theorem presentation_surjective : Function.Surjective (presentation I) :=
 
 @[simp]
 theorem presentation_ofPath (p : Quiver.TotalPath (SurvivingQuiver I)) :
-    presentation I (ofPath p) = Ideal.Quotient.mk I (ofPath (forget I p)) :=
+    presentation I (ofPath p) = Ideal.Quotient.mk I (ofPath ((inclusion I).mapTotalPath p)) :=
   congrArg (Ideal.Quotient.mk I) (push_ofPath I p)
 
 /-- Relations on the surviving quiver, pulled back from the original presentation. -/
@@ -192,7 +170,7 @@ theorem mem_ideal {x : pathAlgebra k (SurvivingQuiver I)} :
 
 @[simp]
 theorem ofPath_mem_ideal {p : Quiver.TotalPath (SurvivingQuiver I)} :
-    ofPath p ∈ ideal I ↔ ofPath (forget I p) ∈ I := by
+    ofPath p ∈ ideal I ↔ ofPath ((inclusion I).mapTotalPath p) ∈ I := by
   rw [mem_ideal, push_ofPath]
 
 /-- Removing zero generators leaves the presented algebra unchanged. -/

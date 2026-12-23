@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Quiver.Covering
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Grading
 
@@ -89,6 +90,11 @@ theorem length_mapTotalPath (φ : Q ⥤q R) (x : TauCeti.Quiver.TotalPath Q) :
     (φ.mapTotalPath x).2.2.length = x.2.2.length :=
   φ.length_mapPath x.2.2
 
+/-- Injectivity on vertices and on each outgoing star gives injectivity on indexed paths. -/
+theorem mapTotalPath_injective (φ : Q ⥤q R) (hv : Function.Injective φ.obj)
+    (hs : ∀ i, Function.Injective (φ.star i)) : Function.Injective φ.mapTotalPath :=
+  hv.sigma_map (f₂ := φ.pathStar) (φ.pathStar_injective hs)
+
 /-- The identity prefunctor leaves an indexed path unchanged. -/
 @[simp]
 theorem mapTotalPath_id (x : TauCeti.Quiver.TotalPath Q) :
@@ -123,7 +129,7 @@ variable (k : Type w) [CommSemiring k] [Finite Q] [Finite R] [Finite S]
 omit [Finite Q] [Finite R] in
 /-- Pushing paths along a prefunctor turns concatenation into concatenation. This is the `hcomp`
 hypothesis of `TauCeti.PathAlgebra.liftAlgHom` for `TauCeti.PathAlgebra.mapAlgHom`. -/
-private theorem mapAlgHom_hcomp (φ : Q ⥤q R) {a b c : Q} (p : Quiver.Path a b)
+theorem mapAlgHom_hcomp (φ : Q ⥤q R) {a b c : Q} (p : Quiver.Path a b)
     (q : Quiver.Path c a) :
     (ofPath (mapTotalPath φ ⟨a, b, p⟩) : pathAlgebra k R) * ofPath (mapTotalPath φ ⟨c, a, q⟩) =
       ofPath (mapTotalPath φ ⟨c, b, q.comp p⟩) := by
@@ -134,7 +140,7 @@ omit [Finite Q] in
 /-- Paths that do not meet stay apart after being pushed along a prefunctor injective on vertices.
 This is the `hzero` hypothesis of `TauCeti.PathAlgebra.liftAlgHom` for
 `TauCeti.PathAlgebra.mapAlgHom`. -/
-private theorem mapAlgHom_hzero (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
+theorem mapAlgHom_hzero (φ : Q ⥤q R) (hφ : Function.Injective φ.obj)
     {x y : Quiver.TotalPath Q} (h : y.2.1 ≠ x.1) :
     (ofPath (mapTotalPath φ x) : pathAlgebra k R) * ofPath (mapTotalPath φ y) = 0 :=
   ofPath_mul_ofPath_of_not_composable fun hc ↦ h (hφ (by

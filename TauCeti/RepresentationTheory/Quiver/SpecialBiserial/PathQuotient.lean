@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Deletion
-import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.RingTheory.Ideal.Quotient.DoubleQuot
 import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
@@ -15,9 +15,7 @@ import TauCeti.RingTheory.TwoSidedIdeal.Operations
 Adding zero relations to a string presentation preserves monomiality and can only
 remove continuations. It may kill vertices and arrows. Deleting these restores
 admissibility and presents the quotient by the classes of the prescribed paths.
-The comparison uses the factor map as in the binomial socle reduction. The path
-algebra need not be commutative, so the commutative third isomorphism theorem
-for algebras does not apply.
+The comparison uses the third isomorphism theorem for noncommutative algebras.
 -/
 
 public section
@@ -64,34 +62,17 @@ theorem le_comap_pathClassIdeal :
   rw [comap_pathClassIdeal]
   exact le_sup_left
 
-/-- The canonical projection kills exactly the ideal of path classes. -/
-theorem ker_factorₐ_pathClassIdeal :
-    RingHom.ker (Ideal.Quotient.factorₐ k (le_comap_pathClassIdeal I S) :
-      pathAlgebra k Q ⧸ I →+*
-        pathAlgebra k Q ⧸ (pathClassIdeal I S).comap (Ideal.Quotient.mk I)) =
-      pathClassIdeal I S := by
-  rw [Ideal.Quotient.coe_factorₐ, Ideal.Quotient.factor_ker,
-    Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective]
-
 /-- Adding path relations agrees with killing their classes in the quotient. -/
 noncomputable def pathClassQuotientEquiv :
     ((pathAlgebra k Q ⧸ I) ⧸ pathClassIdeal I S) ≃ₐ[k]
       pathAlgebra k Q ⧸ (pathClassIdeal I S).comap (Ideal.Quotient.mk I) :=
-  (Ideal.quotientEquivAlgOfEq k (ker_factorₐ_pathClassIdeal I S).symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective
-      (f := Ideal.Quotient.factorₐ k (le_comap_pathClassIdeal I S)) (by
-        rw [← AlgHom.coe_toRingHom, Ideal.Quotient.coe_factorₐ]
-        exact Ideal.Quotient.factor_surjective (le_comap_pathClassIdeal I S)))
+  DoubleQuot.quotQuotEquivQuotComapₐ k I (pathClassIdeal I S)
 
 @[simp]
 theorem pathClassQuotientEquiv_mk (x : pathAlgebra k Q) :
     pathClassQuotientEquiv I S (Ideal.Quotient.mk _ (Ideal.Quotient.mk I x)) =
-      Ideal.Quotient.mk ((pathClassIdeal I S).comap (Ideal.Quotient.mk I)) x := by
-  rw [pathClassQuotientEquiv, AlgEquiv.trans_apply,
-    Ideal.quotientEquivAlgOfEq_mk k (ker_factorₐ_pathClassIdeal I S).symm,
-    Ideal.quotientKerAlgEquivOfSurjective_mk
-      (f := Ideal.Quotient.factorₐ k (le_comap_pathClassIdeal I S)),
-    Ideal.Quotient.factorₐ_apply_mk]
+      Ideal.Quotient.mk ((pathClassIdeal I S).comap (Ideal.Quotient.mk I)) x :=
+  DoubleQuot.quotQuotEquivQuotComapₐ_mk k I (pathClassIdeal I S) x
 
 /-- The quotient by path classes has a presentation on the quiver of surviving generators. -/
 noncomputable def pathQuotientEquiv :

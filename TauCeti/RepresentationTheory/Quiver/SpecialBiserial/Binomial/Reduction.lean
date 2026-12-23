@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Binomial.Socle
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Binomial.StringQuotient
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.RingTheory.Ideal.Quotient.DoubleQuot
 
 /-!
 # Reduction to a string algebra
@@ -83,20 +84,15 @@ theorem ker_factorₐ_stringIdeal :
 noncomputable def stringQuotientEquiv :
     ((pathAlgebra k Q ⧸ I) ⧸ h.hasUniqueContinuation.binomialSocleIdeal) ≃ₐ[k]
       pathAlgebra k Q ⧸ stringIdeal I :=
-  (Ideal.quotientEquivAlgOfEq k h.ker_factorₐ_stringIdeal.symm).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (f := Ideal.Quotient.factorₐ k h.le_stringIdeal)
-      (by
-        rw [← AlgHom.coe_toRingHom, Ideal.Quotient.coe_factorₐ]
-        exact Ideal.Quotient.factor_surjective h.le_stringIdeal))
+  (DoubleQuot.quotQuotEquivQuotComapₐ k I h.hasUniqueContinuation.binomialSocleIdeal).trans
+    (Ideal.quotientEquivAlgOfEq k h.comap_binomialSocleIdeal)
 
 @[simp]
 theorem stringQuotientEquiv_mk (x : pathAlgebra k Q) :
     h.stringQuotientEquiv (Ideal.Quotient.mk _ (Ideal.Quotient.mk I x)) =
       Ideal.Quotient.mk (stringIdeal I) x := by
   rw [stringQuotientEquiv, AlgEquiv.trans_apply,
-    Ideal.quotientEquivAlgOfEq_mk k h.ker_factorₐ_stringIdeal.symm,
-    Ideal.quotientKerAlgEquivOfSurjective_mk (f := Ideal.Quotient.factorₐ k h.le_stringIdeal),
-    Ideal.Quotient.factorₐ_apply_mk]
+    DoubleQuot.quotQuotEquivQuotComapₐ_mk, Ideal.quotientEquivAlgOfEq_mk]
 
 @[simp]
 theorem stringQuotientEquiv_symm_mk (x : pathAlgebra k Q) :
