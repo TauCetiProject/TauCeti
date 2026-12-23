@@ -630,10 +630,8 @@ lemma supportedModuleHPresheaf_map_supportedModuleHδ (hZS : Z ≤ S) {W' W : Op
         rfl
       comm₂₃ := (Closeds.supportedFreeModuleSheafFunctorMap R hZS).naturality (homOfLE h) }
   simp only [supportedModuleHPresheaf_map_apply, supportedModuleHδ_apply, Quiver.Hom.unop_op]
-  rw [← Ext.comp_assoc _ _ _ (zero_add 1) hn (by omega),
-    ← (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W').extClass_naturality
-      (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W) φ,
-    Ext.comp_assoc_of_second_deg_zero]
+  exact (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W').mk₀_τ₃_comp_extClass_comp
+    (Closeds.supportedFreeModuleSheafSequence_shortExact R hZS W) φ hn x
 
 /-- The connecting maps of the long exact sequences of supports for `Z ≤ S` and for `Z' ≤ S`,
 where `Z ≤ Z'`, commute with enlarging the support from `Z` to `Z'` and restricting from `W ∖ Z`
@@ -662,12 +660,9 @@ lemma supportedModuleHPresheafMap_app_supportedModuleHδ {Z' : Closeds X} (hZZ' 
           Closeds.supportedFreeModuleSheafFunctorMap_comp] }
   simp only [supportedModuleHPresheafMap_app_apply, supportedModuleHPresheaf_map_apply,
     supportedModuleHδ_apply]
-  rw [← Ext.comp_assoc _ _ _ (zero_add 1) hn (by omega),
-    ← (Closeds.supportedFreeModuleSheafSequence_shortExact R hZ'S W).extClass_naturality
-      (Closeds.supportedFreeModuleSheafSequence_shortExact R (hZZ'.trans hZ'S) W) φ,
-    Ext.comp_assoc_of_second_deg_zero]
   -- `φ.τ₁` is the map `Q_S(W ∖ Z') ⟶ Q_S(W ∖ Z)` of the restriction on the right
-  rfl
+  exact (Closeds.supportedFreeModuleSheafSequence_shortExact R hZ'S W).mk₀_τ₃_comp_extClass_comp
+    (Closeds.supportedFreeModuleSheafSequence_shortExact R (hZZ'.trans hZ'S) W) φ hn x
 
 /-! ### The long exact sequence of supports in degree zero -/
 
