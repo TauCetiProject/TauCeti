@@ -29,13 +29,39 @@ theorem weightedPairing_isotropicQuotientMap_carrierEquiv_sub (g : Isometry L L)
     (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) (e : L) :
     C.weightedPairing (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
       g.carrierEquiv_sub_mem_orthogonal_of_fixed
-        (C.carrierEquiv_nullClass_of_rotation g hg) e⟩) =
+        (C.carrierEquiv_nullClass_of_perm g (Equiv.addRight k) hg) e⟩) =
         k * (L.integralForm C.nullClass e : ZMod n) := by
   rw [weightedPairing_apply]
   simp only [isotropicQuotientComp_def, IntegralLattice.isotropicQuotientMap,
     integralForm_restrictRadicalQuotientMap, coe_nullOrthogonalComp, map_sub, Int.cast_sub,
     mul_sub, Finset.sum_sub_distrib, C.sum_mul_integralForm_carrierEquiv_of_rotation g hg,
     add_sub_cancel_left]
+
+/-- The functional coordinate of the displacement only requires that the null class be fixed
+and that the isometry translate the cycle orthogonal by the given functional. -/
+theorem negPairingOnOrthogonal_isotropicQuotientMap_carrierEquiv_sub (g : Isometry L L)
+    (hu : g.carrierEquiv C.nullClass = C.nullClass)
+    (f : Module.Dual ℤ C.isotropicQuotientOrthogonal)
+    (hf : ∀ x : L, ∀ hx : x ∈ C.cycleOrthogonal,
+      g.carrierEquiv x = x + f ⟨_, C.isotropicQuotientMap_mem_isotropicQuotientOrthogonal hx⟩ •
+        C.nullClass)
+    (e : L) :
+    C.negPairingOnOrthogonal (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
+      g.carrierEquiv_sub_mem_orthogonal_of_fixed hu e⟩) = L.integralForm e C.nullClass • f := by
+  apply LinearMap.ext
+  rintro ⟨y, hy⟩
+  rw [C.isotropicQuotientOrthogonal_eq_map] at hy
+  obtain ⟨x, hx, rfl⟩ := hy
+  have h := g.carrierEquiv_map_integralForm e x
+  have hδ : L.integralForm (g.carrierEquiv e) C.nullClass =
+      L.integralForm e C.nullClass := by
+    simpa only [hu] using
+      g.carrierEquiv_map_integralForm e C.nullClass
+  rw [hf x hx, map_add, map_zsmul, hδ, zsmul_eq_mul, mul_comm _ (L.integralForm e C.nullClass)] at h
+  rw [negPairingOnOrthogonal_apply, LinearMap.smul_apply, smul_eq_mul]
+  simp only [isotropicQuotientMap, integralForm_restrictRadicalQuotientMap,
+    map_sub, LinearMap.sub_apply, neg_sub]
+  exact sub_eq_of_eq_add' h.symm
 
 /-- The displacement represents the translation functional and rotation index scaled
 by the degree of the input vector. -/
@@ -50,26 +76,13 @@ theorem negPairingOnOrthogonalProdWeightedPairing_isotropicQuotientMap_carrierEq
     C.negPairingOnOrthogonalProdWeightedPairing
       (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
         g.carrierEquiv_sub_mem_orthogonal_of_fixed
-        (C.carrierEquiv_nullClass_of_rotation g hg) e⟩) =
+        (C.carrierEquiv_nullClass_of_perm g (Equiv.addRight k) hg) e⟩) =
           L.integralForm e C.nullClass • (f, k) := by
   rw [negPairingOnOrthogonalProdWeightedPairing_apply,
+    C.negPairingOnOrthogonal_isotropicQuotientMap_carrierEquiv_sub g
+      (C.carrierEquiv_nullClass_of_perm g (Equiv.addRight k) hg) f hf,
     C.weightedPairing_isotropicQuotientMap_carrierEquiv_sub g hg,
     L.isSymm_integralForm.eq C.nullClass, Prod.smul_mk, zsmul_eq_mul, mul_comm k]
-  congr 1
-  apply LinearMap.ext
-  rintro ⟨y, hy⟩
-  rw [C.isotropicQuotientOrthogonal_eq_map] at hy
-  obtain ⟨x, hx, rfl⟩ := hy
-  have h := g.carrierEquiv_map_integralForm e x
-  have hδ : L.integralForm (g.carrierEquiv e) C.nullClass =
-      L.integralForm e C.nullClass := by
-    simpa only [C.carrierEquiv_nullClass_of_rotation g hg] using
-      g.carrierEquiv_map_integralForm e C.nullClass
-  rw [hf x hx, map_add, map_zsmul, hδ, zsmul_eq_mul, mul_comm _ (L.integralForm e C.nullClass)] at h
-  rw [negPairingOnOrthogonal_apply, LinearMap.smul_apply, smul_eq_mul]
-  simp only [isotropicQuotientMap, integralForm_restrictRadicalQuotientMap,
-    map_sub, LinearMap.sub_apply, neg_sub]
-  exact sub_eq_of_eq_add' h.symm
 
 /-- For an isometry translating the cycle orthogonal, the displacement of any degree-one
 class represents both the translation functional and the rotation index. -/
@@ -84,7 +97,7 @@ theorem negPairingOnOrthogonalProdWeightedPairing_isotropicQuotientMap_carrierEq
     C.negPairingOnOrthogonalProdWeightedPairing
       (L.isotropicQuotientMap C.nullClass ⟨g.carrierEquiv e - e,
         g.carrierEquiv_sub_mem_orthogonal_of_fixed
-        (C.carrierEquiv_nullClass_of_rotation g hg) e⟩) = (f, k) := by
+        (C.carrierEquiv_nullClass_of_perm g (Equiv.addRight k) hg) e⟩) = (f, k) := by
   rw [C.negPairingOnOrthogonalProdWeightedPairing_isotropicQuotientMap_carrierEquiv_sub
     g hg f hf, he, one_smul]
 

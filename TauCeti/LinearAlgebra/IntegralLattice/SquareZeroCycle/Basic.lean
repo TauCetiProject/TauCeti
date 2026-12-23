@@ -306,12 +306,12 @@ theorem mem_nullOrthogonal_iff (x : L) :
   rw [nullOrthogonal, LinearMap.BilinForm.orthogonal, Submodule.orthogonalBilin_span_singleton,
     LinearMap.mem_ker, L.isSymm_integralForm.eq]
 
-/-- An isometry rotating the components fixes their sum. -/
-theorem carrierEquiv_nullClass_of_rotation (g : Isometry L L) {k : ZMod n}
-    (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
+/-- An isometry permuting the components fixes their sum. -/
+theorem carrierEquiv_nullClass_of_perm (g : Isometry L L) (σ : Equiv.Perm (ZMod n))
+    (hg : ∀ i, g.carrierEquiv (C.comp i) = C.comp (σ i)) :
     g.carrierEquiv C.nullClass = C.nullClass := by
   simp only [C.nullClass_def, map_sum, hg]
-  exact Equiv.sum_comp (Equiv.addRight k) C.comp
+  exact Equiv.sum_comp σ C.comp
 
 /-- Rotating the components translates the first moment of the intersection numbers by the
 rotation index times the intersection with the null class. -/
