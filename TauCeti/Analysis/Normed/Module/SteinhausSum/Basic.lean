@@ -17,6 +17,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Data.Fin.Extend
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -389,9 +391,7 @@ theorem steinhausMoment_extend_zero (p : ℝ) {m n : ℕ} (e : Fin m ↪ Fin n)
   have hsum (ω : Fin n → AddCircle (1 : ℝ)) :
       ∑ i, ((ω (e i)).toCircle : ℂ) • x i =
         ∑ j, ((ω j).toCircle : ℂ) • Function.extend e x 0 j := by
-    refine Fintype.sum_of_injective e e.injective _ _ (fun j hj ↦ ?_) (fun i ↦ ?_)
-    · simp [Function.extend_apply' _ _ _ hj]
-    · rw [e.injective.extend_apply]
+    exact (e.injective.sum_smul_extend_zero (fun j ↦ ((ω j).toCircle : ℂ)) x).symm
   simp only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] at hfull htail
   simp only [hsum] at htail
   exact (ENNReal.ofReal_eq_ofReal_iff (steinhausMoment_nonneg _) (steinhausMoment_nonneg _)).mp
@@ -401,13 +401,8 @@ theorem steinhausMoment_extend_zero (p : ℝ) {m n : ℕ} (e : Fin m ↪ Fin n)
 @[simp]
 theorem steinhausMoment_fin_cons_zero (p : ℝ) {n : ℕ} (x : Fin n → E) :
     steinhausMoment p (Fin.cons 0 x) = steinhausMoment p x := by
-  have hext : Function.extend (Fin.succEmb n) x 0 = Fin.cons 0 x := by
-    funext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simp [Function.extend_apply', Fin.coe_succEmb]
-    · simpa only [Fin.coe_succEmb, Fin.cons_succ] using
-        (Fin.succEmb n).injective.extend_apply x 0 j
-  rw [← hext, steinhausMoment_extend_zero]
+  simpa only [Fin.coe_succEmb, Fin.extend_succ, Pi.zero_apply] using
+    steinhausMoment_extend_zero p (Fin.succEmb n) x
 
 /-- Restricting a finite family along a coordinate embedding decreases its Steinhaus moment
 for `1 ≤ p`. -/
@@ -416,7 +411,7 @@ theorem steinhausMoment_comp_embedding_le {p : ℝ} (hp : 1 ≤ p) {m n : ℕ}
     steinhausMoment p (x ∘ e) ≤ steinhausMoment p x := by
   classical
   let c : Fin n → ℂ := fun j ↦ if j ∈ Set.range e then 1 else 0
-  have hc (j : Fin n) : ‖c j‖ ≤ 1 := by simp [c]; split_ifs <;> simp
+  have hc (j : Fin n) : ‖c j‖ ≤ 1 := by unfold c; split_ifs <;> simp
   have hext : Function.extend e (x ∘ e) 0 = fun j ↦ c j • x j := by
     funext j
     by_cases hj : j ∈ Set.range e
