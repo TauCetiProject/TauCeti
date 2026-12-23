@@ -6,19 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
+public import TauCeti.Data.Matrix.Lift
 
 /-!
 # Families of matrix units
 
 A family of matrix units in a star algebra `K`, indexed by a possibly infinite type `κ`, is a
 family `e : κ → κ → K` with `e i j * e j k = e i k`, `e i j * e k l = 0` for `j ≠ k`, and
-`star (e i j) = e j i` (`TauCeti.IsMatrixUnitFamily`). Its diagonal members are projections, and
+`star (e i j) = e j i` (`TauCeti.IsStarMatrixUnits`). Its diagonal members are projections, and
 its restriction along an embedding `n ↪ κ` is again a family of matrix units.
 
+`TauCeti.IsMatrixUnits` is the notion for a semiring without a star: there the index type is finite
+and the diagonal members sum to `1`. A finite star-closed family whose diagonal members sum to `1`
+is also one in that sense (`TauCeti.IsStarMatrixUnits.isMatrixUnits`).
+
 For a finite type `n`, a family of matrix units gives a star homomorphism `M_n(ℂ) → K`
-(`TauCeti.IsMatrixUnitFamily.matrixHom`), injective when the diagonal members are nonzero. The
+(`TauCeti.IsStarMatrixUnits.matrixHom`), injective when the diagonal members are nonzero. The
 standard matrix units of `M_n(ℂ)` are such a family, with dense linear span
-(`CStarMatrix.isMatrixUnitFamily_matrixUnit`, `CStarMatrix.dense_span_range_matrixUnit`).
+(`CStarMatrix.isStarMatrixUnits_matrixUnit`, `CStarMatrix.dense_span_range_matrixUnit`).
 -/
 
 public section
@@ -27,8 +32,13 @@ noncomputable section
 
 namespace TauCeti
 
-/-- A family of matrix units in a star algebra, indexed by a possibly infinite type. -/
-structure IsMatrixUnitFamily {κ K : Type*} [Mul K] [Zero K] [Star K] (e : κ → κ → K) :
+/-- A **star-closed system of matrix units** in a star algebra: a family `e i j`, indexed by a
+possibly infinite type, with `e i j * e j k = e i k`, `e i j * e k l = 0` for `j ≠ k` and
+`star (e i j) = e j i`. The sum of the diagonal members need not be `1`, or even be defined.
+
+`TauCeti.IsMatrixUnits` has no star condition, and requires a finite index type and
+`∑ i, e i i = 1`; see `TauCeti.IsStarMatrixUnits.isMatrixUnits`. -/
+structure IsStarMatrixUnits {κ K : Type*} [Mul K] [Zero K] [Star K] (e : κ → κ → K) :
     Prop where
   /-- Matrix units with matching inner indices multiply to a matrix unit. -/
   mul_same (i j k : κ) : e i j * e j k = e i k
@@ -37,19 +47,29 @@ structure IsMatrixUnitFamily {κ K : Type*} [Mul K] [Zero K] [Star K] (e : κ �
   /-- The star of a matrix unit swaps its indices. -/
   star_eq (i j : κ) : star (e i j) = e j i
 
-namespace IsMatrixUnitFamily
+namespace IsStarMatrixUnits
+
+/-- A finite star-closed system of matrix units whose diagonal members sum to `1` is a complete
+system of matrix units in the sense of `TauCeti.IsMatrixUnits`. -/
+theorem isMatrixUnits {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Star R]
+    {e : n → n → R} (he : IsStarMatrixUnits e) (h1 : ∑ i, e i i = 1) : IsMatrixUnits e where
+  mul_eq i j k l := by
+    split_ifs with h
+    · rw [h, he.mul_same]
+    · exact he.mul_of_ne i l h
+  sum_eq_one := h1
 
 section Star
 
 variable {κ K : Type*} [NonUnitalSemiring K] [StarRing K] {e : κ → κ → K}
 
 /-- The diagonal matrix units are projections. -/
-theorem isStarProjection (he : IsMatrixUnitFamily e) (i : κ) : IsStarProjection (e i i) :=
+theorem isStarProjection (he : IsStarMatrixUnits e) (i : κ) : IsStarProjection (e i i) :=
   ⟨he.mul_same i i i, he.star_eq i i⟩
 
 /-- A subfamily of a family of matrix units is a family of matrix units. -/
-theorem comp (he : IsMatrixUnitFamily e) {n : Type*} (v : n ↪ κ) :
-    IsMatrixUnitFamily fun i j ↦ e (v i) (v j) where
+theorem comp (he : IsStarMatrixUnits e) {n : Type*} (v : n ↪ κ) :
+    IsStarMatrixUnits fun i j ↦ e (v i) (v j) where
   mul_same _ _ _ := he.mul_same _ _ _
   mul_of_ne _ _ _ _ h := he.mul_of_ne _ _ (v.injective.ne h)
   star_eq _ _ := he.star_eq _ _
@@ -59,7 +79,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n] [Module ℂ K] [IsScalarTower �
 
 /-- The star homomorphism `M_n(ℂ) → K` given by a finite family of matrix units, sending `M` to
 `∑ i j, M i j • e i j`. -/
-def matrixHom {e : n → n → K} (he : IsMatrixUnitFamily e) : CStarMatrix n n ℂ →⋆ₙₐ[ℂ] K where
+def matrixHom {e : n → n → K} (he : IsStarMatrixUnits e) : CStarMatrix n n ℂ →⋆ₙₐ[ℂ] K where
   toFun M := ∑ i, ∑ j, M i j • e i j
   map_smul' c M := by simp [Finset.smul_sum, smul_smul]
   map_zero' := by simp
@@ -78,13 +98,13 @@ def matrixHom {e : n → n → K} (he : IsMatrixUnitFamily e) : CStarMatrix n n 
     simp only [star_sum, star_smul, he.star_eq, CStarMatrix.star_apply]
     exact Finset.sum_comm
 
-theorem matrixHom_apply {e : n → n → K} (he : IsMatrixUnitFamily e) (M : CStarMatrix n n ℂ) :
+theorem matrixHom_apply {e : n → n → K} (he : IsStarMatrixUnits e) (M : CStarMatrix n n ℂ) :
     he.matrixHom M = ∑ i, ∑ j, M i j • e i j :=
   (rfl)
 
 /-- The homomorphism of a family of matrix units sends the standard matrix units to the family. -/
 @[simp]
-theorem matrixHom_matrixUnit {e : n → n → K} (he : IsMatrixUnitFamily e) (i j : n) :
+theorem matrixHom_matrixUnit {e : n → n → K} (he : IsStarMatrixUnits e) (i j : n) :
     he.matrixHom (CStarMatrix.matrixUnit i j) = e i j := by
   rw [matrixHom_apply, Finset.sum_eq_single i, Finset.sum_eq_single j]
   · simp
@@ -96,7 +116,7 @@ theorem matrixHom_matrixUnit {e : n → n → K} (he : IsMatrixUnitFamily e) (i 
   · simp
 
 /-- The homomorphism of a family of matrix units with nonzero diagonal members is injective. -/
-theorem matrixHom_injective {e : n → n → K} (he : IsMatrixUnitFamily e) (h0 : ∀ i, e i i ≠ 0) :
+theorem matrixHom_injective {e : n → n → K} (he : IsStarMatrixUnits e) (h0 : ∀ i, e i i ≠ 0) :
     Function.Injective he.matrixHom := by
   refine (injective_iff_map_eq_zero _).2 fun M hM ↦ CStarMatrix.ext fun i j ↦ ?_
   have h : e i i * he.matrixHom M * e j i = M i j • e i i := by
@@ -114,7 +134,7 @@ theorem matrixHom_injective {e : n → n → K} (he : IsMatrixUnitFamily e) (h0 
 
 end Star
 
-end IsMatrixUnitFamily
+end IsStarMatrixUnits
 
 end TauCeti
 
@@ -127,8 +147,8 @@ open TauCeti
 variable (n : Type*) [DecidableEq n]
 
 /-- The standard matrix units of `M_n(ℂ)` are a family of matrix units. -/
-theorem isMatrixUnitFamily_matrixUnit [Fintype n] :
-    IsMatrixUnitFamily (matrixUnit : n → n → CStarMatrix n n ℂ) where
+theorem isStarMatrixUnits_matrixUnit [Fintype n] :
+    IsStarMatrixUnits (matrixUnit : n → n → CStarMatrix n n ℂ) where
   mul_same := matrixUnit_mul_matrixUnit
   mul_of_ne i _ _ l h := matrixUnit_mul_matrixUnit_of_ne i l h
   star_eq := star_matrixUnit

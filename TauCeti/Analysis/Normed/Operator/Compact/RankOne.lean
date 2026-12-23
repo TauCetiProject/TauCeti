@@ -22,7 +22,7 @@ as `(x ⊗ y*) (u ⊗ v*) = ⟪y, u⟫ (x ⊗ v*)` (`TauCeti.compactRankOne_mul_
 exchanges the two vectors (`TauCeti.star_compactRankOne`).
 
 The rank-one operators `bᵢ ⊗ bⱼ*` of an orthonormal family are a family of matrix units
-(`Orthonormal.isMatrixUnitFamily_compactRankOne`), and for a Hilbert basis their linear span is
+(`Orthonormal.isStarMatrixUnits_compactRankOne`), and for a Hilbert basis their linear span is
 dense in `K(H)` (`HilbertBasis.dense_span_compactRankOne`): a closed subspace of operators
 containing them contains every compact operator
 (`TauCeti.mem_of_isCompactOperator_of_forall_rankOne_basis_mem`). The projections of rank one in
@@ -68,8 +68,8 @@ theorem star_compactRankOne (x y : H) : star (compactRankOne x y) = compactRankO
   Subtype.ext <| by simp [ContinuousLinearMap.star_eq_adjoint]
 
 /-- The rank-one operators of an orthonormal family are a family of matrix units. -/
-theorem _root_.Orthonormal.isMatrixUnitFamily_compactRankOne {κ : Type*} {v : κ → H}
-    (hv : Orthonormal ℂ v) : IsMatrixUnitFamily fun i j ↦ compactRankOne (v i) (v j) where
+theorem _root_.Orthonormal.isStarMatrixUnits_compactRankOne {κ : Type*} {v : κ → H}
+    (hv : Orthonormal ℂ v) : IsStarMatrixUnits fun i j ↦ compactRankOne (v i) (v j) where
   mul_same i j k := by simp [hv.1 j]
   mul_of_ne i j k l h := by simp [hv.2 h]
   star_eq i j := star_compactRankOne _ _
@@ -105,7 +105,7 @@ theorem exists_eq_compactRankOne {p : compactOperatorIdeal ℂ H} (hp : IsStarPr
 /-- Every unit vector defines a projection `x ⊗ x*` in the algebra of compact operators. -/
 theorem isStarProjection_compactRankOne_self {x : H} (hx : ‖x‖ = 1) :
     IsStarProjection (compactRankOne x x) :=
-  (Orthonormal.isMatrixUnitFamily_compactRankOne (v := fun _ : Unit ↦ x)
+  (Orthonormal.isStarMatrixUnits_compactRankOne (v := fun _ : Unit ↦ x)
     (orthonormal_subsingleton_iff.2 fun _ ↦ hx)).isStarProjection ()
 
 /-- The sum of the rank-one projections of two orthogonal unit vectors is a projection. -/

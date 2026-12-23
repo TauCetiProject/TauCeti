@@ -14,16 +14,16 @@ public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Family
 # Families of matrix units and the minimal tensor product
 
 Let `e : κ → κ → K` be a family of matrix units in a C⋆-algebra `K`
-(`TauCeti.IsMatrixUnitFamily`), for instance the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
+(`TauCeti.IsStarMatrixUnits`), for instance the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
 in the compact operators. For a finite type `n`, an embedding `v : n ↪ κ` and a C⋆-algebra `A`,
 tensoring the homomorphism `M_n(ℂ) → K` of the family with `A` gives a star homomorphism
-`M_n(A) → A ⊗min K` (`TauCeti.IsMatrixUnitFamily.tensorHom`) sending the matrix with the single
+`M_n(A) → A ⊗min K` (`TauCeti.IsStarMatrixUnits.tensorHom`) sending the matrix with the single
 entry `a` in position `(i, j)` to `a ⊗ e (v i) (v j)`. On the corner `a ↦ a eᵢᵢ` it is the corner
 embedding `a ↦ a ⊗ e (v i) (v i)`
-(`TauCeti.IsMatrixUnitFamily.tensorHom_comp_singleNonUnitalStarAlgHom`). It is injective when the
+(`TauCeti.IsStarMatrixUnits.tensorHom_comp_singleNonUnitalStarAlgHom`). It is injective when the
 diagonal matrix units are nonzero. When the span of the matrix units is dense in `K`, the ranges of
 these homomorphisms for the finite subsets of `κ` form an increasing family with dense union
-(`TauCeti.IsMatrixUnitFamily.dense_iUnion_range_tensorHom`), so `A ⊗min K` is the limit of the
+(`TauCeti.IsStarMatrixUnits.dense_iUnion_range_tensorHom`), so `A ⊗min K` is the limit of the
 matrix algebras `M_F(A)` over the finite subsets `F` of `κ`. For the standard matrix units of
 `M_n(ℂ)` it is the isomorphism `M_n(A) ≅ A ⊗min M_n(ℂ)`
 (`CStarMatrix.tensorHom_matrixUnit_bijective`).
@@ -37,7 +37,7 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-namespace IsMatrixUnitFamily
+namespace IsStarMatrixUnits
 
 section Tensor
 
@@ -50,7 +50,7 @@ variable {κ K : Type*} [NonUnitalCStarAlgebra K] {e : κ → κ → K}
 /-- The star homomorphism `M_n(A) → A ⊗min K` given by a family of matrix units in `K` and an
 embedding of the finite index type `n`, sending the matrix with the single entry `a` in position
 `(i, j)` to `a ⊗ e (v i) (v j)`. -/
-def tensorHom (he : IsMatrixUnitFamily e) (v : n ↪ κ) :
+def tensorHom (he : IsStarMatrixUnits e) (v : n ↪ κ) :
     CStarMatrix n n A →⋆ₙₐ[ℂ] MinTensorProduct A K :=
   (map (.id ℂ A) (he.comp v).matrixHom).comp <|
     (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))).comp
@@ -59,7 +59,7 @@ def tensorHom (he : IsMatrixUnitFamily e) (v : n ↪ κ) :
 variable {A}
 
 @[simp]
-theorem tensorHom_single (he : IsMatrixUnitFamily e) (v : n ↪ κ) (i j : n) (a : A) :
+theorem tensorHom_single (he : IsStarMatrixUnits e) (v : n ↪ κ) (i j : n) (a : A) :
     he.tensorHom A v (CStarMatrix.ofMatrix (Matrix.single i j a)) =
       of (minCStarTensorNorm A K) (a ⊗ₜ e (v i) (v j)) := by
   have h : (cstarMatrixEquiv n A).symm (CStarMatrix.ofMatrix (Matrix.single i j a)) =
@@ -72,7 +72,7 @@ theorem tensorHom_single (he : IsMatrixUnitFamily e) (v : n ↪ κ) (i j : n) (a
 
 /-- On the corner `a ↦ a eᵢᵢ` of `M_n(A)`, the homomorphism `M_n(A) → A ⊗min K` of a family of
 matrix units is the corner embedding `a ↦ a ⊗ e (v i) (v i)`. -/
-theorem tensorHom_comp_singleNonUnitalStarAlgHom (he : IsMatrixUnitFamily e) (v : n ↪ κ)
+theorem tensorHom_comp_singleNonUnitalStarAlgHom (he : IsStarMatrixUnits e) (v : n ↪ κ)
     (i : n) :
     (he.tensorHom A v).comp (CStarMatrix.singleNonUnitalStarAlgHom A i) =
       tmulProjection (he.isStarProjection (v i)) := by
@@ -83,7 +83,7 @@ theorem tensorHom_comp_singleNonUnitalStarAlgHom (he : IsMatrixUnitFamily e) (v 
 
 /-- The homomorphism `M_n(A) → A ⊗min K` of a family of matrix units with nonzero diagonal members
 is injective. -/
-theorem tensorHom_injective (he : IsMatrixUnitFamily e) (h0 : ∀ i, e i i ≠ 0) (v : n ↪ κ) :
+theorem tensorHom_injective (he : IsStarMatrixUnits e) (h0 : ∀ i, e i i ≠ 0) (v : n ↪ κ) :
     Function.Injective (he.tensorHom A v) := by
   have h₁ := map_injective_right (A := A) ((he.comp v).matrixHom_injective fun i ↦ h0 (v i))
   have h₂ : Function.Injective
@@ -92,7 +92,7 @@ theorem tensorHom_injective (he : IsMatrixUnitFamily e) (h0 : ∀ i, e i i ≠ 0
   exact h₁.comp (h₂.comp (cstarMatrixEquiv n A).symm.injective)
 
 /-- Enlarging the finite index set enlarges the range of `M_n(A) → A ⊗min K`. -/
-theorem range_tensorHom_subset (he : IsMatrixUnitFamily e) {m : Type*} [Fintype m]
+theorem range_tensorHom_subset (he : IsStarMatrixUnits e) {m : Type*} [Fintype m]
     [DecidableEq m] {v : n ↪ κ} {w : m ↪ κ} (h : Set.range v ⊆ Set.range w) :
     Set.range (he.tensorHom A v) ⊆ Set.range (he.tensorHom A w) := by
   rintro _ ⟨M, rfl⟩
@@ -110,7 +110,7 @@ theorem range_tensorHom_subset (he : IsMatrixUnitFamily e) {m : Type*} [Fintype 
 /-- **Matrix units exhaust the tensor product.** If the span of the matrix units is dense in `K`,
 the ranges of the homomorphisms `M_F(A) → A ⊗min K` for the finite subsets `F` of a cofinal family
 have dense union. -/
-theorem dense_iUnion_range_tensorHom (he : IsMatrixUnitFamily e)
+theorem dense_iUnion_range_tensorHom (he : IsStarMatrixUnits e)
     (hd : Dense (Submodule.span ℂ (Set.range (Function.uncurry e)) : Set K))
     [DecidableEq κ] {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {s : ι → Finset κ}
     (hs : Monotone s) (hcof : ∀ F, ∃ i, F ⊆ s i) :
@@ -136,7 +136,7 @@ theorem dense_iUnion_range_tensorHom (he : IsMatrixUnitFamily e)
 
 end Tensor
 
-end IsMatrixUnitFamily
+end IsStarMatrixUnits
 
 end TauCeti
 
@@ -148,21 +148,21 @@ open TauCeti CStarTensorProduct MinTensorProduct
 
 variable {n : Type*} [DecidableEq n]
 
-/-- For the standard matrix units of `M_n(ℂ)`, `TauCeti.IsMatrixUnitFamily.tensorHom` is the
+/-- For the standard matrix units of `M_n(ℂ)`, `TauCeti.IsStarMatrixUnits.tensorHom` is the
 isomorphism `M_n(A) ≅ A ⊗min M_n(ℂ)`. -/
 theorem tensorHom_matrixUnit_bijective [Fintype n] {A : Type*} [NonUnitalCStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] :
-    Function.Bijective ((isMatrixUnitFamily_matrixUnit n).tensorHom A (.refl n)) := by
-  have h : ((isMatrixUnitFamily_matrixUnit n).comp (.refl n)).matrixHom = .id ℂ _ :=
+    Function.Bijective ((isStarMatrixUnits_matrixUnit n).tensorHom A (.refl n)) := by
+  have h : ((isStarMatrixUnits_matrixUnit n).comp (.refl n)).matrixHom = .id ℂ _ :=
     NonUnitalStarAlgHom.ext fun M ↦ by
-      refine (IsMatrixUnitFamily.matrixHom_apply _ M).trans
+      refine (IsStarMatrixUnits.matrixHom_apply _ M).trans
         (.trans ?_ (eq_sum_smul_ofMatrix_single_one M).symm)
       simp only [Function.Embedding.refl_apply, ← ofMatrix_symm_matrixUnit, Equiv.apply_symm_apply]
   have h' : Function.Bijective (commHom
       (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) :=
     Function.bijective_iff_has_inverse.2 ⟨commHom minCStarTensorNorm_comm,
       commHom_commHom _ _, commHom_commHom _ _⟩
-  rw [IsMatrixUnitFamily.tensorHom, h, MinTensorProduct.map_id]
+  rw [IsStarMatrixUnits.tensorHom, h, MinTensorProduct.map_id]
   exact h'.comp (cstarMatrixEquiv n A).symm.bijective
 
 end CStarMatrix

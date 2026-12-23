@@ -19,8 +19,8 @@ Let `K` be a C⋆-algebra with a family `e : κ → κ → K` of nonzero matrix 
 dense, for instance a matrix algebra `M_n(ℂ)` or the compact operators on a nonzero Hilbert space.
 For every C⋆-algebra `A`, unital or not, and every `i`, this file proves that the corner embedding
 `a ↦ a ⊗ e i i` of `A` into `A ⊗min K` induces isomorphisms on `K₀`
-(`TauCeti.IsMatrixUnitFamily.unitizationKZero_map_tmulProjection_bijective`) and on `K₁`
-(`TauCeti.IsMatrixUnitFamily.unitizationKOne_map_tmulProjection_bijective`).
+(`TauCeti.IsStarMatrixUnits.unitizationKZero_map_tmulProjection_bijective`) and on `K₁`
+(`TauCeti.IsStarMatrixUnits.unitizationKOne_map_tmulProjection_bijective`).
 
 For `K₀`, `A ⊗min K` is the limit of the matrix algebras `M_F(A)` over the finite subsets `F` of
 `κ` containing `i`, and the corner embedding of `A` into each of them induces an isomorphism on
@@ -49,7 +49,7 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-namespace IsMatrixUnitFamily
+namespace IsStarMatrixUnits
 
 open CStarTensorProduct MinTensorProduct
 
@@ -58,7 +58,7 @@ variable {κ K : Type*} [NonUnitalCStarAlgebra K] {e : κ → κ → K} {A : Typ
 
 /-- **Stability of `K₀`.** If the span of a family of nonzero matrix units is dense in `K`, the
 corner embedding `a ↦ a ⊗ e i i` induces a bijection `K₀(A) → K₀(A ⊗min K)`. -/
-theorem unitizationKZero_map_tmulProjection_bijective (he : IsMatrixUnitFamily e)
+theorem unitizationKZero_map_tmulProjection_bijective (he : IsStarMatrixUnits e)
     (h0 : ∀ i, e i i ≠ 0)
     (hd : Dense (Submodule.span ℂ (Set.range (Function.uncurry e)) : Set K)) (i : κ) :
     Function.Bijective
@@ -102,7 +102,7 @@ private theorem suspension_map_tmulProjection {p : K} (hp : IsStarProjection p) 
 
 /-- **Stability of `K₁`.** If the span of a family of nonzero matrix units is dense in `K`, the
 corner embedding `a ↦ a ⊗ e i i` induces a bijection `K₁(A) → K₁(A ⊗min K)`. -/
-theorem unitizationKOne_map_tmulProjection_bijective (he : IsMatrixUnitFamily e)
+theorem unitizationKOne_map_tmulProjection_bijective (he : IsStarMatrixUnits e)
     (h0 : ∀ i, e i i ≠ 0)
     (hd : Dense (Submodule.span ℂ (Set.range (Function.uncurry e)) : Set K)) (i : κ) :
     Function.Bijective
@@ -116,7 +116,7 @@ theorem unitizationKOne_map_tmulProjection_bijective (he : IsMatrixUnitFamily e)
     (UnitizationKZero.map_starAlgEquiv_bijective _)).comp
       (he.unitizationKZero_map_tmulProjection_bijective h0 hd i)
 
-end IsMatrixUnitFamily
+end IsStarMatrixUnits
 
 /-! ### Matrix stability of `K₁` -/
 
@@ -131,7 +131,7 @@ theorem map_cstarMatrix_singleNonUnitalStarAlgHom_bijective [PartialOrder A] [St
     {n : Type*} [Fintype n] [DecidableEq n] (i : n) :
     Function.Bijective (map (CStarMatrix.singleNonUnitalStarAlgHom A i)) := by
   -- compare with the corner embedding `a ↦ a ⊗ eᵢᵢ` into `A ⊗min M_n(ℂ)`
-  have he := CStarMatrix.isMatrixUnitFamily_matrixUnit n
+  have he := CStarMatrix.isStarMatrixUnits_matrixUnit n
   have h : (he.tensorHom A (.refl n)).comp (CStarMatrix.singleNonUnitalStarAlgHom A i) =
       MinTensorProduct.tmulProjection (he.isStarProjection i) :=
     he.tensorHom_comp_singleNonUnitalStarAlgHom (.refl n) i

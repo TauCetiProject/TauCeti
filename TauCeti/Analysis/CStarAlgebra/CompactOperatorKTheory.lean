@@ -31,7 +31,7 @@ isomorphisms are `TauCeti.UnitizationKZero.compactEquiv` and `TauCeti.Unitizatio
 
 The rank-one operators of a Hilbert basis are matrix units with dense linear span in `K`
 (`HilbertBasis.dense_span_compactRankOne`), and every unit vector belongs to a Hilbert basis, so
-bijectivity is a case of `TauCeti.IsMatrixUnitFamily.unitizationKZero_map_tmulProjection_bijective`
+bijectivity is a case of `TauCeti.IsStarMatrixUnits.unitizationKZero_map_tmulProjection_bijective`
 and its `K₁` version.
 
 Through `M_n(A) ⊂ A ⊗min K(ℂⁿ)`, where the matrix unit `eᵢⱼ` becomes the rank-one operator of the
@@ -70,15 +70,15 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] {p q : compactOperatorIdeal ℂ H
 
 /-- A rank-one projection of `K(H)` is a diagonal entry `e i i` of a family `e` of nonzero matrix
 units with dense span in `K(H)`: the rank-one operators of a Hilbert basis through its range. -/
-private theorem exists_isMatrixUnitFamily_eq (hp : IsStarProjection p)
+private theorem exists_isStarMatrixUnits_eq (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    ∃ (w : Set H) (e : w → w → compactOperatorIdeal ℂ H) (_ : IsMatrixUnitFamily e) (i : w),
+    ∃ (w : Set H) (e : w → w → compactOperatorIdeal ℂ H) (_ : IsStarMatrixUnits e) (i : w),
       (∀ j, e j j ≠ 0) ∧
         Dense (Submodule.span ℂ (Set.range (Function.uncurry e)) : Set (compactOperatorIdeal ℂ H)) ∧
         e i i = p := by
   obtain ⟨x, hx, rfl⟩ := exists_eq_compactRankOne hp h1
   obtain ⟨w, b, i, rfl⟩ := exists_hilbertBasis_apply_eq ℂ hx
-  exact ⟨w, _, b.orthonormal.isMatrixUnitFamily_compactRankOne, i,
+  exact ⟨w, _, b.orthonormal.isStarMatrixUnits_compactRankOne, i,
     fun j ↦ compactRankOne_self_eq_zero_iff.not.2 (b.orthonormal.ne_zero j),
     b.dense_span_compactRankOne, rfl⟩
 
@@ -87,7 +87,7 @@ embedding `a ↦ a ⊗ p` induces a bijection `K₀(A) → K₀(A ⊗min K(H))`.
 theorem UnitizationKZero.map_tmulProjection_compact_bijective (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     Function.Bijective (map (tmulProjection (A := A) hp)) := by
-  obtain ⟨w, e, he, i, h0, hd, rfl⟩ := exists_isMatrixUnitFamily_eq hp h1
+  obtain ⟨w, e, he, i, h0, hd, rfl⟩ := exists_isStarMatrixUnits_eq hp h1
   exact he.unitizationKZero_map_tmulProjection_bijective h0 hd i
 
 /-- **Stability of `K₁` under the compact operators.** For a rank-one projection `p`, the corner
@@ -95,7 +95,7 @@ embedding `a ↦ a ⊗ p` induces a bijection `K₁(A) → K₁(A ⊗min K(H))`.
 theorem UnitizationKOne.map_tmulProjection_compact_bijective (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     Function.Bijective (map (tmulProjection (A := A) hp)) := by
-  obtain ⟨w, e, he, i, h0, hd, rfl⟩ := exists_isMatrixUnitFamily_eq hp h1
+  obtain ⟨w, e, he, i, h0, hd, rfl⟩ := exists_isStarMatrixUnits_eq hp h1
   exact he.unitizationKOne_map_tmulProjection_bijective h0 hd i
 
 /-- The isomorphism `K₀(A) ≃ K₀(A ⊗min K(H))` of a rank-one projection `p`, induced by
@@ -175,15 +175,15 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [DecidableEq n] in
 /-- The rank-one operators of the standard basis of `ℂⁿ` are matrix units. -/
-private theorem isMatrixUnitFamily_euclidean : IsMatrixUnitFamily fun i j : n ↦
+private theorem isStarMatrixUnits_euclidean : IsStarMatrixUnits fun i j : n ↦
     compactRankOne (EuclideanSpace.basisFun n ℂ i) (EuclideanSpace.basisFun n ℂ j) :=
-  (EuclideanSpace.basisFun n ℂ).orthonormal.isMatrixUnitFamily_compactRankOne
+  (EuclideanSpace.basisFun n ℂ).orthonormal.isStarMatrixUnits_compactRankOne
 
 private theorem tensorHom_comp_single [PartialOrder A] [StarOrderedRing A] (i : n) :
-    (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)).comp
+    (isStarMatrixUnits_euclidean.tensorHom A (.refl n)).comp
         (CStarMatrix.singleNonUnitalStarAlgHom A i) =
-      tmulProjection (isMatrixUnitFamily_euclidean.isStarProjection i) :=
-  isMatrixUnitFamily_euclidean.tensorHom_comp_singleNonUnitalStarAlgHom (.refl n) i
+      tmulProjection (isStarMatrixUnits_euclidean.isStarProjection i) :=
+  isStarMatrixUnits_euclidean.tensorHom_comp_singleNonUnitalStarAlgHom (.refl n) i
 
 omit [DecidableEq n] in
 private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
@@ -211,7 +211,7 @@ theorem UnitizationKZero.map_cstarMatrix_singleNonUnitalStarAlgHom_eq (i j : n) 
   let _ : PartialOrder A := CStarAlgebra.spectralOrder A
   let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
   exact addMonoidHom_eq_of_comp_eq_of_bijective
-    (F := map (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)))
+    (F := map (isStarMatrixUnits_euclidean.tensorHom A (.refl n)))
     (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)
     (map_tmulProjection_compact_bijective _ (finrank_range_euclidean i))
     (by rw [← map_comp, tensorHom_comp_single]) (by rw [← map_comp, tensorHom_comp_single])
@@ -224,7 +224,7 @@ theorem UnitizationKOne.map_cstarMatrix_singleNonUnitalStarAlgHom_eq [PartialOrd
     map (CStarMatrix.singleNonUnitalStarAlgHom A i) =
       map (CStarMatrix.singleNonUnitalStarAlgHom A j) :=
   monoidHom_eq_of_comp_eq_of_bijective
-    (F := map (isMatrixUnitFamily_euclidean.tensorHom A (.refl n)))
+    (F := map (isStarMatrixUnits_euclidean.tensorHom A (.refl n)))
     (map_cstarMatrix_singleNonUnitalStarAlgHom_bijective i)
     (map_tmulProjection_compact_bijective _ (finrank_range_euclidean i))
     (by rw [← map_comp, tensorHom_comp_single]) (by rw [← map_comp, tensorHom_comp_single])
