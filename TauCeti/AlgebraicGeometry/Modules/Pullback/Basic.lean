@@ -675,6 +675,14 @@ lemma restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm {X Y : Scheme.{u}} (
     ← Adjunction.leftAdjointUniq_hom_app_counit (restrictAdjunction j)
       (pullbackPushforwardAdjunction j), NatTrans.naturality_assoc]
 
+/-- Along an open immersion `j`, transposing `x : M ⟶ j_* N` along the restriction adjunction and
+reading the result on `j^* M ≅ M|_X` is transposing `x` along `j^* ⊣ j_*`. -/
+lemma restrictFunctorIsoPullback_inv_app_comp_homEquiv_symm {X Y : Scheme.{u}} (j : X ⟶ Y)
+    [IsOpenImmersion j] {M : Y.Modules} {N : X.Modules} (x : M ⟶ (pushforward j).obj N) :
+    (restrictFunctorIsoPullback j).inv.app M ≫ ((restrictAdjunction j).homEquiv _ _).symm x =
+      ((pullbackPushforwardAdjunction j).homEquiv _ _).symm x := by
+  rw [← restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm, Iso.inv_hom_id_app_assoc]
+
 /-- Along the identity, `𝟙^* 𝒪_X ≅ 𝒪_X` is the identity isomorphism of pullback. -/
 lemma pullbackObjUnitIso_id (X : Scheme.{u}) :
     (pullbackObjUnitIso (𝟙 X)).hom = (pullbackId X).hom.app _ := by
@@ -842,10 +850,7 @@ theorem pullbackPushforwardAdjunction_homEquiv_symm_heq {X Y X' Y' : Scheme.{u}}
     ((pullbackPushforwardAdjunction f).homEquiv M N).symm x ≍
       ((pullbackPushforwardAdjunction f').homEquiv M' N').symm x' := by
   subst hX hY
-  cases hf
-  cases hM
-  cases hN
-  cases hx
+  cases hf; cases hM; cases hN; cases hx
   rfl
 
 /-- A transpose along `f^* ⊣ f_*` is an isomorphism if a transpose of an equal morphism with equal
@@ -858,10 +863,7 @@ theorem isIso_pullbackPushforwardAdjunction_homEquiv_symm_congr {X Y X' Y' : Sch
     (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
     IsIso (((pullbackPushforwardAdjunction f').homEquiv M' N').symm x') := by
   subst hX hY
-  cases hf
-  cases hM
-  cases hN
-  cases hx
+  cases hf; cases hM; cases hN; cases hx
   exact h
 
 variable {W : Scheme.{u}} in

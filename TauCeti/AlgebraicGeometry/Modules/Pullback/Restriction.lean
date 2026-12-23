@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
 The restriction adjunction transports a section through its pushforward description.
 The structure sheaf map transposes to the canonical restriction unit isomorphism.
-The comparison of restriction with pullback identifies transposes along the two adjunctions.
 -/
 
 public section
@@ -22,17 +21,6 @@ open CategoryTheory MonoidalCategory
 namespace AlgebraicGeometry.Scheme.Modules
 
 universe u
-
-/-- Along an open immersion `j`, the isomorphism `j^* M ≅ M|_X ≅ N` obtained from `e : M|_X ≅ N` is
-the transpose of `x : M ⟶ j_* N` along `j^* ⊣ j_*` if `e` is its transpose along the restriction
-adjunction. -/
-theorem restrictFunctorIsoPullback_symm_app_trans_hom {X Y : Scheme.{u}} (j : X ⟶ Y)
-    [IsOpenImmersion j] {M : Y.Modules} {N : X.Modules} (e : M.restrict j ≅ N)
-    (x : M ⟶ (pushforward j).obj N) (he : e.hom = ((restrictAdjunction j).homEquiv M N).symm x) :
-    ((restrictFunctorIsoPullback j).symm.app M ≪≫ e).hom =
-      ((pullbackPushforwardAdjunction j).homEquiv M N).symm x := by
-  rw [Iso.trans_hom, he, ← restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm]
-  exact ((restrictFunctorIsoPullback j).app M).inv_hom_id_assoc _
 
 /-- The transpose of the structure sheaf map is the restriction unit isomorphism. -/
 @[simp] theorem restrictAdjunction_homEquiv_symm_unitToPushforwardObjUnit

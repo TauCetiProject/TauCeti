@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Localiz
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
 public import TauCeti.AlgebraicGeometry.RelativeProj.Basic
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Restriction
 
 /-!
 # The twisting sheaves of a relative `Proj`
@@ -241,11 +240,9 @@ theorem pullbackRelativeProjTwistingSheafIso_hom (n : ℤ) (U : X.AffineZariskiS
   -- `relativeProjCover.f U` (`hf`), and the module of the gluing datum over `U` is the twisting
   -- sheaf of the chart (`hN`). Comparing the data of the transposes one at a time avoids unfolding
   -- the adjunctions.
-  exact eq_of_heq ((heq_of_eq (Scheme.Modules.restrictFunctorIsoPullback_symm_app_trans_hom _
-    ((A.relativeProjTwistingSheafGlueData n).restrictGluedIso
-      (A.bijective_relativeProjTwistingSheafGlueData_map_app n) U) _
-    ((ModulesGlueData.restrictGluedIso_hom _ _ U).trans
-      ((A.relativeProjTwistingSheafGlueData n).restrictGluedHom_eq U)))).trans
+  exact eq_of_heq ((heq_of_eq
+    (ModulesGlueData.restrictFunctorIsoPullback_symm_app_trans_restrictGluedIso_hom _
+      (A.bijective_relativeProjTwistingSheafGlueData_map_app n) U)).trans
     (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_symm_heq (hX := rfl) (hY := rfl)
       (hf := .rfl) (hM := heq_of_eq (A.relativeProjTwistingSheaf_def n).symm) (hN := .rfl)
       (hx := .rfl)))

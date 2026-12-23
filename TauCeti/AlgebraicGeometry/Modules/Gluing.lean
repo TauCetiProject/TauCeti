@@ -502,6 +502,16 @@ projection to `(ιᵢ)_* Mᵢ`. -/
 theorem restrictGluedIso_hom (i : J) : (D.restrictGluedIso hD i).hom = D.restrictGluedHom i :=
   (rfl)
 
+/-- The isomorphism `ιᵢ^* glued ≅ glued|_{F i} ≅ Mᵢ` from the pullback of the glued module to `Mᵢ`
+is the transpose of the projection `glued ⟶ (ιᵢ)_* Mᵢ` along `ιᵢ^* ⊣ (ιᵢ)_*`. -/
+theorem restrictFunctorIsoPullback_symm_app_trans_restrictGluedIso_hom (i : J) :
+    ((Scheme.Modules.restrictFunctorIsoPullback (colimit.ι F i)).symm.app D.glued ≪≫
+        D.restrictGluedIso hD i).hom =
+      ((Scheme.Modules.pullbackPushforwardAdjunction (colimit.ι F i)).homEquiv _ _).symm
+        (D.π i) := by
+  rw [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, restrictGluedIso_hom, restrictGluedHom_eq,
+    Scheme.Modules.restrictFunctorIsoPullback_inv_app_comp_homEquiv_symm]
+
 end Bijective
 
 section Cover
