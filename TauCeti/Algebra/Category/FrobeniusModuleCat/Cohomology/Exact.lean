@@ -101,29 +101,14 @@ variable {σ : R →+* R} [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u,
   {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact)
 
 include hS in
-private theorem forgetShort : (S.map (TauCeti.FrobeniusModuleCat.forget σ)).ShortExact :=
-  hS.map_of_exact _
-
-include hS in
 /-- The underlying sequence stays exact over the fixed ring. -/
 theorem _root_.CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_exact_restrictScalarsHom :
     Function.Exact (restrictScalarsHom S.f).hom (restrictScalarsHom S.g).hom := by
   rw [coe_restrictScalarsHom, coe_restrictScalarsHom]
-  have h := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (forgetShort hS).exact
+  have h := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
+    (hS.map_of_exact (TauCeti.FrobeniusModuleCat.forget σ)).exact
   simp only [ShortComplex.map_f, ShortComplex.map_g, forget_map] at h
   exact h
-
-include hS in
-/-- The first arrow is injective on the underlying modules. -/
-theorem _root_.CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_injective_f :
-    Function.Injective S.f.hom.f :=
-  (forgetShort hS).moduleCat_injective_f
-
-include hS in
-/-- The second arrow is surjective on the underlying modules. -/
-theorem _root_.CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_surjective_g :
-    Function.Surjective S.g.hom.f :=
-  (forgetShort hS).moduleCat_surjective_g
 
 /-- The connecting map from fixed vectors of the quotient to coinvariants of the submodule. -/
 def frobeniusConnecting :

@@ -127,6 +127,25 @@ open CategoryTheory CategoryTheory.Limits TauCeti
 
 variable {R : Type u} [CommRing R] {σ : R →+* R}
 
+/-- The underlying linear map of an epimorphism of Frobenius modules is surjective. -/
+theorem TauCeti.FrobeniusModuleCat.surjective_hom_f_of_epi
+    {M N : FrobeniusModuleCat σ} (g : M ⟶ N) [Epi g] : Function.Surjective g.hom.f :=
+  (ModuleCat.epi_iff_surjective _).mp ((FrobeniusModuleCat.forget σ).map_epi g)
+
+/-- The first arrow is injective on the underlying modules. -/
+theorem CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_injective_f
+    [PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} σ)]
+    {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact) :
+    Function.Injective S.f.hom.f :=
+  (hS.map_of_exact (FrobeniusModuleCat.forget σ)).moduleCat_injective_f
+
+/-- The second arrow is surjective on the underlying modules. -/
+theorem CategoryTheory.ShortComplex.ShortExact.frobeniusModuleCat_surjective_g
+    {S : ShortComplex (FrobeniusModuleCat σ)} (hS : S.ShortExact) :
+    Function.Surjective S.g.hom.f := by
+  have := hS.epi_g
+  exact FrobeniusModuleCat.surjective_hom_f_of_epi S.g
+
 /-- The underlying module sequence of a short exact sequence of linearized Frobenius modules
 with projective quotient carrier splits. -/
 noncomputable def
