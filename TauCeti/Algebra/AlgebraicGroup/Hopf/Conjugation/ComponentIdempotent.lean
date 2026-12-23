@@ -45,12 +45,6 @@ variable {O : Type u} {C : Type v} {N : Type w} [CommRing O] [CommSemiring C] [H
   {r : C →ₐc[O] N} {p : ConstantGroup.coordinateRing O Q →ₐc[O] C}
   {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Type*} [CommSemiring S] [Algebra O S]
 
-/-- When the composite `N → H → Q` is trivial, a point of `N` has the trivial image in `Q`. -/
-theorem mapDomain_mapDomain_eq_one
-    (hp : ∀ x, r (p x) = algebraMap O N (Coalgebra.counit x)) (g : WithConv (N →ₐ[O] S)) :
-    BialgHom.mapDomain p (BialgHom.mapDomain r g) = 1 :=
-  WithConv.ofConv_injective <| AlgHom.ext fun x ↦ by simp [hp]
-
 /-- The component idempotent `e_q` of a tuple `q` in the finite group `Q`: the indicator function
 of the preimage of `q` under `H^ι → Q^ι`. Here `p` is the map of the projection `H → Q` on
 coordinate algebras. By the hypothesis `hp` the projection is trivial on `N`, so `e_q` is invariant
@@ -63,9 +57,9 @@ def componentIdempotent (hp : ∀ x, r (p x) = algebraMap O N (Coalgebra.counit 
           (BialgHom.mapDomain r g * x i * (BialgHom.mapDomain r g)⁻¹) =
             BialgHom.mapDomain p (x i) := by
         have hinv : BialgHom.mapDomain p (BialgHom.mapDomain r g)⁻¹ = 1 := by
-          simpa only [map_mul, mapDomain_mapDomain_eq_one hp, one_mul, map_one] using
+          simpa only [map_mul, BialgHom.mapDomain_mapDomain_eq_one hp, one_mul, map_one] using
             congrArg (BialgHom.mapDomain p) (mul_inv_cancel (BialgHom.mapDomain r g))
-        rw [map_mul, map_mul, mapDomain_mapDomain_eq_one hp, hinv, one_mul, mul_one]
+        rw [map_mul, map_mul, BialgHom.mapDomain_mapDomain_eq_one hp, hinv, one_mul, mul_one]
       rw [tupleEval_tprod, tupleEval_tprod]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simpa using congrArg (fun y ↦ y.ofConv (ConstantGroup.delta O Q (q i))) (h i)⟩
@@ -83,6 +77,14 @@ theorem tupleEval_componentIdempotent (q : ι → Q) (x : ι → WithConv (C →
     tupleEval x (componentIdempotent hp q : ⨂[O] _ : ι, C) =
       ∏ i, (x i).ofConv (p (ConstantGroup.delta O Q (q i))) := by
   rw [coe_componentIdempotent, tupleEval_tprod]
+
+/-- The inclusion of algebras of invariant functions preserves the component idempotents. -/
+@[simp]
+theorem inclusion_componentIdempotent {N' : Type*} [CommSemiring N'] [Bialgebra O N']
+    {r' : C →ₐc[O] N'} {hp' : ∀ x, r' (p x) = algebraMap O N' (Coalgebra.counit x)}
+    (h : tupleInvariantsAlong r ι ≤ tupleInvariantsAlong r' ι) (q : ι → Q) :
+    Subalgebra.inclusion h (componentIdempotent hp q) = componentIdempotent hp' q :=
+  (rfl)
 
 /-- The functions `e_q` for all tuples `q` are complete orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_componentIdempotent [Fintype Q] :

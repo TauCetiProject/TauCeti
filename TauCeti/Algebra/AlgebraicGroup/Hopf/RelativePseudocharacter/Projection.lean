@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.ComponentIdempotent
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.RelativePseudocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.RelativePseudocharacter.Basic
 
 /-!
 # Pseudocharacters with prescribed finite projection
@@ -107,6 +107,15 @@ theorem HasProjection.map (h : Θ.HasProjection hp η) (φ : A →ₐ[O] B) :
 theorem HasProjection.comap (h : Θ.HasProjection hp η) (f : Γ' →* Γ) :
     (Θ.comap f).HasProjection hp (η.comp f) :=
   hasProjection_iff.mpr fun γ ↦ (comap_apply _ _ _ _).trans (hasProjection_iff.mp h (f γ))
+
+/-- Restriction to a smaller algebra of invariant functions preserves the projection. -/
+theorem HasProjection.restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
+    {hp' : ∀ x, r' (p x) = algebraMap O N' (Coalgebra.counit x)}
+    {Θ : RelativePseudocharacter r' Γ A} (h : Θ.HasProjection hp' η)
+    (hr : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n)) :
+    (Θ.restrict hr).HasProjection hp η := fun n q γ ↦ by
+  rw [restrict_apply, inclusion_componentIdempotent hp (hp' := hp')]
+  exact h n q γ
 
 /-- When `Q` is trivial, for example for connected `H` and `Q = H / H⁰`, the condition on the
 projection is always true. -/
