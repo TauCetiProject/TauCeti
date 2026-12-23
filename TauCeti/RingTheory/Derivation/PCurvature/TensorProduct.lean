@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Connection.Flat
 public import TauCeti.RingTheory.Connection.TensorProduct
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
-import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # Directional derivatives, flatness, and `p`-curvature of tensor product connections
@@ -108,21 +108,9 @@ theorem pCurvature_tensor_tmul (c₁ : ModuleConnection (KaehlerDifferential.D R
   · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
     rw [pCurvature_apply, evalDerivation_tensor_pow_tmul, evalDerivation_tensor_tmul,
       pCurvature_apply, pCurvature_apply, sub_tmul, tmul_sub]
-    -- In characteristic `p`, all intermediate binomial terms `0 < j < p` vanish.
-    have hsum :
-        ∑ j ∈ Finset.range (p + 1),
-            p.choose j •
-              ((c₁.evalDerivation D ^ j) m ⊗ₜ[A] (c₂.evalDerivation D ^ (p - j)) n) =
-          (c₁.evalDerivation D ^ p) m ⊗ₜ[A] n + m ⊗ₜ[A] (c₂.evalDerivation D ^ p) n := by
-      rw [Finset.sum_eq_add 0 p hp.ne_zero.symm]
-      · simp [add_comm]
-      · intro j hj ⟨hj0, hjp⟩
-        have hlt : j < p := lt_of_le_of_ne (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) hjp
-        rcases hp.dvd_choose_self hj0 hlt with ⟨q, hq⟩
-        rw [hq, mul_smul, ← Nat.cast_smul_eq_nsmul A p, CharP.cast_eq_zero A p, zero_smul]
-      · simp
-      · simp
-    rw [hsum]
+    rw [Nat.sum_range_choose_nsmul_eq_add hp fun j ↦ by
+      rw [← Nat.cast_smul_eq_nsmul A p, CharP.cast_eq_zero A p, zero_smul]]
+    simp only [pow_zero, one_apply_eq_self, Nat.sub_zero, Nat.sub_self]
     abel
 
 /-- **Katz's tensor-product `p`-curvature formula** ([Kat72, Remark 6.0.1]) as an `A`-linear
